@@ -136,6 +136,107 @@ Made while building step 1. Almost all of these are guesses: they follow from th
 | The lantern in dark nights is a third smaller and further out | In the pictures it hung exactly over the footprints you have to read |
 | Windows and boards on the back of the house, sleeping wooden faces in the portraits | Both looked unfinished in the pictures. You see the back from nearly every courtyard |
 
+## One more (2026-12-23, night)
+
+After a win the night was over and nothing asked you to stay. Now the door stays open. The plan came with the task, marked **Brief** below; every number says where it comes from.
+
+| Choice | Why | Based on | Against it |
+|---|---|---|---|
+| The question comes on the porch, in front of the open door, not on a result screen | "Just after the round ends" is where people leave. Here you still see your own dolls in there | **Design rule**: [docs/design/LOOPS.md](../../../docs/design/LOOPS.md) | One more stop before the result |
+| The person is safe the moment you are out; only buttons can be lost | Losing somebody you carried out would feel like a cheat. Nothing you own is ever at risk, only this night's buttons | **Brief** | With a full jar the buttons mean less. Then the number has to carry it |
+| The number of the night is people out | One number everybody understands, and it is the thing you do | **Brief**. That it makes people go back in is a **Guess**: nobody has played it yet | |
+| +10, +20, +40, then always +40 | The risk grows with the dolls, so the pay does too | **Brief**. How it feels is a **Guess** | In our test play 39 buttons were at risk after the first person, so +10 looks small beside it |
+| The same recorded walk goes on instead of a new one | That is the game: the longer you stay, the more of you there are. The dolls walk out and in again, so the front hall becomes the busiest place | **Brief** | The first thing on trip 2 is often a doll that comes towards you |
+| The night runs on by 7.5 s while you turn round (1.2 s), then it stands still. Always the same 7.5 s, however fast you press | Your dolls have to wait somewhere, and what they do outside must not hang on how fast you read. 7.5 s is half the rhythm of the front door | **Measured by us**, 40 runs each on eleven nights: with 1.5 s somebody who does not look on the second trip got through in all runs on nights 1 and 12 and in more than 9 of 10 on nights 3 and 8. With 7.5 s, in the same rooms, that is none, 4, 6 and 1 of 10. The careful player does not care: 87 to 100% either way | For 1.2 s dolls run through the hall at six times their speed. You are turning round then |
+| Your dolls stand beside the door, on another spot after every trip | In front of the door they would stand in your face | **Guess** | |
+| The clock starts with your step over the doorstep, not with the press | You can look in as long as you like | **Brief** | |
+| The front door opens for a doll that goes out or comes in again, with the same knock 2.5 s before it comes in | Otherwise it would walk through a shut door | **Design rule**: the knock is the promise that a doll comes in | A few more moments to slip out |
+| One doll may go out while a new one comes in | Both walk your steps, and you also left while a doll came in | **Measured by us**: our first test player ran out behind the one and into the other, in 16 of 40 runs of night 1. It could not see the doll behind the shut door. When it listens to the knock like a person, it gets out every time | Somebody who does not know the knock will be caught like that once |
+| Rooms for person 2 and 3 of nights 1 to 25 are picked by a test | Meetings always fall on the same spots of the yarn, so one room is fair and the next one is not | **Measured by us**: every room of 24 houses, 40 runs each. Looking gets the person out nearly everywhere. Not looking swings between 0 and 100% from room to room. With the rule alone (deeper on every trip) nights 3, 11 and 12 let too many through | Everybody gets the same rooms on the same night |
+| Never nearer than 95 studs of yarn | Rooms 61 to 78 studs from the door let nearly everybody through, looking or not | **Measured by us**, before the night ran on by 7.5 s. Not measured again | Small houses have only two to four such rooms, so rooms repeat from person 4 on |
+| In night 1 the third person sits at the blind end of a hall | Night 1 has no side rooms, only the library and the ends of its halls | **Measured by us**: careful 100% in both, without looking 2% and 52% | A hall is not a room |
+| Two more dolls at once on every trip, never more than 8 | Night 1 gets as full as night 4 by the fourth trip | **Brief** | From night 4 on the limit cannot rise any more |
+| Three paid breaks on every trip | Otherwise a crack on trip 3 would lead to a crash that pays nothing | **Brief** | |
+| Caught on a later trip ends the night | A second try with everything still in your hand would be no risk | **Brief** | It is the hardest moment to lose somebody. It takes the same 2.4 s, and one press starts again |
+| Out of the door without the person on a later trip: the same question again | Starting the night over, as on the first trip, would throw away people who are already safe. Whoever has had enough walks out and stops | **Guess** | You can rest on the porch as often as you like |
+| Leaving the game from the porch counts as "Stop", leaving from inside loses the buttons | Closing the game in front of an open question should not cost anything | **Guess** | |
+| "Best 3" only from the second finished night on | With one night there is nothing to compare | **Design rule**: "first session stays clean", [docs/design/LOOPS.md](../../../docs/design/LOOPS.md) | |
+| Friends: all must press, 10 s, one "Stop" ends it | Nobody is dragged back in | **Brief**. 10 s is a **Guess** | One sleepy friend ends the night |
+| A friend who was still inside starts a new walk | Dolls only ever do steps somebody really did. Making up a way out for them would break the one rule | **Guess** | With friends the second trip starts with fewer dolls |
+| The crack | The server knows every step the dolls will take, so it can promise a crash. A reason to go somewhere dangerous, and something to watch | **Brief**. **Measured by us**: 708 crashes in 132 nights of test players: 707 had a crack, 5.6 s before on average, at most 0.4 studs off. 740 opened, 5 closed again. The warning was shorter than 5 s in 92 cases, every time with a turn on the porch in between, where the night runs on | A crack that closes for no visible reason would look like a mistake |
+| 6 s before, not 15 | About 70 studs of walking: far enough to go and look, too short to forget it | **Brief**, how it feels is a **Guess** | |
+
+| The gate lifts by itself for whoever stands at it when nobody has pulled the lever for 17 s | Whoever stood about for 16 s before the lever made every two dolls break on that spot, for the rest of the night. No doll got to the lever, and alone the gate is 6.4 to 7.8 s of walking away but open for 6 | **Measured by us**, nights 3, 5, 7, 9 and 11: before, shut for 300 s and more, now open after 17 s. The numbers of the careful and the careless player on nights 1 to 12 stayed the same | Somebody could break all dolls on purpose and open the gate alone. It counts as an opening for the star |
+| "Start over" on a later trip counts like leaving: from the porch the buttons go into the jar | It threw them away without a word | **Design rule**: the same as leaving | |
+| A friend who joins during the question starts the 10 s | Alone there is no hurry, so the friend stood on the porch for as long as the other one liked | **Measured by us** in the rules: 30 s and no end | |
+| The pause sheet holds you on the porch before a trip | Sliding over the doorstep behind the sheet would have started the clock | **Guess**, we never saw it happen | |
+
+**The house does not fill up. Open, and the most important thing left.** Dolls all walk the same walk, so every two of them break on the same spot, every 30 s, for the rest of the night. Measured with `lune run scripts/fill`, careful player, 15 runs a night, dolls in the house on average:
+
+| Night | Trip 1 | Trip 2 | Trip 3 | Trip 4 | Dolls that ever walk out and in again |
+|---|---|---|---|---|---|
+| 1 | 1.0 | 2.9 | 2.7 | 2.8 | 40% |
+| 2 | 1.2 | 1.5 | 1.4 | 1.4 | 1% |
+| 3 | 1.2 | 1.6 | 1.6 | 1.5 | 0% |
+| 4 | 1.9 | 1.9 | 2.4 | 2.5 | 0% |
+| 6 to 12 | 1.5 to 2.2 | 1.9 to 3.4 | 2.1 to 3.0 | 1.7 to 3.9 | 0 to 9% |
+
+So the limit of 8 is never reached, the second trip has about as many dolls as the first, and "One more" is hardly a risk for somebody who looks. Tried outside the game: **each spot breaks dolls only once a night**. Then night 2 goes 1.2, 3.0, 4.3, 4.6 and night 12 goes 2.0, 4.0, 5.8, 7.3, and the careful player (40 runs) still gets the second person out in 95 to 100% and the third in 82 to 100%, except on night 8 (30%), which would need another room. It is a change of a rule that says "never change", moves the tested rooms of all 25 nights and the crack, so it was not built. Somebody has to decide.
+
+### What you see and hear
+
+| Choice | Why | How strong | What speaks against it |
+|---|---|---|---|
+| They jump off your back, stand in front of you and wave, then run to the fire | You carried somebody for a minute and never saw their face. It is the reward, so it comes before the question | **Guess** | It takes the 1.2 s in which you could already think about the question |
+| The door in the middle stays free. "Stop" left, over the real jar. "One more" right, with the face of whoever is next looking over it | Left is what you have, right is what you could get. The two never stand on top of each other, so nobody presses the wrong one | **Guess**. The first version had both patches on the doorway and hid it | On a phone each thumb has one patch, but the eyes have to go from side to side |
+| The house goes dark, lamp by lamp, and a ball of yarn rolls in, then waits | An open door with a light in it does not dare you. The ball is the only thing that moves, and it waits for you | **Guess** | |
+| The ball waits where you can still see it through the door | On nights 2 and 3 the way turns off right behind the doorstep. In our pictures the ball was gone round the corner and the scene was empty | **Measured by us** in the pictures of both nights | There it lies close to the door and not deep in the house |
+| You hear your dolls in there while the night stands still. Each one you hear is one that is inside | Your dolls are the danger, and you know their steps. How many there are is true, where the sound comes from is brought nearer to the door, otherwise you would hear nothing | **Brief**, the nearer sound is a **Guess** | In the rules they stand still at that moment |
+| No camera drive. The picture turns round to the door in 0.7 s, and mouse, thumb and stick work all the time. A free mouse also turns the look a little | "The camera stays yours" | **Brief** | |
+| "Stop": the buttons fly into the jar one by one | You see that they are safe now, before a number says so | **Brief** | 1.5 s until the result |
+| Something new to wear is shown once, from the garden, after "Stop" | In first person you never see your own scarf | **Guess** | 2.4 s more, on four nights of the game |
+| Result: the number big on the cloth, counting up with every person who hops on the table | People out is the number of the night. Stars and buttons are smaller now | **Design rule**: three beats, [docs/design/LOOPS.md](../../../docs/design/LOOPS.md) | |
+| A new best: a star on "Best 3", and an empty place with a 4 beside the three people | The next goal is a gap in a row, no sentence needed | **Design rule**: name the next mark at once, same page | |
+| Caught on a later trip: a jar with exactly the buttons of this night falls over, the number runs down to 0 | "Show it plainly". The real jar on the porch loses nothing, so it is a second, small one | **Brief** | Somebody could think the big jar is empty now |
+| The lost buttons roll up the table and lie flat, under a lamp of their own | In the first version they rolled out of the picture and stood on edge in the dark. You could not see what you lost | **Measured by us** in the pictures | |
+| The map: every trip in the colour of its person, pale and thin on the way in, strong on the way out | One long line in one colour cannot be read after two trips | **Brief** | June's white and the pale way in look alike |
+| The crack is broken boards with red light from below | Red means a doll is or will be here. The boards stand up and the light reaches the ceiling, so it can be seen from far away. The hole itself is painted, the floor stays whole | **Brief**, the red is our own colour rule | Nobody falls in, however deep it looks |
+| Light on walls and ceiling, a soft glow and sparks up to the ceiling, not only boards | From 30 studs away a doll in front of it hid the whole crack in our pictures. Now you see it over its head | **Measured by us** in pictures from 11, 24, 30 and 41 studs | The wall lamps are yellow too. What sets it apart is that it flickers and grows |
+| It opens in seven jerks with a creak each | A steady growth is easy to miss from the corner of your eye | **Guess** | |
+
+Fairness, measured by us with `bash scripts/trips.sh 60`: 60 runs for each night and player, nights 1 to 12 without 5, which has no "One more".
+
+| Night | Careful: 2nd person | Careful: 3rd | Late and wobbly: 2nd | 3rd | Never looks: fails the 2nd | Looks on the first trip only: fails the 2nd |
+|---|---|---|---|---|---|---|
+| 1 | 100% | 100% | 100% | 100% | 100% | 96% |
+| 2 | 98% | 98% | 93% | 90% | never gets the 1st out | 100% |
+| 3 | 100% | 100% | 100% | 95% | 100% | 100% |
+| 4 | 100% | 100% | 100% | 100% | 100% | 73% |
+| 6 | 100% | 100% | 98% | 96% | 76% | 75% |
+| 7 | 98% | 93% | 95% | 95% | never gets the 1st out | 98% |
+| 8 | 91% | 86% | 100% | 96% | 79% | 95% |
+| 9 | 100% | 100% | 98% | 95% | never gets the 1st out | 100% |
+| 10 | 98% | 96% | 98% | 95% | 100% | 96% |
+| 11 | 100% | 100% | 95% | 95% | never gets the 1st out | 83% |
+| 12 | 100% | 100% | 100% | 98% | 90% | 86% |
+
+The goals were: careful at least 85% and 60%, never looks at least 60%. They are met on every night. Nobody was ever locked in. These players are machines: they always see the red prints. A person will do worse.
+
+What this also shows: from the third or fourth trip on it hardly gets harder for somebody who looks, because there are never more than 8 dolls. On night 1 the careful player got ten people out in 65% of the runs (40 runs), which pays 350 buttons. If people find that, the pay or the doll limit has to change. **Open.**
+
+## After the owner played (2026-12-24)
+
+| Decision | Why |
+|---|---|
+| One casing for every opening, tested for faces in the same plane | The owner saw flicker. Our own count from the real builders: 848 visible pairs in night 1, 0 now |
+| Wardrobes, first one in the first entrance hall | The owner asked for them: dark, three slits, dolls walk past |
+| Your double opens the same wardrobe 15 s later | The dolls do everything you did, so an exception here would break the one rule of the game. It also stops you from sitting in there for ever. **Guess**: that 15 s feels exciting and not unfair |
+| "Get out!" comes 5 s before | At 3 s our own run was caught: the double already stood in front of the door. 5 s is a **Guess** that fits a walk of 60 studs |
+| Two locks, only on night 3 | The owner asked for one early gate where you need your double. Night 3 is the first with a gate. Every later gate keeps one lever, so it stays a lesson |
+| Both within 4 s | **Guess.** Long enough to see the bulb light up and press |
+| Text at gates | The owner did not know what the gate wanted. The line names the missing thing, the place and the seconds |
+| Gold arrows to the front door | The owner did not know where to go with June. The yarn still lies there, but it points to where she was |
+
 ## Close relatives
 
 - [Echo](https://en.wikipedia.org/wiki/Echo_(2017_video_game)) (2017): copies of you learn what you did while the lights were on. The page doesn't mention them walking your exact route.

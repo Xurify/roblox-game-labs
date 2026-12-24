@@ -15,6 +15,7 @@ Night.meets(night, dwell) -> { { s, k, t } }   where the calm walker meets doll 
 A layout is grown piece by piece from the front door, many times over; the best one is kept (see `score`).
 ]]
 local Contract = require("../Contract")
+local Fit = require("./Fit")
 local House = require("./House")
 local Rng = require("./Rng")
 local Rooms = require("./Rooms")
@@ -36,6 +37,7 @@ type Plan = {
 	dark: boolean,
 	narrow: number, -- share of the way
 	gate: number?, -- studs from the doorstep to the gate
+	twin: boolean?, -- the gate has two locks: the lever is the first, the second is beside the gate
 	mood: string,
 	early: number?, -- stop growing this much sooner: the last rooms always add a little
 }
@@ -73,6 +75,7 @@ Night.plans = {
 		dark = false,
 		narrow = 0.27,
 		gate = 185,
+		twin = true,
 		mood = "petrol",
 	},
 	{
@@ -121,6 +124,12 @@ local colours = { "#7FD6C2", "#B79BE8", "#F2EEE2", "#7FB6F2", "#E79AB5" }
 local more = { "Ada", "Tom", "Ivy", "Max", "Wren", "Sam", "Rose", "Bo" }
 -- one each, never red, gold or cream: those mean something in the house
 local moreColours = { "#A3CF7C", "#5B74DB", "#D77CC0", "#5DBB7E", "#93A7BC", "#C4CCFF", "#8C62CE", "#3E9CB8" }
+-- Everybody who can be lost, with the colour of their yarn. Night 6 and later, and "One more" in every night (Sim/Trips).
+local people: { { name: string, colour: string } } = {}
+for i, name in more do
+	people[i] = { name = name, colour = moreColours[i] }
+end
+Night.people = people
 local moods = { "moss", "plum", "petrol", "ink", "ochre" }
 local goals = { "break1", "break3", "close3" }
 
@@ -982,6 +991,10 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 	end
 	house.floor = nil
 	start.z = -8
+	if plan.twin then
+		Fit.lock(house)
+	end
+	Fit.wardrobes(house)
 	Night.lastScore = bestScore
 	return house, bestTry
 end

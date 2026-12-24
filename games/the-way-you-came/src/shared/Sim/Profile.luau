@@ -2,7 +2,8 @@
 --[[ What is remembered between visits. Being caught never takes anything away.
 
 Profile.new() -> Data            Profile.read(raw) -> Data   anything in, something usable out (old saves keep their settings)
-Profile.win(p, result) -> gift?, paint?, best   a night is done; also fills result.best and result.gift
+Profile.win(p, saved) -> gift?, best      somebody is out of a night: safe for good. Stars, gift, next night, most people
+Profile.done(p, result, was) -> paint?    the night is over: buttons into the jar; was = p.top before it. Fills the best
 Profile.pour(p, buttons) -> paint?   into the jar
 Profile.set(p, settings)         sound, scary, look, captions: booleans or numbers
 Profile.setPaint(p, name) -> boolean
@@ -29,6 +30,8 @@ export type Data = {
 	paints: { string },
 	paint: string,
 	caught: number,
+	top: number, -- the most people out in one night
+	ended: number, -- nights played to their end: the first best is shown after the second
 	settings: { [string]: any },
 }
 
@@ -45,6 +48,8 @@ function Profile.new(): Data
 		paints = { "wood" },
 		paint = "wood",
 		caught = 0,
+		top = 0,
+		ended = 0,
 		settings = table.clone(DEFAULTS),
 	}
 end
@@ -113,6 +118,9 @@ function Profile.read(raw: any): Data
 	Profile.set(p, raw.settings)
 	p.nights = whole(raw.nights, 0, 100000) or 0
 	p.jar = whole(raw.jar, 0, 1e7) or 0
+	-- before "One more" every won night had one person in it
+	p.top = whole(raw.top, 0, 1e6) or math.min(1, p.nights)
+	p.ended = whole(raw.ended, 0, 1e7) or p.nights
 	local function list(from: any, into: { number }, high: number)
 		if type(from) == "table" then
 			for i = 1, math.min(p.nights, 1000) do
@@ -137,31 +145,45 @@ function Profile.read(raw: any): Data
 	return p
 end
 
-function Profile.win(p: Data, r: Contract.Result): (string?, string?, boolean)
+export type Saved = { night: number, stars: { boolean }, seconds: number, out: number }
+
+function Profile.win(p: Data, r: Saved): (string?, boolean)
 	local n = r.night
-	local bits = 1 + (if r.stars[2] then 2 else 0) + (if r.stars[3] then 4 else 0)
+	local bits = (if r.stars[1] then 1 else 0) + (if r.stars[2] then 2 else 0) + (if r.stars[3] then 4 else 0)
 	-- a tester may have jumped ahead: no holes
 	for i = 1, n do
 		p.stars[i] = p.stars[i] or 0
 		p.best[i] = p.best[i] or 0
 	end
 	p.stars[n] = bit32.bor(p.stars[n], bits)
-	local seconds = math.max(1, math.floor(r.seconds))
-	local best = p.best[n] == 0 or seconds < p.best[n]
-	if best then
-		p.best[n] = seconds
+	local best = false
+	if r.out == 1 then
+		-- the fastest way to the first person; later ones take as long as you like
+		local seconds = math.max(1, math.floor(r.seconds))
+		best = p.best[n] == 0 or seconds < p.best[n]
+		if best then
+			p.best[n] = seconds
+		end
 	end
 	p.nights = math.max(p.nights, n)
+	p.top = math.max(p.top, r.out)
 	local gift: string? = Profile.gifts[n]
 	if gift and table.find(p.gifts, gift) then
 		gift = nil
 	elseif gift then
 		table.insert(p.gifts, gift)
 	end
-	local paint = Profile.pour(p, r.buttons)
-	r.best = best
-	r.gift = gift
-	return gift, paint, best
+	return gift, best
+end
+
+function Profile.done(p: Data, r: Contract.Result, was: number): string?
+	p.ended += 1
+	p.top = math.max(p.top, r.out)
+	r.top = p.top
+	r.showTop = p.ended >= 2
+	r.newTop = r.showTop and r.out > was
+	r.mark = p.top + 1
+	return Profile.pour(p, r.buttons)
 end
 
 function Profile.setPaint(p: Data, name: any): boolean
@@ -176,6 +198,8 @@ function Profile.merge(p: Data, other: Data)
 	p.nights = math.max(p.nights, other.nights)
 	p.jar = math.max(p.jar, other.jar)
 	p.caught = math.max(p.caught, other.caught)
+	p.top = math.max(p.top, other.top)
+	p.ended = math.max(p.ended, other.ended)
 	for i = 1, math.min(p.nights, 1000) do
 		p.stars[i] = bit32.bor(p.stars[i] or 0, other.stars[i] or 0)
 		local a, b = p.best[i] or 0, other.best[i] or 0

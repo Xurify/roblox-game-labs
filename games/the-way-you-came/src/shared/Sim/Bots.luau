@@ -3,12 +3,14 @@
 --!native
 --[[ Players for the tests. They walk the yarn in and back out and play against the real Run.
 
-Bots.play(night, how, seed) -> Outcome
+Bots.play(night, how, seed, lane?, people?, blind?) -> Outcome
+  people: how many to get out before they stop (1). They say "One more" every time until then
   how: "right"   keeps to the right and never looks
+       "bold"    like "wait" on the first trip, like "right" from trip `blind` (2) on
        "wait"    looks ahead (lit prints: 3 s) and waits beside the way until the narrow piece is free
        "clumsy"  like "wait", but reacts late, wobbles and dawdles
        "slow"    like "wait" at 8.5 studs a second, with stops
-Outcome: { out, caught, seconds, waited, gateWait, doorWait, close, crashes, meets, events, gap, run }
+Outcome: { out, saved, caught, seconds, waited, gateWait, doorWait, close, crashes, meets, events, gap, run }
   waited = seconds spent waiting for a doll; gap = longest time without a doll near, a pickup, a knock or a gate
 Bots.lane(night) -> Lane                        the yarn as a line of points with the free width on both sides
 ]]
@@ -18,6 +20,7 @@ local Night = require("./Night")
 local Rng = require("./Rng")
 local Rooms = require("./Rooms")
 local Run = require("./Run")
+local Trips = require("./Trips")
 
 local Bots = {}
 local STEP = 0.5
@@ -38,6 +41,7 @@ export type Lane = {
 }
 export type Outcome = {
 	out: boolean,
+	saved: number, -- people
 	caught: { s: number, z: number, x: number, k: number }?,
 	seconds: number,
 	waited: number,
@@ -165,12 +169,32 @@ end
 
 type Body = { s: number, off: number, x: number, z: number, yaw: number }
 
-function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane?): Outcome
+-- The ways of the later trips are the same for everybody: made once.
+local later: { [Contract.Night]: { [string]: Lane } } = setmetatable({}, { __mode = "k" }) :: any
+local function laneTo(night: Contract.Night, who: Contract.Person): Lane
+	local have = later[night] or {}
+	later[night] = have
+	local key = `{who.room}:{who.x}:{who.z}`
+	local lane = have[key] or Bots.lane(Trips.view(night, who))
+	have[key] = lane
+	return lane
+end
+
+function Bots.play(
+	night: Contract.Night,
+	how: string,
+	seed: number,
+	lane_: Lane?,
+	people: number?,
+	blind: number?
+): Outcome
 	local rng = Rng.new(seed * 977 + 13)
 	local lane = lane_ or Bots.lane(night)
+	local want_ = people or 1
 	local DT = 0.05
 	local run = Run.new(night)
 	local looks = how ~= "right"
+	local bold = how == "bold"
 	local pace = if how == "slow"
 		then 0.71
 		elseif how == "clumsy" then 0.9 + rng:next() * 0.1
@@ -182,6 +206,7 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 	local react = if how == "clumsy" then 0.5 elseif how == "slow" then 0.4 else 0.2
 	local out: Outcome = {
 		out = false,
+		saved = 0,
 		caught = nil,
 		seconds = 0,
 		waited = 0,
@@ -237,9 +262,60 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 		return nil
 	end
 
-	local limit = 400
+	-- on later trips dolls come from both sides: is this piece free while I walk through it? The prints show 3 s
+	local function free(from: number, dir_: number, v: number): boolean
+		local line = Run.line(run, 1)
+		if not line then
+			return true
+		end
+		for k = 1, line.entered + 1 do
+			local doll = line.dolls[k]
+			if not doll or doll.state == "in" then
+				for ahead = 0, 3, 0.15 do
+					local j = idx(from + v * ahead * dir_)
+					local x, z =
+						Run.at(line.samples, t + ahead - line.began - k * Config.Delay, if doll then doll.cursor else 1)
+					if (x - lane.x[j]) ^ 2 + (z - lane.z[j]) ^ 2 < 3.2 ^ 2 then
+						return false
+					end
+					if ahead > 0.3 and not lane.narrow[j] and not lane.narrow[idx(from + v * (ahead - 0.3) * dir_)] then
+						if math.abs(v * ahead) > 12 then
+							break
+						end
+					end
+				end
+			end
+		end
+		return true
+	end
+
+	local limit = 400 * want_
+	local decide: number? = nil -- on the porch: when they have made up their mind
 	while t < limit do
 		t += DT
+		if run.state == "choose" then
+			Run.tick(run, t)
+			for _, e in Run.take(run) do
+				table.insert(out.events, e)
+			end
+			if run.asked and not decide then
+				decide = t + 0.4 + rng:next() * 6.6
+			end
+			if decide and t >= decide then
+				decide = nil
+				if #run.saved >= want_ then
+					out.out = true
+					break
+				end
+				Run.choose(run, 1, true, t)
+				lane = laneTo(night, run.who)
+				me = { s = -8, off = 0, x = night.start.x, z = -8, yaw = math.pi }
+				dir, pulled, arrived, plan, blockedSince = 1, false, nil, nil, nil
+				lastThing = t
+				looks = looks and not (bold and run.trip >= (blind or 2))
+			end
+			continue
+		end
 		local line = Run.line(run, 1)
 		local carrying = run.person.by == 1
 		if carrying and dir == 1 then
@@ -264,8 +340,20 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 			go = false
 		end
 		-- the lever is on the way
-		if lane.lever and not pulled and me.s > (lane.lever :: number) and line then
+		if lane.lever and lane.gate and not pulled and me.s > (lane.lever :: number) and line then
 			pulled = Run.use(run, 1, "lever", t)
+		end
+		-- the second lock: at the moment the double turns the first one again
+		local lock = night.lock
+		if lock and dir == 1 and run.leverAt and t - run.leverAt < 1.5 and not Run.gateOpen(run, t) then
+			local p = Run.player(run, 1)
+			if p and (p.x - lock.x) ^ 2 + (p.z - lock.z) ^ 2 < 14 ^ 2 then
+				-- whoever waits here waits beside the lock, not in the middle of the gate
+				local x, z = p.x, p.z
+				p.x, p.z = lock.x, lock.z
+				Run.use(run, 1, "lock", t)
+				p.x, p.z = x, z
+			end
 		end
 		-- a shut gate
 		local g = lane.gate
@@ -301,7 +389,8 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 				while e > 0 and e < lane.length and lane.narrow[idx(e)] do
 					e += dir * STEP
 				end
-				if dir == -1 and coming(s0, e, 3) then
+				local shut = if run.trip == 1 then dir == -1 and coming(s0, e, 3) ~= nil else not free(me.s, dir, v)
+				if shut then
 					if not blockedSince then
 						blockedSince = t
 					end
@@ -333,6 +422,19 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 						end
 						table.insert(paths, list)
 					end
+				end
+				-- after the knock everybody knows who stands behind the front door. Only on later trips: the houses of
+				-- the nights were picked with players who find out when it opens
+				local soon = line.began + (line.entered + 1) * Config.Delay - t
+				if run.trip > 1 and dir == -1 and me.s < 16 and soon < Config.DoorKnock then
+					local list = {}
+					for q = 0, 13 do
+						local x, z, yaw = Run.at(line.samples, q * 0.2 - soon, 1)
+						table.insert(list, x)
+						table.insert(list, z)
+						table.insert(list, yaw)
+					end
+					table.insert(paths, list)
 				end
 				if #paths > 0 then
 					local value = -math.huge
@@ -395,11 +497,18 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 		if how == "clumsy" then
 			want += math.sin(t * 1.3 + seed) * 0.6
 		end
-		if dir == 1 and me.s > lane.length - 10 then
+		if dir == 1 and me.s > lane.length - 10 and (run.trip == 1 or not looks or not plan or plan[3] > 4) then
 			want = 0 -- to the person
 		end
 		local lever = night.lever
-		if lever and lane.lever and not pulled and dir == 1 and math.abs(me.s - (lane.lever :: number)) < 12 then
+		if
+			lever
+			and lane.lever
+			and lane.gate
+			and not pulled
+			and dir == 1
+			and math.abs(me.s - (lane.lever :: number)) < 12
+		then
 			local side = (lever.x - lane.x[j]) * lane.nx[j] + (lever.z - lane.z[j]) * lane.nz[j]
 			want = if side > 0 then math.min(side, lane.right[j]) else math.max(side, -lane.left[j])
 		end
@@ -494,6 +603,7 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 		end
 	end
 	out.seconds = t - (run.began or 0)
+	out.saved = #run.saved
 	return out
 end
 

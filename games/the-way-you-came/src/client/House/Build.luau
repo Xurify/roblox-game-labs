@@ -10,13 +10,14 @@ local Make = require(script.Parent.Make)
 local Moods = require(script.Parent.Moods)
 local Patterns = require(script.Parent.Patterns)
 local Furniture = require(script.Parent.Furniture)
+local Wood = require(script.Parent.Wood)
 
 local Build = {}
 Build.__index = Build
 
 local H = 11
 local T = 0.5
-local WAINSCOT = 3.2
+local WAINSCOT = 3.15 -- its top is under the rail
 local Mat = Enum.Material
 local part, pace = Make.part, Make.pace
 local v3, cf = Vector3.new, CFrame.new
@@ -27,6 +28,7 @@ export type Lamp = {
 	shade: BasePart, -- the bulb
 	pleats: BasePart?, -- the shade round it
 	on: boolean,
+	out: boolean?, -- on, but the house has gone dark while you are being asked
 	base: number,
 	warm: Color3,
 	cold: Color3,
@@ -52,6 +54,7 @@ local OUT = { [0] = v3(0, 0, 1), [1] = v3(1, 0, 0), [2] = v3(0, 0, -1), [3] = v3
 type Gap = { x: number, half: number, low: number, high: number, what: string, ref: any }
 
 -- One side of a room: wall, panelling, skirting, frames. `f` looks into the room, x runs along the wall.
+-- odd: the walls on the left and right of a room end at the inside of the other two, so that no corner is built twice.
 local function wall(
 	b: Built,
 	into: Instance,
@@ -61,87 +64,85 @@ local function wall(
 	paper: Content?,
 	shift: number,
 	tall: number,
-	plain: boolean?
+	odd: boolean
 )
 	local m = b.mood
 	local dado = m.dark:Lerp(m.wall, 0.3)
-	table.sort(gaps, function(p: Gap, q: Gap)
+	local wood = Wood.stain(m)
+	local face = f * cf(0, 0, -T) -- on the wall itself
+	local size = length / 2
+	table.sort(gaps, function(p: Gap, q: Gap): boolean
 		return p.x < q.x
 	end)
-	local function piece(x0: number, x1: number, y0: number, y1: number, low: boolean)
+	local function piece(x0: number, x1: number, y0: number, y1: number)
+		local e = size - (if odd then T else 0)
+		x0, x1 = math.max(x0, -e), math.min(x1, e)
 		if x1 - x0 < 0.02 or y1 - y0 < 0.02 then
 			return
 		end
 		local w =
 			part(into, v3(x1 - x0, y1 - y0, T), f * cf((x0 + x1) / 2, (y0 + y1) / 2, -T / 2), m.wall, Mat.Plaster, true)
-		if not plain then
-			Make.texture(w, Enum.NormalId.Front, paper, 4, m.wall, (x1 + shift) % 4, (tall - y1) % 4)
-			w.Color = m.wall:Lerp(Color3.new(0, 0, 0), 0.25)
+		Make.texture(w, Enum.NormalId.Front, paper, 4, m.wall, (x1 + shift) % 4, (tall - y1) % 4)
+		w.Color = m.wall:Lerp(Color3.new(0, 0, 0), 0.25)
+		pace()
+	end
+	-- the panelling: a sheet, and raised fields where nothing stands in front of it
+	local function panel(x0: number, x1: number, top: number, left: number, right: number)
+		local e = size - (if odd then T + 0.06 else T / 2)
+		x0, x1 = math.max(x0, -e), math.min(x1, e)
+		if x1 - x0 < 0.02 then
+			return
 		end
-		if low then
-			local top = math.min(WAINSCOT, y1)
-			part(into, v3(x1 - x0, top - y0, 0.14), f * cf((x0 + x1) / 2, (y0 + top) / 2, -T - 0.07), dado, Mat.Wood)
-			-- raised fields in the panelling
-			local n = math.max(1, math.floor((x1 - x0) / 2.6))
-			if x1 - x0 > 1.4 and top > 2 then
-				local each = (x1 - x0) / n
-				for i = 1, n do
-					part(
-						into,
-						v3(each - 0.7, top - 1.5, 0.1),
-						f * cf(x0 + (i - 0.5) * each, 0.75 + (top - 0.6) / 2, -T - 0.17),
-						dado:Lerp(m.trim, 0.1),
-						Mat.Wood
-					)
-				end
-			end
-			part(
-				into,
-				v3(x1 - x0, 0.7, 0.26),
-				f * cf((x0 + x1) / 2, 0.35, -T - 0.13),
-				dado:Lerp(Color3.new(0, 0, 0), 0.3),
-				Mat.Wood
-			)
-			if top == WAINSCOT then
-				part(into, v3(x1 - x0, 0.22, 0.34), f * cf((x0 + x1) / 2, WAINSCOT, -T - 0.17), m.trim, Mat.Wood)
+		Wood.box(into, face, x0, x1, 0, top, -0.02, 0.06, dado)
+		local from: number = math.max(left, -size + T + 0.25)
+		local to: number = math.min(right, size - T - 0.25)
+		local n = math.max(1, math.floor((to - from) / 2.6))
+		if to - from > 1.2 and top > 2.1 then
+			local each = (to - from) / n
+			for i = 1, n do
+				local a = from + (i - 1) * each + 0.3
+				Wood.box(into, face, a, a + each - 0.6, 1.24, top - 0.36, 0, 0.12, dado:Lerp(m.wall, 0.14))
 			end
 		end
 		pace()
 	end
-	local at = -length / 2
+	local edge = Wood.OUTER - 0.04 -- under the edge of the casing
+	local at: number, bare: number, rail: number, skirt: number = -size, -size, -size, -size
 	for _, g in gaps do
 		local a, z = g.x - g.half, g.x + g.half
-		piece(at, a, 0, tall, true)
-		if g.low > 0 then
-			piece(a, z, 0, g.low, true)
+		local through = g.low == 0
+		piece(at, a, 0, tall)
+		panel(at, a - 0.02, WAINSCOT, bare, a - Wood.OUTER)
+		Wood.run(into, face, rail, a - edge, "rail", wood, size, odd, T)
+		if through then
+			Wood.run(into, face, skirt, a - edge, "skirt", wood, size, odd, T)
+			skirt = z + edge
+		else
+			piece(a, z, 0, g.low)
+			panel(a, z, g.low - 0.5, a, z)
 		end
-		piece(a, z, g.high, tall, false)
-		at = z
+		piece(a, z, g.high, tall)
+		at, bare, rail = z + 0.02, z + Wood.OUTER, z + edge
 	end
-	piece(at, length / 2, 0, tall, true)
-	-- cornice
-	part(into, v3(length, 0.4, 0.7), f * cf(0, tall - 0.2, -T - 0.35), m.trim, Mat.Wood)
-	part(into, v3(length, 0.35, 0.36), f * cf(0, tall - 0.55, -T - 0.18), m.trim:Lerp(m.dark, 0.18), Mat.Wood)
+	piece(at, size, 0, tall)
+	panel(at, size, WAINSCOT, bare, size)
+	Wood.run(into, face, rail, size, "rail", wood, size, odd, T)
+	Wood.run(into, face, skirt, size, "skirt", wood, size, odd, T)
+	local plaster = m.ceiling:Lerp(m.wall, 0.12)
+	Wood.run(into, face * cf(0, tall, 0), -size, size, "cornice", plaster, size, odd, T, Mat.Plaster)
 	for _, g in gaps do
 		local w = g.half
-		if g.what == "open" then
-			-- halls run into each other: only a beam, so that you can see all the way down
-			part(into, v3(w * 2, 0.7, 0.9), f * cf(g.x, g.high + 0.1, -0.45), m.trim, Mat.Wood)
-		elseif g.what == "window" or g.what == "court" then
+		local here = face * cf(g.x, 0, 0)
+		if g.what == "window" or g.what == "court" then
 			local h = g.high - g.low
 			local y = (g.high + g.low) / 2
-			local c = m.trim
-			for s = -1, 1, 2 do
-				part(into, v3(0.42, h + 0.8, 0.3), f * cf(g.x + s * (w + 0.1), y, -T - 0.12), c, Mat.Wood)
-			end
-			part(into, v3(w * 2 + 1.1, 0.5, 0.4), f * cf(g.x, g.high + 0.2, -T - 0.16), c, Mat.Wood)
-			part(into, v3(w * 2 + 1.3, 0.24, 0.95), f * cf(g.x, g.low, -T - 0.3), c, Mat.Wood)
+			Wood.casing(into, here, w, g.high, wood, { low = g.low, deep = T, odd = odd })
 			local n = if g.what == "court" then 4 else 2
 			for i = 1, n - 1 do
-				part(into, v3(0.16, h, 0.18), f * cf(g.x - w + i * w * 2 / n, y, -T / 2), c, Mat.Wood)
+				part(into, v3(0.16, h - 0.3, 0.18), f * cf(g.x - w + i * w * 2 / n, y, -T / 2), wood, Mat.Wood)
 			end
 			for i = 1, 2 do
-				part(into, v3(w * 2, 0.16, 0.18), f * cf(g.x, g.low + i * h / 3, -T / 2), c, Mat.Wood)
+				part(into, v3(w * 2 - 0.3, 0.16, 0.12), f * cf(g.x, g.low + i * h / 3, -T / 2), wood, Mat.Wood)
 			end
 			local glass =
 				part(into, v3(w * 2, h, 0.08), f * cf(g.x, y, -T / 2), Color3.fromRGB(170, 196, 230), Mat.Glass, true)
@@ -149,31 +150,26 @@ local function wall(
 			glass.CanQuery = false
 			glass.CastShadow = false
 			if g.what == "window" then
-				Furniture.curtains(f * cf(g.x, g.high + 0.7, -T - 0.5), w + 0.7, h + 1.7, m, into)
+				Furniture.curtains(f * cf(g.x, g.high + 0.85, -T - 0.62), w + 0.7, h + 1.85, m, into)
 				part(
 					into,
 					v3(w * 2 + 2.4, 0.2, 0.2),
-					f * cf(g.x, g.high + 0.72, -T - 0.5),
+					f * cf(g.x, g.high + 0.87, -T - 0.62),
 					Color3.fromRGB(150, 112, 58),
 					Mat.Metal
 				)
 			end
 		else
-			local c = m.trim
-			for s = -1, 1, 2 do
-				part(
-					into,
-					v3(0.62, g.high + 0.3, 0.3),
-					f * cf(g.x + s * (w + 0.26), (g.high + 0.3) / 2, -T - 0.13),
-					c,
-					Mat.Wood
-				)
-				part(into, v3(0.2, g.high, T), f * cf(g.x + s * (w - 0.1), g.high / 2, -T / 2), c, Mat.Wood)
-				part(into, v3(0.8, 0.9, 0.42), f * cf(g.x + s * (w + 0.26), 0.45, -T - 0.18), c, Mat.Wood)
-			end
-			part(into, v3(w * 2 + 1.7, 0.62, 0.36), f * cf(g.x, g.high + 0.3, -T - 0.16), c, Mat.Wood)
-			part(into, v3(w * 2 + 2.1, 0.2, 0.6), f * cf(g.x, g.high + 0.7, -T - 0.24), c, Mat.Wood)
-			part(into, v3(w * 2, 0.2, T), f * cf(g.x, g.high - 0.1, -T / 2), c, Mat.Wood)
+			-- in a hall the opening is as wide as the hall: no posts, only the beam across
+			local need = Wood.OUTER + 0.12 + T
+			Wood.casing(into, here, w, g.high, wood, {
+				deep = T,
+				left = g.x - w + size > need,
+				right = size - g.x - w > need,
+				reach = w + 0.1,
+				sill = g.what ~= "door",
+				odd = odd,
+			})
 		end
 		pace()
 	end
@@ -181,12 +177,13 @@ end
 Build.wall = wall
 
 local function dress(l: Lamp)
-	l.shade.Material = if l.on then Mat.Neon else Mat.SmoothPlastic
-	l.shade.Color = if l.on then l.warm:Lerp(Color3.new(1, 1, 1), 0.35) else l.cold
+	local on = l.on and not l.out
+	l.shade.Material = if on then Mat.Neon else Mat.SmoothPlastic
+	l.shade.Color = if on then l.warm:Lerp(Color3.new(1, 1, 1), 0.35) else l.cold
 	local p = l.pleats
 	if p then
-		p.Material = if l.on then Mat.Neon else Mat.Plaster
-		p.Color = if l.on then l.warm else l.cold
+		p.Material = if on then Mat.Neon else Mat.Plaster
+		p.Color = if on then l.warm else l.cold
 	end
 end
 
@@ -257,7 +254,7 @@ local function room(b: Built, r: any)
 					x = p.X,
 					half = HouseSim.gap(d.style),
 					low = 0,
-					high = if d.style == "open" then 9.8 elseif d.style == "arch" then 8.6 else 9.3,
+					high = if d.style == "open" then 9.2 elseif d.style == "arch" then 8.6 else 9.3,
 					what = d.style,
 					ref = d,
 				})
@@ -267,7 +264,7 @@ local function room(b: Built, r: any)
 			if w.room == r.id and w.face == s.face then
 				local p = s.cf:PointToObjectSpace(v3(w.x, 0, w.z))
 				if w.court then
-					table.insert(gaps, { x = p.X, half = 4.1, low = 2.2, high = 9.2, what = "court", ref = w })
+					table.insert(gaps, { x = p.X, half = 3.7, low = 2.2, high = 9.2, what = "court", ref = w })
 				else
 					table.insert(gaps, { x = p.X, half = 2.4, low = 2.6, high = 8.6, what = "window", ref = w })
 				end
@@ -277,7 +274,7 @@ local function room(b: Built, r: any)
 			local p = s.cf:PointToObjectSpace(v3(house.start.x, 0, 0))
 			table.insert(gaps, { x = p.X, half = 2.2, low = 0, high = 7.7, what = "door", ref = nil })
 		end
-		wall(b, into, o * s.cf, s.len, gaps, paper, 0, H)
+		wall(b, into, o * s.cf, s.len, gaps, paper, 0, H, s.face % 2 == 1)
 	end
 	-- floor and ceiling
 	local f = part(into, v3(W, 1, D), mid * cf(0, -0.5, 0), m.floor, Mat.Wood, true)
@@ -400,7 +397,13 @@ local function court(b: Built, r: any)
 	-- the roof edge all the way round, so that the opening has a frame
 	for _, s in sides(r) do
 		local c = cf(b.origin) * s.cf
-		part(into, v3(s.len + 1, 0.9, 1.4), c * cf(0, H + 0.5, 0.2), b.mood.trim, Mat.Wood)
+		part(
+			into,
+			v3(s.len - (if s.face % 2 == 1 then 1.4 else 0), 0.9, 0.7),
+			c * cf(0, H + 0.5, -0.35),
+			Wood.stain(b.mood),
+			Mat.Wood
+		)
 		part(into, v3(s.len, H, 0.12), c * cf(0, H / 2, 0.02), b.mood.trim:Lerp(b.mood.wall, 0.35), Mat.WoodPlanks).Transparency =
 			1
 	end
@@ -472,6 +475,17 @@ function Build.setLamp(self: Built, id: number, on: boolean)
 	l.light.Enabled = on
 	l.light.Brightness = l.base * self.strength
 	dress(l)
+end
+
+-- k: 0 every lamp burns, 1 all are out. They go out one after the other. World sets how bright the light itself is.
+function Build.dim(self: Built, k: number)
+	for id, l in self.lamps do
+		local out = k > 0.3 + (id * 7 % 10) / 10 * 0.6
+		if (l.out or false) ~= out then
+			l.out = out
+			dress(l)
+		end
+	end
 end
 
 -- How high you stand at a place in the house: rugs lie on top of the floor.

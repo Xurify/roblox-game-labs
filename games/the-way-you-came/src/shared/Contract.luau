@@ -9,6 +9,12 @@
 --    never moves; origin = home - (start.x, 0, 0) and differs from night to night.
 -- 3. New words from the server: "players", "door", "back", "porch". More in "hello", "night", "again", "pause", "out".
 -- 4. Times inside "line" and Result.routes are seconds since that line's `began`; everything else is server time.
+-- 5. "One more": somebody is out -> "saved", "wait", then "choose". See THE PORCH below. "out" now comes at the end of the
+--    night, not with the first person. Result has new fields from `lost` to `mark`.
+-- 6. "crack" and "heal": where two dolls are about to break each other.
+-- 7. While you turn round on the porch the night runs on by 7.5 s, then it stands still: "pause" has `over` and `porch`.
+--    "knock" is new.
+-- 8. Wardrobes: "use", "hide" goes in and out, "hide" tells it. "lock" is the second lock of a gate (night.lock).
 local House = require("./Sim/House")
 export type Room = House.Room
 export type Door = House.Door -- style: "arch" (6 wide) or "open" (9 wide), nothing opens or shuts
@@ -36,22 +42,45 @@ export type Night = {
 	treasures: { Treasure },
 	traps: { { id: number, x: number, z: number } },
 	lever: { x: number, z: number, face: number, room: number }?, -- on a wall; face = where its front looks
+	lock: { x: number, z: number, face: number, room: number }?, -- the second lock, beside the gate. The lever is then the
+	-- first lock, and the gate opens when both are turned within Config.TwinHold seconds
+	wardrobes: { House.Wardrobe }, -- to hide in; x, z = the middle of its back. The first stands in the entrance hall
 	gate: { x: number, z: number, nx: number, nz: number, width: number, room: number, door: number }?, -- room = behind it, n points there
 	dark: boolean,
 	most: number, -- dolls alive at once
 	goal: string, -- the third star: "clean", "break1", "gate2", "break3", "close3"
 }
 
+-- Somebody to fetch on this trip (Sim/Trips)
+export type Person = {
+	name: string,
+	colour: string, -- hex of the yarn
+	pay: number, -- buttons for getting them out: 0, 10, 20, 40, 40 ...
+	room: number,
+	x: number,
+	z: number,
+	route: { { x: number, z: number } }, -- the yarn, from the doorstep to them
+	length: number,
+}
+
 export type Result = {
 	night: number,
 	name: string,
-	stars: { boolean }, -- person, treasure, goal
+	stars: { boolean }, -- person, treasure, goal: everything earned on any trip of this night
 	goal: string,
 	goalHave: number,
 	goalNeed: number,
-	buttons: number,
-	seconds: number,
-	best: boolean,
+	buttons: number, -- into the jar. 0 when caught on a later trip
+	lost: number, -- buttons that are gone because of that. "Caught: lose 18" said so before
+	how: string, -- "stop" (you chose it), "caught" (on trip 2 or later), "home" (night 5, it was you)
+	out: number, -- THE number of the night: people out
+	people: { { name: string, colour: string } }, -- who, in this order
+	top: number, -- the most people in one night, this one included ("Best 3")
+	showTop: boolean, -- from the second finished night on. false: say nothing about a best
+	newTop: boolean, -- this night is the best. Only when showTop
+	mark: number, -- the next one to reach: top + 1
+	seconds: number, -- night time without the choosing (with the 7.5 s of every turn on the porch)
+	best: boolean, -- fastest first person of this night
 	gift: string?, -- scarf, hat, lantern, wings, hands: only the first time
 	-- for the view from above: every line's own walk, and what happened on it
 	routes: { { owner: number, began: number, path: { { number } } } }, -- t (since began), x, z
@@ -63,14 +92,16 @@ export type Result = {
 Ask(topic, ...)
   "begin", night      Play. Joins the running night if there is one. nil = the next night
   "built"             the client's house stands, let me go (until then the character is anchored on the porch)
-  "use", what         "trap" (set the one you hold) or "lever". The server checks distance
+  "use", what         "trap" (set the one you hold), "lever", "lock" or "hide" (in or out). The server checks distance
   "touch", owner, k   my client says doll k of that owner has reached me. Rule: Sim/Run.reached(dx, dz, yaw)
-  "again"             skip the caught view
+  "again"             skip the caught view (on trip 2 or later: "out" comes at once)
+  "choose", "more" | "stop"       the two patches on the porch. Only between "choose" and "trip" / "out", once per question
   "next" / "title" / "restart"    restart = the same night from the porch, also after "out"
   "settings", table   any of { sound = boolean, scary = 1..3, look = 0..10 (1 = normal), captions = boolean }
   "pause", on (solo only)   "paint", name (wood, china, gold, moss, lacquer)
   "test", what, value (Studio only): night n, nights n (won so far), person, treasure, trap, gate, doll (the next one comes
-                      now), caught, win, jar n, gifts, forget, rejoin
+                      now), caught, win (= out, choose), trip n (on the porch before trip n), crash (two dolls break near
+                      you in 7 s), jar n, gifts, forget, rejoin
 
 Tell(topic, data)
   "hello"    { profile = Sim/Profile.Data, players, home: Vector3, night: number? (friends are in it), tester: boolean }
@@ -85,18 +116,65 @@ Tell(topic, data)
                                                   who = whose trap or whose dolls: they get the pay
   "close"    { owner, k, pay, row }               only to the player who did it
   "pick"     { by, what: "person" | "treasure" | "button" | "trap", id }
-  "back"     { what: "treasure" | "trap", id }    lies in its old place again (its owner was caught, friends play on)
+  "back"     { what: "treasure" | "trap", id }    lies in its old place again (its owner was caught, friends play on).
+                                                  A trap comes with x, z and by: whose hand it was in
   "drop"     { x, z }                             the person was put down here (caught with friends)
   "trap"     { id, x, z, yaw, by, snapped: boolean }
   "lever"    { by: owner, k: number }             k 0 = the player, otherwise the doll
+  "lock"     { by: owner, k: number }             the second lock was turned
+  "hide"     { by: owner, k: number, id, on }     k 0 = the player: goes into wardrobe `id` or comes out. k > 0 = the doll does
+                                                  the same k x 15 s later, and whoever is still in there is caught
   "gate"     { till: number }                     open until then
   "door"     { till: number }                     front door: open until then for friends who still come in. Besides that it is
                                                   open while nobody is inside, and from 1 s before to 4 s after every doll:
                                                   Sim/Run.rhythm(began, t) for any line
-  "caught"   { who, owner, k, x, z, back: number } back = server time when you are on the porch again
+  "caught"   { who, owner, k, x, z, back: number, last: boolean }   back = server time when you are on the porch again.
+                                                  last = everybody is caught on trip 2 or later: at `back` (or after "again")
+                                                  comes "out" instead of "again"
   "porch"    { who }                              a caught friend stands on the porch again
-  "buttons"  { have }                             yours
+  "buttons"  { have }                             yours, with everything that is already out of the house tonight
   "out"      Result, plus paint: string? (a new one), jar: number, profile (after this night)
-  "pause"    { on, shift: number? }               on = false: add shift to every server time you keep (began, till, back)
+  "knock"    { owner, k, at }                     a doll that waited outside steps in again at `at`, 2.5 s from now: the same
+                                                  knock and red lantern as for a doll that comes in for the first time (those
+                                                  you work out yourself from `began`)
+  "pause"    { on, at: number?, shift: number?, over: number?, porch: boolean? }
+                                                  on = true: every clock stands at server time `at`. on = false: add shift to
+                                                  every server time you keep (began, till, back, a crack's at); it can be below
+                                                  0. over: `at` lies ahead, run the clocks there within so many seconds (or
+                                                  jump). porch = true: not the pause sheet, you stand on the porch: leave the
+                                                  sound on
+  "crack"    { owner, k, other, x, z, at }        dolls k and other of this owner break each other at x, z at server time `at`,
+                                                  usually 6 s from now. Then "broken" with the same k and other comes. The same
+                                                  crack again = it moved a little
+  "heal"     { owner, k, other }                  that crash will not happen: shut the crack. "again" and "out" end them all
+
+THE PORCH, in the order it comes. Nobody can move by themselves from "wait" to "trip": the server holds the characters.
+  "saved"    { by, night, name, colour, out, pay, have, stars, seconds, gift: string?, profile }
+                                                  the first moment outside. The person is safe for good, the night is won and
+                                                  written down. pay = buttons for this person (0 for the first), have = all
+                                                  buttons that hang on tonight, gift = something new to wear. "Nell is out!"
+  "wait"     { ask }                              everybody stands on the porch now, looking in, and the front door stays open.
+                                                  "choose" comes at server time `ask`, 1.2 s from now. Also comes alone, without
+                                                  "saved": you stepped out without the person on trip 2 or later
+  "pause"    on = true, at, over = 1.2, porch = true
+                                                  in these 1.2 s the night runs on by 7.5 s: dolls scurry about in there. Then
+                                                  everything stands still. Always the same 7.5 s, however fast you answer. Your
+                                                  dolls do it after you: each comes out, stands beside the door for 7.5 s and
+                                                  goes in again. Out here they catch nobody
+  "choose"   { out, have, lose, next = { name, colour, pay }, same: boolean, till: number? }
+                                                  comes again when a friend joins or leaves meanwhile: only `till` is new
+                                                  show "One more" (+next.pay, "Caught: lose <lose>") and "Stop". lose is 0 when
+                                                  nothing is at risk. same = it is about the person you left in there. till =
+                                                  with friends: until then all must have said "One more", otherwise it is a stop
+  "vote"     { who, more }                        somebody has pressed. When one presses "stop", "out" follows at once
+  "trip"     { trip, out, have, person: Person, traps: { { id, x, z } }, most }
+                                                  "One more" it is. Lay the new yarn (person.route, person.colour), put the
+                                                  person on the chair at person.x, person.z, lay the new mousetraps, let go of
+                                                  the hands. The clock still stands and the front door stays open
+  "pause"    on = false, shift                    the first step over the doorstep. No new "go": the same lines go on, their
+                                                  next "line" holds the wait beside the door. Whoever had no walk that goes on
+                                                  (a friend who was still inside) gets a "go" as always
+  "door"     { till }                             and the door works by the rhythm again. It also opens for a doll of yours
+                                                  that goes out and comes in again, told by "door" each time
 ]]
 return {}

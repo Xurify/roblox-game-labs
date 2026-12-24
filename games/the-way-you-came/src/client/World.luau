@@ -5,12 +5,16 @@
 --   local w = World.build(plan, origin, opts) the house of a Contract.Night. Yields while building
 --       opts = { me = userId, saved = { Who }, jar = 0, coat = "pine", gifts = {}, strength = 2, reduced = false }
 --   w:hear(topic, data)                       give it every Tell message; it takes what it can draw:
---       go line leave broken close pick drop trap lever gate again back door pause (pause holds every clock in here)
+--       go line leave broken close pick drop trap lever gate again back door knock pause (pause holds every clock)
+--       saved (the person runs to the fire) trip (the next one, their yarn, a new mousetrap)
 --   w:step(now, dt)                           once per frame after the camera moved. now = night time (stop it to pause)
---   w:ending(done, last)                      you are out, seen from the garden: they walk to the fire. Takes the camera and
+--   w:ending(done, last)                      you are out, seen from the garden, in what you just got. Takes the camera and
 --                                             gives it back. last = night 5: a wooden you stays in the doorway, the door shuts
 --   w:dread(face)                             it has you: the house goes dark and one light comes from below
 --   w:rattle()                                the shut front door shakes in its lock
+--   w:lure(who, trip)                         on the porch: the house goes dark and a ball of yarn rolls in from the doorstep,
+--                                             in the colour of the next one. It waits in the hall until "trip" comes
+--   w:following(trip)                         who sits in there on that trip
 --   w:destroy()
 -- What the rest of the game may read:
 --   w.near      studs to the closest doll in the house (99 if none), w.nearest = { owner, k, pos } or nil
@@ -21,6 +25,7 @@
 --   w.front, w.gate, w.loot, w.prints, w.person, w.built: the parts, each with its own functions
 --   w.on = function(what, pos, k)             for sounds: "knock" "door" "shut" "enter" "step" "burst" "snap" "lever"
 --                                             "lock" "eyes" "gate" "gateshut" "button" "treasure" "person" "trap" "set" "drop"
+--                                             "strain" "mend" (a crack in the floor) "roll" (the ball of yarn)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Here = script.Parent
@@ -28,7 +33,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Lighting = game:GetService("Lighting")
 local Config = require(Shared.Config)
 local HouseSim = require(Shared.Sim.House)
+local RoomsSim = require(Shared.Sim.Rooms)
+local Trips = require(Shared.Sim.Trips)
+local Ball = require(Here.House.Ball)
 local Build = require(Here.House.Build)
+local Crack = require(Here.House.Crack)
 local Front = require(Here.House.Front)
 local Furniture = require(Here.House.Furniture)
 local Make = require(Here.House.Make)
@@ -36,6 +45,8 @@ local Tag = require(Here.House.Tag)
 local Mesh = require(Here.Kit.Mesh)
 local Things = require(Here.House.Things)
 local Trap = require(Here.House.Trap)
+local Wardrobe = require(Here.House.Wardrobe)
+local Wood = require(Here.House.Wood)
 local Behind = require(Here.Behind)
 local Doll = require(Here.Doll)
 local Night = require(Here.Night)
@@ -99,13 +110,32 @@ export type World = typeof(setmetatable(
 		knocked: number,
 		doorTill: number,
 		frozen: number?,
+		rush: { from: number, at: number, t: number, over: number }?, -- the clock runs to where it will stand
 		staged: boolean,
 		gateWas: boolean,
 		doorTag: Tag.Tag,
 		gateTag: Tag.Tag?,
-		pulls: { [number]: { number } },
+		pulls: { [number]: { number } }, -- by owner, since they began: the lever or the first lock
+		opens: { [number]: { number } }, -- what opened the gate. Every double does it again
+		hides: { [number]: { { at: number, id: number } } },
+		turned: { by: number, at: number }?,
+		wardrobes: { Wardrobe.Wardrobe },
+		hidden: number?, -- the wardrobe you are in
+		lock: Vector3?, -- the second lock
+		arrows: Things.Arrows,
 		lampOff: boolean,
 		yarn: Things.Yarn,
+		ball: Ball.Ball?,
+		lured: string?, -- whose yarn the ball is laying
+		shows: number, -- how many studs of it, while you are being asked
+		used: { number }, -- the rooms somebody sat in tonight, in order
+		cracks: { [string]: Crack.Crack },
+		dim: number, -- 0 the lamps as they are, 1 a dark house
+		dimTo: number,
+		ambient: Color3?,
+		alive: number, -- a clock that only the pause sheet stops: fire, people at the fire, the ball
+		tick: number,
+		asleep: boolean,
 		light: (() -> ())?,
 		yarnAt: number,
 		met: { [string]: boolean },
@@ -126,7 +156,8 @@ function World.load()
 	if World.loaded then
 		return
 	end
-	local jobs = { Doll.load, Wear.load, Prints.load, Trap.load, Things.load, Person.load, Front.load }
+	local jobs =
+		{ Doll.load, Wear.load, Prints.load, Trap.load, Things.load, Person.load, Front.load, Crack.load, Ball.load }
 	table.insert(jobs, function()
 		local b = Mesh.new()
 		b:lathe({ Vector2.new(1.1, 0), Vector2.new(4.2, -9.3) }, 28)
@@ -244,6 +275,10 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		end
 	end
 	local lines: { [number]: Behind.Line } = {}
+	local wardrobes = {}
+	for i, w in plan.wardrobes or {} do
+		wardrobes[i] = Wardrobe.new(folder, origin, w, Wood.stain(built.mood):Lerp(built.mood.dark, 0.25), 0)
+	end
 	local self: World = setmetatable({
 		plan = plan,
 		origin = origin,
@@ -286,13 +321,32 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		knocked = 0,
 		doorTill = 0,
 		frozen = nil :: number?,
+		rush = nil :: any,
 		staged = false,
 		gateWas = false,
 		doorTag = Tag.new(folder, 2.3),
 		gateTag = if gate then Tag.new(folder, 1.7, true) else nil,
 		pulls = {},
+		opens = {},
+		hides = {},
+		turned = nil :: any,
+		wardrobes = wardrobes,
+		hidden = nil :: number?,
+		lock = if gate then gate.lockAt else nil,
+		arrows = Things.arrows(folder, origin, plan.route, height),
 		lampOff = false,
 		yarn = yarn,
+		ball = nil :: Ball.Ball?,
+		lured = nil :: string?,
+		shows = 0.6,
+		used = { plan.person.room },
+		cracks = {},
+		dim = 0,
+		dimTo = 0,
+		ambient = nil :: Color3?,
+		alive = 0,
+		tick = os.clock(),
+		asleep = false,
 		light = nil :: (() -> ())?,
 		yarnAt = 0,
 		met = {},
@@ -351,6 +405,7 @@ function World.lineOf(self: World, owner: number): Behind.Line
 	return l
 end
 
+local unhide: (World) -> ()
 local function drop(self: World)
 	local r = self.ride
 	if r then
@@ -426,6 +481,14 @@ local function impact(self: World, spot: Vector3): number?
 	return 0.08
 end
 
+local function lamps(self: World, k: number)
+	for _, l in self.built.lamps do
+		if l.on then
+			l.light.Brightness = l.base * self.built.strength * k * (1 - 0.86 * self.dim)
+		end
+	end
+end
+
 local function dip(self: World)
 	local at = self.dipAt
 	if not at then
@@ -437,11 +500,7 @@ local function dip(self: World)
 	if t >= 1 then
 		self.dipAt = nil
 	end
-	for _, l in self.built.lamps do
-		if l.on then
-			l.light.Brightness = l.base * self.built.strength * (1 - 0.92 * k)
-		end
-	end
+	lamps(self, 1 - 0.92 * k)
 	local lamp = self.lamp
 	local glow = lamp and lamp.PrimaryPart and lamp.PrimaryPart:FindFirstChildOfClass("PointLight")
 	if glow then
@@ -492,10 +551,130 @@ function World.rattle(self: World)
 	self.on("lock", self.front.lampAt)
 end
 
+-- ---------------------------------------------------------------- the floor before a crash
+local function pairOf(owner: number, a: number, b: number): string
+	return `{owner}:{math.min(a, b)}:{math.max(a, b)}`
+end
+-- A doll that is gone cannot break anybody else
+local function mendAll(self: World, owner: number, a: number, b: number?)
+	for id, c in self.cracks do
+		local o, x, y = id:match("^(%-?%d+):(%d+):(%d+)$")
+		if tonumber(o) == owner and c.state == "grow" then
+			for _, k in { a, b or a } do
+				if tonumber(x) == k or tonumber(y) == k then
+					c:heal()
+				end
+			end
+		end
+	end
+end
+local function plan0(self: World): number
+	return self.plan.start.x
+end
+
+function World.crack(self: World, d: any)
+	local id = pairOf(d.owner, d.k, d.other)
+	local old = self.cracks[id]
+	local x, z = d.x, d.z
+	if old and not old.dead and old.state == "grow" then
+		if (old.spot - self.origin - v3(x, old.spot.Y - self.origin.Y, z)).Magnitude < 3 then
+			old.at = d.at
+			return
+		end
+		old:heal()
+	end
+	-- it runs along the room and keeps off the walls
+	local r = HouseSim.roomAt(self.plan, x, z)
+	local yaw, long, wide = 0.7, 10, 20
+	if r then
+		local w, l = r.w * 10, r.d * 10
+		x = math.clamp(x, math.min(r.x * 10 + 2.8, r.x * 10 + w / 2), math.max(r.x * 10 + w - 2.8, r.x * 10 + w / 2))
+		z = math.clamp(z, math.min(r.z * 10 + 2.8, r.z * 10 + l / 2), math.max(r.z * 10 + l - 2.8, r.z * 10 + l / 2))
+		wide = math.min(w, l)
+		yaw = if w > l * 1.2 then 0 elseif l > w * 1.2 then math.pi / 2 else ((x * 13 + z * 7) % 10) / 10 * math.pi
+		if not r.narrow then
+			yaw += ((x * 5 + z * 3) % 7 - 3) * 0.05
+		end
+		-- the rest of the room before the next wall
+		local along = math.abs(math.cos(yaw)) > 0.7
+		local gap = if along then math.min(x - r.x * 10, r.x * 10 + w - x) else math.min(z - r.z * 10, r.z * 10 + l - z)
+		long = math.clamp(gap * 2 - 1.2, 5, if wide > 12 then 10.5 else 9)
+	end
+	local y = self.built:height(x, z)
+	local mood = self.built.mood
+	local kind = r and RoomsSim.kinds[r.kind]
+	local colour, material = mood.floor, Enum.Material.Wood
+	if kind and kind.floor == "tiles" then
+		colour, material = mood.trim:Lerp(mood.wall, 0.35), Enum.Material.SmoothPlastic
+	end
+	local spot = self.origin + v3(x, y, z)
+	local c = Crack.new(self.folder, spot, { colour = colour, material = material }, {
+		now = math.min(self.now, d.at - 0.5),
+		at = d.at,
+		yaw = yaw,
+		long = long,
+	})
+	c.on = function(what: string, at: Vector3)
+		self.on(what, at)
+	end
+	if old and not old.dead then
+		self.cracks[id .. "+" .. math.floor(d.at)] = old -- it is still closing
+	end
+	self.cracks[id] = c
+end
+
+-- ---------------------------------------------------------------- the next one
+local SHOW = 15 -- studs of yarn the ball rolls while you are still being asked
+-- Who sits in the house on that trip, by the same choice the server makes. nil: there is nobody (night 5)
+function World.following(self: World, trip: number): any?
+	local ok, who = pcall(Trips.next, self.plan, trip, self.used)
+	return if ok then who else nil
+end
+
+function World.lure(self: World, next_: { name: string, colour: string }, trip: number): boolean
+	self.dimTo = 1
+	if self.lured == next_.name then
+		return true
+	end
+	local who = self:following(trip)
+	if not who or who.name ~= next_.name then
+		return false -- "trip" lays the right yarn
+	end
+	self:lay(who)
+	self.on("roll", self.origin + v3(self.plan.start.x, 1, 0))
+	return true
+end
+
+function World.lay(self: World, who: any)
+	self.yarn.folder:Destroy()
+	if self.ball then
+		self.ball:destroy()
+	end
+	self.yarn = Things.yarn(self.folder, self.origin, who.route, Color3.fromHex(who.colour), function(x, z)
+		return self.built:height(x, z)
+	end, self.plan.dark)
+	self.lured = who.name
+	-- it waits where you can still see it through the open door, also when the way turns off right behind it
+	local bits = self.yarn.bits
+	local door = self.origin + v3(self.plan.start.x, 0, 0)
+	local each = self.yarn.long / math.max(1, #bits - 1)
+	self.shows = 0.6
+	for i, b in bits do
+		local p = b.part.Position - door
+		if (i - 1) * each > SHOW or math.abs(p.X) > 1.9 * (p.Z + 7) / 7 - 1 then
+			break
+		end
+		self.shows = math.max(0.6, (i - 1) * each)
+	end
+	self.ball = Ball.new(self.folder, self.yarn, Color3.fromHex(who.colour))
+end
+
 function World.hear(self: World, topic: string, d: any)
 	local me = self.opts.me
 	if topic == "go" then
 		if self.began[d.owner] ~= d.began and not self.frozen and self.now - d.began < 2 then
+			self.opens[d.owner] = nil
+			self.hides[d.owner] = nil
 			self.pulls[d.owner] = nil -- a new walk; after a pause it is the same one, moved in time
 			if d.owner == me then
 				self.lampOff = false
@@ -531,11 +710,26 @@ function World.hear(self: World, topic: string, d: any)
 			l:burst(d.other, hold, true)
 		end
 		self.on("burst", spot, d.k)
+		if d.other then
+			local c = self.cracks[pairOf(d.owner, d.k, d.other)]
+			if c then
+				c:burst()
+			end
+		end
+		mendAll(self, d.owner, d.k, d.other)
+	elseif topic == "crack" then
+		self:crack(d)
+	elseif topic == "heal" then
+		local c = self.cracks[pairOf(d.owner, d.k, d.other)]
+		if c then
+			c:heal()
+		end
 	elseif topic == "close" then
 		self:lineOf(d.owner):snap(d.k)
 	elseif topic == "pick" then
 		if d.what == "person" then
 			self.carrier = d.by
+			self.arrows:show(true)
 			self.front:gold(true)
 			self.cone.Parent = nil
 			if d.by == me then
@@ -573,6 +767,7 @@ function World.hear(self: World, topic: string, d: any)
 		end
 	elseif topic == "drop" then
 		drop(self)
+		self.arrows:show(false)
 		self.person:hide(false)
 		self.person:place(cf(self.origin + v3(d.x, self.built:height(d.x, d.z), d.z)))
 		self.person:sit()
@@ -596,10 +791,44 @@ function World.hear(self: World, topic: string, d: any)
 			letGo(self)
 		end
 		self.on("set", at.Position)
+	elseif topic == "hide" then
+		local w = self.wardrobes[d.id]
+		if w then
+			w:swing(if d.on then Config.HideIn * 0.8 else 0.6)
+			self.on("wardrobe", w.knob, d.k)
+		end
+		if d.k == 0 then
+			if d.by == me then
+				unhide(self)
+				if d.on and w then
+					self.hidden = d.id
+					w:dark(true)
+				end
+			end
+			if d.on and self.began[d.by] then
+				self.hides[d.by] = self.hides[d.by] or {}
+				table.insert(self.hides[d.by], { at = self.now - self.began[d.by], id = d.id })
+			end
+		end
+	elseif topic == "lock" then
+		if self.gate then
+			self.gate:turn(2, Config.TwinHold)
+		end
+		if d.k > 0 then
+			self:lineOf(d.by):lever(d.k)
+		end
+		self.turned = if self.began[d.by]
+			then { by = d.by, at = self.now - self.began[d.by] - d.k * Behind.Gap }
+			else nil
+		self.on("lever", self.lock, d.k)
 	elseif topic == "lever" then
 		if self.gate then
 			self.gate:pull()
+			self.gate:turn(1, Config.TwinHold)
 		end
+		self.turned = if self.began[d.by]
+			then { by = d.by, at = self.now - self.began[d.by] - d.k * Behind.Gap }
+			else nil
 		if d.k and d.k > 0 then
 			self:lineOf(d.by):lever(d.k)
 		elseif self.began[d.by] then
@@ -612,17 +841,28 @@ function World.hear(self: World, topic: string, d: any)
 		if self.gate then
 			self.gate:open(d.till, self.now)
 		end
+		local by = self.turned
+		if by and d.till - self.now > Config.GateOpen - 1.5 then
+			local list = self.opens[by.by] or {}
+			self.opens[by.by] = list
+			local known = false
+			for _, t in list do
+				known = known or math.abs(t - by.at) < 0.6
+			end
+			if not known then
+				table.insert(list, by.at)
+			end
+		end
+		self.turned = nil
 	elseif topic == "again" then
 		self:reset()
 	elseif topic == "back" then
 		-- something a caught player lost lies in its place again
 		if d.what == "trap" then
-			for _, t in self.plan.traps do
-				if t.id == d.id and not self.traps[t.id] then
-					layTrap(self, t)
-				end
+			if not self.traps[d.id] then
+				layTrap(self, d)
 			end
-			if self.holding then
+			if self.holding and d.by == me then
 				letGo(self)
 			end
 		else
@@ -630,11 +870,46 @@ function World.hear(self: World, topic: string, d: any)
 		end
 	elseif topic == "door" then
 		self.doorTill = d.till
+	elseif topic == "knock" then
+		-- a doll that waited outside comes in again
+		self.knocked = d.at
+		self.front:knock()
+		self.on("knock", self.front.lampAt)
+	elseif topic == "wait" then
+		unhide(self)
+		self.arrows:show(false)
+	elseif topic == "porch" then
+		if d.who == me then
+			unhide(self)
+		end
+	elseif topic == "saved" then
+		self.arrows:show(false)
+		local mine = self.ride
+		if mine then
+			mine:letGo()
+			self.ride = nil
+		end
+		drop(self)
+		self.person:hide(true)
+		self.front:gold(false)
+		if d.night ~= Config.Last then
+			-- they jump off and stand in front of you before they run (night 5 has its own ending)
+			self.front:arrive(self.who, nil, self.origin + v3(plan0(self), 5, -8))
+		end
+	elseif topic == "trip" then
+		self:trip(d)
 	elseif topic == "pause" then
+		self.asleep = d.on and not d.porch
 		if d.on then
-			self.frozen = self.now
+			self.frozen = d.at or self.now
+			self.rush = if d.over
+					and d.over > 0
+					and d.at > self.now
+				then { from = self.now, at = d.at, t = os.clock(), over = d.over }
+				else nil
 		else
 			self.frozen = nil
+			self.rush = nil
 			local shift = d.shift or 0
 			for id, began in self.began do
 				self.began[id] = began + shift
@@ -649,7 +924,66 @@ function World.hear(self: World, topic: string, d: any)
 				self.gate.till += shift
 			end
 			self.doorTill += shift
+			self.knocked += shift
+			for _, c in self.cracks do
+				c.at += shift
+				c.from += shift
+			end
 		end
+	end
+end
+
+-- The same house, but somebody else sits in it: their yarn, their chair, and the mousetraps that are new.
+function World.trip(self: World, d: any)
+	local who = d.person
+	local plan = self.plan
+	local function height(x: number, z: number): number
+		return self.built:height(x, z)
+	end
+	drop(self)
+	self.dimTo = 0
+	if who.room then
+		-- nil: back to the first one, after everybody was caught
+		if self.used[#self.used] ~= who.room then
+			table.insert(self.used, who.room)
+		end
+		if self.lured ~= who.name then
+			self:lay(who)
+		end
+		self.lured = nil
+	else
+		self.used = { plan.person.room }
+		self.lured = nil
+		if self.ball then
+			self.ball:destroy()
+			self.ball = nil
+		end
+		self.yarn.folder:Destroy()
+		self.yarn = Things.yarn(self.folder, self.origin, who.route, Color3.fromHex(who.colour), height, plan.dark)
+	end
+	self.arrows:destroy()
+	self.arrows = Things.arrows(self.folder, self.origin, who.route, height)
+	self.who = { name = who.name, colour = who.colour, owner = self.opts.me }
+	local last = who.route[#who.route - 1] or plan.start
+	local at = self.origin + v3(who.x, height(who.x, who.z), who.z)
+	local move = at - self.seat.Position
+	self.seat = CFrame.lookAt(at, v3(self.origin.X + last.x, at.Y, self.origin.Z + last.z + 0.01))
+	self.person:destroy()
+	self.person = Person.new(self.folder, self.seat, self.who)
+	for _, p in self.cone:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CFrame += move
+		end
+	end
+	self.cone.Parent = self.folder
+	self.front:gold(false)
+	for _, t in d.traps do
+		if not self.traps[t.id] then
+			layTrap(self, t)
+		end
+	end
+	for _, l in self.lines do
+		l.count = math.clamp((d.most or 8) + 1, 2, 9)
 	end
 end
 
@@ -663,13 +997,38 @@ function World.reset(self: World)
 	end
 	self.began = {}
 	self.pulls = {}
+	self.opens = {}
+	self.hides = {}
+	self.turned = nil
+	self.arrows:show(false)
+	unhide(self)
 	self.met = {}
 	self.lampOff = false
+	self.dimTo = 0
+	for _, c in self.cracks do
+		c:destroy()
+	end
+	self.cracks = {}
 	self.yarn:shy({}, false)
 	self.loot:reset()
 	layTraps(self)
 	if self.gate then
 		self.gate:reset()
+	end
+	local plan = self.plan
+	if self.who.name ~= plan.name then
+		-- it got as far as the second person: back to the first
+		self:trip({
+			person = {
+				name = plan.name,
+				colour = plan.colour,
+				x = plan.person.x,
+				z = plan.person.z,
+				route = plan.route,
+			},
+			traps = {},
+			most = plan.most,
+		})
 	end
 	self.person:hide(false)
 	self.person:place(self.seat)
@@ -683,6 +1042,16 @@ end
 function World.step(self: World, now: number, dt: number)
 	if self.frozen then
 		now, dt = self.frozen, 0
+		local r = self.rush
+		if r then
+			local k = (os.clock() - r.t) / r.over
+			if k < 1 then
+				now = r.from + (r.at - r.from) * k
+				dt = math.max(0, now - self.now)
+			else
+				self.rush = nil
+			end
+		end
 	end
 	-- a crash close by holds the picture for a moment, then it catches up
 	local clock = os.clock()
@@ -694,6 +1063,49 @@ function World.step(self: World, now: number, dt: number)
 	now -= self.lag
 	self.now = now
 	dip(self)
+	-- what goes on while the night stands still: only the pause sheet stops it
+	local real = math.min(0.1, clock - self.tick)
+	self.tick = clock
+	if not self.asleep then
+		self.alive += real
+	end
+	if self.dim ~= self.dimTo then
+		local day = self.ambient or Lighting.Ambient -- the light that has no lamp
+		self.ambient = day
+		self.dim += (self.dimTo - self.dim) * math.min(1, real * (if self.dimTo > self.dim then 3.2 else 5))
+		if math.abs(self.dimTo - self.dim) <= 0.004 then
+			self.dim = self.dimTo
+		end
+		Lighting.Ambient = day:Lerp(Color3.fromRGB(8, 9, 24), 0.8 * self.dim)
+		self.front.low = self.dim
+		self.built:dim(self.dim)
+		if self.dim == 0 then
+			self.ambient = nil
+		end
+		if not self.dipAt then
+			lamps(self, 1)
+			-- your own lantern in a dark night, too: it made the whole porch white
+			local own = self.lamp
+				and self.lamp.PrimaryPart
+				and self.lamp.PrimaryPart:FindFirstChildOfClass("PointLight")
+			if own then
+				own.Brightness = 1.7 * (1 - 0.7 * self.dim)
+			end
+		end
+	end
+	local ball = self.ball
+	if ball then
+		ball:step(real, if self.lured then self.shows else 1e4, if self.lured then 11 else 38)
+		if ball.done then
+			self.ball = nil
+		end
+	end
+	for id, c in self.cracks do
+		c:step(now)
+		if c.dead then
+			self.cracks[id] = nil
+		end
+	end
 	local me = here(self, self.opts.me)
 	local cam = workspace.CurrentCamera
 	local since = clock - self.kickAt
@@ -786,16 +1198,21 @@ function World.step(self: World, now: number, dt: number)
 		self.on(if open then "door" else "shut", self.front.lampAt)
 	end
 	self.next = soon
-	self.front:warn(if self.staged then 0 else warn_)
+	-- on the porch, while you are asked, nobody comes out at you
+	self.front:warn(if self.staged or (self.frozen and not self.asleep) then 0 else warn_)
 	local meWorld = if me then self.origin + me else nil
-	self.front:step(now, dt, meWorld)
+	self.front:step(self.alive, real, meWorld)
 	-- the seconds on the shut door, seen from inside
 	local inside = me ~= nil and me.Z > 0
 	self.doorTag:show(
-		cf(self.origin + v3(self.plan.start.x, 5.9, 0.62)) * ang(0, math.pi, 0),
+		cf(self.origin + v3(self.plan.start.x, 5.9, 1.02)) * ang(0, math.pi, 0),
 		if inside and not self.staged and self.front.angle < 0.05 and soon < 60 then soon else nil
 	)
 	self.loot:step(now)
+	self.arrows:step(clock, meWorld)
+	for _, w in self.wardrobes do
+		w:step(real)
+	end
 	for _, t in self.traps do
 		t:step(now)
 	end
@@ -810,21 +1227,7 @@ function World.step(self: World, now: number, dt: number)
 		-- and on the gate: until the next doll pulls the lever
 		local tag = self.gateTag
 		if tag then
-			local wait = 99
-			for owner, list in self.pulls do
-				local began, l = self.began[owner], self.lines[owner]
-				if began and l then
-					for _, t in list do
-						local k = math.max(1, math.ceil((now - began - t) / Behind.Gap))
-						for more = k, k + 8 do
-							if not l.gone[more] then
-								wait = math.min(wait, began + t + more * Behind.Gap - now)
-								break
-							end
-						end
-					end
-				end
-			end
+			local wait = self:again(self.opens) or 99
 			tag:show(g.frame * cf(0, 6.1, -0.7), if g.up < 0.03 and wait < 60 then wait else nil)
 		end
 	end
@@ -886,6 +1289,39 @@ function World.step(self: World, now: number, dt: number)
 	end
 end
 
+-- Seconds until one of the doubles does again what is in this list (pulls, opens). nil: nobody will
+function World.again(self: World, of: { [number]: { any } }, test: ((any) -> boolean)?): number?
+	local wait: number? = nil
+	for owner, list in of do
+		local began, l = self.began[owner], self.lines[owner]
+		if began and l then
+			for _, e in list do
+				local t: number = if type(e) == "table" then e.at else e
+				if test and not test(e) then
+					continue
+				end
+				local k = math.max(1, math.ceil((self.now - began - t) / Behind.Gap))
+				for more = k, k + 8 do
+					if not l.gone[more] then
+						local left = began + t + more * Behind.Gap - self.now
+						wait = math.min(wait or left, left)
+						break
+					end
+				end
+			end
+		end
+	end
+	return wait
+end
+
+function unhide(self: World)
+	local id = self.hidden
+	if id then
+		self.hidden = nil
+		self.wardrobes[id]:dark(false)
+	end
+end
+
 -- The very first doll of night 1 walks in under a warm light of its own for 10 s: you see your own clothes on it.
 function World.spotlight(self: World, now: number)
 	if self.plan.night ~= 1 then
@@ -937,7 +1373,7 @@ end
 
 -- Nothing is said: you see who came out, and on the last night who stayed.
 function World.ending(self: World, done: (() -> ())?, final: boolean?)
-	local long = if final then 6 else 3
+	local long = if final then 6 else 2.4
 	local cam = workspace.CurrentCamera
 	local was = cam.CameraType
 	drop(self)
@@ -955,30 +1391,23 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 		from, to = step + v3(6.4, 2, -21.5), step + v3(5, 2.3, -19)
 		eyes0, eyes1 = step + v3(0.6, 2.7, -7), step + v3(-0.4, 2.5, -8)
 	end
-	local function walkOut()
+	local function turnRound()
 		local c = Players.LocalPlayer.Character
 		local h = c and c:FindFirstChildOfClass("Humanoid")
 		local r = c and c:FindFirstChild("HumanoidRootPart")
-		if final or not h or not r or not r:IsA("BasePart") or r.Anchored then
+		if final or not h or not r or not r:IsA("BasePart") then
 			return
 		end
+		-- you turn round, so that you see what you just got
 		h.AutoRotate = false
-		-- friends stand side by side
-		local ids = {}
-		for id in self.began do
-			table.insert(ids, id)
-		end
-		table.sort(ids)
-		local side = ((table.find(ids, self.opts.me) or 1) - 1) * 2.6
-		local go = (step + v3(1.8 - side, 0, -8.4) - r.Position) * v3(1, 0, 1)
-		local far = go.Magnitude > 0.7
-		h:Move(if far then go.Unit else Vector3.zero, false)
-		local look = if far then go else (cam.CFrame.Position - r.Position) * v3(1, 0, 1)
-		r.CFrame = r.CFrame:Lerp(CFrame.lookAlong(r.Position, look.Unit), 0.25)
+		local back_ = (cam.CFrame.Position - r.Position) * v3(1, 0, 1)
+		r.CFrame = r.CFrame:Lerp(CFrame.lookAlong(r.Position, back_.Unit), 0.2)
 	end
 	self.staged = true
 	self.front:door(true)
-	self.front:arrive(self.who, nil)
+	if final then
+		self.front:arrive(self.who, nil)
+	end
 	task.spawn(function()
 		if not final then
 			return
@@ -997,10 +1426,17 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 	end)
 	task.spawn(function()
 		local t0 = os.clock()
+		local said = false
 		while self.folder.Parent do
 			local t = os.clock() - t0
-			if t > long then
-				break
+			if t > long and not said then
+				said = true
+				if done then
+					task.spawn(done :: () -> ())
+				end
+			end
+			if t > long + 0.2 then
+				break -- the picture is still there while the screen goes dark
 			end
 			if final and t > 4.3 then
 				self.front:door(false)
@@ -1009,7 +1445,7 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 			k = k * k * (3 - 2 * k)
 			cam.CameraType = Enum.CameraType.Scriptable
 			cam.FieldOfView = 58
-			walkOut()
+			turnRound()
 			cam.CFrame = CFrame.lookAt(from:Lerp(to, k), eyes0:Lerp(eyes1, k))
 			game:GetService("RunService").RenderStepped:Wait()
 		end
@@ -1017,10 +1453,9 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 		local c = Players.LocalPlayer.Character
 		local h = c and c:FindFirstChildOfClass("Humanoid")
 		if h then
-			h:Move(Vector3.zero, false)
 			h.AutoRotate = true
 		end
-		if done then
+		if done and not said then
 			done()
 		end
 	end)

@@ -10,6 +10,7 @@
 --                                              Follows the camera by itself until r:destroy()
 --     r:near(studs)                            distance to the closest doll: 14 to 3 studs squeezes and shivers
 --     r:reduced(on)                            reduced motion: squeeze only, no shiver
+--     r:letGo()                                the arms open and slide off you in a quarter of a second, then it is gone
 --   Person.look(name)                          { wool, hair, skin }: the colours, for the face on the tape
 local RunService = game:GetService("RunService")
 local Mesh = require(script.Parent.Kit.Mesh)
@@ -401,6 +402,7 @@ export type Ride = typeof(setmetatable(
 		calm: boolean,
 		id: string,
 		glow: Attachment?,
+		off: number?, -- when they let go
 	},
 	Ride
 ))
@@ -420,6 +422,7 @@ function Person.ride(who: Who): Ride
 		in_ = 0,
 		calm = false,
 		id = "Ride" .. rides,
+		off = nil :: number?,
 	}, Ride) :: any
 	local look = Person.look(if who.name == "" then "Pip" else who.name, who.colour)
 	local cloth, hand = look.wool, look.wool
@@ -467,10 +470,26 @@ function Person.ride(who: Who): Ride
 		local rise = -0.5 * (1 - self.in_) ^ 3 + self.tight * 0.035 + math.sin(t * 1.7) * 0.004
 		-- narrow screens show less at the sides, the field of view decides how far down the edge is
 		local low = math.tan(math.rad(cam.FieldOfView / 2)) / math.tan(math.rad(33))
+		local apart, turn = 0, 0
+		local off = self.off
+		if off then
+			-- first the mittens open, then the arms slide down and away
+			local k = math.min(1, (t - off) / 0.26)
+			apart, turn = 0.5 * k * k, 0.7 * k
+			rise -= 0.75 * k * k
+			spot.WorldPosition = v3(0, -500, 0)
+		end
 		for _, b in self.bits do
 			local o = b.part:GetAttribute("Offset") :: Vector3
 			b.part.CFrame = cam.CFrame
-				* cf(v3(o.X * (1 - self.tight * 0.08) + shake * b.side * 0.3, o.Y * low + rise + shake, o.Z) * NEAR)
+				* cf(
+					v3(
+						o.X * (1 - self.tight * 0.08) + shake * b.side * 0.3 + apart * b.side,
+						o.Y * low + rise + shake,
+						o.Z
+					) * NEAR
+				)
+				* ang(0, 0, -turn * b.side)
 		end
 	end)
 	return self
@@ -480,6 +499,14 @@ function Ride.near(self: Ride, studs: number)
 end
 function Ride.reduced(self: Ride, on: boolean)
 	self.calm = on
+end
+function Ride.letGo(self: Ride)
+	if not self.off then
+		self.off = os.clock()
+		task.delay(0.27, function()
+			self:destroy()
+		end)
+	end
 end
 function Ride.destroy(self: Ride)
 	RunService:UnbindFromRenderStep(self.id)

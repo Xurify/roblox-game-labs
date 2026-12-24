@@ -1,11 +1,17 @@
--- Plays nights 1, 2 and 3 with real keys, from the title to each result: W and the arrows walk the yarn, E pulls the lever
--- and sets the trap. Looks at the lit prints like a careful player. Logs every beat of the game and every fall.
+-- Plays with real keys, from the title to each result: W and the arrows walk the yarn, E pulls the lever, sets the trap and
+-- says "One more", Q stops. Looks at the lit prints like a careful player. Logs every beat of the game and every fall.
+-- PLAN: night, how many people to get out, and whether to stand still on the trip after them until a doll comes.
+local PLAN = {
+	{ night = 1, people = 2 },
+	{ night = 2, people = 2 },
+	{ night = 2, people = 1, catch = true },
+}
 return function(Lab)
 	-- ------------------------------------------------ the same hands for every route: W, S and the arrow keys
 	local RS = game:GetService("ReplicatedStorage")
 	local Sim = RS:WaitForChild("Shared", 20).Sim
 	local Config = require(RS.Shared.Config)
-	local Bots, Way = require(Sim.Bots), require(Sim.Night)
+	local Bots, Way, Trips = require(Sim.Bots), require(Sim.Night), require(Sim.Trips)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
 	local cam = workspace.CurrentCamera
@@ -49,7 +55,7 @@ return function(Lab)
 				local d = b.detail
 				if type(d) == "table" then
 					local s = {}
-					for _, k in { "night", "how", "owner", "k", "other", "by", "pay", "row", "seconds", "buttons", "gift", "goalHave", "goalNeed" } do
+					for _, k in { "night", "how", "owner", "k", "other", "by", "pay", "row", "seconds", "buttons", "gift", "goalHave", "goalNeed", "trip", "name", "out", "have", "lose", "lost", "same", "last", "top", "showTop", "newTop", "mark", "x", "z" } do
 						if d[k] ~= nil and k ~= "owner" then table.insert(s, k .. "=" .. tostring(d[k])) end
 					end
 					if d.stars then table.insert(s, "stars=" .. tostring(d.stars[1]) .. "," .. tostring(d.stars[2]) .. "," .. tostring(d.stars[3])) end
@@ -75,8 +81,10 @@ return function(Lab)
 	end
 	local lanes = {}
 	local function laneOf(plan)
-		lanes[plan.night] = lanes[plan.night] or Bots.lane(plan)
-		return lanes[plan.night]
+		local trip = Watch.trip
+		local key = plan.night .. ":" .. (trip and trip.trip or 1)
+		lanes[key] = lanes[key] or Bots.lane(trip and Trips.view(plan, trip.person) or plan)
+		return lanes[key]
 	end
 	local function idx(lane, s) return math.clamp(math.floor(s / 0.5) + 1, 1, lane.n) end
 	-- Walks the yarn. o = { dir = 1 or -1, stop = studs of yarn to stop at, each = fn(s, state), blind = true: never looks }
@@ -132,7 +140,7 @@ return function(Lab)
 				end
 			end
 			if dir == -1 and s < 11 then local phase = now % 15 if not w.open or phase > 10 or phase < 0.25 then go, hide = false, true end end
-			if not o.blind and dir == -1 then
+			if not o.blind and (dir == -1 or Watch.trip) then
 				-- in front of a narrow piece: is somebody in it, or about to be?
 				local a
 				for ahead = 0, 12 do
@@ -239,49 +247,84 @@ return function(Lab)
 		end
 	end
 	-- ------------------------------------------------ one night, from the porch to the result
-	local function night(n)
+	local round = 0
+	local function night(job)
 		if not wait("in", 40) then return false end
+		round += 1
 		local w, plan = Watch.world, Watch.plan
-		local lane = laneOf(plan)
-		local tag = "n" .. plan.night .. "_"
+		local tag = "r" .. round .. "n" .. plan.night .. "_"
 		local start = os.clock()
-		Lab.log("NIGHT", plan.night, plan.name, "yarn", math.floor(lane.length), "most", plan.most)
+		Lab.log("NIGHT", plan.night, plan.name, "most", plan.most)
 		task.wait(0.7)
 		shot(tag .. "porch")
 		task.wait(0.5)
-		local function tick(s)
-			if Watch.target == "trap" and s > 20 and w.carrying then press() end
-			if w.holding then shot(tag .. "trap_in_hand") end
-			if w.near < 9 then shot(tag .. "doll_near") end
-			if w.gate and w.gate.up > 0.6 then shot(tag .. "gate_open") end
-		end
-		local try = 0
-		while Watch.state ~= "out" and try < 6 do
+		local out, try = 0, 0
+		while Watch.state ~= "out" and try < 12 do
+			if Watch.state == "choose" then
+				local t = os.clock()
+				while not Lab.find("OneMore") and os.clock() - t < 5 do task.wait(0.1) end
+				out += 1
+				Lab.log("CHOICE", out, "people out, asked after", string.format("%.2f", os.clock() - t))
+				task.wait(1.2)
+				shot(tag .. "choice" .. out)
+				task.wait(0.8)
+				if out == 1 then Lab.audit(tag .. "choice") end
+				local go = out < job.people or job.catch
+				press(go and "E" or "Q")
+				t = os.clock()
+				while Watch.state == "choose" and os.clock() - t < 5 do task.wait(0.05) end
+				if Watch.state == "choose" then Lab.log("NOTHING CAME OF IT") return false end
+				Lab.log("ANSWER", go and "more" or "stop", "->", Watch.state, string.format("%.2f", os.clock() - t))
+				task.wait(0.3)
+				continue
+			end
+			local tag2 = tag .. "t" .. (out + 1) .. "_"
+			local function tick(s)
+				if Watch.target == "trap" and s > 20 and w.carrying then press() end
+				if w.near < 9 then shot(tag2 .. "doll_near") end
+				if w.gate and w.gate.up > 0.6 then shot(tag2 .. "gate_open") end
+			end
+			local lane = laneOf(plan)
+			Lab.log("TRIP", out + 1, Watch.trip and Watch.trip.person.name or plan.name, "yarn", math.floor(lane.length))
 			try += 1
+			shot(tag2 .. "start")
+			if job.catch and out >= job.people then
+				local r = follow({ dir = 1, stop = 50, blind = true })
+				free()
+				Lab.log("STANDING STILL", r)
+				local t = os.clock()
+				while Watch.state == "in" and os.clock() - t < 40 do
+					if w.near < 9 then shot(tag2 .. "doll_near") end
+					task.wait(0.05)
+				end
+				task.wait(0.25) shot(tag2 .. "caught1") task.wait(1) shot(tag2 .. "caught2")
+				t = os.clock()
+				while Watch.state == "caught" and os.clock() - t < 8 do task.wait(0.05) end
+				Lab.log("AFTER CAUGHT", Watch.state, string.format("%.2f", os.clock() - t + 1.25))
+				if Watch.state == "in" then return false end
+				continue
+			end
 			local shotAt = { [math.floor(lane.length * 0.3)] = "in1", [math.floor(lane.length * 0.65)] = "in2" }
 			local r = follow({ dir = 1, stop = lane.length - 1.5, each = function(s)
-				for at, name in shotAt do if s > at then shotAt[at] = nil shot(tag .. name) end end
-				if s > lane.length - 12 then shot(tag .. "person") end
+				for at, name in shotAt do if s > at then shotAt[at] = nil shot(tag2 .. name) end end
+				if s > lane.length - 12 then shot(tag2 .. "person") end
 				tick(s)
 				if w.carrying then return false end
 			end })
 			if r == "there" then
 				if not w.carrying then Lab.log("AT THE PERSON, NOT CARRYING") hold("W", true) task.wait(0.5) hold("W", false) end
-				task.wait(0.5)
-				local got = 0
-				r = follow({ dir = -1, stop = -4, each = function(s)
+				task.wait(0.4)
+				r = follow({ dir = -1, stop = -9, each = function(s)
 					tick(s)
-					if s < lane.length * 0.7 then shot(tag .. "back1") end
-					if s < 16 then shot(tag .. "back_door") end
-					if #Watch.beats > got then got = #Watch.beats local b = Watch.beats[got] if b.what == "close" or b.what == "broken" then shot(tag .. b.what) end end
+					if s < 16 then shot(tag2 .. "back_door") end
 				end })
 			end
 			free()
 			if r == "caught" or Watch.state == "caught" then
 				local c = os.clock()
-				task.wait(0.25) shot(tag .. "caught1") task.wait(1) shot(tag .. "caught2")
-				wait("in", 8)
-				Lab.log("BACK AFTER", string.format("%.2f", os.clock() - c))
+				task.wait(0.25) shot(tag2 .. "caught1") task.wait(1) shot(tag2 .. "caught2")
+				while Watch.state == "caught" and os.clock() - c < 8 do task.wait(0.05) end
+				Lab.log("AFTER CAUGHT", Watch.state, string.format("%.2f", os.clock() - c))
 			elseif r == "stuck" or r == "there" then
 				Lab.log("ENDED", r, Watch.state) task.wait(1.5)
 				if Watch.state == "in" then break end
@@ -289,12 +332,10 @@ return function(Lab)
 		end
 		Lab.log("NIGHT", plan.night, Watch.state, "after", string.format("%.1f", os.clock() - start), "s, tries", try)
 		if Watch.state ~= "out" then return false end
-		task.wait(1.4) shot(tag .. "outside")
 		local t = os.clock()
 		while not (Lab.find("Next") or Lab.find("Again")) and os.clock() - t < 12 do task.wait(0.1) end
 		task.wait(3.2) shot(tag .. "result")
 		task.wait(1)
-		Lab.audit(tag .. "result")
 		return true
 	end
 	-- ------------------------------------------------ title
@@ -306,23 +347,28 @@ return function(Lab)
 	Lab.audit("title")
 	Lab.log("T play pressed")
 	Lab.click("Play")
-	local first, last = 1, 3 -- 2 or 3 starts there (for a quick look at one night); last 5 plays them all
-	if first > 1 then
+	if PLAN[1].night > 1 then
 		wait("in", 30)
 		local old = Watch.plan
-		RS.Remotes.Ask:FireServer("test", "night", first)
+		RS.Remotes.Ask:FireServer("test", "night", PLAN[1].night)
 		local c = os.clock()
 		while (Watch.plan == old or Watch.state ~= "in") and os.clock() - c < 15 do task.wait(0.1) end
 	end
-	for n = first, last do
-		if not night(n) then break end
-		if n < last then
-			local plan = Watch.plan
+	for i, job in PLAN do
+		if not night(job) then break end
+		local on = PLAN[i + 1]
+		if on then
+			local w = Watch.world
 			for _ = 1, 4 do
-				press("Return")
+				if on.night == job.night then
+					-- the round button beside Next: the same night
+					Lab.click("Again")
+				else
+					press("Return")
+				end
 				local c = os.clock()
-				while (Watch.plan == plan or Watch.state ~= "in") and os.clock() - c < 8 do task.wait(0.1) end
-				if Watch.plan ~= plan then break end
+				while (Watch.world == w or Watch.state ~= "in") and os.clock() - c < 8 do task.wait(0.1) end
+				if Watch.world ~= w then break end
 			end
 		end
 	end
