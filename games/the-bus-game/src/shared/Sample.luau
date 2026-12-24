@@ -151,16 +151,22 @@ function Sample.show(): (TripTypes.Plan, TripTypes.Secret)
 	return plan, secret
 end
 
--- One new thing at a time: get on, look at a card, chase, box, fetch the kid from the card, wave two in, everybody to bed
+-- One new thing at a time: get on, look at a card, chase, box, fetch the kid from the card, wave two
+-- in, a brother and sister at their door, a duckling next door, the last two to bed at Lantern House
 function Sample.plan(): (TripTypes.Plan, TripTypes.Secret)
 	local function stop(kind: string, place: string, seed: number, seconds: number, waiting: { TripTypes.Waiting }): any
 		return { kind = kind, place = place, seed = seed, level = "dry", seconds = seconds, waiting = waiting }
 	end
+	local function home(id: string, place: string, seed: number): any
+		local s = stop("home", place, seed, 16, {})
+		s.home = id
+		return s
+	end
 	local function leg(seed: number, seconds: number, bumps: { TripTypes.Bump }, to: any): any
 		return { land = "HILL", seed = seed, seconds = seconds, water = "dry", bumps = bumps, stop = to }
 	end
-	local rescue = stop("rescue", "plc_08", 22, 12, { honest(rider(4, "kid_08", "duckling", "lantern")) })
-	rescue.card = "kid_08"
+	local rescue = stop("rescue", "plc_08", 22, 12, { honest(rider(4, "kid_32", "duckling", "fam_09")) })
+	rescue.card = "kid_32"
 	return {
 		seed = 1,
 		trip = 1,
@@ -178,24 +184,26 @@ function Sample.plan(): (TripTypes.Plan, TripTypes.Secret)
 					-- the alien: looks like Ira, shows the card of a duckling
 					{
 						rider = { id = 3, kid = "kid_01", kind = "hare", look = 10, home = "lantern" },
-						card = { id = 3, kid = "kid_08", line = "a_crd_01", alive = 1.5 },
+						card = { id = 3, kid = "kid_32", line = "a_crd_01", alive = 1.5 },
 					},
 				})
 			),
-			leg(12, 36, { { at = 0.4, x = -0.5 }, { at = 0.75, x = 0.6 } }, rescue),
+			leg(12, 32, { { at = 0.4, x = -0.5 }, { at = 0.75, x = 0.6 } }, rescue),
 			leg(
 				13,
 				16,
 				{},
 				stop("school", "plc_01", 23, 28, {
-					honest(rider(5, "kid_03", "hedgehog", "lantern")),
-					honest(rider(6, "kid_12", "hedgehog", "fam_02")), -- no stop there today: sleeps at Lantern House
+					honest(rider(5, "kid_12", "hedgehog", "fam_02")),
+					honest(rider(6, "kid_13", "hedgehog", "fam_02")),
 				})
 			),
-			leg(15, 34, { { at = 0.3, x = 0.4 }, { at = 0.6, x = -0.6 } }, stop("lantern", "plc_03", 25, 20, {})),
+			leg(14, 18, { { at = 0.5, x = 0.4 } }, home("fam_02", "plc_08", 24)),
+			leg(17, 11, {}, home("fam_09", "plc_08", 27)),
+			leg(15, 22, { { at = 0.5, x = -0.6 } }, stop("lantern", "plc_03", 25, 20, {})),
 			leg(16, 11, {}, stop("workshop", "plc_04", 26, 60, {})),
 		},
-	}, { aliens = { { rider = 3, leg = 1, real = "kid_08", turns = { "copy", "thing" } } } }
+	}, { aliens = { { rider = 3, leg = 1, real = "kid_32", turns = { "copy", "thing" } } } }
 end
 
 -- in leg 4, before the tree, with everything to look at once: eight on board, two of them the same hare, every wish, and

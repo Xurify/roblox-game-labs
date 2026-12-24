@@ -12,7 +12,14 @@ return function(H: any): any
 		local trip = self.plan.trip
 		local legs = {}
 		for i, l in self.plan.legs do
-			if i > 1 and i < #self.plan.legs and not l.wave and not l.change and not l.trouble then
+			if
+				i > 1
+				and i < #self.plan.legs
+				and not l.wave
+				and not l.change
+				and not l.trouble
+				and l.seconds >= self.tune.SHORT
+			then
 				table.insert(legs, i)
 			end
 		end

@@ -12,6 +12,7 @@ local function kind(l)
 		elseif l.change then "river"
 		elseif l.danger then "danger"
 		elseif l.trouble then "trouble"
+		elseif l.seconds <= 10 then "near"
 		else "talk"
 end
 local function order(plan)
@@ -198,8 +199,8 @@ return function(t)
 		end
 		t.eq(#l, 0, "not in copy.md: " .. table.concat(l, " "))
 	end)
-	t.test("careful crews of 1, 2, 3 and 4 manage part B: the frozen kid, the pump, the flat tire", function()
-		for players = 1, 4 do
+	for players = 1, 4 do
+		t.test("a careful crew of " .. players .. " manages part B: the frozen kid, the pump, the flat tire", function()
 			local frozen, warm, sign, gas, spill, broken, fixed = 0, 0, 0, 0, 0, 0, 0
 			for seed = 1, 7 do
 				Crews.play({
@@ -228,6 +229,6 @@ return function(t)
 			t.ok(sign >= 10 and gas / sign >= 0.25, who .. "turned in at " .. gas .. " of " .. sign)
 			t.ok(spill / math.max(gas, 1) <= 0.3, who .. "spilled " .. spill .. " of " .. gas)
 			t.ok(broken >= 7 and fixed / broken >= 0.4, who .. "repaired " .. fixed .. " of " .. broken)
-		end
-	end)
+		end)
+	end
 end

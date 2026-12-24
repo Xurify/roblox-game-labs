@@ -360,7 +360,7 @@ local function grabbing(self: Bot, key: string)
 	sleep(self, 0.3)
 end
 
--- with a sleeping kid in both arms to its front door
+-- with a sleepy kid by the hand to its front door
 local function toDoor(self: Bot, trip: any)
 	for _ = 1, 9 do
 		if Bot.me(self).item ~= "kid" or trip.phase ~= "stop" then
@@ -717,13 +717,16 @@ function Bot.tasks(self: Bot): { Task }
 			end
 			continue
 		end
-		if w == "asleep" and trip.on.carry then
+		if (w == "asleep" or r.woke) and trip.on.carry then
 			if r.up and not r.arms and phase == "stop" then
 				local at = bus.SEATS[r.seat].at.Position
-				-- both arms, through the rain, to the door
+				-- a nudge, then by the hand through the rain to the door
 				add("sleep" .. id, at, 13, function()
 					Bot.go(self, at)
 					sleep(self, 0.3)
+					Bot.hold(self, "kid:" .. id, 4, function()
+						return r.want == "asleep"
+					end)
 					Bot.act(self, "use", "take:" .. id)
 					toDoor(self, trip)
 				end)

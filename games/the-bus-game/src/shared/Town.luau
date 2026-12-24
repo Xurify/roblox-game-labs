@@ -39,6 +39,9 @@ Town.HOMES = {
 	fam_10 = { place = "plc_10", kind = "goldfish", colour = "F2B632", mark = "bread", wet = true },
 	fam_11 = { place = "plc_11", kind = "pufferfish", colour = "4FC0B5", mark = "shell", wet = true },
 	fam_12 = { place = "plc_12", kind = "seahorse", colour = "5470C6", mark = "clock", wet = true },
+	fam_13 = { place = "plc_06", kind = "hare", colour = "9A4F8E", mark = "kite" },
+	fam_14 = { place = "plc_13", kind = "fox", colour = "4F7FA8", mark = "key" },
+	fam_15 = { place = "plc_10", kind = "hedgehog", colour = "B8743A", mark = "acorn" },
 } :: { [string]: Home }
 
 -- kid -> what it is and its home
@@ -59,6 +62,10 @@ do
 		{ "fam_10", { "goldfish", "goldfish", "goldfish" } },
 		{ "fam_11", { "pufferfish", "pufferfish" } },
 		{ "fam_12", { "seahorse", "seahorse" } },
+		{ "fam_13", { "hare", "hare", "hare" } },
+		{ "fam_14", { "fox", "fox", "fox" } },
+		{ "fam_15", { "hedgehog", "hedgehog", "hedgehog" } },
+		{ "lantern", { "hare", "hedgehog", "duckling" } },
 	} :: { { any } }
 	local n = 0
 	for _, row in list do
@@ -76,13 +83,29 @@ Town.ROUND = {
 	{ "goldfish", "pufferfish", "seahorse" },
 }
 
+-- The houses a bus on wheels can stop at, by the kind of the family: kind -> homes, in a fixed order
+function Town.houses(kinds: { [string]: boolean }): { [string]: { string } }
+	local out: { [string]: { string } } = {}
+	for id, h in Town.HOMES do
+		if id ~= "lantern" and not h.wet and kinds[h.kind] then
+			out[h.kind] = out[h.kind] or {}
+			table.insert(out[h.kind], id)
+		end
+	end
+	for _, l in out do
+		table.sort(l)
+	end
+	return out
+end
+
 -- Who opens the door for these kids: grown-ups are always what their kids are. In the Lantern House many families live side by
--- side, so there the parents of whoever gets off come down. The first one is for the first kid
+-- side, so there the parents of whoever gets off come down. The first one is for the first kid. A friend who shares a house with
+-- a family of another kind finds its own grown-up beside theirs
 function Town.family(home: string, kids: { any }): { string }
 	local h = Town.HOMES[home]
 	local out: { string } = {}
 	if home ~= "lantern" then
-		return { if h then h.kind else "hare" }
+		table.insert(out, if h then h.kind else "hare")
 	end
 	for _, r in kids do
 		if r.home == home and not table.find(out, r.kind) then

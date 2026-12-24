@@ -125,9 +125,8 @@ export type R = {
 	alien: Alien?,
 	helps: number?, -- whom it is getting up just now
 	helped: boolean?, -- each kid does it once in a trip
-	had: string?, -- what it asked for last
-	cared: number?, -- when its last wish was over
-	arms: number?, -- asleep in the arms of this one
+	arms: number?, -- holds the hand of this one
+	woke: boolean?, -- was woken at its own stop: sleepy and cross, somebody has to take its hand
 	bag: string?, -- the kid in the costume: what is in its bag ...
 	bagN: number?,
 	leaves: number?, -- ... and when it is out of the door with it
@@ -718,7 +717,7 @@ local function setDown(self: Trip, m: Member)
 	end
 	self.stats.dropped += 1
 	r.mood = math.min(0.3, math.max(0, r.mood + self.tune.GIVE_UP))
-	r.want, r.since, r.busy = nil, self.t, self.t + 4
+	r.want, r.woke, r.since, r.busy = nil, nil, self.t, self.t + 4
 	-- does it live here? Then it walks to the door on its own feet, otherwise back to its seat
 	self.offAt = math.max(self.offAt, self.t + 1.4)
 	tell(self, "lay", { id = r.rider.id, by = m.user, how = "rain", at = m.at, home = r.up == true })
@@ -1363,7 +1362,7 @@ function Trip.openJobs(self: Trip): number
 		n += math.min(spots, 2)
 		local anyOff = false
 		for _, r in self.riders do
-			if r.up and r.want == "asleep" and not r.arms then
+			if r.up and (r.want == "asleep" or r.woke) and not r.arms then
 				n += 1
 			elseif r.up then
 				anyOff = true
@@ -1976,6 +1975,14 @@ local function goHome(self: Trip, r: R, home: string)
 	tell(self, "off", { id = id, home = home, pay = pay })
 	setLead(self, self.tune.KID, "home")
 end
+-- it does not get off here after all. Woken and left alone it falls asleep again
+local function dozeOff(self: Trip, r: R)
+	r.up = nil
+	if r.woke then
+		r.woke = nil
+		want(self, r, "asleep")
+	end
+end
 local function standUp(self: Trip, r: R)
 	if r.with then
 		calmDown(self, r)
@@ -2091,6 +2098,10 @@ local function stopStart(self: Trip)
 		end
 		if r.up and r.want == "asleep" and self.on.carry then
 			self.extra += self.tune.CARRY_TIME
+			if self.t > self.speech then
+				self.speech = self.t + 4
+				say(self, "slp_talk_" .. self.rng:int(1, 10), r.rider.id)
+			end
 		end
 	end
 	phase(self, "stop")
@@ -2167,6 +2178,35 @@ local function leaveBehind(self: Trip)
 	end
 end
 
+-- The bus goes. Whoever is awake and lives here jumps off quickly, a kid at your hand outside is home. A sleeper nobody walked
+-- out rides on and sleeps in the free bed at Lantern House
+local function lastOff(self: Trip, stop: any)
+	for _, r in list(self) do
+		if not r.up then
+			continue
+		end
+		local m = if r.arms then self.members[r.arms] else nil
+		local outside = m ~= nil and not m.inside
+		if m then
+			r.arms = nil
+			carry(self, m, nil)
+			tell(self, "lay", {
+				id = r.rider.id,
+				by = m.user,
+				how = if outside then "door" else "seat",
+				seat = if outside then nil else r.seat,
+			})
+		end
+		if r.frozen or not outside and (r.want == "asleep" or r.woke) then
+			dozeOff(self, r)
+			tell(self, "stays", { id = r.rider.id })
+		else
+			r.woke = nil
+			goHome(self, r, stop.home or "lantern")
+		end
+	end
+end
+
 -- whoever lives here gets off, one a second; the others get on
 local function stopStep(self: Trip)
 	local stop = self.plan.legs[self.leg].stop
@@ -2190,7 +2230,7 @@ local function stopStep(self: Trip)
 			if self.twins and (self.twins.a == r.rider.id or self.twins.b == r.rider.id) then
 				continue
 			end
-			if r.want == "asleep" or r.helps or r.arms or pieces(self, "letOff", r) then
+			if r.want == "asleep" or r.woke or r.helps or r.arms or pieces(self, "letOff", r) then
 				continue
 			end
 			-- two of the same at the door
@@ -2239,7 +2279,8 @@ local function stopStep(self: Trip)
 	if stop.kind == "lantern" and t - self.since > (if self.on.carry then self.tune.FETCH else 7) then
 		-- Albert Doyle comes in and wakes whoever still sleeps and is in nobody's arms
 		for _, r in list(self) do
-			if r.want == "asleep" and not r.arms then
+			if (r.want == "asleep" or r.woke) and not r.arms then
+				r.woke = nil
 				want(self, r, nil)
 			end
 		end
@@ -2288,16 +2329,10 @@ local function stopStep(self: Trip)
 	if self.hornAt then
 		if t > self.hornAt and not self.twins then
 			leaveBehind(self)
-			for _, r in self.riders do
-				-- it slept through its stop. Lantern House has a bed
-				if r.up and r.want == "asleep" then
-					r.up = nil
-					tell(self, "stays", { id = r.rider.id })
-				end
-			end
-			-- the door shuts in front of whoever is late. legStart lets them run after the bus
-			setDoor(self, false)
-			self.ropeAt = t + 0.4
+			lastOff(self, stop)
+			local all = allInside(self)
+			rope(self)
+			self.ropeAt = t + (if all then 0.2 else 1.2)
 		end
 		return
 	end
@@ -2470,8 +2505,8 @@ local function catch(self: Trip)
 				a.mode = "kid"
 			end
 		end
-		for _, r in self.riders do
-			r.up = nil
+		for _, r in list(self) do
+			dozeOff(self, r)
 		end
 	elseif self.phase == "trouble" then
 		self.troubleDone = true
@@ -3022,7 +3057,7 @@ local function holdOf(self: Trip, m: Member?, job: string): (number, V?, number)
 		local r = self.riders[n]
 		if r and (r.want == "scared" or r.want == "fight") then
 			return self.tune.SIT, seatAt(self, r.seat), 5
-		elseif r and r.want == "asleep" and not self.on.carry then
+		elseif r and r.want == "asleep" and (not self.on.carry or r.up and self.phase == "stop") then
 			return self.tune.WAKE, seatAt(self, r.seat), 5
 		end
 	elseif kind == "fire" then
@@ -3087,6 +3122,13 @@ local function finished(self: Trip, job: string, by: number)
 			calmDown(self, r)
 		else
 			want(self, r, nil)
+		end
+		if what == "asleep" and self.on.carry then
+			-- a nudge: up it gets, sleepy and cross. Now it needs a hand
+			r.woke, r.mood = true, math.max(0, r.mood - self.tune.WOKEN)
+			tell(self, "woke", { id = n, by = by })
+			self.speech = self.t + 4
+			say(self, "slp_up_" .. self.rng:int(1, 6), n)
 		end
 		if what ~= "asleep" then
 			r.mood = math.min(1, r.mood + self.tune.CARE)
@@ -3238,7 +3280,7 @@ local function take(self: Trip, m: Member, id: number)
 	if
 		not r
 		or not self.on.carry
-		or (r.want ~= "asleep" and not r.frozen and not canLeadAwake)
+		or (not r.frozen and not canLeadAwake)
 		or r.arms
 		or m.item == "alien"
 		or not near(self, m, seatAt(self, r.seat), 5)
@@ -3251,12 +3293,8 @@ local function take(self: Trip, m: Member, id: number)
 	r.arms, r.helps = m.user, nil
 	carry(self, m, "kid", id)
 	tell(self, "lift", { id = id, by = m.user })
-	if r.want == "asleep" and not r.frozen and self.t > self.speech - 3 then
-		self.speech = self.t + 6
-		say(self, "slp_talk_" .. self.rng:int(1, 10), id)
-	end
 end
--- into the arms of its mother, still asleep
+-- to whoever waits in the door for it
 local function give(self: Trip, m: Member)
 	local r = m.item == "kid" and self.riders[m.itemId :: number]
 	if not r or not r.up or self.phase ~= "stop" or not near(self, m, self.bus.FRONT_DOOR.Position, 6) then
@@ -3265,7 +3303,7 @@ local function give(self: Trip, m: Member)
 	end
 	m.did = self.t
 	carry(self, m, nil)
-	r.arms, r.want = nil, nil
+	r.arms, r.want, r.woke = nil, nil, nil
 	r.mood = 1
 	self.stats.carried += 1
 	self.coins += self.tune.PAY.carried
@@ -4045,6 +4083,7 @@ function Trip.state(self: Trip): any
 			helps = r.helps,
 			up = r.up,
 			arms = r.arms,
+			woke = r.woke,
 			bag = r.bag,
 		})
 	end

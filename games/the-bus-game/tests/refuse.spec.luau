@@ -98,7 +98,7 @@ return function(t: any)
 		t.ok(trip.members[1].spitTill ~= nil and trip.members[1].spitTill > trip.t, "stopper gets spat on")
 		t.eq(trip.members[2].spitTill, nil, "teammate does not get spat on")
 		t.eq(trip.members[3].spitTill, nil, "distant teammate does not get spat on")
-		t.ok(table.find(trip.cards, "kid_08") ~= nil, "fake drops the real kid's card")
+		t.ok(table.find(trip.cards, "kid_32") ~= nil, "fake drops the real kid's card")
 		t.eq(trip.over, nil, "never ends the trip")
 	end)
 

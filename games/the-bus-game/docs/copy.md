@@ -165,7 +165,7 @@ Word rules used throughout:
 | act_sing | prompt | start bus song for courage | Sing bus song |
 | act_unjam | prompt | jammed bus door | Free jammed door |
 | act_bulb | prompt | dead headlamp | Swap headlamp bulb |
-| act_carry | prompt | sleeping kid at stop or frozen kid | Pick up kid |
+| act_carry | prompt | kid woken at their stop or frozen kid | Pick up kid |
 | act_handover | prompt | carrying sleeping kid to parent | Hand to parent |
 | act_putdown | prompt | carrying sleeping kid | Set kid down |
 | act_foam | prompt | holding extinguisher by a friend | Spray friend |
@@ -345,7 +345,7 @@ Word rules used throughout:
 | job_damp_blanket | plate | damp blanket left on seat | Pick up the damp blanket |
 | job_hang_blanket | plate | holding a damp blanket | Hang blanket on the rack |
 | job_push_rack | plate | hanging blankets blocking mirror | Push blankets out of mirror |
-| job_carry | plate | kid asleep at their stop | Carry sleeping kid to door |
+| job_carry | plate | kid woken at their stop | Carry sleeping kid to door |
 | job_frozen | plate | kid stiff with cold in storm | Carry frozen kid to heater |
 | job_mud | plate | bus stuck in mud | Lay planks over the mud |
 | job_tyre | plate | flat tire on bus | Lift bus and swap wheel |
@@ -534,6 +534,9 @@ Word rules used throughout:
 | fam_10 | goldfish family | Old Bakery (moved into flooded kitchen) | Varga family |
 | fam_11 | pufferfish family | River Steps (moved into flooded kitchen) | Mercer family |
 | fam_12 | seahorse family | Bell Tower (moved into flooded ground floor) | Hollis family |
+| fam_13 | hare family | Mill Bend | Reyes family |
+| fam_14 | snow fox family | North Gate | Lund family |
+| fam_15 | hedgehog family | Old Bakery | Marlow family |
 
 ### 40 kids
 
@@ -579,6 +582,18 @@ Word rules used throughout:
 | kid_38 | pufferfish | Mercer family, River Steps | Inez |
 | kid_39 | seahorse | Hollis family, Bell Tower | Dina |
 | kid_40 | seahorse | Hollis family, Bell Tower | Caleb |
+| kid_41 | hare | Reyes family, Mill Bend | Pia |
+| kid_42 | hare | Reyes family, Mill Bend | Nils |
+| kid_43 | hare | Reyes family, Mill Bend | Cora |
+| kid_44 | snow fox | Lund family, North Gate | Ezra |
+| kid_45 | snow fox | Lund family, North Gate | Juno |
+| kid_46 | snow fox | Lund family, North Gate | Sven |
+| kid_47 | hedgehog | Marlow family, Old Bakery | Wren |
+| kid_48 | hedgehog | Marlow family, Old Bakery | Theo |
+| kid_49 | hedgehog | Marlow family, Old Bakery | Maya |
+| kid_50 | hare | Lantern House | Ollie |
+| kid_51 | hedgehog | Lantern House | Greta |
+| kid_52 | duckling | Lantern House | Dale |
 
 ---
 
@@ -882,21 +897,27 @@ Word rules used throughout:
 
 | id | who | when | line |
 |---|---|---|---|
-| slp_talk_1 | kid | asleep on your shoulder | No... the purple crayon's mine... |
-| slp_talk_2 | kid | asleep on your shoulder | Five more minutes... gym's over... |
-| slp_talk_3 | kid | asleep on your shoulder | Don't tell Mrs. Park I ate... |
-| slp_talk_4 | kid | asleep on your shoulder | Two ducks... no, three ducks... |
-| slp_talk_5 | kid | asleep on your shoulder | My shoe's in the fish tank... |
-| slp_talk_6 | kid | asleep on your shoulder | Wait, frogs don't wear sweaters... |
-| slp_talk_7 | kid | asleep on your shoulder | I already brushed that tooth... |
-| slp_talk_8 | kid | asleep on your shoulder | Give the ham back, Bruno... |
-| slp_talk_9 | kid | asleep on your shoulder | Not the big puddle... |
-| slp_talk_10 | kid | asleep on your shoulder | Is recess after cheese... |
+| slp_talk_1 | kid | talks in its dream at its own stop | No... the purple crayon's mine... |
+| slp_talk_2 | kid | talks in its dream at its own stop | Five more minutes... gym's over... |
+| slp_talk_3 | kid | talks in its dream at its own stop | Don't tell Mrs. Park I ate... |
+| slp_talk_4 | kid | talks in its dream at its own stop | Two ducks... no, three ducks... |
+| slp_talk_5 | kid | talks in its dream at its own stop | My shoe's in the fish tank... |
+| slp_talk_6 | kid | talks in its dream at its own stop | Wait, frogs don't wear sweaters... |
+| slp_talk_7 | kid | talks in its dream at its own stop | I already brushed that tooth... |
+| slp_talk_8 | kid | talks in its dream at its own stop | Give the ham back, Bruno... |
+| slp_talk_9 | kid | talks in its dream at its own stop | Not the big puddle... |
+| slp_talk_10 | kid | talks in its dream at its own stop | Is recess after cheese... |
 | slp_wake_1 | kid | put down in rain by mistake | Hey, why's my pillow wet? |
 | slp_wake_2 | kid | put down in rain by mistake | You dropped me in the rain! |
 | slp_wake_3 | kid | put down in rain by mistake | I wasn't done sleeping yet. |
 | slp_wake_4 | kid | put down in rain by mistake | Hey, my boots weren't even on. |
 | slp_wake_5 | kid | put down in rain by mistake | Wait, this isn't my bed. |
+| slp_up_1 | kid | woken by you at their own stop | Is it morning already? |
+| slp_up_2 | kid | woken by you at their own stop | Five more minutes. Please. |
+| slp_up_3 | kid | woken by you at their own stop | My legs are still asleep. |
+| slp_up_4 | kid | woken by you at their own stop | I was having a good dream. |
+| slp_up_5 | kid | woken by you at their own stop | Okay, okay. I'm up. |
+| slp_up_6 | kid | woken by you at their own stop | Hold my hand. I can't see yet. |
 
 ### The frozen kid (17)
 
@@ -1465,13 +1486,13 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 
 | id | who | when | line |
 |---|---|---|---|
-| slp_home_1 | parent | receiving sleeping kid quietly | Shh, hand them right here, thanks. |
-| slp_home_2 | parent | receiving sleeping kid quietly | Out cold again. Let me grab the bag. |
-| slp_home_3 | parent | receiving sleeping kid quietly | Watch the doorstep, don't wake them now. |
-| slp_home_4 | parent | receiving sleeping kid quietly | Careful, they've still got your ear. |
-| slp_home_5 | parent | receiving sleeping kid quietly | Wait, you're keeping their left boot? |
+| slp_home_1 | parent | receiving sleeping kid quietly | There you are, sleepyhead. Come in. |
+| slp_home_2 | parent | receiving sleeping kid quietly | Fell asleep again? Let me take the bag. |
+| slp_home_3 | parent | receiving sleeping kid quietly | Watch the step, sleepyhead. |
+| slp_home_4 | parent | receiving sleeping kid quietly | Thanks for walking them over. |
+| slp_home_5 | parent | receiving sleeping kid quietly | Boots off, then straight to bed. |
 | slp_home_6 | parent | receiving sleeping kid quietly | Thanks. I've been up since five myself. |
-| slp_home_7 | parent | receiving sleeping kid quietly | Shh, slide them over my shoulder, got it. |
+| slp_home_7 | parent | receiving sleeping kid quietly | Your bed is warm already. Come on. |
 | slp_home_8 | parent | receiving sleeping kid quietly | Every rainy ride, straight to sleep. |
 
 ### Families in the sun during the quiet trip (4)

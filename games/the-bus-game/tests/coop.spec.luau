@@ -171,6 +171,7 @@ return function(t: any)
 		tr:wheel(nil)
 		tr.leg, tr.phase = 4, "stop"
 		tr.queue, tr.spots = {}, {}
+		tr.offAt, tr.boardAt, tr.extra, tr.since = tr.t, tr.t, 0, tr.t
 		local r = {
 			rider = tr.plan.legs[1].stop.waiting[2].rider,
 			seat = 3,
@@ -181,8 +182,17 @@ return function(t: any)
 			since = 0,
 		}
 		tr.riders[2] = r
+		-- both nudge it, then both want its hand
 		for _, u in { -1, -2 } do
 			tr:place(u, P.SEATS[3].at.Position)
+			tr:act(u, "hold", "kid:2", true)
+		end
+		for _ = 1, 13 do
+			tr:step(0.1)
+		end
+		t.eq(tr:state().riders[1].woke, true)
+		for _, u in { -1, -2 } do
+			tr:act(u, "hold", "kid:2", false)
 			tr:act(u, "use", "take:2")
 		end
 		t.eq(tr.members[-1].item, "kid")
@@ -215,7 +225,7 @@ return function(t: any)
 		t.eq(s.spots[1].spot, 2)
 		t.eq(#s.riders, 1)
 		t.eq(#s.exposed, 0)
-		t.eq(s.cards[1], "kid_08")
+		t.eq(s.cards[1], "kid_32")
 	end)
 	t.test("late arrival sees the wave, current hands, and the creature in them", function()
 		local tr = road()
