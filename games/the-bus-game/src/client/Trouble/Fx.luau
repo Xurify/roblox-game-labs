@@ -174,6 +174,7 @@ export type Bits = {
 	cone: number?, -- 0 straight, 1 everywhere
 	size: { number },
 	flat: Vector3?, -- times the size
+	turn: CFrame?, -- all of them stand like this
 	color: { Color3 },
 	life: { number },
 	fall: number?, -- studs a second squared, may be negative
@@ -216,7 +217,7 @@ function Fx.fling(parent: Instance, o: Bits)
 		local way = (dir.Unit + rng:NextUnitVector() * (o.cone or 0.3)).Unit
 		local s = rng:NextNumber(o.size[1], o.size[2])
 		local size = Vector3.one * s * (o.flat or Vector3.one)
-		local turn = CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6))
+		local turn = o.turn or CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6))
 		local p =
 			Fx.shape(o.shape or "puff", size, cf(o.at + off) * turn, o.color[rng:NextInteger(1, #o.color)], parent)
 		if o.material then

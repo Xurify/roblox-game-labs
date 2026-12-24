@@ -2,7 +2,9 @@
 --!native
 --[[ Mud: the brook has taken the road. Twelve planks lie in a pile at the kerb; working lays them down one after the other,
 from the bus to the other side. A frog lives here since this morning and thinks the planks are for him.
-  Mud.new(kit, box) -> t: set(done, busy, pair), open(), step(dt, frame), destroy() ]]
+The second one is the duck pond, which has got out of bed: reeds, water lilies, green water standing on grey mud, boards off old
+boats, and a heron in one red rubber boot.
+  Mud.new(kit, box, seed) -> t: set(done, busy, pair), open(), step(dt, frame), destroy() ]]
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Carve = require(script.Parent.Parent.Road.Kit.Carve)
 local Fx = require(script.Parent.Fx)
@@ -16,7 +18,27 @@ type B = Mesh.Builder
 
 local GROUND = -1.5
 local MID = v3(0.5, GROUND, -42)
-local DARK, WET, LIGHT = c(84, 56, 46), c(118, 80, 60), c(168, 122, 86)
+local BROOK = {
+	dark = c(84, 56, 46),
+	wet = c(118, 80, 60),
+	light = c(168, 122, 86),
+	water = c(120, 104, 112),
+	wood = { c(204, 148, 98), c(186, 130, 90), c(222, 172, 116) },
+}
+local POND = {
+	dark = c(62, 74, 70),
+	wet = c(92, 104, 88),
+	light = c(150, 146, 108),
+	water = c(88, 132, 124),
+	wood = { c(70, 146, 146), c(232, 216, 182), c(212, 104, 78) },
+	pond = true,
+}
+local DARK, WET, LIGHT = BROOK.dark, BROOK.wet, BROOK.light
+local look: any = BROOK
+local function paint(n: number)
+	look = if n == 2 then POND else BROOK
+	DARK, WET, LIGHT = look.dark, look.wet, look.light
+end
 local N = 12
 local PLANK = v3(20, 0.42, 1.8)
 local PILE = cf(17, GROUND, -32) * ang(0, 0.32, 0)
@@ -67,7 +89,7 @@ local function field(): (B, B)
 	end
 	-- three clear puddles on top, they mirror the sky
 	for i, p in { v3(-7, 0, 6), v3(6, 0, -5), v3(-3, 0, -8) } do
-		local r = 2.2 + i * 0.5
+		local r = (2.2 + i * 0.5) * (if look.pond then 1.5 else 1)
 		local ids = { g:vert(MID + p + v3(0, 0.46, 0), Color3.new(1, 1, 1)) }
 		for k = 0, 35 do
 			local a = k / 36 * 2 * pi
@@ -110,10 +132,119 @@ local function lost(): B
 	end
 	return b
 end
+-- the pond has brought its furniture: reeds at the edges, lilies on the water, a bathing hut's lifebelt, an umbrella as a boat
+local function pond(): B
+	local b = Mesh.new()
+	local rng = Random.new(21)
+	local green, dry = c(116, 148, 78), c(206, 182, 104)
+	-- clumps of reed, all round but never where the bus goes
+	for _, p in { v3(-14.6, 0, 7), v3(-15.6, 0, -2), v3(-13, 0, -9), v3(15.4, 0, 3), v3(16.2, 0, -4), v3(13.6, 0, -10) } do
+		for i = 1, 13 do
+			local foot = MID + p + v3(rng:NextNumber(-1.6, 1.6), 0.1, rng:NextNumber(-1.6, 1.6))
+			local high = rng:NextNumber(2.8, 5.6)
+			local lean = v3(rng:NextNumber(-0.9, 0.9), 0, rng:NextNumber(-0.7, 0.7))
+			local col = green:Lerp(dry, rng:NextNumber(0, 0.8))
+			local top = foot + lean + v3(0, high, 0)
+			b:tube({ foot, foot + lean * 0.35 + v3(0, high * 0.6, 0), top }, function(t)
+				return 0.09 * (1 - t * 0.75)
+			end, 5, col)
+			if i % 3 == 0 then
+				-- a cat tail, brown and fat
+				b:tube({ top - v3(0, 0.7, 0) - lean * 0.12, top + v3(0, 0.35, 0) }, 0.2, 8, c(128, 78, 54))
+				b:tube({ top + v3(0, 0.3, 0), top + v3(0, 0.8, 0) }, 0.035, 4, dry)
+			elseif i % 3 == 1 then
+				-- a long leaf that has given up halfway
+				local out = v3(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)).Unit * rng:NextNumber(0.9, 1.7)
+				b:tube(
+					Mesh.curve({ foot, foot + v3(0, high * 0.62, 0) + out * 0.3, foot + v3(0, high * 0.5, 0) + out }, 4),
+					function(t)
+						return 0.14 * (1 - t) + 0.02
+					end,
+					4,
+					col
+				)
+			end
+		end
+	end
+	-- lily pads with a bite taken out of them
+	for i, p in
+		{ v3(-8.6, 0, 7.4), v3(-5.6, 0, 5), v3(7.8, 0, -6.2), v3(4.8, 0, -3.8), v3(-4.6, 0, -9.6), v3(-1.4, 0, -7.2) }
+	do
+		local r = 0.9 + (i * 3 % 4) * 0.2
+		local at = cf(MID + p + v3(0, 0.52, 0)) * ang(0, i * 1.7, 0)
+		local rim = { v2(0, 0) }
+		for k = 0, 16 do
+			local a = 0.3 + k / 16 * (2 * pi - 0.6)
+			rim[k + 2] = v2(cos(a) * r, sin(a) * r)
+		end
+		b:extrude(rim, 0.09, 0.03, at * ang(pi / 2, 0, 0), green:Lerp(c(74, 116, 82), (i % 3) / 2))
+		if i % 2 == 1 then
+			for ring = 0, 1 do
+				for k = 0, 6 do
+					local a = k / 7 * 2 * pi + ring * 0.45
+					b:blob(
+						v3(0.72 - ring * 0.2, 0.16, 0.34),
+						1,
+						at
+							* cf(0, 0.22 + ring * 0.14, 0)
+							* ang(0, a, 0)
+							* cf(0.34 - ring * 0.12, 0, 0)
+							* ang(0, 0, 0.6 + ring * 0.4),
+						if ring == 0 then c(240, 150, 162) else c(252, 206, 204)
+					)
+				end
+			end
+			b:blob(Vector3.one * 0.3, 1, at * cf(0, 0.36, 0), c(250, 204, 90))
+		end
+	end
+	-- the umbrella floats on its back, and somebody has tied a paper boat's flag to its handle
+	local boat = cf(MID + v3(-9.6, 0.9, 1.6)) * ang(0.1, 0.4, 0.14)
+	local last: { number }? = nil
+	for q = 0, 5 do
+		local t = q / 5
+		local now = {}
+		for i = 0, 31 do
+			local a = i / 32 * 2 * pi
+			local scallop = 1 - 0.07 * math.abs(sin(a * 4)) * t
+			local r = 2.1 * sin(t * 1.32) / sin(1.32) * scallop
+			now[i + 1] = b:vert(
+				boat * v3(cos(a) * r, (1 - cos(t * 1.32)) * 1.5 - 0.7, sin(a) * r),
+				if i // 4 % 2 == 0 then c(226, 96, 74) else c(250, 236, 208)
+			)
+		end
+		if last then
+			for i = 1, 32 do
+				local j = i % 32 + 1
+				Carve.face(b, last[i], last[j], now[j], now[i], Vector3.yAxis)
+				Carve.face(b, last[i], last[j], now[j], now[i], -Vector3.yAxis)
+			end
+		end
+		last = now
+	end
+	b:tube({ boat * v3(0, -0.7, 0), boat * v3(0, 2.5, 0) }, 0.07, 6, c(120, 80, 60))
+	b:tube(
+		Mesh.curve({ boat * v3(0, 2.5, 0), boat * v3(0.05, 2.9, 0), boat * v3(0.4, 3, 0), boat * v3(0.55, 2.6, 0) }, 4),
+		0.1,
+		6,
+		c(120, 80, 60)
+	)
+	b:extrude({ v2(0, 0), v2(1.2, 0.3), v2(0, 0.66) }, 0.05, 0.01, boat * cf(0.05, 1.6, 0), c(240, 190, 80))
+	-- a lifebelt that has come much too late
+	local ring_ = cf(MID + v3(9.4, 0.62, 6)) * ang(0.16, 0.5, 0.1)
+	for i = 0, 7 do
+		local arc = {}
+		for k = 0, 4 do
+			local a = (i + k / 4) / 8 * 2 * pi
+			arc[k + 1] = ring_ * v3(cos(a) * 1.35, 0, sin(a) * 1.35)
+		end
+		b:tube(arc, 0.42, 10, if i % 2 == 0 then c(222, 88, 70) else c(250, 240, 220))
+	end
+	return b
+end
 local function plank(seed: number): B
 	local b = Mesh.new()
 	local rng = Random.new(seed)
-	local col = ({ c(204, 148, 98), c(186, 130, 90), c(222, 172, 116) })[seed % 3 + 1]
+	local col = look.wood[seed % 3 + 1]
 	b:box(PLANK, 0.1, nil, col)
 	for i = 1, 3 do
 		b:box(
@@ -155,32 +286,88 @@ local function frog(): B
 	return b
 end
 
-local kit: { [string]: MeshPart } = {}
-local loading, loaded = false, false
-function Mud.load()
-	if loading then
-		while not loaded do
-			task.wait()
-		end
+-- the heron: stands on one leg, for the other boot is somewhere in here
+local function heron(): B
+	local b = Mesh.new()
+	local coat, bib, slate, beak = c(158, 176, 196), c(248, 242, 230), c(72, 84, 116), c(242, 178, 74)
+	b:tube({ v3(0.12, 0.1, 0), v3(0.1, 1.05, 0.06), v3(0.12, 1.9, 0) }, 0.075, 6, c(214, 150, 90))
+	-- the boot
+	local red = c(218, 74, 58)
+	b:lathe(
+		{ v2(0.24, 0), v2(0.26, 0.1), v2(0.25, 0.8), v2(0.31, 0.84), v2(0.31, 0.96), v2(0, 0.96) },
+		12,
+		cf(0.12, 0, 0),
+		red
+	)
+	b:blob(v3(0.5, 0.34, 0.78), 2, cf(0.12, 0.14, -0.2), red)
+	-- the other leg is folded up into the feathers
+	b:tube({ v3(-0.2, 1.9, 0), v3(-0.26, 1.3, 0.34), v3(-0.24, 1.42, -0.26) }, 0.07, 6, c(214, 150, 90))
+	b:blob(v3(1.15, 1.05, 1.9), 3, cf(0, 2.25, 0.16) * ang(0.36, 0, 0), coat)
+	for _, side in { -1, 1 } do
+		b:blob(v3(0.34, 0.86, 1.8), 2, cf(side * 0.5, 2.3, 0.3) * ang(0.42, 0, side * 0.12), coat:Lerp(slate, 0.45))
+	end
+	b:tube({ v3(0, 1.9, 0.8), v3(0, 1.5, 1.5) }, function(t)
+		return 0.34 * (1 - t * 0.7)
+	end, 8, slate)
+	b:tube(
+		Mesh.curve({ v3(0, 2.5, -0.5), v3(0, 3, -0.86), v3(0, 3.5, -0.5), v3(0, 4.05, -0.46), v3(0, 4.4, -0.56) }, 5),
+		function(t)
+			return 0.34 - t * 0.14
+		end,
+		10,
+		bib
+	)
+	b:blob(v3(0.62, 0.58, 0.78), 3, cf(0, 4.5, -0.62), bib)
+	b:tube({ v3(0, 4.46, -0.9), v3(0, 4.3, -2.05) }, function(t)
+		return 0.15 * (1 - t) + 0.015
+	end, 8, beak)
+	for _, side in { -1, 1 } do
+		b:blob(v3(0.1, 0.26, 0.28), 2, cf(side * 0.27, 4.58, -0.74) * ang(0, side * 0.24, 0), c(255, 250, 232))
+		b:blob(v3(0.07, 0.15, 0.15), 1, cf(side * 0.315, 4.57, -0.78), c(42, 34, 50))
+		b:blob(v3(0.12, 0.14, 0.4), 1, cf(side * 0.26, 4.73, -0.7) * ang(0.1, side * 0.2, 0), slate)
+		-- two long feathers behind the ear
+		b:tube(
+			Mesh.curve({ v3(side * 0.16, 4.72, -0.5), v3(side * 0.2, 4.78, 0), v3(side * 0.26, 4.4, 0.5) }, 4),
+			function(t)
+				return 0.09 * (1 - t * 0.8)
+			end,
+			5,
+			slate
+		)
+	end
+	return b
+end
+
+local kits: { [number]: { [string]: MeshPart } } = {}
+local loading, loaded: { [number]: boolean } = false, {}
+function Mud.load(which: number?)
+	local n = which or 1
+	while loading do
+		task.wait()
+	end
+	if loaded[n] then
 		return
 	end
 	loading = true
+	paint(n)
+	local kit: { [string]: MeshPart } = {}
 	local b, g = field()
 	b:shade({ low = 0.82, high = 1.05, grain = 0.05 })
 	kit.field = b:build({ smooth = 70, name = "Mud", material = Enum.Material.Concrete }) :: any
 	kit.puddle = g:build({
 		smooth = 70,
 		name = "Puddle",
-		color = c(120, 104, 112),
+		color = look.water,
 		reflectance = 0.35,
 		material = Enum.Material.SmoothPlastic,
 	}) :: any
-	kit.lost = lost():build({ smooth = 50, name = "Lost" }) :: any
+	kit.lost = (if look.pond then pond() else lost()):build({ smooth = 50, name = "Lost" }) :: any
 	for i = 1, 3 do
 		kit["plank" .. i] = plank(i):build({ smooth = 20, name = "Plank" }) :: any
 	end
-	kit.frog = frog():build({ smooth = 60, name = "Frog" }) :: any
-	loaded = true
+	kit.frog = (if n == 2 then heron() else frog()):build({ smooth = 60, name = "Guest" }) :: any
+	kits[n], loaded[n] = kit, true
+	loading = false
 end
 
 local function lies(i: number): CFrame
@@ -196,18 +383,21 @@ local function piled(i: number): CFrame
 		* ang(0, pi / 2 + r:NextNumber(-0.05, 0.05), 0)
 end
 
-function Mud.new(o: any, box: Instance): any
+function Mud.new(o: any, box: Instance, seed: number?): any
 	local self: any = setmetatable({}, Mud)
 	self.kit, self.box = o, box
 	self.k, self.t, self.laid = 0, 0, 0
+	self.look = (seed or 1) // 1 % 2 + 1
+	self.paint = if self.look == 2 then POND else BROOK
 	self.still, self.planks, self.bubbles = Fx.group(), {}, {}
 	self.hop, self.frogAt, self.frogFrom, self.frogTo = 1, nil, nil, nil
 	task.spawn(function()
-		Mud.load()
+		Mud.load(self.look)
 		Fx.load()
 		if self.gone then
 			return
 		end
+		local kit = kits[self.look]
 		for _, name in { "field", "puddle", "lost" } do
 			if kit[name] then
 				Fx.join(self.still, Mesh.place(kit[name], CFrame.identity, box))
@@ -230,10 +420,11 @@ function Mud.new(o: any, box: Instance): any
 			self.frog = kit.frog:Clone()
 			self.frog.Parent = box
 			self.frogOff = cf(kit.frog:GetAttribute("Offset") :: Vector3)
+			self.frogSize = kit.frog.Size
 		end
 		for i = 1, 3 do
 			self.bubbles[i] = {
-				part = Fx.shape("puff", Vector3.one * 0.1, cf(0, -400, 0), c(132, 92, 68), box),
+				part = Fx.shape("puff", Vector3.one * 0.1, cf(0, -400, 0), self.paint.wet, box),
 				t = i * 0.7,
 				at = v3(0, 0, 0),
 			}
@@ -292,7 +483,7 @@ function Mud.step(self: any, dt: number, frame: CFrame)
 					speed = { 3, 6 },
 					cone = 0.7,
 					size = { 0.2, 0.4 },
-					color = { WET, LIGHT },
+					color = { self.paint.wet, self.paint.light },
 					life = { 0.4, 0.7 },
 					fall = 22,
 					shape = "drop",
@@ -325,13 +516,13 @@ function Mud.step(self: any, dt: number, frame: CFrame)
 		self.frogAt = at
 		local way = seat - (self.frogFrom :: Vector3)
 		-- between the jumps it looks at the bus and blows up its throat
-		local look = if self.hop < 1 and way.Magnitude > 0.5
+		local stand = if self.hop < 1 and way.Magnitude > 0.5
 			then CFrame.lookAt(at, at + v3(way.X, 0, way.Z))
 			else CFrame.lookAt(at, v3(2, at.Y, -16))
 		local breath = 1 + sin(t * 3) * 0.03
-		self.frog.Size = kit.frog.Size * v3(2 - breath, breath, 1) * 1.5
+		self.frog.Size = self.frogSize * v3(2 - breath, breath, 1) * 1.5
 		table.insert(parts, self.frog)
-		table.insert(frames, frame * look * cf(self.frogOff.Position * 1.5))
+		table.insert(frames, frame * stand * cf(self.frogOff.Position * 1.5))
 	end
 	if #parts > 0 then
 		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
@@ -348,7 +539,7 @@ function Mud.splat(self: any, at: CFrame, i: number)
 			speed = { 6, 12 },
 			cone = 0.55,
 			size = { 0.25, 0.75 },
-			color = { WET, LIGHT, DARK },
+			color = { self.paint.wet, self.paint.light, self.paint.dark },
 			life = { 0.5, 0.9 },
 			fall = 30,
 			shape = "drop",

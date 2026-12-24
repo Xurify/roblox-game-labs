@@ -69,6 +69,39 @@ function Him.new(kit: any, d: any, box: Instance): any
 	self.lamp, self.light = p, l
 	return self
 end
+-- the mug sits in the hand that asked for a lift, upright whatever the arm does, and it steams
+local HAND = v3(0.1, -1.78, 0)
+local function mug(him: any)
+	him.joints = function(J: any, root: CFrame)
+		local hand = (J.foreR or root) * HAND
+		J.cup = cf(hand) * root.Rotation * cf(0, 0.12, -0.3)
+	end
+	him:hold("mug", "cup", CFrame.identity, Vector3.one * 2)
+	him:hold("cocoa", "cup", CFrame.identity, Vector3.one * 2)
+	him.steam = 0
+end
+local function steam(self: any, him: any, dt: number)
+	if not him.steam then
+		return
+	end
+	him.steam -= dt
+	local J = him.f.J
+	if him.steam < 0 and J and J.cup and J.cup.Position.Magnitude < 90 then
+		him.steam = 0.3
+		Fx.fling(self.box, {
+			n = 1,
+			at = J.cup * v3(0, 0.6, 0),
+			speed = { 1, 1.6 },
+			cone = 0.2,
+			size = { 0.3, 0.46 },
+			color = { Color3.fromRGB(255, 240, 220) },
+			life = { 0.9, 1.4 },
+			grow = 2.2,
+			clear = 0.45,
+			shape = "smoke",
+		})
+	end
+end
 function Him.sign(self: any)
 	-- the radio hums. The lamps think about it for half a second
 	self.kit.sound("danger_hitch_hum", BusPlan.RADIO.Position)
@@ -83,7 +116,7 @@ function Him.sign(self: any)
 		local f: any = him.f
 		if self.d.kind then
 			-- a friend: the mug of last time in its hand, and a warning instead of a name
-			pcall(f.receive, f, "cocoa", true)
+			mug(him)
 			if self.d.warn and Words.has(self.d.warn) then
 				f:card(sign(self.d.warn))
 			end
@@ -135,7 +168,7 @@ function Him.kind(self: any, warn: string?)
 	self.kit.sound("danger_hitch_cocoa", v3(14, 4, -16))
 	if f then
 		f:card(nil)
-		pcall(f.receive, f, "cocoa", true)
+		mug(self.him)
 	end
 	Fx.fling(self.box, {
 		n = 8,
@@ -179,6 +212,7 @@ function Him.step(self: any, dt: number): boolean?
 			him.f:wave(5)
 		end
 		him:step(dt)
+		steam(self, him, dt)
 		self.lamp.CFrame = home * cf(s * 2.4, 9, -2)
 		local near = math.clamp((150 + home.Position.Z) / 50, 0, 1)
 		local blink = if math.noise(self.t * 6, 3) > 0.34 then 0.15 else 1

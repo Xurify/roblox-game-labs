@@ -12,6 +12,10 @@ local Puppet = require(script.Parent.Puppet) :: any
 local Him = {}
 Him.__index = Him
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
+-- a blanket for a child, twice as large: round his shoulders and closed under the bow tie
+local function wrap(him: any)
+	him:hold("wrapped", "body", cf(0, 1.96, -0.02), v3(1.62, 1.6, 1.12))
+end
 local sin, abs = math.sin, math.abs
 local GLASS = 2.2
 
@@ -40,7 +44,7 @@ function Him.sign(self: any)
 		him.f.glass = GLASS
 		if self.friend then
 			-- he has kept it
-			pcall(him.f.receive, him.f, "blanket", true)
+			wrap(him)
 		else
 			him.f:tap(true)
 		end
@@ -102,7 +106,7 @@ function Him.kind(self: any)
 	if f then
 		f:tap(false)
 		clean(f)
-		pcall(f.receive, f, "blanket", true)
+		wrap(self.him)
 		-- the hat goes up
 		f.round = 4
 	end
@@ -150,9 +154,9 @@ function Him.step(self: any, dt: number): boolean?
 		local u: number = him.f.round
 		him.f.round = if u < 4 or u >= 6 then 4 else math.min(u, 5)
 		low = 0.5
-		tip = -0.34 * Fx.ease((t - 0.9) / 0.5) * (1 - Fx.ease((t - 2.3) / 0.6))
-		out = 0.5
-		self.slide += dt * math.clamp((t - 2.9) * 10, 0, 20)
+		tip = -0.2 * Fx.ease((t - 0.9) / 0.5) * (1 - Fx.ease((t - 2.5) / 0.6))
+		out = 0.2 + 1.9 * Fx.ease((t - 0.7) / 0.5)
+		self.slide += dt * math.clamp((t - 3.4) * 9, 0, 18)
 	elseif mode == "song" then
 		-- tap tap tap, tap tap tap: the song of the bus, twice as fast as he knocks
 		local u: number = him.f.round
@@ -170,10 +174,12 @@ function Him.step(self: any, dt: number): boolean?
 				dir = v3(-self.side * 0.8, 1, 0),
 				speed = { 1.2, 2.2 },
 				cone = 0.2,
-				size = { 0.55, 0.8 },
+				size = { 0.7, 0.95 },
 				color = { Color3.fromRGB(226, 108, 74), Color3.fromRGB(44, 132, 134), Color3.fromRGB(240, 180, 70) },
 				life = { 1.4, 2 },
-				spin = 0.7,
+				spin = 0,
+				flat = v3(0.62, 1, 0.16),
+				turn = ang(0, -self.side * math.pi / 2, 0) * ang(0, 0, sin(t * 7) * 0.25),
 				shape = "note",
 			})
 		end

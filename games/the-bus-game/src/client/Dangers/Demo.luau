@@ -7,11 +7,11 @@ local Demo = {}
 local v3 = Vector3.new
 -- all: right wrong kind friend, for hitchhiker tapper fire. One run films about four minutes
 local SHOW = {
+	{ "fire", "kind" },
 	{ "tapper", "kind" },
+	{ "hitchhiker", "kind" },
 	{ "tapper", "friend" },
 	{ "hitchhiker", "friend" },
-	{ "hitchhiker", "kind" },
-	{ "fire", "kind" },
 }
 
 function Demo.play(kit: any)
@@ -114,9 +114,9 @@ function Demo.play(kit: any)
 			end
 			d:right()
 			d:gone()
-			kit.look(v3(5.4, 5.6, -19.4), v3(17, 5, -12))
+			kit.look(v3(27, 5.4, -27), v3(14, 5.6, 4))
 			for i = 1, 3 do
-				s.wait(0.55)
+				s.wait(0.6)
 				kit.shot("hitch-" .. how .. "-given" .. i)
 			end
 			s.wait(6)

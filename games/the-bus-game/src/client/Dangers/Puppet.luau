@@ -1,6 +1,7 @@
 --!strict
 --[[ Puppet: a figure of Folk that somebody carries, tips over or hangs upside down. The figure itself stands upright where it
 was put and moves by itself; it is only drawn somewhere else. ]]
+local Goods = (require :: any)(script.Parent.Parent.Folk.Goods)
 local Puppet = {}
 Puppet.__index = Puppet
 
@@ -17,6 +18,10 @@ function Puppet.new(kit: any, box: Instance, kind: string, look: number): any
 	local write: (any) -> (), moved: { [any]: any } = draw, {}
 	f.apply = function(me: any)
 		self.drawn = true
+		local joints_ = self.joints :: ((any, CFrame) -> ())?
+		if joints_ then
+			joints_(me.J, me.root)
+		end
 		local to: CFrame? = self.to
 		if not to then
 			write(me)
@@ -32,6 +37,15 @@ function Puppet.new(kit: any, box: Instance, kind: string, look: number): any
 		me.J, me.root, me.pivot = joints, root, pivot
 	end
 	return self
+end
+-- something of Goods, at a joint of the figure or at one that joints(J, root) sets before every drawing
+function Puppet.hold(self: any, name: string, joint: string, off: CFrame, scale: Vector3)
+	local ok, part, at = pcall(Goods.part, name)
+	if not ok or not part then
+		return
+	end
+	part.Size *= scale
+	pcall(self.f.add, self.f, part, joint, off * CFrame.new(at.Position * scale))
 end
 function Puppet.place(self: any, floor: CFrame)
 	self.f:place(floor)

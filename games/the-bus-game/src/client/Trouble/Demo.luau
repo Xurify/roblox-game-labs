@@ -3,7 +3,7 @@
 local Stage = require(script.Parent.Stage)
 local Demo = {}
 local v3 = Vector3.new
-local SHOW = { "lamps", "tyre", "boil", "door", "door" } -- all: tyre boil lamps door tree mud
+local SHOW = { "tree", "mud" } -- all: tyre boil lamps door tree mud
 
 function Demo.play(kit: any)
 	local Trouble = (require :: any)(script.Parent)
@@ -131,14 +131,19 @@ function Demo.play(kit: any)
 		s.speed = 0
 		it = nil
 	end
+	local seen: { [string]: number } = {}
 	for _, id in SHOW do
 		if STEPS[id] then
 			continue
 		end
-		s.leg({ land = "HILL", trouble = { id = id, at = 0.4, seed = 3 } }, 0)
+		-- first the second look of it, then the first
+		local seed = (seen[id] or 2) + 1
+		seen[id] = seed
+		s.leg({ land = "HILL", trouble = { id = id, at = 0.4, seed = seed } }, 0)
 		local at = 0.4 * 60 * 46
 		s.road:halt(at)
-		it = Trouble.new(kit, { id = id, at = 0.4, seed = 3 })
+		it = Trouble.new(kit, { id = id, at = 0.4, seed = seed })
+		id ..= seed
 		s.dist = at - 230
 		kit.look(v3(-5.2, 5.6, -16.6), v3(-1, 4, -60))
 		s.wait(1.2)

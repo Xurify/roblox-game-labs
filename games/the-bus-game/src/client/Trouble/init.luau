@@ -44,7 +44,7 @@ function Trouble.new(kit: any, trouble: any): any
 		return self
 	end
 	-- a kind nobody has drawn yet is mud
-	self.what = (require :: any)(KINDS[trouble.id] or KINDS.mud).new(kit, self.box)
+	self.what = (require :: any)(KINDS[trouble.id] or KINDS.mud).new(kit, self.box, seed)
 	self.guard = Guard.new(self.box)
 	return self
 end
