@@ -213,6 +213,35 @@ return function(t)
 		t.ok(right > all * 0.5, right .. " of " .. all .. " came right")
 	end)
 
+	t.test("from trip 21 on every trip has wheels, the boat and the submarine, in this order", function()
+		for seed = 1, 40 do
+			for trip = 21, 35 do
+				local seen = {}
+				for _, l in make(seed * 53, trip, 1).legs do
+					if l.water ~= seen[#seen] and l.water ~= "roofs" then
+						table.insert(seen, l.water)
+					end
+				end
+				t.eq(table.concat(seen, " "), "dry boat dive", "trip " .. trip)
+			end
+		end
+	end)
+
+	t.test("wind: under water it pushes the bus and opens no window", function()
+		local opened = 0
+		play("wind", 97, 1, function(run)
+			local now = run.trip
+			if now.gust and now.gust.till > now.t + Twist.TUNE.GUST - 0.06 and now:under() and now.phase == "road" then
+				local n = 0
+				for _, w in now.windows do
+					n += w.open and 1 or 0
+				end
+				opened = math.max(opened, n)
+			end
+		end)
+		t.eq(opened, 0, "windows open under water when a gust begins")
+	end)
+
 	t.test("hedgehogs: every kid and every fake is one, and the cards say the same as the kids", function()
 		local plan = make(77, 21, 2, "hedgehogs")
 		t.eq(plan.all, "hedgehog")

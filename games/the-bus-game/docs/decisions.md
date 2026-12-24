@@ -382,7 +382,8 @@ What `story.md` promises for trip 21: a twist on every trip, two from trip 30, o
 | Class trip: real twins, who want the same thing at the same moment | Two alike was always a sign of a fake. Today it is not | guess | |
 | Bags: a bag has the mark of a house, brothers and sisters may have each other's | Two bags that look the same must count as the same, or the game says no and nobody knows why | our own rule, spec | |
 | Fakes: more fake cards, and three kids under the tree instead of one | More looking at the door. The three pay 12 coins each, not 25 | simulated | |
+| From trip 21 on: wheels to the school, the boat for two stops, then under water | `story.md`: "changes in the middle of the trip, all of them". Between the two levers lies an ordinary road, so no two roads in a row are alike | simulated, all nine twists | the submarine stage said "from 13 on everything is deep"; that now ends at 20 |
 | Fog: the mirror mists up after 30 s. Wipe it, or leave a window open | An open window makes kids cold, so both ways cost something | simulated | |
-| Wind: gusts push the bus and open windows. An open window takes the blankets of its row | The wheel is stronger than the wind (1.3 against 0.5 lanes a second), so you can always hold it | simulated | |
+| Wind: gusts push the bus and open windows. Under water it is a current: it pushes and opens nothing. An open window takes the blankets of its row | The wheel is stronger than the wind (1.3 against 0.5 lanes a second), so you can always hold it | simulated | |
 
 **Not taken:** "the aliens drive for a minute" from `story.md`. It takes the wheel out of your paws, and the player starts everything. Its line `rad_tw_07` is gone.

@@ -460,7 +460,8 @@ function Twist.piece(H: any): any
 			for _, w in self.windows do
 				open += if w.open then 1 else 0
 			end
-			if open < 2 then
+			-- under water it is a current: it pushes, but it opens nothing
+			if open < 2 and not self:under() then
 				-- it comes in where it blows from: the left windows are 1 to 5
 				H.window(self, self.rng:int(1, 5) + (if side > 0 then 0 else 5), true)
 			end

@@ -265,36 +265,6 @@ local function fit(plan: any, seats: number)
 	end
 end
 
--- From trip 21 on the water comes in the middle of the trip: the first roads are dry, then it is there, and you pull the lever.
--- Only for a trip that is a boat trip from one end to the other. A stage that brings its own changes keeps them
-local function rises(plan: any, rng: any)
-	local legs = plan.legs
-	if #legs < 5 or not legs[1].change then
-		return
-	end
-	for i = 2, #legs - 1 do
-		if legs[i].water ~= "boat" or legs[i].change then
-			return
-		end
-	end
-	local can, calm = {}, {}
-	for i = 3, #legs - 2 do
-		if not legs[i].wave then
-			table.insert(if legs[i].danger or legs[i].trouble then can else calm, i)
-		end
-	end
-	local list = if #calm > 0 then calm else can
-	if #list == 0 then
-		return
-	end
-	local k = rng:pick(list)
-	legs[1].change, legs[1].stop.level = nil, "dry"
-	for i = 2, k - 1 do
-		legs[i].water, legs[i].stop.level = "dry", "dry"
-	end
-	legs[k].water, legs[k].change = "dry", { at = 0.08, to = "boat" }
-end
-
 function Twists.apply(plan: any, secret: any, o: any, with: { Rng: any, seats: number, off: boolean? }): (any, any)
 	if with.off then
 		return plan, secret
@@ -302,9 +272,6 @@ function Twists.apply(plan: any, secret: any, o: any, with: { Rng: any, seats: n
 	local forced = if o.twist then Twists.read(o.twist) else nil
 	local ids = forced or Twists.pick(with.Rng, o.seed, o.trip)
 	local rng = with.Rng.new(o.seed * 61 + o.trip * 4099)
-	if o.trip >= Twists.FROM then
-		rises(plan, rng)
-	end
 	if #ids == 0 then
 		return plan, secret
 	end

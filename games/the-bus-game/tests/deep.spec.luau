@@ -50,8 +50,8 @@ return function(t)
 			end
 		end)
 	end)
-	t.test("trips 11 to 15: every road begins where the last one ended, and every change has its time", function()
-		plans(11, 15, function(plan, trip)
+	t.test("trips 11 to 30: every road begins where the last one ended, and every change has its time", function()
+		plans(11, 30, function(plan, trip)
 			local level, roofs, dives = "dry", 0, 0
 			for i, l in plan.legs do
 				t.eq(l.water, level, "trip " .. trip .. " leg " .. i)
@@ -89,7 +89,10 @@ return function(t)
 			end
 			t.eq(level, "dry", "home to Lou on wheels")
 			t.ok(roofs >= 1, "roofs on every trip")
-			t.ok(if trip < 12 then dives == 1 else dives >= 2, "trip " .. trip .. " dives " .. dives .. " times")
+			t.ok(
+				if trip < 12 then dives == 1 elseif trip < 21 then dives >= 2 else dives >= 1,
+				"trip " .. trip .. " dives " .. dives .. " times"
+			)
 		end)
 	end)
 	t.test("11 is one dive, from 13 on every stop is under water, and the fish comes on 11, 13 and 15", function()

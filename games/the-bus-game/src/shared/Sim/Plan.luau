@@ -36,6 +36,7 @@ local NEW: { [number]: { id: string, from: number } } = {
 -- the road that pays more has both
 Plan.DEEP = 11
 Plan.ALL_DEEP = 13 -- from this trip on only the storm is met on top of the water
+Plan.MIXED = 21 -- from this trip on the way changes in the middle of the trip
 local DEEP_DANGERS = { "lanternfish", "fire" }
 function Plan.deep(trip: number): boolean
 	return trip >= Plan.DEEP and not SkyWay.covers(trip) -- up there the bus is dry again
@@ -115,12 +116,20 @@ local function dangers(trip: number, seed: number, road: string): { string }
 end
 
 -- How deep the town stands at every stop of a deep trip. Trip 11: one long dive, before the storm or after it. Trip 12: every house, only
--- school and Lantern House stand on their hills. From 13 on everything
+-- school and Lantern House stand on their hills. From 13 on everything. From 21 on all of it in one trip: wheels to the school, the boat
+-- for two stops, so that an ordinary road lies between the two levers, then down
 local function levels(trip: number, shape: { string }): { string }
 	local out, storm = {}, table.find(shape, "wave") :: number
 	local first = 0
 	for k, what in shape do
 		first += if k < storm and (what == "rescue" or HOUSE[what]) then 1 else 0
+	end
+	if trip >= Plan.MIXED then
+		local school = table.find(shape, "school") :: number
+		for k in shape do
+			out[k] = if k <= school then "dry" elseif k <= school + 2 then "boat" else "dive"
+		end
+		return out
 	end
 	for k, what in shape do
 		local house = what == "rescue" or HOUSE[what]
