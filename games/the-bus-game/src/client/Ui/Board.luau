@@ -23,6 +23,9 @@ export type Hooks = {
 	volume: ((string, number) -> ())?,
 }
 Board.values = { sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 1, radio = 1 } :: { [string]: number }
+for _, group in { "engine", "weather", "hands", "signs" } do
+	Board.values[group] = 1
+end
 Board.changed = function(_: { [string]: number }) end
 local parent: Instance
 local open: Desk.Desk? = nil
@@ -210,13 +213,21 @@ function PAGE.pause(_, b)
 	end
 end
 function PAGE.settings(d, b)
-	rail(b, 222, "sound", Words.get("set_sound"))
-	rail(b, 284, "music", Words.get("set_music"))
-	rail(b, 346, "voices", Words.get("set_voices"))
+	line(b, 266, Words.get("set_sound"), function()
+		Board.show("audio")
+	end)
 	rail(b, 408, "look", Words.get("set_look"))
 	tick_(b, 476, "bubbles", Words.get("set_bubbles"))
 	tick_(b, 536, "radio", Words.get("set_radio_cap"))
 	Desk.first(Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, close, "Q"))
+end
+function PAGE.audio(d, b)
+	for i, group in { "sound", "engine", "weather", "hands", "voices", "signs", "music" } do
+		rail(b, 214 + (i - 1) * 62, group, Words.get("set_" .. group))
+	end
+	Desk.first(Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, function()
+		Board.show("settings")
+	end, "Q"))
 end
 local function say(b: Frame, id: string, y: number)
 	Set.text(b, Words.get(id), 33, Color3.fromHex("2A4BA0"), 308, y, 440, 150, { font = Look.HAND, line = 1 })
@@ -260,6 +271,7 @@ end
 
 local TITLE =
 	{ pause = "pause_title", settings = "set_title", leave = "leave_title", lost = "conn_title", save = "save_title" }
+TITLE.audio = "set_sound"
 function Board.show(name: string?, o: Hooks?)
 	if o then
 		hooks = o

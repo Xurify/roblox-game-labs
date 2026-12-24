@@ -237,6 +237,10 @@ Word rules used throughout:
 | set_sound | slider | sound volume | Sound |
 | set_music | slider | music volume | Music |
 | set_voices | slider | kid voice sounds | Kid voices |
+| set_engine | slider | engine and road volume | Engine |
+| set_weather | slider | rain, wind and storm volume | Weather |
+| set_hands | slider | sounds of things you touch | Hands |
+| set_signs | slider | sounds of signs and paper | Signs |
 | set_bubbles | toggle | ON state | Show speech bubbles |
 | set_radio_cap | toggle | ON state | Show radio captions |
 | set_look | slider | camera turn speed | Look speed |
