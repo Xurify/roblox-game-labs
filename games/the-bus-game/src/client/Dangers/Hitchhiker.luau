@@ -189,8 +189,8 @@ function Him.step(self: any, dt: number): boolean?
 		end
 		local at: CFrame
 		if n % 3 == 0 then
-			-- first of all the driver
-			at = cf(1.6, 0, -25.4) * ang(0, pi, 0)
+			-- first of all the driver: to the right of the mirror and of the post in the windscreen, turned to the wheel
+			at = cf(4.3, 0, -25) * ang(0, pi - 0.6, 0)
 		else
 			local w = BusPlan.WINDOWS[WINDOWS[n % #WINDOWS + 1]].at
 			at = cf(w.Position.X + math.sign(w.Position.X) * 1.7, 0, w.Position.Z) * w.Rotation
@@ -202,7 +202,7 @@ function Him.step(self: any, dt: number): boolean?
 			self.shown = n
 			him:place(up)
 		end
-		local top = 16.4 + (1 - down) * 7
+		local top = (if n % 3 == 0 then 15.9 else 15.3) + (1 - down) * 7
 		local sway = sin(t * 2.4) * 0.04
 		him:step(dt, up * cf(0, top, 0) * ang(0, 0, pi + sway) * up:Inverse())
 		for i, when in { 1.5, 2, 2.5 } do

@@ -105,6 +105,15 @@ function Demo.play(kit: any)
 		end
 		kit.shot("caught" .. i)
 	end
+	local face = storm.face
+	if face then
+		face.seen = false
+		storm:strike(nil)
+		task.wait()
+		task.wait()
+		face.age = 0.12
+		kit.shot("face")
+	end
 	kit.look(v3(60, 30, 60), v3(0, 10, 0))
 	s.wait(0.4)
 	kit.shot("caught-outside")

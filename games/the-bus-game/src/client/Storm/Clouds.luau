@@ -286,7 +286,7 @@ function Clouds.face(): Content?
 		local bend = 0.42 + 0.2 * (1 - (x / 0.8) ^ 2) + 0.05 * sin(x * 16)
 		local thick = 0.085 * math.sqrt(math.max(0, 1 - (x / 0.8) ^ 2))
 		a = math.max(a, clamp((thick - math.abs(y - bend)) * 16, 0, 1))
-		return 0.86, 1, 0.8, a * 0.95
+		return 0.92, 0.96, 1, a * 0.95
 	end)
 end
 

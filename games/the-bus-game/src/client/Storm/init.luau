@@ -59,7 +59,7 @@ local function load(self: any)
 		local p = Fx.part(self.box, Vector3.one, AWAY, Color3.new(1, 1, 1))
 		p.Transparency = 1
 		local g = Instance.new("BillboardGui")
-		g.Size = if i == 4 then UDim2.fromScale(92, 69) else UDim2.fromScale(190, 150)
+		g.Size = if i == 4 then UDim2.fromScale(80, 60) else UDim2.fromScale(190, 150)
 		g.LightInfluence, g.MaxDistance, g.Adornee = 0, 1500, p
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency, image.ImageTransparency, image.Size = 1, 1, UDim2.fromScale(1, 1)
@@ -330,7 +330,7 @@ local function clouds(self: any, dt: number)
 	if face then
 		if self.ring > 0.9 and not face.seen and self.flash > 0.5 then
 			face.seen, face.age = true, 0
-			face.part.CFrame = cf(-20, 42, -125)
+			face.part.CFrame = cf(-35, 31, -125)
 			face.image.ImageColor3 = c(196, 226, 226)
 		elseif self.inside == 0 then
 			face.seen = false
