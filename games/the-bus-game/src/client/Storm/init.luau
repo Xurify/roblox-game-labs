@@ -79,6 +79,23 @@ local function load(self: any)
 			self.sheets[i] = sheet
 		end
 	end
+	do
+		local p = Fx.part(self.box, Vector3.one, AWAY, Color3.new(1, 1, 1))
+		p.Transparency = 1
+		local g = Instance.new("BillboardGui")
+		g.Size, g.LightInfluence, g.MaxDistance, g.Adornee = UDim2.fromScale(2300, 330), 0, math.huge, p
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency, image.ImageTransparency, image.Size = 1, 1, UDim2.fromScale(1, 1)
+		local picture = Clouds.evening()
+		if picture then
+			image.ImageContent = picture
+		else
+			image.Visible = false
+		end
+		image.Parent = g
+		g.Parent = p
+		self.evening = { part = p, image = image, k = 0 }
+	end
 	local lid = Clouds.lid():build(matt)
 	if lid then
 		lid.CastShadow = false
@@ -364,6 +381,17 @@ local function clouds(self: any, dt: number)
 		end
 		face.age += dt
 		face.image.ImageTransparency = 1 - clamp(math.min(face.age * 9, (0.75 - face.age) * 3), 0, 1) * 0.8
+	end
+	-- over the road ahead there is always a strip of evening left, until the ring has closed
+	local evening = self.evening
+	if evening then
+		local k = clamp(math.max(near, (24 - self.shown) / 24), 0, 1) * (1 - self.ring)
+		if k ~= evening.k then
+			evening.k = k
+			evening.image.ImageTransparency = 1 - k
+		end
+		table.insert(parts, evening.part)
+		table.insert(frames, if k > 0.01 then cf(0, 150, -960) else AWAY)
 	end
 	if self.lid then
 		-- its edge: behind the wall while the storm is far, high above the road ahead of the bus in the wave

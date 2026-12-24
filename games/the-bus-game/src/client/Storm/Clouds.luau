@@ -216,9 +216,11 @@ function Clouds.lid(): B
 			local lip = clamp(t * 9, 0, 1)
 			local y = 172 + (1 - lip) * 34 - p * 34 * lip - 26 * u * u + t * 60
 			local k = clamp(p * 0.9 + noise(x * 0.02, z * 0.02, 3) * 0.3, 0, 1)
-			local dark = c(38, 44, 62):Lerp(c(30, 30, 50), t)
-			local light = c(216, 220, 168)
-				:Lerp(c(98, 118, 116), clamp(t * 4.2, 0, 1))
+			-- the last light of the evening comes in low from the front and warms its lip from below
+			local dark = c(112, 66, 74):Lerp(c(38, 40, 60), clamp(t * 5, 0, 1)):Lerp(c(30, 30, 50), t)
+			local light = c(255, 186, 116)
+				:Lerp(c(226, 138, 104), clamp(t * 9, 0, 1))
+				:Lerp(c(98, 112, 122), clamp(t * 4.2 - 0.3, 0, 1))
 				:Lerp(c(58, 66, 84), clamp(t * 1.4 - 0.3, 0, 1))
 			rows[i][j] = b:vert(v3(x, y, z), dark:Lerp(light, k))
 		end
@@ -295,6 +297,21 @@ function Clouds.soft(): Content?
 		local x, y = px / 64 - 1, py / 64 - 1
 		local d = math.sqrt(x * x + y * y)
 		return 1, 1, 1, math.max(0, 1 - d) ^ 2
+	end)
+end
+
+-- the strip of evening that the storm has not eaten yet: gold on the horizon, coral above it, torn into bands
+function Clouds.evening(): Content?
+	return Paint.image(256, 96, function(px: number, py: number)
+		local x, up = px / 128 - 1, 1 - py / 96
+		local bands = noise(x * 2.2, up * 9, 3) * 0.7 + noise(x * 5, up * 21, 8) * 0.35
+		local gold, coral, plum = c(255, 214, 138), c(238, 128, 84), c(142, 82, 106)
+		local col = gold:Lerp(coral, clamp(up * 2.4 + bands * 0.3, 0, 1))
+			:Lerp(plum, clamp(up * 2 - 0.75 + bands * 0.4, 0, 1))
+		-- lower than the hills it is never seen; its upper edge is cloud and not a line
+		local a = clamp((1 - up) * 1.9 - 0.12 + bands * 0.75, 0, 1)
+		a *= clamp((1 - math.abs(x)) * 1.7, 0, 1) ^ 1.3 * clamp((1 - up) * 5, 0, 1)
+		return col.R, col.G, col.B, a * 0.95
 	end)
 end
 

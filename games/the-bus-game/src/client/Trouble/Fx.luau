@@ -85,6 +85,14 @@ function Fx.load()
 			end
 		end
 	end)
+	-- a note: somebody hums
+	make("note", function(b)
+		b:blob(v3(0.3, 0.22, 0.12), 1, cf(-0.12, -0.36, 0) * CFrame.Angles(0, 0, 0.4), WHITE)
+		b:tube({ v3(0.12, -0.32, 0), v3(0.12, 0.5, 0) }, 0.045, 5, WHITE)
+		b:tube({ v3(0.12, 0.5, 0), v3(0.34, 0.3, 0), v3(0.4, 0.04, 0) }, function(t)
+			return 0.075 - t * 0.05
+		end, 5, WHITE)
+	end)
 	make("marsh", function(b)
 		b:lathe({
 			Vector2.new(0, -0.5),

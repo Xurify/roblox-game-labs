@@ -540,7 +540,7 @@ function Boil.step(self: any, dt: number, frame: CFrame)
 	self.stroke += dt * (if pumping then (if self.pair then 8.4 else 5.4) else 0)
 	local a = sin(self.stroke) * 0.26
 	self.beam.at = base * cf(BEAM) * ang(0, 0, a)
-	local level = 1.86 - 0.5 * k
+	local level = 1.88 - 0.3 * k
 	self.water.at = base * cf(0, level + sin(t * 3) * 0.02, 0)
 	self.pet.at = base
 		* cf(sin(t * 0.7) * 0.35, level + 0.02 + sin(t * 3.1) * 0.04, cos(t * 0.6) * 0.3)

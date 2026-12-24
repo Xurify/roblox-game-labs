@@ -13,6 +13,19 @@ type B = Mesh.Builder
 Tools.kit = {} :: { [string]: MeshPart }
 local kit = Tools.kit
 
+-- a lathe that stays open at both ends. Kit/Mesh closes them with a lid, and the lid hides what is behind a rim
+function Tools.band(b: B, profile: { Vector2 }, sides: number, at: CFrame, color: any)
+	local rings: { { Vector3 } } = {}
+	for r, p in profile do
+		local ring: { Vector3 } = table.create(sides, Vector3.zero)
+		for i = 1, sides do
+			local t = -i / sides * 2 * pi
+			ring[i] = at * v3(cos(t) * p.X, p.Y, sin(t) * p.X)
+		end
+		rings[r] = ring
+	end
+	b:loft(rings, color, false, false)
+end
 function Tools.lantern(b: B)
 	b:lathe({ v2(0, 0), v2(0.52, 0), v2(0.56, 0.12), v2(0.4, 0.26), v2(0.36, 0.34) }, 16, nil, C.coral)
 	b:lathe(

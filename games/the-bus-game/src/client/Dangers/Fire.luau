@@ -4,7 +4,8 @@
 inside the copper, nobody sees them), the smoke that gathers under the ceiling, and how it ends.
   right: foam. Far too much foam, and it sets like a cake with two mugs on it.
   wrong: the machine takes a deep breath and throws burnt marshmallows through the whole bus.
-  kind:  a mug held under it first (docs/what-connects.md, 3). kind() lets the last flame blow itself out over the mug. ]]
+  kind:  a mug stands under the burning machine, black with soot, and burnt cocoa runs into it. Whoever takes it has the one drink
+         every kid wants. The fire goes on: that has to be put out all the same. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
@@ -16,6 +17,7 @@ local v3, cf = Vector3.new, CFrame.new
 local c = Color3.fromRGB
 local sin = math.sin
 
+local MUG = v3(-6.9, 3.05, 20.4) -- in front of the machine
 local TOP = v3(BusPlan.TEA.Position.X, 6.2, 22)
 local MILK, SMOKE = { c(255, 246, 228), c(244, 226, 200) }, { c(150, 138, 152), c(128, 116, 134), c(172, 158, 166) }
 local foam: MeshPart? = nil
@@ -45,6 +47,28 @@ function Fire.load()
 	foam = b:build({ smooth = 70, name = "Foam" })
 end
 
+-- it stands there from the first flame on: nobody says a word about it
+local function mug(self: any)
+	local thing = self.kit.folk and self.kit.folk.thing
+	if not thing or self.mug then
+		return
+	end
+	local ok, m = pcall(thing, "cocoa")
+	if not ok or not m or self.closed then
+		return
+	end
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			-- soot from below
+			local clean: Color3 = d.Color
+			d.Color = Color3.new(clean.R * 0.5, clean.G * 0.42, clean.B * 0.42)
+			d.CastShadow = false
+		end
+	end
+	m:PivotTo(cf(MUG))
+	m.Parent = self.box
+	self.mug = m
+end
 function Fire.new(kit: any, _d: any, box: Instance): any
 	local self: any = setmetatable({}, Fire)
 	self.kit, self.box = kit, box
@@ -58,6 +82,7 @@ function Fire.sign(self: any)
 end
 function Fire.here(self: any)
 	self.mode, self.t = "burn", 0
+	mug(self)
 	self.kit.sound("danger_fire_on", TOP)
 	Fx.fling(self.box, {
 		n = 12,
@@ -72,6 +97,10 @@ function Fire.here(self: any)
 	})
 end
 function Fire.right(self: any)
+	if self.mug then
+		self.mug:Destroy()
+		self.mug = nil
+	end
 	self.mode, self.t = "foam", 0
 	self.kit.sound("danger_fire_foam", TOP)
 	if foam then
@@ -102,7 +131,25 @@ function Fire.wrong(self: any)
 	self.kit.sound("danger_fire_breath", TOP)
 end
 function Fire.kind(self: any)
-	self.mode, self.t = "kind", 0
+	if not self.mug then
+		return
+	end
+	self.mug:Destroy()
+	self.mug = nil
+	self.kit.sound("danger_fire_mug", MUG)
+	Fx.fling(self.box, {
+		n = 8,
+		at = MUG + v3(0, 0.8, 0),
+		speed = { 2, 5 },
+		cone = 0.6,
+		size = { 0.25, 0.6 },
+		color = { c(236, 210, 186), c(190, 160, 146) },
+		life = { 0.6, 1.1 },
+		fall = -4,
+		grow = 1.8,
+		clear = 0.25,
+		shape = "smoke",
+	})
 end
 function Fire.pop(self: any)
 	self.kit.sound("danger_fire_pop", TOP)
@@ -166,14 +213,7 @@ local function flames(self: any, dt: number, want: number)
 end
 function Fire.step(self: any, dt: number): boolean?
 	self.t += dt
-	flames(
-		self,
-		dt,
-		if self.mode == "burn"
-			then math.min(1, 0.55 + self.t * 0.06)
-			elseif self.mode == "kind" then math.max(0, 0.5 - self.t * 0.25)
-			else 0
-	)
+	flames(self, dt, if self.mode == "burn" then math.min(1, 0.55 + self.t * 0.06) else 0)
 	self.next -= dt
 	local t, mode = self.t :: number, self.mode :: string
 	if mode == "sign" then
@@ -293,11 +333,11 @@ function Fire.step(self: any, dt: number): boolean?
 			})
 		end
 		return t > 7.5
-	elseif mode == "kind" then
-		return t > 3
 	end
 	return false
 end
-function Fire.destroy(_: any) end
+function Fire.destroy(self: any)
+	self.closed = true
+end
 
 return Fire

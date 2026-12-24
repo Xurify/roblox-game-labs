@@ -30,13 +30,18 @@ local LAMP = cf(11.2, GROUND, -13.2) * ang(0, 0.5, 0)
 
 local function rim(b: B, plate: Color3)
 	-- the steel plate behind the cap, with the five bolts it waits for
-	b:lathe(
-		{ v2(1.42, 0.74), v2(1.34, 0.5), v2(1.12, 0.42), v2(0.5, 0.5), v2(0.4, 0.66), v2(0.3, 0.66), v2(0.28, 0.3) },
-		26,
-		LIE,
-		plate
-	)
-	b:lathe({ v2(0.3, -0.6), v2(1.2, -0.6) }, 20, LIE * ang(pi, 0, 0) * cf(0, 0, 0), plate)
+	Tools.band(b, {
+		v2(1.46, 0.76),
+		v2(1.36, 0.72),
+		v2(1.3, 0.44),
+		v2(1.12, 0.38),
+		v2(0.52, 0.5),
+		v2(0.42, 0.66),
+		v2(0.3, 0.66),
+		v2(0.28, 0.3),
+	}, 28, LIE, { C.cream, C.cream, plate, plate, plate, plate, C.dark, C.dark })
+	b:lathe({ v2(0, 0.28), v2(0.3, 0.3) }, 12, LIE, C.dark)
+	b:lathe({ v2(0, -0.6), v2(1.2, -0.6) }, 20, LIE, plate)
 	for i = 1, NUTS do
 		local a = i / NUTS * 2 * pi
 		b:lathe(
@@ -48,7 +53,7 @@ local function rim(b: B, plate: Color3)
 	end
 end
 local function round(b: B)
-	b:lathe({
+	Tools.band(b, {
 		v2(1.1, -0.72),
 		v2(R * 0.8, -0.82),
 		v2(R * 0.95, -0.66),
@@ -58,7 +63,7 @@ local function round(b: B)
 		v2(R * 0.8, 0.82),
 		v2(1.42, 0.78),
 	}, 30, LIE, RUBBER)
-	b:lathe({ v2(1.5, 0.74), v2(1.52, 0.835), v2(1.76, 0.86), v2(1.8, 0.78) }, 30, LIE, c(230, 214, 186))
+	Tools.band(b, { v2(1.78, 0.8), v2(1.76, 0.86), v2(1.54, 0.85), v2(1.5, 0.76) }, 30, LIE, c(230, 214, 186))
 	for i = 1, 20 do
 		local t = i / 20 * 2 * pi
 		for _, s in { -1, 1 } do
@@ -107,18 +112,18 @@ end
 -- the cap with its star, as it sits on every wheel of this bus. Its rim lies at y = 0, it is round towards +X
 local function cap(): B
 	local b = Mesh.new()
-	b:lathe({
-		v2(0.4, 0.62),
+	Tools.band(b, {
 		v2(1.24, 0.6),
 		v2(1.38, 0.6),
 		v2(1.3, 0.8),
 		v2(1.05, 0.72),
 		v2(0.86, 0.96),
 		v2(0.5, 1.17),
-		v2(0, 1.2),
+		v2(0.02, 1.2),
 	}, 26, LIE, C.cream)
+	b:lathe({ v2(0.1, 1.19), v2(0, 1.2) }, 10, LIE, C.cream)
 	-- hollow behind
-	b:lathe({ v2(0, 1.08), v2(0.5, 1.02), v2(0.8, 0.88), v2(1.24, 0.62) }, 22, LIE, C.brass:Lerp(C.dark, 0.35))
+	Tools.band(b, { v2(0.01, 1.08), v2(0.5, 1.04), v2(0.8, 0.88), v2(1.24, 0.6) }, 22, LIE, C.brass:Lerp(C.dark, 0.35))
 	local star = {}
 	for i = 0, 9 do
 		local t = i / 10 * 2 * pi

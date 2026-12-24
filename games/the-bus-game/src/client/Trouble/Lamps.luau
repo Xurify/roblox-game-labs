@@ -23,11 +23,12 @@ local CRATE = cf(0, GROUND, -28.6) * ang(0, 0.16, 0)
 -- everything of a lamp looks along +Y, like the lamps in Bus/Shell
 local function bowl(): B
 	local b = Mesh.new()
-	b:lathe(
-		{ v2(0, -0.2), v2(0.3, -0.2), v2(0.66, -0.14), v2(1.06, 0.02), v2(1.3, 0.24), v2(1.34, 0.36) },
+	Tools.band(
+		b,
+		{ v2(0.02, -0.2), v2(0.3, -0.2), v2(0.66, -0.14), v2(1.06, 0.02), v2(1.3, 0.24), v2(1.34, 0.36) },
 		30,
 		ang(pi, 0, 0),
-		nil
+		C.dark
 	)
 	-- a lathe looks outwards; a bowl is looked into. So its faces are turned round
 	for i, p in b.p do
