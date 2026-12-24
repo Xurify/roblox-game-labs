@@ -999,8 +999,7 @@ return function(t)
 		function()
 			local seen = {}
 			for after = 0, 4 do
-				local trip, pass = go({ 1 }, { trip = after + 1, after = if after > 0 then after else nil, homes = 4 })
-				trip.phase = "workshop"
+				local _, pass = new({ 1 }, { trip = after + 1, after = if after > 0 then after else nil, homes = 4 })
 				local e = pass(30)
 				local d = heard(e, "moves")
 				t.eq(d ~= nil, after > 0)
