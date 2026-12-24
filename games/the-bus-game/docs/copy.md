@@ -159,6 +159,10 @@ Word rules used throughout:
 | act_carry | prompt | sleeping kid at stop or frozen kid | Pick up kid |
 | act_handover | prompt | carrying sleeping kid to parent | Hand to parent |
 | act_putdown | prompt | carrying sleeping kid | Set down |
+| act_foam | prompt | holding extinguisher by a friend | Spray friend |
+| act_put_friend | prompt | holding a friend by Lost and Found | Put friend inside |
+| act_stay | prompt | hold on leaving kid at door | Ask to stay |
+| act_lid | prompt | hold on rattling Lost and Found lid | Hold lid shut |
 
 ### Gas station signs
 
@@ -282,6 +286,22 @@ Word rules used throughout:
 | job_push_rack | plate | hanging blankets blocking mirror | Push blankets out of mirror |
 | job_carry | plate | kid asleep at their stop | Carry sleeping kid to door |
 | job_frozen | plate | kid stiff with cold in storm | Carry frozen kid to heater |
+| job_mud | plate | bus stuck in mud | Push the bus from behind |
+| job_tyre | plate | flat tire on bus | Lift bus and swap wheel |
+| job_geese | plate | geese blocking the road | Toss bread off the road |
+| job_hole | plate | hole in the bridge | Lay planks over the hole |
+| job_steam | plate | engine boiling over | Pour water under the hood |
+| job_door | plate | bus door jammed | Free the jammed bus door |
+| job_headlamps | plate | headlamps went out | Swap the dead headlamp bulbs |
+| job_petrol_turn | plate | gas station coming up on right | Steer right for gas |
+| job_nozzle | plate | standing at gas pump | Put nozzle in the tank |
+| job_nozzle_out | plate | gas tank is full | Pull nozzle out of tank |
+| job_knock | plate | kid still in station restroom | Knock on the restroom door |
+| job_stay | plate | kid with packed bag at door | Ask the kid to stay |
+| job_steer_curb | plate | kid walking beside the road | Slow down beside the kid |
+| job_lid | plate | boss near rattling Lost and Found | Hold the box lid shut |
+| job_boss_cocoa | plate | boss is annoyed | Give the boss hot cocoa |
+| want_toilet | plate | wish above kid needing restroom | Restroom |
 
 ### Masking-tape notes (Lou's handwriting stuck to objects, at most 5 words)
 
