@@ -487,42 +487,29 @@ function New.fill()
 			return 0.94 * k, 0.86 * k, 0.64 * k, 0.97
 		end)
 	end)
-	-- ---------------------------------------------------- a cloth label, sewn on. Stretched
+	-- ---------------------------------------------------- a label: one flat colour, round corners, like the buttons. Stretched
 	for name, colour in
-		{ label_bad = hex("9A3A34"), label_good = hex("2F7F6B"), label_job = hex("2B4A86") } :: { [string]: Color3 }
+		{ label_bad = hex("B23F34"), label_good = hex("24806A"), label_job = hex("2A2145") } :: { [string]: Color3 }
 	do
 		paint(name, 200, 64, 1.5, function(c)
-			local s = rough(box(98, 30, 92, 24, 6), 0.5, 4, 3)
-			Goods.shadow(c, s, 6, 0.5)
-			c:fill(s, Goods.felt(s, colour, 4))
-			local list: { { number } } = {}
-			for i = 0, 11 do
-				table.insert(list, { 14 + i * 14.4, 11.5, 22 + i * 14.4, 11.5 })
-				table.insert(list, { 14 + i * 14.4, 48.5, 22 + i * 14.4, 48.5 })
-			end
-			for i = 0, 2 do
-				table.insert(list, { 11, 17 + i * 11, 11, 23 + i * 11 })
-				table.insert(list, { 185, 17 + i * 11, 185, 23 + i * 11 })
-			end
-			Goods.stitch(c, list, hex("F3E4C2"), 2)
+			local s = box(98, 30, 92, 25, 14)
+			Goods.shadow(c, s, 6, 0.35)
+			c:fill(s, colour)
 		end)
 	end
 	paint("arrowedge", 96, 96, 1.6, function(c)
-		-- at the edge of the picture: over there. A drop of blue enamel, its point outwards, a cream arrowhead in it
+		-- at the edge of the picture: over there. A flat drop, its point outwards, a cream arrowhead in it
 		local s = both(circle(40, 46, 28), poly({ 86, 46, 56, 22, 56, 70 }, 4))
-		Goods.shadow(c, s, 8, 0.6)
-		c:fill(s, Goods.enamel(s, Look.BLUE, 96, 3.6))
-		Goods.gloss(c, circle(40, 46, 28), 40, 46, 44, 56, 0.8)
-		c:fill(rough(pen({ 34, 32, 50, 46, 34, 60 }, 8), 0.3, 6, 2), hex("FFF3DA"))
+		Goods.shadow(c, s, 7, 0.4)
+		c:fill(grow(s, 3), hex("FFF3DA"))
+		c:fill(s, hex("D34A38"))
+		c:fill(pen({ 34, 32, 50, 46, 34, 60 }, 8), hex("FFF3DA"))
 	end)
 	paint("roadsign", 620, 170, 0.9, function(c)
-		-- the new trip: a road sign that shows for a moment. Stretched
-		local s = box(306, 78, 296, 66, 16)
-		Goods.shadow(c, s, 13, 0.6)
-		c:fill(s, Goods.enamel(s, Look.BLUE, 160, 6))
-		Goods.gloss(c, s, 306, 76, 480, 128, 0.8)
-		Goods.screw(c, 34, 78, 7, 20)
-		Goods.screw(c, 578, 78, 7, 70)
+		-- the new trip: a sign that shows for a moment. Stretched
+		local s = box(306, 78, 296, 66, 24)
+		Goods.shadow(c, s, 11, 0.4)
+		c:fill(s, hex("2A2145"))
 	end)
 end
 

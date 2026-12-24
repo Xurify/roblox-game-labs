@@ -230,7 +230,7 @@ function PAGE.audio(d, b)
 	end, "Q"))
 end
 local function say(b: Frame, id: string, y: number)
-	Set.text(b, Words.get(id), 33, Color3.fromHex("2A4BA0"), 308, y, 440, 150, { font = Look.HAND, line = 1 })
+	Set.text(b, Words.get(id), 31, Look.INK, 308, y, 440, 150, { font = Look.CALM, line = 1.05 })
 end
 function PAGE.leave(d, b)
 	say(b, "leave_body", 300)

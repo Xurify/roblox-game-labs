@@ -249,7 +249,17 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 			font = Look.CALM,
 			left = true,
 		})
-		local l = Set.text(b, Words.get(data.remark.id), 32, BLUE, 308, 556, 468, 74, { font = Look.HAND, line = 0.92 })
+		local l = Set.text(
+			b,
+			Words.get(data.remark.id),
+			37,
+			Color3.fromHex("22305F"),
+			308,
+			556,
+			474,
+			82,
+			{ font = Look.HAND, line = 0.92 }
+		)
 		l.Rotation = -1.4
 		l.MaxVisibleGraphemes = 0
 		remark = l

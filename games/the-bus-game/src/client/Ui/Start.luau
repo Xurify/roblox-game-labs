@@ -4,7 +4,7 @@
                           done() when Drive is pressed
   Start.stages(reached, done)     postcards on a line. done(1 | 6 | 11 ...) or done(nil)
   Start.hide()   Start.isOpen()
-  Start.trip(n)           the roll comes down for 3 s and winds to the new trip ]]
+  Start.trip(n)           the number of the new trip, for 3 s ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Words = require(ReplicatedStorage.Shared.Words)
 local Desk = require(script.Parent.Desk)
@@ -33,109 +33,29 @@ function Start.isOpen(): boolean
 	return open ~= nil or cards ~= nil
 end
 
-local CREAM = Color3.fromHex("FFEFC9")
--- the box with the roll in it, 940 x 300. Gives back step(dt) and wind(lines)
-local function roll(frame: Frame, x: number, y: number, first: string): ((number) -> (), ({ string }, number) -> ())
-	local all = Set.frame(frame, "Roll", 940, 300, x, y, 3)
-	local TALL = 160
-	local glass = Set.frame(all, "Window", 784, 148, 466, 142, 1)
-	glass.ClipsDescendants = true
-	local back = Instance.new("Frame")
-	back.Size = UDim2.fromScale(1, 1)
-	back.BackgroundColor3 = Color3.fromHex("17131F")
-	back.BorderSizePixel = 0
-	back.Parent = glass
-	local pages: { Frame } = {}
-	local at = Move.spring(0, 5.2, 0.78)
-	local function page(i: number, text: string)
-		local f = Set.frame(glass, "Page", 784, TALL, 392, 74, 2)
-		local cloth = Goods.image(f, "rollcloth", 392, TALL / 2, Vector2.new(790, TALL))
-		cloth.ZIndex = 1
-		-- the glow of the lamp behind the letters, then the letters
-		for k = 1, 2 do
-			local l = Set.text(
-				f,
-				text,
-				146,
-				if k == 1 then Color3.fromHex("E07A1E") else CREAM,
-				392,
-				TALL / 2 + 3,
-				744,
-				156,
-				{
-					z = 1 + k,
-				}
-			)
-			if k == 1 then
-				l.TextTransparency = 1
-				local s = Instance.new("UIStroke")
-				s.Color = Color3.fromHex("F09A3A")
-				s.Thickness = 5
-				s.Transparency = 0.82
-				s.Parent = l
-			else
-				local g = Instance.new("UIGradient")
-				g.Rotation = 90
-				g.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromHex("E9BE7A")),
-					ColorSequenceKeypoint.new(0.45, Color3.new(1, 1, 1)),
-					ColorSequenceKeypoint.new(1, Color3.fromHex("DDA868")),
-				})
-				g.Parent = l
-			end
-		end
-		pages[i] = f
-	end
-	page(1, first)
-	Set.image(all, "rollglass", 466, 142, 4)
-	Set.image(all, "rollcase", 470, 150, 5)
-	-- small lamps around the case, they take turns
-	local lamps: { { on: ImageLabel, glow: ImageLabel, k: number } } = {}
-	local function lamp(lx: number, ly: number)
-		local glow = Set.image(all, "bokeh", lx, ly, 6, 0.95, Color3.fromHex("FFB347"))
-		Set.image(all, "bulb_off", lx, ly, 7, 1.15)
-		local on = Set.image(all, "bulb_on", lx, ly, 8, 1.15)
-		table.insert(lamps, { on = on, glow = glow, k = 1 })
-	end
-	for i = 0, 15 do
-		lamp(76 + i * 52, 36)
-	end
-	for i = 0, 15 do
-		lamp(856 - i * 52, 249)
-	end
-	local clock, last = 0, 0
-	local function step(dt: number)
-		clock += dt
-		local a = at:step(dt)
-		for i, f in pages do
-			local off = i - 1 - a
-			f.Position = UDim2.fromOffset(392, 74 + off * TALL)
-			f.Visible = math.abs(off) < 1.2
-		end
-		if math.floor(a + 0.5) ~= last then
-			last = math.floor(a + 0.5)
-			Move.sound("signs_roll", 0.5)
-		end
-		local calm = Move.calm()
-		local beat = math.floor(clock * 1.8)
-		for i, l in lamps do
-			local lit = calm or (i + beat) % 2 == 0
-			l.k += ((if lit then 1 else 0.12) - l.k) * math.min(1, dt * 12)
-			l.on.ImageTransparency = 1 - l.k
-			l.glow.ImageTransparency = 1 - l.k * 0.5
+-- Large letters with a dark edge. Roblox draws none above 100, so they are drawn at 100 and the frame around them is made larger
+local function large(f: Frame, text: string, k: number, x: number, y: number, colour: Color3)
+	local all = Set.frame(f, "Name", 900, 120, x + 450 * k, y, 3)
+	Move.scale(all, k)
+	for i = 1, 2 do
+		local l = Set.text(
+			all,
+			text,
+			100,
+			if i == 1 then Color3.fromHex("2A2145") else colour,
+			450,
+			60 + (if i == 1 then 5 else 0),
+			900,
+			120,
+			{ left = true, scaled = false, z = 3 + i }
+		)
+		if i == 1 then
+			local s = Instance.new("UIStroke")
+			s.Color, s.Thickness = Color3.fromHex("2A2145"), 6 * k
+			s.LineJoinMode = Enum.LineJoinMode.Round
+			s.Parent = l
 		end
 	end
-	local function wind(lines: { string }, wait_: number)
-		for i, text in lines do
-			page(i + 1, text)
-		end
-		at.x, at.v, at.to = 0, 0, 0
-		Move.delay(wait_, function()
-			at.speed, at.bounce = 4.6, 0.74
-			at.to = #lines
-		end)
-	end
-	return step, wind
 end
 
 -- The name of the game and a short list, on the left. The picture behind it is the game itself: the bus on the evening road
@@ -183,47 +103,27 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		key = go,
 	}
 	-- always the same distance from the left edge, however wide the screen is
-	plan.step = function(dt: number)
+	plan.step = function()
 		local v = Set.view()
 		plan.x = (W * 0.5 + math.min(96, v.X * 0.05)) * Set.fit(W, H, 0.46) / math.max(1, v.X)
-		if gone then
-			shade.BackgroundTransparency = math.min(1, shade.BackgroundTransparency + dt * 4)
-			if shade.BackgroundTransparency >= 1 then
-				shade:Destroy()
-			end
-		end
 	end
 	d = Desk.open(parent, plan)
 	open = d
+	Move.run(function(dt)
+		if not d.open then
+			shade.BackgroundTransparency += dt * 4
+		end
+		if shade.BackgroundTransparency >= 1 then
+			shade:Destroy()
+			return false
+		end
+		return true
+	end)
 	local f = d.frame
 	-- "The" small, the rest as large as it goes
 	local first, rest = string.match(Words.get("ui_title"), "^(%S+)%s+(.+)$")
-	-- Roblox draws no letters above 100, so they are drawn at 100 and the frame around them is made larger
-	local function name(text: string, k: number, x: number, y: number, colour: Color3)
-		local all = Set.frame(f, "Name", 900, 120, x + 450 * k, y, 3)
-		Move.scale(all, k)
-		for i = 1, 2 do
-			local l = Set.text(
-				all,
-				text,
-				100,
-				if i == 1 then Color3.fromHex("2A2145") else colour,
-				450,
-				60 + (if i == 1 then 5 else 0),
-				900,
-				120,
-				{ left = true, scaled = false, z = 3 + i }
-			)
-			if i == 1 then
-				local s = Instance.new("UIStroke")
-				s.Color, s.Thickness = Color3.fromHex("2A2145"), 6 * k
-				s.LineJoinMode = Enum.LineJoinMode.Round
-				s.Parent = l
-			end
-		end
-	end
-	name(first or "", 0.95, 4, 88, Color3.fromHex("FFD98A"))
-	name(rest or Words.get("ui_title"), 1.72, 0, 208, Color3.fromHex("FFF6E2"))
+	large(f, first or "", 0.95, 4, 88, Color3.fromHex("FFD98A"))
+	large(f, rest or Words.get("ui_title"), 1.72, 0, 208, Color3.fromHex("FFF6E2"))
 	local b = Desk.plate(f, Words.get("ui_play"), 170, 398, 340, 112, go, "E")
 	b.Name = "Go"
 	Desk.first(b)
@@ -400,34 +300,30 @@ function Start.trip(n: number)
 		return
 	end
 	if short then
-		short.close("above")
+		short.close("left")
 	end
-	local step: (number) -> ()
-	local d = Desk.open(parent, {
-		name = "TripRoll",
-		w = 940,
-		h = 300,
-		x = 0.25, -- beside the mirror, not over it
+	local plan: Desk.Plan = {
+		name = "TripSign",
+		w = 620,
+		h = 150,
+		x = 0.2,
 		y = 0.2,
-		from = "above",
+		from = "left",
 		level = true,
 		still = true,
 		speed = 9,
-		least = 0.4,
-		step = function(dt)
-			if step then
-				step(dt)
-			end
-		end,
-	})
+		least = 0.42,
+	}
+	plan.step = function()
+		local v = Set.view()
+		plan.x = (310 + math.min(96, v.X * 0.05)) * Set.fit(620, 150, 0.42) / math.max(1, v.X)
+	end
+	local d = Desk.open(parent, plan)
 	short = d
-	local size = Set.frame(d.frame, "Small", 940, 300, 470, 150)
-	Move.scale(size, 0.62)
-	local wind
-	step, wind = roll(size, 470, 150, Words.get("ui_trip_done", { n = math.max(1, n - 1) }))
-	wind({ Words.get("ui_trip_done", { n = n }) }, 0.7)
+	large(d.frame, Words.get("ui_trip_done", { n = n }), 1.25, 0, 75, Color3.fromHex("FFF6E2"))
+	Move.sound("signs_roll", 0.5)
 	Move.delay(3.6, function()
-		d.close("above")
+		d.close("left")
 		if short == d then
 			short = nil
 		end

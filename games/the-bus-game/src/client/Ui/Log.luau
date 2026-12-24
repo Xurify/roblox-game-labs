@@ -31,7 +31,7 @@ local SHORT = {
 	light = "lig",
 	alien = "aln",
 } :: { [string]: string }
-local INK = Color3.fromHex("2A4BA0")
+local INK = Color3.fromHex("22305F")
 
 function Log.build(p: Instance)
 	parent = p
@@ -48,7 +48,7 @@ local function page(f: Frame, id: string, x: number, y: number)
 	if Goods.size["log_" .. id] then
 		Set.image(f, "log_" .. id, x, y - 92, 3, 1.05)
 	end
-	local l = Set.text(f, text(id), 34, INK, x, y + 108, 340, 130, { font = Look.HAND, line = 1.02, z = 3 })
+	local l = Set.text(f, text(id), 38, INK, x, y + 108, 340, 130, { font = Look.HAND, line = 1.02, z = 3 })
 	l.Rotation = -1
 end
 
