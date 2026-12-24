@@ -151,6 +151,10 @@ end
 local function away(at: number): Vector3
 	local c = call(D.road, "at", at - roadStart, 0)
 	if typeof(c) == "CFrame" then
+		-- the real road measures from the middle of the bus, the stand-in from the pavement in front of the door
+		if D.road.distance then
+			return c.Position
+		end
 		return c.Position - v3(0, BusPlan.GROUND, BusPlan.DOOR.Position.Z)
 	end
 	return v3(-sway * BusPlan.LANE, 0, -(at - odo))
@@ -576,6 +580,7 @@ local function everything(d: any)
 	local leg = plan.legs[math.max(state.leg, 1)]
 	roadStart = legStart
 	call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+	call(D.road, "setBumps", leg.bumps)
 	call(water, "flood", plan.flood)
 	call(water, "set", if state.mode == "boat" then "boat" else "dry", 0)
 	call(D.road, "setSink", if state.mode == "boat" then BusPlan.SINK.boat else 0, 0)
@@ -648,6 +653,7 @@ function hear.phase(d)
 		local leg = plan.legs[d.leg]
 		call(D.road, "leave")
 		call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+		call(D.road, "setBumps", leg.bumps)
 		if before == "workshop" then
 			D.kit.moment("leave")
 			call(shop, "gate", 1)
@@ -2372,7 +2378,7 @@ local function offers(): { [string]: any }
 			elseif job.id == "boil" then "water_bonnet"
 			elseif job.id == "lamps" then "bulb"
 			elseif job.id == "door" then "unjam"
-			else "mud_push"
+			else "plank"
 		for n, at in fix or BusPlan.HANDLES do
 			-- the hands reach towards the bus, or towards the tree
 			local to = if not fix
@@ -2445,6 +2451,7 @@ local function mirror(dt: number)
 end
 
 local clock: number? = nil
+local lit = 0
 function Ride.step(dt: number)
 	if not state then
 		return
@@ -2459,7 +2466,8 @@ function Ride.step(dt: number)
 	local light = if state.phase == "caught" or wave
 		then 1
 		else math.max(late, math.clamp((25 - state.lead) / 25, 0, 1) * 0.8)
-	call(D.road, "setLight", light)
+	lit += (light - lit) * (1 - math.exp(-dt * 0.9)) -- never from one picture to the next
+	call(D.road, "setLight", lit)
 	kerb()
 	mirror(dt)
 	-- with a stranger on board the break has an end. The clock over the gate is only seen for the last 30 s

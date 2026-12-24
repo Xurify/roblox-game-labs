@@ -514,9 +514,6 @@ end
 local function furnish(self: any, leg: any, length: number)
 	local road: any = self.kit.road
 	self.ready = true
-	if #leg.bumps > 0 then
-		road:setBumps(leg.bumps)
-	end
 	if leg.bridge and leg.wave then
 		-- the storm ends where the roof begins
 		local at = leg.wave.to * length + 34 + Bridge.LONG / 2
