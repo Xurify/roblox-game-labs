@@ -46,3 +46,15 @@ The smaller you are, the deeper the world sounds (down to 0.76 of its speed) and
 | music while you are big | 9038472426 | Tender Reunion |
 | music while you are small | 1838853206 | Aquarium Celesta |
 | music in the town | 1838853276 | Sylvia Celesta |
+| the match is struck | 9120930385 | Wood Matches 4 |
+| the matchbox slides | 9113579530 | Box Slide Cardboard Rub 11 |
+| the camera flies | 9114344079 | Energy Presence 7 |
+| through the little door | 9114493937 | Floor Creaks Short Med Wood Creaks 3 |
+| a deep breath after taking something | 9116292530 | Lion Roar Beast Snarl Inhale Exhale Breath 5, very quiet |
+| the low note when the room grows | 9043355561 | ONE SHOT-LOW DRONE 04 (APMOfficial) |
+| a tag or slip comes | 9118835414, 9118835637 | Scrapbook Open And Turn Pages 2, 5 |
+| the settings sheet opens | 9117231544 | Paper Scroll Unroll Handle 3 |
+| touching a tag | 9117214938 | Paper Cup Put Back 13 |
+| the name tape, tying a bow | 9113837941 | Cloth Rustle 5 |
+| a stitch while you hold the key | 9120200698 | Towel Cracks Low Intensity Whipping Hits 4 |
+| the postmark | 9120880067 | Wood Grab Muted Thuds 15 |

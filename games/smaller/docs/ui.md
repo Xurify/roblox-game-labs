@@ -33,7 +33,7 @@ Nine of Roblox's own fonts on our own signs: [pictures/fonts.jpg](pictures/fonts
 - **Merriweather Bold** for the few small lines.
 
 ## What the look builder must keep
-- `TownLook`: `folder`, `show`, `welcome`, `place`, `bring`, and the field `flying` with `model`, `from`, `to`, `s0`, `s1`, `t`. `Hoist` holds `flying.t` at 0, moves the model itself on its threads, and lets the town finish at the end (new house, jumping).
+- `TownLook`: `folder`, `show`, `welcome(on, at?)` (with a place: empty hands, the town meets you there, `Spots.Meet`), `place`, `bring`, and the field `flying` with `model`, `from`, `to`, `s0`, `s1`, `t`. `Hoist` holds `flying.t` at 0, moves the model itself on its threads, and lets the town finish at the end (new house, jumping).
 - Lights that change their own `Brightness` every frame would fight with `Lamps` for the two seconds in which the town lights up.
 - `Things.make`, `Things.tall`, `Things.scale` for the matchbox.
 
@@ -41,4 +41,4 @@ Nine of Roblox's own fonts on our own signs: [pictures/fonts.jpg](pictures/fonts
 `tests/rides.spec.luau` flies every ride at 240 pictures a second, also hurried, and fails when the speed jumps, the camera spins, tilts or goes through a solid box of `Room`. `ROUTE=ui` with the word `clear` lists what the built world has in the way (log line `THROUGH`).
 
 ## Looking at one moment only
-`ROUTE=ui bash lab/go.sh ui "title play film" 60`. Words: `title play hud take swell caught menu door empty late keep again`, with `film` as sheets of twelve pictures. The log has a line `CAMERA` for each ride: longest step against its neighbours, change of speed, turning, roll.
+`ROUTE=ui bash lab/go.sh ui "title play film" 60`. Words: `title play hud take swell caught menu door empty late keep again`, with `film` as sheets of twelve pictures and `thumbs` for the layout of a small phone with its buttons (tester panel: Small phone). The log has a line `CAMERA` for each ride: longest step against its neighbours, change of speed, turning, roll.
