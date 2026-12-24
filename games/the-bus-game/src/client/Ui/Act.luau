@@ -242,7 +242,7 @@ function Act.step(dt: number, t: Target?, one: string?, two: string?)
 	if not h then
 		return
 	end
-	local f = math.max(Move.fitted, 0.6) * (if Set.small() then 1.5 else 1.2)
+	local f = math.max(Move.fitted, 0.6) * (if Set.small() then 1.6 else 1.2)
 	local texts = { "", "" }
 	if t then
 		texts[1] = if t.icon ~= "" then Words.get("act_" .. t.icon) else ""
