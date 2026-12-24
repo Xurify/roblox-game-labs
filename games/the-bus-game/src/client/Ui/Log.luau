@@ -22,13 +22,13 @@ local SHORT = {
 	tapper = "tap",
 	fire = "fir",
 	substitute = "sub",
-	otherbus = "bus",
-	falsestation = "sta",
-	boots = "boo",
+	otherbus = "oth",
+	falsestation = "stn",
+	boots = "ftp",
 	lanternfish = "lan",
 	arms = "arm",
 	eye = "eye",
-	light = "lig",
+	light = "lgt",
 	alien = "aln",
 } :: { [string]: string }
 local INK = Color3.fromHex("22305F")
