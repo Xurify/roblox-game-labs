@@ -249,6 +249,51 @@ function Look.apply(l: Light, veil: number)
 	Look.veil(last :: Light, veil)
 end
 
+-- The air never covers the painted sky, however thick it is. So while the mist is closed a sheet of mist hangs behind everything
+-- you can still see. It goes along with the camera, and the engine's own air colours it like the hills in front of it.
+local BEHIND = 820
+local sheet: Part? = nil
+local cloth: Frame? = nil
+function Look.sheet(parent: Instance)
+	local k = math.clamp((lastVeil - 0.12) / 0.5, 0, 1)
+	k = k * k * (3 - 2 * k)
+	local s = sheet
+	if k <= 0 then
+		if s and s.Parent then
+			s.Parent = nil
+		end
+		return
+	end
+	if not s then
+		local p = Instance.new("Part")
+		p.Name = "MistSheet"
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Transparency = 1
+		p.Size = Vector3.one
+		local gui = Instance.new("BillboardGui")
+		gui.Size = UDim2.fromScale(6000, 6000)
+		gui.LightInfluence = 0
+		gui.MaxDistance = math.huge
+		gui.ResetOnSpawn = false
+		gui.Adornee = p
+		gui.Parent = p
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.Size = UDim2.fromScale(1, 1)
+		f.Parent = gui
+		sheet, cloth, s = p, f, p
+	end
+	local camera = workspace.CurrentCamera
+	if s and cloth and camera then
+		if s.Parent ~= parent then
+			s.Parent = parent
+		end
+		s.CFrame = CFrame.new(camera.CFrame.Position + camera.CFrame.LookVector * BEHIND)
+		cloth.BackgroundTransparency = 1 - k
+		cloth.BackgroundColor3 = (get("Atmosphere", "RoadAir") :: Atmosphere).Color
+	end
+end
+
 function Look.veil(l: Light, veil: number)
 	lastVeil = veil
 	l = mixed(l)

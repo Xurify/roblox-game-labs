@@ -1264,6 +1264,7 @@ function Road.step(self: Road, dt: number)
 		self.veil = veil
 		Look.veil(scene.light, veil)
 	end
+	Look.sheet(self.folder)
 
 	-- the bus in its lane: we cannot move the bus, so the world leans the other way
 	local before = self.sway
