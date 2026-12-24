@@ -20,7 +20,19 @@ local WOOL, RIB, BLOUSE = hex("D9A032"), hex("B97F22"), hex("FBF0DC")
 local TWEED, OX, ROSE, GOLD = hex("2F6E74"), hex("8E2F42"), hex("DE8C84"), hex("EBBE62")
 local NAVY = hex("2B3654")
 
+local HEAD: { Shape.Bump } = {}
 local E: Shape.Eyes = { x = 0.33, y = 1.0, z = -0.58, size = v3(0.43, 0.41, 0.26), turn = 0.24, iris = 0.9, tip = 0 }
+
+do
+	table.insert(HEAD, Shape.bump(0, -0.3, -0.95, 0.4, 0.075)) -- the long muzzle
+	Shape.pair(HEAD, 0.3, -0.66, -0.7, 0.27, 0.036) -- soft lips that hang
+	Shape.pair(HEAD, 0.44, 0.14, -0.86, -0.06, 0.05) -- where the eyes lie
+	Shape.pair(HEAD, 0.36, 0.5, -0.76, 0.045, 0.04) -- brows
+	Shape.pair(HEAD, 0.8, -0.2, -0.45, 0.05, 0.08)
+	table.insert(HEAD, Shape.bump(0, 1, 0.1, 0.05, 0.25))
+end
+local SKULL = Shape.skull(v3(1.36, 1.44, 1.34), cf(0, 0.88, 0.04), HEAD)
+E.skull = SKULL
 
 -- ---------------------------------------------------------------- the figure: shoulders, a waist, hips, a narrow skirt
 local TOP = {
@@ -96,16 +108,8 @@ local function top(): BasePart?
 	end
 	-- a soft bow at her throat
 	local knot = at(1.6, 0, 0.09)
+	Dress.bow(b, knot * cf(0, 0, -0.02), OX, 1.25)
 	for side = -1, 1, 2 do
-		b:blob(
-			v3(0.36, 0.2, 0.13),
-			3,
-			knot * cf(side * 0.19, 0.01, 0) * ang(0, side * -0.2, side * -0.22),
-			OX,
-			function(d)
-				return 1 - 0.45 * max(0, -d.X * side)
-			end
-		)
 		b:tube(
 			Mesh.curve({
 				knot * v3(side * 0.03, -0.03, 0),
@@ -119,9 +123,8 @@ local function top(): BasePart?
 			OX
 		)
 	end
-	b:blob(v3(0.13, 0.14, 0.13), 2, knot * cf(0, 0, -0.03), OX:Lerp(BLACK, 0.15))
-	-- the pencil she stuck into the wool, and forgot
-	local p = at(1.47, -0.62, 0.05) * ang(0, 0, 0.75)
+	-- a pencil in the other pocket, where no sleeve can get at it
+	local p = at(0.42, -0.6, 0.03) * ang(0, 0, 0.16)
 	b:tube({ p * v3(0, -0.3, 0.02), p * v3(0, 0.28, -0.03) }, 0.032, 6, hex("4C93A8"))
 	b:tube({ p * v3(0, 0.28, -0.03), p * v3(0, 0.35, -0.036) }, 0.034, 6, ROSE)
 	b:tube({ p * v3(0, -0.3, 0.02), p * v3(0, -0.41, 0.03) }, function(t)
@@ -153,7 +156,7 @@ end
 local function brooch(): BasePart?
 	local b = Mesh.new()
 	local s = Carve.flow(Carve.slices(TOP), 3)
-	local p = Dress.on(s, 1.33, 0.78, 0.06)
+	local p = Dress.on(s, 1.3, 0.72, 0.012)
 	b:box(v3(0.36, 0.22, 0.05), 0.022, p, NAVY)
 	b:box(v3(0.31, 0.09, 0.05), 0.015, p * cf(0, 0.045, -0.014), CREAM)
 	b:box(v3(0.31, 0.055, 0.05), 0.012, p * cf(0, -0.02, -0.014), hex("F2B632"))
@@ -177,10 +180,10 @@ local function fore(): BasePart?
 	local b = Mesh.new()
 	Carve.limb(b, 0.58, 0.165, 0.16, 0.12, TAN)
 	-- the sleeve is pushed up to the elbow
-	Carve.limb(b, 0.2, 0.18, 0.185, 0.17, WOOL)
-	Shape.ring(b, -0.24, 0.165, 0.165, 0.05, RIB, 0, 0.008, 7)
+	Carve.limb(b, 0.22, 0.18, 0.185, 0.165, WOOL)
+	Shape.ring(b, -0.22, 0.148, 0.148, 0.05, RIB, 0, 0, 8)
 	local from = #b.p
-	Shape.ring(b, -0.6, 0.115, 0.115, 0.022, GOLD, 0, 0, 5)
+	Shape.ring(b, -0.58, 0.118, 0.118, 0.022, GOLD, 0, 0, 5)
 	b:blob(v3(0.26, 0.32, 0.29), 3, cf(0, -0.78, 0), TAN:Lerp(CREAM, 0.35))
 	b:blob(v3(0.1, 0.2, 0.1), 2, cf(0, -0.74, -0.15) * ang(0.5, 0, 0), TAN:Lerp(CREAM, 0.35))
 	for i = -1, 1 do -- small painted nails
@@ -213,14 +216,7 @@ end
 -- ---------------------------------------------------------------- the head
 local function head(): BasePart?
 	local b = Mesh.new()
-	local bumps: { Shape.Bump } = {}
-	table.insert(bumps, Shape.bump(0, -0.3, -0.95, 0.4, 0.075)) -- the long muzzle
-	Shape.pair(bumps, 0.3, -0.66, -0.7, 0.27, 0.036) -- soft lips that hang
-	Shape.pair(bumps, 0.44, 0.14, -0.86, -0.06, 0.05) -- where the eyes lie
-	Shape.pair(bumps, 0.36, 0.5, -0.76, 0.045, 0.04) -- brows
-	Shape.pair(bumps, 0.8, -0.2, -0.45, 0.05, 0.08)
-	table.insert(bumps, Shape.bump(0, 1, 0.1, 0.05, 0.25))
-	Shape.sculpt(b, v3(1.36, 1.44, 1.34), 4, cf(0, 0.88, 0.04), bumps, function(d)
+	Shape.sculpt(b, SKULL.size, 4, SKULL.at, SKULL.bumps, function(d)
 		local col = TAN
 		-- a dark saddle over crown and back, parted in the middle of the forehead
 		local part = 0.16 * exp(-(d.X * d.X) / 0.012)
@@ -248,7 +244,7 @@ local function head(): BasePart?
 			b:blob(
 				Vector3.one * 0.028,
 				1,
-				cf(s * (0.17 + (i % 2) * 0.085), 0.44 - (i // 2) * 0.075, -0.865 + (i % 2) * 0.05 + (i // 2) * 0.02),
+				Shape.spot(SKULL, s * (0.19 + (i % 2) * 0.085), 0.5 - (i // 2) * 0.075),
 				SADDLE:Lerp(TAN, 0.3)
 			)
 		end
@@ -262,11 +258,9 @@ local function nose(): BasePart?
 	b:blob(v3(0.33, 0.23, 0.22), 3, cf(0, 0.64, -0.93), hex("3C2830"), function(d)
 		return 1 - 0.28 * max(0, -d.Y) * abs(d.X) * 1.4
 	end)
-	b:blob(v3(0.12, 0.045, 0.04), 2, cf(-0.05, 0.705, -1.02) * ang(-0.5, 0, 0.1), hex("CDB6BC"))
+	Shape.gloss(b, 0, v3(0, 0.64, -0.93), v3(0.33, 0.23, 0.22), 0.36)
+	Shape.philtrum(b, SKULL, 0.58, 0.385, Shape.RIM, 0.014)
 	return Shape.shine(b, "Nose", 0.06)
-end
-local function philtrum(b: Mesh.Builder)
-	b:tube({ v3(0, 0.2, -0.02), v3(0, 0.02, 0) }, 0.013, 5, Shape.RIM)
 end
 
 -- One ear: a long soft lobe, puffed like a bob, the tip turned under. The other way it lies behind the headset
@@ -332,16 +326,32 @@ local function glasses(): BasePart?
 		for i = 0, 2 do
 			b:blob(Vector3.one * (0.05 - i * 0.008), 1, cf(rim(s, 0.75 + i * 0.22) + v3(0, 0.012, -0.03)), GOLD)
 		end
-		-- the arms of the glasses, and the beads that hang from them
-		local hinge, behind = tip + v3(s * 0.01, -0.02, 0.03), v3(s * 0.72, 1.06, -0.02)
-		b:tube({ hinge, v3(s * 0.7, 1.1, -0.34), behind }, 0.024, 6, OX)
+		-- the arms of the glasses run along the head, and the beads hang from them, down her cheek and round behind
+		local z2 = 0.04
+		local behind = v3(s * (Shape.beside(SKULL, 1.08, z2) + 0.02), 1.08, z2)
+		b:tube(
+			Mesh.curve({
+				tip + v3(0, -0.01, 0.01),
+				v3(s * (Shape.beside(SKULL, 1.1, -0.34) + 0.05), 1.1, -0.34),
+				v3(s * (Shape.beside(SKULL, 1.09, -0.14) + 0.03), 1.09, -0.14),
+				behind,
+			}, 4),
+			0.024,
+			6,
+			OX
+		)
+		local function by(h: number, z: number): Vector3
+			return v3(s * max(0.3, Shape.beside(SKULL, h, z) + 0.05), h, z)
+		end
 		local chain = Mesh.curve({
-			behind + v3(0, -0.02, 0),
-			v3(s * 0.79, 0.62, -0.2),
-			v3(s * 0.68, 0.2, -0.14),
-			v3(s * 0.42, 0.02, 0.22),
-			v3(0, 0.03, 0.4),
-		}, 7)
+			by(1.0, -0.12),
+			by(0.72, -0.2),
+			by(0.44, -0.1),
+			by(0.22, 0.02),
+			v3(s * 0.34, 0.08, 0.16),
+			v3(s * 0.2, 0.02, 0.32),
+			v3(0, 0.0, 0.36),
+		}, 5)
 		for i, p in chain do
 			local big = i % 4 == 0
 			b:blob(
@@ -352,11 +362,22 @@ local function glasses(): BasePart?
 			)
 		end
 	end
-	b:tube({
-		rim(-1, pi - 0.25),
-		v3(0, y + 0.085, E.z - 0.2),
-		rim(1, pi - 0.25),
-	}, 0.024, 6, OX)
+	local arch = v3(0, y + 0.1, Shape.front(SKULL, 0, y + 0.1) - 0.035)
+	b:tube(
+		Mesh.curve(
+			{
+				rim(-1, pi - 0.3),
+				arch + v3(-0.09, -0.012, 0.004),
+				arch,
+				arch + v3(0.09, -0.012, 0.004),
+				rim(1, pi - 0.3),
+			},
+			3
+		),
+		0.026,
+		6,
+		OX
+	)
 	return Shape.shine(b, "Glasses", 0.1)
 end
 
@@ -421,6 +442,7 @@ local function mug(): BasePart?
 		handle[i + 1] = v3(-0.165 - cos(a) * 0.12, sin(a) * 0.105, 0)
 	end
 	b:tube(handle, 0.028, 7, c)
+	Shape.grip(b, cf(-0.285, 0, 0) * ang(0, pi / 2, 0), 0.03, TAN:Lerp(CREAM, 0.35), 3, 0.042)
 	-- a paw print, a stripe, and the chip in the rim that she turns away from visitors
 	Shape.ring(b, -0.1, 0.172, 0.172, 0.014, hex("D9604B"), 0, 0, 5)
 	b:blob(v3(0.1, 0.085, 0.02), 2, cf(0.02, 0.02, -0.176), hex("D9604B"))
@@ -589,22 +611,25 @@ local rig = Big.rig({
 	},
 })
 
-local MOUTHS = Shape.mouths(0.4, false, hex("7A2B3A"), OX:Lerp(ROSE, 0.25))
+local ON: Shape.On = { skull = SKULL, at = v3(0, 0.415, -0.945), high = 0.72 }
+local MOUTHS = Shape.mouths(0.38, false, hex("7A2B3A"), OX:Lerp(ROSE, 0.25), ON)
 MOUTHS.smirk = function()
 	local b = Mesh.new()
 	local p = {}
 	for i = -8, 8 do
 		local t = i / 8
 		-- one corner is always a little higher than the other
-		p[i + 9] = v3(t * 0.21, -0.03 + 0.055 * t * t + 0.035 * t, 0.07 * t * t)
+		p[i + 9] = v3(t * 0.21, -0.03 + 0.055 * t * t + 0.035 * t, 0)
 	end
 	b:tube(p, function(t)
 		return 0.012 + 0.016 * sin(t * pi)
 	end, 6, OX:Lerp(ROSE, 0.25))
-	philtrum(b)
+	Shape.lay(b, ON)
 	return Shape.shine(b, "Mouth", 0)
 end
 
+-- the mug seen from the paw that holds its handle; how it is turned; how far it tips when she drinks
+local MUG, TURN, TIP = v3(0.3, 0.0, 0), 0.55, 0.62
 local marge = {
 	kind = "hound",
 	voice = "hound",
@@ -637,8 +662,15 @@ local marge = {
 			P.roll += 0.05 * hip
 		end
 		local d: number = P.drink or 0
-		local rest = v3(-0.5, 1.28 + 0.015 * sin(t * 1.3), -0.72)
-		P.L = rest:Lerp(v3(-0.12, 2.12, -1.12), d)
+		local rest = v3(-0.52, 1.22 + 0.015 * sin(t * 1.3), -0.78)
+		local J = self.J
+		local lips = v3(0, 2.3, -1.0)
+		if J.mouth and J.body then
+			lips = (J.body :: CFrame):PointToObjectSpace((J.mouth :: CFrame).Position)
+		end
+		-- from the paw to the edge of the mug that is nearest to her
+		local edge = ang(TIP, 0, 0) * (ang(0, TURN, 0) * MUG + v3(0, 0.185, 0.15))
+		P.L = rest:Lerp(lips - edge, d)
 		self.tip = d
 		P.drink = nil
 		local talking: number = self.talking or 0
@@ -663,7 +695,7 @@ local marge = {
 		if arm then
 			-- the mug stays upright, whatever the arm does
 			local flat = J.body.Rotation
-			J.own = cf(arm * v3(0, -0.8, 0)) * flat * ang((self.tip or 0) * 0.85, 0.5, 0) * cf(0.13, 0.04, -0.1)
+			J.own = cf(arm * v3(0, -0.8, 0)) * flat * ang((self.tip or 0) * TIP, 0, 0) * ang(0, TURN, 0) * cf(MUG)
 		end
 	end,
 	jobs = function()

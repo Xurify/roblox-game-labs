@@ -16,6 +16,14 @@ local Moth = { kind = "moth", voice = "moth" }
 local EYES: Shape.Eyes =
 	{ x = 0.375, y = 0.57, z = -0.47, size = v3(0.48, 0.58, 0.27), turn = 0.46, iris = 0.9, tip = 0.05 }
 Moth.EYES = EYES
+do
+	local bumps: { Shape.Bump } = {}
+	Shape.pair(bumps, 0.7, -0.46, -0.5, 0.14, 0.13)
+	Shape.pair(bumps, 0.5, 0.0, -0.82, -0.06, 0.07)
+	table.insert(bumps, Shape.bump(0, -0.42, -0.9, 0.06, 0.05))
+	Moth.SKULL = Shape.skull(v3(1.42, 1.18, 1.2), cf(0, 0.58, 0), bumps)
+	EYES.skull = Moth.SKULL
+end
 local FUR = {
 	{
 		fur = hex("F6E6C8"),
@@ -98,7 +106,7 @@ Moth.rig = {
 	leg = { x = 0.2, long = 0.46 },
 	sitUp = 0.17,
 	eyes = EYES,
-	mouth = v3(0, 0.27, -0.64),
+	mouth = v3(0, 0.3, -0.64),
 	mouthTip = 0.16,
 	nose = v3(0.03, 0.38, -0.7),
 	brow = v3(0.35, 0.93, -0.46),
@@ -124,13 +132,8 @@ Moth.rig = {
 	},
 }
 
-function Moth.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
-	local b = Mesh.new()
-	local bumps: { Shape.Bump } = {}
-	Shape.pair(bumps, 0.7, -0.46, -0.5, 0.14, 0.13)
-	Shape.pair(bumps, 0.5, 0.0, -0.82, -0.06, 0.07)
-	table.insert(bumps, Shape.bump(0, -0.42, -0.9, 0.06, 0.05))
-	Shape.sculpt(b, v3(1.42, 1.18, 1.2), 4, cf(0, 0.58, 0), bumps, function(d)
+function Moth.paint(c: any): (Vector3, Vector3) -> Color3
+	return function(d, _)
 		local col = c.fur
 		local m = Shape.near(d, v3(0, -0.45, -0.88).Unit, 0.14)
 		for s = -1, 1, 2 do
@@ -144,11 +147,42 @@ function Moth.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 			col = col:Lerp(c.inner, clamp(Shape.near(d, v3(s * 0.8, -0.42, -0.6).Unit, 0.026) * 1.2, 0, 0.85))
 		end
 		return col
-	end)
+	end
+end
+
+function Moth.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
+	local b = Mesh.new()
+	local k: Shape.Skull = Moth.SKULL
+	Shape.sculpt(b, k.size, 4, k.at, k.bumps, Moth.paint(c))
 	local fluff = Mesh.rough(0.012, 5, 2)
 	for i = 1, #b.p do
 		local p = b.p[i] - v3(0, 0.58, 0)
 		b.p[i] = v3(0, 0.58, 0) + p * fluff(p.Unit)
+	end
+	-- fur all over: a thick fringe on the forehead and long hair on the cheeks. Nobody takes this one for a hare
+	for row = 0, 2 do
+		for i = -4, 4 do
+			local x = (i + (row % 2) * 0.5) * 0.105
+			local y = 1.0 + row * 0.07 - 0.9 * x * x
+			local z = Shape.front(k, x, y)
+			Carve.tuft(
+				b,
+				v3(x, y, z + 0.05),
+				v3(x * 1.5, -0.55 + row * 0.3, -0.75),
+				0.24 - 0.02 * row,
+				0.1,
+				c.fur:Lerp(c.dark, 0.25),
+				c.pale
+			)
+		end
+	end
+	for s = -1, 1, 2 do
+		for i = 0, 5 do
+			local y = 0.5 - i * 0.075
+			local x = 0.57 - i * i * 0.012
+			local z = Shape.front(k, x, y)
+			Carve.tuft(b, v3(s * x, y, z + 0.06), v3(s * 0.85, -0.5 - i * 0.1, -0.3), 0.25, 0.095, c.fur, c.pale)
+		end
 	end
 	-- wisps all around the cheeks, so that the outline is fur and not a ball
 	for i = 0, 17 do
@@ -167,12 +201,12 @@ function Moth.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 		end
 	end
 	-- a nose no bigger than a crumb
-	b:blob(v3(0.1, 0.07, 0.07), 2, cf(0, 0.385, -0.63), hex("6B4350"))
+	b:blob(v3(0.09, 0.062, 0.06), 2, Shape.spot(k, 0, 0.4, 0.004), hex("6B4350"))
 	Shape.fur(b, c.fur:Lerp(c.inner, 0.4), 0.3)
 	if extra == "glasses" then
 		Dress.glasses(b, eyes, hex("7A4632"))
 	elseif extra == "plaster" then
-		Dress.plaster(b, CFrame.lookAt(v3(0.56, 0.3, -0.46), v3(1.3, 0.2, -1.2)))
+		Dress.plaster(b, Shape.spot(k, 0.5, 0.27, 0.01))
 	elseif extra == "bow" then
 		Dress.bow(b, cf(0.46, 1.02, -0.2) * ang(-0.3, -0.5, -0.6), hex("4F8C86"), 1)
 	end
@@ -320,12 +354,24 @@ function Moth.jobs(look: number): { [string]: Shape.Job }
 					{ -0.23, 0.46, 0.4 },
 				}, o)
 				-- the strap of the bag, from one shoulder across the belly to the other hip
-				local strap = {}
-				for i = 0, 10 do
-					local t = i / 10
-					strap[i + 1] = Dress.on(s, 0.66 - t * 0.62, -0.95 + t * 1.75, 0.035).Position
-				end
-				b:tube(strap, 0.04, 6, BAGS[l[2]])
+				Shape.strap(
+					b,
+					Dress.way(s, {
+						{ 0.74, 1.25, 0.01 },
+						{ 0.62, 0.8, 0.014 },
+						{ 0.44, 0.2, 0.014 },
+						{ 0.27, -0.4, 0.016 },
+						{ 0.13, -0.95, 0.02 },
+						{ 0.09, -1.6, 0.02 },
+						{ 0.2, -2.4, 0.014 },
+						{ 0.42, -3.2, 0.012 },
+						{ 0.62, -4.1, 0.01 },
+						{ 0.74, -5.0, 0.01 },
+					}, 1),
+					0.1,
+					0.03,
+					BAGS[l[2]]
+				)
 				b:shade({ low = 0.88, high = 1.05, grain = 0.03, under = 0.2 })
 				-- the collar is its own: two rings of soft wool
 				local wool = #b.p
@@ -371,7 +417,7 @@ function Moth.jobs(look: number): { [string]: Shape.Job }
 		eyes = {
 			key = "motheyes",
 			make = function()
-				return Shape.whites(EYES)
+				return Shape.whites(EYES, hex("2E2338"))
 			end,
 		},
 		iris = {
@@ -389,13 +435,13 @@ function Moth.jobs(look: number): { [string]: Shape.Job }
 		joy = {
 			key = f .. "joy",
 			make = function()
-				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.5))
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.5), false, Moth.paint(c))
 			end,
 		},
 		nap = {
 			key = f .. "nap",
 			make = function()
-				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.5), true)
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.5), true, Moth.paint(c))
 			end,
 		},
 		brow = {
@@ -417,6 +463,11 @@ function Moth.jobs(look: number): { [string]: Shape.Job }
 		},
 	}
 end
-Moth.mouths = Shape.mouths(0.24, false)
+Moth.mouths = Shape.mouths(0.17, false, nil, nil, {
+	skull = Moth.SKULL,
+	at = Moth.rig.mouth,
+	tip = Moth.rig.mouthTip,
+	high = 0.72,
+})
 
 return Moth

@@ -1,0 +1,170 @@
+--!strict
+--[[ Audit: one figure large in each picture, from all sides, in the middle of a blink, mouth open, hands with what they hold
+(docs/model-check.md). Demo runs it as "audit". workspace attributes: FolkWho = "marge,lou" (nothing = everybody),
+FolkViews = "front,blink" (nothing = all). It also measures gaps: loose pieces and mouths that leave the head. ]]
+local Audit = {}
+local v3, cf = Vector3.new, CFrame.new
+
+type Who =
+	{ name: string, kind: string, look: number?, o: any?, say: ((any) -> ())?, hands: ((any) -> ())?, also: any? }
+local PEOPLE: { Who } = {
+	{
+		name = "marge",
+		kind = "marge",
+		also = {
+			drink = function(f)
+				f:start("drink", 1e5)
+				f.bitT = 5e4
+			end,
+		},
+	},
+	{ name = "lou", kind = "tortoise" },
+	{ name = "albert-doyle", kind = "mole" },
+	{ name = "mrs-park", kind = "teacher" },
+	{ name = "alien", kind = "alien", o = { home = "lantern" } },
+	{ name = "hare-kid", kind = "hare", o = { home = "fam_01" } },
+	{ name = "moth-kid", kind = "moth", o = { home = "fam_02" } },
+	{ name = "hedgehog-kid", kind = "hedgehog", o = { home = "fam_09" } },
+	{ name = "duckling-kid", kind = "duckling", o = { home = "lantern" } },
+	{ name = "hare-father", kind = "hare", look = 2, o = { grown = true, home = "fam_01" } },
+	{ name = "hare-mother", kind = "hare", look = 1, o = { grown = true, home = "fam_01" } },
+	{ name = "hedgehog-father", kind = "hedgehog", look = 2, o = { grown = true, home = "fam_02" } },
+	{ name = "hedgehog-mother", kind = "hedgehog", look = 1, o = { grown = true, home = "fam_02" } },
+	{ name = "duck-father", kind = "duckling", look = 2, o = { grown = true, home = "fam_09" } },
+	{ name = "duck-mother", kind = "duckling", look = 1, o = { grown = true, home = "fam_09" } },
+}
+Audit.PEOPLE = PEOPLE
+
+local function list(name: string): { [string]: boolean }?
+	local s = workspace:GetAttribute(name) :: string?
+	if not s or s == "" then
+		return nil
+	end
+	local out = {}
+	for _, w in string.split(s, ",") do
+		out[w] = true
+	end
+	return out
+end
+
+-- how far a mouth stands off the head, and whether it leaves the outline seen from the front
+local function measure(f: any, name: string)
+	local head: BasePart? = nil
+	for _, p in f.pieces do
+		if p.joint == "head" and p.part.Name == "Head" then
+			head = p.part
+		end
+	end
+	local mouth = f.lit[f.mouth]
+	if head and mouth then
+		local a: CFrame, b: CFrame = head.CFrame, mouth.part.CFrame
+		local d = (a :: any):PointToObjectSpace(b.Position)
+		local low = d.Y - mouth.part.Size.Y / 2 + head.Size.Y / 2
+		print(
+			string.format(
+				"AUDIT %s: chin under the mouth %.2f, mouth in front of the head box %.2f",
+				name,
+				low,
+				-d.Z - head.Size.Z / 2
+			)
+		)
+	end
+end
+
+function Audit.play(k: any, put: any, wipe: any, studio: any)
+	local who, views = list("FolkWho"), list("FolkViews")
+	local cam = workspace.CurrentCamera :: Camera
+	local old = cam.FieldOfView
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
+	end)
+	for _, w in PEOPLE do
+		if who and not who[w.name] then
+			continue
+		end
+		studio("7C9A98")
+		local f = put(w.kind, w.look or 1, cf(0, 40, 0), w.o, true)
+		task.wait(0.8)
+		local box, size = f.model:GetBoundingBox()
+		local mid: Vector3 = box.Position
+		-- the figure turns, the camera and the light stay: angle 90 shows its left side
+		local function from(angle: number, high: number, at: Vector3, tall: number)
+			cam.FieldOfView = 24
+			f:place(cf(0, 40, 0) * CFrame.Angles(0, math.rad(angle), 0))
+			k.look(at + v3(0, high, -1).Unit * (tall * 0.56 / math.tan(math.rad(12))), at)
+		end
+		local function take(name: string, set: (() -> ())?, seconds: number?)
+			if views and not views[name] then
+				return
+			end
+			if not set then
+				f.bit, f.waving = nil, 0
+			end
+			if set then
+				set()
+			end
+			task.wait(seconds or 0.25)
+			k.shot(w.name .. "-" .. name)
+			measure(f, w.name .. "-" .. name)
+		end
+		local tall = math.max(size.Y, 2.2)
+		f.nextBlink = 1e9
+		from(0, 0.06, mid, tall)
+		take("front")
+		f.gaze = { yaw = 0, pitch = 0 }
+		from(38, 0.12, mid, tall)
+		take("quarter")
+		from(90, 0.04, mid, tall)
+		take("side", nil, 0.5)
+		from(-90, 0.04, mid, tall)
+		take("side2")
+		from(180, 0.1, mid, tall)
+		take("back")
+		-- close: the face
+		f.gaze = { cam = true }
+		local face: CFrame = f:head() * cf(0, if f.rig.tall then 0.42 else 0.34, 0)
+		local h = if f.rig.tall then 2.5 else 2
+		from(12, 0.05, face.Position, h)
+		take("face", nil, 0.7)
+		take("blink", function()
+			f.holdShut = 0.5
+		end)
+		take("closed", function()
+			f.holdShut = 1
+		end)
+		f.holdShut = nil
+		take("mouth", function()
+			f.force = function(P)
+				P.mouth, P.open = "shout", 1
+			end
+		end, 0.4)
+		from(-60, 0.02, face.Position, h)
+		take("mouth-side", nil, 0.3)
+		from(12, 0.05, face.Position, h)
+		take("laugh", function()
+			f.force = function(P)
+				P.mouth, P.open, P.joy = "laugh", 1, true
+			end
+		end, 0.4)
+		f.force = nil
+		-- the hands
+		if w.hands then
+			w.hands(f)
+		end
+		local arms = if f.rig.tall then 2.6 else 1.5
+		from(-34, 0.16, v3(0, mid.Y - (if f.rig.tall then 0.2 else 0.35), 0), arms)
+		take("hands", nil, 0.5)
+		from(34, 0.16, v3(0, mid.Y - (if f.rig.tall then 0.2 else 0.35), 0), arms)
+		take("hands2", nil, 0.2)
+		for name, set in w.also or {} do
+			from(-40, 0.05, v3(0, mid.Y + 0.6, 0), 3.2)
+			take(name, function()
+				set(f)
+			end, 1.2)
+		end
+		wipe()
+	end
+	cam.FieldOfView = old
+end
+
+return Audit

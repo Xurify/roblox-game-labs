@@ -47,29 +47,131 @@ function Dress.on(s: Slices, y: number, a: number, out: number?): CFrame
 	return CFrame.lookAt(spot + n * (out or 0), spot + n * 2)
 end
 
+-- A piece of cloth sewn onto the body: from y0 down to y1, from a0 round to a1, with real edges and the weave of the body
+function Dress.layer(
+	b: Mesh.Builder,
+	s: Slices,
+	y0: number,
+	y1: number,
+	a0: number,
+	a1: number,
+	out: number,
+	c: Color3,
+	hem: Color3?
+)
+	local top, low = s[1].y, s[#s].y
+	local nu, nv = math.max(4, math.ceil((a1 - a0) / 0.24)), math.max(2, math.ceil((y0 - y1) / 0.1))
+	local from = #b.p
+	Carve.sheet(b, nu, nv, c, function(u, v)
+		return Dress.on(s, y0 + (y1 - y0) * v, a0 + (a1 - a0) * u, out).Position
+	end)
+	for i = from + 1, #b.p do
+		local u = b.u[i]
+		b.u[i] = v2(0.5 - (a0 + (a1 - a0) * u.X) / (2 * pi), (top - (y0 + (y1 - y0) * u.Y)) / (top - low))
+	end
+	-- the edge is turned over and sewn: a cord closes the cloth all around
+	local sewn = #b.p
+	local whole = a1 - a0 > 6.2
+	local edge = {}
+	for i = 0, nu do
+		edge[i + 1] = Dress.on(s, y0, a0 + (a1 - a0) * i / nu, out).Position
+	end
+	if whole then
+		b:tube(edge, 0.02, 5, hem or c)
+		edge = {}
+		for i = 0, nu do
+			edge[i + 1] = Dress.on(s, y1, a0 + (a1 - a0) * i / nu, out).Position
+		end
+		b:tube(edge, 0.02, 5, hem or c)
+	else
+		for i = 1, nv do
+			table.insert(edge, Dress.on(s, y0 + (y1 - y0) * i / nv, a1, out).Position)
+		end
+		for i = 1, nu do
+			table.insert(edge, Dress.on(s, y1, a1 + (a0 - a1) * i / nu, out).Position)
+		end
+		for i = 1, nv do
+			table.insert(edge, Dress.on(s, y1 + (y0 - y1) * i / nv, a0, out).Position)
+		end
+		b:tube(edge, 0.02, 5, hem or c)
+	end
+	Shape.plain(b, sewn)
+end
+
+-- the body in pieces of one colour each, cut straight across: cuts = { { y, colour from there down } ... }
+local function pieces(b: Mesh.Builder, s: Slices, sides: number, first: Color3, cuts: { any })
+	local top, low = s[1].y, s[#s].y
+	local function at(y: number): Carve.Slice
+		for i = 2, #s do
+			if s[i].y <= y then
+				local p, q = s[i - 1], s[i]
+				local t = (p.y - y) / math.max(1e-4, p.y - q.y)
+				local pz, qz = p.z or 0, q.z or 0
+				return { y = y, w = p.w + (q.w - p.w) * t, d = p.d + (q.d - p.d) * t, z = pz + (qz - pz) * t }
+			end
+		end
+		return s[#s]
+	end
+	local y0, c = top, first
+	for n = 1, #cuts + 1 do
+		local cut = cuts[n]
+		local y1: number = if cut then cut[1] else low - 1
+		local part: Slices = {}
+		if n > 1 then
+			table.insert(part, at(y0))
+		end
+		for _, q in s do
+			if (n == 1 or q.y < y0 - 1e-3) and q.y > y1 + 1e-3 then
+				table.insert(part, q)
+			end
+		end
+		if cut then
+			table.insert(part, at(y1))
+		end
+		local from = #b.p
+		Carve.skin(b, part, sides, c)
+		for i = from + 1, #b.p do
+			b.u[i] = v2(b.u[i].X, clamp((top - b.p[i].Y) / (top - low), 0.001, 0.999))
+		end
+		y0 = y1
+		c = if cut then cut[2] else c
+	end
+end
+
+-- a way over the body for a strap: { how far down (0 top, 1 bottom), a, out } ..., made round between the points
+function Dress.way(s: Slices, list: { { number } }, side: number): { CFrame }
+	local top, low = s[1].y, s[#s].y
+	local points = {}
+	for i, q in list do
+		points[i] = v3(q[1], q[2], q[3])
+	end
+	local out = {}
+	for i, p in Mesh.curve(points, 4) do
+		out[i] = Dress.on(s, top - (top - low) * p.X, side * p.Y, p.Z)
+	end
+	return out
+end
+
 function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 	local s = Carve.flow(Carve.slices(shape), 3)
 	local top, low = shape[1][1], shape[#shape][1]
-	local from = #b.p
-	Carve.skin(b, s, 24, o.base)
-	for i = from + 1, #b.p do
-		local p = b.p[i]
-		local k = (p.Y - low) / (top - low)
-		local a = math.atan2(p.X, -p.Z)
-		local c = o.base
-		if o.front == "bands" then
-			if k > 0.5 and k < 0.66 then
-				c = o.second
-			elseif k > 0.38 and k < 0.44 then
-				c = o.trim
-			end
-		elseif o.front == "bib" then
-			-- dungarees over a jumper: trousers up to the waist and a bib in front
-			if k < 0.44 or (k < 0.78 and abs(a) < 0.62) then
-				c = o.second
-			end
-		end
-		b.c[i] = c
+	local function high(k: number): number
+		return low + (top - low) * k
+	end
+	if o.front == "bands" then
+		pieces(b, s, 24, o.base, {
+			{ high(0.66), o.second },
+			{ high(0.5), o.base },
+			{ high(0.44), o.trim },
+			{ high(0.38), o.base },
+		})
+	elseif o.front == "bib" then
+		-- dungarees over a jumper: trousers up to the waist and a bib in front, both real cloth with an edge
+		pieces(b, s, 24, o.base, { { high(0.44), o.second } })
+		Dress.layer(b, s, high(0.47), high(0.41), -pi, pi, 0.014, o.second:Lerp(BLACK, 0.08))
+		Dress.layer(b, s, high(0.77), high(0.46), -0.6, 0.6, 0.022, o.second)
+	else
+		Carve.skin(b, s, 24, o.base)
 	end
 	local function spot(y: number, a: number, out: number?): CFrame
 		return Dress.on(s, y, a, out)
@@ -124,7 +226,7 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 			local front = (1 + cos(a2)) / 2 -- 1 in front
 			local deep = 0.36 - 0.12 * sin(a2) ^ 2 + (if front > 0.93 then 0.06 else 0)
 			local y = top - 0.02 - v * deep
-			local at = spot(y, a2 * 0.985 + (if a2 > pi then 0 else 0.02), 0.03 + v * 0.05)
+			local at = spot(y, a2 * 0.992, 0.055 + v * 0.045)
 			return at.Position
 		end
 		local collar = #b.p
@@ -137,7 +239,7 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 			b:tube(path, 0.013, 4, hex("FFF6E2"))
 		end
 		-- the knot
-		local k = spot(top - 0.36, 0, 0.07)
+		local k = spot(top - 0.36, 0, 0.1)
 		b:blob(v3(0.15, 0.13, 0.12), 2, k, o.second)
 		for side = -1, 1, 2 do
 			b:blob(v3(0.12, 0.28, 0.07), 2, k * cf(side * 0.075, -0.17, 0.01) * ang(0, 0, side * 0.35), o.second)
@@ -170,16 +272,24 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 		end
 	elseif o.front == "bib" then
 		for side = -1, 1, 2 do
-			local strap = {}
-			for i = 0, 9 do
-				local t = i / 9
-				strap[i + 1] =
-					spot(low + (top - low) * (0.76 + 0.22 * sin(t * pi * 0.98)), side * (0.42 + t * 2.3), 0.03).Position
-			end
-			b:tube(strap, 0.045, 6, o.second)
-			Shape.button(b, spot(low + (top - low) * 0.745, side * 0.42, 0.04), 0.062, hex("E9B95A"))
+			Shape.strap(
+				b,
+				Dress.way(s, {
+					{ 0.27, 0.4, 0.035 },
+					{ 0.15, 0.52, 0.03 },
+					{ 0.07, 0.95, 0.03 },
+					{ 0.06, 1.6, 0.03 },
+					{ 0.11, 2.25, 0.03 },
+					{ 0.3, 2.75, 0.02 },
+					{ 0.56, 3.0, 0.016 },
+				}, side),
+				0.1,
+				0.028,
+				o.second
+			)
+			Shape.button(b, spot(high(0.735), side * 0.4, 0.066), 0.06, hex("E9B95A"))
 		end
-		local at = spot(low + (top - low) * 0.56, 0, 0.02)
+		local at = spot(high(0.6), 0, 0.045)
 		b:box(v3(0.36, 0.24, 0.05), 0.02, at, o.second:Lerp(WHITE, 0.14))
 		Shape.stitch(b, {
 			at * v3(-0.15, 0.09, -0.03),
@@ -202,15 +312,27 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 	sewn = #b.p
 	Shape.stitch(b, around(low + (top - low) * 0.24, -1.9, 1.9, 0.012), o.trim, 0.14, 0.08, 0.011)
 	if o.bag then
+		-- a whole loop: out of the top of the bag, over the shoulder, down the front, under the arm, back into the bag
 		for side = -1, 1, 2 do
-			local strap = {}
-			for i = 0, 18 do
-				local t = i / 18
-				-- from the collar down over the front; under the arm it is gone
-				local a = 0.62 + 0.12 * sin(t * pi) + 0.95 * t ^ 2.6
-				strap[i + 1] = spot(top - 0.03 - (top - low) * 0.52 * sin(t * pi * 0.5), side * a, 0.012)
-			end
-			Shape.strap(b, strap, 0.115, 0.03, o.bag)
+			Shape.strap(
+				b,
+				Dress.way(s, {
+					{ 0.34, 2.68, 0.0 },
+					{ 0.18, 2.5, 0.016 },
+					{ 0.08, 2.0, 0.02 },
+					{ 0.065, 1.45, 0.022 },
+					{ 0.11, 1.0, 0.02 },
+					{ 0.24, 0.76, 0.014 },
+					{ 0.42, 0.72, 0.01 },
+					{ 0.57, 0.88, 0.008 },
+					{ 0.67, 1.3, 0.006 },
+					{ 0.7, 1.95, 0.006 },
+					{ 0.68, 2.7, 0.0 },
+				}, side),
+				0.11,
+				0.028,
+				o.bag
+			)
 		end
 	end
 	Shape.plain(b, sewn)
@@ -448,26 +570,62 @@ function Dress.cap(home: string?): BasePart?
 end
 
 -- ---------------------------------------------------------------- small things on a face
-function Dress.glasses(b: Mesh.Builder, e: Shape.Eyes, c: Color3)
+-- Two rings, a bridge from ring to ring over the nose, two arms that run back along the head to the ears. Nothing sinks in:
+-- the skull says where the skin is
+function Dress.glasses(b: Mesh.Builder, e: Shape.Eyes, c: Color3, wide: number?)
+	local k = e.skull
+	local m = wide or 1
+	local function free(p: Vector3, off: number): Vector3
+		if not k then
+			return p
+		end
+		return v3(p.X, p.Y, math.min(p.Z, Shape.front(k, p.X, p.Y) - off))
+	end
+	local ends: { { Vector3 } } = {}
 	for s = -1, 1, 2 do
-		local ring = {}
 		local at = cf(e.x * s, e.y, e.z) * ang(0, -s * e.turn, 0) * cf(0, 0, -e.size.Z * 0.5 - 0.045)
-		for i = 0, 20 do
-			local a = i / 20 * 2 * pi
-			ring[i + 1] = at * v3(cos(a) * e.size.X * 0.66, sin(a) * e.size.Y * 0.6, 0)
+		local function rim(a: number): Vector3 -- a = 0 is the outer side
+			return free(at * v3(s * cos(a) * e.size.X * 0.66 * m, sin(a) * e.size.Y * 0.6 * m, 0), 0.03)
+		end
+		local ring = {}
+		for i = 0, 26 do
+			ring[i + 1] = rim(i / 26 * 2 * pi)
 		end
 		b:tube(ring, 0.028, 6, c)
-		b:tube({ at * v3(s * e.size.X * 0.64, 0.04, 0), at * v3(s * (e.size.X * 0.7 + 0.12), 0.06, 0.55) }, 0.022, 5, c)
+		ends[if s < 0 then 1 else 2] = { rim(pi - 0.55) }
+		local out = rim(0.22)
+		b:blob(Vector3.one * 0.07, 1, cf(out), c)
+		if k then
+			local mid = k.at.Position.Z
+			local z1, z2 = out.Z * 0.45 + mid * 0.55, mid + 0.06
+			local y2 = out.Y + 0.05
+			local x1 = math.max(Shape.beside(k, out.Y + 0.02, z1) + 0.03, 0)
+			local x2 = Shape.beside(k, y2, z2) + 0.012
+			b:tube(
+				Mesh.curve({
+					out,
+					v3(s * math.max(x1, abs(out.X) + 0.02), out.Y + 0.02, out.Z * 0.72 + mid * 0.28),
+					v3(s * x1, out.Y + 0.03, z1),
+					v3(s * x2, y2, z2),
+				}, 4),
+				0.022,
+				6,
+				c
+			)
+		end
 	end
-	local z = e.z - e.size.Z * 0.5 - 0.06
+	local p, q = ends[1][1], ends[2][1]
+	local mid = (p + q) / 2 + v3(0, 0.035, -0.02)
 	b:tube(
 		Mesh.curve({
-			v3(-e.x + e.size.X * 0.56, e.y + 0.02, z),
-			v3(0, e.y + 0.07, z - 0.06),
-			v3(e.x - e.size.X * 0.56, e.y + 0.02, z),
-		}, 4),
-		0.024,
-		5,
+			p,
+			free(p:Lerp(mid, 0.6) + v3(0, 0.012, 0), 0.028),
+			free(mid, 0.028),
+			free(q:Lerp(mid, 0.6) + v3(0, 0.012, 0), 0.028),
+			q,
+		}, 3),
+		0.026,
+		6,
 		c
 	)
 end
@@ -475,14 +633,28 @@ function Dress.plaster(b: Mesh.Builder, at: CFrame)
 	b:box(v3(0.27, 0.1, 0.028), 0.012, at * ang(0, 0, 0.5), hex("F2C08E"))
 	b:box(v3(0.1, 0.085, 0.034), 0.012, at * ang(0, 0, 0.5), hex("FFE7CC"))
 end
+-- Two loops that come out of the knot and run back into it, and the knot over both. at looks outwards
 function Dress.bow(b: Mesh.Builder, at: CFrame, c: Color3, k: number?)
 	local m = k or 1
 	for s = -1, 1, 2 do
-		b:blob(v3(0.24, 0.2, 0.12) * m, 2, at * cf(s * 0.14 * m, 0, 0) * ang(0, 0, s * 0.3), c, function(d)
-			return 1 - 0.35 * math.max(0, -d.X * s)
-		end)
+		local rows, tones = {}, {}
+		for i = 0, 9 do
+			local t = i / 9
+			local h = (0.034 + 0.082 * sin(pi * math.min(1, t ^ 0.8 * 0.62))) * math.sqrt(math.max(0.004, 1 - t ^ 7))
+			local d = 0.03 + 0.03 * sin(pi * t)
+			local mid = at * v3(s * 0.3 * t * m, 0.05 * t * m, -0.012 * m * sin(pi * t))
+			local row = {}
+			for j = 0, 11 do
+				local a = j / 12 * 2 * pi * -s
+				row[j + 1] = mid
+					+ at:VectorToWorldSpace(v3(0, cos(a) * h, sin(a) * d * math.sqrt(math.max(0.05, 1 - t ^ 7))) * m)
+			end
+			rows[i + 1] = row
+			tones[i + 1] = c:Lerp(BLACK, 0.3 * (1 - t) ^ 2)
+		end
+		b:loft(rows, tones, true, true)
 	end
-	b:blob(v3(0.1, 0.12, 0.13) * m, 2, at, c:Lerp(BLACK, 0.2))
+	b:blob(v3(0.1, 0.12, 0.12) * m, 2, at * cf(0, 0, -0.01 * m), c:Lerp(BLACK, 0.14))
 end
 
 return Dress

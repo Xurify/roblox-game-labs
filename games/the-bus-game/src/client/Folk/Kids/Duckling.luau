@@ -7,13 +7,21 @@ local Carve = require(Folk.Carve)
 local Shape = require(Folk.Shape)
 local Dress = require(Folk.Dress)
 local hex, v3, cf, ang = Shape.hex, Vector3.new, CFrame.new, CFrame.Angles
-local sin, cos, pi, clamp, abs = math.sin, math.cos, math.pi, math.clamp, math.abs
+local sin, cos, clamp, abs = math.sin, math.cos, math.clamp, math.abs
 
 local Duckling = { kind = "duckling", voice = "duckling" }
 
 local EYES: Shape.Eyes =
 	{ x = 0.37, y = 0.7, z = -0.5, size = v3(0.4, 0.51, 0.26), turn = 0.46, iris = 0.86, tip = 0.06 }
 Duckling.EYES = EYES
+do
+	local bumps: { Shape.Bump } = {}
+	Shape.pair(bumps, 0.72, -0.42, -0.5, 0.13, 0.12) -- fat cheeks
+	Shape.pair(bumps, 0.45, 0.16, -0.85, -0.05, 0.05)
+	table.insert(bumps, Shape.bump(0, 1, 0.1, 0.03, 0.2))
+	Duckling.SKULL = Shape.skull(v3(1.44, 1.24, 1.3), cf(0, 0.6, 0), bumps)
+	EYES.skull = Duckling.SKULL
+end
 local FUR = {
 	{ fur = hex("EFC04E"), pale = hex("FFF0BE"), inner = hex("FF9D6B"), beak = hex("F58A2C"), eye = hex("3F6FA8") },
 	{ fur = hex("F3D98C"), pale = hex("FFF6DC"), inner = hex("FFA98C"), beak = hex("EE7B3C"), eye = hex("6B4A2E") },
@@ -85,19 +93,21 @@ Duckling.rig = {
 	stride = 0.8,
 	jaw = cf(0, 0.37, -0.52),
 	dangle = {
-		curl = { parent = "head", at = cf(0, 0.98, 0.44), stiff = 90, damp = 5, gain = 1.6, droop = 0.4, side = 1 },
+		curl = {
+			parent = "head",
+			at = cf(0, 0.8, 0.56) * ang(0.95, 0, 0),
+			stiff = 90,
+			damp = 5,
+			gain = 1.6,
+			droop = 0.4,
+			side = 1,
+		},
 		tail = { parent = "body", at = cf(0, 0.02, 0.56), stiff = 80, damp = 7, wag = 0.45 },
 	},
 }
 
-function Duckling.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
-	local b = Mesh.new()
-	local bumps: { Shape.Bump } = {}
-	Shape.pair(bumps, 0.72, -0.42, -0.5, 0.13, 0.12) -- fat cheeks
-	Shape.pair(bumps, 0.45, 0.16, -0.85, -0.05, 0.05)
-	table.insert(bumps, Shape.bump(0, 1, 0.1, 0.03, 0.2))
-	local down = Mesh.rough(0.009, 4, 4)
-	Shape.sculpt(b, v3(1.44, 1.24, 1.3), 4, cf(0, 0.6, 0), bumps, function(d)
+function Duckling.paint(c: any): (Vector3, Vector3) -> Color3
+	return function(d, _)
 		local col = c.fur:Lerp(c.fur:Lerp(hex("E8862E"), 0.35), clamp((d.Y - 0.2) * 0.55, 0, 0.5))
 		local m = 0
 		for s = -1, 1, 2 do
@@ -109,7 +119,14 @@ function Duckling.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 			col = col:Lerp(c.inner, clamp(Shape.near(d, v3(s * 0.8, -0.3, -0.6).Unit, 0.03) * 1.1, 0, 0.75))
 		end
 		return col
-	end)
+	end
+end
+
+function Duckling.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
+	local b = Mesh.new()
+	local k: Shape.Skull = Duckling.SKULL
+	local down = Mesh.rough(0.009, 4, 4)
+	Shape.sculpt(b, k.size, 4, k.at, k.bumps, Duckling.paint(c))
 	for i = 1, #b.p do -- the down is never quite even
 		local p = b.p[i] - v3(0, 0.6, 0)
 		b.p[i] = v3(0, 0.6, 0) + p * down(p.Unit)
@@ -154,7 +171,7 @@ function Duckling.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	if extra == "glasses" then
 		Dress.glasses(b, eyes, hex("3B4C7A"))
 	elseif extra == "plaster" then
-		Dress.plaster(b, CFrame.lookAt(v3(-0.55, 0.36, -0.52), v3(-1.3, 0.3, -1.2)))
+		Dress.plaster(b, Shape.spot(k, -0.55, 0.34, 0.008))
 	elseif extra == "bow" then
 		Dress.bow(b, cf(0.5, 1.02, -0.2) * ang(-0.3, -0.5, -0.7), hex("4F8C86"), 1.1)
 	end
@@ -169,6 +186,7 @@ function Duckling.jaw(c: any): Mesh.Builder
 		b.p[i] = v3(p.X, p.Y + 0.42 * p.X * p.X - (if p.Y > 0 then p.Y * 0.8 else 0), p.Z)
 	end
 	b:blob(v3(0.34, 0.05, 0.4), 2, cf(0, 0.012, -0.19), hex("8E3340"))
+	b:blob(v3(0.33, 0.2, 0.2), 2, cf(0, 0.05, -0.04), hex("6E2430"))
 	b:blob(v3(0.24, 0.07, 0.28), 2, cf(0, 0.03, -0.2), hex("F0897F"))
 	return b
 end
@@ -209,17 +227,18 @@ function Duckling.wing(c: any, o: Dress.Outfit, long: number, r: number): Mesh.B
 				{ r * 0.9, 0.03 },
 				{ r * 0.55, r * 1.7 },
 				{ 0, r * 2 },
-				{ -long * 0.3, r * 2.1, r * 1.9 },
-				{ -long * 0.55, r * 2.3, r * 1.8 },
+				{ -long * 0.3, r * 1.9, r * 1.95 },
+				{ -long * 0.5, r * 1.6, r * 2.0 },
+				{ -long * 0.57, r * 1.2, r * 1.6 },
 			}),
 			2
 		),
 		12,
 		o.base
 	)
-	Shape.ring(b, -long * 0.55, r * 1.12, r * 0.88, r * 0.24, o.trim, 0, 0, 6)
+	Shape.ring(b, -long * 0.52, r * 0.72, r * 0.94, r * 0.2, o.trim, 0, 0, 7)
 	local from = #b.p
-	b:blob(v3(r * 1.25, long * 0.62, r * 2.3), 3, cf(0, -long * 0.72, 0), c.fur)
+	b:blob(v3(r * 1.3, long * 0.62, r * 2.15), 3, cf(0, -long * 0.74, 0), c.fur)
 	for i = -1, 1 do
 		b:blob(
 			v3(r * 0.85, long * 0.42, r * 0.95),
@@ -317,13 +336,13 @@ function Duckling.jobs(look: number): { [string]: Shape.Job }
 		joy = {
 			key = f .. "joy",
 			make = function()
-				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.55))
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.55), false, Duckling.paint(c))
 			end,
 		},
 		nap = {
 			key = f .. "nap",
 			make = function()
-				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.55), true)
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.55), true, Duckling.paint(c))
 			end,
 		},
 		brow = {
@@ -348,18 +367,18 @@ end
 local function corners(name: string, up: number): () -> BasePart?
 	return function()
 		local b = Mesh.new()
+		local at: Vector3 = Duckling.rig.mouth
 		for s = -1, 1, 2 do
 			local p = {}
-			for i = 0, 6 do
-				local t = i / 6
-				p[i + 1] = v3(
-					s * (0.275 + 0.07 * sin(t * pi * 0.5)),
-					0.03 + up * (0.09 * t),
-					-0.02 + 0.06 * t + 0.05 * (1 - cos(t * 1.4))
-				)
+			for i = 0, 8 do
+				local t = i / 8
+				p[i + 1] = v3(s * (0.215 + 0.125 * t), 0.1 + up * 0.085 * t * t, 0)
 			end
-			b:tube(p, 0.016, 5, Shape.INK)
+			b:tube(p, function(t)
+				return 0.017 * (1 - 0.45 * t)
+			end, 6, Shape.INK)
 		end
+		Shape.lay(b, { skull = Duckling.SKULL, at = at })
 		local part = Shape.shine(b, "Mouth", 0)
 		if part then
 			part:SetAttribute("Says", name)

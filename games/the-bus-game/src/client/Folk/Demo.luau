@@ -1,6 +1,6 @@
 --!strict
 --[[ Demo: every figure alone, for `bash scripts/demo.sh Folk`. workspace attribute FolkShow chooses parts of it, with a comma
-between them: kinds looks bus needs change copy box help grown staff alien tricks mirror speed. Without it: what fits into 90 s. ]]
+between them: audit (Audit.luau) kinds looks bus needs change copy box help grown staff alien tricks mirror speed. Without it: what fits into 90 s. ]]
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +10,7 @@ local Mesh = require(script.Parent.Kit.Mesh)
 local Shape = require(script.Parent.Shape)
 local Puff = require(script.Parent.Puff)
 local DemoBear = require(script.Parent.DemoBear)
+local Audit = require(script.Parent.Audit)
 local Folk = require(script.Parent) :: any
 
 local Demo = {}
@@ -495,6 +496,10 @@ function SHOW.speed()
 		print(string.format("DEMO speed: 12 with mirror at %d a second: %.3f ms a frame", rate, spent / steps * 1000))
 	end
 	shot("speed", 0.2)
+end
+
+function SHOW.audit()
+	Audit.play(kit, put, wipe, studio)
 end
 
 function Demo.play(k: any)

@@ -27,8 +27,30 @@ end
 -- ---------------------------------------------------------------- Albert Doyle, the mole
 do
 	local VELVET, PALE, PINK = hex("5E5262"), hex("A08C9A"), hex("F2A3A0")
-	local E: Shape.Eyes =
-		{ x = 0.45, y = 1.0, z = -0.88, size = v3(0.54, 0.58, 0.28), turn = 0.34, iris = 0.88, tip = 0.02 }
+	local E: Shape.Eyes = {
+		x = 0.45,
+		y = 1.0,
+		z = -0.88,
+		size = v3(0.54, 0.58, 0.28),
+		turn = 0.34,
+		iris = 0.88,
+		tip = 0.02,
+		plain = true,
+	}
+	local SKULL = Shape.skull(v3(2.0, 1.66, 1.8), cf(0, 0.86, 0), {
+		Shape.bump(0, -0.12, -1, 0.5, 0.055), -- the long soft nose
+		Shape.bump(0, -0.2, -0.95, 0.12, 0.2),
+		Shape.bump(0.7, -0.55, -0.4, 0.13, 0.13),
+		Shape.bump(-0.7, -0.55, -0.4, 0.13, 0.13),
+	})
+	E.skull = SKULL
+	local function paint(d: Vector3): Color3
+		local m = Shape.near(d, v3(0, -0.45, -0.9).Unit, 0.13) * 1.2
+		for s = -1, 1, 2 do
+			m += Shape.near(d, v3(s * 0.45, 0.12, -0.88).Unit, 0.045) * 0.8
+		end
+		return VELVET:Lerp(PALE, clamp((m - 0.35) * 1.7, 0, 0.9))
+	end
 	local gown: Dress.Outfit = {
 		cloth = "plaid",
 		base = hex("A8453F"),
@@ -45,10 +67,10 @@ do
 		looks = 1,
 		rig = Big.rig({
 			eyes = E,
-			mouth = v3(0, 0.43, -1.13),
+			mouth = v3(0, 0.4, -1.0),
 			mouthTip = 0.3,
 			nose = v3(0, 0.72, -1.4),
-			brow = v3(0.45, 1.42, -1.0),
+			brow = v3(0.45, 1.375, Shape.front(SKULL, 0.45, 1.375) - 0.05),
 			face = 0.9,
 			dangle = {
 				curl = { parent = "head", at = cf(0.06, 1.6, 0.1), stiff = 26, damp = 3.4, gain = 1.6, side = 1 },
@@ -58,7 +80,7 @@ do
 		after = function(self: any)
 			-- it hangs straight down, whatever the arm does
 			local swing = ang(0.09 * sin(self.t * 1.9), 0, 0.07 * sin(self.t * 1.5))
-			self.J.lantern = cf(self.J.foreL * v3(0, -0.9, -0.1)) * self.root.Rotation * swing
+			self.J.lantern = cf(self.J.foreL * v3(0, -0.84, -0.06)) * self.root.Rotation * swing * cf(0, -0.08, 0)
 		end,
 		extra = function(self: any, P: any)
 			-- he holds his lantern up to see who is there
@@ -74,11 +96,24 @@ do
 				Big.dressed("mole", gown, false, PINK, hex("E58A8A"), function(b, s)
 					-- the cord of the gown, the light edge where it closes, a pocket with a handkerchief
 					local from = #b.p
-					local edge = {}
-					for i = 0, 12 do
-						edge[i + 1] = Dress.on(s, 1.75 - i / 12 * 1.9, 0.02 - 0.24 * (1 - i / 12), 0.03).Position
+					for side = -1, 1, 2 do
+						local edge = {}
+						for i = 0, 10 do
+							local t = i / 10
+							edge[i + 1] = Dress.on(
+								s,
+								1.93 - t * 1.2,
+								side * 0.62 * (1 - t) ^ 0.8 - 0.06 * t,
+								0.03 + (if side > 0 then 0.02 else 0)
+							)
+						end
+						Shape.strap(b, edge, 0.17, 0.045, gown.trim)
 					end
-					b:tube(edge, 0.05, 6, gown.trim)
+					local shut = {}
+					for i = 0, 6 do
+						shut[i + 1] = Dress.on(s, 0.72 - i / 6 * 0.78, -0.06, 0.02).Position
+					end
+					b:tube(shut, 0.03, 6, gown.trim)
 					local cord = {}
 					for i = 0, 24 do
 						cord[i + 1] = Dress.on(s, 0.72 + 0.02 * sin(i), i / 24 * 2 * pi, 0.04).Position
@@ -94,12 +129,12 @@ do
 						)
 						b:blob(v3(0.13, 0.2, 0.13), 2, k * cf(side * 0.13, -0.56, 0.02), gown.trim)
 					end
-					local p = Dress.on(s, 1.3, 0.62, 0.03)
-					b:box(v3(0.4, 0.34, 0.05), 0.02, p, gown.base:Lerp(BLACK, 0.12))
-					b:box(v3(0.3, 0.2, 0.05), 0.03, p * cf(0, 0.2, 0) * ang(0, 0, 0.15), hex("FFF6E2"))
+					local p = Dress.on(s, 1.22, 0.86, 0.02)
+					b:box(v3(0.3, 0.2, 0.05), 0.03, p * cf(0, 0.16, 0.012) * ang(0, 0, 0.15), hex("FFF6E2"))
+					b:box(v3(0.4, 0.34, 0.06), 0.02, p, gown.base:Lerp(BLACK, 0.12))
 					Shape.plain(b, from)
 				end),
-				Big.face(E, "mole", hex("3A2A30"), VELVET:Lerp(WHITE, 0.12), hex("D8CDD2"), 0.09),
+				Big.face(E, "mole", hex("3A2A30"), VELVET:Lerp(WHITE, 0.12), hex("D8CDD2"), 0.07, paint),
 				{
 					shin = {
 						key = "moleshin",
@@ -114,21 +149,12 @@ do
 						key = "molehead",
 						make = function()
 							local b = Mesh.new()
-							Shape.sculpt(b, v3(2.0, 1.66, 1.8), 4, cf(0, 0.86, 0), {
-								Shape.bump(0, -0.12, -1, 0.5, 0.055), -- the long soft nose
-								Shape.bump(0, -0.2, -0.95, 0.12, 0.2),
-								Shape.bump(0.7, -0.55, -0.4, 0.13, 0.13),
-								Shape.bump(-0.7, -0.55, -0.4, 0.13, 0.13),
-							}, function(d)
-								local m = Shape.near(d, v3(0, -0.45, -0.9).Unit, 0.13) * 1.2
-								for s = -1, 1, 2 do
-									m += Shape.near(d, v3(s * 0.45, 0.12, -0.88).Unit, 0.045) * 0.8
-								end
-								return VELVET:Lerp(PALE, clamp((m - 0.35) * 1.7, 0, 0.9))
-							end)
+							Shape.sculpt(b, SKULL.size, 4, SKULL.at, SKULL.bumps, paint)
 							b:shade({ low = 0.92, high = 1.06, grain = 0.03, under = 0.12 })
 							-- a pink nose, wet, with two nostrils and whiskers all around
+							local from = #b.p
 							b:blob(v3(0.44, 0.36, 0.34), 3, cf(0, 0.74, -1.33), PINK)
+							Shape.gloss(b, from, v3(0, 0.74, -1.33), v3(0.44, 0.36, 0.34), 0.35)
 							for s = -1, 1, 2 do
 								b:blob(v3(0.09, 0.11, 0.06), 1, cf(s * 0.1, 0.72, -1.48), hex("A85A62"))
 								for k = -1, 1 do
@@ -148,9 +174,9 @@ do
 								)
 							end
 							-- glasses as thick as the bottom of a bottle
-							Dress.glasses(b, Big.eyes(E, 1, 1.12), hex("E9B95A"))
+							Dress.glasses(b, E, hex("E9B95A"), 1.06)
 							-- the band of his night cap
-							Shape.ring(b, 1.36, 0.72, 0.66, 0.13, hex("FFF3D9"), 0.08, 0.012, 9)
+							Shape.ring(b, 1.47, 0.62, 0.58, 0.12, hex("FFF3D9"), 0.08, 0.012, 9)
 							return Shape.felt(b, "Head")
 						end,
 					},
@@ -192,6 +218,15 @@ do
 								v3(0.14, 0.02, 0),
 								v3(0.2, -0.24, 0),
 							}, 0.025, 6, brass)
+							-- his fingers go round the handle
+							Shape.grip(
+								b,
+								cf(0, 0.075, 0) * ang(0, 0, pi / 2) * ang(0, -pi / 2, 0),
+								0.03,
+								PINK,
+								3,
+								0.075
+							)
 							b:lathe(
 								{ v2(0, -0.12), v2(0.1, -0.14), v2(0.3, -0.3), v2(0.3, -0.36), v2(0.24, -0.36) },
 								16,
@@ -227,15 +262,42 @@ do
 				end
 			end
 		end,
-		mouths = Shape.mouths(0.42, false),
+		mouths = Shape.mouths(0.42, false, nil, nil, { skull = SKULL, at = v3(0, 0.4, -1.0), tip = 0.3, high = 0.7 }),
 	})
 end
 
 -- ---------------------------------------------------------------- Lou Carter, the tortoise
 do
 	local SKIN, PALE = hex("A3AD6B"), hex("E3DCAE")
-	local E: Shape.Eyes =
-		{ x = 0.42, y = 1.0, z = -0.83, size = v3(0.54, 0.58, 0.28), turn = 0.36, iris = 0.84, tip = 0.01 }
+	local E: Shape.Eyes = {
+		x = 0.42,
+		y = 1.0,
+		z = -0.83,
+		size = v3(0.54, 0.58, 0.28),
+		turn = 0.36,
+		iris = 0.84,
+		tip = 0.01,
+		plain = true,
+	}
+	local SKULL = Shape.skull(v3(1.7, 1.36, 1.72), cf(0, 0.92, -0.08), {
+		Shape.bump(0, -0.2, -1, 0.24, 0.1),
+		Shape.bump(0.72, -0.45, -0.45, 0.13, 0.14),
+		Shape.bump(-0.72, -0.45, -0.45, 0.13, 0.14),
+		Shape.bump(0, 1, 0, -0.07, 0.3),
+	})
+	E.skull = SKULL
+	local function paint(d: Vector3): Color3
+		local col = SKIN:Lerp(PALE, clamp((-d.Y - 0.02) * 1.8, 0, 1))
+		-- a few large scales on the crown
+		local n = math.noise(d.X * 3.4, d.Y * 3.4 + 5, d.Z * 3.4)
+		if d.Y > 0.1 and abs(n) < 0.05 then
+			col = col:Lerp(BLACK, 0.16)
+		end
+		for s = -1, 1, 2 do
+			col = col:Lerp(hex("E79A6C"), clamp(Shape.near(d, v3(s * 0.8, -0.32, -0.6).Unit, 0.035), 0, 0.5))
+		end
+		return col
+	end
 	local overall: Dress.Outfit = {
 		cloth = "cord",
 		base = hex("E8D9B4"),
@@ -256,7 +318,7 @@ do
 			mouth = v3(0, 0.5, -0.98),
 			mouthTip = 0.25,
 			nose = v3(0, 0.8, -1.2),
-			brow = v3(0.43, 1.42, -0.92),
+			brow = v3(0.43, 1.33, Shape.front(SKULL, 0.43, 1.33) - 0.04),
 			face = 1,
 			shoulder = v3(0.92, 1.5, -0.1),
 			slow = true,
@@ -307,7 +369,7 @@ do
 					end)
 					Shape.plain(b, from)
 				end),
-				Big.face(E, "lou", hex("6B4A22"), SKIN:Lerp(PALE, 0.25), hex("F6F0E2"), 0.12),
+				Big.face(E, "lou", hex("6B4A22"), SKIN:Lerp(PALE, 0.25), hex("F6F0E2"), 0.08, paint),
 				{
 					head = {
 						key = "louhead",
@@ -328,26 +390,7 @@ do
 								return p[1] > q[1]
 							end)
 							Carve.skin(b, Carve.flow(Carve.slices(rings), 2), 18, SKIN:Lerp(PALE, 0.3))
-							Shape.sculpt(b, v3(1.7, 1.36, 1.72), 4, cf(0, 0.92, -0.08), {
-								Shape.bump(0, -0.2, -1, 0.24, 0.1),
-								Shape.bump(0.72, -0.45, -0.45, 0.13, 0.14),
-								Shape.bump(-0.72, -0.45, -0.45, 0.13, 0.14),
-								Shape.bump(0, 1, 0, -0.07, 0.3),
-							}, function(d)
-								local col = SKIN:Lerp(PALE, clamp((-d.Y - 0.02) * 1.8, 0, 1))
-								-- a few large scales on the crown
-								local n = math.noise(d.X * 3.4, d.Y * 3.4 + 5, d.Z * 3.4)
-								if d.Y > 0.1 and abs(n) < 0.05 then
-									col = col:Lerp(BLACK, 0.16)
-								end
-								for s = -1, 1, 2 do
-									col = col:Lerp(
-										hex("E79A6C"),
-										clamp(Shape.near(d, v3(s * 0.8, -0.32, -0.6).Unit, 0.035), 0, 0.5)
-									)
-								end
-								return col
-							end)
+							Shape.sculpt(b, SKULL.size, 4, SKULL.at, SKULL.bumps, paint)
 							b:shade({ low = 0.88, high = 1.05, grain = 0.03, under = 0.15 })
 							for s = -1, 1, 2 do
 								b:blob(v3(0.05, 0.07, 0.05), 1, cf(s * 0.1, 0.9, -1.1), SKIN:Lerp(BLACK, 0.55))
@@ -366,10 +409,19 @@ do
 								return if d.Y < 0 then 0.96 + d.Y * 0.3 else 1
 							end)
 							Shape.ring(b, 1.44, 0.76, 0.76, 0.07, dark, 0.02, 0, 7)
-							b:blob(v3(1.16, 0.13, 0.76), 3, cf(0, 1.5, -0.86) * ang(0.06, 0, 0), dark)
+							b:blob(v3(1.16, 0.13, 0.76), 3, cf(0, 1.53, -0.84) * ang(0.02, 0, 0), dark)
 							b:blob(v3(0.16, 0.08, 0.16), 2, cf(0, 1.83, 0.02), dark)
-							b:tube({ v3(0.86, 1.18, -0.4), v3(0.9, 1.3, 0.44) }, 0.045, 6, hex("F0B33C"))
-							b:tube({ v3(0.86, 1.18, -0.4), v3(0.852, 1.162, -0.52) }, 0.03, 6, hex("F6E0B8"))
+							-- it lies on the skin, under the edge of the cap
+							local function lean(y: number, z: number): Vector3
+								return v3(Shape.beside(SKULL, y, z) + 0.035, y, z)
+							end
+							local p, q = lean(1.2, -0.42), lean(1.3, 0.3)
+							q = v3(math.max(p.X, q.X), q.Y, q.Z)
+							p = v3(q.X, p.Y, p.Z)
+							b:tube({ p, q }, 0.042, 6, hex("F0B33C"))
+							b:tube({ p, p + (p - q).Unit * 0.13 }, function(t)
+								return 0.04 * (1 - t) + 0.006
+							end, 6, hex("F6E0B8"))
 							return Shape.felt(b, "Head")
 						end,
 					},
@@ -444,14 +496,16 @@ do
 								7,
 								steel
 							)
-							Shape.ring(b, -0.28, 0.1, 0.1, 0.06, steel, 0, 0, 7)
+							Shape.ring(b, -0.34, 0.1, 0.1, 0.06, steel, 0, 0, 7)
+							-- his fingers close around it
+							Shape.grip(b, cf(0, 0.02, 0) * ang(0, pi, 0), 0.075, SKIN, 3, 0.08)
 							return Shape.shine(b, "Wrench", 0.2)
 						end,
 					},
 				}
 			)
 		end,
-		mouths = Shape.mouths(0.5, false),
+		mouths = Shape.mouths(0.5, false, nil, nil, { skull = SKULL, at = v3(0, 0.5, -0.98), tip = 0.25, high = 0.85 }),
 	})
 end
 
@@ -460,6 +514,24 @@ do
 	local FEATHER, PALE, DARK, BEAK = hex("B58A62"), hex("F6E6C8"), hex("6E4A36"), hex("EDB04A")
 	local E: Shape.Eyes =
 		{ x = 0.44, y = 0.98, z = -0.66, size = v3(0.6, 0.62, 0.32), turn = 0.3, iris = 0.86, tip = 0 }
+	local SKULL = Shape.skull(v3(2.06, 1.7, 1.7), cf(0, 0.88, 0), {
+		Shape.bump(0.45, 0.06, -0.9, -0.05, 0.09),
+		Shape.bump(-0.45, 0.06, -0.9, -0.05, 0.09),
+	})
+	E.skull = SKULL
+	local function paint(d: Vector3): Color3
+		local col = FEATHER
+		local speck = math.noise(d.X * 7, d.Y * 9, d.Z * 7)
+		col = col:Lerp(DARK, 0.45 * clamp((speck - 0.1) * 9, 0, 1)):Lerp(PALE, 0.5 * clamp((-speck - 0.18) * 9, 0, 1))
+		-- the two discs around the eyes, ring in ring; they run into each other over the beak, the same on both sides
+		local m = 0
+		for s = -1, 1, 2 do
+			m = max(m, Shape.near(d, v3(s * 0.46, 0.06, -0.9).Unit, 0.13))
+		end
+		local disc = clamp((m - 0.3) * 14, 0, 1)
+		col = col:Lerp(PALE:Lerp(FEATHER, 0.3 * (0.5 + 0.5 * sin(m * 44))), disc)
+		return col:Lerp(DARK, 0.8 * clamp(1 - abs(m - 0.3) * 22, 0, 1) * clamp((abs(d.X) - 0.12) * 9, 0, 1))
+	end
 	local wear: Dress.Outfit = {
 		cloth = "knit",
 		base = hex("7E6AA0"),
@@ -504,11 +576,14 @@ do
 				},
 			},
 		}),
-		after = held("book", "L", cf(0.1, -0.72, -0.16) * ang(0, 0, 0)),
+		-- she hugs her register: it lies against the cardigan, her wing in front of it
+		after = function(self: any)
+			self.J.book = self.J.body * cf(-0.24, 1.0, -0.96) * ang(-0.1, 0.16, 0.1)
+		end,
 		extra = function(self: any, P: any)
 			-- holds her register, looks over her glasses, turns only her head
 			if self.waving <= 0 then
-				P.L = v3(-0.5, 1.0, -1.02)
+				P.L = v3(-0.1, 0.84, -1.3)
 			end
 			P.pitch -= 0.05
 			P.frown -= 0.2
@@ -550,35 +625,13 @@ do
 					b:tube({ p * v3(0.05, 0.1, -0.02), p * v3(0.07, 0.26, -0.03) }, 0.035, 6, hex("F2A3A0"))
 					Shape.plain(b, from)
 				end),
-				Big.face(E, "owl", hex("E9A53A"), FEATHER:Lerp(PALE, 0.4), DARK, 0.08),
+				Big.face(E, "owl", hex("E9A53A"), FEATHER:Lerp(PALE, 0.4), DARK, 0.08, paint),
 				{
 					head = {
 						key = "owlhead",
 						make = function()
 							local b = Mesh.new()
-							Shape.sculpt(b, v3(2.06, 1.7, 1.7), 4, cf(0, 0.88, 0), {
-								Shape.bump(0.45, 0.06, -0.9, -0.05, 0.09),
-								Shape.bump(-0.45, 0.06, -0.9, -0.05, 0.09),
-							}, function(d)
-								local col = FEATHER
-								local speck = math.noise(d.X * 7, d.Y * 9, d.Z * 7)
-								if speck > 0.16 then
-									col = col:Lerp(DARK, 0.45)
-								elseif speck < -0.24 then
-									col = col:Lerp(PALE, 0.5)
-								end
-								-- the two discs around the eyes, ring in ring
-								for s = -1, 1, 2 do
-									local m = Shape.near(d, v3(s * 0.46, 0.06, -0.9).Unit, 0.13)
-									if m > 0.3 then
-										col = PALE:Lerp(FEATHER, if (m * 7) % 1 < 0.3 then 0.35 else 0)
-									end
-									if m > 0.27 and m <= 0.34 then
-										col = DARK
-									end
-								end
-								return col
-							end)
+							Shape.sculpt(b, SKULL.size, 4, SKULL.at, SKULL.bumps, paint)
 							for i = 0, 11 do
 								local a = (i - 5.5) * 0.34
 								Carve.tuft(

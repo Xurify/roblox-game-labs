@@ -17,8 +17,16 @@ local function jelly(y: number): Color3
 end
 
 local EYE: Shape.Eyes =
-	{ x = 0, y = 0.66, z = -0.42, size = v3(0.86, 0.9, 0.62), turn = 0, iris = 0.74, one = true, tip = 0.03 }
+	{ x = 0, y = 0.77, z = -0.42, size = v3(0.8, 0.82, 0.58), turn = 0, iris = 0.76, one = true, tip = 0.03 }
 
+local SIZE = v3(1.5, 1.34, 1.36)
+local SKULL = Shape.skull(SIZE, cf(0, 0.64, 0), {
+	Shape.bump(0.75, -0.5, -0.3, 0.1, 0.12),
+	Shape.bump(-0.75, -0.5, -0.3, 0.1, 0.12),
+	Shape.bump(0, 0.16, -1, -0.06, 0.12), -- the hollow the eye lies in
+	Shape.bump(-0.1, 1, 0, 0.12, 0.06),
+})
+EYE.skull = SKULL
 local RIG = {
 	hip = 0.4,
 	neck = v3(0, 0.62, 0),
@@ -28,11 +36,11 @@ local RIG = {
 	leg = { x = 0.27, long = 0.4 },
 	sitUp = 0.12,
 	eyes = EYE,
-	mouth = v3(0, 0.14, -0.7),
-	mouthTip = 0.28,
+	mouth = v3(0, 0.245, -0.6),
+	mouthTip = 0.5,
 	nose = v3(0.1, 0.3, -0.8),
 	brow = v3(0.2, 1.17, -0.62),
-	cap = cf(0.22, 1.33, 0.12) * ang(0.1, 0.35, -0.36),
+	cap = cf(0.24, 1.2, 0.03) * ang(0.04, 0.35, -0.38),
 	capSize = 0.66,
 	gait = "step",
 	stride = 0.6,
@@ -57,13 +65,8 @@ local JOBS = {
 		key = "alienhead",
 		make = function()
 			local b = Mesh.new()
-			local size = v3(1.5, 1.34, 1.36)
-			Shape.sculpt(b, size, 4, cf(0, 0.64, 0), {
-				Shape.bump(0.75, -0.5, -0.3, 0.1, 0.12),
-				Shape.bump(-0.75, -0.5, -0.3, 0.1, 0.12),
-				Shape.bump(0, 0, -1, -0.07, 0.14), -- the hollow the eye lies in
-				Shape.bump(-0.1, 1, 0, 0.12, 0.06),
-			}, function(_, p)
+			local size = SIZE
+			Shape.sculpt(b, size, 4, SKULL.at, SKULL.bumps, function(_, p)
 				return jelly(p.Y + 0.64 + 1.0)
 			end)
 			dots(b, {
@@ -75,8 +78,7 @@ local JOBS = {
 				{ 0.2, -0.1, 1, 0.16 },
 				{ -0.8, -0.3, 0.4, 0.13 },
 			}, size, cf(0, 0.64, 0))
-			-- wet shine on the forehead
-			b:blob(v3(0.3, 0.13, 0.05), 2, cf(-0.4, 1.07, -0.43) * ang(0.9, 0.5, 0.5), hex("F4FFE2"))
+			Shape.gloss(b, 0, v3(0, 0.64, 0), size, 0.3)
 			return Shape.shine(b, "Head", 0.09)
 		end,
 	},
@@ -101,8 +103,9 @@ local JOBS = {
 				b,
 				Carve.flow(
 					Carve.slices({
-						{ 0.86, 0.7, 0.66 },
-						{ 0.66, 1.0, 0.94 },
+						{ 0.78, 0.5, 0.46, 0.02 },
+						{ 0.7, 0.74, 0.68, 0.02 },
+						{ 0.58, 0.96, 0.9, 0.01 },
 						{ 0.36, 1.12, 1.06, -0.02 },
 						{ 0.1, 1.28, 1.2, -0.03 },
 						{ -0.1, 1.34, 1.24, -0.01 },
@@ -128,7 +131,8 @@ local JOBS = {
 				local m = exp(-((p.X / 0.36) ^ 2 + ((p.Y - 0.16) / 0.3) ^ 2)) * clamp(-p.Z * 3, 0, 1)
 				b.c[i] = b.c[i]:Lerp(SPOT, 0.4 * m)
 			end
-			local at = cf(0.24, 0.36, -0.555) * ang(0.06, -0.42, 0.22)
+			-- it lies on the tummy, well away from the arm
+			local at = CFrame.lookAt(v3(0.13, 0.2, -0.56), v3(0.13 + 0.24, 0.2 + 0.08, -1.56)) * ang(0, 0, 0.12)
 			b:box(v3(0.34, 0.2, 0.025), 0.01, at, hex("FFF6E0"))
 			b:box(v3(0.13, 0.07, 0.03), 0.01, at * cf(-0.17, 0.09, -0.004) * ang(0, 0, 0.7), hex("E9C98A"))
 			b:box(v3(0.13, 0.07, 0.03), 0.01, at * cf(0.17, -0.09, -0.004) * ang(0, 0, 0.7), hex("E9C98A"))
@@ -195,6 +199,22 @@ local JOBS = {
 			return Shape.lid(EYE, hex("8FDF86"), hex("1E4F4A"))
 		end,
 	},
+	nap = {
+		key = "aliennap",
+		make = function()
+			return Shape.joy(EYE, hex("8FDF86"), true, function(_, p)
+				return jelly(p.Y + 0.77 + 1.0)
+			end)
+		end,
+	},
+	joy = {
+		key = "alienjoy",
+		make = function()
+			return Shape.joy(EYE, hex("8FDF86"), false, function(_, p)
+				return jelly(p.Y + 0.77 + 1.0)
+			end)
+		end,
+	},
 	brow = {
 		key = "alienbrow",
 		make = function()
@@ -203,7 +223,12 @@ local JOBS = {
 	},
 }
 
-local mouths = Shape.mouths(0.42, false, hex("4B2A5E"))
+local mouths = Shape.mouths(0.4, false, hex("4B2A5E"), nil, {
+	skull = SKULL,
+	at = RIG.mouth,
+	tip = RIG.mouthTip,
+	high = 0.6,
+})
 -- out of breath: wide open, with a long tongue hanging out
 mouths.pant = function()
 	local b = Mesh.new()

@@ -944,6 +944,10 @@ return function(Folk: any)
 		if extra ~= nil then
 			(extra :: any)(self, P, dt, eye)
 		end
+		local force: any = self.force -- only the audit: holds a face still for a picture
+		if force ~= nil then
+			(force :: any)(P)
+		end
 
 		-- ------------------------------------------------ where it looks
 		local high = (if seated then BusPlan.SEAT_Y + (rig.sitUp or 0.16) else rig.hip)
@@ -984,9 +988,12 @@ return function(Folk: any)
 			self.dart = v3(self.rng:NextNumber(-1, 1), self.rng:NextNumber(-0.6, 0.6), 0) * 0.012
 		end
 		local e = rig.eyes
-		local room = e.size.X * 0.17
-		local wantX = clamp((yaw - self.twist.x - self.yaw.x) * -0.2, -room, room) + self.dart.X
-		local wantY = clamp((pitch - self.pitch.x) * 0.14, -room, room) + self.dart.Y
+		-- the colour never leaves the white by more than a sliver
+		local free = min(e.size.X, e.size.Y) / 2 * e.iris
+		local room = max(0.014, e.size.X / 2 * 1.1 - free)
+		local up = max(0.01, e.size.Y / 2 * 1.08 - free * (if e.one then 1 else 1.16))
+		local wantX = clamp((yaw - self.twist.x - self.yaw.x) * -0.2 + self.dart.X, -room, room)
+		local wantY = clamp((pitch - self.pitch.x) * 0.14 + self.dart.Y, -up, up)
 		self.eyeX += (wantX - self.eyeX) * min(1, dt * 26)
 		self.eyeY += (wantY - self.eyeY) * min(1, dt * 26)
 
@@ -1015,16 +1022,20 @@ return function(Folk: any)
 
 		-- blinking
 		if t > self.nextBlink then
-			self.blink = 0.11
+			self.blink = 0.17
 			self.nextBlink = t + (if self.rng:NextNumber() < 0.22 then 0.22 else self.rng:NextNumber(1.8, 5))
 		end
 		local shut: number = P.shut + max(0, -self.pitch.x * 0.12)
 		if self.blink > 0 then
-			-- shut at once and open at once: a lid caught half way looks bored
+			-- down in 0.05 s, shut for 0.05, up in 0.07: there is always a lid where the eye was
 			self.blink -= dt
-			self.shut = if self.blink > 0 then 1 else clamp(shut, -0.15, 1)
+			local b = 0.17 - self.blink
+			self.shut = max(clamp(shut, -0.15, 1), min(1, clamp(b / 0.05, 0, 1), clamp((0.17 - b) / 0.07, 0, 1)))
 		end
 		self.shut += (clamp(shut, -0.15, 1) - self.shut) * min(1, dt * (if self.blink > 0 then 0 else 16))
+		if self.holdShut then
+			self.shut = self.holdShut
+		end
 		if self.fresh then
 			for _, k in { "yaw", "pitch", "roll", "tilt", "bow", "twist", "rise", "brow", "frown" } do
 				self[k].v = 0
@@ -1072,7 +1083,7 @@ return function(Folk: any)
 		end
 		local joy: any, nap: any = self.lit.joy, self.lit.nap
 		-- wide open there is no lid at all: a lid resting on the eye makes everybody look bored or cross
-		local how = if P.joy and joy then 1 elseif self.shut > 0.8 and nap then 2 elseif self.shut > 0.05 then 3 else 0
+		local how = if P.joy and joy then 1 elseif self.shut > 0.92 and nap then 2 elseif self.shut > 0.05 then 3 else 0
 		if how ~= self.closed then
 			self.closed = how
 			self:show(joy, how == 1)
