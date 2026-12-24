@@ -126,14 +126,33 @@ function Bodies.prepare()
 	end, 70, 0.4)
 	-- the pair from beside the bed, closed behind: from the back an open one is only a bare heel
 	Make.shape("yourslipper", "felt", function(b)
-		local V2, C = Vector2.new, CFrame.new
+		local C = CFrame.new
 		local red, cream = Color3.fromRGB(226, 84, 62), Color3.fromRGB(255, 240, 214)
-		b:blob(V(1.16, 0.24, 1.72), 2, C(0, 0.08, 0.2), cream)
-		b:blob(V(1.08, 0.84, 1.62), 2, C(0, 0.3, 0.2), red, function(d)
+		-- square enough for a leg made of blocks
+		local rings, dyes = {}, {}
+		for i, q in
+			{
+				{ 1.02, 0.5, 0 },
+				{ 1.04, 0.62, 0 },
+				{ 0.9, 0.68, 0 },
+				{ 0.76, 0.66, 0 },
+				{ 0.74, 0.6, 0 },
+				{ 0.5, 0.62, 0.04 },
+				{ 0.2, 0.64, 0.1 },
+				{ 0.08, 0.66, 0.12 },
+				{ 0.06, 0.7, 0.12 },
+				{ -0.04, 0.7, 0.12 },
+			}
+		do
+			table.insert(rings, Mesh.ring(C(0, q[1], q[3]) * down, q[2], q[2] + q[3], 28, 4))
+			table.insert(dyes, if i < 5 or i > 8 then cream else red)
+		end
+		b:loft(rings, dyes, true, true)
+		b:blob(V(1.22, 0.8, 1.3), 2, C(0, 0.3, 0.5), red, function(d)
 			return if d.Y < -0.2 then 0.7 else 1
 		end)
-		b:lathe({ V2(0.46, 0.4), V2(0.6, 0.5), V2(0.64, 0.66), V2(0.58, 0.8), V2(0.44, 0.8) }, 18, C(0, 0, -0.1), cream)
-		b:blob(V(0.36, 0.36, 0.36), 1, C(0, 0.72, 0.72), cream)
+		b:blob(V(1.3, 0.12, 1.4), 2, C(0, 0.02, 0.5), cream)
+		b:blob(V(0.4, 0.4, 0.4), 1, C(0, 0.72, 0.86), cream)
 	end, 70, 0.5)
 	Make.shape("nightskirt", "flannel", function(b)
 		local rings, dyes = {}, {}
@@ -230,7 +249,7 @@ local function shirt(c: Model, slot: number)
 	local colour = Color3.new(1, 1, 1):Lerp(CAPS[slot] or CAPS[1], 0.1)
 	local s = chest.Size
 	sew(c, "UpperTorso", "nightchest", s, colour)
-	local long = hip.Size.Y + thigh.Size.Y * 0.74 -- short enough to see the slippers run
+	local long = hip.Size.Y + thigh.Size.Y * 0.5 -- short enough to see the slippers run
 	local w =
 		sew(c, "LowerTorso", "nightskirt", Vector3.new(s.X, long, s.Z), colour, CFrame.new(0, hip.Size.Y * 0.5, 0))
 	for _, side in { "Left", "Right" } do
