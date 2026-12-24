@@ -8,7 +8,7 @@ The ladder (nothing may be louder than the thing you must hear):
 
 `once`: several names that mean the same moment. Only the first one is heard, so two scripts may both ask for it. ]]
 local Kit = require(script.Parent.Parent.SoundKit)
-local Places = require(script.Parent.Places)
+local Bus = require(script.Parent.Bus)
 type Recipe = Kit.Recipe
 
 local FRONT = Vector3.new(0, 0.5, -26) -- outside, in front of the radiator
@@ -27,14 +27,6 @@ local Recipes: { [string]: Recipe } = {
 		on = "cabin",
 		gap = 3,
 		layers = { { s = "cough", vol = 0.26, pitch = 0.62, fall = 0.5 }, { s = "keys", vol = 0.12, at = 0.7 } },
-	},
-	engine = {
-		on = "cabin",
-		gap = 2,
-		layers = {
-			{ s = "lever", vol = 0.3, pitch = 0.85, low = 5000 },
-			{ s = "airbrake", vol = 0.3, at = 0.2, low = 4500, cut = 0.6, fall = 0.2 },
-		},
 	},
 	gear = {
 		on = "cabin",
@@ -135,25 +127,6 @@ local Recipes: { [string]: Recipe } = {
 			{ s = "windowshake", vol = 0.36, at = 0.5, pitch = 0.94 },
 		},
 	},
-	bump = {
-		on = "cabin",
-		jitter = 0.08,
-		gap = 0.15,
-		layers = {
-			{ s = "giant", vol = 0.55, cut = 0.5, fall = 0.2 },
-			{ s = "windowboom", vol = 0.3, fall = 0.4 },
-			{ s = "cups", vol = 0.12, at = 0.05, cut = 0.7, fall = 0.3 },
-		},
-	},
-	-- somebody has moved. Quiet, but nothing may cover it
-	creak = {
-		group = "sign",
-		jitter = 0.07,
-		reach = 50,
-		duck = 0.4,
-		duckFor = 0.9,
-		layers = { { s = "bench", vol = 0.42 }, { s = "creak", vol = 0.22, at = 0.2, cut = 0.5, fall = 0.15 } },
-	},
 	body_creak = {
 		group = "amb",
 		jitter = 0.12,
@@ -164,15 +137,6 @@ local Recipes: { [string]: Recipe } = {
 		},
 	},
 	seat = { reach = 40, layers = { { s = "leather", vol = 0.28 }, { s = "keys", vol = 0.08, at = 0.3 } } },
-	wheel_turn = {
-		reach = 30,
-		group = "amb",
-		gap = 0.6,
-		jitter = 0.08,
-		layers = { { s = "leather", vol = 0.07, pitch = 0.8 } },
-	},
-	blinker_tick = { on = "cabin", group = "amb", layers = { { s = "relay", vol = 0.14, pitch = 1.25 } } },
-	blinker_tock = { on = "cabin", group = "amb", layers = { { s = "relay", vol = 0.12, pitch = 0.95 } } },
 	blink = {
 		on = "cabin",
 		group = "sign",
@@ -180,17 +144,6 @@ local Recipes: { [string]: Recipe } = {
 		layers = { { s = "breaker", vol = 0.35, pitch = 0.92 }, { s = "relay", vol = 0.16, at = 0.42, pitch = 1.1 } },
 	},
 	-- somebody sits right behind you
-	near = {
-		on = "cabin",
-		group = "sign",
-		gap = 2,
-		duck = 0.6,
-		duckFor = 1.8,
-		layers = {
-			{ s = "leather", vol = 0.3, pitch = 0.88, low = 5000 },
-			{ s = "bench", vol = 0.26, at = 0.55, pitch = 0.8 },
-		},
-	},
 	wiper = { on = "cabin", layers = { { s = "wiper", vol = 0.3, fall = 0.1 } } },
 	headlamps = { on = "cabin", layers = { { s = "breaker", vol = 0.35 }, { s = "relay", vol = 0.2, at = 0.09 } } },
 	lampout = { on = "cabin", group = "sign", gap = 0.1, jitter = 0.03, layers = { { s = "breaker", vol = 0.4 } } },
@@ -204,11 +157,6 @@ local Recipes: { [string]: Recipe } = {
 			{ s = "growl", vol = 0.34, pitch = 0.5, low = 700, rise = 0.15, fall = 0.6 },
 			{ s = "bench", vol = 0.22, at = 0.4, pitch = 0.7 },
 		},
-	},
-	match = {
-		once = "match",
-		gap = 3,
-		layers = { { s = "match", vol = 0.42, high = 420, fall = 0.6 } },
 	},
 	-- ------------------------------------------------------------ passengers
 	aboard = {
@@ -226,15 +174,6 @@ local Recipes: { [string]: Recipe } = {
 		layers = { { s = "cloth", vol = 0.2 }, { s = "bench", vol = 0.12, at = 0.08, cut = 0.45, fall = 0.15 } },
 	},
 	-- the two sounds that tell who is real. Measured against engine and rain: clear next to you, still there from the wheel
-	cup_ring = {
-		group = "sign",
-		jitter = 0.07,
-		reach = 80,
-		gap = 0.12,
-		duck = 0.25,
-		duckFor = 0.35,
-		layers = { { s = "cup", vol = 0.5 } },
-	},
 	breath = {
 		group = "sign",
 		jitter = 0.05,
@@ -244,30 +183,7 @@ local Recipes: { [string]: Recipe } = {
 		duckFor = 0.7,
 		layers = { { s = "breath", vol = 0.36, low = 6000, fall = 0.12 } },
 	},
-	content = { reach = 36, jitter = 0.06, layers = { { s = "cloth", vol = 0.12, pitch = 0.85 } } },
-	reveal = {
-		on = "cabin",
-		group = "big",
-		gap = 2,
-		duck = 0.85,
-		duckFor = 2.4,
-		layers = {
-			{ s = "growl", vol = 0.3, pitch = 0.55, low = 800, rise = 0.1, fall = 0.6 },
-			{ s = "bench", vol = 0.25, at = 0.5, pitch = 0.75 },
-		},
-	},
 	sad = { reach = 60, layers = { { s = "doorbell", vol = 0.12, pitch = 0.62, low = 3000, fall = 1 } } },
-	take_tea = {
-		group = "world",
-		layers = {
-			{ s = "cup", vol = 0.22 },
-			{ s = "pour", vol = 0.3, at = 0.12, rise = 0.05, cut = 1, fall = 0.2 },
-			{ s = "spoon", vol = 0.12, at = 1.15 },
-		},
-	},
-	take_blanket = { layers = { { s = "cloth", vol = 0.3 }, { s = "cloth", vol = 0.22, at = 0.16, pitch = 0.85 } } },
-	take_lamp = { layers = { { s = "chain", vol = 0.06, low = 7000 }, { s = "pullchain", vol = 0.2, at = 0.1 } } },
-	put = { layers = { { s = "thud", vol = 0.16, pitch = 1.2, low = 3500 } } },
 	spill = {
 		layers = {
 			{ s = "cups", vol = 0.26, cut = 0.5, fall = 0.15 },
@@ -280,23 +196,11 @@ local Recipes: { [string]: Recipe } = {
 		on = "out",
 		layers = { { s = "chain", vol = 0.12, low = 6000 }, { s = "bench", vol = 0.3, at = 0.1, pitch = 0.75 } },
 	},
-	way = {
-		on = "cabin",
-		layers = { { s = "lever", vol = 0.35, pitch = 0.9 }, { s = "relay", vol = 0.18, at = 0.16 } },
-	},
 	coin = {
 		group = "ui",
 		jitter = 0.04,
 		gap = 0.06,
 		layers = { { s = "clack", vol = 0.24 }, { s = "coin", vol = 0.2, at = 0.07 } },
-	},
-	coin_rare = {
-		group = "ui",
-		layers = {
-			{ s = "clack", vol = 0.24 },
-			{ s = "coin", vol = 0.22, at = 0.07 },
-			{ s = "doorbell", vol = 0.22, at = 0.16, fall = 1.2 },
-		},
 	},
 	buy = {
 		group = "ui",
@@ -306,25 +210,7 @@ local Recipes: { [string]: Recipe } = {
 			{ s = "register", vol = 0.26, at = 0.34, fall = 0.6 },
 		},
 	},
-	won = {
-		group = "ui",
-		gap = 2,
-		layers = { { s = "crank", vol = 0.3 }, { s = "register", vol = 0.32, at = 0.32, fall = 0.7 } },
-	},
-	regular = {
-		group = "ui",
-		layers = {
-			{ s = "paper", vol = 0.2 },
-			{ s = "thud", vol = 0.24, at = 0.2 },
-			{ s = "doorbell", vol = 0.18, at = 0.3, fall = 1.2 },
-		},
-	},
 	gone = { group = "ui", gap = 2, layers = { { s = "register", vol = 0.12, pitch = 0.6, low = 2500, fall = 0.8 } } },
-	no = {
-		group = "ui",
-		gap = 0.3,
-		layers = { { s = "knob", vol = 0.24, pitch = 0.7 }, { s = "knob", vol = 0.18, at = 0.09, pitch = 0.62 } },
-	},
 	-- ------------------------------------------------------------ signs and tickets on the screen
 	badge_in = {
 		group = "ui",
@@ -332,23 +218,11 @@ local Recipes: { [string]: Recipe } = {
 		gap = 0.08,
 		layers = { { s = "chain", vol = 0.04, low = 6500 }, { s = "enamel", vol = 0.13, at = 0.05, pitch = 1.35 } },
 	},
-	badge_out = {
-		group = "ui",
-		jitter = 0.06,
-		gap = 0.08,
-		layers = { { s = "chain", vol = 0.03, low = 6000, cut = 0.2 } },
-	},
 	badge_press = {
 		group = "ui",
 		jitter = 0.03,
 		gap = 0.05,
 		layers = { { s = "enamel", vol = 0.3, pitch = 1.1 }, { s = "knob", vol = 0.16 } },
-	},
-	press = {
-		group = "ui",
-		jitter = 0.03,
-		gap = 0.05,
-		layers = { { s = "knob", vol = 0.3 }, { s = "enamel", vol = 0.12, pitch = 1.5 } },
 	},
 	patch_sew = {
 		group = "ui",
@@ -377,7 +251,6 @@ local Recipes: { [string]: Recipe } = {
 		gap = 0.05,
 		layers = { { s = "clack", vol = 0.26 }, { s = "paperfeed", vol = 0.1, at = 0.05, cut = 0.22, fall = 0.08 } },
 	},
-	ticket_feed = { group = "ui", layers = { { s = "paperfeed", vol = 0.22, fall = 0.15 } } },
 	ticket_give = { group = "ui", jitter = 0.06, layers = { { s = "paper", vol = 0.2 } } },
 	ticket_tear = { group = "ui", jitter = 0.04, layers = { { s = "tear", vol = 0.36 } } },
 	stamp = {
@@ -387,8 +260,6 @@ local Recipes: { [string]: Recipe } = {
 	},
 	counter_turn = { group = "ui", jitter = 0.05, gap = 0.03, layers = { { s = "knob", vol = 0.16, pitch = 1.3 } } },
 	counter_stop = { group = "ui", layers = { { s = "register", vol = 0.26, fall = 0.7 } } },
-	roll_wind = { group = "ui", gap = 0.3, layers = { { s = "shade", vol = 0.26, fall = 0.15 } } },
-	-- one line of the roll goes by; roll_wind is the whole way
 	roll_turn = {
 		group = "ui",
 		jitter = 0.05,
@@ -532,15 +403,6 @@ local Recipes: { [string]: Recipe } = {
 		reach = 36,
 		layers = { { s = "dirt", vol = 0.09 }, { s = "foot", vol = 0.07, low = 1200 } },
 	},
-	step_paper = {
-		group = "step",
-		jitter = 0.08,
-		reach = 36,
-		layers = {
-			{ s = "paper", vol = 0.085, cut = 0.24, fall = 0.08, pitch = 1.1 },
-			{ s = "foot", vol = 0.055, low = 1500 },
-		},
-	},
 	-- ------------------------------------------------------------ the hall and the landscapes
 	hall_doors = {
 		on = "out",
@@ -571,43 +433,6 @@ local Recipes: { [string]: Recipe } = {
 		jitter = 0.1,
 		reach = 160,
 		layers = { { s = "paper", vol = 0.2, pitch = 0.6 }, { s = "paper", vol = 0.16, at = 0.18, pitch = 0.7 } },
-	},
-	whale = {
-		group = "big",
-		gap = 4,
-		reach = 260,
-		layers = { { s = "whale", vol = 0.34, pitch = 0.52, low = 1500, rise = 0.6, fall = 2 } },
-	},
-	whale_tail = {
-		group = "big",
-		reach = 260,
-		layers = { { s = "splash", vol = 0.4, pitch = 0.4, low = 2400, fall = 0.6 } },
-	},
-	giant_step = {
-		group = "big",
-		gap = 0.4,
-		jitter = 0.08,
-		reach = 260,
-		layers = {
-			{ s = "giant", vol = 0.4, low = 500, fall = 0.6 },
-			{ s = "leaves", vol = 0.14, at = 0.05, pitch = 0.6, rise = 0.06, fall = 0.2 },
-		},
-	},
-	roof_step = {
-		group = "big",
-		gap = 0.4,
-		jitter = 0.06,
-		reach = 260,
-		layers = { { s = "giant", vol = 0.2, pitch = 1.4, low = 700, fall = 0.4 } },
-	},
-	rope_pull = {
-		group = "big",
-		jitter = 0.05,
-		reach = 260,
-		layers = {
-			{ s = "rope", vol = 0.3, low = 3500, rise = 0.12, fall = 0.25 },
-			{ s = "bench", vol = 0.22, at = 0.35, pitch = 0.6 },
-		},
 	},
 	star = {
 		group = "big",
@@ -661,23 +486,10 @@ local SAME: { [string]: string } = {
 for name, same in SAME do
 	Recipes[name] = Recipes[same]
 end
-for name, r in Places do
+-- what the trips ask for: the newer list wins
+for name, r in Bus do
 	Recipes[name] = r
 end
 
--- the lamps go out from the back, row by row: 1 = the last row, 5 = right behind you. Each one is nearer, deeper and drier
-for i = 1, 5 do
-	Recipes["lamps_out_" .. i] = {
-		group = "sign",
-		once = "lamps_out_" .. i,
-		gap = 1,
-		reach = 70,
-		place = Vector3.new(0, 8, 17 - (i - 1) * 6.5),
-		layers = {
-			{ s = "breaker", vol = 0.3 + i * 0.05, pitch = 1.08 - i * 0.05 },
-			{ s = "giant", vol = 0.06 * i, at = 0.02, low = 260, cut = 0.5, fall = 0.25 },
-		},
-	}
-end
 
 return Recipes

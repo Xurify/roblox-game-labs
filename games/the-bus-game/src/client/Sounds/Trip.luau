@@ -1,0 +1,453 @@
+--!strict
+--[[ Trip: everything that sounds by itself. It looks at the game once a frame and moves the faders: the engine and its gears, the
+wheels, the wind, rain on the roof, the landscapes, the river, Lou's hall, the kids who hum, the storm that is heard before it is
+seen, steps. Nobody has to call it for that. Sound.luau gives it Ride.now().
+
+What muffles what:
+  you stand inside    the outside comes through the wall (dull, quieter); the open door lets it in, the more the nearer you are
+  you stand outside   the bus sounds shut in; the open door lets it out
+  a covered bridge    takes everything outside away
+
+  Trip.step(say, dt, now, deps)     Trip.shake(k)     Trip.cover(seconds)     Trip.start(cough)     Trip.away(k)
+  Trip.state()  Trip.beds           for the tests ]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Gearbox = require(ReplicatedStorage.Shared.Sim.Gearbox)
+local Kit = require(script.Parent.Parent.SoundKit)
+local Desk = require(script.Parent.Desk)
+local Library = require(script.Parent.Library)
+
+local Trip = {}
+
+type Say = (string, Vector3?, number?, number?) -> () -- name, where, loudness, pitch
+
+local v3 = Vector3.new
+local clamp, exp, log = math.clamp, math.exp, math.log
+local me = Players.LocalPlayer
+local L = Library.LOOPS
+local STOVE = v3(37, 1.5, 5.5) -- Lou's stove, with the radio on the shelf beside it
+local DOOR = BusPlan.DOOR.Position + v3(0, 4, 0)
+local DRIVE: number = BusPlan.DRIVE
+
+-- ---------------------------------------------------------------- the beds
+local motor = Kit.stream(L.motor, { on = "cabin" })
+local exhaust = Kit.stream(L.exhaust, { on = "out" })
+local wheels = Kit.stream(L.wheels, { on = "out" })
+local rattle = Kit.stream(L.rattle, { on = "cabin", low = 3200 })
+local windows = Kit.stream(L.windows, { on = "cabin", low = 5000 })
+local rainRoof = Kit.stream(L.rainroof, { on = "cabin", low = 7000 })
+local rainGround = Kit.stream(L.rainground, { on = "out" })
+local wind = Kit.stream(L.wind, { on = "cabin", low = 2600 })
+local gusts = Kit.stream(L.gusts, { on = "out" })
+local howl = Kit.stream(L.howl, { on = "cabin", low = 1800 })
+local storm = Kit.stream(L.storm, { on = "out", low = 300 })
+local river = Kit.stream(L.river, { on = "out" })
+local hull = Kit.stream(L.hull, { on = "cabin", low = 900 })
+local fields = Kit.stream(L.fields, { on = "out", high = 160 })
+local crickets = Kit.stream(L.crickets, { on = "out", high = 1500 })
+local hallAir = Kit.stream(L.hall, { on = "out", low = 420 })
+local fire = Kit.stream(L.fire, { on = "out" })
+local radio = Kit.stream(L.radio, { group = "music", on = "out", from = 0, high = 330, low = 3300 })
+local walla = Kit.stream(L.walla, { group = "folk", on = "cabin", high = 260, low = 1500 })
+local bed = Kit.stream(L.bed, { group = "music", on = "music", from = 0, low = 1400 })
+Trip.beds = {
+	motor = motor,
+	exhaust = exhaust,
+	wheels = wheels,
+	rattle = rattle,
+	windows = windows,
+	rainroof = rainRoof,
+	rainground = rainGround,
+	wind = wind,
+	gusts = gusts,
+	howl = howl,
+	storm = storm,
+	river = river,
+	hull = hull,
+	fields = fields,
+	crickets = crickets,
+	hall = hallAir,
+	fire = fire,
+	radio = radio,
+	walla = walla,
+	bed = bed,
+} :: { [string]: Kit.Stream }
+
+-- how a landscape sounds: rain, breeze, whistle at the seams, water, field, insects, and what the ground is
+type Land = { [string]: any }
+local LANDS: { [string]: Land } = {
+	HILL = { gusts = 0.05, wind = 0.4, fields = 0.13, crickets = 0.05, ground = "stone" },
+	LOW = { rain = 0.35, gusts = 0.06, wind = 0.5, ground = "wet", drips = 1 },
+	RIVER = { river = 0.16, gusts = 0.09, wind = 0.6, fields = 0.05, ground = "wet" },
+	BRIDGE = { ground = "wood", drips = 1.6 },
+}
+LANDS.TOWN = { rain = 0.8, gusts = 0.05, wind = 0.35, ground = "wet" }
+LANDS.LAKE = LANDS.RIVER
+local NONE: Land = { ground = "stone" }
+
+local GROUND: { [Enum.Material]: string } = {
+	[Enum.Material.Wood] = "wood",
+	[Enum.Material.WoodPlanks] = "wood",
+	[Enum.Material.Metal] = "tin",
+	[Enum.Material.DiamondPlate] = "tin",
+	[Enum.Material.CorrodedMetal] = "tin",
+	[Enum.Material.Grass] = "grass",
+	[Enum.Material.LeafyGrass] = "grass",
+	[Enum.Material.Ground] = "dirt",
+	[Enum.Material.Mud] = "dirt",
+	[Enum.Material.Sand] = "dirt",
+}
+
+-- ---------------------------------------------------------------- what it remembers
+local box = Gearbox.new()
+local ear = { cabin = 1, roof = 0, out = 0, door = 0, hall = 1 }
+local mix: { [string]: number } = {} -- the landscape, going over slowly into the next one
+local visual, lean, shake = 0, 0, 0
+local drive = 0 -- how fast the engine believes it goes
+local phase = ""
+local since = 0 -- seconds in this phase
+local engine = 0 -- 0 off, 1 runs
+local engineAt = 0
+local clock = 0
+local nextCreak, nextDrip, nextBang, nextKid, nextThunder = 3, 1, 9, 4, 6
+local hallAway = 400 -- studs to Lou's hall: it stays behind when the bus leaves
+local danger = 0 -- the quiet note under a danger
+local weather = 0 -- the storm: 0 far away, 1 it is here
+local covered = 0 -- until then the bus is under a roof
+local carried = 0 -- the storm carries the bus home: engine off, only air
+local boat = 0
+local arriving = false
+Trip.quiet = false -- somebody asks for silence: engine at idle, no beds
+Trip.title = true -- nobody has pressed yet: the engine is off
+
+local function toward(a: number, b: number, dt: number, seconds: number): number
+	return a + (b - a) * math.min(1, dt * 3 / math.max(seconds, 0.02))
+end
+
+-- ---------------------------------------------------------------- steps
+type Feet = { at: Vector3, way: number, left: boolean }
+local feet: { [Model]: Feet } = {}
+local function ground(pos: Vector3, human: Humanoid, kind: Land, hall: boolean): string
+	local zone = Desk.zone(pos)
+	if zone == "roof" then
+		return "tin"
+	elseif zone == "cabin" then
+		return "wood"
+	elseif hall then
+		return "wood" -- Lou's planks
+	end
+	if kind.ground == "stone" and math.abs(pos.Z - BusPlan.DOOR.Position.Z) > 26 then
+		return "grass" -- beside the paved yard
+	end
+	return GROUND[human.FloorMaterial] or kind.ground or "stone"
+end
+local function walk(say: Say, dt: number, kind: Land, hall: boolean)
+	for _, p in Players:GetPlayers() do
+		local c = p.Character
+		local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local human = c and c:FindFirstChildOfClass("Humanoid")
+		if c and root and human then
+			local at = root.Position
+			local f = feet[c]
+			if not f then
+				f = { at = at, way = 0, left = false }
+				feet[c] = f
+				c.Destroying:Once(function()
+					feet[c] = nil
+				end)
+			end
+			local move = (at - f.at) * v3(1, 0, 1)
+			f.at = at
+			local far = move.Magnitude
+			if far > 4 or human.Sit or human.FloorMaterial == Enum.Material.Air then
+				-- put somewhere else, sitting, in the air
+				f.way = math.max(f.way, 2.6)
+			else
+				f.way += far
+				if far / math.max(dt, 1e-3) < 0.5 then
+					-- he stands: the next step comes soon after he starts
+					f.way = math.max(f.way, 3)
+				end
+				-- long enough apart that a run does not sound like a drum
+				if f.way > 5.6 then
+					f.way = 0
+					f.left = not f.left
+					-- a big animal in rubber boots: deeper than a person
+					local loud, pitch = if p == me then 0.85 else 0.75, if f.left then 0.86 else 0.81
+					local under = ground(at, human, kind, hall)
+					say("step_" .. under, at - v3(0, 2.6, 0), loud, pitch)
+				end
+			end
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- the kids by themselves
+local function kids(say: Say, dt: number, now: any, inside: number)
+	local awake: { any } = {}
+	local asleep: { any } = {}
+	for _, fig in now.figures do
+		if fig.seat and fig.seat > 0 and not fig.arms and not fig.alien then
+			table.insert(if fig.want == "asleep" then asleep else awake, fig)
+		end
+	end
+	local n = #awake
+	walla.level(if n > 1 then math.min(0.012 * n, 0.07) * inside * (1 - 0.8 * weather) else 0, 2)
+	nextKid -= dt * (0.4 + 0.12 * (n + #asleep))
+	if nextKid < 0 and n + #asleep > 0 then
+		nextKid = 1.6 + math.random() * 2.6
+		local i = math.random(n + #asleep)
+		local fig = if i <= n then awake[i] else asleep[i - n]
+		local at = BusPlan.SEATS[fig.seat] and BusPlan.SEATS[fig.seat].at.Position + v3(0, 2, 0)
+		if at then
+			local want = fig.want
+			say(
+				if want == "asleep"
+					then "kid_snore"
+					elseif want == "cold" or want == "frozen" then "kid_shiver"
+					elseif want == "fight" then "kid_squabble"
+					elseif want == "scared" or weather > 0.6 then "kid_whimper"
+					elseif want then "kid_ask"
+					elseif math.random() < 0.55 then "kid_hum"
+					else "kid_murmur",
+				at,
+				0.55 + math.random() * 0.3
+			)
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- once a frame
+--[[ now = Ride.now(): state, plan, figures, speed, dist, x, phase, wave, danger. swing = -1 to 1, the bend ]]
+function Trip.step(say: Say, dt: number, now: any, swing: number)
+	clock += dt
+	local state = now.state
+	local cam = workspace.CurrentCamera
+	local at = if cam then cam.CFrame.Position else Vector3.zero
+	if now.phase ~= phase then
+		local was = phase
+		phase, since = now.phase, 0
+		arriving = false
+		if was == "road" and (phase == "stop" or phase == "trouble" or phase == "workshop") then
+			-- it stands. The air goes out, then a second of nothing before the door
+			say("hiss")
+			if phase == "stop" then
+				say("arrive_silence")
+			end
+		end
+	end
+	since += dt
+	local leg = now.plan and now.plan.legs[math.max(state.leg, 1)]
+	local moving = phase == "road" or phase == "caught"
+	visual = toward(visual, if moving then clamp(now.speed / DRIVE, 0, 1.2) else 0, dt, 0.4)
+	local home = phase == "workshop"
+
+	-- ------------------------------------------------ where you are
+	local zone = Desk.zone(at)
+	ear.cabin = toward(ear.cabin, if zone == "cabin" then 1 else 0, dt, 0.35)
+	ear.roof = toward(ear.roof, if zone == "roof" then 1 else 0, dt, 0.35)
+	ear.out = clamp(1 - ear.cabin - ear.roof, 0, 1)
+	ear.door = toward(ear.door, if state.door or now.wave then 1 else 0, dt, 0.5)
+	local nearDoor = clamp(1 - (at - DOOR).Magnitude / 34, 0, 1)
+	local open = ear.door * (0.35 + 0.65 * nearDoor)
+	hallAway = if home then 0 else hallAway + visual * DRIVE * dt
+	local hall = clamp(1 - hallAway / 62, 0, 1)
+	ear.hall = toward(ear.hall, hall, dt, 0.4)
+	local under = if clock < covered then 1 else 0
+	local alive = 1 - 0.75 * carried
+
+	local c, r, o = ear.cabin, ear.roof, ear.out
+	Desk.set(
+		"out",
+		c * (0.4 + 0.5 * open) + r + o,
+		exp(c * log(700 + 7000 * open ^ 1.5) + (1 - c) * log(20000)) * (1 - 0.6 * carried)
+	)
+	Desk.set(
+		"cabin",
+		c + r * 0.3 + o * (0.38 + 0.4 * open),
+		exp(c * log(20000) + r * log(480) + o * log(750 + 6000 * open ^ 1.5))
+	)
+	Desk.set("roof", c * 0.8 + r + o * 0.6, exp(c * log(1500) + (1 - c) * log(20000)))
+	local big = math.max(ear.hall, under * 0.9)
+	Desk.room("cabin", 0.16, big * (0.05 + 0.2 * open))
+	Desk.room("out", 0, big * 0.42)
+	Desk.room("roof", 0, big * 0.42)
+
+	-- ------------------------------------------------ the engine
+	if engine == 0 then
+		if not Trip.title and (moving or phase == "stop" or home and state.driver) then
+			Trip.start(false)
+			say("engine_start")
+		end
+	elseif home and not state.driver and since > 1.4 then
+		engine = 0
+		say("engine_off")
+	end
+	-- The bus is at its speed after two seconds, but an old engine is not: it pulls for six, works a little harder in bends,
+	-- and up and down the hills nobody sees
+	local pull = if moving then swing * visual else 0
+	local swung = math.abs(pull - lean) / math.max(dt, 1e-3)
+	lean = pull
+	local hill = math.noise(clock * 0.09, 7.3) * 0.16 * visual - math.abs(lean) * 0.1
+	drive = if visual < 0.02 then 0 elseif visual < drive then visual else math.min(visual, drive + dt * 0.15)
+	Gearbox.step(box, clamp(drive + hill * drive, 0, 1.1), dt)
+	if box.shift then
+		say("gear")
+	end
+	local runs = if engine == 1 then clamp((clock - engineAt - 0.5) / 0.9, 0, 1) else 0
+	-- a sick bus sounds sick
+	local sick = state.broken and next(state.broken) ~= nil
+	local cough = if sick then 0.8 + 0.2 * math.sin(clock * 9) * math.sin(clock * 2.3) else 1
+	runs *= cough * alive * (if carried > 0.5 then 0.15 else 1)
+	local hush = (if Trip.quiet then 0.5 else 1) * (1 - 0.35 * danger)
+	motor.level(runs * (0.085 + 0.1 * box.load + 0.02 * visual) * hush, 0.25)
+	motor.pitch(box.turn * (if sick then 0.94 else 1))
+	motor.low(3400 - 2500 * clamp((at.Z + 17) / 40, 0, 1))
+	motor.move(v3(0, 1, -23), 60)
+	exhaust.level(runs * (0.14 + 0.16 * box.load + 0.04 * visual) * hush, 0.25)
+	exhaust.pitch(box.turn * 0.97)
+	exhaust.move(v3(3, -1.2, 26), 130)
+	boat = toward(boat, if state.mode == "boat" then 1 else 0, dt, 2)
+	wheels.level(0.32 * visual ^ 1.4 * hush * (1 - boat) * alive, 0.3)
+	wheels.pitch(0.7 + 0.34 * visual)
+	wheels.move(v3(0, -2.2, clamp(at.Z, -20, 22)), 120)
+
+	-- ------------------------------------------------ bends, bumps, wood
+	shake = math.max(shake - dt * 1.4, 0)
+	local work = math.abs(lean) * 0.5 + swung * 0.1 + shake
+	rattle.level((0.03 * visual + 0.09 * shake) * hush, 0.3)
+	windows.level(math.min(0.025 * visual * (0.3 + work) + 0.1 * shake + 0.03 * weather, 0.12) * hush, 0.3)
+	nextCreak -= dt * (0.15 + work * 1.6 + boat * 0.5) * (if visual > 0.1 then 1 else 0.35)
+	if nextCreak < 0 then
+		nextCreak = 0.7 + math.random() * 1.3
+		local side = if math.random() < 0.5 then -1 else 1
+		say("body_creak", v3(side * 7, 2 + math.random() * 7, -18 + math.random() * 38), 0.45 + math.min(work, 0.6))
+	end
+
+	-- ------------------------------------------------ the storm. The ears know it ten seconds before the eyes
+	local lead = state.lead or 75
+	local nears = if home or Trip.title
+		then 0
+		elseif phase == "caught" then 1
+		elseif now.wave then 0.92
+		else clamp((46 - lead) / 46, 0, 0.8)
+	local wave = leg and leg.wave
+	if wave and not now.wave and phase == "road" then
+		-- before the wave: it comes up from behind
+		local rest = (wave.from * leg.seconds * DRIVE - now.dist) / DRIVE
+		if rest > 0 and rest < 11 then
+			nears = math.max(nears, 0.75 * (1 - rest / 11))
+		end
+	end
+	weather = toward(weather, if carried > 0 then 0.45 else nears, dt, 1.6)
+	local s = weather * (1 - 0.9 * under)
+	storm.level(0.34 * s ^ 1.3 * (1 - 0.4 * carried), 0.8)
+	storm.low(170 + 2300 * s ^ 2)
+	storm.move(v3(0, 16, 70 - 40 * s), 220)
+	howl.level((0.05 * s + 0.05 * s * visual) * (1 - 0.3 * danger), 0.8)
+	howl.pitch(0.86 + 0.24 * s)
+	nextThunder -= dt * s
+	if nextThunder < 0 then
+		nextThunder = 2.2 + math.random() * 5
+		say(
+			if s > 0.7 then "thunder_near" else "thunder_far",
+			v3(-60 + math.random() * 120, 40, 60),
+			0.5 + 0.5 * s,
+			0.92 + math.random() * 0.16
+		)
+	end
+
+	-- ------------------------------------------------ outside
+	local kind = if leg then string.upper(leg.land) else "HILL"
+	local land = if under > 0 then LANDS.BRIDGE elseif home then NONE else LANDS[kind] or NONE
+	local outside = (1 - clamp((hall - 0.4) / 0.5, 0, 1)) * (1 - under) -- a roof over the hall
+	for _, name in { "rain", "gusts", "wind", "river", "fields", "crickets", "drips" } do
+		mix[name] = toward(mix[name] or 0, land[name] or 0, dt, 2.5)
+	end
+	local rain = math.max(mix.rain, clamp(weather * 1.5 - 0.35, 0, 1.15)) * outside
+	-- in Lou's hall it rains on a roof far above
+	rainRoof.level(0.16 * rain * (1 - 0.3 * carried) + 0.035 * ear.hall, 0.8)
+	rainGround.level(0.2 * rain, 0.8)
+	river.level(math.max(mix.river, 0.2 * boat) * outside, 1)
+	hull.level(0.12 * boat * (0.4 + 0.6 * visual), 1)
+	local evening = (1 - s) * (1 - rain)
+	fields.level(mix.fields * outside * evening, 1)
+	crickets.level(mix.crickets * outside * evening * (1 - 0.7 * visual), 1.5)
+	gusts.level((mix.gusts * (0.5 + 1.6 * visual) + 0.1 * visual * r + 0.16 * s) * outside, 0.8)
+	wind.level(mix.wind * (0.01 + 0.045 * visual + 0.05 * math.abs(lean)) * outside, 0.8)
+	wind.pitch(0.8 + 0.22 * visual)
+
+	-- ------------------------------------------------ Lou's hall
+	hallAir.level(0.07 * big, 0.6)
+	local behind = v3(0, 0, hallAway)
+	fire.level(0.13 * hall, 0.8)
+	fire.move(STOVE + behind, 50)
+	radio.level(if hall > 0.02 then 0.12 else 0, if home then 2 else 1.2)
+	radio.move(STOVE + v3(-3, 3, 5) + behind, 90)
+	nextDrip -= dt * math.max(ear.hall * 0.5, mix.drips * (0.3 + 0.7 * o + 0.3 * open))
+	if nextDrip < 0 then
+		nextDrip = 0.7 + math.random() * 2.6
+		say("drip", at + v3(math.random() * 24 - 12, -4, math.random() * 24 - 12), 0.8)
+	end
+	if ear.hall > 0.6 then
+		nextBang -= dt
+		if nextBang < 0 then
+			nextBang = 16 + math.random() * 22
+			say("hall_bang", v3(-26, 12, 30 - math.random() * 60), 0.6)
+		end
+	end
+
+	-- ------------------------------------------------ the last seconds before a place
+	if phase == "road" and leg and visual > 0.3 and not arriving then
+		local rest = (leg.seconds * DRIVE - now.dist) / DRIVE
+		if rest > 0 and rest < 2.2 then
+			arriving = true
+			say("arrive_brake")
+		end
+	end
+
+	-- ------------------------------------------------ one long note under a danger
+	danger = toward(danger, if now.danger and phase == "road" then 1 elseif phase == "caught" then 0.8 else 0, dt, 1.5)
+	bed.level(0.15 * danger, 1.6)
+
+	kids(say, dt, now, c + 0.5 * open * o)
+	walk(say, dt, land, hall > 0.5)
+end
+
+function Trip.start(cough: boolean?)
+	Trip.title = false
+	engine, engineAt = 1, clock + (if cough then 0.9 else 0)
+end
+-- the storm carries the bus: 0 to 1
+function Trip.away(k: number)
+	carried = k
+end
+-- a roof over the bus for so long
+function Trip.cover(seconds: number)
+	covered = clock + seconds
+end
+-- the bus hits something: windows and cups feel it
+function Trip.shake(k: number)
+	shake = math.max(shake, k)
+end
+
+-- numbers for the test
+function Trip.state(): { [string]: number }
+	return {
+		cabin = ear.cabin,
+		roof = ear.roof,
+		hall = ear.hall,
+		door = ear.door,
+		turn = box.turn,
+		gear = box.gear,
+		engine = engine,
+		speed = visual,
+		storm = weather,
+		danger = danger,
+		boat = boat,
+	}
+end
+
+return Trip
