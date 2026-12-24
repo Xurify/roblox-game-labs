@@ -11,6 +11,7 @@ Labels as in `docs/DECISIONS.md`. **Guess** = nobody has tested it with players.
 | Every wheel hops by itself over the stones, and a foot of rubber under it gets fat when it comes down | A turning mesh cannot be squashed upright without shearing it, so the squash is its own piece that does not turn | limit of the engine |
 | Rivets, three sewn-on pieces of raincoat, a petrol cap on the right at `FILLER` | Whoever waits at the door has this wall in front of the nose | our own pictures of real play |
 | The back of the bus is squarer than the nose (corner 1.7 instead of 4.2) and 0.25 longer | The cocoa machine stands in that corner and poked through the wall, across the tail lamps. The hull has to hold what the plan puts inside | our own pictures |
+| The haze in front of the headlights is off while the camera is in the bus; the light on the ground stays | From the driver's seat one looks along it, and it showed two hard edges on every road | tested: lights switched off one by one in the demo |
 | Bus.step runs `inside:drive` and `inside:step`; the old straps, bell and needles are gone | Before, every frame of the joined game stopped at `inside.fire` | error in the log |
 
 ## The river
@@ -27,3 +28,12 @@ Labels as in `docs/DECISIONS.md`. **Guess** = nobody has tested it with players.
 ## Sounds that are asked for
 `water_ford` wheels go into the ford, `water_float` one bead of the life belt swells, `water_lap` a small wave against the side,
 `water_puddle` a wheel in a puddle.
+
+## Limits found
+- One mesh of foam may hold about 35 round lumps (320 triangles each). With 54 the engine said "Normal count above limit", `build()` gave nil, and there was no foam at all without a red line. Look for `mesh build failed` in the log.
+- `Water:step` costs 0.12 to 0.17 ms a frame on this machine (`scripts/demo.sh Water`, last line).
+
+## Weak
+- From the driver's seat the giant is hardly seen; from the side windows and from above it is clear.
+- The bus's own shadow on the water is a hard dark blue wedge.
+- The puddles on the hill still look a little like paint.
