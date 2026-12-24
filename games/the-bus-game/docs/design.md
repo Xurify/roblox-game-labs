@@ -125,6 +125,7 @@ Trip after trip in the same small town, and after every storm the water stands h
 **Why again:** how far you got, `Trip 12`. The photographs. What the town looks like next. The part under the sheet. Kids you brought home often give your animal something to wear, and your friends see it on you.
 
 ## The first trip, without a word
+**Shorter since 2026-12-23, see `polish.md`:** about 3:00, without tree and storm wave; both come in trip 2. What follows is the older, longer one until `Sample.luau` is changed after joining.
 Bus in the workshop, engine on, one button. Ten seconds later a **small shelter in the rain. A hare and a moth are waiting.** They live in **Lantern House**, a home for many kids with a light in every window and an old mole at the door. As the door closes, a third one squeezes in: another hare, with the card ONE NORMAL HARE and a duckling waving in the photo. So after one minute everybody has seen a mirror that glows, two of the same hare, a plop and a hop. The card leads to the duckling under a tree. Then the school with four honest kids, one tree, a short storm, one home, Lantern House, ticket with a photograph.
 First job within 10 s, first kid on board within 30 s, the first alien boxed by 1:30 in 80 % of first trips.
 
