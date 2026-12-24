@@ -329,7 +329,7 @@ local function hear(topic: string, data: any)
 		end
 		local b = bots[data.user]
 		if b then
-			b.bot.at = BusPlan.IN
+			b.bot.at = if data.how == "back" then BusPlan.BACK_LOCK.Position - Vector3.new(0, 0, 3) else BusPlan.IN
 			b.bot.path = {}
 		end
 	end

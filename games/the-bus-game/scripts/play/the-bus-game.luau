@@ -98,6 +98,13 @@ return function(Lab)
 		end
 		task.wait(0.8)
 	end
+	-- the first seconds after the button, one picture after the other
+	if OPTIONS.start then
+		for i = 1, 8 do
+			Lab.shot("start" .. i)
+			task.wait(0.3)
+		end
+	end
 	Lab.log("PLAYING", Ride.playing, "free", Hands.isFree())
 	if OPTIONS.trip then
 		ask:FireServer("test", "trip", OPTIONS.trip)
@@ -294,6 +301,26 @@ return function(Lab)
 				if off[id] == 10 then
 					Lab.log("LOST kid", id, "seat", f.seat, "is at", tostring(at), "want", tostring(f.want))
 					shot("lost-" .. id)
+				end
+			end
+		end
+	end)
+	-- the end of a trip: a picture every 2 s from far off until the bus stands in the garage
+	task.spawn(function()
+		local n, stood_ = 0, 0
+		while stood_ < 4 do
+			task.wait(2)
+			local s = Ride.now()
+			local leg = s.plan and s.state and s.plan.legs[s.state.leg]
+			if leg and leg.stop.kind == "workshop" then
+				local left = leg.seconds * BusPlan.DRIVE - (s.dist or 0)
+				if s.phase == "workshop" then
+					stood_ += 1
+				end
+				if s.phase == "workshop" or left < 1300 then
+					n += 1
+					Lab.shot(string.format("home%02d", n))
+					Lab.log("HOME", n, string.format("left %.0f speed %.0f", left, s.speed or 0), s.phase)
 				end
 			end
 		end
@@ -580,7 +607,15 @@ return function(Lab)
 				if candyStep == 0 or candyStep == 1 then
 					if s.item == "candy" then
 						candyStep, candyAt = 2, os.clock()
-						Lab.log("CANDY_TAKEN", "phase", s.phase, "speed", string.format("%.1f", s.speed or 0), "left", s.state.candy)
+						Lab.log(
+							"CANDY_TAKEN",
+							"phase",
+							s.phase,
+							"speed",
+							string.format("%.1f", s.speed or 0),
+							"left",
+							s.state.candy
+						)
 					else
 						candyStep = 1
 						if path(Vector3.new(2.4, 0, -18.8), 2.4) then
@@ -730,6 +765,41 @@ return function(Lab)
 		end)
 	end
 	local lastPhase
+	-- how each stop comes nearer: pictures at the same distances every time
+	if OPTIONS.ahead then
+		task.spawn(function()
+			while true do
+				task.wait()
+				local s = Ride.now()
+				local l = s.plan and s.plan.legs[s.state.leg]
+				if s.phase == "road" and l then
+					local left = l.seconds * BusPlan.DRIVE - s.dist
+					for _, d in { 600, 450, 350, 250, 150 } do
+						if left < d and left > d - 60 then
+							shot("ahead" .. s.state.leg .. "-" .. d)
+						end
+					end
+				end
+			end
+		end)
+	end
+	-- the horn, on the road and at a stop
+	if OPTIONS.horn then
+		task.spawn(function()
+			local at = {}
+			while true do
+				task.wait(0.3)
+				local s = Ride.now()
+				local key = tostring(s.phase) .. s.state.leg
+				if Hands.driving and not at[key] and (s.phase == "stop" or s.phase == "road" and s.dist > 120) then
+					at[key] = true
+					print("LAB_CMD key F 0.07")
+					Lab.log("HONK", key)
+					task.delay(0.5, shot, "honk-" .. key)
+				end
+			end
+		end)
+	end
 	while os.clock() - began < Lab.cfg.seconds - 30 and trips < (OPTIONS.trips or 1) do
 		task.wait()
 		local s = Ride.now()
@@ -872,6 +942,27 @@ return function(Lab)
 	free()
 	task.wait(2)
 	Lab.shot("ticket")
+	if OPTIONS.review then
+		task.wait(5)
+		Lab.shot("review")
+		local close = gui:FindFirstChild("Close", true)
+		local cam_ = workspace.CurrentCamera
+		Lab.log(
+			"REVIEW mouse",
+			tostring(game:GetService("UserInputService").MouseBehavior),
+			"close",
+			close and tostring(close.AbsoluteSize),
+			"at",
+			close and tostring(close.AbsolutePosition),
+			"screen",
+			tostring(cam_.ViewportSize)
+		)
+		for _, p in gui:GetDescendants() do
+			if p.Name == "Photo" and p:IsA("GuiObject") then
+				Lab.log("REVIEW photo", tostring(p.AbsolutePosition), tostring(p.AbsoluteSize))
+			end
+		end
+	end
 	Lab.log("PLAYED trips", trips, "seconds", os.clock() - began, "longest quiet", quiet, "phase", Ride.now().phase)
 	task.wait(1)
 end

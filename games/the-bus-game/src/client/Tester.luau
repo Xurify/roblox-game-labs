@@ -172,7 +172,8 @@ function Tester.open(send: (string, any?) -> ())
 	end
 	local modal = button(panel, "Modal", -100, -100, 1, function() end)
 	modal.Text = ""
-	button(gui, "T", 12, 10, 36, toggle)
+	-- at the right edge, clear of the gauges
+	button(gui, "T", 0, 0, 36, toggle).Position = UDim2.new(1, -44, 0.5, -18)
 	UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.F2 then
 			toggle()

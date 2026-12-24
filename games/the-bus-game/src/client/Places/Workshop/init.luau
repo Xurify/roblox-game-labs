@@ -28,6 +28,7 @@ local Mesh = require(Client.Kit.Mesh)
 local Craft = require(Places.Kit.Craft)
 local Live = require(Places.Kit.Live)
 local Solid = require(Client.Solid)
+local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
 local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 local Hall = require(script.Hall)
 local Front = require(script.Front)
@@ -625,7 +626,15 @@ function Shop.behind(self: any, k: number)
 		p.CFrame = self.model:GetPivot() * cf(0, F + 25.95, Hall.Z1 + 0.2) * ang(-1.42 * (1 - k), 0, 0) * off(p)
 	end
 end
+-- the bus stands before it: up it goes
+function Shop.lift(self: any, seconds: number?)
+	if not self.lifts and self.shut > 0 then
+		self.lifts = { t = 0, long = (seconds or 1.7) * 0.92 }
+		self.kit.sound("places_hatch_chain", self.model:GetPivot() * v3(0, 20, Hall.Z1))
+	end
+end
 function Shop.fall(self: any)
+	self.lifts = nil
 	self.drop = { a = 1 - self.shut, v = 0 }
 	self.kit.sound("places_hatch_chain", v3(0, 24, Hall.Z1))
 end
@@ -765,7 +774,7 @@ end
 
 --[[ The hall stands across the road, so the road has to know it: nothing of the landscape may stand in here, whether the bus
 waits, drives out or comes home. And the hatch behind the bus: open while it comes home, shut as soon as it stands. ]]
-function Shop.ground(self: any)
+function Shop.ground(self: any, dt: number)
 	local kit: any = self.kit
 	local road: any, state: any, plan: any = kit.road, nil, nil
 	if kit.state ~= nil and kit.plan ~= nil then
@@ -791,6 +800,8 @@ function Shop.ground(self: any)
 			if self.open.pay ~= pay or self.open.easy == pay then
 				self:roads(not pay, pay)
 			end
+		elseif self.homeAt then
+			dist = (self.homeAt :: any)()
 		elseif state.leg <= 1 then
 			dist = 0
 		else
@@ -799,8 +810,17 @@ function Shop.ground(self: any)
 	end
 	(road :: any):hold("hall", dist, Shop.BOX, F - 0.12)
 	local home = dist ~= nil and state.phase ~= "workshop" and state.leg > 1
-	if home and self.shut > 0 and not self.drop then
-		self:behind(0)
+	if home and not self.drop then
+		if dist and road and plan and state.leg == #plan.legs and dist - road.distance < Tune.GATE - 4 then
+			self:lift(0.6) -- whoever joins just now did not hear about it
+		end
+		local up = self.lifts
+		if up then
+			up.t += dt
+			self.shut = 1 - smooth(up.t / up.long)
+		end
+		-- every picture: the hall has just been rolled, and that puts the gate back to where it was at first
+		self:behind(self.shut)
 	elseif state.phase == "workshop" and self.shut < 1 and not self.drop then
 		self:fall()
 	end
@@ -813,7 +833,7 @@ function Shop.step(self: any, dt: number)
 	local t = self.t
 	local live = self.live
 	live:step(dt)
-	self:ground()
+	self:ground(dt)
 	local base: CFrame = self.model:GetPivot()
 	-- how dark it is outside. In here the lamps always burn, in the evening sun a little less
 	if math.abs(live.dusk - self.dusk) > 0.01 then

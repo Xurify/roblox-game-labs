@@ -1,7 +1,7 @@
 --!strict
 --[[ Trip: what comes after a trip.
   Trip.build(parent)
-  Trip.ticket(data, done, me)    the shift report on its clipboard. It swings in beside you and never stops you
+  Trip.ticket(data, done, me)    the shift report on its clipboard. It swings in beside you, never stops you and stays until Close
   Trip.over(data, done)          the run is over: one button
   Trip.hide()  Trip.isOpen()     isOpen: only when the mouse belongs to it
 data = "ticket" and "over" of docs/contract.md. me = { user, animal, stripe, kids?, photo? } ]]
@@ -29,6 +29,11 @@ local run = 0
 
 local GREEN, GREY, BLUE = Color3.fromHex("2C7A5C"), Color3.fromHex("6A5A52"), Color3.fromHex("2A4BA0")
 
+-- how high a button has to be on this screen, units: at least 58 pixels under a thumb
+local LEAST = 0.44
+local function thumb(w: number, h: number, usual: number): number
+	return math.max(usual, 58 / Set.fit(w, h, LEAST))
+end
 function Trip.build(p: Instance)
 	parent = p
 end
@@ -97,6 +102,28 @@ local function rule(f: Frame, y: number, thick: number, colour: Color3)
 	l.ZIndex = 3
 	l.Rotation = -0.3
 	l.Parent = f
+end
+-- On a phone: one wide flat sheet, so that every letter is at least 22 pixels high. 900 x 440
+local function sheet(f: Frame): Frame
+	local b = Set.frame(f, "Board", 900, 440, 450, 220, 3)
+	for i, colour in { Color3.fromHex("2A2145"), Color3.fromHex("FFF6E0") } do
+		local s = Instance.new("Frame")
+		s.Name = "Paper"
+		s.BorderSizePixel = 0
+		s.BackgroundColor3 = colour
+		s.Position = UDim2.fromOffset((i - 1) * 6, (i - 1) * 6)
+		s.Size = UDim2.new(1, (1 - i) * 12, 1, (1 - i) * 12)
+		s.ZIndex = i
+		s.Parent = b
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 24 - i * 3)
+		c.Parent = s
+	end
+	return b
+end
+local function line(f: Frame, y: number, text: string): TextLabel
+	Set.text(f, text, 32, Look.INK, 606 + 90, y, 180, 44, { font = Look.CALM, left = true })
+	return Set.text(f, "", 42, Look.INK, 862 - 60, y - 1, 120, 50, { right = true })
 end
 -- "Kids home ........ 4 of 4"
 -- The dots start at one place in every row: how wide a word is, is only known once its letters are there.
@@ -206,21 +233,47 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	local d: Desk.Desk
 	d = Desk.open(parent, {
 		name = "Report",
-		w = if star then 900 else 640,
-		h = 720,
-		x = if small then 0.3 else 0.27,
+		w = if star or small then 900 else 640,
+		h = if small then 440 else 720,
+		x = if small then 0.5 else 0.27,
 		y = 0.5,
 		from = "left",
-		turn = -1.6,
+		turn = if small then 0 else -1.6,
 		still = true,
 		speed = 8,
-		least = 0.44,
+		least = if small then 1 else LEAST,
 	})
 	open = d
 	local f = d.frame
-	local b = board(f, 310, 356)
+	local b = if small then sheet(f) else board(f, 310, 356)
+	-- low on the board, clear of the photographs, and never lower than a thumb needs
+	local tall = if small then 58 / Set.fit(900, 440, 1) else thumb(if star then 900 else 640, 720, 72)
+	local px, py = if small then 734 else 310, if small then 414 - tall / 2 else 724 - tall / 2
+	local put = Desk.plate(f, Words.get("set_close"), px, py, 240, tall, function()
+		if run == now and d.open then
+			open = nil
+			d.close("left")
+			Move.sound("signs_away", 0.5)
+			done()
+		end
+	end)
+	put.Name = "Close"
 	local title = Words.get("ui_rep_title")
-	if title ~= "" then
+	if small then
+		Set.text(
+			b,
+			Words.get("ui_trip_done", { n = data.trip }),
+			56,
+			Color3.fromHex("20345A"),
+			136 + 170,
+			52,
+			340,
+			64,
+			{
+				left = true,
+			}
+		)
+	elseif title ~= "" then
 		Set.text(b, title, 54, Color3.fromHex("20345A"), 72 + 170, 132, 340, 60, { left = true })
 		Set.text(b, Words.get("ui_trip_done", { n = data.trip }), 34, Look.CORAL, 544 - 90, 138, 180, 40, {
 			right = true,
@@ -240,7 +293,9 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 			}
 		)
 	end
-	rule(b, 168, 3.4, Color3.fromHex("20345A"))
+	if not small then
+		rule(b, 168, 3.4, Color3.fromHex("20345A"))
+	end
 	-- the photographs: one row up to eight, then two
 	local rows = if #shots > 8 then 2 else 1
 	local per = math.max(1, math.ceil(#shots / rows))
@@ -250,17 +305,30 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 		local r, c = (i - 1) // per, (i - 1) % per
 		local inRow = math.min(per, #shots - r * per)
 		local x = 308 + (c - (inRow - 1) / 2) * math.min(w + 7, 474 / per)
-		photos[i] = polaroid(b, s, x + 2, if rows == 2 then 212 + r * 74 else 250, w)
+		if small then
+			local wide = math.min(if rows == 2 then 66 else 108, 536 / per - 5)
+			local left = 40 + wide / 2 + c * math.min(wide + 9, 536 / per)
+			photos[i] = polaroid(b, s, left, if rows == 2 then 132 + r * 92 else 162, wide)
+		else
+			photos[i] = polaroid(b, s, x + 2, if rows == 2 then 212 + r * 74 else 250, w)
+		end
 	end
-	local kids = row(b, 352, Words.get("ui_trip_home"), 276)
-	local box = row(b, 396, Words.get("ui_rep_aliens"), 276)
 	local coinLabel = Words.get("ui_trip_coins")
-	local coins = row(b, 440, coinLabel, 276)
+	local kids: TextLabel, box: TextLabel, coins: TextLabel
+	if small then
+		kids = line(b, 112, Words.get("ui_trip_home"))
+		box = line(b, 176, Words.get("ui_rep_aliens"))
+		coins = line(b, 240, coinLabel)
+	else
+		kids = row(b, 352, Words.get("ui_trip_home"), 276)
+		box = row(b, 396, Words.get("ui_rep_aliens"), 276)
+		coins = row(b, 440, coinLabel, 276)
+	end
 	if coinLabel == "" then
-		Set.image(b, "coin", 88, 440, 3, 0.72)
+		Set.image(b, "coin", if small then 626 else 88, if small then 240 else 440, 3, if small then 0.9 else 0.72)
 	end
 	-- the word
-	local word = Set.frame(b, "Word", 212, 108, 458, 396, 6)
+	local word = Set.frame(b, "Word", 212, 108, if small then 400 else 458, if small then 338 else 396, 6)
 	word.Rotation = -9
 	word.Visible = false
 	Set.image(word, "stampframe", 106, 54, 1, 1.04, Look.CORAL)
@@ -270,8 +338,18 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	local paper: Frame? = nil
 	if star then
 		local who = me.crew[star.user] or { animal = me.animal, stripe = me.stripe }
-		local p = Drawing.put(f, who.animal, who.stripe, star.what, "", 430, 520, 1)
-		Move.scale(p, 0.92)
+		local p = Drawing.put(
+			f,
+			who.animal,
+			who.stripe,
+			star.what,
+			"",
+			if small then 150 else 430,
+			if small then 326 else 520,
+			if small then 5 else 1
+		)
+		Move.scale(p, if small then 0.52 else 0.92)
+		p.Visible = not small
 		p.Rotation = 2
 		paper = p
 	end
@@ -325,18 +403,18 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 					return false
 				end
 				local x = k:step(dt)
-				p.Position = UDim2.fromOffset(430 + 322 * x, 520 - 10 * x)
-				p.Rotation = 2 + 5 * x
+				if small then
+					-- there is no room beside the sheet: it lies on it
+					p.Visible = true
+					p.Rotation = 14 - 18 * x
+				else
+					p.Position = UDim2.fromOffset(430 + 322 * x, 520 - 10 * x)
+					p.Rotation = 2 + 5 * x
+				end
 				return not Move.rests(k)
 			end)
 		end
-		Move.wait(9)
-		if still() then
-			open = nil
-			d.close("left")
-			Move.sound("signs_away", 0.5)
-			done()
-		end
+		-- it stays until you put it away, or until the bus drives out of the gate: nobody reads a report that leaves by itself
 	end)
 end
 
@@ -345,6 +423,7 @@ function Trip.over(data: any, done: (string) -> ())
 	mine = true
 	run += 1
 	local now = run
+	local small = Set.small()
 	local d: Desk.Desk
 	local gone = false
 	local born = os.clock()
@@ -360,31 +439,43 @@ function Trip.over(data: any, done: (string) -> ())
 	end
 	d = Desk.open(parent, {
 		name = "Over",
-		w = 660,
-		h = 800,
+		w = if small then 900 else 660,
+		h = if small then 440 else 800,
 		y = 0.5,
 		from = "above",
-		turn = 1.2,
+		turn = if small then 0 else 1.2,
 		speed = 8,
-		least = 0.44,
+		least = if small then 1 else LEAST,
 		key = go,
 	})
 	open = d
-	local b = board(d.frame, 330, 356)
+	local b = if small then sheet(d.frame) else board(d.frame, 330, 356)
 	Set.text(
 		b,
 		Words.get(if data.why == "fired" then "ui_fired_title" else "ui_run_over"),
-		60,
+		if small then 50 else 60,
 		Color3.fromHex("20345A"),
-		308,
-		136,
-		470,
+		if small then 346 else 308, -- beside the buttons of Roblox
+		if small then 58 else 136,
+		if small then 420 else 470,
 		66,
-		{}
+		{ left = small }
 	)
-	rule(b, 176, 3.4, Color3.fromHex("20345A"))
+	if not small then
+		rule(b, 176, 3.4, Color3.fromHex("20345A"))
+	end
 	-- how far: the largest thing on the sheet
-	local n = Set.text(b, Words.get("ui_run_reached", { n = data.trip }), 116, Look.INK, 308, 254, 460, 130, {})
+	local n = Set.text(
+		b,
+		Words.get("ui_run_reached", { n = data.trip }),
+		116,
+		Look.INK,
+		if small then 280 else 308,
+		if small then 176 else 254,
+		460,
+		130,
+		{ left = small }
+	)
 	n.Visible = false
 	-- why it ended: printed, in the darkest ink there is
 	Set.text(
@@ -397,17 +488,26 @@ function Trip.over(data: any, done: (string) -> ())
 		),
 		32,
 		Look.INK,
-		308,
-		352,
-		430,
+		if small then 300 else 308,
+		if small then 296 else 352,
+		if small then 500 else 430,
 		76,
-		{ font = Look.CALM, line = 1 }
+		{ font = Look.CALM, line = 1, left = small }
 	)
-	rule(b, 408, 1.6, GREY)
-	local kids = row(b, 448, Words.get("ui_trip_home"), 472, 31)
-	local coins = row(b, 504, Words.get("ui_trip_coins"), 472, 31)
+	local kids: TextLabel, coins: TextLabel
+	if small then
+		kids = line(b, 112, Words.get("ui_trip_home"))
+		coins = line(b, 176, Words.get("ui_trip_coins"))
+		if Words.get("ui_trip_coins") == "" then
+			Set.image(b, "coin", 626, 176, 3, 0.9)
+		end
+	else
+		rule(b, 408, 1.6, GREY)
+		kids = row(b, 448, Words.get("ui_trip_home"), 472, 31)
+		coins = row(b, 504, Words.get("ui_trip_coins"), 472, 31)
+	end
 	kids.Text, coins.Text = "0", "0"
-	local best = Set.frame(b, "Best", 300, 100, 308, 590, 6)
+	local best = Set.frame(b, "Best", 300, 100, if small then 190 else 308, if small then 370 else 590, 6)
 	best.Rotation = -5
 	best.Visible = false
 	Set.nine(best, "stampframe", 150, 50, 300, 92, 24, 1).ImageColor3 = if data.isBest then Look.CORAL else BLUE
@@ -422,7 +522,17 @@ function Trip.over(data: any, done: (string) -> ())
 		44,
 		{ z = 2 }
 	)
-	local button = Desk.plate(d.frame, Words.get("ui_run_shop"), 330, 730, 320, 96, go, "E")
+	local tall = if small then 58 / Set.fit(900, 440, 1) else thumb(660, 800, 96)
+	local button = Desk.plate(
+		d.frame,
+		Words.get("ui_run_shop"),
+		if small then 714 else 330,
+		if small then 414 - tall / 2 else 778 - tall / 2,
+		if small then 280 else 320,
+		tall,
+		go,
+		"E"
+	)
 	button.Name = "Go"
 	Desk.first(button)
 	task.spawn(function()

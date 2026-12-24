@@ -221,6 +221,7 @@ Tune.CALLS_AFTER = 20 -- seconds from the angry face at the door to the phone
 Tune.CALLS_WARN, Tune.CALLS_FINE = 3, 30
 Tune.CALLS_FIRED = 5
 Tune.SIT = 0.6 -- courage a second for whoever sits down
+Tune.REST = 25 -- a kid that just got something lets the others ask first
 Tune.HOT = 0.2 -- how often a kid in a warm place is too hot
 Tune.AIR = 25 -- so long an open window is pleasant, then the row gets cold
 Tune.PATIENCE = 45 -- only after so long the bus calls by itself. The storm is what makes you hurry
@@ -228,6 +229,12 @@ Tune.CARD = 4 -- it holds up its card so long, then it hurries in
 Tune.CARD_GAP = 1.6 -- between two that hurry in
 Tune.SHUT = 1.2 -- all inside: the door shuts promptly once everyone is aboard
 Tune.HORN = 3
+Tune.HORN_AGAIN = 0.8 -- seconds between two blasts
+Tune.HORN_REACH = 6 -- studs from the wheel, while nobody drives
+-- home: the bus stops so far before its place in the hall. The gate swings out 26 studs, the nose of the bus is 24 before its middle
+Tune.GATE = 96
+Tune.GATE_OPENS = 1.7
+Tune.GATE_SPEED = 26
 Tune.BREAK = 90 -- at Lou's, only when somebody on board is a stranger
 
 -- ---------------------------------------------------------------- driving

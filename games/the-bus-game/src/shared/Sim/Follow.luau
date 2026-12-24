@@ -398,8 +398,10 @@ function after.fuel(state, d)
 		state.work.done = 1
 	end
 end
-function after.horn(state)
-	state.hurry = nil
+function after.horn(state, d)
+	if d.seconds > 0 then
+		state.hurry = nil
+	end
 end
 
 function Follow.hear(state: any, topic: string, data: any)

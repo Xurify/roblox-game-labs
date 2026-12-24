@@ -407,7 +407,10 @@ local function fits(self: Road, scene: Scene, item: Item): boolean
 					return false
 				end
 				-- Keep the road under the hall floor without creating a steep cliff at the yard boundary.
-				local drop = math.min(high + 0.02, 0.14)
+				-- What lies wholly inside goes all the way down: it stuck out of the planks
+				local z = scene.path:stand(h.s):PointToObjectSpace(item.map.Position).Z
+				local within = z > h.box.Min.Y + 34 and z < h.box.Max.Y - 34
+				local drop = if within then high + 0.05 else math.min(high + 0.02, 0.14)
 				item.base = CFrame.new(0, -drop, 0) * item.base
 				item.map = item.base * item.offset
 			end

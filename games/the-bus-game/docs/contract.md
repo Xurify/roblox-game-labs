@@ -91,7 +91,7 @@ The server runs `Sim/Trip`, a pure state machine: `step(dt)` and `act(player, to
 
 **A petrol station (B)** was built another way: see "Part B, as built".
 
-**A stop, second by second.** 8 s before: `soon`, clients build the place. 5 s before: kids who live there stand up and walk to the door (`up`); who sleeps has to be woken. 0: bus stands, `phase`, door opens in 0.6 s. The kids get off one per second, the family waves. Waiting kids: three on the card spots, each hurries in after 4 s or when waved in, the next one moves up. Nothing left to do: with everybody inside the door shuts after 2 s. The driver may press the horn at any time: 3 s, then `rope` for whoever is outside. By itself the horn comes 3 s before `stop.seconds` are over.
+**A stop, second by second.** 8 s before: `soon`, clients build the place. 5 s before: kids who live there stand up and walk to the door (`up`); who sleeps has to be woken. 0: bus stands, `phase`, door opens in 0.6 s. The kids get off one per second, the family waves. Waiting kids: three on the card spots, each hurries in after 4 s or when waved in, the next one moves up. Nothing left to do: with everybody inside the door shuts after 2 s. The driver may press the horn at any time. If a friend is outside, the door stays open for 3 s, then it shuts, and `rope` tells who runs after the bus. By itself the horn comes 3 s before `stop.seconds` are over.
 **Kids left over** on the pavement run in when the horn sounds. Nobody is ever left at the school. **Kids whose street is not on the route today** sleep at Lantern House; that counts as home.
 
 **First trip of somebody new:** `Sample.plan()`, about 3:00, without tree and storm wave: shelter, a duckling pulled in, school, Lantern House where the snow fox has to be carried to its door. One alien. `Sample.show()` is the older, longer one with one of everything, for demos and tests.
@@ -222,9 +222,10 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `log` | `id, by` | a new page in the log book |
 | `mode` | `to: Water, pull: "now" "done"` | `now` = somebody should pull the lever; `done` = it changes, 6 s |
 | `caught` | `on, need, done, left` | |
-| `horn` | `seconds` | |
+| `horn` | `seconds, by` | 0: only the sound. Above 0: the bus leaves in so many seconds and somebody is still outside |
+| `gate` | `seconds` | the bus stands before the shut gate of the garage, it goes up in so many seconds |
 | `hurry` | `seconds` | the bus honks by itself in so many seconds |
-| `rope` | `user, from, how: "door" "back"` | flies in |
+| `rope` | `user, from, how: "back"` | runs along the bus and comes in at the back (`Crew/Chase`) |
 | `wheel` | `user?` | |
 | `crew` | `list: { Member }` | somebody came, went, chose |
 | `point` | `user, at` | |
@@ -260,7 +261,7 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `lamp:<n>` 3 s, `mess:<id>` 1.5 s with mop, `leak:<n>` 1 s with cork | hold | 5 |
 | `window:<n>`, `curtain:<n>`, `switch`, `bell` | use | 5 |
 | `lever` | hold 1 s | 5 |
-| `horn` | use, at the wheel | |
+| `horn` | use, at the wheel, in every phase | once every 0.8 s |
 | `work:1`, `work:2` | hold, at the trouble. Alone 20 s, both 10 s | 5 |
 | `free:<user>` | use: pull a friend out of the slime | 6 |
 | `up:<user>` (A) | hold 3 s: open the hood of somebody who is curled up | 5 |

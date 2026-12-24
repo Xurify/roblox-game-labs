@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Two players in the hidden lab: friends.sh 2 <seconds> <fresh outdir> [trip|cases|late|late-stop|late-wave].
+# Two players in the hidden lab: friends.sh 2 <seconds> <fresh outdir> [trip|cases|late|late-stop|late-wave|miss].
 set -eu
 export PATH="$HOME/.rokit/bin:$PATH"
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -21,6 +21,9 @@ case "${4:-1}" in
 		sed "s/^local TRIP = 1$/local TRIP = $trip/" "$here/scripts/friends/Auto.client.luau" >"$copy/src/client/Auto.client.luau"
 		sed "s/\"late\"/\"$4\"/" "$here/scripts/friends/Arrival.server.luau" >"$copy/src/server/Arrival.server.luau"
 		extra+=(--stagger)
+		;;
+	miss)
+		sed "s/^local MISS = false/local MISS = true/" "$here/scripts/friends/Auto.client.luau" >"$copy/src/client/Auto.client.luau"
 		;;
 	cases|drop-curled|drop-sleeper)
 		cp "$here/scripts/friends/Auto.client.luau" "$here/scripts/friends/Cases.luau" "$copy/src/client/"

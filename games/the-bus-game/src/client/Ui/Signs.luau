@@ -31,6 +31,7 @@ local Act = require(script.Parent.Act)
 local Board = require(script.Parent.Board)
 local Card = require(script.Parent.Card)
 local Coat = require(script.Parent.Coat)
+local Dash = require(script.Parent.Dash)
 local Desk = require(script.Parent.Desk)
 local Drawing = require(script.Parent.Drawing)
 local Goods = require(script.Parent.Goods)
@@ -128,6 +129,7 @@ local function gui(): ScreenGui
 	Sense.build(g)
 	Talk.build(g)
 	Card.build(g)
+	Dash.build(g)
 	Storm.build(g)
 	Trip.build(g)
 	Coat.build(g)
@@ -325,7 +327,7 @@ function Signs.book(_: Signs)
 end
 function Signs.caught(_: Signs, left: number?, need: number?, done: number?)
 	-- the run is over: the clock has nothing to say any more
-	Storm.set(if Trip.isOpen() then nil else left, need or 0, done or 0)
+	Dash.caught(if Trip.isOpen() then nil else left, need or 0, done or 0)
 end
 -- me and the coats of the others
 local function now_(self: Signs): any
@@ -355,7 +357,7 @@ function Signs.ticket(self: Signs, data: any, done: (() -> ())?)
 	end
 end
 function Signs.over(_: Signs, data: any, done: (string) -> ())
-	Storm.set(nil, 0, 0)
+	Dash.caught(nil, 0, 0)
 	Talk.clear()
 	Trip.over(data, done)
 end
@@ -425,8 +427,12 @@ end
 function Signs.coins(self: Signs, n: number, show: boolean)
 	Trip.coins(self.gui, n, show)
 end
-function Signs.record(_: Signs, n: number, stays: boolean?)
-	Sense.record(n, stays)
+function Signs.record(_: Signs, n: number, _: boolean?)
+	Dash.calls(n)
+end
+-- the horn was found: its key need not be shown again
+function Signs.horn(_: Signs)
+	Dash.honked()
 end
 function Signs.job(_: Signs, job: string, item: string?): (string, string)
 	return Jobs.of(job, item)
@@ -449,6 +455,32 @@ function Signs.hide(_: Signs, what: string)
 	end
 end
 
+-- how many kids there are to bring home on this trip. Nobody waits for you under the tree of a kid whose card you do not have
+function Signs.kids(self: Signs, state: any): number
+	local read: any = self.kit.plan
+	local plan: any = if read then (read :: any)() else nil
+	if not plan or not plan.legs then
+		return 0
+	end
+	local n = 0
+	for _, list in Route.belongs(plan) do
+		n += #list
+	end
+	for _, leg in plan.legs do
+		local s = leg.stop
+		if s.kind == "rescue" and not table.find(state.cards, s.card) then
+			local out = true
+			for _, w in s.waiting do
+				for _, r in state.riders do
+					out = out and r.rider.id ~= w.rider.id
+				end
+				out = out and not table.find(state.home, w.rider.id)
+			end
+			n -= if out then 1 else 0
+		end
+	end
+	return math.max(n, #state.home)
+end
 function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: number? }?)
 	Move.fit()
 	dt = math.min(dt, 0.1) / Move.slow
@@ -467,9 +499,11 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 				Sense.guide(state, if plan then (plan :: any)() else nil, id)
 				Sense.urgent(state, workspace:GetServerTimeNow(), id, false)
 			end
-			Sense.purse(if state.phase == "workshop" and playing then state.coins else nil)
 		end
 		Sense.step(dt, cam, busy)
+		Dash.step(dt, state, function()
+			return self:kids(state)
+		end, Players.LocalPlayer.UserId, not busy and self.kit.me ~= nil)
 	end
 	if cam and next(papers) then
 		look(self, cam, busy or Trip.isOpen())
@@ -506,7 +540,6 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 		local leg = if p and p.legs then p.legs[state.leg or 0] else nil
 		Over.hold = state.phase ~= "road" or (leg ~= nil and leg.wave ~= nil)
 	end
-	Over.half, Over.low = Storm.half, Storm.low
 	Over.step(dt)
 	Card.step(dt)
 	Talk.step(dt)
@@ -515,7 +548,7 @@ end
 function Signs.clear(_: Signs)
 	Over.clear()
 	Card.read(nil, 1)
-	Storm.set(nil, 0, 0)
+	Dash.clear()
 	Talk.clear()
 	Sense.clear()
 end

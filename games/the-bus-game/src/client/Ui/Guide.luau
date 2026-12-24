@@ -270,6 +270,7 @@ Guide.SECONDS = {
 	urg_kid_leaving = 20,
 	urg_frozen = 25,
 	urg_complain = 14,
+	urg_leaving = 3,
 }
 local since: { [string]: number } = {}
 function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boolean?): { Alarm }
@@ -280,6 +281,15 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		since[key] = from or since[key] or now
 		local all: number = (Guide.SECONDS :: any)[id] or 20
 		table.insert(list, { id = id, at = at, k = math.clamp(1 - (now - since[key]) / all, 0, 1) })
+	end
+	-- the horn: the door stays open so long. Only who is outside has to know
+	local leaving = state.leaving
+	if leaving and now < leaving.till then
+		for _, m in state.crew do
+			if m.user == user and not m.inside then
+				add("urg_leaving", "leaving", P.DOOR.Position, leaving.till - Guide.SECONDS.urg_leaving)
+			end
+		end
 	end
 	if state.phase ~= "over" and state.phase ~= "workshop" then
 		if state.danger and state.danger.id == "fire" then

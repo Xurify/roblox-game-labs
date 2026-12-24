@@ -1,6 +1,7 @@
 --!strict
 -- Only injected into friends.rbxl. Real clients and remotes, scripted movement and actions.
 local TRIP = 1
+local MISS = false -- true: Player2 stays on the pavement at the first stop and the driver honks
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Http = game:GetService("HttpService")
@@ -60,6 +61,11 @@ tell.OnClientEvent:Connect(function(what: string, d: any)
 		task.delay(8, shot, "report-full")
 	elseif what == "phase" or what == "wave" or what == "lift" or what == "inbox" or what == "curl" then
 		task.delay(0.8, shot, what .. (d.phase or "") .. (d.leg or "") .. (d.user or ""))
+	end
+	if MISS and (what == "horn" or what == "rope") then
+		for _, after in { 0.2, 0.7, 1.2, 1.7, 2.2, 2.8, 3.4, 4.2 } do
+			task.delay(after, shot, string.format("miss-%s-%.1f", what, after))
+		end
 	end
 	if what == "pop" or what == "plop" then
 		hunt = d.id
@@ -356,6 +362,7 @@ local function help(s: any)
 	end
 end
 local worked = {}
+local stopped: number?, honked = nil, false
 while not finished do
 	task.wait(0.12)
 	if finished then
@@ -363,6 +370,26 @@ while not finished do
 	end
 	local s = Ride.now()
 	steer, slow = 0, false
+	if MISS and s.phase == "stop" and s.state.leg == 1 then
+		-- what happens to a friend who is still outside when the bus leaves, seen by both
+		stopped = stopped or os.clock()
+		if me.UserId == -1 then
+			if os.clock() - (stopped :: number) > 9 and not honked then
+				honked = true
+				stand(P.DRIVER.Position + Vector3.new(3, 0, 1))
+				ask:FireServer("wheel", true)
+				task.wait(0.5)
+				ask:FireServer("use", "horn")
+			end
+			continue
+		end
+		local r = root()
+		if r and (r.Position - Vector3.new(22, 1.5, -20)).Magnitude > 4 then
+			stand(Vector3.new(22, 0, -20))
+		end
+		Hands.look = Vector3.new(6, 3, -4)
+		continue
+	end
 	if s.phase == "trouble" and s.state.work and s.state.work.done < 1 then
 		if Hands.driving then
 			ask:FireServer("wheel", false)
