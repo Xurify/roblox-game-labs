@@ -172,11 +172,14 @@ function Storm.wave(self: any, k: number)
 end
 function Storm.caught(self: any, k: number)
 	if k > 0 and self.inside == 0 then
+		self.turn = 0
 		self.kit.sound("storm_closes", nil)
 		self.next = 1.6
 	elseif k == 0 and self.inside > 0 then
 		-- out: the ring tears in front of the bus
 		self.kit.sound("storm_tears", nil)
+		-- two pieces look alike every third of a turn, so the way back to their place behind the bus is short
+		self.turn = (self.turn + pi / 3) % (2 * pi / 3) - pi / 3
 		self.flash = 0.8
 	end
 	self.inside = k
@@ -256,6 +259,7 @@ local function clouds(self: any, dt: number)
 	local R = far + (math.min(far, 190) - far) * near
 	R += (168 - R) * self.ring
 	self.turn += dt * 0.16 * self.ring
+	local turn = self.turn * clamp(self.ring * 1.3, 0, 1)
 	-- how much of the horizon one piece covers from the middle
 	-- in front it stays open: the last strip of evening over the road is where everybody wants to go
 	local step = math.min(0.8, 2 * math.atan(160 / R) * 0.8)
@@ -263,7 +267,7 @@ local function clouds(self: any, dt: number)
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	local t: number = self.t
 	for i, w in self.walls do
-		local a = (i - 3.5) * step + self.turn + sin(t * 0.21 + i) * 0.02
+		local a = (i - 3.5) * step + turn + sin(t * 0.21 + i) * 0.02
 		local r = R + (i % 2) * 46 * (1 - self.ring) + sin(t * 0.5 + i * 2.1) * 9
 		local at = v3(sin(a) * r, -26 + sin(t * 0.33 + i * 1.3) * 7, cos(a) * r)
 		table.insert(parts, w.part)
@@ -284,7 +288,7 @@ local function clouds(self: any, dt: number)
 		q.age += dt
 		if q.wait < 0 then
 			q.wait, q.age = self.rng:NextNumber(3, 8), 0
-			local a = self.rng:NextNumber(-1.5, 1.5) * step + self.turn
+			local a = self.rng:NextNumber(-1.5, 1.5) * step + turn
 			local r = R + 14
 			q.part.CFrame = cf(sin(a) * r, self.rng:NextNumber(60, 230), cos(a) * r)
 			q.image.ImageColor3 = c(255, 224, 188):Lerp(c(206, 232, 236), near)
@@ -525,7 +529,7 @@ function Storm.step(self: any, dt: number)
 	self.t += dt
 	self.shown += (self.far - self.shown) * math.min(1, dt)
 	self.k += (self.want - self.k) * math.min(1, dt * 0.7)
-	self.ring += (self.inside - self.ring) * math.min(1, dt * (if self.inside > self.ring then 0.9 else 1.6))
+	self.ring += (self.inside - self.ring) * math.min(1, dt * (if self.inside > self.ring then 0.9 else 2.2))
 	local kit = self.kit
 	-- the glue names the light from one frame to the next; the eye needs three seconds for it
 	local light: number = Look.gloom
