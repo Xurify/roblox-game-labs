@@ -155,7 +155,7 @@ function DemoBear.new(parent: Instance, floor: CFrame): any
 			v3(1 - 0.05 * k, 1 + 0.04 * k, 1 + 0.12 * k),
 			not self.free
 		)
-		local high = max(0.2, self.up)
+		local high = max(0.4, self.up)
 		local wide = 1 + (1 - high) * 0.4
 		put(coat, floor, v3(wide, high, wide), self.free)
 		put(buttons, floor, v3(wide, high, wide), self.free)

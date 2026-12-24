@@ -860,6 +860,21 @@ return function(Folk: any)
 			P.gazeCam = P.gazeCam or not self.gaze or not self.gaze.who
 			P.flap = max(P.flap, 0.4)
 		end
+		local fell: number? = self.fell
+		if fell and fell > 0 then
+			-- on its bottom, feet in the air, first surprised, then very pleased
+			P.down += 0.42 * fell
+			P.bow += 0.3 * fell
+			P.legL, P.legR = 1.35 * fell, 1.2 * fell
+			P.L = P.L:Lerp(v3(-0.72, 0.16, 0.22), fell)
+			P.R = P.R:Lerp(v3(0.72, 0.16, 0.22), fell)
+			P.browUp, P.shut, P.frown, P.flap = 1, 0, 0, fell
+			if self.fellAt > 0.72 then
+				P.joy, P.mouth, P.open = true, "laugh", 0.7
+			else
+				P.mouth, P.open = "o", 0.6
+			end
+		end
 		local talk: number? = self.talking
 		if talk then
 			-- syllables: never two alike, with small pauses, the head nods along

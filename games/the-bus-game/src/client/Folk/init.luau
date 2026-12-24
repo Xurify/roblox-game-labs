@@ -617,7 +617,7 @@ function Folk.help(self: any, way: { Vector3 }, done: (() -> ())?, ball: any)
 			side = face
 		end
 	end
-	there[#there] = last + side * 2.05
+	there[#there] = last + side * 2.3
 	self:queue({ kind = "walk", points = there, speed = BusPlan.KID_RUN * 0.8 })
 	self:queue({ kind = "tug", ball = ball or (last + v3(0, 1.4, 0)) })
 	if done then
@@ -1114,19 +1114,31 @@ function Folk.act(self: any, dt: number)
 			Puff.bits(at + v3(0, 0.8, 0), self:colours(), 8, 5)
 		end
 	elseif kind == "cheer" then
-		-- flies back a step, arms up, two hops
+		-- flies back a step and lands on its bottom, looks, laughs, jumps up with both arms in the air
 		local u = self.at
-		if first then
-			self:start("proud", 1.5)
+		local before = u - dt
+		if u < 0.3 then
+			self.root *= cf(0, 0, dt * 3.6)
+			self.air = sin(u / 0.3 * pi) * 0.5
+		else
+			self.air = if u > 1.35 then abs(sin((u - 1.35) * pi * 2.2)) * 0.5 else 0
+		end
+		self.fell = min(1, u / 0.12) * (1 - ease((u - 1.12) / 0.2))
+		self.fellAt = u
+		if before < 0.3 and u >= 0.3 then
+			self.sq.v -= 10
+			noise("sit", self.root.Position)
+			Puff.cloud(self.root.Position + v3(0, 0.15, 0), 0.8, Color3.fromHex("F4E8D2"), Color3.fromHex("D9C3A0"), 7)
+		end
+		if before < 0.72 and u >= 0.72 then
 			self:say("giggle")
 		end
-		self.air = abs(sin(min(u, 1.0) * pi * 2)) * 0.55
-		if u < 0.22 then
-			self.root *= cf(0, 0, dt * 2.6)
+		if before < 1.2 and u >= 1.2 then
+			self:start("cheer", 1.5)
 		end
-		over = u > 1.45
+		over = u > 2.71
 		if over then
-			self.air = 0
+			self.air, self.fell = 0, nil
 		end
 	elseif kind == "turn" then
 		local now = yawOf(self.root)

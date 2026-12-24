@@ -28,7 +28,7 @@ end
 do
 	local VELVET, PALE, PINK = hex("5E5262"), hex("A08C9A"), hex("F2A3A0")
 	local E: Shape.Eyes =
-		{ x = 0.44, y = 1.0, z = -0.78, size = v3(0.52, 0.56, 0.28), turn = 0.4, iris = 0.88, tip = 0.02 }
+		{ x = 0.45, y = 1.0, z = -0.88, size = v3(0.54, 0.58, 0.28), turn = 0.34, iris = 0.88, tip = 0.02 }
 	local gown: Dress.Outfit = {
 		cloth = "plaid",
 		base = hex("A8453F"),
@@ -45,10 +45,10 @@ do
 		looks = 1,
 		rig = Big.rig({
 			eyes = E,
-			mouth = v3(0, 0.44, -1.0),
+			mouth = v3(0, 0.43, -1.13),
 			mouthTip = 0.3,
 			nose = v3(0, 0.72, -1.4),
-			brow = v3(0.44, 1.4, -0.92),
+			brow = v3(0.45, 1.42, -1.0),
 			face = 0.9,
 			dangle = {
 				curl = { parent = "head", at = cf(0.06, 1.6, 0.1), stiff = 26, damp = 3.4, gain = 1.6, side = 1 },
@@ -235,7 +235,7 @@ end
 do
 	local SKIN, PALE = hex("A3AD6B"), hex("E3DCAE")
 	local E: Shape.Eyes =
-		{ x = 0.43, y = 0.98, z = -0.7, size = v3(0.52, 0.56, 0.28), turn = 0.46, iris = 0.84, tip = 0.02 }
+		{ x = 0.42, y = 1.0, z = -0.83, size = v3(0.54, 0.58, 0.28), turn = 0.36, iris = 0.84, tip = 0.01 }
 	local overall: Dress.Outfit = {
 		cloth = "cord",
 		base = hex("E8D9B4"),
@@ -256,7 +256,7 @@ do
 			mouth = v3(0, 0.5, -0.98),
 			mouthTip = 0.25,
 			nose = v3(0, 0.8, -1.2),
-			brow = v3(0.42, 1.4, -0.8),
+			brow = v3(0.43, 1.42, -0.92),
 			face = 1,
 			shoulder = v3(0.92, 1.5, -0.1),
 			slow = true,
@@ -265,8 +265,8 @@ do
 		}),
 		after = held("wrench", "R", cf(0, -0.86, -0.06) * ang(-1.2, 0, 0)),
 		extra = function(self: any, P: any)
-			-- never in a hurry: heavy lids, head pushed forward, now and then it all goes in for a moment
-			P.shut = max(P.shut, 0.12)
+			-- never in a hurry: head pushed forward, now and then it all goes in for a moment
+			P.browUp += 0.25
 			local u = self.t % 17
 			if u < 1.6 and self.pace < 0.1 then
 				local k = math.sin(u / 1.6 * pi)
@@ -511,6 +511,8 @@ do
 				P.L = v3(-0.5, 1.0, -1.02)
 			end
 			P.pitch -= 0.05
+			P.frown -= 0.45
+			P.browUp += 0.35
 		end,
 		jobs = function()
 			local function tuft(s: number): Mesh.Builder
