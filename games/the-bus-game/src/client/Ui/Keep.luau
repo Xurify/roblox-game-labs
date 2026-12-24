@@ -101,7 +101,7 @@ function Keep.step(dt: number, busy: boolean)
 	if say ~= "" and say ~= shown then
 		shown = say
 		label.Text = Words.get(say)
-		frame.Size = UDim2.fromOffset((utf8.len(label.Text) or #label.Text) * 12.4 + 44, 48)
+		frame.Size = UDim2.fromOffset((utf8.len(label.Text) or #label.Text) * 9.4 + 44, 48)
 	end
 	local x = k:step(dt)
 	frame.Visible = x > 0.02

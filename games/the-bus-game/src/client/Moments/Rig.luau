@@ -74,7 +74,7 @@ function Rig.push(a: number, side: number)
 	pushA, pushSide = a, side
 end
 function Rig.nod(k: number)
-	nodV += k * (if Rig.calm then 0.3 else 1)
+	nodV += k * (if Rig.calm then 0.1 else 1)
 end
 
 -- around something that stands in between, like the back of the driver's seat
@@ -208,7 +208,7 @@ function Rig.after(dt: number)
 	local v = follow:show(now, dt, speed)
 
 	-- a body in a bus: damped less than critical, so that it comes back once after the brake
-	local soft = if Rig.calm then 0.25 else 1
+	local soft = if Rig.calm then 0.1 else 1
 	local goal = clamp(pushA / 60, -1, 1) * rad(2.1) * soft
 	local n = math.max(1, math.ceil(dt / 0.02))
 	for _ = 1, n do

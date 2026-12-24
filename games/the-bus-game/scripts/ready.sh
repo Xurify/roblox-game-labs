@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# What the list "Ready to be published" asks for and one player can check: scripts/play/ready.luau in the hidden Studio.
+#   bash scripts/ready.sh <name> [device]        pictures and log: lab/out/<name>
+set -eu
+export PATH="$HOME/.rokit/bin:$PATH"
+cd "$(dirname "$0")/.."
+out="$PWD/../../lab/out/$1"
+mkdir -p "$out"
+rojo build default.project.json -o "$out/ready.rbxl" >/dev/null
+python ../../lab/lab.py "$out/ready.rbxl" "$out" --driver scripts/play/ready.luau --seconds 150 --shots "" ${2:+--device "$2"} >"$out/run.txt" 2>&1 || true
+log="$out/output.log"
+[ -f "$log" ] || { tail -20 "$out/run.txt"; exit 1; }
+grep -aE "CHECK|MOTION|LETTERS| Error |PLAYED|LAB_DEVICE" "$log" | cut -c1-400
+grep -aq "PLAYED checks all ok" "$log" && ! grep -aq " Error " "$log"

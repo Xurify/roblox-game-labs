@@ -266,9 +266,12 @@ function Start.stages(reached: number, done: (number?) -> ())
 			end
 			Set.text(body_, a or "", 21, Look.CORAL, 108, 288, 150, 24, { font = Look.CALM, z = 3 })
 			Set.text(body_, b or "", 32, Look.INK, 108, 317, 152, 34, { z = 3 })
-			Desk.touch(body_, 115, 190, 216, 350, function()
+			local pick = Desk.touch(body_, 115, 190, 216, 350, function()
 				away(n)
 			end, body_, { hover = 1.05 })
+			if n == reached then
+				Desk.first(pick)
+			end
 		else
 			local lock = Set.frame(body_, "Lock", 104, 112, 112, 140, 3)
 			Move.scale(lock, 0.86)

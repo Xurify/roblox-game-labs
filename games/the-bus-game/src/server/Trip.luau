@@ -38,6 +38,7 @@ local tellOne: (Player, string, any) -> ()
 local driveAll: (any) -> ()
 local last = 0
 local wait_ = 0
+local mute = 0 -- a test in Studio: until then nobody hears where the bus is
 
 -- ---------------------------------------------------------------- people
 local function root(p: Player): BasePart?
@@ -413,7 +414,7 @@ function Trip.step()
 	-- the clock of the rules is the one everybody has
 	run.now, run.trip.t = now, now
 	wait_ += 1
-	if wait_ % 2 == 0 then
+	if wait_ % 2 == 0 and now > mute then
 		driveAll(run.trip:drive())
 	end
 end
@@ -586,6 +587,8 @@ function Trip.testing(player: Player, what: any, value: any)
 		run:join(player.UserId, m.data)
 		run:hello(player.UserId)
 		chase(m)
+	elseif what == "silence" and type(value) == "number" then
+		mute = workspace:GetServerTimeNow() + value
 	elseif what == "store" then
 		Save.test(value ~= "off")
 		m.dirty = true

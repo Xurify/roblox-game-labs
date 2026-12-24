@@ -144,9 +144,9 @@ function Log.show(pages: { string }?)
 		Desk.touch(d.frame, 120, 500, 130, 90, function()
 			turn(-2)
 		end, Set.image(d.frame, "do_left", 120, 500, 6))
-		Desk.touch(d.frame, 780, 500, 130, 90, function()
+		Desk.first(Desk.touch(d.frame, 780, 500, 130, 90, function()
 			turn(2)
-		end, Set.image(d.frame, "do_right", 780, 500, 6))
+		end, Set.image(d.frame, "do_right", 780, 500, 6)))
 	end
 end
 
