@@ -531,6 +531,33 @@ function SHOW.arms()
 	workspace.CurrentCamera.FieldOfView = 70
 end
 
+-- the sleeper in my own arms, seen through my own eyes: where must it lie?
+function SHOW.lap()
+	lamps()
+	workspace.CurrentCamera.FieldOfView = 70
+	local eye = cf(0, 44.5, 0)
+	local kid = put("hare", 1, cf(0, 40, -4), { home = "fam_01" })
+	kid:asleep(true)
+	local place = v3(0.1, -1.75, -2.5)
+	kid:carried(function()
+		return eye * cf(place)
+	end, true)
+	kit.look(eye.Position, eye.Position + v3(0, 0, -5))
+	task.wait(1)
+	shot("lap", 1)
+	place = v3(0.1, -1.45, -2.6)
+	shot("lap-high", 1)
+	place = v3(0.1, -1.75, -2.5)
+	kid:asleep(false)
+	kid:carried(nil)
+	kid:place(cf(0, 40, -5.5) * ang(0, math.pi * 0.8, 0))
+	kid:packed(true)
+	kit.look(v3(0, 42.2, 0), v3(0, 41.2, -5.5))
+	shot("packed", 1)
+	kid:packed(false)
+	shot("unpacked", 0.6)
+end
+
 -- stiff with cold, thawed, sneezing
 function SHOW.frozen()
 	studio()

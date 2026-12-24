@@ -38,10 +38,12 @@
   f:knock(at?)  f:cord(at?, done?)  f:pleased()    Marge: taps on the glass at a place, pulls a cord (done at the click), lifts one ear.
                            Put her 1.2 to 1.5 in front of the glass; the cord may hang up to 1.3 above her head
   f:carried(by, lying?, ear?)   asleep or frozen (or lying = true): across both arms. by = the middle between the two hands, looking
-                           the way the carrier looks; ear = () -> Vector3, the ear it holds on to. nil: back on its feet
+                           the way the carrier looks (NOT turned to him like a kid that is held up); in your own arms:
+                           flat camera * CFrame.new(0.1, -1.75, -2.5), somebody else's: root * CFrame.new(0, 0.2, -1.55); ear = () -> Vector3, the ear it holds on to. nil: back on its feet
   f:hold(kid, done?)       a mother takes the sleeping kid into her arms, rocks it, keeps it. f:hold(nil) gives it back
   f:frozen(k)              1 stiff with cold, frost on the cap, blue nose; falling while it thaws; 0: shivers and is free
-  f:sniffle(on)            red nose, a sneeze every ten seconds
+  f:sniffle(on)  f:sneeze()      red nose, a sneeze every ten seconds; one sneeze now
+  f:packed(on)             it wants to go home: its bag is full to bursting
   f:bag(what?)             the kid in the costume: what is in its pumpkin bag. nil = nothing
   f:twin(parent)           a copy that moves along, for a mirror
   f:head() -> CFrame       where its face is
@@ -752,6 +754,28 @@ end
 function Folk.sniffle(self: any, on: boolean?)
 	self.cold = if on == false then nil else self.t + 2 + self.rng:NextNumber(0, 3)
 	self:chill()
+end
+
+-- one sneeze, now
+function Folk.sneeze(self: any)
+	self:start("sneeze")
+end
+-- It has had enough and packs: the bag is full to bursting. Off again when somebody has talked it round
+function Folk.packed(self: any, on: boolean?)
+	local full = on ~= false
+	if (self.full or false) == full then
+		return
+	end
+	self.full = full
+	for _, p in self.pieces do
+		if p.joint == "bag" then
+			local k = if full then 1.24 else 1 / 1.24
+			p.part.Size *= k
+			for _, c in p.copies do
+				c.Size *= k
+			end
+		end
+	end
 end
 
 -- frost on the cap, a blue nose, everything a little blue: as much of it as there is ice
