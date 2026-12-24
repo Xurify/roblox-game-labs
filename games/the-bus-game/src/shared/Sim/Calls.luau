@@ -192,11 +192,13 @@ return function(H: any): any
 			return nil, nil
 		end
 		local leg = self.plan.legs[self.leg]
-		local rescue = leg and leg.stop and leg.stop.kind == "rescue"
+		if not leg then
+			return nil, nil
+		end
 		for spot = 1, 3 do
 			local entry = self.spots and self.spots[spot]
 			if entry and entry.w and entry.w.rider and entry.w.rider.id == id then
-				return entry.w, self.bus.CARD_SPOTS[if rescue then 2 else spot]
+				return entry.w, self.bus.cardSpot(leg.stop, spot)
 			end
 		end
 		for index, waiting in self.queue or {} do
