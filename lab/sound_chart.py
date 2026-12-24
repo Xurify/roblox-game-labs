@@ -21,9 +21,13 @@ def read(out):
             continue
         what, rest = m.group(2), m.group(3).strip()
         if what == "SND":
-            t, name, loud, ch = rest.split()[:4]
+            parts = rest.split()
+            t, name, loud, ch = parts[:4]
             last = float(t)
-            shots.append((last, name, float(loud), ch))
+            if len(parts) >= 8:
+                shots.append((last, name, float(loud), ch, float(parts[4]), int(parts[5]), parts[6], float(parts[7])))
+            else:
+                shots.append((last, name, float(loud), ch))
         elif what == "MET":
             head, _, beds = rest.partition("BEDS")
             bits = head.split()

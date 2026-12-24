@@ -5,6 +5,7 @@ local Kit = require(script.Parent.Parent.SoundKit)
 local Noise = require(script.Parent.Parent.Ui.Noise)
 local Voices = require(script.Parent.Parent.Folk.Sounds)
 local Night = require(script.Parent.Night)
+local Desk = require(script.Parent.Desk)
 
 export type Cue = { name: string, group: string, bed: boolean, book: string, key: string, level: number }
 local Reel = {}
@@ -34,6 +35,7 @@ local levels: { [string]: number } = {
 	storm = 0.28,
 	river = 0.16,
 	hull = 0.065,
+	underwater = 0.14,
 	hall = 0.07,
 	fields = 0.13,
 	crickets = 0.086,
@@ -65,11 +67,11 @@ for _, group in Catalog.order do
 	end
 end
 
-function Reel.play(cue: Cue, tap: Instance): AudioPlayer?
+function Reel.play(cue: Cue, tap: Instance, channel: Desk.Channel?): AudioPlayer?
 	if cue.bed then
 		return Night.beds[cue.name].solo(tap, cue.level)
 	end
-	Kit.audition(cue.book, cue.key, cue.level, tap)
+	Kit.audition(cue.book, cue.key, cue.level, tap, channel)
 	return nil
 end
 
