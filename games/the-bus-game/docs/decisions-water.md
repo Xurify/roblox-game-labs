@@ -8,8 +8,9 @@ Labels as in `docs/DECISIONS.md`. **Guess** = nobody has tested it with players.
 | Lamps are pressed glass: bright in the middle, honey at the rim, ribs. No flat neon discs | The eyes were two burnt-out white ovals, and the face is what one falls in love with | seen in our own pictures |
 | Things from the shop fly in, tremble with the spanner, sit with a pop, brass sparks and a hop of everything that hangs. 1.1 s, only when bought during play, never when somebody joins | Money has to become visible at once (`polish.md`: every deed is answered three times) | Guess |
 | The door swings on a spring, bangs shut and lets out two puffs of steam | It is the thing players see open most often | Guess |
-| Every wheel hops by itself over the stones; no squash of the tyre | A turning mesh cannot be squashed upright without shearing it | limit of the engine |
+| Every wheel hops by itself over the stones, and a foot of rubber under it gets fat when it comes down | A turning mesh cannot be squashed upright without shearing it, so the squash is its own piece that does not turn | limit of the engine |
 | Rivets, three sewn-on pieces of raincoat, a petrol cap on the right at `FILLER` | Whoever waits at the door has this wall in front of the nose | our own pictures of real play |
+| The back of the bus is squarer than the nose (corner 1.7 instead of 4.2) and 0.25 longer | The cocoa machine stands in that corner and poked through the wall, across the tail lamps. The hull has to hold what the plan puts inside | our own pictures |
 | Bus.step runs `inside:drive` and `inside:step`; the old straps, bell and needles are gone | Before, every frame of the joined game stopped at `inside.fire` | error in the log |
 
 ## The river
@@ -19,7 +20,7 @@ Labels as in `docs/DECISIONS.md`. **Guess** = nobody has tested it with players.
 | The bridge stands on the left, broken, and we go beside it, not over its end | The lever may be pulled 0 to 5 s late; an edge to fall off would always be at the wrong place | from `Sim/Trip` |
 | Whoever pulls the lever back too late slides up the ramp on the floats | Nobody may ever hang in the ground | Guess |
 | Foam is lumps like cotton wool, not a picture of foam | One hand made it all: this world is sewn and carved | `model-check.md` 8 |
-| Something longer than the bus swims under it once, and does nothing | `worlds.md`: "the shadow under you is longer than the bus" | Guess |
+| Something longer than the bus swims past it once, on the door side and then ahead of the driver, and does nothing | `worlds.md`: "the shadow under you is longer than the bus". Beside, not under: in the bus's own shadow nobody can see it | Guess |
 | The small hills of the town are islands with lit windows | You know them from trip 1; every lit window is somebody at home | `worlds.md` |
 | Puddles: none on trip 1, nearly all the time on trip 5 | The flood is announced without a word | `worlds.md`, "one town" |
 

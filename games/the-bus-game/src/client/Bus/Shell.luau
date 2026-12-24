@@ -33,7 +33,8 @@ local DOOR_HIGH = 9
 Shell.AXLES = { -9.2, 14.2 } -- z of the wheels
 Shell.WHEEL = 2.25 -- radius; the wheels stand on the ground at -1.5
 
-export type Moving = { part: BasePart, home: CFrame }
+-- foot: where the tyre is pressed flat on the stones. It does not turn with the wheel
+export type Moving = { part: BasePart, home: CFrame, foot: BasePart?, size: Vector3? }
 export type Pane = {
 	part: BasePart, -- the glass
 	sash: BasePart?,
@@ -950,6 +951,10 @@ local function wheels(model: Model): { Moving }
 		b:shade({ low = 0.9, high = 1, under = 0.08, grain = 0.08 })
 		templates[k] = b:build({ smooth = 45, name = "Wheel" })
 	end
+	local press = Mesh.new()
+	press:blob(v3(2.02, 0.74, 2.7), 2, CFrame.identity, Color3.fromRGB(58, 52, 62))
+	press:shade({ low = 0.8, high = 1, under = 0.1, grain = 0.05 })
+	local foot = press:build({ smooth = 60, name = "Foot" })
 	local fender = Mesh.new()
 	for i, z in Shell.AXLES do
 		for _, x in { -1, 1 } do
@@ -957,7 +962,13 @@ local function wheels(model: Model): { Moving }
 			-- one hub cap was lost and came from another bus
 			local template = templates[if i == 2 and x == 1 then 2 else 1]
 			if template then
-				table.insert(out, { part = Mesh.place(template, home, model), home = home })
+				local flat = if foot then Mesh.place(foot, cf(9.62 * x, -1.3, z), model) else nil
+				table.insert(out, {
+					part = Mesh.place(template, home, model),
+					home = home,
+					foot = flat,
+					size = if flat then flat.Size else nil,
+				})
 			end
 			local path = {}
 			for k = 0, 22 do

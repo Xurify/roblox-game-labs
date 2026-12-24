@@ -571,6 +571,13 @@ local function wheelsLook(self: Bus)
 		local hop = if f < 0.02
 			then math.noise(self.roll * 0.7, p.Z, out * 3) * 0.3 * math.clamp(self.speed / 46, 0, 1)
 			else 0
+		local foot, size = w.foot, w.size
+		if foot and size then
+			-- coming down, the tyre gets short and fat
+			local press = math.clamp(0.4 - hop * 4, 0, 1)
+			foot.Size = size * v3(0.86 + press * 0.3, 0.6 + press * 0.6, 0.9 + press * 0.2)
+			foot.Transparency = if f < 0.02 then 0 else 1
+		end
 		w.part.CFrame = cf(0, hop, 0) * at * ang(-self.roll * out, 0, 0) * cf(w.part:GetAttribute("Offset") :: Vector3)
 	end
 end
