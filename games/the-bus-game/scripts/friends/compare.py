@@ -133,8 +133,7 @@ if cases_done:
         'one mug': sum(d.get('item') == 'cocoa' for d in got('carry')) == 1,
         'foam': len(got('foam')) == 1,
         'single box': len(got('inbox')) == len(got('outbox')) == 1,
-        'friend rescue': any(d.get('by') for d in got('curl')),
-        'kid rescue': any(d.get('kid') for d in got('curl')),
+        'friend rescue, twice': sum(bool(d.get('by')) for d in got('curl')) == 2,
         'sleeper handoff': len(lifts) == 2 and lifts[0]['id'] == lifts[1]['id']
             and lifts[0]['by'] != lifts[1]['by'] and any(d['how'] == 'door' for d in got('lay')),
     }

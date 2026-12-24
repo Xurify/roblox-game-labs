@@ -233,9 +233,12 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	at(19)
 	stand(Vector3.new(0, 0, -4))
 	at(20)
-	send("test", "scare", 110)
+	-- only a friend gets you up (Tune.KIDS_HELP), so never both at once: that ends the trip after three seconds
+	if not first then
+		send("test", "scare", 110)
+	end
 	at(22)
-	shot("both")
+	shot("down")
 	at(34)
 	for _, m in Ride.now().state.crew do
 		if m.user == other and m.curled then
@@ -247,7 +250,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	at(39)
 	shot("recovered")
 	for _, m in Ride.now().state.crew do
-		assert(not m.curled, "failed double curl recovery")
+		assert(not m.curled, "a friend did not get up again")
 	end
 	if first then
 		send("test", "sleeper")
