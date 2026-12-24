@@ -77,11 +77,14 @@ function Spot.tower(s: Set)
 					if k == 0 and math.abs(mid) < 2.3 + l * 0.4 and y < 8.6 then
 						continue
 					end
-					b:box(
-						v3(l - 0.1, h - 0.1, 0.8),
-						0.14,
-						at * cf(mid, y, -0.36 + hash(i + j * 9, k) * 0.1),
-						vary(c(150, 138, 146), 0.74 + hash(i * 3 + j, k * 7) * 0.4)
+					local t = hash(i * 3 + j, k * 7)
+					House.board(
+						b,
+						at * cf(mid, y, -0.36 + t * 0.12) * ang((t - 0.5) * 0.03, 0, 0),
+						l - 0.12,
+						h - 0.12,
+						0.9,
+						vary(c(158, 144, 146), 0.8 + t * 0.26)
 					)
 				end
 			end
@@ -167,8 +170,8 @@ function Spot.tower(s: Set)
 					local p = side(k, y) * v3((i / n - 0.5) * w, 0, -0.3)
 					local d = (p - flame).Magnitude - 11
 					local e = math.abs(i / n - 0.5) * 2
-					local t = math.clamp(1.06 - d * 0.075 - e * e * 0.16, 0.3, 1)
-					ids[j][i] = b:vert(p, Color3.new(0.62 + t * 0.38, 0.28 + t * 0.56, 0.1 + t * t * 0.44))
+					local t = math.clamp(1.02 - d * 0.1 - e * e * 0.2, 0.24, 1)
+					ids[j][i] = b:vert(p, Color3.new(0.6 + t * 0.4, 0.2 + t * 0.56, 0.06 + t * t * 0.36))
 				end
 			end
 			for j = 0, m - 1 do
@@ -408,6 +411,7 @@ function Spot.wings(s: Set)
 			trim = TRIM,
 			roof = SLATE,
 			base = 0,
+			thin = 0.5,
 			over = 0.6,
 			front = { { 0, 2.3, 2.4, 2.6, win(if i == 1 then "moth" else "frog", 10 + i, { sill = false }) } },
 		})
@@ -476,7 +480,7 @@ end
 Spot.SMOKE = { v3(-28.9, 32.6, -14), v3(20.4, 36.6, -14), v3(35.6, 27, -17) }
 
 -- the garden: lamps along the way, two old trees with strings of lanterns, a swing
-Spot.TREES = { v3(-19, 0, 6), v3(22, 0, 5) }
+Spot.TREES = { v3(-43, 0, 0), v3(41, 0, -4) }
 function Spot.yard(s: Set)
 	local land = Spot.land()
 	Yard.ground(s, land, function(x, z)
@@ -534,6 +538,17 @@ function Spot.yard(s: Set)
 	end
 	table.insert(s.posts, v3(-6.4, 5, 8.4))
 	table.insert(s.posts, v3(6.4, 5, 8.4))
+	-- masts for the strings of lanterns
+	s:put("wood", function(b)
+		for _, e in { -1, 1 } do
+			for _, x in { 17.6, 40 } do
+				b:tube({ v3(e * x, 3, 6.6), v3(e * x, 8, 6.7), v3(e * x, 12.8, 7.1) }, function(t)
+					return 0.26 - t * 0.1
+				end, 7, BEAM)
+				b:blob(Vector3.one * 0.7, 1, cf(e * x, 13, 7.1), BRASS)
+			end
+		end
+	end)
 	for i, at in Spot.TREES do
 		Yard.tree(s, at, {
 			tall = 20,
@@ -616,10 +631,10 @@ local function string_(a: Vector3, d: Vector3, sag: number, n: number, glow: boo
 	end)
 end
 Spot.STRINGS = {
-	{ v3(-8.6, 31, -2.4), v3(-19, 21, 6), 4.6, 6 },
-	{ v3(8.6, 31, -2.4), v3(22, 20, 5), 4.6, 7 },
-	{ v3(-19, 19, 6), v3(-42, 13, 5), 3.4, 7 },
-	{ v3(22, 18, 5), v3(42, 13, 4), 3.4, 6 },
+	{ v3(-9.4, 32, -4), v3(-17.6, 12.4, 7.2), 3.6, 6 },
+	{ v3(9.4, 32, -4), v3(17.6, 12.4, 7.2), 3.6, 6 },
+	{ v3(-17.6, 12.4, 7.2), v3(-40, 11.4, 7.2), 3, 7 },
+	{ v3(17.6, 12.4, 7.2), v3(40, 11.4, 7.2), 3, 7 },
 }
 
 function Spot.pieces(amber: Color3, mark: string): { [string]: () -> MeshPart? }
@@ -661,8 +676,8 @@ function Spot.live(l: Live.Live)
 	local z = MID.Z + FOOT * cos(pi / 8)
 	l:leaf(cf(-2.3, 0.35, z - 0.35))
 	l:hang("Lantern", cf(0, 11.2, z + 3), { amp = 0.1 })
-	l:light(v3(0, 8, z + 3.4), 20, 1.5)
-	l:light(v3(0, 24, 8), 46, 1.1)
+	l:light(v3(0, 8, z + 3.4), 18, 0.9)
+	l:light(v3(0, 21, 9), 40, 0.45)
 	Bits.arm(l, cf(-7.6, 11.2, 9.2))
 	for i, q in Spot.STRINGS do
 		local a, d = q[1] :: Vector3, q[2] :: Vector3
@@ -671,7 +686,7 @@ function Spot.live(l: Live.Live)
 		l:hang("String" .. i, mid, o)
 		l:hang("StringLit" .. i, mid, o)
 	end
-	l:hang("Swing", cf(-15, 11.6, 8.6), { amp = 0.16, axis = v3(1, 0, 0), speed = 1.5 })
+	l:hang("Swing", cf(-37.4, 12.6, 1.4), { amp = 0.16, axis = v3(1, 0, 0), speed = 1.5 })
 	for i, at in Spot.SMOKE do
 		l:smoke(at, 0.9 + i * 0.1)
 	end

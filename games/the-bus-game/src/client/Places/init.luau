@@ -129,7 +129,7 @@ function Places.new(kit: Kit, stop: Stop, plan: TripTypes.Plan?): any
 		end
 		live.pieces = s.pieces
 		for _, at in s.posts do
-			live:light(at, 19, 0.75)
+			live:light(at, 18, 0.6)
 		end
 		local ok, err = pcall(s.spot.live, live)
 		if not ok then

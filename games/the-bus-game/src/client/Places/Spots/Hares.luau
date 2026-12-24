@@ -429,7 +429,7 @@ end
 function Hares.live(l: Live.Live)
 	l:leaf(cf(-2.3, 0.05, -0.1))
 	l:hang("Lantern", cf(3.9, 7.6, 1.1), { amp = 0.12 })
-	l:light(v3(3.9, 6.4, 1.6), 17, 1.2)
+	l:light(v3(3.9, 6.4, 1.6), 17, 0.8)
 	Kit.arm(l, cf(6.6, 11.2, 6.7))
 	for i, at in Hares.SMOKE do
 		l:smoke(at, if i == 1 then 1 else 0.8)

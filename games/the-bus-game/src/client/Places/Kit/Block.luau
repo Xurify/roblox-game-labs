@@ -29,6 +29,7 @@ export type Options = {
 	over: number?,
 	row: number?,
 	base: number?,
+	thin: number?, -- how thick the boards along the gable are (default 1)
 	front: Wall?,
 	left: Wall?,
 	right: Wall?,

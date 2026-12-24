@@ -149,7 +149,7 @@ function Live.adapt(self: Live)
 	for _, l in self.lamps do
 		l[1].Brightness = l[2] * (0.2 + 1.7 * to)
 	end
-	local col = Color3.new(0.7, 0.62, 0.52):Lerp(Color3.new(1, 0.85, 0.6), to)
+	local col = Color3.new(0.7, 0.62, 0.52):Lerp(Color3.new(0.86, 0.63, 0.43), to)
 	for _, p in self.shines do
 		p.Color = col
 	end

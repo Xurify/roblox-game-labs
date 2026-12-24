@@ -508,7 +508,7 @@ end
 function Spot.live(l: Live.Live)
 	l:leaf(cf(-2.3, 0.05, -0.1))
 	l:hang("Lantern", cf(3.7, 8.2, 1.6), { amp = 0.12 })
-	l:light(v3(3.7, 6.6, 2), 17, 1.2)
+	l:light(v3(3.7, 6.6, 2), 17, 0.8)
 	Bits.arm(l, cf(-6.6, 11.2, 7.4))
 	l:people("duckling", "duckling")
 	-- rubber ducks bob in the pond, the star turns

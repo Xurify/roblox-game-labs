@@ -18,7 +18,8 @@ type B = Craft.B
 type Set = Craft.Set
 export type Hole = { number } -- x0, x1, y0, y1
 
-House.WARM = c(255, 172, 92)
+-- more orange than it should look: the storm paints everything a little green
+House.WARM = c(255, 142, 66)
 
 local function hash(a: number, b: number): number
 	local s = sin(a * 127.1 + b * 311.7) * 43758.5453
