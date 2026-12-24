@@ -12,7 +12,7 @@ local Places = require(script.Parent)
 local Demo = {}
 local v3 = Vector3.new
 local c, cf = Color3.fromRGB, CFrame.new
-local ONLY: { string } = { "school", "lantern" }
+local ONLY: { string } = { "shelter", "rescue", "school" }
 
 -- the light and the sky of the landscape HILL (Road/Hill of WORLDS): what players will see these places in
 local GOLD: Heaven.Look = {
@@ -149,7 +149,7 @@ local CASES: { Case } = {
 }
 
 local LIGHTS: { string } = { "gold", "storm" }
-local VIEWS: { string } = { "1wheel", "2door", "3greet", "4wide", "5back" } -- names of pictures, empty = all
+local VIEWS: { string } = { "1wheel", "2door", "4wide", "5back" } -- names of pictures, empty = all
 
 function Demo.play(kit: any)
 	light(false)

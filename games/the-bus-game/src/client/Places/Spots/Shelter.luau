@@ -120,7 +120,7 @@ function Spot.umbrella(s: Set)
 		end
 		b:tube(
 			Mesh.curve(
-				{ v3(-0.4, -1, -1.4), v3(-0.5, 6, -1.2), TOP + TILT * v3(0, -7.6, 0), TOP + TILT * v3(0, -0.2, 0) },
+				{ v3(-3.4, -1, -1), v3(-3.3, 6, -0.9), TOP + TILT * v3(0, -7.6, 0), TOP + TILT * v3(0, -0.2, 0) },
 				4
 			),
 			function(t)
@@ -256,13 +256,14 @@ function Spot.yard(s: Set)
 	s:put("water", function(b)
 		for i, q in { { -7.6, 9.6, 2.3 }, { 6.2, 6, 1.6 }, { -12, 6.2, 1.9 } } do
 			local pts = {}
-			for k = 0, 15 do
-				local a = k / 16 * 2 * pi
-				local r = q[3] * (0.8 + noise(cos(a) + i, sin(a)) * 0.5)
-				pts[k + 1] = b:vert(v3(q[1] + cos(a) * r * 1.5, 0.05, q[2] + sin(a) * r * 0.7), c(176, 156, 168))
+			local mid = b:vert(v3(q[1], 0.05, q[2]), c(126, 112, 134))
+			for k = 0, 31 do
+				local a = k / 32 * 2 * pi
+				local r = q[3] * (0.86 + noise(cos(a) * 1.3 + i, sin(a) * 1.3) * 0.8)
+				pts[k + 1] = b:vert(v3(q[1] + cos(a) * r * 1.4, 0.05, q[2] + sin(a) * r * 0.75), c(112, 96, 108))
 			end
-			for k = 2, 15 do
-				Carve.tri(b, pts[1], pts[k], pts[k + 1], Vector3.yAxis)
+			for k = 1, 32 do
+				Carve.tri(b, mid, pts[k], pts[k % 32 + 1], Vector3.yAxis)
 			end
 		end
 	end, nil, { low = 1, high = 1, under = 0, grain = 0 })
@@ -416,7 +417,7 @@ function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 				end
 				b:tube(path, function(t)
 					return 0.86 * (1 - t) ^ 0.7 + 0.1
-				end, 10, { CORAL })
+				end, 10, CORAL)
 				for i, p in b.p do
 					if b.c[i] == CORAL then
 						b.c[i] = vary(CORAL:Lerp(c(222, 164, 62), 0.5 + 0.5 * sin(p.Y * 5 + p.Z * 4)), 1)
@@ -446,7 +447,7 @@ function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 end
 
 function Spot.live(l: Live.Live)
-	l:hang("Lantern", cf(0, 7.7, -0.7), { amp = 0.13 })
+	l:hang("Lantern", cf(1, 7.7, -0.2), { amp = 0.13 })
 	l:light(v3(0, 5.6, 0), 24, 1.6, true)
 	l:light(v3(0, 9.6, 7), 20, 0.5)
 	l:hang("Plate", cf(8.4, 8.8, 10.2), { amp = 0.08, axis = v3(1, 0, 0) })

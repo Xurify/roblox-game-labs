@@ -117,7 +117,7 @@ function Spot.tree(s: Set)
 	s:put("plain", function(f)
 		for i = 1, 30 do
 			local a, r = hash(i, 5) * 6.28, 5 + hash(i, 6) * 7
-			local p = v3(6 + cos(a) * r * 1.2, 15.6 + hash(i, 7) * 6 - math.abs(cos(a)) * 1.6, 1.4 + sin(a) * r * 0.62)
+			local p = v3(6 + cos(a) * r * 0.92, 15.4 + hash(i, 7) * 5 - math.abs(cos(a)) * 0.6, 0.6 + sin(a) * r * 0.5)
 			f:blob(Vector3.one * 0.85, 1, cf(p), vary(APPLE, 0.86 + hash(i, 8) * 0.24))
 		end
 		-- and some that have fallen
@@ -237,6 +237,11 @@ function Spot.yard(s: Set)
 	Yard.hills(s, land, { from = -86, houses = 4, trees = 30, seed = 19 })
 end
 
+function Spot.carve(s: Set, _: Color3, _: string)
+	Spot.tree(s)
+	Spot.yard(s)
+end
+
 -- the umbrella that hangs in the tree: the hook of its handle is over the twig
 function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 	return {
@@ -290,7 +295,7 @@ function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 end
 
 function Spot.live(l: Live.Live)
-	local hang = cf(TWIG) * ang(0.14, 0.3, 0.1)
+	local hang = cf(TWIG + v3(-0.1, 1, 0)) * ang(0.14, 0.3, 0.1)
 	l:hang("Umbrella", hang, { amp = 0.05, speed = 1.1 })
 	l:hang("Lantern", cf(TWIG + v3(2.7, 2.7, -0.4)), { amp = 0.14 })
 	l:light(TWIG + v3(2.7, 0.2, 0.2), 22, 1.6, true)

@@ -156,12 +156,12 @@ end
 -- ---------------------------------------------------------------- what grows
 -- a clump of leaves: a dark rough ball that is covered with single leaves, like scales, each a little lifted
 function Yard.clump(b: B, at: Vector3, size: Vector3, col: Color3, leaves: number, seed: number, detail: number?)
-	b:blob(size * 0.94, detail or 2, cf(at) * ang(0, seed, 0), vary(col, 0.66), Mesh.rough(0.1, 1.7, seed))
+	b:blob(size * 0.94, detail or 2, cf(at) * ang(0, seed, 0), vary(col, 0.74), Mesh.rough(0.16, 1.9, seed))
 	local r0 = (size.X + size.Y + size.Z) / 6
 	local long = math.clamp(4.1 * r0 / math.sqrt(math.max(leaves, 1)), 0.4, 1.5)
 	for i = 1, leaves do
 		-- evenly over the ball, a little shaken
-		local u = 1 - (i - 0.5) / leaves * 1.72 + (hash(i, seed) - 0.5) * 0.08
+		local u = 1 - (i - 0.5) / leaves * 1.94 + (hash(i, seed) - 0.5) * 0.08
 		local t = i * 2.39996 + (hash(seed + 3, i) - 0.5) * 0.5
 		local r = math.sqrt(math.max(0, 1 - u * u))
 		local d = v3(r * cos(t), u, r * sin(t))
