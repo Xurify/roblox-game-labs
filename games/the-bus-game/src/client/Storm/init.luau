@@ -28,9 +28,9 @@ local LEAF = { c(214, 142, 58), c(196, 100, 48), c(150, 146, 64), c(228, 174, 78
 
 -- quick jobs that wait for nothing: one after the other, while the bus stands in the workshop
 local function load(self: any)
-	local matt: Mesh.BuildOptions = { smooth = 60, material = Enum.Material.SmoothPlastic }
+	local matt: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.Concrete }
 	for i = 1, 2 do
-		local b = Clouds.wall(i * 5)
+		local b = Clouds.wall(i * 5, task.wait :: any)
 		self.templates[i] = b:build(matt)
 	end
 	for i = 1, PIECES do
@@ -42,6 +42,32 @@ local function load(self: any)
 			p.Name = "Wall"
 			p.Parent = self.box
 			self.walls[i] = { part = p, off = cf(t:GetAttribute("Offset") :: Vector3) }
+		end
+	end
+	-- far away there is weather inside it: a light behind the heaps, without a sound
+	local soft = Clouds.glow()
+	for i = 1, 4 do
+		local p = Fx.part(self.box, Vector3.one, AWAY, Color3.new(1, 1, 1))
+		p.Transparency = 1
+		local g = Instance.new("BillboardGui")
+		g.Size = UDim2.fromScale(190, 150)
+		g.LightInfluence, g.MaxDistance, g.Adornee = 0, 1500, p
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency, image.ImageTransparency, image.Size = 1, 1, UDim2.fromScale(1, 1)
+		-- the fourth is no light. It looks into the bus once when it has caught you, for a blink
+		local picture = if i == 4 then Clouds.face() else soft
+		if picture then
+			image.ImageContent = picture
+		else
+			image.Visible = false
+		end
+		image.Parent = g
+		g.Parent = p
+		local sheet = { part = p, image = image, wait = i * 1.7, age = 9 }
+		if i == 4 then
+			self.face = sheet
+		else
+			self.sheets[i] = sheet
 		end
 	end
 	local lid = Clouds.lid():build(matt)
@@ -121,6 +147,7 @@ function Storm.new(kit: any): any
 	self.box.Name = "Storm"
 	self.box.Parent = kit.parent
 	self.templates, self.walls, self.bolts, self.things, self.leaves, self.curls = {}, {}, {}, {}, {}, {}
+	self.sheets = {}
 	self.far, self.shown = 75, 75
 	self.want, self.k = 0, 0 -- the wave
 	self.inside, self.ring = 0, 0 -- caught
@@ -230,7 +257,8 @@ local function clouds(self: any, dt: number)
 	R += (168 - R) * self.ring
 	self.turn += dt * 0.16 * self.ring
 	-- how much of the horizon one piece covers from the middle
-	local step = math.min(pi / 3, 2 * math.atan(150 / R) * 0.86)
+	-- in front it stays open: the last strip of evening over the road is where everybody wants to go
+	local step = math.min(0.8, 2 * math.atan(160 / R) * 0.8)
 	step += (pi / 3 - step) * self.ring
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	local t: number = self.t
@@ -244,10 +272,43 @@ local function clouds(self: any, dt: number)
 			CFrame.lookAt(at, v3(0, at.Y, 0)) * ang(sin(t * 0.4 + i) * 0.025, 0, sin(t * 0.27 + i * 2) * 0.03) * w.off
 		)
 	end
+	local tint = Color3.new(1, 1, 1):Lerp(c(128, 140, 160), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
+	if not self.tint or math.abs(tint.R - self.tint.R) > 0.006 then
+		self.tint = tint
+		for _, w in self.walls do
+			w.part.Color = tint
+		end
+	end
+	for _, q in self.sheets do
+		q.wait -= dt
+		q.age += dt
+		if q.wait < 0 then
+			q.wait, q.age = self.rng:NextNumber(3, 8), 0
+			local a = self.rng:NextNumber(-1.5, 1.5) * step + self.turn
+			local r = R + 14
+			q.part.CFrame = cf(sin(a) * r, self.rng:NextNumber(60, 230), cos(a) * r)
+			q.image.ImageColor3 = c(255, 224, 188):Lerp(c(206, 232, 236), near)
+		end
+		-- twice, the second time weaker
+		local k = math.max(1 - q.age * 5, 0.8 - math.abs(q.age - 0.32) * 2.6, 0)
+		q.image.ImageTransparency = 1 - k * 0.75
+	end
+	local face = self.face
+	if face then
+		if self.ring > 0.9 and not face.seen and self.flash > 0.5 then
+			face.seen, face.age = true, 0
+			face.part.CFrame = cf(-26, 62, -118)
+			face.image.ImageColor3 = c(196, 226, 226)
+		elseif self.inside == 0 then
+			face.seen = false
+		end
+		face.age += dt
+		face.image.ImageTransparency = 1 - clamp(math.min(face.age * 9, (0.75 - face.age) * 3), 0, 1) * 0.8
+	end
 	if self.lid then
-		-- its edge: over the wall while the storm is far, high above the road ahead of the bus in the wave
-		local edge = far - 170
-		edge += (-360 - edge) * near
+		-- its edge: behind the wall while the storm is far, high above the road ahead of the bus in the wave
+		local edge = far - 170 + 330 * clamp((self.shown - 12) / 22, 0, 1)
+		edge += (-330 - edge) * near
 		edge += (-620 - edge) * self.ring
 		table.insert(parts, self.lid)
 		table.insert(frames, cf(sin(t * 0.07) * 30, 14 - near * 34 + sin(t * 0.2) * 4, edge) * self.lidOff)

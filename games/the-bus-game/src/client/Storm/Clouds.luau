@@ -7,62 +7,80 @@ local Carve = require(Road.Kit.Carve)
 local Paint = require(Road.Kit.Paint)
 
 local Clouds = {}
-local v3, cf = Vector3.new, CFrame.new
+local v3 = Vector3.new
 local c = Color3.fromRGB
-local pi, cos, sin, clamp, noise = math.pi, math.cos, math.sin, math.clamp, math.noise
+local pi, sin, clamp, noise = math.pi, math.sin, math.clamp, math.noise
 local WHITE = Color3.new(1, 1, 1)
 type B = Carve.Builder
 
--- one ball of cloud, lit on top and toward the evening, dark violet below
-local function puff(b: B, at: Vector3, r: number, detail: number, dark: Color3, light: Color3, seed: number)
-	local from = #b.p + 1
-	b:blob(v3(r * 2, r * 1.8, r * 2), detail, cf(at), WHITE, Mesh.rough(0.09, 2.2, seed))
-	for i = from, #b.p do
-		local d = (b.p[i] - at) / r
-		local k = clamp(0.36 + d.Y * 0.5 - d.Z * 0.26, 0, 1)
-		b.c[i] = dark:Lerp(light, k * k * (3 - 2 * k))
-	end
-end
-
--- A piece of the wall, 300 wide and 330 high, leaning over like a wave that is about to break. Its foot is at y = 0, the bus
--- is toward -z
-function Clouds.wall(seed: number): B
-	local b = Mesh.new()
-	local rng = Random.new(seed)
-	local deep, mid, lit, rim = c(34, 34, 56), c(74, 84, 104), c(150, 176, 160), c(226, 232, 186)
-	for row = 0, 5 do
-		local t = row / 5
-		local n = 6 - row // 3
-		for i = 1, n do
-			local x = ((i - 0.5) / n - 0.5) * 290 + rng:NextNumber(-16, 16)
-			local y = 14 + t * 270 + rng:NextNumber(-16, 16)
-			-- the belly goes back, the crest comes forward
-			local z = 50 * sin(t * pi * 0.9) - 118 * t ^ 2.4 + rng:NextNumber(-14, 14)
-			local r = 44 + 16 * sin(t * pi) + rng:NextNumber(-7, 10)
-			puff(b, v3(x, y, z), r, 2, deep:Lerp(mid, t * 0.6), mid:Lerp(lit, 0.25 + t * 0.6), seed * 9 + row * 7 + i)
-			if row >= 2 then
-				-- small curls on the big ones
-				for q = 1, 2 do
-					local a = rng:NextNumber(-1.2, 1.2) + (q - 1.5)
-					local p = v3(x + sin(a) * r * 0.8, y + r * rng:NextNumber(0.25, 0.7), z - r * 0.62)
-					puff(
-						b,
-						p,
-						r * rng:NextNumber(0.3, 0.46),
-						1,
-						deep:Lerp(mid, 0.5 + t * 0.4),
-						lit:Lerp(rim, t * 0.8),
-						seed + q * 3 + i
-					)
-				end
-			end
+-- round heaps side by side, 0 in the creases and 1 on top: the shape of every cloud that means business
+local function heaps(x: number, y: number, size: number, seed: number): number
+	local gx, gy = x / size, y / size
+	local ix, iy = math.floor(gx), math.floor(gy)
+	local best = 1
+	for i = ix - 1, ix + 1 do
+		for j = iy - 1, iy + 1 do
+			local px = gx - i - 0.5 - noise(i * 1.73 + 0.31, j * 2.37 + 0.17, seed) * 0.9
+			local py = gy - j - 0.5 - noise(i * 2.91 + 0.53, j * 1.37 + 0.29, seed + 4.1) * 0.9
+			best = math.min(best, (px * px + py * py) * 1.5)
 		end
 	end
-	-- torn edge of the crest
-	for i = 1, 9 do
-		local x = ((i - 0.5) / 9 - 0.5) * 300
-		puff(b, v3(x, 306 + sin(i * 2.1) * 14, -112 + cos(i * 1.7) * 12), rng:NextNumber(17, 30), 1, mid, rim, i + seed)
+	return math.sqrt(1 - best)
+end
+
+-- A piece of the wall, 330 wide and 340 high, leaning over like a wave that is about to break. Its foot is at y = 0, the bus
+-- is toward -z. One skin with heaps on heaps, not a pile of balls: that one looked like boulders.
+-- `rest` is called now and then, so that nobody has to wait for a cloud
+function Clouds.wall(seed: number, rest: (() -> ())?): B
+	local b = Mesh.new()
+	local back = Mesh.curve({
+		v3(0, -44, 6),
+		v3(0, 30, 34),
+		v3(0, 105, 46),
+		v3(0, 175, 30),
+		v3(0, 232, -14),
+		v3(0, 278, -66),
+		v3(0, 312, -84),
+		v3(0, 336, -52),
+		v3(0, 338, 10),
+	}, 10)
+	local COLS, WIDE = 74, 340
+	local foot, violet, crest = c(40, 46, 74), c(70, 60, 100), c(118, 84, 116)
+	local slate, mauve, peach = c(104, 112, 140), c(176, 156, 176), c(255, 222, 194)
+	local rows: { { number } } = {}
+	local s = 0
+	for i, p in back do
+		if rest and i % 8 == 0 then
+			rest()
+		end
+		local a, e = back[math.max(i - 1, 1)], back[math.min(i + 1, #back)]
+		local along = (e - a).Unit
+		local out = v3(0, along.Z, -along.Y) -- toward the bus
+		s += (p - a).Magnitude
+		local t = clamp((p.Y + 20) / 340, 0, 1)
+		rows[i] = {}
+		for j = 0, COLS do
+			local u = j / COLS * 2 - 1
+			local x = u * WIDE / 2
+			local bend = noise(x * 0.012, s * 0.009, seed) * 22
+			local one = heaps(x + bend, s, 104, seed)
+			local two = heaps(x, s + bend, 45, seed + 11)
+			local three = heaps(x + bend * 0.4, s, 19, seed + 23)
+			local high = one * 46 + two * 19 * (0.4 + 0.6 * one) + three * 7.5 * (0.3 + 0.7 * two)
+			local q = v3(x, p.Y * (1 + noise(x * 0.013, seed * 3.1) * 0.16), p.Z + 84 * math.abs(u) ^ 4) + out * high
+			-- in the creases it is night, on the heaps it is still evening
+			local lit = clamp(one * 0.42 + two * 0.36 + three * 0.3 - 0.16, 0, 1) ^ 1.25
+			local dark = if t < 0.5 then foot:Lerp(violet, t * 2) else violet:Lerp(crest, t * 2 - 1)
+			local light = if t < 0.55 then slate:Lerp(mauve, t / 0.55) else mauve:Lerp(peach, (t - 0.55) / 0.45)
+			rows[i][j] = b:vert(q, dark:Lerp(light, lit))
+		end
 	end
+	for i = 1, #rows - 1 do
+		for j = 0, COLS - 1 do
+			b:quad(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1])
+		end
+	end
+	b:shade({ low = 0.94, high = 1.04, under = 0.42, grain = 0, tint = c(56, 40, 92) })
 	return b
 end
 
