@@ -389,8 +389,8 @@ function Tree.load()
 		) :: any
 	end
 	kit.litter = litter():build({ smooth = 10, name = "Litter" }) :: any
-	kit.owl = owl():build({ smooth = 70, name = "Owl", material = Enum.Material.Concrete }) :: any
-	kit.saw = saw():build({ smooth = 24, name = "Saw", material = Enum.Material.Concrete }) :: any
+	kit.owl = owl():build({ smooth = 70, name = "Owl", material = Enum.Material.Fabric }) :: any
+	kit.saw = saw():build({ smooth = 24, name = "Saw" }) :: any
 	loaded = true
 end
 

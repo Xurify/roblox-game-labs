@@ -59,7 +59,7 @@ local function load(self: any)
 		local p = Fx.part(self.box, Vector3.one, AWAY, Color3.new(1, 1, 1))
 		p.Transparency = 1
 		local g = Instance.new("BillboardGui")
-		g.Size = UDim2.fromScale(190, 150)
+		g.Size = if i == 4 then UDim2.fromScale(92, 69) else UDim2.fromScale(190, 150)
 		g.LightInfluence, g.MaxDistance, g.Adornee = 0, 1500, p
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency, image.ImageTransparency, image.Size = 1, 1, UDim2.fromScale(1, 1)
@@ -290,7 +290,10 @@ local function clouds(self: any, dt: number)
 	for i, w in self.walls do
 		local a = (i - 3.5) * step + turn + sin(t * 0.21 + i) * 0.02
 		local r = R + (i % 2) * 46 * (1 - self.ring) + sin(t * 0.5 + i * 2.1) * 9
-		local at = v3(sin(a) * r, -26 + sin(t * 0.33 + i * 1.3) * 7, cos(a) * r)
+		-- toward its two ends the front gets lower and stays behind, or one would see where the rain is cut off
+		local out = (math.abs(i - 3.5) / 2.5) ^ 2 * (1 - close)
+		r += out * 130
+		local at = v3(sin(a) * r, -26 - out * 150 + sin(t * 0.33 + i * 1.3) * 7, cos(a) * r)
 		local place = CFrame.lookAt(at, v3(0, at.Y, 0)) * ang(sin(t * 0.4 + i) * 0.025, 0, sin(t * 0.27 + i * 2) * 0.03)
 		table.insert(parts, w.part)
 		table.insert(frames, if close > 0 or not w.far then place * w.off else AWAY)
@@ -327,7 +330,7 @@ local function clouds(self: any, dt: number)
 	if face then
 		if self.ring > 0.9 and not face.seen and self.flash > 0.5 then
 			face.seen, face.age = true, 0
-			face.part.CFrame = cf(-26, 62, -118)
+			face.part.CFrame = cf(-20, 42, -125)
 			face.image.ImageColor3 = c(196, 226, 226)
 		elseif self.inside == 0 then
 			face.seen = false
