@@ -64,12 +64,12 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `fire` | Weather | Workshop stove as Lou waves | a warm stove | fire | loop |
 | `gusts` | Weather | Wind along the road | air over the roof | gusts | loop |
 | `hall` | Weather | In the workshop or under cover | air in a tall room | hall | loop |
-| `hall_bang` | Weather | Drive / hall bang | distance and shelter | bang | single |
+| `hall_bang` | Weather | Drive / hall bang | distance and shelter | shutter, bang | layered |
 | `howl` | Weather | Storm closing on the roof | wind forcing its way in | howl | loop |
 | `hull` | Weather | Water against the floating bus | water against pontoons | hull | loop |
 | `low_arch` | Weather | Road / low arch | passing in the mist | spring, bench, windowshake | layered |
 | `low_curtain` | Weather | Road / low curtain | passing in the mist | rings, cloth | layered |
-| `low_drip` | Weather | Water in the mist | small movement in the mist | drip, drip | layered |
+| `low_drip` | Weather | Water in the mist | small movement in the mist | drip, spatter | layered |
 | `low_hat` | Weather | Road / low hat | passing in the mist | hat, pop, giggle | layered |
 | `low_lamp` | Weather | Road / low lamp | passing in the mist | screw, relay, cup | layered |
 | `low_phone` | Weather | Road / low phone | passing in the mist | telephone, telephone | layered |
@@ -79,13 +79,13 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `rainground` | Weather | Rain outside the door | exposed to open rain | rainground | loop |
 | `rainroof` | Weather | Rain heard in the cabin | safe under timber | rainroof | loop |
 | `river` | Weather | Near water on the route | a broad current | river | loop |
-| `siren` | Weather | Moments / siren | warning from far away | siren | single |
+| `siren` | Weather | Moments / siren | warning from far away | warning, siren | layered |
 | `storm` | Weather | Low lead or wave ahead | something gaining from behind | storm | loop |
 | `storm_bridge` | Weather | Reaching the covered bridge | a receding echo | creak, drip | layered |
 | `storm_carry` | Weather | Moments / storm carry | pressure building | whoosh, giggle | layered |
 | `storm_caught_kid` | Weather | Storm / storm caught kid | pressure building | cloth, splash, gasp | layered |
 | `storm_closes` | Weather | Storm / storm closes | pressure building | boom, windowshake | layered |
-| `storm_drip` | Weather | Water falling from the bridge | space beneath a tall roof | drip, drip | layered |
+| `storm_drip` | Weather | Water falling from the bridge | space beneath a tall roof | spatter, drip | layered |
 | `storm_flash` | Weather | When lightning flashes | a split in the sky | crackwood | single |
 | `storm_free` | Weather | Breaking free of the storm | a breath of relief | whoosh, airbrake, chorus | layered |
 | `storm_hand` | Weather | Hand presses against a window | sticky glass | pane, squish | layered |
@@ -216,7 +216,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `alien_box` | Voices | Alien lands in Lost and Found | a wet landing behind wood | hasp, hinge, thud, chatter | layered |
 | `alien_change` | Voices | Ride / alien change | wet and elastic | whoosh, pop | layered |
 | `alien_got` | Voices | Ride / alien got | wet and elastic | squish, chatter | layered |
-| `alien_hop` | Voices | Ride / alien hop | wet and elastic | squish, bench | layered |
+| `alien_hop` | Voices | Ride / alien hop | wet and elastic | dribble, squish, bench | layered |
 | `alien_odd` | Voices | Ride / alien odd | wet and elastic | chatter, windup | layered |
 | `alien_plop` | Voices | Ride / alien plop | wet and elastic | pop, squish, chatter | layered |
 | `alien_squeak` | Voices | Ride / alien squeak | wet and elastic | chatter, squish | layered |
@@ -584,12 +584,14 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/doorslam | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 6.405 | 5.153 to 6.000 |
 | bus/doorslam | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 7.308 | 6.473 to 7.220 |
 | bus/doorslam | [9114660515](https://create.roblox.com/store/asset/9114660515) | Greyhound Bus Door Open Close 1 | ProSoundEffects | 4.088 | 2.250 to 2.950 |
-| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 0.523 to 0.830 |
-| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 1.740 to 2.040 |
-| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 3.238 to 3.600 |
-| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 5.738 to 6.030 |
-| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 7.748 to 8.030 |
-| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 13.408 to 13.710 |
+| bus/dribble | [9114175929](https://create.roblox.com/store/asset/9114175929) | Drip Plop Series Of Dribbles 5 | ProSoundEffects | 0.536 | 0.000 to 0.220 |
+| bus/dribble | [9114176192](https://create.roblox.com/store/asset/9114176192) | Drip Plop Series Of Dribbles 10 | ProSoundEffects | 0.753 | 0.000 to 0.190 |
+| bus/drip | [9126190246](https://create.roblox.com/store/asset/9126190246) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 2.667 | 0.156 to 0.384 |
+| bus/drip | [9126190246](https://create.roblox.com/store/asset/9126190246) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 2.667 | 0.794 to 0.985 |
+| bus/drip | [9126190246](https://create.roblox.com/store/asset/9126190246) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 2.667 | 1.532 to 1.723 |
+| bus/drip | [9126190246](https://create.roblox.com/store/asset/9126190246) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 2.667 | 1.811 to 1.969 |
+| bus/drip | [9126190246](https://create.roblox.com/store/asset/9126190246) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 2.667 | 2.068 to 2.277 |
+| bus/drip | [9114176192](https://create.roblox.com/store/asset/9114176192) | Drip Plop Series Of Dribbles 10 | ProSoundEffects | 0.753 | 0.000 to 0.214 |
 | bus/enamel | [9114313981](https://create.roblox.com/store/asset/9114313981) | Enamel Hit 15 | ProSoundEffects | 0.351 | 0.000 to 0.300 |
 | bus/enamel | [9114313819](https://create.roblox.com/store/asset/9114313819) | Enamel Hit 12 | ProSoundEffects | 0.839 | 0.000 to 0.300 |
 | bus/enamel | [9114314116](https://create.roblox.com/store/asset/9114314116) | Enamel Hit 20 | ProSoundEffects | 0.580 | 0.000 to 0.300 |
@@ -618,7 +620,8 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/glasstap | [9119919230](https://create.roblox.com/store/asset/9119919230) | Tap On Glass Window 10 | ProSoundEffects | 2.272 | 1.420 to 1.580 |
 | bus/growl | [9113907064](https://create.roblox.com/store/asset/9113907064) | Contrabass Clarinet Simulated Whale Sounds 3 | ProSoundEffects | 6.618 | 0.200 to 1.150 |
 | bus/halldoor | [9119208088](https://create.roblox.com/store/asset/9119208088) | Sliding Metal Door 1 | ProSoundEffects | 7.861 | 0.862 to 5.750 |
-| bus/handbell | [9113584318](https://create.roblox.com/store/asset/9113584318) | Brass Hand Bell 5 | ProSoundEffects | 11.264 | 0.000 to 2.600 |
+| bus/handbell | [9113584433](https://create.roblox.com/store/asset/9113584433) | Brass Hand Bell 1 | ProSoundEffects | 9.483 | 0.000 to 3.120 |
+| bus/handbell | [9113583408](https://create.roblox.com/store/asset/9113583408) | Brass Bell Various Rings Long Decays 1 | ProSoundEffects | 5.677 | 0.260 to 2.960 |
 | bus/hasp | [9116725218](https://create.roblox.com/store/asset/9116725218) | Metal Latches 17 | ProSoundEffects | 2.005 | 0.018 to 0.648 |
 | bus/hasp | [9116728376](https://create.roblox.com/store/asset/9116728376) | Metal Latches 2 | ProSoundEffects | 1.395 | 0.000 to 0.550 |
 | bus/hat | [9114785340](https://create.roblox.com/store/asset/9114785340) | Hat Take Off 2 | ProSoundEffects | 1.870 | 0.353 to 0.520 |
@@ -702,6 +705,8 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/screw | [9118854335](https://create.roblox.com/store/asset/9118854335) | Screw Cap Twisting Bottle Cap 1 | ProSoundEffects | 3.003 | 0.420 to 0.760 |
 | bus/screw | [9118854335](https://create.roblox.com/store/asset/9118854335) | Screw Cap Twisting Bottle Cap 1 | ProSoundEffects | 3.003 | 2.388 to 2.800 |
 | bus/sheetwind | [9120771434](https://create.roblox.com/store/asset/9120771434) | Wing Flaps 23 | ProSoundEffects | 2.368 | 0.123 to 1.350 |
+| bus/shutter | [9120795716](https://create.roblox.com/store/asset/9120795716) | Wood Bang Bang On Wood Box Hollow 30 | ProSoundEffects | 1.344 | 0.124 to 1.000 |
+| bus/shutter | [9119126848](https://create.roblox.com/store/asset/9119126848) | Shutter Bangs Rattle Shaking Wood Hits 8 | ProSoundEffects | 1.290 | 0.000 to 0.610 |
 | bus/sigh | [9114554782](https://create.roblox.com/store/asset/9114554782) | Gasp Deep Inhale And Exhale 2 | ProSoundEffects | 2.293 | 0.463 to 1.780 |
 | bus/sip | [9119956310](https://create.roblox.com/store/asset/9119956310) | Tea Sip 4 | ProSoundEffects | 1.502 | 0.508 to 0.940 |
 | bus/sip | [9119956311](https://create.roblox.com/store/asset/9119956311) | Tea Sip 3 | ProSoundEffects | 2.400 | 0.893 to 1.700 |
@@ -714,6 +719,8 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/sniff | [9119307841](https://create.roblox.com/store/asset/9119307841) | Sniffs Snorts Cu Sniffling Short Inhales 9 | ProSoundEffects | 1.216 | 0.366 to 0.740 |
 | bus/snivel | [9113580039](https://create.roblox.com/store/asset/9113580039) | Boy Snivel Whimper 3 | ProSoundEffects | 1.468 | 0.185 to 0.737 |
 | bus/snore | [9113862735](https://create.roblox.com/store/asset/9113862735) | Comic Snoring Male Vocals Steady Pace 5 | ProSoundEffects | 8.306 | 3.468 to 5.380 |
+| bus/spatter | [9126181980](https://create.roblox.com/store/asset/9126181980) | Water Drip Distant Single Splattering Drops  | ProSoundEffects | 0.646 | 0.021 to 0.362 |
+| bus/spatter | [9126179016](https://create.roblox.com/store/asset/9126179016) | Water Drip Distant Single Splattering Drops  | ProSoundEffects | 0.780 | 0.231 to 0.557 |
 | bus/splash | [9117944976](https://create.roblox.com/store/asset/9117944976) | Puddle Splash 2 | ProSoundEffects | 2.320 | 0.000 to 0.600 |
 | bus/splashbig | [9117942473](https://create.roblox.com/store/asset/9117942473) | Puddle Impact Big Puddle Splash Footsteps 20 | ProSoundEffects | 2.371 | 0.000 to 0.900 |
 | bus/splashbig | [9117940443](https://create.roblox.com/store/asset/9117940443) | Puddle Impact Big Puddle Splash Footsteps 4 | ProSoundEffects | 2.321 | 0.000 to 1.100 |
@@ -748,6 +755,7 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/turnkey | [9116176570](https://create.roblox.com/store/asset/9116176570) | Keys Insert Into Ignition 2 | ProSoundEffects | 2.707 | 0.307 to 0.737 |
 | bus/tyredrop | [9120066669](https://create.roblox.com/store/asset/9120066669) | Tire Drop Bounce 2 | ProSoundEffects | 2.077 | 0.070 to 0.302 |
 | bus/tyredrop | [9120066669](https://create.roblox.com/store/asset/9120066669) | Tire Drop Bounce 2 | ProSoundEffects | 2.077 | 0.520 to 0.710 |
+| bus/warning | [9119162409](https://create.roblox.com/store/asset/9119162409) | Siren Blat 2 | ProSoundEffects | 1.292 | 0.000 to 0.685 |
 | bus/whoosh | [9126229255](https://create.roblox.com/store/asset/9126229255) | Whoosh By Fast Airy Swooshing Whipping Thuds | ProSoundEffects | 1.019 | 0.093 to 0.490 |
 | bus/whoosh | [9120972321](https://create.roblox.com/store/asset/9120972321) | Wood Whoosh Slicing Air Quick Swings 4 | ProSoundEffects | 0.561 | 0.063 to 0.300 |
 | bus/windowboom | [9120761249](https://create.roblox.com/store/asset/9120761249) | Window Rattle 11 | ProSoundEffects | 2.624 | 0.183 to 1.350 |
@@ -777,7 +785,7 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bed/neon | [9112823813](https://create.roblox.com/store/asset/9112823813) | Light Bulb Buzz 2 | ProSoundEffects | 49.398 | 1.000 to 46.000 |
 | bed/playground | [9112811007](https://create.roblox.com/store/asset/9112811007) | Kids Walla 2 | ProSoundEffects | 44.827 | 1.000 to 43.000 |
 | bed/rainground | [9112877184](https://create.roblox.com/store/asset/9112877184) | Splatty Rain 2 | ProSoundEffects | 48.122 | 0.500 to 48.000 |
-| bed/rainroof | [9118033647](https://create.roblox.com/store/asset/9118033647) | Rain On Vehicle Roof Interior 1 | ProSoundEffects | 67.321 | 2.000 to 24.000 |
+| bed/rainroof | [9118033647](https://create.roblox.com/store/asset/9118033647) | Rain On Vehicle Roof Interior 1 | ProSoundEffects | 67.321 | 8.000 to 43.800 |
 | bed/rattle | [9112889536](https://create.roblox.com/store/asset/9112889536) | Truck Rattles 1 | ProSoundEffects | 41.010 | 0.500 to 40.980 |
 | bed/river | [9119646667](https://create.roblox.com/store/asset/9119646667) | Stream Flow 1 | ProSoundEffects | 46.016 | 1.000 to 45.000 |
 | bed/storm | [9126099976](https://create.roblox.com/store/asset/9126099976) | Thunder Constant Huge Hissing Strikes Cracki | ProSoundEffects | 46.388 | 1.000 to 41.000 |

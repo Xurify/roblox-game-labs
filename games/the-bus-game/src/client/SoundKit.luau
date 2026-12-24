@@ -326,6 +326,13 @@ function SoundKit.book(title: string): any
 		if title == "folk" then
 			-- Keep the actor library independent. Only the mixed book has these layers.
 			recipes = table.clone(allRecipes)
+			for name, original in allRecipes do
+				if string.sub(name, 1, 4) == "ask_" then
+					local call = table.clone(original)
+					call.gap, call.tire = 0.85, 0.58
+					recipes[name] = call
+				end
+			end
 			local movements = require(script.Parent.Sounds.PassengerMix) :: { [string]: Layer }
 			for name, movement in movements do
 				local recipe = table.clone(allRecipes[name])
@@ -498,6 +505,9 @@ function SoundKit.book(title: string): any
 		if t - (lastPlay[key] or -9) < (r.gap or 0.03) and (r.once or vol * heard < (lastLoud[key] or 0) * 1.25) then
 			return
 		end
+		-- Compare like for like. Wear applies to playback, never to the
+		-- previous distance estimate or the next repeat bypasses the gap.
+		local relative = vol * heard
 		local floor = r.tire
 		if floor then
 			worn[key] = if t - (lastPlay[key] or -99) > 10 then 1 else math.max((worn[key] or 1) * 0.8, floor)
@@ -518,7 +528,7 @@ function SoundKit.book(title: string): any
 		if foot then
 			lastFoot = t
 		end
-		lastPlay[key], lastLoud[key] = t, vol * heard
+		lastPlay[key], lastLoud[key] = t, relative
 		played[name] = (played[name] or 0) + 1
 		if r.duck then
 			SoundKit.duck(r.duck * math.min(vol * heard, 1), r.duckFor or 0.6)

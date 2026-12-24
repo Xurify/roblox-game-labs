@@ -482,7 +482,7 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	-- in Lou's hall it rains on a roof far above
 	rainRoof.level(0.16 * rain * (1 - 0.3 * carried) + (if Trip.title then 0.077 else 0.035) * ear.hall, 0.8)
 	rainGround.level(0.2 * rain, 0.8)
-	timber.level((0.085 * rain + 0.028 * ear.hall) * (1 - 0.35 * carried), 0.75)
+	timber.level((0.115 * rain + 0.028 * ear.hall) * (1 - 0.35 * carried), 0.75)
 	local here = now.danger and now.danger.step == "here"
 	local radio = now.danger and now.danger.id == "hitchhiker"
 	transformer.level(if radio then 0.14 else 0, 0.5)

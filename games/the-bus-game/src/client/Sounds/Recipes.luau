@@ -352,8 +352,8 @@ local Recipes: { [string]: Recipe } = {
 	badge_in = {
 		group = "ui",
 		jitter = 0.06,
-		gap = 0.22,
-		tire = 0.46,
+		gap = 0.55,
+		tire = 0.42,
 		layers = { { s = "chain", vol = 0.04, low = 6500 }, { s = "enamel", vol = 0.13, at = 0.05, pitch = 1.35 } },
 	},
 	badge_out = {
@@ -602,17 +602,22 @@ local Recipes: { [string]: Recipe } = {
 		reach = 160,
 		gap = 0.24,
 		jitter = 0.13,
-		layers = { { s = "drip", vol = 0.25, pitch = 0.88 }, { s = "drip", vol = 0.11, at = 0.16, pitch = 0.7 } },
+		layers = { { s = "spatter", vol = 0.22, pitch = 0.88 }, { s = "drip", vol = 0.11, at = 0.16, pitch = 0.7 } },
 	},
 	low_drip = {
 		group = "amb",
 		reach = 130,
 		gap = 0.23,
 		jitter = 0.08,
-		layers = { { s = "drip", vol = 0.21, low = 4300 }, { s = "drip", vol = 0.075, at = 0.12, low = 1400 } },
+		layers = { { s = "drip", vol = 0.21, low = 4300 }, { s = "spatter", vol = 0.085, at = 0.12, low = 1600 } },
 	},
-	drip = { group = "amb", jitter = 0.1, reach = 80, layers = { { s = "drip", vol = 0.15, high = 340 } } },
-	hall_bang = { group = "amb", jitter = 0.12, reach = 200, layers = { { s = "bang", vol = 0.16, fall = 0.3 } } },
+	drip = { group = "amb", jitter = 0.1, reach = 80, layers = { { s = "drip", vol = 0.17, high = 260 } } },
+	hall_bang = {
+		group = "amb",
+		jitter = 0.12,
+		reach = 200,
+		layers = { { s = "shutter", vol = 0.14, low = 2400 }, { s = "bang", vol = 0.11, at = 0.06, fall = 0.3 } },
+	},
 	paper_rise = {
 		group = "amb",
 		jitter = 0.1,

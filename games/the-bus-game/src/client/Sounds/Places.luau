@@ -719,7 +719,8 @@ local Bus: { [string]: Recipe } = {
 		jitter = 0.1,
 		reach = 80,
 		layers = {
-			{ s = "squish", vol = 0.36, pitch = 1.2, cut = 0.35, fall = 0.1 },
+			{ s = "dribble", vol = 0.19, pitch = 0.89 },
+			{ s = "squish", vol = 0.27, pitch = 1.2, cut = 0.35, fall = 0.1 },
 			{ s = "bench", vol = 0.2, at = 0.55, pitch = 1.3 },
 		},
 	},
@@ -983,7 +984,10 @@ local Bus: { [string]: Recipe } = {
 		group = "big",
 		gap = 10,
 		reach = 500,
-		layers = { { s = "siren", vol = 0.34, rise = 0.38, fall = 2.5, low = 2200 } },
+		layers = {
+			{ s = "warning", vol = 0.13, pitch = 0.72, low = 1650, fall = 0.38 },
+			{ s = "siren", vol = 0.32, rise = 0.5, fall = 2.5, low = 2200 },
+		},
 	},
 	bridge_in = {
 		on = "cabin",
