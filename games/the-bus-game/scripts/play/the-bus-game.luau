@@ -90,6 +90,7 @@ return function(Lab)
 	end
 	local legNow = 0
 	local trips, last, quiet = 0, os.clock(), 0
+	local leakNow, leakSince = nil, 0
 	local lost = false
 	local QUIET = { moods = true, state = true, work = true, crew = true, courage = true, shop = true, mug = true }
 	tell.OnClientEvent:Connect(function(what, d)
@@ -786,9 +787,21 @@ return function(Lab)
 			return true
 		end
 		local leak = s.state.leaks and s.state.leaks[1]
-		if leak then
-			use(BusPlan.LEAKS[leak], "cork", false, true)
-			shot("leak")
+		if leak ~= leakNow then
+			leakNow, leakSince = leak, os.clock()
+		end
+		if leak and os.clock() - leakSince < 12 then
+			-- from the aisle, like a person: on the seat in front of it one only bobs up and down
+			local at = BusPlan.LEAKS[leak]
+			if path(Vector3.new(math.sign(at.X) * 2, 3, at.Z), 3) then
+				face(at)
+				local t = Hands.target
+				local icon = t and t.spec.icon
+				hold("E", icon == "cork" or icon == "mop") -- its puddle can lie in front of it
+				shot("leak")
+			else
+				hold("E", false)
+			end
 			return true
 		end
 		for n, w in s.state.windows do
@@ -953,7 +966,11 @@ return function(Lab)
 					or (OPTIONS.handAndBox and chestTested and s.state.boxOpen)
 					or (s.danger ~= nil and s.danger.id ~= "hitchhiker" and s.danger.step == "here")
 					or (s.danger ~= nil and s.danger.id == "lanternfish" and s.state.lit)
-					or (s.state.leaks ~= nil and #s.state.leaks > 0)
+					or (
+						s.state.leaks ~= nil
+						and #s.state.leaks > 0
+						and (s.state.leaks[1] ~= leakNow or os.clock() - leakSince < 12)
+					)
 				if OPTIONS.candy and candyStep == 0 and s.phase == "road" and s.speed > 28 then
 					for _, f in s.figures do
 						if f.seat and not f.up and not f.arms and not f.alien then
