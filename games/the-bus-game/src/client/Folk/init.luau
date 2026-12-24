@@ -1,124 +1,173 @@
 --!strict
 --!native
---[[ Folk: the passengers. Client only; the server decides who sits where, this shows it.
+--[[ Folk: everything that has a face. Client only; the server decides who is where, this shows it. docs/contract.md, part 2.
 
-  Folk.load(list?)                     carves the ordinary six and all things (yields about a few seconds, once). list = { { kind, version } }
-  Folk.new(parent, kind, seed, version?) -> Folk     carves what is missing (yields the first time for a kind and version)
-  Folk.KINDS[kind].versions[v] = { name, rarity, odds }    Folk.ORDER = the kinds in the order of the collection
+  Folk.PLAN = 2
+  Folk.load(list?)         makes figures beforehand, may take seconds. list = { { kind, look, home?, grown? } }, or Riders.
+                           Without a list: the passengers of the old night game
+  Folk.new(parent, kind, look, { grown?, home? }?) -> f        waits when that figure has not been made yet
+       kinds: hare moth hedgehog duckling (grown = true: their parents), alien, tortoise, mole, teacher, hound (= marge), hitchhiker, tapper,
+       and every thing an alien can be ("extinguisher")
+  Folk.thing(what) -> Model            things you hold or that stand around, foot at the pivot. A false one is the same model
+  Folk.peek(box, n, size?) -> peek   the ones in the Lost and Found box; box = the middle of its opening, looks to the aisle.
+                           size = Vector3(wide, high, front to back) of the opening inside, normally 2.6, 1.7, 2.
+                           peek:set(n), peek:lid(0..1), peek:step(dt), peek:destroy()
+  Folk.hear = function(name, at, volume)   who plays the sounds. Names: docs/decisions-folk.md
+  Folk.glance(at, seconds?)            everybody near looks there
 
-  f:place(floor)            stand here now. floor = a CFrame on the ground, looking where it looks
-  f:sit(seat, now?)         seat = BusPlan.seat(row, side). Walks up to it if it stands near, sits at once if now or far away
-  f:board(row, side, done?) from outside through the door to the seat, looking around on the way
-  f:walk(points, done?)     walks along places on the floor
-  f:want(what?)             "cold", "thirst", "dark" or nil
-  f:receive(item, honest)   "blanket", "tea", "lamp". honest = a real passenger. Returns seconds until the sign is complete
-  f:clear()                 gives the thing back
-  f:mood(k)                 0 sad to 1 happy
-  f:lean(x)                 -1 to 1, the bend: positive = pushed to the right
-  f:brake(k)                0 to 1, how hard the bus brakes
-  f:wave(seconds?)
-  f:leave(style, done?)     "home" (happy, waves), "sad" (put off by mistake, looks back), "wrong" (reveal, then out of the door)
-  f:reveal(done?)           it stands up and unfolds
-  f:haunt(floor)            the tall figure on the road, looking at the camera. Call again to move it
-  f:take(driver)            the end: from its seat in row 1 it reaches over the driver
-  f:twin(parent)            a second copy that moves along, for a mirror in a ViewportFrame
-  f:step(dt)                once per frame
-  f:destroy()
+  f:place(floor)           stands here now, looks where `floor` looks
+  f:walk(points, done?, speed?)        f:sit(seat, now?)       f:up(done?)      climbs down in front of its seat
+  f:jump(from, to, seconds, done?)     into somebody's arms, or up into the door
+  f:want(what?)            only the body: "cold" "thirsty" "scared" "asleep" "fight"
+  f:fight(other?)  f:asleep(on)  f:sulk(on?)  f:mood(0 to 1)  f:wave(seconds?)  f:giggle()  f:proud()  f:offended()
+  f:receive(item, honest)  "blanket", "cocoa". honest = false: it hovers, it floats.   f:clear(what?)
+  f:card(model?)           holds it in front of its chest
+  f:lean(x)  f:brake(k)    the bus
+  f:become(kind, look, home?, done?)   a puff, and it is somebody or something else
+  f:plop(done?)            out of the disguise: from now on it is the alien
+  f:hop(to, seconds)  f:pant(on?)  f:carried(by?)  f:squeak()          by = a function that gives a CFrame
+  f:help(way, done?, ball?)   gets a big animal up: down, over, pulls the hood open (3 s), cheers, back to its seat. ball = its
+                           middle, best as a CFrame that looks where its face looks. f.pulling, 0 to 1: how hard it pulls now
+  f:hug(kid, done?)        a parent spreads its arms, the kid runs, jumps up and is swung round once
+  f:sing(seconds?)  f:cheer()      the whole bus sings along; arms up
+  f:tap(on)                only the tapper
+  f:talk(seconds?)         while its line is read: mouth, nods, for grown-ups and kids
+  f:knock(at?)  f:cord(at?, done?)  f:pleased()    Marge: taps on the glass at a place, pulls a cord (done at the click), lifts one ear.
+                           Put her 1.2 to 1.5 in front of the glass; the cord may hang up to 1.3 above her head
+  f:twin(parent)           a copy that moves along, for a mirror
+  f:head() -> CFrame       where its face is
+  f:step(dt)  f:destroy()
 ]]
-local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
-local Mesh = require(script.Kit.Mesh)
-local Things = require(script.Things)
-local Carve = require(script.Carve)
+local Shape = require(script.Shape)
+local Dress = require(script.Dress)
+local Goods = require(script.Goods)
+local Puff = require(script.Puff)
 local Sounds = require(script.Sounds)
-local Patch = require(script.Parent.Ui.Patch)
 
 local Folk = {}
 Folk.__index = Folk
+Folk.PLAN = 2
+Folk.LONG = {} :: { [string]: number }
+Folk.hear = nil :: ((name: string, at: Vector3?, volume: number?) -> ())?
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
-local sin, cos, pi, abs, exp, clamp, min, max =
-	math.sin, math.cos, math.pi, math.abs, math.exp, math.clamp, math.min, math.max
+local sin, pi, abs, exp, clamp, min, max = math.sin, math.pi, math.abs, math.exp, math.clamp, math.min, math.max
 
-export type Dangle = {
-	parent: string,
-	at: CFrame,
-	stiff: number,
-	damp: number,
-	gain: number,
-	droop: number,
-	side: number,
-	wing: number?,
+type Piece = {
+	part: BasePart,
+	joint: string,
+	off: CFrame,
+	base: Vector3,
+	copies: { [number]: BasePart },
+	on: boolean,
+	lid: boolean?,
 }
-type Swing = { d: Dangle, x: number, z: number, vx: number, vz: number, last: Vector3?, speed: Vector3 }
-type Piece = { part: BasePart, joint: string, off: CFrame, base: Vector3, clear: number }
+type Twin = { model: Model, parts: { BasePart }, from: { number }, at: { CFrame }, world: WorldRoot? }
+-- in a mirror nobody can see these
+local TINY = { brow = true, browL = true, browR = true, tail = true, curl = true, snot = true, beard = true }
 type Spring = { x: number, v: number }
 type Aim = { p: Vector3, v: Vector3 }
-export type Step = { kind: string, points: { Vector3 }?, seat: CFrame?, t: number?, look: Vector3?, call: (() -> ())? }
+type Swing = { d: any, x: number, z: number, vx: number, vz: number, last: Vector3?, speed: Vector3 }
+export type Options = { grown: boolean?, home: string?, bowl: boolean?, costume: string? }
 
-Folk.ORDER = { "moth", "hare", "lantern", "paper", "snowman", "matchbox" }
+-- ---------------------------------------------------------------- who there is
 Folk.KINDS = {} :: { [string]: any }
-local FILES =
-	{ moth = "Moth", hare = "Hare", lantern = "Lantern", paper = "Paper", snowman = "Snowman", matchbox = "Matchbox" }
-local RARITY = { "common", "rare", "very rare" }
-for _, kind in Folk.ORDER do
-	local k = require((script.Kinds :: any)[FILES[kind]]) :: any
-	Folk.KINDS[kind] = k
-	k.name = k.versions[1].name
-	for i, v in k.versions do
-		v.rarity = RARITY[i]
-	end
+local GROWN: { [string]: any } = {}
+for _, file in (script:FindFirstChild("Kids") :: Instance):GetChildren() do
+	local k = (require :: any)(file)
+	Folk.KINDS[k.kind] = k
 end
-
--- ---------------------------------------------------------------- carving
-local carved: { [string]: { [string]: MeshPart } } = {}
-local busy: { [string]: boolean } = {}
-local function carve(kind: string, version: number): { [string]: MeshPart }
-	local key = kind .. version
-	while busy[key] do
-		task.wait()
-	end
-	if not carved[key] then
-		busy[key] = true
-		local k = Folk.KINDS[kind]
-		local made = Mesh.all(k.jobs(k.versions[version]))
-		for _, part in made do
-			Carve.dress(part)
+for _, file in (script:FindFirstChild("Grown") or Instance.new("Folder")):GetChildren() do
+	for _, k in (require :: any)(file) do
+		if k.parent then
+			GROWN[k.kind] = k
+		else
+			Folk.KINDS[k.kind] = k
 		end
-		carved[key] = made
-		busy[key] = nil
 	end
-	return carved[key]
+end
+Folk.KINDS.marge = Folk.KINDS.hound -- the contract calls her by her kind, everybody else by her name
+
+local store: { [string]: BasePart | boolean } = {}
+local asked: { [string]: boolean } = {}
+local function make(job: Shape.Job)
+	if asked[job.key] then
+		return
+	end
+	asked[job.key] = true
+	task.spawn(function()
+		local ok, part = pcall(job.make)
+		if not ok then
+			warn("[Folk] " .. job.key .. ": " .. tostring(part))
+		end
+		store[job.key] = if ok and part then part :: BasePart else false
+	end)
 end
 
-function Folk.load(list: { { any } }?)
-	local want: { { any } } = list or {}
+local function kindOf(kind: string, o: Options?): any
+	return (if o and o.grown then GROWN[kind] else nil) or Folk.KINDS[kind]
+end
+
+local function jobsOf(kind: string, look: number, o: Options?): { [string]: Shape.Job }
+	local k = kindOf(kind, o)
+	local n = (look - 1) % k.looks + 1
+	local list: { [string]: Shape.Job } = k.jobs(n, o)
+	if k.rig.cap then
+		local home = (o and o.home) or ""
+		list.cap = {
+			key = "cap" .. home,
+			make = function()
+				return Dress.cap(if home == "" then nil else home)
+			end,
+		}
+	end
+	if k.mouths then
+		for name, fn in k.mouths do
+			list["mouth_" .. name] = { key = (k.mouthKey or k.kind) .. "mouth" .. name, make = fn }
+		end
+	end
+	return list
+end
+
+local function ready(kind: string, look: number, o: Options?): { [string]: BasePart }
+	local list = jobsOf(kind, look, o)
+	for _, job in list do
+		make(job)
+	end
+	local out = {}
+	for name, job in list do
+		while store[job.key] == nil do
+			task.wait()
+		end
+		local part = store[job.key]
+		if part then
+			out[name] = part :: BasePart
+		end
+	end
+	return out
+end
+
+local night: any = nil
+local function old(): any
+	night = night or (require :: any)(script:FindFirstChild("Night"))
+	return night
+end
+
+function Folk.load(list: { any }?)
 	if not list then
-		for _, kind in Folk.ORDER do
-			table.insert(want, { kind, 1 })
+		old().load()
+		return
+	end
+	task.spawn(Sounds.preload, nil)
+	for _, w in list do
+		local kind, look = w.kind or w[1], w.look or w[2] or 1
+		if Folk.KINDS[kind] or GROWN[kind] then
+			ready(kind, look, { home = w.home, grown = w.grown } :: any)
 		end
 	end
-	local left = #want + 1
-	local function also(fn: () -> ())
-		task.spawn(function()
-			local ok, e = pcall(fn)
-			if not ok then
-				warn("[Folk] " .. tostring(e))
-			end
-			left -= 1
-		end)
-	end
-	also(Things.load)
-	task.spawn(Sounds.preload, nil)
-	for _, w in want do
-		also(function()
-			carve(w[1], w[2])
-		end)
-	end
-	while left > 0 do
-		task.wait()
-	end
+	Goods.load()
 end
 
 -- ---------------------------------------------------------------- small maths
@@ -142,16 +191,28 @@ local function ease(t: number): number
 	t = clamp(t, 0, 1)
 	return t * t * (3 - 2 * t)
 end
+-- 0 at the ends, 1 in the middle, quick in and quick out
+local function hill(t: number, edge: number): number
+	return ease(min(t / edge, (1 - t) / edge))
+end
+local function wrap(a: number): number
+	return (a + pi) % (2 * pi) - pi
+end
+local function yawOf(c: CFrame): number
+	local l = c.LookVector
+	return math.atan2(-l.X, -l.Z)
+end
 
--- Two bones from `from` to `to`, bent towards `pole` (a direction). Both hang along -Y and look along `front`.
-local function bones(
-	from: Vector3,
-	to: Vector3,
-	a: number,
-	b: number,
-	pole: Vector3,
-	front: Vector3
-): (CFrame, CFrame, Vector3)
+-- a limb from `from` towards `to`: hangs along -Y, looks along `front`
+local function limb(from: Vector3, to: Vector3, front: Vector3): CFrame
+	local up = from - to
+	up = if up.Magnitude > 1e-3 then up.Unit else Vector3.yAxis
+	local back = -(front - up * front:Dot(up))
+	back = if back.Magnitude > 0.05 then back.Unit else -(Vector3.yAxis - up * up.Y).Unit
+	return CFrame.fromMatrix(from, up:Cross(back), up, back)
+end
+-- two bones of the length a and b, bent towards `pole`
+local function bones(from: Vector3, to: Vector3, a: number, b: number, pole: Vector3, front: Vector3): (CFrame, CFrame)
 	local d = to - from
 	local l = d.Magnitude
 	local dir = if l > 1e-4 then d / l else -Vector3.yAxis
@@ -161,292 +222,510 @@ local function bones(
 	local side = pole - dir * pole:Dot(dir)
 	side = if side.Magnitude > 1e-3 then side.Unit else front
 	local joint = from + dir * along + side * out
-	local tip = from + dir * l
-	local function bone(p: Vector3, q: Vector3): CFrame
-		local up = (p - q).Unit
-		local back = -(front - up * front:Dot(up))
-		back = if back.Magnitude > 0.05 then back.Unit else -(side - up * side:Dot(up)).Unit
-		return CFrame.fromMatrix(p, up:Cross(back), up, back)
-	end
-	return bone(from, joint), bone(joint, tip), tip
+	return limb(from, joint, front), limb(joint, from + dir * l, front)
 end
 
-local FALL = v3(0, 0, 0)
-local count = 0
-
 -- ---------------------------------------------------------------- making one
-function Folk.new(parent: Instance, kind: string, seed: number, version: number?)
-	local k = Folk.KINDS[kind]
-	local v = clamp(version or 1, 1, #k.versions)
-	local made = carve(kind, v)
+local living: { any } = {}
+Folk.living = living
+local count = 0
+local ZERO = Vector3.zero
+local function spring(x: number?): Spring
+	return { x = x or 0, v = 0 }
+end
+
+function Folk.new(parent: Instance, kind: string, look: number, options: any?): any
+	if typeof(options) == "number" or not (Folk.KINDS[kind] or GROWN[kind]) then
+		if old().KINDS[kind] then
+			return old().new(parent, kind, look, options)
+		end
+		kind = "hare"
+	end
+	local o: Options = options or {}
 	count += 1
 	local self = setmetatable({
 		kind = kind,
-		version = v,
-		name = k.versions[v].name :: string,
-		rig = k.rig,
-		colours = k.versions[v],
-		rng = Random.new(seed),
+		look = look,
+		home = o.home,
+		grown = o.grown,
+		rig = nil :: any,
+		voice = "",
+		rng = Random.new(look * 77 + count),
 		model = Instance.new("Model"),
 		pieces = {} :: { Piece },
-		twins = {} :: { { model: Model, parts: { BasePart }, world: WorldRoot? } },
+		twins = {} :: { Twin },
 		twinAt = 0,
 		J = {} :: { [string]: CFrame },
 		swings = {} :: { [string]: Swing },
-		t = seed * 1.37 % 50,
+		t = look * 1.37 % 50 + count * 0.61,
 		debt = 0,
 		n = count,
 		root = CFrame.identity,
 		seat = nil :: CFrame?,
-		s = 0, -- 0 standing, 1 seated
-		todo = {} :: { Step },
-		at = 0, -- time or way within the present step
+		s = 0,
+		todo = {} :: { any },
+		at = 0,
 		index = 1,
 		phase = 0,
 		pace = 0,
-		yaw = { x = 0, v = 0 } :: Spring,
-		pitch = { x = 0, v = 0 } :: Spring,
-		tilt = { x = 0, v = 0 } :: Spring,
-		roll = { x = 0, v = 0 } :: Spring,
-		bow = { x = 0, v = 0 } :: Spring,
-		rise = { x = 0, v = 0 } :: Spring,
-		handL = { p = v3(-0.7, 0.3, -0.2), v = FALL } :: Aim,
-		handR = { p = v3(0.7, 0.3, -0.2), v = FALL } :: Aim,
+		fast = 0,
+		air = 0,
+		yaw = spring(),
+		pitch = spring(),
+		roll = spring(),
+		bow = spring(),
+		tilt = spring(),
+		twist = spring(),
+		rise = spring(),
+		sq = spring(1),
+		brow = spring(),
+		frown = spring(),
+		handL = { p = v3(-0.55, 0, -0.1), v = ZERO } :: Aim,
+		handR = { p = v3(0.55, 0, -0.1), v = ZERO } :: Aim,
+		kickL = spring(),
+		kickR = spring(),
 		shut = 0,
 		blink = 0,
 		nextBlink = 1,
-		look = "ahead",
-		nextLook = 0,
-		calm = 0,
-		asleep = false,
-		happy = 0.6,
-		bend = 0,
-		stop = 0,
+		eyeX = 0,
+		eyeY = 0,
+		dart = ZERO,
+		nextDart = 0,
+		gaze = nil :: any,
+		nextGaze = 0,
+		bit = nil :: string?,
+		bitT = 0,
+		bitLong = 1,
+		nextBit = 3 + look % 5,
+		happy = 0.7,
+		wish = nil :: string?,
+		cross = nil :: any,
+		sulking = false,
 		waving = 0,
-		cough = -1,
-		nextCough = 1,
-		nextNoise = 3 + seed % 7,
-		asks = nil :: string?,
-		card = nil :: BasePart?,
-		cardAt = 0,
+		surprise = 0,
 		item = nil :: string?,
 		honest = true,
 		since = 0,
-		level = 1,
-		light = nil :: PointLight?,
-		steam = nil :: ParticleEmitter?,
-		breath = nil :: ParticleEmitter?,
-		glass = nil :: BasePart?,
-		drawn = nil :: BasePart?,
-		glow = nil :: PointLight?,
-		flameK = 1,
-		true_ = nil :: any, -- the unfolded one
+		beard = 0, -- cocoa on the lip
+		cardModel = nil :: Model?,
+		cardParts = nil :: any,
+		cardK = 0,
+		bend = 0,
+		stop = 0,
+		mouth = "",
+		open = 0,
+		lit = {} :: { [string]: Piece },
+		open3 = {} :: { any },
+		closed = 0,
+		panting = false,
+		shock = 0,
+		holder = nil :: (() -> CFrame)?,
+		nextNoise = 2 + look % 6,
+		scale = Vector3.one,
+		was = nil :: any, -- while it changes
+		tug = nil :: number?, -- seconds it has been pulling at a hood
+		ball = nil :: Vector3?,
+		bag = nil :: string?, -- (B) what is in the bag of the kid in the costume; whoever builds it draws it
+		costume = o.costume,
 		gone = false,
-		held = nil :: number?,
 	}, Folk)
 	self.model.Name = kind
-	for name, part in made do
-		local joint = string.split(name, "_")[1]
-		local off = cf((part:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
-		local both = if joint == "armA"
-				or joint == "armB"
-				or joint == "legA"
-				or joint == "legB"
-			then { "L", "R" }
-			else { "" }
-		if k.rig.leg.one and (joint == "legA" or joint == "legB") then
-			both = { "L" }
-		end
-		for _, side in both do
-			self:add(part:Clone(), joint .. side, off)
-		end
-	end
-	for name, d in k.rig.dangle do
-		self.swings[name] = { d = d, x = 0, z = 0, vx = 0, vz = 0, last = nil, speed = Vector3.zero }
-	end
-	if k.rig.swap then
-		self:show("lids", false)
-	end
-	if kind == "lantern" then
-		local l = Instance.new("PointLight")
-		l.Color = self.colours.light
-		l.Range = 7
-		l.Brightness = 0.9
-		l.Shadows = false
-		for _, p in self.pieces do
-			if p.joint == "flame" then
-				l.Parent = p.part
-			end
-		end
-		self.glow = l
-	end
+	self.nextBlink = self.t + self.rng:NextNumber(0.5, 4)
+	self:dress(kind, look, o)
 	self.model.Parent = parent
+	table.insert(living, self :: any)
 	self:step(1 / 60)
 	return self
 end
-export type Folk = typeof(Folk.new(Instance.new("Folder"), "", 1, 1))
 
-function Folk.add(self: any, part: BasePart, joint: string, off: CFrame?): Piece
-	-- only the big shapes throw a shadow
-	if joint ~= "torso" and joint ~= "head" and joint ~= "long" then
-		part.CastShadow = part.CastShadow and (joint == "legAL" or joint == "wingL" or joint == "wingR")
+function Folk.dress(self: any, kind: string, look: number, o: Options?)
+	local k = kindOf(kind, o)
+	local made = ready(kind, look, o)
+	for _, p in self.pieces do
+		p.part:Destroy()
+		for _, c in p.copies do
+			c:Destroy()
+		end
 	end
-	local piece: Piece =
-		{ part = part, joint = joint, off = off or CFrame.identity, base = part.Size, clear = part.Transparency }
-	part.Parent = self.model
+	for _, p in self.lit do
+		p.part:Destroy()
+	end
+	self.pieces, self.lit, self.swings, self.J = {}, {}, {}, {}
+	self.closed = 0
+	self.open3 = {} -- eyes, irises and lids: gone while it laughs
+	self.parts = nil
+	self.kind, self.look, self.home = kind, look, o and o.home
+	self.info, self.rig, self.voice = k, k.rig, k.voice
+	self.mouth, self.item, self.beard, self.beardPart = "", nil, 0, nil
+	for name, part in made do
+		local list = string.split(name, "_")
+		local joint = list[1]
+		local off = cf((part:GetAttribute("Offset") :: Vector3?) or ZERO)
+		if joint == "mouth" then
+			self.lit[list[2]] = self:add(part:Clone(), "mouth", off, true)
+		elseif joint == "arm" or joint == "fore" or joint == "leg" or joint == "shin" or joint == "brow" then
+			for _, side in { "L", "R" } do
+				self:add(part:Clone(), joint .. side, off)
+			end
+		elseif joint == "cap" then
+			local c = part:Clone()
+			local m = self.rig.capSize or 1
+			c.Size *= m
+			self:add(c, "cap", cf(off.Position * m))
+		elseif joint == "joy" then
+			self.lit.joy = self:add(part:Clone(), "eyes", off, true)
+		elseif joint == "nap" then
+			self.lit.nap = self:add(part:Clone(), "eyes", off, true)
+		elseif joint == "lid" then
+			for _, side in if self.rig.eyes.one then { "M" } else { "L", "R" } do
+				local lid = self:add(part:Clone(), "lid" .. side, off, true)
+				lid.lid = true
+				table.insert(self.open3, lid)
+			end
+		elseif joint == "eyes" or joint == "iris" then
+			local eye = self:add(part:Clone(), joint, off)
+			table.insert(self.open3, eye)
+		else
+			self:add(part:Clone(), joint, off)
+		end
+	end
+	for name, d in self.rig.dangle or {} do
+		self.swings[name] = { d = d, x = 0, z = 0, vx = 0, vz = 0, last = nil, speed = ZERO }
+	end
+	for _, p in self.pieces do
+		if p.joint == "head" or (p.joint == "body" and not self.model.PrimaryPart) then
+			self.model.PrimaryPart = p.part
+		end
+	end
+	local setup: any = k.setup
+	if setup ~= nil then
+		(setup :: any)(self)
+	end
+	self:face(self.rig.rest or "smile")
+end
+
+local SHADOW = { body = true, head = true, legL = true, wingL = true, wingR = true, blanket = true, shell = true }
+function Folk.add(self: any, part: BasePart, joint: string, off: CFrame?, hidden: boolean?): Piece
+	part.CastShadow = SHADOW[joint] == true
+	local piece: Piece = {
+		part = part,
+		joint = joint,
+		off = off or CFrame.identity,
+		base = part.Size,
+		copies = {},
+		on = not hidden,
+	}
 	table.insert(self.pieces, piece)
-	self.parts, self.frames = nil, nil
-	for _, t in self.twins do
-		local copy = part:Clone()
-		copy.Parent = t.model
-		table.insert(t.parts, copy)
+	for i, t in self.twins do
+		if not TINY[joint] then
+			local c = part:Clone()
+			piece.copies[i] = c
+			c.Parent = if hidden then nil else t.model
+		end
 	end
+	part.Parent = if hidden then nil else self.model
+	self.parts = nil
 	return piece
+end
+
+function Folk.show(self: any, piece: Piece?, on: boolean)
+	if not piece or piece.on == on then
+		return
+	end
+	piece.on = on
+	piece.part.Parent = if on then self.model else nil
+	for i, c in piece.copies do
+		c.Parent = if on then self.twins[i].model else nil
+	end
+	self.parts = nil
 end
 
 function Folk.drop(self: any, joint: string)
 	for i = #self.pieces, 1, -1 do
-		if self.pieces[i].joint == joint then
-			self.pieces[i].part:Destroy()
-			table.remove(self.pieces, i)
-			for _, t in self.twins do
-				t.parts[i]:Destroy()
-				table.remove(t.parts, i)
-			end
-		end
-	end
-	self.parts, self.frames = nil, nil
-end
-
--- fn runs for the parts of one joint, in the copies too
-function Folk.each(self: any, joint: string, fn: (part: any, piece: Piece) -> ())
-	for i, p in self.pieces do
+		local p = self.pieces[i]
 		if p.joint == joint then
-			fn(p.part, p)
-			for _, t in self.twins do
-				fn(t.parts[i], p)
+			p.part:Destroy()
+			for _, c in p.copies do
+				c:Destroy()
 			end
+			table.remove(self.pieces, i)
 		end
 	end
+	self.parts = nil
 end
 
-function Folk.show(self: any, joint: string, on: boolean)
-	self:each(joint, function(part: any, piece: Piece)
-		local want = if on then piece.clear else 1
-		if part.Transparency ~= want then
-			part.Transparency = want
-		end
-	end)
-end
-
-function Folk.size(self: any, joint: string, k: Vector3)
-	self:each(joint, function(part: any, piece: Piece)
-		part.Size = piece.base * k
-	end)
+function Folk.face(self: any, name: string)
+	if self.mouth == name then
+		return
+	end
+	local new = self.lit[name]
+	if not new then
+		return
+	end
+	self:show(self.lit[self.mouth], false)
+	self:show(new, true)
+	self.mouth = name
 end
 
 function Folk.twin(self: any, parent: Instance): Model
 	local copy = Instance.new("Model")
 	copy.Name = self.kind
-	local parts = {}
-	for i, p in self.pieces do
+	copy.Parent = parent
+	table.insert(self.twins, {
+		model = copy,
+		parts = {},
+		from = {},
+		at = {},
+		world = copy:FindFirstAncestorWhichIsA("WorldRoot"),
+	})
+	local n = #self.twins
+	for _, p in self.pieces do
+		if TINY[p.joint] then
+			continue
+		end
 		local c = p.part:Clone()
 		for _, d in c:GetDescendants() do
-			if d:IsA("Attachment") or d:IsA("Light") then
+			if not d:IsA("SpecialMesh") then
 				d:Destroy()
 			end
 		end
-		c.Parent = copy
-		parts[i] = c
+		c.CastShadow = false
+		c.Parent = if p.on then copy else nil
+		p.copies[n] = c
 	end
-	copy.Parent = parent
-	table.insert(self.twins, { model = copy, parts = parts, world = copy:FindFirstAncestorWhichIsA("WorldRoot") })
+	self.parts = nil
 	self.twinAt = 0
 	return copy
 end
 
-local function sound(self: any, name: string, volume: number?)
-	local j = self.J.head or self.root
-	Sounds.at(name, self.kind, j.Position, volume)
+function Folk.head(self: any): CFrame
+	return self.J.head or self.root
+end
+
+-- ---------------------------------------------------------------- voice
+function Folk.say(self: any, what: string, volume: number?)
+	local at = self:head().Position
+	local hear = Folk.hear
+	if hear then
+		hear("folk_" .. self.voice .. "_" .. what, at, volume)
+	else
+		Sounds.kid(what, self.voice, at, volume)
+	end
+end
+local function noise(what: string, at: Vector3, volume: number?)
+	local hear = Folk.hear
+	if hear then
+		hear("folk_" .. what, at, volume)
+	else
+		Sounds.kid(what, "", at, volume)
+	end
 end
 
 -- ---------------------------------------------------------------- what it is told
 function Folk.place(self: any, floor: CFrame)
 	self.root, self.seat, self.s, self.todo = floor, nil, 0, {}
-	self.at, self.index, self.case = 0, 1, nil
+	self.at, self.index, self.air, self.holder = 0, 1, 0, nil
+	self.fresh = true
 end
-
-function Folk.queue(self: any, step: Step)
+function Folk.queue(self: any, step: any)
 	table.insert(self.todo, step)
 end
-
-function Folk.walk(self: any, points: { Vector3 }, done: (() -> ())?)
-	if self.s > 0 then
-		self:queue({ kind = "stand" })
+function Folk.walk(self: any, points: { Vector3 }, done: (() -> ())?, speed: number?)
+	if self.seat then
+		self:queue({ kind = "down" })
 	end
-	self:queue({ kind = "walk", points = points })
+	self:queue({ kind = "walk", points = points, speed = speed or BusPlan.KID_WALK })
 	if done then
 		self:queue({ kind = "call", call = done })
 	end
 end
 
-local function floorOf(seat: CFrame): CFrame
-	return seat * cf(0, -BusPlan.SEAT_Y, 0)
+local function floorOf(self: any, seat: CFrame): CFrame
+	return seat * cf(0, -BusPlan.SEAT_Y, -(self.rig.sitFwd or 0.8))
 end
-local FRONT = 1.75 -- how far in front of the seat one stands before sitting down
-
 function Folk.sit(self: any, seat: CFrame, now: boolean?)
-	local front = (floorOf(seat) * cf(0, 0, -FRONT)).Position
-	if now or (self.root.Position - front).Magnitude > 9 then
-		self.seat, self.s, self.todo = seat, 1, {}
-		self.root = floorOf(seat)
-		self.at, self.index, self.case = 0, 1, nil
+	local to = floorOf(self, seat)
+	if now or (self.root.Position - to.Position).Magnitude > 9 then
+		self.seat, self.s, self.todo, self.root = seat, 1, {}, to
+		self.at, self.index, self.air, self.holder = 0, 1, 0, nil
+		self.fresh = true
 		return
 	end
-	self:queue({ kind = "walk", points = { front } })
-	self:queue({ kind = "sit", seat = seat })
+	local front = (to * cf(0, 0, -(self.rig.front or 1.5))).Position
+	if (self.root.Position - front).Magnitude > 1 then
+		self:queue({ kind = "walk", points = { front }, speed = BusPlan.KID_WALK })
+	end
+	self:queue({ kind = "climb", seat = seat })
 end
-
-local function aisle(row: number): Vector3
-	return v3(0, 0, BusPlan.ROW_Z[row] - FRONT)
-end
-
-function Folk.board(self: any, row: number, side: string, done: (() -> ())?)
-	local door, out = BusPlan.DOOR.Position, BusPlan.STEP_OUT.Position
-	local seat = BusPlan.seat(row, side)
-	self:queue({ kind = "walk", points = { out, door, v3(0.4, 0, door.Z) } })
-	self:queue({ kind = "look", t = 0.9 })
-	self:queue({ kind = "walk", points = { aisle(row), (floorOf(seat) * cf(0, 0, -FRONT)).Position } })
-	self:queue({ kind = "sit", seat = seat })
+function Folk.up(self: any, done: (() -> ())?)
+	self:asleep(false)
+	if self.seat then
+		self:queue({ kind = "down" })
+	end
 	if done then
 		self:queue({ kind = "call", call = done })
 	end
 end
-
-local WISH = { blanket = "cold", tea = "thirst", lamp = "dark" }
-function Folk.want(self: any, what: string?)
-	if self.asks == what then
-		return
+function Folk.jump(self: any, from: Vector3, to: Vector3, seconds: number, done: (() -> ())?)
+	self.todo = {}
+	self.seat, self.s, self.at, self.index = nil, 0, 0, 1
+	local d = to - from
+	self.root = CFrame.lookAt(from, from + v3(d.X, 0, d.Z + 0.001))
+	self:queue({ kind = "leap", from = from, to = to, t = seconds })
+	if done then
+		self:queue({ kind = "call", call = done })
 	end
-	self.asks = what
-	self.asleep, self.calm = false, 0
-	if self.card then
-		Patch.undo(self.card)
+	self:say("jump")
+end
+-- Gets somebody up who has lost all courage: climbs down, trots over, pulls the hood open with both paws, trots back.
+-- way: the corners; the last one is where the yellow ball lies. ball: where it is right now, when it rolls.
+-- done comes when the hood is open. Afterwards it goes back to its seat by itself
+-- ball: where the curled-up one is. A CFrame that looks where the hole of the hood looks is best: then it stands in front of
+-- the face. It may also be a function, because a ball can roll
+function Folk.help(self: any, way: { Vector3 }, done: (() -> ())?, ball: any)
+	local seat: CFrame? = self.seat
+	self:want(nil)
+	self.sulking, self.bit = false, nil
+	self.cross = nil
+	if self.item == "cocoa" then
+		self:clear("cocoa")
 	end
-	self:drop("card")
-	self.card = nil
-	if what then
-		self.card = Things.get("want_" .. what)
-		if self.card then
-			self:add(self.card :: BasePart, "card")
-			Patch.sew(self.card :: BasePart)
-			self.cardAt, self.cardDone = 0, false
+	if seat then
+		self:queue({ kind = "down" })
+	end
+	local there = table.clone(way)
+	local last = there[#there]
+	-- it stops in front of the ball, not in it
+	local prev = if #there > 1
+		then there[#there - 1]
+		elseif seat then floorOf(self, seat).Position
+		else self.root.Position
+	local d = v3(prev.X - last.X, 0, prev.Z - last.Z)
+	local side = if d.Magnitude > 0.1 then d.Unit else Vector3.zAxis
+	local where: any = if type(ball) == "function" then (ball :: () -> any)() else ball
+	if typeof(where) == "CFrame" then
+		local look = (where :: CFrame).LookVector
+		local face = v3(look.X, 0, look.Z)
+		if face.Magnitude > 0.1 then
+			face = face.Unit
+			-- coming from behind it goes round, not through
+			if side:Dot(face) < 0.35 then
+				local across = v3(-face.Z, 0, face.X)
+				across *= if across:Dot(d) >= 0 then 1 else -1
+				there[#there] = last + across * 2.6 + face * 0.4
+				table.insert(there, last)
+			end
+			side = face
 		end
-		self.nextCough, self.nextNoise = 0.5, 0.4
-		sound(self, "ask")
+	end
+	there[#there] = last + side * 2.42
+	self:queue({ kind = "walk", points = there, speed = BusPlan.KID_RUN * 0.8 })
+	self:queue({ kind = "tug", ball = ball or (last + v3(0, 1.4, 0)) })
+	if done then
+		self:queue({ kind = "call", call = done })
+	end
+	self:queue({ kind = "cheer" })
+	if seat then
+		local back = {}
+		for i = #there - 1, 1, -1 do
+			table.insert(back, there[i])
+		end
+		table.insert(back, (floorOf(self, seat) * cf(0, 0, -(self.rig.front or 1.5))).Position)
+		self:queue({ kind = "walk", points = back, speed = BusPlan.KID_WALK * 1.3 })
+		self:queue({ kind = "climb", seat = seat })
+	end
+end
+function Folk.carried(self: any, by: (() -> CFrame)?)
+	self.holder = by
+	if by then
+		self.todo, self.seat, self.s = {}, nil, 0
 	end
 end
 
+-- Home at last. The grown-up spreads its arms, the kid runs, jumps, is swung round once and put down; then both wave
+function Folk.hug(self: any, kid: any, done: (() -> ())?)
+	kid:want(nil)
+	kid.sulking, kid.bit, kid.waving = false, nil, 0
+	self.bit, self.waving = nil, 0
+	self.hugging = { kid = kid, t = 0, yaw = yawOf(self.root), done = done }
+	self.gaze, self.nextGaze = { who = kid }, self.t + 9
+	local front = (self.root * cf(0, 0, -2.6)).Position
+	if kid.seat then
+		kid:queue({ kind = "down" })
+	end
+	kid:queue({ kind = "walk", points = { front }, speed = BusPlan.KID_RUN })
+	kid:queue({ kind = "leap", from = front, to = (self.root * cf(0, 1.75, -1.0)).Position, t = 0.34 })
+	kid:queue({
+		kind = "call",
+		call = function()
+			local h = self.hugging
+			if self.gone or kid.gone or not h or h.kid ~= kid then
+				return
+			end
+			h.held = 0
+			kid.hugged = true
+			kid:say("giggle")
+			self:say("ahh")
+			kid:carried(function()
+				return (self.J.body or self.root) * cf(0, 0.98, -0.98) * ang(0, pi, 0)
+			end)
+		end,
+	})
+end
+function Folk.sing(self: any, seconds: number?)
+	self:start("sing", seconds or 4)
+end
+function Folk.cheer(self: any)
+	self:start("cheer")
+	self:say("giggle")
+end
+
+function Folk.want(self: any, what: string?)
+	if self.wish == what then
+		return
+	end
+	self.wish = what
+	self.bit = nil
+	self.sulking = false
+	if what ~= "fight" then
+		self.cross = nil
+	end
+	self.nextNoise = self.t + 0.3
+	if what then
+		self:say(what)
+	end
+end
+function Folk.fight(self: any, other: any?)
+	if other then
+		self:want("fight")
+		self.cross = other
+		if other.cross ~= self then
+			other:want("fight")
+			other.cross = self
+		end
+	elseif self.wish == "fight" then
+		local o = self.cross
+		self:want(nil)
+		if o and o.cross == self then
+			o:want(nil)
+		end
+	end
+end
+function Folk.asleep(self: any, on: boolean)
+	if on then
+		self:want("asleep")
+	elseif self.wish == "asleep" then
+		self:want(nil)
+		self:start("wake")
+	end
+end
+function Folk.sulk(self: any, on: boolean?)
+	self:want(nil)
+	self.sulking = on ~= false
+	if self.sulking then
+		self:say("sulk")
+	end
+end
 function Folk.mood(self: any, k: number)
 	self.happy = clamp(k, 0, 1)
 end
@@ -454,297 +733,420 @@ function Folk.lean(self: any, x: number)
 	self.bend = clamp(x, -1.5, 1.5)
 end
 function Folk.brake(self: any, k: number)
-	if k > 0.3 then
-		self.asleep, self.calm = false, 0
-	end
 	self.stop = clamp(k, 0, 1)
 end
 function Folk.wave(self: any, seconds: number?)
 	self.waving = seconds or 1.8
+	self:say("hello")
+end
+-- (B) what the kid in the costume has in its bag. Nothing is drawn yet
+function Folk.bag(self: any, what: string?)
+	self.loot = what
+end
+function Folk.giggle(self: any)
+	self:start("giggle")
+end
+function Folk.proud(self: any)
+	self:start("proud")
+end
+-- grabbed although it is a real kid
+function Folk.offended(self: any)
+	self:start("offended")
+	self:say("grab")
+end
+function Folk.squeak(self: any)
+	self:start("squeak")
+	self:say("squeak")
 end
 
-function Folk.clear(self: any)
-	for _, j in { "blanket", "tea", "cup", "lamp" } do
-		self:drop(j)
-	end
-	self.item, self.steam = nil, nil
-	if self.light then
-		self.light:Destroy()
-		self.light = nil
+function Folk.start(self: any, bit: string, long: number?)
+	local own = self.info.long
+	self.bit, self.bitT, self.bitLong = bit, 0, long or (own and own[bit]) or Folk.LONG[bit] or 2
+	if bit == "giggle" or bit == "yawn" or bit == "sneeze" then
+		self:say(bit)
 	end
 end
 
+-- moves its mouth and nods along for as long as somebody reads or hears its line
+function Folk.talk(self: any, seconds: number?)
+	self.talking = seconds or 3
+end
+-- Marge. Three knocks on the glass at a place in the world, then a wave: off you go
+function Folk.knock(self: any, at: Vector3?)
+	self.knockAt = at
+	self:start(if self.info.bits then "knock" else "wake")
+end
+-- reaches up to a cord, pulls it; done at the click
+function Folk.cord(self: any, at: Vector3?, done: (() -> ())?)
+	self.cordAt, self.cordDone = at, done
+	if self.info.bits then
+		self:start("cord")
+	elseif done then
+		task.spawn(done)
+	end
+end
+function Folk.pleased(self: any)
+	self:start(if self.info.bits then "ear" else "proud")
+end
+
+function Folk.clear(self: any, what: string?)
+	if not what or what == "blanket" then
+		self:drop("blanket")
+	end
+	if not what or what == "cocoa" then
+		self:drop("mug")
+		self:drop("cocoa")
+	end
+	if not what or self.item == what then
+		self.item = nil
+	end
+end
 function Folk.receive(self: any, item: string, honest: boolean): number
 	self:clear()
-	if self.asks == WISH[item] then
+	if item == "tea" then
+		item = "cocoa"
+	end
+	if self.wish == "cold" or self.wish == "thirsty" then
 		self:want(nil)
 	end
-	self:unmist()
-	self.item, self.honest, self.since, self.died = item, honest, 0, false
-	self.asleep, self.calm, self.level = false, 0, 1
-	self.rise.v += 2.2
-	sound(self, "thanks")
+	self.sulking = false
+	self.item, self.honest, self.since = item, honest, 0
+	self.sq.v += 3
+	self:say("thanks")
 	if item == "blanket" then
-		local p, off = Things.get(if honest then "blanketReal" else "blanketWrong")
-		if p then
-			local q: Vector3 = self.rig.quilt or v3(2.6, 1.45, 1.12)
-			p.Size *= q
-			self:add(p, "blanket", cf(off.Position * q))
+		local part, off = Goods.wrapped()
+		if part then
+			local k = self.rig.wrap or v3(1, 1, 1)
+			part.Size *= k
+			self:add(part, "blanket", cf(off.Position * k))
 		end
-		Sounds.at("blanket", self.kind, self.J.torso.Position)
-		return if honest then 2.5 else 2
-	elseif item == "tea" then
-		for _, name in { "glass", "cup" } do
-			local p, off = Things.get(name)
-			if p then
-				self:add(p, "cup", off)
-			end
-		end
-		local p, off = Things.get("tea")
-		if p then
-			self:add(p, "tea", off * cf(0, 0.11, 0))
-			self.steam = Things.puff(p, v3(0, 0.45, 0), Color3.new(1, 1, 1), 1.5, 1.6);
-			(self.steam :: ParticleEmitter).Rate = 14
-		end
-		Sounds.at("glass", self.kind, self.J.torso.Position)
-		return 7
+		noise("blanket", self:head().Position)
+		return 2
 	end
-	for _, name in { "lamp", "bulb" } do
-		local p, off = Things.get(name)
-		if p then
-			local piece = self:add(p, "lamp", off)
-			if name == "bulb" then
-				local l = Instance.new("PointLight")
-				l.Color, l.Range, l.Brightness = Color3.fromHex("FFC46B"), 11, 2.4
-				l.Shadows = false
-				l.Parent = piece.part
-				self.light = l
-				self.bulb = piece
-			end
+	for _, name in { "mug", "cocoa" } do
+		local part, off = Goods.part(if name == "cocoa" and not honest then "float" else name)
+		if part then
+			self:add(part, name, off)
 		end
 	end
-	Sounds.at("lamp", self.kind, self.J.torso.Position)
-	return 3.5
+	noise("mug", self:head().Position)
+	return 5
 end
 
-function Folk.leave(self: any, style: string, done: (() -> ())?)
-	local door, out = BusPlan.DOOR.Position, BusPlan.STEP_OUT.Position
-	self:want(nil)
-	self:clear()
-	self.asleep, self.calm = false, 0
-	local z = self.root.Position.Z
-	local way = { v3(0, 0, z - (if self.seat then FRONT else 0)), v3(0.4, 0, door.Z), door, out }
-	if style == "wrong" then
-		self:reveal(function()
-			self:queue({ kind = "walk", points = way })
-			self:queue({ kind = "face" })
-			if done then
-				self:queue({ kind = "call", call = done })
+function Folk.card(self: any, model: Model?)
+	if self.cardModel and self.cardModel ~= model then
+		self.cardModel:Destroy()
+	end
+	self.cardModel, self.cardParts = model, nil
+	if model then
+		local list: { BasePart }, offs: { CFrame } = {}, {}
+		local pivot = model:GetPivot()
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide = true, false
+				table.insert(list, d :: BasePart)
+				offs[#list] = pivot:ToObjectSpace((d :: BasePart).CFrame)
 			end
-		end)
-		return
-	end
-	if self.s > 0 then
-		self:queue({ kind = "stand" })
-	end
-	self:mood(if style == "home" then 1 else 0)
-	self.sad = style ~= "home"
-	if style == "home" then
-		self:queue({ kind = "walk", points = { way[1], way[2] } })
-		self:queue({ kind = "wave", t = 1.5 })
-		self:queue({ kind = "walk", points = { door, out, out + v3(7, 0, 1.5) } })
-		self:queue({ kind = "face" })
-		self:queue({ kind = "wave", t = 2 })
-	else
-		self:queue({ kind = "walk", points = { way[1], way[2], door, out, out + v3(3.5, 0, 0.5) } })
-		self:queue({ kind = "face" })
-		self:queue({ kind = "look", t = 2 })
-	end
-	if done then
-		self:queue({ kind = "call", call = done })
+		end
+		model.Parent = self.model
+		self.cardParts = { list = list, offs = offs, at = table.create(#list, CFrame.identity) }
+		self.cardK = 0
 	end
 end
 
--- ---------------------------------------------------------------- the one who never got on
--- Inside the shape sits something long, folded up small. legs 7, arms 7, neck 3.4 studs.
-local LEG, ARM, NECK, JOINTS = 3.5, 3.5, 0.86, 7
-function Folk.reveal(self: any, done: (() -> ())?)
-	if self.true_ then
-		if done then
-			done()
+-- everybody near turns to look at something
+function Folk.glance(at: Vector3, seconds: number?, shock: boolean?)
+	for _, f in living do
+		local d = (f.root.Position - at).Magnitude
+		if d < 26 and d > 0.8 and f.wish ~= "asleep" then
+			f.gaze = { at = at }
+			f.nextGaze = f.t + (seconds or 1.6) + f.rng:NextNumber() * 0.5
+			if shock then
+				f.surprise = 1 + f.rng:NextNumber() * 0.4
+			end
 		end
-		return
 	end
-	self:want(nil)
-	self:clear()
+end
+
+-- ---------------------------------------------------------------- changing: a puff, a plop, hops
+local WISP, WISP2 = Color3.fromHex("FFF6E4"), Color3.fromHex("D9C6EE")
+function Folk.become(self: any, kind: string, look: number, home: string?, done: (() -> ())?)
+	local o: any = { home = home }
+	task.spawn(function()
+		if Folk.KINDS[kind] then
+			ready(kind, look, o)
+		end
+		if self.gone then
+			return
+		end
+		self:want(nil)
+		self.panting = false
+		self.was = { t = 0, kind = kind, look = look, o = o, done = done, mode = "become" }
+		self:say("strain")
+	end)
+end
+function Folk.plop(self: any, done: (() -> ())?)
+	task.spawn(function()
+		ready("alien", 1, { home = self.home } :: any)
+		if self.gone then
+			return
+		end
+		self:clear()
+		self:want(nil)
+		self:card(nil)
+		self.sulking = false
+		-- it keeps the cap of the kid it pretended to be
+		self.was = { t = 0, kind = "alien", look = 1, o = { home = self.home }, done = done, mode = "plop" }
+		self:say("strain")
+	end)
+end
+function Folk.hop(self: any, to: Vector3, seconds: number)
 	self.todo, self.at, self.index = {}, 0, 1
-	self.asleep, self.waving, self.sad = false, 0, false
-	local eye = self.rig.eyes
-	self.true_ = {
-		t = 0,
-		open = 0,
-		clicks = 0,
-		tall = 4.4,
-		feet = {},
-		done = done,
-		from = self.J.hips.Position.Y - self.root.Position.Y,
-		eye = eye,
-	}
-	for _, j in { "longAL", "longAR", "longBL", "longBR", "thighL", "thighR", "shinL", "shinR" } do
-		local p, off = Things.get("long")
-		if p then
-			self:add(p, j, off).part.CastShadow = true
-		end
+	self.panting, self.holder = false, nil
+	local from = self.root.Position
+	if self.seat then
+		from = (self.J.body or self.root).Position - v3(0, self.rig.hip, 0)
+		self.seat, self.s = nil, 0
 	end
-	for _, j in { "longHL", "longHR" } do
-		local p, off = Things.get("hand")
-		if p then
-			self:add(p, j, off)
-		end
+	local d = to - from
+	if v3(d.X, 0, d.Z).Magnitude > 0.05 then
+		self.root = CFrame.lookAt(from, from + v3(d.X, 0, d.Z))
 	end
-	for _, j in { "longFL", "longFR" } do
-		local p, off = Things.get("foot")
-		if p then
-			self:add(p, j, off)
-		end
-	end
-	for i = 1, JOINTS do
-		local p, off = Things.get("short")
-		if p then
-			self:add(p, "neck" .. i, off)
-		end
-	end
-	for _, j in { "paleL", "paleR" } do
-		local p = Things.get("pale")
-		if p then
-			p.Size = Vector3.one * 0.13
-			self:add(p, j)
-		end
-	end
-	self:show("eyes", false)
-	self:show("lids", false)
-	if self.glow then
-		self.glow.Enabled = false
-		self:show("flame", false)
-	end
-	Sounds.at("stand", self.kind, self.root.Position + v3(0, 3, 0))
+	self:queue({ kind = "hop", from = from, to = to, t = seconds })
+	self:say("hop")
+end
+function Folk.pant(self: any, on: boolean?)
+	self.panting = on ~= false
 end
 
-function Folk.haunt(self: any, floor: CFrame)
-	if not self.true_ then
-		self.J.hips = self.J.hips or floor * cf(0, 2, 0)
-		self:reveal()
-		self.true_.open = 1
-		self.true_.t = 20
+-- which way the change goes on; returns the size it has right now
+function Folk.changing(self: any, dt: number): Vector3
+	local w = self.was
+	local before = w.t
+	w.t += dt
+	local t = w.t
+	local plop = w.mode == "plop"
+	-- swells and trembles, then bang
+	local bang = if plop then 0.42 else 0.3
+	if t < bang then
+		local k = t / bang
+		if plop then
+			local tremble = sin(t * 70) * 0.05 * k
+			local puffed = 1 + 0.42 * k ^ 2
+			return v3(puffed + tremble, puffed * (1 - 0.1 * k) - tremble, puffed + tremble)
+		end
+		-- turns into a thin wobbling pillar
+		return v3(1 - 0.5 * k ^ 2, 1 + 0.45 * k ^ 2, 1 - 0.5 * k ^ 2)
 	end
-	self.true_.tall = 6.2
-	self.true_.still = true
-	self.root, self.seat, self.s = floor, nil, 0
-	self.true_.feet = {}
-	self.todo = {}
-	self:show("bag", false)
-end
-
-function Folk.take(self: any, driver: CFrame)
-	self:clear()
-	self:want(nil)
-	if not self.true_ then
-		self:reveal()
+	if before < bang then
+		local mid = self.root.Position + v3(0, (if self.seat then BusPlan.SEAT_Y else 0) + 1.2, 0)
+		local colours = self:colours()
+		self:dress(w.kind, w.look, w.o)
+		if plop then
+			Puff.cloud(mid, 2.8, WISP, WISP2, 18)
+			Puff.bits(mid, colours, 22, 9)
+			Puff.drops(mid, Color3.fromHex("B7E36B"), 8, 7, 0.17)
+			noise("plop", mid)
+			Folk.glance(mid, 2, true)
+		else
+			Puff.cloud(mid, 2.1, WISP, WISP2, 13)
+			noise("puff", mid)
+		end
+		if self.info.thing then
+			-- a thing does not sit
+			self.seat, self.s, self.todo = nil, 0, {}
+		end
+		self.surprise = 0
+		self.shock = if plop then 1.6 else 0
+		self.sq.x, self.sq.v = if plop then 0.45 else 0.3, if plop then 9 else 7
+		if w.done then
+			task.spawn(w.done)
+		end
 	end
-	self.true_.driver = driver
+	if t > bang + 0.9 then
+		self.was = nil
+	end
+	return Vector3.one
 end
 
--- ---------------------------------------------------------------- every frame
-local HALF = pi / 2
-local function wrap(a: number): number
-	return (a + pi) % (2 * pi) - pi
+function Folk.colours(self: any): { Color3 }
+	local out = self.info.paper
+	return out
+		or {
+			Color3.fromHex("D9604B"),
+			Color3.fromHex("F6E7C6"),
+			Color3.fromHex("2F3B63"),
+			Color3.fromHex("E9B95A"),
+			Color3.fromHex("5E8C67"),
+		}
 end
 
--- walking, sitting down, waiting: moves self.root, self.s, self.phase
+-- ---------------------------------------------------------------- where it goes
 function Folk.act(self: any, dt: number)
-	local step: Step? = self.todo[1]
-	self.pace *= exp(-dt * 9)
+	local step = self.todo[1]
+	self.pace *= exp(-dt * 10)
 	if not step then
+		self.air = 0
 		return
 	end
 	local rig = self.rig
 	local kind = step.kind
+	local first = self.at == 0
 	self.at += dt
 	local over = false
 	if kind == "walk" then
 		local points = step.points :: { Vector3 }
 		local to = points[self.index]
-		local here = self.root.Position
-		local flat = v3(to.X - here.X, 0, to.Z - here.Z)
-		local left = flat.Magnitude
-		if left < 0.08 then
-			self.index += 1
-			if self.index > #points then
-				over = true
-			end
+		if not to then
+			over = true
 		else
-			local speed = rig.speed
-				* (if self.true_ then 0.72 elseif self.sad then 0.62 else 1)
-				* (0.86 + 0.28 * ((self.n * 0.37) % 1))
-			local dir = flat / left
-			local yaw = math.atan2(-dir.X, -dir.Z)
-			local _, now = self.root:ToOrientation()
-			local turn = wrap(yaw - now)
-			now += turn * min(1, dt * 7)
-			speed *= clamp(1.15 - abs(turn) * 0.75, 0.12, 1)
-			local move = min(left, speed * dt)
-			local y = here.Y + (to.Y - here.Y) * move / left
-			self.root = cf(here.X + dir.X * move, y, here.Z + dir.Z * move) * ang(0, now, 0)
-			local before = self.phase // pi
-			self.phase += move / rig.stride * pi
-			if self.phase // pi ~= before and not self.true_ then
-				sound(self, "step")
-			end
-			self.pace += (1 - self.pace) * min(1, dt * 14)
-		end
-	elseif kind == "sit" then
-		local seat = step.seat :: CFrame
-		local _, to = seat:ToOrientation()
-		local _, now = self.root:ToOrientation()
-		if self.at < 0.4 then
-			self.root = cf(self.root.Position) * ang(0, now + wrap(to - now) * min(1, dt * 9), 0)
-		else
-			local k = ease((self.at - 0.4) / 0.75)
-			self.seat = seat
-			self.s = k
-			self.root = floorOf(seat) * cf(0, 0, -FRONT * (1 - k))
-			if self.at >= 1.15 then
-				self.s, over = 1, true
-				self.rise.v -= 3
-				sound(self, "sit", 0.7)
+			local here = self.root.Position
+			local flat = v3(to.X - here.X, 0, to.Z - here.Z)
+			local left = flat.Magnitude
+			local speed: number = step.speed
+			-- it does not stop at every corner
+			if left < (if self.index < #points then 0.35 else 0.06) then
+				self.index += 1
+				over = self.index > #points
+			else
+				local dir = flat / left
+				local now = yawOf(self.root)
+				local turn = wrap(math.atan2(-dir.X, -dir.Z) - now)
+				now += turn * min(1, dt * 11)
+				local move = min(left, speed * dt * clamp(1.2 - abs(turn) * 0.45, 0.4, 1))
+				local y = here.Y + (to.Y - here.Y) * move / left
+				self.root = cf(here.X + dir.X * move, y, here.Z + dir.Z * move) * ang(0, now, 0)
+				self.fast = speed
+				local stride = (rig.stride or 1) * (0.7 + speed * 0.06)
+				local before = self.phase // pi
+				self.phase += move / stride * pi
+				if self.phase // pi ~= before then
+					self:say("step", 0.6)
+					if rig.gait == "hop" then
+						self.sq.v -= 2.2
+					end
+				end
+				self.pace += (1 - self.pace) * min(1, dt * 14)
 			end
 		end
-	elseif kind == "stand" then
-		local seat = self.seat
+	elseif kind == "climb" or kind == "down" then
+		local seat: CFrame = step.seat or self.seat
 		if not seat then
 			over = true
 		else
-			local k = ease(self.at / 0.7)
-			self.s = 1 - k
-			self.root = floorOf(seat) * cf(0, 0, -FRONT * k)
+			local up = kind == "climb"
+			local low = floorOf(self, seat)
+			if first then
+				step.from = if up then self.root else low * cf(0, 0, -(rig.front or 1.5))
+				if up then
+					self.sq.v -= 4
+				else
+					self.s = 1
+				end
+				self.sat = seat
+			end
+			local crouch = 0.16
+			local k = clamp((self.at - crouch) / 0.42, 0, 1)
+			local e = ease(k)
+			if k > 0 then
+				self.seat = seat
+			end
+			self.s = if up then e else 1 - e
+			local a, b = step.from :: CFrame, low
+			local from, to = if up then a.Position else b.Position, if up then b.Position else a.Position
+			local p = from:Lerp(to, e)
+			-- in the air it turns to the aisle
+			local y0, y1 = yawOf(a), yawOf(low)
+			local turn = if up then y0 + wrap(y1 - y0) * ease(k * 1.2) else y1
+			self.root = cf(p) * ang(0, turn, 0)
+			self.air = sin(k * pi) * (if up then 0.95 else 0.5)
+			if k > 0 and self.at - dt <= crouch then
+				self:say("hop", 0.6)
+			end
 			if k >= 1 then
-				self.s, self.seat, over = 0, nil, true
+				over = true
+				self.air = 0
+				self.sq.v -= 5.5
+				if up then
+					self.s, self.root = 1, low
+					noise("sit", self.root.Position)
+				else
+					self.s, self.seat = 0, nil
+				end
 			end
 		end
-	elseif kind == "face" then -- turns round to the bus
-		local d = -self.root.Position
-		local yaw = math.atan2(-d.X, -(BusPlan.DOOR.Position.Z - self.root.Position.Z))
-		local _, now = self.root:ToOrientation()
-		self.root = cf(self.root.Position) * ang(0, now + wrap(yaw - now) * min(1, dt * 6), 0)
-		over = self.at > 0.7
-	elseif kind == "wave" then
-		if self.at - dt <= 0 then
-			self:wave(step.t)
-			sound(self, "bye")
+	elseif kind == "leap" or kind == "hop" then
+		local k = clamp(self.at / step.t, 0, 1)
+		if first then
+			self.sq.v += 6
 		end
-		over = self.at > (step.t or 1)
-	elseif kind == "look" then
-		over = self.at > (step.t or 1)
+		local p = (step.from :: Vector3):Lerp(step.to, k)
+		local high = if kind == "hop"
+			then 2.2 + (step.to - step.from).Magnitude * 0.12
+			else 1 + (step.to - step.from).Magnitude * 0.1
+		self.root = cf(p) * self.root.Rotation
+		self.air = 4 * k * (1 - k) * high
+		self.flight = k
+		if k >= 1 then
+			over = true
+			self.air, self.flight = 0, nil
+			self.root = cf(step.to) * self.root.Rotation
+			self.sq.v -= if kind == "hop" then 9 else 5
+			if kind == "hop" then
+				noise("splat", step.to)
+				Puff.drops(step.to + v3(0, 0.2, 0), Color3.fromHex("CDB4EE"), 6, 4, 0.13)
+			end
+		end
+	elseif kind == "tug" then
+		local ball: any = step.ball
+		local where: any = if type(ball) == "function" then (ball :: () -> any)() else ball
+		local at: Vector3 = if typeof(where) == "CFrame" then where.Position else where
+		self.ball = at
+		local dir = at - self.root.Position
+		local now = yawOf(self.root)
+		now += wrap(math.atan2(-dir.X, -dir.Z) - now) * min(1, dt * 12)
+		self.root = cf(self.root.Position) * ang(0, now, 0)
+		self.tug = min(self.at, 3)
+		if self.at >= 3 then
+			-- it gives, all at once
+			over, self.tug, self.pulling = true, nil, 0
+			self.sq.v += 6
+			self:say("ahh")
+			Puff.bits(at + v3(0, 0.8, 0), self:colours(), 8, 5)
+		end
+	elseif kind == "cheer" then
+		-- flies back a step and lands on its bottom, looks, laughs, jumps up with both arms in the air
+		local u = self.at
+		local before = u - dt
+		if u < 0.3 then
+			self.root *= cf(0, 0, dt * 3.6)
+			self.air = sin(u / 0.3 * pi) * 0.5
+		else
+			self.air = if u > 1.35 then abs(sin((u - 1.35) * pi * 2.2)) * 0.5 else 0
+		end
+		self.fell = min(1, u / 0.12) * (1 - ease((u - 1.12) / 0.2))
+		self.fellAt = u
+		if before < 0.3 and u >= 0.3 then
+			self.sq.v -= 10
+			noise("sit", self.root.Position)
+			Puff.cloud(self.root.Position + v3(0, 0.15, 0), 0.8, Color3.fromHex("F4E8D2"), Color3.fromHex("D9C3A0"), 7)
+		end
+		if before < 0.72 and u >= 0.72 then
+			self:say("giggle")
+		end
+		if before < 1.2 and u >= 1.2 then
+			self:start("cheer", 1.5)
+		end
+		over = u > 2.71
+		if over then
+			self.air, self.fell = 0, nil
+		end
+	elseif kind == "turn" then
+		local now = yawOf(self.root)
+		self.root = cf(self.root.Position) * ang(0, now + wrap(step.yaw - now) * min(1, dt * 9), 0)
+		over = self.at > 0.35
+	elseif kind == "wait" then
+		over = self.at > step.t
 	elseif kind == "call" then
 		over = true
 	end
@@ -757,20 +1159,26 @@ function Folk.act(self: any, dt: number)
 	end
 end
 
+function Folk.turn(self: any, to: Vector3)
+	local d = to - self.root.Position
+	self:queue({ kind = "turn", yaw = math.atan2(-d.X, -d.Z) })
+end
+
+-- ---------------------------------------------------------------- every frame
 function Folk.step(self: any, dt: number)
 	if self.gone then
 		return
 	end
-	-- nobody looks this way: 60 times a second is enough, far away 12 times
 	self.debt += min(dt, 0.25)
 	local cam = workspace.CurrentCamera
 	local eye = if cam then cam.CFrame else CFrame.identity
-	local to = self.root.Position + v3(0, 3, 0) - eye.Position
+	local to = self.root.Position + v3(0, 2, 0) - eye.Position
 	local far = to.Magnitude
-	if not self.held then
-		if far > 12 and eye.LookVector:Dot(to) < far * 0.4 and self.debt < 0.0165 then
+	-- nobody looks this way: 60 times a second is enough, far away 15 times
+	if not self.fresh then
+		if far > 8 and eye.LookVector:Dot(to) < far * 0.4 and self.debt < 0.0165 then
 			return
-		elseif far > 260 and self.debt < 0.08 then
+		elseif far > 120 and self.debt < 0.066 then
 			return
 		end
 	end
@@ -778,921 +1186,95 @@ function Folk.step(self: any, dt: number)
 	self.debt = 0
 	self.t += dt
 	self:act(dt)
-	self:haze(dt)
-	if self.true_ then
-		self:unfold(dt, eye)
+	local size = Vector3.one
+	if self.was then
+		size = self:changing(dt)
+	end
+	push(self.sq, 1, 260, 15, dt)
+	local y = clamp(self.sq.x, 0.35, 1.7)
+	local x = 1 + (1 - y) * 0.55
+	self.scale = size * v3(x, y * (self.crouch or 1), x)
+	local own: any = self.info.pose
+	if own ~= nil then
+		(own :: any)(self, dt, eye, far)
 	else
 		self:pose(dt, eye, far)
 	end
 	self:apply()
+	self.fresh = false
 end
 
 function Folk.apply(self: any)
 	local J = self.J
-	local pieces: { Piece } = self.pieces
-	local parts: { BasePart }? = self.parts
-	if not parts then
-		parts = {}
-		for i, p in pieces do
-			(parts :: { BasePart })[i] = p.part
+	if not self.parts then
+		self.parts, self.live = {}, {}
+		for _, t in self.twins do
+			t.parts, t.from, t.at = {}, {}, {}
 		end
-		self.parts = parts
-		self.frames = table.create(#pieces, CFrame.identity)
+		for _, p in self.pieces do
+			if p.on then
+				table.insert(self.parts, p.part)
+				table.insert(self.live, p)
+				for i, c in p.copies do
+					local t = self.twins[i]
+					table.insert(t.parts, c)
+					table.insert(t.from, #self.parts)
+				end
+			end
+		end
+		self.frames = table.create(#self.parts, CFrame.identity)
+		self.sized = true
 	end
 	local frames: { CFrame } = self.frames
-	for i, p in pieces do
-		frames[i] = (J[p.joint] or self.root) * p.off
+	local s: Vector3 = self.scale
+	local root: CFrame = self.root
+	local odd = abs(s.Y - 1) > 0.006 or abs(s.X - 1) > 0.006
+	if odd or self.sized then
+		-- squashed or stretched from the ground, or from the cushion
+		local foot: CFrame = self.pivot or root
+		for i, p in self.live :: { Piece } do
+			local at: CFrame = (J[p.joint] or root) * p.off
+			if odd then
+				local rel = foot:ToObjectSpace(at)
+				at = foot * (cf(rel.Position * s) * rel.Rotation)
+			end
+			frames[i] = at
+			local size = p.base * (if odd then s else Vector3.one)
+			p.part.Size = size
+			for _, c in p.copies do
+				c.Size = size
+			end
+		end
+		self.sized = odd
+	else
+		for i, p in self.live :: { Piece } do
+			frames[i] = (J[p.joint] or root) * p.off
+		end
 	end
-	workspace:BulkMoveTo(parts :: { BasePart }, frames, Enum.BulkMoveMode.FireCFrameChanged)
-	-- a mirror picture is small: 60 times a second is enough
+	workspace:BulkMoveTo(self.parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	local card = self.cardParts
+	if card and J.card then
+		for i, off in card.offs do
+			card.at[i] = J.card * off
+		end
+		workspace:BulkMoveTo(card.list, card.at, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 	if self.t < self.twinAt then
 		return
 	end
 	self.twinAt = self.t + 0.0155
 	for _, t in self.twins do
+		for i, from in t.from do
+			t.at[i] = frames[from]
+		end
 		if t.world then
-			(t.world :: WorldRoot):BulkMoveTo(t.parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+			(t.world :: WorldRoot):BulkMoveTo(t.parts, t.at, Enum.BulkMoveMode.FireCFrameChanged)
 		else
 			for i, part in t.parts do
-				part.CFrame = frames[i]
+				part.CFrame = t.at[i]
 			end
 		end
 	end
-end
-
--- things that hang from a joint and lag behind it
-local function hang(self: any, dt: number, still: boolean)
-	local J = self.J
-	local low = 1 - self.happy
-	for name, s in self.swings :: { [string]: Swing } do
-		local d = s.d
-		local at = J[d.parent] * d.at
-		local p = at.Position
-		local last = s.last
-		local ax, az = 0, 0
-		if last and dt > 0 then
-			local speed = (p - last) / dt
-			local acc = at:VectorToObjectSpace(speed - s.speed) / max(dt, 0.004)
-			s.speed = speed
-			local g = d.gain * 0.016
-			local down = if d.wing or name == "tail" then -1 else 1
-			ax = clamp(-acc.Z * down + acc.Y * 0.5, -40, 40) * g
-			az = clamp(acc.X * down, -40, 40) * g
-		end
-		s.last = p
-		local rx, rz = 0, 0
-		if d.wing then
-			-- cloak: opens a little with every breath, more when seated, beats when happy
-			local beat = if self.flap > 0
-				then sin(self.t * 26) * 0.35 * min(1, self.flap) + 0.4 * min(1, self.flap)
-				else 0
-			rz = -d.side * (0.06 * self.s + 0.025 * sin(self.t * 1.7) + beat * 0.5)
-			rx = -0.1 * self.s - beat * 0.7
-		elseif d.droop > 0 then
-			local sag = d.droop
-				* (low * 0.75 + (if self.asleep then 0.45 else 0) + (if self.asks then 0.25 else 0) - self.perk * 0.3)
-			rx = sag * 0.55
-			rz = -d.side * sag * 0.9
-		end
-		if still then
-			ax, az = 0, 0
-		end
-		local n = math.ceil(dt / 0.017)
-		local h = dt / max(n, 1)
-		for _ = 1, n do
-			s.vx += ((rx + ax - s.x) * d.stiff - s.vx * d.damp) * h
-			s.vz += ((rz + az - s.z) * d.stiff - s.vz * d.damp) * h
-			s.x = clamp(s.x + s.vx * h, -1.4, 1.4)
-			s.z = clamp(s.z + s.vz * h, -1.4, 1.4)
-		end
-		J[name] = at * ang(s.x, 0, s.z)
-	end
-end
-
-local function idle(self: any, far: number)
-	-- picks something to look at
-	if self.t > self.nextLook then
-		local r = self.rng:NextNumber()
-		self.nextLook = self.t + self.rng:NextNumber(2.2, 6)
-		if self.s < 0.5 then
-			self.look = if r < 0.35 then "left" elseif r < 0.7 then "right" else "ahead"
-		elseif r < 0.16 then
-			self.look = "ahead"
-		elseif r < 0.28 then
-			self.look = "aisle"
-		elseif r < 0.38 then
-			self.look = "bag"
-		elseif r < 0.58 and far < 16 then
-			self.look = "you"
-			self.perk = 1
-		else
-			self.look = "window"
-		end
-	end
-end
-
-function Folk.pose(self: any, dt: number, eye: CFrame, far: number)
-	local rig = self.rig
-	local J = self.J
-	local t = self.t
-	local s = self.s
-	local item: string? = if self.since >= 0 then self.item else nil
-	local asks: string? = self.asks
-	local honest = self.honest
-	self.since += dt
-	local since = self.since
-	self.perk = max(0, (self.perk or 0) - dt * 0.7)
-	self.flap = max(0, (self.flap or 0) - dt)
-	local still = item == "blanket" and not honest -- nothing breathes under this one
-	idle(self, far)
-
-	-- sleep
-	if
-		s > 0.9
-		and not asks
-		and self.happy > 0.45
-		and self.stop < 0.2
-		and (item == nil or item == "blanket")
-		and not still
-	then
-		self.calm += dt
-		if self.calm > (if item == "blanket" then 4 else 16 + self.n % 5 * 4) then
-			self.asleep = true
-		end
-		if self.calm > (if item == "blanket" then 90 else 34 + self.n % 7 * 3) then
-			self.asleep, self.calm = false, 0
-			self.perk = 1
-		end
-	else
-		self.calm, self.asleep = 0, false
-	end
-	local asleep: boolean = self.asleep
-
-	-- breath: slow, deeper in sleep and under a blanket
-	local rate = if asleep then 1.7 elseif item == "blanket" then 1.9 else 2.3
-	self.lung = (self.lung or t) + dt * rate
-	local lung = sin(self.lung)
-	local deep = if still then 0 elseif item == "blanket" then 1.9 elseif asleep then 1.6 else 1
-
-	-- where the head turns
-	local side = if self.seat then (if (self.seat :: CFrame).X > 0 then 1 else -1) else 1
-	local hy, hp, hr = 0, 0, 0
-	local look = if self.todo[1]
-			and s < 0.5
-			and self.todo[1].kind == "walk"
-		then (if self.sad then "down" else self.look)
-		else self.look
-	if self.todo[1] and self.todo[1].kind == "look" then
-		look = if self.sad then "you" else (if self.at < 0.45 then "left" else "right")
-	end
-	if asks == "dark" then
-		look = if t % 5.2 < 4.4 then "window" else "ahead"
-	elseif item == "tea" and since > 7 and since < 10 and honest then
-		look = "window"
-	end
-	if look == "window" then
-		hy, hp = -side * 1.12, -0.05
-	elseif look == "aisle" then
-		hy, hp = side * 0.75, -0.05
-	elseif look == "left" then
-		hy = 0.75
-	elseif look == "right" then
-		hy = -0.75
-	elseif look == "down" then
-		hp = -0.42
-	elseif look == "bag" then
-		hp = -0.5
-	elseif look == "you" then
-		local d = self.root:PointToObjectSpace(eye.Position) - v3(0, rig.neck.Y + 2.5, 0)
-		hy = clamp(math.atan2(-d.X, -d.Z), -1.25, 1.25)
-		hp = clamp(math.atan2(d.Y, math.sqrt(d.X * d.X + d.Z * d.Z)), -0.5, 0.5)
-	end
-	hp -= (1 - self.happy) * 0.16
-	hr = sin(t * 0.6 + self.n) * 0.05
-
-	-- body
-	local bow, tilt, rise = 0, 0, 0
-	tilt -= self.bend * (0.13 + 0.1 * s)
-	hr += self.bend * 0.16
-	bow -= self.stop * 0.3
-	hp += self.stop * 0.14
-
-	-- hands, in the space of the body
-	local lap: Vector3 = rig.lap
-	local sh: Vector3 = rig.shoulder
-	local long = rig.armA + rig.armB
-	local L, R = v3(-lap.X, lap.Y, lap.Z), v3(lap.X, lap.Y, lap.Z)
-	local bag = "lap"
-	local swing = sin(self.phase)
-	if s < 0.6 then
-		L = v3(-sh.X - 0.2, sh.Y - long * 0.94, sh.Z - 0.12 + swing * 0.42 * self.pace)
-		R = v3(sh.X + 0.24, sh.Y - long * 0.97, sh.Z - 0.1 - swing * 0.16 * self.pace)
-		bag = "hand"
-		if rig.carry then -- arms too short to hang down
-			L, R = v3(-lap.X, lap.Y, lap.Z), v3(lap.X, lap.Y, lap.Z)
-			bag = "lap"
-		end
-	end
-	if self.sad and s < 0.6 then -- the bag held tight, looking back
-		L, R = v3(-lap.X * 0.9, sh.Y - 0.55, lap.Z * 0.85), v3(lap.X * 0.9, sh.Y - 0.55, lap.Z * 0.85)
-		bag = "chest"
-		bow -= 0.16
-	end
-	local shut = if asleep then 1 else (1 - self.happy) * 0.16
-
-	if asks == "cold" then
-		-- shivers: short fits, hands on the other arm, head pulled in
-		local fit = 0.35 + 0.65 * ease(sin(t * 1.9 + self.n) * 0.5 + 0.6)
-		local shake = sin(t * 47) * 0.045 + sin(t * 31.7) * 0.03
-		tilt += shake * fit
-		hr += -shake * 1.7 * fit
-		hy += sin(t * 39) * 0.05 * fit
-		rise -= 0.06
-		bow -= 0.17
-		hp -= 0.12
-		local z = lap.Z * 0.82
-		L = v3(sh.X * 0.72, sh.Y - 0.42 + shake, z)
-		R = v3(-sh.X * 0.72, sh.Y - 0.56 - shake, z - 0.08)
-		bag = if s > 0.6 then "feet" elseif rig.carry then "lap" else "hand"
-		shut = 0.22
-		if t > self.nextNoise then
-			self.nextNoise = t + self.rng:NextNumber(2.4, 4)
-			sound(self, "cold")
-			self:exhale(3)
-		end
-	elseif asks == "thirst" then
-		if t > self.nextCough then
-			self.nextCough = t + self.rng:NextNumber(2.3, 3.3)
-			self.cough = 0
-		end
-		hp -= 0.1
-		R = v3(0.12, rig.neck.Y - 0.12, lap.Z * 0.72) -- at the throat
-		if self.cough >= 0 then
-			local c = self.cough
-			self.cough += dt
-			-- two dry coughs
-			for i = 0, 1 do
-				local u = (c - 0.25 - i * 0.42) / 0.3
-				if u > 0 and u < 1 then
-					local k = sin(u * pi)
-					bow -= 0.34 * k
-					hp -= 0.42 * k
-					rise += 0.07 * k
-					shut = max(shut, k)
-				end
-				if c - dt < 0.25 + i * 0.42 and c >= 0.25 + i * 0.42 then
-					sound(self, "cough", 1 - i * 0.25)
-					self:exhale(4, true)
-				end
-			end
-			local m = rig.neck + rig.mouth
-			R = v3(0.1, m.Y - 0.12, m.Z - 0.12)
-			if c > 1.3 then
-				self.cough = -1
-			end
-		end
-	elseif asks == "dark" then
-		-- stares at the glass, the bag pulled up to the chin, trembling, leaning away
-		tilt += side * 0.11
-		rise -= 0.05
-		bow -= 0.1
-		hr += sin(t * 23) * 0.012
-		bag = "chest"
-		local y = sh.Y - 0.42
-		L, R = v3(-lap.X * 1.1, y, lap.Z * 0.9), v3(lap.X * 1.1, y, lap.Z * 0.9)
-		shut = -0.05
-		self.nextBlink = t + 1
-		if t > self.nextNoise then
-			self.nextNoise = t + self.rng:NextNumber(3, 5)
-			sound(self, "afraid")
-		end
-	elseif t > self.nextNoise and not self.sad then
-		self.nextNoise = t + self.rng:NextNumber(9, 22)
-		if asleep then
-			sound(self, "sleep", 0.5)
-			self.nextNoise = t + 4
-		elseif self.happy > 0.4 and not still then
-			sound(self, "hum", 0.6)
-		end
-	end
-
-	-- care
-	local quilt, cup, lamp = 0, 0, 0
-	if item == "blanket" then
-		quilt = ease(since / 0.7)
-		L, R = v3(-lap.X, lap.Y * 0.6, lap.Z * 0.75), v3(lap.X, lap.Y * 0.6, lap.Z * 0.75)
-		bag = "feet"
-		if honest then
-			rise += lung * 0.07
-			hp -= 0.12 + lung * 0.03
-			shut = max(shut, ease((since - 1.4) / 2) * 0.6)
-		else
-			hp, hy, hr, tilt = 0.02, 0, 0, tilt * 0.15
-			self.nextBlink = t + 1
-			shut = 0
-		end
-	elseif item == "tea" then
-		cup = ease(since / 0.4)
-		local sip = 0
-		for i = 0, 2 do
-			local u = (since - 1.1 - i * 2) / 1.35
-			if u > 0 and u < 1 then
-				sip = ease(sin(u * pi) * 1.4)
-				if honest then
-					local want = 1 - (i + ease(u * 1.6 - 0.4)) / 3
-					self.level = min(self.level, want)
-				end
-				if since - dt < 1.5 + i * 2 and since >= 1.5 + i * 2 then
-					sound(self, "sip")
-				end
-			end
-		end
-		self.sip = sip
-		local m = rig.neck + rig.mouth
-		R = v3(lap.X * 0.75, sh.Y - 0.35, lap.Z * 1.02):Lerp(v3(0.16, m.Y - 0.55, m.Z - 0.22), sip)
-		hp += 0.2 * sip
-		shut = max(shut, sip * 0.85)
-		bag = "feet"
-		self:drink(since, honest, side)
-		if honest and since > 7.2 and since < 9.4 and self.seat then
-			-- draws on the misty glass with one finger
-			local spot = J.torso:PointToObjectSpace(self:pane(side).Position + v3(0, 0.05, 0))
-			local a = since * 5
-			local far2 = (spot - v3(side * sh.X, sh.Y, sh.Z))
-			spot = v3(side * sh.X, sh.Y, sh.Z)
-				+ far2.Unit * min(far2.Magnitude - 0.1, long * 0.97)
-				+ v3(0, sin(a) * 0.22, cos(a) * 0.26)
-			if side > 0 then
-				L, R = v3(-lap.X * 0.75, sh.Y - 0.35, lap.Z), spot
-				cup = -1 -- in the other hand
-			else
-				L = spot
-			end
-			tilt -= side * 0.12
-		end
-		if honest and since > 7 and since - dt <= 7 then
-			sound(self, "ahh")
-			self:exhale(5)
-			self.perk = 1
-			self.flap = 0.9
-		end
-	elseif item == "lamp" then
-		lamp = ease(since / 0.4)
-		L, R = v3(-0.38, sh.Y - 0.62, lap.Z * 1.04), v3(0.38, sh.Y - 0.62, lap.Z * 1.04)
-		bag = "feet"
-		local k = ease((since - 0.8) / 1.6)
-		if honest then
-			-- bends right over the light, eyes nearly shut, rocking
-			bow -= (0.5 + 0.03 * sin(t * 1.3)) * k
-			hp -= 0.12 * k
-			hr += (0.16 + 0.05 * sin(t * 1.1)) * k
-			hy *= 1 - k
-			shut = max(shut, 0.55 * k)
-			if since > 1.6 and since - dt <= 1.6 then
-				sound(self, "ahh")
-				self.perk = 1
-			end
-		else
-			hy, hr = hy * (1 - k), hr * (1 - k)
-			hp = 0.05
-		end
-		self:shine(since, honest)
-	end
-
-	if self.stop > 0.25 and s > 0.5 and item == nil then -- holds on to the seat in front
-		local k = min(1, self.stop * 1.5)
-		L = L:Lerp(v3(-sh.X - 0.1, sh.Y - 0.35, lap.Z - 0.42), k)
-		R = R:Lerp(v3(sh.X + 0.1, sh.Y - 0.35, lap.Z - 0.42), k)
-	end
-	if self.waving > 0 then
-		self.waving -= dt
-		R = v3(sh.X + 0.42 + sin(t * 11) * 0.24, sh.Y + long * 0.72, sh.Z - 0.35)
-		hr += sin(t * 5.5) * 0.09
-		self.perk = 1
-		bag = "left"
-		if self.kind == "moth" then
-			self.flap = 0.4
-		end
-	end
-
-	-- walking: every kind its own way
-	local pace: number = self.pace
-	local step = abs(sin(self.phase))
-	rise += (step - 0.4) * rig.bounce * pace
-	tilt += sin(self.phase) * rig.waddle * pace
-	hr -= sin(self.phase) * rig.waddle * 0.5 * pace
-	if self.sad then
-		hp -= 0.18
-	end
-	if asleep then
-		hy, hp = -side * 0.35, -0.42 - lung * 0.03
-		hr = -side * 0.2
-	end
-
-	-- blinking
-	if t > self.nextBlink then
-		self.blink = 0.13
-		self.nextBlink = t + (if self.rng:NextNumber() < 0.2 then 0.25 else self.rng:NextNumber(2.2, 5.5))
-	end
-	if self.blink > 0 then
-		self.blink -= dt
-		shut = 1
-	end
-	self.shut += (clamp(shut, 0, 1) - self.shut) * min(1, dt * (if self.blink > 0 then 34 else 14))
-
-	-- springs
-	local hold = if still then 40 else 1
-	push(self.yaw, hy, 42, 11 * (if still then 1.6 else 1), dt)
-	push(self.pitch, hp, 60, 11, dt)
-	push(self.roll, hr, if asks == "cold" then 900 else 46, if asks == "cold" then 40 else 9, dt)
-	push(self.tilt, tilt, if asks == "cold" then 900 else 34, if asks == "cold" then 40 else 6.5, dt)
-	push(self.bow, bow, if asks == "thirst" then 300 else 60, if asks == "thirst" then 24 else 9, dt)
-	push(self.rise, rise, 150, 13, dt)
-	if hold > 1 then
-		self.rise.x *= exp(-dt * 6)
-	end
-
-	-- hips
-	local stand = self.root * cf(0, rig.hip, 0)
-	local hips = stand
-	if s > 0 then
-		local seat = (self.seat :: CFrame) * cf(0, rig.sitUp, rig.sitBack)
-		if s < 1 then
-			hips = stand:Lerp(
-				self.root.Rotation
-					+ (self.root.Position + v3(0, BusPlan.SEAT_Y + rig.sitUp, 0) + self.root.LookVector * -rig.sitBack),
-				s
-			) * cf(0, sin(s * pi) * 0.35, 0)
-		else
-			hips = seat
-		end
-	end
-	J.hips = hips
-	local up = self.rise.x + lung * 0.028 * deep
-	local torso = hips * cf(0, up, 0) * ang(self.bow.x - lung * 0.012 * deep, 0, self.tilt.x)
-	J.torso = torso
-	local neck = torso * cf((rig.neck :: Vector3) + v3(0, lung * 0.018 * deep, 0))
-	local head = neck
-		* CFrame.fromEulerAnglesYXZ(self.pitch.x - self.bow.x * 0.35, self.yaw.x, self.roll.x - self.tilt.x * 0.5)
-	J.head = head
-	J[""] = torso
-
-	-- arms
-	local quick = if asks == "cold" then 420 elseif self.waving > 0 then 220 else 95
-	chase(self.handL, L, quick, 2 * math.sqrt(quick) * 0.8, dt)
-	chase(self.handR, R, quick, 2 * math.sqrt(quick) * 0.8, dt)
-	local front = torso.LookVector
-	local right = torso.RightVector
-	local down = -torso.UpVector
-	for i = -1, 1, 2 do
-		local hand = torso:PointToWorldSpace((if i < 0 then self.handL else self.handR).p)
-		local a, b, tip = bones(
-			torso:PointToWorldSpace(v3(i * sh.X, sh.Y, sh.Z)),
-			hand,
-			rig.armA,
-			rig.armB,
-			right * i * 0.75 + down * 0.7 - front * 0.45,
-			front
-		)
-		local n = if i < 0 then "L" else "R"
-		J["armA" .. n], J["armB" .. n], J["hand" .. n] = a, b, cf(tip) * b.Rotation
-	end
-
-	-- legs
-	local leg = rig.leg
-	local hf, hr2 = hips.LookVector, hips.RightVector
-	local floor = self.root
-	for i = -1, 1, 2 do
-		if leg.one and i > 0 then
-			break
-		end
-		local from = hips * v3(i * leg.x, 0, leg.z or 0)
-		local p = self.phase + (if i > 0 then pi else 0)
-		local walkTo = floor
-			* v3(
-				i * leg.x,
-				(rig.hip - leg.a - leg.b) + max(0, cos(p)) * 0.3 * pace,
-				(if leg.one then sin(self.phase) * 0.22 else sin(p) * rig.stride * 0.26) * pace
-			)
-		local sway = sin(t * 1.3 + i + self.n) * 0.07 - self.bend * 0.1
-		local sitTo = from
-			+ hf * (leg.a * 0.93 + 0.05 + self.stop * 0.25 + sin(t * 1.1 + i * 2) * 0.03)
-			- v3(0, leg.b * 0.96 + leg.a * 0.1, 0)
-			+ hr2 * sway
-		if still then
-			sitTo = from + hf * leg.a * 0.9 - v3(0, leg.b, 0)
-			from -= v3(0, 0.34, 0) * quilt
-			sitTo -= v3(0, 0.1, 0) * quilt
-		end
-		local a, b = bones(from, walkTo:Lerp(sitTo, s), leg.a, leg.b, hf + v3(0, 0.35, 0), hf)
-		local n = if i < 0 then "L" else "R"
-		J["legA" .. n], J["legB" .. n] = a, b
-	end
-
-	-- ears, scarf, wings, hat
-	hang(self, dt, still)
-
-	-- eyes and lids
-	if rig.flame then
-		local f = J.flame * ang(self.pitch.x * 0.2, self.yaw.x * 0.35, 0)
-		J.flame = f
-		J.eyes = f * cf(rig.eyes - v3(0, 0.3, 0))
-		J.lids = J.eyes
-		-- the flame is the face: small and low in sleep, jumping when cold
-		local want = if asleep
-			then 0.62
-			elseif asks == "cold" then 0.72 + 0.22 * sin(t * 33)
-			elseif asks == "dark" then 0.8
-			else 0.92 + self.happy * 0.12
-		want += sin(t * 9) * 0.025 + sin(t * 14.3) * 0.02
-		self.flameK += (want - self.flameK) * min(1, dt * 16)
-		local k: number = self.flameK
-		self:each("flame", function(part: any, piece: Piece)
-			part.Size = piece.base * v3(0.8 + k * 0.2, k, 0.8 + k * 0.2)
-		end)
-		J.flame = f * cf(0, 0.44 * (k - 1), 0)
-		J.eyes *= cf(0, 0.3 * (k - 1), 0)
-		J.lids = J.eyes
-		if self.glow then
-			self.glow.Brightness = 0.35 + 0.75 * k
-		end
-	else
-		J.eyes = head * cf(rig.eyes)
-		J.lids = J.eyes * ang(Carve.SHUT * self.shut, 0, 0)
-	end
-	if rig.swap then
-		local closed = self.shut > 0.5
-		if closed ~= self.closed then
-			self.closed = closed
-			self:show("lids", closed)
-			self:show("eyes", not closed)
-		end
-	end
-
-	-- the bag
-	local case: CFrame
-	if bag == "lap" then
-		case = torso * ((rig.bagLap :: CFrame?) or cf(0, lap.Y + 0.02, lap.Z * 0.92) * ang(-0.12, 0, 0))
-	elseif bag == "chest" then
-		local mid = (self.handL.p + self.handR.p) / 2
-		case = torso * cf(mid + v3(0, -0.05, 0.12)) * ang(0.1, 0, 0)
-	elseif bag == "feet" then
-		case = hips * cf(-side * 0.95, -BusPlan.SEAT_Y + 0.12, -1.55) * ang(0, 0.35, 0)
-	else
-		local h = if bag == "left" then J.handL else J.handR
-		local _, yaw = torso:ToOrientation()
-		case = cf(h.Position - v3(0, 0.62, 0)) * ang(sin(self.phase) * 0.16 * pace, yaw + HALF * 0.9, 0)
-	end
-	self.case = if self.case
-		then self.case:Lerp(case, min(1, dt * (if bag == "hand" or bag == "left" then 26 else 13)))
-		else case
-	J.bag = self.case
-
-	-- what it was given
-	if quilt > 0 then
-		local q: Vector3 = rig.quilt or v3(2.6, 1.45, 1.12)
-		local fall = (1 - quilt) * 1.4
-		if honest then
-			-- the whole loaf rises and sinks
-			local k = (lung * 0.5 + 0.5) * quilt
-			self:size("blanket", v3(1 + 0.035 * k, 1 + 0.2 * k, 1 + 0.09 * k))
-			J.blanket = hips * cf(0, fall + 0.16 * k, -0.06 * k) * ang(lung * 0.02, 0, self.tilt.x * 0.6)
-		else
-			J.blanket = hips * cf(0, fall * q.Y, 0)
-		end
-	end
-	if cup ~= 0 then
-		local h = if cup < 0 then J.handL else J.handR
-		local yaw = select(2, torso:ToOrientation()) :: number
-		J.cup = cf(h.Position + v3(0, -0.42, 0) + front * 0.2) * ang(0, yaw, 0) * ang((self.sip or 0) * 0.55, 0, 0)
-		J.tea = J.cup
-	end
-	if lamp > 0 then
-		J.lamp = torso * cf(0, sh.Y - 0.86, lap.Z * 1.1) * ang(-self.bow.x, 0, 0)
-	end
-
-	-- the picture above the head
-	if self.card then
-		self.cardAt += dt
-		local k = min(1, self.cardAt / 0.35)
-		local pop = 1 - (1 - k) ^ 3 + sin(k * pi) * 0.18
-		local at = head.Position + v3(0, rig.top + 0.62 + sin(t * 2.2) * 0.05, 0)
-		local d = eye.Position - at
-		J.card = cf(at) * ang(0, math.atan2(-d.X, -d.Z), sin(t * 1.6) * 0.05)
-		if k < 1 or not self.cardDone then
-			self.cardDone = k >= 1
-			self:size("card", v3(pop, pop, 1))
-		end
-	end
-end
-
--- the glass beside the seat
-function Folk.pane(self: any, side: number): CFrame
-	if self.window then
-		return self.window
-	end
-	local seat = self.seat :: CFrame
-	return cf(side * (BusPlan.WIDTH / 2 - 0.22), seat.Y + 3.15, seat.Z - 0.55) * ang(0, HALF, 0)
-end
-
-function Folk.exhale(self: any, n: number, dust: boolean?)
-	if not self.breath then
-		for _, p in self.pieces do
-			if p.joint == "head" then
-				self.breath =
-					Things.puff(p.part, (p.off:Inverse() * cf(self.rig.mouth)).Position, Color3.new(1, 1, 1), 0.75, 1.1)
-				local a = (self.breath :: ParticleEmitter).Parent :: Attachment
-				a.CFrame = cf(a.Position) * ang(-HALF * 0.75, 0, 0)
-				break
-			end
-		end
-	end
-	local b = self.breath :: ParticleEmitter?
-	if b then
-		b.Color = ColorSequence.new(if dust then Color3.fromHex("D9B98C") else Color3.fromHex("EAF4FF"))
-		b:Emit(n)
-	end
-end
-
-function Folk.drink(self: any, since: number, honest: boolean, side: number)
-	-- the level in the glass
-	local k = max(0.02, self.level)
-	if k ~= self.levelShown then
-		self.levelShown = k
-		self:each("tea", function(part: any, piece: Piece)
-			part.Size = piece.base * v3(0.86 + 0.14 * k, k, 0.86 + 0.14 * k)
-			piece.off = cf(0, 0.11 + piece.base.Y * k / 2, 0)
-		end)
-		if k <= 0.03 then
-			self:show("tea", false)
-		end
-	end
-	local steam = self.steam :: ParticleEmitter?
-	if steam then
-		steam.Rate = if honest then 14 * k else 14 * clamp(1 - (since - 1.2) / 1.2, 0, 1)
-	end
-	if not honest or not self.seat then
-		return
-	end
-	-- the window
-	if since > 1.8 and not self.mist then
-		local plain, drawn = Things.get("mist"), Things.get("mist_" .. self.kind)
-		if plain and drawn then
-			for _, p in { plain, drawn } do
-				p.CFrame = self:pane(side) * cf(0, 0, if p == drawn then 0.02 else 0)
-				p.Parent = self.model
-			end
-			self.mist, self.mistAge = { plain, drawn }, 0
-		end
-	end
-	if self.mist then
-		self.mistFog, self.mistDrawn = ease((since - 1.8) / 4), ease((since - 7.4) / 1.8)
-	end
-end
-
--- the fog outlives the tea: it stays on the glass for a while and then dries, whoever sits there
-function Folk.haze(self: any, dt: number)
-	if not self.mist then
-		return
-	end
-	if not self.seat then
-		self.mistAge = max(self.mistAge, 40)
-	end
-	self.mistAge += dt
-	local left = 1 - ease((self.mistAge - 40) / 10)
-	for i, p in self.mist do
-		local a = if i == 1 then self.mistFog * (1 - self.mistDrawn) else self.mistDrawn
-		for _, d in p:GetChildren() do
-			d.Transparency = 1 - a * left * 0.86
-		end
-	end
-	if left <= 0 then
-		self:unmist()
-	end
-end
-
-function Folk.unmist(self: any)
-	if self.mist then
-		for _, p in self.mist do
-			p:Destroy()
-		end
-		self.mist = nil
-	end
-end
-
-local WARM, COLD = Color3.fromHex("FFC766"), Color3.fromHex("2B2740")
-function Folk.shine(self: any, since: number, honest: boolean)
-	local k = 1
-	if honest then
-		k = 1 + 0.25 * ease((since - 1) / 1.5) + sin(since * 7) * 0.02
-	else
-		-- it goes out, in three breaths
-		local u = clamp((since - 0.9) / 2.8, 0, 1)
-		k = max(0.0, 1 - ease(u) * 1.02 + sin(u * pi * 3) * 0.12 * (1 - u))
-		if since > 1 and since - 0.1 <= 1 and not self.died then
-			self.died = true
-			Sounds.at("lampout", self.kind, self.J.torso.Position)
-		end
-	end
-	if self.light then
-		self.light.Brightness = 2.4 * k
-		self.light.Range = 4 + 7 * min(1, k)
-	end
-	self:each("lamp", function(part: any)
-		if part.Name == "LampLight" then
-			part.Color = COLD:Lerp(WARM, clamp(k, 0, 1))
-			local m = if k < 0.12 then Enum.Material.Glass else Enum.Material.Neon
-			if part.Material ~= m then
-				part.Material = m
-			end
-		end
-	end)
-end
-
--- ---------------------------------------------------------------- unfolding
-function Folk.unfold(self: any, dt: number, eye: CFrame)
-	local w = self.true_
-	local rig = self.rig
-	local J = self.J
-	w.t += dt
-	-- like a folding rule: a jerk, a rest, a jerk
-	local STEPS, FIRST, LONG = 7, 1.1, 0.42
-	local n = clamp((w.t - FIRST) / LONG, 0, STEPS)
-	local whole = math.floor(n)
-	if whole > w.clicks then
-		w.clicks = whole
-		Sounds.at("unfold", self.kind, (J.torso or self.root).Position, 0.7 + 0.05 * whole)
-	end
-	local open = (whole + ease((n - whole) * 2.4)) / STEPS
-	w.open = max(w.open, open)
-	if w.open >= 1 and w.done then
-		local call = w.done
-		w.done = nil
-		task.spawn(call)
-	end
-	local driver: CFrame? = w.driver
-	local seated = driver ~= nil and self.seat ~= nil
-	if self.seat and not seated then
-		-- lifts off the seat without bending
-		local k = ease(w.t / 1.1)
-		self.s = 1 - k
-		self.root = floorOf(self.seat) * cf(0, 0, -FRONT * k)
-		if k >= 1 then
-			self.seat, self.s = nil, 0
-		end
-	end
-	local tall = if seated then w.from else w.from + (w.tall - w.from) * w.open
-	w.high = if w.high then w.high + (tall - w.high) * min(1, dt * 9) else tall
-	local walking: number = self.pace
-	local away = self.root.Position.X > BusPlan.WIDTH / 2 - 0.5 or w.still
-	w.tall = if away then 6.2 elseif abs(self.root.Position.X) > 2.5 then 3.1 else 4.4
-	local stoop = if away then 0.08 elseif seated then 0.42 else 0.3
-	local hips = self.root * cf(0, w.high + sin(self.phase * 0.5) * 0.12 * walking, 0)
-	if seated then
-		hips = (self.seat :: CFrame) * cf(0, rig.sitUp, rig.sitBack)
-	end
-	J.hips = hips
-	local sway = sin(self.t * 0.7) * 0.02 + sin(self.phase * 0.5) * 0.07 * walking
-	local torso = hips * ang(-stoop * w.open, 0, sway)
-	J.torso = torso
-	J[""] = torso
-
-	-- the neck, and on it the same friendly head
-	local base = torso * rig.neck
-	local fwd = torso.LookVector
-	local flat = v3(fwd.X, 0, fwd.Z).Unit
-	local long = 3.5
-	local rest = base + v3(0, 0.02, 0)
-	local goal: Vector3
-	if seated then
-		local d = (driver :: CFrame) * v3(1.5, 3.4, 1.9)
-		local way = d - base
-		goal = base + way.Unit * min(way.Magnitude, NECK * JOINTS)
-	elseif away then
-		goal = base + v3(0, long * 0.9, 0) + flat * 0.9
-	else
-		goal = base + v3(0, long * 0.42, 0) + flat * long * 0.72
-	end
-	local tip = rest:Lerp(goal, w.open)
-	local bulge = (if seated then v3(0, 1.6, 0) elseif away then flat * 0.7 else v3(0, 1.1, 0) - flat * 0.3)
-		* sin(w.open * HALF)
-	local last = base
-	for i = 1, JOINTS do
-		local u = i / JOINTS
-		local a = base:Lerp(tip, u) + bulge * sin(u * pi)
-		local d = a - last
-		local up2 = if d.Magnitude > 0.01 then d.Unit else Vector3.yAxis
-		local right = up2:Cross(-flat)
-		right = if right.Magnitude > 0.05 then right.Unit else torso.RightVector
-		local back = right:Cross(up2)
-		-- pieces hang from their upper end
-		J["neck" .. i] = CFrame.fromMatrix(last + up2 * min(NECK, d.Magnitude + 0.02), right, up2, back)
-		last = a
-	end
-	-- always turned to you, a little too far to one side
-	local look = eye.Position - tip
-	local _, by = torso:ToOrientation()
-	local yaw = clamp(wrap(math.atan2(-look.X, -look.Z) - by), -2.4, 2.4)
-	local nod = clamp(math.atan2(look.Y, v3(look.X, 0, look.Z).Magnitude), -0.9, 0.6)
-	if w.t < 0.9 then
-		yaw, nod = 0, 0
-	end
-	push(self.yaw, yaw, 14, 7, dt)
-	push(self.pitch, nod, 14, 7, dt)
-	push(self.roll, 0.34 * w.open, 10, 6, dt)
-	local head = cf(tip) * ang(0, by, 0) * CFrame.fromEulerAnglesYXZ(self.pitch.x, self.yaw.x, self.roll.x)
-	J.head = head
-
-	-- empty sleeves and trousers
-	local sh = rig.shoulder
-	local leg = rig.leg
-	for i = -1, 1, 2 do
-		local s = if i < 0 then "L" else "R"
-		local drift = sin(self.t * 1.1 + i) * 0.05 + sin(self.phase * 0.5 + i) * 0.1 * walking
-		local from = torso * v3(i * sh.X, sh.Y, sh.Z)
-		local a, b =
-			bones(from, from + v3(drift, -(rig.armA + rig.armB), 0) - flat * 0.1, rig.armA, rig.armB, flat, flat)
-		J["armA" .. s], J["armB" .. s] = a, b
-		if not leg.one or i < 0 then
-			local hip = hips * v3(i * leg.x, 0, leg.z or 0)
-			local toe = if seated then hip + flat * leg.a - v3(0, leg.b, 0) else hip + v3(drift, -(leg.a + leg.b), 0)
-			local c, d = bones(hip, toe, leg.a, leg.b, flat, flat)
-			J["legA" .. s], J["legB" .. s] = c, d
-		end
-
-		-- long legs: a foot stays where it is until it has to follow
-		local want = self.root * v3(i * (0.5 + 0.45 * w.open), 0, if i < 0 then -0.35 else 0.3)
-		local f = w.feet[s]
-		if not f then
-			f = { p = want, from = want, to = want, k = 1 }
-			w.feet[s] = f
-		end
-		local other = w.feet[if s == "L" then "R" else "L"]
-		if
-			f.k >= 1
-			and (f.p - want).Magnitude > (if walking > 0.3 then 1.15 else 0.5)
-			and (not other or other.k >= 0.8)
-		then
-			f.from, f.to, f.k = f.p, want + self.root.LookVector * walking * 1.3, 0
-			if whole >= STEPS then
-				Sounds.at("longstep", self.kind, want)
-			end
-		end
-		if f.k < 1 then
-			f.k = min(1, f.k + dt / 0.36)
-			f.p = f.from:Lerp(f.to, ease(f.k)) + v3(0, sin(f.k * pi) * 0.9, 0)
-		end
-		local hipAt = hips * v3(i * 0.26, 0.12, 0)
-		local c, d = bones(
-			hipAt,
-			f.p + v3(0, 0.12, 0),
-			LEG,
-			LEG,
-			torso.RightVector * i * 0.7 - flat * 0.75 + v3(0, 0.6, 0),
-			flat
-		)
-		J["thigh" .. s], J["shin" .. s] = c, d
-		J["longF" .. s] = cf(f.p + v3(0, 0.08, 0)) * ang(0, by, 0) * ang(-sin(min(1, f.k) * pi) * 0.5, 0, 0)
-
-		-- long arms
-		local top = torso * v3(i * sh.X * 0.9, sh.Y - 0.02, sh.Z * 0.5)
-		local reach: Vector3
-		if seated then
-			reach = (driver :: CFrame) * v3(i * 1.35, 2.3 + sin(self.t * 1.4 + i) * 0.04, 1.35)
-		else
-			reach = top
-				+ torso.RightVector * i * 0.55 * w.open
-				+ flat * (0.5 + sin(self.phase * 0.5 + i * HALF) * 0.8 * walking)
-				- v3(0, ARM * 1.78 * w.open + 0.3, 0)
-			reach = v3(reach.X, max(reach.Y, self.root.Position.Y + 1.9), reach.Z)
-		end
-		local hand = top:Lerp(reach, w.open)
-		local e, g, h = bones(
-			top,
-			hand,
-			ARM,
-			ARM,
-			torso.RightVector * i - flat * 0.7 + v3(0, if seated then 0.9 else 0.35, 0),
-			flat
-		)
-		J["longA" .. s], J["longB" .. s] = e, g
-		-- fingers: hang, or lie over the edge of the driver's seat
-		J["longH" .. s] = if seated
-			then cf(h) * ang(0, by, 0) * ang(HALF * 0.35, 0, 0)
-			else cf(h) * ang(0, by, 0) * ang(0.12 + sin(self.t * 0.9 + i) * 0.05, i * 0.4, i * 0.08)
-	end
-	self.happy = 0.5
-	self.perk, self.flap = 0, 0
-	hang(self, dt, false)
-	local e = head * cf(rig.eyes)
-	J.eyes, J.lids = e, e
-	local z = if rig.flame then -0.1 else -0.24
-	J.paleL, J.paleR = e * cf(-rig.eyeX, 0, z), e * cf(rig.eyeX, 0, z)
-	-- the bag stays on the seat
-	if self.seat and not self.case then
-		self.case = self.seat * cf(0, 0.1, -0.5)
-	end
-	J.bag = self.case or hips
 end
 
 function Folk.destroy(self: any)
@@ -1700,12 +1282,47 @@ function Folk.destroy(self: any)
 		return
 	end
 	self.gone = true
-	self:unmist()
+	local i = table.find(living, self)
+	if i then
+		table.remove(living, i)
+	end
+	self:card(nil)
 	self.model:Destroy()
 	for _, t in self.twins do
 		t.model:Destroy()
 	end
+	for _, p in self.pieces do
+		p.part:Destroy()
+		for _, c in p.copies do
+			c:Destroy()
+		end
+	end
 end
 
-Folk.studio = RunService:IsStudio()
+Folk.tools = {
+	push = push,
+	chase = chase,
+	ease = ease,
+	hill = hill,
+	wrap = wrap,
+	yawOf = yawOf,
+	limb = limb,
+	bones = bones,
+	noise = noise,
+}
+Folk.thing = Goods.thing
+-- Folk.peek(box, n, size?) or Folk.peek(parent, box, n, size?)
+Folk.peek = function(a: any, b: any, c: any, d: any): any
+	local Peek = (require :: any)(script:FindFirstChild("Peek"))
+	if typeof(a) == "CFrame" then
+		return Peek.new(Folk, workspace, a, b or 0, c)
+	end
+	return Peek.new(Folk, a, b, c or 0, d)
+end
+-- the Tapper: false = he gives up
+function Folk.tap(self: any, on: boolean?)
+	self.knocking, self.round = on ~= false, if on == false then 6 else 0
+end
+(require :: any)(script:FindFirstChild("Pose"))(Folk)
+
 return Folk

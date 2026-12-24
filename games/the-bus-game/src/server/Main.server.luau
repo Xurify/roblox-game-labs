@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Save = require(script.Parent.Save)
 local Trip = require(script.Parent.Trip)
 
 Players.CharacterAutoLoads = false
@@ -28,9 +29,7 @@ local drive = Instance.new("UnreliableRemoteEvent") -- server: where the bus is 
 drive.Name = "Drive"
 drive.Parent = folder
 
-Trip.start(function(topic, data)
-	say:FireAllClients(topic, data)
-end, function(player, topic, data)
+Trip.start(function(player, topic, data)
 	say:FireClient(player, topic, data)
 end, function(data)
 	drive:FireAllClients(data)
@@ -73,8 +72,8 @@ ask.OnServerEvent:Connect(function(player: Player, topic: any, a: any, b: any)
 		Trip.act(player, topic, a, b)
 	end
 end)
-feel.OnServerEvent:Connect(function(player: Player, steer: any, cf: any, w: any, h: any)
-	Trip.feel(player, steer, cf, w, h)
+feel.OnServerEvent:Connect(function(player: Player, steer: any, slow: any, arms: any)
+	Trip.feel(player, steer, slow, arms)
 end)
 
 local function join(player: Player)
@@ -93,7 +92,7 @@ game:BindToClose(function()
 	for _, p in Players:GetPlayers() do
 		Trip.leave(p)
 	end
-	task.wait(1)
+	Save.flush(20)
 end)
 RunService.Heartbeat:Connect(Trip.step)
 

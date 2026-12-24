@@ -1,0 +1,666 @@
+--!strict
+--!native
+--[[ Galley: where the crew fetches things. The cocoa machine at the back, the blanket rack behind the driver, the Lost and Found
+box under the place of the stairs. ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+
+local client = script.Parent.Parent.Parent
+local Mesh = require(client.Kit.Mesh)
+local Carve = require(client.Road.Kit.Carve)
+local Art = require(script.Parent.Art)
+
+local Galley = {}
+local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
+local pi, sin, cos = math.pi, math.sin, math.cos
+local C = Art.colour
+local METAL = Enum.Material.Metal
+
+-- a mug that stands on `at`: enamel, dented, a coloured rim
+function Galley.mug(b: Mesh.Builder, at: CFrame, color: Color3, k: number?)
+	local s = k or 1
+	b:lathe({
+		v2(0, 0),
+		v2(0.24 * s, 0),
+		v2(0.29 * s, 0.05 * s),
+		v2(0.3 * s, 0.5 * s),
+		v2(0.33 * s, 0.56 * s),
+		v2(0.3 * s, 0.59 * s),
+		v2(0.27 * s, 0.54 * s),
+		v2(0.26 * s, 0.1 * s),
+		v2(0, 0.08 * s),
+	}, 16, at, { color, color, color, color, C.cream, C.cream, C.cream, C.cream, C.cream })
+	b:tube(
+		Mesh.curve({
+			at * v3(0.29 * s, 0.46 * s, 0),
+			at * v3(0.52 * s, 0.42 * s, 0),
+			at * v3(0.5 * s, 0.16 * s, 0),
+			at * v3(0.28 * s, 0.12 * s, 0),
+		}, 4),
+		0.045 * s,
+		6,
+		color
+	)
+end
+
+export type Spout = {
+	mug: Art.Loose?,
+	home: CFrame,
+	cocoa: BasePart,
+	stream: BasePart,
+	steam: ParticleEmitter,
+	k: number,
+}
+export type Machine = {
+	spouts: { Spout },
+	flame: { BasePart },
+	fire: PointLight,
+	smoke: ParticleEmitter,
+	burn: number,
+	needle: Art.Loose?,
+	needleHome: CFrame,
+	second: { Instance },
+}
+
+local function vapour(parent: Instance, size: number, rate: number, col: Color3): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Rate = rate
+	e.Lifetime = NumberRange.new(1.2, 2.2)
+	e.Speed = NumberRange.new(0.6, 1.2)
+	e.SpreadAngle = Vector2.new(12, 12)
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.2), NumberSequenceKeypoint.new(1, size) })
+	e.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.15, 0.7),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	e.Color = ColorSequence.new(col)
+	e.RotSpeed = NumberRange.new(-30, 30)
+	e.Rotation = NumberRange.new(0, 360)
+	e.LightEmission = 0.2
+	e.Parent = parent
+	return e
+end
+
+local function dot(model: Model, at: CFrame, name: string): Part
+	local p = Carve.part(model, Vector3.one * 0.1, at, Color3.new(1, 1, 1))
+	p.Transparency = 1
+	p.Name = name
+	return p
+end
+
+function Galley.machine(model: Model): Machine
+	-- looks to the front of the bus (-Z). Counter top at 3, taps over BusPlan.MUGS
+	local at = cf(BusPlan.TEA.Position.X, 0, 22)
+	local wood = Mesh.new()
+	wood:box(v3(4.2, 0.2, 2.9), 0.05, at * cf(0, 0.1, 0.1), C.bark)
+	wood:box(v3(4.2, 2.6, 2.8), 0.1, at * cf(0, 1.45, 0.15), C.teal)
+	wood:box(v3(4.5, 0.22, 3.2), 0.09, at * cf(0, 2.88, 0), C.honey)
+	for _, x in { -1.05, 1.05 } do
+		wood:box(v3(1.86, 2.05, 0.1), 0.05, at * cf(x, 1.45, -1.27), C.petrol)
+		wood:box(v3(1.5, 1.68, 0.08), 0.04, at * cf(x, 1.45, -1.33), C.teal)
+		-- a painted cup on each door
+		wood:extrude(
+			{ v2(-0.32, 0.26), v2(-0.24, -0.3), v2(0.24, -0.3), v2(0.32, 0.26) },
+			0.04,
+			0.01,
+			at * cf(x, 1.42, -1.38),
+			C.cream
+		)
+		wood:tube(
+			Mesh.curve(
+				{ at * v3(x + 0.28, 1.6, -1.39), at * v3(x + 0.52, 1.5, -1.39), at * v3(x + 0.26, 1.22, -1.39) },
+				4
+			),
+			0.035,
+			5,
+			C.cream
+		)
+		Art.knob(wood, at * cf(x * 0.24, 1.5, -1.37), 0.09)
+	end
+	-- the board behind the machine with a shelf: mugs, tins, a jar of marshmallows
+	wood:box(v3(4.5, 5.4, 0.2), 0.05, at * cf(0, 5.6, 1.45), C.oak)
+	for i = -2, 2 do
+		wood:box(
+			v3(0.84, 5.2, 0.06),
+			0.02,
+			at * cf(i * 0.87, 5.6, 1.33),
+			if i % 2 == 0 then C.honey else C.oak:Lerp(C.honey, 0.6)
+		)
+	end
+	wood:box(v3(4.5, 0.16, 1.1), 0.05, at * cf(0, 7.35, 0.9), C.honey)
+	wood:box(v3(4.5, 0.3, 0.08), 0.03, at * cf(0, 7.52, 0.38), C.oak)
+	for _, x in { -1.9, 1.9 } do
+		wood:extrude(
+			{ v2(0, 0), v2(0.8, 0), v2(0, -0.8) },
+			0.14,
+			0.03,
+			at * cf(x, 7.27, 1.32) * ang(0, pi / 2, 0),
+			C.oak
+		)
+	end
+	wood:shade({ low = 0.66, high = 1.06, under = 0.3, grain = 0.09 })
+	Art.set(wood, model, "Counter", { smooth = 35, material = Enum.Material.Wood })
+
+	local b = Mesh.new()
+	-- the machine: a fat copper kettle on a stove, brass bands, a chimney, a gauge
+	local body = at * cf(0, 3.0, 0.25)
+	b:box(v3(3.5, 0.24, 1.9), 0.08, body * cf(0, 0.12, 0), C.iron)
+	b:lathe({
+		v2(1.0, 0.2),
+		v2(1.16, 0.4),
+		v2(1.2, 1.2),
+		v2(1.12, 2.0),
+		v2(0.86, 2.5),
+		v2(0.5, 2.74),
+		v2(0.42, 2.8),
+		v2(0.42, 2.95),
+		v2(0.2, 3.02),
+		v2(0, 3.04),
+	}, 26, body, C.copper)
+	for _, y in { 0.42, 1.24, 2.02 } do
+		local r = if y > 2 then 1.13 elseif y > 1 then 1.2 else 1.17
+		b:lathe({ v2(r, -0.08), v2(r + 0.05, -0.05), v2(r + 0.05, 0.05), v2(r, 0.08) }, 26, body * cf(0, y, 0), C.brass)
+		for i = 0, 11 do
+			local a = i / 12 * 2 * pi
+			b:blob(Vector3.one * 0.09, 0, body * cf(cos(a) * (r + 0.06), y, sin(a) * (r + 0.06)), C.old)
+		end
+	end
+	b:lathe(
+		{ v2(0.12, 0), v2(0.17, 0.08), v2(0.05, 0.18), v2(0.1, 0.3), v2(0, 0.36) },
+		10,
+		body * cf(0, 3.0, 0),
+		C.brass
+	)
+	-- chimney to the wall
+	b:tube(
+		Mesh.curve({
+			body * v3(0.75, 2.3, 0.3),
+			body * v3(1.15, 2.9, 0.5),
+			body * v3(1.35, 3.9, 0.7),
+			body * v3(1.35, 9.3, 0.7),
+		}, 5),
+		0.17,
+		10,
+		C.old
+	)
+	b:lathe({ v2(0.24, -0.1), v2(0.24, 0.1) }, 12, body * cf(1.35, 4.9, 0.7), C.brass)
+	-- two arms with taps and wooden handles
+	for i, m in BusPlan.MUGS do
+		local s = if m.X > at.Position.X then 1 else -1
+		local tap = v3(m.X, 4.5, m.Z)
+		b:tube(
+			Mesh.curve(
+				{ body * v3(s * 0.8, 1.15, -0.6), body * v3(s * 1.0, 1.55, -0.95), tap + v3(0, 0.32, 0.12), tap },
+				5
+			),
+			0.12,
+			9,
+			C.brass
+		)
+		b:lathe({ v2(0.17, -0.14), v2(0.19, 0), v2(0.13, 0.1) }, 10, cf(tap), C.old)
+		b:lathe(
+			{ v2(0.05, 0), v2(0.05, 0.25), v2(0.15, 0.32), v2(0.13, 0.56), v2(0, 0.62) },
+			9,
+			cf(tap + v3(0, 0.36, 0.05)) * ang(-0.3, 0, 0),
+			if i == 1 then C.coral else C.teal
+		)
+		-- a little dripping grate
+		b:lathe({ v2(0.46, 0), v2(0.48, 0.05), v2(0.4, 0.08), v2(0, 0.06) }, 16, cf(m.X, 2.99, m.Z), C.iron)
+		b:lathe({ v2(0.4, 0.08), v2(0.43, 0.09), v2(0.46, 0.06) }, 16, cf(m.X, 3.0, m.Z), C.brass)
+	end
+	-- the firebox door, open a crack
+	b:lathe(
+		{ v2(0.42, 0), v2(0.4, 0.08), v2(0.3, 0.1), v2(0.28, 0.02) },
+		16,
+		body * cf(0, 0.72, -1.12) * Art.FACE,
+		C.iron
+	)
+	b:box(v3(0.12, 0.44, 0.06), 0.02, body * cf(-0.1, 0.72, -1.2), C.iron)
+	b:box(v3(0.12, 0.44, 0.06), 0.02, body * cf(0.1, 0.72, -1.2), C.iron)
+	-- the gauge
+	b:lathe(
+		{ v2(0.34, 0), v2(0.36, 0.1), v2(0.3, 0.14), v2(0.28, 0.09), v2(0, 0.09) },
+		18,
+		body * cf(0, 1.62, -1.12) * ang(0.05, 0, 0) * Art.FACE,
+		{ C.brass, C.brass, C.brass, C.cream, C.cream }
+	)
+	for i = 0, 6 do
+		local q = body * cf(0, 1.62, -1.22) * ang(0, 0, (i - 3) * 0.62)
+		b:box(v3(0.025, 0.07, 0.02), 0.005, q * cf(0, 0.2, 0), if i == 0 then C.coral else C.iron)
+	end
+	b:shade({ low = 0.72, high = 1.14, under = 0.25, grain = 0.05 })
+	Art.set(b, model, "CocoaMachine", { smooth = 55, material = METAL, reflectance = 0.14 })
+
+	-- shelf and hooks
+	local s = Mesh.new()
+	local shelf = at * cf(0, 7.43, 0.85)
+	for i, col in { C.coral, C.mustard, C.petrol } do
+		local h = 0.95 - i * 0.08
+		s:lathe(
+			{ v2(0.34, 0), v2(0.34, h), v2(0.37, h + 0.02), v2(0.37, h + 0.16), v2(0, h + 0.2) },
+			14,
+			shelf * cf(-2.35 + i * 0.78, 0, 0),
+			col
+		)
+		s:lathe({ v2(0.35, h * 0.3), v2(0.35, h * 0.7) }, 14, shelf * cf(-2.35 + i * 0.78, 0, 0), C.cream)
+		Art.star(s, shelf * cf(-2.35 + i * 0.78, h * 0.5, -0.36), 0.12, 5, col, 0.03)
+	end
+	-- marshmallows
+	s:lathe(
+		{ v2(0.36, 0), v2(0.42, 0.2), v2(0.42, 0.6), v2(0.34, 0.72) },
+		16,
+		shelf * cf(0.85, 0, 0),
+		Color3.fromRGB(190, 220, 222)
+	)
+	s:lathe({ v2(0.37, 0.7), v2(0.37, 0.86), v2(0, 0.88) }, 16, shelf * cf(0.85, 0, 0), C.oak)
+	for i = 1, 9 do
+		s:blob(
+			v3(0.2, 0.17, 0.2),
+			1,
+			shelf * cf(0.85 + sin(i * 2.4) * 0.27, 0.14 + (i % 4) * 0.14, cos(i * 2.4) * 0.3),
+			if i % 3 == 0 then C.rose else C.cream
+		)
+	end
+	Galley.mug(s, shelf * cf(1.65, 0, -0.05) * ang(0, 0.8, 0), C.mustard, 1.05)
+	-- mugs hanging under the shelf
+	for i, col in { C.teal, C.cream, C.coral, C.mustard, C.petrol } do
+		local p = at * cf(-2.3 + i * 0.76, 6.72, 1.02) * ang(0, pi / 2 + 0.3 * sin(i * 3), 0.25)
+		s:tube({ p * v3(0.4, 0.42, 0), p * v3(0.4, 0.65, 0) }, 0.03, 4, C.brass)
+		Galley.mug(s, p * cf(0, -0.1, 0), col, 1)
+	end
+	-- a cloth over the edge of the counter, a spoon jar
+	Carve.cushion(s, v3(0.9, 0.06, 1.0), at * cf(1.75, 3.03, -1.2), C.cream, 6, 16)
+	s:box(v3(0.88, 0.9, 0.06), 0.02, at * cf(1.75, 2.6, -1.66), C.cream)
+	for i = 0, 2 do
+		s:box(v3(0.89, 0.07, 0.07), 0.01, at * cf(1.75, 2.35 + i * 0.16, -1.66), C.coral)
+	end
+	s:lathe({ v2(0.2, 0), v2(0.24, 0.5), v2(0.2, 0.5), v2(0, 0.45) }, 12, at * cf(1.9, 3.0, 0.9), C.teal)
+	for i = 0, 2 do
+		s:tube({ at * v3(1.9, 3.3, 0.9), at * v3(1.78 + i * 0.14, 4.0, 0.84) }, 0.03, 4, C.brass)
+		s:blob(v3(0.16, 0.22, 0.06), 1, at * cf(1.77 + i * 0.145, 4.08, 0.84), C.brass)
+	end
+	s:shade({ low = 0.8, high = 1.06, under = 0.25, grain = 0.06 })
+	Art.set(s, model, "Cups", { smooth = 50 })
+
+	-- what moves: a mug and its cocoa at each tap
+	local m = Mesh.new()
+	Galley.mug(m, CFrame.identity, C.coral, 1.25)
+	m:shade({ low = 0.8, high = 1.08 })
+	local cup = Art.loose(m, nil, "TapMug", { smooth = 50 })
+	local spouts: { Spout } = {}
+	for i, p in BusPlan.MUGS do
+		local home = cf(p + v3(0, 0.02, 0)) * ang(0, if i == 1 then -0.7 else pi + 0.7, 0)
+		local mine: Art.Loose? = nil
+		if cup then
+			local part = if i == 1 then cup.part else cup.part:Clone()
+			part.CFrame = home * cup.off
+			part.Transparency = 1
+			part.Parent = model
+			mine = { part = part, off = cup.off, size = cup.size }
+		end
+		local cocoa = Carve.part(model, v3(0.04, 0.62, 0.62), home, Color3.fromRGB(112, 60, 38))
+		cocoa.Shape = Enum.PartType.Cylinder
+		cocoa.Name = "Cocoa"
+		local stream = Carve.part(model, v3(1.2, 0.09, 0.09), home, Color3.fromRGB(126, 68, 42))
+		stream.Shape = Enum.PartType.Cylinder
+		stream.Name = "Stream"
+		cocoa.Transparency, stream.Transparency = 1, 1
+		cocoa.CastShadow, stream.CastShadow = false, false
+		local steam = vapour(dot(model, home * cf(0, 0.8, 0), "MugSteam"), 0.7, 0, C.cream)
+		spouts[i] = { mug = mine, home = home, cocoa = cocoa, stream = stream, steam = steam, k = 0 }
+	end
+	local n = Mesh.new()
+	n:box(v3(0.04, 0.26, 0.02), 0.005, cf(0, 0.09, 0), C.coral)
+	local needleHome = body * cf(0, 1.62, -1.24)
+	local needle = Art.loose(n, model, "GaugeNeedle", { smooth = 20 })
+	vapour(dot(model, body * cf(0, 3.4, 0), "Steam"), 1.1, 5, C.cream)
+	-- the glow in the firebox, and the fire when it goes wrong
+	local ember = Carve.part(
+		model,
+		v3(0.05, 0.6, 0.6),
+		body * cf(0, 0.72, -1.06) * ang(0, pi / 2, 0),
+		Color3.fromRGB(180, 92, 40),
+		Enum.Material.Neon
+	)
+	ember.Shape = Enum.PartType.Cylinder
+	ember.Name = "Ember"
+	ember.CastShadow = false
+	local fire = Instance.new("PointLight")
+	fire.Color = Color3.fromRGB(255, 140, 64)
+	fire.Range = 8
+	fire.Brightness = 1
+	fire.Parent = ember
+	local flames: { BasePart } = {}
+	local f = Mesh.new()
+	f:lathe({ v2(0, 0), v2(0.34, 0.12), v2(0.42, 0.42), v2(0.3, 0.95), v2(0.12, 1.5), v2(0, 1.9) }, 9, nil, {
+		Color3.fromRGB(255, 214, 120),
+		Color3.fromRGB(255, 200, 96),
+		Color3.fromRGB(255, 160, 60),
+		Color3.fromRGB(244, 110, 44),
+		Color3.fromRGB(226, 74, 40),
+		Color3.fromRGB(206, 54, 36),
+	})
+	local tongue = f:build({ smooth = 70, name = "Flame", material = Enum.Material.Neon })
+	if tongue then
+		for i = 1, 7 do
+			local p = tongue:Clone()
+			p.Transparency = 1
+			p.CastShadow = false
+			p.Color = Color3.fromRGB(200, 170, 150)
+			p:SetAttribute("Home", v3(sin(i * 2.4) * 0.85, 1.4 + (i % 3) * 0.55, -0.5 - cos(i * 1.7) * 0.5))
+			p.Parent = model
+			flames[i] = p
+		end
+	end
+	local smoke = vapour(dot(model, body * cf(0, 3, 0), "Smoke"), 5, 0, Color3.fromRGB(96, 88, 100))
+	smoke.Speed = NumberRange.new(2, 4)
+	smoke.Lifetime = NumberRange.new(2, 3.4)
+	return {
+		spouts = spouts,
+		flame = flames,
+		fire = fire,
+		smoke = smoke,
+		burn = 0,
+		needle = needle,
+		needleHome = needleHome,
+		second = {},
+		base = body,
+	} :: any
+end
+
+-- k: nil or 0 = no mug, above 0 it stands there, 1 = full
+function Galley.setMug(m: Machine, n: number, k: number)
+	local s = m.spouts[n]
+	if not s then
+		return
+	end
+	local here = k > 0
+	local full = math.clamp(k, 0, 1)
+	s.k = full
+	if s.mug then
+		s.mug.part.Transparency = if here then 0 else 1
+	end
+	s.cocoa.Transparency = if full > 0.12 then 0 else 1
+	s.cocoa.CFrame = s.home * cf(0, 0.12 + full * 0.52, 0) * ang(0, 0, pi / 2)
+	s.steam.Rate = if full >= 1 then 9 elseif here then 3 else 0
+	local pour = here and full < 1
+	s.stream.Transparency = if pour then 0 else 1
+	local top, low = 4.36, s.home.Position.Y + 0.12 + full * 0.52
+	s.stream.Size = v3(top - low, 0.09, 0.09)
+	s.stream.CFrame = cf(s.home.Position.X, (top + low) / 2, s.home.Position.Z) * ang(0, 0, pi / 2)
+end
+
+function Galley.stepMachine(m: Machine, t: number)
+	local base: CFrame = (m :: any).base
+	local busy = false
+	for _, s in m.spouts do
+		if s.k > 0 and s.k < 1 then
+			busy = true
+			s.stream.Size = v3(s.stream.Size.X, 0.09 + sin(t * 31) * 0.015, 0.09 + cos(t * 27) * 0.015)
+		end
+	end
+	if m.needle then
+		local a = -1.3
+			+ (if busy then 1.4 else 0.6)
+			+ m.burn * 1.6
+			+ sin(t * (5 + m.burn * 30)) * (0.05 + m.burn * 0.12)
+		m.needle.part.CFrame = m.needleHome * ang(0, 0, -a) * m.needle.off
+	end
+	m.fire.Brightness = 1 + math.noise(t * 5, 1) * 0.5 + m.burn * 3
+	if m.burn > 0 then
+		m.fire.Range = 8 + m.burn * 10
+		for i, p in m.flame do
+			local home = p:GetAttribute("Home") :: Vector3
+			local k = m.burn * (0.75 + 0.35 * sin(t * (9 + i) + i * 2) + 0.2 * sin(t * 23 + i))
+			p.Transparency = 0
+			p.Size = v3(0.84, 1.9, 0.84) * math.max(0.05, k)
+			p.CFrame = base
+				* cf(home + v3(sin(t * 7 + i) * 0.08, p.Size.Y / 2, 0))
+				* ang(sin(t * 8 + i * 3) * 0.16, t * 2, cos(t * 6 + i) * 0.16)
+		end
+	end
+end
+
+function Galley.burn(m: Machine, k: number)
+	m.burn = math.clamp(k, 0, 1)
+	m.smoke.Rate = m.burn * 26
+	if m.burn == 0 then
+		m.fire.Range = 8
+		for _, p in m.flame do
+			p.Transparency = 1
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- blankets
+export type Rack = { rolls: { BasePart } }
+function Galley.rack(model: Model): Rack
+	local at = cf(BusPlan.BLANKETS.Position.X, 0, BusPlan.BLANKETS.Position.Z) * ang(0, pi, 0) -- looks to the back
+	local b = Mesh.new()
+	-- the board behind the driver
+	b:box(v3(6.1, 3.9, 0.22), 0.06, cf(-5.4, 1.98, -14.7), C.oak)
+	for i = -2, 2 do
+		b:box(
+			v3(1.08, 3.1, 0.3),
+			0.05,
+			cf(-5.4 + i * 1.18, 1.9, -14.7),
+			if i % 2 == 0 then C.honey else C.honey:Lerp(C.oak, 0.35)
+		)
+	end
+	b:tube({ v3(-8.5, 4.05, -14.7), v3(-2.3, 4.05, -14.7) }, 0.12, 8, C.honey)
+	-- the rack: three pigeonholes below, an open shelf on top
+	b:box(v3(4.4, 0.16, 1.7), 0.04, at * cf(0, 0.12, 0), C.bark)
+	b:box(v3(4.4, 2.9, 0.14), 0.04, at * cf(0, 1.5, 0.8), C.oak)
+	for _, x in { -2.14, -0.72, 0.72, 2.14 } do
+		b:box(v3(0.16, 2.7, 1.7), 0.05, at * cf(x, 1.45, 0), C.oak)
+	end
+	b:box(v3(4.3, 0.12, 1.6), 0.03, at * cf(0, 1.42, 0.05), C.honey)
+	b:box(v3(4.7, 0.2, 1.95), 0.07, at * cf(0, 2.88, 0), C.honey)
+	-- a scalloped edge
+	for i = 0, 7 do
+		b:lathe(
+			{ v2(0.27, 0), v2(0.27, 0.07), v2(0, 0.07) },
+			14,
+			at * cf(-1.95 + i * 0.557, 2.68, -0.86) * Art.FACE,
+			C.mustard
+		)
+	end
+	b:shade({ low = 0.66, high = 1.05, under = 0.35, grain = 0.09 })
+	Art.set(b, model, "Rack", { smooth = 35, material = Enum.Material.Wood })
+
+	local rolls: { BasePart } = {}
+	local cloths = {
+		{ C.coral, C.cream },
+		{ C.mustard, C.petrol },
+		{ C.moss, C.mustard },
+		{ C.petrol, C.coral },
+		{ C.cream, C.teal },
+		{ C.plum, C.rose },
+		{ C.teal, C.cream },
+		{ C.rose, C.plum },
+		{ C.cream, C.coral },
+	}
+	local left = #cloths
+	for i, col in cloths do
+		task.spawn(function()
+			local f = Mesh.new()
+			local p: CFrame
+			if i <= 6 then
+				-- rolled up in a pigeonhole, seen from the end
+				p = at * cf(((i - 1) % 3 - 1) * 1.43, if i <= 3 then 0.79 else 2.08, -0.1) * ang(pi / 2, 0, 0)
+				f:lathe(
+					{ v2(0, -0.8), v2(0.46, -0.8), v2(0.56, -0.7), v2(0.56, 0.7), v2(0.46, 0.8), v2(0, 0.8) },
+					18,
+					p,
+					col[1]
+				)
+				for _, y in { -0.45, 0, 0.45 } do
+					f:lathe({ v2(0.575, -0.07), v2(0.575, 0.07) }, 18, p * cf(0, y, 0), col[2])
+				end
+				local spiral = {}
+				for s = 0, 26 do
+					local t = s / 26
+					spiral[s + 1] = p * v3(cos(t * 14) * (0.08 + t * 0.4), -0.82, sin(t * 14) * (0.08 + t * 0.4))
+				end
+				f:tube(spiral, 0.035, 4, col[2])
+			else
+				-- folded on top, where BusPlan.BLANKETS points
+				p = at * cf(0, 3.22 + (i - 7) * 0.5, 0) * ang(0, (i - 8) * 0.07, 0)
+				Carve.cushion(f, v3(3.3 - (i - 7) * 0.2, 0.52, 1.6), p, col[1], 6.5, 22)
+				for s = -1, 1 do
+					f:box(v3(0.2, 0.53, 1.62), 0.03, p * cf(s * 0.95, 0.005, 0), col[2])
+				end
+				for s = 0, 11 do
+					f:box(v3(0.05, 0.05, 0.13), 0.01, p * cf(-1.38 + s * 0.25, -0.1, -0.8), C.cream)
+				end
+			end
+			f:shade({ low = 0.8, high = 1.06, under = 0.3, grain = 0.12 })
+			local part = Art.set(f, model, "Blanket" .. i, { smooth = 55, uv = 1.5, dress = Art.weave() })
+			if part then
+				rolls[i] = part
+			end
+			left -= 1
+		end)
+	end
+	while left > 0 do
+		task.wait()
+	end
+	return { rolls = rolls }
+end
+
+-- how many are left. They go from the top
+function Galley.blankets(r: Rack, n: number)
+	for i = 1, 9 do
+		local p = r.rolls[i]
+		if p then
+			p.Transparency = if i <= n then 0 else 1
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- Lost and Found
+export type Box = {
+	lid: Art.Loose?,
+	home: CFrame,
+	k: number,
+	want: number,
+	n: number,
+	glow: BasePart,
+	light: PointLight,
+	at: CFrame,
+}
+function Galley.box(model: Model): Box
+	local at = cf(BusPlan.LOST_BOX.Position) * ang(0, pi / 2, 0) -- opens toward the aisle (-X)
+	local W, H, D = 4.6, 2.35, 3.1
+	local b = Mesh.new()
+	-- planks that do not quite meet, iron corners, stickers of many years
+	for i = 0, 3 do
+		local y = 0.36 + i * 0.6
+		local col = if i % 2 == 0 then C.moss else C.moss:Lerp(C.teal, 0.35)
+		for s = -1, 1, 2 do
+			b:box(v3(W, 0.56, 0.16), 0.04, at * cf(0, y, s * (D / 2 - 0.08)) * ang(0, 0, sin(i * 3 + s) * 0.008), col)
+			b:box(v3(0.16, 0.56, D - 0.1), 0.04, at * cf(s * (W / 2 - 0.08), y, 0), col)
+		end
+	end
+	b:box(v3(W - 0.2, 0.12, D - 0.2), 0.02, at * cf(0, 0.12, 0), C.bark)
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			local p = at * cf(x * (W / 2 - 0.06), H / 2, z * (D / 2 - 0.06))
+			b:box(v3(0.3, H, 0.3), 0.05, p, C.oak)
+			for _, y in { -0.85, 0.85 } do
+				b:box(v3(0.42, 0.42, 0.42), 0.06, p * cf(0, y, 0), C.brass)
+			end
+		end
+	end
+	-- a scarf that hangs out, a mitten, a sock
+	local front = at * cf(0, 0, -D / 2)
+	for i = 0, 5 do
+		b:box(
+			v3(0.62, 0.3, 0.09),
+			0.03,
+			front * cf(-1.2 + sin(i) * 0.03, 2.2 - i * 0.28, -0.05),
+			if i % 2 == 0 then C.mustard else C.coral
+		)
+	end
+	for i = 0, 3 do
+		b:box(v3(0.07, 0.24, 0.05), 0.01, front * cf(-1.42 + i * 0.15, 0.55, -0.05), C.mustard)
+	end
+	-- a hand print and a star: somebody painted it
+	Art.star(b, front * cf(1.55, 0.75, -0.02) * ang(0, 0, 0.2), 0.26, 5, C.cream, 0.03)
+	b:lathe({ v2(0.24, 0), v2(0.24, 0.03), v2(0, 0.03) }, 12, front * cf(0.95, 1.65, -0.0) * Art.FACE, C.rose)
+	for i = -1, 1 do
+		b:lathe(
+			{ v2(0.1, 0), v2(0.1, 0.03), v2(0, 0.03) },
+			9,
+			front * cf(0.95 + i * 0.22, 1.98 - math.abs(i) * 0.08, 0) * Art.FACE,
+			C.rose
+		)
+	end
+	-- the latch
+	b:box(v3(0.5, 0.36, 0.08), 0.04, front * cf(0, 2.02, -0.04), C.brass)
+	b:shade({ low = 0.7, high = 1.06, under = 0.3, grain = 0.1 })
+	Art.set(b, model, "LostBox", { smooth = 35, material = Enum.Material.Wood })
+	-- the lid: hinge at the back, rounded like a treasure chest
+	local l = Mesh.new()
+	local arc = {}
+	for i = 0, 10 do
+		local a = i / 10 * pi
+		arc[i + 1] = v2(cos(a) * D / 2 * 1.03, sin(a) * 0.72)
+	end
+	l:extrude(arc, W + 0.14, 0.05, cf(0, 0, -D / 2) * ang(0, pi / 2, 0), C.moss)
+	for _, x in { -W / 2 + 0.1, 0, W / 2 - 0.1 } do
+		local band = {}
+		for i = 0, 12 do
+			local a = i / 12 * pi
+			band[i + 1] = v3(x, 0.02 + sin(a) * 0.76, -D / 2 + cos(a) * D / 2 * 1.05)
+		end
+		l:tube(band, 0.09, 5, C.brass)
+	end
+	l:box(v3(0.34, 0.5, 0.1), 0.04, cf(0, -0.08, -D - 0.06), C.brass)
+	Art.star(l, cf(-1.2, 0.35, -D + 0.12) * ang(0.7, 0, 0.3), 0.3, 5, C.mustard, 0.04)
+	Art.star(l, cf(1.3, 0.35, -D + 0.12) * ang(0.7, 0, -0.2), 0.24, 5, C.coral, 0.04)
+	l:shade({ low = 0.75, high = 1.08, under = 0.3, grain = 0.09 })
+	local lid = Art.loose(l, model, "LostLid", { smooth = 45, material = Enum.Material.Wood })
+	local home = at * cf(0, H + 0.12, D / 2)
+	if lid then
+		lid.part.CFrame = home * lid.off
+	end
+	-- something green looks out of it
+	local glow = Carve.part(
+		model,
+		v3(W - 0.5, 0.05, D - 0.5),
+		at * cf(0, H - 0.35, 0),
+		Color3.fromRGB(70, 150, 84),
+		Enum.Material.Neon
+	)
+	glow.Name = "BoxGlow"
+	glow.Transparency = 1
+	glow.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(140, 255, 150)
+	light.Range = 7
+	light.Brightness = 0
+	light.Parent = glow
+	return { lid = lid, home = home, k = 0, want = 0, n = 0, glow = glow, light = light, at = at }
+end
+
+function Galley.stepBox(b: Box, t: number, dt: number)
+	b.k += (b.want - b.k) * math.min(1, dt * 9)
+	local open = b.k
+	if b.n > 0 then
+		-- they lift it now and then to look out
+		local peek = math.max(0, sin(t * 0.9) * sin(t * 0.37 + 1)) ^ 2
+		open = math.max(open, 0.06 + peek * 0.2 + (if peek > 0.3 then sin(t * 19) * 0.01 else 0))
+	end
+	local lid = b.lid
+	if lid then
+		lid.part.CFrame = b.home * ang(open * 1.75, 0, 0) * lid.off
+	end
+	local g = if b.n > 0 then math.clamp(open * 4, 0, 1) else 0
+	b.glow.Transparency = 1 - g * 0.6
+	b.light.Brightness = g * 0.9
+end
+
+return Galley

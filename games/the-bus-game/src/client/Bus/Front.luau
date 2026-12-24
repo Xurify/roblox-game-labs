@@ -1,202 +1,242 @@
 --!strict
 --!native
---[[ Front: what the driver sees over the windscreen. A painted night on the ceiling of the cabin, a teal rail with brass
-buttons where wall and ceiling meet, and two sun flaps with things tucked under a strap. ]]
-local Road = script.Parent.Parent.Road
-local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
-local Carve = require(Road.Kit.Carve)
-local Mesh = require(Road.Kit.Mesh)
-local Paint = require(Road.Kit.Paint)
-local Paints = require(script.Parent.Paints)
-local Skin = require(script.Parent.Skin)
+--[[ Front: what the driver sees over the windscreen. A night painted on the ceiling of the cab with stars and a moon cut from
+tin, a few of them on threads; the carved board that carries the route strip; two sun flaps with things tucked under a strap.
+  Front.new(parent, inside?) -> model      the stars on threads swing when `inside` is given (they join inside.hangs) ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+
+local client = script.Parent.Parent
+local Mesh = require(client.Kit.Mesh)
+local Carve = require(client.Road.Kit.Carve)
+local Art = require(script.Parent.Inside.Art)
 
 local Front = {}
-local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
-local C = Paints.colour
-local c3 = Color3.fromRGB
-local BACK = (BusPlan.ROW_Z[1] :: number) - 3.4 -- the painting ends at the first rib
-local NOSE = -24
-local W, H = 640, 576 -- the painting, 13 by 11.6 studs
+local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
+local pi, sin, cos = math.pi, math.sin, math.cos
+local C = Art.colour
+local TOP = 12.33
+local GOLD = Color3.fromRGB(246, 196, 96)
+local PALE = Color3.fromRGB(250, 226, 160)
 
-local function star(x: number, y: number, size: number, turn: number, points: number): number
-	local d = math.sqrt(x * x + y * y)
-	if d > size * 1.2 then
-		return 0
-	end
-	local k = math.abs(((math.atan2(y, x) + turn) / (math.pi * 2) * points) % 1 - 0.5) * 2
-	return math.clamp((size * (0.38 + 0.62 * k ^ 1.5) - d) * 1.1 + 0.5, 0, 1)
-end
-
-local function painting(): Content?
-	local rng = Random.new(12)
-	local stars: { { number } } = {}
-	for i = 1, 46 do
-		stars[i] = {
-			rng:NextNumber(20, W - 20),
-			rng:NextNumber(20, H - 70),
-			if i <= 9 then rng:NextNumber(13, 19) else rng:NextNumber(4, 8),
-			rng:NextNumber(0, 6),
-		}
-	end
-	local LINES = { { 1, 4 }, { 4, 6 }, { 6, 2 }, { 3, 7 }, { 7, 9 }, { 5, 8 } }
-	-- a cell for each star, so that not every pixel asks all of them
-	local cells: { [number]: { { number } } } = {}
-	for _, s in stars do
-		for i = (s[1] - 24) // 40, (s[1] + 24) // 40 do
-			for k = (s[2] - 24) // 40, (s[2] + 24) // 40 do
-				local id = i * 100 + k
-				cells[id] = cells[id] or {}
-				table.insert(cells[id], s)
-			end
-		end
-	end
-	local smooth, fbm = Paint.smooth, Paint.fbm
-	return Paint.image(W, H, function(px: number, py: number)
-		-- py 0 at the nose
-		local t = py / H
-		local r, g, b = 0.17 + t * 0.09, 0.29 + t * 0.14, 0.56 + t * 0.1
-		local brush = fbm(px * 0.012, py * 0.03, 4, 3)
-		local k = 1 + brush * 0.4
-		-- clouds in two flat tones along the back
-		for i = 0, 1 do
-			local edge = H
-				- 92
-				+ i * 34
-				+ math.sin(px * 0.019 + i * 2.2) * 14
-				- math.abs(math.sin(px * 0.034 + i * 1.3)) * 26
-			local a = smooth(-1, 1, py - edge)
-			local cr, cg, cb =
-				if i == 0 then 0.36 else 0.55, if i == 0 then 0.55 else 0.7, if i == 0 then 0.74 else 0.78
-			r, g, b = r + (cr - r) * a, g + (cg - g) * a, b + (cb - b) * a
-			local rim = math.exp(-((py - edge - 3) / 1.7) ^ 2) * 0.8
-			r, g, b = r + (0.93 - r) * rim, g + (0.74 - g) * rim, b + (0.38 - b) * rim
-		end
-		local gold = 0
-		for _, s in cells[(px // 40) * 100 + py // 40] or {} do
-			gold = math.max(gold, star(px - s[1], py - s[2], s[3], s[4], if s[3] > 10 then 8 else 5))
-		end
-		for _, l in LINES do
-			local a, c = stars[l[1]], stars[l[2]]
-			local dx, dy = c[1] - a[1], c[2] - a[2]
-			local u = math.clamp(((px - a[1]) * dx + (py - a[2]) * dy) / (dx * dx + dy * dy), 0, 1)
-			local d = math.sqrt((px - a[1] - dx * u) ^ 2 + (py - a[2] - dy * u) ^ 2)
-			if d < 2 and u * math.sqrt(dx * dx + dy * dy) % 13 < 7 then
-				gold = math.max(gold, (1 - smooth(0.6, 2, d)) * 0.6)
-			end
-		end
-		-- a sickle moon left of the mirror, with a sleeping eye
-		local mx, my = px - 128, py - 250
-		local d1, d2 = math.sqrt(mx * mx + my * my), math.sqrt((mx - 30) ^ 2 + (my + 12) ^ 2)
-		local moon = smooth(1, -1, d1 - 62) * smooth(-1, 1, d2 - 54)
-		if moon > 0 then
-			local lid = math.exp(-((my - 8 - ((mx + 36) / 9) ^ 2 * 3) / 1.5) ^ 2)
-				* (if math.abs(mx + 36) < 9 then 1 else 0)
-			r = r + (0.98 * (1 - lid * 0.7) - r) * moon
-			g = g + (0.8 * (1 - lid * 0.7) - g) * moon
-			b = b + (0.46 * (1 - lid * 0.4) - b) * moon
-		end
-		r, g, b = r + (0.95 - r) * gold, g + (0.74 - g) * gold, b + (0.36 - b) * gold
-		-- a rope of gold where it ends, and paint that has come off here and there
-		if py > H - 16 then
-			local rope = math.abs(((px + py * 1.4) / 15) % 1 - 0.5) * 2
-			r, g, b = 0.74 + rope * 0.2, 0.52 + rope * 0.18, 0.24 + rope * 0.12
-		end
-		local off = smooth(0.5, 0.56, fbm(px * 0.028, py * 0.028, 21, 4))
-		r, g, b = r + (0.76 - r) * off, g + (0.62 - g) * off, b + (0.44 - b) * off
-		return r * k, g * k, b * k, 1
-	end)
-end
-
-local function sky(s: Skin.Skin, model: Model)
+local function ceiling(model: Model)
 	local b = Mesh.new()
-	local from, to = s:R(BACK), s:L(BACK)
-	if to < from then
-		to += s.total
+	local x0, x1, z0, z1 = -8.5, 8.5, -23.8, -12.1
+	local ids = {}
+	for i, q in { v2(x0, z0), v2(x1, z0), v2(x1, z1), v2(x0, z1) } do
+		ids[i] = b:vert(v3(q.X, TOP, q.Y), Color3.new(1, 1, 1))
+		b.u[ids[i]] = v2((q.X - x0) / (x1 - x0), (q.Y - z0) / (z1 - z0))
 	end
-	-- whichever way round goes over the nose
-	if math.abs((from + to) / 2 % s.total - s:front(0) % s.total) > s.total / 4 then
-		from, to = to, from + s.total
-	end
-	local NA, NV = 64, 9
-	local rows: { { number } } = {}
-	for i = 0, NA do
-		rows[i] = {}
-		for j = 0, NV do
-			local a = (from + (to - from) * i / NA) % s.total
-			local p = s:at(a, Skin.WALL + 0.06 + (j / NV) * 0.94)
-			if j == NV then
-				p = v3(0, p.Y, p.Z)
-			end
-			p = v3(p.X, p.Y, math.min(p.Z, BACK))
-			-- just below the boards
-			local at = p + (v3(0, 6, p.Z * 0.9) - p).Unit * 0.05
-			local id = b:vert(at, Color3.new(1, 1, 1))
-			b.u[id] = v2(0.5 - at.X / 13, (at.Z - NOSE) / (BACK - NOSE))
-			rows[i][j] = id
-		end
-	end
-	for i = 0, NA - 1 do
-		for j = 0, NV - 1 do
-			local q = b.p[rows[i][j]]
-			Carve.face(b, rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], v3(0, 5, -17) - q)
-		end
-	end
-	local part = Carve.set(b, model, CFrame.identity, { smooth = 80, name = "CabinSky" })
-	Carve.dress(part, painting())
+	Carve.face(b, ids[1], ids[2], ids[3], ids[4], -Vector3.yAxis)
+	local part = Art.set(b, model, "CabSky", { smooth = 20, dress = Art.night() })
 	if part then
 		part.CastShadow = false
 	end
 end
 
-local function rail(s: Skin.Skin, b: Mesh.Builder)
+local function tin(model: Model)
+	local b = Mesh.new()
+	local down = ang(pi / 2, 0, 0) -- looks to the floor
+	local rng = Random.new(7)
+	local big = {
+		v3(-6.9, 0, -14.4),
+		v3(-4.4, 0, -13.4),
+		v3(-1.6, 0, -14.6),
+		v3(1.2, 0, -13.2),
+		v3(3.6, 0, -15.2),
+		v3(6.8, 0, -13.6),
+		v3(5.6, 0, -18.4),
+		v3(7.4, 0, -21),
+		v3(-7.6, 0, -18.4),
+	}
+	for i, p in big do
+		Art.star(b, cf(p.X, TOP - 0.06, p.Z) * down * ang(0, 0, i), 0.42 + (i % 3) * 0.1, 8, GOLD, 0.06, 0.42)
+	end
+	for i = 1, 46 do
+		local p = v3(rng:NextNumber(-8.1, 8.1), 0, rng:NextNumber(-23, -12.7))
+		Art.star(b, cf(p.X, TOP - 0.05, p.Z) * down * ang(0, 0, i), 0.1 + rng:NextNumber() * 0.1, 5, PALE, 0.04)
+	end
+	-- a dotted line from star to star
+	for _, l in { { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 5, 6 }, { 5, 7 }, { 7, 8 }, { 1, 9 } } do
+		local from, to = big[l[1]], big[l[2]]
+		local len = (to - from).Magnitude
+		for k = 1, math.floor((len - 1.1) / 0.34) do
+			local q = from + (to - from).Unit * (0.55 + k * 0.34)
+			b:box(v3(0.05, 0.03, 0.17), 0.01, CFrame.lookAt(v3(q.X, TOP - 0.03, q.Z), v3(to.X, TOP - 0.03, to.Z)), GOLD)
+		end
+	end
+	-- the moon, asleep
+	local out = {}
+	for i = 0, 16 do
+		local a = -2.2 + i / 16 * 4.4
+		table.insert(out, v2(cos(a) * 1.35, sin(a) * 1.35))
+	end
+	for i = 0, 12 do
+		local a = 1.72 - i / 12 * 3.44
+		table.insert(out, v2(cos(a) * 1.12 - 0.62, sin(a) * 1.1))
+	end
+	local moon = cf(0.2, TOP - 0.08, -18.3) * down * ang(0, 0, 0.5)
+	b:extrude(out, 0.09, 0.03, moon, GOLD)
+	b:tube(
+		Mesh.curve({ moon * v3(0.72, 0.18, -0.06), moon * v3(0.86, 0.06, -0.07), moon * v3(1.02, 0.16, -0.06) }, 4),
+		0.03,
+		4,
+		C.oak
+	)
+	b:blob(v3(0.24, 0.16, 0.05), 1, moon * cf(0.92, -0.2, -0.05), C.rose)
+	-- a rope of twisted gold around the picture, brass nails
+	local function rope(from: Vector3, to: Vector3)
+		local n = math.floor((to - from).Magnitude / 0.3)
+		for i = 0, n - 1 do
+			local p = from + (to - from) * ((i + 0.5) / n)
+			b:lathe(
+				{ v2(0.09, -0.17), v2(0.15, 0), v2(0.09, 0.17) },
+				6,
+				CFrame.lookAt(p, to) * ang(pi / 2 + 0.55, 0, 0),
+				if i % 2 == 0 then C.brass else C.old
+			)
+		end
+	end
+	rope(v3(-8.45, TOP - 0.1, -12.1), v3(8.45, TOP - 0.1, -12.1))
+	rope(v3(-8.45, TOP - 0.1, -23.6), v3(-8.45, TOP - 0.1, -12.1))
+	rope(v3(8.45, TOP - 0.1, -23.6), v3(8.45, TOP - 0.1, -12.1))
+	b:shade({ low = 0.96, high = 1.04, under = 0.04, grain = 0.05 })
+	local p = Art.set(b, model, "CabStars", { smooth = 25 })
+	if p then
+		p.CastShadow = false
+	end
+end
+
+-- Stars on threads. Behind the driver's head and at the sides, never between eyes, mirror and road.
+local function threads(model: Model): { any }
+	local list = {}
+	local b = Mesh.new()
+	b:tube({ v3(0, 0, 0), v3(0, -1, 0) }, 0.012, 3, PALE)
+	Art.star(b, cf(0, -1.2, 0), 0.26, 5, GOLD, 0.07)
+	local one = b:build({ smooth = 25, name = "HangingStar" })
+	if one then
+		for i, q in
+			{
+				v3(4.6, 1.1, -13.4),
+				v3(6.2, 1.6, -18.9),
+				v3(3.2, 0.7, -14.2),
+				v3(7.3, 1, -14.6),
+				v3(-7.9, 1.2, -15.6),
+				v3(5.4, 0.8, -16.6),
+			}
+		do
+			local home = cf(q.X, TOP, q.Z) * ang(0, i * 1.9, 0)
+			local part = Mesh.place(one, home, model, q.Y)
+			table.insert(list, {
+				part = part,
+				home = home,
+				off = cf((one:GetAttribute("Offset") :: Vector3) * q.Y),
+				phase = i * 1.9,
+				loose = 1.4,
+			})
+		end
+	end
+	return list
+end
+
+local function board(model: Model)
+	local at: CFrame = BusPlan.ROUTE * ang(0, pi, 0) -- looks to the back
+	local w, h = BusPlan.ROUTE_SIZE.X, BusPlan.ROUTE_SIZE.Y
+	local b = Mesh.new()
+	b:box(v3(w + 0.9, h + 0.6, 0.16), 0.06, at * cf(0, 0, 0.22), C.oak)
 	local path = {}
-	local n = 116
-	for i = 0, n - 1 do
-		local p, out = s:at(s.total * i / n, Skin.WALL - 0.02)
-		local u = v3(out.X, 0, out.Z).Unit
-		path[i + 1] = { p = p, u = Vector3.yAxis, v = u }
+	for i, q in Carve.rounded(-w / 2 - 0.12, w / 2 + 0.12, -h / 2 - 0.1, h / 2 + 0.1, 0.22, 4) do
+		local d = v3(math.sign(q.X), math.sign(q.Y), 0).Unit
+		path[i] = { p = at * v3(q.X, q.Y, 0.1), u = at:VectorToWorldSpace(d), v = at.LookVector }
 	end
-	Carve.sweep(b, path, Carve.bar(-0.15, 0.15, -0.16, 0.06, 0.05), C.teal, true)
-	Carve.sweep(b, path, Carve.bar(-0.25, -0.17, -0.1, 0.04, 0.02), C.brass, true)
-	for i = 0, n - 1, 2 do
-		local q = path[i + 1]
-		b:blob(Vector3.one * 0.13, 1, cf(q.p - q.v * 0.17), C.brass)
+	Carve.sweep(b, path, Carve.bar(-0.05, 0.22, -0.1, 0.2, 0.05), C.honey, true)
+	-- scrolls at both ends and a small sun in the middle
+	for s = -1, 1, 2 do
+		local curl = {}
+		for i = 0, 20 do
+			local t = i / 20
+			local a = t * 7.4
+			local r = 0.52 * (1 - t * 0.8)
+			curl[i + 1] = at * v3(s * (w / 2 + 0.62 + cos(a) * r), -0.3 + sin(a) * r, 0.06)
+		end
+		b:tube(curl, function(t)
+			return 0.13 - t * 0.05
+		end, 7, C.honey)
+		b:blob(Vector3.one * 0.2, 1, cf(curl[21]), C.brass)
 	end
+	Art.star(b, at * cf(0, h / 2 + 0.2, -0.02), 0.34, 10, C.brass, 0.1, 0.7)
+	b:shade({ low = 0.84, high = 1.06, under = 0.2, grain = 0.08 })
+	Art.set(b, model, "RouteBoard", { smooth = 45, material = Enum.Material.Wood })
 end
 
 -- a padded flap over the windscreen, tilted up out of the way
 local function flap(b: Mesh.Builder, at: CFrame, wide: number, col: Color3)
-	Carve.cushion(b, v3(wide, 0.16, 1.05), at, col, 7, 24)
-	for _, z in { -0.4, 0.4 } do
+	Carve.cushion(b, v3(wide, 0.18, 1.1), at, col, 7, 24)
+	for _, z in { -0.42, 0.42 } do
 		Carve.stitches(
 			b,
-			at * v3(-wide / 2 + 0.2, -0.08, z),
-			at * v3(wide / 2 - 0.2, -0.08, z),
+			at * v3(-wide / 2 + 0.2, -0.09, z),
+			at * v3(wide / 2 - 0.2, -0.09, z),
 			-at.UpVector,
 			C.cream,
 			0.045,
 			0.24
 		)
 	end
-	b:box(v3(0.14, 0.2, 1.08), 0.05, at * cf(-wide * 0.18, -0.01, 0), C.wood)
-	b:box(v3(0.14, 0.2, 1.08), 0.05, at * cf(wide * 0.3, -0.01, 0), C.wood)
-	-- what is tucked in: a card, a ticket, a photo, a feather
-	b:box(v3(0.72, 0.03, 0.5), 0.01, at * cf(-wide * 0.17, -0.12, 0.06) * ang(0, 0.2, 0), c3(246, 236, 214))
-	b:box(v3(0.56, 0.03, 0.34), 0.01, at * cf(-wide * 0.17, -0.14, 0.04) * ang(0, 0.2, 0), c3(96, 150, 170))
-	b:box(v3(0.36, 0.03, 0.8), 0.01, at * cf(wide * 0.27, -0.12, 0.02) * ang(0, -0.24, 0), c3(228, 118, 92))
-	b:box(v3(0.36, 0.03, 0.8), 0.01, at * cf(wide * 0.36, -0.13, 0.1) * ang(0, 0.12, 0), c3(240, 200, 110))
-end
-function Front.build(s: Skin.Skin, model: Model)
-	task.spawn(sky, s, model)
-	local b = Mesh.new()
-	rail(s, b)
-	flap(b, cf(-5, 8.05, -21.9) * ang(0.5, 0.42, 0), 2.1, C.seat)
-	flap(b, cf(4.55, 8.1, -22.05) * ang(0.5, -0.2, 0), 2.7, C.coral)
-	b:shade({ low = 0.88, high = 1.04, under = 0.12, grain = 0.08 })
-	local p = Carve.set(b, model, CFrame.identity, { smooth = 45, name = "FrontTrim" })
-	if p then
-		p.CastShadow = false
+	b:box(v3(0.14, 0.22, 1.12), 0.05, at * cf(-wide * 0.18, -0.01, 0), C.oak)
+	b:box(v3(0.14, 0.22, 1.12), 0.05, at * cf(wide * 0.3, -0.01, 0), C.oak)
+	b:box(v3(0.72, 0.03, 0.5), 0.01, at * cf(-wide * 0.17, -0.13, 0.06) * ang(0, 0.2, 0), C.cream)
+	b:box(v3(0.56, 0.03, 0.34), 0.01, at * cf(-wide * 0.17, -0.15, 0.04) * ang(0, 0.2, 0), C.petrol)
+	b:box(v3(0.36, 0.03, 0.8), 0.01, at * cf(wide * 0.27, -0.13, 0.02) * ang(0, -0.24, 0), C.rose)
+	b:box(v3(0.36, 0.03, 0.8), 0.01, at * cf(wide * 0.36, -0.14, 0.1) * ang(0, 0.12, 0), C.mustard)
+	for s = -1, 1, 2 do
+		b:tube({ at * v3(s * wide * 0.4, 0.05, -0.5), at * v3(s * wide * 0.4, 0.5, -0.9) }, 0.06, 6, C.brass)
 	end
 end
+
+function Front.new(parent: Instance, inside: any?): Model
+	local model = Instance.new("Model")
+	model.Name = "Front"
+	model.Parent = parent
+	local left = 4
+	local function job(fn: () -> ())
+		task.spawn(function()
+			local ok, err = pcall(fn)
+			if not ok then
+				warn("[Front] " .. tostring(err))
+			end
+			left -= 1
+		end)
+	end
+	job(function()
+		ceiling(model)
+	end)
+	job(function()
+		tin(model)
+	end)
+	job(function()
+		local list = threads(model)
+		if inside then
+			for _, h in list do
+				table.insert(inside.hangs, h)
+			end
+		end
+	end)
+	job(function()
+		board(model)
+		local b = Mesh.new()
+		flap(b, cf(-7.1, 9.25, -22.4) * ang(0.55, 0.12, 0), 2.6, C.teal)
+		flap(b, cf(5.2, 9.3, -22.5) * ang(0.5, -0.08, 0), 3.2, C.coral)
+		b:shade({ low = 0.86, high = 1.05, under = 0.12, grain = 0.08 })
+		Art.set(b, model, "SunFlaps", { smooth = 45, uv = 1.5, dress = Art.weave() })
+	end)
+	while left > 0 do
+		task.wait()
+	end
+	return model
+end
+
+-- the old shell calls this with its skin; the new front does not fit it
+function Front.build(_: any, _: Model) end
 
 return Front

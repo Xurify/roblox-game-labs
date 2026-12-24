@@ -1,76 +1,50 @@
 --!strict
---[[ Profile: what stays when you leave. Coins, how many people you brought home, who they were, what your bus has.
+--[[ Profile: what stays when you leave: coins, parts, how often you brought which kid home, the log book. And the shop.
 No Roblox globals. Everything a loaded save says is checked, so an old or broken one never stops the game. ]]
-local Rng = require("./Rng")
+local Town = require("../Town")
 
 local Profile = {}
 
-export type Guest = { kind: string, seed: number, version: number }
 export type Data = {
 	v: number,
 	coins: number,
-	night: number, -- the next one, counts up
-	best: number, -- most people home in one night
-	home: number, -- all people ever
-	kinds: { [string]: { number } }, -- how many of each version came home: { 4, 1, 0 }
 	parts: { [string]: boolean },
 	paint: string,
-	stops: { [string]: number }, -- how often you were there
-	waiting: Guest?, -- put off by mistake, stands at the first stop of the next night
+	small: { [string]: number },
+	animal: string,
+	stripe: number,
+	home: { [string]: number }, -- kid -> how often it came home with you
+	log: { [string]: boolean }, -- dangers you know
+	best: number, -- the highest trip that was finished
+	reached: number, -- 1, 6, 11 ...
+	trips: number, -- all trips ever
+	done: { [string]: number }, -- how often you have done which job, up to three: after that nobody explains it any more
+	album: { string }, -- the kids' drawings of you, "badger:3:cocoa:12" = animal, stripe, what for, trip. The newest last
 }
 
--- ---------------------------------------------------------------- who rides
-Profile.KINDS = { "moth", "hare", "lantern", "matchbox", "paper", "snowman" }
-Profile.ODDS = { 1, 12, 60 } -- version 2 is 1 in 12, version 3 is 1 in 60
-Profile.REGULAR = 3
+Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
+Profile.PAINTS = { "sun", "mint", "rose", "sky", "plum", "ember" }
 
--- beside: the others at the same bench. They all look different, on the bus two may be alike
-function Profile.guest(rng: any, beside: { Guest }?): Guest
-	local version = if rng:chance(1 / Profile.ODDS[3]) then 3 elseif rng:chance(1 / Profile.ODDS[2]) then 2 else 1
-	local free = {}
-	for _, kind in Profile.KINDS do
-		local taken = false
-		for _, g in beside or {} do
-			taken = taken or g.kind == kind
-		end
-		if not taken then
-			table.insert(free, kind)
-		end
-	end
-	return { kind = rng:pick(free), seed = rng:int(1, 99999), version = version }
-end
-
-function Profile.count(data: Data, kind: string): number
-	local n = 0
-	for _, k in data.kinds[kind] or {} do
-		n += k
-	end
-	return n
-end
-
-function Profile.regulars(data: Data): { string }
-	local list = {}
-	for _, kind in Profile.KINDS do
-		if Profile.count(data, kind) >= Profile.REGULAR then
-			table.insert(list, kind)
-		end
-	end
-	return list
-end
-
--- ---------------------------------------------------------------- the bus
-export type Part = { id: string, price: number, paint: boolean? }
+-- ---------------------------------------------------------------- the shop. round: exists from this round of building on
+export type Part = { id: string, price: number, small: boolean?, two: boolean?, round: number }
 Profile.PARTS = {
-	{ id = "stove", price = 60 },
-	{ id = "red", price = 110, paint = true },
-	{ id = "radio", price = 180 },
-	{ id = "lights", price = 300 },
-	{ id = "green", price = 420, paint = true },
-	{ id = "flags", price = 600 },
-	{ id = "plants", price = 850 },
-	{ id = "plum", price = 1200, paint = true },
-	{ id = "curtains", price = 2000 },
-	{ id = "gold", price = 4500, paint = true },
+	{ id = "thermos", price = 25, small = true, round = 1 },
+	{ id = "bell", price = 20, small = true, round = 1 },
+	{ id = "bread", price = 20, small = true, round = 2 },
+	{ id = "spare", price = 20, small = true, round = 2 },
+	{ id = "paint", price = 80, round = 1 },
+	{ id = "rack5", price = 120, round = 1 },
+	{ id = "curtains", price = 160, round = 1 },
+	{ id = "horns", price = 160, round = 1 },
+	{ id = "rackfan", price = 200, round = 1 },
+	{ id = "lamps", price = 240, round = 1 },
+	{ id = "rackup", price = 260, round = 1 },
+	{ id = "cocoa2", price = 280, round = 1 },
+	{ id = "seats", price = 320, round = 1 },
+	{ id = "winch", price = 320, round = 1 },
+	{ id = "door", price = 360, two = true, round = 1 },
+	{ id = "stairs", price = 700, two = true, round = 2 },
+	{ id = "floor2", price = 1400, two = true, round = 2 },
 } :: { Part }
 
 function Profile.part(id: any): Part?
@@ -82,215 +56,185 @@ function Profile.part(id: any): Part?
 	return nil
 end
 
--- what is for sale now: the next two you do not have
-function Profile.sale(data: Data): { Part }
-	local list = {}
-	for _, p in Profile.PARTS do
-		if not data.parts[p.id] and #list < 2 then
-			table.insert(list, p)
-		end
-	end
-	return list
-end
-
-function Profile.buy(data: Data, id: any): boolean
+function Profile.can(data: Data, id: any, round: number): boolean
 	local p = Profile.part(id)
-	if not p then
+	if not p or p.round > round or data.coins < p.price then
 		return false
 	end
-	if not data.parts[p.id] then
-		if data.coins < p.price then
-			return false
-		end
-		data.coins -= p.price
-		data.parts[p.id] = true
+	if p.small then
+		return (data.small[p.id] or 0) < 3
 	end
-	if p.paint then
-		data.paint = p.id
+	if p.id == "floor2" and not data.parts.stairs then
+		return false
+	end
+	return p.id == "paint" or not data.parts[p.id]
+end
+
+function Profile.buy(data: Data, id: any, round: number): boolean
+	if not Profile.can(data, id, round) then
+		return false
+	end
+	local p = Profile.part(id) :: Part
+	data.coins -= p.price
+	if p.small then
+		data.small[p.id] = (data.small[p.id] or 0) + 1
+	elseif p.id == "paint" then
+		local at = table.find(Profile.PAINTS, data.paint) or 1
+		data.paint = Profile.PAINTS[at % #Profile.PAINTS + 1]
+	else
+		data.parts[p.id] = true
 	end
 	return true
 end
 
--- ---------------------------------------------------------------- the line map
--- stop n is open when you have brought so many people home
-Profile.OPEN = { 0, 0, 3, 8, 16, 28, 45, 70, 100, 140, 190, 250, 330, 430, 560, 720, 920, 1180, 1500, 1900 }
+function Profile.shop(data: Data, round: number): { any }
+	local list = {}
+	for _, p in Profile.PARTS do
+		if p.round <= round then
+			table.insert(list, {
+				id = p.id,
+				price = p.price,
+				own = not p.small and p.id ~= "paint" and data.parts[p.id] == true,
+				can = Profile.can(data, p.id, round),
+			})
+		end
+	end
+	return list
+end
+-- what hangs under the sheet: the cheapest big part of the next round
+function Profile.sheet(round: number): string
+	for _, p in Profile.PARTS do
+		if p.round == round + 1 and not p.small then
+			return p.id
+		end
+	end
+	return "floor2"
+end
 
-function Profile.open(data: Data): number
+-- ---------------------------------------------------------------- the kids you know. Each has four marks, the last one takes weeks
+Profile.MARKS = { 1, 10, 50, 200 }
+function Profile.marks(data: Data, kid: string): number
 	local n = 0
-	for i, need in Profile.OPEN do
-		if data.home >= need then
+	for i, need in Profile.MARKS do
+		if (data.home[kid] or 0) >= need then
 			n = i
 		end
 	end
 	return n
 end
 
-export type Known = { id: string, number: number, leg: string }
-
--- The stops of one night, in order. ready = the stops that are built. A new one always comes early.
-function Profile.line(data: Data, ready: { Known }, seed: number, length: number): { Known }
-	local rng = Rng.new(seed + 77)
-	local all = table.clone(ready)
-	table.sort(all, function(a: Known, b: Known)
-		return a.number < b.number
-	end)
-	local list: { Known } = {}
-	if #all == 0 then
-		return list
+-- ---------------------------------------------------------------- after a trip or a run
+function Profile.earn(data: Data, coins: number, kids: { string })
+	data.coins += math.max(0, math.floor(coins))
+	for _, kid in kids do
+		data.home[kid] = (data.home[kid] or 0) + 1
 	end
-	if data.night == 1 then
-		list[1] = all[1]
-		list[2] = all[math.min(2, #all)]
-	end
-	local open = Profile.open(data)
-	local pool = {}
-	for _, s in all do
-		if s.number <= math.max(open, 2) then
-			table.insert(pool, s)
-		end
-	end
-	if #pool == 0 then
-		pool = { all[1] }
-	end
-	for _, s in pool do
-		if data.night > 1 and not data.stops[s.id] and #list < 2 then
-			table.insert(list, s)
-		end
-	end
-	local bag: { Known } = {}
-	while #list < length do
-		if #bag == 0 then
-			bag = rng:shuffle(table.clone(pool))
-		end
-		local s = table.remove(bag) :: Known
-		if #pool > 1 and list[#list] == s then
-			table.insert(bag, 1, s)
-			if #bag == 1 then
-				table.clear(bag)
-			end
-		else
-			table.insert(list, s)
-		end
-	end
-	return list
+end
+function Profile.finished(data: Data, trip: number)
+	data.trips += 1
+	data.best = math.max(data.best, trip)
+	-- the next stage can be the beginning of a run as soon as its first trip lies ahead
+	data.reached = math.max(data.reached, trip // 5 * 5 + 1)
 end
 
--- how hard a stop is: nothing the first time, more with every visit and later in the night
-function Profile.hard(data: Data, id: string, index: number): number
-	local been = data.stops[id] or 0
-	return if been == 0 then 0 else math.clamp(0.1 + been * 0.05 + (index - 1) * 0.12, 0, 1)
+Profile.ALBUM = 40 -- so many drawings are kept, the oldest go first
+function Profile.drawn(data: Data, animal: string, stripe: number, what: string, trip: number)
+	table.insert(data.album, string.format("%s:%d:%s:%d", animal, stripe, what, trip))
+	while #data.album > Profile.ALBUM do
+		table.remove(data.album, 1)
+	end
+end
+function Profile.learned(data: Data, jobs: { [string]: number }?)
+	for job, n in jobs or {} do
+		data.done[job] = math.min(3, (data.done[job] or 0) + n)
+	end
 end
 
--- ---------------------------------------------------------------- a night is over
-export type Home = { kind: string, version: number, pay: number }
-export type End = {
-	won: boolean,
-	people: number,
-	coins: number,
-	best: number, -- the best before this night
-	isBest: boolean,
-	mark: number, -- the next one to reach
-	regular: { string }, -- new ones
-	opened: number, -- new stops on the map
-}
-
-function Profile.finish(data: Data, won: boolean, riders: { Home }, waiting: Guest?): End
-	local before = Profile.regulars(data)
-	local open = Profile.open(data)
-	local best = data.best
-	local out: End = {
-		won = won,
-		people = 0,
-		coins = 0,
-		best = best,
-		isBest = false,
-		mark = 0,
-		regular = {},
-		opened = 0,
-	}
-	if won then
-		for _, r in riders do
-			out.people += 1
-			out.coins += r.pay
-			local k = data.kinds[r.kind] or { 0, 0, 0 }
-			k[r.version] = (k[r.version] or 0) + 1
-			data.kinds[r.kind] = k
-		end
-		data.coins += out.coins
-		data.home += out.people
-		data.night += 1
-		out.isBest = out.people > best
-		data.best = math.max(best, out.people)
-		data.waiting = waiting
-	end
-	out.mark = data.best + 1
-	for _, kind in Profile.regulars(data) do
-		if not table.find(before, kind) then
-			table.insert(out.regular, kind)
-		end
-	end
-	out.opened = Profile.open(data) - open
-	return out
-end
-
--- ---------------------------------------------------------------- saves
+-- ---------------------------------------------------------------- saving
 function Profile.new(): Data
 	return {
-		v = 1,
+		v = 2,
 		coins = 0,
-		night = 1,
-		best = 0,
-		home = 0,
-		kinds = {},
 		parts = {},
-		paint = "",
-		stops = {},
-		waiting = nil,
+		paint = "sun",
+		small = {},
+		animal = "",
+		stripe = 1,
+		home = {},
+		log = {},
+		best = 0,
+		reached = 1,
+		trips = 0,
+		done = {},
+		album = {},
 	}
 end
 
-local function whole(v: any, least: number): number
-	return if type(v) == "number" and v == v and v >= least and v < 1e9 then math.floor(v) else least
+local function whole(x: any, low: number, most: number): number
+	if type(x) ~= "number" or x ~= x then
+		return low
+	end
+	return math.clamp(math.floor(x), low, most)
 end
 
 function Profile.read(raw: any): Data
 	local d = Profile.new()
-	if type(raw) ~= "table" then
+	if type(raw) ~= "table" or raw.v ~= 2 then
 		return d
 	end
-	d.coins = whole(raw.coins, 0)
-	d.night = whole(raw.night, 1)
-	d.best = whole(raw.best, 0)
-	d.home = whole(raw.home, 0)
-	if type(raw.kinds) == "table" then
-		for _, kind in Profile.KINDS do
-			local k = raw.kinds[kind]
-			if type(k) == "table" then
-				d.kinds[kind] = { whole(k[1], 0), whole(k[2], 0), whole(k[3], 0) }
-			end
-		end
+	d.coins = whole(raw.coins, 0, 1e9)
+	d.best, d.trips = whole(raw.best, 0, 1e6), whole(raw.trips, 0, 1e9)
+	d.reached = whole(raw.reached, 1, 1e6)
+	d.reached = (d.reached - 1) // 5 * 5 + 1
+	d.stripe = whole(raw.stripe, 1, 6)
+	if table.find(Profile.ANIMALS, raw.animal) then
+		d.animal = raw.animal
 	end
-	if type(raw.parts) == "table" then
-		for _, p in Profile.PARTS do
-			if raw.parts[p.id] == true then
-				d.parts[p.id] = true
-			end
-		end
-	end
-	if type(raw.paint) == "string" and d.parts[raw.paint] then
+	if table.find(Profile.PAINTS, raw.paint) then
 		d.paint = raw.paint
 	end
-	if type(raw.stops) == "table" then
-		for id, n in raw.stops do
-			if type(id) == "string" and #id < 24 then
-				d.stops[id] = whole(n, 0)
+	local function each(from: any, f: (string, any) -> ())
+		if type(from) == "table" then
+			for k, v in from do
+				if type(k) == "string" and #k < 24 then
+					f(k, v)
+				end
 			end
 		end
 	end
-	local w = raw.waiting
-	if type(w) == "table" and table.find(Profile.KINDS, w.kind) then
-		d.waiting = { kind = w.kind, seed = whole(w.seed, 1), version = math.clamp(whole(w.version, 1), 1, 3) }
+	each(raw.parts, function(k, v)
+		local p = Profile.part(k)
+		if p and not p.small and v == true then
+			d.parts[k] = true
+		end
+	end)
+	each(raw.small, function(k, v)
+		local p = Profile.part(k)
+		if p and p.small then
+			d.small[k] = whole(v, 0, 3)
+		end
+	end)
+	each(raw.home, function(k, v)
+		if Town.KIDS[k] then
+			d.home[k] = whole(v, 0, 1e6)
+		end
+	end)
+	each(raw.done, function(k, v)
+		d.done[k] = whole(v, 0, 3)
+	end)
+	if type(raw.album) == "table" then
+		for i = math.max(1, #raw.album - Profile.ALBUM + 1), #raw.album do
+			local a = raw.album[i]
+			if type(a) == "string" and string.match(a, "^%a+:%d:%a+:%d+$") then
+				table.insert(d.album, a)
+			end
+		end
 	end
+	each(raw.log, function(k, v)
+		if v == true then
+			d.log[k] = true
+		end
+	end)
 	return d
 end
 

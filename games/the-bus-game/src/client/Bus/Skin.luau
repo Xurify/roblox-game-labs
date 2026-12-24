@@ -12,7 +12,8 @@ Skin.__index = Skin
 
 local pi, cos, sin, min, max = math.pi, math.cos, math.sin, math.min, math.max
 
-Skin.WALL = 7.9 -- up to here the sides are straight, above it the roof begins
+Skin.WALL = 9.7 -- up to here the sides are upright, above it the roof begins
+Skin.BELT = 4 -- height of the line where the lower paint ends
 
 export type Hole = { a0: number, a1: number, y0: number, y1: number, r: number }
 export type Skin = typeof(setmetatable(
@@ -23,6 +24,8 @@ export type Skin = typeof(setmetatable(
 		rf: number,
 		rb: number,
 		top: number, -- height of the roof in the middle
+		belly: number, -- how far the sides stand out, and how far the nose does
+		nose: number,
 		right: number, -- length of each straight side
 		parts: { number }, -- lengths of the eight pieces
 		total: number,
@@ -30,18 +33,28 @@ export type Skin = typeof(setmetatable(
 	Skin
 ))
 
-function Skin.new(inset: number, top: number): Skin
-	local w, f, b, rf, rb = 6.92 - inset, 24.6 - inset, 24.5 - inset, 4.3 - inset, 3.1 - inset
+-- inset 0 = the outside. belly and nose make it stout; the inner wall has neither, it is flat at x = 8.6
+function Skin.new(inset: number, top: number, belly: number?, nose: number?): Skin
+	local w, f, b, rf, rb = 9 - inset, 24.1 - inset, 24.1 - inset, 4.5 - inset, 4.2 - inset
 	local side = f - rf + b - rb
 	local parts = { side, rf * pi / 2, 2 * (w - rf), rf * pi / 2, side, rb * pi / 2, 2 * (w - rb), rb * pi / 2 }
 	local total = 0
 	for _, p in parts do
 		total += p
 	end
-	return setmetatable(
-		{ w = w, f = f, b = b, rf = rf, rb = rb, top = top, right = side, parts = parts, total = total },
-		Skin
-	)
+	return setmetatable({
+		w = w,
+		f = f,
+		b = b,
+		rf = rf,
+		rb = rb,
+		top = top,
+		belly = belly or 0,
+		nose = nose or 0,
+		right = side,
+		parts = parts,
+		total = total,
+	}, Skin)
 end
 
 -- how far around: right side, left side, front and back
@@ -58,22 +71,37 @@ function Skin.back(self: Skin, x: number): number
 	return self.total - self.parts[8] - self.parts[7] / 2 + x
 end
 
--- v runs from the lowest edge (below 0) over WALL up to WALL + 1 = the middle of the roof
+-- v runs from the lowest edge (below 0) over WALL up to WALL + 1 = the middle of the roof.
+-- Gives the height, how far the side comes in, and how far the front comes in
 function Skin.lift(self: Skin, v: number): (number, number, number)
 	if v <= Skin.WALL then
-		local tuck = max(0, 0.6 - v) -- the body curls in at the bottom
-		local lean = max(0, v - 3) * 0.06 -- the front leans back a little
-		return v, tuck * tuck * 0.22, lean
+		local tuck = max(0, 0.7 - v) -- the body curls in at the bottom
+		local out = sin(pi * math.clamp((v + 0.9) / 6.4, 0, 1)) * self.belly
+		local snout = sin(pi * math.clamp((v + 0.9) / 5.4, 0, 1)) ^ 0.8 * self.nose
+		return v, tuck * tuck * 0.24 - out, max(0, v - 4.2) * 0.07 - snout
 	end
 	local t = min(v - Skin.WALL, 1) * pi / 2
-	local y = Skin.WALL + (self.top - Skin.WALL) * sin(t) ^ 0.82
-	return y, self.w * (1 - max(cos(t), 0) ^ 0.5), 0.29
+	local y = Skin.WALL + (self.top - Skin.WALL) * sin(t) ^ 0.92
+	return y, self.w * (1 - max(cos(t), 0) ^ 0.6), 0.385
+end
+
+-- Where the lower paint ends: level along the sides, a deep V on the nose
+function Skin.belt(self: Skin, a: number): number
+	local t = min(math.abs(a - self:front(0)) / 8.6, 1)
+	local k = 1 - t
+	return Skin.BELT - 2.75 * k * k * (3 - 2 * k)
+end
+
+-- Height of the roof over a place x beside the middle
+function Skin.roof(self: Skin, x: number): number
+	local c = min(math.abs(x) / self.w, 1) ^ (1 / 0.6)
+	return Skin.WALL + (self.top - Skin.WALL) * math.sqrt(1 - c * c) ^ 0.92
 end
 
 function Skin.at(self: Skin, a: number, v: number): (Vector3, Vector3)
 	local y, inset, lean = self:lift(v)
 	local w = max(self.w - inset, 0.01)
-	local along = inset * 0.92
+	local along = if inset > 0 then inset * 0.8 else inset * 0.4
 	local f, b = self.f - along, self.b - along
 	local rf, rb = min(self.rf, w), min(self.rb, w)
 	local parts = self.parts
@@ -107,7 +135,7 @@ function Skin.at(self: Skin, a: number, v: number): (Vector3, Vector3)
 		x, z, nx, nz = (w - rb) * (2 * k - 1), b, 0, 1
 	end
 	if nz < 0 then
-		z -= nz * lean
+		z += math.abs(nz) ^ 1.5 * lean
 	end
 	local up = 0
 	if v > Skin.WALL then
@@ -121,7 +149,7 @@ function Skin.up(_: Skin, v: number): number
 	if v <= Skin.WALL then
 		return v + 1
 	end
-	return Skin.WALL + 1 + (v - Skin.WALL) * 7.6
+	return Skin.WALL + 1 + (v - Skin.WALL) * 10
 end
 
 -- The sheet itself, without the holes. uv(a, v) gives the place in the picture.
@@ -133,7 +161,8 @@ function Skin.sheet(
 	color: (a: number, v: number, at: Vector3) -> Color3,
 	uv: ((a: number, v: number) -> Vector2)?,
 	inside: boolean?,
-	step: number?
+	step: number?,
+	bend: ((a: number, v: number) -> number)? -- moves a level up or down along the way round
 )
 	local marks: { number } = {}
 	local function mark(a: number)
@@ -161,7 +190,8 @@ function Skin.sheet(
 	local out: { { Vector3 } } = {}
 	for i, a in marks do
 		grid[i], out[i] = {}, {}
-		for j, v in levels do
+		for j, level in levels do
+			local v = if bend then bend(a, level) else level
 			local p, n = self:at(a, v)
 			local id = b:vert(p, color(a, v, p))
 			if uv then
@@ -174,6 +204,9 @@ function Skin.sheet(
 		local a = (marks[i] + marks[i + 1]) / 2
 		for j = 1, #levels - 1 do
 			local v = (levels[j] + levels[j + 1]) / 2
+			if bend then
+				v = (bend(a, levels[j]) + bend(a, levels[j + 1])) / 2
+			end
 			local open = false
 			for _, h in holes do
 				if a > h.a0 and a < h.a1 and v > h.y0 and v < h.y1 then
@@ -186,6 +219,73 @@ function Skin.sheet(
 				Carve.face(b, grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1], if inside then -n else n)
 			end
 		end
+	end
+end
+
+-- A flat shape that lies on the skin: paint, patches, chips. The outline (in a and v) must be seen whole from its middle.
+-- `rings` more rings let it follow a curve.
+function Skin.shape(self: Skin, b: Carve.Builder, outline: { Vector2 }, lift: number, color: Color3, rings: number?)
+	local mid = Vector2.zero
+	for _, q in outline do
+		mid += q / #outline
+	end
+	local n = rings or 1
+	local function vert(q: Vector2): number
+		local p, out = self:at(q.X, q.Y)
+		return b:vert(p + out * lift, color)
+	end
+	local center = vert(mid)
+	local _, face = self:at(mid.X, mid.Y)
+	local last: { number } = {}
+	for r = 1, n do
+		local ring = {}
+		for i, q in outline do
+			ring[i] = vert(mid + (q - mid) * (r / n))
+		end
+		for i = 1, #outline do
+			local j = i % #outline + 1
+			if r == 1 then
+				Carve.tri(b, center, ring[i], ring[j], face)
+			else
+				Carve.face(b, last[i], last[j], ring[j], ring[i], face)
+			end
+		end
+		last = ring
+	end
+end
+
+-- A band of paint along the skin from a0 to a1. low and high give its edges.
+function Skin.band(
+	self: Skin,
+	b: Carve.Builder,
+	a0: number,
+	a1: number,
+	low: (a: number) -> number,
+	high: (a: number) -> number,
+	lift: number,
+	color: Color3,
+	every: number?,
+	rows: number?
+)
+	local n = math.ceil((a1 - a0) / (every or 0.3))
+	local m = rows or 1
+	local last: { number } = {}
+	for i = 0, n do
+		local a = a0 + (a1 - a0) * i / n
+		local v0, v1 = low(a), high(a)
+		local row = {}
+		local out = Vector3.zero
+		for k = 0, m do
+			local p, nn = self:at(a, v0 + (v1 - v0) * k / m)
+			row[k + 1] = b:vert(p + nn * lift, color)
+			out = nn
+		end
+		if i > 0 then
+			for k = 1, m do
+				Carve.face(b, last[k], row[k], row[k + 1], last[k + 1], out)
+			end
+		end
+		last = row
 	end
 end
 
@@ -233,7 +333,9 @@ function Skin.corners(
 	h: Hole,
 	color: Color3,
 	inside: boolean?,
-	uv: ((a: number, v: number) -> Vector2)?
+	uv: ((a: number, v: number) -> Vector2)?,
+	low: number?, -- only corners between these two heights
+	high: number?
 )
 	local function vert(q: Vector2): number
 		local id = b:vert(self:at(q.X, q.Y), color)
@@ -251,6 +353,9 @@ function Skin.corners(
 		Vector2.new(h.a0, h.y0),
 	}
 	for c, q in square do
+		if q.Y < (low or -math.huge) or q.Y >= (high or math.huge) then
+			continue
+		end
 		local _, n = self:at(q.X, q.Y)
 		local id = vert(q)
 		for s = 1, steps do
