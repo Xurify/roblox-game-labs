@@ -46,27 +46,30 @@ function Jar.build(model: Model): Jar
 		Mesh.place(glass, CFrame.identity, group)
 	end
 	local jar: Jar = { model = group, sweets = {}, homes = {}, left = Jar.MOST }
-	for i = 1, Jar.MOST do
-		-- a round candy in paper that is twisted at both ends
-		local s = Mesh.new()
-		local col = COLOURS[(i - 1) % #COLOURS + 1]
-		s:blob(v3(0.24, 0.22, 0.22), 1, nil, col)
-		for side = -1, 1, 2 do
-			s:lathe(
-				{ v2(0.02, 0.09), v2(0.1, 0.2), v2(0, 0.17) },
-				7,
-				ang(0, 0, side * -math.pi / 2),
-				col:Lerp(C.cream, 0.45)
-			)
-		end
-		local p = s:build({ smooth = 50, name = "Candy" })
-		if p then
+	-- One white template cloned 10 times with MeshPart.Color instead of 10 separate EditableMesh bakes
+	local s = Mesh.new()
+	s:blob(v3(0.24, 0.22, 0.22), 1, nil, Color3.new(1, 1, 1))
+	for side = -1, 1, 2 do
+		s:lathe(
+			{ v2(0.02, 0.09), v2(0.1, 0.2), v2(0, 0.17) },
+			7,
+			ang(0, 0, side * -math.pi / 2),
+			Color3.fromRGB(235, 232, 224)
+		)
+	end
+	local template = s:build({ smooth = 50, name = "Candy" })
+	if template then
+		template.CastShadow = false
+		for i = 1, Jar.MOST do
+			local col = COLOURS[(i - 1) % #COLOURS + 1]
 			local layer, a = (i - 1) // 4, i * 2.3
 			local home = Jar.AT
 				* cf(math.cos(a) * 0.24, 0.24 + layer * 0.25, math.sin(a) * 0.24)
 				* ang(0.4 * math.sin(i * 3), a, 0.5 * math.cos(i * 5))
+			local p = Mesh.place(template, home, group)
+			p.Color = col
 			p.CastShadow = false
-			table.insert(jar.sweets, Mesh.place(p, home, group))
+			table.insert(jar.sweets, p)
 			table.insert(jar.homes, home)
 		end
 	end

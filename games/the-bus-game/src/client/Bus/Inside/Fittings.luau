@@ -504,6 +504,9 @@ function Fittings.runner(model: Model)
 	if part then
 		part.CastShadow = false
 	end
+	if part then
+		part.CastShadow = false
+	end
 	local f = Mesh.new()
 	for _, z in { z0, z1 } do
 		local s = if z < 0 then -1 else 1
@@ -512,7 +515,10 @@ function Fittings.runner(model: Model)
 			f:box(v3(0.1, 0.03, 0.42), 0.01, cf(x, 0.055, z + s * 0.2) * ang(0, sin(i * 7) * 0.3, 0), C.cream)
 		end
 	end
-	Art.set(f, model, "Fringe", { smooth = 20 })
+	local fringe = Art.set(f, model, "Fringe", { smooth = 20 })
+	if fringe then
+		fringe.CastShadow = false
+	end
 end
 
 return Fittings

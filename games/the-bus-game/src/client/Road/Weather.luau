@@ -2,6 +2,7 @@
 -- Weather: rain, low mist or dust around the bus, never inside it. Four flat boxes stand around the bus and let it fall.
 local Types = require(script.Parent.Types)
 local Paint = require(script.Parent.Kit.Paint)
+local Quality = require(script.Parent.Parent.Quality)
 
 local Weather = {}
 Weather.__index = Weather
@@ -109,17 +110,17 @@ function Weather.set(self: Weather, now: Types.Weather?)
 	local kind, rate = self.now.kind, self.now.rate or 1
 	for _, b in self.rain do
 		b.emitter.Enabled = kind == "rain" and not self.covered
-		b.emitter.Rate = 120 * rate * b.share
+		Quality.trackEmitter(b.emitter, 120 * rate * b.share)
 		b.emitter.Color = ColorSequence.new(self.now.color or Color3.fromRGB(190, 208, 255))
 	end
 	for _, b in self.mist do
 		b.emitter.Enabled = kind == "mist"
-		b.emitter.Rate = 7 * rate
+		Quality.trackEmitter(b.emitter, 7 * rate)
 		b.emitter.Color = ColorSequence.new(self.now.color or Color3.fromRGB(120, 146, 220))
 	end
 	for _, b in self.milk do
 		b.emitter.Enabled = kind == "milk"
-		b.emitter.Rate = 9 * rate * b.share
+		Quality.trackEmitter(b.emitter, 9 * rate * b.share)
 		b.emitter.Color = ColorSequence.new(self.now.color or Color3.fromRGB(150, 152, 204))
 	end
 	self.tilt = -1

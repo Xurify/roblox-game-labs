@@ -5,6 +5,7 @@ stands at morning and the engine's sun plays the moon. Painting is cut into smal
 local AssetService = game:GetService("AssetService")
 local Lighting = game:GetService("Lighting")
 local Paint = require(script.Parent.Kit.Paint)
+local Quality = require(script.Parent.Parent.Quality)
 
 local Heaven = {}
 
@@ -218,7 +219,7 @@ end
 
 -- Paints a sky and returns it. It is not hung up yet: set its Parent to Lighting.
 function Heaven.paint(look: Look, size: number?): Sky
-	local n = size or 512
+	local n = size or Quality.current.skySize
 	local sky = Instance.new("Sky")
 	sky.Name = "Heaven"
 	sky.CelestialBodiesShown = false

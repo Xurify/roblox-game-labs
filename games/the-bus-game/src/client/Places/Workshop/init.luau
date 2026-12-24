@@ -140,11 +140,6 @@ local function carve(): Kept?
 				pieces[name] = make() :: any
 			end)
 		end
-		for id in Stock.PARTS do
-			table.insert(jobs, function()
-				stock[id] = Stock.build(id) :: any
-			end)
-		end
 		Craft.together(jobs)
 		kept = {
 			parts = made.parts,
@@ -413,13 +408,8 @@ function Shop.new(kit: TripTypes.Kit): any
 		end
 	end
 	self:lights()
-	-- everything Lou sells; parts() decides what hangs there today
-	for id, t in s.stock do
-		local p = Stock.PARTS[id]
-		local m = t:Clone()
-		m:PivotTo(p.wall)
-		self.items[id] =
-			{ id = id, model = m, at = p.wall, home = p.wall, shown = false, from = p.wall, last = 0, bolts = {} }
+	-- tags are pure math so prompts are ready immediately; stock meshes and NPCs stream in right after the hall stands up
+	for id, p in Stock.PARTS do
 		local size = p.size :: Vector3
 		self.tags[id] = p.wall
 			* (
@@ -428,18 +418,23 @@ function Shop.new(kit: TripTypes.Kit): any
 					else cf(size.X * 0.36, -size.Y / 2 - 0.15, math.min(size.Z, 1.4) + 0.2)
 			)
 	end
-	self:sheet("stairs")
-	-- who works here
-	local function who(kind: string, at: CFrame, look: number): any?
-		local f = live:figure(kind, look, { grown = true })
-		if f then
-			local set: any = if f.place then f.place else f.sit
-			set(f, at, true)
+	local function attachStock(id: string, template: Model)
+		local p = Stock.PARTS[id]
+		if not p or self.items[id] then
+			return
 		end
-		return f
+		local m = template:Clone()
+		m:PivotTo(p.wall)
+		self.items[id] =
+			{ id = id, model = m, at = p.wall, home = p.wall, shown = false, from = p.wall, last = 0, bolts = {} }
+		if self.lastParts then
+			self:parts(self.lastParts)
+		end
 	end
-	self.lou = who("tortoise", Nook.LOU, 31)
-	self.marge = who("hound", Office.MARGE, 37)
+	for id, t in s.stock do
+		attachStock(id, t)
+	end
+	self:sheet("stairs")
 	model.Parent = kit.parent
 	model:SetAttribute("Keep", true)
 	Solid.start(kit)
@@ -448,7 +443,42 @@ function Shop.new(kit: TripTypes.Kit): any
 	self:behind(1)
 	self:gate(0)
 	self:step(0)
+	self.attachStock = attachStock
+	self.kept = s
+	self.streamed = false
 	return self
+end
+
+function Shop.stream(self: any)
+	if self.streamed then
+		return
+	end
+	self.streamed = true
+	local live = self.live
+	local s = self.kept
+	task.spawn(function()
+		local function who(kind: string, at: CFrame, look: number): any?
+			local f = live:figure(kind, look, { grown = true })
+			if f then
+				local set: any = if f.place then f.place else f.sit
+				set(f, at, true)
+			end
+			return f
+		end
+		self.lou = who("tortoise", Nook.LOU, 31)
+		self.marge = who("hound", Office.MARGE, 37)
+	end)
+	for id in Stock.PARTS do
+		if not s.stock[id] then
+			task.spawn(function()
+				local ok, built = pcall(Stock.build, id)
+				if ok and built then
+					s.stock[id] = built
+					self.attachStock(id, built)
+				end
+			end)
+		end
+	end
 end
 
 function Shop.lights(self: any)
@@ -609,6 +639,7 @@ function Shop.show(self: any, id: string, on: boolean)
 	end
 end
 function Shop.parts(self: any, list: { { id: string, own: boolean?, can: boolean? } })
+	self.lastParts = list
 	local seen: { [string]: boolean } = {}
 	for _, q in list do
 		seen[q.id] = not q.own

@@ -62,6 +62,26 @@ local SOLID: { [string]: boolean } = {
 	mill = true,
 	pond = true,
 }
+-- flat ground planes, emissive window glows, and distant horizon rings never cast visible shadows
+local NO_SHADOW_PREFIX: { [string]: boolean } = {
+	street = true,
+	walk = true,
+	banks = true,
+	meadow = true,
+	land = true,
+	river = true,
+	shore = true,
+	paving = true,
+	field = true,
+	leaves = true,
+	chalk = true,
+	hole = true,
+	pool = true,
+	pondWater = true,
+	ring = true,
+	puff = true,
+	birds = true,
+}
 local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, behind: number?): MeshPart?
 	if #b.f == 0 then
 		return nil -- a hill where no window is lit
@@ -75,7 +95,17 @@ local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, beh
 	if part then
 		part.Name = name
 		part:SetAttribute("Behind", behind)
-		if SOLID[string.match(name, "^%a+") or name] and not string.find(name, "Lit") then
+		local prefix = string.match(name, "^%a+") or name
+		if
+			NO_SHADOW_PREFIX[name]
+			or NO_SHADOW_PREFIX[prefix]
+			or q.material == Enum.Material.Neon
+			or string.find(name, "Lit$")
+			or string.find(name, "Dusk$")
+		then
+			part.CastShadow = false
+		end
+		if SOLID[prefix] and not string.find(name, "Lit") then
 			Solid.mark(part, b)
 		end
 		kit[name] = part
@@ -1036,16 +1066,72 @@ local land: Types.Land = {
 				cobbles
 			)
 			finish("walk1", walk(3))
-			finish("walk2", walk(8))
 			Carve.dress(finish("banks", banks(), { smooth = 60, material = MATT, uv = 26 }, 240), felt)
 			Carve.dress(finish("meadow", meadow(), { smooth = 60, material = MATT, uv = 26 }, 420), felt)
+		end)
+		for i = 1, math.min(2, #Street.ALL) do
+			local make = Street.ALL[i]
+			job(function()
+				local h = make()
+				local name = "home" .. i
+				homes[name] = { wide = h.wide, hinges = h.hinges }
+				if #h.b.f // 3 > 14000 then
+					local one, two = Carve.halves(h.b)
+					finish(name, one)
+					finish(name .. "More", two)
+				else
+					finish(name, h.b)
+				end
+				finish(name .. "Lit", h.lit, NEON)
+				finish(name .. "Dusk", h.dusk, NEON)
+			end)
+		end
+		job(function()
+			local b, g = Homes.lampPost()
+			finish("post", b)
+			finish("postLit", g, NEON)
+		end)
+		job(function()
+			Carve.dress(finish("tree1", Green.tree(1, Green.LEAVES[1], false), LEAF), leaf)
+			finish("border1", Green.border(5, "white"))
+		end)
+		job(function()
+			local ground = Mesh.new()
+			local n, half = 8, 1020
+			local ids: { { number } } = {}
+			for i = 0, n do
+				ids[i] = {}
+				for j = 0, n do
+					ids[i][j] = ground:vert(v3((i / n * 2 - 1) * half, 0, (j / n * 2 - 1) * half), c(214, 214, 206))
+				end
+			end
+			for i = 0, n - 1 do
+				for j = 0, n - 1 do
+					Carve.face(ground, ids[i][j], ids[i][j + 1], ids[i + 1][j + 1], ids[i + 1][j], Vector3.yAxis)
+				end
+			end
+			Carve.dress(
+				finish("land", ground, { smooth = 180, uv = LAND, material = Enum.Material.Grass }),
+				Weave.land(Valley.CLOTH, c(96, 112, 62))
+			)
+		end)
+		Types.all(jobs)
+	end,
+	loadMore = function()
+		local jobs: { () -> () } = {}
+		local function job(f: () -> ())
+			table.insert(jobs, f)
+		end
+		job(function()
+			finish("walk2", walk(8))
 			for i = 1, 2 do
 				local rim, water = hole(i)
 				finish("hole" .. i, rim)
 				finish("pool" .. i, water, { color = c(255, 214, 150), reflectance = 0.45 })
 			end
 		end)
-		for i, make in Street.ALL do
+		for i = 3, #Street.ALL do
+			local make = Street.ALL[i]
 			job(function()
 				local h = make()
 				local name = "home" .. i
@@ -1100,7 +1186,7 @@ local land: Types.Land = {
 		end
 		for i = 0, Far.SECTORS - 1 do
 			job(function()
-				finish("ring" .. i, Far.ring(i, RIDGES), { smooth = 60 })
+				finish("ring" .. i, Far.ring(i, RIDGES), { smooth = 60 }, 900)
 			end)
 		end
 		job(function()
@@ -1126,10 +1212,12 @@ local land: Types.Land = {
 		end)
 		for i = 1, 4 do
 			job(function()
-				Carve.dress(finish("tree" .. i, Green.tree(i, Green.LEAVES[i], i == 4), LEAF), leaf)
+				if i > 1 then
+					Carve.dress(finish("tree" .. i, Green.tree(i, Green.LEAVES[i], i == 4), LEAF), leaf)
+					finish("border" .. i, Green.border(i * 5, ({ "white", "wall", "brown", "hedge" })[i]))
+				end
 				finish("field" .. i, Green.field(i, FLOWERS[i]), { smooth = 0 })
 				finish("verge" .. i, Green.verge(i * 3, i == 4))
-				finish("border" .. i, Green.border(i * 5, ({ "white", "wall", "brown", "hedge" })[i]))
 				if i < 3 then
 					finish("sheep" .. i, Green.sheep(i), { smooth = 60 })
 				end
@@ -1144,9 +1232,6 @@ local land: Types.Land = {
 			finish("leaves2", Green.leaves(2), { smooth = 0 })
 		end)
 		job(function()
-			local b, g = Homes.lampPost()
-			finish("post", b)
-			finish("postLit", g, NEON)
 			for i = 1, 3 do
 				finish("wash" .. i, Homes.washing(i))
 				local k, e = Homes.cat(i)
@@ -1162,24 +1247,6 @@ local land: Types.Land = {
 			end)
 		end
 		job(function()
-			local ground = Mesh.new()
-			local n, half = 8, 1020
-			local ids: { { number } } = {}
-			for i = 0, n do
-				ids[i] = {}
-				for j = 0, n do
-					ids[i][j] = ground:vert(v3((i / n * 2 - 1) * half, 0, (j / n * 2 - 1) * half), c(214, 214, 206))
-				end
-			end
-			for i = 0, n - 1 do
-				for j = 0, n - 1 do
-					Carve.face(ground, ids[i][j], ids[i][j + 1], ids[i + 1][j + 1], ids[i + 1][j], Vector3.yAxis)
-				end
-			end
-			Carve.dress(
-				finish("land", ground, { smooth = 180, uv = LAND, material = Enum.Material.Grass }),
-				Weave.land(Valley.CLOTH, c(96, 112, 62))
-			)
 			local water, bank = Valley.river()
 			finish("river", water, { smooth = 180, color = c(255, 206, 128), reflectance = 0.6 }, 420)
 			finish("shore", bank, { smooth = 60 }, 420)
