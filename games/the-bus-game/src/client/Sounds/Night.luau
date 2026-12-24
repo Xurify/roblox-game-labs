@@ -124,7 +124,7 @@ local engine = 0 -- 0 off, 1 runs
 local engineAt = 0
 local clock = 0
 local nextSpring = 0
-local nextCreak, nextDrip, nextBang, nextKid, nextThunder = 3, 1, 9, 4, 6
+local nextCreak, nextDrip, nextKid, nextThunder = 3, 1, 9, 6
 local hallAway = 400 -- studs to Lou's hall: it stays behind when the bus leaves
 local danger = 0 -- engine ducks when a danger approaches
 local weather = 0 -- the storm: 0 far away, 1 it is here
@@ -189,7 +189,7 @@ local function walk(say: Say, dt: number, kind: Land, hall: boolean, crew: any)
 					f.way = 0
 					f.left = not f.left
 					-- a big animal in rubber boots: deeper than a person
-					local loud, pitch = if p == me then 0.85 else 0.75, if f.left then 0.86 else 0.81
+					local loud, pitch = if p == me then 0.5 else 0.45, if f.left then 0.86 else 0.81
 					local under = ground(at, human, kind, hall)
 					local member = crew and crew[p.UserId]
 					local k = if member then weight[member.animal] or 1 else 1
@@ -218,12 +218,19 @@ local function kids(say: Say, dt: number, now: any, inside: number)
 		end
 	end
 	local n = #awake
-	walla.level(if n > 1 then math.min(0.012 * n, 0.07) * inside * (1 - 0.8 * weather) else 0, 2)
-	nextKid -= dt * (0.4 + 0.12 * (n + #asleep))
+	walla.level(if n > 1 then math.min(0.004 * n, 0.022) * inside * (1 - 0.8 * weather) else 0, 2)
+	nextKid -= dt
 	if nextKid < 0 and n + #asleep > 0 then
-		nextKid = 1.6 + math.random() * 2.6
+		nextKid = 9 + math.random() * 9
+		-- a kid that needs you is heard before one that only hums
+		local needs: { any } = {}
+		for _, fig in awake do
+			if fig.want or fig.frozen then
+				table.insert(needs, fig)
+			end
+		end
 		local i = math.random(n + #asleep)
-		local fig = if i <= n then awake[i] else asleep[i - n]
+		local fig = if needs[1] then needs[math.random(#needs)] elseif i <= n then awake[i] else asleep[i - n]
 		local at = BusPlan.SEATS[fig.seat] and BusPlan.SEATS[fig.seat].at.Position + v3(0, 2, 0)
 		if at then
 			local want = fig.want
@@ -394,22 +401,22 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	local cough = if sick then 0.8 + 0.2 * math.sin(clock * 9) * math.sin(clock * 2.3) else 1
 	runs *= cough * alive * (if carried > 0.5 then 0.15 else 1)
 	local hush = (if Trip.quiet then 0.5 else 1) * (1 - 0.35 * danger)
-	motor.level(runs * (0.085 + 0.1 * box.load + 0.02 * visual) * hush, 0.25)
+	motor.level(runs * (0.05 + 0.06 * box.load + 0.012 * visual) * hush, 0.25)
 	motor.pitch(box.turn * (if sick then 0.94 else 1))
 	motor.low(3400 - 2500 * clamp((at.Z + 17) / 40, 0, 1))
 	motor.move(v3(0, 1, -23), 60)
 	-- Interior under load. The clutch takes the strain off before each shift.
-	diesel.level(runs * hush * box.load * (0.115 + 0.045 * visual), 0.24)
+	diesel.level(runs * hush * box.load * (0.055 + 0.02 * visual), 0.24)
 	diesel.pitch(0.72 + 0.24 * box.turn)
 	diesel.move(v3(0, -1, -13), 68)
-	exhaust.level(runs * (0.14 + 0.16 * box.load + 0.04 * visual) * hush, 0.25)
+	exhaust.level(runs * (0.07 + 0.08 * box.load + 0.02 * visual) * hush, 0.25)
 	exhaust.pitch(box.turn * 0.97)
 	exhaust.move(v3(3, -1.2, 26), 130)
 	boat = toward(boat, if state.mode == "boat" then 1 else 0, dt, 2)
 	local rolling = visual ^ 1.4 * hush * (1 - boat) * alive
 	local rough = if leg and leg.land == "HILL" then 0.22 + 0.15 * math.noise(now.dist / 56, 3.3) else 0
-	wheels.level(0.32 * rolling * (1 - rough), 0.3)
-	cobbles.level(0.42 * rolling * rough, 0.48)
+	wheels.level(0.15 * rolling * (1 - rough), 0.3)
+	cobbles.level(0.19 * rolling * rough, 0.48)
 	cobbles.pitch(0.73 + 0.34 * visual)
 	cobbles.move(v3(0, -2, 14), 104)
 	wheels.pitch(0.7 + 0.34 * visual)
@@ -422,9 +429,9 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 		nextSpring = clock + 1.2 + math.random()
 		say("suspension", v3(if pull > 0 then 7 else -7, -1, 14), math.min(1, 0.45 + work * 0.6))
 	end
-	rattle.level((0.03 * visual + 0.09 * shake) * hush, 0.3)
-	windows.level(math.min(0.025 * visual * (0.3 + work) + 0.1 * shake + 0.03 * weather, 0.12) * hush, 0.3)
-	nextCreak -= dt * (0.15 + work * 1.6 + boat * 0.5) * (if visual > 0.1 then 1 else 0.35)
+	rattle.level(0.09 * shake * hush, 0.3)
+	windows.level(math.min(0.1 * shake + 0.03 * weather, 0.12) * hush, 0.3)
+	nextCreak -= dt * (work * 0.6 + boat * 0.25) * (if visual > 0.1 then 1 else 0)
 	if nextCreak < 0 then
 		nextCreak = 0.7 + math.random() * 1.3
 		local side = if math.random() < 0.5 then -1 else 1
@@ -480,11 +487,12 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	-- Spray begins as the lamps of the Rain Shelter come into view, even
 	-- on a first trip with no storm. Never bring it under a covered bridge.
 	local shower = if stop == "shelter" then 0.58 * near else 0
-	local rain = math.max(if Trip.title then 0.4 else mix.rain, shower, clamp(weather * 1.5 - 0.35, 0, 1.15)) * outside
+	local rain = math.max(if Trip.title then 0.2 else 0.6 * mix.rain, shower, clamp(weather * 1.5 - 0.35, 0, 1.15))
+		* outside
 	-- in Lou's hall it rains on a roof far above
-	rainRoof.level(0.16 * rain * (1 - 0.3 * carried) + (if Trip.title then 0.077 else 0.035) * ear.hall, 0.8)
+	rainRoof.level(0.16 * rain * (1 - 0.3 * carried) + (if Trip.title then 0.04 else 0) * ear.hall, 0.8)
 	rainGround.level(0.2 * rain, 0.8)
-	timber.level((0.115 * rain + 0.028 * ear.hall) * (1 - 0.35 * carried), 0.75)
+	timber.level(0.05 * rain * (1 - 0.35 * carried), 0.75)
 	local here = now.danger and now.danger.step == "here"
 	local radio = now.danger and now.danger.id == "hitchhiker"
 	transformer.level(if radio then 0.14 else 0, 0.5)
@@ -500,28 +508,21 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	river.level(math.max(mix.river, 0.2 * boat) * outside, 1)
 	hull.level(0.065 * boat * (0.4 + 0.6 * visual), 1)
 	local evening = (1 - s) * math.max(0, 1 - rain)
-	fields.level(mix.fields * outside * evening, 1)
-	crickets.level(mix.crickets * outside * evening * (1 - 0.7 * visual), 1.5)
-	gusts.level((mix.gusts * (0.5 + 1.6 * visual) + 0.1 * visual * r + 0.16 * s) * outside, 0.8)
-	wind.level(mix.wind * (0.01 + 0.045 * visual + 0.05 * math.abs(lean)) * outside, 0.8)
+	fields.level(0.5 * mix.fields * outside * evening, 1)
+	crickets.level(0.5 * mix.crickets * outside * evening * (1 - 0.7 * visual), 1.5)
+	gusts.level((mix.gusts * (0.2 + 0.7 * visual) + 0.1 * visual * r + 0.16 * s) * outside, 0.8)
+	wind.level(mix.wind * (0.02 * visual + 0.03 * math.abs(lean)) * outside, 0.8)
 	wind.pitch(0.8 + 0.22 * visual)
 
 	-- ------------------------------------------------ Lou's hall
-	hallAir.level(0.07 * big, 0.6)
+	hallAir.level(0.02 * big, 0.6)
 	local behind = v3(0, 0, hallAway)
-	fire.level(0.13 * hall, 0.8)
+	fire.level(0.06 * hall, 0.8)
 	fire.move(STOVE + behind, 50)
-	nextDrip -= dt * math.max(ear.hall * 0.5, mix.drips * (0.3 + 0.7 * o + 0.3 * open))
+	nextDrip -= dt * mix.drips * 0.4 * (0.3 + 0.7 * o + 0.3 * open)
 	if nextDrip < 0 then
 		nextDrip = 0.7 + math.random() * 2.6
 		say("drip", at + v3(math.random() * 24 - 12, -4, math.random() * 24 - 12), 0.8)
-	end
-	if ear.hall > 0.6 then
-		nextBang -= dt
-		if nextBang < 0 then
-			nextBang = 16 + math.random() * 22
-			say("hall_bang", v3(-26, 12, 30 - math.random() * 60), 0.6)
-		end
 	end
 
 	-- ------------------------------------------------ the last seconds before a place
