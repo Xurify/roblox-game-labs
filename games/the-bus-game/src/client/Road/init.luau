@@ -29,6 +29,12 @@ every player sees the same road without a single message about it. Client only, 
                                         front of the door at `dist`. While it stands still you may move its parts, the road takes
                                         them along from where they are. Attribute "Still" is true then. Returns { remove }
   road:clear(dist, x0, x1, z0, z1)      nothing of the landscape beside the road stands there (z as seen from the bus at dist)
+  road:hold(name, dist, box, floor)     something that stands across the road (Lou's hall): while it is there nothing of the
+                                        landscape stands in its box, measured with the real size of every thing, and the road
+                                        itself lies under its floor. Say it every frame, it costs nothing; dist = nil lets go
+  road:swap()                           the bus stands in a hall: another landscape comes at once, without mist
+  road:side(x)                          the road begins x studs beside the bus (behind one of the hall's two gates): in the first
+                                        50 studs the bus swings over to it
   road:setBumps(bumps)                  leg.bumps: two holes with water, one for each row of wheels. Call it after setLeg
   road:setSink(y, seconds)              the town goes down (BusPlan.SINK)
   road:setLight(k)                      0 golden evening, 1 green-grey. Not needed when Storm runs: it does that itself
@@ -97,6 +103,10 @@ type Place = {
 type Dropped = { model: Model, at: CFrame, s: number, gone: (() -> ())? }
 
 type Zone = { x0: number, x1: number, z0: number, z1: number, s: number, own: NumberRange? }
+-- box: x and z as seen from the bus when it stands at dist. floor: what is lower than this may stay
+type Hold = { dist: number, box: Rect, floor: number, scene: Scene?, s: number }
+-- the ground people walk on at a stop: there the real size of a thing counts, not its middle
+local YARD = { box = Rect.new(9.5, -52, 58, 34), floor = -1.3 }
 export type Road = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
@@ -132,6 +142,9 @@ export type Road = typeof(setmetatable(
 		sinkT: number,
 		sinkFor: number,
 		black: boolean,
+		hidden: boolean, -- see swap
+		gateX: number, -- see side, and where on the path that was
+		gateS: number,
 		dropped: { Dropped },
 		moon: Part?,
 		wetMoon: Part?,
@@ -144,6 +157,7 @@ export type Road = typeof(setmetatable(
 		sky: Color3,
 		zones: { Zone },
 		nextZone: Zone?,
+		holds: { [string]: Hold },
 		yaw: number,
 		swept: number,
 		count: number,
@@ -220,6 +234,7 @@ function Road.new(parent: Instance): Road
 		sky = Color3.fromRGB(30, 50, 120),
 		zones = {},
 		nextZone = nil,
+		holds = {},
 		yaw = 999,
 		swept = -1e9,
 		count = 0,
@@ -236,6 +251,9 @@ function Road.new(parent: Instance): Road
 		sinkT = 1,
 		sinkFor = 1,
 		black = false,
+		hidden = false,
+		gateX = 0,
+		gateS = -1e9,
 		legs = {},
 		leg = 0,
 		before = "",
@@ -330,6 +348,41 @@ local function giveBack(self: Road, item: Item)
 	table.insert(self.pools[item.template], p)
 end
 
+-- How far a thing reaches over the floor of a box that stands at s: nil = it is not in it
+local function over(path: Path.Path, item: Item, s: number, box: Rect, floor: number): number?
+	-- far away along the road: not worth a closer look
+	if math.abs(item.s - s) > 420 then
+		return nil
+	end
+	local rel = path:stand(s):ToObjectSpace(item.map)
+	local half = item.part.Size / 2
+	local x, y, z = rel.XVector, rel.YVector, rel.ZVector
+	local p = rel.Position
+	local hx = math.abs(x.X) * half.X + math.abs(y.X) * half.Y + math.abs(z.X) * half.Z
+	local hz = math.abs(x.Z) * half.X + math.abs(y.Z) * half.Y + math.abs(z.Z) * half.Z
+	if p.X + hx <= box.Min.X or p.X - hx >= box.Max.X or p.Z + hz <= box.Min.Y or p.Z - hz >= box.Max.Y then
+		return nil
+	end
+	local top = p.Y + math.abs(x.Y) * half.X + math.abs(y.Y) * half.Y + math.abs(z.Y) * half.Z
+	return if top > floor then top - floor else nil
+end
+-- May it stay where something stands across the road? The road itself goes under the floor
+local function fits(self: Road, scene: Scene, item: Item): boolean
+	for _, h in self.holds do
+		if h.scene == scene then
+			local high = over(scene.path, item, h.s, h.box, h.floor)
+			if high then
+				if not item.ground or high > 1.4 then
+					return false
+				end
+				item.base = CFrame.new(0, -high - 0.02, 0) * item.base
+				item.map = item.base * item.offset
+			end
+		end
+	end
+	return true
+end
+
 local function put(
 	self: Road,
 	scene: Scene,
@@ -397,7 +450,7 @@ local function put(
 		base = opt.map
 	elseif opt.axis then
 		base = scene.path:axis(s) * at
-	elseif not opt.ground then
+	elseif not opt.ground and not opt.slope then
 		base = scene.path:stand(s) * at
 	end
 	local item: Item = {
@@ -415,11 +468,28 @@ local function put(
 		s = s,
 		move = opt.move,
 		ground = opt.ground == true,
+		slope = opt.slope,
 		far = false,
 		behind = (template:GetAttribute("Behind") :: number?) or 160,
 		lamp = opt.lamp,
 		lampColor = opt.lampColor,
 	}
+	if not fits(self, scene, item) then
+		giveBack(self, item)
+		return nil
+	end
+	if not opt.ground then
+		for i, p in scene.path.pieces do
+			local e = p.from + p.length
+			if
+				(p.stand and over(scene.path, item, e, YARD.box, YARD.floor))
+				or (i == 1 and over(scene.path, item, p.from, YARD.box, YARD.floor))
+			then
+				giveBack(self, item)
+				return nil
+			end
+		end
+	end
 	local i = #scene.items + 1
 	scene.items[i] = item
 	scene.parts[i] = part
@@ -572,18 +642,21 @@ local function ahead(self: Road, scene: Scene)
 	end
 end
 -- everything stands where the path is now
-local function pose(scene: Scene, from: number)
+local function pose(self: Road, scene: Scene, from: number)
 	for _, item in scene.items do
 		if item.slot > from and not item.fixed then
 			local path = scene.path
 			local at = if item.axis
 				then path:axis(item.slot)
-				elseif item.ground then path:pose(item.slot)
+				elseif item.ground or item.slope then path:pose(item.slot)
 				else path:stand(item.slot)
 			item.base = at * item.at
 			item.map = item.base * item.offset
 		end
 	end
+	drop(self, scene, function(item)
+		return fits(self, scene, item)
+	end)
 end
 
 local function open(self: Road, kind: string, seed: number, length: number, halts: { number }?)
@@ -621,6 +694,9 @@ local function open(self: Road, kind: string, seed: number, length: number, halt
 	self.scene = scene
 	self.kind = kind
 	self.from, self.length, self.grow, self.press = 0, length, 1, 1
+	for _, h in self.holds do
+		h.scene, h.s = scene, h.dist
+	end
 	ahead(self, scene)
 	if land.statics then
 		-- built once for each landscape, then only put away and taken out again
@@ -695,6 +771,27 @@ function Road.plan(self: Road, plan: any)
 			table.insert(halts, leg.exit.at * length)
 		end
 		table.insert(self.legs, { land = known(leg.land), seed = leg.seed, length = length, halts = halts })
+	end
+	-- the first leg may have been announced already: then its bends and those of the next ones are laid now
+	local scene, waiting = self.scene, self.waiting
+	if waiting then
+		waiting.halts = lookUp(self, waiting.kind, waiting.seed, waiting.length)
+	elseif scene then
+		local p = scene.path.pieces[scene.piece]
+		local halts = lookUp(self, self.kind, p.seed, p.length)
+		if halts then
+			for i = #scene.path.pieces, scene.piece + 1, -1 do
+				table.remove(scene.path.pieces, i)
+			end
+			if #halts > 0 then
+				p.halts = halts
+			end
+			p.k, self.grow = 1, 1
+			ahead(self, scene)
+			scene.path:lay()
+			pose(self, scene, p.from)
+			self.moved = true
+		end
 	end
 end
 
@@ -910,7 +1007,9 @@ function Road.at(self: Road, dist: number, x: number?, y: number?): CFrame
 	if not scene or self.waiting then
 		return CFrame.new(x or 0, y or 0, self.distance - dist)
 	end
-	return self.frame * scene.path:pose(self.from + dist) * CFrame.new(x or 0, y or 0, 0)
+	local s = self.from + dist
+	local side = if math.abs(s - self.gateS) < 1 then self.gateX else 0 -- the hall itself does not lie on the road
+	return self.frame * scene.path:pose(s) * CFrame.new((x or 0) - side, y or 0, 0)
 end
 
 -- stay: studs behind the bus where the road lets go of it
@@ -950,6 +1049,45 @@ function Road.clear(self: Road, dist: number, x0: number, x1: number, z0: number
 			end
 		end
 		clear(self, scene, { { x0 = x0, x1 = x1, z0 = z0, z1 = z1, s = self.from + dist } })
+	end
+end
+
+function Road.hold(self: Road, name: string, dist: number?, box: Rect?, floor: number?)
+	local scene = self.scene
+	if not dist or not box then
+		self.holds[name] = nil
+		return
+	end
+	local h = self.holds[name]
+	local s = self.from + dist
+	if math.abs(s - self.gateS) < 1 and self.gateX ~= 0 then
+		box = Rect.new(box.Min.X - self.gateX, box.Min.Y, box.Max.X - self.gateX, box.Max.Y)
+	end
+	if h and h.scene == scene and math.abs(h.s - s) < 0.5 and h.box == box then
+		h.dist = dist
+		return
+	end
+	local new: Hold = { dist = dist, box = box, floor = (floor or -1.5) - 0.03, scene = scene, s = s }
+	self.holds[name] = new
+	if scene then
+		drop(self, scene, function(item)
+			return fits(self, scene, item)
+		end)
+		self.moved = true
+	end
+end
+-- The bus stands in a hall and nobody sees the road: the next landscape comes at once, without mist
+function Road.swap(self: Road)
+	if self.waiting and not self.gate and self.distance < Road.MIST then
+		self.hidden = true
+	end
+end
+
+function Road.side(self: Road, x: number)
+	local s = self.from + self.distance
+	if x ~= self.gateX or math.abs(s - self.gateS) > 0.5 then
+		self.gateX, self.gateS = x, s
+		self.moved = true
 	end
 end
 
@@ -1187,8 +1325,13 @@ function Road.step(self: Road, dt: number)
 	if waiting and gate and self.distance > gate.swap and not (self.lands[waiting.kind] and gate.made) then
 		gate:wait(self.distance)
 	end
-	if waiting and self.distance >= (if gate then gate.swap else Road.MIST) and self.lands[waiting.kind] then
+	if
+		waiting
+		and (self.hidden or self.distance >= (if gate then gate.swap else Road.MIST))
+		and self.lands[waiting.kind]
+	then
 		self.waiting = nil
+		self.hidden = false
 		local fork = self.forkWaits
 		self:setFork(false)
 		local place = self.place
@@ -1239,7 +1382,7 @@ function Road.step(self: Road, dt: number)
 		local piece = scene.path.pieces[scene.piece]
 		piece.k = self.grow * self.grow * (3 - 2 * self.grow)
 		scene.path:lay()
-		pose(scene, piece.from)
+		pose(self, scene, piece.from)
 		self.moved = true
 	end
 	if self.press < 1 then
@@ -1247,7 +1390,7 @@ function Road.step(self: Road, dt: number)
 		local piece = scene.path.pieces[scene.piece]
 		piece.soft = self.press * self.press * (3 - 2 * self.press)
 		scene.path:lay()
-		pose(scene, piece.from)
+		pose(self, scene, piece.from)
 		self.moved = true
 	end
 
@@ -1288,6 +1431,12 @@ function Road.step(self: Road, dt: number)
 		end
 		local lean = CFrame.new(-self.sway * Road.LANE, n1 * rest, 0)
 			* CFrame.Angles(n2 * rest, self.swaySpeed * 0.035, (n3 - self.pull * 0.022) * rest)
+		if self.gateX ~= 0 then
+			-- across is 1 when the nose of the bus is well inside the gate
+			local across = math.clamp((d - self.gateS) / 50, 0, 1)
+			across = across * across * (3 - 2 * across)
+			lean = CFrame.new(self.gateX * (1 - across), 0, 0) * lean
+		end
 		self.frame = lean * scene.path:pose(d):Inverse()
 	end
 

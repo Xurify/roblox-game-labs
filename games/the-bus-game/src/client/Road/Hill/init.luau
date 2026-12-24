@@ -20,6 +20,7 @@ local Valley = require(script.Valley)
 local Street = require(script.Street)
 local Scenes = require(script.Scenes)
 local Far = require(script.Far)
+local Solid = require(script.Parent.Parent.Solid)
 
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
 local c = Color3.fromRGB
@@ -40,6 +41,26 @@ local MATT = Enum.Material.Concrete -- under a painted picture it only takes the
 local kit: { [string]: MeshPart } = {}
 local cobbles: Content?, cloth: Content?, felt: Content?, leaf: Content? = nil, nil, nil, nil
 
+-- what people bump into where the bus stands beside it
+local SOLID: { [string]: boolean } = {
+	home = true,
+	post = true,
+	bench = true,
+	letterbox = true,
+	churns = true,
+	crates = true,
+	cart = true,
+	scooter = true,
+	ladder = true,
+	lime = true,
+	oak = true,
+	tree = true,
+	poplar = true,
+	border = true,
+	verge = true,
+	mill = true,
+	pond = true,
+}
 local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, behind: number?): MeshPart?
 	if #b.f // 3 > 19000 then
 		warn("[Road] too many triangles in " .. name .. ": " .. #b.f // 3)
@@ -50,6 +71,9 @@ local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, beh
 	if part then
 		part.Name = name
 		part:SetAttribute("Behind", behind)
+		if SOLID[string.match(name, "^%a+") or name] and not string.find(name, "Lit") then
+			Solid.mark(part, b)
+		end
 		kit[name] = part
 	end
 	return part
@@ -677,7 +701,7 @@ end
 local function edge(t: Put)
 	local rng = t.rng
 	local what = theme(t.seed % #PROGRAM + math.floor(t.s / THEME + 0.5))
-	local o: Types.Options = { wide = 8, ground = nil }
+	local o: Types.Options = { wide = 8, slope = true }
 	local kind = if what == "row"
 		then "border2"
 		elseif what == "homes" then "border1"
@@ -692,7 +716,7 @@ local function edge(t: Put)
 		cf(-17.4, LOW, 0),
 		nil,
 		nil,
-		{ wide = 6 }
+		{ wide = 6, slope = true }
 	)
 	-- the ground between the houses is never bare
 	for i = 0, 1 do
@@ -1255,18 +1279,26 @@ local land: Types.Land = {
 				local k = t.rng:NextInteger(1, 3)
 				-- between two gates of the wall
 				local at, first = cf(-17.4, 1.42, 0), t.s + 18
-				local began = t.path:stand(first) * at
+				-- where the bus stops, or a hall stands across the road, there is no wall to walk on
+				for _, p in t.path.pieces do
+					for _, e in { p.from, p.from + p.length } do
+						if e > first - 60 and e < first + 160 then
+							return
+						end
+					end
+				end
+				local began = t.path:pose(first) * at
 				local function move(ahead: number, _: number): CFrame
 					local on = clamp(90 - ahead, 0, 130)
 					local bob = if on > 0 and on < 130 then math.abs(sin(on * 0.5)) * 0.16 else 0
 					return began:Inverse()
-						* t.path:stand(first + on * 0.72)
+						* t.path:pose(first + on * 0.72)
 						* at
 						* cf(0, bob, 0)
 						* ang(0, if on >= 130 then -1.4 else 0, sin(on * 0.5) * 0.05)
 				end
-				if t.put(kit["cat" .. k], at, 0.72, nil, { move = move, wide = 1, along = 18 }) then
-					t.put(kit["cat" .. k .. "Lit"], at, 0.72, nil, { move = move, wide = 1, along = 18 })
+				if t.put(kit["cat" .. k], at, 0.72, nil, { move = move, wide = 1, along = 18, slope = true }) then
+					t.put(kit["cat" .. k .. "Lit"], at, 0.72, nil, { move = move, wide = 1, along = 18, slope = true })
 				end
 			end,
 		},

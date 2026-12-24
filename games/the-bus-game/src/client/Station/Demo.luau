@@ -1,6 +1,5 @@
 --!strict
 -- Shows the station: from the road, from the wheel, from the pump, filling, running over, somebody in the little house.
-local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Client = script.Parent.Parent
 local Road = require(Client.Road)

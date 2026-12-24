@@ -85,7 +85,7 @@ end
 function Arms.take(l: any, kid: any): number?
 	local f: any = l.family
 	local class = getmetatable(kid)
-	if not f or not f.hold or not kid.carried or type(class) ~= "table" or not class.__index then
+	if f == nil or f.hold == nil or kid.carried == nil or type(class) ~= "table" or not class.__index then
 		return nil
 	end
 	local how = class.__index
@@ -99,8 +99,8 @@ function Arms.take(l: any, kid: any): number?
 			end
 		end,
 		shift = function(_: any, by: Vector3)
-			if not kid.gone and how.shift then
-				how.shift(kid, by)
+			if not kid.gone and how.shift ~= nil then
+				(how :: any).shift(kid, by)
 			end
 		end,
 		destroy = function()
@@ -119,8 +119,8 @@ function Arms.take(l: any, kid: any): number?
 	a.yaw = look(a.to, from)
 	l:open(true)
 	f.hugging = nil
-	f:hold(kid)
-	l.kit.sound("home_take", kid.root.Position)
+	(f :: any):hold(kid)
+	l.kit.sound("kid_give", kid.root.Position)
 	return LIGHT + 1.5
 end
 
@@ -161,7 +161,7 @@ function Arms.step(l: any, dt: number)
 				end
 				a.yaw = 0
 				l:open(true)
-				l.kit.sound("home_see", l:at(cf(0, 4, 0)).Position)
+				l.kit.sound("places_door_open", l:at(cf(0, 4, 0)).Position)
 			end
 			local p: Vector3 = a.pos
 			a.pos = p:Lerp(MAT, 1 - exp(-dt * 5))
@@ -195,25 +195,25 @@ function Arms.step(l: any, dt: number)
 		local rock = sin((t - ROCK) * 1.9) * 0.16 * ease((t - ROCK) / 0.6)
 		l:stand(f, cf(a.pos) * ang(0, a.yaw + rock, 0))
 	end
-	if at(0.9) and l.small and l.small.walk then
+	if at(0.9) and l.small ~= nil and l.small.walk ~= nil then
 		-- the little one comes to see who it is
-		local s = l.small
+		local s: any = l.small
 		s:walk({ l:at(cf(1.1, 0, 1)).Position }, function()
 			l:stand(s, cf(1.1, 0, 1) * ang(0, -0.9, 0))
 		end)
 	end
 	if at(IN) then
-		f:walk({ l:at(cf(-0.4, 0, -1.2)).Position, l:at(cf(-1.4, 0, -5.4)).Position })
-		if l.small and l.small.walk then
-			l.small:walk({ l:at(cf(0.7, 0, -0.6)).Position, l:at(cf(1.8, 0, -6)).Position })
+		(f :: any):walk({ l:at(cf(-0.4, 0, -1.2)).Position, l:at(cf(-1.4, 0, -5.4)).Position })
+		if l.small ~= nil and l.small.walk ~= nil then
+			(l.small :: any):walk({ l:at(cf(0.7, 0, -0.6)).Position, l:at(cf(1.8, 0, -6)).Position })
 		end
 	end
 	if at(SHUT) then
 		l:open(false)
 	end
 	if at(LIGHT) then
-		local kid = a.kid
-		f:hold(nil)
+		local kid = a.kid;
+		(f :: any):hold(nil)
 		if not kid.gone then
 			a.how.destroy(kid)
 		end
@@ -230,7 +230,7 @@ function Arms.step(l: any, dt: number)
 				a.pane, a.lit = p, 0
 				a.light = l:light((w.at * cf(0, 0, 2.4)).Position, 15, 0)
 				table.remove(l.lamps)
-				l.kit.sound("home_window", p.Position)
+				l.kit.sound("places_cord", p.Position)
 			end
 		end
 	end

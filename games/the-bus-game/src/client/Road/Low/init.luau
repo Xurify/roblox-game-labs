@@ -23,6 +23,7 @@ local Path = require(script.Parent.Path)
 local Types = require(script.Parent.Types)
 local Houses = require(script.Houses)
 local Things = require(script.Things)
+local Solid = require(script.Parent.Parent.Solid)
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
@@ -55,6 +56,8 @@ local wide: { [string]: number } = {}
 local tall: { [string]: Houses.Tall } = {}
 local cobbles: Content?, brick: Content? = nil, nil
 
+-- what people bump into where the bus stands beside it
+local SOLID: { [string]: boolean } = { wall = true, tree = true, lamp = true, bins = true, phone = true, kiln = true }
 local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, behind: number?): MeshPart?
 	if #b.f == 0 then
 		return nil
@@ -71,6 +74,9 @@ local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, beh
 	if part then
 		part.Name = name
 		part:SetAttribute("Behind", behind)
+		if SOLID[name] then
+			Solid.mark(part, b)
+		end
 		kit[name] = part
 	end
 	return part
@@ -757,7 +763,11 @@ local land: Types.Land = {
 		local BRICK: Mesh.BuildOptions = { smooth = 30, material = MATT, uv = 9 }
 		local function build(name: string, h: Houses.Tall)
 			wide[name], tall[name] = h.wide, h
-			Carve.dress(finish(name, h.wall, BRICK), brick)
+			local wall = finish(name, h.wall, BRICK)
+			if wall then
+				Solid.mark(wall, h.wall)
+			end
+			Carve.dress(wall, brick)
 			finish(name .. "Trim", h.b, { smooth = 30, material = MATT })
 			if #h.lit.f > 0 then
 				finish(name .. "Lit", h.lit, NEON)

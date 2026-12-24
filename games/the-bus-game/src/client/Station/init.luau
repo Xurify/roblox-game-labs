@@ -19,6 +19,8 @@ local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Words = require(ReplicatedStorage.Shared.Words)
 local Mesh = require(Client.Kit.Mesh)
 local Craft = require(Client.Places.Kit.Craft)
+local Solid = require(Client.Solid)
+local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 local Rope = require(script.Rope)
 local Shapes = require(script.Shapes)
 
@@ -31,7 +33,14 @@ local GROUND = cf(0, BusPlan.GROUND, 0)
 local WARM = c(255, 196, 124)
 
 -- ---------------------------------------------------------------- the shapes, made once
-type Kept = { parts: { MeshPart }, pieces: { [string]: MeshPart }, triangles: number, count: string, seconds: number }
+type Kept = {
+	parts: { MeshPart },
+	pieces: { [string]: MeshPart },
+	triangles: number,
+	count: string,
+	seconds: number,
+	solid: { { number } },
+}
 local kept: Kept? = nil
 local busy = false
 local function carve(): Kept?
@@ -48,6 +57,9 @@ local function carve(): Kept?
 	local ok, err = pcall(function()
 		local s = Craft.set()
 		Shapes.carve(s)
+		local g = Walls.new({ 9, -50, 62, 46 })
+		s:solid(g, BusPlan.GROUND, Solid.KNEE, Solid.HEAD)
+		Solid.free(g, CFrame.identity, Solid.STATION)
 		local made = s:build("Station")
 		local pieces: { [string]: MeshPart } = {}
 		local function keep(name: string, p: MeshPart?)
@@ -76,6 +88,7 @@ local function carve(): Kept?
 			triangles = made.triangles,
 			count = made.count,
 			seconds = os.clock() - since,
+			solid = g:boxes(),
 		}
 	end)
 	if Mesh.pace == Craft.rest then
@@ -320,6 +333,7 @@ function Station.new(kit: TripTypes.Kit): any
 	self.drip = e
 	self:adapt()
 	self:write(true)
+	Solid.add(m, GROUND, shapes.solid)
 	return self
 end
 
@@ -377,7 +391,7 @@ function Station.loo(self: any, who: boolean | string)
 	else
 		d.to, d.wait = 1, 1.8
 	end
-	self.kit.sound(if self.busy then "station_loo_shut" else "station_loo_open", self:world(self.hinge).Position)
+	self.kit.sound(if self.busy then "places_door_shut" else "places_door_open", self:world(self.hinge).Position)
 end
 function Station.knock(self: any)
 	self.rattle = 1

@@ -8,7 +8,9 @@ get finished parts. Nothing here knows the game.
   s:warp(fn)                    makes what has been carved so far crooked
   s:build("Name") -> { [surface]: MeshPart }  slowly, a few thousandths of a second in each frame
 The surface "inner" is for rooms behind windows: it shines by itself, so a room looks warm in any weather. ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Client = script.Parent.Parent.Parent
+local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 local Mesh = require(Client.Kit.Mesh)
 local Carve = require(Client.Road.Kit.Carve)
 local Green = require(Client.Stops.ShelterGreen)
@@ -230,6 +232,18 @@ local function tone(b: B)
 			r, g, l = r * q, g * q, l * q
 		end
 		b.c[i] = Color3.new(r, g, l)
+	end
+end
+
+-- what people walk through without noticing: the ground, grass, light and air
+local AIR = { turf = true, glow = true, glass = true, inner = true, water = true }
+-- marks on a floor of squares where the carved things stand, between knee and head
+function Craft.solid(self: Set, g: Walls.Walls, floor: number, knee: number, head: number)
+	for key, l in self.list do
+		if not AIR[key] then
+			-- grass is painted with the leaves: only what reaches the hip is a bush
+			g:mark(l[1].p, l[1].f, floor + (if key == "leaf" then 1.9 else knee), floor + head, Craft.rest)
+		end
 	end
 end
 
