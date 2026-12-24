@@ -244,7 +244,7 @@ local function put(s: Radio, line: string, by: string): number
 	local b = s.text.TextBounds
 	local wide = if b.X > 30 then b.X else math.min(MOST, n * 13)
 	local high = if b.Y > 10 then b.Y else math.ceil(n * 13 / MOST) * 28
-	s.wide = left + math.max(wide, 90) + PAD + 6
+	s.wide = left + math.max(wide, 90) + PAD + 18
 	s.high = math.max(PIC + PAD * 2, PAD * 2 + 21 + high)
 	s.frame.Size = UDim2.fromOffset(s.wide, s.high)
 	return n

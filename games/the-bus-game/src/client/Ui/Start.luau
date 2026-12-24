@@ -137,10 +137,10 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		c.Parent = r
 		local left = 28
 		if face then
-			local x = Set.frame(r, "Me", 120, 120, 46, 36, 3)
+			-- on the right, so that all the words begin on one line
+			local x = Set.frame(r, "Me", 120, 120, 298, 36, 3)
 			Move.scale(x, 0.5)
 			face(x)
-			left = 88
 		end
 		Set.text(r, text, 34, Color3.fromHex("FFF1D2"), left + 125, 38, 250, 50, { left = true })
 		Desk.touch(f, 170, y, 340, 76, act, r, { hover = 1.03 })

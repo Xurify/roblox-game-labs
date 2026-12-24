@@ -2172,7 +2172,16 @@ local function dangers(self: Trip, dt: number)
 				say(self, "dng_tap_t" .. self.rng:int(1, 6), "sign")
 			elseif d.id == "fire" then
 				self.mugs, self.filling = { 0, 0 }, { false, false }
-				say(self, "dng_fir_k" .. self.rng:int(1, 3), "sign")
+				-- a kid that is awake smells it first
+				local who: any = nil
+				for id, r in self.riders do
+					if r.want ~= "asleep" and not r.alien and (who == nil or id < who) then
+						who = id
+					end
+				end
+				if who then
+					say(self, "dng_fir_k" .. self.rng:int(1, 3), who)
+				end
 			end
 		end
 	elseif pieces(self, "danger", d) then

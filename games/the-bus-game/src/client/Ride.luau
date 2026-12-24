@@ -2673,7 +2673,7 @@ local function offers(): { [string]: any }
 			elseif fig.frozen then
 				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = 0.25, range = 9 })
 			elseif want == "asleep" and ON.carry then
-				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = if fig.up then 0.2 else 0 })
+				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = if fig.up then 0.4 else 0 })
 			elseif want == "scared" or want == "fight" or want == "asleep" then
 				local icon = if want == "scared" then "sit_comfort" elseif want == "fight" then "break_fight" else "wake"
 				add("kid:" .. id, at, icon, { alt = alt, rim = fig.f.model, near = 0.06 })
@@ -2682,7 +2682,7 @@ local function offers(): { [string]: any }
 				add("candy:" .. id, at, "candy", {
 					alt = alt,
 					rim = fig.f.model,
-					near = 0.07,
+					near = if phase == "stop" then 0 else 0.07, -- at the stop the kid that has to be carried comes first
 					note = "×" .. state.candy .. "  " .. Words.get("grp_" .. what),
 				})
 			else
@@ -3293,7 +3293,17 @@ function Ride.start(deps: any)
 		sound = D.sound,
 		moment = D.moment,
 		say = function(line: string, by: any?, words: any?)
-			if by == "radio" or by == "sign" or by == "lou" or by == "box" or by == nil then
+			-- only Marge and Lou speak over the radio. Everybody else is heard where they are
+			if by == "box" then
+				by = BusPlan.LOST_BOX.Position + v3(0, 3, 0)
+			elseif by == "sign" then
+				local window = dangerInfo and dangerInfo.id == "tapper" and BusPlan.WINDOWS[dangerInfo.n]
+				by = if window
+					then window.at.Position
+					elseif danger and typeof(danger.model) == "Instance" then danger.model :: any
+					else BusPlan.STEP_OUT.Position + v3(0, 5, 0)
+			end
+			if by == "radio" or by == "lou" or by == nil then
 				call(signs, "radio", line, words, by)
 			else
 				call(signs, "bubble", line, by, words)

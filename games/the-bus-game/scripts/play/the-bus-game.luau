@@ -107,12 +107,6 @@ return function(Lab)
 		ask:FireServer("test", t[1], t[2])
 		task.wait(0.6)
 	end
-	-- the same, but in the middle of what the player is doing: { seconds, what, value }
-	for _, t in OPTIONS.later or {} do
-		task.delay(t[1], function()
-			ask:FireServer("test", t[2], t[3])
-		end)
-	end
 	local cam = workspace.CurrentCamera
 	local down = {}
 	local function hold(k, on)
@@ -614,7 +608,7 @@ return function(Lab)
 				Lab.shot(name)
 			end)
 		end
-		if mine(s) and mine(s).curled then
+		if s.phase ~= "over" and mine(s) and mine(s).curled then
 			-- a ball on the floor: hold the button until it stands again, like the sign says
 			local t = Hands.target
 			for _, k in { "W", "A", "S", "D", "G" } do
