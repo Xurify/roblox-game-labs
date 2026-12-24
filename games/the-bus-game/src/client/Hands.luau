@@ -14,8 +14,9 @@ keys, sticks and thumb buttons are InputActions (Roblox's Input Action System): 
   Hands.step(dt)                 once per frame, before the picture ]]
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
-local BusPlan =
-	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared", 20):WaitForChild("BusPlan", 20) :: any) :: any
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared", 20)
+local BusPlan = require(Shared:WaitForChild("BusPlan", 20) :: any) :: any
+local Reach = require(Shared:WaitForChild("Sim", 20):WaitForChild("Reach", 20) :: any) :: any
 
 local Hands = {}
 Hands.FOV = 70
@@ -34,6 +35,8 @@ Hands.shake = 0
 Hands.look = nil :: Vector3? -- turns my head there, whatever I want
 Hands.pad = 0
 Hands.working = false -- a button is held on something
+Hands.doorOpen = true
+Hands.wideDoor = false
 
 export type Spec = {
 	at: Vector3 | () -> Vector3?,
@@ -356,22 +359,9 @@ end
 Hands.pads = pads
 
 -- ---------------------------------------------------------------- every frame
--- nobody reaches through the wall of the bus: from outside to inside only through the open door
-local HALF, LONG = BusPlan.WIDTH / 2, BusPlan.LENGTH / 2
-local function inside(p: Vector3): boolean
-	return math.abs(p.X) < HALF and math.abs(p.Z) < LONG and p.Y > -1 and p.Y < BusPlan.HEIGHT
-end
+-- nobody reaches through the wall, floor, roof or closed door of the bus
 function clear(from: Vector3, to: Vector3): boolean
-	if inside(from) == inside(to) then
-		return true
-	end
-	local d = to - from
-	if math.abs(d.X) < 1e-3 then
-		return false
-	end
-	local t = (HALF - from.X) / d.X
-	local at = from + d * t
-	return t > 0 and t < 1 and math.abs(at.Z - BusPlan.DOOR.Position.Z) < BusPlan.DOOR_WIDTH / 2 + 0.3 and at.Y < 9
+	return Reach.clear(BusPlan, from, to, Hands.doorOpen, Hands.wideDoor)
 end
 Hands.clear = clear
 local turning = 0
@@ -441,7 +431,12 @@ function Hands.step(dt: number)
 			if p then
 				e.at = p
 				local d = p - eye
-				if ((p - feet) * Vector3.new(1, 0.4, 1)).Magnitude < e.spec.range and clear(eye, p) then
+				local bodyFeet = feet - Vector3.new(0, 2.8, 0)
+				if
+					((p - feet) * Vector3.new(1, 0.4, 1)).Magnitude < e.spec.range
+					and clear(eye, p)
+					and Reach.canReach(BusPlan, bodyFeet, p, Hands.doorOpen, Hands.wideDoor)
+				then
 					local s2 = d.Unit:Dot(look) + (if d.Magnitude < 3 then 0.15 else 0)
 					if s2 > 0.72 then
 						s2 += (e.spec.near or 0) + (if e == Hands.target then 0.01 else 0)

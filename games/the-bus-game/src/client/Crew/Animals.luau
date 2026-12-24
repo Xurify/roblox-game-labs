@@ -13,7 +13,7 @@ local Paint = require(client.Road.Kit.Paint)
 local Art = require(client.Bus.Inside.Art)
 
 local Animals = {}
-local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
+local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
 local pi, sin, cos, abs = math.pi, math.sin, math.cos, math.abs
 local C = Art.colour
@@ -457,97 +457,169 @@ function EYE.goat()
 	return b
 end
 
--- a right paw; the left one is its mirror image. Thumb to -Z, palm to -X. `shut` is 0 for an open paw and 1 for one that holds
--- something: then the fingers lie around a bar that runs along Z through Animals.HOLD
-Animals.HOLD = v3(-0.3, -0.52, 0)
+-- a right paw; the left one is its mirror image. Thumb to -Z, palm to -X. `shut` is 0 for a relaxed soft paw and 1 for a
+-- closed grip around a bar/handle running along Z through Animals.HOLD. Soft, plump, storybook shapes: no sharp claws or sticks.
+Animals.HOLD = v3(-0.26, -0.44, 0)
 local PAW: { [string]: (number) -> Mesh.Builder } = {}
-type Finger = { from: Vector3, spread: number, long: number, thick: number }
-local function finger(b: Mesh.Builder, f: Finger, shut: number, col: Color3, tip: Color3?): (Vector3, CFrame)
-	local one, two = 0.16 + shut * 0.95, 0.5 + shut * 1.95
-	local turn = ang(f.spread * (1 - shut * 0.7), 0, 0)
-	local function way(a: number): Vector3
-		return turn * v3(-sin(a), -cos(a), 0)
+type ToeSpec = { from: Vector3, spread: number, long: number, thick: number }
+
+local function toe(b: Mesh.Builder, spec: ToeSpec, shut: number, col: Color3, tip: Color3?, bean: Color3?)
+	-- Relaxed paw curls gently inward (~22 deg); gripping paw wraps into a snug soft C-curve without tangling.
+	local one = 0.24 + shut * 0.56
+	local two = 0.52 + shut * 1.18
+	local turn = ang(spec.spread * (1 - shut * 0.72), 0, 0)
+	local function way(angle: number): Vector3
+		return turn * v3(-sin(angle), -cos(angle), 0)
 	end
-	local a = f.from + way(one) * f.long
-	local e = a + way(two) * f.long * 0.8
-	local r = f.thick
-	b:tube(Mesh.curve({ f.from, a, e }, 4), r, 9, col)
-	b:blob(v3(r * 2.12, r * 2.12, r * 2.12), 2, cf(a), col)
-	b:blob(v3(r * 2.2, r * 2.2, r * 2.15), 2, cf(e), tip or col)
-	return e, turn * ang(0, 0, -two)
+	local mid = spec.from + way(one) * spec.long
+	local tipAt = mid + way(two) * spec.long * 0.76
+	local radius = spec.thick
+	b:tube(Mesh.curve({ spec.from, mid, tipAt }, 4), function(t: number)
+		return radius * (1.04 - 0.14 * t)
+	end, 10, col)
+	b:blob(v3(radius * 2.02, radius * 2.02, radius * 2.02), 2, cf(mid), col)
+	b:blob(v3(radius * 1.94, radius * 1.94, radius * 1.94), 2, cf(tipAt), tip or col)
+	if bean then
+		-- Soft rounded toe-bean cushion on the palm side, never protruding outward
+		local inward = turn * v3(-cos(two), sin(two), 0)
+		b:blob(v3(radius * 0.9, radius * 1.05, radius * 1.05), 1, cf(tipAt + inward * (radius * 0.58)), bean)
+	end
 end
-local function thumb(b: Mesh.Builder, shut: number, r: number, col: Color3, tip: Color3?)
-	local from = v3(-0.05, -0.2, -0.24)
-	local a = from + (v3(-0.06, -0.2, -0.2)):Lerp(v3(-0.24, -0.16, -0.12), shut)
-	local e = a + (v3(-0.08, -0.2, -0.04)):Lerp(v3(-0.16, -0.12, 0.14), shut)
-	b:tube(Mesh.curve({ from, a, e }, 4), r, 9, col)
-	b:blob(v3(r * 2.15, r * 2.15, r * 2.15), 2, cf(e), tip or col)
+
+local function thumb(b: Mesh.Builder, shut: number, radius: number, col: Color3, tip: Color3?, bean: Color3?)
+	local from = v3(-0.06, -0.18, -0.24)
+	local mid = from + (v3(-0.09, -0.14, -0.15)):Lerp(v3(-0.18, -0.12, -0.09), shut)
+	local tipAt = mid + (v3(-0.08, -0.13, -0.05)):Lerp(v3(-0.11, -0.11, 0.12), shut)
+	b:tube(Mesh.curve({ from, mid, tipAt }, 4), function(t: number)
+		return radius * (1.06 - 0.14 * t)
+	end, 10, col)
+	b:blob(v3(radius * 1.95, radius * 1.95, radius * 1.95), 2, cf(tipAt), tip or col)
+	if bean then
+		b:blob(
+			v3(radius * 0.85, radius * 0.95, radius * 0.95),
+			1,
+			cf(tipAt + v3(-radius * 0.35, -radius * 0.25, radius * 0.35)),
+			bean
+		)
+	end
 end
-local function paw(b: Mesh.Builder, shut: number, col: Color3, o: any)
-	b:blob(o.palm or v3(0.44, 0.66, 0.68), 2, cf(0, -0.2, 0), col)
+
+local function softPaw(b: Mesh.Builder, shut: number, col: Color3, options: any)
+	-- Seamless plump wrist collar tucked inside the raincoat cuff (y up to +0.28) -> zero hollow cuff gap!
+	b:blob(v3(0.58, 0.5, 0.6), 2, cf(0, 0.04, 0), col)
+	-- Cushiony storybook mitten palm
+	b:blob(options.palm or v3(0.5, 0.58, 0.68), 3, cf(-0.02, -0.22, 0), col)
+	-- Soft knuckle ridge blending palm cleanly into toes
+	b:blob(v3(0.42, 0.28, 0.62), 2, cf(-0.05, -0.4, 0), col)
+	local long = options.long or 0.165
+	local thick = options.thick or 0.132
+	local spread = options.spread or 0.11
 	for i = -1, 1 do
-		local e, turn = finger(b, {
-			from = v3(-0.02, -0.42 + abs(i) * 0.05, i * 0.205),
-			spread = i * -(o.spread or 0.12),
-			long = (o.long or 0.24) * (if i == 0 then 1.08 else 0.97),
-			thick = o.thick or 0.118,
-		}, shut, col, o.tip)
-		if o.claw then
-			b:lathe(
-				{ v2(0.05, 0), v2(0.034, -0.08), v2(0, -0.14) },
-				6,
-				cf(e) * turn * cf(0.02, -(o.thick or 0.118) * 0.75, 0),
-				o.claw
-			)
+		toe(b, {
+			from = v3(-0.04, -0.4 + abs(i) * 0.04, i * 0.195),
+			spread = i * -spread,
+			long = long * (if i == 0 then 1.08 else 0.94),
+			thick = thick * (if i == 0 then 1.03 else 0.96),
+		}, shut, col, options.tip, options.bean)
+	end
+	if options.web then
+		-- Soft webbing cushions between toad toe bases
+		for _, zMid in { -0.095, 0.095 } do
+			b:blob(v3(0.16, 0.24, 0.18), 2, cf(-0.1, -0.48, zMid) * ang(0, 0, -0.35 - shut * 0.45), options.web)
 		end
 	end
-	thumb(b, shut, (o.thick or 0.118) * 1.04, col, o.tip)
-	if o.pad then
-		b:blob(v3(0.1, 0.32, 0.4), 2, cf(-0.2, -0.22, 0.03), o.pad)
+	thumb(b, shut, thick * 1.02, col, options.tip, options.bean)
+	if options.pad then
+		b:blob(v3(0.14, 0.32, 0.4), 2, cf(-0.22, -0.23, 0.02), options.pad)
 	end
 end
+
 function PAW.bear(shut)
 	local b = Mesh.new()
-	paw(b, shut, Animals.SPEC.bear.fur, { pad = ROSE, claw = c(240, 222, 190), thick = 0.126 })
+	local furColor = Animals.SPEC.bear.fur
+	local softPad = ROSE:Lerp(c(236, 196, 146), 0.28)
+	softPaw(b, shut, furColor, {
+		pad = softPad,
+		bean = softPad,
+		thick = 0.138,
+		long = 0.16,
+		spread = 0.09,
+	})
 	return b
 end
+
 function PAW.badger(shut)
 	local b = Mesh.new()
-	paw(b, shut, c(66, 58, 66), { pad = c(196, 150, 140), claw = c(246, 234, 210) })
+	local furColor = c(68, 62, 72)
+	local softPad = c(206, 158, 148)
+	softPaw(b, shut, furColor, {
+		pad = softPad,
+		bean = softPad,
+		tip = c(96, 90, 102),
+		thick = 0.132,
+		long = 0.16,
+		spread = 0.1,
+	})
 	return b
 end
+
 function PAW.goose(shut)
-	-- three broad feathers and one as a thumb
+	-- Cozy plush feathered wing-mitten: soft overlapping broad rounded feathers, warm dove-grey tips
 	local b = Mesh.new()
-	local white, grey = Animals.SPEC.goose.fur, c(206, 210, 220)
-	paw(b, shut, white, { tip = white:Lerp(grey, 0.7), spread = 0.16, long = 0.27, thick = 0.112 })
+	local white, dove = Animals.SPEC.goose.fur, c(216, 220, 228)
+	b:blob(v3(0.58, 0.5, 0.6), 2, cf(0, 0.04, 0), white)
+	b:blob(v3(0.46, 0.58, 0.72), 3, cf(-0.02, -0.23, 0), white)
+	b:blob(v3(0.38, 0.32, 0.66), 2, cf(-0.05, -0.4, 0), white)
+	for i = -1, 1 do
+		toe(b, {
+			from = v3(-0.03, -0.39 + abs(i) * 0.04, i * 0.185),
+			spread = i * -0.07,
+			long = (if i == 0 then 0.2 else 0.175),
+			thick = 0.136,
+		}, shut, white, white:Lerp(dove, 0.55), nil)
+	end
+	thumb(b, shut, 0.128, white, white:Lerp(dove, 0.45), nil)
 	return b
 end
+
 function PAW.toad(shut)
-	-- round fingertips, a little lighter than the rest
+	-- Cute plump leaf-green amphibious paw with warm cream belly pad & soft rounded cushion tips (never skinny celery sticks!)
 	local b = Mesh.new()
 	local skin = Animals.SPEC.toad.fur
-	paw(b, shut, skin, { tip = c(232, 220, 150):Lerp(skin, 0.45), spread = 0.2, long = 0.25, thick = 0.106 })
+	local cream = c(236, 226, 166)
+	softPaw(b, shut, skin, {
+		palm = v3(0.52, 0.56, 0.7),
+		pad = cream:Lerp(skin, 0.25),
+		tip = cream:Lerp(skin, 0.35),
+		bean = cream:Lerp(skin, 0.18),
+		web = skin:Lerp(cream, 0.25),
+		spread = 0.14,
+		long = 0.165,
+		thick = 0.13,
+	})
 	return b
 end
+
 function PAW.goat(shut)
-	-- two halves of a hoof that close like a pair of tongs
+	-- Soft cream-woolly wrist & hand ending in two plump rounded warm-caramel cushioned cloven toes
 	local b = Mesh.new()
-	local coat, hoof = Animals.SPEC.goat.fur, c(86, 62, 56)
-	b:blob(v3(0.46, 0.54, 0.54), 2, cf(0, -0.14, 0), coat)
-	for i = 0, 6 do
-		local a = i / 7 * 2 * pi
-		b:blob(v3(0.18, 0.3, 0.18), 1, cf(cos(a) * 0.17, -0.3, sin(a) * 0.19), coat)
+	local coatColor, hoof = Animals.SPEC.goat.fur, c(116, 86, 72)
+	b:blob(v3(0.58, 0.5, 0.6), 2, cf(0, 0.04, 0), coatColor)
+	b:blob(v3(0.5, 0.52, 0.62), 3, cf(-0.02, -0.2, 0), coatColor)
+	-- Cozy woolly wrist ruff
+	for i = 0, 7 do
+		local a = i / 8 * 2 * pi
+		b:blob(v3(0.22, 0.26, 0.22), 2, cf(cos(a) * 0.2, -0.26, sin(a) * 0.22), coatColor)
 	end
 	for _, k in { -1, 1 } do
-		finger(b, {
-			from = v3(0, -0.36, k * 0.15),
-			spread = k * -0.1,
-			long = 0.25,
-			thick = 0.145,
-		}, shut, hoof, nil)
+		toe(b, {
+			from = v3(-0.03, -0.37, k * 0.145),
+			spread = k * -0.06,
+			long = 0.185,
+			thick = 0.152,
+		}, shut, hoof, hoof:Lerp(c(144, 112, 92), 0.3), nil)
 	end
-	thumb(b, shut, 0.125, hoof, nil)
+	thumb(b, shut, 0.128, hoof, hoof:Lerp(c(144, 112, 92), 0.3), nil)
 	return b
 end
 
@@ -600,9 +672,9 @@ function Animals.get(name: string): Set
 	local hair = fur()
 	local spec = Animals.SPEC[name]
 	local function dressed(p: MeshPart?): MeshPart?
-		-- a toad has no hair: its skin is smooth and a little wet
+		-- a toad has no hair: its skin is smooth and softly satin, never harsh plastic glare
 		if name == "toad" and p then
-			p.Reflectance = 0.05
+			p.Reflectance = 0.015
 			return p
 		end
 		return Carve.dress(p, hair)
