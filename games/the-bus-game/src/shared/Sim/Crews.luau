@@ -408,6 +408,13 @@ function Bot.tasks(self: Bot): { Task }
 				toDoor(self, trip)
 			end)
 		elseif r and r.frozen then
+			if (r :: any).iced then
+				add("ice" .. id, bus.IN, 100, function()
+					Bot.go(self, bus.IN, 3)
+					Bot.act(self, "use", "toss")
+				end)
+				return list
+			end
 			add("frozen" .. id, trip.rackAt, 100, function()
 				Bot.go(self, trip.rackAt, 4)
 				Bot.act(self, "use", "heat")

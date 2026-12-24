@@ -79,8 +79,14 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		if state.waiting ~= nil then
 			left = if type(state.waiting) == "table" then #state.waiting else state.waiting
 		end
+		-- whoever stands there with a card is out of the queue, but not on the bus
+		local first = 2
+		for n, c in state.spots or {} do
+			left += 1
+			first = if n == 1 then c.spot or first else first
+		end
 		if left > 0 then
-			add("job_let_on", P.CARD_SPOTS[2])
+			add("job_let_on", P.CARD_SPOTS[first])
 		elseif not state.driver then
 			if me.inside then
 				add("job_drive_off", P.DRIVER.Position)

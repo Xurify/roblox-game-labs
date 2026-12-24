@@ -42,11 +42,13 @@ end
 
 local files = fs.readDir("tests")
 table.sort(files)
+local specs = 0
 for _, file in files do
 	if string.match(file, "%.spec%.luau$") then
 		t.current = file
-		if ctx.part > 0 and not string.match(file, "^slow") then
-			continue -- the quick ones run once
+		specs += 1
+		if specs % ctx.parts ~= ctx.part and not string.match(file, "^slow") then
+			continue -- each file runs in one part only
 		end
 		local path = "./" .. string.gsub(file, "%.luau$", "")
 		local ok, spec = pcall(require, path)

@@ -12,7 +12,7 @@ local sin, cos, clamp, abs = math.sin, math.cos, math.clamp, math.abs
 local Duckling = { kind = "duckling", voice = "duckling" }
 
 local EYES: Shape.Eyes =
-	{ x = 0.37, y = 0.7, z = -0.5, size = v3(0.4, 0.51, 0.26), turn = 0.46, iris = 0.86, tip = 0.06 }
+	{ x = 0.4, y = 0.68, z = -0.5, size = v3(0.27, 0.34, 0.2), turn = 0.46, iris = 0.86, tip = 0.06 }
 Duckling.EYES = EYES
 do
 	local bumps: { Shape.Bump } = {}

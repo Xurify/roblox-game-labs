@@ -7,6 +7,7 @@ The thing itself gets a warm rim when we know which thing it is, else a little w
 local UserInputService = game:GetService("UserInputService")
 
 local Goods = require(script.Parent.Goods)
+local Cap = require(script.Parent.Cap)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 
@@ -84,29 +85,7 @@ local function one(parent: Instance): One
 	shine.ZIndex = 3
 	shine.Parent = frame
 	local glint = Goods.image(shine, "glint", 0, 33, Vector2.new(54, 60))
-	local tag = Instance.new("Frame")
-	tag.Name = "Key"
-	tag.AnchorPoint = Vector2.new(0.5, 0.5)
-	tag.BackgroundTransparency = 1
-	tag.Position = UDim2.fromOffset(90, 92 + 72)
-	tag.Size = UDim2.fromOffset(56, 92)
-	Move.scale(tag, 1.22)
-	tag.ZIndex = 4
-	tag.Parent = frame
-	local metal = Goods.image(tag, "key", 28, 46 + 18)
-	metal.ZIndex = 1
-	local letter = Instance.new("TextLabel")
-	letter.Name = "Letter"
-	letter.BackgroundTransparency = 1
-	letter.AnchorPoint = Vector2.new(0.5, 0.5)
-	letter.Position = UDim2.fromOffset(28, 46 + 21)
-	letter.Size = UDim2.fromOffset(40, 30)
-	letter.FontFace = Look.CALM
-	letter.TextSize = 26
-	letter.TextColor3 = Color3.fromHex("43240F")
-	letter.Text = "E"
-	letter.ZIndex = 2
-	letter.Parent = tag
+	local tag, letter = Cap.new(frame, "E", 94, 92 + 72, 44)
 	local tap = Instance.new("TextButton")
 	tap.Name = "Use"
 	tap.AnchorPoint = Vector2.new(0.5, 0.5)

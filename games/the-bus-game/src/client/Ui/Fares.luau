@@ -6,6 +6,7 @@
 local UserInputService = game:GetService("UserInputService")
 
 local Goods = require(script.Parent.Goods)
+local Cap = require(script.Parent.Cap)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 
@@ -68,29 +69,7 @@ local function build(parent: Instance, side: number): One
 	end
 	local pin = Goods.image(frame, "pin", 131, 132 + 14)
 	pin.ZIndex = 4
-	local tag = Instance.new("Frame")
-	tag.Name = "Key"
-	tag.AnchorPoint = Vector2.new(0.5, 0.5)
-	tag.Position = UDim2.fromOffset(if side < 0 then 44 else 216, 132 + 104)
-	tag.Size = UDim2.fromOffset(56, 60)
-	tag.BackgroundTransparency = 1
-	tag.Rotation = side * 8
-	tag.ZIndex = 5
-	tag.Parent = frame
-	Move.scale(tag, 1.45)
-	Goods.image(tag, "key", 28, 30).ZIndex = 1
-	local letter = Instance.new("TextLabel")
-	letter.Name = "Letter"
-	letter.BackgroundTransparency = 1
-	letter.AnchorPoint = Vector2.new(0.5, 0.5)
-	letter.Position = UDim2.fromOffset(28, 33)
-	letter.Size = UDim2.fromOffset(40, 30)
-	letter.FontFace = Look.CALM
-	letter.TextSize = 26
-	letter.TextColor3 = Color3.fromHex("43240F")
-	letter.Text = if side < 0 then "A" else "D"
-	letter.ZIndex = 2
-	letter.Parent = tag
+	local tag, letter = Cap.new(frame, if side < 0 then "A" else "D", if side < 0 then 44 else 216, 132 + 104, 52)
 	local press = Instance.new("TextButton")
 	press.Name = "Go"
 	press.Position = UDim2.fromOffset(0, 126)

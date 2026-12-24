@@ -187,6 +187,8 @@ Tune.LOO = 9
 
 Tune.FROZEN_FROM = 3 -- from this trip on one kid may get stiff with cold in the wave
 Tune.FROZEN = 0.5 -- ... in so many waves
+Tune.ICE_CHILL = 0.008 -- how fast the mood sinks beside a block of ice, per second
+Tune.ICE_FINE = 15 -- coins, when the boss sees one
 Tune.FROZEN_TIME = 25 -- seconds to the heater
 Tune.TAP_SONG = 9 -- a Tapper who is a friend taps the song for so long
 

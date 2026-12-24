@@ -116,6 +116,27 @@ return function(H: any): any
 			end
 			return
 		end
+		-- a kid that is one block of ice: he sees that at once, whatever is on his list
+		if not b.iced and since > 3 then
+			for _, r in self.riders do
+				if r.iced and not r.arms then
+					b.iced = true
+					b.crosses += 1
+					local fine = math.min(self.tune.ICE_FINE, self.coins)
+					self.coins -= fine
+					H.tell(self, "boss", {
+						step = "check",
+						what = "ice",
+						ok = false,
+						at = H.seatAt(self, r.seat),
+						to = b.at,
+						fine = fine,
+					})
+					H.say(self, "boss_ice_" .. self.rng:int(1, 3), "boss")
+					break
+				end
+			end
+		end
 		local what = ORDER[b.next]
 		if b.next <= 3 and since > 4 + (b.next - 1) * 5 then
 			-- three of the four things, another one left out every time

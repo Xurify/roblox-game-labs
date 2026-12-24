@@ -7,7 +7,6 @@
   Set.place(by) -> Vector3?                where a figure, a model, a CFrame or a Vector3 is: its foot
   Set.top(by) -> number                    how high its head is above that foot
   Set.hang(name, size, o?) -> gui, anchor  a BillboardGui that belongs to no part. Move anchor.WorldPosition
-  Set.key(parent, letter, x, y) -> Frame   the small brass tag with a key
   Set.kid(parent, kid or kind, x, y, size, o?) -> Frame   portrait with cap and the ribbon of its home ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -181,14 +180,6 @@ function Set.hang(name: string, size: UDim2, o: Hang?): (BillboardGui, Attachmen
 	g.Adornee = anchor
 	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui", 20)
 	return g, anchor
-end
-
-function Set.key(parent: Instance, letter: string, x: number, y: number, z: number?): Frame
-	local tag = Set.frame(parent, "Key", 56, 60, x, y, z or 8)
-	tag.Rotation = 8
-	Set.image(tag, "key", 28, 30, 1)
-	Set.text(tag, letter, 26, Color3.fromHex("43240F"), 28, 33, 40, 30, { font = Look.CALM, z = 2, scaled = false })
-	return tag
 end
 
 -- colour of a home, as in Town

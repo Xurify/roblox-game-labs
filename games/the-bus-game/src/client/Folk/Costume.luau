@@ -426,7 +426,7 @@ function Costume.wrap(kid: any): any
 		push(bumps)
 	end
 	local k = Shape.skull(v3(RX, 0.78, RZ) * 2, cf(0, 0.6, 0), bumps)
-	local size = v3(0.4, 0.46, 0.22)
+	local size = v3(0.29, 0.35, 0.2)
 	local x, y = 0.34, 0.66
 	local e: Shape.Eyes = {
 		x = x,

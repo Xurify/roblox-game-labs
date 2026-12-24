@@ -14,7 +14,7 @@ local sin, cos, pi, clamp, abs = math.sin, math.cos, math.pi, math.clamp, math.a
 local Moth = { kind = "moth", voice = "moth" }
 
 local EYES: Shape.Eyes =
-	{ x = 0.375, y = 0.57, z = -0.47, size = v3(0.48, 0.58, 0.27), turn = 0.46, iris = 0.9, tip = 0.05 }
+	{ x = 0.39, y = 0.55, z = -0.47, size = v3(0.28, 0.34, 0.2), turn = 0.46, iris = 0.9, tip = 0.05 }
 Moth.EYES = EYES
 do
 	local bumps: { Shape.Bump } = {}

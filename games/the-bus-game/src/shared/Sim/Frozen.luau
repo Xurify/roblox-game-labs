@@ -1,6 +1,7 @@
 --!strict
 --[[ Frozen: in some storm waves one kid gets stiff with cold (docs/what-connects.md, number 2). Carry it to the heater under the
-drying rack within 25 seconds. Too late: it sneezes until it gets off, and the two next to it catch it. Nobody is hurt.
+drying rack within 25 seconds. Too late: it is one block of ice, chills everybody beside it, does not get off anywhere, and if the
+boss sees it that costs coins. Throw it out of the door: it slides away, thaws and walks home by itself. Nobody is paid for it.
 A piece of Sim/Trip: H is what Trip lends it. ]]
 
 return function(H: any): any
@@ -50,22 +51,20 @@ return function(H: any): any
 		end)
 	end
 	local function late(self: any, r: any)
-		r.frozen = nil
-		r.sneezes, r.sneezeAt = true, self.t + 6
-		r.mood = math.max(0, r.mood - 0.2)
-		if r.want == "frozen" then
-			H.want(self, r, nil)
-		end
+		r.frozen, r.iced, r.mood = 0, true, 0
+		self.stats.iced = (self.stats.iced or 0) + 1
 		local caught = {}
 		for _, o in beside(self, r) do
-			if #caught < 2 then
+			if #caught < 2 and not o.iced then
 				o.sneezes, o.sneezeAt = true, self.t + 6 + self.rng:next() * 6
 				o.mood = math.max(0, o.mood - 0.1)
 				table.insert(caught, o.rider.id)
 			end
 		end
 		H.tell(self, "thaw", { id = r.rider.id, late = true, caught = caught })
-		H.say(self, "frz_late_" .. self.rng:int(1, 4), r.rider.id)
+		if #caught > 0 then
+			H.say(self, "frz_late_" .. self.rng:int(1, 4), caught[1])
+		end
 	end
 	function Frozen.step(self: any, dt: number)
 		if self.phase == "road" and self.freezeAt and self.dist > self.freezeAt then
@@ -73,7 +72,12 @@ return function(H: any): any
 			freeze(self)
 		end
 		for id, r in self.riders do
-			if r.frozen then
+			if r.iced then
+				r.up = nil
+				for _, o in beside(self, r) do
+					o.mood = math.max(0, o.mood - self.tune.ICE_CHILL * dt)
+				end
+			elseif r.frozen then
 				if r.up and not r.arms then
 					-- its stop is here: its mother has a blanket
 					r.frozen = nil
@@ -98,12 +102,29 @@ return function(H: any): any
 			end
 		end
 	end
+	-- out of the door with it
+	function Frozen.toss(self: any, m: any, r: any)
+		m.did = self.t
+		H.carry(self, m, nil)
+		r.arms = nil
+		H.out(self, r)
+		table.insert(self.missed, r.rider.kid)
+		H.tell(self, "toss", { id = r.rider.id, by = m.user, at = m.at, inside = m.inside })
+	end
 	function Frozen.use(self: any, m: any, kind: string): boolean?
-		if kind ~= "heat" then
+		if kind ~= "heat" and kind ~= "toss" then
 			return nil
 		end
 		local r = m.item == "kid" and self.riders[m.itemId]
-		if not r or not r.frozen or not H.near(self, m, self.rackAt, 7) then
+		if kind == "toss" then
+			if not r or not r.iced or m.inside and not H.near(self, m, self.bus.IN, 5) then
+				H.tell(self, "no", { job = "toss" }, m.user)
+				return true
+			end
+			Frozen.toss(self, m, r)
+			return true
+		end
+		if not r or r.iced or not r.frozen or not H.near(self, m, self.rackAt, 7) then
 			H.tell(self, "no", { job = "heat" }, m.user)
 			return true
 		end
@@ -126,7 +147,7 @@ return function(H: any): any
 		for _, s in state.riders do
 			local r = self.riders[s.rider.id]
 			if r then
-				s.frozen, s.sneezes = r.frozen, r.sneezes
+				s.frozen, s.sneezes, s.iced = r.frozen, r.sneezes, r.iced
 			end
 		end
 	end

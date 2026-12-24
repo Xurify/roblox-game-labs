@@ -4,7 +4,7 @@
 local UserInputService = game:GetService("UserInputService")
 
 local Goods = require(script.Parent.Goods)
-local Look = require(script.Parent.Look)
+local Cap = require(script.Parent.Cap)
 local Move = require(script.Parent.Move)
 
 local Rope = {}
@@ -71,29 +71,7 @@ function Rope.build(parent: Instance, act: () -> ())
 	Move.scale(knob, 1)
 	Goods.image(knob, "round", 64, 67).ZIndex = 1
 	Goods.image(knob, "do_cord", 64, 64, Vector2.new(74, 74)).ZIndex = 2
-	tag = Instance.new("Frame")
-	tag.Name = "Key"
-	tag.AnchorPoint = Vector2.new(0.5, 0.5)
-	tag.Position = UDim2.fromOffset(108, 106)
-	tag.Size = UDim2.fromOffset(56, 60)
-	tag.Rotation = 8
-	tag.BackgroundTransparency = 1
-	tag.ZIndex = 3
-	tag.Parent = knob
-	Move.scale(tag, 1.2)
-	Goods.image(tag, "key", 28, 30).ZIndex = 1
-	letter = Instance.new("TextLabel")
-	letter.Name = "Letter"
-	letter.BackgroundTransparency = 1
-	letter.AnchorPoint = Vector2.new(0.5, 0.5)
-	letter.Position = UDim2.fromOffset(28, 33)
-	letter.Size = UDim2.fromOffset(40, 30)
-	letter.FontFace = Look.CALM
-	letter.TextSize = 26
-	letter.TextColor3 = Color3.fromHex("43240F")
-	letter.Text = "Q"
-	letter.ZIndex = 2
-	letter.Parent = tag
+	tag, letter = Cap.new(knob, "Q", 110, 108, 42)
 	local tap = Instance.new("TextButton")
 	tap.Name = "Pull"
 	tap.AnchorPoint = Vector2.new(0.5, 0.5)

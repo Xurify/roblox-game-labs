@@ -5,7 +5,6 @@ got on, the best night. Its stub says Again: press, it tears off.
   Ticket.hide()                          at once, unless it is already falling
   Ticket.press()                         what E does ]]
 local TextService = game:GetService("TextService")
-local UserInputService = game:GetService("UserInputService")
 
 local Canvas = require(script.Parent.Canvas)
 local Goods = require(script.Parent.Goods)
@@ -388,24 +387,6 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 	word(text, "Shade", "Again", Look.BIG, 62, Color3.new(0, 0, 0), W / 2 + 2, Shelf.STUB.Y / 2 + 7, 300, 1).TextTransparency =
 		0.72
 	word(text, "Word", "Again", Look.BIG, 62, Look.CREAM, W / 2, Shelf.STUB.Y / 2 + 3, 300, 2)
-	local input = UserInputService.PreferredInput
-	if input ~= Enum.PreferredInput.Touch then
-		local tag = group(press, "Key", W - 58, Shelf.STUB.Y / 2 + 4, 56, 60, 3)
-		Goods.image(tag, "key", 28, 30)
-		word(
-			tag,
-			"Letter",
-			if input == Enum.PreferredInput.Gamepad then "A" else "E",
-			Look.CALM,
-			25,
-			hex("4A2A16"),
-			28,
-			33,
-			40,
-			2
-		)
-		tag.Rotation = 5
-	end
 
 	-- ------------------------------------------------------------ hanging
 	local sway = Move.spring(0, 5.2, 0.09)

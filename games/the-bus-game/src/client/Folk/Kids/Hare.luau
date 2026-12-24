@@ -11,7 +11,7 @@ local hex, v3, cf, ang = Shape.hex, Vector3.new, CFrame.new, CFrame.Angles
 local Hare = { kind = "hare", voice = "hare" }
 
 local EYES: Shape.Eyes =
-	{ x = 0.375, y = 0.575, z = -0.54, size = v3(0.42, 0.53, 0.26), turn = 0.4, iris = 0.84, tip = 0.04 }
+	{ x = 0.4, y = 0.54, z = -0.54, size = v3(0.29, 0.36, 0.2), turn = 0.4, iris = 0.84, tip = 0.04 }
 local FUR = {
 	{ fur = hex("B98A5E"), pale = hex("FBEBD0"), inner = hex("F0A298"), eye = hex("7A4A22") },
 	{ fur = hex("A7A0A3"), pale = hex("FFF6EC"), inner = hex("F2AEB0"), eye = hex("4F5E7D") },
@@ -161,10 +161,11 @@ function Hare.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 				c.fur:Lerp(c.pale, 0.5)
 			)
 		end
-		for w = -1, 1 do
-			local from = v3(s * 0.2, 0.4 + w * 0.045, (Shape.front(k, s * 0.2, 0.4 + w * 0.045)))
+		-- two on each side, below the eyes: never across them
+		for w = -1, 0 do
+			local from = v3(s * 0.2, 0.34 + w * 0.05, (Shape.front(k, s * 0.2, 0.34 + w * 0.05)))
 			b:tube(
-				{ from, from + v3(s * 0.24, 0.03 + w * 0.05, 0.02), from + v3(s * 0.44, w * 0.09, 0.09) },
+				{ from, from + v3(s * 0.24, -0.01 + w * 0.04, 0.02), from + v3(s * 0.42, -0.05 + w * 0.08, 0.09) },
 				0.008,
 				4,
 				c.pale
@@ -327,7 +328,7 @@ function Hare.jobs(look: number): { [string]: Shape.Job }
 		},
 	}
 end
-Hare.mouths = Shape.mouths(0.3, true, nil, nil, {
+Hare.mouths = Shape.mouths(0.3, false, nil, nil, {
 	skull = Hare.SKULL,
 	at = Hare.rig.mouth,
 	tip = Hare.rig.mouthTip,

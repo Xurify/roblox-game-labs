@@ -21,7 +21,7 @@ local TWEED, OX, ROSE, GOLD = hex("2F6E74"), hex("8E2F42"), hex("DE8C84"), hex("
 local NAVY = hex("2B3654")
 
 local HEAD: { Shape.Bump } = {}
-local E: Shape.Eyes = { x = 0.33, y = 1.0, z = -0.58, size = v3(0.43, 0.41, 0.26), turn = 0.24, iris = 0.9, tip = 0 }
+local E: Shape.Eyes = { x = 0.33, y = 1.0, z = -0.58, size = v3(0.33, 0.39, 0.22), turn = 0.24, iris = 0.9, tip = 0 }
 
 do
 	table.insert(HEAD, Shape.bump(0, -0.3, -0.95, 0.4, 0.075)) -- the long muzzle
@@ -312,7 +312,7 @@ local function glasses(): BasePart?
 		local wing = max(0, c) ^ 3 * max(0, q + 0.35)
 		return cf(s * E.x, y, E.z)
 			* ang(0, -s * E.turn, 0)
-			* v3(s * (0.285 * c + 0.1 * wing), 0.245 * q + 0.17 * wing, -0.235 + 0.05 * max(0, c) ^ 2)
+			* v3(s * (0.29 * c + 0.05 * wing), 0.275 * q + 0.08 * wing, -0.235 + 0.05 * max(0, c) ^ 2)
 	end
 	for s = -1, 1, 2 do
 		local line = {}
@@ -568,7 +568,7 @@ end
 
 local rig = Big.rig({
 	hip = 1.86,
-	neck = v3(0, 1.88, -0.02),
+	neck = v3(0, 1.64, -0.04), -- the chin sits just above the bow: a long neck made her a woman with a dog's head
 	shoulder = v3(0.62, 1.5, -0.02),
 	arm = 0.8,
 	foreLong = 0.8,
@@ -609,7 +609,8 @@ local rig = Big.rig({
 })
 
 local ON: Shape.On = { skull = SKULL, at = v3(0, 0.415, -0.945), high = 0.72, line = 0.58 }
-local MOUTHS = Shape.mouths(0.38, false, hex("7A2B3A"), OX:Lerp(ROSE, 0.25), ON)
+local LIPS = hex("5B3230") -- no lipstick
+local MOUTHS = Shape.mouths(0.38, false, hex("7A2B3A"), LIPS, ON)
 MOUTHS.smirk = function()
 	local b = Mesh.new()
 	local p = {}
@@ -620,7 +621,7 @@ MOUTHS.smirk = function()
 	end
 	b:tube(p, function(t)
 		return 0.012 + 0.016 * sin(t * pi)
-	end, 6, OX:Lerp(ROSE, 0.25))
+	end, 6, LIPS)
 	Shape.lip(b, ON, -0.03)
 	Shape.lay(b, ON)
 	return Shape.shine(b, "Mouth", 0)
@@ -648,8 +649,6 @@ local marge = {
 	extra = function(self: any, P: any, _: number)
 		local t: number = self.t
 		-- tired lids, one hip out, the mug at her shoulder
-		local surprised = self.surprise > 0
-		P.shut = if surprised then P.shut else max(P.shut, 0.2)
 		P.still = false
 		local way = if (t * 0.07 + self.n * 0.3) % 1 < 0.5 then 1 else -1
 		self.lean2 = (self.lean2 or 0) + (way - (self.lean2 or 0)) * 0.02
@@ -721,22 +720,22 @@ local marge = {
 				return ear(1, true)
 			end),
 			eyes = job("eyes", function()
-				return Shape.whites(E, hex("FFF8EC"))
+				return Shape.whites(E)
 			end),
 			iris = job("iris", function()
 				return Shape.iris(E, hex("A9702F"))
 			end),
 			lid = job("lid", function()
-				return Shape.lid(E, lid, nil, hex("93607C"))
+				return Shape.lid(E, lid)
 			end),
 			nap = job("nap", function()
-				return Shape.joy(E, lid:Lerp(hex("93607C"), 0.55), true)
+				return Shape.joy(E, lid, true)
 			end),
 			lidL = job("lashL", function()
-				return Shape.lashes(E, -1, 4, 0.13)
+				return Shape.lashes(E, -1, 2, 0.09)
 			end),
 			lidR = job("lashR", function()
-				return Shape.lashes(E, 1, 4, 0.13)
+				return Shape.lashes(E, 1, 2, 0.09)
 			end),
 			brow = job("brow", function()
 				return Shape.brow(0.36, 0.034, SADDLE:Lerp(SILVER, 0.35))
