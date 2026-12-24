@@ -127,8 +127,8 @@ function Sense.hush()
 	shown = nil
 	guide.k.to = 0
 end
-function Sense.urgent(state: any, now: number)
-	local list = Guide.urgent(state, now, BusPlan)
+function Sense.urgent(state: any, now: number, user: number, loose: boolean?)
+	local list = Guide.urgent(state, now, BusPlan, user, loose)
 	for i, a in alarms do
 		local x = list[i]
 		if x then

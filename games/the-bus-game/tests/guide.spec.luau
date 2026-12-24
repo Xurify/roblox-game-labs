@@ -62,5 +62,6 @@ return function(t)
 		t.eq(b[1].id, "urg_friend_down")
 		t.ok(b[1].k < 0.4 and b[1].k > 0, "eight of eleven seconds are gone")
 		t.eq(#Guide.urgent(state("road"), 110, P), 0)
+		t.eq(#Guide.urgent(state("road"), 110, P, 1, true), 1)
 	end)
 end

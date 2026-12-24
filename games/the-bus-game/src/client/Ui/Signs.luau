@@ -465,7 +465,7 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 				else
 					Sense.guide(state, if plan then (plan :: any)() else nil, id)
 				end
-				Sense.urgent(state, workspace:GetServerTimeNow())
+				Sense.urgent(state, workspace:GetServerTimeNow(), id, os.clock() < chase)
 			end
 			Sense.purse(if state.phase == "workshop" and playing then state.coins else nil)
 		end

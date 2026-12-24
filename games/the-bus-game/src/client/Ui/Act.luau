@@ -243,6 +243,8 @@ local function move(s: Sign, dt: number, on: boolean, cam: Camera, f: number)
 	end
 	local at = s.at
 	if not at then
+		-- nothing may be left hanging in the air
+		s.frame.Visible, s.string.Visible, s.hook.Visible = false, false, false
 		return
 	end
 	local v = cam.ViewportSize
@@ -347,7 +349,7 @@ function Act.step(dt: number, t: Target?, one: string?, two: string?)
 			p = pairs_[now]
 			for _, s in p do
 				s.k.x, s.k.v, s.key = 0, 0, key
-				s.frame.Visible = false
+				s.frame.Visible, s.string.Visible, s.hook.Visible = false, false, false
 				s.next, s.flip = nil, 1
 			end
 			dress(p[1], t.icon)

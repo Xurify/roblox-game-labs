@@ -2,7 +2,8 @@
 --[[ Guide: the one next step. Pure: only the state counts, and what this player has learned already.
   Guide.pick(state, plan?, user, seen, Places) -> (id, at: Vector3)?     id = "job_..." of copy.md
 seen[id] = how often this step was taken. After two times it is not shown again. Places = BusPlan.
-  Guide.urgent(state, now, Places) -> { { id, at, k } }                  at most three, the shortest time first; k = 1 to 0 ]]
+  Guide.urgent(state, now, Places, user?, loose?) -> { { id, at, k } }           at most three, the shortest time first; k = 1 to 0.
+user = me: that I lie on the floor myself is no news. loose: an alien is being chased through the bus ]]
 local Guide = {}
 Guide.TIMES = 2
 
@@ -97,9 +98,9 @@ end
 
 -- how many seconds each of them may take, for the ring. A guess, until RULES tells the real end
 type Alarm = { id: string, at: any, k: number }
-Guide.SECONDS = { urg_fire = 20, urg_friend_down = 11, urg_leak = 30, urg_kid_leaving = 20 }
+Guide.SECONDS = { urg_fire = 20, urg_friend_down = 11, urg_alien_loose = 15, urg_leak = 30, urg_kid_leaving = 20 }
 local since: { [string]: number } = {}
-function Guide.urgent(state: any, now: number, P: any): { Alarm }
+function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boolean?): { Alarm }
 	local list: { Alarm } = {}
 	local here: { [string]: boolean } = {}
 	local function add(id: string, key: string, at: any, from: number?)
@@ -113,9 +114,12 @@ function Guide.urgent(state: any, now: number, P: any): { Alarm }
 			add("urg_fire", "fire", P.TEA.Position, state.danger.at)
 		end
 		for _, m in state.crew do
-			if m.curled then
+			if m.curled and m.user ~= user then
 				add("urg_friend_down", "down" .. m.user, P.IN)
 			end
+		end
+		if loose then
+			add("urg_alien_loose", "loose", nil)
 		end
 		if #state.leaks > 0 then
 			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])
