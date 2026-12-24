@@ -15,16 +15,17 @@ Real trips by the test player on 2026-12-24. Once trip 1 (tree, storm wave with 
 
 - **Tree.** Somebody lives in it: a lit round window, a smoking chimney, and an owl in a nightcap that moves over each time the saw has come a quarter further. The saw sinks in with the work, the halves roll apart. How far they roll is counted from their own branches, so the whole bus fits between them also with the wheel turned all the way: in a real trip a branch had come in through the side of the bus.
 - **Mud.** Twelve planks, one for each twelfth of the work, so progress is a road and not a bar. A frog always sits on the newest one. The mud has kept a boot with a daisy in it and a wheel.
+- **The bus itself breaks** (tyre, boil, lamps, door): not drawn yet. The plain stand-in shows it.
 
 ## Dangers
 
 | | Sign | Wrong | Right | Room for kindness |
 |---|---|---|---|---|
-| Hitchhiker | hums, stands far ahead with an umbrella upside down and a sign that names a kid of this bus | one long step onto the roof; until the next stop a face comes down at another window, head first, and knocks; gets off with thanks | lifts the hat, and stands at the other kerb behind the next bend, waving | `kind(by)`: cocoa. Nobody calls it yet |
-| Tapper | a hat at the lower edge of the window, then the whole gentleman, knocks with one long finger | leans in over the sill, looks left and right, and sneezes a bus full of snow | lifts his hat, falls behind and bows to every window he passes | `kind(by)`: blanket. Nobody calls it yet |
-| Fire | milk boils over | half a second of nothing, then burnt marshmallows through the whole bus | far too much foam, it sets like a cake | `kind(by)`: a mug. Nobody calls it yet |
+| Hitchhiker | hums, stands far ahead with an umbrella upside down and a sign that names a kid of this bus | one long step onto the roof; until the next stop a face comes down at another window, head first, and knocks; gets off with thanks | lifts the hat, and stands at the other kerb behind the next bend, waving | `kind(by)`: cocoa |
+| Tapper | a hat at the lower edge of the window, then the whole gentleman, knocks with one long finger | leans in over the sill, looks left and right, and sneezes a bus full of snow | lifts his hat, falls behind and bows to every window he passes | `kind(by)`: blanket |
+| Fire | milk boils over | half a second of nothing, then burnt marshmallows through the whole bus | far too much foam, it sets like a cake | `kind(by)`: a mug |
 
-Hitchhiker and Tapper take the figures of `Folk`. When one is tipped over or hangs from the roof, the figure draws itself through its own `apply`, already carried. Moving its parts afterwards lost its eyes for up to half a second after a sneeze (seen in a picture). The machine's own flames burn inside the copper where nobody sees them (measured by us in a close picture), so Fire has flames of its own.
+The game calls `kind` since the last merge; the three kinder endings have not been seen in a picture. Hitchhiker and Tapper take the figures of `Folk`. When one is tipped over or hangs from the roof, the figure draws itself through its own `apply`, already carried. Moving its parts afterwards lost its eyes for up to half a second after a sneeze (seen in a picture). The machine's own flames burn inside the copper where nobody sees them (measured by us in a close picture), so Fire has flames of its own.
 
 ## Storm
 
@@ -55,7 +56,6 @@ All of the storm was also looked at on a screen of 844 by 390. Nothing of this p
 | `Ride.luau`, `setLight` | The light of the road changes in one frame when the wave comes and when it goes. The storm smooths only its own gloom | read in the code, seen in a trip |
 | `Ride.luau` | Never tells the road its bumps (`setBumps`). The storm does it for now | read in the code |
 | `Ride.luau`, interests | Mud says "push" (`mud_push`), but the work is laying planks (`plank`) | read in the code |
-| `Rules`, `Ride` | A danger can only end right or wrong. `kind(by)` is ready in all three, and nobody calls it | read in the code |
 | Mirror | The back windows are black when the storm is closer than 15 s | seen in a trip |
 | Courage in the wave | In three of the four trips that got to the wave, the driver, alone, ran out of courage in it, twice in the very first trip. In the last one storm took 14 four times, mischief 18 four times, sad kids 20 and 8 | measured by us, but a test player is no person |
 | Windows | In the last trip kids opened four windows and none was ever shut again, though the test player stood at "Shut window" for a long time. Either the player or the action is at fault | measured by us in the log, cause not looked for |

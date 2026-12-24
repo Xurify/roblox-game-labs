@@ -3,6 +3,8 @@
   Trouble.new(kit, trouble) -> t      trouble = { id, at, seed }. at = 0: right here, where the bus stands now
   t:work(done, by)   t:done()   t:step(dt)   t:destroy()
 Everything is built around the standing bus and asks the road by itself where that place is now. ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Fx = require(script.Fx)
 local Guard = require(script.Guard)
 local KINDS = { tree = script.Tree, mud = script.Mud }
@@ -11,6 +13,10 @@ local Trouble = {}
 Trouble.__index = Trouble
 
 function Trouble.new(kit: any, trouble: any): any
+	if BusPlan.FIX[trouble.id] and not KINDS[trouble.id] then
+		-- the bus itself is broken (tyre, boil, lamps, door). Nobody has drawn that yet: the stand-in shows it
+		return (require :: any)(script.Parent.Plain.Trouble).new(kit, trouble)
+	end
 	local self: any = setmetatable({}, Trouble)
 	self.kit = kit
 	-- the glue wants a model it can roll along; ours moves by itself
