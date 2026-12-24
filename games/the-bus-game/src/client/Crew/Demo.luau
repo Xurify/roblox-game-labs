@@ -9,7 +9,7 @@ local client = script.Parent.Parent
 local Crew = require(script.Parent)
 local Mirror = require(client.Bus.Mirror)
 
-local WHAT = "mirror room"
+local WHAT = "small hooks crew mirror"
 
 local Demo = {}
 local v3, cf = Vector3.new, CFrame.new
@@ -209,6 +209,34 @@ function Demo.play(kit: any)
 			c:curl(false)
 		end
 		shot("ball-open", v3(0, 4.9, -8), v3(0, 2.4, 1), 0.3)
+		clear()
+	end
+	if has("small") then
+		-- the small ones: a sleeping kid in both arms, white with foam, in the Lost and Found box with a hat on
+		local a = add("bear", 1, cf(-2.4, 0, 3) * CFrame.Angles(0, math.pi, 0))
+		local kid: any = kit.folk.new(kit.parent, "hare", 12, {})
+		kid.sit(kid, cf(0, -30, 0), true)
+		for _ = 1, 4 do
+			kid:step(0.1)
+			task.wait()
+		end
+		local doll = kid.model:Clone()
+		a:carry("kid", doll)
+		local b = add("goose", 2, cf(0.2, 0, 3) * CFrame.Angles(0, math.pi, 0))
+		local d = add("toad", 3, cf(2.6, 0, 3) * CFrame.Angles(0, math.pi, 0))
+		task.wait(0.4)
+		b:foam(30)
+		d:sticky(30)
+		shot("small-1", v3(0, 4.4, 9.4), v3(0, 2.6, 3), 1.2)
+		clear()
+		kid.model:Destroy()
+		local box = BusPlan.LOST_BOX.Position
+		local e = add("badger", 4, cf(box.X, 0, box.Z) * CFrame.Angles(0, math.pi, 0))
+		task.wait(0.3)
+		e:sit(cf(box + v3(0, 0.9, 0)) * CFrame.Angles(0, if box.X > 0 then math.pi / 2 else -math.pi / 2, 0))
+		e:hat(true)
+		inside:lid(1, 0)
+		shot("small-box", v3(box.X * 0.1, 4.9, box.Z - 5), box + v3(0, 0.8, 0), 1.2)
 		clear()
 	end
 	if has("hooks") then

@@ -406,7 +406,14 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 		end
 		o.look, o.brow, o.tilt = -0.2, 0.7, 0.12
 	end
-	if self.seat then
+	if self.seat and not self.atWheel then
+		-- in the box: both paws hold on to its edge, and it looks around as if it had always lived there
+		for i, h in hands do
+			local s = if i == 1 then -1 else 1
+			h.at, h.pole = v3(s * 1.0, 2.16, -1.36), v3(s, -0.3, 0.4)
+		end
+		o.yaw, o.tilt = sin(t * 0.7) * 0.18, sin(t * 0.9 + 1) * 0.1
+	elseif self.seat then
 		-- the wheel of the bus: two paws on it
 		local turn = (self.steer or 0) * 0.5
 		for i, h in hands do

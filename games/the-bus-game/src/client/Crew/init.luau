@@ -137,6 +137,7 @@ function Crew.work(self: any, job: string?)
 end
 function Crew.sit(self: any, at: CFrame?)
 	self.seat = at
+	self.atWheel = at ~= nil and (at.Position - BusPlan.DRIVER.Position).Magnitude < 2.5
 end
 function Crew.arms(self: any, on: boolean)
 	self.open = on
@@ -230,6 +231,7 @@ function Crew.step(self: any, dt: number)
 		end
 	end
 	f.job, f.jobAt, f.seat, f.arms, f.round = self.job, self.jobAt, self.seat, self.open, self.round
+	f.atWheel = self.atWheel
 	if self.seat and self.kit.bus then
 		f.steer = self.kit.bus.steer
 	end
