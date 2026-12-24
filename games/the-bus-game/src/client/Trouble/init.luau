@@ -43,6 +43,11 @@ function Trouble.new(kit: any, trouble: any): any
 		self:run()
 		return self
 	end
+	-- the road has to be level there. In real trips it was not: the cobbles stood higher than the mud
+	local road: any = kit.road
+	if trouble.at > 0 and road and road.halt then
+		pcall(road.halt, road, self.dist)
+	end
 	-- a kind nobody has drawn yet is mud
 	self.what = (require :: any)(KINDS[trouble.id] or KINDS.mud).new(kit, self.box, seed)
 	self.guard = Guard.new(self.box)
