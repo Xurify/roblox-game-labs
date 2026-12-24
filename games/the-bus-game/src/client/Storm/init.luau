@@ -59,7 +59,7 @@ local function load(self: any)
 		local p = Fx.part(self.box, Vector3.one, AWAY, Color3.new(1, 1, 1))
 		p.Transparency = 1
 		local g = Instance.new("BillboardGui")
-		g.Size = if i == 4 then UDim2.fromScale(80, 60) else UDim2.fromScale(190, 150)
+		g.Size = if i == 4 then UDim2.fromScale(68, 51) else UDim2.fromScale(190, 150)
 		g.LightInfluence, g.MaxDistance, g.Adornee = 0, 1500, p
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency, image.ImageTransparency, image.Size = 1, 1, UDim2.fromScale(1, 1)
@@ -131,17 +131,23 @@ local function curl(self: any, i: number)
 	local p = Fx.part(self.box, Vector3.one * 0.1, AWAY, Color3.new(1, 1, 1))
 	p.Transparency = 1
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position, b.Position = v3(0, 0.12, 0), v3(0, -0.12, 0)
+	a.Position, b.Position = v3(0, 0.07, 0), v3(0, -0.07, 0)
 	a.Parent, b.Parent = p, p
 	local t = Instance.new("Trail")
 	t.Attachment0, t.Attachment1 = a, b
 	t.FaceCamera = true
 	t.Lifetime = 0.8
 	t.LightInfluence = 0.3
+	-- a stroke of a brush: thin, thick, thin. As a band of one width it looked like bent wire close by
+	t.WidthScale = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.3),
+		NumberSequenceKeypoint.new(0.35, 1),
+		NumberSequenceKeypoint.new(1, 0),
+	})
 	t.Color = ColorSequence.new(c(232, 242, 226))
 	t.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.25, 0.55),
+		NumberSequenceKeypoint.new(0.25, 0.66),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	t.Enabled = false
@@ -330,7 +336,7 @@ local function clouds(self: any, dt: number)
 	if face then
 		if self.ring > 0.9 and not face.seen and self.flash > 0.5 then
 			face.seen, face.age = true, 0
-			face.part.CFrame = cf(-35, 31, -125)
+			face.part.CFrame = cf(-39, 31, -125)
 			face.image.ImageColor3 = c(196, 226, 226)
 		elseif self.inside == 0 then
 			face.seen = false
@@ -425,17 +431,17 @@ local function wind(self: any, dt: number)
 		w.t -= dt
 		if w.t < 0 then
 			w.on = force > 0.2
-			w.t = rng:NextNumber(2, 3.4)
+			w.t = rng:NextNumber(2.6, 4)
 			w.age = 0
 			local s = if rng:NextNumber() < 0.5 then -1 else 1
-			w.x, w.y = s * rng:NextNumber(13, 26), rng:NextNumber(3, 12)
+			w.x, w.y = s * rng:NextNumber(16, 28), rng:NextNumber(4, 13)
 			w.trail.Enabled = false
 			w.part.CFrame = cf(w.x, w.y, 24)
 			continue
 		end
 		if w.on then
 			w.age += dt
-			local u = w.age / 1.7
+			local u = w.age / 2.1
 			-- the loop in the middle of the line
 			local a = Fx.ease((u - 0.34) / 0.4) * 2 * pi
 			local z = 24 - u * 96 + sin(a) * -7
