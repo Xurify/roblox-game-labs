@@ -83,7 +83,9 @@ local function load(self: any)
 		local p = Fx.part(self.box, Vector3.one, AWAY, Color3.new(1, 1, 1))
 		p.Transparency = 1
 		local g = Instance.new("BillboardGui")
-		g.Size, g.LightInfluence, g.MaxDistance, g.Adornee = UDim2.fromScale(2300, 330), 0, math.huge, p
+		g.Size, g.LightInfluence, g.MaxDistance, g.Adornee = UDim2.fromScale(2900, 560), 0, 3000, p
+		-- the picture is graded grey and green in the wave: it has to shine to stay gold
+		g.Brightness = 2.4
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency, image.ImageTransparency, image.Size = 1, 1, UDim2.fromScale(1, 1)
 		local picture = Clouds.evening()
@@ -96,7 +98,8 @@ local function load(self: any)
 		g.Parent = p
 		self.evening = { part = p, image = image, k = 0 }
 	end
-	local lid = Clouds.lid():build(matt)
+	-- from below no lamp reaches it: lit like everything else it was one flat dark board over the windscreen
+	local lid = Clouds.lid():build({ smooth = 70, material = Enum.Material.Neon, name = "Lid" })
 	if lid then
 		lid.CastShadow = false
 		lid.CFrame = AWAY
@@ -391,7 +394,7 @@ local function clouds(self: any, dt: number)
 			evening.image.ImageTransparency = 1 - k
 		end
 		table.insert(parts, evening.part)
-		table.insert(frames, if k > 0.01 then cf(0, 150, -960) else AWAY)
+		table.insert(frames, if k > 0.01 then cf(0, 226, -960) else AWAY)
 	end
 	if self.lid then
 		-- its edge: behind the wall while the storm is far, high above the road ahead of the bus in the wave
