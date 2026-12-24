@@ -308,7 +308,8 @@ end
 -- the saw: a long belly with teeth, a grip at each end, a bit of cloth round one of them
 local function saw(): B
 	local b = Mesh.new()
-	local steel, dark = c(112, 120, 138), c(74, 82, 100)
+	-- the headlights stand 13 studs away, so everything here is darker than it looks
+	local steel, dark = c(66, 72, 86), c(44, 50, 64)
 	local n = 28
 	local HALF = 5
 	for _, z in { 0.05, -0.05 } do
@@ -320,7 +321,7 @@ local function saw(): B
 			rows[i] = {
 				b:vert(v3(x, 0.42 - 0.16 * (x / HALF) ^ 2, z), dark),
 				b:vert(v3(x, belly, z), steel),
-				b:vert(v3(x, belly + tooth, z), c(168, 176, 192)),
+				b:vert(v3(x, belly + tooth, z), c(112, 118, 132)),
 			}
 		end
 		for i = 0, n - 1 do
@@ -330,12 +331,12 @@ local function saw(): B
 		end
 	end
 	for _, s in { -1, 1 } do
-		b:box(v3(0.9, 0.5, 0.24), 0.06, cf(s * (HALF - 0.1), -0.1, 0), c(222, 176, 92))
-		b:tube({ v3(s * (HALF + 0.25), -0.8, 0), v3(s * (HALF + 0.25), 1.35, 0) }, 0.22, 9, c(192, 112, 66))
-		b:blob(Vector3.one * 0.56, 1, cf(s * (HALF + 0.25), 1.36, 0), c(214, 74, 58))
-		b:blob(Vector3.one * 0.5, 1, cf(s * (HALF + 0.25), -0.8, 0), c(192, 112, 66))
+		b:box(v3(0.9, 0.5, 0.24), 0.06, cf(s * (HALF - 0.1), -0.1, 0), c(150, 108, 54))
+		b:tube({ v3(s * (HALF + 0.25), -0.8, 0), v3(s * (HALF + 0.25), 1.35, 0) }, 0.22, 9, c(128, 70, 42))
+		b:blob(Vector3.one * 0.56, 1, cf(s * (HALF + 0.25), 1.36, 0), c(146, 48, 38))
+		b:blob(Vector3.one * 0.5, 1, cf(s * (HALF + 0.25), -0.8, 0), c(128, 70, 42))
 	end
-	b:tube({ v3(HALF + 0.25, 0.1, 0), v3(HALF + 0.25, 0.75, 0) }, 0.27, 9, c(190, 160, 122))
+	b:tube({ v3(HALF + 0.25, 0.1, 0), v3(HALF + 0.25, 0.75, 0) }, 0.27, 9, c(136, 112, 84))
 	return b
 end
 
@@ -410,7 +411,7 @@ function Tree.load()
 		) :: any
 	end
 	kit.litter = litter():build({ smooth = 10, name = "Litter" }) :: any
-	kit.owl = owl():build({ smooth = 70, name = "Owl", material = Enum.Material.Fabric }) :: any
+	kit.owl = owl():build({ smooth = 70, name = "Owl" }) :: any
 	kit.saw = saw():build({ smooth = 24, name = "Saw" }) :: any
 	loaded = true
 end
@@ -592,6 +593,7 @@ function Tree.thud(self: any, frame: CFrame)
 			life = { 0.6, 1.1 },
 			drag = 2.4,
 			grow = 1.5,
+			shape = "smoke",
 		})
 	end
 	Fx.fling(self.box, {
