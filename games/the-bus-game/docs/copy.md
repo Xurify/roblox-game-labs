@@ -78,6 +78,15 @@ Word rules used throughout:
 | hud_lead_down | popup | mistake costs lead | -{n}s lead |
 | hud_lead_low | warning | storm cloud close behind | Storm close |
 | hud_in_storm | banner | storm catches bus | Inside the storm |
+| hud_storm | gauge | seconds the storm is behind the bus | Storm |
+| hud_caught | gauge | inside the storm: seconds left to get out | In the storm |
+| hud_fuel | gauge | tank low or filling | Gas |
+| hud_courage | gauge | courage below 50 | Courage |
+| hud_kids | gauge | at a stop and just after | Kids home |
+| hud_calls | gauge | after a parent rings, and from 3 on | Angry calls |
+| hud_seconds | gauge | storm | {n} s |
+| hud_of | gauge | kids and calls | {n}/{m} |
+| hud_horn | key hint | first drives, until the horn was used | Horn |
 | hud_break_out | timer | 60-second escape window | Break out: {n}s |
 | hud_broke_free | banner | escaped storm cloud (sky clears + radio) | no text |
 | road_title | sign | two exits out of workshop | Pick a road |
@@ -97,7 +106,7 @@ Word rules used throughout:
 | act_card_stop | prompt | checking card at door | Stop fake card |
 | act_point | prompt | pointing at object or kid | Point here |
 | act_suspect | prompt | placing question mark | Mark as suspect |
-| act_grab | prompt | grabbing a suspect | Grab |
+| act_grab | prompt | grabbing a suspect | Catch fake |
 | act_box | prompt | holding caught alien by box | Put fake in box |
 | act_sorry | prompt | wrongly accused kid | Say sorry |
 | act_blanket_take | prompt | blanket shelf | Take blanket |
@@ -421,6 +430,7 @@ Word rules used throughout:
 | urg_kid_leaving | urgent | fed-up kid walking off bus | Kid leaving |
 | urg_alien_loose | urgent | caught alien hopping loose | Fake loose |
 | urg_stop_wait | urgent | last 20 s before the bus honks at a stop, kids still outside | Kids board without card check |
+| urg_leaving | urgent | horn at a stop, whoever is still outside | Bus is leaving |
 | urg_leak | urgent | leak in boat or submarine | Water leak |
 | urg_frozen | urgent | kid stiff with cold | Frozen kid |
 
@@ -604,7 +614,7 @@ Word rules used throughout:
 | k_cold_03 | kid | cold, wants blanket | My fingers won't bend right. |
 | k_cold_04 | kid | cold, wants blanket | Mom made me wear the thin coat. |
 | k_cold_05 | kid | cold, wants blanket | I'm freezing over here. |
-| k_cold_06 | kid | cold, wants blanket | Who left the back window cracked? |
+| k_cold_06 | kid | cold, wants blanket | There's a cold draft back here. |
 | k_cold_07 | kid | cold, wants blanket | My mittens are wet from the inside. |
 | k_cold_08 | kid | cold, wants blanket | I can't stop shivering. |
 
@@ -624,9 +634,9 @@ Word rules used throughout:
 | k_thirst_02 | kid | tired, wants cocoa | We ran six laps, got any cocoa? |
 | k_thirst_03 | kid | thirsty, wants cocoa | Is the cocoa machine still warm? |
 | k_thirst_04 | kid | thirsty, wants cocoa | Got any cocoa? I finished my water. |
-| k_thirst_05 | kid | tired, wants cocoa | I can't keep my eyes open. |
+| k_thirst_05 | kid | tired, wants cocoa | My mouth is so dry, any cocoa? |
 | k_thirst_06 | kid | thirsty, wants cocoa | Can I have cocoa without the foam? |
-| k_thirst_07 | kid | tired, wants cocoa | I'm tired from gym class. |
+| k_thirst_07 | kid | tired, wants cocoa | I'm thirsty after gym class. |
 | k_thirst_08 | kid | thirsty, wants cocoa | I left my bottle on the bench. |
 
 ### Scared of thunder (8)
@@ -926,7 +936,7 @@ Word rules used throughout:
 | acc_box_5 | kid | friend put into Lost and Found | Wrong one, that's your friend! |
 | acc_brake_1 | kid | standing crew sits on floor after brake | Whoa, you slid all the way up here. |
 | acc_brake_2 | kid | standing crew sits on floor after brake | Everybody sat down at the exact same time. |
-| acc_brake_3 | kid | standing crew sits on floor after brake | Good thing my seat belt's buckled. |
+| acc_brake_3 | kid | standing crew sits on floor after brake | Good thing I was holding on. |
 | acc_brake_4 | kid | standing crew sits on floor after brake | You okay down there on the floor? |
 | acc_brake_5 | kid | standing crew sits on floor after brake | Do that brake thing again, do it again! |
 

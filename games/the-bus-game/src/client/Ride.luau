@@ -575,7 +575,7 @@ local function build(i: number, remaining: { [number]: boolean }?, where: number
 				else BusPlan.LINE_FROM + v3((n - 4) * BusPlan.LINE_GAP, 0, 0)
 			local fig = newFigure(w.rider, cf(spot) * OUTWARD)
 			fig.roll, fig.base = at, cf(spot) * OUTWARD
-			call(fig.f, "wave", 9)
+			call(fig.f, "wave", 17)
 		end
 	end
 	-- and who opens the door
@@ -583,12 +583,13 @@ local function build(i: number, remaining: { [number]: boolean }?, where: number
 	-- (a place that brings its own family already has somebody in the door)
 	if home and not (place :: any).family then
 		local f = D.folk.new(D.parent, Town.HOMES[home].kind, 40, { grown = true, home = home })
-		call(f, "wave", 12)
+		call(f, "wave", 20)
 		table.insert(extra, { f = f, base = BusPlan.FRONT_DOOR, at = at })
 	end
 end
 -- The garage is seen from far away: it stands there as soon as its piece of road does, not a few seconds before the bus is there
 local FAR = 1100
+local stopBuilt = -1
 local function homeAhead()
 	local n = #plan.legs
 	local last = plan.legs[n]
@@ -603,6 +604,19 @@ local function homeAhead()
 	end
 	if at and at - odo < FAR and not D.road.waiting then
 		build(n, nil, at)
+	end
+end
+-- So is every other stop: 15 s before the bus is there, not 8. Not where something still lies on the road or the water rises
+local NEAR = 700
+local function stopAhead()
+	local l = plan.legs[state.leg]
+	if state.phase ~= "road" or not l or l.stop.kind == "workshop" or l.trouble or l.change or D.road.waiting then
+		return
+	end
+	local at = legStart + length(state.leg)
+	if at - odo < NEAR and stopBuilt ~= at then
+		stopBuilt = at
+		task.spawn(build, state.leg)
 	end
 end
 local function clearPlaces()
@@ -3529,6 +3543,7 @@ function Ride.step(dt: number)
 	call(D.road, "setLight", lit)
 	kerb()
 	homeAhead()
+	stopAhead()
 	-- with a stranger on board the break has an end. The clock over the gate is only seen for the last 30 s
 	local ends = if state.phase == "workshop" then state.leaveAt else nil
 	local left = if ends then math.max(0, ends - workspace:GetServerTimeNow()) else nil

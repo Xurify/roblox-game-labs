@@ -29,6 +29,11 @@ local run = 0
 
 local GREEN, GREY, BLUE = Color3.fromHex("2C7A5C"), Color3.fromHex("6A5A52"), Color3.fromHex("2A4BA0")
 
+-- how high a button has to be on this screen, units: at least 58 pixels under a thumb
+local LEAST = 0.44
+local function thumb(w: number, h: number, usual: number): number
+	return math.max(usual, 58 / Set.fit(w, h, LEAST))
+end
 function Trip.build(p: Instance)
 	parent = p
 end
@@ -214,12 +219,14 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 		turn = -1.6,
 		still = true,
 		speed = 8,
-		least = 0.44,
+		least = LEAST,
 	})
 	open = d
 	local f = d.frame
 	local b = board(f, 310, 356)
-	local put = Desk.plate(f, Words.get("set_close"), 310, 688, 240, 72, function()
+	-- low on the board, clear of the photographs, and never lower than a thumb needs
+	local tall = thumb(if star then 900 else 640, 720, 72)
+	local put = Desk.plate(f, Words.get("set_close"), 310, 724 - tall / 2, 240, tall, function()
 		if run == now and d.open then
 			open = nil
 			d.close("left")
@@ -369,7 +376,7 @@ function Trip.over(data: any, done: (string) -> ())
 		from = "above",
 		turn = 1.2,
 		speed = 8,
-		least = 0.44,
+		least = LEAST,
 		key = go,
 	})
 	open = d
@@ -425,7 +432,8 @@ function Trip.over(data: any, done: (string) -> ())
 		44,
 		{ z = 2 }
 	)
-	local button = Desk.plate(d.frame, Words.get("ui_run_shop"), 330, 730, 320, 96, go, "E")
+	local tall = thumb(660, 800, 96)
+	local button = Desk.plate(d.frame, Words.get("ui_run_shop"), 330, 778 - tall / 2, 320, tall, go, "E")
 	button.Name = "Go"
 	Desk.first(button)
 	task.spawn(function()

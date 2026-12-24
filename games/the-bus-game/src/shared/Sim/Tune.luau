@@ -221,6 +221,7 @@ Tune.CALLS_AFTER = 20 -- seconds from the angry face at the door to the phone
 Tune.CALLS_WARN, Tune.CALLS_FINE = 3, 30
 Tune.CALLS_FIRED = 5
 Tune.SIT = 0.6 -- courage a second for whoever sits down
+Tune.REST = 25 -- a kid that just got something lets the others ask first
 Tune.HOT = 0.2 -- how often a kid in a warm place is too hot
 Tune.AIR = 25 -- so long an open window is pleasant, then the row gets cold
 Tune.PATIENCE = 45 -- only after so long the bus calls by itself. The storm is what makes you hurry

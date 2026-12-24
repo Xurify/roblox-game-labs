@@ -607,7 +607,15 @@ return function(Lab)
 				if candyStep == 0 or candyStep == 1 then
 					if s.item == "candy" then
 						candyStep, candyAt = 2, os.clock()
-						Lab.log("CANDY_TAKEN", "phase", s.phase, "speed", string.format("%.1f", s.speed or 0), "left", s.state.candy)
+						Lab.log(
+							"CANDY_TAKEN",
+							"phase",
+							s.phase,
+							"speed",
+							string.format("%.1f", s.speed or 0),
+							"left",
+							s.state.candy
+						)
 					else
 						candyStep = 1
 						if path(Vector3.new(2.4, 0, -18.8), 2.4) then
@@ -757,6 +765,24 @@ return function(Lab)
 		end)
 	end
 	local lastPhase
+	-- how each stop comes nearer: pictures at the same distances every time
+	if OPTIONS.ahead then
+		task.spawn(function()
+			while true do
+				task.wait()
+				local s = Ride.now()
+				local l = s.plan and s.plan.legs[s.state.leg]
+				if s.phase == "road" and l then
+					local left = l.seconds * BusPlan.DRIVE - s.dist
+					for _, d in { 600, 450, 350, 250, 150 } do
+						if left < d and left > d - 60 then
+							shot("ahead" .. s.state.leg .. "-" .. d)
+						end
+					end
+				end
+			end
+		end)
+	end
 	-- the horn, on the road and at a stop
 	if OPTIONS.horn then
 		task.spawn(function()
@@ -921,7 +947,16 @@ return function(Lab)
 		Lab.shot("review")
 		local close = gui:FindFirstChild("Close", true)
 		local cam_ = workspace.CurrentCamera
-		Lab.log("REVIEW mouse", tostring(game:GetService("UserInputService").MouseBehavior), "close", close and tostring(close.AbsoluteSize), "at", close and tostring(close.AbsolutePosition), "screen", tostring(cam_.ViewportSize))
+		Lab.log(
+			"REVIEW mouse",
+			tostring(game:GetService("UserInputService").MouseBehavior),
+			"close",
+			close and tostring(close.AbsoluteSize),
+			"at",
+			close and tostring(close.AbsolutePosition),
+			"screen",
+			tostring(cam_.ViewportSize)
+		)
 		for _, p in gui:GetDescendants() do
 			if p.Name == "Photo" and p:IsA("GuiObject") then
 				Lab.log("REVIEW photo", tostring(p.AbsolutePosition), tostring(p.AbsoluteSize))

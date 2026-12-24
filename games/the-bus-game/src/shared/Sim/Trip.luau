@@ -125,6 +125,8 @@ export type R = {
 	alien: Alien?,
 	helps: number?, -- whom it is getting up just now
 	helped: boolean?, -- each kid does it once in a trip
+	had: string?, -- what it asked for last
+	cared: number?, -- when its last wish was over
 	arms: number?, -- asleep in the arms of this one
 	bag: string?, -- the kid in the costume: what is in its bag ...
 	bagN: number?,
@@ -1229,6 +1231,9 @@ Trip.out = out
 
 -- ---------------------------------------------------------------- wishes
 local function want(self: Trip, r: R, what: string?, with: R?, gave: boolean?)
+	if r.want and not what then
+		r.cared = self.t
+	end
 	r.want, r.since = what, self.t
 	r.with = with and with.rider.id
 	tell(self, "want", { id = r.rider.id, want = what, with = r.with, gave = gave })
@@ -1282,7 +1287,14 @@ local function newWish(self: Trip)
 	if #ready == 0 then
 		return
 	end
-	local r = self.rng:pick(ready)
+	-- whoever was just looked after has a rest: first the others
+	local rested = {}
+	for _, o in ready do
+		if not o.cared or self.t > o.cared + self.tune.REST then
+			table.insert(rested, o)
+		end
+	end
+	local r = self.rng:pick(if #rested > 0 then rested else ready)
 	if self.plan.trip >= 2 and not self.waving and not bigJob(self) and self.rng:chance(0.2) then
 		local o = seatOf(self, neighbour(r.seat))
 		if o and not o.want and not o.up and not o.rider.costume and self.t > o.busy + 1 then
@@ -1306,6 +1318,12 @@ local function newWish(self: Trip)
 		elseif warm and self.rng:chance(self.tune.HOT) then "hot"
 		elseif open or self.rng:chance(0.5) then "cold"
 		else "thirsty"
+	-- nobody asks for the same thing twice running, as long as the other one makes sense
+	if what == r.had and what == "thirsty" and not r.blanket then
+		what = "cold"
+	elseif what == r.had and what == "cold" and not open then
+		what = "thirsty"
+	end
 	if what == "cold" and (r.blanket and not open or self.rack and self.rack.dry < 1) then
 		what = "thirsty"
 	end
@@ -1323,6 +1341,7 @@ local function newWish(self: Trip)
 		end
 	end
 	self.stats.wants += 1
+	r.had = what
 	want(self, r, what)
 	if self.t > self.speech then
 		self.speech = self.t + 7
