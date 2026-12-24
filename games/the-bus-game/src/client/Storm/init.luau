@@ -85,7 +85,7 @@ local function load(self: any)
 		local g = Instance.new("BillboardGui")
 		g.Size, g.LightInfluence, g.MaxDistance, g.Adornee = UDim2.fromScale(2900, 560), 0, 3000, p
 		-- the picture is graded grey and green in the wave: it has to shine to stay gold
-		g.Brightness = 2.4
+		g.Brightness = 3.4
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency, image.ImageTransparency, image.Size = 1, 1, UDim2.fromScale(1, 1)
 		local picture = Clouds.evening()

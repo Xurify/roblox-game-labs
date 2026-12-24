@@ -307,8 +307,8 @@ function Clouds.evening(): Content?
 		local x, up = px / 128 - 1, 1 - py / 96
 		local bands = noise(x * 2.2, up * 9, 3) * 0.7 + noise(x * 5, up * 21, 8) * 0.35
 		local gold, coral, plum = c(255, 204, 104), c(250, 116, 66), c(140, 66, 104)
-		local col = gold:Lerp(coral, clamp(up * 2.4 + bands * 0.3, 0, 1))
-			:Lerp(plum, clamp(up * 2 - 0.75 + bands * 0.4, 0, 1))
+		local col = gold:Lerp(coral, clamp(up * 2.6 - 0.55 + bands * 0.35, 0, 1))
+			:Lerp(plum, clamp(up * 2.4 - 1.25 + bands * 0.4, 0, 1))
 		-- lower than the hills it is never seen; its upper edge is cloud and not a line
 		local a = clamp((1 - up) * 2.1 - 0.1 + bands * 0.75, 0, 1)
 		a *= clamp((1 - math.abs(x)) * 1.7, 0, 1) ^ 1.3 * clamp((1 - up) * 5, 0, 1)
