@@ -170,8 +170,6 @@ type Skirt = {
 	weld: Weld,
 	part: BasePart,
 	shoes: { BasePart },
-	full: Vector3,
-	flat: number,
 	base: CFrame,
 	hip: BasePart,
 	last: Vector3,
@@ -256,13 +254,10 @@ local function shirt(c: Model, slot: number)
 	end
 	if w then
 		local part = w.Part1 :: BasePart
-		local full = part.Size
 		skirts[c] = {
 			weld = w,
 			part = part,
 			shoes = shoes,
-			full = full,
-			flat = 0,
 			base = w.C0,
 			hip = hip,
 			last = hip.Position,
@@ -288,12 +283,7 @@ local function swing()
 			local want = Vector3.new(math.clamp(v.X * 0.014, -0.2, 0.2), 0, math.clamp(v.Z * 0.014, -0.26, 0.26))
 			k.speed += ((want - k.lean) * 90 - k.speed * 9) * dt
 			k.lean += k.speed * dt
-			-- lying down it falls together, so that the blanket goes over it
 			local flat = 1 - math.clamp(k.hip.CFrame.UpVector.Y * 1.6, 0, 1)
-			if math.abs(flat - k.flat) > 0.01 then
-				k.flat = flat
-				k.part.Size = k.full * Vector3.new(1 - 0.24 * flat, 1, 1 - 0.46 * flat)
-			end
 			-- under the blanket of a bed nobody sees it, and it would come through
 			k.part.LocalTransparencyModifier = if flat > 0.4 and tucked[c] then 1 else 0
 			for _, shoe in k.shoes do

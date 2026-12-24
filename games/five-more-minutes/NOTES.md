@@ -30,7 +30,7 @@
 | `Tuckers.luau` | The one who tucks in. Drawn 3.6 studs behind the point of the rules (`BACK`), so that her hands are on it. `drag` = the rope of her cap |
 | `Things.luau` | `Things.life(model, id, t, k)` makes a thing move in your hands |
 | `Room.luau`, `Attic.luau` | Bedroom; chair, clothes, books, paper mobile. `Room.garland.Parent = nil` takes the name of the game off the wall |
-| `../Bodies.luau` | Night cap, night shirt, slippers. In bed the lower half of the shirt and the slippers are hidden, or they come through the blanket |
+| `../Bodies.luau` | Night cap, night shirt, slippers. In bed (`tucked`) the lower half of the shirt and the slippers are hidden, or they come through the blanket |
 
 ## When the interface branch is merged
 - `Ground.raw` and `Ground.taken` are in both branches, the same way. Keep this branch's `Ground.luau`.
