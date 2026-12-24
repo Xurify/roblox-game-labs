@@ -802,16 +802,16 @@ local DRAW: { [string]: Draw } = {
 	vanity = function(p, at, f)
 		sub(p, at, function(q)
 			local w, m = q("wood"), q("metal")
-			local col = hex("F0DCC2")
+			local col = hex("8FA08C")
 			for _, x in { -2.1, 2.1 } do
 				for _, z in { -0.8, 0.8 } do
 					Models.leg(w, V(x, 0, z), 2, col, 1.2)
 				end
 			end
 			w:box(V(4.8, 0.85, 2), 0.14, C(0, 2.4, 0), col)
-			plank(w, V(5.1, 0.2, 2.3), 0.09, C(0, f.h - 0.1, 0), hex("E3C4A2"))
+			plank(w, V(5.1, 0.2, 2.3), 0.09, C(0, f.h - 0.1, 0), hex("B7A98A"))
 			for i = -1, 1 do
-				plank(w, V(1.35, 0.6, 0.12), 0.06, C(i * 1.55, 2.4, -1.02), hex("E3C4A2"))
+				plank(w, V(1.35, 0.6, 0.12), 0.06, C(i * 1.55, 2.4, -1.02), hex("B7A98A"))
 				Models.knob(m, V(i * 1.55, 2.4, -1.08), 0.09)
 			end
 			-- bottles, a brush, a string of beads

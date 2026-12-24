@@ -92,9 +92,9 @@ local LOOKS: { [string]: Look } = {
 		floor = "boards",
 		board = hex("A46B42"),
 		paper = "rose",
-		panel = hex("F0DCC2"),
-		trim = hex("DDBFA0"),
-		ceiling = hex("E9C9B0"),
+		panel = hex("CDAE95"),
+		trim = hex("C79C80"),
+		ceiling = hex("D0AE97"),
 		beam = hex("8A5A44"),
 	}),
 	attic = variant({

@@ -200,7 +200,7 @@ function Lantern.new(season: number, parent: Instance, mine: boolean?): Lantern
 	spot.Face = Enum.NormalId.Front
 	spot.Angle = if mine then 80 else 62
 	spot.Range = if mine then 50 else 40
-	spot.Brightness = if mine then 1.3 else 1.1
+	spot.Brightness = if mine then 1.3 else 0.85
 	spot.Color = Paint.Glow[season]
 	spot.Shadows = true
 	spot.Parent = aim
@@ -302,7 +302,7 @@ function Lantern.place(self: Lantern, cf: CFrame)
 	self.rig.turn("flame", A(lean * 0.5 - sw.X, 0, math.noise(n * 0.8, 8.2) * 0.5 - sw.Y))
 	if self.lit then
 		local live = 1 + math.noise(n, 0.4) * 0.22 + math.noise(n * 2.7, 5.4) * 0.12
-		self.spot.Brightness = (if self.mine then 1.3 else 1.1) * live
+		self.spot.Brightness = (if self.mine then 1.3 else 0.85) * live
 	end
 end
 
