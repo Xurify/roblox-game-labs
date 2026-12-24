@@ -356,12 +356,12 @@ function Boil.load()
 	w:lathe({ v2(0.88, 0), v2(0.6, 0.02), v2(0, 0.03) }, 20, nil, c(120, 190, 206))
 	build("water", w, { smooth = 80, reflectance = 0.35 })
 	local r = Mesh.new()
-	local ring: { Vector2 } = {}
-	for i = 0, 10 do
-		local a = -i / 10 * 2 * pi
-		ring[i + 1] = v2(1 + cos(a) * 0.24, sin(a) * 0.24)
+	local ring: { Vector3 } = {}
+	for i = 0, 28 do
+		local a = i / 28 * 2 * pi
+		ring[i + 1] = v3(cos(a), 0, sin(a))
 	end
-	r:lathe(ring, 22, nil, c(246, 238, 226))
+	r:tube(ring, 0.22, 10, c(246, 238, 226))
 	build("ring", r, { smooth = 180 })
 	loaded = true
 end

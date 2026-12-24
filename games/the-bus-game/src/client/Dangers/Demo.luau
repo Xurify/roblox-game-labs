@@ -7,12 +7,6 @@ local Demo = {}
 local v3 = Vector3.new
 -- all: right wrong kind friend, for hitchhiker tapper fire. One run films about four minutes
 local SHOW = { { "fire", "kind" }, { "tapper", "friend" }, { "hitchhiker", "friend" }, { "hitchhiker", "kind" } }
-	{ "fire", "kind" },
-	{ "tapper", "kind" },
-	{ "hitchhiker", "kind" },
-	{ "tapper", "friend" },
-	{ "hitchhiker", "friend" },
-}
 
 function Demo.play(kit: any)
 	local Dangers = (require :: any)(script.Parent)
