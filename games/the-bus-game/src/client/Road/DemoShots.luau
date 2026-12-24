@@ -135,6 +135,27 @@ function sets.hillbus(s: any)
 	s.shot("hb5")
 end
 
+-- which picture stands behind the name of the game
+function sets.title(s: any)
+	task.wait(1)
+	local cam = workspace.CurrentCamera :: Camera
+	local function long(name: string, from: Vector3, to: Vector3, fov: number)
+		s.look(from, to, true)
+		cam.FieldOfView = fov
+		task.wait(0.6)
+		cam.FieldOfView = fov
+		s.shot(name)
+	end
+	for i, d in { 0, 480, 1290 } do
+		s.go("HILL", 14, 2600, d)
+		s.road:setLight(if i == 2 then 0.35 else 0)
+		long("t" .. i .. "a", v3(22, 5, -66), v3(-7, 9, -8), 42)
+		long("t" .. i .. "b", v3(-20, 4, -64), v3(9, 9, -6), 42)
+		long("t" .. i .. "c", v3(34, 9, 2), v3(-10, 9, -12), 50)
+	end
+	s.road:setLight(0)
+end
+
 function sets.storm(s: any)
 	task.wait(1)
 	for i, k in { 0.3, 0.55, 0.8, 1 } do
@@ -269,6 +290,7 @@ function Shots.play(s: any)
 			"cat",
 			"box",
 			"hill",
+			"title",
 			"hillbus",
 			"storm",
 			"low",

@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Words = require(ReplicatedStorage.Shared.Words)
 local Desk = require(script.Parent.Desk)
 local Drawing = require(script.Parent.Drawing)
-local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 local Portrait = require(script.Parent.Portrait)
@@ -83,14 +82,7 @@ end
 local function board(f: Frame, x: number, y: number): Frame
 	local b = Set.frame(f, "Board", 620, 700, x, y, 3)
 	Set.image(b, "board", 310, 350, 1)
-	-- plain paper first: whoever loses in the first minute is there before the painted sheet is
-	local plain = Set.frame(b, "Paper", 520, 596, 312, 378, 2)
-	plain.BackgroundTransparency, plain.BackgroundColor3 = 0, Color3.fromHex("F8ECD0")
-	local round = Instance.new("UICorner")
-	round.CornerRadius = UDim.new(0, 6)
-	round.Parent = plain
-	Goods.hurry("repsheet")
-	Set.image(b, "repsheet", 316, 382, 2)
+	Set.sheet(b)
 	Set.image(b, "clip", 306, 50, 8)
 	return b
 end

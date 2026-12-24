@@ -221,4 +221,16 @@ function Set.kid(parent: Instance, who: string, x: number, y: number, size: numb
 	return f
 end
 
+-- The sheet on a clipboard. Plain paper first: in the first minute the painted sheet is not there yet, and ink on bare wood
+-- cannot be read
+function Set.sheet(b: Frame)
+	local plain = Set.frame(b, "Paper", 520, 596, 312, 378, 2)
+	plain.BackgroundTransparency, plain.BackgroundColor3 = 0, Color3.fromHex("F8ECD0")
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0, 6)
+	round.Parent = plain
+	Goods.hurry("repsheet")
+	Set.image(b, "repsheet", 316, 382, 2)
+end
+
 return Set

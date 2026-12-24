@@ -840,7 +840,8 @@ function Road.setLeg(self: Road, name: string, seed: number, length: number)
 		open(self, kind, seed, length, halts)
 		local new = self.scene
 		if new then
-			while not stream(self, new, 0, 24) do
+			-- another landscape can take its place meanwhile: what is laid for the old one then would stay for ever
+			while self.scene == new and not stream(self, new, 0, 24) do
 				task.wait()
 			end
 		end
@@ -913,7 +914,7 @@ function Road.jump(self: Road, name: string, seed: number, length: number, dista
 	self.distance, self.target, self.raw, self.base, self.speed = distance, distance, distance, 0, 0
 	local scene = self.scene
 	if scene then
-		while not stream(self, scene, distance, 24) do
+		while self.scene == scene and not stream(self, scene, distance, 24) do
 			task.wait()
 		end
 	end

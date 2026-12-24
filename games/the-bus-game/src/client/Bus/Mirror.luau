@@ -319,6 +319,12 @@ function Mirror.new(parent: Instance, room: any?, _: any?): Mirror
 	local glass = Carve.part(parent, v3(WIDE, TALL, 0.06), home, Color3.fromRGB(30, 34, 52))
 	glass.Name = "MirrorGlass"
 	glass.CastShadow = false
+	-- from outside you see its back through the windscreen: a painted board, no black hole
+	local back =
+		Carve.part(parent, v3(WIDE - 0.08, TALL - 0.08, 0.08), home * cf(0, 0, 0.08), Color3.fromRGB(196, 98, 58))
+	back.Name = "MirrorBack"
+	back.CastShadow = false
+	back.Material = Enum.Material.Wood
 	task.spawn(frameOf, parent, home)
 
 	local gui = Instance.new("SurfaceGui")

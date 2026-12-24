@@ -145,6 +145,15 @@ end
 local SHOT = Shots.TITLE
 local function titleShot(t: number): { number }
 	local k = if Rig.calm then 0 else 1
+	if Ride and Ride.viewing then
+		local o = Shots.OUTSIDE
+		return Rig.pose(
+			v3(o[1] + sin(t * 0.13) * 1.6 * k, o[2] + sin(t * 0.21) * 0.35 * k, o[3] + sin(t * 0.09) * 1.2 * k),
+			v3(o[4], o[5], o[6]),
+			0,
+			o[7]
+		)
+	end
 	return Rig.pose(
 		v3(
 			SHOT[1] + sin(t * 0.23) * 0.5 * k,

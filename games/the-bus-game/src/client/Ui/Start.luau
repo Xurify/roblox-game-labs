@@ -1,7 +1,7 @@
 --!strict
 --[[ Start: the title and the choice of a stage.
-  Start.title(done, reached, { stage?, coat?, set?, animal, stripe })   the destination roll winds to the name of the game; below
-                          it hang Drive and three small things. done() when Drive is pressed
+  Start.title(done, reached, { stage?, coat?, set?, animal, stripe })   the name of the game, Drive, and a short list on the left.
+                          done() when Drive is pressed
   Start.stages(reached, done)     postcards on a line. done(1 | 6 | 11 ...) or done(nil)
   Start.hide()   Start.isOpen()
   Start.trip(n)           the roll comes down for 3 s and winds to the new trip ]]
@@ -138,26 +138,25 @@ local function roll(frame: Frame, x: number, y: number, first: string): ((number
 	return step, wind
 end
 
--- something that hangs from two chains and swings
-type Hanging = { frame: Frame, turn: Move.Spring, seed: number, calm: number }
-local function hang(frame: Frame, x: number, y: number, long: number, wide: number, w: number, h: number): Hanging
-	-- turns around the point it hangs from: the frame is twice as high
-	local tall = (long + h) * 2
-	local f = Set.frame(frame, "Hanging", w, tall, x, y, 1)
-	for _, s in if wide > 0 then { -1, 1 } else { 0 } do
-		local c = Goods.image(f, "chain", w / 2 + s * wide, tall / 2 + long / 2, Vector2.new(24, long))
-		c.ScaleType = Enum.ScaleType.Tile
-		c.TileSize = UDim2.fromOffset(24, 56)
-		c.ZIndex = 1
-	end
-	return { frame = f, turn = Move.spring(-7, 5.4, 0.24), seed = x * 0.013, calm = 1 }
-end
-
+-- The name of the game and a short list, on the left. The picture behind it is the game itself: the bus on the evening road
 function Start.title(done: () -> (), reached: number, o: Beside)
 	Start.hide()
 	local gone = false
-	local steps: { (number) -> () } = {}
 	local d: Desk.Desk
+	local shade = Instance.new("Frame")
+	shade.Name = "TitleShade"
+	shade.Size = UDim2.fromScale(0.62, 1)
+	shade.BackgroundColor3 = Color3.fromHex("231C3A")
+	shade.BorderSizePixel = 0
+	shade.ZIndex = 1
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.22),
+		NumberSequenceKeypoint.new(0.55, 0.62),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	g.Parent = shade
+	shade.Parent = parent
 	local function go()
 		if gone then
 			return
@@ -165,91 +164,96 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		gone = true
 		Move.sound("signs_drive", 0.9)
 		open = nil
-		d.close("above")
+		d.close("left")
 		done()
 	end
-	d = Desk.open(parent, {
+	local W, H = 620, 760
+	local plan: Desk.Plan = {
 		name = "Title",
-		w = 980,
-		h = 660,
-		x = 0.5,
-		y = 0.45,
-		from = "above",
+		w = W,
+		h = H,
+		x = 0.2,
+		y = 0.5,
+		from = "left",
 		level = true,
-		least = 0.44,
+		least = 0.46,
 		speed = 7,
 		key = go,
-		step = function(dt)
-			for _, s in steps do
-				s(dt)
+	}
+	-- always the same distance from the left edge, however wide the screen is
+	plan.step = function(dt: number)
+		local v = Set.view()
+		plan.x = (W * 0.5 + math.min(96, v.X * 0.05)) * Set.fit(W, H, 0.46) / math.max(1, v.X)
+		if gone then
+			shade.BackgroundTransparency = math.min(1, shade.BackgroundTransparency + dt * 4)
+			if shade.BackgroundTransparency >= 1 then
+				shade:Destroy()
 			end
-		end,
-	})
+		end
+	end
+	d = Desk.open(parent, plan)
 	open = d
 	local f = d.frame
-	-- the case hangs from two long chains
-	for _, x in { 190, 790 } do
-		local c = Goods.image(f, "chain", x, -230, Vector2.new(26, 520))
-		c.ScaleType = Enum.ScaleType.Tile
-		c.TileSize = UDim2.fromOffset(26, 60)
-		c.ZIndex = 1
-	end
-	local step, wind = roll(f, 490, 165, Words.get("plc_04"))
-	table.insert(steps, step)
-	wind({ Words.get("plc_01"), Words.get("plc_03"), Words.get("ui_title") }, 0.35)
-
-	local hung: { Hanging } = {}
-	local clock = 0
-	table.insert(steps, function(dt)
-		clock += dt
-		for _, h in hung do
-			local sway = if Move.calm() then 0 else math.sin(clock * 1.25 + h.seed) * 0.9
-			h.frame.Rotation = h.turn:step(dt) + sway
+	-- "The" small, the rest as large as it goes
+	local first, rest = string.match(Words.get("ui_title"), "^(%S+)%s+(.+)$")
+	-- Roblox draws no letters above 100, so they are drawn at 100 and the frame around them is made larger
+	local function name(text: string, k: number, x: number, y: number, colour: Color3)
+		local all = Set.frame(f, "Name", 900, 120, x + 450 * k, y, 3)
+		Move.scale(all, k)
+		for i = 1, 2 do
+			local l = Set.text(
+				all,
+				text,
+				100,
+				if i == 1 then Color3.fromHex("2A2145") else colour,
+				450,
+				60 + (if i == 1 then 5 else 0),
+				900,
+				120,
+				{ left = true, scaled = false, z = 3 + i }
+			)
+			if i == 1 then
+				local s = Instance.new("UIStroke")
+				s.Color, s.Thickness = Color3.fromHex("2A2145"), 6 * k
+				s.LineJoinMode = Enum.LineJoinMode.Round
+				s.Parent = l
+			end
 		end
-	end)
-	-- Drive
-	local LONG = 78
-	local main = hang(f, 490, 272, LONG, 118, 380, 112)
-	table.insert(hung, main)
-	local top = (LONG + 112)
-	local b = Desk.plate(main.frame, Words.get("ui_play"), 190, top + LONG + 50, 350, 108, go, "E")
+	end
+	name(first or "", 0.95, 4, 88, Color3.fromHex("FFD98A"))
+	name(rest or Words.get("ui_title"), 1.72, 0, 208, Color3.fromHex("FFF6E2"))
+	local b = Desk.plate(f, Words.get("ui_play"), 170, 398, 340, 112, go, "E")
 	b.Name = "Go"
 	Desk.first(b)
-	-- the small things beside it
-	local function small(x: number, long: number, draw: (Frame, number) -> Frame, act: () -> ())
-		local h = hang(f, x, 272, long, 0, 130, 130)
-		table.insert(hung, h)
-		local y = (long + 130) + long + 48
-		local bodyOf = draw(h.frame, y)
-		Desk.touch(h.frame, 65, y, 116, 116, function()
-			h.turn.v += 60
-			act()
-		end, bodyOf, { hover = 1.08 })
+	-- the quiet ones below it
+	local y = 520
+	local function line(text: string, act: () -> (), face: ((Frame) -> ())?)
+		local r = Set.frame(f, "Line", 340, 76, 170, y, 4)
+		r.BackgroundTransparency, r.BackgroundColor3 = 0.3, Color3.fromHex("2A2145")
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.26, 0)
+		c.Parent = r
+		local left = 28
+		if face then
+			local x = Set.frame(r, "Me", 120, 120, 46, 36, 3)
+			Move.scale(x, 0.5)
+			face(x)
+			left = 88
+		end
+		Set.text(r, text, 34, Color3.fromHex("FFF1D2"), left + 125, 38, 250, 50, { left = true })
+		Desk.touch(f, 170, y, 340, 76, act, r, { hover = 1.03 })
+		y += 88
 	end
 	if o.coat then
-		small(238, 54, function(frame, y)
-			local x = Set.frame(frame, "Coat", 124, 124, 65, y, 3)
-			Set.image(x, "round", 62, 65, 1)
-			local face = Set.frame(x, "Me", 120, 120, 62, 58, 2)
-			Move.scale(face, 0.62)
-			Start.crew(face, o.animal, o.stripe)
-			return x
-		end, o.coat)
-	end
-	if o.set then
-		small(742, 54, function(frame, y)
-			local x = Set.frame(frame, "Cog", 124, 124, 65, y, 3)
-			Set.image(x, "cog", 62, 62, 1, 1.75)
-			return x
-		end, o.set)
+		line(Words.get("ui_crew_title"), o.coat, function(x)
+			Start.crew(x, o.animal, o.stripe)
+		end)
 	end
 	if o.stage and reached > 1 then
-		small(862, 92, function(frame, y)
-			local x = Set.frame(frame, "Stage", 124, 124, 65, y, 3)
-			local card = Set.image(x, "block" .. math.clamp((reached - 1) // 5 + 1, 1, 5), 62, 62, 1, 0.42)
-			card.Rotation = 4
-			return x
-		end, o.stage)
+		line(Words.get("ui_stage_btn"), o.stage)
+	end
+	if o.set then
+		line(Words.get("set_title"), o.set)
 	end
 end
 

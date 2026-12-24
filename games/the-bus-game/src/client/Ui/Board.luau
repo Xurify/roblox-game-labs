@@ -306,7 +306,7 @@ function Board.show(name: string?, o: Hooks?)
 	open = d
 	local b = Set.frame(d.frame, "Sheet", 620, 700, 330, 356, 3)
 	Set.image(b, "board", 310, 350, 1)
-	Set.image(b, "repsheet", 316, 382, 2)
+	Set.sheet(b)
 	Set.image(b, "clip", 306, 50, 8)
 	Set.text(b, Words.get(TITLE[name]), 50, NAVY, 308, 134, 470, 58, { left = true })
 	local l = Instance.new("Frame")

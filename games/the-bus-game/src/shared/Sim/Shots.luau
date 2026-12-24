@@ -8,6 +8,8 @@ local Shots = {}
 Shots.TITLE = { 1.1, 5.9, 8.5, 0.2, 5.5, -22, 66 }
 
 -- a button is pressed: down the aisle, around the back of the driver's seat, into it
+-- the same title from outside: the bus at the right, room for the name of the game at the left
+Shots.OUTSIDE = { -20, 4.6, -66, 17, 11.5, -8, 44 }
 Shots.ENTER = {
 	length = 2.1,
 	enter = 0.45, -- seconds until the picture is on the track

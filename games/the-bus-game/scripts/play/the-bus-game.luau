@@ -53,7 +53,16 @@ return function(Lab)
 		end
 		Lab.log("BEAT", string.format("%.1f", os.clock() - began), what, table.concat(s, " "))
 	end)
+	-- the page everybody sees while the game loads, early and late
+	local page = os.clock()
 	while not Lab.player:GetAttribute("Ready") do
+		local t = os.clock() - page
+		if t > 2 then
+			shot("load1")
+		end
+		if t > 11 then
+			shot("load2")
+		end
 		task.wait(0.1)
 	end
 	Lab.log("READY", os.clock() - began, "parts", Lab.player:GetAttribute("Parts"))
@@ -62,7 +71,7 @@ return function(Lab)
 	if OPTIONS.first then
 		ask:FireServer("test", "first")
 	end
-	task.wait(1.2)
+	task.wait(1.6)
 	Lab.shot("title")
 	task.wait(0.5)
 	local gui = Lab.player.PlayerGui

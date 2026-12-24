@@ -560,6 +560,34 @@ local function workshop(on: boolean)
 	end
 end
 
+-- Behind the title the bus stands on the evening road: the hall is put away and the road shows a place in the village. false:
+-- it is not possible now (the friends are already on the road)
+local VIEW = 480
+local view = 0
+Ride.viewing = false
+function Ride.view(on: boolean): boolean
+	if on == Ride.viewing then
+		return on
+	end
+	if on then
+		if not state or state.phase ~= "workshop" or not shop or not D.road.jump then
+			return false
+		end
+		Ride.viewing, view = true, VIEW
+		shop.model.Parent = nil
+		call(D.road, "jump", "HILL", 14, 2600, VIEW)
+		return true
+	end
+	Ride.viewing, view = false, 0
+	if shop and state.phase == "workshop" then
+		shop.model.Parent = D.parent
+	end
+	local leg = plan.legs[math.max(state.leg, 1)]
+	call(D.road, "jump", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, 0)
+	call(D.road, "setBumps", leg.bumps)
+	return false
+end
+
 -- ---------------------------------------------------------------- everything from the beginning
 -- the few blankets: the pile, what hangs on the rack and what lies about damp. A kid whose seat has a damp one has kicked it off
 local function showRack()
@@ -791,6 +819,14 @@ local function everything(d: any)
 	Ride.begun = true
 	-- Loading a landscape can yield. Never let an old snapshot overwrite newer crew or riders.
 	-- Replaying the current road makes a bank of transition mist only for the rejoining friend.
+	if Ride.viewing then
+		if state.phase == "workshop" then
+			-- the title is still up: the road stays where it is, the hall stays away
+			shop.model.Parent = nil
+			return
+		end
+		Ride.viewing, view, sameRoad = false, 0, false
+	end
 	local function lay()
 		if not sameRoad and state.leg > 0 and D.road.jump then
 			call(D.road, "jump", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, state.dist)
@@ -813,6 +849,9 @@ local hear: { [string]: (any) -> () } = {}
 Ride.heard = hear
 hear.state = everything
 function hear.phase(d)
+	if Ride.viewing and d.phase ~= "workshop" then
+		task.spawn(Ride.view, false) -- a friend drives off while the title is still up here
+	end
 	clearWork()
 	local before, previous = state.phase, state.leg
 	state.phase, state.leg, state.since = d.phase, d.leg, d.since
@@ -2985,7 +3024,7 @@ function Ride.step(dt: number)
 		return
 	end
 	travel(dt)
-	call(D.road, "setTravel", odo - roadStart, speed)
+	call(D.road, "setTravel", if Ride.viewing then view else odo - roadStart, speed)
 	call(D.road, "setSway", sway)
 	call(D.bus, "setSteer", if state.driver == me.UserId then Hands.steer() else sway)
 	call(D.bus, "setSpeed", speed)

@@ -110,12 +110,11 @@ local function gui(): ScreenGui
 	Shelf.fill()
 	Goods.lazy = false
 	-- the title hangs there first, then the first things in the bus
-	local first =
-		{ "badge", "eye", "tin", "label_job", "cog", "round", "bulb_on", "bulb_off", "bokeh", "glint", "chain" }
+	local first = { "badge", "eye", "tin", "label_job", "cog", "round", "bulb_on", "bulb_off", "bokeh" }
 	for _, name in first do
 		Goods.hurry(name)
 	end
-	for _, name in { "rollglass", "rollcloth", "plate", "rollcase" } do
+	for _, name in { "rollglass", "rollcloth", "rollcase" } do
 		Goods.hurry(name)
 	end
 	local g = Instance.new("ScreenGui")
