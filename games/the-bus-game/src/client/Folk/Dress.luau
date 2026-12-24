@@ -582,30 +582,37 @@ function Dress.satchel(home: string?): BasePart?
 	end
 	local cell = (if h then CELL[h.mark] else nil) or 16
 	local cx, cy = ((cell - 1) % 4 + 0.5) / 4, ((cell - 1) // 4 + 0.5) / 4
-	local rows = {}
-	for k = 0, 2 do
-		local row = {}
-		for i = 0, 21 do
-			local a = i / 22 * 2 * pi
-			local r = k / 2
-			local p = v3(cos(a) * r, sin(a) * r, 0)
-			local id = b:vert(v3(0, 0.07, 0.485) + p * 0.25, WHITE)
-			b.u[id] = v2(cx + p.X * 0.118, cy - p.Y * 0.118)
-			row[i + 1] = id
+	-- on both sides: whoever carries it sees the back
+	for _, side in { cf(0, 0.07, 0.485), cf(0, 0, -0.03) * ang(0, pi, 0) } do
+		local rows = {}
+		for k = 0, 2 do
+			local row = {}
+			for i = 0, 21 do
+				local a = i / 22 * 2 * pi
+				local r = k / 2
+				local p = v3(cos(a) * r, sin(a) * r, 0)
+				local id = b:vert(side * (p * 0.26), WHITE)
+				b.u[id] = v2(cx + p.X * 0.118, cy - p.Y * 0.118)
+				row[i + 1] = id
+			end
+			rows[k + 1] = row
 		end
-		rows[k + 1] = row
-	end
-	for k = 1, 2 do
-		for i = 1, 22 do
-			local j = i % 22 + 1
-			b:quad(rows[k][i], rows[k + 1][i], rows[k + 1][j], rows[k][j])
+		for k = 1, 2 do
+			for i = 1, 22 do
+				local j = i % 22 + 1
+				b:quad(rows[k][i], rows[k + 1][i], rows[k + 1][j], rows[k][j])
+			end
 		end
 	end
 	local turn = cf(0, 0.36, 0.17) * ang(0, pi, 0)
 	for i, p in b.p do
 		b.p[i] = turn * p
 	end
-	return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = "Satchel" }, Dress.marks())
+	return Shape.bake(
+		b,
+		{ smooth = 60, material = Enum.Material.Fabric, name = "Satchel", priority = 1 },
+		Dress.marks()
+	)
 end
 
 -- ---------------------------------------------------------------- small things on a face

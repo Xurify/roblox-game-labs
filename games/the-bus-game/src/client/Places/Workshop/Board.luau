@@ -241,7 +241,7 @@ function Board.make(id: string): MeshPart?
 				b:blob(v3(0.24, 0.24, 0.12), 1, cf(s * (half - 0.25), t * (half - 0.25), z + 0.03), INK)
 			end
 		end
-	end, { low = 1, high = 1, under = 0.05, grain = 0.02 })
+	end, { low = 1, high = 1, under = 0.05, grain = 0.02 }, true)
 end
 
 function Board.places(n: number): { Vector3 }

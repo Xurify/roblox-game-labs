@@ -653,7 +653,15 @@ function Shop.twist(self: any, ids: { string }?)
 	task.spawn(function()
 		local places = Board.places(#list)
 		for i, id in list do
+			-- the engine has room for a few open meshes only and says no when it is busy: ask again
 			local t = Shop.pictures[id] or Board.make(id)
+			for _ = 1, 8 do
+				if t or self.twists ~= key then
+					break
+				end
+				task.wait(1)
+				t = Board.make(id)
+			end
 			if self.twists ~= key then
 				return
 			elseif t then

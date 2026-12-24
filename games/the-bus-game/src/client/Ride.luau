@@ -3118,7 +3118,8 @@ local function offers(): { [string]: any }
 		local opt = o or {}
 		local kind = string.match(job, "^%a+") or ""
 		local long = opt.hold ~= false and HOLDS[kind]
-		list[job .. "|" .. icon .. (if opt.alt then "|" .. opt.alt.icon else "")] = {
+		-- a prompt is only made anew when its name changes: `key` for one that starts to matter more
+		list[job .. "|" .. icon .. (if opt.alt then "|" .. opt.alt.icon else "") .. (opt.key or "")] = {
 			at = at,
 			range = opt.range or 7.5,
 			icon = icon,
@@ -3571,7 +3572,13 @@ local function offers(): { [string]: any }
 	if today and within then
 		local cake = today.cake
 		if cake and not cake.done and cake.left > 0 and cake.tilt > 0.12 then
-			add("cake", Twist.cakeAt(), "cake_fix", { range = 8, near = if cake.tilt > 0.5 then 0.12 else 0.02 })
+			local tips = cake.tilt > 0.5
+			add(
+				"cake",
+				Twist.cakeAt(),
+				"cake_fix",
+				{ range = 8, near = if tips then 0.12 else 0.08, key = if tips then "!" else nil }
+			)
 		end
 		if today.mist then
 			add("wipe", BusPlan.MIRROR.Position, "wipe", { range = 9, near = 0.06 })
@@ -3584,6 +3591,9 @@ local function offers(): { [string]: any }
 				local fig = figures[id]
 				local home = r.rider.home
 				local wrong = owner == nil or twist.homes[owner] ~= home
+				if bag and owner and twist.homes[bag] == twist.homes[owner] then
+					continue -- two bags with the same mark: nothing would change
+				end
 				if
 					fig
 					and fig.seat
@@ -3598,7 +3608,7 @@ local function offers(): { [string]: any }
 						"lap:" .. id,
 						BusPlan.SEATS[fig.seat].at * v3(0, 1, -1),
 						if bag then "lap_give" else "lap_take",
-						{ near = if right then 0.14 else 0, rim = fig.f.model }
+						{ near = if right then 0.14 else 0, key = if right then "!" else nil, rim = fig.f.model }
 					)
 				end
 			end

@@ -784,6 +784,7 @@ return function(Lab)
 		if twistJob(s) then
 			return true
 		end
+		hold("E", false) -- a job that was held is done
 		if s.item == "wet" then
 			if #s.state.rack.hang < 3 then
 				use(RACK, "rack_hang")
@@ -927,6 +928,7 @@ return function(Lab)
 			hold("S", false)
 			hold("A", false)
 			hold("D", false)
+			hold("E", false)
 			use(BusPlan.DRIVER.Position + Vector3.new(0, 1.2, -1.4), "drive")
 			return
 		end
@@ -1053,6 +1055,12 @@ return function(Lab)
 			task.delay(1.6, function()
 				Lab.shot(name)
 			end)
+		end
+		if not Hands.driving then
+			-- up from the wheel with the key for the bend still down: it would walk sideways for ever
+			for _, k in { "A", "S", "D" } do
+				hold(k, false)
+			end
 		end
 		if s.phase ~= "over" and mine(s) and mine(s).curled then
 			-- a ball on the floor: hold the button until it stands again, like the sign says

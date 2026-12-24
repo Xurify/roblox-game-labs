@@ -151,11 +151,23 @@ return function(t)
 	end)
 
 	t.test("bags: nobody starts with one from the own house, and all of them find their kid", function()
-		local all, right = 0, 0
+		local all, right, held, lost = 0, 0, 0, 0
 		for seed = 1, 4 do
 			local first
 			local _, trip = play("bags", seed * 59, 1, function(run)
 				local now = run.trip
+				-- a bag in a paw always has a kid that waits for it, else you carry it for nothing
+				for _, owner in now.bagIn or {} do
+					local home, waits = now.bagHome[owner], false
+					for id, r in now.riders do
+						local has = now.laps[id]
+						if not r.alien and r.rider.home == home and (not has or now.bagHome[has] ~= home) then
+							waits = true
+						end
+					end
+					held += 1
+					lost += waits and 0 or 1
+				end
 				if now.laps and not first then
 					first = {}
 					local homes, n, most, wrong = {}, 0, 0, 0
@@ -178,6 +190,8 @@ return function(t)
 			all += first.wrong
 			right += trip.stats.bags or 0
 		end
+		t.ok(held > 0, "somebody carried one")
+		t.eq(lost, 0, "steps with a bag nobody waits for, of " .. held)
 		t.ok(right > all * 0.5, right .. " of " .. all .. " came right")
 	end)
 

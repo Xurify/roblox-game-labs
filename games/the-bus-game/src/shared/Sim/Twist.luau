@@ -213,10 +213,19 @@ function Twist.piece(H: any): any
 		-- a fake brought its own: a lap without a bag would give it away at once
 		for _, r in H.list(self) do
 			if r.alien then
-				self.laps[r.rider.id] = r.rider.id
+				self.laps[r.rider.id], self.bagHome[r.rider.id] = r.rider.id, r.rider.home
 			end
 		end
 		told(self)
+	end
+	-- somebody on board who should have this bag and does not
+	local function needed(self: any, owner: number): boolean
+		for id, r in self.riders do
+			if not r.alien and not r.rider.costume and fits(self, id, owner) and not fits(self, id, self.laps[id]) then
+				return true
+			end
+		end
+		return false
 	end
 	local function bags(self: any)
 		if not self.laps then
@@ -244,10 +253,10 @@ function Twist.piece(H: any): any
 				r.mood = math.min(r.mood, T.WRONG_BAG)
 			end
 		end
-		for _, a in self.aliens do
-			-- a copy of somebody has a bag as well
-			if a.mode == "kid" and self.riders[a.id] and not self.laps[a.id] then
-				self.laps[a.id] = a.id
+		-- whoever got on later has its own bag, real or fake
+		for id, r in self.riders do
+			if not self.bagHome[id] and not r.rider.costume then
+				self.laps[id], self.bagHome[id] = id, r.rider.home
 				changed = true
 			end
 		end
@@ -256,7 +265,7 @@ function Twist.piece(H: any): any
 			if not m or m.item ~= "bag" then
 				self.bagIn[user] = nil
 				changed = true
-			elseif not self.riders[owner] then
+			elseif not self.riders[owner] or not needed(self, owner) then
 				-- its kid is home already: out of the window with it, into its arms
 				self.bagIn[user] = nil
 				H.carry(self, m, nil)
@@ -293,6 +302,7 @@ function Twist.piece(H: any): any
 			or m.item and not mine
 			or fits(self, id, there)
 			or not mine and not there
+			or mine and there and self.bagHome[mine] == self.bagHome[there] -- nothing would change
 			or not H.near(self, m, H.seatAt(self, r.seat), 5)
 		then
 			H.tell(self, "no", { job = "lap:" .. id }, m.user)

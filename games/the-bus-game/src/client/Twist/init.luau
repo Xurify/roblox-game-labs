@@ -49,7 +49,7 @@ local function layer(n: number): MeshPart?
 			local a = i / balls * 2 * pi
 			b:blob(Vector3.one * 0.2, 1, cf(cos(a) * r, 0.08, sin(a) * r), icing)
 		end
-	end)
+	end, nil, true)
 end
 local function candles(): MeshPart?
 	return Craft.piece("CakeCandles", "soft", function(b)
@@ -58,7 +58,7 @@ local function candles(): MeshPart?
 			local x, z = cos(a) * 0.26, sin(a) * 0.26
 			b:tube({ v3(x, 0, z), v3(x, 0.5, z) }, 0.055, 8, if i == 1 then c(236, 128, 128) else c(255, 240, 220))
 		end
-	end)
+	end, nil, true)
 end
 local function flames(): MeshPart?
 	return Craft.piece("CakeFlames", "glow", function(b)
@@ -66,7 +66,7 @@ local function flames(): MeshPart?
 			local a = i / 3 * 2 * pi
 			b:blob(v3(0.13, 0.26, 0.13), 2, cf(cos(a) * 0.26, 0.64, sin(a) * 0.26), c(255, 196, 96))
 		end
-	end)
+	end, nil, true)
 end
 local function stand(): MeshPart?
 	return Craft.piece("CakeTable", "wood", function(b)
@@ -89,7 +89,7 @@ local function stand(): MeshPart?
 				dark
 			)
 		end
-	end)
+	end, nil, true)
 end
 
 function Twist.cakeAt(): Vector3
@@ -113,7 +113,7 @@ function Twist.new(kit: any): any
 end
 
 -- ---------------------------------------------------------------- the cake
-local kept: any = nil
+local kept: any = { layers = {} }
 local function bake(self: any)
 	if self.cake or self.baking then
 		return
@@ -132,14 +132,12 @@ local function bake(self: any)
 		model.Name = "Cake"
 		local foot = cf(BusPlan.CAKE)
 		local cake: any = { model = model, layers = {}, falls = {}, foot = foot }
-		if kept.stand then
-			Mesh.place(kept.stand, foot, model)
-		end
+		Mesh.place(kept.stand, foot, model)
 		for i, t in kept.layers do
 			cake.layers[i] = Mesh.place(t, foot, model)
 		end
-		cake.candles = kept.candles and Mesh.place(kept.candles, foot, model)
-		cake.flames = kept.flames and Mesh.place(kept.flames, foot, model)
+		cake.candles = Mesh.place(kept.candles, foot, model)
+		cake.flames = Mesh.place(kept.flames, foot, model)
 		model.Parent = self.kit.parent
 		self.cake = cake
 		self.left = self.now.cake.left
