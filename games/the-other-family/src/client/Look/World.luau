@@ -89,6 +89,15 @@ function World.set(id: string, parent: Instance, origin: Vector3, x0: number, x1
 		local at = C(origin)
 		if House.cells[id].stairs then
 			Rooms.stairs(id, pens)
+			Decor.stairs(id, pens)
+			-- nothing burns on the stairs, so the double picture brings a light for them
+			local k = House.cells[id]
+			local lamp = Make.part(parent, V(0.2, 0.2, 0.2), at * C((x0 + x1) / 2, k.y + 10.5, 22), Paint.White)
+			lamp.Transparency = 1
+			lamp.CastShadow = false
+			local light = Instance.new("PointLight")
+			light.Range, light.Brightness, light.Color = 30, 1.5, Paint.Glow[1]
+			light.Parent = lamp
 		else
 			Rooms.draw(id, pens, function()
 				return pens
