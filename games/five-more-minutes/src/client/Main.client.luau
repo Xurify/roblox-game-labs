@@ -870,13 +870,16 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 			leaps += 1
 		end
 		heldWas = held ~= nil
-		hugged = if held then math.min(1, hugged + dt / 0.9) else math.max(0, hugged - dt / 0.6)
+		hugged = if held then math.min(1, hugged + dt / 1.1) else math.max(0, hugged - dt / 0.6)
 		local k0 = Tuckers.list[hugBy]
 		if hugged > 0 and k0 then
+			-- as if she already bent over you: the camera must not nod when she does
+			local bent = CFrame.new(k0.at.Position) * CFrame.Angles(0, k0.yaw + math.pi, 0) * CFrame.Angles(-0.35, 0, 0)
+			local into = hugged * hugged * hugged * (hugged * (hugged * 6 - 15) + 10)
 			if hugSide == 0 then
 				local room = { 1e9, 1e9 }
 				for i, side in { 1, -1 } do
-					local p = (k0.at * CFrame.new(9 * side, 0, -16)).Position
+					local p = (bent * CFrame.new(9 * side, 0, -16)).Position
 					for _, wall in Dreamland.walls:GetChildren() do
 						local far = (wall :: BasePart).Position - p
 						room[i] = math.min(room[i], far.Magnitude - (wall :: BasePart).Size.Y / 2)
@@ -884,16 +887,13 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 				end
 				hugSide = if room[1] >= room[2] then 1 else -1
 			end
-			cf = Eye.hug(cf, k0.at, smooth(hugged), hugSide)
+			cf = Eye.hug(cf, bent, into, hugSide)
 			-- over the hills, not through them
 			local g = origin.Y + Ground.y(cf.X - origin.X, cf.Z - origin.Z, Watch.t) + 3
 			if cf.Y < g then
 				local up = cf.Position + Vector3.new(0, g - cf.Y, 0)
 				cf = CFrame.new(up)
-					* cf.Rotation:Lerp(
-						CFrame.lookAt(up, (k0.at * CFrame.new(0, 7.5, -3)).Position).Rotation,
-						smooth(hugged)
-					)
+					* cf.Rotation:Lerp(CFrame.lookAt(up, (bent * CFrame.new(0, 7.5, -3)).Position).Rotation, into)
 			end
 		else
 			hugSide = 0
