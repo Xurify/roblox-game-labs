@@ -115,7 +115,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			72,
 			114,
 			114,
-			{ z = 2, painted = me, turn = 10 }
+			{ z = 2, painted = me, turn = 10, near = 1.3, up = -0.7 }
 		)
 		Set.image(size, "polaglass", 75, 88, 3)
 		Set.text(size, Words.get("ui_crew_" .. kind), 21, Look.INK, 72, 146, 120, 24, { z = 4 })
