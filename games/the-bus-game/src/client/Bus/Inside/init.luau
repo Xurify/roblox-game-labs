@@ -160,7 +160,7 @@ function Inside.new(parent: Instance): Self
 		l.Parent = bulb
 		lights[row] = l
 	end
-	local cab = Carve.part(model, Vector3.one * 0.2, cf(-2.5, 10, -18.4), Color3.new(1, 1, 1))
+	local cab = Carve.part(model, Vector3.one * 0.2, cf(-2.5, 8.6, -18.2), Color3.new(1, 1, 1))
 	cab.Transparency = 1
 	cab.Name = "CabLight"
 	local cabLight = Instance.new("PointLight")

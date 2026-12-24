@@ -317,8 +317,8 @@ function Figure.sticky(self: any, seconds: number)
 end
 function Figure.foam(self: any, seconds: number)
 	away(self, "foam")
-	for _ = 1, 9 do
-		put(self, foamClod(), "foam", 0.8 + math.random() * 0.45)
+	for _ = 1, 16 do
+		put(self, foamClod(), "foam", 0.8 + math.random() * 0.5)
 	end
 	self.white = seconds
 end
@@ -827,7 +827,7 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 			at = head * cf(spec.cap + v3((i - 2) * 0.5, 0.1 - abs(i - 2) * 0.3, 0.1))
 		else
 			local a = i * 1.9
-			at = body * cf(cos(a) * 1.12 * K.X, 3.3 - (i % 5) * 0.32, sin(a) * 0.98 * K.Z) * ang(0, a, 0.3)
+			at = body * cf(cos(a) * 1.12 * K.X, 3.4 - (i % 6) * 0.34, sin(a) * 1.0 * K.Z) * ang(0, a, 0.3)
 		end
 		table.insert(parts, x.part)
 		table.insert(frames, at * cf(x.off))
@@ -845,7 +845,12 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 		elseif how == "hug" then
 			at = body * cf((self.side[2].at + self.side[1].at) / 2) * cf(0, -0.02, -0.28)
 		elseif how == "kid" then
-			at = body * cf(0, 2.02, -1.7) * ang(0, pi / 2, 0) * ang(-1.15, 0, 0)
+			-- on its back across both arms, its head a little higher, its face up to the one who carries it. It breathes
+			local long = v3(0.93, 0.36, 0).Unit
+			local back = v3(0, -0.72, 0.62)
+			back = (back - long * back:Dot(long)).Unit
+			local mid = v3(0.05, 2.5 + sin(t * 1.5) * 0.03, -1.62)
+			at = body * CFrame.fromMatrix(mid - long * 1.25, long:Cross(back), long, back)
 		elseif how == "gun" then
 			at = body * cf(self.side[2].at) * cf(-0.16, -1.1, -0.36)
 		elseif how == "pole" then

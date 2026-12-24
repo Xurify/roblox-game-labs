@@ -221,6 +221,7 @@ function Demo.play(kit: any)
 			task.wait()
 		end
 		local doll = kid.model:Clone()
+		doll.PrimaryPart = nil
 		a:carry("kid", doll)
 		local b = add("goose", 2, cf(0.2, 0, 3) * CFrame.Angles(0, math.pi, 0))
 		local d = add("toad", 3, cf(2.6, 0, 3) * CFrame.Angles(0, math.pi, 0))
@@ -228,6 +229,7 @@ function Demo.play(kit: any)
 		b:foam(30)
 		d:sticky(30)
 		shot("small-1", v3(0, 4.4, 9.4), v3(0, 2.6, 3), 1.2)
+		shot("small-kid", v3(-3.4, 5, 8), v3(-2.4, 2.6, 3), 0.4)
 		clear()
 		kid.model:Destroy()
 		local box = BusPlan.LOST_BOX.Position

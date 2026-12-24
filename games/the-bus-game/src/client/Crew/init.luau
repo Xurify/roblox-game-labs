@@ -108,6 +108,11 @@ function Crew.carry(self: any, item: string?, model: Model?)
 		return -- an alien is put there by the glue: it is a figure of its own
 	end
 	if model then
+		-- a kid is handed over standing upright, looking to -Z: its feet are where it is held by
+		if item == "kid" then
+			local at, size = model:GetBoundingBox()
+			model.WorldPivot = cf(at.Position - v3(0, size.Y / 2, 0))
+		end
 		f:hold(model, how[1], 1)
 		return
 	end
@@ -206,6 +211,14 @@ function Crew.step(self: any, dt: number)
 		return
 	end
 	hide(self, c)
+	-- who is behind me moves 25 times a second: only the mirror sees it, and that has no more pictures than that
+	local cam = workspace.CurrentCamera.CFrame
+	local off = root.Position - cam.Position
+	self.owed = (self.owed or 0) + dt
+	if off.Magnitude > 4 and off.Unit:Dot(cam.LookVector) < 0.1 and self.owed < 0.04 then
+		return
+	end
+	dt, self.owed = self.owed, 0
 	local hum = c:FindFirstChildOfClass("Humanoid")
 	local low = if hum and hum.HipHeight > 0 then hum.HipHeight + root.Size.Y / 2 else 3
 	local at: CFrame = root.CFrame * cf(0, -low, 0)
