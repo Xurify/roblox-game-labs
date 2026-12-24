@@ -45,3 +45,7 @@ Title 9, card 9, act signs 8, wishes 8, radio 9, shift report 9, run over 8, pau
 - "Lost connection" exists, but Roblox shows its own window first.
 - Frog, owl, cat and mouse have no figure and no painted face yet. No trip uses them in this round (`Town.ROUND`); when they come, `Faces.draw` needs them too.
 - "Leave bus" ends the visit with `Kick`, because Roblox has no other way out. `kit.leave` replaces it.
+
+## Played
+01:26 to 01:32, this branch joined for one run with rules, crew, folk, trouble and water: `play.sh` trip 1, 377 s, one trip finished, exit code 0, no error of ours. Before that four trips on this branch alone: no error, but the simulated driver did not get home (stuck in the door frame, later out of courage).
+Found only by playing: the help fell over at every fallen tree and froze all signs until the trouble was gone (now tested with twelve simulated trips); the last word of every radio line lay under the radio; a sign that moves with you started small again at every step.
