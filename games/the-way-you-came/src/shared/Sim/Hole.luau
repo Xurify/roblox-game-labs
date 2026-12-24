@@ -37,8 +37,9 @@ local PAST = 3.4 -- farther beside it than this somebody just walks by
 local BODY = 0.7 -- of a doll with its back to the wall
 local DOOR = 3.2 -- from the middle of the front door to where its post is in the way
 local SOFT = 0.3 -- seconds before and after over which a move aside is spread
+local SLIDE = 3 -- where a post is in the way: back to the old walk and out again in 1 / SLIDE seconds
 local FAR = 60 -- steps one looks back and ahead to see which way somebody goes
-Hole.Late = FAR + 14 -- steps that are written again: only then nothing that comes later can change them
+Hole.Late = FAR + 22 -- steps that are written again: only then nothing that comes later can change them
 Hole.Every = 20 -- new steps before it is worth writing
 
 local boxes: { [any]: { Walk.Box } } = setmetatable({}, { __mode = "k" }) :: any
@@ -241,49 +242,76 @@ end
 
 function Hole.bend(night: any, holes: { Hole }, samples: { Sample }, path: { Sample }, done: number): number
 	local n = #samples
-	local memo: { [number]: { number } } = {}
-	for i = done + 1, n do
-		local s = samples[i]
-		local h = if #holes > 0 and s[3] > -2.5 then Hole.at(holes, s[2], s[3], FADE + PAST) else nil
-		if not h then
-			path[i] = s
-			continue
+	local raw: { [number]: { number } } = {}
+	local function push(j: number): { number }
+		local a = raw[j]
+		if not a then
+			local s = samples[j]
+			local h = if s[3] > -2.5 then Hole.at(holes, s[2], s[3], FADE + PAST) else nil
+			a = if h then { aside(night, h, samples, j) } else { 0, 0, 0, 0 }
+			raw[j] = a
 		end
-		local mx, mz, turn, sin, cos, count = 0, 0, 0, 0, 0, 0
+		return a
+	end
+	-- the steps not more than `span` seconds away
+	local function around(i: number, span: number): (number, number)
+		local t = samples[i][1]
 		local from, to = i, i
-		while from > 1 and s[1] - samples[from - 1][1] <= SOFT do
+		while from > 1 and t - samples[from - 1][1] <= span do
 			from -= 1
 		end
-		while to < n and samples[to + 1][1] - s[1] <= SOFT do
+		while to < n and samples[to + 1][1] - t <= span do
 			to += 1
 		end
+		return from, to
+	end
+	-- the same, spread over a moment: x, z, how much of the turn, to which side, and how much of it there is room for
+	local soft: { [number]: { number } } = {}
+	local function spread(i: number): { number }
+		local have = soft[i]
+		if have then
+			return have
+		end
+		local from, to = around(i, SOFT)
+		local mx, mz, turn, sin, cos = 0, 0, 0, 0, 0
 		for j = from, to do
-			local a = memo[j]
-			if not a then
-				a = { aside(night, h, samples, j) }
-				memo[j] = a
-			end
+			local a = push(j)
 			mx += a[1]
 			mz += a[2]
 			turn += a[3]
 			sin += math.sin(a[4]) * a[3]
 			cos += math.cos(a[4]) * a[3]
-			count += 1
 		end
+		local count = to - from + 1
 		mx, mz, turn = mx / count, mz / count, turn / count
 		local m = math.sqrt(mx * mx + mz * mz)
-		if m > 0.05 then
-			-- spread over a doorway it could end in the post
-			local k = room(night, s[2], s[3], mx / m, mz / m, m) / m
-			mx, mz = mx * k, mz * k
+		-- spread over a doorway it could end in the post
+		local fits = if m > 0.05 then room(night, samples[i][2], samples[i][3], mx / m, mz / m, m) / m else 1
+		have = { mx, mz, turn, math.atan2(sin, cos), fits }
+		soft[i] = have
+		return have
+	end
+	for i = done + 1, n do
+		local s = samples[i]
+		if #holes == 0 or s[3] <= -2.5 or not Hole.at(holes, s[2], s[3], FADE + PAST) then
+			path[i] = s
+			continue
 		end
+		local a = spread(i)
+		-- before and after a post they come closer step by step, never in one jump
+		local fits = a[5]
+		local from, to = around(i, 1 / SLIDE)
+		for j = from, to do
+			fits = math.min(fits, spread(j)[5] + math.abs(samples[j][1] - s[1]) * SLIDE)
+		end
+		local mx, mz, turn = a[1] * fits, a[2] * fits, a[3]
 		if turn < 0.01 and mx * mx + mz * mz < 1e-4 then
 			path[i] = s
 			continue
 		end
 		local yaw = s[4]
 		if turn > 0.01 then
-			yaw += ((math.atan2(sin, cos) - yaw + math.pi) % (math.pi * 2) - math.pi) * turn
+			yaw += ((a[4] - yaw + math.pi) % (math.pi * 2) - math.pi) * turn
 		end
 		path[i] = { s[1], s[2] + mx, s[3] + mz, yaw }
 	end

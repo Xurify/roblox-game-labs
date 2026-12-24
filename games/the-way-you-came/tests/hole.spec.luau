@@ -55,6 +55,19 @@ local function night(n, seed, people)
 end
 
 return function(t)
+	t.big("nobody hops: a doll never moves aside in one jump, not beside a door post either", function()
+		for _, n in { 1, 2, 4, 6 } do
+			local s = night(n, 902, 3)
+			local l = s.run.lines[1]
+			for i = 2, #l.path do
+				local a, b, p, q = l.path[i - 1], l.path[i], l.samples[i - 1], l.samples[i]
+				if b[3] > 1 and b[1] - a[1] < 0.06 then
+					local hop = math.sqrt((b[2] - q[2] - a[2] + p[2]) ^ 2 + (b[3] - q[3] - a[3] + p[3]) ^ 2)
+					t.ok(hop < 1.1, `night {n}: {hop} studs aside in one step at {q[2]}, {q[3]}`)
+				end
+			end
+		end
+	end)
 	t.big("a hole stays, and later dolls get past each other there", function()
 		local passes, breaks, again = 0, 0, 0
 		for _, n in { 2, 4, 6, 12 } do

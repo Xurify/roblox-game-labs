@@ -1,6 +1,6 @@
 --!nocheck
 -- "One more" is fair on nights 1 to 12: whoever looks brings the second and the third person out, whoever does not look
--- does not, nobody is ever locked in, and the house fills up. A small count for check.sh; the full one is
+-- does not, nobody is ever locked in, and the house fills up where you can see it. A small count for check.sh; the full one is
 -- `bash scripts/side.sh fill "1 2 3 4 6 7 8 9 10 11 12" 60` and `bash scripts/trips.sh 60`.
 local g = require("../scripts/gauge")
 local Night = require("../src/shared/Sim/Night")
@@ -24,15 +24,18 @@ return function(t)
 			end
 			t.ok(two >= 0.8, `careful, second person: {two * 100 // 1}%`)
 			t.ok(three >= 0.55, `careful, third person: {three * 100 // 1}%`)
-			local dolls = {}
+			local dolls, sight = {}, {}
 			for trip = 1, 3 do
 				local c = g.trips[trip]
 				dolls[trip] = c.sum / c.ticks
+				sight[trip] = c.sight / c.looks
 				local quiet = g.quiet(c)
 				t.ok(quiet <= 20, `trip {trip}: {quiet} s with nothing`)
 			end
 			t.ok(dolls[2] > dolls[1] + 1, `trip 2 has {dolls[2]} dolls, trip 1 {dolls[1]}`)
 			t.ok(dolls[3] > dolls[2] + (if n == 1 then -0.2 else 0.2), `trip 3 has {dolls[3]} dolls, trip 2 {dolls[2]}`)
+			-- a full house you walk through alone is an empty one
+			t.ok(sight[2] > sight[1] * 1.5, `a doll in sight: trip 1 {sight[1]}, trip 2 {sight[2]} of the time`)
 			t.ok(g.again <= RUNS * 0.5, `broke at an old hole {g.again} times in {RUNS} nights`)
 		end)
 		-- never looked at all, or looked on the first trip only: whichever of them gets that far

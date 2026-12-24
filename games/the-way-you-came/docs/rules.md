@@ -52,6 +52,6 @@
 - Two dolls that would stand in the same place still break beside a hole: you stood about for 15 s, or two trips fall on the same second. That is what you would see, too.
 - A second crash within 2.5 studs of a hole makes no new hole.
 - A mousetrap that nobody took jumps aside when the floor breaks under it.
-- Which way somebody walks shows only later, so the last 74 steps of `path` are written again each time (`Hole.Late`). No doll is nearer than 7.5 s to the end of the walk.
+- Which way somebody walks shows only later, so the last 82 steps of `path` are written again each time (`Hole.Late`). No doll is nearer than 7.5 s to the end of the walk.
 - "Fastest" (`best`) is the time to the first person. Later persons do not count for it.
 - A doll that is about to crash is kept by the limit if another one can go instead, so a crack rarely closes for nothing.
