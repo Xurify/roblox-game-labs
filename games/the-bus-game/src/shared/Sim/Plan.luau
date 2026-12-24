@@ -2,8 +2,10 @@
 --[[ Plan: makes the plan of one trip (TripTypes.Plan) and what only the server knows (Secret). The same order gives the same
 plan. Trip 1 of a crew in which somebody is new is written by hand in Sample. No Roblox globals.
   Plan.make({ seed, trip, players, parts, road, twist? }) -> plan, secret ]]
+local Config = require("../Config")
 local Rng = require("./Rng")
 local Town = require("../Town")
+local Tune = require("./Tune")
 
 local Plan = {}
 
@@ -14,6 +16,7 @@ export type Order = {
 	parts: { [string]: any },
 	road: ("easy" | "pay")?,
 	twist: string?,
+	on: { [string]: boolean }?, -- Config.PART_B
 }
 
 -- How far this game is built (docs/contract.md, "Rounds"). In round 1 the trips after the fifth are made of the dry town
@@ -97,6 +100,7 @@ end
 function Plan.make(o: Order): (any, any)
 	local rng = Rng.new(o.seed * 31 + o.trip * 7919)
 	local trip, players = o.trip, math.clamp(o.players, 1, 4)
+	local on = o.on or Config.PART_B
 	local road = o.road or "easy"
 	local more = (trip - 1) // 5
 	local seats = if o.parts.seats then 18 else 12
@@ -224,9 +228,49 @@ function Plan.make(o: Order): (any, any)
 		table.insert(school, honest(kid))
 	end
 	rng:shuffle(school)
+	-- One of them is in a costume (docs/wear.md, part 3). It gets off at a house, so it has at least one whole road before that.
+	-- Its luck has a generator of its own: with the piece switched off everything else stays as it is
+	local thief: any = nil
+	local luck = Rng.new(o.seed * 17 + trip * 557)
+	if on.thief and (trip == Tune.THIEF_FROM or trip > Tune.THIEF_FROM and luck:chance(Tune.THIEF)) then
+		local from = table.find(shape, "school") :: number
+		local best, far = nil :: any, 0
+		for _, w in school do
+			local k = #shape
+			local h = 0
+			for i, what in shape do
+				if what == "home" or what == "wave" then
+					h += 1
+					if today[h] == w.rider.home then
+						k = i
+					end
+				end
+			end
+			-- not at once, and not only at the very end
+			local score = if k > from + 1 and k < #shape then 3 elseif k == #shape then 1 else 2
+			if score > far then
+				best, far = w.rider, score
+				thief = { rider = w.rider.id, leg = from + 1 }
+			end
+		end
+		if best then
+			best.costume = if trip == Tune.THIEF_FROM
+				then "ghost"
+				else luck:pick({ "ghost", "pumpkin", "robot", "bus" })
+			if trip < Tune.HONEST_FROM or not luck:chance(Tune.HONEST) then
+				thief.what = luck:pick({ "lamp", "extinguisher", "mug", "blankets" })
+			end
+		end
+	end
 	-- the alien with a card, never the first in the line
 	local aliens = {}
 	local mask = rng:pick(school).rider
+	for _ = 1, 9 do
+		if not mask.costume then
+			break
+		end
+		mask = rng:pick(school).rider
+	end
 	id += 1
 	local other = Town.KIDS[mask.kid]
 	local lines = { "a_crd_01", "a_crd_02", "a_crd_03", "a_crd_04", "a_crd_05", "a_crd_06" }
@@ -389,7 +433,7 @@ function Plan.make(o: Order): (any, any)
 			local copy = rng:pick(school).rider
 			for _ = 1, 10 do
 				local gone = table.find(today, copy.home) and not table.find(ahead(k - 1), copy.home)
-				if not gone and copy.id ~= aliens[1].rider then
+				if not gone and not copy.costume and copy.id ~= aliens[1].rider then
 					break
 				end
 				copy = rng:pick(school).rider
@@ -434,7 +478,7 @@ function Plan.make(o: Order): (any, any)
 		twist = o.twist,
 		road = road,
 		legs = legs,
-	}, { aliens = aliens }
+	}, { aliens = aliens, thief = thief }
 end
 
 return Plan

@@ -39,6 +39,7 @@ type Crew = {
 	seen: { [number]: boolean },
 	knows: { [string]: boolean },
 	twins: any,
+	thief: number?, -- somebody saw it take something
 }
 local crews: { [any]: Crew } = setmetatable({}, { __mode = "k" }) :: any
 local function crewOf(run: any): Crew
@@ -151,7 +152,14 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	local crew, trip = self.crew, self.run.trip
 	local style = self.style
 	local sharp = style.see < 100
-	if topic == "state" then
+	if topic == "take" or topic == "sneak" then
+		-- the bag rustles, and there is a clean patch where the thing was
+		if not crew.thief and self.rng:chance(style.card * (if topic == "take" then 0.75 else 0.5)) then
+			crew.thief = d.id
+		end
+	elseif topic == "back" or topic == "lost" then
+		crew.thief = nil
+	elseif topic == "state" then
 		if d.state.phase == "workshop" and d.state.boxed == 0 and #d.state.riders == 0 then
 			crew.hint, crew.honest, crew.alert, crew.chase, crew.seen, crew.twins = {}, {}, 0, nil, {}, nil
 		end
@@ -279,7 +287,7 @@ local function fetch(self: Bot, item: string)
 		return
 	end
 	if item == "cocoa" then
-		local n = if trip.mugs[1] >= trip.mugs[2] then 1 else 2
+		local n = if trip.gone.mug2 or trip.mugs[1] >= trip.mugs[2] and not trip.gone.mug1 then 1 else 2
 		Bot.go(self, bus.TEA.Position)
 		if trip.mugs[n] < 1 then
 			Bot.act(self, "use", "mug:" .. n)
@@ -421,6 +429,16 @@ function Bot.tasks(self: Bot): { Task }
 				end)
 			end)
 		end
+	end
+	-- somebody has one of our things in its bag
+	local who = crew.thief
+	local bag = who and trip.riders[who]
+	if who and bag and bag.bag then
+		add("bag", bus.SEATS[bag.seat].at.Position, 14, function()
+			Bot.go(self, if bag.leaves then bus.IN else bus.SEATS[bag.seat].at.Position, 2)
+			sleep(self, 0.3)
+			Bot.act(self, "use", "bag:" .. who)
+		end)
 	end
 	-- two people at the cocoa machine are enough, a third one sees that and does something else first
 	local queue = 0
@@ -685,7 +703,7 @@ function Bot.tasks(self: Bot): { Task }
 		end
 		if phase == "caught" or trip.t > trip.relit + self.run.tune.RELIGHT then
 			for n = 1, 10 do
-				if not trip.lamps[n] then
+				if not trip.lamps[n] and not trip.gone["lamp" .. n] then
 					local both = not trip.lamps[if n % 2 == 1 then n + 1 else n - 1] -- a dark row costs courage
 					add("lamp" .. n, bus.LAMPS[n], if phase == "caught" then 10 elseif both then 9 else 5.5, function()
 						Bot.go(self, bus.LAMPS[n])
@@ -703,7 +721,7 @@ function Bot.tasks(self: Bot): { Task }
 	-- a mug that is ready before somebody asks for it
 	if phase == "road" and not trip.danger and queue < 1 then
 		for n, mug in trip.mugs do
-			if mug == 0 and not trip.filling[n] then
+			if mug == 0 and not trip.filling[n] and not trip.gone["mug" .. n] then
 				add("pour" .. n, bus.MUGS[n], if next(trip.riders) then 2.5 else 5, function()
 					Bot.go(self, bus.MUGS[n])
 					sleep(self, 0.2)

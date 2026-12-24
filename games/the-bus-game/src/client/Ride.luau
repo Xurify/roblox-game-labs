@@ -184,7 +184,7 @@ local function newFigure(rider: any, at: CFrame): Figure
 	if old then
 		old.f:destroy()
 	end
-	local f = D.folk.new(D.parent, rider.kind, rider.look, { home = rider.home })
+	local f = D.folk.new(D.parent, rider.kind, rider.look, { home = rider.home, costume = rider.costume })
 	call(f, "place", at)
 	local fig: Figure = { id = rider.id, rider = rider, f = f }
 	figures[rider.id] = fig
@@ -496,6 +496,9 @@ local function dressBus()
 	for n, k in state.mugs do
 		call(inside, "mug", n, k)
 	end
+	for _, x in state.missing do
+		call(inside, "gone", x.what, x.n, true)
+	end
 	call(inside, "switch", state.lit)
 	call(inside, "benches", BusPlan.open(state.parts))
 	for id in state.parts do
@@ -567,6 +570,15 @@ local function everything(d: any)
 		end
 		if s.want then
 			setWant(fig, s.want, s.with)
+		end
+		fig.up = s.up
+		if s.bag then
+			(fig :: any).bag = s.bag
+			call(fig.f, "bag", s.bag)
+		end
+		if s.arms then
+			fig.arms = s.arms
+			call(fig.f, "carried", armsOf(s.arms))
 		end
 	end
 	for _, t in state.things do
@@ -817,6 +829,103 @@ function hear.stays(d)
 	if fig then
 		fig.up = nil
 	end
+end
+-- ---------------------------------------------------------------- the kid in the costume
+-- where a thing belongs: there is a clean patch now, or it is back
+local function patch(what: string, n: number?, taken: boolean)
+	call(D.bus.inside, "gone", what, n, taken)
+	if what == "extinguisher" and n then
+		if taken then
+			for i, t in state.things do
+				if t.id == 100 + n then
+					table.remove(state.things, i)
+					break
+				end
+			end
+			if things[100 + n] then
+				things[100 + n]:Destroy()
+				things[100 + n] = nil
+			end
+		else
+			local t = { id = 100 + n, kind = "extinguisher", spot = n }
+			table.insert(state.things, t)
+			thingModel(t)
+		end
+	end
+end
+function hear.take(d)
+	local fig = figures[d.id]
+	table.insert(state.missing, { what = d.what, n = d.n, id = d.id })
+	if not fig or not fig.seat then
+		patch(d.what, d.n, true)
+		return
+	end
+	(fig :: any).bag = d.what
+	-- it trots there, giggles, and trots back
+	local seat = BusPlan.SEATS[fig.seat].at
+	local to = v3(math.clamp(d.at.X, -4, 4), 0, math.clamp(d.at.Z, -14, 19))
+	local front = v3(if seat.X < 0 then -4.4 else 4.4, 0, seat.Z)
+	call(fig.f, "up")
+	call(fig.f, "walk", { front, v3(0, 0, seat.Z), v3(0, 0, to.Z), to }, function()
+		patch(d.what, d.n, true)
+		call(fig.f, "giggle")
+		call(fig.f, "bag", d.what)
+		D.kit.sound("thief_take", to)
+		call(fig.f, "walk", { v3(0, 0, to.Z), v3(0, 0, seat.Z), front }, function()
+			if fig.seat and not fig.up then
+				call(fig.f, "sit", seat)
+			end
+		end, BusPlan.KID_RUN)
+	end, BusPlan.KID_RUN)
+end
+local function unmiss(what: string, n: number?)
+	for i, x in state.missing do
+		if x.what == what and x.n == n then
+			table.remove(state.missing, i)
+			break
+		end
+	end
+end
+function hear.back(d)
+	local fig = figures[d.id]
+	unmiss(d.what, d.n)
+	patch(d.what, d.n, false)
+	if fig then
+		(fig :: any).bag = nil
+		call(fig.f, "bag", nil)
+		D.kit.sound("thief_back", position(fig))
+	end
+end
+function hear.empty(d)
+	local fig = figures[d.id]
+	if fig then
+		call(fig.f, "offended")
+		D.kit.sound("kid_wrong", position(fig))
+	end
+end
+-- slowly to the door, and the bag bumps against every bench
+function hear.sneak(d)
+	local fig = figures[d.id]
+	if not fig or not fig.seat then
+		return
+	end
+	local way = BusPlan.way(fig.seat)
+	local points, far = {}, 0
+	for i = #way - 1, 1, -1 do
+		table.insert(points, way[i])
+		far += (way[i] - way[i + 1]).Magnitude
+	end
+	fig.out = true
+	(fig :: any).sneaks = true
+	call(fig.f, "walk", points, nil, far / d.seconds)
+end
+function hear.lost(d)
+	for _, x in state.missing do
+		if x.what == d.what and x.n == d.n then
+			x.id = nil
+		end
+	end
+	D.kit.sound("thief_gone")
 end
 function hear.seat(d)
 	local fig = figures[d.id]
@@ -1438,6 +1547,15 @@ local HOLDS = {
 	drink = true,
 	sing = true,
 }
+-- the kid in the costume has it
+local function lacks(what: string, n: number): boolean
+	for _, x in state.missing do
+		if x.what == what and x.n == n then
+			return true
+		end
+	end
+	return false
+end
 local function offers(): { [string]: any }
 	local list: { [string]: any } = {}
 	if not state or not Ride.playing or os.clock() < sticky then
@@ -1555,6 +1673,10 @@ local function offers(): { [string]: any }
 			add("grab:" .. id, function()
 				return position(fig) + v3(0, 1.4, 0)
 			end, "grab", { range = 9.5, near = 0.25, rim = fig.f.model })
+		elseif fig.rider.costume and ON.thief and (fig.seat or (fig :: any).sneaks) then
+			add("bag:" .. id, function()
+				return position(fig) + v3(0, 1.6, 0)
+			end, "giveback", { rim = fig.f.model, range = 9, near = if (fig :: any).bag then 0.15 else 0 })
 		elseif fig.arms or fig.out then
 			continue
 		elseif fig.seat then
@@ -1645,7 +1767,7 @@ local function offers(): { [string]: any }
 		end
 		for n, at in BusPlan.MUGS do
 			local k = state.mugs[n]
-			if k == 0 or k >= 1 then
+			if (k == 0 or k >= 1) and not lacks("mug", n) then
 				add("mug:" .. n, at + v3(0, 0.4, 0), if k >= 1 then "cocoa_take" else "cocoa_pour")
 			end
 		end
@@ -1679,7 +1801,7 @@ local function offers(): { [string]: any }
 		end
 	end
 	for n, on in state.lamps do
-		if not on then
+		if not on and not lacks("lamp", n) then
 			add("lamp:" .. n, BusPlan.LAMPS[n], "relight", { range = 9 })
 		end
 	end

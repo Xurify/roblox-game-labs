@@ -44,6 +44,7 @@ export type Run = {
 	star: Star.Drawing?, -- whose drawing hangs in the bus and who wears the golden button
 	strange: boolean, -- not everybody on board is somebody's friend
 	leaveAt: number?, -- so the break has an end
+	missing: { any }, -- what the kid in the costume took with it, until the run ends
 	gift: number?, -- the trip after which Lou has just bolted something on for nothing
 
 	join: (Run, number, Profile.Data, any?) -> (),
@@ -68,7 +69,7 @@ function Run.new(env: any): Run
 	self.out = {}
 	self.stage, self.number, self.caught = 1, 1, 0
 	self.lead, self.road, self.kids = self.tune.LEAD, "easy", 0
-	self.bolting = {}
+	self.bolting, self.missing = {}, {}
 	self.strange = false
 	Run.prepare(self)
 	return self
@@ -125,6 +126,7 @@ function Run.prepare(self: Run)
 			players = math.max(people, 1),
 			parts = all,
 			road = self.road,
+			on = self.env.on,
 		})
 	end
 	local crew = {}
@@ -150,6 +152,8 @@ function Run.prepare(self: Run)
 		reached = reached,
 		tune = self.env.tune,
 		leaveAt = self.leaveAt,
+		missing = self.missing,
+		on = self.env.on,
 	})
 	self.trip = trip
 	-- whoever sits at the wheel stays there
@@ -277,6 +281,7 @@ function Run.leave(self: Run, user: number)
 		-- the last one is gone: the next one finds a new bus
 		self.star, self.strange, self.leaveAt = nil, false, nil
 		self.stage, self.number, self.caught, self.kids = 1, 1, 0, 0
+		self.missing = {}
 		self.lead, self.road = self.tune.LEAD, "easy"
 		Run.prepare(self)
 	elseif waits(self) then
@@ -289,6 +294,7 @@ function Run.begin(self: Run, stage: number)
 	self.stage, self.number, self.caught, self.kids = stage, stage, 0, 0
 	self.lead, self.road = self.tune.LEAD, "easy"
 	self.seed += 977
+	self.missing = {}
 	self.trip.driver = nil
 	self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil
 	Run.prepare(self)
@@ -550,6 +556,10 @@ function Run.step(self: Run, dt: number): { any }
 		credit(self, false)
 		self.lead = math.clamp(trip.lead, 20, self.tune.LEAD_MOST)
 		self.caught = trip.caughtBefore
+		self.missing = {}
+		for _, x in trip.missing do
+			table.insert(self.missing, { what = x.what, n = x.n })
+		end
 		self.number += 1
 		self.road = "easy"
 		self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil

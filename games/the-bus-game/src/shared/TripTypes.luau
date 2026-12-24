@@ -152,7 +152,7 @@ export type State = {
 	home: { number }, -- ids of kids who are home already
 	crew: { Member },
 	driver: number?,
-	missing: { { what: Loot, n: number? } }, -- stolen, until the run ends
+	missing: { { what: Loot, n: number?, id: number? } }, -- not in its place. id = still in the bag of this kid, nil = gone until the run ends
 	-- the blankets: how many are dry on the pile, how dry each one on the rack is (0 to 1), seats with a damp one,
 	-- pushed out of the mirror. nil = as many as you like
 	rack: { dry: number, hang: { number }, damp: { number }, aside: boolean }?,

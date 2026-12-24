@@ -57,6 +57,13 @@ Tester.LIST = {
 		{ "All dry", "dry", 6 },
 		{ "Clock 40 s", "clock", 40 },
 	},
+	{
+		"Costume",
+		{ "Takes lamp", "steal", "lamp" },
+		{ "Extinguisher", "steal", "extinguisher" },
+		{ "Mug", "steal", "mug" },
+		{ "Blankets", "steal", "blankets" },
+	},
 	{ "Trouble", { "Tree", "trouble", "tree" }, { "Mud", "trouble", "mud" }, { "Storm wave", "wave" } },
 	{ "Crew", { "Add bot", "bot" }, { "Remove bot", "nobot" }, { "Leave and join", "late" } },
 	{ "Save", { "+500 coins", "coins", 500 }, { "-500", "coins", -500 }, { "Forget all", "forget" } },

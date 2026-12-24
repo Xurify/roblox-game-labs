@@ -593,4 +593,83 @@ return function(t)
 			end
 		end
 	)
+	-- ------------------------------------------------------------ the kid in the costume (docs/wear.md, part 3)
+	t.test("the kid in the costume: hold out a paw and the thing is back; nobody says a word and it is gone", function()
+		for _, what in { "lamp", "extinguisher", "mug", "blankets" } do
+			for _, asked in { true, false } do
+				local trip, pass, log = go({ 1 }, { trip = 4 })
+				kids(trip)
+				for _, r in trip.riders do
+					r.seat = 5
+					break
+				end
+				local before = trip:state()
+				before = { lamps = #before.lamps, things = #before.things, dry = before.rack.dry }
+				t.ok(trip:test("steal", what))
+				local d = heard(pass(0.1), "take")
+				t.eq(d.what, what)
+				t.eq(#trip:state().missing, 1)
+				t.eq(trip:state().missing[1].id, d.id)
+				if what == "lamp" then
+					t.eq(trip.lamps[d.n], false)
+					trip:place(1, BusPlan.LAMPS[d.n])
+					trip:act(1, "hold", "lamp:" .. d.n, true)
+					pass(4)
+					t.eq(trip.lamps[d.n], false, "there is no lamp to light")
+				elseif what == "mug" then
+					trip:place(1, BusPlan.MUGS[d.n])
+					trip:act(1, "use", "mug:" .. d.n)
+					pass(4)
+					t.eq(trip.mugs[d.n], 0)
+				end
+				local r = trip.riders[d.id]
+				if asked then
+					trip:act(1, "wheel", false)
+					trip:place(1, BusPlan.SEATS[r.seat].at.Position)
+					trip:act(1, "use", "bag:" .. d.id)
+					t.ok(heard(pass(0.1), "back", function(b)
+						return b.what == what and b.by == 1
+					end))
+					t.eq(#trip.missing, 0)
+					t.eq(#trip.things, before.things)
+					t.eq(trip.rack.dry, before.dry)
+					trip:act(1, "use", "bag:" .. d.id)
+					t.ok(not heard(pass(0.1), "empty"), "not twice at once")
+					pass(5)
+					trip:act(1, "use", "bag:" .. d.id)
+					t.ok(heard(pass(0.1), "empty"), "only sweets now")
+				else
+					local home = trip.plan.legs[trip.leg].stop
+					home.kind, home.home = "home", r.rider.home
+					trip:act(1, "wheel", false)
+					trip.troubleDone, trip.dangerDone, trip.waveNext = true, true, 99
+					trip.dist = trip:length() - 4
+					pass(3)
+					t.eq(trip.phase, "stop")
+					t.ok(heard(log, "sneak", function(b)
+						return b.id == d.id and b.seconds == Tune.SNEAK
+					end))
+					pass(Tune.SNEAK + 2)
+					t.ok(heard(log, "lost"))
+					t.eq(trip.missing[1].id, nil)
+				end
+			end
+		end
+	end)
+	t.test("what it took is missing on the next trip, too, and back when a new run begins", function()
+		local Run = require("../src/shared/Sim/Run")
+		local Profile = require("../src/shared/Sim/Profile")
+		local run = Run.new({ bus = BusPlan, sample = Plain.Sample.plan, seed = 3, now = 0 })
+		run:join(1, Profile.new())
+		run.number = 4
+		run.missing = { { what = "lamp", n = 7 }, { what = "mug", n = 2 }, { what = "extinguisher", n = 1 } }
+		run:prepare()
+		local s = run.trip:state()
+		t.eq(s.lamps[7], false)
+		t.eq(#s.things, 1)
+		t.eq(#s.missing, 3)
+		run:begin(1)
+		t.eq(#run.trip:state().missing, 0)
+		t.eq(run.trip:state().lamps[7], true)
+	end)
 end

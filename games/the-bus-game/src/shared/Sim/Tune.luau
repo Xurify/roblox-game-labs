@@ -128,6 +128,13 @@ Tune.STICKY = 8
 Tune.TWINS = 8
 Tune.TWINS_FROM = 4 -- trip
 
+-- ---------------------------------------------------------------- the kid in the costume
+Tune.THIEF_FROM = 3 -- on trip 3 always ...
+Tune.THIEF = 0.34 -- ... later so often
+Tune.HONEST_FROM = 8 -- from this trip on some of them take nothing
+Tune.HONEST = 0.33
+Tune.SNEAK = 8 -- seconds to the door with a full bag
+
 -- ---------------------------------------------------------------- stops
 Tune.SOON = 8
 Tune.UP = 5
