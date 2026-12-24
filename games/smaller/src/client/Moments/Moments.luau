@@ -10,7 +10,7 @@
 --   Moments.take(at)  Moments.caught()  Moments.hurry()  any key
 --   Moments.step(dt, h, body, hands)   once a frame, after Eye
 --   Moments.after()  once a frame, after the town has moved
---   Moments.busy()  the player does not steer now     Moments.flap()  hold the cat flap open     Moments.focus()
+--   Moments.busy()  the player does not steer now     Moments.flap()  hold the cat flap open     Moments.focus(you)   what is sharp
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
@@ -328,8 +328,14 @@ function Moments.flap(): boolean
 	local x = camera().CFrame.Position.X
 	return rail ~= nil and x > 196 and x < 292
 end
-function Moments.focus(): Vector3?
-	return if rail or now == "over" or now == "arrive" or now == "title" then camera().CFrame.Position else nil
+-- what should be sharp: something in front of the lens, and at the end of the ride up it goes over to yourself
+function Moments.focus(you: Vector3): Vector3
+	if not rail and now == "play" then
+		return you
+	end
+	local ahead = (camera().CFrame * cf(0, 0, if now == "intro" then -20 else -30)).Position
+	local r = rail
+	return if r and now == "intro" then ahead:Lerp(you, soft(1 - (r.long - r.t) / 1.6)) else ahead
 end
 -- where you walk while the town looks on
 function Moments.hero(): (Vector3?, number, number)

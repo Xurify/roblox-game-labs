@@ -1152,7 +1152,7 @@ local function frame(dt: number)
 		if hero and p then Figure.hands(cf(body.x, body.y, body.z) * ang(0, facing, 0), p.h) else nil
 	)
 	if Moments.flies() or state ~= "play" then
-		focus = Moments.focus() or focus
+		focus = Moments.focus(focus)
 	end
 	Sound.size(Size.down(h))
 	air.step(focus, h)

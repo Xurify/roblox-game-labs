@@ -161,6 +161,10 @@ return function(Lab)
 				task.wait(0.03)
 			end
 			print("LAB_CMD keyup W")
+			while Watch.prompt and Watch.prompt.verb ~= "take" and os.clock() - t < 9 do
+				key("E")
+				task.wait(0.5)
+			end
 			task.wait(0.5)
 			shot("3-shelf")
 			task.wait(0.5)

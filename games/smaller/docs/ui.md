@@ -23,7 +23,8 @@ Every piece is painted in code and is a picture in memory (EditableImage). No St
 | `Moments` | when what happens |
 | `Box` | the matchbox of cardboard: title (you look through it into the town) and end (cotton wool, what you brought) |
 | `Lamps` | puts out every light in a folder and lights them again from near to far, whoever built them |
-| `Hoist`, `Paw`, `Swell` | your thing on threads, the cat's paw over the lens, the breath of the room while you shrink |
+| `Hoist`, `Swell` | your thing on threads, the breath of the room while you shrink |
+| `Paw` | the cat's paw over the lens: painted fur (`pawPalm`, `pawToe`) on the screen. Real parts looked like plastic so near |
 | `Splinters` | broken wood, wool and blowing dust in the wall behind the little door |
 
 ## Fonts
@@ -35,6 +36,9 @@ Nine of Roblox's own fonts on our own signs: [pictures/fonts.jpg](pictures/fonts
 - `TownLook`: `folder`, `show`, `welcome`, `place`, `bring`, and the field `flying` with `model`, `from`, `to`, `s0`, `s1`, `t`. `Hoist` holds `flying.t` at 0, moves the model itself on its threads, and lets the town finish at the end (new house, jumping).
 - Lights that change their own `Brightness` every frame would fight with `Lamps` for the two seconds in which the town lights up.
 - `Things.make`, `Things.tall`, `Things.scale` for the matchbox.
+
+## Proof that nothing jumps
+`tests/rides.spec.luau` flies every ride at 240 pictures a second, also hurried, and fails when the speed jumps, the camera spins, tilts or goes through a solid box of `Room`. `ROUTE=ui` with the word `clear` lists what the built world has in the way (log line `THROUGH`).
 
 ## Looking at one moment only
 `ROUTE=ui bash lab/go.sh ui "title play film" 60`. Words: `title play hud take swell caught menu door empty late keep again`, with `film` as sheets of twelve pictures. The log has a line `CAMERA` for each ride: longest step against its neighbours, change of speed, turning, roll.
