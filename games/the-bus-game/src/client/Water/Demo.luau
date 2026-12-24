@@ -24,11 +24,15 @@ function Demo.play(kit: any)
 	local water = Water.new(kit, bus, road)
 	local d, speed, sway = 0, 0, 0
 	local dist, long = 0, 2300
+	local spent, frames = 0, 0
 	RunService:BindToRenderStep("DemoRoad", Enum.RenderPriority.Camera.Value + 4, function(dt: number)
 		d = math.min(d + speed * dt, dist)
 		road:setTravel(d, speed)
 		road:setSway(sway)
+		local since = os.clock()
 		water:step(dt)
+		spent += os.clock() - since
+		frames += 1
 		road:step(dt)
 		bus:setSpeed(speed)
 		bus:lean(road.pull)
@@ -138,6 +142,23 @@ function Demo.play(kit: any)
 		task.wait(1.5)
 		shot("r17-land", v3(-24, 8, 40), v3(0, 2, -30))
 	end
+	local function parts(root: Instance): number
+		local n = 0
+		for _, p in root:GetDescendants() do
+			if p:IsA("BasePart") and p.Transparency < 1 then
+				n += 1
+			end
+		end
+		return n
+	end
+	print(
+		string.format(
+			"WATER %.3f ms a frame, %d parts; bus %d parts",
+			spent / frames * 1000,
+			parts(water.folder),
+			parts(bus.model)
+		)
+	)
 end
 
 return Demo
