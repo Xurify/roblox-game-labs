@@ -1,0 +1,230 @@
+{
+ "players_most": {
+  "value": 4,
+  "file": "games/the-bus-game/src/shared/Config.luau",
+  "line": 6,
+  "says": "MAX_PLAYERS = 4,"
+ },
+ "build": {
+  "value": "2026-12-24 h",
+  "file": "games/the-bus-game/src/shared/Config.luau",
+  "line": 5,
+  "says": "Build = \"2026-12-24 h\","
+ },
+ "seats": {
+  "value": 12,
+  "file": "games/the-bus-game/src/shared/BusPlan.luau",
+  "line": 81,
+  "says": "-- 1-12 always, 13-18 with the part \"seats\" (folded up against the wall before), 19-26 with \"floor2\"."
+ },
+ "wish_wait": {
+  "value": 30,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 94,
+  "says": "Tune.WAIT = 30 -- so long a kid waits"
+ },
+ "blankets_alone": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 110,
+  "says": "Tune.BLANKETS = { 3, 4, 5, 6 } -- for 1 to 4 players at the start of a trip"
+ },
+ "cups": {
+  "value": 8,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 247,
+  "says": "Tune.CUPS = 8 -- in the cocoa machine"
+ },
+ "candy": {
+  "value": 5,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 212,
+  "says": "Tune.CANDY, Tune.CANDY_BIG = 5, 10 -- in the jar, for one trip"
+ },
+ "eye_every": {
+  "value": 12,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 123,
+  "says": "Tune.EYE = 12"
+ },
+ "eye_long": {
+  "value": 2,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 124,
+  "says": "Tune.EYE_LONG = 2"
+ },
+ "hops": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 126,
+  "says": "Tune.HOPS = 3"
+ },
+ "get_up": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 62,
+  "says": "Tune.GET_UP = 3 -- seconds at the hood"
+ },
+ "alone_up": {
+  "value": 1,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 66,
+  "says": "Tune.ALONE_UP = 1 -- alone you can do it yourself, so often a trip"
+ },
+ "work_alone": {
+  "value": 20,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 241,
+  "says": "Tune.WORK = 20 -- seconds for one alone"
+ },
+ "fill": {
+  "value": 10,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 181,
+  "says": "Tune.FILL = 10"
+ },
+ "fuel_from": {
+  "value": 4,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 174,
+  "says": "Tune.FUEL_FROM = 4 -- before that Lou keeps the tank full"
+ },
+ "boil_from": {
+  "value": 7,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 165,
+  "says": "Tune.BOIL_FROM = 7"
+ },
+ "lead": {
+  "value": 75,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 7,
+  "says": "Tune.LEAD = 75 -- a run begins with it"
+ },
+ "lead_most": {
+  "value": 120,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 8,
+  "says": "Tune.LEAD_MOST = 120"
+ },
+ "caught": {
+  "value": 60,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 80,
+  "says": "Tune.CAUGHT = 60"
+ },
+ "calls_fired": {
+  "value": 5,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 215,
+  "says": "Tune.CALLS_FIRED = 5"
+ },
+ "boss_from": {
+  "value": 5,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 151,
+  "says": "Tune.BOSS_FROM = 5"
+ },
+ "nikita_from": {
+  "value": 10,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 155,
+  "says": "Tune.NIKITA_FROM = 10"
+ },
+ "thief_from": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 196,
+  "says": "Tune.THIEF_FROM = 3 -- on trip 3 always ..."
+ },
+ "pay_kid": {
+  "value": 10,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 262,
+  "says": "Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4 }"
+ },
+ "boat_from": {
+  "value": 6,
+  "file": "games/the-bus-game/src/shared/Sim/Plan.luau",
+  "line": 107,
+  "says": "local boatTrip = trip >= 6"
+ },
+ "river_trip": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Plan.luau",
+  "line": 108,
+  "says": "local river = trip % 5 == 3 and not boatTrip -- the bridge is gone (dry town)"
+ },
+ "price_bell": {
+  "value": 20,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 34,
+  "says": "{ id = \"bell\", price = 20, small = true, round = 1 },"
+ },
+ "price_spare": {
+  "value": 20,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 36,
+  "says": "{ id = \"spare\", price = 20, small = true, round = 2 },"
+ },
+ "price_thermos": {
+  "value": 25,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 33,
+  "says": "{ id = \"thermos\", price = 25, small = true, round = 1 },"
+ },
+ "price_paint": {
+  "value": 80,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 37,
+  "says": "{ id = \"paint\", price = 80, round = 1 },"
+ },
+ "price_rack5": {
+  "value": 120,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 38,
+  "says": "{ id = \"rack5\", price = 120, round = 1 },"
+ },
+ "price_curtains": {
+  "value": 160,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 39,
+  "says": "{ id = \"curtains\", price = 160, round = 1 },"
+ },
+ "price_horns": {
+  "value": 160,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 40,
+  "says": "{ id = \"horns\", price = 160, round = 1 },"
+ },
+ "price_lamps": {
+  "value": 240,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 42,
+  "says": "{ id = \"lamps\", price = 240, round = 1 },"
+ },
+ "price_cocoa2": {
+  "value": 280,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 44,
+  "says": "{ id = \"cocoa2\", price = 280, round = 1 },"
+ },
+ "price_seats": {
+  "value": 320,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 45,
+  "says": "{ id = \"seats\", price = 320, round = 1 },"
+ },
+ "price_winch": {
+  "value": 320,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 46,
+  "says": "{ id = \"winch\", price = 320, round = 1 },"
+ },
+ "price_door": {
+  "value": 360,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 47,
+  "says": "{ id = \"door\", price = 360, two = true, round = 1 },"
+ }
+}

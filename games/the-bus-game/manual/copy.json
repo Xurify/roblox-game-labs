@@ -1,0 +1,84 @@
+{
+ "title": { "draft": "The Bus Game", "purpose": "The name of the game. Do not change it.", "max_words": 3 },
+ "hero.players": { "draft": "For 1 to {players_most} friends", "purpose": "Under the title: how many can play", "max_words": 6 },
+
+ "do.1": { "draft": "Drive the school bus,", "purpose": "The whole game in one sentence, part 1 of 4. A picture of the bus stands in the line after it", "max_words": 6 },
+ "do.2": { "draft": "pick up every kid", "purpose": "Part 2 of 4. A picture of a kid follows", "max_words": 6 },
+ "do.3": { "draft": "and bring them home", "purpose": "Part 3 of 4. A picture of a parent follows", "max_words": 6 },
+ "do.4": { "draft": "before the storm.", "purpose": "Part 4 of 4, end of the sentence", "max_words": 5 },
+
+ "crew.title": { "draft": "Pick your animal", "purpose": "Heading over the five figures you can play", "max_words": 4 },
+ "crew.bear": { "draft": "Bear", "purpose": "Name, as in the game", "max_words": 1 },
+ "crew.goose": { "draft": "Goose", "purpose": "Name, as in the game", "max_words": 1 },
+ "crew.toad": { "draft": "Toad", "purpose": "Name, as in the game", "max_words": 1 },
+ "crew.badger": { "draft": "Badger", "purpose": "Name, as in the game", "max_words": 1 },
+ "crew.goat": { "draft": "Goat", "purpose": "Name, as in the game", "max_words": 1 },
+
+ "wish.title": { "draft": "Give them what they want", "purpose": "Heading: a picture over a kid's head shows its wish, and you help", "max_words": 6 },
+ "wish.cold": { "draft": "Cold? Blanket.", "purpose": "A kid is cold: give it a blanket", "max_words": 3 },
+ "wish.thirsty": { "draft": "Thirsty? Cocoa.", "purpose": "A kid is thirsty: give it a mug of cocoa", "max_words": 3 },
+ "wish.scared": { "draft": "Scared? Sit down.", "purpose": "A kid is scared: sit down next to it", "max_words": 4 },
+ "wish.fight": { "draft": "Fighting? Step in.", "purpose": "Two kids fight: stand between them", "max_words": 4 },
+
+ "fake.title": { "draft": "Some kids are fake", "purpose": "Heading beside a very large fake kid. Always say fake, never alien", "max_words": 5 },
+ "fake.text": { "draft": "They get on with a fake bus card. Then they hide.", "purpose": "What fakes do, leading to the two disguises below", "max_words": 14 },
+ "fake.copy": { "draft": "As a copy of a kid", "purpose": "Under two hedgehogs that look the same", "max_words": 6 },
+ "fake.thing": { "draft": "As the fire extinguisher", "purpose": "Under a fire extinguisher with an eye", "max_words": 5 },
+
+ "mirror.title": { "draft": "Look in the mirror", "purpose": "Heading over the driver's mirror, where a green eye shows the fake", "max_words": 5 },
+ "mirror.text": { "draft": "The driver sees a green eye where the fake sits. It shows for {eye_long} seconds.", "purpose": "How the mirror works: only from the driver's seat, only for a moment", "max_words": 18 },
+
+ "catch.title": { "draft": "Grab it. Box it.", "purpose": "Heading beside a badger that holds a fake: grab the fake and put it into the Lost and Found box", "max_words": 5 },
+ "catch.text": { "draft": "It hops away up to {hops} times. Then it goes into the Lost and Found box.", "purpose": "How the chase ends", "max_words": 17 },
+
+ "courage.title": { "draft": "No courage left?", "purpose": "Heading: scary things cost courage, at none you curl up into a yellow ball", "max_words": 4 },
+ "courage.text": { "draft": "You curl up. A friend pulls you up in {get_up} seconds.", "purpose": "What happens and who helps. Alone you can get up by yourself once a trip", "max_words": 14 },
+
+ "trouble.title": { "draft": "Get out and fix it", "purpose": "Heading for the five troubles on the road", "max_words": 6 },
+ "trouble.text": { "draft": "Two are twice as fast.", "purpose": "Working together takes half the time", "max_words": 8 },
+ "trouble.tree": { "draft": "Fallen tree", "purpose": "Label", "max_words": 2 },
+ "trouble.mud": { "draft": "Mud", "purpose": "Label", "max_words": 2 },
+ "trouble.tyre": { "draft": "Flat tyre", "purpose": "Label", "max_words": 2 },
+ "trouble.boil": { "draft": "Hot engine", "purpose": "Label", "max_words": 2 },
+ "trouble.petrol": { "draft": "Empty tank", "purpose": "Label at the petrol station", "max_words": 2 },
+
+ "storm.title": { "draft": "The storm is behind you", "purpose": "Heading on a picture of the storm. It is the only clock in the game", "max_words": 6 },
+ "storm.text": { "draft": "You start {lead} seconds ahead. Every stop costs time.", "purpose": "How the storm works as a clock", "max_words": 12 },
+
+ "home.title": { "draft": "Bring them home happy", "purpose": "Heading beside a bear that carries a sleeping kid to its mother", "max_words": 5 },
+ "home.text": { "draft": "Unhappy kids tell their parents. {calls_fired} angry calls and you are fired.", "purpose": "Why happy matters", "max_words": 14 },
+
+ "shop.title": { "draft": "Make the bus better", "purpose": "Heading of the workshop", "max_words": 5 },
+ "shop.text": { "draft": "Spend your coins at Lou's workshop after every trip.", "purpose": "Where and when you buy parts. Lou is the tortoise in the picture", "max_words": 12 },
+ "shop.lamps": { "draft": "Brighter lamps", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.horns": { "draft": "Horns", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.rack5": { "draft": "Bigger drying rack", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.cocoa2": { "draft": "Two-tap cocoa", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.winch": { "draft": "Winch", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.seats": { "draft": "Extra seats", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.coins": { "draft": "coins", "purpose": "Stands after each price", "max_words": 1 },
+
+ "world.land": { "draft": "Drive", "purpose": "The bus on the road, trips 1 to 5", "max_words": 2 },
+ "world.land.text": { "draft": "Trips 1 to 5", "purpose": "When", "max_words": 5 },
+ "world.water": { "draft": "Float", "purpose": "The bus as a boat", "max_words": 2 },
+ "world.water.text": { "draft": "From trip {boat_from}", "purpose": "When the bus becomes a boat", "max_words": 5 },
+ "world.deep": { "draft": "Dive", "purpose": "The bus as a submarine", "max_words": 2 },
+ "world.deep.text": { "draft": "Coming later", "purpose": "The submarine is not in the game yet. Must stay honest", "max_words": 4 },
+
+ "people.title": { "draft": "People you will meet", "purpose": "Heading over three grown-ups", "max_words": 5 },
+ "people.marge": { "draft": "Marge", "purpose": "Name", "max_words": 2 },
+ "people.marge.text": { "draft": "talks to you on the radio", "purpose": "What she does", "max_words": 7 },
+ "people.boss": { "draft": "Arthur Cole", "purpose": "Name", "max_words": 2 },
+ "people.boss.text": { "draft": "is the boss and checks your bus", "purpose": "What he does", "max_words": 8 },
+ "people.nikita": { "draft": "Nikita", "purpose": "Name", "max_words": 1 },
+ "people.nikita.text": { "draft": "is fake and wants to be a bus driver", "purpose": "Who Nikita is. Avoid he or she", "max_words": 9 },
+
+ "together.title": { "draft": "Split the work", "purpose": "Heading: with friends everybody takes a job", "max_words": 4 },
+ "together.drive": { "draft": "One drives", "purpose": "Label over the goat", "max_words": 3 },
+ "together.care": { "draft": "One looks after the kids", "purpose": "Label over the goose with blankets", "max_words": 5 },
+ "together.fix": { "draft": "One fixes the bus", "purpose": "Label over the badger or toad", "max_words": 5 },
+ "together.alone": { "draft": "Alone you do it all.", "purpose": "The same game works for one player", "max_words": 7 },
+
+ "end.title": { "draft": "Then drive again", "purpose": "Last heading: trips never end and get harder", "max_words": 4 },
+ "end.text": { "draft": "Every trip is a little harder. It never ends.", "purpose": "Last line", "max_words": 10 }
+}
