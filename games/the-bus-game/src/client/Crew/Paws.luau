@@ -244,6 +244,9 @@ local me = { k = 100, top = 100, shown = 100, round = false, drive = 0, steer = 
 local item: string? = nil
 local how: HoldSpec? = nil
 local held: Model? = nil
+local smallPaw: Model? = nil
+local smallPawKind: string? = nil
+local smallPawColor: Color3? = nil
 local rag: Model? = nil
 local ragLoading = false
 local wish = 0
@@ -343,6 +346,65 @@ local function dress()
 		end
 		worn, making = key, false
 	end)
+end
+
+-- Builds a cute small animal/fake paw held in your right paw when leading a kid or fake by the hand
+local KIND_PAW: { [string]: Color3 } = {
+	hare = Color3.fromRGB(234, 218, 198),
+	fox = Color3.fromRGB(246, 244, 240),
+	hedgehog = Color3.fromRGB(168, 128, 96),
+	duckling = Color3.fromRGB(244, 210, 96),
+	alien = Color3.fromRGB(142, 224, 126),
+}
+local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): Model
+	local m = Instance.new("Model")
+	m.Name = "HeldSmallPaw"
+	local cuffCol = if isFake then Color3.fromRGB(98, 186, 98) else Color3.fromRGB(196, 114, 92)
+	local function addPart(name: string, shape: Enum.PartType, size: Vector3, col: Color3, offset: CFrame): Part
+		local p = Instance.new("Part")
+		p.Name, p.Shape, p.Size, p.Color = name, shape, size, col
+		p.Material = Enum.Material.SmoothPlastic
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.CFrame = offset
+		p.Parent = m
+		return p
+	end
+	local palm = addPart("Palm", Enum.PartType.Ball, v3(0.2, 0.18, 0.24), color, CFrame.identity)
+	m.PrimaryPart = palm
+	-- Three tiny round fingers curled into your paw
+	for i = -1, 1 do
+		addPart(
+			"Toe" .. i,
+			Enum.PartType.Ball,
+			v3(0.085, 0.085, 0.1),
+			color:Lerp(Color3.new(1, 1, 1), 0.12),
+			cf(i * 0.06, 0.03, -0.1)
+		)
+	end
+	-- Little wrist & sleeve angling down-right toward the kid/fake walking beside you
+	addPart("Wrist", Enum.PartType.Cylinder, v3(0.32, 0.13, 0.13), color, cf(0.16, -0.1, 0.05) * ang(0, -0.35, -0.62))
+	addPart(
+		"Sleeve",
+		Enum.PartType.Cylinder,
+		v3(0.28, 0.17, 0.17),
+		cuffCol,
+		cf(0.34, -0.24, 0.11) * ang(0, -0.35, -0.62)
+	)
+	m.Parent = parent
+	return m
+end
+function Paws.handHold(kind: string?, color: Color3?)
+	smallPawKind = kind
+	smallPawColor = color
+	if smallPaw then
+		smallPaw:Destroy()
+		smallPaw = nil
+	end
+	if kind and Paws.kit then
+		local isFake = kind == "alien"
+		local col = color or KIND_PAW[kind] or KIND_PAW.hare
+		smallPaw = buildSmallPaw(Paws.kit.parent, col, isFake)
+	end
 end
 
 -- Ensure the bus wiping cloth exists for bare-handed puddle wiping
@@ -459,6 +521,15 @@ function Paws.item(new: string?)
 	if new ~= "extinguisher" then
 		spraying = false
 		lastNozzleCF = nil
+	end
+	if new ~= "kid" and new ~= "alien" and smallPaw then
+		smallPaw:Destroy()
+		smallPaw = nil
+		smallPawKind = nil
+	elseif (new == "kid" or new == "alien") and not smallPaw and Paws.kit then
+		local kind = if new == "alien" then "alien" else (smallPawKind or "hare")
+		local col = if new == "alien" then KIND_PAW.alien else (smallPawColor or KIND_PAW[kind] or KIND_PAW.hare)
+		smallPaw = buildSmallPaw(Paws.kit.parent, col, new == "alien")
 	end
 	how = if new then HOLD[new] else nil
 
@@ -898,13 +969,18 @@ function Paws.step(camera: Camera, dt: number)
 				lockedToItem = blend > 0.92
 			end
 		elseif item == "alien" or item == "kid" then
-			-- Two paws framing the wriggling alien or sleeping kid cleanly on left & right
-			local wobble = if item == "alien" then sin(time * 13 + s * 1.4) * 0.03 else sin(time * 1.6) * 0.014
-			targetWrist = spot(s * 0.44, -0.62 + wobble, 1.32)
-			targetRot = pawMatrix(v3(-s * 0.34, 0.06, -0.94), v3(0, 1, 0))
-			targetElbow = targetWrist + v3(s * 0.36, -0.42, 0.5)
-			wantsShut = true
-			stiff = 280
+			-- Holding hands: right paw holds a small paw right below the middle of the screen; left paw rests low
+			if s > 0 then
+				local isFake = item == "alien"
+				local tugX = if isFake then sin(time * 10.5) * 0.045 else sin(walkT) * 0.02 * walk
+				local tugY = if isFake then cos(time * 9) * 0.025 else -abs(cos(walkT)) * 0.02 * walk
+				local tugZ = if isFake then sin(time * 8.2) * 0.04 else sin(walkT) * 0.03 * walk
+				targetWrist = spot(0.24 + tugX, -0.56 + tugY, 1.14 - tugZ)
+				targetRot = pawMatrix(v3(-0.28, -0.12, -0.95), v3(-0.78, 0.56, -0.22))
+				targetElbow = targetWrist + v3(0.42, -0.52, 0.44)
+				wantsShut = true
+				stiff = 320
+			end
 		end
 
 		-- 3. BARE-HANDED PUDDLE WIPE (right paw on right edge of large striped cloth right on the puddle, short arm from bottom-right)
@@ -1176,6 +1252,15 @@ function Paws.step(camera: Camera, dt: number)
 		local isShut = a.closed > 0.5
 		place(if isShut then a.shut else a.paw, pawCF, k)
 		place(if isShut then a.paw else a.shut, cam * cf(0, -60, 0), k)
+		local sp = smallPaw
+		if s > 0 and sp then
+			if (item == "kid" or item == "alien") and not me.round and me.drive < 0.2 then
+				local graspCF = pawCF * cf(0.06 * k, -0.28 * k, -0.06 * k) * ang(0.25, 0.35, -0.15)
+				sp:PivotTo(graspCF)
+			else
+				sp:PivotTo(cf(0, -400, 0))
+			end
+		end
 
 		if gooey > 0 then
 			if not a.goo then

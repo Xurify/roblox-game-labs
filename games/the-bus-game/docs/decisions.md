@@ -41,6 +41,9 @@ Three testers played the plan on paper, each on their own: a co-op designer (2,0
 | The first landscape loads before everything else, and nobody can sit at the wheel before it is there | With the faster start the bus drove into black for a whole stretch | seen in our pictures | |
 | Snow foxes instead of moths | The owner: the moth is uncanny and "gives me goosebumps" | the owner's words | |
 | You let every kid on yourself | The owner: "I should have to allow them" | the owner's words | a stop takes a little longer |
+| Refused kids and fakes never board; refused fakes spit soft green goo and leave; driving away is the safe choice | The owner: "if you disallow a kid entry on the bus then they shouldn't come on the bus. They should just get mad and walk away, if it's an alien then it should spit something on you. The safest method would be to just drive away to avoid the anomaly" | the owner's words | fewer door-triggered bus chases unless a fake slips past or hops on in the storm |
+| Take a kid's or fake's hand instead of grabbing/carrying | The owner: "being able to grab kids doesn't really make the most sense" | the owner's words | requires room beside the player in the aisle |
+| Lost & Found chest can be opened and closed at any time; if opened with a fake inside, it peeks out and pops back out into the bus after 4 s unless shut | The owner: "I should be able to open the glowing chest at any time as well I think". A 4 s window lets players peek and laugh at caught fakes, then slam it shut; if left open, one fake escapes back into the bus to be led back in — small, funny, never a lost trip | the owner's words; matches co-op rule 4 | someone peeking while distracted can let a boxed fake back out |
 
 # The old night game
 

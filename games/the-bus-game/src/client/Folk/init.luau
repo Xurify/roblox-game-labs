@@ -336,6 +336,8 @@ function Folk.new(parent: Instance, kind: string, look: number, options: any?): 
 		panting = false,
 		shock = 0,
 		holder = nil :: (() -> CFrame)?,
+		leader = nil :: (() -> { foot: Vector3, right: Vector3, look: Vector3, hand: Vector3 })?,
+		tugging = false,
 		nextNoise = 2 + look % 6,
 		scale = Vector3.one,
 		was = nil :: any, -- while it changes
@@ -541,7 +543,7 @@ end
 -- ---------------------------------------------------------------- what it is told
 function Folk.place(self: any, floor: CFrame)
 	self.root, self.seat, self.s, self.todo = floor, nil, 0, {}
-	self.at, self.index, self.air, self.holder = 0, 1, 0, nil
+	self.at, self.index, self.air, self.holder, self.leader, self.tugging = 0, 1, 0, nil, nil, false
 	self.fresh = true
 end
 -- the ground under it moves on: everything it remembers comes along
@@ -702,11 +704,27 @@ function Folk.carried(self: any, by: (() -> CFrame)?, lying: boolean?, ear: (() 
 		end
 	end
 	if by then
-		self.todo, self.seat, self.s = {}, nil, 0
+		self.todo, self.seat, self.s, self.leader, self.tugging = {}, nil, 0, nil, false
 	elseif was then
 		-- put down: upright on the floor below, and the others see to it that it stands well
 		local p, look = self.root.Position, self.root.UpVector
 		self:place(cf(p) * ang(0, math.atan2(look.X, look.Z), 0))
+	end
+end
+-- Holds your paw and walks beside you on the ground. Sleeping kids wake up and walk; fakes wriggle and tug back.
+function Folk.lead(
+	self: any,
+	by: (() -> { foot: Vector3, right: Vector3, look: Vector3, hand: Vector3 })?,
+	tug: boolean?
+)
+	self.holder, self.lying, self.lyingEar, self.lieFrom = nil, false, nil, nil
+	self.leader = by
+	self.tugging = by ~= nil and tug == true
+	if by then
+		self.todo, self.seat, self.s, self.air = {}, nil, 0, 0
+		if self.wish == "asleep" then
+			self:asleep(false)
+		end
 	end
 end
 

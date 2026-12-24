@@ -230,6 +230,8 @@ export type Trip = {
 	riders: { [number]: R },
 	aliens: { Alien },
 	boxed: number,
+	boxOpen: boolean,
+	boxEscapeAt: number?,
 	cards: { string },
 	home: { any },
 	missed: { string },
@@ -377,6 +379,8 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	self.helps, self.jobs, self.chores = {}, {}, 0
 	self.leaveAt = env.leaveAt
 	self.boxed = 0
+	self.boxOpen = false
+	self.boxEscapeAt = nil
 	self.cards = {} :: { string }
 	self.home = {} :: { any }
 	self.missed = {} :: { string }
@@ -1760,6 +1764,21 @@ local function mischief(self: Trip, a: Alien)
 	end
 end
 local function aliens(self: Trip)
+	if self.boxOpen and self.boxEscapeAt and self.t > self.boxEscapeAt and self.boxed > 0 then
+		self.boxOpen = false
+		self.boxEscapeAt = nil
+		for _, a in self.aliens do
+			if a.mode == "boxed" then
+				a.mode, a.next, a.hops, a.by, a.known = "pant", self.t + 1.2, 0, nil, true
+				a.at = self.bus.LOST_BOX.Position - self.right * 3
+				self.boxed = math.max(0, self.boxed - 1)
+				tell(self, "lid", { open = false, boxed = self.boxed, escaped = a.id })
+				tell(self, "plop", { id = a.id, at = a.at })
+				say(self, line(self, "a_cat", 10), a.id)
+				break
+			end
+		end
+	end
 	local calm = self.phase == "road" and not chase(self) and self.t > self.quiet
 	for _, a in self.aliens do
 		if a.mode == "own" or a.mode == "tired" then
@@ -3168,15 +3187,16 @@ local function holds(self: Trip, dt: number)
 	end
 end
 
--- ---------------------------------------------------------------- a kid asleep in your arms (docs/what-connects.md, number 1)
+-- ---------------------------------------------------------------- taking a kid by the hand (off the bus, to parents, to a seat)
 local FULL_ARMS: { [string]: boolean } =
-	{ give = true, down = true, wave = true, stop = true, heat = true, toss = true }
+	{ give = true, down = true, wave = true, stop = true, heat = true, toss = true, seat = true }
 local function take(self: Trip, m: Member, id: number)
 	local r = self.riders[id]
+	local canLeadAwake = r ~= nil and not r.alien and not r.want and not r.helps and self.t > r.busy
 	if
 		not r
 		or not self.on.carry
-		or (r.want ~= "asleep" and not r.frozen)
+		or (r.want ~= "asleep" and not r.frozen and not canLeadAwake)
 		or r.arms
 		or m.item == "alien"
 		or not near(self, m, seatAt(self, r.seat), 5)
@@ -3189,7 +3209,7 @@ local function take(self: Trip, m: Member, id: number)
 	r.arms, r.helps = m.user, nil
 	carry(self, m, "kid", id)
 	tell(self, "lift", { id = id, by = m.user })
-	if not r.frozen and self.t > self.speech - 3 then
+	if r.want == "asleep" and not r.frozen and self.t > self.speech - 3 then
 		self.speech = self.t + 6
 		say(self, "slp_talk_" .. self.rng:int(1, 10), id)
 	end
@@ -3280,6 +3300,19 @@ local function use(self: Trip, m: Member, job: string)
 		local free = table.find(openSeats(self), n) ~= nil
 		for _, o in self.members do
 			free = free and o.seat ~= n
+		end
+		if m.item == "kid" and m.itemId then
+			local r = self.riders[m.itemId]
+			if not r or not free or not near(self, m, bus.SEATS[n].at.Position, 5) then
+				return no()
+			end
+			m.did = self.t
+			r.seat = n
+			r.arms = nil
+			carry(self, m, nil)
+			tell(self, "lay", { id = r.rider.id, by = m.user, how = "seat", seat = n })
+			tell(self, "seat", { id = r.rider.id, seat = n })
+			return
 		end
 		if not free or m.item == "alien" or not near(self, m, bus.SEATS[n].at.Position, 3) then
 			return no()
@@ -3395,6 +3428,8 @@ local function use(self: Trip, m: Member, job: string)
 		a.mode, m.did = "boxed", self.t
 		credit(self, m.user, "catcher", 1, "box")
 		self.boxed += 1
+		self.boxOpen = false
+		self.boxEscapeAt = nil
 		self.stats.boxed += 1
 		self.coins += self.tune.PAY.box
 		carry(self, m, nil)
@@ -3403,6 +3438,19 @@ local function use(self: Trip, m: Member, job: string)
 		setLead(self, self.tune.BOX, "box")
 		braver(self, m, self.tune.BOX_COURAGE, "box")
 		say(self, line(self, "a_box", 8), "box")
+	elseif kind == "lid" then
+		if m.item == "alien" or not near(self, m, bus.LOST_BOX.Position, 6) then
+			return no()
+		end
+		m.did = self.t
+		self.boxOpen = not self.boxOpen
+		if self.boxOpen and self.boxed > 0 then
+			self.boxEscapeAt = self.t + self.tune.BOX_ESCAPE
+			say(self, line(self, "a_box", 8), "box")
+		else
+			self.boxEscapeAt = nil
+		end
+		tell(self, "lid", { open = self.boxOpen, by = m.user, boxed = self.boxed })
 	elseif kind == "blanket" or kind == "mop" or kind == "broom" then
 		local at = if kind == "blanket" then bus.BLANKETS.Position else bus.BROOM.Position
 		if not near(self, m, at, 5) then
@@ -3994,6 +4042,7 @@ function Trip.state(self: Trip): any
 		leaveAt = if self.phase == "workshop" and not self.finished then self.leaveAt else nil,
 		leaks = table.clone(self.leaks),
 		boxed = self.boxed,
+		boxOpen = self.boxOpen,
 		exposed = exposed,
 		spots = if self.phase == "stop" then cardSpots(self) else {},
 		waiting = if self.phase == "stop" then self.queue else {},

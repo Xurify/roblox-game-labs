@@ -37,7 +37,6 @@ local HOLD: { [string]: { any } } = {
 	bread = { "mug", 1 },
 	nozzle = { "gun", 1 },
 	can = { "gun", 0.9 },
-	kid = { "kid", 1 },
 }
 
 function Crew.load()
@@ -290,6 +289,9 @@ function Crew.step(self: any, dt: number)
 end
 function Crew.hand(self: any): CFrame
 	return if self.fig then self.fig:grip() else cf(0, -40, 0)
+end
+function Crew.rightHand(self: any): Vector3?
+	return if self.fig then self.fig:rightHand() else nil
 end
 function Crew.destroy(self: any)
 	self.gone = true

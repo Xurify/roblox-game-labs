@@ -1145,8 +1145,61 @@ return function(Folk: any)
 			P.yaw += sin(t * 41 + 1) * 0.03 * tremble
 			P.droop, P.bubble, P.quick = -0.5 * k, nil, 300
 		end
+		local leader: any = self.leader
 		local holder: any = self.holder
-		if holder ~= nil and (self.lying or ice > 0.3) then
+		if leader ~= nil then
+			-- Walks on the ground beside the leader, holding hands. Fakes wriggle and tug back.
+			local info = (leader :: any)()
+			if info then
+				local foot: Vector3 = info.foot
+				local rVec: Vector3 = info.right
+				local lVec: Vector3 = info.look
+				local handPos: Vector3 = info.hand
+				local tugging = self.tugging == true
+				local target = if tugging
+					then foot + rVec * (2.15 + sin(t * 7.5) * 0.25) - lVec * (0.35 + abs(sin(t * 5.2)) * 0.32)
+					else foot + rVec * 1.85 + lVec * 0.35
+				local here = self.root.Position
+				local flat = v3(target.X - here.X, 0, target.Z - here.Z)
+				local dist = flat.Magnitude
+				local stepSpeed = if dist > 0.15 then clamp(dist * 7.5, 4, 22) else 0
+				local move = min(dist, stepSpeed * dt)
+				local nextPos = if dist > 0.05 then here + (flat / dist) * move else here
+				local groundY = here.Y + (foot.Y - here.Y) * min(1, dt * 14)
+				local faceDir = if dist > 0.45 and not tugging then flat / dist else lVec
+				local wantYaw = math.atan2(-faceDir.X, -faceDir.Z)
+				local curYaw = T.yawOf(self.root)
+				local newYaw = curYaw + T.wrap(wantYaw - curYaw) * min(1, dt * 11)
+				self.root = cf(nextPos.X, groundY, nextPos.Z) * ang(0, newYaw, 0)
+				if move > 0.004 or tugging then
+					local stride = (rig.stride or 1) * 0.9
+					self.phase += (if tugging then max(move, dt * 5.5) else move) / stride * pi
+					self.fast = max(stepSpeed, if tugging then 7 else 0)
+					self.pace += (1 - self.pace) * min(1, dt * 14)
+				end
+				-- Raise inner (left) paw up toward the leader's hand
+				local localHand = self.root:PointToObjectSpace(handPos) - v3(0, rig.hip, 0)
+				local fromL = v3(-sh.X, sh.Y, sh.Z)
+				local reach = arm * 1.25
+				local delta = localHand - fromL
+				P.L = fromL
+					+ (if delta.Magnitude > 1e-3 then delta.Unit * min(delta.Magnitude, reach) else v3(-0.3, 0.5, -0.3))
+				P.quick = 260
+				if tugging then
+					-- Wriggling and tugging back against the hand
+					P.bow += 0.28 + sin(t * 9) * 0.06
+					P.roll += sin(t * 11) * 0.16
+					P.tilt += cos(t * 10) * 0.1
+					P.frown, P.browUp = 0.9, 1
+					P.mouth, P.open = if sin(t * 6) > 0 then "shout" else "o", 0.7
+					P.R = v3(sh.X + 0.32, sh.Y + 0.12 + sin(t * 13) * 0.16, -0.25)
+					P.gazeCam = true
+				else
+					P.gazeCam = true
+					P.mouth = "smile"
+				end
+			end
+		elseif holder ~= nil and (self.lying or ice > 0.3) then
 			LYING(self, P, t, dt, sh, ice)
 		elseif holder ~= nil then
 			-- held up in somebody's arms: hangs and kicks
