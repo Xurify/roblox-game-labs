@@ -11,6 +11,7 @@ local Crews = require(Shared.Sim.Crews)
 local Profile = require(Shared.Sim.Profile)
 local Run = require(Shared.Sim.Run)
 local Sample = require(Shared.Sample)
+local Tune = require(Shared.Sim.Tune)
 local Body = require(script.Parent.Body)
 local Save = require(script.Parent.Save)
 
@@ -136,6 +137,15 @@ local function hear(topic: string, data: any)
 		body.door.CanCollide = not data.open
 	elseif topic == "wheel" then
 		wheel(data.user)
+	elseif topic == "curl" then
+		-- a ball rolls slowly and does not jump
+		local m = byUser[data.user]
+		local c = m and m.player.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		if h then
+			h.WalkSpeed = if data.on then Tune.ROLL else BusPlan.WALK
+			h.JumpHeight = if data.on then 0 else 3
+		end
 	elseif topic == "rope" then
 		local m = byUser[data.user]
 		if m then
@@ -342,7 +352,15 @@ function Trip.testing(player: Player, what: any, value: any)
 		end
 		run:begin(1)
 	elseif what == "end" then
-		run.trip:finish(if value == "lamps" then "lamps" else "storm")
+		run.trip:finish(if value == "courage" then "courage" else "storm")
+	elseif what == "scare" and type(value) == "number" then
+		run.trip:test("courage", { player.UserId, value })
+	elseif what == "friend" and type(value) == "number" then
+		-- the first bot gets a fright
+		for user in bots do
+			run.trip:test("courage", { user, value })
+			break
+		end
 	else
 		run.trip:test(what, value)
 	end

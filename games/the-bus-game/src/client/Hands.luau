@@ -8,7 +8,8 @@ keys, sticks and thumb buttons are InputActions (Roblox's Input Action System): 
   Hands.free(on), isFree()       may you walk, look and use things
   Hands.steer() -> -1 to 1, Hands.slow() -> boolean     the wheel and the one pedal (S, left trigger)
   Hands.driving                  true at the wheel
-  Hands.onLeave, onHorn, onPoint set once: get up from the wheel, sound the horn, a paw where I look
+  Hands.curled                   true while I am a ball on the floor: no hands, low eyes
+  Hands.onLeave, onHorn, onPoint, onSing   set once: get up from the wheel, sound the horn, a paw where I look, sing (hold)
   Hands.key(target?) -> string   what to press for the first and the second thing, as this player sees it
   Hands.step(dt)                 once per frame, before the picture ]]
 local Players = game:GetService("Players")
@@ -18,11 +19,13 @@ local Hands = {}
 Hands.FOV = 70
 Hands.EYE = 0.45 -- so far above Roblox's own eyes: your animal looks from 4.9 studs
 Hands.driving = false
+Hands.curled = false
 Hands.onCord = function() end
 Hands.onLeave = function() end
 Hands.onHorn = function() end
 Hands.onPoint = function(_: Vector3) end
 Hands.onUse = function() end
+Hands.onSing = function(_: boolean) end
 Hands.shown = function(_: CFrame) end -- Moments tells where the picture is
 Hands.shake = 0
 Hands.look = nil :: Vector3? -- turns my head there, whatever I want
@@ -38,6 +41,7 @@ export type Spec = {
 	ok: (() -> boolean)?,
 	rim: (Instance | () -> Instance?)?,
 	near: number?, -- counts as so much closer to where you look: what matters more wins
+	anywhere: boolean?, -- needs no place (drink, sing): only when there is nothing else in front of you
 }
 export type Usable = { on: (boolean) -> (), move: (Vector3) -> (), remove: () -> () }
 export type Entry = { spec: Spec, on: boolean, at: Vector3 }
@@ -148,6 +152,7 @@ local actions = {
 	alt = action("Alt", { K.Q, K.ButtonY }),
 	horn = action("Horn", { K.F, K.ButtonB }),
 	point = action("Point", { K.R, K.ButtonR3, K.MouseMiddleButton }),
+	sing = action("Sing", { K.G, K.DPadUp }),
 	left = action("Left", { K.A }),
 	right = action("Right", { K.D }),
 	slow = action("Slow", { K.S, K.ButtonL2 }),
@@ -163,7 +168,7 @@ end
 
 local lastUse = 0
 function Hands.use()
-	if not free or gone or os.clock() - lastUse < 0.18 then
+	if not free or gone or Hands.curled or os.clock() - lastUse < 0.18 then
 		return
 	end
 	lastUse = os.clock()
@@ -204,6 +209,20 @@ actions.point.Pressed:Connect(function()
 	end
 end)
 
+local singing = false
+local function sing(on_: boolean)
+	if on_ ~= singing and (not on_ or (free and not gone and not Hands.curled)) then
+		singing = on_
+		Hands.onSing(on_)
+	end
+end
+actions.sing.Pressed:Connect(function()
+	sing(true)
+end)
+actions.sing.Released:Connect(function()
+	sing(false)
+end)
+
 function Hands.steer(): number
 	local x = Hands.pad + (if on(actions.right) then 1 else 0) - (if on(actions.left) then 1 else 0)
 	local stick = actions.stick:GetState()
@@ -238,6 +257,7 @@ local PADS: { { any } } = {
 	{ "slow", "S", -80, 100, 96, "drive" },
 	{ "horn", "!", -190, 90, 72, "drive" },
 	{ "leave", "x", -80, 215, 60, "drive" },
+	{ "sing", "la", -44, 320, 60, "always" },
 }
 local function thumbs()
 	local gui = Instance.new("ScreenGui")
@@ -337,7 +357,9 @@ function Hands.step(dt: number)
 	local s = Hands.shake
 	hum.CameraOffset = Vector3.new(
 		math.cos(walkT) * 0.05 * k,
-		Hands.EYE + math.abs(math.sin(walkT)) * 0.12 * k + math.sin(os.clock() * 38) * 0.22 * s,
+		(if Hands.curled then -2.7 else Hands.EYE)
+			+ math.abs(math.sin(walkT)) * 0.12 * k
+			+ math.sin(os.clock() * 38) * 0.22 * s,
 		0
 	)
 	cam.FieldOfView = Hands.FOV
@@ -347,8 +369,15 @@ function Hands.step(dt: number)
 	local score = 0.72 -- about 41 degrees
 	local eye, look = cam.CFrame.Position, cam.CFrame.LookVector
 	local feet = root.Position
+	local canUse = free and not gone and not Hands.driving and not Hands.curled
+	local anywhere: Entry? = nil
 	for e in entries do
-		if e.on and free and not gone and not Hands.driving and (not e.spec.ok or e.spec.ok()) then
+		if e.on and canUse and (not e.spec.ok or e.spec.ok()) then
+			if e.spec.anywhere then
+				anywhere = e
+				e.at = eye + look * 3
+				continue
+			end
 			local at = e.spec.at
 			local p: Vector3? = if type(at) == "function" then at() else at
 			if p then
@@ -365,6 +394,10 @@ function Hands.step(dt: number)
 				end
 			end
 		end
+	end
+	-- what you began to do goes on while you look about, as long as you hold it
+	if anywhere and (not best or holding == anywhere) then
+		best = anywhere
 	end
 	Hands.target = best
 	if holding and holding ~= best then

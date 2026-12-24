@@ -1,5 +1,6 @@
 --!strict
--- Stand-in for src/client/Crew: a yellow raincoat with a coloured stripe, a round head and a cap. No paws of your own.
+--[[ Stand-in for src/client/Crew: a yellow raincoat with a coloured stripe, five glowing buttons, a round head and a cap; curled up
+a yellow ball. Of your own you see what you carry, a sleeve with the same five buttons, and the edge of the hood. ]]
 local Make = require(script.Parent.Make)
 
 local Crew = {}
@@ -30,8 +31,34 @@ function Crew.new(kit: any, player: any, animal: string, stripe: number): any
 		add(Make.ball(m, v3(0.85, 1.9, 0.9), cf(), coat), cf(s * 1.45, 2.7, -0.2))
 		add(Make.ball(m, v3(0.8, 0.6, 1.1), cf(), "3A2C2A"), cf(s * 0.6, 0.28, -0.1))
 	end
+	-- courage: five buttons, each is 20 of 100
+	self.buttons = {}
+	for i = 1, 5 do
+		local b = Make.ball(m, v3(0.42, 0.42, 0.2), cf(), "FFE27A", { Material = Enum.Material.Neon })
+		add(b, cf(0, 1.15 + i * 0.42, -1.16 + math.abs(i - 3) * 0.05))
+		self.buttons[i] = b
+	end
+	self.ball = Make.ball(m, v3(3.3, 3, 3.3), cf(), coat, { Transparency = 1 })
+	self.hole = Make.ball(m, v3(0.9, 0.9, 0.3), cf(), "2B2430", { Transparency = 1 })
+	self.k, self.top = 100, 100
 	m.Parent = kit.parent
 	return self
+end
+-- the buttons go out from the top. One that stays dark until the workshop has no glow at all
+local GLOW, DIM, DEAD = Color3.fromHex("FFE27A"), Color3.fromHex("A9742A"), Color3.fromHex("4A3A30")
+local function shine(buttons: { any }, k: number, top: number)
+	for i, b in buttons do
+		local part = math.clamp((k - (i - 1) * 20) / 20, 0, 1)
+		b.Color = if i * 20 > top then DEAD else DIM:Lerp(GLOW, part)
+		b.Material = if part > 0.05 and i * 20 <= top then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	end
+end
+function Crew.courage(self: any, k: number, top: number)
+	self.k, self.top = k, top
+	shine(self.buttons, k, top)
+end
+function Crew.curl(self: any, on: boolean)
+	self.round = on
 end
 function Crew.carry(self: any, item: string?)
 	if self.held then
@@ -90,10 +117,20 @@ function Crew.step(self: any, dt: number)
 		* cf(0, math.abs(math.sin(self.t * 8)) * 0.22 * walk, 0)
 		* CFrame.Angles(if self.job then math.sin(self.t * 8) * 0.12 else 0, 0, math.sin(self.t * 8) * 0.07 * walk)
 	local near = (workspace.CurrentCamera.CFrame.Position - at.Position - v3(0, 4, 0)).Magnitude < 3
+	if self.k < 40 and not self.round then
+		base *= cf(math.sin(self.t * 47) * 0.05, 0, 0) -- shaking
+	end
 	for _, p in self.parts do
 		p.p.CFrame = base * p.at
-		p.p.LocalTransparencyModifier = if near then 0.75 else 0
+		p.p.LocalTransparencyModifier = if self.round then 1 elseif near then 0.75 else 0
 	end
+	self.rolled = (self.rolled or 0) + moved * dt / 1.6
+	local ball = at
+		* cf(0, 1.5, 0)
+		* CFrame.Angles(if moved > 0.5 then -self.rolled else 0, 0, math.sin(self.t * 2) * 0.06)
+	self.ball.CFrame, self.hole.CFrame = ball, ball * cf(0, 0.5, -1.45)
+	self.ball.Transparency = if self.round then (if near then 0.6 else 0) else 1
+	self.hole.Transparency = if self.round and not near then 0 else 1
 	if self.held then
 		self.held:PivotTo(base * cf(0, 2.3, -1.7))
 	end
@@ -107,8 +144,37 @@ function Crew.destroy(self: any)
 	self.model:Destroy()
 end
 
--- your own hands: only what you carry, low on the right
+-- your own hands: what you carry, low on the right; a sleeve with five small buttons, low on the left; and the edge of the hood
 local held: Model? = nil
+local sleeve: Model? = nil
+local small: { any } = {}
+local hood: ScreenGui? = nil
+local edges: { Frame } = {}
+local mine = { k = 100, top = 100, round = false, shown = 0 }
+local function dress(kit: any)
+	local m = Instance.new("Model")
+	m.Name = "Sleeve"
+	Make.post(m, 2.2, 0.8, cf() * CFrame.Angles(math.pi / 2, 0, 0), "F2B632", { Material = Enum.Material.Fabric })
+	Make.ball(m, v3(0.8, 0.7, 0.9), cf(0, 0, -1.3), "7A5236")
+	for i = 1, 5 do
+		small[i] =
+			Make.ball(m, v3(0.2, 0.12, 0.2), cf(0, 0.4, 0.75 - i * 0.3), "FFE27A", { Material = Enum.Material.Neon })
+	end
+	m.WorldPivot = CFrame.identity
+	m.Parent = kit.parent
+	sleeve = m
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "PlainHood", true, false, 1
+	for i = 1, 4 do
+		local f = Instance.new("Frame")
+		f.BackgroundColor3 = Color3.fromHex("C98F1E")
+		f.BorderSizePixel = 0
+		f.Parent = gui
+		edges[i] = f
+	end
+	gui.Parent = kit.me:WaitForChild("PlayerGui", 10)
+	hood = gui
+end
 Crew.paws = {
 	kit = nil :: any,
 	item = function(item: string?)
@@ -123,7 +189,38 @@ Crew.paws = {
 			held = m
 		end
 	end,
-	step = function(camera: Camera, _dt: number)
+	courage = function(k: number, top: number)
+		mine.k, mine.top = k, top
+		shine(small, k, top)
+	end,
+	curl = function(on: boolean)
+		mine.round = on
+	end,
+	step = function(camera: Camera, dt: number)
+		local kit: any = Crew.paws.kit
+		if not sleeve and kit then
+			dress(kit)
+			shine(small, mine.k, mine.top)
+		end
+		if sleeve then
+			local shake = if mine.k < 40 then math.sin(os.clock() * 47) * 0.015 else 0
+			sleeve:PivotTo(
+				camera.CFrame
+					* (if mine.round then cf(0, -9, 0) else cf(-1.75 + shake, -1.55, -2.4))
+					* CFrame.Angles(0.35, -0.5, 0.1)
+			)
+		end
+		-- below 40 the hood creeps in, at most a fifth of the picture; as a ball you look through a hole
+		local to = if mine.round then 0.27 elseif mine.k < 40 then 0.05 * (40 - mine.k) / 40 else 0
+		mine.shown += (to - mine.shown) * math.min(1, dt * 6)
+		if hood then
+			hood.Enabled = mine.shown > 0.003
+			local e = mine.shown
+			edges[1].Size = UDim2.fromScale(1, e)
+			edges[2].Size, edges[2].Position = UDim2.fromScale(1, e), UDim2.fromScale(0, 1 - e)
+			edges[3].Size = UDim2.fromScale(e, 1)
+			edges[4].Size, edges[4].Position = UDim2.fromScale(e, 1), UDim2.fromScale(1 - e, 0)
+		end
 		if held then
 			held:PivotTo(camera.CFrame * cf(1.5, -1.9, -2.6) * CFrame.Angles(0, 0.4, 0))
 		end

@@ -61,6 +61,7 @@ local wave = false
 local pull: string? = nil
 local sticky = 0
 local item: string? = nil
+local sung = 0 -- the leg in which we sang
 
 local warned: { [string]: boolean } = {}
 -- calls part:name(...) when the part has it
@@ -276,11 +277,32 @@ local function syncCrew()
 			c.item = m.item
 			call(c.c, "carry", m.item)
 		end
+		if c and c.curled ~= m.curled then
+			c.curled = m.curled
+			call(c.c, "curl", m.curled)
+		end
+		call(c and c.c, "courage", m.courage, m.top)
 	end
 	for user, c in crew do
 		if not here[user] then
 			call(c.c, "destroy")
 			crew[user] = nil
+		end
+	end
+end
+-- how brave everybody is: the buttons on the coats and on my own sleeve
+local wasCurled = false
+local function brave()
+	for _, m in state.crew do
+		if m.user == me.UserId then
+			plainCall(D.crew.paws, "courage", m.courage, m.top)
+			if m.curled ~= wasCurled then
+				wasCurled = m.curled
+				Hands.curled = m.curled
+				plainCall(D.crew.paws, "curl", m.curled)
+			end
+		else
+			call(crew[m.user] and crew[m.user].c, "courage", m.courage, m.top)
 		end
 	end
 end
@@ -521,6 +543,7 @@ local function everything(d: any)
 	end
 	call(signs, "route", plan, state)
 	priceTags()
+	brave()
 	Hands.driving = state.driver == me.UserId
 end
 
@@ -994,6 +1017,9 @@ function hear.work(d)
 		call(D.bus.inside, "lever", d.done)
 	end
 	call(signs, "work", d.job, d.done, d.by)
+	if d.job == "sing" and #d.by > 0 then
+		D.kit.sound("song")
+	end
 	for user, c in crew do
 		call(c.c, "work", if table.find(d.by, user) and d.done < 1 then d.job else nil)
 	end
@@ -1104,6 +1130,85 @@ end
 function hear.crew(d)
 	state.crew = d.list
 	syncCrew()
+	brave()
+end
+-- ---------------------------------------------------------------- courage
+function hear.courage(d)
+	for user, k in d do
+		local m = member(tonumber(user) or 0)
+		if m then
+			m.courage = k
+		end
+	end
+	brave()
+end
+function hear.scare(d)
+	D.kit.sound(if d.user == me.UserId then "me_scare" else "crew_scare")
+	if d.user == me.UserId then
+		Hands.shake = math.max(Hands.shake, 0.6)
+	end
+end
+function hear.brave(d)
+	D.kit.sound("brave_" .. d.why)
+	if d.why == "song" then
+		sung = state.leg
+		for _, fig in figures do
+			if fig.seat and not fig.up then
+				call(fig.f, "wave", 1.5)
+			end
+		end
+	end
+end
+local helpers: { [number]: number } = {} -- kid -> whom it is getting up
+function hear.help(d)
+	local fig = figures[d.id]
+	local m = member(d.user)
+	if not fig or not fig.seat or not m then
+		return
+	end
+	helpers[d.id] = d.user
+	local p = playerOf(d.user)
+	local c = p and p.Character
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	local at = if root then root.Position else v3(0, 0, 0)
+	local way = BusPlan.way(fig.seat)
+	local points = { way[#way], v3(0, 0, way[#way].Z) }
+	local before = if at.Z < way[#way].Z then 1.9 else -1.9
+	table.insert(points, v3(math.clamp(at.X, -4, 4), 0, at.Z + before))
+	D.kit.sound("kid_help", position(fig))
+	call(fig.f, "help", points, function()
+		if figures[d.id] == fig and fig.seat then
+			call(fig.f, "sit", BusPlan.SEATS[fig.seat].at)
+		end
+	end)
+end
+function hear.curl(d)
+	local m = member(d.user)
+	if m then
+		m.curled = d.on
+	end
+	D.kit.sound(if d.on then "curl" else "getup")
+	if d.user == me.UserId then
+		D.kit.moment(if d.on then "curl" else "getup", d)
+	end
+	local c = crew[d.user]
+	if c then
+		c.curled = d.on
+		call(c.c, "curl", d.on)
+	end
+	if not d.on then
+		for id, user in helpers do
+			if user == d.user then
+				helpers[id] = nil
+				local fig = figures[id]
+				-- a friend was faster: it turns round
+				if fig and fig.seat and d.kid ~= id then
+					toSeat(fig, #BusPlan.way(fig.seat), true)
+				end
+			end
+		end
+	end
+	brave()
 end
 function hear.point(d)
 	local m = member(d.user)
@@ -1183,7 +1288,18 @@ end
 
 -- ---------------------------------------------------------------- what I can do now
 local shown: { [string]: Hands.Usable } = {}
-local HOLDS = { kid = true, fire = true, lamp = true, mess = true, lever = true, work = true, part = true }
+local HOLDS = {
+	kid = true,
+	fire = true,
+	lamp = true,
+	mess = true,
+	lever = true,
+	work = true,
+	part = true,
+	up = true,
+	drink = true,
+	sing = true,
+}
 local function offers(): { [string]: any }
 	local list: { [string]: any } = {}
 	if not state or not Ride.playing or os.clock() < sticky then
@@ -1200,6 +1316,7 @@ local function offers(): { [string]: any }
 			range = opt.range or 7.5,
 			icon = icon,
 			near = opt.near,
+			anywhere = opt.anywhere,
 			rim = opt.rim,
 			alt = opt.alt,
 			act = opt.act or function()
@@ -1213,8 +1330,20 @@ local function offers(): { [string]: any }
 		}
 	end
 	local phase = state.phase
-	if phase == "over" then
+	local self_ = member(me.UserId)
+	if phase == "over" or (self_ and self_.curled) then
 		return list
+	end
+	-- a friend on the floor comes before everything else
+	for _, m in state.crew do
+		if m.curled and m.user ~= me.UserId then
+			add("up:" .. m.user, function()
+				local p = playerOf(m.user)
+				local c = p and p.Character
+				local root = c and c:FindFirstChild("HumanoidRootPart")
+				return if root then root.Position - v3(0, 1, 0) else nil
+			end, "getup", { range = 8, near = 0.3 })
+		end
 	end
 	if item == "alien" then
 		add("box", BusPlan.LOST_BOX.Position + v3(0, 3, 0), "box", { range = 9, near = 0.3 })
@@ -1317,6 +1446,18 @@ local function offers(): { [string]: any }
 	end
 	if item == "extinguisher" and not (dangerInfo and dangerInfo.id == "fire") then
 		add("ext:0", BusPlan.THINGS[2] + v3(0, 1.4, 0), "put_back")
+	end
+	if phase ~= "workshop" and self_ then
+		-- without a place: only when nothing else is in front of you
+		local low = false
+		for _, m in state.crew do
+			low = low or m.courage < math.min(80, m.top)
+		end
+		if item == "cocoa" and self_.courage < self_.top then
+			add("drink", BusPlan.IN, "drink", { anywhere = true })
+		elseif not item and low and state.leg > 0 and sung ~= state.leg then
+			add("sing", BusPlan.IN, "sing", { anywhere = true })
+		end
 	end
 	if phase ~= "workshop" then
 		add(
@@ -1570,6 +1711,7 @@ function Ride.now(): any
 		odo = odo,
 		dist = odo - legStart,
 		speed = speed,
+		x = told.x,
 		phase = state and state.phase,
 		danger = dangerInfo,
 		pull = pull,
@@ -1648,6 +1790,9 @@ function Ride.start(deps: any)
 	end
 	Hands.onLeave = function()
 		D.ask("wheel", false)
+	end
+	Hands.onSing = function(on: boolean)
+		D.ask("hold", "sing", on)
 	end
 	Hands.onHorn = function()
 		D.ask("use", "horn")

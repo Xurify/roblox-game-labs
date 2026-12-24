@@ -26,7 +26,7 @@ Tester.LIST = {
 		{ "Caught", "lead", 0.1 },
 		{ "Lead 110", "lead", 110 },
 		{ "End: storm", "end", "storm" },
-		{ "End: lamps", "end", "lamps" },
+		{ "End: courage", "end", "courage" },
 	},
 	{ "Alien", { "Copy", "alien", "copy" }, { "Thing", "alien", "thing" }, { "Mischief", "mischief" } },
 	{
@@ -42,6 +42,12 @@ Tester.LIST = {
 		{ "Thirsty", "want", "thirsty" },
 		{ "Scared", "want", "scared" },
 		{ "Asleep", "want", "asleep" },
+	},
+	{
+		"Courage",
+		{ "Fright", "scare", 25 },
+		{ "Curl up", "scare", 100 },
+		{ "Bot curls up", "friend", 100 },
 	},
 	{ "Trouble", { "Tree", "trouble", "tree" }, { "Mud", "trouble", "mud" }, { "Storm wave", "wave" } },
 	{ "Crew", { "Add bot", "bot" }, { "Remove bot", "nobot" }, { "Leave and join", "late" } },

@@ -102,7 +102,20 @@ function Folk.up(self: Folk)
 end
 function Folk.walk(self: Folk, points: { Vector3 }, done: (() -> ())?, speed: number?)
 	self.path, self.done, self.speed = table.clone(points), done, speed or 5
-	self.seated, self.sleeps, self.from = false, false, nil
+	self.seated, self.sleeps, self.from, self.pulls = false, false, nil, nil
+end
+-- climbs down, trots over, pulls a hood open with both paws, trots back
+function Folk.help(self: Folk, way: { Vector3 }, done: (() -> ())?)
+	local back = {}
+	for i = #way - 1, 1, -1 do
+		table.insert(back, way[i])
+	end
+	Folk.walk(self, way, function()
+		self.pulls = 3
+		self.after = function()
+			Folk.walk(self, back, done, 10)
+		end
+	end, 10)
 end
 function Folk.jump(self: Folk, from: Vector3, to: Vector3, seconds: number, done: (() -> ())?)
 	self.path, self.seated = {}, false
@@ -256,6 +269,16 @@ function Folk.step(self: Folk, dt: number)
 	end
 	if self.sleeps then
 		spin += 0.35
+	end
+	if self.pulls then
+		self.pulls -= dt
+		spin += math.sin(t * 13) * 0.14
+		up += math.abs(math.sin(t * 6.5)) * 0.2
+		if self.pulls <= 0 then
+			self.pulls = nil
+			local f: () -> () = self.after
+			f()
+		end
 	end
 	if self.hopT > 0 then
 		self.hopT -= dt
