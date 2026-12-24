@@ -121,6 +121,9 @@ end
 -- the road: broad at your wheels, a thread at the horizon
 local function road(q: Brush, line: (t: number) -> number, top: number, wide: number, col: Color3, edge: Color3)
 	local n = 26
+	-- the edge lies one layer behind the road, and neighbouring pieces of road take turns between two layers: pieces
+	-- that overlap at one depth flicker in stripes when you move (the owner's pictures, 24 December)
+	local base = q.layer
 	for i = 0, n - 1 do
 		local t0, t1 = i / n, (i + 1) / n
 		local function row(t: number): (number, number, number)
@@ -130,16 +133,16 @@ local function road(q: Brush, line: (t: number) -> number, top: number, wide: nu
 		local x1, y1, w1 = row(t1)
 		for k, more in { 1.16, 1 } do
 			local tone = if k == 1 then edge else vary(col, 0.95 + hash(i, 7) * 0.1)
+			q.layer = if k == 1 then base else base + 1 + i % 2
 			shape(q, {
 				v2(x0 - w0 * more, y0),
 				v2(x0 + w0 * more, y0),
 				v2(x1 + w1 * more, y1 + 0.03),
 				v2(x1 - w1 * more, y1 + 0.03),
 			}, tone)
-			q.layer -= 1
 		end
 	end
-	q.layer += 2
+	q.layer = base + 3
 end
 
 -- our bus, from behind, on its way
@@ -208,11 +211,9 @@ local function calm(q: Brush)
 	q.layer += 1
 	disc(q, sx, sy, 3.6, c(250, 200, 96), c(255, 232, 160))
 	-- clouds
-	for i, w in { { -8.6, 20.2, 2.4 }, { -5.9, 20.6, 1.7 }, { -11, 20, 1.6 }, { 11.4, 21.6, 1.9 }, { 9.4, 21.2, 1.3 } } do
+	for _, w in { { -8.6, 20.2, 2.4 }, { -5.9, 20.6, 1.7 }, { -11, 20, 1.6 }, { 11.4, 21.6, 1.9 }, { 9.4, 21.2, 1.3 } } do
+		-- every cloud on its own layer: two that overlap at one depth flicker when you move
 		disc(q, w[1], w[2], w[3], c(246, 206, 176), c(255, 232, 206), 0.46)
-		if i % 2 == 1 then
-			q.layer -= 1
-		end
 	end
 	q.layer += 1
 	-- hills, each one stitched to the next
@@ -304,7 +305,7 @@ local function pays(q: Brush)
 	)
 	-- a moon, half behind a cloud that curls
 	disc(q, -3.6, 20.6, 2.7, c(236, 214, 158), c(250, 238, 200))
-	for i, w in
+	for _, w in
 		{
 			{ -6.4, 19.4, 2.6 },
 			{ -4, 18.9, 2.2 },
@@ -314,10 +315,8 @@ local function pays(q: Brush)
 			{ 2.9, 22.1, 1.7 },
 		}
 	do
+		-- every cloud on its own layer: two that overlap at one depth flicker when you move
 		disc(q, w[1], w[2], w[3], c(92, 100, 140), c(132, 140, 172), 0.48)
-		if i ~= 3 then
-			q.layer -= 1
-		end
 	end
 	q.layer += 1
 	-- far roofs
