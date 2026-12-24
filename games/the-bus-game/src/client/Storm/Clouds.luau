@@ -216,10 +216,13 @@ function Clouds.lid(): B
 			local lip = clamp(t * 9, 0, 1)
 			local y = 172 + (1 - lip) * 34 - p * 34 * lip - 26 * u * u + t * 60
 			local k = clamp(p * 0.9 + noise(x * 0.02, z * 0.02, 3) * 0.3, 0, 1)
-			local dark = c(38, 44, 62):Lerp(c(30, 30, 50), t)
-			local light = c(216, 220, 168)
-				:Lerp(c(98, 118, 116), clamp(t * 4.2, 0, 1))
-				:Lerp(c(58, 66, 84), clamp(t * 1.4 - 0.3, 0, 1))
+			-- the last light of the evening comes in low from the front and warms its lip from below
+			-- it shines by itself, so these are the colours one sees: nothing in here may be brighter than the strip of evening
+			local dark = c(96, 52, 66):Lerp(c(34, 34, 54), clamp(t * 6, 0, 1)):Lerp(c(20, 22, 38), t)
+			local light = c(226, 138, 84)
+				:Lerp(c(168, 88, 86), clamp(t * 11, 0, 1))
+				:Lerp(c(82, 72, 100), clamp(t * 5 - 0.35, 0, 1))
+				:Lerp(c(44, 48, 68), clamp(t * 1.7 - 0.3, 0, 1))
 			rows[i][j] = b:vert(v3(x, y, z), dark:Lerp(light, k))
 		end
 	end
@@ -238,8 +241,8 @@ function Clouds.lid(): B
 			b,
 			v3(x, 206 - size * 0.4 - 26 * u * u, z + size * 0.7 + rng:NextNumber(-22, 14)),
 			size,
-			c(40, 46, 66),
-			c(120, 134, 140),
+			c(52, 44, 66),
+			c(150, 96, 100),
 			i
 		)
 	end
@@ -295,6 +298,21 @@ function Clouds.soft(): Content?
 		local x, y = px / 64 - 1, py / 64 - 1
 		local d = math.sqrt(x * x + y * y)
 		return 1, 1, 1, math.max(0, 1 - d) ^ 2
+	end)
+end
+
+-- the strip of evening that the storm has not eaten yet: gold on the horizon, coral above it, torn into bands
+function Clouds.evening(): Content?
+	return Paint.image(256, 96, function(px: number, py: number)
+		local x, up = px / 128 - 1, 1 - py / 96
+		local bands = noise(x * 2.2, up * 9, 3) * 0.7 + noise(x * 5, up * 21, 8) * 0.35
+		local gold, coral, plum = c(255, 204, 104), c(250, 116, 66), c(140, 66, 104)
+		local col = gold:Lerp(coral, clamp(up * 2.6 - 0.55 + bands * 0.35, 0, 1))
+			:Lerp(plum, clamp(up * 2.4 - 1.25 + bands * 0.4, 0, 1))
+		-- lower than the hills it is never seen; its upper edge is cloud and not a line
+		local a = clamp((1 - up) * 2.1 - 0.1 + bands * 0.75, 0, 1)
+		a *= clamp((1 - math.abs(x)) * 1.7, 0, 1) ^ 1.3 * clamp((1 - up) * 5, 0, 1)
+		return col.R, col.G, col.B, a * 0.95
 	end)
 end
 

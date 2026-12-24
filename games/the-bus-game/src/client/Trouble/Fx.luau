@@ -85,6 +85,14 @@ function Fx.load()
 			end
 		end
 	end)
+	-- a note: somebody hums
+	make("note", function(b)
+		b:blob(v3(0.3, 0.22, 0.12), 1, cf(-0.12, -0.36, 0) * CFrame.Angles(0, 0, 0.4), WHITE)
+		b:tube({ v3(0.12, -0.32, 0), v3(0.12, 0.5, 0) }, 0.045, 5, WHITE)
+		b:tube({ v3(0.12, 0.5, 0), v3(0.34, 0.3, 0), v3(0.4, 0.04, 0) }, function(t)
+			return 0.075 - t * 0.05
+		end, 5, WHITE)
+	end)
 	make("marsh", function(b)
 		b:lathe({
 			Vector2.new(0, -0.5),
@@ -166,6 +174,7 @@ export type Bits = {
 	cone: number?, -- 0 straight, 1 everywhere
 	size: { number },
 	flat: Vector3?, -- times the size
+	turn: CFrame?, -- all of them stand like this
 	color: { Color3 },
 	life: { number },
 	fall: number?, -- studs a second squared, may be negative
@@ -177,6 +186,7 @@ export type Bits = {
 	shape: string?,
 	spin: number?,
 	material: Enum.Material?,
+	clear: number?, -- how much one sees through it: steam, dust
 }
 type Bit = {
 	p: BasePart,
@@ -207,11 +217,14 @@ function Fx.fling(parent: Instance, o: Bits)
 		local way = (dir.Unit + rng:NextUnitVector() * (o.cone or 0.3)).Unit
 		local s = rng:NextNumber(o.size[1], o.size[2])
 		local size = Vector3.one * s * (o.flat or Vector3.one)
-		local turn = CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6))
+		local turn = o.turn or CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6))
 		local p =
 			Fx.shape(o.shape or "puff", size, cf(o.at + off) * turn, o.color[rng:NextInteger(1, #o.color)], parent)
 		if o.material then
 			p.Material = o.material
+		end
+		if o.clear then
+			p.Transparency = o.clear
 		end
 		table.insert(bits, {
 			p = p,

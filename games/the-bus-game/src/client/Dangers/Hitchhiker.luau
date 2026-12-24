@@ -2,6 +2,8 @@
 --[[ The Hitchhiker: very tall, very polite, an umbrella upside down and a sign with the name of a kid who is on your bus.
 Do not stop.
   right: the hat is lifted, and round the next bend the same person stands at the other kerb, waving. Nobody saw how.
+  kind:  a cocoa out of the door while you pass. From then on it stands there with the mug in its hand, in a warm light, and the
+         sign says what lies ahead of you.
   wrong: one long step onto the roof. Until the next stop a face comes down at another window every few seconds, upside down, and
          knocks. At the stop it gets off, thanks everybody and walks away. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,7 +19,7 @@ local pi, sin = math.pi, math.sin
 local G = BusPlan.GROUND
 
 -- cardboard with the name on it, held in front of the chest
-local function sign(id: string, name: string): Model
+local function sign(id: string, name: string?): Model
 	local m = Instance.new("Model")
 	local p = Fx.part(m, v3(2.24, 1.34, 0.03), CFrame.identity, Color3.fromRGB(206, 164, 112))
 	p.Transparency = 1
@@ -36,9 +38,15 @@ local function sign(id: string, name: string): Model
 	l.TextColor3 = Color3.fromRGB(58, 34, 40)
 	l.TextWrapped, l.RichText = true, true
 	l.TextSize = 38
-	local upper = string.upper(name)
-	local text = Words.get(id, { KID = upper })
-	l.Text = (string.gsub(text, upper, '<font size="74">' .. upper .. "</font>", 1))
+	if name then
+		local upper = string.upper(name)
+		local text = Words.get(id, { KID = upper })
+		l.Text = (string.gsub(text, upper, '<font size="74">' .. upper .. "</font>", 1))
+	else
+		-- a warning: every word of it counts
+		l.TextSize = 52
+		l.Text = Words.get(id)
+	end
 	l.Parent = gui
 	gui.Parent = p
 	m.WorldPivot = CFrame.identity
@@ -61,6 +69,42 @@ function Him.new(kit: any, d: any, box: Instance): any
 	self.lamp, self.light = p, l
 	return self
 end
+-- the mug sits in the hand that asked for a lift, upright whatever the arm does, and it steams
+local HAND = v3(0.1, -1.78, 0)
+local function mug(him: any)
+	him.joints = function(J: any, root: CFrame)
+		local hand = (J.foreR or root) * HAND
+		J.cup = cf(hand) * root.Rotation * cf(0, 0.12, -0.3)
+	end
+	him:hold("mug", "cup", CFrame.identity, Vector3.one * 2)
+	him:hold("cocoa", "cup", CFrame.identity, Vector3.one * 2)
+	him.steam = 0
+end
+local function steam(self: any, him: any, dt: number)
+	if not him.steam then
+		return
+	end
+	him.steam -= dt
+	local J = him.f.J
+	if him.steam < 0 and J and J.cup and J.cup.Position.Magnitude < 90 then
+		him.steam = 0.3
+		local way = v3(0, 1.4, Fx.speed(self.kit))
+		Fx.fling(self.box, {
+			n = 1,
+			at = J.cup * v3(0, 0.6, 0),
+			-- it goes back with the road like everything out there
+			dir = way,
+			speed = { way.Magnitude, way.Magnitude },
+			cone = 0.02,
+			size = { 0.3, 0.46 },
+			color = { Color3.fromRGB(255, 240, 220) },
+			life = { 0.9, 1.4 },
+			grow = 2.2,
+			clear = 0.45,
+			shape = "smoke",
+		})
+	end
+end
 function Him.sign(self: any)
 	-- the radio hums. The lamps think about it for half a second
 	self.kit.sound("danger_hitch_hum", BusPlan.RADIO.Position)
@@ -73,7 +117,13 @@ function Him.sign(self: any)
 		end
 		local kid: string? = self.d.kid
 		local f: any = him.f
-		if kid and Words.has(kid) then
+		if self.d.kind then
+			-- a friend: the mug of last time in its hand, and a warning instead of a name
+			mug(him)
+			if self.d.warn and Words.has(self.d.warn) then
+				f:card(sign(self.d.warn))
+			end
+		elseif kid and Words.has(kid) then
 			local name: string = Words.get(kid)
 			-- everybody reads the same sentence
 			local n = (#name * 7 + string.byte(name)) % 6 + 1
@@ -95,11 +145,48 @@ local function speaker(self: any): (any, boolean)
 	return any_, false
 end
 function Him.here(self: any)
+	if self.d.kind then
+		self.kit.sound("danger_hitch_friend", v3(16, 4, -120))
+		return
+	end
 	self.kit.sound("danger_hitch_seen", v3(16, 4, -120))
 	local who, own = speaker(self)
 	if who then
 		self.kit.say("dng_hit_k" .. (if own then 1 else 2), who)
 	end
+end
+-- somebody holds a cocoa out of the door; or it is a friend already, and waves from far away
+function Him.kind(self: any, warn: string?)
+	local f = self.him and self.him.f
+	if self.d.kind then
+		if f then
+			f:wave(6)
+			if warn and warn ~= self.d.warn and Words.has(warn) then
+				f:card(sign(warn))
+			end
+		end
+		return
+	end
+	self.warm, self.d.kind = true, true
+	self.kit.sound("danger_hitch_cocoa", v3(14, 4, -16))
+	if f then
+		f:card(nil)
+		mug(self.him)
+	end
+	Fx.fling(self.box, {
+		n = 8,
+		at = BusPlan.DOOR.Position + v3(5, 5, -3),
+		spread = v3(1, 1, 1),
+		speed = { 1, 3 },
+		cone = 0.5,
+		size = { 0.3, 0.7 },
+		color = { Color3.fromRGB(255, 232, 196), Color3.fromRGB(250, 214, 168) },
+		life = { 0.8, 1.4 },
+		fall = -2,
+		grow = 1.7,
+		clear = 0.3,
+		shape = "smoke",
+	})
 end
 function Him.right(self: any)
 	self.mode, self.t = "passed", 0
@@ -128,11 +215,18 @@ function Him.step(self: any, dt: number): boolean?
 			him.f:wave(5)
 		end
 		him:step(dt)
+		steam(self, him, dt)
 		self.lamp.CFrame = home * cf(s * 2.4, 9, -2)
 		local near = math.clamp((150 + home.Position.Z) / 50, 0, 1)
 		local blink = if math.noise(self.t * 6, 3) > 0.34 then 0.15 else 1
+		if self.d.kind then
+			-- a good lamp for a good friend
+			self.light.Color, blink = Color3.fromRGB(255, 190, 110), 1.1
+		end
 		self.light.Brightness = 2.2 * near * blink
-		if mode == "passed" and home.Position.Z > 46 and t > 0.8 then
+		if mode == "passed" and self.d.kind and home.Position.Z > 60 then
+			return true
+		elseif mode == "passed" and home.Position.Z > 46 and t > 0.8 then
 			-- it stood behind you. It stands in front of you
 			self.dist, self.side, self.mode, self.t = Fx.dist(self.kit) + 210, -1, "again", 0
 			self.kit.sound("danger_hitch_again", nil)

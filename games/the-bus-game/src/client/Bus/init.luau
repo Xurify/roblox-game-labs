@@ -399,6 +399,10 @@ function Bus.setHeadlights(self: Bus, k: number)
 		l.Color = Color3.fromRGB(70, 72, 92):Lerp(Color3.fromRGB(202, 176, 132), k)
 	end
 end
+-- the bus itself is broken (tyre, boil, lamps, door): how that looks from outside, until somebody has repaired it
+function Bus.broken(self: Bus, id: string, on: boolean)
+	(require :: any)(script.Parent.Trouble.Hurt).set(self, id, on)
+end
 function Bus.setLantern(self: Bus, here: boolean)
 	self.inside.lantern.Parent = if here then self.inside.model else nil
 end

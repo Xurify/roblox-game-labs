@@ -603,11 +603,15 @@ return function(Lab)
 									-2.4,
 									1.6,
 									0
-								) or Vector3.new(0, 3, 2.4))
+								) or s.state.work.id == "door" and Vector3.new(-2.6, 4, 0) or Vector3.new(
+									0,
+									3,
+									2.4
+								))
 							or BusPlan.HANDLES[1] + Vector3.new(0, 2.6, -1.4),
 						({ tree = "saw", boil = "water_bonnet", lamps = "bulb", door = "unjam" })[s.state.work.id]
 							or s.state.work.id == "tyre" and (s.state.work.done < 0.4 and "jack" or "wheel")
-							or "mud_push",
+							or "plank",
 						false,
 						true
 					)
