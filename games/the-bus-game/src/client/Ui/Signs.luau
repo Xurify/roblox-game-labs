@@ -37,6 +37,7 @@ local Drawing = require(script.Parent.Drawing)
 local Goods = require(script.Parent.Goods)
 local Hands = require(script.Parent.Parent.Hands)
 local Jobs = require(script.Parent.Jobs)
+local Keep = require(script.Parent.Keep)
 local Log = require(script.Parent.Log)
 local Machine = require(script.Parent.Machine)
 local Move = require(script.Parent.Move)
@@ -137,6 +138,7 @@ local function gui(): ScreenGui
 	Start.build(g)
 	Log.build(g)
 	Board.build(g)
+	Keep.build(g)
 	return g
 end
 
@@ -546,6 +548,7 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 	Card.step(dt)
 	Talk.step(dt)
 	Storm.step(dt)
+	Keep.step(dt, busy)
 end
 function Signs.clear(_: Signs)
 	Over.clear()

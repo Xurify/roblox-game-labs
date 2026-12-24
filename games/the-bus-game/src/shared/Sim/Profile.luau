@@ -22,6 +22,7 @@ export type Data = {
 	trips: number, -- all trips ever
 	done: { [string]: number }, -- how often you have done which job, up to three: after that nobody explains it any more
 	album: { string }, -- the kids' drawings of you, "badger:3:cocoa:12" = animal, stripe, what for, trip. The newest last
+	set: { [string]: number }, -- the settings, 0 to 1 each. Only what was changed
 }
 
 Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
@@ -182,7 +183,25 @@ function Profile.new(): Data
 		trips = 0,
 		done = {},
 		album = {},
+		set = {},
 	}
+end
+
+-- the sheet "Settings" (client/Ui/Board). true: something is different now
+Profile.SET = { "sound", "music", "voices", "engine", "weather", "hands", "signs", "look", "bubbles", "radio", "still" }
+function Profile.choose(data: Data, values: any): boolean
+	local new = false
+	if type(values) == "table" then
+		for _, name in Profile.SET do
+			local v = values[name]
+			if type(v) == "number" and v == v then
+				v = math.clamp(math.round(v * 100) / 100, 0, 1)
+				new = new or data.set[name] ~= v
+				data.set[name] = v
+			end
+		end
+	end
+	return new
 end
 
 local function whole(x: any, low: number, most: number): number
@@ -245,6 +264,7 @@ function Profile.read(raw: any): Data
 			end
 		end
 	end
+	Profile.choose(d, raw.set)
 	d.nikita = if raw.nikita == "driver" or raw.nikita == "boss" then raw.nikita else nil
 	each(raw.kinds, function(k, v)
 		if v == true then
@@ -257,6 +277,39 @@ function Profile.read(raw: any): Data
 		end
 	end)
 	return d
+end
+
+-- Somebody played while the save could not be read: `session` began as a new profile. Both together, nothing is lost
+function Profile.merge(saved: any, session: Data): Data
+	local d = Profile.read(saved)
+	local s = Profile.read(session)
+	d.coins += s.coins
+	d.trips += s.trips
+	d.best, d.reached = math.max(d.best, s.best), math.max(d.reached, s.reached)
+	if s.animal ~= "" then
+		d.animal, d.stripe = s.animal, s.stripe
+	end
+	if s.paint ~= "sun" then
+		d.paint = s.paint
+	end
+	for _, what in { "parts", "log", "kinds" } do
+		for id in (s :: any)[what] do
+			(d :: any)[what][id] = true
+		end
+	end
+	for id, n in s.small do
+		d.small[id] = math.min(3, (d.small[id] or 0) + n)
+	end
+	for kid, n in s.home do
+		d.home[kid] = (d.home[kid] or 0) + n
+	end
+	Profile.learned(d, s.done)
+	for _, a in s.album do
+		table.insert(d.album, a)
+	end
+	Profile.choose(d, s.set)
+	d.nikita = s.nikita or d.nikita
+	return Profile.read(d) -- the limits again
 end
 
 return Profile

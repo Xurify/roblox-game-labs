@@ -2,7 +2,8 @@
 --[[ Board: the clipboard of the driver for everything around the game.
   Board.show(sheet?, hooks?)    "pause" "settings" "leave" "lost" "save". nil: it goes away
   Board.isOpen()
-hooks = { leave?, retry?, book?, exit?, go?, sound(name, 0..1)? }     Board.values are the settings, Board.changed(values) tells them ]]
+hooks = { leave?, retry?, book?, exit?, go?, sound(name, 0..1)? }     Board.values are the settings, Board.changed(name, value) tells them,
+Board.load(values) puts in those of the save ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -22,11 +23,12 @@ export type Hooks = {
 	book: (() -> ())?,
 	volume: ((string, number) -> ())?,
 }
-Board.values = { sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 0, radio = 0 } :: { [string]: number }
+Board.values =
+	{ sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 0, radio = 0, still = 0 } :: { [string]: number }
 for _, group in { "engine", "weather", "hands", "signs" } do
 	Board.values[group] = 1
 end
-Board.changed = function(_: { [string]: number }) end
+Board.changed = function(_: string, _: number) end -- set by Keep: this one belongs into the save
 local parent: Instance
 local open: Desk.Desk? = nil
 local sheet = ""
@@ -55,10 +57,22 @@ function Board.apply(name: string)
 		Talk.on("bubbles", v > 0.5)
 	elseif name == "radio" then
 		Talk.on("radio", v > 0.5)
+	elseif name == "still" then
+		-- Moments and Hands ask Move.calm: no head bob, no jolts, hardly any lean
+		Move.still = v > 0.5
 	else
 		Players.LocalPlayer:SetAttribute("Volume_" .. name, v)
 		if hooks.volume then
 			hooks.volume(name, v)
+		end
+	end
+end
+
+function Board.load(values: { [string]: number })
+	for name, v in values do
+		if Board.values[name] and type(v) == "number" and Board.values[name] ~= v then
+			Board.values[name] = v
+			Board.apply(name)
 		end
 	end
 end
@@ -111,8 +125,10 @@ local function rail(f: Frame, y: number, name: string, word: string)
 			drag(i.Position.X)
 		elseif i.KeyCode == Enum.KeyCode.DPadLeft then
 			set(Board.values[name] - 0.1)
+			Board.changed(name, Board.values[name])
 		elseif i.KeyCode == Enum.KeyCode.DPadRight then
 			set(Board.values[name] + 0.1)
+			Board.changed(name, Board.values[name])
 		end
 	end)
 	b.MouseEnter:Connect(function()
@@ -135,7 +151,7 @@ local function rail(f: Frame, y: number, name: string, word: string)
 				if held and (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch) then
 					held = false
 					lit.to = 1
-					Board.changed(Board.values)
+					Board.changed(name, Board.values[name])
 				end
 			end)
 			return function()
@@ -157,7 +173,7 @@ local function tick_(f: Frame, y: number, name: string, word: string)
 		mark.Visible = Board.values[name] > 0.5
 		Move.sound("signs_pen", 0.4)
 		Board.apply(name)
-		Board.changed(Board.values)
+		Board.changed(name, Board.values[name])
 	end, box)
 end
 -- a line you can press, with a red pencil mark in front of it when you mean it
@@ -213,12 +229,13 @@ function PAGE.pause(_, b)
 	end
 end
 function PAGE.settings(d, b)
-	line(b, 266, Words.get("set_sound"), function()
+	line(b, 232, Words.get("set_sound"), function()
 		Board.show("audio")
 	end)
-	rail(b, 408, "look", Words.get("set_look"))
-	tick_(b, 476, "bubbles", Words.get("set_bubbles"))
-	tick_(b, 536, "radio", Words.get("set_radio_cap"))
+	rail(b, 332, "look", Words.get("set_look"))
+	tick_(b, 410, "still", Words.get("set_still"))
+	tick_(b, 482, "bubbles", Words.get("set_bubbles"))
+	tick_(b, 554, "radio", Words.get("set_radio_cap"))
 	Desk.first(Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, close, "Q"))
 end
 function PAGE.audio(d, b)
