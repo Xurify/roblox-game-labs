@@ -883,6 +883,30 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		end)
 	end
+	for _, n in trip.leaks or {} do
+		if bus.LEAKS[n] then
+			add("leak" .. n, bus.LEAKS[n], 12, function()
+				Bot.go(self, bus.LEAKS[n])
+				Bot.hold(self, "leak:" .. n, 3.2, function()
+					return table.find(trip.leaks, n) ~= nil
+				end)
+			end)
+		end
+	end
+	if
+		rack
+		and #rack.hang > 0
+		and trip.t >= rack.asideTill
+		and not trip.parts.rackup
+		and trip.driver
+		and trip.driver ~= self.user
+	then
+		add("rack_aside", trip.rackAt, 5.5, function()
+			Bot.go(self, trip.rackAt)
+			sleep(self, 0.2)
+			Bot.act(self, "use", "rack")
+		end)
+	end
 	return list
 end
 

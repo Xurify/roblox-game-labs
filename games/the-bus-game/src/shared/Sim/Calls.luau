@@ -162,6 +162,9 @@ return function(H: any): any
 		m.did = self.t
 		r.mood = math.min(1, r.mood + 0.15)
 		forgive(self, r)
+		if self.driver and self.driver ~= m.user and self.phase == "road" and self.speed > 20 then
+			H.duo(self, "candy_calm")
+		end
 		H.credit(self, m.user, "comfort", 1, "candy")
 		H.tell(self, "candy", { id = n, by = m.user, left = self.candy })
 		return true

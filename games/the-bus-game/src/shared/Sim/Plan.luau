@@ -104,7 +104,8 @@ function Plan.make(o: Order): (any, any)
 	local road = o.road or "easy"
 	local more = (trip - 1) // 5
 	local seats = if o.parts.seats then 18 else 12
-	local river = trip % 5 == 3 -- the bridge is gone
+	local boatTrip = trip >= 6
+	local river = trip % 5 == 3 and not boatTrip -- the bridge is gone (dry town)
 	local big = trip % 5 == 0 -- the big storm of a stage
 	local id = 0
 
@@ -483,10 +484,20 @@ function Plan.make(o: Order): (any, any)
 		land = "HILL",
 		seed = rng:int(1, 9999),
 		seconds = SECONDS.start,
-		water = "dry",
+		water = if boatTrip then "boat" else "dry",
+		change = (if boatTrip then { at = 0.72, to = "dry" } else nil) :: any,
 		bumps = {},
 		stop = stop("workshop", "plc_04", 60),
 	})
+	if boatTrip then
+		-- Flooded town (Trip 6+): deploy floats leaving the workshop, float through stops, fold back returning.
+		legs[1].change = { at = 0.25, to = "boat" }
+		legs[1].stop.level = "boat"
+		for i = 2, #legs - 1 do
+			legs[i].water = "boat"
+			legs[i].stop.level = "boat"
+		end
+	end
 	-- who takes the road that pays more stays there a little longer, but never in the storm or on the river
 	if road == "pay" then
 		for i = #legs - 1, 2, -1 do
