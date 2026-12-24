@@ -48,10 +48,10 @@ Point at something: a big paw in your colour appears there for everybody. The dr
 1. **Workshop.** Sit down and the gate opens.
 2. **School.** Everybody gets out. Three kids at a time hold up their bus cards. A kid hurries in by itself after 4 s, or at once when you wave it in. You only have to act to **stop** one. With one player 25 s, with three 10.
 3. **Road,** 15 to 35 s between stops, never longer. Somebody drives, the others look after the kids and hunt what does not belong. Once per trip something lies across the road. Every second or third trip the needle is low and you turn into a petrol station.
-4. **First home.** One house, two to four brothers and sisters.
+4. **First home.** One house, one to three kids: one alone, brothers and sisters, or a kid and the friend it stays with. A second house is often only ten seconds down the road.
 5. **The rescue,** if you caught the alien: its card shows a real kid, waving from under a tree. If you did not, you see it wave as you drive past.
 6. **The storm wave** (below), then the covered bridge.
-7. **Second home,** then always last **Lantern House**: everybody who is still on board has a bed there, and that counts as home.
+7. **More homes** (three houses a trip, four from trip 4, never two of the same kind of animal), then always last **Lantern House**: the kids who live there, and whoever slept through their own stop.
 8. **Workshop, shift report.** Later trips add a home, a second trouble or a danger, never longer roads.
 
 Kids and houses belong together by **one colour and one mark**: on the cap, the edge of the card, the door and the route strip. Nobody has to remember names.
@@ -75,7 +75,7 @@ They show what they need with their body and one small picture that you can read
 | cold | a dry blanket from the front, tuck in (`The drying rack`) | trip 1 |
 | thirsty, tired | a mug from the back. Put it under the tap, walk away, it is full after 3 s | trip 1 |
 | two kids fight | step between them for 2 s | trip 2 |
-| asleep at their stop | wake them; soon: **carry them to their door** (`what-connects.md` 1) | trip 1 |
+| asleep at their stop | **nudge them awake**, take their paw, walk them to their door. Left asleep they ride on and sleep at Lantern House | trip 1 |
 | scared (thunder, dangers) | sit down beside them for 2 s | trip 1, only in the storm |
 | sick from bends and bumps | paper bag, quickly | boat |
 | fish kid is dry | fill up the bowl | submarine |

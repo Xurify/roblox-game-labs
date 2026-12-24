@@ -33,7 +33,7 @@ local function countOpenJobs(trip)
 		end
 		local anyOff = false
 		for id, r in trip.riders do
-			if r.up and r.want == "asleep" and not r.arms then
+			if r.up and (r.woke or r.want == "asleep") and not r.arms then
 				add("sleep" .. id)
 			elseif r.up then
 				anyOff = true
@@ -263,14 +263,16 @@ local function median(t)
 	return t[(#t + 1) // 2]
 end
 
-for _, cfg in {
-	{ "duo  trip 1", 1, 2 },
-	{ "duo  trip 3 (river)", 3, 2 },
-	{ "duo  trip 6 (boat)", 6, 2 },
-	{ "solo trip 1", 1, 1 },
-	{ "solo trip 3", 3, 1 },
-	{ "solo trip 6", 6, 1 },
-} do
+for _, cfg in
+	{
+		{ "duo  trip 1", 1, 2 },
+		{ "duo  trip 3 (river)", 3, 2 },
+		{ "duo  trip 6 (boat)", 6, 2 },
+		{ "solo trip 1", 1, 1 },
+		{ "solo trip 3", 3, 1 },
+		{ "solo trip 6", 6, 1 },
+	}
+do
 	local gaps, pcts, belows, aboves, lows, duos = {}, {}, {}, {}, {}, {}
 	local fins, worst, worstAt = 0, 0, ""
 	local H = { a = 0, b = 0, c = 0, d = 0, e = 0 }

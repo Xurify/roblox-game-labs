@@ -105,6 +105,9 @@ end
 -- everything on it, 344 x 224. far: for somebody who stands there and holds it: fewer and larger things
 local function fill(f: Frame, card: Card, trip: number, far: boolean)
 	local info = Town.KIDS[card.kid] or { kind = "hare", home = "lantern" }
+	if card.home then
+		info = { kind = info.kind, home = card.home } -- it lives with friends
+	end
 	local home = Town.HOMES[info.home]
 	local field = FIELD[card.line or ""]
 	local line = if card.line then Words.get(card.line) else ""
@@ -192,7 +195,7 @@ function Card.model(card: Card, trip: number): Model
 		else
 			local info = Town.KIDS[card.kid]
 			Set.image(f, "buscard", 172, 112, 1)
-			Set.image(f, "buscard_edge", 172, 112, 2, 1, Set.colour(if info then info.home else nil))
+			Set.image(f, "buscard_edge", 172, 112, 2, 1, Set.colour(card.home or if info then info.home else nil))
 		end
 		-- the photograph only shows when the gui hangs in PlayerGui
 		local mine = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")

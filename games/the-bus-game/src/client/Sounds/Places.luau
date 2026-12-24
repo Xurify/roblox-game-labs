@@ -854,6 +854,25 @@ local Bus: { [string]: Recipe } = {
 		jitter = 0.06,
 		layers = { { s = "fall", vol = 0.26, pitch = 1.3 }, { s = "coo", vol = 0.3, at = 0.12, pitch = 1.5 } },
 	},
+	-- the strap runs through, then a small hollow click
+	kid_belt = {
+		gap = 0.12,
+		jitter = 0.08,
+		reach = 40,
+		layers = {
+			{ s = "cloth", vol = 0.12, pitch = 1.2 },
+			{ s = "hasp", vol = 0.1, at = 0.04, pitch = 1.5, cut = 0.22, fall = 0.08, low = 3200 },
+		},
+	},
+	kid_unbelt = {
+		gap = 0.12,
+		jitter = 0.08,
+		reach = 40,
+		layers = {
+			{ s = "hasp", vol = 0.08, pitch = 1.75, cut = 0.14, fall = 0.06, low = 3600 },
+			{ s = "cloth", vol = 0.12, at = 0.08, pitch = 0.95 },
+		},
+	},
 	kid_lift = {
 		gap = 0.5,
 		jitter = 0.05,

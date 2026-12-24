@@ -242,8 +242,15 @@ return function(t)
 						if mine then
 							wishes += if r.want then 1 else 0
 							if mine.want ~= r.want or (mine.up == true) ~= (r.up == true) then
-								wrong =
-									string.format("%s: %s, not %s", trip.phase, tostring(mine.want), tostring(r.want))
+								wrong = string.format(
+									"%s: kid %d %s %s, not %s %s",
+									trip.phase,
+									r.rider.id,
+									tostring(mine.want),
+									tostring(mine.up),
+									tostring(r.want),
+									tostring(r.up)
+								)
 							elseif mine.arms ~= r.arms and (r.arms or 1) > 0 then
 								wrong = trip.phase .. ": arms"
 							end

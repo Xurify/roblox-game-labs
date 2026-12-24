@@ -258,8 +258,11 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		return s.phase == "stop"
 	end)
 	base = Ride.now().state.since
-	at(1)
+	at(0.2)
 	if mode ~= "drop-sleeper" or not first then
+		send("hold", "kid:" .. tostring(id), true)
+		at(1.5)
+		send("hold", "kid:" .. tostring(id), false)
 		send("use", "take:" .. tostring(id))
 	end
 	at(2)

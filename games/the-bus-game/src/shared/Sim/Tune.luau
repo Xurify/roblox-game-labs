@@ -97,13 +97,15 @@ Tune.CARE = 0.25
 Tune.HAPPY = 0.6 -- from this mood on it pays more and is quiet
 Tune.ASLEEP = 0.2 -- so many are asleep when their stop comes
 Tune.ASLEEP_LAST = 0.14 -- ... and at Lantern House
-Tune.ASLEEP_MOST = 2 -- never more at one stop: two sleepers, two pairs of arms
+Tune.ASLEEP_MOST = 2 -- never more at one stop: two sleepers, two helpers
 Tune.CARRY_WALK = 12 -- studs a second with a kid in your arms
-Tune.CARRY_TIME = 12 -- so many seconds longer the bus waits for each of them
+Tune.SHORT = 15 -- a road shorter than this only leads to the next street: no petrol station, nothing breaks there
+Tune.CARRY_TIME = 14 -- so many seconds longer the bus waits for each of them: nudge, take its hand, walk to the door
 Tune.CARRY_COURAGE = 10 -- it held your ear all the way
 Tune.FETCH = 16 -- nobody carried it: so long after the stop Albert Doyle comes for it himself
 Tune.SIT = 2 -- hold: scared, fight
-Tune.WAKE = 1
+Tune.WAKE = 1 -- hold: nudge a sleeper at its own stop
+Tune.WOKEN = 0.1 -- it is a little cross about that, until it is at its door
 
 -- ---------------------------------------------------------------- the few blankets and the drying rack
 Tune.DAMP_FROM = 3 -- trip. Before that the pile is always dry and never empty
@@ -204,7 +206,7 @@ Tune.SNEAK = 7 -- seconds to the door with a full bag
 
 -- ---------------------------------------------------------------- stops
 Tune.SOON = 8
-Tune.UP = 5
+Tune.UP = 0 -- seconds before the stop that kids get up. 0: belts stay shut until the bus stands
 Tune.OFF = 0.75 -- kids file off briskly so stops don't stall the duo
 Tune.WALK_IN = false -- kids wait until somebody says yes (the owner, playtest 1)
 Tune.CARD_REACH = 11 -- also from the step of the bus

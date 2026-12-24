@@ -28,8 +28,9 @@ local function play(styles, seed, trips)
 				or k == "ticket"
 				or (k == "trouble" or k == "caught") and not e[2].on
 				or k == "lamp" and e[2].on
+				or k == "leak" and not e[2].open
 			then
-				-- something went well: a kid helped, on board, at home, an alien in the box, the tree out of the way, light again
+				-- something went well: a kid helped, on board, at home, an alien in the box, the tree out of the way, a leak corked, light again
 				board = board or (if k == "board" then run.now else nil)
 				quiet = math.max(quiet, run.now - last)
 				last = run.now

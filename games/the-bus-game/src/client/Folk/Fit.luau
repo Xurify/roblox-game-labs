@@ -1,0 +1,38 @@
+--!strict
+--[[ Fit: where a seatbelt goes. In the frame of the body (the hips are 0, -Z is in front) once it is closed, in the frame of
+the seat while it lies there. The figure's paws and the strap itself (Bus/Belts) both read it. ]]
+local Fit = {}
+local v3 = Vector3.new
+local sin, cos, rad = math.sin, math.cos, math.rad
+
+export type Belt = { w: number, d: number, z: number, y: number }
+-- half as wide and half as deep as the coat is there, with a finger of room
+Fit.BELT = {
+	hare = { w = 0.64, d = 0.6, z = -0.03, y = 0.25 },
+	duckling = { w = 0.68, d = 0.64, z = -0.01, y = 0.25 },
+	fox = { w = 0.62, d = 0.6, z = -0.03, y = 0.24 },
+	hedgehog = { w = 0.71, d = 0.68, z = -0.04, y = 0.25 },
+} :: { [string]: Belt }
+
+function Fit.ROOT(side: number): Vector3
+	return v3(side * 0.8, 0.02, 0.5)
+end
+-- lying on the cushion, beside whoever sits there
+function Fit.flat(side: number, u: number): (Vector3, Vector3)
+	return v3(side * (0.8 + 0.17 * sin(u * 2.6)), 0.05 + 0.02 * sin(u * 3), 0.5 - 1.3 * u), v3(0, 1, 0)
+end
+-- closed: up from the bench, round the side and down over the lap
+function Fit.worn(fit: Belt, side: number, u: number): (Vector3, Vector3)
+	local a = rad(112 - 104 * u) * side
+	local out = v3(sin(a) / fit.w, 0, -cos(a) / fit.d).Unit
+	local y = fit.y - 0.17 * (1 - u) ^ 1.5
+	return v3(sin(a) * fit.w, y, fit.z - cos(a) * fit.d), out
+end
+-- where the paws have to be to pull it round
+function Fit.paw(fit: Belt, side: number, k: number): Vector3
+	local flat = Fit.flat(side, 1) - v3(0, 0.16, 0)
+	local on, out = Fit.worn(fit, side, 1)
+	return flat:Lerp(on + out * 0.1 + v3(side * 0.12, 0, 0), k) + v3(side * 0.1, 0.1, -0.1) * sin(k * 3.14)
+end
+
+return Fit

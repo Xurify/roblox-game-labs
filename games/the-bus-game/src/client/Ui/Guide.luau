@@ -120,9 +120,12 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		end
 	end
 	if state.phase == "stop" then
-		-- a kid that sleeps at its own stop is carried to its door
+		-- a kid that sleeps at its own stop: wake it, then walk it to its door
 		for _, r in state.riders do
-			if r.up and r.want == "asleep" and (not r.arms or r.arms == user) then
+			if r.up and r.want == "asleep" and not r.arms then
+				add("job_wake", P.SEATS[r.seat].at.Position)
+				break
+			elseif r.up and (r.woke or r.arms) and (not r.arms or r.arms == user) then
 				add("job_carry", if r.arms then P.FRONT_DOOR.Position else P.SEATS[r.seat].at.Position)
 				break
 			end

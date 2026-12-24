@@ -698,11 +698,19 @@ local function help(s: any): boolean
 			return true
 		end
 		for id, f in s.figures do
-			if f.up and f.want == "asleep" and f.seat and not f.arms then
+			local woke = false
+			for _, r in s.state.riders do
+				woke = woke or (r.rider.id == id and r.woke == true)
+			end
+			if f.up and (woke or f.want == "asleep") and f.seat and not f.arms then
 				if PLAYERS >= 2 then
 					markDuo("sleep_carry")
 				end
-				use(seatPos(f), "take:" .. id)
+				if woke then
+					use(seatPos(f), "take:" .. id)
+				else
+					use(seatPos(f), "kid:" .. id, 1.3)
+				end
 				return true
 			end
 		end

@@ -273,8 +273,16 @@ local function help(s: any)
 			return
 		end
 		for id, f in s.figures do
-			if f.up and f.want == "asleep" and f.seat then
-				use(seat(f), "take:" .. id)
+			local woke = false
+			for _, r in s.state.riders do
+				woke = woke or (r.rider.id == id and r.woke == true)
+			end
+			if f.up and f.seat and not f.arms and (woke or f.want == "asleep") then
+				if woke then
+					use(seat(f), "take:" .. id)
+				else
+					use(seat(f), "kid:" .. id, 1.3)
+				end
 				return
 			end
 		end

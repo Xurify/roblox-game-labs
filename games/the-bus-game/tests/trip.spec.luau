@@ -73,6 +73,9 @@ end
 local function kids(trip, mood)
 	trip.wantAt = math.huge
 	trip.leg, trip.dist, trip.troubleDone = 4, 0, true -- a long way to the next stop
+	while trip.plan.legs[trip.leg].seconds < 18 or trip.plan.legs[trip.leg].wave do
+		trip.leg = if trip.leg == 4 then 3 else trip.leg + if trip.leg == 3 then 2 else 1
+	end
 	for i, w in trip.plan.legs[1].stop.waiting do
 		if i <= 2 then
 			trip.riders[w.rider.id] =
@@ -738,18 +741,29 @@ return function(t)
 		assert(trip.phase == "stop", "it is " .. trip.phase)
 		return trip, pass, log
 	end
-	t.test("a kid asleep at its stop is carried to its door and given into its mother's arms", function()
+	local function nudge(trip, pass, user)
+		trip:act(user, "hold", "kid:90", true)
+		pass(Tune.WAKE + 0.3)
+		trip:act(user, "hold", "kid:90", false)
+		assert(trip.riders[90].woke, "it did not wake")
+	end
+	t.test("a kid asleep at its stop: nudge it, take its hand, walk it to the grown-up at its door", function()
 		local trip, pass = sleeper({ 1 })
 		pass(6)
 		t.eq(#trip.home, 0, "nobody wakes it")
 		trip:place(1, BusPlan.SEATS[6].at.Position)
+		trip:act(1, "use", "take:90")
+		t.eq(trip.members[1].item, nil, "first it has to wake up")
+		nudge(trip, pass, 1)
+		pass(3)
+		t.eq(#trip.home, 0, "woken, it still needs a hand")
 		trip:act(1, "use", "take:90")
 		t.ok(heard(pass(0.1), "lift", function(d)
 			return d.id == 90 and d.by == 1
 		end))
 		trip:act(1, "wheel", true)
 		trip:act(1, "use", "blanket")
-		t.eq(trip.members[1].item, "kid", "both arms are full")
+		t.eq(trip.members[1].item, "kid", "its hand is in mine")
 		trip:place(1, BusPlan.STEP_OUT.Position)
 		trip:act(1, "use", "give")
 		t.eq(#trip.home, 0, "not from the bus door")
@@ -767,12 +781,14 @@ return function(t)
 		t.eq(#trip.home, 1)
 		t.eq(trip.members[1].courage, 60)
 	end)
-	t.test("put down in the rain it wakes, is cross and walks home by itself; put down inside it sleeps on", function()
+	t.test("let go in the rain it is cross and walks home by itself; let go inside it waits for a hand", function()
 		local trip, pass = sleeper({ 1 })
 		trip:place(1, BusPlan.SEATS[6].at.Position)
+		nudge(trip, pass, 1)
 		trip:act(1, "use", "take:90")
 		trip:act(1, "use", "down")
-		t.eq(trip.riders[90].want, "asleep")
+		t.eq(trip.riders[90].woke, true)
+		t.eq(#trip.home, 0)
 		trip:act(1, "use", "take:90")
 		trip:place(1, BusPlan.STEP_OUT.Position)
 		trip:act(1, "use", "down")
@@ -785,27 +801,47 @@ return function(t)
 		t.eq(trip.home[1].happy, false)
 	end)
 	t.test(
-		"nobody carries it: the bus waits a little longer, then it sleeps on to Lantern House. A friend who leaves lets go",
+		"nobody walks it out: the bus waits a little longer, then it sleeps on to Lantern House. A friend who leaves lets go",
 		function()
 			local trip, pass, log = sleeper({ 1, 2 })
 			trip:place(1, BusPlan.SEATS[6].at.Position)
+			nudge(trip, pass, 1)
 			trip:act(1, "use", "take:90")
 			trip:leave(1)
 			t.eq(trip.riders[90].arms, nil)
 			trip:place(2, AISLE)
 			pass(Tune.FETCH)
 			trip:wheel(2)
-			pass(Tune.SHUT + 60 + Tune.CARRY_TIME)
-			t.eq(trip.phase, "road")
+			local leg = trip.leg
+			pass(Tune.PATIENCE + 16 + Tune.CARRY_TIME + Tune.HORN)
+			t.eq(trip.leg, leg + 1, "the bus goes on")
 			t.ok(heard(log, "stays"))
 			t.eq(trip.riders[90].want, "asleep")
+			t.eq(trip.riders[90].woke, nil)
 		end
 	)
-	t.test(
-		"crews of 1 to 4 carry nearly every sleeper home, and everybody meets one on trip 1 and one on trip 2",
-		function()
-			for players = 1, 4 do
-				local slept, carried = 0, 0
+	t.test("woken, but nobody takes its hand before the bus has to go: it rides on and falls asleep again", function()
+		local trip, pass, log = sleeper({ 1 })
+		trip:place(1, BusPlan.SEATS[6].at.Position)
+		nudge(trip, pass, 1)
+		trip:place(1, AISLE)
+		trip:wheel(1)
+		trip:act(1, "use", "horn")
+		pass(Tune.HORN + 3)
+		t.eq(trip.phase, "stop", "the horn leaves no kid behind")
+		pass(Tune.PATIENCE + 16 + Tune.CARRY_TIME + Tune.HORN)
+		t.eq(trip.phase, "road")
+		t.ok(heard(log, "stays"))
+		t.eq(trip.riders[90].want, "asleep")
+		t.eq(trip.riders[90].up, nil)
+	end)
+	for players = 1, 4 do
+		t.test(
+			"a crew of "
+				.. players
+				.. " wakes and walks nearly every sleeper home, and meets one on trip 1 and one on trip 2",
+			function()
+				local slept, walked = 0, 0
 				for seed = 1, 6 do
 					local met = {}
 					require("../src/shared/Sim/Crews").play({
@@ -821,16 +857,16 @@ return function(t)
 								slept += 1
 								met[run.trip.plan.trip] = true
 							elseif e[1] == "lay" and e[2].how == "door" then
-								carried += 1
+								walked += 1
 							end
 						end,
 					})
 					t.ok(met[1] and met[2], "nobody asleep on trip 1 or 2")
 				end
-				t.ok(carried >= slept * 0.8, players .. " players carried " .. carried .. " of " .. slept)
+				t.ok(walked >= slept * 0.8, players .. " players walked " .. walked .. " of " .. slept)
 			end
-		end
-	)
+		)
+	end
 	-- ------------------------------------------------------------ the kid in the costume (docs/wear.md, part 3)
 	t.test("the kid in the costume: hold out a paw and the thing is back; nobody says a word and it is gone", function()
 		for _, what in { "lamp", "mug", "blankets" } do
@@ -1395,7 +1431,11 @@ return function(t)
 					end
 				end
 				t.eq(r.arms, nil, how .. ": back on its seat")
-				t.ok(trip.riders[d.id] ~= nil, "nobody is lost")
+				local isHome = false
+				for _, k in trip.home do
+					isHome = isHome or k.id == d.id
+				end
+				t.ok(trip.riders[d.id] ~= nil or isHome, "nobody is lost")
 			end
 		end
 	)

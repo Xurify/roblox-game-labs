@@ -25,7 +25,6 @@ Plan.STAGE = 5 -- trips
 
 local SCHOOL = { 5, 6, 8, 9 }
 local WAVE = { 3, 4, 5, 6 }
-local HOMES = { { "fam_01", "fam_02", "fam_09" } }
 local NEW: { [number]: { id: string, from: number } } = {
 	{ id = "hitchhiker", from = 2 },
 	{ id = "tapper", from = 4 },
@@ -33,25 +32,29 @@ local NEW: { [number]: { id: string, from: number } } = {
 }
 
 -- Seconds of a road at full speed, by what happens on it
-local SECONDS: { [string]: number } = { start = 11, talk = 24, trouble = 30, danger = 32, river = 50, wave = 60 }
--- The order of the stops, for two and for three houses. "wave" is a house at the end of the storm. Each of the five trips of a
--- stage gets another one. Alien and card always get on before the rescue
+local SECONDS: { [string]: number } =
+	{ start = 11, near = 10, talk = 18, trouble = 30, danger = 32, river = 50, wave = 60 }
+-- The order of the stops, for three and for four houses. "near" is a house in the next street: a short road on which nothing
+-- happens. "wave" is a house at the end of the storm. Each of the five trips of a stage gets another one. Alien and card always
+-- get on before the rescue
 local SHAPES: { [number]: { { string } } } = {
-	[2] = {
-		{ "school", "home", "rescue", "wave", "lantern" },
-		{ "school", "rescue", "home", "wave", "lantern" },
-		{ "shelter", "school", "home", "rescue", "wave", "lantern" },
-		{ "school", "home", "wave", "rescue", "lantern" },
-		{ "shelter", "school", "rescue", "home", "wave", "lantern" },
-	},
 	[3] = {
-		{ "school", "home", "home", "rescue", "wave", "lantern" },
-		{ "school", "rescue", "home", "home", "wave", "lantern" },
-		{ "school", "home", "wave", "rescue", "home", "lantern" },
-		{ "school", "home", "rescue", "home", "wave", "lantern" },
-		{ "shelter", "school", "home", "rescue", "home", "wave", "lantern" },
+		{ "school", "home", "near", "rescue", "wave", "lantern" },
+		{ "school", "rescue", "home", "near", "wave", "lantern" },
+		{ "shelter", "school", "home", "near", "rescue", "wave", "lantern" },
+		{ "school", "home", "wave", "near", "rescue", "lantern" },
+		{ "shelter", "school", "rescue", "home", "wave", "near", "lantern" },
+	},
+	[4] = {
+		{ "school", "home", "near", "home", "rescue", "wave", "lantern" },
+		{ "school", "rescue", "home", "near", "home", "wave", "lantern" },
+		{ "school", "home", "wave", "near", "rescue", "home", "lantern" },
+		{ "school", "home", "rescue", "home", "near", "wave", "lantern" },
+		{ "shelter", "school", "home", "rescue", "home", "wave", "near", "lantern" },
 	},
 }
+local HOUSE: { [string]: boolean } = { home = true, near = true, wave = true }
+Plan.MOST = 3 -- kids at one door
 
 -- which of the five shapes a trip has: a shuffled deck for every stage
 function Plan.shape(seed: number, trip: number): number
@@ -146,19 +149,23 @@ function Plan.make(o: Order): (any, any)
 		return { rider = r, card = { id = r.id, kid = kid } }
 	end
 
-	-- the houses of today, and in which order the trip goes. Every trip of a stage has another shape
-	local homes = rng:shuffle(table.clone(HOMES[1]))
-	local n = if trip >= 4 then 3 else 2
+	-- The houses of today, in the order of the trip. Every trip of a stage has another shape. Every house of a trip belongs to
+	-- another kind of animal, and the next trip goes to the other house of that kind: nobody sees the same door twice in a row
+	local streets = Town.houses(kinds)
+	local n = if trip >= 4 then 4 else 3
 	local shape: { string } = SHAPES[n][Plan.shape(o.seed, trip)]
-	local today = {} -- in the order of the trip
-	for i = 1, n do
-		today[i] = homes[i]
+	local today: { string } = {}
+	for _, kind in rng:shuffle(sorted(streets)) do
+		if #today < n then
+			local l = streets[kind]
+			table.insert(today, l[(trip + o.seed + #kind) % #l + 1])
+		end
 	end
 	-- what still lies ahead when the bus has left the stop number k
 	local function ahead(k: number): { string }
 		local l, h = {}, 0
 		for i, what in shape do
-			if what == "home" or what == "wave" then
+			if HOUSE[what] then
 				h += 1
 				if i > k then
 					table.insert(l, today[h])
@@ -167,93 +174,108 @@ function Plan.make(o: Order): (any, any)
 		end
 		return l
 	end
-	local others = {} :: { string }
-	table.insert(others, "lantern")
-	for _, home in sorted(free) do
-		if not table.find(others, home) and not table.find(today, home) then
-			table.insert(others, home)
+	-- how many get off at each door. Lantern House is for whoever lives there, never for the rest
+	local load: { [string]: number } = {}
+	local function send(home: string, most: number): string?
+		if (load[home] or 0) >= most then
+			return nil
 		end
+		local kid = take(home)
+		if kid then
+			load[home] = (load[home] or 0) + 1
+		end
+		return kid
 	end
-	local function anybody(): string?
-		for _ = 1, 12 do
-			local home = if rng:chance(0.55) then "lantern" else rng:pick(others)
-			local kid = take(home)
-			if kid then
-				return kid
+	-- somebody for one of these houses, else somebody from Lantern House
+	local function anybody(houses: { string }): string?
+		if not rng:chance(0.22) then
+			for _, home in rng:shuffle(table.clone(houses)) do
+				local kid = send(home, Plan.MOST)
+				if kid then
+					return kid
+				end
 			end
 		end
-		for _, home in sorted(free) do
-			local kid = take(home)
-			if kid then
-				return kid
-			end
+		-- never more beds there than all the houses together have
+		local others = 0
+		for home, k in load do
+			others += if home == "lantern" then 0 else k
 		end
-		return nil
+		return send("lantern", others)
 	end
 
 	-- the owner of the fake card waits at the rescue stop. It lives at the last house after that, or at Lantern House
 	local after = ahead(table.find(shape, "rescue") :: number)
-	local real = (#after > 0 and take(after[#after])) or take("lantern") :: string
+	local real = (#after > 0 and send(after[#after], Plan.MOST)) or send("lantern", 99) :: string
 	-- the shelter: two from Lantern House who are always there
 	local shelter = {} :: { any }
 	if shape[1] == "shelter" then
 		for _ = 1, 2 do
-			local kid = take("lantern")
+			local kid = send("lantern", 99)
 			if kid then
 				table.insert(shelter, honest(kid))
 			end
 		end
 	end
-	-- school: a few for every house, the others sleep at Lantern House
+	-- School: first one for every house, then its brothers and sisters. The house at the end of the storm gets the rest of its
+	-- family from the storm
 	local school = {} :: { any }
 	local count = math.min(SCHOOL[players] + more, seats - 5) - #shelter
-	for i, home in today do
-		local want = if i == 1 then (if count > 6 then 3 else 2) else (if players >= 3 and i == n then 1 else 2)
-		if i == n and n > 2 then
-			want = 1
+	local storm = ahead((table.find(shape, "wave") :: number) - 1)
+	local function pupil(kid: string?): boolean
+		if kid then
+			table.insert(school, honest(kid))
 		end
-		for _ = 1, want do
-			if #school < count - (if i < n then 1 else 0) then
-				local kid = take(home)
-				if kid then
-					table.insert(school, honest(kid))
-				end
+		return kid ~= nil
+	end
+	for i = 1, n do
+		if #school < count and today[i] ~= storm[1] then
+			pupil(send(today[i], 1))
+		end
+	end
+	local size: { [string]: number } = {}
+	for _, home in today do
+		size[home] = if home == storm[1] then 1 else rng:pick({ 1, 2, 2, 3 })
+	end
+	-- one pair at least gets off together, at one of the houses before the storm
+	local pair = rng:int(1, n - #storm)
+	size[today[pair]] = math.max(size[today[pair]], 2)
+	if #school < count then
+		pupil(send(today[pair], 2))
+	end
+	if #shelter == 0 and #school < count then
+		pupil(send("lantern", 99))
+	end
+	for _, home in rng:shuffle(table.clone(today)) do
+		for _ = 1, size[home] do
+			if #school < count then
+				pupil(send(home, size[home]))
 			end
 		end
 	end
-	-- never a stop full of ducklings: is there one of this kind already, a rarer kind goes instead.
-	-- No random number is drawn here, so the rest of the trip stays what it was
-	local function rarer(kid: string): string
-		local seen: { [string]: number } = {}
+	for _ = #school + 1, count do
+		pupil(anybody(today))
+	end
+	-- A friend: lives with a family of another kind, gets off together with one of them. Never on the first trip
+	if trip > 1 and rng:chance(0.3) then
+		local hosts = {}
 		for _, w in school do
-			seen[w.rider.kind] = (seen[w.rider.kind] or 0) + 1
-		end
-		local mine = Town.KIDS[kid]
-		local low, from, at = seen[mine.kind] or 0, nil :: string?, 0
-		for _, home in sorted(free) do
-			-- whoever would sleep at Lantern House is only changed for another one from there
-			if (home == "lantern") == (mine.home == "lantern") then
-				for i = #free[home], 1, -1 do
-					local k = seen[Town.KIDS[free[home][i]].kind] or 0
-					if k < low then
-						low, from, at = k, home, i
-					end
-				end
+			local home = w.rider.home
+			if home ~= "lantern" and load[home] < Plan.MOST then
+				table.insert(hosts, home)
 			end
 		end
-		if not from then
-			return kid
+		local host = #hosts > 0 and rng:pick(hosts)
+		for i, w in school do
+			local old = w.rider.home
+			if host and old ~= host and (old == "lantern" or load[old] > 1) then
+				load[old] -= 1
+				load[host] += 1
+				w.rider.home, w.card.home = host, host
+				school[i] = w
+				break
+			end
 		end
-		local new = table.remove(free[from], at) :: string
-		table.insert(free[mine.home], kid)
-		return new
-	end
-	while #school < count do
-		local kid = anybody()
-		if not kid then
-			break
-		end
-		table.insert(school, honest(rarer(kid)))
 	end
 	rng:shuffle(school)
 	-- One of them is in a costume (docs/wear.md, part 3). It gets off at a house, so it has at least one whole road before that.
@@ -267,7 +289,7 @@ function Plan.make(o: Order): (any, any)
 			local k = #shape
 			local h = 0
 			for i, what in shape do
-				if what == "home" or what == "wave" then
+				if HOUSE[what] then
 					h += 1
 					if today[h] == w.rider.home then
 						k = i
@@ -294,7 +316,7 @@ function Plan.make(o: Order): (any, any)
 	local aliens = {}
 	local mask = rng:pick(school).rider
 	for _ = 1, 9 do
-		if not mask.costume then
+		if not mask.costume and mask.home == Town.KIDS[mask.kid].home then
 			break
 		end
 		mask = rng:pick(school).rider
@@ -334,7 +356,7 @@ function Plan.make(o: Order): (any, any)
 		}
 	end
 	local function house(home: string): any
-		return stop("home", Town.HOMES[home].place, 18, nil, home)
+		return stop("home", Town.HOMES[home].place, 16, nil, home)
 	end
 	local bumps = math.min(1 + trip // 3, 4)
 	-- What happens on which road. Two in a row are never of the same kind, and two empty ones never follow each other
@@ -351,7 +373,7 @@ function Plan.make(o: Order): (any, any)
 	end
 	local places = {} -- the roads that are free for something
 	for k, what in shape do
-		if k > 1 and what ~= "wave" then
+		if k > 1 and what ~= "wave" and what ~= "near" then
 			table.insert(places, k)
 		end
 	end
@@ -367,7 +389,7 @@ function Plan.make(o: Order): (any, any)
 			at[k] = events[i]
 		end
 		for k = 2, #shape do
-			local here, last = at[k] or "wave", at[k - 1] or (if k == 2 then "" else "wave")
+			local here, last = at[k] or shape[k], at[k - 1] or (if k == 2 then "" else shape[k - 1])
 			bad += if here == last then 1 else 0
 			-- the first road after the shelter: two kids on board, nothing frightening yet
 			bad += if k == 2 and shape[1] == "shelter" and here == "danger" then 1 else 0
@@ -396,7 +418,7 @@ function Plan.make(o: Order): (any, any)
 	local nth = trip -- the tree comes first, on trip 2
 	local h = 0
 	for k, what in shape do
-		local kind = at[k] or (if what == "wave" then "wave" else "start")
+		local kind = at[k] or (if k > 1 then what else "start")
 		local l: any = {
 			land = "HILL",
 			seed = rng:int(1, 9999),
@@ -406,9 +428,9 @@ function Plan.make(o: Order): (any, any)
 			stop = nil,
 		}
 		table.insert(legs, l)
-		for i = 1, if kind == "start" or kind == "river" or kind == "wave" then 0 else bumps do
+		for i = 1, if kind == "start" or kind == "river" or kind == "wave" then 0 elseif kind == "near" then 1 else bumps do
 			-- never under the wheels right after a stop or in front of one
-			local where = 0.15 + (i - 0.5) / bumps * 0.7 + rng:next() * 0.1 / bumps
+			local where = 0.15 + (i - 0.5) / (if kind == "near" then 1 else bumps) * 0.7 + rng:next() * 0.1 / bumps
 			table.insert(l.bumps, { at = where, x = math.floor((rng:next() * 1.6 - 0.8) * 10 + 0.5) / 10 })
 		end
 		if kind == "trouble" then
@@ -430,7 +452,7 @@ function Plan.make(o: Order): (any, any)
 			l.stop = stop("shelter", "plc_02", 22, shelter)
 		elseif what == "school" then
 			l.stop = stop("school", "plc_01", 34, school)
-		elseif what == "home" then
+		elseif what == "home" or what == "near" then
 			h += 1
 			l.stop = house(today[h])
 		elseif what == "rescue" then
@@ -452,7 +474,7 @@ function Plan.make(o: Order): (any, any)
 			local want = math.min(WAVE[players] + more + (if big then 1 else 0), seats - 1 - onboard)
 			local kids = {}
 			for i = 1, math.max(want, 2) - 1 do
-				local kid = if i <= 2 then take(today[h]) or anybody() else anybody()
+				local kid = (if i <= 2 then send(today[h], Plan.MOST) else nil) or anybody(storm)
 				if kid then
 					table.insert(kids, honest(kid))
 				end
@@ -461,7 +483,8 @@ function Plan.make(o: Order): (any, any)
 			local copy = rng:pick(school).rider
 			for _ = 1, 10 do
 				local gone = table.find(today, copy.home) and not table.find(ahead(k - 1), copy.home)
-				if not gone and not copy.costume and copy.id ~= aliens[1].rider then
+				local lives = copy.home == Town.KIDS[copy.kid].home
+				if not gone and lives and not copy.costume and copy.id ~= aliens[1].rider then
 					break
 				end
 				copy = rng:pick(school).rider

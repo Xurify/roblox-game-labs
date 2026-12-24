@@ -56,6 +56,7 @@ export type Card = {
 	id: number, -- the rider who shows it
 	kid: string, -- the kid on the photo. Name, kind, home, colour and mark follow from Town
 	line: string?, -- a_crd_02: this field of the card is nonsense. Only on fake ones
+	home: string?, -- it lives with friends: their house, not the one of its own family
 	alive: number?, -- the photo waves once every so many seconds. nil on honest cards
 }
 export type Waiting = { rider: Rider, card: Card }
@@ -115,8 +116,9 @@ export type Seated = {
 	cap: boolean?, -- wears the cap it got (later)
 	bag: Loot?, -- what bulges in the bag of the kid in the costume. Everybody may see it
 	helped: boolean?, -- has got somebody up in this trip
-	up: boolean?, -- this is its stop: it gets off here. With want "asleep" somebody has to carry it
-	arms: number?, -- asleep in the arms of this user
+	up: boolean?, -- this is its stop: it gets off here. With want "asleep" somebody has to wake it
+	woke: boolean?, -- was woken at its stop: sleepy, cross, gets off only on somebody's hand
+	arms: number?, -- holds the hand of this user
 	frozen: number?, -- stiff with cold: seconds left to get it to the heater
 	sneezes: boolean?, -- too late: it sneezes until it gets off
 }

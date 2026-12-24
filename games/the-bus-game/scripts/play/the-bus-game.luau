@@ -15,12 +15,90 @@ return function(Lab)
 			task.spawn(Lab.shot, name)
 		end
 	end
+	-- album = true: pictures from the side, which the player never sees: belts, who gets off where, who opens the door
+	local RunService = game:GetService("RunService")
+	local taking = false
+	local function album(name, wait_, from, to)
+		if not OPTIONS.album or shots[name] then
+			return
+		end
+		shots[name] = true
+		local due = os.clock() + wait_
+		task.delay(wait_, function()
+			-- one at a time, and nothing that comes too late to show what it is about
+			while taking do
+				task.wait()
+			end
+			if os.clock() - due > 1.6 then
+				return
+			end
+			local a, b = from, to
+			if type(from) == "function" then
+				a, b = from()
+			end
+			if a then
+				taking = true
+				RunService:BindToRenderStep("Album", 3000, function()
+					workspace.CurrentCamera.CFrame = CFrame.lookAt(a, b)
+				end)
+				task.wait(0.2)
+				Lab.shot(name)
+				task.wait(0.45)
+				RunService:UnbindFromRenderStep("Album")
+				taking = false
+			end
+		end)
+	end
+	-- close to the lap of a kid; id = nil: any that sits there
+	local function lap(id, side)
+		return function()
+			local s = require(client.Ride).now()
+			for i, f in s.figures or {} do
+				if f.seat and f.seat <= 18 and (not id or i == id) and not f.alien and not f.rider.costume then
+					local at = BusPlan.SEATS[f.seat].at
+					return at * Vector3.new(side or 0.8, 1.7, -3), at * Vector3.new(0, 0.55, 0)
+				end
+			end
+			return nil
+		end
+	end
+	local DOOR = BusPlan.FRONT_DOOR.Position
+	local function doorway(name, wait_)
+		album(name, wait_, DOOR + Vector3.new(-9.5, 5.6, 0.6), DOOR + Vector3.new(0, 2.5, 0))
+	end
+	local stay = 0 -- the bus waits until the pictures are taken
+	local function doors(what, d, leg)
+		if OPTIONS.album and (what == "off" or what == "lay" or what == "up" or what == "woke") then
+			stay = os.clock() + 7.5
+		end
+		if what == "phase" and d.phase == "road" then
+			album("belt-" .. leg, 5, lap(nil, 0.8))
+			album("belts-" .. leg, 7, Vector3.new(1.5, 5.4, -14), Vector3.new(-5.5, 1.8, -4))
+		elseif what == "up" then
+			album((if d.asleep then "nap-" else "unbuckle-") .. leg, 0.3, lap(d.id, 0.8))
+		elseif what == "woke" then
+			album("woke-" .. leg, 0.5, lap(d.id, 0.8))
+			album("woke-open-" .. leg, 1.5, lap(d.id, -0.8))
+		elseif what == "off" then
+			doorway("off-" .. leg .. "-a", 2.8)
+			doorway("off-" .. leg .. "-b", 4)
+			doorway("off-" .. leg .. "-c", 5.2)
+		elseif what == "lay" and d.how == "door" then
+			doorway("given-" .. leg .. "-a", 1)
+			doorway("given-" .. leg .. "-b", 2)
+		end
+	end
+	local legNow = 0
 	local trips, last, quiet = 0, os.clock(), 0
 	local lost = false
 	local QUIET = { moods = true, state = true, work = true, crew = true, courage = true, shop = true, mug = true }
 	tell.OnClientEvent:Connect(function(what, d)
 		if QUIET[what] then
 			return
+		end
+		if type(d) == "table" then
+			legNow = if what == "phase" and d.leg then d.leg else legNow
+			doors(what, d, trips * 100 + legNow)
 		end
 		local s = {}
 		if type(d) == "table" then
@@ -379,6 +457,14 @@ return function(Lab)
 		return false
 	end
 	local function kidJob(s)
+		for _, r in s.state.riders do
+			local f = s.figures[r.rider.id]
+			if r.woke and not r.arms and f and f.seat and s.phase == "stop" then
+				shot("woken-" .. s.state.leg)
+				use(BusPlan.SEATS[f.seat].at.Position + Vector3.new(0, 1.6, 0), "carry")
+				return true
+			end
+		end
 		local best, far
 		for id, f in s.figures do
 			local none = f.want == "cold" and s.state.rack and s.state.rack.dry < 1 and s.item ~= "blanket"
@@ -402,7 +488,8 @@ return function(Lab)
 				use(at, "blanket_give")
 			end
 		elseif w == "asleep" then
-			if use(at, "carry") then
+			-- a nudge first, then a hand
+			if use(at, "wake", false, true) then
 				shot("asleep")
 			end
 		elseif w == "thirsty" then
@@ -862,7 +949,7 @@ return function(Lab)
 			if not board() and not inside(s) then
 				if math.abs(here().X) > 8.4 then
 					path(Vector3.new(0, 0, -14), 2)
-				else
+				elseif os.clock() > stay then
 					drive(s)
 				end
 			end

@@ -280,6 +280,10 @@ function Folk.new(parent: Instance, kind: string, look: number, options: any?): 
 		root = CFrame.identity,
 		seat = nil :: CFrame?,
 		s = 0,
+		belts = false, -- its seat has a belt (Bus/Belts)
+		belt = 0, -- how far that is closed
+		beltTo = 0,
+		groggy = false,
 		todo = {} :: { any },
 		at = 0,
 		index = 1,
@@ -604,6 +608,9 @@ function Folk.sit(self: any, seat: CFrame, now: boolean?)
 		self.seat, self.s, self.todo, self.root = seat, 1, {}, to
 		self.at, self.index, self.air, self.holder = 0, 1, 0, nil
 		self.fresh = true
+		if self.belts then
+			self.belt, self.beltTo = 1, 1
+		end
 		return
 	end
 	local front = (to * cf(0, 0, -(self.rig.front or 1.5))).Position
@@ -619,6 +626,23 @@ function Folk.up(self: any, done: (() -> ())?)
 	end
 	if done then
 		self:queue({ kind = "call", call = done })
+	end
+end
+-- The belt of its seat. It pulls it round with both paws, or opens it
+function Folk.buckle(self: any, on: boolean)
+	local to = if on and self.belts then 1 else 0
+	if self.beltTo == to then
+		return
+	end
+	self.beltTo = to
+	self.nextBit = math.max(self.nextBit, self.t + 2)
+	self:start(if on then "buckle" else "unbuckle")
+end
+-- just woken: half a face is still asleep, and it is not pleased. nil or false: fine again
+function Folk.drowsy(self: any, on: boolean?)
+	self.groggy = on == true
+	if on then
+		self.sulking = false
 	end
 end
 function Folk.jump(self: any, from: Vector3, to: Vector3, seconds: number, done: (() -> ())?)
@@ -935,9 +959,22 @@ end
 function Folk.brake(self: any, k: number)
 	self.stop = clamp(k, 0, 1)
 end
+-- A grown-up at its door: one arm up, a few slow swings
+function Folk.greet(self: any, seconds: number?, left: boolean?)
+	self.waving, self.waveLeft, self.waveSoft = seconds or 2.6, left == true, true
+	self:say("hello", 0.6)
+end
+-- a small nod with a smile
+function Folk.nod(self: any)
+	self:start("nod")
+end
+-- a paw on the cap of the kid in front of it, for so many seconds
+function Folk.pat(self: any, kid: any, seconds: number?)
+	self.patting = { kid = kid, t = 0, long = seconds or 3 }
+end
 -- left: with the other hand, for whoever has somebody standing at the right
 function Folk.wave(self: any, seconds: number?, left: boolean?)
-	self.waving, self.waveLeft = seconds or 1.8, left == true
+	self.waving, self.waveLeft, self.waveSoft = seconds or 1.8, left == true, false
 	self:say("hello")
 end
 -- What the kid in the costume has in its bag (TripTypes.Loot). nil: only sweets
@@ -1227,6 +1264,11 @@ function Folk.act(self: any, dt: number)
 		self.air = 0
 		return
 	end
+	if step.kind == "down" and self.beltTo == 1 and self.at == 0 then
+		-- first the belt, then the feet
+		step = { kind = "unbuckle" }
+		table.insert(self.todo, 1, step)
+	end
 	local rig = self.rig
 	local kind = step.kind
 	local first = self.at == 0
@@ -1307,6 +1349,7 @@ function Folk.act(self: any, dt: number)
 				self.sq.v -= 5.5
 				if up then
 					self.s, self.root = 1, low
+					self:buckle(true)
 					noise("sit", self.root.Position)
 				else
 					self.s, self.seat = 0, nil
@@ -1383,6 +1426,11 @@ function Folk.act(self: any, dt: number)
 		local now = yawOf(self.root)
 		self.root = cf(self.root.Position) * ang(0, now + wrap(step.yaw - now) * min(1, dt * 9), 0)
 		over = self.at > 0.35
+	elseif kind == "unbuckle" then
+		if first then
+			self:buckle(false)
+		end
+		over = self.at > 0.6
 	elseif kind == "wait" then
 		over = self.at > step.t
 	elseif kind == "call" then
@@ -1436,6 +1484,12 @@ function Folk.step(self: any, dt: number)
 		self:start("sneeze", 2.1)
 	end
 	self:act(dt)
+	if self.belt ~= self.beltTo or self.s < 0.95 and self.belt > 0 then
+		if self.s < 0.95 or not self.seat then
+			self.beltTo = 0 -- picked up out of its seat
+		end
+		self.belt = if self.beltTo > self.belt then min(1, self.belt + dt / 0.85) else max(0, self.belt - dt / 0.5)
+	end
 	local size = Vector3.one
 	if self.was then
 		size = self:changing(dt)

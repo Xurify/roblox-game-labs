@@ -92,16 +92,23 @@ function on.up(state, d)
 		r.up = true
 	end
 end
+function on.woke(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.want, r.woke = nil, true
+	end
+end
 function on.stays(state, d)
 	local r = rider(state, d.id)
 	if r then
-		r.up = nil
+		r.up, r.woke = nil, nil
 	end
 end
 function on.phase(state, d)
-	if d.phase ~= "stop" then
+	-- a stop tells of everybody who got off or stays; only the storm and the end of the trip do not
+	if d.phase == "caught" or d.phase == "over" or d.phase == "workshop" then
 		for _, r in state.riders do
-			r.up = nil
+			r.up, r.woke = nil, nil
 		end
 	end
 	if d.phase ~= "road" then
@@ -222,7 +229,7 @@ function on.lay(state, d)
 	if r then
 		r.arms = nil
 		if d.how ~= "seat" then
-			r.want = nil
+			r.want, r.woke = nil, nil
 		end
 	end
 end

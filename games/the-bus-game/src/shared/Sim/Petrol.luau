@@ -27,7 +27,7 @@ return function(H: any): any
 				if l.stop.kind == "home" and home == 1 then
 					home = i
 				end
-				if i > 1 and i < #self.plan.legs and not l.wave and not l.change then
+				if i > 1 and i < #self.plan.legs and not l.wave and not l.change and l.seconds >= tune.SHORT then
 					table.insert(fit, i)
 				end
 			end

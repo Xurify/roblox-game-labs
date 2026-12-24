@@ -1,0 +1,692 @@
+--!strict
+--!native
+--[[ Street: five more family houses, one carver. All have the same plan behind the wall (door, upper door for the boat, hatch
+under the roof), so everything that knows a house works with them. What you remember of each:
+  candle  the Gomez family, snow foxes, Brick Yard     tall and narrow, its chimney is a burning candle
+  anchor  the Tanners, ducklings, West Pier            a boat house: broad barn roof, a rowing boat, posts with rope
+  kite    the Reyes family, hares, Mill Bend           a windmill, its four sails turn
+  key     the Lunds, snow foxes, North Gate            a gate tower with a pointed hat, the old town wall on both sides
+  acorn   the Marlows, hedgehogs, Old Bakery           a roof like a loaf of bread, a striped awning, an oven that smokes ]]
+local Places = script.Parent.Parent
+local Client = Places.Parent
+local Mesh = require(Client.Kit.Mesh)
+local Bits = require(Places.Kit.Bits)
+local Craft = require(Places.Kit.Craft)
+local House = require(Places.Kit.House)
+local Live = require(Places.Kit.Live)
+local Marks = require(Places.Kit.Marks)
+local Yard = require(Places.Kit.Yard)
+
+local Street = {}
+local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
+local pi, sin, cos = math.pi, math.sin, math.cos
+local c = Color3.fromRGB
+local vary, hash = Craft.vary, House.hash
+type Set = Craft.Set
+type Style = {
+	wall: Color3,
+	trim: Color3,
+	wide: number, -- half the width at the ground
+	lean: number?, -- how much narrower it is per stud of height
+	deep: number,
+	line: { Vector2 }, -- the roof from the eave up: height, half width
+	win: number, -- how far the windows are from the middle
+	roof: (Color3) -> { Color3 },
+	round: boolean?,
+	stone: boolean?,
+	row: number?,
+	seed: number,
+	rise: number,
+	paper: { Color3 },
+	smoke: { Vector3 },
+	more: (s: Set, colour: Color3, style: Style) -> (),
+	near: { { any } }, -- the houses of its street
+}
+
+local HUB = v3(0, 30.6, 3) -- where the sails of the mill turn
+
+local function curve(list: { Vector2 }, y: number): number
+	for i = 1, #list - 1 do
+		local a, b = list[i], list[i + 1]
+		if y <= b.X then
+			return a.Y + (b.Y - a.Y) * math.clamp((y - a.X) / math.max(b.X - a.X, 0.01), 0, 1)
+		end
+	end
+	return 0
+end
+
+local STYLE: { [string]: Style } = {}
+
+STYLE.candle = {
+	wall = c(202, 122, 92),
+	trim = c(252, 238, 212),
+	wide = 9.4,
+	deep = 21,
+	line = { v2(20.5, 10.7), v2(21.8, 9.6), v2(38, 0) },
+	win = 5.7,
+	row = 0.6,
+	seed = 31,
+	rise = 40,
+	roof = function(k)
+		return { k, vary(k, 0.82), vary(k, 1.18), c(108, 84, 92) }
+	end,
+	paper = { c(236, 206, 164), c(222, 178, 128) },
+	smoke = {},
+	near = {
+		{ -36, -6, 0.1, c(196, 120, 96), c(92, 80, 100), 17, 21 },
+		{ 38, -5, -0.08, c(222, 160, 116), c(120, 84, 78), 16, 20 },
+		{ 60, -30, -0.3, c(206, 136, 104), c(86, 92, 112), 17, 18 },
+		{ -62, -28, 0.3, c(232, 196, 150), c(130, 80, 74), 17, 19 },
+	},
+	more = function(s: Set, colour: Color3, style: Style)
+		-- the chimney: wax that has run down, a wick, a flame
+		s:put("soft", function(b: Mesh.Builder)
+			b:lathe(
+				{ v2(1.75, 27), v2(1.7, 41), v2(1.95, 42), v2(1.6, 42.7), v2(0.9, 42.3), v2(0, 42.1) },
+				20,
+				cf(-4.6, 0, -8),
+				style.trim
+			)
+			for i = 0, 7 do
+				local a = i / 8 * 2 * pi
+				local low = 38.4 - hash(i, 5) * 5
+				b:tube({
+					v3(-4.6 + cos(a) * 1.72, 42, -8 + sin(a) * 1.72),
+					v3(-4.6 + cos(a) * 1.82, low, -8 + sin(a) * 1.82),
+				}, 0.34, 7, vary(style.trim, 0.97))
+				b:blob(v3(0.9, 1.1, 0.9), 1, cf(-4.6 + cos(a) * 1.84, low, -8 + sin(a) * 1.84), style.trim)
+			end
+			b:tube({ v3(-4.6, 42, -8), v3(-4.5, 43.4, -8) }, 0.12, 5, c(70, 52, 48))
+		end)
+		s:put("glow", function(b: Mesh.Builder)
+			b:lathe(
+				{ v2(0, 43), v2(0.7, 43.7), v2(0.86, 44.4), v2(0.5, 45.6), v2(0.12, 46.8), v2(0, 47) },
+				14,
+				cf(-4.6, 0, -8),
+				c(255, 186, 84)
+			)
+		end, nil, { low = 1, high = 1, under = 0 })
+		-- pale corner stones
+		s:put("stone", function(b: Mesh.Builder)
+			for _, e in { -1, 1 } do
+				for i = 0, 15 do
+					local w = if i % 2 == 0 then 1.5 else 1
+					b:box(v3(w, 1.18, 0.5), 0.08, cf(e * (style.wide - w / 2 + 0.2), 1.2 + i * 1.24, 0.12), style.trim)
+				end
+			end
+		end)
+		-- bricks from the yard, stacked beside the path
+		s:put("stone", function(b: Mesh.Builder)
+			for y = 0, 3 do
+				for x = 0, 4 - y do
+					for z = 0, 1 do
+						b:box(
+							v3(1.3, 0.6, 0.8),
+							0.07,
+							cf(8.4 + x * 1.4 + y * 0.7, 0.3 + y * 0.62, 3 + z * 0.9)
+								* ang(0, (hash(x, y) - 0.5) * 0.1, 0),
+							vary(c(202, 112, 84), 0.84 + hash(x + z, y) * 0.3)
+						)
+					end
+				end
+			end
+		end)
+		Yard.fence(s, v3(4.2, 0, 6.7), v3(17, 0, 6.7), vary(colour, 1.2), 2.6)
+	end,
+}
+
+STYLE.anchor = {
+	wall = c(238, 240, 226),
+	trim = c(250, 246, 232),
+	wide = 11.8,
+	deep = 21,
+	line = { v2(16.6, 13.2), v2(17.6, 12.2), v2(26.4, 8.8), v2(33.6, 0) },
+	win = 7,
+	seed = 37,
+	rise = 30,
+	roof = function(k)
+		return { k, vary(k, 0.86), vary(k, 1.12), c(74, 112, 134) }
+	end,
+	paper = { c(176, 212, 214), c(150, 194, 200) },
+	smoke = { v3(6.4, 37.4, -12) },
+	near = {
+		{ -38, -7, 0.12, c(226, 226, 208), c(70, 108, 128), 19, 17 },
+		{ 41, -5, -0.1, c(236, 204, 150), c(78, 96, 120), 18, 16 },
+		{ 62, -32, -0.3, c(214, 228, 224), c(150, 90, 78), 18, 16 },
+	},
+	more = function(s: Set, colour: Color3, style: Style)
+		-- a life ring under the ridge
+		s:put("soft", function(b: Mesh.Builder)
+			for i = 0, 23 do
+				local a, z = i / 24 * 2 * pi, (i + 1.04) / 24 * 2 * pi
+				b:tube(
+					{ v3(cos(a) * 1.7, 22 + sin(a) * 1.7, 0.6), v3(cos(z) * 1.7, 22 + sin(z) * 1.7, 0.6) },
+					0.42,
+					9,
+					if i // 3 % 2 == 0 then c(214, 84, 66) else style.trim
+				)
+			end
+		end)
+		-- the rowing boat lies on two logs, upside down
+		s:put("wood", function(b: Mesh.Builder)
+			local rings = {}
+			for i = 0, 10 do
+				local t = i / 10
+				local k = math.max(0.08, sin((0.06 + t * 0.88) * pi) ^ 0.6)
+				rings[i + 1] =
+					Mesh.ring(cf(0, 0.9, (t - 0.5) * 9) * cf(0, 0, 0), 3.8 * k, 2.3 * (0.5 + k * 0.5), 18, 2.4)
+			end
+			local from = #b.p
+			b:loft(rings, vary(colour, 1.1))
+			for i = from + 1, #b.p do
+				-- flat where it lies, a keel on top
+				local p = b.p[i]
+				b.p[i] = v3(p.X, math.max(p.Y, 0.62), p.Z)
+			end
+			b:box(v3(0.24, 0.4, 8.2), 0.06, cf(0, 2.05, 0), style.trim)
+			for _, z in { -2.4, 2.4 } do
+				b:lathe(
+					{ v2(0, -2.4), v2(0.4, -2.4), v2(0.4, 2.4), v2(0, 2.4) },
+					10,
+					cf(0, 0.36, z) * ang(0, 0, pi / 2),
+					c(150, 106, 74)
+				)
+			end
+		end, cf(13.4, 0, 1.6) * ang(0, 1.2, 0))
+		-- posts with rope along the pavement
+		s:put("wood", function(b: Mesh.Builder)
+			local last: Vector3? = nil
+			for i, x in { -17, -12.6, -8.4, -4.4 } do
+				b:lathe(
+					{ v2(0.55, 0), v2(0.5, 2.6), v2(0.62, 2.7), v2(0.62, 3), v2(0, 3.1) },
+					12,
+					cf(x, 0, 6.6) * ang(0, i, 0),
+					c(156, 116, 84)
+				)
+				local top = v3(x, 2.3, 6.6)
+				if last then
+					local mid = (last + top) / 2 - v3(0, 0.9, 0)
+					b:tube(Mesh.curve({ last, mid, top }, 5), 0.15, 6, c(230, 206, 160))
+				end
+				last = top
+			end
+		end)
+	end,
+}
+
+STYLE.kite = {
+	wall = c(248, 232, 204),
+	trim = c(255, 246, 226),
+	wide = 11.4,
+	lean = 0.12,
+	deep = 19,
+	line = { v2(27, 9.4), v2(28.4, 8.9), v2(31.8, 7.6), v2(34.8, 5), v2(36.6, 0) },
+	win = 6.3,
+	seed = 41,
+	rise = 44,
+	round = true,
+	roof = function(k)
+		return { k, vary(k, 0.84), vary(k, 1.2), c(178, 104, 128) }
+	end,
+	paper = { c(236, 200, 214), c(220, 176, 194) },
+	smoke = { v3(-6.2, 33.6, -13) },
+	near = {
+		{ -40, -8, 0.12, c(226, 198, 150), c(120, 96, 126), 19, 17 },
+		{ 42, -8, -0.1, c(206, 214, 180), c(150, 88, 92), 18, 17 },
+	},
+	more = function(s: Set, colour: Color3, style: Style)
+		-- a ring of beams under the cap, a round platform with a rail over the ground floor
+		s:put("wood", function(b: Mesh.Builder)
+			b:box(v3(19.6, 0.7, 0.7), 0.1, cf(0, 26.8, 0.2), style.trim)
+			b:lathe(
+				{ v2(0, 0), v2(0.9, 0), v2(0.9, 1.3), v2(0.62, 1.7), v2(0, 1.7) },
+				16,
+				cf(HUB - v3(0, 0, 2.6)) * ang(pi / 2, 0, 0),
+				c(120, 82, 66)
+			)
+		end)
+		-- sacks of flour and a millstone
+		s:put("soft", function(b: Mesh.Builder)
+			for i, q in { { 8.6, 3.4, 1 }, { 10.6, 2.8, 0.92 }, { 9.5, 4.8, 0.84 } } do
+				local k = q[3] :: number
+				b:blob(
+					v3(1.9, 2.3, 1.6) * k,
+					2,
+					cf(q[1] :: number, 1.05 * k, q[2] :: number) * ang(0, i, 0),
+					c(240, 224, 190)
+				)
+				b:blob(v3(0.8, 0.7, 0.7) * k, 1, cf(q[1] :: number, 2.3 * k, q[2] :: number), c(228, 208, 170))
+			end
+		end)
+		s:put("stone", function(b: Mesh.Builder)
+			b:lathe(
+				{ v2(0.5, -0.45), v2(2.3, -0.45), v2(2.4, 0), v2(2.3, 0.45), v2(0.5, 0.45), v2(0.5, -0.45) },
+				26,
+				cf(-9.4, 2.1, 2.2) * ang(pi / 2 - 0.26, 0, 0),
+				c(190, 182, 178)
+			)
+		end)
+		Yard.fence(s, v3(-4.2, 0, 6.7), v3(-17, 0, 6.7), vary(colour, 1.25), 2.4)
+		Yard.fence(s, v3(4.2, 0, 6.7), v3(17, 0, 6.7), vary(colour, 1.25), 2.4)
+	end,
+}
+
+STYLE.key = {
+	wall = c(202, 200, 196),
+	trim = c(240, 232, 214),
+	wide = 10.2,
+	deep = 19,
+	line = { v2(28, 12), v2(29.4, 11), v2(33, 7.2), v2(44, 0) },
+	win = 6.2,
+	stone = true,
+	seed = 43,
+	rise = 38,
+	roof = function(k)
+		return { k, vary(k, 0.84), vary(k, 1.16), c(92, 108, 140) }
+	end,
+	paper = { c(178, 196, 214), c(156, 176, 200) },
+	smoke = { v3(5.4, 41.6, -11) },
+	near = {
+		{ -52, -26, 0.2, c(214, 206, 190), c(80, 100, 128), 18, 18 },
+		{ 54, -26, -0.2, c(230, 210, 170), c(140, 88, 78), 18, 17 },
+	},
+	more = function(s: Set, colour: Color3, style: Style)
+		-- the old town wall on both sides, teeth on top, ivy
+		s:put("stone", function(b: Mesh.Builder)
+			for _, e in { -1, 1 } do
+				for x = 0, 9 do
+					for y = 0, 5 do
+						local w = 2.4
+						b:box(
+							v3(w - 0.06, 1.7, 2.6),
+							0.16,
+							cf(e * (style.wide + 1.4 + x * w + (y % 2) * 0.5), 0.8 + y * 1.72, -7),
+							vary(style.wall, 0.78 + hash(x * e, y) * 0.26)
+						)
+					end
+					if x % 2 == 0 then
+						b:box(
+							v3(2.2, 2, 2.6),
+							0.16,
+							cf(e * (style.wide + 1.6 + x * 2.4), 11.8, -7),
+							vary(style.wall, 0.92)
+						)
+					end
+				end
+			end
+			-- a ledge on brackets under the hat
+			b:box(v3(21.6, 0.9, 1.4), 0.12, cf(0, 27.6, 0.5), style.trim)
+			for i = -4, 4 do
+				b:box(v3(0.8, 1.4, 1), 0.12, cf(i * 2.4, 26.5, 0.4), style.trim)
+			end
+		end)
+		s:put("wood", function(b: Mesh.Builder)
+			-- a flag on the hat
+			b:tube({ v3(0, 43.4, -9.5), v3(0, 49, -9.5) }, 0.16, 6, c(120, 90, 72))
+			b:extrude({ v2(0, 0), v2(4.2, 1), v2(0, 2.2) }, 0.14, 0.03, cf(0.1, 46.6, -9.5), colour)
+		end)
+		s:put("leaf", function(b: Mesh.Builder)
+			for i = 0, 22 do
+				local e = if i % 2 == 0 then -1 else 1
+				Yard.clump(
+					b,
+					v3(e * (12 + hash(i, 2) * 14), 2 + hash(i, 3) * 7, -5.6),
+					v3(2.2, 1.8, 0.7),
+					vary(c(98, 142, 84), 0.8 + hash(i, 4) * 0.4),
+					12,
+					i
+				)
+			end
+		end)
+	end,
+}
+
+local function loaf(): { Vector2 }
+	local out = { v2(16.4, 13.4), v2(17.6, 12.7) }
+	for i = 1, 9 do
+		local a = i / 9 * pi / 2
+		table.insert(out, v2(17.6 + sin(a) * 16, cos(a) ^ 0.72 * 12.7))
+	end
+	return out
+end
+STYLE.acorn = {
+	wall = c(250, 226, 176),
+	trim = c(255, 244, 218),
+	wide = 11.8,
+	deep = 21,
+	line = loaf(),
+	win = 6.9,
+	seed = 47,
+	rise = 34,
+	round = true,
+	roof = function(k)
+		return { k, vary(k, 0.86), vary(k, 1.16), c(206, 142, 78) }
+	end,
+	paper = { c(246, 214, 160), c(234, 192, 132) },
+	smoke = { v3(8.4, 39.4, -8), v3(9, 39.6, -8.6) },
+	near = {
+		{ -38, -6, 0.12, c(236, 190, 140), c(140, 92, 76), 19, 17 },
+		{ 41, -5, -0.1, c(214, 206, 170), c(108, 120, 92), 18, 17 },
+		{ -64, -32, 0.3, c(240, 210, 160), c(98, 92, 116), 18, 17 },
+	},
+	more = function(s: Set, colour: Color3, style: Style)
+		-- an awning over each shop window
+		s:put("soft", function(b: Mesh.Builder)
+			for _, e in { -1, 1 } do
+				for i = 0, 6 do
+					b:box(
+						v3(0.76, 0.16, 2.7),
+						0.05,
+						cf(e * style.win - 2.28 + i * 0.76, 7.9, 1.3) * ang(0.42, 0, 0),
+						if i % 2 == 0 then colour else style.trim
+					)
+					b:blob(
+						v3(0.76, 0.8, 0.16),
+						1,
+						cf(e * style.win - 2.28 + i * 0.76, 7.3, 2.52),
+						if i % 2 == 0 then colour else style.trim
+					)
+				end
+			end
+		end)
+		-- the chimney of the oven
+		s:put("stone", function(b: Mesh.Builder)
+			local path = {}
+			for i = 0, 20 do
+				path[i + 1] = cf(8.4, 22 + i * 0.84, -8) * ang(0, 0, sin(i * 0.3) * 0.03)
+			end
+			House.stack(b, path, function(t)
+				return v2(3 - t * 0.6, 3 - t * 0.6)
+			end, { c(206, 128, 92), c(190, 108, 80), c(222, 146, 104) }, style.trim)
+		end)
+		-- a basket of loaves on a small table
+		s:put("wood", function(b: Mesh.Builder)
+			b:box(v3(4.4, 0.3, 2), 0.08, cf(10.2, 2.3, 3.8), c(168, 112, 72))
+			for _, x in { 8.4, 12 } do
+				for _, z in { 3.1, 4.5 } do
+					b:box(v3(0.3, 2.2, 0.3), 0.05, cf(x, 1.1, z), c(150, 98, 64))
+				end
+			end
+		end)
+		s:put("soft", function(b: Mesh.Builder)
+			for i = 0, 5 do
+				b:blob(
+					v3(1.5, 0.8, 0.8),
+					2,
+					cf(8.8 + (i % 3) * 1.4, 2.85, 3.4 + (i // 3) * 0.9) * ang(0, hash(i, 1) * 0.6, 0),
+					vary(c(222, 156, 84), 0.86 + hash(i, 2) * 0.26)
+				)
+			end
+		end)
+	end,
+}
+
+function Street.land(): (x: number, z: number) -> number
+	return Yard.land(40, 3, 2)
+end
+
+function Street.carve(s: Set, colour: Color3, mark: string)
+	local q = STYLE[mark] or STYLE.candle
+	local lean = q.lean or 0
+	local eave, top = q.line[1].X, q.line[#q.line].X
+	local wallTop = eave + 1
+	local function edge(y: number): (number, number)
+		local w = if y <= wallTop then q.wide - lean * y else math.min(q.wide - lean * y, curve(q.line, y) - 0.35)
+		return -math.max(w, 0), math.max(w, 0)
+	end
+	local W = q.win
+	local win = { { -W, 4.7, 3.7, 4 }, { W, 4.7, 3.7, 4 }, { -W * 0.98, 14.8, 3, 4 }, { W * 0.98, 14.8, 3, 4 } }
+	local holes = { { -2.3, 2.3, 0, 7.6 }, { -1.9, 1.9, 12, 18.4 }, { -1.5, 1.5, 24, 28 } }
+	if mark == "anchor" then
+		holes[3] = { -1.5, 1.5, 24.8, 28.2 } -- the ring hangs below it
+	end
+	for _, h in win do
+		table.insert(holes, { h[1] - h[3] / 2, h[1] + h[3] / 2, h[2] - h[4] / 2, h[2] + h[4] / 2 })
+	end
+	-- walls
+	s:put(if q.stone then "stone" else "wood", function(b: Mesh.Builder)
+		local function wall(at: CFrame, y0: number, y1: number, e: (number) -> (number, number), h: { House.Hole })
+			if q.stone then
+				House.skin(b, at, y0, y1, e, h, function(x, y)
+					-- courses of big stones
+					local row = math.floor(y / 1.7)
+					local col = math.floor((x + (row % 2) * 1.3) / 2.6)
+					return vary(q.wall, 0.82 + hash(row, col) * 0.24)
+				end, 0.85)
+			else
+				House.clap(b, at, y0, y1, e, h, q.wall, q.row)
+			end
+		end
+		wall(CFrame.identity, 1.1, top - 0.7, edge, holes)
+		for _, e in { -1, 1 } do
+			-- the side leans with the front
+			local turn = ang(0, 0, e * math.atan(lean))
+			wall(cf(e * q.wide, 0, -q.deep / 2) * turn * ang(0, e * pi / 2, 0), 1.1, eave, function()
+				return -q.deep / 2, q.deep / 2
+			end, {})
+			b:box(v3(0.7, eave, 0.7), 0.1, cf(e * q.wide, 0, 0.12) * turn * cf(0, eave / 2, 0), q.trim)
+		end
+		local a, z = edge(10.3)
+		b:box(v3(z - a + 0.5, 0.6, 0.55), 0.1, cf(0, 10.3, 0.16), q.trim)
+	end, nil, { low = 0.94, high = 1.03, under = 0.16, grain = 0.05 })
+	-- a base of field stones
+	s:put("stone", function(b: Mesh.Builder)
+		for side = -1, 1 do
+			local long = if side == 0 then q.wide * 2 else q.deep
+			local at = if side == 0 then cf(-q.wide, 0, 0.1) else cf(side * (q.wide + 0.1), 0, 0) * ang(0, pi / 2, 0)
+			local x, k = 0, 0
+			while x < long do
+				k += 1
+				local w = math.min(1.1 + hash(k, side + q.seed) * 1.3, long - x)
+				local mid = x + w / 2
+				if not (side == 0 and math.abs(mid - q.wide) < 2.6) and w > 0.2 then
+					b:box(
+						v3(w - 0.07, 1.25, 0.7),
+						0.16,
+						at * cf(mid, 0.55, 0),
+						vary(c(190, 178, 172), 0.8 + hash(k, 4) * 0.3)
+					)
+				end
+				x += w
+			end
+		end
+	end)
+	-- the roof
+	s:put("wood", function(b: Mesh.Builder)
+		for _, e in { -1, 1 } do
+			House.shingles(
+				b,
+				cf(0, 0, -q.deep / 2) * ang(0, e * pi / 2, 0),
+				q.line,
+				-q.deep / 2 - 1.5,
+				q.deep / 2 + 1.5,
+				q.roof(colour),
+				{ round = q.round, row = 1.5, wide = 1.5, moss = 0.1 }
+			)
+			-- a board along the front edge
+			for i = 1, #q.line - 1 do
+				local p, r = q.line[i], q.line[i + 1]
+				local from, to = v3(e * p.Y, p.X - 0.1, 1.4), v3(e * r.Y, r.X - 0.1, 1.4)
+				b:box(v3(0.42, 0.85, (from - to).Magnitude + 0.35), 0.1, CFrame.lookAt((from + to) / 2, to), q.trim)
+			end
+		end
+		for i = 0, math.floor((q.deep + 2) / 2.08) do
+			b:box(v3(1, 0.5, 2.1), 0.2, cf(0, top + 0.15, 1.2 - i * 2.08), vary(colour, 0.8 + hash(i, 1) * 0.2))
+		end
+	end, nil, { low = 0.82, high = 1.08, under = 0.3, grain = 0.06 })
+	-- windows with rooms
+	local rooms = { "kitchen", "books", "beds", "plain" }
+	for i, w in win do
+		House.window(s, cf(w[1], w[2], 0), w[3], w[4], {
+			frame = q.trim,
+			shutter = if mark == "acorn" and i <= 2 then nil else colour,
+			box = i <= 2 and mark ~= "acorn",
+			bloom = if i == 1 then vary(colour, 1.4) else c(255, 236, 200),
+			curtain = if i ~= 1 then vary(q.paper[1], 1.06) else nil,
+			room = { kind = rooms[(i + q.seed) % 4 + 1], wall = q.paper[1], two = q.paper[2], seed = q.seed + i },
+			seed = q.seed + i,
+		})
+	end
+	House.window(s, cf(0, 15.2, 0), 3.8, 6.4, {
+		frame = q.trim,
+		shutter = if mark == "key" then nil else colour,
+		curtain = vary(q.paper[1], 1.08),
+		sill = false,
+		room = { kind = "beds", wall = q.paper[1], two = q.paper[2] },
+	})
+	local hatch = holes[3]
+	House.window(s, cf(0, (hatch[3] + hatch[4]) / 2, 0), 3, hatch[4] - hatch[3], {
+		frame = q.trim,
+		room = { kind = "plain", wall = q.paper[2], dim = 0.9 },
+		sill = true,
+	})
+	-- a little balcony under the upper door: in the boat you step onto it
+	s:put("wood", function(b: Mesh.Builder)
+		b:box(v3(5.6, 0.36, 1.7), 0.08, cf(0, 11.8, 0.9), q.trim)
+		for _, e in { -1, 1 } do
+			b:tube(
+				Mesh.curve({ v3(e * 2.3, 11.6, 1.5), v3(e * 2.3, 10.8, 0.7), v3(e * 2.3, 10, 0.2) }, 4),
+				0.16,
+				6,
+				q.trim
+			)
+		end
+	end)
+	House.hall(
+		s,
+		CFrame.identity,
+		q.paper[1],
+		q.paper[2],
+		{ colour, vary(colour, 1.3), c(250, 190, 90), c(120, 160, 140) }
+	)
+	-- the frame of the door and a hood: pointed or round
+	s:put("wood", function(b: Mesh.Builder)
+		for _, e in { -1, 1 } do
+			b:box(v3(0.6, 7.9, 0.8), 0.12, cf(e * 2.6, 3.95, 0.16), q.trim)
+			b:tube(
+				Mesh.curve({ v3(e * 2.7, 6.3, 0.3), v3(e * 2.7, 7.3, 1.4), v3(e * 2.7, 8.5, 2.5) }, 5),
+				0.2,
+				6,
+				q.trim
+			)
+			if not q.round then
+				b:box(
+					v3(3.9, 0.3, 3.2),
+					0.08,
+					cf(e * 1.72, 9.15, 1.45) * ang(0, 0, -e * 0.42),
+					if e < 0 then colour else vary(colour, 0.9)
+				)
+			end
+		end
+		if q.round then
+			for i = 0, 8 do
+				local a = (0.06 + i / 8 * 0.88) * pi
+				b:box(
+					v3(1.36, 0.26, 3),
+					0.08,
+					cf(-cos(a) * 3.4, 8.2 + sin(a) * 1.7, 1.45) * ang(0, 0, pi / 2 - a),
+					if i % 2 == 0 then colour else q.trim
+				)
+			end
+		end
+		b:box(v3(5.8, 0.7, 0.8), 0.12, cf(0, 7.95, 0.16), q.trim)
+		b:box(v3(5, 0.24, 1.8), 0.05, cf(0, 0.02, 0.5), c(214, 190, 160))
+	end)
+	q.more(s, colour, q)
+	-- the garden and the street behind it
+	local land = Street.land()
+	Yard.ground(s, land)
+	Yard.pavement(s, -46, 44, 6.6)
+	Yard.stones(s, { v3(0, 0.02, 8), v3(0.5, 0.02, 5), v3(0, 0.02, 1.8) }, 4.2)
+	Yard.mailbox(s, cf(-4.9, 0, 7.4), colour)
+	Yard.post(s, v3(19, 0, 10))
+	Yard.post(s, v3(-22, 0, 10))
+	local green, gold = c(140, 160, 72), c(214, 150, 66)
+	Yard.tree(s, v3(26, 0, -4), { col = if q.seed % 4 < 2 then green else gold, tall = 14, wide = 11, seed = q.seed })
+	Yard.tree(
+		s,
+		v3(-24, 0, -3),
+		{ col = if q.seed % 4 < 2 then gold else green, tall = 12, wide = 10, seed = q.seed + 3 }
+	)
+	Yard.bush(s, v3(-14.6, 0, 1), 1.7, nil, vary(colour, 1.4), q.seed)
+	Yard.bush(s, v3(16.8, 0, -1.5), 1.8, nil, c(255, 236, 200), q.seed + 1)
+	Yard.grass(s, land, { { -10, 5, 2 }, { 20, 2, 4 }, { -20, 3, 4 }, { 26, 7, 2.4 }, { -28, 6, 3 } }, 6, {
+		c(255, 236, 200),
+		vary(colour, 1.4),
+	})
+	for i, n in q.near do
+		local x, z = n[1] :: number, n[2] :: number
+		Yard.neighbour(s, cf(x, land(x, z) - 0.6, z) * ang(0, n[3] :: number, 0), {
+			wall = n[4] :: Color3,
+			roof = n[5] :: Color3,
+			w = n[6] :: number,
+			h = n[7] :: number,
+			seed = q.seed + i * 3,
+		})
+	end
+	Yard.hills(s, land, { from = -66, houses = 8, trees = 40, seed = q.seed })
+end
+
+-- ---------------------------------------------------------------- what moves
+function Street.pieces(colour: Color3, mark: string): { [string]: () -> MeshPart? }
+	local q = STYLE[mark] or STYLE.candle
+	local list: { [string]: () -> MeshPart? } = {
+		Door = function()
+			return House.leaf(colour, q.trim, Marks.of(mark))
+		end,
+		Lantern = Bits.lantern,
+		Shield = function()
+			return Bits.shield(colour, Marks.of(mark))
+		end,
+	}
+	if mark == "kite" then
+		list.Sails = function()
+			return Craft.piece("Sails", "wood", function(b)
+				b:lathe({ v2(0, -0.5), v2(0.9, -0.5), v2(0.9, 0.4), v2(0, 0.7) }, 16, ang(pi / 2, 0, 0), c(120, 82, 66))
+				for k = 0, 3 do
+					local at = ang(0, 0, k * pi / 2)
+					b:box(v3(0.42, 11.6, 0.36), 0.08, at * cf(0, 5.8, 0), c(138, 96, 74))
+					for i = 0, 6 do
+						b:box(v3(2.5, 0.16, 0.18), 0.04, at * cf(1.4, 2.8 + i * 1.4, 0.1), c(138, 96, 74))
+					end
+					b:box(v3(0.16, 8.8, 0.18), 0.04, at * cf(2.6, 7, 0.1), c(138, 96, 74))
+					b:box(
+						v3(2.1, 8.2, 0.1),
+						0.03,
+						at * cf(1.42, 7, -0.06),
+						if k % 2 == 0 then c(255, 244, 220) else colour:Lerp(c(255, 244, 220), 0.35)
+					)
+				end
+			end)
+		end
+	end
+	return list
+end
+
+function Street.live(l: Live.Live)
+	local mark = if l.home then l.home.mark else "candle"
+	l:leaf(cf(-2.3, 0.05, -0.1))
+	l:hang("Lantern", cf(3.9, 7.4, 1.1), { amp = 0.12 })
+	l:light(v3(3.9, 6.2, 1.6), 17, 0.8)
+	Bits.arm(l, cf(6.4, 11.2, 6.7))
+	for i, at in (STYLE[mark] or STYLE.candle).smoke do
+		l:smoke(at, if i == 1 then 1 else 0.7)
+	end
+	if mark == "candle" then
+		l:light(v3(-4.6, 45, -6.4), 22, 0.9)
+	elseif mark == "kite" then
+		-- the wind turns the sails, slowly and never quite evenly
+		local part = l:set("Sails", cf(HUB))
+		if part then
+			local off = cf(HUB):Inverse() * l:at(CFrame.identity):Inverse() * part.CFrame
+			local turned = 0.4
+			table.insert(l.steps, function(me: any, dt: number)
+				turned -= dt * (0.34 + 0.1 * sin(me.t * 0.5))
+				part.CFrame = me:at(cf(HUB) * ang(0, 0, turned)) * off
+			end)
+		end
+	end
+	l:people()
+end
+
+return Street

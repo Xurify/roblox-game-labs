@@ -12,7 +12,7 @@ local Places = require(script.Parent)
 local Demo = {}
 local v3 = Vector3.new
 local c, cf = Color3.fromRGB, CFrame.new
-local ONLY: { string } = { "workshop" }
+local ONLY: { string } = string.split((workspace:GetAttribute("FolkShow") :: string?) or "workshop", " ") -- SHOW="kite key" bash scripts/demo.sh Places
 
 -- the light and the sky of the landscape HILL (Road/Hill of WORLDS): what players will see these places in
 local GOLD: Heaven.Look = {
@@ -122,6 +122,11 @@ local CASES: { Case } = {
 	{ name = "hares", stop = home("fam_01", "plc_05") },
 	{ name = "hedgehogs", stop = home("fam_02", "plc_08") },
 	{ name = "ducks", stop = home("fam_09", "plc_08") },
+	{ name = "candle", stop = home("fam_06", "plc_07") },
+	{ name = "anchor", stop = home("fam_07", "plc_14") },
+	{ name = "kite", stop = home("fam_13", "plc_06") },
+	{ name = "key", stop = home("fam_14", "plc_13") },
+	{ name = "acorn", stop = home("fam_15", "plc_10") },
 	{
 		name = "lantern",
 		stop = { kind = "lantern", place = "plc_03", seed = 25, level = "dry", seconds = 20, waiting = {} },
@@ -149,7 +154,9 @@ local CASES: { Case } = {
 }
 
 local LIGHTS: { string } = { "gold", "storm" }
-local VIEWS: { string } = { "4stage", "10street", "11front" } -- names of pictures, empty = all
+local VIEWS: { string } = if ONLY[1] == "workshop"
+	then { "4stage", "10street", "11front" }
+	else { "1wheel", "2door", "3greet", "4wide" }
 
 function Demo.play(kit: any)
 	light(false)

@@ -13,7 +13,14 @@ ctx.part, ctx.parts = tonumber(process.args[2]) or 0, tonumber(process.args[3]) 
 local passed, failed = 0, {}
 local t = { current = "" }
 
+-- the slowest file is shared out test by test: every part runs its own ones
+local SPLIT = { ["trip.spec.luau"] = true, ["guide.spec.luau"] = true, ["plan.spec.luau"] = true }
+local nth = 0
 function t.test(name, fn)
+	nth += 1
+	if SPLIT[t.current] and nth % ctx.parts ~= ctx.part then
+		return
+	end
 	local ok, err = pcall(fn)
 	if ok then
 		passed += 1
@@ -45,9 +52,9 @@ table.sort(files)
 local specs = 0
 for _, file in files do
 	if string.match(file, "%.spec%.luau$") then
-		t.current = file
+		t.current, nth = file, 0
 		specs += 1
-		if specs % ctx.parts ~= ctx.part and not string.match(file, "^slow") then
+		if not SPLIT[file] and specs % ctx.parts ~= ctx.part and not string.match(file, "^slow") then
 			continue -- each file runs in one part only
 		end
 		local path = "./" .. string.gsub(file, "%.luau$", "")

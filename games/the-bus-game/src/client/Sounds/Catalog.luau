@@ -36,9 +36,9 @@ tyre_nut_off tyre_nut_on tyre_nut_up tyre_on tyre_pump tyre_ring window_open win
 	Voices = [[
 alien_box alien_change alien_got alien_hop alien_odd alien_plop alien_squeak all_breathe boss_cross boss_on
 boss_tick box_giggle brave_box brave_calm brave_kid brave_mug brave_song crew_scare folk_giggle folk_knock
-folk_plop folk_puff folk_sigh folk_sneeze folk_splat kid_ask kid_board kid_care kid_frozen kid_give kid_help
+folk_plop folk_puff folk_sigh folk_sneeze folk_splat kid_ask kid_belt kid_board kid_care kid_frozen kid_give kid_help
 kid_home kid_hum kid_in kid_kerb kid_lay kid_lift kid_miss kid_missed kid_murmur kid_off kid_packs kid_shiver
-kid_sneeze kid_sniff kid_snore kid_squabble kid_warm kid_wet kid_whimper kid_wrong kid_yawn marge_cord
+kid_sneeze kid_sniff kid_snore kid_squabble kid_unbelt kid_warm kid_wet kid_whimper kid_wrong kid_yawn marge_cord
 marge_glass me_scare nikita_helps say_a say_acc say_aft say_boss say_brk say_dng say_fam say_frz say_k say_mch
 say_mrg say_rad say_slp song thief_back thief_gone thief_take
 ]],

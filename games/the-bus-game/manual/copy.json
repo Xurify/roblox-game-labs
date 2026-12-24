@@ -38,7 +38,7 @@
  "flow.4.h": { "draft": "4. The storm wave", "text": "4. The storm wave", "purpose": "Step 4 heading", "max_words": 4 },
  "flow.4.p": { "draft": "Sirens sound and the sky turns dark. Slow down along the right curb so a friend in the open door catches waiting kids, then rush into the covered bridge.", "text": "Sirens sound and the sky turns dark. Slow down along the right curb so a friend in the open door catches waiting kids, then rush into the covered bridge.", "purpose": "Step 4 body", "max_words": 32 },
  "flow.5.h": { "draft": "5. Homes and Lantern House", "text": "5. Homes and Lantern House", "purpose": "Step 5 heading", "max_words": 5 },
- "flow.5.p": { "draft": "Match each kid's cap mark to their house. Take a sleeping kid's hand to walk them to their parents' door. Everyone still on board sleeps at Lantern House.", "text": "Match each kid's cap mark to their house. Take a sleeping kid's hand to walk them to their parents' door. Everyone still on board sleeps at Lantern House.", "purpose": "Step 5 body", "max_words": 30 },
+ "flow.5.p": { "draft": "Match each kid's cap mark to their house. Take a sleeping kid's hand to walk them to their parents' door. Everyone still on board sleeps at Lantern House.", "text": "Match each kid's cap mark to their house. Siblings and friends get off together. Wake a sleeping kid and walk them to the door. The rest sleep at Lantern House.", "purpose": "Step 5 body", "max_words": 30 },
  "flow.6.h": { "draft": "6. Shift Review, then again", "text": "6. Shift Review, then again", "purpose": "Step 6 heading", "max_words": 5 },
  "flow.6.p": { "draft": "Back at Lou's, see Polaroids of every kid home, your coins, and a kid's crayon drawing of the best helper. Warm up by the stove, bolt on parts, and drive again.", "text": "Stop at Lou's gate and roll in when it opens. The review shows each kid's photo, your coins, and a drawing of the best helper. Press Close, buy parts, and drive again.", "purpose": "Step 6 body", "max_words": 34 },
 
@@ -150,13 +150,13 @@
  "fg.bus.h": { "draft": "On the bus", "text": "On the bus", "purpose": "Chapter 1 heading", "max_words": 4 },
  "fg.bus.kids.h": { "draft": "The four kinds of kids", "text": "The four kinds of kids", "purpose": "Kids sub-label", "max_words": 6 },
  "fg.kid.hare": { "draft": "Hare", "text": "Hare", "purpose": "Kid species name", "max_words": 2 },
- "fg.kid.hare.d": { "draft": "Lives at Cedar Lane or Lantern House.", "text": "Lives at Cedar Lane or Lantern House.", "purpose": "Hare home", "max_words": 8 },
+ "fg.kid.hare.d": { "draft": "Lives at Cedar Lane or Lantern House.", "text": "Lives at Cedar Lane or Mill Bend.", "purpose": "Hare home", "max_words": 8 },
  "fg.kid.fox": { "draft": "Snow fox", "text": "Snow fox", "purpose": "Kid species name", "max_words": 2 },
- "fg.kid.fox.d": { "draft": "Waits at Rain Shelter for Lantern House.", "text": "Waits at Rain Shelter for Lantern House.", "purpose": "Snow fox home", "max_words": 8 },
+ "fg.kid.fox.d": { "draft": "Waits at Rain Shelter for Lantern House.", "text": "Lives at Brick Yard or North Gate.", "purpose": "Snow fox home", "max_words": 8 },
  "fg.kid.hedgehog": { "draft": "Hedgehog", "text": "Hedgehog", "purpose": "Kid species name", "max_words": 2 },
- "fg.kid.hedgehog.d": { "draft": "Lives at Apple Hill or Lantern House.", "text": "Lives at Apple Hill or Lantern House.", "purpose": "Hedgehog home", "max_words": 8 },
+ "fg.kid.hedgehog.d": { "draft": "Lives at Apple Hill or Lantern House.", "text": "Lives at Apple Hill or Old Bakery.", "purpose": "Hedgehog home", "max_words": 8 },
  "fg.kid.duckling": { "draft": "Duckling", "text": "Duckling", "purpose": "Kid species name", "max_words": 2 },
- "fg.kid.duckling.d": { "draft": "Lives at Apple Hill or Lantern House.", "text": "Lives at Apple Hill or Lantern House.", "purpose": "Duckling home", "max_words": 8 },
+ "fg.kid.duckling.d": { "draft": "Lives at Apple Hill or Lantern House.", "text": "Lives at Apple Hill or West Pier.", "purpose": "Duckling home", "max_words": 8 },
 
  "fg.c.cold.h": { "draft": "Cold kid", "text": "Cold kid", "purpose": "Card title", "max_words": 3 },
  "fg.c.cold.w": { "draft": "Shivers in its seat. From trip {damp_from}, blankets turn damp after {damp_sec}s.", "text": "Shivers in its seat. From trip {damp_from}, blankets turn damp after {damp_sec}s.", "purpose": "What happens", "max_words": 16 },
@@ -179,8 +179,8 @@
  "fg.c.fight.d": { "draft": "Step between them for {sit_sec}s, or give one a candy.", "text": "Step between them for {sit_sec}s, or give one a candy.", "purpose": "What to do", "max_words": 14 },
 
  "fg.c.asleep.h": { "draft": "Asleep at their stop", "text": "Asleep at their stop", "purpose": "Card title", "max_words": 5 },
- "fg.c.asleep.w": { "draft": "Fast asleep when you reach home or Lantern House.", "text": "Fast asleep when you reach home or Lantern House.", "purpose": "What happens", "max_words": 12 },
- "fg.c.asleep.d": { "draft": "Press Take hand and walk them to their parents' door (Let off).", "text": "Press Take hand and walk them to their parents' door (Let off).", "purpose": "What to do", "max_words": 15 },
+ "fg.c.asleep.w": { "draft": "Fast asleep when you reach home or Lantern House.", "text": "Fast asleep in the belt when the bus reaches their home.", "purpose": "What happens", "max_words": 12 },
+ "fg.c.asleep.d": { "draft": "Press Take hand and walk them to their parents' door (Let off).", "text": "Hold Wake up. Then take their hand and walk them to the door.", "purpose": "What to do", "max_words": 15 },
 
  "fg.c.frozen.h": { "draft": "Frozen stiff (trip {frozen_from}+)", "text": "Frozen stiff (trip {frozen_from}+)", "purpose": "Card title", "max_words": 5 },
  "fg.c.frozen.w": { "draft": "Freezes in the back during a storm wave. Too slow and they turn into an ice block.", "text": "Freezes in the back during a storm wave. Too slow and they turn into an ice block.", "purpose": "What happens", "max_words": 18 },
@@ -220,8 +220,8 @@
  "fg.s.rescue.d": { "draft": "Stop a fake to get their card, then pick up the real kid for +{pay_rescue} coins and +{rescue_lead}s lead.", "text": "Stop a fake to get their card, then pick up the real kid for +{pay_rescue} coins and +{rescue_lead}s lead.", "purpose": "What to do", "max_words": 22 },
 
  "fg.s.home.h": { "draft": "Family homes", "text": "Family homes", "purpose": "Card title", "max_words": 3 },
- "fg.s.home.w": { "draft": "Cedar Lane and Apple Hill houses matched by cap mark. From trip {boat_from}, kids step out to upstairs windows.", "text": "Cedar Lane and Apple Hill houses matched by cap mark. From trip {boat_from}, kids step out to upstairs windows.", "purpose": "What happens", "max_words": 20 },
- "fg.s.home.d": { "draft": "Let awake kids off and walk sleeping kids by the hand to their parents' door.", "text": "Let awake kids off and walk sleeping kids by the hand to their parents' door.", "purpose": "What to do", "max_words": 18 },
+ "fg.s.home.w": { "draft": "Cedar Lane and Apple Hill houses matched by cap mark. From trip {boat_from}, kids step out to upstairs windows.", "text": "Eight houses, three or four each trip, matched by cap mark. From trip {boat_from}, kids step out to upstairs windows.", "purpose": "What happens", "max_words": 20 },
+ "fg.s.home.d": { "draft": "Let awake kids off and walk sleeping kids by the hand to their parents' door.", "text": "Awake kids get off alone. Wake sleeping kids and walk them to their parents' door.", "purpose": "What to do", "max_words": 18 },
 
  "fg.s.lantern.h": { "draft": "Lantern House", "text": "Lantern House", "purpose": "Card title", "max_words": 3 },
  "fg.s.lantern.w": { "draft": "Always the last stop on the hill, glowing orange with a warm bed for every remaining kid.", "text": "Always the last stop on the hill, glowing orange with a warm bed for every remaining kid.", "purpose": "What happens", "max_words": 19 },
@@ -384,7 +384,7 @@
 
  "fg.p.mole.h": { "draft": "Albert Doyle", "text": "Albert Doyle", "purpose": "Person name", "max_words": 3 },
  "fg.p.mole.w": { "draft": "Old mole in slippers who runs Lantern House at the end of every route.", "text": "Old mole in slippers who runs Lantern House at the end of every route.", "purpose": "Who Albert is", "max_words": 15 },
- "fg.p.mole.d": { "draft": "Walk sleeping kids to his door, or he comes onto the bus to fetch them himself.", "text": "Walk sleeping kids to his door, or he comes onto the bus to fetch them himself.", "purpose": "What to do", "max_words": 18 },
+ "fg.p.mole.d": { "draft": "Walk sleeping kids to his door, or he comes onto the bus to fetch them himself.", "text": "Wake sleeping kids and walk them to his door, or he comes in to fetch them.", "purpose": "What to do", "max_words": 18 },
 
  "fg.p.teacher.h": { "draft": "Mrs. Helen Park", "text": "Mrs. Helen Park", "purpose": "Person name", "max_words": 4 },
  "fg.p.teacher.w": { "draft": "Owl teacher standing by the gate at Oak School.", "text": "Owl teacher standing by the gate at Oak School.", "purpose": "Who Mrs. Park is", "max_words": 11 },
