@@ -3225,10 +3225,10 @@ local function offers(): { [string]: any }
 				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = 0.25, range = 9 })
 			elseif woken(id) then
 				-- first a nudge, then a hand
-				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = 0.4 })
+				add("take:" .. id, at, "carry", { rim = fig.f.model, near = 0.4 })
 			elseif want == "asleep" and ON.carry then
 				if fig.up then
-					add("kid:" .. id, at, "wake", { alt = alt, rim = fig.f.model, near = 0.4 })
+					add("kid:" .. id, at, "wake", { rim = fig.f.model, near = 0.4 })
 				end
 			elseif want == "scared" or want == "fight" or want == "asleep" then
 				local icon = if want == "scared" then "sit_comfort" elseif want == "fight" then "break_fight" else "wake"

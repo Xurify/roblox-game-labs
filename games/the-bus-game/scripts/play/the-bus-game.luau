@@ -60,9 +60,13 @@ return function(Lab)
 	end
 	local DOOR = BusPlan.FRONT_DOOR.Position
 	local function doorway(name, wait_)
-		album(name, wait_, DOOR + Vector3.new(-10, 5.2, -6.5), DOOR + Vector3.new(0, 2.6, 0.6))
+		album(name, wait_, DOOR + Vector3.new(-11.5, 5.4, 1.6), DOOR + Vector3.new(0, 2.5, 0))
 	end
+	local stay = 0 -- the bus waits until the pictures are taken
 	local function doors(what, d, leg)
+		if OPTIONS.album and (what == "off" or what == "lay" or what == "up" or what == "woke") then
+			stay = os.clock() + 6
+		end
 		if what == "phase" and d.phase == "road" then
 			album("belt-" .. leg, 5, lap(nil, 0.8))
 			album("belts-" .. leg, 7, Vector3.new(1.5, 5.4, -14), Vector3.new(-5.5, 1.8, -4))
@@ -72,9 +76,9 @@ return function(Lab)
 			album("woke-" .. leg, 0.5, lap(d.id, 0.8))
 			album("woke-open-" .. leg, 1.5, lap(d.id, -0.8))
 		elseif what == "off" then
-			doorway("off-" .. leg .. "-a", 2.2)
-			doorway("off-" .. leg .. "-b", 3.4)
-			doorway("off-" .. leg .. "-c", 4.6)
+			doorway("off-" .. leg .. "-a", 1.3)
+			doorway("off-" .. leg .. "-b", 2.3)
+			doorway("off-" .. leg .. "-c", 3.6)
 		elseif what == "lay" and d.how == "door" then
 			doorway("given-" .. leg .. "-a", 1)
 			doorway("given-" .. leg .. "-b", 2)
@@ -941,7 +945,7 @@ return function(Lab)
 			if not board() and not inside(s) then
 				if math.abs(here().X) > 8.4 then
 					path(Vector3.new(0, 0, -14), 2)
-				else
+				elseif os.clock() > stay then
 					drive(s)
 				end
 			end
