@@ -106,3 +106,5 @@ All of `Hud`, `Ui`, `End`, `Stage` and the title. What comes in:
 - In half of the rounds there is a stretch of about 110 seconds or more in which nobody frightens you properly (weak ones and signs keep coming).
 - "All of them outside at once" is built and tested, but it never happened in simulated rounds.
 - A thread as a trap for finding them (from the plan) is not built. Flour and the bell are.
+- Drawing the house takes long: about 23 s in the lab with a busy PC (`World.took` holds the seconds). A loading picture can follow `World.loaded` (0 to 1).
+- About 1.06 million triangles stand in the whole house. Frames per second on a normal desktop and on a phone are not measured.

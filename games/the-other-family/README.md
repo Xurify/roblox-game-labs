@@ -2,7 +2,7 @@
 
 Two families live in the same house and cannot see each other, only what the others move. Scare them out before they scare you out.
 
-First version: one house, one complete round, plain shapes. The look comes next. What the game is: [docs/design.md](docs/design.md). Why it is like that: [docs/decisions.md](docs/decisions.md). For the next builder: [NOTES.md](NOTES.md). What was measured: [REPORT.md](REPORT.md).
+First version: one house, one complete round. What the game is: [docs/design.md](docs/design.md). Why it is like that: [docs/decisions.md](docs/decisions.md). For the next builder: [NOTES.md](NOTES.md). What was measured: [REPORT.md](REPORT.md).
 
 ## Play it
 1. `bash scripts/check.sh` builds `build/the-other-family.rbxl` and runs every check.

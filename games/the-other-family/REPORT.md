@@ -1,6 +1,6 @@
 # The Other Family: report
 
-First version, one house, one round of 4:30, one to four players. Rules finished, plain shapes. Written 2026-12-23.
+First version, one house, one round of 4:30, one to four players. Rules and world finished; interface and transitions come from the other branch. Written 2026-12-23.
 
 ## 1. Open it
 - `E:\t3-worktrees\roblox-game-labs\the-other-family\games\the-other-family\build\the-other-family.rbxl` (made by `bash scripts/check.sh`). Double-click it, wait for Studio, press Play (F5). Wear headphones.
@@ -65,4 +65,4 @@ Tried and taken out: choosier hunters for a calm player. No difference on 300 eq
 - Speed on your PC was not measured. The lab draws about 15 frames a second for every game.
 - Three and four players, and joining in the middle of a round, are written but were not played.
 - Real saving needs a published place. In Studio it is kept in memory.
-- A thread as a trap is not built. The look, the interface and the transitions come next: [docs/look.md](docs/look.md).
+- A thread as a trap is not built. The interface and the transitions are built on another branch.
