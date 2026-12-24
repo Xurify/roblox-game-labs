@@ -98,6 +98,7 @@ end)
 local Bus = pick("Bus", nil, planned)
 local Trouble, Dangers, Storm, Water = pick("Trouble"), pick("Dangers"), pick("Storm"), pick("Water")
 local Signs = pick("Signs", "Ui")
+local Station = pick("Station")
 
 local Sound = nil :: any
 do
@@ -154,6 +155,7 @@ Ride.start({
 	crew = Crew,
 	places = Places,
 	trouble = Trouble,
+	station = Station,
 	dangers = Dangers,
 	storm = Storm,
 	water = Water,

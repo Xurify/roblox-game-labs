@@ -84,6 +84,8 @@ export type Bot = {
 	dodge: boolean?,
 	shave: any,
 	good: boolean?,
+	station: any,
+	turns: boolean?, -- it wants to go in there
 	stops: boolean?,
 
 	hear: (Bot, string, any) -> (),
@@ -612,7 +614,15 @@ function Bot.tasks(self: Bot): { Task }
 		end
 		drive(if people == 1 and #trip.queue > 0 then 2 else 7)
 	elseif phase == "trouble" then
-		if trip.work and trip.work.done < 1 then
+		local job = trip.work
+		if job and job.id == "petrol" and job.done < 1 then
+			if not job.flow or (job.k or 0) > 0.9 then
+				add("nozzle", bus.PETROL, 14, function()
+					Bot.go(self, bus.PETROL, 3)
+					Bot.act(self, "use", "nozzle")
+				end)
+			end
+		elseif trip.work and trip.work.done < 1 then
 			for n = 1, 2 do
 				add("work" .. n, bus.HANDLES[n], 14, function()
 					Bot.go(self, bus.HANDLES[n])
@@ -875,6 +885,21 @@ local function driving(self: Bot): (number, boolean)
 		slow = true
 	elseif d and d.id == "hitchhiker" then
 		slow = false
+	end
+	local st = (trip :: any).station
+	if st and st.step == "sign" then
+		if self.station ~= st then
+			self.station = st
+			local toilet = false
+			for _, r in trip.riders do
+				toilet = toilet or r.want == "toilet"
+			end
+			self.turns = (trip :: any).fuel < 45 and self.rng:chance(math.max(0.5, self.style.know))
+				or toilet and trip.lead > 45 and self.rng:chance(self.style.know)
+		end
+		if self.turns and st.at - trip.dist < 170 then
+			to = 0.9
+		end
 	end
 	local s = math.clamp((to - trip.x) * 4, -1, 1)
 	return if math.abs(s) < 0.15 then 0 else s, slow

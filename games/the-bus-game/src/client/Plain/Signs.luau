@@ -169,8 +169,15 @@ function Signs.lead(self: any, seconds: number)
 		self.cloud.Position = UDim2.fromScale(self.cloud.Size.X.Scale / 2, 0.92)
 	end
 end
-local NEEDS =
-	{ cold = "8FC6E8", thirsty = "C98A5A", scared = "E8D36B", fight = "D9553F", asleep = "9A8FD0", frozen = "BFE9FF" }
+local NEEDS = {
+	cold = "8FC6E8",
+	thirsty = "C98A5A",
+	scared = "E8D36B",
+	fight = "D9553F",
+	asleep = "9A8FD0",
+	frozen = "BFE9FF",
+	toilet = "F4EFE2",
+}
 function Signs.want(self: any, figure: any, want: string?)
 	local old = self.wants and self.wants[figure]
 	if old then

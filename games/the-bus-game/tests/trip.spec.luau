@@ -837,4 +837,65 @@ return function(t)
 			end
 		end
 	end)
+	-- ------------------------------------------------------------ the needle and the gas stations (docs/wear.md, part 2)
+	t.test("steer right and the bus turns in, the nozzle fills, forget it and it runs over", function()
+		for _, how in { "in", "passed", "spill" } do
+			local trip, pass = go({ 1, 2 }, { trip = 4 })
+			kids(trip)
+			trip.troubleDone, trip.dangerDone = true, true
+			trip:test("fuel", 30)
+			trip.dist = 40
+			trip:test("station")
+			local sign, came, gone = false, false, false
+			for _ = 1, 260 do
+				trip:feel(1, if how == "passed" then -1 else 1, false, false)
+				for _, e in pass(0.05) do
+					if e[1] == "station" then
+						sign = sign or e[2].step == "sign"
+						came = came or e[2].step == "in"
+						gone = gone or e[2].step == "passed"
+					end
+				end
+				if came or gone then
+					break
+				end
+			end
+			t.ok(sign, "a sign comes first")
+			t.eq(gone, how == "passed")
+			t.eq(came, how ~= "passed")
+			if came then
+				t.eq(trip.phase, "trouble")
+				trip:place(2, BusPlan.PETROL)
+				trip:act(2, "use", "nozzle")
+				if how == "in" then
+					pass(Tune.FILL + 0.3)
+					t.eq(trip.fuel, 100)
+					trip:act(2, "use", "nozzle")
+					t.ok(not heard(pass(0.1), "station", function(d)
+						return d.step == "spill"
+					end))
+				else
+					t.ok(heard(pass(Tune.FILL + Tune.SPILL_AFTER + 0.3), "station", function(d)
+						return d.step == "spill"
+					end))
+				end
+				trip:place(2, AISLE)
+				pass(12)
+				t.eq(trip.phase, "road", "and on it goes")
+			end
+		end
+	end)
+	t.test("an empty tank coughs along, never stands still, and turns in by itself", function()
+		local trip, pass = go({ 1, 2 }, { trip = 4 })
+		kids(trip)
+		trip.troubleDone, trip.dangerDone = true, true
+		trip:test("fuel", 0)
+		trip.dist = 40
+		trip:test("station")
+		pass(3)
+		t.ok(trip.speed > 10 and trip.speed <= BusPlan.SLOW + 0.1, "coughs at " .. trip.speed)
+		pass(16)
+		t.eq(trip.phase, "trouble")
+		t.eq(trip.work and trip.work.id, "petrol")
+	end)
 end

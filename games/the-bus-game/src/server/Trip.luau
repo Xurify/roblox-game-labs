@@ -203,6 +203,16 @@ end
 local function hear(topic: string, data: any)
 	if topic == "door" then
 		body.door.CanCollide = not data.open
+		if not data.open then
+			-- whoever stands in the doorway counts as inside, but the door would push them out onto the road
+			for _, m in members do
+				local r = root(m.player)
+				local at = r and r.Position
+				if at and at.X > 6.6 and at.X < 12 and math.abs(at.Z - BusPlan.DOOR.Position.Z) < 4 then
+					put(m.player, CFrame.new(BusPlan.IN - Vector3.new(1, 0, 0)) * CFrame.Angles(0, math.pi / 2, 0))
+				end
+			end
+		end
 	elseif topic == "wheel" then
 		wheel(data.user)
 	elseif topic == "curl" then

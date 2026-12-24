@@ -15,6 +15,7 @@ local Config = require("../Config")
 local Rng = require("./Rng")
 local Frozen = require("./Frozen") :: (any) -> any
 local Kind = require("./Kind") :: (any) -> any
+local Petrol = require("./Petrol") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
 local Thief = require("./Thief") :: (any) -> any
 local Tune = require("./Tune")
@@ -30,6 +31,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "pranks", piece = Pranks(H) },
 	{ id = "kind", piece = Kind(H) },
 	{ id = "frozen", piece = Frozen(H) },
+	{ id = "petrol", piece = Petrol(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -114,6 +116,7 @@ export type R = {
 	bagN: number?,
 	leaves: number?, -- ... and when it is out of the door with it
 	asked: number?,
+	loo: number?, -- in the little house at the petrol station until then
 	frozen: number?, -- stiff with cold: seconds left to the heater
 }
 type Hold = { done: number, by: { [number]: boolean }, told: number }
@@ -248,7 +251,7 @@ export type Trip = {
 	answered: { [string]: number },
 	roof: boolean?,
 	troubleDone: boolean,
-	work: { id: string, done: number }?,
+	work: { id: string, done: number, flow: boolean?, k: number? }?,
 	workTold: number?,
 	workHorn: number?,
 	-- the end
@@ -382,6 +385,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		slept = 0, -- kids asleep at their stop
 		carried = 0, -- ... given into the arms of their family
 		dropped = 0, -- ... put down in the rain
+		spilled = 0,
 		frozen = 0,
 		warmed = 0, -- carried to the heater in time
 		kind = 0, -- kinder answers to a danger
@@ -2335,6 +2339,16 @@ function Trip.pull(self: Trip)
 	end
 end
 
+-- the bus stands on the road, the door is open
+local function stand(self: Trip, id: string)
+	self.speed = 0
+	self.hornAt, self.ropeAt, self.workHorn = nil, nil, nil
+	self.work = { id = id, done = 0 }
+	Trip.wheel(self, nil)
+	setDoor(self, true)
+	phase(self, "trouble")
+	tell(self, "trouble", { id = id, on = true })
+end
 local function roadStep(self: Trip, dt: number)
 	local bus, tune = self.bus, self.tune
 	local l = self.plan.legs[self.leg]
@@ -2345,6 +2359,7 @@ local function roadStep(self: Trip, dt: number)
 	local kerb = kid and kid.at * length - self.dist < 70
 	self.pedal = if slow and not kerb and not self.climb then self.pedal + dt else 0
 	local top = if m then (if slow then bus.SLOW else bus.DRIVE) else bus.AUTO
+	top = pieces(self, "top") or top
 	local target, what = hardStop(self)
 	local pass = what == "stop" and drives(self)
 	local left = target - self.dist
@@ -2445,13 +2460,7 @@ local function roadStep(self: Trip, dt: number)
 	end
 	if self.dist >= target - 0.3 then
 		if what == "trouble" then
-			self.speed = 0
-			self.hornAt, self.ropeAt, self.workHorn = nil, nil, nil
-			self.work = { id = l.trouble.id, done = 0 }
-			Trip.wheel(self, nil)
-			setDoor(self, true)
-			phase(self, "trouble")
-			tell(self, "trouble", { id = l.trouble.id, on = true })
+			stand(self, l.trouble.id)
 		elseif pass then
 			table.insert(self.missed, l.stop.card)
 			for _, w in l.stop.waiting do
@@ -2495,6 +2504,9 @@ local function troubleStep(self: Trip)
 	end
 	if job.done >= 1 then
 		-- it is done: whoever still stands there after six seconds flies in
+		if pieces(self, "waits") then
+			return
+		end
 		local till = self.workHorn or self.t + 6
 		self.workHorn = till
 		if allInside(self) or self.t > till then
@@ -2565,7 +2577,14 @@ local function holdOf(self: Trip, m: Member?, job: string): (number, V?, number)
 		end
 	elseif kind == "lever" and self.pullTo then
 		return 1, self.bus.LEVER.Position, 5
-	elseif kind == "work" and self.phase == "trouble" and (n == 1 or n == 2) and self.work and self.work.done < 1 then
+	elseif
+		kind == "work"
+		and self.phase == "trouble"
+		and (n == 1 or n == 2)
+		and self.work
+		and self.work.done < 1
+		and self.work.id ~= "petrol"
+	then
 		return self.tune.WORK / (if self.parts.winch then self.tune.WINCH else 1), self.bus.HANDLES[n], 5
 	elseif kind == "up" and n then
 		local o = self.members[n]
@@ -3069,6 +3088,7 @@ for name, f in
 		dangerEnd = dangerEnd,
 		length = Trip.length,
 		active = Trip.active,
+		stand = stand,
 		wheel = Trip.wheel,
 	} :: { [string]: any }
 do
@@ -3275,7 +3295,7 @@ function Trip.state(self: Trip): any
 		mode = self.mode,
 		lead = self.lead,
 		lamps = table.clone(self.lamps),
-		fuel = 100, -- petrol is built after the joining
+		fuel = 100,
 		lit = self.lit,
 		door = self.door,
 		windows = self.windows,

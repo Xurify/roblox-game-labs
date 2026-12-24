@@ -134,6 +134,20 @@ Tune.FOAM = 6 -- white for so long
 Tune.IN_BOX = 2 -- then the lid opens
 Tune.SAT = 1.1 -- on the floor
 
+-- the needle and the gas stations (docs/wear.md, part 2)
+Tune.FUEL_FROM = 4 -- before that Lou keeps the tank full
+Tune.FUEL_FIRST = 35 -- on that trip the lamp blinks just before the first station
+Tune.FUEL_LATER = 60 -- whoever begins at a later stage
+Tune.FUEL_TRIP = 40 -- one trip uses so much, whatever its length
+Tune.FUEL_LOW = 25 -- the red lamp
+Tune.STATION_AT = 0.72 -- of the leg
+Tune.STATION_SIGN = 8 -- seconds before
+Tune.FILL = 10
+Tune.SPILL_AFTER = 4 -- seconds it stays in the full tank
+Tune.ROOF_COURAGE = 5 -- a second under the roof
+Tune.TOILET = 0.4 -- one kid needs the little house, so often a station comes
+Tune.LOO = 9
+
 Tune.FROZEN_FROM = 3 -- from this trip on one kid may get stiff with cold in the wave
 Tune.FROZEN = 0.5 -- ... in so many waves
 Tune.FROZEN_TIME = 25 -- seconds to the heater

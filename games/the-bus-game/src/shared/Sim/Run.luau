@@ -45,6 +45,7 @@ export type Run = {
 	strange: boolean, -- not everybody on board is somebody's friend
 	leaveAt: number?, -- so the break has an end
 	missing: { any }, -- what the kid in the costume took with it, until the run ends
+	fuel: number?, -- the tank, from trip to trip
 	friends: { [string]: boolean }, -- the dangers that got a kind answer in this run
 	gift: number?, -- the trip after which Lou has just bolted something on for nothing
 
@@ -155,6 +156,7 @@ function Run.prepare(self: Run)
 		leaveAt = self.leaveAt,
 		missing = self.missing,
 		friends = self.friends,
+		fuel = self.fuel,
 		on = self.env.on,
 	})
 	self.trip = trip
@@ -284,7 +286,7 @@ function Run.leave(self: Run, user: number)
 		-- the last one is gone: the next one finds a new bus
 		self.star, self.strange, self.leaveAt = nil, false, nil
 		self.stage, self.number, self.caught, self.kids = 1, 1, 0, 0
-		self.missing, self.friends = {}, {}
+		self.missing, self.friends, self.fuel = {}, {}, nil
 		self.lead, self.road = self.tune.LEAD, "easy"
 		Run.prepare(self)
 	elseif waits(self) then
@@ -297,7 +299,7 @@ function Run.begin(self: Run, stage: number)
 	self.stage, self.number, self.caught, self.kids = stage, stage, 0, 0
 	self.lead, self.road = self.tune.LEAD, "easy"
 	self.seed += 977
-	self.missing, self.friends = {}, {}
+	self.missing, self.friends, self.fuel = {}, {}, nil
 	self.trip.driver = nil
 	self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil
 	Run.prepare(self)
@@ -573,6 +575,7 @@ function Run.step(self: Run, dt: number): { any }
 		credit(self, false)
 		self.lead = math.clamp(trip.lead, 20, self.tune.LEAD_MOST)
 		self.caught = trip.caughtBefore
+		self.fuel = if trip.plan.trip >= self.tune.FUEL_FROM then (trip :: any).fuel else nil
 		self.friends = (trip :: any).friends or {}
 		self.missing = {}
 		for _, x in trip.missing do

@@ -61,6 +61,13 @@ Tester.LIST = {
 		{ "Clock 40 s", "clock", 40 },
 	},
 	{
+		"Gas",
+		{ "A station ahead", "station" },
+		{ "Tank 20", "fuel", 20 },
+		{ "Tank empty", "fuel", 0 },
+		{ "Tank full", "fuel", 100 },
+	},
+	{
 		"Pranks",
 		{ "Foam on me", "prank", "foam" },
 		{ "Me in the box", "prank", "inbox" },

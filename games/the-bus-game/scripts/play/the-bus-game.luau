@@ -164,6 +164,9 @@ return function(Lab)
 			end
 			return go(Vector3.new(2, 0, -16), 1) and false
 		end
+		if not inside and p.X < 11.5 and math.abs(p.Z + 16) < 3 then
+			return go(Vector3.new(14, 0, -16), 1.4) and false -- off the steps first, not into the edge of the door
+		end
 		if inside then
 			to = Vector3.new(math.clamp(to.X, -4, 4), 0, math.clamp(to.Z, -19, 19))
 			if math.abs(p.Z - to.Z) > 4 and math.abs(p.X) > 2.4 then
@@ -298,7 +301,23 @@ return function(Lab)
 		return true
 	end
 	local function inside(s)
+		-- one is stiff with cold: that comes before everything else
+		for _, f in s.figures do
+			if f.frozen and not f.arms and f.seat and s.item ~= "alien" and s.item ~= "kid" then
+				shot("frozen")
+				use(BusPlan.SEATS[f.seat].at.Position + Vector3.new(0, 1.6, 0), "carry")
+				return true
+			end
+		end
 		if s.item == "kid" then
+			for _, f in s.figures do
+				if f.arms == me and f.frozen then
+					if use(RACK - Vector3.new(0, 3.6, 0), "putdown") then
+						shot("heater")
+					end
+					return true
+				end
+			end
 			-- both arms full: to its door, or down again when the bus has left
 			local door = BusPlan.FRONT_DOOR.Position + Vector3.new(-1.2, 3, 0)
 			if s.phase == "stop" then
@@ -459,6 +478,11 @@ return function(Lab)
 				end
 			end
 		end
+		local gas = s.state.station
+		if gas and gas.step == "sign" and s.phase == "road" and gas.at - s.dist < 190 then
+			to, slow = 0.95, false
+			shot("gas-sign")
+		end
 		hold("S", slow)
 		local d = to - s.x
 		hold("D", d > 0.12)
@@ -511,6 +535,22 @@ return function(Lab)
 				else
 					drive(s)
 				end
+			end
+		elseif s.phase == "trouble" and s.state.work and s.state.work.id == "petrol" then
+			-- in with it, wait, out with it
+			if s.state.flow then
+				if (s.state.fuel or 0) >= 97 then
+					use(BusPlan.FILLER + Vector3.new(0.6, 0, 0), "nozzle_out")
+					shot("gas-full")
+				else
+					go(Vector3.new(12.5, 0, 4), 1.5)
+					shot("gas-fills")
+				end
+			elseif (s.state.fuel or 0) < 97 then
+				shot("gas")
+				use(BusPlan.PETROL + Vector3.new(0, 3, 0), "nozzle")
+			else
+				drive(s)
 			end
 		elseif s.phase == "trouble" then
 			if s.state.work and s.state.work.done < 1 then

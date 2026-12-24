@@ -56,6 +56,8 @@ local bolting: { [string]: string } = {}
 local cards: { [number]: number } = {} -- id -> spot
 local trouble: any = nil
 local troubleRoll: any = nil
+local station: any = nil -- the gas station in sight
+local stationRoll: any = nil
 local danger: any = nil
 local dangerInfo: any = nil
 local dangerRoll: any = nil
@@ -1369,7 +1371,88 @@ function hear.wave(d)
 		D.kit.moment("bridge")
 	end
 end
+-- ---------------------------------------------------------------- the needle and the gas stations
+local function leaveStation()
+	call(station, "destroy")
+	station, stationRoll = nil, nil
+end
+function hear.station(d)
+	if d.step == "sign" then
+		leaveStation()
+		local ok, s = pcall(D.station.new, D.kit)
+		if ok and s then
+			station = s
+			s.model.Parent = D.parent
+			stationRoll = roller(s.model, legStart + d.at)
+		end
+		state.station = d
+		D.kit.moment("station", d)
+	elseif d.step == "in" then
+		state.station = d
+		D.kit.sound("station_in", BusPlan.PETROL)
+		D.kit.moment("petrol", d)
+	elseif d.step == "spill" then
+		call(station, "spill")
+		D.kit.sound("station_spill", BusPlan.PETROL)
+		D.kit.moment("spill", d)
+	else
+		state.station = nil
+	end
+end
+function hear.fuel(d)
+	local was = state.flow
+	state.fuel, state.flow = d.k, d.on
+	call(D.bus.inside, "fuel", d.k, d.on)
+	call(station, "fill", d.k / 100, d.on)
+	if d.on and not was then
+		D.kit.sound("nozzle_in", BusPlan.FILLER)
+	elseif was and not d.on then
+		D.kit.sound("nozzle_out", BusPlan.FILLER)
+	end
+	if d.on and d.k >= 100 then
+		D.kit.sound("tank_full", BusPlan.FILLER)
+	end
+end
+-- a kid runs into the little house and comes back
+function hear.loo(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	if d.knock then
+		D.kit.sound("knock", BusPlan.LOO)
+		return
+	end
+	if d.back then
+		(fig :: any).loo = nil
+		call(station, "loo", false)
+		call(fig.f, "place", cf(BusPlan.LOO) * CFrame.Angles(0, math.pi / 2, 0))
+		toSeat(fig, 1, true)
+		return
+	end
+	(fig :: any).loo = true
+	local way = BusPlan.way(fig.seat or 1)
+	local points = {}
+	for i = #way, 1, -1 do
+		table.insert(points, way[i])
+	end
+	table.insert(points, BusPlan.LOO)
+	call(fig.f, "walk", points, function()
+		if (fig :: any).loo then
+			call(station, "loo", true)
+			call(fig.f, "place", cf(BusPlan.LOO + v3(4, -40, 0)))
+		end
+	end, BusPlan.KID_RUN)
+end
 function hear.trouble(d)
+	if d.id == "petrol" then
+		state.work = if d.on then { id = d.id, done = 0 } else nil
+		if not d.on then
+			state.station, state.flow = nil, nil
+			D.kit.sound("station_out")
+		end
+		return
+	end
 	if d.on then
 		state.work = { id = d.id, done = 0 }
 		if not trouble or trouble.id ~= d.id then
@@ -1840,7 +1923,7 @@ local function offers(): { [string]: any }
 			add("bag:" .. id, function()
 				return position(fig) + v3(0, 1.6, 0)
 			end, "giveback", { rim = fig.f.model, range = 9, near = if (fig :: any).bag then 0.15 else 0 })
-		elseif fig.arms or fig.out then
+		elseif fig.arms or fig.out or (fig :: any).loo then
 			continue
 		elseif fig.seat then
 			local function at(): Vector3
@@ -2019,7 +2102,18 @@ local function offers(): { [string]: any }
 	if pull then
 		add("lever", BusPlan.LEVER.Position, if pull == "dry" then "lever_wheels" else "lever_boat", { near = 0.2 })
 	end
-	if phase == "trouble" and state.work and state.work.done < 1 then
+	if phase == "trouble" and state.work and state.work.id == "petrol" then
+		if state.flow then
+			add("nozzle", BusPlan.FILLER + v3(0.6, 0, 0), "nozzle_out", { range = 9, near = 0.1 })
+		elseif (state.fuel or 0) < 99 then
+			add("nozzle", BusPlan.PETROL + v3(0, 3, 0), "nozzle", { range = 9, near = 0.1 })
+		end
+		for id, fig in figures do
+			if (fig :: any).loo then
+				add("knock:" .. id, BusPlan.LOO + v3(0, 3.4, 0), "knock", { range = 8 })
+			end
+		end
+	elseif phase == "trouble" and state.work and state.work.done < 1 then
 		for n, at in BusPlan.HANDLES do
 			add(
 				"work:" .. n,
@@ -2112,6 +2206,13 @@ function Ride.step(dt: number)
 		end
 	end
 	call(shop, "step", dt)
+	if stationRoll then
+		roll(stationRoll)
+		call(station, "step", dt)
+		if odo - stationRoll.at > 160 then
+			leaveStation()
+		end
+	end
 	if troubleRoll then
 		roll(troubleRoll)
 		call(trouble, "step", dt)
