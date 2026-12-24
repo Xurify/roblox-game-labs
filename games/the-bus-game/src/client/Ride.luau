@@ -3028,6 +3028,7 @@ local HOLDS = {
 	mess = true,
 	lever = true,
 	leak = true,
+	stay = true,
 	work = true,
 	part = true,
 	up = true,
