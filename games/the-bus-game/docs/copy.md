@@ -4,10 +4,17 @@ Every word a player reads or hears in The Bus Game. Matches `design.md`, `story.
 
 Word rules used throughout:
 - American English on screen (`color`, `tire`, `gas`, `hood`, `curb`, `candy`).
-- Spoken voice: everybody real (kids, fish kids, families, Marge, Lou, June, Ira, Tessa, Rory, Albert Doyle, Mrs. Park, the kid in the costume) speaks with contractions and the way people talk out loud. ONLY aliens, Kevin, the Tapper, the Substitute, and the Hitchhiker's sign never contract.
+- Routine lines stay plain and warm so real jokes and strange moments stand out.
+- Spoken voice: everybody real (kids, fish kids, families, Marge, Lou, June, Ira, Tessa, Rory, Albert Doyle, Mrs. Park, the kid in the costume) speaks with contractions and the way people talk out loud. ONLY aliens, Nikita, the Tapper, the Substitute, and the Hitchhiker's sign never contract.
 - Speech bubbles (kids, fish kids, aliens, families, talking dangers): at most 8 words.
 - Radio lines (dispatcher) and mechanic lines: aim for 6 to 10 words (at most 14 words), one fact per line, at most 2 lines in a row.
 - Log book rules: at most 10 words, scribbled by a driver with a paw.
+- Next-step plates (`job_*`): at most 5 words, start with a verb.
+- Masking-tape notes (`note_*`) and crayon thank-you drawings (`thx_*`): at most 5 words.
+- Object labels (`about_*`): two short parts (`Name: state` and use, separated by `\n`), at most 3 words each.
+- Courage reason tags (`why_*`): 1 or 2 words, no numbers.
+- Urgent list (`urg_*`): at most 3 words.
+- Run-ended sentences (`ui_lost_*`): one plain sentence, at most 8 words.
 - Run photograph captions: at most 4 words.
 - Alien family photograph captions: at most 5 words.
 - Signs and buttons: plain verbs, sentence case, `"no text"` where a picture is enough.
@@ -233,6 +240,125 @@ Word rules used throughout:
 | save_retry | button | retry saving | Try again |
 | save_continue | button | keep playing without save | Keep driving |
 
+### Next step (enamel plate top right, first two times ever, at most 5 words, verb-first)
+
+| id | who | when | line |
+|---|---|---|---|
+| job_sit_bus | plate | waiting to board bus | Sit in the bus |
+| job_drive | plate | ready to drive to stop | Drive to the next stop |
+| job_check_card | plate | kid holding up bus card | Check the kid's card |
+| job_stop_card | plate | fake or wrong card at door | Stop them, wrong card |
+| job_grab_alien | plate | alien revealed in bus | Grab the alien |
+| job_box_alien | plate | holding caught alien | Put alien in the box |
+| job_blanket | plate | kid shivering | Give the kid a blanket |
+| job_cocoa | plate | kid thirsty or tired | Pour cocoa for the kid |
+| job_sit_beside | plate | kid scared of thunder or danger | Sit beside the scared kid |
+| job_wake | plate | kid asleep at their stop | Wake up the sleeping kid |
+| job_let_off | plate | arrived at kid's stop | Let the kid off here |
+| job_rescue_kid | plate | kid waiting in storm wave | Pull the kid inside |
+| job_clear_tree | plate | fallen tree blocking road | Clear the fallen tree |
+| job_relight | plate | ceiling lamp went out | Relight the dark lamp |
+| job_pull_up | plate | friend curled up at 0 courage | Pull your friend up |
+| job_buy_part | plate | workshop wall part affordable | Buy a bus part |
+| job_leave_workshop | plate | ready to exit workshop | Leave the workshop |
+| job_wait_kids | plate | stopped at pickup, kids coming | Wait for the kids |
+| job_warm_up | plate | break at Lou's, low courage | Warm up by the stove |
+
+### Masking-tape notes (Lou's handwriting stuck to objects, at most 5 words)
+
+| id | who | when | line |
+|---|---|---|---|
+| note_cocoa | Lou Carter | masking tape on cocoa machine | Cocoa warms kids and you |
+| note_box | Lou Carter | masking tape on Lost and Found | Aliens go in here |
+| note_blankets | Lou Carter | masking tape on blanket rack | Blankets for cold kids |
+| note_mirror | Lou Carter | masking tape on driver mirror | Alien eyes glow in here |
+| note_horn | Lou Carter | masking tape by horn button | Honk when things get close |
+| note_lamp | Lou Carter | masking tape by ceiling lamp | Relight when it goes dark |
+| note_lever | Lou Carter | masking tape by mode lever | Pull for boat, sub, wings |
+| note_extinguisher | Lou Carter | masking tape on extinguisher | Spray fires with this |
+| note_door | Lou Carter | masking tape by bus door | Check cards at this door |
+| note_crane | Lou Carter | masking tape on workshop crane | Use crane for heavy parts |
+
+### Object labels on look (two parts separated by `\n`, at most 3 words each)
+
+| id | who | when | line |
+|---|---|---|---|
+| about_cocoa | label | cocoa machine (`{state}`: ready, filling, broken) | Cocoa: {state}\nWarms kids, you |
+| about_extinguisher | label | extinguisher (`{state}`: full, empty) | Extinguisher: {state}\nPuts out fires |
+| about_blankets | label | blanket rack | Blankets: {n} left\nWarm cold kids |
+| about_box | label | Lost and Found box | Box: {n} inside\nHolds caught aliens |
+| about_lever | label | bus mode lever | Lever: ready\nFloats, dives, flies |
+| about_thermos | label | one-trip thermos | Thermos: ready\nGives you courage |
+| about_stove | label | workshop stove during break | Stove: warm\nGives you courage |
+
+### Courage change tags (cloth label beside sleeve, 1 or 2 words, no numbers)
+
+| id | who | when | line |
+|---|---|---|---|
+| why_dark | tag | standing in dark row | Dark row |
+| why_danger | tag | danger answered wrongly | Danger |
+| why_wrong_grab | tag | grabbed a real kid | Wrong grab |
+| why_sad_kids | tag | three kids gave up a wish | Sad kids |
+| why_storm | tag | caught inside storm | Storm |
+| why_cocoa | tag | drank hot cocoa | Hot cocoa |
+| why_friend | tag | friend pulled you up | Friend helped |
+| why_kid | tag | sat beside scared kid | Helped kid |
+| why_calm | tag | 45s with nobody unhappy | Calm bus |
+| why_box | tag | put alien in box | Alien boxed |
+| why_song | tag | sang bus song | Bus song |
+
+### Urgent list (right side with countdown ring, at most 3 words)
+
+| id | who | when | line |
+|---|---|---|---|
+| urg_kid_outside | urgent | kid waiting outside in storm | Kid outside |
+| urg_fire | urgent | cocoa machine on fire | Cocoa fire |
+| urg_friend_down | urgent | friend curled up at 0 courage | Friend curled up |
+| urg_kid_leaving | urgent | fed-up kid walking off bus | Kid leaving |
+| urg_alien_loose | urgent | caught alien hopping loose | Alien loose |
+| urg_leak | urgent | leak in boat or submarine | Water leak |
+
+### Ticket rating words, loss sentences, and break clock
+
+| id | who | when | line |
+|---|---|---|---|
+| ui_word_1 | ticket | trip rating: just made it | Close |
+| ui_word_2 | ticket | trip rating: solid trip | Good |
+| ui_word_3 | ticket | trip rating: strong trip | Great |
+| ui_word_4 | ticket | trip rating: could not be better | Perfect |
+| ui_lost_storm | screen | run ended by storm (<= 8 words) | The storm caught up and stopped the bus. |
+| ui_lost_courage | screen | run ended at 0 courage (<= 8 words) | You ran out of courage on the road. |
+| ui_break_clock | sign | over workshop gate, strangers only | Bus leaves in {n}s |
+
+### Crayon drawings and thank-yous after a trip (kid's words, at most 5 words, never a ranking)
+
+| id | who | when | line |
+|---|---|---|---|
+| thx_driver_1 | kid | crayon note: drove most (variant 1) | You steered around the puddles. |
+| thx_driver_2 | kid | crayon note: drove most (variant 2) | Thanks for the smooth ride. |
+| thx_blankets_1 | kid | crayon note: gave blankets (variant 1) | My ears got warm again. |
+| thx_blankets_2 | kid | crayon note: gave blankets (variant 2) | My toes stopped freezing. |
+| thx_cocoa_1 | kid | crayon note: poured cocoa (variant 1) | Your cocoa didn't spill once. |
+| thx_cocoa_2 | kid | crayon note: poured cocoa (variant 2) | I loved the hot cocoa. |
+| thx_catcher_1 | kid | crayon note: caught aliens (variant 1) | You got the sneaky one. |
+| thx_catcher_2 | kid | crayon note: caught aliens (variant 2) | You boxed the green one. |
+| thx_comfort_1 | kid | crayon note: sat beside scared kids (variant 1) | Thunder wasn't scary with you. |
+| thx_comfort_2 | kid | crayon note: sat beside scared kids (variant 2) | Thanks for sitting with me. |
+| thx_fixer_1 | kid | crayon note: cleared tree, mud, wheel (variant 1) | You fixed the bus fast. |
+| thx_fixer_2 | kid | crayon note: cleared tree, mud, wheel (variant 2) | You got us unstuck again. |
+| thx_rescuer_1 | kid | crayon note: fetched kid in rain (variant 1) | You came back for me. |
+| thx_rescuer_2 | kid | crayon note: fetched kid in rain (variant 2) | Good grab in the rain. |
+| thx_lamps_1 | kid | crayon note: relit lamps (variant 1) | You kept the lights on. |
+| thx_lamps_2 | kid | crayon note: relit lamps (variant 2) | Thanks for fixing the dark. |
+| thx_friend_1 | kid | crayon note: pulled friend up (variant 1) | You helped your friend up. |
+| thx_friend_2 | kid | crayon note: pulled friend up (variant 2) | You're a really good friend. |
+| thx_song_1 | kid | crayon note: led bus song (variant 1) | I liked your bus song. |
+| thx_song_2 | kid | crayon note: led bus song (variant 2) | Let's sing that song again. |
+| thx_passenger_1 | kid | crayon note: mostly sat (variant 1) | You kept that seat warm. |
+| thx_passenger_2 | kid | crayon note: mostly sat (variant 2) | You sat still all trip. |
+
+*(Lou's free gift lines `mch_gift_1`–`2` and break lines `mch_break_1`–`4` are in Part 7; aliens at the workshop card table `a_table_1`–`6` are in Part 5.)*
+
 ---
 
 ## 2. Names
@@ -241,12 +367,12 @@ Word rules used throughout:
 
 | id | who | when | line |
 |---|---|---|---|
-| chr_disp | dispatcher | old hound at the bus office radio | Marge Novak |
+| chr_disp | dispatcher | old bloodhound lady at dispatch, she/her, see people.md | Marge Novak |
 | chr_mech | mechanic | old tortoise running the workshop | Lou Carter |
 | chr_station | station worker | old beaver running Hillside Gas | June Patel |
 | chr_teacher | teacher | owl who teaches at Oak School (Story 3) | Mrs. Helen Park |
 | chr_mole | caretaker | old mole at Lantern House door | Albert Doyle |
-| chr_alien_story | alien | worst-disguise alien, crooked tape badge (Story 1) | Kevin |
+| chr_alien_story | alien | worst-disguise alien, crooked tape badge (Story 1) | Nikita |
 | chr_hare_story | hare kid | Lantern House hare from Rain Shelter (Story 2) | Ira |
 | chr_moth_story | moth kid | Lantern House moth from Rain Shelter (Story 2) | Tessa |
 | chr_fish_story | goldfish kid | Old Bakery kitchen kid who never saw dry land (Story 4) | Rory |
@@ -342,38 +468,38 @@ Word rules used throughout:
 | id | who | when | line |
 |---|---|---|---|
 | k_on_01 | kid | boarding the bus | Is the back seat taken? |
-| k_on_02 | kid | boarding the bus | Don't step on my bag, eggs inside. |
-| k_on_03 | kid | boarding the bus | Dad packed two spoons and no fork. |
+| k_on_02 | kid | boarding the bus | Watch my bag, my project's inside. |
+| k_on_03 | kid | boarding the bus | It's pouring out there. |
 | k_on_04 | kid | boarding the bus | I sat in glue during art. |
 | k_on_05 | kid | boarding the bus | Wait for me, wait for me! |
 | k_on_06 | kid | boarding the bus | Here's my card, don't bend it. |
-| k_on_07 | kid | boarding the bus | Today's my sister's half birthday. |
+| k_on_07 | kid | boarding the bus | Here's my card, I didn't lose it. |
 | k_on_08 | kid | boarding the bus | My backpack got stuck in the door. |
 
 ### Cold (8)
 
 | id | who | when | line |
 |---|---|---|---|
-| k_cold_01 | kid | cold, wants blanket | My ears feel like cold spoons. |
+| k_cold_01 | kid | cold, wants blanket | My ears are freezing. |
 | k_cold_02 | kid | cold, wants blanket | Brrr, can I get a blanket? |
 | k_cold_03 | kid | cold, wants blanket | My fingers won't bend right. |
 | k_cold_04 | kid | cold, wants blanket | Mom made me wear the thin coat. |
-| k_cold_05 | kid | cold, wants blanket | I'm freezing, my nose feels like ice. |
+| k_cold_05 | kid | cold, wants blanket | I'm freezing over here. |
 | k_cold_06 | kid | cold, wants blanket | Who left the back window cracked? |
 | k_cold_07 | kid | cold, wants blanket | My mittens are wet from the inside. |
-| k_cold_08 | kid | cold, wants blanket | My teeth are clicking by themselves. |
+| k_cold_08 | kid | cold, wants blanket | I can't stop shivering. |
 
 ### Tired or thirsty (8)
 
 | id | who | when | line |
 |---|---|---|---|
-| k_thirst_01 | kid | thirsty, wants cocoa | My tongue feels like a dry sponge. |
+| k_thirst_01 | kid | thirsty, wants cocoa | I'm really thirsty. |
 | k_thirst_02 | kid | tired, wants cocoa | We ran six laps, got any cocoa? |
 | k_thirst_03 | kid | thirsty, wants cocoa | Is the cocoa machine still warm? |
 | k_thirst_04 | kid | thirsty, wants cocoa | Got any cocoa? I finished my water. |
 | k_thirst_05 | kid | tired, wants cocoa | I can't keep my eyes open. |
 | k_thirst_06 | kid | thirsty, wants cocoa | Can I have cocoa without the foam? |
-| k_thirst_07 | kid | tired, wants cocoa | My knees stopped working after recess. |
+| k_thirst_07 | kid | tired, wants cocoa | I'm tired from gym class. |
 | k_thirst_08 | kid | thirsty, wants cocoa | I left my bottle on the bench. |
 
 ### Scared of thunder (8)
@@ -384,8 +510,8 @@ Word rules used throughout:
 | k_scare_02 | kid | thunder cracks | I only counted three seconds that time. |
 | k_scare_03 | kid | thunder cracks | Can you turn the small light on? |
 | k_scare_04 | kid | thunder cracks | Wait, wait, sit right here a second. |
-| k_scare_05 | kid | thunder cracks | Thunder made my teeth bump together. |
-| k_scare_06 | kid | thunder cracks | The sky turned the wrong green. |
+| k_scare_05 | kid | thunder cracks | That thunder was way too loud. |
+| k_scare_06 | kid | thunder cracks | The sky's getting really dark. |
 | k_scare_07 | kid | thunder cracks | Don't leave me by this window. |
 | k_scare_08 | kid | thunder cracks | Did lightning just hit our roof? |
 
@@ -393,11 +519,11 @@ Word rules used throughout:
 
 | id | who | when | line |
 |---|---|---|---|
-| k_sick_01 | kid | sharp turn, motion sick | Why does this road have seventeen bends? |
+| k_sick_01 | kid | sharp turn, motion sick | Slow down on the turns. |
 | k_sick_02 | kid | sharp turn, motion sick | My lunch is coming back up. |
 | k_sick_03 | kid | sharp turn, motion sick | The fence posts are making me dizzy. |
-| k_sick_04 | kid | sharp turn, motion sick | I shouldn't have eaten three pears. |
-| k_sick_05 | kid | sharp turn, motion sick | My head feels like a washing machine. |
+| k_sick_04 | kid | sharp turn, motion sick | My stomach really hurts. |
+| k_sick_05 | kid | sharp turn, motion sick | I feel really dizzy. |
 | k_sick_06 | kid | sharp turn, motion sick | You got a paper bag? Quick. |
 | k_sick_07 | kid | sharp turn, motion sick | Ugh, I'm going to be sick, bag! |
 | k_sick_08 | kid | sharp turn, motion sick | Tell the driver to go straight. |
@@ -427,8 +553,8 @@ Word rules used throughout:
 
 | id | who | when | line |
 |---|---|---|---|
-| k_chat_01 | kid | quiet road | My uncle owns four hundred bricks. |
-| k_chat_02 | kid | quiet road | Ants don't have knees, I think. |
+| k_chat_01 | kid | quiet road | Are we almost at my stop? |
+| k_chat_02 | kid | quiet road | I lost my eraser in math. |
 | k_chat_03 | kid | quiet road | How many stops till Cedar Lane? |
 | k_chat_04 | kid | quiet road | I forgot my spelling sheet at school. |
 | k_chat_05 | kid | quiet road | Hey, your raincoat has really big buttons. |
@@ -441,9 +567,9 @@ Word rules used throughout:
 | k_chat_12 | kid | quiet road | You drive way faster than the last bus. |
 | k_chat_13 | kid | quiet road | Wait, did we pass Oak School already? |
 | k_chat_14 | kid | quiet road | My mom says I talk too much. |
-| k_chat_15 | kid | quiet road | Our kitchen sink makes a frog noise. |
+| k_chat_15 | kid | quiet road | My shoes are still wet from recess. |
 | k_chat_16 | kid | quiet road | I'm seven and three quarters. |
-| k_chat_17 | kid | quiet road | My little brother sleeps in the laundry basket. |
+| k_chat_17 | kid | quiet road | We're skipping practice if it keeps raining. |
 | k_chat_18 | kid | quiet road | I traded my cheese for two grapes. |
 | k_chat_19 | kid | quiet road | Can you honk at that cow? |
 | k_chat_20 | kid | quiet road | My dad's truck makes that exact noise. |
@@ -454,10 +580,10 @@ Word rules used throughout:
 |---|---|---|---|
 | k_home_01 | kid | bus stops at their house | That's my dad on the porch. |
 | k_home_02 | kid | bus stops at their house | Wait, wait, my zipper's stuck. |
-| k_home_03 | kid | bus stops at their house | I smell onions, it's pie night. |
-| k_home_04 | kid | bus stops at their house | Hey, our gate's blue now. |
+| k_home_03 | kid | bus stops at their house | I'm starving, see you tomorrow. |
+| k_home_04 | kid | bus stops at their house | That's my house right there. |
 | k_home_05 | kid | bus stops at their house | Bye, don't lose my drawing. |
-| k_home_06 | kid | bus stops at their house | Careful, our left step still squeaks. |
+| k_home_06 | kid | bus stops at their house | Thanks for the ride. |
 | k_home_07 | kid | bus stops at their house | Mom's waving with a wooden spoon. |
 | k_home_08 | kid | bus stops at their house | See you next trip, save my seat. |
 
@@ -498,7 +624,7 @@ Word rules used throughout:
 | k_wat_05 | kid | bus floats across river, Trip 3 | Is the floor supposed to tilt? |
 | k_wat_06 | kid | bus floats across river, Trip 3 | My crayon rolled down the aisle. |
 | k_wat_07 | kid | bus floats across river, Trip 3 | Does the bus have a boat name? |
-| k_wat_08 | kid | bus floats across river, Trip 3 | Look, we're leaving a white tail. |
+| k_wat_08 | kid | bus floats across river, Trip 3 | Look at the splashes behind us. |
 
 ### First time under water (8)
 
@@ -651,34 +777,34 @@ Word rules used throughout:
 | a_door_04 | alien | holding fake card at door | Please take me to fourteen House Street. |
 | a_door_05 | alien | holding fake card at door | Yes, these are my standard two ears. |
 | a_door_06 | alien | holding fake card at door | My shoes match, both are for left. |
-| a_door_07 | alien | holding fake card at door | My mother baked me one warm bread. |
+| a_door_07 | alien | holding fake card at door | Hello, I am ready for home now. |
 | a_door_08 | alien | holding fake card at door | Today at school we sat on chairs. |
 | a_door_09 | alien | holding fake card at door | Do not mind the blinking photo. |
-| a_door_10 | alien | holding fake card at door | I keep my homework in my mouth. |
-| a_door_11 | alien | holding fake card at door | My stamp is facing the sky way. |
+| a_door_10 | alien | holding fake card at door | I have my backpack and my card. |
+| a_door_11 | alien | holding fake card at door | The school stamped my card this morning. |
 | a_door_12 | alien | holding fake card at door | Hello bus driver, I did all my homework. |
-| a_door_13 | alien | holding fake card at door | I live at the normal brown roof. |
+| a_door_13 | alien | holding fake card at door | I live in the house with doors. |
 | a_door_14 | alien | holding fake card at door | Let me on, I brought two shoes. |
-| a_door_15 | alien | holding fake card at door | My teacher gave me one whole chalk. |
+| a_door_15 | alien | holding fake card at door | My name is written on the paper. |
 
 ### Pretending on the bus (15)
 
 | id | who | when | line |
 |---|---|---|---|
-| a_bus_01 | alien | seated, trying to blend in | I ate three whole pencils at lunch. |
+| a_bus_01 | alien | seated, trying to blend in | I enjoy riding inside this yellow bus. |
 | a_bus_02 | alien | seated, trying to blend in | My favorite snack is warm salt. |
 | a_bus_03 | alien | seated, trying to blend in | How many toes go in one sock? |
 | a_bus_04 | alien | seated, trying to blend in | My favorite school class is sitting down. |
-| a_bus_05 | alien | drinking cocoa | I am drinking cocoa with my eye. |
+| a_bus_05 | alien | drinking cocoa | This hot brown water is very good. |
 | a_bus_06 | alien | seated, trying to blend in | Watch me do a normal yawn. |
-| a_bus_07 | alien | seated, trying to blend in | My knees bend in four ways. |
+| a_bus_07 | alien | seated, trying to blend in | My seat is the right height today. |
 | a_bus_08 | alien | talking to real kid | Do you want to trade half an onion? |
 | a_bus_09 | alien | disguised as fire extinguisher | I am a normal red metal tank. |
 | a_bus_10 | alien | copied kid next to it | There were always two of us. |
 | a_bus_11 | alien | blanket hovering above it | Blankets float when the wind blows. |
-| a_bus_12 | alien | seated, trying to blend in | My backpack is full of dry dirt. |
+| a_bus_12 | alien | seated, trying to blend in | Is it my stop yet? Never mind. |
 | a_bus_13 | alien | disguised as starfish in sub | I am a starfish, do not poke. |
-| a_bus_14 | alien | seated, trying to blend in | My mom says I am very dry. |
+| a_bus_14 | alien | seated, trying to blend in | School was fine. We did school things. |
 | a_bus_15 | alien | noticing driver's mirror | Why is the driver watching that glass? |
 
 ### When caught (10)
@@ -709,6 +835,17 @@ Word rules used throughout:
 | a_box_07 | alien | inside Lost and Found | Can you crack the lid an inch? |
 | a_box_08 | alien | inside Lost and Found | Tell the other green one to scoot. |
 
+### At the workshop card table during break (6)
+
+| id | who | when | line |
+|---|---|---|---|
+| a_table_1 | alien | playing cards at Lou's | I have four kings and a bus card. |
+| a_table_2 | alien | playing cards at Lou's | Is seven bigger than four? Good. |
+| a_table_3 | alien | playing cards at Lou's | Your turn. Put down a red one. |
+| a_table_4 | alien | drinking cocoa at Lou's | My cocoa stopped floating when I sat down. |
+| a_table_5 | alien | playing cards at Lou's | I won. I have all the cards now. |
+| a_table_6 | alien | playing cards at Lou's | Do not look at my cards, please. |
+
 ### Mistakes on fake bus cards (6)
 
 | id | who | when | line |
@@ -724,7 +861,7 @@ Word rules used throughout:
 
 ## 6. Radio (Marge Novak)
 
-Marge Novak (old hound at the bus office) has done dispatch too long. Her small ongoing thread: a pigeon moves into the bus office and appears at most four times (Trips 1, 6, 16, and 21), with something new happening each time, working standalone if a crew starts at Trip 6, 16, or 21. Her small disagreement with Lou Carter (the mechanic): Lou insists on warming the engine before leaving the workshop; Marge insists on rolling straight out before the storm gains on you.
+Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too long. Her small ongoing thread: a pigeon moves into the bus office and appears at most four times (Trips 1, 6, 16, and 21), with something new happening each time, working standalone if a crew starts at Trip 6, 16, or 21. Her small disagreement with Lou Carter (the mechanic): Lou insists on warming the engine before leaving the workshop; Marge insists on rolling straight out before the storm gains on you.
 
 ### Opening lines: Trips 1, 2, 3, 6, 11, 16, 21 (3 each)
 
@@ -735,10 +872,10 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | rad_t1_03 | Marge Novak | Trip 1 start (variant 3) | A pigeon just squeezed through my vent. Rain Shelter first. |
 | rad_t2_01 | Marge Novak | Trip 2 start (variant 1) | Puddles got deeper and the kids are grumpy today. |
 | rad_t2_02 | Marge Novak | Trip 2 start (variant 2) | Tell Lou to stop holding you for warm oil. |
-| rad_t2_03 | Marge Novak | Trip 2 start (variant 3) | Road's slick past Mill Bend while my radiator's clanking. |
+| rad_t2_03 | Marge Novak | Trip 2 start (variant 3) | Road's slick past Mill Bend today. |
 | rad_t3_01 | Marge Novak | Trip 3 start (variant 1) | River took the bridge, so you're floating across today. |
 | rad_t3_02 | Marge Novak | Trip 3 start (variant 2) | Thirty seconds on water where the bridge used to be. |
-| rad_t3_03 | Marge Novak | Trip 3 start (variant 3) | Float lever's live, and my roof leak hit the ledger. |
+| rad_t3_03 | Marge Novak | Trip 3 start (variant 3) | Float lever's live. Pull it at the river. |
 | rad_t6_01 | Marge Novak | Trip 6 start (variant 1) | Streets went under, so drop kids at upstairs windows. |
 | rad_t6_02 | Marge Novak | Trip 6 start (variant 2) | Keep corks handy down in the flooded streets. |
 | rad_t6_03 | Marge Novak | Trip 6 start (variant 3) | Town's flooded and a pigeon built a nest behind my kettle. |
@@ -854,7 +991,7 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | rad_item_miss | Marge Novak | costume kid stole something | Hey, something's missing off your wall since pickup. |
 | brk_tyr_r1 | Marge Novak | flat tire (sign only) | Hear that thumping? Your bus is leaning hard. |
 | brk_lek_r1 | Marge Novak | boat leaks (sign only) | Water's coming through your floorboards down there. |
-| brk_bol_r1 | Marge Novak | engine boils (sign only) | Dashboard kettle's singing and steam's on your glass. |
+| brk_bol_r1 | Marge Novak | engine boils (sign only) | Steam's pouring off your hood right now. |
 | brk_dor_r1 | Marge Novak | door jams (sign only) | That door's squealing and stuck half open. |
 | brk_lmp_r1 | Marge Novak | headlamps out (sign only) | Your headlamps just flickered out on my chart. |
 
@@ -877,7 +1014,7 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | mch_hi_04 | Lou Carter | bus drives into workshop | Pull up by the crane if you're buying anything heavy. |
 | mch_hi_05 | Lou Carter | bus drives into workshop | Don't bump my tomato tin, it grew a green lump. |
 | mch_hi_06 | Lou Carter | bus drives into workshop | Small shelf's stocked for next trip if you need supplies. |
-| mch_hi_07 | Lou Carter | bus drives into workshop | Hinges held, and chalk's out to test any part. |
+| mch_hi_07 | Lou Carter | bus drives into workshop | Chalk's out if you want to test a part. |
 | mch_hi_08 | Lou Carter | bus drives into workshop | How'd you burn the coffee on a four-minute drive? |
 | mch_hi_09 | Lou Carter | bus drives into workshop | Sit in the bus when you're done, and warm the motor. |
 | mch_hi_10 | Lou Carter | bus drives into workshop | That new sheet comes off next stage. |
@@ -910,7 +1047,7 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | mch_no_02 | Lou Carter | crew sits to leave without buying | At least warm the oil thirty seconds before you leave. |
 | mch_no_03 | Lou Carter | crew sits to leave without buying | Tell Marge I said stop rushing you out cold. |
 | mch_no_04 | Lou Carter | crew sits to leave without buying | Don't clip my tomato tin on your way out. |
-| mch_no_05 | Lou Carter | crew sits to leave without buying | More hook space till your bumper falls off. |
+| mch_no_05 | Lou Carter | crew sits to leave without buying | More room on my wall till next trip. |
 
 ### Cannot afford a part (4)
 
@@ -939,6 +1076,22 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | brk_bol_m1 | Lou Carter | returned after cooling engine | Engine boiled over again? Good thing you cooled it down. |
 | brk_dor_m1 | Lou Carter | returned after freeing door | Door's straight again so I'll oil the track tonight. |
 | brk_lmp_m1 | Lou Carter | returned after bulb swap | Clean bulb swap. Try keeping both lit this time. |
+
+### Free gifts after Trip 1 and Trip 2 (2)
+
+| id | who | when | line |
+|---|---|---|---|
+| mch_gift_1 | Lou Carter | after Trip 1, bolts brighter lamp on free | I've bolted on a brighter lamp for free before it gets dark. |
+| mch_gift_2 | Lou Carter | after Trip 2, bolts second mug holder on free | That second mug holder's free since you'll need more cocoa. |
+
+### During the break at Lou's (4)
+
+| id | who | when | line |
+|---|---|---|---|
+| mch_break_1 | Lou Carter | crew resting at Lou's | Rest by the stove while the cocoa pot's filling. |
+| mch_break_2 | Lou Carter | crew resting at Lou's | No rush, the storm can't get past my gate. |
+| mch_break_3 | Lou Carter | crew resting at Lou's | I'll swap the blown lamps while you warm up. |
+| mch_break_4 | Lou Carter | crew resting at Lou's | You'll hear the kettle when the bus is ready. |
 
 ---
 
@@ -1226,33 +1379,33 @@ Every danger from `dangers.md` with an improved name where helpful, 2 radio hint
 
 Each story runs five steps across trips, saved across runs. Missing a step simply brings it back on a later trip.
 
-### Story 1: Kevin, the alien with the worst disguise (5 steps)
+### Story 1: Nikita, the alien with the worst disguise (5 steps)
 
-**Arc:** On some trips, Kevin shows up in a worse disguise with a crooked tape badge reading `KEVIN`. Crew can grab him or let him ride. The turn on step 4: he arrives in the rain with no disguise at all to return Mina's dropped lunchbox and boot, then climbs into Lost and Found on his own.
+**Arc:** On some trips, Nikita shows up in a worse disguise with a crooked tape badge reading `NIKITA`. Crew can grab him or let him ride. The turn on step 4: he arrives in the rain with no disguise at all to return Mina's dropped lunchbox and boot, then climbs into Lost and Found on his own.
 
 **Steps:**
-1. **Step 1 (an early trip, Oak School):** Kevin stands in line wearing two rubber boots on his head like ears. His card is drawn in crayon. Crew grabs him for the box, or lets him ride (he sits upright copying how real kids sit).
-2. **Step 2 (a later trip, Oak School):** Kevin wears a raincoat taped from yellow shopping bags and a cardboard cap, holding a paper steering wheel. He tries to check the card of the kid behind him. Crew grabs him or lets him sit behind the driver.
-3. **Step 3 (a later trip, Oak School):** Kevin waddles up disguised as a stack of three lunchboxes with two paper eyes taped to the top lid. Crew grabs him or lets him ride.
-4. **Step 4 (a later trip, roadside stop, the turn):** Kevin stands alone in the rain with no disguise, holding Mina's dropped lunchbox and left boot. Crew opens the door. He sets both neatly on the front step, walks past the seats, climbs into the Lost and Found box himself, and pulls the lid halfway shut.
-5. **Step 5 (a later trip, unspoken ending):** When Kevin rides again or peeks out of the box, he straightens his cardboard driver cap and gives the driver one crisp salute. No speech.
+1. **Step 1 (an early trip, Oak School):** Nikita stands in line wearing two rubber boots on his head like ears. His card is drawn in crayon. Crew grabs him for the box, or lets him ride (he sits upright copying how real kids sit).
+2. **Step 2 (a later trip, Oak School):** Nikita wears a raincoat taped from yellow shopping bags and a cardboard cap, holding a paper steering wheel. He tries to check the card of the kid behind him. Crew grabs him or lets him sit behind the driver.
+3. **Step 3 (a later trip, Oak School):** Nikita waddles up disguised as a stack of three lunchboxes with two paper eyes taped to the top lid. Crew grabs him or lets him ride.
+4. **Step 4 (a later trip, roadside stop, the turn):** Nikita stands alone in the rain with no disguise, holding Mina's dropped lunchbox and left boot. Crew opens the door. He sets both neatly on the front step, walks past the seats, climbs into the Lost and Found box himself, and pulls the lid halfway shut.
+5. **Step 5 (a later trip, unspoken ending):** When Nikita rides again or peeks out of the box, he straightens his cardboard driver cap and gives the driver one crisp salute. No speech.
 
-**What stays in the bus:** Kevin's cardboard driver cap hangs on the hook beside the steering wheel. Photo on the wall: Kevin in his shopping-bag raincoat checking a duckling's card.
+**What stays in the bus:** Nikita's cardboard driver cap hangs on the hook beside the steering wheel. Photo on the wall: Nikita in his shopping-bag raincoat checking a duckling's card.
 
 | id | who | when | line |
 |---|---|---|---|
-| st1_01 | Kevin | step 1, boots on head at door | Hello, I am Kevin. Big ears today. |
-| st1_02 | Kevin | step 1, if let on | Look, I sit very still like furniture. |
-| st1_03 | Kevin | step 1, if grabbed | Wait, my left ear boot slipped! |
-| st1_04 | Kevin | step 2, shopping-bag coat at door | Move along, I am second driver Kevin. |
-| st1_05 | Kevin | step 2, checking a kid's card | Card looks fine. Go sit in back. |
-| st1_06 | Kevin | step 2, if grabbed | You cannot box a fellow driver! |
-| st1_07 | Kevin | step 3, stack of lunchboxes at door | Beep. Just three normal lunchboxes boarding. |
-| st1_08 | Kevin | step 3, if let on | Do not open me, only apples inside. |
-| st1_09 | Kevin | step 3, if grabbed | Fine, I was mostly empty anyway. |
-| st1_10 | Kevin | step 4, rain, no disguise, holding boot | Small spiky one dropped these back there. |
-| st1_11 | Kevin | step 4, setting lunchbox on step | I did not eat the pear inside. |
-| st1_12 | Kevin | step 4, climbing into Lost and Found | I know where the box is now. |
+| st1_01 | Nikita | step 1, boots on head at door | Hello, I am Nikita. Big ears today. |
+| st1_02 | Nikita | step 1, if let on | Look, I sit very still like furniture. |
+| st1_03 | Nikita | step 1, if grabbed | Wait, my left ear boot slipped! |
+| st1_04 | Nikita | step 2, shopping-bag coat at door | Move along, I am second driver Nikita. |
+| st1_05 | Nikita | step 2, checking a kid's card | Card looks fine. Go sit in back. |
+| st1_06 | Nikita | step 2, if grabbed | You cannot box a fellow driver! |
+| st1_07 | Nikita | step 3, stack of lunchboxes at door | Beep. Just three normal lunchboxes boarding. |
+| st1_08 | Nikita | step 3, if let on | Do not open me, only apples inside. |
+| st1_09 | Nikita | step 3, if grabbed | Fine, I was mostly empty anyway. |
+| st1_10 | Nikita | step 4, rain, no disguise, holding boot | Small spiky one dropped these back there. |
+| st1_11 | Nikita | step 4, setting lunchbox on step | I did not eat the pear inside. |
+| st1_12 | Nikita | step 4, climbing into Lost and Found | I know where the box is now. |
 
 ---
 
@@ -1344,7 +1497,7 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 ### Sequence
 
 1. **The discovery (first time a crew reaches Trip 20):** Near the end of Trip 20, while the storm lifts houses into the air and shifts the water, Marge calls over the radio (`t20_rad_01`, `t20_rad_02`). Caught in the storm ahead lies a small, crooked yellow school bus with no wheels and soft green seats.
-2. **The box opens:** The Lost and Found lid lifts from the inside. Every alien the crew caught hops out, plus Kevin in his cardboard cap giving one neat salute. They crowd the windscreen staring at their broken bus. One small alien holds up a crumpled drawing of a flying bus.
+2. **The box opens:** The Lost and Found lid lifts from the inside. Every alien the crew caught hops out, plus Nikita in his cardboard cap giving one neat salute. They crowd the windscreen staring at their broken bus. One small alien holds up a crumpled drawing of a flying bus.
 3. **The choice:** Two levers drop from the overhead rail above the windscreen. With more than one player, everybody must hold the same lever together for 3 seconds. No menu appears.
 4. **Choice A, Send them home:** The crew hooks the winch to the little bus. Both buses rev into the wind. Short green wings unfold from the alien bus, it lifts out of the storm, flashes its headlights twice, and rises through the clouds.
 5. **Choice B, Let them stay:** The bus door opens. The crew stamps real paper bus cards and hands one to each alien. They climb into the regular seats, buckle up, and press their new cards proudly against the glass. From then on, they ride on later trips as proper passengers with real stops.
@@ -1426,6 +1579,6 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 | k_fld_01 | Look, a carp lives in our mailbox. | Hey, a perch is using our swing. | There's seaweed on our front steps. |
 | fam_fsh_01 | Come in, the sink makes nice bubbles. | In you swim, we hung shells on the hooks. | Nice kitchen, the oven keeps our seaweed warm. |
 | a_door_01 | Hello driver, I am seven years. | Good day, I am one standard child. | Hello, I would like one normal seat. |
-| a_bus_01 | I ate three whole pencils at lunch. | Yes, I am enjoying this dry bus. | Sitting upright is my favorite hobby. |
+| a_bus_01 | I enjoy riding inside this yellow bus. | Yes, I am enjoying this dry bus. | Sitting upright is my favorite hobby. |
 | st4_07 | Oh. Land goes up. | Wait, why's land swimming away? | Oh. Dry things float. |
 | t20_rad_next | Good call, crew. Trip twenty-one starts right now. | Well handled, crew. Roll straight into Trip twenty-one. | Nice work, crew. Kettle can wait, Trip twenty-one's up. |
