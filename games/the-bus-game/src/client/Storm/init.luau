@@ -216,6 +216,10 @@ function Storm.strike(self: any, at: Vector3?)
 		local s = if rng:NextNumber() < 0.5 then -1 else 1
 		p = v3(s * rng:NextNumber(70, 190), -4, -rng:NextNumber(150, 330))
 	end
+	if self.hot then
+		-- the last one was not finished yet: without this it would stand in the sky for good
+		self.hot.part.CFrame = AWAY
+	end
 	b.part.CFrame = cf(p :: Vector3) * ang(0, rng:NextNumber(-0.6, 0.6), 0) * b.off
 	b.age = 0
 	self.hot = b
@@ -645,6 +649,14 @@ function Storm.step(self: any, dt: number)
 					shape = "drop",
 				})
 			end
+		end
+	elseif self.covered then
+		-- the trip ended under the roof: light and rain come back
+		self.covered, self.shade, self.dim, self.dimmed = false, 0, 0, 0
+		Look.dark(0)
+		local weather = kit.road.weather
+		if weather and weather.cover then
+			(weather :: any):cover(false)
 		end
 	end
 	self.hush = hush

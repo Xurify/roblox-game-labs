@@ -1,6 +1,6 @@
 # Decisions: trouble, dangers and storm
 
-A whole first trip (tree, storm wave with bridge, back to the workshop) was played by the test player on 2026-12-24 with exit code 0 and no script error. "Measured by us" means: seen in a picture or a log line of the hidden test Studio on 2026-12-24, at about 7 to 15 frames a second. Nobody has played it yet, no sound of this part exists yet, and the frame rate was not measured.
+Real trips by the test player on 2026-12-24: trip 1 (tree, storm wave with bridge, back to the workshop) to its end, with exit code 0 and no script error. Trip 2 (mud, Hitchhiker, wave) ended when the driver lost courage in the wave, trip 4 (mud) ended when the storm caught the bus, both without a script error. The Tapper, the fire and breaking out of the storm have only run in the demo scenes. "Measured by us" means: seen in a picture or a log line of the hidden test Studio on that day, at about 7 to 15 frames a second. No person has played it yet, no sound of this part exists yet, and the frame rate on a normal computer was not measured.
 
 ## How it works
 
@@ -35,7 +35,7 @@ Hitchhiker and Tapper take the figures of `Folk`. When one is tipped over or han
 | Toward its two ends the storm front gets lower and stays behind | At the side windows one saw where the rain was cut off | seen in a trip, the repair not looked at from the side | |
 | The code of the storm takes 0.13 to 0.39 ms a frame, worst 4.4 | The budget is 0.5 | measured by us in the demo at 15 frames a second, code only, not the drawing | the slow frames while things are carved are longer |
 | In the wave the front stays open | The strip of evening ahead is where everybody wants to go, and it shows the bridge | design | less dark than a closed sky |
-| Caught: the same six pieces close to a ring that turns, with a slow blue glow in the cloud | No new things in memory at the worst moment. Without the glow the side windows were just black | caught and lost in a real trip; the glow seen in the demo only | |
+| Caught: the same six pieces close to a ring that turns, with a slow blue glow in the cloud | No new things in memory at the worst moment. Without the glow the side windows were just black | caught and lost in a real trip; the glow and breaking out seen in the demo only | |
 | Once in every catch a face looks out of the cloud for three quarters of a second, to the left of the mirror | One player sees it, the others do not believe it | design; its picture seen in the demo on a phone screen | nobody may notice |
 | Kids at the kerb stand on an island of lamp light | You must see them early enough to steer | seen in a trip | |
 | The bridge: no rain, no wind, drops from the beams, behind it evening | Silence is the reward | measured by us in pictures | |
