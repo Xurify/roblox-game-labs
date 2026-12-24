@@ -21,7 +21,7 @@ CUT = {
     "fox-cold": ("cutB/want_cold_fox", 1000), "hedgehog-thirsty": ("cutB/want_thirsty_hedgehog", 1000),
     "duck-scared": ("cutB/want_scared_duckling", 1000), "fight": ("cutB/want_fight_1", 1100), "hedgehog": ("cutB/kid_hedgehog", 900),
     "mum-hare": ("cutE/grown_hare1", 1300), "fake": ("cutE/fake_stand", 1500), "fake-wave": ("cutE/fake_wave", 1500), "fake-ext": ("cutE/fake_ext2", 900),
-    "caught": ("cutN/caught_side", 1500), "box": ("cutC2/in_box", 1000), "pullup": ("cutM/pullup_3", 1500, True),
+    "caught": ("cutN/caught_side", 1500), "box": ("cutW/in_box", 1100), "pullup": ("cutM/pullup_3", 1500, True),
     "tree": ("cutT2/tree2_bus", 2200), "mud": ("cutN/mud1_front", 1700), "tyre": ("cutP/tyre_b14", 1700), "boil": ("cutP/boil_b26", 1700),
     "petrol": ("cutQ/petrol_pump", 1700), "house": ("cutQ/house_hares", 2600), "carry": ("cutR/carry_1", 1500),
     "lou": ("cutE/big_tortoise", 1500), "marge": ("cutE/big_marge", 1500), "boss": ("cutE/big_heron", 1700), "nikita": ("cutE/nikita_2", 1300),
@@ -78,10 +78,13 @@ if not only or "mirror" in only:
     w, h = 1500, 560
     im = cv2.warpPerspective(im, cv2.getPerspectiveTransform(glass, np.float32([[0, 0], [w, 0], [w, h], [0, h]])), (w, h), flags=cv2.INTER_CUBIC)
     cv2.imwrite(os.path.join(OUT, "mirror.webp"), im, [cv2.IMWRITE_WEBP_QUALITY, 88])
-if not only or "bus-shape" in only:
-    # the shape alone, for what is not in the game yet
-    im = Image.open(os.path.join(OUT, "bus-side.webp")).convert("RGBA")
-    a = np.array(im.getchannel("A"))
-    round_, _ = cv2.findContours((a > 128).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    a = cv2.GaussianBlur(cv2.drawContours(np.zeros_like(a), round_, -1, 255, -1), (0, 0), 1)
-    Image.merge("RGBA", (*Image.new("RGB", im.size, "#1b4796").split(), Image.fromarray(a))).save(os.path.join(OUT, "bus-shape.webp"), quality=80)
+if not only or "bus-deep" in only:
+    # what is not in the game yet: the bus as a shape in deep water, only its lamps are bright
+    a = np.array(Image.open(os.path.join(OUT, "bus-front.webp")).convert("RGBA")).astype(np.float32)
+    light = a[..., :3].mean(axis=2, keepdims=True) / 255
+    h, w = a.shape[:2]
+    y, x = np.mgrid[:h, :w] / np.array([h, w])[:, None, None]
+    lamp = np.maximum(*(np.clip((0.085 - np.hypot(x - c, (y - 0.807) * h / w)) / 0.012, 0, 1) for c in (0.234, 0.757)))[..., None]
+    deep = np.array([13, 44, 104]) + light * np.array([26, 74, 128])
+    a[..., :3] = deep * (1 - lamp) + a[..., :3] * lamp
+    Image.fromarray(a.astype(np.uint8)).save(os.path.join(OUT, "bus-deep.webp"), quality=86, method=5)

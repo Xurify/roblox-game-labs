@@ -31,18 +31,18 @@ section { position: relative; overflow: hidden; }
 
 /* the game in one sentence */
 .do { background: var(--yellow); padding-top: 5vw; }
-.do p { display: flex; align-items: center; gap: 3vw; padding-left: 5vw; height: 15vw; font-size: 9vw; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
-.do img { width: 33vw; }
+.do p { display: flex; align-items: center; gap: 2.6vw; padding-left: 5vw; height: 15vw; font-size: 7.6vw; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
+.do img { width: 25.5vw; }
 .do p + p img { width: auto; height: 17vw; }
 .do .more { margin-left: -3vw; }
-.do p + p + p img { height: 20vw; }
-.do .last { background: var(--slate); color: var(--cream); height: 17vw; margin-top: 2.4vw; }
+.do p + p + p img { height: 21vw; margin: 0 0 -2vw 3vw; }
+.do .last { background: var(--slate); color: var(--cream); height: 17vw; margin-top: 3.4vw; }
 
 /* crew */
 .crew { background: var(--teal); color: var(--cream); padding-top: 5vw; }
 .crew h2 { text-align: center; }
 .crew ul { display: flex; align-items: flex-end; margin-top: 2vw; background: linear-gradient(transparent calc(100% - 9.6vw), #0a7f86 0); }
-.crew li { flex: 1; }
+.crew li { flex: 1; min-width: 0; }
 .crew img { height: 35vw; position: relative; left: 50%; transform: translateX(-50%); }
 .crew .goose img { height: 37vw; } .crew .toad img { height: 31.5vw; }
 .crew b { display: block; text-align: center; font-size: 4.6vw; line-height: 1; padding: 1.4vw 0 2.4vw; }
@@ -54,10 +54,10 @@ section { position: relative; overflow: hidden; }
 .wish li { flex: 1; position: relative; height: 54vw; overflow: hidden; }
 .wish .fight { flex: 1.42; }
 .wish .cold { background: #2c8ff0; } .wish .thirsty { background: #ef4b5a; } .wish .scared { background: var(--violet); } .wish .fight { background: #12936a; }
-.wish .kid { position: absolute; height: 30vw; left: 50%; transform: translateX(-50%); bottom: 8.4vw; }
+.wish .kid { position: absolute; height: 29vw; left: 50%; transform: translateX(-50%); bottom: 8.4vw; }
 .wish .patch { position: absolute; width: 11.4vw; left: 50%; transform: translateX(-50%); top: 2.4vw; }
-.wish .fight .kid { height: 28vw; }
-.wish b { position: absolute; left: 0; right: 0; bottom: 2.4vw; text-align: center; font-size: 2.85vw; line-height: 1.05; }
+.wish .fight .kid { height: 27vw; }
+.wish b { position: absolute; left: 0; right: 0; bottom: 2.4vw; text-align: center; font-size: 2.7vw; line-height: 1.05; }
 
 /* fakes */
 .fake { background: var(--night); color: var(--cream); height: 72vw; padding: 5.4vw 0 0 5vw; }
@@ -66,7 +66,7 @@ section { position: relative; overflow: hidden; }
 .fake .big { position: absolute; height: 68vw; right: 0; top: 2.4vw; }
 .fake figure { position: absolute; bottom: 3.4vw; }
 .fake figure img { display: inline-block; height: 21vw; }
-.fake .copy { left: 5vw; } .fake .thing { left: 37vw; }
+.fake .copy { left: 5vw; } .fake .thing { left: 33vw; }
 .fake .copy img + img { margin-left: -1vw; }
 .fake figcaption { font-size: 2.6vw; line-height: 1.1; margin-top: 1vw; }
 
@@ -101,7 +101,7 @@ section { position: relative; overflow: hidden; }
 .trouble .tree figcaption { left: 5vw; }
 .trouble .tyre { background: #e0355f; } .trouble .tyre img { width: 50.2vw; left: 0; top: 0; }
 .trouble .boil { background: #2456c9; } .trouble .boil img { height: 37.5vw; left: 2vw; top: 2vw; }
-.trouble .mud { background: #8c5bd9; } .trouble .mud img { width: 62vw; right: -6vw; bottom: 0; }
+.trouble .mud { background: #8c5bd9; } .trouble .mud img { width: 82vw; right: -16vw; bottom: -5vw; }
 .trouble .petrol { background: #0b7f70; } .trouble .petrol img { height: 38.6vw; left: 0; bottom: 0; }
 .trouble .mud figcaption, .trouble .petrol figcaption { bottom: auto; top: 2vw; }
 
@@ -131,26 +131,26 @@ section { position: relative; overflow: hidden; }
 /* land, water, under water */
 .world > div { position: relative; height: 46vw; overflow: hidden; }
 .world h2, .world p, .world img { position: absolute; }
-.world h2 { top: 5vw; font-size: 14vw; } .world p { top: 19vw; font-size: 3.4vw; }
+.world h2 { top: 5vw; font-size: 12.6vw; } .world p { top: 17.6vw; font-size: 3.4vw; }
 .world h2, .world p { left: 5vw; }
 .world .land { background: linear-gradient(var(--yellow) 78%, #4b4a63 0); }
 .world .land h2, .world .land p { left: 69vw; }
 .world .land img { width: 66vw; left: 1vw; bottom: 3vw; }
 .world .water { background: #37b1f2; color: var(--cream); }
-.world .water img { width: 66vw; right: 1vw; bottom: 2.4vw; }
+.world .water img { width: 62vw; right: 2vw; bottom: 1.6vw; }
 .world .water::after { content: ""; position: absolute; inset: auto 0 0; height: 6.4vw; background: #1a7fce; }
 .world .deep { background: #0b2c6b; color: var(--cream); }
 .world .deep h2, .world .deep p { left: 69vw; }
-.world .deep img { width: 60vw; left: 4vw; bottom: 9vw; }
+.world .deep img { width: 54vw; left: 8vw; bottom: 3vw; }
 
 /* grown-ups */
 .people { background: #b79bff; padding-top: 5vw; }
-.people h2 { text-align: center; }
+.people h2 { text-align: center; font-size: 10.6vw; }
 .people ul { display: flex; align-items: flex-end; margin-top: 2vw; }
 .people li { flex: 1; text-align: center; }
 .people img { height: 48vw; margin: 0 auto; }
 .people .marge img { height: 42vw; } .people .nikita img { height: 34vw; }
-.people div { background: var(--ink); color: var(--cream); height: 17vw; padding: 2vw 3vw 0; }
+.people div { text-wrap: balance; background: var(--ink); color: var(--cream); height: 17vw; padding: 2vw 3vw 0; }
 .people b { display: block; font-size: 5vw; line-height: 1; margin-bottom: 0.8vw; }
 
 /* together */
@@ -162,27 +162,29 @@ section { position: relative; overflow: hidden; }
 .together > p { background: var(--ink); color: var(--cream); padding: 2.4vw; font-size: 3.4vw; }
 
 /* again */
-.end { background: var(--coral); color: var(--cream); height: 64vw; padding-top: 5vw; text-align: center; }
+.end { background: var(--coral); color: var(--cream); height: 66vw; padding-top: 5vw; text-align: center; }
 .end p { margin-top: 1.6vw; }
-.end img { position: absolute; width: 60vw; left: 20vw; bottom: -3vw; }
+.end img { position: absolute; width: 68vw; left: 16vw; bottom: 1.6vw; }
 
 @media (max-width: 720px) {
   :root { --big: 18.5vw; --line: 6.4vw; }
 
   .hero { height: 196vw; }
-  .hero h1 { font-size: 30vw; line-height: 0.86; white-space: normal; padding: 6vw 0 0 5vw; text-align: left; }
+  .hero h1 { font-size: 27.5vw; line-height: 0.86; white-space: normal; text-wrap: wrap; padding: 6vw 0 0 5vw; text-align: left; }
   .hero p { position: static; margin: 4vw 0 0 5.6vw; font-size: 8.4vw; }
-  .hero .bus { width: 128vw; right: -2vw; bottom: 38vw; }
-  .hero .p1 { height: 74vw; left: -3vw; bottom: -4vw; }
-  .hero .p2 { height: 60vw; left: 29vw; bottom: -5vw; }
-  .hero .p3 { height: 69vw; left: 66vw; bottom: -5vw; }
+  .hero .bus { width: 128vw; right: -2vw; bottom: 46vw; }
+  .hero .p1 { height: 66vw; left: -1vw; bottom: -5vw; }
+  .hero .p2 { height: 53vw; left: 32vw; bottom: -5vw; }
+  .hero .p3 { height: 60vw; left: 70vw; bottom: -5vw; }
 
   .do { padding-top: 9vw; }
   .do p { display: block; height: auto; padding: 0 5vw 9vw; font-size: 14.5vw; line-height: 0.98; white-space: normal; text-wrap: balance; }
   .do span { display: block; }
   .do img { width: 90vw; margin-top: 4vw; }
   .do p + p img { display: inline-block; height: 43vw; }
-  .do p + p + p img { height: 60vw; }
+  .do p + p + p { display: flex; }
+  .do p + p + p img { height: 60vw; margin: -16vw 0 0; }
+  .do p.last { display: block; }
   .do .more { margin-left: -4vw; }
   .do .last { height: auto; padding: 10vw 5vw; margin: 0; }
 
@@ -194,7 +196,7 @@ section { position: relative; overflow: hidden; }
   .crew li:nth-child(n + 4) img { height: 78vw; }
   .crew b { font-size: 8.4vw; padding: 2.4vw 0 3.6vw; }
 
-  .wish h2 { padding: 10vw 4vw 9vw; }
+  .wish h2 { padding: 10vw 2vw 9vw; font-size: 14.8vw; }
   .wish ul { flex-wrap: wrap; }
   .wish li, .wish .fight { flex: 0 0 50%; height: 104vw; }
   .wish .patch { width: 26vw; top: 5vw; }
@@ -245,10 +247,10 @@ section { position: relative; overflow: hidden; }
   .storm div { top: 9vw; width: 90vw; }
   .storm p { width: auto; margin-top: 4vw; }
 
-  .home { height: 212vw; padding-top: 10vw; }
+  .home { height: 200vw; padding-top: 10vw; }
   .home h2 { width: auto; }
   .home p { width: 88vw; margin-top: 4vw; }
-  .home .house { width: 190vw; left: -46vw; bottom: 8vw; }
+  .home .house { width: 180vw; left: -46vw; bottom: -10vw; }
   .home .carry { height: 78vw; left: 1vw; }
   .home .mum { height: 82vw; right: 2vw; }
 
@@ -262,14 +264,15 @@ section { position: relative; overflow: hidden; }
   .shop li b { font-size: 7.2vw; margin-top: 2vw; white-space: normal; text-wrap: balance; }
   .shop li i { font-size: 5.6vw; }
 
-  .world > div { height: 108vw; }
+  .world > div { height: 116vw; }
   .world h2, .world .land h2, .world .deep h2 { left: 5vw; top: 7vw; font-size: 27vw; }
   .world p, .world .land p, .world .deep p { left: 5.6vw; top: 33vw; font-size: 7.4vw; }
   .world .land img, .world .water img { width: 100vw; left: 0; right: auto; bottom: 5vw; }
   .world .water::after { height: 12vw; }
-  .world .deep img { width: 90vw; left: 5vw; bottom: 14vw; }
+  .world .deep img { width: 88vw; left: 6vw; bottom: 6vw; }
 
   .people { padding-top: 10vw; }
+  .people h2 { font-size: 18.5vw; margin-bottom: 4vw; }
   .people ul { display: block; }
   .people li + li { padding-top: 9vw; }
   .people img, .people .marge img, .people .nikita img { height: 112vw; }
@@ -287,5 +290,5 @@ section { position: relative; overflow: hidden; }
 
   .end { height: 150vw; padding: 10vw 5vw 0; }
   .end p { margin-top: 4vw; }
-  .end img { width: 112vw; left: -6vw; bottom: -4vw; }
+  .end img { width: 104vw; left: -2vw; bottom: 5vw; }
 }

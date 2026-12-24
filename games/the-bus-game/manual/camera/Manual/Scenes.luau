@@ -214,6 +214,11 @@ return function(SHOW, S)
 		s.wait(4)
 		scene("wave_a", v3(-22, 5, -62), v3(4, 10, 20), 58)
 		scene("wave_b", v3(30, 6, -58), v3(-2, 10, 20), 58)
+		scene("wave_c", v3(24, 3.4, -46), v3(8, 13, 10), 58)
+		scene("wave_d", v3(-20, 3.4, -46), v3(8, 13, 10), 58)
+		scene("wave_e", v3(20, 3, -42), v3(6, 14, 10), 62)
+		scene("wave_f", v3(24, 3.4, -52), v3(0, 14, 0), 40, 0.6, true)
+		scene("wave_g", v3(26, 4, -62), v3(0, 17, 0), 40, 0.6, true)
 		S.wipe()
 	end
 

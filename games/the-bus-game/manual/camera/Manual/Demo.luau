@@ -75,12 +75,12 @@ local function cut(name, from, to, lens, tall, wait_, rows)
 	nod = 0
 	freeze(false)
 end
-local function scene(name, from, to, lens, wait_)
-	eye, goal, fov, roll = from, to, lens or 60, false
+local function scene(name, from, to, lens, wait_, tall)
+	eye, goal, fov, roll = from, to, lens or 60, tall or false
 	wall.CFrame = cf(0, -5000, 0)
 	task.wait(wait_ or 0.6)
 	freeze(true)
-	kit.shot(name .. "__s")
+	kit.shot(name .. (if tall then "__st" else "__s"))
 	freeze(false)
 end
 Demo.cut, Demo.scene = cut, scene
@@ -303,7 +303,9 @@ end
 function SHOW.caught()
 	-- in somebody's hands
 	local c = crew("badger", face(0.25))
+	c:carry("alien")
 	local x = kid("alien", 1, face(0), { home = "fam_09" })
+	task.wait(0.4)
 	x:carried(function()
 		return c:hand() * CFrame.new(0, -1.1, 0)
 	end)
