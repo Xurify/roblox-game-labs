@@ -712,7 +712,6 @@ function Bus.step(self: Bus, dt: number)
 		end
 		move(self.inside.bell.part, self.inside.bell.home * ang(0, 0, self.bell))
 	end
-	self.inside.fire.Brightness = 1.3 + math.noise(t * 5, 1) * 0.5
 	local camera = workspace.CurrentCamera
 	if camera then
 		self.mirror:step(dt, camera)
