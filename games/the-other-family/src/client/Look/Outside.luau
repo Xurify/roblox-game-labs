@@ -626,7 +626,9 @@ local function edges(p: Shape.Pens)
 end
 
 -- ---------------------------------------------------------------- trees and garden
-local function trunk(p: Shape.Pens, tall: number, seed: number, arms: number): { Vector3 }
+type Bough = { { Vector3 } } -- points of a branch, thick first
+local function trunk(p: Shape.Pens, tall: number, seed: number, arms: number): ({ Vector3 }, Bough)
+	local boughs: Bough = {}
 	local rng = Random.new(seed)
 	local w = p("wood")
 	local bark = hex("4E352B")
@@ -664,21 +666,33 @@ local function trunk(p: Shape.Pens, tall: number, seed: number, arms: number): {
 			return tall * 0.036 * (1 - t * 0.75)
 		end, 7, bark, 5)
 		table.insert(tips, tip)
+		table.insert(boughs, { start:Lerp(mid, 0.35), mid, tip })
 		for q = -1, 1, 2 do -- twigs
 			local to = tip + V(cos(a + q * 0.8) * reach * 0.45, tall * 0.1, sin(a + q * 0.8) * reach * 0.45)
 			pipe(w, { mid:Lerp(tip, 0.6), to }, function(t: number): number
 				return tall * 0.013 * (1 - t * 0.7)
 			end, 5, bark)
 			table.insert(tips, to)
+			table.insert(boughs, { mid:Lerp(tip, 0.6), to })
+			for o = -1, 1, 2 do -- and the thin ones that only show in winter
+				local b = a + q * 0.8 + o * 0.7
+				local root = mid:Lerp(tip, 0.6):Lerp(to, 0.45)
+				local ends = root + V(cos(b) * reach * 0.34, tall * rng:NextNumber(0.06, 0.13), sin(b) * reach * 0.34)
+				pipe(w, { root, ends }, function(t: number): number
+					return tall * 0.007 * (1 - t * 0.7)
+				end, 4, bark)
+				table.insert(boughs, { root, ends })
+			end
 		end
 	end
-	return tips
+	return tips, boughs
 end
 local TREES = 3
 local treeTips: { { Vector3 } } = {}
+local treeBoughs: { Bough } = {}
 local function treeWood(i: number): (Shape.Pens) -> ()
 	return function(p)
-		treeTips[i] = trunk(p, 17, i * 5 + 1, 5 + i)
+		treeTips[i], treeBoughs[i] = trunk(p, 17, i * 5 + 1, 5 + i)
 	end
 end
 -- a crown of clumps, each covered with painted leaves
@@ -700,12 +714,30 @@ local function treeLeaves(i: number): (Shape.Pens) -> ()
 		end
 	end
 end
+-- snow lies along every branch, thicker where the branch is thick
 local function treeSnow(i: number): (Shape.Pens) -> ()
 	return function(p)
 		local rng = Random.new(i * 9)
-		for k, tip in treeTips[i] do
-			local r = rng:NextNumber(1.6, 3.4)
-			p("snow"):blob(V(r * 1.5, r * 0.6, r * 1.3), 2, C(tip + V(0, 0.15, 0)), WHITE, Mesh.rough(0.16, 2, k))
+		local b = p("snow")
+		for k, bough in treeBoughs[i] do
+			local thick = #bough == 3
+			local up = if thick then 0.36 else 0.13
+			local line = {}
+			for n, q in bough do
+				line[n] = q + V(0, up * (1 - (n - 1) * 0.22), 0)
+			end
+			local r = if thick then 0.46 else 0.2
+			pipe(b, line, function(t: number): number
+				return r * (1 - t * 0.55) * (1 + 0.22 * sin(t * 17 + k)) * math.min(1, t * 6 + 0.25)
+			end, 6, WHITE, 6)
+			local fork = rng:NextNumber(0.55, 1.15) * (if thick then 1.4 else 0.8)
+			b:blob(
+				V(fork * 1.5, fork * 0.62, fork * 1.3),
+				1,
+				C(bough[1] + V(0, up + 0.05, 0)),
+				WHITE,
+				Mesh.rough(0.14, 2, k)
+			)
 		end
 	end
 end

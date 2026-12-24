@@ -1036,7 +1036,24 @@ local ROOMS: { [string]: (Shape.Pens, House.Cell) -> () } = {
 			pipe(p("metal"), { cu * V(s * 0.3, -0.7, -0.1), cu * V(s * 0.3, -2.2 - s * 0.5, -0.1) }, 0.02, 4, BRASS)
 			p("wood"):blob(V(0.24, 0.6, 0.24), 1, cu * C(s * 0.3, -2.3 - s * 0.5, -0.1), DARK)
 		end
-		turn(p("china"), { 0.42, 0, 0.4, 0.05, 0, 0.07 }, 20, cu * C(0, 0, -0.36) * A(-HALF, 0, 0), CREAM)
+		local face = cu * C(0, -0.08, -0.36)
+		turn(p("china"), { 0.42, 0, 0.4, 0.05, 0, 0.07 }, 20, face * A(-HALF, 0, 0), CREAM)
+		Shape.ring(p("metal"), 0.42, 0.05, 24, face * A(HALF, 0, 0), BRASS)
+		for i = 0, 11 do
+			local a = i / 6 * pi
+			local long = if i % 3 == 0 then 0.12 else 0.06
+			plank(p("wood"), V(0.035, long, 0.03), 0.01, face * A(0, 0, a) * C(0, 0.32, -0.07), INK)
+		end
+		plank(p("wood"), V(0.045, 0.24, 0.03), 0.01, face * A(0, 0, 1.1) * C(0, 0.1, -0.1), INK)
+		plank(p("wood"), V(0.035, 0.34, 0.03), 0.01, face * A(0, 0, -0.55) * C(0, 0.15, -0.12), INK)
+		-- the bird looks out of its door under the roof
+		plank(p("wood"), V(0.95, 0.6, 0.62), 0.05, cu * C(0, 0.75, 0.02), WALNUT)
+		plank(p("wood"), V(0.4, 0.44, 0.06), 0.02, cu * C(0, 0.78, -0.31), INK)
+		p("fluff"):blob(V(0.24, 0.26, 0.4), 2, cu * C(0, 0.76, -0.44), hex("C8963C"))
+		p("wood"):blob(V(0.08, 0.07, 0.2), 1, cu * C(0, 0.78, -0.68), RED)
+		for _, s in { -1, 1 } do
+			ball(p("china"), 0.03, cu * V(s * 0.08, 0.83, -0.6), INK)
+		end
 	end,
 	parlour = function(p, k)
 		Models.portrait(p, onWall("x", 1, 9, k.y + 8.6, k), 2.6, 3, 4)
