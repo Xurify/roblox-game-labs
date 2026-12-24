@@ -15,7 +15,7 @@ local sin, cos, pi, abs, exp, clamp, max, min =
 	math.sin, math.cos, math.pi, math.abs, math.exp, math.clamp, math.max, math.min
 local hex, BLACK = Shape.hex, Shape.BLACK
 
-local TAN, SADDLE, CREAM, SILVER = hex("CF9563"), hex("7C4A33"), hex("F6E4C8"), hex("CDBFB4")
+local TAN, SADDLE, CREAM, SILVER = hex("C08F68"), hex("5A382E"), hex("F3E3CC"), hex("C9BEB8")
 local WOOL, RIB, BLOUSE = hex("D9A032"), hex("B97F22"), hex("FBF0DC")
 local TWEED, OX, ROSE, GOLD = hex("2F6E74"), hex("8E2F42"), hex("DE8C84"), hex("EBBE62")
 local NAVY = hex("2B3654")
@@ -121,7 +121,7 @@ local function top(): BasePart?
 	end
 	b:blob(v3(0.13, 0.14, 0.13), 2, knot * cf(0, 0, -0.03), OX:Lerp(BLACK, 0.15))
 	-- the pencil she stuck into the wool, and forgot
-	local p = at(1.24, -0.72, 0.045) * ang(0, 0, 0.5)
+	local p = at(1.47, -0.62, 0.05) * ang(0, 0, 0.75)
 	b:tube({ p * v3(0, -0.3, 0.02), p * v3(0, 0.28, -0.03) }, 0.032, 6, hex("4C93A8"))
 	b:tube({ p * v3(0, 0.28, -0.03), p * v3(0, 0.35, -0.036) }, 0.034, 6, ROSE)
 	b:tube({ p * v3(0, -0.3, 0.02), p * v3(0, -0.41, 0.03) }, function(t)
@@ -215,12 +215,12 @@ local function head(): BasePart?
 	local b = Mesh.new()
 	local bumps: { Shape.Bump } = {}
 	table.insert(bumps, Shape.bump(0, -0.3, -0.95, 0.4, 0.075)) -- the long muzzle
-	Shape.pair(bumps, 0.3, -0.62, -0.72, 0.17, 0.045) -- soft lips that hang a little
+	Shape.pair(bumps, 0.3, -0.66, -0.7, 0.27, 0.036) -- soft lips that hang
 	Shape.pair(bumps, 0.44, 0.14, -0.86, -0.06, 0.05) -- where the eyes lie
 	Shape.pair(bumps, 0.36, 0.5, -0.76, 0.045, 0.04) -- brows
 	Shape.pair(bumps, 0.8, -0.2, -0.45, 0.05, 0.08)
 	table.insert(bumps, Shape.bump(0, 1, 0.1, 0.05, 0.25))
-	Shape.sculpt(b, v3(1.36, 1.44, 1.34), 5, cf(0, 0.88, 0.04), bumps, function(d)
+	Shape.sculpt(b, v3(1.36, 1.44, 1.34), 4, cf(0, 0.88, 0.04), bumps, function(d)
 		local col = TAN
 		-- a dark saddle over crown and back, parted in the middle of the forehead
 		local part = 0.16 * exp(-(d.X * d.X) / 0.012)
@@ -235,7 +235,10 @@ local function head(): BasePart?
 		-- two soft folds between the brows
 		for s = -1, 1, 2 do
 			col = col:Lerp(SADDLE, 0.4 * Shape.near(d, v3(s * 0.07, 0.36, -0.93).Unit, 0.0016))
-			col = col:Lerp(hex("E27F72"), clamp(Shape.near(d, v3(s * 0.74, -0.22, -0.62).Unit, 0.03) * 0.75, 0, 0.7))
+			-- shadows under the eyes: she has seen every storm
+			local under = v3(s * 0.45, -0.12, -0.88).Unit
+			col = col:Lerp(hex("A7776A"), clamp(0.5 - abs(Shape.near(d, under, 0.03) - 0.62) * 3.2, 0, 0.45))
+			col = col:Lerp(hex("DE7C70"), clamp(Shape.near(d, v3(s * 0.76, -0.26, -0.6).Unit, 0.026) * 0.75, 0, 0.7))
 		end
 		return col
 	end)
@@ -275,30 +278,30 @@ local function ear(s: number, back: boolean): BasePart?
 			v3(s * 0.12, -0.04, 0.16),
 			v3(s * 0.17, -0.4, 0.3),
 			v3(s * 0.1, -0.85, 0.36),
-			v3(s * 0.02, -1.2, 0.3),
-			v3(s * 0.04, -1.36, 0.16),
+			v3(s * 0.04, -1.16, 0.32),
+			v3(s * 0.02, -1.32, 0.27),
 		}
 		else {
 			v3(0, 0.06, 0),
 			v3(s * 0.2, 0.02, -0.02),
 			v3(s * 0.33, -0.3, -0.05),
 			v3(s * 0.35, -0.76, -0.1),
-			v3(s * 0.25, -1.13, -0.16),
-			v3(s * 0.05, -1.25, -0.24),
+			v3(s * 0.24, -1.1, -0.17),
+			v3(s * 0.12, -1.26, -0.22),
 		}
 	local n = if back then v3(s * 0.75, 0.1, 0.65) else v3(s * 0.82, 0.1, -0.56)
-	local path = Mesh.curve(spine, 6)
+	local path = Mesh.curve(spine, 7)
 	local rows, cols = {}, {}
 	for i, p in path do
 		local t = (i - 1) / (#path - 1)
 		local d = (path[min(i + 1, #path)] - path[max(i - 1, 1)]).Unit
 		local at = CFrame.lookAt(p, p + d, n)
-		local round = clamp((t - 0.82) / 0.18, 0, 1)
-		local w = (0.32 + 0.5 * sin(pi * min(1, t * 0.72)) ^ 1.2) * math.sqrt(max(0.05, 1 - round * round))
-		local h = (0.17 + 0.13 * sin(pi * t)) * math.sqrt(max(0.1, 1 - round * round))
+		local round = clamp((t - 0.74) / 0.26, 0, 1)
+		local w = (0.32 + 0.5 * sin(pi * min(1, t * 0.72)) ^ 1.2) * math.sqrt(max(0.012, 1 - round * round))
+		local h = (0.17 + 0.13 * sin(pi * t)) * math.sqrt(max(0.012, 1 - round * round))
 		rows[i] = Mesh.ring(at, w, h, 16)
 		-- chestnut, lighter where it swings out, silver at the tip
-		cols[i] = SADDLE:Lerp(TAN, 0.35 * sin(pi * t) ^ 2):Lerp(SILVER, clamp((t - 0.72) * 1.6, 0, 0.5))
+		cols[i] = SADDLE:Lerp(TAN, 0.2 * sin(pi * t) ^ 2):Lerp(SILVER, clamp((t - 0.6) * 1.5, 0, 0.55))
 	end
 	b:loft(rows, cols, true, true)
 	b:shade({ low = 0.92, high = 1.06, grain = 0.03, under = 0.1 })
@@ -552,7 +555,7 @@ local rig = Big.rig({
 	foreLong = 0.8,
 	leg = { x = 0.24, long = 0.92, shin = 0.94 },
 	eyes = E,
-	mouth = v3(0, 0.375, -0.93),
+	mouth = v3(0, 0.415, -0.945),
 	nose = v3(0, 0.64, -1.0),
 	brow = v3(0.35, 1.36, -0.7),
 	face = 1.0,
@@ -703,7 +706,7 @@ local marge = {
 				return Shape.lashes(E, 1, 4, 0.13)
 			end),
 			brow = job("brow", function()
-				return Shape.brow(0.36, 0.034, SADDLE:Lerp(BLACK, 0.2))
+				return Shape.brow(0.36, 0.034, SADDLE:Lerp(SILVER, 0.35))
 			end),
 		}
 	end,

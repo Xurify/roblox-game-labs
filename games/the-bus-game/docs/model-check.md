@@ -1,0 +1,34 @@
+# Model check: no weird pieces
+
+The owner, 2026-12-24, about the first Marge, with three red boxes ([picture](pictures/new/marge-faults.png)): a flat white sticker on her nose, a mouth that hangs below her chin, a finger that pokes through the mug. "Make sure to audit the models and fix any weird inconsistencies."
+**No figure and no thing you can come close to counts as finished before it has passed this list.** That means kids, grown-ups, crew, aliens, what they carry, everything inside the bus, the parts in Lou's shop.
+
+## How to look
+One sheet per model, 1600 x 900 a picture, plain light: front, both sides, three quarters, back, from below, and **three close-ups: face, each hand, whatever it holds.** The same again in the middle of every pose and movement (talking, drinking, sitting, carrying, laughing, asleep), because most faults only show when something moves. Look at full size, not at a small sheet.
+
+## What must be true
+1. **Everything sits on something.** Mouth, teeth, brows, whiskers, badge, buttons, bow, patches, straps, glasses: they touch what they belong to and follow its curve, in every pose. Nothing hovers, nothing hangs over an edge into the air or onto the clothes.
+2. **The mouth is on the face,** with some chin below it, also when it is open. When somebody drinks, mug and mouth meet.
+3. **Nothing pokes through anything:** fingers through mugs, hands through sleeves, ears through caps, glasses into the head, tails through coats, straps through arms, feet through floors, clothes through seats.
+4. **Hands hold things.** Fingers go around the handle or the side. A paw has a wrist that meets the sleeve, no gap and no ball stuck on the end.
+5. **A shine is light, not a sticker.** On noses, eyes, buttons: soft edge, follows the curve, a bit brighter than what is under it. Never a flat white oval. Better still a glossy material and no painted shine.
+6. **Things that belong together are joined:** a bow has loops that meet in the knot, glasses have a bridge and two arms, dungarees have an edge and a strap that ends in a button, a string of beads goes round behind.
+7. **Both sides match** unless it is meant, and then it is plain that it is meant.
+8. **One hand made it all:** same size of eyes for the same kind, same thickness of outlines, same scale of stitches and knit. A pattern does not swim, stretch or stop in a blur where cloth should end.
+9. **Told apart** at 8 studs: a hare is no moth, mother is no father.
+
+## A machine helps
+Write one check that runs with the others: for every loose piece of a figure, in rest and in five moments of every movement, the shortest distance to the rest of the figure is below 0.03 studs, and the mouth lies inside the outline of the head seen from the front. It cannot see ugliness, only gaps; the eyes stay yours.
+
+## Found on 2026-12-24 at 00:00, in pictures of the figures
+| Who | What |
+|---|---|
+| Marge | nose shine is a flat white oval; a finger pokes through the rim of the mug; the loops of the bow do not touch the knot; the bus brooch hovers off the cardigan; drinking: mug and mouth do not meet; closed eyes are two bare balls (give them lids with lashes); the beads end in the air beside the ears |
+| Alien | its smile lies on the chest, not on the face |
+| Hares, kid and parents | the teeth hang over the collar: mouth too low |
+| Hedgehog kid and father, Marge | the nose shine is a chip stuck on |
+| Mrs. Hedgehog | glasses are two rings without a bridge, a violet line hovers above them |
+| Albert Doyle (mole) | rings of the glasses sink into the head; mouth is a hair; brows float over the lenses |
+| Lou (tortoise) | brows look like torn paper stuck on the cap; pencil goes through the head; dungarees end in a blur instead of an edge; lids are black slashes |
+| Mothers | small sausages beside the apron that belong to nothing |
+| Hare and moth | from the front two white-brown faces with the same eyes: give the moth fur, smaller mouth, other eyes |
