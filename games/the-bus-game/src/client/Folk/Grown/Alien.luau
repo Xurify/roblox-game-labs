@@ -658,7 +658,7 @@ WEAR[3] = {
 	head_boxes = function()
 		local b = Mesh.new()
 		tin(b, cf(0.05, 1.42, 0.02) * ang(0, 0.12, 0.05), v3(1.5, 0.56, 1.36), hex("3E8F88"), hex("F6C52F"))
-		local top = cf(-0.05, 1.98, 0) * ang(0, -0.16, -0.07)
+		local top = cf(-0.05, 1.92, 0) * ang(0, -0.16, -0.07)
 		tin(b, top, v3(1.26, 0.52, 1.14), hex("F6C52F"), hex("DB4A3E"))
 		-- paper eyes, so that nobody notices; one of them is coming off
 		for i = -1, 1, 2 do

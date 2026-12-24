@@ -60,3 +60,19 @@ It saw 19 pictures and none of the lists. Of 12 claims cut out and checked, 10 w
 | Moth | from the side a bald head with one row of tufts | done: fur all round |
 | Alien, Nikita | the closed eye is a plain round patch | matter of taste, left |
 | Side view, all with big eyes | the eyes stand a little off the head like buttons | left: it is how they are drawn, and from the front it makes the face |
+
+## Fourth look: the full set again (about 300 pictures), and the numbers
+
+| Who | What was wrong | State |
+|---|---|---|
+| Moth | a corner of the skin showed inside the open mouth, and the mouth touched the nose | done |
+| Everybody with an open mouth | a nick in the lip on one side | done |
+| Ghost | a tail like a ball between the shoes; stitches behind disappeared in the cloth | done: no tail, higher stitches, a sewn line down the back |
+| Kid asleep in its mother's arms | the bubble at its nose covered her mouth | done |
+| Nikita with the lunch boxes | a gap under the top box | done |
+
+Triangles (`AUDITED` in the log): a kid 28,000 to 32,000, the ghost 27,000 to 30,000, a parent 26,000 to 42,000 before
+the last saving, Marge 47,600, the boss 56,800. The budget in contract.md says 10,000 for a kid, so **we are three times
+over it**. The head alone has 7,000. Two savings nobody can see are in (duck's tail 10,240 to 2,560, Marge's beads).
+Next, if a weak phone needs it: the undersides of shoes, the iris (2,288), the cap (2,154). Script time is fine:
+12 kids with a mirror cost 0.50 to 0.70 ms a frame, the limit is 0.8.
