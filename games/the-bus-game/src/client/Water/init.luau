@@ -61,7 +61,7 @@ function Water.new(kit: any, bus: any, road: any): any
 		wildNow = 0,
 		time = 0,
 		drift = 0,
-		on = false,
+		on = true,
 		leaks = {},
 		land = nil,
 		swims = 0,
