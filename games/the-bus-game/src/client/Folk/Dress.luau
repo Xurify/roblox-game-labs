@@ -22,6 +22,7 @@ export type Outfit = {
 	collar: "roll" | "hood" | "sailor" | "scarf" | "round" | "none",
 	front: "buttons" | "toggles" | "bib" | "bands" | "pocket" | "none",
 	bag: Color3?,
+	bare: boolean?, -- no pockets, no stitched hem
 	button: Color3?,
 	trousers: Color3?,
 	boot: Color3?,
@@ -265,7 +266,7 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 				b:blob(v3(0.24, 0.085, 0.085), 2, at, o.button or hex("8A5A33"))
 			end
 		end
-		for side = -1, 1, 2 do -- pockets with a flap
+		for side = -1, if o.bare then -2 else 1, 2 do -- pockets with a flap
 			local at = spot(mid - 0.17, side * 0.72, 0.012)
 			b:box(v3(0.27, 0.055, 0.05), 0.02, at * cf(0, 0.09, 0), o.base:Lerp(WHITE, 0.12))
 			b:box(v3(0.25, 0.2, 0.03), 0.012, at, o.base:Lerp(BLACK, 0.08))
@@ -310,7 +311,9 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 	Shape.plain(b, sewn)
 	-- the hem, with stitches above it
 	sewn = #b.p
-	Shape.stitch(b, around(low + (top - low) * 0.24, -1.9, 1.9, 0.012), o.trim, 0.14, 0.08, 0.011)
+	if not o.bare then
+		Shape.stitch(b, around(low + (top - low) * 0.24, -1.9, 1.9, 0.012), o.trim, 0.14, 0.08, 0.011)
+	end
 	if o.bag then
 		-- a whole loop: out of the top of the bag, over the shoulder, down the front, under the arm, back into the bag
 		for side = -1, 1, 2 do
@@ -596,22 +599,15 @@ function Dress.glasses(b: Mesh.Builder, e: Shape.Eyes, c: Color3, wide: number?)
 		local out = rim(0.22)
 		b:blob(Vector3.one * 0.07, 1, cf(out), c)
 		if k then
-			local mid = k.at.Position.Z
-			local z1, z2 = out.Z * 0.45 + mid * 0.55, mid + 0.06
-			local y2 = out.Y + 0.05
-			local x1 = math.max(Shape.beside(k, out.Y + 0.02, z1) + 0.03, 0)
-			local x2 = Shape.beside(k, y2, z2) + 0.012
-			b:tube(
-				Mesh.curve({
-					out,
-					v3(s * math.max(x1, abs(out.X) + 0.02), out.Y + 0.02, out.Z * 0.72 + mid * 0.28),
-					v3(s * x1, out.Y + 0.03, z1),
-					v3(s * x2, y2, z2),
-				}, 4),
-				0.022,
-				6,
-				c
-			)
+			-- along the skin, from the ring to the ear
+			local mid = k.at.Position.Z + 0.06
+			local arm = { out }
+			for i = 1, 8 do
+				local z = out.Z + (mid - out.Z) * i / 8
+				local x = Shape.beside(k, out.Y + 0.006 * i, z) + 0.016
+				arm[i + 1] = v3(s * math.max(x, abs(out.X) - 0.02), out.Y + 0.006 * i, z)
+			end
+			b:tube(arm, 0.022, 6, c)
 		end
 	end
 	local p, q = ends[1][1], ends[2][1]

@@ -405,17 +405,17 @@ do
 							end
 							-- a mechanic's flat cap, oil on the peak, and a pencil behind the ear
 							local wool, dark = hex("6B5A4C"), hex("4E4038")
-							b:blob(v3(1.72, 0.5, 1.7), 3, cf(0, 1.56, 0.06) * ang(-0.1, 0, 0), wool, function(d)
+							b:blob(v3(1.72, 0.5, 1.7), 3, cf(0, 1.64, 0.08) * ang(-0.06, 0, 0), wool, function(d)
 								return if d.Y < 0 then 0.96 + d.Y * 0.3 else 1
 							end)
-							Shape.ring(b, 1.44, 0.76, 0.76, 0.07, dark, 0.02, 0, 7)
-							b:blob(v3(1.16, 0.13, 0.76), 3, cf(0, 1.53, -0.84) * ang(0.02, 0, 0), dark)
-							b:blob(v3(0.16, 0.08, 0.16), 2, cf(0, 1.83, 0.02), dark)
+							Shape.ring(b, 1.52, 0.74, 0.76, 0.07, dark, 0.04, 0, 7)
+							b:blob(v3(1.16, 0.13, 0.76), 3, cf(0, 1.62, -0.8) * ang(0.05, 0, 0), dark)
+							b:blob(v3(0.16, 0.08, 0.16), 2, cf(0, 1.9, 0.04), dark)
 							-- it lies on the skin, under the edge of the cap
 							local function lean(y: number, z: number): Vector3
 								return v3(Shape.beside(SKULL, y, z) + 0.035, y, z)
 							end
-							local p, q = lean(1.2, -0.42), lean(1.3, 0.3)
+							local p, q = lean(1.24, -0.2), lean(1.32, 0.46)
 							q = v3(math.max(p.X, q.X), q.Y, q.Z)
 							p = v3(q.X, p.Y, p.Z)
 							b:tube({ p, q }, 0.042, 6, hex("F0B33C"))
@@ -534,6 +534,7 @@ do
 	end
 	local wear: Dress.Outfit = {
 		cloth = "knit",
+		bare = true,
 		base = hex("7E6AA0"),
 		second = hex("FFF0CF"),
 		trim = hex("F6E7C6"),
@@ -576,14 +577,14 @@ do
 				},
 			},
 		}),
-		-- she hugs her register: it lies against the cardigan, her wing in front of it
+		-- her register stands on her wing and leans against the cardigan
 		after = function(self: any)
-			self.J.book = self.J.body * cf(-0.24, 1.0, -0.96) * ang(-0.1, 0.16, 0.1)
+			self.J.book = self.J.body * cf(-0.27, 1.3, -0.93) * ang(-0.16, 0.12, 0.04)
 		end,
 		extra = function(self: any, P: any)
 			-- holds her register, looks over her glasses, turns only her head
 			if self.waving <= 0 then
-				P.L = v3(-0.1, 0.84, -1.3)
+				P.L = v3(-0.16, 0.62, -1.06)
 			end
 			P.pitch -= 0.05
 			P.frown -= 0.2
@@ -711,7 +712,7 @@ do
 							b:box(v3(0.72, 0.96, 0.14), 0.01, cf(0.02, 0, 0), hex("FFF6E0"))
 							b:box(v3(0.5, 0.22, 0.02), 0.008, cf(0, 0.2, -0.13), hex("FFF0CF"))
 							b:tube({ v3(0.16, -0.5, 0), v3(0.18, -0.72, 0) }, 0.03, 4, hex("E9B95A"))
-							return Shape.felt(b, "Book")
+							return Shape.felt(Big.scale(b, 0.86), "Book")
 						end,
 					},
 				}

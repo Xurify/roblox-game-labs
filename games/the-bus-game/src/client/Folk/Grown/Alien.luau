@@ -6,6 +6,7 @@ local Folk = script.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Carve = require(Folk.Carve)
 local Shape = require(Folk.Shape)
+local Dress = require(Folk.Dress)
 local Goods = require(Folk.Goods)
 local hex, v3, cf, ang = Shape.hex, Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, pi, clamp, abs, exp, max = math.sin, math.cos, math.pi, math.clamp, math.abs, math.exp, math.max
@@ -99,24 +100,20 @@ local JOBS = {
 		key = "alienbody",
 		make = function()
 			local b = Mesh.new()
-			Carve.skin(
-				b,
-				Carve.flow(
-					Carve.slices({
-						{ 0.78, 0.5, 0.46, 0.02 },
-						{ 0.7, 0.74, 0.68, 0.02 },
-						{ 0.58, 0.96, 0.9, 0.01 },
-						{ 0.36, 1.12, 1.06, -0.02 },
-						{ 0.1, 1.28, 1.2, -0.03 },
-						{ -0.1, 1.34, 1.24, -0.01 },
-						{ -0.24, 1.12, 1.02 },
-						{ -0.28, 0.5, 0.45 },
-					}),
-					3
-				),
-				26,
-				Shape.WHITE
+			local skin = Carve.flow(
+				Carve.slices({
+					{ 0.78, 0.5, 0.46, 0.02 },
+					{ 0.7, 0.74, 0.68, 0.02 },
+					{ 0.58, 0.96, 0.9, 0.01 },
+					{ 0.36, 1.12, 1.06, -0.02 },
+					{ 0.1, 1.28, 1.2, -0.03 },
+					{ -0.1, 1.34, 1.24, -0.01 },
+					{ -0.24, 1.12, 1.02 },
+					{ -0.28, 0.5, 0.45 },
+				}),
+				3
 			)
+			Carve.skin(b, skin, 26, Shape.WHITE)
 			-- the hem runs down in drops
 			for i, p in b.p do
 				local a = math.atan2(p.X, p.Z)
@@ -132,7 +129,7 @@ local JOBS = {
 				b.c[i] = b.c[i]:Lerp(SPOT, 0.4 * m)
 			end
 			-- it lies on the tummy, well away from the arm
-			local at = CFrame.lookAt(v3(0.13, 0.2, -0.56), v3(0.13 + 0.24, 0.2 + 0.08, -1.56)) * ang(0, 0, 0.12)
+			local at = Dress.on(skin, 0.3, 0.22, 0.02) * ang(0, 0, 0.12)
 			b:box(v3(0.34, 0.2, 0.025), 0.01, at, hex("FFF6E0"))
 			b:box(v3(0.13, 0.07, 0.03), 0.01, at * cf(-0.17, 0.09, -0.004) * ang(0, 0, 0.7), hex("E9C98A"))
 			b:box(v3(0.13, 0.07, 0.03), 0.01, at * cf(0.17, -0.09, -0.004) * ang(0, 0, 0.7), hex("E9C98A"))

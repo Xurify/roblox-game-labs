@@ -1096,7 +1096,7 @@ return function(Folk: any)
 		if rig.jaw then
 			local open = if P.mouth == "yawn" or P.mouth == "shout" then max(0.7, P.open) else P.open
 			self.open += (open - self.open) * min(1, dt * 18)
-			J.jaw = head * (rig.jaw :: CFrame) * ang(-self.open * 0.62, 0, 0)
+			J.jaw = head * (rig.jaw :: CFrame) * ang(-self.open * 0.44, 0, 0)
 		end
 		self:face(P.mouth)
 		if rig.brow then

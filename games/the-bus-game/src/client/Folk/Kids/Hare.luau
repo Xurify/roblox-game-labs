@@ -177,7 +177,6 @@ function Hare.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 		return 1 - 0.25 * math.max(0, -d.Y) * math.abs(d.X)
 	end)
 	Shape.gloss(b, from, tip.Position, v3(0.2, 0.125, 0.12), 0.3)
-	Shape.philtrum(b, k, 0.44, 0.295, Shape.INK:Lerp(c.fur, 0.3))
 	for i = 1, 6 do
 		Carve.tuft(
 			b,
@@ -329,6 +328,7 @@ Hare.mouths = Shape.mouths(0.3, true, nil, nil, {
 	at = Hare.rig.mouth,
 	tip = Hare.rig.mouthTip,
 	high = 0.72,
+	line = 0.44,
 })
 
 return Hare

@@ -147,7 +147,6 @@ function Hedgehog.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	local nose = #b.p
 	b:blob(v3(0.24, 0.19, 0.18), 3, cf(0, 0.48, -0.95), hex("33232B"))
 	Shape.gloss(b, nose, v3(0, 0.48, -0.95), v3(0.24, 0.19, 0.18), 0.4)
-	Shape.philtrum(b, k, 0.42, 0.24, Shape.INK:Lerp(c.fur, 0.3))
 	for s = -1, 1, 2 do
 		for w = -1, 1 do
 			local from = v3(s * 0.13, 0.42 + w * 0.035, (Shape.front(Hedgehog.SKULL, s * 0.13, 0.42 + w * 0.035)))
@@ -332,6 +331,7 @@ Hedgehog.mouths = Shape.mouths(0.28, false, nil, nil, {
 	at = Hedgehog.rig.mouth,
 	tip = Hedgehog.rig.mouthTip,
 	high = 0.78,
+	line = 0.42,
 })
 
 return Hedgehog

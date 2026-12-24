@@ -124,7 +124,7 @@ local function top(): BasePart?
 		)
 	end
 	-- a pencil in the other pocket, where no sleeve can get at it
-	local p = at(0.42, -0.6, 0.03) * ang(0, 0, 0.16)
+	local p = at(0.62, -0.6, 0.012) * ang(0, 0, 0.16)
 	b:tube({ p * v3(0, -0.3, 0.02), p * v3(0, 0.28, -0.03) }, 0.032, 6, hex("4C93A8"))
 	b:tube({ p * v3(0, 0.28, -0.03), p * v3(0, 0.35, -0.036) }, 0.034, 6, ROSE)
 	b:tube({ p * v3(0, -0.3, 0.02), p * v3(0, -0.41, 0.03) }, function(t)
@@ -259,7 +259,6 @@ local function nose(): BasePart?
 		return 1 - 0.28 * max(0, -d.Y) * abs(d.X) * 1.4
 	end)
 	Shape.gloss(b, 0, v3(0, 0.64, -0.93), v3(0.33, 0.23, 0.22), 0.36)
-	Shape.philtrum(b, SKULL, 0.58, 0.385, Shape.RIM, 0.014)
 	return Shape.shine(b, "Nose", 0.06)
 end
 
@@ -364,16 +363,13 @@ local function glasses(): BasePart?
 	end
 	local arch = v3(0, y + 0.1, Shape.front(SKULL, 0, y + 0.1) - 0.035)
 	b:tube(
-		Mesh.curve(
-			{
-				rim(-1, pi - 0.3),
-				arch + v3(-0.09, -0.012, 0.004),
-				arch,
-				arch + v3(0.09, -0.012, 0.004),
-				rim(1, pi - 0.3),
-			},
-			3
-		),
+		Mesh.curve({
+			rim(-1, pi - 0.3),
+			arch + v3(-0.09, -0.012, 0.004),
+			arch,
+			arch + v3(0.09, -0.012, 0.004),
+			rim(1, pi - 0.3),
+		}, 3),
 		0.026,
 		6,
 		OX
@@ -611,7 +607,7 @@ local rig = Big.rig({
 	},
 })
 
-local ON: Shape.On = { skull = SKULL, at = v3(0, 0.415, -0.945), high = 0.72 }
+local ON: Shape.On = { skull = SKULL, at = v3(0, 0.415, -0.945), high = 0.72, line = 0.58 }
 local MOUTHS = Shape.mouths(0.38, false, hex("7A2B3A"), OX:Lerp(ROSE, 0.25), ON)
 MOUTHS.smirk = function()
 	local b = Mesh.new()
@@ -624,6 +620,7 @@ MOUTHS.smirk = function()
 	b:tube(p, function(t)
 		return 0.012 + 0.016 * sin(t * pi)
 	end, 6, OX:Lerp(ROSE, 0.25))
+	Shape.lip(b, ON, -0.03)
 	Shape.lay(b, ON)
 	return Shape.shine(b, "Mouth", 0)
 end
@@ -730,6 +727,9 @@ local marge = {
 			end),
 			lid = job("lid", function()
 				return Shape.lid(E, lid, nil, hex("93607C"))
+			end),
+			nap = job("nap", function()
+				return Shape.joy(E, lid:Lerp(hex("93607C"), 0.55), true)
 			end),
 			lidL = job("lashL", function()
 				return Shape.lashes(E, -1, 4, 0.13)

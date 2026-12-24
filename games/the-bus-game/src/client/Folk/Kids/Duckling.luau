@@ -181,13 +181,13 @@ end
 function Duckling.jaw(c: any): Mesh.Builder
 	local b = Mesh.new()
 	-- origin: the hinge. A shallow dish with a tongue in it
-	b:blob(v3(0.42, 0.11, 0.5), 3, cf(0, -0.005, -0.2), c.beak:Lerp(hex("D9601E"), 0.4))
+	b:blob(v3(0.47, 0.11, 0.44), 3, cf(0, -0.005, -0.18), c.beak:Lerp(hex("D9601E"), 0.4))
 	for i, p in b.p do
 		b.p[i] = v3(p.X, p.Y + 0.42 * p.X * p.X - (if p.Y > 0 then p.Y * 0.8 else 0), p.Z)
 	end
-	b:blob(v3(0.34, 0.05, 0.4), 2, cf(0, 0.012, -0.19), hex("8E3340"))
-	b:blob(v3(0.33, 0.2, 0.2), 2, cf(0, 0.05, -0.04), hex("6E2430"))
-	b:blob(v3(0.24, 0.07, 0.28), 2, cf(0, 0.03, -0.2), hex("F0897F"))
+	b:blob(v3(0.39, 0.05, 0.36), 2, cf(0, 0.012, -0.17), hex("8E3340"))
+	b:blob(v3(0.4, 0.24, 0.28), 3, cf(0, 0.06, -0.06), hex("6E2430"))
+	b:blob(v3(0.23, 0.06, 0.22), 2, cf(0, 0.028, -0.17), hex("F0897F"))
 	return b
 end
 

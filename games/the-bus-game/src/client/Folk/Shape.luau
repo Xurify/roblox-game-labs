@@ -147,7 +147,8 @@ function Shape.spot(k: Skull, x: number, y: number, out: number?): CFrame
 	return CFrame.lookAt(p, p + n)
 end
 -- Everything built since vertex `from` was drawn flat around `at` (x, y; z = how proud it is) and is laid onto the skin now
-export type On = { skull: Skull, at: Vector3, tip: number?, high: number? } -- high: how far it opens
+-- high: how far it opens. line: from this height a fine line runs down from the nose to the middle of the lip
+export type On = { skull: Skull, at: Vector3, tip: number?, high: number?, line: number?, ink: Color3? }
 function Shape.lay(b: Mesh.Builder, on: On, from: number?)
 	local frame = cf(on.at) * ang(on.tip or 0, 0, 0)
 	for i = (from or 0) + 1, #b.p do
@@ -158,6 +159,18 @@ function Shape.lay(b: Mesh.Builder, on: On, from: number?)
 			z = on.at.Z + 0.3
 		end
 		b.p[i] = frame:PointToObjectSpace(v3(q.X, q.Y, z + p.Z))
+	end
+end
+
+-- the line from the nose to the lip whose middle is at y (in the mouth's own measure)
+function Shape.lip(b: Mesh.Builder, on: On, y: number)
+	if on.line then
+		b:tube(
+			{ v3(0, on.line - on.at.Y, 0), v3(0, (on.line - on.at.Y + y) / 2, 0), v3(0, y, 0) },
+			0.013,
+			5,
+			on.ink or Shape.RIM
+		)
 	end
 end
 
@@ -218,15 +231,6 @@ function Shape.gloss(b: Mesh.Builder, from: number, mid: Vector3, size: Vector3,
 		local t = clamp((d:Dot(lamp) - 0.62) / 0.34, 0, 1)
 		b.c[i] = b.c[i]:Lerp(Shape.LIGHT, t * t * (3 - 2 * t) * (k or 0.42))
 	end
-end
--- a fine line down the middle of a snout, on the skin
-function Shape.philtrum(b: Mesh.Builder, k: Skull, y0: number, y1: number, c: Color3, r: number?)
-	local p = {}
-	for i = 0, 4 do
-		local y = y0 + (y1 - y0) * i / 4
-		p[i + 1] = v3(0, y, (Shape.front(k, 0, y)))
-	end
-	b:tube(p, r or 0.013, 5, c)
 end
 -- Fingers that close around a bar along the Y of `at`; the palm is on its +Z side
 function Shape.grip(b: Mesh.Builder, at: CFrame, r: number, c: Color3, n: number, thick: number?)
@@ -695,6 +699,7 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?, lip: Color3?,
 				end
 			end
 			if on then
+				Shape.lip(b, on, f(0))
 				Shape.lay(b, on)
 			end
 			return Shape.shine(b, "Mouth", 0)
@@ -746,6 +751,7 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?, lip: Color3?,
 				end
 			end
 			if on then
+				Shape.lip(b, on, high * top)
 				Shape.lay(b, on)
 			end
 			return Shape.shine(b, "Mouth", 0)
