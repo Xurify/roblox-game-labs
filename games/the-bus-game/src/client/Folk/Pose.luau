@@ -500,7 +500,7 @@ return function(Folk: any)
 
 	-- ------------------------------------------------------------ pulling a friend's hood open, 3 seconds
 	-- takes hold, pulls, slips, lands on its bottom, shakes itself, takes hold again, and up it goes
-	local function TUG(self: any, P: any, u: number, dt: number, sh: Vector3)
+	local function TUG(self: any, P: any, u: number, dt: number, _sh: Vector3)
 		local before = u - dt
 		local ball: Vector3 = self.ball or self.root * v3(0, 1.4, -1.6)
 		local at = self.root:PointToObjectSpace(ball) - v3(0, self.rig.hip, 0)
