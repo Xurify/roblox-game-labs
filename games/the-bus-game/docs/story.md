@@ -18,13 +18,15 @@ The owner, 2026-12-23: "I feel like the progression is way too fast". So a stage
 | 16 to 20 | the storm has pulled houses into the air | wings (built later; until then the water rises and falls during the trip) | the aliens' broken school bus at 20 |
 | 21 and on | changes in the middle of the trip | all of them | a twist on every trip, two from trip 30 |
 
+What comes on which trip, for trips 1 to 10, one danger or visitor and one thing on the road each: the table in `wear.md`. It wins over this one.
+
 **Harder** means: more kids, better disguises, less lead on the storm. Never: more health for something, or less than about 20 s for a job. Growth stops where a careful pair still has a chance; from there only twists get wilder.
 **Twists**, one picture on the workshop door before you leave: everybody on board is a hedgehog; it is somebody's birthday and the cake has to arrive in one piece; power cut; all kids are asleep; the class trip with twice as many; every kid's bag is on the wrong lap; the aliens drive for a minute.
 **Two roads:** after each trip the crew takes one of two ways out of the workshop, each with its picture: the easier one, or the one that pays more. Decided at the wheel, loudly.
 
 ## The storm: your clock
 The storm is one danger among many (`dangers.md`). Your **lead** on it is the clock, and everybody sees it above the windscreen. Every mistake costs a piece of it, everything done well wins some, and **what is left goes with you into the next trip**. So a clean trip 6 helps on trip 7.
-When the storm catches the bus, the run is not over: one minute in the dark, everything bangs, everybody has a job, and you either break out with a small lead or the run ends. Each time in one run breaking out is harder. A run also ends when all ten lamps in the bus are out (`dangers.md`). Nobody can end the run for the others with one mistake.
+When the storm catches the bus, the run is not over: one minute in the dark, everything bangs, everybody has a job, and you either break out with a small lead or the run ends. Each time in one run breaking out is harder. A run also ends when everybody has lost their courage at the same moment and no kid can help (`wear.md`). Nobody can end the run for the others with one mistake.
 Coins and stories are always kept. The number: `Trip 12`, and under it kids home.
 **Starting again:** at the beginning of any stage your crew has reached (trip 1, 6, 11, 16, 21), with everybody on board, also somebody who is new.
 
