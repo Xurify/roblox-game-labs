@@ -363,7 +363,7 @@ do
 				return {
 					key = key .. "ear" .. s,
 					make = function()
-						return Shape.felt(Big.scale(Fox.ear(c, s), K), "Ear")
+						return Shape.felt(Big.scale(Fox.ear(c, s, 0.42), K), "Ear")
 					end,
 				}
 			end

@@ -1,6 +1,6 @@
 --!strict
 --!native
--- Fox: a cub of the snow fox. White as a snowball, short round ears with dark tips, a tail as thick as itself. Trots, and
+-- Fox: a cub of the snow fox. White as a snowball, broad round ears, a tail as thick as itself. Trots, and
 -- pulls its ears over its eyes when it is afraid.
 local Folk = script.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
@@ -25,7 +25,7 @@ do
 	Fox.SKULL = Shape.skull(v3(1.42, 1.18, 1.2), cf(0, 0.58, 0), bumps)
 	EYES.skull = Fox.SKULL
 end
--- dark: the tips of the ears and of the tail
+-- dark: the tip of the tail and the brows
 local FUR = {
 	{ fur = hex("F7F3EC"), pale = hex("FFFFFF"), inner = hex("F5A9A4"), dark = hex("8C93A8"), eye = hex("4A3560") },
 	{ fur = hex("DDE4EE"), pale = hex("FBFDFF"), inner = hex("EE9FB4"), dark = hex("6E7C9C"), eye = hex("2F4A6B") },
@@ -95,8 +95,8 @@ Fox.rig = {
 	waddle = 0.08,
 	fear = "ears",
 	dangle = {
-		earL = { parent = "head", at = cf(-0.43, 1.0, 0.02), stiff = 90, damp = 7, gain = 0.7, droop = 1.0, side = -1 },
-		earR = { parent = "head", at = cf(0.43, 1.0, 0.02), stiff = 90, damp = 7, gain = 0.7, droop = 1.0, side = 1 },
+		earL = { parent = "head", at = cf(-0.5, 0.84, 0.04), stiff = 90, damp = 7, gain = 0.7, droop = 1.0, side = -1 },
+		earR = { parent = "head", at = cf(0.5, 0.84, 0.04), stiff = 90, damp = 7, gain = 0.7, droop = 1.0, side = 1 },
 		brush = { parent = "body", at = cf(0, 0.0, 0.42), stiff = 60, damp = 6, wag = 0.3 },
 	},
 }
@@ -157,36 +157,38 @@ function Fox.rim(
 end
 
 -- short, broad, with a round tip: nobody takes it for a hare
-function Fox.ear(c: any, s: number): Mesh.Builder
+-- A broad ear with a round tip, like the ear of a fox and not of a hare. lean: how far it tips to the side. A kid wears a
+-- cap, so its ears grow out beside the band and not through it
+function Fox.ear(c: any, s: number, lean: number?): Mesh.Builder
 	local b = Mesh.new()
-	local path = Mesh.curve(
-		{ v3(s * -0.03, -0.3, 0), v3(s * 0.03, 0.08, 0.01), v3(s * 0.11, 0.36, 0), v3(s * 0.15, 0.56, -0.03) },
-		9
-	)
+	local a = lean or 0.6
+	local out, up = math.sin(a), math.cos(a)
+	local function along(k: number, back: number): Vector3
+		return v3(s * out * k, up * k, back)
+	end
+	local path = Mesh.curve({ along(-0.2, 0), along(0.1, 0.01), along(0.4, 0.01), along(0.7, -0.02) }, 12)
 	local function broad(t: number): number
-		-- a leaf: narrow where it grows out of the head, so that no edge hangs in the air beside it
-		return 0.56 * (1 - 0.62 * t ^ 1.3) * (0.45 + 0.55 * Paint.smooth(0, 0.42, t))
+		return 0.58 * (0.62 + 0.38 * Paint.smooth(0, 0.35, t)) * (1 - 0.6 * Paint.smooth(0.3, 1.05, t))
 	end
 	local rows = {}
-	for i, p in path do
-		local t = (i - 1) / (#path - 1)
-		local tip = clamp((t - 0.78) / 0.22, 0, 1)
-		local d = (path[math.min(i + 1, #path)] - path[math.max(i - 1, 1)]).Unit
-		rows[i] = Mesh.ring(
-			CFrame.lookAt(p, p + d, v3(0, 0, 1)),
-			broad(t) * math.sqrt(math.max(0.02, 1 - tip * tip)),
-			0.17 * (1 - 0.5 * tip ^ 3),
-			16
-		)
+	-- close together at the tip, so that it is round and not cut off
+	for i = 0, 26 do
+		local t = math.sin(i / 26 * math.pi / 2)
+		local at = 1 + t * (#path - 1)
+		local n = math.clamp(math.floor(at), 1, #path - 1)
+		local p = path[n]:Lerp(path[n + 1], at - n)
+		local d = (path[n + 1] - path[n]).Unit
+		local tip = clamp((t - 0.72) / 0.28, 0, 1)
+		local round = math.sqrt(math.max(0.0009, 1 - tip * tip))
+		rows[i + 1] =
+			Mesh.ring(CFrame.lookAt(p, p + d, v3(0, 0, 1)), broad(t) * round, 0.19 * (0.35 + 0.65 * round), 20)
 	end
 	b:loft(rows, c.fur)
-	for i = 1, #b.p do
-		b.c[i] = c.fur:Lerp(c.dark, Paint.smooth(0.3, 0.5, b.p[i].Y))
-	end
-	Shape.lining(b, path, 0.3, 0.86, function(t)
-		return broad(t) * 0.56
-	end, 0.08, 0.06, c.inner)
-	b:shade({ low = 0.97, high = 1.03, grain = 0.02, under = 0.06 })
+	-- the same rim of fur all the way round
+	Shape.lining(b, path, 0.2, 0.85, function(t)
+		return broad(t) - 0.2
+	end, 0.09, 0.062, c.inner)
+	b:shade({ low = 0.98, high = 1.02, grain = 0.02, under = 0.05 })
 	return b
 end
 
