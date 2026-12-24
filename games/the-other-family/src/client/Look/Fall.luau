@@ -178,7 +178,7 @@ local function room(eye: Vector3): (Vector3, Vector3)
 	end
 	local far = math.max(-eye.Z, 14)
 	local wide = 18 + far * 0.62
-	return V(eye.X - wide, -1.5, -far - 6), V(eye.X + wide, math.max(eye.Y + 12, far * 0.62), -2.2)
+	return V(eye.X - wide, -1.5, -math.max(far - 16, 10)), V(eye.X + wide, math.max(eye.Y + 12, far * 0.62), -2.2)
 end
 
 local AWAY = C(0, -900, 0)

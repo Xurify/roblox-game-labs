@@ -97,7 +97,10 @@ function World.set(id: string, parent: Instance, origin: Vector3, x0: number, x1
 			local k = House.cells[id]
 			local look = Rooms.Looks.mainstairs
 			Rooms.plate(pens("boards"), x0, x1, 22.5, 29, k.y, true, look.trim)
-			Make.part(parent, V(x1 - x0, TALL + 1, 0.5), at * C((x0 + x1) / 2, k.y + TALL / 2, 29.5), Rooms.Dark)
+			local back = Rooms.face("z", 1, 29, x0, x1, {}, function()
+				return pens
+			end)
+			Rooms.surface(back, look.paper, k.y, k.y + TALL, 0, Paint.White, k.y)
 		end
 		Shape.put(Shape.parts(pens, Rooms.warp), parent, at)
 	end)
@@ -612,7 +615,7 @@ function World.step(self: World, dt: number)
 	end
 	self.fear = Season.shock
 	-- the front door opens for whoever comes near
-	local near = math.abs(eye.X - 43) < 5 and math.abs(eye.Z + 0.5) < 8 and eye.Y < 9 and self.opened == 0
+	local near = math.abs(eye.X - 43) < 5 and eye.Z > -5 and eye.Z < 6 and eye.Y < 9 and self.opened == 0
 	local want = self.held or (if near then 1 else 0)
 	if not self.held and self.shutting ~= near then
 		self.shutting = near

@@ -202,6 +202,9 @@ function Outside.front(pens: (x: number, y: number) -> Shape.Pens)
 			dim(BEAM, rng:NextNumber(0.9, 1.2))
 		)
 	end
+	for _, x in { 39, 47 } do -- a clean edge for the stones beside the door
+		plank(pens(x, 1)("wood"), V(1.2, 4.6, 0.8), 0.14, C(x, 0.85, -1.25), dim(BEAM, 1.3))
+	end
 	local function rail(x0: number, x1: number, y: number, high: number)
 		plank(
 			pens((x0 + x1) / 2, y)("wood"),
