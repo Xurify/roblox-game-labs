@@ -161,6 +161,26 @@ function Carve.reflect(b: Builder, y: number, tint: Color3)
 	end
 end
 
+-- Too many triangles for one mesh: the first and the second half of them, each with only its own points.
+function Carve.halves(b: Builder): (Builder, Builder)
+	local out = { Mesh.new(), Mesh.new() }
+	local cut = #b.f // 6 * 3
+	for h, new in out do
+		local ids: { [number]: number } = {}
+		for i = if h == 1 then 1 else cut + 1, if h == 1 then cut else #b.f do
+			local old = b.f[i]
+			local id = ids[old]
+			if not id then
+				id = new:vert(b.p[old], b.c[old])
+				new.u[id] = b.u[old]
+				ids[old] = id
+			end
+			new.f[#new.f + 1] = id
+		end
+	end
+	return out[1], out[2]
+end
+
 -- Moves every point: this is how straight houses become crooked.
 function Carve.warp(b: Builder, fn: (p: Vector3) -> Vector3, from: number?)
 	for i = from or 1, #b.p do
