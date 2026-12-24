@@ -338,8 +338,11 @@ function New.first()
 	end
 	paint("ring_back", 120, 120, 1.4, function(c)
 		Goods.shadow(c, circle(60, 60, 57), 4, 0.35)
-		c:fill(ring(60, 60, 49, 16), function()
-			return 0.15, 0.1, 0.16, 0.88
+		c:fill(ring(60, 60, 49, 16), hex("3A2230"))
+		-- the dial is light: a dark one was a black hole in the storm
+		c:fill(ring(60, 60, 49, 12), function(_, y)
+			local k = 1 - y / 120 * 0.12
+			return 0.95 * k, 0.88 * k, 0.74 * k, 1
 		end)
 	end)
 end

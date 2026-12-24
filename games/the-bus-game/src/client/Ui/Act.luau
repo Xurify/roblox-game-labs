@@ -50,7 +50,21 @@ local PICTURE: { [string]: { string } } = {
 	getup = { "heart", "badge_green" },
 	storm_pull = { "rope", "badge_green" },
 }
+-- somebody with a face: the signs hang to its left, never over the eyes
+local FACE = {
+	card_stop = true,
+	card_accept = true,
+	suspect = true,
+	grab = true,
+	sit_comfort = true,
+	break_fight = true,
+	wake = true,
+	blanket_give = true,
+	cocoa_give = true,
+	getup = true,
+} :: { [string]: boolean }
 type Sign = {
+	aside: boolean,
 	frame: Frame,
 	size: UIScale,
 	string: Frame,
@@ -156,6 +170,7 @@ local function sign(parent: Instance, first: boolean): Sign
 		y = 0,
 		at = nil,
 		first = first,
+		aside = false,
 	}
 end
 function Act.build(parent: Instance)
@@ -245,7 +260,7 @@ local function move(s: Sign, dt: number, on: boolean, cam: Camera, f: number)
 		s.turn.x, s.turn.v = 0, 0
 	end
 	s.x, s.y = x, y
-	local rest = if s.first then 0 else -52
+	local rest = if s.first then 0 elseif s.aside then 52 else -52
 	local turn = math.clamp(s.turn:step(dt), -34, 34)
 	if not Move.calm() then
 		turn += math.sin(os.clock() * 1.7 + (if s.first then 0 else 1.4)) * 1.1
@@ -320,6 +335,8 @@ function Act.step(dt: number, t: Target?, one: string?, two: string?)
 	end
 	local f = math.max(Move.fitted, 0.52)
 	if t then
+		local beside = FACE[t.icon] == true or (t.alt ~= nil and FACE[t.alt] == true)
+		local at = if beside then t.at - cam.CFrame.RightVector * 1.5 + Vector3.new(0, 0.5, 0) else t.at
 		local key = if t.rim
 			then numberOf(t.rim)
 			else string.format("%d %d %d", math.round(t.at.X), math.round(t.at.Y), math.round(t.at.Z))
@@ -341,7 +358,8 @@ function Act.step(dt: number, t: Target?, one: string?, two: string?)
 		end
 		for i, icon in { t.icon, t.alt or "" } do
 			local s = p[i]
-			s.at = if icon ~= "" then t.at else nil
+			s.aside = beside
+			s.at = if icon ~= "" then at else nil
 			if icon ~= "" and s.name ~= icon and s.next ~= icon then
 				s.next = icon
 			end

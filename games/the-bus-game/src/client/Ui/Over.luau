@@ -161,15 +161,27 @@ local function follow(h: Hung)
 			-- beside the head, so that the wish stays free
 			h.at.WorldPosition = Vector3.new(at.X, y - 0.5, at.Z + 0.95)
 		else
-			h.at.WorldPosition = Vector3.new(at.X, y, at.Z)
+			-- close to my eyes it hangs a little lower, or it would be out of the picture
+			local cam = workspace.CurrentCamera
+			local far = if cam then (cam.CFrame.Position - at).Magnitude else 20
+			local low = if inside then math.clamp((9 - far) / 5, 0, 1) * 0.45 else 0
+			h.at.WorldPosition = Vector3.new(at.X, y - low, at.Z)
 		end
 	end
 end
 function Over.step(dt: number)
 	local calm = Move.calm()
+	-- Glass draws only what is solid behind it and wipes out everything see-through in between, so every patch before a window
+	-- had a hole. Inside the bus they lie on top of the picture; from outside they stay behind the walls
+	local eye = workspace.CurrentCamera
+	local mine = if eye then eye.CFrame.Position else Vector3.zero
+	local top = math.abs(mine.X) < 9 and math.abs(mine.Z) < 25 and mine.Y < 14
 	for _, map in { wishes, doubts } do
 		for _, h in map do
 			follow(h)
+			if h.gui.AlwaysOnTop ~= top then
+				h.gui.AlwaysOnTop = top
+			end
 			h.t += dt
 			local k = h.left_
 			local all = Over.patience

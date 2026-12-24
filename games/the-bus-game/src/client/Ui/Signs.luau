@@ -341,6 +341,8 @@ function Signs.ticket(self: Signs, data: any, done: (() -> ())?)
 	end
 end
 function Signs.over(_: Signs, data: any, done: (string) -> ())
+	Storm.set(nil, 0, 0)
+	Talk.clear()
 	Trip.over(data, done)
 end
 function Signs.title(self: Signs, done: () -> ())
