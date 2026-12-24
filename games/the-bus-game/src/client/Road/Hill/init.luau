@@ -12,6 +12,7 @@ local Paint = require(Kit.Paint)
 local Homes = require(Kit.Homes)
 local House = require(Kit.House)
 local Stones = require(Kit.Stones)
+local Weave = require(Kit.Weave)
 local Look = require(script.Parent.Look)
 local Types = require(script.Parent.Types)
 local Green = require(script.Green)
@@ -34,9 +35,10 @@ local LOW = -2.1
 local RAIL = Scenes.DECK
 local SUN = v3(-0.88, 0.27, -0.46).Unit
 local BIG = 1.3 -- the sleeper
+local MATT = Enum.Material.Concrete -- under a painted picture it only takes the shine away
 
 local kit: { [string]: MeshPart } = {}
-local cobbles: Content? = nil
+local cobbles: Content?, cloth: Content?, felt: Content? = nil, nil, nil
 
 local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, behind: number?): MeshPart?
 	if #b.f // 3 > 19000 then
@@ -707,16 +709,17 @@ local KNOLLS: { Green.Knoll } = {
 }
 
 local RIDGES: { Far.Ridge } = {
-	{ r = 1640, base = 150, wave = 130, top = c(236, 178, 178), foot = c(255, 220, 178), rough = 1.7 },
-	{ r = 1420, base = 88, wave = 110, top = c(214, 146, 150), foot = c(252, 208, 164), rough = 2.6 },
+	{ r = 1640, base = 150, wave = 130, top = c(214, 176, 200), foot = c(250, 216, 200), rough = 1.7 },
+	{ r = 1420, base = 88, wave = 110, top = c(186, 142, 172), foot = c(240, 200, 186), rough = 2.6 },
 	{
 		r = 1200,
 		base = 34,
 		wave = 74,
-		top = c(176, 128, 112),
-		foot = c(244, 196, 144),
+		top = c(166, 134, 130),
+		foot = c(232, 192, 164),
 		rough = 3.8,
-		trees = c(168, 112, 104),
+		cloth = 0.7,
+		trees = c(150, 108, 124),
 	},
 }
 
@@ -744,7 +747,7 @@ local land: Types.Land = {
 		zenith = c(84, 104, 184),
 		mid = c(226, 158, 148),
 		horizon = c(255, 212, 140),
-		ground = c(186, 146, 104),
+		ground = c(172, 156, 196), -- also the colour in which everything far away is lost
 		stars = 60,
 		clouds = 0.52,
 		cloudLight = c(255, 226, 184),
@@ -772,8 +775,8 @@ local land: Types.Land = {
 		latitude = 24,
 		moon = 2.7,
 		moonColor = c(255, 196, 120),
-		ambient = c(104, 84, 96),
-		outdoor = c(150, 122, 134),
+		ambient = c(96, 86, 116),
+		outdoor = c(128, 120, 164),
 		exposure = 0.12,
 		density = 0.27,
 		haze = 0.9,
@@ -880,6 +883,7 @@ local land: Types.Land = {
 	end,
 	load = function()
 		cobbles = Stones.paint(9, 7, 0.58, 0.94)
+		cloth, felt = Weave.cloth(), Weave.felt()
 		local jobs: { () -> () } = {}
 		local function job(f: () -> ())
 			table.insert(jobs, f)
@@ -891,8 +895,8 @@ local land: Types.Land = {
 			)
 			finish("walk1", walk(3))
 			finish("walk2", walk(8))
-			finish("banks", banks(), { smooth = 60 }, 240)
-			finish("meadow", meadow(), { smooth = 60 }, 420)
+			Carve.dress(finish("banks", banks(), { smooth = 60, material = MATT, uv = 26 }, 240), felt)
+			Carve.dress(finish("meadow", meadow(), { smooth = 60, material = MATT, uv = 26 }, 420), felt)
 			for i = 1, 2 do
 				local rim, water = hole(i)
 				finish("hole" .. i, rim)
@@ -951,7 +955,8 @@ local land: Types.Land = {
 			end)
 		end
 		job(function()
-			local b, g, d = Far.bell()
+			local b, g, d, h = Far.bell()
+			finish("bellHill", h)
 			finish("bell", b)
 			finish("bellLit", g, NEON)
 			finish("bellDusk", d, NEON)
@@ -959,7 +964,7 @@ local land: Types.Land = {
 		for i, o in KNOLLS do
 			job(function()
 				local b, g = Green.knoll(o)
-				finish("knoll" .. i, b, { smooth = 50 }, 330)
+				Carve.dress(finish("knoll" .. i, b, { smooth = 50, material = MATT, uv = 20 }, 330), cloth)
 				finish("knoll" .. i .. "Lit", g, NEON, 330)
 			end)
 		end
@@ -1002,12 +1007,12 @@ local land: Types.Land = {
 		for i = 1, 3 do
 			job(function()
 				local b, g = Valley.quilt(i * 11, -66, -330, 7, 2)
-				finish("quilt" .. i, b, { smooth = 60 }, 400)
+				Carve.dress(finish("quilt" .. i, b, { smooth = 60, material = MATT, uv = 20 }, 400), cloth)
 				finish("quilt" .. i .. "Lit", g, NEON, 400)
 			end)
 			job(function()
 				local b, g = Valley.quilt(i * 17, -418, -760, 6, 1)
-				finish("over" .. i, b, { smooth = 60 }, 520)
+				Carve.dress(finish("over" .. i, b, { smooth = 60, material = MATT, uv = 20 }, 520), cloth)
 				finish("over" .. i .. "Lit", g, NEON, 520)
 			end)
 		end
@@ -1203,7 +1208,7 @@ local land: Types.Land = {
 			end
 		end
 		local tower: { MeshPart } = {}
-		for _, name in { "bell", "bellLit", "bellDusk" } do
+		for _, name in { "bellHill", "bell", "bellLit", "bellDusk" } do
 			local t = kit[name]
 			if t then
 				local p = t:Clone()
@@ -1262,8 +1267,8 @@ local land: Types.Land = {
 				local g = clamp((math.max(Look.gloom, Look.late) - 0.25) * 3, 0, 1)
 				if math.abs(g - glow) > 0.02 then
 					glow = g
-					if tower[3] then
-						tower[3].Transparency = 1 - g
+					if tower[4] then
+						tower[4].Transparency = 1 - g
 					end
 				end
 			end,

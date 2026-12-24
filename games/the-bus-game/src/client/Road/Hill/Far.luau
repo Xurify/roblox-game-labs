@@ -17,12 +17,21 @@ local tone = House.tone
 type B = Carve.Builder
 
 Far.SECTORS = 6
-export type Ridge = { r: number, base: number, wave: number, top: Color3, foot: Color3, rough: number, trees: Color3? }
+export type Ridge = {
+	r: number,
+	base: number,
+	wave: number,
+	top: Color3,
+	foot: Color3,
+	rough: number,
+	trees: Color3?,
+	cloth: number?,
+}
 
 -- one sixth of the ring. Every row of hills is dark at its edge and lost in mist at its foot
 function Far.ring(sector: number, rows: { Ridge }): B
 	local b = Mesh.new()
-	local steps = 44
+	local steps = 60
 	for n, q in rows do
 		local ids: { { number } } = {}
 		for i = 0, steps do
@@ -41,7 +50,9 @@ function Far.ring(sector: number, rows: { Ridge }): B
 			for k, y in { 0, 0.16, 0.45, 1 } do
 				local low = -160 + (h + 160) * (1 - y)
 				local back = if k == 1 then 60 else 0
-				ids[i][k] = b:vert(out + v3(x * back, low, z * back), q.top:Lerp(q.foot, clamp(y * 1.7, 0, 1)))
+				local patch = 1 + noise(x * 21, z * 21, k * 3 + n) * (q.cloth or 0)
+				ids[i][k] =
+					b:vert(out + v3(x * back, low, z * back), tone(q.top:Lerp(q.foot, clamp(y * 1.5, 0, 1)), patch))
 			end
 			if q.trees and i % 2 == 0 and noise(x * 9, z * 9, n) > 0 then
 				b:lathe(
@@ -63,8 +74,9 @@ function Far.ring(sector: number, rows: { Ridge }): B
 end
 
 -- The town on its hill, with the tower on top. Its front looks towards +Z. lit: glows always. dusk: comes on in the dark
-function Far.bell(): (B, B, B)
+function Far.bell(): (B, B, B, B)
 	local b, lit, dusk = Mesh.new(), Mesh.new(), Mesh.new()
+	local hill = b
 	local rng = Random.new(5)
 	local R, H = 250, 150
 	local function height(x: number, z: number): number
@@ -102,8 +114,8 @@ function Far.bell(): (B, B, B)
 		end
 	end
 	-- streets that climb up in turns, lined with houses, lamps between them
-	for i = 0, 40 do
-		local t = i / 40
+	for i = 0, 54 do
+		local t = i / 54
 		local a = t * pi * 2 * 3.2 + 0.4
 		local r = (0.92 - t * 0.7) * R + rng:NextNumber(-7, 7)
 		local x, z = cos(a) * r, sin(a) * r
@@ -140,20 +152,24 @@ function Far.bell(): (B, B, B)
 		end
 	end
 	-- the tower
+	b = Mesh.new()
 	local top = cf(0, height(0, 0) - 6, 0)
 	local wall, trim, slate = c(250, 230, 196), c(255, 244, 220), c(74, 104, 142)
 	b:box(v3(64, 34, 44), 1, top * cf(0, 14, 0), wall)
-	House.roof(
-		{ b = b, lit = lit, dusk = dusk, hinges = {}, smoke = nil, wide = 0, rng = rng },
-		top * cf(0, 31, 0) * ang(0, pi / 2, 0),
-		26,
-		70,
-		26,
-		c(200, 96, 70),
-		wall,
-		1.2,
-		5
-	)
+	for _, q in { -1, 1 } do
+		local red = c(200, 96, 70)
+		local function p(x: number, y: number, z: number): number
+			return b:vert(top * v3(x, y, z), tone(red, 0.8 + y / 200))
+		end
+		Carve.face(b, p(-36, 29, q * 26), p(36, 29, q * 26), p(36, 56, 0), p(-36, 56, 0), v3(0, 1, q))
+		Carve.tri(
+			b,
+			b:vert(top * v3(q * 32, 31, -22), wall),
+			b:vert(top * v3(q * 32, 31, 22), wall),
+			b:vert(top * v3(q * 32, 55, 0), wall),
+			v3(q, 0, 0)
+		)
+	end
 	b:box(v3(40, 150, 40), 1.4, top * cf(0, 70, 4), wall)
 	for _, y in { 40, 84, 128, 148 } do
 		b:box(v3(44, 3, 44), 0.8, top * cf(0, y, 4), trim)
@@ -220,10 +236,12 @@ function Far.bell(): (B, B, B)
 	b:blob(Vector3.one * 7, 2, top * cf(0, 240, 4), c(250, 206, 104))
 	b:box(v3(1.4, 14, 1.4), 0.2, top * cf(0, 249, 4), c(250, 206, 104))
 	b:box(v3(16, 6, 1.2), 0.3, top * cf(3, 254, 4), c(250, 206, 104))
-	b:paint(function(p, col)
-		return tone(col, 0.78 + 0.26 * clamp(p.Y / 120, 0, 1))
-	end)
-	return b, lit, dusk
+	for _, q in { b, hill } do
+		q:paint(function(p, col)
+			return tone(col, 0.78 + 0.26 * clamp(p.Y / 120, 0, 1))
+		end)
+	end
+	return b, lit, dusk, hill
 end
 
 return Far

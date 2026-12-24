@@ -19,6 +19,35 @@ local function side(s: number, x: number, y: number, z: number): CFrame
 	return cf(s * x, y, z) * ang(0, s * pi / 2, 0)
 end
 
+-- windows in both sides, not in rows: x = the wall, ys = one for each floor
+local function flanks(h: H, x: number, ys: { number }, col: Color3?)
+	for _, s in { -1, 1 } do
+		for i, y in ys do
+			local z = if (i + s) % 2 == 0 then -2.6 else 2.4
+			House.window(
+				h,
+				side(s, x + (i - 1) * 0.3, y, z),
+				2.6,
+				3.4,
+				{ glow = if (i * 2 + s) % 3 == 0 then "on" else "dusk", still = if i > 1 then col else nil }
+			)
+			if i == 1 then
+				House.window(h, side(s, x, y, -z), 2, 3, { glow = "off" })
+			end
+		end
+	end
+	-- something climbs up at one corner
+	for k = 1, 26 do
+		local t = k / 26
+		h.b:blob(
+			v3(0.8, 1.4, 1.4) * h.rng:NextNumber(0.7, 1.25),
+			1,
+			cf(x + 0.2, t * 13, -6.4 + h.rng:NextNumber(0, 4 * (1 - t * 0.7))),
+			tone(c(120, 140, 66), h.rng:NextNumber(0.7, 1.15))
+		)
+	end
+end
+
 -- the baker: a wide glowing window under a striped awning, bread to cool beside the door, a chimney too big for the house
 local function baker(): H
 	local h = House.new(11, 19)
@@ -47,6 +76,7 @@ local function baker(): H
 		})
 	end
 	House.roof(h, cf(0, 18, 0.5) * ang(0, pi / 2, 0), 9.6, 20, 9, roof, wall)
+	flanks(h, 8.6, { 5, 14 }, c(66, 122, 118))
 	-- the pretzel, on an iron arm
 	b:tube({ v3(-8, 12, 9), v3(-8, 12.4, 13) }, 0.16, 5, IRON)
 	local bow = {}
@@ -91,13 +121,7 @@ local function bees(): H
 	House.door(h, cf(-1, 0, 6.5), 3.6, 6.4, c(92, 138, 190), { arch = true, glass = true })
 	House.window(h, cf(-6.4, 4.8, 6.5), 3.2, 3.2, { glow = "on", shutter = c(92, 138, 190), box = c(240, 190, 70) })
 	House.window(h, cf(5.6, 4.8, 6.5), 3.6, 3.2, { glow = "dusk", shutter = c(92, 138, 190), box = c(236, 130, 150) })
-	House.thatch(b, cf(0, 8.6, 0), 25, 19, 9.5, c(222, 176, 92))
-	-- two eyes in the straw
-	for _, x in { -5.4, 5.4 } do
-		b:box(v3(3.4, 3.4, 5), 0.2, cf(x, 12.6, 4.2), wall)
-		House.window(h, cf(x, 12.7, 6.7), 2.1, 2.2, { glow = if x < 0 then "dusk" else "on" })
-		House.thatch(b, cf(x, 13.8, 4.4), 6, 6.4, 2.4, c(206, 160, 84))
-	end
+	House.thatch(b, cf(0, 8.6, 0), 25, 19, 10, c(186, 142, 84))
 	House.chimney(h, v3(7, 14, -1), 8, c(214, 190, 170), 1)
 	-- hives of straw
 	b:box(v3(8.5, 0.4, 2), 0.08, cf(7.6, 1.6, 9), WOOD)
@@ -290,6 +314,7 @@ local function tree(): H
 	House.window(h, cf(-4.6, 13.3, 7.8), 2.7, 3.6, { glow = "dusk", shutter = c(84, 128, 84), box = c(236, 120, 96) })
 	House.window(h, cf(4.6, 13.3, 7.8), 2.7, 3.6, { glow = "on", shutter = c(84, 128, 84) })
 	House.roof(h, cf(0, 17, 0.4) * ang(0, pi / 2, 0), 9, 18.6, 8, roof, wall)
+	flanks(h, 8, { 5, 13 }, c(84, 128, 84))
 	-- trunk, branches, crown
 	local bark = c(126, 84, 70)
 	b:tube(Mesh.curve({ v3(-1, 8, -2), v3(-1.4, 20, -2), v3(0.6, 30, -1.4), v3(0.2, 38, -1) }, 5), function(t)
@@ -314,8 +339,8 @@ local function tree(): H
 	do
 		local at, r = v3(q[1], q[2], q[3]), q[4]
 		b:blob(Vector3.one * r * 1.7, 1, cf(at), tone(leaf, 0.72), Mesh.rough(0.1, 2, i))
-		for k = 1, 10 do
-			local y = 1 - (k - 0.5) / 10 * 1.7
+		for k = 1, 9 do
+			local y = 1 - (k - 0.5) / 9 * 1.7
 			local f, a = math.sqrt(math.max(0, 1 - y * y)), k * 2.4 + i
 			b:blob(
 				Vector3.one * r * 0.74,
@@ -333,8 +358,8 @@ local function tree(): H
 		b:box(v3(3.6, 0.3, 5.4), 0.06, hut * cf(s * 1.4, 2.8, 0) * ang(0, 0, -s * 0.7), c(92, 138, 150))
 	end
 	House.window(h, hut * cf(0, 0.2, 2.1), 1.8, 1.8, { glow = "on" })
-	for i = 0, 15 do
-		b:box(v3(1.7, 0.2, 0.3), 0.03, cf(8.6 + sin(i) * 0.1, 25.4 - i * 1.6, 7.3 + sin(i * 0.5) * 0.2), WOOD)
+	for i = 0, 12 do
+		b:box(v3(1.7, 0.2, 0.3), 0.03, cf(8.6 + sin(i) * 0.1, 25.4 - i * 1.95, 7.3 + sin(i * 0.5) * 0.2), WOOD)
 	end
 	for _, s in { -0.7, 0.7 } do
 		b:tube({ v3(8.6 + s, 26, 7.3), v3(8.6 + s, 13, 7.6), v3(8.6 + s, 1, 7.3) }, 0.08, 4, CREAM)
@@ -529,6 +554,7 @@ local function horn(): H
 	end
 	b:extrude(inner, 0.4, 0.05, cf(0, 18.4, 7.4), tone(wall, 1.1))
 	House.roof(h, cf(0, 18.4, -0.8), 9, 13.4, 9, c(120, 84, 116), wall)
+	flanks(h, 8, { 5, 14 }, c(150, 66, 76))
 	House.door(h, cf(0, 0, 7), 4.4, 7, c(150, 66, 76), { arch = true, steps = 3, glass = true })
 	for _, s in { -1, 1 } do
 		House.window(
@@ -550,7 +576,7 @@ local function horn(): H
 	b:lathe({ v2(1.7, 0), v2(1.7, 0.4), v2(1.2, 0.5), v2(0, 0.5) }, 18, cf(0, 23.6, 7.6) * ang(pi / 2, 0, 0), trim)
 	h.lit:lathe({ v2(1.2, 0.5), v2(1.2, 0.6), v2(0, 0.6) }, 18, cf(0, 23.6, 7.6) * ang(pi / 2, 0, 0), WHITE)
 	-- the horn, brass, looking at the road
-	local brass = c(240, 188, 88)
+	local brass = c(206, 146, 66)
 	local path = Mesh.curve(
 		{ v3(5, 18, -3), v3(5.4, 28, -3.4), v3(4.6, 34, -4), v3(3, 36.4, -1), v3(3, 35.6, 3.4), v3(3, 35, 7) },
 		5
@@ -577,7 +603,7 @@ local function twins(): H
 	local one, two = c(240, 158, 150), c(124, 178, 178)
 	for i, wall in { one, two } do
 		local x = if i == 1 then -4.6 else 4.6
-		local from, q, r, u = #b.p, #h.lit.p, #h.dusk.p, #h.hinges
+		local from, q0, r, u = #b.p, #h.lit.p, #h.dusk.p, #h.hinges
 		local tall = if i == 1 then 25 else 21
 		b:box(v3(8.4, tall, 13), 0.14, cf(x, tall / 2, 0), wall)
 		House.door(
@@ -602,6 +628,16 @@ local function twins(): H
 				{ glow = "dusk", box = if k == 1 then c(250, 214, 110) else nil }
 			)
 		end
+		local s = if i == 1 then -1 else 1
+		for q = 0, 2 do
+			House.window(
+				h,
+				side(s, 8.8, 5 + q * 7.2, if q % 2 == 0 then -2 else 2.4),
+				2.4,
+				3.6,
+				{ glow = if q == 1 then "on" else "dusk", still = if i == 1 then c(80, 104, 150) else CREAM }
+			)
+		end
 		House.roof(
 			h,
 			cf(x, tall, 0),
@@ -620,7 +656,7 @@ local function twins(): H
 			return p + v3(p.Y * lean * (0.5 + p.Y / 60) + (if i == 1 then -1.4 else 1.6), 0, 0)
 		end
 		Carve.warp(b, tip, from + 1)
-		Carve.warp(h.lit, tip, q + 1)
+		Carve.warp(h.lit, tip, q0 + 1)
 		Carve.warp(h.dusk, tip, r + 1)
 		for k = u + 1, #h.hinges do
 			local g = h.hinges[k]
@@ -762,6 +798,7 @@ local function runaway(): H
 	House.window(h, cf(-3.2, 5, 7), 4, 3.8, { glow = "dusk", shutter = c(236, 226, 206), bars = 2 })
 	House.window(h, cf(-3.6, 14, 7.8), 2.8, 4, { glow = "dusk", shutter = c(236, 226, 206) })
 	House.window(h, cf(3.6, 14, 7.8), 2.8, 4, { glow = "dusk", shutter = c(236, 226, 206) })
+	flanks(h, 7, { 5, 13.6, 21 }, c(236, 226, 206))
 	House.roof(h, cf(0, 25, 0.8) * ang(0, pi / 2, 0), 9.6, 17.4, 9.4, roof, wall)
 	-- the open window, still lit
 	local at = cf(3.4, 21.8, 8.6)
@@ -819,6 +856,7 @@ local function inn(): H
 			{ glow = if i % 2 == 0 then "on" else "dusk", shutter = c(72, 118, 102) }
 		)
 	end
+	flanks(h, 12.2, { 5, 14 }, c(72, 118, 102))
 	-- the gallery
 	b:box(v3(26, 0.5, 3.4), 0.1, cf(0, 10.2, 10), WOOD)
 	b:box(v3(26, 0.4, 0.4), 0.08, cf(0, 13.2, 11.5), WOOD)
