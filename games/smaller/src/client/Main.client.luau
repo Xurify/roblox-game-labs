@@ -27,6 +27,7 @@ local Eye = require(script.Parent.Eye)
 local Figure = require(script.Parent.Figure)
 local House = require(script.Parent.House)
 local Hud = require(script.Parent.Hud)
+local Make = require(script.Parent.Kit.Make)
 local Smooth = require(script.Parent.Smooth)
 local Sound = require(script.Parent.Sound)
 local Tester = require(script.Parent.Tester)
@@ -57,6 +58,10 @@ root.Parent = Workspace
 local loose = Instance.new("Folder")
 loose.Name = "Loose"
 loose.Parent = root
+-- painting and sculpting takes some seconds; Make.progress goes from 0 to 1 meanwhile
+Make.load()
+Things.load()
+Figure.load()
 local home = House.new(root)
 local village = TownLook.new(root)
 local train = Toys.train(root)
@@ -1181,4 +1186,5 @@ Tester.start(function(open)
 end)
 frame(1 / 60) -- the very first picture is the town already, not the inside of the cat at 0, 0, 0
 RunService:BindToRenderStep("ThimbleTown", Enum.RenderPriority.Camera.Value, frame)
+Make.progress = 1
 print(`[{Config.title}] client ready {Config.build}`)
