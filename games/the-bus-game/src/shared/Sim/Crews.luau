@@ -340,6 +340,17 @@ local function grabbing(self: Bot, key: string)
 	sleep(self, 0.3)
 end
 
+-- with a sleeping kid in both arms to its front door
+local function toDoor(self: Bot, trip: any)
+	for _ = 1, 9 do
+		if Bot.me(self).item ~= "kid" or trip.phase ~= "stop" then
+			return
+		end
+		Bot.go(self, self.bus.FRONT_DOOR.Position, 3)
+		Bot.act(self, "use", "give")
+		sleep(self, 0.3)
+	end
+end
 function Bot.tasks(self: Bot): { Task }
 	local trip, bus, crew, style = self.run.trip, self.bus, self.crew, self.style
 	local list: { Task } = {}
@@ -368,6 +379,22 @@ function Bot.tasks(self: Bot): { Task }
 				end
 			end)
 		end
+	end
+	if me and me.item == "kid" then
+		local id = me.itemId
+		local r = trip.riders[id]
+		if phase == "stop" and r and r.up then
+			add("sleep" .. id, bus.FRONT_DOOR.Position, 100, function()
+				toDoor(self, trip)
+			end)
+		elseif phase ~= "stop" then
+			-- still in the arms, but the bus has left: back on its seat
+			add("lay", self.at, 100, function()
+				sleep(self, 0.3)
+				Bot.act(self, "use", "down")
+			end)
+		end
+		return list
 	end
 	if me and me.item == "alien" then
 		add("box", bus.LOST_BOX.Position, 100, function()
@@ -611,6 +638,19 @@ function Bot.tasks(self: Bot): { Task }
 	-- the kids
 	for id, r in trip.riders do
 		local w = r.want
+		if w == "asleep" and trip.on.carry then
+			if r.up and not r.arms and phase == "stop" then
+				local at = bus.SEATS[r.seat].at.Position
+				-- both arms, through the rain, to the door
+				add("sleep" .. id, at, 13, function()
+					Bot.go(self, at)
+					sleep(self, 0.3)
+					Bot.act(self, "use", "take:" .. id)
+					toDoor(self, trip)
+				end)
+			end
+			continue
+		end
 		if w and trip.t - r.since > 0.3 and (not r.up or w == "asleep") then
 			local at = bus.SEATS[r.seat].at.Position
 			if w == "cold" and dry < 1 and me.item ~= "blanket" then
@@ -807,7 +847,7 @@ function Bot.step(self: Bot, dt: number)
 		return -- a ball. It waits for a paw
 	end
 	-- walk
-	local go = self.bus.WALK * 0.92 * dt
+	local go = (if me.item == "kid" then run.tune.CARRY_WALK else self.bus.WALK) * 0.92 * dt
 	while go > 0 and #self.path > 0 do
 		local to = self.path[1]
 		local d = to - self.at

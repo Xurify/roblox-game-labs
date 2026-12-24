@@ -478,4 +478,119 @@ return function(t)
 		t.eq(Star.pick(helps, { 1, 2, 3 }, { user = 2, what = "blankets" }).user, 3)
 		t.eq(Star.pick(helps, { 2 }, { user = 2, what = "blankets" }).what, "cocoa", "alone: another drawing")
 	end)
+	-- ------------------------------------------------------------ carry them home (docs/what-connects.md, number 1)
+	-- the bus stands at the first home, one kid that lives there is asleep on its seat
+	local function sleeper(users)
+		local trip, pass, log = go(users, { trip = 4 })
+		trip.wantAt = math.huge
+		local at
+		for i, l in trip.plan.legs do
+			at = at or (if l.stop.kind == "home" and not l.wave then i else nil)
+		end
+		trip.riders = {}
+		local home = trip.plan.legs[at].stop.home
+		trip.riders[90] = {
+			rider = { id = 90, kid = "kid_09", kind = "hare", look = 1, home = home },
+			seat = 6,
+			mood = 0.7,
+			since = 0,
+			busy = 0,
+			want = "asleep",
+		} :: any
+		trip.leg, trip.troubleDone, trip.dangerDone, trip.danger = at, true, true, nil
+		trip.dist = trip:length() - 4
+		pass(2)
+		assert(trip.phase == "stop", "it is " .. trip.phase)
+		return trip, pass, log
+	end
+	t.test("a kid asleep at its stop is carried to its door and given into its mother's arms", function()
+		local trip, pass = sleeper({ 1 })
+		pass(6)
+		t.eq(#trip.home, 0, "nobody wakes it")
+		trip:place(1, BusPlan.SEATS[6].at.Position)
+		trip:act(1, "use", "take:90")
+		t.ok(heard(pass(0.1), "lift", function(d)
+			return d.id == 90 and d.by == 1
+		end))
+		trip:act(1, "wheel", true)
+		trip:act(1, "use", "blanket")
+		t.eq(trip.members[1].item, "kid", "both arms are full")
+		trip:place(1, BusPlan.STEP_OUT.Position)
+		trip:act(1, "use", "give")
+		t.eq(#trip.home, 0, "not from the bus door")
+		trip.members[1].courage = 50
+		trip:place(1, BusPlan.FRONT_DOOR.Position)
+		trip:act(1, "use", "give")
+		local e = pass(0.1)
+		t.ok(heard(e, "lay", function(d)
+			return d.how == "door"
+		end))
+		t.ok(heard(e, "off"), "home")
+		t.ok(heard(e, "say", function(d)
+			return string.sub(d.line, 1, 8) == "slp_home"
+		end))
+		t.eq(#trip.home, 1)
+		t.eq(trip.members[1].courage, 60)
+	end)
+	t.test("put down in the rain it wakes, is cross and walks home by itself; put down inside it sleeps on", function()
+		local trip, pass = sleeper({ 1 })
+		trip:place(1, BusPlan.SEATS[6].at.Position)
+		trip:act(1, "use", "take:90")
+		trip:act(1, "use", "down")
+		t.eq(trip.riders[90].want, "asleep")
+		trip:act(1, "use", "take:90")
+		trip:place(1, BusPlan.STEP_OUT.Position)
+		trip:act(1, "use", "down")
+		t.ok(heard(pass(0.1), "lay", function(d)
+			return d.how == "rain" and d.home
+		end))
+		t.ok(trip.riders[90].mood <= 0.3)
+		pass(3)
+		t.eq(#trip.home, 1)
+		t.eq(trip.home[1].happy, false)
+	end)
+	t.test(
+		"nobody carries it: the bus waits a little longer, then it sleeps on to Lantern House. A friend who leaves lets go",
+		function()
+			local trip, pass, log = sleeper({ 1, 2 })
+			trip:place(1, BusPlan.SEATS[6].at.Position)
+			trip:act(1, "use", "take:90")
+			trip:leave(1)
+			t.eq(trip.riders[90].arms, nil)
+			pass(18 + Tune.CARRY_TIME + 2)
+			t.eq(trip.phase, "road")
+			t.ok(heard(log, "stays"))
+			t.eq(trip.riders[90].want, "asleep")
+		end
+	)
+	t.test(
+		"crews of 1 to 4 carry nearly every sleeper home, and everybody meets one on trip 1 and one on trip 2",
+		function()
+			for players = 1, 4 do
+				local slept, carried = 0, 0
+				for seed = 1, 6 do
+					local met = {}
+					require("../src/shared/Sim/Crews").play({
+						bus = BusPlan,
+						sample = Plain.Sample.plan,
+						styles = table.create(players, "careful"),
+						trips = 4,
+						seed = seed * 17 + players,
+						from = 1,
+						new = true,
+						hear = function(e, run)
+							if e[1] == "want" and e[2].want == "asleep" then
+								slept += 1
+								met[run.trip.plan.trip] = true
+							elseif e[1] == "lay" and e[2].how == "door" then
+								carried += 1
+							end
+						end,
+					})
+					t.ok(met[1] and met[2], "nobody asleep on trip 1 or 2")
+				end
+				t.ok(carried >= slept * 0.8, players .. " players carried " .. carried .. " of " .. slept)
+			end
+		end
+	)
 end

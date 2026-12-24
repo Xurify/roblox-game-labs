@@ -92,6 +92,12 @@ Tune.GIVE_UP = -0.3
 Tune.CARE = 0.25
 Tune.HAPPY = 0.6 -- from this mood on it pays more and is quiet
 Tune.ASLEEP = 0.2 -- so many are asleep when their stop comes
+Tune.ASLEEP_LAST = 0.14 -- ... and at Lantern House
+Tune.ASLEEP_MOST = 2 -- never more at one stop: two sleepers, two pairs of arms
+Tune.CARRY_WALK = 12 -- studs a second with a kid in your arms
+Tune.CARRY_TIME = 12 -- so many seconds longer the bus waits for each of them
+Tune.CARRY_COURAGE = 10 -- it held your ear all the way
+Tune.FETCH = 16 -- nobody carried it: so long after the stop Albert Doyle comes for it himself
 Tune.SIT = 2 -- hold: scared, fight
 Tune.WAKE = 1
 
@@ -155,7 +161,7 @@ Tune.FIRE = 13 -- so long it smokes before it is too late
 Tune.SPRAY = 2
 
 -- ---------------------------------------------------------------- pay
-Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8 }
+Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4 }
 Tune.PAY_ROAD = 1.4
 
 return Tune

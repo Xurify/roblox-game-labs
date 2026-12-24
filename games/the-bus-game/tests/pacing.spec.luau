@@ -25,6 +25,7 @@ local function play(styles, seed, trips)
 				or k == "boxed"
 				or k == "off"
 				or k == "board"
+				or k == "ticket"
 				or (k == "trouble" or k == "caught") and not e[2].on
 				or k == "lamp" and e[2].on
 			then

@@ -4,4 +4,18 @@ return {
 	Title = "The Bus Game",
 	Build = "dev",
 	MAX_PLAYERS = 4,
+	-- One switch for each piece that came after the first round (docs/contract.md, "Part B, as built"). false = the game is as it
+	-- was before that piece, and nothing else changes
+	PART_B = {
+		carry = true, -- a kid asleep at its stop is carried to its door
+		thief = true, -- the kid in the costume
+		pranks = true, -- foam, the Lost and Found box, braking
+		kind = true, -- the kinder answers to the dangers
+		frozen = true, -- a kid stiff with cold in the storm wave
+		petrol = true, -- needle and gas stations
+		tyre = true, -- the bus itself breaks
+		rest = true, -- the break at Lou's
+		boss = true, -- Arthur Cole and Nikita
+		leaver = true, -- a kid who has had enough
+	} :: { [string]: boolean },
 }

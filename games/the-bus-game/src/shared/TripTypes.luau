@@ -32,6 +32,7 @@ export type Item =
 	| "plank"
 	| "cork"
 	| "alien"
+	| "kid" -- asleep, in both arms
 	| "part"
 	| "nozzle"
 	| "can"
@@ -113,6 +114,8 @@ export type Seated = {
 	cap: boolean?, -- wears the cap it got (later)
 	bag: Loot?, -- what bulges in the bag of the kid in the costume. Everybody may see it
 	helped: boolean?, -- has got somebody up in this trip
+	up: boolean?, -- this is its stop: it gets off here. With want "asleep" somebody has to carry it
+	arms: number?, -- asleep in the arms of this user
 }
 export type Thing = { id: number, kind: ThingKind, spot: number } -- BusPlan.THINGS. Honest and false ones look the same here
 export type Member = {
