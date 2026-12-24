@@ -128,13 +128,13 @@ function Fire.pop(self: any)
 end
 -- where a tongue stands on the lid, how wide and how high it is at most
 local TONGUES = {
-	{ v3(0, 0.1, 0), 1.5, 3 },
-	{ v3(-0.75, -0.1, -0.35), 1.1, 2.1 },
-	{ v3(0.8, -0.1, -0.3), 1.15, 2.3 },
-	{ v3(0.15, -0.2, -0.95), 1, 1.7 },
-	{ v3(-0.3, -0.1, 0.75), 1, 2 },
-	{ v3(1.25, -0.9, -0.95), 0.62, 1 },
-	{ v3(-1.1, -0.9, -1), 0.6, 0.9 },
+	{ v3(0, -0.1, 0), 1.5, 3.7 },
+	{ v3(-0.7, -0.3, -0.35), 1.2, 2.5 },
+	{ v3(0.75, -0.3, -0.3), 1.25, 2.8 },
+	{ v3(0.15, -0.5, -0.95), 1.05, 2 },
+	{ v3(-0.3, -0.3, 0.75), 1, 2.3 },
+	{ v3(1.2, -1.1, -0.95), 0.7, 1.4 },
+	{ v3(-1.1, -1.1, -1), 0.66, 1.2 },
 }
 local function flames(self: any, dt: number, want: number)
 	self.high += (want - self.high) * math.min(1, dt * (if want == 0 then 11 else 3))

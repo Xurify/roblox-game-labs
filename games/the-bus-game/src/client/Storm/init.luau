@@ -630,7 +630,7 @@ function Storm.step(self: any, dt: number)
 		task.delay(3, function()
 			local list = {}
 			for _, m in kit.parent:GetChildren() do
-				if m:IsA("Model") then
+				if m:IsA("Model") and m.Name:find("^Place") then
 					table.insert(list, m.Name .. " " .. tostring(m.WorldPivot.Position))
 				end
 			end

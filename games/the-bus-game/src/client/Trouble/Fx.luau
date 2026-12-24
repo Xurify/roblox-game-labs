@@ -42,20 +42,20 @@ function Fx.load()
 	-- a tongue of flame, bent once. Neon burns far brighter than its colour, so the colours are brown
 	make("flame", function(b)
 		local rings: { { Vector3 } }, colors: { Color3 } = {}, {}
-		for i = 0, 9 do
-			local k = i / 9
-			local w =
-				math.max(0.02, (math.sin(math.min(1, k * 1.35 + 0.18) * math.pi) ^ 0.8) * (1 - k ^ 3) + 0.03 * (1 - k))
+		for i = 0, 12 do
+			-- widest a quarter up, then ever thinner to a tip that leans over
+			local k = i / 12
+			local w = math.max(0.015, (1 - k) ^ 0.85 * (0.4 + 0.6 * math.sin(math.min(1, k * 4) * math.pi / 2)))
 			rings[i + 1] = Mesh.ring(
-				cf(math.sin(k * 3.4) * 0.2 * k, k - 0.5, 0) * CFrame.Angles(math.pi / 2, 0, 0),
+				cf(math.sin(k * 4.4) * 0.3 * k, k - 0.5, math.sin(k * 3) * 0.08) * CFrame.Angles(math.pi / 2, 0, 0),
 				w,
 				w * 0.8,
 				10,
 				2
 			)
-			colors[i + 1] = if k < 0.4
-				then Color3.fromRGB(190, 138, 58):Lerp(Color3.fromRGB(186, 104, 38), k / 0.4)
-				else Color3.fromRGB(186, 104, 38):Lerp(Color3.fromRGB(150, 44, 26), (k - 0.4) / 0.6)
+			colors[i + 1] = if k < 0.3
+				then Color3.fromRGB(186, 124, 44):Lerp(Color3.fromRGB(180, 88, 26), k / 0.3)
+				else Color3.fromRGB(180, 88, 26):Lerp(Color3.fromRGB(138, 32, 20), (k - 0.3) / 0.7)
 		end
 		b:loft(rings, colors)
 	end, { smooth = 180, name = "flame", material = Enum.Material.Neon })
