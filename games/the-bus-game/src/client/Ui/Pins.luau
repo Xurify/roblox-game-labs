@@ -10,7 +10,7 @@ type Spot = { id: string, from: Vector3, to: Vector3, wide: number, roll: number
 Pins.NOTES = {
 	{ id = "cocoa", from = v3(-3.1, 5.6, 16), to = v3(-3.1, 5.6, 25), wide = 2.6, roll = -2 },
 	{ id = "box", from = v3(1, 1.1, 20.45), to = v3(6.8, 1.1, 20.45), wide = 2, roll = 2 },
-	{ id = "lever", from = v3(0.8, 3.4, -14), to = v3(0.8, 3.1, -22), wide = 2.4, roll = -3 },
+	{ id = "lever", from = v3(2.5, 3.4, -14), to = v3(2.5, 3.1, -22), wide = 2.4, roll = -3 },
 } :: { Spot }
 -- on the doors of the cupboards at the front, where the driver has them before his eyes. The back wall is no good: it looks
 -- flat to a ray, but what you see of it is round

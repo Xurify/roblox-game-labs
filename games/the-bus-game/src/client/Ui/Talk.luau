@@ -233,7 +233,8 @@ local function print_(frame: Frame, line: string): Strip
 	if wide < 30 then
 		wide = n * 13.5
 	end
-	local long = wide + 62
+	-- 60 of it stay under the radio: the last word has to come out too
+	local long = wide + 112
 	local paper = Goods.image(clip, "tape", 0, 0, Vector2.new(long, 70))
 	paper.AnchorPoint = Vector2.new(0, 0.5)
 	paper.Position = UDim2.fromOffset(0, 35)
