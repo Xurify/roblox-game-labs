@@ -10,6 +10,7 @@ args = parser.parse_args()
 traces = {}
 reports = {}
 errors = []
+startup = 0
 cases_done = False
 for log in args.folder.glob('*_Studio_*_last.log'):
     trace = []
@@ -20,14 +21,18 @@ for log in args.folder.glob('*_Studio_*_last.log'):
             trace.append(json.loads(line.split('] LAB_SYNC ',1)[1]))
         if '] LAB_MP ' in line and ' ticket {' in line:
             reports[log.name] = json.loads(line.split(' ticket ',1)[1])
-        if 'Error [FLog::Creator' in line or ('Warning [FLog::Creator' in line
-                and not any(ignore in line for ignore in ('StyleRule', '[Roblox][', 'Player:Move called'))):
-            errors.append(line[:250])
+        if 'Error [FLog::Creator' in line or 'Warning [FLog::Creator' in line:
+            if '[Roblox][' in line or 'StyleRule' in line or ('Player:Move called' in line and not trace):
+                startup += 1
+            else:
+                errors.append(line[:250])
     if trace:
         traces[trace[0]['user']] = trace
         print(log.name, trace[0]['user'], len(trace), 'samples, %.1fs' % (trace[-1]['t']-trace[0]['t']))
 for error in errors[:5]:
     print(error)
+if startup:
+    print(startup, 'Studio/CoreScript diagnostics retained in logs')
 if len(traces)!=2:
     raise SystemExit('Need both player traces')
 a,b = traces[-1],traces[-2]
@@ -45,6 +50,17 @@ def fault(key, t, detail):
 seen = {}
 since = {}
 keys = sorted(set(a[0]) - {'user','t','at'})
+for player,trace in traces.items():
+    missing = None
+    for row in trace:
+        if 'seat' not in row:
+            break
+        if row['driver'] != row['seat'] and missing is None:
+            missing = row['t']
+        if missing is not None and (row['driver'] == row['seat'] or row is trace[-1]):
+            if row['t'] - missing > 1:
+                fault('seat', missing, f'player {player} sees wheel without matching weld for {row["t"]-missing:.2f}s')
+            missing = None
 for sample in sorted(a+b,key=lambda x:x['t']):
     t = sample['t']
     seen[sample['user']] = sample

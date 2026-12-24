@@ -83,6 +83,16 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end
 	task.wait(1)
 	shot("joinStop")
+	if not first then
+		-- Keep the kids happy enough to help when both coats curl up.
+		task.wait(5.5) -- the rope brings us aboard after six seconds
+		for n, window in Ride.now().state.windows do
+			if window.open then
+				stand(P.WINDOWS[n].at.Position * Vector3.new(0.55, 0, 1))
+				send("use", "window:" .. n)
+			end
+		end
+	end
 	waitFor("road", function(s)
 		return s.phase == "road" and s.state.leg >= 2
 	end)
@@ -106,6 +116,16 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	at(8)
 	if first then
 		send("hold", "up:-2", false)
+		stand(P.BLANKETS.Position + Vector3.new(3, 0, 0))
+		send("use", "blanket")
+		for i, f in Ride.now().figures do
+			if f.want == "cold" and f.seat then
+				stand(P.SEATS[f.seat].at.Position * Vector3.new(0.52, 0, 1))
+				send("use", "kid:" .. i)
+				break
+			end
+		end
+		stand(wheel)
 	end
 	shot("helped")
 	at(9)
@@ -153,6 +173,9 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end
 	at(39)
 	shot("recovered")
+	for _, m in Ride.now().state.crew do
+		assert(not m.curled, "failed double curl recovery")
+	end
 	if first then
 		send("test", "sleeper")
 	end
@@ -193,10 +216,12 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end
 	at(10)
 	assert(table.find(Ride.now().state.home, id), "friend failed to bring sleeper home")
+	say("CASE", "sleeper home", id)
+	at(11)
 	if first then
 		send("test", "trip", 2)
 	end
-	at(13)
+	at(14)
 	stand(wheel)
 	if first then
 		send("wheel", true)
