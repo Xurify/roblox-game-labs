@@ -30,3 +30,11 @@
 ## Sounds this part would like
 `coat_on` (rubber rustle), `paint_brush` (one wet stroke), `hood_pop` (the hood is pulled open), `bump_sit` (soft thud), `drip_hiss` (a drop on
 the heater). Until they exist `take_blanket` is used for the coat and the others are silent.
+
+## Weak, and known
+- An animal has 20,000 to 28,000 triangles, the contract says 14,000. The heads (3,100 to 9,000) and the jacket (4,700) carry the drawing,
+  so thinning them would show. Three friends and their copies in the mirror are about 140,000 of the 1.2 million.
+- The first friend appears about 55 s after the start in the lab at 15 frames a second, because all pieces wait in one line. Not measured on a
+  normal computer.
+- Nobody but us has looked for the alien's eye in the mirror, and two real players have not been in one bus yet.
+- `inside:mess`, `c:point` and `Paws.point` wait for three lines in Ride.
