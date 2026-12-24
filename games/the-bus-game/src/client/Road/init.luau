@@ -25,7 +25,7 @@ every player sees the same road without a single message about it. Client only, 
   road:drop(model, gone)                somebody was put off: the model stands on the road and gets smaller; gone() after that
   road:step(dt)                         once per frame
   road:at(dist, x, y?) -> CFrame        where that place of this leg is now (dist studs after its start, x beside the middle)
-  road:carry(model, dist, stay?)        a model built where it stands when the bus is there: comes along with the road and is in
+  road:carry(model, dist, stay?, lowest?) a model built where it stands when the bus is there: comes along with the road and is in
                                         front of the door at `dist`. While it stands still you may move its parts, the road takes
                                         them along from where they are. Attribute "Still" is true then. Returns { remove }
   road:clear(dist, x0, x1, z0, z1)      nothing of the landscape beside the road stands there (z as seen from the bus at dist)
@@ -102,6 +102,7 @@ type Place = {
 	still: boolean,
 	owner: Instance?, -- gets the attribute "Still"
 	floor: boolean?, -- goes down with the town
+	lowest: number?, -- but not further than this
 	stay: number?, -- carried things: taken away so far behind the bus
 }
 type Dropped = { model: Model, at: CFrame, s: number, gone: (() -> ())? }
@@ -1136,7 +1137,7 @@ function Road.at(self: Road, dist: number, x: number?, y: number?): CFrame
 end
 
 -- stay: studs behind the bus where the road lets go of it
-function Road.carry(self: Road, model: Instance, dist: number, stay: number?): { remove: () -> () }
+function Road.carry(self: Road, model: Instance, dist: number, stay: number?, lowest: number?): { remove: () -> () }
 	local parts, homes = gather(model)
 	local place: Place = {
 		parts = parts,
@@ -1148,6 +1149,7 @@ function Road.carry(self: Road, model: Instance, dist: number, stay: number?): {
 		still = false,
 		owner = model,
 		floor = true,
+		lowest = lowest,
 		stay = stay or 420,
 	}
 	table.insert(self.carried, place)
@@ -1342,7 +1344,9 @@ function Road.ride(self: Road, place: Place, here: boolean, d: number, dt: numbe
 			at = CFrame.identity
 		else
 			-- while the town sinks or rises, the place comes with it to the height it was built for
-			local down = if place.floor then self.sink else self.sink - self.sinkTo
+			local down = if place.floor
+				then math.max(self.sink, place.lowest or -math.huge)
+				else self.sink - self.sinkTo
 			at = CFrame.new(0, down, 0) * self.frame * scene.path:pose(s + place.late)
 		end
 	else
