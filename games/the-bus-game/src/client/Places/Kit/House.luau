@@ -135,7 +135,7 @@ function House.skin(
 )
 	local s = step or 1.4
 	local ys: { number } = { y0, y1 }
-	local lo, hi = 1e9, -1e9
+	local lo: number, hi: number = 1e9, -1e9
 	for i = 0, 8 do
 		local a, d = edge(y0 + (y1 - y0) * i / 8)
 		lo, hi = math.min(lo, a), math.max(hi, d)
