@@ -2744,6 +2744,7 @@ local function roadStep(self: Trip, dt: number)
 	if m then
 		if not slow then
 			m.did = self.t
+			m.last = self.t
 		end
 		if not slow or kerb then
 			credit(self, m.user, "driver", dt)
@@ -3799,9 +3800,9 @@ function Trip.step(self: Trip, dt: number): { Event }
 					not self.waving
 					and self.t - lowSince >= grace
 					and self.t > self.emptyChoreAt
-					and (Trip.length(self) - self.dist) / math.max(self.speed, 25) > 2.5
+					and (Trip.length(self) - self.dist) / math.max(self.speed, 25) > 1.8
 				then
-					self.emptyChoreAt = self.t + 2.8
+					self.emptyChoreAt = self.t + 2.4
 					self.lowJobAt = nil
 					self.chores = self.rng:int(1, 2)
 					chore(self, self.rng:int(1, 5), self.rng:chance(0.5))

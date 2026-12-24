@@ -404,5 +404,18 @@ return function(t: any)
 		tr.wantAt = tr.t - 1
 		tr:step(0.1)
 		t.eq(tr.riders[4].want, nil, "throttles new routine wish at ceiling")
+		-- Driving straight >20 s without steering still keeps the driver active so duo pacing never stalls
+		local dUser, hUser = tr.driver :: number, if tr.order[1] == tr.driver then tr.order[2] else tr.order[1]
+		for i = 1, 250 do
+			if tr.phase == "road" then
+				tr.dist = 10
+			end
+			if i % 50 == 0 then
+				tr:place(hUser, P.IN + vector.create(if i % 100 == 0 then 1 else -1, 0, 0))
+			end
+			tr:step(0.1)
+		end
+		t.ok(tr.t - tr.members[dUser].last < 1, "steady straight driving refreshes driver activity")
+		t.eq(tr:active(), 2, "steady straight driving keeps both crew members active")
 	end)
 end
