@@ -3,7 +3,7 @@
 local Stage = require(script.Parent.Stage)
 local Demo = {}
 local v3 = Vector3.new
-local SHOW = { "boil", "tyre", "boil" } -- all: tyre boil lamps door tree mud
+local SHOW = { "lamps", "door", "boil", "lamps", "door" } -- all: tyre boil lamps door tree mud
 
 function Demo.play(kit: any)
 	local Trouble = (require :: any)(script.Parent)
@@ -29,6 +29,18 @@ function Demo.play(kit: any)
 			{ v3(9, 4.6, -36), v3(0, 2, -25) },
 			{ v3(-5.2, 5.9, -16.6), v3(-3, 4.6, -40) },
 			{ v3(0, 3, -34), v3(0, 2.4, -24) },
+		},
+		lamps = {
+			{ v3(-5.4, 3.6, -30.2), v3(-4.6, 1.6, -25) },
+			{ v3(2, 3.4, -35), v3(0, 1.8, -25) },
+			{ v3(5, 3.6, -30), v3(5.2, 1.6, -25) },
+			{ v3(-5.2, 5.9, -16.6), v3(-3, 4.6, -40) },
+		},
+		door = {
+			{ v3(15.6, 3.6, -13), v3(9, 2, -15.6) },
+			{ v3(3.4, 5, -11.8), v3(9.4, 1.6, -15.4) },
+			{ v3(21, 5, -22), v3(9, 3, -15) },
+			{ v3(-1, 5.4, -9), v3(6, 2, -18) },
 		},
 	}
 	local STEPS: { [string]: { { number } } } = {
@@ -62,6 +74,31 @@ function Demo.play(kit: any)
 			{ 1, 2, 0.3 },
 			{ 1, 4, 1 },
 		},
+		lamps = {
+			{ 0.01, 2, 0.6 },
+			{ 0.05, 1, 0.1 },
+			{ 0.1, 2, 0.6 },
+			{ 0.16, 1, 0.1 },
+			{ 0.27, 1, 0.2 },
+			{ 0.4, 2, 0.1 },
+			{ 0.5, 1, 0.1 },
+			{ 0.54, 2, 0.3 },
+			{ 0.62, 3, 0.1 },
+			{ 0.8, 2, 0.1 },
+			{ 1, 3, 0.05 },
+			{ 1, 2, 1.2 },
+		},
+		door = {
+			{ 0.01, 3, 0.6 },
+			{ 0.1, 1, 0.1 },
+			{ 0.3, 2, 0.1 },
+			{ 0.6, 1, 0.05 },
+			{ 0.85, 2, 0.1 },
+			{ 1, 4, 0.05 },
+			{ 1, 4, 0.4 },
+			{ 1, 4, 0.9 },
+			{ 1, 1, 0.6 },
+		},
 	}
 	for round, id in SHOW do
 		if not STEPS[id] then
@@ -71,6 +108,7 @@ function Demo.play(kit: any)
 		s.dist = 700 + round * 40
 		s.wait(0.6)
 		kit.plan().trip = round
+		kit.bus:setDoor(true)
 		it = Trouble.new(kit, { id = id, at = 0, seed = 1 })
 		local done = 0
 		for n, step in STEPS[id] do

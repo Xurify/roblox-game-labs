@@ -8,8 +8,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Fx = require(script.Fx)
 local Guard = require(script.Guard)
+local Hurt = require(script.Hurt)
 local KINDS = { tree = script.Tree, mud = script.Mud }
-local FIXES: { [string]: ModuleScript } = { tyre = script.Tyre, boil = script.Boil }
+local FIXES: { [string]: ModuleScript } =
+	{ tyre = script.Tyre, boil = script.Boil, lamps = script.Lamps, door = script.Jam }
 
 local Trouble = {}
 Trouble.__index = Trouble
@@ -32,7 +34,10 @@ function Trouble.new(kit: any, trouble: any): any
 		then trouble.seed or 1
 		else (plan_.trip or 1) * 5 + (if state then state.leg or 1 else 1)
 	if BusPlan.FIX[trouble.id] then
-		self.dist = Fx.dist(kit)
+		self.dist, self.id = Fx.dist(kit), trouble.id
+		-- from now on the repair says when the bus is well again
+		Hurt.set(kit.bus, trouble.id, true)
+		Hurt.held = trouble.id
 		self.what = (require :: any)(FIXES[trouble.id] or FIXES.tyre).new(kit, self.box, seed)
 		self.fix = true
 		self:run()
@@ -65,6 +70,7 @@ function Trouble.run(self: any)
 end
 -- done 0 to 1, by = who is at it right now
 function Trouble.work(self: any, done: number, by: { number })
+	self.k = done
 	self.what:set(done, #by > 0 and done < 1, #by > 1)
 end
 function Trouble.done(self: any)
@@ -86,6 +92,10 @@ function Trouble.destroy(self: any)
 	if self.fix then
 		self.left = self.left or 0.001
 		self.what:leave()
+		Hurt.held = nil
+		if (self.k or 0) >= 1 then
+			Hurt.set(self.kit.bus, self.id, false)
+		end
 		self.model:Destroy()
 		return
 	end
