@@ -576,6 +576,7 @@ local function everything(d: any)
 		and plan.seed == d.plan.seed
 		and state ~= nil
 		and state.phase == d.state.phase
+	local previous = sameTrip and state.leg == d.state.leg and plan.legs[math.max(1, state.leg)]
 	plan, state, you = d.plan, d.state, d.you
 	local pending = state.bolting or {}
 	for id in bolting do
@@ -633,6 +634,10 @@ local function everything(d: any)
 	call(signs, "caught", nil)
 	call(D.road, "leave")
 	local leg = plan.legs[math.max(state.leg, 1)]
+	local sameRoad = previous
+		and previous.seed == leg.seed
+		and previous.land == leg.land
+		and previous.seconds == leg.seconds
 	roadStart = legStart
 	call(water, "flood", plan.flood)
 	call(water, "set", if state.mode == "boat" then "boat" else "dry", 0)
@@ -727,7 +732,10 @@ local function everything(d: any)
 	Hands.driving = state.driver == me.UserId
 	Ride.begun = true
 	-- Loading a landscape can yield. Never let an old snapshot overwrite newer crew or riders.
-	call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+	-- Replaying the current road makes a bank of transition mist only for the rejoining friend.
+	if not sameRoad then
+		call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+	end
 	if state == d.state and plan.legs[math.max(state.leg, 1)] == leg then
 		call(D.road, "setBumps", leg.bumps)
 	end
@@ -2736,6 +2744,7 @@ function Ride.now(): any
 		x = told.x,
 		phase = state and state.phase,
 		doorWant = D and D.bus and D.bus.doorWant,
+		veil = D and D.road and D.road.veil,
 		danger = dangerInfo,
 		pull = pull,
 		item = item,

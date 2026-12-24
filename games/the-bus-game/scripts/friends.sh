@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Two players in the hidden lab: friends.sh 2 <seconds> <fresh outdir> [trip|cases|late].
+# Two players in the hidden lab: friends.sh 2 <seconds> <fresh outdir> [trip|cases|late|late-stop|late-wave].
 set -eu
 export PATH="$HOME/.rokit/bin:$PATH"
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,10 +14,12 @@ trap 'rm -rf "$copy"' EXIT
 cp -r "$here/src" "$here/default.project.json" "$copy/"
 extra=()
 case "${4:-1}" in
-	late)
+	late|late-stop|late-wave)
 		[[ ${1:-2} == 2 ]] || exit 2
-		cp "$here/scripts/friends/Auto.client.luau" "$copy/src/client/"
-		cp "$here/scripts/friends/Arrival.server.luau" "$copy/src/server/"
+		trip=1
+		if [[ "$4" == late-wave ]]; then trip=2; fi
+		sed "s/^local TRIP = 1$/local TRIP = $trip/" "$here/scripts/friends/Auto.client.luau" >"$copy/src/client/Auto.client.luau"
+		sed "s/\"late\"/\"$4\"/" "$here/scripts/friends/Arrival.server.luau" >"$copy/src/server/Arrival.server.luau"
 		extra+=(--stagger)
 		;;
 	cases)

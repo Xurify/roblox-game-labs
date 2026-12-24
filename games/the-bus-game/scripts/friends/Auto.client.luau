@@ -121,6 +121,7 @@ local function sample(s: any)
 		seat = if seated then seated.UserId else 0,
 		door = st.door,
 		doorWant = s.doorWant,
+		mist = (s.veil or 0) > 0.25,
 		blocked = if door then door.CanCollide else "absent",
 		kids = rows(kids),
 		crew = rows(crew),
@@ -171,9 +172,17 @@ while (not arrival and #Players:GetPlayers() < 2) or not Ride.now().state do
 end
 if arrival and me.UserId == -1 then
 	task.spawn(function()
-		while Ride.now().phase ~= "road" do
+		local stage = arrival:GetAttribute("Stage")
+		while Ride.now().phase ~= (if stage == "late-stop" then "stop" else "road") do
 			task.wait(0.2)
 		end
+		if stage == "late-wave" then
+			ask:FireServer("test", "wave")
+			while not Ride.now().wave do
+				task.wait(0.1)
+			end
+		end
+		say("ADD", Ride.now().phase, Ride.now().wave)
 		arrival:FireServer()
 	end)
 end
@@ -267,6 +276,21 @@ local function help(s: any)
 	local r = root()
 	if r and (math.abs(r.Position.X) > 8.4 or math.abs(r.Position.Z) > 24) then
 		stand(aisle)
+	end
+	-- A late client may have missed the card check. Look for a duplicate
+	-- face on the benches, as the solo driver does.
+	if not hunt then
+		local seen = {}
+		for id, f in s.figures do
+			if f.seat and not f.up and f.rider.kid then
+				local other = seen[f.rider.kid]
+				if other then
+					hunt = math.max(id, other)
+					break
+				end
+				seen[f.rider.kid] = id
+			end
+		end
 	end
 	if hunt then
 		local f = s.figures[hunt]
