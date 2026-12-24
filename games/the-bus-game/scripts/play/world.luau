@@ -207,7 +207,16 @@ return function(Lab)
 	local s = Ride.now()
 	Lab.log("PLAN", #s.plan.legs, s.phase, "driving", Hands.driving)
 	for i, l in s.plan.legs do
-		Lab.log("LEG", i, l.land, l.seconds, l.stop.kind, l.stop.home, l.trouble and l.trouble.id, Stations.of(Ride.now().plan, Tune)[i] and "petrol")
+		Lab.log(
+			"LEG",
+			i,
+			l.land,
+			l.seconds,
+			l.stop.kind,
+			l.stop.home,
+			l.trouble and l.trouble.id,
+			Stations.of(Ride.now().plan, Tune)[i] and "petrol"
+		)
 	end
 	local function workshop(name)
 		task.wait(1)
@@ -267,7 +276,10 @@ return function(Lab)
 		reach("photographs", { v3(20, 0, 5), v3(30, 0, 12) }, 3)
 		reach("nose of the bus", { v3(13.4, 0, -30), v3(0, 0, -30) })
 		reach("left side", { v3(13.4, 0, -30), v3(-13, 0, -30), v3(-14, 0, 0) }, 2)
-		reach("office steps", { v3(20, 0, -26), v3(27, 0, -40), v3(34, 0, -40), v3(37.6, 0, -38.5), v3(38.9, 0, -40), v3(38.9, 0, -46) })
+		reach(
+			"office steps",
+			{ v3(20, 0, -26), v3(27, 0, -40), v3(34, 0, -40), v3(37.6, 0, -38.5), v3(38.9, 0, -40), v3(38.9, 0, -46) }
+		)
 		Lab.log("OFFICE", "height", string.format("%.1f", Lab.root().Position.Y))
 		stopped("office corner", v3(24, 0, -40), v3(36, 0, -49), 4)
 		stopped("counter", v3(24, 0, -31), v3(36, 0, -31), 4)

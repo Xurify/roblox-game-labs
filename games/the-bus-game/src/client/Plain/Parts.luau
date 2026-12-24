@@ -113,7 +113,7 @@ end
 
 -- what a regular hangs up: one small thing for each kind
 local CHARMS: { [string]: (Model, CFrame) -> () } = {
-	moth = function(m, at)
+	fox = function(m, at)
 		Make.ball(m, v3(0.7, 0.4, 0.12), at * cf(-0.3, 0, 0) * CFrame.Angles(0, 0, 0.5), "DB6F87", cloth)
 		Make.ball(m, v3(0.7, 0.4, 0.12), at * cf(0.3, 0, 0) * CFrame.Angles(0, 0, -0.5), "DB6F87", cloth)
 	end,

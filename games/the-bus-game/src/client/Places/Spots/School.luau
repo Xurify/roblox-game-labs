@@ -166,7 +166,7 @@ function Spot.building(s: Set)
 		round = true,
 		holes = { { DOOR[1] - 3, DOOR[2] - 3, DOOR[3], DOOR[4] } },
 		front = {
-			{ -8.4, 5.2, 3.4, 4.4, win({ pane = { who = "moth", seed = 2 }, box = true, bloom = c(222, 150, 80) }) },
+			{ -8.4, 5.2, 3.4, 4.4, win({ pane = { who = "fox", seed = 2 }, box = true, bloom = c(222, 150, 80) }) },
 			{ 6.4, 5.2, 3.4, 4.4, win({ pane = { seed = 3 }, box = true, bloom = c(222, 150, 80) }) },
 			{ -7, 13, 3, 4, win({ pane = { seed = 5 } }) },
 			{ 7, 13, 3, 4, win({ pane = { who = "duckling", seed = 6 } }) },

@@ -12,7 +12,7 @@ The owner, 2026-12-23: "I feel like the progression is way too fast". So a stage
 
 | Trips | The town | The bus | What is new, one thing per trip |
 |---|---|---|---|
-| 1 to 5 | dry, puddles that grow | wheels | 1 hare and moth, cards, first alien, tree. 2 second trouble, fights. 3 **the bridge is gone: the bus floats across once, 30 s**, a first taste. 4 aliens copy kids. 5 the first big storm |
+| 1 to 5 | dry, puddles that grow | wheels | 1 hare and snow fox, cards, first alien, tree. 2 second trouble, fights. 3 **the bridge is gone: the bus floats across once, 30 s**, a first taste. 4 aliens copy kids. 5 the first big storm |
 | 6 to 10 | streets under water, more every trip | **boat** for most of the way, wheels on the hill | upstairs windows, waves, leaks, fog, big storm at 10 |
 | 11 to 15 | only roofs, then nothing | **boat, then submarine**: first dive at 11, all of it from 13 | fish families in the empty houses, windows to shut, big storm at 15 |
 | 16 to 20 | the storm has pulled houses into the air | wings (built later; until then the water rises and falls during the trip) | the aliens' broken school bus at 20 |
@@ -46,6 +46,6 @@ The first time a crew gets to trip 20 they find the aliens' own school bus lying
 ## Small stories
 Four of them, four or five steps each, one step on some trips, saved across runs. They start by themselves, take less than 15 s a step, can be ignored, and belong to the whole crew. If you miss a step, it comes again on a later trip. Finished ones make room for new ones, so more can be added with updates. Each ends with something you keep in the bus and a photograph.
 1. **The alien with the worst disguise.** It comes back again and again, each time in a new one. Grab it as always, or let it ride.
-2. **The hare and the moth** from Lantern House.
+2. **The hare and the snow fox** from Lantern House.
 3. **The teacher** who leaves something on the bus every time.
 4. **The fish kid** who has never seen land.

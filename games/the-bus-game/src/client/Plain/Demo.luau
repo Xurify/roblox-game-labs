@@ -26,7 +26,7 @@ function Demo.play(kit: any)
 	for i, at in BusPlan.CARD_SPOTS do
 		put({ kind = "hedgehog", look = i }, CFrame.lookAt(at, Vector3.new(9, at.Y, at.Z)))
 	end
-	put({ kind = "moth", look = 5 }, CFrame.lookAt(BusPlan.LINE_FROM, Vector3.new(9, -1.5, -16)))
+	put({ kind = "fox", look = 5 }, CFrame.lookAt(BusPlan.LINE_FROM, Vector3.new(9, -1.5, -16)))
 	put({ kind = "hare", look = 6 }, BusPlan.FRONT_DOOR, { grown = true })
 	Make.part(
 		kit.parent,

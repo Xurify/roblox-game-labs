@@ -584,39 +584,36 @@ function Bot.tasks(self: Bot): { Task }
 	end
 
 	if phase == "stop" then
-		local stop = trip.plan.legs[trip.leg].stop
 		if #trip.queue > 0 or trip.spots[1] or trip.spots[2] or trip.spots[3] then
-			if stop.kind ~= "rescue" then
-				add("cards", bus.CARD_SPOTS[2], 12, function()
-					local looked = {}
-					-- each in front of another card
-					Bot.go(self, bus.CARD_SPOTS[(self.user + trip.leg) % 3 + 1] - self.unit * 3)
-					while trip.phase == "stop" do
-						local any = false
-						for spot = 1, 3 do
-							local c = trip.spots[spot]
-							if c then
-								any = true
-								if not looked[c.w.rider.id] and trip.t - c.since > 0.8 then
-									looked[c.w.rider.id] = true
-									sleep(self, 0.5 + self.style.see * 0.35)
-									local card = c.w.card
-									local p = if card.line then self.style.card else self.style.card * 0.8
-									if card.alive and self.rng:chance(p) then
-										Bot.act(self, "use", "stop:" .. card.id)
-									else
-										Bot.act(self, "use", "wave:" .. card.id)
-									end
+			add("cards", bus.CARD_SPOTS[2], 12, function()
+				local looked = {}
+				-- each in front of another card
+				Bot.go(self, bus.CARD_SPOTS[(self.user + trip.leg) % 3 + 1] - self.unit * 3)
+				while trip.phase == "stop" do
+					local any = false
+					for spot = 1, 3 do
+						local c = trip.spots[spot]
+						if c then
+							any = true
+							if not looked[c.w.rider.id] and trip.t - c.since > 0.8 then
+								looked[c.w.rider.id] = true
+								sleep(self, 0.5 + self.style.see * 0.35)
+								local card = c.w.card
+								local p = if card.line then self.style.card else self.style.card * 0.8
+								if card.alive and self.rng:chance(p) then
+									Bot.act(self, "use", "stop:" .. card.id)
+								else
+									Bot.act(self, "use", "wave:" .. card.id)
 								end
 							end
 						end
-						if not any and #trip.queue == 0 then
-							break
-						end
-						coroutine.yield()
 					end
-				end, 3)
-			end
+					if not any and #trip.queue == 0 then
+						break
+					end
+					coroutine.yield()
+				end
+			end, 3)
 		end
 		if self.at.X > 8 then
 			add("in", bus.IN, 3, function()

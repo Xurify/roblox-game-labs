@@ -33,7 +33,7 @@ end
 
 -- What each kind draws on the misty glass with a finger. Square from -1 to 1, y down.
 local DRAW: { [string]: { { number } } } = {
-	moth = {
+	fox = {
 		{
 			0.3,
 			-0.5,

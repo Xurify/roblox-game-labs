@@ -32,7 +32,7 @@ Look.STRIPE = {
 
 -- one colour for each passenger, the ink of their stamp
 Look.KIND = {
-	moth = hex("5E6B34"),
+	fox = hex("5E6B34"),
 	hare = hex("B4572B"),
 	lantern = hex("2D559C"),
 	matchbox = hex("C93A2C"),

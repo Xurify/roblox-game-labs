@@ -6,7 +6,7 @@
   Folk.load(list?)         makes figures beforehand, may take seconds. list = { { kind, look, home?, grown? } }, or Riders.
                            Without a list: the passengers of the old night game
   Folk.new(parent, kind, look, { grown?, home?, costume? }?) -> f        waits when that figure has not been made yet
-       kinds: hare moth hedgehog duckling (grown = true: their parents), alien, tortoise, mole, teacher, hound (= marge), hitchhiker, tapper,
+       kinds: hare fox hedgehog duckling (grown = true: their parents), alien, tortoise, mole, teacher, hound (= marge), hitchhiker, tapper,
        and every thing an alien can be ("extinguisher")
        heron = Arthur Cole, the boss: start("write", 2.4) makes a tick; f.honest = false: an alien in his coat, its head hops along
        nikita, look 1 boots for ears, 2 on duty, 3 lunch boxes, 4 spare raincoat, 5 the boss's assistant: start("salute", 1.6)

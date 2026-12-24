@@ -18,6 +18,8 @@ Mesh.pace = nil :: (() -> ())? -- called while building; may yield, so that carv
 local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi = math.cos, math.sin, math.pi
 local live = 0
+-- what the building costs: how many pieces, triangles, seconds of our own work, seconds of waiting for the engine
+Mesh.spent = { pieces = 0, triangles = 0, work = 0, baking = 0 }
 
 export type Shade = {
 	low: number?, -- brightness at the bottom of the mesh (default 0.6)
@@ -455,9 +457,12 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		keyOf[i] = (v * 100 + Vector3.one * 0.5):Floor()
 	end
 	local fn: { Vector3 } = {}
+	local units: { Vector3 | false } = {} -- the direction of each face, worked out once: every corner asks its neighbours
 	for i = 1, nf do
 		local a, b, d = p[f[i * 3 - 2]], p[f[i * 3 - 1]], p[f[i * 3]]
-		fn[i] = (b - a):Cross(d - a)
+		local n = (b - a):Cross(d - a)
+		fn[i] = n
+		units[i] = if n.Magnitude > 1e-7 then n.Unit else false
 		for k = -2, 0 do
 			local key = keyOf[f[i * 3 + k]]
 			local g = groups[key]
@@ -476,6 +481,17 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	end
 	live += 1
 	local source: EditableMesh? = nil
+	local held = true
+	local function free()
+		if source then
+			(source :: EditableMesh):Destroy()
+			source = nil
+		end
+		if held then
+			held = false
+			live -= 1
+		end
+	end
 	local ok, result = pcall(function(): MeshPart
 		local made: EditableMesh? = AssetService:CreateEditableMesh()
 		for _ = 1, 6 do
@@ -488,6 +504,7 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		assert(made, "engine returned no EditableMesh (memory budget, or Mesh APIs are off)")
 		source = made
 		local em = made
+		local from, worked = os.clock(), 0
 		local vid: { number } = {}
 		local cid: { number } = {}
 		for i, v in p do
@@ -497,11 +514,12 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		for i = 1, nf do
 			local rest = Mesh.pace
 			if rest and i % 40 == 0 then
+				worked += os.clock() - from
 				rest()
+				from = os.clock()
 			end
-			local n = fn[i]
-			if n.Magnitude > 1e-7 then
-				local u = n.Unit
+			local u = units[i]
+			if u then
 				local ids = { f[i * 3 - 2], f[i * 3 - 1], f[i * 3] }
 				local face = em:AddTriangle(vid[ids[1]], vid[ids[2]], vid[ids[3]])
 				local ns, uvs, cs = {}, {}, {}
@@ -509,9 +527,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 				for k, v in ids do
 					local sum = Vector3.zero
 					for _, g in groups[keyOf[v]] do
-						local m = fn[g]
-						if m.Magnitude > 1e-7 and m.Unit:Dot(u) >= limit then
-							sum += m
+						local m = units[g]
+						if m and m:Dot(u) >= limit then
+							sum += fn[g]
 						end
 					end
 					ns[k] = em:AddNormal(if sum.Magnitude > 1e-7 then sum.Unit else u)
@@ -530,17 +548,22 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 				em:SetFaceColors(face, cs)
 			end
 		end
+		local spent = Mesh.spent
+		spent.pieces += 1
+		spent.triangles += nf
+		spent.work += worked + os.clock() - from
+		from = os.clock()
 		local status, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(em))
 		assert(typeof(baked) == "Content", "bake failed: " .. tostring(status))
-		return AssetService:CreateMeshPartAsync(baked, {
+		free() -- the next one may start while the engine turns this one into a part: that takes two or three frames
+		local part = AssetService:CreateMeshPartAsync(baked, {
 			CollisionFidelity = o.collision or Enum.CollisionFidelity.Box,
 			RenderFidelity = Enum.RenderFidelity.Precise,
 		})
+		spent.baking += os.clock() - from
+		return part
 	end)
-	if source then
-		(source :: EditableMesh):Destroy()
-	end
-	live -= 1
+	free()
 	if not ok then
 		warn("[Kit] mesh build failed (" .. (o.name or "Sculpt") .. "): " .. tostring(result))
 		return nil

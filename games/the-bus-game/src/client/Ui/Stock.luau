@@ -31,8 +31,8 @@ local hex = Color3.fromHex
 local paint, dab = Goods.paint, Faces.dab
 local INK = hex("3A2230")
 
-Stock.KIDS = { "hare", "moth", "duckling", "hedgehog", "mole", "alien" }
-Stock.ODD = { "hare", "duckling", "hedgehog", "moth", "mole" }
+Stock.KIDS = { "hare", "fox", "duckling", "hedgehog", "mole", "alien" }
+Stock.ODD = { "hare", "duckling", "hedgehog", "fox", "mole" }
 Stock.CREW = { "bear", "goose", "toad", "badger", "goat" }
 Stock.MARKS = {
 	"lantern",

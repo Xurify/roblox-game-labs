@@ -11,7 +11,7 @@ local Big = require(Folk.Big)
 local Hare = require(Folk.Kids.Hare) :: any
 local Hedgehog = require(Folk.Kids.Hedgehog) :: any
 local Duckling = require(Folk.Kids.Duckling) :: any
-local Moth = require(Folk.Kids.Moth) :: any
+local Fox = require(Folk.Kids.Fox) :: any
 local hex, cf = Shape.hex, CFrame.new
 local K = Big.K
 
@@ -51,7 +51,7 @@ local MUM: { [string]: Dress.Outfit } = {
 		trousers = hex("F0A03C"),
 		boot = hex("F0902F"),
 	},
-	moth = {
+	fox = {
 		cloth = "knit",
 		base = hex("C9788A"),
 		second = hex("FFF0CF"),
@@ -95,7 +95,7 @@ local DAD: { [string]: Dress.Outfit } = {
 		trousers = hex("F0A03C"),
 		boot = hex("F0902F"),
 	},
-	moth = {
+	fox = {
 		cloth = "cord",
 		base = hex("56683A"),
 		second = hex("E9B95A"),
@@ -107,7 +107,7 @@ local DAD: { [string]: Dress.Outfit } = {
 		boot = hex("4A3A34"),
 	},
 }
-local APRON = { hare = hex("FFF3D9"), hedgehog = hex("F4E2B8"), duckling = hex("FFF6E6"), moth = hex("F6E6C8") }
+local APRON = { hare = hex("FFF3D9"), hedgehog = hex("F4E2B8"), duckling = hex("FFF6E6"), fox = hex("F6E6C8") }
 
 -- an adult duck is not yellow: the mother is white, the father has the green head
 local DUCKS = {
@@ -346,58 +346,50 @@ do
 	})
 end
 do
-	-- the wings hang from the shoulders like a long cape
-	local e = Big.eyes(Moth.EYES, K, 0.84)
-	local WING = 1.95
-	local hang = bigger(Moth.rig.dangle, { "earL", "earR" })
-	for name, s in pairs({ wingL = -1, wingR = 1 } :: { [string]: number }) do
-		hang[name] = { parent = "body", at = cf(s * 0.12, 1.66, 0.5), stiff = 34, damp = 6, wing = true, side = s }
-	end
+	local e = Big.eyes(Fox.EYES, K, 0.84)
+	local hang = bigger(Fox.rig.dangle, { "earL", "earR", "brush" })
+	hang.brush.at = cf(0, 0.1, 0.5)
 	table.insert(list, {
-		kind = "moth",
+		kind = "fox",
 		parent = true,
-		voice = "moth",
+		voice = "fox",
 		looks = 2,
-		rig = rig(Moth, e, { dangle = hang }),
+		rig = rig(Fox, e, { dangle = hang }),
 		jobs = function(n: number, o: any)
 			local dad = n == 2
-			local c = Moth.FUR[n]
-			local key = "bigmoth" .. n
-			local function feather(s: number): Shape.Job
+			local c = Fox.FUR[n]
+			local key = "bigfox" .. n
+			local function ear(s: number): Shape.Job
 				return {
-					key = key .. "feather" .. s,
+					key = key .. "ear" .. s,
 					make = function()
-						return Shape.felt(Big.scale(Moth.feather(c, s), K), "Feather")
-					end,
-				}
-			end
-			local function wing(s: number): Shape.Job
-				return {
-					key = key .. "wing" .. s,
-					make = function()
-						return Moth.wing(c, s, WING, "Wing")
+						return Shape.felt(Big.scale(Fox.ear(c, s), K), "Ear")
 					end,
 				}
 			end
 			return Big.join(
-				clothes("moth", dad, o, c.fur, c.inner),
-				Big.face(e, key, c.eye, c.fur:Lerp(c.dark, 0.25), c.dark, if dad then 0.08 else nil, Moth.paint(c)),
+				clothes("fox", dad, o, c.fur, c.inner),
+				Big.face(e, key, c.eye, c.fur:Lerp(c.dark, 0.25), c.dark, if dad then 0.08 else nil, Fox.paint(c)),
 				{
 					head = {
 						key = key .. "head",
 						make = function()
-							return head(Moth.head(c, if dad then "glasses" else "bow", Big.small(Moth.EYES, 0.84)))
+							return head(Fox.head(c, if dad then "glasses" else "bow", Big.small(Fox.EYES, 0.84)))
 						end,
 					},
-					earL = feather(-1),
-					earR = feather(1),
-					wingL = wing(-1),
-					wingR = wing(1),
+					earL = ear(-1),
+					earR = ear(1),
+					brush = {
+						key = key .. "brush",
+						make = function()
+							return Shape.felt(Big.scale(Fox.brush(c), 1.5), "Brush")
+						end,
+					},
 				}
 			)
 		end,
-		mouths = mouths(Moth),
-		mouthKey = "bigmoth",
+		mouths = mouths(Fox),
+		mouthKey = "bigfox",
 	})
 end
 

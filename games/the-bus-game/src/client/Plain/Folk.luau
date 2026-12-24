@@ -12,7 +12,7 @@ local cf, v3 = CFrame.new, Vector3.new
 -- colour, then ears: { x, y, wide, high }
 local LOOKS: { [string]: { any } } = {
 	hare = { "C08A5E", { 0.3, 2.55, 0.26, 1.1 } },
-	moth = { "E8DDBF", { 0.35, 2.4, 0.12, 0.7 } },
+	fox = { "E8DDBF", { 0.35, 2.4, 0.12, 0.7 } },
 	hedgehog = { "8A6B52", { 0.5, 1.9, 0.36, 0.36 } },
 	duckling = { "F2CC4C", { 0, 2.35, 0.2, 0.3 } },
 	alien = { "7FC96B", { 0, 2.3, 0.14, 0.6 } },

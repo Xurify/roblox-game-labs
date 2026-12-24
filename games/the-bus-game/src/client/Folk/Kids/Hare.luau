@@ -105,21 +105,23 @@ function Hare.ear(c: any, s: number, bent: boolean): Mesh.Builder
 		}
 		else { v3(0, -0.14, 0), v3(s * 0.07, 0.28, 0.04), v3(s * 0.14, 0.66, 0.06), v3(s * 0.17, 1.06, 0.0) }
 	local path = Mesh.curve(spine, 8)
-	local rows, inside = {}, {}
+	local rows = {}
+	local function broad(t: number): number
+		return 0.44 * math.sin(math.pi * (0.17 + 0.6 * t)) ^ 0.75
+	end
 	for i, p in path do
 		local t = (i - 1) / (#path - 1)
 		-- wide and soft, with a round tip
 		local tip = math.clamp((t - 0.8) / 0.2, 0, 1)
-		local w = 0.44 * math.sin(math.pi * (0.17 + 0.6 * t)) ^ 0.75 * math.sqrt(math.max(0.03, 1 - tip * tip))
+		local w = broad(t) * math.sqrt(math.max(0.03, 1 - tip * tip))
 		local d = (path[math.min(i + 1, #path)] - path[math.max(i - 1, 1)]).Unit
 		local at = CFrame.lookAt(p, p + d, v3(0, 0, 1))
 		rows[i] = Mesh.ring(at, w, 0.17 * (1 - 0.5 * tip ^ 3), 14)
-		if i > 3 and i < #path - 2 then
-			table.insert(inside, Mesh.ring(at * cf(0, -0.062, 0), w * 0.6, 0.085, 10))
-		end
 	end
 	b:loft(rows, c.fur)
-	b:loft(inside, c.inner)
+	Shape.lining(b, path, 0.1, 0.9, function(t)
+		return broad(t) * 0.6
+	end, 0.085, 0.062, c.inner)
 	b:shade({ low = 0.96, high = 1.03, grain = 0.04, under = 0.08 })
 	return b
 end

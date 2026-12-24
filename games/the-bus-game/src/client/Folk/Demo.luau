@@ -75,7 +75,7 @@ local function film(name: string, n: number, gap: number)
 end
 
 local HOMES = { "lantern", "fam_01", "fam_02", "fam_09", "fam_06", "fam_07" }
-local KIDS = { "hare", "moth", "hedgehog", "duckling" }
+local KIDS = { "hare", "fox", "hedgehog", "duckling" }
 local SHOW: { [string]: () -> () } = {}
 
 -- a small room at y 40: warm boards, a wall, a low sun behind the camera and a lamp
@@ -308,7 +308,7 @@ end
 
 function SHOW.grown()
 	studio()
-	local list = { { "hare", "fam_01" }, { "hedgehog", "fam_02" }, { "duckling", "fam_09" }, { "moth", "fam_06" } }
+	local list = { { "hare", "fam_01" }, { "hedgehog", "fam_02" }, { "duckling", "fam_09" }, { "fox", "fam_06" } }
 	for i, w in list do
 		local x = -11.4 + i * 4.8 - 0.45
 		for n = 1, 2 do
@@ -634,7 +634,7 @@ function SHOW.gate()
 	lamps()
 	workspace.CurrentCamera.FieldOfView = 50
 	part(v3(60, 1, 60), cf(16, -2, -16), "8A8478")
-	local kinds = { "duckling", "moth", "hare", "hedgehog", "hare" }
+	local kinds = { "duckling", "fox", "hare", "hedgehog", "hare" }
 	local spots =
 		{ BusPlan.CARD_SPOTS[1], BusPlan.CARD_SPOTS[2], BusPlan.CARD_SPOTS[3], v3(12.5, -1.5, -16), v3(24, -1.5, -16) }
 	for i, p in spots do

@@ -217,7 +217,7 @@ function Spot.tower(s: Set)
 		end
 		-- shelves of beds on the upper floor
 		for _, q in
-			{ { -1, 28.4, "owl", -0.18 }, { 1, 18, "frog", 0.2 }, { 0, 28.6, "moth", 0.1 }, { 1, 30.2, "mouse", -0.1 } }
+			{ { -1, 28.4, "owl", -0.18 }, { 1, 18, "frog", 0.2 }, { 0, 28.6, "fox", 0.1 }, { 1, 30.2, "mouse", -0.1 } }
 		do
 			local k, y = q[1] :: number, q[2] :: number
 			local w = Spot.width(y)
@@ -413,7 +413,7 @@ function Spot.wings(s: Set)
 			base = 0,
 			thin = 0.5,
 			over = 0.6,
-			front = { { 0, 2.3, 2.4, 2.6, win(if i == 1 then "moth" else "frog", 10 + i, { sill = false }) } },
+			front = { { 0, 2.3, 2.4, 2.6, win(if i == 1 then "fox" else "frog", 10 + i, { sill = false }) } },
 		})
 	end
 	-- right: thin and tall, leans a little towards the lantern
@@ -427,7 +427,7 @@ function Spot.wings(s: Set)
 		roof = RUST,
 		round = true,
 		front = {
-			{ -2.9, 5, 3, 3.8, win("moth", 13, { box = true, bloom = c(240, 210, 120), shutter = c(64, 84, 104) }) },
+			{ -2.9, 5, 3, 3.8, win("fox", 13, { box = true, bloom = c(240, 210, 120), shutter = c(64, 84, 104) }) },
 			{ 2.9, 5, 3, 3.8, win(nil, 14, { box = true, bloom = c(150, 170, 206), shutter = c(64, 84, 104) }) },
 			{ -2.9, 12, 2.8, 3.6, win(nil, 15) },
 			{ 2.9, 12, 2.8, 3.6, win("hare", 16) },
@@ -461,7 +461,7 @@ function Spot.wings(s: Set)
 			{ -4.6, 10, 2.6, 2.6, win(nil, 26) },
 			{ 1.4, 10, 2.6, 2.6, win("duckling", 27) },
 		},
-		right = { { 0, 5, 3, 3.6, win(nil, 28) }, { 0, 14, 2.4, 3, win("moth", 29) } },
+		right = { { 0, 5, 3, 3.6, win(nil, 28) }, { 0, 14, 2.4, 3, win("fox", 29) } },
 	})
 	s:warp(function(p)
 		-- everything leans to the lantern, the higher the more

@@ -177,7 +177,7 @@ Word rules used throughout:
 | act_lever_wheels | screen | prompt | Switch to wheels |
 | act_buy | screen | prompt | Buy part |
 | act_getup_self | screen | prompt | Get back up |
-| act_kid_out | screen | prompt | Carry kid out |
+| act_kid_out | screen | prompt | Throw ice out |
 
 ### Gas station signs
 
@@ -448,7 +448,7 @@ Word rules used throughout:
 | chr_mole | caretaker | old mole at Lantern House door | Albert Doyle |
 | chr_alien_story | alien | worst-disguise alien, crooked tape badge (Story 1) | Nikita |
 | chr_hare_story | hare kid | Lantern House hare from Rain Shelter (Story 2) | Ira |
-| chr_moth_story | moth kid | Lantern House moth from Rain Shelter (Story 2) | Tessa |
+| chr_fox_story | snow fox kid | Lantern House snow fox from Rain Shelter (Story 2) | Tessa |
 | chr_fish_story | goldfish kid | Old Bakery kitchen kid who never saw dry land (Story 4) | Rory |
 
 ### 14 places and stops (one small town, flooding higher every storm)
@@ -480,7 +480,7 @@ Word rules used throughout:
 | fam_03 | cat family | Mill Bend | Dunn family |
 | fam_04 | mouse family | Brick Yard | Sato family |
 | fam_05 | owl family | Cedar Lane | Pryor family |
-| fam_06 | moth family | Brick Yard | Gomez family |
+| fam_06 | snow fox family | Brick Yard | Gomez family |
 | fam_07 | duckling family | West Pier | Tanner family |
 | fam_08 | frog family | North Gate | Okafor family |
 | fam_09 | duckling family | Apple Hill | Linden family |
@@ -493,7 +493,7 @@ Word rules used throughout:
 | id | who | when | line |
 |---|---|---|---|
 | kid_01 | hare | Lantern House (Story 2) | Ira |
-| kid_02 | moth | Lantern House (Story 2) | Tessa |
+| kid_02 | snow fox | Lantern House (Story 2) | Tessa |
 | kid_03 | hedgehog | Lantern House | Bruno |
 | kid_04 | mouse | Lantern House | Kiki |
 | kid_05 | owl | Lantern House | Nora |
@@ -514,9 +514,9 @@ Word rules used throughout:
 | kid_20 | mouse | Sato family, Brick Yard | Yuki |
 | kid_21 | owl | Pryor family, Cedar Lane | Ada |
 | kid_22 | owl | Pryor family, Cedar Lane | Gabe |
-| kid_23 | moth | Gomez family, Brick Yard | Nico |
-| kid_24 | moth | Gomez family, Brick Yard | Lola |
-| kid_25 | moth | Gomez family, Brick Yard | Rafi |
+| kid_23 | snow fox | Gomez family, Brick Yard | Nico |
+| kid_24 | snow fox | Gomez family, Brick Yard | Lola |
+| kid_25 | snow fox | Gomez family, Brick Yard | Rafi |
 | kid_26 | duckling | Tanner family, West Pier | Faye |
 | kid_27 | duckling | Tanner family, West Pier | Sam |
 | kid_28 | duckling | Tanner family, West Pier | Cleo |
@@ -860,10 +860,10 @@ Word rules used throughout:
 | frz_warm_3 | kid | warmed up at heater in time | I'm not stiff anymore, thanks. |
 | frz_warm_4 | kid | warmed up at heater in time | My ears are finally thawing out. |
 | frz_warm_5 | kid | warmed up at heater in time | Can I just sit here till home? |
-| frz_late_1 | kid | too late, sneezing rest of trip | Achoo! Sorry, got your sleeve. |
-| frz_late_2 | kid | too late, sneezing rest of trip | Wait, another sneeze is coming. |
-| frz_late_3 | kid | too late, sneezing rest of trip | Achoo! Now my nose won't stop. |
-| frz_late_4 | kid | too late, sneezing rest of trip | Don't sit by me, I'm sneezing. |
+| frz_late_1 | kid | sitting beside kid who just froze into ice | Whoa, they turned into a whole ice cube. |
+| frz_late_2 | kid | sitting beside kid who just froze into ice | Hey, I'm getting cold sitting next to them. |
+| frz_late_3 | kid | sitting beside kid who just froze into ice | Their eyes are still blinking inside the ice. |
+| frz_late_4 | kid | sitting beside kid who just froze into ice | Move the block, my seat's freezing over here! |
 
 ### Accidents between friends: kids watching (15)
 
@@ -1049,7 +1049,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | id | who | when | line |
 |---|---|---|---|
 | rad_t1_01 | Marge Novak | Trip 1 start (variant 1) | Marge here. Two kids missed pickup at Rain Shelter. |
-| rad_t1_02 | Marge Novak | Trip 1 start (variant 2) | Hare and moth are waiting at Rain Shelter. |
+| rad_t1_02 | Marge Novak | Trip 1 start (variant 2) | Hare and fox are waiting at Rain Shelter. |
 | rad_t2_01 | Marge Novak | Trip 2 start (variant 1) | Puddles got deeper and the kids are grumpy today. |
 | rad_t3_01 | Marge Novak | Trip 3 start (variant 1) | River took the bridge, so you're floating across today. |
 | rad_t3_02 | Marge Novak | Trip 3 start (variant 2) | Thirty seconds on water where the bridge used to be. |
@@ -1462,6 +1462,9 @@ Arthur Cole (a very tall, thin, strict heron in a grey coat with a clipboard, `p
 | boss_damp_1 | Arthur Cole | looking at damp blankets | Get that damp blanket onto the rack. |
 | boss_damp_2 | Arthur Cole | looking at damp blankets | Wet wool on the seat doesn't warm anybody. |
 | boss_damp_3 | Arthur Cole | looking at damp blankets | Heater rack's right there. Use it. |
+| boss_ice_1 | Arthur Cole | seeing a kid frozen in a block of ice | That student's frozen in solid ice. That's fifteen coins. |
+| boss_ice_2 | Arthur Cole | seeing a kid frozen in a block of ice | We don't deliver frozen students, so I'm fining you fifteen. |
+| boss_ice_3 | Arthur Cole | seeing a kid frozen in a block of ice | Why's a student in an ice block? Fifteen coins. |
 | boss_good_1 | Arthur Cole | something good (a check) | Clean floor today, I'll give you a check. |
 | boss_good_2 | Arthur Cole | something good (a check) | Lights are on. I suppose that's fine. |
 | boss_good_3 | Arthur Cole | something good (a check) | Quiet students and dry blankets earn a check. |
@@ -1849,7 +1852,7 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 
 ### Story 2: Ira and Tessa from Lantern House (5 steps)
 
-**Arc:** Ira (hare, 7) and Tessa (moth, 6) wait at Rain Shelter on Trip 1. Ira acts like the tough boss carrying a dead brass flashlight; Tessa keeps drifting toward bright lights. The turn on step 3 (a foggy boat trip in Stage 2): Ira freezes up in the fog, and quiet Tessa takes the lit flashlight to the front glass and guides the bus to the Bell Tower lantern.
+**Arc:** Ira (hare, 7) and Tessa (snow fox, 6) wait at Rain Shelter on Trip 1. Ira acts like the tough boss carrying a dead brass flashlight; Tessa keeps drifting toward bright lights. The turn on step 3 (a foggy boat trip in Stage 2): Ira freezes up in the fog, and quiet Tessa takes the lit flashlight to the front glass and guides the bus to the Bell Tower lantern.
 
 **Steps:**
 1. **Step 1 (Trip 1, Rain Shelter):** Ira holds up both cards like a tiny inspector while Tessa tries to hug the warm bus headlight. On board, Ira gives Tessa his scarf while shivering and insisting he is warm.
