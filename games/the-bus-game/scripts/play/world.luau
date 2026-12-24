@@ -199,26 +199,44 @@ return function(Lab)
 		task.wait(1)
 		Lab.log("SPEED", name, Ride.now().speed, "street in the hall", onRoad({ -33, -54, 41, 43 }))
 		if OPTIONS.lamps then
-			local shade = workspace.World:FindFirstChild("Place_workshop")
+			-- every lamp that can be seen in the hall, of the hall itself and of the road, while somebody walks past
 			local a = {}
-			for _, p in shade:GetDescendants() do
-				if p:IsA("BasePart") and p.Name ~= "Prop" then
-					a[p] = p.Position
-				end
-			end
-			local worst, who = 0, ""
-			local since = os.clock()
-			while os.clock() - since < 3 do
-				task.wait()
-				for p, q in a do
-					local d = (p.Position - q).Magnitude
-					a[p] = p.Position
-					if d > worst then
-						worst, who = d, p.Name
+			for _, p in workspace:GetDescendants() do
+				if
+					p:IsA("BasePart") and (string.find(string.lower(p.Name), "lamp") or string.find(p.Name, "^post"))
+				then
+					if p.Transparency < 1 and p.Position.Magnitude < 90 then
+						a[p] = { p.Position, Vector3.zero, 0, 0 }
 					end
 				end
 			end
-			Lab.log("SHAKE", string.format("%.4f", worst), who)
+			to(out)
+			local h = hum()
+			local since = os.clock()
+			while os.clock() - since < 5 do
+				h:MoveTo(Vector3.new(16, 0, if (os.clock() - since) % 3 < 1.5 then 20 else -20))
+				task.wait()
+				for p, q in a do
+					local d = p.Position - q[1]
+					q[3] = math.max(q[3], (d - q[2]).Magnitude) -- how much its movement changes from frame to frame
+					q[4] = math.max(q[4], d.Magnitude)
+					q[1], q[2] = p.Position, d
+				end
+			end
+			h:MoveTo(Lab.root().Position)
+			local list = {}
+			for p, q in a do
+				table.insert(
+					list,
+					{ q[3], string.format("%s/%s %.4f jerk %.4f move", p.Parent.Name, p.Name, q[3], q[4]) }
+				)
+			end
+			table.sort(list, function(x, y)
+				return x[1] > y[1]
+			end)
+			for i = 1, math.min(4, #list) do
+				Lab.log("SHAKE", #list, list[i][2])
+			end
 		end
 		shot(name .. "-1", v3(20, 4, 10), v3(-10, 8, -55))
 		shot(name .. "-2", v3(15, 4, -8), v3(34, 6, -45))
@@ -305,7 +323,8 @@ return function(Lab)
 			)
 			bend.worst, bend.at = 0, ""
 		end
-		if now.phase ~= "stop" and not Hands.driving and now.phase ~= "caught" then
+		local busy = now.phase == "trouble" and st.work and st.work.id ~= "petrol" and st.work.done < 1
+		if now.phase ~= "stop" and not busy and not Hands.driving and now.phase ~= "caught" then
 			local r = Lab.root()
 			if r then
 				Lab.player.Character:PivotTo(CFrame.new(-1, 3.4, -16))
@@ -338,14 +357,17 @@ return function(Lab)
 					edges("trouble")
 				end
 			end
-			ask:FireServer("test", "fixed")
-			task.wait(0.5)
-			if st.work and st.work.id ~= "petrol" then
+			if busy then
 				-- does the work with real hands
-				to(BusPlan.HANDLES[1])
+				local p = (BusPlan.FIX[st.work.id] or BusPlan.HANDLES)[1]
+				if (Lab.root().Position - p).Magnitude > 5 then
+					to(p)
+					task.wait(0.4)
+				end
 				ask:FireServer("hold", "work", true)
-				task.wait(1)
+				ask:FireServer("hold", "work:1", true)
 			end
+			task.wait(0.5)
 		elseif now.phase == "stop" then
 			if not done[st.leg] then
 				done[st.leg] = true

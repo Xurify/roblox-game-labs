@@ -95,4 +95,18 @@ function Town.family(home: string, kids: { any }): { string }
 	return out
 end
 
+-- the same for a stop of a trip: whoever got on before it
+function Town.familyAt(home: string, plan: any, stop: any): { string }
+	local kids = {}
+	for _, leg in if plan then plan.legs else {} do
+		if leg.stop.place == stop.place and leg.stop.seed == stop.seed then
+			break
+		end
+		for _, w in leg.stop.waiting do
+			table.insert(kids, w.rider)
+		end
+	end
+	return Town.family(home, kids)
+end
+
 return Town

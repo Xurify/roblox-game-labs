@@ -204,8 +204,70 @@ end
 function Solid.bounds(): Rect?
 	return now
 end
+-- what you see of it on the road: a row of striped cones with a lamp on top. They grow out of the stones when the bus stands
+local cones: Folder? = nil
+local grown = 0
+local CONE: { { any } } = {
+	{ v3(1.7, 0.22, 1.7), 0.11, Color3.fromRGB(70, 54, 60) },
+	{ v3(1.15, 0.6, 1.15), 0.5, Color3.fromRGB(222, 92, 58) },
+	{ v3(0.92, 0.5, 0.92), 1.05, Color3.fromRGB(250, 236, 210) },
+	{ v3(0.7, 0.55, 0.7), 1.55, Color3.fromRGB(222, 92, 58) },
+	{ v3(0.62, 0.62, 0.62), 2.1, Color3.fromRGB(150, 111, 72) },
+}
+local function putCones(r: Rect?)
+	if cones then
+		cones:Destroy()
+		cones = nil
+	end
+	if not r then
+		return
+	end
+	local f = Instance.new("Folder")
+	f.Name = "Cones"
+	for _, z in { r.Min.Y - 0.6, r.Max.Y + 0.6 } do
+		for i = 0, 6 do
+			local x = -12.6 + i * 4.6
+			-- the road is higher in the middle, the pavement as high as the middle
+			local y = GROUND - (if math.abs(x) < 13 then 0.3 * (math.abs(x) / 13) ^ 1.4 else 0)
+			for n, c in CONE do
+				local p = Instance.new("Part")
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, n == 2
+				p.Shape = if n == 1
+					then Enum.PartType.Block
+					elseif n == 5 then Enum.PartType.Ball
+					else Enum.PartType.Cylinder
+				p.Material = if n == 5 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				p.Color = c[3]
+				p.Size = if n == 1 or n == 5 then c[1] else v3(c[1].Y, c[1].X, c[1].Z)
+				p.CFrame = cf(x, y + c[2], z)
+					* (if n == 1 or n == 5 then CFrame.Angles(0, i * 0.7, 0) else CFrame.Angles(0, 0, math.pi / 2))
+				p:SetAttribute("Up", c[2])
+				p:SetAttribute("Floor", y)
+				p.Parent = f
+			end
+		end
+	end
+	cones, grown = f, 0
+	f.Parent = root
+end
+local function grow(dt: number)
+	local f = cones
+	if not f or grown >= 1 then
+		return
+	end
+	grown = math.min(1, grown + dt * 2.5)
+	local down = (1 - grown) ^ 2 * 2.6
+	for _, p in f:GetChildren() do
+		if p:IsA("BasePart") then
+			local at = p.Position
+			local y = (p:GetAttribute("Floor") :: number) + (p:GetAttribute("Up") :: number) - down
+			p.CFrame = cf(at.X, y, at.Z) * p.CFrame.Rotation
+		end
+	end
+end
 local function fence(r: Rect?)
 	now = r
+	putCones(if r == Solid.EDGE.workshop then nil else r)
 	for i, p in edge do
 		if not r then
 			p.Parent = nil
@@ -312,6 +374,7 @@ function Solid.start(k: any)
 	end
 	local clock = 0
 	RunService.Heartbeat:Connect(function(dt)
+		grow(dt)
 		clock += dt
 		if clock > 0.1 then
 			local step = clock

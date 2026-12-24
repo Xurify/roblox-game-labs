@@ -226,16 +226,7 @@ end
 -- who opens: a grown-up, and somebody small who also wants to see the bus
 -- They are what their kids are (Town.family). The mother: the father already waits on the mat (Ride)
 function Live.people(self: Live)
-	local kids: { TripTypes.Rider } = {}
-	for _, leg in if self.plan then self.plan.legs else {} do
-		if leg.stop == self.stop or leg.stop.place == self.stop.place and leg.stop.seed == self.stop.seed then
-			break
-		end
-		for _, w in leg.stop.waiting do
-			table.insert(kids, w.rider)
-		end
-	end
-	local kinds = Town.family(self.id, kids)
+	local kinds = Town.familyAt(self.id, self.plan, self.stop)
 	-- a second kind gets off as well: then its mother comes too, instead of another one of the first kind
 	local kind = kinds[2] or kinds[1]
 	self.family = self:figure(kind, 1, { grown = true, home = self.id })

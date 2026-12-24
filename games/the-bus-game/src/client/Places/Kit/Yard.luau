@@ -89,7 +89,8 @@ function Yard.ground(s: Set, land: (x: number, z: number) -> number, paint: ((x:
 	end
 end
 
--- flagstones along the kerb, and the kerb itself
+-- flagstones along the kerb, and the kerb itself. They lie a hand under the pavement of the road, which runs on top of them:
+-- at the same height the two showed through each other
 function Yard.pavement(s: Set, x0: number, x1: number, deep: number?, tone: Color3?)
 	local d = deep or 5
 	local col = tone or c(206, 184, 156)
@@ -105,7 +106,7 @@ function Yard.pavement(s: Set, x0: number, x1: number, deep: number?, tone: Colo
 			b:box(
 				v3(w - 0.09, 0.3, d / rows - 0.09),
 				0.04,
-				cf(x + w / 2, -0.15 + (hash(k, r + 5) - 0.5) * 0.05, z) * ang(0, (hash(r, k) - 0.5) * 0.02, 0),
+				cf(x + w / 2, -0.29 + (hash(k, r + 5) - 0.5) * 0.05, z) * ang(0, (hash(r, k) - 0.5) * 0.02, 0),
 				vary(col:Lerp(c(170, 164, 176), hash(k * 2, r) * 0.5), 0.86 + hash(r * 3, k) * 0.2)
 			)
 			x += w
@@ -114,7 +115,7 @@ function Yard.pavement(s: Set, x0: number, x1: number, deep: number?, tone: Colo
 			end
 		end
 	end
-	b:box(v3(x1 - x0, 0.2, d + 0.3), 0.02, cf((x0 + x1) / 2, -0.18, Yard.KERB - 0.9 - d / 2), vary(col, 0.5))
+	b:box(v3(x1 - x0, 0.2, d + 0.3), 0.02, cf((x0 + x1) / 2, -0.32, Yard.KERB - 0.9 - d / 2), vary(col, 0.5))
 	local x, k = x0, 0
 	while x < x1 do
 		k += 1
@@ -122,7 +123,7 @@ function Yard.pavement(s: Set, x0: number, x1: number, deep: number?, tone: Colo
 		b:box(
 			v3(w - 0.06, 0.62, 0.86),
 			0.12,
-			cf(x + w / 2, -0.29, Yard.KERB - 0.4),
+			cf(x + w / 2, -0.44, Yard.KERB - 0.4),
 			vary(c(226, 214, 194), 0.88 + hash(k, 2) * 0.14)
 		)
 		x += w
