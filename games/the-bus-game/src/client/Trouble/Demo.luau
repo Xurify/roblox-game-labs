@@ -57,6 +57,17 @@ function Demo.play(kit: any)
 		kit.look(v3(30, 24, 10), v3(0, 0, -36))
 		s.wait(0.3)
 		kit.shot(id .. "-above")
+		-- past it with the wheel turned all the way, to either side
+		for i, side in { -1, 1 } do
+			s.dist = at + (i - 1) * 4
+			s.sway = side
+			s.wait(0.4)
+			s.speed = 30
+			s.wait(0.5)
+			kit.shot(id .. "-past" .. i)
+			s.speed = 0
+		end
+		s.sway = 0
 		s.speed = 40
 		s.wait(0.5)
 		kit.shot(id .. "-through")

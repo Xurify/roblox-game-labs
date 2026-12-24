@@ -9,6 +9,8 @@ local Carve = require(Road.Kit.Carve)
 local Homes = require(Road.Kit.Homes)
 local Weave = require(Road.Kit.Weave)
 local Green = (require :: any)(Road.Hill.Green)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Fx = require(script.Parent.Fx)
 
 local Tree = {}
@@ -201,6 +203,37 @@ local function rootHalf(): (B, B)
 		)
 	end
 	return b, g
+end
+-- How far a half has to roll and turn until the whole bus fits past it, also when it is steered all the way to that side. Of
+-- all turns the one that needs the shortest way: a branch once came in through the side of the bus.
+local ROOT_PIVOT, CROWN_PIVOT = CUT + DIR * -14, CUT + DIR * 15
+local CLEAR = 10.6 + BusPlan.LANE
+local apart = { left = { turn = 0.86, far = 6.5 }, right = { turn = -0.72, far = 6 } }
+local function room(
+	tips: { Vector3 },
+	wide: number,
+	long: number,
+	pivot: number,
+	side: number
+): { turn: number, far: number }
+	local middle = CUT + DIR * pivot
+	local best = { turn = 0, far = math.huge }
+	for n = 7, 17 do
+		local turn = -side * n * 0.1
+		local spin = ang(0, turn, 0)
+		local near = math.huge
+		for _, p in tips do
+			near = math.min(near, side * (middle + spin * (p - middle)).X - wide)
+		end
+		for i = 0, 6 do
+			local d = long * i / 6
+			near = math.min(near, side * (middle + spin * (CUT + DIR * d - middle)).X - radius(d) - 0.3)
+		end
+		if CLEAR - near < best.far then
+			best = { turn = turn, far = math.max(4, CLEAR - near) }
+		end
+	end
+	return best
 end
 local function crownHalf(): (B, { Vector3 })
 	local b = Mesh.new()
@@ -410,13 +443,15 @@ function Tree.load()
 			Weave.leaves()
 		) :: any
 	end
+	apart.right = room(tips, 3.4, 12, 15, 1)
+	apart.left = room({ CUT + DIR * -15 }, 5, -15, -14, -1)
+	print("ROOM", apart.right.turn, apart.right.far, apart.left.turn, apart.left.far)
 	kit.litter = litter():build({ smooth = 10, name = "Litter" }) :: any
 	kit.owl = owl():build({ smooth = 70, name = "Owl" }) :: any
 	kit.saw = saw():build({ smooth = 24, name = "Saw" }) :: any
 	loaded = true
 end
 
-local ROOT_PIVOT, CROWN_PIVOT = CUT + DIR * -14, CUT + DIR * 15
 function Tree.new(o: any, box: Instance): any
 	local self: any = setmetatable({}, Tree)
 	self.kit, self.box = o, box
@@ -515,11 +550,13 @@ function Tree.step(self: any, dt: number, frame: CFrame)
 	end
 	local sag = k * 0.022
 	local hop = math.max(0, sin(math.clamp(o / 0.6, 0, 1) * pi)) * 1.4
-	local left = cf(ROOT_PIVOT + v3(-6.5 * t, hop * 0.5, 2 * t))
-		* ang(0, 0.86 * t, -sag * (1 - t))
+	local left = cf(ROOT_PIVOT + v3(-apart.left.far * t, hop * 0.5, 2 * t))
+		* ang(0, apart.left.turn * t, -sag * (1 - t))
 		* cf(-ROOT_PIVOT)
 		* ang(shiver * 0.3, 0, 0)
-	local right = cf(CROWN_PIVOT + v3(6 * t, hop, 1 * t)) * ang(0, -0.72 * t, sag * (1 - t) + shiver) * cf(-CROWN_PIVOT)
+	local right = cf(CROWN_PIVOT + v3(apart.right.far * t, hop, 1 * t))
+		* ang(0, apart.right.turn * t, sag * (1 - t) + shiver)
+		* cf(-CROWN_PIVOT)
 	Fx.move(self.root, frame * left)
 	Fx.move(self.crown, frame * right)
 	Fx.move(self.still, frame)

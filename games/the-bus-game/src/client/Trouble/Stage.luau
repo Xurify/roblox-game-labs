@@ -23,6 +23,9 @@ function Stage.new(kit: any): any
 			road:setTravel(s.dist, s.speed)
 			road:setLight(s.light)
 		end
+		if s.sway and road.scene then
+			road:setSway(s.sway)
+		end
 		local t0 = os.clock()
 		for _, f in s.steps do
 			local ok, why = pcall(f, dt)
