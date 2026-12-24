@@ -882,7 +882,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 			leaps += 1
 		end
 		heldWas = held ~= nil
-		hugged = if held then math.min(1, hugged + dt / 1.1) else math.max(0, hugged - dt / 0.6)
+		hugged = if held then math.min(1, hugged + dt / 1.1) else math.max(0, hugged - dt / 0.9)
 		local k0 = Tuckers.list[hugBy]
 		if hugged > 0 and k0 then
 			-- as if she already bent over you: the camera must not nod when she does
