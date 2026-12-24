@@ -14,7 +14,7 @@ local v3, c = Vector3.new, Color3.fromRGB
 Hurt.now = nil :: string?
 Hurt.held = nil :: string?
 local function nothing() end
-local stop: () -> () = nothing
+local stop: any = nothing
 
 Hurt.JAM, Hurt.JAM_OPEN = 0.4, 0.7 -- the door, while the bus drives and while it stands
 
@@ -104,15 +104,16 @@ local function tyre(bus: any): () -> ()
 		round += (bus.speed or 0) * dt / 14.1
 		if round >= 1 then
 			round %= 1
-			if bus.inside and bus.inside.hop then
-				bus.inside:hop(0.16)
+			local inside: any = bus.inside
+			if inside then
+				(inside :: any):hop(0.16)
 			end
 		end
 		return nil
 	end)
 	return nothing
 end
-local LOOKS: { [string]: (any) -> () -> () } = { lamps = lamps, door = door, boil = boil, tyre = tyre }
+local LOOKS: { [string]: any } = { lamps = lamps, door = door, boil = boil, tyre = tyre }
 
 function Hurt.set(bus: any, id: string, on: boolean, sure: boolean?)
 	-- only the drawn bus can be hurt
@@ -124,7 +125,7 @@ function Hurt.set(bus: any, id: string, on: boolean, sure: boolean?)
 			stop()
 			Hurt.now = id
 			local look = LOOKS[id]
-			stop = if look then look(bus) else nothing
+			stop = if look then (look :: any)(bus) else nothing
 		end
 	elseif Hurt.now == id and (sure or Hurt.held ~= id) then
 		Hurt.now = nil
