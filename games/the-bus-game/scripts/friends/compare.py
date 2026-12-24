@@ -72,6 +72,10 @@ def individual(row):
         if key in ('kids', 'crew', 'cards', 'things'):
             for data in filter(None, value.split(',')):
                 ident = data.split('/', 1)[0]
+                # Before the bus arrives and after it has left, each screen builds and
+                # clears the kids at the roadside by itself. They count while it stands there.
+                if key == 'kids' and row['phase'] != 'stop' and data == ident + '/-/-/-/-/-':
+                    continue
                 values[key + '.' + ident] = data
         elif key == 'lamps':
             for n, lamp in enumerate(value, 1):

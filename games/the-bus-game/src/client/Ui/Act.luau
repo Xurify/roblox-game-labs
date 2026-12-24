@@ -126,7 +126,7 @@ local function row(parent: Instance, main: boolean): Row
 	letter.Size = UDim2.fromScale(1, 1)
 	letter.BackgroundTransparency = 1
 	letter.FontFace = Look.BIG
-	letter.TextSize = 24
+	letter.TextSize = 26
 	letter.TextColor3 = Color3.fromHex("3A2119")
 	letter.ZIndex = 3
 	letter.Text = ""

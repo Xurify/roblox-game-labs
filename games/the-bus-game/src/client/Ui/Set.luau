@@ -6,6 +6,7 @@
                                            screen larger than Move.fit so that it can be read
   Set.place(by) -> Vector3?                where a figure, a model, a CFrame or a Vector3 is: its foot
   Set.top(by) -> number                    how high its head is above that foot
+  Set.fade(piece, k) -> boolean            comes and goes where it stands; Set.slip(k, margin) = the pixels it moves
   Set.hang(name, size, o?) -> gui, anchor  a BillboardGui that belongs to no part. Move anchor.WorldPosition
   Set.kid(parent, kid or kind, x, y, size, o?) -> Frame   portrait with cap and the ribbon of its home ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -120,6 +121,52 @@ function Set.text(
 	l.Text = text
 	l.Parent = parent
 	return l
+end
+
+-- How the small help comes and goes: it fades where it belongs and moves by a few pixels, never across the edge of the
+-- screen, where half a word would stand for a moment. k: 0 = gone, 1 = there. Returns whether it is to be seen
+local fades: { [Instance]: { k: number, own: { [Instance]: number } } } = {}
+local function thin(own: { [Instance]: number }, o: any, name: string, k: number)
+	if own[o] == nil then
+		own[o] = o[name]
+	end
+	o[name] = 1 - (1 - own[o]) * k
+end
+function Set.fade(o: GuiObject, amount: number): boolean
+	local k = math.clamp(amount, 0, 1)
+	k = if k < 0.02 then 0 elseif k > 0.98 then 1 else k
+	o.Visible = k > 0
+	local fade = fades[o]
+	if not fade then
+		fade = { k = -1, own = {} }
+		fades[o] = fade
+		o.Destroying:Once(function()
+			fades[o] = nil
+		end)
+	end
+	if fade.k == k then
+		return k > 0
+	end
+	fade.k = k
+	for _, d in o:GetDescendants() do
+		if d:IsA("TextLabel") then
+			thin(fade.own, d, "TextTransparency", k)
+		elseif d:IsA("ImageLabel") then
+			thin(fade.own, d, "ImageTransparency", k)
+		elseif d:IsA("Frame") then
+			thin(fade.own, d, "BackgroundTransparency", k)
+		elseif d:IsA("UIStroke") then
+			thin(fade.own, d, "Transparency", k)
+		end
+	end
+	if k == 1 then
+		table.clear(fade.own) -- everything is as it was: nothing to remember
+	end
+	return k > 0
+end
+-- how far it still has to go, in pixels. margin: the room between it and the edge
+function Set.slip(amount: number, margin: number): number
+	return if Move.calm() then 0 else (1 - math.clamp(amount, 0, 1)) * margin * 0.7
 end
 
 function Set.view(): Vector2

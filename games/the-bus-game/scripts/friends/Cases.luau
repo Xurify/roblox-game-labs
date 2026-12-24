@@ -139,6 +139,19 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 			end
 		end
 	end
+	-- nobody gets on by himself: one lets the kids in and sends the fake ones away
+	while first and Ride.now().phase == "stop" do
+		local now = Ride.now()
+		for _, w in now.plan.legs[now.state.leg].stop.waiting do
+			local spot = now.cards[w.rider.id]
+			if spot then
+				stand(P.CARD_SPOTS[spot] - Vector3.new(3, 0, 0))
+				send("use", (if w.card.alive or w.card.line then "stop:" else "wave:") .. w.rider.id)
+				break
+			end
+		end
+		task.wait(0.4)
+	end
 	waitFor("road", function(s)
 		return s.phase == "road" and s.state.leg >= 2
 	end)
