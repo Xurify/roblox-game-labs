@@ -33,9 +33,10 @@ export type Skin = typeof(setmetatable(
 	Skin
 ))
 
+-- The nose is round, the back is not: cocoa machine, box and stairs stand right in its corners (BusPlan).
 -- inset 0 = the outside. belly and nose make it stout; the inner wall has neither, it is flat at x = 8.6
 function Skin.new(inset: number, top: number, belly: number?, nose: number?): Skin
-	local w, f, b, rf, rb = 9 - inset, 24.1 - inset, 24.1 - inset, 4.5 - inset, 4.2 - inset
+	local w, f, b, rf, rb = 9 - inset, 24.1 - inset, 24.35 - inset, 4.5 - inset, 1.7 - inset
 	local side = f - rf + b - rb
 	local parts = { side, rf * pi / 2, 2 * (w - rf), rf * pi / 2, side, rb * pi / 2, 2 * (w - rb), rb * pi / 2 }
 	local total = 0

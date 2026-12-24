@@ -17,18 +17,20 @@ local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
 local pi, cos, sin = math.pi, math.cos, math.sin
 local C = Paints.colour
 
-export type Piece = { part: BasePart, home: CFrame }
-export type Part = { pieces: { Piece }, from: Vector3, k: number, set: (Part, number) -> () }
+export type Piece = { part: BasePart, home: CFrame, size: Vector3 }
+export type Part = { pieces: { Piece }, from: Vector3, k: number, set: (Part, number, number?) -> () }
 
 -- on its way it hovers in front of its place and trembles with every turn of the spanner
-local function set(self: Part, k: number)
+-- pop: 1 at the moment it sits, then down to 0: it is a little too big for a blink
+local function set(self: Part, k: number, pop: number?)
 	self.k = k
 	local far = (1 - math.min(k * 1.25, 1)) ^ 2
 	local shake = if k > 0 and k < 1 then sin(k * 90) * 0.05 * (1 - k) else 0
 	for _, p in self.pieces do
 		p.part.Transparency = if k <= 0 then 1 else 0
 		p.part.CastShadow = k > 0
-		p.part.CFrame = p.home * cf(0, 0, 0) + self.from * far
+		p.part.Size = p.size * (1 + 0.14 * (pop or 0))
+		p.part.CFrame = p.home + self.from * far
 		if shake ~= 0 then
 			p.part.CFrame *= ang(shake, 0, shake)
 		end
@@ -51,7 +53,7 @@ function Parts.build(shell: Shell.Shell): { [string]: Part }
 		for _, p in parts do
 			if p then
 				p.Parent = folder
-				table.insert(pieces, { part = p, home = p.CFrame })
+				table.insert(pieces, { part = p, home = p.CFrame, size = p.Size })
 			end
 		end
 		local part: Part = { pieces = pieces, from = from, k = 0, set = set }
@@ -111,11 +113,11 @@ function Parts.build(shell: Shell.Shell): { [string]: Part }
 		)
 		l:lathe({ v2(1.18, 0.2), v2(1.2, 0.3), v2(1.18, 0.4) }, 24, turn, C.brass)
 		l:tube({ (home * cf(0, -1, 0.2)).Position, (home * cf(0, -2.6, 0.2)).Position }, 0.16, 8, C.brass)
-		local lens = Mesh.new()
-		lens:lathe({ v2(0.98, 0.26), v2(0.6, 0.42), v2(0, 0.48) }, 22, nil, Color3.new(1, 1, 1))
-		local p = Carve.set(lens, nil, turn, { smooth = 60, name = "Search", material = Enum.Material.Neon })
+		local lens = Shell.lens(0.98, 0.26, Color3.new(1, 1, 1), Color3.fromRGB(190, 120, 50))
+		local p =
+			Carve.set(lens, nil, turn * cf(0, 0.26, 0), { smooth = 60, name = "Search", material = Enum.Material.Neon })
 		if p then
-			p.Color = C.burn
+			p.Color = Color3.fromRGB(180, 150, 104)
 			p.CastShadow = false
 			local spot = Instance.new("SpotLight")
 			-- the lens looks along +Y of its mesh

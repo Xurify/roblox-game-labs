@@ -33,7 +33,8 @@ local DOOR_HIGH = 9
 Shell.AXLES = { -9.2, 14.2 } -- z of the wheels
 Shell.WHEEL = 2.25 -- radius; the wheels stand on the ground at -1.5
 
-export type Moving = { part: BasePart, home: CFrame }
+-- foot: where the tyre is pressed flat on the stones. It does not turn with the wheel
+export type Moving = { part: BasePart, home: CFrame, foot: BasePart?, size: Vector3? }
 export type Pane = {
 	part: BasePart, -- the glass
 	sash: BasePart?,
@@ -412,8 +413,63 @@ local function paintwork(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mo
 			end
 		end
 	end
-	-- the flap for the fuel, with a keyhole
-	plate(s:L(10), 2.7, 1.1, 1.1, 0, C.mustard)
+	-- the petrol cap (BusPlan.FILLER): a brass ring, a coral cap with a grip, and a chain so that nobody loses it again
+	do
+		local p, out = s:at(s:R(BusPlan.FILLER.Z), BusPlan.FILLER.Y)
+		local frame = CFrame.lookAt(p, p + v3(out.X, 0, out.Z)) * ang(-pi / 2, 0, 0)
+		t:lathe({ v2(0.82, -0.2), v2(0.86, 0.06), v2(0.72, 0.14), v2(0.6, 0.06) }, 24, frame, C.brass)
+		t:lathe({ v2(0.6, 0), v2(0.62, 0.2), v2(0.5, 0.3), v2(0, 0.32) }, 24, frame, C.coral)
+		t:box(v3(0.86, 0.2, 0.2), 0.07, frame * cf(0, 0.4, 0) * ang(0, 0.5, 0), C.brass)
+		local links = {}
+		for i = 0, 10 do
+			local k = i / 10
+			links[i + 1] = frame * v3(0.4 + k * 0.9, 0.36 - k * 0.24, sin(k * pi) * 0.42 - k * 0.5)
+		end
+		t:tube(links, 0.045, 5, C.brass)
+		t:lathe({ v2(0.13, -0.05), v2(0.13, 0.08), v2(0, 0.11) }, 10, CFrame.new(links[11]) * frame.Rotation, C.brass)
+	end
+	-- brass rivets along the belt, a hand apart, as on a trunk
+	do
+		local a = 0.6
+		while a < s.total - 0.4 do
+			local p, out = s:at(a, s:belt(a) - 0.2)
+			local z = p.Z
+			if not (p.X > 0 and math.abs(z - DOOR_Z) < 3.5) and not (z > 20 and math.abs(p.X) < 7.2) then
+				t:lathe(
+					{ v2(0.1, 0), v2(0.085, 0.055), v2(0, 0.075) },
+					7,
+					CFrame.lookAt(p, p + out) * ang(-pi / 2, 0, 0) * cf(0, 0.02, 0),
+					C.brass
+				)
+			end
+			a += 1.15
+		end
+	end
+	-- pieces of raincoat, sewn over a scratch: whoever stands at the door has them in front of the nose
+	for _, q in
+		{
+			{ s:R(-20.9), 2.35, 1.5, 1.25, 0.1, Color3.fromRGB(64, 142, 128) },
+			{ s:R(13.4), 2.3, 1.7, 1.2, -0.08, Color3.fromRGB(206, 92, 74) },
+			{ s:L(-8.2), 2.2, 1.5, 1.3, 0.12, Color3.fromRGB(80, 128, 164) },
+		} :: { { any } }
+	do
+		local p, out = s:at(q[1], q[2])
+		local frame = CFrame.lookAt(p + out * 0.03, p + out) * ang(0, 0, q[5])
+		local w, h = q[3] / 2, q[4] / 2
+		Carve.cushion(t, v3(q[3], q[4], 0.12), frame, q[6], 9)
+		for _, e in { { -1, -1, 1, -1 }, { 1, -1, 1, 1 }, { 1, 1, -1, 1 }, { -1, 1, -1, -1 } } do
+			local k = 0.93
+			Carve.stitches(
+				t,
+				frame * v3(e[1] * w * k, e[2] * h * k, -0.02),
+				frame * v3(e[3] * w * k, e[4] * h * k, -0.02),
+				frame.LookVector,
+				C.cream,
+				0.075,
+				0.3
+			)
+		end
+	end
 	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Patches" })
 end
 
@@ -823,7 +879,7 @@ local function hatch(model: Model): Moving?
 		b:lathe({ v2(0.14, -0.3), v2(0.14, 0.3) }, 10, cf(0.1, y, 0.24), C.brass)
 	end
 	b:shade({ low = 0.86, high = 1.05, under = 0.2, grain = 0.05 })
-	local home = cf(2, 2.55, 23.98)
+	local home = cf(2, 2.55, 24.23)
 	local part = Carve.set(b, model, home, { smooth = 40, name = "BackLock" })
 	if not part then
 		return nil
@@ -895,6 +951,10 @@ local function wheels(model: Model): { Moving }
 		b:shade({ low = 0.9, high = 1, under = 0.08, grain = 0.08 })
 		templates[k] = b:build({ smooth = 45, name = "Wheel" })
 	end
+	local press = Mesh.new()
+	press:blob(v3(2.02, 0.74, 2.7), 2, CFrame.identity, Color3.fromRGB(58, 52, 62))
+	press:shade({ low = 0.8, high = 1, under = 0.1, grain = 0.05 })
+	local foot = press:build({ smooth = 60, name = "Foot" })
 	local fender = Mesh.new()
 	for i, z in Shell.AXLES do
 		for _, x in { -1, 1 } do
@@ -902,7 +962,13 @@ local function wheels(model: Model): { Moving }
 			-- one hub cap was lost and came from another bus
 			local template = templates[if i == 2 and x == 1 then 2 else 1]
 			if template then
-				table.insert(out, { part = Mesh.place(template, home, model), home = home })
+				local flat = if foot then Mesh.place(foot, cf(9.62 * x, -1.3, z), model) else nil
+				table.insert(out, {
+					part = Mesh.place(template, home, model),
+					home = home,
+					foot = flat,
+					size = if flat then flat.Size else nil,
+				})
 			end
 			local path = {}
 			for k = 0, 22 do
@@ -948,6 +1014,33 @@ end
 local function facing(s: Skin.Skin, a: number, v: number): CFrame
 	local p, out = s:at(a, v)
 	return CFrame.lookAt(p, p + v3(out.X, 0, out.Z))
+end
+
+-- A pane of pressed glass that is lit from behind: bright in the middle, honey at the rim, with ribs like an old headlamp.
+-- r: its radius, deep: how far it bulges. Its light looks along +Y
+function Shell.lens(r: number, deep: number, hot: Color3, rim: Color3): Mesh.Builder
+	local b = Mesh.new()
+	local sides, rings = 48, { 0, 0.22, 0.45, 0.66, 0.82, 0.93, 1 }
+	local ids: { { number } } = {}
+	for k, q in rings do
+		ids[k] = {}
+		for i = 0, sides - 1 do
+			local a = i / sides * 2 * pi
+			local rib = if i % 4 < 2 then 1 else 1 - 0.26 * math.clamp((q - 0.2) / 0.5, 0, 1)
+			local col = hot:Lerp(rim, q ^ 2.2)
+			ids[k][i] = b:vert(
+				v3(cos(a) * r * q, deep * (1 - q * q) + (if i % 4 < 2 then 0.03 * r * q else 0), sin(a) * r * q),
+				Color3.new(col.R * rib, col.G * rib, col.B * rib)
+			)
+		end
+	end
+	for k = 1, #rings - 1 do
+		for i = 0, sides - 1 do
+			local j = (i + 1) % sides
+			Carve.face(b, ids[k][i], ids[k][j], ids[k + 1][j], ids[k + 1][i], Vector3.yAxis)
+		end
+	end
+	return b
 end
 
 local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Moving })
@@ -1007,11 +1100,10 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 			v2(1.32, 0.3),
 			v2(1.26, 0.12),
 		}, 30, turn, C.brass)
-		local lens = Mesh.new()
-		lens:lathe({ v2(1.34, 0), v2(1.12, 0.26), v2(0.66, 0.42), v2(0, 0.48) }, 26, nil, WHITE)
+		local lens = Shell.lens(1.36, 0.5, WHITE, Color3.fromRGB(196, 118, 44))
 		local part = Carve.set(lens, model, turn * cf(0, 0.2, 0), { smooth = 60, name = "Lens", material = Mat.Neon })
 		if part then
-			part.Color = Color3.fromRGB(196, 168, 126)
+			part.Color = Color3.fromRGB(196, 170, 128)
 			part.CastShadow = false
 			table.insert(lenses, part)
 		end
@@ -1085,6 +1177,20 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 		b:box(v3(1.92, 0.06, 0.12), 0.02, cf(9.9, -0.65, DOOR_Z + i * 1.7), C.brass)
 	end
 	b:box(v3(0.4, 0.8, 5), 0.06, cf(8.95, -0.36, DOOR_Z), C.dark)
+	-- two brass arms carry it
+	for _, z in { -2.3, 2.3 } do
+		b:tube(
+			Mesh.curve({
+				v3(9, 0.05, DOOR_Z + z),
+				v3(9.7, -0.02, DOOR_Z + z),
+				v3(10.62, -0.35, DOOR_Z + z),
+				v3(10.7, -0.78, DOOR_Z + z),
+			}, 4),
+			0.085,
+			7,
+			C.brass
+		)
+	end
 	-- ladder up the back, left of the hatch
 	local rail: { { Vector3 } } = {}
 	for i, x in { -5.6, -4.1 } do
@@ -1112,7 +1218,7 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 	b:lathe(
 		{ v2(0.5, -0.4), v2(0.5, 0.2), v2(0.3, 0.5), v2(0, 0.56) },
 		12,
-		cf(4.5, 2.3, 24.6) * ang(pi / 2, 0, 0),
+		cf(4.5, 2.3, 24.85) * ang(pi / 2, 0, 0),
 		C.iron
 	)
 	-- exhaust
@@ -1174,15 +1280,15 @@ local function lamps(s: Skin.Skin, model: Model): { BasePart }
 				CFrame.lookAt(p, p + v3(out.X, 0, out.Z)) * ang(-pi / 2, 0, 0),
 				C.brass
 			)
-			table.insert(
-				tail,
-				ball(
-					"Tail",
-					p + out * 0.02,
-					if i == 1 then 1.1 else 0.75,
-					if i == 1 then Color3.fromRGB(150, 50, 44) else C.burn
-				)
-			)
+			local turn = CFrame.lookAt(p, p + v3(out.X, 0, out.Z)) * ang(-pi / 2, 0, 0)
+			local pane = Shell.lens(size, 0.24, WHITE, Color3.fromRGB(if i == 1 then 120 else 190, 70, 40))
+			local light =
+				Carve.set(pane, model, turn * cf(0, 0.12, 0), { smooth = 60, name = "Tail", material = Mat.Neon })
+			if light then
+				light.Color = if i == 1 then Color3.fromRGB(150, 46, 38) else Color3.fromRGB(150, 116, 66)
+				light.CastShadow = false
+				table.insert(tail, light)
+			end
 		end
 	end
 	-- five small ones along the forehead
