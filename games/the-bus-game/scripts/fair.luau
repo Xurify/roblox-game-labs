@@ -1,40 +1,117 @@
 --!nocheck
--- Fairness: lune run scripts/fair <part> <parts> [nights]. scripts/fair.py runs all parts at once and adds them up.
+-- Simulated crews: lune run scripts/fair <part> <parts> [runs]. scripts/fair.py runs all parts at once and adds them up.
 local process = require("@lune/process")
-local Bots = require("../src/shared/Sim/Bots")
-local part, parts, nights = tonumber(process.args[1]) or 0, tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 300
+local Plain = require("../tests/plain")
+local Crews = require("../src/shared/Sim/Crews")
+local part, parts, runs =
+	tonumber(process.args[1]) or 0, tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 300
+local only = process.args[4]
+local C, L = "careful", "careless"
+-- name, crew, first trip, trips, nobody has played before
 local CASES = {
-	{ "careful night 1", "careful", 1, 1, 2 },
-	{ "careful 3 stops", "careful", 1, 5, 3 },
-	{ "careful 5 stops", "careful", 1, 9, 5 },
-	{ "careful night 1, four", "careful", 4, 1, 2 },
-	{ "careful 3 stops, four", "careful", 4, 5, 3 },
-	{ "careful 5 stops, four", "careful", 4, 9, 5 },
-	{ "never looks, 2 stops", "blind", 1, 2, 2 },
-	{ "never looks, 3 stops", "blind", 1, 4, 3 },
-	{ "guesses, 3 stops", "guess", 1, 4, 3 },
+	{ "careful x1, 1 to 5", { C }, 1, 5, true },
+	{ "careful x2, 1 to 5", { C, C }, 1, 5, true },
+	{ "careful x3, 1 to 5", { C, C, C }, 1, 5, true },
+	{ "careful x4, 1 to 5", { C, C, C, C }, 1, 5, true },
+	{ "careless x1, 1 to 5", { L }, 1, 5, true },
+	{ "careless x2, 1 to 5", { L, L }, 1, 5, true },
+	{ "careless x3, 1 to 5", { L, L, L }, 1, 5, true },
+	{ "careless x4, 1 to 5", { L, L, L, L }, 1, 5, true },
+	{ "careful x1, 6 to 10", { C }, 6, 5 },
+	{ "careful x2, 6 to 10", { C, C }, 6, 5 },
+	{ "careful x3, 6 to 10", { C, C, C }, 6, 5 },
+	{ "careful x4, 6 to 10", { C, C, C, C }, 6, 5 },
+	{ "random x2, 1 to 5", { "random", "random" }, 1, 5, true },
+	{ "careful x2 + idle", { C, C, "idle" }, 1, 5, true },
+	{ "careful x2 + spoiler", { C, C, "spoiler" }, 1, 5, true },
 }
 for c, case in CASES do
-	local s = { n = 0, won = 0, home = 0, earned = 0, right = 0, wrong = 0, seconds = 0, idle = 0, cares = 0, expired = 0, mood = 0, bumps = 0, met = 0, unfair = 0 }
-	for i = 1, nights do
+	if only and only ~= "" and not string.find(case[1], only, 1, true) then
+		continue
+	end
+	local s = {}
+	local function add(k, v)
+		s[k] = (s[k] or 0) + v
+	end
+	for i = 1, runs do
 		if i % parts == part then
-			local seed = if case[4] == 1 then 1 else c * 10000 + i
-			local stops = {}
-			for k = 1, 8 do stops[k] = { id = "S", leg = "sea" } end
-			local r = Bots.night(
-				{ seed = seed, night = case[4], players = case[3], stops = stops },
-				{ style = case[2], players = case[3], stops = case[5], seed = i * 31 + c }
-			)
-			s.n += 1
-			if r.won then s.won += 1 end
-			if not r.fair then s.unfair += 1 end
-			s.idle = math.max(s.idle, r.idle)
-			for _, k in { "home", "earned", "right", "wrong", "seconds", "cares", "expired", "mood", "bumps", "met" } do s[k] += r[k] end
+			local r = Crews.play({
+				bus = Plain.BusPlan,
+				sample = Plain.Sample.plan,
+				styles = case[2],
+				trips = case[4],
+				seed = i * 37 + c * 1009,
+				from = case[3],
+				new = case[5],
+			})
+			add("n", 1)
+			add("done", if r.trips >= case[4] then 1 else 0)
+			add("storm", if r.over == "storm" then 1 else 0)
+			add("scared", if r.over == "courage" then 1 else 0)
+			add("trips", r.trips)
+			add("float", if r.trips >= 3 or r.floated then 1 else 0)
+			for t, x in r.seconds do
+				if case[5] and t == 1 then
+					add("first", x)
+					add("firstN", 1)
+				else
+					add("sec", x)
+					add("secN", 1)
+				end
+			end
+			for _, x in r.leads do
+				add("lead", x)
+			end
+			for i, x in r.tries do
+				if i <= 4 then
+					add("try" .. i, 1)
+					add("free" .. i, r.freed[i])
+				end
+			end
+			for _, x in r.lows do
+				add("low", x)
+			end
+			for _, h in r.hunted do
+				add("hunts", if h then 1 else 0)
+				add("tripsN", 1)
+			end
+			for _, k in
+				{
+					"aliens",
+					"boxed",
+					"wrong",
+					"gave",
+					"wants",
+					"kids",
+					"caught",
+					"coins",
+					"gaps",
+					"crowd",
+					"at",
+					"curls",
+					"slowUp",
+					"dangers",
+					"dangersWrong",
+					"scaredBy",
+					"bumps",
+					"songs",
+					"mugs",
+				}
+			do
+				add(k, r[k] or 0)
+			end
+			add("few", r.bands[1])
+			add("good", r.bands[2])
+			add("many", r.bands[3])
+			add("box90", if r.firstBox and r.firstBox <= 90 then 1 else 0)
+			add("board", if r.firstBoard and r.firstBoard <= 30 then 1 else 0)
+			s.gap = math.max(s.gap or 0, r.gap)
+			s.dead = math.max(s.dead or 0, r.dead)
 		end
 	end
 	local out = { c, case[1] }
-	for _, k in { "n", "won", "home", "earned", "right", "wrong", "met", "cares", "expired", "bumps", "seconds", "mood", "unfair", "idle" } do
-		table.insert(out, k .. "=" .. s[k])
+	for k, v in s do
+		table.insert(out, k .. "=" .. v)
 	end
 	print(table.concat(out, "|"))
 end

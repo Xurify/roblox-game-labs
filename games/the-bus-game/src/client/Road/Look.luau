@@ -5,6 +5,7 @@ local Lighting = game:GetService("Lighting")
 local Look = {}
 
 export type Light = {
+	sun: Vector3?, -- where the light comes from on the map (then clock and latitude do not count): it turns with the bends
 	clock: number, -- the engine's sun is our moon; the hour decides where its light comes from
 	latitude: number,
 	moon: number, -- strength of the moonlight
@@ -92,6 +93,8 @@ local function crossed(l: Light): Light
 	return out
 end
 local gloom, flash = 0, 0
+Look.late = 0 -- 1 on the hill when you come out of the low streets: every lamp is on
+local yaw = 0 -- how far the bus has turned, degrees
 Look.gloom = 0 -- read it: 0 golden evening, 1 the storm has eaten all colour
 local function mixed(l: Light): Light
 	l = crossed(l)
@@ -123,6 +126,23 @@ local function mixed(l: Light): Light
 		out[name] = if typeof(there) == "Color3" then here:Lerp(there, hall) else here + (there - here) * hall
 	end
 	return out :: any
+end
+-- under a bridge: 0 to 1, how much of the light of the sky is gone. Lamps stay as they are
+local shade = 0
+local function light(l: Light)
+	local left = 1 - shade
+	Lighting.Brightness = l.moon * (1 - lastVeil * 0.5) * left
+	Lighting.Ambient = l.ambient:Lerp(Color3.new(), shade * 0.9)
+	Lighting.OutdoorAmbient = l.outdoor:Lerp(Color3.new(), shade * 0.93)
+end
+function Look.dark(k: number)
+	k = math.clamp(k, 0, 1)
+	if k ~= shade then
+		shade = k
+		if last then
+			light(mixed(last))
+		end
+	end
 end
 function Look.hall(k: number)
 	k = math.clamp(k, 0, 1)
@@ -161,6 +181,25 @@ function Look.flash(k: number)
 	end
 end
 
+-- The engine wants the hour and the latitude for its sun; we know where it stands.
+-- Measured: z = sin(latitude - 23.5), and round that axis it goes once a day.
+local function sun(dir: Vector3)
+	local d = (CFrame.Angles(0, math.rad(yaw), 0) * dir).Unit
+	d = Vector3.new(d.X, math.max(d.Y, 0.05), d.Z).Unit
+	Lighting.ClockTime = 12 + math.deg(math.atan2(-d.X, d.Y)) / 15
+	Lighting.GeographicLatitude = math.deg(math.asin(d.Z)) + 23.5
+end
+function Look.turn(degrees: number)
+	yaw = degrees
+	local l = last
+	if l then
+		l = mixed(l)
+		if l.sun then
+			sun(l.sun)
+		end
+	end
+end
+
 -- the next Look.apply takes over from here, in so many seconds
 function Look.cross(seconds: number)
 	if last then
@@ -189,13 +228,15 @@ function Look.apply(l: Light, veil: number)
 	end
 	local grade = get("ColorCorrectionEffect", "RoadGrade") :: ColorCorrectionEffect
 	local bloom = get("BloomEffect", "RoadBloom") :: BloomEffect
-	Lighting.ClockTime = l.clock
-	Lighting.GeographicLatitude = l.latitude
+	if l.sun then
+		sun(l.sun)
+	else
+		Lighting.ClockTime = l.clock
+		Lighting.GeographicLatitude = l.latitude
+	end
 	Lighting.GlobalShadows = true
-	Lighting.Brightness = l.moon * (1 - veil * 0.5)
+	light(l)
 	Lighting.ColorShift_Top = l.moonColor
-	Lighting.Ambient = l.ambient
-	Lighting.OutdoorAmbient = l.outdoor
 	Lighting.ExposureCompensation = l.exposure
 	Lighting.EnvironmentDiffuseScale = 0
 	Lighting.EnvironmentSpecularScale = l.shine or 0.35
@@ -206,6 +247,51 @@ function Look.apply(l: Light, veil: number)
 	grade.Saturation = l.saturation
 	grade.TintColor = l.tint or Color3.new(1, 1, 1)
 	Look.veil(last :: Light, veil)
+end
+
+-- The air never covers the painted sky, however thick it is. So while the mist is closed a sheet of mist hangs behind everything
+-- you can still see. It goes along with the camera, and the engine's own air colours it like the hills in front of it.
+local BEHIND = 820
+local sheet: Part? = nil
+local cloth: Frame? = nil
+function Look.sheet(parent: Instance)
+	local k = math.clamp((lastVeil - 0.12) / 0.5, 0, 1)
+	k = k * k * (3 - 2 * k)
+	local s = sheet
+	if k <= 0 then
+		if s and s.Parent then
+			s.Parent = nil
+		end
+		return
+	end
+	if not s then
+		local p = Instance.new("Part")
+		p.Name = "MistSheet"
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Transparency = 1
+		p.Size = Vector3.one
+		local gui = Instance.new("BillboardGui")
+		gui.Size = UDim2.fromScale(6000, 6000)
+		gui.LightInfluence = 0
+		gui.MaxDistance = math.huge
+		gui.ResetOnSpawn = false
+		gui.Adornee = p
+		gui.Parent = p
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.Size = UDim2.fromScale(1, 1)
+		f.Parent = gui
+		sheet, cloth, s = p, f, p
+	end
+	local camera = workspace.CurrentCamera
+	if s and cloth and camera then
+		if s.Parent ~= parent then
+			s.Parent = parent
+		end
+		s.CFrame = CFrame.new(camera.CFrame.Position + camera.CFrame.LookVector * BEHIND)
+		cloth.BackgroundTransparency = 1 - k
+		cloth.BackgroundColor3 = (get("Atmosphere", "RoadAir") :: Atmosphere).Color
+	end
 end
 
 function Look.veil(l: Light, veil: number)

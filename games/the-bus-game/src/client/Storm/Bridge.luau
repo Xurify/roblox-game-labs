@@ -65,7 +65,8 @@ local function bay(seed: number): (B, B)
 				b:box(
 					v3(3.9, 0.45, 3.9),
 					0.08,
-					cf(s * (x0 - 1.5), y0 + 1.1 + rng:NextNumber(-0.06, 0.06), -BAY / 2 + 2 + k * 4) * ang(0, 0, -s * 0.61),
+					cf(s * (x0 - 1.5), y0 + 1.1 + rng:NextNumber(-0.06, 0.06), -BAY / 2 + 2 + k * 4)
+						* ang(0, 0, -s * 0.61),
 					tone(SHINGLE, rng:NextNumber(0.72, 1.1))
 				)
 			end
@@ -97,7 +98,12 @@ local function bay(seed: number): (B, B)
 	b:lathe({ v2(0, -1.3), v2(0.8, -1.2), v2(0.8, -0.9) }, 8, at, c(70, 60, 76))
 	for i = 0, 3 do
 		local a = i / 4 * pi * 2
-		b:tube({ at * v3(math.cos(a) * 0.8, -1, math.sin(a) * 0.8), at * v3(math.cos(a), 1.1, math.sin(a)) }, 0.07, 4, c(70, 60, 76))
+		b:tube(
+			{ at * v3(math.cos(a) * 0.8, -1, math.sin(a) * 0.8), at * v3(math.cos(a), 1.1, math.sin(a)) },
+			0.07,
+			4,
+			c(70, 60, 76)
+		)
 	end
 	g:lathe({ v2(0, -0.9), v2(0.7, -0.9), v2(0.9, 1), v2(0, 1) }, 8, at, WHITE)
 	return b, g

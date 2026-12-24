@@ -22,6 +22,19 @@ local STONE = c(204, 180, 160)
 Green.LEAVES = { c(226, 138, 52), c(238, 184, 70), c(204, 84, 56), c(142, 156, 62) }
 local THREAD = c(250, 232, 190)
 
+-- single leaves that stand out of a crown, so that its edge is never a smooth ball. at: a place on it, out: away from it
+function Green.sprig(b: B, at: Vector3, out: Vector3, long: number, col: Color3, rng: Random)
+	local pose = CFrame.lookAt(at, at + out)
+		* ang(rng:NextNumber(-0.9, 0.9), rng:NextNumber(-0.9, 0.9), rng:NextNumber(0, 6))
+	local w = long * 0.3
+	local a, d = b:vert(pose.Position, tone(col, 0.7)), b:vert(pose * v3(0, w * 0.3, -long), tone(col, 1.16))
+	local e, f = b:vert(pose * v3(w, 0, -long * 0.45), col), b:vert(pose * v3(-w, 0, -long * 0.45), tone(col, 0.92))
+	b:tri(a, e, d)
+	b:tri(a, d, f)
+	b:tri(a, d, e)
+	b:tri(a, f, d)
+end
+
 -- a ball of leaves: many small tufts on a round body, lit from above
 local function crown(b: B, at: Vector3, r: Vector3, n: number, col: Color3, rng: Random)
 	b:blob(r * 1.75, 2, cf(at), tone(col, 0.6), Mesh.rough(0.08, 2, rng:NextNumber(0, 9)))
@@ -38,6 +51,17 @@ local function crown(b: B, at: Vector3, r: Vector3, n: number, col: Color3, rng:
 			cf(p) * ang(rng:NextNumber(0, 3), a, 0),
 			tone(col, 0.72 + 0.32 * (y + 1) / 2 + rng:NextNumber(-0.07, 0.09))
 		)
+		for _ = 1, 7 do
+			local way = (v3(rng:NextNumber(-1, 1), rng:NextNumber(-0.5, 1), rng:NextNumber(-1, 1)) + (p - at).Unit).Unit
+			Green.sprig(
+				b,
+				p + way * size * 0.42,
+				way,
+				rng:NextNumber(0.5, 0.95),
+				tone(col, 0.8 + 0.3 * (y + 1) / 2 + rng:NextNumber(-0.1, 0.12)),
+				rng
+			)
+		end
 	end
 end
 
@@ -70,7 +94,7 @@ function Green.tree(seed: number, col: Color3, apples: boolean): B
 			b:blob(Vector3.one * 0.95, 1, cf(bend + cos(a) * f * 6.1, 10.6 + y * 4.4, sin(a) * f * 5), c(214, 52, 44))
 		end
 	end
-	b:shade({ low = 0.62, high = 1.08, grain = 0.05, tint = c(120, 70, 110) })
+	b:shade({ low = 0.78, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
 	return b
 end
 
@@ -80,7 +104,7 @@ function Green.poplar(seed: number, col: Color3): B
 	b:tube({ v3(0, -1, 0), v3(0.1, 4, 0), v3(0, 9, 0) }, 0.7, 7, BARK)
 	crown(b, v3(0, 13, 0), v3(3.1, 9, 3.1), 26, col, rng)
 	crown(b, v3(0.2, 23, 0), v3(1.9, 6, 1.9), 12, tone(col, 1.06), rng)
-	b:shade({ low = 0.6, high = 1.1, grain = 0.05, tint = c(120, 70, 110) })
+	b:shade({ low = 0.78, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
 	return b
 end
 
@@ -98,6 +122,67 @@ function Green.bush(seed: number, col: Color3, dots: Color3?): B
 		end
 	end
 	b:shade({ low = 0.6, high = 1.08, grain = 0.05, tint = c(120, 70, 110) })
+	return b
+end
+
+-- What lies and grows between the houses, 26 x 24 studs, its middle at 0: grass in clumps, flowers in drifts, fallen leaves
+function Green.field(seed: number, flowers: { Color3 }): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	local green = { tone(GRASS, 0.8), tone(GRASS, 1.12), tone(STRAW, 0.95), c(124, 146, 66) }
+	for n = 1, 13 do
+		local x, z = rng:NextNumber(-12, 12), rng:NextNumber(-11, 11)
+		local col = green[n % 4 + 1]
+		for _ = 1, 9 do
+			local a, r = rng:NextNumber(0, pi * 2), rng:NextNumber(0, 0.9)
+			local at = v3(x + cos(a) * r, 0, z + sin(a) * r)
+			local lean = v3(cos(a), 0, sin(a)) * rng:NextNumber(0.2, 0.7)
+			local h = rng:NextNumber(0.8, 1.9)
+			local side = v3(-sin(a), 0, cos(a)) * 0.13
+			local p, q = b:vert(at - side, tone(col, 0.6)), b:vert(at + side, tone(col, 0.6))
+			local tip = b:vert(at + lean + v3(0, h, 0), tone(col, 1.2))
+			b:tri(p, q, tip)
+			b:tri(q, p, tip)
+		end
+	end
+	-- a drift of flowers
+	local dx, dz = rng:NextNumber(-6, 6), rng:NextNumber(-6, 6)
+	for i = 1, 26 do
+		local x, z =
+			dx + rng:NextNumber(-1, 1) * rng:NextNumber(0, 7), dz + rng:NextNumber(-1, 1) * rng:NextNumber(0, 7)
+		local h, col = rng:NextNumber(0.7, 1.6), flowers[i % #flowers + 1]
+		local stem = b:vert(v3(x, h, z), tone(col, 0.7))
+		local r = rng:NextNumber(0.26, 0.4)
+		for k = 0, 4 do
+			local a, e = k / 5 * pi * 2, (k + 0.8) / 5 * pi * 2
+			local p = b:vert(v3(x + cos(a) * r, h + 0.14, z + sin(a) * r), col)
+			local q = b:vert(v3(x + cos(e) * r, h + 0.14, z + sin(e) * r), col)
+			b:tri(stem, q, p)
+			b:tri(stem, p, q)
+		end
+		local s0, s1 = b:vert(v3(x - 0.05, 0, z), tone(GRASS, 0.6)), b:vert(v3(x + 0.05, 0, z), tone(GRASS, 0.6))
+		b:tri(s0, s1, stem)
+		b:tri(s1, s0, stem)
+	end
+	return b
+end
+
+-- leaves the wind has swept to the kerb, 16 long; x = 0 is the edge of the road, they lie towards its middle
+function Green.leaves(seed: number): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	for i = 1, 46 do
+		local x = -(rng:NextNumber() ^ 2.2) * 7
+		local z = rng:NextNumber(-8, 8)
+		local col = Green.LEAVES[i % 3 + 1]
+		local s = rng:NextNumber(0.24, 0.46)
+		local pose = cf(x, 0.05 + rng:NextNumber(0, 0.1), z)
+			* ang(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 6), rng:NextNumber(-0.25, 0.25))
+		local a, d = b:vert(pose * v3(0, 0, -s), tone(col, 0.8)), b:vert(pose * v3(0, 0, s), tone(col, 1.1))
+		local e, f = b:vert(pose * v3(s * 0.62, 0.04, 0), col), b:vert(pose * v3(-s * 0.62, 0.04, 0), tone(col, 0.9))
+		b:tri(a, d, e)
+		b:tri(a, f, d)
+	end
 	return b
 end
 
@@ -381,6 +466,21 @@ function Green.knoll(o: Knoll): (B, B)
 					b:box(v3(0.5, 0.5, 4.4), 0.03, cf(x, height(x, z) + 0.7, z) * ang(0, -a, 0), THREAD)
 				end
 			end
+		end
+	end
+	-- its foot goes far down: the road beside it climbs and dips
+	local skirt: { { number } } = {}
+	for i = 0, 40 do
+		local t = i / 40 * pi * 2
+		skirt[i] = {}
+		for k, q in { { 0.985, -2.4, 0.66 }, { 1.02, -14, 0.56 }, { 1.1, -70, 0.5 } } do
+			skirt[i][k] = b:vert(v3(cos(t) * o.rx * q[1], q[2], sin(t) * o.rz * q[1]), tone(GRASS, q[3]))
+		end
+	end
+	for i = 0, 39 do
+		for k = 1, 2 do
+			local at = b.p[skirt[i][k]]
+			Carve.face(b, skirt[i][k], skirt[i + 1][k], skirt[i + 1][k + 1], skirt[i][k + 1], v3(at.X, 10, at.Z))
 		end
 	end
 	local taken: { Vector3 } = {}

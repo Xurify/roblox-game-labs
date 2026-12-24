@@ -45,7 +45,15 @@ function Clouds.wall(seed: number): B
 				for q = 1, 2 do
 					local a = rng:NextNumber(-1.2, 1.2) + (q - 1.5)
 					local p = v3(x + sin(a) * r * 0.8, y + r * rng:NextNumber(0.25, 0.7), z - r * 0.62)
-					puff(b, p, r * rng:NextNumber(0.3, 0.46), 1, deep:Lerp(mid, 0.5 + t * 0.4), lit:Lerp(rim, t * 0.8), seed + q * 3 + i)
+					puff(
+						b,
+						p,
+						r * rng:NextNumber(0.3, 0.46),
+						1,
+						deep:Lerp(mid, 0.5 + t * 0.4),
+						lit:Lerp(rim, t * 0.8),
+						seed + q * 3 + i
+					)
 				end
 			end
 		end
@@ -90,7 +98,9 @@ function Clouds.lid(): B
 			local y = 172 + (1 - lip) * 34 - p * 34 * lip - 26 * u * u + t * 60
 			local k = clamp(p * 0.9 + noise(x * 0.02, z * 0.02, 3) * 0.3, 0, 1)
 			local dark = c(38, 44, 62):Lerp(c(30, 30, 50), t)
-			local light = c(216, 220, 168):Lerp(c(98, 118, 116), clamp(t * 4.2, 0, 1)):Lerp(c(58, 66, 84), clamp(t * 1.4 - 0.3, 0, 1))
+			local light = c(216, 220, 168)
+				:Lerp(c(98, 118, 116), clamp(t * 4.2, 0, 1))
+				:Lerp(c(58, 66, 84), clamp(t * 1.4 - 0.3, 0, 1))
 			rows[i][j] = b:vert(v3(x, y, z), dark:Lerp(light, k))
 		end
 	end

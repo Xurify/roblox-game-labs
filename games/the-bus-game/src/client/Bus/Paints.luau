@@ -67,141 +67,98 @@ local function star(x: number, y: number, size: number, turn: number): number
 	return smooth(0, 0.08, size * (0.42 + 0.58 * k ^ 1.4) - d)
 end
 
--- The outside. One half of the bus: x = how far around from the middle of the back to the middle of the front,
--- y = from the skirt up to the middle of the roof (17.5 studs). Both halves share it, so nothing in here may be text.
-Paints.OUT_W, Paints.OUT_H = 60.4, 17.5
-function Paints.outside(paint: Color3?): Content?
-	local lower = paint or C.mustard
-	local deep = if paint then paint:Lerp(Color3.new(0, 0, 0), 0.3) else c(204, 104, 34)
-	return once("outside" .. lower:ToHex(), function()
-		local w, h = 1024, 300
-		local sx, sy = Paints.OUT_W / w, Paints.OUT_H / h
-		return Paint.image(w, h, function(px: number, py: number)
-			local x, y = px * sx, Paints.OUT_H - py * sy -- studs; y = 1 is the floor
-			local r, g, b
-			local k = 1 + fbm(x * 0.22, y * 0.22, 3, 4) * 0.13 + noise(x * 5, y * 0.8, 2) * 0.035
-			-- brush strokes run along the bus
-			k += noise(x * 0.35, y * 7, 8) * 0.05
-			if y < 4.05 then
-				r, g, b = lower.R, lower.G, lower.B
-				r, g, b = mix(r, g, b, deep, smooth(3.2, 0.4, y) * 0.55)
-				-- a scalloped teal hem with little cream stars
-				local wave = 1.55 + abs(sin(x * 1.05)) * 0.5
-				if y < wave then
-					r, g, b = mix(r, g, b, C.teal, smooth(0, 0.07, wave - y))
-				end
-				local edge = abs(y - wave)
-				if edge < 0.09 then
-					r, g, b = mix(r, g, b, C.cream, 1 - smooth(0.04, 0.09, edge))
-				end
-				local cell = math.pi / 1.05
-				local n = floor(x / cell)
-				local s = star((x / cell - n - 0.5) * cell, y - 2.75, 0.34, n * 1.3 + 0.3)
-				r, g, b = mix(r, g, b, C.cream, s * 0.95)
-			elseif y < 4.35 then
-				r, g, b = C.teal.R, C.teal.G, C.teal.B
-			else
-				r, g, b = C.cream.R, C.cream.G, C.cream.B
-				if y > 9.0 then
-					-- the roof is canvas, sewn from pieces and painted over
-					r, g, b = mix(r, g, b, c(226, 176, 112), 0.45)
-					local seam = min(abs(x % 7.5 - 3.75), abs((y - 9.0) % 3.6 - 1.8))
-					k -= (1 - smooth(0.05, 0.16, seam)) * 0.22
-					if seam > 0.2 and seam < 0.3 and (x + y) % 0.7 < 0.4 then
-						k += 0.16
-					end
-				end
-			end
-			-- chips and rust near the bottom and along the edges, dust under the windows
-			local wear = fbm(x * 0.8, y * 0.8, 17, 4)
-			local low = smooth(3.4, 0.2, y) * 0.3 + (1 - smooth(0.05, 0.5, abs(y - 4.2))) * 0.12
-			local chip = smooth(0.62, 0.68, wear + low)
-			r, g, b = mix(r, g, b, c(120, 66, 44), chip * 0.85)
-			local rim = smooth(0.56, 0.6, wear + low) - chip
-			r, g, b = mix(r, g, b, c(255, 244, 220), rim * 0.4)
-			k -= smooth(2.2, 0.2, y) * 0.2
-			return r * k, g * k, b * k, 1
+-- What the lower half can be painted in. The first is the bus everybody starts with
+Paints.coats = {
+	sun = c(252, 180, 34),
+	berry = c(214, 74, 86),
+	sea = c(52, 140, 150),
+	moss = c(122, 160, 74),
+	plum = c(134, 92, 168),
+	cream = c(240, 214, 160),
+} :: { [string]: Color3 }
+
+-- Everything below is nearly white and repeats: the colour comes from the mesh. So a small picture is sharp up close.
+
+-- Paint that was put on by hand, long ago: long strokes, thin places, scratches. One tile is 8 studs
+function Paints.brush(): Content?
+	return once("brush", function()
+		local n = 512
+		local tau = math.pi * 2
+		-- noise that repeats: walked on a ring
+		local function ring(x: number, y: number, fx: number, fy: number, seed: number): number
+			local ax, ay = x / n * tau, y / n * tau
+			return noise(sin(ax) * fx + seed, math.cos(ax) * fx + sin(ay) * fy, math.cos(ay) * fy + seed * 1.7)
+		end
+		return Paint.image(n, n, function(px: number, py: number)
+			local k = 0.93 + ring(px, py, 0.7, 0.9, 3.3) * 0.14
+			k += ring(px, py, 1.1, 24, 7.1) * 0.09 -- the brush went along the bus
+			k += ring(px, py, 2.2, 60, 1.9) * 0.05
+			local thin = ring(px, py, 1.6, 2.1, 12.4) + ring(px, py, 5, 6, 5.5) * 0.4
+			k -= smooth(0.42, 0.62, thin) * 0.05
+			local scratch = abs(ring(px + py * 0.25, py, 3, 9, 21.7))
+			k += (1 - smooth(0, 0.012, scratch)) * 0.035
+			return k, k * 0.995, k * 0.98, 1
 		end)
 	end)
 end
 
--- The inside of the wall: boards below the windows, painted cream above, planks on the ceiling.
-Paints.IN_W, Paints.IN_H = 58.8, 17.5
-function Paints.inside(): Content?
-	return once("inside", function()
-		local w, h = 1024, 304
-		local sx, sy = Paints.IN_W / w, Paints.IN_H / h
-		return Paint.image(w, h, function(px: number, py: number)
-			local x, y = px * sx, Paints.IN_H - py * sy
-			local r, g, b
-			local k = 1
-			if y < 4.3 then
-				-- upright boards
-				local board = floor(x / 0.72)
-				local f = (x / 0.72 - board) * 0.72
-				r, g, b = 0.70, 0.40, 0.235
-				k += noise(board * 3.7 + 0.5, 4, 1) * 0.3
-				k += noise(x * 6 + board * 9, y * 0.35, 2) * 0.16 + noise(x * 17, y * 0.8 + board, 5) * 0.09
-				k *= 0.55 + 0.45 * smooth(0, 0.075, min(f, 0.72 - f))
-				k -= smooth(2.4, 0.9, y) * 0.28
-			elseif y < 9.0 then
-				r, g, b = 0.90, 0.80, 0.60
-				k += fbm(x * 0.5, y * 0.5, 9, 3) * 0.1 + noise(x * 0.5, y * 9, 3) * 0.03
-			else
-				local row = floor((y - 9.0) / 0.86)
-				local f = (y - 9.0) - row * 0.86
-				r, g, b = 0.93, 0.82, 0.62
-				k += noise(row * 5.1 + 0.5, 2, 7) * 0.14 + noise(x * 0.5, y * 6 + row, 4) * 0.1
-				k *= 0.62 + 0.38 * smooth(0, 0.08, min(f, 0.86 - f))
-			end
-			local worn = smooth(0.35, 0.75, fbm(x * 0.35, y * 0.35, 31, 4))
-			k -= worn * 0.16
-			return r * k, g * k, b * k, 1
+-- Boards, seven beside each other, grain and joints. They run up the picture. One tile is 6 studs
+function Paints.boards(): Content?
+	return once("boards", function()
+		local n = 512
+		local wide = n / 7
+		return Paint.image(n, n, function(px: number, py: number)
+			local board = floor(px / wide)
+			local f = px - board * wide
+			local joint = (py + board * 197) % n
+			local tone = noise(board * 3.7 + 0.5, 4.2, 1.5) * 0.3
+			-- the grain bends round a knot
+			local ky = ((board * 311 + 90) % n)
+			local dy = ((py - ky + n / 2) % n) - n / 2
+			local knot = math.exp(-(dy / 26) ^ 2 - ((f - wide * 0.55) / 15) ^ 2)
+			local g = noise((f + knot * 22) * 0.17 + board * 9, math.sin(py / n * math.pi * 2) * 1.6, board * 2.3)
+			local fine = noise(f * 0.7 + board * 5, math.sin(py / n * math.pi * 2 + 1) * 6, 9)
+			local k = 0.86 + tone + g * 0.24 + fine * 0.1 - knot * 0.28
+			k *= 0.45 + 0.55 * smooth(0, 4, min(f, wide - f))
+			k *= 0.5 + 0.5 * smooth(0, 3.5, min(joint, n - joint))
+			-- the edges catch the light
+			k += (1 - smooth(0, 2.5, abs(f - 6))) * 0.08
+			-- two nails at every joint
+			local nx, ny = min(abs(f - wide * 0.25), abs(f - wide * 0.75)), abs(min(joint, n - joint) - 13)
+			k *= 0.45 + 0.55 * smooth(2, 3.4, sqrt(nx * nx + ny * ny))
+			return k, k * 0.985, k * 0.96, 1
 		end)
 	end)
 end
 
--- The floor: planks along the bus and a woven runner in the middle. 13 by 48 studs.
-function Paints.floor(): Content?
-	return once("floor", function()
-		local w, h = 288, 1024
-		return Paint.image(w, h, function(px: number, py: number)
-			local x, y = (px / w - 0.5) * 13, py / h * 48
-			local r, g, b
-			local k = 1
-			local ax = abs(x)
-			if ax < 1.9 and y > 5.5 and y < 43.5 then
-				-- the runner: coral ground, navy edge, cream zigzag, worn along the middle
-				r, g, b = 0.72, 0.21, 0.17
-				if ax > 1.52 then
-					r, g, b = C.navy.R, C.navy.G, C.navy.B
-				elseif ax > 1.32 then
-					r, g, b = 0.90, 0.78, 0.55
-				end
-				local zig = abs((y % 3.2) - 1.6) * 0.72
-				local d = abs(ax - zig)
-				if ax < 1.3 and d < 0.13 then
-					r, g, b = 0.92, 0.80, 0.56
-				elseif ax < 1.3 and d < 0.27 then
-					r, g, b = C.navy.R, C.navy.G, C.navy.B
-				end
-				k = 0.94 + sin(py * 3.14) * 0.05 + noise(px * 0.9, py * 0.9, 1) * 0.13
-				local worn = smooth(0.9, 0, ax) * (0.4 + noise(x, y * 0.3, 5) * 0.5)
-				r, g, b = mix(r, g, b, c(178, 132, 104), clamp(worn, 0, 0.5))
-				local side = 1.9 - ax
-				k *= 0.7 + 0.3 * smooth(0, 0.1, side)
-			else
-				local board = floor(x / 0.8)
-				local f = x / 0.8 - board
-				local joint = (y + board * 5.3) % 9
-				r, g, b = 0.44, 0.27, 0.18
-				k += noise(board * 2.7 + 0.5, floor((y + board * 5.3) / 9) * 1.7, 3) * 0.32
-				k += noise(x * 7, y * 0.4 + board * 7, 2) * 0.18
-				k *= 0.5 + 0.5 * smooth(0, 0.06, min(f, 1 - f))
-				k *= 0.6 + 0.4 * smooth(0, 0.07, min(joint, 9 - joint))
-				k -= (1 - smooth(0, 0.6, ax - 1.9)) * 0.22
-				k -= smooth(5.4, 6.6, ax) * 0.3
+-- The woven runner in the aisle. x across (4.4 studs), y along: one tile is 4.4 studs too
+function Paints.runner(): Content?
+	return once("runner", function()
+		local n = 256
+		return Paint.image(n, n, function(px: number, py: number)
+			local x, y = abs(px / n - 0.5) * 2, py / n
+			local r, g, b = 0.80, 0.25, 0.19
+			local zig = abs(y * 2 % 1 - 0.5) * 1.1 + 0.06
+			local d = abs(x - zig)
+			if x > 0.9 or (x < 0.76 and d >= 0.045 and d < 0.1) then
+				r, g, b = C.navy.R, C.navy.G, C.navy.B
+			elseif x > 0.84 then
+				r, g, b = 0.94, 0.8, 0.55
+			elseif x > 0.76 then
+				r, g, b = C.teal.R * 1.1, C.teal.G * 1.1, C.teal.B * 1.1
+			elseif d < 0.045 then
+				r, g, b = 0.96, 0.84, 0.6
+			elseif x < 0.1 and abs(y * 2 % 1 - 0.5) < 0.09 - x * 0.9 then
+				r, g, b = 0.98, 0.72, 0.26
 			end
+			local k = 0.93
+				+ sin(py * 1.5708) * 0.06
+				+ sin(px * 1.5708) * 0.03
+				+ noise(px * 0.6, sin(y * math.pi * 2) * 30, math.cos(y * math.pi * 2) * 30) * 0.16
+			-- worn where everybody walks
+			local worn = smooth(0.62, 0, x)
+				* (0.2 + noise(px * 0.03, sin(y * math.pi * 2), math.cos(y * math.pi * 2)) * 0.3)
+			r, g, b = mix(r, g, b, c(196, 150, 116), clamp(worn, 0, 0.4))
 			return r * k, g * k, b * k, 1
 		end)
 	end)
@@ -292,6 +249,17 @@ function Paints.fog(): Content?
 			end
 			a *= 0.86 + noise(px * 0.7, py * 0.7, 4) * 0.2
 			return 0.86, 0.92, 1, a * 0.93
+		end)
+	end)
+end
+
+-- What a lit window looks like from outside: warm, brightest under the lamp, dim at the edges. Alpha only.
+function Paints.window(): Content?
+	return once("window", function()
+		return Paint.image(64, 64, function(px: number, py: number)
+			local x, y = px / 32 - 1, py / 64
+			local a = (1 - smooth(0.1, 1.15, sqrt(x * x * 0.7 + (y - 0.25) ^ 2 * 1.6))) * 0.85 + 0.15
+			return 1, 1 - y * 0.12, 1 - y * 0.3, a
 		end)
 	end)
 end

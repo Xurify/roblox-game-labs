@@ -99,7 +99,12 @@ local function chair(): B
 end
 local function hat(): B
 	local b = Mesh.new()
-	b:lathe({ v2(2.2, 0), v2(2.3, 0.14), v2(1.15, 0.3), v2(1.05, 1.3), v2(0.7, 1.6), v2(0, 1.6) }, 18, nil, c(238, 206, 128))
+	b:lathe(
+		{ v2(2.2, 0), v2(2.3, 0.14), v2(1.15, 0.3), v2(1.05, 1.3), v2(0.7, 1.6), v2(0, 1.6) },
+		18,
+		nil,
+		c(238, 206, 128)
+	)
 	b:lathe({ v2(1.18, 0.3), v2(1.16, 0.62), v2(1.1, 0.64) }, 18, nil, RED)
 	return b
 end
@@ -113,7 +118,12 @@ local function vane(): B
 	b:blob(v3(0.9, 1, 0.45), 1, cf(1.1, 2.1, 0), gold)
 	b:blob(v3(0.5, 0.6, 0.3), 1, cf(1.1, 2.8, 0), RED)
 	for i = 0, 2 do
-		b:tube(Mesh.curve({ v3(-0.8, 1.4, 0), v3(-1.7, 2 + i * 0.5, 0), v3(-2.2 - i * 0.1, 1.2 + i * 0.7, 0) }, 4), 0.2, 5, gold)
+		b:tube(
+			Mesh.curve({ v3(-0.8, 1.4, 0), v3(-1.7, 2 + i * 0.5, 0), v3(-2.2 - i * 0.1, 1.2 + i * 0.7, 0) }, 4),
+			0.2,
+			5,
+			gold
+		)
 	end
 	b:tube({ v3(0, 1, 0), v3(0, -1.6, 0) }, 0.12, 5, gold)
 	return b

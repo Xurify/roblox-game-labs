@@ -34,10 +34,20 @@ local function mailbox(): B
 end
 local function stump(): B
 	local b = Mesh.new()
-	b:lathe({ v2(2.5, -0.4), v2(1.8, 0.5), v2(1.6, 2.1), v2(1.65, 2.3), v2(0, 2.35) }, 14, nil, { c(110, 74, 62), c(110, 74, 62), c(140, 96, 76), c(236, 196, 146), c(236, 196, 146) })
+	b:lathe(
+		{ v2(2.5, -0.4), v2(1.8, 0.5), v2(1.6, 2.1), v2(1.65, 2.3), v2(0, 2.35) },
+		14,
+		nil,
+		{ c(110, 74, 62), c(110, 74, 62), c(140, 96, 76), c(236, 196, 146), c(236, 196, 146) }
+	)
 	for i = 0, 4 do
 		local a = i / 5 * pi * 2
-		b:tube({ v3(math.cos(a) * 1.4, 0.8, math.sin(a) * 1.4), v3(math.cos(a) * 3.2, -0.4, math.sin(a) * 3.2) }, 0.45, 5, c(110, 74, 62))
+		b:tube(
+			{ v3(math.cos(a) * 1.4, 0.8, math.sin(a) * 1.4), v3(math.cos(a) * 3.2, -0.4, math.sin(a) * 3.2) },
+			0.45,
+			5,
+			c(110, 74, 62)
+		)
 	end
 	b:blob(v3(1.6, 1, 1.6), 2, cf(1.7, 1.1, 0.8), c(224, 90, 66))
 	b:lathe({ v2(0.34, 0), v2(0.28, 1) }, 7, cf(1.7, 0, 0.8), c(255, 240, 212))
@@ -84,9 +94,14 @@ local function phone(): B
 end
 local function post(): (B, B)
 	local b, g = Mesh.new(), Mesh.new()
-	b:tube(Mesh.curve({ v3(0, -0.5, 0), v3(0.1, 5, 0), v3(-0.2, 8.4, 0), v3(-1.6, 9.6, 0), v3(-3, 9, 0) }, 4), function(t)
-		return 0.34 - t * 0.14
-	end, 7, WOOD)
+	b:tube(
+		Mesh.curve({ v3(0, -0.5, 0), v3(0.1, 5, 0), v3(-0.2, 8.4, 0), v3(-1.6, 9.6, 0), v3(-3, 9, 0) }, 4),
+		function(t)
+			return 0.34 - t * 0.14
+		end,
+		7,
+		WOOD
+	)
 	local at = cf(-3, 7.6, 0)
 	b:tube({ at * v3(0, 0.9, 0), v3(-3, 9.1, 0) }, 0.07, 4, IRON)
 	b:lathe({ v2(1.05, 0.7), v2(0.3, 1.2), v2(0, 1.25) }, 8, at, IRON)

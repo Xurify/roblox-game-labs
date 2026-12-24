@@ -8,7 +8,7 @@ Weather.__index = Weather
 
 type Box = { part: Part, emitter: ParticleEmitter, share: number }
 export type Weather = typeof(setmetatable(
-	{} :: { rain: { Box }, mist: { Box }, now: Types.Weather, tilt: number, covered: boolean },
+	{} :: { rain: { Box }, mist: { Box }, milk: { Box }, now: Types.Weather, tilt: number, covered: boolean },
 	Weather
 ))
 
@@ -67,6 +67,28 @@ function Weather.new(parent: Instance): Weather
 		e.LightInfluence = 0.4
 		mist[i] = { part = p, emitter = e, share = 1 }
 	end
+	-- milk: mist that lies on the stones to both sides of the road and is drawn along by the bus
+	local milk = {}
+	for i, at in { Vector3.new(-15, -1.2, -60), Vector3.new(15, -1.2, -60), Vector3.new(0, -1.4, -120) } do
+		local p, e =
+			box(parent, Vector3.new(if i == 3 then 26 else 12, 0.2, if i == 3 then 90 else 130), at, "Milk" .. i)
+		e.EmissionDirection = Enum.NormalId.Top
+		e.Speed = NumberRange.new(0.1, 0.5)
+		e.Lifetime = NumberRange.new(4, 7)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 7), NumberSequenceKeypoint.new(1, 15) })
+		e.Squash = NumberSequence.new(-1.1)
+		e.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0.86),
+			NumberSequenceKeypoint.new(0.75, 0.88),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Rotation = NumberRange.new(-14, 14)
+		e.RotSpeed = NumberRange.new(-3, 3)
+		e.LightInfluence = 0.5
+		milk[i] = { part = p, emitter = e, share = if i == 3 then 0.5 else 1 }
+	end
 	task.spawn(function()
 		local streak = Paint.image(128, 16, function(px: number, py: number)
 			-- drawn lying down: the engine turns the long side into the direction of the fall
@@ -79,7 +101,7 @@ function Weather.new(parent: Instance): Weather
 			end
 		end
 	end)
-	return setmetatable({ rain = rain, mist = mist, now = {}, tilt = -1, covered = false }, Weather)
+	return setmetatable({ rain = rain, mist = mist, milk = milk, now = {}, tilt = -1, covered = false }, Weather)
 end
 
 function Weather.set(self: Weather, now: Types.Weather?)
@@ -94,6 +116,11 @@ function Weather.set(self: Weather, now: Types.Weather?)
 		b.emitter.Enabled = kind == "mist"
 		b.emitter.Rate = 7 * rate
 		b.emitter.Color = ColorSequence.new(self.now.color or Color3.fromRGB(120, 146, 220))
+	end
+	for _, b in self.milk do
+		b.emitter.Enabled = kind == "milk"
+		b.emitter.Rate = 9 * rate * b.share
+		b.emitter.Color = ColorSequence.new(self.now.color or Color3.fromRGB(150, 152, 204))
 	end
 	self.tilt = -1
 end
@@ -122,6 +149,10 @@ function Weather.step(self: Weather, _: number, speed: number)
 		end
 		for _, b in self.mist do
 			b.emitter.Acceleration = Vector3.new(0, 0, speed * 0.35)
+		end
+		for _, b in self.milk do
+			b.emitter.Speed = NumberRange.new(0.1, 0.5)
+			b.emitter.Acceleration = Vector3.new(0, 0, speed * 0.6)
 		end
 	end
 end

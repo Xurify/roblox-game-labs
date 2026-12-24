@@ -31,13 +31,15 @@ local CLOTH = {
 	c(214, 130, 96),
 }
 
--- fields between x0 and x1 (both below zero), the same at both ends so that the pieces fit
+Valley.CLOTH = CLOTH
+
+-- fields between x0 and x1, the same at all four edges so that the pieces fit however they are laid out on the map
 function Valley.quilt(seed: number, x0: number, x1: number, cols: number, houses: number): (B, B)
 	local b, g = Mesh.new(), Mesh.new()
 	local rng = Random.new(seed)
 	local function floor(x: number, z: number): number
-		local a = z / TILE * pi * 2
-		return FLOOR + sin(a + x * 0.02) * 2.6 + cos(a * 2 + x * 0.034) * 1.4 + noise(x * 0.012, 4.2) * 7
+		local a, e = z / TILE * pi * 2, x / (x1 - x0) * pi * 2
+		return FLOOR + sin(a + sin(e)) * 2.6 + cos(a * 2 + e) * 1.4 + sin(e + 1) * 2.4
 	end
 	local rows = 3
 	for i = 0, cols - 1 do
@@ -121,18 +123,35 @@ function Valley.river(): (B, B)
 	end
 	local gold = c(255, 214, 140)
 	Carve.ribbon(water, poses, { { -20, 0, gold }, { -8, 0.1, WHITE }, { 6, 0.1, WHITE }, { 20, 0, gold } }, 0.02)
-	Carve.ribbon(
-		bank,
-		poses,
-		{ { 19, -0.5, c(120, 100, 76) }, { 21, 1.8, c(226, 200, 140) }, { 34, 1, c(150, 160, 74) } },
-		0.1
-	)
-	Carve.ribbon(
-		bank,
-		poses,
-		{ { -40, 1, c(150, 160, 74) }, { -21, 1.8, c(226, 200, 140) }, { -19, -0.5, c(120, 100, 76) } },
-		0.1
-	)
+	Carve.ribbon(bank, poses, {
+		{ 19, -0.5, c(120, 100, 76) },
+		{ 21, 1.8, c(226, 200, 140) },
+		{ 34, 1.6, c(150, 160, 74) },
+		{ 74, 2.4, c(176, 172, 82) },
+		{ 118, -4, c(146, 156, 74) },
+	}, 0.1)
+	Carve.ribbon(bank, poses, {
+		{ -118, -4, c(146, 156, 74) },
+		{ -74, 2.4, c(176, 172, 82) },
+		{ -40, 1.6, c(150, 160, 74) },
+		{ -21, 1.8, c(226, 200, 140) },
+		{ -19, -0.5, c(120, 100, 76) },
+	}, 0.1)
+	-- willows and bushes along it
+	local rng = Random.new(9)
+	for i = 0, 9 do
+		local z = (i / 9 - 0.5) * TILE
+		local s = if i % 2 == 0 then 1 else -1
+		local x = sin(z / TILE * pi * 2) * 11 + s * rng:NextNumber(28, 60)
+		local r = rng:NextNumber(2.6, 5)
+		bank:blob(
+			v3(r * 2, r * 1.9, r * 2),
+			1,
+			cf(x, r * 0.8 + 1.4, z),
+			Green.LEAVES[i % 4 + 1],
+			Mesh.rough(0.14, 2, i)
+		)
+	end
 	return water, bank
 end
 
