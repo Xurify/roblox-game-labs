@@ -638,7 +638,7 @@ local function trunk(p: Shape.Pens, tall: number, seed: number, arms: number): (
 		w,
 		{ V(0, -1, 0), V(0, 0.6, 0), lean * 0.9 + V(0, tall * 0.4, 0), lean * -0.2 + V(0, tall * 0.7, 0), top },
 		function(t: number): number
-			return (0.09 * tall) * (1 - t * 0.72) + 0.09 * tall * exp(-t * 14)
+			return (0.09 * tall) * (1 - t * 0.92) + 0.09 * tall * exp(-t * 14)
 		end,
 		10,
 		bark,
