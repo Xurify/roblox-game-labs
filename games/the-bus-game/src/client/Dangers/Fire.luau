@@ -13,14 +13,14 @@ local Fx = require(script.Parent.Parent.Trouble.Fx)
 
 local Fire = {}
 Fire.__index = Fire
-local v3, cf = Vector3.new, CFrame.new
+local v3, v2, cf = Vector3.new, Vector2.new, CFrame.new
 local c = Color3.fromRGB
 local sin = math.sin
 
-local MUG = v3(-6.9, 3.05, 20.4) -- in front of the machine
+local MUG = v3(-6.4, 3.05, 20.5) -- in front of the machine, between the two places where a mug fills
 local TOP = v3(BusPlan.TEA.Position.X, 6.2, 22)
 local MILK, SMOKE = { c(255, 246, 228), c(244, 226, 200) }, { c(150, 138, 152), c(128, 116, 134), c(172, 158, 166) }
-local foam: MeshPart? = nil
+local foam: MeshPart?, cup: MeshPart? = nil, nil
 local loading = false
 function Fire.load()
 	if loading then
@@ -45,29 +45,34 @@ function Fire.load()
 	end
 	b:shade({ low = 0.74, high = 1.03, grain = 0.03, tint = c(170, 160, 200) })
 	foam = b:build({ smooth = 70, name = "Foam" })
+	-- an enamel mug that has stood too near: soot from below, burnt cocoa up to the rim and over it
+	local m = Mesh.new()
+	local soot, tin, rim, burnt = c(58, 44, 46), c(222, 206, 184), c(48, 92, 128), c(70, 34, 24)
+	m:lathe({
+		v2(0, 0),
+		v2(0.38, 0),
+		v2(0.41, 0.05),
+		v2(0.42, 0.3),
+		v2(0.43, 0.74),
+		v2(0.46, 0.76),
+		v2(0.46, 0.84),
+		v2(0.4, 0.84),
+		v2(0.38, 0.72),
+		v2(0, 0.74),
+	}, 24, nil, { soot, soot, soot, soot:Lerp(tin, 0.45), tin, rim, rim, rim, burnt, burnt })
+	m:tube(Mesh.curve({ v3(0.4, 0.62, 0), v3(0.68, 0.62, 0), v3(0.7, 0.3, 0), v3(0.42, 0.2, 0) }, 5), 0.06, 7, rim)
+	for i, p in { v3(-0.1, 0.52, -0.42), v3(-0.22, 0.6, -0.36), v3(0.16, 0.6, -0.4) } do
+		-- what has run over
+		m:blob(v3(0.12, 0.34 - i * 0.04, 0.07), 1, cf(p), burnt)
+	end
+	cup = m:build({ smooth = 50, name = "Mug" })
 end
 
 -- it stands there from the first flame on: nobody says a word about it
 local function mug(self: any)
-	local thing = self.kit.folk and self.kit.folk.thing
-	if not thing or self.mug then
-		return
+	if cup and not self.mug then
+		self.mug = Mesh.place(cup, cf(MUG) * CFrame.Angles(0, -0.5, 0), self.box)
 	end
-	local ok, m = pcall(thing, "cocoa")
-	if not ok or not m or self.closed then
-		return
-	end
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then
-			-- soot from below
-			local clean: Color3 = d.Color
-			d.Color = Color3.new(clean.R * 0.5, clean.G * 0.42, clean.B * 0.42)
-			d.CastShadow = false
-		end
-	end
-	m:PivotTo(cf(MUG))
-	m.Parent = self.box
-	self.mug = m
 end
 function Fire.new(kit: any, _d: any, box: Instance): any
 	local self: any = setmetatable({}, Fire)
@@ -82,7 +87,7 @@ function Fire.sign(self: any)
 end
 function Fire.here(self: any)
 	self.mode, self.t = "burn", 0
-	task.spawn(mug, self)
+	mug(self)
 	self.kit.sound("danger_fire_on", TOP)
 	Fx.fling(self.box, {
 		n = 12,
@@ -336,8 +341,6 @@ function Fire.step(self: any, dt: number): boolean?
 	end
 	return false
 end
-function Fire.destroy(self: any)
-	self.closed = true
-end
+function Fire.destroy(_: any) end
 
 return Fire

@@ -68,7 +68,8 @@ function Puppet.step(self: any, dt: number, to: CFrame?)
 			-- pale faces right at a lit window burnt out to a white spot
 			if d:IsA("BasePart") and not self.dim[d] and d.Material ~= Enum.Material.Neon then
 				self.dim[d] = true
-				d.Color = Color3.new(d.Color.R * 0.72, d.Color.G * 0.72, d.Color.B * 0.79)
+				local k: number = 0.72 * (self.shade or 1)
+				d.Color = Color3.new(d.Color.R * k, d.Color.G * k, d.Color.B * k * 1.1)
 			end
 		end
 	end

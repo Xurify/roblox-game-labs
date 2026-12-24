@@ -48,6 +48,7 @@ function Him.sign(self: any)
 		else
 			him.f:tap(true)
 		end
+		him.shade = 0.7
 		self.him = him
 	end)
 end

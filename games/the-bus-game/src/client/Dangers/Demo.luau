@@ -6,7 +6,7 @@ local Stage = require(script.Parent.Parent.Trouble.Stage)
 local Demo = {}
 local v3 = Vector3.new
 -- all: right wrong kind friend, for hitchhiker tapper fire. One run films about four minutes
-local SHOW = {
+local SHOW = { { "fire", "kind" }, { "tapper", "friend" }, { "hitchhiker", "friend" }, { "hitchhiker", "kind" } }
 	{ "fire", "kind" },
 	{ "tapper", "kind" },
 	{ "hitchhiker", "kind" },
