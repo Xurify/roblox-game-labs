@@ -213,6 +213,12 @@ mark("modules")
 hurry(true)
 reach(0.12)
 local road = Road.new(world)
+-- nearly every trip begins on the hill. Most of that work is waiting for the engine, so it costs the bus next to nothing
+if (road :: any).load then
+	task.spawn(function()
+		pcall((road :: any).load, road, { "HILL" })
+	end)
+end
 mark("road")
 local bus = Bus.new(world)
 mark("bus")
