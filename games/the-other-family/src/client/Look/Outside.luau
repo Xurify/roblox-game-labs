@@ -816,7 +816,7 @@ local function hills(b: Mesh.Builder, far: number, high: number, seed: number, l
 	end
 end
 local SKY = {
-	{ seen("E3A76E"), seen("C27A5E"), seen("875063"), seen("4E3853"), seen("282039") },
+	{ seen("EBAE66"), seen("CB7C4C"), seen("8C4E54"), seen("4E3853"), seen("282039") },
 	{ seen("9FB8D0"), seen("6886AC"), seen("3E5A86"), seen("253A66"), seen("141F41") },
 }
 local function skyColor(season: number, t: number): Color3
@@ -875,7 +875,7 @@ local function moon(p: Shape.Pens)
 end
 
 -- clouds cut out of paper, one behind the other
-local function clouds(p: Shape.Pens, which: number)
+local function clouds(p: Shape.Pens, which: number, side: number)
 	local rng = Random.new(60 + which)
 	local top, low = seen(if which == 1 then "E2A07E" else "C2D0DE"), seen(if which == 1 then "A8606A" else "7E98B8")
 	for i = 1, 11 do
@@ -884,7 +884,7 @@ local function clouds(p: Shape.Pens, which: number)
 		local at = V(43, 0, 14) + V(cos(a) * cos(e), sin(e), sin(a) * cos(e)) * (398 - i % 3 * 7)
 		local cf = CFrame.lookAt(at, V(43, 20, -60))
 		local w = rng:NextNumber(26, 52)
-		for k = 0, 6 do
+		for k = 0, if (at.X > 43) == (side > 0) then 6 else -1 do
 			local x = (k - 3) / 3 * w
 			local h = w * 0.36 * (1 - (x / w / 1.15) ^ 2) * rng:NextNumber(0.75, 1.25) + 2
 			local b = p("glow")
@@ -1455,16 +1455,18 @@ function Outside.build(still: Instance, origin: Vector3, tick: () -> ()): { Chan
 	end
 	-- hills like cut paper, and a sky for each season and one for both
 	for which = 1, 2 do
-		job(function()
-			season(
-				make(function(p)
-					clouds(p, which)
-				end),
-				which,
-				43,
-				"fade"
-			)
-		end)
+		for _, side in { -1, 1 } do
+			job(function()
+				season(
+					make(function(p)
+						clouds(p, which, side)
+					end),
+					which,
+					43 + side * 40,
+					"fade"
+				)
+			end)
+		end
 		job(function()
 			local parts = make(function(p)
 				local b = p("plain")

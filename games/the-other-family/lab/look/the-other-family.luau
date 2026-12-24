@@ -34,7 +34,13 @@ return function(Lab)
 		face3 = { cam = { Vector3.new(47, 5, 9.4), Vector3.new(47, 4.6, 14), 50 }, folk = true },
 		face4 = { cam = { Vector3.new(52, 4.7, 9.4), Vector3.new(52, 4.3, 14), 50 }, folk = true },
 		walk = { cam = { Vector3.new(43, 4, 2), Vector3.new(43, 2.9, 14), 50 }, walk = true },
-		both = { cam = { Vector3.new(43, 24, -84), Vector3.new(43, 21, 10), 40 }, front = 1, all = true, merge = true, crowd = true },
+		both = {
+			cam = { Vector3.new(43, 24, -84), Vector3.new(43, 21, 10), 40 },
+			front = 1,
+			all = true,
+			merge = true,
+			crowd = true,
+		},
 	}
 	local want = string.split("%SPOTS%", " ")
 	local t = os.clock()
@@ -87,10 +93,18 @@ return function(Lab)
 				if p.crowd then
 					crowd = {}
 					local Folk = require(client.Look.Folk)
-					for i, q in {
-						{ "Ada", 17, 7, 0, -1.2 }, { "Uncle Bo", 36, 6, 0, -1.2 }, { "Grandma", 37, 7, 13, -1.2 }, { "Theo", 21, 6, 13, -1.2 },
-						{ "Mr. Frost", 68, 6, 0, 1.2 }, { "Olga", 65, 6, 13, 1.2 }, { "Old Nils", 49.5, 6, 0, 1.2 }, { "Freya", 48, 6, 26, 0.9 },
-					} do
+					for i, q in
+						{
+							{ "Ada", 17, 7, 0, -1.2 },
+							{ "Uncle Bo", 36, 6, 0, -1.2 },
+							{ "Grandma", 37, 7, 13, -1.2 },
+							{ "Theo", 21, 6, 13, -1.2 },
+							{ "Mr. Frost", 68, 6, 0, 1.2 },
+							{ "Olga", 65, 6, 13, 1.2 },
+							{ "Old Nils", 49.5, 6, 0, 1.2 },
+							{ "Freya", 48, 6, 26, 0.9 },
+						}
+					do
 						local d = Folk.new(q[1], if i > 4 then 2 else 1, workspace)
 						d:light(false)
 						d:look(-q[5] * 0.3, 0)

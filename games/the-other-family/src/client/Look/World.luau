@@ -34,7 +34,6 @@ World.__index = World
 World.loaded = 0 -- 0 to 1 while the house is being made
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
-local M = Enum.Material
 local ORIGIN = V(-43, 2, 0)
 local TALL = House.Tall
 local WIDE = 2.05 -- how far the two halves of the front swing, radians
@@ -102,6 +101,28 @@ function World.set(id: string, parent: Instance, origin: Vector3, x0: number, x1
 	end)
 end
 
+-- the sole of a boot, and a patch of breath on a pane
+local function sole(p: Shape.Pens)
+	local b = p("plain")
+	b:blob(V(0.46, 0.05, 0.74), 2, C(0, 0, -0.26))
+	b:blob(V(0.38, 0.05, 0.36), 2, C(0, 0, 0.36))
+end
+local function mist(p: Shape.Pens)
+	local b = p("frost")
+	for i, r in { 1.35, 1.12, 0.86, 0.55 } do
+		local mid = b:vert(V(0, 0, i * -0.012))
+		local rim = {}
+		for k = 0, 27 do
+			local a = k / 28 * 2 * math.pi
+			local w = r * (1 + 0.16 * math.noise(math.cos(a) * 1.7 + i, math.sin(a) * 1.7, 3))
+			table.insert(rim, b:vert(V(math.cos(a) * w, math.sin(a) * w * 0.86, i * -0.012)))
+		end
+		for k = 1, 28 do
+			b:tri(mid, rim[k], rim[k % 28 + 1])
+		end
+	end
+end
+
 -- the seven rooms and the four stairs
 type Shell = { leaves: { Leaf }, doors: { Door }, changes: { Outside.Change } }
 function World.shell(folder: Instance, open: Instance, garden: Instance): Shell
@@ -112,6 +133,8 @@ function World.shell(folder: Instance, open: Instance, garden: Instance): Shell
 	end)
 	Lantern.load()
 	Fall.load()
+	task.spawn(Shape.keep, "sole", sole, nil)
+	task.spawn(Shape.keep, "mist", mist, nil)
 	local left = 0
 	local total = #House.rooms + 9
 	local function job(fn: () -> ())
@@ -603,37 +626,38 @@ function World.step(self: World, dt: number)
 end
 
 function World.print(self: World, x: number, z: number, yaw: number, left: boolean, family: number)
+	local template = Shape.keep("sole", sole)[1]
+	if not template then
+		return
+	end
+	local p = template:Clone()
 	local side = if left then -0.35 else 0.35
-	local cf = C(ORIGIN + V(x, 0.13, z)) * A(0, yaw, 0) * C(side, 0, 0)
-	local tint = Paint.Ink:Lerp(Paint.Shed[family], 0.25)
-	Make.part(self.marks, V(0.45, 0.02, 0.8), cf * C(0, 0, -0.25), tint, M.SmoothPlastic)
-	Make.part(self.marks, V(0.4, 0.02, 0.4), cf * C(0, 0, 0.5), tint, M.SmoothPlastic)
+	p.CFrame = C(ORIGIN + V(x, 0.09, z)) * A(0, yaw + (if left then 0.12 else -0.12), 0) * C(side, 0, 0)
+	p.Color = Paint.Ink:Lerp(Paint.Shed[family], 0.25)
+	p.Transparency = 0.25
+	p.CastShadow = false
+	p.Parent = self.marks
 	local list = self.marks:GetChildren()
 	if #list > 90 then
 		list[1]:Destroy()
-		list[2]:Destroy()
 	end
 end
 
 function World.breath(self: World, window: string, family: number)
+	local template = Shape.keep("mist", mist)[1]
 	for _, w in House.windows do
-		if w.id == window then
+		if w.id == window and template then
 			local p = self.breaths[window]
-			if not p then
-				p = Make.part(
-					self.marks,
-					V(0.06, 2.6, 2.6),
-					C(ORIGIN + V(w.x + 0.9, House.cells[w.cell].y + 5.3, -0.12)) * A(0, math.pi / 2, 0),
-					Paint.White,
-					M.SmoothPlastic,
-					Enum.PartType.Cylinder
-				)
+			if not p or not p.Parent then
+				p = template:Clone()
 				p.CastShadow = false
+				p.Parent = self.marks
 				self.breaths[window] = p
 			end
-			p.Color = Paint.Shed[family]:Lerp(Paint.White, 0.6)
+			p.CFrame = C(ORIGIN + V(w.x + 0.9, House.cells[w.cell].y + 5.3, -0.12))
+			p.Color = Paint.Shed[family]:Lerp(Paint.White, 0.7)
 			p.Transparency = 1
-			TweenService:Create(p, TweenInfo.new(0.7), { Transparency = 0.35 }):Play()
+			TweenService:Create(p, TweenInfo.new(0.7), { Transparency = 0.62 }):Play()
 			task.delay(5, function()
 				if p.Parent then
 					TweenService:Create(p, TweenInfo.new(3), { Transparency = 1 }):Play()

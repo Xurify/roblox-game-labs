@@ -31,7 +31,7 @@ local Paint = {
 	Front = c("B8895A"), -- the outside of the house
 	Roof = c("6B4048"),
 	-- the two seasons
-	Flame = { c("FFB25A"), c("9CC8FF") },
+	Flame = { c("FF9238"), c("8CBEFF") },
 	Glow = { c("FFCE94"), c("B4D2FF") },
 	Ground = { c("9A6B35"), c("DDE8F4") },
 	Tree = { c("D9762B"), c("E8F1FA") },
