@@ -35,6 +35,7 @@ local Dash = require(script.Parent.Dash)
 local Desk = require(script.Parent.Desk)
 local Drawing = require(script.Parent.Drawing)
 local Goods = require(script.Parent.Goods)
+local Hands = require(script.Parent.Parent.Hands)
 local Jobs = require(script.Parent.Jobs)
 local Log = require(script.Parent.Log)
 local Machine = require(script.Parent.Machine)
@@ -485,7 +486,8 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 	Move.fit()
 	dt = math.min(dt, 0.1) / Move.slow
 	local busy = self:busy()
-	Act.step(dt, if busy then nil else self.mean, self.one, self.two)
+	local outside = Hands.outside > 0.5
+	Act.step(dt, if busy or outside then nil else self.mean, self.one, self.two)
 	local cam = workspace.CurrentCamera
 	local state: any = now_(self)
 	if state and cam then
@@ -503,7 +505,7 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 		Sense.step(dt, cam, busy)
 		Dash.step(dt, state, function()
 			return self:kids(state)
-		end, Players.LocalPlayer.UserId, not busy and self.kit.me ~= nil)
+		end, Players.LocalPlayer.UserId, not busy and not outside and self.kit.me ~= nil)
 	end
 	if cam and next(papers) then
 		look(self, cam, busy or Trip.isOpen())

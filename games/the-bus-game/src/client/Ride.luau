@@ -3865,6 +3865,7 @@ function Ride.step(dt: number)
 		"workAt",
 		if Hands.working and Hands.target and not Hands.target.spec.anywhere then Hands.target.at else nil
 	)
+	plainCall(D.crew.paws, "outside", Hands.outside)
 	plainCall(D.crew.paws, "step", workspace.CurrentCamera, dt)
 	stepFoam()
 	call(storm, "step", dt)

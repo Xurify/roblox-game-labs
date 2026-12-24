@@ -346,6 +346,7 @@ function moments.boat(d: any)
 	local function play()
 		Moments.play({
 			name = if d.to == "air" then "wings" else "boat",
+			outside = true,
 			length = shot.length,
 			track = Glide.track(shot.keys),
 			enter = shot.enter,
@@ -371,6 +372,7 @@ function moments.wreck()
 	if outside and not Rig.calm and Rig.resting() then
 		Moments.play({
 			name = "wreck",
+			outside = true,
 			length = shot.length,
 			track = Glide.track(shot.keys),
 			enter = shot.enter,

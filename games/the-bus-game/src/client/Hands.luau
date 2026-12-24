@@ -31,6 +31,7 @@ Hands.onPoint = function(_: Vector3) end
 Hands.onUse = function() end
 Hands.onSing = function(_: boolean) end
 Hands.shown = function(_: CFrame) end -- Moments tells where the picture is
+Hands.outside = 0 -- 0 to 1: the picture shows the bus from outside, not what I see (Moments)
 Hands.shake = 0
 Hands.look = nil :: Vector3? -- turns my head there, whatever I want
 Hands.pad = 0
@@ -335,7 +336,10 @@ local function thumbs()
 	end
 end
 local function showThumbs()
-	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch and free and not gone
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		and free
+		and not gone
+		and Hands.outside < 0.5
 	if touch and not padGui then
 		thumbs()
 	end
