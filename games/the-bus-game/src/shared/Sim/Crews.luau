@@ -624,7 +624,9 @@ function Bot.tasks(self: Bot): { Task }
 		for _, r in trip.riders do
 			ready = ready and not r.up
 		end
-		drive(if ready then 13 elseif people == 1 and #trip.queue > 0 then 2 else 5)
+		if ready then
+			drive(13)
+		end
 	elseif phase == "trouble" then
 		local job = trip.work
 		if job and job.id == "petrol" and job.done < 1 then
@@ -1205,6 +1207,7 @@ function Crews.play(o: Order): any
 		coins = 0,
 		firstBoard = nil :: number?,
 		firstBox = nil :: number?,
+		firstStop = nil :: number?,
 		dead = 0,
 		stops = 0,
 		curls = 0,
@@ -1265,6 +1268,8 @@ function Crews.play(o: Order): any
 				r.firstBoard = r.firstBoard or run.now - start
 			elseif e[1] == "boxed" and start then
 				r.firstBox = r.firstBox or run.now - start
+			elseif e[1] == "refuse" and e[2].fake and start then
+				r.firstStop = r.firstStop or run.now - start
 			elseif e[1] == "caught" and e[2].on and e[2].done == 0 then
 				r.caught += 1
 			elseif e[1] == "bump" then

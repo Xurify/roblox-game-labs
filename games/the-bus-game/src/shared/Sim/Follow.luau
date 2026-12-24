@@ -142,6 +142,21 @@ function on.pop(state, d)
 		end
 	end
 end
+function on.refuse(state, d)
+	if d.card then
+		state.cards = state.cards or {}
+		if not table.find(state.cards, d.card) then
+			table.insert(state.cards, d.card)
+		end
+	end
+	if state.spots then
+		for i = #state.spots, 1, -1 do
+			if state.spots[i].id == d.id then
+				table.remove(state.spots, i)
+			end
+		end
+	end
+end
 function on.plop(state, d)
 	upsertExposed(state, d.id, d.at, nil)
 	if d.card then

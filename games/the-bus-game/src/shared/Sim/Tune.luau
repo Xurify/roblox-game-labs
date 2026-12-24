@@ -129,6 +129,9 @@ Tune.PANT = 1.2
 Tune.CORNER = 9 -- somebody on both sides within so many studs
 Tune.WRIGGLE = 20 -- in your hands
 Tune.STICKY = 8
+Tune.SPIT = 4.5 -- slowed walking and goo on screen/coat after refusing a fake at the door
+Tune.SPIT_WALK = 9 -- studs a second while wiping off fake goo
+Tune.BOX_ESCAPE = 4.0 -- seconds the Lost & Found chest stays open before a boxed fake pops back out
 Tune.TWINS = 8
 Tune.TWINS_FROM = 4 -- trip
 

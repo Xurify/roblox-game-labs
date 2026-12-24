@@ -76,6 +76,7 @@ export type Member = {
 	slow: boolean,
 	arms: boolean,
 	sticky: number, -- until then
+	spitTill: number?, -- slowed walking after a refused fake spat goo
 	late: number?, -- comes running, on board at this time
 	-- courage: 0 to 100. At 0 you are a ball on the floor until somebody opens the hood (docs/wear.md)
 	courage: number,
@@ -256,6 +257,7 @@ export type Trip = {
 	extra: number, -- it lasts so much longer, because somebody has to be carried
 	queue: { any },
 	spots: { [number]: Spot },
+	refused: { [number]: boolean },
 	offAt: number,
 	boardAt: number,
 	shutAt: number?,
@@ -345,6 +347,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		self.windows[i] = { open = false, curtain = false }
 	end
 	self.riders = {} :: { [number]: R }
+	self.refused = {} :: { [number]: boolean }
 	self.things = {
 		{ id = 101, kind = "extinguisher", spot = 1 },
 	}
@@ -1150,6 +1153,9 @@ local function seatOf(self: Trip, n: number): R?
 	return nil
 end
 local function board(self: Trip, w: any, how: string, seat: number?): R?
+	if self.refused[w.rider.id] then
+		return nil
+	end
 	local free = openSeats(self)
 	if #free == 0 then
 		return nil
@@ -1865,7 +1871,10 @@ local function chore(self: Trip, row: number, left: boolean)
 	self.chores -= 1
 	if self.chores % 2 == 0 then
 		local n = if left then row else row + 5
-		while self.windows[n].open do
+		for _ = 1, 10 do
+			if not self.windows[n].open then
+				break
+			end
 			n = n % 10 + 1
 		end
 		window(self, n, true)
@@ -2023,6 +2032,7 @@ local function stopStart(self: Trip)
 		self.chores = self.tune.CHORES[math.min(#self.order, 4)] + 2
 	end
 	self.queue, self.spots = table.clone(stop.waiting), {}
+	self.refused = {}
 	self.stopWaveBy = {}
 	self.offAt, self.shutAt, self.hornAt, self.greeted = self.t + 1.2, nil, nil, false
 	self.hurried = nil
@@ -2083,6 +2093,39 @@ local function comeIn(self: Trip, spot: number, how: string)
 		)
 	end
 	cards(self)
+end
+
+-- driving away leaves everybody still outside behind: nobody boards and nobody spits
+local function leaveBehind(self: Trip)
+	local any = false
+	for spot = 1, 3 do
+		local c = self.spots[spot]
+		if c then
+			any = true
+			self.spots[spot] = nil
+			local a = byId(self, c.w.rider.id)
+			if a then
+				a.mode = "gone"
+			else
+				table.insert(self.missed, c.w.rider.kid)
+				tell(self, "miss", { id = c.w.rider.id })
+			end
+		end
+	end
+	for _, w in self.queue do
+		any = true
+		local a = byId(self, w.rider.id)
+		if a then
+			a.mode = "gone"
+		else
+			table.insert(self.missed, w.rider.kid)
+			tell(self, "miss", { id = w.rider.id })
+		end
+	end
+	self.queue = {}
+	if any then
+		cards(self)
+	end
 end
 
 -- whoever lives here gets off, one a second; the others get on
@@ -2190,8 +2233,7 @@ local function stopStep(self: Trip)
 			comeIn(self, old, "walk")
 		end
 	end
-	local waits = #self.queue + count(self.spots) + waitsOff
-	local busy = waits > 0 or self.twins ~= nil or t < self.boardAt + 2.5
+	local busy = waitsOff > 0 or self.twins ~= nil or t < self.boardAt + 1.2
 	-- the horn
 	local since = t - self.since
 	local most = stop.seconds + self.extra + self.tune.PATIENCE
@@ -2205,16 +2247,8 @@ local function stopStep(self: Trip)
 		tell(self, "horn", { seconds = self.tune.HORN })
 	end
 	if self.hornAt then
-		-- whoever is left on the pavement runs in
-		if t > self.boardAt + 0.35 then
-			for spot = 1, 3 do
-				if self.spots[spot] then
-					comeIn(self, spot, "wave")
-					break
-				end
-			end
-		end
-		if t > self.hornAt and #self.queue + count(self.spots) == 0 and not self.twins then
+		if t > self.hornAt and not self.twins then
+			leaveBehind(self)
 			for _, r in self.riders do
 				-- it slept through its stop. Lantern House has a bed
 				if r.up and r.want == "asleep" then
@@ -2228,12 +2262,15 @@ local function stopStep(self: Trip)
 		end
 		return
 	end
-	if busy or not allInside(self) or not self.driver then
+	local waitingOutside = #self.queue + count(self.spots) > 0
+	if busy or not allInside(self) or not self.driver or (not waitingOutside and t < self.boardAt + 2.5) then
 		self.shutAt = nil
 	elseif not self.shutAt then
 		self.shutAt = t + self.tune.SHUT
 	elseif t > self.shutAt then
 		self.shutAt = nil
+		leaveBehind(self)
+		setDoor(self, false)
 		self.ropeAt = t + 0.4
 	end
 end
@@ -2386,16 +2423,9 @@ local function catch(self: Trip)
 	self.back = if self.phase == "stop" then self.leg + 1 else self.leg
 	self.backDist = if self.phase == "stop" then 0 else self.dist
 	if self.phase == "stop" then
-		-- whoever wanted to get on is on board, whoever wanted to get off sleeps at Lantern House
-		for spot = 1, 3 do
-			if self.spots[spot] then
-				comeIn(self, spot, "wave")
-			end
-		end
-		for _, w in self.queue do
-			board(self, w, "wave")
-		end
-		self.queue, self.twins = {}, nil
+		-- driving off into the storm leaves waiting kids/fakes behind: nobody boards, nobody spits
+		leaveBehind(self)
+		self.twins = nil
 		for _, a in self.aliens do
 			if a.mode == "twins" then
 				a.mode = "kid"
@@ -3285,24 +3315,37 @@ local function use(self: Trip, m: Member, job: string)
 					return
 				end
 				local a = byId(self, n)
+				self.spots[spot] = nil
+				self.refused[n] = true
+				self.boardAt = self.t
 				if a then
-					-- it pops into its own shape, throws the card and jumps over your head into the bus
-					self.spots[spot] = nil
-					self.boardAt = self.t
-					a.mode, a.next, a.rider, a.known = "own", self.t + self.tune.CHANGE, c.w.rider, true
-					a.at = seatAt(self, self.rng:int(5, 12))
+					-- Stop means stop: a refused fake spits goo at whoever stopped it, drops its card, and leaves. Never boards.
+					a.mode, a.rider, a.known = "gone", c.w.rider, true
 					self.stats.doorStops += 1
-					self.stats.hunts += 1
-					tell(self, "pop", { id = n, by = m.user, card = c.w.card.kid })
+					m.spitTill = self.t + self.tune.SPIT
+					tell(self, "refuse", {
+						id = n,
+						by = m.user,
+						fake = true,
+						spot = spot,
+						seconds = self.tune.SPIT,
+						card = a.real,
+					})
 					if a.real and not table.find(self.cards, a.real) then
 						table.insert(self.cards, a.real)
 						say(self, line(self, "rad_kid", 5), "radio")
 					end
 					cards(self)
-				elseif not c.stopped then
-					c.stopped, c.since = true, self.t
+				else
+					-- Stop means stop: a refused real kid gets upset and walks away, never boarding.
+					self.stats.wrong += 1
+					table.insert(self.missed, c.w.rider.kid)
+					pieces(self, "refused", c.w.rider)
+					tell(self, "refuse", { id = n, by = m.user, fake = false, spot = spot })
 					say(self, line(self, "k_acc", 8), n)
+					cards(self)
 				end
+				return
 			end
 		end
 	elseif kind == "kid" and n then

@@ -344,6 +344,13 @@ function Figure.sticky(self: any, seconds: number)
 	put(self, goo(), "goo", 1.05)
 	self.gooey = seconds
 end
+function Figure.spit(self: any, seconds: number)
+	away(self, "spit")
+	put(self, goo(), "spit", 0.9)
+	put(self, goo(), "spit", 0.72)
+	put(self, goo(), "spit", 0.58)
+	self.spat = seconds
+end
 function Figure.foam(self: any, seconds: number)
 	away(self, "foam")
 	for _ = 1, 16 do
@@ -694,6 +701,13 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 			away(self, "goo")
 		end
 	end
+	if self.spat then
+		self.spat -= dt
+		if self.spat <= 0 then
+			self.spat = nil
+			away(self, "spit")
+		end
+	end
 	if self.white then
 		self.white -= dt
 		if self.white <= 0 then
@@ -927,6 +941,11 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 		local at = head
 		if x.name == "goo" then
 			at = (self.side[if i % 2 == 0 then 1 else 2].paw.part :: BasePart).CFrame * cf(0, 0.32, 0)
+		elseif x.name == "spit" then
+			local slot = i % 3
+			local sx = if slot == 0 then 0.35 elseif slot == 1 then -0.42 else 0.08
+			local sy = if slot == 0 then 2.85 elseif slot == 1 then 2.48 else 2.15
+			at = body * cf(sx * K.X, sy * K.Y, Coat.front(sy) * K.Z - 0.16) * ang(0.25, sx * 0.4, 0)
 		elseif x.name == "hat" then
 			at = head * cf(spec.cap + v3(0, -0.04, 0))
 		elseif i <= 3 then

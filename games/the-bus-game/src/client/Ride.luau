@@ -14,6 +14,7 @@ local Town = require(ReplicatedStorage.Shared.Town)
 local Words = require(game:GetService("ReplicatedStorage").Shared.Words)
 local Follow = require(ReplicatedStorage.Shared.Sim.Follow)
 local Goods = require(script.Parent.Folk.Goods)
+local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
 
 local Ride = {}
@@ -908,11 +909,22 @@ function hear.phase(d)
 	state.phase, state.leg, state.since = d.phase, d.leg, d.since
 	state.hurry = nil
 	if d.phase == "road" and d.leg ~= previous then
-		-- whoever has a seat is not left behind, whatever held it up on its way in
+		local prevStopAt = if previous > 0 then legStart + length(previous) else odo
+		-- whoever has a seat is not left behind, whatever held it up on its way in;
+		-- whoever was left outside at the stop rolls away with the stop scenery
 		for _, fig in figures do
 			local loose = fig.arms or fig.out or fig.alien or (fig :: any).loo
 			if fig.seat and not loose and math.abs(position(fig).X) > BusPlan.INNER_X + 1.5 then
 				call(fig.f, "sit", BusPlan.SEATS[fig.seat].at, true)
+			elseif not fig.seat and not fig.alien and not fig.roll then
+				fig.roll = prevStopAt
+				fig.base = cf(position(fig)) * OUTWARD
+			end
+		end
+		for _, e in extra do
+			if not e.at and not e.gone and e.f and e.f.root then
+				e.at = prevStopAt
+				e.base = e.f.root
 			end
 		end
 		-- a new leg begins where the last one ended
@@ -1502,6 +1514,108 @@ function hear.pop(d)
 					call(fig.f, "walk", { v3(0, 0, 6 + d.id % 9) }, nil, 16)
 				end)
 			end
+		end)
+	end
+end
+-- cute pastel mint-green goo blob flying from a refused fake to the player who pressed Stop
+local function spitBlob(from: Vector3, toFn: () -> Vector3, onHit: () -> ())
+	local p = Instance.new("Part")
+	p.Name, p.Shape = "SpitGoo", Enum.PartType.Ball
+	p.Size = v3(0.55, 0.55, 0.72)
+	p.Color, p.Material = Color3.fromHex("9BE888"), Enum.Material.SmoothPlastic
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	p.CFrame = cf(from)
+	p.Parent = D.parent
+	task.spawn(function()
+		local dur = 0.24
+		local began = os.clock()
+		while true do
+			local k = math.clamp((os.clock() - began) / dur, 0, 1)
+			local dst = toFn()
+			local arc = from:Lerp(dst, k) + v3(0, math.sin(k * math.pi) * 1.4, 0)
+			p.CFrame = CFrame.lookAt(arc, dst + v3(0, 0.01, 0))
+			if k >= 1 then
+				break
+			end
+			task.wait()
+		end
+		local hit = toFn()
+		p:Destroy()
+		Puff.drops(hit, Color3.fromHex("9BE888"), 8, 5, 0.14)
+		onHit()
+	end)
+end
+function hear.refuse(d)
+	cards[d.id] = nil
+	if d.card and not table.find(state.cards, d.card) then
+		table.insert(state.cards, d.card)
+	end
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	figures[d.id] = nil
+	call(signs, "want", fig.f, nil)
+	call(fig.f, "card", nil)
+	local x = { f = fig.f, walks = true, gone = false }
+	table.insert(extra, x)
+	local startPos = position(fig)
+	local function targetPos(): Vector3
+		if d.by == me.UserId then
+			return workspace.CurrentCamera.CFrame * v3(0, -0.3, -1.2)
+		end
+		local p = d.by and playerOf(d.by)
+		local r = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		return if r then r.Position + v3(0, 0.6, 0) else startPos + v3(-4, 2, 0)
+	end
+	if d.fake then
+		call(fig.f, "turn", targetPos())
+		call(fig.f, "spit")
+		D.kit.sound("alien_squeak", startPos)
+		task.delay(0.18, function()
+			if x.gone then
+				return
+			end
+			local mouth = startPos + v3(0, 2.2, 0)
+			spitBlob(mouth, targetPos, function()
+				D.kit.sound("folk_splat", targetPos())
+				local dur = d.seconds or 4.5
+				if d.by == me.UserId then
+					plainCall(D.crew.paws, "spit", dur)
+					Hands.shake = 0.35
+				elseif d.by then
+					call(crew[d.by] and crew[d.by].c, "spit", dur)
+				end
+			end)
+		end)
+		task.delay(0.55, function()
+			if x.gone then
+				return
+			end
+			call(fig.f, "plop")
+			task.delay(0.45, function()
+				if x.gone then
+					return
+				end
+				local awayTo = BusPlan.LINE_FROM + v3(28, 0, -8)
+				call(fig.f, "walk", { awayTo }, function()
+					x.gone = true
+				end, BusPlan.KID_RUN * 1.2)
+			end)
+		end)
+	else
+		call(fig.f, "turn", targetPos())
+		call(fig.f, "huff")
+		D.kit.sound("kid_wrong", startPos)
+		task.delay(1.4, function()
+			if x.gone then
+				return
+			end
+			call(fig.f, "sulk", true)
+			local awayTo = BusPlan.LINE_FROM + v3(26, 0, 8)
+			call(fig.f, "walk", { awayTo }, function()
+				x.gone = true
+			end, BusPlan.KID_WALK)
 		end)
 	end
 end

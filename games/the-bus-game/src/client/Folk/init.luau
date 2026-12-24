@@ -942,6 +942,16 @@ function Folk.offended(self: any)
 	self:start("offended")
 	self:say("grab")
 end
+-- refused at the bus door: stamps, crosses arms, huffs
+function Folk.huff(self: any)
+	self:start("huff")
+	self:say("sulk")
+end
+-- refused fake spits goo
+function Folk.spit(self: any)
+	self:start("spit")
+	self:say("squeak")
+end
 function Folk.squeak(self: any)
 	self:start("squeak")
 	self:say("squeak")

@@ -346,6 +346,15 @@ return function(H: any): any
 		self.stats.complaints = (self.stats.complaints or 0) + 1
 		H.tell(self, "complain", { id = r.rider.id, home = home, what = what })
 	end
+	-- a real kid refused at the bus door: one fair parent complaint (never ends the trip on its own)
+	function Calls.refused(self: any, rider: any)
+		if self.calls >= self.tune.CALLS_FIRED - 1 then
+			return
+		end
+		table.insert(self.upset, { what = "ignored", home = rider.home or "lantern" })
+		self.upsetAt = self.t + self.tune.CALLS_AFTER
+		self.stats.complaints = (self.stats.complaints or 0) + 1
+	end
 	-- true: the trip does not end in the workshop
 	function Calls.arrive(self: any): boolean?
 		if #self.upset > 0 then

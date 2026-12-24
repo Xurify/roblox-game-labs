@@ -184,6 +184,11 @@ function Crew.sticky(self: any, seconds: number)
 		self.fig:sticky(seconds)
 	end
 end
+function Crew.spit(self: any, seconds: number?)
+	if self.fig then
+		self.fig:spit(seconds or 4.5)
+	end
+end
 function Crew.foam(self: any, seconds: number?)
 	if self.fig then
 		self.fig:foam(seconds or 6)

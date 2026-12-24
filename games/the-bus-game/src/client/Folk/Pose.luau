@@ -30,6 +30,8 @@ return function(Folk: any)
 		listen = 3.2,
 		proud = 1.7,
 		offended = 2.6,
+		huff = 1.6,
+		spit = 0.7,
 		squeak = 0.8,
 		wake = 1.3,
 		shake = 1.2,
@@ -543,6 +545,53 @@ return function(Folk: any)
 		P.L = P.L:Lerp(v3(0.22, sh.Y - 0.2, -0.62), k)
 		P.R = P.R:Lerp(v3(-0.22, sh.Y - 0.12, -0.68), k)
 		P.bristle = 0.6 * k
+	end
+	function BIT.huff(self, P, u, t, before, sh)
+		-- refused at the door: stamps both feet, crosses arms tight, puffs an angry breath, turns chin up
+		local k = hill(u, 0.1)
+		local stamp = abs(sin(u * pi * 3))
+		P.frown, P.browUp = 1 * k, -0.45 * k
+		P.L = P.L:Lerp(v3(0.26, sh.Y - 0.2, -0.62), k)
+		P.R = P.R:Lerp(v3(-0.26, sh.Y - 0.12, -0.68), k)
+		P.bow -= 0.16 * k
+		P.rise += stamp * 0.14 * k
+		P.legL += sin(u * pi * 6) * 0.55 * k
+		P.legR -= sin(u * pi * 6) * 0.55 * k
+		P.roll += sin(t * 22) * 0.08 * k
+		P.mouth, P.open = if u < 0.55 then "shout" else "sad", if u < 0.55 then 0.75 else 0.2
+		P.bristle = 0.7 * k
+		if u < 0.5 then
+			P.gazeCam = true
+		else
+			P.gazeYaw, P.gazePitch = 0.75 * k, 0.25 * k
+			P.shut = max(P.shut, 0.7 * k)
+		end
+		if before < 0.25 and u >= 0.25 then
+			local h = self:head()
+			Puff.breath(h * v3(0, 0.2, -0.95), h.LookVector + v3(0, 0.25, 0), 0.32)
+			Puff.cloud(self.root.Position + v3(0, 0.12, 0), 0.65, Color3.fromHex("F4E8D2"), Color3.fromHex("D9C3A0"), 5)
+		elseif before < 0.58 and u >= 0.58 then
+			Puff.cloud(self.root.Position + v3(0, 0.12, 0), 0.6, Color3.fromHex("F4E8D2"), Color3.fromHex("D9C3A0"), 4)
+		end
+	end
+	function BIT.spit(_, P, u, _, _, sh)
+		-- refused fake puffs up, leans forward and spits a cute blob of goo
+		local k = hill(u, 0.15)
+		P.gazeCam = true
+		P.frown, P.browUp = 0.8 * k, 0.4 * k
+		if u < 0.35 then
+			local puff = ease(u / 0.35)
+			P.bow += 0.18 * puff
+			P.pitch += 0.12 * puff
+			P.mouth, P.open = "small", 0.15
+		else
+			local lunge = exp(-(u - 0.35) * 6)
+			P.bow -= 0.32 * lunge
+			P.pitch -= 0.08 * lunge
+			P.mouth, P.open = "o", 0.9 * lunge
+		end
+		P.L = P.L:Lerp(v3(-sh.X - 0.35, sh.Y - 0.1, -0.3), k)
+		P.R = P.R:Lerp(v3(sh.X + 0.35, sh.Y - 0.1, -0.3), k)
 	end
 	function BIT.squeak(_, P, u, t, before, sh)
 		local k = exp(-u * 3)

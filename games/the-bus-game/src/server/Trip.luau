@@ -80,9 +80,14 @@ end
 local function back(user: number)
 	local m = run.trip.members[user]
 	if m then
+		local spat = m.spitTill ~= nil and run.trip.t < m.spitTill
 		pace(
 			user,
-			if m.curled then Tune.ROLL elseif m.item == "kid" then Tune.CARRY_WALK else BusPlan.WALK,
+			if m.curled
+				then Tune.ROLL
+				elseif m.item == "kid" then Tune.CARRY_WALK
+				elseif spat then Tune.SPIT_WALK
+				else BusPlan.WALK,
 			not m.curled and m.item ~= "kid"
 		)
 	end
@@ -293,6 +298,12 @@ local function hear(topic: string, data: any)
 		for _, user in data.users do
 			pace(user, 0, false)
 			task.delay(data.seconds, back, user)
+		end
+	elseif topic == "refuse" and data.fake and data.by then
+		local m = run.trip.members[data.by]
+		if m and not m.curled then
+			pace(data.by, Tune.SPIT_WALK, true)
+			task.delay(data.seconds or Tune.SPIT, back, data.by)
 		end
 	elseif topic == "inbox" then
 		local m = byUser[data.user]
