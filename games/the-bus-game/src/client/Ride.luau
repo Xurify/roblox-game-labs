@@ -3071,12 +3071,12 @@ function hear.duo() end
 function Ride.hear(topic: string, data: any)
 	local f = hear[topic]
 	if f and (state or topic == "state") then
-		Follow.hear(state, topic, data)
-		local ok, why = pcall(f, data)
+		local ok, why = Follow.show(state, topic, data, f, function(co)
+			task.spawn(co)
+		end)
 		if not ok then
 			warn(topic .. ": " .. tostring(why))
 		end
-		Follow.after(state, topic, data)
 	end
 end
 
