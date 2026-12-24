@@ -271,11 +271,32 @@ end
 local function litter(): B
 	local b = Mesh.new()
 	local rng = Random.new(8)
-	for i = 1, 90 do
-		local p = v3(rng:NextNumber(-13, 22), GROUND + 0.05 + rng:NextNumber(0, 0.05), rng:NextNumber(-54, -29))
-		local s = rng:NextNumber(0.3, 0.62)
-		local at = cf(p) * ang(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6), rng:NextNumber(-0.2, 0.2))
-		b:box(v3(s * 1.4, 0.04, s), 0, at, LEAF[i % #LEAF + 1])
+	for i = 1, 150 do
+		local p = v3(rng:NextNumber(-13, 22), GROUND + 0.07 + rng:NextNumber(0, 0.05), rng:NextNumber(-54, -29))
+		local s = rng:NextNumber(0.26, 0.5)
+		local at = cf(p) * ang(rng:NextNumber(-0.16, 0.16), rng:NextNumber(0, 6), rng:NextNumber(-0.16, 0.16))
+		-- pointed at both ends, a stalk, folded along the middle, one half in the shade
+		local col = Homes.tone(LEAF[i % #LEAF + 1], rng:NextNumber(0.72, 1))
+		local spine: { number } = {}
+		for q = 0, 4 do
+			spine[q] = b:vert(at * v3((q / 4 * 2 - 1) * s, 0, 0), Homes.tone(col, 0.8))
+		end
+		for _, side in { -1, 1 } do
+			local last = spine[0]
+			for q = 1, 4 do
+				local k = q / 4
+				local wide = sin(k ^ 0.8 * pi) * s * 0.52
+				local edge = if q == 4
+					then spine[4]
+					else b:vert(at * v3((k * 2 - 1) * s, wide * 0.3, side * wide), Homes.tone(col, 1 + side * 0.1))
+				Carve.tri(b, spine[q - 1], last, edge, Vector3.yAxis)
+				if q < 4 then
+					Carve.tri(b, spine[q - 1], edge, spine[q], Vector3.yAxis)
+				end
+				last = edge
+			end
+		end
+		b:tube({ at * v3(-s, 0, 0), at * v3(-s * 1.4, 0.03, s * 0.08) }, 0.02, 3, Homes.tone(col, 0.6))
 	end
 	for i = 1, 7 do
 		local p = v3(rng:NextNumber(-8, 14), GROUND + 0.2, rng:NextNumber(-34, -30))

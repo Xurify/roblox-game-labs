@@ -66,18 +66,22 @@ function Fx.load()
 		b:box(Vector3.one, 0.12, nil, WHITE)
 	end, { smooth = 20, name = "chip" })
 	make("leaf", function(b)
-		-- a bent leaf with a fold, seen from both sides
-		for _, s in { 1, -1 } do
-			local a, e = b:vert(v3(0, 0, -0.5), WHITE), b:vert(v3(0, 0.1, 0.5), WHITE)
-			local l, r =
-				b:vert(v3(-0.32, 0.14, 0), Color3.new(0.86, 0.86, 0.86)),
-				b:vert(v3(0.32, 0.14, 0), Color3.new(0.94, 0.94, 0.94))
-			if s > 0 then
-				b:tri(a, l, e)
-				b:tri(a, e, r)
-			else
-				b:tri(a, e, l)
-				b:tri(a, r, e)
+		-- pointed at both ends, bent, folded along the middle, seen from both sides
+		local function spine(q: number): Vector3
+			return v3(0, 0.12 * math.sin(q / 5 * math.pi), q / 5 - 0.5)
+		end
+		for _, h in { -1, 1 } do
+			local col = Color3.new(1, 1, 1):Lerp(Color3.new(0.8, 0.8, 0.8), if h > 0 then 0 else 1)
+			local last = spine(0)
+			for q = 1, 5 do
+				local wide = math.sin((q / 5) ^ 0.8 * math.pi) * 0.3
+				local edge = spine(q) + v3(h * wide, wide * 0.4, 0)
+				for _, t in { { spine(q - 1), last, edge }, { spine(q - 1), edge, spine(q) } } do
+					local a, b_, d = b:vert(t[1], col), b:vert(t[2], col), b:vert(t[3], col)
+					b:tri(a, b_, d)
+					b:tri(a, d, b_)
+				end
+				last = edge
 			end
 		end
 	end)
