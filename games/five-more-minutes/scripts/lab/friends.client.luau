@@ -8,10 +8,18 @@ local began, caught = 0, {}
 local function log(...)
 	print("FRIENDS", me.Name, ...)
 end
+-- What the server says is kept for the first who listens. That has to be the game, or it never hears "hello".
+local Watch = require(me:WaitForChild("PlayerScripts"):WaitForChild("Client", 30):WaitForChild("Watch", 30))
+for _ = 1, 600 do
+	if Watch.phase ~= "none" then
+		break
+	end
+	task.wait(0.1)
+end
+origin = Watch.origin
+log("the game is up", Watch.phase)
 say.OnClientEvent:Connect(function(topic, d)
-	if topic == "hello" then
-		origin = d.origin
-	elseif topic == "people" then
+	if topic == "people" then
 		folk = d.list
 	elseif topic == "dream" then
 		began = d.began
@@ -66,6 +74,7 @@ local function reach(target, near, limit)
 	return false
 end
 task.spawn(function()
+	ask:FireServer("turn", 60) -- makes the server tell everybody who is there
 	repeat
 		task.wait(0.5)
 	until #folk >= 2 and root(me)
