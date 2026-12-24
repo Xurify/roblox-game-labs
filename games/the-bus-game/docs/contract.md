@@ -17,6 +17,8 @@ The seven were stopped after about 20 minutes, so this goes straight into their 
 - **Now, in round 1:** courage for each player instead of ten lamps as lives; the same rules for one player as for four; no tricks that only one player sees. Marked **(A)** below. Mostly RULES and CREW, a little KIDS and SIGNS.
 - **Right after joining:** petrol station, kid in the costume, breakdowns, kids who walk off. Marked **(B)**. The fields are already in `TripTypes` so that nobody has to change it later. Until then: `fuel` = 100, `missing` = {}, no `exit`.
 
+- **Now, in round 1: the worlds.** How every part of town has to look and feel is in [`worlds.md`](worlds.md); everybody who draws something outside reads it. New is the landscape `LOW`, the sketchy side of town, and an eighth part, WORLDS, that owns the landscapes. RULES sets `leg.land`: from trip 2 on the leg with the danger is `LOW`; when `plan.road` is `pay`, the leg after it too, if it has no river and no storm wave; trip 1 is all `HILL`. A landscape that does not exist yet falls back to `HILL`.
+
 ## Rounds
 All parts build round 1 completely, prove it, commit, and only then go on. Never start round 2 with something ugly left in round 1.
 
@@ -261,7 +263,8 @@ Only touch your own folders. Edits elsewhere: write the line you need in your re
 | **KIDS AND ALIENS** | `src/client/Folk` |
 | **CREW** | `src/client/Crew` (new), `src/client/Bus/Inside`, `Bus/Front`, `Bus/Mirror`, `Moments/Gloves` |
 | **PLACES** | `src/client/Places` (new), `src/client/Stops`, `src/client/Road/Depot*` |
-| **TROUBLE AND STORM** | `src/client/Road` except `Depot*`, `River`, `Lake`, `Deep`; `src/client/Trouble`, `src/client/Dangers`, `src/client/Storm` (new) |
+| **WORLDS** | `src/client/Road` except `Depot*`, `River`, `Lake`, `Deep`: road, sky, light, weather, the landscapes `Hill`, `Low` |
+| **TROUBLE AND STORM** | `src/client/Trouble`, `src/client/Dangers`, `src/client/Storm` (new) |
 | **WATER** | `src/client/Bus/init`, `Shell`, `Skin`, `Paints`; `src/client/Water` (new), `Road/River`, `Road/Lake`, `Road/Deep` |
 | **SIGNS** | `src/client/Ui`, `Hud`, `HudEnd`, `HudIcons`; `src/shared/Words.luau`, `scripts/words.py` |
 | Later, others | `src/client/Moments` (except Gloves), `src/client/Sound*` |
@@ -318,8 +321,8 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
 - **Stand-in:** a flat piece of ground, a wall with a door in the home's colour.
 - **Proof:** `scripts/demo.sh Places`: every place as it is seen from the wheel, from the door, and from the ground looking back at the bus; one house at all four levels.
 
-### 5 TROUBLE AND STORM
-- `Road` keeps its functions. New: `road:at(dist, x, y?) -> CFrame`, where that place of the leg is now; `road:carry(model, dist) -> { remove }`, a model that comes along with the road and is in front of the door at `dist`; `road:setSink(y, seconds)`; `road:setLight(k)` 0 golden evening to 1 green-grey. New landscape `HILL`: the small town, golden light, a road 26 wide between the kerbs. It looks for `River`, `Lake`, `Deep` by name.
+### 5 WORLDS (the first point) and TROUBLE AND STORM (all others)
+- WORLDS: `Road` keeps its functions. New: `road:at(dist, x, y?) -> CFrame`, where that place of the leg is now; `road:carry(model, dist) -> { remove }`, a model that comes along with the road and is in front of the door at `dist`; `road:setSink(y, seconds)`; `road:setLight(k)` 0 golden evening to 1 green-grey. New landscape `HILL`: the small town, golden light, a road 26 wide between the kerbs. It looks for `River`, `Lake`, `Deep` by name. New landscape `LOW` in `Road/Low`. TROUBLE calls `setLight`, `at` and `carry`, and draws nothing of the landscape itself; the wall of cloud, wind and lightning are its own.
 - `Trouble.new(kit, trouble) -> t`: `model` for the box, `work(done, by)`, `done()`, `step`, `destroy`. The tree: each pull goes to one side, and two who pull in turn look and sound better, but holding is enough.
 - `Dangers.new(kit, danger) -> d`: `sign()`, `here(at)`, `right(by)`, `wrong()`, `gone()`, `step`, `destroy`.
 - `Storm.new(kit) -> s`: `lead(seconds)` (sky, wall behind the bus, wind), `wave(k)`, `caught(k)`, `bridge(dist)`, `strike(at)`, `step`. The mirror's back windows are black when the lead is under 15.
