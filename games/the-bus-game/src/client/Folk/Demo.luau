@@ -158,7 +158,7 @@ local function lamps()
 	Lighting.ColorShift_Top = Color3.new()
 	for _, d in kit.parent:GetDescendants() do
 		if d:IsA("PointLight") then
-			d:Destroy()
+			d.Range = 0 -- the bus still turns it up and down
 		end
 	end
 	for row = 0, 4 do
