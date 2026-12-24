@@ -7,19 +7,20 @@ export type Water = BusPlan.Water
 -- ids: kid "kid_09", home "fam_01" or "lantern", place "plc_05" (Town.luau). Lines "k_cld_03" (docs/copy.md)
 -- Animal "bear" "goose" "toad" "badger" "goat"; stripe 1 to 6
 export type Mode = "wheels" | "boat" | "dive"
-export type TroubleId = "tree" | "mud" | "tyre" | "geese" | "hole" | "steam"
+export type TroubleId = "tree" | "mud" | "tyre" | "geese" | "hole" | "steam" | "door" | "headlamps"
 export type DangerId =
 	"hitchhiker"
 	| "tapper"
 	| "fire"
 	| "substitute"
 	| "otherbus"
+	| "falsestation"
 	| "boots"
 	| "lanternfish"
 	| "arms"
 	| "eye"
 	| "light"
-export type Want = "cold" | "thirsty" | "scared" | "fight" | "asleep" | "sick" | "dry"
+export type Want = "cold" | "thirsty" | "scared" | "fight" | "asleep" | "sick" | "dry" | "toilet"
 export type Item =
 	"blanket"
 	| "cocoa"
@@ -31,7 +32,12 @@ export type Item =
 	| "cork"
 	| "alien"
 	| "part"
+	| "nozzle"
+	| "can"
 export type ThingKind = "extinguisher" | "bag" | "lunchbox" | "umbrella" | "bell"
+-- what the kid in the costume may put into its bag. Never the last thing a rule needs
+export type Loot = "lamp" | "extinguisher" | "mug" | "blankets" | "can" | "thermos" | "bread" | "bell" | "spare"
+export type Costume = "ghost" | "pumpkin" | "robot" | "bus"
 
 -- ---------------------------------------------------------------- the plan of one trip. Made by Sim/Plan from a seed
 -- A kid as everybody sees it. An alien in disguise is exactly the same record, and nothing in it says so
@@ -41,6 +47,7 @@ export type Rider = {
 	kind: string,
 	look: number, -- seed of its clothes and patches. The same number gives the same figure
 	home: string,
+	costume: Costume?, -- a real kid in a costume. Whether it takes something is only in Secret
 }
 export type Card = {
 	id: number, -- the rider who shows it
@@ -50,7 +57,7 @@ export type Card = {
 }
 export type Waiting = { rider: Rider, card: Card }
 export type Stop = {
-	kind: "shelter" | "school" | "home" | "rescue" | "lantern" | "workshop",
+	kind: "shelter" | "school" | "home" | "rescue" | "lantern" | "workshop" | "petrol",
 	place: string, -- "plc_05"
 	home: string?, -- "fam_01", for kind "home"
 	seed: number,
@@ -72,6 +79,7 @@ export type Leg = {
 	danger: { id: DangerId, at: number, seed: number, kid: string? }?,
 	wave: Wave?,
 	bridge: boolean?, -- ends in the covered bridge
+	exit: { at: number, stop: Stop }?, -- a petrol station at 0 to 1 of the leg. Only who steers right gets there; the leg goes on after it
 	stop: Stop, -- where it leads
 }
 export type Plan = {
@@ -90,7 +98,8 @@ export type Alien = {
 	real: string?, -- the kid whose card it has: that one waits at the stop of kind "rescue"
 	turns: { "copy" | "thing" }, -- what it becomes, in this order, each time it is startled
 }
-export type Secret = { aliens: { Alien } }
+export type Thief = { rider: number, leg: number, what: Loot?, n: number? } -- on this leg it takes it. what = nil: an honest one, only sweets
+export type Secret = { aliens: { Alien }, thief: Thief? }
 
 -- ---------------------------------------------------------------- how things stand. Sent whole to whoever comes in
 export type Seated = {
@@ -101,9 +110,21 @@ export type Seated = {
 	with: number?, -- the other one in a fight
 	blanket: boolean?,
 	cap: boolean?, -- wears the cap it got (later)
+	bag: Loot?, -- what bulges in the bag of the kid in the costume. Everybody may see it
+	helped: boolean?, -- has got somebody up in this trip
 }
 export type Thing = { id: number, kind: ThingKind, spot: number } -- BusPlan.THINGS. Honest and false ones look the same here
-export type Member = { user: number, animal: string, stripe: number, item: Item?, inside: boolean, active: boolean }
+export type Member = {
+	user: number,
+	animal: string,
+	stripe: number,
+	item: Item?,
+	inside: boolean,
+	active: boolean,
+	courage: number, -- 0 to 100. Five buttons on the coat, 20 each
+	top: number, -- it cannot get higher than this until the workshop: 100, 80, 60, 40
+	curled: boolean, -- at 0: a ball on the floor, until a friend or a kid opens the hood
+}
 export type Phase = "workshop" | "road" | "trouble" | "stop" | "caught" | "over"
 export type State = {
 	phase: Phase,
@@ -112,7 +133,8 @@ export type State = {
 	dist: number, -- studs driven in this leg
 	mode: Mode,
 	lead: number, -- seconds ahead of the storm
-	lamps: { boolean }, -- ten
+	lamps: { boolean }, -- ten. Light, not lives
+	fuel: number, -- 0 to 100
 	lit: boolean, -- the light switch
 	door: boolean,
 	windows: { { open: boolean, curtain: boolean } }, -- ten
@@ -126,6 +148,7 @@ export type State = {
 	home: { number }, -- ids of kids who are home already
 	crew: { Member },
 	driver: number?,
+	missing: { { what: Loot, n: number? } }, -- stolen, until the run ends
 	parts: { [string]: boolean }, -- what the bus has now, from everybody on board
 	paint: string,
 	small: { [string]: number }, -- what is left of the small shelf

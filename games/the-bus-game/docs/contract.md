@@ -12,6 +12,11 @@ Seven people build at the same time in seven worktrees. This page and four small
 `design.md` says what the game is. For numbers, names and messages **this page wins**, and where it and a `.luau` file differ, the file wins. `messages.md`, `stops.md` and `stop-interface.md` describe the old night game and go away with it.
 **Nobody changes the shared files alone.** Missing something? Work around it in your own folder and write one line in your report; the joiner adds it for all.
 
+## New since the builders began (2026-12-23, evening)
+The seven were stopped after about 20 minutes, so this goes straight into their work. What it means for the game: `wear.md`.
+- **Now, in round 1:** courage for each player instead of ten lamps as lives; the same rules for one player as for four; no tricks that only one player sees. Marked **(A)** below. Mostly RULES and CREW, a little KIDS and SIGNS.
+- **Right after joining:** petrol station, kid in the costume, breakdowns, kids who walk off. Marked **(B)**. The fields are already in `TripTypes` so that nobody has to change it later. Until then: `fuel` = 100, `missing` = {}, no `exit`.
+
 ## Rounds
 All parts build round 1 completely, prove it, commit, and only then go on. Never start round 2 with something ugly left in round 1.
 
@@ -19,10 +24,10 @@ All parts build round 1 completely, prove it, commit, and only then go on. Never
 |---|---|---|---|
 | Kids | hare, moth, hedgehog, duckling | mouse, frog, cat, owl | goldfish, pufferfish, seahorse |
 | Aliens | copy, false extinguisher | bag, lunchbox, umbrella, bell | starfish |
-| Needs | cold, thirsty, fight, asleep, scared (storm only) | sick | dry |
-| Trouble | tree, mud | geese, tyre | hole, steam |
-| Dangers | hitchhiker, tapper, fire | substitute, otherbus, boots | lanternfish, arms, eye, light |
-| Places | shelter, school, Lantern House, fam_01, fam_02, fam_09, workshop | the other land families, upstairs windows | fam_10 to 12, roofs, front doors under water |
+| Needs | cold, thirsty, fight, asleep, scared (storm only), toilet (B) | sick | dry |
+| Trouble | tree, mud, tyre (B) | geese, steam, door, headlamps | hole |
+| Dangers | hitchhiker, tapper, fire; kid in the costume (B) | substitute, otherbus, boots, falsestation | lanternfish, arms, eye, light |
+| Places | shelter, school, Lantern House, fam_01, fam_02, fam_09, workshop, petrol station (B) | the other land families, upstairs windows | fam_10 to 12, roofs, front doors under water |
 | Bus | wide bus, 30 s on floats | leaks, stairs, second floor | windows to shut, dive, back lock for fish kids |
 
 Wings, twists, trip 20 and the four stories come after that and are not in this contract.
@@ -42,7 +47,8 @@ The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past 
  z 23.7         BACK_LOCK, round hatch in the middle
 ```
 - **Seats** are numbers 1 to 26 (`BusPlan.SEATS`). Neighbours: 1 and 2, 3 and 4 and so on. 1 to 12 always, 13 to 18 with part `seats` (before that folded up against the wall), 19 to 26 upstairs with part `floor2`.
-- **Windows** 1 to 5 left, 6 to 10 right, front to back. **Lamps** 1 to 10: 1 and 2 above row 1, odd ones left. They go out from the back, 10 first.
+- **Windows** 1 to 5 left, 6 to 10 right, front to back. **Lamps** 1 to 10: 1 and 2 above row 1, odd ones left. A danger puts out the one nearest to it; without a place they go out from the back, 10 first. A row is dark when both of its lamps are out, or the switch is off. Lights you switch off because a danger asks for it (`lanternfish`) cost no courage.
+- **Petrol (B):** `FILLER` is the cap on the right side of the bus, `PETROL` the foot of the pump in front of it.
 - **Things** stand on `BusPlan.THINGS`. The real extinguishers are 1 and 2.
 - `BusPlan.way(seat)` is the way on foot from the ground outside to a seat; figures, server and simulated crews all use it.
 
@@ -76,6 +82,8 @@ The server runs `Sim/Trip`, a pure state machine: `step(dt)` and `act(player, to
 | `caught` | 60 s inside the storm, the bus drives | broken out, or `over` |
 | `over` | ticket of the run | somebody presses |
 
+**A petrol station (B)** is an ordinary `stop` of kind `petrol` that hangs in `leg.exit`. From 8 s before `exit.at` its sign is seen. Steering above 0.5 for 1 s in the last 4 s turns in; also by itself with nobody at the wheel and `fuel` below 25, or with 0. After the stop the same leg goes on. From trip 4 two legs of every trip have one: the one after the first home and the one before Lantern House. Both are 30 s long instead of 22, `exit.at` is 0.85, and a danger on them is over before the sign comes. A false one is no stop but the danger `falsestation`, with the same sign and the same steering.
+
 **A stop, second by second.** 8 s before: `soon`, clients build the place. 5 s before: kids who live there stand up and walk to the door (`up`); who sleeps has to be woken. 0: bus stands, `phase`, door opens in 0.6 s. The kids get off one per second, the family waves. Waiting kids: three on the card spots, each hurries in after 4 s or when waved in, the next one moves up. Nothing left to do: with everybody inside the door shuts after 2 s. The driver may press the horn at any time: 3 s, then `rope` for whoever is outside. By itself the horn comes 3 s before `stop.seconds` are over.
 **Kids left over** on the pavement run in when the horn sounds. Nobody is ever left at the school. **Kids whose street is not on the route today** sleep at Lantern House; that counts as home.
 
@@ -93,18 +101,28 @@ Two in every trip. The first has a card and gets on at the shelter or school; it
 6. `grab` wrong: that kid's mood -0.3, the grabber cannot use anything for 8 s (`sticky`). Nothing else.
 7. A copy at the home of the one it copies: `twins`, 8 s, both stand at the door. Grabbed right: as above without hops. Time over: both get off and the ticket has the photograph.
 
-### Lead and lamps, start values
+### Lead, courage and lamps, start values
 They live in one file, `Sim/Tune.luau`. RULES changes them until the targets in design.md are met, and writes the final ones here.
 
-| Lead, seconds (starts at 75, at most 120) | | Lamps (10) | |
+| Lead, seconds (starts at 75, at most 120) | | Courage of each player (A), 0 to 100 | |
 |---|---|---|---|
-| full speed | +0.35 a second | danger answered wrongly | -1 |
-| pedal held | -0.6 a second | alien at somebody's dinner | -1 |
-| nobody at the wheel | 0 | three kids gave up a wish | -1 |
-| standing | -1 a second (0 in the workshop) | 45 s with nobody unhappy | +1 |
-| bump hit | -1 | relit by hand: 3 s, one for the whole crew every 20 s | +1 |
-| kid home, rescue, alien boxed | +2, +8, +5 | never more than two in 10 s | |
-| wrong grab | -3 | | |
+| full speed | +0.35 a second | danger answered wrongly, within 14 studs | -25 |
+| pedal held | -0.6 a second | in a dark row | -2 a second |
+| nobody at the wheel | 0 | wrong grab, for the grabber | -10 |
+| standing | -1 a second (0 in the workshop) | three kids gave up a wish, everybody inside | -10 |
+| bump hit | -1 | `caught` | -0.5 a second |
+| kid home, rescue, alien boxed | +2, +8, +5 | a mug drunk, 2 s | +30 |
+| wrong grab | -3 | sat beside a scared kid | +15 |
+| alien at somebody's dinner | -6 | 45 s with nobody unhappy, everybody inside | +10 |
+| nozzle left in (B) | -3 | alien boxed, for whoever did it | +5 |
+| | | under the roof of a petrol station (B) | +5 a second |
+| | | the song, everybody inside, once per leg | +20 |
+| | | workshop: `courage` and `top` | 100 |
+
+**At 0 (A):** `curl`. The player rolls at 5 studs a second and may only `point`. A friend holds `up:<user>` for 3 s: back with 50. If nobody holds it after 8 s, the nearest kid that is awake, has mood 0.6 or more and has not helped in this trip walks over (KID_RUN) and pulls for 3 s: back with 40. Then `top` is 20 lower until the workshop, never below 40, and `courage` never goes above it. Everybody curled up and no such kid: `over`, why `courage`. A kid on its way counts as help.
+**These rules are the same for 1, 2, 3 and 4 players.** Only numbers in `Tune` may depend on how many play, for example how much a danger costs.
+**Lamps (10)** are light: danger answered wrongly -1 (the nearest), relit by hand 3 s, one every 20 s for the whole crew. Never more than two go out in 10 s. No number of dark lamps ends a run.
+**Fuel (B):** 100 = 600 s at full speed (27,600 studs), by distance. Counts from trip 4, which begins with 35; a run started at a later stage begins with 60. The rest goes with you into the next trip. Below 25 it blinks. At 0: SLOW is the fastest. Filling: 10 s by itself, +10 a second. `can`: +30.
 
 At 0 the storm has you: `caught`, 60 s. The crew needs 3 + 2 x players + 2 x earlier catches small jobs done (lamps, windows, frightened kids, bumps missed count one each); then 20 s of lead. Otherwise `over`.
 
@@ -112,7 +130,7 @@ At 0 the storm has you: `caught`, 60 s. The crew needs 3 + 2 x players + 2 x ear
 A new one every 10, 5.5, 3, 2.3 s for 1, 2, 3, 4 active players (did something in the last 20 s). A kid waits 30 s, then gives up. None starts while nobody is inside, during a chase, or for a kid on its way out; waiting ones stand still while the bus is empty. Fights only when no other big job runs (fight, chase, trouble, danger).
 
 ### Pay, start values
-Kid home 10, happy +2, rescue 25, alien boxed 8, "pay" road x1.4. A trip pays everybody on board the same. Prices: spare 20, thermos 25, bread 20, bell 20, paint 80, curtains 160, horns 160, lamps 240, cocoa2 280, seats 320, winch 320, door 360, stairs 700, floor2 1400. In the plan all parts use exactly these ids (copy.md has `shop_<id>`).
+Kid home 10, happy +2, rescue 25, alien boxed 8, "pay" road x1.4. A trip pays everybody on board the same. Prices: spare 20, can 20 (B), thermos 25, bread 20, bell 20, paint 80, curtains 160, horns 160, lamps 240, cocoa2 280, seats 320, winch 320, door 360, stairs 700, floor2 1400. In the plan all parts use exactly these ids (copy.md has `shop_<id>`).
 
 ## What server and client say to each other
 Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
@@ -168,7 +186,17 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `carry` | `user, item?` | |
 | `mug` | `n, full: 0..1` | |
 | `mess`, `clean` | `id, at?` | |
-| `lamp` | `n, on, why: "danger" "dinner" "sad" "calm" "hand"` | |
+| `lamp` | `n, on, why: "danger" "hand" "taken"` | |
+| `courage` (A) | `{ [user as text]: 0..100 }` | twice a second while somebody's changes |
+| `scare` (A) | `user, by: -25, why: "danger" "wrong" "sad"` | a jump down, for face, sound and buttons |
+| `brave` (A) | `user, by: 30, why: "mug" "kid" "calm" "box" "song"` | a jump up |
+| `curl` (A) | `user, on, by?, kid?` | hood shut, open again. `by` = the friend, `kid` = the id of the kid that did it |
+| `help` (A) | `id, user` | this kid is on its way to get somebody up |
+| `fuel` (B) | `k: 0..100, on: boolean` | each time it has changed by 1; `on` = the nozzle is in |
+| `take` (B) | `id, what: Loot, n?, at: Vector3` | the kid in the costume puts it into its bag |
+| `back` (B) | `id, what: Loot, n?, by` | somebody held out a paw |
+| `lost` (B) | `what: Loot, n?` | it got off with it. Gone until the run ends |
+| `empty` (B) | `id, by` | there was nothing in the bag but sweets |
 | `light` | `on` | the switch |
 | `window` | `n, open, curtain` | |
 | `leak` | `n, open` | |
@@ -189,7 +217,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `doubt` | `id, by, on` | |
 | `say` | `line, by: id "radio" "family" "lou" "sign", words?` | ids from copy.md, never text |
 | `ticket` | `trip, home: { {id, kid, happy, new?} }, missed: { kid }, lead, coins, photos: { {what, home?, by?} }, best` | driving into the workshop. There is always at least one photo |
-| `over` | `why: "storm" "lamps", trip, kids, best, isBest, photos` | |
+| `over` | `why: "storm" "courage", trip, kids, best, isBest, photos` | |
 | `shop` | `list: { {id, price, own, can} }, sheet: id` | in the workshop |
 | `part` | `id, step: "bought" "carried" "held" "on", by` | |
 | `no` | `job?` | does not work now |
@@ -213,6 +241,13 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `horn` | use, at the wheel | |
 | `work:1`, `work:2` | hold, at the trouble. Alone 20 s, both 10 s | 5 |
 | `free:<user>` | use: pull a friend out of the slime | 6 |
+| `up:<user>` (A) | hold 3 s: open the hood of somebody who is curled up | 5 |
+| `drink` (A) | hold 2 s with a full mug in hand | |
+| `sing` (A) | hold 4 s, anywhere inside, once per leg; the kids join in | |
+| `bag:<id>` (B) | use: hold out your paw to the kid in the costume | 6 |
+| `nozzle` (B) | use: take it, put it in, pull it out | 5 |
+| `knock` (B) | use: the toilet door | 5 |
+| `can` (B) | hold 6 s at the filler | 5 |
 | `part:<id>` | hold: carry, then hold to bolt | 8 |
 
 **Fair for everybody:** two people can `hold` the same job, it goes twice as fast (only twice). The server uses its own idea of where somebody is, with 3 studs to spare.
@@ -249,6 +284,7 @@ The whole game with stand-ins, so that a trip can be played on the first day.
 - `Main` and `Ride`: turn every Tell into calls of the functions below. Build the `Kit`.
 - `Hands`: the old one reads keys directly. Roblox now recommends its Input Action System for keys, gamepad and touch together; use it when you rebuild. New: pedal (S, left trigger, a thumb button), point, stop a kid.
 - Character: Roblox's own body, 5.2 high, walk 16, eyes at 4.9; players walk through each other and through kids.
+- **Courage (A)** replaces lamps as lives everywhere: `Trip`, `Run`, `Crews`, `Tune`, the tests. `Plan` treats one player like four: same troubles, same dangers, same trips.
 - **Proof:** a whole trip 1 and a trip 3 played in the lab from title to workshop and again, alone; two clients with one leaving and coming back in the middle; the table of design.md from `scripts/fair.py`, 300 runs for each number; the tests of `CLAUDE.md` (pacing, 28 days).
 
 ### 2 KIDS AND ALIENS
@@ -259,15 +295,16 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
 - `f:receive(item, honest)`: honest false = floats, hovers.
 - `f:card(model?)`: holds what SIGNS drew in front of the chest, readable from 8 studs.
 - `f:become(kind, look, home?)` with a small puff; `f:plop(done)` out of a disguise; `f:hop(to, seconds)`, `f:pant()`, `f:carried(by: () -> CFrame)`, `f:squeak()`.
+- `f:help(way: { Vector3 }, done)` (A): climbs down, trots over, pulls a hood open with both paws, trots back. `Folk.new(..., { costume: "ghost" "pumpkin" "robot" "bus" })` and `f:bag(what?)` (B): the pumpkin bag, bulging in the shape of what is in it; a lamp glows through.
 - `Folk.thing(what, false?) -> Model` for every ThingKind and Item, foot at the pivot. **The false one is exactly the same model.** `Folk.peek(box: CFrame, n)`: aliens that look out of the box.
 - **Stand-in:** round body, two eyes, hat.
 - **Proof:** `scripts/demo.sh Folk`: all kinds in a row from the front, from behind and through the mirror size (40 px high); two copies side by side; every need; plop, three hops, box. Twelve at once under 0.8 ms a frame.
 
 ### 3 CREW
-- `Crew.new(kit, player, animal, stripe) -> c`. Hides Roblox's body, hangs the animal on it: 5.6 high, 3 wide. `c:carry(item?)`, `c:work(job?)`, `c:sit(at?)`, `c:arms(on)`, `c:point(at)`, `c:sticky(seconds)`, `c:fly(from, to, seconds)` (the rope), `c:step(dt)`, `c:destroy()`. Fades by itself when nearer than 3 studs to the camera.
-- `Crew.paws`: `item(item?)`, `work(job?)`, `wheel(steer, slow)`, `arms(on)`, `step(camera, dt)`. Your own two sleeves and paws. Never more than 18 % of the picture.
+- `Crew.new(kit, player, animal, stripe) -> c`. Hides Roblox's body, hangs the animal on it: 5.6 high, 3 wide. `c:carry(item?)`, `c:work(job?)`, `c:sit(at?)`, `c:arms(on)`, `c:point(at)`, `c:sticky(seconds)`, `c:fly(from, to, seconds)` (the rope), `c:courage(k, top)` (A: five glowing buttons on the front of the coat, shaking below 40), `c:curl(on)` (A: a round yellow ball with a drawstring, it can roll), `c:step(dt)`, `c:destroy()`. Fades by itself when nearer than 3 studs to the camera.
+- `Crew.paws`: `item(item?)`, `work(job?)`, `wheel(steer, slow)`, `arms(on)`, `courage(k, top)` (A: the five small buttons on your sleeve, and below 40 the edge of the hood in the picture), `curl(on)` (A: the picture through the hole of the hood), `step(camera, dt)`. Your own two sleeves and paws, never more than 18 % of the picture. Before 0 the hood covers at most a fifth of it, and only the edges.
 - `Crew.rack(kit, at: CFrame, now, done: (animal, stripe) -> ())`: five coats on hooks in the workshop; you put one on.
-- `Bus/Inside.new(parent) -> inside`: `lamp(n, k)`, `curtain(n, k)`, `mug(n, k)`, `lever(k)`, `switch(on)`, `fire(k)`, `lid(k, n)`, `benches(open: { number })`, `blankets(n)`, `part(id, on)`, `step(dt)`. Five real lights as now, one for each row, as bright as its two lamps.
+- `Bus/Inside.new(parent) -> inside`: `lamp(n, k)`, `curtain(n, k)`, `mug(n, k)`, `lever(k)`, `switch(on)`, `fire(k)`, `lid(k, n)`, `benches(open: { number })`, `blankets(n)`, `fuel(k)` (B: needle and red lamp, readable from the aisle), `gone(what, n?, on)` (B: the clean patch where something was), `part(id, on)`, `step(dt)`. Five real lights as now, one for each row, as bright as its two lamps.
 - `Bus/Mirror`: `show(models)`, `eye(at: Vector3, seconds)`: a green glow on the seat and wall around it, bigger than a head; `paw(at, stripe)`; `pick(screen: Vector2) -> Vector3?`: which seat somebody tapped in the glass. Everybody has the same mirror; only the driver is ever told where an eye is.
 - **Stand-in:** a yellow block with a coloured stripe; no paws; the plain bus.
 - **Proof:** `scripts/demo.sh Crew`: five animals side by side, walking, carrying each item, sawing, on the rope; two passing in the aisle seen by a third; the mirror at 844 x 390 with an eye in each of ten rows and sides, told apart by somebody who has not seen it.
@@ -275,6 +312,7 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
 ### 4 PLACES
 - `Places.new(kit, stop, plan) -> place`: `model`, `arrived()`, `greet(kids: { kid })` (door opens, family waves), `twins(on)`, `leaving()`, `step(dt)`, `destroy()`. Built for `stop.level`: front door, window or roof hatch, with ledge. `Places.load(list: { Stop })`.
 - `Places.workshop(kit) -> shop`: `model`, `gate(k)`, `parts(list)`, `sheet(id)`, `outline(id?)`, `carry(id, by)`, `bolt(id, k)`, `crane(id?)`, `roads(easy, pay)`, `lou`: his figure. The hall of today's depot is the start. Gates and arch at least 28 wide and 26 high.
+- **Petrol station (B):** a lit roof over `PETROL`, one pump, a little toilet house with a door that opens, a bench. The same place dry, on a jetty, and in a bubble of air. Its sign is by SIGNS.
 - House colour and mark from Town on the door, 2 studs wide, seen from the wheel.
 - Not yours: cards, price tags (SIGNS), the kids who wait (glue puts them on the card spots).
 - **Stand-in:** a flat piece of ground, a wall with a door in the home's colour.
@@ -301,12 +339,12 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
 - `Words.get(id, words?) -> string`: made from `copy.md` by `scripts/words.py`, never typed by hand. Run it again whenever copy.md changes; `check.sh` fails when they differ.
 - `Signs.new(kit) -> s`: `card(card) -> Model` (1.6 x 1, photo of the kid, colour, mark; `alive` waves), `read(card?)` large while you look at it, `route(plan, state)` on the strip: houses with colour and mark, one dot for each kid that is filled when it is home, the cloud; `want(figure, want?)` at 5.5 studs above the floor; `bubble(line, by, words)`; `radio(line)`; `paw(at, stripe)`, `doubt(figure, on)`; `price(item, at)`; `log(pages)`; `caught(left, need, done)`; `ticket(data, done)`; `over(data, done)`; `title(done)`, `stages(reached, done)`; `step(dt)`.
 - The badge for what you can do now exists (`Ui/Badge`); `kit.use` leads to it.
-- There are **no umbrellas**: what you can lose is seen as lamps and on the route strip.
+- There are **no umbrellas**: what you can lose is seen as buttons on the coats (CREW) and on the route strip.
 - **Stand-in:** white paper with the letters of the id.
 - **Proof:** `scripts/demo.sh Ui`: every piece at 1600 x 900 and 844 x 390; a card and a wish read from 8 and 20 studs; ticket with 0, 1 and 4 photographs.
 
 ## Where transitions and sound come in later
-Say when something big happens with `kit.moment(name, data)`. It gives back for how many seconds the camera is busy: wait that long before the next thing starts, but never wait for input. Now it gives 0. Names: `title` `enter` `coat` `wheel` `leave` `arrive` `out` `in` `rope` `plop` `boat` `dive` `rise` `wave` `bridge` `caught` `free` `rescue` `home` `lamps` `workshop` `bolt` `ticket` `over` `again` `stage`.
+Say when something big happens with `kit.moment(name, data)`. It gives back for how many seconds the camera is busy: wait that long before the next thing starts, but never wait for input. Now it gives 0. Names: `title` `enter` `coat` `wheel` `leave` `arrive` `out` `in` `rope` `plop` `boat` `dive` `rise` `wave` `bridge` `caught` `free` `rescue` `home` `curl` `getup` `petrol` `workshop` `bolt` `ticket` `over` `again` `stage`.
 Sounds: `kit.sound("<part>_<what>", at?)` at the moment it should be heard, also when nobody has recorded it. List your names with one line each in your `docs/decisions-<part>.md`. Do not search for recordings.
 
 ## Limits
