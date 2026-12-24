@@ -7,6 +7,7 @@ the edge of your hood. They hang from the camera, small and near, so that no ben
   Paws.item(item?)  Paws.work(job?)  Paws.wheel(steer, slow)  Paws.arms(on)  Paws.courage(k, top)  Paws.curl(on)
   Paws.sticky(seconds)  Paws.point()  Paws.step(camera, dt) ]]
 local client = script.Parent.Parent
+local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
 local Art = require(client.Bus.Inside.Art)
 local Paint = require(client.Road.Kit.Paint)
 local Animals = require(script.Parent.Animals)
@@ -420,7 +421,10 @@ function Paws.step(camera: Camera, dt: number)
 	local state = kit and kit.state()
 	local driving = state ~= nil and state.driver == kit.me.UserId and not me.round
 	local wheel = kit and kit.bus and kit.bus.inside and kit.bus.inside.wheel
-	me.drive += ((if driving and wheel then 1 else 0) - me.drive) * (1 - exp(-dt * 8))
+	-- only once I sit there: on the way to the seat the sleeves would lie across the cab with nobody in them
+	local seat = BusPlan.DRIVER.Position
+	local sits = v3(cam.X - seat.X, 0, cam.Z - seat.Z).Magnitude < 1.9
+	me.drive += ((if driving and wheel and sits then 1 else 0) - me.drive) * (1 - exp(-dt * (if sits then 8 else 30)))
 	local shake = if me.k < 40 then 0.012 * (1 - me.k / 60) else 0
 	-- out at the wheel everything is where it really is
 	local g = NEAR + (1 - NEAR) * me.drive
