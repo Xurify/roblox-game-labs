@@ -36,18 +36,34 @@ Everything inside `src/client/Look/`. The rules never look at a part, a colour o
 
 | Module | What the rest needs from it |
 |---|---|
-| `World` | `World.new(season)`, `World.Origin`, `:at(x, z, height)`, `.props[id]`, `:paint(season)`, `:reset(things, moved, season)`, `:wake(id)`, `:step(dt)`, `:print`, `:breath`, `:front(0..1)` opens the front wall, `:merge(from, 0..1)` lets the other season flow through the house |
-| `World`, for the double picture | `World.set(cell, parent, origin, x0, x1)`: 17 studs of one room, open at the front, with its furniture. Also for the four stairs (about one round in forty). `World.foot(...)` where a thing stands |
-| `Things` | `Things.build(def, parent, foot, season)` gives a prop: `.model`, `.kind`, `.on`, `.light`, `.flame`, `set(on, instant?)`, `pulse()`, `place(CFrame)`, `step(dt)` true while it moves, `shed(family)` leaves or snow fall off, `season(1 or 2)`, `middle()`. One builder for each model name. `Things.isPulse(kind)` |
-| `Folk` | `Folk.new(name, family, parent)`: `place(feet, yaw, speed, dt)` every frame, `light(on)`, `jump()`, `fade(0..1)`, `destroy()`, `.pos`, `.lantern`. The end hangs the name on `rig.groups.body.parts[1].part` |
+| `World` | `World.new(season)` yields while it draws, `World.loaded` 0 to 1, `World.took` seconds; `World.Origin`, `:at(x, z, height)`, `.props[id]`, `:paint(season)`, `:reset(things, moved, season)`, `:wake(id)`, `:step(dt)`, `:print`, `:breath`, `:front(0..1)` swings both halves of the front on hinges, `:door(0..1 or nil)` front door, nil = opens by itself for a camera within 8 studs, `:merge(from, 0..1)` lets the other season flow through the house |
+| `World`, for the double picture | `World.set(cell, parent, origin, x0, x1)`: 17 studs of one room, open at the front, with its furniture; fills itself in about half a second. Also for the four stairs. `World.foot(...)` where a thing stands |
+| `Things` | `Things.build(def, parent, foot, season)` gives a prop: `.model`, `.kind`, `.on`, `.light`, `.flame`, `set(on, instant?)`, `pulse()`, `place(CFrame)`, `step(dt)` true while it moves, `shed(family)` it jumps and leaves or snow fly off, `season(1 or 2)`, `middle()`. `Things.isPulse(kind)` |
+| `Folk` | `Folk.new(name, family, parent)` never yields: `place(feet, yaw, speed, dt)` every frame, `light(on)`, `jump()`, `fade(0..1)`, `look(yaw, pitch)` turns the head (`look()` = free again), `wave(on)`, `destroy()`, `.pos`, `.lantern`. The end hangs the name on `rig.groups.body.parts[1].part` |
 | `Lantern` | `Lantern.new(season, parent, mine?)`: `place`, `on`, `fall(floor height, done)`, `destroy`, `.cf`, `.lit` |
-| `Season` | `set`, `merge`, `fright(0..1)`, `dark(on)` |
+| `Season` | `set`, `merge`, `fright(0..1)` (also makes the lamps swing and dust fall), `dark(on)`, `eye(house studs)` narrow focus from the garden |
 | `Paint` | colours. The rest uses `Gold`, `Ink`, `White` |
 | `Make` | `Stage` uses `Make.part` |
 
+How it is drawn, from the paint to the picture:
+
+| Module | What |
+|---|---|
+| `Look/Skins` | 18 surfaces painted in code (wood, wallpaper, tiles ...). See them without Studio: `lune run scripts/skins <folder>`, `python scripts/skins.py <folder>` |
+| `Kit/Mesh`, `Look/Shape` | shapes. `pens("wood")` gives one mesh for each kind of surface; `Shape.keep` draws once and copies |
+| `Look/Rooms`, `Decor` | walls, floors, windows, stairs; furniture and what hangs about. `Rooms.warp` bends everything that is fixed to the house |
+| `Look/Models` | every thing you can use |
+| `Look/Outside` | front, roofs, garden, hills, sky. Whatever belongs to a season is a `Change`, `World:turn` moves them |
+| `Look/Doll`, `Folk` | how people look, how they move |
+| `Look/Fall` | leaves and snow in the air, and what flies off a thing |
+
+- **Colour of a surface:** a full colour picture in a SurfaceAppearance hides the colours of the mesh. Grey surfaces are therefore a dark see-through wash over them (`TINT` in `Skins`). Measured in the test window.
+- **Glowing parts** come out much brighter than their colour: use `seen(hex)` in `Outside`.
+- **One picture of a place:** `SPOTS="hall1 hall1w both" bash games/the-other-family/lab/look.sh <name>`, places are listed in `lab/look`, `w` at the end = winter.
+
 - **More decoration:** free, as long as it is flat on a wall, on the ceiling or on a table. Whatever stands on the floor goes into `House.furniture`, then people walk round it.
 - **Front of the rooms (small z):** keep it low or empty. At the end the front opens and tall things there show their backs.
-- **`World:front` only fades BaseParts that lie directly in the folder `Front`.** Models, decals and lights in the front wall need a line there.
+- **Everything directly in the folder `Front` swings with the front**, in two halves: `world.leaves`. Hang new things for the front in there with `pens(x, y)` in `Outside.front`.
 - **The end picture is made of the same house**, seen from 84 studs in front of it: roof, garden and all seven rooms at once.
 
 ### Do not break
@@ -86,7 +102,6 @@ All of `Hud`, `Ui`, `End`, `Stage` and the title. What comes in:
 - After changing a rule, simulate about 200 rounds before you believe it; and compare old and new on the same seeds. A change that looked good on 180 rounds was nothing on 300.
 
 ## Not good yet
-- The whole house is plain blocks. People are block dolls. The lantern in your hand is a plain box.
 - Nobody has listened to the 30 new sounds in `docs/sounds.md`.
 - In half of the rounds there is a stretch of about 110 seconds or more in which nobody frightens you properly (weak ones and signs keep coming).
 - "All of them outside at once" is built and tested, but it never happened in simulated rounds.

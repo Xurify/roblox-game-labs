@@ -356,11 +356,11 @@ local JOBS: { [string]: () -> SurfaceAppearance? } = {
 				local edge = step(0, 0.14, min(seam, joint))
 				-- two nails at each joint
 				local nail = 1
-				for _, nx in { 0.25, 0.75 } do
-					for _, ny in { 0.02, 0.48, 0.52, 0.98 } do
-						local dx, dy = f - nx, (along - ny) * 8
-						nail = min(nail, step(0.03, 0.045, sqrt(dx * dx + dy * dy)))
-					end
+				local dx = min(abs(f - 0.25), abs(f - 0.75))
+				if dx < 0.05 then
+					local dy = min(min(abs(along - 0.02), abs(along - 0.48)), min(abs(along - 0.52), abs(along - 0.98)))
+						* 8
+					nail = step(0.03, 0.045, sqrt(dx * dx + dy * dy))
 				end
 				local k = r * (0.74 + 0.36 * tone) * (0.25 + 0.75 * gap) * (0.9 + 0.1 * edge) * (0.4 + 0.6 * nail)
 				local warm = (tone - 0.5) * 0.1

@@ -49,6 +49,8 @@ return function(Lab)
 	end
 	Lab.log("TITLE after", math.floor((os.clock() - t) * 10) / 10)
 	local Shape = require(client.Look.Shape)
+	local took = require(client.Look.World).took
+	Lab.log("seconds: skins", took.skins, "house", took.house)
 	Lab.log("meshes", Shape.count.parts, "triangles", Shape.count.faces)
 	task.wait(1.5)
 	local now = nil

@@ -34,3 +34,12 @@
 | Three short lines when a fright was weak ("Too soon. Let it be quiet first.") | Without a reason the number is luck | Guess |
 | 4:30 a round | Five minutes in the plan; the last half minute was more of the same | Guess |
 | Recorded sounds, partly from our horror game | House rule. The new ones are picked by name and waveform, nobody listened | docs/sounds.md |
+| Everything is drawn in code as soft, bent shapes with painted surfaces, no plain blocks | The house has to look like one old toy, not like a building kit | look.md. Seen in our own pictures |
+| The front swings open in two halves instead of fading | It is a doll's house; you understand it at once | look.md |
+| Low sun from the side in autumn, cold light from the other side in the snow, seen as veils of light at the windows | You know which side you are on without a text | look.md, the angle is a guess |
+| Each room has one light and one dark side; your lantern reaches less far than before | Fear needs corners | Guess |
+| A thing the others touch jumps, and leaves or snow lie round it for six seconds | You find the place also when you look a moment too late | Guess |
+| In a fright lamps swing, flames duck and dust falls from the beams | The whole room is frightened with you | look.md |
+| People are dolls with large heads, slow and heavy, and blink | Family, not enemies; mild for children from 9 | look.md, the size of the heads is a guess |
+| The front door opens by itself | One key less; nothing in the rules hangs on it | Guess |
+| Thirteen more pieces of furniture stand in the way (counter, barrel, armchair ...) | Empty rooms look like a test | Measured by us, 200 rounds among bots: 99 to 101 wins, 34.8 strong frights a round, as before |

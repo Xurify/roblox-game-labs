@@ -374,7 +374,7 @@ Models.stove = {
 		pipe(m, { V(-1.8, 4.3, -0.3), V(-2.15, 4.55, -0.3), V(-2.2, 4.85, -0.3) }, 0.1, 8, COPPER, 4)
 		pipe(m, { V(-1.75, 4.6, -0.3), V(-1.6, 5.4, -0.3), V(-0.8, 5.4, -0.3), V(-0.65, 4.6, -0.3) }, 0.05, 7, DARK, 5)
 	end,
-	flames = { { at = V(-1.15, 1.95, -1.42), size = 1.9, range = 24, bright = 1.5 } },
+	flames = { { at = V(-1.15, 1.95, -1.42), size = 1.9, range = 22, bright = 0.8 } },
 }
 Models.hearth = {
 	draw = function(g: Group)

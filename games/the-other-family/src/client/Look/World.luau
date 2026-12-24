@@ -31,11 +31,13 @@ local Things = require(script.Parent.Things)
 
 local World = {}
 World.__index = World
+World.took = {} :: { [string]: number } -- seconds, for whoever wants to make it faster
 World.loaded = 0 -- 0 to 1 while the house is being made
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local ORIGIN = V(-43, 2, 0)
 local TALL = House.Tall
+local SHADOWS = if game:GetService("UserInputService").TouchEnabled then 1 else 3 -- lamps that throw shadows
 local WIDE = 2.05 -- how far the two halves of the front swing, radians
 
 -- half of the front wall with all that hangs on it
@@ -127,10 +129,12 @@ end
 type Shell = { leaves: { Leaf }, doors: { Door }, changes: { Outside.Change } }
 function World.shell(folder: Instance, open: Instance, garden: Instance): Shell
 	local shell: Shell = { leaves = {}, doors = {}, changes = {} }
+	local began = os.clock()
 	Mesh.pace = 0.03 -- behind the loading picture there is nothing to keep smooth
 	Skins.load(Skins.names, function()
 		World.loaded += 0.35 / #Skins.names
 	end)
+	World.took.skins = os.clock() - began
 	Lantern.load()
 	Fall.load()
 	task.spawn(Shape.keep, "sole", sole, nil)
@@ -229,6 +233,7 @@ function World.shell(folder: Instance, open: Instance, garden: Instance): Shell
 	while left > 0 do
 		task.wait()
 	end
+	World.took.house = os.clock() - began
 	for _, c in frosty do
 		table.insert(shell.changes, c)
 	end
@@ -542,7 +547,7 @@ function World.lamps(self: World, dt: number)
 			return a.d < b.d
 		end)
 		for i, n in near do
-			local on = i <= 3 and n.d < 40
+			local on = i <= SHADOWS and n.d < 40
 			if n.light.Shadows ~= on then
 				n.light.Shadows = on
 			end
