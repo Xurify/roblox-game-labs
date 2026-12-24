@@ -314,6 +314,7 @@ local function brave()
 	for _, m in state.crew do
 		if m.user == me.UserId then
 			plainCall(D.crew.paws, "courage", m.courage, m.top)
+			plainCall(D.crew.paws, "hat", m.hat == true)
 			if m.curled ~= wasCurled then
 				wasCurled = m.curled
 				Hands.curled = m.curled
@@ -1981,8 +1982,13 @@ function hear.part(d)
 		end
 	end
 end
-function hear.no(_)
-	D.kit.sound("no")
+function hear.no(d)
+	local kind = type(d) == "table" and type(d.job) == "string" and string.match(d.job, "^%a+") or nil
+	if kind == "work" then
+		Hands.refused(kind) -- the key is still down: it begins as soon as you are close enough
+	else
+		D.kit.sound("no")
+	end
 end
 function hear.moment() end
 
@@ -2038,6 +2044,7 @@ local function offers(): { [string]: any }
 			anywhere = opt.anywhere,
 			rim = opt.rim,
 			alt = opt.alt,
+			goes = if kind == "work" then kind else nil,
 			act = opt.act or function()
 				ask("use", job)
 			end,

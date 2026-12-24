@@ -42,6 +42,7 @@ export type Spec = {
 	ok: (() -> boolean)?,
 	rim: (Instance | () -> Instance?)?,
 	near: number?, -- counts as so much closer to where you look: what matters more wins
+	goes: string?, -- a kind of work that goes on by itself as long as the key stays down, also when the tool or the handle changes
 	anywhere: boolean?, -- needs no place (drink, sing): only when there is nothing else in front of you
 }
 export type Usable = { on: (boolean) -> (), move: (Vector3) -> (), remove: () -> () }
@@ -54,6 +55,7 @@ local player = Players.LocalPlayer
 local controls: any = nil
 local free, held, gone = false, false, false
 local holding: Entry? = nil
+local down: string? = nil -- the kind of work the key went down for, or "" for anything else
 
 local function letGo()
 	local e = holding
@@ -191,6 +193,12 @@ function Hands.use()
 		end
 	end
 end
+-- the server did not take it (still too far away): try again while the key stays down
+function Hands.refused(goes: string)
+	if holding and holding.spec.goes == goes then
+		holding, lastUse = nil, os.clock()
+	end
+end
 function Hands.second()
 	local e = Hands.target
 	if free and not gone and not Hands.driving and e and e.spec.alt then
@@ -198,8 +206,15 @@ function Hands.second()
 		e.spec.alt.act()
 	end
 end
-actions.use.Pressed:Connect(Hands.use)
-actions.use.Released:Connect(letGo)
+actions.use.Pressed:Connect(function()
+	local e = Hands.target
+	down = e and e.spec.goes or ""
+	Hands.use()
+end)
+actions.use.Released:Connect(function()
+	down = nil
+	letGo()
+end)
 actions.alt.Pressed:Connect(Hands.second)
 actions.horn.Pressed:Connect(function()
 	if free and Hands.driving then
@@ -411,6 +426,11 @@ function Hands.step(dt: number)
 	Hands.target = best
 	if holding and holding ~= best then
 		letGo()
+	end
+	local goes = best and best.spec.goes
+	if goes and not holding and down and (down == "" or down == goes) and os.clock() - lastUse > 0.35 then
+		down = goes
+		Hands.use()
 	end
 end
 

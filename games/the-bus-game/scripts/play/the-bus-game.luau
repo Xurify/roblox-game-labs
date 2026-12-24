@@ -38,6 +38,18 @@ return function(Lab)
 		if what == "ticket" then
 			trips += 1
 		end
+		-- the boss has no job for me, so nobody looks at him: one look for the picture
+		if what == "boss" and d.step == "check" and typeof(d.to) == "Vector3" then
+			task.delay(1.5, function()
+				local till = os.clock() + 0.7
+				while os.clock() < till do
+					local cam = workspace.CurrentCamera
+					cam.CFrame = CFrame.lookAt(cam.CFrame.Position, d.to + Vector3.new(0, 3.5, 0))
+					task.wait()
+				end
+				Lab.shot("boss" .. tostring(d.what))
+			end)
+		end
 		Lab.log("BEAT", string.format("%.1f", os.clock() - began), what, table.concat(s, " "))
 	end)
 	while not Lab.player:GetAttribute("Ready") do

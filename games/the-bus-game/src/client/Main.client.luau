@@ -91,6 +91,12 @@ world.Name = "World"
 world.Parent = workspace
 local Folk = pick("Folk", nil, planned)
 local Crew = pick("Crew")
+do -- foam, box and hat seen from inside your own head, until the real paws have them
+	local more = plain:FindFirstChild("Paws")
+	if more then
+		(require :: any)(more).fill(Crew.paws)
+	end
+end
 local Places = pick("Places")
 local Road = pick("Road", nil, function(m)
 	return m.at ~= nil
