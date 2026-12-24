@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Make = require(script.Parent.Make)
 local Things = require(script.Parent.Things)
+local Wood = require(script.Parent.Wood)
 local Person = require(script.Parent.Parent.Person)
 local Doll = require(script.Parent.Parent.Doll)
 
@@ -34,7 +35,8 @@ local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local pi, rgb, Mat = math.pi, Color3.fromRGB, Enum.Material
 local WHITE = Color3.new(1, 1, 1)
 local GOLD, WARM, RED = rgb(255, 201, 74), rgb(255, 215, 138), rgb(255, 62, 40)
-local BOARD, TRIM, ROOF = rgb(84, 104, 158), rgb(206, 214, 232), rgb(58, 56, 92)
+local BOARD, TRIM, ROOF = rgb(84, 104, 158), rgb(156, 166, 196), rgb(58, 56, 92)
+local FRAME = rgb(128, 138, 172)
 local LOW = -1.6 -- the garden lies this much under the porch
 local WIDE = math.rad(158) -- open means flat against the wall, out of everybody's way
 
@@ -151,6 +153,7 @@ export type Front = typeof(setmetatable(
 		shake: number,
 		leaf: Model,
 		hinge: CFrame,
+		sill: CFrame, -- the same corner on the doorstep
 		hand: number,
 		block: BasePart,
 		glass: { BasePart },
@@ -195,14 +198,14 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 	slab(2.3, W / 2, LOW, 7.8)
 	slab(-W / 2, W / 2, 7.8, H3)
 	local body =
-		part(into, v3(W, H3 - 12.6, 16), base * cf(0, (H3 + 12.6) / 2, 8.2), BOARD:Lerp(Color3.new(), 0.3), Mat.Wood)
+		part(into, v3(W, H3 - 12.9, 16), base * cf(0, (H3 + 12.6) / 2, 8.2), BOARD:Lerp(Color3.new(), 0.3), Mat.Wood)
 	body.CastShadow = false
 	-- clapboards, laid by hand
 	for i = 0, 18 do
 		local y = LOW + 0.8 + i * 1.5
 		local tilt = ((i * 37) % 7 - 3) * 0.0006
 		for s = -1, 1, 2 do
-			local x0 = if y < 8.4 then 2.4 else 0
+			local x0 = if y < 8.4 then 2.6 else 0
 			part(
 				into,
 				v3(W / 2 - x0, 0.14, 0.2),
@@ -213,7 +216,7 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 		end
 	end
 	for s = -1, 1, 2 do
-		part(into, v3(1.1, H3 - LOW, 0.9), base * cf(s * W / 2, (H3 + LOW) / 2, -0.4), TRIM, Mat.Wood)
+		part(into, v3(1.1, H3 - LOW - 0.2, 0.9), base * cf(s * W / 2, (H3 + LOW) / 2, -0.4), TRIM, Mat.Wood)
 	end
 	for _, y in { 9.6, 18.4, H3 } do
 		part(into, v3(W + 1.4, 0.5, 0.9), base * cf(0, y, -0.6), TRIM, Mat.Wood)
@@ -225,7 +228,7 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 	for s = -1, 1, 2 do
 		part(
 			into,
-			v3(29.4, 0.7, 20),
+			v3(29.4, 0.7, 20 + s * 0.05),
 			base * cf(s * 12.4, H3 + 7.4, 8) * ang(0, 0, -s * math.atan2(15, 24)),
 			ROOF,
 			Mat.WoodPlanks
@@ -246,12 +249,18 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 						BOARD:Lerp(Color3.new(), 0.12),
 						Mat.Wood
 					)
-					part(into, v3(wide, 0.5, 0.9), base * cf(mid, 12.2, -0.5), TRIM, Mat.Wood)
-					part(into, v3(wide, 0.5, 9), base * cf(mid, 13.6, 3.4) * ang(-0.35, 0, 0), ROOF, Mat.WoodPlanks)
+					part(into, v3(wide - 0.04, 0.5, 0.92), base * cf(mid, 12.2, -0.5), TRIM, Mat.Wood)
+					part(
+						into,
+						v3(wide - 0.08, 0.5, 9),
+						base * cf(mid, 13.6, 3.4) * ang(-0.35, 0, 0),
+						ROOF,
+						Mat.WoodPlanks
+					)
 					for i = 0, 7 do
 						part(
 							into,
-							v3(wide, 0.14, 0.2),
+							v3(wide - 0.04, 0.14, 0.2),
 							base * cf(mid, LOW + 0.8 + i * 1.7, -0.6),
 							BOARD:Lerp(WHITE, 0.1),
 							Mat.Wood
@@ -286,8 +295,8 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 		end
 		part(into, v3(4.6, 0.45, 0.7), at * cf(0, 2.6, -0.16), TRIM, Mat.Wood)
 		part(into, v3(4.8, 0.35, 1), at * cf(0, -2.55, -0.3), TRIM, Mat.Wood)
-		part(into, v3(0.16, 4.8, 0.24), at * cf(0, 0, -0.04), TRIM, Mat.Wood)
-		part(into, v3(3.4, 0.16, 0.24), at * cf(0, 0.5, -0.04), TRIM, Mat.Wood)
+		part(into, v3(0.16, 4.8, 0.2), at * cf(0, 0, -0.05), TRIM, Mat.Wood)
+		part(into, v3(3.4, 0.16, 0.16), at * cf(0, 0.5, -0.05), TRIM, Mat.Wood)
 		Make.pace()
 	end
 	for row = 0, 2 do
@@ -352,7 +361,7 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 	end
 	for s = -1, 1, 2 do
 		part(into, v3(0.7, 9.6, 0.7), base * cf(s * 8.4, 4.8, -10.8), TRIM, Mat.Wood, true)
-		part(into, v3(1.1, 0.5, 1.1), base * cf(s * 8.4, 0.25, -10.8), TRIM, Mat.Wood)
+		part(into, v3(1.1, 0.5, 1.1), base * cf(s * 8.4, 0.27, -10.8), TRIM, Mat.Wood)
 		-- railing beside the steps
 		part(into, v3(4.6, 0.3, 0.4), base * cf(s * 6, 3, -10.9), TRIM, Mat.Wood)
 		part(into, v3(0.4, 0.3, 10), base * cf(s * 8.6, 3, -5.8), TRIM, Mat.Wood)
@@ -370,17 +379,21 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 	part(into, v3(20, 0.5, 13), base * cf(0, 9.9, -6) * ang(0.09, 0, 0), ROOF, Mat.WoodPlanks)
 	part(into, v3(20.4, 0.7, 0.5), base * cf(0, 9.35, -12.2), TRIM, Mat.Wood)
 	-- ------------------------------------------------ the door
+	-- the same casing as inside, thicker. Its lining hides the edge of the wall: that edge and the old posts lay in one
+	-- plane and flickered
+	Wood.casing(into, base * cf(0, 0, -0.55), 2.2, 7.7, FRAME, { deep = 0.55, bold = 2, sill = false })
 	for s = -1, 1, 2 do
-		part(into, v3(0.8, 8.2, 0.7), base * cf(s * 2.7, 4.1, -0.5), TRIM, Mat.Wood)
+		part(into, v3(0.2, 7.8 - LOW, 0.4), base * cf(s * 2.26, (7.8 + LOW) / 2, -0.28), FRAME, Mat.Wood)
 	end
-	part(into, v3(7, 0.8, 0.9), base * cf(0, 8.4, -0.6), TRIM, Mat.Wood)
 	local step = part(into, v3(4.6, 0.16, 1.6), base * cf(0, 0.02, -0.5), GOLD, Mat.Wood)
 	step.Color = rgb(206, 158, 82)
 	local leaf = Instance.new("Model")
 	leaf.Name = "FrontDoor"
 	local DW, DH = 4.3, 7.6
 	local hand = if (o.turn or 1) < 0 then -1 else 1 -- the hinge is on the far side of the way in
-	local hinge = base * cf(-hand * DW / 2, 0, 0.1)
+	local sill = base * cf(-hand * DW / 2, 0, 0.1)
+	-- hung on the inside of the frame, so that it swings clear of it
+	local hinge = base * cf(-hand * DW / 2, 0, 0.76)
 	local paint = rgb(214, 158, 56)
 	local sheet = part(leaf, v3(DW, DH, 0.36), hinge * cf(hand * DW / 2, DH / 2 + 0.06, 0), paint, Mat.Wood)
 	leaf.PrimaryPart = sheet
@@ -607,6 +620,7 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 		shake = 0,
 		leaf = leaf,
 		hinge = hinge,
+		sill = sill,
 		hand = hand,
 		block = block,
 		glass = glass,
@@ -760,7 +774,7 @@ function Front.step(self: Front, now: number, dt: number, me: Vector3?)
 	local goal = if self.open then WIDE else 0
 	local inWay = false
 	if me then
-		local p = self.hinge:PointToObjectSpace(me)
+		local p = self.sill:PointToObjectSpace(me)
 		-- on the doorstep itself. Nearer than anybody can get to the shut door, so leaning on it never opens it.
 		-- The server lets exactly these people finish their step (Group.follow), nobody else
 		inWay = math.abs(p.Z) < 0.9 and math.abs(p.X - self.hand * 2.15) < 2.9 and math.abs(p.Y) < 10

@@ -1118,7 +1118,7 @@ function World.step(self: World, now: number, dt: number)
 	-- the seconds on the shut door, seen from inside
 	local inside = me ~= nil and me.Z > 0
 	self.doorTag:show(
-		cf(self.origin + v3(self.plan.start.x, 5.9, 0.62)) * ang(0, math.pi, 0),
+		cf(self.origin + v3(self.plan.start.x, 5.9, 1.02)) * ang(0, math.pi, 0),
 		if inside and not self.staged and self.front.angle < 0.05 and soon < 60 then soon else nil
 	)
 	self.loot:step(now)

@@ -43,7 +43,7 @@ end
 local files = fs.readDir("tests")
 table.sort(files)
 for _, file in files do
-	local big = file == "endless.spec.luau" or file == "fair.spec.luau"
+	local big = file == "endless.spec.luau" or file == "fair.spec.luau" or file == "planes.spec.luau"
 	if string.match(file, "%.spec%.luau$") and (ctx.part == nil or (ctx.part > 0) == big) then
 		t.current = file
 		local path = "./" .. string.gsub(file, "%.luau$", "")
