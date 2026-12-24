@@ -1,14 +1,14 @@
 # Decisions: trouble, dangers and storm
 
-"Measured by us" means: seen in a picture or a log line of the hidden test Studio on 2026-12-24, at about 7 to 15 frames a second. Nobody has played it yet, no sound of this part exists yet, and the frame rate was not measured.
+A whole first trip (tree, storm wave with bridge, back to the workshop) was played by the test player on 2026-12-24 with exit code 0 and no script error. "Measured by us" means: seen in a picture or a log line of the hidden test Studio on 2026-12-24, at about 7 to 15 frames a second. Nobody has played it yet, no sound of this part exists yet, and the frame rate was not measured.
 
 ## How it works
 
 | What | Why | How sure | Against it |
 |---|---|---|---|
 | My things ask the road for their own place (`road:at`) every frame, the models handed to Ride are empty | Ride rolls what it gets by its own rule, and that rule is off by one bus door with the real road (see the end) | see the last section | two parts know how a place rolls |
-| Trouble is built around the standing bus: the tree or the mud starts at the spot where the hands work (0, -37) | Whoever gets out finds the handle in the thing itself | measured by us for mud in a real trip, for the tree only in the demo | |
-| Two trestles with taking-turns lanterns in front of every trouble | From the wheel mud was not to be seen at all | seen in the demo | |
+| Trouble is built around the standing bus: the tree or the mud starts at the spot where the hands work (0, -37) | Whoever gets out finds the handle in the thing itself | measured by us in two real trips | |
+| Two trestles with lanterns that take turns, in front of every trouble | From the wheel mud was not to be seen at all | seen in a trip | |
 | Everything is carved while the bus is in the workshop or on its first leg, in the one queue of `Kit/Mesh` | No stall when the danger comes | guess, stalls were not counted | a player who drives off at once may see a trouble grow |
 
 ## Trouble
@@ -31,11 +31,13 @@ Hitchhiker and Tapper take the figures of `Folk`. The machine's own flames burn 
 | What | Why | How sure | Against it |
 |---|---|---|---|
 | Six pieces of cloud wall, 90 studs behind plus 7 for each second of lead | You look back and know how you stand, without a number | measured by us in pictures at 75, 25 and 5 s | |
-| The wall is one skin with heaps on heaps | The first one was made of balls and looked like boulders | measured by us, before and after | 13,700 triangles a piece, 82,000 in all, in six draw calls |
+| Two walls: towers of round heaps from far away, one dark skin with heaps on heaps from near. They change places between 21 and 13 s of lead | Three tries. Balls with a rough surface looked like boulders. The skin looked like a cliff from far away, and like the inside of a storm from near. Round heaps with smooth light looked like toys from near, and like evening clouds from far away | measured by us in pictures, one after the other | 13,000 triangles a piece, six pieces shown at a time |
+| Toward its two ends the storm front gets lower and stays behind | At the side windows one saw where the rain was cut off | seen in a trip, the repair not looked at from the side | |
+| The code of the storm takes 0.13 to 0.39 ms a frame, worst 4.4 | The budget is 0.5 | measured by us in the demo at 15 frames a second, code only, not the drawing | the slow frames while things are carved are longer |
 | In the wave the front stays open | The strip of evening ahead is where everybody wants to go, and it shows the bridge | design | less dark than a closed sky |
 | Caught: the same six pieces close to a ring that turns | No new things in memory at the worst moment | seen in the demo, not in a trip | |
 | Once in every catch a face looks out of the cloud for three quarters of a second | One player sees it, the others do not believe it | design | nobody may notice |
-| Kids at the kerb stand on an island of lamp light | You must see them early enough to steer | seen in the demo | |
+| Kids at the kerb stand on an island of lamp light | You must see them early enough to steer | seen in a trip | |
 | The bridge: no rain, no wind, drops from the beams, behind it evening | Silence is the reward | measured by us in pictures | |
 | Lightning when a lamp in the bus goes out, otherwise every 5 to 9 s, never two at once | A flash means something | guess | flashes: at most 2 in a row, 0.13 s apart |
 
