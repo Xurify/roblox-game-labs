@@ -284,12 +284,12 @@ function Start.stages(reached: number, done: (number?) -> ())
 			Set.text(
 				body_,
 				a or "",
-				if phone then 34 else 21,
+				if phone then 40 else 21,
 				Look.CORAL,
 				108,
-				if phone then 282 else 288,
+				if phone then 276 else 288,
 				150,
-				if phone then 36 else 24,
+				if phone then 48 else 24,
 				{ font = Look.CALM, z = 3 }
 			)
 			Set.text(

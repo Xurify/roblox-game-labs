@@ -84,7 +84,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 	open = d
 	local f = d.frame
 	-- one calm dark panel, and on it only the photographs and the colours
-	local back = Set.frame(f, "Back", 1100, 690, 530, 385, 0)
+	local back = Set.frame(f, "Back", if phone then 1030 else 1100, 690, 530, if phone then 372 else 385, 0)
 	back.BackgroundColor3 = Color3.fromHex("2B1D22")
 	back.BackgroundTransparency = 0.12
 	Instance.new("UICorner", back).CornerRadius = UDim.new(0, 26)
@@ -178,7 +178,16 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			end
 		end, Set.frame(f, "None", 2, 2, 0, 0))
 	end
-	local b = Desk.plate(f, Words.get("ui_crew_confirm"), 530, 640, 340, if phone then 112 else 100, finish, "E")
+	local b = Desk.plate(
+		f,
+		Words.get("ui_crew_confirm"),
+		530,
+		if phone then 618 else 640,
+		340,
+		if phone then 108 else 100,
+		finish,
+		"E"
+	)
 	Desk.first(b)
 end
 

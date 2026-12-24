@@ -78,7 +78,7 @@ function Board.load(values: { [string]: number })
 end
 
 -- On a phone the upright clipboard would leave letters of 12 pixels: there it is a wide sheet with fewer, larger rows
-local WIDE = { w = 1040, h = 480 }
+local WIDE = { w = 1120, h = 480 }
 local phone = false
 local function letters(): number
 	return if phone then 33 else 27
@@ -87,7 +87,7 @@ end
 -- a brass knob on a rail
 local function rail(f: Frame, y: number, name: string, word: string)
 	Set.text(f, word, letters(), Look.INK, 72 + 112, y, 224, 42, { font = Look.CALM, left = true })
-	local x0, wide = 304, 212
+	local x0, wide = if phone then 322 else 304, 212
 	Set.image(f, "rail", x0 + wide / 2, y + 4, 3)
 	local knob = Set.image(f, "knob", x0, y + 2, 5)
 	local size = Move.scale(knob)
@@ -219,13 +219,13 @@ end
 local function done(d: Desk.Desk, act: () -> ())
 	Desk.first(
 		if phone
-			then Desk.plate(d.frame, Words.get("set_close"), 890, 66, 230, 80, act, "Q")
+			then Desk.plate(d.frame, Words.get("set_close"), 960, 66, 230, 80, act, "Q")
 			else Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, act, "Q")
 	)
 end
 -- two answers side by side
 local function two(d: Desk.Desk, a: string, act: () -> (), letter: string, b: string, other: () -> ())
-	local y, x = if phone then 390 else 640, if phone then 190 else 0
+	local y, x = if phone then 390 else 640, if phone then 230 else 0
 	Desk.first(Desk.plate(d.frame, Words.get(a), 200 + x, y, 230, 88, act, letter))
 	Desk.plate(d.frame, Words.get(b), 460 + x, y, 250, 88, other)
 end
@@ -256,7 +256,7 @@ function PAGE.settings(d, b)
 		Board.show("audio")
 	end
 	if phone then
-		local right = Set.frame(b, "Right", 520, WIDE.h, 760, WIDE.h / 2, 3)
+		local right = Set.frame(b, "Right", 520, WIDE.h, 800, WIDE.h / 2, 3)
 		line(b, 186, Words.get("set_sound"), audio)
 		rail(b, 300, "look", Words.get("set_look"))
 		tick_(right, 186, "still", Words.get("set_still"))
@@ -272,7 +272,7 @@ function PAGE.settings(d, b)
 	done(d, close)
 end
 function PAGE.audio(d, b)
-	local right = if phone then Set.frame(b, "Right", 520, WIDE.h, 760, WIDE.h / 2, 3) else b
+	local right = if phone then Set.frame(b, "Right", 520, WIDE.h, 800, WIDE.h / 2, 3) else b
 	for i, group in { "sound", "engine", "weather", "hands", "voices", "signs", "music" } do
 		if phone then
 			rail(if i > 4 then right else b, 162 + (i - 1) % 4 * 80, group, Words.get("set_" .. group))
@@ -286,7 +286,7 @@ function PAGE.audio(d, b)
 end
 local function say(b: Frame, id: string, y: number)
 	if phone then
-		Set.text(b, Words.get(id), 38, Look.INK, WIDE.w / 2, 230, 880, 130, { font = Look.CALM, line = 1.05 })
+		Set.text(b, Words.get(id), 38, Look.INK, WIDE.w / 2, 230, 1000, 130, { font = Look.CALM, line = 1.05 })
 	else
 		Set.text(b, Words.get(id), 31, Look.INK, 308, y, 440, 150, { font = Look.CALM, line = 1.05 })
 	end
@@ -365,7 +365,8 @@ function Board.show(name: string?, o: Hooks?)
 		h = if phone then WIDE.h else 790,
 		from = "below",
 		turn = if phone then 0 else -1.2,
-		least = if phone then 0.8 else 0.46,
+		least = if phone then 0.68 else 0.46,
+		y = if phone then 0.575 else 0.5, -- below the buttons of Roblox
 		key = if name == "pause" then close else nil,
 		back = if name == "lost" then function() end else close,
 	})
