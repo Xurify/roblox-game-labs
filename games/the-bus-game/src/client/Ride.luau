@@ -14,6 +14,7 @@ local Town = require(ReplicatedStorage.Shared.Town)
 local Words = require(game:GetService("ReplicatedStorage").Shared.Words)
 local Follow = require(ReplicatedStorage.Shared.Sim.Follow)
 local Goods = require(script.Parent.Folk.Goods)
+local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
 
 local Ride = {}
@@ -76,6 +77,7 @@ local water: any = nil
 local waterLevel: string = "dry"
 local signs: any = nil
 local peeks: { any } = {}
+local boxPeek: any = nil -- fakes peeking out when the Lost & Found chest is opened
 local room = 0 -- how much daylight the curtains keep out
 local extra: { any } = {} -- families and others who only stand there
 local eyes = 0
@@ -458,33 +460,52 @@ local function member(user: number): any
 	end
 	return nil
 end
-local function handOf(user: number): () -> CFrame
+-- Where a player stands and holds out their right paw so a kid or fake can walk beside them holding hands
+local function leaderOf(user: number): () -> { foot: Vector3, right: Vector3, look: Vector3, hand: Vector3 }
 	return function()
 		if user == me.UserId then
+			local c = me.Character
+			local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local cam = workspace.CurrentCamera.CFrame
-			return cam * cf(0.9, -2.6, -3.2) * CFrame.Angles(0, math.pi, 0)
+			local flatLook = v3(cam.LookVector.X, 0, cam.LookVector.Z)
+			if flatLook.Magnitude < 0.05 then
+				flatLook = -Vector3.zAxis
+			else
+				flatLook = flatLook.Unit
+			end
+			local right = flatLook:Cross(Vector3.yAxis).Unit
+			local groundY = if r
+					and math.abs(r.Position.X) < BusPlan.INNER_X + 1.2
+					and math.abs(r.Position.Z) < 24.5
+				then 0
+				else BusPlan.GROUND
+			local foot = if r then v3(r.Position.X, groundY, r.Position.Z) else v3(0, 0, 0)
+			local hand = foot + right * 1.15 + flatLook * 0.55 + v3(0, 2.2, 0)
+			return { foot = foot, right = right, look = flatLook, hand = hand }
 		end
-		local p = crew[user] and crew[user].player
+		local entry = crew[user]
+		local p = entry and entry.player
 		local c = p and p.Character
-		local root = c and c:FindFirstChild("HumanoidRootPart")
-		return if root then root.CFrame * cf(0, -0.2, -2.2) * CFrame.Angles(0, math.pi, 0) else cf(0, -40, 0)
-	end
-end
-
--- a sleeping kid in both arms, its head on a shoulder. `by` gives the place of its feet, it looks at whoever carries it
-local function armsOf(user: number): () -> CFrame
-	return function()
-		if user == me.UserId then
-			local cam = workspace.CurrentCamera.CFrame
-			local look = cam.LookVector
-			-- stays level when you look up or down, or it would swing through the picture
-			local flat = CFrame.lookAlong(cam.Position, v3(look.X, math.clamp(look.Y, -0.45, 0.25), look.Z))
-			return flat * cf(0.1, -1.75, -2.5) -- the lying pose itself is the figure's
+		local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not r then
+			return { foot = v3(0, -40, 0), right = Vector3.xAxis, look = -Vector3.zAxis, hand = v3(0, -38, 0) }
 		end
-		local p = crew[user] and crew[user].player
-		local c = p and p.Character
-		local root = c and c:FindFirstChild("HumanoidRootPart")
-		return if root then root.CFrame * cf(0, 0.2, -1.55) else cf(0, -40, 0)
+		local flatLook = v3(r.CFrame.LookVector.X, 0, r.CFrame.LookVector.Z)
+		if flatLook.Magnitude < 0.05 then
+			flatLook = -Vector3.zAxis
+		else
+			flatLook = flatLook.Unit
+		end
+		local right = flatLook:Cross(Vector3.yAxis).Unit
+		local groundY = if math.abs(r.Position.X) < BusPlan.INNER_X + 1.2 and math.abs(r.Position.Z) < 24.5
+			then 0
+			else BusPlan.GROUND
+		local foot = v3(r.Position.X, groundY, r.Position.Z)
+		local friendHand = call(entry and entry.c, "rightHand")
+		local hand = if typeof(friendHand) == "Vector3"
+			then friendHand
+			else foot + right * 1.25 + flatLook * 0.35 + v3(0, 2.1, 0)
+		return { foot = foot, right = right, look = flatLook, hand = hand }
 	end
 end
 
@@ -755,6 +776,10 @@ local function everything(d: any)
 		p:destroy()
 	end
 	peeks = {}
+	if boxPeek then
+		call(boxPeek, "destroy")
+		boxPeek = nil
+	end
 	pull = nil
 	legStart = if state.leg > 0 then odo - state.dist else odo
 	told = { dist = state.dist, speed = 0, x = 0, t = os.clock() }
@@ -797,7 +822,10 @@ local function everything(d: any)
 		end
 		if s.arms then
 			fig.arms = s.arms
-			call(fig.f, "carried", armsOf(s.arms))
+			call(fig.f, "lead", leaderOf(s.arms), false)
+			if s.arms == me.UserId then
+				plainCall(D.crew.paws, "handHold", s.rider.kind)
+			end
 		end
 		if s.frozen then
 			if s.iced then
@@ -908,11 +936,22 @@ function hear.phase(d)
 	state.phase, state.leg, state.since = d.phase, d.leg, d.since
 	state.hurry = nil
 	if d.phase == "road" and d.leg ~= previous then
-		-- whoever has a seat is not left behind, whatever held it up on its way in
+		local prevStopAt = if previous > 0 then legStart + length(previous) else odo
+		-- whoever has a seat is not left behind, whatever held it up on its way in;
+		-- whoever was left outside at the stop rolls away with the stop scenery
 		for _, fig in figures do
 			local loose = fig.arms or fig.out or fig.alien or (fig :: any).loo
 			if fig.seat and not loose and math.abs(position(fig).X) > BusPlan.INNER_X + 1.5 then
 				call(fig.f, "sit", BusPlan.SEATS[fig.seat].at, true)
+			elseif not fig.seat and not fig.alien and not fig.roll then
+				fig.roll = prevStopAt
+				fig.base = cf(position(fig)) * OUTWARD
+			end
+		end
+		for _, e in extra do
+			if not e.at and not e.gone and e.f and e.f.root then
+				e.at = prevStopAt
+				e.base = e.f.root
 			end
 		end
 		-- a new leg begins where the last one ended
@@ -1026,7 +1065,7 @@ function hear.board(d)
 	end
 	if seated.arms then
 		fig.arms = seated.arms
-		call(fig.f, "carried", armsOf(seated.arms))
+		call(fig.f, "lead", leaderOf(seated.arms), false)
 	end
 	D.kit.sound("kid_board", position(fig))
 	if d.how == "jump" then
@@ -1158,37 +1197,47 @@ function hear.call(d)
 	call(signs, "record", d.n)
 	D.kit.sound(if d.less then "boss_tick" else "boss_cross")
 end
--- picked up asleep
+-- takes a kid by the hand (sleeping kids wake up and walk beside you)
 function hear.lift(d)
 	local fig = figures[d.id]
 	if not fig then
 		return
 	end
 	fig.arms = d.by
-	if not fig.frozen then
-		setWant(fig, "asleep")
-	end
+	call(fig.f, "asleep", false)
 	call(signs, "want", fig.f, nil)
-	call(fig.f, "carried", armsOf(d.by))
+	call(fig.f, "lead", leaderOf(d.by), false)
 	D.kit.sound("kid_lift", position(fig))
 	if d.by == me.UserId then
+		plainCall(D.crew.paws, "handHold", fig.rider.kind)
 		D.kit.moment("lift", d)
 	end
 end
--- and out of the arms again. how: "door" into its mother's arms, "seat" back on the bench, "rain" outside, "heater"
+-- lets go of a kid's hand. how: "door" to their parent, "seat" back on a bench, "rain" outside, "heater"
 function hear.lay(d)
 	local fig = figures[d.id]
 	if not fig then
 		return
 	end
+	if fig.arms == me.UserId then
+		plainCall(D.crew.paws, "handHold", nil)
+	end
 	fig.arms = nil
+	call(fig.f, "lead", nil)
 	call(fig.f, "carried", nil)
 	if d.how == "door" then
 		fig.out, fig.want = true, nil
 		(fig :: any).given = true
-		-- the place knows its mother; without her it lies in front of the door for a moment
-		if not call(here(), "take", fig.f) then
-			call(fig.f, "place", BusPlan.FRONT_DOOR * cf(0, 0, -1.4) * CFrame.Angles(0, math.pi, 0))
+		-- Walked right up to their parent: wave or hug on their own feet (nobody is lifted)
+		local parentFig = family()
+		if parentFig then
+			call(fig.f, "walk", { (BusPlan.FRONT_DOOR * cf(0, 0, -2.2)).Position }, function()
+				call(fig.f, "wave", 2.4)
+				call(parentFig, "wave", 2.4)
+			end, BusPlan.KID_RUN)
+		else
+			call(fig.f, "place", BusPlan.FRONT_DOOR * cf(0, 0, -1.8) * CFrame.Angles(0, math.pi, 0))
+			call(fig.f, "wave", 2.4)
 		end
 		D.kit.moment("handover", d)
 		D.kit.sound("kid_give", BusPlan.FRONT_DOOR.Position)
@@ -1204,7 +1253,7 @@ function hear.lay(d)
 			toSeat(fig, 1, true)
 		end
 	elseif d.how == "heater" then
-		-- it sits down in front of the glowing grille for a moment, then goes back to its seat
+		-- walks right up to the warm grille, then goes back to its seat
 		call(fig.f, "place", cf(d.at.X + 1.6, 0, d.at.Z) * CFrame.Angles(0, math.pi / 2, 0))
 		D.kit.sound("kid_lay", d.at)
 		task.delay(3.5, function()
@@ -1213,7 +1262,8 @@ function hear.lay(d)
 			end
 		end)
 	else
-		call(fig.f, "sit", BusPlan.SEATS[d.seat or fig.seat or 1].at, true)
+		fig.seat = d.seat or fig.seat
+		toSeat(fig, #BusPlan.way(fig.seat or 1), false)
 		D.kit.sound("kid_lay", position(fig))
 	end
 end
@@ -1261,7 +1311,11 @@ function hear.toss(d)
 	end
 	figures[d.id] = nil
 	call(signs, "ring", fig.f, nil)
+	call(fig.f, "lead", nil)
 	call(fig.f, "carried", nil)
+	if fig.arms == me.UserId then
+		plainCall(D.crew.paws, "handHold", nil)
+	end
 	fig.arms = nil
 	local from = if d.inside then BusPlan.DOOR.Position + v3(1, 2.6, 0) else d.at + v3(0, 2.6, 0)
 	table.insert(tossed, { fig = fig, at = from, v = v3(26, 13, 3), turn = 0, t = 0 })
@@ -1505,6 +1559,108 @@ function hear.pop(d)
 		end)
 	end
 end
+-- cute pastel mint-green goo blob flying from a refused fake to the player who pressed Stop
+local function spitBlob(from: Vector3, toFn: () -> Vector3, onHit: () -> ())
+	local p = Instance.new("Part")
+	p.Name, p.Shape = "SpitGoo", Enum.PartType.Ball
+	p.Size = v3(0.55, 0.55, 0.72)
+	p.Color, p.Material = Color3.fromHex("9BE888"), Enum.Material.SmoothPlastic
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	p.CFrame = cf(from)
+	p.Parent = D.parent
+	task.spawn(function()
+		local dur = 0.24
+		local began = os.clock()
+		while true do
+			local k = math.clamp((os.clock() - began) / dur, 0, 1)
+			local dst = toFn()
+			local arc = from:Lerp(dst, k) + v3(0, math.sin(k * math.pi) * 1.4, 0)
+			p.CFrame = CFrame.lookAt(arc, dst + v3(0, 0.01, 0))
+			if k >= 1 then
+				break
+			end
+			task.wait()
+		end
+		local hit = toFn()
+		p:Destroy()
+		Puff.drops(hit, Color3.fromHex("9BE888"), 8, 5, 0.14)
+		onHit()
+	end)
+end
+function hear.refuse(d)
+	cards[d.id] = nil
+	if d.card and not table.find(state.cards, d.card) then
+		table.insert(state.cards, d.card)
+	end
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	figures[d.id] = nil
+	call(signs, "want", fig.f, nil)
+	call(fig.f, "card", nil)
+	local x = { f = fig.f, walks = true, gone = false }
+	table.insert(extra, x)
+	local startPos = position(fig)
+	local function targetPos(): Vector3
+		if d.by == me.UserId then
+			return workspace.CurrentCamera.CFrame * v3(0, -0.3, -1.2)
+		end
+		local p = d.by and playerOf(d.by)
+		local r = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		return if r then r.Position + v3(0, 0.6, 0) else startPos + v3(-4, 2, 0)
+	end
+	if d.fake then
+		call(fig.f, "turn", targetPos())
+		call(fig.f, "spit")
+		D.kit.sound("alien_squeak", startPos)
+		task.delay(0.18, function()
+			if x.gone then
+				return
+			end
+			local mouth = startPos + v3(0, 2.2, 0)
+			spitBlob(mouth, targetPos, function()
+				D.kit.sound("folk_splat", targetPos())
+				local dur = d.seconds or 4.5
+				if d.by == me.UserId then
+					plainCall(D.crew.paws, "spit", dur)
+					Hands.shake = 0.35
+				elseif d.by then
+					call(crew[d.by] and crew[d.by].c, "spit", dur)
+				end
+			end)
+		end)
+		task.delay(0.55, function()
+			if x.gone then
+				return
+			end
+			call(fig.f, "plop")
+			task.delay(0.45, function()
+				if x.gone then
+					return
+				end
+				local awayTo = BusPlan.LINE_FROM + v3(28, 0, -8)
+				call(fig.f, "walk", { awayTo }, function()
+					x.gone = true
+				end, BusPlan.KID_RUN * 1.2)
+			end)
+		end)
+	else
+		call(fig.f, "turn", targetPos())
+		call(fig.f, "huff")
+		D.kit.sound("kid_wrong", startPos)
+		task.delay(1.4, function()
+			if x.gone then
+				return
+			end
+			call(fig.f, "sulk", true)
+			local awayTo = BusPlan.LINE_FROM + v3(26, 0, 8)
+			call(fig.f, "walk", { awayTo }, function()
+				x.gone = true
+			end, BusPlan.KID_WALK)
+		end)
+	end
+end
 function hear.mischief(d)
 	D.kit.sound("mischief_" .. d.what, d.at)
 end
@@ -1612,8 +1768,9 @@ end
 function hear.got(d)
 	local fig = own(d.id, BusPlan.IN)
 	fig.holder = d.by
-	call(fig.f, "carried", handOf(d.by))
+	call(fig.f, "lead", leaderOf(d.by), true)
 	if d.by == me.UserId then
+		plainCall(D.crew.paws, "handHold", "alien")
 		plainCall(D.crew.paws, "action", "grab")
 	elseif d.by then
 		call(crew[d.by] and crew[d.by].c, "action", "grab")
@@ -1646,25 +1803,64 @@ local function swallow()
 	end
 end
 function hear.aliens(snapshot)
-	call(D.bus.inside, "lid", 0, snapshot.boxed)
+	call(D.bus.inside, "lid", if state and state.boxOpen then 1 else 0, snapshot.boxed)
 	for _, a in snapshot.exposed or {} do
 		local fig = own(a.id, a.at)
 		fig.holder = a.by
 		if a.by then
-			call(fig.f, "carried", handOf(a.by))
+			call(fig.f, "lead", leaderOf(a.by), true)
+			if a.by == me.UserId then
+				plainCall(D.crew.paws, "handHold", "alien")
+			end
 		end
 	end
 end
 function hear.boxed(d)
 	state.boxed = d.n
+	state.boxOpen = false
+	if boxPeek then
+		call(boxPeek, "lid", 0)
+	end
 	-- A friend's root can still be halfway down the aisle when this message arrives.
 	drop(d.id)
 	call(D.bus.inside, "lid", 1, d.n)
 	D.kit.sound("alien_box", BusPlan.LOST_BOX.Position)
 	task.spawn(swallow)
 	task.delay(0.62, function()
-		call(D.bus.inside, "lid", 0, d.n)
+		if state and not state.boxOpen then
+			call(D.bus.inside, "lid", 0, d.n)
+		end
 	end)
+end
+function hear.lid(d)
+	state.boxOpen = d.open == true
+	local n = d.boxed or state.boxed or 0
+	state.boxed = n
+	call(D.bus.inside, "lid", if state.boxOpen then 1 else 0, n)
+	if state.boxOpen then
+		D.kit.sound(if n > 0 then "box_giggle" else "prank_box", BusPlan.LOST_BOX.Position)
+		if n > 0 then
+			local openCF = cf(BusPlan.LOST_BOX.Position + v3(0, 2.35, 0)) * CFrame.Angles(0, math.pi / 2, 0)
+			if not boxPeek then
+				boxPeek = plainCall(D.folk, "peek", D.parent, openCF, n, v3(3.6, 1.7, 2.4))
+			else
+				call(boxPeek, "set", n)
+			end
+			call(boxPeek, "lid", 1)
+		end
+	else
+		D.kit.sound("alien_box", BusPlan.LOST_BOX.Position)
+		if boxPeek then
+			call(boxPeek, "lid", 0)
+			local old = boxPeek
+			task.delay(0.6, function()
+				if boxPeek == old and state and not state.boxOpen then
+					call(old, "destroy")
+					boxPeek = nil
+				end
+			end)
+		end
+	end
 end
 -- ---------------------------------------------------------------- harmless accidents between friends
 function hear.foam(d)
@@ -1782,8 +1978,12 @@ function hear.carry(d)
 			if fig.alien and fig.holder == d.user then
 				-- it wriggled out of the hands
 				fig.holder = nil
+				call(fig.f, "lead", nil)
 				call(fig.f, "carried", nil)
 			end
+		end
+		if d.user == me.UserId and d.item ~= "kid" then
+			plainCall(D.crew.paws, "handHold", nil)
 		end
 	end
 	D.kit.sound(if d.item then "take_" .. d.item else "put_back")
@@ -2736,6 +2936,27 @@ local function offers(): { [string]: any }
 		if phase == "stop" and mine then
 			add("give", at, "handover", { range = 13, near = 0.5, alt = alt })
 		end
+		if member(me.UserId).inside then
+			local used: { [number]: boolean } = {}
+			for _, r in state.riders do
+				used[r.seat] = true
+			end
+			for _, m in state.crew do
+				if m.seat then
+					used[m.seat] = true
+				end
+			end
+			for _, n in BusPlan.open(state.parts or {}) do
+				if not used[n] and not BusPlan.SEATS[n].upper then
+					add(
+						"seat:" .. n,
+						BusPlan.SEATS[n].at.Position + v3(0, 0.3, 0),
+						"move_seat",
+						{ range = 6, near = 0.05 }
+					)
+				end
+			end
+		end
 		add("down", BusPlan.IN, "putdown", { anywhere = true })
 		return list
 	end
@@ -2850,8 +3071,8 @@ local function offers(): { [string]: any }
 				local icon = if want == "scared" then "sit_comfort" elseif want == "fight" then "break_fight" else "wake"
 				add("kid:" .. id, at, icon, { alt = alt, rim = fig.f.model, near = 0.06 })
 			elseif item ~= "extinguisher" then
-				-- a kid who needs nothing: only for whoever thinks that it is none (never steals target from extinguisher spray)
-				add("grab:" .. id, at, "", { alt = alt, rim = fig.f.model, act = function() end })
+				-- awake kid who needs nothing: E takes their hand to walk them, Q suspects a fake
+				add("take:" .. id, at, "lead_kid", { alt = alt, rim = fig.f.model, near = -0.05 })
 			end
 		end
 	end
@@ -3003,6 +3224,15 @@ local function offers(): { [string]: any }
 				add("seat:" .. n, BusPlan.SEATS[n].at.Position + v3(0, 0.3, 0), "sit", { range = 6, near = -0.16 })
 			end
 		end
+	end
+	-- Open/close the glowing Lost & Found chest at any time (unless holding a fake/kid, handled above)
+	if member(me.UserId).inside and item ~= "extinguisher" then
+		add(
+			"lid",
+			BusPlan.LOST_BOX.Position + v3(0, 2.4, 0),
+			if state.boxOpen then "lid_close" else "lid_open",
+			{ range = 7.5, near = -0.04 }
+		)
 	end
 	-- not through the wall, from the pavement
 	local within = member(me.UserId).inside
@@ -3338,6 +3568,9 @@ function Ride.step(dt: number)
 	end
 	for _, p in peeks do
 		call(p, "step", dt)
+	end
+	if boxPeek then
+		call(boxPeek, "step", dt)
 	end
 	-- it opens by itself for whoever brings something
 	local brought = false

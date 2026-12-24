@@ -30,6 +30,8 @@ return function(Folk: any)
 		listen = 3.2,
 		proud = 1.7,
 		offended = 2.6,
+		huff = 1.6,
+		spit = 0.7,
 		squeak = 0.8,
 		wake = 1.3,
 		shake = 1.2,
@@ -543,6 +545,53 @@ return function(Folk: any)
 		P.L = P.L:Lerp(v3(0.22, sh.Y - 0.2, -0.62), k)
 		P.R = P.R:Lerp(v3(-0.22, sh.Y - 0.12, -0.68), k)
 		P.bristle = 0.6 * k
+	end
+	function BIT.huff(self, P, u, t, before, sh)
+		-- refused at the door: stamps both feet, crosses arms tight, puffs an angry breath, turns chin up
+		local k = hill(u, 0.1)
+		local stamp = abs(sin(u * pi * 3))
+		P.frown, P.browUp = 1 * k, -0.45 * k
+		P.L = P.L:Lerp(v3(0.26, sh.Y - 0.2, -0.62), k)
+		P.R = P.R:Lerp(v3(-0.26, sh.Y - 0.12, -0.68), k)
+		P.bow -= 0.16 * k
+		P.rise += stamp * 0.14 * k
+		P.legL += sin(u * pi * 6) * 0.55 * k
+		P.legR -= sin(u * pi * 6) * 0.55 * k
+		P.roll += sin(t * 22) * 0.08 * k
+		P.mouth, P.open = if u < 0.55 then "shout" else "sad", if u < 0.55 then 0.75 else 0.2
+		P.bristle = 0.7 * k
+		if u < 0.5 then
+			P.gazeCam = true
+		else
+			P.gazeYaw, P.gazePitch = 0.75 * k, 0.25 * k
+			P.shut = max(P.shut, 0.7 * k)
+		end
+		if before < 0.25 and u >= 0.25 then
+			local h = self:head()
+			Puff.breath(h * v3(0, 0.2, -0.95), h.LookVector + v3(0, 0.25, 0), 0.32)
+			Puff.cloud(self.root.Position + v3(0, 0.12, 0), 0.65, Color3.fromHex("F4E8D2"), Color3.fromHex("D9C3A0"), 5)
+		elseif before < 0.58 and u >= 0.58 then
+			Puff.cloud(self.root.Position + v3(0, 0.12, 0), 0.6, Color3.fromHex("F4E8D2"), Color3.fromHex("D9C3A0"), 4)
+		end
+	end
+	function BIT.spit(_, P, u, _, _, sh)
+		-- refused fake puffs up, leans forward and spits a cute blob of goo
+		local k = hill(u, 0.15)
+		P.gazeCam = true
+		P.frown, P.browUp = 0.8 * k, 0.4 * k
+		if u < 0.35 then
+			local puff = ease(u / 0.35)
+			P.bow += 0.18 * puff
+			P.pitch += 0.12 * puff
+			P.mouth, P.open = "small", 0.15
+		else
+			local lunge = exp(-(u - 0.35) * 6)
+			P.bow -= 0.32 * lunge
+			P.pitch -= 0.08 * lunge
+			P.mouth, P.open = "o", 0.9 * lunge
+		end
+		P.L = P.L:Lerp(v3(-sh.X - 0.35, sh.Y - 0.1, -0.3), k)
+		P.R = P.R:Lerp(v3(sh.X + 0.35, sh.Y - 0.1, -0.3), k)
 	end
 	function BIT.squeak(_, P, u, t, before, sh)
 		local k = exp(-u * 3)
@@ -1096,8 +1145,61 @@ return function(Folk: any)
 			P.yaw += sin(t * 41 + 1) * 0.03 * tremble
 			P.droop, P.bubble, P.quick = -0.5 * k, nil, 300
 		end
+		local leader: any = self.leader
 		local holder: any = self.holder
-		if holder ~= nil and (self.lying or ice > 0.3) then
+		if leader ~= nil then
+			-- Walks on the ground beside the leader, holding hands. Fakes wriggle and tug back.
+			local info = (leader :: any)()
+			if info then
+				local foot: Vector3 = info.foot
+				local rVec: Vector3 = info.right
+				local lVec: Vector3 = info.look
+				local handPos: Vector3 = info.hand
+				local tugging = self.tugging == true
+				local target = if tugging
+					then foot + rVec * (2.15 + sin(t * 7.5) * 0.25) - lVec * (0.35 + abs(sin(t * 5.2)) * 0.32)
+					else foot + rVec * 1.85 + lVec * 0.35
+				local here = self.root.Position
+				local flat = v3(target.X - here.X, 0, target.Z - here.Z)
+				local dist = flat.Magnitude
+				local stepSpeed = if dist > 0.15 then clamp(dist * 7.5, 4, 22) else 0
+				local move = min(dist, stepSpeed * dt)
+				local nextPos = if dist > 0.05 then here + (flat / dist) * move else here
+				local groundY = here.Y + (foot.Y - here.Y) * min(1, dt * 14)
+				local faceDir = if dist > 0.45 and not tugging then flat / dist else lVec
+				local wantYaw = math.atan2(-faceDir.X, -faceDir.Z)
+				local curYaw = T.yawOf(self.root)
+				local newYaw = curYaw + T.wrap(wantYaw - curYaw) * min(1, dt * 11)
+				self.root = cf(nextPos.X, groundY, nextPos.Z) * ang(0, newYaw, 0)
+				if move > 0.004 or tugging then
+					local stride = (rig.stride or 1) * 0.9
+					self.phase += (if tugging then max(move, dt * 5.5) else move) / stride * pi
+					self.fast = max(stepSpeed, if tugging then 7 else 0)
+					self.pace += (1 - self.pace) * min(1, dt * 14)
+				end
+				-- Raise inner (left) paw up toward the leader's hand
+				local localHand = self.root:PointToObjectSpace(handPos) - v3(0, rig.hip, 0)
+				local fromL = v3(-sh.X, sh.Y, sh.Z)
+				local reach = arm * 1.25
+				local delta = localHand - fromL
+				P.L = fromL
+					+ (if delta.Magnitude > 1e-3 then delta.Unit * min(delta.Magnitude, reach) else v3(-0.3, 0.5, -0.3))
+				P.quick = 260
+				if tugging then
+					-- Wriggling and tugging back against the hand
+					P.bow += 0.28 + sin(t * 9) * 0.06
+					P.roll += sin(t * 11) * 0.16
+					P.tilt += cos(t * 10) * 0.1
+					P.frown, P.browUp = 0.9, 1
+					P.mouth, P.open = if sin(t * 6) > 0 then "shout" else "o", 0.7
+					P.R = v3(sh.X + 0.32, sh.Y + 0.12 + sin(t * 13) * 0.16, -0.25)
+					P.gazeCam = true
+				else
+					P.gazeCam = true
+					P.mouth = "smile"
+				end
+			end
+		elseif holder ~= nil and (self.lying or ice > 0.3) then
 			LYING(self, P, t, dt, sh, ice)
 		elseif holder ~= nil then
 			-- held up in somebody's arms: hangs and kicks

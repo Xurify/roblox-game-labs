@@ -85,6 +85,47 @@ function plain.foam(seconds: number?)
 		end
 	end)
 end
+-- cute soft mint-green goo drops near the screen edges after a refused fake spits at you; never covers the center
+function plain.spit(seconds: number?)
+	local rng, list, from, long = Random.new(19), {}, os.clock(), seconds or 4.5
+	local drops = {
+		{ -0.78, 0.56, 0.24, "9BE888" },
+		{ -0.66, 0.34, 0.15, "7FD46E" },
+		{ 0.74, 0.52, 0.22, "9BE888" },
+		{ 0.62, 0.28, 0.14, "B2F09E" },
+		{ -0.82, -0.26, 0.19, "8CE07A" },
+		{ 0.79, -0.18, 0.21, "7FD46E" },
+		{ 0.18, 0.76, 0.17, "9BE888" },
+		{ -0.24, 0.74, 0.16, "B2F09E" },
+	}
+	for _, d in drops do
+		local x, y, size, hex = d[1] :: number, d[2] :: number, d[3] :: number, d[4] :: string
+		local slide = rng:NextNumber(0.05, 0.12)
+		local last = rng:NextNumber(0.75, 1)
+		local p = part(Enum.PartType.Ball, v3(size, size * 1.15, size * 0.45), hex, Enum.Material.SmoothPlastic)
+		table.insert(
+			list,
+			{
+				p = p,
+				at = function(w: number, h: number, now: number)
+					local t = now - from
+					local pop = math.clamp(t / 0.08, 0, 1)
+					local fade = math.clamp((long * last - t) / 1.1, 0, 1)
+					local k = pop * fade
+					p.Size = v3(size, size * (1.15 + math.min(t * 0.12, 0.35)), size * 0.45) * math.max(k, 0.04)
+					p.Transparency = if k <= 0.02 then 1 else 0.12
+					return cf(x * w, (y - slide * t) * h, -AWAY)
+				end,
+			} :: Bit
+		)
+	end
+	show("spit", list)
+	task.delay(long, function()
+		if bits.spit == list then
+			clear("spit")
+		end
+	end)
+end
 -- in the Lost and Found box: the lid above, the edge below, and you peep out between them
 function plain.box(on: boolean)
 	if not on then

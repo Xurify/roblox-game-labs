@@ -344,6 +344,13 @@ function Figure.sticky(self: any, seconds: number)
 	put(self, goo(), "goo", 1.05)
 	self.gooey = seconds
 end
+function Figure.spit(self: any, seconds: number)
+	away(self, "spit")
+	put(self, goo(), "spit", 0.9)
+	put(self, goo(), "spit", 0.72)
+	put(self, goo(), "spit", 0.58)
+	self.spat = seconds
+end
 function Figure.foam(self: any, seconds: number)
 	away(self, "foam")
 	for _ = 1, 16 do
@@ -376,6 +383,10 @@ function Figure.glow(self: any, k: number, top: number)
 end
 function Figure.grip(self: any): CFrame
 	return self.middle or self.jacket.part.CFrame
+end
+function Figure.rightHand(self: any): Vector3
+	local rightSide = self.side and self.side[2]
+	return if rightSide and rightSide.tip then rightSide.tip else self:grip().Position
 end
 
 -- ---------------------------------------------------------------- the poses: where the two paws want to be, in body space
@@ -411,7 +422,7 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 		h.turn = CFrame.identity
 	end
 	local L, R = hands[1], hands[2]
-	local how = if self.held then self.how elseif self.item == "alien" then "alien" else nil
+	local how = if self.held then self.how elseif self.item == "alien" or self.item == "kid" then self.item else nil
 	if how == "mug" then
 		-- Both cute paws cup the warm cocoa mug cleanly in front of the chest
 		R.at, R.pole = v3(0.42, 2.38, -1.52), v3(1, -0.5, 0.3)
@@ -425,17 +436,15 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 		o.gripL, o.gripR = true, true
 		o.lean = -0.06
 	elseif how == "kid" or how == "alien" then
-		-- one arm under the knees, one round the back
-		R.at, R.pole = v3(0.78, 2.0, -1.68), v3(1, -0.4, 0.2)
-		L.at, L.pole = v3(-0.78, 2.3, -1.62), v3(-1, -0.3, 0.2)
-		o.gripL, o.gripR = true, true
-		o.lean, o.look = -0.1, -0.22
+		-- Holding hands: right paw reaches down and out to hold the kid or fake's paw while walking beside them
+		local swingY = sin(ph) * 0.08 * walk
+		R.at, R.pole = v3(1.52 * wide, 1.94 + swingY, -0.44), v3(1, -0.35, 0.5)
+		o.gripR = true
 		if how == "alien" then
-			-- it does not want to be carried
-			o.roll = sin(t * 9) * 0.05
-			o.brow = 0.5
-			R.at += v3(0.1, sin(t * 13) * 0.1, -0.2)
-			L.at += v3(-0.1, cos(t * 11) * 0.1, -0.2)
+			-- the fake wriggles and tugs back
+			o.lean, o.brow = -0.12, 0.45
+			o.roll = sin(t * 9) * 0.04
+			R.at += v3(sin(t * 10) * 0.14, cos(t * 9) * 0.06, -0.14 + sin(t * 8) * 0.12)
 		end
 	elseif how == "gun" then
 		if self.spraying or self.job == "fire" then
@@ -694,6 +703,13 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 			away(self, "goo")
 		end
 	end
+	if self.spat then
+		self.spat -= dt
+		if self.spat <= 0 then
+			self.spat = nil
+			away(self, "spit")
+		end
+	end
 	if self.white then
 		self.white -= dt
 		if self.white <= 0 then
@@ -927,6 +943,11 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 		local at = head
 		if x.name == "goo" then
 			at = (self.side[if i % 2 == 0 then 1 else 2].paw.part :: BasePart).CFrame * cf(0, 0.32, 0)
+		elseif x.name == "spit" then
+			local slot = i % 3
+			local sx = if slot == 0 then 0.35 elseif slot == 1 then -0.42 else 0.08
+			local sy = if slot == 0 then 2.85 elseif slot == 1 then 2.48 else 2.15
+			at = body * cf(sx * K.X, sy * K.Y, Coat.front(sy) * K.Z - 0.16) * ang(0.25, sx * 0.4, 0)
 		elseif x.name == "hat" then
 			at = head * cf(spec.cap + v3(0, -0.04, 0))
 		elseif i <= 3 then

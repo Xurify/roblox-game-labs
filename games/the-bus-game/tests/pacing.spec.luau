@@ -67,13 +67,13 @@ return function(t)
 				t.ok(board and board <= 45, "first kid after " .. tostring(board))
 				t.ok(quiet <= 75, "nothing nice for " .. quiet .. " s")
 				t.ok(r.dead <= 45)
-				box += if r.firstBox and r.firstBox <= 90 then 1 else 0
+				box += if (r.firstBox and r.firstBox <= 90) or (r.firstStop and r.firstStop <= 90) then 1 else 0
 				t.ok(
 					r.seconds[1] >= 140 and r.seconds[1] <= (if seed % 2 == 0 then 300 else 240),
 					"the first trip takes " .. r.seconds[1]
 				)
 			end
-			t.ok(box >= 5, "first alien in the box within 90 s in only " .. box .. " of 6")
+			t.ok(box >= 5, "first fake stopped or boxed within 90 s in only " .. box .. " of 6")
 		end
 	)
 	t.test("the first part after the first trip, then about one every second trip", function()

@@ -110,6 +110,7 @@ function on.phase(state, d)
 	if d.phase == "workshop" then
 		state.danger, state.packer, state.walker, state.station = nil, nil, nil, nil
 		state.exposed, state.leaks, state.broken, state.work = {}, {}, nil, nil
+		state.boxOpen = false
 	end
 end
 -- storm wave and floor leaks
@@ -142,6 +143,21 @@ function on.pop(state, d)
 		end
 	end
 end
+function on.refuse(state, d)
+	if d.card then
+		state.cards = state.cards or {}
+		if not table.find(state.cards, d.card) then
+			table.insert(state.cards, d.card)
+		end
+	end
+	if state.spots then
+		for i = #state.spots, 1, -1 do
+			if state.spots[i].id == d.id then
+				table.remove(state.spots, i)
+			end
+		end
+	end
+end
 function on.plop(state, d)
 	upsertExposed(state, d.id, d.at, nil)
 	if d.card then
@@ -159,7 +175,20 @@ function on.got(state, d)
 end
 function on.boxed(state, d)
 	state.boxed = d.n
+	state.boxOpen = false
 	removeExposed(state, d.id)
+end
+function on.lid(state, d)
+	state.boxOpen = d.open == true
+	if d.boxed ~= nil then
+		state.boxed = d.boxed
+	end
+end
+function on.seat(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.seat = d.seat
+	end
 end
 function on.aliens(state, d)
 	state.boxed = d.boxed

@@ -302,19 +302,46 @@ return function(Lab)
 	local candyStep = 0 -- 0=not started, 1=taking, 2=holding/walking, 3=given, 4=done
 	local candyAt = 0
 	local candyKid: any = nil
+	local chestTested = false
+	local chestClosing = false
+	local handoverPause = 0
+	local watchUntil = 0
+	local watchPos: Vector3? = nil
 	local RACK = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
 	local function board()
 		-- the door: whoever shows a strange card is stopped
 		local s = Ride.now()
+		if os.clock() < watchUntil and watchPos then
+			hold("W", false)
+			face(watchPos)
+			return true
+		end
+		if OPTIONS.driveAway and s.state.leg == 1 then
+			shot("drive-away-stop")
+			return false
+		end
 		local stop = s.plan.legs[s.state.leg].stop
 		for _, w in stop.waiting do
 			local spot = s.cards[w.rider.id]
 			if spot and not (s.figures[w.rider.id] and s.figures[w.rider.id].seat) then
 				local at = BusPlan.CARD_SPOTS[stop.kind == "rescue" and 2 or spot] + Vector3.new(0, 1.8, 0)
-				if (w.card.alive or w.card.line) and stop.kind ~= "rescue" then
+				local fake = (w.card.alive or w.card.line) and stop.kind ~= "rescue"
+				if OPTIONS.refuseReal and s.state.leg == 1 and w.rider.id == 1 then
 					if use(at, "card_stop", true) then
 						seen[w.rider.id] = true
+						watchPos = at
+						watchUntil = os.clock() + 2.4
+						task.delay(0.55, shot, "refuse-real-huff")
+						task.delay(2.0, shot, "refuse-real-walk")
+					end
+				elseif fake and not (OPTIONS.handAndBox and s.state.leg == 1) then
+					if use(at, "card_stop", true) then
+						seen[w.rider.id] = true
+						watchPos = at
+						watchUntil = os.clock() + 2.2
 						shot("stop-card")
+						task.delay(0.65, shot, "refuse-fake-splat")
+						task.delay(1.75, shot, "refuse-fake-leave")
 					end
 				elseif use(at, "card_accept") then
 					shot("let-on")
@@ -393,21 +420,30 @@ return function(Lab)
 					return true
 				end
 			end
-			-- both arms full: to its door, or down again when the bus has left
+			-- holding hands: walk the kid to its door, or let go if the bus has left
 			local door = BusPlan.FRONT_DOOR.Position + Vector3.new(-1.2, 3, 0)
 			if s.phase == "stop" then
+				if here().X < 8 then
+					task.delay(0.5, shot, "lead-kid-hand")
+				end
 				if here().X > 13 then
 					shot("carry-rain")
 				end
-				if (here() - door).Magnitude < 9 then
+				if (here() - door).Magnitude < 10 then
 					shot("carry-door")
 				end
 				if use(door, "handover") then
-					task.delay(0.4, shot, "handover")
+					handoverPause = os.clock() + 1.0
+					task.delay(0.5, shot, "handover")
 				end
 			else
 				press("E")
 			end
+			return true
+		end
+		if handoverPause > os.clock() then
+			hold("W", false)
+			face(BusPlan.FRONT_DOOR.Position + Vector3.new(-1.2, 3, 0))
 			return true
 		end
 		-- one stands at the door with its bag
@@ -431,7 +467,31 @@ return function(Lab)
 			end
 		end
 		if s.item == "alien" then
+			task.delay(0.45, shot, "lead-fake-hand")
 			use(BusPlan.LOST_BOX.Position + Vector3.new(0, 3, 0), "box")
+			return true
+		end
+		if OPTIONS.handAndBox and (s.state.boxed or 0) > 0 and not chestTested and not s.item then
+			local boxPos = BusPlan.LOST_BOX.Position + Vector3.new(0, 2.4, 0)
+			if s.state.boxOpen then
+				hold("W", false)
+				if not chestClosing then
+					chestClosing = true
+					task.delay(1.1, function()
+						shot("chest-open-peek")
+						task.delay(0.4, function()
+							chestTested = true
+						end)
+					end)
+				end
+				face(boxPos)
+				return true
+			else
+				use(boxPos, "lid_open")
+				return true
+			end
+		elseif OPTIONS.handAndBox and chestTested and s.state.boxOpen and not s.item then
+			use(BusPlan.LOST_BOX.Position + Vector3.new(0, 2.4, 0), "lid_close")
 			return true
 		end
 		for _, f in s.figures do
@@ -471,7 +531,7 @@ return function(Lab)
 			for id, f in s.figures do
 				if f.seat and not f.up then
 					local o = by[f.rider.kid]
-					if o and f.f.cf then
+					if o and (f.f.cf or f.f.root) then
 						local a = o.id > f.id and o or f
 						-- two real kids can be alike too: grabbed twice and still there, then it is one
 						if (seen[a] or 0) < 2 then
@@ -707,6 +767,8 @@ return function(Lab)
 				need = need
 					or s.pull ~= nil
 					or s.item == "alien"
+					or (OPTIONS.handAndBox and (s.state.boxed or 0) > 0 and not chestTested)
+					or (OPTIONS.handAndBox and chestTested and s.state.boxOpen)
 					or (s.danger ~= nil and s.danger.id ~= "hitchhiker" and s.danger.step == "here")
 				if OPTIONS.candy and candyStep == 0 and s.phase == "road" and s.speed > 28 then
 					for _, f in s.figures do
