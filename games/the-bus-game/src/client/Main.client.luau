@@ -296,15 +296,15 @@ local function play()
 		return
 	end
 	Ride.playing = true
-	local function enter()
-		moment("enter")
+	local function enter(cut: boolean?)
+		moment("enter", { cut = cut })
 		Hands.away(false)
 		Hands.free(true)
 	end
 	if Ride.viewing and Glass then
 		Glass.dark(function()
 			Ride.view(false)
-			enter()
+			enter(true)
 		end)
 	else
 		Ride.view(false)

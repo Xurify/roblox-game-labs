@@ -197,8 +197,14 @@ function moments.ignite()
 end
 
 -- out through the door backwards: you stand beside the bus and see where to get on
-function moments.enter()
+function moments.enter(d: any)
 	waiting = false
+	if d and d.cut then
+		-- the title stood outdoors and a dark moment lies between: you simply stand beside the bus
+		Rig.track(nil, 0.01)
+		Rig.place()
+		return 0
+	end
 	local shot = Shots.ENTER
 	Moments.play({
 		name = "enter",

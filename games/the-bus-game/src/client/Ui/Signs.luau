@@ -114,9 +114,6 @@ local function gui(): ScreenGui
 	for _, name in first do
 		Goods.hurry(name)
 	end
-	for _, name in { "rollglass", "rollcloth", "rollcase" } do
-		Goods.hurry(name)
-	end
 	local g = Instance.new("ScreenGui")
 	g.Name = "Signs"
 	g.IgnoreGuiInset = true
