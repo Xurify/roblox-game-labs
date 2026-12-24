@@ -30,7 +30,10 @@ def parse_run(folder: Path):
                 row = json.loads(line.split("] LAB_DUO_MOMENT ", 1)[1])
                 duo_moments.add(row["tag"])
             elif "] LAB_MP " in line and " ticket {" in line:
-                reports[log.name] = json.loads(line.split(" ticket ", 1)[1])
+                try:
+                    reports[log.name] = json.loads(line.split(" ticket ", 1)[1])
+                except Exception:
+                    reports[log.name] = {"truncated": True}
             elif "] LAB_JOIN_ADD " in line:
                 join_add = float(line.split("] LAB_JOIN_ADD ", 1)[1].strip())
             elif "] LAB_JOIN_ADDED " in line:
