@@ -301,10 +301,11 @@ function Mirror.lamp(self: Mirror, row: number, k: number)
 		local c = r.color
 		r.part.Color = Color3.new(c.R * dim.R, c.G * dim.G, c.B * dim.B)
 	end
+	-- lamps turned down for the drive leave the glass clear, the driver has to see who sits there; only a dead one is dark
 	-- row 5 is at the top of the glass, row 1 at the bottom
 	local keys: { NumberSequenceKeypoint } = {}
 	local function key(at: number, lit: number)
-		table.insert(keys, NumberSequenceKeypoint.new(at, 0.1 + 0.9 * math.clamp(lit, 0, 1)))
+		table.insert(keys, NumberSequenceKeypoint.new(at, 0.1 + 0.9 * math.clamp(lit / 0.5, 0, 1)))
 	end
 	key(0, self.light[5])
 	for r = 5, 1, -1 do

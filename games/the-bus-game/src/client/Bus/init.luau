@@ -367,7 +367,7 @@ function Bus.step(self: Bus, dt: number)
 			local next = if math.abs(gap) < 0.02 then want else now + math.sign(gap) * math.min(math.abs(gap), dt * 1.4)
 			self.lamp[i] = next
 			local show = next
-			if gap < 0 and next > 0.05 then
+			if gap < 0 and next > 0.05 and next ~= want then -- the last word is never a stutter: it would stay like that
 				show = next * (if math.noise(t * 17, i * 3.1) > -0.05 then 1 else 0.15)
 			end
 			lampLook(self, i, show)
