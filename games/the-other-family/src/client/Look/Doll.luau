@@ -425,6 +425,18 @@ local function body(l: Look): (Shape.Pens) -> ()
 				if dress then l.trim else l.under
 			)
 		end
+		-- leather along both edges of the waistcoat
+		if shirt then
+			for _, s in { -1, 1 } do
+				local edge = {}
+				for i = 2, 7 do
+					local y, r = rings[i][1], rings[i][2] + 0.01
+					local front = 0.94 - math.max(0, y - 2) * 0.03
+					table.insert(edge, V(s * r * math.sqrt(1 - front * front), y, -r * flat * front))
+				end
+				Shape.pipe(b, edge, 0.055, 6, dim(l.coat, 0.62), 4)
+			end
+		end
 		-- buttons
 		local n = if dress then 3 else 4
 		for i = 0, n - 1 do
@@ -949,7 +961,7 @@ local function lids(l: Look): (Shape.Pens) -> ()
 					-- a quarter of a ball in front of the eye, from its middle line up
 					local d = V(cos(a) * cos(lat), sin(lat), sin(a) * cos(lat))
 					s:vert(
-						V(e * EYE.X + d.X * 0.195, d.Y * 0.195, d.Z * 0.158),
+						V(e * EYE.X + d.X * 0.197, d.Y * 0.197, d.Z * 0.186),
 						dim(l.skin, 0.86 - 0.24 * (1 - j / m) ^ 4)
 					)
 				end
@@ -962,9 +974,9 @@ local function lids(l: Look): (Shape.Pens) -> ()
 			end
 			Shape.pipe(s, {
 				V(e * 0.27 - 0.19, 0, -0.03),
-				V(e * 0.27 - 0.1, 0, -0.145),
-				V(e * 0.27, 0, -0.168),
-				V(e * 0.27 + 0.1, 0, -0.145),
+				V(e * 0.27 - 0.1, 0, -0.165),
+				V(e * 0.27, 0, -0.194),
+				V(e * 0.27 + 0.1, 0, -0.165),
 				V(e * 0.27 + 0.19, 0, -0.03),
 			}, 0.016, 5, hex("33202A"), 4)
 		end
