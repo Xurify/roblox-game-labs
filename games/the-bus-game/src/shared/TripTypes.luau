@@ -1,0 +1,156 @@
+--!strict
+--[[ TripTypes: the shape of everything the seven parts hand to each other. docs/contract.md says what it means and when it is
+sent. Types only: this file does nothing. Whoever needs another field asks for it in the report, nobody adds one alone. ]]
+local BusPlan = require(script.Parent.BusPlan)
+
+export type Water = BusPlan.Water
+-- ids: kid "kid_09", home "fam_01" or "lantern", place "plc_05" (Town.luau). Lines "k_cld_03" (docs/copy.md)
+-- Animal "bear" "goose" "toad" "badger" "goat"; stripe 1 to 6
+export type Mode = "wheels" | "boat" | "dive"
+export type TroubleId = "tree" | "mud" | "tyre" | "geese" | "hole" | "steam"
+export type DangerId =
+	"hitchhiker"
+	| "tapper"
+	| "fire"
+	| "substitute"
+	| "otherbus"
+	| "boots"
+	| "lanternfish"
+	| "arms"
+	| "eye"
+	| "light"
+export type Want = "cold" | "thirsty" | "scared" | "fight" | "asleep" | "sick" | "dry"
+export type Item =
+	"blanket"
+	| "cocoa"
+	| "mop"
+	| "extinguisher"
+	| "broom"
+	| "bread"
+	| "plank"
+	| "cork"
+	| "alien"
+	| "part"
+export type ThingKind = "extinguisher" | "bag" | "lunchbox" | "umbrella" | "bell"
+
+-- ---------------------------------------------------------------- the plan of one trip. Made by Sim/Plan from a seed
+-- A kid as everybody sees it. An alien in disguise is exactly the same record, and nothing in it says so
+export type Rider = {
+	id: number, -- unique in this trip, also for aliens
+	kid: string, -- whose name it has. A copy has the name of the kid it copies
+	kind: string,
+	look: number, -- seed of its clothes and patches. The same number gives the same figure
+	home: string,
+}
+export type Card = {
+	id: number, -- the rider who shows it
+	kid: string, -- the kid on the photo. Name, kind, home, colour and mark follow from Town
+	line: string?, -- a_crd_02: this field of the card is nonsense. Only on fake ones
+	alive: number?, -- the photo waves once every so many seconds. nil on honest cards
+}
+export type Waiting = { rider: Rider, card: Card }
+export type Stop = {
+	kind: "shelter" | "school" | "home" | "rescue" | "lantern" | "workshop",
+	place: string, -- "plc_05"
+	home: string?, -- "fam_01", for kind "home"
+	seed: number,
+	level: Water, -- how deep the town is here: BusPlan.SINK, BusPlan.WATER_Y
+	seconds: number, -- the bus leaves by itself after this long
+	waiting: { Waiting }, -- who wants to get on, in this order
+	card: string?, -- kind "rescue": the bus only stops if this kid's card is on board. Otherwise it waves and is gone
+}
+export type Bump = { at: number, x: number } -- at 0 to 1 of the leg, x -1 to 1 in the lane, 1.6 studs wide each way
+export type Wave = { from: number, to: number, kids: { { at: number, wait: Waiting } } } -- all three as 0 to 1 of the leg
+export type Leg = {
+	land: string, -- "HILL" "RIVER" "LAKE" "DEEP": a landscape of Road
+	seed: number,
+	seconds: number, -- at full speed. Its length is seconds * BusPlan.DRIVE
+	water: Water,
+	change: { at: number, to: Water }?, -- at 0 to 1 of the leg the lever has to be pulled. Too late: it happens by itself, 5 s later
+	bumps: { Bump },
+	trouble: { id: TroubleId, at: number, seed: number }?,
+	danger: { id: DangerId, at: number, seed: number, kid: string? }?,
+	wave: Wave?,
+	bridge: boolean?, -- ends in the covered bridge
+	stop: Stop, -- where it leads
+}
+export type Plan = {
+	seed: number,
+	trip: number, -- 1, 2, 3 ...
+	players: number,
+	flood: number, -- 0 to 1: how far the water has come within this stage. For puddles, lines on walls, what still sticks out
+	twist: string?, -- "hedgehogs" "cake" "dark" "asleep" "class" "bags" "aliens"
+	road: "easy" | "pay",
+	legs: { Leg }, -- legs[1] leaves the workshop, the last one comes back to it
+}
+-- Only on the server and in tests. Never sent
+export type Alien = {
+	rider: number, -- its id
+	leg: number, -- gets on at the stop of this leg, or in its wave
+	real: string?, -- the kid whose card it has: that one waits at the stop of kind "rescue"
+	turns: { "copy" | "thing" }, -- what it becomes, in this order, each time it is startled
+}
+export type Secret = { aliens: { Alien } }
+
+-- ---------------------------------------------------------------- how things stand. Sent whole to whoever comes in
+export type Seated = {
+	rider: Rider,
+	seat: number, -- BusPlan.SEATS
+	mood: number, -- 0 to 1
+	want: Want?,
+	with: number?, -- the other one in a fight
+	blanket: boolean?,
+	cap: boolean?, -- wears the cap it got (later)
+}
+export type Thing = { id: number, kind: ThingKind, spot: number } -- BusPlan.THINGS. Honest and false ones look the same here
+export type Member = { user: number, animal: string, stripe: number, item: Item?, inside: boolean, active: boolean }
+export type Phase = "workshop" | "road" | "trouble" | "stop" | "caught" | "over"
+export type State = {
+	phase: Phase,
+	since: number, -- server time (workspace:GetServerTimeNow()) when this phase began
+	leg: number, -- which leg is driven, or whose stop we stand at. 0 in the workshop before leaving
+	dist: number, -- studs driven in this leg
+	mode: Mode,
+	lead: number, -- seconds ahead of the storm
+	lamps: { boolean }, -- ten
+	lit: boolean, -- the light switch
+	door: boolean,
+	windows: { { open: boolean, curtain: boolean } }, -- ten
+	riders: { Seated },
+	things: { Thing },
+	mugs: { number }, -- 0 empty to 1 full, two (four with "cocoa2")
+	mess: { { id: number, at: Vector3 } },
+	leaks: { number }, -- open ones, places in BusPlan.LEAKS
+	boxed: number, -- aliens in the Lost and Found box
+	cards: { string }, -- kids whose card the crew holds
+	home: { number }, -- ids of kids who are home already
+	crew: { Member },
+	driver: number?,
+	parts: { [string]: boolean }, -- what the bus has now, from everybody on board
+	paint: string,
+	small: { [string]: number }, -- what is left of the small shelf
+	work: { id: TroubleId, done: number }?,
+	danger: { id: DangerId, at: number }?, -- at = server time when its sign began
+	coins: number, -- mine
+	reached: number, -- the furthest stage somebody on board may start at: 1, 6, 11 ...
+}
+
+-- ---------------------------------------------------------------- what the plain client glue gives every part
+export type Usable = { on: (boolean) -> (), move: (Vector3) -> (), remove: () -> () }
+export type Kit = {
+	parent: Instance, -- put your things in here. Anchored, no collision, no touch, no query
+	me: Player,
+	now: () -> number, -- server time
+	state: () -> State, -- the newest one. Read only
+	plan: () -> Plan?,
+	ask: (topic: string, a: any?, b: any?) -> (),
+	-- something you can do with E, X or a tap. job = its name in the list of jobs in contract.md
+	use: (job: string, at: Vector3 | () -> Vector3?, o: { range: number?, icon: string?, rim: Instance? }?) -> Usable,
+	sound: (name: string, at: Vector3?, volume: number?) -> (), -- does nothing while nobody has recorded it
+	moment: (name: string, data: any?) -> number, -- a big change. Gives back how many seconds the camera is busy; 0 = no scene yet
+	say: (line: string, by: any?, words: { [string]: string }?) -> (), -- by = a figure, a CFrame, or "radio"
+	folk: any, -- Folk, the real one or the stand-in
+	things: (what: string) -> Model, -- something you can hold or that stands around, its foot at the pivot
+}
+
+return {}

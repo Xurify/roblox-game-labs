@@ -1,5 +1,7 @@
 # The 20 stops
 
+> **The old night game.** The Bus Game has streets and homes instead: `design.md`, `src/shared/Town.luau`. Only the shelter stays.
+
 Every stop is one place with one rule, 45 to 90 s, playable alone and with 2 to 4 players. You arrive by bus, the door opens, and you come back with passengers. If it goes wrong you get fewer passengers, never a lost night.
 
 | # | Stop | The rule | Batch |

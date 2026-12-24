@@ -1,5 +1,38 @@
 # Decisions
 
+## The Bus Game: the plan after the paper test (2026-12-23)
+
+Three testers played the plan on paper, each on their own: a co-op designer (2,000 simulated legs), two friends of eleven, a producer. "Paper" means it comes from them: walking times and arithmetic, nobody has played it. "Guess" means nobody has checked it at all.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Always two aliens in a trip, one with a card, one that jumps on in the storm. Stopping one at the door starts the hunt | With one alien for six kids, a careful pair had 0.4 left in the bus. All three found that good players never see the best part | paper, three of three | stopping one at the door feels less like winning |
+| A third one, a false hare, already at the first shelter | Otherwise the first change of shape comes after 1:45 or never. The hare and the moth still wait there as the owner wants | paper, one tester; guess that it is not too much at once | the first minute gets fuller |
+| The eye glows in the mirror only for 2 s after mischief and every 12 s, and is larger than a head | Always on, the search was over after 4 to 5 s. On a phone an eye would be 2 or 3 pixels | paper, three of three; pixels counted in our own pictures | alone you see it, get up, and may lose it: so it keeps still for 8 s |
+| Only the one at the wheel is told where the eye is | All other cooperation follows from it. We found no bus or train game that does this; in Animal Hospital [some signs are only on camera](https://bloxguidesgg.com/games/animal-hospital), which anybody can look at | guess that it is new, we cannot know every game | a silent stranger at the wheel: therefore pointing in the mirror |
+| One sign on every fake card: the real kid in the photo moves | You see it without reading, and it is already the next goal. Keeping strange passengers off a bus exists: [Last Bus Home](https://www.roblox.com/games/78522133652946/Last-Bus-Home), [Route Zero](https://www.roblox.com/games/127213206825037/Route-Zero). Wrong photos and wrong ears are [signs in Animal Hospital](https://bloxguidesgg.com/games/animal-hospital) | guess | one sign may get old. Then it moves less often, before we add a second |
+| Three kids hold up cards at once and hurry in by themselves; you act only to stop one | One at a time was 25 s of work for one and nothing for the others | paper, three of three | somebody who does nothing lets all in. That is allowed |
+| It hops, at most three times, and is cornered by standing on both sides | A free chase over seats and ceiling needs two thumbs at once on a phone and hides behind your friend's coat | paper | less wild than running over the ceiling |
+| Benches along the walls, 18 wide, blankets in front and cocoa at the back | Rows hid the kids behind their seat backs, two big animals could not pass, and all jobs were in one corner | measured by us in a picture of the stand-in, `lab/out/demo-Plain`, and by `tests/busplan.spec.luau`: 9.6 studs free | the drawn bus of today is 13 wide and has to be made again |
+| No kid climbs out, no new wishes while nobody is inside | You were punished for doing the job outside | paper | a little less pressure; the storm is enough |
+| Work outside: 20 s alone, 10 s for two, no more for three | Then going together or leaving somebody inside is a real choice | paper | all troubles have the same length |
+| Needs every 10, 5.5, 3, 2.3 s for 1 to 4 players | One rate gave one player 3.2 open jobs and three players 0.46 | 10, 5.5 and 3 from 2,000 simulated legs; 2.3 is a guess | to be measured again with the real rules |
+| Roads of 15 to 35 s, two homes, Lantern House last | With 40 to 60 s and six homes a trip was 8:50 to 11 min and flat after the storm | paper, arithmetic of all three | less looking out of the window |
+| Homes known by one colour and one mark | "Who lives here?" after four minutes. The marks are all different, so nobody needs to see colours | paper; the marks are checked by a test | |
+| A pedal: slow at the kerb, kids only on the right, a friend catches them | At 46 studs a second a kid is in reach for 0.35 s, and there is only one door | arithmetic | alone the bus has to stop |
+| Nobody at the wheel: it goes on at 60 %, for ever | The bus left the road after 12 s, a catch alone took 13 | paper | driving matters less |
+| The world never moves while somebody is outside; horn, 3 s, rope | The bus stands still and only the picture moves, so a player outside would stand on a road that slides through his legs | how our road works, `decisions-road.md` | no hanging on a rope behind a moving bus |
+| Late friends come in through the back hatch after 6 s | Waiting for the next stop took up to 90 s | paper | |
+| The town moves down, the bus stays. Houses have entrances 0, 12 and 24 high | The same three doors, the same floor to stand on, dry, afloat and under water. Nothing can slide or tip | guess, arithmetic fits | waves are only drawn |
+| Things you hold down (`hold`) are counted by the server | One rule for all work, two can share everything, nobody can cheat it | guess | a slow connection feels it a little late |
+| Four rounds; each finished before the next | Three productions at once would all be half done | paper, the producer and the two friends | the full boat comes later than the owner may hope. The 30 s on floats in trip 3 are the answer |
+
+**Not taken:** the boat already on trip 2 (one new thing per trip, `story.md`); caught aliens on a shelf instead of in the box; the lamps as a clock for the storm (they are the lives now); starting at the shelter instead of in the workshop (the title and the sitting down happen there); four players only later (the owner decided); sitting rules like cat and mouse, coffee for the crew, the night light, the kid who climbs out, umbrellas.
+
+**To know before publishing.** Our shapes are made with EditableMesh. In a published game the owner has to be [13 or older, ID-verified, and has to switch it on; making a shape may return nothing when a device is short of memory](https://devforum.roblox.com/t/client-beta-in-experience-mesh-image-apis-now-available-in-published-experiences/3267293). Places for friends can be kept free with [social slots](https://devforum.roblox.com/t/experience-join-improvements-server-size-join-queues-and-social-slots-reservations/2294621); that page does not say clearly what is allowed for a server of four.
+
+# The old night game
+
 | What | Why | How sure | Against it |
 |---|---|---|---|
 | One game with 20 stops, not 20 games | The owner asked for one breathtaking experience; our 11 separate prototypes mostly felt thin to them | measured by us (the owner's words, 2026-12-22 and 23) | a weak stop drags the whole game down |

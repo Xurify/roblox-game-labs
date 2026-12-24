@@ -1,6 +1,6 @@
 # Look, interface and transitions
 
-**The final name, chosen by the owner on 2026-12-23: "The Bus Game".** It stands on the destination roll, the loading picture and the ticket. Folder and branch names stay `the-bus-game` until all parts are joined.
+**The final name, chosen by the owner on 2026-12-23: "The Bus Game".** It stands on the destination roll, the loading picture and the ticket. Folder and branch are named `the-bus-game`.
 
 The owner's words on 2026-12-23: the bus game gets the most work; "the graphics and the UI especially need to be really really nice", "as well as the transitions". Players leave when it does not look beautiful.
 
@@ -38,6 +38,7 @@ One family of letters with character for big words, one calm one for small text.
 
 ### The pieces
 - **Title.** The bus in the depot, lamps on. The destination roll over the windscreen winds and stops at the name of the game, big enough to be the title. One brass button.
+- **Lead and lamps.** Nothing on the screen: the route strip over the windscreen and the ten lamps along the ceiling (`contract.md`).
 - **What you can do.** One enamel badge that hangs from the thing on a short string, with the key on a brass tag. One at a time: the one you mean. The thing itself gets a warm rim.
 - **Wants.** A cloth patch over the head that sews itself on, and comes undone when you helped.
 - **Fork.** The prices are tickets pinned to the two real signs.

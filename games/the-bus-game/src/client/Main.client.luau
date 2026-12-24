@@ -11,6 +11,18 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 20)
 local Config = require(Shared:WaitForChild("Config", 20) :: any) :: any
+local BusPlan = require(Shared:WaitForChild("BusPlan", 20) :: any) :: any
+-- one part alone, for its builder: scripts/demo.sh
+local demo = workspace:GetAttribute("Demo")
+if RunService:IsStudio() and type(demo) == "string" then
+	local plain = script.Parent:WaitForChild("Plain", 20) :: Folder
+	local part = if demo == "Plain" then plain else script.Parent:WaitForChild(demo, 20)
+	local FakeKit = (require :: any)(plain:WaitForChild("FakeKit", 20))
+	Players.LocalPlayer:SetAttribute("Ready", true);
+	(require :: any)((part :: Instance):WaitForChild("Demo", 20)).play(FakeKit.new())
+	Players.LocalPlayer:SetAttribute("DemoDone", true)
+	return
+end
 local Hands = require(script.Parent:WaitForChild("Hands", 20) :: any) :: any
 local Hud = require(script.Parent:WaitForChild("Hud", 20) :: any) :: any
 local Ride = require(script.Parent:WaitForChild("Ride", 20) :: any) :: any
@@ -52,10 +64,12 @@ local function pick(name: string): any
 	local real = script.Parent:FindFirstChild(name)
 	if real and real:IsA("ModuleScript") then
 		local ok, m = pcall(require, real)
-		if ok then
+		-- a bus that was drawn for older numbers waits until it fits (BusPlan.PLAN)
+		if ok and (name ~= "Bus" or m.PLAN == BusPlan.PLAN) then
 			return m
+		elseif not ok then
+			warn(name .. " does not load: " .. tostring(m))
 		end
-		warn(name .. " does not load: " .. tostring(m))
 	end
 	local plain = script.Parent:WaitForChild("Plain", 10) :: Folder
 	return (require :: any)(plain:WaitForChild(name, 10))

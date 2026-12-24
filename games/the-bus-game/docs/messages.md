@@ -1,5 +1,7 @@
 # What server and client say to each other
 
+> **The old night game.** The Bus Game is built against [`contract.md`](contract.md). This page goes away together with `server/Trip.luau` and `client/Ride.luau`.
+
 Four remotes in `ReplicatedStorage.Remotes`. The server decides everything; `src/server/Trip.luau` sends, `src/client/Ride.luau` hears.
 
 ## Ask (client to server): `FireServer(topic, a, b)`, at most 40 a second

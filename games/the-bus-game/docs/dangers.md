@@ -31,7 +31,7 @@ One mistake never costs more than two lamps. Nobody can end a run alone.
 | 14 | The lighthouse that is not one | two lights in the fog | steer toward the one that blinks | stones |
 | 16 and on | things of the sky, later | | | |
 
-First version: aliens, storm, Hitchhiker, Tapper, fire, Substitute, Other Bus. Then one new danger with every update.
+First round: aliens, storm, Hitchhiker, Tapper, fire. With the boat: Substitute, Other Bus, footprints. Then the ones of the deep, and after that one new danger with every update.
 From trip 21 dangers of all stages mix.
 
 ## The log book

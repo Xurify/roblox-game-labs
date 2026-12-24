@@ -1,5 +1,7 @@
 # How to build a stop
 
+> **The old night game.** Places of The Bus Game follow [`contract.md`](contract.md), part 4.
+
 A stop is three files with the same name. The game finds them by that name; there is no list to edit.
 
 | File | What it does | Returns |

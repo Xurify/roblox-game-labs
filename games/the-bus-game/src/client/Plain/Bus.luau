@@ -66,10 +66,16 @@ function Bus.new(parent: Instance): Bus
 	for row, z in BusPlan.ROW_Z do
 		for _, side in { "L", "R" } do
 			local s = if side == "L" then -1 else 1
-			local at = cf(s * (BusPlan.SEAT_X + 0.3), 0, z)
-			Make.part(model, v3(3.4, 0.9, 3), at * cf(0, 1.6, 0), "B4473F", { Material = Enum.Material.Fabric })
-			Make.part(model, v3(3.4, 4, 0.8), at * cf(0, 3.6, 1.6), "B4473F", { Material = Enum.Material.Fabric })
-			Make.part(model, v3(3, 1.2, 2.4), at * cf(0, 0.6, 0), "5A3B2B")
+			-- a bench for two along the wall; on the right of row 5, where the stairs will be, only trunks
+			local red = { Material = Enum.Material.Fabric }
+			local x, top = s * BusPlan.SEAT_X, BusPlan.SEAT_Y
+			if row < 5 or side == "L" then
+				Make.part(model, v3(2.8, 0.6, 5.6), cf(x, top - 0.3, z), "B4473F", red)
+				Make.part(model, v3(0.4, 4 - top, 5.6), cf(s * 8.4, top + (4 - top) / 2, z), "B4473F", red)
+				Make.part(model, v3(2.4, top - 0.6, 5.2), cf(x, (top - 0.6) / 2, z), "5A3B2B")
+			else
+				Make.part(model, v3(2.8, top, 4), cf(x, top / 2, z), "7A4B31", wood)
+			end
 			glass[row .. side] = Make.part(
 				model,
 				v3(0.1, 4.6, 5),
@@ -87,13 +93,13 @@ function Bus.new(parent: Instance): Bus
 		lights[row] = Make.light(b, "FFC98A", 17, 1.5)
 		want[row] = 1
 	end
-	Make.part(model, v3(4, 3, 2.6), cf(-4, 1.5, 22), "7A4B31", wood)
+	Make.part(model, v3(4.2, 3, 2.6), cf(BusPlan.TEA.X, 1.5, 22.2), "7A4B31", wood)
 	Make.post(model, 2.6, 1.7, BusPlan.TEA * cf(0, 1.3, 0), "D98B3A", { Material = Enum.Material.Metal })
-	Make.part(model, v3(4, 3, 2.6), cf(4, 1.5, 22), "7A4B31", wood)
+	Make.part(model, v3(4.2, 3, 1.4), cf(BusPlan.BLANKETS.X, 1.5, -13.4), "7A4B31", wood)
 	for i = 0, 2 do
 		Make.part(
 			model,
-			v3(2.6, 0.6, 2),
+			v3(2.6, 0.6, 1.2),
 			BusPlan.BLANKETS * cf(0, 0.4 + i * 0.6, 0),
 			({ "C9584C", "E2B04A", "5C8F86" })[i + 1],
 			{ Material = Enum.Material.Fabric }
@@ -101,17 +107,20 @@ function Bus.new(parent: Instance): Bus
 	end
 	local lantern = Make.ball(model, v3(1.1, 1.5, 1.1), BusPlan.LAMP, "FFD27A", { Material = Enum.Material.Neon })
 	Make.light(lantern, "FFC870", 9, 1)
+	Make.part(model, v3(3.2, 3, 3.6), BusPlan.LOST_BOX * cf(0, 1.5, 0), "4F7A5B", wood)
+	Make.part(model, v3(0.3, 2.4, 0.3), BusPlan.LEVER * cf(0, -0.6, 0), "D9453A")
+	Make.part(model, v3(BusPlan.ROUTE_SIZE.X, BusPlan.ROUTE_SIZE.Y, 0.2), BusPlan.ROUTE, "F3E9D2")
 	for y = 1, H, 1.6 do
 		Make.part(model, v3(1.8, 0.25, 0.25), BusPlan.LADDER * cf(0, y, 0.3), "C9A36B")
 	end
 	for _, s in { -1, 1 } do
-		Make.part(model, v3(0.12, 0.12, L - 8), cf(s * 5.4, BusPlan.CORD_Y, 2), "D9453A")
+		Make.part(model, v3(0.12, 0.12, L - 8), cf(s * 8.2, BusPlan.CORD_Y + 1, 2), "D9453A")
 	end
-	Make.part(model, v3(5.4, 3.2, 1.6), cf(-3.2, 1.6, -21.2), "3E5A7C")
+	Make.part(model, v3(6.4, 3.2, 1.6), cf(BusPlan.DRIVER.X, 1.6, -21.2), "3E5A7C")
 	Make.part(model, v3(2.2, 0.7, 2.2), BusPlan.DRIVER * cf(0, -0.4, 0), "5A3B2B")
 	Make.part(model, v3(2.2, 3, 0.5), BusPlan.DRIVER * cf(0, 1.3, 1.2), "5A3B2B")
 	local wheel =
-		Make.post(model, 0.25, 2.4, BusPlan.DRIVER * cf(0, 1.9, -2.2) * CFrame.Angles(math.rad(60), 0, 0), "2B2430")
+		Make.post(model, 0.25, 2.4, BusPlan.DRIVER * cf(0, 1, -2.2) * CFrame.Angles(math.rad(35), 0, 0), "2B2430")
 	local door =
 		Make.part(model, v3(0.4, 9, BusPlan.DOOR_WIDTH), BusPlan.DOOR * cf(0, 4.5, 0), "D98B3A", { Transparency = 0.1 })
 	-- the mirror: a flat picture with a face for everybody in the bus
@@ -209,8 +218,8 @@ function Bus.step(self: Bus, dt: number)
 	self.doorK += (self.doorWant - self.doorK) * math.min(1, dt * 6)
 	self.door.CFrame = BusPlan.DOOR * cf(0.3, 4.5, -4.6 * self.doorK)
 	self.wheel.CFrame = BusPlan.DRIVER
-		* cf(0, 1.9, -2.2)
-		* CFrame.Angles(math.rad(60), 0, 0)
+		* cf(0, 1, -2.2)
+		* CFrame.Angles(math.rad(35), 0, 0)
 		* CFrame.Angles(0, -self.steer * 1.2, 0)
 		* CFrame.Angles(0, 0, math.pi / 2)
 	for _, c in self.cells do

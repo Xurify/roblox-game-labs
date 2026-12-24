@@ -34,16 +34,18 @@ function Body.new(): Body
 	box("RightBack", W / 2, H / 2, (dz + dw / 2 + L / 2) / 2, 0.6, H, L / 2 - dz - dw / 2)
 	box("Front", 0, H / 2, front + 1.5, W, H, 0.6)
 	box("Back", 0, H / 2, L / 2, W, H, 0.6)
-	box("Counter", -4, 1.5, 22, 4, 3, 2.6)
-	box("Rack", 4, 1.5, 22, 4, 3, 2.6)
-	box("Dash", -3.2, 1.6, -20.8, 5.4, 3.2, 2)
-	for _, z in BusPlan.ROW_Z do
-		for _, side in { -1, 1 } do
-			box("SeatBox", side * (BusPlan.SEAT_X + 0.4), 1, z, 3.6, 2, 3)
-			box("SeatBack", side * (BusPlan.SEAT_X + 0.4), 2.4, z + 1.8, 3.6, 4.8, 0.6)
-		end
+	box("Counter", BusPlan.TEA.X, 1.5, 22.2, 4.2, 3, 2.6)
+	box("Rack", BusPlan.BLANKETS.X, 1.5, -13.4, 4.2, 3, 1.4)
+	box("Dash", BusPlan.DRIVER.X + 0.4, 1.6, -20.8, 5.4, 3.2, 2)
+	local box1 = BusPlan.LOST_BOX.Position
+	box("LostBox", box1.X, 1.5, box1.Z, 3.2, 3, 3.6)
+	-- the benches. What is folded up is flat against the wall
+	for n = 1, 17, 2 do
+		local s = BusPlan.SEATS[n]
+		local x = s.at.X
+		box("Bench", x + math.sign(x) * 0.1, BusPlan.SEAT_Y / 2, BusPlan.ROW_Z[s.row], 2.8, BusPlan.SEAT_Y, 5.6)
 	end
-	-- the roof, with a low rail nobody falls over
+	-- the roof, with a low rail nobody falls over. Stairs and the second floor open it: docs/contract.md, WATER
 	local R = BusPlan.ROOF_Y
 	box("Roof", 0, R - 0.5, 0, W, 1, L)
 	for _, side in { -1, 1 } do
@@ -51,7 +53,7 @@ function Body.new(): Body
 		box("RailEnd", 0, R + 2.5, side * L / 2, W, 6, 0.6)
 	end
 	-- two steps down to the road
-	local step = box("Step", W / 2 + 1.2, -1.15, dz, 3, 0.7, dw)
+	local step = box("Step", W / 2 + 1.2, -1.15, dz, 3, 0.7, dw + 2)
 	step.Orientation = Vector3.new(0, 0, -26)
 	local door = box("Door", W / 2, H / 2, dz, 0.8, H, dw)
 	local area = BusPlan.STOP
