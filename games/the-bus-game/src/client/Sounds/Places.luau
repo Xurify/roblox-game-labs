@@ -765,7 +765,7 @@ local Bus: { [string]: Recipe } = {
 		duckFor = 0.9,
 		layers = {
 			{ s = "crackwood", vol = 0.42 },
-			{ s = "cups", vol = 0.3, at = 0.06, pitch = 1.3 },
+			{ s = "cups", vol = 0.24, at = 0.06, pitch = 1.3, low = 2800 },
 			{ s = "breaker", vol = 0.34, at = 0.3 },
 		},
 	},
@@ -1348,7 +1348,10 @@ local Bus: { [string]: Recipe } = {
 		group = "sign",
 		gap = 2,
 		reach = 90,
-		layers = { { s = "match", vol = 0.285, pitch = 0.6 }, { s = "ticks", vol = 0.26, at = 0.4 } },
+		layers = {
+			{ s = "match", vol = 0.285, pitch = 0.6, low = 2800 },
+			{ s = "ticks", vol = 0.26, at = 0.4, low = 2800 },
+		},
 	},
 	danger_right = { on = "cabin", group = "sign", gap = 1, layers = { { s = "sigh", vol = 0.22, pitch = 1.1 } } },
 	danger_wrong = {
@@ -1613,11 +1616,11 @@ local Bus: { [string]: Recipe } = {
 		duck = 0.45,
 		duckFor = 2.6,
 		layers = {
-			{ s = "static", vol = 0.22 },
-			{ s = "coo", vol = 0.2, at = 0.3, pitch = 0.5, high = 420, low = 2600 },
-			{ s = "coo", vol = 0.2, at = 0.52, pitch = 0.56, high = 420, low = 2600 },
-			{ s = "coo", vol = 0.18, at = 0.8, pitch = 0.47, high = 420, low = 2600 },
-			{ s = "static", vol = 0.12, at = 1.3, pitch = 1.3 },
+			{ s = "static", vol = 0.077, low = 2800 },
+			{ s = "coo", vol = 0.07, at = 0.3, pitch = 0.5, high = 420, low = 2400 },
+			{ s = "coo", vol = 0.07, at = 0.52, pitch = 0.56, high = 420, low = 2400 },
+			{ s = "coo", vol = 0.063, at = 0.8, pitch = 0.47, high = 420, low = 2400 },
+			{ s = "static", vol = 0.042, at = 1.3, pitch = 1.3, low = 2800 },
 		},
 	},
 	say_lou = {
@@ -1666,11 +1669,11 @@ local Bus: { [string]: Recipe } = {
 	},
 	water_puddle = {
 		on = "out",
-		gap = 0.25,
+		gap = 0.45,
 		jitter = 0.1,
 		reach = 90,
 		tire = 0.6,
-		layers = { { s = "splashbig", vol = 0.3, pitch = 1.05 }, { s = "puddle", vol = 0.2 } },
+		layers = { { s = "splashbig", vol = 0.12, pitch = 1.05 }, { s = "puddle", vol = 0.08 } },
 	},
 	-- ------------------------------------------------------------ places
 	places_bolt = { gap = 0.2, jitter = 0.08, reach = 80, layers = { { s = "ratchet", vol = 0.3 } } },
@@ -1846,7 +1849,7 @@ local Bus: { [string]: Recipe } = {
 		reach = 94,
 		layers = {
 			{ s = "breath", vol = 0.16, cut = 0.39, low = 2400 },
-			{ s = "coo", vol = 0.34, pitch = 0.69 },
+			{ s = "coo", vol = 0.34, pitch = 0.69, low = 2000 },
 			{ s = "cloth", vol = 0.22, at = 0.19 },
 		},
 	},
@@ -1863,7 +1866,10 @@ local Bus: { [string]: Recipe } = {
 		duck = 0.42,
 		duckFor = 1.8,
 		reach = 110,
-		layers = { { s = "pressure", vol = 0.31, pitch = 0.91, fall = 0.45 }, { s = "relay", vol = 0.25 } },
+		layers = {
+			{ s = "pressure", vol = 0.25, pitch = 0.91, fall = 0.45, low = 2400 },
+			{ s = "relay", vol = 0.2, low = 2600 },
+		},
 	},
 	danger_fire_foam = {
 		reach = 96,
@@ -1878,7 +1884,7 @@ local Bus: { [string]: Recipe } = {
 		gap = 0.22,
 		reach = 80,
 		jitter = 0.16,
-		layers = { { s = "crackwood", vol = 0.18, pitch = 1.42 } },
+		layers = { { s = "crackwood", vol = 0.18, pitch = 1.42, low = 3200 } },
 	},
 	danger_marshmallow = {
 		reach = 72,

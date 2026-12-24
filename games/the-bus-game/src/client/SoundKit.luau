@@ -195,6 +195,10 @@ local function mixCategory(bus: string, group: Group, name: string): string
 		or name == "lost"
 		or name == "me_scare"
 		or name == "curl"
+		or name == "say_mrg"
+		or name == "say_rad"
+		or name == "say_brk"
+		or name == "say_dng"
 	then
 		return "alerts"
 	end
@@ -214,8 +218,8 @@ local function mixCategory(bus: string, group: Group, name: string): string
 end
 -- Quiet-by-default balance: calm everyday mix; storm and alerts stand out where needed.
 local CATEGORY_GAIN: { [string]: number } = {
-	storm = 1.25,
-	alerts = 2.05,
+	storm = 2.0,
+	alerts = 2.75,
 	alien = 1.26,
 	kids = 2.68,
 	engine = 1.56,
