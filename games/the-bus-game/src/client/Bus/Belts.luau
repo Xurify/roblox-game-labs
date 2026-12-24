@@ -21,7 +21,7 @@ local sin, pi = math.sin, math.pi
 
 local LINKS = 8 -- of one half
 local STRAP = Color3.fromRGB(104, 132, 188)
-local SHELL = Color3.fromRGB(246, 236, 214)
+local SHELL = Color3.fromRGB(228, 214, 188)
 local BUTTON = Color3.fromRGB(222, 98, 80)
 local WIDE, THICK = 0.25, 0.055
 
@@ -52,13 +52,13 @@ local function shell(): MeshPart?
 	local b = Mesh.new()
 	b:box(v3(0.4, 0.15, 0.36), 0.07, nil, SHELL)
 	b:lathe({ v2(0.105, 0), v2(0.105, 0.03), v2(0.07, 0.052), v2(0, 0.058) }, 18, cf(0, 0.07, 0.02), BUTTON)
-	return b:build({ name = "Buckle", material = Enum.Material.SmoothPlastic, smooth = 60 })
+	return b:build({ name = "Buckle", material = Enum.Material.SmoothPlastic, smooth = 30 })
 end
 local function tongue(): MeshPart?
 	local b = Mesh.new()
 	b:box(v3(0.31, 0.09, 0.2), 0.06, cf(0, 0, 0.06), SHELL)
 	b:box(v3(0.17, 0.05, 0.2), 0.03, cf(0, 0, -0.1), SHELL:Lerp(STRAP, 0.35))
-	return b:build({ name = "Tongue", material = Enum.Material.SmoothPlastic, smooth = 60 })
+	return b:build({ name = "Tongue", material = Enum.Material.SmoothPlastic, smooth = 30 })
 end
 
 -- the points of one half, from the crease of the bench to the buckle
