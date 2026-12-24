@@ -85,7 +85,7 @@ function Demo.play(kit: any)
 		-- how much of the picture it covers, frame and all
 		local cam = workspace.CurrentCamera
 		local glass, half = mirror.glass.CFrame, Mirror.SIZE / 2
-		local area, corners = 0, {}
+		local area, corners = 0, {} :: { Vector3 }
 		for i, q in { v3(-1, -1, 0), v3(1, -1, 0), v3(1, 1, 0), v3(-1, 1, 0) } do
 			corners[i] = cam:WorldToViewportPoint(glass * v3(q.X * half.X, q.Y * half.Y, 0))
 		end
