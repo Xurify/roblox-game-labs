@@ -25,7 +25,10 @@
   f:become(kind, look, home?, done?)   a puff, and it is somebody or something else
   f:plop(done?)            out of the disguise: from now on it is the alien
   f:hop(to, seconds)  f:pant(on?)  f:carried(by?)  f:squeak()          by = a function that gives a CFrame
-  f:help(way, done?, ball?)   gets a big animal up: down, over, pulls the hood open (3 s), cheers, back to its seat
+  f:help(way, done?, ball?)   gets a big animal up: down, over, pulls the hood open (3 s), cheers, back to its seat. ball = its
+                           middle, best as a CFrame that looks where its face looks. f.pulling, 0 to 1: how hard it pulls now
+  f:hug(kid, done?)        a parent spreads its arms, the kid runs, jumps up and is swung round once
+  f:sing(seconds?)  f:cheer()      the whole bus sings along; arms up
   f:tap(on)                only the tapper
   f:talk(seconds?)         while its line is read: mouth, nods, for grown-ups and kids
   f:knock(at?)  f:cord(at?, done?)  f:pleased()    Marge: taps on the glass at a place, pulls a cord (done at the click), lifts one ear.
@@ -576,7 +579,9 @@ end
 -- Gets somebody up who has lost all courage: climbs down, trots over, pulls the hood open with both paws, trots back.
 -- way: the corners; the last one is where the yellow ball lies. ball: where it is right now, when it rolls.
 -- done comes when the hood is open. Afterwards it goes back to its seat by itself
-function Folk.help(self: any, way: { Vector3 }, done: (() -> ())?, ball: ((() -> Vector3) | Vector3)?)
+-- ball: where the curled-up one is. A CFrame that looks where the hole of the hood looks is best: then it stands in front of
+-- the face. It may also be a function, because a ball can roll
+function Folk.help(self: any, way: { Vector3 }, done: (() -> ())?, ball: any)
 	local seat: CFrame? = self.seat
 	self:want(nil)
 	self.sulking, self.bit = false, nil
@@ -595,7 +600,24 @@ function Folk.help(self: any, way: { Vector3 }, done: (() -> ())?, ball: ((() ->
 		elseif seat then floorOf(self, seat).Position
 		else self.root.Position
 	local d = v3(prev.X - last.X, 0, prev.Z - last.Z)
-	there[#there] = last + (if d.Magnitude > 0.1 then d.Unit else Vector3.zAxis) * min(2.05, max(d.Magnitude, 2.05))
+	local side = if d.Magnitude > 0.1 then d.Unit else Vector3.zAxis
+	local where: any = if type(ball) == "function" then (ball :: () -> any)() else ball
+	if typeof(where) == "CFrame" then
+		local look = (where :: CFrame).LookVector
+		local face = v3(look.X, 0, look.Z)
+		if face.Magnitude > 0.1 then
+			face = face.Unit
+			-- coming from behind it goes round, not through
+			if side:Dot(face) < 0.35 then
+				local across = v3(-face.Z, 0, face.X)
+				across *= if across:Dot(d) >= 0 then 1 else -1
+				there[#there] = last + across * 2.6 + face * 0.4
+				table.insert(there, last)
+			end
+			side = face
+		end
+	end
+	there[#there] = last + side * 2.05
 	self:queue({ kind = "walk", points = there, speed = BusPlan.KID_RUN * 0.8 })
 	self:queue({ kind = "tug", ball = ball or (last + v3(0, 1.4, 0)) })
 	if done then
@@ -617,6 +639,44 @@ function Folk.carried(self: any, by: (() -> CFrame)?)
 	if by then
 		self.todo, self.seat, self.s = {}, nil, 0
 	end
+end
+
+-- Home at last. The grown-up spreads its arms, the kid runs, jumps, is swung round once and put down; then both wave
+function Folk.hug(self: any, kid: any, done: (() -> ())?)
+	kid:want(nil)
+	kid.sulking, kid.bit, kid.waving = false, nil, 0
+	self.bit, self.waving = nil, 0
+	self.hugging = { kid = kid, t = 0, yaw = yawOf(self.root), done = done }
+	self.gaze, self.nextGaze = { who = kid }, self.t + 9
+	local front = (self.root * cf(0, 0, -2.6)).Position
+	if kid.seat then
+		kid:queue({ kind = "down" })
+	end
+	kid:queue({ kind = "walk", points = { front }, speed = BusPlan.KID_RUN })
+	kid:queue({ kind = "leap", from = front, to = (self.root * cf(0, 1.75, -1.0)).Position, t = 0.34 })
+	kid:queue({
+		kind = "call",
+		call = function()
+			local h = self.hugging
+			if self.gone or kid.gone or not h or h.kid ~= kid then
+				return
+			end
+			h.held = 0
+			kid.hugged = true
+			kid:say("giggle")
+			self:say("ahh")
+			kid:carried(function()
+				return (self.J.body or self.root) * cf(0, 0.98, -0.98) * ang(0, pi, 0)
+			end)
+		end,
+	})
+end
+function Folk.sing(self: any, seconds: number?)
+	self:start("sing", seconds or 4)
+end
+function Folk.cheer(self: any)
+	self:start("cheer")
+	self:say("giggle")
 end
 
 function Folk.want(self: any, what: string?)
@@ -1038,7 +1098,8 @@ function Folk.act(self: any, dt: number)
 		end
 	elseif kind == "tug" then
 		local ball: any = step.ball
-		local at: Vector3 = if type(ball) == "function" then (ball :: () -> Vector3)() else ball
+		local where: any = if type(ball) == "function" then (ball :: () -> any)() else ball
+		local at: Vector3 = if typeof(where) == "CFrame" then where.Position else where
 		self.ball = at
 		local dir = at - self.root.Position
 		local now = yawOf(self.root)
@@ -1047,7 +1108,7 @@ function Folk.act(self: any, dt: number)
 		self.tug = min(self.at, 3)
 		if self.at >= 3 then
 			-- it gives, all at once
-			over, self.tug = true, nil
+			over, self.tug, self.pulling = true, nil, 0
 			self.sq.v += 6
 			self:say("ahh")
 			Puff.bits(at + v3(0, 0.8, 0), self:colours(), 8, 5)

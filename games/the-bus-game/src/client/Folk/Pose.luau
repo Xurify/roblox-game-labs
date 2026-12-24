@@ -34,6 +34,8 @@ return function(Folk: any)
 		wake = 1.3,
 		shake = 1.2,
 		boots = 2.4,
+		sing = 4,
+		cheer = 1.6,
 	}
 
 	local function neighbour(self: any): (any, number)
@@ -456,6 +458,30 @@ return function(Folk: any)
 		end
 		P.mouth, P.open = "laugh", 0.5
 	end
+	function BIT.sing(self, P, u, _, _, sh)
+		-- everybody on the same beat, heads from side to side, mouths wide open on every second one
+		local beat = workspace:GetServerTimeNow() % 600 * 2.3 * 2
+		local k = hill(u, 0.1)
+		P.roll += sin(beat * 0.5) * 0.3 * k
+		P.tilt += sin(beat * 0.5) * 0.1 * k
+		P.rise += abs(sin(beat * 0.5)) * 0.06 * k
+		P.pitch += (0.16 + 0.05 * sin(beat)) * k
+		P.joy = k > 0.4 and (beat + self.n) % 12 < 9
+		P.mouth, P.open = if (beat / pi) % 1 < 0.62 then "laugh" else "o", 0.6
+		P.L = P.L:Lerp(v3(-0.3, sh.Y - 0.08 + 0.06 * sin(beat), -0.66), k)
+		P.R = P.R:Lerp(v3(0.3, sh.Y - 0.08 - 0.06 * sin(beat), -0.66), k)
+		P.flap = 0.25 * k
+	end
+	function BIT.cheer(_, P, u, t, _, sh)
+		local k = hill(u, 0.14)
+		P.L = P.L:Lerp(v3(-sh.X - 0.22, sh.Y + 0.62, -0.12), k)
+		P.R = P.R:Lerp(v3(sh.X + 0.22, sh.Y + 0.62, -0.12), k)
+		P.rise += abs(sin(t * 10)) * 0.16 * k
+		P.pitch += 0.14 * k
+		P.legL, P.legR = P.legL + sin(t * 20) * 0.3 * k, P.legR - sin(t * 20) * 0.3 * k
+		P.joy = k > 0.3
+		P.mouth, P.open, P.quick, P.flap, P.droop = "laugh", 0.8, 300, k, 0
+	end
 	function BIT.offended(_, P, u, t, _, sh)
 		-- looks at you, then "hmph": arms crossed, nose in the air, eyes shut, turned away
 		local k = hill(u, 0.1)
@@ -519,6 +545,7 @@ return function(Folk: any)
 		local edge = v3(0, at.Y + 0.55, at.Z + 0.75)
 		P.gazeYaw, P.gazePitch = 0, 0.1
 		P.quick, P.droop = 240, 0
+		self.pulling = 0
 		P.L, P.R = edge + v3(-0.2, 0, 0), edge + v3(0.2, 0, 0)
 		if u < 0.35 then
 			local k = ease(u / 0.35)
@@ -530,6 +557,7 @@ return function(Folk: any)
 			local w = (u - 0.35) / 0.95 * 3
 			local k = abs(sin(w * pi))
 			P.bow += 0.62 * k - 0.1
+			self.pulling = k * 0.7
 			P.pitch += 0.24 * k
 			P.down += 0.12 * k
 			P.legL, P.legR = 0.5 * k, 0.75 * k
@@ -562,6 +590,7 @@ return function(Folk: any)
 			-- the last big one
 			local k = ease((u - 1.95) / 0.85)
 			P.bow += 0.95 * k - 0.15
+			self.pulling = k
 			P.pitch += 0.35 * k
 			P.down += 0.16 * k
 			P.legL, P.legR = 0.95 * k, 1.1 * k
@@ -571,6 +600,61 @@ return function(Folk: any)
 			P.bristle, P.flap = k, k
 			if before < 1.98 and u >= 1.98 then
 				self:say("strain", 1.2)
+			end
+		end
+	end
+
+	-- ------------------------------------------------------------ a grown-up with its arms open, then full
+	local function HUG(self: any, P: any, dt: number, sh: Vector3)
+		local h = self.hugging
+		local kid = h.kid
+		h.t += dt
+		P.joy = h.t > 0.5
+		P.browUp, P.mouth, P.open = 0.8, "laugh", 0.6
+		P.quick = 160
+		if not h.held then
+			-- down on its knees a little, arms wide
+			local k = ease(h.t / 0.35)
+			P.bow -= 0.3 * k
+			P.down += 0.16 * k
+			P.pitch += 0.1 * k
+			P.L = P.L:Lerp(v3(-sh.X - 0.55, sh.Y - 0.55, -1.05), k)
+			P.R = P.R:Lerp(v3(sh.X + 0.55, sh.Y - 0.55, -1.05), k)
+			if kid.gone or h.t > 9 then
+				self.hugging = nil
+			end
+			return
+		end
+		h.held += dt
+		local u: number = h.held
+		local round = ease(clamp((u - 0.15) / 1.35, 0, 1))
+		self.root = cf(self.root.Position) * ang(0, h.yaw + round * 2 * pi, 0)
+		P.L, P.R = v3(0.12, 0.86, -1.42), v3(-0.12, 0.62, -1.42)
+		P.bow += 0.14 * sin(clamp(u / 1.6, 0, 1) * pi)
+		P.rise += 0.1 * sin(clamp(u / 1.6, 0, 1) * pi)
+		P.roll += 0.2
+		P.gazeYaw, P.gazePitch = 0, -0.25
+		if u > 1.95 or kid.gone then
+			self.root = cf(self.root.Position) * ang(0, h.yaw, 0)
+			self.hugging = nil
+			if not kid.gone then
+				kid.hugged = nil
+				local from = kid.root.Position
+				kid:carried(nil)
+				local side = if self.n % 2 == 0 then 1 else -1
+				kid:jump(from, (self.root * cf(side * 1.25, 0, -1.5)).Position, 0.34)
+				kid:queue({ kind = "turn", yaw = h.yaw })
+				kid:queue({
+					kind = "call",
+					call = function()
+						kid:wave(2.6)
+						self:wave(2.6)
+						local after: any = h.done
+						if type(after) == "function" then
+							(after :: () -> ())()
+						end
+					end,
+				})
 			end
 		end
 	end
@@ -829,6 +913,17 @@ return function(Folk: any)
 				v3(-sh.X - 0.3, sh.Y + 0.1 + sin(t * 9) * 0.14, -0.3),
 				v3(sh.X + 0.3, sh.Y + 0.1 - sin(t * 9) * 0.14, -0.3)
 			P.tilt += sin(t * 4.5) * 0.08
+			if self.hugged then
+				-- arms round the neck, cheek to cheek
+				P.L, P.R = v3(-0.42, sh.Y + 0.42, -0.72), v3(0.42, sh.Y + 0.42, -0.72)
+				P.joy, P.mouth, P.browUp = true, "smile", 0.5
+				P.roll += 0.28
+				P.yawBias = 0
+				P.gazeYaw, P.gazePitch = 0, 0.1
+			end
+		end
+		if self.hugging then
+			HUG(self, P, dt, sh)
 		end
 		local extra: any = self.info.extra
 		if extra ~= nil then
