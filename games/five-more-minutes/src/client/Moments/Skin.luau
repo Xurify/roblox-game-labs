@@ -95,14 +95,16 @@ local function rgb(r: number, g: number, b: number): RGB
 	return { r / 255, g / 255, b / 255 }
 end
 local NIGHT, CREAM = rgb(38, 46, 104), rgb(244, 232, 208)
-local STUFF = { -- the patches: ground, figure, pattern
-	{ rgb(92, 122, 184), rgb(222, 226, 236), "check" },
-	{ rgb(236, 222, 196), rgb(196, 78, 70), "dots" },
-	{ rgb(196, 86, 74), rgb(248, 226, 192), "stripe" },
-	{ rgb(232, 178, 92), rgb(250, 232, 190), "dots" },
-	{ rgb(128, 160, 210), rgb(246, 238, 220), "stripe" },
-	{ rgb(240, 230, 210), rgb(94, 124, 184), "check" },
-	{ rgb(74, 88, 150), rgb(240, 196, 116), "dots" },
+-- the patches are the land you fall onto: the same cloths, the same colours (Look/Cloth)
+local STUFF = { -- ground, second colour, cloth
+	{ rgb(74, 116, 214), rgb(236, 240, 255), "rib" },
+	{ rgb(126, 62, 168), rgb(168, 96, 200), "tuft" },
+	{ rgb(214, 92, 108), rgb(255, 238, 220), "knit" },
+	{ rgb(160, 188, 240), rgb(255, 246, 226), "star" },
+	{ rgb(40, 140, 150), rgb(96, 190, 190), "tuft" },
+	{ rgb(250, 238, 216), rgb(206, 76, 78), "flower" },
+	{ rgb(112, 150, 230), rgb(244, 244, 255), "knit" },
+	{ rgb(236, 180, 92), rgb(255, 236, 190), "rib" },
 }
 
 type Made = { done: boolean, skin: SurfaceAppearance? }
@@ -194,19 +196,49 @@ function Skin.quilt(): SurfaceAppearance?
 				weave = 1 + (weave - 1) * 0.8
 			else
 				local i, j = floor(x / P), floor(y / P)
-				local s = STUFF[(i * 3 + j * 5 + (i * j) % 4) % #STUFF + 1]
+				local s = STUFF[(i * 3 + j * 5 + (i * j) % 3) % #STUFF + 1]
 				local fx, fy = x - i * P, y - j * P
-				local k = 0
-				if s[3] == "check" then
-					k = ((if (fx // 16) % 2 == 0 then 1 else 0) + (if (fy // 16) % 2 == 0 then 1 else 0)) / 2
-				elseif s[3] == "stripe" then
-					k = if ((if (i + j) % 2 == 0 then fx else fy) // 11) % 3 == 0 then 1 else 0
+				local ex0, ey0 = min(fx, P - fx), min(fy, P - fy)
+				local k, up, tone = 0, 0, 1 -- how much of the second colour, relief, light and dark
+				if s[3] == "rib" then
+					-- corduroy, sewn round and round
+					local d = min(ex0, ey0)
+					local rib = abs(sin(d * math.pi / 6.4))
+					up, tone = rib * 0.5, 0.62 + 0.44 * rib
+					k = if floor(d / 6.4) % 4 == 3 then 0.85 else 0
+				elseif s[3] == "tuft" then
+					local u, v = (fx + fy) / 42.67, (fx - fy) / 42.67
+					local puff = sqrt(abs(sin(u * math.pi) * sin(v * math.pi)))
+					up, tone = puff * 1.5, 0.66 + 0.42 * puff
+					local cx, cy = (fx + 21.3) % 42.67 - 21.3, (fy + 21.3) % 42.67 - 21.3
+					local button = 1 - edge(3.4, 4.6, sqrt(cx * cx + cy * cy))
+					k, up = button, up + button * 0.7
+				elseif s[3] == "knit" then
+					local u, v = fx / 10.67, fy / 9.14
+					local side = abs(u % 1 - 0.5) * 2
+					local w = v + side * 0.6
+					local strand = max(sin(w % 1 * math.pi), 0) ^ 0.6 * sin(clamp(side, 0.05, 0.95) * math.pi) ^ 0.4
+					up, tone = strand * 0.8, 0.56 + 0.5 * strand
+					local col, n = floor(u) % 3, floor(w) % 7
+					k = if n == 3 or (n == 2 or n == 4) and col ~= 1 or (n == 1 or n == 5) and col == 0 then 1 else 0
+				elseif s[3] == "star" then
+					local u, v = abs(fx - P / 2) / P, abs(fy - P / 2) / P
+					local arm = min(u, v) * 4.2 + max(u, v)
+					local slant = abs(u - v) * 0.7071 * 4.2 + (u + v) * 0.7071
+					k = max(1 - edge(0.33, 0.35, arm), 1 - edge(0.25, 0.27, slant))
+					up = k * 0.5
 				else
-					local u, v = (fx + (if (fy // 21) % 2 == 0 then 0 else 10.5)) % 21 - 10.5, fy % 21 - 10.5
-					k = 1 - edge(3.2, 4.8, sqrt(u * u + v * v))
+					local u, v = (fx + (if (fy // 32) % 2 == 0 then 0 else 16)) % 32 - 16, fy % 32 - 16
+					local q, a = sqrt(u * u + v * v), math.atan2(v, u)
+					k = 1 - edge(5.4, 7, q - 1.9 * cos(a * 5))
+					up = k * 0.35
 				end
 				local A, B = s[1] :: RGB, s[2] :: RGB
-				r, g, b = A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k, A[3] + (B[3] - A[3]) * k
+				r, g, b =
+					(A[1] + (B[1] - A[1]) * k) * tone,
+					(A[2] + (B[2] - A[2]) * k) * tone,
+					(A[3] + (B[3] - A[3]) * k) * tone
+				z += up
 				local ex, ey = min(fx, P - fx), min(fy, P - fy)
 				seam = min(ex, ey, -panel)
 				along = if ex < ey then y else x

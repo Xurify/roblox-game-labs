@@ -14,6 +14,7 @@ local Land = require(ReplicatedStorage.Shared.Sim.Land)
 local Ground = require(Look.Ground)
 local Make = require(Look.Make)
 local Mesh = require(Look.Parent.Kit.Mesh)
+local Room = require(Look.Room)
 
 local Layers = {}
 local rgb, V, V2, C, A = Color3.fromRGB, Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
@@ -42,7 +43,168 @@ local parts: { BasePart } = {}
 local places: { CFrame } = {}
 local origin = Vector3.zero
 
+-- A zip runs across the land of layers 3 and 4, open in the middle: under the quilt lies another night.
+local PIECES, LONG = 11, 7 -- pieces of the zip, studs of each
+type Zip = {
+	x: number,
+	z: number,
+	dx: number,
+	dz: number,
+	up: number,
+	parts: { { part: BasePart, at: number, off: Vector3 } },
+}
+local zip: Zip? = nil
+local function gape(s: number): number -- half as wide as it is open, s = -1..1 along it
+	return 5.2 * math.max(0, 1 - s * s) ^ 0.75
+end
+local function zipShapes()
+	local half = PIECES * LONG / 2
+	for i = 1, PIECES do
+		local from = (i - 1) * LONG - half
+		Make.shape("zip" .. i, "felt", function(b)
+			local N = 7
+			for _, side in { -1, 1 } do
+				local lip = {}
+				for k = 0, N do
+					local s = from + k / N * LONG
+					lip[k + 1] = V((gape(s / half) + 1.05) * side, 0.55, s - from - LONG / 2)
+				end
+				b:tube(lip, 0.85, 10, rgb(150, 60, 104))
+			end
+		end, 75, 2)
+		Make.shape("teeth" .. i, "paint", function(b)
+			for k = 0, 7 do
+				local s = from + (k + 0.25) / 8 * LONG
+				for _, side in { -1, 1 } do
+					local z = s - from - LONG / 2 + (if side > 0 then LONG / 16 else 0)
+					b:box(V(0.95, 0.42, 0.44), 0.1, C((gape(s / half) + 0.22) * side, 0.95, z), rgb(255, 200, 104))
+				end
+			end
+			b:shade({ low = 0.8, high = 1.05, grain = 0.02 })
+		end, 40, 3)
+		Make.shape("under" .. i, nil, function(b)
+			local N, W = 6, 8
+			local ids: { number } = {}
+			for k = 0, N do
+				local s = from + k / N * LONG
+				local g = gape(s / half) + 0.5
+				for j = 0, W do
+					local u = j / W * 2 - 1
+					local rim = abs(u) ^ 3
+					table.insert(
+						ids,
+						b:vert(
+							V(u * g, 0.42 + rim * 0.12, s - from - LONG / 2),
+							rgb(16, 14, 58):Lerp(rgb(4, 4, 20), rim)
+						)
+					)
+				end
+			end
+			for k = 0, N - 1 do
+				for j = 0, W - 1 do
+					local n = k * (W + 1) + j + 1
+					b:quad(ids[n], ids[n + W + 1], ids[n + W + 2], ids[n + 1])
+				end
+			end
+		end, 80)
+		Make.shape("deepstars" .. i, nil, function(b)
+			for k = 1, 9 do
+				local s = from + ((k * 0.618 + i * 0.37) % 1) * LONG
+				local g = gape(s / half) - 0.6
+				if g > 0.4 then
+					local x = (((k * 0.381 + i * 0.73) % 1) * 2 - 1) * g
+					local size = 0.1 + (k % 4) * 0.055
+					Room.star(size, C(x, 0.56, s - from - LONG / 2) * A(-pi / 2, 0, k), b, rgb(255, 226, 160), 0.05)
+				end
+			end
+		end, 40)
+	end
+	Make.shape("slider", "paint", function(b)
+		local gold = rgb(255, 196, 96)
+		b:box(V(4.6, 1.5, 4.2), 0.5, C(0, 1.4, 0), gold)
+		b:box(V(1.5, 0.9, 3), 0.3, C(0, 2.5, 0.2), gold)
+		-- the tab lies over to one side, a tassel on it
+		local tab = {}
+		for k = 0, 14 do
+			local a = k / 14 * 2 * pi
+			tab[k + 1] = V(1.9 + cos(a) * 2.6, 3.0 + sin(a) * 0.35 - cos(a) * 0.7, 1.4 + sin(a) * 1.5)
+		end
+		b:tube(tab, 0.36, 9, gold)
+		b:shade({ low = 0.72, high = 1.06, grain = 0.02 })
+	end, 45, 3)
+end
+-- where there is room for it, not too far from the middle
+local function layZip(land: Land.Land, parent: Instance)
+	local best, bx, bz, ba = -1, 0, 0, 0
+	for i = 0, 35 do
+		for r = 34, 62, 14 do
+			local a = i / 36 * 2 * pi
+			local x, z = cos(a) * r, sin(a) * r
+			local dx, dz = -sin(a + 0.35), cos(a + 0.35)
+			local free = 99
+			for _, p in land.pillows do
+				for s = -36, 36, 9 do
+					free = math.min(free, sqrt((p.x - x - dx * s) ^ 2 + (p.z - z - dz * s) ^ 2) - p.r)
+				end
+			end
+			if math.min(free, 12) - r * 0.02 > best then
+				best, bx, bz, ba = math.min(free, 12) - r * 0.02, x, z, a + 0.35
+			end
+		end
+	end
+	local q: Zip = { x = bx, z = bz, dx = -sin(ba), dz = cos(ba), up = 0, parts = {} }
+	for i = 1, PIECES do
+		for _, key in { "zip", "teeth", "under", "deepstars" } do
+			local p = Make.copy(key .. i, C(0, -500, 0), parent)
+			if p then
+				p.CastShadow = key == "zip"
+				if key == "deepstars" then
+					p.Material = Enum.Material.Neon
+				end
+				table.insert(q.parts, {
+					part = p,
+					at = (i - (PIECES + 1) / 2) * LONG,
+					off = p:GetAttribute("Offset") :: Vector3,
+				})
+			end
+		end
+	end
+	local s = Make.copy("slider", C(0, -500, 0), parent)
+	if s then
+		table.insert(q.parts, { part = s, at = PIECES * LONG / 2 + 1, off = s:GetAttribute("Offset") :: Vector3 })
+	end
+	zip = q
+end
+local function drawZip(t: number, deep: number, moving: { BasePart }, to: { CFrame })
+	local q = zip
+	if not q then
+		return
+	end
+	local k = math.clamp((deep - 2) * 7, 0, 1) * (1 - math.clamp((deep - 4) * 7, 0, 1))
+	if k <= 0 then
+		if q.up > 0 then
+			q.up = 0
+			for _, p in q.parts do
+				p.part.CFrame = C(0, -500, 0)
+			end
+		end
+		return
+	end
+	q.up = k
+	local h = LONG / 2
+	for _, p in q.parts do
+		local x, z = q.x + q.dx * p.at, q.z + q.dz * p.at
+		local a = V(x - q.dx * h, Ground.y(x - q.dx * h, z - q.dz * h, t), z - q.dz * h)
+		local b = V(x + q.dx * h, Ground.y(x + q.dx * h, z + q.dz * h, t), z + q.dz * h)
+		-- the quilt is puffed between its seams: the middle may stand higher than both ends
+		local lift = math.max(0, Ground.y(x, z, t) - (a.Y + b.Y) / 2) * 0.7 - (1 - k) * 6
+		table.insert(moving, p.part)
+		table.insert(to, CFrame.lookAt(origin + (a + b) / 2 + V(0, lift, 0), origin + a + V(0, lift, 0)) * C(p.off))
+	end
+end
+
 function Layers.prepare()
+	zipShapes()
 	Make.shape("plume", "felt", function(b)
 		-- a down feather, its quill stuck in the cloth
 		local line = Mesh.curve({ V(0, -1.4, 0), V(0.1, 2, 0), V(0.35, 6, 0), V(1.3, 10, 0), V(3.4, 12.6, 0) }, 7)
@@ -263,6 +425,12 @@ function Layers.hide()
 		p:Destroy()
 	end
 	bits, parts, places = {}, {}, {}
+	if zip then
+		for _, p in zip.parts do
+			p.part:Destroy()
+		end
+		zip = nil
+	end
 end
 
 function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
@@ -326,6 +494,7 @@ function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
 		end
 		return p
 	end
+	layZip(land, parent)
 	-- groves of feathers
 	for g = 1, 5 do
 		local gx, gz = spot(44, 112, 4)
@@ -508,6 +677,7 @@ function Layers.step(t: number, deep: number)
 		table.insert(moving, parts[i])
 		table.insert(to, places[i])
 	end
+	drawZip(t, deep, moving, to)
 	if #moving > 0 then
 		workspace:BulkMoveTo(moving, to, Enum.BulkMoveMode.FireCFrameChanged)
 	end
