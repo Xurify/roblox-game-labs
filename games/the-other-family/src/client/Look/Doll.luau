@@ -318,7 +318,7 @@ end
 local function button(p: Shape.Pens, at: Vector3, r: number, c: Color3)
 	Shape.turn(
 		p("metal"),
-		{ 0, r * 0.62, r * 0.42, r * 0.54, r * 0.72, r * 0.3, r * 0.8, r * 0.16, r, r * 0.2, r, -0.02 },
+		{ r, -0.02, r, r * 0.2, r * 0.8, r * 0.16, r * 0.72, r * 0.3, r * 0.42, r * 0.54, 0, r * 0.62 },
 		14,
 		C(at) * A(-pi / 2, 0, 0),
 		c
@@ -419,7 +419,7 @@ local function body(l: Look): (Shape.Pens) -> ()
 		elseif not extra.shawl then
 			Shape.turn(
 				b,
-				{ 0.28, 4.2, 0.36, 4.14, 0.52, 3.94, 0.5, 3.88, 0.3, 3.98 },
+				{ 0.5, 3.88, 0.52, 3.94, 0.36, 4.14, 0.28, 4.2 },
 				20,
 				A(-0.08, 0, 0),
 				if dress then l.trim else l.under
