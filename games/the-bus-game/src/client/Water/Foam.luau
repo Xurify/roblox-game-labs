@@ -82,9 +82,9 @@ function Foam.new(parent: Instance, bus: any, lace: Content?): any
 				local a = s.total * (i + (k - 1) * 0.5) / n
 				local size = rng:NextNumber(0.9, 1.7) + (if i % 5 == 0 then 0.5 else 0)
 				local p = hull(a, 2.55 + rng:NextNumber(0, 0.9) + (k - 1) * 0.55)
-				b:blob(v3(size * 1.25, size * 0.62, size * 1.25), 1, cf(p) * ang(0, rng:NextNumber(0, 6), 0), WHITE)
+				b:blob(v3(size * 1.5, size * 0.6, size * 1.5), 2, cf(p) * ang(0, rng:NextNumber(0, 6), 0), WHITE)
 			end
-			b:shade({ low = 0.8, high = 1.04, under = 0.2, grain = 0.02, tint = c(120, 160, 180) })
+			b:shade({ low = 0.92, high = 1.04, under = 0.08, grain = 0, tint = c(150, 190, 206) })
 			local p = b:build({ smooth = 180, name = "Collar" })
 			if p then
 				p.CastShadow = false
@@ -103,22 +103,22 @@ function Foam.new(parent: Instance, bus: any, lace: Content?): any
 		for k = 1, 2 do
 			local b = Mesh.new()
 			local rng = Random.new(k * 13)
-			for i = 0, 46 do
-				local t = i / 46 * 2 - 1 + rng:NextNumber(-0.02, 0.02)
+			for i = 0, 40 do
+				local t = i / 40 * 2 - 1 + rng:NextNumber(-0.02, 0.02)
 				local a = (best + t * s.total * 0.155) % s.total
 				local h = (1 - math.abs(t) ^ 1.7) * 1.25 + 0.35
 				for row = 0, 2 do
 					local size = (rng:NextNumber(1, 1.5) - row * 0.2) * (0.6 + h * 0.5)
 					local p = hull(a, 2.3 + row * 0.85 + rng:NextNumber(-0.2, 0.4))
 					b:blob(
-						v3(size * 1.2, size * 0.85, size * 1.2),
-						1,
+						v3(size * 1.5, size * 0.95, size * 1.5),
+						if row == 0 then 1 else 2,
 						cf(p + v3(0, h * (0.62 - row * 0.3), 0)) * ang(0, rng:NextNumber(0, 6), 0),
 						WHITE
 					)
 				end
 			end
-			b:shade({ low = 0.74, high = 1.04, under = 0.2, grain = 0.02, tint = c(110, 156, 178) })
+			b:shade({ low = 0.84, high = 1.04, under = 0.08, grain = 0, tint = c(130, 176, 196) })
 			local p = b:build({ smooth = 180, name = "Bow" })
 			if p then
 				p.CastShadow = false
@@ -253,10 +253,10 @@ function Foam.step(
 			seq({ { 0, 1 }, { 0.16, 1 - s * bright }, { 0.55, 1 - s * 0.8 * bright }, { 1, 1 } })
 		for _, r in self.rays do
 			local base = flat * 330 + across * r.x
-			r.from.CFrame = cf(base + flat * 190 + across * r.x * 0.4 + v3(0, 400, 0))
+			r.from.CFrame = cf(base + flat * 190 + across * r.x * 0.4 + v3(0, 620, 0))
 			r.to.CFrame = cf(base + v3(0, y, 0))
 			local k = (0.2 + sin(t * 0.35 + r.phase) * 0.06) * bright
-			r.beam.Transparency = seq({ { 0, 1 }, { 0.25, 1 - k }, { 0.8, 1 - k * 0.8 }, { 1, 1 } })
+			r.beam.Transparency = seq({ { 0, 1 }, { 0.45, 1 - k }, { 0.8, 1 - k * 0.8 }, { 1, 1 } })
 		end
 	end
 end

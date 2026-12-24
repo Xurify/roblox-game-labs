@@ -43,14 +43,16 @@ end
 
 -- white lace that drifts on the water: threads between bubbles, only here and there
 function Pictures.lace(): Content?
-	local small, large, where = cells(11, 3), cells(5, 8), cells(3, 21)
+	local small, large, where = cells(13, 3), cells(7, 8), cells(3, 21)
 	return Paint.image(N, N, function(px: number, py: number)
 		local x, y = px / N, py / N
-		local wx = x + 0.012 * sin(y * PI * 2 * 3)
-		local a, b = small(wx, y)
-		local c, d = large(wx, y)
+		-- drawn by hand, not by a ruler
+		local wx = x + 0.017 * sin(y * PI * 6 + 1) + 0.008 * sin(y * PI * 14 + x * PI * 4)
+		local wy = y + 0.017 * sin(x * PI * 6) + 0.008 * sin(x * PI * 12 + y * PI * 6)
+		local a, b = small(wx, wy)
+		local c, d = large(wx, wy)
 		local w = where(x, y)
-		local thread = max(1 - soft(0.02, 0.16, b - a), (1 - soft(0.02, 0.11, d - c)) * 0.9)
+		local thread = max((1 - soft(0.01, 0.13, b - a)) * 0.8, 1 - soft(0.005, 0.07, d - c))
 		local patch = 1 - soft(0.18, 0.52, w)
 		return 1, 1, 1, thread * patch
 	end)
@@ -61,11 +63,13 @@ function Pictures.glints(): Content?
 	local at = cells(9, 5)
 	return Paint.image(N, N, function(px: number, py: number)
 		local x, y = px / N, py / N
-		local a = at(x, y * 3 % 1)
+		local a = at(x, y * 4 % 1)
 		local k = 1 - soft(0.08, 0.3, a)
 		local b = at((x + 0.37) % 1, (y * 5 + 0.2) % 1)
 		k = max(k, (1 - soft(0.05, 0.2, b)) * 0.8)
-		return 1, 1, 1, k
+		-- soft at both sides, and a little light between the strokes
+		local v = abs(y * 2 - 1)
+		return 1, 1, 1, (0.16 + 0.84 * k) * (1 - v * v) ^ 1.8
 	end)
 end
 

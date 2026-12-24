@@ -12,7 +12,7 @@ Puddles.__index = Puddles
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local EVERY, AHEAD, BEHIND = 17, 260, 60
 local COUNT = (AHEAD + BEHIND) // EVERY + 1
-local HERE: { [string]: Color3 } = { HILL = Color3.fromRGB(214, 176, 150) }
+local HERE: { [string]: Color3 } = { HILL = Color3.fromRGB(132, 104, 120) }
 local GREY = Color3.fromRGB(120, 140, 138)
 
 function Puddles.new(parent: Instance): any
@@ -26,17 +26,17 @@ function Puddles.new(parent: Instance): any
 		local rng = Random.new(k * 31)
 		local mid = b:vert(Vector3.zero, Color3.new(1, 1, 1))
 		local ring = {}
-		local n = 40
+		local n = 72
 		for i = 0, n - 1 do
 			local a = i / n * math.pi * 2
 			local x, z = math.cos(a), math.sin(a)
 			local r = 1 + math.noise(x * 1.4 + k * 5, z * 1.4, 2) * 0.75 + math.noise(x * 4 + k, z * 4, 7) * 0.2
-			ring[i + 1] = b:vert(v3(x * r * 2.7, 0, z * r * rng:NextNumber(5, 5.2)), Color3.new(0.9, 0.9, 0.9))
+			ring[i + 1] = b:vert(v3(x * r * 2.7, 0, z * r * rng:NextNumber(5, 5.06)), Color3.new(0.9, 0.9, 0.9))
 		end
 		for i = 1, n do
 			Carve.tri(b, mid, ring[i], ring[i % n + 1], Vector3.yAxis)
 		end
-		local p = b:build({ smooth = 180, name = "Puddle", reflectance = 0.5 })
+		local p = b:build({ smooth = 180, name = "Puddle", reflectance = 0.6 })
 		if p then
 			p.CastShadow = false
 			shapes[k] = p
