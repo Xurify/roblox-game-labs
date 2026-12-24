@@ -25,7 +25,6 @@ First version, one house, one round of 4:30, one to four players. Rules finished
 | After 3 rounds a music box, after 6 a jack-in-the-box | 3 rounds played, 6 rounds played | it stands in the hall, in the nursery |
 | It is saved | Leave and come back | same best, same level on the title |
 | All of the others outside at once | All of them outside | the round is won at once |
-| The replay | Show the end again | the end once more |
 
 ## 4. What was measured
 | Wanted | Found |

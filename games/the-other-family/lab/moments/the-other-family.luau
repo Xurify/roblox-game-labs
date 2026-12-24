@@ -43,6 +43,13 @@ return function(Lab)
 		return false
 	end
 	wait("title", 40)
+	do -- the hand wipes the window first
+		local t0 = os.clock()
+		while not Lab.find("Play") and os.clock() - t0 < 60 do
+			task.wait(0.1)
+		end
+		task.wait(1)
+	end
 	task.wait(3)
 	for _ = 1, 6 do -- the lab's window may still change its size
 		Lab.click("Play")

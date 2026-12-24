@@ -38,6 +38,13 @@ return function(Lab)
 		end
 	end
 	wait("title", 40)
+	do -- the hand wipes the window first
+		local t0 = os.clock()
+		while not Lab.find("Play") and os.clock() - t0 < 60 do
+			task.wait(0.1)
+		end
+		task.wait(1)
+	end
 	while workspace.CurrentCamera.ViewportSize.X < 400 do
 		task.wait(0.2)
 	end
@@ -45,6 +52,15 @@ return function(Lab)
 	Lab.log("SCREEN", workspace.CurrentCamera.ViewportSize)
 	shot("p0-title")
 	size("Play")
+	Lab.click("Settings")
+	task.wait(1)
+	shot("p0-settings")
+	size("Done")
+	size("Sound")
+	Lab.audit("settings")
+	task.wait(1)
+	Lab.click("Done")
+	task.wait(0.6)
 	task.wait(0.5)
 	Lab.click("Play")
 	wait("play")

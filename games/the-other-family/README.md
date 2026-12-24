@@ -16,7 +16,7 @@ First version: one house, one complete round, plain shapes. The look comes next.
 | Use | E or left click | X or R2 | big button |
 | Light on, off | Q or F | Y | small button |
 
-F2 opens the tester panel (only in Studio): frighten me, frighten one of them, end the round, 1 minute rounds, level, music box, jack-in-the-box, leave and come back, show the end again.
+F2 opens the tester panel (only in Studio): frighten me, frighten one of them, end the round, 1 minute rounds, level, music box, jack-in-the-box, leave and come back.
 
 ## Measure
 - `lune run scripts/fair even 1 200` equal families, `... rattle` waiting against rattling, `... skill` good against weak bots

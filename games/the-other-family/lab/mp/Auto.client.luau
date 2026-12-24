@@ -31,7 +31,21 @@ task.spawn(function()
 		task.wait(0.2)
 	end
 end)
-task.wait(6 + math.random() * 2)
+local function ready()
+	for _, b in Watch.beats do
+		if b.what == "title ready" then
+			return true
+		end
+	end
+	return false
+end
+for _ = 1, 400 do -- the hand wipes the window first
+	if ready() then
+		break
+	end
+	task.wait(0.1)
+end
+task.wait(1 + math.random() * 2)
 print("LAB_MP", me, "presses Play, state", Watch.state)
 ask:FireServer("play")
 local lx, lz = 0, 0
