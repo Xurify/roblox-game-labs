@@ -222,7 +222,7 @@ local function kids(say: Say, dt: number, now: any, inside: number)
 		end
 	end
 	local n = #awake
-	walla.level(if n > 1 then math.min(0.011 * n, 0.055) * inside * (1 - 0.8 * weather) * opening else 0, 2)
+	walla.level(if n > 1 then math.min(0.016 * n, 0.08) * inside * (1 - 0.8 * weather) * opening else 0, 2)
 	nextKid -= dt
 	if nextKid < 0 and n + #asleep > 0 then
 		nextKid = 9 + math.random() * 9
@@ -419,22 +419,22 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	local cough = if sick then 0.8 + 0.2 * math.sin(clock * 9) * math.sin(clock * 2.3) else 1
 	runs *= cough * alive * (if carried > 0.5 then 0.15 else 1)
 	local hush = (if Trip.quiet then 0.5 else 1) * (1 - 0.35 * danger) * opening
-	motor.level(runs * (0.095 + 0.115 * box.load + 0.024 * visual) * hush, 0.25)
+	motor.level(runs * (0.114 + 0.138 * box.load + 0.029 * visual) * hush, 0.25)
 	motor.pitch(box.turn * (if sick then 0.94 else 1))
 	motor.low(3400 - 2500 * clamp((at.Z + 17) / 40, 0, 1))
 	motor.move(v3(0, 1, -23), 60)
 	-- Interior under load. The clutch takes the strain off before each shift.
-	diesel.level(runs * hush * box.load * (0.105 + 0.038 * visual), 0.24)
+	diesel.level(runs * hush * box.load * (0.126 + 0.046 * visual), 0.24)
 	diesel.pitch(0.72 + 0.24 * box.turn)
 	diesel.move(v3(0, -1, -13), 68)
-	exhaust.level(runs * (0.135 + 0.155 * box.load + 0.038 * visual) * hush, 0.25)
+	exhaust.level(runs * (0.162 + 0.186 * box.load + 0.046 * visual) * hush, 0.25)
 	exhaust.pitch(box.turn * 0.97)
 	exhaust.move(v3(3, -1.2, 26), 130)
 	boat = toward(boat, if state.mode == "boat" then 1 else 0, dt, 2)
 	local rolling = visual ^ 1.4 * hush * (1 - boat) * alive
 	local rough = if leg and leg.land == "HILL" then 0.22 + 0.15 * math.noise(now.dist / 56, 3.3) else 0
-	wheels.level(0.28 * rolling * (1 - rough), 0.3)
-	cobbles.level(0.35 * rolling * rough, 0.48)
+	wheels.level(0.336 * rolling * (1 - rough), 0.3)
+	cobbles.level(0.42 * rolling * rough, 0.48)
 	cobbles.pitch(0.73 + 0.34 * visual)
 	cobbles.move(v3(0, -2, 14), 104)
 	wheels.pitch(0.7 + 0.34 * visual)
@@ -512,9 +512,9 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	-- Quiet distant rain on the title screen; steady calm blanket once driving.
 	local rainBed = if Trip.title then 0.08 else rain
 	-- in Lou's hall it rains on a roof far above
-	rainRoof.level((0.34 * rainBed * (1 - 0.3 * carried) + (if Trip.title then 0.03 else 0) * ear.hall) * air, 0.8)
-	rainGround.level(0.38 * rainBed * air, 0.8)
-	timber.level(0.12 * rainBed * (1 - 0.35 * carried) * air, 0.75)
+	rainRoof.level((0.54 * rainBed * (1 - 0.3 * carried) + (if Trip.title then 0.03 else 0) * ear.hall) * air, 0.8)
+	rainGround.level(0.60 * rainBed * air, 0.8)
+	timber.level(0.19 * rainBed * (1 - 0.35 * carried) * air, 0.75)
 	local here = now.danger and now.danger.step == "here"
 	local radio = now.danger and now.danger.id == "hitchhiker"
 	transformer.level(if radio then 0.14 else 0, 0.5)
@@ -535,10 +535,10 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	underwater.level(0.065 * sub, 0.9)
 	underwater.low(520 + 240 * visual)
 	local evening = (1 - s) * math.max(0, 1 - rain) * air
-	fields.level(1.6 * mix.fields * outside * evening, 1)
-	crickets.level(1.7 * mix.crickets * outside * evening * (1 - 0.6 * visual), 1.5)
-	gusts.level((mix.gusts * (0.55 + 1.1 * visual) + 0.14 * visual * r + 0.18 * s) * outside * air, 0.8)
-	wind.level(mix.wind * (0.055 * visual + 0.06 * math.abs(lean)) * outside * air, 0.8)
+	fields.level(2.55 * mix.fields * outside * evening, 1)
+	crickets.level(2.7 * mix.crickets * outside * evening * (1 - 0.6 * visual), 1.5)
+	gusts.level((mix.gusts * (0.88 + 1.75 * visual) + 0.22 * visual * r + 0.24 * s) * outside * air, 0.8)
+	wind.level(mix.wind * (0.088 * visual + 0.095 * math.abs(lean)) * outside * air, 0.8)
 	wind.pitch(0.8 + 0.22 * visual)
 
 	-- ------------------------------------------------ Lou's hall

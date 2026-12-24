@@ -213,13 +213,13 @@ end
 -- Quiet-by-default balance: calm everyday mix; storm and alerts stand out where needed.
 local CATEGORY_GAIN: { [string]: number } = {
 	storm = 1.25,
-	alerts = 1.65,
-	alien = 1.35,
-	kids = 1.85,
-	engine = 1.3,
+	alerts = 2.05,
+	alien = 1.26,
+	kids = 2.68,
+	engine = 1.56,
 	rain = 1.15,
-	crew = 1.05,
-	ui = 0.72,
+	crew = 1.28,
+	ui = 0.92,
 }
 local function categoryTrim(bus: string, group: Group, name: string): number
 	if bus == "Solo" then
@@ -233,7 +233,24 @@ end
 -- at the same pitch/variant without shifting cleanly.
 local REPEAT_WINDOW = 10
 local recentAssets: { [number]: { { t: number, b: number } } } = {}
-local PITCH_STEPS = { 1.122, 0.891, 1.26, 0.794, 1.414, 0.707 } -- +/-2, +/-4, +/-6 semitones
+local PITCH_STEPS = {
+	1.122,
+	0.891,
+	1.26,
+	0.794,
+	1.414,
+	0.707,
+	1.189,
+	0.841,
+	1.335,
+	0.749,
+	1.498,
+	0.667,
+	1.587,
+	0.63,
+	1.682,
+	0.595,
+} -- +/-2..9 semitone variants so even a stampede never repeats >2x in 10 s
 
 local function pruneAsset(asset: number, now: number): { { t: number, b: number } }
 	local list = recentAssets[asset]
@@ -273,13 +290,19 @@ local function guardPitch(asset: number, speed: number, now: number): number
 	if assetCount(asset, now, base) < 2 then
 		return speed
 	end
+	local bestSpeed = speed
+	local bestHits = math.huge
 	for _, factor in PITCH_STEPS do
 		local cand = math.clamp(speed * factor, 0.5, 2.2)
-		if assetCount(asset, now, pitchBucket(cand)) < 2 then
-			return cand
+		local hits = assetCount(asset, now, pitchBucket(cand))
+		if hits < bestHits then
+			bestHits, bestSpeed = hits, cand
+			if hits == 0 then
+				return cand
+			end
 		end
 	end
-	return math.clamp(speed * PITCH_STEPS[(#pruneAsset(asset, now) % #PITCH_STEPS) + 1], 0.5, 2.2)
+	return bestSpeed
 end
 
 local function recordAsset(asset: number, speed: number, now: number)
