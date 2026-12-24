@@ -76,7 +76,7 @@ Everything inside `src/client/Look/`. The rules never look at a part, a colour o
 | `step(dt)` | every frame after `Walk` | `Walk` only says where your eyes would be (`Walk.cf`, `Walk.fov`); `Cam` decides |
 
 - **Never set `CurrentCamera.CFrame` anywhere else.** For a new way give `Cam.way({ { t, at, yaw, pitch, fov }, ... })`; it takes over position and speed from where the camera is. `Cam.home(seconds)` goes back to your eyes.
-- `Cam.shift(from, to, scale)` jumps between two places that show the same picture (the small frame on the piano and the one 13 times as big). It is the only jump.
+- `Cam.shift(from, to, scale)` with `Frame:move` jumps between two places that show the same picture (the frame small on the piano and 13 times as big round the `Stage`). It is the only jump.
 - A key during a way: `Moments.skip()`, the way runs five times as fast, it is still the same way.
 - **When the world changes:** `Moments` needs `world.open` (all of the front, roof pieces that cross the middle as plain Parts), `world.at`, `world.props[..].middle/set`, `world.merge`, and these numbers in house studs: middle 43, front at z = -1, door 40.5 to 45.5, top of the piano (84.75, 5.36, 9) in `Moments.start`, porch and garden (`Walk.Garden`). `Front` brings its own double door and two lanterns: take the door out of the world.
 - A MeshPart that crosses the middle of the front cannot be cut in two. Give the front a seam at x = 43.
