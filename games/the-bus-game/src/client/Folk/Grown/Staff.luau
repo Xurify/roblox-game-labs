@@ -27,7 +27,8 @@ end
 -- ---------------------------------------------------------------- Albert Doyle, the mole
 do
 	local VELVET, PALE, PINK = hex("5E5262"), hex("A08C9A"), hex("F2A3A0")
-	local E: Shape.Eyes = { x = 0.4, y = 0.98, z = -0.74, size = v3(0.34, 0.38, 0.24), turn = 0.36, iris = 0.86, tip = 0.02 }
+	local E: Shape.Eyes =
+		{ x = 0.4, y = 0.98, z = -0.74, size = v3(0.34, 0.38, 0.24), turn = 0.36, iris = 0.86, tip = 0.02 }
 	local gown: Dress.Outfit = {
 		cloth = "plaid",
 		base = hex("A8453F"),
@@ -81,7 +82,12 @@ do
 					b:tube(cord, 0.06, 6, gown.trim)
 					for side = -1, 1, 2 do
 						local k = Dress.on(s, 0.7, -0.1, 0.12)
-						b:tube({ k.Position, k * v3(side * 0.1, -0.24, 0), k * v3(side * 0.13, -0.5, 0.02) }, 0.045, 6, gown.trim)
+						b:tube(
+							{ k.Position, k * v3(side * 0.1, -0.24, 0), k * v3(side * 0.13, -0.5, 0.02) },
+							0.045,
+							6,
+							gown.trim
+						)
 						b:blob(v3(0.13, 0.2, 0.13), 2, k * cf(side * 0.13, -0.56, 0.02), gown.trim)
 					end
 					local p = Dress.on(s, 1.3, 0.62, 0.03)
@@ -123,10 +129,24 @@ do
 								b:blob(v3(0.09, 0.11, 0.06), 1, cf(s * 0.1, 0.72, -1.48), hex("A85A62"))
 								for k = -1, 1 do
 									local p = v3(s * 0.2, 0.62 + k * 0.06, -1.12)
-									b:tube({ p, p + v3(s * 0.4, 0.05 + k * 0.1, 0.02), p + v3(s * 0.66, -0.02 + k * 0.16, 0.14) }, 0.01, 4, hex("E9DDE2"))
+									b:tube(
+										{
+											p,
+											p + v3(s * 0.4, 0.05 + k * 0.1, 0.02),
+											p + v3(s * 0.66, -0.02 + k * 0.16, 0.14),
+										},
+										0.01,
+										4,
+										hex("E9DDE2")
+									)
 								end
 								-- small ears
-								b:blob(v3(0.3, 0.3, 0.14), 2, cf(s * 0.86, 1.2, 0.1) * ang(0, s * 0.4, 0), VELVET:Lerp(PINK, 0.25))
+								b:blob(
+									v3(0.3, 0.3, 0.14),
+									2,
+									cf(s * 0.86, 1.2, 0.1) * ang(0, s * 0.4, 0),
+									VELVET:Lerp(PINK, 0.25)
+								)
 							end
 							-- glasses as thick as the bottom of a bottle
 							Dress.glasses(b, Big.eyes(E, 1, 1.12), hex("E9B95A"))
@@ -140,7 +160,16 @@ do
 						key = "molecap",
 						make = function()
 							local b = Mesh.new()
-							local path = Mesh.curve({ v3(-0.06, -0.26, 0), v3(-0.04, 0.1, 0.02), v3(0.24, 0.42, 0.06), v3(0.7, 0.28, 0.12), v3(0.95, -0.16, 0.16) }, 5)
+							local path = Mesh.curve(
+								{
+									v3(-0.06, -0.26, 0),
+									v3(-0.04, 0.1, 0.02),
+									v3(0.24, 0.42, 0.06),
+									v3(0.7, 0.28, 0.12),
+									v3(0.95, -0.16, 0.16),
+								},
+								5
+							)
 							local rings, colours = {}, {}
 							for i, p in path do
 								local t = (i - 1) / (#path - 1)
@@ -160,13 +189,38 @@ do
 						make = function()
 							local b = Mesh.new()
 							local brass, glow = hex("C9923E"), hex("FFD873")
-							b:tube({ v3(-0.2, -0.24, 0), v3(-0.14, 0.02, 0), v3(0, 0.08, 0), v3(0.14, 0.02, 0), v3(0.2, -0.24, 0) }, 0.025, 6, brass)
-							b:lathe({ v2(0, -0.12), v2(0.1, -0.14), v2(0.3, -0.3), v2(0.3, -0.36), v2(0.24, -0.36) }, 16, nil, brass)
+							b:tube(
+								{
+									v3(-0.2, -0.24, 0),
+									v3(-0.14, 0.02, 0),
+									v3(0, 0.08, 0),
+									v3(0.14, 0.02, 0),
+									v3(0.2, -0.24, 0),
+								},
+								0.025,
+								6,
+								brass
+							)
+							b:lathe(
+								{ v2(0, -0.12), v2(0.1, -0.14), v2(0.3, -0.3), v2(0.3, -0.36), v2(0.24, -0.36) },
+								16,
+								nil,
+								brass
+							)
 							b:lathe({ v2(0.2, -0.36), v2(0.27, -0.6), v2(0.2, -0.84) }, 16, nil, glow)
 							b:lathe({ v2(0.22, -0.82), v2(0.32, -0.86), v2(0.32, -0.96), v2(0, -0.98) }, 16, nil, brass)
 							for i = 0, 3 do
 								local a = i * pi / 2 + 0.6
-								b:tube({ v3(cos(a) * 0.24, -0.34, sin(a) * 0.24), v3(cos(a) * 0.3, -0.6, sin(a) * 0.3), v3(cos(a) * 0.24, -0.86, sin(a) * 0.24) }, 0.018, 5, brass)
+								b:tube(
+									{
+										v3(cos(a) * 0.24, -0.34, sin(a) * 0.24),
+										v3(cos(a) * 0.3, -0.6, sin(a) * 0.3),
+										v3(cos(a) * 0.24, -0.86, sin(a) * 0.24),
+									},
+									0.018,
+									5,
+									brass
+								)
 							end
 							return Shape.shine(b, "Lantern", 0.05)
 						end,
@@ -194,7 +248,8 @@ end
 -- ---------------------------------------------------------------- Lou Carter, the tortoise
 do
 	local SKIN, PALE = hex("A3AD6B"), hex("E3DCAE")
-	local E: Shape.Eyes = { x = 0.42, y = 1.12, z = -0.5, size = v3(0.42, 0.44, 0.28), turn = 0.5, iris = 0.8, tip = 0.02 }
+	local E: Shape.Eyes =
+		{ x = 0.42, y = 1.12, z = -0.5, size = v3(0.42, 0.44, 0.28), turn = 0.5, iris = 0.8, tip = 0.02 }
 	local overall: Dress.Outfit = {
 		cloth = "cord",
 		base = hex("E8D9B4"),
@@ -276,7 +331,15 @@ do
 							local rings = {}
 							for i = 0, 7 do
 								local t = i / 7
-								table.insert(rings, { -0.62 + t * 1.0, 0.86 - 0.16 * sin(t * pi) + (i % 2) * 0.07, 0.84 - 0.14 * sin(t * pi) + (i % 2) * 0.07, 0.24 - t * 0.2 })
+								table.insert(
+									rings,
+									{
+										-0.62 + t * 1.0,
+										0.86 - 0.16 * sin(t * pi) + (i % 2) * 0.07,
+										0.84 - 0.14 * sin(t * pi) + (i % 2) * 0.07,
+										0.24 - t * 0.2,
+									}
+								)
 							end
 							table.sort(rings, function(p, q)
 								return p[1] > q[1]
@@ -295,7 +358,10 @@ do
 									col = col:Lerp(BLACK, 0.16)
 								end
 								for s = -1, 1, 2 do
-									col = col:Lerp(hex("E79A6C"), clamp(Shape.near(d, v3(s * 0.8, -0.32, -0.6).Unit, 0.035), 0, 0.5))
+									col = col:Lerp(
+										hex("E79A6C"),
+										clamp(Shape.near(d, v3(s * 0.8, -0.32, -0.6).Unit, 0.035), 0, 0.5)
+									)
 								end
 								return col
 							end)
@@ -304,7 +370,16 @@ do
 								b:blob(v3(0.05, 0.07, 0.05), 1, cf(s * 0.1, 0.9, -1.1), SKIN:Lerp(BLACK, 0.55))
 								-- laughter lines
 								for k = 0, 1 do
-									b:tube({ v3(s * 0.7, 0.9 - k * 0.1, -0.52), v3(s * 0.78, 0.88 - k * 0.12, -0.38), v3(s * 0.82, 0.92 - k * 0.14, -0.22) }, 0.014, 4, SKIN:Lerp(BLACK, 0.35))
+									b:tube(
+										{
+											v3(s * 0.7, 0.9 - k * 0.1, -0.52),
+											v3(s * 0.78, 0.88 - k * 0.12, -0.38),
+											v3(s * 0.82, 0.92 - k * 0.14, -0.22),
+										},
+										0.014,
+										4,
+										SKIN:Lerp(BLACK, 0.35)
+									)
 								end
 							end
 							-- a mechanic's flat cap, oil on the peak, and a pencil behind the ear
@@ -332,7 +407,17 @@ do
 							for i, p in b.p do
 								local q = at:PointToObjectSpace(p)
 								local best, second = 9, 9
-								for _, c in { { 0, 0 }, { 0, 0.92 }, { 0, -0.92 }, { 0.82, 0.46 }, { 0.82, -0.46 }, { -0.82, 0.46 }, { -0.82, -0.46 } } do
+								for _, c in
+									{
+										{ 0, 0 },
+										{ 0, 0.92 },
+										{ 0, -0.92 },
+										{ 0.82, 0.46 },
+										{ 0.82, -0.46 },
+										{ -0.82, 0.46 },
+										{ -0.82, -0.46 },
+									}
+								do
 									local m = math.sqrt((q.X - c[1]) ^ 2 + (q.Y - c[2]) ^ 2)
 									if m < best then
 										best, second = m, best
@@ -343,7 +428,9 @@ do
 								local seam = clamp((second - best) * 6, 0, 1)
 								if q.Z > -0.05 then
 									b.p[i] = p + at.LookVector * -0.09 * seam * clamp(q.Z * 2, 0, 1)
-									b.c[i] = hex("C9A25E"):Lerp(hex("6E7F42"), seam * clamp(1.1 - best * 1.1, 0, 1)):Lerp(hex("8A6A3E"), 0.25)
+									b.c[i] = hex("C9A25E")
+										:Lerp(hex("6E7F42"), seam * clamp(1.1 - best * 1.1, 0, 1))
+										:Lerp(hex("8A6A3E"), 0.25)
 									if seam < 0.3 then
 										b.c[i] = hex("E3C488")
 									end
@@ -393,7 +480,8 @@ end
 -- ---------------------------------------------------------------- Mrs. Park, the owl
 do
 	local FEATHER, PALE, DARK, BEAK = hex("B58A62"), hex("F6E6C8"), hex("6E4A36"), hex("EDB04A")
-	local E: Shape.Eyes = { x = 0.44, y = 0.98, z = -0.66, size = v3(0.6, 0.62, 0.32), turn = 0.3, iris = 0.86, tip = 0 }
+	local E: Shape.Eyes =
+		{ x = 0.44, y = 0.98, z = -0.66, size = v3(0.6, 0.62, 0.32), turn = 0.3, iris = 0.86, tip = 0 }
 	local wear: Dress.Outfit = {
 		cloth = "knit",
 		base = hex("7E6AA0"),
@@ -418,8 +506,24 @@ do
 			face = 0.95,
 			stride = 1.4,
 			dangle = {
-				earL = { parent = "head", at = cf(-0.62, 1.5, -0.06), stiff = 90, damp = 7, gain = 0.6, droop = 0.4, side = -1 },
-				earR = { parent = "head", at = cf(0.62, 1.5, -0.06), stiff = 90, damp = 7, gain = 0.6, droop = 0.4, side = 1 },
+				earL = {
+					parent = "head",
+					at = cf(-0.62, 1.5, -0.06),
+					stiff = 90,
+					damp = 7,
+					gain = 0.6,
+					droop = 0.4,
+					side = -1,
+				},
+				earR = {
+					parent = "head",
+					at = cf(0.62, 1.5, -0.06),
+					stiff = 90,
+					damp = 7,
+					gain = 0.6,
+					droop = 0.4,
+					side = 1,
+				},
 			},
 		}),
 		after = held("book", "L", cf(0.1, -0.72, -0.16) * ang(0, 0, 0)),
@@ -434,7 +538,15 @@ do
 			local function tuft(s: number): Mesh.Builder
 				local b = Mesh.new()
 				for i = 0, 3 do
-					Carve.tuft(b, v3(s * i * 0.05, -0.08, i * 0.05), v3(s * (0.25 + i * 0.22), 1, 0.1 * i), 0.52 - i * 0.07, 0.15, FEATHER, DARK)
+					Carve.tuft(
+						b,
+						v3(s * i * 0.05, -0.08, i * 0.05),
+						v3(s * (0.25 + i * 0.22), 1, 0.1 * i),
+						0.52 - i * 0.07,
+						0.15,
+						FEATHER,
+						DARK
+					)
 				end
 				return b
 			end
@@ -489,7 +601,15 @@ do
 							end)
 							for i = 0, 11 do
 								local a = (i - 5.5) * 0.34
-								Carve.tuft(b, v3(sin(a) * 0.76, 0.24, -cos(a) * 0.6), v3(sin(a), -0.55, -cos(a)), 0.36, 0.13, FEATHER, PALE)
+								Carve.tuft(
+									b,
+									v3(sin(a) * 0.76, 0.24, -cos(a) * 0.6),
+									v3(sin(a), -0.55, -cos(a)),
+									0.36,
+									0.13,
+									FEATHER,
+									PALE
+								)
 							end
 							b:shade({ low = 0.92, high = 1.05, grain = 0.03, under = 0.12 })
 							-- a small hooked beak between the eyes
@@ -506,9 +626,22 @@ do
 								end
 								table.insert(rim, rim[1])
 								b:tube(rim, 0.026, 5, hex("F0C668"))
-								b:tube(Mesh.curve({ at * v3(s * 0.27, 0, 0), v3(s * 0.98, 0.52, -0.36), v3(s * 0.96, 0.16, 0.1) }, 6), 0.018, 5, hex("F0C668"))
+								b:tube(
+									Mesh.curve(
+										{ at * v3(s * 0.27, 0, 0), v3(s * 0.98, 0.52, -0.36), v3(s * 0.96, 0.16, 0.1) },
+										6
+									),
+									0.018,
+									5,
+									hex("F0C668")
+								)
 							end
-							b:tube({ v3(-0.16, 0.73, -1.08), v3(0, 0.79, -1.15), v3(0.16, 0.73, -1.08) }, 0.024, 5, hex("F0C668"))
+							b:tube(
+								{ v3(-0.16, 0.73, -1.08), v3(0, 0.79, -1.15), v3(0.16, 0.73, -1.08) },
+								0.024,
+								5,
+								hex("F0C668")
+							)
 							-- a bun with a pencil through it
 							b:blob(v3(0.7, 0.56, 0.66), 3, cf(0, 1.78, 0.2), DARK, Mesh.rough(0.04, 5, 2))
 							b:tube({ v3(-0.52, 1.7, 0.16), v3(0.52, 1.92, 0.2) }, 0.045, 6, hex("D9604B"))
