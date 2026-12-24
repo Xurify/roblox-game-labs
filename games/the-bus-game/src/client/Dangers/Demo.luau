@@ -30,6 +30,32 @@ function Demo.play(kit: any)
 		end
 	end
 	s.leg({ land = "LOW" }, 500)
+	-- fire
+	kit.look(v3(1.5, 5.6, 11), v3(-6, 5.6, 22))
+	for _, how in { "right", "wrong" } do
+		local d = Dangers.new(kit, { id = "fire", at = BusPlan.TEA.Position })
+		d:sign()
+		s.wait(2.6)
+		film("fire-" .. how .. "-sign", 2, 1.4)
+		d:here()
+		kit.bus.inside:fire(1)
+		s.wait(1)
+		film("fire-" .. how .. "-burn", 2, 3)
+		kit.bus.inside:fire(0)
+		if how == "right" then
+			d:right()
+			d:gone()
+			film("fire-foam", 4, 0.8)
+			s.wait(4)
+		else
+			d:wrong()
+			d:gone()
+			film("fire-breath", 1, 0.8)
+			kit.look(v3(0, 5.6, -8), v3(-1, 4, 20))
+			film("fire-pop", 5, 0.45)
+			s.wait(4)
+		end
+	end
 	-- the Hitchhiker
 	kit.look(v3(-5.2, 5.6, -16.6), v3(0.5, 4.4, -60))
 	for _, how in { "right", "wrong" } do
@@ -115,43 +141,7 @@ function Demo.play(kit: any)
 			s.wait(1.1)
 			film("tap-in", 6, 0.55)
 			s.wait(2)
-			kit.look(v3(26, 7, 14), v3(9, 4, -4))
-			local e = Dangers.new(kit, { id = "tapper", n = 7, at = at })
-			e:sign()
-			e:here(at)
-			s.wait(1)
-			film("tap-outside", 2, 0.4)
-			e:wrong()
-			s.wait(1)
-			film("tap-outside-in", 2, 0.9)
-			e:destroy()
 			kit.bus:window(7, 0)
-		end
-	end
-	-- fire
-	kit.look(v3(1.5, 5.6, 11), v3(-6, 5.6, 22))
-	for _, how in { "right", "wrong" } do
-		local d = Dangers.new(kit, { id = "fire", at = BusPlan.TEA.Position })
-		d:sign()
-		s.wait(2.6)
-		film("fire-" .. how .. "-sign", 2, 1.4)
-		d:here()
-		kit.bus.inside:fire(1)
-		s.wait(1)
-		film("fire-" .. how .. "-burn", 2, 3)
-		kit.bus.inside:fire(0)
-		if how == "right" then
-			d:right()
-			d:gone()
-			film("fire-foam", 4, 0.8)
-			s.wait(4)
-		else
-			d:wrong()
-			d:gone()
-			film("fire-breath", 1, 0.8)
-			kit.look(v3(0, 5.6, -8), v3(-1, 4, 20))
-			film("fire-pop", 5, 0.45)
-			s.wait(4)
 		end
 	end
 end

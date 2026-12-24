@@ -69,13 +69,13 @@ local function field(): (B, B)
 	for i, p in { v3(-7, 0, 6), v3(6, 0, -5), v3(-3, 0, -8) } do
 		local r = 2.2 + i * 0.5
 		local ids = { g:vert(MID + p + v3(0, 0.46, 0), Color3.new(1, 1, 1)) }
-		for k = 0, 15 do
-			local a = k / 16 * 2 * pi
-			local w = r * (1 + noise(cos(a) + i * 4, sin(a), 2) * 0.5)
+		for k = 0, 35 do
+			local a = k / 36 * 2 * pi
+			local w = r * (1 + noise(cos(a) * 1.4 + i * 4, sin(a) * 1.4, 2) * 0.7)
 			ids[k + 2] = g:vert(MID + p + v3(cos(a) * w * 1.5, 0.44, sin(a) * w), Color3.new(1, 1, 1))
 		end
-		for k = 0, 15 do
-			Carve.tri(g, ids[1], ids[k + 2], ids[(k + 1) % 16 + 2], Vector3.yAxis)
+		for k = 0, 35 do
+			Carve.tri(g, ids[1], ids[k + 2], ids[(k + 1) % 36 + 2], Vector3.yAxis)
 		end
 	end
 	return b, g
@@ -167,12 +167,12 @@ function Mud.load()
 	loading = true
 	local b, g = field()
 	b:shade({ low = 0.82, high = 1.05, grain = 0.05 })
-	kit.field = b:build({ smooth = 70, name = "Mud", material = Enum.Material.SmoothPlastic, reflectance = 0.1 }) :: any
+	kit.field = b:build({ smooth = 70, name = "Mud", material = Enum.Material.Concrete }) :: any
 	kit.puddle = g:build({
 		smooth = 70,
 		name = "Puddle",
-		color = c(196, 188, 206),
-		reflectance = 0.55,
+		color = c(120, 104, 112),
+		reflectance = 0.35,
 		material = Enum.Material.SmoothPlastic,
 	}) :: any
 	kit.lost = lost():build({ smooth = 50, name = "Lost" }) :: any

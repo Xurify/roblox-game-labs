@@ -4,6 +4,7 @@
   t:work(done, by)   t:done()   t:step(dt)   t:destroy()
 Everything is built around the standing bus and asks the road by itself where that place is now. ]]
 local Fx = require(script.Fx)
+local Guard = require(script.Guard)
 local KINDS = { tree = script.Tree, mud = script.Mud }
 
 local Trouble = {}
@@ -30,6 +31,7 @@ function Trouble.new(kit: any, trouble: any): any
 	self.dist = if trouble.at > 0 and leg then trouble.at * leg.seconds * 46 else Fx.dist(kit)
 	-- a kind nobody has drawn yet is mud
 	self.what = (require :: any)(KINDS[trouble.id] or KINDS.mud).new(kit, self.box)
+	self.guard = Guard.new(self.box)
 	return self
 end
 -- done 0 to 1, by = who is at it right now
@@ -38,6 +40,7 @@ function Trouble.work(self: any, done: number, by: { number })
 end
 function Trouble.done(self: any)
 	self.what:open()
+	self.guard:open()
 end
 function Trouble.step(self: any, dt: number)
 	local st = self.kit.state() -- PROBE
@@ -54,9 +57,12 @@ function Trouble.step(self: any, dt: number)
 			st.dist
 		)
 	end
-	self.what:step(dt, Fx.frame(self.kit, self.dist))
+	local frame = Fx.frame(self.kit, self.dist)
+	self.what:step(dt, frame)
+	self.guard:step(dt, frame)
 end
 function Trouble.destroy(self: any)
+	self.guard:destroy()
 	self.what:destroy()
 	self.box:Destroy()
 	self.model:Destroy()
