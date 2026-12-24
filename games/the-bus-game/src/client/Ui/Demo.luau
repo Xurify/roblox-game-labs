@@ -95,6 +95,12 @@ function Demo.play(kit: any)
 			task.wait(0.08)
 		end
 		kit.shot("act-hold")
+		-- one that hangs before your eyes while you walk
+		for i = 1, 40 do
+			target = { icon = "sing", at = v3(math.sin(i / 6) * 4, 6 + i / 30, 3 - i / 8) }
+			task.wait()
+		end
+		kit.shot("act-walk")
 		target = nil
 	end)
 	scene("wants", function()

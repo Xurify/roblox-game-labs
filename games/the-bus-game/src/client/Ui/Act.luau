@@ -330,6 +330,7 @@ local function numberOf(o: Instance): string
 	return tostring(numbers[o])
 end
 local touched: Instance? = nil
+local lastAt, lastIcon, place = Vector3.zero, "", 0
 function Act.step(dt: number, t: Target?, one: string?, two: string?)
 	local cam = workspace.CurrentCamera
 	if not cam or #pairs_ == 0 then
@@ -339,9 +340,16 @@ function Act.step(dt: number, t: Target?, one: string?, two: string?)
 	if t then
 		local beside = FACE[t.icon] == true or (t.alt ~= nil and FACE[t.alt] == true)
 		local at = if beside then t.at - cam.CFrame.RightVector * 1.5 + Vector3.new(0, 0.5, 0) else t.at
-		local key = if t.rim
-			then numberOf(t.rim)
-			else string.format("%d %d %d", math.round(t.at.X), math.round(t.at.Y), math.round(t.at.Z))
+		local key = if t.rim then numberOf(t.rim) else ""
+		if key == "" then
+			-- singing and drinking hang before your eyes and move with every step: still the same thing
+			local far = (t.at - lastAt).Magnitude
+			if far > 2.5 or (far > 0.75 and t.icon ~= lastIcon) then
+				place += 1
+			end
+			key = "place " .. place
+		end
+		lastAt, lastIcon = t.at, t.icon
 		local p = pairs_[now]
 		if not p[1].at or p[1].k.to == 0 or p[1].key ~= key then
 			-- this one goes, the other one comes
