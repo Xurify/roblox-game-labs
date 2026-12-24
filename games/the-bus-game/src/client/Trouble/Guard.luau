@@ -63,7 +63,7 @@ function Guard.load()
 	wood = b:build({ smooth = 30, name = "Trestle", material = Enum.Material.Concrete })
 	local g = Mesh.new()
 	g:lathe({ v2(0, -0.42), v2(0.36, -0.42), v2(0.44, 0), v2(0.34, 0.5), v2(0, 0.5) }, 16, at)
-	glass = g:build({ smooth = 80, name = "Flame", material = Enum.Material.Neon, color = c(255, 176, 84) })
+	glass = g:build({ smooth = 80, name = "Flame", material = Enum.Material.Neon, color = c(150, 106, 62) })
 	loaded = true
 end
 
@@ -102,7 +102,7 @@ function Guard.step(self: any, dt: number, frame: CFrame)
 			on = 0
 		end
 		l.k += (on - l.k) * math.min(1, dt * 9)
-		l.part.Color = c(84, 62, 60):Lerp(c(255, 178, 88), l.k)
+		l.part.Color = c(56, 42, 40):Lerp(c(156, 110, 64), l.k)
 		l.light.Brightness = l.k * 1.5
 	end
 end

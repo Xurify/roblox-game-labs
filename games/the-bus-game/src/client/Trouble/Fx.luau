@@ -25,9 +25,40 @@ function Fx.load()
 		shapes[name] = b:build(o or { smooth = 60, name = name }) :: any
 	end
 	make("puff", function(b)
-		b:blob(Vector3.one, 2, nil, WHITE, Mesh.rough(0.1, 2.4, 3))
+		b:blob(Vector3.one, 2, nil, WHITE, Mesh.rough(0.07, 1.5, 3))
 		b:shade({ low = 0.74, high = 1.04, grain = 0 })
-	end)
+	end, { smooth = 180, name = "puff" })
+	-- smoke, as it is drawn in picture books: a bunch of soft balls
+	make("smoke", function(b)
+		b:blob(Vector3.one * 0.7, 2, nil, WHITE)
+		for i = 1, 9 do
+			local y = 1 - (i - 0.5) / 9 * 2
+			local r, a = math.sqrt(1 - y * y), i * 2.4
+			local s = 0.4 + (i * 5 % 4) * 0.06
+			b:blob(Vector3.one * s, 1, cf(v3(math.cos(a) * r, y, math.sin(a) * r) * 0.3), WHITE)
+		end
+		b:shade({ low = 0.66, high = 1.06, under = 0.2, grain = 0 })
+	end, { smooth = 180, name = "smoke" })
+	-- a tongue of flame, bent once. Neon burns far brighter than its colour, so the colours are brown
+	make("flame", function(b)
+		local rings: { { Vector3 } }, colors: { Color3 } = {}, {}
+		for i = 0, 9 do
+			local k = i / 9
+			local w =
+				math.max(0.02, (math.sin(math.min(1, k * 1.35 + 0.18) * math.pi) ^ 0.8) * (1 - k ^ 3) + 0.03 * (1 - k))
+			rings[i + 1] = Mesh.ring(
+				cf(math.sin(k * 3.4) * 0.2 * k, k - 0.5, 0) * CFrame.Angles(math.pi / 2, 0, 0),
+				w,
+				w * 0.8,
+				10,
+				2
+			)
+			colors[i + 1] = if k < 0.4
+				then Color3.fromRGB(190, 138, 58):Lerp(Color3.fromRGB(186, 104, 38), k / 0.4)
+				else Color3.fromRGB(186, 104, 38):Lerp(Color3.fromRGB(150, 44, 26), (k - 0.4) / 0.6)
+		end
+		b:loft(rings, colors)
+	end, { smooth = 180, name = "flame", material = Enum.Material.Neon })
 	make("drop", function(b)
 		b:blob(Vector3.one, 1, nil, WHITE)
 	end)

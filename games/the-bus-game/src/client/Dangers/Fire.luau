@@ -1,7 +1,7 @@
 --!strict
 --!native
---[[ Fire in the cocoa machine. The flames on it belong to the machine (Bus/Inside); this is the milk that boils over before,
-the smoke that gathers under the ceiling, and how it ends.
+--[[ Fire in the cocoa machine: the milk that boils over before, the flames out of the lid (those of the machine itself burn
+inside the copper, nobody sees them), the smoke that gathers under the ceiling, and how it ends.
   right: foam. Far too much foam, and it sets like a cake with two mugs on it.
   wrong: the machine takes a deep breath and throws burnt marshmallows through the whole bus.
   kind:  a mug held under it first (docs/what-connects.md, 3). kind() lets the last flame blow itself out over the mug. ]]
@@ -17,7 +17,7 @@ local c = Color3.fromRGB
 local sin = math.sin
 
 local TOP = v3(BusPlan.TEA.Position.X, 6.2, 22)
-local MILK, SMOKE = { c(255, 246, 228), c(244, 226, 200) }, { c(120, 106, 116), c(96, 84, 98), c(146, 130, 134) }
+local MILK, SMOKE = { c(255, 246, 228), c(244, 226, 200) }, { c(150, 138, 152), c(128, 116, 134), c(172, 158, 166) }
 local foam: MeshPart? = nil
 local loading = false
 function Fire.load()
@@ -50,6 +50,7 @@ function Fire.new(kit: any, _d: any, box: Instance): any
 	self.kit, self.box = kit, box
 	self.t, self.mode, self.next, self.cloud = 0, "sign", 0, {}
 	task.spawn(Fire.load)
+	self.high, self.flames = 0, {}
 	return self
 end
 function Fire.sign(self: any)
@@ -118,14 +119,61 @@ function Fire.pop(self: any)
 		cone = 0.55,
 		size = { 1, 2.3 },
 		color = SMOKE,
+		shape = "smoke",
 		life = { 1.1, 2.2 },
 		drag = 2.2,
 		grow = 1.6,
 	})
 	self.volley = 0
 end
+-- where a tongue stands on the lid, how wide and how high it is at most
+local TONGUES = {
+	{ v3(0, 0.1, 0), 1.5, 3 },
+	{ v3(-0.75, -0.1, -0.35), 1.1, 2.1 },
+	{ v3(0.8, -0.1, -0.3), 1.15, 2.3 },
+	{ v3(0.15, -0.2, -0.95), 1, 1.7 },
+	{ v3(-0.3, -0.1, 0.75), 1, 2 },
+	{ v3(1.25, -0.9, -0.95), 0.62, 1 },
+	{ v3(-1.1, -0.9, -1), 0.6, 0.9 },
+}
+local function flames(self: any, dt: number, want: number)
+	self.high += (want - self.high) * math.min(1, dt * (if want == 0 then 11 else 3))
+	if self.high < 0.02 and want == 0 then
+		for _, p in self.flames do
+			p:Destroy()
+		end
+		table.clear(self.flames)
+		return
+	end
+	local t = os.clock()
+	for i, o in TONGUES do
+		local at, wide, tall = o[1] :: Vector3, o[2] :: number, o[3] :: number
+		local p = self.flames[i]
+		if not p then
+			p = Fx.shape("flame", Vector3.one, cf(TOP), Color3.new(1, 1, 1), self.box)
+			p.Material = Enum.Material.Neon
+			self.flames[i] = p
+		end
+		-- each one shoots up quickly, holds, and starts again lower: that reads as fire even in a still picture
+		local beat = (t * (1.5 + i * 0.17) + i * 0.37) % 1
+		local k = self.high * (0.62 + 0.38 * math.min(1, beat * 3.2) * (1 - 0.5 * beat) + 0.06 * sin(t * 21 + i * 2))
+		local size = v3(wide * (1.12 - 0.2 * beat), tall * k, wide * 0.8 * (1.12 - 0.2 * beat))
+			* math.min(1, self.high * 2)
+		p.Size = size
+		p.CFrame = cf(TOP + at + v3(0, size.Y / 2, 0))
+			* CFrame.Angles(sin(t * 5 + i) * 0.1, i * 1.3 + t * 0.7, sin(t * 6.3 + i * 2) * 0.13)
+	end
+end
 function Fire.step(self: any, dt: number): boolean?
 	self.t += dt
+	flames(
+		self,
+		dt,
+		if self.mode == "burn"
+			then math.min(1, 0.55 + self.t * 0.06)
+			elseif self.mode == "kind" then math.max(0, 0.5 - self.t * 0.25)
+			else 0
+	)
 	self.next -= dt
 	local t, mode = self.t :: number, self.mode :: string
 	if mode == "sign" then
@@ -152,7 +200,8 @@ function Fire.step(self: any, dt: number): boolean?
 				dir = v3(0.2, 1, -0.3),
 				speed = { 1, 2 },
 				size = { 0.4, 0.8 },
-				color = { c(178, 160, 150), c(156, 138, 136) },
+				color = { c(196, 180, 172), c(176, 160, 160) },
+				shape = "smoke",
 				life = { 1.4, 2.4 },
 				grow = 2.4,
 				drag = 0.3,
@@ -170,9 +219,23 @@ function Fire.step(self: any, dt: number): boolean?
 				cone = 0.14,
 				size = { 0.7, 1.2 },
 				color = SMOKE,
+				shape = "smoke",
 				life = { 0.9, 1.2 },
 				drag = 0.6,
 				grow = 2,
+			})
+			Fx.fling(self.box, {
+				n = 2,
+				at = TOP + v3(0, 1.4, -0.3),
+				spread = v3(1.4, 0.6, 1),
+				speed = { 3, 9 },
+				cone = 0.5,
+				size = { 0.07, 0.15 },
+				color = { c(196, 120, 48), c(200, 150, 70) },
+				material = Enum.Material.Neon,
+				shape = "drop",
+				life = { 0.4, 0.9 },
+				fall = 5,
 			})
 			local far = math.min(26, t * 2.6)
 			Fx.fling(self.box, {
@@ -185,6 +248,7 @@ function Fire.step(self: any, dt: number): boolean?
 				size = { 1.2, 2.2 },
 				flat = v3(1.3, 0.6, 1.3),
 				color = SMOKE,
+				shape = "smoke",
 				life = { 1.6, 2.6 },
 				grow = 1.4,
 				spin = 0.5,
