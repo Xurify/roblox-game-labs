@@ -103,6 +103,8 @@ function Make.shape(key: string, skin: string?, fn: (Mesh.Builder) -> (), smooth
 		local p = b:build({ smooth = smooth or 50, uv = uv or 4, name = key })
 		if p then
 			p.CastShadow = true
+			p:SetAttribute("Tris", #b.f // 3) -- scripts/lab/count adds them up
+			p:SetAttribute("Shape", key)
 			if skin then
 				Cloth.wear(p, skin)
 			end

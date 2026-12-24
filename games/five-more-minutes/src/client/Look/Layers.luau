@@ -32,7 +32,11 @@ type Bit = {
 	turn: CFrame,
 	shy: number,
 	wide: number,
+	small: boolean,
+	dark: boolean, -- throws a shadow now (if it may at all: casts)
+	casts: boolean?,
 }
+local SMALL: { [string]: boolean } = { daisies = true, grass = true, pompom = true, tuft = true, button = true }
 local bits: { Bit } = {}
 local parts: { BasePart } = {}
 local places: { CFrame } = {}
@@ -315,6 +319,8 @@ function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
 				seed = n,
 				turn = (turn or A(0, n, 0)) * CFrame.new(off),
 				shy = 0,
+				small = SMALL[key] == true,
+				dark = true,
 				wide = math.min(math.max(p.Size.X, p.Size.Z) * 0.5, 8),
 			})
 		end
@@ -440,6 +446,18 @@ function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
 	end
 end
 
+-- small things throw a shadow only near you, things under the cloth none: two thirds of the work, and nobody can see it
+local function shadow(b: Bit, p: BasePart, d2: number, up: boolean)
+	local want = up and (not b.small or d2 < (if b.dark then 60 else 52) ^ 2)
+	if want ~= b.dark then
+		b.dark = want
+		if b.casts == nil then
+			b.casts = p.CastShadow
+		end
+		p.CastShadow = want and b.casts == true
+	end
+end
+
 local moving: { BasePart }, to: { CFrame } = {}, {}
 local last = 0
 function Layers.step(t: number, deep: number)
@@ -466,6 +484,7 @@ function Layers.step(t: number, deep: number)
 		local k = if b.layer == 1 then 1 else math.clamp((deep - (b.layer - 1)) * 9, 0, 1)
 		local gone = math.clamp((deep - b.last) * 12, 0, 1)
 		k = k * k * (3 - 2 * k) * (1 - gone * gone)
+		shadow(b, parts[i], (b.x - eye.X) ^ 2 + (b.z - eye.Z) ^ 2, k > 0)
 		if k > 0 then
 			local want = 0
 			if long > 0 then

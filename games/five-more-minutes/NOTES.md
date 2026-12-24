@@ -25,7 +25,7 @@
 | `Canopy.luau` | The sky: hanging cloth, sewn stars. Six faces, painted once |
 | `Ground.luau` | The quilt. `Ground.cut(r, c, layer, size?)` = places and colours of one cell, `Ground.home(k)` = back to the cloth of your blanket on the way up, `Ground.raw()` and `Ground.taken` for the transitions |
 | `Mood.luau` | Light for each of the six layers, `THREAD` and `GLOW` = how much the thread glows |
-| `Layers.luau` | What stands on the quilt in each layer (feathers and flowers, wool grass, coats, spools, bricks, pins) |
+| `Layers.luau` | What stands on the quilt in each layer (feathers and flowers, wool grass, coats, spools, bricks, pins). `SMALL` things throw a shadow only within about 55 studs |
 | `Far.luau` | Headboard, lamp, big clock, sheets around the world, tassels at the hem. `seahill` = the last sheets rise a little: the engine draws a dark line along the horizon and they hide it |
 | `Tuckers.luau` | The one who tucks in. Drawn 3.6 studs behind the point of the rules (`BACK`), so that her hands are on it. `drag` = the rope of her cap |
 | `Things.luau` | `Things.life(model, id, t, k)` makes a thing move in your hands |
@@ -63,6 +63,7 @@ lune run scripts/odds 300                               # how often simulated pl
 export LAB_STUDIOS=6
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab --seconds 330 --out lab/out/<name>
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab/phone --device iphone_14 --seconds 80 --out lab/out/<name>
+# scripts/lab/count adds up the triangles by shape, scripts/lab/walk takes two rows of twelve pictures (the way down, she comes)
 # short ones: scripts/lab/hide (creeps under a fold, one of them comes by), scripts/lab/again (from her arms back to walking), both with --seconds 45
 # pictures only, from the game's folder: bash scripts/look.sh <name> stage 200 (first look, all four sides, she comes) or deep 300 (every layer, alarm)
 # from the game's folder: two players in two nights
