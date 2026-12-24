@@ -19,13 +19,14 @@ type Style = {
 	sure: number, -- grabs with so much evidence
 	know: number, -- knows the rule of a danger
 	test: number, -- tries it out with a blanket or cocoa first
+	brave: number, -- drinks a mug itself or sings when its courage is below this
 }
 Crews.STYLES = {
-	careful = { see = 0.9, card = 0.8, hit = 0.9, watch = 0.35, sure = 1, know = 0.92, test = 0.6 },
-	careless = { see = 2.6, card = 0.35, hit = 0.55, watch = 0.15, sure = 0.7, know = 0.5, test = 0.1 },
-	random = { see = 0.9, card = 0.8, hit = 0.9, watch = 0, sure = 0, know = 0.92, test = 0 },
-	idle = { see = 1e9, card = 0, hit = 0, watch = 0, sure = 1, know = 0, test = 0 },
-	spoiler = { see = 1, card = 0, hit = 0, watch = 0, sure = 0, know = 0, test = 0 },
+	careful = { see = 0.9, card = 0.8, hit = 0.9, watch = 0.35, sure = 1, know = 0.92, test = 0.6, brave = 55 },
+	careless = { see = 2.6, card = 0.35, hit = 0.55, watch = 0.15, sure = 0.7, know = 0.5, test = 0.1, brave = 25 },
+	random = { see = 0.9, card = 0.8, hit = 0.9, watch = 0, sure = 0, know = 0.92, test = 0, brave = 55 },
+	idle = { see = 1e9, card = 0, hit = 0, watch = 0, sure = 1, know = 0, test = 0, brave = 0 },
+	spoiler = { see = 1, card = 0, hit = 0, watch = 0, sure = 0, know = 0, test = 0, brave = 0 },
 } :: { [string]: Style }
 
 -- what the crew knows together. One for every run
@@ -156,6 +157,8 @@ function Bot.hear(self: Bot, topic: string, d: any)
 		if d.phase ~= "road" then
 			crew.twins = nil
 		end
+	elseif topic == "curl" and d.user == self.user then
+		Bot.stop(self)
 	elseif topic == "wheel" then
 		if d.user ~= self.user and self.task == "drive" then
 			Bot.stop(self)
@@ -368,6 +371,34 @@ function Bot.tasks(self: Bot): { Task }
 	elseif phase == "over" then
 		return list
 	end
+	-- somebody has lost all courage: open the hood
+	for _, u in trip.order do
+		local m = trip.members[u]
+		if m.curled and u ~= self.user and m.at then
+			add("up" .. u, m.at, 32, function()
+				Bot.go(self, m.at, 3)
+				Bot.hold(self, "up:" .. u, 5, function()
+					return m.curled
+				end)
+			end)
+		end
+	end
+	-- and one's own: a mug, or a song
+	if me.courage < style.brave and me.top > me.courage + 5 then
+		add("drink" .. self.user, bus.TEA.Position, if me.courage < 30 then 15 else 8, function()
+			fetch(self, "cocoa")
+			Bot.hold(self, "drink", 3, function()
+				return me.item == "cocoa"
+			end)
+		end)
+		if trip.sung ~= trip.leg and me.inside then
+			add("sing", self.at, if me.courage < 30 then 14 else 7.5, function()
+				Bot.hold(self, "sing", 5, function()
+					return trip.sung ~= trip.leg
+				end)
+			end)
+		end
+	end
 	-- the hunt
 	local chase = crew.chase
 	if chase and trip.t - chase.t < 18 then
@@ -576,7 +607,8 @@ function Bot.tasks(self: Bot): { Task }
 		if phase == "caught" or trip.t > trip.relit + self.run.tune.RELIGHT then
 			for n = 1, 10 do
 				if not trip.lamps[n] then
-					add("lamp" .. n, bus.LAMPS[n], if phase == "caught" then 10 else 5.5, function()
+					local both = not trip.lamps[if n % 2 == 1 then n + 1 else n - 1] -- a dark row costs courage
+					add("lamp" .. n, bus.LAMPS[n], if phase == "caught" then 10 elseif both then 9 else 5.5, function()
 						Bot.go(self, bus.LAMPS[n])
 						Bot.hold(self, "lamp:" .. n, 4, function()
 							return not trip.lamps[n]
@@ -589,15 +621,32 @@ function Bot.tasks(self: Bot): { Task }
 			end
 		end
 	end
+	-- a mug that is ready before somebody asks for it
+	if phase == "road" and not trip.danger then
+		for n, full in trip.mugs do
+			if full == 0 and not trip.filling[n] then
+				add("pour" .. n, bus.MUGS[n], 2.5, function()
+					Bot.go(self, bus.MUGS[n])
+					sleep(self, 0.2)
+					if trip.mugs[n] == 0 and not trip.filling[n] then
+						Bot.act(self, "use", "mug:" .. n)
+					end
+				end)
+			end
+		end
+	end
 	for _, x in trip.mess do
 		add("mess" .. x.id, x.at, 3.5, function()
 			fetch(self, "mop")
 			Bot.go(self, x.at)
 			Bot.hold(self, "mess:" .. x.id, 2.5, function()
-				return trip.mess[1] ~= nil
+				return table.find(trip.mess, x) ~= nil
 			end)
-			Bot.go(self, bus.BROOM.Position)
-			Bot.act(self, "use", "mop")
+			-- the next one, or the mop goes back
+			if #trip.mess == 0 then
+				Bot.go(self, bus.BROOM.Position)
+				Bot.act(self, "use", "mop")
+			end
 		end)
 	end
 	-- dangers
@@ -713,6 +762,10 @@ function Bot.step(self: Bot, dt: number)
 	local me = trip.members[self.user]
 	if not me or me.late then
 		return
+	end
+	if me.curled then
+		run:feel(self.user, 0, false, false)
+		return -- a ball. It waits for a paw
 	end
 	-- walk
 	local go = self.bus.WALK * 0.92 * dt
@@ -878,6 +931,17 @@ function Crews.play(o: Order): any
 		firstBox = nil :: number?,
 		dead = 0,
 		stops = 0,
+		curls = 0,
+		slowUp = 0,
+		byKid = 0,
+		dangers = 0,
+		dangersWrong = 0,
+		bumps = 0,
+		songs = 0,
+		mugs = 0,
+		lows = {}, -- the least courage in each trip
+		tries = {}, -- caught for the first, second ... time in this run
+		freed = {}, -- ... and broken out again
 	}
 	local DT = 0.1
 	local start = nil :: number?
@@ -891,6 +955,15 @@ function Crews.play(o: Order): any
 		r.kids += #trip.home
 		r.coins += trip.coins
 		r.stops += trip.stats.doorStops
+		for _, k in { "curls", "slowUp", "byKid", "dangers", "dangersWrong", "songs", "mugs" } do
+			r[k] += trip.stats[k]
+		end
+		table.insert(r.lows, trip.stats.low)
+		for i = 1, trip.stats.caught do
+			local n = trip.caughtBefore - trip.stats.caught + i
+			r.tries[n] = 1
+			r.freed[n] = if i <= trip.stats.freed then 1 else 0
+		end
 		table.insert(r.hunted, trip.stats.hunts > 0)
 	end
 	while run.now < 3600 do
@@ -918,6 +991,8 @@ function Crews.play(o: Order): any
 				r.firstBox = r.firstBox or run.now - start
 			elseif e[1] == "caught" and e[2].on and e[2].done == 0 then
 				r.caught += 1
+			elseif e[1] == "bump" then
+				r.bumps += 1
 			elseif e[1] == "mode" and e[2].pull == "done" then
 				r.floated = true
 			end
@@ -933,7 +1008,10 @@ function Crews.play(o: Order): any
 		if trip.phase == "road" or trip.phase == "stop" or trip.phase == "trouble" or trip.phase == "caught" then
 			sampled += DT
 			for i, b in bots do
-				if b.idle > 0 and trip.phase ~= "stop" then
+				local m = trip.members[i]
+				if m and m.curled then
+					gapOf[i] = 0
+				elseif b.idle > 0 then
 					gapOf[i] = (gapOf[i] or 0) + DT
 					r.gap = math.max(r.gap, gapOf[i])
 					if gapOf[i] > 8 and gapOf[i] - DT <= 8 then

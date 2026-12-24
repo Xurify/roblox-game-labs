@@ -56,10 +56,9 @@ local function dangers(trip: number, seed: number, road: string): { string }
 			table.insert(known, d.id)
 		end
 	end
-	local most = if trip < 4 then #list else 2
-	if road == "pay" and trip >= 3 then
-		most = 2
-	end
+	-- one strange thing on a trip of the first stage, two later or on the road that pays more
+	local most = if trip == 1 then 0 elseif trip % 5 == 3 then 0 else 1
+	most += if trip > 5 or (road == "pay" and trip >= 3) then 1 else 0
 	for i = 1, #known do
 		if #list < most then
 			table.insert(list, known[(trip + seed + i) % #known + 1])
@@ -235,7 +234,10 @@ function Plan.make(o: Order): (any, any)
 	local function danger(l: any)
 		local name = table.remove(list, 1)
 		if name then
-			l.danger = { id = name, at = 0.35 + rng:next() * 0.15, seed = rng:int(1, 9999) }
+			-- the sign comes 10 s after the stop, the thing itself at 15 s, and it is over before anybody gets up for the next one
+			l.seconds = 32
+			l.danger = { id = name, at = 0.3 + rng:next() * 0.05, seed = rng:int(1, 9999) }
+			l.land = "LOW" -- what is strange happens on the wrong side of town (docs/worlds.md)
 			if name == "hitchhiker" then
 				l.danger.kid = school[1].rider.kid
 			end
@@ -245,7 +247,7 @@ function Plan.make(o: Order): (any, any)
 	local l = leg(15, 1)
 	l.stop = stop("school", "plc_01", 34, school)
 	l = leg(30, bumps)
-	l.trouble = { id = troubles[trip % 2 + 1], at = 0.45, seed = rng:int(1, 9999) }
+	l.trouble = { id = troubles[(trip + 1) % 2 + 1], at = 0.45, seed = rng:int(1, 9999) }
 	l.stop = house(today[1])
 	if n > 2 then
 		l = leg(22, bumps)
@@ -256,8 +258,11 @@ function Plan.make(o: Order): (any, any)
 	if river then
 		l.land = "RIVER"
 		l.change = { at = 0.3, to = "boat" }
-	else
+	elseif n == 2 then
 		danger(l)
+	elseif trip >= 7 then
+		-- never two uneasy legs in a row: after the wrong side of town only work, and the hill
+		l.trouble = { id = troubles[trip % 2 + 1], at = 0.4, seed = rng:int(1, 9999) }
 	end
 	l.stop = stop("rescue", Town.HOMES[Town.KIDS[real].home].place, 12, { honest(real) })
 	l.stop.card = real
@@ -307,12 +312,21 @@ function Plan.make(o: Order): (any, any)
 	l = leg(22, bumps)
 	if #list > 0 then
 		danger(l)
-	elseif trip >= 7 or road == "pay" then
-		l.trouble = { id = troubles[(trip + 1) % 2 + 1], at = 0.4, seed = rng:int(1, 9999) }
+	elseif road == "pay" then
+		l.trouble = { id = troubles[trip % 2 + 1], at = 0.4, seed = rng:int(1, 9999) }
 	end
 	l.stop = stop("lantern", "plc_03", 22)
 	l = leg(12, 0)
 	l.stop = stop("workshop", "plc_04", 60)
+	-- who takes the road that pays more stays there a little longer, but never in the storm or on the river
+	if road == "pay" then
+		for i = #legs - 1, 2, -1 do
+			local a, b = legs[i - 1], legs[i]
+			if a.danger and not b.danger and b.land == "HILL" and not b.wave and b.stop.kind ~= "workshop" then
+				b.land = "LOW"
+			end
+		end
+	end
 
 	return {
 		seed = o.seed,

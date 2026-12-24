@@ -199,6 +199,7 @@ export type Trip = {
 	finished: boolean?,
 	over: string?,
 	right: V,
+	behind: V,
 	stats: { [string]: number },
 
 	join: (Trip, any, boolean?) -> (),
@@ -230,6 +231,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	self.t = env.now or 0
 	self.out = {} :: { Event }
 	self.right = (bus.HANDLES[2] - bus.HANDLES[1]) / 12 -- one stud to the right
+	self.behind = (bus.CREW_OUT[1] - bus.CREW_OUT[2]) / 12 -- one stud to the back
 	self.quiet = self.t
 	self.phase, self.since, self.leg, self.dist, self.speed, self.x = "workshop", self.t, 0, 0, 0, 0
 	self.lead = env.lead or tune.LEAD
@@ -305,6 +307,11 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		scared = 0, -- courage lost to dangers, all together
 		dangers = 0,
 		dangersWrong = 0,
+		caught = 0,
+		freed = 0, -- broken out again
+		songs = 0,
+		mugs = 0, -- drunk by the crew
+		low = 100, -- the least courage anybody had
 	}
 	if (self.small.thermos or 0) > 0 then
 		self.small.thermos -= 1
@@ -574,6 +581,7 @@ end
 local function sink(self: Trip, m: Member, by: number)
 	if not m.curled and not m.late then
 		m.courage -= by
+		self.stats.low = math.min(self.stats.low, m.courage)
 		if m.courage <= 0 then
 			curl(self, m)
 		end
@@ -1310,9 +1318,18 @@ local function legStart(self: Trip, i: number)
 	self.soonDone, self.upDone, self.changeStep = false, false, 0
 	self.bumpNext, self.troubleDone, self.dangerDone = 1, l.trouble == nil, l.danger == nil
 	self.waveNext, self.waving, self.climb = 1, false, nil
+	self.hornAt, self.ropeAt, self.workHorn = nil, nil, nil
 	self.quiet = self.t + self.tune.QUIET
 	setDoor(self, false)
 	phase(self, "road")
+	if l.stop.kind == "workshop" then
+		-- everybody is home, and this is what a bus full of kids leaves behind: something to do on the last way
+		for n = 1, math.min(1 + #self.order, 4) do
+			local z = self.bus.ROW_Z[1 + (n + self.leg) % 5]
+			local x = (if n % 2 == 0 then 1 else -1) * (2 + self.rng:next() * 2)
+			spill(self, self.right * x + self.behind * z)
+		end
+	end
 end
 local function photo(self: Trip, what: string, home: string?, by: number?)
 	table.insert(self.photos, { what = what, home = home, by = by })
@@ -1360,6 +1377,11 @@ local function stopStart(self: Trip)
 	local stop = self.plan.legs[self.leg].stop
 	self.speed, self.x = 0, 0
 	self.roof = nil
+	if self.danger then
+		-- it does not come along to a stop
+		tell(self, "danger", { id = self.danger.id, step = "gone" })
+		self.danger, self.dangerDone = nil, true
+	end
 	Trip.wheel(self, nil)
 	setDoor(self, true)
 	if stop.kind == "workshop" then
@@ -1668,7 +1690,8 @@ end
 
 -- ---------------------------------------------------------------- the storm has the bus
 local function catch(self: Trip)
-	-- where it goes on afterwards
+	-- where it goes on afterwards. The horn and the rope of this stop are forgotten, or the next one would begin with them
+	self.hornAt, self.ropeAt, self.workHorn = nil, nil, nil
 	self.back = if self.phase == "stop" then self.leg + 1 else self.leg
 	self.backDist = if self.phase == "stop" then 0 else self.dist
 	if self.phase == "stop" then
@@ -1704,6 +1727,7 @@ local function catch(self: Trip)
 	rope(self)
 	setDoor(self, false)
 	self.done, self.till = 0, self.t + self.tune.CAUGHT
+	self.stats.caught += 1
 	self.need = self.tune.jobs(math.max(#self.order, 1), self.caughtBefore)
 	self.caughtBefore += 1
 	self.stormAt = self.t + 0.5
@@ -1730,6 +1754,7 @@ local function stormStep(self: Trip)
 			end
 		end
 		self.lead = 0
+		self.stats.freed += 1
 		setLead(self, self.tune.FREE, "free")
 		tell(self, "caught", { on = false, need = self.need, done = self.done, left = 0 })
 		say(self, line(self, "rad_brk", 4), "radio")
@@ -1751,12 +1776,15 @@ local function stormStep(self: Trip)
 			local kids = list(self, function(r: R)
 				return r.want ~= "scared" and self.t > r.busy
 			end)
-			if #kids > 0 and self.rng:chance(0.45) then
+			local what = self.rng:next()
+			if #kids > 0 and what < 0.4 then
 				local r = self.rng:pick(kids)
 				if r.with then
 					calmDown(self, r)
 				end
 				want(self, r, "scared")
+			elseif what > 0.8 then
+				Trip.loseLamp(self, "danger", self.bus.LAMPS[self.rng:int(1, 10)])
 			else
 				local n = self.rng:int(1, 10)
 				for i = 0, 9 do
@@ -1968,7 +1996,7 @@ local function roadStep(self: Trip, dt: number)
 	elseif self.climb then
 		self.lead += tune.STAND * dt * 0.5
 	elseif m and self.speed > 30 then
-		self.lead += math.max(tune.GAIN_LEAST, tune.GAIN - tune.GAIN_LESS * (self.plan.trip - 1)) * dt
+		self.lead += tune.GAIN * dt
 	end
 	self.lead = math.min(self.lead, tune.LEAD_MOST)
 
@@ -2028,6 +2056,7 @@ local function roadStep(self: Trip, dt: number)
 	if self.dist >= target - 0.3 then
 		if what == "trouble" then
 			self.speed = 0
+			self.hornAt, self.ropeAt, self.workHorn = nil, nil, nil
 			self.work = { id = l.trouble.id, done = 0 }
 			Trip.wheel(self, nil)
 			setDoor(self, true)
@@ -2179,9 +2208,11 @@ local function finished(self: Trip, job: string, by: number)
 	elseif kind == "drink" then
 		local m = self.members[by]
 		carry(self, m, nil)
+		self.stats.mugs += 1
 		braver(self, m, self.tune.MUG, "mug")
 	elseif kind == "sing" then
 		self.sung = self.leg
+		self.stats.songs += 1
 		for _, m in self.members do
 			if m.inside then
 				braver(self, m, self.tune.SONG, "song")
@@ -2202,6 +2233,7 @@ local function finished(self: Trip, job: string, by: number)
 			if x.id == n then
 				table.remove(self.mess, i)
 				tell(self, "clean", { id = n })
+				setLead(self, self.tune.CLEAN, "clean")
 				break
 			end
 		end
@@ -2584,6 +2616,8 @@ function Trip.step(self: Trip, dt: number): { Event }
 			end
 		end
 		if self.phase == "road" or self.phase == "stop" or self.phase == "trouble" then
+			-- the storm comes on by itself, for as many as really play
+			self.lead += self.tune.pace(self.plan.trip, Trip.active(self)) * dt
 			-- a calm while: nobody gave up, nothing went wrong
 			if self.t - self.calm > self.tune.CALM then
 				self.calm = self.t

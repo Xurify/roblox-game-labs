@@ -7,8 +7,13 @@ local Tune = {}
 Tune.LEAD = 75 -- a run begins with it
 Tune.LEAD_MOST = 120
 Tune.GAIN = 0.35 -- a second at full speed
-Tune.GAIN_LESS = 0.05 -- less of it with every trip ...
-Tune.GAIN_LEAST = -0.12 -- ... down to this
+-- how fast the storm itself comes, a second, whatever the bus does. The one number that makes 1, 2, 3 and 4 players equal
+Tune.PACE = { 0, 0, 0, 0 }
+Tune.PACE_MORE = 0.004 -- faster with every trip after the fifth ...
+Tune.PACE_MOST = 0.06 -- ... up to this
+function Tune.pace(trip: number, players: number): number
+	return Tune.PACE[math.clamp(players, 1, 4)] - math.min(Tune.PACE_MOST, math.max(0, trip - 5) * Tune.PACE_MORE)
+end
 Tune.SLOW = -0.6 -- a second with the pedal held
 Tune.SLOW_FREE = 4 -- so many seconds of pedal in one leg cost nothing (stones, kerbs)
 Tune.STAND = -1 -- a second at a stop
@@ -17,6 +22,7 @@ Tune.KID = 2
 Tune.RESCUE = 8
 Tune.BOX = 5
 Tune.WRONG = -3
+Tune.CLEAN = 1 -- a puddle mopped up
 Tune.DINNER = -6 -- an alien sat down at somebody's table
 Tune.FREE = 20 -- after breaking out of the storm
 
@@ -54,8 +60,11 @@ Tune.LIGHT_BACK = 8 -- switched off: it goes on again by itself
 
 -- ---------------------------------------------------------------- the storm has you
 Tune.CAUGHT = 60
+-- small jobs until the bus is out again: the first time in a run, the second, the third. From then on two more each time
+Tune.JOBS = { { 11, 14, 17 }, { 14, 19, 21 }, { 28, 35, 38 }, { 47, 57, 62 } }
 function Tune.jobs(players: number, before: number): number
-	return 3 + 2 * players + 2 * before
+	local list = Tune.JOBS[math.clamp(players, 1, 4)]
+	return (list[before + 1] or list[3]) + 2 * math.max(0, before - 2)
 end
 
 -- ---------------------------------------------------------------- wishes
@@ -110,7 +119,7 @@ Tune.WORK = 20 -- seconds for one alone
 Tune.WINCH = 1.5
 Tune.SIGN = 5 -- seconds from the sign to the thing itself
 Tune.TAPPER = 9 -- so long it knocks
-Tune.FIRE = 18 -- so long it smokes before it is too late
+Tune.FIRE = 13 -- so long it smokes before it is too late
 Tune.SPRAY = 2
 
 -- ---------------------------------------------------------------- pay
