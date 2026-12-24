@@ -2,7 +2,7 @@
 -- Name and build, shared by server and client. MAX_PLAYERS is the one place for the size of the crew.
 return {
 	Title = "The Bus Game",
-	Build = "dev",
+	Build = "2026-12-24 e",
 	MAX_PLAYERS = 4,
 	-- One switch for each piece that came after the first round (docs/contract.md, "Part B, as built"). false = the game is as it
 	-- was before that piece, and nothing else changes

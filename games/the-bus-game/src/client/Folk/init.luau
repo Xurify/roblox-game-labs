@@ -913,8 +913,9 @@ end
 function Folk.brake(self: any, k: number)
 	self.stop = clamp(k, 0, 1)
 end
-function Folk.wave(self: any, seconds: number?)
-	self.waving = seconds or 1.8
+-- left: with the other hand, for whoever has somebody standing at the right
+function Folk.wave(self: any, seconds: number?, left: boolean?)
+	self.waving, self.waveLeft = seconds or 1.8, left == true
 	self:say("hello")
 end
 -- What the kid in the costume has in its bag (TripTypes.Loot). nil: only sweets

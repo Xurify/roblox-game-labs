@@ -2,20 +2,23 @@
 
 **Drive the school bus with your friends. Get every animal kid home before the storm, and catch the aliens with fake bus cards.**
 
-<img src="docs/pictures/new/bus.jpg" width="100%" alt="The school bus: round, yellow and green, with headlamps for eyes.">
+<img src="docs/pictures/play/1-title.jpg" width="100%" alt="The title: a sign with lamps over the long carpet inside the bus.">
 
 <p>
-<img src="docs/pictures/new/inside.jpg" width="49.4%" alt="Inside: red curtains, lamps like flowers, a long carpet.">
-<img src="docs/pictures/new/street.jpg" width="49.4%" alt="The town in the evening sun, before the storm.">
+<img src="docs/pictures/play/2-cards.jpg" width="32.6%" alt="Three kids hold up their bus cards. Let them on, or stop a fake card.">
+<img src="docs/pictures/play/3-eye.jpg" width="32.6%" alt="At the wheel in the evening. A green eye in the mirror shows where an alien sits.">
+<img src="docs/pictures/play/4-tree.jpg" width="32.6%" alt="A tree lies on the road, and somebody has to get out and saw it.">
 </p>
 <p>
-<img src="docs/pictures/new/storm.jpg" width="49.4%" alt="The same town when the storm comes closer.">
-<img src="docs/pictures/new/face.jpg" width="49.4%" alt="The bus from the front.">
+<img src="docs/pictures/play/5-storm.jpg" width="49.4%" alt="A narrow street in the cold blue mist of the storm.">
+<img src="docs/pictures/play/6-home.jpg" width="49.4%" alt="A sleeping kid is carried to its parents at the door.">
 </p>
+
+Every picture comes from a real trip.
 
 1 to 4 players. Playing alone is the same game with the same rules.
 
-> **Status, 24 December 2026.** The dry town, trips 1 to 5, can be played from start to finish. It is not polished yet, and nobody has judged the sounds by ear. The boat is only begun, and the submarine and the sky are plans.
+> **Status, 24 December 2026.** The dry town, trips 1 to 5, can be played from start to finish, alone or with friends. Nobody has judged the sounds by ear yet, and no two people have played it together: so far only our test players have. The boat is only begun, and the submarine and the sky are plans.
 
 ## How it plays
 
@@ -50,7 +53,7 @@ It never ends. Every trip is a little harder than the one before.
 
 ## Open it
 
-1. Double-click `latest/the-bus-game.rbxl` at the top of this repository. Roblox Studio opens it. To build it yourself, run `bash scripts/check.sh`; it makes `build/the-bus-game.rbxl`.
+1. Run `bash scripts/check.sh`. It makes `build/the-bus-game.rbxl`. Double-click that file and Roblox Studio opens it.
 2. Press Play (F5). The first picture is a wet windscreen while things are being built, then the title comes.
 3. F2, or the small T, opens a list for testing: other trips, dangers, coins, and every sound.
 

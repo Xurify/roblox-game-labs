@@ -16,6 +16,26 @@ local ALWAYS: { [string]: boolean } = {
 	job_board = true,
 	job_box_alien = true,
 	job_carry = true,
+	job_clear_tree = true,
+	job_mud = true,
+	job_tyre = true,
+	job_steam = true,
+	job_headlamps = true,
+	job_door = true,
+	job_nozzle = true,
+	job_nozzle_out = true,
+	job_pull_over = true,
+	job_frozen = true,
+	job_ice = true,
+}
+-- what has to be done when the bus stands still, by the id of the trouble
+local FIX: { [string]: string } = {
+	tree = "job_clear_tree",
+	mud = "job_mud",
+	tyre = "job_tyre",
+	boil = "job_steam",
+	lamps = "job_headlamps",
+	door = "job_door",
 }
 
 type Step = { id: string, at: any }
@@ -26,7 +46,13 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			me = m
 		end
 	end
-	if not me or me.curled or state.danger or state.phase == "caught" or state.phase == "over" then
+	if
+		not me
+		or me.curled
+		or (state.danger and state.danger.step ~= "sign")
+		or state.phase == "caught"
+		or state.phase == "over"
+	then
 		return nil, nil
 	end
 	local list: { Step } = {}
@@ -47,6 +73,23 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 	elseif me.item == "wet" then
 		add("job_hang_blanket", P.BLANKETS.Position)
 	end
+	-- a kid stiff with cold: to the heater. Too late: out with the block of ice
+	if not driving or #state.crew == 1 then
+		for _, r in state.riders do
+			if (r.iced or r.want == "frozen") and (not r.arms or r.arms == user) then
+				local seat = P.SEATS[r.seat].at.Position
+				if r.iced then
+					add("job_ice", if r.arms then P.DOOR.Position else seat)
+				else
+					add("job_frozen", if r.arms then P.BLANKETS.Position else seat)
+				end
+				break
+			end
+		end
+		if state.packer then
+			add("job_stay", P.IN)
+		end
+	end
 	if state.phase == "stop" then
 		-- a kid that sleeps at its own stop is carried to its door
 		for _, r in state.riders do
@@ -64,10 +107,21 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			)
 		end
 	elseif state.phase == "trouble" then
-		if state.work and state.work.id == "tree" and state.work.done < 1 and not driving then
-			add("job_clear_tree", P.HANDLES[1])
+		local job = state.work
+		local ready = not job or job.done >= 1
+		if job and job.id == "petrol" and not ready then
+			if not state.flow then
+				add("job_nozzle", P.PETROL)
+			elseif (state.fuel or 0) >= 97 then
+				add("job_nozzle_out", P.FILLER)
+			end
+		elseif job and not ready and not driving and FIX[job.id] then
+			add(FIX[job.id], (P.FIX[job.id] or P.HANDLES)[1])
 		end
-		if state.work and state.work.done >= 1 and not state.driver then
+		if ready and state.loo then
+			add("job_knock", P.LOO)
+		end
+		if ready and not state.driver then
 			add(
 				if me.inside then "job_drive_off" else "job_get_in",
 				if me.inside then P.DRIVER.Position else P.STEP_OUT.Position
@@ -104,7 +158,16 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 				add("job_get_in", P.STEP_OUT.Position)
 			end
 		end
-	elseif state.phase == "road" and not driving then
+	elseif state.phase == "road" and driving then
+		local leg = plan and plan.legs[state.leg]
+		if state.walker and not state.walker.missed then
+			add("job_steer_curb", P.STEP_OUT.Position)
+		elseif state.station and state.station.step == "sign" then
+			add("job_petrol_turn", P.PETROL)
+		elseif state.broken and not (leg and leg.wave) then
+			add("job_pull_over", P.DRIVER.Position)
+		end
+	elseif state.phase == "road" then
 		for _, r in state.riders do
 			local at = P.SEATS[r.seat].at.Position
 			if r.want == "asleep" then
@@ -136,7 +199,8 @@ end
 
 -- how many seconds each of them may take, for the ring. A guess, until RULES tells the real end
 type Alarm = { id: string, at: any, k: number }
-Guide.SECONDS = { urg_fire = 20, urg_friend_down = 11, urg_alien_loose = 15, urg_leak = 30, urg_kid_leaving = 20 }
+Guide.SECONDS =
+	{ urg_fire = 20, urg_friend_down = 11, urg_alien_loose = 15, urg_leak = 30, urg_kid_leaving = 20, urg_frozen = 25 }
 local since: { [string]: number } = {}
 function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boolean?): { Alarm }
 	local list: { Alarm } = {}
@@ -163,7 +227,9 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])
 		end
 		for _, r in state.riders do
-			if r.mood < 0.12 and r.want then
+			if r.want == "frozen" and not r.iced then
+				add("urg_frozen", "frozen" .. r.rider.id, P.SEATS[r.seat].at.Position)
+			elseif r.mood < 0.12 and r.want and not r.iced then
 				add("urg_kid_leaving", "leave" .. r.rider.id, P.SEATS[r.seat].at.Position)
 			end
 		end

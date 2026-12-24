@@ -1,4 +1,5 @@
 -- What stays when you leave, and the shop.
+local Claim = require("../src/shared/Sim/Claim")
 local Profile = require("../src/shared/Sim/Profile")
 
 return function(t)
@@ -70,5 +71,53 @@ return function(t)
 			t.eq(d.reached % 5, 1)
 		end
 		t.eq(Profile.read(nil).trips, 0)
+	end)
+	t.test("a save belongs to one server at a time: leaving and joining at once loses nothing", function()
+		local store: any = nil
+		local function update(f: (any) -> any): any -- as UpdateAsync does it
+			local new = f(store)
+			if new ~= nil then
+				store = new
+			end
+			return new
+		end
+		t.ok(update(function(raw)
+			return Claim.take(raw, "A", false)
+		end))
+		update(function(raw)
+			return Claim.put(raw, "A", { coins = 10 }, false)
+		end)
+		-- they join server B while A still has to write the last trip
+		t.eq(
+			update(function(raw)
+				return Claim.take(raw, "B", false)
+			end),
+			nil,
+			"B has to wait"
+		)
+		update(function(raw)
+			return Claim.put(raw, "A", { coins = 90 }, true)
+		end)
+		local got = update(function(raw)
+			return Claim.take(raw, "B", false)
+		end)
+		t.eq(got.data.coins, 90)
+		-- A comes back late: too late
+		t.eq(
+			update(function(raw)
+				return Claim.put(raw, "A", { coins = 10 }, true)
+			end),
+			nil
+		)
+		t.eq(
+			update(function(raw)
+				return Claim.free(raw, "A")
+			end),
+			nil
+		)
+		t.eq(store.data.coins, 90)
+		-- B crashed and never let go: C takes it in the end
+		t.eq(Claim.take(store, "C", false), nil)
+		t.eq((Claim.take(store, "C", true) :: any).data.coins, 90)
 	end)
 end

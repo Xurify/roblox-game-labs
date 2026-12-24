@@ -193,9 +193,9 @@ local function strangers()
 	end)
 end
 
-local function keep(m: Member)
+local function keep(m: Member, leaves: boolean?)
 	if m.saves then
-		Save.store(m.player.UserId, m.data)
+		Save.store(m.player.UserId, m.data, leaves)
 	end
 	m.dirty = false
 end
@@ -386,6 +386,9 @@ end
 function Trip.join(player: Player)
 	local data, saves = Save.load(player.UserId)
 	if not player.Parent then
+		if saves then
+			Save.free(player.UserId)
+		end
 		return
 	end
 	-- a real friend is worth more than a bot
@@ -417,7 +420,7 @@ function Trip.leave(player: Player)
 	byUser[player.UserId] = nil
 	table.remove(members, table.find(members, m) or 0)
 	run:leave(player.UserId)
-	keep(m)
+	keep(m, true)
 	strangers()
 end
 

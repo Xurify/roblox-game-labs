@@ -409,7 +409,7 @@ function Station.adapt(self: any)
 	end
 	self.dusk = to
 	for _, l in self.lamps do
-		l[1].Brightness = l[2] * (0.35 + 1.4 * to)
+		l[1].Brightness = l[2] * (0.3 + 0.7 * to) -- more, and the yellow side of the bus burns out
 	end
 	local col = Color3.new(0.78, 0.7, 0.6):Lerp(Color3.new(0.92, 0.72, 0.54), to)
 	for _, p in self.shines do

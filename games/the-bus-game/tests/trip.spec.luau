@@ -94,6 +94,30 @@ return function(t)
 		pass(3)
 		t.eq(trip.phase, "road")
 	end)
+	t.test("a button that is shown is never refused: windows and curtains from every place in the aisle", function()
+		local trip = new({ 1 })
+		local places = 0
+		for n, w in BusPlan.WINDOWS do
+			local at = w.at.Position
+			for x = -4, 4, 0.5 do
+				for z = -19, 19, 0.5 do
+					-- the way Hands.luau measures it: the middle of the body is 3 above the floor
+					local d = vector.create(at.X - x, (at.Y - 3) * 0.4, at.Z - z)
+					if vector.magnitude(d) < 9 then
+						places += 1
+						trip:place(1, vector.create(x, 0, z))
+						trip.windows[n].open = true
+						trip:act(1, "use", "window:" .. n)
+						t.ok(not trip.windows[n].open, `window {n} cannot be shut from {x}, {z}`)
+						local was = trip.windows[n].curtain
+						trip:act(1, "use", "curtain:" .. n)
+						t.ok(trip.windows[n].curtain ~= was, `curtain {n} cannot be moved from {x}, {z}`)
+					end
+				end
+			end
+		end
+		t.ok(places > 300, "the test stood nowhere")
+	end)
 	t.test("nobody at the wheel: the bus rolls out and stands, and the storm comes a little closer", function()
 		local trip, pass = go({ 1 })
 		trip:act(1, "wheel", false)

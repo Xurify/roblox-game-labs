@@ -176,7 +176,7 @@ function sets.hilldrive(s: any)
 end
 
 function Shots.play(s: any)
-	local only = workspace:GetAttribute("Only")
+	local only = workspace:GetAttribute("Only") or workspace:GetAttribute("FolkShow")
 	local wanted: { [string]: boolean }? = nil
 	if typeof(only) == "string" and only ~= "" then
 		wanted = {}

@@ -306,7 +306,7 @@ function Live.greet(self: Live, kids: { string })
 			who:walk({ self:at(cf(x, 0, z)).Position }, function()
 				self:stand(who, cf(x, 0, z))
 				if who.wave then
-					(who.wave :: any)(who, 4)
+					(who.wave :: any)(who, 4, who == f) -- not into the face of the father beside her
 				end
 			end)
 		end)

@@ -490,6 +490,8 @@ end
 local function line(self: Trip, name: string, most: number): string
 	return string.format("%s_%02d", name, self.rng:int(1, most))
 end
+-- The button on the screen decides what is in reach. This is only the outer limit, and it must be the wider one:
+-- a button that is shown and then refused is worse than one shown a step too late
 local function near(_: Trip, m: Member, at: V, range: number): boolean
 	local p = m.at
 	if not p then
@@ -497,7 +499,7 @@ local function near(_: Trip, m: Member, at: V, range: number): boolean
 	end
 	local dy = (p.Y - at.Y) * 0.5
 	local d = flat(p, at)
-	return math.sqrt(d * d + dy * dy) <= range + 3
+	return math.sqrt(d * d + dy * dy) <= range + 5
 end
 local function seatAt(self: Trip, n: number): V
 	return self.bus.SEATS[n].at.Position
@@ -2342,7 +2344,7 @@ local function waveStep(self: Trip, l: any, length: number, dt: number)
 	local catcher: Member? = nil
 	for _, u in self.order do
 		local m = self.members[u]
-		if m.arms and m.inside and near(self, m, self.bus.IN, 3) then
+		if m.arms and m.inside and near(self, m, self.bus.IN, 1) then
 			catcher = m
 		end
 	end
