@@ -59,8 +59,8 @@ local Places: { [string]: Recipe } = {
 		reach = 95,
 		jitter = 0.055,
 		layers = {
-			{ s = "ratchet", vol = 0.155, pitch = 0.85, cut = 0.23, low = 4400 },
-			{ s = "doorhiss", vol = 0.105, pitch = 1.14, at = 0.04, cut = 0.3, low = 3200 },
+			{ s = "ratchet", vol = 0.26, pitch = 0.85, cut = 0.23, low = 4900 },
+			{ s = "doorhiss", vol = 0.175, pitch = 1.14, at = 0.04, cut = 0.3, low = 3450 },
 		},
 	},
 	tyre_away = {

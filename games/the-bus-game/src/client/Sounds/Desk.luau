@@ -164,6 +164,9 @@ function Desk.fadeSolo()
 		tween:Play()
 	end
 end
+function Desk.isSolo(): boolean
+	return gameFeed.Volume == 0
+end
 function Desk.solo(on: boolean, level: number?): AudioFader
 	if release then
 		release:Cancel()

@@ -467,6 +467,11 @@ function SoundKit.book(title: string): any
 	end
 
 	function Sfx.play(name: string, options: Options?)
+		-- The muted game must not take short players away from a Studio
+		-- audition. Beds and their crossfades keep running behind the panel.
+		if Desk.isSolo() and not (options and options.tap) then
+			return
+		end
 		local r = recipes[name]
 		if not r then
 			warn("[SoundKit] no sound called " .. name .. " in " .. title)

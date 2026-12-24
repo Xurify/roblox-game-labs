@@ -49,6 +49,9 @@ return function(t)
 		end
 		local rows, checked = {}, {}
 		local meters, sources = {}, {}
+		local function sourceKey(name, id, first, last)
+			return string.format("%s/%s/%.3f/%.3f", name, tostring(id), first, last)
+		end
 		for line in string.gmatch(doc, "[^\n]+") do
 			local name = string.match(line, "^| `([%w_/]+)` |")
 			if name then
@@ -78,8 +81,12 @@ return function(t)
 			end
 			local key, id = string.match(line, "^| ([%w_/]+) | %[(%d+)%]")
 			if key and id then
-				t.ok(string.find(line, " | ProSoundEffects | ", 1, true), key .. " maker")
-				sources[key .. "/" .. id] = true
+				local seconds, first, last = string.match(line, "| ProSoundEffects | ([%d.]+) | ([%d.]+) to ([%d.]+) |")
+				t.ok(
+					seconds and tonumber(first) < tonumber(last) and tonumber(last) <= tonumber(seconds),
+					key .. " source bounds or maker"
+				)
+				sources[sourceKey(key, id, tonumber(first), tonumber(last))] = true
 			end
 		end
 		for name, group, cuts, state in
@@ -103,7 +110,9 @@ return function(t)
 					for _, cut in bank[layer.s] do
 						local prefix = if string.match(name, "^folk/") then "folk/" else "bus/"
 						t.ok(
-							cut[3] > 0 and cut[4] > 0 and sources[prefix .. layer.s .. "/" .. cut[1]],
+							cut[3] > 0
+								and cut[4] > 0
+								and sources[sourceKey(prefix .. layer.s, cut[1], cut[2], cut[2] + cut[3])],
 							name .. " missing take " .. cut[1]
 						)
 					end
@@ -113,7 +122,7 @@ return function(t)
 			else
 				local bed = library.LOOPS[name]
 				t.ok(bed and bed[4] > 0 and bed[3] - bed[2] > bed[4] * 2 and bed[5] > 0, name)
-				t.ok(sources["bed/" .. name .. "/" .. bed[1]], name .. " missing loop recording")
+				t.ok(sources[sourceKey("bed/" .. name, bed[1], bed[2], bed[3])], name .. " missing loop recording")
 				t.eq(row[3], "loop", name)
 			end
 		end

@@ -18,6 +18,8 @@ Run `bash scripts/demo.sh Sounds 360` in the game directory for the isolated Aud
 
 ### What the meters found
 
+**Pending retest.** Studio rows below are from the last full pass, before the drip tail and jack pump trim changed. Both rows need fresh Studio readings.
+
 The hidden Studio loaded all 276 distinct recordings. All 497 registered cues produced signal and spectrum. No sampled peak reached full scale. Highest isolated peak was -7.3 dBFS. The 26 loop tests each crossed a join and stayed above the silence threshold. These checks cannot rule out an audible click or judge the mix by ear.
 
 - **Start time.** Median 16.8 ms, worst 35.1 ms. All first observations were within 50 ms. No retries were required. Heartbeat polling, the audio renderer, decoding, attack envelopes and frame stalls all contribute to the measured time.
@@ -34,10 +36,14 @@ In a hidden Studio run on the build before the new repair contacts, trip two ret
 
 That run flagged residual gains below 0.002 on 32 already stopped players. The kit now clears the outgoing gain at every join. The new repair contacts replace the periodic wrench effect with one wrench seating and individual jack, nut and hubcap contacts.
 
+The standard first-trip command above exited 0. It returned to the workshop in 224 seconds with no script errors. Studio warned about movement before the character existed. The general probe flagged occlusion, framing, small or cut text, stalls and low frame rate. These results establish completion with sound enabled, not overall visual or performance quality.
+
+**Tester.** The full list advanced through all 497 names in 272.8 seconds. It skipped no entries and returned the game feed to full level. The preview monitor saw 496 signals. It missed one brief `drip` while the live game also triggered a drop. This led to two changes. The desk now prevents muted events from competing for short players, and a soft splash follows the drop. The original `tyre_pump` was 15.7 dB below the group median. After a gain and filter adjustment, four probes in the running game measured -45.3 to -41.0 dBFS RMS, with first signal at 54.2 to 102.4 ms. These four observations missed 50 ms under load. The isolated analyzer pass and in-game timings measure different conditions.
+
 
 ## Cue register
 
-One row per cue. Includes sign names and dispatch targets, dynamic item and dialogue names, automatic beds and passenger variants. The folk/ prefix distinguishes the separate passenger book. The 497 rows include 326 bus events, 38 UI aliases, 107 passenger variants and 26 continuous loops. Of the 471 short cues, 394 layer recordings and 77 use one cut. No cue is synthesized or left silent. Names may share a mix. Actor requests such as a scared hare resolve to a voice variation before playback. Future dangers outside the current trip rotation do not count as calls.
+One row per cue. Includes sign names and dispatch targets, dynamic item and dialogue names, automatic beds and passenger variants. The folk/ prefix distinguishes the separate passenger book. The 497 rows include 326 bus events, 38 UI aliases, 107 passenger variants and 26 continuous loops. Of the 471 short cues, 395 layer recordings and 76 use one cut. No cue is synthesized or left silent. Names may share a mix. Actor requests such as a scared hare resolve to a voice variation before playback. Future dangers outside the current trip rotation do not count as calls.
 
 | Cue | Group | When | Intended feel | Recordings in order | State | RMS / peak | Start / retry ms | Spectrum | Attack ms | Join | Check |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -78,7 +84,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `burner` | Weather | Fire aboard the bus | close, urgent crackles | burner | loop | -31.2 / -11.1 | 16.0 / - | 1/128 @ 0.017925 | - | 1 / -52.4 / 8.4 / 0.1 | pass |
 | `crickets` | Weather | Evening on the hills | still evening | crickets | loop | -46.2 / -34.6 | 16.0 / - | 15/128 @ 0.004616 | - | 1 / -55.3 / 1.8 / 0.8 | pass |
 | `doves` | Weather | Drawing up at Lantern House | a quiet welcome | doves | loop | -28.8 / -19.0 | 16.0 / - | 12/128 @ 0.031520 | - | 1 / -54.5 / 4.5 / 0.2 | pass |
-| `drip` | Weather | Drive / drip | distance and shelter | drip | single | -34.1 / -28.4 | 16.4 / - | 6/128 @ 0.022649 | 12 | - | pass |
+| `drip` | Weather | A drop hits the floor in the hall or under cover | distance and shelter | drip, spatter | layered | -34.1 / -28.4 | 16.4 / - | 6/128 @ 0.022649 | 12 | - | pass |
 | `fields` | Weather | Quiet open country | leaves in a light breeze | fields | loop | -28.4 / -12.1 | 16.1 / - | 2/128 @ 0.016075 | - | 1 / -47.0 / 2.4 / 0.1 | pass |
 | `fire` | Weather | Workshop stove as Lou waves | a warm stove | fire | loop | -33.9 / -10.3 | 16.1 / - | 1/128 @ 0.012899 | - | 1 / -54.5 / 7.5 / 0.1 | pass |
 | `gusts` | Weather | Wind along the road | air over the roof | gusts | loop | -26.1 / -15.4 | 16.2 / - | 2/128 @ 0.049794 | - | 1 / -43.1 / 5.7 / 0.5 | pass |

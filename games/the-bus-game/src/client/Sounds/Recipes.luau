@@ -612,7 +612,15 @@ local Recipes: { [string]: Recipe } = {
 		jitter = 0.08,
 		layers = { { s = "drip", vol = 0.21, low = 4300 }, { s = "spatter", vol = 0.085, at = 0.12, low = 1600 } },
 	},
-	drip = { group = "amb", jitter = 0.1, reach = 80, layers = { { s = "drip", vol = 0.17, high = 260 } } },
+	drip = {
+		group = "amb",
+		jitter = 0.1,
+		reach = 80,
+		layers = {
+			{ s = "drip", vol = 0.15, high = 260 },
+			{ s = "spatter", vol = 0.085, at = 0.054, pitch = 0.91, low = 3800 },
+		},
+	},
 	hall_bang = {
 		group = "amb",
 		jitter = 0.12,
