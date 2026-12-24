@@ -22,7 +22,7 @@ local edge =
 local cold = Ui.picture(
 	gui,
 	"veil",
-	{ Size = UDim2.fromScale(1, 1), ImageColor3 = Color3.fromRGB(64, 104, 190), ImageTransparency = 1 }
+	{ Size = UDim2.fromScale(1, 1), ImageColor3 = Color3.fromRGB(26, 48, 112), ImageTransparency = 1 }
 )
 
 local fear, shown = 0, 0
@@ -31,12 +31,12 @@ local night = 0
 local function put()
 	fx.Saturation = -0.62 * night
 	fx.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(196, 214, 255), night)
-	fx.Contrast = 0.12 * night
+	fx.Contrast = 0.1 * night
 	-- for a moment you see nothing, then more and more
 	fx.Brightness = -0.2 * blink + 0.03 * night
 	fx.Enabled = night > 0.002 or blink > 0.002
 	edge.ImageTransparency = 1 - math.clamp((0.34 + 0.5 * fear + 0.35 * blink) * shown, 0, 1)
-	cold.ImageTransparency = 1 - 0.6 * night * shown
+	cold.ImageTransparency = 1 - 0.62 * night * shown
 end
 local dark = Spring.new(0, function(v)
 	night = math.clamp(v, 0, 1)

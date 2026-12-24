@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 
 local Sound = require(script.Parent.Parent.Sound)
 local Ui = require(script.Parent.Parent.Ui)
+local Watch = require(script.Parent.Parent.Watch)
 
 local Pane = {}
 local W, H = 256, 144
@@ -23,6 +24,7 @@ blur.Size = 18
 blur.Name = "Glass"
 blur.Parent = Lighting
 local sash: Frame
+local fitting: RBXScriptConnection
 
 local function flush()
 	local p = picture
@@ -84,8 +86,9 @@ function Pane.start()
 		Position = UDim2.fromScale(0.5, 0.5),
 		ZIndex = 2,
 	}, gui)
+	local upright: { any } = {}
 	local function beam(on: Instance, size: UDim2, at: UDim2, turn: number, z: number)
-		Ui.make("Frame", { -- its shadow on the glass
+		local shade = Ui.make("Frame", { -- its shadow on the glass
 			Size = size + UDim2.fromOffset(0, 16),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = at + UDim2.fromOffset(if turn == 0 then 0 else 9, if turn == 0 then 9 else 0),
@@ -94,7 +97,7 @@ function Pane.start()
 			BackgroundTransparency = 0.72,
 			ZIndex = z,
 		}, on)
-		Ui.picture(on, "beam", {
+		local wood = Ui.picture(on, "beam", {
 			Size = size,
 			Position = at,
 			Rotation = turn,
@@ -102,22 +105,36 @@ function Pane.start()
 			BackgroundTransparency = 0,
 			BackgroundColor3 = Color3.fromRGB(132, 116, 100),
 		})
+		if turn ~= 0 then
+			table.insert(upright, shade)
+			table.insert(upright, wood)
+		end
 	end
-	local vp = workspace.CurrentCamera.ViewportSize / Ui.scale(gui)
 	for i, wing in wings do
 		beam(wing, UDim2.new(1, 0, 0, 40), UDim2.fromScale(0.5, 0.36), 0, 2)
 		beam(
 			wing,
-			UDim2.fromOffset(vp.Y * 1.1, 36),
+			UDim2.fromOffset(0, 36),
 			UDim2.new(if i == 1 then 1 else 0, if i == 1 then -17 else 17, 0.5, 0),
 			90,
 			3
 		)
 	end
-	beam(sash, UDim2.fromOffset(vp.Y * 1.1, 104), UDim2.new(0, 26, 0.5, 0), 90, 4)
-	beam(sash, UDim2.fromOffset(vp.Y * 1.1, 104), UDim2.new(1, -26, 0.5, 0), 90, 4)
+	beam(sash, UDim2.fromOffset(0, 104), UDim2.new(0, 26, 0.5, 0), 90, 4)
+	beam(sash, UDim2.fromOffset(0, 104), UDim2.new(1, -26, 0.5, 0), 90, 4)
 	beam(sash, UDim2.new(1.1, 0, 0, 104), UDim2.new(0.5, 0, 0, 22), 0, 5)
 	beam(sash, UDim2.new(1.1, 0, 0, 120), UDim2.new(0.5, 0, 1, -24), 0, 5)
+	-- a beam that stands is as long as the screen is high, also when the window changes its size
+	local cam = workspace.CurrentCamera
+	local function fit()
+		for _, b in upright do
+			b.Size = UDim2.fromOffset(cam.ViewportSize.Y / Ui.scale(gui) * 1.5, b.Size.Y.Offset)
+		end
+	end
+	fitting = cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		task.defer(fit)
+	end)
+	fit()
 end
 
 -- takes the fog away round a point; soft at the edge, the drops run together there
@@ -158,7 +175,7 @@ function Pane.wipe(done: () -> ())
 		local function track(f: (number) -> (), time: number)
 			local t = 0
 			while t < time do
-				t = math.min(time, t + math.min(RunService.PreRender:Wait(), 0.1))
+				t = math.min(time, t + math.min(RunService.PreRender:Wait() * Watch.slow, 0.1))
 				f(t / time)
 				flush()
 			end
@@ -167,10 +184,10 @@ function Pane.wipe(done: () -> ())
 		Sound.play("palm")
 		track(function(u)
 			for _, p in HAND do
-				rub(hx + p[1], hy + p[2], p[3] * (0.7 + 0.3 * u), 0.3)
+				rub(hx + p[1], hy + p[2], p[3] * (0.8 + 0.35 * u), 0.5)
 			end
 		end, 0.28)
-		task.wait(0.3)
+		task.wait(0.35 / Watch.slow)
 		Sound.play("wipe")
 		-- one long movement: over to the left, back, and down again
 		local before: { number }? = nil
@@ -193,7 +210,7 @@ function Pane.wipe(done: () -> ())
 		Sound.play("swing", 0.6)
 		local t = 0
 		while t < 1.5 do
-			t += RunService.PreRender:Wait()
+			t += RunService.PreRender:Wait() * Watch.slow
 			local u = math.clamp(t / 1.0, 0, 1)
 			local e = u * u * (3 - 2 * u)
 			local a = e * math.rad(96)
@@ -206,6 +223,7 @@ function Pane.wipe(done: () -> ())
 			local past = v * v * (3 - 2 * v)
 			sash.Size = UDim2.fromScale(1 + past * 0.3, 1 + past * 0.34)
 		end
+		fitting:Disconnect()
 		blur:Destroy()
 		gui:Destroy()
 		if picture then

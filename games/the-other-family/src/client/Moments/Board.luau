@@ -56,14 +56,14 @@ function Board.new()
 	local x = 0
 	local letters: { { TextLabel | any } } = {}
 	local ask = Instance.new("GetTextBoundsParams")
-	ask.Font, ask.Size, ask.Width = Ui.Font, size, 10000
+	ask.Font, ask.Size, ask.Width = Ui.Font, 99, 10000
 	for i = 1, #Config.Title do
 		local ch = Config.Title:sub(i, i)
 		ask.Text = ch
 		local ok, b = pcall(function()
 			return game:GetService("TextService"):GetTextBoundsAsync(ask).X
 		end)
-		local w = if ch == " " then size * 0.2 elseif ok then b else size * 0.42
+		local w = if ch == " " then size * 0.2 elseif ok then b * size / 99 else size * 0.42
 		if ch ~= " " then
 			table.insert(letters, { ch, x + w / 2, i })
 		end
@@ -74,19 +74,17 @@ function Board.new()
 		local i = l[3]
 		local at = UDim2.new(0.5, (l[2] - x / 2) * fit, 0.5, -10 + math.sin(i * 2.4) * 6)
 		local turn = math.sin(i * 1.7) * 3.4
-		local below = Ui.text(g, l[1], size * fit, {
+		local below = Ui.text(g, l[1], 99, {
 			Position = at + UDim2.fromOffset(4, 9),
 			Rotation = turn,
 			TextColor3 = Color3.fromRGB(24, 10, 16),
 			ZIndex = 2,
-		});
+		})
+		Ui.make("UIScale", { Scale = size * fit / 99 }, below);
 		(below:FindFirstChildOfClass("UIStroke") :: UIStroke).Transparency = 1
-		local top = Ui.text(
-			g,
-			l[1],
-			size * fit,
-			{ Position = at, Rotation = turn, ZIndex = 3, TextColor3 = Color3.new(1, 1, 1) }
-		)
+		local top =
+			Ui.text(g, l[1], 99, { Position = at, Rotation = turn, ZIndex = 3, TextColor3 = Color3.new(1, 1, 1) })
+		Ui.make("UIScale", { Scale = size * fit / 99 }, top)
 		local s = top:FindFirstChildOfClass("UIStroke") :: UIStroke
 		s.Thickness, s.Transparency = 3, 0.1
 		-- autumn on the side of the leaves, winter on the other

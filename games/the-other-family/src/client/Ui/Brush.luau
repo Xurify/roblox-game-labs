@@ -8,7 +8,7 @@ local Ui = require(script.Parent)
 
 local Brush = {}
 local N = 52
-local WIDE = 17
+local WIDE = 25
 local V2 = Vector2.new
 
 local gui: ScreenGui
@@ -196,11 +196,11 @@ function Brush.draw(model: Model?, part: number, gold: boolean, tag: { Vector2 }
 			* (if part >= 1 then math.min(1, 0.4 + (N - n) / 6) else math.min(1, 0.45 + (count - n) / 4))
 		d.Visible = true
 		d.ImageColor3 = color
-		d.ImageTransparency = 1 - alpha.v * (if whole then 0.95 else 0.2)
+		d.ImageTransparency = 1 - alpha.v * (if whole then 1 else 0.16)
 		local c = a:Lerp(b, 0.5) / fit
 		d.Position = UDim2.fromOffset(c.X, c.Y)
 		d.Rotation = math.deg(math.atan2(v.Y, v.X))
-		local len = v.Magnitude / fit + 3
+		local len = v.Magnitude / fit + 2.5
 		d.Size = UDim2.fromOffset(len, if whole then math.max(5, k * taper) else 4)
 		local s = (n * step / fit * 1.3) % 940
 		d.ImageRectOffset = V2(s, 0)

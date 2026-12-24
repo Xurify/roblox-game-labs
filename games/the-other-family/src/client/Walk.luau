@@ -27,7 +27,7 @@ local Walk = {
 	end,
 	slow = 0,
 	fov = 74,
-	low = 0, -- how far below a standing person the eyes are: you sit in the leaves
+	Garden = Vector3.new(0, -3.4, -19), -- outside you sit in the leaves before the house: from where the rules put you
 	shake = 1, -- setting
 }
 
@@ -120,9 +120,10 @@ function Walk.step(dt: number, frozen: boolean, blind: boolean?)
 			swing = 0
 		end
 	end
-	local down = if frozen and Walk.cell == "porch" then 2.1 else 0
-	Walk.low += (down - Walk.low) * (1 - math.exp(-5 * dt))
-	Walk.eye = World.Origin + Vector3.new(Walk.x, height + Config.Eye + lift - Walk.low, Walk.z)
+	Walk.eye = World.Origin + Vector3.new(Walk.x, height + Config.Eye + lift, Walk.z)
+	if Walk.cell == "porch" then
+		Walk.eye += Walk.Garden
+	end
 	local back = a * 0.5
 	Walk.cf = CFrame.new(Walk.eye)
 		* CFrame.Angles(0, Walk.yaw + shiver.X, 0)

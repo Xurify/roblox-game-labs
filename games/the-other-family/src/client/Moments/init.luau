@@ -371,25 +371,30 @@ function Moments.out(d: any, from: Place)
 		local yaw = toward(list[i - 1], list[math.min(i + 1, #list)])
 		table.insert(keys, {
 			t = t,
-			at = at(list[i] + V(0, if i == #list then Config.Eye - 2.1 else Config.Eye, 0)),
+			at = at(list[i] + V(0, Config.Eye, 0)),
 			yaw = yaw,
-			pitch = if i == #list then -0.5 else -0.05,
-			fov = if i == #list then 74 else 84,
+			pitch = -0.05,
+			fov = 84,
 		})
 	end
+	-- a jump off the porch, into the leaves, and turn round: there stands the house
+	local porch = t
+	local land = V(d.x, 0, d.z) + Walk.Garden
+	t += 0.62
 	local arrive = t
-	-- turn round in the leaves and look at the house
 	table.insert(
 		keys,
-		{ t = t + 1, at = at(list[#list] + V(0, Config.Eye - 2.1, 0)), yaw = pi, pitch = 0.16, fov = 74 }
+		{ t = t - 0.3, at = at(V(d.x, Config.Eye + 0.7, (d.z + land.Z) / 2)), yaw = 0, pitch = -0.25, fov = 80 }
 	)
+	table.insert(keys, { t = t, at = at(land + V(0, Config.Eye - 0.5, 0)), yaw = 0.5, pitch = -0.55, fov = 74 })
+	table.insert(keys, { t = t + 1.15, at = at(land + V(0, Config.Eye, 0)), yaw = pi, pitch = 0.2, fov = 74 })
 	Cam.way(keys)
 	Eyes.show(true)
-	run("out", t + 1, {
+	run("out", t + 1.15, {
 		quick = false,
 		events = {
 			{
-				arrive - 0.35,
+				porch - 0.35,
 				function()
 					Sound.play("run")
 				end,
@@ -401,7 +406,7 @@ function Moments.out(d: any, from: Place)
 					if heap then
 						heap:destroy()
 					end
-					heap = Drift.heap(at(V(d.x, 0, d.z)), Watch.family)
+					heap = Drift.heap(at(land + V(0, -1.45, 0)), Watch.family)
 					heapT = 0
 				end,
 			},
@@ -413,7 +418,7 @@ function Moments.out(d: any, from: Place)
 			},
 		},
 		update = function(u: number)
-			front:door(span(u, arrive - 0.5, arrive - 0.15) * (1 - span(u, arrive + 0.4, arrive + 0.8)))
+			front:door(span(u, porch - 0.5, porch - 0.15) * (1 - span(u, arrive + 0.4, arrive + 0.8)))
 		end,
 		done = function()
 			Cam.home(0.3)
@@ -428,15 +433,15 @@ function Moments.back(d: any)
 	local straight = d.cell == "hall"
 	local yaw, pitch = toward(door, V(goal.X, door.Y, goal.Z))
 	Cam.way({
-		{ t = 0.38, at = door, yaw = if straight then yaw else pi, pitch = pitch, fov = 76 },
-		{ t = 0.85, at = goal, yaw = d.yaw, pitch = 0, fov = 74 },
+		{ t = 0.6, at = door, yaw = if straight then yaw else pi, pitch = pitch, fov = 76 },
+		{ t = 1.05, at = goal, yaw = d.yaw, pitch = 0, fov = 74 },
 	})
 	local free = false
-	run("back", 1.2, {
+	run("back", 1.4, {
 		quick = false,
 		update = function(t: number)
-			front:door(span(t, 0, 0.3) * (1 - span(t, 0.75, 1.1)))
-			if t > 0.42 and not free then
+			front:door(span(t, 0, 0.3) * (1 - span(t, 0.95, 1.3)))
+			if t > 0.62 and not free then
 				free = true
 				(now :: Moment).blind = false
 				Cam.home(0.45)
@@ -444,7 +449,7 @@ function Moments.back(d: any)
 		end,
 		events = {
 			{
-				0.95,
+				1.15,
 				function()
 					Sound.play("clap", 0.5)
 				end,
@@ -547,7 +552,7 @@ local function gather(data: any)
 		if p.bot then
 			name.TextTransparency = 0.12
 		end
-		if p.family ~= mine then
+		if p.family ~= mine or p.id == data.you then
 			person:fade(0)
 		end
 		person:place(place, p.yaw, 0, 0.01)
@@ -559,8 +564,10 @@ local function gather(data: any)
 			family = p.family,
 			tag = tag,
 			alpha = if p.family == mine then 1 else 0,
-			-- the wave comes from their side
-			when = 2.9 + math.clamp(if p.family == 1 then p.x / 86 else 1 - p.x / 86, 0, 1) * 1.7,
+			-- the wave comes from their side. You yourself are there when the camera has left your head
+			when = if p.id == data.you
+				then 1.75
+				else 2.9 + math.clamp(if p.family == 1 then p.x / 86 else 1 - p.x / 86, 0, 1) * 1.7,
 		})
 	end
 end
@@ -602,9 +609,6 @@ function Moments.over(data: any, again: () -> ())
 	gather(data)
 	board.show(false)
 	local eye = Walk.eye - World.Origin
-	if Walk.cell == "porch" then
-		eye = V(eye.X, eye.Y, -3)
-	end
 	local go = 6.7
 	local close = SMALL * (INTO * Frame.Scale)
 	local mid = at(V(75, 8, 5.5))
@@ -612,7 +616,13 @@ function Moments.over(data: any, again: () -> ())
 	local y2 = toward(mid, SMALL.Position)
 	local keys: { Cam.Key } = {
 		{ t = 0.95, at = at(eye), yaw = Walk.yaw, pitch = 0, fov = 72 },
-		{ t = 2, at = at(V(eye.X + (43 - eye.X) * 0.15, eye.Y + 0.4, -6)), yaw = pi, pitch = -0.02, fov = 64 },
+		{
+			t = 2,
+			at = at(V(eye.X + (43 - eye.X) * 0.15, eye.Y + 0.4, math.min(-6, eye.Z - 8))),
+			yaw = pi,
+			pitch = -0.02,
+			fov = 64,
+		},
 		{ t = 3, at = at(V(eye.X + (43 - eye.X) * 0.7, 16, -56)), yaw = pi, pitch = -0.035, fov = 48 },
 		{ t = 4.2, at = at(HOME.at), yaw = pi, pitch = HOME.pitch, fov = HOME.fov },
 		{ t = go, at = at(HOME.at + V(1.2, -0.3, 3)), yaw = pi, pitch = HOME.pitch, fov = HOME.fov },
@@ -728,12 +738,12 @@ function Moments.over(data: any, again: () -> ())
 			end
 			waving = span(t, 5.7, 6.05)
 			for i, s in all do
-				local alpha = if s.family == mine then 1 else span(t, s.when, s.when + 0.6)
+				local alpha = if s.family == mine and i ~= data.you then 1 else span(t, s.when, s.when + 0.6)
 				if alpha ~= s.alpha then
 					s.alpha = alpha
 					s.person:fade(alpha)
 				end
-				s.tag.Enabled = t > s.when + 0.7 and t < go + 0.5
+				s.tag.Enabled = t > math.max(3.4, s.when + 0.7) and t < go + 0.5
 				local look = span(t, 4.7 + (i % 3) * 0.12, 5.3 + (i % 3) * 0.12)
 				local turn = (s.face - s.yaw + pi) % (2 * pi) - pi
 				-- somebody lifts a hand: you, and whoever stands nearest to you
@@ -873,7 +883,8 @@ end
 
 -- ---------------------------------------------------------------- every frame, after Walk
 local FRONT = { enter = true, over = true, picture = true, still = true, glass = true, leave = true, shut = true }
-function Moments.step(dt: number)
+function Moments.step(real: number)
+	local dt = real * Watch.slow
 	local m = now
 	if m then
 		local d = dt * Cam.rate

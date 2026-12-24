@@ -554,17 +554,15 @@ end
 -- ---------------------------------------------------------------- brush strokes
 -- a long stroke, white, to be tinted. Read from left to right it can be cut anywhere
 P.brush = function()
-	local w: number, h: number = 1024, 48
+	local w, h = 1024, 48
 	return render(w, h, function(px, py)
 		local v = (py - h / 2) / (h / 2)
-		local wide: number = 0.62 + noise(px * 0.012, 1, 5) * 0.32 + noise(px * 0.05, 4, 5) * 0.12
+		local wide = 0.72 + noise(px * 0.012, 1, 5) * 0.22 + noise(px * 0.05, 4, 5) * 0.1
 		local hair = noise(px * 0.006, py * 0.55, 8) + noise(px * 0.02, py * 1.1, 11) * 0.5
-		local rag = noise(px * 0.09, py * 0.4, 13) * 0.16
-		local a = 1 - edge(wide - 0.16, wide + 0.05, abs(v) + rag)
-		local dry = edge(0.2, 0.44, hair + abs(v) * 0.22)
-		local tone = 0.95 + hair * 0.12
-		return tone, tone, tone, a * (1 - dry * 0.72), hair * 0.8, 0.1
-	end, { shadow = 0, ambient = 0.52 })
+		local a = 1 - edge(wide - 0.2, wide + 0.04, abs(v) + noise(px * 0.09, py * 0.4, 13) * 0.18)
+		local dry = edge(0.24, 0.46, hair) * edge(0.2, 0.55, abs(v))
+		return 1, 1, 1, a * (1 - dry * 0.8), 0, 0
+	end, { shadow = 0, ambient = 0.46 })
 end
 P.dab = function() -- one fat stroke with ragged ends: behind numbers, and for the direction of a noise
 	local w: number, h: number = 384, 176
@@ -835,11 +833,11 @@ P.top = function() -- polished dark wood with a lace cloth hanging over its edge
 		local e = fall - py
 		if e > 0 then
 			local u, v = (px % 64) / 64 - 0.5, py - 20
-			local hole = min(
-				sqrt((u * 64) ^ 2 + (v - 18) ^ 2) - 6,
-				sqrt((abs(u * 64) - 15) ^ 2 + (v - 8) ^ 2) - 3.6,
-				sqrt((abs(u * 64) - 11) ^ 2 + (v - 27) ^ 2) - 2.6
-			)
+			local fx, fy = u * 64, v - 17
+			local a = atan2(fy, fx)
+			local ring = (a / (pi / 4) + 0.5) % 1 - 0.5 -- eight small holes round one, like a flower
+			local far = sqrt(fx * fx + fy * fy)
+			local hole = min(far - 3.4, sqrt((far - 11.5) ^ 2 + (ring * (pi / 4) * far) ^ 2) - 2.5)
 			local on = edge(0, 1.4, e) * edge(-0.6, 0.6, hole)
 			local thread = 0.94 + (sin(px * 2.2) * sin(py * 2.2)) * 0.05 + noise(px * 0.03, 1, 1) * 0.12
 			r = mix(r * 0.55, 0.93 * thread, on)
@@ -951,6 +949,10 @@ P.house = function()
 				z = z + 4
 			end
 		end
+		-- dusk: the windows are what shines
+		r *= 0.62
+		g *= 0.58
+		b *= 0.66
 		-- window frames, dark glass
 		for _, q in Art.Windows do
 			local wx, wy = px - q[1], py - q[2]
@@ -961,9 +963,9 @@ P.house = function()
 					local bar = 1 - edge(0.8, 1.8, min(abs(wx), abs(wy - 1)))
 					local on = glass * (1 - bar)
 					local wood = 0.98 * k
-					r = mix(0.94 * wood, 0.12, on)
-					g = mix(0.82 * wood, 0.1, on)
-					b = mix(0.6 * wood, 0.16, on)
+					r = mix(0.66 * wood, 0.07, on)
+					g = mix(0.54 * wood, 0.05, on)
+					b = mix(0.38 * wood, 0.09, on)
 					z = mix(12, 3, on)
 					s = mix(0.2, 0.7, on)
 				elseif round < 3 then

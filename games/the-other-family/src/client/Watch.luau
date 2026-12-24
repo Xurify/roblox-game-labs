@@ -17,6 +17,7 @@ local Watch = {
 	lightYaw = {} :: { [number]: number },
 	now = false, -- one of them looks at the thing I could use
 	left = 0,
+	slow = 1, -- the lab turns the ways slower, because one picture takes it a second
 	world = nil :: any,
 	trace = nil :: { any }?, -- set to {} and Moments/Cam writes every camera pose into it
 }

@@ -526,7 +526,8 @@ on.place = function(d: any)
 		lantern = false
 		own:on(false)
 		Walk.put("porch", d.x, d.z, math.pi)
-		Walk.pitch = 0.16
+		Walk.pitch = 0.2
+		Moments.Eyes.dark(false)
 		Moments.out(d, from)
 		Hud.lantern(false, false)
 		Hud.score(Hud.a, Hud.b)
@@ -548,6 +549,7 @@ on.place = function(d: any)
 		Hud.big(nil)
 		Walk.put(d.cell, d.x, d.z, d.yaw)
 		Moments.back(d)
+		Moments.Eyes.dark(not lantern)
 		Hud.nerve(Config.Nerve)
 		Watch.beat("back")
 	else
@@ -874,7 +876,7 @@ RunService:BindToRenderStep("House", Enum.RenderPriority.Camera.Value, function(
 	if wasLit ~= lantern then
 		wasLit = lantern
 		Season.dark(not lantern)
-		Moments.Eyes.dark(not lantern)
+		Moments.Eyes.dark(not lantern and state == "play")
 	end
 	Hud.lantern(lantern, os.clock() >= shaken)
 

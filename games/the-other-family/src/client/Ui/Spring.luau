@@ -5,6 +5,8 @@
   s:to(1, 0.25, 0.12)   there in about 0.25 s, 12 % past it and back      s:set(0)   at once      s:kick(3)  push ]]
 local RunService = game:GetService("RunService")
 
+local Watch = require(script.Parent.Parent.Watch)
+
 local Spring = {}
 Spring.__index = Spring
 
@@ -41,7 +43,7 @@ end
 
 RunService.PreRender:Connect(function(dt)
 	for s in awake do
-		local left = math.min(dt, 0.1)
+		local left = math.min(dt * Watch.slow, 0.1)
 		while left > 0 do
 			local step = math.min(left, 1 / 240)
 			left -= step

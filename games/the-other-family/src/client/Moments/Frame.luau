@@ -90,6 +90,7 @@ function Frame.new(parent: Instance, cf: CFrame, scale: number, wall: boolean?):
 			AnchorPoint = V2(if side < 0 then 1 else 0, 0),
 			Position = UDim2.fromScale(0.5, 0),
 			Size = UDim2.new(0.5, 1, 1, 0),
+			ImageColor3 = Color3.fromRGB(236, 220, 208),
 			ZIndex = 2,
 		}, g)
 		Painted.with("frame", function(c)
@@ -101,7 +102,12 @@ function Frame.new(parent: Instance, cf: CFrame, scale: number, wall: boolean?):
 			end
 		end)
 	end
-	local plate = Ui.picture(g, "plate", { Position = at(0, -2.55), ZIndex = 4 }, 0.98)
+	local plate = Ui.picture(
+		g,
+		"plate",
+		{ Position = at(0, -2.55), ZIndex = 4, ImageColor3 = Color3.fromRGB(226, 208, 196) },
+		0.98
+	)
 	local function engraved(on: Instance, size: number, place: UDim2, font: Font): TextLabel
 		local t = Ui.text(
 			on,
@@ -117,7 +123,12 @@ function Frame.new(parent: Instance, cf: CFrame, scale: number, wall: boolean?):
 	local line = engraved(plate, 31, UDim2.new(0.5, 0, 0.5, 42), Ui.Small)
 	local labels = {}
 	for i, side in { -1, 1 } do
-		local l = Ui.picture(g, "label", { Position = at(side * 10.4, -2.95), ZIndex = 4 }, 1.18)
+		local l = Ui.picture(
+			g,
+			"label",
+			{ Position = at(side * 10.4, -2.95), ZIndex = 4, ImageColor3 = Color3.fromRGB(226, 208, 196) },
+			1.18
+		)
 		labels[i] = engraved(l, 33, UDim2.new(0.5, 0, 0.5, -2), Ui.Small)
 	end
 	local self = setmetatable({
@@ -131,7 +142,7 @@ function Frame.new(parent: Instance, cf: CFrame, scale: number, wall: boolean?):
 	if wall then
 		-- wallpaper behind it in four pieces, and the edge of the piano with its lace below
 		local w, h = 96, 50
-		local x1, y0, y1 = H.wide - 1.6, H.low + 1, H.high - 2.4
+		local x1, y0, y1 = H.x1 + 0.4, -0.4, H.top + 0.4 -- the frame hides these edges
 		for i, r in
 			{
 				{ -w / 2, y1, w / 2, h / 2 + 8 },
@@ -151,7 +162,7 @@ function Frame.new(parent: Instance, cf: CFrame, scale: number, wall: boolean?):
 			local paper = Ui.make("ImageLabel", {
 				Size = UDim2.fromScale(1, 1),
 				ScaleType = Enum.ScaleType.Tile,
-				TileSize = UDim2.fromOffset(172, 172),
+				TileSize = UDim2.fromOffset(132, 132),
 				BackgroundTransparency = 0,
 				BackgroundColor3 = Color3.fromRGB(50, 28, 38),
 			}, s)
@@ -159,10 +170,10 @@ function Frame.new(parent: Instance, cf: CFrame, scale: number, wall: boolean?):
 		end
 		local front =
 			sheet(folder, V2(w, 9) * scale, cf * CFrame.new(0, -4.35 * scale, -0.3 * scale), 30 / scale, "Piano")
-		for i = 0, 2 do
+		for i = 0, 4 do
 			local t = Ui.make("ImageLabel", {
-				Size = UDim2.new(1 / 3, 1, 1, 0),
-				Position = UDim2.fromScale(i / 3, 0),
+				Size = UDim2.new(1 / 5, 1, 1, 0),
+				Position = UDim2.fromScale(i / 5, 0),
 			}, front)
 			Painted.put(t, "top")
 		end

@@ -10,6 +10,8 @@ for f in sorted(glob.glob(os.path.join(where, "*_[0-9][0-9].jpg"))):
     if not name.startswith("flag"):
         moments[name.rsplit("_", 1)[0]].append(f)
 for name, files in moments.items():
+    if len(files) > 12:  # more pictures than fit: 12 of them, evenly
+        files = [files[round(i * (len(files) - 1) / 11)] for i in range(12)]
     w = 640
     ims = [Image.open(f).convert("RGB") for f in files]
     h = int(ims[0].height * w / ims[0].width)
