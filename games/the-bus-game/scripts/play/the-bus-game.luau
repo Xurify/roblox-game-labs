@@ -335,6 +335,14 @@ return function(Lab)
 			end
 			return true
 		end
+		-- one stands at the door with its bag
+		if s.state.packer and s.figures[s.state.packer] then
+			local at = BusPlan.IN + Vector3.new(-1.6, 1.8, 2)
+			if use(at, s.item == "cocoa" and "cocoa_give" or "sit_comfort", false, s.item ~= "cocoa") then
+				shot("packs")
+			end
+			return true
+		end
 		-- the kid in the costume has one of our things: hold out a paw
 		for _, f in s.figures do
 			if f.bag and OPTIONS.ask ~= false and s.item ~= "alien" then
@@ -483,10 +491,32 @@ return function(Lab)
 			to, slow = 0.95, false
 			shot("gas-sign")
 		end
+		-- the bus itself is broken: the pedal down until it stands
+		if s.state.broken and s.phase == "road" and not (leg and leg.wave) and s.state.lead > 25 then
+			slow = true
+		end
 		hold("S", slow)
 		local d = to - s.x
 		hold("D", d > 0.12)
 		hold("A", d < -0.12)
+	end
+	-- later = { { "road", 6, "break", "tyre" } }: 6 s after the bus drives (or stands: "stop") that tester button is pressed
+	for _, l in OPTIONS.later or {} do
+		task.spawn(function()
+			local since
+			while true do
+				task.wait(0.2)
+				local s = Ride.now()
+				since = s.phase == l[1] and (since or os.clock()) or nil
+				if since and os.clock() - since > l[2] then
+					ask:FireServer("test", l[3], l[4])
+					Lab.log("TEST", l[3], l[4])
+					task.delay(1.2, shot, "later-" .. l[3] .. tostring(l[4] or ""))
+					task.delay(4, shot, "later-" .. l[3] .. tostring(l[4] or "") .. "-b")
+					break
+				end
+			end
+		end)
 	end
 	local lastPhase
 	while os.clock() - began < Lab.cfg.seconds - 30 and trips < (OPTIONS.trips or 1) do
@@ -556,8 +586,16 @@ return function(Lab)
 			if s.state.work and s.state.work.done < 1 then
 				if
 					use(
-						BusPlan.HANDLES[1] + Vector3.new(0, 2.6, -1.4),
-						s.state.work.id == "tree" and "saw" or "mud_push",
+						BusPlan.FIX[s.state.work.id]
+								and BusPlan.FIX[s.state.work.id][1] + (s.state.work.id == "tyre" and Vector3.new(
+									-2.4,
+									1.6,
+									0
+								) or Vector3.new(0, 3, 2.4))
+							or BusPlan.HANDLES[1] + Vector3.new(0, 2.6, -1.4),
+						({ tree = "saw", boil = "water_bonnet", lamps = "bulb" })[s.state.work.id]
+							or s.state.work.id == "tyre" and (s.state.work.done < 0.4 and "jack" or "wheel")
+							or "mud_push",
 						false,
 						true
 					)
