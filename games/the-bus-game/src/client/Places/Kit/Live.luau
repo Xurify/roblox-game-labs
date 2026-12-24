@@ -19,6 +19,7 @@ local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local sin, exp = math.sin, math.exp
 
 -- the middle of the front door; x to the right as you look at the house, z towards the bus
+Live.WAVES = 0.45 -- at so many homes one of the parents waves
 Live.FRAME = CFrame.fromMatrix(BusPlan.FRONT_DOOR.Position, v3(0, 0, 1), v3(0, 1, 0), v3(-1, 0, 0))
 local WARM = House.WARM
 
@@ -40,6 +41,7 @@ export type Live = typeof(setmetatable(
 		figures: { any },
 		family: any,
 		father: any,
+		waved: any, -- the parent who waves at this stop
 		parents: { any },
 		small: any,
 		inside: Vector3,
@@ -321,6 +323,12 @@ end
 function Live.greet(self: Live, kids: { string })
 	self:open(true)
 	local f, k = self.family, self.small
+	-- not every time, and never all of them: who does not wave nods
+	local rng = Random.new(self.stop.seed * 31 + 7)
+	local waves = if rng:NextNumber() < Live.WAVES and #self.parents > 0
+		then self.parents[rng:NextInteger(1, #self.parents)]
+		else nil
+	self.waved = waves
 	local function walk(who: any, x: number, z: number, wait: number)
 		task.delay(wait, function()
 			if not self.model.Parent or not self.here then
@@ -328,8 +336,12 @@ function Live.greet(self: Live, kids: { string })
 			end
 			who:walk({ self:at(cf(x, 0, z)).Position }, function()
 				self:stand(who, cf(x, 0, z))
-				if who.wave then
-					(who.wave :: any)(who, 4, who == f) -- not into the face of the father beside her
+				if who == k then
+					(who :: any):wave(4)
+				elseif who == waves then
+					(who :: any):greet(3.4, who == f) -- not into the face of the father beside her
+				else
+					(who :: any):nod()
 				end
 			end)
 		end)

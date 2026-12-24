@@ -7,6 +7,7 @@ local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChil
 local Shape = require(script.Parent.Shape)
 local Puff = require(script.Parent.Puff)
 local Goods = require(script.Parent.Goods)
+local Fit = require(script.Parent.Fit)
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, pi, abs, exp, clamp, min, max =
@@ -36,6 +37,9 @@ return function(Folk: any)
 		spit = 0.7,
 		squeak = 0.8,
 		wake = 1.3,
+		buckle = 1.15,
+		nod = 1.5,
+		unbuckle = 0.6,
 		shake = 1.2,
 		boots = 2.4,
 		sing = 4,
@@ -619,6 +623,44 @@ return function(Folk: any)
 		P.L = P.L:Lerp(v3(-0.32, sh.Y + 0.66, -0.7), hill(u, 0.3))
 		P.mouth = "o"
 	end
+	function BIT.nod(_, P, u)
+		local k = hill(u, 0.2)
+		P.gazeCam = true
+		P.pitch -= (0.16 + 0.12 * sin(u * 4 * pi)) * k
+		P.bow -= 0.04 * k
+		P.browUp, P.mouth = 0.5 * k, "smile"
+		P.joy = u > 0.35 and u < 0.8
+	end
+	-- pulls the belt round with both paws, looks down at it, click, and pats it
+	function BIT.buckle(self, P, u)
+		local fit = Fit.BELT[self.kind]
+		if not fit then
+			return
+		end
+		local k = hill(u, 0.12)
+		local on = ease(clamp(self.belt, 0, 1))
+		P.gazeYaw, P.gazePitch = 0, -0.6
+		P.pitch -= 0.14 * k
+		P.bow -= 0.12 * sin(on * pi)
+		P.L = P.L:Lerp(Fit.paw(fit, -1, on), k)
+		P.R = P.R:Lerp(Fit.paw(fit, 1, on), k)
+		P.quick = 300
+		P.mouth, P.browUp = if self.belt < 1 then "small" else "smile", 0.3
+		if self.belt >= 1 and u < 0.86 then
+			P.rise += 0.05 * k
+		end
+	end
+	function BIT.unbuckle(self, P, u)
+		local fit = Fit.BELT[self.kind]
+		if not fit then
+			return
+		end
+		local k = hill(u, 0.15)
+		P.gazeYaw, P.gazePitch = 0, -0.6
+		P.L = P.L:Lerp(Fit.paw(fit, -1, ease(self.belt)), k)
+		P.R = P.R:Lerp(Fit.paw(fit, 1, ease(self.belt)), k)
+		P.quick = 380
+	end
 	function BIT.shake(self, P, u, t, before)
 		-- wet: shakes itself like a small dog
 		local k = hill(u, 0.15)
@@ -867,6 +909,29 @@ return function(Folk: any)
 		end
 	end
 
+	-- Woken a moment ago: lids half down, a paw in one eye, now and then a yawn, and a cross little mouth
+	local function DROWSY(self: any, P: any, t: number, sh: Vector3, free: boolean)
+		local u = (t + self.n) % 5.5
+		P.gazeCam = u > 3.4 and u < 4.8
+		P.shut, P.browUp, P.frown, P.mouth = if P.gazeCam then 0.35 else 0.55, 0.1, 0.45, "sad"
+		P.droop = 0.8
+		P.bow -= 0.06
+		P.pitch -= 0.08
+		P.roll += sin(t * 1.1 + self.n) * 0.1
+		if u < 2.2 then
+			local k = hill(u / 2.2, 0.25)
+			P.R = P.R:Lerp(v3(0.32, sh.Y + 0.66, -0.74), k) + v3(sin(t * 12) * 0.04, cos(t * 12) * 0.03, 0) * k
+			P.shut = max(P.shut, 0.9 * k)
+		elseif u < 3.4 and free then
+			local k = hill((u - 2.2) / 1.2, 0.3)
+			P.pitch += 0.24 * k
+			P.open = k
+			if k > 0.3 then
+				P.mouth, P.shut = "yawn", max(P.shut, k)
+			end
+		end
+	end
+
 	-- ------------------------------------------------------------ everything together
 	-- shoulder, elbow and paw of one arm, outside of the body (Sim/Arms)
 	local function armOf(self: any, trunk: any, i: number, pole: Vector3, body: CFrame): (Vector3, Vector3, Vector3)
@@ -916,6 +981,12 @@ return function(Folk: any)
 		if seated then
 			local lap = rig.lap or v3(sh.X * 0.72, 0.12, -0.52)
 			P.L, P.R = v3(-lap.X, lap.Y, lap.Z), lap
+			local fit = Fit.BELT[self.kind]
+			if self.belt > 0 and fit then
+				-- the paws lie on the strap, not in it
+				local held = v3(sh.X * 0.72, fit.y + 0.19, -fit.d - 0.06)
+				P.L, P.R = P.L:Lerp(v3(-held.X, held.Y, held.Z), self.belt), P.R:Lerp(held, self.belt)
+			end
 		else
 			P.L, P.R = v3(-sh.X - 0.14, sh.Y - hang, sh.Z - 0.05), v3(sh.X + 0.14, sh.Y - hang, sh.Z - 0.05)
 			if rig.bag and (self.n + t // 9) % 3 == 0 and self.pace < 0.2 then
@@ -1035,6 +1106,8 @@ return function(Folk: any)
 		local wish: string? = self.wish
 		if wish and STATE[wish] then
 			STATE[wish](self, P, t, dt, sh, eye)
+		elseif self.groggy then
+			DROWSY(self, P, t, sh, true)
 		elseif self.sulking then
 			-- turned away with crossed arms, looks at you from the corner of its eye when you do not
 			local side = 1 - self.n % 2 * 2
@@ -1081,7 +1154,47 @@ return function(Folk: any)
 				end
 			end
 		end
-		if self.waving > 0 then
+		local pat: any = self.patting
+		if pat then
+			pat.t += dt
+			if pat.kid.gone or pat.t > pat.long then
+				self.patting = nil
+			else
+				-- a kid's shoulder is too far down for a grown-up: the paw lies on its cap. And a look down at it
+				local k = ease(pat.t / 0.4) * ease((pat.long - pat.t) / 0.4)
+				local small: CFrame = pat.kid.root
+				local kr: any = pat.kid.rig
+				local top: number = kr.hip + kr.neck.Y + (if kr.cap then kr.cap.Y else 1.1) + 0.3
+				local mine = self.root:PointToObjectSpace(small.Position)
+				local side = if mine.X >= 0 then 1 else -1
+				local to = mine + v3(0, top + 0.04 * abs(sin(pat.t * 5)) - rig.hip, 0)
+				if side > 0 then
+					P.R = P.R:Lerp(to, k)
+				else
+					P.L = P.L:Lerp(to, k)
+				end
+				P.tilt -= side * 0.08 * k
+				P.joy, P.mouth = pat.t > 0.5 and pat.t < pat.long - 0.4, "smile"
+				if self.waving <= 0 then
+					P.gazeAt = small.Position + v3(0, 1.4, 0)
+				end
+			end
+		end
+		if self.waving > 0 and self.waveSoft then
+			-- the arm goes up beside the head, not into it, and the paw swings from the elbow
+			self.waving -= dt
+			local k = min(1, self.waving * 2.5)
+			local swing = sin(t * 6.2)
+			local paw = v3(sh.X + arm * 0.42 + swing * 0.2, sh.Y + arm * 0.7 - abs(swing) * 0.05, sh.Z - 0.3)
+			if self.waveLeft then
+				P.L = P.L:Lerp(v3(-paw.X, paw.Y, paw.Z), k)
+			else
+				P.R = P.R:Lerp(paw, k)
+			end
+			P.roll += swing * 0.04 * k
+			P.mouth, P.open, P.browUp = "smile", 0.3, 0.5
+			P.gazeCam = true
+		elseif self.waving > 0 then
 			self.waving -= dt
 			local out = sh.X + 0.34 + sin(t * 13) * 0.2
 			if self.waveLeft then
@@ -1221,6 +1334,9 @@ return function(Folk: any)
 				else
 					P.gazeCam = true
 					P.mouth = "smile"
+					if self.groggy then
+						DROWSY(self, P, t, sh, false)
+					end
 				end
 			end
 		elseif holder ~= nil and (self.lying or ice > 0.3) then

@@ -430,6 +430,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk_sneeze` | Voices | Folk / folk sneeze | a physical reaction | sneeze, cloth | layered | -38.4 / -28.9 | 16.2 / - | 2/128 @ 0.013519 | 16 | - | pass |
 | `folk_splat` | Voices | Folk / folk splat | a physical reaction | squish, fall | layered | -30.7 / -15.9 | 16.1 / - | 1/128 @ 0.030211 | 12 | - | pass |
 | `kid_ask` | Voices | Drive / kid ask | small and near | breath, coo | layered | -40.6 / -28.7 | 17.4 / - | 1/128 @ 0.005494 | 8 | - | pass |
+| `kid_belt` | Voices | Ride / a seatbelt closes | a strap, then a small click | cloth, hasp | layered | -38.4 / -29.7 | 17.0 / - | 4/128 @ 0.007006 | 10 | - | pass |
 | `kid_board` | Voices | Ride / kid board | small and near | plank, plank, leather | layered | -35.3 / -19.9 | 33.6 / - | 2/128 @ 0.001334 | 0 | - | pass |
 | `kid_care` | Voices | Ride / kid care | small and near | cloth, coo | layered | -35.0 / -25.1 | 16.8 / - | 2/128 @ 0.004937 | 10 | - | pass |
 | `kid_frozen` | Voices | Ride / kid frozen | small and near | cups, ticks, ticks | layered | -32.1 / -15.2 | 15.4 / - | 24/128 @ 0.005594 | 8 | - | pass |
@@ -451,6 +452,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `kid_sniff` | Voices | Passenger has a blocked nose | a wet little nose | sniff, cloth | layered | -41.1 / -26.8 | 15.3 / - | 2/128 @ 0.007275 | 8 | - | pass |
 | `kid_snore` | Voices | Drive / kid snore | asleep against the window | snore, purr | layered | -42.1 / -34.1 | 16.5 / - | 3/128 @ 0.005956 | 0 | - | pass |
 | `kid_squabble` | Voices | Drive / kid squabble | small and near | cloth, coo, baby | layered | -34.7 / -28.7 | 16.7 / - | 2/128 @ 0.007751 | 10 | - | pass |
+| `kid_unbelt` | Voices | Ride / a seatbelt opens | a click, then the strap | hasp, cloth | layered | -38.6 / -29.1 | 21.4 / - | 3/128 @ 0.015643 | 12 | - | pass |
 | `kid_warm` | Voices | Ride / kid warm | small and near | sigh | single | -33.7 / -23.3 | 31.7 / - | 1/128 @ 0.020585 | 0 | - | pass |
 | `kid_wet` | Voices | Ride / kid wet | small and near | slosh, gasp | layered | -29.2 / -18.0 | 17.1 / - | 5/128 @ 0.031935 | 30 | - | pass |
 | `kid_whimper` | Voices | Drive / kid whimper | small and near | coo, snivel | layered | -43.3 / -33.4 | 33.4 / - | 12/128 @ 0.005306 | 14 | - | pass |

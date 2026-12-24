@@ -206,7 +206,7 @@ Tune.SNEAK = 7 -- seconds to the door with a full bag
 
 -- ---------------------------------------------------------------- stops
 Tune.SOON = 8
-Tune.UP = 5
+Tune.UP = 0 -- seconds before the stop that kids get up. 0: belts stay shut until the bus stands
 Tune.OFF = 0.75 -- kids file off briskly so stops don't stall the duo
 Tune.WALK_IN = false -- kids wait until somebody says yes (the owner, playtest 1)
 Tune.CARD_REACH = 11 -- also from the step of the bus

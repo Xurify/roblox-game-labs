@@ -13,7 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Town = require(ReplicatedStorage.Shared.Town)
 local Words = require(game:GetService("ReplicatedStorage").Shared.Words)
 local Follow = require(ReplicatedStorage.Shared.Sim.Follow)
-local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
+local Belts = require(script.Parent.Bus.Belts)
 local Goods = require(script.Parent.Folk.Goods)
 local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
@@ -243,12 +243,14 @@ local function roll(r: any)
 end
 
 -- ---------------------------------------------------------------- figures
+local belts: any = nil
 local function newFigure(rider: any, at: CFrame): Figure
 	local old = figures[rider.id]
 	if old then
 		old.f:destroy()
 	end
 	local f = D.folk.new(D.parent, rider.kind, rider.look, { home = rider.home, costume = rider.costume })
+	f.belts = belts ~= nil and Belts.fits(f)
 	call(f, "place", at)
 	local fig: Figure = { id = rider.id, rider = rider, f = f }
 	figures[rider.id] = fig
@@ -283,12 +285,25 @@ local function setWant(fig: Figure, want: string?, with: number?)
 	fig.want = want
 	call(fig.f, "want", want)
 	if want == "asleep" then
+		call(fig.f, "drowsy", false)
 		call(fig.f, "asleep", true)
+		if fig.seat and not fig.arms then
+			call(fig.f, "buckle", true)
+		end
 	elseif want == "fight" then
 		local o = with and figures[with]
 		call(fig.f, "fight", o and o.f)
 	end
 	call(signs, "want", fig.f, want or if gripes(fig) then "tell" else nil)
+end
+-- nudged awake at its stop and not asleep again
+local function woken(id: number): boolean
+	for _, r in state.riders do
+		if r.rider.id == id then
+			return r.woke == true
+		end
+	end
+	return false
 end
 local function toSeat(fig: Figure, from: number, fast: boolean)
 	local seat = fig.seat :: number
@@ -752,6 +767,7 @@ local function dressBus()
 	call(inside, "candy", if ON.calls then state.candy or 0 else 0)
 	call(inside, "switch", state.lit)
 	call(inside, "benches", BusPlan.open(state.parts))
+	call(belts, "open", BusPlan.open(state.parts))
 	for id in state.parts do
 		call(D.bus, "part", id, 1)
 		call(inside, "part", id, true)
@@ -882,6 +898,10 @@ local function everything(d: any)
 			setWant(fig, s.want, s.with)
 		end
 		fig.up = s.up
+		if s.woke then
+			call(fig.f, "buckle", false)
+			call(fig.f, "drowsy", true)
+		end
 		if s.bag then
 			(fig :: any).bag = s.bag
 			call(fig.f, "bag", s.bag)
@@ -1164,6 +1184,25 @@ function hear.up(d)
 		end
 	end
 end
+-- nudged at its own stop: a start, a look round, the belt open, and now it wants a hand
+function hear.woke(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	fig.want = nil
+	call(signs, "want", fig.f, nil)
+	call(fig.f, "want", nil)
+	call(fig.f, "start", "wake")
+	call(fig.f, "drowsy", true)
+	D.kit.sound("kid_yawn", position(fig))
+	D.kit.moment("woke", d)
+	task.delay(1.1, function()
+		if figures[d.id] == fig and woken(d.id) and not fig.arms then
+			call(fig.f, "buckle", false)
+		end
+	end)
+end
 function hear.off(d)
 	local fig = figures[d.id]
 	for i, s in state.riders do
@@ -1186,7 +1225,7 @@ function hear.off(d)
 		table.insert(extra, x)
 		D.kit.sound("kid_off", position(fig))
 		if (fig :: any).given then
-			task.delay(2.2, function()
+			task.delay(4.4, function()
 				x.gone = true
 			end)
 		else
@@ -1294,14 +1333,32 @@ function hear.lay(d)
 	call(fig.f, "lead", nil)
 	call(fig.f, "carried", nil)
 	if d.how == "door" then
+		call(fig.f, "drowsy", false)
 		fig.out, fig.want = true, nil
 		(fig :: any).given = true
 		-- Walked right up to their parent: wave or hug on their own feet (nobody is lifted)
 		local parentFig = family()
 		if parentFig then
-			call(fig.f, "walk", { (BusPlan.FRONT_DOOR * cf(0, 0, -2.2)).Position }, function()
+			local root: CFrame = parentFig.root or BusPlan.FRONT_DOOR
+			local place: any = here()
+			-- in front of it, on the side of the other parent, both looking at the bus
+			local side = 1
+			local other: any = place and place.father
+			if other and other ~= parentFig and other.root then
+				side = if root:PointToObjectSpace(other.root.Position).X >= 0 then 1 else -1
+			end
+			call(fig.f, "walk", { (root * cf(side * 0.95, 0, -1.35)).Position }, function()
+				call(fig.f, "turn", (root * cf(side * 0.95, 0, -9)).Position)
 				call(fig.f, "wave", 2.4)
-				call(parentFig, "wave", 2.4)
+				call(parentFig, "pat", fig.f, 3.2)
+				local waves: any = place and place.waved
+				if waves == parentFig then
+					call(waves, "greet", 2.6, side > 0)
+				elseif waves then
+					call(waves, "greet", 2.6)
+				else
+					call(parentFig, "nod")
+				end
 			end, BusPlan.KID_RUN)
 		else
 			call(fig.f, "place", BusPlan.FRONT_DOOR * cf(0, 0, -1.8) * CFrame.Angles(0, math.pi, 0))
@@ -2901,6 +2958,7 @@ function hear.part(d)
 		call(D.bus.inside, "part", d.id, true)
 		if d.id == "seats" then
 			call(D.bus.inside, "benches", BusPlan.open(state.parts))
+			call(belts, "open", BusPlan.open(state.parts))
 		end
 	end
 end
@@ -3165,8 +3223,13 @@ local function offers(): { [string]: any }
 				})
 			elseif fig.frozen then
 				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = 0.25, range = 9 })
+			elseif woken(id) then
+				-- first a nudge, then a hand
+				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = 0.4 })
 			elseif want == "asleep" and ON.carry then
-				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = if fig.up then 0.4 else 0 })
+				if fig.up then
+					add("kid:" .. id, at, "wake", { alt = alt, rim = fig.f.model, near = 0.4 })
+				end
 			elseif want == "scared" or want == "fight" or want == "asleep" then
 				local icon = if want == "scared" then "sit_comfort" elseif want == "fight" then "break_fight" else "wake"
 				add("kid:" .. id, at, icon, { alt = alt, rim = fig.f.model, near = 0.06 })
@@ -3634,6 +3697,7 @@ function Ride.step(dt: number)
 			roll(dangerRoll.roll)
 		end
 	end
+	local sitting: { [number]: any } = {}
 	for id, fig in figures do
 		if fig.roll and fig.base then
 			call(fig.f, "place", fig.base + away(fig.roll))
@@ -3644,10 +3708,14 @@ function Ride.step(dt: number)
 		end
 		call(fig.f, "lean", sway)
 		call(fig.f, "step", dt)
+		if fig.seat and fig.f.seat then
+			sitting[fig.seat] = fig.f
+		end
 		if fig.ice then
 			stepIce(fig)
 		end
 	end
+	call(belts, "step", sitting)
 	stepTossed(dt)
 	for name, v in visitors do
 		call(v, "step", dt)
@@ -3788,6 +3856,11 @@ end
 
 function Ride.start(deps: any)
 	D = deps
+	local strapped = Belts.new(D.parent)
+	strapped.click = function(shut: boolean, at: Vector3)
+		D.kit.sound(if shut then "kid_belt" else "kid_unbelt", at)
+	end
+	belts = strapped
 	local kit: any = {
 		parent = D.parent,
 		me = me,

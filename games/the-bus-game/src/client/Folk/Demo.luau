@@ -11,6 +11,7 @@ local Shape = require(script.Parent.Shape)
 local Puff = require(script.Parent.Puff)
 local DemoBear = require(script.Parent.DemoBear)
 local Audit = require(script.Parent.Audit)
+local Belts = require(script.Parent.Parent.Bus.Belts)
 local Folk = require(script.Parent) :: any
 
 local Demo = {}
@@ -501,6 +502,75 @@ function SHOW.speed()
 end
 
 -- asleep in somebody's arms, handed over to its mother
+-- the belts: nobody there, four who wear one, putting it on and opening it
+function SHOW.belts()
+	local belts = Belts.new(props)
+	lamps()
+	local list: { [number]: any } = {}
+	local function sit(n: number, i: number, now: boolean): any
+		local f = put(KIDS[(i - 1) % 4 + 1], i, cf(0, 0, -6), nil, true)
+		f.belts = true
+		f:sit(BusPlan.SEATS[n].at, now)
+		list[n] = f
+		return f
+	end
+	table.insert(also, function()
+		belts:step(list)
+	end)
+	RunService.Heartbeat:Connect(function()
+		if not held then
+			belts:step(list)
+		end
+	end)
+	for i, n in { 1, 2, 5, 6 } do
+		sit(n, i, true)
+	end
+	for _, n in { 3, 1, 5 } do
+		local at = BusPlan.SEATS[n].at
+		local mid = (at * cf(if n == 3 then 1.4 else -1.4, 0, 0)).Position
+		kit.look(mid + at.LookVector * 5.6 + v3(0, 2.2, 0.6), mid + v3(0, 0.6, 0))
+		shot("belt-" .. n, 0.6)
+	end
+	for _, n in { 1, 2, 5, 6 } do
+		local at = BusPlan.SEATS[n].at
+		kit.look(at * v3(0.7, 1.5, -2.9), at * v3(0, 0.5, 0))
+		shot("belt-near-" .. n, 0.5)
+		kit.look(at * v3(-2.3, 1.2, -1.5), at * v3(0, 0.4, 0))
+		shot("belt-side-" .. n, 0.4)
+	end
+	local f = sit(3, 5, false)
+	local at = BusPlan.SEATS[3].at
+	f:place(at * cf(0, -BusPlan.SEAT_Y, -1.5))
+	f:sit(at)
+	kit.look(at * v3(0.7, 1.7, -3.6), at * v3(0, 0.5, 0))
+	film("belt-on", 12, 0.16)
+	f:up()
+	film("belt-off", 8, 0.14)
+end
+
+-- a parent at the door: waves, nods, a paw on the shoulder of a kid
+function SHOW.parents()
+	studio()
+	for i, kind in KIDS do
+		local x = (i - 2.5) * 5
+		local who = put(kind, 1 + i, cf(x, 40, 0), { grown = true, home = HOMES[i] }, true)
+		local kid = put(kind, i, cf(x + 0.95, 40, -1.35), nil, true)
+		if i ~= 3 then
+			who:greet(60, true)
+		end
+		if i ~= 2 then
+			who:pat(kid, 60)
+		end
+	end
+	for i = 1, 4 do
+		local x = (i - 2.5) * 5
+		kit.look(v3(x + 0.5, 43.4, -8), v3(x + 0.4, 42.4, 0))
+		shot("parent-" .. i, 0.8)
+		kit.look(v3(x - 6, 43.6, -4), v3(x, 42.8, 0))
+		shot("parent-side-" .. i, 0.4)
+	end
+end
+
 function SHOW.arms()
 	studio()
 	workspace.CurrentCamera.FieldOfView = 40

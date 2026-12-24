@@ -281,8 +281,8 @@ The owner: "I should be able to take candy out of the candy jar as well and hand
 | Add device-aware detail tiers (`Quality.luau`): `high` (QualityLevel 7–10 / Automatic default: 100% full looks), `mid` (4–6 / sustained > 25 ms), `low` (1–3 / sustained > 45 ms) | Owner requested full beauty on capable devices while staying fast on weaker ones; `Automatic` starts at `high` and steps down only after 3 s of sustained slow frames | Roblox `UserGameSettings.SavedQualityLevel` docs | lower tiers trim far draw distance, particles, passing lights, small-prop shadows, and sky resolution |
 | Share one `Candy` template in `Bus/Inside/Jar.luau` tinted by `MeshPart.Color` (10 bakes → 1) and defer unused `Floats`, `Parts`, and `Rack` upgrades/wet blankets into `Bus.stream()` called after the title | Removed 38 `EditableMesh` bakes from blocking `Bus.new()` | Round 3 A/B: 479 → 210 pieces (-56%) | boat floats and optional shop parts finish in background shortly after title |
 
-### 2026-12-24: the flow of a trip: garage, horn, a friend who misses the bus, gauges
-The owner: "What about if you miss getting on the bus?", "we should also be able to use the horn at any time", "Show a really nice and well designed HUD for the useful indicators that we need to keep track of." Before and after were played in the same way in a real Studio.
+### 2026-12-24: real drop-offs, parents at the door, seatbelts
+The owner: "make sure that all the kids aren't always being dropped off at the same house. It should be kinda like real life, multiple stops, or sometimes multiple getting off at one house (friends, siblings, etc). Some randomness and multiple stops is good. If a kid is sleeping and it's their stop we need to wake them up and walk them out the bus to their home". Then: "make the kids' parents wave from the door (it can be random though, not always happen)" and "Make the kids wear seatbelts too".
 
 | Choice | Why | How strong | Against it |
 |---|---|---|---|
