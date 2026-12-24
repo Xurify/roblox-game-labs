@@ -3,6 +3,8 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local Guide = require("../src/client/Ui/Guide")
+local Plain = require("./plain")
+local Crews = require("../src/shared/Sim/Crews")
 
 return function(t)
 	local P = luau.load(fs.readFile("src/shared/BusPlan.luau"), {
@@ -73,6 +75,43 @@ return function(t)
 			t.eq(#Guide.urgent(state("road", { leaks = { i } }), 5, P, 1), 1)
 		end
 		Guide.urgent(state("workshop"), 5, P) -- all dry again
+	end)
+	t.test("simulated crews ride twelve trips: the help has an answer for every state there is", function()
+		local told: { [string]: boolean } = {}
+		local alarms: { [string]: boolean } = {}
+		for seed = 1, 4 do
+			local n = 0
+			Crews.play({
+				bus = Plain.BusPlan,
+				sample = Plain.Sample.plan,
+				seed = seed * 5,
+				styles = if seed % 2 == 0 then { "careful", "idle" } else { "careful", "careful", "idle" },
+				trips = 3,
+				from = seed * 4 - 3,
+				each = function(run)
+					n += 1
+					if n % 5 ~= 0 then
+						return
+					end
+					local s = run.trip:state()
+					for user = 1, 3 do
+						local id, at = Guide.pick(s, run.trip.plan, user, {}, Plain.BusPlan)
+						if id then
+							told[id] = true
+							t.ok(at ~= nil, id .. " has no place")
+						end
+					end
+					for _, x in Guide.urgent(s, run.now or 0, Plain.BusPlan, 1) do
+						alarms[x.id] = true
+						t.ok(x.k == x.k and x.k >= 0 and x.k <= 1)
+					end
+				end,
+			})
+		end
+		for _, id in { "job_drive", "job_check_card", "job_clear_tree", "job_cocoa", "job_blanket" } do
+			t.ok(told[id], id .. " was never said")
+		end
+		Guide.urgent(state("workshop"), 5, P)
 	end)
 	t.test("urgent: at most three, the shortest time first, and a ring that runs out", function()
 		local s = state("road", {
