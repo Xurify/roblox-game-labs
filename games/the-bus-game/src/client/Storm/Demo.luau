@@ -105,6 +105,13 @@ function Demo.play(kit: any)
 		end
 		kit.shot("caught" .. i)
 	end
+	-- what the kids see
+	for i = 1, 3 do
+		kit.look(v3(-2, 5.4, -14), v3(9, 5, -2))
+		s.wait(1.1)
+		kit.shot("caught-side" .. i)
+	end
+	view(wheel)
 	local face = storm.face
 	if face then
 		face.seen = false

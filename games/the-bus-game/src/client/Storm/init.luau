@@ -72,7 +72,7 @@ local function load(self: any)
 		end
 		image.Parent = g
 		g.Parent = p
-		local sheet = { part = p, image = image, wait = i * 1.7, age = 9 }
+		local sheet = { part = p, image = image, wait = i * 1.7, age = 9, ring = false }
 		if i == 4 then
 			self.face = sheet
 		else
@@ -313,6 +313,7 @@ local function clouds(self: any, dt: number)
 		end
 	end
 	local tint = Color3.new(1, 1, 1):Lerp(c(128, 140, 160), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
+	tint = tint:Lerp(c(206, 214, 240), self.ring)
 	if not self.tint or math.abs(tint.R - self.tint.R) > 0.006 then
 		self.tint = tint
 		for _, w in self.walls do
@@ -322,18 +323,30 @@ local function clouds(self: any, dt: number)
 			end
 		end
 	end
-	for _, q in self.sheets do
+	for i, q in self.sheets do
 		q.wait -= dt
+		if self.ring > 0.6 and not q.ring then
+			q.wait = math.min(q.wait, i * 0.6)
+		end
 		q.age += dt
 		if q.wait < 0 then
-			q.wait, q.age = self.rng:NextNumber(3, 8), 0
+			q.wait, q.age, q.ring = self.rng:NextNumber(3, 8), 0, self.ring > 0.6
 			local a = self.rng:NextNumber(-1.5, 1.5) * step + turn
-			local r = R + 14
-			q.part.CFrame = cf(sin(a) * r, self.rng:NextNumber(60, 230), cos(a) * r)
+			local r, y = R + 14, self.rng:NextNumber(60, 230)
 			q.image.ImageColor3 = c(255, 224, 188):Lerp(c(206, 232, 236), near)
+			if q.ring then
+				-- inside the storm: a slow glow in the cloud itself, low enough for the windows. Without it they were black
+				q.wait, a, r, y =
+					self.rng:NextNumber(1.2, 2.6), self.rng:NextNumber(-pi, pi), R - 34, self.rng:NextNumber(4, 40)
+				q.image.ImageColor3 = c(150, 164, 214)
+			end
+			q.part.CFrame = cf(sin(a) * r, y, cos(a) * r)
 		end
 		-- twice, the second time weaker
 		local k = math.max(1 - q.age * 5, 0.8 - math.abs(q.age - 0.32) * 2.6, 0)
+		if q.ring then
+			k = sin(clamp(q.age / 1.9, 0, 1) * pi) ^ 2 * 0.6
+		end
 		q.image.ImageTransparency = 1 - k * 0.75
 	end
 	local face = self.face
