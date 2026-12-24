@@ -2413,7 +2413,7 @@ local function offers(): { [string]: any }
 				return list
 			end
 			if fig.arms == me.UserId and fig.frozen then
-				add("heat", RACK - v3(0, 3.6, 0), "putdown", { range = 10, near = 0.3, alt = alt })
+				add("heat", RACK - v3(0, 3.6, 0), "putdown", { range = 10, near = 0.3 })
 				return list
 			end
 			mine = mine or (fig.arms == me.UserId and fig.up == true)
