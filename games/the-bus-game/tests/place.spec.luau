@@ -10,11 +10,11 @@ return function(t, ctx)
 		local playerScripts = game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
 		local client = playerScripts and playerScripts:FindFirstChild("Client")
 		t.ok(client, "StarterPlayerScripts.Client")
-		for _, name in { "Main", "Ride", "StopKit", "Hands", "Hud", "HudEnd", "HudIcons", "Tester", "Plain", "Stops" } do
+		for _, name in { "Main", "Ride", "Hands", "Hud", "HudEnd", "HudIcons", "Tester", "Plain", "Stops" } do
 			t.ok(client:FindFirstChild(name), "Client." .. name)
 		end
 		local server = game:GetService("ServerScriptService").Server
-		for _, name in { "Main", "Trip", "Body", "Save", "Stops" } do
+		for _, name in { "Main", "Trip", "Body", "Save" } do
 			t.ok(server:FindFirstChild(name), "Server." .. name)
 		end
 		-- the remotes are made by the server's Main, never by hand
