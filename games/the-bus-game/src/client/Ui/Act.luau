@@ -116,7 +116,7 @@ local function sign(parent: Instance, first: boolean): Sign
 	local rings: { ImageLabel } = {}
 	local cuts: { UIGradient } = {}
 	for i, name in { "ring_right", "ring_left" } do
-		local r = Set.image(f, name, 65, 150 + 32, 5, 1.12, Color3.fromHex("FFD36A"))
+		local r = Set.image(f, name, 65, 150 + 32, 4, 1.04, Color3.fromHex("FFD36A"))
 		local g = Instance.new("UIGradient")
 		g.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0),

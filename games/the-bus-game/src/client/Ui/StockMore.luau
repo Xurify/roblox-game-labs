@@ -225,6 +225,26 @@ function More.fill(patches: { [string]: any })
 		c:fill(pen({ 122, 92, 127, 85 }, 2), hex("4A2F1E"))
 		c:fill(circle(122, 46, 8), Goods.brass(circle(122, 46, 8), 38, 54, 3, 2))
 	end)
+	paint("radioframe", 104, 104, 2, function(c)
+		-- a round window in the front of the radio: what is behind it only shows in the round
+		local hole = circle(52, 52, 36)
+		local front = minus(box(52, 52, 44, 42, 13), hole)
+		c:fill(front, function(x, y)
+			local k = 1.05 - (y - 10) / 84 * 0.3 + noise(x * 0.05, y * 0.05, 3) * 0.12
+			return 0.44 * k, 0.18 * k, 0.13 * k, 1
+		end)
+		c:fill(minus(hole, moved(hole, 0, 5)), function()
+			return 0.1, 0.05, 0.08, 0.4
+		end, nil, 5)
+		local rim = Canvas.ring(52, 52, 38, 7)
+		c:fill(grow(rim, 1.4), hex("2B1A20"))
+		c:fill(rim, Goods.brass(rim, 12, 92, 3.5, 2))
+		for i = 0, 3 do
+			local a = math.rad(45 + i * 90)
+			local x, y = 52 + math.cos(a) * 48, 52 + math.sin(a) * 48
+			c:fill(circle(x, y, 2.6), Goods.brass(circle(x, y, 2.6), y - 3, y + 3, 1.4, 1))
+		end
+	end)
 	paint("radiolamp", 40, 40, 1.8, function(c)
 		c:fill(circle(20, 20, 17), function()
 			return 1, 0.62, 0.2, 0.5

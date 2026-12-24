@@ -2,7 +2,7 @@
 --[[ Portrait: a photograph of the real one, not a drawing: the figure itself sits for it inside a ViewportFrame. Until it has been
 made the painted face stands there.
   Portrait.folk = kit.folk                     set once
-  Portrait.put(parent, who, x, y, w, h, o) -> { frame, wave(), step(dt) }
+  Portrait.put(parent, who, x, y, w, h, o) -> { frame, wave(), talk(seconds), step(dt) }
       who = { kind, look, home }     o = { z?, painted: GuiObject?, grey?, turn? }
   Portrait.look(plan, kid) -> kind, look, home      how this kid looks today: the plan knows ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +11,13 @@ local Town = require(ReplicatedStorage.Shared.Town)
 local Portrait = {}
 Portrait.folk = nil :: any
 export type Who = { kind: string, look: number, home: string? }
-export type Shown = { frame: ViewportFrame, wave: () -> (), step: (number) -> (), ready: () -> boolean }
+export type Shown = {
+	frame: ViewportFrame,
+	wave: () -> (),
+	talk: (number) -> (),
+	step: (number) -> (),
+	ready: () -> boolean,
+}
 type How = { z: number?, painted: GuiObject?, grey: boolean?, turn: number?, near: number? }
 
 function Portrait.look(plan: any?, kid: string): Who
@@ -62,6 +68,7 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 	f.CurrentCamera = cam
 	f.Parent = parent
 	local figure: any = nil
+	local speech = 0
 	local folk: any = Portrait.folk
 	if folk then
 		task.spawn(function()
@@ -88,6 +95,9 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 				cam.CFrame = CFrame.lookAt(to + Vector3.new(math.sin(a) * near, near * 0.05, -math.cos(a) * near), to)
 			end)
 			f.Visible = true
+			if speech > 0 then
+				pcall(made.talk, made, speech)
+			end
 			if p.painted then
 				p.painted.Visible = false
 			end
@@ -101,6 +111,12 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 		wave = function()
 			if figure then
 				pcall(figure.wave, figure, 1.2)
+			end
+		end,
+		talk = function(seconds: number)
+			speech = seconds
+			if figure then
+				pcall(figure.talk, figure, seconds)
 			end
 		end,
 		step = function(dt: number)

@@ -2,13 +2,14 @@
 --[[ Talk: what is said. A piece of drawing paper beside the head of whoever speaks, and the paper strip of the radio.
   Talk.build(parent)
   Talk.bubble(text, by)       by = figure, model, CFrame or Vector3. One at a time, about 3 s
-  Talk.radio(text)            one after the other
+  Talk.radio(text, by?)       one after the other. by = "lou": his photograph instead of Marge's
   Talk.on(what, boolean)      "bubbles", "radio": the settings
   Talk.step(dt)
 Both are drawn on the screen, not in the world: a line has to be readable from the other end of the bus. ]]
 local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
+local Portrait = require(script.Parent.Portrait)
 local Set = require(script.Parent.Set)
 
 local Talk = {}
@@ -148,7 +149,7 @@ local function stepBubble(b: Bubble, dt: number, cam: Camera): boolean
 end
 
 -- ---------------------------------------------------------------- the radio
-local queue: { string } = {}
+local queue: { { line: string, by: string } } = {}
 type Strip = {
 	clip: Frame,
 	long: number,
@@ -163,22 +164,55 @@ local strip: Strip? = nil
 local torn: { Strip } = {}
 local quiet = 9
 
-type Radio = { frame: Frame, size: UIScale, lamp: ImageLabel, k: Move.Spring, body: Frame }
+-- who speaks looks out of the round brass frame in the front of the radio
+local FACE = { marge = "hound", lou = "tortoise" }
+type Radio = {
+	frame: Frame,
+	size: UIScale,
+	lamp: ImageLabel,
+	k: Move.Spring,
+	body: Frame,
+	faces: { [string]: Portrait.Shown },
+	who: string,
+}
 local set: Radio? = nil
 local function build(): Radio
 	local frame = Set.frame(root, "Radio", 156, 132, 0, 0, 4)
 	local body = Set.frame(frame, "Body", 156, 132, 78, 66, 2)
 	Set.image(body, "radio", 78, 66, 2)
 	local lamp = Set.image(body, "radiolamp", 122, 69, 3)
-	local s = { frame = frame, size = Move.scale(frame, 1), lamp = lamp, k = Move.spring(0, 12, 0.6), body = body }
+	Set.image(body, "radioframe", 62, 66, 5)
+	local s: Radio = {
+		frame = frame,
+		size = Move.scale(frame, 1),
+		lamp = lamp,
+		k = Move.spring(0, 12, 0.6),
+		body = body,
+		faces = {},
+		who = "",
+	}
 	set = s
 	return s
 end
-function Talk.radio(line: string)
+local function face(s: Radio, who: string, long: number)
+	if not s.faces[who] then
+		s.faces[who] = Portrait.put(s.body, { kind = FACE[who], look = 1 }, 62, 66, 82, 82, {
+			z = 3,
+			near = 0.62,
+			turn = if who == "lou" then -16 else 16,
+		})
+	end
+	s.who = who
+	for name, f in s.faces do
+		f.frame.Size = UDim2.fromOffset(if name == who then 82 else 0, 82)
+	end
+	s.faces[who].talk(long)
+end
+function Talk.radio(line: string, by: string?)
 	if line == "" or not allowed.radio then
 		return
 	end
-	table.insert(queue, line)
+	table.insert(queue, { line = line, by = if by == "lou" then "lou" else "marge" })
 	if #queue > 2 then
 		table.remove(queue, 1)
 	end
@@ -225,17 +259,21 @@ local function stepRadio(dt: number)
 		return
 	end
 	s.frame.Visible = true
+	if s.who ~= "" then
+		s.faces[s.who].step(dt)
+	end
 	local v = Set.view()
 	local small = Set.small()
 	local now = strip
 	local need = (if now then now.long else 500) + 190
-	local f = math.min(Set.fit(200, 132, if small then 0.6 else 0.66), (v.X * 0.94) / need)
+	local f = math.min(Set.fit(200, 132, if small then 0.72 else 0.9), (v.X * 0.94) / need)
 	s.size.Scale = f
-	s.frame.Position =
-		UDim2.fromOffset(v.X - 88 * f + (1 - k) * 210 * f, (if small then 74 else 98) * math.max(f, 0.5) + 6)
+	s.frame.Position = UDim2.fromOffset(v.X - 90 * f + (1 - k) * 210 * f, 78 * f + 8)
 	if not now and #queue > 0 and k > 0.75 then
-		now = print_(s.frame, table.remove(queue, 1) :: string)
+		local next_ = table.remove(queue, 1) :: { line: string, by: string }
+		now = print_(s.frame, next_.line)
 		strip = now
+		face(s, next_.by, 1.4 + letters(next_.line) * 0.045)
 		Move.sound("signs_radio", 0.5)
 	end
 	local talking = false
@@ -276,9 +314,11 @@ local function stepRadio(dt: number)
 	s.body.Rotation = if talking and not Move.calm() then math.sin(os.clock() * 47) * 0.8 else 0
 end
 
--- how far the radio is in the picture, 0 to 1: what hangs below it makes room
+-- how much the radio takes away at the top, in pixels of the screen: what hangs there makes room before it comes
 function Talk.space(): number
-	return if set and set.frame.Visible then math.clamp(set.k.x, 0, 1) else 0
+	local s = set
+	local here = strip ~= nil or #queue > 0 or quiet < 0.5 or #torn > 0
+	return if here then 148 * (if s then s.size.Scale else Move.fitted) else 0
 end
 function Talk.on(what: "bubbles" | "radio", on: boolean)
 	allowed[what] = on

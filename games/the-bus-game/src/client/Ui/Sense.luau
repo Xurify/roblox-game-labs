@@ -71,6 +71,7 @@ local shown: string? = nil
 local where: Vector3? = nil
 local seen: { [string]: number } = {}
 local held = 0
+local topY = Move.spring(0, 15, 0.8)
 type Alarm = { l: Label, ring: Ring.Ring, id: string, k: number, y: Move.Spring }
 local alarms: { Alarm } = {}
 local why: Label
@@ -204,7 +205,11 @@ function Sense.step(dt: number, cam: Camera, busy: boolean)
 	local f = if small then math.max(Move.fitted, 0.62) else Move.fitted
 	held += dt
 	-- the radio hangs up there too: make room
-	local top = (if small then 34 else 46) * f + Talk.space() * 118 * f
+	topY.to = math.max((if small then 34 else 46) * f, Talk.space() + 36 * f)
+	if guide.k.x < 0.05 and guide.k.to < 0.5 then
+		topY.x = topY.to
+	end
+	local top = topY:step(dt)
 	local off = if busy then 0 else 1
 	if busy then
 		guide.k.to = 0

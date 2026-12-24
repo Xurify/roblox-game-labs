@@ -21,6 +21,7 @@ On the screen
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
@@ -29,6 +30,7 @@ local Act = require(script.Parent.Act)
 local Board = require(script.Parent.Board)
 local Card = require(script.Parent.Card)
 local Coat = require(script.Parent.Coat)
+local Desk = require(script.Parent.Desk)
 local Drawing = require(script.Parent.Drawing)
 local Goods = require(script.Parent.Goods)
 local Jobs = require(script.Parent.Jobs)
@@ -40,6 +42,7 @@ local Portrait = require(script.Parent.Portrait)
 local Price = require(script.Parent.Price)
 local Route = require(script.Parent.Route)
 local Sense = require(script.Parent.Sense)
+local Set = require(script.Parent.Set)
 local Shelf = require(script.Parent.Shelf)
 local Start = require(script.Parent.Start)
 local Stock = require(script.Parent.Stock)
@@ -53,11 +56,36 @@ Signs.PLAN = 2
 
 type Hanging = { icon: string, alt: string?, at: Vector3, rim: Instance? }
 export type Signs = typeof(setmetatable(
-	{} :: { kit: any, gui: ScreenGui, strip: any, trip: number, mean: Hanging?, one: string, two: string, since: number },
+	{} :: {
+		kit: any,
+		gui: ScreenGui,
+		strip: any,
+		trip: number,
+		mean: Hanging?,
+		one: string,
+		two: string,
+		since: number,
+		told: number?,
+	},
 	Signs
 ))
 
 local layer: ScreenGui? = nil
+-- the cog for a finger. With keys P does it, on a gamepad the button beside the middle
+local tab: TextButton? = nil
+local function pause(self: any)
+	if Board.isOpen() then
+		if Board.sheet() == "pause" then
+			Board.show(nil)
+		end
+	elseif not self:busy() and self.kit.me ~= nil then
+		Board.show("pause", {
+			leave = self.kit.leave or function()
+				Players.LocalPlayer:Kick(Words.get("leave_body"))
+			end,
+		})
+	end
+end
 local function gui(): ScreenGui
 	local have = layer
 	if have then
@@ -110,7 +138,20 @@ function Signs.new(kit: any): Signs
 		one = "E",
 		two = "Q",
 		since = 0,
+		told = nil :: number?,
 	}, Signs)
+	UserInputService.InputBegan:Connect(function(i, used)
+		if not used and (i.KeyCode == Enum.KeyCode.P or i.KeyCode == Enum.KeyCode.ButtonSelect) then
+			pause(s)
+		end
+	end)
+	local cog = Set.frame(s.gui, "Pause", 64, 64, 46, 108, 4)
+	Set.image(cog, "round", 32, 33, 1, 0.52)
+	Set.image(cog, "cog", 32, 32, 2, 0.9)
+	tab = Desk.touch(cog, 32, 32, 64, 64, function()
+		pause(s)
+	end, cog)
+	cog.Visible = false
 	local play: any = kit.sound
 	if play then
 		-- the pieces ask for "ui_..." and "signs_..."
@@ -165,13 +206,13 @@ function Signs.read(self: Signs, card: TripTypes.Card?)
 end
 function Signs.bubble(self: Signs, line: string, by: any, words: { [string]: any }?)
 	if by == "radio" or by == nil then
-		self:radio(line, words)
+		self:radio(line, words, by)
 	else
 		Talk.bubble(Words.get(line, words), by)
 	end
 end
-function Signs.radio(_: Signs, line: string, words: { [string]: any }?)
-	Talk.radio(Words.get(line, words))
+function Signs.radio(_: Signs, line: string, words: { [string]: any }?, by: string?)
+	Talk.radio(Words.get(line, words), by)
 end
 -- what you can do now: Ride tells it every frame. target = { icon, alt?, at, rim? }
 function Signs.badge(self: Signs, target: Hanging?, one: string?, two: string?)
@@ -344,6 +385,22 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 			Sense.purse(if state.phase == "workshop" and playing then state.coins else nil)
 		end
 		Sense.step(dt, cam, busy)
+	end
+	-- a new trip: its number rolls down once, on the first piece of road
+	if state and state.phase == "road" and not busy and self.kit.me ~= nil then
+		local plan: any = self.kit.plan
+		local p: any = if plan then (plan :: any)() else nil
+		if p and p.trip and self.told ~= p.trip then
+			self.told = p.trip
+			if (state.leg or 1) <= 1 then
+				Start.trip(p.trip)
+			end
+		end
+	end
+	if tab then
+		(tab.Parent :: Frame).Visible = not busy
+			and self.kit.me ~= nil
+			and UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	end
 	self.strip.step(dt, if drive then drive.dist else nil, if drive then drive.lead else nil)
 	Over.step(dt)
