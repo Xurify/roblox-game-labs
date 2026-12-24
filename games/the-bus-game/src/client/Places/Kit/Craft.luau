@@ -9,6 +9,7 @@ get finished parts. Nothing here knows the game.
   s:build("Name") -> { [surface]: MeshPart }  slowly, a few thousandths of a second in each frame
 The surface "inner" is for rooms behind windows: it shines by itself, so a room looks warm in any weather. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Client = script.Parent.Parent.Parent
 local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 local Mesh = require(Client.Kit.Mesh)
@@ -48,12 +49,19 @@ local LEAVES = 9000 -- every corner of a leaf looks its own way: 14,000 of them 
 
 -- ---------------------------------------------------------------- not too much in one frame
 Craft.slice = 0.004
-local clock, frame = os.clock(), 0
+local clock, frame, shared = os.clock(), 0, -1
+RunService.Heartbeat:Connect(function()
+	frame += 1
+end)
 function Craft.rest()
 	if os.clock() - clock > Craft.slice then
+		local before = frame
 		task.wait()
-		clock = os.clock()
-		frame += 1
+		-- many builders at once share one slice: only the first of a new frame starts the clock again
+		if frame ~= before and shared ~= frame then
+			shared = frame
+			clock = os.clock()
+		end
 	end
 end
 
@@ -251,6 +259,9 @@ end
 export type Made = { parts: { MeshPart }, triangles: number, count: string, posts: { Vector3 } }
 function Craft.build(self: Set, name: string): Made
 	local out: Made = { parts = {}, triangles = 0, count = "", posts = self.posts }
+	local jobs: { () -> () } = {}
+	local made: { [number]: MeshPart } = {}
+	local slots = 0
 	for _, key in self.order do
 		local whole = self.list[key][1]
 		out.count ..= string.format("%s %.1fk  ", key, #whole.f / 3000)
@@ -265,10 +276,15 @@ function Craft.build(self: Set, name: string): Made
 			if #b.f == 0 then
 				continue
 			end
-			local o = table.clone(MATS[key] or MATS.plain)
-			o.name = name .. "_" .. key .. i
-			local part = b:build(o)
-			if part then
+			slots += 1
+			local slot = slots
+			table.insert(jobs, function()
+				local o = table.clone(MATS[key] or MATS.plain)
+				o.name = name .. "_" .. key .. i
+				local part = b:build(o)
+				if not part then
+					return
+				end
 				part.CFrame = CFrame.new(part:GetAttribute("Offset") :: Vector3)
 				out.triangles += #b.f / 3
 				if key == "turf" then
@@ -283,12 +299,39 @@ function Craft.build(self: Set, name: string): Made
 					part.CastShadow = false
 					part:SetAttribute("Glow", true)
 				end
-				table.insert(out.parts, part)
-			end
+				made[slot] = part
+			end)
 			Craft.rest()
 		end
 	end
+	Craft.together(jobs)
+	for i = 1, slots do
+		if made[i] then
+			table.insert(out.parts, made[i])
+		end
+	end
 	return out
+end
+
+-- Several at once: while the engine bakes one piece, the next is already being made. Comes back when all are done
+function Craft.together(jobs: { () -> () })
+	local left = #jobs
+	local wrong: string? = nil
+	for _, job in jobs do
+		task.spawn(function()
+			local ok, why = pcall(job)
+			if not ok then
+				wrong = tostring(why)
+			end
+			left -= 1
+		end)
+	end
+	while left > 0 do
+		task.wait()
+	end
+	if wrong then
+		error(wrong, 0)
+	end
 end
 
 -- a single thing that moves by itself: its origin is its hinge

@@ -76,38 +76,76 @@ local function carve(): Kept?
 		Office.carve(s)
 		Front.carve(s)
 		local solid = Shop.walls(s)
-		local made = s:build("Hall")
+		local made: Craft.Made = nil :: any
 		local pieces: { [string]: MeshPart } = {}
-		local function keep(name: string, p: MeshPart?)
-			if p then
-				pieces[name] = p
-			end
-		end
-		keep("EasyL", Gates.leaf(false, false))
-		keep("EasyR", Gates.leaf(false, true))
-		keep("PayL", Gates.leaf(true, false))
-		keep("PayR", Gates.leaf(true, true))
-		keep("Hatch", Gates.hatch())
-		keep("Prop", Front.prop())
-		keep("Fire", Nook.fire())
-		keep("Kettle", Nook.kettle())
-		local body, head = Office.pigeon()
-		keep("Pigeon", body)
-		keep("PigeonHead", head)
-		keep("Bridge", Shop.bridge())
-		keep("Trolley", Shop.trolley())
-		keep("Hook", Shop.hook())
-		keep("Lamp", Shop.lamp())
-		keep("Cord", Shop.cord())
-		keep("Dot", Shop.dot())
-		keep("Bolt", Shop.boltHead())
 		local stock: { [string]: Model } = {}
-		for id in Stock.PARTS do
-			local m = Stock.build(id)
-			if m then
-				stock[id] = m
-			end
+		local jobs: { () -> () } = {
+			function()
+				made = s:build("Hall")
+			end,
+			function()
+				pieces.Pigeon, pieces.PigeonHead = Office.pigeon()
+			end,
+		}
+		for name, make in
+			{
+				EasyL = function()
+					return Gates.leaf(false, false)
+				end,
+				EasyR = function()
+					return Gates.leaf(false, true)
+				end,
+				PayL = function()
+					return Gates.leaf(true, false)
+				end,
+				PayR = function()
+					return Gates.leaf(true, true)
+				end,
+				Hatch = function()
+					return Gates.hatch()
+				end,
+				Prop = function()
+					return Front.prop()
+				end,
+				Fire = function()
+					return Nook.fire()
+				end,
+				Kettle = function()
+					return Nook.kettle()
+				end,
+				Bridge = function()
+					return Shop.bridge()
+				end,
+				Trolley = function()
+					return Shop.trolley()
+				end,
+				Hook = function()
+					return Shop.hook()
+				end,
+				Lamp = function()
+					return Shop.lamp()
+				end,
+				Cord = function()
+					return Shop.cord()
+				end,
+				Dot = function()
+					return Shop.dot()
+				end,
+				Bolt = function()
+					return Shop.boltHead()
+				end,
+			} :: { [string]: () -> MeshPart? }
+		do
+			table.insert(jobs, function()
+				pieces[name] = make() :: any
+			end)
 		end
+		for id in Stock.PARTS do
+			table.insert(jobs, function()
+				stock[id] = Stock.build(id) :: any
+			end)
+		end
+		Craft.together(jobs)
 		kept = {
 			parts = made.parts,
 			pieces = pieces,

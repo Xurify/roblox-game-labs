@@ -249,6 +249,24 @@ return function(Lab)
 			shot(string.format("t%03d", math.floor((os.clock() - began) / 20) * 20))
 		end
 	end)
+	-- a kid that is nowhere near its seat for ten seconds is lost: nobody can help it any more
+	task.spawn(function()
+		local off = {}
+		while true do
+			task.wait(1)
+			local s = Ride.now()
+			for id, f in s.figures do
+				local at = f.seat and f.f and f.f.model and f.f.model:GetPivot().Position
+				local free_ = at and not (f.up and f.want ~= "asleep") and not f.arms and not f.out and not f.alien
+				local far = free_ and (at - BusPlan.SEATS[f.seat].at.Position).Magnitude or 0
+				off[id] = far > 6 and (off[id] or 0) + 1 or 0
+				if off[id] == 10 then
+					Lab.log("LOST kid", id, "seat", f.seat, "is at", tostring(at), "want", tostring(f.want))
+					shot("lost-" .. id)
+				end
+			end
+		end
+	end)
 	local seen = {}
 	local RACK = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
 	local function board()
@@ -645,7 +663,9 @@ return function(Lab)
 				end
 			else
 				hold("E", false)
-				path(Vector3.new(0, 0, -14), 2)
+				if path(Vector3.new(0, 0, -14), 2) or math.abs(here().X) < 5 then
+					drive(s)
+				end
 			end
 		elseif s.phase == "over" then
 			free()

@@ -754,13 +754,20 @@ local function everything(d: any)
 	Ride.begun = true
 	-- Loading a landscape can yield. Never let an old snapshot overwrite newer crew or riders.
 	-- Replaying the current road makes a bank of transition mist only for the rejoining friend.
-	if not sameRoad and state.leg > 0 and D.road.jump then
-		call(D.road, "jump", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, state.dist)
-	elseif not sameRoad then
-		call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+	local function lay()
+		if not sameRoad and state.leg > 0 and D.road.jump then
+			call(D.road, "jump", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, state.dist)
+		elseif not sameRoad then
+			call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+		end
+		if state == d.state and plan.legs[math.max(state.leg, 1)] == leg then
+			call(D.road, "setBumps", leg.bumps)
+		end
 	end
-	if state == d.state and plan.legs[math.max(state.leg, 1)] == leg then
-		call(D.road, "setBumps", leg.bumps)
+	if state.phase == "workshop" then
+		task.spawn(lay) -- the gate is shut: nobody waits at the wet windscreen for hills that cannot be seen
+	else
+		lay()
 	end
 end
 
@@ -3015,7 +3022,10 @@ function Ride.start(deps: any)
 	mark("signs")
 	Ride.signs = signs
 	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand
-	task.spawn(function()
+	local later: (() -> ()) -> () = D.later or function(f)
+		task.spawn(f)
+	end
+	later(function()
 		local made = plainCall(D.storm, "new", kit)
 		storm = made
 		if state then
@@ -3024,7 +3034,7 @@ function Ride.start(deps: any)
 			call(made, "caught", if state.phase == "caught" then 1 else 0)
 		end
 	end)
-	task.spawn(function()
+	later(function()
 		local made = plainCall(D.water, "new", kit, D.bus, D.road)
 		water = made
 		if state and plan then

@@ -103,9 +103,9 @@ end
 local function hurry(on: boolean)
 	for _, b in
 		{
-			{ "Places/Kit/Craft", "slice", 0.028, 0.004 },
-			{ "Road/Heaven", "budget", 0.012, 0.003 },
-			{ "Road", "slice", 0.02, 0.004 },
+			{ "Places/Kit/Craft", "slice", 0.014, 0.004 },
+			{ "Road/Heaven", "budget", 0.006, 0.003 },
+			{ "Road", "slice", 0.01, 0.004 },
 		} :: { { any } }
 	do
 		local m: Instance? = script.Parent
@@ -217,8 +217,13 @@ mark("road")
 local bus = Bus.new(world)
 mark("bus")
 reach(0.3)
+-- what nobody sees before the first drive waits here until the title is up
+local later: { () -> () } = {}
 Ride.start({
 	mark = mark,
+	later = function(f: () -> ())
+		table.insert(later, f)
+	end,
 	parent = world,
 	bus = bus,
 	road = road,
@@ -247,8 +252,9 @@ reach(0.75)
 for _, part in { { Folk, "load" }, { Crew, "load" }, { Places, "load" }, { road, "load" } } do
 	local f = part[1][part[2]]
 	if f then
-		task.spawn(function()
-			local ok, why = pcall(f, if part[1] == road then road else nil)
+		table.insert(later, function()
+			-- Folk without a list would carve the old kinds, which no trip uses any more
+			local ok, why = pcall(f, if part[1] == road then road elseif part[1] == Folk then {} else nil)
 			if not ok then
 				warn("load: " .. tostring(why))
 			end
@@ -303,6 +309,9 @@ if Glass then
 end
 title()
 mark("title")
+for _, f in later do
+	task.spawn(f)
+end
 if RunService:IsStudio() then
 	local spent = (require :: any)(script.Parent.Kit.Mesh).spent
 	print(

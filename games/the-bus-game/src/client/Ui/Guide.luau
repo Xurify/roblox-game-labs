@@ -64,7 +64,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			)
 		end
 	elseif state.phase == "trouble" then
-		if state.work and state.work.id == "tree" and not driving then
+		if state.work and state.work.id == "tree" and state.work.done < 1 and not driving then
 			add("job_clear_tree", P.HANDLES[1])
 		end
 		if state.work and state.work.done >= 1 and not state.driver then
