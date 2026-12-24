@@ -4,7 +4,6 @@ return {
 	title = "Thimble Town",
 	play = "Play",
 	keys = { { "W A S D", "Walk" }, { "Space", "Jump" }, { "E", "Use" }, { "Mouse", "Look" } },
-	town = "Things in the town",
 	-- one line at a time, at the bottom
 	take = "Take one thing.",
 	ready = "You are shrinking. Open a way to the little door.",
@@ -36,8 +35,11 @@ return {
 	preps = { drawers = "Drawers", ruler = "Ruler", wagon = "Wagon", points = "Switch", biscuit = "Biscuit" } :: { [string]: string },
 	keep = "Keep one for next time",
 	again = "Again",
+	settings = "Settings",
+	music = "Music",
+	sounds = "Sounds",
+	mouse = "Turning",
+	back = "Back",
 	new = "New on the shelf",
-	far = "%s: %s from the door",
-	brought = "%s brought",
-	lights = "Lights found: %d",
+	far = "%s from the door",
 }

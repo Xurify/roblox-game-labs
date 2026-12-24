@@ -5,6 +5,8 @@ local function load(p)
 end
 local Draw = load("src/client/Ui/Draw.luau")
 local Art = load("src/client/Ui/Art.luau")
+local Glyphs = load("src/client/Ui/Glyphs.luau")
+Art.title = "Thimble Town"
 local out = process.args[1]
 local want = {}
 for i = 2, #process.args do
@@ -14,7 +16,7 @@ local total = 0
 for name in Art.pieces do
 	if next(want) == nil or want[name] then
 		local t = os.clock()
-		local c = Art.paint(Draw, name)
+		local c = Art.paint(Draw, Glyphs, name)
 		local b = Draw.bytes(c)
 		local s = os.clock() - t
 		total += s

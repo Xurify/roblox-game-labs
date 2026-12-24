@@ -16,7 +16,9 @@ Art.hex = {
 	brass = 0xC99A4B,
 	string = 0xE9DCC0,
 }
-local D: any = nil
+Art.title = "" -- set by Paper, printed on the label and in the postmark
+local D: typeof(require(script.Parent.Draw)) = nil :: any -- set by paint
+local G: any = nil
 local C = {} :: { [string]: { number } }
 
 -- ------------------------------------------------------------ small drawings, 100 x 100, one ink and one colour
@@ -187,7 +189,7 @@ end
 
 local function set(draw: any)
 	D = draw
-	for n, h in Art.hex do
+	for n: string, h: number in Art.hex :: { [string]: number } do
 		C[n] = D.hex(h)
 	end
 end
@@ -255,7 +257,7 @@ local function label(): any
 		local n = 0.95 - 0.1 * math.max(0, D.cloud(x, y, 11, 8))
 		local far = math.sqrt((x - 500) ^ 2 + ((y - 520) * 1.25) ^ 2) / 430
 		local warm = math.clamp(1 - far, 0, 1)
-		local lines = if (y + 2 * math.sin(x * 0.012)) % 9 < 9 * warm * 0.8 then 1 else 0
+		local lines = (if (y + 2 * math.sin(x * 0.012)) % 9 < 4 then 1 else 0) * warm ^ 0.7 * 1.5
 		local r, g, b = night[1] * (0.8 + k * 0.4), night[2] * (0.8 + k * 0.4), night[3] * (0.8 + k * 0.3)
 		return r + (0.86 - r) * lines * 0.42, g + (0.46 - g) * lines * 0.42, b + (0.24 - b) * lines * 0.42, n
 	end, 1.2)
@@ -290,7 +292,12 @@ local function label(): any
 		{ { 90, 455, 74 }, { 205, 470, 60 }, { 345, 440, 66 }, { 640, 452, 72 }, { 770, 430, 70 }, { 892, 462, 80 } }
 	do
 		local x, y, s = r[1], r[2], r[3]
-		solid({ x - s * 0.6, 600, x - s * 0.6, y, x, y - s * 0.7, x + s * 0.6, y, x + s * 0.6, 600 }, D.mix(night, C.teal, 0.45), { x - s, y - s, x + s, 600 }, i)
+		solid(
+			{ x - s * 0.6, 600, x - s * 0.6, y, x, y - s * 0.7, x + s * 0.6, y, x + s * 0.6, 600 },
+			D.mix(night, C.teal, 0.45),
+			{ x - s, y - s, x + s, 600 },
+			i
+		)
 		glow(c, x, y + 12, 26, gold, 0.6)
 		D.fill(c, D.rect(x - 7, y + 4, x + 7, y + 22, 1), D.ink(gold, i), 1.2, { x - 12, y, x + 12, y + 26 })
 	end
@@ -334,7 +341,26 @@ local function label(): any
 	do
 		local x, y = 498, 534
 		local b = { x - 130, 280, x + 130, 560 }
-		local body = D.curve({ x - 98, y, x - 92, y - 70, x - 80, y - 160, x - 58, y - 206, x, y - 224, x + 58, y - 206, x + 80, y - 160, x + 92, y - 70, x + 98, y }, 6)
+		local body = D.curve({
+			x - 98,
+			y,
+			x - 92,
+			y - 70,
+			x - 80,
+			y - 160,
+			x - 58,
+			y - 206,
+			x,
+			y - 224,
+			x + 58,
+			y - 206,
+			x + 80,
+			y - 160,
+			x + 92,
+			y - 70,
+			x + 98,
+			y,
+		}, 6)
 		local s = D.poly(body)
 		D.fill(c, D.shift(s, 2.5, 2), function(px, py)
 			local k = (px - x) / 100
@@ -402,7 +428,29 @@ local function label(): any
 			glow(c, x, y, 34, col, 0.6)
 			local b = { x - 12, y - 14, x + 12, y + 16 }
 			D.fill(c, D.oval(x, y + 2, 7, 10), D.ink(col, i), 1.2, b)
-			D.fill(c, D.any(D.ring(D.oval(x, y + 2, 7, 10), 2.4), D.rect(x - 4, y - 12, x + 4, y - 7)), D.ink(ink, i), 1.2, b)
+			D.fill(
+				c,
+				D.any(D.ring(D.oval(x, y + 2, 7, 10), 2.4), D.rect(x - 4, y - 12, x + 4, y - 7)),
+				D.ink(ink, i),
+				1.2,
+				b
+			)
+		end
+	end
+	-- the name of the game, a little crooked and not quite in register, as from a small press
+	do
+		local size = math.min(168, 168 * 652 / D.long(G, Art.title, 168))
+		local x = 424 - D.long(G, Art.title, size) / 2
+		local function spot(i: number, along: number): (number, number, number)
+			local u = (along + x - 424) / 326
+			return x + along, 196 + 10 * u * u + (i % 3 - 1) * 1.6, u * 0.055 + (i % 2 - 0.5) * 0.02
+		end
+		for pass = 1, 3 do
+			D.write(G, Art.title, size, spot, function(s: any, box: any, i: number)
+				local off = if pass == 1 then 7 elseif pass == 2 then 5 else 0
+				local tint = D.ink(if pass == 1 then ink elseif pass == 2 then red else C.cotton, i + pass, 0.97)
+				D.fill(c, D.shift(if pass == 1 then D.grow(s, 4) else s, off, off), tint, 1.2, box)
+			end)
 		end
 	end
 	-- worn at the corners and along the folds
@@ -496,7 +544,9 @@ Art.pieces = {
 		local s = D.rect(6, -40, w - 14, h + 40)
 		local col = D.hex(0xF0CF73)
 		D.fill(c, s, function(x, y)
-			local k = 1 + 0.05 * D.cloud(x, 0, 24, 5) + 0.02 * (D.speck(x, y, 3) - 0.5)
+			local k = 1
+				+ 0.05 * D.cloud(x, 0, 24, 5)
+				+ 0.02 * (D.speck(x, y, 3) - 0.5)
 				+ 0.05 * math.sin((x - 6) / (w - 20) * pi)
 				- 0.03 * math.sin(y / 128 * pi * 2)
 			return col[1] * k, col[2] * k, col[3] * k, 1
@@ -523,19 +573,19 @@ Art.pieces = {
 		D.shadow(c, s, 4, 7, 6, 0.45)
 		return c
 	end,
-	-- a pin with a glass head
+	-- a pin with a glass head, the point to the right
 	pin = function()
 		local w, h = 176, 60
 		local c = D.new(w, h)
-		D.fill(c, D.shift(D.line({ 14, 24, 150, 24 }, 4), 3, 9), D.flat({ 0.1, 0.04, 0.03 }, 0.4), 6)
-		D.fill(c, D.poly({ 6, 25, 40, 22, 150, 22, 150, 27, 40, 27 }), function(_, y)
+		D.fill(c, D.shift(D.line({ 26, 24, 158, 24 }, 4), 3, 9), D.flat({ 0.1, 0.04, 0.03 }, 0.4), 6)
+		D.fill(c, D.poly({ 168, 25, 134, 22, 26, 22, 26, 27, 134, 27 }), function(_, y)
 			local k = if y < 24.5 then 0.95 else 0.6
 			return k, k, k * 1.02, 1
 		end, 1)
-		local head = D.circle(150, 24, 17)
+		local head = D.circle(24, 24, 17)
 		D.fill(c, D.shift(head, 4, 9), D.flat({ 0.1, 0.04, 0.03 }, 0.45), 9)
 		D.fill(c, head, function(x, y)
-			local dx, dy = (x - 150) / 17, (y - 24) / 17
+			local dx, dy = (x - 24) / 17, (y - 24) / 17
 			local k = 0.62 - 0.35 * (dx * 0.5 + dy * 0.8) + 0.25 * math.max(0, dx * 0.6 + dy * 0.7) ^ 2
 			local shine = math.exp(-((dx + 0.38) ^ 2 + (dy + 0.42) ^ 2) * 16)
 			return math.min(1, C.red[1] * k * 1.55 + shine), C.red[2] * k * 1.5 + shine, C.red[3] * k * 1.5 + shine, 1
@@ -658,7 +708,26 @@ Art.pieces = {
 				return s(x, y) + math.max(0, D.cloud(x, y, 30, 6)) * 2.6
 			end
 		end
-		D.fill(c, worn(D.any(D.ring(D.circle(m, m, 120), 6), D.ring(D.circle(m, m, 74), 3.5))), D.ink(ink, 5, 0.85), 1.4)
+		D.fill(
+			c,
+			worn(D.any(D.ring(D.circle(m, m, 120), 6), D.ring(D.circle(m, m, 74), 3.5))),
+			D.ink(ink, 5, 0.85),
+			1.4
+		)
+		-- the name goes round between the rings
+		local size = 40
+		local long = D.long(G, Art.title, size) * 1.12
+		D.write(G, Art.title, size, function(_, along: number): (number, number, number)
+			local a = (along * 1.12 - long / 2) / 84
+			return m + math.sin(a) * 84, m - math.cos(a) * 84, a
+		end, function(s: any, box: any)
+			D.fill(c, worn(s), D.ink(ink, 5, 0.9), 1.2, box)
+		end)
+		for i = -2, 2 do -- and stars below
+			local a = pi + i * 0.3
+			local x, y = m + math.sin(a) * 97, m - math.cos(a) * 97
+			D.fill(c, D.circle(x, y, 4), D.ink(ink, i, 0.8), 1.2, { x - 6, y - 6, x + 6, y + 6 })
+		end
 		return c
 	end,
 	-- the paper of a sewing pattern: pause and settings. 720 x 620
@@ -683,7 +752,8 @@ Art.pieces = {
 				local l = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
 				for j = 0, l // (len * 1.7) do
 					local u, v = j * len * 1.7 / l, math.min(1, (j * len * 1.7 + len) / l)
-					local x0, y0, x1, y1 = ax + (bx - ax) * u, ay + (by - ay) * u, ax + (bx - ax) * v, ay + (by - ay) * v
+					local x0, y0, x1, y1 =
+						ax + (bx - ax) * u, ay + (by - ay) * u, ax + (bx - ax) * v, ay + (by - ay) * v
 					D.fill(c, D.line({ x0, y0, x1, y1 }, wide_), D.ink(col, j, 0.7), 1.2, {
 						math.min(x0, x1) - 4,
 						math.min(y0, y1) - 4,
@@ -765,7 +835,8 @@ Art.pieces.i_cat = function()
 	return c
 end
 
-function Art.paint(draw: any, name: string): any
+function Art.paint(draw: any, glyphs: any, name: string): any
+	G = glyphs
 	set(draw)
 	return Art.pieces[name]()
 end

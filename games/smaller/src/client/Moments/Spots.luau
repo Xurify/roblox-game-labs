@@ -1,0 +1,79 @@
+--!strict
+-- Every place the rides go through, in one file: when the town or the room is built differently, only change this.
+-- A key is { second, where the camera is, what it looks at, field of view }.
+local v3 = Vector3.new
+local Spots = {}
+-- the matchbox of the title lies here, its label towards the gate. Through its tray you see the town
+Spots.Title = CFrame.lookAt(v3(486, 6.8, 150), v3(440, 6.6, 150)) * CFrame.Angles(0, math.pi, 0)
+Spots.Gate = v3(480, 0, 150)
+Spots.Town = v3(524, 4.5, 150)
+Spots.Wide = 32
+Spots.Nearest = 476 -- the camera never stands nearer to the gate than this
+-- title to playing: into the box, once round in the town, out through the little door, along the floor, and up
+Spots.Into = {
+	{ 0.8, v3(484.5, 6.6, 150), v3(520, 5.6, 150), 54 },
+	{ 1.5, v3(492, 5.4, 148.5), v3(516, 4.6, 156), 62 },
+	{ 2.1, v3(496.5, 4.4, 150), v3(503, 4, 166), 66 },
+	{ 2.7, v3(493, 3.5, 151.6), v3(478, 3.2, 159), 66 },
+	{ 3.2, v3(483, 2.4, 150.4), v3(462, 1.8, 150), 68 },
+	{ 3.7, v3(464, 1.5, 150), v3(440, 1.6, 149), 72 },
+	{ 4.15, v3(438, 2.2, 145), v3(404, 3, 126), 74 },
+	{ 4.75, v3(384, 4, 108), v3(330, 3.6, 78), 74 },
+	{ 5.35, v3(306, 3.4, 74), v3(250, 3.1, 70), 74 },
+	{ 5.85, v3(246, 3.1, 70), v3(196, 4.2, 73), 74 },
+	{ 6.4, v3(186, 5, 74.5), v3(128, 10, 80), 72 },
+	{ 7.0, v3(134, 12, 78), v3(72, 26, 90), 70 },
+	{ 7.7, v3(114, 34, 78), v3(60, 34, 97), 70 },
+	{ 8.4, v3(112, 50, 78), v3(58, 34, 98), 70 },
+} :: { { any } }
+-- Again: one movement backwards, until the whole room is in the picture and you stand there big
+Spots.Back = {
+	{ 0.8, v3(489, 4.4, 150), v3(520, 4, 150), 62 },
+	{ 1.3, v3(474, 1.8, 150), v3(500, 2.4, 150), 68 },
+	{ 1.65, v3(458, 1.5, 150), v3(480, 1.7, 150), 72 },
+	{ 2.1, v3(432, 2.4, 143), v3(456, 1.7, 150), 74 },
+	{ 2.7, v3(372, 4, 104), v3(420, 2.6, 136), 74 },
+	{ 3.2, v3(306, 3.4, 74), v3(362, 3.4, 100), 74 },
+	{ 3.6, v3(248, 3.1, 70), v3(300, 3.2, 74), 74 },
+	{ 4.1, v3(190, 4.6, 74), v3(246, 3.8, 71), 74 },
+	{ 4.7, v3(134, 11, 78), v3(200, 5, 78), 72 },
+	{ 5.4, v3(82, 34, 72), v3(150, 12, 92), 72 },
+	{ 6.1, v3(52, 50, 50), v3(80, 32, 96), 72 },
+	{ 6.8, v3(84, 53, 46), v3(62, 36, 97), 71 },
+	{ 7.5, v3(112, 51, 76), v3(58, 34, 98), 70 },
+} :: { { any } }
+-- the little door: splinters, dark, then the lights
+Spots.Through = {
+	{ 0.7, v3(455, 1.7, 150), v3(470, 1.6, 150), 74 },
+	{ 1.5, v3(466, 1.6, 150), v3(486, 2.2, 150), 72 },
+	{ 2.4, v3(475, 3.4, 150), v3(500, 4.6, 150), 66 },
+	{ 3.4, v3(480, 8, 150), v3(520, 6.5, 150), 60 },
+	{ 5.2, v3(486, 13, 150), v3(520, 6, 150), 58 },
+} :: { { any } }
+-- the door has closed and you are somewhere in the house: up, along the way home, and in
+function Spots.late(from: Vector3): { { any } }
+	local keys: { { any } } = {}
+	local t = 0
+	local at = from
+	local function to(p: Vector3, f: Vector3)
+		t += math.clamp((p - at).Magnitude / 150, 0.55, 1.4)
+		at = p
+		table.insert(keys, { t, p, f, 72 })
+	end
+	if from.X < 236 then
+		to(v3(math.min(from.X + 20, 190), math.max(from.Y, 24), from.Z + (73 - from.Z) * 0.6), v3(230, 6, 72))
+		to(v3(210, 4.4, 72), v3(250, 3.1, 70))
+		to(v3(250, 3.1, 70), v3(310, 3.4, 76))
+	end
+	if from.X < 380 then
+		to(v3(math.max(330, from.X + 20), 5, 90), v3(420, 2, 140))
+	end
+	if from.X < 436 then
+		to(v3(438, 2.2, 146.5), v3(462, 1.6, 150))
+	end
+	for _, k in Spots.Through do
+		table.insert(keys, { t + k[1] + 0.2, k[2], k[3], k[4] })
+	end
+	return keys
+end
+return Spots

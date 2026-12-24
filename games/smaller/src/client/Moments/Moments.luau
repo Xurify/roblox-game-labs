@@ -1,0 +1,493 @@
+--!strict
+-- Every change from one state to another: loading to title, title to playing, taking, shrinking, caught, the little door,
+-- the end, and Again. One camera that never jumps: each ride takes over from where the camera is and how fast it goes.
+-- Main calls:
+--   Moments.setup({ root, home, village, hud, sound })    Moments.lit()  painted, strike the match
+--   Moments.play(done)  into the evening, from the title or backwards out of the town. done() when nobody sees the town
+--   Moments.arrive(what, k, from, scale, body, chime)   Moments.late()   Moments.result(r)
+--   Moments.take(at)  Moments.caught()  Moments.hurry()  any key
+--   Moments.step(dt, h, body, hands)   once a frame, after Eye
+--   Moments.after()  once a frame, after the town has moved
+--   Moments.busy()  the player does not steer now     Moments.flap()  hold the cat flap open     Moments.focus()
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+
+local Client = script.Parent.Parent
+local Look = require(Client.Look)
+local Things = require(Client.Things)
+local TownLook = require(Client.TownLook)
+local Paper = require(Client.Ui.Paper)
+local Spring = require(Client.Ui.Spring)
+local Box = require(script.Parent.Box)
+local Hoist = require(script.Parent.Hoist)
+local Lamps = require(script.Parent.Lamps)
+local Paw = require(script.Parent.Paw)
+local Rail = require(script.Parent.Rail)
+local Spots = require(script.Parent.Spots)
+local Swell = require(script.Parent.Swell)
+
+local Moments = {}
+local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
+type Ctx = {
+	root: Instance,
+	home: any,
+	village: any,
+	hud: any,
+	sound: (string, any?) -> (),
+}
+local C: Ctx
+local now = "title" -- title, intro, play, arrive, over
+local rail: Rail.Rail? = nil
+local lastAt, speed = Vector3.zero, Vector3.zero
+local hasLast = false
+local clock = 0
+local match: { root: BasePart, light: PointLight, flame: ImageLabel, board: BillboardGui, parts: { BasePart }, at: { CFrame } }
+local titleBox: Box.Box
+local endBox: Box.Box
+local paw: any
+local swell: any
+local mood: ColorCorrectionEffect
+local dim = Spring.new(0, 0.9, 1)
+local breath = Spring.new(0, 0.62, 0.62) -- after taking the thing
+local glowAt: BasePart
+local glowLight: PointLight
+local lampsNow: Lamps.Lamps? = nil
+local lampsAt = 0
+local hoist: any = nil
+local hero = 0
+local heroFrom = Vector3.zero
+local newest: Vector3? = nil
+local handsNow: CFrame? = nil
+local over = false
+local boxIn = Spring.new(0, 0.95, 0.8)
+local boxAt = math.huge
+local pending: (() -> ())? = nil
+local spotClock = 0
+local late_ = 0 -- seconds the hoist still has to move in this frame
+
+local function soft(u: number): number
+	u = math.clamp(u, 0, 1)
+	return u * u * u * (u * (u * 6 - 15) + 10)
+end
+local function camera(): Camera
+	return Workspace.CurrentCamera
+end
+
+local function makeMatch()
+	local m = Instance.new("Folder")
+	m.Name = "Match"
+	m.Parent = C.root
+	local parts, at = {}, {}
+	local function add(size: Vector3, c: CFrame, colour: Color3, shape: string): BasePart
+		local p = Look.part(m, shape, size, cf(), colour, Enum.Material.Wood)
+		p.CastShadow = false
+		table.insert(parts, p)
+		table.insert(at, c)
+		return p
+	end
+	add(v3(0.05, 0.95, 0.05), cf(0, -0.5, 0), Color3.fromRGB(236, 208, 158), "box")
+	add(v3(0.05, 0.16, 0.05), cf(0, -0.08, 0), Color3.fromRGB(70, 44, 34), "box")
+	local head = add(v3(0.095, 0.14, 0.095), cf(0, 0.02, 0), Color3.fromRGB(120, 40, 32), "egg")
+	local light = Look.light(head, Color3.fromRGB(255, 184, 104), 0, 9, true)
+	local board = Instance.new("BillboardGui")
+	board.Size = UDim2.fromScale(0.5, 0.78)
+	board.StudsOffset = v3(0, 0.2, 0.05)
+	board.LightInfluence = 0
+	board.Brightness = 1.6
+	board.Adornee = head
+	board.ResetOnSpawn = false
+	board.Parent = head
+	local flame = Paper.image(
+		board,
+		"flame",
+		{ Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.85), Position = UDim2.fromScale(0.5, 0.85) }
+	)
+	match = { root = head, light = light, flame = flame, board = board, parts = parts, at = at }
+end
+
+function Moments.setup(ctx: Ctx)
+	C = ctx
+	makeMatch()
+	titleBox = Box.new(ctx.root, true)
+	endBox = Box.new(nil, false)
+	paw = Paw.new(ctx.root)
+	swell = Swell.new(ctx.root, ctx.sound, function()
+		ctx.hud.tug()
+	end)
+	mood = Instance.new("ColorCorrectionEffect")
+	mood.Name = "Mood"
+	mood.Parent = Lighting
+	glowAt = Look.part(ctx.root, "ball", v3(0.2, 0.2, 0.2), cf(), Color3.new(1, 1, 1), nil, 1)
+	glowLight = Look.light(glowAt, Color3.fromRGB(255, 196, 112), 0, 60)
+end
+
+-- ------------------------------------------------------------ the title
+local struck = math.huge -- clock when the match was struck
+local TITLE = Spots.Title
+local FOV = 50
+local function titlePlace(open: number): (CFrame, number)
+	local aspect = camera().ViewportSize.X / math.max(1, camera().ViewportSize.Y)
+	local t = math.tan(math.rad(FOV / 2))
+	-- closed: the label fills most of the height. open: both halves fit beside each other
+	local near = math.max(Box.H / 2 / t / 0.66, Box.W / 2 / (t * aspect) / 0.8)
+	local both = math.max(Box.H / 2 / t / 0.6, Box.W * 1.99 / 2 / (t * aspect) / 0.86)
+	local d = near + (both - near) * open + Box.D / 2
+	return TITLE * cf(-Box.W * 0.482 * open, -0.12 * d * 0.32, d), d
+end
+function Moments.lit()
+	struck = clock + 0.25
+	C.sound("strike")
+end
+-- where the match lies in the dark while everything is still being painted: the loading picture shows it there too
+local MATCH = cf(1.15, -0.86, -3.1) * ang(0, 0, -0.62)
+
+local function titleStep(dt: number)
+	local t = clock - struck
+	local open = 0
+	if t > 1.7 then
+		local u = math.clamp((t - 1.7) / 1.7, 0, 1)
+		open = soft(u)
+		if t - dt <= 1.7 then
+			C.sound("slide")
+		end
+	end
+	local at, _ = titlePlace(open)
+	local sway = cf(math.sin(clock * 0.5) * 0.035, math.sin(clock * 0.37) * 0.025, 0)
+		* ang(math.sin(clock * 0.41) * 0.004, math.sin(clock * 0.33) * 0.007, 0)
+	local cam = camera()
+	cam.CFrame = at * sway
+	cam.FieldOfView = FOV
+	titleBox:place(TITLE, open)
+	titleBox.light.Brightness = 1.4 * open
+	-- the match: struck along the box, then it burns beside it
+	local strike = math.clamp((t + 0.25) / 0.3, 0, 1)
+	local stroke = math.sin(strike * math.pi) * 0.42
+	local base = cam.CFrame * cf(-0.22 * open, 0.02 * open, -0.6 * open) * MATCH * cf(-stroke * 0.6, stroke * 0.5, 0)
+	for i, p in match.parts do
+		p.CFrame = base * match.at[i]
+	end
+	local burn = if t < 0 then 0 else 1 - math.exp(-t * 7) + 1.1 * math.exp(-((t - 0.16) ^ 2) * 60)
+	local flick = 1 + 0.07 * math.sin(clock * 19) + 0.05 * math.sin(clock * 31 + 1)
+	match.light.Brightness = 2.3 * burn * flick
+	match.board.Enabled = t > 0
+	match.board.Size = UDim2.fromScale(0.5 * burn, 0.78 * burn * flick)
+	match.flame.Rotation = 3 * math.sin(clock * 6)
+	C.hud.knot = (titleBox:sleeve() * cf(Box.W * 0.36, -Box.H / 2, -0.1)).Position
+	if t > 2.7 and t - dt <= 2.7 or t > 2.7 and not C.hud.titled then
+		C.hud.titled = true
+		C.hud.title(true)
+	end
+	C.hud.cover(if t < 0 then 0 else t / 0.3)
+end
+
+-- ------------------------------------------------------------ rides
+local function ride(keys: { Rail.Key }, blend: number?)
+	local cam = camera()
+	rail = Rail.new(keys, cam.CFrame, speed, cam.FieldOfView, blend)
+	hasLast = true
+end
+
+function Moments.play(done: (() -> ())?)
+	local back = over or now == "over" or now == "arrive"
+	pending = done
+	if back then
+		ride(Spots.Back, 2.2)
+		C.sound("rush", { pitch = 0.8 })
+	else
+		ride(Spots.Into, 2.4)
+		C.sound("rush")
+		if pending then
+			pending()
+			pending = nil
+		end
+	end
+	now = "intro"
+	over = false
+	boxIn.goal = 0
+	dim.goal = 0
+	swell.reset()
+	if hoist then
+		hoist.clear()
+		hoist = nil
+	end
+	if lampsNow then
+		lampsNow:free()
+		lampsNow = nil
+	end
+end
+
+local function townSpot(): (CFrame, number)
+	local wide = Spots.Wide
+	local mid = Spots.Town
+	local a = math.pi + math.sin(spotClock * 0.09) * 0.25
+	local n = newest
+	if n then
+		wide = 34
+		a = math.pi - math.asin(math.clamp((mid.Z - n.Z) * 0.6, -12, 12) / wide) + math.sin(spotClock * 0.09) * 0.2
+		mid = v3(n.X, 6, n.Z)
+	end
+	local at = mid + v3(math.cos(a) * wide, wide * 0.3 + math.sin(spotClock * 0.13), math.sin(a) * wide)
+	at = v3(math.max(at.X, Spots.Nearest), at.Y, at.Z)
+	return CFrame.lookAt(at, mid) * ang(0, -0.27, 0), 58
+end
+
+local function dark()
+	local v = C.village
+	local l = Lamps.new(v.folder, Spots.Gate)
+	l.rang = function(n: number)
+		C.sound("bulb", { pitch = 0.75 + n * 0.09, vol = 0.8 })
+	end
+	l:set(0)
+	lampsNow = l
+	lampsAt = 0
+end
+
+function Moments.arrive(what: string?, k: number, from: CFrame, scale: number, body: any, chime: () -> ())
+	now = "arrive"
+	clock = 0
+	hero = 0
+	heroFrom = v3(body.x, body.y, body.z)
+	newest = if what then TownLook.place(what, k) else nil
+	spotClock = 0
+	dark()
+	dim.x, dim.goal = math.max(dim.x, 0), 1
+	C.sound("creak")
+	handsNow = from
+	boxAt = math.huge
+	if what then
+		C.village:bring(what, k, from, scale, chime)
+	end
+	ride(Spots.Through, 1.9)
+end
+function Moments.late()
+	now = "arrive"
+	clock = 0
+	hero = 0
+	heroFrom = Spots.Gate
+	newest = nil
+	spotClock = 0
+	dark()
+	boxAt = math.huge
+	ride(Spots.late(camera().CFrame.Position), 1.9)
+end
+local result: any = nil
+-- the server has counted. The box comes when the town has had its moment
+function Moments.result(r: any)
+	result = r
+end
+
+function Moments.take(at: Vector3)
+	breath.v += 13
+	glowAt.Position = at
+	glowLight.Brightness = 3.4
+	C.sound("breath")
+end
+function Moments.caught()
+	paw.play()
+end
+function Moments.hurry()
+	local r = rail
+	if r and (now == "intro" or now == "arrive") then
+		r:hurry()
+	end
+end
+function Moments.busy(): boolean
+	return now == "intro" and rail ~= nil and rail.long - rail.t > 0.5
+end
+function Moments.flap(): boolean
+	local x = camera().CFrame.Position.X
+	return rail ~= nil and x > 196 and x < 292
+end
+function Moments.focus(): Vector3?
+	return if rail or now == "over" or now == "arrive" or now == "title" then camera().CFrame.Position else nil
+end
+-- where you walk while the town looks on
+function Moments.hero(): (Vector3?, number, number)
+	if now ~= "arrive" and now ~= "over" then
+		return nil, 0, 0
+	end
+	local n = newest or Spots.Town
+	local a = Spots.Gate + v3(6, 0, 0)
+	local b = n + v3(-9.5, 0, -5)
+	local l0, l1 = (a - heroFrom).Magnitude, (b - a).Magnitude
+	local d = math.clamp(hero, 0, l0 + l1)
+	local p = if d < l0 then heroFrom:Lerp(a, d / math.max(l0, 0.01)) else a:Lerp(b, (d - l0) / math.max(l1, 0.01))
+	local way = if d < l0 then a - heroFrom else b - a
+	local left = l0 + l1 - d
+	if left < 0.05 then
+		way = v3(n.X - b.X, 0, n.Z - b.Z)
+	end
+	return v3(p.X, 0, p.Z), math.atan2(-way.X, -way.Z), if left < 0.05 then 0 else math.min(8.5, left * 3)
+end
+function Moments.over(): boolean
+	return over
+end
+
+-- ------------------------------------------------------------ every frame
+local function arriveStep(dt: number)
+	clock += dt * (if rail then rail.rate else 1)
+	local d = dt * (if rail then rail.rate else 1)
+	local _, _, v = Moments.hero()
+	hero += v * d
+	local l = lampsNow
+	if l and clock > 1.25 then
+		lampsAt = math.min(1, lampsAt + d / 1.9)
+		l:set(lampsAt)
+		dim.goal = 0
+		if lampsAt >= 1 then
+			l:free()
+			lampsNow = nil
+			C.village:welcome(true)
+			C.sound("folk", { pitch = 1.2, vol = 1.2 })
+		end
+	end
+	if C.village.flying and newest and not hoist then
+		if clock > 3.3 then
+			local f = C.village.flying
+			hoist = Hoist.new(C.root, C.village, f.model.Name, newest :: Vector3, C.sound)
+		else
+			C.village.flying.t = 0
+		end
+	end
+	local due = if newest then hoist ~= nil and hoist.done else clock > 4.4
+	if due and result and boxAt == math.huge then
+		boxAt = spotClock
+		over = true
+		now = "over"
+		local what = C.hud.shown(result)
+		local m: Model? = nil
+		if what then
+			m = Things.make(what, nil :: any)
+			endBox:fill(m, Things.tall[what])
+		else
+			endBox:fill(nil, 1)
+		end
+		endBox.model.Parent = C.root
+		boxIn.x, boxIn.v, boxIn.goal = 0, 0, 1
+		C.sound("paper", { pitch = 0.8 })
+		C.hud.over(result)
+		result = nil
+	end
+end
+
+local function boxStep(dt: number)
+	local x = boxIn:step(dt)
+	if boxIn.goal == 0 and x < 0.01 then
+		if endBox.model.Parent then
+			endBox.model.Parent = nil
+		end
+		return
+	end
+	local cam = camera()
+	local t = spotClock - boxAt
+	local u, w = C.hud.boxAt()
+	local view = cam.ViewportSize
+	local tan = math.tan(math.rad(cam.FieldOfView / 2))
+	local z = 5.2
+	local high = 2 * tan * z
+	local wide = high * view.X / view.Y
+	-- open it is almost twice as long: smaller on a narrow screen
+	local s = math.min(high * 0.43 / Box.H, wide * 0.31 / Box.W)
+	z /= s
+	high, wide = high / s, wide / s
+	local open = soft((t - 0.75) / 0.8)
+	if t > 0.75 and t - dt <= 0.75 then
+		C.sound("slide")
+	end
+	local at = cam.CFrame
+		* cf((u - 0.5) * wide + Box.W * 0.42 * open - 0.2, (0.5 - w) * high - (1 - x) * high * 1.05, -z)
+		* ang(-0.1 + (1 - x) * 0.7, -0.16, -0.035 + (1 - x) * 0.3 + math.sin(clock * 0.7) * 0.006)
+	endBox.way = 1
+	endBox:place(at, open, math.sin(spotClock * 0.6) * 0.45 + 0.25)
+	endBox.light.Brightness = 0.9 * open
+end
+
+function Moments.step(dt: number, h: number, body: any, hands: CFrame?)
+	local cam = camera()
+	if now ~= "arrive" then
+		clock += dt
+	end
+	spotClock += dt
+	if now == "title" and not rail then
+		titleStep(dt)
+	elseif now == "arrive" or now == "over" then
+		handsNow = hands or handsNow
+		if now == "arrive" then
+			arriveStep(dt)
+		end
+		local spot, wide = townSpot()
+		local r = rail
+		if r then
+			local at, fov = r:step(dt, spot, wide)
+			cam.CFrame, cam.FieldOfView = at, fov
+			if r.done then
+				rail = nil
+			end
+		else
+			cam.CFrame, cam.FieldOfView = spot, wide
+		end
+		late_ = dt * (if rail then (rail :: Rail.Rail).rate else 1)
+	else
+		-- in the evening: Eye has put the camera already, the rides end in it
+		local back, wide = 0, 0
+		if not rail then
+			back, wide = swell.step(dt, h, v3(body.x, body.y, body.z), body.y < 0.7 and body.ground, false)
+		end
+		local b = breath:step(dt)
+		local eye, fov = cam.CFrame * cf(0, 0, back + b * h * 0.05), cam.FieldOfView + wide + b * 5
+		local r = rail
+		if r then
+			local at, f = r:step(dt, eye, fov)
+			cam.CFrame, cam.FieldOfView = at, f
+			local x = at.Position.X
+			if x < Spots.Gate.X - 22 then
+				if pending then
+					pending()
+					pending = nil
+				end
+			end
+			if titleBox.model.Parent and at:PointToObjectSpace(TITLE.Position).Z > 0.6 then
+				titleBox.model.Parent = nil
+				for _, p in match.parts do
+					p.Parent = nil
+				end
+			end
+			if r.done then
+				rail = nil
+				now = "play"
+			end
+		else
+			cam.CFrame, cam.FieldOfView = eye, fov
+		end
+	end
+	boxStep(dt)
+	paw.step(dt, cam.CFrame, cam.FieldOfView)
+	if glowLight.Brightness > 0.01 then
+		glowLight.Brightness *= math.exp(-1.7 * dt)
+	end
+	local k = dim:step(dt)
+	mood.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(120, 108, 128), k)
+	mood.Brightness = -0.05 * k
+	-- place and speed, for whoever takes over next
+	if hasLast and dt > 0 then
+		speed = speed:Lerp((cam.CFrame.Position - lastAt) / dt, 0.5)
+	end
+	lastAt, hasLast = cam.CFrame.Position, true
+	cam.Focus = cf((cam.CFrame * cf(0, 0, -10)).Position)
+end
+-- after the town has moved: what hangs on the threads is moved by us
+function Moments.after()
+	if hoist and handsNow and late_ > 0 then
+		hoist.step(late_, handsNow :: CFrame)
+	end
+	late_ = 0
+end
+-- true while the camera flies
+function Moments.flies(): boolean
+	return rail ~= nil
+end
+function Moments.where(): string
+	return now
+end
+
+return Moments

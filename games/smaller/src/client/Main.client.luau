@@ -26,7 +26,11 @@ local Controls = require(script.Parent.Controls)
 local Eye = require(script.Parent.Eye)
 local Figure = require(script.Parent.Figure)
 local House = require(script.Parent.House)
-local Hud = require(script.Parent.Hud)
+local Hud = require(script.Parent.Ui.Hud)
+local Live = require(script.Parent.Ui.Live)
+local Moments = require(script.Parent.Moments.Moments)
+local Paper = require(script.Parent.Ui.Paper)
+local Settings = require(script.Parent.Ui.Settings)
 local Smooth = require(script.Parent.Smooth)
 local Sound = require(script.Parent.Sound)
 local Tester = require(script.Parent.Tester)
@@ -44,7 +48,9 @@ local State = ReplicatedStorage:WaitForChild("State", 20) :: UnreliableRemoteEve
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local me = Players.LocalPlayer.UserId
-for _, g in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health, Enum.CoreGuiType.EmotesMenu } do
+for _, g in
+	{ Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health, Enum.CoreGuiType.EmotesMenu, Enum.CoreGuiType.PlayerList }
+do
 	pcall(function()
 		StarterGui:SetCoreGuiEnabled(g, false)
 	end)
@@ -89,9 +95,6 @@ local fresh = false
 local clockTo: number? = nil -- where the server's clock was when we heard of it last
 local ready = false
 local hinted: { [string]: boolean } = {}
-local lastResult: Contract.Result? = nil
-local resultAt = math.huge
-local newest: Vector3? = nil -- where the thing of this evening stands in the town
 
 -- only in the first three evenings
 local TEACH = { ready = true, early = true, go = true, cat = true, ride = true, big = true, off = true, wool = true }
@@ -154,7 +157,6 @@ local function begin(h: Contract.Hello)
 		end
 		return
 	end
-	newest = nil
 	local shelf = {}
 	for _, it in h.items do
 		shelf[it.uid] = it.what
@@ -204,8 +206,11 @@ local function begin(h: Contract.Hello)
 	end
 	dress(r)
 	round, town = r, h.town
-	village:welcome(false)
-	village:show(town)
+	-- the town goes back to its evening as soon as the camera has left it
+	Moments.play(function()
+		village:welcome(false)
+		village:show(town)
+	end)
 	catPath = Smooth.new({ 4 })
 	snapTrain, clockTo = nil, nil
 	table.clear(hinted)
@@ -217,14 +222,11 @@ local function begin(h: Contract.Hello)
 	end
 	facing, Eye.yaw, Eye.pitch = Room.Spawn.yaw, Room.Spawn.yaw, -0.12
 	Eye.jump()
-	state, lastResult, resultAt = "play", nil, math.huge
+	state = "play"
 	Hud.over(nil)
 	Hud.title(false)
-	Hud.playing(true)
-	Hud.blink(1, 0.7)
-	Controls.play(not Tester.open)
+	Controls.play(not Tester.open and not Settings.isOpen)
 	Sound.music("big")
-	Hud.line(Words.take, 9999)
 	Watch.state = "play"
 	Watch.beat("round", h.kept)
 end
@@ -239,6 +241,10 @@ local function where(id: number?): Vector3
 	return if id == me then v3(body.x, body.y, body.z) elseif p then v3(p.x, p.y, p.z) else catAt
 end
 
+local function look(): Vector3
+	return v3(-math.sin(Eye.yaw), 0, -math.cos(Eye.yaw))
+end
+
 -- what the server tells, one after the other
 local ON: { [string]: (Round.Round, any) -> () } = {
 	take = function(r, e)
@@ -251,6 +257,7 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 			Sound.play("take", { at = where(e.id) })
 			if e.id == me then
 				Watch.beat("take", it.what)
+				Moments.take(v3(body.x, body.y + body.h * 0.62, body.z) + look() * body.h * 0.4)
 				Hud.line(nil)
 				if r.gone then
 					hint("gone", Words.gone[r.gone], 6)
@@ -308,6 +315,7 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 			Watch.beat("prep", e.prep)
 			Eye.shake = 0.5
 		end
+		Hud.tied(e.prep)
 	end,
 	pet = function()
 		Sound.play("cat", { at = catAt })
@@ -372,9 +380,7 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 		Watch.state = "town"
 		Controls.play(false)
 		Hud.playing(false)
-		village:welcome(true)
 		Sound.music("town")
-		Sound.play("folk", { pitch = 1.3 })
 		local what = e.got
 		if what then
 			local feet = cf(body.x, body.y, body.z) * ang(0, facing, 0)
@@ -383,11 +389,12 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 				itemModels[it.uid].Parent = nil
 			end
 			local k = math.min(5, (town.things[what] or 0) + 1)
-			newest = TownLook.place(what, k)
-			village:bring(what, k, Figure.hands(feet, p.h), p.h / 50, function()
+			Moments.arrive(what, k, Figure.hands(feet, p.h), p.h / 50, body, function()
 				Sound.play("chime")
 				Sound.play("folk", { pitch = 1.2, vol = 1.4 })
 			end)
+		else
+			Moments.arrive(nil, 0, cf(body.x, body.y, body.z), 1, body, function() end)
 		end
 	end,
 	caught = function(r, e)
@@ -400,6 +407,7 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 		if e.id == me then
 			body.stun = 1
 			Eye.shake = 1.6
+			Moments.caught()
 			hint("caught", Words.caught, 7, true)
 			Watch.beat("caught", nameOf(e.uid))
 		end
@@ -434,7 +442,7 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 			Watch.state = "town"
 			Controls.play(false)
 			Hud.playing(false)
-			Hud.blink(1, 1)
+			Moments.late()
 			Sound.music("town")
 		end
 	end,
@@ -470,15 +478,12 @@ Tell.OnClientEvent:Connect(function(e: any)
 	if e.kind == "hello" then
 		begin(e :: Contract.Hello)
 	elseif e.kind == "result" then
-		lastResult = e :: Contract.Result
-		resultAt = os.clock() + (if lastResult and lastResult.got then 2.9 else 0.9)
+		Moments.result(e :: Contract.Result)
+		Watch.beat("result", e)
 	elseif e.kind == "townnow" then
 		town = e.town
 		if state == "title" or state == "play" then
 			village:show(town)
-			if not ready then
-				Hud.title(true, town)
-			end
 		end
 	else
 		local r, f = round, ON[e.kind]
@@ -525,9 +530,6 @@ local target: Do? = nil
 local held = 0 -- seconds the key has been down on this target
 local spent = false -- the key must be let go before it holds again
 
-local function look(): Vector3
-	return v3(-math.sin(Eye.yaw), 0, -math.cos(Eye.yaw))
-end
 local function search(r: Round.Round, p: Round.Player): Do?
 	local best: Do?, score = nil, math.huge
 	local dir, h = look(), p.h
@@ -577,6 +579,9 @@ local function act(d: Do)
 end
 local function go()
 	if state == "title" and not ready then
+		if not Hud.titled then
+			return
+		end
 		ready = true
 		Sound.play("click")
 		Hud.wait()
@@ -593,7 +598,10 @@ Hud.keep = function(id: string)
 end
 local wantJump = false
 Controls.jumped = function()
-	if state == "play" then
+	Moments.hurry()
+	if Settings.isOpen then
+		return
+	elseif state == "play" then
 		local p = my
 		if p and p.inHand then
 			Ask:FireServer("hop")
@@ -605,7 +613,10 @@ Controls.jumped = function()
 	end
 end
 Controls.used = function()
-	if state == "play" then
+	Moments.hurry()
+	if Settings.isOpen then
+		return
+	elseif state == "play" then
 		local d = target
 		held, spent = 0, false
 		if d and d.hold == 0 then
@@ -716,7 +727,7 @@ local function mine(r: Round.Round, p: Round.Player, dt: number)
 		body.vx, body.vy, body.vz, body.ride, body.climb, body.ground = 0, 0, 0, false, false, true
 		wantJump = false
 	else
-		local m = Controls.move()
+		local m = if Moments.busy() then Vector2.zero else Controls.move()
 		local f = look()
 		local inp = {
 			x = f.X * m.Y - f.Z * m.X,
@@ -947,30 +958,6 @@ local function showThings(r: Round.Round)
 end
 
 local clock = 0
-local function townCamera(dt: number, card: boolean)
-	clock += dt
-	local cam = Workspace.CurrentCamera
-	-- closer while the town is small
-	local wide = 30 + math.min(12, town.count * 1.6)
-	local a = math.pi + math.sin(clock * 0.09) * 0.45
-	local mid = v3(530, 4.5, 150)
-	-- what you brought is in front, the town behind it
-	local n = newest
-	if n and state ~= "title" then
-		wide = 34 -- from the gate, a little towards the middle
-		a = math.pi - math.asin(math.clamp((150 - n.Z) * 0.6, -12, 12) / wide) + math.sin(clock * 0.09) * 0.25
-		mid = v3(n.X, 6, n.Z)
-	end
-	local at = mid + v3(math.cos(a) * wide, wide * 0.32 + math.sin(clock * 0.13), math.sin(a) * wide)
-	at = v3(math.max(at.X, 476), at.Y, at.Z)
-	local want = CFrame.lookAt(at, mid) * ang(0, if card then -0.24 else 0, 0)
-	cam.CFrame = if (cam.CFrame.Position - want.Position).Magnitude > 80
-		then want
-		else cam.CFrame:Lerp(want, 1 - math.exp(-1.6 * dt))
-	cam.FieldOfView = 62
-	cam.Focus = cf(mid)
-end
-
 -- the red circle on the floor: here the cat comes down. It grows while the cat aims and turns solid when it stands still
 local red, seenLock = 0, 0
 local function spot(r: Round.Round?, dt: number)
@@ -1003,6 +990,7 @@ local function frame(dt: number)
 		cam.CameraType = Enum.CameraType.Scriptable
 	end
 	local r, p = round, my
+	clock += dt
 	if r then
 		follow(r, dt)
 	end
@@ -1047,6 +1035,9 @@ local function frame(dt: number)
 	local walks = 0
 	if state == "play" and r and p then
 		local dx, dy = Controls.look(dt)
+		if Moments.busy() then
+			dx, dy = 0, 0
+		end
 		Eye.turn(dx, dy)
 		if math.abs(dx) + math.abs(dy) > 0.004 then
 			looked = os.clock()
@@ -1056,7 +1047,7 @@ local function frame(dt: number)
 		focus = v3(body.x, body.y, body.z)
 		Eye.step(focus, h, dt, body.ground and not body.ride)
 		-- what is in front of you
-		local found = search(r, p)
+		local found = if Moments.busy() then nil else search(r, p)
 		local was = target
 		local same = was and found and was.verb == found.verb and (was.arg == found.arg or found.verb == "set")
 		if not same then
@@ -1077,7 +1068,13 @@ local function frame(dt: number)
 			found and found.at,
 			if found and found.hold > 0 then held / found.hold else 0
 		)
-		guide(r, p)
+		if not Moments.busy() then
+			if not Hud.isPlaying() then
+				Hud.playing(true)
+				Hud.line(Words.take, 9999)
+			end
+			guide(r, p)
+		end
 		-- light around it
 		for _, it in r.items do
 			local on = (it.state == "shelf" and not p.first)
@@ -1119,7 +1116,6 @@ local function frame(dt: number)
 	else
 		target = nil
 		Hud.prompt(nil, nil, 0)
-		townCamera(dt, state == "over")
 		if r then
 			trail:step(dt, r.done, 2, 0, focus, r.gone)
 			walks = 0
@@ -1127,6 +1123,22 @@ local function frame(dt: number)
 		for _, g in glows do
 			g.Enabled = false
 		end
+	end
+	-- in the town you walk in by yourself
+	local hero, heroYaw, heroV = Moments.hero()
+	if hero and p then
+		body.x, body.y, body.z, body.h = hero.X, 0, hero.Z, p.h
+		facing += ((heroYaw - facing + math.pi) % (2 * math.pi) - math.pi) * (1 - math.exp(-8 * dt))
+		walks = heroV
+	end
+	Moments.step(
+		dt,
+		h,
+		body,
+		if hero and p then Figure.hands(cf(body.x, body.y, body.z) * ang(0, facing, 0), p.h) else nil
+	)
+	if Moments.flies() or state ~= "play" then
+		focus = Moments.focus() or focus
 	end
 	Sound.size(Size.down(h))
 	air.step(focus, h)
@@ -1157,28 +1169,43 @@ local function frame(dt: number)
 			end
 		end
 	end
-	home:step(dt, t, if r then r.close else 240, focus, h, r ~= nil and r.done.flap == true)
-	village:step(
-		dt,
-		if state == "play" then focus elseif state == "title" then v3(500, 0, 150) else v3(body.x, 0, body.z)
-	)
-	if state == "town" and os.clock() > resultAt then
+	home:step(dt, t, if r then r.close else 240, focus, h, r ~= nil and r.done.flap == true or Moments.flap())
+	village:step(dt, if state == "play" and not Moments.flies() then focus else v3(500, 0, 150))
+	Moments.after()
+	if state == "town" and Moments.over() then
 		state = "over"
 		Watch.state = "over"
-		Watch.beat("result", lastResult)
-		Hud.over(lastResult)
+		Watch.beat("card")
 	end
-	Hud.step(state, p ~= nil and p.hold ~= nil)
+	Hud.step(state, p ~= nil and p.hold ~= nil, dt)
 	Watch.body, Watch.round, Watch.eye = body, r, Eye
 	Watch.prompt = target
 end
 
 village:show(town)
-Hud.title(true, town)
+Live.sound = function(name: string, pitch: number?)
+	Sound.play(name, { pitch = pitch })
+end
+Moments.setup({
+	root = root,
+	home = home,
+	village = village,
+	hud = Hud,
+	sound = Sound.play,
+})
 Sound.music("town")
-Tester.start(function(open)
-	Controls.play(state == "play" and not open)
+local function hands()
+	Controls.play(state == "play" and not Tester.open and not Settings.isOpen)
+end
+Tester.start(hands)
+Settings.changed = hands
+task.spawn(function()
+	-- first what the title needs, in the dark, then the rest while the town is already to be seen
+	Paper.load({ "flame", "label", "striker", "table", "tagBig", "stamp" }, 0.1)
+	Moments.lit()
+	Paper.rest(0.006)
+	Watch.beat("painted")
 end)
-frame(1 / 60) -- the very first picture is the town already, not the inside of the cat at 0, 0, 0
+frame(1 / 60) -- the very first picture is there before the first frame
 RunService:BindToRenderStep("ThimbleTown", Enum.RenderPriority.Camera.Value, frame)
 print(`[{Config.title}] client ready {Config.build}`)

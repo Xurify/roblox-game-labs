@@ -294,6 +294,10 @@ local function tester(s: Seat, what: any, arg: any)
 				table.insert(r.out, { kind = "take", id = p.id, uid = it.uid })
 			end
 		end
+	elseif what == "door" and p and r then
+		-- to the little door, or right before it
+		p.x, p.y, p.z = 440, 0, 150
+		Tell:FireClient(s.player, { kind = "back", x = p.x, y = p.y, z = p.z })
 	elseif what == "town" and type(arg) == "number" then
 		s.data.things = {}
 		for i = 1, arg do

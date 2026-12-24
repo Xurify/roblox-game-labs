@@ -20,7 +20,7 @@ function Tester.start(changed: (boolean) -> ())
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui", 10)
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
-	panel.Size, panel.Position = UDim2.fromOffset(250, 440), UDim2.fromOffset(12, 60)
+	panel.Size, panel.Position = UDim2.fromOffset(250, 486), UDim2.fromOffset(12, 60)
 	panel.BackgroundColor3, panel.BackgroundTransparency = Color3.fromRGB(26, 22, 30), 0.1
 	panel.Visible = false
 	panel.Parent = gui
@@ -38,6 +38,7 @@ function Tester.start(changed: (boolean) -> ())
 		{ "Switch", "prep", "points" },
 		{ "Biscuit", "prep", "biscuit" },
 		{ "Give a thing", "give" },
+		{ "At the door", "door" },
 		{ "Wake the cat", "cat" },
 		{ "8 s left", "late" },
 		{ "Town 0", "town", 0 },

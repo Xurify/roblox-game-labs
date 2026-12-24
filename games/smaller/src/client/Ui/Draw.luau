@@ -303,12 +303,12 @@ end
 
 -- a twisted thread through points
 function Draw.thread(c: Canvas, p: { number }, w: number, colour: Colour, dark: number?)
-	local x0, y0, x1, y1 = 1e9, 1e9, -1e9, -1e9
+	local x0: number, y0: number, x1: number, y1: number = 1e9, 1e9, -1e9, -1e9
 	for i = 1, #p, 2 do
 		x0, x1, y0, y1 = min(x0, p[i]), max(x1, p[i]), min(y0, p[i + 1]), max(y1, p[i + 1])
 	end
 	local s = Draw.line(p, w)
-	local box = { x0 - w * 2, y0 - w * 2, x1 + w * 3, y1 + w * 3 }
+	local box: Box = { x0 - w * 2, y0 - w * 2, x1 + w * 3, y1 + w * 3 }
 	if dark then
 		Draw.fill(c, Draw.shift(s, w * 0.35, w * 0.6), Draw.flat({ 0.09, 0.04, 0.05 }, dark), w * 0.9, box)
 	end
@@ -317,6 +317,76 @@ function Draw.thread(c: Canvas, p: { number }, w: number, colour: Colour, dark: 
 		local k = 0.72 + 0.34 * t * min(1, -d / w * 3)
 		return colour[1] * k, colour[2] * k, colour[3] * k, 1
 	end, 1, box)
+end
+
+-- letters. glyphs = Glyphs.luau. x = where the word begins (or its middle), y = the line it stands on
+local KERN = { To = -70, Ta = -60, Tu = -40, Pl = -10 } :: { [string]: number }
+local function kern(text: string, i: number): number
+	return KERN[string.sub(text, i, i + 1)] or 0
+end
+local function outlines(list: { { number } }): Shape
+	return function(x, y)
+		local best, inside = 1e9, false
+		for _, p in list do
+			local n = #p
+			local ax, ay = p[n - 1], p[n]
+			for i = 1, n, 2 do
+				local bx, by = p[i], p[i + 1]
+				local ex, ey, wx, wy = ax - bx, ay - by, x - bx, y - by
+				local k = clamp((wx * ex + wy * ey) / max(1e-9, ex * ex + ey * ey), 0, 1)
+				local dx, dy = wx - ex * k, wy - ey * k
+				best = min(best, dx * dx + dy * dy)
+				if (by > y) ~= (ay > y) and x < (ax - bx) * (y - by) / (ay - by) + bx then
+					inside = not inside
+				end
+				ax, ay = bx, by
+			end
+		end
+		return if inside then -sqrt(best) else sqrt(best)
+	end
+end
+function Draw.long(glyphs: any, text: string, size: number): number
+	local w = 0
+	for i = 1, #text do
+		local g = glyphs[string.sub(text, i, i)]
+		w += (if g then g[1] else 260) + kern(text, i)
+	end
+	return w * size / 1000
+end
+-- spot(i, x) may move and turn each letter: gives x, y, angle of the point on the line. paint(shape, box, i) colours it
+function Draw.write(
+	glyphs: any,
+	text: string,
+	size: number,
+	spot: (i: number, x: number) -> (number, number, number),
+	paint: (s: Shape, box: Box, i: number) -> ()
+)
+	local at = 0
+	for i = 1, #text do
+		local g: any = glyphs[string.sub(text, i, i)]
+		local wide = (if g then g[1] :: number else 260) * size / 1000
+		if g then
+			local px, py, a = spot(i, at + wide / 2)
+			local co, si = cos(a), sin(a)
+			local list, box = {}, { 1e9, 1e9, -1e9, -1e9 }
+			for j = 2, #g do
+				local q = table.create(#g[j], 0)
+				for k = 1, #g[j], 2 do
+					local lx, ly = g[j][k] * size / 1000 - wide / 2, g[j][k + 1] * size / 1000
+					local x, y = px + lx * co - ly * si, py + lx * si + ly * co
+					q[k], q[k + 1] = x, y
+					box[1], box[2] = min(box[1], x), min(box[2], y)
+					box[3], box[4] = max(box[3], x), max(box[4], y)
+				end
+				table.insert(list, q)
+			end
+			for k = 1, 4 do
+				box[k] += if k < 3 then -9 else 9
+			end
+			paint(outlines(list), box, i)
+		end
+		at += wide + kern(text, i) * size / 1000
+	end
 end
 
 -- eight bits for each colour, not multiplied, as pictures want it
