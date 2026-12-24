@@ -6,7 +6,7 @@ New since then: **One more**. When somebody is out, you stand on the porch in fr
 
 ## 1. Open it
 
-- Place: `games/the-way-you-came/build/the-way-you-came.rbxl` (in the shared play folder: `play/the-way-you-came.rbxl`). Double-click it, wait for Studio, press Play (F5). Wear headphones.
+- Place: `games/the-way-you-came/build/the-way-you-came.rbxl` (or `latest/the-way-you-came.rbxl`). Double-click it, wait for Studio, press Play (F5). Wear headphones.
 - Phone: Test > Device, then Play.
 - Friends: Test > Clients and Servers, 2 to 4 players. Everybody is in the same house.
 

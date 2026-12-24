@@ -1,6 +1,6 @@
 # Roblox Game Labs
 
-Sixteen playable Roblox prototypes and one set of mock-ups, all in `games/`. Everything you see is built from code: no free models, no bought art. The Way You Came uses recorded sounds from Roblox's own library, the others still use the simple sounds built into Roblox. Every game can be played alone: in eleven of them bots fill the empty places, and in The Way You Came your own dolls do.
+Sixteen playable Roblox prototypes and one set of mock-ups, all in `games/`. Everything you see is built from code: no free models, no bought art. The Bus Game and The Way You Came use recorded sounds from Roblox's own library, the others still use the simple sounds built into Roblox. Every game can be played alone: in eleven of them bots fill the empty places, and in The Way You Came your own dolls do.
 
 | Game | In one line | Score |
 |---|---|---|
@@ -22,7 +22,7 @@ Sixteen playable Roblox prototypes and one set of mock-ups, all in `games/`. Eve
 | [Frostline Express](#frostline-express) | Eight people keep a train running. Two of them are lying | 8.3 |
 | [Scrap Titans](#scrap-titans) | Rip a part off, bolt it on, fight something bigger | new version, not scored yet |
 
-Scores are out of 10, from independent AI testers on 2026-12-23. They are only a hint: a person has played two of the games so far (Scrap Titans and Catalyst Isles) and found both too busy. The pictures were taken by the test tools during real play. Details: [docs/SCORES.md](docs/SCORES.md).
+Scores are out of 10, from independent AI testers on 2026-12-23. They are only a hint: a person has played four of the games so far. Scrap Titans and Catalyst Isles were too busy. The Way You Came and The Bus Game had a long list of faults, and most of the work since then went into that list. The pictures were taken by the test tools during real play. Details: [docs/SCORES.md](docs/SCORES.md).
 
 [Why it works this way](docs/DECISIONS.md) · [Play](#play) · [Where things are](#where-things-are) · [Work on a game](#work-on-a-game)
 
@@ -41,6 +41,8 @@ Scores are out of 10, from independent AI testers on 2026-12-23. They are only a
 You sneak in at night and the house is empty. Fifteen seconds behind you, a wooden doll in your clothes comes in and walks exactly where you walked. Then one more every fifteen seconds. On the way out, the corridors are full of you.
 
 **What makes it its own:** how hard a night gets depends on how you walked in. You can put a mousetrap on your own footprints, or let two of your dolls run into each other. You also need them: the front door only opens when a doll comes in. Up to four friends can be in the same house, and everybody's dolls catch everybody.
+
+**New since the first playtest:** wardrobes to hide in, a gate with two locks, and one line that says what the gate waits for.
 
 **Next:** find out if it is scary. No person has played this version with headphones yet.
 
