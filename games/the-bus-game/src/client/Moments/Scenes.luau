@@ -146,7 +146,11 @@ local SHOT = Shots.TITLE
 local function titleShot(t: number): { number }
 	local k = if Rig.calm then 0 else 1
 	return Rig.pose(
-		v3(SHOT[1] + sin(t * 0.23) * 0.5 * k, SHOT[2] + sin(t * 0.37) * 0.1 * k, SHOT[3] - (1 - exp(-t * 0.35)) * 1.5 * k),
+		v3(
+			SHOT[1] + sin(t * 0.23) * 0.5 * k,
+			SHOT[2] + sin(t * 0.37) * 0.1 * k,
+			SHOT[3] - (1 - exp(-t * 0.35)) * 1.5 * k
+		),
 		v3(SHOT[4] + sin(t * 0.19) * 0.7 * k, SHOT[5], SHOT[6]),
 		sin(t * 0.23) * 0.004 * k,
 		SHOT[7]
@@ -331,8 +335,8 @@ function moments.boat(d: any)
 end
 
 -- ---------------------------------------------------------------- small ones
-local function nod(k: number, shake: number?): () -> number
-	return function()
+local function nod(k: number, shake: number?): (any) -> number
+	return function(_: any)
 		Rig.nod(k)
 		if shake and trip then
 			trip.shake(shake)

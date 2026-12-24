@@ -27,7 +27,6 @@ type Print = {
 }
 local prints: { Print } = {}
 local pictures: { any } = {}
-local folder: Folder? = nil
 local live = false
 local say: ((string, Vector3?, number?) -> ())? = nil
 
@@ -76,7 +75,10 @@ local function paint(flip: boolean): any
 			for i, at in { 48, 66, 79 } do
 				local long = 120 + i * 11
 				if y > 118 and y < long then
-					run = math.max(run, soft(math.abs(x - at - math.noise(y * 0.1, i) * 2) - 1.6, 2) * (1 - (y - 118) / (long - 118)))
+					run = math.max(
+						run,
+						soft(math.abs(x - at - math.noise(y * 0.1, i) * 2) - 1.6, 2) * (1 - (y - 118) / (long - 118))
+					)
 				end
 			end
 			local dark, pale = soft(shape, 7) * 0.62, math.max(soft(flat, 6) * 0.85, run * 0.5)
@@ -98,7 +100,6 @@ end
 function Prints.load(parent: Instance)
 	local f = Instance.new("Folder")
 	f.Name = "StormHands"
-	folder = f
 	f.Parent = parent
 	task.spawn(function()
 		for i = 1, 2 do
@@ -145,8 +146,7 @@ function Prints.load(parent: Instance)
 			)
 			l.Position = UDim2.fromScale(at.X, at.Y)
 			l.Parent = guis[window]
-			prints[i] =
-				{ label = l, at = at, x = 0, v = 0, to = 0, slip = 0, wait = 0, window = window, heard = false }
+			prints[i] = { label = l, at = at, x = 0, v = 0, to = 0, slip = 0, wait = 0, window = window, heard = false }
 		end
 	end)
 end
@@ -196,8 +196,9 @@ function Prints.step(dt: number)
 				p.slip = math.min(p.slip + dt * 0.012, 0.1)
 				if not p.heard and p.x > 0.7 then
 					p.heard = true
-					if say then
-						say("storm_hand", BusPlan.WINDOWS[p.window].at.Position)
+					local play = say
+					if play then
+						play("storm_hand", BusPlan.WINDOWS[p.window].at.Position)
 					end
 				end
 			else

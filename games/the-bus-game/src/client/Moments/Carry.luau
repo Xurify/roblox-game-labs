@@ -7,7 +7,6 @@ local v3 = Vector3.new
 
 type Flier = { model: Model, r: number, y: number, a: number, speed: number, turn: Vector3, size: number }
 local fliers: { Flier } = {}
-local leaves: ParticleEmitter? = nil
 local cloud: Part? = nil
 local on = false
 local k = 0
@@ -75,7 +74,7 @@ function Carry.start(things: (string) -> Model, parent: Instance, _: any)
 	})
 	e.Parent = p
 	p.Parent = parent
-	leaves, cloud = e, p
+	cloud = p
 end
 
 function Carry.stop()
@@ -87,7 +86,7 @@ function Carry.stop()
 	if cloud then
 		cloud:Destroy()
 	end
-	cloud, leaves = nil, nil
+	cloud = nil
 end
 
 function Carry.step(dt: number): number

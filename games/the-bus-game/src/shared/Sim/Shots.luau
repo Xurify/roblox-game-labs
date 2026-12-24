@@ -10,7 +10,7 @@ Shots.TITLE = { 1.1, 5.9, 8.5, 0.2, 5.5, -22, 66 }
 -- a button is pressed: down the aisle, around the back of the driver's seat, into it
 Shots.ENTER = {
 	length = 1.75,
-	enter = 0.4, -- seconds until the picture is on the track
+	enter = 0.45, -- seconds until the picture is on the track
 	leave = 0.95, -- seconds from the track to the player's own head
 	keys = {
 		{ 0, 1.1, 5.9, 7, 0.2, 5.5, -22, 66 },
