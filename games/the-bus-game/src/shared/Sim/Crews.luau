@@ -76,6 +76,7 @@ export type Bot = {
 	co: thread?,
 	think: number,
 	idle: number, -- so long it has had nothing to do
+	away: number?, -- alone: it does not go back to the wheel before
 	arms: boolean,
 	-- at the wheel
 	dodged: any,
@@ -160,7 +161,7 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	elseif topic == "curl" and d.user == self.user then
 		Bot.stop(self)
 	elseif topic == "wheel" then
-		if d.user ~= self.user and self.task == "drive" then
+		if d.user ~= self.user and (self.task == "drive" or self.task == "relieve") then
 			Bot.stop(self)
 		end
 	elseif topic == "rope" and d.user == self.user then
@@ -346,8 +347,16 @@ function Bot.tasks(self: Bot): { Task }
 		table.insert(list, { key = key, at = at, value = value, run = run, most = most })
 	end
 	local function drive(value: number)
-		if not trip.driver then
-			add("drive", bus.DRIVER.Position, value, function()
+		if (self.away or 0) > self.run.now then
+			value = 0.5 -- it has only just got up, because somebody needs it
+		end
+		-- a friend who only stands on the pedal is relieved
+		local lazy = trip.driver ~= self.user and trip:lazy() and trip.pedal > 0
+		if (trip.t < (me.barred or 0)) and people > 1 then
+			return
+		end
+		if not trip.driver or lazy then
+			add(if lazy then "relieve" else "drive", bus.DRIVER.Position, value, function()
 				Bot.go(self, bus.DRIVER.Position)
 				Bot.act(self, "wheel", true)
 				coroutine.yield()
@@ -790,6 +799,10 @@ function Bot.step(self: Bot, dt: number)
 	if trip.driver == self.user then
 		self.at = self.bus.DRIVER.Position
 		steer, slow = driving(self)
+		if trip.phase == "caught" then
+			-- inside the storm the bus finds its way alone, and every paw is needed
+			Bot.act(self, "wheel", false)
+		end
 		-- alone: get up when a job needs you
 		if #trip.order == 1 and trip.phase == "road" then
 			self.think -= dt
@@ -799,6 +812,7 @@ function Bot.step(self: Bot, dt: number)
 				for _, t in Bot.tasks(self) do
 					if
 						t.key ~= "drive"
+						and t.key ~= "relieve"
 						and t.value > (if trip.waving then 14 elseif trip.lead < 30 then 8 else 6.4)
 					then
 						need = true
@@ -806,6 +820,7 @@ function Bot.step(self: Bot, dt: number)
 				end
 				if need and not (trip.danger and trip.danger.id == "hitchhiker") then
 					Bot.act(self, "wheel", false)
+					self.away = self.run.now + 7
 				end
 			end
 		end
@@ -1028,7 +1043,7 @@ function Crews.play(o: Order): any
 				local open = 0
 				local seen = {}
 				for _, t in bots[1]:tasks() do
-					if not seen[t.key] then
+					if not seen[t.key] and string.sub(t.key, 1, 4) ~= "pour" then
 						seen[t.key] = true
 						open += t.most and math.min(t.most, 2) or 1
 					end

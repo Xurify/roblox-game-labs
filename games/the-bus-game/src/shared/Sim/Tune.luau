@@ -7,21 +7,26 @@ local Tune = {}
 Tune.LEAD = 75 -- a run begins with it
 Tune.LEAD_MOST = 120
 Tune.GAIN = 0.35 -- a second at full speed
--- how fast the storm itself comes, a second, whatever the bus does. The one number that makes 1, 2, 3 and 4 players equal
-Tune.PACE = { 0, 0, 0, 0 }
-Tune.PACE_MORE = 0.004 -- faster with every trip after the fifth ...
-Tune.PACE_MOST = 0.06 -- ... up to this
+-- how fast the storm itself comes, a second, whatever the bus does. A stage begins gently and ends in the big storm; the
+-- second one has more to do in it, so its numbers are smaller. From trip 11 on the second list again, a little faster each time
+Tune.PACE = { -0.1, -0.16, -0.2, -0.25, -0.25, -0.16, -0.13, -0.16, -0.13, -0.15 }
+Tune.PACE_CREW = { 0.63, 1, 1.03, 1.02 } -- what makes 1, 2, 3 and 4 players equal
+Tune.PACE_MORE = 0.01 -- with every stage after the second ...
+Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
 function Tune.pace(trip: number, players: number): number
-	return Tune.PACE[math.clamp(players, 1, 4)] - math.min(Tune.PACE_MOST, math.max(0, trip - 5) * Tune.PACE_MORE)
+	local late = math.max(0, (trip - 6) // 5)
+	local base = Tune.PACE[if trip <= 10 then trip else (trip - 6) % 5 + 6]
+	return base * Tune.PACE_CREW[math.clamp(players, 1, 4)] - math.min(Tune.PACE_MOST, late * Tune.PACE_MORE)
 end
 Tune.SLOW = -0.6 -- a second with the pedal held
 Tune.SLOW_FREE = 4 -- so many seconds of pedal in one leg cost nothing (stones, kerbs)
-Tune.STAND = -1 -- a second at a stop
+Tune.STAND = { -0.6, -1, -1, -1 } -- a second at a stop or a trouble, for 1 to 4 players: alone everything takes longer
 Tune.BUMP = -1
 Tune.KID = 2
 Tune.RESCUE = 8
 Tune.BOX = 5
-Tune.WRONG = -3
+Tune.WRONG = -3 -- at most once in WRONG_EVERY seconds
+Tune.WRONG_EVERY = 60
 Tune.CLEAN = 1 -- a puddle mopped up
 Tune.DINNER = -6 -- an alien sat down at somebody's table
 Tune.FREE = 20 -- after breaking out of the storm
@@ -29,11 +34,14 @@ Tune.FREE = 20 -- after breaking out of the storm
 -- ---------------------------------------------------------------- courage, one for each player: 0 to 100 (docs/wear.md)
 Tune.SCARE = { 25, 25, 25, 25 } -- a danger answered wrongly, for 1 to 4 players
 Tune.SCARE_NEAR = 14 -- studs around it
-Tune.DARK = 2 -- a second in a dark row
+Tune.DARK = 3 -- a second in a dark row
 Tune.WRONG_COURAGE = 10 -- a wrong grab, for the grabber
-Tune.SAD = 3 -- so many wishes given up ...
-Tune.SAD_COURAGE = 10 -- ... cost everybody inside this much
-Tune.CAUGHT_COURAGE = 0.5 -- a second inside the storm
+Tune.SAD = 2 -- so many wishes given up ...
+Tune.SAD_COURAGE = 15 -- ... cost everybody inside this much
+Tune.CAUGHT_COURAGE = 1.5 -- a second inside the storm
+Tune.FEAR = 3 -- a second beside a danger that is here and not answered yet
+Tune.STRIKE = 10 -- lightning in the storm wave: everybody inside jumps, and a lamp goes out ...
+Tune.STRIKE_EVERY = 17 -- ... every so many seconds
 Tune.MUG = 30 -- drinking one yourself ...
 Tune.DRINK = 2 -- ... takes so many seconds
 Tune.COMFORT = 15 -- sat down beside a scared kid
@@ -61,14 +69,14 @@ Tune.LIGHT_BACK = 8 -- switched off: it goes on again by itself
 -- ---------------------------------------------------------------- the storm has you
 Tune.CAUGHT = 60
 -- small jobs until the bus is out again: the first time in a run, the second, the third. From then on two more each time
-Tune.JOBS = { { 11, 14, 17 }, { 14, 19, 21 }, { 28, 35, 38 }, { 47, 57, 62 } }
+Tune.JOBS = { { 10, 15, 17 }, { 20, 31, 34 }, { 31, 48, 52 }, { 45, 68, 73 } }
 function Tune.jobs(players: number, before: number): number
 	local list = Tune.JOBS[math.clamp(players, 1, 4)]
 	return (list[before + 1] or list[3]) + 2 * math.max(0, before - 2)
 end
 
 -- ---------------------------------------------------------------- wishes
-Tune.WANT = { 10, 5.5, 3, 2.3 } -- seconds between two, for 1 to 4 active players
+Tune.WANT = { 17, 8, 4, 2.3 } -- seconds between two, for 1 to 4 active players
 Tune.WAIT = 30 -- so long a kid waits
 Tune.GIVE_UP = -0.3
 Tune.CARE = 0.25
@@ -108,8 +116,11 @@ Tune.SPEED_UP = 16 -- studs a second, every second
 Tune.BRAKE = 24
 Tune.STEER = 1.3 -- lanes a second
 Tune.BUMP_WIDE = 0.42 -- of the lane
-Tune.IDLE = 5 -- who sits at the wheel and does nothing can be relieved after this
-Tune.ACTIVE = 20 -- who did nothing for so long does not count
+Tune.IDLE = 5 -- who stands on the pedal for so long without a kid at the kerb can be relieved ...
+Tune.ASLEEP_AT_WHEEL = 12 -- ... and who has not touched anything for so long
+Tune.BARRED = 30 -- after that somebody else drives for a while
+Tune.ACTIVE = 20 -- who did nothing for so long does not count ...
+Tune.USEFUL = 45 -- ... nor who did nothing that helped for so long. So one who only plays about makes nothing harder for the others
 Tune.JOIN = 6 -- a friend comes running
 Tune.CLIMB = 3 -- nobody at the door: the bus stands, the kid climbs in
 Tune.CATCH_SPEED = 26 -- faster than this nobody catches anybody
