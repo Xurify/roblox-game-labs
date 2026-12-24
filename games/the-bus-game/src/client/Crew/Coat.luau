@@ -20,7 +20,7 @@ local pi, sin, cos, abs = math.pi, math.sin, math.cos, math.abs
 local C = Art.colour
 
 local YELLOW, DEEP, LINING = c(252, 202, 48), c(232, 166, 34), c(206, 128, 40)
-local THREAD, WHITE = c(255, 240, 200), Color3.new(1, 1, 1)
+local WHITE = Color3.new(1, 1, 1)
 Coat.YELLOW = YELLOW
 
 -- from the hem of the jacket up to the neck: height, width, depth
@@ -36,7 +36,7 @@ local BODY: { { number } } = {
 	{ 3.72, 1.06, 1.04 },
 }
 local ROUND = 2.3 -- a little squarer than an ellipse
-Coat.BUTTONS = { 1.72, 2.12, 2.52, 2.9, 3.24 }
+Coat.BUTTONS = { 2.38, 2.94 }
 
 local function size(y: number): (number, number)
 	for i = 2, #BODY do
@@ -143,65 +143,17 @@ local function jacket(): Mesh.Builder
 		yoke[i] = Mesh.ring(flat(y), w + o * 2, d + o * 2, 40, ROUND)
 	end
 	b:loft(yoke, YELLOW, false, false)
-	for i = 0, 43 do
-		local a = i / 44 * 2 * pi
-		local w, d = size(3.03)
-		local x, z = cos(a), sin(a)
-		x = math.sign(x) * abs(x) ^ (2 / ROUND) * (w / 2 + 0.085)
-		z = math.sign(z) * abs(z) ^ (2 / ROUND) * (d / 2 + 0.085)
-		if z > 0 or abs(x) > 0.36 then
-			b:box(
-				v3(0.03, 0.03, 0.095),
-				0.008,
-				CFrame.lookAt(v3(x, 3.04, z), v3(x - sin(a) * 0.1, 3.04, z + cos(a) * 0.1)),
-				THREAD
-			)
-		end
-	end
-	-- the flap down the front that carries the buttons, and the dark rings they sit in
-	sewn(b, -0.35, 0.35, 1.44, 3.5, 0.1, -1, YELLOW:Lerp(WHITE, 0.08), THREAD)
-	for _, y in Coat.BUTTONS do
-		local p = surf(0, y, 0.1, -1)
-		local w0, d0 = size(y - 0.1)
-		local _, d1 = size(y + 0.1)
-		local tilt = math.atan2((d0 - d1) / 2, 0.2) + w0 * 0
-		b:lathe(
-			{ v2(0.2, -0.02), v2(0.225, 0.035), v2(0.19, 0.075), v2(0.15, 0.05), v2(0, 0.05) },
-			16,
-			cf(p) * ang(tilt, 0, 0) * Art.FACE,
-			{ C.bark, C.bark, C.brass, C.bark, C.bark }
-		)
-	end
-	-- two pockets with flaps, something always sticks out of one
+	-- plain front placket with two flat matte buttons (no stitches, no brass rings, no bulbs)
+	sewn(b, -0.35, 0.35, 1.44, 3.5, 0.08, -1, YELLOW:Lerp(WHITE, 0.05), nil)
+	-- two plain pockets with soft flaps
 	for s = -1, 1, 2 do
 		local a, z = s * 0.5, s * 0.97
-		sewn(b, math.min(a, z), math.max(a, z), 1.6, 2.06, 0.05, -1, YELLOW, THREAD, 0.24)
-		sewn(b, math.min(a, z) - 0.03, math.max(a, z) + 0.03, 2.0, 2.2, 0.1, -1, DEEP:Lerp(YELLOW, 0.5), nil, 0.1)
-		b:lathe(
-			{ v2(0.05, 0), v2(0.04, 0.03), v2(0, 0.035) },
-			8,
-			CFrame.lookAt(surf(s * 0.82, 2.08, 0.1, -1), surf(s * 0.82, 2.08, 1, -1)) * Art.FACE,
-			C.brass
-		)
+		sewn(b, math.min(a, z), math.max(a, z), 1.6, 2.06, 0.045, -1, YELLOW, nil, 0.24)
+		sewn(b, math.min(a, z) - 0.03, math.max(a, z) + 0.03, 2.0, 2.2, 0.085, -1, DEEP:Lerp(YELLOW, 0.5), nil, 0.1)
 	end
-	-- a patch on the back, sewn on by somebody who was in a hurry, and the vent
-	sewn(b, 0.25, 0.86, 1.86, 2.36, 0.04, 1, C.coral, C.cream)
-	sewn(b, -0.62, -0.3, 1.5, 1.94, 0.035, 1, DEEP, THREAD)
-	-- the hem
-	for i = 0, 59 do
-		local a = i / 60 * 2 * pi
-		local w, d = size(1.55)
-		local x = math.sign(cos(a)) * abs(cos(a)) ^ (2 / ROUND) * (w / 2 + 0.01)
-		local z = math.sign(sin(a)) * abs(sin(a)) ^ (2 / ROUND) * (d / 2 + 0.01)
-		if z > 0 or abs(x) > 0.36 then
-			b:box(
-				v3(0.028, 0.028, 0.09),
-				0.008,
-				CFrame.lookAt(v3(x, 1.56, z), v3(x - sin(a) * 0.1, 1.56, z + cos(a) * 0.1)),
-				THREAD
-			)
-		end
-	end
+	-- a plain patch on the back
+	sewn(b, 0.25, 0.86, 1.86, 2.36, 0.035, 1, C.coral, nil)
+	sewn(b, -0.62, -0.3, 1.5, 1.94, 0.03, 1, DEEP, nil)
 	return b
 end
 
@@ -292,10 +244,6 @@ local function upper(): Mesh.Builder
 		v2(0.14, -1.18),
 		v2(0, -1.2),
 	}, 20, YELLOW)
-	for i = 0, 15 do
-		local a = i / 16 * 2 * pi
-		b:box(v3(0.024, 0.024, 0.085), 0.008, cf(cos(a) * 0.405, -0.1, sin(a) * 0.405) * ang(0, -a, 0), THREAD)
-	end
 	return b
 end
 
@@ -317,7 +265,7 @@ end
 
 local function cuff(): Mesh.Builder
 	local b = Mesh.new()
-	-- Cozy rolled raincoat cuff that hugs the plump paw wrist tightly with zero hollow gap.
+	-- Plain rolled raincoat cuff hugging the plump paw wrist cleanly (no stitches).
 	hanging(b, {
 		v2(0.375, -0.5),
 		v2(0.435, -0.53),
@@ -328,10 +276,6 @@ local function cuff(): Mesh.Builder
 		v2(0.315, -0.82),
 		v2(0.295, -0.72),
 	}, 20, { WHITE, WHITE, WHITE, WHITE, c(224, 220, 214), c(194, 188, 182), c(154, 146, 142), c(126, 118, 116) })
-	for i = 0, 15 do
-		local a = i / 16 * 2 * pi
-		b:box(v3(0.022, 0.022, 0.08), 0.008, cf(cos(a) * 0.448, -0.58, sin(a) * 0.448) * ang(0, -a, 0), THREAD)
-	end
 	return b
 end
 
@@ -481,37 +425,18 @@ local function cap(): Mesh.Builder
 end
 
 local function button(): Mesh.Builder
-	-- looks to -Z. A thick drop of glass
+	-- Flat, calm matte wooden coat button looking to -Z (no glowing bulb)
 	local b = Mesh.new()
 	b:lathe(
-		{ v2(0.165, 0.03), v2(0.16, 0.075), v2(0.115, 0.12), v2(0.05, 0.14), v2(0, 0.142) },
+		{ v2(0.115, 0), v2(0.115, 0.024), v2(0.095, 0.032), v2(0, 0.032) },
 		16,
 		Art.FACE,
-		{ c(214, 176, 120), c(240, 214, 160), WHITE, WHITE, WHITE }
+		{ C.bark, C.bark, c(128, 86, 52), c(128, 86, 52) }
 	)
 	return b
 end
 
--- a strap sewn along my own left sleeve, with a dark cup for each of the five small buttons. It lies on -Z, 1 is nearest the paw
-Coat.STRAP = { -0.42, -0.27, -0.12, 0.03, 0.18 }
-local function strap(): Mesh.Builder
-	local b = Mesh.new()
-	b:box(v3(0.2, 0.84, 0.05), 0.02, cf(0, -0.12, 0), C.bark)
-	for s = -1, 1, 2 do
-		for i = 0, 7 do
-			b:box(v3(0.016, 0.055, 0.012), 0.004, cf(s * 0.08, -0.47 + i * 0.1, -0.028), THREAD)
-		end
-	end
-	for _, y in Coat.STRAP do
-		b:lathe(
-			{ v2(0.078, 0), v2(0.076, 0.022), v2(0.06, 0.034), v2(0.052, 0.02), v2(0, 0.018) },
-			14,
-			cf(0, y, -0.024) * Art.FACE,
-			{ C.brass, C.brass, C.brass, C.bark, C.bark }
-		)
-	end
-	return b
-end
+Coat.STRAP = {}
 
 -- ---------------------------------------------------------------- the ball
 Coat.BALL = 1.32 -- how thick it is, from the middle
@@ -705,10 +630,9 @@ function Coat.get(): Set
 		hood = cut("Hood", hood),
 		cap = cut("Cap", cap, { low = 0.9 }),
 		ball = cut("Ball", ball, { low = 0.8 }),
-		strap = cut("Strap", strap, { low = 0.94, plain = true }),
 		belt = cut("BallStripe", belt, { low = 0.86, plain = true }),
 		button = function()
-			return button():build({ smooth = 70, name = "Button", material = Enum.Material.Neon })
+			return button():build({ smooth = 60, name = "Button", reflectance = 0 })
 		end,
 	})
 	set = got :: any

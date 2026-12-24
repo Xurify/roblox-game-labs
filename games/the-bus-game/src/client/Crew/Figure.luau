@@ -239,7 +239,7 @@ function Figure.new(parent: Instance, animal: string, stripe: number): any
 	self.spraying = false
 	self.act = nil :: { kind: string, at: Vector3?, t: number, dur: number }?
 	self.buttons = {}
-	for i = 1, 5 do
+	for i = 1, #Coat.BUTTONS do
 		self.buttons[i] = piece(coat.button)
 	end
 	self.ball = piece(coat.ball, 1.12)
@@ -358,14 +358,15 @@ function Figure.hat(self: any, on: boolean)
 		put(self, hatPart(), "hat", 0.94)
 	end
 end
--- five buttons, 20 each; one that stays dark until the workshop has no glow at all
-local LIT, DIM, DEAD = Color3.fromRGB(196, 124, 34), Color3.fromRGB(112, 70, 34), Color3.fromRGB(58, 46, 44)
+-- Calm flat matte buttons (no glowing neon bulbs)
+local LIT, DIM, DEAD = Color3.fromRGB(146, 98, 56), Color3.fromRGB(102, 72, 48), Color3.fromRGB(64, 52, 48)
 Figure.LIT, Figure.DIM, Figure.DEAD = LIT, DIM, DEAD
 function Figure.shine(b: BasePart, i: number, k: number, top: number, flicker: number)
-	local on = clamp((k - (i - 1) * 20) / 20, 0, 1)
-	local dead = i * 20 > top
+	local step = 100 / math.max(#Coat.BUTTONS, 1)
+	local on = clamp((k - (i - 1) * step) / step, 0, 1)
+	local dead = i * step > top + 0.01
 	b.Color = if dead then DEAD else DIM:Lerp(LIT, on * flicker)
-	b.Material = if on > 0.05 and not dead then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	b.Material = Enum.Material.SmoothPlastic
 end
 function Figure.glow(self: any, k: number, top: number)
 	self.brave, self.top = k, top
@@ -778,7 +779,7 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 	)
 	for i, p in self.buttons do
 		local y = Coat.BUTTONS[i]
-		local z = Coat.front(y) - 0.13
+		local z = Coat.front(y) - 0.1
 		local tilt = math.atan2(Coat.front(y + 0.1) - Coat.front(y - 0.1), 0.2)
 		place(p, body * cf(0, y * K.Y, z * K.Z) * ang(-tilt, 0, 0), nil, on)
 	end
