@@ -47,11 +47,12 @@ local function measure(p, trip, runs, blind)
 	m.a = rate("wait", runs)
 	local c = g.trips[trip]
 	m.quiet, m.over = 0, 0
-	m.dolls, m.sight = 0, 0
+	m.dolls, m.sight, m.edge = 0, 0, 0
 	if c then
 		m.quiet, m.over = g.quiet(c)
 		m.dolls = c.sum / math.max(1, c.ticks)
 		m.sight = c.sight / math.max(1, c.looks)
+		m.edge = c.edge / math.max(1, #c.quiet)
 	end
 	local want = WANT[trip]
 	local v = math.abs(p.length / h.length - (if trip == 2 then 0.6 else 0.8)) * 50
@@ -59,6 +60,7 @@ local function measure(p, trip, runs, blind)
 	v += m.over * 200 + math.max(0, m.quiet - 15) * 4
 	v += math.max(0, DOLLS[trip] - m.dolls) * 25 + (if p.room == own.room then 15 else 0)
 	v += math.max(0, SIGHT[trip] - m.sight) * 350
+	v += math.max(0, 0.8 - m.edge) * 90 -- and see why they do not break any more
 	m.c, m.b, m.r = 0, 0, 0
 	if blind then
 		m.c = rate("clumsy", blind)
@@ -105,7 +107,7 @@ for trip = 2, 3 do
 		for _, o in list do
 			print(
 				string.format(
-					"  trip %d room %2d %4d studs: careful %3d, clumsy %3d, bold %3d, right %3d, dolls %.1f, sight %d, quiet %2d (%d%% over 20 s), %.0f",
+					"  trip %d room %2d %4d studs: careful %3d, clumsy %3d, bold %3d, right %3d, dolls %.1f, sight %d, hole %d, quiet %2d (%d%% over 20 s), %.0f",
 					trip,
 					o.p.room,
 					o.p.length,
@@ -115,6 +117,7 @@ for trip = 2, 3 do
 					o.r * 100,
 					o.dolls,
 					o.sight * 100,
+					o.edge * 100,
 					o.quiet,
 					o.over * 100,
 					o.v
@@ -126,7 +129,7 @@ for trip = 2, 3 do
 	table.insert(
 		notes,
 		string.format(
-			"%s %d: careful %d, clumsy %d, bold %d, right %d, dolls %.1f, sight %d, quiet %d",
+			"%s %d: careful %d, clumsy %d, bold %d, right %d, dolls %.1f, sight %d, hole %d, quiet %d",
 			h.rooms[m.p.room].kind,
 			m.p.length,
 			m.a * 100,
@@ -135,6 +138,7 @@ for trip = 2, 3 do
 			m.r * 100,
 			m.dolls,
 			m.sight * 100,
+			m.edge * 100,
 			m.quiet
 		)
 	)

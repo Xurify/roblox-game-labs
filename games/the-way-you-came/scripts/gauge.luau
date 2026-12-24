@@ -4,6 +4,7 @@
 -- quiet = the longest time of a trip without a doll within 12 studs, a pickup, a lever or a touch
 -- sum, max = dolls in the house; the ones that wait outside beside the door do not count
 -- sight = looks with a doll in front of the eyes (100 degrees, 60 studs, nothing in between), of `looks`
+-- edge = runs in which you see a doll go past a hole on this trip, not farther than 45 studs away
 local Run = require("../src/shared/Sim/Run")
 local House = require("../src/shared/Sim/House")
 local Walk = require("../src/shared/Sim/Walk")
@@ -37,8 +38,20 @@ local now, close = 0, {}
 local function trip(run)
 	local c = g.trips[run.trip]
 	if not c then
-		c =
-			{ ticks = 0, sum = 0, max = 0, limit = 0, quiet = {}, hush = 0, from = nil, have = {}, looks = 0, sight = 0 }
+		c = {
+			ticks = 0,
+			sum = 0,
+			max = 0,
+			limit = 0,
+			quiet = {},
+			hush = 0,
+			from = nil,
+			have = {},
+			looks = 0,
+			sight = 0,
+			edge = 0,
+			edged = false,
+		}
 		g.trips[run.trip] = c
 	end
 	return c
@@ -75,16 +88,22 @@ Run.tick = function(run, t)
 	end
 	if c.ticks % 5 == 0 and p.z > 0 then
 		c.looks += 1
+		local sight = 0
 		for _, d in list do
 			local dx, dz = d.x - p.x, d.z - p.z
 			local far = math.sqrt(dx * dx + dz * dz)
 			if d.z > 0 and far < 60 and (far < 1 or (-math.sin(p.yaw) * dx - math.cos(p.yaw) * dz) / far > 0.64) then
 				if g.plain(run.night, p.x, p.z, d.x, d.z) then
-					c.sight += 1
-					break
+					sight = 1
+					for _, h in run.holes or {} do
+						if far < 45 and (d.x - h.x) ^ 2 + (d.z - h.z) ^ 2 < 30 then
+							c.edged = true
+						end
+					end
 				end
 			end
 		end
+		c.sight += sight
 	end
 	for i = 1, #list do
 		for j = i + 1, #list do
@@ -137,6 +156,8 @@ function g.done(o)
 	for k, c in g.trips do
 		if c.from then
 			table.insert(c.quiet, c.hush)
+			c.edge += if c.edged then 1 else 0
+			c.edged = false
 			if c.hush > 20 then
 				table.insert(
 					g.where,

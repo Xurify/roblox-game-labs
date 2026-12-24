@@ -3,6 +3,7 @@
 -- its lever and the thread between them.
 --   Things.load()                                   carve (yields)
 --   Things.yarn(parent, origin, route, color, height, dark)     the only guide: from the doorstep to the person
+--     y:round(plan, holes)                                    lays it round the holes, or straight again
 --   local l = Things.loot(parent, origin, plan, height)         buttons and treasure
 --     l:take(what, id, to?)   "button" or "treasure": hops up and flies to `to` (a function giving a world place)
 --     l:back(what?, id?)  l:reset()  l:step(now)  l:destroy()
@@ -12,6 +13,9 @@
 --     g:step(now, me)         me = your place in the WORLD; it never closes on you
 --     g.at (world), g.up (0 shut, 1 open)
 local TweenService = game:GetService("TweenService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared", 20)
+local Config = require(Shared.Config)
+local Hole = require(Shared.Sim.Hole)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Make = require(script.Parent.Make)
 
@@ -169,10 +173,13 @@ local function moveTo(p: BasePart, at: CFrame, k: number?)
 end
 
 -- ---------------------------------------------------------------- yarn
-type Bitten = { part: BasePart, x: number, z: number, k: number }
+type Bitten = { part: BasePart, x: number, z: number, k: number, i: number } -- i: from fine[i] to the next
 local Yarn = {}
 Yarn.__index = Yarn
-export type Yarn = typeof(setmetatable({} :: { folder: Folder, bits: { Bitten }, long: number }, Yarn))
+export type Yarn = typeof(setmetatable(
+	{} :: { folder: Folder, bits: { Bitten }, long: number, origin: Vector3, fine: { Vector3 }, bent: boolean },
+	Yarn
+))
 
 -- Fades the yarn within about 4 studs of the red prints (lit = Prints.lit), so that it never leads you into a doll.
 -- on = false brings all of it back. Call it about ten times a second.
@@ -197,6 +204,32 @@ function Yarn.shy(self: Yarn, lit: { [any]: boolean }, on: boolean)
 			-- gone in a fifth of a second, back in half a second
 			b.k = if want == 1 then math.min(1, b.k + 0.5) else math.max(0, b.k - 0.2)
 			b.part.Transparency = b.k
+		end
+	end
+end
+
+-- Lays the yarn round the holes, where your dolls walk, too: a thread straight across one says there is no hole.
+function Yarn.round(self: Yarn, plan: any, holes: { Hole.Hole })
+	if #holes == 0 and not self.bent then
+		return
+	end
+	self.bent = #holes > 0
+	local walk: { { number } }, path: { { number } } = {}, {}
+	local t = 0
+	for i, p in self.fine do
+		t += if i > 1 then (p - self.fine[i - 1]).Magnitude / Config.Walk else 0
+		walk[i] = { t, p.X, p.Z, 0 }
+	end
+	Hole.bend(plan, holes, walk, path, 0)
+	for _, b in self.bits do
+		local p, q = path[b.i], path[b.i + 1]
+		local from = self.origin + v3(p[2], self.fine[b.i].Y, p[3])
+		local to = self.origin + v3(q[2], self.fine[b.i + 1].Y, q[3])
+		local d = to - from
+		if d.Magnitude > 0.05 then
+			b.part.Size = v3(d.Magnitude + 0.12, 0.27, 0.27)
+			b.part.CFrame = CFrame.lookAt((from + to) / 2, to) * ang(0, pi / 2, 0)
+			b.x, b.z = (p[2] + q[2]) / 2, (p[3] + q[3]) / 2
 		end
 	end
 end
@@ -265,14 +298,14 @@ function Things.yarn(
 			p.Shape = Enum.PartType.Cylinder
 			p.CastShadow = false
 			local mid = (fine[i] + fine[i + 1]) / 2
-			table.insert(bits, { part = p, x = mid.X, z = mid.Z, k = 0 })
+			table.insert(bits, { part = p, x = mid.X, z = mid.Z, k = 0, i = i })
 		end
 		if i % 60 == 0 then
 			Make.pace()
 		end
 	end
 	into.Parent = parent
-	return setmetatable({ folder = into, bits = bits, long = walked }, Yarn)
+	return setmetatable({ folder = into, bits = bits, long = walked, origin = origin, fine = fine, bent = false }, Yarn)
 end
 
 -- ---------------------------------------------------------------- buttons and treasure

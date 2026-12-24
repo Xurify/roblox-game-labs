@@ -619,6 +619,7 @@ local function dig(self: World, h: Hole.Hole, burst: boolean)
 		l:round(self.plan, self.holes)
 		self.prints:again(owner)
 	end
+	self.yarn:round(self.plan, self.holes)
 end
 
 -- ---------------------------------------------------------------- the next one
@@ -651,6 +652,7 @@ function World.lay(self: World, who: any)
 	self.yarn = Things.yarn(self.folder, self.origin, who.route, Color3.fromHex(who.colour), function(x, z)
 		return self.built:height(x, z)
 	end, self.plan.dark)
+	self.yarn:round(self.plan, self.holes)
 	self.lured = who.name
 	-- it waits where you can still see it through the open door, also when the way turns off right behind it
 	local bits = self.yarn.bits
@@ -911,6 +913,7 @@ function World.trip(self: World, d: any)
 		end
 		self.yarn.folder:Destroy()
 		self.yarn = Things.yarn(self.folder, self.origin, who.route, Color3.fromHex(who.colour), height, plan.dark)
+		self.yarn:round(plan, self.holes)
 	end
 	self.who = { name = who.name, colour = who.colour, owner = self.opts.me }
 	local last = who.route[#who.route - 1] or plan.start
@@ -960,6 +963,7 @@ function World.reset(self: World)
 	table.clear(self.holes)
 	self.scars = {}
 	self.yarn:shy({}, false)
+	self.yarn:round(self.plan, self.holes)
 	self.loot:reset()
 	layTraps(self)
 	if self.gate then

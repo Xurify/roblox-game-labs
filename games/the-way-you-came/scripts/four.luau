@@ -7,16 +7,16 @@ All nights: bash scripts/side.sh four "1 2 3 4 6 7 8 9 10 11 12 20" 30
   waits    like careful, but stops for 5 to 18 s every now and then, for the first two minutes
   behind   walks with the eyes on what comes from behind, hears only steps from the front
 For every trip: out of all runs | dolls in the house, of them in sight | share of the time with one in sight | runs with a
-quiet stretch over 20 s (no doll in sight or within 12 studs, no pickup). Then what must never happen: stuck, shut in. ]]
+quiet stretch over 20 s (no doll in sight or within 12 studs, no pickup) | runs that see a doll go past
+a hole, and two at once. Then what must never happen: stuck, shut in. ]]
 local process = require("@lune/process")
 local Config = require("../src/shared/Config")
 local Night = require("../src/shared/Sim/Night")
-local House = require("../src/shared/Sim/House")
-local Walk = require("../src/shared/Sim/Walk")
 local Bots = require("../src/shared/Sim/Bots")
 local Trips = require("../src/shared/Sim/Trips")
 local Run = require("../src/shared/Sim/Run")
 local Rng = require("../src/shared/Sim/Rng")
+local g = require("./gauge")
 local RUNS = tonumber(process.args[1]) or 30
 local NIGHT = tonumber(process.args[2]) or 1
 local PEOPLE = tonumber(process.args[3]) or 3
@@ -30,20 +30,8 @@ if process.args[7] then -- to try other rooms: ... careful x <room of person 2> 
 	Trips.pinned[NIGHT] = { tonumber(process.args[6]), tonumber(process.args[7]) }
 end
 
-local walls = {}
-for _, b in night.blocks do
-	table.insert(walls, { x0 = b.x - b.w / 2, z0 = b.z - b.d / 2, x1 = b.x + b.w / 2, z1 = b.z + b.d / 2 })
-end
 local function plain(ax, az, bx, bz)
-	if House.between(night, ax, az, bx, bz) > 0 then
-		return false
-	end
-	for _, w in walls do
-		if Walk.hits({ x = ax, z = az }, { x = bx, z = bz }, w, -0.2) then
-			return false
-		end
-	end
-	return true
+	return g.plain(night, ax, az, bx, bz)
 end
 local lanes = {}
 local function laneTo(who)
@@ -60,7 +48,19 @@ local function trip(how, n)
 	all[how] = all[how] or {}
 	local c = all[how][n]
 	if not c then
-		c = { started = 0, out = 0, ticks = 0, house = 0, seen = 0, any = 0, over = 0, secs = 0, quiet = {} }
+		c = {
+			started = 0,
+			out = 0,
+			ticks = 0,
+			house = 0,
+			seen = 0,
+			any = 0,
+			over = 0,
+			secs = 0,
+			quiet = {},
+			edge = 0,
+			pair = 0,
+		}
 		all[how][n] = c
 	end
 	return c
@@ -81,6 +81,7 @@ local function play(how, seed)
 	local plan, think = nil, 0
 	local stood, stoodMost, moved = 0, 0, 0
 	local hush, hushFrom = 0, 0
+	local edge, pair = false, false -- seen on this trip: a doll beside a hole, two of them
 	local cracks, noCrack, again, crashes, since = {}, 0, 0, 0, 0
 	local pace = 0.93 + rng:next() * 0.07
 	local t = 0
@@ -94,6 +95,9 @@ local function play(how, seed)
 		table.insert(c.quiet, hush)
 		c.over += if hush > 20 then 1 else 0
 		hush, hushFrom = 0, t
+		c.edge += if edge then 1 else 0
+		c.pair += if pair then 1 else 0
+		edge, pair = false, false
 	end
 	while t < 260 * PEOPLE do
 		t += DT
@@ -157,6 +161,7 @@ local function play(how, seed)
 		if line and t >= think then
 			think = t + 0.1
 			local seen, inside = 0, 0
+			local at = {}
 			local lists = {}
 			for k = 1, line.entered + 1 do
 				local d = line.dolls[k]
@@ -177,6 +182,12 @@ local function play(how, seed)
 				local eye = d and pz > 0 and sees(px, pz, 60)
 				if eye then
 					seen += 1
+					for h, hole in run.holes or {} do
+						if near < 45 ^ 2 and (px - hole.x) ^ 2 + (pz - hole.z) ^ 2 < 30 then
+							pair = pair or at[h] ~= nil
+							edge, at[h] = true, true
+						end
+					end
 				end
 				if (eye or near < 144) and d then
 					hushFrom = t
@@ -420,13 +431,15 @@ for _, how in { "careful", "hasty", "waits", "behind" } do
 	local text = string.format("night %2d %-7s", NIGHT, how)
 	for n, c in all[how] do
 		text ..= string.format(
-			" | %d: %3.0f%% dolls %.1f seen %.2f any %2.0f%% quiet %3.0f%%",
+			" | %d: %3.0f%% dolls %.1f seen %.2f any %2.0f%% quiet %3.0f%% hole %2.0f/%.0f%%",
 			n,
 			c.out / RUNS * 100,
 			c.house / math.max(c.ticks, 1),
 			c.seen / math.max(c.ticks, 1),
 			c.any / math.max(c.ticks, 1) * 100,
-			c.over / math.max(1, #c.quiet) * 100
+			c.over / math.max(1, #c.quiet) * 100,
+			c.edge / math.max(1, #c.quiet) * 100,
+			c.pair / math.max(1, #c.quiet) * 100
 		)
 	end
 	print(
