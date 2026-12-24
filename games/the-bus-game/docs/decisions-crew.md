@@ -40,3 +40,7 @@ the heater). Until they exist `take_blanket` is used for the coat and the others
   normal computer.
 - Nobody but us has looked for the alien's eye in the mirror, and two real players have not been in one bus yet.
 - `inside:mess`, `c:point` and `Paws.point` wait for three lines in Ride.
+- The newest rules ask for things this part does not answer yet: `inside:gone(what, n, taken)`, `inside:fuel(k, on)`, `inside:broken(id, on)`,
+  `inside:kettle(on)`, and on your own paws `Paws.box(on)`, `Paws.hat(on)`, `Paws.foam(seconds)`, `Paws.bump()`. Nothing breaks, you just do
+  not see them.
+- Cabin gives the mirror its people (kids, friends, blankets). A second caller of `bus:setMirror` would throw the friends out again and again.
