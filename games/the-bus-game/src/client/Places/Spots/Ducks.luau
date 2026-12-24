@@ -264,7 +264,7 @@ function Spot.slide(s: Set, orange: Color3)
 		v3(13.6, 0.5, 2.6),
 	}, 5)
 	s:put("soft", function(b)
-		local poses = {}
+		local poses: { CFrame } = {}
 		for i, p in path do
 			local q = path[math.min(i + 1, #path)] - path[math.max(i - 1, 1)]
 			poses[i] = CFrame.lookAt(p, p + q)
@@ -448,21 +448,15 @@ function Spot.yard(s: Set, orange: Color3)
 	Yard.tree(s, v3(25, 0, -10), { col = c(214, 150, 60), tall = 13, wide = 11, seed = 5, fruit = c(214, 58, 46) })
 	Yard.bush(s, v3(-13.4, 0, -1.4), 1.8, nil, c(255, 246, 226), 3)
 	Yard.bush(s, v3(21.4, 0, 2), 1.4, nil, c(250, 190, 90), 4)
-	Yard.grass(
-		s,
-		land,
-		{
-			{ 6, 6.6, 1.2 },
-			{ -8, 5.8, 2 },
-			{ -15, 4.6, 2.4 },
-			{ 21, 5, 2.2 },
-			{ -23, -2, 4 },
-			{ 27, 7, 2.4 },
-			{ -28, 6, 3 },
-		},
-		6,
-		{ c(255, 246, 226), c(250, 200, 90) }
-	)
+	Yard.grass(s, land, {
+		{ 6, 6.6, 1.2 },
+		{ -8, 5.8, 2 },
+		{ -15, 4.6, 2.4 },
+		{ 21, 5, 2.2 },
+		{ -23, -2, 4 },
+		{ 27, 7, 2.4 },
+		{ -28, 6, 3 },
+	}, 6, { c(255, 246, 226), c(250, 200, 90) })
 	Yard.washing(
 		s,
 		v3(-16.6, 8.4, -4),

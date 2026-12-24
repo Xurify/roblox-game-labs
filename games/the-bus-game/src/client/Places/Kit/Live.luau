@@ -3,6 +3,7 @@
   l:hang(piece, at, { amp, speed, phase, axis })   swings around its origin
   l:light(at, range, power, shadows?)   l:smoke(at, k)   l:door(at)   l:figure(kind, look, o)   l.steps: { (l, dt) -> () }
 All places are in the frame of the house (Kit/House), see FRAME. ]]
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Client = script.Parent.Parent.Parent
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
@@ -44,6 +45,10 @@ export type Live = typeof(setmetatable(
 		onGreet: ((any, { string }) -> ())?,
 		confused: boolean,
 		look: number,
+		lamps: { { any } }, -- real lights: { light, full power }
+		shines: { MeshPart }, -- everything that glows by itself
+		dusk: number, -- 0 golden evening, 1 storm or night
+		seen: number,
 	},
 	Live
 ))
@@ -77,6 +82,10 @@ function Live.new(
 		onGreet = nil,
 		confused = false,
 		look = 0,
+		lamps = {},
+		shines = {},
+		dusk = -1,
+		seen = 0,
 	}, Live) :: any
 end
 
@@ -125,7 +134,33 @@ function Live.light(self: Live, at: Vector3, range: number, power: number, shado
 	l.Brightness = power
 	l.Shadows = shadows == true
 	l.Parent = dot(self, at)
+	table.insert(self.lamps, { l, power })
 	return l
+end
+
+--[[ How dark is it? In the golden evening windows and lamps are only a promise; when the storm has eaten the light, they are
+all there is. Looks at the light that the road has made, so nobody has to tell the place. ]]
+function Live.adapt(self: Live)
+	local to = 1 - math.clamp((Lighting.Brightness - 0.7) / 1.7, 0, 1)
+	if math.abs(to - self.dusk) < 0.01 then
+		return
+	end
+	self.dusk = to
+	for _, l in self.lamps do
+		l[1].Brightness = l[2] * (0.28 + 0.92 * to)
+	end
+	local k = 0.62 + 0.38 * to
+	for _, p in self.shines do
+		p.Color = Color3.new(k, k, k)
+	end
+end
+function Live.gather(self: Live)
+	for _, p in self.model:GetDescendants() do
+		if p:IsA("MeshPart") and p:GetAttribute("Glow") then
+			table.insert(self.shines, p)
+		end
+	end
+	self:adapt()
 end
 function Live.smoke(self: Live, at: Vector3, k: number?): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
@@ -160,7 +195,9 @@ function Live.leaf(self: Live, at: CFrame, light: { Vector3 }?)
 	if p then
 		local lights = {}
 		for i, q in light or { v3(0, 6, -2.4) } do
-			table.insert(lights, { self:light(q, if i == 1 then 24 else 12, 0, i == 1), if i == 1 then 2.4 else 1 })
+			local lamp = self:light(q, if i == 1 then 24 else 12, 0, i == 1)
+			table.remove(self.lamps) -- the door decides how bright this one is
+			table.insert(lights, { lamp, if i == 1 then 2.4 else 1 })
 		end
 		self.door =
 			{ part = p, at = at, k = 0, v = 0, to = 0, off = cf(p:GetAttribute("Offset") :: Vector3), lights = lights }
@@ -290,6 +327,11 @@ end
 function Live.step(self: Live, dt: number)
 	self.t += dt
 	local t = self.t
+	self.seen += dt
+	if self.seen > 0.25 then
+		self.seen = 0
+		self:adapt()
+	end
 	local base = self.model:GetPivot() * Live.FRAME
 	for _, s in self.swings do
 		local gust = 0.6 + 0.4 * sin(t * 0.43 + s.phase * 0.2)
@@ -305,7 +347,10 @@ function Live.step(self: Live, dt: number)
 		d.part.CFrame = base * d.at * ang(0, d.k * 1.72, 0) * d.off
 		local k = math.clamp(d.k, 0, 1)
 		for _, l in d.lights do
-			l[1].Brightness = l[2] * k * (if self.confused then 1.25 + 0.15 * sin(t * 9) else 1)
+			l[1].Brightness = l[2]
+				* k
+				* (0.45 + 0.75 * self.dusk)
+				* (if self.confused then 1.25 + 0.15 * sin(t * 9) else 1)
 		end
 	end
 	if self.confused and self.family then

@@ -48,6 +48,7 @@ export type Shapes = {
 	pieces: { [string]: MeshPart },
 	spot: any,
 	triangles: number,
+	count: string,
 	seconds: number,
 }
 local shapes: { [string]: Shapes } = {}
@@ -88,6 +89,7 @@ local function carve(stop: Stop): Shapes?
 			pieces = pieces,
 			spot = spot,
 			triangles = made.triangles,
+			count = made.count,
 			seconds = os.clock() - since,
 		}
 	end)
@@ -129,6 +131,7 @@ function Places.new(kit: Kit, stop: Stop, plan: TripTypes.Plan?): any
 			warn("[Places] " .. id .. ": " .. tostring(err))
 		end
 	end
+	live:gather()
 	live:ledge((BusPlan.SINK :: { [string]: number })[stop.level])
 	model.Parent = kit.parent
 	return live

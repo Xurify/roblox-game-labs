@@ -200,11 +200,33 @@ local function split(b: B): { B }
 	return out
 end
 
-export type Made = { parts: { MeshPart }, triangles: number }
+--[[ The evening sun shines straight at every house. Pale paint would burn out and look like yellow light everywhere, so no
+colour here is lighter than CEIL: the light is a guest, not the paint. ]]
+Craft.TONE, Craft.CEIL = 0.88, 0.7
+local function tone(b: B)
+	local ceil, k = Craft.CEIL, Craft.TONE
+	for i, col in b.c do
+		local r, g, l = col.R * k, col.G * k, col.B * k
+		local top = math.max(r, g, l)
+		if top > ceil * 0.8 then
+			-- soft shoulder
+			local over = top - ceil * 0.8
+			local q = (ceil * 0.8 + over * (ceil * 0.2) / (over + ceil * 0.2)) / top
+			r, g, l = r * q, g * q, l * q
+		end
+		b.c[i] = Color3.new(r, g, l)
+	end
+end
+
+export type Made = { parts: { MeshPart }, triangles: number, count: string }
 function Craft.build(self: Set, name: string): Made
-	local out: Made = { parts = {}, triangles = 0 }
+	local out: Made = { parts = {}, triangles = 0, count = "" }
 	for _, key in self.order do
 		local whole = self.list[key][1]
+		out.count ..= string.format("%s %.1fk  ", key, #whole.f / 3000)
+		if key ~= "glow" and key ~= "glass" and key ~= "inner" then
+			tone(whole)
+		end
 		if key ~= "glow" and key ~= "glass" and key ~= "water" then
 			shine(whole, self.lamps, key == "inner")
 		end
@@ -229,6 +251,7 @@ function Craft.build(self: Set, name: string): Made
 					part.CastShadow = false
 				elseif key == "glow" or key == "inner" then
 					part.CastShadow = false
+					part:SetAttribute("Glow", true)
 				end
 				table.insert(out.parts, part)
 			end
@@ -245,12 +268,14 @@ function Craft.piece(name: string, key: string, make: (B) -> (), shade: Mesh.Sha
 	make(b)
 	if key ~= "glow" then
 		b:shade(shade or { low = 0.86, high = 1.04, under = 0.22, grain = 0.06 })
+		tone(b)
 	end
 	local o = table.clone(MATS[key] or MATS.plain)
 	o.name = name
 	local part = b:build(o)
 	if part and key == "glow" then
 		part.CastShadow = false
+		part:SetAttribute("Glow", true)
 	end
 	return part
 end
