@@ -56,10 +56,10 @@ end
 
 -- ---------------------------------------------------------------- the way out
 local mix = make("AudioFader", "Mix") :: AudioFader
-mix.Volume = 2.2
--- Ceiling at -2.8 dBFS keeps 4x-oversampled true peaks strictly below -1.0 dBTP.
+mix.Volume = 1.375
+-- Ceiling at -3.0 dBFS keeps 4x-oversampled true peaks strictly below -1.0 dBTP even at max volume.
 local limit = make("AudioLimiter", "Limit") :: AudioLimiter
-limit.MaxLevel = -2.8
+limit.MaxLevel = -3.0
 local speaker = make("AudioDeviceOutput", "Speaker") :: AudioDeviceOutput
 local gameFeed = make("AudioFader", "Game") :: AudioFader
 Desk.wire(mix, gameFeed)

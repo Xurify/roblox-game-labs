@@ -18,7 +18,8 @@ local function setting(key: string, default: number, set: (number) -> ())
 	me:GetAttributeChangedSignal("Volume_" .. key):Connect(change)
 	change()
 end
-setting("sound", 0.8, function(v)
+-- Quiet by default per owner playtest (0.50 -> mix 1.375, calm opening); players can turn up to 100%.
+setting("sound", 0.5, function(v)
 	Desk.level(2.75 * v)
 end)
 for _, bus in require(script.Parent.Sounds.Catalog).order do

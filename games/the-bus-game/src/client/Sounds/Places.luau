@@ -1331,7 +1331,7 @@ local Bus: { [string]: Recipe } = {
 		group = "sign",
 		gap = 3,
 		reach = 200,
-		layers = { { s = "sheetwind", vol = 0.3, pitch = 0.6 }, { s = "deskbell", vol = 0.12, at = 0.3, pitch = 0.5 } },
+		layers = { { s = "sheetwind", vol = 0.3, pitch = 0.6 }, { s = "deskbell", vol = 0.22, at = 0.3, pitch = 0.5 } },
 	},
 	danger_tapper = {
 		group = "sign",
@@ -1917,8 +1917,9 @@ local Bus: { [string]: Recipe } = {
 		reach = 400,
 		jitter = 0.08,
 		layers = {
+			{ s = "crackwood", vol = 0.34, at = 0.01, pitch = 0.78, high = 600 },
 			{ s = "thunder", vol = 0.48, pitch = 0.92, fall = 0.8 },
-			{ s = "windowshake", vol = 0.28, at = 0.22, pitch = 0.88 },
+			{ s = "windowshake", vol = 0.38, at = 0.18, pitch = 0.88 },
 		},
 	},
 	danger_hitch_seen = {

@@ -14,18 +14,18 @@ Two microphones on a 1934 car provide the idle and rear exhaust. The gearbox, en
 
 ### Mix plan (active programme loudness targets)
 
-Measured over full Trip 1 and Trip 6 runs against ITU-R BS.1770 K-weighted active loudness. Every active category stays within **±2 LU** of its target, and 4x-oversampled **true peak stays below -1.0 dBTP** everywhere (`AudioLimiter.MaxLevel = -2.8 dBFS`).
+Measured over full Trip 1 and Trip 6 runs against ITU-R BS.1770 K-weighted active loudness at the **quiet-by-default** master setting (`Volume_sound = 0.50`, `Mix.Volume = 1.375`). Title (0–15 s) and first minute (0–60 s) stay calm via a smooth opening envelope (`0.35` on title, `0.48 → 1.0` over the first 65 s); storm waves and alarms bypass it. Every active category stays within **±2 LU** of its target, and 4x-oversampled **true peak stays below -1.0 dBTP** everywhere (`AudioLimiter.MaxLevel = -3.0 dBFS`).
 
 | Category | Target (LUFS) | Tolerance | What belongs here |
 |---|---:|---:|---|
-| Storm wave | -22.0 | ±2 LU | `storm`, `howl`, `storm_*`, `thunder_*`, `transformer`, `burner` |
-| Alerts | -24.5 | ±2 LU | `danger_*`, `break_*`, `lamp_out`, `lamps_fail`, `lamps_out_*`, `lever_ready`, `kettle_*`, `arrive_silence`, `radio_crackle`, `siren`, `reveal`, `lost`, `mischief_*` |
-| Alien | -25.5 | ±2 LU | `alien_*`, `box_giggle`, `take_alien` |
-| Kids | -27.5 | ±2 LU | `folk/*`, `kid_*`, `folk_*`, `walla`, `playground`, `song`, `all_breathe` |
-| Engine | -28.5 | ±2 LU | `motor`, `diesel`, `exhaust`, `wheels`, `cobbles`, `rattle`, `windows`, `engine_*`, `bus_*`, `gear`, `arrive_brake`, `hiss`, `bump`, `suspension`, `body_creak`, `to_boat`, `to_wheels` |
-| Rain & water | -29.5 | ±2 LU | `rainroof`, `rainground`, `timber`, `wind`, `gusts`, `fields`, `crickets`, `river`, `hull`, `underwater`, `water_*`, `drip`, `low_drip`, `bridge_in`, `hall`, `fire`, `neon`, `doves` |
-| Crew & hands | -30.0 | ±2 LU | `step_*`, `take_*`, `put_back`, `mug_*`, `mess_*`, `tyre_*`, `boil_*`, `lamps_*`, `door_*`, `trouble_*`, `places_*`, `rack_*`, `prank_*`, `thief_*`, `boss_*`, `say_*`, etc. |
-| UI & signs | -31.5 | ±2 LU | `badge_*`, `card_*`, `coin`, `counter_*`, `patch_*`, `roll_*`, `signs_*`, `stamp*`, `tag`, `ticket*`, `ui_*`, `shop_*`, `clock_tick` |
+| Storm wave | -24.0 | ±2 LU | `storm`, `howl`, `storm_*`, `thunder_*`, `transformer`, `burner` |
+| Alerts | -27.0 | ±2 LU | `danger_*`, `break_*`, `lamp_out`, `lamps_fail`, `lamps_out_*`, `lever_ready`, `kettle_*`, `arrive_silence`, `radio_crackle`, `siren`, `reveal`, `lost`, `mischief_*` |
+| Alien | -29.0 | ±2 LU | `alien_*`, `box_giggle`, `take_alien` |
+| Kids | -31.0 | ±2 LU | `folk/*`, `kid_*`, `folk_*`, `walla`, `playground`, `song`, `all_breathe` |
+| Engine | -32.5 | ±2 LU | `motor`, `diesel`, `exhaust`, `wheels`, `cobbles`, `rattle`, `windows`, `engine_*`, `bus_*`, `gear`, `arrive_brake`, `hiss`, `bump`, `suspension`, `body_creak`, `to_boat`, `to_wheels` |
+| Rain & water | -34.0 | ±2 LU | `rainroof`, `rainground`, `timber`, `wind`, `gusts`, `fields`, `crickets`, `river`, `hull`, `underwater`, `water_*`, `drip`, `low_drip`, `bridge_in`, `hall`, `fire`, `neon`, `doves` |
+| Crew & hands | -35.0 | ±2 LU | `step_*`, `take_*`, `put_back`, `mug_*`, `mess_*`, `tyre_*`, `boil_*`, `lamps_*`, `door_*`, `trouble_*`, `places_*`, `rack_*`, `prank_*`, `thief_*`, `boss_*`, `say_*`, etc. |
+| UI & signs | -38.0 | ±2 LU | `badge_*`, `card_*`, `coin`, `counter_*`, `patch_*`, `roll_*`, `signs_*`, `stamp*`, `tag`, `ticket*`, `ui_*`, `shop_*`, `clock_tick`, `no` |
 
 ## Checks
 
@@ -134,7 +134,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `storm_hit` | Weather | Storm strikes the bodywork | weight against the windows | thunder, windowboom, windowshake, gasp | layered | -20.3 / -14.0 | 33.1 / - | 1/128 @ 0.155055 | 16 | - | pass |
 | `storm_letgo` | Weather | Hand releases the glass | rubber losing suction | pane, rubber, pop | layered | -30.4 / -23.9 | 17.4 / - | 1/128 @ 0.029130 | 14 | - | pass |
 | `storm_tears` | Weather | Storm / storm tears | a sudden loss of grip | sheetwind, tear | layered | -28.9 / -20.5 | 32.8 / - | 1/128 @ 0.024370 | 0 | - | pass |
-| `storm_thunder` | Weather | After the flash, at its position | pressure building | thunder, windowshake | layered | -25.3 / -16.1 | 15.8 / - | 1/128 @ 0.059972 | 0 | - | pass |
+| `storm_thunder` | Weather | After the flash, at its position | pressure building | crackwood, thunder, windowshake | layered | -25.3 / -16.1 | 15.8 / - | 1/128 @ 0.059972 | 0 | - | pass |
 | `thunder_far` | Weather | Storm still behind the bus | mass behind the bus | boom | single | -22.7 / -16.4 | 17.1 / - | 2/128 @ 0.051550 | 0 | - | pass |
 | `thunder_near` | Weather | Weather over 70 percent | a broad crack overhead | thunder | single | -24.0 / -16.6 | 33.2 / - | 1/128 @ 0.079793 | 0 | - | pass |
 | `timber` | Weather | Rain striking wood above | dry shelter above the seats | timber | loop | -35.3 / -23.4 | 16.6 / - | 4/128 @ 0.010846 | - | 1 / -41.2 / 5.5 / 0.8 | pass |

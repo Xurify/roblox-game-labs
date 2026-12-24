@@ -152,7 +152,7 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 		Desk.setSpace(space)
 		local target = Desk.spaceTap(if space == "rain" then "out" else "cabin", 0.55)
 		local defs: { { name: string, level: number } } = if space == "underwater"
-			then { { name = "underwater", level = 0.16 }, { name = "river", level = 0.12 } }
+			then { { name = "underwater", level = 0.065 }, { name = "river", level = 0.08 } }
 			elseif space == "rain" then { { name = "rainground", level = 0.16 }, { name = "gusts", level = 0.08 } }
 			else { { name = "motor", level = 0.09 }, { name = "rainroof", level = 0.08 } }
 		for _, def in defs do

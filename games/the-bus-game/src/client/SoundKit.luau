@@ -205,20 +205,21 @@ local function mixCategory(bus: string, group: Group, name: string): string
 	if bus == "Voices" or group == "folk" then
 		return "kids"
 	end
-	if bus == "Signs" or group == "ui" then
+	if bus == "Signs" or group == "ui" or name == "no" then
 		return "ui"
 	end
 	return "crew"
 end
+-- Quiet-by-default balance: calm everyday mix; storm and alerts stand out where needed.
 local CATEGORY_GAIN: { [string]: number } = {
-	storm = 1.0,
-	alerts = 2.0,
-	alien = 1.45,
-	kids = 2.55,
-	engine = 2.05,
-	rain = 1.55,
-	crew = 1.75,
-	ui = 1.15,
+	storm = 1.25,
+	alerts = 1.65,
+	alien = 1.35,
+	kids = 1.85,
+	engine = 1.3,
+	rain = 1.15,
+	crew = 1.05,
+	ui = 0.72,
 }
 local function categoryTrim(bus: string, group: Group, name: string): number
 	if bus == "Solo" then
