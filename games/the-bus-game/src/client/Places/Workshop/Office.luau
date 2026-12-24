@@ -66,20 +66,6 @@ function Office.carve(s: Set)
 				)
 			end
 		end
-		-- sills, posts, bars of the windows
-		b:box(v3(0.9, 0.34, d + 0.5), 0.08, cf(X0, SILL, mz), K.cream)
-		b:box(v3(37 - X0 + 0.3, 0.34, 0.9), 0.08, cf((X0 + 37) / 2, SILL, Z1), K.cream)
-		for _, z in { Z0 + 0.3, Z0 + d / 3, Z0 + d * 2 / 3, Z1 } do
-			b:box(v3(0.42, TOP - SILL, 0.42), 0.08, cf(X0, (SILL + TOP) / 2, z), K.cream)
-		end
-		for _, x in { 34.2, 37, X1 } do
-			b:box(v3(0.42, TOP - F, 0.42), 0.08, cf(x, (F + TOP) / 2, Z1), K.cream)
-		end
-		b:box(v3(0.2, 0.2, d), 0.04, cf(X0, HEAD - 1.3, mz), K.cream)
-		b:box(v3(37 - X0, 0.2, 0.2), 0.04, cf((X0 + 37) / 2, HEAD - 1.3, Z1), K.cream)
-		for i = 1, 8 do
-			b:box(v3(0.16, 1.3, 0.16), 0.04, cf(X0, HEAD - 0.65, Z0 + i * d / 9), K.cream)
-		end
 		-- the door stands open, leaning on the wall outside
 		b:box(v3(3.6, 7.8, 0.3), 0.08, cf(X1 - 0.2, Y + 3.9, Z1 + 1.9) * ang(0, pi / 2, 0), K.coral)
 		b:box(v3(2.4, 3, 0.34), 0.06, cf(X1 - 0.2, Y + 5.6, Z1 + 1.9) * ang(0, pi / 2, 0), K.cream)
@@ -103,6 +89,23 @@ function Office.carve(s: Set)
 		b:box(v3(2, 0.3, d - 1), 0.08, cf(X0 + 1.4, Y + 2.7, mz - 0.2), c(150, 96, 70))
 		b:box(v3(0.3, 2.6, 1.6), 0.05, cf(X0 + 1.4, Y + 1.3, Z0 + 0.8), c(130, 84, 62))
 		b:box(v3(7.6, 5, 0.3), 0.1, Office.MAP * cf(0, 0, 0.02), K.rib)
+	end)
+	s:put("plain", function(b)
+		local WHITE = c(226, 214, 200)
+		-- sills, posts, bars of the windows
+		b:box(v3(0.9, 0.34, d + 0.5), 0.08, cf(X0, SILL, mz), WHITE)
+		b:box(v3(37 - X0 + 0.3, 0.34, 0.9), 0.08, cf((X0 + 37) / 2, SILL, Z1), WHITE)
+		for _, z in { Z0 + 0.3, Z0 + d / 3, Z0 + d * 2 / 3, Z1 } do
+			b:box(v3(0.34, TOP - SILL, 0.34), 0.08, cf(X0, (SILL + TOP) / 2, z), WHITE)
+		end
+		for _, x in { 34.2, 37, X1 } do
+			b:box(v3(0.36, TOP - F, 0.36), 0.08, cf(x, (F + TOP) / 2, Z1), WHITE)
+		end
+		b:box(v3(0.2, 0.2, d), 0.04, cf(X0, HEAD - 1.3, mz), WHITE)
+		b:box(v3(37 - X0, 0.2, 0.2), 0.04, cf((X0 + 37) / 2, HEAD - 1.3, Z1), WHITE)
+		for i = 1, 8 do
+			b:box(v3(0.16, 1.3, 0.16), 0.04, cf(X0, HEAD - 0.65, Z0 + i * d / 9), WHITE)
+		end
 	end)
 	s:put("glass", function(b)
 		b:box(v3(0.06, HEAD - SILL, d), 0.01, cf(X0, (HEAD + SILL) / 2, mz), c(250, 232, 200))

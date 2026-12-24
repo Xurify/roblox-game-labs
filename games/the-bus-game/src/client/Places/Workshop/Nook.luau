@@ -609,9 +609,9 @@ Nook.STAGES = { stairs = 1, boat = 2, dive = 3, wings = 4 }
 function Nook.cloth(kind: number): MeshPart?
 	local function hidden(x: number, z: number): number
 		if kind == 1 then
-			-- steps that go up, and a rail
-			if math.abs(x) < 1.9 and math.abs(z) < 4 then
-				return 2.2 + math.floor((z + 4) / 1.35) * 1.15
+			-- four high steps that go up
+			if math.abs(x) < 2.3 and math.abs(z) < 4.2 then
+				return 1.9 + math.floor((z + 4.2) / 2.1) * 1.75
 			end
 		elseif kind == 2 then
 			-- a funnel between two floats
@@ -711,6 +711,17 @@ function Nook.cloth(kind: number): MeshPart?
 				end
 			end
 			Craft.rest()
+		end
+	end
+	-- iron out what the falling has left: every point goes half way to the middle of its four neighbours
+	for _ = 1, 3 do
+		for j = 1, N - 2 do
+			for i = 1, N - 2 do
+				local n = j * N + i + 1
+				px[n] += ((px[n - 1] + px[n + 1] + px[n - N] + px[n + N]) / 4 - px[n]) * 0.5
+				py[n] += ((py[n - 1] + py[n + 1] + py[n - N] + py[n + N]) / 4 - py[n]) * 0.5
+				pz[n] += ((pz[n - 1] + pz[n + 1] + pz[n - N] + pz[n + N]) / 4 - pz[n]) * 0.5
+			end
 		end
 	end
 	return Craft.piece("Sheet", "soft", function(b)

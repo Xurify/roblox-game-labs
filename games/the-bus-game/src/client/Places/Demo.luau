@@ -149,7 +149,7 @@ local CASES: { Case } = {
 }
 
 local LIGHTS: { string } = { "gold", "storm" }
-local VIEWS: { string } = {} -- names of pictures, empty = all
+local VIEWS: { string } = { "4stage", "10street", "11front" } -- names of pictures, empty = all
 
 function Demo.play(kit: any)
 	light(false)
@@ -258,6 +258,15 @@ function Demo.workshop(kit: any, shot: (string, string, Vector3, Vector3) -> (),
 		shot(n, "2door", v3(9.8, 5, -16), v3(40, 5.4, -15))
 		shot(n, "3stove", v3(27, 4.6, 5.5), v3(38, 4.6, 5.8))
 		shot(n, "4wide", v3(-26, 13, -46), v3(24, 5, 6))
+		shot(n, "4stage", v3(18, 5.4, 22), v3(33, 4.6, 27))
+		shop:behind(0)
+		shop.model:PivotTo(CFrame.new(0, 0, -112))
+		shot(n, "10street", v3(-6, 7, -20), v3(3, 13, -68))
+		kit.bus.model.Parent = nil
+		shot(n, "11front", v3(-16, 7, 16), v3(2, 15, -68))
+		kit.bus.model.Parent = kit.parent
+		shop.model:PivotTo(CFrame.identity)
+		shop:behind(1)
 		shot(n, "5office", v3(24, 6, -36), v3(36, 6.6, -49))
 		shot(n, "6walk", v3(17, 4.6, -14), v3(33, 5, 6))
 		shot(n, "7parts", v3(24, 5, -11), v3(42, 8.6, -11))

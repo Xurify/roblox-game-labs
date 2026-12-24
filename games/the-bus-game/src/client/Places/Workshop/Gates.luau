@@ -522,7 +522,7 @@ function Gates.hatch(): MeshPart?
 				end
 				if stop > x then
 					b:box(
-						v3(stop - x, h - 0.05, 0.5),
+						v3(stop - x, h + 0.02, 0.5),
 						0.05,
 						cf((x + stop) / 2, y, 0),
 						vary(K.teal, 0.88 + hash(i, math.floor(x)) * 0.2)
@@ -538,12 +538,20 @@ function Gates.hatch(): MeshPart?
 				ring[i + 1] = v3(e[1] + cos(a) * 2.45, e[2] + sin(a) * 2.45, 0)
 			end
 			b:tube(ring, 0.42, 8, K.brass)
-			b:lathe(
-				{ v2(3.3, -0.3), v2(3.3, 0.3), v2(2.3, 0.36), v2(2.3, -0.36), v2(3.3, -0.3) },
-				26,
-				cf(e[1], e[2], 0) * ang(pi / 2, 0, 0),
-				vary(K.teal, 1.1)
-			)
+			-- a flat wooden collar on both sides
+			for _, side in { -1, 1 } do
+				local rim, lip = {}, {}
+				for i = 0, 28 do
+					local a = i / 28 * 2 * pi
+					local d = v3(cos(a), sin(a), 0)
+					local col = vary(K.teal, 1.04 + sin(a) * 0.14)
+					rim[i] = b:vert(v3(e[1], e[2], side * 0.34) + d * 3.4, col)
+					lip[i] = b:vert(v3(e[1], e[2], side * 0.38) + d * 2.2, vary(col, 0.8))
+				end
+				for i = 0, 27 do
+					Carve.face(b, rim[i], rim[i + 1], lip[i + 1], lip[i], v3(0, 0, side))
+				end
+			end
 			for _, a in { 0, pi / 2 } do
 				b:tube(
 					{ v3(e[1] + cos(a) * 2.4, e[2] + sin(a) * 2.4, 0), v3(e[1] - cos(a) * 2.4, e[2] - sin(a) * 2.4, 0) },

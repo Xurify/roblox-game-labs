@@ -28,6 +28,7 @@ local Mesh = require(Client.Kit.Mesh)
 local Craft = require(Places.Kit.Craft)
 local Live = require(Places.Kit.Live)
 local Hall = require(script.Hall)
+local Front = require(script.Front)
 local Gates = require(script.Gates)
 local Nook = require(script.Nook)
 local Office = require(script.Office)
@@ -70,6 +71,7 @@ local function carve(): Kept?
 		Hall.carve(s)
 		Nook.carve(s)
 		Office.carve(s)
+		Front.carve(s)
 		local made = s:build("Hall")
 		local pieces: { [string]: MeshPart } = {}
 		local function keep(name: string, p: MeshPart?)
@@ -82,6 +84,7 @@ local function carve(): Kept?
 		keep("PayL", Gates.leaf(true, false))
 		keep("PayR", Gates.leaf(true, true))
 		keep("Hatch", Gates.hatch())
+		keep("Prop", Front.prop())
 		keep("Fire", Nook.fire())
 		keep("Kettle", Nook.kettle())
 		local body, head = Office.pigeon()
@@ -295,6 +298,7 @@ function Shop.new(kit: TripTypes.Kit): any
 		end
 	end
 	self.hatch = put("Hatch", cf(0, F + 25.95, Hall.Z1 + 0.2))
+	self.prop = put("Prop", cf(Front.PROP))
 	self.fire = put("Fire", Nook.FIRE)
 	self.kettle = put("Kettle", Nook.KETTLE)
 	self.pigeon = put("Pigeon", Office.PIGEON)
@@ -371,7 +375,7 @@ function Shop.lights(self: any)
 	local function lamp(at: Vector3, range: number, power: number, col: Color3?, shadows: boolean?): PointLight
 		local l = self.live:light((Live.FRAME:Inverse() * at) :: any, range, power, shadows, col or Hall.WARM)
 		table.remove(self.live.lamps)
-		table.insert(self.lamps, { l, power })
+		table.insert(self.lamps, { l, power, l.Color })
 		return l
 	end
 	lamp(Office.CENTRE, 17, 1.1)
@@ -382,6 +386,11 @@ function Shop.lights(self: any)
 	lamp(Nook.SHEET + v3(-3, 13, 0), 22, 0.8)
 	lamp(v3(37, F + 12, 38.5), 16, 0.8)
 	lamp(v3(0, F + 20, Hall.Z1 - 8), 30, 0.9)
+	-- outside: under the open hatch, and at both sides of the gate
+	lamp(v3(0, F + 14, Hall.Z1 + 12), 34, 0.9)
+	for _, e in { -1, 1 } do
+		lamp(v3(e * 22, F + 12, Hall.Z1 + 7), 22, 0.8)
+	end
 	for _, x in { Hall.EASY.X, Hall.PAY.X } do
 		lamp(v3(x, F + 24, Hall.Z0 + 8), 34, 1.1)
 	end
@@ -653,6 +662,8 @@ function Shop.step(self: any, dt: number)
 		self.dusk = live.dusk
 		for _, l in self.lamps do
 			l[1].Brightness = l[2] * (0.5 + 0.6 * self.dusk)
+			-- a storm makes the picture green: the lamps answer with a little rose
+			l[1].Color = l[3]:Lerp(c(255, 176, 138), 0.75 * self.dusk)
 		end
 		for _, q in self.shafts or {} do
 			local k = math.max(0, 1 - self.dusk * 1.6)
@@ -671,6 +682,9 @@ function Shop.step(self: any, dt: number)
 		if self.fire then
 			self.fire.Color = c(255, 236, 220):Lerp(c(200, 150, 130), (1 - k) * 2)
 		end
+	end
+	if self.prop then
+		self.prop.CFrame = base * cf(Front.PROP) * ang(0, 0, t * 0.5 + 0.4 * sin(t * 0.31)) * off(self.prop)
 	end
 	-- the kettle: still, then it trembles, then it dances
 	if self.kettle then

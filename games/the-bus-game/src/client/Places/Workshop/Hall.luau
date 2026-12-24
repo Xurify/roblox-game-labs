@@ -10,6 +10,7 @@ local Mesh = require(Client.Kit.Mesh)
 local Carve = require(Client.Road.Kit.Carve)
 local Craft = require(Places.Kit.Craft)
 local House = require(Places.Kit.House)
+local Yard = require(Places.Kit.Yard)
 
 local Hall = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
@@ -52,6 +53,7 @@ local function across(y: number): (number, number)
 	local d = hull(1, t)
 	return a, d
 end
+Hall.across = across
 
 function Hall.roof(s: Set)
 	local ribs = {}
@@ -147,11 +149,14 @@ local function boards(
 	edge: (number) -> (number, number),
 	holes: { House.Hole },
 	inn: Color3,
-	out: Color3
+	out: Color3?
 )
 	s:put("wood", function(b)
 		House.clap(b, at, 0, y1, edge, holes, inn, 1.25)
 	end, nil, { low = 0.86, high = 1.03, under = 0.12, grain = 0.05 })
+	if not out then
+		return
+	end
 	s:put("wood", function(b)
 		local back = {}
 		for i, h in holes do
@@ -241,7 +246,7 @@ function Hall.walls(s: Set)
 	boards(s, back, top, function(y)
 		local a, d = across(y + F)
 		return -d, -a
-	end, { { -G, G, 0, 26 }, { -5 - Hall.MID, 5 - Hall.MID, 31, 38 } }, CREAM, TEAL)
+	end, { { -G, G, 0, 26 }, { -5 - Hall.MID, 5 - Hall.MID, 31, 38 } }, CREAM, nil)
 	-- frames of the gates: thick posts and a beam with braces in the corners. They leave 28 x 26 free
 	s:put("wood", function(b)
 		for _, q in { { E, Z0 }, { P, Z0 }, { 0, Z1 } } do
@@ -374,26 +379,6 @@ function Hall.floor(s: Set)
 		end
 	end, nil, { low = 1, high = 1, under = 0, grain = 0.14 })
 end
-
--- a tyre lying or standing
-local function tyre(b: B, at: CFrame, r: number, wide: number)
-	local ring: { Vector2 } = {
-		v2(r * 0.62, -wide / 2),
-		v2(r * 0.94, -wide / 2),
-		v2(r, -wide * 0.3),
-		v2(r, wide * 0.3),
-		v2(r * 0.94, wide / 2),
-		v2(r * 0.62, wide / 2),
-		v2(r * 0.56, 0),
-		v2(r * 0.62, -wide / 2),
-	}
-	b:lathe(ring, 22, at, c(66, 62, 70))
-	for i = 0, 15 do
-		local a = i / 16 * 2 * pi
-		b:box(v3(0.1, wide * 0.8, r * 0.16), 0.02, at * ang(0, -a, 0) * cf(r, 0, 0), c(52, 48, 56))
-	end
-end
-Hall.tyre = tyre
 
 -- a frame on the right wall: x to the right as you look at it, z into the hall
 function Hall.right(y: number, z: number, off: number?): CFrame
@@ -588,7 +573,15 @@ function Hall.left(s: Set)
 		for i = 0, 18 do
 			if i % 4 == 3 then
 				local at = cf(X0 + 2.8 + hash(i, 1) * 1.6, F + 5.6, z0 + 1.4 + i * 2.1)
-				b:blob(v3(2.4, 2, 2.4), 1, at, vary(c(110, 146, 84), 0.9 + hash(i, 2) * 0.2), Mesh.rough(0.3, 2.4, i))
+				Yard.clump(
+					b,
+					at.Position,
+					v3(2, 1.8 + hash(i, 2), 2),
+					vary(c(84, 128, 92), 0.9 + hash(i, 3) * 0.2),
+					34,
+					i,
+					1
+				)
 			end
 		end
 	end)
@@ -659,22 +652,12 @@ function Hall.outside(s: Set)
 	-- cobbles before both ends, so that the hall stands in a yard
 	s:put("cobble", function(b)
 		for _, z in { Z0 - 14.4, Z1 + 14.4 } do
-			b:sheet(88, 28, 16, 6, function(x, y)
-				return -0.06, c(142, 122, 122):Lerp(c(116, 104, 116), math.noise(x * 0.1, y * 0.1) + 0.5)
+			b:sheet(88, 28, 34, 12, function(x, y)
+				return -0.06 + math.noise(x * 0.13, y * 0.13) * 0.1,
+					c(158, 128, 122):Lerp(c(120, 100, 110), math.noise(x * 0.1, y * 0.1) + 0.5)
 			end, cf(4, F, z))
 		end
 	end, nil, { low = 1, high = 1, under = 0, grain = 0.05 })
-	for _, e in { -1, 1 } do
-		local p = v3(e * 17, F + 15, Z1 + 1.4)
-		s:put("metal", function(b)
-			b:tube(Mesh.curve({ p + v3(0, 1, -1.8), p + v3(0, 2.6, 0), p + v3(0, 1.6, 1.4) }, 4), 0.16, 5, IRON)
-			b:lathe({ v2(1.2, 0), v2(1, 0.3), v2(0.3, 1), v2(0, 1.6) }, 10, cf(p + v3(0, 0, 1.4)), IRON)
-		end)
-		s:put("glow", function(b)
-			b:lathe({ v2(0, -2), v2(0.7, -1.9), v2(0.95, 0) }, 10, cf(p + v3(0, 0, 1.4)), c(255, 206, 128))
-		end, nil, { low = 1, high = 1, under = 0, grain = 0 })
-		s:lamp(p + v3(0, -1, 2), 16, Hall.WARM, 0.6)
-	end
 end
 
 -- lamps that hang from the ribs: their light is painted on floor, bench and ribs
