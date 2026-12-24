@@ -492,7 +492,7 @@ local function doorLook(self: Bus)
 	local a = self.door * 1.48
 	local k = 1 + self.wide * (BusPlan.DOOR_WIDE / BusPlan.DOOR_WIDTH - 1)
 	local first, second = self.shell.leaves[1], self.shell.leaves[2]
-	self.doorLight.Brightness = self.door * 2.2
+	self.doorLight.Brightness = self.door * 1.1
 	if first and second then
 		local mid = BusPlan.DOOR.Position.Z
 		local function hinge(home: CFrame): CFrame

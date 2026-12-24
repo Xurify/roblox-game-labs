@@ -207,7 +207,7 @@ function Plan.make(o: Order): (any, any)
 	local school = {} :: { any }
 	local count = math.min(SCHOOL[players] + more, seats - 5) - #shelter
 	for i, home in today do
-		local want = if i == 1 then (if players >= 2 then 3 else 2) else (if players >= 3 and i == n then 1 else 2)
+		local want = if i == 1 then (if count > 6 then 3 else 2) else (if players >= 3 and i == n then 1 else 2)
 		if i == n and n > 2 then
 			want = 1
 		end
@@ -220,12 +220,39 @@ function Plan.make(o: Order): (any, any)
 			end
 		end
 	end
+	-- never a stop full of ducklings: is there one of this kind already, a rarer kind goes instead.
+	-- No random number is drawn here, so the rest of the trip stays what it was
+	local function rarer(kid: string): string
+		local seen: { [string]: number } = {}
+		for _, w in school do
+			seen[w.rider.kind] = (seen[w.rider.kind] or 0) + 1
+		end
+		local mine = Town.KIDS[kid]
+		local low, from, at = seen[mine.kind] or 0, nil :: string?, 0
+		for _, home in sorted(free) do
+			-- whoever would sleep at Lantern House is only changed for another one from there
+			if (home == "lantern") == (mine.home == "lantern") then
+				for i = #free[home], 1, -1 do
+					local k = seen[Town.KIDS[free[home][i]].kind] or 0
+					if k < low then
+						low, from, at = k, home, i
+					end
+				end
+			end
+		end
+		if not from then
+			return kid
+		end
+		local new = table.remove(free[from], at) :: string
+		table.insert(free[mine.home], kid)
+		return new
+	end
 	while #school < count do
 		local kid = anybody()
 		if not kid then
 			break
 		end
-		table.insert(school, honest(kid))
+		table.insert(school, honest(rarer(kid)))
 	end
 	rng:shuffle(school)
 	-- One of them is in a costume (docs/wear.md, part 3). It gets off at a house, so it has at least one whole road before that.

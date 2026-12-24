@@ -354,14 +354,12 @@ local function armsOf(user: number): () -> CFrame
 			local look = cam.LookVector
 			-- stays level when you look up or down, or it would swing through the picture
 			local flat = CFrame.lookAlong(cam.Position, v3(look.X, math.clamp(look.Y, -0.45, 0.25), look.Z))
-			return flat * cf(0.55, -2.75, -2.35) * CFrame.Angles(-0.28, math.pi - 0.35, 0.3)
+			return flat * cf(0.1, -1.75, -2.5) -- the lying pose itself is the figure's
 		end
 		local p = crew[user] and crew[user].player
 		local c = p and p.Character
 		local root = c and c:FindFirstChild("HumanoidRootPart")
-		return if root
-			then root.CFrame * cf(0.35, -0.7, -1.35) * CFrame.Angles(-0.25, math.pi - 0.3, 0.25)
-			else cf(0, -40, 0)
+		return if root then root.CFrame * cf(0, 0.2, -1.55) else cf(0, -40, 0)
 	end
 end
 
@@ -1949,6 +1947,7 @@ function hear.ticket(d)
 	call(signs, "ticket", d, function() end)
 end
 function hear.over(d)
+	Ride.caught = nil
 	D.kit.moment("over", d)
 	D.kit.sound("over")
 	Hands.free(false)
@@ -2427,6 +2426,24 @@ end
 
 -- ---------------------------------------------------------------- every frame
 local sent, synced = 0, 0
+-- who is inside the bus is in the mirror as well
+local mirrorIn = 0
+local function mirror(dt: number)
+	mirrorIn -= dt
+	if mirrorIn > 0 then
+		return
+	end
+	mirrorIn = 0.3
+	local inside: { Model } = {}
+	for _, fig in figures do
+		local p = position(fig)
+		if math.abs(p.X) < BusPlan.WIDTH / 2 and math.abs(p.Z) < BusPlan.LENGTH / 2 then
+			table.insert(inside, fig.f.model)
+		end
+	end
+	call(D.bus, "setMirror", inside)
+end
+
 local clock: number? = nil
 function Ride.step(dt: number)
 	if not state then
@@ -2444,6 +2461,7 @@ function Ride.step(dt: number)
 		else math.max(late, math.clamp((25 - state.lead) / 25, 0, 1) * 0.8)
 	call(D.road, "setLight", light)
 	kerb()
+	mirror(dt)
 	-- with a stranger on board the break has an end. The clock over the gate is only seen for the last 30 s
 	local ends = if state.phase == "workshop" then state.leaveAt else nil
 	local left = if ends then math.max(0, ends - workspace:GetServerTimeNow()) else nil
