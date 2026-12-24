@@ -340,7 +340,10 @@ function moments.boat(d: any)
 		Rig.nod(-0.16)
 	end)
 	local shot = if d.to == "air" then Shots.WINGS else Shots.BOAT
-	if (d.to == "boat" or d.to == "air") and d.from ~= "dive" and not Rig.calm and Rig.resting() then
+	if not (d.to == "boat" or d.to == "air") or d.from == "dive" or Rig.calm then
+		return 0
+	end
+	local function play()
 		Moments.play({
 			name = if d.to == "air" then "wings" else "boat",
 			length = shot.length,
@@ -348,7 +351,23 @@ function moments.boat(d: any)
 			enter = shot.enter,
 			leave = shot.leave,
 		})
+	end
+	if Rig.resting() then
+		play()
 		return shot.length
+	end
+	-- alone you have only just got up from the wheel, and the view is still on its way. The wings are worth a second of waiting
+	local function again(tries: number)
+		later(0.2, function()
+			if Rig.resting() then
+				play()
+			elseif tries > 1 then
+				again(tries - 1)
+			end
+		end)
+	end
+	if d.to == "air" then
+		again(5)
 	end
 	return 0
 end
