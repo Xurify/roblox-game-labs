@@ -193,6 +193,15 @@ function Signs.new(kit: any): Signs
 		end
 	end
 	Portrait.folk = kit.folk
+	-- the figures of the crew for the coat pictures; without that part the painted faces stay
+	local crew = script.Parent.Parent:FindFirstChild("Crew")
+	local figure = crew and crew:FindFirstChild("Figure")
+	if figure then
+		task.spawn(function()
+			local ok, made = pcall(require :: any, figure)
+			Portrait.crew = if ok then made else nil
+		end)
+	end
 	s.strip = Route.new(kit.parent, BusPlan.ROUTE)
 	return s
 end

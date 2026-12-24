@@ -4,6 +4,7 @@ made the painted face stands there.
   Portrait.folk = kit.folk                     set once
   Portrait.put(parent, who, x, y, w, h, o) -> { frame, wave(), talk(seconds), step(dt) }
       who = { kind, look, home }     o = { z?, painted: GuiObject?, grey?, turn?, near?, up?, back? }
+  Portrait.crew = Crew.Figure if that part is there; who = { kind = animal, look = stripe, crew = true }, then also dye(colour)
   Portrait.look(plan, kid) -> kind, look, home      how this kid looks today: the plan knows
 A ViewportFrame shows nothing in a SurfaceGui that lies in the world: there the gui hangs in PlayerGui and is only stuck to its part. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,12 +13,14 @@ local Look = require(script.Parent.Look)
 
 local Portrait = {}
 Portrait.folk = nil :: any
+Portrait.crew = nil :: any
 Portrait.failed = {} :: { [string]: string } -- for the demo
-export type Who = { kind: string, look: number, home: string? }
+export type Who = { kind: string, look: number, home: string?, crew: boolean? }
 export type Shown = {
 	frame: ViewportFrame,
 	wave: () -> (),
 	talk: (number) -> (),
+	dye: (Color3) -> (),
 	step: (number) -> (),
 	ready: () -> boolean,
 }
@@ -44,6 +47,37 @@ function Portrait.look(plan: any?, kid: string): Who
 		end
 	end
 	return { kind = info.kind, look = look, home = info.home }
+end
+
+-- one of us, dressed as somebody of the Folk part: the same few functions
+local function dressed(world: Instance, who: Who): any
+	local f = Portrait.crew.new(world, who.kind, who.look)
+	local open = 0
+	local one = { model = f.model }
+	function one.place() end
+	function one.step(_: any, dt: number)
+		open -= dt
+		f.arms = open > 0
+		f:step(dt, CFrame.identity)
+	end
+	function one.head(): CFrame
+		return f.head.part.CFrame
+	end
+	function one.wave(_: any, seconds: number)
+		open = seconds
+		f:pop()
+	end
+	function one.dye(_: any, colour: Color3)
+		local rubber = colour:Lerp(Color3.fromRGB(44, 38, 58), 0.42)
+		f.strip.part.Color, f.belt.part.Color = colour, colour
+		for _, side in f.side do
+			side.cuff.part.Color, side.boot.part.Color = colour, rubber
+		end
+	end
+	function one.destroy()
+		f:destroy()
+	end
+	return one
 end
 
 function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: number, h: number, o: How?): Shown
@@ -80,10 +114,16 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 			figure = nil
 		end
 	end)
-	local folk: any = Portrait.folk
+	local folk: any = if who.crew then Portrait.crew else Portrait.folk
+	local dye: Color3? = nil
 	if folk then
 		task.spawn(function()
-			local ok, made = pcall(folk.new, world, who.kind, who.look, { home = who.home })
+			local ok, made
+			if who.crew then
+				ok, made = pcall(dressed, world, who)
+			else
+				ok, made = pcall(folk.new, world, who.kind, who.look, { home = who.home })
+			end
 			if not ok or not made then
 				Portrait.failed[who.kind] = tostring(made)
 				return
@@ -99,14 +139,20 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 					made:step(0.05)
 				end
 				local head: CFrame = made:head()
-				local box: CFrame, size: Vector3 = made.model:GetBoundingBox()
 				local at: Vector3 = head.Position
+				local box: CFrame, size: Vector3 = head, Vector3.one * 4
+				if not who.crew then -- what one of us does not wear just now waits far below the ground
+					box, size = made.model:GetBoundingBox()
+				end
 				local near = (p.near or 1) * math.clamp(size.Y, 2, 5) * 1.62
 				local a = math.rad(p.turn or 14)
 				local to = Vector3.new(0, at.Y + (box.Position.Y - at.Y) * 0.1 + (p.up or 0), at.Z)
 				cam.CFrame = CFrame.lookAt(to + Vector3.new(math.sin(a) * near, near * 0.05, -math.cos(a) * near), to)
 			end)
 			f.Visible = true
+			if dye then
+				pcall(made.dye, made, dye)
+			end
 			if speech > 0 then
 				pcall(made.talk, made, speech)
 			end
@@ -123,6 +169,12 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 		wave = function()
 			if figure then
 				pcall(figure.wave, figure, 1.2)
+			end
+		end,
+		dye = function(colour: Color3)
+			dye = colour
+			if figure then
+				pcall(figure.dye, figure, colour)
 			end
 		end,
 		talk = function(seconds: number)

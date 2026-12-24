@@ -22,7 +22,6 @@ Nothing is an interface box. Every sign is a thing of this bus: the destination 
 | The drawing slides out from behind the board | The owner's favourite picture (`docs/pictures/new/shift-report.png`) was the measure |
 | No uploaded pictures: everything is painted at the start by four actors | Nothing to publish, sharp at every size. What is only there for rare moments is painted when it is needed (`Goods.lazy`) |
 | Pause: P, the middle button of the gamepad, or the cog on a phone | Escape belongs to Roblox |
-
 | Patches and paws are drawn on the screen while you are in the bus, not as billboards | Seen in the pictures: glass wipes out every see-through thing before it, so a wish before a window had a hole. `AlwaysOnTop` did not show up at all in the pictures of the lab |
 | The photographs in the world hang in PlayerGui and are only stuck to their card | A ViewportFrame stays empty in a SurfaceGui that lies in the world (seen: empty cards) |
 | Signs for somebody with a face hang to the left of it | They lay over the eyes of the kid |
@@ -41,5 +40,5 @@ Title 9, card 9, act signs 8, wishes 8, radio 9, shift report 9, run over 8, pau
 - `horn(seconds)` has no sign.
 - Settings are forgotten when you leave: nobody saves them.
 - "Lost connection" exists, but Roblox shows its own window first.
-- Frog, owl, cat and mouse have no figure yet: their photographs show the painted stand-in with a hare's face.
+- Frog, owl, cat and mouse have no figure and no painted face yet. No trip uses them in this round (`Town.ROUND`); when they come, `Faces.draw` needs them too.
 - "Leave bus" ends the visit with `Kick`, because Roblox has no other way out. `kit.leave` replaces it.

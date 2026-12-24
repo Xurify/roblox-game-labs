@@ -7,6 +7,7 @@ local Words = require(ReplicatedStorage.Shared.Words)
 local Desk = require(script.Parent.Desk)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
+local Portrait = require(script.Parent.Portrait)
 local Set = require(script.Parent.Set)
 
 local Coat = {}
@@ -40,7 +41,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			done(animal, stripe)
 		end
 	end
-	local cards: { [string]: { frame: Frame, lift: Move.Spring, turn: Move.Spring, stripe: ImageLabel, k: number } } =
+	local cards: { [string]: { frame: Frame, lift: Move.Spring, turn: Move.Spring, stripe: ImageLabel, k: number, real: any } } =
 		{}
 	local ribbons: { { f: Frame, s: Move.Spring } } = {}
 	local clock = 0
@@ -64,6 +65,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			for kind, c in cards do
 				c.lift.to = if kind == animal then 1 else 0
 				local k = c.lift:step(dt)
+				c.real.step(dt)
 				local sway = if Move.calm() then 0 else math.sin(clock * 1.2 + c.k) * 0.9
 				c.frame.Rotation = c.turn:step(dt) + sway * (1 - k * 0.5)
 				c.frame.Position = UDim2.fromOffset(530 + (c.k - 3) * 200, 118 - k * 6)
@@ -87,6 +89,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 	local function changed()
 		for _, c in cards do
 			c.stripe.ImageColor3 = Look.STRIPE[stripe]
+			c.real.dye(Look.STRIPE[stripe])
 		end
 		if try then
 			try(animal, stripe)
@@ -105,6 +108,15 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 		Set.image(me, "coat", 60, 87, 1)
 		local band = Set.image(me, "coatstripe", 60, 87, 2, 1, Look.STRIPE[stripe])
 		Set.image(me, "face_" .. kind, 60, 54, 3, 0.92)
+		local real = Portrait.put(
+			size,
+			{ kind = kind, look = stripe, crew = true },
+			72,
+			72,
+			114,
+			114,
+			{ z = 2, painted = me, turn = 10 }
+		)
 		Set.image(size, "polaglass", 75, 88, 3)
 		Set.text(size, Words.get("ui_crew_" .. kind), 21, Look.INK, 72, 146, 120, 24, { z = 4 })
 		Set.image(p, "pin", 95, 10, 6)
@@ -113,6 +125,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			lift = Move.spring(if kind == animal then 1 else 0, 14, 0.45),
 			turn = Move.spring((i % 2) * 8 - 4, 5, 0.14),
 			stripe = band,
+			real = real,
 			k = i,
 		}
 		local used = table.find(taken, kind) ~= nil
@@ -124,6 +137,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			if animal ~= kind then
 				animal = kind
 				cards[kind].turn.v += 70
+				cards[kind].real.wave()
 				Move.sound("signs_pick", 0.7)
 				changed()
 			end
