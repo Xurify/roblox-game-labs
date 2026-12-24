@@ -849,7 +849,7 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 			local long = v3(0.93, 0.36, 0).Unit
 			local back = v3(0, -0.72, 0.62)
 			back = (back - long * back:Dot(long)).Unit
-			local mid = v3(0.05, 2.5 + sin(t * 1.5) * 0.03, -1.62)
+			local mid = v3(-0.36, 2.44 + sin(t * 1.5) * 0.03, -1.6)
 			at = body * CFrame.fromMatrix(mid - long * 1.25, long:Cross(back), long, back)
 		elseif how == "gun" then
 			at = body * cf(self.side[2].at) * cf(-0.16, -1.1, -0.36)

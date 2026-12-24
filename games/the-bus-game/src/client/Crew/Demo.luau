@@ -9,7 +9,7 @@ local client = script.Parent.Parent
 local Crew = require(script.Parent)
 local Mirror = require(client.Bus.Mirror)
 
-local WHAT = "small hooks crew mirror"
+local WHAT = "audit"
 
 local Demo = {}
 local v3, cf = Vector3.new, CFrame.new
@@ -210,6 +210,22 @@ function Demo.play(kit: any)
 		end
 		shot("ball-open", v3(0, 4.9, -8), v3(0, 2.4, 1), 0.3)
 		clear()
+	end
+	if has("audit") then
+		-- each of them alone and near: face, the other side, from the side, paws, in the middle of a job
+		for i, n in NAMES do
+			local c = add(n, i, cf(0, 0, 0) * CFrame.Angles(0, math.pi, 0))
+			task.wait(0.5)
+			local top = if n == "goose" then 5.2 elseif n == "goat" then 4.9 else 4.5
+			shot("audit-" .. n .. "-1", v3(1.7, top + 0.3, 3.6), v3(0, top - 0.2, 0), 0.6)
+			shot("audit-" .. n .. "-2", v3(-4, top, 0.6), v3(0, top - 0.3, 0), 0.3)
+			c:carry("cocoa")
+			c:work("drink")
+			shot("audit-" .. n .. "-3", v3(-2, top - 0.2, 4), v3(0, top - 1, 0), 1.2)
+			c:work(nil)
+			shot("audit-" .. n .. "-4", v3(1.6, 3.6, 4.2), v3(0, 2.2, 1), 0.8)
+			clear()
+		end
 	end
 	if has("small") then
 		-- the small ones: a sleeping kid in both arms, white with foam, in the Lost and Found box with a hat on

@@ -3,11 +3,12 @@
 is on board. It reads what the glue already knows and asks for nothing. ]]
 local client = script.Parent.Parent
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
+local Hands = require(client.Hands)
 
 local Cabin = {}
 local ride: any = nil
 local since = 0
-local steer, lean, speed, slow = 0, 0, 0, 0
+local steer, lean, speed, shook = 0, 0, 0, 0
 Cabin.thud = 0
 local jolt = 0
 local chair: BasePart? = nil
@@ -87,12 +88,16 @@ function Cabin.step(kit: any, camera: Camera, dt: number)
 	end
 	local now = tonumber(bus.speed) or 0
 	local pull = math.clamp((now - speed) / math.max(dt, 1e-3) / 60, -1, 1)
-	-- harder than any pedal: the bus has hit something. Friends who stand in the aisle sit down on it (Crew.step looks here)
-	slow += (now - slow) * (1 - math.exp(-dt * 2.5))
-	if slow - now > 12 and os.clock() - Cabin.thud > 4 then
-		Cabin.thud = os.clock()
+	-- the bus has hit something: the glue shakes the camera, and here everything that hangs jumps. Friends who stand in the
+	-- aisle sit down on it (Crew.step looks at `thud`)
+	local shake = Hands.shake
+	if shake > shook + 0.3 and speed > 5 then
 		Cabin.jolt(1)
+		if os.clock() - Cabin.thud > 4 then
+			Cabin.thud = os.clock()
+		end
 	end
+	shook = shake
 	speed += (now - speed) * (1 - math.exp(-dt * 5))
 	steer = tonumber(bus.steer) or 0
 	lean += (pull - lean) * (1 - math.exp(-dt * 8))
