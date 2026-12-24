@@ -40,6 +40,32 @@ Shots.BOAT = {
 	} :: { any },
 }
 
+-- the wings go out: from beside the front wheel up and back, until both of them are in the picture against the sky
+Shots.WINGS = {
+	length = 4.8,
+	enter = 0.85,
+	leave = 1.1,
+	keys = {
+		{ 0, 17, 5, -30, 6, 6, -6, 62 },
+		{ 1.2, 24, 9, -38, 4, 8, -4, 62 },
+		{ 3.2, 27, 17, -50, 0, 7, 0, 64 },
+		{ 4.8, 22, 21, -56, 0, 6, 2, 64 },
+	} :: { any },
+}
+
+-- the little bus of the fakes: beside it first, then up after it (Places/Spots/Wreck has the way it takes)
+Shots.WRECK = {
+	length = 6.4,
+	enter = 0.7,
+	leave = 1,
+	keys = {
+		{ 0, 16.5, 4.6, -5, 32, 4, -20, 60 },
+		{ 1.7, 16.5, 4.8, -4, 32, 5, -20, 58 },
+		{ 4.2, 16, 5, -2, 27, 17, -38, 58 },
+		{ 6.4, 15.5, 5.2, -1, 13, 44, -80, 54 },
+	} :: { any },
+}
+
 -- a rope pulls you in: from where you stood, in a bow, through the door
 Shots.ROPE = { length = 0.95, enter = 0.12, leave = 0.4, high = 4.2 }
 

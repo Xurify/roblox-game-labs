@@ -315,10 +315,15 @@ end
 
 -- ---------------------------------------------------------------- wheels, floats
 function moments.boat(d: any)
+	local n = now()
+	local leg = n.plan and n.state and n.plan.legs[n.state.leg]
+	local fromAir = d.to == "dry" and leg ~= nil and leg.land == "SKY"
 	hear(
 		if d.to == "dive"
 			then "to_dive"
 			elseif d.from == "dive" then (if d.to == "dry" then "to_wheels" else "to_surface")
+			elseif d.to == "air" then "to_wings"
+			elseif fromAir then "from_wings"
 			elseif d.to == "dry" then "to_wheels"
 			else "to_boat"
 	)
@@ -334,10 +339,31 @@ function moments.boat(d: any)
 	later(0.9, function()
 		Rig.nod(-0.16)
 	end)
-	local shot = Shots.BOAT
-	if d.to == "boat" and d.from ~= "dive" and not Rig.calm and Rig.resting() then
+	local shot = if d.to == "air" then Shots.WINGS else Shots.BOAT
+	if (d.to == "boat" or d.to == "air") and d.from ~= "dive" and not Rig.calm and Rig.resting() then
 		Moments.play({
-			name = "boat",
+			name = if d.to == "air" then "wings" else "boat",
+			length = shot.length,
+			track = Glide.track(shot.keys),
+			enter = shot.enter,
+			leave = shot.leave,
+		})
+		return shot.length
+	end
+	return 0
+end
+
+-- trip 20: the little bus of the fakes goes home. Whoever stands outside looks after it
+function moments.wreck()
+	shine(rgb(214, 240, 170), 2, 2.4)
+	Mood.kick("bright", 0.05)
+	Mood.to({ bright = 0 }, 1.5)
+	local shot = Shots.WRECK
+	local p = Rig.shown.Position
+	local outside = math.abs(p.X) > BusPlan.WIDTH / 2 or math.abs(p.Z) > BusPlan.LENGTH / 2
+	if outside and not Rig.calm and Rig.resting() then
+		Moments.play({
+			name = "wreck",
 			length = shot.length,
 			track = Glide.track(shot.keys),
 			enter = shot.enter,
@@ -567,6 +593,12 @@ function Scenes.step(dt: number)
 	elseif n.state.mode == "boat" then
 		side += sin(t * 1.3) * 0.5
 		push += sin(t * 0.9) * 9
+	end
+	if (n.high or 0) > 0.5 then
+		-- on its wings it lies softer than on the river, and leans into the wind
+		local k = clamp(n.high / 8, 0, 1)
+		side += (sin(t * 0.61) * 0.35 + (n.bank or 0) * 0.8) * k
+		push += sin(t * 0.9 + 1) * 6 * k
 	end
 	if caught then
 		side += sin(t * 2.1) * 0.7 + math.noise(t * 1.7) * 1.2

@@ -1,0 +1,115 @@
+--!strict
+--[[ The bus with its wings, and the town in the sky.
+  bash scripts/demo.sh Flight 120
+workspace attribute FolkShow = "wings", "sky" or "whale": only that part ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Plan = require(ReplicatedStorage.Shared.Sim.Plan) :: any
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan) :: any
+local SkyWay = require(ReplicatedStorage.Shared.Sim.SkyWay)
+local Demo = {}
+local v3 = Vector3.new
+
+function Demo.play(kit: any)
+	local client = script.Parent.Parent
+	local Road = (require :: any)(client.Road)
+	local Flight = (require :: any)(script.Parent)
+	local only = workspace:GetAttribute("FolkShow")
+	local bus = kit.bus
+	for _, p in kit.parent:GetChildren() do
+		if p:IsA("BasePart") then
+			p:Destroy()
+		end
+	end
+	Road.slice = 0.1
+	local road = Road.new(kit.parent)
+	local flight = Flight.new(bus, road)
+	local plan = Plan.make({ seed = 37, trip = 16, players = 2, parts = {}, road = "easy" })
+	road:plan(plan)
+	local d, speed, cost, frames = 0, 0, 0, 0
+	RunService:BindToRenderStep("DemoRoad", Enum.RenderPriority.Camera.Value + 4, function(dt: number)
+		d += speed * dt
+		road:setTravel(d, speed)
+		local since = os.clock()
+		road:step(dt)
+		flight:step(dt)
+		bus:setSpeed(if speed > 0 then speed else 0)
+		bus:setSteer(road.pull * 0.9)
+		bus:lean(road.pull)
+		cost += os.clock() - since
+		frames += 1
+	end)
+	local function shot(name: string, from: Vector3, to: Vector3, wait: number?)
+		kit.look(from, to)
+		task.wait(wait or 0.35)
+		kit.shot(name)
+	end
+	local function go(n: number, k: number)
+		local l = plan.legs[n]
+		speed = 0
+		d = l.seconds * SkyWay.SPEED * k
+		local since = os.clock()
+		-- the plan is read anew: which leg comes next is decided by its order
+		road:plan(plan)
+		road:jump("SKY", l.seed, l.seconds * SkyWay.SPEED, d)
+		print(string.format("DEMO leg %d at %.2f in %.1f s", n, k, os.clock() - since))
+		task.wait(0.6)
+	end
+	bus:wings(true)
+	task.wait(1.5)
+	bus:mode("dry", 1)
+	go(1, 0.05)
+	if only ~= "sky" and only ~= "whale" then
+		shot("w1-folded", v3(34, 9, -36), v3(0, 8, 0))
+		shot("w2-folded-back", v3(-24, 14, 40), v3(0, 9, 8))
+		go(1, 0.3)
+		for i = 1, 4 do
+			bus:mode("air", ({ 0.3, 0.55, 0.75, 1 })[i])
+			shot("w3-open" .. i, v3(38, 17, -44), v3(0, 9, 0), 0.4)
+		end
+		go(2, 0.42)
+		speed = 40
+		task.wait(1.2)
+		shot("w4-fly-front", v3(36, 12, -48), v3(0, 7, 0))
+		shot("w5-fly-side", v3(58, 12, 6), v3(0, 7, 0))
+		shot("w6-fly-back", v3(-30, 20, 52), v3(0, 8, -6))
+		shot("w7-fly-below", v3(22, -16, -34), v3(0, 6, 0))
+		shot("w8-seat", v3(-3, 5.6, 4), v3(30, 9.4, 1))
+		shot("w9-wheel", BusPlan.DRIVER.Position + v3(0, 3, 0), BusPlan.DRIVER.Position + v3(1.5, 2.4, -20))
+		speed = 0
+	end
+	if only ~= "wings" and only ~= "whale" then
+		bus:mode("air", 1)
+		local eye = BusPlan.DRIVER.Position + v3(0, 3, 0)
+		go(1, 0.1)
+		shot("s1-lous", eye, eye + v3(1.5, -0.6, -20))
+		go(1, 0.34)
+		shot("s2-end-of-street", eye, eye + v3(1.5, -0.6, -20))
+		for i = 1, 4 do
+			go(2, i * 0.22 - 0.08)
+			shot("s3-way" .. i, eye, eye + v3(1.5, -0.6, -20))
+			shot("s4-out" .. i, v3(46, 26, 66), v3(-4, 4, -30))
+		end
+		go(2, 0.93)
+		shot("s5-coming", eye, eye + v3(3, -0.6, -20))
+		shot("s6-stop-out", v3(-70, 34, 60), v3(20, -8, -120))
+		go(2, 1)
+		shot("s7-stop", v3(30, 5, 16), v3(-6, 4, -30))
+		shot("s8-stop-side", v3(20, 5, -30), v3(80, 0, 20))
+	end
+	if only ~= "wings" and only ~= "sky" then
+		go(2, 0.4)
+		bus:mode("air", 1)
+		speed = 46
+		local t = 0
+		while t < 9 and speed > 0 do
+			t += 1.5
+			shot("m" .. t * 2, v3(6, 6.4, 2), v3(60, 4, -10), 1.2)
+			shot("n" .. t * 2, v3(-40, 30, 40), v3(80, -14, -20), 0.3)
+		end
+		speed = 0
+	end
+	print(string.format("DEMO %.2f ms a frame, %d things", cost / math.max(frames, 1) * 1000, #road.scene.items))
+end
+
+return Demo

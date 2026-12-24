@@ -27,6 +27,8 @@ Client only, it decides nothing.
                                     Outside: spare horns lamps winch cocoa2 door. Everything else goes on to inside:part
   bus:mode(water, k)                k = how far the change to "dry" "boat" "roofs" "dive" is. Gives back how many floats
                                     swelled in this moment. bus.afloat is 0 on wheels, 1 on floats
+  bus:wings(on)                     trips 16 to 20: they stand folded on the edges of the roof
+  bus:fly(spread, high)             in the mode "air": how much room the wings have, and studs above the street (its wheels fold)
   bus:blink(k?)                     it winks (1 = both eyes, "L" or "R" one)
   bus:destroy()
 Places: bus.hang[1..20] = CFrames where regulars hang something (it hangs down from there; bus.hangers has them as
@@ -44,6 +46,7 @@ local Paints = require(script.Paints)
 local Floats = require(script.Floats)
 local Parts = require(script.Parts)
 local Sub = require(script.Sub)
+local Wings = require(script.Wings)
 
 local Bus = {}
 Bus.__index = Bus
@@ -83,6 +86,11 @@ export type Bus = typeof(setmetatable(
 		subbing: boolean,
 		keel: boolean, -- came from under water: the wheels are folded although the floats are empty
 		wet: number, -- 1 = the lake is above the roof
+		wing: Wings.Wings?,
+		winged: boolean,
+		air: number, -- 0 to 1: how far the lever has opened the wings
+		spread: number,
+		high: number,
 		within: boolean, -- the camera is in the bus
 		wide: number, -- the wide door
 		bolts: { [string]: number }, -- what is being bolted on right now: 0 to 1, then 1 to 2 while it settles
@@ -322,6 +330,11 @@ function Bus.new(parent: Instance): Bus
 		heads = headlights(model, shell.eyes),
 		head = 1,
 		floats = nil :: any,
+		wing = nil :: Wings.Wings?,
+		winged = false,
+		air = 0, -- how far the lever has opened the wings
+		spread = 1,
+		high = 0,
 		parts = {} :: any,
 		pendingParts = {} :: { [string]: number },
 		afloat = 0,
@@ -661,7 +674,45 @@ function Bus.arm(self: Bus, on: boolean)
 		self.sub:arm(on)
 	end
 end
+-- built the first time a trip needs them
+function Bus.wings(self: Bus, on: boolean)
+	self.winged = on
+	if self.wing then
+		self.wing:show(on)
+	elseif on then
+		task.spawn(function()
+			local built = Wings.build(self.model)
+			if self.wing then
+				built.folder:Destroy()
+			else
+				self.wing = built
+				built:show(self.winged)
+			end
+		end)
+	end
+end
+function Bus.fly(self: Bus, spread: number, high: number)
+	self.spread, self.high = spread, high
+end
+local function flyStep(self: Bus, dt: number)
+	local wing = self.wing
+	if not wing or not self.winged then
+		return
+	end
+	wing:set(self.air * self.spread)
+	wing:step(dt, self.time, self.steer, self.speed)
+	-- a bird pulls up its legs as soon as it is off the ground
+	local fold = math.clamp((self.high - 1) / 6, 0, 1) * self.air
+	if self.afloat == 0 and fold ~= self.folded then
+		self.folded = fold
+		wheelsLook(self)
+	end
+end
 function Bus.mode(self: Bus, water: string, k: number): number
+	self.air = if water == "air" then math.max(self.air, k) else math.min(self.air, 1 - k)
+	if water == "air" and self.afloat == 0 then
+		return 0
+	end
 	local boat = water == "boat" or water == "roofs"
 	local sub = self.sub
 	if sub then
@@ -713,6 +764,7 @@ function Bus.step(self: Bus, dt: number)
 	for i, l in self.sides do
 		l.Brightness = 0.9 * self.sideWant[i] * night
 	end
+	flyStep(self, dt)
 	-- everything between the walls moves by itself; the windows show how bright it is in there
 	local inside = self.inside :: any
 	inside:drive(self.speed, self.steer, self.pull)
