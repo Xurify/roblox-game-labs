@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Art = require(script.Parent.Parent.Art)
 local Box = require(script.Parent.Box)
+local Clear = require(script.Parent.Clear)
 local CameraDrive = require(script.Parent.Parent.CameraDrive)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Doll = require(script.Parent.Doll)
@@ -24,7 +25,7 @@ local C = Enum.TextXAlignment.Center
 local gui: ScreenGui
 local overlay: ScreenGui
 local mode = "none"
-local FIGHT: { [string]: boolean } = { match = true, raid = true, range = true }
+local FIGHT: { [string]: boolean } = { match = true, raid = true, range = true, climb = true }
 
 local mine: Doll.Live
 local target: Doll.Live
@@ -431,6 +432,11 @@ local function stepFinder(on: boolean, now: number)
 	local me = myRig()
 	local best: Rig.Rig? = nil
 	local far = math.huge
+	if on and mode == "climb" then
+		for _, r in Rig.All do
+			on = on and r.dropAt == nil -- he is still in the sky
+		end
+	end
 	if on and cam and me then
 		for _, r in Rig.All do
 			if r.side == "foe" and r.model.Parent then
@@ -461,7 +467,8 @@ local function stepFinder(on: boolean, now: number)
 		if onShow and dir.Y < -0.6 then
 			finder.root.Visible = false
 		end
-		finder.dist.Text = `{math.floor(far * 0.28 + 0.5)} m`
+		finder.dist.Text = if mode == "climb" then "" else `{math.floor(far * 0.28 + 0.5)} m`
+		finder.dist.Visible = mode ~= "climb"
 	end
 end
 
@@ -521,12 +528,75 @@ end
 -- ---------------------------------------------------------------- stamps
 local stampHost: Frame
 local lastStamp = 0
+local hushed = false -- nothing is said while you climb out of your wreck
 -- mute: the event has a sound of its own, so the word lands silently.
-function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?)
+-- In the climb the words look for a free place themselves: beside your feet first, a high corner next.
+local function sizeOf(o: GuiObject?, scaled: GuiObject?): Vector2?
+	if o == nil or scaled == nil or o.Parent == nil then
+		return nil
+	end
+	local ui = scaled:FindFirstChild("AutoScale") :: UIScale?
+	return Vector2.new(o.Size.X.Offset, o.Size.Y.Offset) * (if ui then ui.Scale else 1)
+end
+local function above(o: Frame): Frame
+	return o.Parent :: Frame
+end
+local spoken: Clear.Words
+local hinted: Clear.Words
+local coach: Frame
+local raised = false -- in the cockpit
+local function places()
+	local high = { Vector2.new(0.76, 0.22), Vector2.new(0.24, 0.22), Vector2.new(0.5, 0.24) }
+	local function list(first: Vector2, ...: Vector2): { Vector2 }
+		local out = { first, ... }
+		return table.move(high, 1, #high, #out + 1, out)
+	end
+	spoken = {
+		host = above(stampHost),
+		size = function(): Vector2?
+			local t = onShow
+			local box = sizeOf(t, above(stampHost))
+			if t == nil or box == nil then
+				return nil
+			end
+			-- the strip is as long as its words, and it hangs at an angle
+			local w = t.TextBounds.X + box.Y * 1.1
+			return Vector2.new(w, box.Y + w * 0.07)
+		end,
+		spots = function(): { Vector2 }
+			return if Screen.compact()
+				then { Vector2.new(0.7, 0.3), Vector2.new(0.34, 0.3), Vector2.new(0.52, 0.82) }
+				else list(Vector2.new(0.75, 0.79))
+		end,
+	}
+	hinted = {
+		host = above(above(coach)),
+		size = function(): Vector2?
+			local f = coach:FindFirstChildWhichIsA("Frame")
+			return sizeOf(f, above(above(coach)))
+		end,
+		spots = function(): { Vector2 }
+			if raised then
+				return list(Vector2.new(0.5, 0.63))
+			elseif Screen.compact() then
+				return { Vector2.new(0.55, 0.93), Vector2.new(0.7, 0.24), Vector2.new(0.34, 0.24) }
+			end
+			return list(Vector2.new(0.75, 0.92))
+		end,
+	}
+end
+
+function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?, hold: number?)
+	if hushed then
+		return
+	end
 	local wait = math.max(0, lastStamp + 0.5 - os.clock())
 	lastStamp = os.clock() + wait
 	task.delay(wait, function()
 		-- One word at a time: the next stamp knocks the last one off the glass.
+		if hushed then
+			return
+		end
 		if onShow then
 			onShow:Destroy()
 		end
@@ -543,6 +613,10 @@ function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?)
 			rot = -4,
 		})
 		onShow = t
+		if mode == "climb" then
+			spoken.now = nil
+			Clear.step(spoken, hinted)
+		end
 		local s = Motion.scaleOf(t)
 		s.Scale = 2.1
 		t.TextTransparency = 0
@@ -550,7 +624,7 @@ function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?)
 		if not mute then
 			Sfx.play("stamp")
 		end
-		task.delay(if big then 1.5 else 0.95, function()
+		task.delay(hold or (if big then 1.5 else 0.95), function()
 			if onShow ~= t then
 				return
 			end
@@ -565,7 +639,6 @@ function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?)
 end
 
 -- ---------------------------------------------------------------- coach: one short line with real keys
-local coach: Frame
 local coachText = ""
 local coached: { [string]: boolean } = {} -- a hint makes a sound the first time only
 local function setCoach(keys: { string }, words: string)
@@ -574,6 +647,7 @@ local function setCoach(keys: { string }, words: string)
 		return
 	end
 	coachText = id
+	hinted.now = nil
 	Box.clear(coach)
 	if words == "" then
 		return
@@ -610,12 +684,19 @@ local function setCoach(keys: { string }, words: string)
 		pos = UDim2.fromOffset(x + 4, 0),
 		size = UDim2.new(1, -x - 24, 1, 0),
 	})
+	if mode == "climb" then
+		Clear.step(hinted, spoken)
+	else
+		hinted.host.Position = UDim2.new(0.5, 0, 1, -34)
+	end
 	Motion.enter(f, 0.7, 5, 0.55)
 	if not coached[id] then
 		coached[id] = true
 		Sfx.play("open")
 	end
 end
+
+Hud.coach = setCoach
 
 -- ---------------------------------------------------------------- plates over other mechs
 type Plate = {
@@ -925,11 +1006,22 @@ local function buildTouch()
 		size = UDim2.fromOffset(104, 66),
 		name = "TouchGrab",
 		click = function()
-			if CameraDrive.OnGrab then
-				CameraDrive.OnGrab()
-			end
+			CameraDrive.grab()
 		end,
 	})
+	parts.touchView = Box.button(createdTouch, {
+		text = "VIEW",
+		px = 16,
+		color = "cream",
+		anchor = Vector2.new(1, 0),
+		pos = UDim2.new(1, -26, 0, 62),
+		size = UDim2.fromOffset(72, 56),
+		name = "TouchView",
+		click = CameraDrive.switchView,
+	})
+	for _, o in { base, fire.root, dash.root, parts.touchGrab.root, parts.touchView.root } do
+		table.insert(Clear.Fixed, o)
+	end
 	-- On a phone the doll hangs top left and the stick has the corner; elsewhere the stick sits beside the doll, above the gun card, whatever size those are drawn at.
 	Screen.onLayout(function()
 		local k = Screen.scale() * (if Screen.compact() then 0.62 else 1)
@@ -1097,6 +1189,10 @@ local function step(dt: number)
 		end
 	end
 	stepFinder(showCross, now)
+	if mode == "climb" then
+		-- ClimbHud draws the rest.
+		return
+	end
 	-- plates follow heads (skip hidden plates!)
 	for id, p in plates do
 		local r = Rig.All[id]
@@ -1200,24 +1296,22 @@ local function step(dt: number)
 		learned.grab = true
 		clubSince = clubSince or os.clock()
 		local range = if t then (t.part.Position - rig.pos).Magnitude else 0
-		if rig.model:GetAttribute("Hot") then
-			setCoach({ "E" }, "THROW IT BACK")
-		elseif t and not learned.throw and (learned.swing or range > 34) then
-			setCoach({ "E" }, "THROW IT")
+		if rig.model:GetAttribute("Hot") or t and not learned.throw and (learned.swing or range > 34) then
+			setCoach({ "E" }, "THROW")
 		elseif learned.swing then
 			setCoach({}, "")
 		elseif t or os.clock() - (clubSince or 0) < 4 then
-			setCoach({ "CLICK" }, "SWING IT")
+			setCoach({ "CLICK" }, "SWING")
 		else
 			setCoach({}, if finder.root.Visible then "FOLLOW THE ARROW" else "GET CLOSE")
 		end
 	elseif inbound then
-		setCoach({ "E" }, "CATCH IT")
+		setCoach({ "E" }, "CATCH")
 	elseif rig.model:GetAttribute("Melt") then
 		if limb then
-			setCoach({ "E" }, "GRAB AN ARM, QUICK")
+			setCoach({ "E" }, "GRAB AN ARM")
 		else
-			setCoach({}, "NO GUNS LEFT. CORE IS GOING")
+			setCoach({}, "NO GUNS LEFT")
 		end
 	elseif rookie and not learned.move then
 		setCoach({ "W", "A", "S", "D" }, "WALK")
@@ -1227,15 +1321,15 @@ local function step(dt: number)
 		setCoach(
 			{},
 			if t and math.abs((t.part:GetAttribute("GridX") :: number?) or 0) >= 2
-				then "KEEP GOING, IT'S COMING OFF"
-				elseif t then "SHOOT THE ARM, NOT THE BODY"
+				then ""
+				elseif t then "SHOOT THE ARM"
 				elseif finder.root.Visible then "FOLLOW THE ARROW"
 				else ""
 		)
 	elseif rookie and limb and not learned.grab then
 		setCoach({ "E" }, "PICK UP THE ARM")
 	elseif rookie and limb == nil and not learned.grab and now - fightStart > 8 and (now - fightStart) % 20 < 12 then
-		setCoach({}, "SHOOT OFF ANOTHER ARM")
+		setCoach({}, "SHOOT AN ARM OFF")
 	else
 		setCoach({}, "")
 	end
@@ -1266,7 +1360,7 @@ local function common(p: { [string]: any })
 		Sfx.play("count")
 	end
 	if r == 0 and (state.respawn or 0) > 0 then
-		Hud.stamp("BACK IN!", Art.Yellow)
+		Hud.stamp("GO!", Art.Yellow)
 		Sfx.play("go")
 	end
 	state.hp = hp
@@ -1302,7 +1396,7 @@ function Hud.updateMatch(p: { [string]: any })
 		end
 	end
 	if (tonumber(p.kills) or 0) > (state.kills or 0) then
-		Hud.stamp("FOE WRECKED!", Art.Yellow, true)
+		Hud.stamp("KILL!", Art.Yellow, true)
 		Sfx.play("kill", { step = math.min(7, (tonumber(p.kills) or 1) - 1) })
 	end
 	if them > (state.them or 0) then
@@ -1346,8 +1440,17 @@ function Hud.setMode(m: string, answer: string?)
 	end
 	gui.Enabled = fight
 	overlay.Enabled = fight
-	show(parts.mineRoot, fight, UDim2.fromOffset(-340, 60), UDim2.new())
-	show(gunHost, fight, UDim2.fromOffset(440, 60), UDim2.new())
+	hushed = false
+	local team = fight and m ~= "climb"
+	if stampHost.Parent then
+		-- Below the foe's name and the pips.
+		(stampHost.Parent :: Frame).Position = UDim2.fromScale(0.5, if m == "climb" then 0.24 else 0.17)
+	end
+	if m == "climb" then
+		grabTag.Enabled = false
+	end
+	show(parts.mineRoot, team, UDim2.fromOffset(-340, 60), UDim2.new())
+	show(gunHost, team, UDim2.fromOffset(440, 60), UDim2.new())
 	show(parts.score, m == "match", UDim2.fromOffset(0, -150), UDim2.new())
 	show(parts.boss, m == "raid", UDim2.fromOffset(0, -150), UDim2.new())
 	if not fight then
@@ -1360,6 +1463,7 @@ function Hud.setMode(m: string, answer: string?)
 	end
 	if touchHost then
 		touchHost.Visible = wantTouch
+		parts.touchView.root.Visible = m == "climb"
 	end
 	if fight and m ~= was then
 		if m == "match" then
@@ -1369,7 +1473,6 @@ function Hud.setMode(m: string, answer: string?)
 			Audio.boot(climb)
 			task.delay(climb + 0.2, function()
 				if mode == "match" then
-					Hud.stamp("TEAR THEM APART", Art.Yellow, true)
 					Sfx.play("horn")
 				end
 			end)
@@ -1383,9 +1486,39 @@ function Hud.setMode(m: string, answer: string?)
 			end
 		elseif m == "raid" then
 			Audio.boot(1.5)
-			Hud.stamp("BRING IT DOWN", Art.Orange, true)
 			Sfx.play("horn")
 		end
+	end
+end
+
+-- The climb's one key on a touch screen: there only while a part lies in reach.
+function Hud.bolt(on: boolean)
+	local b = parts.touchGrab :: Box.Button?
+	if touchHost and b then
+		b.root.Visible = on
+		b.text("BOLT ON")
+		b.color("yellow")
+	end
+end
+
+-- In the cockpit the hint stands on top of the dashboard instead of in front of it.
+function Hud.raise(on: boolean)
+	raised = on
+	hinted.now = nil
+end
+
+-- You lost and climb out: no words, no buttons, nothing over the person.
+function Hud.hush(on: boolean)
+	hushed = on
+	if on then
+		setCoach({}, "")
+		if onShow then
+			onShow:Destroy()
+			onShow = nil
+		end
+	end
+	if touchHost and on then
+		touchHost.Visible = false
 	end
 end
 
@@ -1421,6 +1554,16 @@ function Hud.init()
 	Screen.autoScale(sh, 0.55)
 	stampHost = Box.frame(sh, {})
 	coach = Box.frame(Box.cluster(gui, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -34), 900, 70, 0.6), {})
+	places()
+	local since = 0
+	RunService.RenderStepped:Connect(function(dt: number)
+		since += dt
+		if mode == "climb" and since > 0.12 then
+			since = 0
+			Clear.step(hinted, spoken)
+			Clear.step(spoken, hinted)
+		end
+	end)
 
 	Fx.OnHit = function(_: number, broke: boolean)
 		hitAt = os.clock()
@@ -1440,52 +1583,44 @@ function Hud.init()
 	end
 	local clubbed = -9
 	Fx.OnShear = function()
+		if mode == "climb" then
+			return
+		end
 		learned.shear = true
 		-- A club hit that takes a limb is one event, and the club gets the credit.
 		if os.clock() - clubbed > 1.2 then
-			Hud.stamp("LIMB OFF!", Art.Yellow)
+			Hud.stamp("ARM OFF!", Art.Yellow)
 		end
 	end
 	Fx.OnClub = function(event: string, _, who: Rig.Rig?)
 		local name = if who then string.upper((who.model:GetAttribute("Pilot") :: string?) or who.name) else ""
 		if event == "grab" then
-			local first = not learned.grab
 			learned.grab = true
-			if first then
-				Hud.stamp("NOW HIT THEM WITH IT", Art.Cyan)
-			end
 		elseif event == "back" then
 			learned.grab = true
-			Hud.stamp("GOT YOUR ARM BACK", Art.Cyan)
+			Hud.stamp("ARM BACK", Art.Cyan)
 		elseif event == "robbed" then
-			Hud.stamp(name .. " HAS YOUR ARM!", Art.Red, false, true)
+			Hud.stamp(name .. " TOOK YOUR ARM", Art.Red, false, true)
 			Sfx.play("rivalhorn")
-		elseif event == "selfhit" then
-			Hud.stamp("HIT WITH YOUR OWN ARM", Art.Red)
+		elseif event == "selfhit" or event == "hurled" then
+			Hud.stamp("YOU GOT HIT", Art.Red)
 		elseif event == "incoming" then
-			Hud.stamp("INCOMING!", Art.Red)
-		elseif event == "hurled" then
-			Hud.stamp("CATCH THE NEXT ONE", Art.Red)
+			Hud.stamp("LOOK OUT!", Art.Red)
 		elseif event == "catch" then
 			learned.grab = true
-			Hud.stamp("CAUGHT IT!", Art.Cyan, true)
-		elseif event == "return" then
+			Hud.stamp("CAUGHT!", Art.Cyan, true)
+		elseif event == "return" or event == "bullseye" then
 			learned.throw = true
 			clubbed = os.clock()
-			Hud.stamp("RETURN TO SENDER!", Art.Yellow, true, true)
-			Sfx.play("heavyHit")
+			Hud.stamp("BIG HIT!", Art.Yellow, true, true)
+			Sfx.play("hurt")
 		elseif event == "throw" then
 			learned.throw = true
-		elseif event == "bullseye" then
-			learned.throw = true
-			clubbed = os.clock()
-			Hud.stamp("BULLSEYE!", Art.Yellow, true, true)
-			Sfx.play("heavyHit")
 		elseif event == "hit" then
 			learned.swing = true
 			clubbed = os.clock()
-			Hud.stamp("CLUBBED!", Art.Red, false, true)
-			Sfx.play("heavyHit")
+			Hud.stamp("HIT", Art.Yellow, false, true)
+			Sfx.play("hurt")
 		end
 	end
 	Fx.OnShot = function(id: number, weapon: string)

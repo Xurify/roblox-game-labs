@@ -39,9 +39,9 @@ local tiles: { [string]: { root: TextButton, face: ImageLabel } } = {}
 local toolKeys: { [string]: { face: ImageLabel, lip: Frame, icon: TextLabel } } = {}
 
 local HINTS: { [string]: string } = {
-	place = "Click the mech to snap a part on",
-	remove = "Click a part to snip it off",
-	paint = "Click a part to spray it",
+	place = "Click your mech to add the part",
+	remove = "Click a part to remove it",
+	paint = "Click a part to paint it",
 }
 
 -- ---------------------------------------------------------------- picking cells
@@ -216,9 +216,6 @@ local function tile(
 		l.ZIndex = 5
 	end
 	Motion.button(b)
-	b.MouseEnter:Connect(function()
-		Sfx.play("hover")
-	end)
 	b.Activated:Connect(function()
 		if locked then
 			Sfx.play("error")
@@ -300,7 +297,7 @@ function Garage.palette()
 		end
 		if n == 0 then
 			Box.text(parts.scroll, {
-				text = "No rare parts yet.\n\nEvery fight can drop one: Volcanic, Gilded, Void-Forged...",
+				text = "No rare parts yet.\n\nFight to find one.",
 				px = 19,
 				x = C,
 				wrap = true,
@@ -595,7 +592,7 @@ function build()
 		"tag-blue",
 		{ pos = UDim2.fromOffset(28, 314), size = UDim2.new(1, -56, 0, 36), z = 3, rot = -1 }
 	)
-	Box.text(parts.ok, { text = "READY TO WALK", px = 19, font = Art.Display, color = Art.White, x = C, z = 4 })
+	Box.text(parts.ok, { text = "READY", px = 19, font = Art.Display, color = Art.White, x = C, z = 4 })
 	parts.fix = Box.panel(
 		right,
 		"tag-red",

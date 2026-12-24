@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Bots = require(script.Parent.Bots)
 local Builder = require(script.Parent.Builder)
+local Climb = require(script.Parent.Climb)
 local Club = require(script.Parent.Club)
 local Crush = require(script.Parent.Crush)
 local Clock = require(script.Parent.Clock)
@@ -16,6 +17,9 @@ local Data = require(script.Parent.Data)
 local Events = require(script.Parent.Events)
 local FxBus = require(script.Parent.FxBus)
 local Matches = require(script.Parent.Matches)
+local Hangar = require(script.Parent.Hangar)
+local Proving = require(script.Parent.Proving)
+local Tallest = require(script.Parent.Tallest)
 local Mechs = require(script.Parent.Mechs)
 local Net = require(script.Parent.Net)
 local Progression = require(script.Parent.Progression)
@@ -27,6 +31,7 @@ local World = require(script.Parent.World)
 
 -- Build world and seed hub bots, test-range dummies and marketplace catalog.
 World.build()
+Hangar.init()
 Crush.init()
 local bootNow = Clock.now()
 Progression.initCatalog(bootNow)
@@ -41,6 +46,9 @@ Mechs.canDamage = function(attacker: Mechs.Mech?, victim: Mechs.Mech): boolean
 	if attacker == victim or attacker.zone ~= victim.zone then
 		return false
 	end
+	if victim.zone == "bay" then
+		return false
+	end
 	if victim.zone == "hub" then
 		return (not attacker.isBot) and victim.isDummy
 	end
@@ -49,20 +57,34 @@ end
 
 Mechs.onHit = function(attacker: Mechs.Mech?, victim: Mechs.Mech, amount: number, _broke: boolean)
 	Raids.onHit(attacker, victim, amount)
+	Proving.onHit(attacker, victim, amount)
 end
 
 Mechs.onShear = Matches.onShear
 
 Mechs.onDeath = function(victim: Mechs.Mech, killer: Mechs.Mech?)
 	local now = Clock.now()
+	Climb.onDeath(victim, now)
 	Matches.onDeath(victim, killer, now)
 	Raids.onDeath(victim, now)
 end
 
 local function leaveCurrentActivity(player: Player)
+	Hangar.leave(player)
+	Proving.leave(player)
+	Climb.leave(player)
 	Matches.leave(player)
 	Raids.leave(player)
 	Builder.leave(player)
+end
+
+-- The yard and everything reached from it. Its first visit hands over a plain machine to start with.
+local function toYard(player: Player, st: Session.PState, now: number)
+	local prof = Data.get(player)
+	if prof and prof.starter == nil then
+		Progression.pickStarter(player, "Scrapper", now)
+	end
+	Session.toHub(st)
 end
 
 -- Unreliable drive intent stream (<= 25 Hz per player).
@@ -76,7 +98,7 @@ Net.Drive.OnServerEvent:Connect(function(player: Player, moveX: any, moveZ: any,
 		return
 	end
 	local m = st.mech
-	if m == nil or not m.alive then
+	if m == nil or not m.alive or st.mode == "bay" then
 		return
 	end
 	local mx = if type(moveX) == "number" and moveX == moveX then math.clamp(moveX, -1, 1) else 0
@@ -106,15 +128,70 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 	end
 	local arg: { [string]: any } = if type(payload) == "table" then payload else {}
 
-	if action == "pickStarter" then
-		local id = if type(arg.id) == "string" then arg.id else "Scrapper"
-		if Progression.pickStarter(player, id, now) then
+	if action == "climb" then
+		if st.mode ~= "climb" then
 			leaveCurrentActivity(player)
-			-- One tap from starter card straight into your first battle within seconds!
-			if not Matches.join(player, now) then
-				Session.toHub(st)
+			Climb.start(player)
+		end
+		return
+	elseif action == "keep" then
+		if type(arg.i) == "number" then
+			if Climb.keep(player, math.floor(arg.i)) then
+				leaveCurrentActivity(player)
+				Hangar.enter(player)
 			end
 		end
+		return
+	elseif action == "bay" then
+		if st.mode ~= "bay" then
+			leaveCurrentActivity(player)
+			Hangar.enter(player)
+		end
+		return
+	elseif action == "test" then
+		if st.mode ~= "test" then
+			local kit, ride, rungs = nil, nil, nil
+			if type(arg.bay) == "number" then
+				kit, ride, rungs = Hangar.borrow(player, math.floor(arg.bay))
+			end
+			leaveCurrentActivity(player)
+			Proving.enter(player, kit, ride, rungs)
+		end
+		return
+	elseif action == "fit" then
+		if type(arg.i) == "number" then
+			Proving.fit(player, math.floor(arg.i))
+		end
+		return
+	elseif action == "walk" then
+		Hangar.walk(player)
+		return
+	elseif action == "wear" then
+		if type(arg.i) == "number" then
+			Hangar.wear(player, math.floor(arg.i))
+		end
+		return
+	elseif action == "view" then
+		-- Whichever view you chose is still there tomorrow. Whoever has found the key needs no hint about it.
+		local prof = Data.get(player)
+		if prof and type(arg.inside) == "boolean" then
+			prof.climb.view, prof.climb.told = if arg.inside then "in" else "out", true
+			Data.markDirty(player)
+		end
+		return
+	elseif action == "told" then
+		local prof = Data.get(player)
+		if prof then
+			prof.climb.told = true
+			Data.markDirty(player)
+		end
+		return
+	elseif action == "requestSync" then
+		Progression.sync(player, now)
+		return
+	elseif action == "grab" and st.mode == "climb" then
+		Climb.bolt(player, now)
+		return
 	elseif action == "battle" then
 		leaveCurrentActivity(player)
 		if not Matches.join(player, now) then
@@ -139,7 +216,7 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 		end
 	elseif action == "hub" then
 		leaveCurrentActivity(player)
-		Session.toHub(st)
+		toYard(player, st, now)
 		Progression.sync(player, now)
 	elseif action == "garage" then
 		leaveCurrentActivity(player)
@@ -148,7 +225,7 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 	elseif action == "range" then
 		leaveCurrentActivity(player)
 		Session.toRange(st)
-		Net.notify(player, "info", "TEST RANGE: Shoot the yellow shoulder joint on a dummy to shear its arm!")
+		Net.notify(player, "info", "Shoot the yellow joints")
 	elseif action == "upgradeCpu" then
 		if Progression.upgradeCpu(player, now) then
 			Builder.refresh(player, now)
@@ -225,8 +302,6 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 		if st.mech then
 			Club.use(st.mech, now)
 		end
-	elseif action == "requestSync" then
-		Progression.sync(player, now)
 	end
 end)
 
@@ -243,14 +318,9 @@ end)
 
 local function onPlayerAdded(player: Player)
 	local now = Clock.now()
-	local st = Session.create(player)
-	local prof = Progression.onJoin(player, now)
-	if prof.starter == nil then
-		st.mode = "pick"
-		Session.sendMode(st)
-	else
-		Session.toHub(st)
-	end
+	Session.create(player)
+	Progression.onJoin(player, now)
+	-- The title is up. Its button starts the climb, or opens the yard for someone who knows it.
 	Progression.sync(player, now)
 end
 
@@ -264,7 +334,11 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	leaveCurrentActivity(player)
 	Data.save(player, now)
 	Data.release(player)
+	local st = Session.get(player)
 	Session.remove(player)
+	if st then
+		Hangar.forget((st.bay - 1) % #World.Bays + 1)
+	end
 	Net.forget(player)
 	Story.forget(player)
 end)
@@ -288,6 +362,9 @@ RunService.Heartbeat:Connect(function()
 	Club.step(now)
 	Crush.step(now)
 	Bots.step(now)
+	Climb.step(now)
+	Proving.step(now)
+	Tallest.step(now)
 	Matches.step(now)
 	Raids.step(now)
 	Events.step(now, Progression.topListingLine(), #Players:GetPlayers())

@@ -1,0 +1,33 @@
+{
+	"name": "dont-touch-the-carpet",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"Shared": { "$path": "src/shared" }
+		},
+		"ServerScriptService": {
+			"Server": { "$path": "src/server" }
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Client": { "$path": "src/client" }
+			}
+		},
+		"Players": {
+			"$properties": { "CharacterAutoLoads": false }
+		},
+		"Lighting": {
+			"$properties": {
+				"Technology": "Future",
+				"LightingStyle": "Realistic",
+				"PrioritizeLightingQuality": true,
+				"ClockTime": 0,
+				"Brightness": 2,
+				"GlobalShadows": true
+			}
+		},
+		"Workspace": {
+			"$properties": { "StreamingEnabled": false }
+		}
+	}
+}

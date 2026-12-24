@@ -1,0 +1,75 @@
+{
+	"name": "the-other-family",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"Shared": {
+				"$path": "src/shared"
+			}
+		},
+		"ServerScriptService": {
+			"Server": {
+				"$path": "src/server"
+			}
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Client": {
+					"$path": "src/client"
+				},
+				"RbxCharacterSounds": {
+					"$className": "LocalScript"
+				},
+				"PlayerScriptsLoader": {
+					"$className": "LocalScript"
+				},
+				"PlayerModule": {
+					"$className": "ModuleScript"
+				}
+			}
+		},
+		"Workspace": {
+			"$properties": {
+				"StreamingEnabled": false,
+				"FallenPartsDestroyHeight": -5000
+			}
+		},
+		"Lighting": {
+			"$properties": {
+				"Technology": "Future",
+				"LightingStyle": "Realistic",
+				"PrioritizeLightingQuality": true,
+				"ClockTime": 17.8,
+				"Brightness": 1.4,
+				"GlobalShadows": true,
+				"Ambient": [
+					0.2,
+					0.16,
+					0.14
+				],
+				"OutdoorAmbient": [
+					0.25,
+					0.2,
+					0.2
+				]
+			}
+		},
+		"TextChatService": {
+			"$properties": {
+				"ChatVersion": "TextChatService"
+			},
+			"ChatWindowConfiguration": {
+				"$className": "ChatWindowConfiguration",
+				"$properties": {
+					"Enabled": false
+				}
+			},
+			"ChatInputBarConfiguration": {
+				"$className": "ChatInputBarConfiguration",
+				"$properties": {
+					"Enabled": false
+				}
+			}
+		}
+	}
+}

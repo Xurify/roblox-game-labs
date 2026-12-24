@@ -145,7 +145,7 @@ function Hub.init(send: (string, { [string]: any }?) -> ())
 		end,
 	})
 	parts.menu = Box.button(act, {
-		text = "THE BOX",
+		text = "SHOP",
 		px = 30,
 		color = "cream",
 		key = "TAB",
@@ -155,6 +155,18 @@ function Hub.init(send: (string, { [string]: any }?) -> ())
 		name = "Menu",
 		click = function()
 			Hub.OnMenu()
+		end,
+	})
+	parts.home = Box.button(act, {
+		text = "GARAGE",
+		px = 26,
+		color = "cream",
+		pos = UDim2.fromScale(0, 1),
+		size = UDim2.fromOffset(134, 118),
+		anchor = Vector2.new(0, 1),
+		name = "Home",
+		click = function()
+			send("bay")
 		end,
 	})
 	local new = Box.badge(parts.menu.root, "NEW", "", Art.Red, {
@@ -205,7 +217,7 @@ function Hub.clock()
 	local on = s > 0 or r > 0
 	parts.event.Visible = on and open and not tucked
 	if on then
-		parts.eventText.Text = if s > 0 then `SCRAPSTORM  {Box.clock(s)}` else `COLOSSUS LOOSE  {Box.clock(r)}`
+		parts.eventText.Text = if s > 0 then `DOUBLE SCRAP  {Box.clock(s)}` else `BIGGER TITAN REWARDS  {Box.clock(r)}`
 	end
 end
 
@@ -303,8 +315,8 @@ function Hub.show(on: boolean)
 		parts.card.Position = UDim2.new()
 		parts.act.Position = UDim2.new()
 		Motion.enter(parts.card, 0.6, 3.6, 0.62)
-		local homes = { UDim2.new(1, -254, 0, 0), UDim2.fromScale(1, 0), UDim2.fromScale(1, 1) }
-		for i, b in { parts.menu, parts.garage, parts.battle } do
+		local homes = { UDim2.new(1, -254, 0, 0), UDim2.fromScale(1, 0), UDim2.fromScale(1, 1), UDim2.fromScale(0, 1) }
+		for i, b in { parts.menu, parts.garage, parts.battle, parts.home } do
 			local home = homes[i]
 			b.root.Position = home + UDim2.fromOffset(0, 300)
 			task.delay(i * 0.05, function()

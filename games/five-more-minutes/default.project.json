@@ -1,0 +1,83 @@
+{
+	"name": "five-more-minutes",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"Shared": {
+				"$path": "src/shared"
+			}
+		},
+		"ReplicatedFirst": {
+			"First": {
+				"$path": "src/first"
+			}
+		},
+		"ServerScriptService": {
+			"Server": {
+				"$path": "src/server"
+			}
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Client": {
+					"$path": "src/client"
+				},
+				"RbxCharacterSounds": {
+					"$className": "LocalScript"
+				}
+			},
+			"$properties": {
+				"CameraMode": "Classic",
+				"CharacterUseJumpPower": false,
+				"CharacterJumpHeight": 5,
+				"AutoJumpEnabled": false,
+				"CharacterWalkSpeed": 17,
+				"EnableMouseLockOption": false
+			}
+		},
+		"Workspace": {
+			"$properties": {
+				"StreamingEnabled": false,
+				"FallenPartsDestroyHeight": -5000,
+				"Gravity": 90
+			}
+		},
+		"Lighting": {
+			"$properties": {
+				"Technology": "Future",
+				"LightingStyle": "Realistic",
+				"PrioritizeLightingQuality": true,
+				"ClockTime": 0,
+				"Brightness": 2,
+				"GlobalShadows": true,
+				"Ambient": [
+					0.09,
+					0.1,
+					0.16
+				],
+				"OutdoorAmbient": [
+					0.1,
+					0.12,
+					0.2
+				]
+			}
+		},
+		"TextChatService": {
+			"$properties": {
+				"ChatVersion": "TextChatService"
+			},
+			"ChatWindowConfiguration": {
+				"$className": "ChatWindowConfiguration",
+				"$properties": {
+					"Enabled": false
+				}
+			},
+			"ChatInputBarConfiguration": {
+				"$className": "ChatInputBarConfiguration",
+				"$properties": {
+					"Enabled": false
+				}
+			}
+		}
+	}
+}

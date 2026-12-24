@@ -65,7 +65,7 @@ def measure(slug, a):
     read = lambda p: open(p, encoding="utf8").read()
     wrap = os.path.join(out, "_perf.luau")
     open(wrap, "w", encoding="utf8").write(WRAP % (read(os.path.join(HERE, "perf.luau")).replace("PICTURES = false", "PICTURES = true" if a.pictures else "PICTURES = false", 1), read(os.path.join(a.routes, slug + ".luau")), a.seconds - 20))
-    r = subprocess.run([sys.executable, os.path.join(HERE, "lab.py"), place, out, "--driver", wrap, "--seconds", str(a.seconds)],
+    r = subprocess.run([sys.executable, os.path.join(HERE, "lab.py"), place, out, "--driver", wrap, "--seconds", str(a.seconds)] + (["--device", a.device] if a.device else []),
                        capture_output=True, text=True, encoding="utf8", errors="replace", timeout=a.seconds + 600)
     p = os.path.join(out, "output.log")
     log = open(p, encoding="utf8", errors="replace").read() if os.path.exists(p) else ""
@@ -125,6 +125,7 @@ if __name__ == "__main__":
     ap.add_argument("--busy", action="store_true", help="run beside other Studios; only the counts are valid then")
     ap.add_argument("--pictures", action="store_true", help="also save the route's pictures; they cause stalls, so do not use the times")
     ap.add_argument("--wait", type=int, default=0, help="seconds to wait for other test Studios to end")
+    ap.add_argument("--device", default="", help="device simulator id: screen size and touch of a phone, still this PC's processor")
     a = ap.parse_args()
     bad = 0
     for s in SLUGS if a.slugs == ["all"] else a.slugs:

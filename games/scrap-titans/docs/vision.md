@@ -1,6 +1,6 @@
 # Scrap Titans: where it is going
 
-Written 2026-12-23 from the owner's ideas. Status: step 1 is being built, the rest is a plan. The reasons and sources are in [decisions.md](decisions.md).
+Written 2026-12-23 from the owner's ideas. Status: step 1 is built, step 2 is half built (the garage and climbing in are there, credits are not), and the rest is a plan. The reasons and sources are in [decisions.md](decisions.md).
 
 **In one sentence:** build a Mecha, climb in, rip theirs apart, wear the pieces.
 
@@ -35,7 +35,11 @@ A class is where you can bolt things on, so you can see it at a glance.
 - **The dead titan wakes.** The giant in the background is the fight you need a friend for.
 
 ## View
-Cockpit in a fight, outside in the garage and for a moment at each bolt-on. A key switches between them. The cockpit shows scale, and your own two arms are always in sight. The risk is that you see less of what you built, and that fast movement feels uncomfortable. Both views get played before one becomes the default.
+The plan was: cockpit in a fight, outside in the garage and for a moment at each bolt-on. A key switches between them. The risk is that you see less of what you built, and that fast movement feels uncomfortable. Both views get played before one becomes the default.
+
+**Now, 2026-12-23:** the outside view is the default, V switches, and the game remembers your choice. The owner asked for two things, and both are built:
+- **From outside you see yourself, inside the machine.** Your avatar sits in a closed glass cabin where a robot would have its head. Enemies have faces, you have a person. Two versions before it: an open seat on top, where nothing protected you, and a small window in the chest, where it looked like a robot without a driver.
+- **From the seat it feels like a machine.** Sticks, throttle, lever, gauges, and a dashboard that starts nearly empty and fills with the parts you took.
 
 ## More ideas, not planned yet
 - **Eject.** Your Mecha is wrecked, you land on foot, and you have ten seconds to drag a loose arm back to it.
@@ -44,8 +48,8 @@ Cockpit in a fight, outside in the garage and for a moment at each bolt-on. A ke
 - **Shoulder rider.** A friend without a Mecha rides on yours and repairs it.
 
 ## Steps
-1. The climb: one arm, five enemies, bolt on, grow, keep one part. Cockpit view on a key. *In progress.*
-2. Garage, credits, climbing in.
+1. The climb: one arm, five enemies, bolt on, grow, keep one part. Your avatar in the seat, and a cockpit with working controls on a key. *Built, waiting to be played.*
+2. Garage, credits, climbing in. *The garage and climbing in are built as a first version. Credits, buying a frame and more than one part at the start are not.*
 3. Frames and duels.
 4. Fuse and the dead titan.
 

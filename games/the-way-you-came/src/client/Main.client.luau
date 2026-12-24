@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(Shared.Config)
+local Fit = require(Shared.Sim.Fit)
 local HouseSim = require(Shared.Sim.House)
 local NightSim = require(Shared.Sim.Night)
 local RoomsSim = require(Shared.Sim.Rooms)
@@ -19,10 +20,12 @@ local Here = script.Parent
 local Above = require(Here.Above)
 local Bust = require(Here.Bust)
 local Caught = require(Here.Caught)
+local Choice = require(Here.Choice)
 local Hands = require(Here.Hands)
 local Hud = require(Here.Hud)
 local Night = require(Here.Night)
 local Pictures = require(Here.Pictures)
+local Porch = require(Here.Porch)
 local Result = require(Here.Result)
 local Settings = require(Here.Settings)
 local Sewing = require(Here.Kit.Sewing)
@@ -41,11 +44,13 @@ local tell = remotes:WaitForChild("Tell", 10) :: RemoteEvent
 
 local world: World.World? = nil
 local plan: any = nil
+local who: any = nil -- the person this trip is about: name, colour
 local people: { any } = {} -- everybody on this porch: id, name, gifts, paint, playing
 local got: { [number]: boolean } = {} -- treasure in your pocket
 local found: { [string]: boolean } = {} -- buttons and treasure anybody has taken
 local back = false -- the server has put you on the porch again
 local stillTill = 0 -- caught: the dolls stand still until then
+local fresh: any = nil -- the server's "saved" of whoever just got out, until the question has said so
 local v3 = Vector3.new
 
 local function now(): number
@@ -127,6 +132,7 @@ local HEARD: { [string]: string } = {
 	step = "doll",
 	snap = "snap",
 	lever = "lever",
+	wardrobe = "wardrobe",
 	gate = "gateup",
 	gateshut = "gateshut",
 	button = "button",
@@ -134,6 +140,9 @@ local HEARD: { [string]: string } = {
 	person = "person",
 	trap = "trapget",
 	set = "trapset",
+	strain = "strain",
+	mend = "mend",
+	roll = "yarn",
 }
 
 local function surface(x: number, z: number): string
@@ -180,6 +189,8 @@ local function leave()
 	Settings.inside(false)
 	Hands.free(false)
 	Caught.stop()
+	Choice.close(true)
+	Porch.stop()
 	Result.close()
 	Hud.show(false)
 	Hud.marker(nil)
@@ -278,7 +289,8 @@ local function onPorch(fade: number)
 	Watch.state = "in"
 	Hud.reset()
 	Hud.show(true)
-	Hud.goal(plan.name, Words.find(plan.name), Color3.fromHex(plan.colour))
+	who = { name = plan.name, colour = plan.colour }
+	Hud.goal(who.name, Words.find(who.name), Color3.fromHex(who.colour))
 	if not Watch.began then
 		Hud.goals(Words.goals(plan.night, plan.name, plan.goal or NightSim.goal(plan.night)))
 	end
@@ -331,6 +343,7 @@ local function onCaught(d: any)
 		path = { { 0, d.x, d.z }, { t, d.x, d.z } }
 	end
 	Caught.play({
+		last = d.last == true,
 		plan = plan,
 		path = path,
 		at = t,
@@ -365,6 +378,13 @@ local function onCaught(d: any)
 	end
 end
 
+-- from here on it is about the first one of the night again
+local function firstTrip()
+	Watch.trips = {
+		{ name = plan.name, colour = plan.colour, x = plan.person.x, z = plan.person.z, most = plan.most },
+	}
+end
+
 local function toNight(what: "next" | "restart")
 	Sound.play("press")
 	Hud.fade(1, 0.3)
@@ -377,6 +397,8 @@ local function onOut(d: any)
 		return
 	end
 	local down = Watch.state == "caught"
+	local full = math.ceil(60 * Profile.glass(if Watch.profile then Watch.profile.jar else 0))
+	Choice.close()
 	Watch.state = "out"
 	Watch.profile = d.profile
 	Watch.result = d
@@ -388,8 +410,6 @@ local function onOut(d: any)
 	Hud.use(nil)
 	Hud.edge(0, 0)
 	Sound.near(0)
-	Sound.play("out")
-	Sound.music("out")
 	for _, p in people do
 		if p.id == me.UserId then
 			p.gifts, p.paint = d.profile.gifts, d.profile.paint
@@ -397,20 +417,45 @@ local function onOut(d: any)
 	end
 	dress()
 	if down then
-		-- a friend got them out while you were still looking at how you were caught
+		-- the picture is dark already, or a friend ended it while you were still looking at how you were caught
 		Caught.stop()
 		task.wait(0.25)
-		Hud.fade(0, 0.2)
 	end
-	w.front:fill(math.ceil(60 * Profile.glass(d.jar or 0)))
 	local over = false
-	w:ending(function()
+	local function on()
 		over = true
-	end, d.night == 5)
-	if d.gift then
-		task.delay(0.9, function()
-			Sound.play("gift")
-		end)
+	end
+	local now60 = math.ceil(60 * Profile.glass(d.jar or 0))
+	if d.how == "home" then
+		-- night 5: nobody says anything
+		Sound.play("out")
+		Sound.music("out")
+		w.front:fill(now60)
+		if d.gift then
+			task.delay(0.9, function()
+				Sound.play("gift")
+			end)
+		end
+		w:ending(on, true)
+	elseif d.how == "stop" then
+		-- what you brought goes into the jar
+		if Porch.isOn() and d.buttons > 0 then
+			Porch.pour(d.buttons, full, now60, function()
+				if d.gift then
+					-- once, from the garden: this is what you look like now
+					Sound.play("gift")
+					Porch.stop()
+					w:ending(on, false)
+				else
+					on()
+				end
+			end)
+		else
+			w.front:fill(now60)
+			on()
+		end
+	else
+		on()
 	end
 	while not over do
 		task.wait()
@@ -419,7 +464,22 @@ local function onOut(d: any)
 	if Watch.state ~= "out" then
 		return
 	end
-	Result.open(d, plan, {
+	Porch.stop()
+	Sound.music("out")
+	-- whoever came in late does not know where the first ones sat
+	local trips = {}
+	for i = 1, math.max(#d.people, Watch.trip and Watch.trip.trip or 1) do
+		local p = d.people[i]
+		trips[i] = Watch.trips[i]
+			or {
+				name = if p then p.name else plan.name,
+				colour = if p then p.colour else plan.colour,
+				x = plan.person.x,
+				z = plan.person.z,
+				most = plan.most,
+			}
+	end
+	Result.open(d, plan, trips, {
 		next = function()
 			toNight("next")
 		end,
@@ -461,6 +521,8 @@ handlers.night = function(d: any)
 	Settings.solo = playing() <= 1
 	plan = d.plan
 	Watch.plan = plan
+	Watch.trip = nil
+	firstTrip()
 	Watch.result = nil
 	local p = Watch.profile
 	local saved: { any } = {}
@@ -483,7 +545,7 @@ handlers.night = function(d: any)
 	Watch.world = w
 	w.on = function(what: string, pos: Vector3?)
 		local name = HEARD[what]
-		if name and Watch.state == "in" then
+		if name and (Watch.state == "in" or (what == "roll" and Watch.state == "choose")) then
 			from(name, pos)
 		end
 	end
@@ -514,6 +576,11 @@ handlers.go = function(d: any)
 end
 handlers.again = function()
 	got = {}
+	fresh = nil
+	Watch.trip = nil
+	firstTrip()
+	Choice.close(true)
+	Porch.stop()
 	back = true
 	Watch.began = nil
 	if Watch.state == "in" then
@@ -568,7 +635,12 @@ handlers.pick = function(d: any)
 	Watch.log("pick", d.what)
 	local w = world :: World.World
 	if d.what == "person" then
-		Hud.goal(plan.name, Words.carry(plan.name), Color3.fromHex(plan.colour))
+		Hud.goal(who.name, Words.carry(who.name), Color3.fromHex(who.colour))
+		-- the face of whoever comes next is painted now, so that it is there when you are asked
+		local after = w:following((if Watch.trip then Watch.trip.trip else 1) + 1)
+		if after then
+			Sewing.setFace(Instance.new("ImageLabel"), after.name, Color3.fromHex(after.colour))
+		end
 	elseif d.what == "treasure" and d.by == me.UserId then
 		got[d.id] = true
 		for _, t in plan.treasures do
@@ -583,7 +655,149 @@ handlers.pick = function(d: any)
 	end
 end
 handlers.drop = function()
-	Hud.goal(plan.name, Words.find(plan.name), Color3.fromHex(plan.colour))
+	Hud.goal(who.name, Words.find(who.name), Color3.fromHex(who.colour))
+end
+-- ---------------------------------------------------------------- one more?
+handlers.saved = function(d: any)
+	Watch.log("saved", d)
+	Watch.profile = d.profile
+	fresh = d
+	if d.night ~= Config.Last then
+		Sound.play("out")
+		if d.gift then
+			task.delay(0.8, function()
+				Sound.play("gift")
+			end)
+		end
+	end
+	for _, p in people do
+		if p.id == me.UserId then
+			p.gifts, p.paint = d.profile.gifts, d.profile.paint
+		end
+	end
+	dress()
+end
+-- The server puts you on the porch: wait until you are there.
+local function arrived()
+	local t0 = os.clock()
+	while os.clock() - t0 < 1 do
+		local p = here()
+		if p and p.Z < -7 and p.Z > -9 then
+			break
+		end
+		RunService.Heartbeat:Wait()
+	end
+end
+-- whoever resets their character out there gets a new body, and its camera looks anywhere
+me.CharacterAdded:Connect(function(c)
+	c:WaitForChild("HumanoidRootPart", 10)
+	local p = here()
+	local w = world
+	if w and Watch.state == "choose" then
+		task.wait(0.1)
+		Porch.begin(w, false)
+		if Choice.isOpen() then
+			Porch.listen()
+		end
+	elseif w and Watch.state == "in" and p and p.Z < 0 then
+		task.wait(0.1)
+		local r = Hands.root()
+		local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
+		Hands.face(at + v3(0, 1.5, 0), v3(at.X, at.Y + 1.2, at.Z + 10))
+	end
+end)
+handlers.wait = function()
+	Watch.log("wait")
+	local w = world :: World.World
+	local mine = fresh and fresh.by == me.UserId
+	local was = Watch.state
+	Watch.state = "choose"
+	Settings.inside(false)
+	Hands.free(false)
+	Hud.show(false)
+	Hud.marker(nil)
+	Hud.use(nil)
+	Hud.edge(0, 0)
+	Sound.near(0)
+	Sound.music("porch")
+	if was == "caught" then
+		Caught.stop()
+		task.wait(0.15)
+	end
+	if mine or not fresh then
+		Porch.begin(w, mine == true)
+	else
+		-- a friend was faster: you stand beside them now
+		Hud.cut(1)
+		arrived()
+		local r = Hands.root()
+		local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
+		Hands.face(at + v3(0, 1.5, 0), at + v3(-3, -1, -10))
+		Porch.begin(w, true)
+		Hud.fade(0, 0.3)
+	end
+end
+handlers.choose = function(d: any)
+	Watch.log("choose", d)
+	local w = world :: World.World
+	local ids = {}
+	for _, p in people do
+		if p.playing then
+			table.insert(ids, p.id)
+		end
+	end
+	if Choice.isOpen() then
+		Choice.change(d.till, ids)
+		return
+	end
+	Porch.door()
+	Porch.listen()
+	Choice.open({
+		d = d,
+		text = if fresh then Words.out(fresh.name) else "",
+		face = if fresh then fresh.name else "",
+		colour = Color3.fromHex(if fresh then fresh.colour else "#FFFFFF"),
+		ids = ids,
+		act = function(what: string)
+			ask:FireServer("choose", what)
+		end,
+	})
+	fresh = nil
+	local trip = (if Watch.trip then Watch.trip.trip else 1) + 1
+	if d.same then
+		w.dimTo = 1
+	else
+		-- when you have turned round, the ball rolls in
+		task.delay(0.4, function()
+			if world == w and Choice.isOpen() then
+				w:lure(d.next, trip)
+			end
+		end)
+	end
+end
+handlers.trip = function(d: any)
+	Watch.log("trip", d)
+	Choice.close()
+	Porch.stop()
+	Watch.trip = d
+	local w = d.person
+	Watch.trips[d.trip] = { name = w.name, colour = w.colour, x = w.x, z = w.z, most = d.most }
+	who = w
+	Watch.state = "in"
+	Hud.show(true)
+	Hud.goal(who.name, Words.find(who.name), Color3.fromHex(who.colour))
+	Settings.inside(true)
+	Hands.free(true)
+end
+handlers.vote = function(d: any)
+	Watch.log("vote", d)
+	Choice.vote(d.who, d.more == true)
+end
+handlers.crack = function(d: any)
+	Watch.log("crack", d)
+end
+handlers.heal = function(d: any)
+	Watch.log("heal", d)
 end
 handlers.back = function(d: any)
 	if d.id then
@@ -601,11 +815,19 @@ end
 handlers.lever = function(d: any)
 	Watch.log("lever", d.k)
 end
+handlers.lock = function(d: any)
+	Watch.log("lock", d.k)
+end
+handlers.hide = function(d: any)
+	Watch.log(if d.on then "hide" else "unhide", d.k)
+end
 handlers.gate = function(d: any)
 	Watch.log("gate", d.till - now())
 end
 handlers.pause = function(d: any)
-	Sound.pause(d.on)
+	if not d.porch then
+		Sound.pause(d.on) -- on the porch the clock stands, but you still hear the house
+	end
 	if not d.on and Watch.began then
 		Watch.began += d.shift or 0
 	end
@@ -655,25 +877,124 @@ end
 
 local function aim(w: World.World, p: Vector3)
 	local at: Vector3?, what: string?, held = nil, nil, false
-	local lever, on = w.lever, plan.lever
-	-- plan.lever stands just in front of the wall, w.lever is in it
-	if
-		lever
-		and on
-		and flat(v3(on.x, 0, on.z) - p).Magnitude < Config.UseRange - 0.4
-		and HouseSim.between(plan, p.X, p.Z, on.x, on.z, nil) == 0
-	then
-		at, what = lever, "lever"
-	elseif w.holding and w.ghost then
-		-- on the trap in your hand: the footprint it goes to is often below the picture
-		at, what, held = w.handAt, "trap", true
+	local function reach(hook: any): boolean
+		-- plan.lever stands just in front of the wall, w.lever is in it
+		return hook ~= nil
+			and flat(v3(hook.x, 0, hook.z) - p).Magnitude < Config.UseRange - 0.4
+			and HouseSim.between(plan, p.X, p.Z, hook.x, hook.z, nil) == 0
+	end
+	if w.hidden then
+		at, what, held = v3(0, -0.52, -1), "hide", true
+	elseif w.lever and reach(plan.lever) then
+		at, what = w.lever, "lever"
+	elseif w.lock and reach(plan.lock) then
+		at, what = w.lock, "lock"
+	else
+		local best = Config.HideRange
+		for i, c in plan.wardrobes do
+			local x, z = Fit.front(c)
+			local far = flat(v3(x, 0, z) - p).Magnitude
+			local shown = w.wardrobes[i]
+			local ahead = workspace.CurrentCamera.CFrame:PointToObjectSpace(shown.knob).Z < 0
+			if far < best and ahead and not w:taken(c) and HouseSim.between(plan, p.X, p.Z, x, z, nil) == 0 then
+				best = far
+				at, what = shown.knob, "hide"
+			end
+		end
+		if not what and w.holding and w.ghost then
+			-- on the trap in your hand: the footprint it goes to is often below the picture
+			at, what, held = w.handAt, "trap", true
+		end
 	end
 	Watch.target = what
-	Hud.marker(at, what, held)
-	Hud.use(what)
+	local icon = if what == "lock" then "lever" elseif what == "hide" then "hand" else what
+	Hud.marker(at, icon, held)
+	Hud.use(icon)
+end
+
+-- What to do right here, in one line. The gate, the front door and the wardrobe say themselves what they wait for.
+local function nextStep(w: World.World, p: Vector3): (string?, boolean?)
+	local S = Words.step
+	local function secs(text: string, n: number): string
+		return text:format(math.max(1, math.ceil(n)))
+	end
+	local hidden = w.hidden
+	if hidden then
+		local wait = w:again(w.hides, function(e)
+			return e.id == hidden
+		end)
+		if not wait then
+			return nil, false
+		end
+		-- early enough to be gone before your double stands at the door
+		return if wait < 5 then S.hideNow else secs(S.hide, wait), wait < 5
+	end
+	if p.Z <= 0 then
+		return nil, false
+	end
+	local g, l = plan.gate, plan.lever
+	if g and l and w.gate then
+		local past = (p.X - g.x) * g.nx + (p.Z - g.z) * g.nz
+		local far = flat(v3(g.x, 0, g.z) - p).Magnitude
+		local open = far < 34
+			and HouseSim.between(plan, p.X, p.Z, g.x - g.nx * math.sign(-past), g.z - g.nz * math.sign(-past), nil)
+				== 0
+		local left = w.gate.till - w.now
+		if open and far < 34 and left > 0.3 and (past < 0) ~= w.carrying then
+			return secs(S.through, left), true
+		end
+		if past > 0 and w.carrying and far < 34 then
+			local wait = w:again(w.opens)
+			return if wait then secs(S.gate, wait) else nil, false
+		end
+		-- behind it only counts near it: other rooms lie on that side, too
+		if (past < 0 or far > 34 or not open) and not w.carrying and not w.carrier then
+			local twin = plan.lock ~= nil
+			local turned = false
+			for _, list in w.pulls do
+				turned = turned or #list > 0
+			end
+			local atFirst = flat(v3(l.x, 0, l.z) - p).Magnitude < 15
+				and HouseSim.between(plan, p.X, p.Z, l.x, l.z, nil) == 0
+			if atFirst then
+				return if not turned then (if twin then S.locks else S.lever) elseif twin then S.locksGo else nil, false
+			end
+			if far < 22 and open then
+				if not turned then
+					return if twin then S.locksBack else S.leverBack, false
+				end
+				local wait = w:again(w.pulls)
+				if twin and w.gate.lit[1] - os.clock() > 0.3 then
+					return S.locksNow, true
+				elseif wait then
+					return secs(if twin then S.locksWait else S.leverWait, wait), false
+				end
+			end
+		end
+	end
+	-- the way out
+	if
+		w.carrying
+		and p.Z < 19
+		and math.abs(p.X - plan.start.x) < 16
+		and HouseSim.roomAt(plan, p.X, p.Z) == plan.rooms[1]
+	then
+		if w.open then
+			local near = w.nearest
+			-- not while your double is on the step
+			if near and near.pos.Z < 5 and w.near < 14 then
+				return nil, false
+			end
+			return S.doorNow, true
+		elseif w.next < 60 then
+			return secs(S.door, w.next), false
+		end
+	end
+	return nil, false
 end
 
 -- ---------------------------------------------------------------- every frame
+local breathAt, stepAt = 0, 0
 local lastPos: Vector3? = nil
 local stride, pictureAt, touchedAt, dressAt = 0, 0, 0, 0
 local gateWarned, rattled = 0, 0
@@ -711,12 +1032,14 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	else
 		lastPos = nil
 	end
+	Hands.peek(if w and w.hidden and Watch.state == "in" then w.wardrobes[w.hidden].eye else nil)
 	Hands.step(dt, walked)
+	Porch.look(dt)
 	-- while you look at the doll that has you, it stands still
 	if w and (Watch.state ~= "caught" or t > stillTill) then
 		w:step(now(), dt)
 	end
-	if w and Watch.state == "out" and not Result.isOpen() then
+	if w and Watch.state == "out" and not Porch.isOn() then
 		Hands.body(true) -- seen from the garden
 	end
 	local p = here()
@@ -739,6 +1062,15 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			end
 		end
 		aim(w, p)
+		if t > stepAt then
+			stepAt = t + 0.1
+			Hud.step(nextStep(w, p))
+		end
+		if w.hidden and t > breathAt then
+			-- the nearer they are, the faster
+			breathAt = t + 1.9 + 1.5 * math.clamp((w.near - 5) / 20, 0, 1)
+			Sound.play("breath")
+		end
 		-- the dolls in the house, and the one that is due
 		local ids: { any } = {}
 		for owner, l in w.lines do
@@ -877,7 +1209,14 @@ Tester.open(function(what, value)
 	ask:FireServer("test", what, value)
 end)
 
-local CUES: { [string]: string } = { press = "press", tape = "tape", count = "jarone", cross = "click", close = "shut" }
+local CUES: { [string]: string } = {
+	one = "person",
+	press = "press",
+	tape = "tape",
+	count = "jarone",
+	cross = "click",
+	close = "shut",
+}
 local stars = 0
 Sewing.sound = function(cue: string)
 	if cue == "star" then

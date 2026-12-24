@@ -4,89 +4,11 @@ local Config = require("../src/shared/Config")
 local Night = require("../src/shared/Sim/Night")
 local Bots = require("../src/shared/Sim/Bots")
 local Run = require("../src/shared/Sim/Run")
+local bed = require("./bed")
 
 local DT = 0.05
 
 return function(t)
-	local function bed(n)
-		local night = Night.make(n)
-		local lane = Bots.lane(night)
-		local w = { night = night, lane = lane, run = Run.new(night), t = 100, log = {}, who = {} }
-		function w.join(id)
-			Run.join(w.run, id, w.t)
-			w.who[id] = { s = -8, off = 0 }
-		end
-		function w.place(id)
-			local p = w.who[id]
-			if p.s < 0 then
-				return night.start.x, p.s
-			end
-			local i = math.clamp(math.floor(p.s * 2) + 1, 1, lane.n)
-			return lane.x[i] + lane.nx[i] * p.off, lane.z[i] + lane.nz[i] * p.off
-		end
-		-- one tick; move = { [id] = studs a second along the yarn }
-		function w.tick(move)
-			w.t += DT
-			for id, p in w.who do
-				local v = move and move[id] or 0
-				p.s = math.clamp(p.s + v * DT, -9, lane.length)
-				local x, z = w.place(id)
-				Run.step(w.run, id, x, z, if v < 0 then 0 else math.pi, w.t)
-			end
-			Run.tick(w.run, w.t)
-			for _, e in Run.take(w.run) do
-				e.t = w.t
-				table.insert(w.log, e)
-				if e.topic == "again" then
-					w.again = true
-					for _, p in w.who do
-						p.s, p.off = -8, 0 -- as the server does
-					end
-				end
-			end
-		end
-		function w.go(id, v, seconds)
-			for _ = 1, math.floor(seconds / DT + 0.5) do
-				w.tick({ [id] = v })
-			end
-		end
-		function w.to(id, s, speed)
-			local p = w.who[id]
-			local v = if s > p.s then speed or Config.Walk else -(speed or Config.Walk)
-			local n = 0
-			w.again = false
-			while math.abs(p.s - s) > math.abs(v) * DT and not w.again do
-				n += 1
-				assert(n < 4000, "never got there")
-				local move = { [id] = v }
-				for other, o in w.who do
-					if other ~= id and o.s > 0 then
-						move[other] = 0.6 -- nobody stands still: that gets you caught
-					end
-				end
-				w.tick(move)
-			end
-		end
-		function w.find(topic, from)
-			for i = from or 1, #w.log do
-				if w.log[i].topic == topic then
-					return w.log[i], i
-				end
-			end
-			return nil
-		end
-		function w.count(topic, test)
-			local n = 0
-			for _, e in w.log do
-				if e.topic == topic and (not test or test(e.data)) then
-					n += 1
-				end
-			end
-			return n
-		end
-		return w
-	end
-
 	t.test("the doorstep starts the line, the door shuts, and opens from 1 s before to 4 s after every doll", function()
 		local w = bed(1)
 		w.join(1)
@@ -300,7 +222,7 @@ return function(t)
 					local w, first = hall(n, s, true)
 					local line = Run.line(w.run, 1)
 					local late, nearest = 0, 99
-					while not w.find("out") and w.t - line.began < 25 do
+					while not w.find("saved") and w.t - line.began < 25 do
 						-- past me and going away
 						local x, z = first.at()
 						local mx, mz = w.place(1)
@@ -317,7 +239,7 @@ return function(t)
 						w.tick({ [1] = if go then -Config.Carry else 0 })
 						t.eq(Run.touching(w.run, 1, w.t), nil, `night {n}, waiting at {s}: touched`)
 					end
-					t.ok(w.find("out"), `night {n}, waiting at {s}: shut again`)
+					t.ok(w.find("saved"), `night {n}, waiting at {s}: shut again`)
 				end
 			end
 		end
@@ -327,7 +249,7 @@ return function(t)
 			for s = 3, 17, 2 do
 				local w, first = hall(n, s, false)
 				local near, got = 99, nil
-				while not w.find("out") and not got and w.t - Run.line(w.run, 1).began < 22 do
+				while not w.find("saved") and not got and w.t - Run.line(w.run, 1).began < 22 do
 					w.tick({ [1] = -Config.Carry })
 					local x, z = first.at()
 					local mx, mz = w.place(1)
@@ -385,6 +307,7 @@ return function(t)
 
 	t.test("lever and gate: open for 6 s, too far to run, and your first doll opens it again", function()
 		local w = bed(3)
+		w.night.lock = nil -- the gate of every later night
 		w.join(1)
 		w.to(1, w.lane.lever)
 		w.who[1].off = 0
@@ -406,6 +329,7 @@ return function(t)
 
 	t.test("the gate lifts for a doll that walked through it, and never falls on somebody", function()
 		local w = bed(3)
+		w.night.lock = nil -- the gate of every later night
 		w.join(1)
 		w.to(1, w.lane.lever)
 		Run.use(w.run, 1, "lever", w.t)
@@ -442,7 +366,7 @@ return function(t)
 		w.go(1, 0, 14.2 - (w.t - Run.line(w.run, 1).began))
 		t.ok(Run.front(w.run, w.t), "door open")
 		w.to(1, -2.4)
-		t.eq(w.find("out"), nil, "nobody with you: no way out")
+		t.eq(w.find("saved"), nil, "nobody with you: no way out")
 		t.ok(w.find("again"), "but a fresh start")
 		w = brush(1)
 		w.who[1].off = 3
@@ -451,6 +375,10 @@ return function(t)
 			w.tick()
 		end
 		w.to(1, -2, Config.Carry)
+		t.ok(w.find("saved"), "saved")
+		w.go(1, 0, 2)
+		Run.choose(w.run, 1, false, w.t)
+		w.tick()
 		local o = w.find("out")
 		t.ok(o, "out")
 		t.eq(o.data.stars[1], true)
@@ -560,5 +488,83 @@ return function(t)
 		t.eq(seen.line, 1)
 		t.ok(seen.pick >= 3)
 		t.eq(seen.door, 1)
+	end)
+
+	t.test("the gate opens in the end, also when every doll broke before it reached the lever", function()
+		for _, n in { 3, 7 } do
+			local w = bed(n)
+			w.join(1)
+			w.to(1, 30)
+			-- stands about, steps aside for the first doll and goes on: from now on every two dolls break here
+			w.who[1].off = 4
+			w.go(1, 0, 10)
+			w.who[1].off = 0
+			w.go(1, 0, 8)
+			t.eq(w.count("caught"), 0)
+			w.to(1, w.lane.lever + 1)
+			t.ok(Run.use(w.run, 1, "lever", w.t))
+			local pulled = w.t
+			w.to(1, w.lane.gate - 3)
+			for _ = 1, 20 * 20 do
+				w.tick()
+				if Run.gateOpen(w.run, w.t) then
+					break
+				end
+			end
+			t.eq(
+				w.count("lever", function(d)
+					return d.k > 0
+				end),
+				0,
+				"no doll got there"
+			)
+			t.ok(Run.gateOpen(w.run, w.t), "shut for ever")
+			t.near(w.t - pulled, Config.GateAlone, 0.2)
+			w.to(1, w.lane.gate + 10)
+			w.go(1, 0, 4)
+			t.ok(not Run.gateOpen(w.run, w.t), "it sinks behind you")
+			w.to(1, w.lane.gate + 3)
+			w.go(1, 0, 0.5)
+			t.ok(Run.gateOpen(w.run, w.t), "and lets you out")
+			t.eq(w.run.openings, 2)
+		end
+	end)
+
+	t.test("a friend who comes in does not find a night that stands still", function()
+		local w = bed(1)
+		w.join(1)
+		w.to(1, 20)
+		Run.pause(w.run, true, w.t)
+		w.t += 30
+		w.join(2)
+		w.tick()
+		t.eq(w.run.pausedAt, nil)
+		local shift
+		for _, e in w.log do
+			if e.topic == "pause" and not e.data.on then
+				shift = e.data.shift
+			end
+		end
+		t.near(shift, 30, 0.1)
+		w.to(2, 10)
+		t.eq(Run.player(w.run, 2).where, "in")
+	end)
+
+	t.test("a friend who is caught puts the trap back, and it says where and whose", function()
+		local w = bed(4)
+		w.join(1)
+		w.join(2)
+		w.to(1, 10)
+		w.to(2, 20)
+		Run.give(w.run, 1, "trap", w.t)
+		Run.give(w.run, 2, "trap", w.t)
+		local p = Run.player(w.run, 2)
+		Run.caught(w.run, 2, 1, 1, p.x, p.z, w.t)
+		w.tick()
+		local d = w.find("back").data
+		t.eq(d.by, 2)
+		t.ok(d.id > #w.night.traps, "not one of the night's own")
+		t.near(d.x, p.x, 0.01)
+		t.near(d.z, p.z, 0.01)
 	end)
 end

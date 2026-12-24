@@ -11,6 +11,7 @@
 --       canSkip?,       default true
 --       skip?,          called once if somebody pressed something
 --       above?,         called when the view from above starts
+--       last?,          the night ends with it: the patch says "Next"
 --   }
 --   Caught.stop()       takes it away at once
 local GuiService = game:GetService("GuiService")
@@ -42,6 +43,7 @@ export type Options = {
 	skip: (() -> ())?,
 	above: (() -> ())?,
 	eyes: (() -> ())?, -- the moment its eyes open
+	last: boolean?,
 }
 
 function Caught.stop()
@@ -74,10 +76,15 @@ function Caught.play(o: Options)
 		Motion.tween(tape.root, 0.28, { Position = at }, Enum.EasingStyle.Back)
 	end
 	-- with friends you wait for the door, so it is a clock and not a button
-	local patch = Sewing.patch(f, if canSkip then "Again" else tostring(math.ceil(total)), px(190, 375), px(64, 126))
+	local patch = Sewing.patch(
+		f,
+		if o.last then "Next" elseif canSkip then "Again" else tostring(math.ceil(total)),
+		px(190, 375),
+		px(64, 126)
+	)
 	patch.Name = "Again"
 	patch.Active = canSkip
-	local number = if canSkip then nil else patch:FindFirstChildWhichIsA("TextLabel", true)
+	local number = if canSkip or o.last then nil else patch:FindFirstChildWhichIsA("TextLabel", true)
 	patch.AnchorPoint = Vector2.new(0.5, 1)
 	patch.Position = UDim2.new(0.5, 0, 1, -px(16, 50))
 	patch.Selectable = false

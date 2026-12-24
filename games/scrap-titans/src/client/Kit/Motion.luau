@@ -295,6 +295,7 @@ local fovDirty = false
 local seed = math.random() * 1000
 Motion.shakeScale = 1 -- settings hook: 0 turns shake off
 
+Motion.level = false -- true keeps the horizon still: no roll from inside a cockpit
 function Motion.shake(amount: number)
 	trauma = math.clamp(trauma + amount, 0, 1)
 end
@@ -339,7 +340,7 @@ RunService:BindToRenderStep("KitCamera", Enum.RenderPriority.Camera.Value + 5, f
 		cam.CFrame *= CFrame.new(math.noise(seed, t) * s * 0.9, math.noise(seed + 50, t) * s * 0.9, 0) * CFrame.Angles(
 			math.noise(seed + 100, t) * s * 0.05,
 			math.noise(seed + 150, t) * s * 0.05,
-			math.noise(seed + 200, t) * s * 0.09
+			if Motion.level then 0 else math.noise(seed + 200, t) * s * 0.09
 		)
 		trauma = math.max(0, trauma - dt * 1.7)
 	end

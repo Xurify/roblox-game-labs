@@ -13,6 +13,7 @@
 --     g.at (world), g.up (0 shut, 1 open)
 local TweenService = game:GetService("TweenService")
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Key = require(script.Parent.Parent.Kit.Key)
 local Make = require(script.Parent.Make)
 
 local Things = {}
@@ -29,6 +30,7 @@ local made: { [string]: MeshPart } = {}
 Things.made = made
 function Things.load()
 	made = Mesh.all({
+		key = Key.build,
 		-- lies flat, y up, 1 stud across
 		button = function()
 			local b = Mesh.new()
@@ -172,7 +174,7 @@ end
 type Bitten = { part: BasePart, x: number, z: number, k: number }
 local Yarn = {}
 Yarn.__index = Yarn
-export type Yarn = typeof(setmetatable({} :: { folder: Folder, bits: { Bitten } }, Yarn))
+export type Yarn = typeof(setmetatable({} :: { folder: Folder, bits: { Bitten }, long: number }, Yarn))
 
 -- Fades the yarn within about 4 studs of the red prints (lit = Prints.lit), so that it never leads you into a doll.
 -- on = false brings all of it back. Call it about ten times a second.
@@ -272,7 +274,7 @@ function Things.yarn(
 		end
 	end
 	into.Parent = parent
-	return setmetatable({ folder = into, bits = bits }, Yarn)
+	return setmetatable({ folder = into, bits = bits, long = walked }, Yarn)
 end
 
 -- ---------------------------------------------------------------- buttons and treasure
@@ -383,6 +385,30 @@ function Loot.destroy(self: Loot)
 end
 
 -- ---------------------------------------------------------------- the gate
+-- A brass plate with a key in it. The key turns a quarter and creeps back: so long the lock stays turned.
+type Lock = { key: BasePart, at: CFrame, bulb: BasePart }
+local HOLD = 4 -- Config.TwinHold
+local BRASS, OFF = Color3.fromRGB(176, 134, 70), Color3.fromRGB(70, 60, 58)
+-- the key sticks out of the plate, its rings towards you
+local KEY = cf(0, 0, -0.42) * ang(0, pi, 0)
+local function lockPlate(into: Instance, at: CFrame): Lock
+	local function bar(size: Vector3, off: CFrame, c: Color3, shape: Enum.PartType?): BasePart
+		local p = part(into, size, at * off, c, Mat.Metal)
+		if shape then
+			p.Shape = shape
+		end
+		return p
+	end
+	bar(v3(1.9, 2.8, 0.2), cf(0, 0, -0.1), Color3.fromRGB(84, 54, 40)).Material = Mat.Wood
+	bar(v3(1.3, 2.1, 0.12), cf(0, 0, -0.24), BRASS)
+	bar(v3(0.14, 0.8, 0.8), cf(0, 0, -0.32) * ang(0, pi / 2, 0), OFF, Enum.PartType.Cylinder)
+	bar(v3(0.13, 0.34, 0.5), cf(0, -0.5, -0.32) * ang(0, pi / 2, 0), OFF)
+	local key = put("key", into, at * KEY, 1.15)
+	local bulb = part(into, Vector3.one * 0.62, at * cf(0, 1.85, -0.3), OFF, Mat.SmoothPlastic)
+	bulb.Shape = Enum.PartType.Ball
+	return { key = key, at = at, bulb = bulb }
+end
+
 local Gate = {}
 Gate.__index = Gate
 export type Gate = typeof(setmetatable(
@@ -395,17 +421,84 @@ export type Gate = typeof(setmetatable(
 		solid: BasePart,
 		handle: BasePart?,
 		leverAt: CFrame?,
+		lockAt: Vector3?,
 		path: { Vector3 },
 		bead: BasePart?,
 		from: number,
 		till: number,
 		up: number,
 		pulled: number,
+		locks: { Lock }, -- [1] the lever's place, [2] beside the gate; none when the gate has a lever
+		bulbs: { BasePart }, -- over the gate: one for each
+		lit: { number }, -- os.clock() until which each of them shines
 		width: number,
 	},
 	Gate
 ))
 local RISE = 8.3
+
+-- Arrows on the floor along the yarn, back to the front door. They run while somebody is on your back.
+--   local a = Things.arrows(parent, origin, route, height)   a:show(on)  a:step(clock, me)  a:destroy()
+local Arrows = {}
+Arrows.__index = Arrows
+export type Arrows = typeof(setmetatable(
+	{} :: { folder: Folder, list: { { a: BasePart, b: BasePart, s: number } }, on: boolean },
+	Arrows
+))
+function Things.arrows(parent: Instance, origin: Vector3, route: { any }, height: Height): Arrows
+	local into = Instance.new("Folder")
+	into.Name = "WayOut"
+	local list = {}
+	local s, nextAt = 0, 5
+	for i = 2, #route do
+		local p, q = route[i - 1], route[i]
+		local dx, dz = q.x - p.x, q.z - p.z
+		local long = math.sqrt(dx * dx + dz * dz)
+		while long > 0.01 and nextAt <= s + long do
+			local k = (nextAt - s) / long
+			local x, z = p.x + dx * k, p.z + dz * k
+			local at = origin + v3(x, height(x, z) + 0.09, z)
+			local f = CFrame.lookAt(at, at - v3(dx, 0, dz))
+			local two = {}
+			for side = -1, 1, 2 do
+				local b = part(
+					into,
+					v3(0.46, 0.06, 2.3),
+					f * cf(side * 0.72, side * 0.012, 0) * ang(0, side * 0.72, 0),
+					GOLD,
+					Mat.Neon
+				)
+				b.Transparency = 1
+				b.CastShadow = false
+				table.insert(two, b)
+			end
+			table.insert(list, { a = two[1], b = two[2], s = nextAt })
+			nextAt += 7
+		end
+		s += long
+	end
+	into.Parent = parent
+	return setmetatable({ folder = into, list = list, on = false }, Arrows) :: any
+end
+function Arrows.show(self: Arrows, on: boolean)
+	self.on = on
+end
+function Arrows.step(self: Arrows, clock: number, me: Vector3?)
+	for _, r in self.list do
+		local t = 1
+		if self.on and me and (r.a.Position - me).Magnitude < 60 then
+			-- a light that runs towards the door
+			local wave = ((clock * 22 + r.s) % 42) / 42
+			t = 0.35 - 0.35 * math.max(0, 1 - math.abs(wave - 0.5) * 5)
+		end
+		if r.a.Transparency ~= t then
+			r.a.Transparency, r.b.Transparency = t, t
+		end
+	end
+end
+function Arrows.destroy(self: Arrows)
+	self.folder:Destroy()
+end
 
 function Things.gate(parent: Instance, origin: Vector3, plan: any, height: Height): Gate?
 	local g, l = plan.gate, plan.lever
@@ -429,12 +522,16 @@ function Things.gate(parent: Instance, origin: Vector3, plan: any, height: Heigh
 		solid = solid,
 		handle = nil :: BasePart?,
 		leverAt = nil :: CFrame?,
+		lockAt = nil :: Vector3?,
 		path = {},
 		bead = nil :: BasePart?,
 		from = 0,
 		till = 0,
 		up = 0,
 		pulled = 0,
+		locks = {},
+		bulbs = {},
+		lit = { 0, 0 },
 		width = g.width,
 	}, Gate) :: any
 	for i = 1, 5 do
@@ -461,9 +558,34 @@ function Things.gate(parent: Instance, origin: Vector3, plan: any, height: Heigh
 		local back = FACE[l.face]
 		local wallAt = origin + v3(l.x, 4.1, l.z) - back * 0.12
 		local lever = CFrame.lookAt(wallAt, wallAt + back)
-		put("lever", into, lever)
 		self.leverAt = lever
-		self.handle = put("handle", into, lever * cf(0, 0, -0.3) * ang(0.75, 0, 0))
+		local other = plan.lock
+		if other then
+			self.locks[1] = lockPlate(into, lever)
+			local b2 = FACE[other.face]
+			local on = origin + v3(other.x, 4.1, other.z) - b2 * 0.1
+			self.locks[2] = lockPlate(into, CFrame.lookAt(on, on + b2))
+			self.lockAt = on + b2 * 1.2
+		else
+			put("lever", into, lever)
+			self.handle = put("handle", into, lever * cf(0, 0, -0.3) * ang(0.75, 0, 0))
+		end
+		-- over the gate, on both sides: a bulb for each lock
+		for s = -1, 1, 2 do
+			local n = if other then 2 else 1
+			for i = 1, n do
+				local p = part(
+					into,
+					Vector3.one * 0.7,
+					frame * cf(((i - (n + 1) / 2) * 1.5) * -s, 9.75, s * 0.95),
+					OFF,
+					Mat.SmoothPlastic
+				)
+				p.Shape = Enum.PartType.Ball
+				p:SetAttribute("Of", i)
+				table.insert(self.bulbs, p)
+			end
+		end
 		local glow = part(into, v3(0.2, 0.2, 0.2), lever * cf(0, 1, -2.6), GOLD)
 		glow.Transparency = 1
 		local lamp = Instance.new("PointLight")
@@ -512,6 +634,10 @@ function Things.gate(parent: Instance, origin: Vector3, plan: any, height: Heigh
 	return self
 end
 
+-- which: 1 the lever or the first lock, 2 the second lock. hold = seconds it stays turned
+function Gate.turn(self: Gate, which: number, hold: number)
+	self.lit[which] = os.clock() + hold
+end
 function Gate.pull(self: Gate)
 	self.pulled = os.clock()
 	local bead = self.bead
@@ -597,6 +723,20 @@ function Gate.step(self: Gate, now: number, me: Vector3?)
 	if self.solid.CanCollide ~= solid then
 		self.solid.CanCollide = solid
 	end
+	local clock = os.clock()
+	for i, l in self.locks do
+		local left = self.lit[i] - clock
+		-- a quarter turn at once, then slowly back
+		local turn = if left <= 0 then 0 else math.min(1, left / 4, (HOLD - left) / 0.15)
+		moveTo(l.key, l.at * ang(0, 0, -turn * pi / 2) * KEY, 1.15)
+		l.bulb.Color = if left > 0 then LIGHT else OFF
+		l.bulb.Material = if left > 0 then Mat.Neon else Mat.SmoothPlastic
+	end
+	for _, b in self.bulbs do
+		local on = up > 0.03 or self.lit[b:GetAttribute("Of") :: number] > clock
+		b.Color = if on then LIGHT else OFF
+		b.Material = if on then Mat.Neon else Mat.SmoothPlastic
+	end
 	local lever, handle = self.leverAt, self.handle
 	if lever and handle then
 		local t = os.clock() - self.pulled
@@ -607,6 +747,7 @@ end
 
 function Gate.reset(self: Gate)
 	self.till, self.from, self.up, self.pulled = 0, 0, 0, 0
+	self.lit = { 0, 0 }
 	self:step(0, nil)
 end
 function Gate.destroy(self: Gate)

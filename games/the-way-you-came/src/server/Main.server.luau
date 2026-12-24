@@ -100,6 +100,9 @@ local actions: { [string]: (Group.Group, Group.Member, any, any) -> () } = {
 	again = function(g, m)
 		g:again(m)
 	end,
+	choose = function(g, m, what)
+		g:choose(m, what)
+	end,
 	next = function(g, m)
 		g:next(m)
 	end,

@@ -570,8 +570,10 @@ return function(Lab: any)
 			end
 		end
 		local lens = {}
+		-- A cockpit is meant to be around the lens: a game says so by naming its folder in workspace "Cab".
+		local cab = workspace:FindFirstChild("Cab")
 		for _, p in close do
-			if (p.Position - eye).Magnitude - p.Size.Magnitude / 2 < NEAR then
+			if not (cab and p:IsDescendantOf(cab)) and (p.Position - eye).Magnitude - p.Size.Magnitude / 2 < NEAR then
 				table.insert(lens, p)
 			end
 		end
@@ -654,6 +656,7 @@ return function(Lab: any)
 	end)
 	-- sounds
 	local plays: { [string]: number }, burst: { [string]: { number } } = {}, {}
+	local loud: { [string]: number } = {}
 	local starts, lastStart, gap, gapAt = 0, Lab.time(), 0, 0
 	local function ear(d: Instance)
 		if d:IsA("Sound") then
@@ -662,6 +665,14 @@ return function(Lab: any)
 					return
 				end
 				local now = Lab.time()
+				task.spawn(function()
+					local top, t0 = 0, os.clock()
+					while d.Parent and os.clock() - t0 < 1 do
+						top = math.max(top, d.PlaybackLoudness / 1000 * d.Volume)
+						task.wait()
+					end
+					loud[d.SoundId] = math.max(loud[d.SoundId] or 0, top)
+				end)
 				local id = d.Name .. " " .. string.sub(d.SoundId, -28)
 				plays[id] = (plays[id] or 0) + 1
 				starts += 1
@@ -749,14 +760,27 @@ return function(Lab: any)
 		for i = 1, math.min(4, #arr) do
 			out("cue|%d|%s", arr[i].v, arr[i].k)
 		end
+		local heard = {}
+		for k, v in loud do
+			table.insert(heard, { k = k, v = v })
+		end
+		table.sort(heard, function(a, b)
+			return a.v > b.v
+		end)
+		for i = 1, math.min(12, #heard) do
+			out("measured|%.3f|%s", heard[i].v, heard[i].k)
+		end
 		for _, d in player.PlayerScripts:GetDescendants() do
 			if d.Name == "Sfx" and d:IsA("ModuleScript") then
-				local ok, a, b = pcall(function()
+				local ok, a, b, c = pcall(function()
 					return (require :: any)(d).report()
 				end)
 				if ok then
 					out("played|%s", string.sub(tostring(a), 1, 700))
 					out("silent|%s", string.sub(tostring(b), 1, 700))
+					if c then
+						out("loudest|%s", tostring(c))
+					end
 				end
 				break
 			end

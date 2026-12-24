@@ -1,0 +1,28 @@
+9.7480 Info    SPIKE START
+13.082 Info    SPIKE 1 balance false push 7.2 +-2.6 studs/s, tilt 0.1 +-0.0 deg, fist 118 studs/s, contact after 0.12 s, missed 0/6
+13.082 Info    SPIKE 1 balance 0.5 push 7.4 +-2.5 studs/s, tilt 1.9 +-1.0 deg, fist 118 studs/s, contact after 0.12 s, missed 0/6
+13.082 Info    SPIKE 1 balance 0.15 push 7.4 +-2.6 studs/s, tilt 3.9 +-1.7 deg, fist 118 studs/s, contact after 0.12 s, missed 0/6
+13.082 Info    SPIKE 1 balance 0.05 push 8.0 +-2.8 studs/s, tilt 23.3 +-10.5 deg, fist 118 studs/s, contact after 0.12 s, missed 0/6
+16.416 Info    SPIKE 2 arm size 1 push 6.0 +-4.0 studs/s, tilt 3.3 +-2.3 deg, fist 128 studs/s, contact after 0.12 s, missed 0/6
+16.418 Info    SPIKE 2 arm size 1.3 push 9.5 +-1.1 studs/s, tilt 4.7 +-1.0 deg, fist 81 studs/s, contact after 0.22 s, missed 0/6
+16.419 Info    SPIKE 2 arm size 1.6 no contact
+16.420 Info    SPIKE 2 arm size 2 no contact
+21.231 Info    SPIKE 3 strength 1 droop 1 deg | push 9.9 +-0.3 studs/s, tilt 4.6 +-0.5 deg, fist 118 studs/s, contact after 0.11 s, missed 0/4
+21.231 Info    SPIKE 3 strength 0.5 droop 1 deg | push 4.3 +-1.9 studs/s, tilt 1.6 +-0.9 deg, fist 63 studs/s, contact after 0.11 s, missed 0/4
+21.232 Info    SPIKE 3 strength 0.25 droop 10 deg | push 3.4 +-0.4 studs/s, tilt 3.3 +-0.6 deg, fist 66 studs/s, contact after 0.21 s, missed 0/4
+21.232 Info    SPIKE 3 strength 0.1 droop 61 deg | no contact
+21.232 Info    SPIKE 3 strength 0.03 droop 85 deg | no contact
+24.533 Info    SPIKE 4 soft mass false 9 hits 24: push 0.2 +-0.1 studs/s, tilt 0.1 +-0.0 deg, fist 104 studs/s, contact after 0.16 s, missed 0/4
+24.533 Info    SPIKE 4 soft mass false 24 hits 9: no contact
+24.534 Info    SPIKE 4 soft mass false 24 hits 24: push 4.7 +-3.4 studs/s, tilt 0.1 +-0.0 deg, fist 212 studs/s, contact after 0.29 s, missed 0/4
+24.534 Info    SPIKE 4 soft mass true 9 hits 24: push 0.6 +-0.4 studs/s, tilt 0.1 +-0.1 deg, fist 104 studs/s, contact after 0.16 s, missed 0/4
+24.534 Info    SPIKE 4 soft mass true 24 hits 9: no contact
+24.536 Info    SPIKE 4 soft mass true 24 hits 24: push 4.7 +-3.4 studs/s, tilt 0.1 +-0.0 deg, fist 212 studs/s, contact after 0.29 s, missed 0/4
+29.777 Info    SPIKE 5 socket 0.06 TORN after 0.45 s, victim dragged 1 studs, gap 0.91 | TORN after 0.45 s, victim dragged 1 studs, gap 0.91 | TORN after 0.45 s, victim dragged 1 studs, gap 0.91
+35.946 Info    SPIKE 5 socket 0.12 held, victim dragged 24 studs, gap 0.12 | held, victim dragged 24 studs, gap 0.11 | held, victim dragged 24 studs, gap 0.11
+35.946 Info    SPIKE 5 socket 0.25 held, victim dragged 23 studs, gap 0.03 | held, victim dragged 23 studs, gap 0.03 | held, victim dragged 23 studs, gap 0.03
+35.946 Info    SPIKE 5 socket 0.5 held, victim dragged 23 studs, gap 0.03 | held, victim dragged 23 studs, gap 0.03 | held, victim dragged 23 studs, gap 0.03
+35.946 Info    SPIKE 5 socket 1 held, victim dragged 25 studs, gap 0.03 | held, victim dragged 25 studs, gap 0.03 | held, victim dragged 25 studs, gap 0.03
+44.961 Info    SPIKE 6 force arms physics step 0.17 ms on average, worst 0.44; fastest part 185 studs/s; 0 of 8 flew away; 0 slow frames of 480
+54.478 Info    SPIKE 6 kinematic arms physics step 0.08 ms on average, worst 0.22; fastest part 0 studs/s; 0 of 8 flew away; 0 slow frames of 480
+54.977 Info    SPIKE DONE

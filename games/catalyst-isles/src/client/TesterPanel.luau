@@ -56,8 +56,8 @@ local GROUPS: { Group } = {
 		name = "One Spark",
 		acts = {
 			{ label = "Open the court", action = "spark_open" },
-			{ label = "Tries back", action = "spark_reset" },
-			{ label = "Next court", action = "spark_next" },
+			{ label = "Skip 5 courts", action = "spark_skip" },
+			{ label = "Old save", action = "spark_old" },
 		},
 	},
 	{ name = "Jump to", acts = stages() },

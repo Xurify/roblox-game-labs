@@ -8,6 +8,7 @@ local Art = require(script.Parent.Parent.Art)
 local Autopsy = require(ReplicatedStorage.Shared.Sim.Autopsy)
 local Box = require(script.Parent.Box)
 local Defs = require(ReplicatedStorage.Shared.Defs)
+local Doll = require(script.Parent.Doll)
 local Look = require(script.Parent.Parent.Mech.Look)
 local Motion = require(script.Parent.Parent.Kit.Motion)
 local Sfx = require(script.Parent.Parent.Kit.Sfx)
@@ -355,6 +356,7 @@ function Diagram.fixed(
 	local model = Look.statue(blocks :: any, scheme, 0.35)
 	model.Parent = world
 	frameOn(cam, model, w, h, 196)
+	Doll.crew(model, scheme)
 	local movers: { Mover } = {}
 	local mid = Vector3.zero
 	for _, p in model:GetChildren() do

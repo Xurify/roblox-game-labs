@@ -15,7 +15,7 @@ local Theme = require(script.Parent.Theme)
 local Slates = {}
 Slates.request = function(_kind: string, _args: { [string]: any }) end
 Slates.sail = function() end
-Slates.triesLeft = 0
+Slates.sparkNext = false -- the bank card leads to One Spark until this visit has had a run there
 
 local LocalPlayer = Players.LocalPlayer
 local CENTER = Enum.TextXAlignment.Center
@@ -103,13 +103,13 @@ function Slates.bank(p: { [string]: any })
 			bankCard = nil
 		end
 	end
-	-- One way on from here, always lit: the daily court while tries are left, the sea chart after that.
-	local left = Slates.triesLeft
+	-- One way on from here, always lit: One Spark first, the sea chart once they have played it this visit.
+	local spark = Slates.sparkNext
 	local function onward()
 		if gone then
 			return
 		end
-		if left > 0 then
+		if spark then
 			Slates.request("to_spark", {})
 		else
 			Slates.sail()
@@ -117,7 +117,7 @@ function Slates.bank(p: { [string]: any })
 		leave()
 	end
 	local b = Theme.button(plate, {
-		label = if left > 0 then `One Spark, {left} {if left == 1 then "try" else "tries"}` else "Sail on",
+		label = if spark then "One Spark" else "Sail on",
 		name = "BankNext",
 		style = "gold",
 		size = px(350, 96),

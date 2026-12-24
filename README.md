@@ -1,10 +1,15 @@
 # Roblox Game Labs
 
-Twelve playable Roblox prototypes. Everything you see is built from code: no free models, no bought art. The Way You Came uses recorded sounds from Roblox's own library, the others still use the simple sounds built into Roblox. Every game can be played alone: in eleven of them bots fill the empty places, and in The Way You Came your own dolls do.
+Sixteen playable Roblox prototypes and one set of mock-ups, all in `games/`. Everything you see is built from code: no free models, no bought art. The Bus Game and The Way You Came use recorded sounds from Roblox's own library, the others still use the simple sounds built into Roblox. Every game can be played alone: in eleven of them bots fill the empty places, and in The Way You Came your own dolls do.
 
 | Game | In one line | Score |
 |---|---|---|
+| [The Bus Game](#the-bus-game) | Drive the school bus with friends, get every animal kid home before the storm, catch the aliens | in work |
 | [The Way You Came](#the-way-you-came) | Carry somebody out of a dollhouse, past dolls that repeat your every step | new, not scored |
+| [Set the Alarm](games/five-more-minutes/README.md) | Whatever you hold in your dream when the alarm rings comes home with you | first version |
+| [The Other Family](games/the-other-family/README.md) | Two families in one house who cannot see each other scare each other out | first version |
+| [Thimble Town](games/smaller/README.md) | You are shrinking: grab something while you are big and carry it to the tiny town | first version |
+| [Don't Touch the Carpet](games/dont-touch-the-carpet/README.md) | A horror game that does not exist yet | mock-ups only |
 | [Dodgeblitz Arena](#dodgeblitz-arena) | Dodgeball where a perfect catch is the best attack | 8.9 |
 | [Chaos Channel](#chaos-channel) | A 1970s variety show that tries to knock you out | 8.8 |
 | [Primal Hunt](#primal-hunt) | Four hunters against one beast that grows | 8.8 |
@@ -15,11 +20,31 @@ Twelve playable Roblox prototypes. Everything you see is built from code: no fre
 | [Cloudwright](#cloudwright) | Fly a wooden airship and bring the wrecks home | 8.5 |
 | [Prop Panic](#prop-panic) | You are a toy. Hold still | 8.5 |
 | [Frostline Express](#frostline-express) | Eight people keep a train running. Two of them are lying | 8.3 |
-| [Scrap Titans](#scrap-titans) | Rip a part off, bolt it on, fight something bigger | being rebuilt (was 8.9) |
+| [Scrap Titans](#scrap-titans) | Rip a part off, bolt it on, fight something bigger | new version, not scored yet |
 
-Scores are out of 10, from independent AI testers on 2026-12-23. They are only a hint: a person has played two of the games so far (Scrap Titans and Catalyst Isles) and found both too busy. The pictures were taken by the test tools during real play. Details: [docs/SCORES.md](docs/SCORES.md).
+Scores are out of 10, from independent AI testers on 2026-12-23. They are only a hint: a person has played four of the games so far. Scrap Titans and Catalyst Isles were too busy. The Way You Came and The Bus Game had a long list of faults, and most of the work since then went into that list. The pictures were taken by the test tools during real play. Details: [docs/SCORES.md](docs/SCORES.md).
 
 [Why it works this way](docs/DECISIONS.md) · [Play](#play) · [Where things are](#where-things-are) · [Work on a game](#work-on-a-game)
+
+## The Bus Game
+
+**Drive the school bus with your friends. Get every animal kid home before the storm, and catch the aliens with fake bus cards.**
+
+<img src="docs/pictures/the-bus-game/1-title.jpg" width="100%" alt="The title: a sign with lamps over the long carpet inside the bus.">
+
+<p>
+<img src="docs/pictures/the-bus-game/2-cards.jpg" width="32.6%" alt="Three kids hold up their bus cards. Let them on, or stop a fake card.">
+<img src="docs/pictures/the-bus-game/3-eye.jpg" width="32.6%" alt="A green eye in the mirror shows where an alien sits.">
+<img src="docs/pictures/the-bus-game/6-home.jpg" width="32.6%" alt="A sleeping kid is carried to its parents at the door.">
+</p>
+
+One to four players share one bus. Somebody drives, somebody pours cocoa and dries blankets, and somebody has to get out when a tree lies on the road. It never ends: every trip is a little harder than the one before.
+
+**What makes it its own:** only the player at the wheel sees the green eye in the mirror, and only for a moment. They have to call out where the alien sits, and a friend has to grab it.
+
+**Next:** two real friends in the same bus. After that, the bus becomes a boat.
+
+[More pictures, dangers and how to open it](games/the-bus-game/README.md) · [Why things are the way they are](games/the-bus-game/docs/decisions.md) · [What the first playtest said](games/the-bus-game/docs/playtest-1.md)
 
 ## The Way You Came
 
@@ -36,6 +61,8 @@ Scores are out of 10, from independent AI testers on 2026-12-23. They are only a
 You sneak in at night and the house is empty. Fifteen seconds behind you, a wooden doll in your clothes comes in and walks exactly where you walked. Then one more every fifteen seconds. On the way out, the corridors are full of you.
 
 **What makes it its own:** how hard a night gets depends on how you walked in. You can put a mousetrap on your own footprints, or let two of your dolls run into each other. You also need them: the front door only opens when a doll comes in. Up to four friends can be in the same house, and everybody's dolls catch everybody.
+
+**New since the first playtest:** wardrobes to hide in, a gate with two locks, and one line that says what the gate waits for.
 
 **Next:** find out if it is scary. No person has played this version with headphones yet.
 
@@ -135,7 +162,7 @@ Raid derelicts, trade broadsides with rival captains, and get home before your h
 
 Throw fire, frost, storm, toxic, wind and stone at rivals, urns and the ground. Water, oil, grass and ice all react, and every link in the chain rings one note higher.
 
-**What makes it its own:** One Spark, a daily courtyard of urns that is the same for everyone. You get one throw. How many break?
+**What makes it its own:** One Spark, a row of courtyards full of urns. You get one throw for each. Break enough and the next court opens. How many can you reach?
 
 **Next idea:** rivals who bait you and break your chains.
 
@@ -245,23 +272,27 @@ Shovel coal, cook, wind the clocks and search the stops for supplies. Someone cu
 
 **Rip a part off, bolt it on, fight something bigger.**
 
-<img src="docs/pictures/scrap-titans/2-club.jpg" width="100%" alt="An enemy's torn-off arm in your fist, with the dead titan behind.">
+<img src="docs/pictures/scrap-titans/4-monster.jpg" width="100%" alt="You in the glass cabin of your Mecha, wearing blue, orange and purple parts, against a 30 metre enemy.">
 
 <p>
-<img src="docs/pictures/scrap-titans/1-kits.jpg" width="49%" alt="Three machines to start with.">
-<img src="docs/pictures/scrap-titans/3-autopsy.jpg" width="49%" alt="The autopsy page shows what broke first.">
+<img src="docs/pictures/scrap-titans/1-start.jpg" width="49%" alt="The start: you in a small Mecha with one arm, and the first enemy.">
+<img src="docs/pictures/scrap-titans/5-old-brass.jpg" width="49%" alt="Old Brass, 42 metres tall, seen from the cockpit.">
 </p>
 
-**Being rebuilt right now.** The pictures show the version on `main`: two teams of scrap-built Mecha tear each other's arms off, pick them up and swing them. The first person to play it said there was too much going on and nothing to come back for.
+**What you do.** You sit in a small Mecha with one arm. One enemy drops in, bigger than you, with one huge arm. Shoot it off, press `E`, and it is yours: it keeps his colour, fires with your own gun and makes you taller. Then he runs at you, so get out of his way. Five enemies later you are 23 m tall. Win or lose, you keep one part for the next climb.
 
-**The new version** has one idea. You start with one arm. You fight one enemy at a time, tear off the part you want and bolt it onto your own machine. Your score is how tall you get.
+**What makes it its own.** Your machine is the story of who you beat, and your score is how tall you got. Press `V` to sit in the cockpit, where every part you took lights up on your dashboard.
 
-[More pictures, controls and code](games/scrap-titans/README.md) · [Sources and inspiration](games/scrap-titans/INSPIRATION.md) · [60-second test](games/scrap-titans/REPORT.md)
+**Next idea.** Buy a frame with the credits you earned, and fight a friend. See [the plan](games/scrap-titans/docs/vision.md).
+
+This is a new version. The first one was a team fight with so much going on that the first person to play it lost interest.
+
+[More pictures, controls and code](games/scrap-titans/README.md) · [Why it works this way](games/scrap-titans/docs/decisions.md) · [Sources and inspiration](games/scrap-titans/INSPIRATION.md) · [60-second test](games/scrap-titans/REPORT.md)
 
 ## Play
 
-1. Build the places: `bash scripts/build-all.sh` in Git Bash. They land in `play/`.
-2. Double-click `play/<game>.rbxl`, then press **Play (F5)** in Roblox Studio.
+1. Build the places: `bash scripts/build-all.sh` in Git Bash. They land in `latest/`, one file per game.
+2. Double-click `latest/<game>.rbxl`, then press **Play (F5)** in Roblox Studio.
 3. When you close Studio, choose **Don't Save**. The code here is the source, not the place file.
 
 ## Where things are

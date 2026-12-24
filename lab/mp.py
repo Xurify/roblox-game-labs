@@ -1,8 +1,9 @@
 """Multiplayer smoke test on the hidden desktop.
 
-python mp.py <place.rbxl> <outdir> [--players 2] [--seconds 45]
+python mp.py <place.rbxl> <outdir> [--players 2] [--seconds 45] [--driver client.luau]
 
 Starts a test server and N clients, saves every process's log and a picture of each window.
+--driver: a module returning function(Lab) that every client runs. It has Lab.player and Lab.log, and no keys.
 A guard thread stays on the visible desktop and kills this run's own processes if one of their windows shows up there.
 """
 import argparse, ctypes, ctypes.wintypes as w, glob, json, os, re, shutil, subprocess, threading, time, uuid
@@ -16,6 +17,7 @@ ap.add_argument("place")
 ap.add_argument("out")
 ap.add_argument("--players", type=int, default=2)
 ap.add_argument("--seconds", type=float, default=45)
+ap.add_argument("--driver", default="-")
 ap.add_argument("--captures", action="store_true", help="collect client CaptureService LAB_CMD shots instead of blank Studio windows")
 ap.add_argument("--release-editor", action="store_true", help="release this run's launcher once the test server starts")
 ap.add_argument("--stagger", action="store_true", help="the place adds the last player from the running server")
@@ -79,7 +81,7 @@ def main():
     initial = a.players - int(a.stagger)
     open(cfgp, "w").write(json.dumps({"seconds": a.seconds, "players": initial, "shots": []}))
     place = os.path.join(work, "lab.rbxl")
-    r = subprocess.run([lab.LUNE, "run", os.path.join(lab.HERE, "inject.luau"), os.path.abspath(a.place), place, lab.HERE, cfgp, "-", "-"], capture_output=True, text=True)
+    r = subprocess.run([lab.LUNE, "run", os.path.join(lab.HERE, "inject.luau"), os.path.abspath(a.place), place, lab.HERE, cfgp, os.path.abspath(a.driver) if a.driver != "-" else "-", "-"], capture_output=True, text=True)
     if r.returncode:
         raise SystemExit(r.stderr[-800:])
 
@@ -218,7 +220,7 @@ def main():
                 game = re.findall(r"^\S+?,[\d.]+,\w+,\d+,?(\w*) \[FLog::Creator\w+\] (.*)", t, re.M)
                 bad = [x for c, x in game if c in ("Error", "Warning") and "StyleRule" not in x and "[Roblox][" not in x]
                 print("LOG", os.path.basename(f)[-18:], "errors/warnings:", len(bad))
-                for x in [x for c, x in game if "ready" in x or "LAB_MP" in x][-4:] + bad[:12]:
+                for x in [x for c, x in game if "ready" in x or "LAB_MP" in x][-8:] + bad[:12]:
                     print("   ", x[:260])
     shutil.rmtree(work, ignore_errors=True)
     if leaked:
