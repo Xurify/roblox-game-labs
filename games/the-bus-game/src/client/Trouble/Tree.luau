@@ -2,7 +2,9 @@
 --!native
 --[[ Tree: an old one lies across the road, roots on the left, crown on the right, and somebody lives in it. It lies at a slant,
 so that a saw that goes from left to right cuts through it. Built around the standing bus; every piece is made once.
-  Tree.new(kit, box) -> t: set(done, busy, pair), open(), step(dt, frame), destroy() ]]
+Two of them: an oak with an owl in a nightcap, and a white birch that has come down from the other side, with washing on the
+trunk and a squirrel that has saved nothing but its lamp.
+  Tree.new(kit, box, seed) -> t: set(done, busy, pair), open(), step(dt, frame), destroy() ]]
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Road = script.Parent.Parent.Road
 local Carve = require(Road.Kit.Carve)
@@ -29,6 +31,36 @@ local RIM = 36
 local BARK, BARK2, MOSS, WOOD, RING, EARTH =
 	c(136, 92, 74), c(98, 66, 64), c(132, 148, 72), c(238, 198, 142), c(206, 152, 100), c(104, 72, 60)
 local LEAF = Green.LEAVES :: { Color3 }
+local INK = c(66, 50, 62)
+local PAINT = {
+	{ bark = BARK, valley = BARK2, moss = MOSS, leaf = LEAF },
+	{
+		bark = c(244, 234, 216),
+		valley = c(204, 182, 170),
+		moss = c(172, 176, 104),
+		leaf = { c(255, 216, 92), c(252, 190, 70), c(255, 234, 144), c(246, 204, 82) },
+		birch = true,
+	},
+}
+local birch = false
+local function paint(look: number)
+	local p: any = PAINT[look]
+	BARK, BARK2, MOSS, LEAF, birch = p.bark, p.valley, p.moss, p.leaf, p.birch == true
+end
+-- the birch fell the other way: everything of it is mirrored, and so is every way it rolls
+local function flip(t: CFrame): CFrame
+	local x, y, z, a, b, d, e, f, g, h, i, j = t:GetComponents()
+	return cf(-x, y, z, a, -b, -d, -e, f, g, -h, i, j)
+end
+local function over(b: B): B
+	for i, p in b.p do
+		b.p[i] = v3(-p.X, p.Y, p.Z)
+	end
+	for i = 1, #b.f, 3 do
+		b.f[i + 1], b.f[i + 2] = b.f[i + 2], b.f[i + 1]
+	end
+	return b
+end
 
 local function radius(t: number): number
 	-- t = studs from the cut, negative toward the roots
@@ -52,7 +84,7 @@ local function ring(t: number, lean: number, grow: number): { Vector3 }
 end
 
 local function skin(b: B, from: number, to: number, cutAt: number)
-	local n = 26
+	local n = if birch then 64 else 26
 	local rows: { { number } } = {}
 	for j = 0, n do
 		local t = from + (to - from) * j / n
@@ -63,7 +95,13 @@ local function skin(b: B, from: number, to: number, cutAt: number)
 			local ridge = math.abs(sin(a * 6 + t * 0.16 + math.noise(a, t * 0.4) * 2))
 			local col = BARK2:Lerp(BARK, math.clamp(ridge ^ 0.7 * 1.15 + math.noise(t * 1.3, a * 3) * 0.3, 0, 1.2))
 			local moss = math.clamp(cos(a) * 1.5 - 0.8 + math.noise(t * 0.5, a * 1.4, 9) * 2.4, 0, 1)
-			rows[j][i] = b:vert(p, col:Lerp(MOSS, moss * 0.75))
+			col = col:Lerp(MOSS, moss * (if birch then 0.4 else 0.75))
+			if birch then
+				-- short black strokes across the white, as if somebody had counted something
+				local stroke = math.noise(t * 2.1, a * 0.95, 4) + math.noise(t * 0.7, a * 2, 8) * 0.35
+				col = col:Lerp(INK, math.clamp((stroke - 0.24) * 9, 0, 0.92))
+			end
+			rows[j][i] = b:vert(p, col)
 		end
 	end
 	for j = 0, n - 1 do
@@ -133,6 +171,35 @@ local function branch(
 	end
 end
 
+-- a line between two pegs on the side of the bus, and what a squirrel wears in a week
+local function washing(b: B)
+	local function peg(t: number, up: number): Vector3
+		return CUT + DIR * t + v3(0, up, 0) + SIDE * (radius(t) + 0.3)
+	end
+	local p, q = peg(-6.9, 1.1), peg(-1.5, 1.2)
+	for _, at in { p, q } do
+		b:tube({ at - SIDE * 0.9 - v3(0, 0.12, 0), at + SIDE * 0.22 + v3(0, 0.06, 0) }, 0.11, 7, c(186, 120, 74))
+	end
+	local rope = Mesh.curve({ p, (p + q) / 2 - v3(0, 0.34, 0), q }, 7)
+	b:tube(rope, 0.035, 4, c(250, 236, 206))
+	local cloth = { c(222, 92, 70), c(58, 140, 142), c(248, 244, 232), c(240, 186, 78), c(222, 92, 70) }
+	for i, col in cloth do
+		local k = 0.05 + i / (#cloth + 1) * 0.92
+		local at = rope[math.clamp(math.floor(k * #rope + 0.5), 1, #rope)]
+		local pose = CFrame.lookAt(at, at - SIDE) * ang(0.06, 0, (i % 3 - 1) * 0.06)
+		if i == 3 then
+			-- a shirt with nothing but short sleeves
+			b:box(v3(0.72, 0.86, 0.12), 0.05, pose * cf(0, -0.5, 0), col)
+			b:box(v3(1.3, 0.34, 0.11), 0.05, pose * cf(0, -0.26, 0), col)
+			b:box(v3(0.74, 0.12, 0.14), 0.03, pose * cf(0, -0.62, 0), c(58, 140, 142))
+		else
+			b:box(v3(0.3, 0.72, 0.14), 0.05, pose * cf(0, -0.38, 0), col)
+			b:blob(v3(0.58, 0.32, 0.2), 1, pose * cf(0.12, -0.78, 0), col)
+			b:box(v3(0.34, 0.14, 0.17), 0.03, pose * cf(0, -0.14, 0), c(250, 240, 220))
+		end
+		b:box(v3(0.09, 0.26, 0.2), 0.02, pose * cf(0, 0.02, 0), c(206, 152, 100))
+	end
+end
 local function rootHalf(): (B, B)
 	local b, g = Mesh.new(), Mesh.new()
 	skin(b, -15, 0, 0)
@@ -149,7 +216,7 @@ local function rootHalf(): (B, B)
 		local p2 = p1 + out * rng:NextNumber(1, 2.4) + rng:NextUnitVector() * 0.9 - at.LookVector * 0.6
 		b:tube(Mesh.curve({ p0, p1, p2, p2 + rng:NextUnitVector() * 0.9 }, 3), function(t)
 			return 0.66 * (1 - t * 0.86)
-		end, 9, BARK:Lerp(EARTH, 0.35))
+		end, 9, BARK:Lerp(EARTH, if birch then 0.6 else 0.35))
 	end
 	for _ = 1, 8 do
 		local p = at.Position + rng:NextUnitVector() * v3(3.6, 3.2, 3.6) - at.LookVector * 1.2
@@ -191,6 +258,10 @@ local function rootHalf(): (B, B)
 		if i % 2 == 0 and (p.Y + q.Y) / 2 > CUT.Y - 0.9 then
 			b:tube({ p - DIR * 0.3, (p + q) / 2 - DIR * 0.3, q - DIR * 0.3 }, 0.075, 4, c(255, 250, 232))
 		end
+	end
+	if birch then
+		washing(b)
+		return b, g
 	end
 	-- mushrooms that liked it here
 	for i, p in { v3(-2.6, 0, 0), v3(-3.3, 0, 0.3), v3(-2.9, 0, 0.7) } do
@@ -253,7 +324,13 @@ local function crownHalf(): (B, { Vector3 })
 end
 -- the same leaves as the trees of the hill: a dark body, tufts on it, single leaves that stand out
 local function clump(b: B, at: Vector3, r: number, col: Color3, n: number, rng: Random)
-	b:blob(v3(r * 1.7, r * 1.45, r * 1.7), 2, cf(at), Homes.tone(col, 0.56), Mesh.rough(0.08, 2, at.X))
+	b:blob(
+		v3(r * 1.7, r * 1.45, r * 1.7),
+		2,
+		cf(at),
+		Homes.tone(col, if birch then 0.72 else 0.56),
+		Mesh.rough(0.08, 2, at.X)
+	)
 	for i = 1, n do
 		local y = 1 - (i - 0.5) / n * 1.8
 		local flat = math.sqrt(math.max(0, 1 - y * y))
@@ -267,7 +344,7 @@ local function clump(b: B, at: Vector3, r: number, col: Color3, n: number, rng: 
 			v3(size, size * 0.86, size),
 			1,
 			cf(p) * ang(a, i, 0),
-			Homes.tone(col, 0.74 + 0.34 * (y + 1) / 2 + rng:NextNumber(-0.07, 0.09))
+			Homes.tone(col, (if birch then 0.86 else 0.74) + 0.34 * (y + 1) / 2 + rng:NextNumber(-0.07, 0.09))
 		)
 		for _ = 1, 6 do
 			local way = (rng:NextUnitVector() + (p - at).Unit + v3(0, 0.3, 0)).Unit
@@ -296,7 +373,11 @@ local function leaves(tips: { Vector3 }): { B }
 	end
 	clump(list[#list], CUT + DIR * 18 + v3(0, 1, 0), 4.6, LEAF[2], 14, rng)
 	for _, b in list do
-		b:shade({ low = 0.72, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
+		b:shade(
+			if birch
+				then { low = 0.86, high = 1.2, under = 0.16, grain = 0.05, tint = c(226, 150, 84) }
+				else { low = 0.72, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) }
+		)
 	end
 	return list
 end
@@ -419,51 +500,116 @@ local function owl(): B
 	return b
 end
 
-local kit: { [string]: MeshPart } = {}
-local loading, loaded = false, false
-function Tree.load()
-	if loading then
-		while not loaded do
-			task.wait()
-		end
+-- the one from the birch: a nightshirt, a tail as big as itself, and a walnut for a lamp
+local function squirrel(): B
+	local b = Mesh.new()
+	local coat, bib, shirt = c(196, 98, 58), c(246, 226, 194), c(74, 148, 152)
+	b:lathe({ v2(0.74, 0.12), v2(0.8, 0.2), v2(0.62, 0.9), v2(0.44, 1.36), v2(0, 1.42) }, 16, nil, shirt)
+	for i = 0, 2 do
+		local y = 0.32 + i * 0.32
+		b:lathe({ v2(0.79 - i * 0.085, y), v2(0.77 - i * 0.085, y + 0.12) }, 16, nil, c(240, 226, 196))
+	end
+	b:blob(v3(1.16, 1, 1.06), 3, cf(0, 1.86, -0.06), coat)
+	b:blob(v3(0.62, 0.5, 0.5), 2, cf(0, 1.66, -0.46), bib)
+	b:blob(v3(0.18, 0.13, 0.12), 1, cf(0, 1.8, -0.7), c(62, 40, 46))
+	b:box(v3(0.17, 0.2, 0.05), 0.02, cf(0, 1.5, -0.69), c(255, 250, 236))
+	for _, side in { -1, 1 } do
+		b:blob(v3(0.3, 0.34, 0.12), 2, cf(side * 0.3, 1.98, -0.52) * ang(0, -side * 0.35, 0), c(252, 246, 228))
+		b:blob(v3(0.18, 0.24, 0.1), 2, cf(side * 0.29, 1.96, -0.57) * ang(0, -side * 0.35, 0), c(48, 34, 44))
+		b:blob(v3(0.3, 0.6, 0.18), 2, cf(side * 0.36, 2.44, 0) * ang(0, 0, -side * 0.22), coat)
+		b:tube({ v3(side * 0.36, 2.66, 0), v3(side * 0.46, 2.96, 0.04) }, function(t)
+			return 0.08 * (1 - t * 0.8)
+		end, 5, c(142, 66, 48))
+		b:blob(v3(0.42, 0.2, 0.6), 1, cf(side * 0.34, 0.1, -0.34), coat)
+	end
+	-- one paw at the cheek, one that holds the lamp up
+	b:tube({ v3(-0.42, 1.2, -0.1), v3(-0.7, 1.3, -0.46), v3(-0.46, 1.56, -0.62) }, 0.15, 7, shirt)
+	b:blob(Vector3.one * 0.28, 1, cf(-0.42, 1.6, -0.62), coat)
+	b:tube({ v3(0.42, 1.2, -0.1), v3(0.86, 1.34, -0.4), v3(0.98, 1.72, -0.5) }, 0.15, 7, shirt)
+	b:blob(Vector3.one * 0.28, 1, cf(1, 1.8, -0.5), coat)
+	b:tube({ v3(1, 1.78, -0.5), v3(1.04, 1.5, -0.74) }, 0.03, 4, c(84, 66, 66))
+	b:blob(v3(0.4, 0.46, 0.4), 2, cf(1.04, 1.24, -0.76), c(255, 208, 112))
+	b:lathe({ v2(0.24, 1.34), v2(0.22, 1.46), v2(0, 1.52) }, 9, cf(1.04, 0, -0.76), c(150, 94, 58))
+	-- the tail goes up behind it and curls over
+	local tail = Mesh.curve({
+		v3(0, 0.3, 0.5),
+		v3(0.05, 0.6, 1.2),
+		v3(0.1, 1.6, 1.45),
+		v3(0.1, 2.6, 1.1),
+		v3(0.05, 2.9, 1.6),
+		v3(0, 2.5, 1.86),
+	}, 4)
+	for i = 1, #tail - 1 do
+		local k = i / #tail
+		local r = 0.3 + sin(k ^ 0.8 * pi) * 0.42
+		b:blob(
+			Vector3.one * r * 2,
+			2,
+			cf(tail[i]),
+			coat:Lerp(bib, math.clamp(k * 1.7 - 1, 0, 0.7)),
+			Mesh.rough(0.1, 3, i)
+		)
+	end
+	return b
+end
+
+local kits: { [number]: { [string]: MeshPart } } = {}
+local loading, loaded: { [number]: boolean } = false, {}
+function Tree.load(look_: number?)
+	local look = look_ or 1
+	while loading do
+		task.wait()
+	end
+	if loaded[look] then
 		return
 	end
 	loading = true
+	paint(look)
+	local kit: { [string]: MeshPart } = {}
+	local side: (B) -> B = if birch
+		then over
+		else function(b)
+			return b
+		end
 	local shade: Mesh.Shade = { low = 0.66, high = 1.1, grain = 0.05, tint = c(72, 44, 74) }
 	local b, g = rootHalf()
 	b:shade(shade)
-	kit.root = b:build({ smooth = 48, name = "Roots", material = Enum.Material.Concrete }) :: any
-	kit.lit = g:build({ material = Enum.Material.Neon, color = c(176, 122, 62), name = "Lit" }) :: any
+	kit.root = side(b):build({ smooth = 48, name = "Roots", material = Enum.Material.Concrete }) :: any
+	kit.lit = side(g):build({ material = Enum.Material.Neon, color = c(176, 122, 62), name = "Lit" }) :: any
 	local b2, tips = crownHalf()
 	b2:shade(shade)
-	kit.crown = b2:build({ smooth = 48, name = "Crown", material = Enum.Material.Concrete }) :: any
+	kit.crown = side(b2):build({ smooth = 48, name = "Crown", material = Enum.Material.Concrete }) :: any
 	for n, handful in leaves(tips) do
 		kit["leaves" .. n] = Carve.dress(
-			handful:build({ smooth = 60, name = "Leaves", material = Enum.Material.Concrete, uv = 8 }),
+			side(handful):build({ smooth = 60, name = "Leaves", material = Enum.Material.Concrete, uv = 8 }),
 			Weave.leaves()
 		) :: any
 	end
 	apart.right = room(tips, 3.4, 12, 15, 1)
 	apart.left = room({ CUT + DIR * -15 }, 5, -15, -14, -1)
-	kit.litter = litter():build({ smooth = 10, name = "Litter" }) :: any
-	kit.owl = owl():build({ smooth = 70, name = "Owl" }) :: any
+	kit.litter = side(litter()):build({ smooth = 10, name = "Litter" }) :: any
+	kit.guest = (if birch then squirrel() else owl()):build({ smooth = 70, name = "Guest" }) :: any
 	kit.saw = saw():build({ smooth = 24, name = "Saw" }) :: any
-	loaded = true
+	kits[look], loaded[look] = kit, true
+	loading = false
 end
 
-function Tree.new(o: any, box: Instance): any
+function Tree.new(o: any, box: Instance, seed: number?): any
 	local self: any = setmetatable({}, Tree)
 	self.kit, self.box = o, box
 	self.k, self.shown, self.phase, self.push = 0, 0, 0, 0
 	self.busy, self.pair, self.dust, self.puff = false, false, 0, 0
 	self.opened = nil
+	self.look = (seed or 1) // 1 % 2 + 1
 	self.root, self.crown, self.still, self.saw = Fx.group(), Fx.group(), Fx.group(), Fx.group()
 	task.spawn(function()
-		Tree.load()
+		Tree.load(self.look)
 		Fx.load()
 		if self.gone then
 			return
 		end
+		local kit = kits[self.look]
+		self.leaf = PAINT[self.look].leaf
 		local function put(name: string, g: any)
 			if kit[name] then
 				Fx.join(g, Mesh.place(kit[name], CFrame.identity, box))
@@ -479,11 +625,13 @@ function Tree.new(o: any, box: Instance): any
 		end
 		put("litter", self.still)
 		put("saw", self.saw)
-		if kit.owl then
-			self.owl = Mesh.place(kit.owl, cf(0, -400, 0), box)
-			self.owlOff = cf(kit.owl:GetAttribute("Offset") :: Vector3)
+		if kit.guest then
+			self.owl = Mesh.place(kit.guest, cf(0, -400, 0), box)
+			self.owlOff = cf(kit.guest:GetAttribute("Offset") :: Vector3)
+			self.owlSize = kit.guest.Size
 		end
-		local glow = Fx.part(box, Vector3.one * 0.1, cf(CUT + DIR * -8.4 + SIDE * 3.4 + v3(0, 1, 0)), c(255, 190, 110))
+		local home = cf(CUT + DIR * -8.4 + SIDE * 3.4 + v3(0, 1, 0))
+		local glow = Fx.part(box, Vector3.one * 0.1, if self.look == 2 then flip(home) else home, c(255, 190, 110))
 		glow.Transparency = 1
 		local l = Instance.new("PointLight")
 		l.Color, l.Range, l.Brightness, l.Shadows = c(255, 184, 104), 13, 1.3, false
@@ -556,8 +704,9 @@ function Tree.step(self: any, dt: number, frame: CFrame)
 	local right = cf(CROWN_PIVOT + v3(apart.right.far * t, hop, 1 * t))
 		* ang(0, apart.right.turn * t, sag * (1 - t) + shiver)
 		* cf(-CROWN_PIVOT)
-	Fx.move(self.root, frame * left)
-	Fx.move(self.crown, frame * right)
+	local two = self.look == 2
+	Fx.move(self.root, frame * (if two then flip(left) else left))
+	Fx.move(self.crown, frame * (if two then flip(right) else right))
 	Fx.move(self.still, frame)
 	if self.owl then
 		-- it moves over every time the saw has come a quarter further, and looks at you
@@ -572,11 +721,9 @@ function Tree.step(self: any, dt: number, frame: CFrame)
 		local up = sin(h * pi) * 0.9 + (if o > 0 and o < 0.7 then sin(o / 0.7 * pi) * 1.3 else 0)
 		local squash = 1 - 0.12 * math.max(0, sin(self.phase * 2)) * self.push
 		local at = CUT + DIR * -d + v3(0, radius(-d) - 0.12 + up, 0)
-		self.owl.Size = (kit.owl :: MeshPart).Size * v3(1, squash, 1)
-		self.owl.CFrame = frame
-			* left
-			* CFrame.lookAt(at, at + SIDE + DIR * (0.25 + 0.25 * sin(self.phase)) * self.push)
-			* cf(self.owlOff.Position * v3(1, squash, 1))
+		self.owl.Size = self.owlSize * v3(1, squash, 1)
+		local stand = left * CFrame.lookAt(at, at + SIDE + DIR * (0.25 + 0.25 * sin(self.phase)) * self.push)
+		self.owl.CFrame = frame * (if two then flip(stand) else stand) * cf(self.owlOff.Position * v3(1, squash, 1))
 	end
 	-- the saw sinks, and at the end somebody has leant it against the trunk
 	local y = 2.75 - k * 2.9
@@ -586,19 +733,20 @@ function Tree.step(self: any, dt: number, frame: CFrame)
 		pose =
 			pose:Lerp(left * cf(CUT + DIR * -7 + SIDE * 3 + v3(0, -0.5, 0)) * ang(0, SLANT, 0) * ang(-0.35, 0, 0.05), q)
 	end
-	Fx.move(self.saw, frame * pose)
+	Fx.move(self.saw, frame * (if two then flip(pose) else pose))
 	if self.heap then
 		local s = 0.1 + math.sqrt(k) * 2.6
 		self.heap.Size = v3(s * 1.5, s * 0.5, s)
-		self.heap.CFrame = frame * cf(3.1 - o, GROUND, CUT.Z + 0.6)
+		self.heap.CFrame = frame * cf((3.1 - o) * (if two then -1 else 1), GROUND, CUT.Z + 0.6)
 	end
 	-- smoke rings from the chimney; when the saw goes, quicker
 	self.puff -= dt * (1 + self.push * 2)
 	if self.puff < 0 and #self.root.parts > 0 and frame.Position.Magnitude < 160 then
 		self.puff = 0.9
+		local top = left * cf(CUT + DIR * -9.7 + v3(-0.2, 4.2, 0))
 		Fx.fling(self.box, {
 			n = 1,
-			at = frame * left * (CUT + DIR * -9.7 + v3(-0.2, 4.2, 0)),
+			at = (frame * (if two then flip(top) else top)).Position,
 			dir = v3(0.2, 1, 0),
 			speed = { 1.4, 2 },
 			cone = 0.1,
@@ -634,12 +782,12 @@ function Tree.thud(self: any, frame: CFrame)
 	end
 	Fx.fling(self.box, {
 		n = 34,
-		at = frame * v3(16, 5, -46),
+		at = frame * v3(if self.look == 2 then -16 else 16, 5, -46),
 		spread = v3(14, 7, 14),
 		speed = { 2, 9 },
 		cone = 1,
 		size = { 0.6, 1.1 },
-		color = LEAF,
+		color = self.leaf or LEAF,
 		life = { 1.6, 3 },
 		fall = 7,
 		drag = 1.4,

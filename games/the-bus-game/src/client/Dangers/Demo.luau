@@ -1,10 +1,12 @@
 --!strict
--- Every danger from its sign to its end, answered rightly and wrongly. The scenes with the most in them come first.
+-- Every danger from its sign to its end, answered rightly, wrongly and kindly; "friend" is the next trip after a kind answer.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Stage = require(script.Parent.Parent.Trouble.Stage)
 local Demo = {}
 local v3 = Vector3.new
+-- all: right wrong kind friend, for hitchhiker tapper fire. One run films about four minutes
+local SHOW = { { "fire", "kind" }, { "tapper", "friend" }, { "hitchhiker", "friend" }, { "hitchhiker", "kind" } }
 
 function Demo.play(kit: any)
 	local Dangers = (require :: any)(script.Parent)
@@ -37,10 +39,20 @@ function Demo.play(kit: any)
 		s.wait(2.6)
 		film("fire-" .. how .. "-sign", 2, 1.4)
 		d:here()
-		kit.bus.inside:fire(1)
 		s.wait(1)
 		film("fire-" .. how .. "-burn", 2, 3)
-		kit.bus.inside:fire(0)
+		if how == "kind" then
+			kit.look(v3(-2.4, 5.2, 15.4), v3(-6.8, 3.6, 21))
+			s.wait(0.3)
+			film("fire-mug", 1, 0.3)
+			d:kind()
+			film("fire-taken", 2, 0.4)
+			d:right()
+			d:gone()
+			s.wait(3)
+			d:destroy()
+			return
+		end
 		if how == "right" then
 			d:right()
 			d:gone()
@@ -59,7 +71,13 @@ function Demo.play(kit: any)
 		kit.look(v3(-5.2, 5.6, -16.6), v3(0.5, 4.4, -60))
 		s.dist, s.speed = 500, 0
 		s.wait(0.6)
-		local d = Dangers.new(kit, { id = "hitchhiker", dist = s.dist + 330, kid = "kid_03" })
+		local d = Dangers.new(kit, {
+			id = "hitchhiker",
+			dist = s.dist + 330,
+			kid = "kid_03",
+			kind = how == "friend" or nil,
+			warn = if how == "friend" then "dng_hit_kind_3" else nil,
+		})
 		d:sign()
 		s.wait(2.5)
 		s.speed = 46
@@ -79,6 +97,22 @@ function Demo.play(kit: any)
 		kit.look(v3(-2, 5.4, -15), v3(20, 5, -26))
 		s.wait(0.2)
 		kit.shot("hitch-" .. how .. "-c")
+		if how == "kind" or how == "friend" then
+			s.speed = 11
+			d:kind(if how == "friend" then "dng_hit_kind_3" else nil)
+			if how == "friend" then
+				s.wait(0.5)
+			end
+			d:right()
+			d:gone()
+			kit.look(v3(27, 5.4, -27), v3(14, 5.6, 4))
+			for i = 1, 3 do
+				s.wait(0.6)
+				kit.shot("hitch-" .. how .. "-given" .. i)
+			end
+			s.wait(6)
+			return
+		end
 		if how == "right" then
 			s.speed = 30
 			while s.dist < 842 do
@@ -116,14 +150,29 @@ function Demo.play(kit: any)
 	local function tapper(how: string)
 		s.speed = 40
 		local at = BusPlan.WINDOWS[7].at.Position
-		local d = Dangers.new(kit, { id = "tapper", n = 7, at = at })
+		local d = Dangers.new(kit, { id = "tapper", n = 7, at = at, kind = how == "friend" or nil })
 		kit.look(v3(-2.6, 5.4, 1.5), v3(8.8, 6.6, -2.5))
 		d:sign()
 		film("tap-" .. how .. "-sign", 3, 1.2)
 		d:here(at)
 		s.wait(1.4)
 		film("tap-" .. how .. "-here", 2, 1.5)
-		if how == "right" then
+		if how == "kind" or how == "friend" then
+			d:kind()
+			if how == "kind" then
+				d:right()
+				d:gone()
+			end
+			film("tap-" .. how .. "-given", 5, 0.8)
+			if how == "friend" then
+				d:right()
+				d:gone()
+			end
+			d:destroy()
+			kit.look(v3(-2.6, 5.4, -8), v3(8.8, 6.4, 8))
+			film("tap-" .. how .. "-away", 2, 0.8)
+			s.wait(5)
+		elseif how == "right" then
 			d:right()
 			d:gone()
 			d:destroy()
@@ -142,10 +191,9 @@ function Demo.play(kit: any)
 			kit.bus:window(7, 0)
 		end
 	end
-	for _, how in { "wrong", "right" } do
-		hitchhiker(how)
-		tapper(how)
-		fire(how)
+	local scenes: { [string]: (string) -> () } = { hitchhiker = hitchhiker, tapper = tapper, fire = fire }
+	for _, scene in SHOW do
+		scenes[scene[1]](scene[2])
 	end
 end
 
