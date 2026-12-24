@@ -18,7 +18,10 @@ ap.add_argument("--players", type=int, default=2)
 ap.add_argument("--seconds", type=float, default=45)
 ap.add_argument("--captures", action="store_true", help="collect client CaptureService LAB_CMD shots instead of blank Studio windows")
 ap.add_argument("--release-editor", action="store_true", help="release this run's launcher once the test server starts")
+ap.add_argument("--stagger", action="store_true", help="the place adds the last player from the running server")
 a = ap.parse_args()
+if a.stagger and a.players < 2:
+    ap.error("--stagger needs at least two players")
 
 
 def tree(pid):
@@ -73,7 +76,8 @@ def main():
     work = os.path.join(lab.HERE, "work", uid)
     os.makedirs(work)
     cfgp = os.path.join(work, "cfg.json")
-    open(cfgp, "w").write(json.dumps({"seconds": a.seconds, "players": a.players, "shots": []}))
+    initial = a.players - int(a.stagger)
+    open(cfgp, "w").write(json.dumps({"seconds": a.seconds, "players": initial, "shots": []}))
     place = os.path.join(work, "lab.rbxl")
     r = subprocess.run([lab.LUNE, "run", os.path.join(lab.HERE, "inject.luau"), os.path.abspath(a.place), place, lab.HERE, cfgp, "-", "-"], capture_output=True, text=True)
     if r.returncode:
@@ -103,7 +107,7 @@ def main():
         raise ctypes.WinError(ctypes.get_last_error())
     ours[p.pid] = psutil.Process(p.pid).create_time()
     root = p.pid
-    first, shot, tick = None, 0, 0
+    first, all_up, shot, tick = None, None, 0, 0
     clients = set()
     frames = {}
     pulse = threading.Event()
@@ -115,9 +119,11 @@ def main():
                 break
             tick += 1
             # The test server and the players sign in too, so the gate stays shut until they are all up.
-            if gate.f and (time.time() - t0 > 60 or first and time.time() - first > 4):
+            if gate.f and a.stagger and not all_up and time.time() - t0 > 120:
+                raise SystemExit("mp: timed out waiting for the late client")
+            if gate.f and ((not a.stagger and time.time() - t0 > 60) or all_up and time.time() - all_up > 4):
                 gate.release()
-            if not first and tick % 20 == 0 and login_page(uid, t0):
+            if not all_up and tick % 20 == 0 and login_page(uid, t0):
                 lab.mark_signed_out()
                 print("mp: " + lab.NOT_RUN + "Roblox Studio is signed out. Only the owner can sign in. Do not retry in a loop.")
                 raise SystemExit(3)
@@ -141,8 +147,10 @@ def main():
                                 clients.add(q.pid)
                 except psutil.Error:
                     pass
-            if first is None and studios >= a.players + 1 + int(root == p.pid):
+            if first is None and studios >= initial + 1 + int(root == p.pid):
                 first = time.time()
+            if all_up is None and studios >= a.players + 1 + int(root == p.pid):
+                all_up = time.time()
             if a.captures and tick % 10 == 0:
                 # Studio evicts its oldest captures after a few seconds, even during play.
                 for pid in clients:
