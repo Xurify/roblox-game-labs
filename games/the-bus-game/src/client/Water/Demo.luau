@@ -187,6 +187,23 @@ function Demo.play(kit: any)
 		shot("d12-front", v3(20, 6, -48), v3(0, 5, -14))
 		shot("d13-back", v3(-18, 9, 50), v3(0, 5, 0))
 		shot("d14-far", v3(50, 26, 60), v3(-10, 4, -30))
+		local Dangers = (require :: any)(client.Dangers)
+		local fish = Dangers.new(kit, { id = "lanternfish" })
+		fish:sign()
+		shot("e1-sign", eye, ahead, 5)
+		shot("e2-sign-window", v3(2, 5.8, 3), v3(-20, 7, -12))
+		fish:here()
+		for n = 1, 10 do
+			bus:lamp(n, 0)
+		end
+		shot("e3-here", v3(2, 5.8, 3), v3(-20, 7, -12), 3.5)
+		shot("e4-here-out", v3(-14, 9, -34), v3(-34, 7, -5))
+		fish:right()
+		shot("e5-yawn", v3(2, 5.8, 3), v3(-20, 7, -12), 1.2)
+		for n = 1, 10 do
+			bus:lamp(n, 1)
+		end
+		task.wait(5)
 		speed = 0
 		water:stand(d)
 		task.wait(1.5)

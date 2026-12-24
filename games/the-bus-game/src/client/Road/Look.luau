@@ -126,6 +126,7 @@ local INK: { [string]: any } = {
 }
 Look.wet = 0 -- read it: how far the camera is under water
 Look.black = 0 -- read it: how black the water is
+Look.surge = 0 -- a wave of the big storm goes through the street under water: 0 to 1 (Water/Deep)
 local yaw = 0 -- how far the bus has turned, degrees
 Look.gloom = 0 -- read it: 0 golden evening, 1 the storm has eaten all colour
 local function mixed(l: Light): Light
@@ -153,7 +154,9 @@ local function mixed(l: Light): Light
 				end
 				out[name] = if name == "sun"
 					then (if k > 0.5 then there else out.sun)
-					elseif typeof(there) == "Color3" then here:Lerp(there, math.min(1, k * 8)) -- the mist is never pink
+					elseif
+						typeof(there) == "Color3"
+					then here:Lerp(there, math.min(1, k * 20)) -- the mist is never pink
 					else here + (there - here) * k
 			end
 		end

@@ -13,7 +13,7 @@ It.__index = It
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
 local sin, clamp, pi = math.sin, math.clamp, math.pi
-local SKIN, BELLY, FIN, DARK = c(58, 66, 112), c(134, 146, 186), c(92, 88, 150), c(20, 20, 38)
+local SKIN, BELLY, FIN, DARK = c(84, 96, 156), c(160, 172, 208), c(118, 112, 182), c(20, 20, 38)
 local PEARL = c(232, 240, 255)
 local made: { [string]: MeshPart }? = nil
 
@@ -62,11 +62,12 @@ local function carve(): { [string]: MeshPart }
 	fin:blob(v3(11, 1.2, 7), 2, cf(5, 0, 0), FIN)
 	keep("Fin", fin)
 	local eye = Mesh.new()
-	eye:blob(v3(6.4, 6.4, 4), 3, nil, DARK)
+	eye:blob(v3(6.6, 6.6, 4), 3, nil, c(222, 230, 240))
+	eye:blob(v3(4.4, 4.6, 2.6), 3, cf(0, -0.1, -1.05), DARK)
 	keep("Eye", eye, { smooth = 180, reflectance = 0.12 })
 	local shine = Mesh.new()
-	shine:blob(v3(1.7, 1.7, 0.8), 2, cf(-1.1, 1.3, -1.8), c(255, 255, 255))
-	shine:blob(v3(0.8, 0.8, 0.5), 2, cf(1.2, -1, -1.85), c(255, 255, 255))
+	shine:blob(v3(1.7, 1.7, 0.8), 2, cf(-0.9, 1.1, -2.2), c(255, 255, 255))
+	shine:blob(v3(0.8, 0.8, 0.5), 2, cf(0.8, -0.9, -2.2), c(255, 255, 255))
 	keep("Shine", shine, { smooth = 180, material = Enum.Material.Neon })
 	local lid = Mesh.new()
 	lid:blob(v3(7.2, 7.2, 4.8), 3, nil, SKIN)
@@ -137,8 +138,18 @@ function It.sign(self: any)
 		lure.Anchored, lure.CanCollide, lure.CanQuery, lure.CanTouch, lure.CastShadow = true, false, false, false, false
 		lure.Parent = self.box
 		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness = PEARL, 60, 2.6
+		l.Color, l.Range, l.Brightness = PEARL, 34, 1.5
 		l.Parent = lure
+		-- its own lamp shines in its face: that is what you see from the bus
+		local glow = Instance.new("Part")
+		glow.Name = "Glow"
+		glow.Size, glow.Transparency = Vector3.one, 1
+		glow.Anchored, glow.CanCollide, glow.CanQuery, glow.CanTouch, glow.CastShadow = true, false, false, false, false
+		glow.Parent = self.box
+		local g = Instance.new("PointLight")
+		g.Color, g.Range, g.Brightness = PEARL, 40, 2.2
+		g.Parent = glow
+		self.glow = glow
 		local gui = Instance.new("BillboardGui")
 		gui.Size, gui.LightInfluence, gui.Brightness = UDim2.fromScale(12, 12), 0, 1.4
 		gui.MaxDistance = 600
@@ -170,17 +181,18 @@ function It.step(self: any, dt: number): boolean
 	-- where it wants to be, how black the water is, how far its eyes are shut
 	local to, dark, shut, turn = v3(-46, 20, -190), 0.8, 0.45, 0.12
 	if mode == "here" then
-		to, dark, shut = v3(-29, 7.5 + sin(now * 0.7), -20 + sin(now * 0.4) * 10), 1, 0.3
-		turn = -0.55
+		-- it stops beside the bus and looks in at the windows, its lamp almost at the glass
+		to, dark, shut = v3(-46, 6.5 + sin(now * 0.7), -5 + sin(now * 0.4) * 9), 1, 0.25
+		turn = -1.4
 	elseif mode == "right" then
 		-- nothing here. It yawns and goes
-		to = if t < 1.6 then v3(-31, 8, -6) else v3(-52, 26, 150)
+		to = if t < 1.6 then v3(-46, 7, -4) else v3(-52, 26, 150)
 		dark, shut = 1 - smooth((t - 2) / 3), if t < 2.4 then 0.45 + 0.55 * smooth(t / 0.9) else 0.5
-		turn = if t < 1.6 then -0.4 else 2.7
+		turn = if t < 1.6 then -1.4 else -2.9
 	elseif mode == "wrong" then
-		to = if t < 1.5 then v3(-24.5, 8, -4) else v3(-60, 28, 150)
+		to = if t < 1.5 then v3(-37, 7, -4) else v3(-60, 28, 150)
 		dark, shut = 1 - smooth((t - 2) / 3), if t < 1.2 then 0 else 0.9
-		turn = if t < 1.5 then -0.9 else 2.7
+		turn = if t < 1.5 then -1.5 else -2.9
 	end
 	local quick = if mode == "near" then 0.42 elseif mode == "here" then 0.85 elseif t < 1.6 then 1.6 else 0.55
 	self.at = self.at:Lerp(to, 1 - math.exp(-dt * quick))
@@ -206,7 +218,8 @@ function It.step(self: any, dt: number): boolean
 	if self.lure then
 		local sway = v3(sin(now * 1.1) * 1.6, sin(now * 1.7) * 0.8, 0)
 		self.lure.CFrame = base * cf(v3(0, 14.2, -33) + sway)
-		self.light.Brightness = 2.2 + sin(now * 5) * 0.25
+		self.light.Brightness = 1.5 + sin(now * 5) * 0.2
+		self.glow.CFrame = base * cf(0, 6, -37)
 	end
 	return (mode == "right" or mode == "wrong") and t > 7
 end

@@ -16,6 +16,7 @@ local Glide = require(ReplicatedStorage.Shared.Sim.Glide)
 local Shots = require(ReplicatedStorage.Shared.Sim.Shots)
 local Client = script.Parent.Parent
 local Hands = require(Client.Hands)
+local Look = require(Client.Road.Look)
 local Moments = require(script.Parent)
 local Carry = require(script.Parent.Carry)
 local Chase = require(Client.Crew.Chase)
@@ -561,8 +562,8 @@ function Scenes.step(dt: number)
 	local push = clamp(a, -70, 40)
 	if n.state.mode == "dive" then
 		-- slower than on top: the swell goes through everything, and more when the storm is above
-		side += sin(t * 0.52) * 0.34
-		push += sin(t * 0.41) * 6
+		side += sin(t * 0.52) * 0.34 + Look.surge * 1.5
+		push += sin(t * 0.41) * 6 + Look.surge * 16
 	elseif n.state.mode == "boat" then
 		side += sin(t * 1.3) * 0.5
 		push += sin(t * 0.9) * 9

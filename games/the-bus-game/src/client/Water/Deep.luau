@@ -298,7 +298,7 @@ local function pocket(self: any, dist: number, shapes: { { any } }, key: string)
 		p.Shape = Enum.PartType.Ball
 		p.Material = Enum.Material.ForceField
 		p.Color = c(186, 246, 246)
-		p.Transparency = -1.4
+		p.Transparency = -0.1
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 		p.Size = Vector3.one * s[2] * 2
 		p.CFrame = AWAY
@@ -332,6 +332,7 @@ function Deep.leg(self: any, plan: any, n: number)
 		return
 	end
 	self.length = l.seconds * BusPlan.DRIVE
+	self.big = plan.trip % 5 == 0
 	self.first, self.final = n == 1, n == #plan.legs
 	if l.stop.level == "dive" then
 		pocket(self, self.length, STOP, "stop")
@@ -415,6 +416,22 @@ function Deep.step(self: any, dt: number, y: number, k: number, speed: number)
 	-- a swell that goes through everything: when the whale breathes, or when the storm is above
 	local breath = sin(t * 0.52)
 	local wild = Look.gloom
+	-- the big storm of trip 15: every ten seconds a wave up there reaches the street, with its lightning in front of it
+	if self.big then
+		local was = self.surge or 0
+		self.surge = math.max(0, sin(t * 0.63)) ^ 6
+		if self.surge > 0.25 and was <= 0.25 and k > 0.5 then
+			self.flash = 1
+		end
+	else
+		self.surge = 0
+	end
+	Look.surge = self.surge * k
+	if (self.flash or 0) > 0 then
+		self.flash = math.max(0, self.flash - dt * 2.6)
+		Look.flash(if self.flash > 0.62 or self.flash < 0.45 then self.flash * 0.5 else 0.05)
+	end
+	self.push += self.surge * 0.55 * dt
 	self.push += (breath * (0.1 + wild * 0.17) - self.push) * (1 - math.exp(-dt * 1.6))
 	local near: { { dist: number } } = {}
 	for _, q in self.pockets do

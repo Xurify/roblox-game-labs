@@ -785,6 +785,12 @@ return function(Lab)
 			use(BusPlan.SEATS[rack.damp[1]].at.Position + Vector3.new(0, 0.9, 0), "damp_take")
 			return true
 		end
+		local leak = s.state.leaks and s.state.leaks[1]
+		if leak then
+			use(BusPlan.LEAKS[leak], "cork", false, true)
+			shot("leak")
+			return true
+		end
 		for n, w in s.state.windows do
 			if w.open then
 				use(BusPlan.WINDOWS[n].at.Position, "window_shut")
@@ -947,6 +953,7 @@ return function(Lab)
 					or (OPTIONS.handAndBox and chestTested and s.state.boxOpen)
 					or (s.danger ~= nil and s.danger.id ~= "hitchhiker" and s.danger.step == "here")
 					or (s.danger ~= nil and s.danger.id == "lanternfish" and s.state.lit)
+					or (s.state.leaks ~= nil and #s.state.leaks > 0)
 				if OPTIONS.candy and candyStep == 0 and s.phase == "road" and s.speed > 28 then
 					for _, f in s.figures do
 						if f.seat and not f.up and not f.arms and not f.alien then

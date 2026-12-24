@@ -788,6 +788,11 @@ local function dives(leg: number)
 	for _, l in plan.legs do
 		if l.stop.level == "dive" and D.bus.submarine then
 			task.spawn(D.bus.submarine, D.bus)
+			for _, road in plan.legs do
+				if road.danger and road.danger.id == "lanternfish" then
+					task.spawn((require :: any)(script.Parent.Dangers.LanternFish).load)
+				end
+			end
 			break
 		end
 	end
