@@ -10,11 +10,14 @@ local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, pi = math.sin, math.cos, math.pi
 
 type Pool = { part: MeshPart, size: Vector3, at: CFrame, k: number, gone: boolean }
-export type Mess = typeof(setmetatable({} :: { model: Model, pools: { [number]: Pool } }, Mess))
+export type Mess = typeof(setmetatable(
+	{} :: { model: Model, pools: { [number]: Pool }, wiped: { [number]: boolean } },
+	Mess
+))
 
 local WET, EDGE = Color3.fromRGB(88, 45, 23), Color3.fromRGB(126, 72, 40)
 local made: MeshPart?
-local tried = false
+local tried, ready = false, false
 local function flat(
 	b: Mesh.Builder,
 	x: number,
@@ -43,6 +46,13 @@ local function flat(
 end
 local function puddle(): MeshPart?
 	if tried then
+		-- two mugs tip over in the same moment, and the piece is still being made
+		for _ = 1, 600 do
+			if ready then
+				break
+			end
+			task.wait()
+		end
 		return made
 	end
 	tried = true
@@ -60,19 +70,24 @@ local function puddle(): MeshPart?
 		end
 	end
 	made = b:build({ smooth = 60, name = "Mess", reflectance = 0.04 })
+	ready = true
 	return made
 end
 
 function Mess.new(model: Model): Mess
-	return setmetatable({ model = model, pools = {} }, Mess)
+	return setmetatable({ model = model, pools = {}, wiped = {} }, Mess)
 end
 function Mess.add(self: Mess, id: number, at: Vector3)
 	if self.pools[id] then
 		return
 	end
+	self.wiped[id] = nil
 	task.spawn(function()
 		local t = puddle()
 		if not t or self.pools[id] or not self.model.Parent then
+			return
+		end
+		if self.wiped[id] then
 			return
 		end
 		local part = t:Clone()
@@ -86,6 +101,7 @@ function Mess.add(self: Mess, id: number, at: Vector3)
 end
 function Mess.wipe(self: Mess, id: number)
 	local p = self.pools[id]
+	self.wiped[id] = true
 	if p then
 		p.gone = true
 	end
