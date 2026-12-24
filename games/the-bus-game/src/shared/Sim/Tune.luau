@@ -274,6 +274,15 @@ Tune.LEAK_SPILL = 18 -- seconds before an uncorked leak puddles the floor
 Tune.STEADY_POUR = 1.8 -- mug fills faster when the driver holds steady on the road (3.0 s alone/parked)
 Tune.RUSH_WINDOW = 7 -- seconds to clear opposite front/back stations for a Rush Split bonus
 
+-- ---------------------------------------------------------------- under water (trips 11 and on)
+Tune.LEVER = 5 -- so long the lever waits before it goes by itself
+Tune.DIVE_LEVER = 9 -- the same before a dive: there are windows to shut first
+Tune.SEALS = { 2, 3, 3, 4 } -- windows that kids have pulled open for a last look, by who is awake
+Tune.GUSH = 5 -- a window that is open under water puts a puddle on the floor every so many seconds
+Tune.GUSH_LEAD = -1.5 -- ... and the water makes the bus heavy: seconds of the lead
+Tune.LANTERN_DARK = 3 -- so long it has to stay dark until the Lantern Fish has passed
+Tune.LANTERN = 10 -- so long it looks for the light, then it takes a lamp
+
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4 }
 Tune.PAY_ROAD = 1.4

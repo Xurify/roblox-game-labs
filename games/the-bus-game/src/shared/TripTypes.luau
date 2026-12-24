@@ -78,6 +78,7 @@ export type Leg = {
 	seconds: number, -- at full speed. Its length is seconds * BusPlan.DRIVE
 	water: Water,
 	change: { at: number, to: Water }?, -- at 0 to 1 of the leg the lever has to be pulled. Too late: it happens by itself, 5 s later
+	turn: { at: number, to: Water }?, -- a second change on the same leg, only from trip 11 on
 	bumps: { Bump },
 	trouble: { id: TroubleId, at: number, seed: number }?,
 	danger: { id: DangerId, at: number, seed: number, kid: string? }?,
@@ -142,6 +143,7 @@ export type State = {
 	leg: number, -- which leg is driven, or whose stop we stand at. 0 in the workshop before leaving
 	dist: number, -- studs driven in this leg
 	mode: Mode,
+	water: Water, -- how deep the town stands now
 	lead: number, -- seconds ahead of the storm
 	lamps: { boolean }, -- ten. Light, not lives
 	fuel: number, -- 0 to 100

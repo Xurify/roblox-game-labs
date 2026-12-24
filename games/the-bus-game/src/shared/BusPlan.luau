@@ -209,6 +209,7 @@ BusPlan.STOREY = 12
 BusPlan.SINK = { dry = 0, boat = -12, roofs = -24, dive = 0 } -- so far the town is moved down
 BusPlan.WATER_Y = { boat = -2.5, roofs = -2.5, dive = 34 } -- the surface. Floats carry the bus, so the ledges stay at GROUND
 BusPlan.CHANGE = 6 -- seconds from one to the next. Everything moves smoothly, nobody is thrown
+BusPlan.CHANGE_DIVE = 8 -- the same down to the front doors and up again
 
 -- ---------------------------------------------------------------- how fast (studs a second)
 BusPlan.WALK = 16 -- the crew

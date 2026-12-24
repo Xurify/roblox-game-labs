@@ -294,7 +294,8 @@ function on.broken(state, d)
 end
 function on.mode(state, d)
 	if d.pull == "done" then
-		state.mode = if d.to == "dry" then "wheels" else "boat"
+		state.water = d.to
+		state.mode = if d.to == "dry" then "wheels" elseif d.to == "dive" then "dive" else "boat"
 	end
 end
 

@@ -796,11 +796,16 @@ function Bot.tasks(self: Bot): { Task }
 	if phase ~= "stop" or trip.lead > 20 then
 		for n, win in trip.windows do
 			if win.open and trip.t - (win.air or -1e9) > trip.tune.AIR * 0.8 then
-				add("window" .. n, bus.WINDOWS[n].at.Position, if phase == "caught" then 13 else 5, function()
-					Bot.go(self, bus.WINDOWS[n].at.Position)
-					sleep(self, 0.2)
-					Bot.act(self, "use", "window:" .. n)
-				end)
+				add(
+					"window" .. n,
+					bus.WINDOWS[n].at.Position,
+					if phase == "caught" or (trip :: any):under() then 14 else 5,
+					function()
+						Bot.go(self, bus.WINDOWS[n].at.Position)
+						sleep(self, 0.2)
+						Bot.act(self, "use", "window:" .. n)
+					end
+				)
 			end
 		end
 		if phase == "caught" or trip.t > trip.relit + self.run.tune.RELIGHT then
@@ -865,6 +870,14 @@ function Bot.tasks(self: Bot): { Task }
 					Bot.act(self, "use", "curtain:" .. n)
 				end
 			end)
+		elseif d.id == "lanternfish" and trip.lit then
+			add("lights", bus.LIGHT_SWITCH.Position, 16, function()
+				Bot.go(self, bus.LIGHT_SWITCH.Position)
+				sleep(self, 0.2)
+				if trip.lit and trip.danger == d then
+					Bot.act(self, "use", "switch")
+				end
+			end)
 		elseif d.id == "fire" then
 			add("fire", bus.TEA.Position, 16, function()
 				-- the nearest one that is not suspect
@@ -891,7 +904,11 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		end
 	end
-	if trip.pullTo then
+	local wide = false
+	for _, w in trip.windows do
+		wide = wide or w.open
+	end
+	if trip.pullTo and not (trip.pullTo == "dive" and wide and trip.t < trip.pullTill - 2) then
 		add("lever", bus.LEVER.Position, 15, function()
 			Bot.go(self, bus.LEVER.Position)
 			Bot.hold(self, "lever", 2, function()
