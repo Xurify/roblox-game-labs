@@ -373,6 +373,8 @@ local function credit(self: Run, over: boolean)
 		table.insert(kids, h.kid)
 	end
 	self.kids += #kids
+	-- One handwritten line for the whole crew. Personal records still vary.
+	local note = if over then nil else remark(trip)
 	for _, o in self.list do
 		local home = {}
 		for _, h in trip.home do
@@ -403,7 +405,7 @@ local function credit(self: Run, over: boolean)
 				best = o.data.best,
 				star = star,
 				thanks = thanks,
-				remark = remark(trip),
+				remark = note,
 			}, o.user)
 		end
 		self.changed(o.user, o.data)

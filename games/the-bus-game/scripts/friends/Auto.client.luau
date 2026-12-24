@@ -264,6 +264,9 @@ local function help(s: any)
 end
 while not finished do
 	task.wait(0.12)
+	if finished then
+		break
+	end
 	local s = Ride.now()
 	steer, slow = 0, false
 	if s.phase == "trouble" and s.state.work and s.state.work.done < 1 then

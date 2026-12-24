@@ -31,6 +31,7 @@ type Figure = {
 	roll: number?, -- stands on the road at this place (studs since the start) until the bus is there
 	base: CFrame?,
 	alien: boolean?, -- in its own shape
+	holder: number?,
 	up: boolean?,
 	blanket: boolean?,
 	arms: number?, -- asleep in the arms of this user
@@ -541,7 +542,6 @@ local function everything(d: any)
 		and state ~= nil
 		and state.phase == d.state.phase
 	plan, state, you = d.plan, d.state, d.you
-	Ride.begun = true
 	if sameTrip and state.phase == "workshop" then
 		-- only coins, friends or the road have changed
 		syncCrew()
@@ -579,8 +579,6 @@ local function everything(d: any)
 	call(D.road, "leave")
 	local leg = plan.legs[math.max(state.leg, 1)]
 	roadStart = legStart
-	call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
-	call(D.road, "setBumps", leg.bumps)
 	call(water, "flood", plan.flood)
 	call(water, "set", if state.mode == "boat" then "boat" else "dry", 0)
 	call(D.road, "setSink", if state.mode == "boat" then BusPlan.SINK.boat else 0, 0)
@@ -637,6 +635,12 @@ local function everything(d: any)
 	priceTags()
 	brave()
 	Hands.driving = state.driver == me.UserId
+	Ride.begun = true
+	-- Loading a landscape can yield. Never let an old snapshot overwrite newer crew or riders.
+	call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+	if state == d.state and plan.legs[math.max(state.leg, 1)] == leg then
+		call(D.road, "setBumps", leg.bumps)
+	end
 end
 
 -- ---------------------------------------------------------------- what the server says
@@ -652,8 +656,10 @@ function hear.phase(d)
 		told = { dist = 0, speed = told.speed, x = told.x, t = os.clock() }
 		local leg = plan.legs[d.leg]
 		call(D.road, "leave")
-		call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
-		call(D.road, "setBumps", leg.bumps)
+		if before ~= "workshop" or d.leg ~= 1 then
+			call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+			call(D.road, "setBumps", leg.bumps)
+		end
 		if before == "workshop" then
 			D.kit.moment("leave")
 			call(shop, "gate", 1)
@@ -1184,19 +1190,14 @@ function hear.hop(d)
 end
 function hear.got(d)
 	local fig = own(d.id, BusPlan.IN)
+	fig.holder = d.by
 	call(fig.f, "carried", handOf(d.by))
 	D.kit.sound("alien_got")
 end
 function hear.boxed(d)
 	state.boxed = d.n
-	for id, fig in figures do
-		if fig.alien and (fig :: any).inHand ~= false then
-			local near = (position(fig) - BusPlan.LOST_BOX.Position).Magnitude < 12
-			if near then
-				drop(id)
-			end
-		end
-	end
+	-- A friend's root can still be halfway down the aisle when this message arrives.
+	drop(d.id)
 	for _, p in peeks do
 		p:destroy()
 	end
@@ -1313,8 +1314,9 @@ function hear.carry(d)
 	end
 	if d.item ~= "alien" then
 		for _, fig in figures do
-			if fig.alien then
+			if fig.alien and fig.holder == d.user then
 				-- it wriggled out of the hands
+				fig.holder = nil
 				call(fig.f, "carried", nil)
 			end
 		end

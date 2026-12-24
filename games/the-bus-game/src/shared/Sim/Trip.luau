@@ -1778,6 +1778,11 @@ local function comeIn(self: Trip, spot: number, how: string)
 	self.spots[spot] = nil
 	self.boardAt = self.t
 	local r = board(self, c.w, how)
+	if r and self.plan.legs[self.leg].stop.kind == "rescue" then
+		setLead(self, self.tune.RESCUE, "rescue")
+		self.coins += self.tune.PAY.rescue
+		photo(self, "rescue", c.w.rider.home)
+	end
 	if r and self.t > self.speech then
 		self.speech = self.t + 5
 		say(
@@ -1889,11 +1894,6 @@ local function stopStep(self: Trip)
 			end
 		end
 		if old > 0 then
-			if stop.kind == "rescue" then
-				setLead(self, self.tune.RESCUE, "rescue")
-				self.coins += self.tune.PAY.rescue
-				photo(self, "rescue", self.spots[old].w.rider.home)
-			end
 			comeIn(self, old, "walk")
 		end
 	end
@@ -2891,7 +2891,7 @@ local function use(self: Trip, m: Member, job: string)
 		self.coins += self.tune.PAY.box
 		carry(self, m, nil)
 		photo(self, "boxed", nil, m.user)
-		tell(self, "boxed", { n = self.boxed })
+		tell(self, "boxed", { n = self.boxed, id = a.id })
 		setLead(self, self.tune.BOX, "box")
 		braver(self, m, self.tune.BOX_COURAGE, "box")
 		say(self, line(self, "a_box", 8), "box")
@@ -2962,6 +2962,11 @@ local function use(self: Trip, m: Member, job: string)
 						-- it wriggles
 						grab(self, m, nil, n)
 						return
+					end
+				end
+				for _, other in self.members do
+					if other.item == "extinguisher" and other.itemId == n then
+						return no()
 					end
 				end
 				drop(self, m)
