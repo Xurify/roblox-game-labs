@@ -52,7 +52,7 @@ export type Context = {
 }
 -- far: so far out that it also stands behind a fork, where the road itself is not known yet
 export type Layer = { every: number, ahead: number, behind: number, far: boolean?, slot: (ctx: Context) -> () }
-export type Weather = { kind: ("none" | "rain" | "mist" | "dust")?, color: Color3?, rate: number? }
+export type Weather = { kind: ("none" | "rain" | "mist" | "dust" | "milk")?, color: Color3?, rate: number? }
 export type Moment = {
 	at: number, -- where in the leg, 0 to 1
 	axis: boolean?, -- stands beside the straight line, not beside the winding road
@@ -78,6 +78,7 @@ export type Land = {
 		parent: Instance
 	) -> { folder: Folder, step: (frame: CFrame, d: number, dt: number, time: number, axis: CFrame) -> () })?,
 	weather: Weather?,
+	each: ((road: any, scene: any, d: number, dt: number) -> ())?, -- once a frame, after everything has moved
 	moment: Moment?,
 	road: { { any } }, -- cross-section of the road, for the fork
 	dress: (() -> Content?)?, -- a repeating picture for it

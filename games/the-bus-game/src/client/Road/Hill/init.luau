@@ -961,7 +961,7 @@ local land: Types.Land = {
 		return model
 	end,
 	load = function()
-		cobbles = Stones.arcs(512, 14, 7, 0.42, 0.98)
+		cobbles = Stones.street()
 		cloth, felt, leaf = Weave.cloth(), Weave.felt(), Weave.leaves()
 		local jobs: { () -> () } = {}
 		local function job(f: () -> ())

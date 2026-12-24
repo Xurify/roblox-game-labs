@@ -89,4 +89,24 @@ function Weave.leaves(): Content?
 	end)
 end
 
+-- old bricks, almost white: every one a little different, light joints, here and there one that sticks out
+function Weave.brick(): Content?
+	local n, rows, cols = 256, 12, 5
+	return Paint.image(n, n, function(px: number, py: number)
+		local fy = py / n * rows
+		local row = math.floor(fy)
+		local fx = px / n * cols + (row % 2) * 0.5
+		local col = math.floor(fx)
+		local id = math.noise((col % cols) * 4.7 + 0.5, row * 3.3 + 0.5, 6)
+		local two = math.noise((col % cols) * 2.9 + 0.2, row * 7.1 + 0.5, 1)
+		local x, y = fx - col - 0.5, fy - row - 0.5
+		local d = Paint.roundBox(x * 2.3, y, 1.06, 0.41, 0.12)
+		local k = math.clamp(-d * 9, 0, 1)
+		local grain = Paint.fbm(px * 0.12, py * 0.12, 2, 2) * 0.09
+		local light = 0.66 + k * (0.2 + id * 0.5 + grain)
+		light += k * (math.clamp(1 - math.abs(y + 0.3) * 9, 0, 1) * 0.08 - math.clamp(1 - math.abs(y - 0.34) * 9, 0, 1) * 0.12)
+		return light * (1 + two * k * 0.18), light, light * (1 - two * k * 0.12), 1
+	end)
+end
+
 return Weave

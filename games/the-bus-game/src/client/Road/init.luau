@@ -469,6 +469,7 @@ local function drop(self: Road, scene: Scene, keep: (Item) -> boolean)
 end
 
 local function close(self: Road, scene: Scene)
+	Look.dark(0)
 	drop(self, scene, function()
 		return false
 	end)
@@ -1318,6 +1319,10 @@ function Road.step(self: Road, dt: number)
 		scene.statics.step(frame, d, dt, time, frame * scene.path:axis(d))
 	end
 	lamps(self, scene, d, dt)
+	local each = scene.land.each
+	if each then
+		each(self, scene, d, dt)
+	end
 	local roof = false
 	for _, q in self.zones do
 		roof = roof or math.abs(q.s - d) < 66

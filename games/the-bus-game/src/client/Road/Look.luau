@@ -127,6 +127,23 @@ local function mixed(l: Light): Light
 	end
 	return out :: any
 end
+-- under a bridge: 0 to 1, how much of the light of the sky is gone. Lamps stay as they are
+local shade = 0
+local function light(l: Light)
+	local left = 1 - shade
+	Lighting.Brightness = l.moon * (1 - lastVeil * 0.5) * left
+	Lighting.Ambient = l.ambient:Lerp(Color3.new(), shade * 0.9)
+	Lighting.OutdoorAmbient = l.outdoor:Lerp(Color3.new(), shade * 0.93)
+end
+function Look.dark(k: number)
+	k = math.clamp(k, 0, 1)
+	if k ~= shade then
+		shade = k
+		if last then
+			light(mixed(last))
+		end
+	end
+end
 function Look.hall(k: number)
 	k = math.clamp(k, 0, 1)
 	if math.abs(k - hall) < 0.003 and (k ~= 0 or hall == 0) and (k ~= 1 or hall == 1) then
@@ -218,10 +235,8 @@ function Look.apply(l: Light, veil: number)
 		Lighting.GeographicLatitude = l.latitude
 	end
 	Lighting.GlobalShadows = true
-	Lighting.Brightness = l.moon * (1 - veil * 0.5)
+	light(l)
 	Lighting.ColorShift_Top = l.moonColor
-	Lighting.Ambient = l.ambient
-	Lighting.OutdoorAmbient = l.outdoor
 	Lighting.ExposureCompensation = l.exposure
 	Lighting.EnvironmentDiffuseScale = 0
 	Lighting.EnvironmentSpecularScale = l.shine or 0.35

@@ -2,7 +2,7 @@
 --[[ DemoShots: which pictures the demo takes. The attribute `Only` of the workspace picks some of the sets by name, with commas
 between them; without it all of them are taken. Every set is a list of pictures: from the wheel, from a seat, from outside. ]]
 local v3 = Vector3.new
-local Shots = { LANDS = { "HILL" } }
+local Shots = { LANDS = { "HILL", "LOW" } }
 
 local sets: { [string]: (any) -> () } = {}
 
@@ -71,6 +71,60 @@ function sets.storm(s: any)
 	s.road:setLight(0)
 end
 
+local LEG = 2392 -- 52 s
+
+function sets.low(s: any)
+	task.wait(2)
+	local list = {}
+	for i = 1, 12 do
+		list[i] = 60 + (i - 1) * 200
+	end
+	places(s, "LOW", 14, LEG, "low", list)
+end
+-- the places somebody would tell a friend about
+function sets.lowbest(s: any)
+	task.wait(1)
+	places(s, "LOW", 14, LEG, "best", {
+		0.2 * LEG - 110,
+		0.29 * LEG - 60,
+		0.36 * LEG - 80,
+		0.47 * LEG - 100,
+		0.47 * LEG - 20,
+		0.58 * LEG - 80,
+		0.68 * LEG - 170,
+		0.68 * LEG - 60,
+		0.8 * LEG - 70,
+		0.9 * LEG - 50,
+	})
+end
+function sets.lowbus(s: any)
+	task.wait(1)
+	s.go("LOW", 14, LEG, 0.47 * LEG - 70)
+	outside(s, "lb1", v3(-11, 4, -44), v3(5, 9, 10))
+	outside(s, "lb2", v3(13, 6, 40), v3(-9, 12, -70))
+	s.go("LOW", 14, LEG, 0.2 * LEG - 70)
+	outside(s, "lb3", v3(11, 5, -40), v3(-4, 8, 10))
+	s.go("LOW", 14, LEG, 0.68 * LEG - 60)
+	outside(s, "lb4", v3(-14, 6, 36), v3(18, 18, -70))
+	s.look(v3(5, 5.4, 2), v3(60, 7, -26), true)
+	task.wait(0.5)
+	s.shot("lb5")
+	s.look(v3(-5, 5.4, 2), v3(-60, 7, -26), true)
+	task.wait(0.5)
+	s.shot("lb6")
+end
+function sets.lowstorm(s: any)
+	task.wait(1)
+	for i, k in { 0.4, 0.8, 1 } do
+		s.go("LOW", 14, LEG, 200 + i * 300)
+		s.road:setLight(k)
+		wheel(s)
+		task.wait(1.6)
+		s.shot("lows" .. i)
+	end
+	s.road:setLight(0)
+end
+
 function Shots.play(s: any)
 	local only = workspace:GetAttribute("Only")
 	local wanted: { [string]: boolean }? = nil
@@ -80,7 +134,7 @@ function Shots.play(s: any)
 			(wanted :: { [string]: boolean })[name] = true
 		end
 	end
-	for _, name in { "hill", "hillbus", "storm" } do
+	for _, name in { "hill", "hillbus", "storm", "low", "lowbest", "lowbus", "lowstorm" } do
 		if not wanted or wanted[name] then
 			sets[name](s)
 		end

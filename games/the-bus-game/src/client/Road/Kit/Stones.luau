@@ -55,4 +55,19 @@ function Stones.arcs(size: number, rows: number, arch: number, low: number, high
 	end)
 end
 
+-- the stones of the whole town, painted once
+local street: Content? = nil
+local painting = false
+function Stones.street(): Content?
+	while painting do
+		task.wait()
+	end
+	if not street then
+		painting = true
+		street = Stones.arcs(512, 14, 7, 0.42, 0.98)
+		painting = false
+	end
+	return street
+end
+
 return Stones
