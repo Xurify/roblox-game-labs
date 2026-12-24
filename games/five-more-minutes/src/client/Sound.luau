@@ -93,13 +93,33 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 		group = "big",
 	},
 	empty = { layers = { { s = "blanket", vol = 0.8 }, { s = "noteLow", vol = 0.4, pitch = 0.75, at = 0.2 } } },
+	-- the interface: cloth, thread, a button through its hole
+	touch = { layers = { { s = "rustle", vol = 0.22, pitch = 1.3 } }, group = "ui", jitter = 0.08, gap = 0.08 },
+	stitch = { layers = { { s = "notch", vol = 0.3, pitch = 1.35, dull = -4 } }, group = "ui", jitter = 0.08 },
+	label = { layers = { { s = "flap", vol = 0.55, pitch = 1.15 } }, group = "ui", jitter = 0.05 },
+	cloth = { layers = { { s = "blanket", vol = 0.45, pitch = 1.2 } }, group = "ui" },
+	press = {
+		layers = { { s = "pat", vol = 0.6, pitch = 1.3 }, { s = "notch", vol = 0.4, pitch = 0.8, at = 0.04 } },
+		group = "ui",
+	},
 	sheep = { layers = { { s = "baa", vol = 0.35 } }, jitter = 0.08 },
 	train = { layers = { { s = "whistle", vol = 0.3 } } },
 }
 
 Sfx.setup(TAKES, RECIPES)
-Sfx.setLevel("music", 0.75)
-Sfx.setLevel("amb", 0.8)
+-- from the settings, 0 to 1; 0.7 and 0.8 are what the game was made with
+function Sound.level(what: string, k: number)
+	if what == "music" then
+		Sfx.setLevel("music", 0.75 * k / 0.7)
+	else
+		Sfx.setLevel("amb", k)
+		for _, g in { "step", "world", "big", "ui" } do
+			Sfx.setLevel(g :: any, k / 0.8)
+		end
+	end
+end
+Sound.level("music", 0.7)
+Sound.level("sounds", 0.8)
 
 local lullaby = Sfx.stream(9047785119, "music", 0.35) -- the bedroom
 local choir = Sfx.stream(1846114230, "music", 0.4) -- the dream

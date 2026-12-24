@@ -17,6 +17,7 @@ local Config = {
 	FallAgain = 4.2, -- after a night with empty hands: another try should be quick
 	Wake = 5, -- with something in your hands
 	WakeEmpty = 2.8,
+	Skip = 0.9, -- any key on the way down or up: the rest goes by this fast
 	Wait = 8, -- with friends: this long after the first one lies down, everybody falls asleep
 
 	-- you

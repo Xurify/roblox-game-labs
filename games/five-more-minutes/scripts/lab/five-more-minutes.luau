@@ -4,6 +4,14 @@ return function(Lab)
 	local ROUNDS = { 30, 60, 90 }
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
+	task.spawn(function() -- past the title
+		local Title = require(client.Ui.Title)
+		while Watch.phase ~= "title" do
+			task.wait(0.1)
+		end
+		task.wait(3)
+		Title.play()
+	end)
 	local Dreamland = require(client.Look.Dreamland)
 	local Tuckers = require(client.Look.Tuckers)
 	local Kinds = require(game.ReplicatedStorage.Shared.Sim.Things)

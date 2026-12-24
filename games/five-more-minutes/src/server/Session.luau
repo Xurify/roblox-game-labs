@@ -274,6 +274,20 @@ function Session.sleep(self: Session, m: Member)
 	end
 end
 
+-- Any key on the way: the rest of it goes by in a second. Down only alone; with friends everybody lands together.
+function Session.hurry(self: Session, m: Member)
+	local till = now() + Config.Skip
+	if m.till <= till + 0.2 or not (m.phase == "wake" or m.phase == "fall" and #self.members == 1) then
+		return
+	end
+	m.till = till
+	if m.phase == "fall" and self.dream then
+		self.began = till
+		self:all("dream", { seed = self.dream.land.seed, began = till, alarm = self.alarm, guests = self.dream.guests })
+	end
+	self:all("skip", { id = m.id, till = till })
+end
+
 function Session.begin(self: Session)
 	self.deadline = nil
 	local guests, first, empty = 0, true, true
@@ -489,7 +503,7 @@ function Session.test(self: Session, m: Member, what: any, value: any)
 	local d = self.dream
 	local p = d and d.people[m.id]
 	if what == "layer" and d then
-		self:skip(d, math.min(d.layer * Config.Layer - 0.3, d.alarm - 0.3))
+		self:skip(d, math.min(d.layer * Config.Layer - 2.5, d.alarm - 0.3))
 	elseif what == "ring" and d then
 		self:skip(d, d.alarm - Config.Ring - 0.5)
 	elseif what == "hold" and d and p and Things.by[value] then
@@ -502,6 +516,11 @@ function Session.test(self: Session, m: Member, what: any, value: any)
 	elseif what == "come" and d and p then -- one of them, 40 studs away, has heard you
 		local k = d.tuckers[1]
 		k.x, k.z, k.gx, k.gz, k.mode, k.rest = p.x + 28, p.z - 28, p.x, p.z, "come", 0
+	elseif what == "fold" and d and p and d.folds[1] then -- under the first fold
+		local f = d.folds[1]
+		m.x, m.z = f.x, f.z
+		d:move(m.id, f.x, f.z, false, STEP)
+		self:put(m, CFrame.new(f.x, self:ground(f.x, f.z) + 3.2, f.z), 0, true)
 	elseif what == "odds" then
 		for _, alarm in { 30, 90, 180 } do
 			local home = 0

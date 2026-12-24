@@ -1,7 +1,7 @@
 --!strict
 -- What the client knows right now, in one place, so that play-test routes and the tester list can read it.
 local Watch = {
-	phase = "none", -- "home" "fall" "dream" "wake"
+	phase = "none", -- "title" "home" "fall" "dream" "wake"
 	origin = Vector3.zero,
 	alarm = 30,
 	t = 0, -- seconds since the dream began

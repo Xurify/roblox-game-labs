@@ -73,6 +73,7 @@ type Cell = {
 	stuff: number,
 }
 local cells: { Cell } = {} -- from the middle outwards
+Ground.cells = cells -- Moments/Turn sews the same cloth a second time
 
 local function sew()
 	local ok, em = pcall(function()
@@ -207,7 +208,8 @@ local function dress(layer: number, front: number)
 	if layer ~= wears then
 		wears, dressed = layer, 0
 	end
-	while dressed < #cells and cells[dressed + 1].far < front do
+	local most = if front == math.huge then #cells else dressed + 900 -- no more than that in one frame
+	while dressed < math.min(#cells, most) and cells[dressed + 1].far < front do
 		dressed += 1
 		local q = cells[dressed]
 		q.layer = layer
@@ -294,8 +296,9 @@ function Ground.hide()
 	floor.Parent = nil
 end
 
--- for whoever moves the cloth himself for a moment: while `Ground.taken` nobody else touches it
+-- for Moments/Gather and Moments/Turn: the cloth itself; while `Ground.taken` somebody else moves it
 Ground.taken = false
+Ground.covered = false -- the old land still lies on top (Moments/Turn)
 function Ground.raw(): (MeshPart?, EditableMesh?, { number }, { number })
 	return part, mesh, verts, normals
 end
@@ -305,7 +308,11 @@ function Ground.step(t: number, dt: number, home: boolean?)
 		return
 	end
 	if not home then
-		dress(math.min(t // 30 + 1, Ground.LAYERS), if t < 30 then math.huge else (t % 30) * 46 - 3)
+		-- under the old land that is just being turned down it can all change at once
+		dress(
+			math.min(t // 30 + 1, Ground.LAYERS),
+			if t < 30 then math.huge elseif Ground.covered then 1e6 else (t % 30) * 46 - 3
+		)
 	end
 	focus(workspace.CurrentCamera.CFrame.Position - origin)
 	owed = math.min(owed + dt * PASS * N, N)

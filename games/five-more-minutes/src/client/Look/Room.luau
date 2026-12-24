@@ -6,6 +6,7 @@
   Room.lamp(k)                      0 dark .. 1 on
   Room.beds(slots)                  { [slot] = true }: a bed for each
   Room.bed(slot, floor?)            moves a bed: height of what it stands on, nil = back in the room
+  Room.cover(slot, on)              the plain blanket on a bed
   Room.see(slot, k)                 1 = the bed is there, 0 = not yet (the way up)
   Room.guest(on)                    somebody lives under your bed
   Room.clock                        { face: CFrame (front = +z towards you), radius, hand(seconds), marks(best, next), ring(k) }
@@ -991,6 +992,14 @@ function Room.see(slot: number, k: number)
 				p.Transparency = 1 - (if p.Name == "Blanket" then k else math.clamp(k * 2 - 1, 0, 1))
 			end
 		end
+	end
+end
+-- the plain blanket of a bed; on your own lies Moments/Quilt
+function Room.cover(slot: number, on: boolean)
+	local b = beds[slot]
+	local q = b and b.model:FindFirstChild("Blanket")
+	if q and q:IsA("BasePart") then
+		q.LocalTransparencyModifier = if on then 0 else 1
 	end
 end
 function Room.guest(on: boolean, slot: number)

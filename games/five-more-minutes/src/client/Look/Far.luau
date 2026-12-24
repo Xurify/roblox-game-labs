@@ -2,7 +2,7 @@
 --[[ Around the dream stands your own room, forty times as big: you are very small on your own bed. The same lamp (it is the
 moon here), the same headboard, pillows, window and clock, in the same places. Between them a sea of sheets.
   Far.prepare()                      makes the shapes, once (yields)
-  Far.show(origin, parent)           Far.hide()
+  Far.show(origin, parent)           Far.hide()           Far.seen(on)
   Far.step(t, dt, c)                 c = { deep = 0..6, left = seconds, ring = 0..1, at = Vector3 (you), lamp = 0..1 }
 ]]
 local Look = script.Parent
@@ -292,12 +292,22 @@ function Far.prepare()
 end
 Far.soft = nil :: Content?
 
+local place: Instance? = nil
+local seen = true
 function Far.show(o: Vector3, parent: Instance)
-	origin = o
-	folder.Parent = parent
+	origin, place = o, parent
+	folder.Parent = if seen then place else nil
 end
 function Far.hide()
+	place = nil
 	folder.Parent = nil
+end
+-- not while you are in your own room
+function Far.seen(on: boolean)
+	if on ~= seen then
+		seen = on
+		folder.Parent = if on then place else nil
+	end
 end
 
 -- from the land towards the lamp; the light of the dream comes from there
