@@ -44,6 +44,7 @@ local MATS: { [string]: Mesh.BuildOptions } = {
 	water = { material = Mat.SmoothPlastic, smooth = 60, reflectance = 0.25 },
 }
 local MOST = 14000 -- triangles in one mesh; the engine refused 17,000 ("Normal count above limit")
+local LEAVES = 9000 -- every corner of a leaf looks its own way: 14,000 of them were refused, and all green was missing
 
 -- ---------------------------------------------------------------- not too much in one frame
 Craft.slice = 0.004
@@ -192,12 +193,12 @@ local function shine(b: B, lamps: { Lamp }, own: boolean)
 end
 
 -- cuts a builder that has too many triangles for one mesh
-local function split(b: B): { B }
-	if #b.f <= MOST * 3 then
+local function split(b: B, most: number): { B }
+	if #b.f <= most * 3 then
 		return { b }
 	end
 	local out = {}
-	local n = math.ceil(#b.f / 3 / MOST)
+	local n = math.ceil(#b.f / 3 / most)
 	local each = math.ceil(#b.f / 3 / n) * 3
 	for from = 1, #b.f, each do
 		local part = Mesh.new()
@@ -260,7 +261,7 @@ function Craft.build(self: Set, name: string): Made
 			shine(whole, self.lamps, key == "inner")
 		end
 		Craft.rest()
-		for i, b in split(whole) do
+		for i, b in split(whole, if key == "leaf" then LEAVES else MOST) do
 			if #b.f == 0 then
 				continue
 			end

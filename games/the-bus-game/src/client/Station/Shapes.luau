@@ -45,8 +45,8 @@ Shapes.SIGN = cf(19.6, 0, -28) * ang(0, -0.2, 0) -- looks back along the road, a
 Shapes.KIOSK = v3(37.6, 0, 7.2)
 -- { x, z, long, wide, turn }
 Shapes.PUDDLES = {
-	{ 13.9, 1.2, 5.6, 3, 1.35 },
-	{ 14.6, 13.4, 6.4, 3.4, 1.7 },
+	{ 16.2, 1.2, 5.6, 3, 1.5 },
+	{ 16.6, 13.4, 6.4, 3.4, 1.7 },
 	{ 22.6, 1.4, 5, 3.2, 0.3 },
 	{ 23.4, -10.6, 6.6, 3.6, 0.5 },
 	{ 25.2, 19, 6.4, 3.6, -0.4 },
@@ -100,9 +100,9 @@ function Shapes.paving(b: B)
 		return j * 1000 + i
 	end
 	local function height(x: number, z: number): number
-		-- the rim goes down into the grass
-		local rim = math.min((X1 - x) / 3, (x - X0) / 0.5, (z - Z0) / 3, (Z1 - z) / 3, 1)
-		return top - (1 - rim) ^ 2 * (if x < X0 + 0.6 then 0.14 else 0.75)
+		-- the rim goes down into the grass; towards the street it stays up, or the kerb of the road looks through
+		local rim = math.min((X1 - x) / 3, (z - Z0) / 3, (Z1 - z) / 3, 1)
+		return top - (1 - rim) ^ 2 * 0.75
 	end
 	local function vert(x: number, z: number, w: number): number
 		return b:vert(v3(x, height(x, z), z), tone(x, z, w))
