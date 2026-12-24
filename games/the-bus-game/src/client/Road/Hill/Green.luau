@@ -159,7 +159,7 @@ end
 function Green.tuft(seed: number, flowers: { Color3 }): B
 	local b = Mesh.new()
 	local rng = Random.new(seed)
-	for i = 1, 22 do
+	for i = 1, 24 do
 		local a, r = i * 2.4, rng:NextNumber(0.1, 1.7)
 		local p = v3(cos(a) * r, -0.3, sin(a) * r)
 		local h = rng:NextNumber(0.9, 2.1)
@@ -171,8 +171,106 @@ function Green.tuft(seed: number, flowers: { Color3 }): B
 		b:tri(w, q, e)
 		if i % 2 == 0 and #flowers > 0 then
 			local at = cf(p + out + v3(0, 0.05, 0)) * ang(0.5 * cos(a), 0, 0.5 * sin(a))
-			b:lathe({ v2(0, 0.02), v2(0.4, 0.16), v2(0, 0.1) }, 6, at, flowers[i % #flowers + 1])
-			b:blob(Vector3.one * 0.24, 0, at * cf(0, 0.14, 0), c(250, 214, 110))
+			b:lathe({ v2(0, 0.02), v2(0.27, 0.1), v2(0, 0.08) }, 6, at, flowers[i % #flowers + 1])
+			b:blob(Vector3.one * 0.17, 0, at * cf(0, 0.1, 0), c(250, 214, 110))
+		end
+	end
+	return b
+end
+
+local BLOOMS = {
+	{ c(226, 82, 62), c(250, 236, 214) },
+	{ c(250, 190, 70), c(196, 120, 170) },
+	{ c(250, 236, 214), c(236, 150, 90) },
+}
+-- 24 studs of the edge of the valley in one piece: wall, grass, flowers. x = 0 is the middle of the wall
+function Green.verge(seed: number, open: boolean): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	if not open then
+		b:add(Green.wall(seed), cf(0, 0, -6))
+		b:add(Green.wall(seed + 7), cf(0, 0, 6) * ang(0, pi, 0))
+	else
+		-- a gate stands open on a path down into the valley
+		for _, s in { -1, 1 } do
+			b:add(Green.wall(seed + s), cf(0, 0, s * 9.6) * ang(0, if s > 0 then pi else 0, 0), nil)
+			b:box(v3(1.1, 5, 1.1), 0.12, cf(0, 2, s * 3.4), c(150, 104, 80))
+			b:blob(Vector3.one * 1.5, 1, cf(0, 4.8, s * 3.4), c(222, 190, 150))
+		end
+		for i = 0, 4 do
+			b:box(v3(5.6, 0.34, 0.24), 0.05, cf(-2.9, 0.8 + i * 0.72, -3.2) * ang(0, 0.16, 0), c(178, 124, 88))
+		end
+		b:box(v3(6, 0.34, 0.2), 0.05, cf(-2.9, 2.2, -3.1) * ang(0, 0.16, 0.5), c(178, 124, 88))
+		for i = 0, 7 do
+			b:box(
+				v3(2.3, 0.4, 1.8),
+				0.14,
+				cf(1.6 - i * 2.4, -0.2 - math.max(0, i - 2) * 0.3, rng:NextNumber(-0.6, 0.6))
+					* ang(0, rng:NextNumber(-0.4, 0.4), 0),
+				tone(STONE, rng:NextNumber(0.8, 1.05))
+			)
+		end
+	end
+	for i = 1, 11 do
+		local z = -11 + i * 2 + rng:NextNumber(-0.8, 0.8)
+		local x = if i % 3 == 0 then -rng:NextNumber(2, 9) else rng:NextNumber(1.2, 2.7)
+		if not open or math.abs(z) > 3.6 then
+			b:add(
+				Green.tuft(seed * 20 + i, if i % 2 == 0 then BLOOMS[(seed + i) % 3 + 1] else {}),
+				cf(x, 0.2 + math.min(0, x + 3) * 0.1, z) * ang(0, i, 0) * cf(0, 0, 0)
+			)
+		end
+	end
+	return b
+end
+-- the same length on the side of the houses: fence, wall or hedge with grass behind it
+function Green.border(seed: number, kind: string): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	for _, s in { -1, 1 } do
+		if kind == "wall" then
+			b:add(Green.wall(seed + s), cf(0, -0.5, s * 6))
+		elseif kind == "hedge" then
+			for i = 0, 3 do
+				local z = s * 6 - 4.6 + i * 3.05
+				b:blob(v3(2.6, 4, 3.6), 2, cf(0, 1.1, z), c(116, 138, 66), Mesh.rough(0.1, 3, seed + i))
+				b:blob(v3(2, 1.6, 2.8), 1, cf(0.1, 2.5, z + 0.8), c(150, 164, 76), Mesh.rough(0.1, 3, i))
+			end
+		else
+			b:add(Green.fence(seed + s, if kind == "white" then c(250, 236, 208) else c(196, 134, 92)), cf(0, 0, s * 6))
+		end
+	end
+	for i = 1, 8 do
+		b:add(
+			Green.tuft(seed * 30 + i, if i % 2 == 0 then BLOOMS[(seed + i) % 3 + 1] else {}),
+			cf(rng:NextNumber(1.2, 3), -0.4, -12 + i * 2.9) * ang(0, i, 0)
+		)
+	end
+	return b
+end
+
+function Green.sheep(seed: number): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	local wool, face = c(252, 240, 220), c(92, 66, 74)
+	b:blob(v3(3, 2.6, 4), 2, cf(0, 2.4, 0), tone(wool, 0.9))
+	for i = 1, 20 do
+		local a, y = i * 2.4, 1 - i / 20 * 1.7
+		local f = math.sqrt(1 - math.min(1, y * y))
+		b:blob(
+			Vector3.one * rng:NextNumber(1, 1.4),
+			1,
+			cf(cos(a) * f * 1.35, 2.4 + y * 1.1, sin(a) * f * 1.8),
+			tone(wool, 0.92 + y * 0.1)
+		)
+	end
+	local up = if seed % 2 == 0 then 0 else -1.5 -- some of them eat
+	b:blob(v3(1.3, 1.5, 1.7), 2, cf(0, 3.2 + up, -2.5), face)
+	b:blob(v3(1.4, 0.9, 1.2), 1, cf(0, 4 + up, -2.1), wool)
+	for _, s in { -1, 1 } do
+		b:blob(v3(1.1, 0.4, 0.6), 1, cf(s * 0.95, 3.4 + up, -2.2) * ang(0, 0, -s * 0.4), face)
+		for _, z in { -1.1, 1.1 } do
+			b:tube({ v3(s * 0.8, 1.6, z), v3(s * 0.85, -0.2, z) }, 0.26, 5, face)
 		end
 	end
 	return b

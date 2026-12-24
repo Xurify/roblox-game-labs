@@ -25,6 +25,7 @@ local GLOW = c(168, 116, 62)
 local TILE = 24
 local WALK = -1.44 -- everybody steps on -1.5
 local LOW = -2.1
+local BIG = 1.3 -- the sleeper
 
 local kit: { [string]: MeshPart } = {}
 local cobbles: Content? = nil
@@ -252,6 +253,22 @@ local function hole(seed: number): (Carve.Builder, Carve.Builder)
 			tone(c(226, 186, 160), rng:NextNumber(0.7, 1.05))
 		)
 	end
+	-- the road is wet and dark round it: that is what you see from far away
+	local wet = {}
+	for q, r in { { 1.45, -1.55, c(128, 92, 92) }, { 2, -1.6, c(96, 66, 78) }, { 2.5, -1.64, c(170, 134, 122) } } do
+		wet[q] = {}
+		for i = 0, n - 1 do
+			local a = i / n * pi * 2
+			local k = edge(a + 1) * (r[1] :: number)
+			wet[q][i] = rim:vert(v3(math.cos(a) * 1.6 * k, r[2] :: number, sin(a) * 3 * k), r[3] :: Color3)
+		end
+	end
+	for q = 1, 2 do
+		for i = 0, n - 1 do
+			local j = (i + 1) % n
+			Carve.face(rim, wet[q][i], wet[q][j], wet[q + 1][j], wet[q + 1][i], Vector3.yAxis)
+		end
+	end
 	local mid = water:vert(v3(0, -1.42, 0), WHITE)
 	local ring = {}
 	for i = 0, n - 1 do
@@ -273,6 +290,7 @@ do
 		local q = table.clone(p)
 		q.wall, q.roof = walls[i], roofs[i]
 		q.seed = p.seed + 6
+		q.free = true
 		-- a village, not a city: no more than two floors and the roof
 		q.floors = { 9.5, 8 }
 		if i % 3 == 0 then
@@ -308,8 +326,8 @@ end
 local land: Types.Land = {
 	name = "HILL",
 	sky = {
-		zenith = c(92, 104, 172),
-		mid = c(236, 164, 132),
+		zenith = c(84, 104, 184),
+		mid = c(226, 158, 148),
 		horizon = c(255, 212, 140),
 		ground = c(186, 146, 104),
 		stars = 60,
@@ -321,14 +339,14 @@ local land: Types.Land = {
 		seed = 23,
 	},
 	dark = {
-		zenith = c(24, 34, 44),
-		mid = c(52, 72, 74),
-		horizon = c(150, 172, 128),
+		zenith = c(58, 76, 86),
+		mid = c(112, 138, 126),
+		horizon = c(214, 222, 160),
 		ground = c(44, 56, 56),
 		stars = 0,
 		clouds = 0.9,
-		cloudLight = c(104, 126, 116),
-		cloudDark = c(28, 38, 50),
+		cloudLight = c(158, 180, 158),
+		cloudDark = c(52, 68, 78),
 		glowAt = v3(0, 0, -1),
 		glow = c(226, 214, 130),
 		seed = 29,
@@ -342,9 +360,9 @@ local land: Types.Land = {
 		outdoor = c(150, 122, 134),
 		exposure = 0.12,
 		density = 0.27,
-		haze = 1.5,
-		air = c(255, 206, 150),
-		decay = c(232, 142, 120),
+		haze = 0.9,
+		air = c(246, 200, 176),
+		decay = c(214, 140, 140),
 		mist = c(255, 226, 184),
 		contrast = 0.09,
 		saturation = 0.14,
@@ -352,15 +370,16 @@ local land: Types.Land = {
 		bloom = 0.34,
 		shine = 0.4,
 		storm = {
+			clock = 14.4,
 			moon = 0.75,
 			moonColor = c(150, 190, 160),
 			ambient = c(58, 68, 74),
 			outdoor = c(92, 112, 108),
 			exposure = 0.1,
-			density = 0.36,
-			haze = 2.2,
-			air = c(112, 134, 120),
-			decay = c(58, 78, 80),
+			density = 0.33,
+			haze = 1.6,
+			air = c(70, 92, 88),
+			decay = c(54, 74, 76),
 			contrast = 0.14,
 			saturation = -0.2,
 			tint = c(232, 248, 236),
@@ -388,7 +407,7 @@ local land: Types.Land = {
 		return model
 	end,
 	load = function()
-		cobbles = Stones.paint(9, 7, 0.44, 0.92)
+		cobbles = Stones.paint(9, 7, 0.58, 0.94)
 		local jobs: { () -> () } = {}
 		local function job(f: () -> ())
 			table.insert(jobs, f)
@@ -401,11 +420,7 @@ local land: Types.Land = {
 			for i = 1, 2 do
 				local rim, water = hole(i)
 				finish("hole" .. i, rim)
-				finish(
-					"pool" .. i,
-					water,
-					{ material = Enum.Material.Glass, color = c(255, 226, 176), reflectance = 0.55 }
-				)
+				finish("pool" .. i, water, { color = c(255, 214, 150), reflectance = 0.45 })
 			end
 		end)
 		for i, plan in HOUSES do
@@ -433,7 +448,11 @@ local land: Types.Land = {
 		for i = 1, 4 do
 			job(function()
 				finish("tree" .. i, Green.tree(i, Green.LEAVES[i], i == 4), { smooth = 60 })
-				finish("wall" .. i, Green.wall(i))
+				finish("verge" .. i, Green.verge(i * 3, i == 4))
+				finish("border" .. i, Green.border(i * 5, ({ "white", "wall", "brown", "hedge" })[i]))
+				if i < 3 then
+					finish("sheep" .. i, Green.sheep(i), { smooth = 60 })
+				end
 			end)
 		end
 		job(function()
@@ -441,8 +460,6 @@ local land: Types.Land = {
 			finish("poplar2", Green.poplar(2, Green.LEAVES[4]), { smooth = 60 }, 200)
 			finish("bush1", Green.bush(1, c(120, 142, 66), c(230, 92, 80)), { smooth = 60 })
 			finish("bush2", Green.bush(2, c(150, 156, 72), c(250, 226, 160)), { smooth = 60 })
-			finish("fence1", Green.fence(1, c(250, 236, 208)))
-			finish("fence2", Green.fence(2, c(196, 134, 92)))
 			finish("tuft1", Green.tuft(1, { c(226, 82, 62), c(250, 236, 214) }), { smooth = 0 })
 			finish("tuft2", Green.tuft(2, { c(250, 190, 70), c(196, 120, 170) }), { smooth = 0 })
 		end)
@@ -613,45 +630,35 @@ local land: Types.Land = {
 		},
 		{
 			-- what stands between the pavement and the gardens, and along the edge of the valley
-			every = 12,
-			ahead = 400,
-			behind = 90,
+			every = 24,
+			ahead = 460,
+			behind = 100,
 			slot = function(t)
 				local rng = t.rng
-				local what = math.floor((math.noise(t.i * 0.23, 3.7) + 0.5) * 4)
-				if t.i % 5 ~= 0 then
-					local name = if what <= 1
-						then "fence1"
-						elseif what == 2 then "wall" .. rng:NextInteger(1, 4)
-						else "fence2"
-					t.put(kit[name], cf(20.6, WALK - 0.2, 0), nil, nil, { wide = 5 })
-				end
-				if t.i % 9 ~= 4 then
-					t.put(
-						kit["wall" .. rng:NextInteger(1, 4)],
-						cf(-17.4, LOW, 0) * ang(0, if t.i % 2 == 0 then 0 else pi, 0),
-						nil,
-						nil,
-						{ wide = 5 }
-					)
-				end
-				for i = 1, 2 do
-					t.put(
-						kit["tuft" .. rng:NextInteger(1, 2)],
-						cf(-15.6 - (i - 1) * rng:NextNumber(4, 8), LOW + 0.2, rng:NextNumber(-6, 6))
-							* ang(0, rng:NextNumber(0, 6), 0),
-						rng:NextNumber(0.7, 1.15),
-						nil,
-						{ wide = 1 }
-					)
+				local what = math.floor(clamp((math.noise(t.i * 0.31, 3.7) + 0.5) * 4, 0, 3)) + 1
+				if t.i % 6 ~= 5 then
+					t.put(kit["border" .. what], cf(20.6, WALK - 0.2, 0), nil, nil, { wide = 8 })
 				end
 				t.put(
-					kit["tuft" .. rng:NextInteger(1, 2)],
-					cf(22.4 + rng:NextNumber(0, 2), LOW, rng:NextNumber(-6, 6)),
-					rng:NextNumber(0.8, 1.3),
+					kit[if t.i % 7 == 3 then "verge4" else "verge" .. rng:NextInteger(1, 3)],
+					cf(-17.4, LOW, 0),
 					nil,
-					{ wide = 1 }
+					nil,
+					{ wide = 6 }
 				)
+				-- sheep on the slope
+				if t.i % 3 == 0 then
+					for _ = 1, rng:NextInteger(1, 3) do
+						local x = rng:NextNumber(30, 58)
+						t.put(
+							kit["sheep" .. rng:NextInteger(1, 2)],
+							cf(-x, -2.4 - (x - 27) * 0.34, rng:NextNumber(-12, 12)) * ang(0, rng:NextNumber(0, 6), 0),
+							1,
+							nil,
+							{ wide = 3 }
+						)
+					end
+				end
 			end,
 		},
 		{
@@ -873,6 +880,7 @@ local land: Types.Land = {
 					local p = b:build({ smooth = 60, name = name })
 					if p then
 						p.CastShadow = false
+						p.Size *= BIG
 						p.Parent = model
 						parts[name] = p
 					end
@@ -886,7 +894,7 @@ local land: Types.Land = {
 			local function set(name: string, pose: CFrame)
 				local part = parts[name]
 				if part then
-					part.CFrame = pose * cf(part:GetAttribute("Offset") :: Vector3)
+					part.CFrame = pose * cf((part:GetAttribute("Offset") :: Vector3) * BIG)
 				end
 			end
 			local function ease(a: number, b: number): number
@@ -894,17 +902,17 @@ local land: Types.Land = {
 				return t * t * (3 - 2 * t)
 			end
 			-- his feet lie ahead, his head looks back at the road: z of the bus is x of the bed
-			local bed = at * cf(-520, Valley.FLOOR - 4, 30) * ang(0, -pi / 2 + 0.18, 0)
+			local bed = at * cf(-500, Valley.FLOOR - 2, 20) * ang(0, -pi / 2 + 0.18, 0)
 			local breath = sin(time * 0.9)
 			set("pillow", bed)
 			-- in the storm he pulls the blanket up to his nose
 			local hide = Look.gloom
-			set("quilt", bed * cf(hide * 26, breath * 1.6 + hide * 5, 0) * ang(0, 0, breath * 0.006))
-			set("hem", bed * cf(hide * 26, breath * 2 + hide * 6, 0))
+			set("quilt", bed * cf(hide * 34, breath * 2 + hide * 6, 0) * ang(0, 0, breath * 0.006))
+			set("hem", bed * cf(hide * 34, breath * 2.6 + hide * 7, 0))
 			local awake = ease(0.4, 0.46) * (1 - ease(0.84, 0.9)) * (1 - hide)
 			local follow = clamp(past / 260, -1, 1) * 0.16 * awake
 			local head = bed
-				* cf(136, 66 + breath * 1.2, -8)
+				* cf(136 * BIG, 66 * BIG + breath * 1.5, -8 * BIG)
 				* ang(-0.12 + awake * 0.06, follow, -0.36 + awake * 0.1 + breath * 0.008)
 			set("head", head)
 			set("cap", head * ang(0, 0, sin(time * 0.9 - 0.6) * 0.012))
@@ -913,7 +921,7 @@ local land: Types.Land = {
 			set("eye", head * cf(0, 0, if awake > 0.35 then -4.6 else 14))
 			local wave = ease(0.5, 0.56) * (1 - ease(0.76, 0.84)) * (1 - hide)
 			local hand = bed
-				* cf(72 + hide * 24, 62 + breath * 2 + wave * 26 + hide * 8, -62 - wave * 8)
+				* cf(72 * BIG + hide * 30, 62 * BIG + breath * 2.6 + wave * 34 + hide * 10, -62 * BIG - wave * 10)
 				* ang(0, 0, wave * (0.5 + sin(time * 5) * 0.22))
 			set("paw", hand)
 		end,

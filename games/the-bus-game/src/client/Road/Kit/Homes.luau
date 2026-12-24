@@ -28,6 +28,7 @@ export type Plan = {
 	gable: boolean,
 	seed: number,
 	timber: boolean,
+	free: boolean?, -- nothing stands beside it: windows and ivy on its sides too
 }
 
 -- Every house: floors that lean over the street a little more each time, a swooping roof, and all the small things.
@@ -107,6 +108,48 @@ function Homes.house(o: Plan): (Carve.Builder, Carve.Builder)
 			b:blob(Vector3.one * 0.36, 1, at * cf(1.1, 3.3, 0.5), c(226, 184, 96))
 			b:box(v3(4.8, 0.4, 1.8), 0.1, at * cf(0, 8.1, 0.8) * ang(0.3, 0, 0), o.roof)
 			b:box(v3(4.4, 0.6, 1.7), 0.12, at * cf(0, 0.2, 0.9), STONE)
+		end
+		if o.free then
+			for _, s in { -1, 1 } do
+				local side = cf(s * w / 2, y + h * 0.54, out / 2 + (if i % 2 == 0 then -2.2 else 2.4))
+					* ang(0, s * pi / 2, 0)
+				b:box(v3(3.4, 4.2, 0.36), 0.08, side, CREAM)
+				b:box(v3(2.7, 3.5, 0.42), 0.02, side, PANE)
+				if (i + s + o.seed) % 3 == 0 then
+					g:box(v3(2.65, 3.45, 0.1), 0.02, side * cf(0, 0, 0.2), WHITE)
+				end
+				b:box(v3(0.2, 3.5, 0.2), 0.03, side * cf(0, 0, 0.26), CREAM)
+				b:box(v3(2.7, 0.2, 0.2), 0.03, side * cf(0, 0.3, 0.26), CREAM)
+				b:box(v3(3.9, 0.35, 0.9), 0.08, side * cf(0, -2.2, 0.3), CREAM)
+				for _, q in { -1, 1 } do
+					b:box(
+						v3(1.2, 3.9, 0.2),
+						0.05,
+						side * cf(q * 2.35, 0, 0.22) * ang(0, q * -0.22, 0),
+						tone(o.roof, 1.15)
+					)
+				end
+				for _, z in { -(o.d + out) / 2 + 0.35, (o.d + out) / 2 - 0.35 } do
+					b:box(v3(0.3, h, 0.7), 0.06, cf(s * (w / 2 + 0.05), y + h / 2, out / 2 + z), WOOD)
+				end
+				if i > 1 then
+					b:box(v3(0.4, 0.6, o.d + out), 0.1, cf(s * (w / 2 + 0.05), y + 0.1, out / 2), WOOD)
+				end
+				-- ivy climbs up from a corner
+				if i == 1 and (o.seed + s) % 2 == 0 then
+					for k = 1, 34 do
+						local t = k / 34
+						local up = t * 13
+						local wide = 3.4 * (1 - t * 0.7)
+						b:blob(
+							v3(0.8, 1.3, 1.3) * rng:NextNumber(0.7, 1.25),
+							1,
+							cf(s * (w / 2 + 0.2), up, -o.d / 2 + 1 + rng:NextNumber(0, wide)),
+							tone(c(120, 140, 66), rng:NextNumber(0.7, 1.15))
+						)
+					end
+				end
+			end
 		end
 		y += h
 		tops = out
