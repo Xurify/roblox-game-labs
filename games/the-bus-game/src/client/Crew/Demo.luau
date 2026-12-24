@@ -10,7 +10,7 @@ local Crew = require(script.Parent)
 local Mirror = require(client.Bus.Mirror)
 local Mesh = require(client.Kit.Mesh)
 
-local WHAT = "crew"
+local WHAT = "crew things small"
 
 local Demo = {}
 local v3, cf = Vector3.new, CFrame.new
@@ -136,7 +136,7 @@ function Demo.play(kit: any)
 					table.insert(most, { name = p.part.Name, n = p.part:GetAttribute("Tris") or 0 })
 				end
 			end
-			table.sort(most, function(x, y)
+			table.sort(most, function(x: { name: string, n: number }, y: { name: string, n: number })
 				return x.n > y.n
 			end)
 			local line: { string } = {}
