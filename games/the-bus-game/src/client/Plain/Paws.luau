@@ -118,7 +118,7 @@ function plain.hat(on: boolean)
 	if bits.hat then
 		return
 	end
-	local brim = part(Enum.PartType.Cylinder, v3(0.07, 3.4, 3.4), "7B4FA0", Enum.Material.Fabric)
+	local brim = part(Enum.PartType.Cylinder, v3(0.07, 3.4, 3.4), "A06CCB", Enum.Material.SmoothPlastic)
 	show("hat", {
 		{
 			p = brim,
