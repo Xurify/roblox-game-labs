@@ -1,0 +1,433 @@
+--!strict
+--!native
+--[[ Tree: an old one lies across the road, roots on the left, crown on the right, and somebody lives in it. It lies at a slant,
+so that a saw that goes from left to right cuts through it. Built around the standing bus; every piece is made once.
+  Tree.new(kit, box) -> t: set(done, busy, pair), open(), step(dt, frame), destroy() ]]
+local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Carve = require(script.Parent.Parent.Road.Kit.Carve)
+local Fx = require(script.Parent.Fx)
+
+local Tree = {}
+Tree.__index = Tree
+local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
+local c = Color3.fromRGB
+local pi, sin, cos = math.pi, math.sin, math.cos
+type B = Mesh.Builder
+
+local SLANT = math.rad(35)
+local DIR = v3(cos(SLANT), 0, -sin(SLANT))
+local SIDE = v3(sin(SLANT), 0, cos(SLANT))
+local CUT = v3(0, 0.5, -37) -- where the saw goes through, middle of the trunk
+local GROUND = -1.5
+local BARK, BARK2, MOSS, WOOD, RING, EARTH =
+	c(136, 92, 74), c(98, 66, 64), c(132, 148, 72), c(238, 198, 142), c(206, 152, 100), c(104, 72, 60)
+local LEAF = { c(214, 142, 58), c(196, 100, 48), c(150, 146, 64), c(228, 174, 78) }
+
+local function radius(t: number): number
+	-- t = studs from the cut, negative toward the roots
+	return 2 + math.clamp(-t * 0.055, -0.55, 0.9) + (if t < -12 then (-12 - t) * 0.35 else 0)
+end
+
+-- a ring of the trunk; near the cut it leans until it lies in the plane of the saw
+local function ring(t: number, lean: number, grow: number): { Vector3 }
+	local list = {}
+	local r = radius(t) * grow
+	for i = 0, 17 do
+		local a = i / 18 * 2 * pi
+		local bump = 1 + 0.07 * sin(a * 7 + t * 0.35) + math.noise(a * 2.2, t * 0.3, 4) * 0.12
+		local y, w = cos(a) * r * bump, sin(a) * r * bump
+		local along = t + lean * w * SIDE.Z / -DIR.Z
+		list[i + 1] = CUT + DIR * along + v3(0, y * 0.96, 0) + SIDE * w
+	end
+	return list
+end
+
+local function skin(b: B, from: number, to: number, cutAt: number)
+	local n = 16
+	local rows: { { number } } = {}
+	for j = 0, n do
+		local t = from + (to - from) * j / n
+		local near = math.clamp(1 - math.abs(t - cutAt) / 6, 0, 1)
+		rows[j] = {}
+		for i, p in ring(t, near, 1) do
+			local a = (i - 1) / 18 * 2 * pi
+			local ridge = 0.5 + 0.5 * sin(a * 7 + t * 0.35)
+			local col = BARK2:Lerp(BARK, ridge * 0.8 + math.noise(t, a * 3) * 0.4)
+			local moss = math.clamp(cos(a) * 1.4 - 0.4 + math.noise(t * 0.4, a, 9) * 1.6, 0, 1)
+			rows[j][i] = b:vert(p, col:Lerp(MOSS, moss * 0.75))
+		end
+	end
+	for j = 0, n - 1 do
+		local mid = CUT + DIR * (from + (to - from) * (j + 0.5) / n)
+		for i = 1, 18 do
+			local k = i % 18 + 1
+			local p = b.p[rows[j][i]]
+			Carve.face(b, rows[j][i], rows[j][k], rows[j + 1][k], rows[j + 1][i], p - mid)
+		end
+	end
+end
+-- the fresh wood, with its rings
+local function face(b: B, out: Vector3)
+	local edge = ring(0, 1, 0.985)
+	local last: { number }? = nil
+	for q, k in { 1, 0.93, 0.9, 0.7, 0.67, 0.45, 0.42, 0.2, 0.17, 0 } do
+		local col = if q == 1 then BARK2 elseif q % 2 == 0 then WOOD else RING
+		local now = {}
+		for i, p in edge do
+			now[i] = b:vert(CUT + (p - CUT) * k + v3(0, 0, 0), col)
+		end
+		if last then
+			for i = 1, 18 do
+				local j = i % 18 + 1
+				Carve.face(b, last[i], last[j], now[j], now[i], out)
+			end
+		end
+		last = now
+	end
+end
+local function branch(b: B, from: Vector3, way: Vector3, long: number, r: number, depth: number, rng: Random, tips: { Vector3 })
+	local path = { from }
+	local p, d = from, way.Unit
+	for i = 1, 4 do
+		d = (d + rng:NextUnitVector() * 0.3 + v3(0, 0.04, 0)).Unit
+		p += d * long / 4
+		p = v3(p.X, math.max(p.Y, GROUND + 0.3), p.Z)
+		path[i + 1] = p
+	end
+	b:tube(Mesh.curve(path, 2), function(t)
+		return r * (1 - t * 0.6)
+	end, 7, BARK2:Lerp(BARK, 0.4))
+	if depth > 0 then
+		for _ = 1, 3 do
+			branch(b, path[3 + rng:NextInteger(0, 1)], d + rng:NextUnitVector() * 0.9, long * 0.62, r * 0.5, depth - 1, rng, tips)
+		end
+	else
+		table.insert(tips, p)
+	end
+end
+
+local function rootHalf(): (B, B)
+	local b, g = Mesh.new(), Mesh.new()
+	skin(b, -15, 0, 0)
+	face(b, v3(0, 0, -1):Cross(Vector3.yAxis) * -1 + v3(1, 0, 0))
+	-- the plate of earth that came out of the ground with it
+	local at = CFrame.lookAt(CUT + DIR * -16.4 + v3(0, 0.9, 0), CUT)
+	b:blob(v3(10, 9, 3.4), 3, at, EARTH, Mesh.rough(0.16, 2.2, 5))
+	local rng = Random.new(4)
+	for i = 1, 15 do
+		local a = i / 15 * 2 * pi + rng:NextNumber(-0.1, 0.1)
+		local out = at.RightVector * cos(a) + at.UpVector * sin(a)
+		local p0 = at.Position + out * 3 + at.LookVector * 0.6
+		local p1 = at.Position + out * 5 - at.LookVector * rng:NextNumber(0, 1.6)
+		local p2 = p1 + out * rng:NextNumber(1, 2.4) + rng:NextUnitVector() * 0.9 - at.LookVector * 0.6
+		b:tube(Mesh.curve({ p0, p1, p2, p2 + rng:NextUnitVector() * 0.9 }, 3), function(t)
+			return 0.62 * (1 - t * 0.88)
+		end, 6, BARK:Lerp(EARTH, 0.35))
+	end
+	for _ = 1, 8 do
+		local p = at.Position + rng:NextUnitVector() * v3(3.6, 3.2, 3.6) - at.LookVector * 1.2
+		b:blob(Vector3.one * rng:NextNumber(0.5, 1.3), 1, cf(p), c(176, 164, 160), Mesh.rough(0.12, 2, p.X))
+	end
+	-- somebody lives here: a round window, a door for a mouse, a crooked chimney. Toward the bus
+	local home = CFrame.lookAt(CUT + DIR * -8.4, CUT + DIR * -8.4 + SIDE)
+	local face_ = -radius(-8.4)
+	local w = home * cf(0, 0.6, face_ - 0.02) * ang(-pi / 2, 0, 0)
+	b:lathe({ v2(0.98, -0.3), v2(0.98, 0.16), v2(0.78, 0.2), v2(0.76, 0) }, 16, w, c(222, 96, 70))
+	g:lathe({ v2(0.78, 0.02), v2(0, 0.05) }, 16, w, Color3.new(1, 1, 1))
+	b:box(v3(1.5, 0.16, 0.12), 0.02, home * cf(0, 0.6, face_ - 0.08), c(222, 96, 70))
+	b:box(v3(0.16, 1.5, 0.12), 0.02, home * cf(0, 0.6, face_ - 0.08), c(222, 96, 70))
+	b:box(v3(2.1, 0.3, 0.6), 0.06, home * cf(0, -0.55, face_ - 0.16), c(238, 206, 150))
+	for i = -1, 1 do
+		b:blob(v3(0.5, 0.5, 0.5), 1, home * cf(i * 0.6, -0.2, face_ - 0.2), if i == 0 then c(236, 92, 96) else c(248, 204, 92))
+	end
+	local chim = cf(CUT + DIR * -9.8 + v3(0, 2.2, 0)) * ang(0, 0, 0.16)
+	b:lathe({ v2(0.44, -0.6), v2(0.38, 1.3), v2(0.54, 1.34), v2(0.54, 1.6), v2(0.3, 1.6), v2(0.3, 1.3) }, 10, chim, c(188, 110, 92))
+	-- a stub of a branch with a letter box on it
+	b:tube({ CUT + DIR * -4.6 + v3(0, 1.4, 0), CUT + DIR * -4.9 + v3(0, 3.1, 0.3) }, function(t)
+		return 0.5 - t * 0.12
+	end, 8, BARK)
+	b:lathe({ v2(0.4, 0), v2(0, 0.04) }, 8, cf(CUT + DIR * -4.9 + v3(0, 3.08, 0.3)) * ang(0.17, 0, 0.17), WOOD)
+	-- mushrooms that liked it here
+	for i, p in { v3(-2.6, 0, 0), v3(-3.3, 0, 0.3), v3(-2.9, 0, 0.7) } do
+		local f = CUT + DIR * (p.X - 3.4) + SIDE * (1.7 - p.Z * 0.2) + v3(0, 1.1 + p.Z * 0.6, 0)
+		b:lathe({ v2(0, 0.36), v2(0.4, 0.26), v2(0.52, 0.02), v2(0.2, -0.04), v2(0.14, -0.5) }, 9, cf(f) * ang(0.5, 0, 0.1 * i), c(240, 226, 196))
+	end
+	return b, g
+end
+local function crownHalf(): (B, { Vector3 })
+	local b = Mesh.new()
+	skin(b, 0, 12, 0)
+	face(b, v3(-1, 0, 0))
+	local rng = Random.new(11)
+	local tips = {}
+	local top = CUT + DIR * 12
+	b:blob(Vector3.one * radius(12) * 2, 2, cf(top), BARK)
+	for i = 1, 5 do
+		local a = i / 5 * 2 * pi
+		branch(b, top, DIR * 1.1 + v3(0, sin(a) * 0.8 + 0.25, 0) + SIDE * cos(a) * 0.9, 8.5, 0.95, 1, rng, tips)
+	end
+	branch(b, CUT + DIR * 5.4 + v3(0, 1.4, 0), v3(0.35, 1, -0.2), 5.4, 0.55, 1, rng, tips)
+	return b, tips
+end
+local function leaves(tips: { Vector3 }): B
+	local b = Mesh.new()
+	local rng = Random.new(3)
+	local mid = CUT + DIR * 18
+	for i, p in tips do
+		local r = rng:NextNumber(2.7, 4.4)
+		b:blob(v3(r * 2, r * 1.5, r * 2), 2, cf(v3(p.X, math.max(p.Y, GROUND + r * 0.5), p.Z)), LEAF[i % #LEAF + 1], Mesh.rough(0.2, 3.4, i * 3))
+	end
+	b:blob(v3(9, 6.5, 9), 2, cf(mid + v3(0, 0.8, 0)), LEAF[2], Mesh.rough(0.18, 3, 1))
+	b:shade({ low = 0.5, high = 1.12, grain = 0.12, tint = c(90, 50, 80) })
+	return b
+end
+-- what fell off, flat on the cobbles, and the first sawdust
+local function litter(): B
+	local b = Mesh.new()
+	local rng = Random.new(8)
+	for i = 1, 90 do
+		local p = v3(rng:NextNumber(-13, 22), GROUND + 0.05 + rng:NextNumber(0, 0.05), rng:NextNumber(-54, -29))
+		local s = rng:NextNumber(0.3, 0.62)
+		local at = cf(p) * ang(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6), rng:NextNumber(-0.2, 0.2))
+		b:box(v3(s * 1.4, 0.04, s), 0, at, LEAF[i % #LEAF + 1])
+	end
+	for i = 1, 7 do
+		local p = v3(rng:NextNumber(-8, 14), GROUND + 0.2, rng:NextNumber(-34, -30))
+		b:tube({ p, p + v3(rng:NextNumber(-1.6, 1.6), 0.1, rng:NextNumber(-1.2, 1.2)) }, 0.13, 5, BARK2)
+		b:blob(v3(0.4, 0.3, 0.4), 0, cf(p), BARK2:Lerp(BARK, i / 7))
+	end
+	return b
+end
+-- the saw: a long belly with teeth, a grip at each end, a bit of cloth round one of them
+local function saw(): B
+	local b = Mesh.new()
+	local steel, dark = c(198, 206, 220), c(150, 158, 178)
+	local n = 28
+	local HALF = 5
+	for _, z in { 0.05, -0.05 } do
+		local rows = {}
+		for i = 0, n do
+			local x = -HALF + i / n * HALF * 2
+			local belly = -0.62 - 0.5 * (1 - (x / HALF) ^ 2)
+			local tooth = if i % 2 == 0 then 0 else -0.24
+			rows[i] = {
+				b:vert(v3(x, 0.42 - 0.16 * (x / HALF) ^ 2, z), dark),
+				b:vert(v3(x, belly, z), steel),
+				b:vert(v3(x, belly + tooth, z), Color3.new(1, 1, 1)),
+			}
+		end
+		for i = 0, n - 1 do
+			local a, e = rows[i], rows[i + 1]
+			Carve.face(b, a[1], e[1], e[2], a[2], v3(0, 0, z))
+			Carve.face(b, a[2], e[2], e[3], a[3], v3(0, 0, z))
+		end
+	end
+	for _, s in { -1, 1 } do
+		b:box(v3(0.9, 0.5, 0.24), 0.06, cf(s * (HALF - 0.1), -0.1, 0), c(222, 176, 92))
+		b:tube({ v3(s * (HALF + 0.25), -0.8, 0), v3(s * (HALF + 0.25), 1.35, 0) }, 0.22, 9, c(192, 112, 66))
+		b:blob(Vector3.one * 0.56, 1, cf(s * (HALF + 0.25), 1.36, 0), c(214, 74, 58))
+		b:blob(Vector3.one * 0.5, 1, cf(s * (HALF + 0.25), -0.8, 0), c(192, 112, 66))
+	end
+	b:tube({ v3(HALF + 0.25, 0.1, 0), v3(HALF + 0.25, 0.75, 0) }, 0.27, 9, c(238, 214, 174))
+	return b
+end
+
+local kit: { [string]: MeshPart } = {}
+local loading, loaded = false, false
+function Tree.load()
+	if loading then
+		while not loaded do
+			task.wait()
+		end
+		return
+	end
+	loading = true
+	local shade = { low = 0.66, high = 1.1, grain = 0.05, tint = c(72, 44, 74) }
+	local b, g = rootHalf()
+	b:shade(shade)
+	kit.root = b:build({ smooth = 48, name = "Roots" }) :: any
+	kit.lit = g:build({ material = Enum.Material.Neon, color = c(176, 122, 62), name = "Lit" }) :: any
+	local b2, tips = crownHalf()
+	b2:shade(shade)
+	kit.crown = b2:build({ smooth = 48, name = "Crown" }) :: any
+	kit.leaves = leaves(tips):build({ smooth = 24, name = "Leaves" }) :: any
+	kit.litter = litter():build({ smooth = 10, name = "Litter" }) :: any
+	kit.saw = saw():build({ smooth = 24, name = "Saw", material = Enum.Material.SmoothPlastic, reflectance = 0.08 }) :: any
+	loaded = true
+end
+
+local ROOT_PIVOT, CROWN_PIVOT = CUT + DIR * -14, CUT + DIR * 15
+function Tree.new(o: any, box: Instance): any
+	local self: any = setmetatable({}, Tree)
+	self.kit, self.box = o, box
+	self.k, self.shown, self.phase, self.push = 0, 0, 0, 0
+	self.busy, self.pair, self.dust, self.puff = false, false, 0, 0
+	self.opened = nil
+	self.root, self.crown, self.still, self.saw = Fx.group(), Fx.group(), Fx.group(), Fx.group()
+	task.spawn(function()
+		Tree.load()
+		Fx.load()
+		if self.gone then
+			return
+		end
+		local function put(name: string, g: any)
+			if kit[name] then
+				Fx.join(g, Mesh.place(kit[name], CFrame.identity, box))
+			end
+		end
+		put("root", self.root)
+		put("lit", self.root)
+		put("crown", self.crown)
+		put("leaves", self.crown)
+		put("litter", self.still)
+		put("saw", self.saw)
+		-- the line somebody has drawn with chalk: cut here
+		local line = Fx.part(box, v3(0.05, 0.05, 0.05), cf(0, -400, 0), c(255, 248, 226))
+		line.Transparency = 1
+		local glow = Fx.part(box, Vector3.one * 0.1, cf(CUT + DIR * -8.4 + SIDE * 3.4 + v3(0, 1, 0)), c(255, 190, 110))
+		glow.Transparency = 1
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = c(255, 184, 104), 13, 1.3, false
+		l.Parent = glow
+		Fx.join(self.root, glow)
+		self.light = l
+		self.heap = Fx.shape("puff", v3(0.1, 0.1, 0.1), cf(0, -400, 0), c(242, 210, 150), box)
+	end)
+	return self
+end
+function Tree.set(self: any, done: number, busy: boolean, pair: boolean)
+	self.k, self.busy, self.pair = done, busy, pair
+end
+function Tree.open(self: any)
+	if not self.opened then
+		self.opened = 0
+		self.k = 1
+	end
+end
+function Tree.step(self: any, dt: number, frame: CFrame)
+	self.shown += (self.k - self.shown) * math.min(1, dt * 6)
+	self.push += ((if self.busy then 1 else 0) - self.push) * math.min(1, dt * 7)
+	local k: number = self.shown
+	local speed = if self.pair then 9.5 else 6
+	local before = sin(self.phase)
+	self.phase += dt * speed * self.push
+	local now = sin(self.phase)
+	local swing = now * 1.5 * self.push + (1 - self.push) * 0.5
+	-- one breath of the saw is over: dust, a sound, the leaves shiver
+	if self.busy and before * now < 0 and self.push > 0.3 then
+		local side = if cos(self.phase) > 0 then 1 else -1
+		self.kit.sound(if side > 0 then "trouble_saw_a" else "trouble_saw_b", (frame * cf(CUT)).Position)
+		Fx.fling(self.box, {
+			n = if self.pair then 9 else 5,
+			at = frame * (CUT + v3(side * 2.9, 0.9 - k * 2.6, 0.1)),
+			spread = v3(0.4, 0.5, 0.3),
+			dir = v3(side, 0.8, 0.5),
+			speed = { 4, 9 },
+			cone = 0.45,
+			size = { 0.12, 0.3 },
+			color = { WOOD, c(250, 224, 172), RING },
+			life = { 0.5, 0.9 },
+			fall = 26,
+			floor = GROUND,
+			shape = "chip",
+			spin = 9,
+		})
+	end
+	local shiver = self.push * sin(self.phase * 2) * 0.004
+	local o = 0
+	if self.opened then
+		local was: number = self.opened
+		self.opened += dt
+		o = self.opened
+		if was < 0.55 and o >= 0.55 then
+			self:thud(frame)
+		end
+	end
+	-- the halves roll away to the left and to the right, a bit too far, and lie still
+	local t = Fx.over((o - 0.05) / 0.75, 1.1)
+	if o == 0 then
+		t = 0
+	end
+	local sag = k * 0.022
+	local hop = math.max(0, sin(math.clamp(o / 0.6, 0, 1) * pi)) * 1.4
+	local left = cf(ROOT_PIVOT + v3(-6.5 * t, hop * 0.5, 2 * t))
+		* ang(0, 0.86 * t, -sag * (1 - t))
+		* cf(-ROOT_PIVOT)
+		* ang(shiver * 0.3, 0, 0)
+	local right = cf(CROWN_PIVOT + v3(6 * t, hop, 1 * t)) * ang(0, -0.72 * t, sag * (1 - t) + shiver) * cf(-CROWN_PIVOT)
+	Fx.move(self.root, frame * left)
+	Fx.move(self.crown, frame * right)
+	Fx.move(self.still, frame)
+	-- the saw sinks, and at the end somebody has leant it against the trunk
+	local y = 2.75 - k * 2.9
+	local pose = cf(swing, y, CUT.Z) * ang(0, 0, (1 - self.push) * 0.05 + cos(self.phase) * 0.03 * self.push)
+	if o > 0 then
+		local q = Fx.ease(o / 0.6)
+		pose = pose:Lerp(left * cf(CUT + DIR * -7 + SIDE * 3 + v3(0, -0.5, 0)) * ang(0, SLANT, 0) * ang(-0.35, 0, 0.05), q)
+	end
+	Fx.move(self.saw, frame * pose)
+	if self.heap then
+		local s = 0.1 + math.sqrt(k) * 2.6
+		self.heap.Size = v3(s * 1.5, s * 0.5, s)
+		self.heap.CFrame = frame * cf(3.1 - o, GROUND, CUT.Z + 0.6)
+	end
+	-- smoke rings from the chimney; when the saw goes, quicker
+	self.puff -= dt * (1 + self.push * 2)
+	if self.puff < 0 and #self.root.parts > 0 and frame.Position.Magnitude < 160 then
+		self.puff = 0.9
+		Fx.fling(self.box, {
+			n = 1,
+			at = frame * left * (CUT + DIR * -9.7 + v3(-0.2, 4.2, 0)),
+			dir = v3(0.2, 1, 0),
+			speed = { 1.4, 2 },
+			cone = 0.1,
+			size = { 0.5, 0.8 },
+			color = { c(236, 228, 232), c(214, 206, 218) },
+			life = { 1.6, 2.4 },
+			grow = 2.2,
+			drag = 0.4,
+			spin = 0.6,
+		})
+	end
+	if self.light then
+		self.light.Brightness = 1.3 + math.noise(os.clock() * 3, 2) * 0.4
+	end
+end
+function Tree.thud(self: any, frame: CFrame)
+	self.kit.sound("trouble_tree_roll", (frame * cf(CUT)).Position)
+	for _, x in { -14, 16 } do
+		Fx.fling(self.box, {
+			n = 12,
+			at = frame * v3(x, GROUND + 0.6, -42),
+			spread = v3(6, 0.6, 14),
+			speed = { 4, 11 },
+			cone = 0.6,
+			size = { 0.9, 1.9 },
+			color = { c(222, 200, 176), c(198, 176, 160) },
+			life = { 0.6, 1.1 },
+			drag = 2.4,
+			grow = 1.5,
+		})
+	end
+	Fx.fling(self.box, {
+		n = 34,
+		at = frame * v3(16, 5, -46),
+		spread = v3(14, 7, 14),
+		speed = { 2, 9 },
+		cone = 1,
+		size = { 0.6, 1.1 },
+		color = LEAF,
+		life = { 1.6, 3 },
+		fall = 7,
+		drag = 1.4,
+		floor = GROUND,
+		bounce = 0,
+		shape = "leaf",
+		spin = 5,
+	})
+end
+function Tree.destroy(self: any)
+	self.gone = true
+end
+
+return Tree
