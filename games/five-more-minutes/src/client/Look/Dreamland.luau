@@ -95,8 +95,8 @@ local function templates()
 			local high = 1 - (k / DEEP) ^ 2.8 * 0.9
 			-- slack at the sides, a soft dip along the back, folds that run to where it lies on the ground
 			local side = math.abs(math.cos(a))
-			local fall = 1 + 0.05 * math.sin(w * 40) * side ^ 2 + 0.03 * math.sin(i * 0.9 + k * 0.7)
-			local skirt = 1 + 0.16 * side ^ 6
+			local fall = 1 + 0.022 * math.sin(w * 40) * side ^ 2 + 0.03 * math.sin(i * 0.9 + k * 0.7)
+			local skirt = 1 + 0.13 * side ^ 3
 			local z = -4.8 + k * 0.82 + (1 - side) * 0.35 * math.max(0, 1 - k / 4)
 			return V(
 				math.cos(a) * r0 * skirt * fall,
@@ -133,7 +133,7 @@ local function templates()
 			back[i + 1] = at(i, 1, 5.62)
 		end
 		local from = #f.p
-		f:tube(hem, 0.46, 9, Color3.fromRGB(255, 240, 214))
+		f:tube(Mesh.curve(hem, 2), 0.42, 9, Color3.fromRGB(255, 240, 214))
 		Make.cord(f, from, 9)
 		from = #f.p
 		Make.dashes(f, back, Color3.fromRGB(255, 226, 170), 0.1, 0.7, 0.45)
