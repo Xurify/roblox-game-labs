@@ -21,7 +21,8 @@ for i, r in enumerate(rows):
     o[2] = max(o[2], acc[i])
     o[3] = max(o[3], r[4])
     near = median(acc[max(0, i - 3):i + 4])
-    if acc[i] > 260 and acc[i] > 6 * near + 60:
+    whole = all(rows[j][0] - rows[j - 1][0] < 0.4 for j in range(max(1, i - 1), i + 1))  # lines the log has lost are no jump
+    if whole and acc[i] > 260 and acc[i] > 6 * near + 60:
         o[4] += 1
         print("  look at", r[6], "t=%.2f" % r[0], "speed %.0f -> %.0f" % (v[i - 1], v[i]))
 for k, o in out.items():

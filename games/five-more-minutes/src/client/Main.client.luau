@@ -569,10 +569,22 @@ hear.profile = function(d)
 	showHome()
 end
 
+-- sewing the room takes a while; whatever is said meanwhile (a friend falls asleep) waits, or the title would come up in the dream
+local greeted = false
+local early: { { topic: string, data: any } } = {}
 say.OnClientEvent:Connect(function(topic: string, data: any)
 	local fn = hear[topic]
-	if fn then
+	if topic == "hello" then
 		fn(data)
+		greeted = true
+		for _, e in early do
+			hear[e.topic](e.data)
+		end
+		table.clear(early)
+	elseif fn and greeted then
+		fn(data)
+	elseif fn then
+		table.insert(early, { topic = topic, data = data })
 	end
 end)
 
