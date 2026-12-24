@@ -413,20 +413,19 @@ function House.new(parent: Instance): House
 				local y = 1 - math.abs(i / 12 - 0.5) * 2
 				down[i + 1] = rgb(255, 255, 255):Lerp(rgb(70, 60, 66), (1 - y) ^ 1.4)
 			end
-			for i = 0, 5 do
-				local a = i / 6 * 2 * pi
-				local o = v3(cos(a), 0, sin(a)) * 0.2
-				local lean = v3(cos(a + 0.6), 0, sin(a + 0.6)) * 0.34
+			for i = 0, 3 do -- loops of yarn, open in the middle
+				local at = ang(0, i * 0.8 + 0.2, 0) * cf(0, 0, (i % 2 - 0.5) * 0.3) * ang((i - 1.5) * 0.2, 0, 0)
+				local tall = 0.8 + (i * 5 % 4) * 0.08
 				p("paint"):tube(
 					Make.Mesh.curve({
-						o,
-						o * 1.5 + lean * 0.5 + v3(0, 0.6, 0),
-						o + lean + v3(0, 1, 0),
-						o * 0.4 + lean * 1.3 + v3(0, 0.56, 0),
-						o * 0.2,
+						at * v3(-0.2, 0, 0),
+						at * v3(-0.42, tall * 0.6, 0.05),
+						at * v3(0, tall, 0),
+						at * v3(0.42, tall * 0.56, -0.05),
+						at * v3(0.2, 0, 0),
 					}, 3),
-					0.12,
-					5,
+					0.095,
+					6,
 					down
 				)
 			end

@@ -48,6 +48,11 @@ local function rig(parent: Instance, name: string)
 		go = function()
 			workspace:BulkMoveTo(parts, out, Enum.BulkMoveMode.FireCFrameChanged)
 		end,
+		fade = function(x: number)
+			for _, p in parts do
+				p.LocalTransparencyModifier = x
+			end
+		end,
 	}
 end
 
@@ -504,6 +509,7 @@ function Toys.cat(parent: Instance)
 	local phase, time, run, blink, open, up, hunt = 0, 0, 0, 3, 0, 0, 0
 	local feet = { v3(), v3(), v3(), v3() }
 	local fresh = true
+	local faded = 0
 
 	-- upper and lower leg between a joint and a foot. bend: which way the knee goes
 	local function leg(i: number, root: CFrame, joint: Vector3, foot: Vector3, bend: number)
@@ -695,6 +701,23 @@ function Toys.cat(parent: Instance)
 		end
 		fresh = false
 		r.go()
+
+		-- when she stands right in front of the lens you look through her
+		local eye = workspace.CurrentCamera.CFrame
+		local near = 99
+		for _, q in { c, h, (c + h) / 2, hp } do
+			local d = root * q - eye.Position
+			local along = math.clamp(d:Dot(eye.LookVector), 0, 4.5)
+			near = math.min(near, (d - eye.LookVector * along).Magnitude)
+		end
+		local clear = math.clamp((4.4 - near) / 1.2, 0, 1) * 0.82
+		if math.abs(clear - faded) > 0.03 or (clear == 0 and faded ~= 0) then
+			faded += (clear - faded) * math.min(1, dt * 14)
+			if clear == 0 and faded < 0.02 then
+				faded = 0
+			end
+			r.fade(faded)
+		end
 	end
 	return { model = r.model, head = head, bell = head, step = step }
 end
