@@ -4040,7 +4040,12 @@ function Trip.step(self: Trip, dt: number): { Event }
 			drying(self, dt)
 			courage(self, dt)
 			-- Hull leaks (Trip 3 river, Trip 6+ boat, Trip 11+ under water), throttled by Job Director
-			if self.mode ~= "wheels" and self.phase == "road" and not self.danger and not self.waving then
+			if
+				(self.mode == "boat" or self.mode == "dive")
+				and self.phase == "road"
+				and not self.danger
+				and not self.waving
+			then
 				local openNow, peopleNow = Trip.openJobs(self), Trip.active(self)
 				local maxLeaks = if peopleNow >= 3 then 2 else 1
 				local leakCeil = peopleNow + 1

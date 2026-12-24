@@ -36,6 +36,9 @@ local NEW: { [number]: { id: string, from: number } } = {
 Plan.DEEP = 11
 Plan.ALL_DEEP = 13 -- from this trip on only the storm is met on top of the water
 local DEEP_DANGERS = { "lanternfish", "fire" }
+function Plan.deep(trip: number): boolean
+	return trip >= Plan.DEEP and not SkyWay.covers(trip) -- up there the bus is dry again
+end
 
 -- Seconds of a road at full speed, by what happens on it
 local SECONDS: { [string]: number } =
@@ -84,7 +87,7 @@ end
 -- the dangers of a trip: the one that is new, then those that were not there last time
 local function dangers(trip: number, seed: number, road: string): { string }
 	local list = {}
-	if trip >= Plan.DEEP then
+	if Plan.deep(trip) then
 		local first = if trip % 2 == 1 then 1 else 2
 		return if road == "pay" then { DEEP_DANGERS[first], DEEP_DANGERS[3 - first] } else { DEEP_DANGERS[first] }
 	end
@@ -174,7 +177,7 @@ function Plan.make(o: Order): (any, any)
 	local road = o.road or "easy"
 	local more = (trip - 1) // 5
 	local seats = if o.parts.seats then 18 else 12
-	local deep = trip >= Plan.DEEP
+	local deep = Plan.deep(trip)
 	local boatTrip = trip >= 6 and not deep
 	local river = trip % 5 == 3 and trip < 6 -- the bridge is gone (dry town)
 	local big = trip % 5 == 0 -- the big storm of a stage
