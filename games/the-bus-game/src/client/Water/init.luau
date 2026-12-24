@@ -26,8 +26,8 @@ local clamp, sin = math.clamp, math.sin
 local DOWN = -40 -- where it waits while everything is dry
 local TILE = 128 -- the waves repeat after so many studs
 local NEAR = 512
-local DEEP, STORM = c(58, 92, 112), c(44, 62, 66)
-local LACE = 96
+local DEEP, STORM = c(30, 62, 80), c(28, 46, 50)
+local LACE = 74
 
 export type Water = any
 
@@ -79,7 +79,7 @@ function Water.new(kit: any, bus: any, road: any): any
 			local h = height(x, z)
 			return h * edge + 0.04, Color3.new(1, 1, 1)
 		end)
-		local near = b:build({ smooth = 180, uv = TILE / 2, name = "Near" })
+		local near = b:build({ smooth = 180, uv = TILE / 4, name = "Near" })
 		if near then
 			near.CastShadow = false
 			near.Color = DEEP
@@ -87,7 +87,7 @@ function Water.new(kit: any, bus: any, road: any): any
 			near.Parent = folder
 			self.near = near
 			self.nearOffset = near:GetAttribute("Offset") :: Vector3
-			local slopes, wet = Pictures.slopes(1.1), Pictures.plain(0.16)
+			local slopes, wet = Pictures.slopes(1.5), Pictures.plain(0.12)
 			local ok = pcall(function()
 				local s = Instance.new("SurfaceAppearance") :: any
 				s.NormalMapContent = slopes
@@ -108,7 +108,7 @@ function Water.new(kit: any, bus: any, road: any): any
 			c(214, 230, 238)
 		)
 		if self.lace then
-			self.lace.Transparency, self.lace2.Transparency = 0.45, 0.72
+			self.lace.Transparency, self.lace2.Transparency = 0.6, 0.82
 		end
 		self.foam = Foam.new(folder, bus, (self.lace and (self.lace :: any).ColorMapContent))
 	end)

@@ -950,6 +950,33 @@ local function facing(s: Skin.Skin, a: number, v: number): CFrame
 	return CFrame.lookAt(p, p + v3(out.X, 0, out.Z))
 end
 
+-- A pane of pressed glass that is lit from behind: bright in the middle, honey at the rim, with ribs like an old headlamp.
+-- r: its radius, deep: how far it bulges. Its light looks along +Y
+function Shell.lens(r: number, deep: number, hot: Color3, rim: Color3): Mesh.Builder
+	local b = Mesh.new()
+	local sides, rings = 48, { 0, 0.22, 0.45, 0.66, 0.82, 0.93, 1 }
+	local ids: { { number } } = {}
+	for k, q in rings do
+		ids[k] = {}
+		for i = 0, sides - 1 do
+			local a = i / sides * 2 * pi
+			local rib = if i % 4 < 2 then 1 else 1 - 0.26 * math.clamp((q - 0.2) / 0.5, 0, 1)
+			local col = hot:Lerp(rim, q ^ 2.2)
+			ids[k][i] = b:vert(
+				v3(cos(a) * r * q, deep * (1 - q * q) + (if i % 4 < 2 then 0.03 * r * q else 0), sin(a) * r * q),
+				Color3.new(col.R * rib, col.G * rib, col.B * rib)
+			)
+		end
+	end
+	for k = 1, #rings - 1 do
+		for i = 0, sides - 1 do
+			local j = (i + 1) % sides
+			Carve.face(b, ids[k][i], ids[k][j], ids[k + 1][j], ids[k + 1][i], Vector3.yAxis)
+		end
+	end
+	return b
+end
+
 local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Moving })
 	local b = Mesh.new()
 	local lenses: { BasePart }, eyes: { CFrame }, lids: { Moving } = {}, {}, {}
@@ -1007,11 +1034,10 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 			v2(1.32, 0.3),
 			v2(1.26, 0.12),
 		}, 30, turn, C.brass)
-		local lens = Mesh.new()
-		lens:lathe({ v2(1.34, 0), v2(1.12, 0.26), v2(0.66, 0.42), v2(0, 0.48) }, 26, nil, WHITE)
+		local lens = Shell.lens(1.36, 0.5, WHITE, Color3.fromRGB(196, 118, 44))
 		local part = Carve.set(lens, model, turn * cf(0, 0.2, 0), { smooth = 60, name = "Lens", material = Mat.Neon })
 		if part then
-			part.Color = Color3.fromRGB(196, 168, 126)
+			part.Color = Color3.fromRGB(196, 170, 128)
 			part.CastShadow = false
 			table.insert(lenses, part)
 		end
@@ -1174,15 +1200,15 @@ local function lamps(s: Skin.Skin, model: Model): { BasePart }
 				CFrame.lookAt(p, p + v3(out.X, 0, out.Z)) * ang(-pi / 2, 0, 0),
 				C.brass
 			)
-			table.insert(
-				tail,
-				ball(
-					"Tail",
-					p + out * 0.02,
-					if i == 1 then 1.1 else 0.75,
-					if i == 1 then Color3.fromRGB(150, 50, 44) else C.burn
-				)
-			)
+			local turn = CFrame.lookAt(p, p + v3(out.X, 0, out.Z)) * ang(-pi / 2, 0, 0)
+			local pane = Shell.lens(size, 0.24, WHITE, Color3.fromRGB(if i == 1 then 120 else 190, 70, 40))
+			local light =
+				Carve.set(pane, model, turn * cf(0, 0.12, 0), { smooth = 60, name = "Tail", material = Mat.Neon })
+			if light then
+				light.Color = if i == 1 then Color3.fromRGB(150, 46, 38) else Color3.fromRGB(150, 116, 66)
+				light.CastShadow = false
+				table.insert(tail, light)
+			end
 		end
 	end
 	-- five small ones along the forehead

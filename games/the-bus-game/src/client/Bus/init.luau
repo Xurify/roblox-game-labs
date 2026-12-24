@@ -77,6 +77,10 @@ export type Bus = typeof(setmetatable(
 		pops: number, -- how many beads have swelled so far: Water listens to it
 		folded: number, -- the wheels
 		wide: number, -- the wide door
+		bolts: { [string]: number }, -- what is being bolted on right now: 0 to 1, then 1 to 2 while it settles
+		sparks: ParticleEmitter,
+		sigh: { ParticleEmitter },
+		doorSpeed: number,
 		hatchNow: number,
 		hatchWant: number,
 		lids: { number }, -- now, one for each eye. 0 open, 1 shut
@@ -164,6 +168,21 @@ local function headlights(model: Model, eyes: { CFrame }): { Head }
 	return out
 end
 
+local function puff(model: Model, at: CFrame, name: string): ParticleEmitter
+	local p = Carve.part(model, Vector3.one * 0.6, at, Color3.new(1, 1, 1))
+	p.Transparency = 1
+	p.CastShadow = false
+	p.Name = name
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(246, 242, 236))
+	e.LightInfluence = 0.8
+	e.Rotation = NumberRange.new(0, 360)
+	e.Rate = 0
+	e.Parent = p
+	return e
+end
+
 function Bus.new(parent: Instance): Bus
 	local model = Instance.new("Model")
 	model.Name = "Bus"
@@ -197,6 +216,27 @@ function Bus.new(parent: Instance): Bus
 		doorLight.Angle, doorLight.Range, doorLight.Brightness = 80, 26, 0
 		doorLight.Color = Color3.fromRGB(255, 196, 120)
 		doorLight.Parent = p
+	end
+	-- brass dust when something is bolted on, and the sigh of the door
+	local sparks = puff(model, CFrame.identity, "Sparks")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 214, 130))
+	sparks.LightEmission, sparks.LightInfluence = 0.8, 0
+	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) })
+	sparks.Speed = NumberRange.new(6, 14)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Acceleration = v3(0, -22, 0)
+	sparks.Lifetime = NumberRange.new(0.5, 0.9)
+	local sigh = {}
+	for i, z in { -18.4, -13.6 } do
+		local e = puff(model, cf(9.4, -0.6, z) * ang(0, 0, -0.9), "Sigh" .. i)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 2.6) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		e.Speed = NumberRange.new(5, 9)
+		e.Drag = 3
+		e.SpreadAngle = Vector2.new(16, 16)
+		e.Lifetime = NumberRange.new(0.5, 0.9)
+		sigh[i] = e
 	end
 	-- warm light falls out of the windows onto the road
 	local sides: { SurfaceLight } = {}
@@ -278,6 +318,10 @@ function Bus.new(parent: Instance): Bus
 		pops = 0,
 		folded = 0,
 		wide = 0,
+		bolts = {},
+		sparks = sparks,
+		sigh = sigh,
+		doorSpeed = 0,
 		hatchNow = 0,
 		hatchWant = 0,
 		lids = { 0, 0 },
@@ -350,7 +394,7 @@ function Bus.setHeadlights(self: Bus, k: number)
 		end
 	end
 	for _, l in self.shell.lenses do
-		l.Color = Color3.fromRGB(70, 72, 92):Lerp(Color3.fromRGB(255, 226, 160), k)
+		l.Color = Color3.fromRGB(70, 72, 92):Lerp(Color3.fromRGB(202, 176, 132), k)
 	end
 end
 function Bus.setLantern(self: Bus, here: boolean)
@@ -486,7 +530,12 @@ end
 function Bus.part(self: Bus, id: string, k: number)
 	local part = self.parts[id]
 	if part then
-		if part.k ~= k then
+		if k >= 1 and part.k < 1 and self.time > 12 then
+			-- somebody has just bolted it on: that is worth looking at
+			if not self.bolts[id] then
+				self.bolts[id] = math.max(part.k, 0.02)
+			end
+		elseif part.k ~= k and not self.bolts[id] then
 			part:set(k)
 		end
 	elseif id == "door" then
@@ -518,7 +567,11 @@ local function wheelsLook(self: Bus)
 			local hinge = cf(7.5 * out, -0.15, p.Z)
 			at = hinge * ang(0, 0, -out * f * math.pi / 2) * hinge:Inverse() * w.home
 		end
-		w.part.CFrame = at * ang(-self.roll * out, 0, 0) * cf(w.part:GetAttribute("Offset") :: Vector3)
+		-- each wheel finds its own stones
+		local hop = if f < 0.02
+			then math.noise(self.roll * 0.7, p.Z, out * 3) * 0.3 * math.clamp(self.speed / 46, 0, 1)
+			else 0
+		w.part.CFrame = cf(0, hop, 0) * at * ang(-self.roll * out, 0, 0) * cf(w.part:GetAttribute("Offset") :: Vector3)
 	end
 end
 function Bus.mode(self: Bus, water: string, k: number): number
@@ -562,11 +615,36 @@ function Bus.step(self: Bus, dt: number)
 	if changed then
 		shine(self)
 	end
-	-- the door folds: the first leaf swings out of the way, the second lies against it
-	if self.door ~= self.doorWant then
+	-- the door folds: the first leaf swings out of the way, the second lies against it. It sighs, and it is not quite tight
+	if self.door ~= self.doorWant or self.doorSpeed ~= 0 then
+		if self.door == 0 and self.doorSpeed == 0 then
+			for _, e in self.sigh do
+				e:Emit(9)
+			end
+		end
 		local gap = self.doorWant - self.door
-		self.door = if math.abs(gap) < 0.004 then self.doorWant else self.door + gap * (1 - math.exp(-dt * 6))
+		self.doorSpeed += (gap * 60 - self.doorSpeed * 10.5) * dt
+		self.door += self.doorSpeed * dt
+		if self.door < 0 then -- it falls shut
+			self.door, self.doorSpeed = 0, if math.abs(self.doorSpeed) > 0.6 then -self.doorSpeed * 0.25 else 0
+		end
+		if math.abs(self.doorWant - self.door) < 0.004 and math.abs(self.doorSpeed) < 0.04 then
+			self.door, self.doorSpeed = self.doorWant, 0
+		end
 		doorLook(self)
+	end
+	for id, k in self.bolts do
+		local part = self.parts[id]
+		local now = k + dt * (if k < 1 then 0.9 else 3.4)
+		if k < 1 and now >= 1 then
+			for _, p in part.pieces do
+				(self.sparks.Parent :: BasePart).CFrame = p.part.CFrame
+				self.sparks:Emit(22)
+			end
+			inside:hop(0.7)
+		end
+		part:set(math.min(now, 1), if now > 1 then math.max(0, 2 - now) else 0)
+		self.bolts[id] = if now < 2 then now else nil
 	end
 	if self.hatchNow ~= self.hatchWant then
 		local gap = self.hatchWant - self.hatchNow
@@ -642,8 +720,8 @@ function Bus.step(self: Bus, dt: number)
 			for _, b in h.beams do
 				b.LocalTransparencyModifier = 1 - self.head * (1 - into)
 			end
-			h.halo.Size = UDim2.fromScale(3 + into * 6, 3 + into * 6)
-			h.shine.ImageTransparency = 1 - self.head * (0.25 + into * 0.6)
+			h.halo.Size = UDim2.fromScale(4 + into * 4, 4 + into * 4)
+			h.shine.ImageTransparency = 1 - self.head * (0.14 + into * 0.22)
 		end
 	end
 end

@@ -11,7 +11,7 @@ local Foam = {}
 Foam.__index = Foam
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
-local clamp, sin, noise = math.clamp, math.sin, math.noise
+local clamp, sin = math.clamp, math.sin
 local WHITE = c(246, 250, 250)
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 
@@ -73,42 +73,26 @@ function Foam.new(parent: Instance, bus: any, lace: Content?): any
 		return v3(0, 0, 0)
 	end
 	if s then
-		-- two collars of foam that breathe against each other
+		-- foam like cotton wool: two rings of lumps that breathe against each other
+		local n = 74
 		for k = 1, 2 do
 			local b = Mesh.new()
-			local n = 150
-			local ids: { { number } } = {}
-			for i = 0, n do
-				local j = i % n
-				local a = s.total * j / n
-				local w = noise(j * 0.31, k * 4) * 1.1 + math.abs(noise(j * 0.9, k * 9)) * 1.5
-				local inner = hull(a, 1.2)
-				local mid = hull(a, 2.5 + w * 0.5)
-				local outer = hull(a, 3.1 + k * 0.5 + w)
-				ids[i] = {
-					b:vert(inner, WHITE),
-					b:vert(mid + v3(0, 0.3 + w * 0.12, 0), WHITE),
-					b:vert(outer - v3(0, 0.06, 0), c(206, 226, 232)),
-				}
-			end
+			local rng = Random.new(k * 7)
 			for i = 0, n - 1 do
-				for q = 1, 2 do
-					Carve.face(b, ids[i][q], ids[i][q + 1], ids[i + 1][q + 1], ids[i + 1][q], Vector3.yAxis)
-				end
+				local a = s.total * (i + (k - 1) * 0.5) / n
+				local size = rng:NextNumber(0.9, 1.7) + (if i % 5 == 0 then 0.5 else 0)
+				local p = hull(a, 2.55 + rng:NextNumber(0, 0.9) + (k - 1) * 0.55)
+				b:blob(v3(size * 1.25, size * 0.62, size * 1.25), 1, cf(p) * ang(0, rng:NextNumber(0, 6), 0), WHITE)
 			end
-			local p = b:build({ smooth = 50, name = "Collar" })
+			b:shade({ low = 0.8, high = 1.04, under = 0.2, grain = 0.02, tint = c(120, 160, 180) })
+			local p = b:build({ smooth = 180, name = "Collar" })
 			if p then
 				p.CastShadow = false
-				p.Transparency = if k == 1 then 0.12 else 0.5
 				p.Parent = folder
 				table.insert(self.collars, { part = p, size = p.Size, offset = p:GetAttribute("Offset") })
 			end
 		end
-		-- the wave the nose pushes: from the middle of the front round both corners
-		local b = Mesh.new()
-		local n = 60
-		local rows: { { number } } = {}
-		-- find the front: the outline point with the smallest z
+		-- the wave the nose pushes: lumps that pile up in the middle and roll off to both sides
 		local best, front = 0, 1e9
 		for i = 0, 400 do
 			local p = hull(s.total * i / 400, 0)
@@ -116,31 +100,31 @@ function Foam.new(parent: Instance, bus: any, lace: Content?): any
 				front, best = p.Z, s.total * i / 400
 			end
 		end
-		for i = 0, n do
-			local t = i / n * 2 - 1
-			local a = (best + t * s.total * 0.17) % s.total
-			local k = 1 - math.abs(t) ^ 1.6
-			local h = (1.5 + noise(i * 0.4, 2) * 0.7) * k
-			local lip = 1.4 + k * 1.3 + noise(i * 0.7, 6) * 0.5
-			rows[i] = {
-				b:vert(hull(a, 1.6) + v3(0, h * 0.25, 0), c(196, 220, 228)),
-				b:vert(hull(a, 1.9 + lip * 0.35) + v3(0, h, 0), WHITE),
-				b:vert(hull(a, 2.2 + lip) + v3(0, h * 0.86, 0), WHITE),
-				b:vert(hull(a, 2.5 + lip * 1.35) + v3(0, h * 0.4, 0), c(226, 240, 244)),
-				b:vert(hull(a, 2.9 + lip * 1.9) - v3(0, 0.1, 0), c(150, 188, 200)),
-			}
-		end
-		for i = 0, n - 1 do
-			for q = 1, 4 do
-				Carve.face(b, rows[i][q], rows[i][q + 1], rows[i + 1][q + 1], rows[i + 1][q], v3(0, 1, -0.2))
+		for k = 1, 2 do
+			local b = Mesh.new()
+			local rng = Random.new(k * 13)
+			for i = 0, 46 do
+				local t = i / 46 * 2 - 1 + rng:NextNumber(-0.02, 0.02)
+				local a = (best + t * s.total * 0.155) % s.total
+				local h = (1 - math.abs(t) ^ 1.7) * 1.25 + 0.35
+				for row = 0, 2 do
+					local size = (rng:NextNumber(1, 1.5) - row * 0.2) * (0.6 + h * 0.5)
+					local p = hull(a, 2.3 + row * 0.85 + rng:NextNumber(-0.2, 0.4))
+					b:blob(
+						v3(size * 1.2, size * 0.85, size * 1.2),
+						1,
+						cf(p + v3(0, h * (0.62 - row * 0.3), 0)) * ang(0, rng:NextNumber(0, 6), 0),
+						WHITE
+					)
+				end
 			end
-		end
-		local p = b:build({ smooth = 70, name = "Bow" })
-		if p then
-			p.CastShadow = false
-			p.Transparency = 0.06
-			p.Parent = folder
-			self.bow = { part = p, size = p.Size, offset = p:GetAttribute("Offset") }
+			b:shade({ low = 0.74, high = 1.04, under = 0.2, grain = 0.02, tint = c(110, 156, 178) })
+			local p = b:build({ smooth = 180, name = "Bow" })
+			if p then
+				p.CastShadow = false
+				p.Parent = folder
+				table.insert(self.bows, { part = p, size = p.Size, offset = p:GetAttribute("Offset") })
+			end
 		end
 	end
 	-- the wake: a churned lane behind, and two arms that open
@@ -220,17 +204,18 @@ function Foam.step(
 	local hull = clamp((swims - 0.35) / 0.4, 0, 1)
 	for i, q in self.collars do
 		local breath = 1 + sin(t * (1.1 + i * 0.3) + i * 2) * 0.012
-		q.part.Size = q.size * v3(breath, 1 + go * 0.8, breath)
-		q.part.CFrame = cf(0, y + 0.16 + q.offset.Y * (1 + go * 0.8), 0) * cf(q.offset * v3(breath, 0, breath))
-		q.part.Transparency = 1 - hull * (if i == 1 then 0.88 else 0.5)
+		local high = math.max(0.05, hull * (1 + sin(t * 2.2 + i * 3) * 0.14 + go * 0.3))
+		q.part.Size = q.size * v3(breath, high, breath)
+		q.part.CFrame = cf(0, y + 0.12, 0) * cf(q.offset * v3(breath, high, breath))
+		q.part.Transparency = if hull > 0.03 then 0.04 else 1
 	end
-	local bow = self.bow
-	if bow then
+	for i, bow in self.bows do
 		local k = hull * clamp(go, 0, 1)
-		local h = math.max(0.05, k * (1 + sin(t * 5.3) * 0.08 + sin(t * 3.1) * 0.07) + wild * 0.5)
-		bow.part.Size = bow.size * v3(1, h, 1)
-		bow.part.CFrame = cf(0, y + 0.1, 0) * cf(bow.offset * v3(1, h, 1))
-		bow.part.Transparency = if k > 0.05 then 0.06 else 1
+		local h = math.max(0.05, k * (1 + sin(t * 5.3 + i * 2.6) * 0.16 + sin(t * 3.1 + i) * 0.1) + wild * 0.5)
+		local wide = 1 + sin(t * 4.1 + i * 3.1) * 0.01
+		bow.part.Size = bow.size * v3(wide, h, wide)
+		bow.part.CFrame = cf(0, y, 0) * cf(bow.offset * v3(wide, h, wide))
+		bow.part.Transparency = if k > 0.05 then 0.04 else 1
 	end
 	for i, w in self.wakes do
 		w.Enabled = (hull > 0.05 or ford > 0.3) and go > 0.05

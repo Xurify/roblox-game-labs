@@ -51,7 +51,7 @@ function Pictures.lace(): Content?
 		local c, d = large(wx, y)
 		local w = where(x, y)
 		local thread = max(1 - soft(0.02, 0.16, b - a), (1 - soft(0.02, 0.11, d - c)) * 0.9)
-		local patch = 1 - soft(0.32, 0.74, w)
+		local patch = 1 - soft(0.18, 0.52, w)
 		return 1, 1, 1, thread * patch
 	end)
 end
@@ -105,6 +105,21 @@ end
 function Pictures.plain(k: number): Content?
 	return Paint.image(16, 16, function()
 		return k, k, k, 1
+	end)
+end
+
+-- something very large, seen from above through the water. Its head is at the left
+function Pictures.giant(): Content?
+	return Paint.image(256, 128, function(px: number, py: number)
+		local x, y = px / 256, abs(py / 64 - 1)
+		local body = 0.44 * max(sin(PI * min(x / 0.86, 1) ^ 0.62), 0) ^ 0.7
+		local d = body - y
+		-- two fins, and a tail like a heart
+		local fin = x - 0.3 - (y - 0.3) * 0.34
+		d = max(d, 0.075 - abs(fin - 0.02) - max(0, y - 0.72) * 0.6)
+		local fluke = x - 0.9 - (y - 0.08) * 0.13
+		d = max(d, (0.05 - abs(fluke)) * 1.3 - max(0, y - 0.42) * 0.5)
+		return 1, 1, 1, soft(-0.05, 0.13, d) * 0.9
 	end)
 end
 

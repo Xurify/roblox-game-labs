@@ -16,6 +16,7 @@ local Green = require(script.Parent.Hill.Green)
 local Far = require(script.Parent.Hill.Far)
 local Shore = require(script.Shore)
 local Things = require(script.Things)
+local Pictures = require(script.Parent.Parent.Water.Pictures)
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
@@ -29,6 +30,7 @@ local BRIDGE = -74 -- so far to the left
 local SUN = v3(0.34, 0.5, -0.8).Unit
 
 local kit: { [string]: MeshPart } = {}
+local giant: Content? = nil
 local function finish(name: string, b: Carve.Builder?, o: Mesh.BuildOptions?, behind: number?): MeshPart?
 	if not b then
 		return nil
@@ -190,7 +192,7 @@ land = {
 				finish("span" .. i, Things.span(i, false), { smooth = 20 }, 300)
 				finish("stub" .. i, Things.span(i + 4, true), { smooth = 20 }, 300)
 				local b, g = Things.post(i)
-				finish("post" .. i, b)
+				finish("post" .. i, b, { smooth = 50 })
 				finish("post" .. i .. "Lit", g, NEON)
 				local r, l = Things.roof(i, ({ c(196, 104, 84), c(112, 130, 158) })[i])
 				finish("roof" .. i, r, nil, 220)
@@ -216,6 +218,36 @@ land = {
 				Carve.dress(finish("bush" .. i, Green.bush(i + 4, LEAVES[(i + 1) % 3 + 1]), LEAF), leaf)
 			end)
 		end
+		job(function()
+			local b, g = Things.barrier()
+			finish("barrier", b)
+			finish("barrierLit", g, { material = Enum.Material.Neon, color = c(170, 60, 44) })
+			finish("tuft1", Green.tuft(3, { c(250, 244, 226), c(250, 206, 110) }), { smooth = 0 })
+			finish("tuft2", Green.tuft(6, { c(172, 144, 204), c(236, 226, 244) }), { smooth = 0 })
+			finish("tuft3", Green.tuft(9, { c(226, 116, 90), c(250, 214, 150) }), { smooth = 0 })
+		end)
+		local cloth = Weave.cloth()
+		for i, o in
+			{
+				{ rx = 92, rz = 88, h = 52, seed = 13, homes = 10, trees = 18 },
+				{ rx = 84, rz = 78, h = 38, seed = 25, homes = 8, trees = 20 },
+				{ rx = 70, rz = 84, h = 46, seed = 38, homes = 11, trees = 16 },
+			} :: { Green.Knoll }
+		do
+			job(function()
+				local b, g = Green.knoll(o)
+				Carve.dress(finish("knoll" .. i, b, { smooth = 50, material = MATT, uv = 20 }, 420), cloth)
+				finish("knoll" .. i .. "Lit", g, NEON, 420)
+			end)
+		end
+		job(function()
+			local b, g, d, h = Far.bell()
+			finish("bellHill", h)
+			finish("bell", b)
+			finish("bellLit", g, NEON)
+			finish("bellDusk", d, NEON)
+		end)
+		giant = Pictures.giant()
 		for i = 0, Far.SECTORS - 1 do
 			job(function()
 				finish(
@@ -307,6 +339,39 @@ land = {
 						nil,
 						{ ground = true, lamp = v3(2.9, 11, 0), lampColor = c(255, 196, 120) }
 					)
+				end
+			end,
+		},
+		{
+			-- the hills of the town are islands now, every window lit
+			every = 236,
+			far = true,
+			ahead = 1300,
+			behind = 420,
+			slot = function(t: Types.Context)
+				local o: Types.Options = { ground = true }
+				local rng = t.rng
+				for _, s in { -1, 1 } do
+					local n = (t.i + (if s > 0 then 1 else 0)) % 3 + 1
+					local x = s * (if s > 0 then rng:NextNumber(250, 330) else rng:NextNumber(330, 420))
+					local at = cf(x, WATER - 8, rng:NextNumber(-40, 40)) * ang(0, if s > 0 then 0 else pi, 0)
+					local size = rng:NextNumber(0.85, 1.25)
+					t.put(kit["knoll" .. n], at, size, c(226, 230, 244), o)
+					t.put(kit["knoll" .. n .. "Lit"], at, size, nil, o)
+				end
+			end,
+		},
+		{
+			-- where the old road went on to the bridge
+			every = 300,
+			ahead = 500,
+			behind = 60,
+			slot = function(t: Types.Context)
+				if t.i == 1 then
+					local L = lengthOf(t)
+					local at = cf(-26, Shore.ground(-26, t.s, L), 0) * ang(0, 0.5, 0)
+					t.put(kit.barrier, at)
+					t.put(kit.barrierLit, at)
 				end
 			end,
 		},
@@ -435,6 +500,14 @@ land = {
 							)
 						elseif over >= 1.4 then
 							if j == 1 then
+								for q = 1, 3 do
+									local a, along = s * rng:NextNumber(16.6, 30), rng:NextNumber(-12, 12)
+									t.put(
+										kit["tuft" .. (t.i // 3 + q // 3) % 3 + 1],
+										cf(a, Shore.ground(a, t.s - along, L), along) * ang(0, rng:NextNumber(0, 6), 0),
+										rng:NextNumber(0.8, 1.2)
+									)
+								end
 								if rng:NextNumber() < 0.55 then
 									t.put(
 										kit["bush" .. rng:NextInteger(1, 3)],
@@ -471,6 +544,16 @@ land = {
 				table.insert(rings, p)
 			end
 		end
+		local tower: { MeshPart } = {}
+		for _, name in { "bellHill", "bell", "bellLit", "bellDusk" } do
+			local t = kit[name]
+			if t then
+				local p = t:Clone()
+				p.CastShadow = false
+				p.Parent = folder
+				table.insert(tower, p)
+			end
+		end
 		reset()
 		return {
 			folder = folder,
@@ -479,9 +562,39 @@ land = {
 				for _, p in rings do
 					p.CFrame = still * cf(p:GetAttribute("Offset") :: Vector3)
 				end
+				local at = still * cf(-250, -26, -840) * ang(0, 0.28, 0)
+				for _, p in tower do
+					p.CFrame = at * cf(p:GetAttribute("Offset") :: Vector3)
+				end
 			end,
 		}
 	end,
+	-- something swims under the bus for a while, and is longer than the bus. It does nothing. It only wanted to see
+	moment = {
+		at = 0.68,
+		before = 340,
+		after = 330,
+		build = function()
+			local model = Instance.new("Model")
+			model.Name = "Giant"
+			local p = Carve.part(model, v3(104, 0.05, 52), CFrame.identity, c(16, 34, 52))
+			p.Transparency = 1
+			p.CastShadow = false
+			local d = Carve.decal(p, Enum.NormalId.Top, giant, c(8, 22, 38))
+			return { model = model, part = p, decal = d }
+		end,
+		step = function(big: any, p: number, _: CFrame, time: number)
+			local k = Shore.ease(0, 0.16, p) * (1 - Shore.ease(0.84, 1, p)) * ride.swims
+			if big.decal then
+				big.decal.Transparency = 1 - k * 0.72
+			end
+			-- comes up from behind on the right, crosses under us, and goes ahead on the left
+			local z = 96 - 210 * Shore.ease(0, 1, p)
+			local x = 34 * math.cos(p * pi) + sin(time * 0.7) * 1.5
+			big.part.CFrame = cf(x, WATER - ride.height + ride.bob + 0.3, z)
+				* ang(0, pi / 2 * 3 + 0.35 * sin(p * pi) + sin(time * 1.3) * 0.06, 0)
+		end,
+	},
 	each = function(road: any, scene: any, d: number, dt: number)
 		local L = scene.path.pieces[1].length
 		if ride.scene ~= scene then

@@ -172,7 +172,7 @@ function Things.post(seed: number): (B, B)
 			v3(cos(a) * 0.52, h * 0.7, sin(a) * 0.52),
 			v3(cos(a) * 0.4, h, sin(a) * 0.4),
 		}, 0.5, 8, tone(WOOD, rng:NextNumber(0.8, 1)))
-		b:lathe({ v2(0.56, 0), v2(0.4, 0.24), v2(0, 0.3) }, 8, cf(cos(a) * 0.4, h, sin(a) * 0.4), PALE)
+		b:lathe({ v2(0.56, 0), v2(0.4, 0.24), v2(0, 0.3) }, 12, cf(cos(a) * 0.4, h, sin(a) * 0.4), PALE)
 	end
 	for i = 0, 3 do
 		b:lathe({ v2(1.06, -0.2), v2(1.26, 0), v2(1.06, 0.2) }, 12, cf(0, tall * 0.62 + i * 0.36, 0), c(210, 178, 128))
@@ -363,6 +363,33 @@ function Things.boat(): (B, B)
 	b:lathe({ v2(0.5, 0.8), v2(0.1, 1.2), v2(0, 1.24) }, 8, cf(0, 3.2, -4.2), IRON)
 	g:blob(v3(0.7, 0.9, 0.7), 2, cf(0, 3.6, -4.2), WHITE)
 	b:shade({ low = 0.8, high = 1.06, grain = 0.04 })
+	return b, g
+end
+
+-- the old road to the bridge is closed: two trestles with striped boards and a red lamp on each
+function Things.barrier(): (B, B)
+	local b, g = Mesh.new(), Mesh.new()
+	for i = -1, 1, 2 do
+		local at = cf(i * 4.4, 0, 0) * ang(0, i * 0.14, i * 0.02)
+		for _, x in { -3, 3 } do
+			for _, z in { -0.9, 0.9 } do
+				b:tube({ at * v3(x, -0.2, z), at * v3(x, 4.2, 0) }, 0.17, 7, WOOD)
+			end
+		end
+		for r = 0, 1 do
+			for k = 0, 7 do
+				b:box(
+					v3(1.02, 1, 0.34),
+					0.05,
+					at * cf(-3.6 + k * 1.03, 2 + r * 1.5, -0.35 + r * 0.16),
+					if k % 2 == r then c(206, 84, 70) else c(244, 234, 214)
+				)
+			end
+		end
+		b:lathe({ v2(0.4, 0), v2(0.44, 0.16), v2(0.3, 0.2) }, 12, at * cf(i * 2.6, 4.1, 0), IRON)
+		g:blob(v3(0.76, 0.9, 0.76), 2, at * cf(i * 2.6, 4.66, 0), WHITE)
+	end
+	b:shade({ low = 0.8, high = 1.05, grain = 0.06 })
 	return b, g
 end
 
