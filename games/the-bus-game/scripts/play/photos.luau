@@ -47,9 +47,11 @@ return function(Lab)
 			end
 		end
 	end)
-	local function shoot(name: string, w: { any })
-		view = { w[1], w[2], w[3] or 50 }
-		task.wait(w[4] or 0.35)
+	local function shoot(name: string, w: { any }?)
+		if w then
+			view = { w[1], w[2], w[3] or 50 }
+			task.wait(w[4] or 0.35)
+		end
 		local id
 		game:GetService("CaptureService"):CaptureScreenshot(function(c)
 			id = c
@@ -138,11 +140,47 @@ return function(Lab)
 	end
 	function P.stop(most: number?): boolean
 		return P.till(function()
-			if Ride.now().phase == "road" and os.clock() % 2 < 0.05 then
+			-- not at once: the next place is still being built
+			local s = Ride.now()
+			if s.phase == "road" and s.dist > 750 and os.clock() % 2 < 0.05 then
 				ask:FireServer("test", "skip")
 			end
 			return Ride.now().phase == "stop"
 		end, most or 45)
+	end
+	-- what the player sees, with the signs of the game but without the button for testers
+	function P.eyes(name: string, look: Vector3?)
+		view = nil
+		for _, g in gui:GetChildren() do
+			if g:IsA("ScreenGui") then
+				g.Enabled = not string.find(string.lower(g.Name), "test")
+			end
+		end
+		local cam = workspace.CurrentCamera
+		cam.CameraType, cam.FieldOfView = Enum.CameraType.Custom, 70
+		if look then
+			for _ = 1, 20 do
+				cam.CFrame = CFrame.lookAt(cam.CFrame.Position, look)
+				task.wait()
+			end
+		else
+			task.wait(0.4)
+		end
+		shoot(name, nil)
+	end
+	-- the camera person takes the wheel, once
+	function P.wheel(): boolean
+		P.aboard(false)
+		return P.till(function()
+			local root = Lab.root()
+			if root then
+				root.CFrame = CFrame.new(-3.4, 3.2, -15.4)
+			end
+			if os.clock() % 0.6 < 0.05 then
+				ask:FireServer("wheel", true)
+			end
+			return require(client.Hands).driving
+		end, 25)
 	end
 	-- one of the friends, and a place to look at them from: `near` studs before them, turned by `turn`
 	function P.friend(fits: (any) -> any): CFrame?
@@ -159,6 +197,15 @@ return function(Lab)
 		for _, f in Ride.now().figures do
 			if f.f and f.f.model and fits(f) then
 				return f.f.model:GetPivot()
+			end
+		end
+		return nil
+	end
+	-- somebody who is no kid of this trip: "hound" Marge, "tortoise" Lou, "heron" the boss, "nikita"
+	function P.who(kind: string): CFrame?
+		for _, m in workspace:GetDescendants() do
+			if m:IsA("Model") and m.Name == kind then
+				return m:GetPivot()
 			end
 		end
 		return nil

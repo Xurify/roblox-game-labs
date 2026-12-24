@@ -1,61 +1,67 @@
--- the hall with Marge, Lou and the stove, then the boss and Nikita on the bus
+-- Marge, Lou, the boss and Nikita, and the break by the stove
 trip = 5,
 friends = 3,
 aboard = false,
 play = function(P)
-	local hall = {
-		{ v3(20, 8, -34), v3(34, 7.4, -46.2), 34 },
-		{ v3(26, 8, -32), v3(34, 7.6, -46.2), 34 },
-		{ v3(27, 4, -24), v3(37, 3, -31.6), 40 },
-		{ v3(29, 3.4, -31), v3(37, 2.6, -31.6), 44 },
-		{ v3(20, 5, 16), v3(37, 3, 4), 52 },
-		{ v3(24, 7, -8), v3(37, 2.4, 10), 58 },
-		{ v3(27, 3, 24), v3(35, 1.4, 10), 55 },
-	}
-	P.set("hall", hall)
+	local function hall(name)
+		local marge, lou = P.who("hound"), P.who("tortoise")
+		P.log("WHO", marge and tostring(marge.Position), lou and tostring(lou.Position))
+		if marge then
+			P.set(name .. "marge", { P.front(marge, 6, 0, 4, 48), P.front(marge, 8.5, 12, 4, 40), P.front(marge, 8.5, -14, 4, 40), P.front(marge, 13, 0, 4, 30) })
+		end
+		if lou then
+			P.set(name .. "lou", { P.front(lou, 7, 25, 3.4, 48), P.front(lou, 7, -25, 3.4, 48), P.front(lou, 11, 8, 3.6, 40), P.front(lou, 11, -14, 3.6, 40) })
+		end
+	end
+	local function stove(name)
+		P.set(name .. "stove", {
+			{ v3(22, 6, 22), v3(36, 2.4, 9), 56 },
+			{ v3(24, 5, 8), v3(37, 2.2, 8), 62 },
+			{ v3(30, 4.5, 27), v3(34, 1.4, 12), 58 },
+			{ v3(30, 9, -44), v3(4, 7, 6), 60 },
+		})
+	end
+	task.wait(6)
+	hall("a")
+	stove("a")
 	P.aboard(true)
 	P.drive()
 	P.ask("boss", "nikita")
+	P.stop(60)
+	P.till(function() return P.phase() == "road" end, 60)
+	P.drive(60)
+	P.ask("ride")
 	for i = 1, 3 do
-		P.stop(60)
-		P.drive(60)
-		P.ask("ride")
-		local d = P.hear("boss", 14, function(d) return d.step == "check" end)
-		if d then
-			task.wait(1.5)
-			for _, name in { "heron", "nikita" } do
-				for _, m in workspace:GetDescendants() do
-					if m:IsA("Model") and string.find(string.lower(m.Name), name) then
-						P.log("VISITOR", m:GetFullName(), tostring(m:GetPivot().Position))
-					end
-				end
+		if P.till(function() return P.who("heron") and P.who("nikita") end, 25) then
+			task.wait(4)
+			local boss, nikita = P.who("heron"), P.who("nikita")
+			if nikita then
+				P.set("nikita" .. i, { P.front(nikita, 4.5, 0, 1.6, 48), P.front(nikita, 4.5, 35, 1.6, 48), P.front(nikita, 4.5, -35, 1.6, 48), P.front(nikita, 7, 12, 2, 50) })
 			end
-			P.set("boss" .. i, {
-				{ v3(0, 6.4, 18), v3(0, 4.6, -14), 45 },
-				{ v3(-3, 6, -19), v3(1, 4.6, 6), 60 },
-				{ v3(4, 6, 6), v3(0, 5, -8), 55 },
-			})
+			if boss then
+				P.set("boss" .. i, { P.front(boss, 7, 0, 5.4, 55), P.front(boss, 7, 25, 5.4, 55), P.front(boss, 7, -25, 5.4, 55) })
+			end
 		end
 	end
-	-- to the end of the trip: the mist, the gate, the report, the break
-	for _ = 1, 8 do
+	for _ = 1, 9 do
 		local leg = P.leg()
-		if leg and leg.stop.kind == "workshop" then
+		if leg and leg.stop.kind == "workshop" or P.phase() == "workshop" then
 			break
 		end
 		P.stop(60)
-		P.drive(60)
+		P.till(function() return P.phase() == "road" end, 60)
 	end
-	P.ask("skip")
-	for i = 1, 5 do
-		P.set("gate" .. i, {
-			{ v3(-24, 7, -64), v3(6, 7, -4), 52, 0.1 },
-			{ v3(10, 14, 52), v3(2, 7, -40), 50, 0.1 },
-			{ v3(24, 5, -56), v3(-2, 7, 0), 50, 0.1 },
-		})
+	P.aboard(false)
+	P.till(function()
+		if P.phase() == "road" and P.now().dist > 300 and os.clock() % 2 < 0.05 then
+			P.ask("skip")
+		end
+		return P.phase() == "workshop"
+	end, 70)
+	for _ = 1, 3 do
+		P.ask("nobot")
 	end
-	P.till(function() return P.phase() == "workshop" end, 40)
-	task.wait(4)
-	P.set("break", hall)
-	P.set("break2", { { v3(30, 9, -44), v3(4, 7, 6), 60 }, { v3(-26, 8, -40), v3(12, 7, 8), 62 }, { v3(24, 7, 30), v3(4, 6, -12), 62 } })
+	task.wait(1.5)
+	stove("b")
+	hall("b")
 end,
