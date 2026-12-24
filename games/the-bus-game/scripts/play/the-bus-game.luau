@@ -84,7 +84,7 @@ return function(Lab)
 	if OPTIONS.first then
 		ask:FireServer("test", "first")
 	end
-	task.wait(1.6)
+	task.wait(5) -- until the loading picture has slid away
 	Lab.shot("title")
 	task.wait(0.5)
 	local gui = Lab.player.PlayerGui

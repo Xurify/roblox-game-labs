@@ -232,6 +232,16 @@ function Talk.radio(line: string, by: string?)
 		table.remove(queue, 1)
 	end
 end
+-- the panel is as big as its words. TextBounds counts the pixels of the screen, so the scale of the panel is taken out again
+local function wrap(s: Radio)
+	local n = letters(s.text.Text)
+	local b = s.text.TextBounds / math.max(0.1, s.size.Scale)
+	local wide = if b.X > 30 then math.min(MOST, b.X + 4) else math.min(MOST, n * 13)
+	local high = if b.Y > 10 then b.Y else math.ceil(n * 13 / MOST) * 28
+	s.wide = PAD * 2 + PIC + math.max(wide, 90) + PAD + 8
+	s.high = math.max(PIC + PAD * 2, PAD * 2 + 21 + high)
+	s.frame.Size = UDim2.fromOffset(s.wide, s.high)
+end
 -- the whole sentence stands there at once: nobody has to wait for a word
 local function put(s: Radio, line: string, by: string): number
 	local n = letters(line)
@@ -241,12 +251,7 @@ local function put(s: Radio, line: string, by: string): number
 	s.text.Text = line
 	s.text.Size = UDim2.fromOffset(MOST, 96)
 	s.text.Position = UDim2.fromOffset(left, PAD + 21)
-	local b = s.text.TextBounds
-	local wide = if b.X > 30 then b.X else math.min(MOST, n * 13)
-	local high = if b.Y > 10 then b.Y else math.ceil(n * 13 / MOST) * 28
-	s.wide = left + math.max(wide, 90) + PAD + 18
-	s.high = math.max(PIC + PAD * 2, PAD * 2 + 21 + high)
-	s.frame.Size = UDim2.fromOffset(s.wide, s.high)
+	wrap(s)
 	return n
 end
 local function stepRadio(dt: number)
@@ -275,6 +280,7 @@ local function stepRadio(dt: number)
 	if s.who ~= "" then
 		s.faces[s.who].step(dt)
 	end
+	wrap(s)
 	local v = Set.view()
 	local f = math.min(Set.fit(200, 100, if Set.small() then 0.78 else 0.95), (v.X * 0.6) / s.wide)
 	s.size.Scale = f
