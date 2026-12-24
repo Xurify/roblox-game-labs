@@ -306,6 +306,7 @@ function Tyre.build(self: any)
 	self.nuts = {}
 	for i = 1, NUTS do
 		self.nuts[i] = p:add(Tools.kit.nut, cf(HUB + bolt(i)) * ang(0, pi / 2, 0), true)
+		self.nuts[i].hidden = true
 	end
 	self.lamp = Tools.light(p, LAMP * cf(0, 6, 0))
 	self.stake = p:add(Tools.kit.post, cf(self.post))
@@ -327,6 +328,9 @@ function Tyre.build(self: any)
 			return
 		end
 		self:snd("tyre_cap_off", HUB)
+		for _, n in self.nuts do
+			n.hidden = false
+		end
 		p:fly(self.capP, DISH * cf(0, 1.24, 0) * ang(0, 0, -pi / 2), 0.6, 2.2, -1, function()
 			self:snd("tyre_cap_land", DISH.Position)
 		end)
@@ -564,6 +568,9 @@ function Tyre.step(self: any, dt: number, frame: CFrame)
 			self.capP.on = true
 			p:fly(self.capP, cf(HUB), 0.09, 0, 0, function()
 				self:snd("tyre_done", HUB)
+				for _, n in self.nuts do
+					n.hidden = true
+				end
 				Tools.glint(self.box, HUB + v3(1.3, 0, 0), 26)
 				Tools.dust(self.box, HUB + v3(0.6, -2, 0), 10, 3)
 				self.finished = true

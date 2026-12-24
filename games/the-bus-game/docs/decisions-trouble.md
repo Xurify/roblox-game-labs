@@ -13,24 +13,42 @@ Real trips by the test player on 2026-12-24. Once trip 1 (tree, storm wave with 
 
 ## Trouble
 
-- **Tree.** Somebody lives in it: a lit round window, a smoking chimney, and an owl in a nightcap that moves over each time the saw has come a quarter further. The saw sinks in with the work, the halves roll apart. How far they roll is counted from their own branches, so the whole bus fits between them also with the wheel turned all the way: in a real trip a branch had come in through the side of the bus.
-- **Mud.** Twelve planks, one for each twelfth of the work, so progress is a road and not a bar. A frog always sits on the newest one. The mud has kept a boot with a daisy in it and a wheel.
+Every trouble has at least two looks. Which one it is comes from the seed of the plan. For the bus itself it comes from the trip and the leg, because Ride always says seed 1 there. Everybody on a bus sees the same one.
+
+- **Tree.** Somebody lives in it. The saw sinks in with the work, the halves roll apart. How far they roll is counted from their own branches, so the whole bus fits between them also with the wheel turned all the way: in a real trip a branch had come in through the side of the bus.
+  - An oak: a lit round window, a smoking chimney, and an owl in a nightcap that moves over each time the saw has come a quarter further.
+  - A white birch with golden leaves. It fell the other way, so everything is mirrored. Washing hangs on a line along the trunk, and a squirrel in a nightshirt has saved its walnut lamp.
+- **Mud.** Twelve planks, one for each twelfth of the work, so progress is a road and not a bar. Whoever lives there always sits on the newest one.
+  - The brook: brown, a boot with a daisy in it, a wheel, and a frog in a rain hat.
+  - The duck pond, which has got out of bed: reeds, water lilies, an umbrella that floats on its back, a lifebelt, painted boards off old boats, and a heron in one red rubber boot.
 
 ## The bus itself breaks
 
-**The flat tire (`tyre`) is drawn and committed: `src/client/Trouble/Tyre.luau`.** It runs by itself, so Ride needs no change.
+Four repairs. Each has a beginning, something new about every two seconds, and an end. Why so many small steps: a repair takes 10 to 20 s, and a bar that fills is not a repair. They run by themselves, so Ride needs no change: it calls neither `step` nor `done` for them.
 
-- **Flat tire.** A rack jack with a lever, the hub cap becomes the dish for the nuts, five nuts come off in the order a mechanic takes. Then the old wheel lets go of its last air and flies off like a balloon, over everybody's heads, and falls over a post at the kerb like a ring at the fair. The new wheel hops on, five nuts, the bus comes down, the cap goes on with a clonk. What it trod on changes: a nail, a fork with a carrot, a pencil. Why: the job takes 10 to 20 s, so every two seconds something else has to happen. How sure: seen in pictures of the demo.
+- **Flat tire (`Tyre.luau`).** A rack jack with a lever, the hub cap becomes the dish for the nuts, five nuts come off in the order a mechanic takes. The old wheel lets go of its last air, flies off like a balloon over everybody's heads and falls over a post at the kerb like a ring at the fair. The new wheel hops on, five nuts, the bus comes down, the cap goes on. What it trod on changes: a nail, a fork with a carrot, a pencil.
+- **It boils (`Boil.luau`).** The hood opens by itself, a red kettle (or a blue coffee pot) slides out, glowing and whistling. A little fire pump with a beam for two, water runs through the hose in lumps, the dial goes down, the glow goes out, the last steam is a ring, the hood shuts. In the barrel swims a duck or a paper boat.
+- **The lamps are dark (`Lamps.luau`).** The bus has its eyelids half shut. In the lamp hangs a branch with a nest, or a kite with its tail. Glass open, black bulb out, new bulb in, two flickers, light.
+- **The door is stuck (`Jam.luau`).** Half open, with something in it that is much too big: a school bag, or a swimming ring with a duck's head. One pulls inside, one pushes outside. Every pull moves it a bit, then it pops out over everybody's head into the bus and the door swishes.
+- **From outside (`Hurt.luau`).** The bus shows it before anybody gets out: the floor hops once every turn of the flat wheel, steam comes past the windscreen, the headlamps are off under half shut lids, the door hangs half open. `Bus.broken` has to call it: see the patch in the last section.
+
+How sure: every step seen in pictures of the demo scenes on 2026-12-24, with the patch in the build.
 
 ## Dangers
 
 | | Sign | Wrong | Right | Room for kindness |
 |---|---|---|---|---|
-| Hitchhiker | hums, stands far ahead with an umbrella upside down and a sign that names a kid of this bus | one long step onto the roof; until the next stop a face comes down at another window, head first, and knocks; gets off with thanks | lifts the hat, and stands at the other kerb behind the next bend, waving | `kind(by)`: cocoa |
-| Tapper | a hat at the lower edge of the window, then the whole gentleman, knocks with one long finger | leans in over the sill, looks left and right, and sneezes a bus full of snow | lifts his hat, falls behind and bows to every window he passes | `kind(by)`: blanket |
-| Fire | milk boils over | half a second of nothing, then burnt marshmallows through the whole bus | far too much foam, it sets like a cake | `kind(by)`: a mug |
+| Hitchhiker | hums, stands far ahead with an umbrella upside down and a sign that names a kid of this bus | one long step onto the roof; until the next stop a face comes down at another window, head first, and knocks; gets off with thanks | lifts the hat, and stands at the other kerb behind the next bend, waving | cocoa |
+| Tapper | a hat at the lower edge of the window, then the whole gentleman, knocks with one long finger | leans in over the sill, looks left and right, and sneezes a bus full of snow | lifts his hat, falls behind and bows to every window he passes | a dry blanket |
+| Fire | milk boils over | half a second of nothing, then burnt marshmallows through the whole bus | far too much foam, it sets like a cake | the mug |
 
-The game calls `kind` since the last merge; the three kinder endings have not been seen in a picture. Hitchhiker and Tapper take the figures of `Folk`. When one is tipped over or hangs from the roof, the figure draws itself through its own `apply`, already carried. Moving its parts afterwards lost its eyes for up to half a second after a sneeze (seen in a picture). The machine's own flames burn inside the copper where nobody sees them (measured by us in a close picture), so Fire has flames of its own.
+What a kind answer looks like, seen in pictures of the demo:
+
+- **Tapper, blanket.** A child's blanket, twice as large. He puts it round his shoulders, steps back, lifts his hat and bows, then he falls behind. The next time he comes in it, taps a song in quick time and sways, and notes come off the pane.
+- **Hitchhiker, cocoa.** The sign is blank now, the mug sits in the hand that asked for a lift, and it steams. It does not come again behind the bend. The next time it stands in a warm steady light, mug in hand, and the sign says what lies ahead (`warn`).
+- **Fire, a mug.** A mug, black with soot, stands in front of the burning machine from the first flame on. Nobody says a word about it. Whoever takes it leaves a puff of steam. The fire goes on.
+
+Hitchhiker and Tapper take the figures of `Folk`. When one is tipped over or hangs from the roof, the figure draws itself through its own `apply`, already carried. Moving its parts afterwards lost its eyes for up to half a second after a sneeze (seen in a picture). The machine's own flames burn inside the copper where nobody sees them (measured by us in a close picture), so Fire has flames of its own.
 
 ## Storm
 
@@ -39,6 +57,7 @@ The game calls `kind` since the last merge; the three kinder endings have not be
 | Six pieces of cloud wall, 90 studs behind plus 7 for each second of lead | You look back and know how you stand, without a number | measured by us in pictures at 75, 25 and 5 s | |
 | Two walls: towers of round heaps from far away, one dark skin with heaps on heaps from near. They change places between 21 and 13 s of lead, and back again only slowly | Three tries. Balls with a rough surface looked like boulders. The skin looked like a cliff from far away, and like the inside of a storm from near. Round heaps with smooth light looked like toys from near, and like evening clouds from far away | measured by us in pictures, one after the other | 13,000 triangles a piece, six pieces shown at a time |
 | Toward its two ends the storm front gets lower and stays behind | At the side windows one saw where the rain was cut off | seen in a trip, the repair not looked at from the side | |
+| A strip of evening on the horizon in front: gold, coral and plum, torn into bands. The lower lip of the cloud lid is warm | In a real trip the picture from the wheel was grey and green all over at the worst moment: only dark, not beautiful | STORMSURE | one more transparent picture over a third of the screen |
 | The code of the storm takes 0.13 to 0.39 ms a frame, worst 4.4 | The budget is 0.5 | measured by us in the demo at 15 frames a second, code only, not the drawing | the slow frames while things are carved are longer |
 | In the wave the front stays open | The strip of evening ahead is where everybody wants to go, and it shows the bridge | design | less dark than a closed sky |
 | Caught: the same six pieces close to a ring that turns, with a slow blue glow in the cloud | No new things in memory at the worst moment. Without the glow the side windows were just black | caught and lost in a real trip; the glow and breaking out seen in the demo only | |
@@ -51,7 +70,15 @@ All of the storm was also looked at on a screen of 844 by 390. Nothing of this p
 
 ## Names of sounds this part asks for
 
-`trouble_saw_a`, `trouble_saw_b`, `trouble_tree_roll`, `trouble_plank_up`, `trouble_plank_down`, `trouble_bubble`, `danger_hitch_hum`, `danger_hitch_seen`, `danger_hitch_step`, `danger_hitch_roof`, `danger_hitch_again`, `danger_knock`, `danger_tapper_oh`, `danger_tapper_in`, `danger_tapper_sneeze`, `danger_fire_hiss`, `danger_fire_on`, `danger_fire_foam`, `danger_fire_breath`, `danger_fire_pop`, `danger_marshmallow`, `storm_closes`, `storm_tears`, `storm_bridge`, `storm_flash`, `storm_thunder`, `storm_drip`, `storm_caught_kid`, `lamps_fail`, `lamps_back`
+70 names, read out of the code with a script on 2026-12-24. All of them go through `kit.sound(name, place, volume)`.
+
+- trouble: `trouble_bubble`, `trouble_plank_down`, `trouble_plank_up`, `trouble_saw_a`, `trouble_saw_b`, `trouble_tree_roll`
+- tyre: `tyre_away`, `tyre_cap_land`, `tyre_cap_off`, `tyre_cap_up`, `tyre_done`, `tyre_flop`, `tyre_hop`, `tyre_jack`, `tyre_nail`, `tyre_nut_in`, `tyre_nut_off`, `tyre_nut_on`, `tyre_nut_up`, `tyre_on`, `tyre_pump`, `tyre_ring`
+- boil: `boil_done`, `boil_hiss`, `boil_open`, `boil_pump`, `boil_ring`, `boil_shut`
+- lamps: `lamps_back`, `lamps_branch`, `lamps_done`, `lamps_fail`, `lamps_flicker`, `lamps_kite`, `lamps_new`, `lamps_open`, `lamps_out`, `lamps_shut`
+- door: `door_creak`, `door_land`, `door_pop`, `door_squeak`, `door_swish`
+- danger: `danger_fire_breath`, `danger_fire_foam`, `danger_fire_hiss`, `danger_fire_mug`, `danger_fire_on`, `danger_fire_pop`, `danger_hitch_again`, `danger_hitch_cocoa`, `danger_hitch_friend`, `danger_hitch_hum`, `danger_hitch_roof`, `danger_hitch_seen`, `danger_hitch_step`, `danger_knock`, `danger_marshmallow`, `danger_tapper_in`, `danger_tapper_oh`, `danger_tapper_sneeze`, `danger_tapper_song`, `danger_tapper_warm`
+- storm: `storm_bridge`, `storm_caught_kid`, `storm_closes`, `storm_drip`, `storm_flash`, `storm_tears`, `storm_thunder`
 
 ## Found in other parts
 
@@ -61,7 +88,8 @@ All of the storm was also looked at on a screen of 844 by 390. Nothing of this p
 | `Ride.luau`, `setLight` | The light of the road changes in one frame when the wave comes and when it goes. The storm smooths only its own gloom | read in the code, seen in a trip |
 | `Ride.luau` | Never tells the road its bumps (`setBumps`). The storm does it for now | read in the code |
 | `Ride.luau`, interests | Mud says "push" (`mud_push`), but the work is laying planks (`plank`) | read in the code |
+| `Bus/init.luau` | Has no `Bus.broken`, so from outside the bus never looks broken. Patch, before `function Bus.setLantern`: `function Bus.broken(self: Bus, id: string, on: boolean) (require :: any)(script.Parent.Trouble.Hurt).set(self, id, on) end` | BROKENSURE |
 | Mirror | The back windows are black when the storm is closer than 15 s | seen in a trip |
 | Courage in the wave | In three of the four trips that got to the wave, the driver, alone, ran out of courage in it, twice in the very first trip. In the last one storm took 14 four times, mischief 18 four times, sad kids 20 and 8 | measured by us, but a test player is no person |
 | Windows | In the last trip kids opened four windows and none was ever shut again, though the test player stood at "Shut window" for a long time. Either the player or the action is at fault | measured by us in the log, cause not looked for |
-| Sounds | None of the names above exists yet, so all of this is silent | read in the code |
+| Sounds | Somebody else makes them. Until then all of this is silent | read in the code |
