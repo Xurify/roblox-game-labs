@@ -55,6 +55,8 @@ export type World = typeof(setmetatable(
 		leaves: { Leaf },
 		doors: { Door },
 		fall: Fall.Fall,
+		dust: BasePart, -- what trickles from the ceiling in a fright
+		fear: number,
 		ajar: number, -- how far the front door is open
 		opened: number, -- how far the front is open
 		mixed: number?, -- the wave of World:merge, nil while one season rules
@@ -176,6 +178,58 @@ function World.shell(folder: Instance, open: Instance, garden: Instance): Shell
 	return shell
 end
 
+local function crumble(): Part
+	local p = Make.part(workspace, V(9, 0.2, 9), C(0, -900, 0), Paint.White)
+	p.Transparency = 1
+	p.CastShadow = false
+	p.Name = "Dust"
+	for i = 1, 2 do
+		local e = Instance.new("ParticleEmitter")
+		e.Name = if i == 1 then "Cloud" else "Crumbs"
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Rate = 0
+		e.EmissionDirection = Enum.NormalId.Bottom
+		e.SpreadAngle = Vector2.new(14, 14)
+		e.Color = ColorSequence.new(Make.hex("D8C6A4"))
+		e.LightInfluence = 1
+		if i == 1 then
+			e.Lifetime = NumberRange.new(1.6, 3.2)
+			e.Speed = NumberRange.new(1.5, 4)
+			e.Drag = 1
+			e.Size = NumberSequence.new(0.8, 3.4)
+			e.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.82),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			e.RotSpeed = NumberRange.new(-30, 30)
+		else
+			e.Lifetime = NumberRange.new(0.8, 1.3)
+			e.Speed = NumberRange.new(2, 5)
+			e.Acceleration = V(0, -22, 0)
+			e.Size = NumberSequence.new(0.16, 0.12)
+			e.Transparency = NumberSequence.new(0.15)
+		end
+		e.Parent = p
+	end
+	return p
+end
+
+-- somebody is frightened: dust trickles from the beams over the thing that moved
+function World.fright(self: World, at: Vector3)
+	for _, c in House.list do
+		local p = at - ORIGIN
+		if House.inside(c.id, p.X, p.Z, 0.6) and math.abs(p.Y - c.y - 5) < 7 then
+			self.dust.CFrame = C(ORIGIN + V(p.X, c.y + TALL - 0.6, p.Z))
+			for _, e in self.dust:GetChildren() do
+				if e:IsA("ParticleEmitter") then
+					e:Emit(if e.Name == "Cloud" then 16 else 46)
+				end
+			end
+			return
+		end
+	end
+end
+
 function World.new(season: number): World
 	local folder = Instance.new("Folder")
 	folder.Name = "House"
@@ -204,6 +258,8 @@ function World.new(season: number): World
 		doors = shell.doors,
 		fall = Fall.new(garden, ORIGIN),
 		ajar = 0,
+		dust = crumble(),
+		fear = 0,
 		opened = 0,
 		mixed = nil,
 		whole = false,
@@ -218,6 +274,18 @@ function World.new(season: number): World
 	self.fall:season(season)
 	World.loaded = 1
 	task.spawn(Folk.load) -- the people while the title stands
+	self.dust.Parent = marks.Parent
+	Things.burst = function(at: CFrame, family: number, wide: number)
+		local p = at.Position - ORIGIN
+		local floor = p.Y - 1
+		for _, c in House.list do
+			local f = House.floor(c.id, p.X)
+			if House.inside(c.id, p.X, p.Z, 0.8) and p.Y > f - 0.5 and p.Y < f + TALL then
+				floor = f
+			end
+		end
+		self.fall:burst(at.Position, family, wide, ORIGIN.Y + floor)
+	end
 	folder.Parent = workspace
 	return self
 end
@@ -320,8 +388,8 @@ function World.lamps(self: World, dt: number)
 	for _, p in self.props do
 		local light = p.light
 		if light and p.model.Parent then
-			local holder = light.Parent :: BasePart
-			local d = holder.Position - eye
+			local ring = light.Parent :: Attachment
+			local d = ring.WorldPosition - eye
 			local far = Vector3.new(d.X, d.Y * 2.4, d.Z).Magnitude
 			if far < 34 or self.whole then
 				p.flicker(now, duck)
@@ -364,6 +432,11 @@ function World.step(self: World, dt: number)
 	local eye = workspace.CurrentCamera.CFrame.Position - ORIGIN
 	self.fall:step(dt, eye)
 	Season.eye(eye)
+	if Season.shock > 0.5 and self.fear <= 0.5 then
+		local last = Things.last
+		self:fright(if last then last.middle() + V(0, 2, 0) else eye + ORIGIN)
+	end
+	self.fear = Season.shock
 	-- the front door opens for whoever comes near
 	local near = math.abs(eye.X - 43) < 5 and math.abs(eye.Z + 0.5) < 8 and eye.Y < 9 and self.opened == 0
 	local want = if near then 1 else 0

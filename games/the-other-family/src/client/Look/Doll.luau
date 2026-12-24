@@ -34,6 +34,7 @@ export type Look = {
 	lid: number, -- how sleepy, 0 to 1
 	smile: number, -- -1 to 1
 	brow: number, -- + = worried, - = stern
+	face: { number }, -- how wide, how long, how heavy the jaw is
 	old: boolean?,
 	gait: { bob: number, roll: number, stride: number },
 }
@@ -45,6 +46,7 @@ local PLAIN = { bob = 1, roll = 1, stride = 1 }
 local LOOKS: { [string]: Look } = {
 	["Ada"] = {
 		id = "ada",
+		face = { 0.96, 1, 0 },
 		size = 0.95,
 		wide = 0.95,
 		skin = hex("EFB98F"),
@@ -64,6 +66,7 @@ local LOOKS: { [string]: Look } = {
 	},
 	["Uncle Bo"] = {
 		id = "bo",
+		face = { 1.1, 0.98, 0.5 },
 		size = 1.08,
 		wide = 1.28,
 		skin = hex("E5A77D"),
@@ -83,6 +86,7 @@ local LOOKS: { [string]: Look } = {
 	},
 	["Grandma"] = {
 		id = "grandma",
+		face = { 1.04, 0.92, 0.3 },
 		size = 0.84,
 		wide = 1.14,
 		skin = hex("F0C6A2"),
@@ -103,6 +107,7 @@ local LOOKS: { [string]: Look } = {
 	},
 	["Theo"] = { -- the boy with the hat that is too large
 		id = "theo",
+		face = { 0.98, 0.96, -0.3 },
 		size = 0.86,
 		wide = 0.86,
 		skin = hex("A56B45"),
@@ -123,6 +128,7 @@ local LOOKS: { [string]: Look } = {
 	},
 	["Mr. Frost"] = {
 		id = "frost",
+		face = { 0.86, 1.14, 0.1 },
 		size = 1.12,
 		wide = 0.92,
 		skin = hex("EBC9B2"),
@@ -143,6 +149,7 @@ local LOOKS: { [string]: Look } = {
 	},
 	["Olga"] = {
 		id = "olga",
+		face = { 1.05, 0.97, 0.2 },
 		size = 0.98,
 		wide = 1.1,
 		skin = hex("F3CDB4"),
@@ -162,6 +169,7 @@ local LOOKS: { [string]: Look } = {
 	},
 	["Old Nils"] = {
 		id = "nils",
+		face = { 0.98, 1.04, 0.2 },
 		size = 0.92,
 		wide = 1.12,
 		skin = hex("E6B79A"),
@@ -184,6 +192,7 @@ local LOOKS: { [string]: Look } = {
 	},
 	["Freya"] = { -- the one red scarf in the snow
 		id = "freya",
+		face = { 0.94, 0.99, -0.4 },
 		size = 0.9,
 		wide = 0.88,
 		skin = hex("F2C6A8"),
@@ -312,7 +321,7 @@ end
 
 local function body(l: Look): (Shape.Pens) -> ()
 	return function(p)
-		local b, w = p("cloth"), l.wide
+		local b, w = p("wool"), l.wide
 		local dress = l.cut == "dress"
 		local extra: { [string]: Color3 } = l.extra or {}
 		local rings: { { number } }
@@ -549,7 +558,7 @@ local function body(l: Look): (Shape.Pens) -> ()
 			end
 		end
 		-- the neck
-		Shape.turn(p("plain"), { 0.2, 3.9, 0.19, 4.3 }, 12, nil, dim(l.skin, 0.8))
+		Shape.turn(p("face"), { 0.2, 3.9, 0.19, 4.3 }, 12, nil, dim(l.skin, 0.8))
 	end
 end
 
@@ -557,7 +566,7 @@ end
 local function thigh(l: Look): (Shape.Pens) -> ()
 	return function(p)
 		local r = if l.cut == "dress" then 0.17 else 0.25
-		Shape.pipe(p("cloth"), { V(0, 2.2, 0), V(0, 1.6, -0.02), V(0, 1.08, 0) }, function(t)
+		Shape.pipe(p("wool"), { V(0, 2.2, 0), V(0, 1.6, -0.02), V(0, 1.08, 0) }, function(t)
 			return r * (1.12 - 0.2 * t)
 		end, 12, if l.cut == "dress" then l.under else hex("3A2C34"))
 	end
@@ -565,7 +574,7 @@ end
 local function shin(l: Look): (Shape.Pens) -> ()
 	return function(p)
 		local dress = l.cut == "dress"
-		local b = p("cloth")
+		local b = p("wool")
 		local r = if dress then 0.155 else 0.225
 		Shape.pipe(
 			b,
@@ -596,7 +605,7 @@ end
 -- drawn hanging down from the shoulder at the origin
 local function arm(l: Look, side: number): (Shape.Pens) -> ()
 	return function(p)
-		local b = p("cloth")
+		local b = p("wool")
 		local sleeve = if l.cut == "vest" then l.under else l.coat
 		Shape.pipe(
 			b,
@@ -616,7 +625,7 @@ local function arm(l: Look, side: number): (Shape.Pens) -> ()
 			if l.cut == "vest" then dim(l.under, 0.8) else l.trim
 		)
 		-- a mitten of a hand: a palm, a thumb, four short fingers curled round a grip
-		local s = p("plain")
+		local s = p("face")
 		s:blob(V(0.3, 0.34, 0.24), 2, C(0, -1.64, -0.1), l.skin)
 		for i = 0, 3 do
 			local x = -0.105 + i * 0.07
@@ -645,10 +654,10 @@ local EYE = V(0.27, 0.05, -0.66)
 Doll.eye = EYE
 local function head(l: Look): (Shape.Pens) -> ()
 	return function(p)
-		local s = p("plain")
+		local s = p("face")
 		local first = #s.p + 1
-		s:blob(V(1.5, 1.6, 1.46), 4, nil, l.skin, function(d)
-			local jaw = 1 - 0.16 * math.max(0, -d.Y - 0.25) - 0.1 * math.max(0, d.Y - 0.6)
+		s:blob(V(1.5 * l.face[1], 1.6 * l.face[2], 1.46), 4, nil, l.skin, function(d)
+			local jaw = 1 - (0.16 - 0.2 * l.face[3]) * math.max(0, -d.Y - 0.25) - 0.1 * math.max(0, d.Y - 0.6)
 			local cheek = 0.09 * exp(-((abs(d.X) - 0.55) ^ 2 + (d.Y + 0.28) ^ 2 + (d.Z + 0.75) ^ 2) / 0.12)
 			local socket = -0.07 * exp(-((abs(d.X) - 0.36) ^ 2 + (d.Y - 0.07) ^ 2) / 0.05) * (if d.Z < 0 then 1 else 0)
 			local chin = 0.07 * exp(-(d.X ^ 2 + (d.Y + 0.82) ^ 2 + (d.Z + 0.5) ^ 2) / 0.07)
@@ -690,7 +699,7 @@ local function head(l: Look): (Shape.Pens) -> ()
 			-- brows
 			local hc = if l.hairdo == "bald" or l.old then dim(l.hair, 0.92) else dim(l.hair, 0.8)
 			local tilt = l.brow * 0.14
-			Shape.pipe(p("cloth"), {
+			Shape.pipe(p("hair"), {
 				V(e * 0.12, 0.31 + tilt, -0.72),
 				V(e * 0.28, 0.35 + tilt * 0.3, -0.7),
 				V(e * 0.46, 0.27 - tilt * 0.6, -0.58),
@@ -730,7 +739,7 @@ local function head(l: Look): (Shape.Pens) -> ()
 			s:blob(V(0.2, 0.07, 0.07), 2, C(0, -0.5 - k * 0.01, -0.655), l.skin:Lerp(ROSE, 0.55))
 		end
 		-- hair
-		local h = p("cloth")
+		local h = p("hair")
 		local hair = l.hair
 		local function cap(low: number, puff: number, front: number)
 			h:blob(V(1.62 + puff, 1.66 + puff, 1.6 + puff), 3, C(0, 0.06, 0.05), hair, function(d)
@@ -923,7 +932,7 @@ end
 -- eyelids: they turn round the line through both eyes
 local function lids(l: Look): (Shape.Pens) -> ()
 	return function(p)
-		local s = p("plain")
+		local s = p("face")
 		for _, e in { -1, 1 } do
 			local base = #s.p
 			local n, m = 14, 5
@@ -957,7 +966,7 @@ local function lids(l: Look): (Shape.Pens) -> ()
 end
 local function hat(l: Look): (Shape.Pens) -> ()
 	return function(p)
-		local b = p("cloth")
+		local b = p("wool")
 		if l.hat == "big" then -- far too large, it rests on his ears
 			local felt = hex("4E3A2C")
 			Shape.turn(b, {

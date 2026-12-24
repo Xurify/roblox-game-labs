@@ -165,6 +165,10 @@ function Things.load(tick: (() -> ())?)
 end
 
 local PULSE = { rocker = true, piano = true, clock = true, music = true }
+local HANGING: { [string]: boolean } = { door = true, picture = true, bell = true, books = true, fire = true }
+-- World puts in what flies off a thing: burst(where, family, how wide)
+Things.burst = function(_: CFrame, _: number, _: number) end
+Things.last = nil :: Prop?
 local SPRING: { [string]: { number } } = { -- stiffness, damping
 	door = { 190, 17 },
 	jack = { 260, 9 },
@@ -189,6 +193,7 @@ function Things.build(def: House.Thing, parent: Instance, at: CFrame, season: nu
 	local fl: { BasePart } = {}
 	local light: PointLight? = nil
 	local hearts: { BasePart } = {}
+	local swing: Attachment? = nil
 	for i, f in model.flames or {} do
 		local group = "flame" .. i
 		rig.joint(group, C(f.at))
@@ -208,7 +213,10 @@ function Things.build(def: House.Thing, parent: Instance, at: CFrame, season: nu
 			local l = Instance.new("PointLight")
 			l.Range = f.range
 			l.Brightness = f.bright
-			l.Parent = holder
+			local ring = Instance.new("Attachment") -- a fright swings the light and with it every shadow in the room
+			ring.Parent = holder
+			l.Parent = ring
+			swing = ring :: Attachment?
 			light = l :: PointLight?
 		end
 	end
@@ -219,7 +227,9 @@ function Things.build(def: House.Thing, parent: Instance, at: CFrame, season: nu
 	local burning = def.kind == "lamp" or def.kind == "fire"
 	local bright = if light then light.Brightness else 0
 	local flick = 0
-	local emit: ParticleEmitter? = nil
+	local base = at
+	local hopAt = -9
+	local hung = HANGING[def.kind]
 	local prop: Prop
 	prop = {
 		id = def.id,
@@ -243,6 +253,12 @@ function Things.build(def: House.Thing, parent: Instance, at: CFrame, season: nu
 					A(math.noise(n, i * 5.1) * 0.5 + duck * 0.9, 0, math.noise(n * 0.9, i * 9.3) * 0.5)
 						* C(0, (tall - 1) * 0.12, 0)
 				)
+			end
+			local ring = swing
+			if ring then
+				ring.Position = if duck > 0.01
+					then V(math.sin(now * 6.5) * 1.5, math.sin(now * 13) * 0.25, math.cos(now * 5.2) * 0.9) * duck
+					else Vector3.zero
 			end
 			lamp.Brightness = bright
 				* (1 + math.noise(n, 1.7) * 0.2 + math.noise(n * 2.9, 6.1) * 0.12 + flick * 1.2)
@@ -275,6 +291,7 @@ function Things.build(def: House.Thing, parent: Instance, at: CFrame, season: nu
 			t = 0
 		end,
 		place = function(cf: CFrame)
+			base = cf
 			rig.place(cf)
 		end,
 		step = function(dt: number)
@@ -302,33 +319,26 @@ function Things.build(def: House.Thing, parent: Instance, at: CFrame, season: nu
 			if busy and pose then
 				pose(rig, v, t)
 			end
+			-- it really jumps when somebody you cannot see lays hands on it
+			local h = os.clock() - hopAt
+			if h < 0.75 then
+				busy = true
+				local fade = 1 - h / 0.75
+				local up = if hung then 0 else math.max(0, math.sin(h / 0.34 * pi)) * (if h < 0.34 then 0.55 else 0)
+				local rock = math.sin(h * 44) * 0.07 * fade * fade
+				rig.place(base * C(0, up, 0) * A(if hung then 0 else rock * 0.6, 0, rock))
+				if h > 0.7 then
+					hopAt = -9
+					rig.place(base)
+				end
+			end
 			return busy
 		end,
 		shed = function(family: number)
-			local e = emit
-			if not e then
-				local spot = Instance.new("Attachment")
-				spot.Position = Vector3.new(0, 0.5, 0)
-				spot.Parent = rig.groups.body.parts[1] and rig.groups.body.parts[1].part
-					or rig.model:FindFirstChildWhichIsA("BasePart")
-				local n = Instance.new("ParticleEmitter")
-				n.Rate = 0
-				n.Lifetime = NumberRange.new(0.9, 1.9)
-				n.Speed = NumberRange.new(3, 9)
-				n.SpreadAngle = Vector2.new(180, 180)
-				n.Acceleration = Vector3.new(0, -7, 0)
-				n.Drag = 2.5
-				n.Rotation = NumberRange.new(0, 360)
-				n.RotSpeed = NumberRange.new(-160, 160)
-				n.Size = NumberSequence.new(0.42, 0.12)
-				n.LightEmission = 0.35
-				n.Parent = spot
-				emit = n
-				e = n
-			end
-			local n = e :: ParticleEmitter
-			n.Color = ColorSequence.new(Paint.Shed[family])
-			n:Emit(18)
+			hopAt = os.clock()
+			local size = rig.model:GetExtentsSize()
+			Things.last = prop
+			Things.burst(base * C(0, math.min(size.Y * 0.5, 2.4), 0), family, math.min(size.Magnitude * 0.28, 2.2))
 		end,
 		season = function(s: number)
 			for _, f in fl do

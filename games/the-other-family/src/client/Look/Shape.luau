@@ -43,6 +43,9 @@ local KINDS: { [string]: Kind } = {
 	tiles = { skin = "tiles", uv = 5 },
 	rug = { skin = "rug", smooth = 80 },
 	cloth = { skin = "cloth", uv = 2.4, smooth = 75 },
+	wool = { skin = "cloth", uv = 0.95, smooth = 75 },
+	hair = { skin = "wood", uv = 1.5, smooth = 70 },
+	face = { skin = "plaster", uv = 2.6, smooth = 75 }, -- painted wood
 	drape = { skin = "velvet", uv = 3, smooth = 80, double = true },
 	velvet = { skin = "velvet", uv = 3, smooth = 70 },
 	quilt = { skin = "quilt", uv = 7, smooth = 80 },

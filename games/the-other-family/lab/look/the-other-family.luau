@@ -90,6 +90,7 @@ return function(Lab)
 						local d = Folk.new(n, if i > 4 then 2 else 1, workspace)
 						local x = 32.4 + (i - 1) * 2.7 + (if i > 4 then 2.6 else 0)
 						table.insert(dolls, d)
+						d:light(false)
 						RunService.RenderStepped:Connect(function(dt)
 							d:place(Watch.world:at(x, 14, 0), 0, 0, dt)
 						end)
@@ -100,15 +101,16 @@ return function(Lab)
 					local Folk = require(client.Look.Folk)
 					local d = Folk.new("Uncle Bo", 1, workspace)
 					local e = Folk.new("Grandma", 1, workspace)
+					e:light(false)
 					task.wait(5)
 					for i = 1, 12 do
 						for _ = 1, 4 do
 							d:place(Watch.world:at(37 + i * 0.9, 12, 0), -math.pi / 2, 8, 1 / 60)
 							e:place(Watch.world:at(34 + i * 0.5, 9, 0), -math.pi / 2, 4.5, 1 / 60)
 						end
-						task.wait(0.15)
+						task.wait(0.4)
 						Lab.shot(string.format("walk%02d", i))
-						task.wait(0.25)
+						task.wait(0.9)
 					end
 					continue
 				end
