@@ -164,4 +164,10 @@ function Clouds.soft(): Content?
 	end)
 end
 
+local glow: Content? = nil
+function Clouds.glow(): Content?
+	glow = glow or Clouds.soft()
+	return glow
+end
+
 return Clouds

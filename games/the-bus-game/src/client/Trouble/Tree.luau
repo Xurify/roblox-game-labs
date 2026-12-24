@@ -85,7 +85,16 @@ local function face(b: B, out: Vector3)
 		last = now
 	end
 end
-local function branch(b: B, from: Vector3, way: Vector3, long: number, r: number, depth: number, rng: Random, tips: { Vector3 })
+local function branch(
+	b: B,
+	from: Vector3,
+	way: Vector3,
+	long: number,
+	r: number,
+	depth: number,
+	rng: Random,
+	tips: { Vector3 }
+)
 	local path = { from }
 	local p, d = from, way.Unit
 	for i = 1, 4 do
@@ -99,7 +108,16 @@ local function branch(b: B, from: Vector3, way: Vector3, long: number, r: number
 	end, 7, BARK2:Lerp(BARK, 0.4))
 	if depth > 0 then
 		for _ = 1, 3 do
-			branch(b, path[3 + rng:NextInteger(0, 1)], d + rng:NextUnitVector() * 0.9, long * 0.62, r * 0.5, depth - 1, rng, tips)
+			branch(
+				b,
+				path[3 + rng:NextInteger(0, 1)],
+				d + rng:NextUnitVector() * 0.9,
+				long * 0.62,
+				r * 0.5,
+				depth - 1,
+				rng,
+				tips
+			)
 		end
 	else
 		table.insert(tips, p)
@@ -138,10 +156,20 @@ local function rootHalf(): (B, B)
 	b:box(v3(0.16, 1.5, 0.12), 0.02, home * cf(0, 0.6, face_ - 0.08), c(222, 96, 70))
 	b:box(v3(2.1, 0.3, 0.6), 0.06, home * cf(0, -0.55, face_ - 0.16), c(238, 206, 150))
 	for i = -1, 1 do
-		b:blob(v3(0.5, 0.5, 0.5), 1, home * cf(i * 0.6, -0.2, face_ - 0.2), if i == 0 then c(236, 92, 96) else c(248, 204, 92))
+		b:blob(
+			v3(0.5, 0.5, 0.5),
+			1,
+			home * cf(i * 0.6, -0.2, face_ - 0.2),
+			if i == 0 then c(236, 92, 96) else c(248, 204, 92)
+		)
 	end
 	local chim = cf(CUT + DIR * -9.8 + v3(0, 2.2, 0)) * ang(0, 0, 0.16)
-	b:lathe({ v2(0.44, -0.6), v2(0.38, 1.3), v2(0.54, 1.34), v2(0.54, 1.6), v2(0.3, 1.6), v2(0.3, 1.3) }, 10, chim, c(188, 110, 92))
+	b:lathe(
+		{ v2(0.44, -0.6), v2(0.38, 1.3), v2(0.54, 1.34), v2(0.54, 1.6), v2(0.3, 1.6), v2(0.3, 1.3) },
+		10,
+		chim,
+		c(188, 110, 92)
+	)
 	-- a stub of a branch with a letter box on it
 	b:tube({ CUT + DIR * -4.6 + v3(0, 1.4, 0), CUT + DIR * -4.9 + v3(0, 3.1, 0.3) }, function(t)
 		return 0.5 - t * 0.12
@@ -150,7 +178,12 @@ local function rootHalf(): (B, B)
 	-- mushrooms that liked it here
 	for i, p in { v3(-2.6, 0, 0), v3(-3.3, 0, 0.3), v3(-2.9, 0, 0.7) } do
 		local f = CUT + DIR * (p.X - 3.4) + SIDE * (1.7 - p.Z * 0.2) + v3(0, 1.1 + p.Z * 0.6, 0)
-		b:lathe({ v2(0, 0.36), v2(0.4, 0.26), v2(0.52, 0.02), v2(0.2, -0.04), v2(0.14, -0.5) }, 9, cf(f) * ang(0.5, 0, 0.1 * i), c(240, 226, 196))
+		b:lathe(
+			{ v2(0, 0.36), v2(0.4, 0.26), v2(0.52, 0.02), v2(0.2, -0.04), v2(0.14, -0.5) },
+			9,
+			cf(f) * ang(0.5, 0, 0.1 * i),
+			c(240, 226, 196)
+		)
 	end
 	return b, g
 end
@@ -175,7 +208,13 @@ local function leaves(tips: { Vector3 }): B
 	local mid = CUT + DIR * 18
 	for i, p in tips do
 		local r = rng:NextNumber(2.7, 4.4)
-		b:blob(v3(r * 2, r * 1.5, r * 2), 2, cf(v3(p.X, math.max(p.Y, GROUND + r * 0.5), p.Z)), LEAF[i % #LEAF + 1], Mesh.rough(0.2, 3.4, i * 3))
+		b:blob(
+			v3(r * 2, r * 1.5, r * 2),
+			2,
+			cf(v3(p.X, math.max(p.Y, GROUND + r * 0.5), p.Z)),
+			LEAF[i % #LEAF + 1],
+			Mesh.rough(0.2, 3.4, i * 3)
+		)
 	end
 	b:blob(v3(9, 6.5, 9), 2, cf(mid + v3(0, 0.8, 0)), LEAF[2], Mesh.rough(0.18, 3, 1))
 	b:shade({ low = 0.5, high = 1.12, grain = 0.12, tint = c(90, 50, 80) })
@@ -242,7 +281,7 @@ function Tree.load()
 		return
 	end
 	loading = true
-	local shade = { low = 0.66, high = 1.1, grain = 0.05, tint = c(72, 44, 74) }
+	local shade: Mesh.Shade = { low = 0.66, high = 1.1, grain = 0.05, tint = c(72, 44, 74) }
 	local b, g = rootHalf()
 	b:shade(shade)
 	kit.root = b:build({ smooth = 48, name = "Roots" }) :: any
@@ -252,7 +291,8 @@ function Tree.load()
 	kit.crown = b2:build({ smooth = 48, name = "Crown" }) :: any
 	kit.leaves = leaves(tips):build({ smooth = 24, name = "Leaves" }) :: any
 	kit.litter = litter():build({ smooth = 10, name = "Litter" }) :: any
-	kit.saw = saw():build({ smooth = 24, name = "Saw", material = Enum.Material.SmoothPlastic, reflectance = 0.08 }) :: any
+	kit.saw =
+		saw():build({ smooth = 24, name = "Saw", material = Enum.Material.SmoothPlastic, reflectance = 0.08 }) :: any
 	loaded = true
 end
 
@@ -363,7 +403,8 @@ function Tree.step(self: any, dt: number, frame: CFrame)
 	local pose = cf(swing, y, CUT.Z) * ang(0, 0, (1 - self.push) * 0.05 + cos(self.phase) * 0.03 * self.push)
 	if o > 0 then
 		local q = Fx.ease(o / 0.6)
-		pose = pose:Lerp(left * cf(CUT + DIR * -7 + SIDE * 3 + v3(0, -0.5, 0)) * ang(0, SLANT, 0) * ang(-0.35, 0, 0.05), q)
+		pose =
+			pose:Lerp(left * cf(CUT + DIR * -7 + SIDE * 3 + v3(0, -0.5, 0)) * ang(0, SLANT, 0) * ang(-0.35, 0, 0.05), q)
 	end
 	Fx.move(self.saw, frame * pose)
 	if self.heap then

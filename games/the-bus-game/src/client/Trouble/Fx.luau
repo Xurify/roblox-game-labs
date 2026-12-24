@@ -51,19 +51,14 @@ function Fx.load()
 		end
 	end)
 	make("marsh", function(b)
-		b:lathe(
-			{
-				Vector2.new(0, -0.5),
-				Vector2.new(0.4, -0.48),
-				Vector2.new(0.5, -0.36),
-				Vector2.new(0.5, 0.36),
-				Vector2.new(0.4, 0.48),
-				Vector2.new(0, 0.5),
-			},
-			12,
-			nil,
-			WHITE
-		)
+		b:lathe({
+			Vector2.new(0, -0.5),
+			Vector2.new(0.4, -0.48),
+			Vector2.new(0.5, -0.36),
+			Vector2.new(0.5, 0.36),
+			Vector2.new(0.4, 0.48),
+			Vector2.new(0, 0.5),
+		}, 12, nil, WHITE)
 		b:shade({ low = 0.8, high = 1.04, grain = 0.05 })
 	end)
 end
@@ -178,13 +173,8 @@ function Fx.fling(parent: Instance, o: Bits)
 		local s = rng:NextNumber(o.size[1], o.size[2])
 		local size = Vector3.one * s * (o.flat or Vector3.one)
 		local turn = CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6))
-		local p = Fx.shape(
-			o.shape or "puff",
-			size,
-			cf(o.at + off) * turn,
-			o.color[rng:NextInteger(1, #o.color)],
-			parent
-		)
+		local p =
+			Fx.shape(o.shape or "puff", size, cf(o.at + off) * turn, o.color[rng:NextInteger(1, #o.color)], parent)
 		if o.material then
 			p.Material = o.material
 		end
@@ -248,15 +238,13 @@ end
 -- ---------------------------------------------------------------- the road
 -- Something that was built around the bus as it stands: where is that now, when it belongs to `dist` of this leg?
 function Fx.frame(kit: any, dist: number): CFrame
-	local road = kit.road
+	local road: any = kit.road
 	if not road or not road.at then
 		return CFrame.identity
 	end
-	local at = road:at(dist, 0)
+	local at: CFrame = (road :: any):at(dist, 0)
 	-- the stand-in road counts from the ground in front of the door
-	return if road.scene == nil and road.frame == nil
-		then at * cf(0, -BusPlan.GROUND, -BusPlan.DOOR.Position.Z)
-		else at
+	return if road.scene == nil and road.frame == nil then at * cf(0, -BusPlan.GROUND, -BusPlan.DOOR.Position.Z) else at
 end
 -- how far the bus is in this leg, as the road shows it
 function Fx.dist(kit: any): number
