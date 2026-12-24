@@ -101,6 +101,34 @@ local function shutters(p: Shape.Pens, x: number, y: number, seed: number)
 		local col = if i % 3 == 0 then hex("A8502E") elseif i % 3 == 1 then hex("5E7442") else hex("77803E")
 		p("fluff"):blob(V(0.55, rng:NextNumber(0.5, 0.95), 0.5), 1, C(q), col, Mesh.rough(0.2, 3, i))
 	end
+	-- asters and heather above them: from inside they hide the flat garden behind the pane
+	local blooms = { hex("8E4A7C"), hex("D98A3C"), hex("B4483C"), hex("E2B45E") }
+	for i = 0, 19 do
+		local side = -2.6 + i * 0.274
+		local tall = rng:NextNumber(0.75, 1.65)
+		local root = V(side, -3.05, -0.5 + rng:NextNumber(-0.22, 0.22))
+		local tip = root + V(rng:NextNumber(-0.24, 0.24), tall, rng:NextNumber(-0.2, 0.12))
+		local green = dim(hex("5B6E3C"), rng:NextNumber(0.75, 1.2))
+		pipe(p("fluff"), { mid * root, mid * root:Lerp(tip, 0.55), mid * tip }, 0.045, 4, green, 2)
+		for k = 1, 3 do -- leaves
+			local at = root:Lerp(tip, k * 0.24)
+			p("fluff"):blob(
+				V(0.44, 0.14, 0.2),
+				1,
+				mid * C(at + V((k % 2 * 2 - 1) * 0.16, 0, 0)) * A(0, i, (k % 2 * 2 - 1) * 0.55),
+				green
+			)
+		end
+		local c = blooms[(i + seed) % 4 + 1]
+		p("fluff"):blob(
+			V(0.4, 0.26, 0.4),
+			1,
+			mid * C(tip) * A(0.3 * sin(i), 0, 0.3 * sin(i * 3)),
+			c,
+			Mesh.rough(0.25, 5, i)
+		)
+		p("fluff"):blob(V(0.16, 0.12, 0.16), 1, mid * C(tip + V(0, 0.1, -0.03)), dim(hex("E9C060"), 0.9))
+	end
 end
 
 -- what the winter puts on the front: snow on every edge, flowers of ice in the corners of the panes
