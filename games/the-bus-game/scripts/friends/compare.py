@@ -12,11 +12,16 @@ reports = {}
 errors = []
 startup = 0
 cases_done = False
+departed = resumed = None
 events = []
 bodies = 0
 for log in args.folder.glob('*_Studio_*_last.log'):
     trace = []
     for line in log.read_text(encoding='utf8',errors='replace').splitlines():
+        if '] LAB_MP Player2 ' in line and ' DISCONNECT ' in line:
+            departed = line.split(' DISCONNECT ')[1].split()[0]
+        if '] LAB_MP Player1 ' in line and ' DROP_DONE ' in line:
+            resumed = line.split(' DROP_DONE ')[1].strip()
         if '] LAB_MP ' in line and ' CASES_DONE' in line:
             cases_done = True
         if '] LAB_MP ' in line and ' CASE body ' in line:
@@ -107,7 +112,11 @@ for sample in sorted(a+b,key=lambda x:x['t']):
                 fault(key, first, f'{t-first:.2f}s {left!r} vs {right!r}')
 if end-start < 5:
     fault('overlap',start,'less than 5s')
-if not args.partial and len(reports)!=2 and not cases_done:
+if resumed:
+    if resumed != f'drop-{departed}':
+        fault('departure',end,'missing real client departure')
+    print('Observed', departed, 'disconnect and continued driving')
+elif not args.partial and len(reports)!=2 and not cases_done:
     fault('ticket',end,'both clients must reach the shift report')
 if cases_done:
     print("Observed disconnect and handoff")

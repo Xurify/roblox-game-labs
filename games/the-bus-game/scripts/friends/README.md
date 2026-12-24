@@ -7,6 +7,8 @@ export LAB_STUDIOS=9
 bash scripts/friends.sh 2 260 ../../lab/out/duo-first 1
 bash scripts/friends.sh 2 460 ../../lab/out/duo-work 2
 bash scripts/friends.sh 2 230 ../../lab/out/duo-cases cases
+bash scripts/friends.sh 2 210 ../../lab/out/duo-curled drop-curled
+bash scripts/friends.sh 2 210 ../../lab/out/duo-sleeper drop-sleeper
 bash scripts/friends.sh 2 260 ../../lab/out/duo-road late
 bash scripts/friends.sh 2 260 ../../lab/out/duo-stop late-stop
 bash scripts/friends.sh 2 270 ../../lab/out/duo-wave late-wave
@@ -16,6 +18,7 @@ python scripts/friends/sheet.py ../../lab/out/duo-work phasestop1,work-tyre,work
 - Each pair uses a server and two Studio clients. The lab injects the drivers only in a copy. It uses real remotes and server proximity checks, with scripted positions and steering. The solo test uses keys.
 - In a numbered trip, Player1 drives and Player2 checks cards, serves kids and boxes aliens. Both work outside. The first trip uses new profiles. Later numbers use the Studio trip selector.
 - In `cases`, both players compete for the wheel, extinguisher, mug, Lost and Found box and sleeping kid. One client applies reliable messages 250 ms late. A server-side reset kills the driver's Humanoid. Rejoins discard the avatar, run the real leave and join functions and deliver ready before the profile. The test connection stays open until the driver actually leaves during the wave.
+- `drop-curled` adds a client while the first is already in the workshop. That friend disconnects while curled. In `drop-sleeper` the carrier disconnects and the driver delivers the kid. Both require the remaining player to drive on alone.
 - `late`, `late-stop` and `late-wave` launch a new Studio client via AddPlayers from the moving bus, the first stop or a forced trip 2 wave. Joining the server, spawning an avatar and finishing client startup happen at different times.
 - Every 0.22 seconds plus scheduling time, each client logs applied state and replicated physics on the server clock. The comparison follows each kid, card, lamp and item separately. It checks the physical seat against the driver, and the door against both collision and the visual target. Lead samples are continuous, with one second of lead tolerance. Reports are compared field by field for fresh profiles. Personal records can differ between real accounts.
 - Recordings include Creator logs and named in-game JPEGs. CoreScript diagnostics stay in the logs. The comparison counts them separately from game failures. Frame stalls can extend the measured time to the next agreeing sample. This test does not compare every rendered frame, exercise packet loss or prove human input on touch and gamepad.

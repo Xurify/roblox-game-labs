@@ -22,9 +22,10 @@ case "${4:-1}" in
 		sed "s/\"late\"/\"$4\"/" "$here/scripts/friends/Arrival.server.luau" >"$copy/src/server/Arrival.server.luau"
 		extra+=(--stagger)
 		;;
-	cases)
+	cases|drop-curled|drop-sleeper)
 		cp "$here/scripts/friends/Auto.client.luau" "$here/scripts/friends/Cases.luau" "$copy/src/client/"
-		cp "$here/scripts/friends/Cases.server.luau" "$copy/src/server/"
+		sed "s/\"cases\"/\"$4\"/" "$here/scripts/friends/Cases.server.luau" >"$copy/src/server/Cases.server.luau"
+		if [[ "$4" == drop-curled ]]; then extra+=(--stagger); fi
 		# Delay one receiver's reliable messages in the copy only. No global Studio settings.
 		sed -i '/^tell.OnClientEvent:Connect/a\	if me.UserId == -2 then task.wait(0.25) end' "$copy/src/client/Main.client.luau"
 		;;

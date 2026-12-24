@@ -7,9 +7,15 @@ local first = me.UserId == -1
 local other = if first then -2 else -1
 
 return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say: any, shot: any)
+	local mode = gate:GetAttribute("Mode")
+	if mode == "drop-curled" and first then
+		assert(Ride.now().phase == "workshop")
+		say("ADD", Ride.now().phase)
+		gate:FireServer("add")
+	end
 	gate:FireServer("ready")
 	local function waitFor(name: string, condition: (any) -> any)
-		local limit = os.clock() + 55
+		local limit = os.clock() + (if name == "start" then 100 else 55)
 		while not condition(Ride.now()) do
 			assert(os.clock() < limit, "Timeout waiting for " .. name)
 			task.wait(0.1)
@@ -30,6 +36,14 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		say("ASK", topic, a, b)
 		ask:FireServer(topic, a, b)
 	end
+	local function disconnect()
+		local service = game:GetService("StudioTestService")
+		if service:CanLeaveTest() then
+			service:LeaveTest()
+		else
+			me:Kick("lab disconnect")
+		end
+	end
 	local function rejoin()
 		local phase, old = Ride.now().phase, me.Character
 		say("REJOIN", phase, Ride.now().item)
@@ -48,8 +62,28 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		send("use", what)
 	end
 	local wheel = P.DRIVER.Position + Vector3.new(3, 0, 1)
+	local function resume()
+		waitFor("friend gone", function(s)
+			return #s.state.crew == 1 and Players:GetPlayerByUserId(other) == nil
+		end)
+		stand(wheel)
+		send("wheel", true)
+		waitFor("alone driving", function(s)
+			return s.phase == "road" and s.state.driver == me.UserId
+		end)
+		local from = Ride.now().dist
+		waitFor("moving", function(s)
+			return s.dist > from + 10 and s.state.driver == me.UserId
+		end)
+		shot("alone")
+		say("DROP_DONE", mode)
+	end
 	local box = P.LOST_BOX.Position - Vector3.new(4, 0, 0)
 	at(0)
+	if mode == "drop-curled" then
+		assert(Ride.now().phase == "workshop", "missed workshop")
+		shot("joinWorkshop")
+	end
 	if not first then
 		rejoin()
 	end
@@ -145,6 +179,20 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		send("test", "scare", 110)
 	end
 	at(10)
+	if mode == "drop-curled" then
+		if first then
+			resume()
+		else
+			for _, m in Ride.now().state.crew do
+				if m.user == me.UserId and m.curled then
+					say("DISCONNECT", "curled")
+					return disconnect()
+				end
+			end
+			error("not curled before disconnect")
+		end
+		return
+	end
 	if not first then
 		rejoin()
 	end
@@ -211,8 +259,15 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end)
 	base = Ride.now().state.since
 	at(1)
-	send("use", "take:" .. tostring(id))
+	if mode ~= "drop-sleeper" or not first then
+		send("use", "take:" .. tostring(id))
+	end
 	at(2)
+	if mode == "drop-sleeper" and not first then
+		assert(Ride.now().item == "kid", "no sleeper before disconnect")
+		say("DISCONNECT", "sleeper", id)
+		return disconnect()
+	end
 	if Ride.now().item == "kid" then
 		rejoin()
 	end
@@ -228,6 +283,9 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	at(10)
 	assert(table.find(Ride.now().state.home, id), "friend failed to bring sleeper home")
 	say("CASE", "sleeper home", id)
+	if mode == "drop-sleeper" then
+		return resume()
+	end
 	at(11)
 	if first then
 		send("test", "trip", 2)
@@ -255,12 +313,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	if first then
 		say("DISCONNECT", Ride.now().state.driver)
 		assert(Ride.now().state.driver == me.UserId, "driver missing before disconnect")
-		local service = game:GetService("StudioTestService")
-		if service:CanLeaveTest() then
-			service:LeaveTest()
-		else
-			me:Kick("lab disconnect")
-		end
+		disconnect()
 	else
 		waitFor("driver gone", function(s)
 			return #s.state.crew == 1 and not s.state.driver

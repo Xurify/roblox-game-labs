@@ -3,9 +3,12 @@
 local Trip = require(script.Parent:WaitForChild("Trip", 20) :: any)
 local gate = Instance.new("RemoteEvent")
 gate.Name = "CoopTest"
+gate:SetAttribute("Mode", "cases")
 local ready: { [Player]: boolean } = {}
 gate.OnServerEvent:Connect(function(p: Player, what: string)
-	if what == "ready" then
+	if what == "add" and p.UserId == -1 then
+		game:GetService("StudioTestService"):AddPlayers(1)
+	elseif what == "ready" then
 		ready[p] = true
 		local n = 0
 		for _ in ready do

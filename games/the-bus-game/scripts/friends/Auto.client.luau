@@ -167,7 +167,8 @@ task.spawn(function()
 	end
 end)
 local arrival = RS:FindFirstChild("LateArrival") :: RemoteEvent?
-while (not arrival and #Players:GetPlayers() < 2) or not Ride.now().state do
+local cases = script.Parent:FindFirstChild("Cases")
+while (not arrival and not cases and #Players:GetPlayers() < 2) or not Ride.now().state do
 	task.wait(0.2)
 end
 if arrival and me.UserId == -1 then
@@ -186,7 +187,6 @@ if arrival and me.UserId == -1 then
 		arrival:FireServer()
 	end)
 end
-local cases = script.Parent:FindFirstChild("Cases")
 if cases then
 	(require :: any)(cases)(P, Ride, ask, stand, say, shot)
 	return
