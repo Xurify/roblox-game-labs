@@ -120,6 +120,9 @@ end
 
 -- ---------------------------------------------------------------- what it sees and hears
 local function evidence(self: Bot, at: any, most: number)
+	if self.name == "random" then
+		return -- looks at nothing, grabs anybody
+	end
 	-- the ones that sit or stand nearest to where it happened
 	local trip, crew = self.run.trip, self.crew
 	local near = {}
@@ -1072,6 +1075,8 @@ function Crews.play(o: Order): any
 					-- what can wait does not press: a full pile of mugs, one's own cocoa above 40. All puddles are one job for one mop
 					local key = if string.sub(t.key, 1, 4) == "mess" then "mess" else t.key
 					local later = string.sub(key, 1, 4) == "pour"
+						or key == "rack" and trip.rack ~= nil and trip.rack.dry > 1
+						or string.sub(key, 1, 4) == "lamp" and t.value < 6
 						or (key == "sing" or string.sub(key, 1, 5) == "drink") and mine ~= nil and mine.courage > 40
 					if not seen[key] and not later then
 						seen[key] = true

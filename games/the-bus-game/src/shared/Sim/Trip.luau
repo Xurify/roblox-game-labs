@@ -1015,7 +1015,7 @@ local function newWish(self: Trip)
 		return
 	end
 	local r = self.rng:pick(ready)
-	if self.plan.trip >= 2 and not bigJob(self) and self.rng:chance(0.2) then
+	if self.plan.trip >= 2 and not self.waving and not bigJob(self) and self.rng:chance(0.2) then
 		local o = seatOf(self, neighbour(r.seat))
 		if o and not o.want and not o.up and self.t > o.busy + 1 then
 			fight(self, r, o)
@@ -1028,7 +1028,7 @@ local function newWish(self: Trip)
 	for n, win in w do
 		open = open or (win.row == row and self.windows[n].open)
 	end
-	local what = if storm and self.rng:chance(0.5)
+	local what = if self.waving or storm and self.rng:chance(0.5)
 		then "scared"
 		elseif open or self.rng:chance(0.5) then "cold"
 		else "thirsty"
@@ -1064,6 +1064,14 @@ local function wishes(self: Trip, dt: number)
 		self.wantAt += dt
 		return
 	end
+	if self.waving then
+		-- in the storm wave they all hold on tight: what they wanted before waits, and new is only that somebody is afraid
+		for _, r in self.riders do
+			if r.want ~= "scared" then
+				r.since += dt
+			end
+		end
+	end
 	-- never a heap of them at once, and never nothing at all: with everybody busy the next one waits, with nobody busy it hurries
 	local open, people = 0, Trip.active(self)
 	for _, r in self.riders do
@@ -1071,11 +1079,12 @@ local function wishes(self: Trip, dt: number)
 	end
 	if open >= people * 1.25 + 0.5 then
 		self.wantAt += dt
-	elseif open < people * 0.5 then
+	elseif open < people * 0.5 and not self.waving then
 		self.wantAt -= dt
 	end
 	if self.t > self.wantAt then
-		self.wantAt = self.t + self.tune.WANT[math.min(Trip.active(self), 4)] * (0.75 + self.rng:next() * 0.5)
+		local list_ = if self.waving then self.tune.WAVE_WANT else self.tune.WANT
+		self.wantAt = self.t + list_[math.min(Trip.active(self), 4)] * (0.75 + self.rng:next() * 0.5)
 		newWish(self)
 	end
 	for _, r in list(self) do

@@ -9,8 +9,8 @@ Tune.LEAD_MOST = 120
 Tune.GAIN = 0.35 -- a second at full speed
 -- how fast the storm itself comes, a second, whatever the bus does. A stage begins gently and ends in the big storm; the
 -- second one has more to do in it, so its numbers are smaller. From trip 11 on the second list again, a little faster each time
-Tune.PACE = { -0.1, -0.16, -0.21, -0.26, -0.27, -0.2, -0.165, -0.195, -0.165, -0.185 }
-Tune.PACE_CREW = { { 0.63, 1, 1.03, 1.02 }, { 0.5, 1, 1.03, 1.02 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
+Tune.PACE = { -0.06, -0.1, -0.17, -0.3, -0.33, -0.2, -0.165, -0.195, -0.165, -0.185 }
+Tune.PACE_CREW = { { 0.62, 1.03, 1.03, 1.08 }, { 0.5, 1, 1.03, 1.02 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
 Tune.PACE_MORE = 0.01 -- with every stage after the second ...
 Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
 Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others
@@ -30,23 +30,23 @@ Tune.BOX = 5
 Tune.WRONG = -3 -- at most once in WRONG_EVERY seconds
 Tune.WRONG_MOST = 2 -- ... and only the first two of each player in a trip. After that it costs only courage
 Tune.WRONG_EVERY = 60
-Tune.CLEAN = 1 -- a puddle mopped up
+Tune.CLEAN = 0.5 -- a puddle mopped up
 Tune.DINNER = -6 -- an alien sat down at somebody's table
 Tune.FREE = 20 -- after breaking out of the storm
 
 -- ---------------------------------------------------------------- courage, one for each player: 0 to 100 (docs/wear.md)
 Tune.SCARE = { 25, 25, 25, 25 } -- a danger answered wrongly, for 1 to 4 players
 Tune.SCARE_NEAR = 14 -- studs around it
-Tune.SCARE_FAR = 10 -- everybody else inside
-Tune.PRANK = 8 -- an alien on board does something, that near to you
+Tune.SCARE_FAR = 20 -- everybody else inside
+Tune.PRANK = 18 -- an alien on board does something, that near to you
 Tune.MISSED_COURAGE = 8 -- a kid at the kerb in the storm that nobody caught
-Tune.DARK = 4 -- a second in a dark row
+Tune.DARK = 6 -- a second in a dark row
 Tune.WRONG_COURAGE = 10 -- a wrong grab, for the grabber
 Tune.SAD = 2 -- so many wishes given up ...
-Tune.SAD_COURAGE = 18 -- ... cost everybody inside this much
-Tune.CAUGHT_COURAGE = 1.4 -- a second inside the storm
+Tune.SAD_COURAGE = 20 -- ... cost everybody inside this much
+Tune.CAUGHT_COURAGE = 2.4 -- a second inside the storm
 Tune.FEAR = 3 -- a second beside a danger that is here and not answered yet
-Tune.STRIKE = 7 -- lightning in the storm wave: everybody inside jumps, and a lamp goes out ...
+Tune.STRIKE = 14 -- lightning in the storm wave: everybody inside jumps, and a lamp goes out ...
 Tune.STRIKE_EVERY = 17 -- ... every so many seconds
 Tune.MUG = 30 -- drinking one yourself ...
 Tune.DRINK = 2 -- ... takes so many seconds
@@ -85,7 +85,8 @@ end
 Tune.CHORES = { 0, 3, 5, 8 } -- windows to shut and puddles to mop, for 1 to 4 players
 
 -- ---------------------------------------------------------------- wishes
-Tune.WANT = { 17, 8, 4, 2.3 } -- seconds between two, for 1 to 4 active players
+Tune.WANT = { 20, 8.5, 3.3, 2 } -- seconds between two, for 1 to 4 active players
+Tune.WAVE_WANT = { 40, 24, 4, 2.4 } -- and in the storm wave, where one drives and one stands in the door
 Tune.WAIT = 30 -- so long a kid waits
 Tune.GIVE_UP = -0.3
 Tune.CARE = 0.25
