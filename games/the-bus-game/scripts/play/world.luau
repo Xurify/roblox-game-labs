@@ -328,6 +328,25 @@ return function(Lab)
 			scene = sc
 		end
 	end)
+	-- what lies over the picture: light, air and effects
+	local function air(name)
+		local L = game:GetService("Lighting")
+		local list = { string.format("exposure %.2f bright %.2f", L.ExposureCompensation, L.Brightness) }
+		for _, holder in { L, workspace.CurrentCamera } do
+			for _, e in holder:GetDescendants() do
+				if e:IsA("Atmosphere") then
+					table.insert(list, string.format("air d %.2f h %.2f g %.2f", e.Density, e.Haze, e.Glare))
+				elseif e:IsA("ColorCorrectionEffect") then
+					table.insert(list, string.format("cc b %.2f c %.2f", e.Brightness, e.Contrast))
+				elseif e:IsA("BloomEffect") then
+					table.insert(list, string.format("bloom %.2f %.2f", e.Intensity, e.Threshold))
+				elseif e:IsA("SunRaysEffect") then
+					table.insert(list, string.format("rays %.2f", e.Intensity))
+				end
+			end
+		end
+		Lab.log("NOW air", name, table.concat(list, " | "))
+	end
 	local done = {}
 	local lastLeg, count = 0, 0
 	local pressed = false
@@ -438,12 +457,17 @@ return function(Lab)
 					task.wait(0.9)
 					Lab.log("STREET", id, onRoad({ 13, -58, 34, 28 }))
 					if OPTIONS.pictures ~= false then
+						air(id .. "-a")
 						shot(id .. "-a", v3(12, 4, -16), v3(40, 6, -16))
 						shot(id .. "-b", v3(16, 4, -34), v3(34, 6, -4))
 						shot(id .. "-c", v3(16, 4, 6), v3(36, 6, -30))
 						shot(id .. "-d", v3(20, 4, -16), v3(-4, 5, -14))
 						shot(id .. "-e", v3(-4.6, 6.6, -17), v3(24, 5, -40))
 						shot(id .. "-f", v3(14, 4, -26), v3(0, 5, -80))
+						-- the first picture once more: what is on its way out right after the stop is gone now
+						task.wait(1)
+						air(id .. "-g")
+						shot(id .. "-g", v3(12, 4, -16), v3(40, 6, -16))
 					end
 					if OPTIONS.stops then
 						local solid = workspace:FindFirstChild("Solid")

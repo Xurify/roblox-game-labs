@@ -10,8 +10,8 @@
 | Kerb at a trouble, yard at a pump | Nothing of the street stands there (`Road.put` asks the halts of the plan) | Planks and crowns lay inside crates and lamp posts |
 | Cones | A row of striped cones with a lamp across the road at both ends of a stop | An edge you cannot see is a bug; this one belongs to a bus that stands in the road |
 | Fallen tree | You can walk through its trunk | It lies between the bus and the left handle: solid, it would lock the second worker out |
-| Families | Grown-ups are what their kids are (`Town.familyAt`). In the Lantern House the parents of whoever gets off come down. Father on the mat, mother and a sibling beside him | A hedgehog kid went home to two moles; two identical fathers stood in one door |
-| Moth parents | New figures: wings as a cape, feathers on the head, his glasses, her bow | The kind was missing, moth kids went home to hares |
+| Families | Grown-ups are what their kids are (`Town.familyAt`). In the Lantern House the parents of whoever gets off come down. Mother, father and a sibling, all from `Live.people`, so there is one family per door | A hedgehog kid went home to two moles; two identical fathers stood in one door |
+| Moth parents | Drawn first, then replaced by the lead with a snow fox family | The kind was missing |
 | Storm clouds | They carry their painted colours themselves (Neon with a dark tint) | Lit only by the shade they were black over a bright meadow |
 | Wool house | One thick hem instead of 54 threads, the end wall reaches the blanket, the drowned dormer is gone | The threads looked like open ribs with the sky behind them |
 | Land behind a home | Goes down at both sides | From the road the hill ended like a cut cake |
@@ -28,3 +28,7 @@ The road asked the plan for `leg.exit`, which no plan ever had, so nothing was c
 ## The green at the petrol station
 
 The mesh with all leaves of the station was refused by the engine ("Normal count above limit"), so the tree was bare and the flowers in the tubs hung in the air. Leaves are now cut into meshes of 9,000 triangles instead of 14,000. The floor of the station stays level towards the street and two puddles moved off the kerb: before, the kerb stones of the road looked through both.
+
+## The strip of evening in the storm
+
+It was one picture, 2,900 studs wide, that turned to the camera. Whoever looked across the road, at a house for example, had it a few studs before their eyes: every home near the storm was washed out in yellow. It is now two still panels at the horizon.
