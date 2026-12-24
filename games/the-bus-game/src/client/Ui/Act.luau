@@ -240,6 +240,9 @@ function Act.step(dt: number, t: Target?, one: string?, two: string?)
 			all += r.wide + (if all > 0 then 14 else 0)
 		end
 		r.k.to = if on then 1 else 0
+		if not on and all > 0 then
+			r.k.x, r.k.v = 0, 0 -- the other one takes its place now: two texts never cross
+		end
 	end
 	local x = -all / 2
 	for i, r in rows do
