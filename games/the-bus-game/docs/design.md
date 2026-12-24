@@ -2,7 +2,7 @@
 
 **In one sentence:** you and your friends drive the school bus: bring every animal kid home before the storm, and find the aliens who sneaked on with a fake bus card.
 
-This is the plan. Its parts: `story.md` (stages, endings, how people talk), `dangers.md`, `wear.md` (courage, petrol, repairs, the kid in the costume), `copy.md` (every word), `look.md` (how it looks), `contract.md` (numbers, messages, who builds what). Change a number when you measured that it is wrong, and write that down in `decisions.md`.
+This is the plan. Its parts: `story.md` (stages, endings, how people talk), `dangers.md`, `wear.md` (courage, petrol, repairs, the kid in the costume), `people.md` (Marge, the boss, Nikita), `copy.md` (every word), `look.md` (how it looks), `contract.md` (numbers, messages, who builds what). Change a number when you measured that it is wrong, and write that down in `decisions.md`.
 
 ## What the owner asked for
 A flawless co-op game for friends, best with two or three, up to four. Animal school kids who have to be home in time. Aliens with fake bus cards who can change into other creatures and things. Trouble on the road that you get out and fix while somebody keeps the kids happy: warm drinks, blankets, fights to break up. A bus that becomes a boat, and a submarine for kids who are half fish. Players who do not look like normal Roblox characters. A bus that grows, up to stairs and a second floor. Storm waves in which you pick up kids who are still outside. Some kids live in a shelter home: the hare and the moth at the little bus shelter stay. Many dangers, not only the storm. Never ending, slowly harder. A real workshop where you buy parts. A bus that breaks and has to be repaired, petrol stations where you refill. Courage for each player, so that one can get the other up. **The same game alone and together.** A kid in a Halloween costume who steals something important, gone for good if nobody says a word before it leaves.
@@ -10,6 +10,22 @@ A flawless co-op game for friends, best with two or three, up to four. Animal sc
 ## What is new here, and what is not
 - Exists already: keeping strange passengers off a bus (Last Bus Home, Route Zero), sorting real from fake patients and treating them (Animal Hospital).
 - Ours: **it is about bringing kids home**, not about surviving. **Every fake card belongs to a real kid** who was left standing somewhere: find the alien, read the card, fetch the kid. Aliens change shape **inside** the bus. **Only the driver's mirror shows what they are, and only for a moment.** The bus goes on land, on water and under water, in the same town.
+
+### Proven underneath, our own on top
+The owner, 2026-12-23: "having a unique twist or a complete revamp is the road we want to take, but obviously there are some tried and true things that we should possibly follow".
+- **Follow what is proven in how a game explains itself:** one next step, one new thing at a time, every change says why, nothing stops the game, short first round, start again at once (`polish.md`). Players know these from other games, so they cost nobody any effort. No points for being original here.
+- **Be our own in what you do, see and tell a friend.** Every mechanic somebody else has needs a turn that only works on this bus:
+
+| Known from elsewhere | Our turn |
+|---|---|
+| spot the fake one | its card belongs to a real kid out in the rain, and you go and fetch that kid |
+| turn it away at the counter | it is already on board, looks like something else, and only the driver's mirror gives it away for a moment |
+| give the right item | the bus moves: brake hard and the cocoa spills, sit two wrong kids together and they fight |
+| a sanity bar | five buttons on your coat; at none you are a yellow ball, and a duckling pulls you out |
+| the same rooms, only harder | the same street: dry, flooded, sunk, in the sky |
+| a shop | you drive in and bolt it on yourselves |
+
+**The test for a new idea:** would a player tell it as "like Animal Hospital, but on a bus"? Then it needs another turn, or it stays out.
 
 ## Co-op first: seven rules every mechanic has to pass
 1. Two can share it, one can still do it, four do not stand in each other's way. **We tune for two first**, then three, four, one.
@@ -36,7 +52,7 @@ Point at something: a big paw in your colour appears there for everybody. The dr
 5. **The rescue,** if you caught the alien: its card shows a real kid, waving from under a tree. If you did not, you see it wave as you drive past.
 6. **The storm wave** (below), then the covered bridge.
 7. **Second home,** then always last **Lantern House**: everybody who is still on board has a bed there, and that counts as home.
-8. **Workshop, ticket.** Later trips add a home, a second trouble or a danger, never longer roads.
+8. **Workshop, shift report.** Later trips add a home, a second trouble or a danger, never longer roads.
 
 Kids and houses belong together by **one colour and one mark**: on the cap, the edge of the card, the door and the route strip. Nobody has to remember names.
 
@@ -56,7 +72,7 @@ They show what they need with their body and one small picture that you can read
 
 | Need | You do | From |
 |---|---|---|
-| cold | blanket from the front, tuck in | trip 1 |
+| cold | a dry blanket from the front, tuck in (`The drying rack`) | trip 1 |
 | thirsty, tired | a mug from the back. Put it under the tap, walk away, it is full after 3 s | trip 1 |
 | two kids fight | step between them for 2 s | trip 2 |
 | asleep at their stop | wake them | trip 1 |
@@ -67,6 +83,16 @@ They show what they need with their body and one small picture that you can read
 
 **How often:** alone one new need every 10 s, with two players every 5.5, with three every 3, with four every 2.3. Only players who do something count. No new need while nobody is inside, and the old ones wait. None during a chase. So the kids never punish you for getting out.
 A happy kid pays more and is quiet. A kid you forget gives up and sulks; forgotten twice, it packs its bag and walks home by itself until you fetch it. Happy kids also get **you** up when you have lost your courage (both in `wear.md`).
+
+### The drying rack
+The owner, 2026-12-23: "A drying rack is actually fucking great. I love that."
+There are only a few blankets: 3, 4, 5 or 6 for one to four players. After 25 s on a wet kid a blanket is damp and the kid kicks it off. A damp one warms nobody. **Pick it up, hang it on the rack over the heater, and after 20 s it is dry again by itself.** So you think ahead: hang one up now, or stand there with nothing when the kids from the storm climb in.
+- The rack hangs in the front on the left, over the benches, with room for three. It swings in bends, drips, steams, and glows warm from the heater below. It is one of the things that make the bus a home.
+- **It hangs in the driver's mirror.** What is on it hides a piece of the back left, where an alien may be sitting. Somebody has to push the blankets aside, or take them down.
+- Trips 1 and 2: the pile is always dry, the rack is just there. From trip 3 on blankets get damp.
+- **Later, from trip 6: one blanket too many.** Real ones drip and swing when the bus brakes. The false one does not drip, and holds on.
+- **Better racks from Lou,** each takes away one thing that annoyed you: a **bigger rack** (room for five), a **heater fan** (dry in 10 s), a **ceiling rack** on a pulley (up out of the mirror).
+- **The laundromat** is no errand. It is a rare stop on the sketchy side of town, from the boat on, after a leak has soaked everything: one bright window in a dark street, drums turning, and in one of them something with one eye goes round and round.
 
 ## The aliens
 Small, soft, a bit slimy, one big eye, very bad at being a kid. Never gruesome. **Always two in a trip:** one comes with a card, one jumps on in the storm, where nobody has time for cards.
@@ -82,7 +108,7 @@ Small, soft, a bit slimy, one big eye, very bad at being a kid. Never gruesome. 
 
 **Catching:** grab it. Right: it plops into its shape and hops from bench to bench, at most three hops with a pause to pant after each, always away from the nearest player. **Stand on both sides of it and it has nowhere to go.** Alone it is tired after the third hop. Then into the **Lost and Found** box at the back; it lifts the lid and looks out. Wrong: that kid is offended, your own paws are sticky for 8 s, everybody laughs. No innocent kid is ever put out.
 **Twins at the door** (from trip 4): at the home of a real hedgehog two hedgehogs stand up. Mother waits outside. You have 8 s: cocoa, a blanket, what did the mirror say? No answer: both get off.
-**If you never notice:** on the ticket is the badger family at dinner, and one of them has one eye. That is the picture people will share.
+**If you never notice:** on the shift report is the badger family at dinner, and one of them has one eye. That is the picture people will share.
 The aliens in the box are not enemies. Their own school bus broke down in the storm. In the end somebody has to bring them home, too.
 
 ## Trouble on the road
@@ -112,10 +138,23 @@ At the end the bus shoots into a covered bridge: silence, dripping, everybody br
 A real place, no menu. After each trip you drive in; the storm waits. A mechanic with moods runs it.
 - Parts hang on the walls in full size with a price tag. Walk up and you see the part on your bus as a chalk outline.
 - Buy it and **put it on yourselves**: carry it, hold it, bolt it, 5 to 10 s. Big parts need two pairs of paws, or one pair and the crane.
-- **Small shelf,** for the next trip: spare wheel, petrol can, thermos, bread, a bell. **Big parts,** for ever: paint, curtains, horns, brighter lamps, a second tap, more benches, a wide door, a winch, and the largest in two pieces: **stairs and a second floor** with a glass roof and eight more places.
+- **Small shelf,** for the next trip: spare wheel, petrol can, thermos, bread, a bell. **Big parts,** for ever: paint, curtains, horns, brighter lamps, a second tap, three better drying racks, more benches, a wide door, a winch, and the largest in two pieces: **stairs and a second floor** with a glass roof and eight more places.
 - One new part comes at every stage, visible before under a sheet.
 - Two roads lead out, each with its picture: the calmer one, or the one that pays more. The driver steers into one while the others shout.
 - Here you also choose your animal, look at your photographs, and start a run. When the town floods, it floats. Whoever is ready sits down in the bus; with strangers at most 60 s.
+
+### The break at Lou's
+The owner, 2026-12-23: a break after the shift, to let the coffee machine refill, get sanity back and relax, with the score of the crew and "one user gets a reward for being the best worker". In Animal Hospital the report slides in, a photograph `BEST` with the name of a player hangs beside it, and the shop is open for a few minutes; the next patient stands at the window 15 to 20 s later (seen at 2:39, 6:26 and 14:07 of the first recording in `polish.md`).
+The gate falls shut behind the bus, and the storm is outside: rain on the roof, a stove, a bench in front of it. **Nothing can happen to you here.**
+- **Warm up.** Driving in, everybody is back to at least 50 courage and can get all of it again. The rest comes from sitting at the stove (8 s to full, together on one bench) or a mug. The song works here, too.
+- **The bus gets ready while you rest,** where you can see it: the damp blankets dry on the rack, the cocoa pot fills, Lou puts in new lamps. About 15 s, then the kettle whistles. Nobody has to do it, but whoever helps is faster.
+- **The shift report,** on a clipboard ([sketch](pictures/new/shift-report.png), which the owner calls "so cute and amazing"): `Trip 4`, a photograph of every kid stamped HOME, aliens caught, coins, one stamped word for the trip, and one handwritten line: from Marge, or from the boss when he rode along (`people.md`). The owner: "A shift report makes more sense" than a ticket, because a ticket is what a passenger buys. It never stops you (`polish.md` 6).
+- **The kids' drawing: our best worker.** While they got off, the kids drew somebody. A crayon drawing slides out from under the report: a wobbly picture of **your animal, with your stripe, doing what you did most for them** on this trip, big and with a sun on it. It is pinned up inside the bus and rides along on the next trip, and until then you wear **one golden button** on your coat. All your drawings stay in your album. The others get a small thank-you each for what they did most.
+  - Everybody is good at something: driver, blankets, cocoa, catcher, comfort, fixer, rescuer, lamps, friend (got somebody up), song, and for somebody who sat most of the time: best passenger. Never a bad word, never a ranking with numbers.
+  - The drawing goes to whoever helped in the most different ways; if two are close, to the one who did not have it last time. So it cannot be won by grabbing everything first.
+  - Alone you get one after every trip, too. It gives no power and no coins.
+- **The aliens you caught** sit at a small table in the corner with a blanket and a mug each and play cards, badly. The more you catch, the fuller the table.
+- **The break is as long as you want.** Among friends the bus leaves when everybody sits in it. With strangers there is a clock over the gate, 90 s, and it only starts to be seen for the last 30.
 
 Everybody pays with their own coins and keeps what they bought. **On the road the bus has the best parts of everybody on board,** fixed when the gate opens. Nobody loses a seat because a friend leaves. A first part after trip 1, then about every second trip, the second floor after about three evenings.
 Never power for real money. No daily limits, no streaks.
@@ -125,7 +164,8 @@ Trip after trip in the same small town, and after every storm the water stands h
 **Why again:** how far you got, `Trip 12`. The photographs. What the town looks like next. The part under the sheet. Kids you brought home often give your animal something to wear, and your friends see it on you.
 
 ## The first trip, without a word
-Bus in the workshop, engine on, one button. Ten seconds later a **small shelter in the rain. A hare and a moth are waiting.** They live in **Lantern House**, a home for many kids with a light in every window and an old mole at the door. As the door closes, a third one squeezes in: another hare, with the card ONE NORMAL HARE and a duckling waving in the photo. So after one minute everybody has seen a mirror that glows, two of the same hare, a plop and a hop. The card leads to the duckling under a tree. Then the school with four honest kids, one tree, a short storm, one home, Lantern House, ticket with a photograph.
+**Shorter since 2026-12-23, see `polish.md`:** about 3:00, without tree and storm wave; both come in trip 2. What follows is the older, longer one until `Sample.luau` is changed after joining.
+Bus in the workshop, engine on, one button. Ten seconds later a **small shelter in the rain. A hare and a moth are waiting.** They live in **Lantern House**, a home for many kids with a light in every window and an old mole at the door. As the door closes, a third one squeezes in: another hare, with the card ONE NORMAL HARE and a duckling waving in the photo. So after one minute everybody has seen a mirror that glows, two of the same hare, a plop and a hop. The card leads to the duckling under a tree. Then the school with four honest kids, one tree, a short storm, one home, Lantern House, shift report with a photograph.
 First job within 10 s, first kid on board within 30 s, the first alien boxed by 1:30 in 80 % of first trips.
 
 ## Look
