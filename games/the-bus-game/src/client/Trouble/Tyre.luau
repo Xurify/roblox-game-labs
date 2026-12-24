@@ -288,6 +288,8 @@ function Tyre.new(o: any, box: Instance, seed: number): any
 end
 function Tyre.build(self: any)
 	local p = self.props
+	-- a step back from the wheel: closer up one saw nothing but the mudguard
+	self.fence = Tools.fence(self.box, { { v3(2.7, 7, 7.4), v3(10.1, 2, -8.6) } })
 	if self.mine then
 		self.mine.part.Transparency = 1
 		if self.mine.foot then
@@ -584,6 +586,9 @@ end
 -- the bus drives on: what hangs on it is the bus's own wheel again
 function Tyre.leave(self: any)
 	self.left = true
+	for _, f in self.fence or {} do
+		f:Destroy()
+	end
 	if self.mine then
 		self.mine.part.Transparency = 0
 		if self.mine.foot then
