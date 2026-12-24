@@ -2,6 +2,8 @@
 
 ![The bedroom](docs/pictures/1-bedroom.jpg)
 ![In the dream](docs/pictures/3-dream.jpg)
+![Falling asleep](docs/pictures/2-way-down.jpg)
+![The alarm](docs/pictures/6-way-up.jpg)
 
 First version. The whole round works. Interface and transitions are finished; the world is still in plain shapes on this branch and is built next door. Written 2026-12-23.
 
@@ -46,6 +48,7 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | 4 | Sheep, "0:47 too early", moon in the hands and "0:19 too early" | A second one stood in front of the camera while the first held you. The room with all things was much too bright. The row of things did not fit on a phone | Figures in front get thin there too, one lamp stays the light of the room, the rainbow stands behind the bed, the row fits |
 | 5 | At 1:00 a sheep, swapped for a small sea, hid under a blanket, and eight seconds before the end swapped again for the moon with two of them behind it: home with the moon | The very first E got lost; later traced to the test window, which was not ready yet, not to the game. Hidden, you stood half beside the blanket and what you carried stuck out. She still blocked the view from close by | E counts as soon as the server knows you, you creep in by yourself and hold your thing against you, wider thinning |
 | 6 | Sheep, "0:37 too early", then a button swapped for the teapot that came up early, "1:03 too early" | Nothing new. The view was blocked 7 % of the time, 20 % in play 3 | |
+| 7, with the new interface | Cloud, "0:15 too early", "0:37 too early", one layer deeper on the way | The mitten that points to her stayed on the screen for ever | It draws back; nothing waits inside a frame any more |
 
 **The three questions, answered as well as somebody can who only sees pictures and a log:**
 - *Do I know within 10 seconds what to do?* I think so. One clock, one yellow button, and the first thing lies straight ahead: the robot holds the sheep 1.8 s after landing. In the dream only the word on a thing and "Shift Quiet" are written.
@@ -62,7 +65,7 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | Very first dream: careful / only runs about | | 98 % and more / 80 % and more, a test fails otherwise |
 | Two players in one window test, walked by a script | | one room, one alarm, a door carried together, one tucked in and pulled out 1.0 s later, both home, the door for the one who still held it. Second night: left alone in her arms, home after 10 s, lay down again and fell back into the same dream |
 | Hiding, with a teapot in the hands | | she came as near as 8 studs and went on; the blanket was flat after 10 s |
-| Phone (iPhone 14, simulated) | buttons at least 56 px | the yellow one at home 240x64, Take 92x92, Quiet 76x76; clock, bed, take and drop work with a tap |
+| Phone (iPhone 14, simulated) | buttons at least 56 px | the yellow one at home 238x75, Take 92x92, Quiet 78x78; clock, bed, take and drop work with a tap |
 | Frames, play 4 (the test window stops at 60) | 240 on the owner's PC | 58 a second, one stall of 155 ms in three rounds; six more while the list put all things into the room at once. In the other plays the PC was full of other tests: 14 to 15 a second. **240 is not measured** |
 | What is drawn in the dream | | 10 draw calls and 25,000 triangles, shadows 120,000 more. Our scripts take 4.1 ms in a middling frame at 15 frames a second beside another test. The ground moves a fixed number of rows a second, so a frame at 240 carries a sixteenth of that work. Measure again on a quiet PC: `python lab/perf.py five-more-minutes --routes games/five-more-minutes/scripts/lab` |
 | `bash scripts/check.sh` | passes | CHECK PASSED, 29 tests, 7 to 10 s (the house target is 5: the simulated players need the rest) |
