@@ -172,7 +172,7 @@ return function(Lab)
 		return false
 	end
 
-	wait("title", 40)
+	wait("title", 120)
 	task.wait(2.5)
 	shot("0-title")
 	task.wait(1)

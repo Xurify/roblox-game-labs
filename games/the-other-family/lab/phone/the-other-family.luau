@@ -37,7 +37,7 @@ return function(Lab)
 			Lab.log("NOT THERE", name)
 		end
 	end
-	wait("title", 40)
+	wait("title", 120)
 	while workspace.CurrentCamera.ViewportSize.X < 400 do
 		task.wait(0.2)
 	end

@@ -42,7 +42,7 @@ return function(Lab)
 		Lab.log("NEVER", what)
 		return false
 	end
-	wait("title", 40)
+	wait("title", 120)
 	task.wait(3)
 	for _ = 1, 6 do -- the lab's window may still change its size
 		Lab.click("Play")

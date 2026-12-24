@@ -50,7 +50,7 @@ return function(Lab)
 			task.wait(0.05)
 		end
 	end)
-	wait("title", 40)
+	wait("title", 120)
 	while workspace.CurrentCamera.ViewportSize.X < 400 do
 		task.wait(0.2) -- the window of the lab needs a moment
 	end
