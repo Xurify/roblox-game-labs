@@ -160,7 +160,8 @@ function Foam.new(parent: Instance, bus: any, lace: Content?): any
 	local glints, soft, ray = Pictures.glints(), Pictures.soft(), Pictures.ray()
 	local m, a, z = beam(folder, "Glitter", glints)
 	m.Width0, m.Width1 = 26, 330
-	m.TextureLength = 90
+	-- long: seen this flat, a short picture is blurred to one tone and shows its edges
+	m.TextureLength = 360
 	m.LightEmission, m.LightInfluence = 1, 0
 	m.Color = ColorSequence.new(c(255, 232, 190))
 	m.Segments = 20
@@ -247,7 +248,7 @@ function Foam.step(
 		p.CFrame = cf(0, y + 0.5, 0)
 		self.g0.CFrame = CFrame.fromMatrix(flat * 44, flat, across)
 		self.g1.CFrame = CFrame.fromMatrix(flat * 760, flat, across)
-		self.glitter.TextureSpeed = -0.05 - speed / 90 * 0.7
+		self.glitter.TextureSpeed = -0.012 - speed / 360 * 0.7
 		local s = 0.5 + sin(t * 2.7) * 0.06
 		self.glitter.Transparency =
 			seq({ { 0, 1 }, { 0.16, 1 - s * bright }, { 0.55, 1 - s * 0.8 * bright }, { 1, 1 } })

@@ -65,9 +65,9 @@ function Pictures.glints(): Content?
 	local at = cells(9, 5)
 	return Paint.image(N, N, function(px: number, py: number)
 		local x, y = px / N, py / N
-		local a = at(x, y * 4 % 1)
+		local a = at(x * 3 % 1, y * 4 % 1)
 		local k = 1 - soft(0.08, 0.3, a)
-		local b = at((x + 0.37) % 1, (y * 5 + 0.2) % 1)
+		local b = at((x * 4 + 0.37) % 1, (y * 5 + 0.2) % 1)
 		k = max(k, (1 - soft(0.05, 0.2, b)) * 0.8)
 		-- soft at both sides, and a little light between the strokes
 		local v = abs(y * 2 - 1)

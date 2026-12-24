@@ -585,8 +585,11 @@ land = {
 		end,
 		step = function(big: any, p: number, _: CFrame, time: number)
 			local k = Shore.ease(0, 0.16, p) * (1 - Shore.ease(0.84, 1, p)) * ride.swims
+			if not big.decal then
+				big.decal = Carve.decal(big.part, Enum.NormalId.Top, giant, c(8, 22, 38))
+			end
 			if big.decal then
-				big.decal.Transparency = 1 - k * 0.72
+				big.decal.Transparency = 1 - k * 0.86
 			end
 			-- comes up from behind on the right, overtakes us below the windows, and crosses ahead of the driver
 			local function at(q: number): Vector3
@@ -594,7 +597,7 @@ land = {
 			end
 			big.part.CFrame = CFrame.lookAt(at(p), at(p + 0.02))
 				* cf(sin(time * 0.7) * 1.5, WATER - ride.height + ride.bob + 0.36, 0)
-				* ang(0, pi / 2 * 3 + sin(time * 1.5) * 0.05, 0)
+				* ang(0, pi / 2 + sin(time * 1.5) * 0.05, 0)
 		end,
 	},
 	each = function(road: any, scene: any, d: number, dt: number)

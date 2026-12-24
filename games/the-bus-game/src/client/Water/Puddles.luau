@@ -36,7 +36,7 @@ function Puddles.new(parent: Instance): any
 		for i = 1, n do
 			Carve.tri(b, mid, ring[i], ring[i % n + 1], Vector3.yAxis)
 		end
-		local p = b:build({ smooth = 180, name = "Puddle", reflectance = 0.6 })
+		local p = b:build({ smooth = 180, name = "Puddle", reflectance = 0.34 })
 		if p then
 			p.CastShadow = false
 			shapes[k] = p
