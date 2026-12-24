@@ -12,7 +12,7 @@ local hex, v2, v3, cf, ang = Shape.hex, Vector2.new, Vector3.new, CFrame.new, CF
 local sin, cos, pi, clamp, abs, max = math.sin, math.cos, math.pi, math.clamp, math.abs, math.max
 local WHITE, BLACK = Shape.WHITE, Shape.BLACK
 
-local list = {}
+local list: { any } = {}
 
 -- puts a thing into the right or left hand. J.fore is the lower arm; the hand is at its end
 local function held(name: string, side: string, at: CFrame): (self: any) -> ()
@@ -129,16 +129,11 @@ do
 								b:blob(v3(0.09, 0.11, 0.06), 1, cf(s * 0.1, 0.72, -1.48), hex("A85A62"))
 								for k = -1, 1 do
 									local p = v3(s * 0.2, 0.62 + k * 0.06, -1.12)
-									b:tube(
-										{
-											p,
-											p + v3(s * 0.4, 0.05 + k * 0.1, 0.02),
-											p + v3(s * 0.66, -0.02 + k * 0.16, 0.14),
-										},
-										0.01,
-										4,
-										hex("E9DDE2")
-									)
+									b:tube({
+										p,
+										p + v3(s * 0.4, 0.05 + k * 0.1, 0.02),
+										p + v3(s * 0.66, -0.02 + k * 0.16, 0.14),
+									}, 0.01, 4, hex("E9DDE2"))
 								end
 								-- small ears
 								b:blob(
@@ -160,16 +155,13 @@ do
 						key = "molecap",
 						make = function()
 							local b = Mesh.new()
-							local path = Mesh.curve(
-								{
-									v3(-0.06, -0.26, 0),
-									v3(-0.04, 0.1, 0.02),
-									v3(0.24, 0.42, 0.06),
-									v3(0.7, 0.28, 0.12),
-									v3(0.95, -0.16, 0.16),
-								},
-								5
-							)
+							local path = Mesh.curve({
+								v3(-0.06, -0.26, 0),
+								v3(-0.04, 0.1, 0.02),
+								v3(0.24, 0.42, 0.06),
+								v3(0.7, 0.28, 0.12),
+								v3(0.95, -0.16, 0.16),
+							}, 5)
 							local rings, colours = {}, {}
 							for i, p in path do
 								local t = (i - 1) / (#path - 1)
@@ -189,18 +181,13 @@ do
 						make = function()
 							local b = Mesh.new()
 							local brass, glow = hex("C9923E"), hex("FFD873")
-							b:tube(
-								{
-									v3(-0.2, -0.24, 0),
-									v3(-0.14, 0.02, 0),
-									v3(0, 0.08, 0),
-									v3(0.14, 0.02, 0),
-									v3(0.2, -0.24, 0),
-								},
-								0.025,
-								6,
-								brass
-							)
+							b:tube({
+								v3(-0.2, -0.24, 0),
+								v3(-0.14, 0.02, 0),
+								v3(0, 0.08, 0),
+								v3(0.14, 0.02, 0),
+								v3(0.2, -0.24, 0),
+							}, 0.025, 6, brass)
 							b:lathe(
 								{ v2(0, -0.12), v2(0.1, -0.14), v2(0.3, -0.3), v2(0.3, -0.36), v2(0.24, -0.36) },
 								16,
@@ -211,16 +198,11 @@ do
 							b:lathe({ v2(0.22, -0.82), v2(0.32, -0.86), v2(0.32, -0.96), v2(0, -0.98) }, 16, nil, brass)
 							for i = 0, 3 do
 								local a = i * pi / 2 + 0.6
-								b:tube(
-									{
-										v3(cos(a) * 0.24, -0.34, sin(a) * 0.24),
-										v3(cos(a) * 0.3, -0.6, sin(a) * 0.3),
-										v3(cos(a) * 0.24, -0.86, sin(a) * 0.24),
-									},
-									0.018,
-									5,
-									brass
-								)
+								b:tube({
+									v3(cos(a) * 0.24, -0.34, sin(a) * 0.24),
+									v3(cos(a) * 0.3, -0.6, sin(a) * 0.3),
+									v3(cos(a) * 0.24, -0.86, sin(a) * 0.24),
+								}, 0.018, 5, brass)
 							end
 							return Shape.shine(b, "Lantern", 0.05)
 						end,
@@ -328,20 +310,17 @@ do
 						make = function()
 							local b = Mesh.new()
 							-- a wrinkled neck
-							local rings = {}
+							local rings: { { number } } = {}
 							for i = 0, 7 do
 								local t = i / 7
-								table.insert(
-									rings,
-									{
-										-0.62 + t * 1.0,
-										0.86 - 0.16 * sin(t * pi) + (i % 2) * 0.07,
-										0.84 - 0.14 * sin(t * pi) + (i % 2) * 0.07,
-										0.24 - t * 0.2,
-									}
-								)
+								table.insert(rings, {
+									-0.62 + t * 1.0,
+									0.86 - 0.16 * sin(t * pi) + (i % 2) * 0.07,
+									0.84 - 0.14 * sin(t * pi) + (i % 2) * 0.07,
+									0.24 - t * 0.2,
+								})
 							end
-							table.sort(rings, function(p, q)
+							table.sort(rings, function(p: { number }, q: { number })
 								return p[1] > q[1]
 							end)
 							Carve.skin(b, Carve.flow(Carve.slices(rings), 2), 18, SKIN:Lerp(PALE, 0.3))
@@ -370,16 +349,11 @@ do
 								b:blob(v3(0.05, 0.07, 0.05), 1, cf(s * 0.1, 0.9, -1.1), SKIN:Lerp(BLACK, 0.55))
 								-- laughter lines
 								for k = 0, 1 do
-									b:tube(
-										{
-											v3(s * 0.7, 0.9 - k * 0.1, -0.52),
-											v3(s * 0.78, 0.88 - k * 0.12, -0.38),
-											v3(s * 0.82, 0.92 - k * 0.14, -0.22),
-										},
-										0.014,
-										4,
-										SKIN:Lerp(BLACK, 0.35)
-									)
+									b:tube({
+										v3(s * 0.7, 0.9 - k * 0.1, -0.52),
+										v3(s * 0.78, 0.88 - k * 0.12, -0.38),
+										v3(s * 0.82, 0.92 - k * 0.14, -0.22),
+									}, 0.014, 4, SKIN:Lerp(BLACK, 0.35))
 								end
 							end
 							-- a mechanic's flat cap, oil on the peak, and a pencil behind the ear
