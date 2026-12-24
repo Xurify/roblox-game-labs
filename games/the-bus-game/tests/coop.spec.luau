@@ -238,6 +238,7 @@ return function(t: any)
 	end)
 	t.test("when a curled friend leaves, their helper goes back to the bench", function()
 		local tr = road()
+		tr.tune = setmetatable({ KIDS_HELP = true }, { __index = tr.tune }) :: any
 		local r = { rider = tr.plan.legs[1].stop.waiting[1].rider, seat = 1, mood = 1, busy = 0, since = 0 }
 		tr.riders[1] = r
 		tr.wantAt = math.huge

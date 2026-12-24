@@ -9,8 +9,8 @@ Tune.LEAD_MOST = 120
 Tune.GAIN = 0.35 -- a second at full speed
 -- how fast the storm itself comes, a second, whatever the bus does. A stage begins gently and ends in the big storm; the
 -- second one has more to do in it, so its numbers are smaller. From trip 11 on the second list again, a little faster each time
-Tune.PACE = { -0.06, -0.1, -0.17, -0.27, -0.2, -0.17, -0.11, -0.12, -0.1, -0.11 }
-Tune.PACE_CREW = { { 0.65, 1.02, 0.97, 1.03 }, { 0.48, 0.93, 0.93, 0.94 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
+Tune.PACE = { -0.06, -0.1, -0.16, -0.22, -0.18, -0.17, -0.11, -0.12, -0.1, -0.11 }
+Tune.PACE_CREW = { { 0.3, 0.95, 0.75, 0.85 }, { 0.15, 0.9, 0.65, 0.7 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
 Tune.PACE_MORE = 0.01 -- with every stage after the second ...
 Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
 Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others
@@ -22,7 +22,8 @@ function Tune.pace(trip: number, players: number, carried: number): number
 end
 Tune.SLOW = -0.6 -- a second with the pedal held
 Tune.SLOW_FREE = 4 -- so many seconds of pedal in one leg cost nothing (stones, kerbs)
-Tune.STAND = { -0.6, -1, -1, -1 } -- a second at a stop or a trouble, for 1 to 4 players: alone everything takes longer
+Tune.PARKED = -0.15 -- a second while nobody is at the wheel
+Tune.STAND = { -0.35, -0.6, -0.6, -0.6 } -- a second at a stop or a trouble, for 1 to 4 players: alone everything takes longer
 Tune.BUMP = -1
 Tune.KID = 2
 Tune.RESCUE = 8
@@ -61,6 +62,8 @@ Tune.SING = 4 -- seconds
 Tune.GET_UP = 3 -- seconds at the hood
 Tune.UP_FRIEND = 50
 Tune.UP_KID = 40
+Tune.KIDS_HELP = false -- only a friend gets you up (the owner, playtest 1)
+Tune.ALONE_UP = 1 -- alone you can do it yourself, so often a trip
 Tune.KID_AFTER = 8 -- nobody came: a happy kid climbs down
 Tune.TOP_LESS = 20 -- each time one button stays dark until the workshop
 Tune.TOP_LEAST = 40
@@ -86,7 +89,7 @@ end
 Tune.CHORES = { 0, 3, 5, 8 } -- windows to shut and puddles to mop, for 1 to 4 players
 
 -- ---------------------------------------------------------------- wishes
-Tune.WANT = { 20, 8.5, 3.3, 2 } -- seconds between two, for 1 to 4 active players
+Tune.WANT = { 32, 8.5, 3.3, 2 } -- seconds between two, for 1 to 4 active players
 Tune.WAVE_WANT = { 40, 24, 4, 2.4 } -- and in the storm wave, where one drives and one stands in the door
 Tune.WAIT = 30 -- so long a kid waits
 Tune.GIVE_UP = -0.3
@@ -198,6 +201,9 @@ Tune.SNEAK = 7 -- seconds to the door with a full bag
 Tune.SOON = 8
 Tune.UP = 5
 Tune.OFF = 1 -- one kid a second
+Tune.WALK_IN = false -- kids wait until somebody says yes (the owner, playtest 1)
+Tune.CARD_REACH = 11 -- also from the step of the bus
+Tune.PATIENCE = 45 -- only after so long the bus calls by itself. The storm is what makes you hurry
 Tune.CARD = 4 -- it holds up its card so long, then it hurries in
 Tune.CARD_GAP = 1.6 -- between two that hurry in
 Tune.SHUT = 2 -- all inside: the door shuts
@@ -224,6 +230,12 @@ Tune.WINCH = 1.5
 Tune.SIGN = 5 -- seconds from the sign to the thing itself
 Tune.TAPPER = 9 -- so long it knocks
 Tune.FIRE = 13 -- so long it smokes before it is too late
+-- what runs out and fills up again (the owner, playtest 1)
+Tune.CUPS = 6 -- in the cocoa machine
+Tune.CUPS_BIG = 10 -- with the big one
+Tune.CUP_BACK = 25 -- seconds for one more cup
+Tune.FOAM_LASTS = 7 -- seconds of foam in a full extinguisher
+Tune.FOAM_BACK = 20 -- seconds on its hook until it is full
 Tune.SPRAY = 2
 
 -- ---------------------------------------------------------------- pay

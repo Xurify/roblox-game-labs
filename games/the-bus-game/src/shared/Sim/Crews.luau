@@ -597,7 +597,7 @@ function Bot.tasks(self: Bot): { Task }
 									local p = if card.line then self.style.card else self.style.card * 0.8
 									if card.alive and self.rng:chance(p) then
 										Bot.act(self, "use", "stop:" .. card.id)
-									elseif not card.alive and self.rng:chance(0.4) then
+									else
 										Bot.act(self, "use", "wave:" .. card.id)
 									end
 								end
@@ -616,7 +616,11 @@ function Bot.tasks(self: Bot): { Task }
 				Bot.go(self, bus.IN - self.unit * 3)
 			end, 9)
 		end
-		drive(if people == 1 and #trip.queue > 0 then 2 else 7)
+		local ready = #trip.queue == 0 and next(trip.spots) == nil and trip.t > trip.offAt + 1
+		for _, r in trip.riders do
+			ready = ready and not r.up
+		end
+		drive(if ready then 13 elseif people == 1 and #trip.queue > 0 then 2 else 5)
 	elseif phase == "trouble" then
 		local job = trip.work
 		if job and job.id == "petrol" and job.done < 1 then
@@ -642,7 +646,9 @@ function Bot.tasks(self: Bot): { Task }
 				Bot.go(self, bus.IN - self.unit * 3)
 			end, 9)
 		end
-		if people > 1 then
+		if trip.work and trip.work.done >= 1 then
+			drive(30) -- it is done, and the bus only goes when somebody drives
+		elseif people > 1 then
 			drive(2)
 		end
 	elseif phase == "road" then
@@ -992,7 +998,7 @@ function Bot.step(self: Bot, dt: number)
 					if
 						t.key ~= "drive"
 						and t.key ~= "relieve"
-						and t.value > (if trip.waving then 14 elseif trip.lead < 30 then 8 else 6.4)
+						and t.value > (if trip.waving then 14 elseif trip.lead < 30 then 8 else 7.2)
 					then
 						need = true
 					end

@@ -32,6 +32,9 @@ type Arm = {
 	fore: Bit,
 	cuff: Bit,
 	paw: Bit,
+	shut: Bit, -- the same paw around something
+	grip: CFrame?, -- how it lies while it holds something
+	closed: number,
 	goo: Bit?,
 	at: Vector3, -- the wrist, in the space of the camera
 	vel: Vector3,
@@ -51,6 +54,7 @@ local how: { any }? = nil
 local held: Model? = nil
 local wish = 0
 local job: string? = nil
+local seen = 0 -- the buttons of courage are looked at so long
 local gooey = 0
 local take = 0 -- a reach forward when something new is in the paw
 local flinch = 0
@@ -60,16 +64,26 @@ local lastLook: CFrame? = nil
 local lagX, lagY = 0, 0
 
 -- what I carry: where it is (parts of the half picture across and up, studs away), how big, how it is turned, one paw or two
-type Hold = { x: number, y: number, z: number, k: number, turn: CFrame, two: boolean, grip: Vector3, other: Vector3 }
+type Hold = {
+	x: number,
+	y: number,
+	z: number,
+	k: number,
+	turn: CFrame,
+	two: boolean,
+	grip: Vector3,
+	other: Vector3,
+	thumb: Vector3?, -- where the thumb points, in the space of the camera. Up when nothing is said
+}
 local HOLD: { [string]: Hold } = {
 	cocoa = {
 		x = 0.42,
 		y = -0.66,
 		z = -1.12,
 		k = 0.54,
-		turn = ang(-0.12, math.pi + 0.4, 0),
+		turn = ang(-0.12, 0.25, 0),
 		two = false,
-		grip = v3(-0.13, 0.08, -0.06),
+		grip = v3(0.235, 0.0, 0),
 		other = Vector3.zero,
 	},
 	bread = {
@@ -121,6 +135,7 @@ local HOLD: { [string]: Hold } = {
 		two = false,
 		grip = v3(0.06, 0.72, 0.1),
 		other = Vector3.zero,
+		thumb = v3(-0.35, 0.25, -1),
 	},
 	part = {
 		x = 0.12,
@@ -203,6 +218,9 @@ local function dress()
 					fore = bit(coat.fore, m, Figure.THICK),
 					cuff = bit(coat.cuff, m, Figure.THICK, band),
 					paw = bit(if s > 0 then set.right else set.left, m, Animals.SPEC[name].paw),
+					shut = bit(if s > 0 then set.rightShut else set.leftShut, m, Animals.SPEC[name].paw),
+					grip = nil,
+					closed = 0,
 					goo = nil,
 					at = v3(s * 0.8, -1.4, -1),
 					vel = Vector3.zero,
@@ -330,6 +348,9 @@ function Paws.courage(k: number, top: number)
 	if k <= me.k - 12 then
 		flinch = 1
 	end
+	if math.abs(k - me.k) >= 4 then
+		seen = 2.6
+	end
 	me.k, me.top = k, top
 end
 function Paws.curl(on: boolean)
@@ -338,6 +359,16 @@ function Paws.curl(on: boolean)
 end
 function Paws.sticky(a: any, b: any?)
 	gooey = tonumber(if a == Paws then b else a) or 0
+end
+-- a paw goes out to a thing and comes back: with it, when there is something to take
+local out: { at: Vector3, t: number, long: number }? = nil
+function Paws.reach(at: Vector3, long: number?)
+	out = { at = at, t = 0, long = long or 0.42 }
+end
+-- where the work is, while a button is held
+local workAt: Vector3? = nil
+function Paws.workAt(at: Vector3?)
+	workAt = at
 end
 local pointing = 0
 function Paws.point()
@@ -380,6 +411,13 @@ local function stepHood(dt: number)
 	end
 end
 
+-- the wrist of a paw that holds something at `grip`: as far behind it as the palm is long
+local function wristAt(grip: Vector3, from: Vector3, thumb: Vector3, s: number, size: number): Vector3
+	local y = (from - grip).Unit
+	local z = -(thumb - y * thumb:Dot(y)).Unit
+	return grip - (y:Cross(z) * Animals.HOLD.X * s + y * Animals.HOLD.Y) * size * 1.08
+end
+
 function Paws.step(camera: Camera, dt: number)
 	if dt <= 0 then
 		return
@@ -416,6 +454,21 @@ function Paws.step(camera: Camera, dt: number)
 	take = math.max(0, take - dt * 3.2)
 	flinch = math.max(0, flinch - dt * 1.6)
 	pointing = math.max(0, pointing - dt)
+	seen = math.max(0, seen - dt)
+	if out then
+		out.t += dt
+		if out.t > out.long then
+			out = nil
+		end
+	end
+	-- a place in the world as my arm reaches it: never longer than the arm, never through my own nose
+	local function reachTo(at_: Vector3, s: number): Vector3
+		local p = cam:PointToObjectSpace(at_)
+		if p.Z > -0.4 then
+			p = v3(p.X, p.Y, -0.4)
+		end
+		return p.Unit * clamp(p.Magnitude, 1.25, 2.1) + v3(s * 0.06, -0.03, 0)
+	end
 	gooey = math.max(0, gooey - dt)
 	local kit = Paws.kit
 	local state = kit and kit.state()
@@ -458,23 +511,30 @@ function Paws.step(camera: Camera, dt: number)
 	end
 	for _, a in both do
 		local s = a.s
-		-- hanging: the left sleeve with the buttons is always in the picture, the right paw only peeks in
-		local swing = sin(walkT + (if s > 0 then 0 else pi)) * walk
-		local to = if s < 0
-			then spot(-0.6, -0.7 + swing * 0.07 + sin(time * 1.4) * 0.008, 1.16)
-			else spot(0.68, -0.95 + swing * 0.13 + sin(time * 1.4 + 1) * 0.01 + walk * 0.05, 1.12)
-		local from = to + v3(s * 0.34, -0.4, 0.42)
+		-- empty paws are out of the picture. The left sleeve comes up when my courage changes, and stays while it is low
+		local look = s < 0 and (seen > 0 or me.k < 30)
+		local to = if look then spot(-0.56, -0.62 + sin(time * 1.4) * 0.008, 1.16) else spot(s * 0.62, -1.75, 1.05)
+		local from: any = to + v3(s * 0.34, -0.4, 0.42)
+		local grips = false
+		local thumbs: Vector3 = v3(0, 1, 0)
 		local turn = CFrame.identity
 		local size = SIZE
 		local stiff = 160
 		if thing and h and (s > 0 or h.two) then
 			local grip = if s > 0 then h.grip else h.other
-			to = thing * grip + v3(s * 0.05, -0.04, 0.12)
-			from = to + v3(s * 0.32, -0.46, 0.4)
+			to = thing * grip
+			from = to + v3(s * 0.3, -0.42, 0.5)
+			to = wristAt(to, from, h.thumb or v3(0, 1, 0), s, SIZE)
+			from = to + v3(s * 0.3, -0.42, 0.5)
 			stiff = 420
+			grips = true
+			if h.thumb then
+				thumbs = h.thumb :: any
+			end
 		elseif item == "alien" or item == "kid" then
-			to = spot(s * 0.36 + 0.1, -0.74 + sin(time * (if item == "alien" then 12 else 1.5) + s) * 0.015, 1.3)
-			from = to + v3(s * 0.4, -0.42, 0.42)
+			-- one paw on each side of it
+			to = spot(s * 0.34 + 0.06, -0.62 + sin(time * (if item == "alien" then 12 else 1.5) + s) * 0.012, 1.5)
+			from = to + v3(s * 0.42, -0.4, 0.5)
 		end
 		if me.open and not thing then
 			to = spot(s * 0.56, -0.42 + sin(time * 4 + s) * 0.02, 1.25)
@@ -491,27 +551,42 @@ function Paws.step(camera: Camera, dt: number)
 		end
 		if kind and kind ~= "drink" and not (thing and s > 0) then
 			local k = sin(time * 9 + (if s > 0 then 0 else pi))
-			if kind == "work" or kind == "part" then
-				local p = sin(time * 5.2)
-				to = spot(s * 0.13, -0.46 - p * 0.06, 1.3 + p * 0.16)
-			elseif kind == "lamp" or kind == "window" or kind == "curtain" then
-				to = if s > 0 then spot(0.16 + sin(time * 12) * 0.02, -0.06, 1.35) else to
+			local there = workAt and reachTo(workAt :: Vector3, s)
+			if kind == "sing" then
+				to = spot(s * 0.5, -0.4 + sin(time * 2.6 + s) * 0.12, 1.2)
+			elseif kind == "mess" then
+				-- on the floor, round and round
+				to = (there or spot(0, -0.8, 1.6)) + v3(cos(time * 8) * 0.16 + s * 0.12, 0, sin(time * 8) * 0.12)
+			elseif kind == "lamp" or kind == "window" or kind == "curtain" or kind == "lever" then
+				if s > 0 then
+					to = (there or spot(0.16, -0.06, 1.35)) + v3(sin(time * 12) * 0.03, 0, 0)
+				end
+				grips = s > 0
 			elseif kind == "up" then
 				local p = 0.5 + 0.5 * sin(time * 4)
-				to = spot(s * (0.1 + p * 0.26), -0.52 + p * 0.16, 1.28 - p * 0.12)
-			elseif kind == "sing" then
-				to = spot(s * 0.5, -0.4 + sin(time * 2.6 + s) * 0.12, 1.2)
-			elseif kind == "kid" then
-				to = spot(s * 0.26, -0.5 + (if s > 0 then abs(sin(time * 4)) * 0.07 else 0), 1.25)
-			elseif kind == "fire" or kind == "mess" then
+				to = (there or spot(0, -0.5, 1.4)) + v3(s * (0.16 + p * 0.14), p * 0.12, 0)
+			elseif kind == "kid" or kind == "stay" then
+				-- a pat
+				to = (there or spot(0, -0.5, 1.4)) + v3(s * 0.2, if s > 0 then abs(sin(time * 4)) * 0.09 else -0.05, 0)
+			elseif kind == "fire" then
 				to = if s < 0 then spot(0.14, -0.6 + k * 0.02, 1.2) else to
 			else
-				to = spot(s * 0.2, -0.5 + k * 0.05, 1.28)
+				local p = sin(time * 5.2)
+				to = (there or spot(0, -0.46, 1.4)) + v3(s * 0.15, -p * 0.05, p * 0.12)
+				grips = true
 			end
 			from = to + v3(s * 0.36, -0.44, 0.44)
 		end
-		if s > 0 and take > 0 and not driving then
-			to += v3(-0.05, 0.05, -0.22) * sin(take * pi)
+		local o = out
+		if o and not driving and (s > 0 or item == "alien" or item == "kid") then
+			-- quick out, a little slower back, and it closes when it is there
+			local q = o.t / o.long
+			local far = if q < 0.42 then 1 - (1 - q / 0.42) ^ 3 else 1 - ((q - 0.42) / 0.58) ^ 2
+			local goal = reachTo(o.at, s)
+			to = to:Lerp(goal, far)
+			from = from:Lerp(goal + v3(s * 0.3, -0.38, 0.55), far)
+			stiff = 900
+			grips = grips and q > 0.5 or q > 0.36
 		end
 		-- my own steps, my look, my fear
 		to += v3(-lagX + sin(time * 47) * shake, lagY + abs(cos(walkT)) * -0.014 * walk, flinch * 0.12)
@@ -531,6 +606,11 @@ function Paws.step(camera: Camera, dt: number)
 			local away = 1 - clamp((cam.LookVector:Dot((home.Position - cam.Position).Unit) - 0.3) / 0.3, 0, 1)
 			far, el = far / g + v3(0, -2.5, 0) * away, el / g + v3(0, -2.5, 0) * away
 			far = v3(far.X, far.Y, math.min(far.Z, -0.8))
+			local along: Vector3 = cam:VectorToObjectSpace(rim.RightVector * -s)
+			far = wristAt(far, el, along, s, WHEEL / g)
+			if k > 0.5 then
+				grips, thumbs = true, along
+			end
 			to, from = to:Lerp(far, k), from:Lerp(el, k)
 			size = (SIZE * g + (WHEEL - SIZE * g) * k) / g
 			stiff = if k > 0.9 then 900 else 300
@@ -569,7 +649,23 @@ function Paws.step(camera: Camera, dt: number)
 		local long = (shoulder - e).Magnitude
 		place(a.upper, world(Figure.aim(shoulder, e, back)), k, math.max(1, long / (0.98 * small)))
 		local P = F * cf(0, -FORE * k, 0) * a.turn
-		place(a.paw, P, k)
+		if grips then
+			-- the thumb where it belongs, the fingers away from the elbow, and the bar in the middle of the palm
+			local back_ = -dir
+			local z = -(thumbs - back_ * thumbs:Dot(back_)).Unit
+			local y = -back_
+			a.grip = CFrame.fromMatrix(w, y:Cross(z), y, z)
+		else
+			a.grip = nil
+		end
+		a.closed += ((if grips then 1 else 0) - a.closed) * (1 - exp(-dt * 24))
+		local lies = a.grip
+		if lies then
+			P = world(lies)
+		end
+		local shut = a.closed > 0.5
+		place(if shut then a.shut else a.paw, P, k)
+		place(if shut then a.paw else a.shut, cam * cf(0, -60, 0), k)
 		if gooey > 0 then
 			if not a.goo then
 				a.goo = bit(Figure.goo(), m, 1.05)

@@ -89,43 +89,43 @@ Word rules used throughout:
 
 | id | who | when | line |
 |---|---|---|---|
-| act_drive | prompt | standing by wheel | Drive |
-| act_leave_wheel | prompt | seated at wheel | Stand up |
+| act_drive | prompt | standing by wheel | Drive bus |
+| act_leave_wheel | prompt | seated at wheel | Leave wheel |
 | act_door_open | prompt | bus door closed | Open door |
 | act_door_close | prompt | bus door open | Close door |
-| act_card_accept | prompt | checking card at door | Let on |
-| act_card_stop | prompt | checking card at door | Stop |
-| act_point | prompt | pointing at object or kid | no text |
-| act_suspect | prompt | placing question mark | no text |
+| act_card_accept | prompt | checking card at door | Let kid on |
+| act_card_stop | prompt | checking card at door | Stop fake card |
+| act_point | prompt | pointing at object or kid | Point here |
+| act_suspect | prompt | placing question mark | Mark as suspect |
 | act_grab | prompt | grabbing a suspect | Grab |
-| act_box | prompt | holding caught alien by box | Put in box |
+| act_box | prompt | holding caught alien by box | Put alien in box |
 | act_sorry | prompt | wrongly accused kid | Say sorry |
-| act_blanket_take | prompt | blanket shelf | no text |
-| act_blanket_give | prompt | holding blanket by cold kid | Tuck in |
+| act_blanket_take | prompt | blanket shelf | Take blanket |
+| act_blanket_give | prompt | holding blanket by cold kid | Give blanket |
 | act_cocoa_pour | prompt | cocoa machine | Pour cocoa |
-| act_cocoa_give | prompt | holding cocoa by kid | no text |
+| act_cocoa_give | prompt | holding cocoa by kid | Give cocoa |
 | act_coffee | prompt | coffee pot | no text |
-| act_sit_comfort | prompt | empty seat beside scared kid | Sit beside |
+| act_sit_comfort | prompt | empty seat beside scared kid | Sit beside kid |
 | act_night_light | prompt | dashboard switch | Night light |
 | act_bag_give | prompt | holding paper bag by sick kid | no text |
-| act_mop | prompt | mess or wet prints on floor | no text |
-| act_break_fight | prompt | two fighting kids | Take paw |
+| act_mop | prompt | mess or wet prints on floor | Mop puddle |
+| act_break_fight | prompt | two fighting kids | Break up fight |
 | act_move_seat | prompt | empty seat while holding kid | Sit here |
-| act_wake | prompt | sleeping kid at their stop | Wake up |
+| act_wake | prompt | sleeping kid at their stop | Wake kid up |
 | act_bowl_fill | prompt | dry fish kid | Fill bowl |
 | act_kid_off | prompt | at kid's home stop | Let off |
 | act_horn | prompt | horn button on wheel | no text |
 | act_curtain | prompt | bus window curtain | Draw curtain |
 | act_shush | prompt | kid during Substitute | Shush |
 | act_free_det | prompt | kid in back-row detention | Free kid |
-| act_exting | prompt | holding fire extinguisher by fire | no text |
+| act_exting | prompt | holding fire extinguisher by fire | Put out fire |
 | act_lights_off | prompt | master light switch | Lights off |
 | act_lights_on | prompt | master light switch | Lights on |
 | act_broom | prompt | broom by hull arms | Tickle |
 | act_duck | prompt | crouch below window sill | Duck |
 | act_relight | prompt | unlit ceiling lamp | Relight lamp |
 | act_logbook | prompt | driver's log book | Open log |
-| act_saw | prompt | fallen tree, holding saw | no text |
+| act_saw | prompt | fallen tree, holding saw | Saw fallen tree |
 | act_jack | prompt | flat tire | Lift bus |
 | act_wheel | prompt | flat tire | Swap wheel |
 | act_mud_push | prompt | bus stuck in mud | Push |
@@ -134,35 +134,50 @@ Word rules used throughout:
 | act_water_bonnet | prompt | bucket by steaming hood | Cool engine |
 | act_storm_pull | prompt | kid outside during storm | Pull in |
 | act_rope_pull | prompt | crew member left outside | Pull rope |
-| act_window_shut | prompt | open window | Shut window |
-| act_lever_boat | prompt | boat lever | Floats |
+| act_window_shut | prompt | open window | Close window |
+| act_lever_boat | prompt | boat lever | Switch to boat |
 | act_lever_sub | prompt | submarine lever | Dive |
 | act_lever_wings | prompt | wings lever | Wings |
 | act_cork | prompt | leak in boat or sub | no text |
 | act_pump | prompt | water pump in sub | Pump |
 | act_periscope | prompt | periscope in sub | no text |
 | act_back_lock | prompt | submarine back lock | Open lock |
-| act_part_carry | prompt | bought part in workshop | Carry |
-| act_part_bolt | prompt | chalk outline on bus | Bolt on |
+| act_part_carry | prompt | bought part in workshop | Carry part |
+| act_part_bolt | prompt | chalk outline on bus | Bolt part on |
 | act_crane | prompt | lift crane in workshop | Use crane |
 | act_sit_depart | prompt | bus seat in workshop | Sit to leave |
 | act_drink | prompt | drinking cocoa yourself for courage | Drink cocoa |
-| act_getup | prompt | pulling a curled-up teammate open | Pull up |
-| act_giveback | prompt | holding out paw to costume kid | Hold out paw |
-| act_nozzle | prompt | gas pump filler | Fill tank |
-| act_nozzle_out | prompt | full gas nozzle | Pull nozzle |
-| act_knock | prompt | station restroom door | Knock |
+| act_getup | prompt | pulling a curled-up teammate open | Pull friend up |
+| act_giveback | prompt | holding out paw to costume kid | Take item back |
+| act_nozzle | prompt | gas pump filler | Put nozzle in |
+| act_nozzle_out | prompt | full gas nozzle | Take nozzle out |
+| act_knock | prompt | station restroom door | Knock on door |
 | act_can | prompt | gas can by filler | Pour gas |
-| act_sing | prompt | start bus song for courage | Sing |
-| act_unjam | prompt | jammed bus door | Free door |
-| act_bulb | prompt | dead headlamp | Swap bulb |
+| act_sing | prompt | start bus song for courage | Sing bus song |
+| act_unjam | prompt | jammed bus door | Free jammed door |
+| act_bulb | prompt | dead headlamp | Swap headlamp bulb |
 | act_carry | prompt | sleeping kid at stop or frozen kid | Pick up kid |
 | act_handover | prompt | carrying sleeping kid to parent | Hand to parent |
-| act_putdown | prompt | carrying sleeping kid | Set down |
+| act_putdown | prompt | carrying sleeping kid | Set kid down |
 | act_foam | prompt | holding extinguisher by a friend | Spray friend |
-| act_put_friend | prompt | holding a friend by Lost and Found | Put friend inside |
+| act_put_friend | prompt | holding a friend by Lost and Found | Put friend in box |
 | act_stay | prompt | hold on leaving kid at door | Ask to stay |
 | act_lid | prompt | hold on rattling Lost and Found lid | Hold lid shut |
+| act_damp_take | screen | prompt | Pick up wet blanket |
+| act_rack_hang | screen | prompt | Hang on drying rack |
+| act_rack_aside | screen | prompt | Push blankets aside |
+| act_cocoa_take | screen | prompt | Take cocoa |
+| act_ext_take | screen | prompt | Take extinguisher |
+| act_spray | screen | prompt | Spray foam |
+| act_put_back | screen | prompt | Put back |
+| act_mop_take | screen | prompt | Take mop |
+| act_curtain_shut | screen | prompt | Close curtain |
+| act_curtain_open | screen | prompt | Open curtain |
+| act_window_open | screen | prompt | Open window |
+| act_lever_wheels | screen | prompt | Switch to wheels |
+| act_buy | screen | prompt | Buy part |
+| act_getup_self | screen | prompt | Get back up |
+| act_kid_out | screen | prompt | Carry kid out |
 
 ### Gas station signs
 
@@ -268,10 +283,10 @@ Word rules used throughout:
 |---|---|---|---|
 | job_sit_bus | plate | waiting to board bus | Sit in the bus |
 | job_drive | plate | ready to drive to stop | Drive to the next stop |
-| job_check_card | plate | kid holding up bus card | Check the kid's card |
+| job_check_card | plate | kid holding up bus card | Check the card at the door |
 | job_stop_card | plate | fake or wrong card at door | Stop them, wrong card |
 | job_grab_alien | plate | alien revealed in bus | Grab the alien |
-| job_box_alien | plate | holding caught alien | Put alien in the box |
+| job_box_alien | plate | holding caught alien | Put alien in the back box |
 | job_blanket | plate | kid shivering | Give the kid a blanket |
 | job_cocoa | plate | kid thirsty or tired | Pour cocoa for the kid |
 | job_sit_beside | plate | kid scared of thunder or danger | Sit beside the scared kid |
@@ -306,6 +321,11 @@ Word rules used throughout:
 | job_lid | plate | boss near rattling Lost and Found | Hold the box lid shut |
 | job_boss_cocoa | plate | boss is annoyed | Give the boss hot cocoa |
 | want_toilet | plate | wish above kid needing restroom | Restroom |
+| job_let_on | screen | next step | Let kids on at the door |
+| job_get_in | screen | next step | Get back inside the bus |
+| job_drive_off | screen | next step | Sit at the wheel to drive |
+| job_board | screen | next step | Get on the bus |
+| job_nobody_drives | screen | next step | Take the wheel up front |
 
 ### Masking-tape notes (Lou's handwriting stuck to objects, at most 5 words)
 
@@ -796,11 +816,11 @@ Word rules used throughout:
 | brk_tyr_k2 | kid | flat tire | Why's the bus going thump, thump, thump? |
 | brk_lek_k1 | kid | boat leaks | Uh oh, my shoes are floating. |
 | brk_lek_k2 | kid | boat leaks | There's a tiny fountain by row two. |
-| brk_bol_k1 | kid | engine boils | Is the bus making tea up front? |
+| brk_bol_k1 | kid | engine boils | Steam's pouring off the hood up front. |
 | brk_bol_k2 | kid | engine boils | Can't see a thing through that cloud. |
 | brk_dor_k1 | kid | door jams | Hey, the door's stuck, my hat's flying! |
 | brk_dor_k2 | kid | door jams | Rain's coming straight onto row one. |
-| brk_lmp_k1 | kid | headlamps out | Wait, who turned the road off? |
+| brk_lmp_k1 | kid | headlamps out | Hey, the front lights just went out. |
 | brk_lmp_k2 | kid | headlamps out | We're driving in the dark, slow down! |
 
 ### Sleeping kid carried home (15)
@@ -874,7 +894,7 @@ Word rules used throughout:
 | qui_kid_3 | kid | splashing through puddles in sun | Do the next puddle, do the next one! |
 | qui_kid_4 | kid | splashing through puddles in sun | Look, there's a rainbow in the spray. |
 | qui_kid_5 | kid | splashing through puddles in sun | Steer right into it, don't dodge. |
-| qui_kid_6 | kid | sunny street after rain | The street's steaming like hot soup. |
+| qui_kid_6 | kid | sunny street after rain | Look, steam's coming off the street. |
 | qui_kid_7 | kid | quiet trip, birds singing | I can hear the birds without thunder. |
 | qui_kid_8 | kid | splashing through puddles in sun | That splash reached the roof. |
 | qui_susp_1 | kid | quiet trip, sure it's a trick | Wait, why's nobody hiding in the back? |
@@ -1030,25 +1050,18 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 |---|---|---|---|
 | rad_t1_01 | Marge Novak | Trip 1 start (variant 1) | Marge here. Two kids missed pickup at Rain Shelter. |
 | rad_t1_02 | Marge Novak | Trip 1 start (variant 2) | Hare and moth are waiting at Rain Shelter. |
-| rad_t1_03 | Marge Novak | Trip 1 start (variant 3) | A pigeon just squeezed through my vent. Rain Shelter first. |
 | rad_t2_01 | Marge Novak | Trip 2 start (variant 1) | Puddles got deeper and the kids are grumpy today. |
-| rad_t2_02 | Marge Novak | Trip 2 start (variant 2) | Tell Lou to stop holding you for warm oil. |
-| rad_t2_03 | Marge Novak | Trip 2 start (variant 3) | Road's slick past Mill Bend today. |
 | rad_t3_01 | Marge Novak | Trip 3 start (variant 1) | River took the bridge, so you're floating across today. |
 | rad_t3_02 | Marge Novak | Trip 3 start (variant 2) | Thirty seconds on water where the bridge used to be. |
 | rad_t3_03 | Marge Novak | Trip 3 start (variant 3) | Float lever's live. Pull it at the river. |
 | rad_t6_01 | Marge Novak | Trip 6 start (variant 1) | Streets went under, so drop kids at upstairs windows. |
 | rad_t6_02 | Marge Novak | Trip 6 start (variant 2) | Keep corks handy down in the flooded streets. |
-| rad_t6_03 | Marge Novak | Trip 6 start (variant 3) | Town's flooded and a pigeon built a nest behind my kettle. |
 | rad_t11_01 | Marge Novak | Trip 11 start (variant 1) | Shut every window before you dive to the front doors. |
 | rad_t11_02 | Marge Novak | Trip 11 start (variant 2) | Fish families moved into the dry kitchens down there. |
-| rad_t11_03 | Marge Novak | Trip 11 start (variant 3) | Submarine route starts now and my coffee's already cold. |
 | rad_t16_01 | Marge Novak | Trip 16 start (variant 1) | Storm pulled half the houses right off their yards. |
 | rad_t16_02 | Marge Novak | Trip 16 start (variant 2) | Water's jumping up and down mid-trip now. |
-| rad_t16_03 | Marge Novak | Trip 16 start (variant 3) | Porches are floating, and my office pigeon hatched two chicks. |
-| rad_t21_01 | Marge Novak | Trip 21 start (variant 1) | Everything mixes now, so check Lou's door first. |
-| rad_t21_02 | Marge Novak | Trip 21 start (variant 2) | Read Lou's twist board before you pull out. |
-| rad_t21_03 | Marge Novak | Trip 21 start (variant 3) | My pigeon chicks just learned the dispatch buzzer. |
+| rad_t21_01 | Marge Novak | Trip 21 start (variant 1) | Routes mix now. Check the workshop sign first. |
+| rad_t21_02 | Marge Novak | Trip 21 start (variant 2) | Check the sign above the workshop exit. |
 
 ### Opening lines: later trips (12)
 
@@ -1057,12 +1070,8 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_lat_01 | Marge Novak | later trip start | Build your lead early while the storm's still back. |
 | rad_lat_02 | Marge Novak | later trip start | Don't linger at Oak School today. |
 | rad_lat_03 | Marge Novak | later trip start | Check your mirror right after any prank. |
-| rad_lat_04 | Marge Novak | later trip start | Water shifted again so check which doors are dry. |
-| rad_lat_05 | Marge Novak | later trip start | Coffee pot's hot in back if you're dragging. |
+| rad_lat_05 | Marge Novak | later trip start | Hot cocoa's ready in back if you need courage. |
 | rad_lat_06 | Marge Novak | later trip start | Storm's moving quicker today, so don't stall at school. |
-| rad_lat_07 | Marge Novak | later trip start | Expect another strange one when the rain hits. |
-| rad_lat_08 | Marge Novak | later trip start | Ignore Lou about warm oil and roll out. |
-| rad_lat_09 | Marge Novak | later trip start | Don't waste that nice lead from last trip. |
 | rad_lat_10 | Marge Novak | later trip start | Watch the mirror closely for two sneaky ones today. |
 | rad_lat_11 | Marge Novak | later trip start | Keep ceiling lamps lit so dark rows don't drain you. |
 | rad_lat_12 | Marge Novak | later trip start | Watch your coat buttons whenever a lamp blows. |
@@ -1074,7 +1083,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_stg_01 | Marge Novak | after Trip 5 | Dry stage is done and the streets are filling fast. |
 | rad_stg_02 | Marge Novak | after Trip 10 | Boat stage cleared before the roofs go under. |
 | rad_stg_03 | Marge Novak | after Trip 15 | Done under water, and wind's lifting porches now. |
-| rad_stg_04 | Marge Novak | after Trip 20 | Watch Lou's twist board from trip twenty-one on. |
+| rad_stg_04 | Marge Novak | after Trip 20 | Check the workshop exit sign from Trip 21 on. |
 
 ### Lead gets small (5)
 
@@ -1084,7 +1093,6 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_low_02 | Marge Novak | storm cloud close behind | Shut those doors before your lead's gone. |
 | rad_low_03 | Marge Novak | storm cloud close behind | Green wall's touching your back glass. |
 | rad_low_04 | Marge Novak | storm cloud close behind | Finish fast because you've got no lead left. |
-| rad_low_05 | Marge Novak | storm cloud close behind | Siren's rattling my whole radio. |
 
 ### Storm has caught you (5)
 
@@ -1110,11 +1118,9 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | id | who | when | line |
 |---|---|---|---|
 | rad_end_01 | Marge Novak | run ends in storm | Storm took the road, so shut the engine down. |
-| rad_end_02 | Marge Novak | run ends in storm | That's as far as she goes tonight. |
-| rad_end_03 | Marge Novak | run ends in storm | Run's over, but your coins and stories stay safe. |
+| rad_end_03 | Marge Novak | run ends in storm | Shift's over. Your coins and bus parts are safe. |
 | rad_end_04 | Marge Novak | run ends, 0 courage | All coat buttons went dark. Rest till morning. |
-| rad_end_05 | Marge Novak | run ends, 0 courage | Out of courage on board. Warm up at Lou's. |
-| rad_end_06 | Marge Novak | run ends | Good distance tonight, and Lou's got dry towels. |
+| rad_end_05 | Marge Novak | run ends, 0 courage | Out of courage. Warm up back at the workshop. |
 
 ### Twists from story.md (7)
 
@@ -1135,7 +1141,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_kid_01 | Marge Novak | real kid found on alien card | Marked the real kid's stop on your route. |
 | rad_kid_02 | Marge Novak | real kid found on alien card | Real kid's still waiting down the road. |
 | rad_kid_03 | Marge Novak | real kid found on alien card | Check that name because someone's still in the rain. |
-| rad_kid_04 | Marge Novak | real kid found on alien card | Real owner's in the phone booth ahead. |
+| rad_kid_04 | Marge Novak | real kid found on alien card | The real kid's waiting under a tree ahead. |
 | rad_kid_05 | Marge Novak | real kid found on alien card | Good catch. Go grab the kid they copied. |
 | rad_boat_01 | Marge Novak | bus switches to floats | Keep your nose straight into those waves. |
 | rad_sub_01 | Marge Novak | bus dives under water | Watch your periscope once you go under. |
@@ -1146,7 +1152,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | id | who | when | line |
 |---|---|---|---|
 | rad_fuel_low | Marge Novak | fuel needle below 25 | Fuel light's blinking on my board. |
-| rad_fuel_ahead | Marge Novak | gas station 8s ahead | Hillside Gas is on your right. |
+| rad_fuel_ahead | Marge Novak | gas station 8s ahead | Gas station's coming up on your right. |
 | rad_costume_seen | Marge Novak | costume kid spotted at stop | Saw a tiny bed sheet waiting by the curb. |
 | rad_costume_late | Marge Novak | any other costume, after trip 3 | Kid in a costume waiting by the curb. |
 | rad_item_miss | Marge Novak | costume kid stole something | Something's missing off your wall since pickup. |
@@ -1160,11 +1166,11 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 
 | id | who | when | line |
 |---|---|---|---|
-| rad_boss_first | Marge Novak | Trip 5, 15s before boss boards for first time | Heads-up, the boss Arthur's riding along next. Clean up fast. |
+| rad_boss_first | Marge Novak | Trip 5, 15s before boss boards for first time | The boss is boarding next stop. Clean up fast. |
 | rad_boss_1 | Marge Novak | 15s before boss boards | Quiet heads-up, the boss is waiting at the next stop. |
 | rad_boss_2 | Marge Novak | 15s before boss boards | Boss is boarding next, so mop up and latch the box. |
-| rad_boss_3 | Marge Novak | 15s before boss boards | Boss Arthur's got his clipboard out ahead. Check your lamps. |
-| rad_boss_4 | Marge Novak | 15s before boss boards | Fifteen seconds till the boss gets on. Hang wet wool. |
+| rad_boss_3 | Marge Novak | 15s before boss boards | The boss is waiting ahead. Check your lamps. |
+| rad_boss_4 | Marge Novak | 15s before boss boards | Fifteen seconds till the boss gets on. Hang wet blankets. |
 | rad_boss_5 | Marge Novak | 15s before boss boards | Boss is stepping out by the curb. Look sharp. |
 
 ### Marge in person at Lou's break (16)
@@ -1172,20 +1178,11 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | id | who | when | line |
 |---|---|---|---|
 | mrg_hi_1 | Marge Novak | crew arrives at Lou's break | Come warm your paws by the stove after that trip. |
-| mrg_hi_2 | Marge Novak | crew arrives at Lou's break | Still got all your wheels, I'm impressed. |
 | mrg_hi_3 | Marge Novak | crew arrives at Lou's break | Take a minute while my map's quiet. |
-| mrg_hi_4 | Marge Novak | crew arrives at Lou's break | Grab a mug before Lou hides the fresh pot. |
 | mrg_hi_5 | Marge Novak | crew arrives at Lou's break | Glad you're back in before the rain picks up. |
 | mrg_hi_6 | Marge Novak | crew arrives at Lou's break | Good work out there. Rest your legs a minute. |
-| mrg_pigeon_1 | Marge Novak | pigeon on her filing cabinet | Don't look at the pigeon, he's not staying. |
-| mrg_pigeon_2 | Marge Novak | pigeon on her filing cabinet | He sits on my map like he pays rent. |
-| mrg_pigeon_3 | Marge Novak | pigeon on her filing cabinet | I didn't give him crackers. They just fell there. |
-| mrg_lou_1 | Marge Novak | about Lou and warm oil | Lou's still preaching warm oil while the storm rolls in. |
-| mrg_lou_2 | Marge Novak | about Lou and warm oil | Tell Lou the engine warms up fine on the road. |
-| mrg_lou_3 | Marge Novak | about Lou and warm oil | Twenty years and Lou's still fussing over cold oil. |
 | mrg_go_1 | Marge Novak | tapping on glass as bus leaves | Route's clear ahead, see you next break. |
 | mrg_go_2 | Marge Novak | tapping on glass as bus leaves | Have a steady run out there. |
-| mrg_go_3 | Marge Novak | tapping on glass as bus leaves | Don't wait on Lou's oil. Go catch the kids. |
 | mrg_go_4 | Marge Novak | tapping on glass as bus leaves | I'm right here on the radio if trouble starts. |
 
 ### Shift report remarks: Marge (33, handwritten, at most 8 words)
@@ -1249,8 +1246,8 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | qui_end_1 | Marge Novak | end of quiet trip, storm returns | There it is. Green clouds rolling back over the hill. |
 | qui_end_2 | Marge Novak | end of quiet trip, storm returns | Sun's gone and the wind's back. Break's over, crew. |
 | cpy_radio_1 | Marge Novak | Trip 11+, alien copied a crew member | My count's off by one raincoat on your bus. |
-| aft_radio_1 | Marge Novak | after shift report, cut off by crackle | Wait, something just walked past North Gate with... |
-| aft_radio_2 | Marge Novak | after shift report, cut off by crackle | Hold on, why's route two's lamp blinking on my... |
+| aft_radio_1 | Marge Novak | after shift report, cut off by crackle | Wait, something just walked past the workshop with... |
+| aft_radio_2 | Marge Novak | after shift report, cut off by crackle | Hold on, why's the gate light blinking on my... |
 | aft_radio_3 | Marge Novak | after shift report, cut off by crackle | Crew, did anybody leave a spare bus outside my... |
 | aft_radio_4 | Marge Novak | after shift report, cut off by crackle | That wasn't thunder, my whole window just rattled from... |
 
@@ -1364,7 +1361,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | aft_gate_3 | Lou Carter | knock at workshop gate after report | Hold your mugs, something just leaned against my gate. |
 | aft_box_1 | Lou Carter | Lost and Found box giggling after report | Either my tools are laughing or that box isn't shut. |
 | aft_box_2 | Lou Carter | Lost and Found box giggling after report | Don't look now, your Lost and Found's giggling again. |
-| aft_box_3 | Lou Carter | Lost and Found box giggling after report | Something inside that crate just dropped my biggest wrench. |
+| aft_box_3 | Lou Carter | Lost and Found box giggling after report | Something inside that back box is laughing. |
 
 ---
 

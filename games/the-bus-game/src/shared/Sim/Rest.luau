@@ -22,7 +22,7 @@ return function(H: any): any
 			self.rest = 1
 			-- on the days Lou bolts something on for nothing he talks, not Marge
 			if not self.gifted then
-				H.say(self, "mrg_hi_" .. self.rng:int(1, 6), "radio")
+				H.say(self, "mrg_hi_" .. ({ 1, 3, 5, 6 })[self.rng:int(1, 4)], "radio")
 			end
 		elseif self.rest == 1 and since > tune.PRAISE + self.homes * 0.7 then
 			self.rest = 2

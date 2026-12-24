@@ -10,7 +10,7 @@ local Crew = require(script.Parent)
 local Mirror = require(client.Bus.Mirror)
 local Mesh = require(client.Kit.Mesh)
 
-local WHAT = "crew things small"
+local WHAT = "paws"
 
 local Demo = {}
 local v3, cf = Vector3.new, CFrame.new

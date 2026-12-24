@@ -93,17 +93,111 @@ return function(t)
 		pass(3)
 		t.eq(trip.phase, "road")
 	end)
-	t.test("nobody at the wheel: the bus goes on by itself, for ever, and nobody loses anything by it", function()
+	t.test("nobody at the wheel: the bus rolls out and stands, and the storm comes a little closer", function()
 		local trip, pass = go({ 1 })
 		trip:act(1, "wheel", false)
 		pass(4)
-		t.near(trip.speed, BusPlan.AUTO, 1)
-		local lead = trip.lead
+		t.near(trip.speed, 0, 0.1)
+		local lead, at = trip.lead, trip.dist
 		pass(3)
-		-- only the storm itself comes closer
-		t.near(trip.lead, lead + 3 * Tune.pace(1, 1, 0), 0.1)
+		t.near(trip.dist, at, 0.1)
+		t.near(trip.lead, lead + 3 * (Tune.pace(1, 1, 0) + Tune.PARKED), 0.1)
 	end)
 
+	-- ------------------------------------------------------------ the owner's first playtest (docs/playtest-1.md)
+	t.test("kids wait with their cards until somebody lets them on, for as long as it takes", function()
+		local trip, pass, log = go({ 1 })
+		trip.wantAt = math.huge
+		trip.troubleDone, trip.dangerDone, trip.danger = true, true, nil
+		trip.lead = 110
+		trip.dist = trip:length() - 4
+		pass(3)
+		t.eq(trip.phase, "stop")
+		pass(20)
+		t.eq(next(trip.riders), nil, "nobody gets on alone")
+		trip:place(1, BusPlan.STEP_OUT.Position)
+		local let = 0
+		for _ = 1, 60 do
+			for spot = 1, 3 do
+				local c = trip.spots[spot]
+				if c then
+					trip:act(1, "use", "wave:" .. c.w.rider.id)
+					let += 1
+				end
+			end
+			pass(0.5)
+		end
+		t.ok(let > 0 and next(trip.riders) ~= nil, "they are on")
+		t.eq(trip.phase, "stop", "the bus waits for me")
+		trip:place(1, AISLE)
+		pass(5)
+		t.eq(trip.phase, "stop", "and for a driver")
+		trip:wheel(1)
+		pass(Tune.SHUT + 2)
+		t.eq(trip.phase, "road")
+		t.ok(not heard(log, "rope", function(d)
+			return d.user == 1 and d.how ~= "back"
+		end), "nobody was pulled in")
+	end)
+	t.test("alone I pull myself together once a trip, the second time the shift is over", function()
+		local trip, pass = go({ 1 })
+		kids(trip)
+		trip:act(1, "wheel", false)
+		trip:place(1, AISLE)
+		fright(trip, 1, 100)
+		pass(10)
+		t.ok(trip.members[1].curled and trip.phase == "road", "it waits for me")
+		for _ = 1, 60 do
+			trip:act(1, "hold", "up:1", true)
+			pass(0.1)
+		end
+		t.ok(not trip.members[1].curled, "up again")
+		fright(trip, 1, 100)
+		pass(4)
+		t.eq(trip.phase, "over")
+	end)
+	t.test("foam runs out and comes back on its hook, so does the cocoa", function()
+		local trip, pass, log = go({ 1 })
+		kids(trip)
+		trip:act(1, "wheel", false)
+		trip:place(1, BusPlan.THINGS[1])
+		trip:act(1, "use", "ext:101")
+		t.eq(trip.members[1].item, "extinguisher")
+		trip:act(1, "use", "spray:1")
+		t.ok(heard(pass(0.1), "spray"))
+		pass(Tune.FOAM_LASTS + 0.5)
+		t.near(trip.charge[101], 0, 0.02)
+		t.ok(not trip.members[1].spraying)
+		trip:act(1, "use", "ext:101")
+		pass(Tune.FOAM_BACK + 1)
+		t.near(trip.charge[101], 1, 0.02)
+		trip:place(1, BusPlan.MUGS[1])
+		trip.cups, trip.mugs = 1, { 0, 0 }
+		trip:act(1, "use", "mug:1")
+		trip:act(1, "use", "mug:2")
+		pass(4)
+		t.eq(trip.mugs[1], 1)
+		t.eq(trip.mugs[2], 0, "nothing left for a second one")
+		t.ok(heard(log, "charge"))
+	end)
+	t.test("a puddle goes away without a mop, with one it is quicker", function()
+		local took = {}
+		for i, with in { false, true } do
+			local trip, pass = go({ 1 })
+			kids(trip)
+			trip:act(1, "wheel", false)
+			trip.mess = { { id = 7, at = vector.create(0, 0, 4) } } :: any
+			trip:place(1, vector.create(0, 0, 3))
+			trip.members[1].item = if with then "mop" else nil
+			local from = trip.t
+			while #trip.mess > 0 and trip.t < from + 9 do
+				trip:act(1, "hold", "mess:7", true)
+				pass(0.1)
+			end
+			took[i] = trip.t - from
+		end
+		t.ok(took[1] < 3 and took[2] < took[1], took[1] .. " and " .. took[2])
+	end)
 	-- ------------------------------------------------------------ courage
 	t.test("four frights and the hood snaps shut: no hands, no wheel, only pointing", function()
 		local trip, pass = go({ 1, 2 })
@@ -149,8 +243,9 @@ return function(t)
 			t.eq(trip.members[1].courage, math.min(50, top))
 		end
 	end)
-	t.test("nobody comes: after 8 s a happy kid climbs down and does it, once per trip", function()
+	t.test("with the switch KIDS_HELP on: after 8 s a happy kid climbs down and does it, once per trip", function()
 		local trip, pass = go({ 1 })
+		trip.tune = setmetatable({ KIDS_HELP = true, ALONE_UP = 0 }, { __index = Tune }) :: any
 		kids(trip)
 		trip:act(1, "wheel", false)
 		trip:place(1, AISLE)
@@ -177,6 +272,7 @@ return function(t)
 	end)
 	t.test("sulking, sleeping and false kids do not help", function()
 		local trip, pass = go({ 1 })
+		trip.tune = setmetatable({ KIDS_HELP = true, ALONE_UP = 0 }, { __index = Tune }) :: any
 		kids(trip, 0.4)
 		fright(trip, 1, 100)
 		pass(4)
@@ -564,7 +660,10 @@ return function(t)
 			trip:act(1, "use", "take:90")
 			trip:leave(1)
 			t.eq(trip.riders[90].arms, nil)
-			pass(18 + Tune.CARRY_TIME + 2)
+			trip:place(2, AISLE)
+			pass(Tune.FETCH)
+			trip:wheel(2)
+			pass(Tune.SHUT + 60 + Tune.CARRY_TIME)
 			t.eq(trip.phase, "road")
 			t.ok(heard(log, "stays"))
 			t.eq(trip.riders[90].want, "asleep")
@@ -648,7 +747,6 @@ return function(t)
 				else
 					local home = trip.plan.legs[trip.leg].stop
 					home.kind, home.home = "home", r.rider.home
-					trip:act(1, "wheel", false)
 					trip.troubleDone, trip.dangerDone, trip.waveNext = true, true, 99
 					trip.dist = trip:length() - 4
 					pass(3)
@@ -887,6 +985,7 @@ return function(t)
 					end))
 				end
 				trip:place(2, AISLE)
+				trip:wheel(1)
 				pass(12)
 				t.eq(trip.phase, "road", "and on it goes")
 			end
@@ -941,6 +1040,9 @@ return function(t)
 		for u = 1, 2 do
 			trip:place(u, AISLE)
 		end
+		pass(3)
+		t.eq(trip.phase, "trouble", "it waits for a driver")
+		trip:wheel(1)
 		pass(3)
 		t.eq(trip.phase, "road")
 		t.eq(trip.broken, nil)
@@ -1099,6 +1201,7 @@ return function(t)
 		end
 		trip:place(1, AISLE)
 		trip:place(2, AISLE)
+		trip:wheel(1)
 		pass(3)
 		t.eq(trip.broken, nil, "one alone can do it")
 		t.eq(trip.phase, "road")

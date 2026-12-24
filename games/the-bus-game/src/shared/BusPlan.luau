@@ -215,7 +215,7 @@ BusPlan.KID_WALK = 5
 BusPlan.KID_RUN = 10 -- waved in, or caught in the storm
 BusPlan.DRIVE = 46
 BusPlan.SLOW = 18 -- the pedal held
-BusPlan.AUTO = 28 -- nobody at the wheel
+BusPlan.AUTO = 0 -- nobody at the wheel: it rolls out and stands (docs/playtest-1.md, A3)
 
 -- ---------------------------------------------------------------- only for the old night game, goes away with it
 BusPlan.LAMP = CFrame.new(5, 5, -12.6)
