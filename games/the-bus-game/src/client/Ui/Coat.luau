@@ -33,6 +33,7 @@ end
 function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), try: ((string, number) -> ())?)
 	Coat.hide()
 	local animal, stripe = now.animal, now.stripe
+	local phone = Set.small()
 	local d: Desk.Desk
 	local function finish()
 		if open == d then
@@ -52,7 +53,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 		y = 0.5,
 		from = "above",
 		speed = 8,
-		least = 0.48,
+		least = if Set.small() then 0.52 else 0.48,
 		key = finish,
 		back = function()
 			if open == d then
@@ -120,7 +121,17 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			{ z = 2, painted = me, turn = 10, near = 1.3, up = -0.7 }
 		)
 		Set.image(size, "polaglass", 75, 88, 3)
-		Set.text(size, Words.get("ui_crew_" .. kind), 21, Look.INK, 72, 146, 120, 24, { z = 4 })
+		Set.text(
+			size,
+			Words.get("ui_crew_" .. kind),
+			if phone then 36 else 21,
+			Look.INK,
+			72,
+			146,
+			128,
+			if phone then 38 else 24,
+			{ z = 4 }
+		)
 		cards[kind] = {
 			frame = h,
 			lift = Move.spring(if kind == animal then 1 else 0, 14, 0.45),
@@ -144,9 +155,10 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			end
 		end, p, { hover = 1.03 })
 	end
-	-- the colours
+	-- the colours, on a phone as far apart as thumbs need
+	local apart, wide = if phone then 140 else 92, if phone then 112 else 88
 	for i, colour in Look.STRIPE do
-		local r = Set.frame(f, "Colour", 60, 60, 530 + (i - 3.5) * 92, 508, 3)
+		local r = Set.frame(f, "Colour", 60, 60, 530 + (i - 3.5) * apart, 508, 3)
 		r.BackgroundColor3 = colour
 		r.BackgroundTransparency = 0
 		Instance.new("UICorner", r).CornerRadius = UDim.new(1, 0)
@@ -158,7 +170,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			ring = ring,
 			s = Move.spring(if i == stripe then 1 else 0, 16, 0.6),
 		}
-		Desk.touch(f, 530 + (i - 3.5) * 92, 508, 88, 88, function()
+		Desk.touch(f, 530 + (i - 3.5) * apart, 508, wide, wide, function()
 			if stripe ~= i then
 				stripe = i
 				Move.sound("signs_pick", 0.5)
@@ -166,7 +178,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			end
 		end, Set.frame(f, "None", 2, 2, 0, 0))
 	end
-	local b = Desk.plate(f, Words.get("ui_crew_confirm"), 530, 640, 340, 100, finish, "E")
+	local b = Desk.plate(f, Words.get("ui_crew_confirm"), 530, 640, 340, if phone then 112 else 100, finish, "E")
 	Desk.first(b)
 end
 

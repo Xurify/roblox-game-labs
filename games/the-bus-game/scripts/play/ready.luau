@@ -36,7 +36,68 @@ return function(Lab)
 	local function test(...)
 		ask:FireServer("test", ...)
 	end
+	-- letters of 22 pixels and buttons of 44 at least: on a phone. Whatever is smaller is listed
+	local phone = workspace.CurrentCamera.ViewportSize.Y < 560
+	local function sizes(name)
+		Lab.shot("menu-" .. name)
+		local small = {}
+		for _, l in gui.Signs:GetDescendants() do
+			if l:IsA("GuiObject") and Lab.shown(l) then
+				if l:IsA("TextLabel") and l.Text ~= "" and l.TextTransparency < 0.5 then
+					local px = l.TextSize
+					local limit = l:FindFirstChildOfClass("UITextSizeConstraint")
+					if l.TextScaled then
+						px = if limit then math.min(limit.MaxTextSize, l.Size.Y.Offset) else l.Size.Y.Offset
+					end
+					local n = l
+					while n and n ~= gui do
+						local s = n:FindFirstChildOfClass("UIScale")
+						px *= if s then s.Scale else 1
+						n = n.Parent
+					end
+					if l.TextScaled then
+						px = math.min(px, l.TextBounds.Y)
+					end
+					if px < 21.5 then
+						table.insert(small, string.format("%s %.0f px", l.Text, px))
+					end
+				elseif l:IsA("GuiButton") and l.Name ~= "Free" then
+					local z = l.AbsoluteSize
+					if math.min(z.X, z.Y) < 43.5 then
+						table.insert(small, string.format("button %s %.0f x %.0f", l.Parent.Name, z.X, z.Y))
+					end
+				end
+			end
+		end
+		check("letters and buttons: " .. name, not phone or #small == 0, table.concat(small, " | "))
+	end
 	task.wait(5)
+	sizes("title")
+	local signs = Ride.signs
+	signs:stages(21, function() end)
+	task.wait(1.6)
+	sizes("stages")
+	signs:hide("stages")
+	task.wait(0.8)
+	signs:coat({ animal = "bear", stripe = 1 }, nil, function() end)
+	task.wait(1.6)
+	sizes("coat")
+	signs:hide("coat")
+	require(client.Ui.Log).show({ "tapper", "hitchhiker", "fire" })
+	task.wait(1.4)
+	sizes("book")
+	require(client.Ui.Log).show(nil)
+	for _, page in { "pause", "audio", "leave", "settings" } do
+		Board.show(page, { book = function() end })
+		task.wait(1.4)
+		sizes(page)
+	end
+	Board.show(nil)
+	task.wait(1)
+	if not gui:FindFirstChild("Go", true) then
+		signs:title(Ride.play)
+		task.wait(1.5)
+	end
 	for _ = 1, 10 do
 		local b = gui:FindFirstChild("Go", true)
 		if Ride.playing or not b then
@@ -92,20 +153,6 @@ return function(Lab)
 	task.wait(0.5)
 	Lab.shot("settings-on")
 	check("a click switches it on", Board.values.still == 1 and Move.still)
-	local small = {}
-	for _, l in gui.Signs:GetDescendants() do
-		if l:IsA("TextLabel") and l.Text ~= "" and Lab.shown(l) and l.TextBounds.Y > 0 then
-			local px = l.TextSize
-			local n = l
-			while n and n ~= gui do
-				local s = n:FindFirstChildOfClass("UIScale")
-				px *= if s then s.Scale else 1
-				n = n.Parent
-			end
-			table.insert(small, string.format("%s=%d", l.Text, px))
-		end
-	end
-	Lab.log("LETTERS settings", table.concat(small, " | "))
 	Board.show(nil)
 	task.wait(1)
 	local up1, lean1 = moves()

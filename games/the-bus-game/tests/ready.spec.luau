@@ -20,7 +20,7 @@ return function(t)
 	t.test("every setting on the board has a place in the save", function()
 		local board = fs.readFile("src/client/Ui/Board.luau")
 		for _, kind in { "rail", "tick_" } do
-			for name in string.gmatch(board, "%f[%w_]" .. kind .. '%(b, %d+, "(%w+)"') do
+			for name in string.gmatch(board, "%f[%w_]" .. kind .. '%(%w+, %d+, "(%w+)"') do
 				t.ok(table.find(Profile.SET, name), name)
 			end
 		end

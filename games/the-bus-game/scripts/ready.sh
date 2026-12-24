@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 out="$PWD/../../lab/out/$1"
 mkdir -p "$out"
 rojo build default.project.json -o "$out/ready.rbxl" >/dev/null
-python ../../lab/lab.py "$out/ready.rbxl" "$out" --driver scripts/play/ready.luau --seconds 150 --shots "" ${2:+--device "$2"} >"$out/run.txt" 2>&1 || true
+python ../../lab/lab.py "$out/ready.rbxl" "$out" --driver scripts/play/ready.luau --seconds 175 --shots "" ${2:+--device "$2"} >"$out/run.txt" 2>&1 || true
 log="$out/output.log"
 [ -f "$log" ] || { tail -20 "$out/run.txt"; exit 1; }
 grep -aE "CHECK|MOTION|LETTERS| Error |PLAYED|LAB_DEVICE" "$log" | cut -c1-400

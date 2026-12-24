@@ -65,7 +65,7 @@ function Log.new_(id: string)
 		from = "right",
 		turn = 3,
 		still = true,
-		least = 0.5,
+		least = 0.6,
 	})
 	slip = d
 	local f = d.frame
@@ -108,7 +108,7 @@ function Log.show(pages: { string }?)
 		w = 900,
 		h = 600,
 		from = "below",
-		least = 0.5,
+		least = 0.62,
 		key = function()
 			Log.show(nil)
 		end,

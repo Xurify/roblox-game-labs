@@ -89,23 +89,28 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		d.close("left")
 		done()
 	end
-	local W, H = 620, 760
+	-- on a phone the list lies in two columns, so that letters and buttons are large enough for a thumb
+	local phone = Set.small()
+	local W, H, LEAST = 620, 760, 0.46
+	if phone then
+		W, H, LEAST = 720, 500, 0.78
+	end
 	local plan: Desk.Plan = {
 		name = "Title",
 		w = W,
 		h = H,
 		x = 0.2,
-		y = if Set.small() then 0.57 else 0.52, -- below the buttons of Roblox
+		y = if phone then 0.5 else 0.52,
 		from = "left",
 		level = true,
-		least = 0.46,
+		least = LEAST,
 		speed = 7,
 		key = go,
 	}
 	-- always the same distance from the left edge, however wide the screen is
 	plan.step = function()
 		local v = Set.view()
-		plan.x = (W * 0.5 + math.min(96, v.X * 0.05)) * Set.fit(W, H, 0.46) / math.max(1, v.X)
+		plan.x = (W * 0.5 + math.min(96, v.X * 0.05)) * Set.fit(W, H, LEAST) / math.max(1, v.X)
 	end
 	d = Desk.open(parent, plan)
 	open = d
@@ -122,15 +127,21 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 	local f = d.frame
 	-- "The" small, the rest as large as it goes
 	local first, rest = string.match(Words.get("ui_title"), "^(%S+)%s+(.+)$")
-	large(f, first or "", 0.95, 4, 88, Color3.fromHex("FFD98A"))
-	large(f, rest or Words.get("ui_title"), 1.72, 0, 208, Color3.fromHex("FFF6E2"))
-	local b = Desk.plate(f, Words.get("ui_play"), 170, 398, 340, 112, go, "E")
+	if phone then
+		-- below the buttons of Roblox
+		large(f, Words.get("ui_title"), 1, 0, 148, Color3.fromHex("FFF6E2"))
+	else
+		large(f, first or "", 0.95, 4, 88, Color3.fromHex("FFD98A"))
+		large(f, rest or Words.get("ui_title"), 1.72, 0, 208, Color3.fromHex("FFF6E2"))
+	end
+	local b =
+		Desk.plate(f, Words.get("ui_play"), 170, if phone then 268 else 398, 340, if phone then 100 else 112, go, "E")
 	b.Name = "Go"
 	Desk.first(b)
 	-- the quiet ones below it
-	local y = 520
+	local x0, y = 170, if phone then 370 else 520
 	local function line(text: string, act: () -> (), face: ((Frame) -> ())?)
-		local r = Set.frame(f, "Line", 340, 76, 170, y, 4)
+		local r = Set.frame(f, "Line", 340, 76, x0, y, 4)
 		r.BackgroundTransparency, r.BackgroundColor3 = 0.3, Color3.fromHex("2A2145")
 		local c = Instance.new("UICorner")
 		c.CornerRadius = UDim.new(0.26, 0)
@@ -143,8 +154,13 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 			face(x)
 		end
 		Set.text(r, text, 34, Color3.fromHex("FFF1D2"), left + 125, 38, 250, 50, { left = true })
-		Desk.touch(f, 170, y, 340, 76, act, r, { hover = 1.03 })
-		y += 88
+		Desk.touch(f, x0, y, 340, 76, act, r, { hover = 1.03 })
+		if phone and x0 == 170 then
+			x0 = 530
+		else
+			x0 = 170
+			y += 88
+		end
 	end
 	if o.coat then
 		line(Words.get("ui_crew_title"), o.coat, function(x)
@@ -209,6 +225,7 @@ function Start.stages(reached: number, done: (number?) -> ())
 			done(n)
 		end
 	end
+	local phone = Set.small()
 	local swing: { { f: Frame, s: Move.Spring, k: number } } = {}
 	local clock = 0
 	local buses: { { l: ImageLabel, on: Place, k: number } } = {}
@@ -218,7 +235,7 @@ function Start.stages(reached: number, done: (number?) -> ())
 		h = 560,
 		y = 0.5,
 		from = "right",
-		least = 0.5,
+		least = if phone then 0.66 else 0.5,
 		key = function()
 			away(reached)
 		end,
@@ -264,8 +281,28 @@ function Start.stages(reached: number, done: (number?) -> ())
 			if i == 2 or i == 4 then
 				Set.image(body_, "blockfront" .. i, 118, 186, 3, 1.05)
 			end
-			Set.text(body_, a or "", 21, Look.CORAL, 108, 288, 150, 24, { font = Look.CALM, z = 3 })
-			Set.text(body_, b or "", 32, Look.INK, 108, 317, 152, 34, { z = 3 })
+			Set.text(
+				body_,
+				a or "",
+				if phone then 34 else 21,
+				Look.CORAL,
+				108,
+				if phone then 282 else 288,
+				150,
+				if phone then 36 else 24,
+				{ font = Look.CALM, z = 3 }
+			)
+			Set.text(
+				body_,
+				b or "",
+				if phone then 38 else 32,
+				Look.INK,
+				108,
+				317,
+				152,
+				if phone then 40 else 34,
+				{ z = 3 }
+			)
 			local pick = Desk.touch(body_, 115, 190, 216, 350, function()
 				away(n)
 			end, body_, { hover = 1.05 })
@@ -277,7 +314,17 @@ function Start.stages(reached: number, done: (number?) -> ())
 			Move.scale(lock, 0.86)
 			Set.image(lock, "badge", 52, 56, 1)
 			Set.image(lock, "do_lock", 52, 53, 2)
-			Set.text(body_, Words.get("ui_stg_lock", { n = n }), 25, Look.INK, 108, 306, 150, 34, { z = 3 })
+			Set.text(
+				body_,
+				Words.get("ui_stg_lock", { n = n }),
+				if phone then 36 else 25,
+				Look.INK,
+				108,
+				306,
+				150,
+				40,
+				{ z = 3 }
+			)
 		end
 		-- two wooden pegs
 		for _, s in { -1, 1 } do
