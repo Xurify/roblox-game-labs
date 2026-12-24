@@ -49,7 +49,7 @@ function Evening.build(origin: Vector3, at: Vector3, floor: number)
 	Quilt.set(0, 0, 0)
 	Quilt.show(Room.folder)
 	Net.build(bed)
-	Net.sheet(1, Room.folder)
+	Net.sheet(0)
 	Evening.built = true
 end
 
@@ -67,6 +67,7 @@ function Evening.home(dt: number, room: Vector3): (CFrame, number)
 	Evening.height = nil
 	local home = Eye.home(room)
 	local k = if Evening.titled then 0 else smoother(left / 1.25)
+	Room.front(0.22 + 0.78 * k) -- the title is lit by the lamp alone
 	local cf = home
 	if k < 1 then
 		local t = os.clock()
@@ -121,7 +122,7 @@ function Evening.fall(from: CFrame, t: number, long: number, body: Vector3, spot
 	local inside = s < DIVE + 0.02
 	lies = math.max(lies, smooth(s / 0.5))
 	Room.show(inside)
-	Net.sheet(1 - smooth((s - DIVE + 0.02) / 0.26), workspace)
+	Net.sheet(if s < 0.42 then 0 else 1 - smooth((s - DIVE + 0.02) / 0.26), workspace)
 	Net.ropes(s > DIVE - 0.1 and s < 3.2)
 	under(
 		if inside then q else 1,
@@ -202,7 +203,7 @@ function Evening.wake(from: CFrame, s: number, start: Vector3, room: Vector3, he
 	local inside = s > 2.96
 	lies = 1 - smooth((s - 3) / 0.7)
 	Room.show(inside)
-	Net.sheet(smooth((s - 2.7) / 0.24), workspace)
+	Net.sheet(if s > 3.85 then 0 else smooth((s - 2.7) / 0.24), workspace)
 	Net.ropes(s > 1.2 and s < 3)
 	local light = smooth((s - 1.6) / 0.5) * (1 - smooth((s - 3.3) / 0.5))
 	under(if inside then 1 - smooth((s - 3.04) / 1.15) else 1, light, cf, now, 1 - smooth((s - 2.72) / 0.22))
@@ -216,7 +217,7 @@ function Evening.rest(legs: number, dt: number)
 	Evening.height = nil
 	Quilt.set(0, os.clock(), lies)
 	Net.ropes(false)
-	Net.sheet(1, Room.folder)
+	Net.sheet(0) -- the coarse sheet is only for close by; the bed has its own
 	lantern.Parent = nil
 end
 

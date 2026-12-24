@@ -19,6 +19,7 @@ local Room = require(Look.Room)
 local Layers = {}
 local rgb, V, V2, C, A = Color3.fromRGB, Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
 local pi, sin, cos, sqrt, abs = math.pi, math.sin, math.cos, math.sqrt, math.abs
+local floor = math.floor
 local WHITE = Color3.new(1, 1, 1)
 
 type Bit = {
@@ -86,7 +87,7 @@ local function zipShapes()
 			local N, W = 6, 8
 			local ids: { number } = {}
 			for k = 0, N do
-				local s = from + k / N * LONG
+				local s = from + (k / N * 1.08 - 0.04) * LONG -- a little over the next piece, or you see a line between them
 				local g = gape(s / half) + 0.5
 				for j = 0, W do
 					local u = j / W * 2 - 1
@@ -447,6 +448,12 @@ function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
 			for _, p in land.pillows do
 				free = free and (p.x - x) ^ 2 + (p.z - z) ^ 2 > (p.r + room) ^ 2
 			end
+			local q = zip
+			if q then
+				local along = (x - q.x) * q.dx + (z - q.z) * q.dz
+				local across = abs((x - q.x) * q.dz - (z - q.z) * q.dx)
+				free = free and (abs(along) > PIECES * LONG / 2 + 5 or across > 7 + room)
+			end
 			if free then
 				return x, z
 			end
@@ -628,7 +635,7 @@ local function shadow(b: Bit, p: BasePart, d2: number, up: boolean)
 end
 
 local moving: { BasePart }, to: { CFrame } = {}, {}
-local last = 0
+local last, owed, turnOf = 0, 0, 0
 function Layers.step(t: number, deep: number)
 	-- whatever stands between the camera and you ducks under the cloth until you have gone by
 	local dt = math.clamp(t - last, 0, 0.1)
@@ -648,7 +655,13 @@ function Layers.step(t: number, deep: number)
 	end
 	table.clear(moving)
 	table.clear(to)
-	for i, b in bits do
+	-- the cloth itself moves 30 times a second (Look/Ground); what stands on it does not need more
+	owed = math.min(owed + dt * 30 * #bits, #bits)
+	dt = math.max(dt, 1 / 30)
+	for _ = 1, floor(owed) do
+		owed -= 1
+		turnOf = turnOf % #bits + 1
+		local i, b = turnOf, bits[turnOf]
 		-- up with the wave of its layer, under with the first wave after its last
 		local k = if b.layer == 1 then 1 else math.clamp((deep - (b.layer - 1)) * 9, 0, 1)
 		local gone = math.clamp((deep - b.last) * 12, 0, 1)

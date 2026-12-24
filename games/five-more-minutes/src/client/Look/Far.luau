@@ -250,7 +250,7 @@ function Far.prepare()
 		end, 18, cols)
 		b:shade({ low = 0.75, high = 1.08, grain = 0.03 })
 	end, 70, 0.55)
-	Make.sew(head, "farsock", C(-1.75, -0.62, 0.05), scale)
+	Make.sew(head, "farsock", C(-1.85 * BIG, -0.5 * BIG, 0.03 * BIG) * A(0, 0, 0.12), scale)
 
 	-- the lamp of your room is the moon
 	local lamp = Make.figure("Lamp")
@@ -475,9 +475,9 @@ function Far.step(t: number, _dt: number, c: { deep: number, left: number, ring:
 	local hole0, picture = holeAt, above
 	if hole0 and picture then
 		-- the deeper you are, the higher and the smaller it is
-		hole0.CFrame = CFrame.new(origin + V(340, 250 + 46 * c.deep, -760))
+		hole0.CFrame = CFrame.new(origin + V(430, 214 + 46 * c.deep, -760))
 		local g = picture.Parent :: BillboardGui
-		local wide = 150 / (1 + 0.42 * c.deep)
+		local wide = 215 / (1 + 0.42 * c.deep)
 		if abs(g.Size.X.Scale - wide) > 0.4 then
 			g.Size = UDim2.fromScale(wide, wide)
 		end

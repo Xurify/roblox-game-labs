@@ -3,6 +3,7 @@
   Room.prepare()                    makes the shapes, once (yields)
   Room.build(origin)
   Room.show(on)                     Room.floor(k, bed)   0 = boards in place, 1 = all of them have floated away, nearest first
+  Room.front(k)                     the soft light from where you look
   Room.lamp(k)                      0 dark .. 1 on
   Room.beds(slots)                  { [slot] = true }: a bed for each
   Room.bed(slot, floor?)            moves a bed: height of what it stands on, nil = back in the room
@@ -949,7 +950,7 @@ local function bed(slot: number): Model
 	local a = sew(
 		m,
 		if slot % 2 == 1 then "cushion" else "cushionstripe",
-		C(-0.2, 3.0, -3.55) * A(-0.42, 0.06, 0),
+		C(-0.2, 2.95, -3.85) * A(-0.6, 0.06, 0),
 		V(2.15, 1.35, 1.25)
 	)
 	local b = sew(m, "cushionstripe", C(0.5, 3.55, -4.3) * A(-0.95, -0.16, 0.06), V(1.7, 1.2, 1.15))
@@ -1093,6 +1094,13 @@ function Room.lamp(k: number)
 	end
 end
 
+local frontLight: SpotLight? = nil
+-- the light from where you look; 0 only the lamp
+function Room.front(k: number)
+	if frontLight and math.abs(frontLight.Brightness - 1.05 * k) > 0.004 then
+		frontLight.Brightness = 1.05 * k
+	end
+end
 function Room.build(origin: Vector3)
 	Room.origin = origin + V(0, Place.RoomY, 0)
 	local s = Place.Room
@@ -1211,11 +1219,12 @@ function Room.build(origin: Vector3)
 	-- soft light from where you look: faces, the clock and what you brought home would be dark against the lamp
 	local front = Instance.new("SpotLight")
 	front.Color = rgb(255, 226, 200)
-	front.Brightness = 1.5
+	front.Brightness = 1.05
 	front.Range = 46
 	front.Angle = 74
 	front.Face = Enum.NormalId.Front
 	front.Parent = fill
+	frontLight = front
 	fill.CFrame = CFrame.lookAt(Room.at(5, 10.5, 15.5).Position, Room.at(-1.5, 3, -3).Position)
 	-- the plant that is always thirsty
 	stand("pot", 12.4, 0, -9.6)
