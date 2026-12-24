@@ -23,12 +23,23 @@ Nothing is an interface box. Every sign is a thing of this bus: the destination 
 | No uploaded pictures: everything is painted at the start by four actors | Nothing to publish, sharp at every size. What is only there for rare moments is painted when it is needed (`Goods.lazy`) |
 | Pause: P, the middle button of the gamepad, or the cog on a phone | Escape belongs to Roblox |
 
-## Sounds these signs ask for
-`signs_` + roll, drive, photo, stamp, count, pen, drawing, away, page, board, tick, coat, pick, press, badge, guide, urgent, coin, card, card_away, wish, helped, gave_up, doubt, paw, bubble, radio, tape, tear, storm, lamp, dot, rescue, tag
+| Patches and paws are drawn on the screen while you are in the bus, not as billboards | Seen in the pictures: glass wipes out every see-through thing before it, so a wish before a window had a hole. `AlwaysOnTop` did not show up at all in the pictures of the lab |
+| The photographs in the world hang in PlayerGui and are only stuck to their card | A ViewportFrame stays empty in a SurfaceGui that lies in the world (seen: empty cards) |
+| Signs for somebody with a face hang to the left of it | They lay over the eyes of the kid |
+| Whoever looks at a card from near sees it large | One can compare without a key and without a word |
+| The kids' drawings hang on the cupboards at the front, masking tape on box, lever and cocoa | A ray looks for the wall. The back wall was no good: flat to the ray, round to the eye |
+| The buttons for thumbs keep the places Hands gives them and get enamel, picture and spring | Hands stays the owner of what they do |
+
+## Sounds
+Every sign asks for `signs_...`; `Noise.luau` says which recording of the sound part that is. A sound of its own needs only one line there.
+
+## Marks, honestly (against a finished game)
+Title 9, card 9, act signs 8, wishes 8, radio 9, shift report 9, run over 8, pause and settings 8, stage cards 7 (the pictures on them are plain), coat 7 (painted faces, not the real figures), route strip 8, price tags 8, log book 8.
 
 ## Not there, or weak
-- `about` (a long explanation for a thing) is not built: the signs on the things say enough so far.
-- `horn` has no sign.
-- The masking-tape notes exist (`signs:note(cf, id)`), nobody has given them their places yet.
-- The log book opens with `signs:book()`; in the bus nothing calls it yet.
+- `about` (name, state and use of a thing) is not built. The sign on the thing says what it does; two more lines on everything would be a lot of text.
+- `horn(seconds)` has no sign.
+- Settings are forgotten when you leave: nobody saves them.
+- "Lost connection" exists, but Roblox shows its own window first.
+- Frog, owl, cat and mouse have no figure yet: their photographs show the painted stand-in with a hare's face.
 - "Leave bus" ends the visit with `Kick`, because Roblox has no other way out. `kit.leave` replaces it.
