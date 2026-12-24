@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Town = require(ReplicatedStorage.Shared.Town)
 local Words = require(game:GetService("ReplicatedStorage").Shared.Words)
 local Follow = require(ReplicatedStorage.Shared.Sim.Follow)
+local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
 local Goods = require(script.Parent.Folk.Goods)
 local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
@@ -215,6 +216,9 @@ local function roller(model: Model, at: number): any
 end
 local function roll(r: any)
 	local d = away(r.at)
+	-- far off the road bends: what is seen from there turns with it
+	local whole = if r.turns and D.road.distance then call(D.road, "at", r.at - roadStart, 0) else nil
+	local to: CFrame = if typeof(whole) == "CFrame" then whole else CFrame.new(d)
 	if r.last and (d - r.last).Magnitude < 0.004 and os.clock() < r.again then
 		return
 	end
@@ -224,18 +228,18 @@ local function roll(r: any)
 		r.again = os.clock() + 1
 		for _, x in r.model:GetDescendants() do
 			if x:IsA("BasePart") and not r.off[x] then
-				r.off[x] = x.CFrame - r.model:GetPivot().Position
+				r.off[x] = r.model:GetPivot():ToObjectSpace(x.CFrame)
 				table.insert(r.parts, x)
 			end
 		end
 	end
 	local list: { CFrame } = {}
 	for i, x in r.parts do
-		list[i] = r.off[x] + d
+		list[i] = to * r.off[x]
 	end
 	workspace:BulkMoveTo(r.parts, list, Enum.BulkMoveMode.FireCFrameChanged)
 	-- a place asks its pivot where it stands: doors, lanterns and families move by themselves and would stay behind otherwise
-	r.model.WorldPivot = CFrame.new(d)
+	r.model.WorldPivot = to
 end
 
 -- ---------------------------------------------------------------- figures
@@ -519,7 +523,7 @@ local function laugh()
 end
 
 -- ---------------------------------------------------------------- places
-local function build(i: number, remaining: { [number]: boolean }?)
+local function build(i: number, remaining: { [number]: boolean }?, where: number?)
 	local leg = plan.legs[i]
 	local stop = leg.stop
 	for _, p in places do
@@ -527,12 +531,18 @@ local function build(i: number, remaining: { [number]: boolean }?)
 			return
 		end
 	end
-	local at = legStart + length(i)
+	local at = where or legStart + length(i)
 	if stop.kind == "workshop" then
 		if shop then
+			-- both gates are shut: the back one goes up when the bus stands before it, the front one opens for the next trip
+			call(shop, "gate", 0)
+			call(shop, "behind", 1)
 			shop.roll = roller(shop.model, at)
+			shop.roll.turns = true
+			shop.homeAt = function(): number
+				return at - roadStart
+			end
 			shop.model.Parent = D.parent
-			call(shop, "gate", 1)
 			table.insert(places, { leg = i, roll = shop.roll, shop = true, at = at })
 		end
 		return
@@ -577,6 +587,24 @@ local function build(i: number, remaining: { [number]: boolean }?)
 		table.insert(extra, { f = f, base = BusPlan.FRONT_DOOR, at = at })
 	end
 end
+-- The garage is seen from far away: it stands there as soon as its piece of road does, not a few seconds before the bus is there
+local FAR = 1100
+local function homeAhead()
+	local n = #plan.legs
+	local last = plan.legs[n]
+	if not shop or state.leg < 2 or not last or last.stop.kind ~= "workshop" or shop.homeAt then
+		return
+	end
+	local at = nil
+	if state.leg == n and (state.phase == "road" or state.phase == "trouble") then
+		at = legStart + length(n)
+	elseif state.leg == n - 1 and plan.legs[n - 1].land == last.land and state.phase ~= "caught" then
+		at = legStart + length(n - 1) + length(n)
+	end
+	if at and at - odo < FAR and not D.road.waiting then
+		build(n, nil, at)
+	end
+end
 local function clearPlaces()
 	for _, p in places do
 		if p.place then
@@ -611,6 +639,7 @@ local function workshop(on: boolean)
 	end
 	if on then
 		call(shop, "ready", 0)
+		shop.homeAt = nil
 		shop.model.Parent = D.parent
 		shop.roll = roller(shop.model, odo)
 		-- built where it stands: forget where it was rolled to
@@ -848,6 +877,7 @@ local function everything(d: any)
 	syncCharge()
 	workshop(state.phase == "workshop")
 	if shop and state.phase ~= "workshop" then
+		shop.homeAt = nil
 		shop.model.Parent = nil
 	end
 	if state.phase == "stop" then
@@ -934,7 +964,7 @@ function hear.phase(d)
 	clearWork()
 	local before, previous = state.phase, state.leg
 	state.phase, state.leg, state.since = d.phase, d.leg, d.since
-	state.hurry = nil
+	state.hurry, state.leaving = nil, nil
 	if d.phase == "road" and d.leg ~= previous then
 		local prevStopAt = if previous > 0 then legStart + length(previous) else odo
 		-- whoever has a seat is not left behind, whatever held it up on its way in;
@@ -2599,16 +2629,41 @@ end
 function hear.hurry(d)
 	state.hurry = workspace:GetServerTimeNow() - (20 - d.seconds)
 end
+-- everybody out there who can hear it looks up and waves. A fake does it too: the horn gives nobody away
+local function heard()
+	for _, fig in figures do
+		local at = position(fig)
+		if not fig.seat and not fig.arms and not fig.out and math.abs(at.X) > 9 and at.Magnitude < 170 then
+			task.delay(0.15 + math.random() * 0.4, function()
+				if fig.f then
+					call(fig.f, "wave", 1.6)
+				end
+			end)
+		end
+	end
+	for _, x in extra do
+		if not x.gone then
+			call(x.f, "wave", 1.6)
+		end
+	end
+end
 function hear.horn(d)
-	state.hurry = nil
-	D.kit.sound("bus_horn", BusPlan.DRIVER.Position)
-	call(signs, "horn", d.seconds)
+	if d.by ~= me.UserId then
+		D.kit.sound("bus_horn", BusPlan.DRIVER.Position)
+	end
+	heard()
+	if d.seconds > 0 then
+		state.hurry = nil
+		state.leaving = { till = workspace:GetServerTimeNow() + d.seconds, seconds = d.seconds }
+	end
+end
+function hear.gate(d)
+	call(shop, "lift", d.seconds)
 end
 function hear.rope(d)
-	D.kit.sound("rope")
 	if d.how == "back" then
 		call(D.bus, "hatch", 1)
-		task.delay(1.5, function()
+		task.delay(if d.from then 3.6 else 1.5, function()
 			call(D.bus, "hatch", 0)
 		end)
 	end
@@ -2618,7 +2673,12 @@ function hear.rope(d)
 		local from = d.from or (BusPlan.BACK_LOCK.Position + v3(0, 0, 26))
 		local to = if d.how == "back" then BusPlan.BACK_LOCK.Position - v3(0, 0, 3) else BusPlan.IN
 		task.delay(0.15, function()
-			call(crew[d.user] and crew[d.user].c, "fly", from, to, 0.9)
+			local c = crew[d.user] and crew[d.user].c
+			if d.how == "back" then
+				call(c, "chase", from, state.mode == "boat")
+			else
+				call(c, "fly", from, to, 0.9)
+			end
 		end)
 	end
 end
@@ -3468,6 +3528,7 @@ function Ride.step(dt: number)
 	lit += (light - lit) * (1 - math.exp(-dt * 0.9)) -- never from one picture to the next
 	call(D.road, "setLight", lit)
 	kerb()
+	homeAhead()
 	-- with a stranger on board the break has an end. The clock over the gate is only seen for the last 30 s
 	local ends = if state.phase == "workshop" then state.leaveAt else nil
 	local left = if ends then math.max(0, ends - workspace:GetServerTimeNow()) else nil
@@ -3813,7 +3874,17 @@ function Ride.start(deps: any)
 	Hands.onSing = function(on: boolean)
 		D.ask("hold", "sing", on)
 	end
+	local honked = 0
 	Hands.onHorn = function()
+		local root = Hands.root()
+		local near = root and (root.Position - BusPlan.DRIVER.Position).Magnitude < 8
+		if not Hands.driving and (not near or state.driver) or os.clock() - honked < Tune.HORN_AGAIN then
+			return
+		end
+		-- under your own paw it sounds at once
+		honked = os.clock()
+		call(signs, "horn")
+		D.kit.sound("bus_horn", BusPlan.DRIVER.Position)
 		D.ask("use", "horn")
 	end
 	Hands.onPoint = function(look: Vector3)

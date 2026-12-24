@@ -264,6 +264,7 @@ export type Trip = {
 	boardAt: number,
 	shutAt: number?,
 	hornAt: number?,
+	gateAt: number?, -- the gate at home is up from then on
 	alones: number,
 	charge: { [number]: number },
 	cups: number,
@@ -1067,14 +1068,14 @@ local function courage(self: Trip, dt: number)
 	end
 end
 
--- the world moves again: whoever is outside flies in
+-- the bus pulls away: whoever is still outside runs after it, jumps onto the back step and comes in at the back
 local function rope(self: Trip)
 	for _, u in self.order do
 		local m = self.members[u]
 		if not m.inside and not m.late then
 			local from = m.at
-			m.at, m.inside = self.bus.IN, true
-			tell(self, "rope", { user = u, from = from, how = "door" })
+			m.at, m.inside = self.bus.BACK_LOCK.Position - self.behind * 3, true
+			tell(self, "rope", { user = u, from = from, how = "back" })
 		end
 	end
 end
@@ -1907,7 +1908,7 @@ local function legStart(self: Trip, i: number)
 	local l = self.plan.legs[i]
 	self.soonDone, self.upDone, self.changeStep = false, false, 0
 	self.bumpNext, self.troubleDone, self.dangerDone = 1, l.trouble == nil, l.danger == nil
-	self.waveNext, self.waving, self.climb = 1, false, nil
+	self.waveNext, self.waving, self.climb, self.gateAt = 1, false, nil, nil
 	self.hornAt, self.ropeAt, self.workHorn = nil, nil, nil
 	self.quiet = self.t + self.tune.QUIET
 	pieces(self, "leg", l)
@@ -2275,9 +2276,9 @@ local function stopStep(self: Trip)
 					tell(self, "stays", { id = r.rider.id })
 				end
 			end
-			local all = allInside(self)
-			rope(self)
-			self.ropeAt = t + (if all then 0.2 else 1.2)
+			-- the door shuts in front of whoever is late. legStart lets them run after the bus
+			setDoor(self, false)
+			self.ropeAt = t + 0.4
 		end
 		return
 	end
@@ -2597,6 +2598,10 @@ local function hardStop(self: Trip): (number, string)
 	if not self.troubleDone then
 		return l.trouble.at * length, "trouble"
 	end
+	-- home: the gate is shut. The bus stands before it until it is up
+	if l.stop.kind == "workshop" and not (self.gateAt and self.t > self.gateAt) then
+		return length - self.tune.GATE, "gate"
+	end
 	return length, "stop"
 end
 local function drives(self: Trip): boolean
@@ -2780,6 +2785,13 @@ local function roadStep(self: Trip, dt: number)
 		top = 0
 		self.halt = false
 	end
+	local gate = self.gateAt ~= nil
+	if gate then
+		-- up it goes, and the bus rolls in by itself, straight through the middle
+		top = if self.t > self.gateAt :: number
+			then math.min(tune.GATE_SPEED, math.sqrt(2 * tune.BRAKE * left) + 1.5)
+			else 0
+	end
 	local was = self.speed
 	if self.speed < top then
 		self.speed = math.min(top, self.speed + tune.SPEED_UP * dt)
@@ -2803,6 +2815,9 @@ local function roadStep(self: Trip, dt: number)
 			credit(self, m.user, "driver", dt)
 		end
 		self.x = math.clamp(self.x + m.steer * tune.STEER * dt, -1, 1)
+		if l.stop.kind == "workshop" and length - self.dist < tune.GATE * 1.6 then
+			self.x += (0 - self.x) * math.min(1, dt * 5)
+		end
 	else
 		self.x += (0 - self.x) * math.min(1, dt)
 	end
@@ -2819,7 +2834,7 @@ local function roadStep(self: Trip, dt: number)
 		self.lead += tune.STAND[math.min(Trip.active(self), 4)] * dt * 0.5
 	elseif m and self.speed > 30 then
 		self.lead += tune.GAIN * dt
-	elseif not m and self.speed < 6 and not self.climb then
+	elseif not m and self.speed < 6 and not self.climb and not gate then
 		-- nobody drives: the bus stands and the storm does not wait
 		self.lead += tune.PARKED * dt
 	end
@@ -2874,7 +2889,12 @@ local function roadStep(self: Trip, dt: number)
 		end
 	end
 	if self.dist >= target - 0.3 then
-		if what == "trouble" then
+		if what == "gate" then
+			if not self.gateAt then
+				self.gateAt = self.t + tune.GATE_OPENS
+				tell(self, "gate", { seconds = tune.GATE_OPENS })
+			end
+		elseif what == "trouble" then
 			stand(self, l.trouble.id)
 		elseif pass then
 			table.insert(self.missed, l.stop.card)
@@ -2922,7 +2942,11 @@ local function troubleStep(self: Trip)
 	end
 	if self.hornAt and self.t > self.hornAt then
 		self.hornAt = nil
-		rope(self)
+		if job.done >= 1 then
+			self.workHorn = self.t - 1
+		else
+			rope(self)
+		end
 	end
 	if job.done >= 1 then
 		-- it is done. The bus waits until everybody is on and somebody drives
@@ -2932,9 +2956,8 @@ local function troubleStep(self: Trip)
 		local till = self.workHorn or self.t + self.tune.PATIENCE
 		self.workHorn = till
 		if allInside(self) and self.driver or self.t > till then
-			local all = allInside(self)
-			rope(self)
-			self.ropeAt = self.t + (if all then 0.5 else 1.2)
+			setDoor(self, false)
+			self.ropeAt = self.t + 0.5
 			self.workHorn = nil
 		end
 	end
@@ -2958,8 +2981,8 @@ local function workshopStep(self: Trip)
 	local late = self.leaveAt ~= nil and self.t > self.leaveAt
 	if self.driver and all and self.t - self.driverAt > 1.2 or self.hornAt and self.t > self.hornAt or late then
 		self.hornAt = nil
-		rope(self)
-		self.ropeAt = self.t + (if all then 0.3 else 1.2)
+		setDoor(self, false)
+		self.ropeAt = self.t + (if all then 0.3 else 0.5)
 	end
 end
 
@@ -3639,20 +3662,25 @@ local function use(self: Trip, m: Member, job: string)
 			end
 		end
 	elseif kind == "horn" then
-		if self.driver ~= m.user or (self.hornTold or 0) > self.t - 1 then
+		-- whoever is at the wheel, or beside it while nobody drives. It is only a horn: it hurries nobody but a friend outside
+		local mayHonk = self.driver == m.user
+			or self.driver == nil and m.inside and near(self, m, bus.DRIVER.Position, self.tune.HORN_REACH)
+		if not mayHonk or (self.hornTold or -9) > self.t - self.tune.HORN_AGAIN then
 			return
 		end
 		self.hornTold = self.t
 		local seconds = if self.parts.horns then 1.5 else self.tune.HORN
 		if
 			(self.phase == "stop" or self.phase == "trouble" or self.phase == "workshop" and not self.finished)
+			and self.driver == m.user
+			and not allInside(self)
 			and not self.hornAt
 			and not self.ropeAt
 		then
 			self.hornAt = self.t + seconds
-			tell(self, "horn", { seconds = seconds })
+			tell(self, "horn", { seconds = seconds, by = m.user })
 		else
-			tell(self, "horn", { seconds = 0 })
+			tell(self, "horn", { seconds = 0, by = m.user })
 		end
 	elseif kind == "free" then
 		local o = n and self.members[n]

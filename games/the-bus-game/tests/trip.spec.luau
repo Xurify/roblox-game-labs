@@ -204,8 +204,8 @@ return function(t)
 		pass(Tune.SHUT + 2)
 		t.eq(trip.phase, "road")
 		t.ok(not heard(log, "rope", function(d)
-			return d.user == 1 and d.how ~= "back"
-		end), "nobody was pulled in")
+			return d.user == 1 and d.from ~= nil
+		end), "nobody had to run after the bus")
 	end)
 	t.test("alone I pull myself together once a trip, the second time the shift is over", function()
 		local trip, pass = go({ 1 })
@@ -428,22 +428,86 @@ return function(t)
 		t.eq(heard(list, "rope").how, "back")
 		t.ok(trip.members[2].inside)
 	end)
-	t.test("the horn: 3 s, then whoever is outside flies in", function()
-		local trip, pass = go({ 1, 2 })
-		for _ = 1, 40 do
+	t.test(
+		"the horn: the door stays open 3 s, then whoever is outside runs after the bus and comes in at the back",
+		function()
+			local trip, pass = go({ 1, 2 })
+			for _ = 1, 40 do
+				if trip.phase ~= "stop" then
+					pass(0.5)
+				end
+			end
+			t.eq(trip.phase, "stop")
+			trip:place(2, vector.create(19, -1.5, -16))
+			drive(trip, 1)
+			trip:act(1, "use", "horn")
+			local list = pass(2.8)
+			t.eq(heard(list, "horn").seconds, 3)
+			t.ok(trip.door, "still open")
+			t.eq(trip.phase, "stop")
+			list = pass(9)
+			t.eq(heard(list, "rope").user, 2)
+			t.eq(heard(list, "rope").how, "back")
+			t.eq(trip.phase, "road")
+			t.ok(trip.members[2].inside)
+		end
+	)
+	t.test("the horn works any time and hurries nobody when everybody is inside", function()
+		local trip, pass = go({ 1 })
+		drive(trip, 1)
+		pass(1)
+		t.eq(trip.phase, "road")
+		trip:act(1, "use", "horn")
+		t.eq(heard(pass(0.1), "horn").seconds, 0, "on the road")
+		trip:act(1, "use", "horn")
+		t.ok(not heard(pass(0.1), "horn"), "not twice in one breath")
+		pass(1)
+		trip:act(1, "use", "horn")
+		t.ok(heard(pass(0.1), "horn"), "and again")
+		for _ = 1, 60 do
 			if trip.phase ~= "stop" then
 				pass(0.5)
 			end
 		end
-		t.eq(trip.phase, "stop")
-		trip:place(2, vector.create(19, -1.5, -16))
-		drive(trip, 1)
+		trip:place(1, BusPlan.DRIVER.Position)
 		trip:act(1, "use", "horn")
-		local list = pass(12)
-		t.ok(heard(list, "horn"))
-		t.eq(heard(list, "rope").user, 2)
-		t.eq(trip.phase, "road")
-		t.ok(trip.members[2].inside)
+		t.eq(heard(pass(0.1), "horn").seconds, 0, "at a stop, standing beside the wheel")
+		t.eq(trip.hornAt, nil, "no kid is left behind for it")
+		trip:place(1, AISLE)
+		pass(1)
+		trip:act(1, "use", "horn")
+		t.ok(not heard(pass(0.1), "horn"), "not from the aisle")
+	end)
+	t.test("home: the bus stands before the shut gate, then rolls in through the middle", function()
+		local trip, pass = go({ 1 })
+		drive(trip, 1)
+		local n = #trip.plan.legs
+		trip.leg, trip.phase, trip.dist, trip.speed, trip.troubleDone, trip.dangerDone = n, "road", 0, 46, true, true
+		trip.plan.legs[n].bumps = {}
+		local length = trip.plan.legs[n].seconds * BusPlan.DRIVE
+		trip.dist = length - 300
+		local stood, far, off = 0, 0, 0
+		for _ = 1, 400 do
+			if trip.phase == "road" then
+				trip.members[1].steer = 1
+				local before, at = trip.dist, trip.t
+				pass(0.05)
+				if
+					trip.phase == "road"
+					and math.abs(length - Tune.GATE - trip.dist) < 1
+					and trip.dist - before < 0.01
+				then
+					stood += trip.t - at
+				end
+				if trip.dist > length - Tune.GATE + 2 then
+					off = math.max(off, math.abs(trip.x))
+				end
+				far = math.max(far, trip.dist)
+			end
+		end
+		t.ok(stood > Tune.GATE_OPENS - 0.4, "stood " .. stood)
+		t.ok(off < 0.35, "no wall is touched: " .. off)
+		t.eq(trip.phase, "workshop")
 	end)
 	t.test("trouble: one alone 20 s, two 10 s, a third changes nothing", function()
 		for n, want in { 20, 10, 10 } do

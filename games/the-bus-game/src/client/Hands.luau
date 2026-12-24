@@ -236,7 +236,7 @@ actions.use.Released:Connect(function()
 end)
 actions.alt.Pressed:Connect(Hands.second)
 actions.horn.Pressed:Connect(function()
-	if free and Hands.driving then
+	if free then
 		Hands.onHorn()
 	end
 end)

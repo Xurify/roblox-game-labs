@@ -11,6 +11,7 @@ local Art = require(script.Parent.Bus.Inside.Art)
 local Figure = require(script.Figure)
 local Paws = require(script.Paws)
 local Cabin = require(script.Cabin)
+local Chase = require(script.Chase)
 local Hooks = require(script.Hooks)
 local Animals = require(script.Animals)
 local Rack = require(script.Parent.Bus.Inside.Rack)
@@ -211,6 +212,10 @@ end
 function Crew.fly(self: any, from: Vector3, to: Vector3, seconds: number)
 	self.air = { from = from, to = to, t = 0, long = seconds }
 end
+-- missed the bus: runs after it and jumps onto the back step
+function Crew.chase(self: any, from: Vector3, floats: boolean?)
+	self.run = { way = Chase.new(from, floats), t = 0 }
+end
 
 -- Roblox's own body is only there to walk with
 local function hide(self: any, c: Model)
@@ -268,6 +273,17 @@ function Crew.step(self: any, dt: number)
 		if k >= 1 then
 			self.air = nil
 			f.air = nil
+			f:bump()
+		end
+	end
+	local run = self.run
+	if run then
+		run.t += dt
+		local foot, ahead, high = run.way.at(run.t)
+		at = CFrame.lookAt(foot, foot + ahead)
+		f.air = if high then true else nil
+		if run.t >= run.way.long then
+			self.run = nil
 			f:bump()
 		end
 	end

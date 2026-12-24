@@ -18,6 +18,7 @@ local Client = script.Parent.Parent
 local Hands = require(Client.Hands)
 local Moments = require(script.Parent)
 local Carry = require(script.Parent.Carry)
+local Chase = require(Client.Crew.Chase)
 local Prints = require(script.Parent.Prints)
 
 local Scenes = {}
@@ -369,7 +370,26 @@ moments.getup = function(d: any)
 	return 0
 end
 moments.rope = function(d: any)
-	-- the server has put me inside already. The picture takes the way of the rope
+	-- the server has put me inside already. The picture runs after the bus, jumps onto the back step and comes in at the back
+	if d and d.from then
+		local way = Chase.new(d.from, now().state.mode == "boat")
+		local keys = {}
+		local n = math.ceil(way.long / 0.11)
+		for i = 0, n do
+			local t = way.long * i / n
+			local foot, ahead, high = way.at(t)
+			local bob = if Rig.calm or high then 0 else (if i % 2 == 0 then 0.16 else -0.16)
+			-- the eyes are on the back door as soon as it can be seen
+			local seen = clamp((foot.Z - 22) / 10, 0, 1)
+			local look = (foot + ahead * 9):Lerp(v3(0, 1, 16), seen)
+			keys[i + 1] = { t, foot.X, foot.Y + 5.3 + bob, foot.Z, look.X, look.Y + 4.2, look.Z, 74 }
+		end
+		Moments.play({ name = "rope", length = way.long, track = Glide.track(keys), enter = 0.15, leave = 0.35 })
+		later(way.long - 0.4, function()
+			Rig.nod(0.3)
+		end)
+		return way.long
+	end
 	local from = d and d.from or Rig.shown.Position
 	local shot = Shots.ROPE
 	local to = if d and d.how == "back" then BusPlan.BACK_LOCK.Position - v3(0, 0, 3) else BusPlan.IN

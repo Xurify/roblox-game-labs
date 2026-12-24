@@ -4,7 +4,6 @@
   Sense.guide(state, plan, user)     the next step: one cloth label at the upper right, an arrow at the edge of the picture
   Sense.urgent(list)                 at most three with a ring that runs out, below it
   Sense.why(by, id)                  beside your sleeve: why a button went out or came back
-  Sense.purse(coins?)                what you have, only at Lou's
   Sense.note(parent, at, id) -> Part masking tape with handwriting, stuck on something
   Sense.step(dt, camera, busy)       busy: something large is on the screen ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -79,14 +78,6 @@ type Alarm = { l: Label, ring: Ring.Ring, id: string, k: number, y: Move.Spring 
 local alarms: { Alarm } = {}
 local why: Label
 local whyT = 99
-local purse: Frame
-local purseText: TextLabel
-local purseK = Move.spring(0, 10, 0.6)
-local coins = 0
-local record: Frame
-local boxes: { ImageLabel } = {}
-local recordK = Move.spring(0, 10, 0.6)
-local calls, recordTill, recordStays = 0, 0, false
 
 function Sense.build(parent: Instance)
 	root = parent
@@ -103,42 +94,6 @@ function Sense.build(parent: Instance)
 	arrowSize = Move.scale(arrow, 1)
 	Set.image(arrow, "arrowedge", 48, 48, 1)
 	arrow.Visible = false
-	purse = Set.frame(parent, "Purse", 170, 70, 0, 0, 4)
-	Move.scale(purse, 1)
-	Set.nine(purse, "tin", 92, 36, 150, 56, 18, 1)
-	Set.image(purse, "coin", 30, 35, 3, 1.05)
-	purseText = Set.text(purse, "0", 34, Look.INK, 104, 33, 90, 40, { z = 3 })
-	purse.Visible = false
-	-- the calls of parents: five receivers, red for each one that has rung
-	local recText = Words.get("ui_record")
-	local recW = if recText ~= "" then 330 else 210
-	record = Set.frame(parent, "Record", recW, 70, 0, 0, 4)
-	Move.scale(record, 1)
-	Set.nine(record, "tin", recW / 2, 36, recW - 4, 56, 18, 1)
-	if recText ~= "" then
-		Set.text(record, recText, 24, Look.INK, 76, 34, 124, 40, { z = 3, font = Look.CALM })
-		for i = 1, 5 do
-			boxes[i] = Set.image(record, "do_phone", 126 + i * 34, 35, 3, 0.34)
-		end
-	else
-		for i = 1, 5 do
-			boxes[i] = Set.image(record, "do_phone", 37 + (i - 1) * 34, 35, 3, 0.34)
-		end
-	end
-	record.Visible = false
-end
--- n: how many there are now. stays: as long as nobody drives (the workshop); otherwise it shows for some seconds
-function Sense.record(n: number, stays: boolean?)
-	if n ~= calls then
-		calls = n
-		recordTill = os.clock() + 7
-		recordK.v += 5
-	end
-	recordStays = stays == true
-	for i, b in boxes do
-		b.ImageColor3 = if i <= n then Color3.fromHex("D8402E") else Color3.fromHex("8C8272")
-		b.ImageTransparency = if i <= n then 0 else 0.55
-	end
 end
 
 function Sense.guide(state: any, plan: any?, user: number)
@@ -192,18 +147,6 @@ end
 function Sense.why(_by: number, _id: string)
 	-- Coat buttons on the player's sleeve and sound cues show courage changes without extra screen text.
 end
-function Sense.purse(n: number?)
-	purseK.to = if n then 1 else 0
-	if n and n ~= coins then
-		if purseK.x > 0.5 then
-			Move.sound("signs_coin", 0.5)
-			purseK.v += 5
-		end
-		coins = n
-	end
-	purseText.Text = tostring(coins)
-end
-
 function Sense.note(parent: Instance, at: CFrame, id: string): Part
 	local line = Words.get(id)
 	local n = utf8.len(line) or #line
@@ -238,7 +181,6 @@ function Sense.step(dt: number, cam: Camera, busy: boolean)
 		topY.x = topY.to
 	end
 	local top = topY:step(dt)
-	local off = if busy then 0 else 1
 	if busy then
 		guide.k.to = 0
 		for _, a in alarms do
@@ -264,23 +206,6 @@ function Sense.step(dt: number, cam: Camera, busy: boolean)
 		why.k.to = 0
 	end
 	place(why, v.X * 0.31, v.Y - (74 - (1 - why.k.x) * 170) * f, f, dt)
-	-- coins
-	local pk = purseK:step(dt) * off
-	purse.Visible = pk > 0.01
-	local ps = purse:FindFirstChildOfClass("UIScale")
-	if ps then
-		ps.Scale = f
-	end
-	purse.Position = UDim2.fromOffset(v.X - 110 * f, v.Y - (54 - (1 - pk) * 130) * f)
-	recordK.to = if recordStays and calls > 0 or os.clock() < recordTill then 1 else 0
-	local rk = recordK:step(dt) * off
-	record.Visible = rk > 0.01
-	local rs = record:FindFirstChildOfClass("UIScale")
-	if rs then
-		rs.Scale = f
-	end
-	record.Position =
-		UDim2.fromOffset(v.X - (record.Size.X.Offset / 2 + 25) * f, v.Y - (54 + pk * 66 - (1 - rk) * 200) * f)
 	-- the arrow, only when the thing is out of the picture
 	local at = where
 	local on = false
