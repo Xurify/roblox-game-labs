@@ -49,9 +49,7 @@ local fields = Kit.stream(L.fields, { on = "out", high = 160 })
 local crickets = Kit.stream(L.crickets, { on = "out", high = 1500 })
 local hallAir = Kit.stream(L.hall, { on = "out", low = 420 })
 local fire = Kit.stream(L.fire, { on = "out" })
-local radio = Kit.stream(L.radio, { group = "music", on = "out", from = 0, high = 330, low = 3300 })
 local walla = Kit.stream(L.walla, { group = "folk", on = "cabin", high = 260, low = 1500 })
-local bed = Kit.stream(L.bed, { group = "music", on = "music", from = 0, low = 1400 })
 Trip.beds = {
 	motor = motor,
 	exhaust = exhaust,
@@ -70,9 +68,7 @@ Trip.beds = {
 	crickets = crickets,
 	hall = hallAir,
 	fire = fire,
-	radio = radio,
 	walla = walla,
-	bed = bed,
 } :: { [string]: Kit.Stream }
 
 -- how a landscape sounds: rain, breeze, whistle at the seams, water, field, insects, and what the ground is
@@ -102,7 +98,7 @@ local GROUND: { [Enum.Material]: string } = {
 
 -- ---------------------------------------------------------------- what it remembers
 local box = Gearbox.new()
-local ear = { cabin = 1, roof = 0, out = 0, door = 0, hall = 1 }
+local ear = { cabin = 1, roof = 0, window = 0, out = 0, door = 0, hall = 1 }
 local mix: { [string]: number } = {} -- the landscape, going over slowly into the next one
 local visual, lean, shake = 0, 0, 0
 local drive = 0 -- how fast the engine believes it goes
@@ -113,7 +109,7 @@ local engineAt = 0
 local clock = 0
 local nextCreak, nextDrip, nextBang, nextKid, nextThunder = 3, 1, 9, 4, 6
 local hallAway = 400 -- studs to Lou's hall: it stays behind when the bus leaves
-local danger = 0 -- the quiet note under a danger
+local danger = 0 -- engine ducks when a danger approaches
 local weather = 0 -- the storm: 0 far away, 1 it is here
 local covered = 0 -- until then the bus is under a roof
 local carried = 0 -- the storm carries the bus home: engine off, only air
@@ -249,9 +245,17 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	ear.cabin = toward(ear.cabin, if zone == "cabin" then 1 else 0, dt, 0.35)
 	ear.roof = toward(ear.roof, if zone == "roof" then 1 else 0, dt, 0.35)
 	ear.out = clamp(1 - ear.cabin - ear.roof, 0, 1)
-	ear.door = toward(ear.door, if state.door or now.wave then 1 else 0, dt, 0.5)
+	ear.door = toward(ear.door, if state.door or state.broken == "door" then 1 else 0, dt, 0.5)
 	local nearDoor = clamp(1 - (at - DOOR).Magnitude / 34, 0, 1)
-	local open = ear.door * (0.35 + 0.65 * nearDoor)
+	local gap = 0
+	for i, window in state.windows or {} do
+		if window.open and BusPlan.WINDOWS[i] then
+			local d = (at - BusPlan.WINDOWS[i].at.Position).Magnitude
+			gap += (if window.curtain then 0.3 else 0.62) * clamp(1 - d / 32, 0, 1)
+		end
+	end
+	ear.window = toward(ear.window, math.min(0.9, gap), dt, 0.38)
+	local open = math.max(ear.window, ear.door * (0.35 + 0.65 * nearDoor))
 	hallAway = if home then 0 else hallAway + visual * DRIVE * dt
 	local hall = clamp(1 - hallAway / 62, 0, 1)
 	ear.hall = toward(ear.hall, hall, dt, 0.4)
@@ -298,7 +302,7 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	end
 	local runs = if engine == 1 then clamp((clock - engineAt - 0.5) / 0.9, 0, 1) else 0
 	-- a sick bus sounds sick
-	local sick = state.broken and next(state.broken) ~= nil
+	local sick = state.broken == "tyre" or state.broken == "boil" or state.fuel == 0
 	local cough = if sick then 0.8 + 0.2 * math.sin(clock * 9) * math.sin(clock * 2.3) else 1
 	runs *= cough * alive * (if carried > 0.5 then 0.15 else 1)
 	local hush = (if Trip.quiet then 0.5 else 1) * (1 - 0.35 * danger)
@@ -384,8 +388,6 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	local behind = v3(0, 0, hallAway)
 	fire.level(0.13 * hall, 0.8)
 	fire.move(STOVE + behind, 50)
-	radio.level(if hall > 0.02 then 0.12 else 0, if home then 2 else 1.2)
-	radio.move(STOVE + v3(-3, 3, 5) + behind, 90)
 	nextDrip -= dt * math.max(ear.hall * 0.5, mix.drips * (0.3 + 0.7 * o + 0.3 * open))
 	if nextDrip < 0 then
 		nextDrip = 0.7 + math.random() * 2.6
@@ -408,9 +410,8 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 		end
 	end
 
-	-- ------------------------------------------------ one long note under a danger
+	-- ------------------------------------------------ make room for danger signs
 	danger = toward(danger, if now.danger and phase == "road" then 1 elseif phase == "caught" then 0.8 else 0, dt, 1.5)
-	bed.level(0.15 * danger, 1.6)
 
 	kids(say, dt, now, c + 0.5 * open * o)
 	walk(say, dt, land, hall > 0.5)

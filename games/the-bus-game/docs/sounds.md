@@ -1,258 +1,786 @@
-# Sounds
+# The Bus Game ? sound
 
-How to listen: [listen.md](listen.md). Why it is like this: [decisions-sound.md](decisions-sound.md). The passengers' voices: [sounds-folk.md](sounds-folk.md).
+Working terms: onset, transient, headroom, rolloff, occlusion, equal-power crossfade, pitch jitter, ducking, return, voice limit.
 
-- `src/client/Sound.luau`: what the rest of the game calls.
-- `src/client/Sounds/Night.luau`: everything that sounds by itself (engine, weather, hall, steps, cups, breath). Nobody has to call it.
-- `src/client/Sounds/Recipes.luau`: what each name is made of, and how loud it is.
-- `src/client/Sounds/Library.luau`: every asset number. A test fails if a recording is unused or was never measured.
-- `src/client/Sounds/Desk.luau`: which place muffles which.
-- `src/client/SoundKit.luau`: the player underneath. It knows nothing about this game.
+Recorded effects only. The player hears an old engine from two ends of the bus, wheels on wet ground, weather outside and rain on the roof. Direction and distance come from the camera. Music omitted. Human listening pending.
 
-## Names
+## Cue register
 
-Call `Sound.play(name)` for things on the screen and `Sound.at(name, position)` for things in the world.
+One row per cue. Includes sign names and dispatch targets, dynamic item and dialogue names, automatic beds and passenger variants. The folk/ prefix distinguishes the separate passenger book. Names may share a mix. The singing action gets a group response without a tune.
 
-| For | Names |
-|---|---|
-| Signs that hang | `badge_in`, `badge_out`, `badge_press`, `press` |
-| Cloth patches | `patch_sew`, `patch_undo` |
-| Tickets | `ticket_print` (one line), `ticket_feed` (a long one), `ticket_give`, `ticket_tear`, `stamp` |
-| Counters | `counter_turn` (each digit), `counter_stop` (the last one) |
-| Rolling signs | `roll_wind`, `roll_stop` |
-| Paper tags and map | `tag`, `map_lamp`, `photo` |
-| Money | `coin`, `coin_rare`, `buy`, `won`, `gone`, `regular`, `no` |
-| Doors of the bus | `door_fold` = `dooropen`, `door_fold_shut` = `doorshut` |
-| Coming to a stop | `arrive_brake`, `arrive_silence` |
-| The hall | `hall_doors` (6 seconds: motor, then the doors hit the end) |
-| Losing | `lamps_out_1` (back row) to `lamps_out_5` (right behind you), then nothing at all, then `match` |
+| Cue | Group | When | Intended feel | Recordings in order | State |
+|---|---|---|---|---|---|
+| `arrive_brake` | Engine | Drive / arrive brake | mass and inertia | brakesqueak, bench, brakesqueak, windowshake | layered |
+| `arrive_silence` | Engine | Drive / arrive silence | mass and inertia | relay, relay | layered |
+| `body_creak` | Engine | Drive / body creak | timber under torsion | creak, bench | layered |
+| `break_boil` | Engine | Ride / break boil | mechanical distress | steam, ratchet | layered |
+| `break_door` | Engine | Ride / break door | mechanical distress | doorclunk, chain, creak | layered |
+| `break_lamps` | Engine | Ride / break lamps | mechanical distress | crackwood, cups, breaker | layered |
+| `break_tyre` | Engine | Ride / break tyre | mechanical distress | pop, airbrake, thud, windowshake | layered |
+| `bump` | Engine | Ride / bump | mass and inertia | thud, windowshake, bench, cups | layered |
+| `bus_dip` | Engine | Moments / bus dip | mass and inertia | bench, windowshake | layered |
+| `bus_door_open` | Engine | Ride / bus door open | mass and inertia | doorclunk, doorair, doorclunk | layered |
+| `bus_door_shut` | Engine | Ride / bus door shut | mass and inertia | doorhiss, doorslam | layered |
+| `bus_down` | Engine | Moments / bus down | mass and inertia | windowboom, bench, cups, airbrake | layered |
+| `bus_horn` | Engine | Ride / bus horn | recognisable from the yard | horn | single |
+| `engine_cough` | Engine | Moments / engine cough | mass and inertia | cough, catch | layered |
+| `engine_off` | Engine | Drive / engine off | mass and inertia | cough, keys | layered |
+| `engine_rev` | Engine | Moments / engine rev | mass and inertia | lever, airbrake | layered |
+| `engine_start` | Engine | Drive / engine start | mass and inertia | catch | single |
+| `exhaust` | Engine | Bed / exhaust | a soft uneven pulse at the rear | exhaust | loop |
+| `gear` | Engine | Drive / gear | a short mechanical catch | lever | single |
+| `hiss` | Engine | Drive / hiss | the bus settling | airbrake, bench | layered |
+| `kettle_off` | Engine | Ride / kettle off | mass and inertia | airbrake | single |
+| `kettle_on` | Engine | Ride / kettle on | mass and inertia | steam | single |
+| `kettle_ready` | Engine | Ride / kettle ready | mass and inertia | steam | single |
+| `lever_ready` | Engine | Ride / lever ready | mass and inertia | deskbell, deskbell | layered |
+| `motor` | Engine | Bed / motor | steady idle under load | motor | loop |
+| `rattle` | Engine | Bed / rattle | a worn chassis | rattle | loop |
+| `to_boat` | Engine | Moments / to boat | mass and inertia | lever, splashbig, rubber, airbrake, rubber, ratchet, rubber, pop, steam, chorus | layered |
+| `to_wheels` | Engine | Moments / to wheels | mass and inertia | lever, airbrake, rubber, ratchet, splashbig, thud, bench | layered |
+| `wheels` | Engine | Bed / wheels | speed without a whine | wheels | loop |
+| `windows` | Engine | Bed / windows | glass held loosely | windows | loop |
+| `bridge_in` | Weather | Moments / bridge in | instant shelter | whoosh, windowboom, drip, drip, drip | layered |
+| `crickets` | Weather | Bed / crickets | still evening | crickets | loop |
+| `drip` | Weather | Drive / drip | distance and shelter | drip | single |
+| `fields` | Weather | Bed / fields | leaves in a light breeze | fields | loop |
+| `fire` | Weather | Bed / fire | a warm stove | fire | loop |
+| `gusts` | Weather | Bed / gusts | air over the roof | gusts | loop |
+| `hall` | Weather | Bed / hall | air in a tall room | hall | loop |
+| `hall_bang` | Weather | Drive / hall bang | distance and shelter | bang | single |
+| `howl` | Weather | Bed / howl | wind forcing its way in | howl | loop |
+| `hull` | Weather | Bed / hull | water against pontoons | hull | loop |
+| `low_arch` | Weather | Road / low arch | passing in the mist | bench, windowshake | layered |
+| `low_curtain` | Weather | Road / low curtain | passing in the mist | rings, cloth | layered |
+| `low_drip` | Weather | Road / low drip | passing in the mist | drip | single |
+| `low_hat` | Weather | Road / low hat | passing in the mist | hat, pop, giggle | layered |
+| `low_lamp` | Weather | Road / low lamp | passing in the mist | screw, relay, cup | layered |
+| `low_phone` | Weather | Road / low phone | passing in the mist | rings, rings | layered |
+| `low_pickup` | Weather | Road / low pickup | passing in the mist | clack, static | layered |
+| `low_swing` | Weather | Road / low swing | passing in the mist | swing | single |
+| `rainground` | Weather | Bed / rainground | exposed to open rain | rainground | loop |
+| `rainroof` | Weather | Bed / rainroof | safe under timber | rainroof | loop |
+| `river` | Weather | Bed / river | a broad current | river | loop |
+| `siren` | Weather | Moments / siren | warning from far away | siren | single |
+| `storm` | Weather | Bed / storm | something gaining from behind | storm | loop |
+| `storm_bridge` | Weather | Storm / storm bridge | pressure building | relay, relay | layered |
+| `storm_carry` | Weather | Moments / storm carry | pressure building | whoosh, giggle | layered |
+| `storm_caught_kid` | Weather | Storm / storm caught kid | pressure building | cloth, splash, gasp | layered |
+| `storm_closes` | Weather | Storm / storm closes | pressure building | boom, windowshake | layered |
+| `storm_drip` | Weather | Storm / storm drip | pressure building | drip | single |
+| `storm_flash` | Weather | Storm / storm flash | a split in the sky | crackwood | single |
+| `storm_free` | Weather | Moments / storm free | a breath of relief | whoosh, airbrake, chorus | layered |
+| `storm_hand` | Weather | Moments / storm hand | sticky glass | pane, squish | layered |
+| `storm_hit` | Weather | Moments / storm hit | weight against the windows | thunder, windowboom, windowshake, gasp | layered |
+| `storm_letgo` | Weather | Moments / storm letgo | rubber losing suction | rubber, pop | layered |
+| `storm_tears` | Weather | Storm / storm tears | pressure building | sheetwind, tear | layered |
+| `storm_thunder` | Weather | Storm / storm thunder | pressure building | thunder | single |
+| `thunder_far` | Weather | Drive / thunder far | distance and shelter | boom | single |
+| `thunder_near` | Weather | Drive / thunder near | distance and shelter | thunder | single |
+| `water_float` | Weather | Water / water float | depth and motion | rubber, pop | layered |
+| `water_ford` | Weather | Water / water ford | depth and motion | splashbig, splashbig | layered |
+| `water_lap` | Weather | Water / water lap | depth and motion | slosh | single |
+| `water_puddle` | Weather | Water / water puddle | depth and motion | splashbig, puddle | layered |
+| `wind` | Weather | Bed / wind | air through a crack | wind | loop |
+| `blanket_off` | Hands | Ride / blanket off | weight in the paws | blanket, slosh | layered |
+| `clink` | Hands | Moments / clink | weight in the paws | cups, cup | layered |
+| `coffee` | Hands | Moments / coffee | weight in the paws | clack, pour, cup, spoon | layered |
+| `curl` | Hands | Ride / curl | weight in the paws | zip, fall, blanket | layered |
+| `curtain` | Hands | Ride / curtain | weight in the paws | rings, cloth | layered |
+| `danger_fire` | Hands | Ride / danger fire | early warning | match, ticks | layered |
+| `danger_fire_breath` | Hands | Dangers / danger fire breath | early warning | whoosh, crackwood | layered |
+| `danger_fire_foam` | Hands | Dangers / danger fire foam | early warning | foam, steam | layered |
+| `danger_fire_hiss` | Hands | Dangers / danger fire hiss | early warning | steam, relay | layered |
+| `danger_fire_on` | Hands | Dangers / danger fire on | early warning | match, ticks | layered |
+| `danger_fire_pop` | Hands | Dangers / danger fire pop | early warning | crackwood | single |
+| `danger_friend` | Hands | Ride / danger friend | early warning | coo | single |
+| `danger_hitch_again` | Hands | Dangers / danger hitch again | early warning | static, growl, static | layered |
+| `danger_hitch_hum` | Hands | Dangers / danger hitch hum | uncertain radio reception | static, growl, static | layered |
+| `danger_hitch_roof` | Hands | Dangers / danger hitch roof | early warning | windowboom, windowshake, foot | layered |
+| `danger_hitch_seen` | Hands | Dangers / danger hitch seen | early warning | sheetwind, deskbell | layered |
+| `danger_hitch_step` | Hands | Dangers / danger hitch step | early warning | puddle, giant | layered |
+| `danger_hitchhiker` | Hands | Ride / danger hitchhiker | early warning | sheetwind, deskbell | layered |
+| `danger_kind` | Hands | Ride / danger kind | early warning | coo | single |
+| `danger_knock` | Hands | Dangers / danger knock | early warning | knock, pane | layered |
+| `danger_marshmallow` | Hands | Dangers / danger marshmallow | early warning | pop, squish | layered |
+| `danger_right` | Hands | Ride / danger right | early warning | sigh | single |
+| `danger_tapper` | Hands | Ride / danger tapper | early warning | glasstap, glasstap, glasstap | layered |
+| `danger_tapper_in` | Hands | Dangers / danger tapper in | early warning | pane, whoosh, gasp | layered |
+| `danger_tapper_oh` | Hands | Dangers / danger tapper oh | early warning | coo, cloth | layered |
+| `danger_tapper_sneeze` | Hands | Dangers / danger tapper sneeze | early warning | sneeze | single |
+| `danger_wrong` | Hands | Ride / danger wrong | early warning | windowboom, gasp, cups | layered |
+| `gate_knock` | Hands | Ride / gate knock | weight in the paws | knock | single |
+| `getup` | Hands | Ride / getup | weight in the paws | zip, sigh | layered |
+| `knock` | Hands | Ride / knock | weight in the paws | knock | single |
+| `lamp_on` | Hands | Ride / lamp on | a firm switch | screw, relay, cup | layered |
+| `lamp_out` | Hands | Ride / lamp out | a firm switch | breaker, cup | layered |
+| `lamps_back` | Hands | Trouble / lamps back | weight in the paws | screw, relay, cup | layered |
+| `lamps_fail` | Hands | Trouble / lamps fail | weight in the paws | breaker, relay | layered |
+| `lou_in` | Hands | Moments / lou in | weight in the paws | airbrake, bench | layered |
+| `mischief_bags` | Hands | Ride / mischief bags | a small giveaway | leather, whoosh, leather | layered |
+| `mischief_fight` | Hands | Ride / mischief fight | a small giveaway | pat, coo, pat, coo | layered |
+| `mischief_honk` | Hands | Ride / mischief honk | a small giveaway | horn, horn | layered |
+| `mischief_spill` | Hands | Ride / mischief spill | a small giveaway | cups, splash | layered |
+| `mischief_window` | Hands | Ride / mischief window | a small giveaway | windowboom | single |
+| `no` | Hands | Ride / no | weight in the paws | knob, knob | layered |
+| `nozzle_in` | Hands | Ride / nozzle in | weight in the paws | nozzle, slosh | layered |
+| `nozzle_out` | Hands | Ride / nozzle out | weight in the paws | nozzle | single |
+| `places_bolt` | Hands | Places / places bolt | life beyond the bus | ratchet | single |
+| `places_chalk` | Hands | Places / places chalk | life beyond the bus | crayon | single |
+| `places_cord` | Hands | Places / places cord | life beyond the bus | pullchain | single |
+| `places_crane_off` | Hands | Places / places crane off | life beyond the bus | ratchet, thud | layered |
+| `places_crane_on` | Hands | Places / places crane on | life beyond the bus | relay, ratchet | layered |
+| `places_door_open` | Hands | Places / places door open | life beyond the bus | clack, creak | layered |
+| `places_door_shut` | Hands | Places / places door shut | life beyond the bus | creak, thud | layered |
+| `places_gate_open` | Hands | Places / places gate open | life beyond the bus | chain, bough, halldoor, bang | layered |
+| `places_gate_shut` | Hands | Places / places gate shut | life beyond the bus | bough, bang | layered |
+| `places_glass_tap` | Hands | Places / places glass tap | life beyond the bus | glasstap, glasstap, glasstap | layered |
+| `places_hatch_chain` | Hands | Places / places hatch chain | life beyond the bus | chain, chain, ratchet | layered |
+| `places_hatch_thud` | Hands | Places / places hatch thud | life beyond the bus | bang, thud | layered |
+| `places_huh` | Hands | Places / places huh | life beyond the bus | coo | single |
+| `places_kettle` | Hands | Places / places kettle | life beyond the bus | steam | single |
+| `places_part_lift` | Hands | Places / places part lift | life beyond the bus | chain, creak | layered |
+| `places_part_on` | Hands | Places / places part on | life beyond the bus | thud, ratchet | layered |
+| `places_school_bell` | Hands | Places / places school bell | life beyond the bus | handbell | single |
+| `point` | Hands | Ride / point | weight in the paws | pop, pat | layered |
+| `prank_box` | Hands | Ride / prank box | surprise without a scare | fall, thud, giggle | layered |
+| `prank_foam` | Hands | Ride / prank foam | surprise without a scare | foam, giggle | layered |
+| `prank_hat` | Hands | Ride / prank hat | surprise without a scare | hat, pop, giggle | layered |
+| `prank_sat` | Hands | Ride / prank sat | surprise without a scare | fall, bench, giggle | layered |
+| `put_back` | Hands | Ride / put back | weight in the paws | thud, cloth | layered |
+| `rack_aside` | Hands | Ride / rack aside | cloth on a hook | rings | single |
+| `rack_dry` | Hands | Ride / rack dry | cloth on a hook | cloth, pullchain | layered |
+| `rack_hang` | Hands | Ride / rack hang | cloth on a hook | rings, blanket, drip | layered |
+| `radio_crackle` | Hands | Ride / radio crackle | weight in the paws | static, static | layered |
+| `rope` | Hands | Ride / rope | weight in the paws | whoosh, rope, giggle, fall | layered |
+| `station_in` | Hands | Ride / station in | weight in the paws | pumpbell, pumpbell | layered |
+| `station_out` | Hands | Ride / station out | weight in the paws | pumpbell | single |
+| `station_spill` | Hands | Ride / station spill | weight in the paws | splashbig, gasp | layered |
+| `step_dirt` | Hands | Drive / step dirt | rubber sole on the surface | dirt, foot | layered |
+| `step_grass` | Hands | Drive / step grass | rubber sole on the surface | leaves, foot | layered |
+| `step_in` | Hands | Moments / step in | rubber sole on the surface | plank, creak | layered |
+| `step_out` | Hands | Moments / step out | rubber sole on the surface | creak, puddle | layered |
+| `step_stone` | Hands | Drive / step stone | rubber sole on the surface | foot, dirt | layered |
+| `step_tin` | Hands | Drive / step tin | rubber sole on the surface | enamel, foot | layered |
+| `step_wet` | Hands | Drive / step wet | rubber sole on the surface | foot, puddle | layered |
+| `step_wood` | Hands | Drive / step wood | rubber sole on the surface | foot, plank, creak | layered |
+| `take_alien` | Hands | Ride / take alien | a material in the paw | squish, chatter | layered |
+| `take_blanket` | Hands | Crew / take blanket | a material in the paw | blanket | single |
+| `take_bread` | Hands | Ride / take bread | a material in the paw | paper | single |
+| `take_broom` | Hands | Ride / take broom | a material in the paw | plank, swing | layered |
+| `take_can` | Hands | Ride / take can | a material in the paw | nozzle, slosh | layered |
+| `take_cocoa` | Hands | Ride / take cocoa | a material in the paw | cup, spoon | layered |
+| `take_cork` | Hands | Ride / take cork | a material in the paw | pop | single |
+| `take_extinguisher` | Hands | Ride / take extinguisher | a material in the paw | nozzle, chain | layered |
+| `take_kid` | Hands | Ride / take kid | a material in the paw | blanket | single |
+| `take_mop` | Hands | Ride / take mop | a material in the paw | plank, mop | layered |
+| `take_nozzle` | Hands | Ride / take nozzle | a material in the paw | nozzle, slosh | layered |
+| `take_part` | Hands | Ride / take part | a material in the paw | chain, thud | layered |
+| `take_plank` | Hands | Ride / take plank | a material in the paw | plank | single |
+| `take_wet` | Hands | Ride / take wet | a material in the paw | blanket, slosh | layered |
+| `tank_full` | Hands | Ride / tank full | weight in the paws | pumpbell, clack | layered |
+| `trouble_bubble` | Hands | Trouble / trouble bubble | effort and progress | pop, squish | layered |
+| `trouble_done` | Hands | Ride / trouble done | effort and progress | thud, chorus | layered |
+| `trouble_plank_down` | Hands | Trouble / trouble plank down | effort and progress | plank, puddle | layered |
+| `trouble_plank_up` | Hands | Trouble / trouble plank up | effort and progress | plank, creak | layered |
+| `trouble_saw_a` | Hands | Trouble / trouble saw a | effort and progress | saw, creak | layered |
+| `trouble_saw_b` | Hands | Trouble / trouble saw b | effort and progress | saw, crackwood | layered |
+| `trouble_tree_roll` | Hands | Trouble / trouble tree roll | effort and progress | crackwood, bough, giant | layered |
+| `window_open` | Hands | Ride / window open | the seal breaks | windowboom, whoosh | layered |
+| `window_shut` | Hands | Ride / window shut | the seal catches | windowshake, thud | layered |
+| `alien_box` | Voices | Ride / alien box | wet and elastic | thud, lid, chatter | layered |
+| `alien_change` | Voices | Ride / alien change | wet and elastic | whoosh, pop | layered |
+| `alien_got` | Voices | Ride / alien got | wet and elastic | squish, chatter | layered |
+| `alien_hop` | Voices | Ride / alien hop | wet and elastic | squish, bench | layered |
+| `alien_odd` | Voices | Ride / alien odd | wet and elastic | chatter, windup | layered |
+| `alien_plop` | Voices | Ride / alien plop | wet and elastic | pop, squish, chatter | layered |
+| `alien_squeak` | Voices | Ride / alien squeak | wet and elastic | chatter | single |
+| `all_breathe` | Voices | Moments / all breathe | warm and close | sigh, sigh | layered |
+| `boss_cross` | Voices | Ride / boss cross | dry and formal | crayon, crayon | layered |
+| `boss_on` | Voices | Ride / boss on | dry and formal | plank, plank, leather, clack | layered |
+| `boss_tick` | Voices | Ride / boss tick | dry and formal | crayon, cup | layered |
+| `box_giggle` | Voices | Ride / box giggle | warm and close | chatter, chatter, lid | layered |
+| `brave_box` | Voices | Ride / brave box | reassurance | lid | single |
+| `brave_calm` | Voices | Ride / brave calm | reassurance | breath | single |
+| `brave_kid` | Voices | Ride / brave kid | reassurance | coo | single |
+| `brave_mug` | Voices | Ride / brave mug | reassurance | sigh | single |
+| `brave_song` | Voices | Ride / brave song | reassurance | giggle | single |
+| `crew_scare` | Voices | Ride / crew scare | warm and close | gasp | single |
+| `folk/afraid_alien` | Voices | Folk voice / afraid alien | warm and close | say, say, snow | layered |
+| `folk/afraid_duckling` | Voices | Folk voice / afraid duckling | warm and close | mouse, mouse, wing | layered |
+| `folk/afraid_hare` | Voices | Folk voice / afraid hare | warm and close | pig, pig, rub | layered |
+| `folk/afraid_hedgehog` | Voices | Folk voice / afraid hedgehog | warm and close | pig, pig, rub | layered |
+| `folk/afraid_lantern` | Voices | Folk voice / afraid lantern | warm and close | say, say, squeak | layered |
+| `folk/afraid_matchbox` | Voices | Folk voice / afraid matchbox | warm and close | mouse, mouse, ticks | layered |
+| `folk/afraid_moth` | Voices | Folk voice / afraid moth | warm and close | say, say, wing | layered |
+| `folk/afraid_paper` | Voices | Folk voice / afraid paper | warm and close | say, say, paper | layered |
+| `folk/afraid_snowman` | Voices | Folk voice / afraid snowman | warm and close | say, say, snow | layered |
+| `folk/ahh_alien` | Voices | Folk voice / ahh alien | warm and close | breath, say | layered |
+| `folk/ahh_duckling` | Voices | Folk voice / ahh duckling | warm and close | breath, mouse | layered |
+| `folk/ahh_hare` | Voices | Folk voice / ahh hare | warm and close | breath, pig | layered |
+| `folk/ahh_hedgehog` | Voices | Folk voice / ahh hedgehog | warm and close | breath, pig | layered |
+| `folk/ahh_lantern` | Voices | Folk voice / ahh lantern | warm and close | breath, say | layered |
+| `folk/ahh_matchbox` | Voices | Folk voice / ahh matchbox | warm and close | breath, mouse | layered |
+| `folk/ahh_moth` | Voices | Folk voice / ahh moth | warm and close | breath, say | layered |
+| `folk/ahh_paper` | Voices | Folk voice / ahh paper | warm and close | breath, say | layered |
+| `folk/ahh_snowman` | Voices | Folk voice / ahh snowman | warm and close | breath, say | layered |
+| `folk/ask_alien` | Voices | Folk voice / ask alien | warm and close | say, say, snow | layered |
+| `folk/ask_duckling` | Voices | Folk voice / ask duckling | warm and close | mouse, mouse, wing | layered |
+| `folk/ask_hare` | Voices | Folk voice / ask hare | warm and close | pig, pig, rub | layered |
+| `folk/ask_hedgehog` | Voices | Folk voice / ask hedgehog | warm and close | pig, pig, rub | layered |
+| `folk/ask_lantern` | Voices | Folk voice / ask lantern | warm and close | say, say, squeak | layered |
+| `folk/ask_matchbox` | Voices | Folk voice / ask matchbox | warm and close | mouse, mouse, ticks | layered |
+| `folk/ask_moth` | Voices | Folk voice / ask moth | warm and close | say, say, wing | layered |
+| `folk/ask_paper` | Voices | Folk voice / ask paper | warm and close | say, say, paper | layered |
+| `folk/ask_snowman` | Voices | Folk voice / ask snowman | warm and close | say, say, snow | layered |
+| `folk/blanket` | Voices | Folk voice / blanket | warm and close | cloth, rub | layered |
+| `folk/bye_alien` | Voices | Folk voice / bye alien | warm and close | say, say, say, snow | layered |
+| `folk/bye_duckling` | Voices | Folk voice / bye duckling | warm and close | mouse, mouse, mouse, wing | layered |
+| `folk/bye_hare` | Voices | Folk voice / bye hare | warm and close | pig, pig, pig, rub | layered |
+| `folk/bye_hedgehog` | Voices | Folk voice / bye hedgehog | warm and close | pig, pig, pig, rub | layered |
+| `folk/bye_lantern` | Voices | Folk voice / bye lantern | warm and close | say, say, say, squeak | layered |
+| `folk/bye_matchbox` | Voices | Folk voice / bye matchbox | warm and close | mouse, mouse, mouse, ticks | layered |
+| `folk/bye_moth` | Voices | Folk voice / bye moth | warm and close | say, say, say, wing | layered |
+| `folk/bye_paper` | Voices | Folk voice / bye paper | warm and close | say, say, say, paper | layered |
+| `folk/bye_snowman` | Voices | Folk voice / bye snowman | warm and close | say, say, say, snow | layered |
+| `folk/cold_alien` | Voices | Folk voice / cold alien | warm and close | breath, say, say, say, say, say, snow | layered |
+| `folk/cold_duckling` | Voices | Folk voice / cold duckling | warm and close | breath, mouse, mouse, mouse, mouse, mouse, wing | layered |
+| `folk/cold_hare` | Voices | Folk voice / cold hare | warm and close | breath, pig, pig, pig, pig, pig, rub | layered |
+| `folk/cold_hedgehog` | Voices | Folk voice / cold hedgehog | warm and close | breath, pig, pig, pig, pig, pig, rub | layered |
+| `folk/cold_lantern` | Voices | Folk voice / cold lantern | warm and close | breath, say, say, say, say, say, squeak | layered |
+| `folk/cold_matchbox` | Voices | Folk voice / cold matchbox | warm and close | breath, mouse, mouse, mouse, mouse, mouse, ticks | layered |
+| `folk/cold_moth` | Voices | Folk voice / cold moth | warm and close | breath, say, say, say, say, say, wing | layered |
+| `folk/cold_paper` | Voices | Folk voice / cold paper | warm and close | breath, say, say, say, say, say, paper | layered |
+| `folk/cold_snowman` | Voices | Folk voice / cold snowman | warm and close | breath, say, say, say, say, say, snow | layered |
+| `folk/cough_alien` | Voices | Folk voice / cough alien | warm and close | cough, snow | layered |
+| `folk/cough_duckling` | Voices | Folk voice / cough duckling | warm and close | cough, wing | layered |
+| `folk/cough_hare` | Voices | Folk voice / cough hare | warm and close | cough, rub | layered |
+| `folk/cough_hedgehog` | Voices | Folk voice / cough hedgehog | warm and close | cough, rub | layered |
+| `folk/cough_lantern` | Voices | Folk voice / cough lantern | warm and close | cough, squeak | layered |
+| `folk/cough_matchbox` | Voices | Folk voice / cough matchbox | warm and close | cough, ticks | layered |
+| `folk/cough_moth` | Voices | Folk voice / cough moth | warm and close | cough, wing | layered |
+| `folk/cough_paper` | Voices | Folk voice / cough paper | warm and close | cough, paper | layered |
+| `folk/cough_snowman` | Voices | Folk voice / cough snowman | warm and close | cough, snow | layered |
+| `folk/glass` | Voices | Folk voice / glass | warm and close | glass, glass | layered |
+| `folk/hum_alien` | Voices | Folk voice / hum alien | warm and close | say, say, say | layered |
+| `folk/hum_duckling` | Voices | Folk voice / hum duckling | warm and close | mouse, mouse, mouse | layered |
+| `folk/hum_hare` | Voices | Folk voice / hum hare | warm and close | pig, pig, pig | layered |
+| `folk/hum_hedgehog` | Voices | Folk voice / hum hedgehog | warm and close | pig, pig, pig | layered |
+| `folk/hum_lantern` | Voices | Folk voice / hum lantern | warm and close | say, say, say | layered |
+| `folk/hum_matchbox` | Voices | Folk voice / hum matchbox | warm and close | mouse, mouse, mouse | layered |
+| `folk/hum_moth` | Voices | Folk voice / hum moth | warm and close | say, say, say | layered |
+| `folk/hum_paper` | Voices | Folk voice / hum paper | warm and close | say, say, say | layered |
+| `folk/hum_snowman` | Voices | Folk voice / hum snowman | warm and close | say, say, say | layered |
+| `folk/lamp` | Voices | Folk voice / lamp | warm and close | switch, bulb | layered |
+| `folk/lampout` | Voices | Folk voice / lampout | warm and close | bulb, bulb, switch | layered |
+| `folk/longstep` | Voices | Folk voice / longstep | warm and close | joint, floor | layered |
+| `folk/sip` | Voices | Folk voice / sip | warm and close | sip | single |
+| `folk/sit_alien` | Voices | Folk voice / sit alien | warm and close | cloth, snow | layered |
+| `folk/sit_duckling` | Voices | Folk voice / sit duckling | warm and close | cloth, wing | layered |
+| `folk/sit_hare` | Voices | Folk voice / sit hare | warm and close | cloth, rub | layered |
+| `folk/sit_hedgehog` | Voices | Folk voice / sit hedgehog | warm and close | cloth, rub | layered |
+| `folk/sit_lantern` | Voices | Folk voice / sit lantern | warm and close | cloth, squeak | layered |
+| `folk/sit_matchbox` | Voices | Folk voice / sit matchbox | warm and close | cloth, ticks | layered |
+| `folk/sit_moth` | Voices | Folk voice / sit moth | warm and close | cloth, wing | layered |
+| `folk/sit_paper` | Voices | Folk voice / sit paper | warm and close | cloth, paper | layered |
+| `folk/sit_snowman` | Voices | Folk voice / sit snowman | warm and close | cloth, snow | layered |
+| `folk/sleep_alien` | Voices | Folk voice / sleep alien | warm and close | breath | single |
+| `folk/sleep_duckling` | Voices | Folk voice / sleep duckling | warm and close | breath | single |
+| `folk/sleep_hare` | Voices | Folk voice / sleep hare | warm and close | breath | single |
+| `folk/sleep_hedgehog` | Voices | Folk voice / sleep hedgehog | warm and close | breath | single |
+| `folk/sleep_lantern` | Voices | Folk voice / sleep lantern | warm and close | breath | single |
+| `folk/sleep_matchbox` | Voices | Folk voice / sleep matchbox | warm and close | breath | single |
+| `folk/sleep_moth` | Voices | Folk voice / sleep moth | warm and close | breath | single |
+| `folk/sleep_paper` | Voices | Folk voice / sleep paper | warm and close | breath | single |
+| `folk/sleep_snowman` | Voices | Folk voice / sleep snowman | warm and close | breath | single |
+| `folk/stand` | Voices | Folk voice / stand | warm and close | floor, stretch | layered |
+| `folk/step_alien` | Voices | Folk voice / step alien | warm and close | snow | single |
+| `folk/step_duckling` | Voices | Folk voice / step duckling | warm and close | wing | single |
+| `folk/step_hare` | Voices | Folk voice / step hare | warm and close | rub | single |
+| `folk/step_hedgehog` | Voices | Folk voice / step hedgehog | warm and close | rub | single |
+| `folk/step_lantern` | Voices | Folk voice / step lantern | warm and close | squeak | single |
+| `folk/step_matchbox` | Voices | Folk voice / step matchbox | warm and close | ticks | single |
+| `folk/step_moth` | Voices | Folk voice / step moth | warm and close | wing | single |
+| `folk/step_paper` | Voices | Folk voice / step paper | warm and close | paper | single |
+| `folk/step_snowman` | Voices | Folk voice / step snowman | warm and close | snow | single |
+| `folk/thanks_alien` | Voices | Folk voice / thanks alien | warm and close | say, say, snow | layered |
+| `folk/thanks_duckling` | Voices | Folk voice / thanks duckling | warm and close | mouse, mouse, wing | layered |
+| `folk/thanks_hare` | Voices | Folk voice / thanks hare | warm and close | pig, pig, rub | layered |
+| `folk/thanks_hedgehog` | Voices | Folk voice / thanks hedgehog | warm and close | pig, pig, rub | layered |
+| `folk/thanks_lantern` | Voices | Folk voice / thanks lantern | warm and close | say, say, squeak | layered |
+| `folk/thanks_matchbox` | Voices | Folk voice / thanks matchbox | warm and close | mouse, mouse, ticks | layered |
+| `folk/thanks_moth` | Voices | Folk voice / thanks moth | warm and close | say, say, wing | layered |
+| `folk/thanks_paper` | Voices | Folk voice / thanks paper | warm and close | say, say, paper | layered |
+| `folk/thanks_snowman` | Voices | Folk voice / thanks snowman | warm and close | say, say, snow | layered |
+| `folk/unfold` | Voices | Folk voice / unfold | warm and close | joint, stretch | layered |
+| `folk_giggle` | Voices | Folk / folk giggle | a physical reaction | giggle | single |
+| `folk_knock` | Voices | Folk / folk knock | a polite interruption | glasstap, pane | layered |
+| `folk_plop` | Voices | Folk / folk plop | a physical reaction | pop, squish | layered |
+| `folk_puff` | Voices | Folk / folk puff | a physical reaction | whoosh, pop | layered |
+| `folk_sigh` | Voices | Folk / folk sigh | a physical reaction | sigh | single |
+| `folk_sneeze` | Voices | Folk / folk sneeze | a physical reaction | sneeze | single |
+| `folk_splat` | Voices | Folk / folk splat | a physical reaction | squish, fall | layered |
+| `kid_ask` | Voices | Drive / kid ask | small and near | coo | single |
+| `kid_board` | Voices | Ride / kid board | small and near | plank, plank, leather | layered |
+| `kid_care` | Voices | Ride / kid care | small and near | coo | single |
+| `kid_frozen` | Voices | Ride / kid frozen | small and near | cups, ticks, ticks | layered |
+| `kid_give` | Voices | Ride / kid give | small and near | blanket, coo | layered |
+| `kid_help` | Voices | Ride / kid help | small and near | plank, plank, plank | layered |
+| `kid_home` | Voices | Moments / kid home | relief at the doorstep | chorus, stampdown | layered |
+| `kid_hum` | Voices | Drive / kid hum | small and near | baby | single |
+| `kid_in` | Voices | Ride / kid in | small and near | fall, coo | layered |
+| `kid_kerb` | Voices | Ride / kid kerb | small and near | coo, cup | layered |
+| `kid_lay` | Voices | Ride / kid lay | small and near | blanket, bench | layered |
+| `kid_lift` | Voices | Ride / kid lift | small and near | blanket, sigh | layered |
+| `kid_miss` | Voices | Ride / kid miss | small and near | gasp, whoosh | layered |
+| `kid_missed` | Voices | Ride / kid missed | small and near | sigh | single |
+| `kid_murmur` | Voices | Drive / kid murmur | small and near | baby, coo | layered |
+| `kid_off` | Voices | Ride / kid off | small and near | plank, plank, coo | layered |
+| `kid_packs` | Voices | Ride / kid packs | small and near | zip, leather, coo | layered |
+| `kid_shiver` | Voices | Drive / kid shiver | small and near | breath, cloth | layered |
+| `kid_sneeze` | Voices | Ride / kid sneeze | small and near | sneeze | single |
+| `kid_snore` | Voices | Drive / kid snore | asleep against the window | snore | single |
+| `kid_squabble` | Voices | Drive / kid squabble | small and near | coo, baby | layered |
+| `kid_warm` | Voices | Ride / kid warm | small and near | sigh | single |
+| `kid_wet` | Voices | Ride / kid wet | small and near | slosh, gasp | layered |
+| `kid_whimper` | Voices | Drive / kid whimper | small and near | coo | single |
+| `kid_wrong` | Voices | Ride / kid wrong | small and near | coo, pat, squish | layered |
+| `marge_cord` | Voices | Folk / marge cord | warm and close | pullchain, relay | layered |
+| `marge_glass` | Voices | Folk / marge glass | warm and close | glasstap, glasstap | layered |
+| `me_scare` | Voices | Ride / me scare | warm and close | gasp, windowboom | layered |
+| `nikita_helps` | Voices | Ride / nikita helps | warm and close | clack, splash, chatter | layered |
+| `say_a` | Voices | Ride / say a | a wordless reply | chatter | single |
+| `say_acc` | Voices | Ride / say acc | a wordless reply | giggle | single |
+| `say_aft` | Voices | Ride / say aft | a wordless reply | coo, coo | layered |
+| `say_boss` | Voices | Ride / say boss | a wordless reply | coo, crayon | layered |
+| `say_brk` | Voices | Ride / say brk | a wordless reply | static, coo, coo, coo, static | layered |
+| `say_dng` | Voices | Ride / say dng | a wordless reply | static, coo, coo, coo, static | layered |
+| `say_fam` | Voices | Ride / say fam | a wordless reply | baby, coo | layered |
+| `say_frz` | Voices | Ride / say frz | a wordless reply | breath, cloth | layered |
+| `say_k` | Voices | Ride / say k | a wordless reply | coo | single |
+| `say_mch` | Voices | Ride / say mch | a wordless reply | coo, coo | layered |
+| `say_mrg` | Voices | Ride / say mrg | a wordless reply | static, coo, coo, coo, static | layered |
+| `say_rad` | Voices | Ride / say rad | a wordless reply | static, coo, coo, coo, static | layered |
+| `say_slp` | Voices | Ride / say slp | a wordless reply | baby | single |
+| `song` | Voices | Ride / song | company on a long ride | chorus, chorus, baby | layered |
+| `thief_back` | Voices | Ride / thief back | warm and close | zip | single |
+| `thief_gone` | Voices | Ride / thief gone | warm and close | zip, sigh | layered |
+| `thief_take` | Voices | Ride / thief take | warm and close | pullchain, zip | layered |
+| `walla` | Voices | Bed / walla | many small passengers | walla | loop |
+| `badge_in` | Signs | Ui / badge in | readable through motion | chain, enamel | layered |
+| `badge_press` | Signs | Ui / badge press | readable through motion | enamel, knob | layered |
+| `badge_touch` | Signs | Ui / badge touch | readable through motion | knob | single |
+| `card_away` | Signs | Ui / card away | readable through motion | cloth, chain | layered |
+| `card_up` | Signs | Ui / card up | readable through motion | chain, thud | layered |
+| `clock_tick` | Signs | Ride / clock tick | readable through motion | relay | single |
+| `coin` | Signs | Ui / coin | readable through motion | clack, coin | layered |
+| `counter_stop` | Signs | Ui / counter stop | readable through motion | register | single |
+| `counter_turn` | Signs | Ui / counter turn | readable through motion | knob | single |
+| `ink` | Signs | Ui / ink | readable through motion | drip, cloth | layered |
+| `map_lamp` | Signs | Ui / map lamp | readable through motion | pullchain, relay | layered |
+| `over` | Signs | Ride / over | readable through motion | paper | single |
+| `paper_rise` | Signs | Ui / paper rise | readable through motion | paper, paper | layered |
+| `patch_sew` | Signs | Ui / patch sew | readable through motion | cloth, stitch, stitch, stitch, stitch | layered |
+| `patch_undo` | Signs | Ui / patch undo | readable through motion | stitch, stitch, stitch, cloth | layered |
+| `photo` | Signs | Ui / photo | readable through motion | paper, thud | layered |
+| `roll_stop` | Signs | Ui / roll stop | readable through motion | thud, knob | layered |
+| `roll_turn` | Signs | Ui / roll turn | readable through motion | clack, cloth | layered |
+| `sad` | Signs | Ui / sad | readable through motion | doorbell | single |
+| `shop_buy` | Signs | Ride / shop buy | readable through motion | coin, register | layered |
+| `shop_on` | Signs | Ride / shop on | readable through motion | ratchet, thud | layered |
+| `signs_away` | Signs | Ui / signs away | paper and enamel | tear | single |
+| `signs_badge` | Signs | Ui / signs badge | paper and enamel | chain, enamel | layered |
+| `signs_board` | Signs | Ui / signs board | paper and enamel | thud, knob | layered |
+| `signs_bubble` | Signs | Ui / signs bubble | paper and enamel | paper, stitch | layered |
+| `signs_card` | Signs | Ui / signs card | paper and enamel | chain, thud | layered |
+| `signs_card_away` | Signs | Ui / signs card away | paper and enamel | cloth, chain | layered |
+| `signs_coat` | Signs | Ui / signs coat | paper and enamel | cloth, stitch, stitch, stitch, stitch | layered |
+| `signs_coin` | Signs | Ui / signs coin | paper and enamel | clack, coin | layered |
+| `signs_count` | Signs | Ui / signs count | paper and enamel | knob | single |
+| `signs_dot` | Signs | Ui / signs dot | paper and enamel | register | single |
+| `signs_doubt` | Signs | Ui / signs doubt | paper and enamel | paper, stitch | layered |
+| `signs_drawing` | Signs | Ui / signs drawing | paper and enamel | paper, paper | layered |
+| `signs_drive` | Signs | Ui / signs drive | paper and enamel | enamel, knob | layered |
+| `signs_gave_up` | Signs | Ui / signs gave up | paper and enamel | doorbell | single |
+| `signs_guide` | Signs | Ui / signs guide | paper and enamel | cloth, stitch, stitch, stitch, stitch | layered |
+| `signs_helped` | Signs | Ui / signs helped | paper and enamel | stitch, stitch, stitch, cloth | layered |
+| `signs_lamp` | Signs | Ui / signs lamp | paper and enamel | pullchain, relay | layered |
+| `signs_page` | Signs | Ui / signs page | paper and enamel | paper, paper | layered |
+| `signs_paw` | Signs | Ui / signs paw | paper and enamel | enamel, knob | layered |
+| `signs_pen` | Signs | Ui / signs pen | paper and enamel | drip, cloth | layered |
+| `signs_photo` | Signs | Ui / signs photo | paper and enamel | paper, thud | layered |
+| `signs_pick` | Signs | Ui / signs pick | paper and enamel | knob | single |
+| `signs_press` | Signs | Ui / signs press | paper and enamel | enamel, knob | layered |
+| `signs_radio` | Signs | Ui / signs radio | paper and enamel | pullchain, relay | layered |
+| `signs_rescue` | Signs | Ui / signs rescue | paper and enamel | thud, giant, clack, enamel | layered |
+| `signs_roll` | Signs | Ui / signs roll | paper and enamel | clack, cloth | layered |
+| `signs_stamp` | Signs | Ui / signs stamp | paper and enamel | thud, clack | layered |
+| `signs_storm` | Signs | Ui / signs storm | paper and enamel | pullchain, relay | layered |
+| `signs_tag` | Signs | Ui / signs tag | paper and enamel | paper, stitch | layered |
+| `signs_tape` | Signs | Ui / signs tape | paper and enamel | knob | single |
+| `signs_tear` | Signs | Ui / signs tear | paper and enamel | tear | single |
+| `signs_tick` | Signs | Ui / signs tick | paper and enamel | paper, stitch | layered |
+| `signs_urgent` | Signs | Ui / signs urgent | paper and enamel | pullchain, relay | layered |
+| `signs_wish` | Signs | Ui / signs wish | paper and enamel | cloth, stitch, stitch, stitch, stitch | layered |
+| `stamp` | Signs | Ui / stamp | readable through motion | thud, clack | layered |
+| `stamp_best` | Signs | Ui / stamp best | readable through motion | thud, giant, clack, enamel | layered |
+| `tag` | Signs | Ui / tag | readable through motion | paper, stitch | layered |
+| `ticket` | Signs | Ride / ticket | readable through motion | swing, chain, clack | layered |
+| `ticket_tear` | Signs | Ui / ticket tear | readable through motion | tear | single |
+| `ui_away` | Signs | Ui / ui away | tactile feedback | cloth, chain | layered |
+| `ui_badge` | Signs | Ui / ui badge | tactile feedback | chain, enamel | layered |
+| `ui_best` | Signs | Ui / ui best | tactile feedback | thud, giant, clack, enamel | layered |
+| `ui_card` | Signs | Ui / ui card | tactile feedback | chain, thud | layered |
+| `ui_count` | Signs | Ui / ui count | tactile feedback | knob | single |
+| `ui_done` | Signs | Ui / ui done | tactile feedback | paper, cloth | layered |
+| `ui_eyes` | Signs | Ui / ui eyes | tactile feedback | breath | single |
+| `ui_fare` | Signs | Ui / ui fare | tactile feedback | paper, stitch | layered |
+| `ui_gold` | Signs | Ui / ui gold | tactile feedback | paper, doorbell | layered |
+| `ui_ink` | Signs | Ui / ui ink | tactile feedback | drip, cloth | layered |
+| `ui_machine` | Signs | Ui / ui machine | tactile feedback | crank, clack | layered |
+| `ui_paid` | Signs | Ui / ui paid | tactile feedback | paper | single |
+| `ui_press` | Signs | Ui / ui press | tactile feedback | enamel, knob | layered |
+| `ui_print` | Signs | Ui / ui print | tactile feedback | clack, paperfeed | layered |
+| `ui_roll` | Signs | Ui / ui roll | tactile feedback | clack, cloth | layered |
+| `ui_rolled` | Signs | Ui / ui rolled | tactile feedback | thud, knob | layered |
+| `ui_rope` | Signs | Ui / ui rope | tactile feedback | chain, cloth, pullchain | layered |
+| `ui_sold` | Signs | Ui / ui sold | tactile feedback | scissors, paper, coin | layered |
+| `ui_stamp` | Signs | Ui / ui stamp | tactile feedback | thud, clack | layered |
+| `ui_stitch` | Signs | Ui / ui stitch | tactile feedback | stitch, cloth | layered |
+| `ui_tear` | Signs | Ui / ui tear | tactile feedback | tear | single |
+| `ui_tick` | Signs | Ui / ui tick | tactile feedback | paper, stitch | layered |
+| `ui_touch` | Signs | Ui / ui touch | tactile feedback | knob | single |
+| `ui_undo` | Signs | Ui / ui undo | tactile feedback | stitch, stitch, stitch, cloth | layered |
 
-These come by themselves, so a scene may call them again without hearing them twice: `door_fold` and `door_fold_shut` (not again within 0.8 s),
-`arrive_brake` (4 s), `hall_doors` (8 s), `match` (3 s), `lamps_out_*` (1 s each).
+## Recordings
 
-For the scenes there are four switches: `Sound.hush(0 to 1, seconds)` lets beds and steps step back, `Sound.quiet(true)` lets the engine only purr,
-`Sound.wipers(true)` lets the wipers go behind the title, `Sound.ground("wood")` says what people walk on (`wood tin wet stone grass dirt paper`,
-nothing = by itself).
+Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, free, by verified ProSoundEffects (7462895450). Duration from AudioPlayer in the hidden local place. Cuts in seconds. Folk shares the desk but has its own cut names. Library gain normalizes a cut by its loudest weighted 80 ms, a loop by its full weighted RMS.
 
-<!-- table -->
-
-Written by `python lab/sound_trim.py the-bus-game`. Loudness is before levelling.
-
-| Group | Heard in | Asset | Name | By | Used part | Loudness |
-|---|---|---|---|---|---|---|
-| doorair | dooropen | [9114661790](https://create.roblox.com/store/asset/9114661790) | Greyhound Bus Sliding Doors Open Close 3 | ProSoundEffects | 1.70 s, 1.35 s long | -17 dB |
-| doorhiss | doorshut | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 3.45 s, 0.45 s long | -20 dB |
-| doorhiss | doorshut | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 4.62 s, 0.50 s long | -19 dB |
-| doorclunk | dooropen, rattle | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 1.40 s, 0.45 s long | -22 dB |
-| doorclunk | dooropen, rattle | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 1.62 s, 0.40 s long | -25 dB |
-| doorclunk | dooropen, rattle | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 0.22 s, 0.30 s long | -31 dB |
-| doorclunk | dooropen, rattle | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 0.32 s, 0.30 s long | -28 dB |
-| doorslam | doorshut | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 5.10 s, 0.90 s long | -14 dB |
-| doorslam | doorshut | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 6.42 s, 0.80 s long | -15 dB |
-| doorslam | doorshut | [9114660515](https://create.roblox.com/store/asset/9114660515) | Greyhound Bus Door Open Close 1 | ProSoundEffects | 2.25 s, 0.70 s long | -11 dB |
-| airbrake | engine, brake, cord_brake, hiss | [9114659986](https://create.roblox.com/store/asset/9114659986) | Greyhound Bus Air Brakes Hiss 5 | ProSoundEffects | 1.98 s, 0.95 s long | -11 dB |
-| airbrake | engine, brake, cord_brake, hiss | [9114659843](https://create.roblox.com/store/asset/9114659843) | Greyhound Bus Air Brakes Hiss 1 | ProSoundEffects | 0.86 s, 1.10 s long | -8 dB |
-| airbrake | engine, brake, cord_brake, hiss | [9114660025](https://create.roblox.com/store/asset/9114660025) | Greyhound Bus Air Brakes Hiss 3 | ProSoundEffects | 0.86 s, 0.95 s long | -8 dB |
-| airbrake | engine, brake, cord_brake, hiss | [9114660025](https://create.roblox.com/store/asset/9114660025) | Greyhound Bus Air Brakes Hiss 3 | ProSoundEffects | 3.12 s, 0.90 s long | -9 dB |
-| brakesqueak | brake, cord_brake, arrive_brake | [9114659986](https://create.roblox.com/store/asset/9114659986) | Greyhound Bus Air Brakes Hiss 5 | ProSoundEffects | 0.67 s, 0.20 s long | -21 dB |
-| brakesqueak | brake, cord_brake, arrive_brake | [9114660025](https://create.roblox.com/store/asset/9114660025) | Greyhound Bus Air Brakes Hiss 3 | ProSoundEffects | 0.28 s, 0.18 s long | -20 dB |
-| brakesqueak | brake, cord_brake, arrive_brake | [9114659834](https://create.roblox.com/store/asset/9114659834) | Greyhound Bus Air Brakes Hiss 2 | ProSoundEffects | 0.22 s, 0.28 s long | -27 dB |
-| horn | horn | [9114661361](https://create.roblox.com/store/asset/9114661361) | Greyhound Bus Horn Honks Short Long 2 | ProSoundEffects | 0.08 s, 1.10 s long | -9 dB |
-| horn | horn | [9114661388](https://create.roblox.com/store/asset/9114661388) | Greyhound Bus Horn Honks Short Long 4 | ProSoundEffects | 0.04 s, 1.15 s long | -9 dB |
-| cough | engine_start, engine_off | [9125657802](https://create.roblox.com/store/asset/9125657802) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 0.28 s, 0.85 s long | -40 dB |
-| catch | engine_start | [9125657723](https://create.roblox.com/store/asset/9125657723) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 0.86 s, 2.10 s long | -28 dB |
-| catch | engine_start | [9125657802](https://create.roblox.com/store/asset/9125657802) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 1.52 s, 1.50 s long | -33 dB |
-| lever | engine, gear, way | [9119727134](https://create.roblox.com/store/asset/9119727134) | Switch Impact On Flip Up Large Metal 2 | ProSoundEffects | 0.01 s, 0.35 s long | -12 dB |
-| windowboom | bump | [9120761249](https://create.roblox.com/store/asset/9120761249) | Window Rattle 11 | ProSoundEffects | 0.15 s, 1.20 s long | -20 dB |
-| windowshake | cord_brake, arrive_brake, rattle | [9120766393](https://create.roblox.com/store/asset/9120766393) | Window Rattle 23 | ProSoundEffects | 0.56 s, 0.50 s long | -23 dB |
-| windowshake | cord_brake, arrive_brake, rattle | [9120762268](https://create.roblox.com/store/asset/9120762268) | Window Rattle 14 | ProSoundEffects | 0.38 s, 0.40 s long | -40 dB |
-| windowshake | cord_brake, arrive_brake, rattle | [9120762268](https://create.roblox.com/store/asset/9120762268) | Window Rattle 14 | ProSoundEffects | 0.95 s, 0.80 s long | -32 dB |
-| wiper | wiper | [9112906343](https://create.roblox.com/store/asset/9112906343) | Windshield Wipers 1 | ProSoundEffects | 5.00 s, 1.00 s long | -22 dB |
-| creak | creak, body_creak, step_wood | [9114496277](https://create.roblox.com/store/asset/9114496277) | Floor Creaks Short Med Wood Creaks 24 | ProSoundEffects | 0.30 s, 0.42 s long | -32 dB |
-| creak | creak, body_creak, step_wood | [9114496277](https://create.roblox.com/store/asset/9114496277) | Floor Creaks Short Med Wood Creaks 24 | ProSoundEffects | 1.30 s, 0.35 s long | -34 dB |
-| creak | creak, body_creak, step_wood | [9114493757](https://create.roblox.com/store/asset/9114493757) | Floor Creaks Short Med Wood Creaks 2 | ProSoundEffects | 0.10 s, 1.00 s long | -24 dB |
-| creak | creak, body_creak, step_wood | [9114493757](https://create.roblox.com/store/asset/9114493757) | Floor Creaks Short Med Wood Creaks 2 | ProSoundEffects | 2.25 s, 0.30 s long | -33 dB |
-| creak | creak, body_creak, step_wood | [9114494715](https://create.roblox.com/store/asset/9114494715) | Floor Creaks Short Med Wood Creaks 1 | ProSoundEffects | 0.30 s, 0.95 s long | -33 dB |
-| creak | creak, body_creak, step_wood | [9114494715](https://create.roblox.com/store/asset/9114494715) | Floor Creaks Short Med Wood Creaks 1 | ProSoundEffects | 1.80 s, 0.30 s long | -32 dB |
-| bench | cord_brake, arrive_brake, hiss, creak, body_creak, near, wiper, sit, content, fork, rope_pull | [9113805011](https://create.roblox.com/store/asset/9113805011) | Church Pews Creaking Seats Benches 3 | ProSoundEffects | 4.00 s, 0.90 s long | -39 dB |
-| bench | cord_brake, arrive_brake, hiss, creak, body_creak, near, wiper, sit, content, fork, rope_pull | [9113805118](https://create.roblox.com/store/asset/9113805118) | Church Pews Creaking Seats Benches 8 | ProSoundEffects | 1.90 s, 0.45 s long | -44 dB |
-| bench | cord_brake, arrive_brake, hiss, creak, body_creak, near, wiper, sit, content, fork, rope_pull | [9113805068](https://create.roblox.com/store/asset/9113805068) | Church Pews Creaking Seats Benches 7 | ProSoundEffects | 2.65 s, 1.05 s long | -36 dB |
-| leather | seat, near | [9116254990](https://create.roblox.com/store/asset/9116254990) | Leather Chair 8 | ProSoundEffects | 0.30 s, 0.80 s long | -25 dB |
-| cloth | sit, content, take_blanket, patch_sew, patch_undo, counter_turn, badge_touch, rope_down, ticket_done, ink, card_away, count_chalk, page_pop | [9113819586](https://create.roblox.com/store/asset/9113819586) | Cloth Flap 11 | ProSoundEffects | 0.03 s, 0.27 s long | -17 dB |
-| cloth | sit, content, take_blanket, patch_sew, patch_undo, counter_turn, badge_touch, rope_down, ticket_done, ink, card_away, count_chalk, page_pop | [9113820124](https://create.roblox.com/store/asset/9113820124) | Cloth Flap 20 | ProSoundEffects | 0.03 s, 0.29 s long | -17 dB |
-| cloth | sit, content, take_blanket, patch_sew, patch_undo, counter_turn, badge_touch, rope_down, ticket_done, ink, card_away, count_chalk, page_pop | [9113819689](https://create.roblox.com/store/asset/9113819689) | Cloth Flap 12 | ProSoundEffects | 0.04 s, 0.28 s long | -19 dB |
-| cloth | sit, content, take_blanket, patch_sew, patch_undo, counter_turn, badge_touch, rope_down, ticket_done, ink, card_away, count_chalk, page_pop | [9113819607](https://create.roblox.com/store/asset/9113819607) | Cloth Flap 9 | ProSoundEffects | 0.03 s, 0.25 s long | -19 dB |
-| keys | engine_off, seat | [9116170262](https://create.roblox.com/store/asset/9116170262) | Keys Grab Set Down 3 | ProSoundEffects | 0.00 s, 0.40 s long | -23 dB |
-| keys | engine_off, seat | [9116174828](https://create.roblox.com/store/asset/9116174828) | Keys Grab Set Down 24 | ProSoundEffects | 0.00 s, 0.50 s long | -28 dB |
-| cup | clink, cup_ring, sad | [9119923655](https://create.roblox.com/store/asset/9119923655) | Tea Cup Impacts 9 | ProSoundEffects | 0.00 s, 0.30 s long | -30 dB |
-| cup | clink, cup_ring, sad | [9119938301](https://create.roblox.com/store/asset/9119938301) | Tea Cup Impacts 17 | ProSoundEffects | 0.00 s, 0.22 s long | -28 dB |
-| cup | clink, cup_ring, sad | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 0.50 s, 0.28 s long | -22 dB |
-| cup | clink, cup_ring, sad | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 0.71 s, 0.36 s long | -22 dB |
-| cup | clink, cup_ring, sad | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 1.70 s, 0.24 s long | -29 dB |
-| cup | clink, cup_ring, sad | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 1.93 s, 0.28 s long | -22 dB |
-| cups | clink, bump, take_blanket | [9114118481](https://create.roblox.com/store/asset/9114118481) | Dishes Shaking 4 | ProSoundEffects | 0.25 s, 1.20 s long | -22 dB |
-| cups | clink, bump, take_blanket | [9114118480](https://create.roblox.com/store/asset/9114118480) | Dishes Shaking 3 | ProSoundEffects | 0.55 s, 1.10 s long | -23 dB |
-| cups | clink, bump, take_blanket | [9114118300](https://create.roblox.com/store/asset/9114118300) | Dishes Shaking 6 | ProSoundEffects | 1.40 s, 1.30 s long | -23 dB |
-| cups | clink, bump, take_blanket | [9114118069](https://create.roblox.com/store/asset/9114118069) | Dishes Shaking 5 | ProSoundEffects | 0.38 s, 1.30 s long | -20 dB |
-| spoon | sad, star | [9119945608](https://create.roblox.com/store/asset/9119945608) | Tea Cup Spoon 6 | ProSoundEffects | 0.28 s, 0.55 s long | -24 dB |
-| spoon | sad, star | [9119945608](https://create.roblox.com/store/asset/9119945608) | Tea Cup Spoon 6 | ProSoundEffects | 2.55 s, 0.90 s long | -22 dB |
-| pour | sad | [9117866003](https://create.roblox.com/store/asset/9117866003) | Pour Tea From Pot Into Cup Liquid 5 | ProSoundEffects | 1.40 s, 1.30 s long | -35 dB |
-| pour | sad | [9117865590](https://create.roblox.com/store/asset/9117865590) | Pour Tea From Pot Into Cup Liquid 3 | ProSoundEffects | 0.90 s, 1.60 s long | -32 dB |
-| splash | take_blanket, whale_tail | [9117944976](https://create.roblox.com/store/asset/9117944976) | Puddle Splash 2 | ProSoundEffects | 0.00 s, 0.60 s long | -27 dB |
-| enamel | badge_in, badge_press, press, machine, step_tin, page_wake | [9114313981](https://create.roblox.com/store/asset/9114313981) | Enamel Hit 15 | ProSoundEffects | 0.00 s, 0.30 s long | -18 dB |
-| enamel | badge_in, badge_press, press, machine, step_tin, page_wake | [9114313819](https://create.roblox.com/store/asset/9114313819) | Enamel Hit 12 | ProSoundEffects | 0.00 s, 0.30 s long | -20 dB |
-| enamel | badge_in, badge_press, press, machine, step_tin, page_wake | [9114314116](https://create.roblox.com/store/asset/9114314116) | Enamel Hit 20 | ProSoundEffects | 0.00 s, 0.30 s long | -16 dB |
-| enamel | badge_in, badge_press, press, machine, step_tin, page_wake | [9114313577](https://create.roblox.com/store/asset/9114313577) | Enamel Hit 6 | ProSoundEffects | 0.00 s, 0.30 s long | -15 dB |
-| enamel | badge_in, badge_press, press, machine, step_tin, page_wake | [9114313121](https://create.roblox.com/store/asset/9114313121) | Enamel Hit 3 | ProSoundEffects | 0.00 s, 0.30 s long | -18 dB |
-| enamel | badge_in, badge_press, press, machine, step_tin, page_wake | [9114313107](https://create.roblox.com/store/asset/9114313107) | Enamel Hit 1 | ProSoundEffects | 0.00 s, 0.30 s long | -13 dB |
-| chain | take_blanket, fork, badge_in, badge_out, rope_down, card_up, card_away | [9113760225](https://create.roblox.com/store/asset/9113760225) | Chain Movement 3 | ProSoundEffects | 0.66 s, 0.24 s long | -16 dB |
-| chain | take_blanket, fork, badge_in, badge_out, rope_down, card_up, card_away | [9113760351](https://create.roblox.com/store/asset/9113760351) | Chain Movement 5 | ProSoundEffects | 0.02 s, 0.35 s long | -13 dB |
-| chain | take_blanket, fork, badge_in, badge_out, rope_down, card_up, card_away | [9113760343](https://create.roblox.com/store/asset/9113760343) | Chain Movement 6 | ProSoundEffects | 0.04 s, 0.45 s long | -16 dB |
-| clack | coin, coin_rare, ticket_print, ticket_feed, counter_turn, machine, page_tick | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 0.66 s, 0.30 s long | -25 dB |
-| clack | coin, coin_rare, ticket_print, ticket_feed, counter_turn, machine, page_tick | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 1.20 s, 0.30 s long | -24 dB |
-| clack | coin, coin_rare, ticket_print, ticket_feed, counter_turn, machine, page_tick | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 1.62 s, 0.36 s long | -20 dB |
-| clack | coin, coin_rare, ticket_print, ticket_feed, counter_turn, machine, page_tick | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 2.13 s, 0.32 s long | -23 dB |
-| crank | buy, won, machine | [9113042942](https://create.roblox.com/store/asset/9113042942) | Adding Machine 6 | ProSoundEffects | 0.27 s, 0.31 s long | -13 dB |
-| crank | buy, won, machine | [9113042914](https://create.roblox.com/store/asset/9113042914) | Adding Machine 5 | ProSoundEffects | 0.53 s, 0.27 s long | -13 dB |
-| register | buy, won, gone, counter_turn | [9113042942](https://create.roblox.com/store/asset/9113042942) | Adding Machine 6 | ProSoundEffects | 0.52 s, 1.80 s long | -18 dB |
-| register | buy, won, gone, counter_turn | [9113042914](https://create.roblox.com/store/asset/9113042914) | Adding Machine 5 | ProSoundEffects | 0.66 s, 1.66 s long | -13 dB |
-| paperfeed | ticket_print, ticket_feed | [9113042431](https://create.roblox.com/store/asset/9113042431) | Adding Machine 1 | ProSoundEffects | 0.00 s, 1.05 s long | -26 dB |
-| paperfeed | ticket_print, ticket_feed | [9113042467](https://create.roblox.com/store/asset/9113042467) | Adding Machine 2 | ProSoundEffects | 0.00 s, 1.10 s long | -19 dB |
-| tear | ticket_feed | [9125724621](https://create.roblox.com/store/asset/9125724621) | Paper Tear Fast Harsh Rip Rustling Movement | ProSoundEffects | 0.05 s, 0.55 s long | -9 dB |
-| tear | ticket_feed | [9125724895](https://create.roblox.com/store/asset/9125724895) | Paper Tear Fast Harsh Rip Rustling Movement | ProSoundEffects | 0.12 s, 0.80 s long | -14 dB |
-| paper | aboard, regular, ticket_feed, tag, photo, ticket_gold, ticket_done, sold, step_paper, drip, page_lift, page_snip | [9125722074](https://create.roblox.com/store/asset/9125722074) | Paper Movement Cu Handling Grabs Flips Wavin | ProSoundEffects | 0.40 s, 0.42 s long | -34 dB |
-| paper | aboard, regular, ticket_feed, tag, photo, ticket_gold, ticket_done, sold, step_paper, drip, page_lift, page_snip | [9118106802](https://create.roblox.com/store/asset/9118106802) | Record Sleeve Pulled Out Back In 9 | ProSoundEffects | 0.13 s, 0.16 s long | -36 dB |
-| paper | aboard, regular, ticket_feed, tag, photo, ticket_gold, ticket_done, sold, step_paper, drip, page_lift, page_snip | [9116471880](https://create.roblox.com/store/asset/9116471880) | Map Movement 1 | ProSoundEffects | 2.55 s, 0.40 s long | -30 dB |
-| paper | aboard, regular, ticket_feed, tag, photo, ticket_gold, ticket_done, sold, step_paper, drip, page_lift, page_snip | [9116471880](https://create.roblox.com/store/asset/9116471880) | Map Movement 1 | ProSoundEffects | 3.90 s, 0.35 s long | -27 dB |
-| paper | aboard, regular, ticket_feed, tag, photo, ticket_gold, ticket_done, sold, step_paper, drip, page_lift, page_snip | [9116471880](https://create.roblox.com/store/asset/9116471880) | Map Movement 1 | ProSoundEffects | 5.45 s, 0.40 s long | -34 dB |
-| thud | take_blanket, regular, ticket_feed, roll_stop, photo, machine, card_up, page_home, page_lift, page_slide, page_cut, page_crush | [9114773735](https://create.roblox.com/store/asset/9114773735) | Hands Table 1 | ProSoundEffects | 0.00 s, 0.35 s long | -9 dB |
-| thud | take_blanket, regular, ticket_feed, roll_stop, photo, machine, card_up, page_home, page_lift, page_slide, page_cut, page_crush | [9120798134](https://create.roblox.com/store/asset/9120798134) | Wood Bench Hits 2 | ProSoundEffects | 0.00 s, 0.35 s long | -6 dB |
-| shade | counter_turn | [9114020474](https://create.roblox.com/store/asset/9114020474) | Curtains Open With A Ratchet Mechanism 2 | ProSoundEffects | 0.02 s, 1.50 s long | -20 dB |
-| stitch | patch_sew, patch_undo, tag, badge_touch | [9126029570](https://create.roblox.com/store/asset/9126029570) | Switch Small Push Button Sewing Machine Clic | ProSoundEffects | 0.06 s, 0.14 s long | -39 dB |
-| stitch | patch_sew, patch_undo, tag, badge_touch | [9126029710](https://create.roblox.com/store/asset/9126029710) | Switch Small Push Button Sewing Machine Clic | ProSoundEffects | 0.94 s, 0.12 s long | -40 dB |
-| stitch | patch_sew, patch_undo, tag, badge_touch | [9126029710](https://create.roblox.com/store/asset/9126029710) | Switch Small Push Button Sewing Machine Clic | ProSoundEffects | 1.18 s, 0.12 s long | -40 dB |
-| pullchain | horn, take_blanket, map_lamp, rope_down | [9116216027](https://create.roblox.com/store/asset/9116216027) | Lamp Switch Pull Chain Slow Fast Pulls 15 | ProSoundEffects | 0.13 s, 0.48 s long | -25 dB |
-| pullchain | horn, take_blanket, map_lamp, rope_down | [9116215782](https://create.roblox.com/store/asset/9116215782) | Lamp Switch Pull Chain Slow Fast Pulls 12 | ProSoundEffects | 0.12 s, 0.50 s long | -24 dB |
-| pullchain | horn, take_blanket, map_lamp, rope_down | [9116215322](https://create.roblox.com/store/asset/9116215322) | Lamp Switch Pull Chain Slow Fast Pulls 7 | ProSoundEffects | 0.28 s, 0.75 s long | -24 dB |
-| relay | arrive_silence, blinker_tick, wiper, way, map_lamp, page_tick | [9119717286](https://create.roblox.com/store/asset/9119717286) | Switch Circuit Breaker Clicks 9 | ProSoundEffects | 0.00 s, 0.25 s long | -32 dB |
-| relay | arrive_silence, blinker_tick, wiper, way, map_lamp, page_tick | [9119717089](https://create.roblox.com/store/asset/9119717089) | Switch Circuit Breaker Clicks 7 | ProSoundEffects | 0.13 s, 0.28 s long | -31 dB |
-| relay | arrive_silence, blinker_tick, wiper, way, map_lamp, page_tick | [9119716840](https://create.roblox.com/store/asset/9119716840) | Switch Circuit Breaker Clicks 4 | ProSoundEffects | 0.24 s, 0.28 s long | -33 dB |
-| breaker | blinker_tick, wiper, hall_doors, count_chalk | [9119716802](https://create.roblox.com/store/asset/9119716802) | Switch Circuit Breaker Clicks 2 | ProSoundEffects | 0.27 s, 0.35 s long | -29 dB |
-| knob | aboard, gone, badge_press, press, counter_turn, roll_stop, badge_touch | [9118728147](https://create.roblox.com/store/asset/9118728147) | Rotary Switch 9 | ProSoundEffects | 0.00 s, 0.16 s long | -26 dB |
-| coin | coin, coin_rare, buy, sold | [9113849011](https://create.roblox.com/store/asset/9113849011) | Coins Drop Wood Table Hits Brass Gear 6 | ProSoundEffects | 0.00 s, 0.40 s long | -17 dB |
-| coin | coin, coin_rare, buy, sold | [9113848943](https://create.roblox.com/store/asset/9113848943) | Coins Drop Wood Table Hits Brass Gear 4 | ProSoundEffects | 0.00 s, 0.42 s long | -20 dB |
-| coin | coin, coin_rare, buy, sold | [9113848780](https://create.roblox.com/store/asset/9113848780) | Coins Drop Wood Table Hits Brass Gear 1 | ProSoundEffects | 0.00 s, 0.38 s long | -18 dB |
-| coin | coin, coin_rare, buy, sold | [9113848878](https://create.roblox.com/store/asset/9113848878) | Coins Drop Wood Table Hits Brass Gear 2 | ProSoundEffects | 0.00 s, 0.42 s long | -23 dB |
-| deskbell | horn | [9114058586](https://create.roblox.com/store/asset/9114058586) | Desk Bell Counter Service 7 | ProSoundEffects | 0.13 s, 2.20 s long | -14 dB |
-| doorbell | sad, coin_rare, regular, ticket_gold, star | [9119642644](https://create.roblox.com/store/asset/9119642644) | Store Entry Bell 1 | ProSoundEffects | 0.00 s, 2.80 s long | -34 dB |
-| halldoor | hall_doors, hall_shut | [9119208088](https://create.roblox.com/store/asset/9119208088) | Sliding Metal Door 1 | ProSoundEffects | 0.15 s, 5.60 s long | -15 dB |
-| drip | ink, drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 0.48 s, 0.35 s long | -17 dB |
-| drip | ink, drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 1.74 s, 0.30 s long | -23 dB |
-| drip | ink, drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 3.20 s, 0.40 s long | -18 dB |
-| drip | ink, drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 5.68 s, 0.35 s long | -23 dB |
-| drip | ink, drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 7.68 s, 0.35 s long | -22 dB |
-| drip | ink, drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.36 s, 0.35 s long | -18 dB |
-| bang | hall_doors, hall_shut, drip | [9113135451](https://create.roblox.com/store/asset/9113135451) | Apartment Bumps 1 | ProSoundEffects | 2.72 s, 0.90 s long | -31 dB |
-| bang | hall_doors, hall_shut, drip | [9113135451](https://create.roblox.com/store/asset/9113135451) | Apartment Bumps 1 | ProSoundEffects | 6.98 s, 0.75 s long | -33 dB |
-| match | match | [9120930142](https://create.roblox.com/store/asset/9120930142) | Wood Matches 2 | ProSoundEffects | 4.62 s, 1.60 s long | -28 dB |
-| match | match | [9120930155](https://create.roblox.com/store/asset/9120930155) | Wood Matches 1 | ProSoundEffects | 3.32 s, 1.60 s long | -31 dB |
-| match | match | [9120930393](https://create.roblox.com/store/asset/9120930393) | Wood Matches 5 | ProSoundEffects | 6.24 s, 1.60 s long | -34 dB |
-| breath | cup_ring, eyes | [9113586280](https://create.roblox.com/store/asset/9113586280) | Breath Exhale 20 | ProSoundEffects | 0.02 s, 0.32 s long | -40 dB |
-| breath | cup_ring, eyes | [9113586144](https://create.roblox.com/store/asset/9113586144) | Breath Exhale 17 | ProSoundEffects | 0.04 s, 0.56 s long | -41 dB |
-| foot | aboard, step_wood, step_tin, step_wet, step_stone, step_grass, step_dirt, step_paper, count_hop, count_patter, count_run | [9114523345](https://create.roblox.com/store/asset/9114523345) | Foot Stomp 3 | ProSoundEffects | 0.00 s, 0.30 s long | -29 dB |
-| foot | aboard, step_wood, step_tin, step_wet, step_stone, step_grass, step_dirt, step_paper, count_hop, count_patter, count_run | [9114523358](https://create.roblox.com/store/asset/9114523358) | Foot Stomp 4 | ProSoundEffects | 0.00 s, 0.30 s long | -28 dB |
-| foot | aboard, step_wood, step_tin, step_wet, step_stone, step_grass, step_dirt, step_paper, count_hop, count_patter, count_run | [9114523161](https://create.roblox.com/store/asset/9114523161) | Foot Stomp 1 | ProSoundEffects | 0.00 s, 0.30 s long | -25 dB |
-| foot | aboard, step_wood, step_tin, step_wet, step_stone, step_grass, step_dirt, step_paper, count_hop, count_patter, count_run | [9114523351](https://create.roblox.com/store/asset/9114523351) | Foot Stomp 2 | ProSoundEffects | 0.00 s, 0.30 s long | -30 dB |
-| foot | aboard, step_wood, step_tin, step_wet, step_stone, step_grass, step_dirt, step_paper, count_hop, count_patter, count_run | [9114523636](https://create.roblox.com/store/asset/9114523636) | Foot Stomp 5 | ProSoundEffects | 0.00 s, 0.30 s long | -23 dB |
-| plank | aboard, step_wood | [9120910993](https://create.roblox.com/store/asset/9120910993) | Wood Impacts 1X2 Planks Hitting Floor 12 | ProSoundEffects | 0.00 s, 0.30 s long | -24 dB |
-| plank | aboard, step_wood | [9120910010](https://create.roblox.com/store/asset/9120910010) | Wood Impacts 1X2 Planks Hitting Floor 3 | ProSoundEffects | 0.00 s, 0.30 s long | -23 dB |
-| plank | aboard, step_wood | [9120910658](https://create.roblox.com/store/asset/9120910658) | Wood Impacts 1X2 Planks Hitting Floor 7 | ProSoundEffects | 0.00 s, 0.30 s long | -23 dB |
-| plank | aboard, step_wood | [9120911163](https://create.roblox.com/store/asset/9120911163) | Wood Impacts 1X2 Planks Hitting Floor 15 | ProSoundEffects | 0.00 s, 0.30 s long | -22 dB |
-| puddle | step_wet | [9117942768](https://create.roblox.com/store/asset/9117942768) | Puddle Impact Small Footsteps 1 | ProSoundEffects | 0.00 s, 0.22 s long | -33 dB |
-| puddle | step_wet | [9117944976](https://create.roblox.com/store/asset/9117944976) | Puddle Splash 2 | ProSoundEffects | 0.00 s, 0.22 s long | -27 dB |
-| dirt | step_stone, step_dirt | [9118687058](https://create.roblox.com/store/asset/9118687058) | Rocks Dirt Impacts In Ground 35 | ProSoundEffects | 0.00 s, 0.20 s long | -36 dB |
-| dirt | step_stone, step_dirt | [9118688017](https://create.roblox.com/store/asset/9118688017) | Rocks Dirt Impacts In Ground 46 | ProSoundEffects | 0.00 s, 0.20 s long | -36 dB |
-| dirt | step_stone, step_dirt | [9118686201](https://create.roblox.com/store/asset/9118686201) | Rocks Dirt Impacts In Ground 23 | ProSoundEffects | 0.02 s, 0.18 s long | -35 dB |
-| leaves | step_grass, giant_step | [9116258239](https://create.roblox.com/store/asset/9116258239) | Leaves Slide 1 | ProSoundEffects | 2.10 s, 0.30 s long | -31 dB |
-| leaves | step_grass, giant_step | [9116258239](https://create.roblox.com/store/asset/9116258239) | Leaves Slide 1 | ProSoundEffects | 5.10 s, 0.30 s long | -30 dB |
-| leaves | step_grass, giant_step | [9116258239](https://create.roblox.com/store/asset/9116258239) | Leaves Slide 1 | ProSoundEffects | 8.30 s, 0.30 s long | -22 dB |
-| whale | whale | [9113907064](https://create.roblox.com/store/asset/9113907064) | Contrabass Clarinet Simulated Whale Sounds 3 | ProSoundEffects | 1.15 s, 5.40 s long | -16 dB |
-| growl | wiper, content | [9113907064](https://create.roblox.com/store/asset/9113907064) | Contrabass Clarinet Simulated Whale Sounds 3 | ProSoundEffects | 0.20 s, 0.95 s long | -22 dB |
-| rope | rope_pull | [9118722583](https://create.roblox.com/store/asset/9118722583) | Rope Zuzz Moving Through Pulley System 1 | ProSoundEffects | 3.38 s, 1.00 s long | -40 dB |
-| rope | rope_pull | [9118722583](https://create.roblox.com/store/asset/9118722583) | Rope Zuzz Moving Through Pulley System 1 | ProSoundEffects | 6.70 s, 1.00 s long | -43 dB |
-| giant | bump, machine, giant_step, roof_step, count_birch, count_tag, page_turn | [9114080709](https://create.roblox.com/store/asset/9114080709) | Dinosaur Footsteps Boomy Thumps 16 | ProSoundEffects | 0.00 s, 1.60 s long | -29 dB |
-| bookpage | page_rise, page_slide, page_cut | [9118835414](https://create.roblox.com/store/asset/9118835414) | Scrapbook Open And Turn Pages 2 | ProSoundEffects | 0.70 s, 0.55 s long | -22 dB |
-| bookpage | page_rise, page_slide, page_cut | [9118835650](https://create.roblox.com/store/asset/9118835650) | Scrapbook Open And Turn Pages 6 | ProSoundEffects | 0.00 s, 0.65 s long | -32 dB |
-| bookpage | page_rise, page_slide, page_cut | [9118835637](https://create.roblox.com/store/asset/9118835637) | Scrapbook Open And Turn Pages 5 | ProSoundEffects | 0.72 s, 0.50 s long | -22 dB |
-| flutter | page_turn | [9117076537](https://create.roblox.com/store/asset/9117076537) | Newspaper Flutter 24 | ProSoundEffects | 0.20 s, 1.00 s long | -28 dB |
-| flutter | page_turn | [9117078479](https://create.roblox.com/store/asset/9117078479) | Newspaper Flutter 41 | ProSoundEffects | 0.55 s, 1.70 s long | -25 dB |
-| flutter | page_turn | [9117079088](https://create.roblox.com/store/asset/9117079088) | Newspaper Flutter Many Sheets Passing By 7 | ProSoundEffects | 0.20 s, 2.40 s long | -23 dB |
-| sheetwind | page_turn | [9120771434](https://create.roblox.com/store/asset/9120771434) | Wing Flaps 23 | ProSoundEffects | 0.05 s, 1.30 s long | -12 dB |
-| unfold | page_fold, page_rise, page_pop | [9125723912](https://create.roblox.com/store/asset/9125723912) | Paper Packet Handling Unfolding Crumpled She | ProSoundEffects | 0.10 s, 0.50 s long | -40 dB |
-| unfold | page_fold, page_rise, page_pop | [9125723700](https://create.roblox.com/store/asset/9125723700) | Paper Packet Handling Unfolding Crumpled She | ProSoundEffects | 0.74 s, 0.35 s long | -38 dB |
-| unfold | page_fold, page_rise, page_pop | [9125723700](https://create.roblox.com/store/asset/9125723700) | Paper Packet Handling Unfolding Crumpled She | ProSoundEffects | 1.68 s, 0.35 s long | -38 dB |
-| unfold | page_fold, page_rise, page_pop | [9125723704](https://create.roblox.com/store/asset/9125723704) | Paper Packet Handling Unfolding Crumpled She | ProSoundEffects | 0.40 s, 0.22 s long | -35 dB |
-| wad | page_crush | [9117088526](https://create.roblox.com/store/asset/9117088526) | Newspaper Wadding Into A Ball 16 | ProSoundEffects | 0.00 s, 1.30 s long | -36 dB |
-| unroll | page_lift, page_slide | [9117231544](https://create.roblox.com/store/asset/9117231544) | Paper Scroll Unroll Handle 3 | ProSoundEffects | 0.08 s, 1.45 s long | -15 dB |
-| card | count_owl, page_home, page_fold, page_rise, page_lift | [9113578018](https://create.roblox.com/store/asset/9113578018) | Box Slide Cardboard Rub 9 | ProSoundEffects | 0.05 s, 0.35 s long | -23 dB |
-| card | count_owl, page_home, page_fold, page_rise, page_lift | [9113578018](https://create.roblox.com/store/asset/9113578018) | Box Slide Cardboard Rub 9 | ProSoundEffects | 0.55 s, 0.45 s long | -32 dB |
-| card | count_owl, page_home, page_fold, page_rise, page_lift | [9113579415](https://create.roblox.com/store/asset/9113579415) | Box Slide Cardboard Rub 8 | ProSoundEffects | 0.00 s, 0.40 s long | -19 dB |
-| card | count_owl, page_home, page_fold, page_rise, page_lift | [9113579530](https://create.roblox.com/store/asset/9113579530) | Box Slide Cardboard Rub 11 | ProSoundEffects | 0.00 s, 0.25 s long | -24 dB |
-| card | count_owl, page_home, page_fold, page_rise, page_lift | [9113579530](https://create.roblox.com/store/asset/9113579530) | Box Slide Cardboard Rub 11 | ProSoundEffects | 0.85 s, 0.35 s long | -38 dB |
-| windup | count_owl | [9117044099](https://create.roblox.com/store/asset/9117044099) | Music Box Winding Up 4 | ProSoundEffects | 0.32 s, 0.62 s long | -33 dB |
-| windup | count_owl | [9117044349](https://create.roblox.com/store/asset/9117044349) | Music Box Winding Up 5 | ProSoundEffects | 0.05 s, 0.95 s long | -35 dB |
-| shears | page_cut, page_wake, page_snip, page_crush | [9116221852](https://create.roblox.com/store/asset/9116221852) | Large Hedge Clipper 5 | ProSoundEffects | 0.06 s, 0.32 s long | -26 dB |
-| shears | page_cut, page_wake, page_snip, page_crush | [9116221852](https://create.roblox.com/store/asset/9116221852) | Large Hedge Clipper 5 | ProSoundEffects | 0.78 s, 0.30 s long | -34 dB |
-| shears | page_cut, page_wake, page_snip, page_crush | [9125570952](https://create.roblox.com/store/asset/9125570952) | Garden Shears Cutting Brush Ivy Leaves Snips | ProSoundEffects | 0.80 s, 0.18 s long | -10 dB |
-| shears | page_cut, page_wake, page_snip, page_crush | [9125570952](https://create.roblox.com/store/asset/9125570952) | Garden Shears Cutting Brush Ivy Leaves Snips | ProSoundEffects | 1.02 s, 0.30 s long | -19 dB |
-| shears | page_cut, page_wake, page_snip, page_crush | [9125571249](https://create.roblox.com/store/asset/9125571249) | Garden Shears Cutting Brush Ivy Leaves Snips | ProSoundEffects | 0.40 s, 0.25 s long | -26 dB |
-| scissors | sold | [9118827069](https://create.roblox.com/store/asset/9118827069) | Scissors Snap 2 | ProSoundEffects | 0.46 s, 0.10 s long | -40 dB |
-| twig | count_twig | [9119636756](https://create.roblox.com/store/asset/9119636756) | Stick Breaks 4 | ProSoundEffects | 0.44 s, 0.22 s long | -26 dB |
-| twig | count_twig | [9119636647](https://create.roblox.com/store/asset/9119636647) | Stick Breaks 3 | ProSoundEffects | 0.80 s, 0.26 s long | -24 dB |
-| twig | count_twig | [9119636602](https://create.roblox.com/store/asset/9119636602) | Stick Breaks 2 | ProSoundEffects | 0.80 s, 0.22 s long | -22 dB |
-| twig | count_twig | [9119636602](https://create.roblox.com/store/asset/9119636602) | Stick Breaks 2 | ProSoundEffects | 1.14 s, 0.18 s long | -23 dB |
-| twig | count_twig | [9119232904](https://create.roblox.com/store/asset/9119232904) | Small Branch Break Cracks Snaps 8 | ProSoundEffects | 0.22 s, 0.20 s long | -17 dB |
-| twig | count_twig | [9119232605](https://create.roblox.com/store/asset/9119232605) | Small Branch Break Cracks Snaps 9 | ProSoundEffects | 0.40 s, 0.20 s long | -19 dB |
-| twig | count_twig | [9120258724](https://create.roblox.com/store/asset/9120258724) | Tree Branches Breaking Snapping Cracking 1 | ProSoundEffects | 0.42 s, 0.20 s long | -17 dB |
-| bough | count_birch, count_tag | [9125407481](https://create.roblox.com/store/asset/9125407481) | Bow Stretches Wood Creaking Ripping Tearing | ProSoundEffects | 0.21 s, 0.75 s long | -19 dB |
-| bough | count_birch, count_tag | [9125407169](https://create.roblox.com/store/asset/9125407169) | Bow Stretches Wood Creaking Ripping Tearing | ProSoundEffects | 0.40 s, 0.76 s long | -17 dB |
-| bough | count_birch, count_tag | [9125405369](https://create.roblox.com/store/asset/9125405369) | Bow Stretches Wood Creaking Ripping Tearing | ProSoundEffects | 0.22 s, 1.02 s long | -21 dB |
-| bough | count_birch, count_tag | [9125406760](https://create.roblox.com/store/asset/9125406760) | Bow Stretches Wood Creaking Ripping Tearing | ProSoundEffects | 0.20 s, 0.64 s long | -25 dB |
-| bough | count_birch, count_tag | [9120261928](https://create.roblox.com/store/asset/9120261928) | Tree Creak 1 | ProSoundEffects | 2.31 s, 0.21 s long | -27 dB |
-| hedge | count_run, count_birch, count_ran, count_tag | [9114576220](https://create.roblox.com/store/asset/9114576220) | Giant Leaves 1 | ProSoundEffects | 0.24 s, 0.58 s long | -9 dB |
-| hedge | count_run, count_birch, count_ran, count_tag | [9114518245](https://create.roblox.com/store/asset/9114518245) | Foliage Movement 3 | ProSoundEffects | 0.16 s, 0.94 s long | -13 dB |
-| crayon | count_chalk | [9113781512](https://create.roblox.com/store/asset/9113781512) | Chalkboard 8 | ProSoundEffects | 0.00 s, 0.16 s long | -30 dB |
-| crayon | count_chalk | [9113781512](https://create.roblox.com/store/asset/9113781512) | Chalkboard 8 | ProSoundEffects | 0.32 s, 0.15 s long | -32 dB |
-| crayon | count_chalk | [9113781512](https://create.roblox.com/store/asset/9113781512) | Chalkboard 8 | ProSoundEffects | 1.08 s, 0.14 s long | -33 dB |
-| crayon | count_chalk | [9113781512](https://create.roblox.com/store/asset/9113781512) | Chalkboard 8 | ProSoundEffects | 1.88 s, 0.16 s long | -30 dB |
-| crayon | count_chalk | [9113781693](https://create.roblox.com/store/asset/9113781693) | Chalkboard 12 | ProSoundEffects | 0.00 s, 0.18 s long | -26 dB |
-| coo | count_chalk, count_ran | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 0.76 s, 0.16 s long | -24 dB |
-| coo | count_chalk, count_ran | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 2.18 s, 0.24 s long | -22 dB |
-| coo | count_chalk, count_ran | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 3.74 s, 0.26 s long | -23 dB |
-| coo | count_chalk, count_ran | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 4.76 s, 0.18 s long | -21 dB |
-| coo | count_chalk, count_ran | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 5.44 s, 0.24 s long | -23 dB |
-| coo | count_chalk, count_ran | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 6.36 s, 0.28 s long | -17 dB |
-| owl | count_owl | [9117181543](https://create.roblox.com/store/asset/9117181543) | Owl Hooting Reverberant Dry Several 5 | ProSoundEffects | 1.00 s, 1.90 s long | -26 dB |
-| owl | count_owl | [9117181321](https://create.roblox.com/store/asset/9117181321) | Owl Hooting Reverberant Dry Several 4 | ProSoundEffects | 0.28 s, 1.88 s long | -27 dB |
-| owl | count_owl | [9117181540](https://create.roblox.com/store/asset/9117181540) | Owl Hooting Reverberant Several 1 | ProSoundEffects | 0.20 s, 1.90 s long | -19 dB |
-| swing | count_owl | [9118709226](https://create.roblox.com/store/asset/9118709226) | Rope 1 | ProSoundEffects | 0.04 s, 0.96 s long | -20 dB |
-| pat | count_hop | [9119313203](https://create.roblox.com/store/asset/9119313203) | Snowballs Hit Leather Coat Back 5 | ProSoundEffects | 0.18 s, 0.16 s long | -10 dB |
-| pat | count_hop | [9119312904](https://create.roblox.com/store/asset/9119312904) | Snowballs Hit Leather Coat Back 3 | ProSoundEffects | 0.32 s, 0.14 s long | -11 dB |
-| pat | count_hop | [9120271740](https://create.roblox.com/store/asset/9120271740) | Truck Seat Impacts 2 | ProSoundEffects | 0.00 s, 0.17 s long | -8 dB |
-| pat | count_hop | [9120271740](https://create.roblox.com/store/asset/9120271740) | Truck Seat Impacts 2 | ProSoundEffects | 0.28 s, 0.13 s long | -15 dB |
-| motor | all the time, by itself | [9112919271](https://create.roblox.com/store/asset/9112919271) | 1934 Rolls- Royce 1 | ProSoundEffects | 2.00 to 44.00 s, again and again | -25 dB |
-| exhaust | all the time, by itself | [9112919458](https://create.roblox.com/store/asset/9112919458) | 1934 Rolls- Royce 1 | ProSoundEffects | 2.00 to 44.00 s, again and again | -29 dB |
-| wheels | all the time, by itself | [9112886486](https://create.roblox.com/store/asset/9112886486) | Tire Constant 2 | ProSoundEffects | 0.00 to 32.00 s, again and again | -16 dB |
-| rattle | all the time, by itself | [9112889536](https://create.roblox.com/store/asset/9112889536) | Truck Rattles 1 | ProSoundEffects | 0.00 to 41.00 s, again and again | -24 dB |
-| windows | all the time, by itself | [9120766393](https://create.roblox.com/store/asset/9120766393) | Window Rattle 23 | ProSoundEffects | 5.20 to 11.20 s, again and again | -43 dB |
-| rainroof | all the time, by itself | [9118033647](https://create.roblox.com/store/asset/9118033647) | Rain On Vehicle Roof Interior 1 | ProSoundEffects | 2.00 to 24.00 s, again and again | -35 dB |
-| rainground | all the time, by itself | [9112877184](https://create.roblox.com/store/asset/9112877184) | Splatty Rain 2 | ProSoundEffects | 0.00 to 48.00 s, again and again | -40 dB |
-| wind | all the time, by itself | [9113203785](https://create.roblox.com/store/asset/9113203785) | Attic Wind Whistley Cold Hollow 1 | ProSoundEffects | 3.00 to 92.00 s, again and again | -40 dB |
-| sea | all the time, by itself | [9120571364](https://create.roblox.com/store/asset/9120571364) | Water Lap Deep Glugs 2 | ProSoundEffects | 2.00 to 56.00 s, again and again | -35 dB |
-| fields | all the time, by itself | [9116258071](https://create.roblox.com/store/asset/9116258071) | Leaves Rustle Wind Blowing Through Trees 1 | ProSoundEffects | 0.50 to 74.00 s, again and again | -51 dB |
-| crickets | all the time, by itself | [9112764558](https://create.roblox.com/store/asset/9112764558) | Crickets Night 2 | ProSoundEffects | 0.00 to 36.00 s, again and again | -50 dB |
-| gusts | all the time, by itself | [9114057104](https://create.roblox.com/store/asset/9114057104) | Desert Wind Whistley Light Gusts 1 | ProSoundEffects | 1.00 to 36.00 s, again and again | -50 dB |
-| hall | all the time, by itself | [9125446543](https://create.roblox.com/store/asset/9125446543) | Command Room Tone Deep Air Conditioning Hum | ProSoundEffects | 1.00 to 17.00 s, again and again | -28 dB |
-| wipers | all the time, by itself | [9112906343](https://create.roblox.com/store/asset/9112906343) | Windshield Wipers 1 | ProSoundEffects | 0.00 to 27.00 s, again and again | -29 dB |
-| radio | all the time, by itself | [9042685268](https://create.roblox.com/store/asset/9042685268) | Old Johanna - Piano Only | APMOfficial | 0.00 to 129.00 s, again and again | -14 dB |
-| bed | all the time, by itself | [9039580127](https://create.roblox.com/store/asset/9039580127) | Isle of the Oaks (c) | APMOfficial | 0.00 to 231.00 s, again and again | -26 dB |
+| Use | ID | Recording | Maker | Length (s) | Source interval (s) |
+|---|---|---|---|---:|---|
+| bus/airbrake | [9114659986](https://create.roblox.com/store/asset/9114659986) | Greyhound Bus Air Brakes Hiss 5 | ProSoundEffects | 4.092 | 2.013 to 2.930 |
+| bus/airbrake | [9114659843](https://create.roblox.com/store/asset/9114659843) | Greyhound Bus Air Brakes Hiss 1 | ProSoundEffects | 4.027 | 0.893 to 1.960 |
+| bus/airbrake | [9114660025](https://create.roblox.com/store/asset/9114660025) | Greyhound Bus Air Brakes Hiss 3 | ProSoundEffects | 4.442 | 0.860 to 1.810 |
+| bus/airbrake | [9114660025](https://create.roblox.com/store/asset/9114660025) | Greyhound Bus Air Brakes Hiss 3 | ProSoundEffects | 4.442 | 3.173 to 4.020 |
+| bus/baby | [9113230884](https://create.roblox.com/store/asset/9113230884) | Baby Babble Cu Breathes Coos Efforts 1 | ProSoundEffects | 14.227 | 0.273 to 0.900 |
+| bus/baby | [9113230884](https://create.roblox.com/store/asset/9113230884) | Baby Babble Cu Breathes Coos Efforts 1 | ProSoundEffects | 14.227 | 1.020 to 1.820 |
+| bus/baby | [9113230884](https://create.roblox.com/store/asset/9113230884) | Baby Babble Cu Breathes Coos Efforts 1 | ProSoundEffects | 14.227 | 6.760 to 7.220 |
+| bus/baby | [9113230884](https://create.roblox.com/store/asset/9113230884) | Baby Babble Cu Breathes Coos Efforts 1 | ProSoundEffects | 14.227 | 7.760 to 8.060 |
+| bus/bang | [9113135451](https://create.roblox.com/store/asset/9113135451) | Apartment Bumps 1 | ProSoundEffects | 10.272 | 2.720 to 3.620 |
+| bus/bang | [9113135451](https://create.roblox.com/store/asset/9113135451) | Apartment Bumps 1 | ProSoundEffects | 10.272 | 7.038 to 7.730 |
+| bus/bench | [9113805011](https://create.roblox.com/store/asset/9113805011) | Church Pews Creaking Seats Benches 3 | ProSoundEffects | 7.213 | 4.000 to 4.900 |
+| bus/bench | [9113805118](https://create.roblox.com/store/asset/9113805118) | Church Pews Creaking Seats Benches 8 | ProSoundEffects | 2.406 | 1.973 to 2.350 |
+| bus/bench | [9113805068](https://create.roblox.com/store/asset/9113805068) | Church Pews Creaking Seats Benches 7 | ProSoundEffects | 4.513 | 2.713 to 3.700 |
+| bus/blanket | [9113455017](https://create.roblox.com/store/asset/9113455017) | Blanket Handle 2 | ProSoundEffects | 2.411 | 0.480 to 1.330 |
+| bus/blanket | [9117373366](https://create.roblox.com/store/asset/9117373366) | Pillow Blanket 1 | ProSoundEffects | 1.867 | 0.598 to 0.960 |
+| bus/boom | [9120018172](https://create.roblox.com/store/asset/9120018172) | Thunder Distant Boom Thud Rapid Hits 20 | ProSoundEffects | 4.526 | 0.340 to 3.040 |
+| bus/bough | [9125407481](https://create.roblox.com/store/asset/9125407481) | Bow Stretches Wood Creaking Ripping Tearing  | ProSoundEffects | 1.142 | 0.210 to 0.960 |
+| bus/bough | [9125407169](https://create.roblox.com/store/asset/9125407169) | Bow Stretches Wood Creaking Ripping Tearing  | ProSoundEffects | 1.448 | 0.400 to 1.160 |
+| bus/bough | [9125405369](https://create.roblox.com/store/asset/9125405369) | Bow Stretches Wood Creaking Ripping Tearing  | ProSoundEffects | 1.498 | 0.220 to 1.240 |
+| bus/bough | [9125406760](https://create.roblox.com/store/asset/9125406760) | Bow Stretches Wood Creaking Ripping Tearing  | ProSoundEffects | 1.274 | 0.200 to 0.840 |
+| bus/bough | [9120261928](https://create.roblox.com/store/asset/9120261928) | Tree Creak 1 | ProSoundEffects | 19.787 | 2.310 to 2.520 |
+| bus/brakesqueak | [9114659986](https://create.roblox.com/store/asset/9114659986) | Greyhound Bus Air Brakes Hiss 5 | ProSoundEffects | 4.092 | 0.670 to 0.870 |
+| bus/brakesqueak | [9114660025](https://create.roblox.com/store/asset/9114660025) | Greyhound Bus Air Brakes Hiss 3 | ProSoundEffects | 4.442 | 0.280 to 0.460 |
+| bus/brakesqueak | [9114659834](https://create.roblox.com/store/asset/9114659834) | Greyhound Bus Air Brakes Hiss 2 | ProSoundEffects | 3.181 | 0.220 to 0.500 |
+| bus/breaker | [9119716802](https://create.roblox.com/store/asset/9119716802) | Switch Circuit Breaker Clicks 2 | ProSoundEffects | 1.115 | 0.298 to 0.620 |
+| bus/breath | [9113586280](https://create.roblox.com/store/asset/9113586280) | Breath Exhale 20 | ProSoundEffects | 2.229 | 0.020 to 0.340 |
+| bus/breath | [9113586144](https://create.roblox.com/store/asset/9113586144) | Breath Exhale 17 | ProSoundEffects | 3.264 | 0.083 to 0.600 |
+| bus/catch | [9125657723](https://create.roblox.com/store/asset/9125657723) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 3.642 | 0.933 to 2.960 |
+| bus/catch | [9125657802](https://create.roblox.com/store/asset/9125657802) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 3.232 | 1.563 to 3.020 |
+| bus/chain | [9113760225](https://create.roblox.com/store/asset/9113760225) | Chain Movement 3 | ProSoundEffects | 1.172 | 0.660 to 0.900 |
+| bus/chain | [9113760351](https://create.roblox.com/store/asset/9113760351) | Chain Movement 5 | ProSoundEffects | 1.657 | 0.020 to 0.370 |
+| bus/chain | [9113760343](https://create.roblox.com/store/asset/9113760343) | Chain Movement 6 | ProSoundEffects | 1.749 | 0.040 to 0.490 |
+| bus/chatter | [9125844517](https://create.roblox.com/store/asset/9125844517) | Robot Vocals Silly Chatter Synthy Rambling 3 | ProSoundEffects | 0.696 | 0.100 to 0.460 |
+| bus/chorus | [9113785968](https://create.roblox.com/store/asset/9113785968) | Childrens Voices 4 | ProSoundEffects | 6.304 | 0.913 to 2.830 |
+| bus/chorus | [9113786019](https://create.roblox.com/store/asset/9113786019) | Childrens Voices 5 | ProSoundEffects | 4.395 | 1.198 to 2.600 |
+| bus/clack | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 3.253 | 0.660 to 0.960 |
+| bus/clack | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 3.253 | 1.200 to 1.500 |
+| bus/clack | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 3.253 | 1.648 to 1.980 |
+| bus/clack | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 3.253 | 2.130 to 2.450 |
+| bus/cloth | [9113819586](https://create.roblox.com/store/asset/9113819586) | Cloth Flap 11 | ProSoundEffects | 0.537 | 0.030 to 0.300 |
+| bus/cloth | [9113820124](https://create.roblox.com/store/asset/9113820124) | Cloth Flap 20 | ProSoundEffects | 0.613 | 0.030 to 0.320 |
+| bus/cloth | [9113819689](https://create.roblox.com/store/asset/9113819689) | Cloth Flap 12 | ProSoundEffects | 0.594 | 0.040 to 0.320 |
+| bus/cloth | [9113819607](https://create.roblox.com/store/asset/9113819607) | Cloth Flap 9 | ProSoundEffects | 0.515 | 0.030 to 0.280 |
+| bus/coin | [9113849011](https://create.roblox.com/store/asset/9113849011) | Coins Drop Wood Table Hits Brass Gear 6 | ProSoundEffects | 1.390 | 0.000 to 0.400 |
+| bus/coin | [9113848943](https://create.roblox.com/store/asset/9113848943) | Coins Drop Wood Table Hits Brass Gear 4 | ProSoundEffects | 0.959 | 0.000 to 0.420 |
+| bus/coin | [9113848780](https://create.roblox.com/store/asset/9113848780) | Coins Drop Wood Table Hits Brass Gear 1 | ProSoundEffects | 0.887 | 0.000 to 0.380 |
+| bus/coin | [9113848878](https://create.roblox.com/store/asset/9113848878) | Coins Drop Wood Table Hits Brass Gear 2 | ProSoundEffects | 1.948 | 0.000 to 0.420 |
+| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 0.760 to 0.920 |
+| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 2.180 to 2.420 |
+| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 3.740 to 4.000 |
+| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 4.760 to 4.940 |
+| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 5.440 to 5.680 |
+| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 6.360 to 6.640 |
+| bus/cough | [9125657802](https://create.roblox.com/store/asset/9125657802) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 3.232 | 0.308 to 1.130 |
+| bus/crackwood | [9120258937](https://create.roblox.com/store/asset/9120258937) | Tree Branches Breaking Snapping Cracking 2 | ProSoundEffects | 3.701 | 0.923 to 1.120 |
+| bus/crackwood | [9120258937](https://create.roblox.com/store/asset/9120258937) | Tree Branches Breaking Snapping Cracking 2 | ProSoundEffects | 3.701 | 2.260 to 2.580 |
+| bus/crackwood | [9120259141](https://create.roblox.com/store/asset/9120259141) | Tree Branches Breaking Snapping Cracking 6 | ProSoundEffects | 3.339 | 1.060 to 1.560 |
+| bus/crank | [9113042942](https://create.roblox.com/store/asset/9113042942) | Adding Machine 6 | ProSoundEffects | 5.259 | 0.270 to 0.580 |
+| bus/crank | [9113042914](https://create.roblox.com/store/asset/9113042914) | Adding Machine 5 | ProSoundEffects | 2.933 | 0.530 to 0.800 |
+| bus/crayon | [9113781512](https://create.roblox.com/store/asset/9113781512) | Chalkboard 8 | ProSoundEffects | 3.103 | 0.000 to 0.160 |
+| bus/crayon | [9113781512](https://create.roblox.com/store/asset/9113781512) | Chalkboard 8 | ProSoundEffects | 3.103 | 0.320 to 0.470 |
+| bus/crayon | [9113781512](https://create.roblox.com/store/asset/9113781512) | Chalkboard 8 | ProSoundEffects | 3.103 | 1.080 to 1.220 |
+| bus/crayon | [9113781512](https://create.roblox.com/store/asset/9113781512) | Chalkboard 8 | ProSoundEffects | 3.103 | 1.880 to 2.040 |
+| bus/crayon | [9113781693](https://create.roblox.com/store/asset/9113781693) | Chalkboard 12 | ProSoundEffects | 2.015 | 0.000 to 0.180 |
+| bus/creak | [9114496277](https://create.roblox.com/store/asset/9114496277) | Floor Creaks Short Med Wood Creaks 24 | ProSoundEffects | 3.955 | 0.338 to 0.720 |
+| bus/creak | [9114496277](https://create.roblox.com/store/asset/9114496277) | Floor Creaks Short Med Wood Creaks 24 | ProSoundEffects | 3.955 | 1.300 to 1.650 |
+| bus/creak | [9114493757](https://create.roblox.com/store/asset/9114493757) | Floor Creaks Short Med Wood Creaks 2 | ProSoundEffects | 5.130 | 0.138 to 1.100 |
+| bus/creak | [9114493757](https://create.roblox.com/store/asset/9114493757) | Floor Creaks Short Med Wood Creaks 2 | ProSoundEffects | 5.130 | 2.298 to 2.550 |
+| bus/creak | [9114494715](https://create.roblox.com/store/asset/9114494715) | Floor Creaks Short Med Wood Creaks 1 | ProSoundEffects | 4.892 | 0.300 to 1.250 |
+| bus/creak | [9114494715](https://create.roblox.com/store/asset/9114494715) | Floor Creaks Short Med Wood Creaks 1 | ProSoundEffects | 4.892 | 1.853 to 2.100 |
+| bus/cup | [9119923655](https://create.roblox.com/store/asset/9119923655) | Tea Cup Impacts 9 | ProSoundEffects | 0.533 | 0.000 to 0.300 |
+| bus/cup | [9119938301](https://create.roblox.com/store/asset/9119938301) | Tea Cup Impacts 17 | ProSoundEffects | 0.811 | 0.000 to 0.220 |
+| bus/cup | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 3.392 | 0.500 to 0.780 |
+| bus/cup | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 3.392 | 0.710 to 1.070 |
+| bus/cup | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 3.392 | 1.700 to 1.940 |
+| bus/cup | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 3.392 | 1.930 to 2.210 |
+| bus/cups | [9114118481](https://create.roblox.com/store/asset/9114118481) | Dishes Shaking 4 | ProSoundEffects | 3.360 | 0.250 to 1.450 |
+| bus/cups | [9114118480](https://create.roblox.com/store/asset/9114118480) | Dishes Shaking 3 | ProSoundEffects | 4.160 | 0.623 to 1.650 |
+| bus/cups | [9114118300](https://create.roblox.com/store/asset/9114118300) | Dishes Shaking 6 | ProSoundEffects | 4.565 | 1.428 to 2.700 |
+| bus/cups | [9114118069](https://create.roblox.com/store/asset/9114118069) | Dishes Shaking 5 | ProSoundEffects | 2.933 | 0.423 to 1.680 |
+| bus/deskbell | [9114058586](https://create.roblox.com/store/asset/9114058586) | Desk Bell Counter Service 7 | ProSoundEffects | 4.772 | 0.193 to 2.330 |
+| bus/dirt | [9118687058](https://create.roblox.com/store/asset/9118687058) | Rocks Dirt Impacts In Ground 35 | ProSoundEffects | 0.286 | 0.000 to 0.200 |
+| bus/dirt | [9118688017](https://create.roblox.com/store/asset/9118688017) | Rocks Dirt Impacts In Ground 46 | ProSoundEffects | 0.522 | 0.000 to 0.200 |
+| bus/dirt | [9118686201](https://create.roblox.com/store/asset/9118686201) | Rocks Dirt Impacts In Ground 23 | ProSoundEffects | 0.459 | 0.020 to 0.200 |
+| bus/doorair | [9114661790](https://create.roblox.com/store/asset/9114661790) | Greyhound Bus Sliding Doors Open Close 3 | ProSoundEffects | 4.960 | 1.738 to 3.050 |
+| bus/doorbell | [9119642644](https://create.roblox.com/store/asset/9119642644) | Store Entry Bell 1 | ProSoundEffects | 5.195 | 0.000 to 2.800 |
+| bus/doorclunk | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 6.405 | 1.448 to 1.850 |
+| bus/doorclunk | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 7.308 | 1.620 to 2.020 |
+| bus/doorclunk | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 6.405 | 0.220 to 0.520 |
+| bus/doorclunk | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 7.308 | 0.320 to 0.620 |
+| bus/doorhiss | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 6.405 | 3.478 to 3.900 |
+| bus/doorhiss | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 7.308 | 4.620 to 5.120 |
+| bus/doorslam | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 6.405 | 5.153 to 6.000 |
+| bus/doorslam | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 7.308 | 6.473 to 7.220 |
+| bus/doorslam | [9114660515](https://create.roblox.com/store/asset/9114660515) | Greyhound Bus Door Open Close 1 | ProSoundEffects | 4.088 | 2.250 to 2.950 |
+| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 0.523 to 0.830 |
+| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 1.740 to 2.040 |
+| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 3.238 to 3.600 |
+| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 5.738 to 6.030 |
+| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 7.748 to 8.030 |
+| bus/drip | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.995 | 13.408 to 13.710 |
+| bus/enamel | [9114313981](https://create.roblox.com/store/asset/9114313981) | Enamel Hit 15 | ProSoundEffects | 0.351 | 0.000 to 0.300 |
+| bus/enamel | [9114313819](https://create.roblox.com/store/asset/9114313819) | Enamel Hit 12 | ProSoundEffects | 0.839 | 0.000 to 0.300 |
+| bus/enamel | [9114314116](https://create.roblox.com/store/asset/9114314116) | Enamel Hit 20 | ProSoundEffects | 0.580 | 0.000 to 0.300 |
+| bus/enamel | [9114313577](https://create.roblox.com/store/asset/9114313577) | Enamel Hit 6 | ProSoundEffects | 0.954 | 0.000 to 0.300 |
+| bus/enamel | [9114313121](https://create.roblox.com/store/asset/9114313121) | Enamel Hit 3 | ProSoundEffects | 0.889 | 0.000 to 0.300 |
+| bus/enamel | [9114313107](https://create.roblox.com/store/asset/9114313107) | Enamel Hit 1 | ProSoundEffects | 0.890 | 0.000 to 0.300 |
+| bus/fall | [9113480917](https://create.roblox.com/store/asset/9113480917) | Body Fall Thud 1 | ProSoundEffects | 0.375 | 0.108 to 0.373 |
+| bus/fall | [9113480915](https://create.roblox.com/store/asset/9113480915) | Body Fall Thud 2 | ProSoundEffects | 1.081 | 0.060 to 0.560 |
+| bus/foam | [9114437277](https://create.roblox.com/store/asset/9114437277) | Fire Extinguisher 2 | ProSoundEffects | 1.857 | 0.000 to 1.700 |
+| bus/foam | [9114437231](https://create.roblox.com/store/asset/9114437231) | Fire Extinguisher 1 | ProSoundEffects | 0.990 | 0.000 to 0.900 |
+| bus/foot | [9114523345](https://create.roblox.com/store/asset/9114523345) | Foot Stomp 3 | ProSoundEffects | 0.448 | 0.000 to 0.300 |
+| bus/foot | [9114523358](https://create.roblox.com/store/asset/9114523358) | Foot Stomp 4 | ProSoundEffects | 0.465 | 0.000 to 0.300 |
+| bus/foot | [9114523161](https://create.roblox.com/store/asset/9114523161) | Foot Stomp 1 | ProSoundEffects | 0.453 | 0.000 to 0.300 |
+| bus/foot | [9114523351](https://create.roblox.com/store/asset/9114523351) | Foot Stomp 2 | ProSoundEffects | 0.455 | 0.000 to 0.300 |
+| bus/foot | [9114523636](https://create.roblox.com/store/asset/9114523636) | Foot Stomp 5 | ProSoundEffects | 0.467 | 0.000 to 0.300 |
+| bus/gasp | [9114013031](https://create.roblox.com/store/asset/9114013031) | Crowd Reaction 1 | ProSoundEffects | 4.576 | 0.460 to 1.760 |
+| bus/giant | [9114080709](https://create.roblox.com/store/asset/9114080709) | Dinosaur Footsteps Boomy Thumps 16 | ProSoundEffects | 2.024 | 0.000 to 1.600 |
+| bus/giggle | [9113785260](https://create.roblox.com/store/asset/9113785260) | Child Laughs 2 | ProSoundEffects | 0.935 | 0.060 to 0.510 |
+| bus/giggle | [9113785343](https://create.roblox.com/store/asset/9113785343) | Child Laughs 3 | ProSoundEffects | 1.029 | 0.020 to 0.620 |
+| bus/giggle | [9113785147](https://create.roblox.com/store/asset/9113785147) | Child Laughs 1 | ProSoundEffects | 1.151 | 0.080 to 0.530 |
+| bus/glasstap | [9119919230](https://create.roblox.com/store/asset/9119919230) | Tap On Glass Window 10 | ProSoundEffects | 2.272 | 0.360 to 0.520 |
+| bus/glasstap | [9119919230](https://create.roblox.com/store/asset/9119919230) | Tap On Glass Window 10 | ProSoundEffects | 2.272 | 0.720 to 0.980 |
+| bus/glasstap | [9119919230](https://create.roblox.com/store/asset/9119919230) | Tap On Glass Window 10 | ProSoundEffects | 2.272 | 1.420 to 1.580 |
+| bus/growl | [9113907064](https://create.roblox.com/store/asset/9113907064) | Contrabass Clarinet Simulated Whale Sounds 3 | ProSoundEffects | 6.618 | 0.200 to 1.150 |
+| bus/halldoor | [9119208088](https://create.roblox.com/store/asset/9119208088) | Sliding Metal Door 1 | ProSoundEffects | 7.861 | 0.862 to 5.750 |
+| bus/handbell | [9113584318](https://create.roblox.com/store/asset/9113584318) | Brass Hand Bell 5 | ProSoundEffects | 11.264 | 0.000 to 2.600 |
+| bus/hat | [9114785340](https://create.roblox.com/store/asset/9114785340) | Hat Take Off 2 | ProSoundEffects | 1.870 | 0.353 to 0.520 |
+| bus/horn | [9114661361](https://create.roblox.com/store/asset/9114661361) | Greyhound Bus Horn Honks Short Long 2 | ProSoundEffects | 1.438 | 0.108 to 1.180 |
+| bus/horn | [9114661388](https://create.roblox.com/store/asset/9114661388) | Greyhound Bus Horn Honks Short Long 4 | ProSoundEffects | 1.835 | 0.040 to 1.190 |
+| bus/keys | [9116170262](https://create.roblox.com/store/asset/9116170262) | Keys Grab Set Down 3 | ProSoundEffects | 1.559 | 0.000 to 0.400 |
+| bus/keys | [9116174828](https://create.roblox.com/store/asset/9116174828) | Keys Grab Set Down 24 | ProSoundEffects | 0.938 | 0.000 to 0.500 |
+| bus/knob | [9118728147](https://create.roblox.com/store/asset/9118728147) | Rotary Switch 9 | ProSoundEffects | 1.082 | 0.000 to 0.160 |
+| bus/knock | [9120918417](https://create.roblox.com/store/asset/9120918417) | Wood Knock Knocking On Wooden Door Hits 3 | ProSoundEffects | 1.565 | 0.200 to 1.020 |
+| bus/knock | [9120918534](https://create.roblox.com/store/asset/9120918534) | Wood Knock Knocking On Wooden Door Hits 6 | ProSoundEffects | 1.499 | 0.000 to 0.900 |
+| bus/leather | [9116254990](https://create.roblox.com/store/asset/9116254990) | Leather Chair 8 | ProSoundEffects | 1.989 | 0.328 to 1.100 |
+| bus/leaves | [9116258239](https://create.roblox.com/store/asset/9116258239) | Leaves Slide 1 | ProSoundEffects | 21.077 | 2.100 to 2.400 |
+| bus/leaves | [9116258239](https://create.roblox.com/store/asset/9116258239) | Leaves Slide 1 | ProSoundEffects | 21.077 | 5.100 to 5.400 |
+| bus/leaves | [9116258239](https://create.roblox.com/store/asset/9116258239) | Leaves Slide 1 | ProSoundEffects | 21.077 | 8.300 to 8.600 |
+| bus/lever | [9119727134](https://create.roblox.com/store/asset/9119727134) | Switch Impact On Flip Up Large Metal 2 | ProSoundEffects | 0.443 | 0.038 to 0.360 |
+| bus/lid | [9125782643](https://create.roblox.com/store/asset/9125782643) | Pot Clank Put Down Metal Lid On Pot Handle 1 | ProSoundEffects | 1.046 | 0.000 to 0.300 |
+| bus/match | [9120930142](https://create.roblox.com/store/asset/9120930142) | Wood Matches 2 | ProSoundEffects | 9.521 | 4.620 to 6.220 |
+| bus/match | [9120930155](https://create.roblox.com/store/asset/9120930155) | Wood Matches 1 | ProSoundEffects | 8.614 | 3.320 to 4.920 |
+| bus/match | [9120930393](https://create.roblox.com/store/asset/9120930393) | Wood Matches 5 | ProSoundEffects | 10.273 | 6.240 to 7.840 |
+| bus/mop | [9120645853](https://create.roblox.com/store/asset/9120645853) | Wet Mop Back Forth Movement On Floor 5 | ProSoundEffects | 2.272 | 1.403 to 1.720 |
+| bus/mop | [9120645864](https://create.roblox.com/store/asset/9120645864) | Wet Mop Back Forth Movement On Floor 6 | ProSoundEffects | 2.325 | 1.443 to 1.760 |
+| bus/nozzle | [9114557224](https://create.roblox.com/store/asset/9114557224) | Gas Pump Nozzle 1 | ProSoundEffects | 1.823 | 0.060 to 0.460 |
+| bus/nozzle | [9114557235](https://create.roblox.com/store/asset/9114557235) | Gas Pump Nozzle 2 | ProSoundEffects | 2.112 | 0.953 to 1.340 |
+| bus/nozzle | [9117966484](https://create.roblox.com/store/asset/9117966484) | Pumping Gas Taking Handle Distant Traffic 1 | ProSoundEffects | 4.011 | 0.980 to 1.400 |
+| bus/pane | [9114594406](https://create.roblox.com/store/asset/9114594406) | Glass Bump 4 | ProSoundEffects | 3.915 | 0.600 to 1.450 |
+| bus/paper | [9125722074](https://create.roblox.com/store/asset/9125722074) | Paper Movement Cu Handling Grabs Flips Wavin | ProSoundEffects | 1.401 | 0.400 to 0.820 |
+| bus/paper | [9118106802](https://create.roblox.com/store/asset/9118106802) | Record Sleeve Pulled Out Back In 9 | ProSoundEffects | 0.898 | 0.130 to 0.290 |
+| bus/paper | [9116471880](https://create.roblox.com/store/asset/9116471880) | Map Movement 1 | ProSoundEffects | 7.733 | 2.550 to 2.950 |
+| bus/paper | [9116471880](https://create.roblox.com/store/asset/9116471880) | Map Movement 1 | ProSoundEffects | 7.733 | 3.900 to 4.250 |
+| bus/paper | [9116471880](https://create.roblox.com/store/asset/9116471880) | Map Movement 1 | ProSoundEffects | 7.733 | 5.450 to 5.850 |
+| bus/paperfeed | [9113042431](https://create.roblox.com/store/asset/9113042431) | Adding Machine 1 | ProSoundEffects | 1.145 | 0.000 to 1.050 |
+| bus/paperfeed | [9113042467](https://create.roblox.com/store/asset/9113042467) | Adding Machine 2 | ProSoundEffects | 1.377 | 0.000 to 1.100 |
+| bus/pat | [9119313203](https://create.roblox.com/store/asset/9119313203) | Snowballs Hit Leather Coat Back 5 | ProSoundEffects | 0.882 | 0.180 to 0.340 |
+| bus/pat | [9119312904](https://create.roblox.com/store/asset/9119312904) | Snowballs Hit Leather Coat Back 3 | ProSoundEffects | 1.174 | 0.320 to 0.460 |
+| bus/pat | [9120271740](https://create.roblox.com/store/asset/9120271740) | Truck Seat Impacts 2 | ProSoundEffects | 0.632 | 0.000 to 0.170 |
+| bus/pat | [9120271740](https://create.roblox.com/store/asset/9120271740) | Truck Seat Impacts 2 | ProSoundEffects | 0.632 | 0.280 to 0.410 |
+| bus/plank | [9120910993](https://create.roblox.com/store/asset/9120910993) | Wood Impacts 1X2 Planks Hitting Floor 12 | ProSoundEffects | 0.518 | 0.000 to 0.300 |
+| bus/plank | [9120910010](https://create.roblox.com/store/asset/9120910010) | Wood Impacts 1X2 Planks Hitting Floor 3 | ProSoundEffects | 0.518 | 0.000 to 0.300 |
+| bus/plank | [9120910658](https://create.roblox.com/store/asset/9120910658) | Wood Impacts 1X2 Planks Hitting Floor 7 | ProSoundEffects | 0.525 | 0.000 to 0.300 |
+| bus/plank | [9120911163](https://create.roblox.com/store/asset/9120911163) | Wood Impacts 1X2 Planks Hitting Floor 15 | ProSoundEffects | 0.535 | 0.000 to 0.300 |
+| bus/pop | [9117848644](https://create.roblox.com/store/asset/9117848644) | Pops Mouth Popping Multiple Versions 7 | ProSoundEffects | 0.808 | 0.120 to 0.280 |
+| bus/pop | [9117847793](https://create.roblox.com/store/asset/9117847793) | Pops Mouth Popping Multiple Versions 1 | ProSoundEffects | 0.807 | 0.140 to 0.280 |
+| bus/pop | [9113856861](https://create.roblox.com/store/asset/9113856861) | Comic Expulsions Small Pops Tube Blows Wet 6 | ProSoundEffects | 1.057 | 0.000 to 0.200 |
+| bus/pour | [9117866003](https://create.roblox.com/store/asset/9117866003) | Pour Tea From Pot Into Cup Liquid 5 | ProSoundEffects | 3.851 | 1.453 to 2.700 |
+| bus/pour | [9117865590](https://create.roblox.com/store/asset/9117865590) | Pour Tea From Pot Into Cup Liquid 3 | ProSoundEffects | 5.333 | 0.900 to 2.500 |
+| bus/puddle | [9117942768](https://create.roblox.com/store/asset/9117942768) | Puddle Impact Small Footsteps 1 | ProSoundEffects | 1.243 | 0.000 to 0.220 |
+| bus/puddle | [9117944976](https://create.roblox.com/store/asset/9117944976) | Puddle Splash 2 | ProSoundEffects | 2.320 | 0.000 to 0.220 |
+| bus/pullchain | [9116216027](https://create.roblox.com/store/asset/9116216027) | Lamp Switch Pull Chain Slow Fast Pulls 15 | ProSoundEffects | 0.686 | 0.130 to 0.610 |
+| bus/pullchain | [9116215782](https://create.roblox.com/store/asset/9116215782) | Lamp Switch Pull Chain Slow Fast Pulls 12 | ProSoundEffects | 0.953 | 0.120 to 0.620 |
+| bus/pullchain | [9116215322](https://create.roblox.com/store/asset/9116215322) | Lamp Switch Pull Chain Slow Fast Pulls 7 | ProSoundEffects | 1.146 | 0.338 to 1.030 |
+| bus/pumpbell | [9114556826](https://create.roblox.com/store/asset/9114556826) | Gas Pump Bell Cu Metallic Dinging Muted 1 | ProSoundEffects | 1.821 | 0.220 to 1.120 |
+| bus/ratchet | [9118047756](https://create.roblox.com/store/asset/9118047756) | Ratchet Wrench Gear Winding 2 | ProSoundEffects | 4.722 | 0.060 to 0.660 |
+| bus/ratchet | [9118047756](https://create.roblox.com/store/asset/9118047756) | Ratchet Wrench Gear Winding 2 | ProSoundEffects | 4.722 | 1.200 to 1.800 |
+| bus/ratchet | [9118046636](https://create.roblox.com/store/asset/9118046636) | Ratchet Wrench Gear Winding 5 | ProSoundEffects | 0.631 | 0.000 to 0.380 |
+| bus/register | [9113042942](https://create.roblox.com/store/asset/9113042942) | Adding Machine 6 | ProSoundEffects | 5.259 | 0.520 to 2.320 |
+| bus/register | [9113042914](https://create.roblox.com/store/asset/9113042914) | Adding Machine 5 | ProSoundEffects | 2.933 | 0.660 to 2.320 |
+| bus/relay | [9119717286](https://create.roblox.com/store/asset/9119717286) | Switch Circuit Breaker Clicks 9 | ProSoundEffects | 0.731 | 0.000 to 0.250 |
+| bus/relay | [9119717089](https://create.roblox.com/store/asset/9119717089) | Switch Circuit Breaker Clicks 7 | ProSoundEffects | 0.806 | 0.130 to 0.410 |
+| bus/relay | [9119716840](https://create.roblox.com/store/asset/9119716840) | Switch Circuit Breaker Clicks 4 | ProSoundEffects | 1.299 | 0.240 to 0.520 |
+| bus/rings | [9114018076](https://create.roblox.com/store/asset/9114018076) | Curtain Rings 5 | ProSoundEffects | 1.795 | 0.000 to 0.660 |
+| bus/rings | [9114018137](https://create.roblox.com/store/asset/9114018137) | Curtain Rings 6 | ProSoundEffects | 2.107 | 0.000 to 0.920 |
+| bus/rope | [9118722583](https://create.roblox.com/store/asset/9118722583) | Rope Zuzz Moving Through Pulley System 1 | ProSoundEffects | 8.577 | 3.380 to 4.380 |
+| bus/rope | [9118722583](https://create.roblox.com/store/asset/9118722583) | Rope Zuzz Moving Through Pulley System 1 | ProSoundEffects | 8.577 | 6.700 to 7.700 |
+| bus/rubber | [9118743840](https://create.roblox.com/store/asset/9118743840) | Rubber Stretch 1 | ProSoundEffects | 11.179 | 2.340 to 3.340 |
+| bus/rubber | [9118743840](https://create.roblox.com/store/asset/9118743840) | Rubber Stretch 1 | ProSoundEffects | 11.179 | 7.000 to 7.900 |
+| bus/rubber | [9118743840](https://create.roblox.com/store/asset/9118743840) | Rubber Stretch 1 | ProSoundEffects | 11.179 | 9.300 to 10.020 |
+| bus/saw | [9114770027](https://create.roblox.com/store/asset/9114770027) | Handsaw Cuts Wood Cu Back Forth Cutting 1 | ProSoundEffects | 8.604 | 1.580 to 2.160 |
+| bus/saw | [9114770027](https://create.roblox.com/store/asset/9114770027) | Handsaw Cuts Wood Cu Back Forth Cutting 1 | ProSoundEffects | 8.604 | 2.780 to 3.380 |
+| bus/saw | [9114770027](https://create.roblox.com/store/asset/9114770027) | Handsaw Cuts Wood Cu Back Forth Cutting 1 | ProSoundEffects | 8.604 | 4.260 to 4.840 |
+| bus/saw | [9114770027](https://create.roblox.com/store/asset/9114770027) | Handsaw Cuts Wood Cu Back Forth Cutting 1 | ProSoundEffects | 8.604 | 5.760 to 6.380 |
+| bus/scissors | [9118827069](https://create.roblox.com/store/asset/9118827069) | Scissors Snap 2 | ProSoundEffects | 0.978 | 0.460 to 0.560 |
+| bus/screw | [9118854335](https://create.roblox.com/store/asset/9118854335) | Screw Cap Twisting Bottle Cap 1 | ProSoundEffects | 3.003 | 0.420 to 0.760 |
+| bus/screw | [9118854335](https://create.roblox.com/store/asset/9118854335) | Screw Cap Twisting Bottle Cap 1 | ProSoundEffects | 3.003 | 2.388 to 2.800 |
+| bus/sheetwind | [9120771434](https://create.roblox.com/store/asset/9120771434) | Wing Flaps 23 | ProSoundEffects | 2.368 | 0.123 to 1.350 |
+| bus/sigh | [9114554782](https://create.roblox.com/store/asset/9114554782) | Gasp Deep Inhale And Exhale 2 | ProSoundEffects | 2.293 | 0.463 to 1.780 |
+| bus/sip | [9119956310](https://create.roblox.com/store/asset/9119956310) | Tea Sip 4 | ProSoundEffects | 1.502 | 0.508 to 0.940 |
+| bus/sip | [9119956311](https://create.roblox.com/store/asset/9119956311) | Tea Sip 3 | ProSoundEffects | 2.400 | 0.893 to 1.700 |
+| bus/siren | [9125718896](https://create.roblox.com/store/asset/9125718896) | Old Siren Pitch Slowly Ascending Descending  | ProSoundEffects | 39.048 | 0.358 to 9.100 |
+| bus/slosh | [9119481268](https://create.roblox.com/store/asset/9119481268) | Splashes Small Wet Sloshes Drips 13 | ProSoundEffects | 0.938 | 0.000 to 0.700 |
+| bus/slosh | [9117947974](https://create.roblox.com/store/asset/9117947974) | Puddle Stomps Small Water Splashes 18 | ProSoundEffects | 0.361 | 0.020 to 0.359 |
+| bus/sneeze | [9119304618](https://create.roblox.com/store/asset/9119304618) | Sneezing Comical 3 | ProSoundEffects | 2.069 | 0.060 to 1.010 |
+| bus/sneeze | [9119304769](https://create.roblox.com/store/asset/9119304769) | Sneezing Comical 6 | ProSoundEffects | 2.283 | 0.260 to 0.860 |
+| bus/snore | [9113862735](https://create.roblox.com/store/asset/9113862735) | Comic Snoring Male Vocals Steady Pace 5 | ProSoundEffects | 8.306 | 3.468 to 5.380 |
+| bus/splash | [9117944976](https://create.roblox.com/store/asset/9117944976) | Puddle Splash 2 | ProSoundEffects | 2.320 | 0.000 to 0.600 |
+| bus/splashbig | [9117942473](https://create.roblox.com/store/asset/9117942473) | Puddle Impact Big Puddle Splash Footsteps 20 | ProSoundEffects | 2.371 | 0.000 to 0.900 |
+| bus/splashbig | [9117940443](https://create.roblox.com/store/asset/9117940443) | Puddle Impact Big Puddle Splash Footsteps 4 | ProSoundEffects | 2.321 | 0.000 to 1.100 |
+| bus/splashbig | [9117947034](https://create.roblox.com/store/asset/9117947034) | Puddle Stomps Small Water Splashes 9 | ProSoundEffects | 1.237 | 0.100 to 1.000 |
+| bus/splashbig | [9117948597](https://create.roblox.com/store/asset/9117948597) | Puddle Stomps Small Water Splashes 25 | ProSoundEffects | 1.792 | 0.080 to 1.030 |
+| bus/spoon | [9119945608](https://create.roblox.com/store/asset/9119945608) | Tea Cup Spoon 6 | ProSoundEffects | 3.829 | 0.280 to 0.830 |
+| bus/spoon | [9119945608](https://create.roblox.com/store/asset/9119945608) | Tea Cup Spoon 6 | ProSoundEffects | 3.829 | 2.583 to 3.450 |
+| bus/squish | [9113536416](https://create.roblox.com/store/asset/9113536416) | Body Wiggle 1 | ProSoundEffects | 14.293 | 0.800 to 1.600 |
+| bus/squish | [9113536416](https://create.roblox.com/store/asset/9113536416) | Body Wiggle 1 | ProSoundEffects | 14.293 | 1.808 to 2.560 |
+| bus/squish | [9113536416](https://create.roblox.com/store/asset/9113536416) | Body Wiggle 1 | ProSoundEffects | 14.293 | 3.260 to 3.740 |
+| bus/squish | [9113536416](https://create.roblox.com/store/asset/9113536416) | Body Wiggle 1 | ProSoundEffects | 14.293 | 7.780 to 8.180 |
+| bus/stampdown | [9114773735](https://create.roblox.com/store/asset/9114773735) | Hands Table 1 | ProSoundEffects | 1.112 | 0.000 to 0.350 |
+| bus/stampdown | [9120798134](https://create.roblox.com/store/asset/9120798134) | Wood Bench Hits 2 | ProSoundEffects | 0.598 | 0.000 to 0.350 |
+| bus/static | [9118027586](https://create.roblox.com/store/asset/9118027586) | Radio Static 9 | ProSoundEffects | 0.687 | 0.180 to 0.520 |
+| bus/steam | [9119628055](https://create.roblox.com/store/asset/9119628055) | Steam Whistle 1 | ProSoundEffects | 4.245 | 0.320 to 2.920 |
+| bus/stitch | [9126029570](https://create.roblox.com/store/asset/9126029570) | Switch Small Push Button Sewing Machine Clic | ProSoundEffects | 1.749 | 0.060 to 0.200 |
+| bus/stitch | [9126029710](https://create.roblox.com/store/asset/9126029710) | Switch Small Push Button Sewing Machine Clic | ProSoundEffects | 2.469 | 0.968 to 1.060 |
+| bus/stitch | [9126029710](https://create.roblox.com/store/asset/9126029710) | Switch Small Push Button Sewing Machine Clic | ProSoundEffects | 2.469 | 1.218 to 1.300 |
+| bus/swing | [9118709226](https://create.roblox.com/store/asset/9118709226) | Rope 1 | ProSoundEffects | 1.867 | 0.040 to 1.000 |
+| bus/tear | [9125724621](https://create.roblox.com/store/asset/9125724621) | Paper Tear Fast Harsh Rip Rustling Movement  | ProSoundEffects | 1.031 | 0.050 to 0.600 |
+| bus/tear | [9125724895](https://create.roblox.com/store/asset/9125724895) | Paper Tear Fast Harsh Rip Rustling Movement  | ProSoundEffects | 2.379 | 0.163 to 0.920 |
+| bus/thud | [9114773735](https://create.roblox.com/store/asset/9114773735) | Hands Table 1 | ProSoundEffects | 1.112 | 0.000 to 0.350 |
+| bus/thud | [9120798134](https://create.roblox.com/store/asset/9120798134) | Wood Bench Hits 2 | ProSoundEffects | 0.598 | 0.000 to 0.350 |
+| bus/thunder | [9120016037](https://create.roblox.com/store/asset/9120016037) | Thunder Cracks Big Rumbling Blasts Booming 1 | ProSoundEffects | 8.783 | 0.440 to 3.840 |
+| bus/thunder | [9120016241](https://create.roblox.com/store/asset/9120016241) | Thunder Cracks Big Rumbling Blasts Booming 4 | ProSoundEffects | 11.766 | 0.400 to 3.400 |
+| bus/ticks | [9113958302](https://create.roblox.com/store/asset/9113958302) | Crab Feet Comic 1 | ProSoundEffects | 1.456 | 0.600 to 1.100 |
+| bus/whoosh | [9126229255](https://create.roblox.com/store/asset/9126229255) | Whoosh By Fast Airy Swooshing Whipping Thuds | ProSoundEffects | 1.019 | 0.093 to 0.490 |
+| bus/whoosh | [9120972321](https://create.roblox.com/store/asset/9120972321) | Wood Whoosh Slicing Air Quick Swings 4 | ProSoundEffects | 0.561 | 0.063 to 0.300 |
+| bus/windowboom | [9120761249](https://create.roblox.com/store/asset/9120761249) | Window Rattle 11 | ProSoundEffects | 2.624 | 0.183 to 1.350 |
+| bus/windowshake | [9120766393](https://create.roblox.com/store/asset/9120766393) | Window Rattle 23 | ProSoundEffects | 11.605 | 0.560 to 1.060 |
+| bus/windowshake | [9120762268](https://create.roblox.com/store/asset/9120762268) | Window Rattle 14 | ProSoundEffects | 2.304 | 0.423 to 0.780 |
+| bus/windowshake | [9120762268](https://create.roblox.com/store/asset/9120762268) | Window Rattle 14 | ProSoundEffects | 2.304 | 0.988 to 1.750 |
+| bus/windup | [9117044099](https://create.roblox.com/store/asset/9117044099) | Music Box Winding Up 4 | ProSoundEffects | 1.557 | 0.320 to 0.940 |
+| bus/windup | [9117044349](https://create.roblox.com/store/asset/9117044349) | Music Box Winding Up 5 | ProSoundEffects | 1.216 | 0.050 to 1.000 |
+| bus/wiper | [9112906343](https://create.roblox.com/store/asset/9112906343) | Windshield Wipers 1 | ProSoundEffects | 27.009 | 5.000 to 6.000 |
+| bus/zip | [9121003784](https://create.roblox.com/store/asset/9121003784) | Zipper Fly On Jeans Various Speeds 7 | ProSoundEffects | 1.116 | 0.108 to 0.360 |
+| bus/zip | [9113259885](https://create.roblox.com/store/asset/9113259885) | Bag Zipper 7 | ProSoundEffects | 1.611 | 0.058 to 0.450 |
+| bed/crickets | [9112764558](https://create.roblox.com/store/asset/9112764558) | Crickets Night 2 | ProSoundEffects | 36.011 | 0.500 to 35.981 |
+| bed/exhaust | [9112919458](https://create.roblox.com/store/asset/9112919458) | 1934 Rolls- Royce 1 | ProSoundEffects | 46.016 | 2.000 to 44.000 |
+| bed/fields | [9116258071](https://create.roblox.com/store/asset/9116258071) | Leaves Rustle Wind Blowing Through Trees 1 | ProSoundEffects | 75.773 | 0.500 to 74.000 |
+| bed/fire | [9112780462](https://create.roblox.com/store/asset/9112780462) | Fireplace Constant Burning Flame 4 | ProSoundEffects | 42.752 | 1.000 to 42.000 |
+| bed/gusts | [9114057104](https://create.roblox.com/store/asset/9114057104) | Desert Wind Whistley Light Gusts 1 | ProSoundEffects | 37.383 | 1.000 to 36.000 |
+| bed/hall | [9125446543](https://create.roblox.com/store/asset/9125446543) | Command Room Tone Deep Air Conditioning Hum  | ProSoundEffects | 18.016 | 1.000 to 17.000 |
+| bed/howl | [9113286969](https://create.roblox.com/store/asset/9113286969) | Barstow Wind Light Blustery Low Howl 2 | ProSoundEffects | 37.020 | 5.000 to 34.000 |
+| bed/hull | [9119646118](https://create.roblox.com/store/asset/9119646118) | Stream Babble 1 | ProSoundEffects | 27.019 | 1.000 to 26.000 |
+| bed/motor | [9112919271](https://create.roblox.com/store/asset/9112919271) | 1934 Rolls- Royce 1 | ProSoundEffects | 46.016 | 2.000 to 44.000 |
+| bed/rainground | [9112877184](https://create.roblox.com/store/asset/9112877184) | Splatty Rain 2 | ProSoundEffects | 48.122 | 0.500 to 48.000 |
+| bed/rainroof | [9118033647](https://create.roblox.com/store/asset/9118033647) | Rain On Vehicle Roof Interior 1 | ProSoundEffects | 67.321 | 2.000 to 24.000 |
+| bed/rattle | [9112889536](https://create.roblox.com/store/asset/9112889536) | Truck Rattles 1 | ProSoundEffects | 41.010 | 0.500 to 40.980 |
+| bed/river | [9119646667](https://create.roblox.com/store/asset/9119646667) | Stream Flow 1 | ProSoundEffects | 46.016 | 1.000 to 45.000 |
+| bed/storm | [9126099976](https://create.roblox.com/store/asset/9126099976) | Thunder Constant Huge Hissing Strikes Cracki | ProSoundEffects | 46.388 | 1.000 to 41.000 |
+| bed/walla | [9112811182](https://create.roblox.com/store/asset/9112811182) | Kids Walla 2 | ProSoundEffects | 53.125 | 1.000 to 45.000 |
+| bed/wheels | [9112886486](https://create.roblox.com/store/asset/9112886486) | Tire Constant 2 | ProSoundEffects | 32.059 | 0.500 to 32.000 |
+| bed/wind | [9113203785](https://create.roblox.com/store/asset/9113203785) | Attic Wind Whistley Cold Hollow 1 | ProSoundEffects | 94.162 | 3.000 to 92.000 |
+| bed/windows | [9120766393](https://create.roblox.com/store/asset/9120766393) | Window Rattle 23 | ProSoundEffects | 11.605 | 5.200 to 11.200 |
+| folk/breath | [9113585730](https://create.roblox.com/store/asset/9113585730) | Breath Exhale 11 | ProSoundEffects | 2.144 | 0.080 to 0.480 |
+| folk/breath | [9113586280](https://create.roblox.com/store/asset/9113586280) | Breath Exhale 20 | ProSoundEffects | 2.229 | 0.020 to 0.340 |
+| folk/breath | [9113586144](https://create.roblox.com/store/asset/9113586144) | Breath Exhale 17 | ProSoundEffects | 3.264 | 0.040 to 0.600 |
+| folk/bulb | [9116266633](https://create.roblox.com/store/asset/9116266633) | Light Bulb Buzz 3 | ProSoundEffects | 3.083 | 0.200 to 2.400 |
+| folk/cloth | [9113820125](https://create.roblox.com/store/asset/9113820125) | Cloth Flap 19 | ProSoundEffects | 0.646 | 0.030 to 0.210 |
+| folk/cloth | [9125714280](https://create.roblox.com/store/asset/9125714280) | Ninja Robe Swish Cloth Flaps Various Version | ProSoundEffects | 1.493 | 0.100 to 0.460 |
+| folk/cloth | [9119032988](https://create.roblox.com/store/asset/9119032988) | Shake Fabric 1 | ProSoundEffects | 3.573 | 0.640 to 1.220 |
+| folk/cough | [9113948416](https://create.roblox.com/store/asset/9113948416) | Cough Dry 3 | ProSoundEffects | 1.109 | 0.130 to 0.590 |
+| folk/cough | [9113948283](https://create.roblox.com/store/asset/9113948283) | Cough Dry 1 | ProSoundEffects | 1.952 | 0.110 to 0.510 |
+| folk/cough | [9113948417](https://create.roblox.com/store/asset/9113948417) | Cough Human Male Reflex 1 | ProSoundEffects | 1.405 | 0.000 to 0.300 |
+| folk/cough | [9116449574](https://create.roblox.com/store/asset/9116449574) | Male Coughing Light Intermittent 9 | ProSoundEffects | 0.943 | 0.000 to 0.300 |
+| folk/floor | [9114493393](https://create.roblox.com/store/asset/9114493393) | Floor Creaks 2 | ProSoundEffects | 1.707 | 0.000 to 0.440 |
+| folk/floor | [9114493571](https://create.roblox.com/store/asset/9114493571) | Floor Creaks 5 | ProSoundEffects | 3.189 | 1.180 to 1.480 |
+| folk/glass | [9114596112](https://create.roblox.com/store/asset/9114596112) | Glass Clinks 11 | ProSoundEffects | 0.466 | 0.120 to 0.320 |
+| folk/glass | [9119927635](https://create.roblox.com/store/asset/9119927635) | Tea Cup Impacts 2 | ProSoundEffects | 0.534 | 0.000 to 0.200 |
+| folk/glass | [9114596533](https://create.roblox.com/store/asset/9114596533) | Glass Clinks 19 | ProSoundEffects | 1.456 | 0.940 to 1.140 |
+| folk/joint | [9113930906](https://create.roblox.com/store/asset/9113930906) | Cordless Phone Pick Up Set Down On Wood 14 | ProSoundEffects | 1.002 | 0.420 to 0.760 |
+| folk/joint | [9114810557](https://create.roblox.com/store/asset/9114810557) | Hobby Horse 1 | ProSoundEffects | 1.476 | 0.270 to 0.710 |
+| folk/joint | [9117613062](https://create.roblox.com/store/asset/9117613062) | Plastic Ratchet Robot Arm Element 12 | ProSoundEffects | 1.429 | 0.230 to 0.630 |
+| folk/mouse | [9117006438](https://create.roblox.com/store/asset/9117006438) | Mouse Vocal 3 | ProSoundEffects | 0.517 | 0.000 to 0.120 |
+| folk/mouse | [9117012092](https://create.roblox.com/store/asset/9117012092) | Mouse Vocal 3 | ProSoundEffects | 0.675 | 0.030 to 0.310 |
+| folk/mouse | [9117012092](https://create.roblox.com/store/asset/9117012092) | Mouse Vocal 3 | ProSoundEffects | 0.675 | 0.400 to 0.500 |
+| folk/mouse | [9117009309](https://create.roblox.com/store/asset/9117009309) | Mouse Vocal 33 | ProSoundEffects | 0.559 | 0.000 to 0.100 |
+| folk/mouse | [9117007098](https://create.roblox.com/store/asset/9117007098) | Mouse Vocal 9 | ProSoundEffects | 0.788 | 0.000 to 0.100 |
+| folk/mouse | [9117008870](https://create.roblox.com/store/asset/9117008870) | Mouse Vocal 28 | ProSoundEffects | 1.248 | 0.000 to 0.460 |
+| folk/paper | [9126143504](https://create.roblox.com/store/asset/9126143504) | Typing Paper Flutter Single Sheet Passing By | ProSoundEffects | 0.960 | 0.220 to 0.560 |
+| folk/paper | [9126143514](https://create.roblox.com/store/asset/9126143514) | Typing Paper Flutter Single Sheet Passing By | ProSoundEffects | 1.344 | 0.520 to 0.700 |
+| folk/paper | [9126143266](https://create.roblox.com/store/asset/9126143266) | Typing Paper Flutter Single Sheet Passing By | ProSoundEffects | 1.088 | 0.240 to 0.620 |
+| folk/paper | [9120300243](https://create.roblox.com/store/asset/9120300243) | Typing Paper Flutter Short Fast Movements 2 | ProSoundEffects | 3.296 | 0.420 to 1.080 |
+| folk/pig | [9114684818](https://create.roblox.com/store/asset/9114684818) | Guinea Pig 5 | ProSoundEffects | 2.976 | 0.360 to 0.780 |
+| folk/pig | [9114684818](https://create.roblox.com/store/asset/9114684818) | Guinea Pig 5 | ProSoundEffects | 2.976 | 1.020 to 1.500 |
+| folk/pig | [9114684783](https://create.roblox.com/store/asset/9114684783) | Guinea Pig 4 | ProSoundEffects | 3.349 | 0.160 to 0.700 |
+| folk/pig | [9114684783](https://create.roblox.com/store/asset/9114684783) | Guinea Pig 4 | ProSoundEffects | 3.349 | 0.900 to 1.460 |
+| folk/pig | [9114684783](https://create.roblox.com/store/asset/9114684783) | Guinea Pig 4 | ProSoundEffects | 3.349 | 2.580 to 2.940 |
+| folk/rub | [9113824230](https://create.roblox.com/store/asset/9113824230) | Cloth Movement 24 | ProSoundEffects | 0.939 | 0.220 to 0.720 |
+| folk/rub | [9119032988](https://create.roblox.com/store/asset/9119032988) | Shake Fabric 1 | ProSoundEffects | 3.573 | 0.640 to 1.220 |
+| folk/say | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 0.760 to 0.920 |
+| folk/say | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 1.200 to 1.360 |
+| folk/say | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 2.180 to 2.420 |
+| folk/say | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 3.740 to 4.000 |
+| folk/say | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 4.360 to 4.520 |
+| folk/say | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 4.760 to 4.940 |
+| folk/say | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 5.440 to 5.700 |
+| folk/say | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 6.360 to 6.660 |
+| folk/say | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 6.880 to 7.020 |
+| folk/sip | [9119956292](https://create.roblox.com/store/asset/9119956292) | Tea Sip 2 | ProSoundEffects | 1.446 | 0.100 to 0.900 |
+| folk/sip | [9119956310](https://create.roblox.com/store/asset/9119956310) | Tea Sip 4 | ProSoundEffects | 1.502 | 0.280 to 0.940 |
+| folk/sip | [9119956311](https://create.roblox.com/store/asset/9119956311) | Tea Sip 3 | ProSoundEffects | 2.400 | 0.800 to 1.700 |
+| folk/snow | [9125965076](https://create.roblox.com/store/asset/9125965076) | Snow Impact Big Hits Semi- Deep Stomping Jum | ProSoundEffects | 1.172 | 0.500 to 0.680 |
+| folk/snow | [9125965499](https://create.roblox.com/store/asset/9125965499) | Snow Impact Big Hits Semi- Deep Stomping Jum | ProSoundEffects | 1.476 | 0.880 to 1.260 |
+| folk/snow | [9125965499](https://create.roblox.com/store/asset/9125965499) | Snow Impact Big Hits Semi- Deep Stomping Jum | ProSoundEffects | 1.476 | 0.160 to 0.460 |
+| folk/squeak | [9116208296](https://create.roblox.com/store/asset/9116208296) | Lamp Squeak Metal Movement Constant 2 | ProSoundEffects | 5.731 | 0.320 to 0.520 |
+| folk/squeak | [9116208296](https://create.roblox.com/store/asset/9116208296) | Lamp Squeak Metal Movement Constant 2 | ProSoundEffects | 5.731 | 5.080 to 5.280 |
+| folk/squeak | [9116208296](https://create.roblox.com/store/asset/9116208296) | Lamp Squeak Metal Movement Constant 2 | ProSoundEffects | 5.731 | 1.020 to 1.420 |
+| folk/stretch | [9125407239](https://create.roblox.com/store/asset/9125407239) | Bow Stretches Wood Creaking Ripping Tearing  | ProSoundEffects | 1.117 | 0.100 to 0.900 |
+| folk/stretch | [9125407481](https://create.roblox.com/store/asset/9125407481) | Bow Stretches Wood Creaking Ripping Tearing  | ProSoundEffects | 1.142 | 0.080 to 0.980 |
+| folk/stretch | [9125405163](https://create.roblox.com/store/asset/9125405163) | Bow Stretches Wood Creaking Ripping Tearing  | ProSoundEffects | 0.751 | 0.060 to 0.660 |
+| folk/stretch | [9125406749](https://create.roblox.com/store/asset/9125406749) | Bow Stretches Wood Creaking Ripping Tearing  | ProSoundEffects | 0.793 | 0.080 to 0.580 |
+| folk/switch | [9116214073](https://create.roblox.com/store/asset/9116214073) | Lamp Switch Luxo Lamp Twist Clicks 8 | ProSoundEffects | 1.214 | 0.240 to 0.360 |
+| folk/switch | [9116214302](https://create.roblox.com/store/asset/9116214302) | Lamp Switch Luxo Lamp Twist Clicks 11 | ProSoundEffects | 0.733 | 0.180 to 0.320 |
+| folk/ticks | [9113958302](https://create.roblox.com/store/asset/9113958302) | Crab Feet Comic 1 | ProSoundEffects | 1.456 | 0.100 to 0.550 |
+| folk/ticks | [9113958302](https://create.roblox.com/store/asset/9113958302) | Crab Feet Comic 1 | ProSoundEffects | 1.456 | 0.600 to 1.100 |
+| folk/wing | [9113979716](https://create.roblox.com/store/asset/9113979716) | Creature Mix Big Flying Insects 12 | ProSoundEffects | 0.870 | 0.020 to 0.580 |

@@ -1,0 +1,154 @@
+--!strict
+-- Run the actual recipes with a tiny substitute for their Instance paths, as in lab/sound_dump.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local catalog = require("../src/client/Sounds/Catalog")
+local library = require("../src/client/Sounds/Library")
+local noise = require("../src/client/Ui/Noise")
+
+local function read(file, parent, resolve)
+	return luau.load(fs.readFile("src/client/" .. file .. ".luau"), {
+		debugName = file,
+		environment = {
+			script = { Parent = parent },
+			require = resolve,
+			Vector3 = { new = vector.create },
+		},
+	})()
+end
+
+return function(t)
+	t.test("every sound call has a listening desk entry, documented recordings and a playable recipe", function()
+		local parent = { Parent = {}, Places = "Places" }
+		local places = read("Sounds/Places", parent, function()
+			return {}
+		end)
+		local recipes = read("Sounds/Recipes", parent, function(name)
+			return if name == "Places" then places else {}
+		end)
+		local folk, takes
+		read("Folk/Sounds", { Kit = {} }, function()
+			return {
+				setup = function(a, b)
+					takes, folk = a, b
+				end,
+			}
+		end)
+		local doc = fs.readFile("docs/sounds.md")
+		local rows, checked = {}, {}
+		for name, group, cuts, state in
+			string.gmatch(doc, "\n| `([%w_/]+)` | (%w+) | [^|]+ | [^|]+ | ([^|]+) | (%w+) |")
+		do
+			t.ok(not rows[name], "duplicate " .. name)
+			rows[name] = { group, cuts, state }
+		end
+		local function verify(name, group, recipe, bank)
+			local row = rows[name]
+			t.ok(row, "missing row for " .. name)
+			t.eq(row[1], group, name)
+			t.ok(not checked[name], "listed twice: " .. name)
+			checked[name] = true
+			if bank then
+				t.ok(recipe and #recipe.layers > 0, "no layers for " .. name)
+				local cuts = {}
+				for _, layer in recipe.layers do
+					table.insert(cuts, layer.s)
+					t.ok(bank[layer.s] and #bank[layer.s] > 0, name .. " needs " .. layer.s)
+					for _, cut in bank[layer.s] do
+						t.ok(
+							cut[3] > 0 and cut[4] > 0 and string.find(doc, "[" .. cut[1] .. "]", 1, true),
+							name .. " missing take " .. cut[1]
+						)
+					end
+				end
+				t.eq(row[2], table.concat(cuts, ", "), name)
+				t.eq(row[3], if #cuts > 1 then "layered" else "single", name)
+			else
+				local bed = library.LOOPS[name]
+				t.ok(bed and bed[4] > 0 and bed[3] - bed[2] > bed[4] * 2 and bed[5] > 0, name)
+				t.eq(row[3], "loop", name)
+			end
+		end
+		for group, list in catalog.events do
+			for name in string.gmatch(list, "[%w_]+") do
+				local to = if noise[name] then noise[name][1] else name
+				verify(name, group, recipes[to], library.CUTS)
+			end
+		end
+		for group, list in catalog.beds do
+			for name in string.gmatch(list, "[%w_]+") do
+				verify(name, group)
+			end
+		end
+		for name, recipe in folk do
+			verify("folk/" .. name, "Voices", recipe, takes)
+		end
+		local function need(name)
+			t.ok(checked[name], "missing from catalog: " .. name)
+		end
+		for name in rows do
+			need(name)
+		end
+		for name in library.LOOPS do
+			need(name)
+		end
+		for name, route in noise do
+			need(name)
+			need(route[1])
+		end
+		-- Include conditional branches, button defaults, the Low road relay and scene calls.
+		local function visit(dir)
+			for _, file in fs.readDir(dir) do
+				local path = dir .. "/" .. file
+				if fs.isDir(path) then
+					if file ~= "Sounds" and file ~= "Folk" and file ~= "Plain" then
+						visit(path)
+					end
+				elseif file ~= "Demo.luau" and string.match(file, "%.luau$") then
+					for line in string.gmatch(fs.readFile(path), "[^\n]+") do
+						local head = string.match(line, "%.sound%(([^,]+)") or string.match(line, 'sound = ("[%w_]+")')
+						if string.find(path, "/Moments/", 1, true) then
+							head = head
+								or string.match(line, "^%s*hear%(([^,]+)")
+								or string.match(line, "^%s*say%(([^,]+)")
+						elseif string.find(path, "/Road/Low/", 1, true) then
+							head = head
+								or string.match(line, "^%s*heard%(([^,]+)")
+								or string.match(line, "once%([%d%-]+, (.+)")
+						end
+						if head and not string.match(line, "^%s*%-%-") then
+							for name in string.gmatch(head, '"([%w_]+)"') do
+								if name ~= "dry" and not string.match(name, "_$") then
+									need(name)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		visit("src/client")
+		local items =
+			string.match(fs.readFile("src/shared/TripTypes.luau"), "export type Item =(.-)export type ThingKind")
+		for item in string.gmatch(items, '"(%w+)"') do
+			need("take_" .. item)
+		end
+		for prefix, suffixes in
+			{
+				break_ = "tyre boil lamps door",
+				mischief_ = "fight bags window honk spill",
+				brave_ = "kid box calm song mug",
+				say_ = "rad mrg dng k a fam slp brk boss acc aft mch frz",
+				step_ = "wood tin wet stone grass dirt",
+			}
+		do
+			for value in string.gmatch(suffixes, "%w+") do
+				need(prefix .. value)
+			end
+		end
+		local trouble = string.match(fs.readFile("docs/decisions-trouble.md"), "## Names of sounds(.-)## Found")
+		for name in string.gmatch(trouble, "`([%w_]+)`") do
+			need(name)
+		end
+	end)
+end
