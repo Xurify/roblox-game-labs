@@ -54,8 +54,8 @@ function Clouds.wall(seed: number, rest: (() -> ())?): B
 		v3(0, 312, -84),
 		v3(0, 336, -52),
 		v3(0, 338, 10),
-	}, 10)
-	local COLS, WIDE = 74, 340
+	}, 9)
+	local COLS, WIDE = 64, 340
 	-- below hangs the rain, a light curtain; above it the belly, which is the darkest; the top still has the sun
 	local rain, belly, crest = c(104, 114, 150), c(50, 52, 92), c(112, 100, 146)
 	local low, middle, top = c(122, 132, 164), c(146, 150, 188), c(255, 230, 208)
@@ -103,9 +103,9 @@ function Clouds.wall(seed: number, rest: (() -> ())?): B
 	end
 	-- heaps on the crest and out of the belly, so that the outline is round everywhere
 	local rng = Random.new(seed)
-	for i = 1, 13 do
-		local x = ((i - 0.5) / 13 - 0.5) * WIDE * 0.96
-		local size = rng:NextNumber(17, 33)
+	for i = 1, 11 do
+		local x = ((i - 0.5) / 11 - 0.5) * WIDE * 0.96 + rng:NextNumber(-9, 9)
+		local size = 16 + 26 * rng:NextNumber() ^ 1.4
 		heap(
 			b,
 			v3(x, 326 + rng:NextNumber(-14, 22), -58 + rng:NextNumber(-26, 14) + 84 * math.abs(x / WIDE * 2) ^ 4),
@@ -115,8 +115,8 @@ function Clouds.wall(seed: number, rest: (() -> ())?): B
 			seed + i
 		)
 	end
-	for i = 1, 9 do
-		local x = ((i - 0.5) / 9 - 0.5) * WIDE * 0.8 + rng:NextNumber(-14, 14)
+	for i = 1, 6 do
+		local x = ((i - 0.5) / 6 - 0.5) * WIDE * 0.8 + rng:NextNumber(-14, 14)
 		local t = rng:NextNumber(0.42, 0.86)
 		local p = back[math.floor(t * (#back - 1)) + 1]
 		heap(b, v3(x, p.Y, p.Z - rng:NextNumber(34, 52)), rng:NextNumber(20, 34), dark(t), light(t + 0.12), seed - i)
@@ -169,16 +169,17 @@ function Clouds.lid(): B
 		end
 	end
 	local rng = Random.new(4)
-	for i = 0, 26 do
-		local u = i / 13 - 1
+	for i = 0, 25 do
+		local u = i / 12.5 - 1 + rng:NextNumber(-0.04, 0.04)
 		local x = u * W * 0.42
 		local z = 46 * noise(x * 0.011, 7.7) + 30 * noise(x * 0.03, 2.2) + 130 * u * u
+		local size = 18 + 44 * rng:NextNumber() ^ 2
 		heap(
 			b,
-			v3(x, 196 - 26 * u * u + rng:NextNumber(-9, 9), z + 12),
-			rng:NextNumber(24, 44),
+			v3(x, 206 - size * 0.4 - 26 * u * u, z + size * 0.7 + rng:NextNumber(-22, 14)),
+			size,
 			c(40, 46, 66),
-			c(150, 162, 156),
+			c(120, 134, 140),
 			i
 		)
 	end
