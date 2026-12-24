@@ -178,6 +178,8 @@ BusPlan.CARD_SPOTS = { v3(18, -1.5, -19.5), v3(19, -1.5, -16), v3(18, -1.5, -12.
 BusPlan.LINE_FROM = v3(24, -1.5, -16) -- the others stand behind, 2.4 studs apart along +X
 BusPlan.LINE_GAP = 2.4
 BusPlan.FRONT_DOOR = CFrame.lookAt(v3(28, -1.5, -16), v3(0, -1.5, -16)) -- a home: the front wall is at x = 28, the family stands here
+BusPlan.FILLER = v3(9.1, 1.6, 7.25) -- the petrol cap, outside on the right, below the windows
+BusPlan.PETROL = v3(16, -1.5, 7.25) -- the foot of the pump at a petrol station
 BusPlan.CREW_OUT = { v3(15, -1.5, -10), v3(15, -1.5, -22), v3(19, -1.5, -8), v3(19, -1.5, -24) } -- where a simulated crew waits outside
 
 -- trouble on the road: everything is in this box in front of the bus, in the light of its lamps
