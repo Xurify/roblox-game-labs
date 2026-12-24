@@ -420,7 +420,9 @@ function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 				end, 10, CORAL)
 				for i, p in b.p do
 					if b.c[i] == CORAL then
-						b.c[i] = vary(CORAL:Lerp(c(222, 164, 62), 0.5 + 0.5 * sin(p.Y * 5 + p.Z * 4)), 1)
+						-- pale stripes that run around the winding
+						local a = math.atan2(p.Y - 1.9, p.Z + 0.5)
+						b.c[i] = if math.floor(a * 3.2 + 20) % 2 == 0 then CORAL else CREAM
 					end
 				end
 				b:box(v3(0.5, 1, 0.5), 0.08, cf(0, 4, -0.8), c(168, 100, 82))
@@ -460,7 +462,7 @@ function Spot.live(l: Live.Live)
 			local t = self.t * 0.012 + 0.3
 			local a = 9.1 + (math.abs((t % 2) - 1)) * 1.9
 			local way = if t % 2 < 1 then -1 else 1
-			local p, q, o = cloth(a % N, 0.7), cloth((a + way * 0.06) % N, 0.7), cloth(a % N, 0.76)
+			local p, q, o = cloth(a % N, 0.5), cloth((a + way * 0.06) % N, 0.5), cloth(a % N, 0.56)
 			local out = (q - p):Cross(o - p)
 			if out.Y < 0 then
 				out = -out
