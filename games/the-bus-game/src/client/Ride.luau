@@ -2428,7 +2428,9 @@ local function offers(): { [string]: any }
 		add("box", BusPlan.LOST_BOX.Position + v3(0, 3, 0), "box", { range = 9, near = 0.3 })
 		return list
 	end
-	if not state.driver or (state.driver ~= me.UserId and state.relieve == state.driver) then
+	-- nobody drives out of the gate before there is a road behind it
+	local free = not state.driver or (state.driver ~= me.UserId and state.relieve == state.driver)
+	if free and (phase ~= "workshop" or D.road.scene ~= nil) then
 		add("wheel", BusPlan.DRIVER.Position + v3(0, 1.2, -1.4), "drive", {
 			range = 7,
 			act = function()

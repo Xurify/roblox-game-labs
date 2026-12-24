@@ -283,7 +283,6 @@ while (not Ride.begun or assembling) and os.clock() - since < 20 do
 end
 mark("first state")
 reach(1)
-hurry(false)
 -- the title, then you stand in the bus
 UserInputService.MouseIconEnabled = true
 local function play()
@@ -309,9 +308,19 @@ if Glass then
 end
 title()
 mark("title")
-for _, f in later do
-	task.spawn(f)
-end
+-- The first landscape comes before all of that. When it had to share, people drove out of the gate into a black nothing
+task.spawn(function()
+	local from = os.clock()
+	while not (road :: any).scene and os.clock() - from < 30 do
+		task.wait()
+	end
+	hurry(false)
+	me:SetAttribute("Outside", os.clock() - from)
+	print(string.format("outside is there %.1f s after the title", os.clock() - from))
+	for _, f in later do
+		task.spawn(f)
+	end
+end)
 if RunService:IsStudio() then
 	local spent = (require :: any)(script.Parent.Kit.Mesh).spent
 	print(
