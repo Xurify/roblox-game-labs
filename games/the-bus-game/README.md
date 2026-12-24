@@ -1,33 +1,39 @@
 # The Bus Game
 
-**Drive the school bus with your friends. Get every animal kid home before the storm, and catch the aliens with fake bus cards.**
+**Drive the school bus with your friends. Get every animal kid home before the storm, and catch the fakes with fake bus cards.**
 
 <img src="docs/pictures/play/1-title.jpg" width="100%" alt="The title: the bus on a village road in the evening, with its lights on.">
 
 <p>
-<img src="docs/pictures/play/2-cards.jpg" width="32.6%" alt="Three kids hold up their bus cards. Let them on, or stop a fake card.">
-<img src="docs/pictures/play/3-eye.jpg" width="32.6%" alt="At the wheel in the evening. A green eye in the mirror shows where an alien sits.">
+<img src="docs/pictures/play/2-cards.jpg" width="32.6%" alt="A kid waits at the stop with a bus card. Allow it on, or stop a fake.">
+<img src="docs/pictures/play/3-eye.jpg" width="32.6%" alt="At the wheel in the evening. A green eye in the mirror shows where a fake sits.">
 <img src="docs/pictures/play/4-tree.jpg" width="32.6%" alt="A tree lies on the road, and somebody has to get out and saw it.">
 </p>
 <p>
-<img src="docs/pictures/play/5-storm.jpg" width="49.4%" alt="A narrow street in the cold blue mist of the storm.">
-<img src="docs/pictures/play/6-home.jpg" width="49.4%" alt="A sleeping kid is carried to its parents at the door.">
+<img src="docs/pictures/play/9-wake.jpg" width="32.6%" alt="A kid fell asleep before its stop. Wake it up.">
+<img src="docs/pictures/play/7-hand.jpg" width="32.6%" alt="You walk the kid by the hand to its parents at the front door.">
+<img src="docs/pictures/play/8-siblings.jpg" width="32.6%" alt="Two hedgehog siblings get off together at their house.">
+</p>
+<p>
+<img src="docs/pictures/play/10-inside.jpg" width="32.6%" alt="Inside the bus: benches with seatbelts, lamps and the long red rug.">
+<img src="docs/pictures/play/5-storm.jpg" width="32.6%" alt="A narrow street in the cold blue mist of the storm.">
+<img src="docs/pictures/play/12-review.jpg" width="32.6%" alt="The Shift Review back at the workshop: the kids you got home, coins and a drawing.">
 </p>
 
 Every picture comes from a real trip.
 
 1 to 4 players. Playing alone is the same game with the same rules.
 
-> **Status, 24 December 2026.** The dry town, trips 1 to 5, can be played from start to finish, alone or with friends. Nobody has judged the sounds by ear yet, and no two people have played it together: so far only our test players have. The boat is only begun, and the submarine and the sky are plans.
+> **Status, 24 December 2026.** Trips 1 to 10 can be played from start to finish, alone or with friends: the dry town, then the flooded town by boat. The submarine (trips 11 to 15), the sky (16 to 20) and twists for every trip after that are being built.
 
 ## How it plays
 
 1. **Pick up the kids.** They wait with their bus cards until you let them on. If a card is fake, stop them.
 2. **Drive.** Kids get cold, thirsty, scared, or start a fight. Somebody has to look after them: cocoa from the kettle, a blanket from the pile, a seat beside them.
-3. **Catch the aliens.** They copy a kid that is already on board, or turn into the fire extinguisher. Whoever sits at the wheel sees a green eye in the mirror, but only for a moment. Grab it and put it in the Lost and Found box.
+3. **Catch the fakes.** They copy a kid that is already on board, or turn into the fire extinguisher. Whoever sits at the wheel sees a green eye in the mirror, but only for a moment. Take its hand and put it in the Lost and Found box.
 4. **Get out** when a tree lies on the road, a tyre is flat or the tank is empty.
 5. **Race the storm.** In a wave you brake and wave the last kids in from the roadside. A kid that freezes needs the heater. If you are too late, the block of ice goes out of the door before Marge sees it.
-6. **Bring them home happy.** A kid asleep at its stop is carried to its parents. These are private school kids: what bothered them they tell at the door, and the parents call the school. Make up for it first, with care or with one of the five candies in the jar. After five calls you are out of a job.
+6. **Bring them home happy.** A kid asleep at its stop has to be woken and walked by the hand to its parents. Several houses each trip, and brothers and sisters get off together. These are private school kids: what bothered them they tell at the door, and the parents call the school. Make up for it first, with care or with one of the five candies in the jar. After five calls you are out of a job.
 7. **Read the shift report** at Lou's, take a break, and buy a part for the bus.
 
 Fear takes your courage. When it is gone you curl up on the floor, and a friend has to pull you up. Alone you can get up by yourself, once a trip.
@@ -39,7 +45,7 @@ It never ends. Every trip is a little harder than the one before.
 | | |
 |---|---|
 | Kids | hares, snow foxes, hedgehogs and ducklings, each with parents of the same kind |
-| Grown-ups | Marge on the radio, Lou in the workshop, Arthur Cole the boss, and Nikita, an alien with terrible disguises who only wants to be a bus driver |
+| Grown-ups | Marge on the radio, Lou in the workshop, Arthur Cole the boss, and Nikita, a fake with terrible disguises who only wants to be a bus driver |
 | Dangers | the hitchhiker, somebody tapping at the window, a kitchen fire, a kid in a costume who steals from the bus |
 | Parts to buy | 13, from a bell for 20 coins to a wide door for 360 |
 
@@ -49,7 +55,7 @@ It never ends. Every trip is a little harder than the one before.
 |---|---|
 | 6 to 10 | the bus is a boat |
 | 11 to 15 | the bus is a submarine, and the kids are half fish |
-| 16 and on | houses in the air, and the aliens' own school bus |
+| 16 and on | houses in the air, and the fakes' own broken school bus |
 
 ## Open it
 
