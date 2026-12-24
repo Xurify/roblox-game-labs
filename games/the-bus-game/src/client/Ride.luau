@@ -354,7 +354,7 @@ local function armsOf(user: number): () -> CFrame
 			local look = cam.LookVector
 			-- stays level when you look up or down, or it would swing through the picture
 			local flat = CFrame.lookAlong(cam.Position, v3(look.X, math.clamp(look.Y, -0.45, 0.25), look.Z))
-			return flat * cf(0.55, -3.25, -2.35) * CFrame.Angles(-0.28, math.pi - 0.35, 0.3)
+			return flat * cf(0.55, -2.75, -2.35) * CFrame.Angles(-0.28, math.pi - 0.35, 0.3)
 		end
 		local p = crew[user] and crew[user].player
 		local c = p and p.Character
