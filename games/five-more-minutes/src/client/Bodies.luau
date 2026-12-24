@@ -124,6 +124,17 @@ function Bodies.prepare()
 			b:blob(V(0.09, 0.09, 0.07), 1, CFrame.new(0, 0.24 - i * 0.28, -0.605), pearl)
 		end
 	end, 70, 0.4)
+	-- the pair from beside the bed, closed behind: from the back an open one is only a bare heel
+	Make.shape("yourslipper", "felt", function(b)
+		local V2, C = Vector2.new, CFrame.new
+		local red, cream = Color3.fromRGB(226, 84, 62), Color3.fromRGB(255, 240, 214)
+		b:blob(V(1.16, 0.24, 1.72), 2, C(0, 0.08, 0.2), cream)
+		b:blob(V(1.08, 0.84, 1.62), 2, C(0, 0.3, 0.2), red, function(d)
+			return if d.Y < -0.2 then 0.7 else 1
+		end)
+		b:lathe({ V2(0.46, 0.4), V2(0.6, 0.5), V2(0.64, 0.66), V2(0.58, 0.8), V2(0.44, 0.8) }, 18, C(0, 0, -0.1), cream)
+		b:blob(V(0.36, 0.36, 0.36), 1, C(0, 0.72, 0.72), cream)
+	end, 70, 0.5)
 	Make.shape("nightskirt", "flannel", function(b)
 		local rings, dyes = {}, {}
 		for i = 0, 10 do
@@ -230,14 +241,13 @@ local function shirt(c: Model, slot: number)
 			sew(c, side .. "UpperArm", "nightsleeve", arm.Size, colour)
 		end
 	end
-	-- the slippers from beside the bed (Room makes the shape)
 	local shoes: { BasePart } = {}
 	for _, side in { "Left", "Right" } do
 		local foot = c:FindFirstChild(side .. "Foot") :: BasePart?
 		if foot then
 			local k = foot.Size.X * 0.98
 			local at = CFrame.new(0, -foot.Size.Y * 0.5, -0.16 * k) * CFrame.Angles(0, math.pi, 0)
-			local shoe = sew(c, side .. "Foot", "slipper", Vector3.one * k, Color3.new(1, 1, 1), at)
+			local shoe = sew(c, side .. "Foot", "yourslipper", Vector3.one * k, Color3.new(1, 1, 1), at)
 			if shoe then
 				foot.Transparency = 1
 				table.insert(shoes, shoe.Part1 :: BasePart)
