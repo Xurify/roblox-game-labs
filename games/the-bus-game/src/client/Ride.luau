@@ -2649,7 +2649,8 @@ local function offers(): { [string]: any }
 		local fig = figures[id]
 		if item == "cocoa" then
 			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "cocoa_give", { hold = false, rim = fig.f.model, near = 0.12 })
-		elseif not item then
+		elseif item ~= "kid" and item ~= "alien" then
+			-- also with a blanket or a mop in one paw: nobody should have to guess that the paws must be empty
 			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "sit_comfort", { hold = true, rim = fig.f.model, near = 0.12 })
 		end
 	end
