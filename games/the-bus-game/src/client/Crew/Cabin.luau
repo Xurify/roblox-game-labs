@@ -8,6 +8,7 @@ local Hands = require(client.Hands)
 local Cabin = {}
 local ride: any = nil
 local since = 0
+local looked = false
 local steer, lean, speed, shook = 0, 0, 0, 0
 Cabin.thud = 0
 local jolt = 0
@@ -119,8 +120,13 @@ function Cabin.step(kit: any, camera: Camera, dt: number)
 	if known then
 		coats(kit, known, camera, dt)
 	end
+	-- nobody pays for a picture nobody sees; whoever looks up finds everybody in it at once
+	local glass = bus.mirror
+	local sees = glass ~= nil and (camera.CFrame.Position - glass.glass.Position).Magnitude < 17 and glass:seen(camera)
+	local fresh = sees and not looked
+	looked = sees
 	since += dt
-	if since < 0.12 then
+	if since < 0.12 and not fresh then
 		return
 	end
 	since = 0
@@ -138,8 +144,7 @@ function Cabin.step(kit: any, camera: Camera, dt: number)
 	local w = ride.now()
 	known = w
 	inside:burn(if w.danger and w.danger.id == "fire" and w.danger.step ~= "sign" then 1 else 0)
-	-- nobody pays for a picture nobody sees
-	if (camera.CFrame.Position - mirror.glass.Position).Magnitude > 17 or not mirror:seen(camera) then
+	if not sees then
 		return
 	end
 	local list = {}
