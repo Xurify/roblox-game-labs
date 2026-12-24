@@ -1,7 +1,7 @@
 --!strict
 --[[ Shows the bus from outside, its bolted-on things, and the whole ride over the river, there and back.
   bash scripts/demo.sh Water 170
-workspace attribute WaterDemo = "bus", "river" or "deep" (trips 11 to 15): only that part ]]
+workspace attribute WaterDemo = "bus", "river", "deep" (trips 11 to 15) or "houses" (every house under water): only that part ]]
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan) :: any
 local RunService = game:GetService("RunService")
 local Demo = {}
@@ -62,7 +62,7 @@ function Demo.play(kit: any)
 		end)
 	end
 
-	if only ~= "river" and only ~= "deep" then
+	if only ~= "river" and only ~= "deep" and only ~= "houses" then
 		water:flood(0.75)
 		go("HILL", 500)
 		shot("a1-front", v3(17, 4, -41), v3(2.5, 5, -14))
@@ -92,7 +92,7 @@ function Demo.play(kit: any)
 		shot("b1-hill-left", v3(-30, 5, -30), v3(0, 5, 0))
 		shot("b2-low", v3(-12, -0.6, -36), v3(0, 5, -14))
 	end
-	if only ~= "bus" and only ~= "deep" then
+	if only ~= "bus" and only ~= "deep" and only ~= "houses" then
 		local eye, ahead = v3(-5.2, 6.4, -17.4), v3(-4.6, 5.4, -40)
 		go("RIVER", 210)
 		speed = 0
@@ -210,6 +210,40 @@ function Demo.play(kit: any)
 		shot("d15-air-in", v3(18, 5, -14), v3(30, 6, -40))
 		shot("d16-air-out", v3(46, 12, 40), v3(8, 5, -8))
 		water:stand(nil)
+	end
+	if only == "houses" then
+		local Places = (require :: any)(client.Places)
+		local plan = {
+			trip = 13,
+			legs = {
+				{
+					land = "HILL",
+					seconds = long / BusPlan.DRIVE,
+					water = "dive",
+					stop = { kind = "home", level = "dive" },
+				},
+			},
+		}
+		bus:submarine()
+		water:plan(plan, 1)
+		go("HILL", long)
+		road:deep()
+		road:setSink(BusPlan.SINK.dive, 0)
+		water:set("dive", 0)
+		bus:mode("dive", 1)
+		task.wait(4)
+		for _, home in { "fam_01", "fam_02", "fam_06", "fam_07", "fam_09", "fam_13", "fam_14", "fam_15" } do
+			local stop =
+				{ kind = "home", place = "plc_06", seconds = 12, waiting = {}, off = {}, home = home, level = "dive" }
+			local place = Places.new(kit, stop, nil)
+			place.model.Parent = kit.parent
+			local S = BusPlan.STOP
+			road:arrive({ x0 = S.x0, x1 = S.x1, z0 = S.z0, z1 = S.z1, here = true })
+			task.wait(1)
+			shot(home .. "-door", v3(13, 4.4, -16), v3(36, 6, -16))
+			shot(home .. "-out", v3(-16, 14, -52), v3(28, 7, -12))
+			place.model:Destroy()
+		end
 	end
 	local function parts(root: Instance): number
 		local n = 0
