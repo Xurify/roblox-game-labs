@@ -514,13 +514,14 @@ type Shown = {
 	yaw: number,
 	face: number,
 	family: number,
-	tag: BillboardGui,
+	tag: BillboardGui?,
 	alpha: number,
 	when: number,
 }
 local NEW = { music = "New in the hall: a music box", jack = "New in the nursery: a jack-in-the-box" }
 local people: Folder? = nil
 local all: { Shown } = {}
+local tags: { BillboardGui } = {}
 local stage: Stage.Stage? = nil
 local big: Frame.Frame? = nil
 local pour: Drift.Drift? = nil
@@ -532,6 +533,10 @@ local function clean()
 		people = nil
 	end
 	all = {}
+	for _, g in tags do
+		g:Destroy()
+	end
+	table.clear(tags)
 	if stage then
 		stage:destroy()
 		stage = nil
@@ -567,32 +572,30 @@ local function gather(data: any)
 				end
 			end
 		end
-		-- names of people who stand close together go on top of each other
-		local pile = 0
-		for _, q in all do
-			if math.abs(q.at.X - place.X) < 8 and math.abs(q.at.Y - place.Y) < 5 then
-				pile += 1
-			end
-		end
-		local tag = Instance.new("BillboardGui")
-		tag.Size = UDim2.fromScale(8.2, 2.5)
-		tag.StudsOffsetWorldSpace = V(0, 7.2 + pile * 1.9, 0)
-		tag.AlwaysOnTop = true
-		tag.LightInfluence = 0
-		tag.Adornee = person.rig.groups.body.parts[1].part
-		tag.Enabled = false
-		tag.Parent = folder
-		local chip = Ui.picture(tag, "chip", { Size = UDim2.fromScale(1, 1) })
-		local name = Ui.text(chip, if p.id == data.you then "You" else p.name, 24, {
-			AutomaticSize = Enum.AutomaticSize.None,
-			Size = UDim2.fromScale(0.72, 0.42),
-			Position = UDim2.fromScale(0.5, 0.47),
-			TextScaled = true,
-			TextColor3 = Ui.side(p.family),
-			FontFace = Ui.Small,
-		})
-		if p.bot then
-			name.TextTransparency = 0.12
+		-- only people have a name here, not the relatives the game plays. Nothing says more than who lifts a hand
+		local tag: BillboardGui? = nil
+		if not p.bot or p.id == data.you then
+			local fit = Ui.scale(gui)
+			local g = Instance.new("BillboardGui")
+			g.Name = "Name"
+			g.Size = UDim2.fromOffset(190 * fit, 85 * fit)
+			g.StudsOffsetWorldSpace = V(0, 4.6, 0)
+			g.AlwaysOnTop = true
+			g.LightInfluence = 0
+			g.Adornee = person.rig.groups.body.parts[1].part
+			g.Enabled = false
+			g.Parent = gui.Parent
+			local chip = Ui.picture(g, "chip", { Size = UDim2.fromScale(1, 1) })
+			Ui.text(chip, if p.id == data.you then "You" else p.name, 24, {
+				AutomaticSize = Enum.AutomaticSize.None,
+				Size = UDim2.fromScale(0.74, 0.5),
+				Position = UDim2.fromScale(0.5, 0.48),
+				TextScaled = true,
+				TextColor3 = Ui.side(p.family),
+				FontFace = Ui.Font,
+			})
+			tag = g
+			table.insert(tags, g)
 		end
 		if p.family ~= mine or p.id == data.you then
 			person:fade(0)
@@ -730,7 +733,7 @@ function Moments.over(data: any, again: () -> ())
 		end
 		local after = data.after
 		local function hue(n: number, family: number): string
-			return string.format('<font size="62" color="#%s"><b>%d</b></font>', Ui.side(family):ToHex(), n)
+			return string.format('<font size="50" color="#%s"><b>%d</b></font>', Ui.side(family):ToHex(), n)
 		end
 		local more: string = hue(us, mine) .. "  :  " .. hue(them, 3 - mine)
 		if after.unlocked then
@@ -803,7 +806,9 @@ function Moments.over(data: any, again: () -> ())
 					s.alpha = alpha
 					s.person:fade(alpha)
 				end
-				s.tag.Enabled = t > math.max(3.4, s.when + 0.7) and t < go + 0.5
+				if s.tag then
+					s.tag.Enabled = t > 5.9 and t < go + 0.3
+				end
 				local look = span(t, 4.7 + (i % 3) * 0.12, 5.3 + (i % 3) * 0.12)
 				local turn = (s.face - s.yaw + pi) % (2 * pi) - pi
 				-- somebody lifts a hand: you, and whoever stands nearest to you

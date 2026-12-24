@@ -171,7 +171,7 @@ return function(Lab)
 	wait("end", 10)
 	Watch.slow = 0.36
 	burst("g-end", 0.1, 30)
-	for _, d in workspace.Everybody:GetDescendants() do
+	for _, d in Lab.gui:GetDescendants() do
 		if d:IsA("BillboardGui") then
 			Lab.log(
 				"TAG",

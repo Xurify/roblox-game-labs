@@ -72,8 +72,8 @@ function Sign.say(self: Sign, big: string, small: string?, seconds: number?)
 	self.big.Text, self.small.Text = big, small or ""
 	local k = self.body.Size.X.Offset / 900
 	self.big.TextSize = (if two then 84 else 100) * k
-	self.big.Position = UDim2.new(0.5, 0, 0.5, if two then -22 * k else 0)
-	self.small.Position = UDim2.new(0.5, 0, 0.5, 43 * k)
+	self.big.Position = UDim2.new(0.5, 0, 0.5, if two then -25 * k else 0)
+	self.small.Position = UDim2.new(0.5, 0, 0.5, 39 * k)
 	self.turn += 1
 	if not self.shown then
 		self.shown = true

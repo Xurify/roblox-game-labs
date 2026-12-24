@@ -37,7 +37,7 @@ local goal = Sign.new(boards, "sign", 292, 0.86)
 function Hud.goal(text: string, small: string?, seconds: number)
 	goal:say(text, small, seconds)
 end
-local big = Sign.new(boards, "sign", 230)
+local big = Sign.new(boards, "sign", 296, 0.74)
 function Hud.big(text: string?, small: string?)
 	if text then
 		big:say(text, small)
