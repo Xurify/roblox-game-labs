@@ -7,6 +7,7 @@ local Client = script.Parent.Parent.Parent
 local Mesh = require(Client.Kit.Mesh)
 local Carve = require(Client.Road.Kit.Carve)
 local Craft = require(script.Parent.Craft)
+local Pane = require(script.Parent.Pane)
 
 local House = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
@@ -556,6 +557,7 @@ export type Window = {
 	round: boolean?,
 	sill: boolean?,
 	seed: number?,
+	pane: Pane.Lit?, -- only a lit pane, no room behind it
 }
 local function flowers(s: Set, at: CFrame, w: number, col: Color3, seed: number)
 	local g, f = Craft.new(), Craft.new()
@@ -588,7 +590,14 @@ House.flowers = flowers
 function House.window(s: Set, at: CFrame, w: number, h: number, o: Window?)
 	local q: Window = o or {}
 	local frame = q.frame or c(246, 232, 204)
-	House.room(s, at * cf(0, 0, -0.35), w, h, q.room)
+	local pane = q.pane
+	if pane then
+		s:put("glow", function(b)
+			Pane.lit(b, at * cf(0, 0, -0.42), w, h, pane)
+		end, nil, { low = 1, high = 1, under = 0, grain = 0 })
+	else
+		House.room(s, at * cf(0, 0, -0.35), w, h, q.room)
+	end
 	local wood = Craft.new()
 	local function bar(size: Vector3, p: CFrame, col: Color3?)
 		wood:box(size, 0.07, at * p, col or frame)
