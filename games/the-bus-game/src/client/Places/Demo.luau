@@ -8,25 +8,31 @@ local Places = require(script.Parent)
 
 local Demo = {}
 local v3 = Vector3.new
-local ONLY: { string } = { "hares", "hedgehogs" }
+local c = Color3.fromRGB
+local ONLY: { string } = { "ducks" }
 
-local function evening()
-	-- low golden sun behind the bus on the left, clear warm air
-	Lighting.ClockTime, Lighting.GeographicLatitude = 15.6, 38
-	Lighting.Brightness, Lighting.ExposureCompensation = 2.7, 0.08
-	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(112, 96, 118), Color3.fromRGB(142, 124, 140)
-	Lighting.ColorShift_Top = Color3.fromRGB(255, 196, 128)
-	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.25, 0.35
+-- the light of the landscape HILL (Road/Hill, light and light.storm): what players will see these places in
+local function light(storm: boolean)
+	Lighting:ClearAllChildren()
+	Lighting.ClockTime, Lighting.GeographicLatitude = if storm then 14.4 else 16.7, 24
+	Lighting.Brightness, Lighting.ExposureCompensation = if storm then 0.75 else 2.7, 0.12
+	Lighting.Ambient = if storm then c(58, 68, 74) else c(104, 84, 96)
+	Lighting.OutdoorAmbient = if storm then c(92, 112, 108) else c(150, 122, 134)
+	Lighting.ColorShift_Top = if storm then c(150, 190, 160) else c(255, 196, 120)
+	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0, 0.4
 	Lighting.GlobalShadows = true
 	local air = Instance.new("Atmosphere")
-	air.Density, air.Haze, air.Glare, air.Offset = 0.3, 1.7, 0.3, 0.1
-	air.Color, air.Decay = Color3.fromRGB(255, 214, 170), Color3.fromRGB(226, 146, 122)
+	air.Density, air.Haze = if storm then 0.33 else 0.27, if storm then 1.6 else 0.9
+	air.Glare, air.Offset = 0, 0
+	air.Color = if storm then c(70, 92, 88) else c(246, 200, 176)
+	air.Decay = if storm then c(54, 74, 76) else c(214, 140, 140)
 	air.Parent = Lighting
 	local grade = Instance.new("ColorCorrectionEffect")
-	grade.Contrast, grade.Saturation, grade.TintColor = 0.08, 0.14, Color3.fromRGB(255, 247, 236)
+	grade.Contrast, grade.Saturation = if storm then 0.14 else 0.09, if storm then -0.2 else 0.14
+	grade.TintColor = if storm then c(232, 248, 236) else c(255, 250, 242)
 	grade.Parent = Lighting
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity, bloom.Size, bloom.Threshold = 0.35, 26, 1.25
+	bloom.Intensity, bloom.Size, bloom.Threshold = 0.34, 28, 1.3
 	bloom.Parent = Lighting
 end
 
@@ -65,7 +71,7 @@ local CASES: { Case } = {
 }
 
 function Demo.play(kit: any)
-	evening()
+	light(false)
 	print("DEMO sun", Lighting:GetSunDirection())
 	local road = Instance.new("Part")
 	road.Anchored = true
