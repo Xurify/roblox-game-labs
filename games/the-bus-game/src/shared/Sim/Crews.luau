@@ -154,7 +154,13 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	local sharp = style.see < 100
 	if topic == "take" or topic == "sneak" then
 		-- the bag rustles, and there is a clean patch where the thing was
-		if not crew.thief and self.rng:chance(style.card * (if topic == "take" then 0.75 else 0.5)) then
+		-- whoever drives sees it in the mirror at best, and nobody sees the other end of the bus
+		local mine = Bot.me(self)
+		local at = d.at or self.run.trip.bus.IN
+		local sees = mine
+			and mine.at
+			and (if self.run.trip.driver == self.user then 0.4 elseif flat(mine.at, at) < 20 then 1 else 0.3)
+		if not crew.thief and self.rng:chance(style.card * (sees or 0) * (if topic == "take" then 0.8 else 0.6)) then
 			crew.thief = d.id
 		end
 	elseif topic == "back" or topic == "lost" then

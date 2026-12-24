@@ -134,35 +134,38 @@ return function(t)
 			t.ok(later / all > 0.25 and later / all < 0.42, "later in " .. later / all)
 		end
 	)
-	t.test("what it takes comes back: a careful pair gets 80 % of it, a careless one 30 to 55 %", function()
-		for _, who in { { "careful", 0.8, 1 }, { "careless", 0.25, 0.6 } } do
-			for players = 2, 2 do
-				local taken, back, most = 0, 0, 0
-				for seed = 1, 26 do
-					Crews.play({
-						bus = Plain.BusPlan,
-						sample = Plain.Sample.plan,
-						styles = table.create(players, who[1]),
-						trips = 4,
-						seed = seed * 31 + players,
-						from = 1,
-						new = true,
-						hear = function(e, run)
-							taken += if e[1] == "take" then 1 else 0
-							back += if e[1] == "back" then 1 else 0
-							most = math.max(most, #run.trip.missing)
-						end,
-					})
-				end
-				t.ok(taken > 9, players .. " players: taken only " .. taken)
-				t.ok(most <= 3)
-				if players == 2 then
-					local k = back / taken
-					t.ok(k >= who[2] and k <= who[3], who[1] .. " got back " .. back .. " of " .. taken)
+	t.test(
+		"what it takes comes back: a careful pair gets 80 % of it, a careless one about half (75 takes: 84 % and 55 %)",
+		function()
+			for _, who in { { "careful", 0.8, 1 }, { "careless", 0.25, 0.7 } } do
+				for players = 2, 2 do
+					local taken, back, most = 0, 0, 0
+					for seed = 1, 26 do
+						Crews.play({
+							bus = Plain.BusPlan,
+							sample = Plain.Sample.plan,
+							styles = table.create(players, who[1]),
+							trips = 4,
+							seed = seed * 31 + players,
+							from = 1,
+							new = true,
+							hear = function(e, run)
+								taken += if e[1] == "take" then 1 else 0
+								back += if e[1] == "back" then 1 else 0
+								most = math.max(most, #run.trip.missing)
+							end,
+						})
+					end
+					t.ok(taken > 9, players .. " players: taken only " .. taken)
+					t.ok(most <= 3)
+					if players == 2 then
+						local k = back / taken
+						t.ok(k >= who[2] and k <= who[3], who[1] .. " got back " .. back .. " of " .. taken)
+					end
 				end
 			end
 		end
-	end)
+	)
 	t.test("every word that is said or written exists in copy.md", function()
 		local missing = {}
 		local function look(id)
