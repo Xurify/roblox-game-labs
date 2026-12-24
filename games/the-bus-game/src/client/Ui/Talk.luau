@@ -14,7 +14,7 @@ local Set = require(script.Parent.Set)
 
 local Talk = {}
 local root: Instance
-local allowed = { bubbles = true, radio = true }
+local allowed = { bubbles = false, radio = false }
 
 type Bubble = {
 	frame: Frame,

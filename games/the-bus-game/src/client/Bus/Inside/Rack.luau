@@ -381,6 +381,24 @@ function Rack.bundle(): Model?
 	m.Name = "wet"
 	local p = Mesh.place(t, CFrame.identity, m)
 	p.PivotOffset = p.CFrame:Inverse()
+	-- Visible water droplets falling off a kicked-off soggy blanket so it reads as wet at a glance
+	local drip = Instance.new("ParticleEmitter")
+	drip.Name = "WetDrip"
+	drip.Rate = 4.5
+	drip.Lifetime = NumberRange.new(0.45, 0.7)
+	drip.Speed = NumberRange.new(0.2, 0.6)
+	drip.Acceleration = v3(0, -14, 0)
+	drip.SpreadAngle = Vector2.new(12, 12)
+	drip.EmissionDirection = Enum.NormalId.Bottom
+	drip.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.14), NumberSequenceKeypoint.new(1, 0.07) })
+	drip.Color = ColorSequence.new(Color3.fromRGB(145, 212, 255))
+	drip.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(0.8, 0.25),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	drip.LightEmission = 0.25
+	drip.Parent = p
 	m.PrimaryPart = p
 	return m
 end
@@ -497,29 +515,30 @@ function Rack.build(model: Model): Rack
 		e.Lifetime = NumberRange.new(1.6, 2.8)
 		e.Speed = NumberRange.new(0.5, 1.1)
 		e.SpreadAngle = Vector2.new(14, 14)
-		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1.7) })
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 2.0) })
 		e.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.2, 0.8),
+			NumberSequenceKeypoint.new(0.2, 0.48),
 			NumberSequenceKeypoint.new(1, 1),
 		})
-		e.Color = ColorSequence.new(Color3.fromRGB(255, 226, 196))
+		e.Color = ColorSequence.new(Color3.fromRGB(244, 246, 255))
 		e.RotSpeed = NumberRange.new(-24, 24)
 		e.Rotation = NumberRange.new(0, 360)
-		e.LightEmission = 0.15
+		e.LightEmission = 0.25
 		e.Parent = p
 		return e
 	end
 	r.steam = cloud(v3(2, 1.4, 3.6), v3(X, 7.6, -9.35), "RackSteam")
 	r.puff = cloud(v3(0.3, 0.1, 4), HEAT + v3(0.25, 0.3, 0), "HeaterHiss")
-	for i = 1, 8 do
+	for i = 1, 16 do
 		local p = Instance.new("Part")
 		p.Shape = Enum.PartType.Ball
 		p.Name = "Drip"
-		p.Size = Vector3.one * 0.085
+		p.Size = v3(0.12, 0.22, 0.12)
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-		p.Material = Enum.Material.Glass
-		p.Color = Color3.fromRGB(206, 226, 240)
+		p.Material = Enum.Material.Neon
+		p.Color = Color3.fromRGB(152, 214, 255)
+		p.Transparency = 0.18
 		p.CFrame = FAR
 		p.Parent = model
 		r.drops[i] = { part = p, v = 0, floor = 0, on = false }
@@ -626,21 +645,22 @@ function Rack.step(
 			s.a[n] = math.clamp(s.a[n] + s.v[n] * dt, -0.7, 0.7)
 			local bend = s.a[n] - (if n > 1 then s.a[n - 1] else 0)
 			at = at * (if n == 1 then ang(s.a[1], 0, sway * 0.5) else cf(0, -PIECE, 0) * ang(bend, 0, sway * 0.18))
-			local size = l.size * v3(thin, 1, 1 + r.aside * 1.6)
+			local fluff = 1 + (1 - wet) * 0.28
+			local size = l.size * v3(thin, 1, (1 + r.aside * 1.6) * fluff)
 			if (l.part.Size - size).Magnitude > 0.01 then
 				l.part.Size = size
 			end
 			table.insert(parts, l.part)
-			table.insert(frames, at * cf(l.off.Position * v3(thin, 1, 1 + r.aside * 1.6)))
-			local col = Color3.new(1 - wet * 0.46, 1 - wet * 0.44, 1 - wet * 0.36)
+			table.insert(frames, at * cf(l.off.Position * v3(thin, 1, (1 + r.aside * 1.6) * fluff)))
+			local col = Color3.new(1 - wet * 0.5, 1 - wet * 0.45, 1 - wet * 0.28)
 			if abs(l.part.Color.R - col.R) > 0.01 then
 				l.part.Color = col
 			end
 		end
-		-- it drips, less and less
+		-- it drips visibly while wet, then stops and puffs up when dry
 		s.drip -= dt
-		if s.drip <= 0 and wet > 0.25 then
-			s.drip = 0.22 + (1 - wet) * 1.6 + math.random() * 0.4
+		if s.drip <= 0 and wet > 0.18 then
+			s.drip = 0.1 + (1 - wet) * 0.75 + math.random() * 0.2
 			for _, d in r.drops do
 				if not d.on then
 					local p = at * v3((math.random() - 0.5) * WIDE * 0.9 * thin, -PIECE - 0.16, 0)
@@ -660,14 +680,14 @@ function Rack.step(
 				d.on = false
 				d.part.CFrame = FAR
 				if d.floor > 3 then
-					r.puff:Emit(1)
+					r.puff:Emit(3)
 				end
 			else
 				d.part.CFrame = cf(p)
 			end
 		end
 	end
-	r.steam.Rate = wetNow * 3.2 + (if r.windy then wetNow * 2 else 0)
+	r.steam.Rate = wetNow * 7.5 + (if r.windy then wetNow * 4 else 0)
 	r.light.Brightness = 0.8 + math.noise(t * 2.2, 4) * 0.25
 	local f = r.fan
 	if f and r.windy then

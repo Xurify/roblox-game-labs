@@ -85,13 +85,21 @@ return function(t)
 		t.eq(id, "job_let_on")
 		t.eq(where, P.CARD_SPOTS[1])
 	end)
-	t.test("every kind of trouble may come: a tree says where to work, nothing falls over", function()
-		for _, id in { "tree", "mud", "tyre", "geese", "hole", "steam", "door", "headlamps" } do
+	t.test("every kind of trouble may come: every trouble names its fix, nothing falls over", function()
+		local expect = {
+			tree = "job_clear_tree",
+			mud = "job_mud",
+			tyre = "job_tyre",
+			geese = "job_geese",
+			hole = "job_hole",
+			boil = "job_steam",
+			lamps = "job_headlamps",
+			door = "job_door",
+		}
+		for id, want in expect do
 			local step, at = Guide.pick(state("trouble", { work = { id = id, done = 0 } }), nil, 1, {}, P)
-			if id == "tree" then
-				t.eq(step, "job_clear_tree")
-				t.eq(at, P.HANDLES[1])
-			end
+			t.eq(step, want)
+			t.ok(at ~= nil, id .. " has no place")
 		end
 	end)
 	t.test("every wish, every lamp, every leak has a place in the real bus", function()
@@ -264,5 +272,165 @@ return function(t)
 			})
 		end
 		t.ok(wishes > 1000, "kids wished for something")
+	end)
+	t.test("every trip state gets the exact right sign via real Follow.replay messages", function()
+		-- 1. Workshop: outside -> board, inside -> drive, driving -> nil (never 'Drive to the next stop')
+		local ws = state("workshop", { crew = { { user = 1, inside = false, curled = false } } })
+		t.eq(Guide.pick(ws, nil, 1, {}, P), "job_board")
+		Follow.replay(ws, "crew", { list = { { user = 1, inside = true, curled = false } } })
+		t.eq(Guide.pick(ws, nil, 1, {}, P), "job_drive_off")
+		Follow.replay(ws, "wheel", { user = 1 })
+		t.eq(Guide.pick(ws, nil, 1, {}, P), nil)
+
+		-- 2. Stop + alien pops on board: loose fake takes over as soon as player boards or no cards left
+		local plan = { legs = { { stop = { kind = "shelter", waiting = { { rider = { id = 3 } } } } } } }
+		Follow.replay(ws, "phase", { phase = "stop", leg = 1, since = 10 })
+		Follow.replay(ws, "wheel", { user = nil })
+		Follow.replay(ws, "cards", { spots = { { id = 3, spot = 1 } }, waiting = {} })
+		t.eq(Guide.pick(ws, plan, 1, {}, P), "job_let_on")
+		Follow.replay(ws, "pop", { id = 3, by = 1, card = "kid_08" })
+		t.eq(Guide.pick(ws, plan, 1, {}, P), "job_grab_alien")
+		Follow.replay(ws, "hop", { id = 3, from = P.IN, to = P.SEATS[3].at.Position })
+		t.eq(Guide.pick(ws, plan, 1, {}, P), "job_grab_alien")
+		Follow.replay(ws, "got", { id = 3, by = 1 })
+		Follow.replay(ws, "carry", { user = 1, item = "alien" })
+		t.eq(Guide.pick(ws, plan, 1, {}, P), "job_box_alien")
+		Follow.replay(ws, "boxed", { id = 3, n = 1 })
+		Follow.replay(ws, "carry", { user = 1, item = nil })
+		t.eq(Guide.pick(ws, plan, 1, {}, P), "job_drive_off")
+
+		-- 3. Driving + storm wave + broken bus
+		Follow.replay(ws, "wheel", { user = 1 })
+		Follow.replay(ws, "phase", { phase = "road", leg = 1, since = 20 })
+		t.eq(Guide.pick(ws, plan, 1, {}, P), nil)
+		Follow.replay(ws, "wave", { on = true })
+		t.eq(Guide.pick(ws, plan, 1, {}, P), "job_steer_curb")
+		Follow.replay(ws, "wheel", { user = nil })
+		t.eq(Guide.pick(ws, plan, 1, {}, P), "job_nobody_drives")
+		Follow.replay(ws, "wave", { on = false })
+		Follow.replay(ws, "wheel", { user = 1 })
+		Follow.replay(ws, "broken", { id = "tyre", on = true })
+		t.eq(Guide.pick(ws, plan, 1, {}, P), "job_pull_over")
+		Follow.replay(ws, "phase", { phase = "trouble", leg = 1, since = 30 })
+		Follow.replay(ws, "trouble", { id = "tyre", on = true })
+		t.eq(Guide.pick(ws, plan, 1, {}, P), "job_tyre")
+		Follow.replay(ws, "work", { job = "work", done = 1 })
+		Follow.replay(ws, "wheel", { user = nil })
+		t.eq(Guide.pick(ws, plan, 1, {}, P), "job_drive_off")
+
+		-- 4. Kid wants something (cold, thirsty, hot, fight, scared, asleep)
+		Follow.replay(ws, "phase", { phase = "road", leg = 1, since = 40 })
+		Follow.replay(ws, "broken", { id = "tyre", on = false })
+		Follow.replay(ws, "crew", {
+			list = {
+				{ user = 1, inside = true, curled = false },
+				{ user = 2, inside = true, curled = false },
+			},
+		})
+		Follow.replay(ws, "wheel", { user = 2 })
+		Follow.replay(ws, "board", { rider = { id = 11, kid = "kid_01" }, seat = 2 })
+		for want, expected in
+			{
+				cold = "job_blanket",
+				thirsty = "job_cocoa",
+				hot = "act_window_open",
+				fight = "act_break_fight",
+				scared = "job_sit_beside",
+				asleep = "job_wake",
+			}
+		do
+			Follow.replay(ws, "want", { id = 11, want = want })
+			t.eq(Guide.pick(ws, plan, 1, {}, P), expected)
+		end
+
+		-- 5. Leak synced via real Follow.replay message
+		Follow.replay(ws, "leak", { n = 1, open = true })
+		t.eq(#ws.leaks, 1)
+		Follow.replay(ws, "leak", { n = 1, open = false })
+		t.eq(#ws.leaks, 0)
+	end)
+	t.test("client Follow.replay state never drifts from server Guide.pick across real simulated trips", function()
+		local checks, sustained = 0, 0
+		local samples = {} :: { string }
+		for seed = 1, 3 do
+			local seen: any, trip: any = nil, nil
+			local lag = { 0, 0 }
+			Crews.play({
+				bus = Plain.BusPlan,
+				sample = Plain.Sample.plan,
+				seed = seed * 19,
+				styles = { "careful", "careful" },
+				trips = 2,
+				from = 1,
+				new = seed == 1,
+				each = function(run)
+					if run.trip ~= trip then
+						trip, seen = run.trip, run.trip:state()
+						lag = { 0, 0 }
+						return
+					end
+					local realState = trip:state()
+					for user = 1, 2 do
+						local expected = Guide.pick(realState, trip.plan, user, {}, Plain.BusPlan)
+						local actual = Guide.pick(seen, trip.plan, user, {}, Plain.BusPlan)
+						checks += 1
+						if expected ~= actual then
+							lag[user] += 1
+							-- Crews.play mutates trip in b:step() right before each() and drains
+							-- those events in run:step() right after each(), so 1-tick lag is expected.
+							if lag[user] > 2 then
+								sustained += 1
+								if #samples < 6 then
+									table.insert(
+										samples,
+										string.format(
+											"s%d %s u%d exp=%s act=%s",
+											seed,
+											tostring(realState.phase),
+											user,
+											tostring(expected),
+											tostring(actual)
+										)
+									)
+								end
+							end
+						else
+							lag[user] = 0
+						end
+					end
+				end,
+				hear = function(e, run)
+					if not seen or run.trip ~= trip or e[3] then
+						return
+					end
+					Follow.replay(seen, e[1], e[2])
+				end,
+			})
+		end
+		t.ok(checks > 200, "checked many real beats")
+		t.eq(sustained, 0, "sustained sign drift (" .. sustained .. "): " .. table.concat(samples, "; "))
+	end)
+	t.test("plain copy rules: no alien on screen, no cut-off mystery radio, no warm oil or gate nonsense", function()
+		local Words = require("../src/shared/Words")
+		local bad = {} :: { string }
+		for id, line in Words.LINE do
+			if line == "" then
+				continue
+			end
+			local lower = string.lower(line)
+			if string.find(lower, "alien", 1, true) then
+				table.insert(bad, id .. ": contains alien")
+			end
+			if string.find(lower, "warm oil", 1, true) or string.find(lower, "leaned against my gate", 1, true) then
+				table.insert(bad, id .. ": old nonsense line")
+			end
+			if
+				(string.sub(id, 1, 4) == "rad_" or string.sub(id, 1, 4) == "mrg_" or string.sub(id, 1, 4) == "aft_")
+				and string.find(line, "...", 1, true)
+			then
+				table.insert(bad, id .. ": cut-off mystery ellipsis")
+			end
+		end
+		t.eq(#bad, 0, table.concat(bad, "; "))
 	end)
 end
