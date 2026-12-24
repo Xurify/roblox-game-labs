@@ -294,10 +294,10 @@ function Start.stages(reached: number, done: (number?) -> ())
 			end
 			if phone then
 				-- two lines of large letters do not fit under the picture: the number stands on it
-				local tag = Set.frame(body_, "Number", 128, 50, 108, 44, 4)
+				local tag = Set.frame(body_, "Number", 156, 50, 108, 44, 4)
 				tag.BackgroundTransparency, tag.BackgroundColor3 = 0, Color3.fromHex("F8ECD0")
 				Instance.new("UICorner", tag).CornerRadius = UDim.new(0, 8)
-				Set.text(tag, a or "", 40, Look.INK, 64, 25, 120, 48, { font = Look.CALM, z = 5 })
+				Set.text(tag, a or "", 40, Look.INK, 78, 25, 152, 48, { font = Look.CALM, z = 5 })
 			else
 				Set.text(body_, a or "", 21, Look.CORAL, 108, 288, 150, 24, { font = Look.CALM, z = 3 })
 			end

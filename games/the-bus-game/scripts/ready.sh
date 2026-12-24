@@ -11,4 +11,5 @@ python ../../lab/lab.py "$out/ready.rbxl" "$out" --driver scripts/play/ready.lua
 log="$out/output.log"
 [ -f "$log" ] || { tail -20 "$out/run.txt"; exit 1; }
 grep -aE "CHECK|BOOK|MOTION|LETTERS| Error |PLAYED|LAB_DEVICE" "$log" | cut -c1-400
-grep -aq "PLAYED checks all ok" "$log" && ! grep -aq " Error " "$log"
+# Studio loads its own plugins from the cloud; when that fails it is not an error of the game
+grep -aq "PLAYED checks all ok" "$log" && ! grep -a " Error " "$log" | grep -vq "Failed to load installed plugins from cloud"
