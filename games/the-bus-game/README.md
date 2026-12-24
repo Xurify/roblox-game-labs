@@ -19,7 +19,8 @@ Walk W A S D, steer A and D at the wheel. E or left click: use what you look at.
 
 ## Develop
 - `python scripts/fair.py 600` plays 600 nights for each kind of simulated player and prints the fairness table.
-- `python lab/playtest.py the-bus-game --routes games/the-bus-game/scripts/play --seconds 400` (from the root of the repository) plays with real keys in a hidden Studio and takes pictures.
+- `python lab/playtest.py the-bus-game --routes lab/routes-extra/the-bus-game-night --seconds 400 --out lab/out/night` (from the root of the repository) plays a night with real keys in a hidden Studio and takes pictures.
+- `bash lab/routes-extra/the-bus-game-moments/run.sh <name> "leave arrive" 100` films changes of place and fails when the camera jumps. `lab/routes-extra/the-bus-game-ui` paints interface pieces without Studio. `python lab/sound_play.py the-bus-game-sound 210 <name>` draws what can be heard.
 - Tools come from rokit (`~/.rokit/bin`): rojo, lune, selene, stylua, luau-lsp.
 - Optional live sync: `rojo serve`, plus the Rojo Studio plugin (`rojo plugin install`).
 - `src/shared` maps to ReplicatedStorage.Shared, `src/server` to ServerScriptService.Server, `src/client` to StarterPlayerScripts.Client.

@@ -6,7 +6,6 @@ cord, a ticket on each sign at the fork, the ticket machine for your money, tick
   Hud.fork(info?)             { home = coins you keep, next = coins for each new passenger, pick = -1 left to 1 right, can, small }
   Hud.coins(n, show)          the number on the machine
   Hud.pay(pay, odds?, at)     somebody pays: a ticket flies from a place in the world into the machine
-  Hud.title()                 the wet windscreen while the bus is being built
   Hud.opening(play?)          the title: the roll on the bus winds to the name, one brass button. nil = away
   Hud.dark(k, seconds)        0 = see everything, 1 = black
   Hud.wheel(on)               thumb buttons for steering (touch only)
@@ -27,7 +26,6 @@ local Ui = script.Parent.Ui
 local Badge = require(Ui.Badge)
 local Fares = require(Ui.Fares)
 local Goods = require(Ui.Goods)
-local Loading = require(Ui.Loading)
 local Look = require(Ui.Look)
 local Machine = require(Ui.Machine)
 local Move = require(Ui.Move)
@@ -120,9 +118,6 @@ Move.sound = function(name: string, volume: number?)
 end
 
 -- ---------------------------------------------------------------- loading and dark
-function Hud.title()
-	Loading.show(cover, Config.Title)
-end
 function Hud.opening(act: (() -> ())?)
 	if act then
 		Title.show(gui, Config.Title, act)
@@ -132,7 +127,6 @@ function Hud.opening(act: (() -> ())?)
 end
 function Hud.dark(k: number, seconds: number)
 	if k <= 0 then
-		Loading.clear()
 		Goods.slice = 0
 	end
 	if seconds <= 0 then
