@@ -300,7 +300,7 @@ function Mirror.new(parent: Instance, inside: any?, _: any?): Mirror
 	local spot = at + v3(-0.45, -0.5, -0.95)
 	local eye = BusPlan.DRIVER.Position + v3(0.3, 3.0, 0.4)
 	-- turned to the driver only a little: seen from the wheel its edges stay straight
-	local home = CFrame.lookAt(spot, spot + Vector3.zAxis:Lerp((eye - spot).Unit, 0.35)) * ang(0, 0, 0.012)
+	local home = CFrame.lookAt(spot, spot + v3(0, 0, 1):Lerp((eye - spot).Unit, 0.35)) * ang(0, 0, 0.012)
 	local glass = Carve.part(parent, v3(WIDE, TALL, 0.06), home, Color3.fromRGB(30, 34, 52))
 	glass.Name = "MirrorGlass"
 	glass.CastShadow = false
