@@ -10,7 +10,7 @@ Tune.GAIN = 0.35 -- a second at full speed
 -- how fast the storm itself comes, a second, whatever the bus does. A stage begins gently and ends in the big storm; the
 -- second one has more to do in it, so its numbers are smaller. From trip 11 on the second list again, a little faster each time
 Tune.PACE = { -0.06, -0.1, -0.17, -0.27, -0.18, -0.17, -0.11, -0.12, -0.1, -0.11 }
-Tune.PACE_CREW = { { 0.62, 1.05, 1, 0.93 }, { 0.3, 0.97, 0.94, 0.9 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
+Tune.PACE_CREW = { { 0.62, 1.05, 1, 0.93 }, { 0.2, 0.93, 0.93, 0.94 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
 Tune.PACE_MORE = 0.01 -- with every stage after the second ...
 Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
 Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others

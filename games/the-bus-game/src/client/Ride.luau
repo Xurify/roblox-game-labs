@@ -603,7 +603,7 @@ local function everything(d: any)
 		end
 		if s.frozen then
 			fig.frozen = os.clock() + s.frozen
-			call(fig.f, "frozen", true)
+			call(fig.f, "frozen", 1)
 			call(signs, "ring", fig.f, s.frozen)
 		end
 	end
@@ -874,7 +874,7 @@ function hear.frozen(d)
 		return
 	end
 	fig.frozen = os.clock() + d.seconds
-	call(fig.f, "frozen", true)
+	call(fig.f, "frozen", 1)
 	call(signs, "ring", fig.f, d.seconds)
 	D.kit.sound("kid_frozen", position(fig))
 	D.kit.moment("frozen", d)
@@ -889,7 +889,19 @@ function hear.thaw(d)
 		return
 	end
 	fig.frozen = nil
-	call(fig.f, "frozen", false)
+	if d.late then
+		call(fig.f, "frozen", 0)
+		call(fig.f, "sniffle", true)
+		for _, id in d.caught do
+			call(figures[id] and figures[id].f, "sniffle", true)
+		end
+	else
+		-- beside the heater the ice goes slowly
+		call(fig.f, "frozen", 0.4)
+		task.delay(2.2, function()
+			call(fig.f, "frozen", 0)
+		end)
+	end
 	call(signs, "ring", fig.f, nil)
 	if d.late then
 		sneeze(fig)
@@ -1552,7 +1564,7 @@ function hear.packs(d)
 			table.insert(points, way[i])
 		end
 		table.insert(points, ATDOOR)
-		call(fig.f, "bag", "packed")
+		call(fig.f, "packed", true)
 		call(fig.f, "walk", points)
 		call(fig.f, "sulk")
 		D.kit.sound("kid_packs", position(fig))
@@ -1560,7 +1572,7 @@ function hear.packs(d)
 	else
 		fig.packed, fig.roll, fig.base = nil, nil, nil
 		state.packer = nil
-		call(fig.f, "bag", nil)
+		call(fig.f, "packed", false)
 		if d.how ~= "home" then
 			toSeat(fig, 1, d.how ~= "seat")
 		end
@@ -1681,7 +1693,7 @@ function hear.danger(d)
 		end
 		call(danger, "here", d.at)
 		if d.kind then
-			call(danger, "friend", d.warn)
+			call(danger, "kind", d.warn)
 			D.kit.sound("danger_friend", d.at)
 		end
 	elseif d.step == "right" then
@@ -1720,7 +1732,7 @@ function hear.kind(d)
 		end
 		return
 	end
-	call(danger, "thanks", d.by)
+	call(danger, "kind")
 	D.kit.sound("danger_kind", d.at)
 	D.kit.moment("kind", d)
 	if d.id ~= "fire" then

@@ -45,8 +45,8 @@ function Dangers.here(self: any, at: Vector3?)
 		Make.part(self.model, Vector3.new(5, 3, 0.2), CFrame.new(15.6, BusPlan.GROUND + 9, 1), "C9A36B")
 	end
 end
--- he is a friend by now. The Hitchhiker holds up a warning: the id of its words
-function Dangers.friend(self: any, warn: string?)
+-- somebody has just given him something, or he is a friend from before. The Hitchhiker holds up a warning: the id of its words
+function Dangers.kind(self: any, warn: string?)
 	if self.who then
 		self.who.Color = Color3.fromHex("E8B04A")
 		self.taps = true
@@ -61,12 +61,6 @@ function Dangers.friend(self: any, warn: string?)
 		l.Size, l.BackgroundTransparency, l.TextScaled = UDim2.fromScale(1, 1), 1, true
 		l.Font, l.TextColor3, l.Text = Enum.Font.FredokaOne, Color3.fromHex("2B2430"), Words.get(warn)
 		l.Parent = gui
-	end
-end
--- somebody has just given him something
-function Dangers.thanks(self: any, _: number?)
-	if self.who then
-		self.who.Color = Color3.fromHex("E8B04A")
 	end
 end
 function Dangers.right(_: any, _: any?) end
