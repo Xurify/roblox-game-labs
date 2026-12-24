@@ -72,6 +72,7 @@ return function(Lab)
 		end
 		Lab.log(beat("again ready"))
 		if round == 2 then
+			task.wait(0.45)
 			Lab.click("Again") -- straight from the garden, before the double picture
 			Lab.log("again from the garden")
 		else

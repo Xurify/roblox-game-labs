@@ -1,6 +1,6 @@
 # The Other Family: report
 
-First version, one house, one round of 4:30, one to four players. Rules finished, plain shapes. Written 2026-12-23.
+First version, one house, one round of 4:30, one to four players. Rules finished; interface and every way between two states finished; the world itself still has plain shapes. Written 2026-12-23.
 
 ## 1. Open it
 - `E:\t3-worktrees\roblox-game-labs\the-other-family\games\the-other-family\build\the-other-family.rbxl` (made by `bash scripts/check.sh`). Double-click it, wait for Studio, press Play (F5). Wear headphones.
@@ -8,13 +8,13 @@ First version, one house, one round of 4:30, one to four players. Rules finished
 - Friends: Test > Clients and Servers, 2 to 4 players. The second player sits in the other family.
 
 ## 2. One-minute test
-1. **0 s.** The house in the evening. Press Play.
-2. **2 s.** You stand in front of a rocking chair. A lantern nobody holds comes through the door. That is one of the others.
+1. **0 s.** A foggy window. A hand wipes it, the wings open: the house, half snow, half autumn. Click Play.
+2. **3 s.** The board folds down, the front swings open, you fly in, it closes behind you. You stand in front of a rocking chair. A lantern nobody holds comes through the door. That is one of the others.
 3. **About 5 s.** The lantern looks at the chair. The chair and the E turn gold. Press E.
 4. **At once.** A number over the hand, 55 or more is strong: the lantern falls, your score goes to 1.
-5. **Walk** to another thing near a lantern. Wait: the ring fills while your family is quiet. Gold and a full ring: E.
-6. **At some point** something moves by itself in front of you. The view jumps, your heart beats, your lantern falls. After three of those you stand outside for 10 seconds.
-7. **F2, "End the round in 5 s".** The lamps go on, the front opens, autumn and winter flow into each other, both families see each other. Then your best fright from both sides.
+5. **Walk** to another thing near a lantern. Wait: a line is drawn round the thing while your family is quiet. Gold and closed: E.
+6. **At some point** something moves by itself in front of you. The view jumps, your heart beats, your lantern falls. After three of those you run out of the front door and sit in the leaves for 10 seconds.
+7. **F2, "End the round in 5 s".** The lamps go on, the front opens, autumn and winter flow into each other, both families see each other. You and the nearest of them lift a hand. Then the camera goes to the piano and into the frame: your best fright from both sides.
 8. **Again.** Now you are the winter family.
 
 ## 3. Everything that brings you back, and how to see it (F2, only in Studio)
@@ -48,6 +48,9 @@ Check: format, lint, types, build, 38 specs, all passed.
 - **Is there a dead stretch?** Something always happens. But in half of the rounds nobody frightens *you* properly for about 110 seconds.
 - **Do I want to go again?** Likely, because of close scores, the next mark, and the other side of the house. No person has played it yet, so this is our guess.
 
+### Interface and transitions
+WAYS
+
 ## 5. Found in the last pass and repaired
 1. No replay at all when the fright drove somebody out of the house (12 of 60 rounds). Now the person drops the light, jumps and runs out of the picture.
 2. When two people got a fright from the same thing, the replay showed the weaker one.
@@ -64,4 +67,5 @@ Tried and taken out: choosier hunters for a calm player. No difference on 300 eq
 - Speed on your PC was not measured. The lab draws about 15 frames a second for every game.
 - Three and four players, and joining in the middle of a round, are written but were not played.
 - Real saving needs a published place. In Studio it is kept in memory.
-- A thread as a trap is not built. The look, the interface and the transitions come next: [docs/look.md](docs/look.md).
+- A thread as a trap is not built. The look of the house, the things and the people comes next: [docs/look.md](docs/look.md).
+- Settings last until you leave. They are not saved.

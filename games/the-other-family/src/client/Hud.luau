@@ -360,6 +360,7 @@ function Hud.show(want: boolean, f: number?)
 	nerves.show(on)
 	if not on then
 		lampShown:to(0, 0.17)
+		Brush.hide()
 		Hud.focus(nil)
 		tagShown:to(0, 0.15)
 		noteShown:to(0, 0.15)

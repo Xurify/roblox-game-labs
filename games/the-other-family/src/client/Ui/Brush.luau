@@ -261,6 +261,16 @@ function Brush.draw(model: Model?, part: number, gold: boolean, tag: { Vector2 }
 	end
 end
 
+-- the round is over and nobody draws any more: the line still has to go
+function Brush.hide()
+	task.spawn(function()
+		repeat
+			Brush.draw(nil, 0, false, nil)
+			task.wait()
+		until shown == 0
+	end)
+end
+
 function Brush.closed()
 	thick:set(1.7)
 	thick:to(1, 0.4, 0.1)
