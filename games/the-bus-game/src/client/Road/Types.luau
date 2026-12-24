@@ -24,6 +24,7 @@ export type Item = {
 	lamp: Vector3?, -- a light hangs here
 	lampColor: Color3?,
 	axis: boolean,
+	slope: boolean?,
 	fixed: boolean, -- does not go along when the road bends anew
 	glow: Glow?,
 	shown: number, -- 0 to 1, how much of a glow is on
@@ -32,6 +33,7 @@ export type Options = {
 	ground: boolean?, -- lies along the road, also uphill, and stays even where the stop stands. Everything else stands upright
 	axis: boolean?, -- belongs to the valley and the far hills: placed beside the straight line the road winds about, at height 0
 	glow: Glow?,
+	slope: boolean?, -- a wall or a fence: it goes uphill with the road, but a stop pushes it aside like everything else
 	map: CFrame?, -- lies there on the map, wherever the road goes: fields
 	along: number?, -- so many studs further along the road than its slot
 	wide: number?, -- radius, to keep it off the stop

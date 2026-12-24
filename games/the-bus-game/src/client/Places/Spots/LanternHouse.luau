@@ -690,7 +690,7 @@ function Spot.live(l: Live.Live)
 	for i, at in Spot.SMOKE do
 		l:smoke(at, 0.9 + i * 0.1)
 	end
-	l:people("mole", "hedgehog")
+	l:people()
 	-- the shadow on the glass goes up the stairs, side by side, waits at the top and comes again
 	local who = l:set("Climber", cf(0, 20, 0))
 	if who then

@@ -733,26 +733,30 @@ local function wool(): H
 		end
 	end
 	for _, s in { -1, 1 } do
-		-- fringe at the ends, and the wall behind it
+		-- a thick crocheted hem at the ends, and the wall right up to the blanket: single threads looked like ribs with
+		-- the sky behind them
+		local hem = {}
 		for i = 0, 26 do
-			local p = skin(if s < 0 then 0 else 1, i / 26)
-			b:tube({ p, p + v3(s * 0.2, -1.5, 0) }, 0.16, 4, c(250, 240, 220))
+			hem[i + 1] = skin(if s < 0 then 0 else 1, i / 26) + v3(0, -0.1, 0)
+		end
+		b:tube(hem, 0.62, 7, c(250, 240, 220))
+		for i = 1, 25 do
+			b:blob(Vector3.one * 1.15, 1, cf(hem[i + 1] + v3(s * 0.3, -0.34, 0)), c(252, 232, 206))
 		end
 		local x = s * 8.2
 		for i = 0, 11 do
 			local p, q = skin(0.5, i / 12), skin(0.5, (i + 1) / 12)
 			Carve.face(
 				b,
-				b:vert(v3(x, 9.8, p.Z * 0.82), wall),
-				b:vert(v3(x, 9.8, q.Z * 0.82), wall),
-				b:vert(v3(x, math.max(9.8, q.Y - 1), q.Z * 0.82), wall),
-				b:vert(v3(x, math.max(9.8, p.Y - 1), p.Z * 0.82), wall),
+				b:vert(v3(x, 9.8, p.Z * 0.96), wall),
+				b:vert(v3(x, 9.8, q.Z * 0.96), wall),
+				b:vert(v3(x, math.max(9.8, q.Y + 0.1), q.Z * 0.96), wall),
+				b:vert(v3(x, math.max(9.8, p.Y + 0.1), p.Z * 0.96), wall),
 				v3(s, 0, 0)
 			)
 		end
 		House.window(h, side(s, 8.5, 13.4, 0), 2.6, 3, { glow = if s < 0 then "on" else "dusk" })
 	end
-	House.window(h, cf(0, 13.6, 9.6) * ang(-0.5, 0, 0), 3.4, 2.6, { glow = "dusk", frame = c(250, 222, 168) })
 	-- the ball, as tall as a kid's father, and two needles
 	local ball = c(222, 88, 74)
 	b:blob(Vector3.one * 6.4, 2, cf(11.4, 3, 7), tone(ball, 0.8))

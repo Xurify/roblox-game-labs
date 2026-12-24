@@ -24,6 +24,7 @@ local F = -1.5
 local X0, X1, Z0, Z1 = 31.4, 41.2, -54.3, -43.4
 local Y, SILL, HEAD, TOP = F + 3.75, F + 6.7, F + 11.9, F + 12.9 -- floor, window from, to, roof
 Office.FLOOR = Y
+Office.BOX = { x0 = X0, x1 = X1, z0 = Z0, z1 = Z1 }
 Office.MARGE = CFrame.lookAt(v3(34, Y, -46.2), v3(20, Y, -36)) -- behind the corner window, looks at the bus
 Office.CORD = v3(32.3, HEAD - 0.4, -44.4)
 Office.TAP = v3(X0, Y + 4.2, -47)

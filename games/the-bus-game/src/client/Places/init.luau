@@ -15,6 +15,8 @@ local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Mesh = require(script.Parent.Kit.Mesh)
 local Craft = require(script.Kit.Craft)
 local Live = require(script.Kit.Live)
+local Solid = require(script.Parent.Solid)
+local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 
 local Places = {}
 Places.PLAN = 2
@@ -51,6 +53,7 @@ export type Shapes = {
 	count: string,
 	posts: { Vector3 },
 	seconds: number,
+	solid: { { number } },
 }
 local shapes: { [string]: Shapes } = {}
 local busy: { [string]: boolean } = {}
@@ -74,6 +77,13 @@ local function carve(stop: Stop): Shapes?
 		local mark = if home then home.mark else "lantern"
 		local s = Craft.set()
 		spot.carve(s, colour, mark)
+		local g = Walls.new({ -62, -26, 62, 15 })
+		s:solid(g, 0, Solid.KNEE, Solid.HEAD)
+		Solid.free(g, Live.FRAME)
+		-- the family stands in the door, nobody walks past them into the house
+		if name ~= "Shelter" then
+			g:block(-4, -2.5, 4, -1)
+		end
 		local made = s:build(id)
 		local pieces: { [string]: MeshPart } = {}
 		if spot.pieces then
@@ -93,6 +103,7 @@ local function carve(stop: Stop): Shapes?
 			count = made.count,
 			posts = made.posts,
 			seconds = os.clock() - since,
+			solid = g:boxes(),
 		}
 	end)
 	if Mesh.pace == Craft.rest then
@@ -140,6 +151,9 @@ function Places.new(kit: Kit, stop: Stop, plan: TripTypes.Plan?): any
 	live:gather()
 	live:ledge((BusPlan.SINK :: { [string]: number })[stop.level])
 	model.Parent = kit.parent
+	if s and stop.level == "dry" then
+		Solid.add(model, Live.FRAME, s.solid)
+	end
 	return live
 end
 

@@ -27,6 +27,8 @@ local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Mesh = require(Client.Kit.Mesh)
 local Craft = require(Places.Kit.Craft)
 local Live = require(Places.Kit.Live)
+local Solid = require(Client.Solid)
+local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 local Hall = require(script.Hall)
 local Front = require(script.Front)
 local Gates = require(script.Gates)
@@ -52,6 +54,7 @@ type Kept = {
 	stock: { [string]: Model },
 	triangles: number,
 	count: string,
+	solid: { { number } },
 }
 local kept: Kept? = nil
 local busy = false
@@ -72,6 +75,7 @@ local function carve(): Kept?
 		Nook.carve(s)
 		Office.carve(s)
 		Front.carve(s)
+		local solid = Shop.walls(s)
 		local made = s:build("Hall")
 		local pieces: { [string]: MeshPart } = {}
 		local function keep(name: string, p: MeshPart?)
@@ -104,7 +108,14 @@ local function carve(): Kept?
 				stock[id] = m
 			end
 		end
-		kept = { parts = made.parts, pieces = pieces, stock = stock, triangles = made.triangles, count = made.count }
+		kept = {
+			parts = made.parts,
+			pieces = pieces,
+			stock = stock,
+			triangles = made.triangles,
+			count = made.count,
+			solid = solid,
+		}
 	end)
 	if Mesh.pace == Craft.rest then
 		Mesh.pace = pace
@@ -114,6 +125,34 @@ local function carve(): Kept?
 		warn("[Places] workshop: " .. tostring(err))
 	end
 	return kept
+end
+-- where people bump into things: all that is carved, the gates, and Marge's room by hand because its floor is higher
+function Shop.walls(s: Craft.Set): { { number } }
+	local g = Walls.new({ Hall.X0 - 3, Hall.Z0 - 3, Hall.X1 + 3, Hall.Z1 + 3 })
+	s:solid(g, F, Solid.KNEE, Solid.HEAD)
+	Solid.free(g, CFrame.identity)
+	g:block(Hall.X0 - 3, Hall.Z0 - 3, Hall.X1 + 3, Hall.Z0 + 0.6)
+	g:block(Hall.X0 - 3, Hall.Z1 - 0.6, Hall.X1 + 3, Hall.Z1 + 3)
+	local cloth = Nook.SHEET
+	g:block(cloth.X - 5.5, cloth.Z - 5.5, cloth.X + 5.5, cloth.Z + 5.5)
+	local o, st = Office.BOX, Office.STEPS
+	g:block(o.x0 - 0.5, o.z0 - 1, o.x1 + 1, st.z0 + 0.5, false)
+	-- between Lou's back shelf and the foot of the steps there is room for one: the shelf stops you a little later
+	g:block(o.x1 - 5.7, st.z0 + 0.5, o.x1 - 0.5, -37, false)
+	local list = g:boxes()
+	local up = Office.FLOOR
+	local function wall(x0: number, z0: number, x1: number, z1: number, y0: number, y1: number)
+		table.insert(list, { x0, z0, x1, z1, y0, y1 })
+	end
+	wall(o.x0, o.z0, o.x1, o.z1, F, up) -- the floor
+	wall(o.x0 - 0.2, o.z0, o.x0 + 2.4, o.z1, up, up + 12) -- the desk under the window
+	wall(o.x0, o.z1 - 0.3, st.x0, o.z1 + 0.3, F, up + 12)
+	for i = 0, 4 do -- the steps
+		wall(st.x0, st.z1, st.x1, st.z0 - i * 0.76, F, F + (i + 1) * 0.75)
+	end
+	wall(st.x0 - 0.5, st.z1, st.x0, st.z0 - 0.4, F, up + 6) -- its rails
+	wall(st.x1, st.z1, st.x1 + 2, st.z0 - 0.4, F, up + 6)
+	return list
 end
 function Shop.load(): Kept?
 	return carve()
@@ -364,8 +403,11 @@ function Shop.new(kit: TripTypes.Kit): any
 	self.lou = who("tortoise", Nook.LOU, 31)
 	self.marge = who("hound", Office.MARGE, 37)
 	model.Parent = kit.parent
+	model:SetAttribute("Keep", true)
+	Solid.start(kit)
+	Solid.add(model, CFrame.identity, s.solid)
 	live:gather()
-	self:behind(0)
+	self:behind(1)
 	self:gate(0)
 	self:step(0)
 	return self
@@ -634,7 +676,9 @@ function Shop.aliens(self: any, n: number)
 	end
 end
 -- 0 just arrived, 1 everything is ready: then the kettle whistles
-function Shop.ready(self: any, k: number)
+-- no number: it is ready now
+function Shop.ready(self: any, much: number?)
+	local k = much or 1
 	if self.heat < 1 and k >= 1 then
 		self.kit.sound("places_kettle", Nook.KETTLE.Position)
 		self.whistle = self.t
@@ -650,12 +694,57 @@ function Shop.tap(self: any)
 	self.kit.sound("places_glass_tap", Office.TAP)
 end
 
+--[[ The hall stands across the road, so the road has to know it: nothing of the landscape may stand in here, whether the bus
+waits, drives out or comes home. And the hatch behind the bus: open while it comes home, shut as soon as it stands. ]]
+function Shop.ground(self: any)
+	local kit: any = self.kit
+	local road: any, state: any, plan: any = kit.road, nil, nil
+	if kit.state ~= nil and kit.plan ~= nil then
+		state, plan = (kit.state :: any)(), (kit.plan :: any)()
+	end
+	if road == nil or type(road.hold) ~= "function" or state == nil then
+		return
+	end
+	if plan ~= nil and plan ~= self.planned then
+		self.planned = plan
+		road:plan(plan)
+	end
+	local dist: number? = nil
+	if self.model.Parent then
+		if state.phase == "workshop" then
+			dist = road.distance
+			road:swap()
+			-- the bus takes the gate of the road that the crew has chosen
+			local pay = plan ~= nil and plan.road == "pay"
+			if not road.waiting then
+				road:side(if pay then Hall.PAY.X else Hall.EASY.X)
+			end
+			if self.open.pay ~= pay or self.open.easy == pay then
+				self:roads(not pay, pay)
+			end
+		elseif state.leg <= 1 then
+			dist = 0
+		else
+			dist = road.length
+		end
+	end
+	(road :: any):hold("hall", dist, Shop.BOX, F - 0.2)
+	local home = dist ~= nil and state.phase ~= "workshop" and state.leg > 1
+	if home and self.shut > 0 and not self.drop then
+		self:behind(0)
+	elseif state.phase == "workshop" and self.shut < 1 and not self.drop then
+		self:fall()
+	end
+end
+Shop.BOX = Rect.new(Hall.X0 - 6, Hall.Z0 - 28.6, Hall.X1 + 6, Hall.Z1 + 28.6)
+
 -- ---------------------------------------------------------------- every frame
 function Shop.step(self: any, dt: number)
 	self.t += dt
 	local t = self.t
 	local live = self.live
 	live:step(dt)
+	self:ground()
 	local base: CFrame = self.model:GetPivot()
 	-- how dark it is outside. In here the lamps always burn, in the evening sun a little less
 	if math.abs(live.dusk - self.dusk) > 0.01 then

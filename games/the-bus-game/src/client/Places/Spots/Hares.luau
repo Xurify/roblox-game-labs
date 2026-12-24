@@ -434,7 +434,7 @@ function Hares.live(l: Live.Live)
 	for i, at in Hares.SMOKE do
 		l:smoke(at, if i == 1 then 1 else 0.8)
 	end
-	l:people("hare", "hare")
+	l:people()
 end
 
 return Hares
