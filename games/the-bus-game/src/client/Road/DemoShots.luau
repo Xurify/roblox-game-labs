@@ -122,11 +122,11 @@ function sets.lowbus(s: any)
 end
 function sets.lowstorm(s: any)
 	task.wait(1)
+	s.go("LOW", 14, LEG, 800)
+	s.look(s.eye, s.eye + v3(0.02, -0.02, -1) * 30, true)
 	for i, k in { 0.4, 0.8, 1 } do
-		s.go("LOW", 14, LEG, 200 + i * 300)
 		s.road:setLight(k)
-		wheel(s)
-		task.wait(1.6)
+		task.wait(if i == 1 then 1.5 else 5)
 		s.shot("lows" .. i)
 	end
 	s.road:setLight(0)

@@ -17,6 +17,7 @@ local Stones = require(Kit.Stones)
 local Weave = require(Kit.Weave)
 local House = require(Kit.House)
 local Ears = require(script.Parent.Ears)
+local Heaven = require(script.Parent.Heaven)
 local Look = require(script.Parent.Look)
 local Path = require(script.Parent.Path)
 local Types = require(script.Parent.Types)
@@ -543,7 +544,8 @@ type Glint = { gui: BillboardGui, image: ImageLabel, part: Part, streak: Part, w
 local glints: { Glint } = {}
 local stranger: { [string]: MeshPart } = {}
 local dark, inArch, hatHeard, moonFor = 0, false, nil :: any, nil :: any
-local MOON: { dir: Vector3, size: number, water: boolean? } = { dir = v3(0.45, 0.52, -1), size = 860 }
+local MOON = 600 -- so far away: behind every roof, but in front of the thickest mist
+local moonDir, moon = v3(0.45, 0.3, -1).Unit, nil :: Part?
 
 local function each(road: any, scene: any, d: number, _: number)
 	local frame: CFrame = cf(0, road.sink, 0) * road.frame
@@ -605,8 +607,11 @@ local function each(road: any, scene: any, d: number, _: number)
 	-- the moon stands where the hat of the stranger will pass in front of it
 	if moonFor ~= piece then
 		moonFor = piece
-		MOON.dir = path:stand(piece.from + piece.length * (AT.crossing - 0.12)).Rotation * v3(0.47, 0.3, -1)
-		road.yaw = 999
+		moonDir = path:stand(piece.from + piece.length * (AT.crossing - 0.12)).Rotation * v3(0.47, 0.3, -1).Unit
+	end
+	if moon then
+		local look = road.frame.LookVector
+		moon.CFrame = cf(ang(0, math.atan2(-look.X, -look.Z), 0) * moonDir * MOON)
 	end
 	-- inside the bridge it is dark, for one second
 	local arch = piece.from + piece.length * AT.arch
@@ -648,12 +653,16 @@ local function each(road: any, scene: any, d: number, _: number)
 		end
 		set("body", base)
 		set("eyes", base)
-		set("hat", base * cf(bow * 3 * BIG, (56.4 + bow * 6.4) * BIG, bow * 3 * BIG) * ang(bow * 0.3, 0, -bow * 0.42))
 		set("left", base * cf(-4.4 * BIG, 45.6 * BIG, 0) * ang(sin(step) * 0.3 * (1 - stands), 0, -0.06))
-		set(
-			"right",
-			base * cf(4.4 * BIG, 45.6 * BIG, 0) * ang(-sin(step) * 0.3 * (1 - stands) - bow * 0.3, 0, 0.06 + bow * 2.5)
-		)
+		local arm = base
+			* cf(4.4 * BIG, 45.6 * BIG, 0)
+			* ang(-sin(step) * 0.3 * (1 - stands) - bow * 0.3, 0, 0.06 + bow * 2.3)
+		set("right", arm)
+		-- the hat is on his head, or in his hand
+		local head = base * cf(0, 56.4 * BIG, 0)
+		local hand = arm * cf(0.4 * BIG, -21.6 * BIG, 1.8 * BIG) * ang(pi, 0, 0.3) * cf(-3 * BIG, 0, 0)
+		local up = clamp(bow * 1.6 - 0.5, 0, 1)
+		set("hat", head:Lerp(hand, up * up * (3 - 2 * up)))
 		if bow > 0.3 and hatHeard ~= piece then
 			hatHeard = piece
 			heard("low_hat", base.Position)
@@ -731,7 +740,7 @@ local land: Types.Land = {
 	end,
 	lampLight = 2.4,
 	rain = c(180, 196, 216),
-	moon = MOON,
+	moon = { dir = v3(0, 1, 0), size = 0 }, -- it has its own, nearer one: see `each`
 	weather = { kind = "milk", color = c(150, 152, 204), rate = 1 },
 	road = ROAD,
 	post = c(80, 70, 92),
@@ -960,6 +969,11 @@ local land: Types.Land = {
 					stranger.right = r
 				end
 			end
+		end
+		moon = Heaven.moon(folder, 330)
+		local shine = moon and moon:FindFirstChildOfClass("BillboardGui")
+		if shine then
+			shine.Brightness = 2.6
 		end
 		for i = 1, 9 do
 			local function ghost(size: Vector3): Part
