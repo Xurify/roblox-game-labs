@@ -9,6 +9,12 @@ Spots.Gate = v3(480, 0, 150)
 Spots.Town = v3(524, 4.5, 150)
 Spots.Wide = 28
 Spots.Nearest = 476 -- the camera never stands nearer to the gate than this
+-- the town is a valley with houses on its sides: pulls a place back to the flat middle, r studs wide on each side
+function Spots.valley(p: Vector3, r: number): Vector3
+	local middle = v3(math.min(p.X, 546), p.Y, 150)
+	local d = p - middle
+	return if d.Magnitude > r then middle + d.Unit * r else p
+end
 -- title to playing: into the box, once round in the town, out through the little door, along the floor, and up
 Spots.Into = {
 	{ 0.8, v3(484.5, 6.6, 150), v3(520, 5.6, 150), 54 },

@@ -256,7 +256,7 @@ local function townSpot(): (CFrame, number)
 		mid = v3(n.X, 6, n.Z)
 	end
 	local at = mid + v3(math.cos(a) * wide, wide * 0.3 + math.sin(spotClock * 0.13), math.sin(a) * wide)
-	at = v3(math.max(at.X, Spots.Nearest), at.Y, at.Z)
+	at = Spots.valley(v3(math.max(at.X, Spots.Nearest), at.Y, at.Z), 21)
 	-- turned a little, so that the box has room beside it
 	return cf(at) * ang(0, -0.25, 0) * CFrame.lookAt(at, mid).Rotation, 58
 end
@@ -338,7 +338,7 @@ function Moments.hero(): (Vector3?, number, number)
 	end
 	local n = newest or Spots.Town
 	local a = Spots.Gate + v3(6, 0, 0)
-	local b = n + v3(-9.5, 0, -5)
+	local b = Spots.valley(n + v3(-9.5, 0, -5), 23)
 	local l0, l1 = (a - heroFrom).Magnitude, (b - a).Magnitude
 	local d = math.clamp(hero, 0, l0 + l1)
 	local p = if d < l0 then heroFrom:Lerp(a, d / math.max(l0, 0.01)) else a:Lerp(b, (d - l0) / math.max(l1, 0.01))
