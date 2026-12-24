@@ -15,6 +15,7 @@ export type Data = {
 	stripe: number,
 	home: { [string]: number }, -- kid -> how often it came home with you
 	log: { [string]: boolean }, -- dangers you know
+	nikita: string?, -- "driver" or "boss": what your crew decided
 	kinds: { [string]: boolean }, -- ... and those whose kinder answer you found: the second half of the page
 	best: number, -- the highest trip that was finished
 	reached: number, -- 1, 6, 11 ...
@@ -244,6 +245,7 @@ function Profile.read(raw: any): Data
 			end
 		end
 	end
+	d.nikita = if raw.nikita == "driver" or raw.nikita == "boss" then raw.nikita else nil
 	each(raw.kinds, function(k, v)
 		if v == true then
 			d.kinds[k] = true

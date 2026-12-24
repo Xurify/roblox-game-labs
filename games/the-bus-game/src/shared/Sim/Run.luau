@@ -45,6 +45,7 @@ export type Run = {
 	strange: boolean, -- not everybody on board is somebody's friend
 	leaveAt: number?, -- so the break has an end
 	missing: { any }, -- what the kid in the costume took with it, until the run ends
+	nikita: string?, -- what this crew decided about him: "driver" or "boss"
 	fuel: number?, -- the tank, from trip to trip
 	friends: { [string]: boolean }, -- the dangers that got a kind answer in this run
 	gift: number?, -- the trip after which Lou has just bolted something on for nothing
@@ -157,6 +158,10 @@ function Run.prepare(self: Run)
 		missing = self.missing,
 		friends = self.friends,
 		fuel = self.fuel,
+		nikita = self.nikita,
+		gift = self.gift,
+		after = old and old.finished and old.plan.trip or nil,
+		homes = if old and old.finished then #old.home else 0,
 		on = self.env.on,
 	})
 	self.trip = trip
@@ -340,6 +345,14 @@ local function remark(trip: any): any
 		else "late"
 	if string.sub(what, 1, 4) == "acc:" then
 		return { by = "marge", id = "rep_acc_" .. string.sub(what, 5) }
+	end
+	if trip.bossSaid then
+		-- he rode along: his line, and Nikita's in crayon under it when he is the assistant
+		return {
+			by = "boss",
+			id = string.format("rep_boss_%s_%d", trip.bossSaid, trip.rng:int(1, 3)),
+			crayon = if trip.nikita == "boss" then "rep_nikita_" .. trip.rng:int(1, 4) else nil,
+		}
 	end
 	return { by = "marge", id = string.format("rep_marge_%s_%d", what, trip.rng:int(1, 3)) }
 end
@@ -576,6 +589,14 @@ function Run.step(self: Run, dt: number): { any }
 		self.lead = math.clamp(trip.lead, 20, self.tune.LEAD_MOST)
 		self.caught = trip.caughtBefore
 		self.fuel = if trip.plan.trip >= self.tune.FUEL_FROM then (trip :: any).fuel else nil
+		local nikita = (trip :: any).nikita
+		if nikita and nikita ~= self.nikita then
+			self.nikita = nikita
+			for _, o in self.list do
+				o.data.nikita = nikita
+				self.changed(o.user, o.data)
+			end
+		end
 		self.friends = (trip :: any).friends or {}
 		self.missing = {}
 		for _, x in trip.missing do

@@ -19,8 +19,15 @@ local function new(users, o)
 	for _, u in users do
 		table.insert(crew, { user = u, animal = "bear", stripe = 1, at = AISLE })
 	end
-	local trip =
-		Trip.new(plan, secret, crew, { bus = BusPlan, now = 0, seed = 5, parts = o.parts, leaveAt = o.leaveAt })
+	local trip = Trip.new(plan, secret, crew, {
+		bus = BusPlan,
+		now = 0,
+		seed = 5,
+		parts = o.parts,
+		leaveAt = o.leaveAt,
+		after = o.after,
+		homes = o.homes,
+	})
 	local log = {}
 	-- lets seconds pass, everybody stays where it stands. Gives back what was told
 	local function pass(seconds, each)
@@ -938,4 +945,71 @@ return function(t)
 		t.eq(trip.phase, "road")
 		t.eq(trip.broken, nil)
 	end)
+	-- ------------------------------------------------------------ the boss and Nikita (docs/people.md)
+	t.test(
+		"the boss looks at three real things, a check pays, a cross costs nothing, and Nikita's fate is decided once",
+		function()
+			for _, how in { "dark", "cocoa", "point", "nothing" } do
+				local trip, pass = go({ 1, 2 }, { trip = if how == "dark" then 5 else 10 })
+				kids(trip)
+				trip.troubleDone, trip.dangerDone, trip.stations, trip.nail = true, true, {}, nil
+				trip.bossLeg = trip.leg
+				trip.plan.legs[trip.leg].wave = nil
+				trip.dist = 0
+				if how == "dark" then
+					trip.lamps[4] = false
+				end
+				local boss = trip.bossLeg
+				trip:test("ride")
+				t.eq(trip.boss ~= nil, true, "he is on board, leg " .. boss)
+				local coins, ticks, crosses, fate = trip.coins, 0, 0, nil
+				for step = 1, 640 do
+					trip.dist = math.min(trip.dist, 300)
+					if how == "cocoa" and step == 170 then
+						trip.members[2].item = "cocoa"
+						trip:place(2, trip.boss.at)
+						trip:act(2, "use", "boss")
+					elseif how == "point" and step == 170 then
+						trip.members[2].item = nil
+						trip:act(2, "use", "nikita")
+					end
+					for _, e in pass(0.05) do
+						if e[1] == "boss" and e[2].step == "check" then
+							ticks += if e[2].ok then 1 else 0
+							crosses += if e[2].ok then 0 else 1
+						elseif e[1] == "nikita" and (e[2].step == "driver" or e[2].step == "boss") then
+							t.eq(fate, nil, "only once")
+							fate = e[2].step
+						end
+					end
+				end
+				t.eq(ticks + crosses, 3, how)
+				t.ok(trip.coins >= coins + ticks * Tune.BOSS_TICK)
+				if how == "dark" then
+					t.ok(crosses >= 1, "a dark lamp is a cross")
+					t.eq(fate, nil)
+				else
+					t.eq(fate, if how == "point" then "boss" else "driver", how)
+				end
+			end
+		end
+	)
+	t.test(
+		"praise, then something moves: another thing after every trip, and the first break of a run is quiet",
+		function()
+			local seen = {}
+			for after = 0, 4 do
+				local trip, pass = go({ 1 }, { trip = after + 1, after = if after > 0 then after else nil, homes = 4 })
+				trip.phase = "workshop"
+				local e = pass(30)
+				local d = heard(e, "moves")
+				t.eq(d ~= nil, after > 0)
+				if d then
+					t.ok(seen[after - 1] ~= d.what)
+					seen[after] = d.what
+					t.ok(heard(e, "ready"))
+				end
+			end
+		end
+	)
 end

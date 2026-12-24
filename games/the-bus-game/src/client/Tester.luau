@@ -61,6 +61,14 @@ Tester.LIST = {
 		{ "Clock 40 s", "clock", 40 },
 	},
 	{
+		"People",
+		{ "The boss gets on next", "boss" },
+		{ "... and Nikita is there", "boss", "nikita" },
+		{ "Lou: a knock", "moves", "gate" },
+		{ "Lou: the box", "moves", "box" },
+		{ "Lou: the radio", "moves", "radio" },
+	},
+	{
 		"The bus breaks",
 		{ "Flat tire", "break", "tyre" },
 		{ "Engine boils", "break", "boil" },

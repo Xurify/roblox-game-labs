@@ -1071,10 +1071,11 @@ export type Order = {
 	each: ((run: any, dt: number, bots: any) -> ())?, -- for tests: called every step
 	coins: number?,
 	hear: ((event: any, run: any) -> ())?,
+	on: { [string]: boolean }?, -- instead of Config.PART_B
 	gaps: ((run: any, user: number, seconds: number) -> ())?, -- somebody had nothing to do for so long
 }
 function Crews.play(o: Order): any
-	local run = Run.new({ bus = o.bus, sample = o.sample, seed = o.seed, now = 0, tune = o.tune })
+	local run = Run.new({ bus = o.bus, sample = o.sample, seed = o.seed, now = 0, tune = o.tune, on = o.on })
 	local bots: { Bot } = {}
 	for i, style in o.styles do
 		local data = Profile.new()

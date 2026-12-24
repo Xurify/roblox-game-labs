@@ -9,7 +9,7 @@ Tune.LEAD_MOST = 120
 Tune.GAIN = 0.35 -- a second at full speed
 -- how fast the storm itself comes, a second, whatever the bus does. A stage begins gently and ends in the big storm; the
 -- second one has more to do in it, so its numbers are smaller. From trip 11 on the second list again, a little faster each time
-Tune.PACE = { -0.06, -0.1, -0.17, -0.3, -0.33, -0.2, -0.165, -0.195, -0.165, -0.185 }
+Tune.PACE = { -0.06, -0.1, -0.17, -0.27, -0.18, -0.2, -0.165, -0.195, -0.165, -0.185 }
 Tune.PACE_CREW = { { 0.62, 1.03, 1.03, 1.08 }, { 0.5, 1, 1.03, 1.02 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
 Tune.PACE_MORE = 0.01 -- with every stage after the second ...
 Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
@@ -134,6 +134,20 @@ Tune.FOAM = 6 -- white for so long
 Tune.IN_BOX = 2 -- then the lid opens
 Tune.SAT = 1.1 -- on the floor
 
+-- the break at Lou's
+Tune.PRAISE = 7 -- seconds until the shift report has said its word (and 0.7 for every photograph), then something moves
+Tune.READY = 18 -- the kettle whistles: the bus is ready
+
+-- Arthur Cole and Nikita (docs/people.md)
+Tune.BOSS_FROM = 5
+Tune.BOSS_EVERY = 5
+Tune.BOSS_TICK = 3 -- coins for a check. A cross costs nothing
+Tune.BOSS_COCOA = 10
+Tune.NIKITA_FROM = 10
+Tune.NIKITA_TIME = 10 -- to decide
+Tune.NIKITA_BACK = 5 -- somebody pointed: so long a cocoa can still stop it
+Tune.NIKITA_HELPS = 45
+
 -- the bus itself breaks (docs/wear.md, part 4)
 Tune.TYRE_BUMPS = 3
 Tune.LIMP = 0.6 -- of full speed
@@ -153,6 +167,7 @@ Tune.FUEL_LOW = 25 -- the red lamp
 Tune.STATION_AT = 0.72 -- of the leg
 Tune.STATION_SIGN = 8 -- seconds before
 Tune.FILL = 10
+Tune.GAS_STAND = 0.4 -- the storm comes on slower while the bus stands under that roof: it should feel like breathing out
 Tune.SPILL_AFTER = 4 -- seconds it stays in the full tank
 Tune.ROOF_COURAGE = 5 -- a second under the roof
 Tune.TOILET = 0.4 -- one kid needs the little house, so often a station comes

@@ -13,11 +13,13 @@ server and the simulated crews (Sim/Crews) both play it. What is told with which
   trip.finished / trip.over                         it stands in the workshop again / the run has ended ]]
 local Config = require("../Config")
 local Rng = require("./Rng")
+local Boss = require("./Boss") :: (any) -> any
 local Breaks = require("./Breaks") :: (any) -> any
 local Frozen = require("./Frozen") :: (any) -> any
 local Kind = require("./Kind") :: (any) -> any
 local Petrol = require("./Petrol") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
+local Rest = require("./Rest") :: (any) -> any
 local Thief = require("./Thief") :: (any) -> any
 local Tune = require("./Tune")
 
@@ -34,6 +36,8 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "frozen", piece = Frozen(H) },
 	{ id = "petrol", piece = Petrol(H) },
 	{ id = "tyre", piece = Breaks(H) },
+	{ id = "rest", piece = Rest(H) },
+	{ id = "boss", piece = Boss(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -2527,6 +2531,7 @@ local function workshopStep(self: Trip)
 	if self.finished then
 		return
 	end
+	pieces(self, "rest")
 	if self.ropeAt then
 		if self.t > self.ropeAt then
 			self.ropeAt = nil
@@ -3094,6 +3099,10 @@ for name, f in
 		length = Trip.length,
 		active = Trip.active,
 		stand = stand,
+		-- a place inside the bus: x to the right, z to the back
+		vec = function(self: Trip, x: number, z: number): V
+			return self.right * x + self.behind * z
+		end,
 		wheel = Trip.wheel,
 	} :: { [string]: any }
 do
@@ -3204,7 +3213,8 @@ function Trip.step(self: Trip, dt: number): { Event }
 			stormStep(self)
 		end
 		if self.phase == "stop" or self.phase == "trouble" then
-			self.lead += self.tune.STAND[math.min(Trip.active(self), 4)] * dt
+			local gas = self.work ~= nil and self.work.id == "petrol"
+			self.lead += self.tune.STAND[math.min(Trip.active(self), 4)] * dt * (if gas then self.tune.GAS_STAND else 1)
 		end
 		if counts(self) then
 			pieces(self, "step", dt)

@@ -56,6 +56,7 @@ local bolting: { [string]: string } = {}
 local cards: { [number]: number } = {} -- id -> spot
 local trouble: any = nil
 local troubleRoll: any = nil
+local visitors: { [string]: any } = {} -- the boss and Nikita, while they ride along
 local repair: any = nil -- what lies beside the broken bus
 local station: any = nil -- the gas station in sight
 local stationRoll: any = nil
@@ -1445,6 +1446,96 @@ function hear.loo(d)
 		end
 	end, BusPlan.KID_RUN)
 end
+-- ---------------------------------------------------------------- the break at Lou's: praise, then something moves
+function hear.moves(d)
+	call(shop, "moves", d.what)
+	D.kit.moment("moves", d)
+	if d.what == "radio" then
+		D.kit.sound("radio_crackle")
+	elseif d.what == "gate" then
+		D.kit.sound("gate_knock", BusPlan.FRONT_DOOR.Position)
+	else
+		D.kit.sound("box_giggle", BusPlan.LOST_BOX.Position)
+		task.spawn(function()
+			for i = 1, 6 do
+				call(D.bus.inside, "lid", if i % 2 == 1 then 0.3 else 0, state.boxed)
+				task.wait(0.22)
+			end
+		end)
+	end
+end
+function hear.ready()
+	call(shop, "ready")
+	D.kit.sound("kettle_ready")
+	D.kit.moment("ready", {})
+end
+-- ---------------------------------------------------------------- Arthur Cole and Nikita
+local function visitor(name: string, kind: string, at: Vector3): any
+	local v = visitors[name]
+	if not v then
+		v = D.folk.new(D.parent, kind, 1, { grown = name == "boss" })
+		visitors[name] = v
+	end
+	call(v, "place", cf(at) * CFrame.Angles(0, math.pi, 0))
+	return v
+end
+local function leaves(name: string)
+	local v = visitors[name]
+	visitors[name] = nil
+	if v then
+		table.insert(extra, { f = v, walks = true, gone = false })
+		local e = extra[#extra]
+		call(v, "walk", { BusPlan.IN, BusPlan.FRONT_DOOR.Position + v3(0, 0, -8) }, function()
+			e.gone = true
+		end, 7)
+	end
+end
+local NIKITA = v3(2.2, 0, 1)
+function hear.boss(d)
+	if d.step == "on" then
+		visitor("boss", "heron", v3(0, 0, -14))
+		if d.nikita then
+			visitor("nikita", "nikita", NIKITA)
+		end
+		D.kit.sound("boss_on", BusPlan.IN)
+		state.boss = d
+	elseif d.step == "check" then
+		local v = visitors.boss
+		if v and d.to then
+			call(v, "walk", { v3(0, 0, d.to.Z) }, function()
+				call(v, "look", d.at)
+			end, 6)
+		end
+		D.kit.sound(if d.ok then "boss_tick" else "boss_cross", d.to)
+	elseif d.step == "who" then
+		state.boss = state.boss or {}
+		state.boss.who = true
+	elseif d.step == "rattle" then
+		D.kit.sound("box_giggle", BusPlan.LOST_BOX.Position)
+	elseif d.step == "open" then
+		call(D.bus.inside, "lid", 1, state.boxed)
+		task.delay(1.4, function()
+			call(D.bus.inside, "lid", 0, state.boxed)
+		end)
+	elseif d.step == "off" then
+		leaves("boss")
+		state.boss = nil
+	end
+	D.kit.moment("boss", d)
+end
+function hear.nikita(d)
+	if d.step == "driver" or d.step == "boss" then
+		state.nikita = d.step
+		if d.step == "boss" then
+			call(visitors.nikita, "wave")
+		else
+			leaves("nikita")
+		end
+	elseif d.step == "helps" then
+		D.kit.sound("nikita_helps", BusPlan.MUGS[d.n])
+	end
+	D.kit.moment("nikita", d)
+end
 -- the bus itself breaks. It limps until somebody gets out and repairs it
 function hear.broken(d)
 	state.broken = if d.on then d.id else nil
@@ -2116,6 +2207,14 @@ local function offers(): { [string]: any }
 			add("lamp:" .. n, BusPlan.LAMPS[n], "relight", { range = 9 })
 		end
 	end
+	if visitors.boss and item == "cocoa" then
+		add("boss", function()
+			return visitors.boss and position({ f = visitors.boss } :: any) + v3(0, 3, 0) or nil
+		end, "cocoa_give", { range = 9, near = 0.12 })
+	end
+	if visitors.nikita and state.boss and state.boss.who and not state.nikita and not item then
+		add("nikita", NIKITA + v3(0, 2, 0), "point", { range = 12, near = 0.1 })
+	end
 	if ON.kind and dangerInfo and dangerInfo.step == "here" and not dangerInfo.kind then
 		if dangerInfo.id == "hitchhiker" and item == "cocoa" then
 			local at = if state.driver == me.UserId then BusPlan.DRIVER.Position else BusPlan.FRONT_DOOR.Position
@@ -2287,6 +2386,12 @@ function Ride.step(dt: number)
 		end
 		call(fig.f, "lean", sway)
 		call(fig.f, "step", dt)
+	end
+	for name, v in visitors do
+		call(v, "step", dt)
+		if name == "nikita" and not visitors.boss then
+			leaves(name)
+		end
 	end
 	for i = #extra, 1, -1 do
 		local e = extra[i]
