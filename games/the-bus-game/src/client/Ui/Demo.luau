@@ -11,7 +11,7 @@ local Demo = {}
 local v3 = Vector3.new
 
 function Demo.play(kit: any)
-	local only = workspace:GetAttribute("UiDemo")
+	local only = workspace:GetAttribute("UiDemo") :: string?
 	local began = os.clock()
 	local s = Signs.new(kit)
 	local state, plan = kit.state(), kit.plan()
@@ -234,6 +234,35 @@ function Demo.play(kit: any)
 		task.wait(6)
 		kit.shot("drawings")
 	end)
+	scene("thumbs", function()
+		-- the bare buttons as Hands makes them
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "Thumbs"
+		for _, p in
+			{
+				{ "use", -118, 190, 84 },
+				{ "alt", -214, 150, 64 },
+				{ "point", -44, 250, 60 },
+				{ "left", 66, 90, 84 },
+				{ "right", 170, 90, 84 },
+				{ "slow", -80, 100, 96 },
+				{ "horn", -190, 90, 72 },
+				{ "sing", -44, 320, 60 },
+			} :: { { any } }
+		do
+			local b = Instance.new("TextButton")
+			b.Name = p[1]
+			b.AnchorPoint = Vector2.new(0.5, 0.5)
+			b.Size = UDim2.fromOffset(p[4], p[4])
+			b.Position = UDim2.new(if p[2] < 0 then 1 else 0, p[2], 1, -p[3])
+			b.Parent = gui
+		end
+		gui.Parent = s.gui.Parent
+		target = { icon = "card_stop", alt = "card_accept", at = v3(0, 5, -6) }
+		task.wait(2.5)
+		kit.shot("thumbs")
+		gui:Destroy()
+	end)
 	scene("pins", function()
 		for i, spot in Pins.NOTES do
 			local at = Pins.find(spot)
@@ -245,15 +274,12 @@ function Demo.play(kit: any)
 			end
 		end
 		for i, spot in Pins.DRAWINGS do
-			local at = Pins.find(spot)
-			print("UI drawing", spot.id, at)
-			if at then
-				Pins.drawing(kit.parent, s:drawing("goose", i, "blankets"))
-				kit.look(at.Position + at.LookVector * 5 + v3(0.8, 0.8, 0), at.Position)
-				task.wait(1)
-				kit.shot("draw" .. i)
-			end
+			print("UI drawing", spot.id, Pins.find(spot))
+			Pins.drawing(kit.parent, s:drawing(({ "goose", "toad", "bear", "goat" })[i], i, "blankets"))
 		end
+		kit.look(v3(5, 7.6, 15), v3(5.6, 7.4, 24))
+		task.wait(3)
+		kit.shot("gallery")
 	end)
 	for kind, why in Portrait.failed do
 		print("UI no portrait", kind, why)

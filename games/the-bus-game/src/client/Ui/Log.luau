@@ -92,6 +92,12 @@ function Log.show(pages: { string }?)
 	if not pages then
 		return
 	end
+	-- the new page is in the book now
+	local loose = slip
+	if loose then
+		slip = nil
+		loose.close("below")
+	end
 	local at = math.max(1, #pages - 1)
 	if at % 2 == 0 then
 		at -= 1

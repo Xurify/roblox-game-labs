@@ -50,6 +50,7 @@ local Start = require(script.Parent.Start)
 local Stock = require(script.Parent.Stock)
 local Storm = require(script.Parent.Storm)
 local Talk = require(script.Parent.Talk)
+local Thumbs = require(script.Parent.Thumbs)
 local Trip = require(script.Parent.Trip)
 
 local Signs = {}
@@ -75,6 +76,8 @@ export type Signs = typeof(setmetatable(
 local layer: ScreenGui? = nil
 -- the cog for a finger. With keys P does it, on a gamepad the button beside the middle
 local tab: TextButton? = nil
+local papers: { [Model]: TripTypes.Card } = {}
+local reading: TripTypes.Card? = nil
 local known: { [string]: boolean }? = nil
 local function pause(self: any)
 	if Board.isOpen() then
@@ -187,7 +190,9 @@ end
 
 -- ---------------------------------------------------------------- in the world
 function Signs.card(self: Signs, card: TripTypes.Card): Model
-	return Card.model(card, self.trip)
+	local m = Card.model(card, self.trip)
+	papers[m] = card
+	return m
 end
 function Signs.route(self: Signs, plan: TripTypes.Plan?, state: TripTypes.State)
 	if plan then
@@ -222,6 +227,31 @@ function Signs.price(_: Signs, item: Price.Item, at: Vector3 | CFrame): Price.Ta
 end
 
 -- ---------------------------------------------------------------- on the screen
+-- the card somebody holds up: whoever looks at it from near sees it large in front of him, until he looks away
+local function look(self: any, cam: Camera, hide: boolean)
+	local best: TripTypes.Card? = nil
+	local most = 0.982
+	for m, card in papers do
+		local p = m.PrimaryPart
+		if not p then
+			papers[m] = nil
+		elseif not hide and m:IsDescendantOf(workspace) then
+			local to = p.Position - cam.CFrame.Position
+			local far = to.Magnitude
+			if far < 11 and far > 0.1 then
+				-- the one that is large already stays a little longer
+				local k = cam.CFrame.LookVector:Dot(to / far) + (if reading == card then 0.012 else 0)
+				if k > most then
+					best, most = card, k
+				end
+			end
+		end
+	end
+	if best ~= reading then
+		reading = best
+		self:read(best)
+	end
+end
 function Signs.read(self: Signs, card: TripTypes.Card?)
 	Card.read(card, self.trip)
 end
@@ -413,6 +443,17 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 		end
 		Sense.step(dt, cam, busy)
 	end
+	if cam and next(papers) then
+		look(self, cam, busy or Trip.isOpen())
+	end
+	local mine = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local mean = self.mean
+	Thumbs.step(
+		dt,
+		if mine then mine:FindFirstChild("Thumbs") else nil,
+		if mean then mean.icon else nil,
+		if mean then mean.alt else nil
+	)
 	-- a new trip: its number rolls down once, on the first piece of road
 	if state and state.phase == "road" and not busy and self.kit.me ~= nil then
 		local plan: any = self.kit.plan

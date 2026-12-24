@@ -200,12 +200,17 @@ local function lay(s: Sign)
 	s.word.Size = UDim2.fromOffset(wide - before - 12, 32)
 	s.tag.Position = UDim2.fromOffset(65 - wide / 2 + 18, 150 + 97)
 end
+-- picture and enamel of an icon of Ride
+function Act.picture(icon: string): (string, string)
+	local p = PICTURE[icon] or { icon }
+	return if Goods.size["do_" .. p[1]] then "do_" .. p[1] else "do_take", p[2] or "badge"
+end
 -- the picture, the colour and the word of one sign
 local function dress(s: Sign, icon: string)
 	s.name = icon
-	local p = PICTURE[icon] or { icon }
-	Goods.show(s.plate, p[2] or "badge")
-	Goods.show(s.icon, if Goods.size["do_" .. p[1]] then "do_" .. p[1] else "do_take")
+	local picture, plate = Act.picture(icon)
+	Goods.show(s.plate, plate)
+	Goods.show(s.icon, picture)
 	s.said = Words.get("act_" .. icon)
 	lay(s)
 end

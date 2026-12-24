@@ -4,26 +4,21 @@ drawings the kids made after a trip.
   Pins.notes(parent, make)       every note once, as soon as its wall is there. make(cframe, id) -> Part
   Pins.drawing(parent, model)    on the next free place; the oldest makes room
 Nobody measured the walls: a ray finds the surface, two more look whether it is flat and wide enough. No surface, no paper. ]]
-local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
-
 local Pins = {}
 local v3 = Vector3.new
 type Spot = { id: string, from: Vector3, to: Vector3, wide: number, roll: number }
-local TEA, BOX, BLANKETS, LEVER =
-	BusPlan.TEA.Position, BusPlan.LOST_BOX.Position, BusPlan.BLANKETS.Position, BusPlan.LEVER.Position
 Pins.NOTES = {
-	{ id = "cocoa", from = v3(-5.4, 5.4, 16), to = TEA + v3(1, 3.2, 1), wide = 2.6, roll = -2 },
-	{ id = "box", from = v3(1, 3, BOX.Z - 1), to = BOX + v3(0, 2, 0), wide = 2.2, roll = 3 },
-	{ id = "blankets", from = v3(-3.6, 4.6, -9), to = BLANKETS + v3(1, -1, 0), wide = 2.4, roll = 2 },
-	{ id = "lever", from = v3(-1, 4.4, -13), to = LEVER + v3(0.4, -1.6, 0), wide = 2.4, roll = -3 },
-	{ id = "lamp", from = v3(-3.4, 6.4, -10), to = v3(-3.4, 6.6, -16), wide = 2.6, roll = 2 },
-	{ id = "door", from = v3(4, 7, -11.6), to = v3(9, 7.6, -11.6), wide = 2.4, roll = -2 },
+	{ id = "cocoa", from = v3(-3.1, 5.6, 16), to = v3(-3.1, 5.6, 25), wide = 2.6, roll = -2 },
+	{ id = "box", from = v3(5.2, 4.5, 16), to = v3(5.2, 4.5, 25), wide = 2.2, roll = 3 },
+	{ id = "lever", from = v3(0.8, 3.4, -14), to = v3(0.8, 3.1, -22), wide = 2.4, roll = -3 },
+	{ id = "door", from = v3(3, 10.2, -16), to = v3(9.4, 10.3, -16), wide = 2.4, roll = -2 },
 } :: { Spot }
+-- a small gallery on the back wall, beside the round window
 Pins.DRAWINGS = {
-	{ id = "a", from = v3(-5.2, 6, -8), to = v3(-5.2, 7.4, -16), wide = 1.5, roll = -4 },
-	{ id = "b", from = v3(4, 7.4, 16), to = v3(4, 7.6, 25), wide = 1.5, roll = 5 },
-	{ id = "c", from = v3(-4, 7.4, 16), to = v3(-4, 7.8, 25), wide = 1.5, roll = -3 },
-	{ id = "d", from = v3(6, 7.6, 16), to = v3(6, 7.8, 25), wide = 1.5, roll = 3 },
+	{ id = "a", from = v3(5.4, 7, 16), to = v3(5.4, 7, 25), wide = 1.5, roll = -4 },
+	{ id = "b", from = v3(7.1, 7.3, 16), to = v3(7.1, 7.3, 25), wide = 1.5, roll = 3 },
+	{ id = "c", from = v3(5.5, 9.1, 16), to = v3(5.5, 9.1, 25), wide = 1.5, roll = 5 },
+	{ id = "d", from = v3(7.2, 9.3, 16), to = v3(7.2, 9.3, 25), wide = 1.5, roll = -3 },
 } :: { Spot }
 
 local params = RaycastParams.new()
