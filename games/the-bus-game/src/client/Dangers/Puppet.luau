@@ -2,7 +2,6 @@
 --[[ Puppet: a figure of Folk that somebody carries, tips over or hangs upside down. The figure itself stands upright where it
 was put; what it draws is moved as a whole afterwards. ]]
 local Puppet = {}
-local PALE = Color3.fromRGB(150, 150, 172)
 Puppet.__index = Puppet
 
 function Puppet.new(kit: any, box: Instance, kind: string, look: number): any
@@ -28,7 +27,7 @@ function Puppet.step(self: any, dt: number, to: CFrame?)
 				-- pale faces right at a lit window burnt out to a white spot
 				if not self.dim[d] and d.Material ~= Enum.Material.Neon then
 					self.dim[d] = true
-					d.Color = d.Color:Lerp(PALE, 0.62)
+					d.Color = Color3.new(d.Color.R * 0.72, d.Color.G * 0.72, d.Color.B * 0.79)
 				end
 			end
 		end
