@@ -319,7 +319,7 @@ Word rules used throughout:
 | job_stay | plate | kid with packed bag at door | Ask the kid to stay |
 | job_steer_curb | plate | kid walking beside the road | Slow down beside the kid |
 | job_pull_over | plate | the bus broke down while you drive | Hold brake to pull over |
-| job_ice | plate | frozen kid nobody warmed in time | Carry the ice outside |
+| job_ice | plate | frozen kid nobody warmed in time | Throw the ice block out |
 | job_lid | plate | boss near rattling Lost and Found | Hold the box lid shut |
 | job_boss_cocoa | plate | boss is annoyed | Give the boss hot cocoa |
 | want_toilet | plate | wish above kid needing restroom | Restroom |

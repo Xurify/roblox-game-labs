@@ -984,7 +984,12 @@ return function(Folk: any)
 		end
 		if self.waving > 0 then
 			self.waving -= dt
-			P.R = v3(sh.X + 0.34 + sin(t * 13) * 0.2, sh.Y + arm * 0.72, sh.Z - 0.22)
+			local out = sh.X + 0.34 + sin(t * 13) * 0.2
+			if self.waveLeft then
+				P.L = v3(-out, sh.Y + arm * 0.72, sh.Z - 0.22)
+			else
+				P.R = v3(out, sh.Y + arm * 0.72, sh.Z - 0.22)
+			end
 			P.roll += sin(t * 6.5) * 0.09
 			P.tilt += 0.06
 			P.rise += abs(sin(t * 6.5)) * 0.05
