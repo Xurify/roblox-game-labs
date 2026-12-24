@@ -524,13 +524,13 @@ return function(Lab)
 					else
 						candyStep = 1
 						if path(Vector3.new(2.4, 0, -18.8), 2.4) then
-							face(jarPos)
+							local aimed = face(jarPos)
 							local t = Hands.target
-							if t and t.spec.icon == "candy_take" then
+							if aimed > 0.94 and t and t.spec.icon == "candy_take" then
 								if not shots["candy-jar-before"] then
 									shot("candy-jar-before")
 									candyAt = os.clock()
-								elseif os.clock() - candyAt > 0.35 and press("E") then
+								elseif os.clock() - candyAt > 0.3 and press("E") then
 									candyAt = os.clock()
 								end
 							end
@@ -538,9 +538,9 @@ return function(Lab)
 					end
 					return true
 				elseif candyStep == 2 then
-					if os.clock() - candyAt < 0.85 then
+					if os.clock() - candyAt < 0.65 then
 						face(jarPos)
-						if os.clock() - candyAt > 0.4 then
+						if os.clock() - candyAt > 0.35 then
 							shot("candy-jar-after")
 						end
 						return true
@@ -550,24 +550,22 @@ return function(Lab)
 						Lab.log("CANDY_GIVEN", "phase", s.phase, "kid", seatedKid.id, "left", s.state.candy)
 						return true
 					end
-					if path(kidPos, 4) then
-						face(kidPos)
+					if path(kidPos, 3.8) then
+						local aimed = face(kidPos)
 						local t = Hands.target
-						if t and t.spec.icon == "candy" then
+						if aimed > 0.95 and t and t.spec.icon == "candy" then
 							if not shots["candy-offer"] then
 								shot("candy-offer")
 								candyAt = os.clock()
-							elseif os.clock() - candyAt > 0.35 then
+							elseif os.clock() - candyAt > 0.3 then
 								press("E")
 							end
 						end
-					else
-						shot("candy-paw")
 					end
 					return true
 				elseif candyStep == 3 then
 					face(kidPos)
-					if os.clock() - candyAt > 0.65 then
+					if os.clock() - candyAt > 0.55 then
 						shot("candy-given")
 						candyStep = 4
 					end
