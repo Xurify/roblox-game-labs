@@ -38,10 +38,10 @@ local function flower(): Mesh.Builder
 		{ 0.42, 0.5, 0.58 },
 		{ 0.62, 0.22, 0.74 },
 		{ 0.64, -0.1, 0.88 },
-		{ 0.86, -0.42, 1 },
-		{ 0.8, -0.41, 1.1 },
-		{ 0.52, -0.06, 1.14 },
-		{ 0.03, 0.12, 1.18 },
+		{ 0.86, -0.42, 0.96 },
+		{ 0.8, -0.41, 0.6 },
+		{ 0.52, -0.06, 0.64 },
+		{ 0.03, 0.12, 0.8 },
 	}
 	local rings: { { number } } = {}
 	local n = 32
@@ -53,7 +53,7 @@ local function flower(): Mesh.Builder
 			local petal = math.abs(cos(a * 4))
 			local r = q[1] * (1 + (petal - 0.6) * 0.2 * wide)
 			local y = q[2] - (petal - 0.6) * 0.2 * wide
-			local light = q[3] * (1 - (1 - petal) ^ 2 * 0.32 * (if i > 5 then 0.4 else 1))
+			local light = q[3] * (1 - (1 - petal) ^ 2 * 0.32 * (if i > 5 then 1.5 else 1))
 			ring[k] = b:vert(
 				v3(cos(a) * r, y, sin(a) * r),
 				Color3.new(math.min(1, light), math.min(1, light ^ 1.35), math.min(1, light ^ 1.9))
@@ -67,6 +67,8 @@ local function flower(): Mesh.Builder
 			b:quad(rings[i][k], rings[i][m], rings[i + 1][m], rings[i + 1][k])
 		end
 	end
+	-- the bulb: from below a lamp is a flower with something small and bright in it, never one yellow blot
+	b:blob(v3(0.34, 0.4, 0.34), 2, cf(0, -0.02, 0), Color3.new(1, 0.96, 0.84))
 	return b
 end
 

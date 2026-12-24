@@ -285,11 +285,11 @@ function HEAD.toad()
 	local line = {}
 	for i = -7, 7 do
 		local a = i / 7 * 1.22
-		line[i + 8] = v3(sin(a) * 1.13, 0.4 + (abs(i) / 7) ^ 2.2 * 0.26, -0.1 - cos(a) * 0.95)
+		line[i + 8] = v3(sin(a) * 1.14, 0.35 + (abs(i) / 7) ^ 1.9 * 0.44, -0.1 - cos(a) * 0.97)
 	end
-	b:tube(line, 0.03, 6, INK)
+	b:tube(line, 0.034, 6, INK)
 	both(function(s)
-		b:blob(Vector3.one * 0.11, 1, cf(line[if s < 0 then 1 else 15]), INK)
+		b:blob(Vector3.one * 0.12, 1, cf(line[if s < 0 then 1 else 15]), INK)
 		b:blob(v3(0.76, 0.76, 0.74), 3, cf(s * 0.62, 1.16, -0.16), skin)
 		b:blob(v3(0.07, 0.05, 0.05), 0, cf(s * 0.13, 0.74, -1), INK)
 		b:blob(v3(0.36, 0.2, 0.14), 1, cf(s * 0.86, 0.5, -0.7) * ang(0, s * -0.9, 0), ROSE)
@@ -582,6 +582,11 @@ function Animals.get(name: string): Set
 	local hair = fur()
 	local spec = Animals.SPEC[name]
 	local function dressed(p: MeshPart?): MeshPart?
+		-- a toad has no hair: its skin is smooth and a little wet
+		if name == "toad" and p then
+			p.Reflectance = 0.05
+			return p
+		end
 		return Carve.dress(p, hair)
 	end
 	local jobs: { [string]: () -> MeshPart? } = {

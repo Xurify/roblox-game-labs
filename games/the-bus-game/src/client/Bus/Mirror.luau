@@ -166,7 +166,7 @@ local function nightPicture(): Content?
 end
 
 type Copy = { from: BasePart, to: BasePart, color: Color3, clear: number }
-type Figure = { model: Model, clone: Model, parts: { Copy }, lit: number }
+type Figure = { model: Model, clone: Model, parts: { Copy }, lit: number, count: number }
 type Mark = {
 	group: Frame,
 	wash: ImageLabel?,
@@ -420,6 +420,12 @@ function Mirror.show(self: Mirror, models: { Model })
 	local keep: { [Model]: boolean } = {}
 	for _, m in models do
 		keep[m] = true
+		-- somebody took a cup, put on a hat or turned into something else: a new copy
+		local had = self.figures[m]
+		if had and had.count ~= #m:GetChildren() then
+			had.clone:Destroy()
+			self.figures[m] = nil
+		end
 		if not self.figures[m] then
 			local archivable = m.Archivable
 			m.Archivable = true
@@ -460,7 +466,7 @@ function Mirror.show(self: Mirror, models: { Model })
 				end
 			end
 			clone.Parent = self.world
-			self.figures[m] = { model = m, clone = clone, parts = parts, lit = -1 }
+			self.figures[m] = { model = m, clone = clone, parts = parts, lit = -1, count = #m:GetChildren() }
 			self.dirty = true
 		end
 	end

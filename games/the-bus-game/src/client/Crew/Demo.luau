@@ -9,7 +9,7 @@ local client = script.Parent.Parent
 local Crew = require(script.Parent)
 local Mirror = require(client.Bus.Mirror)
 
-local WHAT = "crew paws rack"
+local WHAT = "mirror room rack"
 
 local Demo = {}
 local v3, cf = Vector3.new, CFrame.new

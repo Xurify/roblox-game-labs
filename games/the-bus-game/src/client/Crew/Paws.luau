@@ -313,8 +313,10 @@ function Paws.item(new: string?)
 		held = m
 	end)
 end
-function Paws.work(new: string?)
-	job = new
+-- Ride calls this one and `sticky` as methods, the others as plain functions: both ways are right
+function Paws.work(a: any, b: any?)
+	local new = if a == Paws then b else a
+	job = if type(new) == "string" then new else nil
 end
 function Paws.wheel(steer: number, _: boolean?)
 	me.steer = steer
@@ -332,8 +334,8 @@ function Paws.curl(on: boolean)
 	me.round = on
 	openV = if on then -14 else 12
 end
-function Paws.sticky(seconds: number)
-	gooey = seconds
+function Paws.sticky(a: any, b: any?)
+	gooey = tonumber(if a == Paws then b else a) or 0
 end
 local pointing = 0
 function Paws.point()

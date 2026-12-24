@@ -9,6 +9,8 @@ local ride: any = nil
 local since = 0
 local steer, lean, speed = 0, 0, 0
 local jolt = 0
+local chair: BasePart? = nil
+local CHAIR = Vector3.new(BusPlan.DRIVER.Position.X, 5, BusPlan.DRIVER.Position.Z + 1.3)
 
 local function board(model: Instance?): boolean
 	if not model or not model:IsA("Model") or not model.Parent then
@@ -44,6 +46,14 @@ function Cabin.step(kit: any, camera: Camera, dt: number)
 		jolt = 0
 	end
 	inside:step(dt)
+	-- the back of the driver's chair stands right behind my eyes: whoever gets up and turns round must not look into red cloth
+	if not chair or not chair.Parent then
+		chair = inside.model:FindFirstChild("DriverSeat") :: BasePart?
+	end
+	if chair then
+		local far = (camera.CFrame.Position - CHAIR).Magnitude
+		chair.LocalTransparencyModifier = 1 - math.clamp((far - 2.6) / 1.1, 0, 1)
+	end
 	since += dt
 	if since < 0.12 then
 		return

@@ -33,6 +33,15 @@ local CLOTH = {
 	{ C.plum, C.rose, C.cream },
 }
 
+-- what is knitted into them: a paw, a fish, a heart, a house, a star. Each blanket is easy to tell from the others
+local KNIT = {
+	{ ".......", ".x...x.", ".x.x.x.", "...x...", "x.....x", "..xxx..", ".xxxxx.", ".xx.xx." },
+	{ ".......", ".......", ".xxx..x", "xxxxxxx", "x.xxxxx", "xxxxxxx", ".xxx..x", "......." },
+	{ ".......", ".xx.xx.", "xxxxxxx", "xxxxxxx", ".xxxxx.", "..xxx..", "...x...", "......." },
+	{ ".......", "...x...", "..xxx..", ".xxxxx.", "xxxxxxx", ".xx.xx.", ".xx.xx.", ".xxxxx." },
+	{ ".......", "...x...", ".x.x.x.", "..xxx..", "xxxxxxx", "..xxx..", ".x.x.x.", "...x..." },
+}
+
 type Loose = { part: BasePart, off: CFrame, size: Vector3 }
 type Sheet = {
 	pieces: { Loose },
@@ -79,21 +88,22 @@ local function sheet(kind: number, n: number): Mesh.Builder
 			+ sin(x * 7.3 + kind) * 0.018
 			+ sin(down * 5 + x * 2) * 0.02
 	end
-	local function paint(x: number, y: number): Color3
-		-- y = how far down the whole blanket, 0 to 1
-		local e = WIDE / 2 - abs(x)
-		if y > 0.9 or e < 0.13 then
+	-- knitted: every stitch has one colour. i = 1 to 18 across, j = 1 to 18 down the whole blanket
+	local motif = KNIT[kind]
+	local function paint(i: number, j: number): Color3
+		if i == 1 or i == nx or j >= 18 then
 			return col[2]
-		end
-		if y > 0.83 or e < 0.2 then
+		elseif i == 2 or i == nx - 1 or j == 17 then
 			return col[3]
 		end
-		-- big diamonds, one row for each piece
-		local u, v = (x / 0.72 + 0.5) % 1 - 0.5, (y * 3.6) % 1 - 0.5
-		local d = abs(u) + abs(v)
-		return if d < 0.2 then col[3] elseif d < 0.36 then col[2] else col[1]
+		local u, v = (i - 3) % 7 + 1, (j - 1) % 8 + 1
+		local on = string.sub(motif[v], u, u) == "x"
+		return if not on then col[1] elseif (i // 10 + j // 9) % 2 == 0 then col[2] else col[3]
 	end
-	local ids: { { { number } } } = { {}, {} }
+	local function stitch(a: Vector3, b_: Vector3, c_: Vector3, d: Vector3, color: Color3, out: Vector3)
+		Carve.face(b, b:vert(a, color), b:vert(b_, color), b:vert(c_, color), b:vert(d, color), out)
+	end
+	local ids: { { { Vector3 } } } = { {}, {} }
 	local from, to = -0.03, PIECE + 0.03
 	for f = 1, 2 do
 		local side = if f == 1 then -1 else 1
@@ -104,7 +114,7 @@ local function sheet(kind: number, n: number): Mesh.Builder
 			for i = 0, nx do
 				local x = (i / nx - 0.5) * WIDE
 				local edge = if i == 0 or i == nx then 0 else 1
-				ids[f][j][i] = b:vert(v3(x, -y, wave(x, down) + side * 0.045 * edge), paint(x, math.clamp(down, 0, 1)))
+				ids[f][j][i] = v3(x, -y, wave(x, down) + side * 0.045 * edge)
 			end
 		end
 	end
@@ -112,13 +122,14 @@ local function sheet(kind: number, n: number): Mesh.Builder
 		local out = v3(0, 0, if f == 1 then -1 else 1)
 		for j = 1, ny do
 			for i = 1, nx do
-				Carve.face(b, ids[f][j - 1][i - 1], ids[f][j - 1][i], ids[f][j][i], ids[f][j][i - 1], out)
+				local r, q = ids[f][j - 1], ids[f][j]
+				stitch(r[i - 1], r[i], q[i], q[i - 1], paint(i, (n - 1) * ny + j), out)
 			end
 		end
 	end
 	if n == 1 then
 		-- over the rung, and a short end behind it
-		local rows = {}
+		local rows: { { Vector3 } } = {}
 		for j = 0, 9 do
 			rows[j] = {}
 			local a = j / 5 * pi
@@ -130,18 +141,18 @@ local function sheet(kind: number, n: number): Mesh.Builder
 				else
 					z, y = 0.2 + wave(x + 0.4, 0.3), -(j - 5) * 0.22
 				end
-				rows[j][i] = b:vert(v3(x, y, z), paint(x, if j >= 8 then 0.95 else 0.4))
+				rows[j][i] = v3(x, y, z)
 			end
 		end
 		for j = 1, 9 do
 			for i = 1, nx do
-				local p: Vector3 = b.p[rows[j][i]]
-				Carve.face(
-					b,
+				local p: Vector3 = rows[j][i]
+				stitch(
 					rows[j - 1][i - 1],
 					rows[j - 1][i],
 					rows[j][i],
 					rows[j][i - 1],
+					paint(i, if j == 9 then 18 elseif j == 8 then 17 else 8),
 					if j <= 5 then v3(0, p.Y + 0.02, p.Z - 0.08) else Vector3.zAxis
 				)
 			end
@@ -310,7 +321,7 @@ local function heapPart(): MeshPart?
 			v2(0.44, -0.34),
 		}
 		local nx = 20
-		local ids: { { { number } } } = { {}, {} }
+		local ids: { { { Vector3 } } } = { {}, {} }
 		for f = 1, 2 do
 			for j, q in line do
 				ids[f][j] = {}
@@ -323,16 +334,8 @@ local function heapPart(): MeshPart?
 					local wave = sin(x * 7 + 0.8) * 0.075 * free + sin(x * 15) * 0.02 * free
 					local edge = if i == 0 or i == nx or j == 1 or j == #line then 0 else 1
 					local o = wave + (if f == 1 then 0.05 else -0.05) * edge
-					local e = 0.75 - abs(x)
-					local col = red
-					local pale = e < 0.1 or j <= 1 or j == #line or (j ~= 3 and j ~= 7 and (i // 3 + j) % 4 == 0)
-					if pale then
-						col = cream
-					elseif j == 3 or j == 7 then
-						col = gold
-					end
 					local side = if q.Y < 0 then -q.Y * 0.05 * math.sign(x) else 0
-					ids[f][j][i] = b:vert(v3(x + side, q.Y + n.Y * o, q.X + n.X * o), col)
+					ids[f][j][i] = v3(x + side, q.Y + n.Y * o, q.X + n.X * o)
 				end
 			end
 		end
@@ -341,7 +344,22 @@ local function heapPart(): MeshPart?
 				local along = (line[j] - line[j - 1]).Unit
 				local out = v3(0, along.X, -along.Y) * (if f == 1 then 1 else -1)
 				for i = 1, nx do
-					Carve.face(b, ids[f][j - 1][i - 1], ids[f][j - 1][i], ids[f][j][i], ids[f][j][i - 1], out)
+					local color = red
+					local rim = i == 1 or i == nx or j == 2 or j == #line
+					if not rim and (j == 3 or j == 10) then
+						color = gold
+					elseif rim or ((i // 2) % 3 == 1 and j % 2 == 0) then
+						color = cream
+					end
+					local r, t = ids[f][j - 1], ids[f][j]
+					Carve.face(
+						b,
+						b:vert(r[i - 1], color),
+						b:vert(r[i], color),
+						b:vert(t[i], color),
+						b:vert(t[i - 1], color),
+						out
+					)
 				end
 			end
 		end
