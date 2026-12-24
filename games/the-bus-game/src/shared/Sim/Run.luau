@@ -21,7 +21,7 @@ Run.BOLT = 5 -- seconds for one, half of it for two
 Run.CARRY = 0.4
 
 export type One = { user: number, data: Profile.Data, animal: string, stripe: number, bot: boolean? }
-type Bolting = { step: string, by: number?, done: number, hands: { [number]: boolean }, told: number }
+type Bolting = { step: string, by: number?, carrier: number?, done: number, hands: { [number]: boolean }, told: number }
 export type Run = {
 	env: any,
 	bus: any,
@@ -143,6 +143,7 @@ function Run.prepare(self: Run)
 			inside = m == nil or m.inside,
 		})
 	end
+	local warm = (small.thermos or 0) > 0
 	local trip = Trip.new(plan, secret, crew, {
 		bus = self.bus,
 		now = self.now,
@@ -165,12 +166,27 @@ function Run.prepare(self: Run)
 		on = self.env.on,
 	})
 	self.trip = trip
+	trip.warm = warm
 	-- whoever sits at the wheel stays there
 	if old and old.driver and trip.members[old.driver] then
 		trip.driver, trip.driverAt, trip.driverSince = old.driver, self.now, self.now
 	end
 	if old and old.phase == "workshop" and not old.finished then
 		trip.since = old.since
+		if next(old.members) and old.plan.trip == trip.plan.trip then
+			-- Replanning for a friend does not restock a mug or empty anybody's paws.
+			for user, m in trip.members do
+				local prev = old.members[user]
+				if prev then
+					m.item, m.itemId = prev.item, prev.itemId
+				end
+			end
+			if old.warm or not warm then
+				trip.mugs, trip.filling = old.mugs, old.filling
+			end
+			trip.warm = old.warm or warm
+			trip.rack = old.rack or trip.rack
+		end
 	end
 end
 
@@ -182,6 +198,10 @@ function Run.hello(self: Run, user: number)
 	local state = self.trip:state()
 	state.coins = o.data.coins
 	state.star = self.star
+	state.bolting = {}
+	for id, b in self.bolting do
+		state.bolting[id] = { step = b.step, carrier = b.carrier, done = b.done }
+	end
 	local log = {}
 	for id in o.data.log do
 		table.insert(log, id)
@@ -285,6 +305,15 @@ function Run.leave(self: Run, user: number)
 		if b.by == user then
 			-- what somebody paid for hangs on the bus of its owner; nothing lies about
 			self.bolting[id] = nil
+			if self.held == id then
+				self.held = nil
+			end
+		elseif b.carrier == user then
+			-- The buyer is still here. Put the part back within reach.
+			b.carrier, b.step, b.done, b.hands = nil, "bought", 0, {}
+			if self.held == id then
+				self.held = nil
+			end
 		end
 	end
 	if #self.list == 0 then
@@ -314,6 +343,9 @@ end
 
 local function bolted(self: Run, id: string, by: number?)
 	self.bolting[id] = nil
+	if self.held == id then
+		self.held = nil
+	end
 	self.trip.parts[id] = if id == "paint" then nil else true
 	tell(self, "part", { id = id, step = "on", by = by })
 end
@@ -442,9 +474,9 @@ function Run.act(self: Run, user: number, topic: any, a: any, b: any)
 			Run.begin(self, self.stage)
 		end
 	elseif topic == "buy" then
-		if waits(self) and Profile.buy(o.data, a, Plan.ROUND) then
+		if waits(self) and not self.bolting[a] and Profile.buy(o.data, a, Plan.ROUND) then
 			local p = Profile.part(a) :: Profile.Part
-			tell(self, "part", { id = a, step = "bought", by = user })
+			tell(self, "part", { id = a, step = "bought", by = user, small = p.small })
 			if p.small then
 				trip.small[p.id] = math.max(trip.small[p.id] or 0, o.data.small[p.id])
 			elseif p.id == "paint" then
@@ -502,7 +534,7 @@ local function bolts(self: Run, dt: number)
 			if b.done >= 1 then
 				b.done = 0
 				if b.step == "bought" then
-					b.step = "carried"
+					b.step, b.carrier = "carried", who
 					b.hands = {}
 					tell(self, "part", { id = id, step = "carried", by = who })
 				else

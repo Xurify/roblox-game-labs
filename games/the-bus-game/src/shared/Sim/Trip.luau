@@ -188,6 +188,7 @@ export type Trip = {
 	windows: { { open: boolean, curtain: boolean } },
 	things: { any },
 	mugs: { number },
+	warm: boolean?, -- the workshop already used a thermos for this trip
 	filling: { boolean },
 	mugTold: number?,
 	noCocoa: number?,

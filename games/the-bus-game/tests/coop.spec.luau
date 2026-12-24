@@ -25,6 +25,63 @@ local function road(): any
 end
 
 return function(t: any)
+	t.test("a friend joining the workshop cannot refill a mug already taken", function()
+		local run = duo()
+		local data = Profile.new()
+		data.small.thermos = 1
+		run:join(-3, data)
+		run:place(-1, P.MUGS[1])
+		run:act(-1, "use", "mug:1")
+		t.eq(run.trip.members[-1].item, "cocoa")
+		run:leave(-2)
+		run:join(-2, Profile.new())
+		t.eq(run.trip.members[-1].item, "cocoa")
+		t.eq(run.trip.mugs[1], 0)
+		t.eq(run.trip.mugs[2], 1)
+	end)
+	t.test("one workshop purchase, visible to a joining helper and cleared when the owner leaves", function()
+		local run = duo()
+		for _, o in run.list do
+			o.data.coins = 300
+			run:act(o.user, "buy", "lamps")
+		end
+		t.eq(run.list[1].data.coins, 60)
+		t.eq(run.list[2].data.coins, 300)
+		run:act(-1, "hold", "part:lamps", true)
+		for _ = 1, 6 do
+			run:step(0.1)
+		end
+		run:join(-3, Profile.new())
+		local saw = false
+		for _, e in run:step(0.1) do
+			if e[1] == "state" and e[3] == -3 then
+				local job = e[2].state.bolting.lamps
+				saw = job.step == "carried" and job.carrier == -1
+			end
+		end
+		t.ok(saw)
+		run:act(-3, "hold", "part:lamps", true)
+		run:step(0.1)
+		t.eq(run.held, "lamps")
+		run:leave(-1)
+		t.eq(run.held, nil)
+		t.eq(run.bolting.lamps, nil)
+		t.eq(run.trip.parts.lamps, nil)
+	end)
+	t.test("a departing helper returns the buyer's part to the workshop", function()
+		local run = duo()
+		run.list[1].data.coins = 300
+		run:act(-1, "buy", "lamps")
+		run:act(-2, "hold", "part:lamps", true)
+		for _ = 1, 5 do
+			run:step(0.1)
+		end
+		t.eq(run.bolting.lamps.carrier, -2)
+		run:leave(-2)
+		t.eq(run.bolting.lamps.step, "bought")
+		t.eq(run.bolting.lamps.carrier, nil)
+		t.eq(run.list[1].data.coins, 60)
+	end)
 	t.test("the wheel becomes available to a friend when the driver goes idle", function()
 		local tr = road()
 		tr:act(-2, "wheel", true)

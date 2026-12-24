@@ -554,7 +554,7 @@ local function dressBus()
 		call(inside, "part", id, true)
 	end
 	call(D.bus, "setPaint", state.paint)
-	call(D.bus, "setDoor", state.door)
+	call(D.bus, "setDoor", state.door or wave)
 	showRack()
 	call(D.bus, "mode", if state.mode == "boat" then "boat" else "dry", 1)
 end
@@ -573,6 +573,23 @@ local function everything(d: any)
 		and state ~= nil
 		and state.phase == d.state.phase
 	plan, state, you = d.plan, d.state, d.you
+	local pending = state.bolting or {}
+	for id in bolting do
+		if not pending[id] or pending[id].step == "bought" then
+			call(shop, "carry", id, nil)
+		end
+	end
+	for id, b in pending do
+		if b.done > 0 then
+			call(shop, "bolt", id, b.done)
+		elseif b.carrier and bolting[id] ~= "carried" then
+			call(shop, "carry", id, b.carrier)
+		end
+	end
+	bolting = {}
+	for id, b in pending do
+		bolting[id] = b.step
+	end
 	if sameTrip and state.phase == "workshop" then
 		-- only coins, friends or the road have changed
 		syncCrew()
@@ -586,7 +603,7 @@ local function everything(d: any)
 	for _, m in things do
 		m:Destroy()
 	end
-	things, held, cards, bolting = {}, {}, {}, {}
+	things, held, cards = {}, {}, {}
 	clearWork()
 	table.clear(helpers)
 	dangerInfo, Ride.caught = nil, nil
@@ -764,7 +781,7 @@ function hear.soon(d)
 end
 function hear.door(d)
 	state.door = d.open
-	call(D.bus, "setDoor", d.open)
+	call(D.bus, "setDoor", d.open or wave)
 	D.kit.sound(if d.open then "bus_door_open" else "bus_door_shut", BusPlan.DOOR.Position)
 	if not d.open then
 		call(here(), "leaving")
@@ -1474,6 +1491,8 @@ function hear.bump(d)
 end
 function hear.wave(d)
 	wave = d.on
+	-- Open the visible door for rescues. The server keeps the safety wall closed.
+	call(D.bus, "setDoor", state.door or wave)
 	call(storm, "wave", if d.on then 1 else 0)
 	D.kit.moment("wave", d)
 	if not d.on and plan.legs[state.leg] and plan.legs[state.leg].bridge then
@@ -2069,7 +2088,7 @@ function hear.shop(d)
 	end
 end
 function hear.part(d)
-	bolting[d.id] = if d.step == "on" then nil else d.step
+	bolting[d.id] = if d.step == "on" or d.small then nil else d.step
 	if d.step == "bought" then
 		D.kit.sound("shop_buy")
 	elseif d.step == "carried" then
@@ -2712,6 +2731,7 @@ function Ride.now(): any
 		speed = speed,
 		x = told.x,
 		phase = state and state.phase,
+		doorWant = D and D.bus and D.bus.doorWant,
 		danger = dangerInfo,
 		pull = pull,
 		item = item,
