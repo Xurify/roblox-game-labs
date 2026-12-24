@@ -8,7 +8,7 @@ local Twist = {}
 
 -- numbers of this trip only: they lie over Tune
 local OVER: { [string]: { [string]: any } } = {
-	dark = { DARK = 0.9, RELIGHT = 0 }, -- a dark row is normal today
+	dark = { DARK = 0.9, RELIGHT = 0, DARK_BOTHERS = false }, -- a dark row is normal today, nobody calls the school for it
 	asleep = { ASLEEP = 0, ASLEEP_LAST = 0 }, -- who sleeps is decided here
 	fakes = { MISCHIEF = 45 }, -- there are more of them
 }
@@ -21,7 +21,7 @@ Twist.TUNE = {
 	LEAN_BUMP = 0.3,
 	LEAN_BRAKE = 0.2,
 	STRAIGHTEN = 1.6, -- seconds
-	BURNS = 60, -- a lamp, once it is lit
+	BURNS = { 120, 90, 75, 60 }, -- seconds a lamp lasts once it is lit, for 1 to 4 players: alone the bus stands still while you light it
 	AFRAID = 20, -- so often a kid in a dark row gets scared
 	NODS = 5, -- seconds in its seat, then it sleeps
 	AWAKE = 25, -- so long a kid stays awake after a bump
@@ -358,7 +358,7 @@ function Twist.piece(H: any): any
 			if not self.lamps[n] then
 				self.burns[n] = nil
 			elseif not self.burns[n] then
-				self.burns[n] = self.t + T.BURNS
+				self.burns[n] = self.t + T.BURNS[math.clamp(self:active(), 1, 4)]
 			elseif self.t > self.burns[n] and self.phase ~= "caught" then
 				self.lamps[n], self.burns[n] = false, nil
 				H.tell(self, "lamp", { n = n, on = false, why = "twist" })

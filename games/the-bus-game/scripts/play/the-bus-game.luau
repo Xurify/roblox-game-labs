@@ -562,6 +562,16 @@ return function(Lab)
 		end
 		return first, false
 	end
+	-- rows with both lamps out, the one behind the wheel first
+	local function darkRows(s)
+		local rows = {}
+		for row = 1, 5 do
+			if not (s.state.lamps[row * 2 - 1] or s.state.lamps[row * 2]) then
+				table.insert(rows, row)
+			end
+		end
+		return rows
+	end
 	local function twistJob(s)
 		local tw = s.state.twist
 		if not tw or s.phase == "caught" then
@@ -588,16 +598,12 @@ return function(Lab)
 			end
 		end
 		if table.find(tw.ids, "dark") and not s.item then
-			local lit = 0
-			for _, on in s.state.lamps do
-				lit += on and 1 or 0
-			end
-			for n, on in s.state.lamps do
-				if not on and lit < 4 then
-					use(BusPlan.LAMPS[n], "relight", false, true)
-					shot("relight" .. lit)
-					return true
-				end
+			-- one lamp is enough for a row
+			local dark = darkRows(s)
+			if #dark > 0 then
+				use(BusPlan.LAMPS[dark[1] * 2 - 1], "relight", false, true)
+				shot("relight" .. 5 - #dark)
+				return true
 			end
 		end
 		return false
@@ -1103,7 +1109,8 @@ return function(Lab)
 					or tw ~= nil and tw.laps ~= nil and wrongLap(s) ~= nil
 					or tw ~= nil
 						and table.find(tw.ids, "dark") ~= nil
-						and not (s.state.lamps[1] and s.state.lamps[2])
+						-- not for every single one: when half of the bus is dark, and then all of it
+						and #darkRows(s) >= 3
 				need = need
 					or s.pull ~= nil
 					or s.item == "alien"

@@ -4,6 +4,7 @@ local Crews = require("../src/shared/Sim/Crews")
 local Plan = require("../src/shared/Sim/Plan")
 local Rng = require("../src/shared/Sim/Rng")
 local Town = require("../src/shared/Town")
+local Twist = require("../src/shared/Sim/Twist")
 local Twists = require("../src/shared/Sim/Twists")
 local Words = require("../src/shared/Words")
 local BusPlan = Plain.BusPlan
@@ -133,6 +134,23 @@ return function(t)
 			end
 			local k = coins / plain
 			t.ok(k > 0.65 and k < 1.5, string.format("%s pays %.0f, a trip without a twist %.0f", x.id, coins, plain))
+		end
+	end)
+
+	t.test("power cut: nobody is fired for the dark, and alone the lamps last longest", function()
+		local burns = Twist.TUNE.BURNS
+		for n = 2, 4 do
+			t.ok(burns[n] < burns[n - 1], n .. " players light more often than " .. n - 1)
+		end
+		-- on these seeds five parents called because their kids had sat in the dark, and the trip was lost at the last stop
+		for _, i in { 20, 24, 26, 39, 50, 51, 61, 91 } do
+			t.eq(play("dark", i * 97).trips, 1, "lost, seed " .. i)
+		end
+	end)
+
+	t.test("bags: brothers and sisters never keep one alone from finishing", function()
+		for _, i in { 9, 25, 27, 38, 43, 49, 62 } do
+			t.eq(play("bags", i * 97).trips, 1, "lost, seed " .. i)
 		end
 	end)
 

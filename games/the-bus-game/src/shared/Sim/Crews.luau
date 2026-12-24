@@ -876,7 +876,19 @@ function Bot.tasks(self: Bot): { Task }
 			return trip.riders[owner].rider.home == trip.riders[id].rider.home
 		end
 		if mine and trip.riders[mine] then
-			to = mine
+			-- brothers and sisters have the same mark on their bags: whoever still has a wrong one
+			for id, r in trip.riders do
+				local has = laps[id]
+				if
+					not r.alien
+					and not r.rider.costume
+					and fits(id, mine)
+					and not (has and trip.riders[has] and fits(id, has))
+					and (not to or id < to)
+				then
+					to = id
+				end
+			end
 		elseif not mine then
 			for id, owner in laps do
 				if trip.riders[owner] and trip.riders[id] and not fits(id, owner) and (not to or id < to) then

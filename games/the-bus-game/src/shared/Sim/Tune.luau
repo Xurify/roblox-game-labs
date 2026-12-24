@@ -219,6 +219,7 @@ Tune.CANDY_BACK = 90 -- seconds for one candy to refill while below cap (between
 Tune.CANDY_MOOD = 0.12 -- small mood lift for a kid without a matching wish
 Tune.CANDY_CALM_MOOD = 0.18 -- mood lift when soothing a complaint
 Tune.CANDY_REPEAT_MOOD = 0.05 -- smaller lift if the same kid already had candy this trip
+Tune.DARK_BOTHERS = true -- a kid tells at home that it sat in the dark
 Tune.CALLS_AFTER = 20 -- seconds from the angry face at the door to the phone
 Tune.CALLS_WARN, Tune.CALLS_FINE = 3, 30
 Tune.CALLS_FIRED = 5

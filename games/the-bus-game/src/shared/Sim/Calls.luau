@@ -83,7 +83,8 @@ return function(H: any): any
 	-- what a kid has to sit through: longer than BOTHERS seconds, and it remembers it
 	local function around(self: any, r: any): string?
 		local at = H.seatAt(self, r.seat)
-		if self:dark(at) then
+		local dark = self:dark(at)
+		if dark and self.tune.DARK_BOTHERS then
 			return "dark"
 		end
 		for _, m in self.mess do
