@@ -31,7 +31,13 @@ task.spawn(function()
 		task.wait(0.2)
 	end
 end)
-task.wait(6 + math.random() * 2)
+for _ = 1, 600 do -- the house is drawn first, and nobody can press Play before that
+	if Watch.state == "title" then
+		break
+	end
+	task.wait(0.2)
+end
+task.wait(1 + math.random() * 2)
 print("LAB_MP", me, "presses Play, state", Watch.state)
 ask:FireServer("play")
 local lx, lz = 0, 0
