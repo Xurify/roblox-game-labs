@@ -236,6 +236,8 @@ local function clockShapes()
 			V2(2.23, 0.29),
 			V2(2.12, 0.27),
 			V2(2.08, 0.1),
+			V2(2.0, -0.1),
+			V2(0, -0.1),
 		}, 72, A(pi / 2, 0, 0), RED)
 		b:lathe(
 			{ V2(0, -0.28), V2(0.17, -0.26), V2(0.2, 0), V2(0.17, 0.26), V2(0, 0.28) },
@@ -249,8 +251,8 @@ local function clockShapes()
 		local flat = A(pi / 2, 0, 0)
 		b:lathe({ V2(1.95, 0.0), V2(1.9, 0.05), V2(1.2, 0.075), V2(0, 0.08) }, 64, flat, rgb(255, 246, 222))
 		local navy = rgb(52, 62, 128)
-		b:lathe({ V2(1.86, 0.06), V2(1.86, 0.075), V2(1.83, 0.075), V2(1.83, 0.06) }, 64, flat, navy)
-		b:lathe({ V2(0.7, 0.07), V2(0.7, 0.09), V2(0.675, 0.09), V2(0.675, 0.07) }, 48, flat, navy)
+		b:lathe({ V2(1.86, 0.06), V2(1.86, 0.075), V2(1.83, 0.075), V2(1.83, 0.06) }, 64, flat, navy, true)
+		b:lathe({ V2(0.7, 0.07), V2(0.7, 0.09), V2(0.675, 0.09), V2(0.675, 0.07) }, 48, flat, navy, true)
 		for i = 0, 11 do
 			local a = i / 12 * 2 * pi
 			star(0.055, C(sin(a) * 0.53, cos(a) * 0.53, 0.085), b, rgb(230, 170, 70), 0.02)
@@ -272,7 +274,7 @@ local function clockShapes()
 			V2(1.95, 0.27),
 			V2(1.94, 0.1),
 			V2(1.94, 0),
-		}, 72, z, BRASS)
+		}, 72, z, BRASS, true)
 		for _, s in { -1, 1 } do
 			local at = C(s * 1.2, 2.28, -0.7) * A(0, 0, s * -0.5)
 			b:lathe({ V2(0.09, -0.3), V2(0.09, 0.3) }, 10, at, BRASS)
@@ -838,8 +840,7 @@ function Room.alarmClock(k: number): (Model, Model)
 	sew(m, "clockface", nil, size)
 	local brass = sew(m, "clockbrass", nil, size)
 	if brass then
-		brass.Material = Enum.Material.Metal
-		brass.Reflectance = 0.06
+		brass.Reflectance = 0.12 -- real metal has nothing to mirror in here and turns brown
 	end
 	sew(h, "clockhandle", nil, size)
 	local knob = sew(h, "clockknob", nil, size)
