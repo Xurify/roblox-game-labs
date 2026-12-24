@@ -2,7 +2,7 @@
 
 **In one sentence:** you and your friends drive the school bus: bring every animal kid home before the storm, and find the aliens who sneaked on with a fake bus card.
 
-This is the plan. Its parts: `story.md` (stages, endings, how people talk), `dangers.md`, `wear.md` (courage, petrol, repairs, the kid in the costume), `people.md` (Marge, the boss, Nikita), `copy.md` (every word), `look.md` (how it looks), `contract.md` (numbers, messages, who builds what). Change a number when you measured that it is wrong, and write that down in `decisions.md`.
+This is the plan. Its parts: `story.md` (stages, endings, how people talk), `dangers.md`, `wear.md` (courage, petrol, repairs, the kid in the costume), `people.md` (Marge, the boss, Nikita), `what-connects.md` (why people love Animal Hospital, and what we do with it), `copy.md` (every word), `look.md` (how it looks), `contract.md` (numbers, messages, who builds what). Change a number when you measured that it is wrong, and write that down in `decisions.md`.
 
 ## What the owner asked for
 A flawless co-op game for friends, best with two or three, up to four. Animal school kids who have to be home in time. Aliens with fake bus cards who can change into other creatures and things. Trouble on the road that you get out and fix while somebody keeps the kids happy: warm drinks, blankets, fights to break up. A bus that becomes a boat, and a submarine for kids who are half fish. Players who do not look like normal Roblox characters. A bus that grows, up to stairs and a second floor. Storm waves in which you pick up kids who are still outside. Some kids live in a shelter home: the hare and the moth at the little bus shelter stay. Many dangers, not only the storm. Never ending, slowly harder. A real workshop where you buy parts. A bus that breaks and has to be repaired, petrol stations where you refill. Courage for each player, so that one can get the other up. **The same game alone and together.** A kid in a Halloween costume who steals something important, gone for good if nobody says a word before it leaves.
@@ -75,7 +75,7 @@ They show what they need with their body and one small picture that you can read
 | cold | a dry blanket from the front, tuck in (`The drying rack`) | trip 1 |
 | thirsty, tired | a mug from the back. Put it under the tap, walk away, it is full after 3 s | trip 1 |
 | two kids fight | step between them for 2 s | trip 2 |
-| asleep at their stop | wake them | trip 1 |
+| asleep at their stop | wake them; soon: **carry them to their door** (`what-connects.md` 1) | trip 1 |
 | scared (thunder, dangers) | sit down beside them for 2 s | trip 1, only in the storm |
 | sick from bends and bumps | paper bag, quickly | boat |
 | fish kid is dry | fill up the bowl | submarine |
