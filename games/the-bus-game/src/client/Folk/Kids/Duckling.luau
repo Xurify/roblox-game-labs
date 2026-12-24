@@ -85,7 +85,7 @@ Duckling.rig = {
 	stride = 0.8,
 	jaw = cf(0, 0.37, -0.52),
 	dangle = {
-		curl = { parent = "cap", at = cf(0, 0.36, 0), stiff = 90, damp = 5, gain = 1.6, droop = 0.4, side = 1 },
+		curl = { parent = "head", at = cf(0, 0.98, 0.44), stiff = 90, damp = 5, gain = 1.6, droop = 0.4, side = 1 },
 		tail = { parent = "body", at = cf(0, 0.02, 0.56), stiff = 80, damp = 7, wag = 0.45 },
 	},
 }
@@ -173,24 +173,22 @@ function Duckling.jaw(c: any): Mesh.Builder
 	return b
 end
 
--- three curls of down that come out of the cap
+-- three wisps behind the cap that no comb has ever held down
 local function curl(c: any): BasePart?
 	local b = Mesh.new()
 	for i = -1, 1 do
 		local path = {}
 		for k = 0, 9 do
 			local t = k / 9
-			local a = t * 3.6
-			path[k + 1] = v3(
-				i * 0.05 + i * 0.16 * t + sin(a) * 0.03 * i,
-				-0.12 + 0.46 * t ^ 0.8 - 0.14 * math.max(0, t - 0.6),
-				-0.1 * sin(a) * (0.5 + t)
-			)
+			local a = -0.5 + t * (2.6 + abs(i) * 0.4)
+			-- each one rolls up at its end
+			path[k + 1] = v3(i * (0.05 + 0.2 * t), -0.05 + 0.24 * sin(a) + 0.12, 0.02 + 0.26 * (1 - cos(a)) * 0.7)
 		end
 		b:tube(path, function(t)
-			return 0.052 * (1 - t) + 0.014
+			return 0.07 * (1 - t) + 0.016
 		end, 6, c.fur)
 	end
+	b:shade({ low = 0.95, high = 1.03, grain = 0.02, under = 0.1 })
 	return Shape.felt(b, "Curl")
 end
 
@@ -221,6 +219,7 @@ function Duckling.wing(c: any, o: Dress.Outfit, long: number, r: number): Mesh.B
 		o.base
 	)
 	Shape.ring(b, -long * 0.55, r * 1.12, r * 0.88, r * 0.24, o.trim, 0, 0, 6)
+	local from = #b.p
 	b:blob(v3(r * 1.25, long * 0.62, r * 2.3), 3, cf(0, -long * 0.72, 0), c.fur)
 	for i = -1, 1 do
 		b:blob(
@@ -230,6 +229,7 @@ function Duckling.wing(c: any, o: Dress.Outfit, long: number, r: number): Mesh.B
 			c.fur:Lerp(c.pale, 0.25)
 		)
 	end
+	Shape.plain(b, from)
 	return b
 end
 

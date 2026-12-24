@@ -142,6 +142,7 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 			b:blob(v3(0.12, 0.28, 0.07), 2, k * cf(side * 0.075, -0.17, 0.01) * ang(0, 0, side * 0.35), o.second)
 		end
 	end
+	local sewn = #b.p
 	if o.front == "buttons" or o.front == "toggles" then
 		-- the edge where the coat closes
 		local edge = {}
@@ -194,7 +195,9 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 			at * v3(0.1, 0.09, -0.02),
 		}, o.trim, 0.075, 0.042, 0.009)
 	end
+	Shape.plain(b, sewn)
 	-- the hem, with stitches above it
+	sewn = #b.p
 	Shape.stitch(b, around(low + (top - low) * 0.24, -1.9, 1.9, 0.012), o.trim, 0.14, 0.08, 0.011)
 	if o.bag then
 		for side = -1, 1, 2 do
@@ -203,11 +206,12 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 				local t = i / 10
 				-- from behind the shoulder over the front and under the arm back to the bag
 				local a = 2.55 - 1.95 * sin(t * pi) ^ 0.8 * (1 - 0.18 * t)
-				strap[i + 1] = spot(top - 0.06 - t * (top - low) * 0.62, side * a, 0.03).Position
+				strap[i + 1] = spot(top - 0.05 - t * (top - low) * 0.5, side * a, 0.02).Position
 			end
-			b:tube(Mesh.curve(strap, 2), 0.042, 6, o.bag)
+			b:tube(Mesh.curve(strap, 2), 0.036, 6, o.bag)
 		end
 	end
+	Shape.plain(b, sewn)
 	return s
 end
 

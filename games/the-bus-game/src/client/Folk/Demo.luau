@@ -112,6 +112,49 @@ function SHOW.bus()
 	shot("bus-right", 2)
 end
 
+function SHOW.grown()
+	studio()
+	local list = { { "hare", "fam_01" }, { "hedgehog", "fam_02" }, { "duckling", "fam_09" } }
+	for i, w in list do
+		for n = 1, 2 do
+			local x = -8.4 + i * 4.6 + n * 2.1 - 3.6
+			local f = put(w[1], n, cf(x, 40, 0), { grown = true, home = w[2] })
+			f.nextGaze, f.gaze = 1e9, { cam = true }
+		end
+		local f = put(w[1], i + 1, cf(-8.4 + i * 4.6 - 0.45, 40, -1.5), { home = w[2] })
+		f.nextGaze, f.gaze = 1e9, { cam = true }
+	end
+	kit.look(v3(0, 44.4, -10), v3(0, 42.8, 0))
+	shot("grown-front", 1.5)
+	for i = 1, 3 do
+		local x = -8.4 + i * 4.6 - 0.45
+		kit.look(v3(x, 44.2, -5.6), v3(x, 43.4, 0))
+		shot("family-" .. i, 0.5)
+	end
+	kit.look(v3(6, 45, 8), v3(0, 42.6, 0))
+	shot("grown-back", 0.4)
+end
+
+function SHOW.alien()
+	studio()
+	local a = put("alien", 1, cf(-1.6, 40, 0), { home = "fam_09" })
+	a.nextGaze, a.gaze = 1e9, { cam = true }
+	local b = put("alien", 1, cf(0.5, 40, 0), { home = "lantern" })
+	b:pant()
+	local c = put("alien", 1, cf(2.5, 40, 0) * CFrame.Angles(0, 2.4, 0), { home = "fam_02" })
+	c:wave(9)
+	local d = put("extinguisher", 1, cf(4.1, 40, 0))
+	put("extinguisher", 1, cf(-3.4, 40, 0))
+	kit.look(v3(0.3, 42, -5), v3(0.3, 41.2, 0))
+	task.wait(1)
+	d:squeak()
+	shot("alien", 0.15)
+	kit.look(v3(-1.9, 41.7, -2.4), v3(-1.6, 41.35, 0))
+	shot("alien-face", 0.5)
+	kit.look(v3(0.2, 41.7, -2.4), v3(0.5, 41.2, 0))
+	shot("alien-pant", 0.5)
+end
+
 function Demo.play(k: any)
 	kit = k
 	Lighting.ClockTime = 16.4
@@ -124,7 +167,7 @@ function Demo.play(k: any)
 	end)
 	local began = os.clock()
 	local which = workspace:GetAttribute("FolkShow") :: string?
-	for _, name in if which then string.split(which, ",") else { "kinds", "looks", "bus" } do
+	for _, name in if which then string.split(which, ",") else { "kinds", "grown", "alien" } do
 		local ok, why = pcall(SHOW[name])
 		if not ok then
 			warn("[Folk demo] " .. name .. ": " .. tostring(why))

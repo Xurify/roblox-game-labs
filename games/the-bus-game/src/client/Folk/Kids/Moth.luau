@@ -18,8 +18,8 @@ local EYES: Shape.Eyes =
 Moth.EYES = EYES
 local FUR = {
 	{
-		fur = hex("FFF1D6"),
-		pale = hex("FFFDF4"),
+		fur = hex("F6E6C8"),
+		pale = hex("FFF8E8"),
 		inner = hex("F5A79A"),
 		dark = hex("B07A4F"),
 		wing = hex("D79A5E"),
@@ -28,8 +28,8 @@ local FUR = {
 		eye = hex("4A3560"),
 	},
 	{
-		fur = hex("E9DCEB"),
-		pale = hex("FFFBFF"),
+		fur = hex("DFD0E2"),
+		pale = hex("F7EFF8"),
 		inner = hex("EE9FB4"),
 		dark = hex("8F6E9A"),
 		wing = hex("A98BB8"),
@@ -38,8 +38,8 @@ local FUR = {
 		eye = hex("2F4A6B"),
 	},
 	{
-		fur = hex("E3EBCF"),
-		pale = hex("FCFFF2"),
+		fur = hex("DBE4C4"),
+		pale = hex("F6FAE8"),
 		inner = hex("F2A58F"),
 		dark = hex("7C935C"),
 		wing = hex("A9C07A"),
@@ -111,14 +111,14 @@ Moth.rig = {
 	dangle = {
 		earL = {
 			parent = "head",
-			at = cf(-0.2, 1.05, -0.36),
+			at = cf(-0.3, 1.0, -0.34),
 			stiff = 60,
 			damp = 4.6,
 			gain = 1.4,
 			droop = 0.8,
 			side = -1,
 		},
-		earR = { parent = "head", at = cf(0.2, 1.05, -0.36), stiff = 52, damp = 4.6, gain = 1.4, droop = 0.8, side = 1 },
+		earR = { parent = "head", at = cf(0.3, 1.0, -0.34), stiff = 52, damp = 4.6, gain = 1.4, droop = 0.8, side = 1 },
 		wingL = { parent = "body", at = cf(-0.08, 0.6, 0.34), stiff = 40, damp = 6, wing = true, side = -1 },
 		wingR = { parent = "body", at = cf(0.08, 0.6, 0.34), stiff = 40, damp = 6, wing = true, side = 1 },
 	},
@@ -166,9 +166,6 @@ function Moth.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 			)
 		end
 	end
-	for i = -2, 2 do
-		Carve.tuft(b, v3(i * 0.08, 1.08, -0.34), v3(i * 0.3, 0.55, -0.75), 0.22, 0.075, c.fur, c.pale)
-	end
 	-- a nose no bigger than a crumb
 	b:blob(v3(0.1, 0.07, 0.07), 2, cf(0, 0.385, -0.63), hex("6B4350"))
 	b:shade({ low = 0.92, high = 1.04, grain = 0.03, under = 0.12 })
@@ -185,8 +182,8 @@ end
 function Moth.feather(c: any, s: number): Mesh.Builder
 	local b = Mesh.new()
 	local path = Mesh.curve(
-		{ v3(0, -0.06, 0), v3(s * 0.07, 0.24, -0.09), v3(s * 0.24, 0.46, -0.13), v3(s * 0.5, 0.56, -0.1) },
-		4
+		{ v3(0, -0.06, 0), v3(s * 0.07, 0.24, -0.09), v3(s * 0.24, 0.48, -0.13), v3(s * 0.52, 0.6, -0.08) },
+		9
 	)
 	b:tube(path, function(t)
 		return 0.028 - 0.016 * t
@@ -194,12 +191,12 @@ function Moth.feather(c: any, s: number): Mesh.Builder
 	for i = 3, #path - 1 do
 		local t = i / #path
 		local along = (path[i + 1] - path[i - 1]).Unit
-		local long = 0.25 * sin(math.min(1, t * 1.02) * pi) ^ 0.55
+		local long = 0.23 * sin(math.min(1, t * 1.02) * pi) ^ 0.55 * (if i % 2 == 0 then 1 else 0.86)
 		for side = -1, 1, 2 do
 			local out = (along:Cross(Vector3.zAxis) * side + along * 0.55).Unit
 			b:tube({ path[i], path[i] + out * long * 0.6, path[i] + out * long + v3(0, -0.02, -0.03) }, function(k)
-				return 0.03 - 0.015 * k
-			end, 5, c.dark:Lerp(c.fur, 0.45))
+				return 0.026 - 0.012 * k
+			end, 4, c.dark:Lerp(c.fur, 0.45))
 		end
 	end
 	return b
@@ -331,8 +328,22 @@ function Moth.jobs(look: number): { [string]: Shape.Job }
 				b:tube(strap, 0.04, 6, BAGS[l[2]])
 				b:shade({ low = 0.88, high = 1.05, grain = 0.03, under = 0.2 })
 				-- the collar is its own: two rings of soft wool
-				Carve.ruff(b, 0.66, 0.3, 0.29, 15, 0.42, 0.88, c.fur, c.pale, 0)
-				Carve.ruff(b, 0.76, 0.24, 0.23, 13, 0.36, 0.72, c.pale, c.pale, 0.5)
+				local wool = #b.p
+				for r = 0, 2 do
+					Carve.ruff(
+						b,
+						0.6 + r * 0.07,
+						0.33 - r * 0.04,
+						0.32 - r * 0.04,
+						24 - r * 2,
+						0.27 + 0.02 * r,
+						0.94 - r * 0.1,
+						c.fur,
+						c.pale,
+						r * 0.5
+					)
+				end
+				Shape.plain(b, wool)
 				return Shape.wear(b, "Jumper", o.cloth, 1.1)
 			end,
 		},

@@ -143,10 +143,10 @@ function Shape.cloth(what: string): Content?
 			local stitch = sin((v * 18 + side * 0.55 * lean * lean) * 2 * pi)
 			k = 0.97 - smooth(0.55, 1, side) * 0.42 + stitch * 0.1 * (1 - side)
 		elseif what == "cord" then
-			local col = abs(((u * 22) % 1) - 0.5) * 2
+			local col = abs(((u * 22 + 0.487) % 1) - 0.5) * 2
 			k = 0.98 - smooth(0.4, 1, col) * 0.3 + noise(px * 0.7, py * 0.15, 2) * 0.12
 		elseif what == "plaid" then
-			local a, c = (u * 6) % 1, (v * 6) % 1
+			local a, c = (u * 6) % 1, (v * 6 + 0.38) % 1
 			k = 1 - (if a < 0.42 then 0.2 else 0) - (if c < 0.42 then 0.2 else 0)
 			if abs(a - 0.71) < 0.035 or abs(c - 0.71) < 0.035 then
 				k -= 0.16
@@ -156,7 +156,7 @@ function Shape.cloth(what: string): Content?
 			k = if (v * 8) % 1 < 0.5 then 1 else 0.6
 			k *= 0.95 + noise(px * 0.8, py * 0.8, 5) * 0.12
 		elseif what == "leather" then
-			k = 0.93 + noise(px * 0.16, py * 0.16, 3) * 0.13 - smooth(0.25, 0.5, noise(px * 0.05, py * 0.05, 8)) * 0.18
+			k = 0.95 + noise(px * 0.16, py * 0.16, 3) * 0.13 - smooth(0.25, 0.5, noise(px * 0.05, py * 0.05, 8)) * 0.18
 			k += smooth(0.44, 0.6, noise(px * 0.31, py * 0.07, 12)) * 0.12
 		end
 		k += noise(px * 0.05, py * 0.05, 31) * 0.05
@@ -167,6 +167,13 @@ function Shape.cloth(what: string): Content?
 	end
 	painting[what] = false
 	return made
+end
+-- Everything from vertex `from` on is not cloth: paws, straps, buttons. It takes one light spot of the picture.
+Shape.SPOT = v2(0.0915, 0.029)
+function Shape.plain(b: Mesh.Builder, from: number, to: number?)
+	for i = from + 1, to or #b.p do
+		b.u[i] = Shape.SPOT
+	end
 end
 function Shape.wear(b: Mesh.Builder, name: string, cloth: string, uv: number?): BasePart?
 	return Shape.bake(b, { smooth = 75, material = FELT, name = name, uv = uv or 1.4 }, Shape.cloth(cloth))
@@ -484,6 +491,7 @@ function Shape.arm(
 	pad: Color3?
 )
 	local hand = r1 * 1.12
+	local from = 0
 	Carve.skin(
 		b,
 		Carve.flow(
@@ -501,11 +509,13 @@ function Shape.arm(
 	)
 	Shape.ring(b, -long + hand * 1.65, r1 * 0.98, r1 * 0.98, r1 * 0.3, cuff, 0, 0, 6)
 	-- a mitten with a thumb, both the same on the left and on the right
+	from = #b.p
 	b:blob(v3(hand * 1.9, hand * 2.2, hand * 2), 2, cf(0, -long + hand * 0.95, 0), paw)
 	b:blob(v3(hand * 0.8, hand * 1.25, hand * 0.8), 2, cf(0, -long + hand * 1.15, -hand * 0.95) * ang(0.5, 0, 0), paw)
 	if pad then
 		b:blob(v3(hand * 1.1, hand * 1.1, hand * 0.3), 2, cf(0, -long + hand * 0.55, 0) * ang(pi / 2, 0, 0), pad)
 	end
+	Shape.plain(b, from)
 end
 
 -- a rubber boot at the end of a short leg; the origin is the hip, the sole ends at -long

@@ -212,7 +212,9 @@ function Hare.jobs(look: number): { [string]: Shape.Job }
 					{ -0.23, 0.5, 0.42 },
 				}, o)
 				-- a round white tail
+				local tail = #b.p
 				b:blob(v3(0.42, 0.4, 0.38), 2, cf(0, 0.02, 0.6), c.pale, Mesh.rough(0.09, 5, 2))
+				Shape.plain(b, tail)
 				b:shade({ low = 0.84, high = 1.05, grain = 0.03, under = 0.25 })
 				return Shape.wear(b, "Jumper", o.cloth, 1.1)
 			end,

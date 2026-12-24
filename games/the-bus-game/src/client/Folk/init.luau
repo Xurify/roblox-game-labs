@@ -45,7 +45,10 @@ Folk.hear = nil :: ((name: string, at: Vector3?, volume: number?) -> ())?
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local sin, pi, abs, exp, clamp, min, max = math.sin, math.pi, math.abs, math.exp, math.clamp, math.min, math.max
 
-type Piece = { part: BasePart, joint: string, off: CFrame, base: Vector3, copies: { BasePart }, on: boolean }
+type Piece = { part: BasePart, joint: string, off: CFrame, base: Vector3, copies: { [number]: BasePart }, on: boolean }
+type Twin = { model: Model, parts: { BasePart }, from: { number }, at: { CFrame }, world: WorldRoot? }
+-- in a mirror nobody can see these
+local TINY = { brow = true, browL = true, browR = true, tail = true, curl = true, snot = true, beard = true }
 type Spring = { x: number, v: number }
 type Aim = { p: Vector3, v: Vector3 }
 type Swing = { d: any, x: number, z: number, vx: number, vz: number, last: Vector3?, speed: Vector3 }
@@ -91,7 +94,7 @@ end
 local function jobsOf(kind: string, look: number, o: Options?): { [string]: Shape.Job }
 	local k = kindOf(kind, o)
 	local n = (look - 1) % k.looks + 1
-	local list: { [string]: Shape.Job } = k.jobs(n)
+	local list: { [string]: Shape.Job } = k.jobs(n, o)
 	if k.rig.cap then
 		local home = (o and o.home) or ""
 		list.cap = {
@@ -231,7 +234,7 @@ function Folk.new(parent: Instance, kind: string, look: number, options: any?): 
 		rng = Random.new(look * 77 + count),
 		model = Instance.new("Model"),
 		pieces = {} :: { Piece },
-		twins = {} :: { { model: Model, parts: { BasePart }, world: WorldRoot? } },
+		twins = {} :: { Twin },
 		twinAt = 0,
 		J = {} :: { [string]: CFrame },
 		swings = {} :: { [string]: Swing },
@@ -294,6 +297,7 @@ function Folk.new(parent: Instance, kind: string, look: number, options: any?): 
 		open = 0,
 		lit = {} :: { [string]: Piece },
 		panting = false,
+		shock = 0,
 		holder = nil :: (() -> CFrame)?,
 		nextNoise = 2 + look % 6,
 		scale = Vector3.one,
@@ -301,6 +305,7 @@ function Folk.new(parent: Instance, kind: string, look: number, options: any?): 
 		gone = false,
 	}, Folk)
 	self.model.Name = kind
+	self.nextBlink = self.t + self.rng:NextNumber(0.5, 4)
 	self:dress(kind, look, o)
 	self.model.Parent = parent
 	table.insert(living, self :: any)
@@ -374,9 +379,11 @@ function Folk.add(self: any, part: BasePart, joint: string, off: CFrame?, hidden
 	}
 	table.insert(self.pieces, piece)
 	for i, t in self.twins do
-		local c = part:Clone()
-		piece.copies[i] = c
-		c.Parent = if hidden then nil else t.model
+		if not TINY[joint] then
+			local c = part:Clone()
+			piece.copies[i] = c
+			c.Parent = if hidden then nil else t.model
+		end
 	end
 	part.Parent = if hidden then nil else self.model
 	self.parts = nil
@@ -426,15 +433,25 @@ function Folk.twin(self: any, parent: Instance): Model
 	local copy = Instance.new("Model")
 	copy.Name = self.kind
 	copy.Parent = parent
-	table.insert(self.twins, { model = copy, parts = {}, world = copy:FindFirstAncestorWhichIsA("WorldRoot") })
+	table.insert(self.twins, {
+		model = copy,
+		parts = {},
+		from = {},
+		at = {},
+		world = copy:FindFirstAncestorWhichIsA("WorldRoot"),
+	})
 	local n = #self.twins
 	for _, p in self.pieces do
+		if TINY[p.joint] then
+			continue
+		end
 		local c = p.part:Clone()
 		for _, d in c:GetDescendants() do
 			if not d:IsA("SpecialMesh") then
 				d:Destroy()
 			end
 		end
+		c.CastShadow = false
 		c.Parent = if p.on then copy else nil
 		p.copies[n] = c
 	end
@@ -709,7 +726,7 @@ function Folk.become(self: any, kind: string, look: number, home: string?, done:
 end
 function Folk.plop(self: any, done: (() -> ())?)
 	task.spawn(function()
-		ready("alien", self.look, nil)
+		ready("alien", 1, { home = self.home } :: any)
 		if self.gone then
 			return
 		end
@@ -717,7 +734,8 @@ function Folk.plop(self: any, done: (() -> ())?)
 		self:want(nil)
 		self:card(nil)
 		self.sulking = false
-		self.was = { t = 0, kind = "alien", look = self.look, o = nil, done = done, mode = "plop" }
+		-- it keeps the cap of the kid it pretended to be
+		self.was = { t = 0, kind = "alien", look = 1, o = { home = self.home }, done = done, mode = "plop" }
 		self:say("strain")
 	end)
 end
@@ -773,7 +791,12 @@ function Folk.changing(self: any, dt: number): Vector3
 			Puff.cloud(mid, 2.1, WISP, WISP2, 13)
 			noise("puff", mid)
 		end
+		if self.info.thing then
+			-- a thing does not sit
+			self.seat, self.s, self.todo = nil, 0, {}
+		end
 		self.surprise = 0
+		self.shock = if plop then 1.6 else 0
 		self.sq.x, self.sq.v = if plop then 0.45 else 0.3, if plop then 9 else 7
 		if w.done then
 			task.spawn(w.done)
@@ -981,14 +1004,16 @@ function Folk.apply(self: any)
 	if not self.parts then
 		self.parts, self.live = {}, {}
 		for _, t in self.twins do
-			t.parts = {}
+			t.parts, t.from, t.at = {}, {}, {}
 		end
 		for _, p in self.pieces do
 			if p.on then
 				table.insert(self.parts, p.part)
 				table.insert(self.live, p)
 				for i, c in p.copies do
-					table.insert(self.twins[i].parts, c)
+					local t = self.twins[i]
+					table.insert(t.parts, c)
+					table.insert(t.from, #self.parts)
 				end
 			end
 		end
@@ -1034,11 +1059,14 @@ function Folk.apply(self: any)
 	end
 	self.twinAt = self.t + 0.0155
 	for _, t in self.twins do
+		for i, from in t.from do
+			t.at[i] = frames[from]
+		end
 		if t.world then
-			(t.world :: WorldRoot):BulkMoveTo(t.parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+			(t.world :: WorldRoot):BulkMoveTo(t.parts, t.at, Enum.BulkMoveMode.FireCFrameChanged)
 		else
 			for i, part in t.parts do
-				part.CFrame = frames[i]
+				part.CFrame = t.at[i]
 			end
 		end
 	end
