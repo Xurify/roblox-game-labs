@@ -30,8 +30,8 @@ type Look = {
 }
 local rgb = Color3.fromRGB
 local ROOM: Look = {
-	ambient = rgb(92, 66, 78),
-	outdoor = rgb(92, 66, 78),
+	ambient = rgb(74, 54, 80),
+	outdoor = rgb(74, 54, 80),
 	bright = 0,
 	top = rgb(0, 0, 0),
 	fog = rgb(60, 60, 130), -- what you see through the hole in the floor

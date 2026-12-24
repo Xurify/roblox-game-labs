@@ -222,28 +222,56 @@ local function blanket(b: B)
 	Make.cord(b, from, 7)
 end
 
+local BRASS = rgb(236, 176, 84)
 local function clockShapes()
 	shape("clockbody", "paint", function(b)
+		b:lathe(
+			{ V2(0, -1.6), V2(1.1, -1.55), V2(1.75, -1.35), V2(2.12, -0.95), V2(2.24, -0.45), V2(2.2, 0) },
+			64,
+			A(pi / 2, 0, 0),
+			RED
+		)
+		b:lathe(
+			{ V2(0, -0.28), V2(0.17, -0.26), V2(0.2, 0), V2(0.17, 0.26), V2(0, 0.28) },
+			14,
+			C(0, 3, -0.7) * A(0, 0, pi / 2),
+			RED
+		)
+	end, 40, 6)
+	-- enamel: smooth, with a printed ring, a red mark at every quarter and a small moon
+	shape("clockface", nil, function(b)
+		local flat = A(pi / 2, 0, 0)
+		b:lathe({ V2(1.95, 0.0), V2(1.9, 0.05), V2(1.2, 0.075), V2(0, 0.08) }, 64, flat, rgb(255, 246, 222))
+		local navy = rgb(52, 62, 128)
+		b:lathe({ V2(1.86, 0.06), V2(1.86, 0.075), V2(1.83, 0.075), V2(1.83, 0.06) }, 64, flat, navy)
+		b:lathe({ V2(0.7, 0.07), V2(0.7, 0.09), V2(0.675, 0.09), V2(0.675, 0.07) }, 48, flat, navy)
+		for i = 0, 11 do
+			local a = i / 12 * 2 * pi
+			star(0.055, C(sin(a) * 0.53, cos(a) * 0.53, 0.085), b, rgb(230, 170, 70), 0.02)
+		end
+		for s = Config.AlarmMin, Config.AlarmMax, Config.AlarmStep do
+			if s % 30 ~= 0 then
+				local a = Room.angle(s)
+				b:box(V(0.08, 0.3, 0.05), 0.015, C(sin(a) * 1.5, cos(a) * 1.5, 0.08) * A(0, 0, -a), RED)
+			end
+		end
+	end, 40, 6)
+	shape("clockbrass", nil, function(b)
 		local z = A(pi / 2, 0, 0)
 		b:lathe({
-			V2(0, -1.6),
-			V2(1.1, -1.55),
-			V2(1.75, -1.35),
-			V2(2.12, -0.95),
-			V2(2.24, -0.45),
-			V2(2.2, 0),
-			V2(2.2, 0),
-			V2(2.28, 0.08),
-			V2(2.24, 0.24),
-			V2(2.08, 0.3),
-			V2(1.94, 0.2),
-			V2(1.94, 0.02),
-			V2(1.94, 0.02),
-			V2(0, 0.05),
-		}, 64, z, { RED, RED, RED, RED, RED, RED, GOLD, GOLD, GOLD, GOLD, GOLD, GOLD, CREAM, CREAM })
+			V2(2.2, -0.06),
+			V2(2.27, 0),
+			V2(2.31, 0.1),
+			V2(2.27, 0.22),
+			V2(2.17, 0.29),
+			V2(2.06, 0.29),
+			V2(1.97, 0.22),
+			V2(1.94, 0.1),
+			V2(1.94, 0),
+		}, 72, z, BRASS)
 		for _, s in { -1, 1 } do
 			local at = C(s * 1.2, 2.28, -0.7) * A(0, 0, s * -0.5)
-			b:lathe({ V2(0.09, -0.3), V2(0.09, 0.3) }, 10, at, GOLD)
+			b:lathe({ V2(0.09, -0.3), V2(0.09, 0.3) }, 10, at, BRASS)
 			b:lathe({
 				V2(0, 0.34),
 				V2(0.72, 0.28),
@@ -255,12 +283,12 @@ local function clockShapes()
 				V2(0.12, 1.12),
 				V2(0.16, 1.2),
 				V2(0, 1.3),
-			}, 28, at, GOLD)
+			}, 28, at, BRASS)
 			b:lathe(
 				{ V2(0, 0), V2(0.2, 0.02), V2(0.16, 0.2), V2(0.24, 0.95), V2(0, 1) },
 				14,
 				C(s * 1.35, -2.55, -0.7) * A(0, 0, s * 0.5),
-				GOLD
+				BRASS
 			)
 		end
 		b:tube(
@@ -270,23 +298,9 @@ local function clockShapes()
 			),
 			0.1,
 			9,
-			GOLD
+			BRASS
 		)
-		b:tube({ V(0, 2.1, -0.7), V(0, 2.95, -0.7) }, 0.07, 8, GOLD)
-		b:lathe(
-			{ V2(0, -0.28), V2(0.17, -0.26), V2(0.2, 0), V2(0.17, 0.26), V2(0, 0.28) },
-			14,
-			C(0, 3, -0.7) * A(0, 0, pi / 2),
-			RED
-		)
-		-- the minutes
-		for s = Config.AlarmMin, Config.AlarmMax, Config.AlarmStep do
-			local a = Room.angle(s)
-			local big = s % 30 == 0
-			if not big then
-				b:box(V(0.08, 0.3, 0.05), 0.015, C(sin(a) * 1.5, cos(a) * 1.5, 0.05) * A(0, 0, -a), RED)
-			end
-		end
+		b:tube({ V(0, 2.1, -0.7), V(0, 2.95, -0.7) }, 0.07, 8, BRASS)
 	end, 40, 6)
 	shape("clockhandle", "paint", function(b)
 		b:extrude(
@@ -817,6 +831,12 @@ function Room.alarmClock(k: number): (Model, Model)
 	local m, h = Make.figure("AlarmClock"), Make.figure("Hand")
 	local size = V(k, k, k)
 	sew(m, "clockbody", nil, size)
+	sew(m, "clockface", nil, size)
+	local brass = sew(m, "clockbrass", nil, size)
+	if brass then
+		brass.Material = Enum.Material.Metal
+		brass.Reflectance = 0.06
+	end
 	sew(h, "clockhandle", nil, size)
 	local knob = sew(h, "clockknob", nil, size)
 	if knob then
@@ -830,7 +850,7 @@ function Room.alarmClock(k: number): (Model, Model)
 	plate.Transparency = 1
 	Make.quiet(plate)
 	plate.CastShadow = false
-	Make.weld(m, plate, C(0, 0, 0.09 * k) * A(0, pi, 0))
+	Make.weld(m, plate, C(0, 0, 0.115 * k) * A(0, pi, 0))
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -1097,8 +1117,8 @@ end
 local frontLight: SpotLight? = nil
 -- the light from where you look; 0 only the lamp
 function Room.front(k: number)
-	if frontLight and math.abs(frontLight.Brightness - 1.05 * k) > 0.004 then
-		frontLight.Brightness = 1.05 * k
+	if frontLight and math.abs(frontLight.Brightness - 0.9 * k) > 0.004 then
+		frontLight.Brightness = 0.9 * k
 	end
 end
 function Room.build(origin: Vector3)
@@ -1116,7 +1136,7 @@ function Room.build(origin: Vector3)
 		local p = Make.copy("lid", Room.at(q[1], q[2], 1.4) * A(0, 0, q[4]), folder)
 		if p then
 			p.Size *= V(q[3] / 17.6, 1, 1)
-			p.Color = rgb(226, 200, 176)
+			p.Color = rgb(192, 150, 122)
 		end
 	end
 	for _, x in { -8.5, 8.5 } do
@@ -1219,7 +1239,7 @@ function Room.build(origin: Vector3)
 	-- soft light from where you look: faces, the clock and what you brought home would be dark against the lamp
 	local front = Instance.new("SpotLight")
 	front.Color = rgb(255, 226, 200)
-	front.Brightness = 1.05
+	front.Brightness = 0.9
 	front.Range = 46
 	front.Angle = 74
 	front.Face = Enum.NormalId.Front

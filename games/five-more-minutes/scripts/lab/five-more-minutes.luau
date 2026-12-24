@@ -9,8 +9,15 @@ return function(Lab)
 		while Watch.phase ~= "title" do
 			task.wait(0.1)
 		end
-		task.wait(3)
-		Title.play()
+		task.wait(3.6)
+		Lab.shot("title")
+		task.wait(0.3)
+		Lab.key("Space", 0.06)
+		task.wait(1.5)
+		if Watch.phase == "title" then
+			Lab.log("KEY LOST at the title")
+			Title.play()
+		end
 	end)
 	local Dreamland = require(client.Look.Dreamland)
 	local Tuckers = require(client.Look.Tuckers)
@@ -129,9 +136,9 @@ return function(Lab)
 		end
 		local t0 = os.clock()
 		if alarm == 30 then
-			for i, at in { 0.7, 1.8, 3, 4.2, 5.6, 6.9 } do
-				task.wait(math.max(0, at - (os.clock() - t0)))
-				task.spawn(Lab.shot, "fall-" .. i)
+			for i = 1, 14 do
+				task.wait(math.max(0, i * 0.5 - 0.3 - (os.clock() - t0)))
+				task.spawn(Lab.shot, string.format("fall_%02d_%03d", i, (os.clock() - t0) * 100))
 			end
 		end
 		if not wait("dream", 12) then
@@ -250,9 +257,10 @@ return function(Lab)
 		free()
 		Lab.log("ROUND", alarm, "ended at", string.format("%.1f", Watch.t), "hold", tostring(Watch.hold))
 		if alarm == 30 then
-			for i = 1, 4 do
-				task.wait(0.9)
-				task.spawn(Lab.shot, "wake-" .. i)
+			local w0 = os.clock()
+			for i = 1, 14 do
+				task.wait(math.max(0, i * 0.4 - 0.3 - (os.clock() - w0)))
+				task.spawn(Lab.shot, string.format("wake_%02d_%03d", i, (os.clock() - w0) * 100))
 			end
 		end
 		wait("home", 12)

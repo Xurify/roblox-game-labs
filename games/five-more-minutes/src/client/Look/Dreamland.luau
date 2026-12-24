@@ -314,7 +314,7 @@ function Dreamland.thing(d: any)
 		halo.Name = "Halo"
 		halo.Color = Color3.fromRGB(255, 186, 104)
 		halo.Range = 13 + wide * 2.5
-		halo.Brightness = 2.4
+		halo.Brightness = 1.7
 		halo.Parent = t.model.PrimaryPart
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "Shine"
@@ -604,7 +604,7 @@ function Dreamland.step(t: number, dt: number, c: any)
 		if halo then
 			-- in your hands it still glows: it is the one warm thing in the dream
 			(halo :: PointLight).Enabled = not x.tucker;
-			(halo :: PointLight).Brightness = if held then 1.5 else 2.4
+			(halo :: PointLight).Brightness = if held then 1.2 else 1.7
 			local shine = halo.Parent and halo.Parent:FindFirstChild("Shine") :: BillboardGui?
 			if shine then
 				shine.Enabled = held == nil
