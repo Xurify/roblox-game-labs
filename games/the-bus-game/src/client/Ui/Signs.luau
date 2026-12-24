@@ -117,6 +117,7 @@ local function gui(): ScreenGui
 	local g = Instance.new("ScreenGui")
 	g.Name = "Signs"
 	g.IgnoreGuiInset = true
+	g.ClipToDeviceSafeArea = false -- what slides in and what darkens goes to the very edge
 	g.ResetOnSpawn = false
 	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	g.DisplayOrder = 3

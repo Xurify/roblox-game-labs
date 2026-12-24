@@ -63,6 +63,7 @@ end
 local gui = layer("Hud", 2)
 Hud.gui = gui
 local cover = layer("Cover", 1)
+cover.ScreenInsets = Enum.ScreenInsets.None
 local black = Instance.new("Frame")
 black.Size = UDim2.fromScale(1, 1)
 black.BackgroundColor3 = Color3.fromHex("070A16")

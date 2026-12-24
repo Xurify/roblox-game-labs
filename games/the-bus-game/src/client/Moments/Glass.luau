@@ -336,7 +336,7 @@ end
 local function screen(name: string, order: number): ScreenGui
 	local g = Instance.new("ScreenGui")
 	g.Name = name
-	g.IgnoreGuiInset = true
+	g.ScreenInsets = Enum.ScreenInsets.None -- to the very edge, also beside the notch of a telephone
 	g.DisplayOrder = order
 	g.ResetOnSpawn = false
 	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling

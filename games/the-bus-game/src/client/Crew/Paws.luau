@@ -285,6 +285,7 @@ end
 local function makeHood()
 	local g = Instance.new("ScreenGui")
 	g.Name, g.IgnoreGuiInset, g.ResetOnSpawn, g.DisplayOrder, g.Enabled = "Hood", true, false, 1, false
+	g.ScreenInsets = Enum.ScreenInsets.None
 	local label = Instance.new("ImageLabel")
 	label.BackgroundTransparency = 1
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
