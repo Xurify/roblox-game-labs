@@ -73,6 +73,7 @@ local dangerInfo: any = nil
 local dangerRoll: any = nil
 local storm: any = nil
 local water: any = nil
+local waterLevel: string = "dry"
 local signs: any = nil
 local peeks: { any } = {}
 local room = 0 -- how much daylight the curtains keep out
@@ -2327,6 +2328,7 @@ function hear.mode(d)
 		D.kit.sound("lever_ready", BusPlan.LEVER.Position)
 	else
 		pull = nil
+		waterLevel = d.to or "dry"
 		state.mode = if d.to == "dry" then "wheels" else "boat"
 		D.kit.moment("boat", d)
 		call(D.bus.inside, "lever", if d.to == "dry" then 0 else 1)
@@ -3358,6 +3360,8 @@ function Ride.now(): any
 		spots = shop and shop.spots,
 		eyes = eyes,
 		wave = wave,
+		waterY = if water then water.y else -40,
+		waterLevel = waterLevel,
 	}
 end
 

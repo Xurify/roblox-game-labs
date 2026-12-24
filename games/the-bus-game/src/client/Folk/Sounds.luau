@@ -183,7 +183,7 @@ for kind, v in VOICES do
 		layers = {
 			{
 				s = v.own,
-				vol = if v.own == "wing" then 0.07 else 0.1,
+				vol = if v.own == "wing" then 0.07 elseif v.own == "ticks" then 0.13 else 0.1,
 				dull = 4,
 				cut = if v.own == "wing" then nil else 0.25,
 			},

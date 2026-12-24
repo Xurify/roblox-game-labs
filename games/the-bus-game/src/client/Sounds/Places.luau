@@ -389,11 +389,14 @@ local Places: { [string]: Recipe } = {
 		layers = { { s = "pat", vol = 0.18, pitch = 1.15 }, { s = "foot", vol = 0.07, pitch = 1.3, at = 0.05 } },
 	},
 	count_patter = {
-		reach = 58,
+		reach = 85,
 		group = "step",
 		jitter = 0.09,
 		gap = 0.09,
-		layers = { { s = "foot", vol = 0.12, pitch = 1.45, low = 6500 } },
+		layers = {
+			{ s = "foot", vol = 0.52, pitch = 1.25 },
+			{ s = "plank", vol = 0.34, pitch = 1.25 },
+		},
 	},
 	count_run = {
 		reach = 60,
@@ -424,7 +427,10 @@ local Places: { [string]: Recipe } = {
 		},
 	},
 	count_chalk = { reach = 30, jitter = 0.05, layers = { { s = "crayon", vol = 0.14 } } },
-	count_hands = { gap = 0.15, layers = { { s = "cloth", vol = 0.16, low = 5000 } } },
+	count_hands = {
+		gap = 0.15,
+		layers = { { s = "cloth", vol = 0.32, low = 5000 }, { s = "pat", vol = 0.18, at = 0.04, pitch = 1.15 } },
+	},
 	count_lamp = { reach = 60, layers = { { s = "breaker", vol = 0.16, pitch = 1.1 } } },
 	count_here = { reach = 40, jitter = 0.08, layers = { { s = "coo", vol = 0.2 } } },
 	count_take = {
@@ -448,7 +454,7 @@ local Places: { [string]: Recipe } = {
 		},
 	},
 	count_owl = { group = "amb", reach = 190, jitter = 0.05, layers = { { s = "coo", vol = 0.12 } } },
-	count_swing = { group = "amb", reach = 44, jitter = 0.03, layers = { { s = "swing", vol = 0.05, low = 5000 } } },
+	count_swing = { group = "amb", reach = 55, jitter = 0.03, layers = { { s = "swing", vol = 0.11 } } },
 	-- ------------------------------------------------------------ the page that turns
 	-- the tab is pulled out, then ticks its way home, faster and faster
 	page_pull = {
@@ -647,10 +653,11 @@ local Bus: { [string]: Recipe } = {
 	},
 	no = {
 		group = "ui",
+		on = "flat",
 		gap = 0.35,
 		layers = {
-			{ s = "cloth", vol = 0.15, pitch = 0.77, cut = 0.26 },
-			{ s = "enamel", vol = 0.11, at = 0.04, pitch = 0.72, low = 3100 },
+			{ s = "cloth", vol = 0.2, pitch = 0.77, cut = 0.26 },
+			{ s = "enamel", vol = 0.18, at = 0.04, pitch = 0.72, low = 4500 },
 		},
 	},
 	lamp_on = {
@@ -735,6 +742,8 @@ local Bus: { [string]: Recipe } = {
 	break_tyre = {
 		on = "cabin",
 		group = "big",
+		duck = 0.45,
+		duckFor = 1.2,
 		layers = {
 			{ s = "tyredrop", vol = 0.46, pitch = 0.69 },
 			{ s = "pressure", vol = 0.38, at = 0.035, pitch = 1.22 },
@@ -745,24 +754,30 @@ local Bus: { [string]: Recipe } = {
 	break_boil = {
 		on = "cabin",
 		group = "sign",
-		layers = { { s = "steam", vol = 0.36, fall = 0.6 }, { s = "ratchet", vol = 0.14, at = 0.4, pitch = 0.6 } },
+		duck = 0.38,
+		duckFor = 1.0,
+		layers = { { s = "steam", vol = 0.38, fall = 0.6 }, { s = "ratchet", vol = 0.16, at = 0.4, pitch = 0.6 } },
 	},
 	break_lamps = {
 		on = "cabin",
 		group = "sign",
+		duck = 0.38,
+		duckFor = 0.9,
 		layers = {
-			{ s = "crackwood", vol = 0.4 },
+			{ s = "crackwood", vol = 0.42 },
 			{ s = "cups", vol = 0.3, at = 0.06, pitch = 1.3 },
-			{ s = "breaker", vol = 0.3, at = 0.3 },
+			{ s = "breaker", vol = 0.34, at = 0.3 },
 		},
 	},
 	break_door = {
 		group = "sign",
 		reach = 90,
+		duck = 0.38,
+		duckFor = 1.0,
 		layers = {
 			{ s = "doorclunk", vol = 0.5, pitch = 0.8 },
-			{ s = "chain", vol = 0.3, at = 0.2 },
-			{ s = "creak", vol = 0.3, at = 0.35, pitch = 0.7 },
+			{ s = "chain", vol = 0.32, at = 0.2 },
+			{ s = "creak", vol = 0.32, at = 0.35, pitch = 0.7 },
 		},
 	},
 	kettle_on = {
@@ -1021,8 +1036,11 @@ local Bus: { [string]: Recipe } = {
 	},
 	take_kid = { gap = 0.2, layers = { { s = "blanket", vol = 0.2, pitch = 0.9 } } },
 	take_bread = { gap = 0.2, layers = { { s = "paper", vol = 0.2 } } },
-	take_plank = { gap = 0.2, layers = { { s = "plank", vol = 0.3, pitch = 0.9 } } },
-	take_cork = { gap = 0.2, layers = { { s = "pop", vol = 0.2, pitch = 1.2 } } },
+	take_plank = {
+		gap = 0.2,
+		layers = { { s = "plank", vol = 0.78, pitch = 0.9 }, { s = "thud", vol = 0.42, at = 0.03, pitch = 1.25 } },
+	},
+	take_cork = { gap = 0.2, layers = { { s = "pop", vol = 0.32, pitch = 1.2 } } },
 	take_part = { gap = 0.2, layers = { { s = "chain", vol = 0.2 }, { s = "thud", vol = 0.2, at = 0.05 } } },
 	take_can = {
 		gap = 0.2,
@@ -1031,7 +1049,7 @@ local Bus: { [string]: Recipe } = {
 	put_back = {
 		gap = 0.2,
 		jitter = 0.06,
-		layers = { { s = "thud", vol = 0.2, pitch = 1.1 }, { s = "cloth", vol = 0.1 } },
+		layers = { { s = "thud", vol = 0.54, pitch = 1.1 }, { s = "cloth", vol = 0.35 } },
 	},
 	drink = {
 		gap = 0.6,
@@ -1085,7 +1103,8 @@ local Bus: { [string]: Recipe } = {
 		gap = 0.4,
 		jitter = 0.05,
 		reach = 120,
-		duck = 0.3,
+		duck = 0.4,
+		duckFor = 1.0,
 		layers = {
 			{ s = "pop", vol = 0.36, pitch = 0.68 },
 			{ s = "squish", vol = 0.34, at = 0.05 },
@@ -1096,10 +1115,12 @@ local Bus: { [string]: Recipe } = {
 		gap = 0.1,
 		jitter = 0.1,
 		reach = 80,
+		duck = 0.22,
+		duckFor = 0.55,
 		layers = {
-			{ s = "dribble", vol = 0.19, pitch = 0.89 },
-			{ s = "squish", vol = 0.27, pitch = 1.2, cut = 0.35, fall = 0.1 },
-			{ s = "bench", vol = 0.2, at = 0.55, pitch = 1.3 },
+			{ s = "dribble", vol = 0.21, pitch = 0.89 },
+			{ s = "squish", vol = 0.29, pitch = 1.2, cut = 0.35, fall = 0.1 },
+			{ s = "bench", vol = 0.22, at = 0.55, pitch = 1.3 },
 		},
 	},
 	alien_squeak = {
@@ -1107,6 +1128,8 @@ local Bus: { [string]: Recipe } = {
 		gap = 0.6,
 		jitter = 0.08,
 		reach = 90,
+		duck = 0.32,
+		duckFor = 0.65,
 		layers = {
 			{ s = "chatter", vol = 0.36, pitch = 1.45, low = 4200 },
 			{ s = "squish", vol = 0.23, at = 0.11, pitch = 1.25, cut = 0.29 },
@@ -1116,22 +1139,40 @@ local Bus: { [string]: Recipe } = {
 		group = "sign",
 		gap = 1,
 		reach = 80,
-		layers = { { s = "chatter", vol = 0.2, pitch = 0.8 }, { s = "windup", vol = 0.24, at = 0.1, pitch = 0.8 } },
+		duck = 0.35,
+		duckFor = 0.9,
+		layers = { { s = "chatter", vol = 0.24, pitch = 0.8 }, { s = "windup", vol = 0.28, at = 0.1, pitch = 0.8 } },
 	},
 	alien_change = {
+		group = "sign",
 		gap = 0.4,
-		reach = 60,
-		layers = { { s = "whoosh", vol = 0.22, pitch = 1.2 }, { s = "pop", vol = 0.24, at = 0.1, pitch = 1.1 } },
+		reach = 90,
+		duck = 0.45,
+		duckFor = 1.1,
+		layers = {
+			{ s = "whoosh", vol = 0.26, pitch = 0.78 },
+			{ s = "alienbuzz", vol = 0.28, at = 0.04, pitch = 1.05, cut = 0.55 },
+			{ s = "pop", vol = 0.26, at = 0.18, pitch = 1.28 },
+			{ s = "chatter", vol = 0.22, at = 0.26, pitch = 1.55, cut = 0.32 },
+		},
 	},
 	alien_got = {
 		group = "big",
 		gap = 0.6,
 		on = "cabin",
-		layers = { { s = "squish", vol = 0.32, at = 0.08 }, { s = "chatter", vol = 0.32, pitch = 0.9 } },
+		duck = 0.55,
+		duckFor = 1.2,
+		layers = {
+			{ s = "squish", vol = 0.34, pitch = 0.9, at = 0.06 },
+			{ s = "alienbuzz", vol = 0.26, at = 0.02, pitch = 1.32, cut = 0.46 },
+			{ s = "chatter", vol = 0.32, pitch = 0.88 },
+		},
 	},
 	alien_box = {
 		group = "big",
 		gap = 0.6,
+		duck = 0.45,
+		duckFor = 1.2,
 		layers = {
 			{ s = "hasp", vol = 0.34, pitch = 0.88 },
 			{ s = "hinge", vol = 0.32, at = 0.09 },
@@ -1238,8 +1279,8 @@ local Bus: { [string]: Recipe } = {
 		gap = 0.6,
 		duck = 0.4,
 		layers = {
-			{ s = "gasp", vol = 0.3, pitch = 0.95, cut = 0.8, fall = 0.3 },
-			{ s = "windowboom", vol = 0.2, pitch = 0.6 },
+			{ s = "gasp", vol = 0.13, pitch = 0.95, cut = 0.8, fall = 0.3 },
+			{ s = "windowboom", vol = 0.088, pitch = 0.6 },
 		},
 	},
 	crew_scare = {
@@ -1254,9 +1295,9 @@ local Bus: { [string]: Recipe } = {
 		duck = 0.5,
 		duckFor = 1.4,
 		layers = {
-			{ s = "zip", vol = 0.4, pitch = 0.8 },
-			{ s = "fall", vol = 0.4, at = 0.2 },
-			{ s = "blanket", vol = 0.26, at = 0.12 },
+			{ s = "zip", vol = 0.18, pitch = 0.8 },
+			{ s = "fall", vol = 0.18, at = 0.2 },
+			{ s = "blanket", vol = 0.115, at = 0.12 },
 		},
 	},
 	getup = {
@@ -1290,7 +1331,7 @@ local Bus: { [string]: Recipe } = {
 		group = "sign",
 		gap = 3,
 		reach = 200,
-		layers = { { s = "sheetwind", vol = 0.3, pitch = 0.6 }, { s = "deskbell", vol = 0.12, at = 0.3, pitch = 0.5 } },
+		layers = { { s = "sheetwind", vol = 0.3, pitch = 0.6 }, { s = "deskbell", vol = 0.22, at = 0.3, pitch = 0.5 } },
 	},
 	danger_tapper = {
 		group = "sign",
@@ -1510,7 +1551,7 @@ local Bus: { [string]: Recipe } = {
 		group = "big",
 		layers = { { s = "ratchet", vol = 0.3 }, { s = "thud", vol = 0.4, at = 0.35 } },
 	},
-	clock_tick = { on = "flat", gap = 0.2, layers = { { s = "relay", vol = 0.2, pitch = 1.5 } } },
+	clock_tick = { on = "flat", gap = 0.2, layers = { { s = "relay", vol = 0.23, pitch = 1.5 } } },
 	ticket = {
 		on = "flat",
 		gap = 1,
@@ -1607,7 +1648,8 @@ local Bus: { [string]: Recipe } = {
 		jitter = 0.08,
 		reach = 90,
 		layers = {
-			{ s = "slosh", vol = 0.15, pitch = 1.13, cut = 0.47, low = 2600 },
+			{ s = "slosh", vol = 0.18, pitch = 1.13, cut = 0.47, low = 2600 },
+			{ s = "bubbles", vol = 0.24, at = 0.08, pitch = 0.9 },
 			{ s = "rubber", vol = 0.25, pitch = 1.1, cut = 0.6, fall = 0.15 },
 			{ s = "pop", vol = 0.2, at = 0.5, pitch = 0.9 },
 		},
@@ -1617,7 +1659,10 @@ local Bus: { [string]: Recipe } = {
 		gap = 0.6,
 		jitter = 0.12,
 		reach = 90,
-		layers = { { s = "slosh", vol = 0.2, pitch = 0.8, low = 3000 } },
+		layers = {
+			{ s = "slosh", vol = 0.22, pitch = 0.8, low = 3000 },
+			{ s = "bubbles", vol = 0.12, at = 0.12, pitch = 1.05 },
+		},
 	},
 	water_puddle = {
 		on = "out",
@@ -1842,21 +1887,124 @@ local Bus: { [string]: Recipe } = {
 	storm_closes = {
 		group = "big",
 		gap = 3,
+		duck = 0.45,
+		duckFor = 1.4,
 		layers = { { s = "boom", vol = 0.35, low = 730, fall = 0.7 }, { s = "windowshake", vol = 0.23, at = 0.27 } },
 	},
 	storm_tears = {
 		group = "big",
 		gap = 2,
+		duck = 0.45,
+		duckFor = 1.2,
 		layers = { { s = "sheetwind", vol = 0.31, pitch = 0.64 }, { s = "tear", vol = 0.2, pitch = 0.45 } },
 	},
 	storm_flash = { reach = 450, gap = 1.2, layers = { { s = "crackwood", vol = 0.32, pitch = 0.67, high = 550 } } },
 	storm_caught_kid = {
 		group = "sign",
 		reach = 95,
+		duck = 0.45,
+		duckFor = 1.0,
 		layers = {
 			{ s = "cloth", vol = 0.29 },
 			{ s = "splash", vol = 0.21, at = 0.06 },
 			{ s = "gasp", vol = 0.25, pitch = 1.22, at = 0.12 },
+		},
+	},
+	storm_thunder = {
+		on = "out",
+		group = "big",
+		gap = 1.5,
+		reach = 400,
+		jitter = 0.08,
+		layers = {
+			{ s = "crackwood", vol = 0.34, at = 0.01, pitch = 0.78, high = 600 },
+			{ s = "thunder", vol = 0.48, pitch = 0.92, fall = 0.8 },
+			{ s = "windowshake", vol = 0.38, at = 0.18, pitch = 0.88 },
+		},
+	},
+	danger_hitch_seen = {
+		group = "sign",
+		gap = 2.5,
+		reach = 180,
+		duck = 0.5,
+		duckFor = 1.2,
+		layers = {
+			{ s = "warning", vol = 0.22, pitch = 0.55, low = 1100, cut = 0.5 },
+			{ s = "windowshake", vol = 0.26, at = 0.08, cut = 0.42 },
+			{ s = "static", vol = 0.2, at = 0.24, cut = 0.3 },
+		},
+	},
+	danger_hitch_again = {
+		group = "sign",
+		gap = 2.5,
+		reach = 130,
+		duck = 0.55,
+		duckFor = 1.8,
+		layers = {
+			{ s = "static", vol = 0.26, pitch = 1.32 },
+			{ s = "alienbuzz", vol = 0.24, at = 0.08, pitch = 0.72, low = 1800, cut = 0.52 },
+			{ s = "growl", vol = 0.28, at = 0.28, pitch = 0.82, low = 620 },
+			{ s = "static", vol = 0.18, at = 0.9, pitch = 1.15 },
+		},
+	},
+	danger_otherbus = {
+		group = "sign",
+		gap = 3,
+		reach = 220,
+		duck = 0.45,
+		duckFor = 1.4,
+		layers = {
+			{ s = "oldhorn", vol = 0.28, pitch = 0.62, low = 1300 },
+			{ s = "airbrake", vol = 0.22, at = 0.42, pitch = 0.75, low = 2400 },
+		},
+	},
+	danger_substitute = {
+		group = "sign",
+		gap = 3,
+		reach = 160,
+		duck = 0.45,
+		duckFor = 1.3,
+		layers = {
+			{ s = "turnkey", vol = 0.24, pitch = 0.72 },
+			{ s = "doorclunk", vol = 0.34, at = 0.14, pitch = 0.68 },
+			{ s = "chatter", vol = 0.22, at = 0.36, pitch = 1.15, low = 1200 },
+		},
+	},
+	danger_boots = {
+		group = "sign",
+		gap = 0.6,
+		reach = 110,
+		duck = 0.42,
+		duckFor = 0.9,
+		layers = {
+			{ s = "foot", vol = 0.34, pitch = 0.58, low = 650 },
+			{ s = "puddle", vol = 0.22, at = 0.05, pitch = 0.72 },
+			{ s = "foot", vol = 0.36, at = 0.44, pitch = 0.54, low = 650 },
+			{ s = "creak", vol = 0.2, at = 0.48, pitch = 0.7 },
+		},
+	},
+	danger_tapper_sneeze = {
+		group = "sign",
+		gap = 0.8,
+		reach = 95,
+		duck = 0.4,
+		duckFor = 0.9,
+		layers = {
+			{ s = "sneeze", vol = 0.28, pitch = 0.78, low = 3400 },
+			{ s = "pane", vol = 0.18, at = 0.12, cut = 0.28, pitch = 0.85 },
+			{ s = "sniff", vol = 0.16, at = 0.72, pitch = 0.85 },
+		},
+	},
+	danger_fire_on = {
+		group = "sign",
+		gap = 1.5,
+		reach = 110,
+		duck = 0.48,
+		duckFor = 1.1,
+		layers = {
+			{ s = "match", vol = 0.34, pitch = 0.92 },
+			{ s = "whoosh", vol = 0.28, at = 0.08, pitch = 0.68 },
+			{ s = "crackwood", vol = 0.26, at = 0.14, pitch = 1.2 },
 		},
 	},
 	lamps_fail = {
@@ -1926,12 +2074,7 @@ local Bus: { [string]: Recipe } = {
 
 -- names with the same sound
 local SAME: { [string]: string } = {
-	danger_hitch_seen = "danger_hitchhiker",
-	danger_hitch_again = "danger_hitch_hum",
-	danger_tapper_sneeze = "kid_sneeze",
-	danger_fire_on = "danger_fire",
 	lamps_back = "lamp_on",
-	storm_thunder = "thunder_near",
 	take_nozzle = "nozzle_in",
 	say_k = "kid_ask",
 	say_a = "say_box",
@@ -1951,9 +2094,6 @@ local SAME: { [string]: string } = {
 	say_dng = "say_mrg",
 	take_lamp = "lamp_on",
 
-	danger_substitute = "danger_hitchhiker",
-	danger_otherbus = "danger_hitchhiker",
-	danger_boots = "danger_tapper",
 	break_jack = "ratchet",
 	thief_open = "thief_back",
 }

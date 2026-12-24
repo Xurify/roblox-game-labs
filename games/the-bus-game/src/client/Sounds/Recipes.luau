@@ -107,8 +107,8 @@ local Recipes: { [string]: Recipe } = {
 		duck = 0.92,
 		duckFor = 1.1,
 		layers = {
-			{ s = "relay", vol = 0.10, pitch = 1.58 },
-			{ s = "relay", vol = 0.075, at = 0.37, pitch = 1.72 },
+			{ s = "relay", vol = 0.16, pitch = 1.58 },
+			{ s = "relay", vol = 0.12, at = 0.37, pitch = 1.72 },
 		},
 	},
 	dooropen = {
@@ -194,8 +194,8 @@ local Recipes: { [string]: Recipe } = {
 		jitter = 0.08,
 		layers = { { s = "leather", vol = 0.07, pitch = 0.8 } },
 	},
-	blinker_tick = { on = "cabin", group = "amb", layers = { { s = "relay", vol = 0.14, pitch = 1.25 } } },
-	blinker_tock = { on = "cabin", group = "amb", layers = { { s = "relay", vol = 0.12, pitch = 0.95 } } },
+	blinker_tick = { on = "cabin", group = "amb", layers = { { s = "relay", vol = 0.24, pitch = 1.25 } } },
+	blinker_tock = { on = "cabin", group = "amb", layers = { { s = "relay", vol = 0.24, pitch = 0.95 } } },
 	blink = {
 		on = "cabin",
 		group = "sign",
@@ -221,11 +221,12 @@ local Recipes: { [string]: Recipe } = {
 		on = "cabin",
 		group = "big",
 		gap = 3,
-		duck = 0.75,
+		duck = 0.9,
 		duckFor = 2.6,
 		layers = {
-			{ s = "growl", vol = 0.34, pitch = 0.5, low = 700, rise = 0.15, fall = 0.6 },
-			{ s = "bench", vol = 0.22, at = 0.4, pitch = 0.7 },
+			{ s = "growl", vol = 0.36, pitch = 0.48, low = 620, rise = 0.12, fall = 0.6 },
+			{ s = "breaker", vol = 0.32, at = 0.08, pitch = 0.72 },
+			{ s = "bench", vol = 0.24, at = 0.4, pitch = 0.65 },
 		},
 	},
 	match = {
@@ -267,7 +268,11 @@ local Recipes: { [string]: Recipe } = {
 		duckFor = 0.7,
 		layers = { { s = "breath", vol = 0.36, low = 6000, fall = 0.12 } },
 	},
-	content = { reach = 36, jitter = 0.06, layers = { { s = "cloth", vol = 0.12, pitch = 0.85 } } },
+	content = {
+		reach = 42,
+		jitter = 0.06,
+		layers = { { s = "cloth", vol = 0.26, pitch = 0.85 }, { s = "purr", vol = 0.12, at = 0.06, cut = 0.4 } },
+	},
 	reveal = {
 		on = "cabin",
 		group = "big",
@@ -275,7 +280,8 @@ local Recipes: { [string]: Recipe } = {
 		duck = 0.85,
 		duckFor = 2.4,
 		layers = {
-			{ s = "growl", vol = 0.3, pitch = 0.55, low = 800, rise = 0.1, fall = 0.6 },
+			{ s = "growl", vol = 0.32, pitch = 0.55, low = 800, rise = 0.1, fall = 0.6 },
+			{ s = "alienbuzz", vol = 0.26, at = 0.12, pitch = 0.9, cut = 0.6 },
 			{ s = "bench", vol = 0.25, at = 0.5, pitch = 0.75 },
 		},
 	},
@@ -290,7 +296,7 @@ local Recipes: { [string]: Recipe } = {
 	},
 	take_blanket = { layers = { { s = "cloth", vol = 0.3 }, { s = "cloth", vol = 0.22, at = 0.16, pitch = 0.85 } } },
 	take_lamp = { layers = { { s = "chain", vol = 0.06, low = 7000 }, { s = "pullchain", vol = 0.2, at = 0.1 } } },
-	put = { layers = { { s = "thud", vol = 0.16, pitch = 1.2, low = 3500 } } },
+	put = { layers = { { s = "thud", vol = 0.42, pitch = 1.15 }, { s = "clack", vol = 0.18, at = 0.02 } } },
 	spill = {
 		layers = {
 			{ s = "cups", vol = 0.26, cut = 0.5, fall = 0.15 },
@@ -346,7 +352,7 @@ local Recipes: { [string]: Recipe } = {
 	no = {
 		group = "ui",
 		gap = 0.3,
-		layers = { { s = "knob", vol = 0.24, pitch = 0.7 }, { s = "knob", vol = 0.18, at = 0.09, pitch = 0.62 } },
+		layers = { { s = "knob", vol = 0.28, pitch = 0.72 }, { s = "knob", vol = 0.24, at = 0.09, pitch = 0.6 } },
 	},
 	-- ------------------------------------------------------------ signs and tickets on the screen
 	badge_in = {
@@ -354,13 +360,16 @@ local Recipes: { [string]: Recipe } = {
 		jitter = 0.06,
 		gap = 0.55,
 		tire = 0.42,
-		layers = { { s = "chain", vol = 0.04, low = 6500 }, { s = "enamel", vol = 0.13, at = 0.05, pitch = 1.35 } },
+		layers = { { s = "chain", vol = 0.06, low = 6500 }, { s = "enamel", vol = 0.16, at = 0.05, pitch = 1.35 } },
 	},
 	badge_out = {
 		group = "ui",
 		jitter = 0.06,
 		gap = 0.08,
-		layers = { { s = "chain", vol = 0.03, low = 6000, cut = 0.2 } },
+		layers = {
+			{ s = "chain", vol = 0.14, low = 7500, cut = 0.22 },
+			{ s = "knob", vol = 0.09, at = 0.02, pitch = 0.9 },
+		},
 	},
 	badge_press = {
 		group = "ui",
@@ -407,11 +416,15 @@ local Recipes: { [string]: Recipe } = {
 	stamp = {
 		group = "ui",
 		gap = 0.2,
-		layers = { { s = "thud", vol = 0.55 }, { s = "clack", vol = 0.16, at = 0.01, pitch = 0.8 } },
+		layers = { { s = "thud", vol = 0.38 }, { s = "clack", vol = 0.14, at = 0.01, pitch = 0.8 } },
 	},
 	counter_turn = { group = "ui", jitter = 0.05, gap = 0.096, layers = { { s = "knob", vol = 0.16, pitch = 1.3 } } },
 	counter_stop = { group = "ui", layers = { { s = "register", vol = 0.26, fall = 0.7 } } },
-	roll_wind = { group = "ui", gap = 0.3, layers = { { s = "cloth", vol = 0.26, fall = 0.15 } } },
+	roll_wind = {
+		group = "ui",
+		gap = 0.3,
+		layers = { { s = "cloth", vol = 0.32, fall = 0.15 }, { s = "clack", vol = 0.12, at = 0.08, pitch = 1.1 } },
+	},
 	-- one line of the roll goes by; roll_wind is the whole way
 	roll_turn = {
 		group = "ui",
@@ -473,10 +486,10 @@ local Recipes: { [string]: Recipe } = {
 		duck = 0.4,
 		duckFor = 0.8,
 		layers = {
-			{ s = "thud", vol = 0.72, pitch = 0.86 },
-			{ s = "giant", vol = 0.2, low = 320, cut = 0.6, fall = 0.3 },
-			{ s = "clack", vol = 0.18, at = 0.01, pitch = 0.7 },
-			{ s = "enamel", vol = 0.05, at = 0.05, pitch = 1.4 },
+			{ s = "thud", vol = 0.42, pitch = 0.86 },
+			{ s = "giant", vol = 0.16, low = 320, cut = 0.6, fall = 0.3 },
+			{ s = "clack", vol = 0.14, at = 0.01, pitch = 0.7 },
+			{ s = "enamel", vol = 0.08, at = 0.05, pitch = 1.4 },
 		},
 	},
 	-- the one who never got on, on the ticket: ink runs along the seats, then somebody breathes
@@ -507,14 +520,14 @@ local Recipes: { [string]: Recipe } = {
 		gap = 0.13,
 		jitter = 0.04,
 		layers = {
-			{ s = "chain", vol = 0.05, low = 5500 },
-			{ s = "thud", vol = 0.15, at = 0.03, pitch = 1.1, low = 3500 },
+			{ s = "chain", vol = 0.11, low = 7500 },
+			{ s = "thud", vol = 0.24, at = 0.03, pitch = 1.1, low = 4500 },
 		},
 	},
 	card_away = {
 		group = "ui",
 		jitter = 0.04,
-		layers = { { s = "cloth", vol = 0.1 }, { s = "chain", vol = 0.03, low = 5000 } },
+		layers = { { s = "cloth", vol = 0.22, low = 6500 }, { s = "chain", vol = 0.11, low = 6500 } },
 	},
 	-- ------------------------------------------------------------ steps
 	step_wood = {
@@ -530,8 +543,8 @@ local Recipes: { [string]: Recipe } = {
 	step_tin = {
 		group = "step",
 		jitter = 0.06,
-		reach = 50,
-		layers = { { s = "enamel", vol = 0.11, pitch = 0.55, low = 4500 }, { s = "foot", vol = 0.08, low = 5000 } },
+		reach = 60,
+		layers = { { s = "enamel", vol = 0.42, pitch = 0.55, low = 4500 }, { s = "foot", vol = 0.30, low = 5000 } },
 	},
 	step_wet = {
 		group = "step",
@@ -637,7 +650,9 @@ local Recipes: { [string]: Recipe } = {
 		group = "big",
 		gap = 4,
 		reach = 260,
-		layers = { { s = "growl", vol = 0.34, pitch = 0.52, low = 1500, rise = 0.6, fall = 2 } },
+		duck = 0.5,
+		duckFor = 2.0,
+		layers = { { s = "growl", vol = 0.52, pitch = 0.52, low = 1500, rise = 0.6, fall = 2 } },
 	},
 	whale_tail = {
 		group = "big",

@@ -7,11 +7,14 @@
 
 Things in the world: AudioPlayer -> AudioEmitter -> (the listener of its place) -> fader -> filter -> mix.
 Things without a place: AudioPlayer -> the fader of its channel.
-Two rooms (the cabin and the big hall) get a little of every channel and give back their echo.
+Three rooms (cabin, hall, underwater sub) get sends from every channel and give back their echo.
 
   Desk.input(channel)               where a wire of a sound without a place ends
   Desk.set(channel, level, cutoff)  how loud, and how many Hz get through the wall
-  Desk.room(channel, cabin, hall)   how much of it echoes, 0 to 1
+  Desk.room(channel, cabin, hall, sub?)   how much of it echoes, 0 to 1
+  Desk.setUnderwater(depth)         0 dry air to 1 fully submerged
+  Desk.underwater()                 current submerged depth 0 to 1
+  Desk.setSpace(space)              preset room & filter state ("dry" | "cabin" | "rain" | "underwater")
   Desk.wire(a, b), Desk.zone(position), Desk.meter(channel)  loudness right now, for tests ]]
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
 local SoundService = game:GetService("SoundService")
@@ -19,11 +22,13 @@ local SoundService = game:GetService("SoundService")
 local Desk = {}
 
 export type Channel = "cabin" | "out" | "roof" | "flat" | "music"
+export type Space = "dry" | "cabin" | "rain" | "underwater"
 type Strip = {
 	fader: AudioFader,
 	filter: AudioFilter,
 	small: AudioFader,
 	big: AudioFader,
+	sub: AudioFader,
 	listener: AudioListener?,
 	meter: AudioAnalyzer?,
 }
@@ -51,16 +56,17 @@ end
 
 -- ---------------------------------------------------------------- the way out
 local mix = make("AudioFader", "Mix") :: AudioFader
-mix.Volume = 2.2
+mix.Volume = 1.375
+-- Ceiling at -3.0 dBFS keeps 4x-oversampled true peaks strictly below -1.0 dBTP even at max volume.
 local limit = make("AudioLimiter", "Limit") :: AudioLimiter
-limit.MaxLevel = -2
+limit.MaxLevel = -3.0
 local speaker = make("AudioDeviceOutput", "Speaker") :: AudioDeviceOutput
 local gameFeed = make("AudioFader", "Game") :: AudioFader
 Desk.wire(mix, gameFeed)
 Desk.wire(gameFeed, limit)
 Desk.wire(limit, speaker)
 
-local function room(name: string, decay: number, late: number, bright: number): AudioFader
+local function room(name: string, decay: number, late: number, bright: number, lowGain: number?): AudioFader
 	local door = make("AudioFader", name .. "In") :: AudioFader
 	local r = make("AudioReverb", name) :: AudioReverb
 	r.DecayTime = decay
@@ -69,13 +75,14 @@ local function room(name: string, decay: number, late: number, bright: number): 
 	r.HighCutFrequency = bright
 	r.DryLevel = -80
 	r.WetLevel = 0
-	r.LowShelfGain = -8
+	r.LowShelfGain = lowGain or -8
 	Desk.wire(door, r)
 	Desk.wire(r, mix)
 	return door
 end
-local small = room("Cabin", 0.45, 0.012, 4200)
-local big = room("Hall", 2.9, 0.045, 5200)
+local small = room("Cabin", 0.45, 0.012, 4200, -8)
+local big = room("Hall", 2.9, 0.045, 5200, -8)
+local subRoom = room("Sub", 1.9, 0.032, 950, 4)
 
 -- ---------------------------------------------------------------- the channels
 local strips: { [string]: Strip } = {}
@@ -96,7 +103,7 @@ for _, name in { "cabin", "out", "roof", "flat", "music" } do
 		Desk.wire(s, to)
 		return s
 	end
-	local strip: Strip = { fader = fader, filter = filter, small = send(small), big = send(big) }
+	local strip: Strip = { fader = fader, filter = filter, small = send(small), big = send(big), sub = send(subRoom) }
 	if name ~= "flat" and name ~= "music" then
 		local l = Instance.new("AudioListener")
 		l.Name = "Ear_" .. name
@@ -124,6 +131,14 @@ local function near(a: number, b: number): boolean
 	return math.abs(a - b) < 0.004
 end
 
+local submerged = 0
+function Desk.setUnderwater(depth: number)
+	submerged = math.clamp(depth, 0, 1)
+end
+function Desk.underwater(): number
+	return submerged
+end
+
 function Desk.input(name: Channel): AudioFader
 	return strips[name].fader
 end
@@ -143,13 +158,57 @@ function Desk.set(name: Channel, level: number, cutoff: number?)
 	end
 end
 
-function Desk.room(name: Channel, cabin: number, hall: number)
+function Desk.room(name: Channel, cabin: number, hall: number, sub: number?)
 	local s = strips[name]
 	if not near(s.small.Volume, cabin) then
 		s.small.Volume = cabin
 	end
 	if not near(s.big.Volume, hall) then
 		s.big.Volume = hall
+	end
+	local subLevel = sub or 0
+	if not near(s.sub.Volume, subLevel) then
+		s.sub.Volume = subLevel
+	end
+end
+
+function Desk.setSpace(space: Space)
+	if space == "underwater" then
+		Desk.setUnderwater(1)
+		Desk.set("cabin", 0.92, 820)
+		Desk.set("out", 0.55, 380)
+		Desk.set("roof", 0.65, 420)
+		Desk.set("flat", 1, 14000)
+		Desk.room("cabin", 0.06, 0, 0.38)
+		Desk.room("out", 0, 0, 0.65)
+		Desk.room("roof", 0, 0, 0.55)
+	elseif space == "rain" then
+		Desk.setUnderwater(0)
+		Desk.set("cabin", 0.42, 780)
+		Desk.set("out", 1, TOP)
+		Desk.set("roof", 0.92, TOP)
+		Desk.set("flat", 1, TOP)
+		Desk.room("cabin", 0.08, 0.08, 0)
+		Desk.room("out", 0, 0.14, 0)
+		Desk.room("roof", 0, 0.1, 0)
+	elseif space == "cabin" then
+		Desk.setUnderwater(0)
+		Desk.set("cabin", 1, TOP)
+		Desk.set("out", 0.42, 700)
+		Desk.set("roof", 0.8, 1500)
+		Desk.set("flat", 1, TOP)
+		Desk.room("cabin", 0.18, 0.05, 0)
+		Desk.room("out", 0, 0.04, 0)
+		Desk.room("roof", 0, 0.04, 0)
+	else
+		Desk.setUnderwater(0)
+		Desk.set("cabin", 1, TOP)
+		Desk.set("out", 1, TOP)
+		Desk.set("roof", 1, TOP)
+		Desk.set("flat", 1, TOP)
+		Desk.room("cabin", 0, 0, 0)
+		Desk.room("out", 0, 0, 0)
+		Desk.room("roof", 0, 0, 0)
 	end
 end
 
@@ -182,6 +241,45 @@ function Desk.solo(on: boolean, level: number?): AudioFader
 	fader.Volume = mix.Volume * 0.75 * monitorLevel
 	gameFeed.Volume = if on then 0 else 1
 	return fader
+end
+
+-- Audition a cue through a real Desk channel (filter + reverb) using a dedicated space tap.
+local spaceMonitor: {
+	[string]: { tap: AudioFader, filter: AudioFilter, small: AudioFader, big: AudioFader, sub: AudioFader },
+} =
+	{}
+function Desk.spaceTap(channel: Channel, level: number?): AudioFader
+	local s = strips[channel]
+	local entry = spaceMonitor[channel]
+	if not entry then
+		local tap = make("AudioFader", "SpaceTap_" .. channel) :: AudioFader
+		local copyFilter = make("AudioFilter", "SpaceFilter_" .. channel) :: AudioFilter
+		copyFilter.FilterType = Enum.AudioFilterType.Lowpass12dB
+		copyFilter.Q = 0.7
+		Desk.wire(tap, copyFilter)
+		Desk.wire(copyFilter, limit)
+		local function sendCopy(target: AudioFader, tag: string): AudioFader
+			local f = make("AudioFader", "SpaceSend_" .. channel .. "_" .. tag) :: AudioFader
+			Desk.wire(copyFilter, f)
+			Desk.wire(f, target)
+			return f
+		end
+		entry = {
+			tap = tap,
+			filter = copyFilter,
+			small = sendCopy(small, "cabin"),
+			big = sendCopy(big, "hall"),
+			sub = sendCopy(subRoom, "sub"),
+		}
+		spaceMonitor[channel] = entry
+	end
+	entry.filter.Frequency = s.filter.Frequency
+	entry.filter.Bypass = s.filter.Bypass
+	entry.small.Volume = s.small.Volume
+	entry.big.Volume = s.big.Volume
+	entry.sub.Volume = s.sub.Volume
+	entry.tap.Volume = mix.Volume * 0.75 * (level or 1) * math.max(s.fader.Volume, 0.35)
+	return entry.tap
 end
 
 function Desk.level(volume: number)
