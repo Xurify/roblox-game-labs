@@ -1,7 +1,7 @@
 --!strict
 --!native
 -- A big moth: a ball of cream wool, wings folded round it like a cloak, two feathers for antennae.
-local Folk = script.Parent.Parent
+local Folk = script.Parent.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Paint = require(Folk.Kit.Paint)
 local Carve = require(Folk.Carve)

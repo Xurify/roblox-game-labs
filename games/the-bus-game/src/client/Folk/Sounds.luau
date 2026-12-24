@@ -82,6 +82,9 @@ local VOICES: { [string]: Voice } = {
 	paper = { s = "say", pitch = 1.38, own = "paper", loud = 1 },
 	snowman = { s = "say", pitch = 0.56, own = "snow", loud = 1 },
 	matchbox = { s = "mouse", pitch = 0.9, own = "ticks", loud = 0.85 },
+	hedgehog = { s = "pig", pitch = 1.25, own = "rub", loud = 0.9 },
+	duckling = { s = "mouse", pitch = 0.7, own = "wing", loud = 0.9 },
+	alien = { s = "say", pitch = 1.5, own = "snow", loud = 1 },
 }
 
 local recipes: { [string]: Sfx.Recipe } = {
@@ -199,6 +202,37 @@ table.sort(Sounds.names)
 
 function Sounds.at(name: string, kind: string, where: Vector3, volume: number?)
 	Sfx.play(if recipes[name] then name else name .. "_" .. kind, { at = where, vol = volume })
+end
+-- The new figures say more than there are recordings for: until somebody makes their own, the nearest of these is played.
+local NEAR: { [string]: string } = {
+	scared = "afraid",
+	giggle = "bye",
+	hello = "bye",
+	thirsty = "cough",
+	yawn = "ahh",
+	sneeze = "cough",
+	fight = "ask",
+	sulk = "afraid",
+	grab = "ask",
+	whisper = "hum",
+	jump = "thanks",
+	hop = "sit",
+	strain = "ask",
+	squeak = "ask",
+	pant = "sleep",
+	plop = "blanket",
+	puff = "blanket",
+	splat = "sit",
+	mug = "glass",
+}
+function Sounds.kid(what: string, voice: string, where: Vector3, volume: number?)
+	local name = NEAR[what] or what
+	for _, full in { name, name .. "_" .. voice, name .. "_moth" } do
+		if recipes[full] then
+			Sfx.play(full, { at = where, vol = volume })
+			return
+		end
+	end
 end
 Sounds.report = Sfx.report
 Sounds.preload = Sfx.preload

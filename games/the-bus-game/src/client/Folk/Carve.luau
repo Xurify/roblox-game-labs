@@ -447,7 +447,7 @@ local function neutral(what: string): Content?
 			if what == "felt" then
 				local hair = noise(x * 0.9 + sin(y * 0.3) * 2, y * 0.22, 3) * 0.5
 					+ noise(x * 0.2, y * 0.8 + sin(x * 0.25) * 2, 7) * 0.5
-				k = 0.88 + n(2.2, 1) * 0.14 + hair * 0.2
+				k = 0.94 + n(2.2, 1) * 0.06 + hair * 0.16
 			else
 				k = 0.92 + n(1.5, 5) * 0.12 - smooth(0.42, 0.6, n(5, 9)) * 0.3
 			end

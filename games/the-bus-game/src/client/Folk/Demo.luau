@@ -1,177 +1,529 @@
 --!strict
--- Demo: a row of seats, a door and some light, to look at the passengers without the rest of the game.
--- Set the attribute FolkDemo = true on the player (client side) to start it; see Start.client.luau.
+--[[ Demo: every figure alone, for `bash scripts/demo.sh Folk`. workspace attribute FolkShow chooses parts of it, with a comma
+between them: kinds looks bus needs change copy box help grown staff alien tricks mirror speed. Without it: what fits into 90 s. ]]
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
-local Folk = require(script.Parent)
+local Mesh = require(script.Parent.Kit.Mesh)
+local Shape = require(script.Parent.Shape)
+local Puff = require(script.Parent.Puff)
+local DemoBear = require(script.Parent.DemoBear)
+local Folk = require(script.Parent) :: any
 
 local Demo = {}
-Demo.folk = {} :: { any }
-local v3, cf = Vector3.new, CFrame.new
+local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
+local figures: { any } = {}
+local kit: any = nil
+local props: Folder = Instance.new("Folder")
+local held = false -- while a film is taken
+local also: { (number) -> () } = {} -- what else moves
 
-local function part(parent: Instance, size: Vector3, at: CFrame, color: string, material: Enum.Material?): Part
+local function part(size: Vector3, at: CFrame, color: string, material: Enum.Material?): Part
 	local p = Instance.new("Part")
-	p.Anchored, p.CanCollide, p.CanQuery = true, false, false
-	p.Size, p.CFrame = size, at
-	p.Color = Color3.fromHex(color)
+	p.Anchored, p.CanCollide = true, false
+	p.Size, p.CFrame, p.Color = size, at, Color3.fromHex(color)
 	p.Material = material or Enum.Material.SmoothPlastic
-	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	p.Parent = parent
+	p.Parent = props
 	return p
 end
-
--- night outside, a warm room inside; only for this demo
-function Demo.night()
-	for _, o in Lighting:GetChildren() do
-		o:Destroy()
+-- cam = true: looks into the camera and does nothing of its own
+local function put(kind: string, look: number, at: CFrame, o: any?, still: boolean?): any
+	local f = Folk.new(kit.parent, kind, look, o)
+	f:place(at)
+	if still then
+		f.nextGaze, f.gaze, f.nextBit = 1e9, { cam = true }, 1e9
 	end
-	Lighting.ClockTime = 0
-	Lighting.Brightness = 1.2
-	Lighting.Ambient = Color3.fromHex("5A5478")
-	Lighting.OutdoorAmbient = Color3.fromHex("3C4A86")
-	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.3, 0.3
-	Lighting.ExposureCompensation = 0.1
-	local a = Instance.new("Atmosphere")
-	a.Density, a.Haze, a.Glare = 0.2, 0.6, 0
-	a.Color, a.Decay = Color3.fromHex("27357A"), Color3.fromHex("0E1440")
-	a.Parent = Lighting
-	local b = Instance.new("BloomEffect")
-	b.Intensity, b.Size, b.Threshold = 0.5, 28, 1.25
-	b.Parent = Lighting
-	local c = Instance.new("ColorCorrectionEffect")
-	c.Saturation, c.Contrast = 0.02, 0.08
-	c.Parent = Lighting
-end
-
-function Demo.bus(parent: Instance): Folder
-	local f = Instance.new("Folder")
-	f.Name = "FolkDemoBus"
-	part(f, v3(BusPlan.WIDTH, 0.4, BusPlan.LENGTH), cf(0, -0.2, 0), "7A4B34", Enum.Material.WoodPlanks)
-	part(f, v3(BusPlan.WIDTH, 0.3, BusPlan.LENGTH), cf(0, BusPlan.HEIGHT, 0), "EAD9B4")
-	for x = -1, 1, 2 do
-		local w = BusPlan.WIDTH / 2
-		if x < 0 then
-			part(f, v3(0.3, 3.4, BusPlan.LENGTH), cf(x * w, 1.7, 0), "2F6F73")
-			part(f, v3(0.3, 2.2, BusPlan.LENGTH), cf(x * w, 9.9, 0), "2F6F73")
-		else -- the doorway
-			part(f, v3(0.3, 3.4, 37.5), cf(x * w, 1.7, 5.25), "2F6F73")
-			part(f, v3(0.3, 2.2, BusPlan.LENGTH), cf(x * w, 9.9, 0), "2F6F73")
-		end
-		for i = 0, 6 do
-			part(f, v3(0.4, 5.6, 0.5), cf(x * w, 6.1, -12.2 + i * 6.5), "2F6F73")
-		end
-		for row = 1, BusPlan.ROWS do
-			local s = BusPlan.seat(row, if x < 0 then "L" else "R")
-			part(f, v3(3.4, 0.7, 2.9), s * cf(0, -0.35, -0.05), "F0977A", Enum.Material.Fabric)
-			part(f, v3(3.4, 2.5, 0.5), s * cf(0, 0.95, 1.5), "F0977A", Enum.Material.Fabric)
-			part(f, v3(0.4, 1.5, 2.2), s * cf(-1.2, -1.4, 0), "3B3340")
-			part(f, v3(0.4, 1.5, 2.2), s * cf(1.2, -1.4, 0), "3B3340")
-		end
-	end
-	local d = BusPlan.DRIVER
-	part(f, v3(3, 0.7, 2.6), d * cf(0, -0.35, 0), "3E5A8C")
-	part(f, v3(3, 3.4, 0.5), d * cf(0, 1.3, 1.4), "3E5A8C")
-	part(f, v3(BusPlan.WIDTH, BusPlan.HEIGHT, 0.4), cf(0, BusPlan.HEIGHT / 2, BusPlan.LENGTH / 2), "2F6F73")
-	for i = -1, 2 do
-		local lamp = part(f, v3(1.2, 0.25, 1.2), cf(0, BusPlan.HEIGHT - 0.3, -4 + i * 9), "FFE0A0", Enum.Material.Neon)
-		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness = Color3.fromHex("FFDCAE"), 19, 1.05
-		l.Shadows = i % 2 == 0
-		l.Parent = lamp
-	end
-	part(f, v3(90, 0.4, 150), cf(0, -1.7, 40), "33407A")
-	-- a painted night close by: deep blue card, round hills, a moon
-	local rng = Random.new(4)
-	for x = -1, 1, 2 do
-		part(f, v3(0.5, 60, 150), cf(x * 44, 26, 40), "4E63A8")
-		for i = 0, 6 do
-			local r = rng:NextNumber(18, 34)
-			local hill = part(f, Vector3.one * r, cf(x * 42, rng:NextNumber(-8, -2), -24 + i * 20), "28366E")
-			hill.Shape = Enum.PartType.Ball
-		end
-		for _ = 1, 34 do
-			part(
-				f,
-				Vector3.one * rng:NextNumber(0.15, 0.4),
-				cf(x * 43, rng:NextNumber(8, 46), rng:NextNumber(-25, 105)),
-				"FFF3CF",
-				Enum.Material.Neon
-			)
-		end
-	end
-	part(f, v3(90, 60, 0.5), cf(0, 26, 114), "4E63A8")
-	local moon = part(f, Vector3.one * 7, cf(40, 24, 22), "D8CFA4", Enum.Material.Neon)
-	moon.Shape = Enum.PartType.Ball
-	for _, p in f:GetChildren() do
-		local far = (p :: Part).Position
-		if math.abs(far.X) > 20 or math.abs(far.Z) > 40 then
-			(p :: Part).CastShadow = false
-		end
-	end
-	f.Parent = parent
+	table.insert(figures, f)
 	return f
 end
-
-local running: RBXScriptConnection? = nil
-function Demo.run()
-	if running then
-		return
-	end
-	Demo.night()
-	for _, name in { "Baseplate", "SpawnLocation" } do -- on this screen only
-		local old = workspace:FindFirstChild(name)
-		if old then
-			old:Destroy()
-		end
-	end
-	Demo.bus(workspace)
-	Folk.load()
-	running = RunService.RenderStepped:Connect(function(dt)
-		for _, f in Demo.folk do
-			f:step(dt)
-		end
-	end)
-end
-
-function Demo.new(kind: string, version: number?, seed: number?): any
-	local f = Folk.new(workspace, kind, seed or #Demo.folk + 1, version)
-	table.insert(Demo.folk, f)
-	return f
-end
-
-function Demo.wipe()
-	for _, f in Demo.folk do
+local function wipe()
+	for _, f in figures do
 		f:destroy()
 	end
-	table.clear(Demo.folk)
+	table.clear(figures)
+	table.clear(also)
+	props:ClearAllChildren()
+end
+local function shot(name: string, wait: number?)
+	task.wait(wait or 0.5)
+	kit.shot(name)
+end
+-- quick pictures of a movement: name-01, name-02 ... The clock stands still while a picture is taken, so that the time between
+-- two of them is exactly `gap`, however slow the lab is
+local function film(name: string, n: number, gap: number)
+	held, Puff.held = true, true
+	for i = 1, n do
+		kit.shot(string.format("%s-%02d", name, i))
+		local left = gap
+		while left > 1e-4 do
+			local dt = math.min(left, 1 / 60)
+			left -= dt
+			for _, f in figures do
+				f:step(dt)
+			end
+			for _, fn in also do
+				fn(dt)
+			end
+			Puff.step(dt)
+		end
+		task.wait()
+	end
+	held, Puff.held = false, false
 end
 
--- all six get on, sit down and ask for things; you stand in the aisle at the front
-function Demo.show()
-	Demo.run()
-	local ground = part(workspace, v3(90, 1, 150), cf(0, -0.52, 0), "7A4B34")
-	ground.Transparency, ground.CanCollide = 1, true
-	local me = Players.LocalPlayer
-	local body = me and me.Character
-	if body then
-		body:PivotTo(CFrame.lookAt(v3(0, 3.2, -20), v3(0, 3.2, 0)))
-		local cam = workspace.CurrentCamera
-		if cam then
-			cam.CFrame = CFrame.lookAt(v3(0, 6, -23), v3(0, 4.5, 0))
-		end
+local HOMES = { "lantern", "fam_01", "fam_02", "fam_09", "fam_06", "fam_07" }
+local KIDS = { "hare", "moth", "hedgehog", "duckling" }
+local SHOW: { [string]: () -> () } = {}
+
+-- a small room at y 40: warm boards, a wall, a low sun behind the camera and a lamp
+local function studio(wall: string?)
+	Lighting.ClockTime, Lighting.GeographicLatitude = 9.2, 20
+	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromHex("948890"), Color3.fromHex("B2A49C")
+	part(v3(160, 1, 120), cf(0, 39.5, 0), "9C7A5C", Enum.Material.WoodPlanks)
+	part(v3(160, 60, 1), cf(0, 60, 11), wall or "7FA6A0")
+	part(v3(160, 1.1, 0.4), cf(0, 40.55, 10.4), "E9DCC0")
+end
+local function bench(z: number, long: number)
+	-- a padded bench like the ones in the bus
+	local b = Mesh.new()
+	local n = math.floor(long / 2.8 + 0.5)
+	local w = long / n
+	b:box(v3(long + 0.3, 0.9, 1.7), 0.12, cf(0, 0.45, z + 0.4), Shape.hex("7A4A30"))
+	for i = 1, n do
+		local x = (i - (n + 1) / 2) * w
+		b:box(v3(w - 0.05, 0.85, 2.0), 0.3, cf(x, BusPlan.SEAT_Y - 0.42, z + 0.3), Shape.hex("C25B4B"))
+		b:box(v3(w - 0.05, 2.3, 0.62), 0.28, cf(x, BusPlan.SEAT_Y + 1.05, z + 1.5), Shape.hex("C25B4B"))
+		Shape.button(b, cf(x, BusPlan.SEAT_Y + 1.2, z + 1.18), 0.1, Shape.hex("EBBE62"))
 	end
-	for i, kind in Folk.ORDER do
-		local f = Demo.new(kind)
-		f:place(BusPlan.STEP_OUT * cf(4 + i * 3, 0, 0))
-		task.delay(i * 1.6, function()
-			f:board(5 - (i - 1) // 2, if i % 2 == 0 then "R" else "L", function()
-				f:want(({ "cold", "thirst", "dark" })[i % 3 + 1])
-			end)
-		end)
+	b:shade({ low = 0.8, high = 1.05, grain = 0.02, under = 0.2 })
+	local p = Shape.wear(b, "Bench", "cord", 1.2)
+	if p then
+		p.CFrame = cf(0, 40, 0) * cf((p:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+		p.Parent = props
 	end
 end
+local function seat(x: number, z: number): CFrame
+	return cf(x, 40 + BusPlan.SEAT_Y, z)
+end
+-- four on a bench, one of each kind
+local function four(look: number, still: boolean?): { any }
+	bench(0, 11.4)
+	local list = {}
+	for i, kind in KIDS do
+		local f = put(kind, look, cf(), { home = HOMES[i] }, still)
+		f:sit(seat(7 - i * 2.8, 0), true)
+		list[i] = f
+	end
+	return list
+end
+
+function SHOW.kinds()
+	studio()
+	for i, kind in KIDS do
+		put(kind, 1, cf(5.25 - i * 2.1, 40, 0), { home = HOMES[i] }, true)
+	end
+	kit.look(v3(0, 42, -4.7), v3(0, 41.4, 0))
+	shot("kinds-front", 2)
+	for i = 1, 4 do
+		local x = 5.25 - i * 2.1
+		kit.look(v3(x - 0.7, 41.8, -2.4), v3(x, 41.45, 0))
+		shot("face-" .. i, 0.4)
+	end
+	kit.look(v3(3.4, 42.6, 4.2), v3(0.1, 41.2, 0))
+	shot("kinds-back", 0.4)
+end
+
+-- all looks of one kind side by side
+function SHOW.looks()
+	studio()
+	for j, kind in KIDS do
+		for i = 1, Folk.KINDS[kind].looks do
+			put(kind, i, cf(-6 + i * 1.9 - 0.65, 40, (j - 1) * 2.6), { home = HOMES[(i + j) % 6 + 1] }, true)
+		end
+	end
+	kit.look(v3(0, 47, -7.5), v3(0, 40.6, 3.2))
+	shot("looks", 1.2)
+end
+
+-- on the benches of the bus, as the crew sees them
+-- light as strong as in the drawn bus, on an evening road
+local function lamps()
+	Lighting.ClockTime, Lighting.GeographicLatitude = 9.6, -28
+	Lighting.Brightness, Lighting.ExposureCompensation = 1.35, 0.16
+	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(62, 58, 86), Color3.fromRGB(84, 88, 142)
+	Lighting.ColorShift_Top = Color3.new()
+	for _, d in kit.parent:GetDescendants() do
+		if d:IsA("PointLight") then
+			d:Destroy()
+		end
+	end
+	for row = 0, 4 do
+		local p = part(Vector3.one * 0.2, cf(0, 8.4, -10 + row * 7), "FFFFFF")
+		p.Transparency = 1
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = Color3.fromRGB(255, 186, 112), 15, 0.6
+		l.Shadows = row % 2 == 0
+		l.Parent = p
+	end
+end
+
+function SHOW.bus()
+	lamps()
+	local n = 0
+	for i = 1, 3 do
+		for j, kind in KIDS do
+			n += 1
+			local f = Folk.new(kit.parent, kind, i + j, { home = HOMES[(i * j) % 6 + 1] })
+			f:sit(BusPlan.SEATS[n].at, true)
+			table.insert(figures, f)
+		end
+	end
+	kit.look(v3(0, 4.9, -12), v3(0, 3, 6))
+	shot("bus-aisle", 3)
+	kit.look(v3(2, 4.6, -4), v3(-7, 2.9, -7.6))
+	shot("bus-left", 1)
+	kit.look(v3(-2.5, 4.6, 1), v3(7, 2.9, -2.5))
+	shot("bus-right", 2)
+end
+
+function SHOW.needs()
+	studio()
+	kit.look(v3(0, 43.6, -5.6), v3(0, 42.5, 0))
+	local list = four(1)
+	for _, want in { "cold", "thirsty", "scared", "asleep" } do
+		for _, f in list do
+			f:want(want)
+		end
+		shot("need-" .. want, 2.1)
+		shot("need-" .. want .. "2", 1.3)
+	end
+	for _, f in list do
+		f:want(nil)
+	end
+	list[1]:fight(list[2])
+	list[3]:fight(list[4])
+	shot("need-fight", 1.2)
+	shot("need-fight2", 0.35)
+	list[1]:fight(nil)
+	list[3]:fight(nil)
+	for _, f in list do
+		f:sulk()
+	end
+	shot("need-sulk", 1.5)
+	for _, f in list do
+		f:sulk(false)
+		f:mood(1)
+		f:giggle()
+	end
+	shot("mood-giggle", 0.8)
+	for _, f in list do
+		f:sing(3)
+	end
+	shot("sing", 1.1)
+	for _, f in list do
+		f:cheer()
+	end
+	shot("cheer", 0.6)
+	for i, f in list do
+		f:receive(if i % 2 == 1 then "blanket" else "cocoa", true)
+	end
+	shot("care-1", 1.4)
+	shot("care-2", 1.8)
+	for i, f in list do
+		f:receive(if i % 2 == 0 then "blanket" else "cocoa", false)
+	end
+	shot("care-odd", 2.6)
+end
+
+-- it sits there as a hare, somebody grabs it: plop, three hops, held, box
+function SHOW.change()
+	studio()
+	kit.look(v3(0.6, 43.8, -6.6), v3(0.4, 42.2, 0))
+	local list = four(1, true)
+	local a = put("hare", 1, cf(), { home = "lantern" }, true)
+	list[2]:destroy()
+	table.remove(figures, 2)
+	a:sit(seat(1.4, 0), true)
+	shot("change-twins", 1)
+	a:become("hedgehog", 1, "fam_02")
+	film("become", 12, 0.07)
+	task.wait(1)
+	a:plop()
+	film("plop", 16, 0.07)
+	task.wait(1.2)
+	a:hop(v3(-3.4, 40, -2.2), 0.6)
+	film("hop", 12, 0.08)
+	a:pant()
+	shot("pant", 1.2)
+	a:carried(function()
+		return cf(0.5, 43.2, -3.4) * ang(0, 0.3, 0)
+	end)
+	shot("held", 0.8)
+end
+
+function SHOW.box()
+	studio()
+	kit.look(v3(1.2, 43.3, -4.6), v3(0, 41.7, 0))
+	local at = cf(0, 40, 0) * ang(0, 0.1, 0)
+	for i = -1, 1, 2 do
+		part(v3(2.9, 1.7, 0.15), at * cf(0, 0.85, i * 1.075), "8A5733", Enum.Material.WoodPlanks)
+		part(v3(0.15, 1.7, 2.3), at * cf(i * 1.375, 0.85, 0), "7A4B2C", Enum.Material.WoodPlanks)
+	end
+	part(v3(2.7, 0.1, 2.1), at * cf(0, 0.06, 0), "3A2A30")
+	local peek = Folk.peek(kit.parent, at * cf(0, 1.7, 0), 1)
+	table.insert(also, function(dt)
+		peek:step(dt)
+	end)
+	shot("box-1", 2)
+	peek:set(2)
+	film("box", 6, 0.35)
+	peek:set(4)
+	shot("box-4", 2)
+	table.clear(also)
+	peek:destroy()
+end
+
+-- a big animal has lost its courage; a duckling gets it up
+function SHOW.help()
+	studio()
+	kit.look(v3(3.5, 42.3, -7.9), v3(-0.35, 42.15, -4.1))
+	local list = four(1)
+	local floor = cf(0.4, 40, -3.2) * ang(0, 0.75, 0)
+	local bear = DemoBear.new(props, floor)
+	local duck = list[4]
+	table.insert(also, function(dt)
+		bear.pull = duck.pulling or 0
+		bear:step(dt)
+	end)
+	task.wait(1)
+	local from = duck.root.Position
+	duck:help({ v3(from.X, 40, -3.2), floor.Position }, function()
+		bear.free = true
+	end, floor * cf(0, 1.5, 0))
+	film("help", 36, 0.2)
+end
+
+function SHOW.grown()
+	studio()
+	local list = { { "hare", "fam_01" }, { "hedgehog", "fam_02" }, { "duckling", "fam_09" } }
+	for i, w in list do
+		local x = -8.4 + i * 4.6 - 0.45
+		for n = 1, 2 do
+			put(w[1], n, cf(x - 3.15 + n * 2.1, 40, 0), { grown = true, home = w[2] }, true)
+		end
+		put(w[1], i + 1, cf(x, 40, -1.5), { home = w[2] }, true)
+	end
+	kit.look(v3(0, 44.4, -10), v3(0, 42.8, 0))
+	shot("grown-front", 1.5)
+	for i = 1, 3 do
+		local x = -8.4 + i * 4.6 - 0.45
+		kit.look(v3(x, 44.2, -5.6), v3(x, 43.4, 0))
+		shot("family-" .. i, 0.5)
+	end
+	for _, f in figures do
+		f:wave(4)
+	end
+	kit.look(v3(0, 44.4, -8.4), v3(0, 43, 0))
+	shot("grown-wave", 0.8)
+end
+
+-- home at last
+function SHOW.hug()
+	studio()
+	local mum = put("hare", 2, cf(-1.7, 40, 1), { grown = true, home = "fam_01" })
+	local dad = put("hedgehog", 1, cf(2.2, 40, 1), { grown = true, home = "fam_02" })
+	local a = put("hare", 3, cf(-2.4, 40, -7), { home = "fam_01" })
+	local b = put("hedgehog", 1, cf(3.6, 40, -7.6), { home = "fam_02" })
+	kit.look(v3(-3.4, 43.1, -5.2), v3(0.2, 42.5, 0.8))
+	task.wait(1)
+	mum:hug(a)
+	dad:hug(b)
+	film("hug", 24, 0.17)
+end
+
+function SHOW.staff()
+	studio()
+	local names = { "tortoise", "mole", "teacher" }
+	for i, kind in names do
+		put(kind, 1, cf(5.8 - i * 2.9, 40, 0), {}, true)
+	end
+	kit.look(v3(0, 44, -7.4), v3(0, 43, 0))
+	shot("staff", 1.5)
+	for i in names do
+		local x = 5.8 - i * 2.9
+		kit.look(v3(x - 0.9, 44.8, -3.9), v3(x, 44.3, 0))
+		shot("staff-" .. i, 0.5)
+	end
+end
+
+-- Marge behind the glass of her office
+function SHOW.marge()
+	studio("6B7F86")
+	local f = put("marge", 1, cf(0, 40, 0), {}, true)
+	kit.look(v3(-1.5, 43.4, -5.6), v3(0, 42.95, 0))
+	shot("marge", 2)
+	kit.look(v3(-0.9, 45.1, -3.1), v3(0.05, 44.55, 0))
+	shot("marge-face", 0.6)
+	f:start("ear")
+	shot("marge-ear", 1)
+	f:talk(4)
+	shot("marge-talk", 1.7)
+	f:start("drink")
+	shot("marge-drink", 1.4)
+	kit.look(v3(3.4, 44.4, -5), v3(0, 43.2, 0))
+	shot("marge-side", 2)
+	kit.look(v3(2.4, 44.6, 5), v3(0, 43.2, 0))
+	shot("marge-back", 0.5)
+	-- her glass
+	local pane = part(v3(6, 5, 0.08), cf(0, 43, -1.5), "BFE3E0", Enum.Material.Glass)
+	pane.Transparency = 0.86
+	part(v3(6.4, 0.3, 0.3), cf(0, 40.6, -1.5), "8A5733")
+	kit.look(v3(-1.9, 44.1, -4.8), v3(0.1, 43.7, 0))
+	f:knock(v3(0.45, 43.5, -1.45))
+	film("marge-knock", 12, 0.27)
+	f:cord(v3(0.7, 46.3, -0.6))
+	film("marge-cord", 9, 0.27)
+end
+
+function SHOW.alien()
+	studio()
+	local a = put("alien", 1, cf(-1.6, 40, 0), { home = "fam_09" }, true)
+	local b = put("alien", 1, cf(0.5, 40, 0), { home = "lantern" }, true)
+	b:pant()
+	local c = put("alien", 1, cf(2.5, 40, 0) * ang(0, 2.4, 0), { home = "fam_02" }, true)
+	c:wave(9)
+	local d = put("extinguisher", 1, cf(4.1, 40, 0))
+	put("extinguisher", 1, cf(-3.4, 40, 0))
+	kit.look(v3(0.3, 42, -5), v3(0.3, 41.2, 0))
+	task.wait(1)
+	d:squeak()
+	shot("alien", 0.15)
+	kit.look(v3(-1.9, 41.7, -2.4), v3(-1.6, 41.35, 0))
+	shot("alien-face", 0.5)
+	kit.look(v3(0.2, 41.7, -2.4), v3(0.5, 41.2, 0))
+	shot("alien-pant", 0.5)
+	a:giggle()
+	kit.look(v3(-1.9, 41.7, -2.4), v3(-1.6, 41.35, 0))
+	shot("alien-laugh", 0.8)
+end
+
+-- the two that belong to the wrong side of town, in their light
+function SHOW.tricks()
+	Lighting.ClockTime = 18.6
+	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromHex("3A4058"), Color3.fromHex("4A5470")
+	part(v3(90, 1, 90), cf(0, 39.5, 0), "4A5264", Enum.Material.Cobblestone)
+	part(v3(90, 40, 1), cf(0, 55, 26), "39425A")
+	local lamp = part(v3(0.5, 0.5, 0.5), cf(-5, 50, -4), "FFD9A0", Enum.Material.Neon)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromHex("FFCF90"), 24, 2.2, true
+	light.Parent = lamp
+	put("hitchhiker", 1, cf(0, 40, 4))
+	put("duckling", 1, cf(2.6, 40, 2.6), { home = "fam_09" })
+	kit.look(v3(-1.5, 43, -11), v3(0.4, 45, 4))
+	shot("hitch", 2)
+	kit.look(v3(-1.4, 47.6, -1.6), v3(0, 48.2, 4))
+	shot("hitch-face", 1)
+	wipe()
+	part(v3(90, 1, 90), cf(0, 39.5, 0), "4A5264", Enum.Material.Cobblestone)
+	-- a window of the bus, from inside
+	part(v3(12, 5, 0.4), cf(0, 42.4, 0), "8A5A4A")
+	part(v3(12, 4, 0.4), cf(0, 52, 0), "8A5A4A")
+	part(v3(3.5, 5, 0.4), cf(-4.25, 47.3, 0), "8A5A4A")
+	part(v3(3.5, 5, 0.4), cf(4.25, 47.3, 0), "8A5A4A")
+	local inside = part(v3(0.5, 0.5, 0.5), cf(1, 48.6, -1.6), "FFD9A0", Enum.Material.Neon)
+	local warm = Instance.new("PointLight")
+	warm.Color, warm.Range, warm.Brightness = Color3.fromHex("FFD39A"), 22, 1.5
+	warm.Parent = inside
+	local tapper = put("tapper", 1, cf(0, 40, 2.6))
+	kit.look(v3(0.6, 46.6, -7), v3(0, 46.9, 0))
+	film("tapper", 6, 0.7)
+	tapper:want(nil)
+end
+
+-- two of the same, and everybody 40 pixels high as in the mirror
+function SHOW.mirror()
+	studio()
+	put("hedgehog", 1, cf(-1.1, 40, 0), { home = "fam_02" })
+	put("hedgehog", 1, cf(1.1, 40, 0), { home = "fam_02" })
+	kit.look(v3(0, 41.9, -3.6), v3(0, 41.35, 0))
+	shot("copy", 2)
+	wipe()
+	studio()
+	local list = four(1)
+	list[1]:want("cold")
+	list[2]:want("scared")
+	list[3]:want("asleep")
+	kit.look(v3(0, 46, -44), v3(0, 42, 0))
+	shot("small", 1.5)
+end
+
+-- what twelve of them cost, each with its copy for the mirror
+function SHOW.speed()
+	local world = Instance.new("Folder")
+	world.Parent = props
+	local n = 0
+	for i = 1, 3 do
+		for j, kind in KIDS do
+			n += 1
+			local f = Folk.new(kit.parent, kind, i + j, { home = HOMES[(i * j) % 6 + 1] })
+			f:sit(BusPlan.SEATS[n].at, true)
+			f:twin(world)
+			f.measured = true
+			table.insert(figures, f)
+		end
+	end
+	figures[1]:want("cold")
+	figures[4]:want("scared")
+	figures[7]:want("asleep")
+	lamps()
+	kit.look(v3(0, 4.9, -12), v3(0, 3, 6))
+	task.wait(1)
+	for _, rate in { 60, 240 } do
+		local spent, steps = 0, 400
+		for i = 1, steps do
+			local since = os.clock()
+			for _, f in figures do
+				f:step(1 / rate)
+			end
+			spent += os.clock() - since
+			if i % 40 == 0 then
+				task.wait()
+			end
+		end
+		print(string.format("DEMO speed: 12 with mirror at %d a second: %.3f ms a frame", rate, spent / steps * 1000))
+	end
+	shot("speed", 0.2)
+end
+
+function Demo.play(k: any)
+	kit = k
+	props.Parent = kit.parent
+	RunService.Heartbeat:Connect(function(dt)
+		if held then
+			return
+		end
+		for _, f in figures do
+			f:step(dt)
+		end
+		for _, fn in also do
+			fn(dt)
+		end
+	end)
+	local began = os.clock()
+	local which = workspace:GetAttribute("FolkShow") :: string?
+	for _, name in
+		string.split(which or "kinds,needs,change,box,help,grown,hug,staff,marge,alien,tricks,mirror,speed", ",")
+	do
+		local ok, why = pcall(SHOW[name])
+		if not ok then
+			warn("[Folk] demo " .. name .. ": " .. tostring(why))
+		end
+		print("DEMO part", name, string.format("%.1f s", os.clock() - began))
+		wipe()
+	end
+end
+Demo.me = Players.LocalPlayer
 
 return Demo
