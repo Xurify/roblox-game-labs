@@ -80,6 +80,7 @@ end
 local EDGE, TASSELS = 151, 60
 local fringe: { MeshPart } = {}
 local beyond: { { part: MeshPart, at: Vector3 } } = {}
+local hills: { { part: MeshPart, at: CFrame } } = {}
 local turnOf = 0
 local ready = false
 function Far.prepare()
@@ -98,6 +99,14 @@ function Far.prepare()
 		b:sheet(2000, 2000, 10, 10, function(x, z)
 			local y = sin(x * pi / 500) * 3 + cos(z * pi / 400) * 3
 			return y, rgb(150, 170, 236):Lerp(rgb(190, 204, 250), (y + 6) / 12)
+		end)
+	end, 180, 50)
+	-- the last of them rise like a blanket over somebody's knees: the engine draws a dark line along the horizon, and this hides it
+	Make.shape("seahill", "silk", function(b)
+		b:sheet(2000, 1100, 22, 9, function(x, z)
+			local k = math.clamp(z / 1100 + 0.5, 0, 1)
+			local top = 190 + 46 * cos(x * pi / 1000) + 20 * sin(x * pi / 260)
+			return k * k * (3 - 2 * k) * top, rgb(160, 176, 240):Lerp(rgb(188, 190, 248), k)
 		end)
 	end, 180, 50)
 	Make.shape("fringe", "knit", function(b)
@@ -243,6 +252,15 @@ function Far.prepare()
 		end
 	end
 
+	for i = 1, 14 do
+		local p = Make.copy("seahill", CFrame.identity, folder)
+		if p then
+			p.CastShadow = false
+			local off = p:GetAttribute("Offset") :: Vector3
+			table.insert(hills, { part = p, at = A(0, i / 14 * 2 * pi, 0) * C(0, -58, 3500) * C(off) })
+		end
+	end
+
 	for i = 1, TASSELS do
 		local p = Make.copy("fringe", CFrame.identity, folder)
 		if p then
@@ -300,6 +318,9 @@ function Far.step(t: number, _dt: number, c: { deep: number, left: number, ring:
 		local x, z = (WIND.X * t) % PERIOD, (WIND.Z * t) % PERIOD
 		for _, q in beyond do
 			q.part.CFrame = CFrame.new(origin + q.at) -- they do not move; from here nobody can tell
+		end
+		for _, q in hills do
+			q.part.CFrame = CFrame.new(origin) * q.at
 		end
 		sea.CFrame = CFrame.new(origin + V(x, -36 + sin(t * 0.4) * 1.2, z))
 	end

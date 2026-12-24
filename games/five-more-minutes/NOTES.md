@@ -26,11 +26,11 @@
 | `Ground.luau` | The quilt. `Ground.cut(r, c, layer, size?)` = places and colours of one cell, `Ground.home(k)` = back to the cloth of your blanket on the way up, `Ground.raw()` and `Ground.taken` for the transitions |
 | `Mood.luau` | Light for each of the six layers, `THREAD` and `GLOW` = how much the thread glows |
 | `Layers.luau` | What stands on the quilt in each layer (feathers and flowers, wool grass, coats, spools, bricks, pins) |
-| `Far.luau` | Headboard, lamp, big clock, sheets around the world, tassels at the hem |
+| `Far.luau` | Headboard, lamp, big clock, sheets around the world, tassels at the hem. `seahill` = the last sheets rise a little: the engine draws a dark line along the horizon and they hide it |
 | `Tuckers.luau` | The one who tucks in. Drawn 3.6 studs behind the point of the rules (`BACK`), so that her hands are on it. `drag` = the rope of her cap |
 | `Things.luau` | `Things.life(model, id, t, k)` makes a thing move in your hands |
 | `Room.luau`, `Attic.luau` | Bedroom; chair, clothes, books, paper mobile. `Room.garland.Parent = nil` takes the name of the game off the wall |
-| `../Bodies.luau` | Night cap, night shirt, slippers |
+| `../Bodies.luau` | Night cap, night shirt, slippers (the shape comes from `Room`, so `Room.prepare` has to run first). In bed the lower half of the shirt and the slippers are hidden, or they come through the blanket |
 
 ## When the interface branch is merged
 - `Ground.raw` and `Ground.taken` are in both branches, the same way. Keep this branch's `Ground.luau`.
@@ -50,6 +50,8 @@
 - The camera never moves in when something is in the way. Pillows and figures get thin instead (`Dreamland.veil`, `Tuckers.veil`); new big things need the same.
 - `CreateSurfaceAppearanceAsync` takes only live `EditableImage` pictures, a baked one is refused. Live pictures have no smaller copies, so wool flickers far away. `Cloth.copies` paints them into the same picture.
 - `Make.shape` keeps the first shape of a name. Two files with a shape "thread" get the same one.
+- The robot's report says "hidden: Dream.Blankets" while you see yourself quite well: its ray hits the invisible floor of the rules. Look at the `flag_` picture before you change the camera.
+- The first E is remembered until the dream is ready (up to 12 s on a full PC). A route has to wait that long for `fall`.
 - A tester skip moves the time of the dream. Whoever lies in somebody's arms is moved with it, or they would wake at once.
 - A test Studio can hang while it starts: nothing but `_wrap.luau` in the folder after three minutes while your own Studio process is running. Stop only that one (its path has your worktree in it) and start again.
 
