@@ -10,9 +10,12 @@ args = parser.parse_args()
 traces = {}
 reports = {}
 errors = []
+cases_done = False
 for log in args.folder.glob('*_Studio_*_last.log'):
     trace = []
     for line in log.read_text(encoding='utf8',errors='replace').splitlines():
+        if '] LAB_MP ' in line and ' CASES_DONE' in line:
+            cases_done = True
         if '] LAB_SYNC ' in line:
             trace.append(json.loads(line.split('] LAB_SYNC ',1)[1]))
         if '] LAB_MP ' in line and ' ticket {' in line:
@@ -58,8 +61,10 @@ for sample in sorted(a+b,key=lambda x:x['t']):
                 fault(key, first, f'{t-first:.2f}s {left!r} vs {right!r}')
 if end-start < 5:
     fault('overlap',start,'less than 5s')
-if not args.partial and len(reports)!=2:
+if not args.partial and len(reports)!=2 and not cases_done:
     fault('ticket',end,'both clients must reach the shift report')
+if cases_done:
+    print("Observed disconnect and handoff")
 if len(reports)==2:
     one,two = reports.values()
     print('trip',one['trip'],'home',len(one['home']),'coins',one['coins'],'lead',one['lead'])

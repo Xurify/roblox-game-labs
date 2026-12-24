@@ -1,0 +1,240 @@
+--!strict
+-- Two clients on a shared clock. Only setup, resets and simulated rejoins use Studio test commands.
+local Players = game:GetService("Players")
+local me = Players.LocalPlayer
+local gate = game:GetService("ReplicatedStorage"):WaitForChild("CoopTest", 20) :: RemoteEvent
+local first = me.UserId == -1
+local other = if first then -2 else -1
+
+return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say: any, shot: any)
+	gate:FireServer("ready")
+	local function waitFor(name: string, condition: (any) -> any)
+		local limit = os.clock() + 55
+		while not condition(Ride.now()) do
+			assert(os.clock() < limit, "Timeout waiting for " .. name)
+			task.wait(0.1)
+		end
+		say("CASE", name)
+	end
+	waitFor("start", function()
+		return workspace:GetAttribute("CoopStart")
+	end)
+	local base = workspace:GetAttribute("CoopStart") :: number
+	local function at(n: number)
+		local delay = base + n - workspace:GetServerTimeNow()
+		if delay > 0 then
+			task.wait(delay)
+		end
+	end
+	local function send(topic: string, a: any, b: any?)
+		say("ASK", topic, a, b)
+		ask:FireServer(topic, a, b)
+	end
+	local function together(where: Vector3, n: number, what: string)
+		stand(where)
+		at(n)
+		send("use", what)
+	end
+	local wheel = P.DRIVER.Position + Vector3.new(3, 0, 1)
+	local box = P.LOST_BOX.Position - Vector3.new(4, 0, 0)
+	at(0)
+	if not first then
+		send("test", "late")
+	end
+	at(1)
+	stand(wheel)
+	at(2)
+	send("wheel", true)
+	at(4.5)
+	send("wheel", false)
+	at(5.2)
+	together(P.THINGS[1] * Vector3.new(0.6, 0, 1), 6, "ext:101")
+	at(7)
+	if Ride.now().item == "extinguisher" then
+		send("use", "foam:" .. other)
+		at(7.6)
+		send("use", "ext:101")
+	end
+	at(8)
+	local cocoa = P.TEA.Position + Vector3.new(3, 0, -1)
+	together(cocoa, 9, "mug:1")
+	at(13)
+	send("use", "mug:1")
+	at(14)
+	if Ride.now().item == "cocoa" then
+		send("hold", "drink", true)
+	end
+	at(17)
+	send("hold", "drink", false)
+	together(box, 19, "put:" .. other)
+	at(20)
+	shot("box")
+	at(22)
+	stand(wheel)
+	at(23)
+	if first then
+		send("wheel", true)
+	end
+	waitFor("stop", function(s)
+		return s.phase == "stop" and next(s.cards)
+	end)
+	if not first then
+		send("test", "late")
+	end
+	task.wait(1)
+	shot("joinStop")
+	waitFor("road", function(s)
+		return s.phase == "road" and s.state.leg >= 2
+	end)
+	base = Ride.now().state.since
+	at(1)
+	stand(wheel)
+	at(2)
+	if first then
+		send("wheel", true)
+	else
+		send("test", "scare", 110)
+	end
+	at(3)
+	if first then
+		send("wheel", false)
+	end
+	at(4)
+	if first then
+		send("hold", "up:-2", true)
+	end
+	at(8)
+	if first then
+		send("hold", "up:-2", false)
+	end
+	shot("helped")
+	at(9)
+	if not first then
+		send("test", "scare", 110)
+	end
+	at(10)
+	if not first then
+		send("test", "late")
+	end
+	at(11)
+	if first then
+		send("wheel", true)
+	end
+	at(13)
+	if first then
+		gate:FireServer("reset")
+	end
+	at(17)
+	shot("reset")
+	local character = me.Character
+	local h = character and character:FindFirstChildOfClass("Humanoid")
+	say("RESET", h and h.Health, h and h.WalkSpeed, h and h.Sit, Ride.now().state.driver)
+	assert(
+		h and h.Health > 0 and h.WalkSpeed == P.WALK and not h.Sit and not Ride.now().state.driver,
+		"stale seat or movement after reset"
+	)
+	at(18)
+	if first then
+		send("wheel", false)
+	end
+	at(19)
+	stand(Vector3.new(0, 0, -4))
+	at(20)
+	send("test", "scare", 110)
+	at(22)
+	shot("both")
+	at(34)
+	for _, m in Ride.now().state.crew do
+		if m.user == other and m.curled then
+			send("hold", "up:" .. other, true)
+			task.wait(3.5)
+			send("hold", "up:" .. other, false)
+		end
+	end
+	at(39)
+	shot("recovered")
+	if first then
+		send("test", "sleeper")
+	end
+	waitFor("sleeper", function(s)
+		for _, f in s.figures do
+			if f.want == "asleep" and f.seat and f.up then
+				return true
+			end
+		end
+		return false
+	end)
+	local id, where
+	for i, f in Ride.now().figures do
+		if f.want == "asleep" and f.seat and f.up then
+			id, where = i, P.SEATS[f.seat].at.Position * Vector3.new(0.5, 0, 1)
+			break
+		end
+	end
+	stand(where)
+	waitFor("home", function(s)
+		return s.phase == "stop"
+	end)
+	base = Ride.now().state.since
+	at(1)
+	send("use", "take:" .. tostring(id))
+	at(2)
+	if Ride.now().item == "kid" then
+		send("test", "late")
+	end
+	at(3.5)
+	send("use", "take:" .. tostring(id))
+	at(5)
+	if Ride.now().item == "kid" then
+		stand(P.FRONT_DOOR.Position - Vector3.new(3, 0, 0))
+		send("use", "give")
+		task.wait(0.6)
+		stand(wheel)
+	end
+	at(10)
+	assert(table.find(Ride.now().state.home, id), "friend failed to bring sleeper home")
+	if first then
+		send("test", "trip", 2)
+	end
+	at(13)
+	stand(wheel)
+	if first then
+		send("wheel", true)
+	end
+	waitFor("second trip", function(s)
+		return s.phase == "road" and s.plan.trip == 2
+	end)
+	if first then
+		send("test", "wave")
+	end
+	waitFor("wave", function(s)
+		return s.wave
+	end)
+	if not first then
+		send("test", "late")
+	end
+	task.wait(2)
+	shot("joinWave")
+	task.wait(6)
+	if first then
+		say("DISCONNECT", Ride.now().state.driver)
+		assert(Ride.now().state.driver == me.UserId, "driver missing before disconnect")
+		local service = game:GetService("StudioTestService")
+		if service:CanLeaveTest() then
+			service:LeaveTest()
+		else
+			me:Kick("lab disconnect")
+		end
+	else
+		waitFor("driver gone", function(s)
+			return #s.state.crew == 1 and not s.state.driver
+		end)
+		stand(wheel)
+		send("wheel", true)
+		waitFor("handoff", function(s)
+			return s.state.driver == me.UserId
+		end)
+		shot("handoff")
+		say("CASES_DONE")
+	end
+end

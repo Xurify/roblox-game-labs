@@ -26,6 +26,10 @@ local function root(): BasePart?
 	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 local function stand(at: Vector3)
+	Hands.look = if at.X > 9
+		then at + Vector3.new(4, 3, 0)
+		elseif at.Z > 17 then Vector3.new(0, 3, -10)
+		else Vector3.new(0, 3, 12)
 	local r = root()
 	if r and not r.Anchored and not Hands.driving then
 		local y = if math.abs(at.X) > 9 or math.abs(at.Z) > 24 then P.GROUND else 0
@@ -76,12 +80,13 @@ local function sample(s: any)
 		table.insert(
 			kids,
 			string.format(
-				"%d/%s/%s/%s/%s",
+				"%d/%s/%s/%s/%s/%s",
 				id,
 				if f.alien then "alien" else f.seat or "-",
 				f.want or "-",
 				f.arms or "-",
-				if f.up then "up" else "-"
+				if f.up then "up" else "-",
+				f.holder or "-"
 			)
 		)
 	end
@@ -95,9 +100,14 @@ local function sample(s: any)
 	for _, v in st.lamps do
 		table.insert(lamps, if v then "1" else "0")
 	end
-	for id in s.things do
-		table.insert(things, tostring(id))
+	for id, model in s.things do
+		table.insert(things, tostring(id) .. (if model.Parent then "" else "/held"))
 	end
+	local body = workspace:FindFirstChild("BusBody")
+	local driver = body and body:FindFirstChild("Driver")
+	local weld = driver and driver:FindFirstChild("SeatWeld") :: Weld?
+	local avatar = weld and weld.Part1 and weld.Part1.Parent
+	local seated = avatar and Players:GetPlayerFromCharacter(avatar :: Model)
 	local r = root()
 	print("LAB_SYNC " .. Http:JSONEncode({
 		user = me.UserId,
@@ -105,6 +115,7 @@ local function sample(s: any)
 		phase = s.phase,
 		leg = st.leg,
 		driver = st.driver or 0,
+		seat = if seated then seated.UserId else 0,
 		door = st.door,
 		kids = rows(kids),
 		crew = rows(crew),
@@ -139,6 +150,7 @@ task.spawn(function()
 	end
 end)
 Ride.play()
+Ride.signs:hide("title")
 task.spawn(function()
 	for index = 1, 60 do
 		task.wait(10)
@@ -151,6 +163,11 @@ end)
 while #Players:GetPlayers() < 2 or not Ride.now().state do
 	task.wait(0.2)
 end
+local cases = script.Parent:FindFirstChild("Cases")
+if cases then
+	(require :: any)(cases)(P, Ride, ask, stand, say, shot)
+	return
+end
 task.wait(3)
 if me.UserId == -1 and TRIP > 1 then
 	ask:FireServer("test", "trip", TRIP)
@@ -159,6 +176,7 @@ end
 local function drive(s: any)
 	if not s.state.driver then
 		stand(P.DRIVER.Position + Vector3.new(3, 0, 1))
+		Hands.look = Vector3.new(-5, 5, -60)
 		ask:FireServer("wheel", true)
 		task.wait(0.6)
 		return
@@ -193,6 +211,11 @@ local function seat(f: any): Vector3
 end
 local function help(s: any)
 	local st = s.state
+	if s.wave and not s.item then
+		stand(P.IN)
+		Hands.look = P.STEP_OUT.Position + Vector3.new(0, 3, 0)
+		return
+	end
 	if s.item == "alien" then
 		use(P.LOST_BOX.Position - Vector3.new(4, 0, 0), "box")
 		return
@@ -245,6 +268,7 @@ local function help(s: any)
 	end
 	for id, f in s.figures do
 		if f.seat and f.want and not f.up then
+			Hands.look = P.SEATS[f.seat].at.Position + Vector3.new(0, 1, 0)
 			if f.want == "cold" or f.want == "thirsty" then
 				if f.want == "cold" and not s.item then
 					use(P.BLANKETS.Position + Vector3.new(3, 0, 0), "blanket")

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Two players in the hidden lab: friends.sh 2 <seconds> <fresh outdir> [trip].
+# Two players in the hidden lab: friends.sh 2 <seconds> <fresh outdir> [trip|cases].
 set -eu
 export PATH="$HOME/.rokit/bin:$PATH"
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -12,7 +12,16 @@ fi
 copy=$(mktemp -d "$out/copy.XXXXXX")
 trap 'rm -rf "$copy"' EXIT
 cp -r "$here/src" "$here/default.project.json" "$copy/"
-sed "s/^local TRIP = 1$/local TRIP = ${4:-1}/" "$here/scripts/friends/Auto.client.luau" >"$copy/src/client/Auto.client.luau"
+case "${4:-1}" in
+	cases)
+		cp "$here/scripts/friends/Auto.client.luau" "$here/scripts/friends/Cases.luau" "$copy/src/client/"
+		cp "$here/scripts/friends/Cases.server.luau" "$copy/src/server/"
+		# Delay one receiver's reliable messages in the copy only. No global Studio settings.
+		sed -i '/^\s*Ride.hear(topic, data)$/i\		if me.UserId == -2 then task.wait(0.25) end' "$copy/src/client/Main.client.luau"
+		;;
+	*[!0-9]*) echo "Expected a trip number or cases" >&2; exit 2 ;;
+	*) sed "s/^local TRIP = 1$/local TRIP = ${4:-1}/" "$here/scripts/friends/Auto.client.luau" >"$copy/src/client/Auto.client.luau" ;;
+esac
 rojo build "$copy" -o "$out/friends.rbxl" >/dev/null
 python -u "$here/../../lab/mp.py" "$out/friends.rbxl" "$out" --players "${1:-2}" --seconds "${2:-310}" --captures --release-editor
 if [[ ${1:-2} == 2 ]]; then
