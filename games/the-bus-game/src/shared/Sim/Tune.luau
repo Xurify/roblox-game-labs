@@ -37,13 +37,16 @@ Tune.FREE = 20 -- after breaking out of the storm
 -- ---------------------------------------------------------------- courage, one for each player: 0 to 100 (docs/wear.md)
 Tune.SCARE = { 25, 25, 25, 25 } -- a danger answered wrongly, for 1 to 4 players
 Tune.SCARE_NEAR = 14 -- studs around it
+Tune.SCARE_FAR = 10 -- everybody else inside
+Tune.PRANK = 8 -- an alien on board does something, that near to you
+Tune.MISSED_COURAGE = 8 -- a kid at the kerb in the storm that nobody caught
 Tune.DARK = 4 -- a second in a dark row
 Tune.WRONG_COURAGE = 10 -- a wrong grab, for the grabber
 Tune.SAD = 2 -- so many wishes given up ...
 Tune.SAD_COURAGE = 18 -- ... cost everybody inside this much
-Tune.CAUGHT_COURAGE = 1.8 -- a second inside the storm
+Tune.CAUGHT_COURAGE = 1.4 -- a second inside the storm
 Tune.FEAR = 3 -- a second beside a danger that is here and not answered yet
-Tune.STRIKE = 12 -- lightning in the storm wave: everybody inside jumps, and a lamp goes out ...
+Tune.STRIKE = 7 -- lightning in the storm wave: everybody inside jumps, and a lamp goes out ...
 Tune.STRIKE_EVERY = 17 -- ... every so many seconds
 Tune.MUG = 30 -- drinking one yourself ...
 Tune.DRINK = 2 -- ... takes so many seconds
@@ -77,6 +80,9 @@ function Tune.jobs(players: number, before: number): number
 	local list = Tune.JOBS[math.clamp(players, 1, 4)]
 	return (list[before + 1] or list[3]) + 2 * math.max(0, before - 2)
 end
+
+-- ---------------------------------------------------------------- the first and the last road of a trip, without kids
+Tune.CHORES = { 0, 3, 5, 8 } -- windows to shut and puddles to mop, for 1 to 4 players
 
 -- ---------------------------------------------------------------- wishes
 Tune.WANT = { 17, 8, 4, 2.3 } -- seconds between two, for 1 to 4 active players

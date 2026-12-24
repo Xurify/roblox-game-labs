@@ -24,7 +24,7 @@ type Style = {
 Crews.STYLES = {
 	careful = { see = 0.9, card = 0.8, hit = 0.9, watch = 0.35, sure = 1, know = 0.92, test = 0.6, brave = 55 },
 	careless = { see = 2.6, card = 0.35, hit = 0.55, watch = 0.15, sure = 0.7, know = 0.5, test = 0.1, brave = 25 },
-	random = { see = 0.9, card = 0.8, hit = 0.9, watch = 0, sure = 0, know = 0.92, test = 0, brave = 55 },
+	random = { see = 0.9, card = 0, hit = 0.9, watch = 0, sure = 0, know = 0.92, test = 0, brave = 55 },
 	idle = { see = 1e9, card = 0, hit = 0, watch = 0, sure = 1, know = 0, test = 0, brave = 0 },
 	spoiler = { see = 1, card = 0, hit = 0, watch = 0, sure = 0, know = 0, test = 0, brave = 0 },
 } :: { [string]: Style }
@@ -652,10 +652,14 @@ function Bot.tasks(self: Bot): { Task }
 		end
 	end
 	-- a mug that is ready before somebody asks for it
-	if phase == "road" and not trip.danger then
+	local crowd = 0
+	for u, m in trip.members do
+		crowd += if u ~= self.user and m.at and flat(m.at, bus.TEA.Position) < 5 then 1 else 0
+	end
+	if phase == "road" and not trip.danger and crowd < 1 then
 		for n, full in trip.mugs do
 			if full == 0 and not trip.filling[n] then
-				add("pour" .. n, bus.MUGS[n], 2.5, function()
+				add("pour" .. n, bus.MUGS[n], if next(trip.riders) then 2.5 else 5, function()
 					Bot.go(self, bus.MUGS[n])
 					sleep(self, 0.2)
 					if trip.mugs[n] == 0 and not trip.filling[n] then
@@ -1063,9 +1067,14 @@ function Crews.play(o: Order): any
 			if sampled > 0.5 then
 				local open = 0
 				local seen = {}
+				local mine = trip.members[1]
 				for _, t in bots[1]:tasks() do
-					if not seen[t.key] and string.sub(t.key, 1, 4) ~= "pour" then
-						seen[t.key] = true
+					-- what can wait does not press: a full pile of mugs, one's own cocoa above 40. All puddles are one job for one mop
+					local key = if string.sub(t.key, 1, 4) == "mess" then "mess" else t.key
+					local later = string.sub(key, 1, 4) == "pour"
+						or (key == "sing" or string.sub(key, 1, 5) == "drink") and mine ~= nil and mine.courage > 40
+					if not seen[key] and not later then
+						seen[key] = true
 						open += t.most and math.min(t.most, 2) or 1
 					end
 				end

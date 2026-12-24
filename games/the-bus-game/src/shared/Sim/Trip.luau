@@ -159,6 +159,7 @@ export type Trip = {
 	cards: { string },
 	home: { any },
 	missed: { string },
+	chores: number, -- puddles and open windows that are still to come
 	photos: { any },
 	coins: number,
 	wantAt: number,
@@ -272,7 +273,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		local most = tune.BLANKETS[math.clamp(#crew, 1, 4)]
 		self.rack = { dry = most, hang = {}, damp = {}, asideTill = 0, told = 0, most = most }
 	end
-	self.helps, self.jobs = {}, {}
+	self.helps, self.jobs, self.chores = {}, {}, 0
 	self.leaveAt = env.leaveAt
 	self.boxed = 0
 	self.cards = {} :: { string }
@@ -658,10 +659,12 @@ local function curl(self: Trip, m: Member)
 	Trip.crew(self)
 end
 -- slowly, without a word
-local function sink(self: Trip, m: Member, by: number)
+local function sink(self: Trip, m: Member, by: number, why: string)
 	-- who only stands there is not afraid either: a friend who went to eat something is no extra work
 	if not m.curled and not m.late and self.t - m.last < self.tune.ACTIVE * 2 then
 		m.courage -= by
+		local k = "lost_" .. why
+		self.stats[k] = (self.stats[k] or 0) + by
 		self.stats.low = math.min(self.stats.low, m.courage)
 		if m.courage <= 0 then
 			curl(self, m)
@@ -673,7 +676,7 @@ local function scare(self: Trip, m: Member, by: number, why: string)
 		return
 	end
 	tell(self, "scare", { user = m.user, by = -by, why = why })
-	sink(self, m, by)
+	sink(self, m, by, why)
 end
 local function getUp(self: Trip, m: Member, by: number?, kid: number?)
 	local long = self.t - m.downAt
@@ -800,14 +803,14 @@ local function courage(self: Trip, dt: number)
 	for _, m in self.members do
 		if m.at and m.inside and not m.late and not m.curled then
 			if self.phase == "caught" then
-				sink(self, m, self.tune.CAUGHT_COURAGE * dt)
+				sink(self, m, self.tune.CAUGHT_COURAGE * dt, "storm")
 			end
 			local d = self.danger
 			if d and d.step == "here" and d.at and flat(m.at, d.at) <= self.tune.SCARE_NEAR then
-				sink(self, m, self.tune.FEAR * dt)
+				sink(self, m, self.tune.FEAR * dt, "near")
 			end
 			if Trip.dark(self, m.at) then
-				sink(self, m, self.tune.DARK * dt * (if self.parts.lamps then 0.5 else 1))
+				sink(self, m, self.tune.DARK * dt * (if self.parts.lamps then 0.5 else 1), "dark")
 			end
 		end
 	end
@@ -1357,6 +1360,13 @@ local function mischief(self: Trip, a: Alien)
 	end
 	tell(self, "mischief", { what = what, at = at, with = with })
 	a.eye = self.t
+	-- something you did not see did something behind your back
+	for _, u in self.order do
+		local m = self.members[u]
+		if m.at and m.inside and flat(m.at, at) <= self.tune.SCARE_NEAR then
+			scare(self, m, self.tune.PRANK, "danger")
+		end
+	end
 end
 local function aliens(self: Trip)
 	local calm = self.phase == "road" and not chase(self) and self.t > self.quiet
@@ -1463,6 +1473,20 @@ function Trip.length(self: Trip, i: number?): number
 	local l = self.plan.legs[i or self.leg]
 	return if l then l.seconds * self.bus.DRIVE else 1
 end
+-- one puddle or one open window
+local function chore(self: Trip, row: number, left: boolean)
+	self.chores -= 1
+	if self.chores % 2 == 0 then
+		local n = if left then row else row + 5
+		while self.windows[n].open do
+			n = n % 10 + 1
+		end
+		window(self, n, true)
+	else
+		local x = (if left then -1 else 1) * (2 + self.rng:next() * 2)
+		spill(self, self.right * x + self.behind * self.bus.ROW_Z[row])
+	end
+end
 local function legStart(self: Trip, i: number)
 	self.leg, self.dist, self.slowFree = i, 0, self.tune.SLOW_FREE
 	local l = self.plan.legs[i]
@@ -1473,12 +1497,13 @@ local function legStart(self: Trip, i: number)
 	self.quiet = self.t + self.tune.QUIET
 	setDoor(self, false)
 	phase(self, "road")
-	if l.stop.kind == "workshop" then
-		-- everybody is home, and this is what a bus full of kids leaves behind: something to do on the last way
-		for n = 1, math.min(1 + #self.order, 4) do
-			local z = self.bus.ROW_Z[1 + (n + self.leg) % 5]
-			local x = (if n % 2 == 0 then 1 else -1) * (2 + self.rng:next() * 2)
-			spill(self, self.right * x + self.behind * z)
+	-- no kids on board, but something to do for everybody who does not drive: Lou has aired the bus and mopped it badly
+	if i == 1 then
+		self.chores = self.tune.CHORES[math.min(#self.order, 4)]
+	end
+	if i == 1 or l.stop.kind == "workshop" then
+		while self.chores > 0 do
+			chore(self, self.rng:int(1, 5), self.chores % 4 < 2)
 		end
 	end
 end
@@ -1506,6 +1531,10 @@ local function goHome(self: Trip, r: R, home: string)
 		pay = math.floor(pay * self.tune.PAY_ROAD + 0.5)
 	end
 	self.coins += pay
+	local seat = self.bus.SEATS[r.seat]
+	if home == "lantern" and self.chores > 0 then
+		chore(self, seat.row, seat.side == "L")
+	end
 	out(self, r)
 	table.insert(self.home, { id = id, kid = r.rider.kid, happy = happy })
 	tell(self, "off", { id = id, home = home, pay = pay })
@@ -1538,6 +1567,10 @@ local function stopStart(self: Trip)
 	if stop.kind == "workshop" then
 		Trip.arrive(self)
 		return
+	end
+	if stop.kind == "lantern" then
+		-- this is what a bus full of kids leaves behind: a puddle here, an open window there, for this stop and the way back
+		self.chores = self.tune.CHORES[math.min(#self.order, 4)] + 2
 	end
 	self.queue, self.spots = table.clone(stop.waiting), {}
 	self.offAt, self.shutAt, self.hornAt, self.greeted = self.t + 1.2, nil, nil, false
@@ -1755,8 +1788,10 @@ local function dangerEnd(self: Trip, d: Danger, right: boolean, by: number?)
 	self.calm = self.t
 	for _, u in self.order do
 		local m = self.members[u]
-		if m.at and m.inside and flat(m.at, at) <= self.tune.SCARE_NEAR then
-			local by2 = self.tune.SCARE[math.min(#self.order, 4)]
+		if m.at and m.inside then
+			-- beside it: the whole fright. Everybody else heard it
+			local near_ = flat(m.at, at) <= self.tune.SCARE_NEAR
+			local by2 = if near_ then self.tune.SCARE[math.min(#self.order, 4)] else self.tune.SCARE_FAR
 			self.stats.scared += by2
 			scare(self, m, by2, "danger")
 		end
@@ -2006,7 +2041,7 @@ local function strike(self: Trip)
 	for _, u in self.order do
 		local m = self.members[u]
 		if m.inside then
-			scare(self, m, self.tune.STRIKE, "danger")
+			scare(self, m, self.tune.STRIKE, "storm")
 		end
 	end
 end
@@ -2080,6 +2115,13 @@ local function waveStep(self: Trip, l: any, length: number, dt: number)
 			a.turns = { "thing", "copy" }
 		else
 			table.insert(self.missed, k.wait.rider.kid)
+			-- it runs home to its own porch and waves, but you did see its face
+			for _, u in self.order do
+				local m = self.members[u]
+				if m.inside then
+					scare(self, m, self.tune.MISSED_COURAGE, "sad")
+				end
+			end
 		end
 	end
 end
