@@ -110,7 +110,7 @@ return {
 				local u = math.clamp(t / 0.75, 0, 1)
 				local v = math.clamp((t - 0.75) / 2.1, 0, 1)
 				local x = u * u * (3 - 2 * u) * (1 - v * v * (3 - 2 * v))
-				return x * h * 0.22, x * 9
+				return x * h * 0.16, x * 10
 			end,
 		}
 	end,

@@ -308,7 +308,7 @@ function Draw.thread(c: Canvas, p: { number }, w: number, colour: Colour, dark: 
 		x0, x1, y0, y1 = min(x0, p[i]), max(x1, p[i]), min(y0, p[i + 1]), max(y1, p[i + 1])
 	end
 	local s = Draw.line(p, w)
-	local box: Box = { x0 - w * 2, y0 - w * 2, x1 + w * 3, y1 + w * 3 }
+	local box: Box = { x0 - w * 2, y0 - w * 2, (x1 :: number) + w * 3, (y1 :: number) + w * 3 }
 	if dark then
 		Draw.fill(c, Draw.shift(s, w * 0.35, w * 0.6), Draw.flat({ 0.09, 0.04, 0.05 }, dark), w * 0.9, box)
 	end

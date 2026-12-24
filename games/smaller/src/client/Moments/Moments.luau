@@ -13,6 +13,7 @@ local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
 local Client = script.Parent.Parent
+local Eye = require(Client.Eye)
 local Look = require(Client.Look)
 local Things = require(Client.Things)
 local TownLook = require(Client.TownLook)
@@ -41,7 +42,7 @@ local rail: Rail.Rail? = nil
 local lastAt, speed = Vector3.zero, Vector3.zero
 local hasLast = false
 local clock = 0
-local match: { root: BasePart, light: PointLight, flame: ImageLabel, board: BillboardGui, parts: { BasePart }, at: { CFrame } }
+local match: { root: BasePart, light: any, flame: ImageLabel, board: BillboardGui, parts: { BasePart }, at: { CFrame } }
 local titleBox: Box.Box
 local endBox: Box.Box
 local paw: any
@@ -88,7 +89,10 @@ local function makeMatch()
 	add(v3(0.05, 0.95, 0.05), cf(0, -0.5, 0), Color3.fromRGB(236, 208, 158), "box")
 	add(v3(0.05, 0.16, 0.05), cf(0, -0.08, 0), Color3.fromRGB(70, 44, 34), "box")
 	local head = add(v3(0.095, 0.14, 0.095), cf(0, 0.02, 0), Color3.fromRGB(120, 40, 32), "egg")
-	local light = Look.light(head, Color3.fromRGB(255, 184, 104), 0, 9, true)
+	local shine = Look.part(m, "box", v3(0.05, 0.05, 0.05), cf(), Color3.new(), nil, 1)
+	table.insert(parts, shine)
+	table.insert(at, cf(0, 0.2, 0)) -- moved towards the lens below
+	local light = Look.light(shine, Color3.fromRGB(255, 206, 150), 0, 10, true)
 	local board = Instance.new("BillboardGui")
 	board.Size = UDim2.fromScale(0.5, 0.78)
 	board.StudsOffset = v3(0, 0.2, 0.05)
@@ -124,7 +128,7 @@ end
 -- ------------------------------------------------------------ the title
 local struck = math.huge -- clock when the match was struck
 local TITLE = Spots.Title
-local FOV = 50
+local FOV = 64
 local function titlePlace(open: number): (CFrame, number)
 	local aspect = camera().ViewportSize.X / math.max(1, camera().ViewportSize.Y)
 	local t = math.tan(math.rad(FOV / 2))
@@ -139,7 +143,7 @@ function Moments.lit()
 	C.sound("strike")
 end
 -- where the match lies in the dark while everything is still being painted: the loading picture shows it there too
-local MATCH = cf(1.15, -0.86, -3.1) * ang(0, 0, -0.62)
+local MATCH = cf(1.54, -1.15, -3.1) * ang(0, 0, -0.62)
 
 local function titleStep(dt: number)
 	local t = clock - struck
@@ -162,13 +166,14 @@ local function titleStep(dt: number)
 	-- the match: struck along the box, then it burns beside it
 	local strike = math.clamp((t + 0.25) / 0.3, 0, 1)
 	local stroke = math.sin(strike * math.pi) * 0.42
-	local base = cam.CFrame * cf(-0.22 * open, 0.02 * open, -0.6 * open) * MATCH * cf(-stroke * 0.6, stroke * 0.5, 0)
+	local base = cam.CFrame * cf(0.95 * open, -0.2 * open, -0.55 * open) * MATCH * cf(-stroke * 0.6, stroke * 0.5, 0)
 	for i, p in match.parts do
 		p.CFrame = base * match.at[i]
 	end
+	match.light.Parent.CFrame = cam.CFrame * cf(0.2 + 0.7 * open, 0.15, -1.1) -- its light comes from in front of the box
 	local burn = if t < 0 then 0 else 1 - math.exp(-t * 7) + 1.1 * math.exp(-((t - 0.16) ^ 2) * 60)
 	local flick = 1 + 0.07 * math.sin(clock * 19) + 0.05 * math.sin(clock * 31 + 1)
-	match.light.Brightness = 2.3 * burn * flick
+	match.light.Brightness = 0.62 * burn * flick
 	match.board.Enabled = t > 0
 	match.board.Size = UDim2.fromScale(0.5 * burn, 0.78 * burn * flick)
 	match.flame.Rotation = 3 * math.sin(clock * 6)
@@ -433,6 +438,7 @@ function Moments.step(dt: number, h: number, body: any, hands: CFrame?)
 		if not rail then
 			back, wide = swell.step(dt, h, v3(body.x, body.y, body.z), body.y < 0.7 and body.ground, false)
 		end
+		back *= math.clamp(Eye.near, 0, 1) ^ 6 -- not into the wall behind you
 		local b = breath:step(dt)
 		local eye, fov = cam.CFrame * cf(0, 0, back + b * h * 0.05), cam.FieldOfView + wide + b * 5
 		local r = rail

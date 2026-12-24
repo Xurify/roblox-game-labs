@@ -229,6 +229,30 @@ local function wide(w: number, h: number, paper: string, seed: number)
 	return c, s
 end
 
+local function stampOf(w: number, h: number): any
+	local c = D.new(w, h)
+	local x0, y0, x1, y1 = 7, 5, w - 9, h - 11
+	local s = D.rect(x0, y0, x1, y1)
+	local holes: { any } = {}
+	local n, m = (w - 16) // 9.3, (h - 16) // 9.3
+	for i = 0, n do
+		local x = x0 + i * (x1 - x0) / n
+		table.insert(holes, D.circle(x, y0, 2.8))
+		table.insert(holes, D.circle(x, y1, 2.8))
+	end
+	for i = 0, m do
+		local y = y0 + i * (y1 - y0) / m
+		table.insert(holes, D.circle(x0, y, 2.8))
+		table.insert(holes, D.circle(x1, y, 2.8))
+	end
+	local cut = D.any(table.unpack(holes))
+	local cutout = D.cut(s, cut)
+	D.fill(c, cutout, D.paper(C.cotton, 8, 0.3), 1)
+	D.fill(c, D.ring(D.rect(x0 + 7, y0 + 7, x1 - 7, y1 - 7, 2), 2.6), D.ink(C.red, 3, 0.97), 1.2)
+	D.shadow(c, cutout, 1.5, 3, 2.4, 0.5)
+	return c
+end
+
 local function glow(c: any, x: number, y: number, r: number, colour: any, strong: number)
 	D.fill(c, D.circle(x, y, r), function(px, py)
 		local d = math.sqrt((px - x) ^ 2 + (py - y) ^ 2) / r
@@ -241,7 +265,13 @@ local function label(): any
 	local w, h = 1000, 640
 	local c = D.new(w, h)
 	local all = D.rect(0, 0, w, h)
-	D.fill(c, all, D.paper(C.cream, 3, 1), 1)
+	-- paper only where the night will not cover it
+	for _, b in { { 0, 0, w, 70 }, { 0, h - 70, w, h }, { 0, 70, 70, h - 70 }, { w - 70, 70, w, h - 70 } } do
+		D.fill(c, D.rect(b[1], b[2], b[3], b[4]), function(x, y)
+			local r, g, bl = D.paper(C.cream, 3, 1)(x, y, -math.min(x, y, w - x, h - y))
+			return r, g, bl, 1
+		end, 0.01, b)
+	end
 	local ink, red, night, gold = C.ink, C.red, C.night, C.gold
 	-- frames
 	D.fill(c, D.cut(D.rect(20, 20, w - 20, h - 20, 10), D.rect(44, 44, w - 44, h - 44, 4)), D.ink(red, 5), 1.2)
@@ -254,11 +284,12 @@ local function label(): any
 	-- the night, lighter towards the houses, in fine printed lines
 	D.fill(c, picture, function(x, y)
 		local k = (y - y0) / (y1 - y0)
-		local n = 0.95 - 0.1 * math.max(0, D.cloud(x, y, 11, 8))
+		local n = 1
 		local far = math.sqrt((x - 500) ^ 2 + ((y - 520) * 1.25) ^ 2) / 430
 		local warm = math.clamp(1 - far, 0, 1)
 		local lines = (if (y + 2 * math.sin(x * 0.012)) % 9 < 4 then 1 else 0) * warm ^ 0.7 * 1.5
-		local r, g, b = night[1] * (0.8 + k * 0.4), night[2] * (0.8 + k * 0.4), night[3] * (0.8 + k * 0.3)
+		local ink_ = 1 + 0.12 * math.noise(x / 11, y / 11, 8) + 0.05 * math.noise(x / 60, y / 60, 3)
+		local r, g, b = night[1] * (0.8 + k * 0.4) * ink_, night[2] * (0.8 + k * 0.4) * ink_, night[3] * (0.8 + k * 0.3) * ink_
 		return r + (0.86 - r) * lines * 0.42, g + (0.46 - g) * lines * 0.42, b + (0.24 - b) * lines * 0.42, n
 	end, 1.2)
 	for i = 1, 46 do
@@ -456,6 +487,9 @@ local function label(): any
 	-- worn at the corners and along the folds
 	D.fill(c, all, function(x, y)
 		local e = math.min(x, y, w - x, h - y)
+		if e > 26 and math.abs(x - 318) > 12 then
+			return 0, 0, 0, 0
+		end
 		local n = D.cloud(x, y, 22, 40)
 		local corner = math.min(math.sqrt(math.min(x, w - x) ^ 2 + math.min(y, h - y) ^ 2) / 60, 1)
 		local k = math.clamp((n * 9 + 5 - e) / 6, 0, 1) * 0.8 + math.clamp((0.35 + n * 0.3 - corner) * 4, 0, 1) * 0.5
@@ -499,22 +533,10 @@ Art.pieces = {
 	end,
 	-- a key: a postage stamp
 	stamp = function()
-		local n = 72
-		local c = D.new(n, n)
-		local s = D.rect(7, 5, n - 9, n - 11)
-		local holes: { any } = {}
-		for i = 0, 6 do
-			local p = 7 + i * (n - 16) / 6
-			table.insert(holes, D.circle(p, 5, 3.1))
-			table.insert(holes, D.circle(p, n - 11, 3.1))
-			table.insert(holes, D.circle(7, p - 2, 3.1))
-			table.insert(holes, D.circle(n - 9, p - 2, 3.1))
-		end
-		s = D.cut(s, D.any(table.unpack(holes)))
-		D.fill(c, s, D.paper(C.cotton, 8, 0.3), 1)
-		D.fill(c, D.rect(14, 12, n - 16, n - 18, 2), D.ink(C.red, 3, 0.97), 1.2)
-		D.shadow(c, s, 1.5, 2.5, 2, 0.45)
-		return c
+		return stampOf(72, 72)
+	end,
+	stampWide = function() -- cut 40 left and right
+		return stampOf(144, 72)
 	end,
 	-- a woven name tape: one line of words (cut 40 left and right)
 	tape = function()
@@ -804,7 +826,7 @@ Art.pieces = {
 	table = function()
 		local w, h = 1000, 640
 		local c = D.new(w, h)
-		local wood = D.wood(D.hex(0x53301F), D.hex(0x2C1711), 7, true)
+		local wood = D.wood(D.hex(0x4A3022), D.hex(0x24150F), 7, true)
 		D.fill(c, D.rect(-9, -9, w + 9, h + 9), function(x, y)
 			local board = (y // 160)
 			local r, g, b = wood(x + board * 370, y * 0.9 + board * 90, 0)

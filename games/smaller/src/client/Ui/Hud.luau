@@ -63,7 +63,7 @@ end
 -- a stamp with a key on it
 local function key(parent: Instance, text: string, size: number): (ImageLabel, TextLabel)
 	local s = Paper.image(parent, "stamp", { Size = px(size, size) })
-	local t = Paper.text(s, text, math.floor(size * 0.58), Paper.cotton, { Position = d2(0, -1, 0, -1) })
+	local t = Paper.text(s, text, math.floor(size * 0.6), INK, { Position = px(-1, -2) })
 	return s, t
 end
 
@@ -100,13 +100,21 @@ do
 	for _, k in Words.keys do
 		for letter in string.gmatch(k[1], "%S+") do
 			n += 1
-			local wide = if #letter > 1 then 34 + #letter * 17 else 50
-			local s = Paper.image(keys, "stamp", { Size = px(wide, 50), LayoutOrder = n }, { 20, 20, 48, 48 })
-			Paper.text(s, letter, 28, Paper.cotton, { Position = d2(0, -1, 0, -1) })
+			if #letter > 1 then
+				local s = Paper.image(
+					keys,
+					"stampWide",
+					{ Size = px(38 + #letter * 17, 72), LayoutOrder = n },
+					{ 40, 20, 104, 48 }
+				)
+				Paper.text(s, letter, 34, INK, { Position = px(-1, -4) })
+			else
+				key(keys, letter, 62).LayoutOrder = n
+			end
 		end
 		n += 1
 		local t = Paper.text(keys, k[2], 28, Paper.cotton, { LayoutOrder = n, FontFace = Paper.calm })
-		t.Size = px(long(k[2], 28, Paper.calm) + 38, 50)
+		t.Size = px(long(k[2], 28, Paper.calm) + 44, 50)
 	end
 end
 
@@ -871,6 +879,7 @@ function Hud.step(state: string, holds: boolean, dt: number)
 	if math.abs(scale.Scale - s) > 0.001 then
 		scale.Scale = s
 	end
+	Thread.scale = s
 	local all = view()
 	Live.step(dt)
 	stepLine(dt)

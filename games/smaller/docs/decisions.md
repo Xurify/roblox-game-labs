@@ -4,6 +4,12 @@ Every choice with its reason. **Measured** = we measured it, with the command or
 
 | Choice | Why | How sure |
 |---|---|---|
+| Everything on the screen is a thing out of a sewing drawer, painted pixel by pixel in code | The owner asked for an interface that is really nice; the direction is in [look.md](look.md). Plain panels are gone completely. | **Owner**; not judged by them yet |
+| Your size is a tape measure whose centimetres grow past a pin | The pin and the brass end stay where they are, so your own body is always the same length on the tape and the tape grows. That is exactly what happens to the room. A number in a box said nothing. | Seen in the lab |
+| Denk One for signs, Merriweather for small lines | Nine of Roblox's fonts compared on our own label, tag and tape: [picture](pictures/fonts.jpg), reasons in [ui.md](ui.md). | Picture |
+| The title is a matchbox on a table, and its open tray is a real window into the town | One strong idea; the picture shows what the game is about before a word is read. | Seen in the lab |
+| Title to playing takes 8 seconds, Again 7.5, coming home about 9. Any key makes them 3.6 times as fast instead of cutting | Nobody shrinks before something is taken, so it costs no time of the evening. Speeding up keeps it one movement. | Measured: rides have no jump (`lab/ui.luau`, line CAMERA) |
+| The end never shows a zero. With empty hands the matchbox shows what is waiting on the shelf | The first thing the game said to a new player was that they have nothing. | [look.md](look.md) |
 | The name is Thimble Town, not Smaller | A Roblox game with the same first idea in its name exists: [Roblox but you get SMALLER every second](https://www.roblox.com/games/10786650832). A web search on 2026-12-23 found no game called Thimble Town on Roblox or Steam. The folder stays `smaller`. | Looked up. Not a legal check |
 | 32 studs are one metre: a person is 50 studs, a thumb 2 | The small one is where you spend most of the time, so the world is built big and the small one is close to normal Roblox sizes. | Guess that works in the lab |
 | No Roblox character. An own body: one upright cylinder against boxes, the same code for players, simulated players and tests | A character that is scaled 25 times shakes and falls through floors. Here the size can change every frame, and 200 evenings can be played in a minute. | Measured: never below the floor in the lab evenings |

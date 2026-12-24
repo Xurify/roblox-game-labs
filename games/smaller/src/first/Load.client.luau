@@ -35,8 +35,8 @@ local function bit(x: number, y: number, w: number, h: number, c: Color3, round:
 	r.Parent = f
 	f.Parent = square
 end
--- in parts of the height: 3.1 studs away, 50 degrees
-local x, y, s = 0.5 + 1.15 / 2.891, 0.5 + 0.86 / 2.891, 1 / 2.891
+-- in parts of the height: 3.1 studs away, 64 degrees
+local x, y, s = 0.5 + 1.54 / 3.874, 0.5 + 1.15 / 3.874, 1 / 3.874
 bit(x - 0.581 * 0.5 * s, y + 0.814 * 0.5 * s, 0.05 * s, 0.95 * s, rgb(46, 33, 24), 0)
 bit(x, y, 0.095 * s, 0.14 * s, rgb(60, 22, 18), 0.5)
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui", 20)
