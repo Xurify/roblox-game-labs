@@ -24,7 +24,7 @@
 | Coats on hooks in the workshop, a toy of each animal below them, your own place empty with a tin of paint | You choose by seeing, not by a menu. The tin changes the stripe of all coats at once | works in the real hall (measured: walked there, took the badger's coat, had badger paws); that people find it is a guess | it hangs in the last corner of the hall, far from the parts wall; it comes up to 40 s after the start in our slow lab |
 | One runner in the aisle, laid over the plain one of the shell | Both lay in each other and cut their patterns to pieces | measured (pictures) | the runner of the shell is still under it and costs a few triangles |
 | Spilt cocoa is a shiny puddle with small paw prints leading away | It was a flat brown disc | measured in the demo; the game shows it once Ride calls `inside:mess` | |
-| Stand-ins of the tester panel are put on the floor | They climbed to whatever they reached for and walked in the air | seen in the real game before, not after | |
+| Stand-ins of the tester panel are put on the floor | They climbed to whatever they reached for and walked in the air | measured (pictures of the real game before and after) | |
 | Mug and mouth meet, both paws round the mug | The owner's model check: "when somebody drinks, mug and mouth meet" | measured (pictures of all five) | |
 | No white spot on a nose, no elbow patches, no loose feathers | They looked like stickers and holes | measured (pictures) | |
 | When the bus hits something, friends in the aisle sit down on the floor | Funny, costs nobody anything | guess | |
@@ -44,3 +44,5 @@ the heater). Until they exist `take_blanket` is used for the coat and the others
   `inside:kettle(on)`, and on your own paws `Paws.box(on)`, `Paws.hat(on)`, `Paws.foam(seconds)`, `Paws.bump()`. Nothing breaks, you just do
   not see them.
 - Cabin gives the mirror its people (kids, friends, blankets). A second caller of `bus:setMirror` would throw the friends out again and again.
+- Seen once in a real trip: five or more came on board, the driver looked up, and the mirror showed them without the room behind them. Ten
+  seconds later the room was there. Probably the engine draws the stage anew when many pieces arrive at once. Not solved.
