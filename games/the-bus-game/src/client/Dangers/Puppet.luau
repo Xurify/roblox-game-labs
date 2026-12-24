@@ -2,12 +2,13 @@
 --[[ Puppet: a figure of Folk that somebody carries, tips over or hangs upside down. The figure itself stands upright where it
 was put; what it draws is moved as a whole afterwards. ]]
 local Puppet = {}
+local PALE = Color3.fromRGB(150, 150, 172)
 Puppet.__index = Puppet
 
 function Puppet.new(kit: any, box: Instance, kind: string, look: number): any
 	local self: any = setmetatable({}, Puppet)
 	self.f = kit.folk.new(box, kind, look, { grown = true })
-	self.raw, self.last, self.parts, self.again = {}, {}, {}, 0
+	self.raw, self.last, self.parts, self.again, self.dim = {}, {}, {}, 0, {}
 	return self
 end
 function Puppet.place(self: any, floor: CFrame)
@@ -24,6 +25,11 @@ function Puppet.step(self: any, dt: number, to: CFrame?)
 		for _, d in self.f.model:GetDescendants() do
 			if d:IsA("BasePart") then
 				table.insert(self.parts, d)
+				-- pale faces right at a lit window burnt out to a white spot
+				if not self.dim[d] and d.Material ~= Enum.Material.Neon then
+					self.dim[d] = true
+					d.Color = d.Color:Lerp(PALE, 0.62)
+				end
 			end
 		end
 	end
