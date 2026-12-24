@@ -2811,7 +2811,7 @@ local function offers(): { [string]: any }
 	local mine = member(me.UserId).seat
 	if mine then
 		add("stand", BusPlan.SEATS[mine].at.Position, "stand", { anywhere = true })
-	elseif phase ~= "caught" then
+	elseif phase ~= "caught" and member(me.UserId).inside then
 		local used: { [number]: boolean } = {}
 		for _, r in state.riders do
 			used[r.seat] = true
@@ -2827,7 +2827,9 @@ local function offers(): { [string]: any }
 			end
 		end
 	end
-	for n, w in state.windows do
+	-- not through the wall, from the pavement
+	local within = member(me.UserId).inside
+	for n, w in if within then state.windows else {} do
 		local at = BusPlan.WINDOWS[n].at.Position
 		local tapped = dangerInfo
 			and dangerInfo.id == "tapper"
@@ -2890,7 +2892,7 @@ local function offers(): { [string]: any }
 			end
 		end
 	end
-	for n, on in state.lamps do
+	for n, on in if within then state.lamps else {} do
 		if not on and not lacks("lamp", n) then
 			add("lamp:" .. n, BusPlan.LAMPS[n], "relight", { range = 9 })
 		end

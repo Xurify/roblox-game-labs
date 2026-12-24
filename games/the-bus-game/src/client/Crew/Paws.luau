@@ -17,7 +17,7 @@ local Figure = require(script.Parent.Figure)
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos, abs, exp = math.pi, math.sin, math.cos, math.abs, math.exp
 local clamp = math.clamp
-local SIZE = 0.37 -- how big a sleeve is near the eye
+local SIZE = 0.32 -- how big a sleeve is near the eye
 local NEAR = 0.6 -- all of it is drawn this much smaller and nearer: the same picture, but it hardly ever meets a door
 local WHEEL = 0.66 -- and out at the wheel
 local FORE = Figure.FORE
@@ -477,7 +477,9 @@ function Paws.step(camera: Camera, dt: number)
 			p = v3(p.X, p.Y, -0.4)
 		end
 		-- not further than an arm reaches: a stretched sleeve looks like a hose
-		return p.Unit * clamp(p.Magnitude, 1.15, 1.6) + v3(s * 0.06, -0.03, 0)
+		local q = p.Unit * clamp(p.Magnitude, 1.2, 1.6)
+		-- each paw stays on its own side and below the middle: a sleeve never fills the picture
+		return v3(s * math.max(q.X * s, 0.1), math.min(q.Y, -0.2), math.min(q.Z, -1))
 	end
 	gooey = math.max(0, gooey - dt)
 	local kit = Paws.kit
