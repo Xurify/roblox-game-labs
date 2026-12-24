@@ -104,6 +104,8 @@ def main():
     ours[p.pid] = psutil.Process(p.pid).create_time()
     root = p.pid
     first, shot, tick = None, 0, 0
+    clients = set()
+    frames = {}
     pulse = threading.Event()
     try:
         # Bounded by seconds + 60; polls every 0.1 s so a new child is guarded as soon as it exists.
@@ -135,10 +137,28 @@ def main():
                         q.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
                         if q.name().lower() == "robloxstudiobeta.exe":
                             print(f"{time.time() - t0:.1f}s child {q.pid} {q.name()}")
+                            if "StartClient" in q.cmdline():
+                                clients.add(q.pid)
                 except psutil.Error:
                     pass
             if first is None and studios >= a.players + 1 + int(root == p.pid):
                 first = time.time()
+            if a.captures and tick % 10 == 0:
+                # Studio evicts its oldest captures after a few seconds, even during play.
+                for pid in clients:
+                    for path in glob.glob(os.path.join(lab.CAPS, f"wob-{pid}0?????")):
+                        key = (pid, int(path[-6:]))
+                        if key in frames:
+                            continue
+                        try:
+                            if os.path.getmtime(path) < t0:
+                                continue
+                            with lab.Image.open(path) as im:
+                                dest = os.path.join(work, os.path.basename(path) + ".jpg")
+                                im.convert("RGB").save(dest, quality=90)
+                                frames[key] = dest
+                        except OSError:
+                            continue  # capture still being written
             if not a.captures and first and shot < 2 and time.time() - first > a.seconds * (0.5 if shot == 0 else 0.92):
                 shot += 1
                 for h in lab.windows(desk):
@@ -172,12 +192,17 @@ def main():
                     if proc and int(proc[1]) in ours:
                         pid = int(proc[1])
                         saved = []
-                        for name, cid in re.findall(r"\] LAB_CMD shot (\S+) (\S+)", t):
-                            lab.save_shot(pid, name, cid, out, saved)
+                        # rbxtemp:// IDs include other content. The on-disk capture counter starts at zero.
+                        requests = re.findall(r"\] LAB_CMD shot ([\w.-]+) (\S+)", t)
+                        for i, (name, _) in enumerate(requests):
+                            path = frames.get((pid, i))
+                            if path:
+                                shutil.copy(path, os.path.join(out, name + ".jpg"))
+                                saved.append(name)
                         if saved:
                             captured.add(pid)
                             print("mp: saved", len(saved), "pictures from", pid)
-                            for path in glob.glob(os.path.join(lab.CAPS, f"wob-{pid}0*")):
+                            for path in glob.glob(os.path.join(lab.CAPS, f"wob-{pid}0?????")):
                                 if os.path.getmtime(path) >= t0:
                                     os.remove(path)
                 else:
