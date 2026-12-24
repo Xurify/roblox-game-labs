@@ -12,6 +12,7 @@ local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Town = require(ReplicatedStorage.Shared.Town)
 local Words = require(game:GetService("ReplicatedStorage").Shared.Words)
+local Follow = require(ReplicatedStorage.Shared.Sim.Follow)
 local Hands = require(script.Parent.Hands)
 
 local Ride = {}
@@ -1712,6 +1713,9 @@ function hear.fuel(d)
 		D.kit.sound("nozzle_in", BusPlan.FILLER)
 	elseif was and not d.on then
 		D.kit.sound("nozzle_out", BusPlan.FILLER)
+		if state.work and state.work.id == "petrol" then
+			state.work.done = 1
+		end
 	end
 	if d.on and d.k >= 100 then
 		D.kit.sound("tank_full", BusPlan.FILLER)
@@ -2299,6 +2303,7 @@ function hear.moment() end
 function Ride.hear(topic: string, data: any)
 	local f = hear[topic]
 	if f and (state or topic == "state") then
+		Follow.hear(state, topic, data)
 		local ok, why = pcall(f, data)
 		if not ok then
 			warn(topic .. ": " .. tostring(why))
@@ -2702,7 +2707,7 @@ local function offers(): { [string]: any }
 	if phase == "trouble" and state.work and state.work.id == "petrol" then
 		if state.flow then
 			add("nozzle", BusPlan.FILLER + v3(0.6, 0, 0), "nozzle_out", { range = 9, near = 0.1 })
-		elseif (state.fuel or 0) < 99 then
+		elseif state.work.done < 1 then
 			add("nozzle", BusPlan.PETROL + v3(0, 3, 0), "nozzle", { range = 9, near = 0.1 })
 		end
 		for id, fig in figures do

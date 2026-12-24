@@ -2,6 +2,7 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
+local Follow = require("../src/shared/Sim/Follow")
 local Guide = require("../src/client/Ui/Guide")
 local Plain = require("./plain")
 local Crews = require("../src/shared/Sim/Crews")
@@ -137,5 +138,110 @@ return function(t)
 		t.ok(b[1].k < 0.4 and b[1].k > 0, "eight of eleven seconds are gone")
 		t.eq(#Guide.urgent(state("road"), 110, P), 0)
 		t.eq(#Guide.urgent(state("road"), 110, P, 1, true), 1)
+	end)
+	t.test("a bus that stands still always says what to do, whatever broke", function()
+		for id, want in
+			{
+				tree = "job_clear_tree",
+				mud = "job_mud",
+				tyre = "job_tyre",
+				boil = "job_steam",
+				lamps = "job_headlamps",
+				door = "job_door",
+			}
+		do
+			local s = state("trouble", { work = { id = id, done = 0 } })
+			local job, at = Guide.pick(s, nil, 1, { [want] = 9 }, P)
+			t.eq(job, want)
+			t.ok(at ~= nil)
+			s.work.done = 1
+			t.eq(Guide.pick(s, nil, 1, {}, P), "job_drive_off")
+		end
+	end)
+	t.test("gas: steer right, put it in, wait, take it out, drive on", function()
+		local s = state("road", { driver = 1, station = { step = "sign" } })
+		t.eq(Guide.pick(s, nil, 1, {}, P), "job_petrol_turn")
+		s = state("trouble", { work = { id = "petrol", done = 0 }, fuel = 20 })
+		t.eq(Guide.pick(s, nil, 1, {}, P), "job_nozzle")
+		s.flow = true
+		t.eq(Guide.pick(s, nil, 1, {}, P), nil, "it fills")
+		s.fuel = 98
+		t.eq(Guide.pick(s, nil, 1, {}, P), "job_nozzle_out")
+		s.flow, s.work.done, s.loo = false, 1, 4
+		t.eq(Guide.pick(s, nil, 1, {}, P), "job_knock")
+		s.loo = nil
+		t.eq(Guide.pick(s, nil, 1, {}, P), "job_drive_off")
+	end)
+	t.test("a frozen kid: to the heater, and once it is ice out of the door", function()
+		local kid: any = { rider = { id = 4 }, seat = 5, mood = 0.6, want = "frozen" }
+		local s = state("road", { riders = { kid }, driver = 2 })
+		t.eq(Guide.pick(s, nil, 1, {}, P), "job_frozen")
+		t.eq(Guide.urgent(s, 5, P, 1)[1].id, "urg_frozen")
+		kid.arms = 1
+		local _, at = Guide.pick(s, nil, 1, {}, P)
+		t.eq(at, P.BLANKETS.Position)
+		Follow.hear(s, "thaw", { id = 4, late = true })
+		t.eq(Guide.pick(s, nil, 1, {}, P), "job_ice")
+		t.eq(#Guide.urgent(s, 6, P, 1), 0)
+	end)
+	t.test("what a screen knows of the kids stays what the server knows, through whole trips", function()
+		local wishes, told = 0, {} :: { [string]: boolean }
+		for seed = 1, 4 do
+			local seen: any, trip: any = nil, nil
+			local waits = 0
+			Crews.play({
+				bus = Plain.BusPlan,
+				sample = Plain.Sample.plan,
+				seed = seed * 7,
+				styles = { "careful", "careful", "idle" },
+				trips = 2,
+				from = seed * 4 - 3,
+				each = function(run)
+					if run.trip ~= trip then
+						trip, seen = run.trip, run.trip:state()
+						return
+					end
+					local s = trip:state()
+					-- riders come and go in Ride itself; their wishes and arms are what Follow keeps
+					local here: { [any]: any } = {}
+					for _, r in seen.riders do
+						here[r.rider.id] = r
+					end
+					local wrong: string? = nil
+					for _, r in s.riders do
+						local mine = here[r.rider.id]
+						if mine then
+							wishes += if r.want then 1 else 0
+							if mine.want ~= r.want or (mine.up == true) ~= (r.up == true) then
+								wrong =
+									string.format("%s: %s, not %s", trip.phase, tostring(mine.want), tostring(r.want))
+							elseif mine.arms ~= r.arms and (r.arms or 1) > 0 then
+								wrong = trip.phase .. ": arms"
+							end
+						end
+					end
+					if (seen.danger and seen.danger.id) ~= (s.danger and s.danger.id) then
+						wrong = "danger " .. tostring(seen.danger and seen.danger.id)
+					elseif seen.packer ~= s.packer then
+						wrong = "packer"
+					end
+					waits = if wrong then waits + 1 else 0
+					t.ok(waits < 10, tostring(wrong) .. " in trip " .. trip.plan.trip)
+					local id = Guide.pick(s, trip.plan, 1, {}, Plain.BusPlan)
+					told[id or ""] = true
+				end,
+				hear = function(e, run)
+					if not seen or run.trip ~= trip or e[3] then
+						return
+					end
+					local topic, d = e[1], e[2]
+					if topic == "board" then
+						table.insert(seen.riders, { rider = d.rider, seat = d.seat, mood = 0.7 })
+					end
+					Follow.hear(seen, topic, d)
+				end,
+			})
+		end
+		t.ok(wishes > 1000, "kids wished for something")
 	end)
 end
