@@ -11,8 +11,8 @@ that has to be done is done at once, and the picture glides home from where it i
   Moments.playing()     its name, or nil
   Moments.big()         true while the player cannot walk
   Moments.step(dt)      once per frame, right after Hands
-Parts: Rig (camera), Mood (colour), Gate (the two roller doors of the depot), Portal (what you drive through between two
-landscapes), Glass (the wet windscreen), Gloves (hands on the wheel). What happens when: Scenes. ]]
+Parts: Rig (camera), Mood (colour), Glass (the wet windscreen), Prints (the hands of the storm on the windows), Carry (the storm
+carries the bus home), Gloves (hands on the wheel). What happens when: Scenes. How it gets into the game: Hook. ]]
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -136,16 +136,27 @@ end
 function Moments.big(): boolean
 	return now ~= nil and now.big == true and not home
 end
-Moments.kindOf = function(): string
-	return "" -- the landscape we are in (Ride)
-end
 function Moments.time(): number
 	return t
 end
 
+-- "Calm" on the settings card
+local move: any = nil
+local function calm(): boolean
+	if move == nil then
+		local ui = script.Parent:FindFirstChild("Ui")
+		local m = ui and ui:FindFirstChild("Move")
+		local ok, x = pcall(function()
+			return m and (require :: any)(m)
+		end)
+		move = if ok and x then x else false
+	end
+	return move and move.calm() or false
+end
+
 function Moments.step(dt: number)
 	dt = math.min(dt, 0.1)
-	Rig.calm = GuiService.ReducedMotionEnabled
+	Rig.calm = GuiService.ReducedMotionEnabled or calm()
 	local m = now
 	if m then
 		t += dt

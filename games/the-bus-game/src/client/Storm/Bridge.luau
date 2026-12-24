@@ -19,7 +19,7 @@ local BAY = 28 -- one piece, four of them make the bridge
 Bridge.LONG = BAY * 4
 local X, TOP = 14.6, 26.4 -- inner faces
 local RED, BEAM, PLANK, SHINGLE, CREAM =
-	c(176, 74, 58), c(150, 98, 70), c(206, 150, 104), c(108, 82, 104), c(250, 232, 198)
+	c(176, 74, 58), c(150, 98, 70), c(206, 150, 104), c(108, 82, 104), c(204, 180, 146)
 
 local function bay(seed: number): (B, B)
 	local b, g = Mesh.new(), Mesh.new()

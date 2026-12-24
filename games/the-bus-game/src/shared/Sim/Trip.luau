@@ -188,6 +188,7 @@ export type Trip = {
 	windows: { { open: boolean, curtain: boolean } },
 	things: { any },
 	mugs: { number },
+	warm: boolean?, -- the workshop already used a thermos for this trip
 	filling: { boolean },
 	mugTold: number?,
 	noCocoa: number?,
@@ -221,7 +222,7 @@ export type Trip = {
 	driverAt: number,
 	driverSince: number,
 	pedal: number, -- so long the pedal has been held for nothing
-	holds: { [string]: Hold },
+	holds: { [string | number]: Hold }, -- shared job name, or drinker's user id
 	pointed: { [number]: number },
 	doubts: { [number]: number },
 	hornTold: number?,
@@ -274,6 +275,7 @@ export type Trip = {
 
 	join: (Trip, any, boolean?) -> (),
 	leave: (Trip, number) -> (),
+	reset: (Trip, number) -> (),
 	place: (Trip, number, V) -> (),
 	act: (Trip, number, any, any, any) -> (),
 	feel: (Trip, number, any, any, any) -> (),
@@ -346,7 +348,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	self.order = {} :: { number }
 	self.driver = nil :: number?
 	self.driverAt, self.driverSince, self.pedal = 0, 0, 0
-	self.holds = {} :: { [string]: Hold }
+	self.holds = {} :: { [string | number]: Hold }
 	self.aliens = {} :: { Alien }
 	for _, a in secret.aliens do
 		table.insert(self.aliens, {
@@ -667,22 +669,46 @@ local function freeHelper(self: Trip, m: Member)
 		r.busy = self.t + 1 + flat(h.at, self.bus.SEATS[r.seat].at.Position) / self.bus.KID_RUN
 	end
 end
-function Trip.leave(self: Trip, user: number)
+local function release(self: Trip, user: number, except: (string | number)?)
+	for key, h in self.holds do
+		if key ~= except and h.by[user] then
+			h.by[user] = nil
+			if not next(h.by) then
+				self.holds[key] = nil
+				local job = if type(key) == "number" then "drink" else key
+				tell(self, "work", { job = job, done = 0, by = { user } })
+			end
+		end
+	end
+end
+-- Releasing controls is also required when the player stays but their character is replaced.
+function Trip.reset(self: Trip, user: number)
 	local m = self.members[user]
 	if not m then
 		return
 	end
 	drop(self, m)
 	freeHelper(self, m)
-	self.past[user] = { courage = math.max(m.courage, math.min(m.top, self.tune.UP_FRIEND)), top = m.top }
-	self.members[user] = nil
-	table.remove(self.order, table.find(self.order, user) or 0)
-	for _, h in self.holds do
-		h.by[user] = nil
+	m.arms, m.slow, m.steer = false, false, 0
+	local box = (self :: any).boxAt
+	if box and box[user] then
+		box[user] = nil
+		tell(self, "outbox", { user = user })
 	end
+	release(self, user)
 	if self.driver == user then
 		Trip.wheel(self, nil)
 	end
+end
+function Trip.leave(self: Trip, user: number)
+	local m = self.members[user]
+	if not m then
+		return
+	end
+	Trip.reset(self, user)
+	self.past[user] = { courage = math.max(m.courage, math.min(m.top, self.tune.UP_FRIEND)), top = m.top }
+	self.members[user] = nil
+	table.remove(self.order, table.find(self.order, user) or 0)
 	Trip.crew(self)
 end
 function Trip.crewList(self: Trip): { any }
@@ -694,6 +720,7 @@ function Trip.crewList(self: Trip): { any }
 			animal = m.animal,
 			stripe = m.stripe,
 			item = m.item,
+			thing = if m.item == "extinguisher" then m.itemId else nil,
 			inside = m.inside,
 			active = self.t - m.last < self.tune.ACTIVE,
 			courage = math.floor(m.courage + 0.5),
@@ -717,6 +744,7 @@ function Trip.wheel(self: Trip, user: number?)
 	end
 	self.driver, self.driverAt, self.pedal = user, self.t, 0
 	if user then
+		release(self, user)
 		self.members[user].arms = false
 		self.members[user].last = self.t
 		self.driverSince = self.t
@@ -747,9 +775,7 @@ local function curl(self: Trip, m: Member)
 	m.top = math.max(self.tune.TOP_LEAST, m.top - self.tune.TOP_LESS)
 	self.stats.curls += 1
 	drop(self, m)
-	for _, h in self.holds do
-		h.by[m.user] = nil
-	end
+	release(self, m.user)
 	if self.driver == m.user then
 		Trip.wheel(self, nil)
 	end
@@ -965,7 +991,7 @@ end
 
 function Trip.feel(self: Trip, user: number, steer: any, slow: any, arms: any)
 	local m = self.members[user]
-	if not m or m.curled or type(steer) ~= "number" or steer ~= steer then
+	if not m or m.late or m.curled or type(steer) ~= "number" or steer ~= steer then
 		return
 	end
 	steer = math.clamp(steer, -1, 1)
@@ -1410,7 +1436,7 @@ local function plop(self: Trip, a: Alien, by: number, held: boolean?)
 	a.hops = 0
 	self.stats.right += 1
 	self.stats.hunts += 1
-	tell(self, "plop", { id = a.id, at = a.at, by = by })
+	tell(self, "plop", { id = a.id, at = a.at, by = by, card = a.real })
 	if a.real and not table.find(self.cards, a.real) then
 		table.insert(self.cards, a.real)
 		say(self, line(self, "rad_kid", 5), "radio")
@@ -1763,7 +1789,7 @@ local function stopStart(self: Trip)
 end
 Trip.goHome = goHome
 
-local function cards(self: Trip)
+local function cardSpots(self: Trip): { any }
 	local l = {}
 	for spot = 1, 3 do
 		local c = self.spots[spot]
@@ -1771,13 +1797,21 @@ local function cards(self: Trip)
 			table.insert(l, { id = c.w.rider.id, spot = spot })
 		end
 	end
-	tell(self, "cards", { spots = l })
+	return l
+end
+local function cards(self: Trip)
+	tell(self, "cards", { spots = cardSpots(self) })
 end
 local function comeIn(self: Trip, spot: number, how: string)
 	local c = self.spots[spot]
 	self.spots[spot] = nil
 	self.boardAt = self.t
 	local r = board(self, c.w, how)
+	if r and self.plan.legs[self.leg].stop.kind == "rescue" then
+		setLead(self, self.tune.RESCUE, "rescue")
+		self.coins += self.tune.PAY.rescue
+		photo(self, "rescue", c.w.rider.home)
+	end
 	if r and self.t > self.speech then
 		self.speech = self.t + 5
 		say(
@@ -1889,11 +1923,6 @@ local function stopStep(self: Trip)
 			end
 		end
 		if old > 0 then
-			if stop.kind == "rescue" then
-				setLead(self, self.tune.RESCUE, "rescue")
-				self.coins += self.tune.PAY.rescue
-				photo(self, "rescue", self.spots[old].w.rider.home)
-			end
 			comeIn(self, old, "walk")
 		end
 	end
@@ -2202,6 +2231,12 @@ function Trip.arrive(self: Trip)
 	end
 	-- a warm hall, all lamps on: everybody is brave again
 	for _, m in self.members do
+		-- Run.prepare replaces this trip, so an outstanding rope timer would never fire.
+		if m.late then
+			m.late = nil
+			m.at, m.inside = self.bus.IN, true
+			tell(self, "rope", { user = m.user, how = "back" })
+		end
 		if m.curled then
 			getUp(self, m, nil, nil)
 		end
@@ -2235,7 +2270,7 @@ local function strike(self: Trip)
 	for _, u in self.order do
 		local m = self.members[u]
 		if m.inside then
-			scare(self, m, self.tune.STRIKE, "storm")
+			scare(self, m, if self.plan.trip <= 2 then self.tune.STRIKE_FIRST else self.tune.STRIKE, "storm")
 		end
 	end
 end
@@ -2691,10 +2726,11 @@ end
 local function holds(self: Trip, dt: number)
 	local work = 0
 	local workers = {}
-	for job, h in self.holds do
-		if self.holds[job] ~= h then
+	for key, h in self.holds do
+		if self.holds[key] ~= h then
 			continue
 		end
+		local job = if type(key) == "number" then "drink" else key
 		local n, by = 0, {}
 		local need = 0
 		for user in h.by do
@@ -2722,15 +2758,18 @@ local function holds(self: Trip, dt: number)
 				end
 			else
 				h.done += n * dt / need
-				if self.t > h.told then
+				if self.t > h.told or h.done >= 1 then
 					h.told = self.t + 0.2
 					tell(self, "work", { job = job, done = math.min(h.done, 1), by = by })
 				end
 				if h.done >= 1 then
-					self.holds[job] = nil
+					self.holds[key] = nil
 					finished(self, job, by[1])
 				end
 			end
+		elseif type(key) == "number" then
+			self.holds[key] = nil
+			tell(self, "work", { job = job, done = 0, by = { key } })
 		end
 	end
 	if work > 0 and self.work then
@@ -2891,7 +2930,7 @@ local function use(self: Trip, m: Member, job: string)
 		self.coins += self.tune.PAY.box
 		carry(self, m, nil)
 		photo(self, "boxed", nil, m.user)
-		tell(self, "boxed", { n = self.boxed })
+		tell(self, "boxed", { n = self.boxed, id = a.id })
 		setLead(self, self.tune.BOX, "box")
 		braver(self, m, self.tune.BOX_COURAGE, "box")
 		say(self, line(self, "a_box", 8), "box")
@@ -2962,6 +3001,11 @@ local function use(self: Trip, m: Member, job: string)
 						-- it wriggles
 						grab(self, m, nil, n)
 						return
+					end
+				end
+				for _, other in self.members do
+					if other.item == "extinguisher" and other.itemId == n then
+						return no()
 					end
 				end
 				drop(self, m)
@@ -3087,6 +3131,7 @@ for name, f in
 		want = want,
 		carry = carry,
 		drop = drop,
+		release = release,
 		out = out,
 		board = board,
 		light = light,
@@ -3126,7 +3171,7 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 		return
 	end
 	m.last = self.t
-	if m.curled and topic ~= "point" then
+	if (m.curled or ((self :: any).boxAt and (self :: any).boxAt[user])) and topic ~= "point" then
 		return -- a ball can only roll and point
 	end
 	if topic == "wheel" then
@@ -3155,7 +3200,12 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 			use(self, m, a)
 		end
 	elseif topic == "hold" and type(a) == "string" and #a < 32 then
-		local h = self.holds[a]
+		-- Two friends can each hold a mug. Drinking one never advances the other.
+		if split(a) == "drink" and a ~= "drink" then
+			return
+		end
+		local key = if a == "drink" then user else a
+		local h = self.holds[key]
 		if b == true then
 			local seconds, at, range = holdOf(self, m, a)
 			if
@@ -3169,21 +3219,17 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 				tell(self, "no", { job = a }, user)
 				return
 			end
-			for job, o in self.holds do
-				if job ~= a then
-					o.by[user] = nil
-				end
-			end
+			release(self, user, key)
 			if not h then
 				h = { done = 0, by = {}, told = 0 }
-				self.holds[a] = h
+				self.holds[key] = h
 			end
 			h.by[user] = true
 		elseif h then
 			h.by[user] = nil
 			if next(h.by) == nil and a ~= "work:1" and a ~= "work:2" then
-				self.holds[a] = nil
-				tell(self, "work", { job = a, done = 0, by = {} })
+				self.holds[key] = nil
+				tell(self, "work", { job = a, done = 0, by = if a == "drink" then { user } else {} })
 			end
 		end
 	elseif topic == "point" and typeof(a) == typeof(self.bus.IN) then
@@ -3295,7 +3341,14 @@ function Trip.step(self: Trip, dt: number): { Event }
 end
 
 function Trip.drive(self: Trip): any
-	return { leg = self.leg, dist = self.dist, speed = self.speed, x = self.x, lead = self.lead }
+	return {
+		leg = self.leg,
+		dist = self.dist,
+		speed = self.speed,
+		x = self.x,
+		lead = self.lead,
+		relieve = if Trip.lazy(self) then self.driver else nil,
+	}
 end
 
 function Trip.state(self: Trip): any
@@ -3309,6 +3362,7 @@ function Trip.state(self: Trip): any
 			with = r.with,
 			blanket = r.blanket,
 			helped = r.helped,
+			helps = r.helps,
 			up = r.up,
 			arms = r.arms,
 			bag = r.bag,
@@ -3318,6 +3372,12 @@ function Trip.state(self: Trip): any
 		table.insert(home, h.id)
 	end
 	local d = self.danger
+	local exposed = {}
+	for _, a in self.aliens do
+		if a.mode == "own" or a.mode == "pant" or a.mode == "hop" or a.mode == "tired" or a.mode == "held" then
+			table.insert(exposed, { id = a.id, at = a.at, by = a.by })
+		end
+	end
 	local state = {
 		phase = self.phase,
 		since = self.since,
@@ -3338,16 +3398,34 @@ function Trip.state(self: Trip): any
 		leaveAt = if self.phase == "workshop" and not self.finished then self.leaveAt else nil,
 		leaks = {},
 		boxed = self.boxed,
+		exposed = exposed,
+		spots = if self.phase == "stop" then cardSpots(self) else {},
+		waiting = if self.phase == "stop" then self.queue else {},
+		waving = self.waving == true,
+		caught = if self.phase == "caught"
+			then { on = true, left = self.till - self.t, need = self.need, done = self.done }
+			else nil,
 		cards = self.cards,
 		home = home,
 		crew = Trip.crewList(self),
 		driver = self.driver,
+		relieve = if Trip.lazy(self) then self.driver else nil,
 		parts = self.parts,
 		missing = self.missing,
 		paint = self.paint,
 		small = self.small,
 		work = self.work,
-		danger = d and { id = d.id, at = d.since, kind = d.kind },
+		danger = d and {
+			id = d.id,
+			step = d.step,
+			at = d.since,
+			position = d.at,
+			n = d.n,
+			dist = d.dist,
+			kind = d.kind,
+			kid = d.kid,
+			warn = d.warn,
+		},
 		coins = 0,
 		reached = self.reached,
 	}

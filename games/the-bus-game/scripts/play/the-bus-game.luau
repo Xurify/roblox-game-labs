@@ -548,7 +548,10 @@ return function(Lab)
 		elseif s.phase == "workshop" then
 			drive(s)
 		elseif s.phase == "road" or s.phase == "caught" then
-			local wave = s.wave and s.state.lead < 70
+			-- A wave can start while we're in the aisle. Return to the wheel to
+			-- reach the kids on the kerb, even if a damp blanket has the prompt.
+			local m = mine(s)
+			hold("G", Hands.driving and m ~= nil and m.courage <= m.top - 18)
 			if Hands.driving then
 				-- gets up when somebody needs something and the road allows it
 				local need = false
@@ -561,13 +564,13 @@ return function(Lab)
 					or s.pull ~= nil
 					or s.item == "alien"
 					or (s.danger ~= nil and s.danger.id ~= "hitchhiker" and s.danger.step == "here")
-				if need and not wave and s.speed > 25 and not s.wave then
+				if need and s.speed > 25 and not s.wave then
 					hold("S", false)
 					press("E")
 				else
 					drive(s)
 				end
-			elseif not inside(s) then
+			elseif (s.wave and s.item ~= "kid" and s.item ~= "alien") or not inside(s) then
 				drive(s)
 			end
 		elseif s.phase == "stop" then
@@ -603,11 +606,15 @@ return function(Lab)
 									-2.4,
 									1.6,
 									0
-								) or Vector3.new(0, 3, 2.4))
+								) or s.state.work.id == "door" and Vector3.new(-2.6, 4, 0) or Vector3.new(
+									0,
+									3,
+									2.4
+								))
 							or BusPlan.HANDLES[1] + Vector3.new(0, 2.6, -1.4),
 						({ tree = "saw", boil = "water_bonnet", lamps = "bulb", door = "unjam" })[s.state.work.id]
 							or s.state.work.id == "tyre" and (s.state.work.done < 0.4 and "jack" or "wheel")
-							or "mud_push",
+							or "plank",
 						false,
 						true
 					)

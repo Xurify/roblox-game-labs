@@ -174,7 +174,7 @@ local function jacket(): Mesh.Builder
 	end
 	-- two pockets with flaps, something always sticks out of one
 	for s = -1, 1, 2 do
-		local a, z = s * 0.56, s * 1.08
+		local a, z = s * 0.5, s * 0.97
 		sewn(b, math.min(a, z), math.max(a, z), 1.6, 2.06, 0.05, -1, YELLOW, THREAD, 0.24)
 		sewn(b, math.min(a, z) - 0.03, math.max(a, z) + 0.03, 2.0, 2.2, 0.1, -1, DEEP:Lerp(YELLOW, 0.5), nil, 0.1)
 		b:lathe(
@@ -266,9 +266,21 @@ local function strip(): Mesh.Builder
 	return b
 end
 
+-- Mesh.lathe wants its profile from the bottom up; limbs are thought from the joint down. The wrong way round one sees the inside
+local function hanging(b: Mesh.Builder, profile: { Vector2 }, sides: number, color: any)
+	local points, cols = {}, {}
+	for i = #profile, 1, -1 do
+		table.insert(points, profile[i])
+		if type(color) == "table" then
+			table.insert(cols, color[i])
+		end
+	end
+	b:lathe(points, sides, nil, if type(color) == "table" then cols else color)
+end
+
 local function upper(): Mesh.Builder
 	local b = Mesh.new()
-	b:lathe({
+	hanging(b, {
 		v2(0, 0.36),
 		v2(0.24, 0.3),
 		v2(0.4, 0.12),
@@ -279,7 +291,7 @@ local function upper(): Mesh.Builder
 		v2(0.3, -1.22),
 		v2(0.12, -1.32),
 		v2(0, -1.34),
-	}, 18, nil, YELLOW)
+	}, 18, YELLOW)
 	for i = 0, 15 do
 		local a = i / 16 * 2 * pi
 		b:box(v3(0.026, 0.026, 0.09), 0.008, cf(cos(a) * 0.45, -0.1, sin(a) * 0.45) * ang(0, -a, 0), THREAD)
@@ -289,7 +301,7 @@ end
 
 local function fore(): Mesh.Builder
 	local b = Mesh.new()
-	b:lathe({
+	hanging(b, {
 		v2(0, 0.3),
 		v2(0.2, 0.26),
 		v2(0.34, 0.12),
@@ -299,15 +311,13 @@ local function fore(): Mesh.Builder
 		v2(0.38, -0.84),
 		v2(0.2, -0.6),
 		v2(0, -0.58),
-	}, 18, nil, { YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, LINING, LINING, LINING })
-	-- an elbow patch, the same leather as the straps in the bus
-	b:blob(v3(0.42, 0.56, 0.2), 1, cf(0, 0.02, 0.28), C.oak)
+	}, 18, { YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, LINING, LINING, LINING })
 	return b
 end
 
 local function cuff(): Mesh.Builder
 	local b = Mesh.new()
-	b:lathe({
+	hanging(b, {
 		v2(0.38, -0.5),
 		v2(0.455, -0.52),
 		v2(0.475, -0.6),
@@ -315,7 +325,7 @@ local function cuff(): Mesh.Builder
 		v2(0.47, -0.9),
 		v2(0.4, -0.9),
 		v2(0.36, -0.74),
-	}, 18, nil, { WHITE, WHITE, WHITE, WHITE, c(214, 214, 214), c(160, 150, 150), c(120, 110, 110) })
+	}, 18, { WHITE, WHITE, WHITE, WHITE, c(214, 214, 214), c(160, 150, 150), c(120, 110, 110) })
 	return b
 end
 
@@ -323,27 +333,27 @@ end
 local function boot(): Mesh.Builder
 	local b = Mesh.new()
 	local rubber, sole = WHITE, c(70, 60, 66)
-	b:lathe({
+	hanging(b, {
 		v2(0.3, 0.1),
 		v2(0.42, 0.08),
 		v2(0.44, 0),
 		v2(0.4, -0.08),
 		v2(0.38, -0.5),
 		v2(0.4, -0.8),
-	}, 18, nil, { c(110, 100, 104), c(224, 224, 224), WHITE, c(224, 224, 224), rubber, rubber })
-	b:blob(v3(0.86, 0.72, 1.2), 2, cf(0, -0.78, -0.2), rubber, function(d)
-		return if d.Y < -0.62 then 0.62 / -d.Y else 1
-	end)
-	b:blob(v3(0.82, 0.62, 0.64), 2, cf(0, -0.82, 0.12), rubber, function(d)
-		return if d.Y < -0.62 then 0.62 / -d.Y else 1
-	end)
+	}, 18, { c(110, 100, 104), c(224, 224, 224), WHITE, c(224, 224, 224), rubber, rubber })
+	-- the foot goes straight down into the sole, or the sole would show in jags on the toe
+	local function foot(d: Vector3): number
+		return if d.Y < 0 then math.min(1 / math.max(math.sqrt(d.X * d.X + d.Z * d.Z), 0.05), 0.8 / -d.Y) else 1
+	end
+	b:blob(v3(0.86, 0.72, 1.2), 2, cf(0, -0.78, -0.2), rubber, foot)
+	b:blob(v3(0.82, 0.72, 0.8), 2, cf(0, -0.78, 0.1), rubber, foot)
 	-- a sole with a heel
-	local foot = {}
+	local under = {}
 	for i = 0, 19 do
 		local a = i / 20 * 2 * pi
-		foot[i + 1] = v2(cos(a) * (0.42 + 0.03 * sin(a)), sin(a) * 0.72 + 0.14)
+		under[i + 1] = v2(cos(a) * (0.46 + 0.02 * sin(a)), sin(a) * 0.72 + 0.14)
 	end
-	b:extrude(foot, 0.14, 0.03, cf(0, -1.07, 0) * ang(-pi / 2, 0, 0), sole)
+	b:extrude(under, 0.14, 0.03, cf(0, -1.07, 0) * ang(-pi / 2, 0, 0), sole)
 	b:box(v3(0.66, 0.12, 0.4), 0.04, cf(0, -1.09, 0.3), sole)
 	return b
 end
@@ -479,6 +489,27 @@ local function button(): Mesh.Builder
 	return b
 end
 
+-- a strap sewn along my own left sleeve, with a dark cup for each of the five small buttons. It lies on -Z, 1 is nearest the paw
+Coat.STRAP = { -0.42, -0.27, -0.12, 0.03, 0.18 }
+local function strap(): Mesh.Builder
+	local b = Mesh.new()
+	b:box(v3(0.2, 0.84, 0.05), 0.02, cf(0, -0.12, 0), C.bark)
+	for s = -1, 1, 2 do
+		for i = 0, 7 do
+			b:box(v3(0.016, 0.055, 0.012), 0.004, cf(s * 0.08, -0.47 + i * 0.1, -0.028), THREAD)
+		end
+	end
+	for _, y in Coat.STRAP do
+		b:lathe(
+			{ v2(0.078, 0), v2(0.076, 0.022), v2(0.06, 0.034), v2(0.052, 0.02), v2(0, 0.018) },
+			14,
+			cf(0, y, -0.024) * Art.FACE,
+			{ C.brass, C.brass, C.brass, C.bark, C.bark }
+		)
+	end
+	return b
+end
+
 -- ---------------------------------------------------------------- the ball
 Coat.BALL = 1.32 -- how thick it is, from the middle
 local HOLE = 0.6 -- the angle of its opening, seen from the middle
@@ -609,16 +640,18 @@ export type Set = {
 	button: MeshPart?,
 	ball: MeshPart?,
 	belt: MeshPart?,
+	strap: MeshPart?,
 }
 
--- waxed cloth: broad brush strokes and a few fine cracks where it folds
+-- a picture hides the colour of a part, so whatever takes the stripe goes without (plain)
+-- waxed cloth: broad soft strokes, and hardly visible lines where it folds
 local function wax(): Content?
 	return Art.once("wax", function()
 		return Paint.image(256, 256, function(px: number, py: number)
 			local a = Paint.fbm(px * 0.018, py * 0.03, 3, 3)
 			local crack = abs(math.noise(px * 0.035 + a, py * 0.028, 8))
-			local k = 0.97 + a * 0.09 + math.noise(px * 0.5, py * 0.08, 2) * 0.03
-			k *= 0.9 + 0.1 * Paint.smooth(0, 0.05, crack)
+			local k = 0.98 + a * 0.07
+			k *= 0.975 + 0.025 * Paint.smooth(0, 0.08, crack)
 			return k, k * 0.995, k * 0.97, 1
 		end)
 	end)
@@ -651,15 +684,16 @@ function Coat.get(): Set
 	local got = Mesh.all({
 		jacket = cut("Jacket", jacket, { low = 0.8 }),
 		skirt = cut("Skirt", skirt, { low = 0.8 }),
-		strip = cut("Stripe", strip, { low = 0.92 }),
-		upper = cut("SleeveUp", upper),
-		fore = cut("SleeveLow", fore),
-		cuff = cut("Cuff", cuff, { low = 0.92 }),
+		strip = cut("Stripe", strip, { low = 0.92, plain = true }),
+		upper = cut("SleeveUp", upper, { low = 0.98 }),
+		fore = cut("SleeveLow", fore, { low = 0.96 }),
+		cuff = cut("Cuff", cuff, { low = 0.92, plain = true }),
 		boot = cut("Boot", boot, { low = 0.8, shine = 0.08, plain = true }),
 		hood = cut("Hood", hood),
 		cap = cut("Cap", cap, { low = 0.9 }),
 		ball = cut("Ball", ball, { low = 0.8 }),
-		belt = cut("BallStripe", belt, { low = 0.86 }),
+		strap = cut("Strap", strap, { low = 0.94, plain = true }),
+		belt = cut("BallStripe", belt, { low = 0.86, plain = true }),
 		button = function()
 			return button():build({ smooth = 70, name = "Button", material = Enum.Material.Neon })
 		end,

@@ -9,6 +9,7 @@ local Hands = require(script.Parent.Hands)
 local Tester = {}
 -- what is written on the button, what the server is asked, with which value
 Tester.LIST = {
+	{ "Sound", { "Listen", "listen" } },
 	{
 		"Trip",
 		{ "1", "trip", 1 },
@@ -144,7 +145,11 @@ function Tester.open(send: (string, any?) -> ())
 		for k = 2, #row do
 			local b = row[k]
 			button(panel, b[1], 68 + (k - 2) * (w + 4), y, w, function()
-				send(b[2], b[3])
+				if b[2] == "listen" then
+					require(script.Parent.Sounds.Listen).show(gui, panel)
+				else
+					send(b[2], b[3])
+				end
 			end)
 		end
 	end

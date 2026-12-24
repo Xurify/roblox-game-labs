@@ -24,6 +24,8 @@ local CASES = {
 	{ "random x2, 1 to 5", { "random", "random" }, 1, 5, true },
 	{ "careful x2 + idle", { C, C, "idle" }, 1, 5, true },
 	{ "careful x2 + spoiler", { C, C, "spoiler" }, 1, 5, true },
+	{ "solo trip 3", { C }, 3, 1 },
+	{ "solo trip 5", { C }, 5, 1 },
 }
 for c, case in CASES do
 	if only and only ~= "" and not string.find(case[1], only, 1, true) then

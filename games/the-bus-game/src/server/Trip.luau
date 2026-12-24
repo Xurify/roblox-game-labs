@@ -31,6 +31,7 @@ local run: any
 local body: Body.Body
 local members: { Member } = {}
 local byUser: { [number]: Member } = {}
+local pending: { [Player]: { any } } = {}
 local bots: { [number]: { model: Model, bot: any } } = {}
 local tellOne: (Player, string, any) -> ()
 local driveAll: (any) -> ()
@@ -55,11 +56,37 @@ local function put(p: Player, at: CFrame)
 		if h then
 			h.Sit = false
 		end
+		-- still tied to the seat it would take the seat along, and the next driver sits in the aisle
+		local tie = body.seat:FindFirstChild("SeatWeld")
+		if tie and tie:IsA("Weld") and tie.Part1 == r then
+			tie:Destroy()
+		end
 		r.AssemblyLinearVelocity = Vector3.zero
 		c:PivotTo(at * CFrame.new(0, legs(p) + 0.1, 0))
 	end
 end
 local spawnAt = 0
+local function pace(user: number, speed: number, jumps: boolean)
+	local m = byUser[user]
+	local c = m and m.player.Character
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.WalkSpeed = speed
+		h.JumpHeight = if jumps then 3 else 0
+	end
+end
+
+-- walks again as fast as it should
+local function back(user: number)
+	local m = run.trip.members[user]
+	if m then
+		pace(
+			user,
+			if m.curled then Tune.ROLL elseif m.item == "kid" then Tune.CARRY_WALK else BusPlan.WALK,
+			not m.curled and m.item ~= "kid"
+		)
+	end
+end
 local function character(m: Member, at: CFrame)
 	if m.shown then
 		put(m.player, at)
@@ -77,15 +104,21 @@ local function character(m: Member, at: CFrame)
 		end
 		local c = m.player.Character
 		local h = c and c:WaitForChild("Humanoid", 10)
+		if byUser[m.player.UserId] ~= m or m.player.Character ~= c then
+			return
+		end
 		if h and h:IsA("Humanoid") then
-			h.WalkSpeed = BusPlan.WALK
-			h.JumpHeight = 3
+			back(m.player.UserId)
 			h.BreakJointsOnDeath = false
 			h.Died:Once(function()
 				-- nobody is ever out of the game
+				if byUser[m.player.UserId] ~= m or m.player.Character ~= c then
+					return
+				end
+				run.trip:reset(m.player.UserId)
 				m.shown = false
 				task.wait(0.5)
-				if m.player.Parent then
+				if byUser[m.player.UserId] == m then
 					character(m, CFrame.new(0, 0, -8))
 				end
 			end)
@@ -154,6 +187,7 @@ end
 
 local function wheel(user: number?)
 	local seat = body.seat
+	seat.CFrame = BusPlan.DRIVER * CFrame.new(0, -0.5, 0)
 	local old = seat.Occupant
 	if old then
 		local p = Players:GetPlayerFromCharacter(old.Parent :: Model)
@@ -174,28 +208,6 @@ local function wheel(user: number?)
 	local h = c and c:FindFirstChildOfClass("Humanoid")
 	if h then
 		seat:Sit(h)
-	end
-end
-
-local function pace(user: number, speed: number, jumps: boolean)
-	local m = byUser[user]
-	local c = m and m.player.Character
-	local h = c and c:FindFirstChildOfClass("Humanoid")
-	if h then
-		h.WalkSpeed = speed
-		h.JumpHeight = if jumps then 3 else 0
-	end
-end
-
--- walks again as fast as it should
-local function back(user: number)
-	local m = run.trip.members[user]
-	if m then
-		pace(
-			user,
-			if m.curled then Tune.ROLL elseif m.item == "kid" then Tune.CARRY_WALK else BusPlan.WALK,
-			not m.curled and m.item ~= "kid"
-		)
 	end
 end
 
@@ -280,6 +292,13 @@ local function where()
 		local r = root(m.player)
 		if r then
 			run:place(m.player.UserId, r.Position - Vector3.new(0, legs(m.player), 0))
+			-- Jumping out of the physical seat must also release the server's wheel.
+			if run.trip.driver == m.player.UserId and run.now - run.trip.driverAt > 0.5 then
+				local h = r.Parent and r.Parent:FindFirstChildOfClass("Humanoid")
+				if not h or h.SeatPart ~= body.seat then
+					run.trip:wheel(nil)
+				end
+			end
 			if r.Position.Y < -40 then
 				put(m.player, aisle())
 			end
@@ -367,8 +386,15 @@ function Trip.join(player: Player)
 	if me and not me.late then
 		character(m, aisle())
 	end
+	-- A slow profile read may have yielded past this client's one ready message.
+	local hello = pending[player]
+	if hello then
+		pending[player] = nil
+		Trip.act(player, "ready", hello[1], hello[2])
+	end
 end
 function Trip.leave(player: Player)
+	pending[player] = nil
 	local m = byUser[player.UserId]
 	if not m then
 		return
@@ -382,6 +408,9 @@ end
 
 function Trip.act(player: Player, topic: any, a: any, b: any)
 	local m = byUser[player.UserId]
+	if not m and topic == "ready" and player.Parent then
+		pending[player] = { a, b }
+	end
 	if not m or type(topic) ~= "string" then
 		return
 	end
@@ -394,6 +423,9 @@ function Trip.act(player: Player, topic: any, a: any, b: any)
 		return
 	end
 	if topic == "point" and typeof(a) ~= "Vector3" then
+		return
+	end
+	if not m.shown and (topic == "wheel" or topic == "hold" or topic == "use") then
 		return
 	end
 	run:act(player.UserId, topic, a, b)
@@ -440,6 +472,7 @@ function Trip.testing(player: Player, what: any, value: any)
 		m.data = data
 		run:join(player.UserId, data)
 		run:hello(player.UserId)
+		back(player.UserId)
 	elseif what == "forget" then
 		Save.forget(player.UserId)
 		m.data = Profile.new()

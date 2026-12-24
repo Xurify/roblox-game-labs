@@ -13,6 +13,7 @@ Two rooms (the cabin and the big hall) get a little of every channel and give ba
   Desk.set(channel, level, cutoff)  how loud, and how many Hz get through the wall
   Desk.room(channel, cabin, hall)   how much of it echoes, 0 to 1
   Desk.wire(a, b), Desk.zone(position), Desk.meter(channel)  loudness right now, for tests ]]
+local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
 local SoundService = game:GetService("SoundService")
 
 local Desk = {}
@@ -50,11 +51,13 @@ end
 
 -- ---------------------------------------------------------------- the way out
 local mix = make("AudioFader", "Mix") :: AudioFader
-mix.Volume = 2.2 -- measured: without it a drive is 10 dB quieter than other games. The limiter catches the two or three loudest things
+mix.Volume = 2.2
 local limit = make("AudioLimiter", "Limit") :: AudioLimiter
 limit.MaxLevel = -2
 local speaker = make("AudioDeviceOutput", "Speaker") :: AudioDeviceOutput
-Desk.wire(mix, limit)
+local gameFeed = make("AudioFader", "Game") :: AudioFader
+Desk.wire(mix, gameFeed)
+Desk.wire(gameFeed, limit)
 Desk.wire(limit, speaker)
 
 local function room(name: string, decay: number, late: number, bright: number): AudioFader
@@ -150,13 +153,47 @@ function Desk.room(name: Channel, cabin: number, hall: number)
 	end
 end
 
+local monitor: AudioFader? = nil
+local monitorLevel = 1
+local release: Tween? = nil
+function Desk.fadeSolo()
+	if monitor then
+		local tween = game:GetService("TweenService")
+			:Create(monitor, TweenInfo.new(0.045, Enum.EasingStyle.Linear), { Volume = 0 })
+		release = tween
+		tween:Play()
+	end
+end
+function Desk.isSolo(): boolean
+	return gameFeed.Volume == 0
+end
+function Desk.solo(on: boolean, level: number?): AudioFader
+	if release then
+		release:Cancel()
+		release = nil
+	end
+	if not monitor then
+		local f = make("AudioFader", "Audition") :: AudioFader
+		Desk.wire(f, limit)
+		monitor = f
+	end
+	monitorLevel = level or 1
+	local fader = monitor :: AudioFader
+	fader.Volume = mix.Volume * 0.75 * monitorLevel
+	gameFeed.Volume = if on then 0 else 1
+	return fader
+end
+
 function Desk.level(volume: number)
 	mix.Volume = volume
+	if monitor then
+		monitor.Volume = volume * 0.75 * monitorLevel
+	end
 end
 
 -- which place a spot belongs to. The bus always stands at the origin
 function Desk.zone(p: Vector3): Channel
-	if math.abs(p.X) < 6.9 and math.abs(p.Z) < 24.6 then
+	if math.abs(p.X) < BusPlan.WIDTH / 2 and math.abs(p.Z) < BusPlan.LENGTH / 2 then
 		if p.Y > 11 then
 			return if p.Y < 24 then "roof" else "out"
 		elseif p.Y > -0.6 then

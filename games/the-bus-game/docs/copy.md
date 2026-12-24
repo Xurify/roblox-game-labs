@@ -237,6 +237,10 @@ Word rules used throughout:
 | set_sound | slider | sound volume | Sound |
 | set_music | slider | music volume | Music |
 | set_voices | slider | kid voice sounds | Kid voices |
+| set_engine | slider | engine and road volume | Engine |
+| set_weather | slider | rain, wind and storm volume | Weather |
+| set_hands | slider | sounds of things you touch | Hands |
+| set_signs | slider | sounds of signs and paper | Signs |
 | set_bubbles | toggle | ON state | Show speech bubbles |
 | set_radio_cap | toggle | ON state | Show radio captions |
 | set_look | slider | camera turn speed | Look speed |
@@ -286,7 +290,7 @@ Word rules used throughout:
 | job_push_rack | plate | hanging blankets blocking mirror | Push blankets out of mirror |
 | job_carry | plate | kid asleep at their stop | Carry sleeping kid to door |
 | job_frozen | plate | kid stiff with cold in storm | Carry frozen kid to heater |
-| job_mud | plate | bus stuck in mud | Push the bus from behind |
+| job_mud | plate | bus stuck in mud | Lay planks over the mud |
 | job_tyre | plate | flat tire on bus | Lift bus and swap wheel |
 | job_geese | plate | geese blocking the road | Toss bread off the road |
 | job_hole | plate | hole in the bridge | Lay planks over the hole |

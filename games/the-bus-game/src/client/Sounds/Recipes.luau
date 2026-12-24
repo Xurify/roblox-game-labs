@@ -16,7 +16,16 @@ local AHEAD = Vector3.new(0, 5, -44)
 
 local Recipes: { [string]: Recipe } = {
 	-- ------------------------------------------------------------ the bus
-	engine_start = { on = "cabin", once = "start", gap = 2, layers = { { s = "catch", vol = 0.42 } } },
+	engine_start = {
+		on = "cabin",
+		once = "start",
+		gap = 2,
+		layers = {
+			{ s = "turnkey", vol = 0.16, pitch = 0.91 },
+			{ s = "ignition", vol = 0.39, at = 0.14, pitch = 0.88, fall = 0.45 },
+			{ s = "catch", vol = 0.17, at = 0.27, pitch = 0.94, low = 1600, fall = 0.55 },
+		},
+	},
 	engine_cough = {
 		on = "cabin",
 		once = "start",
@@ -40,7 +49,10 @@ local Recipes: { [string]: Recipe } = {
 		on = "cabin",
 		gap = 0.5,
 		jitter = 0.05,
-		layers = { { s = "lever", vol = 0.13, pitch = 0.75, low = 2600 } },
+		layers = {
+			{ s = "gearshift", vol = 0.18, pitch = 0.9, low = 4600 },
+			{ s = "lever", vol = 0.10, pitch = 0.71, low = 1700, at = 0.095 },
+		},
 	},
 	brake = {
 		on = "cabin",
@@ -66,7 +78,7 @@ local Recipes: { [string]: Recipe } = {
 		once = "brake",
 		gap = 5,
 		layers = {
-			{ s = "brakesqueak", vol = 0.1, pitch = 0.86, low = 4200 },
+			{ s = "brakesqueak", vol = 0.14, pitch = 0.90, low = 4800 },
 			{ s = "bench", vol = 0.12, at = 0.5, pitch = 0.9 },
 			{ s = "brakesqueak", vol = 0.15, at = 1.35, pitch = 0.94, low = 5000 },
 			{ s = "windowshake", vol = 0.16, at = 1.7 },
@@ -95,8 +107,8 @@ local Recipes: { [string]: Recipe } = {
 		duck = 0.92,
 		duckFor = 1.1,
 		layers = {
-			{ s = "relay", vol = 0.05, at = 0.35, pitch = 1.7 },
-			{ s = "relay", vol = 0.04, at = 0.72, pitch = 1.9 },
+			{ s = "relay", vol = 0.10, pitch = 1.58 },
+			{ s = "relay", vol = 0.075, at = 0.37, pitch = 1.72 },
 		},
 	},
 	dooropen = {
@@ -153,6 +165,17 @@ local Recipes: { [string]: Recipe } = {
 		duck = 0.4,
 		duckFor = 0.9,
 		layers = { { s = "bench", vol = 0.42 }, { s = "creak", vol = 0.22, at = 0.2, cut = 0.5, fall = 0.15 } },
+	},
+	suspension = {
+		group = "amb",
+		gap = 0.65,
+		reach = 88,
+		jitter = 0.08,
+		layers = {
+			{ s = "tyredrop", vol = 0.115, pitch = 0.72, low = 780 },
+			{ s = "spring", vol = 0.2, pitch = 0.84, low = 4400 },
+			{ s = "windowshake", vol = 0.065, at = 0.07, cut = 0.42 },
+		},
 	},
 	body_creak = {
 		group = "amb",
@@ -329,7 +352,8 @@ local Recipes: { [string]: Recipe } = {
 	badge_in = {
 		group = "ui",
 		jitter = 0.06,
-		gap = 0.08,
+		gap = 0.55,
+		tire = 0.42,
 		layers = { { s = "chain", vol = 0.04, low = 6500 }, { s = "enamel", vol = 0.13, at = 0.05, pitch = 1.35 } },
 	},
 	badge_out = {
@@ -385,9 +409,9 @@ local Recipes: { [string]: Recipe } = {
 		gap = 0.2,
 		layers = { { s = "thud", vol = 0.55 }, { s = "clack", vol = 0.16, at = 0.01, pitch = 0.8 } },
 	},
-	counter_turn = { group = "ui", jitter = 0.05, gap = 0.03, layers = { { s = "knob", vol = 0.16, pitch = 1.3 } } },
+	counter_turn = { group = "ui", jitter = 0.05, gap = 0.096, layers = { { s = "knob", vol = 0.16, pitch = 1.3 } } },
 	counter_stop = { group = "ui", layers = { { s = "register", vol = 0.26, fall = 0.7 } } },
-	roll_wind = { group = "ui", gap = 0.3, layers = { { s = "shade", vol = 0.26, fall = 0.15 } } },
+	roll_wind = { group = "ui", gap = 0.3, layers = { { s = "cloth", vol = 0.26, fall = 0.15 } } },
 	-- one line of the roll goes by; roll_wind is the whole way
 	roll_turn = {
 		group = "ui",
@@ -417,7 +441,7 @@ local Recipes: { [string]: Recipe } = {
 		layers = { { s = "paper", vol = 0.18 }, { s = "thud", vol = 0.1, at = 0.14, pitch = 1.3 } },
 	},
 	-- a finger goes over it: a fingernail on brass
-	badge_touch = { group = "ui", jitter = 0.08, gap = 0.04, layers = { { s = "knob", vol = 0.055, pitch = 1.6 } } },
+	badge_touch = { group = "ui", jitter = 0.08, gap = 0.04, layers = { { s = "knob", vol = 0.085, pitch = 1.36 } } },
 	-- one stitch; patch_sew is the whole seam
 	stitch = {
 		group = "ui",
@@ -480,6 +504,7 @@ local Recipes: { [string]: Recipe } = {
 	},
 	card_up = {
 		group = "ui",
+		gap = 0.13,
 		jitter = 0.04,
 		layers = {
 			{ s = "chain", vol = 0.05, low = 5500 },
@@ -564,8 +589,44 @@ local Recipes: { [string]: Recipe } = {
 			{ s = "bang", vol = 0.5, at = 3.3, pitch = 0.85 },
 		},
 	},
-	drip = { group = "amb", jitter = 0.1, reach = 80, layers = { { s = "drip", vol = 0.09, high = 500 } } },
-	hall_bang = { group = "amb", jitter = 0.12, reach = 200, layers = { { s = "bang", vol = 0.16, fall = 0.3 } } },
+	storm_bridge = {
+		on = "out",
+		group = "amb",
+		gap = 3,
+		layers = {
+			{ s = "creak", vol = 0.16, pitch = 0.84, low = 1450 },
+			{ s = "drip", vol = 0.18, at = 0.72, pitch = 0.72 },
+		},
+	},
+	storm_drip = {
+		group = "amb",
+		reach = 160,
+		gap = 0.24,
+		jitter = 0.13,
+		layers = { { s = "spatter", vol = 0.22, pitch = 0.88 }, { s = "drip", vol = 0.11, at = 0.16, pitch = 0.7 } },
+	},
+	low_drip = {
+		group = "amb",
+		reach = 130,
+		gap = 0.23,
+		jitter = 0.08,
+		layers = { { s = "drip", vol = 0.21, low = 4300 }, { s = "spatter", vol = 0.085, at = 0.12, low = 1600 } },
+	},
+	drip = {
+		group = "amb",
+		jitter = 0.1,
+		reach = 80,
+		layers = {
+			{ s = "drip", vol = 0.15, high = 260 },
+			{ s = "spatter", vol = 0.085, at = 0.054, pitch = 0.91, low = 3800 },
+		},
+	},
+	hall_bang = {
+		group = "amb",
+		jitter = 0.12,
+		reach = 200,
+		layers = { { s = "shutter", vol = 0.14, low = 2400 }, { s = "bang", vol = 0.11, at = 0.06, fall = 0.3 } },
+	},
 	paper_rise = {
 		group = "amb",
 		jitter = 0.1,
@@ -576,7 +637,7 @@ local Recipes: { [string]: Recipe } = {
 		group = "big",
 		gap = 4,
 		reach = 260,
-		layers = { { s = "whale", vol = 0.34, pitch = 0.52, low = 1500, rise = 0.6, fall = 2 } },
+		layers = { { s = "growl", vol = 0.34, pitch = 0.52, low = 1500, rise = 0.6, fall = 2 } },
 	},
 	whale_tail = {
 		group = "big",
@@ -627,6 +688,7 @@ Recipes.fork.place = Vector3.new(0, 7, -50)
 
 -- names that mean the same: everybody may use the word that fits
 local SAME: { [string]: string } = {
+
 	door_fold = "dooropen",
 	door_fold_shut = "doorshut",
 	engine_run = "engine_start",

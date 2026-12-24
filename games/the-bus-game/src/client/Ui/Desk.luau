@@ -148,7 +148,11 @@ function Desk.open(parent: Instance, o: Plan): Desk
 		local x = k:step(dt)
 		size.Scale = f * (1 + hit:step(dt) * 0.02)
 		local sway = if Move.calm() then 0 else math.sin(clock * 0.9) * 0.25
-		frame.Position = UDim2.new((o.x or 0.5) + from.X * x, d.shift.X * f, (o.y or 0.5) + from.Y * x, d.shift.Y * f)
+		local center = o.x or 0.5
+		if o.name == "Report" then
+			center = math.max(center, math.min(0.5, (o.w * 0.5 + 18) * f / math.max(1, Set.view().X)))
+		end
+		frame.Position = UDim2.new(center + from.X * x, d.shift.X * f, (o.y or 0.5) + from.Y * x, d.shift.Y * f)
 		frame.Rotation = if o.level then 0 else turn:step(dt) + sway
 		if o.step then
 			o.step(dt)

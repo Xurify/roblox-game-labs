@@ -47,6 +47,7 @@ Tune.SAD_COURAGE = 20 -- ... cost everybody inside this much
 Tune.CAUGHT_COURAGE = 2.4 -- a second inside the storm
 Tune.FEAR = 3 -- a second beside a danger that is here and not answered yet
 Tune.STRIKE = 14 -- lightning in the storm wave: everybody inside jumps, and a lamp goes out ...
+Tune.STRIKE_FIRST = 8 -- the same on trips 1 and 2: whoever drives alone must not lose all five buttons in the first storm
 Tune.STRIKE_EVERY = 17 -- ... every so many seconds
 Tune.MUG = 30 -- drinking one yourself ...
 Tune.DRINK = 2 -- ... takes so many seconds

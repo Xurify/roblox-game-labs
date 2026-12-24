@@ -8,13 +8,15 @@
   inside:curtain(n, k)    0 aside, 1 drawn
   inside:mug(n, k)        0 no mug under tap n, above 0 one stands there, 1 full
   inside:lever(k)         0 wheels, 0.5 boat, 1 dive
-  inside:fire(k)          the cocoa machine burns
+  inside:burn(k)          the cocoa machine burns
   inside:lid(k, n)        Lost and Found: how far open, how many live in it (they look out by themselves)
   inside:benches(open)    seat numbers that can be used (BusPlan.open). The others are folded up
-  inside:blankets(n)      how many lie in the rack, 9 at most
+  inside:blankets(n)      how many lie in the pigeonholes behind the driver, 9 at most
+  inside:rack(hang, damp, { five, fan, up }, aside)   the drying rack, see Rack
   inside:part(id, on)     "curtains" "lamps" "cocoa2" "stairs": what was bought
   inside:tool(name, on)   "broom" "mop": hangs there or not
   inside:radio(on)        its dial glows
+  inside:mess(id, at)     something is spilt there, inside:clean(id) wipes it away, without id everything
   inside:drive(speed, steer, pull)   every frame: dials, wheel, everything that hangs
   inside:hop(k)           a bump: everything that hangs jumps
   inside:step(dt)
@@ -30,12 +32,15 @@ local Fittings = require(script.Fittings)
 local Galley = require(script.Galley)
 local Cab = require(script.Cab)
 local Clutter = require(script.Clutter)
+local Rack = require(script.Rack)
+local Mess = require(script.Mess)
 
 local Inside = {}
 Inside.__index = Inside
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local C = Art.colour
 
+Inside.last = nil :: any -- the newest one, for the mirror
 export type Inside = any -- the old Bus/init and the glue read it freely; in here it is `Self`
 type Self = typeof(setmetatable(
 	{} :: {
@@ -46,7 +51,9 @@ type Self = typeof(setmetatable(
 		cloth: (boolean) -> (),
 		hangs: { Fittings.Hang },
 		machine: Galley.Machine,
-		rack: Galley.Rack,
+		pile: Galley.Rack,
+		washing: Rack.Rack,
+		spilt: Mess.Mess,
 		box: Galley.Box,
 		boxAt: CFrame,
 		cabin: Cab.Cab,
@@ -74,7 +81,7 @@ type Self = typeof(setmetatable(
 		needles: { { part: BasePart, home: CFrame } },
 		map: BasePart,
 		lantern: Model,
-		fire_: PointLight,
+		fire: PointLight, -- a blank as well
 	},
 	Inside
 ))
@@ -85,6 +92,7 @@ function Inside.new(parent: Instance): Self
 	local model = Instance.new("Model")
 	model.Name = "Inside"
 	model.Parent = parent
+	Inside.last = nil
 	local got: { [string]: any } = {}
 	local jobs: { () -> () } = {
 		function()
@@ -115,7 +123,10 @@ function Inside.new(parent: Instance): Self
 			got.machine = Galley.machine(model)
 		end,
 		function()
-			got.rack = Galley.rack(model)
+			got.pile = Galley.rack(model)
+		end,
+		function()
+			got.washing = Rack.build(model)
 		end,
 		function()
 			got.box = Galley.box(model)
@@ -152,7 +163,7 @@ function Inside.new(parent: Instance): Self
 		l.Parent = bulb
 		lights[row] = l
 	end
-	local cab = Carve.part(model, Vector3.one * 0.2, cf(-2.5, 10, -18.4), Color3.new(1, 1, 1))
+	local cab = Carve.part(model, Vector3.one * 0.2, cf(-2.5, 8.6, -18.2), Color3.new(1, 1, 1))
 	cab.Transparency = 1
 	cab.Name = "CabLight"
 	local cabLight = Instance.new("PointLight")
@@ -178,6 +189,7 @@ function Inside.new(parent: Instance): Self
 		end
 	end
 	local blank = Carve.part(nil, v3(0.1, 0.1, 0.1), cf(0, -50, 0), C.cream)
+	blank:SetAttribute("Offset", Vector3.zero)
 	local self: Self = setmetatable({
 		model = model,
 		bench = got.bench,
@@ -186,14 +198,17 @@ function Inside.new(parent: Instance): Self
 		cloth = got.cloth,
 		hangs = hangs,
 		machine = got.machine,
-		rack = got.rack,
+		pile = got.pile,
+		washing = got.washing,
 		box = got.box,
 		boxAt = got.box.at,
+		spilt = Mess.new(model),
 		cabin = got.cabin,
 		kept = got.kept,
 		lights = lights,
 		cab = cabLight,
-		wheel = got.cabin.wheel,
+		-- Bus/init turns these three by itself and without their offsets, so it gets blanks: the real ones are in `cabin`
+		wheel = if got.cabin.wheel then { part = blank :: BasePart, home = got.cabin.wheel.home } else nil,
 		time = 0,
 		speed = 0,
 		steer = 0,
@@ -208,17 +223,18 @@ function Inside.new(parent: Instance): Self
 		lamps = lamps,
 		seats = seats,
 		straps = {},
-		leverPart = got.cabin.lever,
+		leverPart = nil,
 		bell = nil,
 		needles = {},
 		map = blank,
 		lantern = Instance.new("Model"),
-		fire_ = got.machine.fire,
+		fire = Instance.new("PointLight"),
 	}, Inside)
 	self:benches(BusPlan.open({}))
 	Benches.step(self.bench, 1, true)
 	Fittings.stepCurtains(self.drapes, 1)
 	self:step(0)
+	Inside.last = self
 	return self
 end
 
@@ -244,8 +260,12 @@ end
 function Inside.lever(self: Self, k: number)
 	self.cabin.leverWant = k
 end
-function Inside.fire(self: Self, k: number)
-	Galley.burn(self.machine, k)
+local burning = -1
+function Inside.burn(self: Self, k: number)
+	if k ~= burning then
+		burning = k
+		Galley.burn(self.machine, k)
+	end
 end
 function Inside.lid(self: Self, k: number, n: number?)
 	self.box.want = k
@@ -261,7 +281,16 @@ function Inside.benches(self: Self, open: { number })
 	end
 end
 function Inside.blankets(self: Self, n: number)
-	Galley.blankets(self.rack, n)
+	Galley.blankets(self.pile, n)
+end
+function Inside.rack(self: Self, hang: { number }, damp: { number }, level: any?, aside: boolean?)
+	Rack.set(self.washing, hang, damp, level or {}, aside)
+end
+function Inside.mess(self: Self, id: number, at: Vector3)
+	self.spilt:add(id, at)
+end
+function Inside.clean(self: Self, id: number?)
+	self.spilt:wipe(id)
 end
 function Inside.part(self: Self, id: string, on: boolean)
 	if id == "curtains" then
@@ -398,11 +427,14 @@ function Inside.step(self: Self, dt: number)
 		table.insert(parts, n.part)
 		table.insert(frames, n.home * ang(0, 0, 2.0 - k * 4 + shiver * 8) * cf(0, if i == 2 then 0.16 else 0.12, 0))
 	end
+	-- washing swings to and fro when the bus brakes, and to the sides in a bend
+	Rack.step(self.washing, dt, t, self.swing * 0.9, self.steer * go * 0.1 + self.swing * 0.12, self.bob, parts, frames)
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	Benches.step(self.bench, dt)
 	Fittings.stepCurtains(self.drapes, dt)
 	Galley.stepMachine(self.machine, t)
 	Galley.stepBox(self.box, t, dt)
+	self.spilt:step(dt)
 end
 
 function Inside.destroy(self: Self)
