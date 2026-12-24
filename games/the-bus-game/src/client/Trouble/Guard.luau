@@ -6,7 +6,8 @@ local Mesh = require(script.Parent.Parent.Kit.Mesh)
 
 local v3, v2, cf, ang, c = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local WOOD, CREAM, RUST, IRON = c(150, 104, 70), c(236, 222, 198), c(206, 92, 58), c(70, 66, 78)
-local PLACES = { cf(-12.6, -1.5, -28) * ang(0, 0.32, 0), cf(12.8, -1.5, -30) * ang(0, -0.38, 0) }
+-- on the kerb: the bus is steered up to 3.5 studs to each side when it drives through
+local PLACES = { cf(-16.4, -1.5, -33) * ang(0, 0.42, 0), cf(16.6, -1.5, -35) * ang(0, -0.46, 0) }
 local LAMP = v3(1.5, 4.86, 0)
 
 local Guard = {}

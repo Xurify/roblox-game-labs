@@ -13,7 +13,7 @@ Real trips by the test player on 2026-12-24: trip 1 (tree, storm wave with bridg
 
 ## Trouble
 
-- **Tree.** Somebody lives in it: a lit round window, a smoking chimney, and an owl in a nightcap that moves over each time the saw has come a quarter further. The saw sinks in with the work, the halves roll apart.
+- **Tree.** Somebody lives in it: a lit round window, a smoking chimney, and an owl in a nightcap that moves over each time the saw has come a quarter further. The saw sinks in with the work, the halves roll apart. How far they roll is counted from their own branches, so the whole bus fits between them also with the wheel turned all the way: in a real trip a branch had come in through the side of the bus.
 - **Mud.** Twelve planks, one for each twelfth of the work, so progress is a road and not a bar. A frog always sits on the newest one. The mud has kept a boot with a daisy in it and a wheel.
 
 ## Dangers

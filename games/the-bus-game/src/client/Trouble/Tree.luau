@@ -445,7 +445,6 @@ function Tree.load()
 	end
 	apart.right = room(tips, 3.4, 12, 15, 1)
 	apart.left = room({ CUT + DIR * -15 }, 5, -15, -14, -1)
-	print("ROOM", apart.right.turn, apart.right.far, apart.left.turn, apart.left.far)
 	kit.litter = litter():build({ smooth = 10, name = "Litter" }) :: any
 	kit.owl = owl():build({ smooth = 70, name = "Owl" }) :: any
 	kit.saw = saw():build({ smooth = 24, name = "Saw" }) :: any
