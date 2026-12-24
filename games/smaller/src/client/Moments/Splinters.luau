@@ -38,11 +38,11 @@ function Splinters.new(root: Instance)
 	end
 	for i = 0, 11 do
 		local x = 451.4 + i * 1.62
-		board(v3(1.5, 0.4, 7), cf(x, 3.24 + r:NextNumber(0, 0.12), 150) * ang(r:NextNumber(-0.02, 0.02), 0, 0))
+		board(v3(1.5, 0.4, 7), cf(x, 3.92 + r:NextNumber(0, 0.12), 150) * ang(r:NextNumber(-0.02, 0.02), 0, 0))
 	end
 	for _, side in { 1, -1 } do
 		for i = 0, 1 do
-			board(v3(6.4, 1.62, 0.5), cf(453, 0.8 + i * 1.7, 150 + side * 3.3) * ang(0, r:NextNumber(-0.02, 0.02), 0))
+			board(v3(6.4, 1.85, 0.5), cf(453, 0.9 + i * 1.93, 150 + side * 3.3) * ang(0, r:NextNumber(-0.02, 0.02), 0))
 		end
 	end
 	-- the way through is in the middle, 1.6 high. Nothing comes nearer to it than one stud
@@ -70,9 +70,9 @@ function Splinters.new(root: Instance)
 		for _ = 1, 5 do
 			n += 1
 			sliver(
-				v3(x + r:NextNumber(-1, 1), 3.05, 150 + (if n % 2 == 0 then 1 else -1) * r:NextNumber(0.75, 2.6)),
+				v3(x + r:NextNumber(-1, 1), 3.74, 150 + (if n % 2 == 0 then 1 else -1) * r:NextNumber(0.75, 2.6)),
 				v3(r:NextNumber(0.1, 0.8), -1, r:NextNumber(-0.3, 0.3)).Unit,
-				r:NextNumber(0.3, 0.95),
+				r:NextNumber(0.4, 1.25),
 				r:NextNumber(0.08, 0.17),
 				n
 			)

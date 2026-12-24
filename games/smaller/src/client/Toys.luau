@@ -48,6 +48,11 @@ local function rig(parent: Instance, name: string)
 		go = function()
 			workspace:BulkMoveTo(parts, out, Enum.BulkMoveMode.FireCFrameChanged)
 		end,
+		fade = function(x: number)
+			for _, p in parts do
+				p.LocalTransparencyModifier = x
+			end
+		end,
 	}
 end
 
@@ -361,7 +366,7 @@ local function skull(p: Pen)
 	local ring = {}
 	for i = 0, 26 do
 		local a = i / 26 * 2 * pi
-		ring[i + 1] = cf(0, -1.7, 1.2) * ang(0.7, 0, 0) * v3(cos(a) * 2.35, 0, sin(a) * 2.2)
+		ring[i + 1] = cf(0, -1.7, 1.2) * ang(-0.62, 0, 0) * v3(cos(a) * 2.35, 0, sin(a) * 2.2)
 	end
 	p("velvet"):tube(ring, 0.42, 8, rgb(52, 112, 176))
 end
@@ -386,8 +391,8 @@ local function limb(long: number, r0: number, r1: number): (Pen) -> ()
 		p("fur"):tube({ v3(0, 0.2, 0), v3(0, -long * 0.5, 0), v3(0, -long, 0) }, function(t: number)
 			return r0 + (r1 - r0) * t ^ 0.8
 		end, 14, GINGER)
-		p("fur"):blob(v3(2, 2, 2) * r0, 2, nil, GINGER)
-		p("fur"):blob(v3(2, 2, 2) * r1, 2, cf(0, -long, 0), GINGER)
+		p("fur"):blob(v3(2, 2, 2) * r0 * 0.96, 3, nil, GINGER)
+		p("fur"):blob(v3(2, 2, 2) * r1 * 0.95, 3, cf(0, -long, 0), GINGER)
 	end
 end
 
@@ -465,7 +470,7 @@ function Toys.cat(parent: Instance)
 		end)
 		local l = r.piece("lid", function(p: Pen)
 			p("fur"):lathe(
-				{ v2(0.95, 0), v2(0.93, 0.3), v2(0.74, 0.62), v2(0.4, 0.86), v2(0.0005, 0.94) },
+				{ v2(0.91, 0), v2(0.88, 0.3), v2(0.7, 0.6), v2(0.38, 0.82), v2(0.0005, 0.9) },
 				18,
 				nil,
 				GINGER
@@ -504,6 +509,7 @@ function Toys.cat(parent: Instance)
 	local phase, time, run, blink, open, up, hunt = 0, 0, 0, 3, 0, 0, 0
 	local feet = { v3(), v3(), v3(), v3() }
 	local fresh = true
+	local faded = 0
 
 	-- upper and lower leg between a joint and a foot. bend: which way the knee goes
 	local function leg(i: number, root: CFrame, joint: Vector3, foot: Vector3, bend: number)
@@ -588,7 +594,7 @@ function Toys.cat(parent: Instance)
 		r.set(neck, root * CFrame.lookAt(mid, nape + v3(0, 0.6, -0.4)))
 		r.set(
 			bell,
-			at * cf(0, -2.9, -0.7) * ang(-now.nod + sin(time * 7) * 0.12 * walks, 0, sin(phase * 2) * 0.3 * walks)
+			at * cf(0, -2.9, -0.75) * ang(-now.nod + sin(time * 7) * 0.12 * walks, 0, sin(phase * 2) * 0.3 * walks)
 		)
 
 		-- ears lie flat when it hunts, and twitch when it listens
@@ -620,7 +626,7 @@ function Toys.cat(parent: Instance)
 			r.set(slits[i], e)
 			r.set(wides[i], e)
 			r.set(shines[i], e)
-			r.set(lids[i], e * cf(0, 0, 0.08) * ang(0, 0, s * (0.1 - hunt * 0.42)) * ang(-1.5 + open * 2.2, 0, 0))
+			r.set(lids[i], e * cf(0, 0, 0.08) * ang(0, 0, s * (hunt * 0.44 - 0.06)) * ang(-1.5 + open * 2.2, 0, 0))
 			local shine = hunt > 0.5
 			local want2 = if shine then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			if iris[i] and iris[i].Material ~= want2 then
@@ -695,6 +701,23 @@ function Toys.cat(parent: Instance)
 		end
 		fresh = false
 		r.go()
+
+		-- when she stands right in front of the lens you look through her
+		local eye = workspace.CurrentCamera.CFrame
+		local near = 99
+		for _, q in { c, h, (c + h) / 2, hp } do
+			local d = root * q - eye.Position
+			local along = math.clamp(d:Dot(eye.LookVector), 0, 4.5)
+			near = math.min(near, (d - eye.LookVector * along).Magnitude)
+		end
+		local clear = math.clamp((4.4 - near) / 1.2, 0, 1) * 0.82
+		if math.abs(clear - faded) > 0.03 or (clear == 0 and faded ~= 0) then
+			faded += (clear - faded) * math.min(1, dt * 14)
+			if clear == 0 and faded < 0.02 then
+				faded = 0
+			end
+			r.fade(faded)
+		end
 	end
 	return { model = r.model, head = head, bell = head, step = step }
 end

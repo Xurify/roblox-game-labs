@@ -4,7 +4,7 @@ You are shrinking. Grab something while you are big and carry it to the tiny tow
 
 ## Play it
 1. `bash scripts/check.sh` builds `build/smaller.rbxl` and runs every check.
-2. Double-click `build/smaller.rbxl`, wait for Roblox Studio, press Play (F5).
+2. Double-click `build/smaller.rbxl`, wait for Roblox Studio, press Play (F5). The world is painted and sculpted when the game starts, so the first picture takes some time (25 to 35 s in the hidden test Studio on a busy PC).
 3. With friends: Test tab, Clients and Servers, 2 to 4 players. On a phone: Test tab, Device Emulator.
 
 | | Keys | Gamepad | Phone |

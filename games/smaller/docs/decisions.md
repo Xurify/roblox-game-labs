@@ -53,6 +53,13 @@ Every choice with its reason. **Measured** = we measured it, with the command or
 | The clock is heavy, slow and loud | "Heavy things need a good way" from the task. | Measured: 0 % without a way, 48 % on the wall and the high way, 70 % by train. The light things 86, 89 and 93 % |
 | No eating, no blood, no lost child: the cat only wants the thing | Fine from 9 years on. | Task |
 | Once a way is whole, the key at the chest offers the cup, not the drawers | The cup stands on the chest. In the lab our player stood in front of it for 28 s and was only offered the drawers. | Seen in the lab, then changed |
+| The town is a hill of four steps around a street of buttons, houses made of what falls behind a wall | From the door you see all of it at once, and every new thing has houses above it that light up. A flat street hid everything behind the first row. | Seen in the lab pictures |
+| Orange lamps against blue moonlight, in the town, the room and the hall | The first pictures were one single orange-brown. Two colours of light give depth. | Seen in the lab pictures |
+| Haze starts at 50 studs and stays dark when you are small, hardly any blur | The first haze was light violet and near: at 6 cm the picture looked washed out and the far wall was gone. | Seen, then changed |
+| The cat's feet stay where she puts them, her back bends, her eyes shine only when she hunts | The shining eyes tell from far away whether she means you. | Seen in the lab pictures |
+| The train has a lamp that throws shadows | At 6 cm the shadow of a chair leg runs across the whole floor. | Seen in the lab pictures |
+| The way through the wall has doors, windows, stamps and a ribbon on the floor | It was forty metres of brown boards at that size. Now you can see that somebody lives here. | Seen in the lab pictures |
+| You hear the cat's paws only when you are small | It is the warning that comes before you see her. | Not listened to yet |
 
 ## Last measurement (100 simulated evenings each, `lune run scripts/play 100 1`)
 | Player | Arrives with the thing | At the door after | Longest stretch with nothing to do |

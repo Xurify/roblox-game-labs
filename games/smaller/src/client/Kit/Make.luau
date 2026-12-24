@@ -81,11 +81,41 @@ local SKINS = {
 	"rug",
 	"prints",
 }
-function Make.load()
-	for i, name in SKINS do
-		Weave.load({ name })
-		Make.progress = 0.4 * i / #SKINS
+-- Painting goes on by itself; a shape that needs a surface waits for that one only.
+local MESHES = 760 -- about so many are built at the start
+local painted, built, painting = 0, 0, false
+Make.built = 0
+local function count()
+	Make.built = built
+	Make.progress = math.min(0.99, 0.4 * painted / #SKINS + 0.6 * built / MESHES)
+end
+-- the match of the title keeps burning while all this is made: never more than one frame's worth of work in one go
+-- (at least 12 ms; on a slow machine more than half of the frame, or it would load forever)
+Weave.slice = 0.03
+local since, picture, share = os.clock(), -1, 0.012
+Mesh.pace = function()
+	while true do
+		if time() ~= picture then -- the first one in this frame
+			share = math.clamp((time() - picture) * 0.6, 0.012, 0.05)
+			picture, since = time(), os.clock()
+			return
+		elseif os.clock() - since < share then
+			return
+		end
+		task.wait()
 	end
+end
+function Make.load()
+	painting = true
+	task.spawn(function()
+		for _, name in SKINS do
+			Weave.load({ name })
+			painted += 1
+			count()
+			task.wait()
+		end
+		painting = false
+	end)
 end
 
 -- a drawing becomes a model standing on its own origin
@@ -105,6 +135,9 @@ function Make.sculpt(name: string, fn: Draw): Model
 		local k: Stuff = Make.stuffs[string.match(stuff, "^%a+") :: string]
 		assert(k, "no such stuff: " .. stuff)
 		if #b.f > 0 then
+			while k.skin and painting and not Weave.get(k.skin) do
+				task.wait()
+			end
 			local part = b:build({
 				name = stuff,
 				smooth = k.smooth or 38,
@@ -113,6 +146,8 @@ function Make.sculpt(name: string, fn: Draw): Model
 				reflectance = k.shine,
 				skin = if k.skin then Weave.get(k.skin) else nil,
 			})
+			built += 1
+			count()
 			if part then
 				local skin = part:FindFirstChildOfClass("SurfaceAppearance")
 				if skin then
@@ -131,22 +166,6 @@ function Make.sculpt(name: string, fn: Draw): Model
 	return model
 end
 
--- the match of the title keeps burning while all this is made: never more than one frame's worth of work in one go
--- (at least 12 ms; on a slow machine more than half of the frame, or it would load forever)
-local since, picture, share = os.clock(), -1, 0.012
-local function breathe()
-	while true do
-		if time() ~= picture then -- the first one in this frame
-			share = math.clamp((time() - picture) * 0.6, 0.012, 0.05)
-			picture, since = time(), os.clock()
-			return
-		elseif os.clock() - since < share then
-			return
-		end
-		task.wait()
-	end
-end
-
 -- the finished model to copy from. Yields the first time.
 function Make.get(name: string, fn: Draw): Model
 	while waiting[name] do
@@ -154,7 +173,6 @@ function Make.get(name: string, fn: Draw): Model
 	end
 	if not made[name] then
 		waiting[name] = true
-		breathe()
 		local ok, m = pcall(Make.sculpt, name, fn)
 		waiting[name] = nil
 		if not ok then

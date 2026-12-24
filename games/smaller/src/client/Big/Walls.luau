@@ -87,13 +87,13 @@ end
 function Walls.window(w: number, h: number): (Pen) -> ()
 	return function(p: Pen)
 		local c = rgb(236, 226, 206)
-		p("glow"):box(v3(w, h, 0.2), 0, cf(0, h / 2, 0.9), rgb(22, 40, 78))
+		p("glow"):box(v3(w, h, 0.2), 0, cf(0, h / 2, 0.9), rgb(26, 34, 62))
 		-- hills and a moon outside
 		p("glow"):lathe(
 			{ v2(0, 0.1), v2(w * 0.09, 0) },
 			24,
 			cf(w * 0.22, h * 0.74, 0.74) * ang(-pi / 2, 0, 0),
-			rgb(214, 224, 255)
+			rgb(150, 164, 206)
 		)
 		for i = 0, 26 do
 			local x, y = (i * 0.618 % 1 - 0.5) * w * 0.94, (0.42 + (i * 0.371 % 1) * 0.54) * h
@@ -104,7 +104,7 @@ function Walls.window(w: number, h: number): (Pen) -> ()
 				v3(w * q[2] * 1.5, h * q[3] * 1.8, 0.06),
 				2,
 				cf(q[1] * w, 0, 0.72 - i * 0.03),
-				rgb(q[4], q[4] + 22, q[4] + 74)
+				rgb(q[4] + 4, q[4] + 16, q[4] + 44)
 			)
 		end
 		for i = -3, 3 do -- firs
@@ -116,7 +116,7 @@ function Walls.window(w: number, h: number): (Pen) -> ()
 					0.04,
 					0.01,
 					cf(x, h * 0.15, 0.6),
-					rgb(16, 30, 62)
+					rgb(16, 24, 44)
 				)
 			end
 		end
@@ -170,7 +170,7 @@ function Walls.curtain(w: number, h: number, s: number, c: Color3): (Pen) -> ()
 			)
 		end
 		p("brass"):tube(tie, 0.36, 8, rgb(255, 255, 255))
-		p("cloth"):tube({ v3(s * w * 0.3, -h * 0.63, -3.4), v3(s * w * 0.3, -h * 0.76, -3.2) }, function(t: number)
+		p("paint"):tube({ v3(s * w * 0.3, -h * 0.63, -3.4), v3(s * w * 0.3, -h * 0.76, -3.2) }, function(t: number)
 			return 0.3 + t * 0.6
 		end, 8, rgb(226, 162, 58))
 	end
@@ -322,7 +322,7 @@ function Walls.stocking(c: Color3, top: Color3): (Pen) -> ()
 			top
 		)
 		p("bigknit#top"):blob(v3(2.4, 2.4, 2.6), 2, cf(0, -9.2, 4), top)
-		p("cloth"):tube({ v3(0, -0.6, 1.6), v3(0, 0.4, 1), v3(0, 0.1, 0.4) }, 0.16, 5, top)
+		p("paint"):tube({ v3(0, -0.6, 1.6), v3(0, 0.4, 1), v3(0, 0.1, 0.4) }, 0.16, 5, top)
 	end
 end
 -- a garland of fir with bulbs, hung between two points
@@ -339,7 +339,7 @@ function Walls.garland(a: Vector3, b: Vector3, sag: number, n: number): (Pen) ->
 				end, 4, dim(rgb(52, 112, 74), 0.7 + (k * i % 5) * 0.12))
 			end
 			if i % 4 == 2 then
-				p("glow"):blob(v3(0.9, 1.3, 0.9), 1, cf(q + v3(0, -0.9, 0.9)), rgb(255, 206, 124))
+				p("glow"):blob(v3(0.9, 1.3, 0.9), 1, cf(q + v3(0, -0.9, 0.9)), rgb(236, 132, 66))
 			elseif i % 4 == 0 then
 				p("ink"):blob(v3(1.1, 1.1, 1.1), 1, cf(q + v3(0, -0.6, 1)), rgb(196, 40, 44))
 			end

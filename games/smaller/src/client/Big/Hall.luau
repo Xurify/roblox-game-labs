@@ -173,7 +173,7 @@ function H.shoe(c: Color3, high: number): (Pen) -> ()
 		for i = 0, 3 do
 			local x = 0.4 + i * 0.95
 			local y = 0.9 + high - (high - 2.4) * math.min(1, math.max(0, (x / 12.8 + 0.05)) / 0.3) ^ 0.8
-			p("cloth"):tube({ v3(x, y - 0.2, -1), v3(x + 0.5, y + 0.1, 0), v3(x, y - 0.2, 1) }, 0.18, 5, CREAM)
+			p("paint"):tube({ v3(x, y - 0.2, -1), v3(x + 0.5, y + 0.1, 0), v3(x, y - 0.2, 1) }, 0.18, 5, CREAM)
 		end
 		p("fur"):lathe(
 			{ v2(1.7, 0), v2(2.2, 0.1), v2(2.2, 0.8), v2(1.7, 0.9) },
@@ -316,7 +316,7 @@ function H.little(p: Pen)
 	p("brass"):blob(v3(0.4, 0.4, 0.6), 1, leaf * cf(-1.1, 1.3, 0), W)
 	-- a lamp, a mat of felt, a pot with a sprig, a stamp for a sign
 	p("brass"):tube(curve({ v3(-3.9, 2.4, -0.4), v3(-4, 3.4, -1), v3(-4, 3.3, -1.7) }, 4), 0.09, 6, W)
-	p("glow"):blob(v3(0.7, 0.9, 0.7), 2, cf(-4, 2.8, -1.7), rgb(255, 176, 84))
+	p("glow"):blob(v3(0.7, 0.9, 0.7), 2, cf(-4, 2.8, -1.7), rgb(236, 124, 56))
 	p("brass"):lathe({ v2(0.5, 3.2), v2(0.0005, 3.7) }, 10, cf(-4, 0, -1.7), W)
 	p("cloth"):box(v3(5, 0.12, 2.6), 0.04, cf(0, 0.06, -2.4), RED)
 	p("cloth"):box(v3(4.2, 0.14, 1.8), 0.04, cf(0, 0.065, -2.4), GOLD)
@@ -393,7 +393,7 @@ end
 -- what the tiny ones have put up along the way through the wall: 15 long, flat on the wall, facing -z
 function H.alley(kind: number): (Pen) -> ()
 	return function(p: Pen)
-		local glow = rgb(228, 104, 42)
+		local glow = rgb(214, 96, 40)
 		local function stamp(x: number, y: number, cell: number, turn: number)
 			local at = cf(x, y, -0.06) * ang(0, 0, turn)
 			p("paper"):box(v3(1.1, 1.3, 0.05), 0.01, at, rgb(240, 226, 196))
@@ -411,7 +411,7 @@ function H.alley(kind: number): (Pen) -> ()
 					{ 0, 0, 0.08, 1 },
 				}
 			do
-				p("wood"):box(v3(q[3], q[4], 0.18), 0.03, cf(x + q[1], y + q[2], -0.1), rgb(226, 196, 150))
+				p("paint"):box(v3(q[3], q[4], 0.18), 0.03, cf(x + q[1], y + q[2], -0.1), rgb(226, 196, 150))
 			end
 			for i = -1, 1 do -- a box of green under it
 				p("leaf"):blob(v3(0.46, 0.36, 0.26), 1, cf(x + i * 0.4, y - 0.56, -0.24), rgb(62, 122, 80))
@@ -424,14 +424,14 @@ function H.alley(kind: number): (Pen) -> ()
 			end
 		end
 		local function door(x: number, c: Color3)
-			p("wood"):box(v3(1.3, 2.1, 0.12), 0.04, cf(x, 1.05, -0.06), c)
+			p("paint"):box(v3(1.3, 2.1, 0.12), 0.04, cf(x, 1.05, -0.06), c)
 			for _, s in { -1, 1 } do
-				p("wood"):box(v3(0.18, 2.3, 0.22), 0.04, cf(x + s * 0.72, 1.15, -0.1), rgb(226, 196, 150))
+				p("paint"):box(v3(0.18, 2.3, 0.22), 0.04, cf(x + s * 0.72, 1.15, -0.1), rgb(226, 196, 150))
 			end
-			p("wood"):box(v3(1.8, 0.22, 0.26), 0.05, cf(x, 2.3, -0.12), rgb(226, 196, 150))
+			p("paint"):box(v3(1.8, 0.22, 0.26), 0.05, cf(x, 2.3, -0.12), rgb(226, 196, 150))
 			p("glow"):lathe({ v2(0, 0.05), v2(0.26, 0) }, 12, cf(x, 1.6, -0.14) * ang(-pi / 2, 0, 0), glow)
 			p("brass"):blob(v3(0.16, 0.16, 0.16), 1, cf(x + 0.46, 1.02, -0.18), W)
-			p("cloth"):box(v3(1.4, 0.05, 0.6), 0.02, cf(x, 0.03, -0.42), RED)
+			p("paint"):box(v3(1.4, 0.05, 0.6), 0.02, cf(x, 0.03, -0.42), RED)
 		end
 		if kind == 1 then
 			door(-4.6, rgb(52, 112, 120))
@@ -460,12 +460,12 @@ function H.alley(kind: number): (Pen) -> ()
 		else
 			stamp(-5, 1.9, 3, -0.04)
 			-- pins for coats: a leaf, a scarf of wool
-			p("wood"):box(v3(4, 0.22, 0.14), 0.04, cf(-1.6, 2.2, -0.07), OAK)
+			p("paint"):box(v3(4, 0.22, 0.14), 0.04, cf(-1.6, 2.2, -0.07), OAK)
 			for i = 0, 3 do
 				p("brass"):tube({ v3(-3.1 + i, 2.2, -0.1), v3(-3.1 + i, 2.24, -0.34) }, 0.04, 5, W)
 			end
 			p("bigknit"):box(v3(0.4, 1.3, 0.1), 0.05, cf(-3.1, 1.5, -0.26), rgb(214, 148, 62))
-			p("cloth"):box(v3(0.7, 1, 0.12), 0.06, cf(-1.1, 1.66, -0.26), rgb(62, 100, 146))
+			p("paint"):box(v3(0.7, 1, 0.12), 0.06, cf(-1.1, 1.66, -0.26), rgb(62, 100, 146))
 			door(2.6, rgb(214, 148, 62))
 			window(5, 1.7)
 		end
@@ -482,12 +482,37 @@ function H.alley(kind: number): (Pen) -> ()
 		end
 	end
 end
+-- the floor in there: lolly sticks side by side, and used matches overhead, along x
+function H.sticks(long: number): (Pen) -> ()
+	return function(p: Pen)
+		local tints = { rgb(226, 178, 118), rgb(206, 156, 100), rgb(236, 194, 138), rgb(190, 140, 92) }
+		local n = math.floor(long / 0.66)
+		for i = 0, n - 1 do
+			local x = -long / 2 + (i + 0.5) * long / n
+			local c = tints[i * 7 % 4 + 1]
+			if i % 11 == 4 then -- somebody ate a raspberry one
+				c = rgb(196, 92, 84)
+			elseif i % 17 == 9 then
+				c = rgb(96, 140, 150)
+			end
+			p("wood"):box(v3(0.6, 0.16, 5.7), 0.03, cf(x, -0.05, i % 3 * 0.04) * ang(0, (i * 5 % 7 - 3) * 0.004, 0), c)
+		end
+		for i = 0, math.floor(long / 7) do
+			local x, s = -long / 2 + 1.6 + i * 7, if i % 2 == 0 then 1 else -1
+			if x < long / 2 then
+				p("wood"):box(v3(0.26, 0.24, 5.4), 0.04, cf(x, 3.5, 0), rgb(222, 178, 122))
+				p("ink"):blob(v3(0.42, 0.4, 0.7), 2, cf(x, 3.46, s * 2.2), if i % 3 == 1 then rgb(40, 34, 38) else RED)
+			end
+		end
+	end
+end
+
 -- a ribbon laid down as a carpet, along x
 function H.ribbon(long: number): (Pen) -> ()
 	return function(p: Pen)
 		p("velvet"):box(v3(long, 0.06, 2.4), 0.02, cf(0, 0.05, 0), rgb(168, 44, 50))
 		for _, s in { -1, 1 } do
-			p("cloth"):box(v3(long, 0.08, 0.16), 0.02, cf(0, 0.05, s * 1.1), GOLD)
+			p("paint"):box(v3(long, 0.08, 0.16), 0.02, cf(0, 0.05, s * 1.1), GOLD)
 		end
 	end
 end

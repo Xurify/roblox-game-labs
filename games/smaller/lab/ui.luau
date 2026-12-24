@@ -104,6 +104,13 @@ return function(Lab)
 	while not Hud.titled do
 		task.wait(0.1)
 	end
+	do
+		local Make, Weave, n = require(client.Kit.Make), require(client.Kit.Weave), 0
+		for _, s in Weave.took do
+			n += s
+		end
+		Lab.log("MADE", Make.built, string.format("shapes, %.1f s with painting, open after %.1f s", n, os.clock()))
+	end
 	task.wait(1.2)
 	shot("1-title")
 	task.wait(1)

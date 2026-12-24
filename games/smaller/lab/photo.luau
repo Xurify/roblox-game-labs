@@ -25,7 +25,7 @@ return function(Lab)
 		n += 1
 		parts += if d:IsA("BasePart") then 1 else 0
 	end
-	Lab.log("MADE after", string.format("%.1f s, %d instances, %d parts", os.clock(), n, parts))
+	Lab.log("MADE after", string.format("%.1f s, %d instances, %d parts, %d meshes", os.clock(), n, parts, Make.built))
 	local V = Vector3.new
 	local VIEWS = {
 		town = {
@@ -53,6 +53,9 @@ return function(Lab)
 			{ "door", V(214, 2.6, 84), V(244, 6, 70), 76 },
 			{ "hall", V(262, 2.6, 80), V(440, 14, 140), 76 },
 			{ "sill", V(268, 28, 178), V(400, 24, 160), 76 },
+			{ "alley", V(302, 1.9, 24.6), V(280, 1.7, 25.6), 70 },
+			{ "high", V(330, 29.5, 174), V(400, 26, 172), 76 },
+			{ "glass", V(376, 3, 132), V(440, 16, 76), 76 },
 			{ "wall", V(262, 2.4, 24), V(340, 2, 24), 76 },
 			{ "entry", V(424, 2.6, 142), V(449, 2, 150), 76 },
 		},
@@ -88,6 +91,18 @@ return function(Lab)
 		end
 	end
 	for _, word in PLAN do
+		if word == "stuff" then -- how light the engine's own surfaces are, all in the same colour
+			for i, m in { "SmoothPlastic", "Fabric", "Carpet", "Rubber", "Leather", "Cardboard", "Plaster", "Wood" } do
+				local p = Instance.new("Part")
+				p.Anchored, p.Size = true, V(4, 4, 4)
+				p.Color, p.Material = Color3.fromRGB(228, 164, 62), (Enum.Material :: any)[m]
+				p.Position = V(84 + i * 5, 3, 70)
+				p.Parent = workspace
+			end
+			at, fov = CFrame.lookAt(V(106, 9, 98), V(106, 3, 70)), 70
+			task.wait(1.5)
+			Lab.shot("stuff")
+		end
 		if word == "cat" then
 			local Air = require(client:WaitForChild("Air"))
 			Air.test = 2
@@ -147,6 +162,19 @@ return function(Lab)
 			Air.from = v[2] + (v[3] - v[2]).Unit * (size or 6) * 4.6 * (if size == 50 then 0.25 else 1)
 			task.wait(1.6)
 			Lab.shot(word:gsub(":", "") .. "-" .. v[1])
+			local ok, cost = pcall(function()
+				local st = game:GetService("Stats") :: any
+				return string.format(
+					"%d draws, %d thousand triangles, shadows %d draws %d thousand, gpu %.1f ms, render %.1f ms",
+					st.SceneDrawcallCount,
+					st.SceneTriangleCount // 1000,
+					st.ShadowsDrawcallCount,
+					st.ShadowsTriangleCount // 1000,
+					st.RenderGPUFrameTime * 1000,
+					st.RenderCPUFrameTime * 1000
+				)
+			end)
+			Lab.log("COST", word, v[1], cost, if ok then "" else "?")
 			task.wait(0.4)
 		end
 	end

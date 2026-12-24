@@ -1,6 +1,6 @@
 # Thimble Town: report
 
-First version of the rules: one whole evening, 1 to 4 players, in plain shapes. Written 2026-12-23.
+First version of the rules: one whole evening, 1 to 4 players. Since then the world has been sculpted; the interface and the transitions are still plain. Written 2026-12-23.
 
 You are shrinking. Grab something while you are big and carry it to the tiny town behind the wall.
 
@@ -56,7 +56,7 @@ In a hidden Studio on this PC with real key presses (the two players are walked 
 **Found and mended today, all seen in the lab first:** a friend who pressed Play a moment later was invisible for the whole evening; the line about the cup never appeared; after a hitch on the train the server pulled you back up to five times; in the little door the camera stayed outside in front of the wall; the townspeople never came running.
 
 ## 5. Do I want to press Again?
-Judged from pictures and logs, no person has played it: I think yes, for three reasons. Each thing stands in the town afterwards and the next one is already shown. The way of last time is closed, so the second evening is a different game. And an evening is short enough to do one more. What does not carry yet: the town itself is three toy houses on an empty yard. The reward is there, but it is not beautiful. That is the first job of the look.
+Judged from pictures and logs, no person has played it: I think yes, for three reasons. Each thing stands in the town afterwards and the next one is already shown. The way of last time is closed, so the second evening is a different game. And an evening is short enough to do one more. The town was three toy houses on an empty yard then. Now it is a hill of books full of lit houses that you see at once when you come through the door.
 
 ## 6. Known gaps
 1. **Shorter than planned.** Somebody who knows the game needs 45 to 110 s for an evening, a slow newcomer 2 to 4 minutes (simulated). The plan said 5 to 6. More waiting would not make it better; more rooms or a second thing to fetch would.

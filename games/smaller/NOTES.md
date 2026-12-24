@@ -2,7 +2,7 @@
 
 Read in this order: `docs/design.md` (the game on one page), `docs/who-builds-what.md` (what is your part), `docs/look.md` (how it has to look), this page. The title stands once in the code: `Config.title`.
 
-**State:** first version, one whole evening, 1 to 4 players, from the title to Again. The rules are done and tested. The shapes and the screen are plain on purpose: the world is the next job, the interface and the transitions the one after.
+**State:** first version, one whole evening, 1 to 4 players, from the title to Again. The rules are done and tested. The world is sculpted (places, light, things, people, cat, sounds of the house). The interface and the transitions are made by the next builder.
 
 ## Where is what
 
@@ -18,8 +18,9 @@ Read in this order: `docs/design.md` (the game on one page), `docs/who-builds-wh
 | Simulated players | `Sim/Bots`, `Sim/Nav` | tests and `scripts/` only |
 | Messages between server and client | `shared/Contract` | both |
 | Colours, materials, basic shapes | `client/Look` | all look files |
-| Room and hall | `client/House` | `Main.client` |
-| The tiny town | `client/TownLook` | `Main.client` |
+| Room and hall: what stands where, light, fire, fish | `client/House`; the shapes in `client/Big/Walls`, `Furniture`, `Hall` | `Main.client` |
+| The tiny town: what stands where, its lights | `client/TownLook`; the shapes in `client/Tiny/Homes`, `Street` | `Main.client` |
+| Sculpting: every shape is drawn in code | `client/Kit/Make` (start here), `Kit/Mesh`, painted surfaces in `Kit/Weave` | all look files |
 | Things to carry, tools, cup, bulbs | `client/Things` | house, town, hands, result card |
 | People | `client/Figure` | players and townspeople |
 | Train, vacuum, cat, red circle | `client/Toys` | `Main.client` |
@@ -28,7 +29,7 @@ Read in this order: `docs/design.md` (the game on one page), `docs/who-builds-wh
 | Every change from one state to another, and the camera in it | `client/Moments/*`, all places in `Moments/Spots` | `Main.client` |
 | The first picture, before the game is there | `src/first/Load.client` | |
 | Camera behind you, keys and touch | `client/Eye`, `client/Controls` | `Main.client` |
-| Sounds | `client/Sound`, with every number in `docs/sounds.md` | `Main.client` |
+| Sounds | `client/Sound`, with every number in `docs/sounds.md`; what the house sounds like by itself in `client/Hum` | `Main.client` |
 | Puts all of it together | `client/Main.client`, `server/Main.server` | |
 
 ## For the look: what you may change, and what must stay
@@ -51,8 +52,17 @@ Rules that keep it playable:
 - **The camera only sees `Look.box` parts** inside `House.folder` and `TownLook.folder`. Fine detail goes through `Look.part`, or the camera jumps at every twig.
 - **Keep readable at 6 cm:** the red circle on every floor (it makes the cat fair), the lines of lights, the little door from the far end of the hall, the wool to climb, the wagon.
 - The four things on the shelf must be seen from the first second, without turning (`Room.Spawn`).
-- Seen in the pictures, for the look: on the way from the little door into the town (x 456 to 472) the camera flies above the low walls and sees black sky for a moment. Nearly every picture of the living room is one single orange-brown.
 - Point lights reach 120 studs (measured in the lab). Highlights: Roblox draws 31 at once, we use up to 11.
+
+## How the world is made
+- `Make.put(name, draw, at, parent, scale)`: `draw(pen)` runs once for each name, then copies are cheap. `pen("wood")` gives a sculpting tool for one stuff. All stuffs stand in `Make.stuffs`.
+- **Two kinds of stuffs.** The engine's own surfaces (`paint`, `ink`, `china`, `wood`, `cloth`, `hide`, `leaf`, `glow` ...) can have another colour for every shape. Surfaces painted in `Weave` (`fine`, `knit`, `fur`, `velvet`, `brass`, `boards`, `rug` ...) take ONE colour for the whole part, that of their first shape: the engine ignores colours in the corners when a picture lies on top. For a second colour use a second pen: `pen("knit#2")`.
+- One part may have at most about 21,000 triangles (65,000 normals). More, and the log says "Normal count above limit" and the part is missing. Split it: `pen("leaf#2")`.
+- Drawings look to -z. Turned by `ang(0, a, 0)`: `pi / 2` looks to -x, `-pi / 2` to +x.
+- `glow` shines about twice as bright as its number. Orange with more than 110 green turns lemon yellow.
+- `Make.progress` goes from 0 to 1 while the world is painted and sculpted, `Main.client` sets 1 when it is ready. That is for the loading picture. Nothing of the world is there before.
+- `Air` owns the effects `WorldColour`, `WorldBloom`, `WorldLens` in Lighting and changes mood by place (living room, hall, town). `Air.sight = 2` moves the haze away for a wide picture. For a blur of your own make a second effect, do not touch these.
+- `bash lab/photo.sh "town big small cat" 170` takes pictures from fixed places in one go, without playing (views in `lab/photo.luau`; `town:12` fills the town first, `cat` shows her poses and twelve steps of her walk). `bash lab/quick.sh`: format, lint, types, build, 10 s.
 
 ## The interface and the transitions
 How it is built and how to look at one moment only: `docs/ui.md`. What the main script does with it:
@@ -78,6 +88,9 @@ How it is built and how to look at one moment only: `docs/ui.md`. What the main 
 - What only the server fills in (`Round.act`, `Round.tick`) is empty in the mirror. The line about the cup asked `p.did` there and was never shown.
 - Angles: camera and people use `CFrame.Angles(0, yaw, 0)` (0 looks to -z). The cat and "put down" use `atan2(dz, dx)` (0 looks to +x).
 - The client keeps a mirror of `Round`, so `Round.can` answers there without asking the server. A new event in `Round.out` needs a function in the table `ON` in `Main.client`.
+- `lathe` closes its ends with lids. An open cup needs a ring at the rim (`hoop`), else it is full to the brim with a flat lid.
+- `cloth` (the engine's Fabric) is very dark. Threads, fringes and ribbons are `paint`, `ink` or `linen`.
+- The world enters Workspace only when it is complete. A lab route must first call `Watch.wait()`, else it photographs an empty room.
 - `Things.scale` changes the model only in steps of 0.6 %. Do not call `ScaleTo` every frame.
 
 ## Testing, and what it costs
@@ -91,6 +104,7 @@ How it is built and how to look at one moment only: `docs/ui.md`. What the main 
 | `lune run scripts/trace <kind> <seed>` | one simulated evening, second by second | 1 s |
 | `bash lab/go.sh <name> "<plans>" <seconds>` | real evenings with real keys in a hidden Studio, with pictures | 1 min to start, then 50 to 120 s for each evening |
 | `bash lab/go.sh film "train+cup+film" 120` | the same evening with sheets of twelve pictures in order: shrinking, the ride, the cat's jump, coming home. Add `film("name", seconds between)` in `lab/play.luau` for a transition of yours | 3 min |
+| `bash lab/again.sh <name> "<plans>" <seconds>` | like `go.sh`, but starts again when a Studio never begins to play, and prints the diary | 3 to 15 min on a busy PC |
 | `ROUTE=views bash lab/go.sh views x 60` | is the camera squeezed against your head anywhere, at four sizes | 2 min |
 | `bash lab/friends.sh 125` | two real clients on one server, with pictures of both | 4 min |
 | `ROUTE=smooth bash lab/go.sh smooth x 70` | how evenly the camera moves at five sizes | 2 min |

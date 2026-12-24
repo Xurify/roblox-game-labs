@@ -6,6 +6,7 @@ return function(Lab)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Eye = require(client:WaitForChild("Eye", 20))
 	local Watch = require(client:WaitForChild("Watch", 20))
+	Watch.wait()
 	while Watch.state ~= "play" or not Watch.round do
 		print("LAB_CMD key Enter 0.07")
 		task.wait(3)

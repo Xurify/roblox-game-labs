@@ -101,7 +101,7 @@ function F.sofa(p: Pen)
 		end
 	end
 	for i = -20, 20 do -- fringe
-		p("cloth"):tube({ v3(i * 1.2, 5, -13.7), v3(i * 1.2, 3.6, -13.7) }, 0.3, 5, GOLD)
+		p("paint"):tube({ v3(i * 1.2, 5, -13.7), v3(i * 1.2, 3.6, -13.7) }, 0.3, 5, GOLD)
 	end
 	cushion(p, "velvet#2", 12, 12, 5, cf(-15, 20, 3.4) * ang(-0.3, 0.2, 0.24), rgb(212, 92, 58))
 	cushion(p, "linen", 11, 11, 4.6, cf(14, 19.6, 3) * ang(-0.3, -0.24, -0.3), rgb(240, 214, 160))
@@ -157,7 +157,7 @@ function F.armchair(p: Pen)
 		p("velvet"):blob(v3(5, 11, 6), 3, cf(s * 14.6, 27, 9.6), c)
 	end
 	for i = -13, 13 do
-		p("cloth"):tube({ v3(i * 1.28, 5, -15.7), v3(i * 1.28, 3.6, -15.7) }, 0.3, 5, rgb(150, 60, 50))
+		p("paint"):tube({ v3(i * 1.28, 5, -15.7), v3(i * 1.28, 3.6, -15.7) }, 0.3, 5, rgb(150, 60, 50))
 	end
 	-- the blanket of squares over the back
 	local cols = { rgb(196, 60, 54), rgb(56, 112, 120), rgb(240, 220, 180), rgb(96, 70, 112), rgb(206, 120, 84) }
@@ -201,9 +201,9 @@ function F.table(p: Pen)
 	p("linen"):box(v3(11, 0.12, 24.3), 0.03, cf(-15, 14.02, 0), rgb(240, 226, 196))
 	for _, s in { -1, 1 } do
 		p("linen"):box(v3(11, 4.6, 0.14), 0.03, cf(-15, 11.8, s * 12.2), rgb(240, 226, 196))
-		p("cloth"):box(v3(11, 0.7, 0.2), 0.03, cf(-15, 11, s * 12.24), RED)
+		p("linen#red"):box(v3(11, 0.7, 0.2), 0.03, cf(-15, 11, s * 12.24), RED)
 		for i = -8, 8 do
-			p("cloth"):tube({ v3(-15 + i * 0.64, 9.6, s * 12.2), v3(-15 + i * 0.64, 8.6, s * 12.2) }, 0.12, 4, RED)
+			p("paint"):tube({ v3(-15 + i * 0.64, 9.6, s * 12.2), v3(-15 + i * 0.64, 8.6, s * 12.2) }, 0.12, 4, RED)
 		end
 	end
 end
@@ -316,7 +316,7 @@ function F.shelves(p: Pen)
 	end
 	-- a row of lights under the upper board
 	for i = -4, 4 do
-		p("glow"):blob(v3(0.9, 0.9, 0.9), 1, cf(i * 6, 51.4, -3.6), rgb(255, 212, 140))
+		p("glow"):blob(v3(0.9, 0.9, 0.9), 1, cf(i * 6, 51.4, -3.6), rgb(244, 160, 92))
 	end
 end
 -- standing books, from x = 0 to about `wide`, against the wall at z = +
@@ -382,13 +382,13 @@ function F.drawer(h: number, d: number): (Pen) -> ()
 					v3(s * 7 - 1.2, h / 2 - 0.8, -d / 2 - 1.2),
 					v3(s * 7 + 1.2, h / 2 - 0.8, -d / 2 - 1.2),
 					v3(s * 7 + 1.6, h / 2 + 0.4, -d / 2 - 0.4),
-				}, 4),
+				}, 8),
 				0.26,
-				7,
+				12,
 				W
 			)
-			p("brass"):blob(v3(1, 1, 0.6), 1, cf(s * 7 - 1.6, h / 2 + 0.4, -d / 2 - 0.4), W)
-			p("brass"):blob(v3(1, 1, 0.6), 1, cf(s * 7 + 1.6, h / 2 + 0.4, -d / 2 - 0.4), W)
+			p("brass"):blob(v3(1, 1, 0.6), 3, cf(s * 7 - 1.6, h / 2 + 0.4, -d / 2 - 0.4), W)
+			p("brass"):blob(v3(1, 1, 0.6), 3, cf(s * 7 + 1.6, h / 2 + 0.4, -d / 2 - 0.4), W)
 		end
 		-- folded cloth, flat on top: here you walk
 		local cols = { CREAM, rgb(74, 132, 138), GOLD, rgb(206, 110, 90), rgb(120, 92, 140) }
@@ -542,12 +542,12 @@ function F.present(w: number, h: number, d: number, c: Color3, r: Color3): (Pen)
 	return function(p: Pen)
 		p("paint"):box(v3(w, h - 0.4, d), 0.2, cf(0, (h - 0.4) / 2, 0), c)
 		p("paint"):box(v3(w + 0.3, h * 0.22, d + 0.3), 0.1, cf(0, h - 0.4 - h * 0.11, 0), dim(c, 1.12))
-		p("cloth"):box(v3(w * 0.16, h + 0.02, d + 0.4), 0.05, cf(0, h / 2 - 0.12, 0), r)
-		p("cloth"):box(v3(w + 0.4, h + 0.02, d * 0.16), 0.05, cf(0, h / 2 - 0.12, 0), r)
+		p("ink"):box(v3(w * 0.16, h + 0.02, d + 0.4), 0.05, cf(0, h / 2 - 0.12, 0), r)
+		p("ink"):box(v3(w + 0.4, h + 0.02, d * 0.16), 0.05, cf(0, h / 2 - 0.12, 0), r)
 		for i = 0, 4 do
 			local a = i / 5 * 2 * pi
 			local o = v3(cos(a), 0, sin(a))
-			p("cloth"):tube(
+			p("ink"):tube(
 				curve({
 					v3(0, h - 0.2, 0),
 					o * 1.3 + v3(0, h + 1.3, 0),
@@ -619,8 +619,8 @@ end
 -- a ball of wool with needles, radius 4
 function F.yarn(c: Color3): (Pen) -> ()
 	return function(p: Pen)
-		p("cloth"):blob(v3(7.4, 7.2, 7.4), 2, cf(0, 3.6, 0), dim(c, 0.7))
-		for i = 0, 13 do
+		p("linen#in"):blob(v3(7.4, 7.2, 7.4), 2, cf(0, 3.6, 0), dim(c, 0.84))
+		for i = 0, 21 do
 			local ring = {}
 			local at = cf(0, 3.65, 0) * ang(i * 0.9, i * 1.7, i * 0.5)
 			local off = ((i * 5) % 7 - 3) * 0.5
@@ -629,13 +629,13 @@ function F.yarn(c: Color3): (Pen) -> ()
 				local a = k / 20 * 2 * pi
 				table.insert(ring, at * v3(cos(a) * r, off, sin(a) * r))
 			end
-			p("cloth"):tube(ring, 0.36, 5, dim(c, 0.86 + (i % 3) * 0.1))
+			p(if i % 2 == 0 then "linen" else "linen#b"):tube(ring, 0.36, 5, if i % 2 == 0 then c else dim(c, 0.86))
 		end
 		for _, s in { -1, 1 } do
 			p("fine"):tube({ v3(-s * 3, 0.6, -5), v3(s * 4, 9.4, 4) }, 0.24, 7, PINE)
 			p("ink"):blob(v3(0.9, 0.9, 0.9), 1, cf(s * 4, 9.4, 4), RED)
 		end
-		p("cloth"):tube(
+		p("linen"):tube(
 			curve({ v3(3, 0.4, -1), v3(7, 0.3, -4), v3(9, 0.3, 1), v3(14, 0.3, 0), v3(17, 0.3, 5) }, 6),
 			0.3,
 			5,
@@ -674,12 +674,12 @@ function F.floorlamp(p: Pen)
 		{ v2(8, 43), v2(7.4, 46), v2(5.2, 53), v2(4, 56) },
 		30,
 		nil,
-		{ rgb(222, 112, 58), rgb(230, 128, 74), rgb(214, 98, 54), rgb(170, 66, 42) }
+		{ rgb(206, 88, 44), rgb(216, 100, 56), rgb(198, 80, 44), rgb(158, 56, 36) }
 	)
 	for i = 0, 15 do
 		local a = i / 16 * 2 * pi
 		local d = v3(cos(a), 0, sin(a))
-		p("cloth"):tube(
+		p("paint"):tube(
 			{ d * 8.1 + v3(0, 43, 0), d * 7.5 + v3(0, 46, 0), d * 5.3 + v3(0, 53, 0), d * 4.1 + v3(0, 56, 0) },
 			0.18,
 			5,
@@ -687,7 +687,7 @@ function F.floorlamp(p: Pen)
 		)
 		for k = 0, 2 do
 			local b = a + k / 48 * 2 * pi
-			p("cloth"):tube(
+			p("paint"):tube(
 				{ v3(cos(b) * 8, 43, sin(b) * 8), v3(cos(b) * 8, 41, sin(b) * 8) },
 				0.18,
 				4,
@@ -695,7 +695,7 @@ function F.floorlamp(p: Pen)
 			)
 		end
 	end
-	p("cloth"):lathe({ v2(7.9, 42.7), v2(8.3, 42.8), v2(8.2, 43.6), v2(7.9, 43.6) }, 30, nil, rgb(170, 70, 56))
+	p("paint"):lathe({ v2(7.9, 42.7), v2(8.3, 42.8), v2(8.2, 43.6), v2(7.9, 43.6) }, 30, nil, rgb(170, 70, 56))
 end
 
 -- ------------------------------------------------------------ the tree
@@ -781,7 +781,7 @@ function F.pot(p: Pen) -- radius 6, 8 high
 		nil,
 		rgb(182, 52, 50)
 	)
-	p("cloth"):tube(
+	p("paint"):tube(
 		(function()
 			local ring = {}
 			for i = 0, 24 do
@@ -810,7 +810,7 @@ function F.station(w: number): (Pen) -> ()
 		p("paint"):box(v3(0.7, 0.05, 21.6), 0.01, cf(3.1 - w, 1.62, 0), CREAM)
 		for _, z in { -9.4, 9.4 } do
 			p("fine#3"):tube({ v3(1.4, 1.4, z), v3(1.4, 9, z) }, 0.3, 8, rgb(52, 92, 84))
-			p("glow"):blob(v3(1.3, 1.5, 1.3), 2, cf(1.4, 9.7, z), rgb(255, 212, 140))
+			p("glow"):blob(v3(1.3, 1.5, 1.3), 2, cf(1.4, 9.7, z), rgb(232, 112, 52))
 			p("fine#3"):lathe({ v2(1.2, 10.3), v2(0.0005, 11.4) }, 10, cf(1.4, 0, z), rgb(52, 92, 84))
 		end
 	end

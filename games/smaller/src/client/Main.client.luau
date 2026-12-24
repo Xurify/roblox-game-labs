@@ -41,7 +41,6 @@ local Toys = require(script.Parent.Toys)
 local Hum = require(script.Parent.Hum)
 local Trail = require(script.Parent.Trail)
 local Watch = require(script.Parent.Watch)
-local Weave = require(script.Parent.Kit.Weave)
 local Words = require(script.Parent.Words)
 
 local Ask = ReplicatedStorage:WaitForChild("Ask", 20) :: RemoteEvent
@@ -61,14 +60,16 @@ end
 
 -- ------------------------------------------------------------ the world
 local root = Instance.new("Folder")
-root.Name = "World"
-root.Parent = Workspace
+root.Name = "World" -- comes into the workspace when all of it stands: nobody has to draw it before
 local loose = Instance.new("Folder")
 loose.Name = "Loose"
 loose.Parent = root
 -- the title comes first: a closed matchbox in the light of a match. Behind it the world is painted and sculpted, which
 -- takes some seconds (Make.progress goes from 0 to 1). Then the box opens
-local opening = RunService.RenderStepped:Connect(Moments.first(root, Hud, Sound.play))
+local front = Instance.new("Folder")
+front.Name = "Moments"
+front.Parent = Workspace
+local opening = RunService.RenderStepped:Connect(Moments.first(front, Hud, Sound.play))
 Paper.load({ "label", "table", "striker", "flame" }, 0.25)
 Moments.lit()
 task.spawn(function()
@@ -76,7 +77,6 @@ task.spawn(function()
 	Paper.rest(0.006)
 	Watch.beat("painted")
 end)
-Weave.slice = 0.03 -- the match goes on burning meanwhile
 Make.load()
 Things.load()
 Figure.load()
@@ -89,6 +89,7 @@ local circle = Toys.circle(root)
 local trail = Trail.new(root)
 local air = Air.new(root)
 Eye.see({ home.folder, village.folder })
+root.Parent = Workspace
 local cup = Things.make("cup", loose)
 cup:PivotTo(cf(Room.Cup.x, Room.Cup.y, Room.Cup.z))
 

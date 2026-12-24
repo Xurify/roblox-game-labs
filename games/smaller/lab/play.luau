@@ -9,6 +9,7 @@ return function(Lab)
 		require(Sim.Nav), require(Sim.Room), require(Sim.Round), require(Sim.Size), require(Sim.Train)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
+	Watch.wait()
 	local PHONE = "@PHONE@" == "yes" -- then the buttons are tapped; walking and turning come from here, not from a finger
 	local down = {}
 	local function tap(id, secs)

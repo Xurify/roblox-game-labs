@@ -10,7 +10,7 @@ type Pen = Make.Pen
 local rgb, v2, v3, cf, ang = Color3.fromRGB, Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos = math.pi, math.sin, math.cos
 local dim = Make.dim
-local WARM = rgb(255, 180, 92)
+local WARM = rgb(232, 110, 50)
 local CREAM, RED, OAK, PINE = rgb(246, 234, 208), rgb(192, 54, 48), rgb(128, 76, 46), rgb(214, 162, 100)
 local BLUE, GREEN, GOLD = rgb(54, 100, 156), rgb(62, 124, 82), rgb(232, 172, 72)
 
@@ -33,11 +33,11 @@ draw.lamp = function(p: Pen): ()
 	}, 26)
 	local shade = p("glow")
 	local prof = { v2(4.6, 7.4), v2(4.3, 8.4), v2(3.4, 11), v2(2.5, 13) }
-	shade:lathe(prof, 36, nil, { rgb(255, 176, 92), rgb(255, 190, 110), rgb(255, 170, 96), rgb(236, 120, 70) })
+	shade:lathe(prof, 36, nil, { rgb(204, 84, 40), rgb(212, 94, 50), rgb(196, 76, 40), rgb(156, 54, 34) })
 	for i = 0, 17 do -- ribs of the shade
 		local a = i / 18 * 2 * pi
 		local d = v3(cos(a), 0, sin(a))
-		p("cloth"):tube(
+		p("paint"):tube(
 			{ d * 4.66 + v3(0, 7.4, 0), d * 4.36 + v3(0, 8.4, 0), d * 3.46 + v3(0, 11, 0), d * 2.56 + v3(0, 13, 0) },
 			0.11,
 			5,
@@ -54,7 +54,7 @@ draw.lamp = function(p: Pen): ()
 	end
 	for i = 0, 35 do
 		local a = i / 36 * 2 * pi
-		p("cloth"):tube({ v3(cos(a) * 4.7, 7.3, sin(a) * 4.7), v3(cos(a) * 4.7, 6.5, sin(a) * 4.7) }, 0.1, 4, GOLD)
+		p("paint"):tube({ v3(cos(a) * 4.7, 7.3, sin(a) * 4.7), v3(cos(a) * 4.7, 6.5, sin(a) * 4.7) }, 0.1, 4, GOLD)
 	end
 	p("brass"):lathe({ v2(0.3, 13), v2(0.5, 13.3), v2(0.2, 13.6), v2(0.4, 13.9), v2(0.0005, 14.2) }, 12)
 end
@@ -215,6 +215,15 @@ draw.music = function(p: Pen): ()
 		p("brass"):blob(v3(0.4, 1.2, 1.3), 1, cf(6.9, 2.6, s * 0.7))
 	end
 end
+-- a line around something round (a lathe would close it with a lid)
+local function hoop(b: Make.B, r: number, y: number, thick: number, c: Color3)
+	local ring = {}
+	for i = 0, 36 do
+		local a = i / 36 * 2 * pi
+		ring[i + 1] = v3(cos(a) * r, y, sin(a) * r)
+	end
+	b:tube(ring, thick, 7, c)
+end
 draw.teacup = function(p: Pen): ()
 	local white, blue = rgb(244, 242, 236), rgb(46, 92, 160)
 	local c = p("china")
@@ -224,7 +233,7 @@ draw.teacup = function(p: Pen): ()
 		nil,
 		white
 	)
-	c:lathe({ v2(6.2, 1.26), v2(6.38, 1.34), v2(6.2, 1.44) }, 36, nil, blue)
+	hoop(c, 6.24, 1.36, 0.13, blue)
 	c:lathe({
 		v2(1.9, 0.8),
 		v2(2, 1.2),
@@ -237,7 +246,7 @@ draw.teacup = function(p: Pen): ()
 		v2(4.2, 6.8),
 		v2(0, 6.7),
 	}, 36, nil, white)
-	c:lathe({ v2(4.62, 7.35), v2(4.86, 7.6), v2(4.6, 7.78) }, 36, nil, blue)
+	hoop(c, 4.68, 7.66, 0.15, blue)
 	p("ink"):lathe({ v2(4.36, 6.86), v2(0, 6.9) }, 30, nil, rgb(164, 84, 34))
 	c:tube(
 		Make.Mesh.curve({ v3(4.3, 6.6, 0), v3(6.4, 7, 0), v3(6.7, 4.6, 0), v3(5, 3.2, 0), v3(3.9, 3.4, 0) }, 6),
@@ -304,7 +313,7 @@ draw.candle = function(p: Pen): ()
 		{ v2(0.0005, 10.1), v2(0.6, 10.7), v2(0.76, 11.4), v2(0.5, 12.6), v2(0.0005, 14.4) },
 		14,
 		nil,
-		{ rgb(255, 120, 50), rgb(255, 170, 70), rgb(255, 210, 120), rgb(255, 226, 150), rgb(255, 214, 120) }
+		{ rgb(190, 50, 20), rgb(224, 80, 30), rgb(236, 104, 48), rgb(236, 112, 56), rgb(226, 88, 36) }
 	)
 end
 -- a cuckoo clock that stands: roof with shingles, face, bells
@@ -489,7 +498,7 @@ draw.drum = function(p: Pen): ()
 	p("paper"):lathe({ v2(5.3, 7), v2(5, 7.3), v2(0, 7.4) }, 36, nil, CREAM)
 	for i = 0, 11 do
 		local a, b, c = i / 12 * 2 * pi, (i + 0.5) / 12 * 2 * pi, (i + 1) / 12 * 2 * pi
-		p("cloth"):tube({
+		p("paint"):tube({
 			v3(cos(a) * 5.6, 6.2, sin(a) * 5.6),
 			v3(cos(b) * 5.5, 1.2, sin(b) * 5.5),
 			v3(cos(c) * 5.6, 6.2, sin(c) * 5.6),
@@ -596,7 +605,7 @@ draw.cup = function(p: Pen): ()
 	end
 end
 draw.bulb = function(p: Pen): ()
-	p("glow"):blob(v3(1, 1.5, 1), 2, cf(0, 0.55, 0) * ang(0, 0, 1.3), rgb(255, 206, 110))
+	p("glow"):blob(v3(1, 1.5, 1), 2, cf(0, 0.55, 0) * ang(0, 0, 1.3), rgb(240, 140, 62))
 	p("brass"):lathe(
 		{ v2(0.3, 0), v2(0.34, 0.2), v2(0.28, 0.3), v2(0.34, 0.4), v2(0.2, 0.6) },
 		10,

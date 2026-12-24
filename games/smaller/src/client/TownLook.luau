@@ -262,8 +262,8 @@ function TownLook.new(parent: Instance): TownLook
 
 	-- ---------------------------------------------------------- square and street
 	job(function()
-		local cream, red = rgb(180, 154, 118), rgb(164, 50, 48)
-		local list = { cream, red, rgb(70, 112, 128), rgb(196, 138, 62), rgb(120, 80, 62), rgb(150, 126, 140) }
+		local cream, red = rgb(180, 154, 118), rgb(146, 44, 46)
+		local list = { cream, red, rgb(70, 112, 128), rgb(184, 122, 52), rgb(120, 80, 62), rgb(150, 126, 140) }
 		local spots: { { number } } = {}
 		for _ = 1, 2600 do
 			local x, z = rng:NextNumber(474, 574), rng:NextNumber(125, 175)
@@ -392,7 +392,7 @@ function TownLook.new(parent: Instance): TownLook
 	job(function()
 		local wires: { { Vector3 } } = {}
 		local bulbs: { { any } } = {}
-		local hues = { rgb(232, 96, 40), rgb(232, 110, 56), rgb(220, 44, 32), rgb(232, 96, 40), rgb(50, 120, 150) }
+		local hues = { rgb(232, 96, 40), rgb(232, 110, 56), rgb(220, 44, 32), rgb(232, 96, 40), rgb(34, 84, 116) }
 		local ends = {
 			{ v3(484, 25, 96), v3(520, 30, 204), 9 },
 			{ v3(520, 30, 204), v3(540, 31, 94), 9 },
@@ -563,7 +563,7 @@ function TownLook.show(self: TownLook, data: any, except: string?)
 		end
 	end
 	-- every little bulb you ever picked up hangs here, up to 48: along the edge of the second step
-	local hues = { rgb(255, 206, 110), rgb(255, 112, 92), rgb(120, 190, 255), rgb(140, 230, 150) }
+	local hues = { rgb(232, 104, 46), rgb(214, 50, 40), rgb(56, 104, 180), rgb(60, 146, 76) }
 	for i = 1, math.min(48, data.bulbs or 0) do
 		local k = (i * 7 - 1) % 48
 		local at = along(20 + k / 47 * (total(35) - 40), 35) * cf(0, 9 + 2.6 - 0.7 * sin(k * pi / 4) ^ 2, 0)

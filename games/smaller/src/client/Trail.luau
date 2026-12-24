@@ -8,7 +8,7 @@ local Room = require(ReplicatedStorage:WaitForChild("Shared", 10).Sim.Room)
 local Trail = {}
 Trail.__index = Trail
 local v3 = Vector3.new
-local GOLD, DIM = Color3.fromRGB(255, 206, 110), Color3.fromRGB(150, 150, 190)
+local GOLD, DIM = Color3.fromRGB(244, 154, 72), Color3.fromRGB(120, 124, 180)
 
 type Dot = { part: Part, at: Vector3, s: number, piece: string? }
 type Line = { id: string, need: { string }, dots: { Dot }, whole: boolean, since: number }
