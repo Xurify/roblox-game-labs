@@ -352,22 +352,10 @@ function moments.boat(d: any)
 			leave = shot.leave,
 		})
 	end
-	if Rig.resting() then
+	-- alone you have only just got up from the wheel, and sit down again at once. The wings do not wait for a view that is still
+	if Rig.resting() or d.to == "air" and Rig.free() then
 		play()
 		return shot.length
-	end
-	-- alone you have only just got up from the wheel, and the view is still on its way. The wings are worth a second of waiting
-	local function again(tries: number)
-		later(0.2, function()
-			if Rig.resting() then
-				play()
-			elseif tries > 1 then
-				again(tries - 1)
-			end
-		end)
-	end
-	if d.to == "air" then
-		again(5)
 	end
 	return 0
 end

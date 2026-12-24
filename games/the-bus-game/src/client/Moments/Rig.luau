@@ -253,5 +253,9 @@ end
 function Rig.resting(): boolean
 	return not follow.rest and source == nil
 end
+-- no other moment has the picture. My own view may still be on its way: a moment takes over from there, at that speed
+function Rig.free(): boolean
+	return source == nil
+end
 
 return Rig

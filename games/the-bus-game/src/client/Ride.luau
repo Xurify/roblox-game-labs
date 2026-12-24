@@ -812,6 +812,13 @@ local function clearWork()
 		call(c.c, "work", nil)
 	end
 end
+-- the town in the sky takes a while to carve: begin while the trip before it is still on the road
+local function skyAhead()
+	local near = state.leg >= #plan.legs - 2
+	if SkyWay.covers(plan.trip) or near and SkyWay.covers(plan.trip + 1) then
+		task.spawn(plainCall, D.road, "load", { "SKY" })
+	end
+end
 local function everything(d: any)
 	local sameTrip = plan ~= nil
 		and plan.trip == d.plan.trip
@@ -836,6 +843,7 @@ local function everything(d: any)
 			end
 		end
 		task.spawn(plainCall, D.places, "load", stops)
+		skyAhead()
 		task.spawn(plainCall, D.folk, "load", riders)
 	end
 	local pending = state.bolting or {}
@@ -1077,6 +1085,7 @@ function hear.phase(d)
 		told = { dist = 0, speed = told.speed, x = told.x, t = os.clock() }
 		local leg = plan.legs[d.leg]
 		call(D.road, "leave")
+		skyAhead()
 		if before ~= "workshop" or d.leg ~= 1 then
 			call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
 			dives(d.leg)
