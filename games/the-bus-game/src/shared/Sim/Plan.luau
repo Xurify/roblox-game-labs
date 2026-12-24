@@ -115,10 +115,10 @@ local function levels(trip: number, shape: { string }): { string }
 	local out, storm = {}, table.find(shape, "wave") :: number
 	local first = 0
 	for k, what in shape do
-		first += if k < storm and (what == "home" or what == "rescue") then 1 else 0
+		first += if k < storm and (what == "rescue" or HOUSE[what]) then 1 else 0
 	end
 	for k, what in shape do
-		local house = what == "home" or what == "rescue" or what == "wave"
+		local house = what == "rescue" or HOUSE[what]
 		-- where at least two houses are, so that there is a road between them
 		local one = if first >= 2 then k < storm else k >= storm
 		out[k] = if trip >= Plan.ALL_DEEP or house and (trip > Plan.DEEP or one) then "dive" else "boat"
@@ -463,7 +463,7 @@ function Plan.make(o: Order): (any, any)
 	local function clashes(): number
 		local at, bad = {}, 0
 		for k = 2, if deep then #shape else 0 do
-			at[k] = if shape[k] == "wave" then "wave" else "lever"
+			at[k] = if shape[k] ~= "wave" and levers(level, k) then "lever" else shape[k]
 		end
 		for i, k in places do
 			at[k] = events[i]
@@ -495,12 +495,18 @@ function Plan.make(o: Order): (any, any)
 	for i, k in places do
 		at[k] = best[i]
 	end
+	for _, k in places do
+		-- down there only few roads are free, sometimes just two in a row: never two dangers without a rest
+		if deep and at[k] == "danger" and at[k - 1] == "danger" then
+			at[k] = "talk"
+		end
+	end
 
 	local troubles = { "tree", "mud" }
 	local nth = trip -- the tree comes first, on trip 2
 	local h = 0
 	for k, what in shape do
-		local kind = at[k] or (if k > 1 then what else "start")
+		local kind = at[k] or (if k == 1 then "start" elseif SECONDS[what] then what else "talk") -- "talk": the lever is enough
 		local l: any = {
 			land = "HILL",
 			seed = rng:int(1, 9999),
