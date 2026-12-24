@@ -53,6 +53,8 @@ end
 
 -- words from the server wait here until everything is built
 local open = false
+-- where the bus is comes many times a second; while things load nobody needs it, but Roblox prints an error when nobody listens
+drive.OnClientEvent:Connect(function() end)
 tell.OnClientEvent:Connect(function(topic: string, data: any)
 	-- before that nothing counts: `ready` is answered with everything
 	if open then
