@@ -676,6 +676,7 @@ function hear.phase(d)
 		D.kit.moment("free")
 	end
 	call(signs, "route", plan, state)
+	hear.guests()
 end
 function hear.soon(d)
 	build(d.leg)
@@ -1473,6 +1474,9 @@ function hear.moves(d)
 		D.kit.sound("box_giggle", BusPlan.LOST_BOX.Position)
 		task.spawn(function()
 			for i = 1, 6 do
+				if not state then
+					return
+				end
 				call(D.bus.inside, "lid", if i % 2 == 1 then 0.3 else 0, state.boxed)
 				task.wait(0.22)
 			end
@@ -1485,10 +1489,10 @@ function hear.ready()
 	D.kit.moment("ready", {})
 end
 -- ---------------------------------------------------------------- Arthur Cole and Nikita
-local function visitor(name: string, kind: string, at: Vector3): any
+local function visitor(name: string, kind: string, at: Vector3, look: number?): any
 	local v = visitors[name]
 	if not v then
-		v = D.folk.new(D.parent, kind, 1, { grown = name == "boss" })
+		v = D.folk.new(D.parent, kind, look or 1, { grown = name == "boss" })
 		visitors[name] = v
 	end
 	call(v, "place", cf(at) * CFrame.Angles(0, math.pi, 0))
@@ -1510,7 +1514,9 @@ function hear.boss(d)
 	if d.step == "on" then
 		visitor("boss", "heron", v3(0, 0, -14))
 		if d.nikita then
-			visitor("nikita", "nikita", NIKITA)
+			visitor("nikita", "nikita", NIKITA, 4) -- in the spare raincoat
+		elseif state.nikita == "boss" then
+			visitor("nikita", "nikita", v3(0, 0, -17), 5) -- his assistant, with a tiny clipboard
 		end
 		D.kit.sound("boss_on", BusPlan.IN)
 		state.boss = d
@@ -1518,7 +1524,10 @@ function hear.boss(d)
 		local v = visitors.boss
 		if v and d.to then
 			call(v, "walk", { v3(0, 0, d.to.Z) }, function()
-				call(v, "look", d.at)
+				if d.at then
+					call(v, "turn", d.at)
+				end
+				call(v, "start", "write", 2.4) -- his pencil
 			end, 6)
 		end
 		D.kit.sound(if d.ok then "boss_tick" else "boss_cross", d.to)
@@ -1541,12 +1550,19 @@ end
 function hear.nikita(d)
 	if d.step == "driver" or d.step == "boss" then
 		state.nikita = d.step
+		-- he waves and goes with the boss, or he stays for good and salutes
 		if d.step == "boss" then
 			call(visitors.nikita, "wave")
 		else
-			leaves("nikita")
+			call(visitors.nikita, "start", "salute", 1.6)
 		end
 	elseif d.step == "helps" then
+		local v = visitors.nikita
+		if v then
+			call(v, "walk", { v3(0, 0, NIKITA.Z), v3(0, 0, BusPlan.TEA.Z - 4) }, function()
+				call(v, "walk", { NIKITA }, nil, 6)
+			end, 6)
+		end
 		D.kit.sound("nikita_helps", BusPlan.MUGS[d.n])
 	end
 	D.kit.moment("nikita", d)
@@ -1605,6 +1621,21 @@ function hear.walker(d)
 	if d.step == "in" or d.step == "waits" then
 		fig.roll, fig.base = nil, nil
 		call(fig.f, "place", BusPlan.STEP_OUT * OUTWARD)
+	end
+end
+-- the one who stays: on board from the first metre, and he salutes at every stop
+function hear.guests()
+	if state.phase == "workshop" then
+		for name in visitors do
+			leaves(name)
+		end
+		return
+	end
+	if state.nikita == "driver" and not visitors.nikita then
+		visitor("nikita", "nikita", NIKITA, 4)
+	end
+	if state.phase == "stop" then
+		call(visitors.nikita, "start", "salute", 1.6)
 	end
 end
 -- the bus itself breaks. It limps until somebody gets out and repairs it
@@ -2478,7 +2509,7 @@ function Ride.step(dt: number)
 	end
 	for name, v in visitors do
 		call(v, "step", dt)
-		if name == "nikita" and not visitors.boss then
+		if name == "nikita" and not visitors.boss and state.nikita ~= "driver" then
 			leaves(name)
 		end
 	end
