@@ -12,7 +12,7 @@ local Places = require(script.Parent)
 local Demo = {}
 local v3 = Vector3.new
 local c, cf = Color3.fromRGB, CFrame.new
-local ONLY: { string } = { "shelter", "rescue", "school" }
+local ONLY: { string } = { "hares", "hedgehogs", "ducks", "lantern", "school", "shelter" }
 
 -- the light and the sky of the landscape HILL (Road/Hill of WORLDS): what players will see these places in
 local GOLD: Heaven.Look = {
