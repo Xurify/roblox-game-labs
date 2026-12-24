@@ -88,11 +88,14 @@ local function steam(self: any, him: any, dt: number)
 	local J = him.f.J
 	if him.steam < 0 and J and J.cup and J.cup.Position.Magnitude < 90 then
 		him.steam = 0.3
+		local way = v3(0, 1.4, Fx.speed(self.kit))
 		Fx.fling(self.box, {
 			n = 1,
 			at = J.cup * v3(0, 0.6, 0),
-			speed = { 1, 1.6 },
-			cone = 0.2,
+			-- it goes back with the road like everything out there
+			dir = way,
+			speed = { way.Magnitude, way.Magnitude },
+			cone = 0.02,
 			size = { 0.3, 0.46 },
 			color = { Color3.fromRGB(255, 240, 220) },
 			life = { 0.9, 1.4 },
