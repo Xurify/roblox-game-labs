@@ -39,8 +39,9 @@ function Yard.land(rise: number, seed: number, lean: number?): (x: number, z: nu
 			+ (noise(x * 0.02 + seed, z * 0.02) * 16 + noise(x * 0.06, z * 0.06 + seed) * 4) * smooth(-24, -80, z)
 		-- the far edge goes down, so nobody sees that the land ends
 		y -= smooth(-176, -198, z) * (rise + 30)
-		y -= (smooth(82, 104, x) + smooth(-90, -112, x)) * 9 * smooth(16, 4, z)
-		return y
+		-- so do both sides, whatever the hill: from the road one once saw it end like a cut cake
+		local e = smooth(Yard.X1 - 34, Yard.X1 - 4, x) + smooth(Yard.X0 + 34, Yard.X0 + 4, x)
+		return y * (1 - e) - 10 * e * smooth(16, 4, z)
 	end
 end
 

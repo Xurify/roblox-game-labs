@@ -28,7 +28,8 @@ local LEAF = { c(214, 142, 58), c(196, 100, 48), c(150, 146, 64), c(228, 174, 78
 
 -- quick jobs that wait for nothing: one after the other, while the bus stands in the workshop
 local function load(self: any)
-	local matt: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.Concrete }
+	-- they stand against the evening light: lit by the shade alone they were black holes in the sky over a bright meadow
+	local matt: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.Neon }
 	local far: { MeshPart? } = {}
 	for i = 1, 2 do
 		far[i] = Clouds.tower(i * 4):build(matt)
@@ -336,8 +337,8 @@ local function clouds(self: any, dt: number)
 			table.insert(frames, if close < 1 then place * w.farOff else AWAY)
 		end
 	end
-	local tint = Color3.new(1, 1, 1):Lerp(c(128, 140, 160), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
-	tint = tint:Lerp(c(206, 214, 240), self.ring)
+	local tint = c(150, 150, 160):Lerp(c(92, 102, 120), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
+	tint = tint:Lerp(c(104, 110, 132), self.ring)
 	if not self.tint or math.abs(tint.R - self.tint.R) > 0.006 then
 		self.tint = tint
 		for _, w in self.walls do

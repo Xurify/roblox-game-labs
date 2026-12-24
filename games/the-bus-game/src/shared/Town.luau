@@ -76,4 +76,23 @@ Town.ROUND = {
 	{ "goldfish", "pufferfish", "seahorse" },
 }
 
+-- Who opens the door for these kids: grown-ups are always what their kids are. In the Lantern House many families live side by
+-- side, so there the parents of whoever gets off come down. The first one is for the first kid
+function Town.family(home: string, kids: { any }): { string }
+	local h = Town.HOMES[home]
+	local out: { string } = {}
+	if home ~= "lantern" then
+		return { if h then h.kind else "hare" }
+	end
+	for _, r in kids do
+		if r.home == home and not table.find(out, r.kind) then
+			table.insert(out, r.kind)
+		end
+	end
+	if #out == 0 then
+		table.insert(out, "hedgehog")
+	end
+	return out
+end
+
 return Town

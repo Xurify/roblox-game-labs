@@ -224,11 +224,22 @@ function Live.figure(self: Live, kind: string, look: number, o: { [string]: any 
 	return nil
 end
 -- who opens: a grown-up, and somebody small who also wants to see the bus
-function Live.people(self: Live, kind: string, small: string?)
-	self.family = self:figure(kind, self.stop.seed + 5, { grown = true, home = self.id })
-	if small then
-		self.small = self:figure(small, self.stop.seed + 11, { home = self.id })
+-- They are what their kids are (Town.family). The mother: the father already waits on the mat (Ride)
+function Live.people(self: Live)
+	local kids: { TripTypes.Rider } = {}
+	for _, leg in if self.plan then self.plan.legs else {} do
+		if leg.stop == self.stop or leg.stop.place == self.stop.place and leg.stop.seed == self.stop.seed then
+			break
+		end
+		for _, w in leg.stop.waiting do
+			table.insert(kids, w.rider)
+		end
 	end
+	local kinds = Town.family(self.id, kids)
+	-- a second kind gets off as well: then its mother comes too, instead of another one of the first kind
+	local kind = kinds[2] or kinds[1]
+	self.family = self:figure(kind, 1, { grown = true, home = self.id })
+	self.small = self:figure(kinds[1], self.stop.seed + 11, { home = self.id })
 	self:hide()
 end
 function Live.hide(self: Live)
@@ -304,7 +315,7 @@ function Live.greet(self: Live, kids: { string })
 		end)
 	end
 	if f then
-		walk(f, -1.35, 0.7, 0.25)
+		walk(f, -2.3, 0.9, 0.25)
 	end
 	if k then
 		walk(k, 1.5, -1.2, 0.7)
@@ -370,7 +381,7 @@ function Live.step(self: Live, dt: number)
 		-- looks left, right, left
 		local to = if sin(t * 2.6) > 0 then 0.75 else -0.75
 		self.look += (to - self.look) * (1 - exp(-dt * 9))
-		self:stand(self.family, cf(-1.35, 0, 0.7) * ang(0, self.look, 0))
+		self:stand(self.family, cf(-2.3, 0, 0.9) * ang(0, self.look, 0))
 	end
 	for _, f in self.figures do
 		f:step(dt)

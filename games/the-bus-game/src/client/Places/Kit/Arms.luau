@@ -112,7 +112,7 @@ function Arms.take(l: any, kid: any): number?
 	local from = l:at(CFrame.identity):PointToObjectSpace(kid.root.Position)
 	local a = l.arms or {}
 	l.arms = a
-	a.t, a.kid, a.how, a.from, a.pos = 0, kid, how, from, a.pos or v3(-1.35, 0, 0.7)
+	a.t, a.kid, a.how, a.from, a.pos = 0, kid, how, from, a.pos or v3(-2.3, 0, 0.9)
 	-- half a step towards it
 	local way = v3(from.X, 0, from.Z) - MAT
 	a.to = MAT + (if way.Magnitude > 0.1 then way.Unit * clamp(way.Magnitude - 2.2, 0, 1.6) else Vector3.zero)
@@ -155,7 +155,7 @@ function Arms.step(l: any, dt: number)
 		local who = bringer(l)
 		if who then
 			if not a.pos then
-				a.pos = v3(-1.35, 0, 0.7)
+				a.pos = v3(-2.3, 0, 0.9)
 				if a.done then
 					a.pos = v3(-1, 0, -2.4)
 				end
@@ -178,7 +178,7 @@ function Arms.step(l: any, dt: number)
 			-- they went away again
 			f.hugging = nil
 			a.pos = nil
-			l:stand(f, cf(-1.35, 0, 0.7))
+			l:stand(f, cf(-2.3, 0, 0.9))
 		end
 		return
 	end

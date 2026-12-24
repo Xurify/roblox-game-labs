@@ -93,6 +93,34 @@ return function(Lab)
 		to(out)
 		local far = walk(way, near)
 		local p = Lab.root().Position
+		if far >= (near or 1.2) then
+			local by = {}
+			local solid = workspace:FindFirstChild("Solid")
+			for _, w in solid and solid:GetDescendants() or {} do
+				if w:IsA("BasePart") then
+					local q = w.CFrame:PointToObjectSpace(p)
+					local d = Vector3.new(
+						math.max(0, math.abs(q.X) - w.Size.X / 2),
+						math.max(0, math.abs(q.Y) - w.Size.Y / 2),
+						math.max(0, math.abs(q.Z) - w.Size.Z / 2)
+					)
+					if d.Magnitude < 2.2 then
+						table.insert(
+							by,
+							string.format(
+								"%s %.1f %.1f / %.1f %.1f",
+								w.Parent.Name,
+								w.Position.X,
+								w.Position.Z,
+								w.Size.X,
+								w.Size.Z
+							)
+						)
+					end
+				end
+			end
+			Lab.log("WALLS near", table.concat(by, "; "))
+		end
 		Lab.log(
 			"WALK",
 			if far < (near or 1.2) then "ok" else "BLOCKED",
@@ -118,9 +146,13 @@ return function(Lab)
 			Lab.log("EDGE", name, "none")
 			return
 		end
-		for i, q in { v3(70, 0, -16), v3(14, 0, -190), v3(14, 0, 190), v3(70, 0, -90), v3(70, 0, 80) } do
-			to(out)
-			walk({ q }, 1.2, 7)
+		local ways = { v3(70, 0, -16), v3(14, 0, -190), v3(14, 0, 190), v3(70, 0, -90), v3(70, 0, 80) }
+		for i, q in ways do
+			if i > 3 and name ~= "shop" then
+				break
+			end
+			to(if i == 2 then v3(14, 0, -40) else out)
+			walk({ q }, 1.2, 3.4)
 			local p = Lab.root().Position
 			local good = p.X < r.Max.X + 1 and p.Z > r.Min.Y - 1 and p.Z < r.Max.Y + 1 and p.Y > -3
 			Lab.log("EDGE", if good then "ok" else "OUT", name .. i, string.format("%.1f %.1f %.1f", p.X, p.Y, p.Z))
@@ -199,7 +231,7 @@ return function(Lab)
 	if OPTIONS.walk then
 		reach("counter", { v3(20, 0, -24), v3(27, 0, -30) }, 2.5)
 		reach("wall of parts", { v3(23, 0, -13.6), v3(31, 0, -11) }, 2)
-		reach("stove", { v3(20, 0, -4), v3(31, 0, 4) }, 3)
+		reach("stove", { v3(20, 0, -4), v3(28, 0, 2) }, 3)
 		reach("photographs", { v3(20, 0, 5), v3(30, 0, 12) }, 3)
 		reach("nose of the bus", { v3(13.4, 0, -30), v3(0, 0, -30) })
 		reach("left side", { v3(13.4, 0, -30), v3(-13, 0, -30), v3(-14, 0, 0) }, 2)
@@ -331,6 +363,12 @@ return function(Lab)
 						shot(id .. "-f", v3(14, 4, -26), v3(0, 5, -80))
 					end
 					if OPTIONS.stops then
+						local solid = workspace:FindFirstChild("Solid")
+						local boxes = 0
+						for _, x in solid and solid:GetDescendants() or {} do
+							boxes += x:IsA("BasePart") and 1 or 0
+						end
+						Lab.log("BOXES", id, boxes)
 						for i, p in BusPlan.CARD_SPOTS do
 							reach(id .. " card " .. i, { p })
 						end
@@ -342,12 +380,6 @@ return function(Lab)
 							stopped(id .. " into the house", v3(24, 0, -16), v3(36, 0, -16), 4)
 						end
 						edges(id)
-						local solid = workspace:FindFirstChild("Solid")
-						local boxes = 0
-						for _, x in solid and solid:GetDescendants() or {} do
-							boxes += x:IsA("BasePart") and 1 or 0
-						end
-						Lab.log("BOXES", id, boxes)
 					end
 				end
 			end

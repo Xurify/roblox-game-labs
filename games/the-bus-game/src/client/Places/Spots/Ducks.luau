@@ -510,7 +510,7 @@ function Spot.live(l: Live.Live)
 	l:hang("Lantern", cf(3.7, 8.2, 1.6), { amp = 0.12 })
 	l:light(v3(3.7, 6.6, 2), 17, 0.8)
 	Bits.arm(l, cf(-6.6, 11.2, 7.4))
-	l:people("duckling", "duckling")
+	l:people()
 	-- rubber ducks bob in the pond, the star turns
 	local ducks = {}
 	for i, q in { { 1.6, 0.4 }, { -1.4, -1.6 }, { 3.6, -1.6 } } do

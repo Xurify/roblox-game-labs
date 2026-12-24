@@ -107,6 +107,9 @@ type Zone = { x0: number, x1: number, z0: number, z1: number, s: number, own: Nu
 type Hold = { dist: number, box: Rect, floor: number, scene: Scene?, s: number }
 -- the ground people walk on at a stop: there the real size of a thing counts, not its middle
 local YARD = { box = Rect.new(9.5, -52, 58, 34), floor = -1.3 }
+-- the same where the bus stands in the middle of a leg: planks and crowns lie on the pavement, a petrol station needs its yard
+local KERB = Rect.new(9.5, -64, 24, 26)
+local PUMPS = Rect.new(9.5, -52, 64, 48)
 export type Road = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
@@ -158,6 +161,7 @@ export type Road = typeof(setmetatable(
 		zones: { Zone },
 		nextZone: Zone?,
 		holds: { [string]: Hold },
+		pumps: { [number]: boolean }, -- the halts that are petrol stations
 		yaw: number,
 		swept: number,
 		count: number,
@@ -235,6 +239,7 @@ function Road.new(parent: Instance): Road
 		zones = {},
 		nextZone = nil,
 		holds = {},
+		pumps = {},
 		yaw = 999,
 		swept = -1e9,
 		count = 0,
@@ -481,6 +486,12 @@ local function put(
 	if not opt.ground then
 		for i, p in scene.path.pieces do
 			local e = p.from + p.length
+			for _, h in p.halts do
+				if over(scene.path, item, p.from + h, if self.pumps[h] then PUMPS else KERB, YARD.floor) then
+					giveBack(self, item)
+					return nil
+				end
+			end
 			if
 				(p.stand and over(scene.path, item, e, YARD.box, YARD.floor))
 				or (i == 1 and over(scene.path, item, p.from, YARD.box, YARD.floor))
@@ -760,7 +771,7 @@ end
 
 -- plan: a TripTypes.Plan
 function Road.plan(self: Road, plan: any)
-	self.legs, self.leg = {}, 0
+	self.legs, self.leg, self.pumps = {}, 0, {}
 	for _, leg in plan.legs do
 		local length = leg.seconds * Path.SPEED
 		local halts = {}
@@ -769,6 +780,7 @@ function Road.plan(self: Road, plan: any)
 		end
 		if leg.exit then
 			table.insert(halts, leg.exit.at * length)
+			self.pumps[leg.exit.at * length] = true
 		end
 		table.insert(self.legs, { land = known(leg.land), seed = leg.seed, length = length, halts = halts })
 	end
@@ -808,6 +820,9 @@ function Road.halt(self: Road, dist: number)
 	end
 	table.insert(p.halts, dist)
 	p.soft, self.press = 0, 0
+	drop(self, scene, function(item)
+		return item.ground or over(scene.path, item, p.from + dist, KERB, YARD.floor) == nil
+	end)
 end
 
 function Road.setLeg(self: Road, name: string, seed: number, length: number)

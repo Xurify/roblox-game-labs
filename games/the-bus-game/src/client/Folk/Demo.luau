@@ -308,18 +308,18 @@ end
 
 function SHOW.grown()
 	studio()
-	local list = { { "hare", "fam_01" }, { "hedgehog", "fam_02" }, { "duckling", "fam_09" } }
+	local list = { { "hare", "fam_01" }, { "hedgehog", "fam_02" }, { "duckling", "fam_09" }, { "moth", "fam_06" } }
 	for i, w in list do
-		local x = -8.4 + i * 4.6 - 0.45
+		local x = -11.4 + i * 4.8 - 0.45
 		for n = 1, 2 do
 			put(w[1], n, cf(x - 3.15 + n * 2.1, 40, 0), { grown = true, home = w[2] }, true)
 		end
 		put(w[1], i + 1, cf(x, 40, -1.5), { home = w[2] }, true)
 	end
-	kit.look(v3(0, 44.4, -10), v3(0, 42.8, 0))
+	kit.look(v3(0, 44.4, -12), v3(0, 42.8, 0))
 	shot("grown-front", 1.5)
-	for i = 1, 3 do
-		local x = -8.4 + i * 4.6 - 0.45
+	for i = 1, 4 do
+		local x = -11.4 + i * 4.8 - 0.45
 		kit.look(v3(x, 44.2, -5.6), v3(x, 43.4, 0))
 		shot("family-" .. i, 0.5)
 	end
