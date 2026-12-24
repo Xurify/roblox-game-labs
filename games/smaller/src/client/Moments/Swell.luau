@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local Look = require(Client.Look)
+local Spring = require(Client.Ui.Spring)
 local Room = require(ReplicatedStorage:WaitForChild("Shared", 10).Sim.Room)
 local v3, cf, ang, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 
@@ -28,6 +29,7 @@ return {
 		local r = Random.new()
 		local nextAt = 1
 		local t = math.huge
+		local pull = Spring.new(0, 0.62, 1)
 		local grown: { Grown } = {}
 		local function free(x: number, z: number): boolean
 			if x < 2 or x > 446 or (x > 238 and x < 250) or z < 2 or z > 178 or (x > 248 and z < 66) then
@@ -107,15 +109,12 @@ return {
 						g.part.Size = g.size * math.max(0.02, s * math.clamp(g.dies, 0, 1))
 					end
 				end
-				if t > 3 then
-					return 0, 0
-				end
 				t += dt
-				-- out quickly, back slowly, with no corner at either end
-				local u = math.clamp(t / 0.75, 0, 1)
-				local v = math.clamp((t - 0.75) / 2.1, 0, 1)
-				local x = u * u * (3 - 2 * u) * (1 - v * v * (3 - 2 * v))
-				return x * h * 0.16, x * 10
+				-- out quickly, back slowly. A spring, so that a second breath in the middle of the first makes no jump
+				pull.goal = if t < 0.55 then 1 else 0
+				pull.f = (if t < 0.55 then 0.62 else 0.3) * 2 * math.pi
+				local x = pull:step(dt)
+				return x * h * 0.2, x * 12
 			end,
 		}
 	end,

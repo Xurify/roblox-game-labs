@@ -58,6 +58,14 @@ return {
 				local u = math.max(W, H * 1.5)
 				-- purring: you feel it in the paw
 				local purr = math.sin(t * 52) * 0.0022 * u * math.clamp((t - 0.25) * 5, 0, 1)
+				-- the more it covers, the less light reaches it
+				local k = 1 - 0.62 * math.clamp(c * 1.6 - 0.6, 0, 1) * (1 - math.clamp(o, 0, 1) * 0.75)
+				local shade = Color3.new(k, k * 0.97, k * 0.95)
+				back.ImageColor3 = Color3.new(k * 0.34, k * 0.3, k * 0.28)
+				palm.ImageColor3 = shade
+				for _, toe in toes do
+					toe.ImageColor3 = shade
+				end
 				local lift = (1 - c) * -1.35 * u + purr
 				local mid = W / 2 + math.sin(t * 5) * 0.004 * u
 				-- the dark behind everything goes first, then the light comes in between the toes

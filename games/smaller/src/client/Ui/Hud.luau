@@ -529,8 +529,8 @@ local function stepMark(m: Mark, dt: number, all: Vector2)
 				for _ = 1, 6 do -- never on top of each other
 					local free = true
 					for _, q in taken do
-						if math.abs(q.X - goal.X) < 110 and math.abs(q.Y - goal.Y) < 128 then
-							goal = v2(goal.X, q.Y + 129 * way)
+						if math.abs(q.X - goal.X) < 110 and math.abs(q.Y - goal.Y) < 137 then
+							goal = v2(goal.X, q.Y + 138 * way)
 							free = false
 						end
 					end
@@ -580,7 +580,7 @@ local function stepMark(m: Mark, dt: number, all: Vector2)
 			local mid = eyeAt + v2(-math.sin(a), math.cos(a)) * (TH / 2 - EYE) * s
 			m.tag.Position = px(mid.X, mid.Y)
 			m.tag.Rotation = math.deg(a)
-			m.small.goal = if out then 0.62 else 0.74 -- 0.62 of 186 is 115: 129 apart leaves a gap
+			m.small.goal = if out then 0.62 else 0.74 -- 0.62 of 186 is 115: 138 apart leaves a gap
 			m.live.k = m.small:step(dt) + (1 - m.small.x) * (if out then 0 else near)
 			m.word.TextTransparency = 1 - math.clamp(near * 2 - 1, 0, 1)
 			m.icon.Position = px(72, 100 - 16 * near)
