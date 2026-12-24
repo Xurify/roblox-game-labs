@@ -221,7 +221,7 @@ export type Trip = {
 	driverAt: number,
 	driverSince: number,
 	pedal: number, -- so long the pedal has been held for nothing
-	holds: { [string]: Hold },
+	holds: { [string | number]: Hold }, -- shared job name, or drinker's user id
 	pointed: { [number]: number },
 	doubts: { [number]: number },
 	hornTold: number?,
@@ -347,7 +347,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	self.order = {} :: { number }
 	self.driver = nil :: number?
 	self.driverAt, self.driverSince, self.pedal = 0, 0, 0
-	self.holds = {} :: { [string]: Hold }
+	self.holds = {} :: { [string | number]: Hold }
 	self.aliens = {} :: { Alien }
 	for _, a in secret.aliens do
 		table.insert(self.aliens, {
@@ -668,6 +668,18 @@ local function freeHelper(self: Trip, m: Member)
 		r.busy = self.t + 1 + flat(h.at, self.bus.SEATS[r.seat].at.Position) / self.bus.KID_RUN
 	end
 end
+local function release(self: Trip, user: number, except: (string | number)?)
+	for key, h in self.holds do
+		if key ~= except and h.by[user] then
+			h.by[user] = nil
+			if not next(h.by) then
+				self.holds[key] = nil
+				local job = if type(key) == "number" then "drink" else key
+				tell(self, "work", { job = job, done = 0, by = { user } })
+			end
+		end
+	end
+end
 -- Releasing controls is also required when the player stays but their character is replaced.
 function Trip.reset(self: Trip, user: number)
 	local m = self.members[user]
@@ -682,9 +694,7 @@ function Trip.reset(self: Trip, user: number)
 		box[user] = nil
 		tell(self, "outbox", { user = user })
 	end
-	for _, h in self.holds do
-		h.by[user] = nil
-	end
+	release(self, user)
 	if self.driver == user then
 		Trip.wheel(self, nil)
 	end
@@ -733,6 +743,7 @@ function Trip.wheel(self: Trip, user: number?)
 	end
 	self.driver, self.driverAt, self.pedal = user, self.t, 0
 	if user then
+		release(self, user)
 		self.members[user].arms = false
 		self.members[user].last = self.t
 		self.driverSince = self.t
@@ -763,9 +774,7 @@ local function curl(self: Trip, m: Member)
 	m.top = math.max(self.tune.TOP_LEAST, m.top - self.tune.TOP_LESS)
 	self.stats.curls += 1
 	drop(self, m)
-	for _, h in self.holds do
-		h.by[m.user] = nil
-	end
+	release(self, m.user)
 	if self.driver == m.user then
 		Trip.wheel(self, nil)
 	end
@@ -2716,10 +2725,11 @@ end
 local function holds(self: Trip, dt: number)
 	local work = 0
 	local workers = {}
-	for job, h in self.holds do
-		if self.holds[job] ~= h then
+	for key, h in self.holds do
+		if self.holds[key] ~= h then
 			continue
 		end
+		local job = if type(key) == "number" then "drink" else key
 		local n, by = 0, {}
 		local need = 0
 		for user in h.by do
@@ -2747,15 +2757,18 @@ local function holds(self: Trip, dt: number)
 				end
 			else
 				h.done += n * dt / need
-				if self.t > h.told then
+				if self.t > h.told or h.done >= 1 then
 					h.told = self.t + 0.2
 					tell(self, "work", { job = job, done = math.min(h.done, 1), by = by })
 				end
 				if h.done >= 1 then
-					self.holds[job] = nil
+					self.holds[key] = nil
 					finished(self, job, by[1])
 				end
 			end
+		elseif type(key) == "number" then
+			self.holds[key] = nil
+			tell(self, "work", { job = job, done = 0, by = { key } })
 		end
 	end
 	if work > 0 and self.work then
@@ -3117,6 +3130,7 @@ for name, f in
 		want = want,
 		carry = carry,
 		drop = drop,
+		release = release,
 		out = out,
 		board = board,
 		light = light,
@@ -3185,7 +3199,12 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 			use(self, m, a)
 		end
 	elseif topic == "hold" and type(a) == "string" and #a < 32 then
-		local h = self.holds[a]
+		-- Two friends can each hold a mug. Drinking one never advances the other.
+		if split(a) == "drink" and a ~= "drink" then
+			return
+		end
+		local key = if a == "drink" then user else a
+		local h = self.holds[key]
 		if b == true then
 			local seconds, at, range = holdOf(self, m, a)
 			if
@@ -3199,21 +3218,17 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 				tell(self, "no", { job = a }, user)
 				return
 			end
-			for job, o in self.holds do
-				if job ~= a then
-					o.by[user] = nil
-				end
-			end
+			release(self, user, key)
 			if not h then
 				h = { done = 0, by = {}, told = 0 }
-				self.holds[a] = h
+				self.holds[key] = h
 			end
 			h.by[user] = true
 		elseif h then
 			h.by[user] = nil
 			if next(h.by) == nil and a ~= "work:1" and a ~= "work:2" then
-				self.holds[a] = nil
-				tell(self, "work", { job = a, done = 0, by = {} })
+				self.holds[key] = nil
+				tell(self, "work", { job = a, done = 0, by = if a == "drink" then { user } else {} })
 			end
 		end
 	elseif topic == "point" and typeof(a) == typeof(self.bus.IN) then
@@ -3325,7 +3340,14 @@ function Trip.step(self: Trip, dt: number): { Event }
 end
 
 function Trip.drive(self: Trip): any
-	return { leg = self.leg, dist = self.dist, speed = self.speed, x = self.x, lead = self.lead }
+	return {
+		leg = self.leg,
+		dist = self.dist,
+		speed = self.speed,
+		x = self.x,
+		lead = self.lead,
+		relieve = if Trip.lazy(self) then self.driver else nil,
+	}
 end
 
 function Trip.state(self: Trip): any
@@ -3386,6 +3408,7 @@ function Trip.state(self: Trip): any
 		home = home,
 		crew = Trip.crewList(self),
 		driver = self.driver,
+		relieve = if Trip.lazy(self) then self.driver else nil,
 		parts = self.parts,
 		missing = self.missing,
 		paint = self.paint,

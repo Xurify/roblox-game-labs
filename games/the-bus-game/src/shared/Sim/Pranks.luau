@@ -63,9 +63,7 @@ return function(H: any): any
 				return true
 			end
 			H.drop(self, o)
-			for _, h in self.holds do
-				h.by[o.user] = nil
-			end
+			H.release(self, o.user)
 			self.pranked[o.user] = self.t + self.tune.PRANK_GAP + self.tune.IN_BOX
 			self.boxAt[o.user] = self.t + self.tune.IN_BOX
 			o.at = box

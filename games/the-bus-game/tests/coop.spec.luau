@@ -25,6 +25,44 @@ local function road(): any
 end
 
 return function(t: any)
+	t.test("the wheel becomes available to a friend when the driver goes idle", function()
+		local tr = road()
+		tr:act(-2, "wheel", true)
+		t.eq(tr.driver, -1)
+		t.eq(tr:drive().relieve, nil)
+		tr.driverSince = tr.t - Tune.ASLEEP_AT_WHEEL - 0.1
+		t.eq(tr:drive().relieve, -1)
+		t.eq(tr:state().relieve, -1)
+		tr:act(-2, "wheel", true)
+		t.eq(tr.driver, -2)
+		t.eq(tr:drive().relieve, nil)
+	end)
+	t.test("a reset cannot leave a half-finished song for another friend", function()
+		local tr = road()
+		tr:act(-2, "hold", "sing", true)
+		tr:step(0.1)
+		t.ok(tr.holds.sing and tr.holds.sing.done > 0)
+		tr:reset(-2)
+		t.eq(tr.holds.sing, nil)
+	end)
+	t.test("friends drink their own mugs in full even when both start together", function()
+		local tr = road()
+		tr:wheel(nil)
+		for _, u in { -1, -2 } do
+			tr.members[u].item = "cocoa"
+			tr:act(u, "hold", "drink", true)
+		end
+		for _ = 1, 12 do
+			tr:step(0.1)
+		end
+		t.eq(tr.stats.mugs, 0)
+		for _ = 1, 10 do
+			tr:step(0.1)
+		end
+		t.eq(tr.stats.mugs, 2)
+		t.eq(tr.members[-1].item, nil)
+		t.eq(tr.members[-2].item, nil)
+	end)
 	t.test("the last six seconds of a trip cannot strand an incoming player without a body", function()
 		local tr = road()
 		tr:join({ user = -3, at = P.IN })

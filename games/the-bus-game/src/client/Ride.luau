@@ -76,6 +76,7 @@ local wave = false
 local pull: string? = nil
 local sticky = 0
 local item: string? = nil
+local myJob: string? = nil
 local sung = 0 -- the leg in which we sang
 
 local warned: { [string]: boolean } = {}
@@ -118,6 +119,7 @@ function Ride.drive(d: any)
 	if state and d.leg == state.leg then
 		told = { dist = d.dist, speed = d.speed, x = d.x, t = os.clock() }
 		state.lead, state.dist = d.lead, d.dist
+		state.relieve = d.relieve
 		call(storm, "lead", d.lead)
 		call(signs, "lead", d.lead)
 	end
@@ -556,6 +558,14 @@ local function dressBus()
 	showRack()
 	call(D.bus, "mode", if state.mode == "boat" then "boat" else "dry", 1)
 end
+local function clearWork()
+	myJob = nil
+	plainCall(D.crew.paws, "work", nil)
+	for _, c in crew do
+		c.job = nil
+		call(c.c, "work", nil)
+	end
+end
 local function everything(d: any)
 	local sameTrip = plan ~= nil
 		and plan.trip == d.plan.trip
@@ -577,6 +587,7 @@ local function everything(d: any)
 		m:Destroy()
 	end
 	things, held, cards, bolting = {}, {}, {}, {}
+	clearWork()
 	table.clear(helpers)
 	dangerInfo, Ride.caught = nil, nil
 	clearPlaces()
@@ -706,6 +717,7 @@ local hear: { [string]: (any) -> () } = {}
 Ride.heard = hear
 hear.state = everything
 function hear.phase(d)
+	clearWork()
 	local before = state.phase
 	if d.phase == "road" and d.leg ~= state.leg then
 		-- a new leg begins where the last one ended
@@ -1782,14 +1794,25 @@ function hear.work(d)
 	elseif d.job == "lever" then
 		call(D.bus.inside, "lever", d.done)
 	end
-	call(signs, "work", d.job, d.done, d.by)
-	if d.job == "sing" and #d.by > 0 then
+	local mine = table.find(d.by, me.UserId)
+	local active = d.done > 0 and d.done < 1
+	if mine or (#d.by == 0 and (myJob == d.job or d.job == "up:" .. me.UserId)) then
+		call(signs, "work", d.job, d.done, d.by)
+	end
+	if d.job == "sing" and d.done > 0 and #d.by > 0 then
 		D.kit.sound("song")
 	end
 	for user, c in crew do
-		call(c.c, "work", if table.find(d.by, user) and d.done < 1 then d.job else nil)
+		local working = table.find(d.by, user)
+		if working or (c.job == d.job and d.job ~= "drink") then
+			c.job = if working and active then d.job else nil
+			call(c.c, "work", c.job)
+		end
 	end
-	call(D.crew.paws, "work", if table.find(d.by, me.UserId) and d.done < 1 then d.job else nil)
+	if mine or (myJob == d.job and d.job ~= "drink") then
+		myJob = if mine and active then d.job else nil
+		plainCall(D.crew.paws, "work", myJob)
+	end
 end
 function hear.danger(d)
 	if d.step == "sign" then
@@ -1908,6 +1931,7 @@ function hear.rope(d)
 end
 function hear.wheel(d)
 	state.driver = d.user
+	state.relieve = nil
 	Hands.driving = d.user == me.UserId
 	for user, c in crew do
 		call(c.c, "sit", if user == d.user then BusPlan.DRIVER else nil)
@@ -2175,7 +2199,7 @@ local function offers(): { [string]: any }
 		add("box", BusPlan.LOST_BOX.Position + v3(0, 3, 0), "box", { range = 9, near = 0.3 })
 		return list
 	end
-	if not state.driver then
+	if not state.driver or (state.driver ~= me.UserId and state.relieve == state.driver) then
 		add("wheel", BusPlan.DRIVER.Position + v3(0, 1.2, -1.4), "drive", {
 			range = 7,
 			act = function()
