@@ -138,20 +138,20 @@ function SHOW.crew()
 	for _, n in CREW do
 		local c = crew(n, face(0.32))
 		task.wait(1)
-		cut("crew_" .. n, at(0, 3.6, -15), at(0, 2.95, 0), 23.5, true, 0.6)
+		cut("crew_" .. n, at(0, 3.6, -15), at(0, 2.95, 0), 26, true, 0.6)
 		c:carry(item[n])
 		task.wait(1.2)
-		cut("crew_" .. n .. "_job", at(0, 3.6, -15), at(0, 2.95, 0), 23.5, true)
+		cut("crew_" .. n .. "_job", at(0, 3.6, -15), at(0, 2.95, 0), 26, true)
 		wipe()
 	end
 	local c = crew("goat", face(-0.4))
 	task.wait(0.6)
-	c:point(at(-8, 7, -7))
-	cut("crew_goat_point", at(0, 3.6, -15), at(0, 2.95, 0), 23.5, true, 0.5)
+	c:point(at(-5, 13, -6)) -- up and out, it says hello on the first page
+	cut("crew_goat_point", at(0, 3.6, -15), at(0, 2.95, 0), 26, true, 0.5)
 	wipe()
 	c = crew("goose", face(-0.3))
 	c:arms(true)
-	cut("crew_goose_arms", at(0, 3.6, -15), at(0, 2.95, 0), 23.5, true, 1.4)
+	cut("crew_goose_arms", at(0, 3.6, -15), at(0, 2.95, 0), 26, true, 1.4)
 	wipe()
 end
 -- a friend pulls the hood open
@@ -234,7 +234,7 @@ function SHOW.wants()
 		cut("got_" .. w[2] .. "_" .. w[1], at(0, 1.9, -8), at(0, 1.4, 0), 25, true, 3)
 		wipe()
 	end
-	local a, b = kid("hedgehog", 1, face(0, 0.9)), kid("duckling", 1, face(0, -0.9))
+	local a, b = kid("hedgehog", 1, face(0, 1.08)), kid("duckling", 1, face(0, -1.08))
 	a:fight(b)
 	cut("want_fight_1", at(0, 2.1, -9), at(0, 1.5, 0), 21, false, 1.2)
 	cut("want_fight_2", at(0, 2.1, -9), at(0, 1.5, 0), 21, false, 0.35)
@@ -533,8 +533,11 @@ function SHOW.patches()
 	noBus(false)
 end
 
-local more = script.Parent:FindFirstChild("Scenes")
-if more then
+for _, name in { "Scenes", "Arms" } do
+	local more = script.Parent:FindFirstChild(name)
+	if not more then
+		continue
+	end
 	(require(more))(SHOW, {
 		cut = cut,
 		scene = scene,

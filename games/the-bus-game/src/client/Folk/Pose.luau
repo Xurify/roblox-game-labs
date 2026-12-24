@@ -12,6 +12,8 @@ local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, pi, abs, exp, clamp, min, max =
 	math.sin, math.cos, math.pi, math.abs, math.exp, math.clamp, math.min, math.max
 
+local Arms = require(ReplicatedStorage.Shared.Sim.Arms)
+
 return function(Folk: any)
 	local T = Folk.tools
 	local push, chase, ease, hill, limb, bones = T.push, T.chase, T.ease, T.hill, T.limb, T.bones
@@ -155,8 +157,9 @@ return function(Folk: any)
 		P.pitch += 0.02
 		P.down += 0.085
 		local rub = sin(t * 8) * 0.075
-		P.L = v3(sh.X * 0.66, sh.Y - 0.12 + rub, sh.Z - 0.58)
-		P.R = v3(-sh.X * 0.6, sh.Y - 0.26 - rub, sh.Z - 0.64)
+		-- one paw above the other: short arms cannot cross over a round belly
+		P.L = v3(0, sh.Y - 0.1 + rub * 0.6, sh.Z - 0.6)
+		P.R = v3(0, sh.Y - 0.34 - rub * 0.6, sh.Z - 0.66)
 		P.legL, P.legR = P.legL + shake * 2.4, P.legR - shake * 2.4
 		P.together = 1
 		P.quick = 300
@@ -865,6 +868,27 @@ return function(Folk: any)
 	end
 
 	-- ------------------------------------------------------------ everything together
+	-- shoulder, elbow and paw of one arm, outside of the body (Sim/Arms)
+	local function armOf(self: any, trunk: any, i: number, pole: Vector3, body: CFrame): (Vector3, Vector3, Vector3)
+		local rig = self.rig
+		local l = rig.limb
+		if not l then
+			local soft = rig.soft or { rig.arm * 0.26, rig.arm * 0.23 }
+			l = {
+				a = rig.arm,
+				b = rig.foreLong,
+				ra = soft[1],
+				rb = soft[2],
+				paw = soft[2] * 0.95,
+				slide = rig.arm * (if rig.soft then 0.75 else 0.45),
+			}
+			rig.limb = l
+		end
+		local sh: Vector3 = rig.shoulder
+		local hand: Vector3 = (if i < 0 then self.handL else self.handR).p
+		return Arms.solve(trunk, l, v3(i * sh.X, sh.Y, sh.Z), hand, body:VectorToObjectSpace(pole))
+	end
+
 	function Folk.pose(self: any, dt: number, eye: CFrame, far: number)
 		local rig = self.rig
 		local J = self.J
@@ -1015,7 +1039,7 @@ return function(Folk: any)
 			-- turned away with crossed arms, looks at you from the corner of its eye when you do not
 			local side = 1 - self.n % 2 * 2
 			P.turn = side * 0.55
-			P.L, P.R = v3(0.24, sh.Y - 0.22, -0.62), v3(-0.24, sh.Y - 0.14, -0.68)
+			P.L, P.R = v3(0, sh.Y - 0.34, -0.66), v3(0, sh.Y - 0.1, -0.68)
 			P.frown, P.browUp, P.mouth, P.shut = 0.8, -0.2, "sad", 0.4
 			P.bow -= 0.06
 			P.droop = 0.6
@@ -1423,8 +1447,23 @@ return function(Folk: any)
 				if i > 0 and P.poleR then
 					pole = body:VectorToWorldSpace(P.poleR)
 				end
-				local a, b = bones(from, hand, rig.arm, rig.foreLong, pole, front)
-				J["arm" .. n], J["fore" .. n] = a, b
+				local trunk: any = self.trunk
+				if trunk and rig.soft then
+					-- a kid: round in front, short in the arm. Thumbs up when a paw lies on the belly
+					local s0, e0, p0 = armOf(self, trunk, i, pole, body)
+					front = (front - down * 0.9).Unit
+					local a, b = limb(body * s0, body * e0, front), limb(body * e0, body * p0, front)
+					if rig.wingArm then
+						local flat = ang(0, i * 1.25, 0)
+						a, b = a * flat, b * flat
+					end
+					J["arm" .. n], J["fore" .. n] = a, b
+				elseif trunk then
+					local s0, e0, p0 = armOf(self, trunk, i, pole, body)
+					J["arm" .. n], J["fore" .. n] = limb(body * s0, body * e0, front), limb(body * e0, body * p0, front)
+				else
+					J["arm" .. n], J["fore" .. n] = bones(from, hand, rig.arm, rig.foreLong, pole, front)
+				end
 			else
 				-- a short arm: the shoulder comes along when it reaches
 				local d = hand - from

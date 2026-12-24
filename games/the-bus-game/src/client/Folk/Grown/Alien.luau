@@ -29,7 +29,18 @@ local SKULL = Shape.skull(SIZE, cf(0, 0.64, 0), {
 	Shape.bump(-0.1, 1, 0, 0.12, 0.06),
 })
 EYE.skull = SKULL
+local TRUNK = {
+	{ 0.78, 0.5, 0.46, 0.02 },
+	{ 0.7, 0.74, 0.68, 0.02 },
+	{ 0.58, 0.96, 0.9, 0.01 },
+	{ 0.36, 1.12, 1.06, -0.02 },
+	{ 0.1, 1.28, 1.2, -0.03 },
+	{ -0.1, 1.34, 1.24, -0.01 },
+	{ -0.24, 1.12, 1.02 },
+	{ -0.28, 0.5, 0.45 },
+}
 local RIG = {
+	trunk = TRUNK,
 	hip = 0.4,
 	neck = v3(0, 0.62, 0),
 	shoulder = v3(0.5, 0.5, -0.04),
@@ -101,19 +112,7 @@ local JOBS = {
 		key = "alienbody",
 		make = function()
 			local b = Mesh.new()
-			local skin = Carve.flow(
-				Carve.slices({
-					{ 0.78, 0.5, 0.46, 0.02 },
-					{ 0.7, 0.74, 0.68, 0.02 },
-					{ 0.58, 0.96, 0.9, 0.01 },
-					{ 0.36, 1.12, 1.06, -0.02 },
-					{ 0.1, 1.28, 1.2, -0.03 },
-					{ -0.1, 1.34, 1.24, -0.01 },
-					{ -0.24, 1.12, 1.02 },
-					{ -0.28, 0.5, 0.45 },
-				}),
-				3
-			)
+			local skin = Carve.flow(Carve.slices(TRUNK), 3)
 			Carve.skin(b, skin, 26, Shape.WHITE)
 			-- the hem runs down in drops
 			for i, p in b.p do
@@ -849,6 +848,8 @@ WEAR[5] = {
 
 local NRIG = table.clone(RIG) :: any
 NRIG.cap, NRIG.capSize = nil, nil
+NRIG.trunk = table.clone(COAT) :: { { number } }
+table.insert(NRIG.trunk, { -0.6, 1.3, 1.22 }) -- no paw goes in under the hem
 NRIG.dangle = {
 	curl = RIG.dangle.curl,
 	earL = {

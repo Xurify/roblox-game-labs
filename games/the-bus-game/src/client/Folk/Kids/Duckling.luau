@@ -74,11 +74,23 @@ local LOOKS: { { any } } = {
 }
 Duckling.looks = #LOOKS
 
+local TRUNK = {
+	{ 0.78, 0.6, 0.56, 0.0 },
+	{ 0.68, 0.9, 0.82, 0.0 },
+	{ 0.42, 1.14, 1.06, 0 },
+	{ 0.14, 1.28, 1.2, -0.01 },
+	{ -0.06, 1.24, 1.16, 0.0 },
+	{ -0.2, 0.98, 0.9 },
+	{ -0.25, 0.5, 0.42 },
+}
 Duckling.rig = {
+	trunk = TRUNK,
 	hip = 0.44,
 	neck = v3(0, 0.72, -0.02),
 	shoulder = v3(0.47, 0.54, -0.02),
-	arm = 0.62,
+	arm = 0.31,
+	foreLong = 0.39,
+	soft = { 0.17, 0.17 }, -- how thick the arm is, above and below the elbow
 	wingArm = true,
 	leg = { x = 0.25, long = 0.44 },
 	sitUp = 0.17,
@@ -227,38 +239,35 @@ function Duckling.tail(c: any): Mesh.Builder
 	return b
 end
 
--- a small wing in a sleeve: flat, with three round feathers for fingers
-function Duckling.wing(c: any, o: Dress.Outfit, long: number, r: number): Mesh.Builder
-	local b = Mesh.new()
+-- the lower half of a small wing: a sleeve that gets flat, with three round feathers for fingers
+function Duckling.wing(b: Mesh.Builder, c: any, o: Dress.Outfit, long: number, r: number)
 	Carve.skin(
 		b,
 		Carve.flow(
 			Carve.slices({
-				{ r * 0.9, 0.03 },
-				{ r * 0.55, r * 1.7 },
-				{ 0, r * 2 },
-				{ -long * 0.3, r * 1.9, r * 1.95 },
-				{ -long * 0.5, r * 1.6, r * 2.0 },
-				{ -long * 0.57, r * 1.2, r * 1.6 },
+				{ r * 0.82, 0.03 },
+				{ r * 0.5, r * 1.5 },
+				{ 0, r * 1.78 },
+				{ -long * 0.22, r * 1.65, r * 1.95 },
+				{ -long * 0.34, r * 1.2, r * 1.6 },
 			}),
 			2
 		),
 		12,
 		o.base
 	)
-	Shape.ring(b, -long * 0.52, r * 0.72, r * 0.94, r * 0.2, o.trim, 0, 0, 7)
+	Shape.ring(b, -long * 0.26, r * 0.74, r * 0.94, r * 0.2, o.trim, 0, 0, 7)
 	local from = #b.p
-	b:blob(v3(r * 1.3, long * 0.62, r * 2.15), 3, cf(0, -long * 0.74, 0), c.fur)
+	b:blob(v3(r * 1.3, 0.36, r * 2.15), 3, cf(0, -long + 0.17, 0), c.fur)
 	for i = -1, 1 do
 		b:blob(
-			v3(r * 0.85, long * 0.42, r * 0.95),
+			v3(r * 0.85, 0.25, r * 0.95),
 			2,
-			cf(0, -long * (0.93 - abs(i) * 0.04), i * r * 0.72) * ang(-i * 0.25, 0, 0),
+			cf(0, -long + 0.04 + abs(i) * 0.025, i * r * 0.72) * ang(-i * 0.25, 0, 0),
 			c.fur:Lerp(c.pale, 0.25)
 		)
 	end
 	Shape.plain(b, from)
-	return b
 end
 
 function Duckling.coat(look: number): any
@@ -297,15 +306,7 @@ function Duckling.jobs(look: number): { [string]: Shape.Job }
 			key = k .. "body",
 			make = function()
 				local b = Mesh.new()
-				Dress.body(b, {
-					{ 0.78, 0.6, 0.56, 0.0 },
-					{ 0.68, 0.9, 0.82, 0.0 },
-					{ 0.42, 1.14, 1.06, 0 },
-					{ 0.14, 1.28, 1.2, -0.01 },
-					{ -0.06, 1.24, 1.16, 0.0 },
-					{ -0.2, 0.98, 0.9 },
-					{ -0.25, 0.5, 0.42 },
-				}, o)
+				Dress.body(b, TRUNK, o)
 				b:shade({ low = 0.86, high = 1.05, grain = 0.03, under = 0.22 })
 				return Shape.wear(b, "Jumper", o.cloth, 1.1)
 			end,
@@ -313,11 +314,22 @@ function Duckling.jobs(look: number): { [string]: Shape.Job }
 		arm = {
 			key = k .. "arm",
 			make = function()
-				local b = Duckling.wing(c, o, 0.62, 0.17)
+				local b = Mesh.new()
+				Shape.upper(b, 0.31, 0.17, 0.15, o.base)
 				b:shade({ low = 0.95, high = 1.03, grain = 0.03, under = 0.1 })
 				return Shape.wear(b, "Arm", o.cloth, 1.1)
 			end,
 		},
+		fore = {
+			key = k .. "fore",
+			make = function()
+				local b = Mesh.new()
+				Duckling.wing(b, c, o, 0.39, 0.17)
+				b:shade({ low = 0.95, high = 1.03, grain = 0.03, under = 0.1 })
+				return Shape.wear(b, "Fore", o.cloth, 1.1)
+			end,
+		},
+
 		leg = {
 			key = k .. "leg",
 			make = function()

@@ -454,8 +454,9 @@ function Costume.wrap(kid: any): any
 	rig.cap, rig.bag, rig.brow, rig.tip, rig.jaw = nil, nil, nil, nil, nil
 	rig.eyes = e
 	rig.shoulder = v3(0.52, 0.42, -0.16)
-	rig.arm = 0.9
+	rig.arm, rig.foreLong = 0.9, nil
 	rig.wingArm = nil
+	rig.trunk = nil -- its arms come out from under a sheet
 	rig.mouth = v3(0, 0.3, -0.85)
 	rig.nose = v3(0.03, 0.42, -0.86)
 	rig.cardAt = cf(0, 0.3, -1.12) * ang(0.16, 0, 0)

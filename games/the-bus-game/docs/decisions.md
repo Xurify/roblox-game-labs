@@ -301,3 +301,14 @@ The owner: "What about if you miss getting on the bus?", "we should also be able
 | Letters of at least 22 pixels on a phone: prompts, job sign, gauges and a wide flat sheet for the shift review and the last sheet | Measured on a whole trip at 844 x 390: prompts 18, job sign 19, "Home" on the review 11 | measured; 22 is the rule of this project | the gauges take 229 of 844 pixels; the window begins at 265, so they touch its frame, never the road or the mirror |
 | No prompt while you run after the bus | "Mop" stood on the screen in the middle of the run | seen in a picture | |
 | Lines: thirsty kids say that they are thirsty, no seat belts (the bus has none), no "back window" when it is shut | They said something that was not so | read against the code | |
+
+### 2026-12-24: Arms stay outside of bodies
+The owner, about the field guide: "Some of the animals arms in the guide look messed up and like they are weirdly inside their bodies".
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Every arm of the crew, the kids and the grown-ups goes through `Sim/Arms`: the paw is moved out of the cloth, the shoulder comes along when the way is far, the elbow turns outwards only as far as needed | A pose only said where a paw should be, and the straight way there led through the belly: in 194 of 288 measured poses more than 5% of an arm was inside. One rule for all poses also covers poses that come later. [Solid drawing](https://en.wikipedia.org/wiki/Twelve_basic_principles_of_animation): forms need volume and weight | measured before and after: `manual/camera/Manual/Arms.luau`, `tests/arms.spec.luau` | resting arms stand a little wider |
+| Kids have an elbow, and arms 0.06 to 0.11 studs longer in all | One stiff piece of 0.6 studs cannot lie round a belly 1.2 studs wide: it was a stump or it was hidden | measured, pictures | two more small meshes per kind and outfit |
+| A cold or sulking kid holds one paw above the other in the middle instead of crossing its arms | The crossed arms needed a way through the chest | measured, pictures | a little less like rubbing its arms |
+| Somebody who points uses the arm on that side | The right arm pointed left through its own chest | measured, pictures | none |
+| A sleeping kid that is handed over as a model lies on both arms in front of the coat, below the chin of the bear. Only the manual shows this: in the game kids are led by the hand | It was sunk into the chest | pictures | the manual shows something the crew does not do in play |

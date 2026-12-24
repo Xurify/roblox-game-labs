@@ -70,11 +70,23 @@ local LOOKS: { { any } } = {
 }
 Hare.looks = #LOOKS
 
+local TRUNK = {
+	{ 0.8, 0.56, 0.52, 0.0 },
+	{ 0.7, 0.84, 0.76, 0.0 },
+	{ 0.45, 1.06, 0.96, -0.01 },
+	{ 0.18, 1.2, 1.1, -0.03 },
+	{ -0.04, 1.2, 1.08, -0.02 },
+	{ -0.18, 0.98, 0.86 },
+	{ -0.23, 0.5, 0.42 },
+}
 Hare.rig = {
+	trunk = TRUNK,
 	hip = 0.5,
 	neck = v3(0, 0.74, -0.02),
 	shoulder = v3(0.46, 0.54, -0.04),
-	arm = 0.66,
+	arm = 0.33,
+	foreLong = 0.4,
+	soft = { 0.17, 0.145 }, -- how thick the arm is, above and below the elbow
 	leg = { x = 0.27, long = 0.5 },
 	sitUp = 0.16,
 	eyes = EYES,
@@ -221,15 +233,7 @@ function Hare.jobs(look: number): { [string]: Shape.Job }
 			key = k .. "body",
 			make = function()
 				local b = Mesh.new()
-				Dress.body(b, {
-					{ 0.8, 0.56, 0.52, 0.0 },
-					{ 0.7, 0.84, 0.76, 0.0 },
-					{ 0.45, 1.06, 0.96, -0.01 },
-					{ 0.18, 1.2, 1.1, -0.03 },
-					{ -0.04, 1.2, 1.08, -0.02 },
-					{ -0.18, 0.98, 0.86 },
-					{ -0.23, 0.5, 0.42 },
-				}, o)
+				Dress.body(b, TRUNK, o)
 				-- a round white tail
 				local tail = #b.p
 				b:blob(v3(0.42, 0.4, 0.38), 2, cf(0, 0.02, 0.6), c.pale, Mesh.rough(0.09, 5, 2))
@@ -242,11 +246,21 @@ function Hare.jobs(look: number): { [string]: Shape.Job }
 			key = k .. "arm",
 			make = function()
 				local b = Mesh.new()
-				Shape.arm(b, 0.66, 0.17, 0.145, o.base, o.trim, c.fur, c.inner)
+				Shape.upper(b, 0.33, 0.17, 0.145, o.base)
 				b:shade({ low = 0.95, high = 1.03, grain = 0.03, under = 0.1 })
 				return Shape.wear(b, "Arm", o.cloth, 1.1)
 			end,
 		},
+		fore = {
+			key = k .. "fore",
+			make = function()
+				local b = Mesh.new()
+				Shape.fore(b, 0.4, 0.145, o.base, o.trim, c.fur, c.inner)
+				b:shade({ low = 0.95, high = 1.03, grain = 0.03, under = 0.1 })
+				return Shape.wear(b, "Fore", o.cloth, 1.1)
+			end,
+		},
+
 		leg = {
 			key = k .. "leg",
 			make = function()

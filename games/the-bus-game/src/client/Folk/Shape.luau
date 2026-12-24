@@ -832,20 +832,8 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?, lip: Color3?,
 	}
 end
 
--- ---------------------------------------------------------------- arms and legs
--- hangs from y 0 to y -long: sleeve, cuff, paw. One end is a round joint, so nothing shows a gap when it turns
-function Shape.arm(
-	b: Mesh.Builder,
-	long: number,
-	r0: number,
-	r1: number,
-	sleeve: Color3,
-	cuff: Color3,
-	paw: Color3,
-	pad: Color3?
-)
-	local hand = r1 * 1.12
-	local from = 0
+-- the upper half of a sleeve, from the shoulder to the elbow
+function Shape.upper(b: Mesh.Builder, long: number, r0: number, r1: number, sleeve: Color3)
 	Carve.skin(
 		b,
 		Carve.flow(
@@ -853,18 +841,39 @@ function Shape.arm(
 				{ r0 * 0.9, 0.03 },
 				{ r0 * 0.55, r0 * 1.7 },
 				{ 0, r0 * 2 },
-				{ -long * 0.42, r1 * 2.1, r1 * 2.05, 0.02 },
-				{ -long + hand * 1.7, r1 * 2.05 },
-				{ -long + hand * 1.45, r1 * 1.5 },
+				{ -long * 0.55, r0 + r1 },
+				{ -long, r1 * 2 },
+				{ -long - r1 * 0.55, r1 * 1.66 },
+				{ -long - r1 * 0.92, 0.03 },
 			}),
 			2
 		),
 		12,
 		sleeve
 	)
-	Shape.ring(b, -long + hand * 1.6, r1 * 0.88, r1 * 0.88, r1 * 0.26, cuff, 0, 0, 7)
+end
+-- the lower half with its paw: from the elbow to the tip
+function Shape.fore(b: Mesh.Builder, long: number, r: number, sleeve: Color3, cuff: Color3, paw: Color3, pad: Color3?)
+	local hand = r * 1.12
+	Carve.skin(
+		b,
+		Carve.flow(
+			Carve.slices({
+				{ r * 0.92, 0.03 },
+				{ r * 0.55, r * 1.66 },
+				{ 0, r * 2 },
+				{ (-long + hand * 1.7) * 0.6, r * 2.06 },
+				{ -long + hand * 1.7, r * 2.05 },
+				{ -long + hand * 1.45, r * 1.5 },
+			}),
+			2
+		),
+		12,
+		sleeve
+	)
+	Shape.ring(b, -long + hand * 1.6, r * 0.88, r * 0.88, r * 0.26, cuff, 0, 0, 7)
 	-- a mitten with a thumb, both the same on the left and on the right
-	from = #b.p
+	local from = #b.p
 	b:blob(v3(hand * 1.9, hand * 2.2, hand * 2), 2, cf(0, -long + hand * 0.95, 0), paw)
 	b:blob(v3(hand * 0.8, hand * 1.25, hand * 0.8), 2, cf(0, -long + hand * 1.15, -hand * 0.95) * ang(0.5, 0, 0), paw)
 	if pad then

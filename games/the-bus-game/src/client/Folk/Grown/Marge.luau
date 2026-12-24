@@ -563,6 +563,7 @@ function BITS.sigh(self, P, u, _, before)
 end
 
 local rig = Big.rig({
+	trunk = TOP,
 	hip = 1.86,
 	neck = v3(0, 1.64, -0.04), -- the chin sits just above the bow: a long neck made her a woman with a dog's head
 	shoulder = v3(0.62, 1.5, -0.02),
