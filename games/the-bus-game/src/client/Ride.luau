@@ -15,6 +15,7 @@ local Hands = require(script.Parent.Hands)
 
 local Ride = {}
 Ride.begun = false
+Ride.caught = nil :: any
 Ride.playing = false -- the title is gone
 Ride.kit = nil :: any
 
@@ -49,6 +50,7 @@ local figures: { [number]: Figure } = {}
 local things: { [number]: any } = {}
 local crew: { [number]: any } = {}
 local held: { [number]: number } = {} -- who holds which extinguisher
+local helpers: { [number]: number } = {} -- kid -> whom it is getting up
 local places: { any } = {} -- rolling along: { place, model, at, parts, off, last }
 local shop: any = nil
 local shopList: { any } = {}
@@ -272,9 +274,16 @@ local function playerOf(user: number): any
 end
 local function syncCrew()
 	local here: { [number]: boolean } = {}
+	table.clear(held)
 	for _, m in state.crew do
 		here[m.user] = true
+		held[m.user] = m.thing
 		if m.user == me.UserId then
+			if item ~= m.item then
+				item = m.item
+				plainCall(D.crew.paws, "item", item)
+			end
+			Hands.driving = state.driver == me.UserId
 			continue
 		end
 		local c = crew[m.user]
@@ -289,6 +298,7 @@ local function syncCrew()
 				if ok then
 					c = { c = made, animal = m.animal, stripe = m.stripe, player = p }
 					crew[m.user] = c
+					call(c.c, "sit", if state.driver == m.user then BusPlan.DRIVER else nil)
 				end
 			end
 		end
@@ -310,6 +320,16 @@ local function syncCrew()
 		if not here[user] then
 			call(c.c, "destroy")
 			crew[user] = nil
+		end
+	end
+	hideHeld()
+	for id, user in helpers do
+		if not here[user] then
+			helpers[id] = nil
+			local fig = figures[id]
+			if fig and fig.seat then
+				toSeat(fig, #BusPlan.way(fig.seat), true)
+			end
 		end
 	end
 end
@@ -378,7 +398,7 @@ local function laugh()
 end
 
 -- ---------------------------------------------------------------- places
-local function build(i: number)
+local function build(i: number, remaining: { [number]: boolean }?)
 	local leg = plan.legs[i]
 	local stop = leg.stop
 	for _, p in places do
@@ -418,7 +438,7 @@ local function build(i: number)
 	})
 	-- who waits there
 	for n, w in stop.waiting do
-		if not figures[w.rider.id] then
+		if not figures[w.rider.id] and (not remaining or remaining[w.rider.id]) then
 			local spot = if n <= 3
 				then BusPlan.CARD_SPOTS[if stop.kind == "rescue" then 2 else n]
 				else BusPlan.LINE_FROM + v3((n - 4) * BusPlan.LINE_GAP, 0, 0)
@@ -480,6 +500,7 @@ local function workshop(on: boolean)
 		return
 	end
 	if on then
+		call(shop, "ready", 0)
 		shop.model.Parent = D.parent
 		shop.roll = roller(shop.model, odo)
 		-- built where it stands: forget where it was rolled to
@@ -556,6 +577,8 @@ local function everything(d: any)
 		m:Destroy()
 	end
 	things, held, cards, bolting = {}, {}, {}, {}
+	table.clear(helpers)
+	dangerInfo, Ride.caught = nil, nil
 	clearPlaces()
 	if trouble then
 		call(trouble, "destroy")
@@ -572,8 +595,8 @@ local function everything(d: any)
 	pull = nil
 	legStart = if state.leg > 0 then odo - state.dist else odo
 	told = { dist = state.dist, speed = 0, x = 0, t = os.clock() }
-	wave = false
-	call(storm, "wave", 0)
+	wave = state.waving == true
+	call(storm, "wave", if wave then 1 else 0)
 	call(storm, "caught", 0)
 	call(signs, "caught", nil)
 	call(D.road, "leave")
@@ -618,12 +641,47 @@ local function everything(d: any)
 	if shop and state.phase ~= "workshop" then
 		shop.model.Parent = nil
 	end
-	if state.phase == "stop" or state.phase == "road" and length(state.leg) - state.dist < 300 then
+	if state.phase == "stop" then
+		local remaining = {}
+		for _, w in state.waiting or {} do
+			remaining[w.rider.id] = true
+		end
+		for _, c in state.spots or {} do
+			remaining[c.id] = true
+		end
+		build(state.leg, remaining)
+		call(here(), "arrived")
+		Ride.hear("cards", { spots = state.spots or {} })
+	elseif state.phase == "road" and length(state.leg) - state.dist < BusPlan.DRIVE * 8 then
 		build(state.leg)
 	end
 	if state.phase == "trouble" and state.work then
-		Ride.hear("trouble", { id = state.work.id, on = true })
+		local work = state.work
+		Ride.hear("trouble", { id = work.id, on = true })
+		Ride.hear("work", { job = "work", done = work.done, by = {} })
 	end
+	if state.caught then
+		Ride.hear("caught", state.caught)
+	end
+	if state.danger then
+		local sign = table.clone(state.danger)
+		sign.at = state.danger.position
+		sign.step = "sign"
+		Ride.hear("danger", sign)
+		if state.danger.step == "here" then
+			local hereNow = table.clone(sign)
+			hereNow.step = "here"
+			Ride.hear("danger", hereNow)
+		end
+	end
+	for _, s in state.riders do
+		if s.helps then
+			Ride.hear("help", { id = s.rider.id, user = s.helps })
+		elseif s.up and not s.arms then
+			Ride.hear("up", { id = s.rider.id, asleep = s.want == "asleep" })
+		end
+	end
+	Ride.hear("aliens", state)
 	if #plan.legs > 0 then
 		local list = {}
 		for _, l in plan.legs do
@@ -736,6 +794,11 @@ function hear.cards(d)
 	end
 end
 function hear.board(d)
+	for _, seated in state.riders do
+		if seated.rider.id == d.rider.id then
+			return
+		end
+	end
 	local fig = figures[d.rider.id] or newFigure(d.rider, BusPlan.STEP_OUT * OUTWARD)
 	fig.seat, fig.roll = d.seat, nil
 	call(fig.f, "card", nil)
@@ -1088,7 +1151,9 @@ function hear.moods(d)
 end
 function hear.pop(d)
 	local fig = figures[d.id]
-	table.insert(state.cards, d.card)
+	if not table.find(state.cards, d.card) then
+		table.insert(state.cards, d.card)
+	end
 	if fig then
 		fig.alien, fig.roll = true, nil
 		call(fig.f, "card", nil)
@@ -1174,6 +1239,9 @@ local function own(id: number, at: Vector3): Figure
 	return f
 end
 function hear.plop(d)
+	if d.card and not table.find(state.cards, d.card) then
+		table.insert(state.cards, d.card)
+	end
 	local fig = own(d.id, d.at)
 	D.kit.sound("alien_plop", d.at)
 	D.kit.moment("plop")
@@ -1194,16 +1262,30 @@ function hear.got(d)
 	call(fig.f, "carried", handOf(d.by))
 	D.kit.sound("alien_got")
 end
+local function showBox(n: number)
+	for _, p in peeks do
+		p:destroy()
+	end
+	local made = if n > 0 then plainCall(D.folk, "peek", D.parent, BusPlan.LOST_BOX, n) else nil
+	-- the real figures come as one thing, the stand-ins as a list
+	peeks = if made and made.step then { made } else made or {}
+end
+function hear.aliens(snapshot)
+	showBox(snapshot.boxed)
+	call(D.bus.inside, "lid", if snapshot.boxed > 0 then 0.25 else 0, snapshot.boxed)
+	for _, a in snapshot.exposed or {} do
+		local fig = own(a.id, a.at)
+		fig.holder = a.by
+		if a.by then
+			call(fig.f, "carried", handOf(a.by))
+		end
+	end
+end
 function hear.boxed(d)
 	state.boxed = d.n
 	-- A friend's root can still be halfway down the aisle when this message arrives.
 	drop(d.id)
-	for _, p in peeks do
-		p:destroy()
-	end
-	local made = plainCall(D.folk, "peek", D.parent, BusPlan.LOST_BOX, d.n)
-	-- the real figures come as one thing, the stand-ins as a list
-	peeks = if made and made.step then { made } else made or {}
+	showBox(d.n)
 	call(D.bus.inside, "lid", 1, d.n)
 	D.kit.sound("alien_box", BusPlan.LOST_BOX.Position)
 	task.delay(1.4, function()
@@ -1299,6 +1381,7 @@ function hear.carry(d)
 	local m = member(d.user)
 	if m then
 		m.item = d.item
+		m.thing = d.thing
 	end
 	held[d.user] = if d.item == "extinguisher" then d.thing else nil
 	hideHeld()
@@ -1481,7 +1564,7 @@ function hear.moves(d)
 	end
 end
 function hear.ready()
-	call(shop, "ready")
+	call(shop, "ready", 1)
 	D.kit.sound("kettle_ready")
 	D.kit.moment("ready", {})
 end
@@ -1807,7 +1890,6 @@ function hear.caught(d)
 	end
 	Ride.caught = if d.on then { till = os.clock() + d.left, need = d.need, done = d.done } else nil
 end
-Ride.caught = nil :: any
 function hear.horn(d)
 	D.kit.sound("bus_horn", BusPlan.DRIVER.Position)
 	call(signs, "horn", d.seconds)
@@ -1866,7 +1948,6 @@ function hear.brave(d)
 		end
 	end
 end
-local helpers: { [number]: number } = {} -- kid -> whom it is getting up
 function hear.help(d)
 	local fig = figures[d.id]
 	local m = member(d.user)
@@ -2139,7 +2220,9 @@ local function offers(): { [string]: any }
 		end
 	end
 	for id, fig in figures do
-		if fig.alien then
+		if fig.alien and fig.holder then
+			continue
+		elseif fig.alien then
 			add("grab:" .. id, function()
 				return position(fig) + v3(0, 1.4, 0)
 			end, "grab", { range = 9.5, near = 0.25, rim = fig.f.model })

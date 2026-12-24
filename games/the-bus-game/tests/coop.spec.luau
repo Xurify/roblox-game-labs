@@ -25,6 +25,137 @@ local function road(): any
 end
 
 return function(t: any)
+	t.test("the last six seconds of a trip cannot strand an incoming player without a body", function()
+		local tr = road()
+		tr:join({ user = -3, at = P.IN })
+		t.ok(tr.members[-3].late)
+		tr:arrive()
+		local came = 0
+		for _, e in tr:step(0.1) do
+			if e[1] == "rope" and e[2].user == -3 then
+				came += 1
+			end
+		end
+		t.eq(came, 1)
+		t.eq(tr.members[-3].late, nil)
+	end)
+	t.test("the player in the box cannot put the other friend in it too", function()
+		local tr = road()
+		tr:wheel(nil)
+		for _, u in { -1, -2 } do
+			tr:place(u, P.LOST_BOX.Position)
+		end
+		tr:act(-1, "use", "put:-2")
+		tr:act(-2, "use", "put:-1")
+		t.ok(tr.boxAt[-2])
+		t.eq(tr.boxAt[-1], nil)
+		for _ = 1, 25 do
+			tr:step(0.1)
+		end
+		t.ok(tr.members[-2].hat)
+		t.eq(next(tr.boxAt), nil)
+	end)
+	t.test("a reset frees the wheel, hands and helper, without granting extra courage", function()
+		local tr = road()
+		tr:reset(-1)
+		t.eq(tr.driver, nil)
+		tr:place(-2, P.DRIVER.Position)
+		tr:act(-2, "wheel", true)
+		t.eq(tr.driver, -2)
+		tr:place(-1, P.BLANKETS.Position)
+		tr:act(-1, "use", "blanket")
+		tr:reset(-1)
+		t.eq(tr.members[-1].item, nil)
+		tr:test("courage", { -1, 110 })
+		tr:reset(-1)
+		t.ok(tr.members[-1].curled)
+		t.eq(tr.members[-1].courage, 0)
+	end)
+	t.test("two hands on the same sleeper, then the carrier leaves and the friend takes over", function()
+		local tr = road()
+		tr:wheel(nil)
+		tr.leg, tr.phase = 4, "stop"
+		tr.queue, tr.spots = {}, {}
+		local r = {
+			rider = tr.plan.legs[1].stop.waiting[2].rider,
+			seat = 3,
+			want = "asleep",
+			up = true,
+			busy = 0,
+			mood = 0.9,
+			since = 0,
+		}
+		tr.riders[2] = r
+		for _, u in { -1, -2 } do
+			tr:place(u, P.SEATS[3].at.Position)
+			tr:act(u, "use", "take:2")
+		end
+		t.eq(tr.members[-1].item, "kid")
+		t.eq(tr.members[-2].item, nil)
+		t.eq(tr:state().riders[1].arms, -1)
+		tr:leave(-1)
+		t.eq(r.arms, nil)
+		tr:act(-2, "use", "take:2")
+		tr:place(-2, P.FRONT_DOOR.Position)
+		tr:act(-2, "use", "give")
+		tr:act(-2, "use", "give")
+		t.eq(#tr.home, 1)
+		t.eq(tr.stats.carried, 1)
+		t.eq(next(tr.riders), nil)
+	end)
+	t.test("joining at a stop gets exactly the remaining queue and occupied card spots", function()
+		local tr = road()
+		tr.dist = tr:length() - 1
+		for _ = 1, 15 do
+			tr:step(0.1)
+		end
+		t.eq(tr.phase, "stop")
+		tr:place(-2, P.CARD_SPOTS[3])
+		tr:act(-2, "use", "stop:3")
+		tr:act(-2, "use", "wave:1")
+		tr:join({ user = -3, at = P.IN })
+		local s = tr:state()
+		t.eq(#s.spots, 1)
+		t.eq(s.spots[1].id, 2)
+		t.eq(s.spots[1].spot, 2)
+		t.eq(#s.riders, 1)
+		t.eq(s.exposed[1].id, 3)
+		t.eq(s.cards[1], "kid_08")
+	end)
+	t.test("late arrival sees the wave, current hands, and the creature in them", function()
+		local tr = road()
+		local a = tr.aliens[1]
+		a.mode, a.at = "pant", P.LOST_BOX.Position
+		tr.waving = true
+		tr:place(-2, a.at)
+		tr:act(-2, "use", "grab:" .. a.id)
+		tr:join({ user = -3, at = P.IN })
+		local s = tr:state()
+		t.ok(s.waving)
+		t.eq(s.exposed[1].by, -2)
+		t.eq(s.crew[2].item, "alien")
+		tr:leave(-2)
+		t.eq(tr:state().exposed[1].by, nil)
+		tr:wheel(nil)
+		tr:place(-1, P.THINGS[1])
+		tr:act(-1, "use", "ext:101")
+		t.eq(tr:state().crew[1].thing, 101)
+	end)
+	t.test("when a curled friend leaves, their helper goes back to the bench", function()
+		local tr = road()
+		local r = { rider = tr.plan.legs[1].stop.waiting[1].rider, seat = 1, mood = 1, busy = 0, since = 0 }
+		tr.riders[1] = r
+		tr.wantAt = math.huge
+		tr:test("courage", { -2, 110 })
+		for _ = 1, 85 do
+			tr:step(0.1)
+		end
+		t.eq(r.helps, -2)
+		tr:leave(-2)
+		t.eq(r.helps, nil)
+		t.eq(tr:state().riders[1].helps, nil)
+		t.eq(tr.over, nil)
+	end)
 	t.test("both copies of the shift report have one handwritten line and one payout", function()
 		for seed = 1, 10 do
 			local run = duo(seed)

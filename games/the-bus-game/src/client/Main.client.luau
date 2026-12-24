@@ -152,10 +152,6 @@ local function moment(name: string, data: any?): number
 end
 
 local road = Road.new(world)
--- Start the first landscape while the bus builds, before accepting a live state.
-if road.load then
-	task.spawn(road.load, road, { "HILL" })
-end
 local bus = Bus.new(world)
 Ride.start({
 	parent = world,
