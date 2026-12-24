@@ -1,7 +1,9 @@
 --!strict
 --!native
--- Shell: the body of the bus. Painted outside, wooden inside, windows, door, wheels, lamps, and the roof with its
--- luggage rack. Everything is modelled around the origin of BusPlan (floor y = 0, front = -Z).
+--[[ Shell: the body of the bus. Painted outside, boards inside, ten windows that open, the folding door, the round hatch at
+the back, the face, wheels, roof. Modelled around the origin of BusPlan (floor y = 0, front = -Z). What stands between the
+walls belongs to Inside; the border is x = -8.6 and 8.6, y 0 and 12.4.
+What can move is given back with its hinge; Bus/init moves it. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
 
@@ -18,60 +20,67 @@ local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
 local pi, cos, sin = math.pi, math.cos, math.sin
 local C = Paints.colour
 local WHITE = Color3.new(1, 1, 1)
+local TINT = Color3.fromRGB(196, 218, 250)
 local Mat = Enum.Material
 
-Shell.SILL, Shell.HEAD = 3.4, 7.5 -- lower and upper edge of the side windows
+Shell.SILL, Shell.HEAD = 4.4, 9 -- lower and upper edge of the side windows
 local SILL, HEAD = Shell.SILL, Shell.HEAD
 local ROWS: { number } = BusPlan.ROW_Z
-local HALF = 2.65 -- half a window along the bus
+local HALF = BusPlan.WINDOW_SIZE.X / 2
+local DOOR_Z: number = BusPlan.DOOR.Position.Z
+local WIDE: number, NARROW: number = BusPlan.DOOR_WIDE, BusPlan.DOOR_WIDTH
+local DOOR_HIGH = 9
+Shell.AXLES = { -9.2, 14.2 } -- z of the wheels
+Shell.WHEEL = 2.25 -- radius; the wheels stand on the ground at -1.5
 
-export type Pane = { part: BasePart, fog: { SurfaceGui }, now: number, want: number }
+export type Moving = { part: BasePart, home: CFrame }
+export type Pane = {
+	part: BasePart, -- the glass
+	sash: BasePart?,
+	home: CFrame, -- the hinge: +X looks out, the glass hangs down from it
+	fog: { SurfaceGui },
+	warm: ImageLabel?,
+	now: number,
+	want: number,
+	open: number,
+	openWant: number,
+}
 export type Shell = {
 	model: Model,
 	outer: Skin.Skin,
 	inner: Skin.Skin,
-	panes: { [string]: Pane }, -- "1L" to "5R", "driver"
-	leaves: { { part: BasePart, home: CFrame } }, -- the door: two leaves
-	wheels: { { part: BasePart, home: CFrame } },
+	panes: { [string]: Pane }, -- "1L" to "5R"
+	leaves: { Moving }, -- the door: two leaves
+	jambs: { BasePart }, -- beside the narrow door. The wide one needs their place
+	wheels: { Moving },
+	lids: { Moving }, -- eyelids over the head lamps
 	lenses: { BasePart },
+	eyes: { CFrame }, -- the head lamps, they look along -Z
 	tail: { BasePart },
+	hatch: Moving?,
 	room: MeshPart?, -- the inside of the walls, for the mirror
 }
 
 local function grey(k: number): Color3
 	return Color3.new(k, k, k)
 end
+local function at(b: Mesh.Builder, frame: CFrame, x: number, y: number, z: number, color: Color3): number
+	return b:vert(frame:PointToWorldSpace(v3(x, y, z)), color)
+end
 
 function Shell.holes(s: Skin.Skin): { [string]: Skin.Hole }
 	local out: { [string]: Skin.Hole } = {}
 	for row, z in ROWS do
-		out[row .. "R"] = { a0 = s:R(z + HALF), a1 = s:R(z - HALF), y0 = SILL, y1 = HEAD, r = 1.05 }
-		out[row .. "L"] = { a0 = s:L(z - HALF), a1 = s:L(z + HALF), y0 = SILL, y1 = HEAD, r = 1.05 }
+		out[row .. "R"] = { a0 = s:R(z + HALF), a1 = s:R(z - HALF), y0 = SILL, y1 = HEAD, r = 1.15 }
+		out[row .. "L"] = { a0 = s:L(z - HALF), a1 = s:L(z + HALF), y0 = SILL, y1 = HEAD, r = 1.15 }
 	end
-	out.driver = { a0 = s:L(-19.5), a1 = s:L(-15.1), y0 = SILL, y1 = HEAD, r = 1.05 }
-	local half = BusPlan.DOOR_WIDTH / 2 + 0.05
-	local z = BusPlan.DOOR.Position.Z
-	out.door = { a0 = s:R(z + half), a1 = s:R(z - half), y0 = 0, y1 = HEAD, r = 0.9 }
+	-- a small round one beside the driver; the log book hangs behind it
+	out.driver = { a0 = s:L(-19.4), a1 = s:L(-16.4), y0 = 4.9, y1 = HEAD, r = 1.45 }
+	out.door = { a0 = s:R(DOOR_Z + WIDE / 2), a1 = s:R(DOOR_Z - WIDE / 2), y0 = 0, y1 = DOOR_HIGH, r = 1.3 }
 	local p = s.parts
-	out.front = { a0 = p[1] + p[2] * 0.2, a1 = p[1] + p[2] + p[3] + p[4] * 0.8, y0 = 3, y1 = HEAD, r = 1.2 }
-	out.back = { a0 = s:back(-4.1), a1 = s:back(4.1), y0 = 4.2, y1 = HEAD, r = 1.2 }
-	return out
-end
-
-local LEVELS = { -0.9, -0.55, -0.2, 0, 0.6, 1.5, 3, 3.4, 4.2, 5.8, 7.5, 7.9 }
-local ROOF = { 0.1, 0.22, 0.36, 0.5, 0.64, 0.78, 0.9, 1 }
-local function levels(from: number, skip: number?): { number }
-	local out = {}
-	for _, l in LEVELS do
-		if l >= from then
-			table.insert(out, l)
-		end
-	end
-	for i, l in ROOF do
-		if not skip or i % skip == 0 then
-			table.insert(out, Skin.WALL + l)
-		end
-	end
+	out.front = { a0 = p[1] + p[2] * 0.3, a1 = p[1] + p[2] + p[3] + p[4] * 0.7, y0 = 4.1, y1 = 9.35, r = 1.7 }
+	out.back = { a0 = s:back(-3.7), a1 = s:back(3.7), y0 = 6.2, y1 = 9, r = 1.35 }
+	out.hatch = { a0 = s:back(-2), a1 = s:back(2), y0 = 0.05, y1 = 5.05, r = 1.96 }
 	return out
 end
 
@@ -83,115 +92,395 @@ local function list(holes: { [string]: Skin.Hole }): { Skin.Hole }
 	return out
 end
 
--- How far around from the middle of the back, the same for both halves.
-local function halfway(s: Skin.Skin, a: number): number
-	local from, to = s:back(0), s:front(0)
-	if a >= from then
-		return a - from
-	elseif a <= to then
-		return a + s.total - from
-	end
-	return from - a
-end
+-- ---------------------------------------------------------------- outside
+local LOWER = { -0.9, -0.6, -0.3, 0, 0.05, 0.5, 1, 1.6, 2.2, 2.8, 3.4, 4 }
+local UPPER = { 4, 4.1, 4.4, 4.9, 5.05, 5.6, 6.2, 7, 8, 9, 9.35, 9.7 }
+local ROOF = { 0, 0.06, 0.14, 0.24, 0.35, 0.47, 0.6, 0.74, 0.87, 1 }
 
 local function outside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
-	local b = Mesh.new()
-	local function paint(a: number, v: number): Vector2
-		return v2(halfway(s, a) / Paints.OUT_W, 1 - s:up(v) / Paints.OUT_H)
+	local all = list(holes)
+	local brush = Paints.brush()
+	local function uv(a: number, v: number): Vector2
+		return v2(a / 8, -s:up(v) / 8)
 	end
-	s:sheet(b, levels(-0.9), list(holes), function(_, v, p)
-		local k = 0.96 + math.noise(p.X * 0.3, p.Y * 0.4, p.Z * 0.3) * 0.12
-		if v < 0.6 then
-			k *= 0.72 + 0.28 * math.clamp((v + 0.9) / 1.5, 0, 1)
-		end
-		return grey(math.clamp(k, 0, 1))
-	end, paint)
-	for name, h in holes do
-		if name ~= "door" then
-			s:corners(b, h, grey(0.97), false, paint)
-		end
+	local function low(a: number, v: number): number
+		return -0.9 + (v + 0.9) * (s:belt(a) + 0.9) / (Skin.BELT + 0.9)
 	end
-	local body = Carve.set(b, nil, CFrame.identity, { smooth = 60, name = "Body", material = Mat.SmoothPlastic })
-	if body then
-		Carve.dress(body, Paints.outside())
-		body.Reflectance = 0.02
-		body.Parent = model
-	end
-
-	-- frames, corners, the belt, the gutter
-	local t = Mesh.new()
-	for name, h in holes do
-		if name == "door" then
-			s:corners(t, h, C.teal)
-		end
-		Carve.sweep(t, s:edge(h), Carve.bar(-0.2, 0.13, -0.4, 0.12, 0.05), C.wood, true)
-		if name ~= "door" and name ~= "front" and name ~= "back" then
-			-- a little sill and an eyebrow over every window
-			for _, e in { { h.y0 - 0.22, 0.16, C.honey }, { h.y1 + 0.24, 0.1, C.mustard } } :: { { any } } do
-				local path = {}
-				for i = 0, 8 do
-					local p, n = s:at(h.a0 - 0.1 + (h.a1 - h.a0 + 0.2) * i / 8, e[1])
-					path[i + 1] = { p = p, u = Vector3.yAxis, v = n }
-				end
-				Carve.sweep(t, path, Carve.bar(-0.07, 0.07, -0.05, e[2], 0.03), e[3])
+	local function sheet(name: string, levels: { number }, color: Color3, tone: (number, Vector3) -> number, bend: any?)
+		local b = Mesh.new()
+		s:sheet(b, levels, all, function(_, v, p)
+			return grey(math.clamp(tone(v, p) + math.noise(p.X * 0.3, p.Y * 0.4, p.Z * 0.3) * 0.07, 0, 1))
+		end, uv, false, 2.4, bend)
+		for _, h in holes do
+			local under = h.y0 < 4
+			if name == "Upper" and not under or name == "Body" and under then
+				s:corners(b, h, grey(0.95), false, uv)
 			end
 		end
-	end
-	local function belt(v: number, u0: number, u1: number, thick: number, color: Color3, skip: boolean)
-		local path = {}
-		local n = 120
-		local door = holes.door
-		local from = if skip then door.a1 + 0.2 else 0
-		local len = if skip then s.total - (door.a1 - door.a0) - 0.4 else s.total
-		for i = 0, if skip then n else n - 1 do
-			local p, nn = s:at(from + len * i / n, v)
-			path[i + 1] = { p = p, u = Vector3.yAxis, v = nn }
+		local part = Carve.set(b, nil, CFrame.identity, { smooth = 70, name = name, color = color })
+		if part then
+			Carve.dress(part, brush)
+			part.Reflectance = 0.03
+			part.Parent = model
 		end
-		Carve.sweep(t, path, Carve.bar(u0, u1, -0.08, thick, 0.04), color, not skip)
 	end
-	belt(2.93, -0.1, 0.1, 0.12, C.brass, true)
-	belt(7.98, -0.13, 0.13, 0.24, C.teal, false)
-	belt(-0.75, -0.2, 0.2, 0.2, C.dark, false)
-	t:shade({ low = 0.8, high = 1.02, under = 0.4, grain = 0.05 })
-	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Trim" })
+	sheet("Body", LOWER, Paints.coats.sun, function(v)
+		return 0.7 + 0.27 * math.clamp((v + 0.9) / 2.4, 0, 1)
+	end, low)
+	-- the light part: on the nose it comes down in a V
+	sheet("Upper", UPPER, C.cream, function(v)
+		return 0.95 - 0.12 * math.clamp((v - 8.6) / 1.1, 0, 1)
+	end, function(a: number, v: number): number
+		return if v <= 4 then s:belt(a) else v
+	end)
+	-- the roof is a part of its own: one day a second floor stands there
+	local top = Mesh.new()
+	local levels = {}
+	for i, r in ROOF do
+		levels[i] = Skin.WALL + r
+	end
+	s:sheet(top, levels, {}, function(_, _, p)
+		return grey(0.93 + math.noise(p.X * 0.25, 1, p.Z * 0.25) * 0.08)
+	end, uv, false, 2.4)
+	-- sheets of tin, one over the other
+	for i = 0, 6 do
+		local z = -14.5 + i * 5
+		local path = {}
+		for k = -10, 10 do
+			local x = k / 10 * 8.86
+			path[k + 11] = { p = v3(x, s:roof(x) - 0.02, z), u = v3(0, 0, 1), v = v3(x * 0.05, 1, 0).Unit }
+		end
+		Carve.sweep(top, path, Carve.bar(-0.16, 0.16, -0.05, 0.1, 0.04), grey(0.99))
+	end
+	local roof =
+		Carve.set(top, nil, CFrame.identity, { smooth = 60, name = "Roof", color = Color3.fromRGB(232, 206, 158) })
+	if roof then
+		Carve.dress(roof, brush)
+		roof.Parent = model
+	end
 end
 
-local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model): MeshPart?
-	-- walls and ceiling apart: the mirror looks down on a copy of the walls. Both get the same holes, so that their edges
-	-- meet point by point and no light shows between them
-	local room: MeshPart? = nil
-	local all = levels(0)
-	local wall = table.find(all, 7.9) or #all
-	local function paint(a: number, v: number): Vector2
-		return v2(halfway(s, a) / Paints.IN_W, 1 - s:up(v) / Paints.IN_H)
+-- Paint, patches and what years do: flat shapes on the skin, sharp from every distance
+local function paintwork(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
+	local b = Mesh.new()
+	local rng = Random.new(8)
+	local door = holes.door
+	local hatch = holes.hatch
+	-- the scalloped hem
+	local n = math.floor(s.total / 2.9 + 0.5)
+	local cell = s.total / n
+	local function wave(a: number): number
+		return 0.42 + math.abs(sin(a / cell * pi)) * 0.62
 	end
-	for i, name in { "Room", "Ceiling" } do
-		local b = Mesh.new()
-		local some = if i == 1 then table.move(all, 1, wall, 1, {}) else table.move(all, wall, #all, 1, {})
-		s:sheet(b, some, list(holes), function(_, v, p)
-			-- soft corners: darker at the floor and where the wall meets the ceiling
-			local k = 1
-			if v < 1.2 then
-				k = 0.62 + 0.38 * v / 1.2
-			elseif v > 7 and v < 8.2 then
-				k = 0.86
-			end
-			if math.abs(p.Z) > 22 then
-				k *= 0.9
-			end
-			return grey(k)
-		end, paint, true)
-		if i == 1 then
-			-- the round corners of the windows, with the same paint as the wall
-			for _, h in holes do
-				s:corners(b, h, grey(1), true, paint)
+	local hem = { { 0, door.a0 - 0.1 }, { door.a1 + 0.1, hatch.a0 - 0.1 }, { hatch.a1 + 0.1, s.total } }
+	for _, r in hem do
+		s:band(b, r[1], r[2], function()
+			return -0.86
+		end, wave, 0.03, C.teal, 0.2, 4)
+		s:band(b, r[1], r[2], function(a)
+			return wave(a) - 0.02
+		end, function(a)
+			return wave(a) + 0.13
+		end, 0.045, C.cream, 0.2)
+	end
+	local function free(a: number, v: number, wide: number): boolean
+		for _, h in holes do
+			if a > h.a0 - wide and a < h.a1 + wide and v > h.y0 - wide and v < h.y1 + wide then
+				return false
 			end
 		end
-		local part = Carve.set(b, nil, CFrame.identity, { smooth = 60, name = name })
+		for _, z in Shell.AXLES do
+			for _, m in { s:R(z), s:L(z) } do
+				if math.abs(a - m) < 2.9 + wide then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local function star(a: number, v: number, size: number, turn: number, color: Color3)
+		local o = {}
+		for i = 0, 9 do
+			local t = i / 10 * 2 * pi + turn
+			local r = if i % 2 == 0 then size else size * 0.46
+			o[i + 1] = v2(a + sin(t) * r, v + cos(t) * r)
+		end
+		s:shape(b, o, 0.04, color)
+	end
+	for i = 1, n do
+		local a = (i - 0.5) * cell
+		if free(a, 1.7, 0.3) and math.abs(a - s:front(0)) > 9.5 then
+			star(a, 1.62, 0.25, i * 1.3, C.cream)
+		end
+	end
+	-- a thin line under the belt
+	for _, r in { { 0, door.a0 - 0.2 }, { door.a1 + 0.2, s.total } } do
+		if r[1] == 0 then
+			s:band(b, r[1], r[2], function(a)
+				return s:belt(a) - 0.52
+			end, function(a)
+				return s:belt(a) - 0.4
+			end, 0.03, C.cream, 0.5)
+		else
+			-- round the front and along the left, but not over the hatch
+			s:band(b, r[1], hatch.a0 - 0.3, function(a)
+				return s:belt(a) - 0.52
+			end, function(a)
+				return s:belt(a) - 0.4
+			end, 0.03, C.cream, 0.4)
+			s:band(b, hatch.a1 + 0.3, r[2], function()
+				return 3.48
+			end, function()
+				return 3.6
+			end, 0.03, C.cream, 0.5)
+		end
+	end
+	-- chips: rust with a light edge, most of them low down
+	for _ = 1, 74 do
+		local a = rng:NextNumber(0, s.total)
+		local v = -0.4 + rng:NextNumber() ^ 2 * 3.9
+		local size = rng:NextNumber(0.05, 0.17)
+		if free(a, v, 0.3) and v < s:belt(a) - 0.2 then
+			for k, color in { Color3.fromRGB(255, 226, 150), Color3.fromRGB(142, 74, 44) } do
+				local o = {}
+				local seed = a
+				for i = 0, 7 do
+					local t = i / 8 * 2 * pi
+					local r = size * (0.75 + math.noise(seed + i * 1.7, v, 3) * 0.9) * (if k == 1 then 1.35 else 1)
+					o[i + 1] = v2(a + cos(t) * r * 1.5, v + sin(t) * r)
+				end
+				s:shape(b, o, 0.035 + k * 0.008, color)
+			end
+		end
+	end
+	-- a child's height: paws dipped in paint, all along
+	local function paw(a: number, v: number, size: number, turn: number, color: Color3)
+		local function dot(x: number, y: number, rx: number, ry: number)
+			local o = {}
+			for i = 0, 9 do
+				local t = i / 10 * 2 * pi
+				local px, py = x + cos(t) * rx, y + sin(t) * ry
+				o[i + 1] =
+					v2(a + (px * cos(turn) - py * sin(turn)) * size, v + (px * sin(turn) + py * cos(turn)) * size)
+			end
+			s:shape(b, o, 0.045, color)
+		end
+		dot(0, -0.15, 0.5, 0.42)
+		for i = -1, 1 do
+			dot(i * 0.5, 0.52 - math.abs(i) * 0.16, 0.17, 0.23)
+		end
+	end
+	local colors = { C.coral, C.teal, C.cream, Color3.fromRGB(116, 96, 170), Color3.fromRGB(92, 158, 90) }
+	for i, p in
+		{
+			{ s:R(-3.9), 2.3 },
+			{ s:R(-3), 2.75 },
+			{ s:R(-1.6), 2.35 },
+			{ s:R(8.4), 2.55 },
+			{ s:R(9.3), 2.2 },
+			{ s:L(-4.6), 2.4 },
+			{ s:L(-3.4), 2.7 },
+			{ s:L(7.2), 2.3 },
+			{ s:L(8.4), 2.75 },
+			{ s:back(-3.9), 2.4 },
+		} :: { { number } }
+	do
+		paw(p[1], p[2], rng:NextNumber(0.42, 0.55), rng:NextNumber(-0.6, 0.6), colors[i % #colors + 1])
+	end
+	-- somebody drew on it with chalk: a sun, a bus, a flower. Lines one brush wide
+	local chalk = Color3.fromRGB(255, 250, 232)
+	local function line(points: { Vector2 })
+		for i = 1, #points - 1 do
+			local p, q = points[i], points[i + 1]
+			local d = (q - p).Unit * 0.04
+			local side = v2(-d.Y, d.X)
+			s:shape(b, { p - d + side, q + d + side, q + d - side, p - d - side }, 0.05, chalk)
+		end
+	end
+	local function round(a: number, v: number, r: number)
+		local o = {}
+		for i = 0, 12 do
+			o[i + 1] = v2(a + cos(i / 12 * 2 * pi) * r, v + sin(i / 12 * 2 * pi) * r)
+		end
+		line(o)
+	end
+	for _, a in { s:R(3.2), s:L(2.2) } do
+		round(a + 1.9, 2.8, 0.26)
+		for i = 0, 7 do
+			local t = i / 8 * 2 * pi
+			line({ v2(a + 1.9 + cos(t) * 0.36, 2.8 + sin(t) * 0.36), v2(a + 1.9 + cos(t) * 0.54, 2.8 + sin(t) * 0.54) })
+		end
+		line({
+			v2(a - 1, 2.05),
+			v2(a - 1.05, 2.9),
+			v2(a - 0.8, 3.02),
+			v2(a + 0.7, 3),
+			v2(a + 0.95, 2.6),
+			v2(a + 0.95, 2.06),
+			v2(a - 1, 2.05),
+		})
+		for k = 0, 2 do
+			local x = a - 0.75 + k * 0.52
+			line({ v2(x, 2.55), v2(x, 2.85), v2(x + 0.34, 2.85), v2(x + 0.34, 2.55), v2(x, 2.55) })
+		end
+		round(a - 0.5, 1.97, 0.17)
+		round(a + 0.5, 1.97, 0.17)
+		line({ v2(a - 2, 1.95), v2(a - 2.05, 2.5) })
+		for i = 0, 4 do
+			local t = i / 5 * 2 * pi
+			round(a - 2.06 + cos(t) * 0.17, 2.72 + sin(t) * 0.17, 0.1)
+		end
+	end
+	Carve.set(b, model, CFrame.identity, { smooth = 60, name = "Paintwork" })
+
+	-- things that were put over a hole: tin with screws, and a plaster over a dent
+	local t = Mesh.new()
+	local function plate(a: number, v: number, w: number, h: number, turn: number, color: Color3)
+		local p, out = s:at(a, v)
+		local frame = CFrame.lookAt(p + out * 0.02, p + out) * ang(0, 0, turn)
+		t:box(v3(w, h, 0.12), 0.05, frame, color)
+		for _, x in { -1, 1 } do
+			for _, y in { -1, 1 } do
+				t:lathe(
+					{ v2(0.075, 0), v2(0.06, 0.05), v2(0, 0.06) },
+					8,
+					frame * cf(x * (w / 2 - 0.16), y * (h / 2 - 0.16), -0.06) * ang(-pi / 2, 0, 0),
+					C.brass
+				)
+			end
+		end
+	end
+	plate(s:R(18.2), 2.3, 2, 1.3, 0.06, Color3.fromRGB(232, 150, 60))
+	plate(s:L(-13.6), 2.5, 1.7, 1.2, -0.05, Color3.fromRGB(240, 206, 96))
+	plate(s:back(5.6), 3, 1.2, 1.2, 0.04, Color3.fromRGB(224, 142, 54))
+	plate(s:L(18.6), 6.6, 1.5, 2, 0.03, Color3.fromRGB(226, 200, 150))
+	-- the plaster
+	for _, turn in { 0.62, -0.72 } do
+		local p, out = s:at(s:L(19), 2.5)
+		local frame = CFrame.lookAt(p + out * (if turn > 0 then 0.03 else 0.07), p + out) * ang(0, 0, turn)
+		Carve.cushion(t, v3(2.1, 0.62, 0.12), frame, Color3.fromRGB(238, 178, 138), 8)
+		t:box(v3(0.7, 0.5, 0.05), 0.02, frame * cf(0, 0, -0.07), Color3.fromRGB(252, 222, 190))
+		for _, x in { -0.75, -0.6, 0.6, 0.75 } do
+			for _, y in { -0.14, 0.14 } do
+				t:box(v3(0.06, 0.06, 0.03), 0.01, frame * cf(x, y, -0.07), Color3.fromRGB(190, 126, 96))
+			end
+		end
+	end
+	-- the flap for the fuel, with a keyhole
+	plate(s:L(10), 2.7, 1.1, 1.1, 0, C.mustard)
+	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Patches" })
+end
+
+local function trim(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
+	local t = Mesh.new()
+	for name, h in holes do
+		if name == "hatch" then
+			Carve.sweep(t, s:edge(h, 8), Carve.bar(-0.42, 0.06, -0.7, 0.2, 0.07), C.brass, true)
+			for i = 0, 9 do
+				local q = i / 10 * 2 * pi
+				local p, out = s:at((h.a0 + h.a1) / 2 + cos(q) * 2.2, (h.y0 + h.y1) / 2 + sin(q) * 2.68)
+				t:lathe(
+					{ v2(0.13, 0), v2(0.1, 0.1), v2(0, 0.12) },
+					8,
+					CFrame.lookAt(p + out * 0.18, p + out) * ang(-pi / 2, 0, 0),
+					C.honey
+				)
+			end
+			continue
+		end
+		local color = if name == "door" then C.teal else C.wood
+		Carve.sweep(t, s:edge(h), Carve.bar(-0.24, 0.12, -0.78, 0.15, 0.05), color, true)
+		if name ~= "door" and name ~= "front" then
+			-- a sill and an eyebrow over every window
+			for _, e in { { h.y0 - 0.3, 0.26, C.honey, 0.1 }, { h.y1 + 0.32, 0.3, C.teal, 0.09 } } :: { { any } } do
+				local path = {}
+				local n = 10
+				for i = 0, n do
+					local k = i / n
+					local bow = if e[4] == 0.09 then (1 - (k * 2 - 1) ^ 2) * 0.16 else 0
+					local p, out = s:at(h.a0 - 0.2 + (h.a1 - h.a0 + 0.4) * k, e[1] + bow)
+					path[i + 1] = { p = p, u = Vector3.yAxis, v = out }
+				end
+				Carve.sweep(t, path, Carve.bar(-e[4], e[4], -0.1, e[2], 0.04), e[3])
+			end
+		end
+	end
+	-- lines round the whole bus. from, to: how far around
+	local function belt(from: number, to: number, v: (number) -> number, u: number, thick: number, color: Color3)
+		local path = {}
+		local n = math.ceil((to - from) / 0.7)
+		for i = 0, n do
+			local a = from + (to - from) * i / n
+			local p, out = s:at(a, v(a))
+			path[i + 1] = { p = p, u = Vector3.yAxis, v = out }
+		end
+		Carve.sweep(t, path, Carve.bar(-u, u, -0.1, thick, 0.05), color)
+	end
+	local door = holes.door
+	local function along(a: number): number
+		return s:belt(a)
+	end
+	local hatch = holes.hatch
+	belt(0, door.a0 - 0.12, along, 0.13, 0.17, C.brass)
+	belt(door.a1 + 0.12, hatch.a0 - 0.25, along, 0.13, 0.17, C.brass)
+	belt(hatch.a1 + 0.25, s.total, along, 0.13, 0.17, C.brass)
+	belt(0, s.total, function()
+		return Skin.WALL + 0.02
+	end, 0.17, 0.34, C.teal)
+	belt(0, s.total, function()
+		return -0.8
+	end, 0.24, 0.24, C.dark)
+	t:shade({ low = 0.84, high = 1.04, under = 0.35, grain = 0.05 })
+	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Trim", reflectance = 0.03 })
+end
+
+-- ---------------------------------------------------------------- inside of the walls
+local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model): MeshPart?
+	-- three sheets that meet point by point: boards up to the belt, painted wall, ceiling
+	local all = list(holes)
+	local boards, brush = Paints.boards(), Paints.brush()
+	local room: MeshPart? = nil
+	local LOW = { 0, 0.05, 0.5, 1.2, 2.2, 3.2, 4 }
+	local HIGH = { 4, 4.1, 4.4, 4.9, 5.05, 5.6, 6.2, 7, 8, 9, 9.35, 9.7 }
+	local TOP = {}
+	for i, r in ROOF do
+		TOP[i] = Skin.WALL + r
+	end
+	local jobs = {
+		{ "Room", LOW, Color3.fromRGB(186, 112, 66), boards, 1 },
+		{ "Wall", HIGH, Color3.fromRGB(246, 226, 184), brush, 2 },
+		{ "Ceiling", TOP, Color3.fromRGB(250, 226, 178), boards, 3 },
+	} :: { { any } }
+	for _, j in jobs do
+		local b = Mesh.new()
+		local function uv(a: number, v: number): Vector2
+			if j[5] == 1 then
+				return v2(a / 6, -v / 6)
+			elseif j[5] == 2 then
+				return v2(a / 8, -v / 8)
+			end
+			return v2(s:up(v) / 6, a / 6)
+		end
+		s:sheet(b, j[2], all, function(_, v, p)
+			-- soft corners: darker at the floor and where the wall meets the ceiling
+			local k = 1
+			if v < 1.4 then
+				k = 0.6 + 0.4 * v / 1.4
+			elseif v > 9 and v < 10 then
+				k = 0.86
+			end
+			return grey(if math.abs(p.Z) > 22.5 then k * 0.9 else k)
+		end, uv, true, 2.4)
+		for _, h in holes do
+			if j[5] == (if h.y0 < 4 then 1 else 2) then
+				s:corners(b, h, grey(0.95), true, uv)
+			end
+		end
+		local part = Carve.set(b, nil, CFrame.identity, { smooth = 60, name = j[1], color = j[3] })
 		if part then
-			Carve.dress(part, Paints.inside())
+			Carve.dress(part, j[4])
 			part.Parent = model
-			if i == 1 then
+			if j[5] == 1 then
 				room = part
 			end
 		end
@@ -199,100 +488,101 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 
 	local t = Mesh.new()
 	for name, h in holes do
-		local wide = if name == "front" then 0.2 else 0.17
-		Carve.sweep(t, s:edge(h), Carve.bar(-wide - 0.06, 0.14, -0.16, 0.24, 0.05), C.wood, true)
-		-- the old sliding pane: a brass bar across the upper third
-		if name ~= "door" and name ~= "front" and name ~= "back" then
-			local p0, p1 = s:at(h.a0, 6.35), s:at(h.a1, 6.35)
-			local out = v3(if p0.X > 0 then 0.2 else -0.2, 0, 0)
-			t:tube({ p0 + out, p1 + out }, 0.055, 6, C.brass)
-			local mid = (p0 + p1) / 2 + out * 0.3
-			t:box(v3(0.12, 0.34, 0.5), 0.05, cf(mid - v3(0, 0.1, 0)), C.brass)
-		elseif name == "front" then
+		if name == "hatch" then
+			Carve.sweep(t, s:edge(h, 8), Carve.bar(-0.36, 0.1, -0.24, 0.3, 0.06), C.brass, true)
+		else
+			Carve.sweep(t, s:edge(h), Carve.bar(-0.3, 0.14, -0.2, 0.34, 0.06), C.wood, true)
+		end
+		if name == "front" then
 			local path = {}
 			for i = 0, 6 do
-				local p, n = s:at(s:front(0), h.y0 + (h.y1 - h.y0) * i / 6)
-				path[i + 1] = { p = p + n * 0.1, u = v3(1, 0, 0), v = n }
+				local p, out = s:at(s:front(0), h.y0 + (h.y1 - h.y0) * i / 6)
+				path[i + 1] = { p = p + out * 0.14, u = v3(1, 0, 0), v = out }
 			end
-			Carve.sweep(t, path, Carve.bar(-0.1, 0.1, -0.12, 0.1, 0.04), C.wood)
+			Carve.sweep(t, path, Carve.bar(-0.1, 0.1, -0.14, 0.14, 0.04), C.wood)
 		end
 	end
-	-- ribs from sill to sill over the ceiling, one between every two windows
+	-- ribs from the floor over the ceiling and down again, one between every two windows
 	local ribs = { ROWS[1] - 3.25 }
 	for _, z in ROWS do
 		table.insert(ribs, z + 3.25)
 	end
+	local vs = { 0, 1.5, 3, 4, 5.5, 7, 8.5, 9.7 }
+	for i = 2, #ROOF do
+		table.insert(vs, Skin.WALL + ROOF[i])
+	end
 	for _, z in ribs do
 		local path = {}
-		local vs = { 0, 1.5, 3, 4.5, 6, 7.5, 7.9, 8.0, 8.12, 8.26, 8.42, 8.58, 8.74, 8.88 }
 		for _, v in vs do
-			local p, n = s:at(s:R(z), v)
-			table.insert(path, { p = v3(p.X, p.Y, z), u = v3(0, 0, 1), v = v3(n.X, n.Y, 0).Unit })
+			local p, out = s:at(s:R(z), v)
+			table.insert(path, { p = v3(p.X, p.Y, z), u = v3(0, 0, 1), v = v3(out.X, out.Y, 0).Unit })
 		end
-		for i = #vs, 1, -1 do
-			local p, n = s:at(s:L(z), vs[i])
-			table.insert(path, { p = v3(p.X, p.Y, z), u = v3(0, 0, 1), v = v3(n.X, n.Y, 0).Unit })
+		for i = #vs - 1, 1, -1 do
+			local p, out = s:at(s:L(z), vs[i])
+			table.insert(path, { p = v3(p.X, p.Y, z), u = v3(0, 0, 1), v = v3(out.X, out.Y, 0).Unit })
 		end
-		Carve.sweep(t, path, Carve.bar(-0.24, 0.24, -0.2, 0.05, 0.07), C.wood)
+		Carve.sweep(t, path, Carve.bar(-0.27, 0.27, -0.24, 0.05, 0.08), C.wood)
 	end
-	-- a rail along the wall under the windows, with brass buttons
-	for _, side in { "R", "L" } do
-		local zs = if side == "R" then { -13.3, 21 } else { -14.9, 21 }
-		local path = {}
-		for i = 0, 12 do
-			local z = zs[1] + (zs[2] - zs[1]) * i / 12
-			local p, n = s:at(if side == "R" then s:R(z) else s:L(z), 2.95)
-			path[i + 1] = { p = p, u = Vector3.yAxis, v = n }
+	-- a rail along the wall under the windows, and a skirting board
+	for _, r in { { 3.98, 0.17, C.honey }, { 0.18, 0.18, C.wood } } :: { { any } } do
+		for _, side in { "R", "L" } do
+			local zs = if side == "R" then { -12.4, 20 } else { -19, 20 }
+			local path = {}
+			for i = 0, 6 do
+				local z = zs[1] + (zs[2] - zs[1]) * i / 6
+				local p, out = s:at(if side == "R" then s:R(z) else s:L(z), r[1])
+				path[i + 1] = { p = p, u = Vector3.yAxis, v = out }
+			end
+			Carve.sweep(t, path, Carve.bar(-r[2], r[2], -0.14, 0.05, 0.05), r[3])
 		end
-		Carve.sweep(t, path, Carve.bar(-0.14, 0.14, -0.12, 0.05, 0.05), C.honey)
 	end
-	t:shade({ low = 0.72, high = 1.04, under = 0.25, grain = 0.12 })
+	t:shade({ low = 0.72, high = 1.04, under = 0.25, grain = 0.1 })
 	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Wood", material = Mat.Wood })
 	return room
 end
 
+-- ---------------------------------------------------------------- glass and sashes
 local function glass(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model): { [string]: Pane }
 	local panes: { [string]: Pane } = {}
-	local tint = Color3.fromRGB(190, 214, 255)
-	for name, h in holes do
-		if name == "door" then
-			continue
-		elseif name == "front" or name == "back" then
-			local b = Mesh.new()
-			local n = if name == "front" then 24 else 8
-			local rows: { { number } } = {}
-			for i = 0, n do
-				local a = h.a0 + (h.a1 - h.a0) * i / n
-				rows[i + 1] = {}
-				for j = 0, 4 do
-					local p, out = s:at(a, h.y0 + (h.y1 - h.y0) * j / 4)
-					rows[i + 1][j + 1] = b:vert(p - out * 0.2, WHITE)
-				end
-			end
-			for i = 1, n do
-				for j = 1, 4 do
-					local _, out = s:at(h.a0 + (h.a1 - h.a0) * (i - 0.5) / n, h.y0 + 1)
-					Carve.face(b, rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1], out)
-				end
-			end
-			local pane = Carve.set(b, model, CFrame.identity, { smooth = 80, name = "Glass" })
-			if pane then
-				pane.Transparency = 0.94
-				pane.Color = tint
-				pane.CastShadow = false
-				(pane :: any).DoubleSided = true
-			end
-		else
-			local a, c = s:at(h.a0, h.y0), s:at(h.a1, h.y1)
-			local x = if a.X > 0 then 6.74 else -6.74
-			local mid = (a + c) / 2
-			local p = Carve.part(model, v3(0.05, h.y1 - h.y0, math.abs(a.Z - c.Z)), cf(x, mid.Y, mid.Z), tint)
+	-- the sash hangs from the origin, its outside looks along +X
+	local high, wide = HEAD - SILL - 0.3, HALF * 2 - 0.3
+	local b = Mesh.new()
+	local path = {}
+	local outline = Carve.rounded(-wide / 2, wide / 2, -high, 0, 1, 5)
+	for i, q in outline do
+		local before, after = outline[(i - 2) % #outline + 1], outline[i % #outline + 1]
+		local d = (after - before).Unit
+		path[i] = { p = v3(0, q.Y, q.X), u = v3(0, d.X, -d.Y), v = v3(1, 0, 0) }
+	end
+	Carve.sweep(b, path, Carve.bar(-0.04, 0.3, -0.13, 0.13, 0.05), C.teal, true)
+	b:box(v3(0.14, 0.13, wide - 0.3), 0.03, cf(0, -1.3, 0), C.teal)
+	-- the catch, in reach of a paw
+	b:box(v3(0.14, 0.5, 0.26), 0.05, cf(-0.16, -high + 0.24, 0), C.brass)
+	b:tube({ v3(-0.24, -high + 0.3, 0), v3(-0.42, -high + 0.34, 0), v3(-0.42, -high + 0.66, 0) }, 0.07, 7, C.brass)
+	b:shade({ low = 0.9, high = 1.06, under = 0.2, grain = 0.06 })
+	local sash = b:build({ smooth = 40, name = "Sash" })
+	local fog, glow = Paints.fog(), Paints.window()
+	for row, z in ROWS do
+		for _, side in { "L", "R" } do
+			local home = cf(if side == "L" then -8.86 else 8.86, HEAD - 0.15, z)
+				* ang(0, if side == "L" then pi else 0, 0)
+			local p = Carve.part(model, v3(0.05, high - 0.2, wide - 0.2), home * cf(0, -high / 2, 0), TINT)
 			p.Name = "Glass"
-			p.Transparency = 0.94
+			p.Transparency = 0.93
 			p.CastShadow = false
-			panes[name] = { part = p, fog = {}, now = 0, want = 0 }
+			local pane: Pane = {
+				part = p,
+				sash = if sash then Mesh.place(sash, home, model) else nil,
+				home = home,
+				fog = {},
+				warm = nil,
+				now = 0,
+				want = 0,
+				open = 0,
+				openWant = 0,
+			}
 			for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
-				-- a picture that needs no light: breath on a dark window must still be seen, it is a sign
+				-- a picture that needs no light: breath on a dark window must still be seen
 				local gui = Instance.new("SurfaceGui")
 				gui.Name = "Breath"
 				gui.Face = face
@@ -306,474 +596,774 @@ local function glass(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
 				image.BackgroundTransparency = 1
 				image.ImageColor3 = Color3.fromRGB(196, 206, 226)
 				image.ImageTransparency = 1
-				(image :: any).ImageContent = Paints.fog()
+				(image :: any).ImageContent = fog
 				image.Parent = gui
 				gui.Parent = p
-				table.insert(panes[name].fog, gui)
+				table.insert(pane.fog, gui)
 			end
+			-- from outside the lit bus glows in its windows. Nobody sees this side from inside
+			local gui = Instance.new("SurfaceGui")
+			gui.Name = "Warm"
+			gui.Face = Enum.NormalId.Right
+			gui.CanvasSize = Vector2.new(100, 96)
+			gui.LightInfluence = 0
+			gui.Brightness = 1.3
+			gui.MaxDistance = 400
+			local image = Instance.new("ImageLabel")
+			image.Size = UDim2.fromScale(1, 1)
+			image.BackgroundTransparency = 1
+			image.ImageColor3 = Color3.fromRGB(255, 190, 96)
+			image.ImageTransparency = 0.5
+			(image :: any).ImageContent = glow
+			image.Parent = gui
+			gui.Parent = p
+			pane.warm = image
+			panes[row .. side] = pane
+		end
+	end
+	-- the curved ones: windscreen, back, the round one beside the driver
+	for _, name in { "front", "back", "driver" } do
+		local h = holes[name]
+		local m = Mesh.new()
+		local n = if name == "front" then 24 else 6
+		local rows: { { number } } = {}
+		for i = 0, n do
+			rows[i + 1] = {}
+			for j = 0, 4 do
+				local p, out = s:at(h.a0 + (h.a1 - h.a0) * i / n, h.y0 + (h.y1 - h.y0) * j / 4)
+				rows[i + 1][j + 1] = m:vert(p - out * 0.3, WHITE)
+			end
+		end
+		for i = 1, n do
+			for j = 1, 4 do
+				local _, out = s:at(h.a0 + (h.a1 - h.a0) * (i - 0.5) / n, h.y0 + 1)
+				Carve.face(m, rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1], out)
+			end
+		end
+		local pane = Carve.set(m, model, CFrame.identity, { smooth = 80, name = "Glass" })
+		if pane then
+			pane.Transparency = 0.94
+			pane.Color = TINT
+			pane.CastShadow = false
+			(pane :: any).DoubleSided = true
 		end
 	end
 	return panes
 end
 
--- Two narrow leaves that fold together towards the front of the doorway.
-local function door(model: Model): { { part: BasePart, home: CFrame } }
-	local leaves: { { part: BasePart, home: CFrame } } = {}
-	local z = BusPlan.DOOR.Position.Z
-	local wide = BusPlan.DOOR_WIDTH / 2 - 0.06
-	for i = 1, 2 do
-		-- modelled with the hinge at the origin and the leaf running along +Z
-		local b = Mesh.new()
-		local mid = wide / 2
-		local function bar(size: Vector3, y: number, at: number, color: Color3)
-			b:box(size, 0.05, cf(0, y, at), color)
-		end
-		bar(v3(0.22, 7.3, 0.3), 3.72, 0.17, C.teal)
-		bar(v3(0.22, 7.3, 0.3), 3.72, wide - 0.17, C.teal)
-		bar(v3(0.2, 0.36, wide), 7.2, mid, C.teal)
-		bar(v3(0.2, 0.3, wide), 3.1, mid, C.teal)
-		bar(v3(0.2, 0.4, wide), 0.26, mid, C.teal)
-		bar(v3(0.12, 2.7, wide - 0.3), 1.65, mid, C.mustard)
-		bar(v3(0.18, 0.12, wide - 0.5), 1.2, mid, C.cream)
-		-- the grab bar
+-- ---------------------------------------------------------------- the ways in
+-- Two leaves that fold together towards the front of the doorway, and a panel on each side until the wide door is there.
+local function door(model: Model): ({ Moving }, { BasePart })
+	local leaves: { Moving }, jambs: { BasePart } = {}, {}
+	local wide = NARROW / 2 - 0.05
+	local high = DOOR_HIGH - 0.3
+	-- hinge at the origin, the leaf runs along +Z, its outside looks along +X
+	local b = Mesh.new()
+	local mid = wide / 2
+	for _, z in { 0.19, wide - 0.19 } do
+		b:box(v3(0.3, high, 0.34), 0.07, cf(0, high / 2 + 0.05, z), C.teal)
+	end
+	for _, y in { 0.3, 3.7, high - 0.18 } do
+		b:box(v3(0.28, 0.46, wide), 0.07, cf(0, y, mid), C.teal)
+	end
+	b:box(v3(0.14, 3, wide - 0.4), 0.04, cf(0, 2, mid), WHITE)
+	b:box(v3(0.2, 2.3, wide - 1), 0.05, cf(0, 2, mid), Color3.fromRGB(252, 206, 92))
+	-- a kick plate, and a bar to hold on to
+	b:box(v3(0.34, 0.5, wide - 0.5), 0.05, cf(0, 0.62, mid), C.brass)
+	for _, x in { -1, 1 } do
 		b:tube({
-			v3(-0.1, 2.5, wide - 0.42),
-			v3(-0.32, 2.7, wide - 0.42),
-			v3(-0.32, 4.6, wide - 0.42),
-			v3(-0.1, 4.8, wide - 0.42),
-		}, 0.07, 8, C.brass)
-		b:shade({ low = 0.8, high = 1.04, under = 0.2, grain = 0.08 })
-		local part = b:build({ smooth = 35, name = "Leaf" })
-		if part then
-			local home = cf(6.72, 0, z - BusPlan.DOOR_WIDTH / 2 + 0.03 + (i - 1) * (wide + 0.03))
-			part.CFrame = home * cf(part:GetAttribute("Offset") :: Vector3)
-			local pane =
-				Carve.part(part, v3(0.05, 3.8, wide - 0.5), home * cf(0, 5.1, mid), Color3.fromRGB(190, 214, 255))
+			v3(0.12 * x, 3.9, wide - 0.5),
+			v3(0.36 * x, 4.1, wide - 0.5),
+			v3(0.36 * x, 5.9, wide - 0.5),
+			v3(0.12 * x, 6.1, wide - 0.5),
+		}, 0.08, 8, C.brass)
+	end
+	b:shade({ low = 0.86, high = 1.05, under = 0.2, grain = 0.06 })
+	local template = b:build({ smooth = 35, name = "Leaf" })
+	if template then
+		for i = 1, 2 do
+			local home = cf(8.98, 0, DOOR_Z - NARROW / 2 + 0.03 + (i - 1) * (wide + 0.03))
+			local part = Mesh.place(template, home, model)
+			local pane = Carve.part(part, v3(0.05, 4.7, wide - 0.5), home * cf(0, 6.2, mid), TINT)
 			pane.Transparency = 0.92
 			pane.CastShadow = false
 			pane.Name = "Pane"
-			part.Parent = model
 			leaves[i] = { part = part, home = home }
 		end
 	end
-	return leaves
-end
-
-local function wheels(model: Model): { { part: BasePart, home: CFrame } }
-	local b = Mesh.new()
-	local lie = ang(0, 0, -pi / 2)
-	b:lathe({
-		v2(0.7, -0.42),
-		v2(1.35, -0.46),
-		v2(1.66, -0.3),
-		v2(1.7, 0),
-		v2(1.66, 0.3),
-		v2(1.35, 0.46),
-		v2(1.05, 0.4),
-		v2(1, 0.2),
-	}, 22, lie, Color3.fromRGB(46, 42, 50))
-	b:lathe(
-		{ v2(1.02, 0.2), v2(0.95, 0.34), v2(0.6, 0.26), v2(0.5, 0.42), v2(0.3, 0.52), v2(0, 0.56) },
-		18,
-		lie,
-		C.cream
-	)
-	for i = 1, 6 do
-		local t = i / 6 * 2 * pi
-		b:lathe({ v2(0.12, 0.2), v2(0.12, 0.4), v2(0, 0.44) }, 8, lie * cf(cos(t) * 0.72, 0, sin(t) * 0.72), C.brass)
+	local j = Mesh.new()
+	local slim = (WIDE - NARROW) / 2
+	j:box(v3(0.5, DOOR_HIGH + 0.4, slim), 0.08, cf(0, DOOR_HIGH / 2 + 0.05, 0), C.teal)
+	j:box(v3(0.62, 7.6, slim - 0.42), 0.06, cf(0, 4.5, 0), Color3.fromRGB(252, 206, 92))
+	for y = 1.4, 8, 2.2 do
+		j:lathe({ v2(0.12, 0), v2(0.1, 0.08), v2(0, 0.1) }, 8, cf(0.3, y, 0) * ang(0, 0, -pi / 2), C.brass)
 	end
-	b:shade({ low = 0.85, high = 1, under = 0.1, grain = 0.12 })
-	local template = b:build({ smooth = 45, name = "Wheel" })
-	local out: { { part: BasePart, home: CFrame } } = {}
-	if not template then
-		return out
-	end
-	local fender = Mesh.new()
-	for _, z in { -10.6, 13.6 } do
-		for _, x in { -1, 1 } do
-			local home = cf(7.32 * x, 0.2, z) * ang(0, if x < 0 then pi else 0, 0)
-			table.insert(out, { part = Mesh.place(template, home, model) :: BasePart, home = home })
-			local path = {}
-			for i = 0, 16 do
-				local t = pi * (-0.06 + 1.12 * i / 16)
-				local d = v3(0, sin(t), cos(t))
-				path[i + 1] = { p = v3(6.8 * x, 0.1, z) + d * 2.05, u = d, v = v3(x, 0, 0) }
-			end
-			Carve.sweep(
-				fender,
-				path,
-				{ v2(-0.05, 0), v2(-0.05, 0.98), v2(0.06, 1.12), v2(0.22, 1.06), v2(0.36, 0.7), v2(0.46, 0) },
-				C.teal
-			)
+	j:shade({ low = 0.86, high = 1.05, under = 0.2, grain = 0.06 })
+	local panel = j:build({ smooth = 35, name = "Jamb" })
+	if panel then
+		for _, side in { -1, 1 } do
+			table.insert(jambs, Mesh.place(panel, cf(8.9, 0, DOOR_Z + side * (WIDE - slim) / 2), model))
 		end
 	end
-	fender:shade({ low = 0.7, high = 1.1, under = 0.4, grain = 0.06 })
-	Carve.set(fender, model, CFrame.identity, { smooth = 50, name = "Fenders" })
+	return leaves, jambs
+end
+
+-- The round hatch: hinge at the origin, it covers -X, its outside looks along +Z.
+local function hatch(model: Model): Moving?
+	local b = Mesh.new()
+	local mid = v3(-2, 0, 0)
+	local function ring(rx: number, ry: number, z: number, color: Color3): { number }
+		local out = {}
+		for i = 1, 28 do
+			local t = i / 28 * 2 * pi
+			out[i] = b:vert(mid + v3(cos(t) * rx, sin(t) * ry, z), color)
+		end
+		return out
+	end
+	local yellow = Color3.fromRGB(252, 190, 60)
+	for _, face in { 1, -1 } do
+		local rings = {
+			ring(0.92, 0.92, 0.34 * face, yellow),
+			ring(1.5, 1.8, 0.28 * face, yellow),
+			ring(1.5, 1.8, 0.28 * face, C.teal),
+			ring(1.86, 2.36, 0.16 * face, C.teal),
+			ring(1.88, 2.4, 0, C.teal),
+		}
+		for r = 1, #rings - 1 do
+			if r ~= 2 then
+				for i = 1, 28 do
+					local k = i % 28 + 1
+					local out = if r == 4 then b.p[rings[r][i]] - mid else v3(0, 0, face)
+					Carve.face(b, rings[r][i], rings[r][k], rings[r + 1][k], rings[r + 1][i], out)
+				end
+			end
+		end
+	end
+	-- the porthole and the wheel that locks it
+	local look = cf(mid) * ang(pi / 2, 0, 0)
+	b:lathe(
+		{ v2(0.8, -0.42), v2(1.06, -0.42), v2(1.12, -0.3), v2(1.12, 0.3), v2(1.06, 0.42), v2(0.8, 0.42), v2(0.76, 0) },
+		26,
+		look,
+		C.brass
+	)
+	for i = 0, 7 do
+		local t = i / 8 * 2 * pi
+		b:lathe({ v2(0.09, 0.4), v2(0.07, 0.5), v2(0, 0.52) }, 7, look * cf(cos(t) * 0.94, 0, sin(t) * 0.94), C.honey)
+	end
+	for _, z in { 0.55, -0.55 } do
+		local hub = mid + v3(0, -1.62, z)
+		local pts = {}
+		for i = 0, 14 do
+			local t = i / 14 * 2 * pi
+			pts[i + 1] = hub + v3(cos(t) * 0.42, sin(t) * 0.42, 0)
+		end
+		b:tube(pts, 0.07, 7, C.coral)
+		for i = 0, 1 do
+			local t = i * pi / 2 + 0.4
+			b:tube({ hub - v3(cos(t), sin(t), 0) * 0.42, hub + v3(cos(t), sin(t), 0) * 0.42 }, 0.05, 6, C.coral)
+		end
+		b:tube({ mid + v3(0, -1.62, 0), hub }, 0.09, 7, C.brass)
+	end
+	for _, y in { -1, 1 } do
+		b:box(v3(0.9, 0.3, 0.12), 0.05, cf(-0.25, y, 0.24), C.brass)
+		b:lathe({ v2(0.14, -0.3), v2(0.14, 0.3) }, 10, cf(0.1, y, 0.24), C.brass)
+	end
+	b:shade({ low = 0.86, high = 1.05, under = 0.2, grain = 0.05 })
+	local home = cf(2, 2.55, 23.98)
+	local part = Carve.set(b, model, home, { smooth = 40, name = "BackLock" })
+	if not part then
+		return nil
+	end
+	local pane = Carve.part(part, v3(0.06, 1.6, 1.6), home * cf(mid) * ang(0, pi / 2, 0), TINT)
+	pane.Shape = Enum.PartType.Cylinder
+	pane.Transparency = 0.9
+	pane.CastShadow = false
+	pane.Name = "Pane"
+	return { part = part, home = home }
+end
+
+-- ---------------------------------------------------------------- wheels
+local function wheels(model: Model): { Moving }
+	local R = Shell.WHEEL
+	local out: { Moving } = {}
+	local lie = ang(0, 0, -pi / 2)
+	local templates: { MeshPart? } = {}
+	for k, hub in { C.cream, C.coral } do
+		local b = Mesh.new()
+		local rubber = Color3.fromRGB(58, 52, 62)
+		b:lathe({
+			v2(1.1, -0.72),
+			v2(R * 0.8, -0.82),
+			v2(R * 0.95, -0.66),
+			v2(R, -0.34),
+			v2(R, 0.34),
+			v2(R * 0.95, 0.66),
+			v2(R * 0.8, 0.82),
+			v2(1.42, 0.78),
+			v2(1.36, 0.6),
+		}, 30, lie, rubber)
+		-- a white wall, and blocks round the tread
+		b:lathe({ v2(1.42, 0.785), v2(1.72, 0.825), v2(1.74, 0.81) }, 30, lie, Color3.fromRGB(236, 222, 196))
+		for i = 1, 20 do
+			local t = i / 20 * 2 * pi
+			b:box(
+				v3(0.5, 0.12, 0.34),
+				0.03,
+				lie * ang(0, t, 0) * cf(R, 0.33, 0) * ang(0, 0, pi / 2) * cf(0, 0, 0),
+				rubber
+			)
+			b:box(v3(0.5, 0.12, 0.34), 0.03, lie * ang(0, t + 0.157, 0) * cf(R, -0.33, 0) * ang(0, 0, pi / 2), rubber)
+		end
+		b:lathe({
+			v2(1.38, 0.6),
+			v2(1.3, 0.8),
+			v2(1.05, 0.72),
+			v2(0.86, 0.96),
+			v2(0.5, 1.14),
+			v2(0, 1.2),
+		}, 26, lie, hub)
+		local star = {}
+		for i = 0, 9 do
+			local t = i / 10 * 2 * pi
+			local r = if i % 2 == 0 then 0.44 else 0.2
+			star[i + 1] = v2(sin(t) * r, cos(t) * r)
+		end
+		b:extrude(star, 0.1, 0.03, cf(1.2, 0, 0) * ang(0, -pi / 2, 0), if k == 1 then C.coral else C.cream)
+		for i = 1, 8 do
+			local t = i / 8 * 2 * pi
+			b:lathe(
+				{ v2(0.11, 0.7), v2(0.11, 0.86), v2(0, 0.9) },
+				7,
+				lie * cf(cos(t) * 1.08, 0, sin(t) * 1.08),
+				C.brass
+			)
+		end
+		b:shade({ low = 0.9, high = 1, under = 0.08, grain = 0.08 })
+		templates[k] = b:build({ smooth = 45, name = "Wheel" })
+	end
+	local fender = Mesh.new()
+	for i, z in Shell.AXLES do
+		for _, x in { -1, 1 } do
+			local home = cf(9.62 * x, R - 1.5, z) * ang(0, if x < 0 then pi else 0, 0)
+			-- one hub cap was lost and came from another bus
+			local template = templates[if i == 2 and x == 1 then 2 else 1]
+			if template then
+				table.insert(out, { part = Mesh.place(template, home, model), home = home })
+			end
+			local path = {}
+			for k = 0, 22 do
+				local t = pi * (-0.09 + 1.18 * k / 22)
+				local d = v3(0, sin(t), cos(t))
+				path[k + 1] = { p = v3(8.8 * x, R - 1.5, z) + d * (R + 0.42), u = d, v = v3(x, 0, 0) }
+			end
+			Carve.sweep(fender, path, {
+				v2(-0.07, 0),
+				v2(-0.07, 1.86),
+				v2(0.02, 2.02),
+				v2(0.16, 2.04),
+				v2(0.34, 1.8),
+				v2(0.5, 1.3),
+				v2(0.6, 0.6),
+				v2(0.66, 0),
+			}, C.teal)
+			local bead = {}
+			for k = 0, 22 do
+				local t = pi * (-0.09 + 1.18 * k / 22)
+				bead[k + 1] = v3(10.8 * x, R - 1.5, z) + v3(0, sin(t), cos(t)) * (R + 0.47)
+			end
+			fender:tube(bead, 0.1, 6, C.brass)
+		end
+	end
+	fender:shade({ low = 0.72, high = 1.12, under = 0.4, grain = 0.05 })
+	Carve.set(fender, model, CFrame.identity, { smooth = 55, name = "Fenders", reflectance = 0.04 })
+	-- what carries it: a frame, axles, a box of tools. You see it when the wheels fold
+	local under = Mesh.new()
+	for _, x in { -4, 4 } do
+		under:box(v3(0.7, 0.5, 42), 0.1, cf(x, -1.1, 0), C.iron)
+	end
+	for _, z in Shell.AXLES do
+		under:tube({ v3(-8.6, 0.3, z), v3(-7, -1.05, z), v3(7, -1.05, z), v3(8.6, 0.3, z) }, 0.2, 8, C.iron)
+		under:blob(v3(1.6, 1, 1.4), 1, cf(0, -1.1, z), C.iron)
+	end
+	under:shade({ low = 0.8, high = 1.2 })
+	Carve.set(under, model, CFrame.identity, { smooth = 45, name = "Frame" })
 	return out
 end
 
--- Face, bumpers, lamps, the sign, the step, and what lies on the roof.
-local function dressing(model: Model): ({ BasePart }, { BasePart })
+-- ---------------------------------------------------------------- the face, bumpers, lamps, ladder
+local function facing(s: Skin.Skin, a: number, v: number): CFrame
+	local p, out = s:at(a, v)
+	return CFrame.lookAt(p, p + v3(out.X, 0, out.Z))
+end
+
+local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Moving })
 	local b = Mesh.new()
-	local lenses: { BasePart }, tail: { BasePart } = {}, {}
-	local nose = -24.55
-	-- eyes: two big round lamps in brass, and small ones under them
+	local lenses: { BasePart }, eyes: { CFrame }, lids: { Moving } = {}, {}, {}
+	-- two big round lamps, a little apart like the eyes of a child
+	local lid = Mesh.new()
+	local R = 1.62
+	for _, edge in { R, R + 0.12 } do
+		local grid = {}
+		for i = 0, 12 do
+			grid[i + 1] = {}
+			local u = pi * (0.02 + 0.96 * i / 12)
+			for k = 0, 8 do
+				local w = -0.1 + 1.9 * k / 8
+				grid[i + 1][k + 1] = at(
+					lid,
+					CFrame.identity,
+					cos(u) * edge,
+					sin(u) * sin(w) * edge,
+					-sin(u) * cos(w) * edge * 0.62,
+					C.mustard
+				)
+			end
+		end
+		for i = 1, 12 do
+			for k = 1, 8 do
+				local p = lid.p[grid[i][k]] + lid.p[grid[i + 1][k + 1]]
+				Carve.face(
+					lid,
+					grid[i][k],
+					grid[i + 1][k],
+					grid[i + 1][k + 1],
+					grid[i][k + 1],
+					if edge > R then p else -p
+				)
+			end
+		end
+	end
+	-- lashes: three short strokes on the edge
+	for i = -1, 1 do
+		local u = pi / 2 + i * 0.5
+		local p = v3(cos(u) * 1.74, sin(u) * sin(-0.1) * 1.74, -sin(u) * cos(-0.1) * 1.74 * 0.62)
+		lid:tube({ p, p + v3(cos(u) * 0.2, 0.1, -0.34) }, 0.055, 5, C.dark)
+	end
+	lid:shade({ low = 0.92, high = 1.06, under = 0.1, grain = 0.04 })
+	local cap = lid:build({ smooth = 60, name = "Lid" })
 	for _, x in { -1, 1 } do
-		local at = cf(3.7 * x, 1.75, nose + 0.32) * ang(-pi / 2, 0, 0) * ang(0, 0, 0.12 * x)
-		b:lathe({ v2(1.02, -0.5), v2(1.12, 0.1), v2(1.16, 0.34), v2(1.02, 0.46), v2(0.86, 0.36) }, 24, at, C.brass)
+		local eye = facing(s, s:front(0) - 5.35 * x, 2.05) * cf(0, 0, -0.1)
+		local turn = eye * ang(-pi / 2, 0, 0)
+		b:lathe({
+			v2(1.5, -0.9),
+			v2(1.62, -0.1),
+			v2(1.7, 0.2),
+			v2(1.62, 0.42),
+			v2(1.44, 0.46),
+			v2(1.32, 0.3),
+			v2(1.26, 0.12),
+		}, 30, turn, C.brass)
 		local lens = Mesh.new()
-		lens:lathe({ v2(0.9, 0), v2(0.72, 0.2), v2(0.4, 0.32), v2(0, 0.36) }, 20, nil, WHITE)
-		local part = Carve.set(lens, model, at * cf(0, 0.3, 0), { smooth = 60, name = "Lens", material = Mat.Neon })
+		lens:lathe({ v2(1.34, 0), v2(1.12, 0.26), v2(0.66, 0.42), v2(0, 0.48) }, 26, nil, WHITE)
+		local part = Carve.set(lens, model, turn * cf(0, 0.2, 0), { smooth = 60, name = "Lens", material = Mat.Neon })
 		if part then
 			part.Color = Color3.fromRGB(196, 168, 126)
 			part.CastShadow = false
 			table.insert(lenses, part)
 		end
-		-- eyelids, a little sleepy
-		b:lathe(
-			{ v2(1.2, 0.2), v2(1.22, 0.5), v2(1.02, 0.72), v2(0.98, 0.5) },
-			24,
-			at * cf(0, 0, 0) * ang(-0.32, 0, 0) * cf(0, 0, -0.12),
-			C.mustard
-		)
-	end
-	-- a grille that smiles
-	for i = 0, 4 do
-		local y = 1.9 - i * 0.36
-		local half = 1.75 - i * 0.2
-		local pts = {}
-		for j = 0, 8 do
-			local x = (j / 8 * 2 - 1) * half
-			pts[j + 1] = v3(x, y + (x / half) ^ 2 * 0.34, nose - 0.02 - 0.05 * cos(x / half))
+		table.insert(eyes, eye)
+		if cap then
+			table.insert(lids, { part = Mesh.place(cap, eye * cf(0, 0, -0.1), model), home = eye * cf(0, 0, -0.1) })
 		end
-		b:tube(pts, 0.1, 6, C.brass)
+		-- cheeks: the round indicators
+		local cheek = facing(s, s:front(0) - 7.9 * x, 1.7) * ang(-pi / 2, 0, 0)
+		b:lathe({ v2(0.62, -0.3), v2(0.66, 0.12), v2(0.54, 0.2) }, 18, cheek, C.brass)
+		b:lathe({ v2(0.54, 0.14), v2(0.4, 0.3), v2(0, 0.38) }, 18, cheek, C.coral)
 	end
-	-- bumpers
-	for _, end_ in { -1, 1 } do
+	-- the badge on its nose: a brass sun with a paw
+	local badge = facing(s, s:front(0), 2.95) * ang(-pi / 2, 0, 0)
+	b:lathe({ v2(0.95, -0.3), v2(1, 0.08), v2(0.9, 0.2), v2(0.78, 0.12), v2(0, 0.14) }, 28, badge, C.brass)
+	b:lathe({ v2(0.78, 0.13), v2(0, 0.17) }, 28, badge, C.teal)
+	for i, q in { v2(0, 0.14), v2(-0.36, -0.2), v2(0, -0.38), v2(0.36, -0.2) } do
+		local r = if i == 1 then 0.32 else 0.15
+		b:lathe({ v2(r, 0.12), v2(r * 0.9, 0.24), v2(0, 0.28) }, 14, badge * cf(q.X, 0, q.Y), C.cream)
+	end
+	-- it smiles: slats that are bent up at their ends
+	for i = 0, 2 do
+		local half = 2.75 - i * 0.55
 		local pts = {}
-		for i = 0, 10 do
-			local t = i / 10 * 2 - 1
-			pts[i + 1] = v3(t * 6.5, -0.35, end_ * (25.15 - math.abs(t) ^ 4 * 2.6))
+		for k = 0, 14 do
+			local t = k / 14 * 2 - 1
+			local p, out = s:at(s:front(t * half), 0.72 - i * 0.42 + t * t * 0.62)
+			pts[k + 1] = p + out * 0.08
 		end
 		b:tube(pts, function(t)
-			return 0.3 - math.abs(t - 0.5) * 0.12
-		end, 10, C.cream)
+			return 0.17 - math.abs(t - 0.5) ^ 2 * 0.34
+		end, 8, C.brass)
 	end
-	-- the sign over the windscreen: a box with a painted moon, lit from inside
-	local sign = cf(0, 8.95, -23.85) * ang(-0.16, 0, 0)
-	b:box(v3(5.2, 1.4, 0.7), 0.3, sign, C.teal)
-	-- step
-	b:box(v3(1.5, 0.22, 5), 0.08, cf(7.7, -0.78, BusPlan.DOOR.Position.Z), C.honey)
-	b:box(v3(0.2, 0.9, 4.6), 0.05, cf(6.98, -0.4, BusPlan.DOOR.Position.Z), C.dark)
-	-- a side mirror on an arm, left
-	b:tube(Mesh.curve({ v3(-6.8, 5.8, -20.2), v3(-7.8, 6.3, -20.9), v3(-8.1, 5.9, -21) }, 4), 0.07, 6, C.brass)
-	b:box(v3(0.9, 1.4, 0.24), 0.12, cf(-8.1, 5.1, -21), C.brass)
-	-- ladder up the back, spare wheel under it
-	for _, x in { 1.9, 3.5 } do
-		b:tube(
-			Mesh.curve({ v3(x, 0.6, 24.75), v3(x, 7.6, 24.95), v3(x, 10.2, 24.4), v3(x, 11.6, 21.8) }, 5),
-			0.09,
-			8,
-			C.brass
-		)
-	end
-	for i = 0, 8 do
-		b:tube({ v3(1.9, 1 + i * 0.95, 24.78 + i * 0.01), v3(3.5, 1 + i * 0.95, 24.78 + i * 0.01) }, 0.07, 6, C.brass)
-	end
-	b:lathe(
-		{ v2(0.8, -0.35), v2(1.4, -0.3), v2(1.55, 0), v2(1.4, 0.32), v2(0.9, 0.36), v2(0.8, 0.2), v2(0, 0.28) },
-		20,
-		cf(-2.4, 2, 24.7) * ang(pi / 2, 0, 0),
-		Color3.fromRGB(58, 52, 60)
-	)
-	b:shade({ low = 0.82, high = 1.06, under = 0.35, grain = 0.06 })
-	Carve.set(b, model, CFrame.identity, { smooth = 45, name = "Dressing", reflectance = 0.03 })
-
-	local face = Carve.part(model, v3(4.5, 0.95, 0.1), sign * cf(0, 0, -0.34), Color3.fromRGB(150, 120, 86), Mat.Neon)
-	face.Name = "Sign"
-	face.CastShadow = false
-	local moon = Mesh.new()
-	local outline = {}
-	for i = 0, 10 do
-		local t = -pi * 0.72 + i / 10 * pi * 1.44
-		table.insert(outline, v2(-cos(t) * 0.36, sin(t) * 0.36))
-	end
-	for i = 9, 1, -1 do
-		local t = -pi * 0.72 + i / 10 * pi * 1.44
-		table.insert(outline, v2(-cos(t) * 0.27 + 0.16, sin(t) * 0.3))
-	end
-	local front = sign * cf(0, 0, -0.42)
-	for i = 1, 10 do
-		-- the crescent as strips, it is not star-convex
-		local j, l = 22 - i, 21 - i
-		local p = { outline[i], outline[i + 1], outline[math.min(l, 20)], outline[math.min(j, 20)] }
-		local ids = {}
-		for k, q in p do
-			ids[k] = moon:vert(front:PointToWorldSpace(v3(q.X, q.Y, 0)), C.navy)
+	-- bumpers: thick and round, like a scarf
+	for _, end_ in { "front", "back" } do
+		local from, to
+		if end_ == "front" then
+			from, to = s:front(0) - 9.6, s:front(0) + 9.6
+		else
+			from, to = s:back(-7.6), s:back(7.6)
 		end
-		Carve.face(moon, ids[1], ids[2], ids[3], ids[4], -Vector3.zAxis)
+		local pts = {}
+		for i = 0, 28 do
+			local p, out = s:at(from + (to - from) * i / 28, -0.42)
+			pts[i + 1] = p + v3(out.X, 0, out.Z).Unit * 0.42 - v3(0, 0.12, 0)
+		end
+		b:tube(pts, function(t)
+			return 0.44 * (1 - math.abs(t * 2 - 1) ^ 8 * 0.6)
+		end, 12, C.cream)
+		for _, k in { 0.3, 0.7 } do
+			local p, out = s:at(from + (to - from) * k, -0.42)
+			b:lathe(
+				{ v2(0.2, 0.2), v2(0.34, 0.5), v2(0.34, 0.8), v2(0.2, 0.96), v2(0, 1) },
+				12,
+				CFrame.lookAt(p, p + v3(out.X, 0, out.Z)) * cf(0, -0.1, 0) * ang(-pi / 2, 0, 0),
+				C.brass
+			)
+		end
 	end
-	for _, p in { v2(-1.4, 0.05), v2(1.3, -0.08), v2(1.85, 0.18), v2(-1.95, -0.12) } do
+	-- mirrors on arms, left and right: from the front they are its ears
+	for _, x in { -1, 1 } do
+		local p = v3(8.6 * x, 7.6, -20.6)
+		b:tube(Mesh.curve({ p, p + v3(1.5 * x, 0.9, -0.8), p + v3(2 * x, 0.2, -1.2) }, 5), 0.1, 7, C.brass)
+		local look = CFrame.lookAt(p + v3(2 * x, -0.75, -1.2), p + v3(1.2 * x, -0.75, -8)) * ang(-pi / 2, 0, 0)
+		b:lathe({ v2(0.5, -0.3), v2(0.9, -0.16), v2(0.96, 0.08), v2(0.76, 0.3), v2(0, 0.42) }, 20, look, C.teal)
+		b:lathe({ v2(0.86, -0.17), v2(0, -0.171) }, 20, look, Color3.fromRGB(196, 222, 236))
+	end
+	-- the step under the door
+	b:box(v3(1.9, 0.26, 5.4), 0.1, cf(9.9, -0.8, DOOR_Z), C.honey)
+	for i = -1, 1 do
+		b:box(v3(1.92, 0.06, 0.12), 0.02, cf(9.9, -0.65, DOOR_Z + i * 1.7), C.brass)
+	end
+	b:box(v3(0.4, 0.8, 5), 0.06, cf(8.95, -0.36, DOOR_Z), C.dark)
+	-- ladder up the back, left of the hatch
+	local rail: { { Vector3 } } = {}
+	for i, x in { -5.6, -4.1 } do
+		local pts = {}
+		for k = 0, 9 do
+			local p, out = s:at(s:back(x), 0.6 + k * 1.0)
+			pts[k + 1] = p + v3(0, 0, 0.42)
+			if k == 0 or k == 9 then
+				b:tube({ p, p + out * 0.4 }, 0.09, 6, C.brass)
+			end
+		end
+		table.insert(pts, v3(x, 11, 24))
+		table.insert(pts, v3(x, s:roof(x) + 0.3, 22.4))
+		b:tube(pts, 0.1, 7, C.brass)
+		rail[i] = pts
+	end
+	for k = 1, 10 do
+		b:tube({ rail[1][k], rail[2][k] }, 0.08, 6, C.brass)
+	end
+	-- the hook for a spare wheel, right of the hatch
+	b:lathe(
+		{ v2(0.5, -0.4), v2(0.5, 0.2), v2(0.3, 0.5), v2(0, 0.56) },
+		12,
+		cf(4.5, 2.3, 24.6) * ang(pi / 2, 0, 0),
+		C.iron
+	)
+	-- exhaust
+	b:tube(Mesh.curve({ v3(6.6, -1, 21), v3(6.9, -0.95, 24), v3(7.1, -0.6, 25) }, 4), 0.24, 9, C.iron)
+	-- the box over the windscreen: Ui/Roll hangs the big sign on it
+	local sign = cf(0, 11.25, -23.75) * ang(-0.16, 0, 0)
+	b:box(v3(6.4, 1.7, 0.9), 0.36, sign, C.teal)
+	b:shade({ low = 0.86, high = 1.05, under = 0.3, grain = 0.05 })
+	Carve.set(b, model, CFrame.identity, { smooth = 45, name = "Dressing", reflectance = 0.05 })
+
+	local plate = Carve.part(model, v3(5.6, 1.15, 0.1), sign * cf(0, 0, -0.44), Color3.fromRGB(150, 120, 86), Mat.Neon)
+	plate.Name = "Sign"
+	plate.CastShadow = false
+	local moon = Mesh.new()
+	local front = sign * cf(0, 0, -0.52)
+	local function dot(x: number, y: number, rx: number, ry: number)
+		local o = {}
+		for i = 0, 11 do
+			local t = i / 12 * 2 * pi
+			o[i + 1] = v2(cos(t) * rx, sin(t) * ry)
+		end
+		moon:extrude(o, 0.04, 0.01, front * cf(x, y, 0), C.navy)
+	end
+	-- a paw, a star on each side
+	dot(0, -0.12, 0.28, 0.23)
+	for i = -1, 1 do
+		dot(i * 0.28, 0.24 - math.abs(i) * 0.08, 0.1, 0.13)
+	end
+	for _, p in { v2(-1.7, 0.05), v2(1.7, -0.05) } do
 		local star = {}
 		for i = 0, 9 do
-			local t = i / 10 * 2 * pi + pi / 2
-			local r = if i % 2 == 0 then 0.2 else 0.085
-			star[i + 1] = v2(cos(t) * r, sin(t) * r)
+			local t = i / 10 * 2 * pi
+			local r = if i % 2 == 0 then 0.3 else 0.13
+			star[i + 1] = v2(sin(t) * r, cos(t) * r)
 		end
 		moon:extrude(star, 0.04, 0.01, front * cf(p.X, p.Y, 0), C.navy)
 	end
 	Carve.set(moon, model, CFrame.identity, { smooth = 0, name = "Moon" })
-
-	-- red lamps at the back, small amber ones along the front of the roof
-	for _, x in { -1, 1 } do
-		local at = cf(5.1 * x, 1.4, 24.42) * ang(0, 0.42 * x, 0)
-		local p = Carve.part(model, v3(0.75, 0.75, 0.3), at, Color3.fromRGB(150, 62, 56), Mat.Neon)
-		p.Shape = Enum.PartType.Ball
-		p.Size = Vector3.one * 0.8
-		p.Name = "Tail"
-		p.CastShadow = false
-		table.insert(tail, p)
-	end
-	for i = -1, 1 do
-		-- on top of the sign: further back they would show inside, over the mirror
-		local p = Carve.part(model, Vector3.one * 0.36, cf(i * 1.6, 9.74, -24.05), C.burn, Mat.Neon)
-		p.Shape = Enum.PartType.Ball
-		p.Name = "Marker"
-		p.CastShadow = false
-	end
-	return lenses, tail
+	return lenses, eyes, lids
 end
 
-local function roof(model: Model)
-	local b = Mesh.new()
-	local y = BusPlan.ROOF_Y
-	-- slats and a low brass fence
-	for i = 0, 10 do
-		local x = -4 + i * 0.8
-		if math.abs(x) < 1.7 then
-			b:box(v3(0.56, 0.16, 29.6), 0.05, cf(x, y - 0.02, 2.4), C.honey)
-			b:box(v3(0.56, 0.16, 1), 0.05, cf(x, y - 0.02, 23), C.honey)
-		else
-			b:box(v3(0.56, 0.16, 35), 0.05, cf(x, y - 0.02 - (math.abs(x) - 1.7) * 0.03, 6), C.honey)
-		end
+local function lamps(s: Skin.Skin, model: Model): { BasePart }
+	local tail = {}
+	local function ball(name: string, p: Vector3, size: number, color: Color3): BasePart
+		local part = Carve.part(model, Vector3.one * size, cf(p), color, Mat.Neon)
+		part.Shape = Enum.PartType.Ball
+		part.Name = name
+		part.CastShadow = false
+		return part
 	end
-	for _, x in { -4.6, 4.6 } do
-		for _, h in { 0.55, 1.15 } do
-			b:tube(
-				Mesh.curve({
-					v3(x * 0.72, y + h, -12.4),
-					v3(x, y + h, -10.4),
-					v3(x, y + h, 6),
-					v3(x, y + h, 23.2),
-					v3(x * 0.8, y + h, 24),
-				}, 4),
-				0.075,
-				6,
-				C.brass
+	for _, x in { -1, 1 } do
+		for i, v in { 1.5, 2.9 } do
+			local p, out = s:at(s:back(7.3 * x), v)
+			table.insert(
+				tail,
+				ball(
+					"Tail",
+					p + out * 0.02,
+					if i == 1 then 1.1 else 0.75,
+					if i == 1 then Color3.fromRGB(150, 50, 44) else C.burn
+				)
 			)
 		end
-		for i = 0, 9 do
-			b:tube({ v3(x, y - 0.5, -10.2 + i * 3.7), v3(x, y + 1.2, -10.2 + i * 3.7) }, 0.075, 6, C.brass)
+	end
+	-- five small ones along the forehead
+	for i = -2, 2 do
+		if i ~= 0 then
+			local p, out = s:at(s:front(i * 2.6 + math.sign(i) * 1.5), Skin.WALL + 0.1)
+			ball("Marker", p + out * 0.12, 0.42, C.burn)
 		end
 	end
-	for _, h in { 0.55, 1.15 } do
-		b:tube({ v3(-3.3, y + h, -12.4), v3(3.3, y + h, -12.4) }, 0.075, 6, C.brass)
-	end
-	b:shade({ low = 0.8, high = 1.05, under = 0.3, grain = 0.1 })
-	Carve.set(b, model, CFrame.identity, { smooth = 40, name = "Rack", material = Mat.Wood })
+	return tail
+end
 
+local function roof(s: Skin.Skin, model: Model)
+	local b = Mesh.new()
+	-- a rack on six feet, honey slats, a brass fence with round corners
+	local x0, z0, z1 = 5.2, -15, 9.5
+	local y = s:roof(x0) + 0.75
+	for i = 0, 7 do
+		local x = -4.6 + i * 9.2 / 7
+		b:box(v3(0.72, 0.16, z1 - z0 - 0.4), 0.05, cf(x, y + math.max(0, s:roof(x) + 0.12 - y), (z0 + z1) / 2), C.honey)
+	end
+	for _, h in { 0.05, 0.95 } do
+		local pts = {}
+		local o = Carve.rounded(-x0, x0, z0, z1, 1.6, 5)
+		for i, q in o do
+			pts[i] = v3(q.X, y + h, q.Y)
+		end
+		table.insert(pts, pts[1])
+		b:tube(pts, 0.1, 7, C.brass)
+	end
+	for i = 0, 6 do
+		local z = z0 + 1.7 + i * (z1 - z0 - 3.4) / 6
+		for _, x in { -x0, x0 } do
+			b:tube({ v3(x, y + 0.95, z), v3(x, y - 0.1, z), v3(x * 1.02, s:roof(x * 1.02) - 0.1, z) }, 0.09, 6, C.brass)
+		end
+	end
+	-- the chimney of the cocoa machine, with a hat
+	local x, z = BusPlan.TEA.X, BusPlan.TEA.Z
+	local base = s:roof(x) - 0.6
+	b:tube(
+		Mesh.curve(
+			{ v3(x + 0.4, base, z), v3(x + 0.4, base + 1.6, z), v3(x + 0.1, base + 2.3, z), v3(x + 0.2, base + 3.4, z) },
+			4
+		),
+		0.32,
+		10,
+		C.iron
+	)
+	b:lathe({ v2(0.5, 0.2), v2(0.5, 0.5), v2(0.36, 0.56) }, 14, cf(x + 0.4, base + 0.45, z), C.brass)
+	b:lathe({ v2(0.75, 0), v2(0.7, 0.12), v2(0, 0.62) }, 14, cf(x + 0.2, base + 3.75, z), C.coral)
+	b:shade({ low = 0.84, high = 1.05, under = 0.3, grain = 0.08 })
+	Carve.set(b, model, CFrame.identity, { smooth = 45, name = "Rack" })
+
+	-- what children leave on a bus. In pieces, so that each can be tied down a little crooked
 	local bags = Mesh.new()
-	-- luggage, tied down
-	local function case(size: Vector3, at: CFrame, color: Color3, strap: Color3)
-		bags:box(size, 0.14, at, color)
+	local deck = s:roof(0) + 0.2
+	local function case(size: Vector3, where: CFrame, color: Color3, strap: Color3)
+		bags:box(size, 0.18, where, color)
 		for _, k in { -0.28, 0.28 } do
-			bags:box(v3(size.X * 0.09, size.Y + 0.06, size.Z + 0.06), 0.05, at * cf(size.X * k, 0, 0), strap)
+			bags:box(v3(size.X * 0.09, size.Y + 0.08, size.Z + 0.08), 0.05, where * cf(size.X * k, 0, 0), strap)
 		end
 		bags:tube(
 			Mesh.curve({
-				(at * cf(-0.35, size.Y / 2, 0)).Position,
-				(at * cf(0, size.Y / 2 + 0.3, 0)).Position,
-				(at * cf(0.35, size.Y / 2, 0)).Position,
+				(where * cf(-0.4, size.Y / 2, 0)).Position,
+				(where * cf(0, size.Y / 2 + 0.34, 0)).Position,
+				(where * cf(0.4, size.Y / 2, 0)).Position,
 			}, 4),
-			0.06,
+			0.07,
 			6,
 			C.dark
 		)
 	end
-	case(v3(3.4, 1, 2.1), cf(-2.5, y + 0.58, -9.6) * ang(0, 0.1, 0), C.coral, C.dark)
-	case(v3(2.6, 0.9, 1.7), cf(-2.4, y + 1.5, -9.4) * ang(0, -0.2, 0), C.seat, C.honey)
-	case(v3(2.8, 1.2, 2), cf(1.6, y + 0.68, -10) * ang(0, -0.12, 0), C.mustard, C.dark)
-	case(v3(1.7, 0.8, 1.3), cf(1.3, y + 1.66, -9.9) * ang(0, 0.35, 0), C.navy, C.brass)
-	-- a rolled carpet and an old bird cage without a bird
+	case(v3(4.4, 1.6, 2.7), cf(-2.2, deck + 0.8, -11.4) * ang(0, 0.12, 0), C.coral, C.dark)
+	case(v3(3.2, 1.2, 2.1), cf(-2.3, deck + 2.2, -11.2) * ang(0, -0.24, 0), C.seat, C.honey)
+	case(v3(2.2, 0.9, 1.5), cf(-1.9, deck + 3.25, -11.3) * ang(0.02, 0.3, 0.04), C.mustard, C.dark)
+	case(v3(3, 1.7, 2.4), cf(2.5, deck + 0.85, -11) * ang(0, -0.14, 0), C.navy, C.brass)
+	case(v3(3.4, 1.3, 2.2), cf(1.6, deck + 0.65, -1.2) * ang(0, 1.4, 0), C.mustard, C.wood)
+	-- a tent, rolled up
+	local roll = cf(-2.9, deck + 0.75, -5) * ang(pi / 2, 0, 0.05)
 	bags:lathe(
-		{ v2(0.55, -2), v2(0.6, -1.9), v2(0.6, 1.9), v2(0.55, 2) },
-		14,
-		cf(-3.7, y + 0.66, -4.6) * ang(pi / 2, 0, 0),
-		C.coral
+		{ v2(0.1, -2.7), v2(0.66, -2.72), v2(0.75, -2.6), v2(0.75, 2.6), v2(0.66, 2.72), v2(0.1, 2.7) },
+		18,
+		roll,
+		Color3.fromRGB(92, 158, 90)
 	)
-	for i = 0, 7 do
-		local t = i / 8 * 2 * pi
-		local d = v3(cos(t), 0, sin(t))
-		local at = v3(3.4, y + 0.1, -6.9)
+	for _, k in { -1.6, 1.6 } do
+		bags:lathe({ v2(0.79, k - 0.14), v2(0.82, k), v2(0.79, k + 0.14) }, 18, roll, C.dark)
+	end
+	-- the globe from the class room, on its foot
+	local globe = cf(2.6, deck + 1.5, -6.6)
+	bags:blob(Vector3.one * 2, 3, globe, C.teal)
+	local first = #bags.p
+	for i, p in bags.p do
+		if i > first - 700 and (p - globe.Position).Magnitude < 1.05 then
+			local d = p - globe.Position
+			if math.noise(d.X * 1.3 + 3, d.Y * 1.3, d.Z * 1.3) > 0.06 then
+				bags.c[i] = Color3.fromRGB(232, 190, 96)
+			end
+		end
+	end
+	local bow = {}
+	for i = 0, 10 do
+		local t = -0.4 + i / 10 * pi
+		bow[i + 1] = globe.Position + v3(cos(t) * 1.16, sin(t) * 1.16, 0)
+	end
+	bags:tube(bow, 0.08, 6, C.brass)
+	bags:lathe({ v2(0.8, 0), v2(0.7, 0.18), v2(0.16, 0.26), v2(0.12, 0.6) }, 14, globe * cf(0, -1.5, 0), C.brass)
+	-- a ball, and a sledge for a winter that has not come yet
+	bags:blob(Vector3.one * 1.3, 2, cf(-0.3, deck + 0.68, -7.4), C.coral)
+	for _, k in { -0.7, 0.7 } do
 		bags:tube(
-			Mesh.curve(
-				{ at + d * 0.7, at + d * 0.7 + v3(0, 1.2, 0), at + d * 0.4 + v3(0, 1.75, 0), at + v3(0, 1.95, 0) },
-				3
-			),
-			0.035,
-			5,
-			C.brass
+			Mesh.curve({
+				v3(-2.4 + k, deck + 0.2, 3.6),
+				v3(-2.4 + k, deck + 0.2, -0.2),
+				v3(-2.4 + k, deck + 0.75, -0.9),
+				v3(-2.4 + k, deck + 1.1, -0.4),
+			}, 4),
+			0.09,
+			6,
+			C.coral
 		)
 	end
-	bags:lathe({ v2(0.8, 0), v2(0.8, 0.16), v2(0, 0.17) }, 16, cf(3.4, y + 0.06, -6.9), C.brass)
-	bags:shade({ low = 0.8, high = 1.05, under = 0.3, grain = 0.12 })
-	Carve.dress(Carve.set(bags, model, CFrame.identity, { smooth = 40, name = "Luggage", uv = 1.6 }), Paints.weave())
-
-	-- cushions to sit on
-	local soft = Mesh.new()
-	for i, at in
-		{
-			cf(-2, y + 0.32, 1.5) * ang(0, 0.2, 0),
-			cf(1.9, y + 0.32, 2.4) * ang(0, -0.3, 0),
-			cf(-1.7, y + 0.32, 9) * ang(0, -0.15, 0),
-			cf(2, y + 0.32, 9.8) * ang(0, 0.25, 0),
-		}
-	do
-		local color = ({ C.coral, C.seat, C.mustard, C.navy })[i]
-		Carve.cushion(soft, v3(2.3, 0.7, 2.3), at, color, 3.2)
-		soft:lathe({ v2(0.16, 0.3), v2(0.12, 0.39), v2(0, 0.4) }, 8, at, C.cream)
+	for i = 0, 4 do
+		bags:box(v3(1.9, 0.12, 0.5), 0.04, cf(-2.4, deck + 0.62, 0.3 + i * 0.75), C.honey)
 	end
-	soft:shade({ low = 0.75, high = 1.08, under = 0.3, grain = 0.12 })
-	Carve.dress(Carve.set(soft, model, CFrame.identity, { smooth = 70, name = "Cushions", uv = 2.2 }), Paints.weave())
-
-	-- the hatch: light comes up from the bus, the lid leans back
-	local lid = Mesh.new()
-	Carve.sweep(lid, {
-		{ p = v3(-1.7, y + 0.1, 18.7), u = v3(-0.7, 0, -0.7), v = Vector3.yAxis },
-		{ p = v3(1.7, y + 0.1, 18.7), u = v3(0.7, 0, -0.7), v = Vector3.yAxis },
-		{ p = v3(1.7, y + 0.1, 22.3), u = v3(0.7, 0, 0.7), v = Vector3.yAxis },
-		{ p = v3(-1.7, y + 0.1, 22.3), u = v3(-0.7, 0, 0.7), v = Vector3.yAxis },
-	}, Carve.bar(0, 0.3, -0.3, 0.2, 0.06), C.wood, true)
-	lid:box(v3(3.7, 0.2, 3.7), 0.08, cf(0, y + 1.7, 23.4) * ang(-1.25, 0, 0), C.honey)
-	lid:shade({ low = 0.8, high = 1.05 })
-	Carve.set(lid, model, CFrame.identity, { smooth = 35, name = "Hatch", material = Mat.Wood })
-	local light = Carve.part(model, v3(3.4, 0.05, 3.6), cf(0, y + 0.02, 20.5), C.burn, Mat.Neon)
-	light.Name = "HatchLight"
-	light.CastShadow = false
-	light.Transparency = 0.25
-	-- the chimney of the tea stove
-	local pipe = Mesh.new()
-	pipe:tube(
-		Mesh.curve({ v3(-4.3, y - 0.8, 22), v3(-4.3, y + 1.5, 22), v3(-4.1, y + 2.5, 22), v3(-4.1, y + 3.3, 22) }, 4),
-		0.28,
-		10,
-		C.iron
-	)
-	pipe:lathe({ v2(0.62, 3.2), v2(0.5, 3.6), v2(0, 4) }, 12, cf(-4.1, y + 0.15, 22), C.brass)
-	pipe:shade({ low = 0.8, high = 1.2 })
-	Carve.set(pipe, model, CFrame.identity, { smooth = 50, name = "Chimney" })
+	bags:shade({ low = 0.8, high = 1.06, under = 0.3, grain = 0.08 })
+	Carve.dress(Carve.set(bags, model, CFrame.identity, { smooth = 42, name = "Luggage", uv = 1.6 }), Paints.weave())
 end
 
-local function solids(model: Model)
-	local f = Instance.new("Folder")
-	f.Name = "Solids"
-	f.Parent = model
-	local zd, half = BusPlan.DOOR.Position.Z, BusPlan.DOOR_WIDTH / 2
-	local top = BusPlan.ROOF_Y
-	Carve.solid(f, v3(14, 1, 48.6), cf(0, -0.5, 0))
-	Carve.solid(f, v3(1, 11, 49), cf(-7, 5.5, 0))
-	Carve.solid(f, v3(1, 11, zd - half + 24.5), cf(7, 5.5, (-24.5 + zd - half) / 2))
-	Carve.solid(f, v3(1, 11, 24.5 - zd - half), cf(7, 5.5, (24.5 + zd + half) / 2))
-	Carve.solid(f, v3(1, 3.4, half * 2), cf(7, 9.3, zd))
-	Carve.solid(f, v3(14, 11, 1), cf(0, 5.5, -24.4))
-	Carve.solid(f, v3(14, 11, 1), cf(0, 5.5, 24.4))
-	-- the roof, with a gap for the hatch
-	Carve.solid(f, v3(9.4, 0.6, 41.2), cf(0, top - 0.3, -2.1))
-	Carve.solid(f, v3(3.2, 0.6, 5), cf(-3.1, top - 0.3, 21))
-	Carve.solid(f, v3(3.2, 0.6, 5), cf(3.1, top - 0.3, 21))
-	Carve.solid(f, v3(9.4, 0.6, 1.2), cf(0, top - 0.3, 24))
-	for _, x in { -4.8, 4.8 } do
-		Carve.solid(f, v3(0.3, 2.4, 37), cf(x, top + 1.2, 6))
+local function floors(s: Skin.Skin, inner: Skin.Skin, model: Model)
+	for i, skin in { inner, s } do
+		local b = Mesh.new()
+		local v = if i == 1 then 0 else -0.85
+		local mid = b:vert(v3(0, v, 0), WHITE)
+		local ring = {}
+		for k = 1, 72 do
+			local p = skin:at(skin.total * k / 72, v)
+			ring[k] = b:vert(p, grey(if i == 1 then 0.72 else 1))
+			b.u[ring[k]] = v2(p.X / 6, p.Z / 6)
+		end
+		b.u[mid] = v2(0, 0)
+		if i == 1 then
+			-- darker along the walls only: a second ring one stud further in
+			local near = {}
+			for k = 1, 72 do
+				local p = b.p[ring[k]]
+				local q = v3(p.X * 0.84, 0, p.Z * 0.95)
+				near[k] = b:vert(q, WHITE)
+				b.u[near[k]] = v2(q.X / 6, q.Z / 6)
+			end
+			for k = 1, 72 do
+				local n = k % 72 + 1
+				Carve.tri(b, mid, near[k], near[n], Vector3.yAxis)
+				Carve.face(b, near[k], near[n], ring[n], ring[k], Vector3.yAxis)
+			end
+			local part = Carve.set(b, model, CFrame.identity, { name = "Floor", color = Color3.fromRGB(142, 88, 58) })
+			Carve.dress(part, Paints.boards())
+			-- the runner in the aisle
+			local r = Mesh.new()
+			local n = 14
+			local ids: { { number } } = {}
+			for k = 0, n do
+				local z = -13.4 + 34.4 * k / n
+				ids[k + 1] = {}
+				for j, x in { -2.2, 2.2 } do
+					local id = r:vert(v3(x, 0.05, z), WHITE)
+					r.u[id] = v2(if j == 1 then 0 else 1, z / 4.4)
+					ids[k + 1][j] = id
+				end
+			end
+			for k = 1, n do
+				Carve.face(r, ids[k][1], ids[k][2], ids[k + 1][2], ids[k + 1][1], Vector3.yAxis)
+			end
+			local runner = Carve.set(r, model, CFrame.identity, { name = "Runner", material = Mat.Fabric })
+			Carve.dress(runner, Paints.runner())
+		else
+			for k = 1, 72 do
+				Carve.tri(b, mid, ring[k], ring[k % 72 + 1], -Vector3.yAxis)
+			end
+			local part = Carve.set(b, model, CFrame.identity, { name = "Under" })
+			if part then
+				part.Color = C.iron
+			end
+		end
 	end
-	Carve.solid(f, v3(9.4, 2.4, 0.3), cf(0, top + 1.2, -12.5))
-	Carve.solid(f, v3(9.4, 2.4, 0.3), cf(0, top + 1.2, 24.4))
-	-- the step
-	Carve.solid(f, v3(1.6, 0.3, 5), cf(7.7, -0.8, zd))
-	local truss = Instance.new("TrussPart")
-	truss.Anchored = true
-	truss.Size = v3(2, 12, 2)
-	truss.CFrame = cf(0, 6, 23.2)
-	truss.Transparency = 1
-	truss.CastShadow = false
-	truss.Name = "Climb"
-	truss.Parent = f
 end
 
 function Shell.build(parent: Instance): Shell
 	local model = Instance.new("Model")
 	model.Name = "Shell"
 	model.Parent = parent
-	local outer, inner = Skin.new(0, BusPlan.ROOF_Y - 0.1), Skin.new(0.42, BusPlan.HEIGHT - 0.15)
+	local outer = Skin.new(0, BusPlan.ROOF_Y - 0.1, 0.5, 1.7)
+	local inner = Skin.new(9 - BusPlan.INNER_X, BusPlan.HEIGHT - 0.6)
 	local out: Shell = {
 		model = model,
 		outer = outer,
 		inner = inner,
 		panes = {},
 		leaves = {},
+		jambs = {},
 		wheels = {},
+		lids = {},
 		lenses = {},
+		eyes = {},
 		tail = {},
+		hatch = nil,
 		room = nil,
 	}
+	local outs, ins = Shell.holes(outer), Shell.holes(inner)
 	local jobs: { () -> () } = {
 		function()
-			outside(outer, Shell.holes(outer), model)
+			outside(outer, outs, model)
 		end,
 		function()
-			out.room = inside(inner, Shell.holes(inner), model)
+			trim(outer, outs, model)
 		end,
 		function()
-			out.panes = glass(outer, Shell.holes(outer), model)
+			paintwork(outer, outs, model)
+		end,
+		function()
+			out.room = inside(inner, ins, model)
+		end,
+		function()
+			out.panes = glass(outer, outs, model)
 		end,
 		function()
 			Front.build(inner, model)
 		end,
 		function()
-			out.leaves = door(model)
+			out.leaves, out.jambs = door(model)
+		end,
+		function()
+			out.hatch = hatch(model)
 		end,
 		function()
 			out.wheels = wheels(model)
 		end,
 		function()
-			out.lenses, out.tail = dressing(model)
+			out.lenses, out.eyes, out.lids = face(outer, model)
 		end,
 		function()
-			roof(model)
+			out.tail = lamps(outer, model)
+			roof(outer, model)
 		end,
 		function()
-			solids(model)
-		end,
-		function()
-			for i, s in { inner, outer } do
-				local b = Mesh.new()
-				local mid = b:vert(v3(0, if i == 1 then 0 else -0.85, 0), WHITE)
-				b.u[mid] = v2(0.5, 0.5)
-				local ring = {}
-				for k = 1, 72 do
-					local p = s:at(s.total * k / 72, if i == 1 then 0 else -0.85)
-					ring[k] = b:vert(p, WHITE)
-					b.u[ring[k]] = v2(p.X / 13 + 0.5, p.Z / 48 + 0.5)
-				end
-				for k = 1, 72 do
-					Carve.tri(b, mid, ring[k], ring[k % 72 + 1], if i == 1 then Vector3.yAxis else -Vector3.yAxis)
-				end
-				local part = Carve.set(b, model, CFrame.identity, { name = if i == 1 then "Floor" else "Under" })
-				if i == 1 then
-					Carve.dress(part, Paints.floor())
-				elseif part then
-					part.Color = C.iron
-				end
-			end
+			floors(outer, inner, model)
 		end,
 	}
 	local left = #jobs

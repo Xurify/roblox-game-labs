@@ -18,8 +18,16 @@ Client only, it decides nothing.
   bus:setLantern(here)              the hand lamp hangs on its hook or not
   bus:setHeadlights(k)              0 to 1
   bus:setSky(color)                 what the mirror shows behind the windows
-  bus:setPaint(color)               the lower half of the outside, Color3 or "D9A441"; nil = as it was
+  bus:setPaint(color)               the lower half of the outside: a name of Paints.coats, a Color3 or "D9A441"; nil = sun
   bus:setPart(name, on)             shows or hides "curtains", "bunting", "plant", "luggage" (roof), for things that are earned
+  bus:window(n, k)                  window 1 to 10 of BusPlan: 0 shut, 1 swung open. It swings by itself
+  bus:lamp(n, k)                    lamp 1 to 10: the glow of its window outside (and inside.lamp when Inside has it)
+  bus:hatch(k)                      the round door at the back, 0 shut, 1 open
+  bus:part(id, k)                   something from the shop: 0 not there, 0 to 1 while it is bolted on, 1 tight.
+                                    Outside: spare horns lamps winch cocoa2 door. Everything else goes on to inside:part
+  bus:mode(water, k)                k = how far the change to "dry" "boat" "roofs" "dive" is. Gives back how many floats
+                                    swelled in this moment. bus.afloat is 0 on wheels, 1 on floats
+  bus:blink(k?)                     it winks (1 = both eyes, "L" or "R" one)
   bus:destroy()
 Places: bus.hang[1..20] = CFrames where regulars hang something (it hangs down from there; bus.hangers has them as
 Attachments), bus.eye = the driver's eyes, bus.roof[1..4] = cushions on the roof, bus.seats["3L"], bus.model. ]]
@@ -32,9 +40,12 @@ local Shell = require(script.Shell)
 local Inside = require(script.Inside)
 local Mirror = require(script.Mirror)
 local Paints = require(script.Paints)
+local Floats = require(script.Floats)
+local Parts = require(script.Parts)
 
 local Bus = {}
 Bus.__index = Bus
+Bus.PLAN = 2 -- drawn for BusPlan.PLAN 2: 18 wide
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local ROWS: { number } = BusPlan.ROW_Z
@@ -69,6 +80,19 @@ export type Bus = typeof(setmetatable(
 		heads: { any },
 		head: number,
 		still: boolean,
+		floats: Floats.Floats,
+		parts: { [string]: Parts.Part },
+		afloat: number, -- 0 on wheels, 1 on floats
+		folded: number, -- the wheels
+		wide: number, -- the wide door
+		hatchNow: number,
+		hatchWant: number,
+		lids: { number }, -- now, one for each eye. 0 open, 1 shut
+		lidsWant: { number },
+		blinkAt: number,
+		doorLight: SpotLight,
+		sides: { SurfaceLight },
+		glow: { number }, -- ten: how bright each window looks from outside
 	},
 	Bus
 ))
@@ -77,12 +101,20 @@ local function move(part: BasePart, at: CFrame)
 	part.CFrame = at * cf(part:GetAttribute("Offset") :: Vector3)
 end
 
+local function lidLook(self: any, i: number)
+	local lid = self.shell.lids[i]
+	if lid then
+		move(lid.part, lid.home * ang(0.78 - 1.5 * self.lids[i], 0, 0))
+	end
+end
+
 type Head = { spot: SpotLight, beams: { Beam }, power: number, halo: BillboardGui, shine: ImageLabel }
-local function headlights(model: Model): { Head }
+local function headlights(model: Model, eyes: { CFrame }): { Head }
 	local out = {}
 	local glow = Paints.beam()
-	for _, x in { -1, 1 } do
-		local at = cf(3.75 * x, 1.75, -24.7) * ang(-0.05, -0.05 * x, 0)
+	for _, eye in eyes do
+		local flat = v3(eye.LookVector.X * 0.16, -0.05, -1)
+		local at = CFrame.lookAt((eye * cf(0, 0, -0.4)).Position, (eye * cf(0, 0, -0.4)).Position + flat)
 		local p = Carve.part(model, Vector3.one * 0.2, at, Color3.new(1, 1, 1))
 		p.Transparency = 1
 		p.Name = "Headlight"
@@ -169,6 +201,35 @@ function Bus.new(parent: Instance): Bus
 	end
 	local mirror = Mirror.new(model, inside.seats, scenery)
 
+	local doorLight = Instance.new("SpotLight")
+	do
+		local p = Carve.part(
+			model,
+			Vector3.one * 0.2,
+			CFrame.lookAt(v3(6.4, 9.4, -16), v3(13.5, -1.5, -16)),
+			Color3.new(1, 1, 1)
+		)
+		p.Transparency = 1
+		p.Name = "DoorLight"
+		doorLight.Angle, doorLight.Range, doorLight.Brightness = 80, 26, 0
+		doorLight.Color = Color3.fromRGB(255, 196, 120)
+		doorLight.Parent = p
+	end
+	-- warm light falls out of the windows onto the road
+	local sides: { SurfaceLight } = {}
+	for _, x in { -1, 1 } do
+		local p = Carve.part(model, v3(0.1, 4, 30), cf(9.35 * x, 7, 4) * ang(0, 0, -0.5 * x), Color3.new(1, 1, 1))
+		p.Transparency = 1
+		p.CastShadow = false
+		p.Name = "WindowLight"
+		local l = Instance.new("SurfaceLight")
+		l.Face = if x > 0 then Enum.NormalId.Right else Enum.NormalId.Left
+		l.Angle, l.Range, l.Brightness = 110, 18, 0.9
+		l.Color = Color3.fromRGB(255, 186, 104)
+		l.Parent = p
+		table.insert(sides, l)
+	end
+
 	-- twenty hooks: along both aisle rails, over the front window, at the back
 	local hang: { CFrame } = {}
 	for i = 1, 5 do
@@ -213,10 +274,10 @@ function Bus.new(parent: Instance): Bus
 		hangers = hangers,
 		eye = BusPlan.DRIVER * cf(0, 3, 0),
 		roof = {
-			cf(-2, y, 1.5) * ang(0, 0.2, 0),
-			cf(1.9, y, 2.4) * ang(0, -0.3, 0),
-			cf(-1.7, y, 9) * ang(0, -0.15, 0),
-			cf(2, y, 9.8) * ang(0, 0.25, 0),
+			cf(-2, y, 3.5),
+			cf(1.9, y, 4.4),
+			cf(-1.7, y, 8),
+			cf(2, y, 8.6),
 		},
 		lamp = { 1, 1, 1, 1, 1, 1 },
 		want = { 1, 1, 1, 1, 1, 1 },
@@ -234,10 +295,26 @@ function Bus.new(parent: Instance): Bus
 		bell = 0,
 		bellSpeed = 0,
 		time = 0,
-		heads = headlights(model),
+		heads = headlights(model, shell.eyes),
 		head = 1,
 		still = false,
+		floats = Floats.build(shell.outer, shell.model),
+		parts = Parts.build(shell),
+		afloat = 0,
+		folded = 0,
+		wide = 0,
+		hatchNow = 0,
+		hatchWant = 0,
+		lids = { 0, 0 },
+		lidsWant = { 0, 0 },
+		blinkAt = 5,
+		doorLight = doorLight,
+		sides = sides,
+		glow = table.create(10, 1),
 	}, Bus)
+	for i = 1, 2 do
+		lidLook(self, i)
+	end
 	-- every lamp with shadows draws each thing near it once more per side; nobody sees the shadow of a strap
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") and math.max(p.Size.X, p.Size.Y, p.Size.Z) < 1.5 then
@@ -317,13 +394,16 @@ function Bus.setMap(self: Bus, open: number, now: number)
 end
 
 function Bus.setPaint(self: Bus, color: (Color3 | string)?)
-	local c: Color3? = if typeof(color) == "string" then Color3.fromHex(color) else color :: Color3?
-	task.spawn(function()
-		local body = self.shell.model:FindFirstChild("Body")
-		if body and body:IsA("MeshPart") then
-			Carve.dress(body, Paints.outside(c))
-		end
-	end)
+	local c: Color3 = Paints.coats.sun
+	if typeof(color) == "string" then
+		c = Paints.coats[color] or (if #color == 6 then Color3.fromHex(color) else c)
+	elseif color then
+		c = color :: Color3
+	end
+	local body = self.shell.model:FindFirstChild("Body")
+	if body and body:IsA("MeshPart") then
+		body.Color = c
+	end
 end
 local PARTS = { curtains = "Curtains", bunting = "Bunting", plant = "Plant", luggage = "Luggage" }
 function Bus.setPart(self: Bus, name: string, on: boolean)
@@ -334,6 +414,144 @@ function Bus.setPart(self: Bus, name: string, on: boolean)
 		found.CastShadow = on
 		self.mirror:part(real, on)
 	end
+end
+
+function Bus.window(self: Bus, n: number, k: number)
+	local w = BusPlan.WINDOWS[n]
+	local pane = w and self.shell.panes[w.row .. w.side]
+	if pane then
+		pane.openWant = math.clamp(k, 0, 1)
+	end
+end
+local function shine(self: Bus)
+	local left, right = 0, 0
+	for n, k in self.glow do
+		local side = if n % 2 == 1 then "L" else "R"
+		local pane = self.shell.panes[(n + 1) // 2 .. side]
+		if pane and pane.warm then
+			pane.warm.ImageTransparency = 1 - 0.55 * k
+		end
+		if side == "L" then
+			left += k / 5
+		else
+			right += k / 5
+		end
+	end
+	self.sides[1].Brightness, self.sides[2].Brightness = 0.9 * left, 0.9 * right
+end
+function Bus.lamp(self: Bus, n: number, k: number)
+	self.glow[n] = math.clamp(k, 0, 1)
+	shine(self)
+	local inside = self.inside :: any
+	if inside.lamp then
+		(inside.lamp :: any)(inside, n, k)
+	end
+end
+function Bus.hatch(self: Bus, k: number)
+	self.hatchWant = math.clamp(k, 0, 1)
+end
+function Bus.blink(self: Bus, which: string?)
+	if which ~= "R" then
+		self.lidsWant[1] = 1
+	end
+	if which ~= "L" then
+		self.lidsWant[2] = 1
+	end
+end
+local function doorLook(self: Bus)
+	local a = self.door * 1.48
+	local k = 1 + self.wide * (BusPlan.DOOR_WIDE / BusPlan.DOOR_WIDTH - 1)
+	local first, second = self.shell.leaves[1], self.shell.leaves[2]
+	self.doorLight.Brightness = self.door * 2.2
+	if first and second then
+		local mid = BusPlan.DOOR.Position.Z
+		local function hinge(home: CFrame): CFrame
+			local p = home.Position
+			return cf(p.X, p.Y, mid + (p.Z - mid) * k)
+		end
+		local one = hinge(first.home) * ang(0, a, 0)
+		local wide = (second.home.Position.Z - first.home.Position.Z) * k
+		local two = one * cf(0, 0, wide) * ang(0, -a * 1.93, 0)
+		for i, leaf in { first.part, second.part } do
+			local at = if i == 1 then one else two
+			local size = leaf:GetAttribute("Whole") :: Vector3?
+			if not size then
+				size = leaf.Size
+				leaf:SetAttribute("Whole", leaf.Size)
+			end
+			leaf.Size = (size :: Vector3) * v3(1, 1, k)
+			leaf.CFrame = at * cf((leaf:GetAttribute("Offset") :: Vector3) * v3(1, 1, k))
+			local pane = leaf:FindFirstChild("Pane")
+			if pane and pane:IsA("BasePart") then
+				pane.Size = v3(0.05, 4.7, wide - 0.5)
+				pane.CFrame = at * cf(0, 6.2, wide / 2)
+			end
+		end
+	end
+	for _, jamb in self.shell.jambs do
+		jamb.Transparency = if self.wide >= 1 then 1 else 0
+		local home = jamb:GetAttribute("Home") :: CFrame?
+		if not home then
+			home = jamb.CFrame
+			jamb:SetAttribute("Home", jamb.CFrame)
+		end
+		-- the old panels are pulled out while the wide door goes in
+		jamb.CFrame = (home :: CFrame) + v3(self.wide * 1.6, 0, 0)
+	end
+end
+function Bus.part(self: Bus, id: string, k: number)
+	local part = self.parts[id]
+	if part then
+		if part.k ~= k then
+			part:set(k)
+		end
+	elseif id == "door" then
+		self.wide = math.clamp(k, 0, 1)
+		doorLook(self)
+	else
+		local inside = self.inside :: any
+		if inside.part then
+			(inside.part :: any)(inside, id, k)
+		elseif id == "curtains" then
+			self:setPart(id, k >= 1)
+		end
+	end
+	if id == "lamps" and k >= 1 then
+		for _, h in self.heads do
+			h.power = 4.6
+		end
+		self:setHeadlights(self.head)
+	end
+end
+-- the wheels fold under the bus like the legs of a bird
+local function wheelsLook(self: Bus)
+	for _, w in self.shell.wheels do
+		local p = w.home.Position
+		local out = if p.X > 0 then 1 else -1
+		local at = w.home
+		local f = self.folded
+		if f > 0 then
+			local hinge = cf(7.5 * out, -0.15, p.Z)
+			at = hinge * ang(0, 0, -out * f * math.pi / 2) * hinge:Inverse() * w.home
+		end
+		w.part.CFrame = at * ang(-self.roll * out, 0, 0) * cf(w.part:GetAttribute("Offset") :: Vector3)
+	end
+end
+function Bus.mode(self: Bus, water: string, k: number): number
+	local boat = water == "boat" or water == "roofs"
+	local float = if boat then math.max(self.afloat, k) else math.min(self.afloat, 1 - k)
+	local soft = function(x: number): number
+		x = math.clamp(x, 0, 1)
+		return x * x * (3 - 2 * x)
+	end
+	local fold = if water == "dive" then 1 else soft((float - 0.02) / 0.42)
+	if float ~= self.afloat or fold ~= self.folded then
+		self.afloat = float
+		self.folded = fold
+		wheelsLook(self)
+		return self.floats:set(float, self.time)
+	end
+	return 0
 end
 
 local COLD = Color3.fromRGB(66, 70, 96)
@@ -353,6 +571,8 @@ local function lampLook(self: Bus, i: number, k: number)
 		l.glass.Material = if k > 0.05 then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	end
 	self.mirror:lamp(row, k)
+	self.glow[row * 2 - 1], self.glow[row * 2] = k, k
+	shine(self)
 end
 
 function Bus.step(self: Bus, dt: number)
@@ -377,20 +597,34 @@ function Bus.step(self: Bus, dt: number)
 	if self.door ~= self.doorWant then
 		local gap = self.doorWant - self.door
 		self.door = if math.abs(gap) < 0.004 then self.doorWant else self.door + gap * (1 - math.exp(-dt * 6))
-		local a = self.door * 1.48
-		local first, second = self.shell.leaves[1], self.shell.leaves[2]
-		if first and second then
-			local one = first.home * ang(0, a, 0)
-			local wide = second.home.Position.Z - first.home.Position.Z
-			local two = one * cf(0, 0, wide) * ang(0, -a * 1.93, 0)
-			move(first.part, one)
-			move(second.part, two)
-			for i, leaf in { first.part, second.part } do
-				local pane = leaf:FindFirstChild("Pane")
-				if pane and pane:IsA("BasePart") then
-					pane.CFrame = (if i == 1 then one else two) * cf(0, 5.1, wide / 2)
-				end
+		doorLook(self)
+	end
+	if self.hatchNow ~= self.hatchWant then
+		local gap = self.hatchWant - self.hatchNow
+		self.hatchNow = if math.abs(gap) < 0.004 then self.hatchWant else self.hatchNow + gap * (1 - math.exp(-dt * 7))
+		local h = self.shell.hatch
+		if h then
+			local swing = h.home * ang(0, self.hatchNow * 1.9, 0)
+			move(h.part, swing)
+			local pane = h.part:FindFirstChild("Pane")
+			if pane and pane:IsA("BasePart") then
+				pane.CFrame = swing * cf(-2, 0, 0) * ang(0, math.pi / 2, 0)
 			end
+		end
+	end
+	-- it blinks now and then, like everybody
+	if t > self.blinkAt then
+		self.blinkAt = t + 4 + (math.noise(t, 3.3) + 0.5) * 7
+		self:blink()
+	end
+	for i, now in self.lids do
+		local want = self.lidsWant[i]
+		if now ~= want then
+			self.lids[i] = now + math.clamp(want - now, -dt * 6, dt * 11)
+			if self.lids[i] >= 1 then
+				self.lidsWant[i] = 0
+			end
+			lidLook(self, i)
 		end
 	end
 	-- steering wheel, lever, dials
@@ -410,12 +644,12 @@ function Bus.step(self: Bus, dt: number)
 		n.part.CFrame = n.home * ang(0, 0, 2 - k * 3.4 + shiver * 6) * cf(0, 0.2, 0)
 	end
 	-- wheels
-	if self.speed ~= 0 then
-		self.roll = (self.roll + self.speed * dt / 1.7) % (math.pi * 2)
-		for _, w in self.shell.wheels do
-			local out = if w.home.Position.X > 0 then 1 else -1
-			w.part.CFrame = w.home * ang(-self.roll * out, 0, 0) * cf(w.part:GetAttribute("Offset") :: Vector3)
-		end
+	if self.speed ~= 0 and self.folded < 1 then
+		self.roll = (self.roll + self.speed * dt / Shell.WHEEL) % (math.pi * 2)
+		wheelsLook(self)
+	end
+	if self.afloat > 0 then
+		self.floats:set(self.afloat, t)
 	end
 	for _, pane in self.shell.panes do
 		if pane.now ~= pane.want then
@@ -427,6 +661,19 @@ function Bus.step(self: Bus, dt: number)
 					image.ImageTransparency = 1 - pane.now
 				end
 			end
+		end
+	end
+	-- windows: they fall shut with a bang, and an open one never hangs still
+	for name, pane in self.shell.panes do
+		if pane.open ~= pane.openWant or pane.open > 0 then
+			local gap = pane.openWant - pane.open
+			pane.open = if math.abs(gap) < 0.003 then pane.openWant else pane.open + gap * (1 - math.exp(-dt * 9))
+			local wind = math.noise(t * 2.3, string.byte(name) * 1.7, 2) * 0.12 * (0.3 + math.min(self.speed / 46, 1))
+			local swing = pane.home * ang(0, 0, pane.open * (0.66 + wind))
+			if pane.sash then
+				move(pane.sash, swing)
+			end
+			pane.part.CFrame = swing * cf(0, -(Shell.HEAD - Shell.SILL - 0.3) / 2, 0)
 		end
 	end
 	-- everything that hangs
