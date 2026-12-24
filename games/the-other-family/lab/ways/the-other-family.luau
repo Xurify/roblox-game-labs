@@ -128,7 +128,7 @@ return function(Lab)
 		task.wait(0.6)
 		slow()
 		Lab.key("Q")
-		burst("d-dark", 0.12, 6)
+		burst("d-dark", 0.12, 12)
 		normal()
 		Lab.key("Q")
 	end
@@ -156,7 +156,7 @@ return function(Lab)
 		beat("back", 12)
 		slow()
 		Watch.trace = {}
-		burst("f-back", 0.1, 9)
+		burst("f-back", 0.1, 12)
 		normal()
 	end
 	for _ = 1, 3 do
