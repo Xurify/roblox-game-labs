@@ -1607,7 +1607,7 @@ end
 -- the bus itself breaks. It limps until somebody gets out and repairs it
 function hear.broken(d)
 	state.broken = if d.on then d.id else nil
-	call(D.bus.outside, "broken", d.id, d.on)
+	call(D.bus, "broken", d.id, d.on)
 	call(D.bus.inside, "broken", d.id, d.on)
 	D.kit.sound(if d.on then "break_" .. d.id else "trouble_done")
 	if d.on then

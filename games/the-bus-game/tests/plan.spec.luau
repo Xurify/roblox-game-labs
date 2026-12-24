@@ -198,4 +198,35 @@ return function(t)
 		end
 		t.eq(#l, 0, "not in copy.md: " .. table.concat(l, " "))
 	end)
+	t.test("careful crews of 1, 2, 3 and 4 manage part B: the frozen kid, the pump, the flat tire", function()
+		for players = 1, 4 do
+			local frozen, warm, sign, gas, spill, broken, fixed = 0, 0, 0, 0, 0, 0, 0
+			for seed = 1, 7 do
+				Crews.play({
+					bus = Plain.BusPlan,
+					sample = Plain.Sample.plan,
+					styles = table.create(players, "careful"),
+					trips = 5,
+					seed = seed * 53 + players * 7,
+					from = 1,
+					new = true,
+					hear = function(e, run)
+						local topic, d = e[1], e[2]
+						frozen += if topic == "frozen" then 1 else 0
+						warm += if topic == "thaw" and not d.late then 1 else 0
+						sign += if topic == "station" and d.step == "sign" then 1 else 0
+						gas += if topic == "station" and d.step == "in" then 1 else 0
+						spill += if topic == "station" and d.step == "spill" then 1 else 0
+						broken += if topic == "broken" and d.on then 1 else 0
+						fixed += if topic == "broken" and not d.on and run.trip.phase ~= "workshop" then 1 else 0
+					end,
+				})
+			end
+			local who = players .. " players: "
+			t.ok(frozen >= 4 and warm / frozen >= 0.7, who .. "warmed " .. warm .. " of " .. frozen)
+			t.ok(sign >= 10 and gas / sign >= 0.25, who .. "turned in at " .. gas .. " of " .. sign)
+			t.ok(spill / math.max(gas, 1) <= 0.3, who .. "spilled " .. spill .. " of " .. gas)
+			t.ok(broken >= 7 and fixed / broken >= 0.4, who .. "repaired " .. fixed .. " of " .. broken)
+		end
+	end)
 end

@@ -693,7 +693,7 @@ function Bot.tasks(self: Bot): { Task }
 	for id, r in trip.riders do
 		local w = r.want
 		if r.frozen then
-			if not r.arms and phase ~= "caught" and trip.t - r.since > 1 then
+			if not r.arms and phase ~= "caught" and trip.t - (r :: any).froze > 1 then
 				local at = bus.SEATS[r.seat].at.Position
 				add("frozen" .. id, at, 13, function()
 					Bot.go(self, at)

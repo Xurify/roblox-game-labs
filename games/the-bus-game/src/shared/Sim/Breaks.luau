@@ -35,6 +35,9 @@ return function(H: any): any
 		self.brokeAt = self.t
 	end
 	function Breaks.bump(self: any)
+		if not self.driver then
+			return -- nobody at the wheel: that is the road, not bad driving
+		end
 		self.shaken += 1
 		if not self.broken and self.plan.trip >= 2 and self.shaken >= self.tune.TYRE_BUMPS and not self.danger then
 			breaks(self, "tyre")

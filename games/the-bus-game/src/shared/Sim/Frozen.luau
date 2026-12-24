@@ -15,9 +15,9 @@ return function(H: any): any
 		if not l.wave or self.plan.trip < tune.FROZEN_FROM or not self.rng:chance(tune.FROZEN) then
 			return
 		end
-		-- alone you cannot steer to the kids at the kerb and carry one: then it comes when the last one is in
+		-- one steers and one stands in the door: with one or two it comes when the last kid at the kerb is in
 		local w = l.wave
-		local alone = H.active(self) <= 1
+		local alone = #self.order <= 2
 		local k = if alone then w.kids[#w.kids].at + 0.03 else w.from + (w.to - w.from) * (0.15 + self.rng:next() * 0.2)
 		self.freezeAt = k * H.length(self)
 	end

@@ -82,19 +82,21 @@ The server runs `Sim/Trip`, a pure state machine: `step(dt)` and `act(player, to
 
 | Phase | What happens | Ends |
 |---|---|---|
-| `workshop` | buy, bolt, choose, sit down | all inside and somebody at the wheel; with strangers after 60 s |
+| `workshop` | buy, bolt, choose, sit down | all inside and somebody at the wheel; only with strangers also after 90 s |
 | `road` | the leg is driven | at its end, or at the trouble |
 | `trouble` | bus stands, door open, world still | work done and all inside, or horn |
 | `stop` | door open, people get on and off | nothing left to do and all inside, or horn, or `stop.seconds` |
 | `caught` | 60 s inside the storm, the bus drives | broken out, or `over` |
 | `over` | ticket of the run | somebody presses |
 
-**A petrol station (B)** is an ordinary `stop` of kind `petrol` that hangs in `leg.exit`. From 8 s before `exit.at` its sign is seen. Steering above 0.5 for 1 s in the last 4 s turns in; also by itself with nobody at the wheel and `fuel` below 25, or with 0. After the stop the same leg goes on. From trip 4 two legs of every trip have one: the one after the first home and the one before Lantern House. Both are 30 s long instead of 22, `exit.at` is 0.85, and a danger on them is over before the sign comes. A false one is no stop but the danger `falsestation`, with the same sign and the same steering.
+**A petrol station (B)** was built another way: see "Part B, as built".
 
 **A stop, second by second.** 8 s before: `soon`, clients build the place. 5 s before: kids who live there stand up and walk to the door (`up`); who sleeps has to be woken. 0: bus stands, `phase`, door opens in 0.6 s. The kids get off one per second, the family waves. Waiting kids: three on the card spots, each hurries in after 4 s or when waved in, the next one moves up. Nothing left to do: with everybody inside the door shuts after 2 s. The driver may press the horn at any time: 3 s, then `rope` for whoever is outside. By itself the horn comes 3 s before `stop.seconds` are over.
 **Kids left over** on the pavement run in when the horn sounds. Nobody is ever left at the school. **Kids whose street is not on the route today** sleep at Lantern House; that counts as home.
 
-**Normal trip, round 1:** workshop - 15 s - school 25 - 30 s with trouble (10 to 20) - home 12 - 30 s with a danger - rescue 10 - wave leg 60 s, bridge - home 12 - 20 s - Lantern House 15 - 12 s - workshop. About 5:45. **First trip:** exactly `Sample.luau`, about 4:10. **Trip 3:** the leg after the first home has `change = boat` at 0.3 and back to dry at 0.95. Later trips add a home, a second trouble or a second danger; legs never grow above 35 s (the wave leg 75).
+**First trip of somebody new:** `Sample.plan()`, about 3:00, without tree and storm wave: shelter, a duckling pulled in, school, Lantern House where the moth has to be carried to its door. One alien. `Sample.show()` is the older, longer one with one of everything, for demos and tests.
+**Every other trip** comes out of `Sim/Plan`: a shuffled deck of five orders of stops for each stage, so no two trips of a stage have the same one, and never two stretches of the same kind in a row (measured over 30 trips x 40 seeds, `tests/plan.spec.luau`). Trip 2 begins with the tree and has the first wave. **Trip 3:** one leg has `change = boat` at 0.3 and back to dry at 0.95. Legs never grow above 35 s (the wave leg 60, with a big wave 75). About 5 minutes.
+**Lou's presents:** after trip 1 a brighter lamp, after trip 2 the second mug holder: `part {id, step = "on", gift = true}` and `say mch_gift_1/2`.
 
 **How many kids.** School 4 (first trip), then 5, 6, 8, 9 for 1, 2, 3, 4 players; wave 3, 4, 5, 6; rescue 1. One more of each about every five trips. The plan maker keeps at least one free seat at every moment.
 
@@ -264,6 +266,105 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `part:<id>` | hold: carry, then hold to bolt | 8 |
 
 **Fair for everybody:** two people can `hold` the same job, it goes twice as fast (only twice). The server uses its own idea of where somebody is, with 3 studs to spare.
+
+## Part B, as built (RULES, 2026-12-24)
+
+Everything here is played by the rules, told by the server, and has a plain stand-in, so it works today and somebody else can make it beautiful. A function a part does not have is skipped. `Config.PART_B` has one switch per piece: `carry thief pranks kind frozen petrol tyre rest boss leaver`. Off = the game is as before. Each piece is one file in `src/shared/Sim`; `Trip` calls its functions (`new leg step hold done use state test`, and a few more) and lends it its own helpers in `H`. Every button is in the Tester panel (F2). Numbers: `Tune`.
+"figure" below = what `Folk.new` gives back, "inside" = `Bus/Inside`, "place" = what `Places.new` gives back. Sounds are names for `kit.sound`; moments are names for `kit.moment(name, data)`.
+
+### Carry them home (`carry`, in `Trip`)
+Some kids sleep at their stop: the moth at the end of trip 1, one in trip 2, later 20 % at homes and 14 % at Lantern House, at most two. Nobody wakes them: `take:<id>` at the seat, walk (12 instead of 16 studs a second), `give` at the front door. The stop lasts 12 s longer for each. After 16 s the grown-up comes and fetches it. +4 coins, +10 courage, drawing `sleep`.
+| Message | Data | Draw |
+|---|---|---|
+| `lift` | `id, by` | figure `carried(() -> CFrame)`: the middle of both arms; sound `kid_lift`, moment `lift` |
+| `lay` | `id, by, how, seat?, at?, home?` | `door`: `place:take(figure)` - the mother takes it, return true when you did it, otherwise it lies before the door; moment `handover`. `seat`: back on the bench. `rain`: set down outside, awake and cross; `home` = it walks in by itself. `heater`: see Frozen |
+| `stays` | `id` | slept through its stop, goes on to Lantern House |
+Jobs (`use`): `take:<id>`, `give`, `down`. Icons `carry`, `handover`, `putdown`. `Seated.up` = this is its stop, `Seated.arms` = the user who has it, `Member.item = "kid"`.
+
+### The kid in the costume (`thief`, `Sim/Thief`)
+From trip 3 in every third trip one kid has a costume (`Rider.costume`) and takes one thing: a lamp, an extinguisher, a mug, two blankets or something from the small shelf. From trip 8 on a third of them take nothing. The bag bulges; hold out a paw and it comes back. Let off with it, it sneaks 7 s to the door, then the thing is missing until the run ends. At most three are missing.
+| Message | Data | Draw |
+|---|---|---|
+| `take` | `id, what, n?, at` | `inside:gone(what, n, true)` = a clean patch where it was; figure `bag(what)`; sound of the piece |
+| `sneak` | `id, seconds` | on tiptoe to the door |
+| `back` | `id, what, n?, by` | `inside:gone(what, n, false)`, figure `bag(nil)` |
+| `lost` | `what, n?` | a missing thing stays missing: `state.missing = { {what, n?} }` |
+| `empty` | `id, by` | asked, and there was nothing in the bag |
+Job `bag:<id>` (`use`, within 6), icon `giveback`. `what`: `lamp extinguisher mug blankets` or a small part.
+
+### Harmless accidents (`pranks`, `Sim/Pranks`)
+Never costs courage, never the same one twice within 10 s, the kids giggle (figure `giggle()`).
+| Message | Data | Draw |
+|---|---|---|
+| `foam` | `user, by, seconds = 6` | `crew:foam(seconds)`, mine `paws.foam(seconds)`; sound `prank_foam` |
+| `inbox` | `user, by, seconds = 2` | the lid flies open, the friend sits in the Lost and Found box and cannot walk; mine `paws.box(true)`; sound `prank_box` |
+| `outbox` | `user` | out again with a hat until the workshop: `crew:hat(true)`, mine `paws.hat(true)`, `Member.hat`; sound `prank_hat` |
+| `sat` | `users, seconds = 1.1` | hard brake from above 40: everybody standing in the aisle sits down: `crew:bump()`, `paws.bump()`; not the driver, not who holds a kid or stands in the door with open arms |
+Jobs (`use`): `foam:<user>` with an extinguisher within 7, `put:<user>` with empty paws, both of you at the box. Putting out a fire also hits friends within 5. Icons `exting`, `box`.
+
+### The kinder answers (`kind`, `Sim/Kind`)
+Nobody tells you, only a picture without a word appears. The Tapper and the Hitchhiker remember it until the run ends (`state.friends`), the log book for ever (`you.kinds = { tapper = true }`: the second half of the page).
+| What | Job | Then |
+|---|---|---|
+| a blanket out of the tapped window | `kind:tapper` | the blanket is gone for this trip. Next time he only taps the song for 9 s: +courage, nobody has to do anything |
+| a cocoa out of the front door while you pass | `kind:hitchhiker` | next time his sign warns of what lies ahead: `danger.warn = dng_hit_kind_<1-6>` |
+| empty paws under the burning machine | `kind:fire` | a burnt cocoa (`carry cocoa`). Any kid loves it: message `kind {id = "burnt", kid}`. The fire still has to be put out |
+Message `kind {id, by, n?, at?, kid?}`; `danger` now also has `kind = true` (he is a friend) and `warn`. Danger models: `d:kind(warn?)` is called when he gets something and when he comes back as a friend.
+
+### Stiff with cold (`frozen`, `Sim/Frozen`)
+From trip 3 in half of the storm waves; with one or two players only after the last kid at the curb. `take:<id>`, then `heat` within 7 of the heater under the drying rack. 25 s.
+| Message | Data | Draw |
+|---|---|---|
+| `frozen` | `id, seconds` | figure `frozen(1)`; `signs:ring(figure, seconds)` = a ring over its head that runs out, `ring(figure, nil)` = away; want `frozen`; moment `frozen` |
+| `lay` | `how = "heater", at` | it sits in front of the heater for 3.5 s, then walks back |
+| `thaw` | `id, by?` or `id, late = true, caught = { id }` | in time: `frozen(0.4)`, after 2 s `frozen(0)`. Late: `sniffle(true)` for it and up to two neighbours |
+| `sneeze` | `id` | every 9 to 16 s |
+
+### The needle and the gas stations (`petrol`, `Sim/Petrol`)
+**Not `leg.exit`, as written above: the bus stands in the phase `trouble` with `work.id = "petrol"`.** Trips 1 to 3 full; trip 4 begins with 35; one trip uses 40. From trip 4 two stations a trip, at 0.72 of a leg without a wave. The sign comes 8 s before. Steer right (x above 0.5) for 1 s in the last 4 s. An empty tank coughs along at 18 studs a second and turns in by itself.
+| Message | Data | Draw |
+|---|---|---|
+| `fuel` | `k, on` | `inside:fuel(k, on)` the needle and the red lamp below 25; `station:fill(k / 100, on)` |
+| `station` | `step, leg, at` | `sign`: build `Station.new(kit)` and roll it in; `in`; `passed`; `spill` = `station:spill()`, a puddle of all colours, 3 s of lead gone |
+| `loo` | `id, seconds` / `knock, by` / `back` | a kid runs into the little house: `station:loo(busy)` |
+`Station.new(kit) -> { model, fill, spill, loo, step, destroy }`, a new part, folder `src/client/Station`, stand-in `Plain/Station`. It is built beside the standing bus: pump at `BusPlan.PETROL`, door of the little house at `BusPlan.LOO`, filler at `BusPlan.FILLER`. Jobs (`use`): `nozzle` puts it in and takes it out (it fills by itself in 10 s and spills 6 s later), `knock:<id>`. Under the roof +5 courage a second. Want `toilet` (no word yet).
+Not built: two come out of the little house, the station that is not one, the gas can, jetty and air bubble.
+
+### The bus itself breaks (`tyre`, `Sim/Breaks`)
+| `id` | From trip | Why | Until it is repaired |
+|---|---|---|---|
+| `tyre` | 2 | always a nail on trip 2; later the third bump with somebody at the wheel | 60 % speed |
+| `boil` | 7 | 60 s at full speed; at 75 % the kettle sings (`kettle {on}`, `inside:kettle(on)`), ease off and it never comes | 60 % speed |
+| `lamps` | 9 | a branch, one trip in three | full speed, but dark |
+Message `broken {id, on}`: `bus:broken(id, on)` (what `Bus.new` gives back) and `inside:broken(id, on)`; `state.broken`. The driver holds the pedal for 1.2 s and the bus stands: phase `trouble`, `work.id` = the same id, `Trouble.new(kit, {id})` lies beside it. Handles: `BusPlan.FIX[id]`. Jobs `hold work:1`, `work:2`: 20 s alone, 10 s for two. Icons: `jack`, from 0.4 on `wheel`; `water_bonnet`; `bulb`. Lou repairs whatever is left.
+Not built: the jammed door, leaks, the wheel that rolls away or is an alien.
+
+### The break at Lou's (`rest`, `Sim/Rest`)
+1.5 s Marge says hello (`mrg_hi_*`), except when Lou has a present. About 7 s + 0.7 s for every photograph: `moves {what = "radio" | "gate" | "box"}`, another one after every trip: `shop:moves(what)`, sounds `radio_crackle`, `gate_knock`, `box_giggle`. 18 s: `ready {}`, `shop:ready()`, the kettle whistles.
+
+### Arthur Cole and Nikita (`boss`, `Sim/Boss`)
+Trip 5 and every fifth one after it, on a stretch without wave, trouble, danger or station. Figures `heron` (grown) and `nikita`.
+| Message | Data | Draw |
+|---|---|---|
+| `boss` | `step = "warn"` | Marge, 15 s before |
+| | `"on", at, nikita` | he gets on. `nikita = true`: Nikita stands there in the spare raincoat |
+| | `"check", what, ok, at?, to` | he walks to `to`, looks at `at`: `what` = `lamp pud sulk damp`. A tick (+3 coins) or a cross (costs nothing); sounds `boss_tick`, `boss_cross` |
+| | `"rattle"`, then `"lid"` or `"open"` | the box rattles; somebody within 6 of it holds the lid, or he looks in and shuts it |
+| | `"cocoa", by, seconds = 10` | everything waits |
+| | `"who", seconds = 10` | he asks who this is |
+| | `"off", ticks, crosses` | |
+| `nikita` | `"told", by, seconds = 5` | somebody pointed at him; a cocoa for the boss still stops it |
+| | `"driver"` / `"boss"` | decided, once for this crew, saved. `driver`: he fills a mug every 45 s (`"helps", n`). `boss`: his line in crayon |
+Jobs (`use`): `boss` with a cocoa within 7, `nikita` = point at him. `ticket.remark` after his visit: `{ by = "boss", id = "rep_boss_*", crayon? = "rep_nikita_*" }`.
+Not built: two bosses, grabbing him, aliens that get out of the box when he opens it.
+
+### A kid who has had enough (`leaver`, `Sim/Leaver`)
+From trip 2: the same kid forgotten twice stands at the door.
+| Message | Data | Draw |
+|---|---|---|
+| `packs` | `id, on, how?, by?` | on: bag and cap, walks to the door, figure `packed(true)`. off: back to its seat |
+| `walker` | `id, step, at?` | `off`: it trudges along the curb at `at` studs of this leg; `in`: hops in; `missed`; `waits`: stands offended at the next stop and gets on |
+Job `stay:<id>`: `hold` for 2 s with empty paws, or `use` with a cocoa. Beside the walker: x above 0.45 and slower than 26. One at a time, nobody is ever lost.
 
 ## Who owns what
 Only touch your own folders. Edits elsewhere: write the line you need in your report.
