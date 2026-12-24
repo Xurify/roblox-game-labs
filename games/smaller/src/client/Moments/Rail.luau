@@ -4,6 +4,7 @@
 --   local r = Rail.new({ { t, position, looks at, field of view? }, ... }, from: CFrame, speed, fov)
 --   r:step(dt, target?) -> CFrame, fov      r.done     r:hurry()  a key was pressed: the same way, much faster
 local Rail = {}
+local PIECE = 0.05 -- seconds
 Rail.__index = Rail
 export type Key = { any }
 type P = { t: number, p: Vector3, f: Vector3, v: number, vp: Vector3, vf: Vector3, vv: number }
@@ -13,6 +14,8 @@ export type Rail = typeof(setmetatable(
 		t: number,
 		rate: number,
 		want: number,
+		push: number,
+		caps: { number },
 		done: boolean,
 		long: number,
 		blend: number,
@@ -47,20 +50,35 @@ function Rail.new(keys: { Key }, from: CFrame, speed: Vector3, fov: number, blen
 		b.vf = (b.f - a.f) / h0 * k0 + (c.f - b.f) / h1 * k1
 		b.vv = (b.v - a.v) / h0 * k0 + (c.v - b.v) / h1 * k1
 	end
-	return setmetatable({
+	local self: Rail = setmetatable({
 		keys = list,
 		t = 0,
 		rate = 1,
 		want = 1,
+		push = 0,
+		caps = {},
 		done = false,
 		long = list[#list].t,
 		blend = blend or 0,
 		last = 0,
 	}, Rail)
+	-- how fast each piece of the way may be flown in a hurry: at most 280 degrees a second, and no sharp corners
+	for i = 0, math.ceil(self.long / PIECE) do
+		local t = math.min(i * PIECE, self.long - 2 * PIECE)
+		local p0, f0 = self:at(t)
+		local p1, f1 = self:at(t + PIECE)
+		local p2, f2 = self:at(t + 2 * PIECE)
+		local a0, a1, a2 = (f0 - p0).Unit, (f1 - p1).Unit, (f2 - p2).Unit
+		local turn = math.max(math.acos(math.clamp(a0:Dot(a1), -1, 1)), math.acos(math.clamp(a1:Dot(a2), -1, 1)))
+		local v0, v1 = (p1 - p0) / PIECE, (p2 - p1) / PIECE
+		local bend = (v1 - v0).Magnitude / PIECE / math.max(v1.Magnitude, 20)
+		self.caps[i + 1] = math.max(1, math.min(280 / math.max(math.deg(turn) / PIECE, 1), 12 / math.max(bend, 0.1)))
+	end
+	return self
 end
 
 function Rail.hurry(self: Rail)
-	self.want = 3.6
+	self.want = 3.2
 end
 
 function Rail.at(self: Rail, t: number): (Vector3, Vector3, number)
@@ -80,7 +98,16 @@ function Rail.at(self: Rail, t: number): (Vector3, Vector3, number)
 end
 
 function Rail.step(self: Rail, dt: number, target: CFrame?, fov: number?): (CFrame, number)
-	self.rate += (self.want - self.rate) * (1 - math.exp(-3.5 * dt))
+	-- faster when a key was pressed, and slower again before a bend
+	local want = self.want
+	if want > 1 then
+		local i = math.floor(self.t / PIECE)
+		for k = i, i + math.ceil(0.32 * self.rate / PIECE) do
+			want = math.min(want, self.caps[k + 1] or want)
+		end
+	end
+	self.push += ((want - self.rate) * 30 - self.push * 11) * dt
+	self.rate += self.push * dt
 	self.t += dt * self.rate
 	local p, f, v = self:at(math.min(self.t, self.long))
 	local at = CFrame.lookAt(p, f)

@@ -24,7 +24,9 @@ Read in this order: `docs/design.md` (the game on one page), `docs/who-builds-wh
 | People | `client/Figure` | players and townspeople |
 | Train, vacuum, cat, red circle | `client/Toys` | `Main.client` |
 | Lines of lights, dust and haze | `client/Trail`, `client/Air` | `Main.client` |
-| Screen, words | `client/Hud`, `client/Words` | `Main.client` |
+| Screen, words | `client/Ui/*` (see `docs/ui.md`), `client/Words` | `Main.client` |
+| Every change from one state to another, and the camera in it | `client/Moments/*`, all places in `Moments/Spots` | `Main.client` |
+| The first picture, before the game is there | `src/first/Load.client` | |
 | Camera behind you, keys and touch | `client/Eye`, `client/Controls` | `Main.client` |
 | Sounds | `client/Sound`, with every number in `docs/sounds.md` | `Main.client` |
 | Puts all of it together | `client/Main.client`, `server/Main.server` | |
@@ -52,12 +54,14 @@ Rules that keep it playable:
 - Seen in the pictures, for the look: on the way from the little door into the town (x 456 to 472) the camera flies above the low walls and sees black sky for a moment. Nearly every picture of the living room is one single orange-brown.
 - Point lights reach 120 studs (measured in the lab). Highlights: Roblox draws 31 at once, we use up to 11.
 
-## For the interface and the transitions
-- `Hud` is only called by `Main.client`: `title`, `size`, `line`, `prompt`, `mark`, `over`, `wait`, `playing`, `blink`, `step`, and it calls back `Hud.play`, `Hud.again`, `Hud.keep(id)`.
-- `state` in `Main.client` is `title`, `play`, `town`, `over`. The moments to replace: `begin()` (title to playing, and Again: today a cut with a short dark blink), `ON.caught`, `ON.town` (the thing flies to its place), `townCamera()` (title and end), `Hud.over` (the card, 2.9 s after you are home).
-- The server has already started the evening when `begin()` runs, but nobody shrinks and the door does not close before something is taken. So the way from the town up to the shelf costs the player nothing.
-- `Hud.over` shows a large 0 to somebody who brings nothing home in their first evening. `docs/look.md` says what should be there instead.
-- Marks at the edge never cover each other (`taken` in `Hud`). On phones everything is drawn at no less than 0.6 of its size.
+## The interface and the transitions
+How it is built and how to look at one moment only: `docs/ui.md`. What the main script does with it:
+- `Ui/Hud` is only called by `Main.client` and `Moments`, and calls back `Hud.play`, `Hud.again`, `Hud.keep(id)`. `Ui/Settings.isOpen()` stops keys, not the evening.
+- `Moments` has the last word on the camera. Once a frame: `Eye` first, then `Moments.step`, then the town, then `Moments.after`. Nothing else may write `CurrentCamera.CFrame`.
+- `Moments.busy()`: the player does not steer. Any key calls `Moments.hurry()`, which makes the ride 3.6 times as fast instead of cutting it.
+- `state` in `Main.client` is `title`, `play`, `town`, `over`. The server has already started the evening when `begin()` runs, but nobody shrinks and the door does not close before something is taken. So the ride up to the shelf costs the player nothing.
+- When the room, the passage or the town is built differently: change `Moments/Spots`, run `ROUTE=ui`, and read the `CAMERA` lines.
+- `Path2D` does not follow `UIScale`: every thread multiplies its points by `Thread.scale`.
 
 ## Words we use
 - **evening**: one round. **thing**: what you carry. **preparation**: what you do while big (`Room.Preps`).

@@ -24,6 +24,7 @@ Every piece is painted in code and is a picture in memory (EditableImage). No St
 | `Box` | the matchbox of cardboard: title (you look through it into the town) and end (cotton wool, what you brought) |
 | `Lamps` | puts out every light in a folder and lights them again from near to far, whoever built them |
 | `Hoist`, `Paw`, `Swell` | your thing on threads, the cat's paw over the lens, the breath of the room while you shrink |
+| `Splinters` | broken wood, wool and blowing dust in the wall behind the little door |
 
 ## Fonts
 Nine of Roblox's own fonts on our own signs: [pictures/fonts.jpg](pictures/fonts.jpg).

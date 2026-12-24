@@ -42,7 +42,7 @@ function Splinters.new(root: Instance)
 		for _, side in { -1, 1 } do
 			n += 1
 			local deep = r:NextNumber(0.75, 1.75)
-			local y = r:NextNumber(0.1, 2.7)
+			local y = r:NextNumber(0.1, 2.5)
 			local foot = v3(x + r:NextNumber(-0.4, 0.4), y, 150 + side * 3.3)
 			sliver(
 				foot,
@@ -52,7 +52,7 @@ function Splinters.new(root: Instance)
 			)
 		end
 		if n % 4 ~= 0 then
-			local foot = v3(x, 3.15, 150 + r:NextNumber(-2.2, 2.2))
+			local foot = v3(x, 2.85, 150 + r:NextNumber(-2.2, 2.2))
 			sliver(
 				foot,
 				foot + v3(r:NextNumber(0.3, 1), -r:NextNumber(0.35, 0.75), r:NextNumber(-0.2, 0.2)),
@@ -75,7 +75,7 @@ function Splinters.new(root: Instance)
 			p.CastShadow = false
 		end
 	end
-	local box = Look.part(f, "box", v3(24, 2.8, 5), cf(460, 1.6, 150), Color3.new(), nil, 1)
+	local box = Look.part(f, "box", v3(24, 2.4, 5), cf(460, 1.4, 150), Color3.new(), nil, 1)
 	local dust = Instance.new("ParticleEmitter")
 	dust.Shape = Enum.ParticleEmitterShape.Box
 	dust.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume

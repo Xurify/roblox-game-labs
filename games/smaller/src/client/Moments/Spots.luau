@@ -17,13 +17,13 @@ Spots.Into = {
 	{ 2.7, v3(493, 3.5, 151.6), v3(478, 3.2, 159), 66 },
 	{ 3.2, v3(483, 2.4, 150.4), v3(462, 1.8, 150), 68 },
 	{ 3.7, v3(464, 1.5, 150), v3(440, 1.6, 149), 72 },
-	{ 4.15, v3(438, 2.2, 145), v3(404, 3, 126), 74 },
-	{ 4.75, v3(384, 4, 108), v3(330, 3.6, 78), 74 },
+	{ 4.15, v3(438, 2.4, 145), v3(404, 3, 126), 74 },
+	{ 4.75, v3(386, 4.2, 112.5), v3(330, 3.6, 78), 74 },
 	{ 5.35, v3(306, 3.4, 74), v3(250, 3.1, 70), 74 },
 	{ 5.85, v3(246, 3.1, 70), v3(196, 4.2, 73), 74 },
 	{ 6.35, v3(190, 5, 74.5), v3(132, 6.4, 78), 72 },
-	{ 6.8, v3(143, 6.4, 77), v3(88, 16, 86), 71 },
-	{ 7.25, v3(110, 14, 78), v3(62, 28, 94), 70 },
+	{ 6.8, v3(137, 5.8, 77), v3(88, 16, 86), 71 },
+	{ 7.25, v3(108, 11.5, 78), v3(62, 28, 94), 70 },
 	{ 7.8, v3(105, 36, 78), v3(58, 34, 97), 70 },
 	{ 8.4, v3(112, 50, 78), v3(58, 34, 98), 70 },
 } :: { { any } }
@@ -58,20 +58,29 @@ function Spots.late(from: Vector3): { { any } }
 	local t = 0
 	local at = from
 	local function to(p: Vector3, f: Vector3)
-		t += math.clamp((p - at).Magnitude / 150, 0.55, 1.4)
+		t += math.clamp((p - at).Magnitude / 140, if t == 0 then 1 else 0.6, 1.5)
 		at = p
 		table.insert(keys, { t, p, f, 72 })
 	end
-	if from.X < 236 then
+	if from.X > 246 and from.X < 358 and from.Z < 50 then
+		-- behind the wall: along it, and out through the crack under the stairs
+		if from.Z < 27 then
+			to(v3(math.max(from.X, 351), 2, 24.5), v3(351, 2, 44))
+		end
+		to(v3(351, 2, 40), v3(353, 2.4, 70))
+		to(v3(354, 3, 68), v3(400, 4, 108))
+		to(v3(402, 5.6, 112), v3(440, 2.4, 146))
+	elseif from.X < 236 then
 		to(v3(math.min(from.X + 20, 190), math.max(from.Y, 24), from.Z + (73 - from.Z) * 0.6), v3(230, 6, 72))
 		to(v3(210, 4.4, 72), v3(250, 3.1, 70))
 		to(v3(250, 3.1, 70), v3(310, 3.4, 76))
 	end
-	if from.X < 380 then
+	if from.X < 380 and (from.Z > 50 or from.X < 246) then
 		to(v3(math.max(330, from.X + 20), 5, 90), v3(420, 2, 140))
 	end
 	if from.X < 436 then
-		to(v3(438, 2.2, 146.5), v3(462, 1.6, 150))
+		to(v3(428, 3, 144), v3(454, 1.8, 150))
+		to(v3(441, 2, 149.8), v3(464, 1.6, 150))
 	end
 	for _, k in Spots.Through do
 		table.insert(keys, { t + k[1] + 0.2, k[2], k[3], k[4] })

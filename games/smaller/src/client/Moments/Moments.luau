@@ -203,7 +203,7 @@ function Moments.play(done: (() -> ())?)
 		ride(Spots.Back, 2.2)
 		C.sound("rush", { pitch = 0.8 })
 	else
-		ride(Spots.Into, 2.4)
+		ride(Spots.Into, 1.6)
 		C.sound("rush")
 		if pending then
 			pending()

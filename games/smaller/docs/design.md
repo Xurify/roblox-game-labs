@@ -31,7 +31,8 @@ One of you stays big up to 55 s longer: whoever pressed Play second, later by lo
 | Rules: sizes, body, room, cat, train, evening, town, save | `src/shared/Sim/*` (no Roblox in them) |
 | World: one list of solid boxes, for walking and for drawing | `src/shared/Sim/Room.luau` |
 | Look: colours, things, people, house, toys, lights, town, air | `src/client/Look, Things, Figure, House, Toys, Trail, TownLook, Air` |
-| Screen and words | `src/client/Hud`, `Words` |
+| Screen and words | `src/client/Ui/*`, `Words` ([ui.md](ui.md)) |
+| Every change from one state to another | `src/client/Moments/*` |
 | Sounds | `src/client/Sound` |
 | Putting it together | `src/client/Main.client`, `src/server/Main.server` |
 
