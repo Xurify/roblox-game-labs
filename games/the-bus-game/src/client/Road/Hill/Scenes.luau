@@ -7,7 +7,6 @@ local Kit = script.Parent.Parent.Kit
 local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local House = require(Kit.House)
-local Green = require(script.Parent.Green)
 
 local Scenes = {}
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
@@ -206,12 +205,12 @@ function Scenes.oak(): (B, B)
 	table.insert(tips, v3(-5, 25.6, 5))
 	for i, p in tips do
 		local r = 6.6 + (i % 3) * 0.7
-		b:blob(v3(r * 1.8, r * 1.4, r * 1.8), 2, cf(p + v3(0, 1.4, 0)), tone(leaf, 0.7), Mesh.rough(0.1, 2, i))
-		for k = 1, 15 do
-			local y = 1 - (k - 0.5) / 15 * 1.7
+		b:blob(v3(r * 1.8, r * 1.4, r * 1.8), 1, cf(p + v3(0, 1.4, 0)), tone(leaf, 0.7), Mesh.rough(0.1, 2, i))
+		for k = 1, 11 do
+			local y = 1 - (k - 0.5) / 11 * 1.7
 			local f, a = math.sqrt(math.max(0, 1 - y * y)), k * 2.4 + i
 			b:blob(
-				v3(r, r * 0.8, r) * 0.62,
+				v3(r, r * 0.8, r) * 0.72,
 				1,
 				cf(p + v3(cos(a) * f * r, y * r * 0.7 + 1.4, sin(a) * f * r) * 0.84),
 				tone(leaf, 0.82 + (y + 1) * 0.15 + (k % 3) * 0.05)

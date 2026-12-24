@@ -383,6 +383,21 @@ function Green.knoll(o: Knoll): (B, B)
 			end
 		end
 	end
+	-- its foot goes far down: the road beside it climbs and dips
+	local skirt: { { number } } = {}
+	for i = 0, 40 do
+		local t = i / 40 * pi * 2
+		skirt[i] = {}
+		for k, q in { { 0.985, -2.4, 0.66 }, { 1.02, -14, 0.56 }, { 1.1, -70, 0.5 } } do
+			skirt[i][k] = b:vert(v3(cos(t) * o.rx * q[1], q[2], sin(t) * o.rz * q[1]), tone(GRASS, q[3]))
+		end
+	end
+	for i = 0, 39 do
+		for k = 1, 2 do
+			local at = b.p[skirt[i][k]]
+			Carve.face(b, skirt[i][k], skirt[i + 1][k], skirt[i + 1][k + 1], skirt[i][k + 1], v3(at.X, 10, at.Z))
+		end
+	end
 	local taken: { Vector3 } = {}
 	local function spot(near: number, far: number, gap: number): Vector3?
 		for _ = 1, 24 do

@@ -282,7 +282,7 @@ function House.thatch(b: Carve.Builder, at: CFrame, w: number, d: number, rise: 
 			local y = rise * (1 - math.abs(t) ^ 1.6) * (0.72 + 0.28 * ends)
 			-- brows over the windows of the front
 			if t > 0.4 then
-				y += math.max(0, cos(u * pi * 2.2)) * 1.5 * (t - 0.4)
+				y += math.max(0, cos(u * pi * 2.2)) * 0.7 * (t - 0.4)
 			end
 			local n = math.noise(u * 4, t * 3, 5) * 0.5
 			local stripe = 0.86 + 0.18 * ((i * 7 + k * 3) % 4) / 3

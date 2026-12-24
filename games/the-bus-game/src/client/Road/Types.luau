@@ -44,6 +44,7 @@ export type Context = {
 	put: (template: MeshPart?, at: CFrame, scale: (number | Vector3)?, tint: Color3?, o: Options?) -> Item?,
 	pose: (s: number) -> CFrame,
 	calm: boolean, -- the road is straight here
+	seed: number,
 	path: Path.Path,
 }
 -- far: so far out that it also stands behind a fork, where the road itself is not known yet

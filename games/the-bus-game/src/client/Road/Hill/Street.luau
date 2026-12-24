@@ -274,7 +274,7 @@ local function tree(): H
 	local b = h.b
 	local wall, roof = c(246, 214, 136), c(150, 82, 96)
 	House.wall(b, 16, 14, 0, 9.6, 0, STONE)
-	for i = 0, 30 do
+	for i = 0, 20 do
 		b:box(
 			v3(h.rng:NextNumber(1.2, 2.4), 0.9, 0.3),
 			0.14,
@@ -313,12 +313,12 @@ local function tree(): H
 		}
 	do
 		local at, r = v3(q[1], q[2], q[3]), q[4]
-		b:blob(Vector3.one * r * 1.7, 2, cf(at), tone(leaf, 0.72), Mesh.rough(0.1, 2, i))
-		for k = 1, 15 do
-			local y = 1 - (k - 0.5) / 15 * 1.7
+		b:blob(Vector3.one * r * 1.7, 1, cf(at), tone(leaf, 0.72), Mesh.rough(0.1, 2, i))
+		for k = 1, 10 do
+			local y = 1 - (k - 0.5) / 10 * 1.7
 			local f, a = math.sqrt(math.max(0, 1 - y * y)), k * 2.4 + i
 			b:blob(
-				Vector3.one * r * 0.62,
+				Vector3.one * r * 0.74,
 				1,
 				cf(at + v3(cos(a) * f, y * 0.9, sin(a) * f) * r * 0.78),
 				tone(leaf, 0.86 + (y + 1) * 0.14 + (k % 3) * 0.05)
@@ -590,16 +590,10 @@ local function twins(): H
 		)
 		House.window(h, cf(x + 2.1, 4.8, 6.5), 1.9, 3.4, { glow = if i == 1 then "dusk" else "on" })
 		for k = 1, if i == 1 then 2 else 1 do
-			House.window(
-				h,
-				cf(x - 1.9, 5.4 + k * 7.4, 6.5),
-				2,
-				4,
-				{
-					glow = if (k + i) % 2 == 0 then "on" else "dusk",
-					shutter = if i == 1 then c(80, 104, 150) else CREAM,
-				}
-			)
+			House.window(h, cf(x - 1.9, 5.4 + k * 7.4, 6.5), 2, 4, {
+				glow = if (k + i) % 2 == 0 then "on" else "dusk",
+				shutter = if i == 1 then c(80, 104, 150) else CREAM,
+			})
 			House.window(
 				h,
 				cf(x + 1.9, 5.4 + k * 7.4, 6.5),
@@ -802,7 +796,7 @@ local function inn(): H
 	local b = h.b
 	local wall, roof = c(252, 240, 216), c(176, 74, 60)
 	House.wall(b, 24, 15, 0, 9.8, 0, c(204, 186, 172))
-	for i = 0, 44 do
+	for i = 0, 24 do
 		b:box(
 			v3(h.rng:NextNumber(1.2, 2.6), 0.9, 0.3),
 			0.14,
@@ -828,17 +822,17 @@ local function inn(): H
 	-- the gallery
 	b:box(v3(26, 0.5, 3.4), 0.1, cf(0, 10.2, 10), WOOD)
 	b:box(v3(26, 0.4, 0.4), 0.08, cf(0, 13.2, 11.5), WOOD)
-	for i = 0, 26 do
-		b:box(v3(0.24, 3, 0.24), 0.03, cf(-12.8 + i * 0.985, 11.8, 11.5), if i % 13 == 0 then WOOD else c(166, 104, 78))
+	for i = 0, 18 do
+		b:box(v3(0.24, 3, 0.24), 0.03, cf(-12.8 + i * 1.42, 11.8, 11.5), if i % 9 == 0 then WOOD else c(166, 104, 78))
 	end
 	for i = 0, 3 do
 		b:tube({ v3(-12 + i * 8, 7.4, 7.6), v3(-12 + i * 8, 10, 11) }, 0.3, 5, WOOD)
 	end
-	for i = 0, 34 do
+	for i = 0, 22 do
 		b:blob(
-			v3(1.2, 1, 1.1),
+			v3(1.6, 1.1, 1.2),
 			1,
-			cf(-12.4 + i * 0.73, 13.3 + sin(i * 2.1) * 0.3, 11.9 + cos(i * 3.3) * 0.3),
+			cf(-12.4 + i * 1.12, 13.3 + sin(i * 2.1) * 0.3, 11.9 + cos(i * 3.3) * 0.3),
 			if i % 3 == 0 then c(112, 150, 72) elseif i % 3 == 1 then c(230, 80, 74) else c(248, 150, 150)
 		)
 	end

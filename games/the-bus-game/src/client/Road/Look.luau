@@ -165,13 +165,12 @@ function Look.flash(k: number)
 end
 
 -- The engine wants the hour and the latitude for its sun; we know where it stands.
-local TILT = 22.5
+-- Measured: z = sin(latitude - 23.5), and round that axis it goes once a day.
 local function sun(dir: Vector3)
 	local d = (CFrame.Angles(0, math.rad(yaw), 0) * dir).Unit
 	d = Vector3.new(d.X, math.max(d.Y, 0.05), d.Z).Unit
-	local flat = math.sqrt(math.max(0, 1 - d.X * d.X))
-	Lighting.ClockTime = 12 - math.deg(math.atan2(d.X, flat)) / 15
-	Lighting.GeographicLatitude = math.deg(math.atan2(d.Z, d.Y)) + TILT
+	Lighting.ClockTime = 12 + math.deg(math.atan2(-d.X, d.Y)) / 15
+	Lighting.GeographicLatitude = math.deg(math.asin(d.Z)) + 23.5
 end
 function Look.turn(degrees: number)
 	yaw = degrees

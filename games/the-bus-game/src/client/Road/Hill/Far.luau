@@ -79,7 +79,7 @@ function Far.bell(): (B, B, B)
 	end
 	local cloth =
 		{ c(168, 166, 82), c(206, 178, 88), c(134, 152, 88), c(222, 160, 84), c(186, 184, 104), c(200, 128, 90) }
-	local rings, segs = 7, 20
+	local rings, segs = 6, 16
 	for i = 0, rings - 1 do
 		for j = 0, segs - 1 do
 			local col = cloth[(i * 5 + j * 3 + (if noise(i * 3.3, j * 1.7, 5) > 0 then 1 else 0)) % 6 + 1]
@@ -102,13 +102,13 @@ function Far.bell(): (B, B, B)
 		end
 	end
 	-- streets that climb up in turns, lined with houses, lamps between them
-	for i = 0, 74 do
-		local t = i / 74
+	for i = 0, 40 do
+		local t = i / 40
 		local a = t * pi * 2 * 3.2 + 0.4
 		local r = (0.92 - t * 0.7) * R + rng:NextNumber(-7, 7)
 		local x, z = cos(a) * r, sin(a) * r
 		if z > -110 then
-			local k = rng:NextNumber(2.1, 3.1)
+			local k = rng:NextNumber(2.5, 3.6)
 			Green.cottage(
 				b,
 				if i % 3 == 0 then lit else dusk,
@@ -118,8 +118,8 @@ function Far.bell(): (B, B, B)
 			)
 		end
 	end
-	for i = 0, 60 do
-		local t = i / 60
+	for i = 0, 36 do
+		local t = i / 36
 		local a = t * pi * 2 * 3.2 + 0.25
 		local r = (0.97 - t * 0.7) * R
 		local x, z = cos(a) * r, sin(a) * r

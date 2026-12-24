@@ -10,11 +10,15 @@ local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local Paint = require(Kit.Paint)
 local Homes = require(Kit.Homes)
+local House = require(Kit.House)
 local Stones = require(Kit.Stones)
 local Look = require(script.Parent.Look)
 local Types = require(script.Parent.Types)
 local Green = require(script.Green)
 local Valley = require(script.Valley)
+local Street = require(script.Street)
+local Scenes = require(script.Scenes)
+local Far = require(script.Far)
 
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
 local c = Color3.fromRGB
@@ -22,16 +26,25 @@ local pi, sin, clamp = math.pi, math.sin, math.clamp
 local WHITE = Color3.new(1, 1, 1)
 local tone = Homes.tone
 local GLOW = c(168, 116, 62)
-local TILE = 24
+local TILE = 16
+local BANK = 40
+local THEME = 240 -- studs, about five seconds
 local WALK = -1.44 -- everybody steps on -1.5
 local LOW = -2.1
+local RAIL = Scenes.DECK
+local SUN = v3(-0.88, 0.27, -0.46).Unit
 local BIG = 1.3 -- the sleeper
 
 local kit: { [string]: MeshPart } = {}
 local cobbles: Content? = nil
 
 local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, behind: number?): MeshPart?
-	local part = b:build(o or { smooth = 30 })
+	if #b.f // 3 > 19000 then
+		warn("[Road] too many triangles in " .. name .. ": " .. #b.f // 3)
+	end
+	local q: Mesh.BuildOptions = table.clone(o or { smooth = 30 } :: Mesh.BuildOptions)
+	q.name = name
+	local part = b:build(q)
 	if part then
 		part.Name = name
 		part:SetAttribute("Behind", behind)
@@ -66,18 +79,18 @@ end
 
 local function street(): Carve.Builder
 	local b = Mesh.new()
-	Carve.ribbon(b, straight(TILE, 4), { ROAD[4], ROAD[5], ROAD[6], ROAD[7], ROAD[8] }, 0.07)
+	Carve.ribbon(b, straight(TILE + 1.6, 4), { ROAD[4], ROAD[5], ROAD[6], ROAD[7], ROAD[8] }, 0.07)
 	return b
 end
 
 local function walk(seed: number): Carve.Builder
 	local b = Mesh.new()
 	local rng = Random.new(seed)
-	for i = 0, 7 do
-		local z = -TILE / 2 + 1.5 + i * 3
+	for i = 0, 5 do
+		local z = -TILE / 2 + 1.34 + i * 2.67
 		for _, s in { -1, 1 } do
 			b:box(
-				v3(1, 0.9, 2.92),
+				v3(1, 0.9, 2.72),
 				0.15,
 				cf(s * 13.4, WALK - 0.41, z) * ang(0, rng:NextNumber(-0.02, 0.02), 0),
 				tone(KERB, rng:NextNumber(0.84, 1.04))
@@ -85,13 +98,13 @@ local function walk(seed: number): Carve.Builder
 		end
 		local cut = rng:NextNumber(-0.4, 0.4)
 		b:box(
-			v3(2.6 + cut, 0.5, 2.9),
+			v3(2.6 + cut, 0.5, 2.7),
 			0.08,
 			cf(15.2 + cut / 2, WALK - 0.27 + rng:NextNumber(-0.02, 0.03), z),
 			tone(PATH, rng:NextNumber(0.82, 1.04))
 		)
 		b:box(
-			v3(2.6 - cut, 0.5, 2.9),
+			v3(2.6 - cut, 0.5, 2.7),
 			0.08,
 			cf(17.9 + cut / 2, WALK - 0.27 + rng:NextNumber(-0.02, 0.03), z),
 			tone(PATH, rng:NextNumber(0.76, 1))
@@ -100,25 +113,39 @@ local function walk(seed: number): Carve.Builder
 	return b
 end
 
--- the ground on both sides: down into the valley on the left, meadow on the right
+-- The ground on both sides, along the road: down into the valley on the left, a strip of garden on the right that falls away
+-- behind the hills. It is longer than its step, so that nothing opens where the road bends.
 local function banks(): Carve.Builder
 	local b = Mesh.new()
 	local G = Green.GRASS
-	Carve.ribbon(b, straight(62, 6), {
-		{ -190, Valley.FLOOR - 2, tone(G, 0.7) },
-		{ -140, Valley.FLOOR + 4, tone(G, 0.86) },
-		{ -96, -30, tone(Green.STRAW, 0.9) },
+	Carve.ribbon(b, straight(BANK + 26, 6), {
+		{ -176, -96, tone(G, 0.6) },
+		{ -128, -52, tone(G, 0.8) },
+		{ -92, -29, tone(Green.STRAW, 0.86) },
 		{ -62, -14, G },
 		{ -40, -5, tone(Green.STRAW, 0.95) },
 		{ -27, LOW - 0.2, tone(G, 1.05) },
 		{ -13.4, LOW + 0.35, G },
 	}, 0.14)
-	Carve.ribbon(b, straight(62, 6), {
+	Carve.ribbon(b, straight(BANK + 26, 6), {
 		{ 13.4, LOW, G },
 		{ 28, LOW, tone(G, 1.04) },
 		{ 60, LOW - 0.1, tone(Green.STRAW, 0.9) },
-		{ 120, LOW - 0.2, G },
-		{ 300, LOW - 0.4, tone(G, 0.9) },
+		{ 108, LOW - 0.4, G },
+		{ 124, -12, tone(G, 0.8) },
+		{ 170, -80, tone(G, 0.6) },
+	}, 0.14)
+	return b
+end
+-- where the road is straight a place may stand on the right: there the ground goes on
+local function meadow(): Carve.Builder
+	local b = Mesh.new()
+	local G = Green.GRASS
+	Carve.ribbon(b, straight(62, 4), {
+		{ 100, LOW - 0.3, G },
+		{ 190, LOW + 1, tone(Green.STRAW, 0.92) },
+		{ 300, LOW - 0.4, tone(G, 0.94) },
+		{ 430, LOW + 3, tone(Green.STRAW, 0.84) },
 		{ 640, LOW - 2, tone(G, 0.8) },
 	}, 0.14)
 	return b
@@ -281,28 +308,416 @@ local function hole(seed: number): (Carve.Builder, Carve.Builder)
 	return rim, water
 end
 
-local HOUSES = {} :: { Homes.Plan }
+-- the houses, carved: how wide, and where their shutters hang
+type Home = { wide: number, hinges: { House.Hinge } }
+local homes: { [string]: Home } = {}
+
+-- What the road leads past, in this order, starting anywhere: something else every five seconds, and never two streets of
+-- houses in a row. The number: how many houses it needs.
+local PROGRAM: { { any } } = {
+	{ "row", 8 },
+	{ "square", 3 },
+	{ "avenue", 0 },
+	{ "homes", 4 },
+	{ "viaduct", 2 },
+	{ "orchard", 1 },
+	{ "row", 8 },
+	{ "mill", 2 },
+	{ "pond", 1 },
+	{ "homes", 4 },
+}
+local COUNT: { number } = {}
 do
-	local walls =
-		{ c(246, 206, 160), c(250, 232, 196), c(206, 214, 190), c(240, 180, 140), c(250, 214, 124), c(224, 184, 188) }
-	local roofs = { c(190, 88, 62), c(150, 78, 74), c(104, 92, 128), c(204, 110, 62), c(120, 86, 116), c(96, 116, 136) }
-	for i, p in Homes.PLANS do
-		local q = table.clone(p)
-		q.wall, q.roof = walls[i], roofs[i]
-		q.seed = p.seed + 6
-		q.free = true
-		-- a village, not a city: no more than two floors and the roof
-		q.floors = { 9.5, 8 }
-		if i % 3 == 0 then
-			q.floors = { 9.5 }
+	local n = 0
+	for i, q in PROGRAM do
+		COUNT[i] = n
+		n += q[2]
+	end
+	COUNT[#PROGRAM + 1] = n
+end
+local function theme(i: number): (string, number)
+	local k = i % #PROGRAM + 1
+	return PROGRAM[k][1], COUNT[k] + (i // #PROGRAM) * COUNT[#PROGRAM + 1]
+end
+-- the n-th house of a road: every one of the twelve comes before one comes again
+local decks: { [number]: { number } } = {}
+local function deck(seed: number, n: number): number
+	local d = decks[seed]
+	if not d then
+		d = {}
+		local rng = Random.new(seed)
+		for i = 1, #Street.ALL do
+			table.insert(d, rng:NextInteger(1, #d + 1), i)
 		end
-		HOUSES[i] = q
+		decks[seed] = d
+	end
+	return d[n % #d + 1]
+end
+
+local GLOWS = { 0.24, 0.32, 0.4, 0.48, 0.56, 0.64 }
+type Put = Types.Context
+
+-- One house with everything that hangs on it. x = its front wall
+local function home(t: Put, n: number, along: number, x: number, turn: number?): number
+	local rng = t.rng
+	local name = "home" .. deck(t.seed, n)
+	local plan = homes[name]
+	if not plan then
+		return 0
+	end
+	local at = cf(x + 7, WALK - 0.2, 0) * ang(0, -pi / 2 + (turn or 0), 0)
+	local wide = plan.wide / 2
+	local o: Types.Options = { wide = wide * 0.8, along = along }
+	if t.put(kit[name], at, nil, nil, o) then
+		t.put(kit[name .. "Lit"], at, nil, nil, o)
+		t.put(kit[name .. "Dusk"], at, nil, nil, {
+			wide = wide * 0.8,
+			along = along,
+			glow = { from = GLOWS[rng:NextInteger(1, #GLOWS)], near = 420 },
+		})
+		-- shutters bang shut one after the other in front of the bus when the storm is near
+		for i, h in plan.hinges do
+			if i > 6 then
+				break
+			end
+			local open = h.open * (2.75 + rng:NextNumber(0, 0.2))
+			local when, since = 100 - ((i + 1) // 2) * 17 + rng:NextNumber(-5, 5), 0.34 + rng:NextNumber(0, 0.2)
+			local phase = rng:NextNumber(0, 6)
+			t.put(kit.shutter, at * h.at, v3(h.w, h.h, 1), h.color, {
+				wide = wide * 0.8,
+				along = along,
+				move = function(ahead: number, time: number): CFrame
+					local storm = Look.gloom
+					if storm < since then
+						return ang(0, open, 0)
+					end
+					local k = clamp((when - ahead) / 13, 0, 1)
+					local wild = (1 - k) * clamp((storm - since) * 3, 0, 1)
+					local bounce = if k > 0.7 then sin((k - 0.7) / 0.3 * pi) * 0.22 else 0
+					return ang(0, open * (1 - k * k + bounce) - h.open * wild * (0.3 + sin(time * 7 + phase) * 0.26), 0)
+				end,
+			})
+		end
+	end
+	return plan.wide
+end
+
+local function washing(t: Put, along: number)
+	local phase = t.rng:NextNumber(0, 6)
+	local since = t.rng:NextNumber(0.18, 0.34)
+	t.put(kit["wash" .. t.rng:NextInteger(1, 3)], cf(3, 30, 0), nil, nil, {
+		wide = 20,
+		along = along,
+		move = function(ahead: number, time: number): CFrame
+			local wild = Look.gloom
+			-- somebody pulls it in
+			local pull = clamp((wild - since) / 0.14, 0, 1)
+			local rush = math.exp(-((ahead + 6) / 22) ^ 2) * 0.3
+			return cf(pull * pull * 52, pull * 2 + math.abs(sin(pull * 16)) * 0.8 * (1 - pull), 0)
+				* ang(sin(time * (1.1 + wild * 5) + phase) * (0.07 + wild * 0.4) + rush, 0, 0)
+		end,
+	})
+	t.put(kit.poplar1, cf(-22, LOW, 0), 1.06, nil, { wide = 4, along = along })
+end
+local function bunting(t: Put, along: number)
+	local phase = t.rng:NextNumber(0, 6)
+	t.put(kit.flags, cf(2, 30, 0), nil, nil, {
+		wide = 22,
+		along = along,
+		move = function(ahead: number, time: number): CFrame
+			local wild = Look.gloom
+			local rush = math.exp(-((ahead + 6) / 22) ^ 2) * 0.3
+			return ang(sin(time * (1.1 + wild * 6) + phase) * (0.06 + wild * 0.34) + rush - wild * 0.6, 0, 0)
+		end,
+	})
+	t.put(kit.poplar1, cf(-22, LOW, 0), 1.06, nil, { wide = 4, along = along })
+end
+local function plant(t: Put, name: string, x: number, along: number, scale: number?, wide: number?)
+	t.put(kit[name], cf(x, LOW, 0) * ang(0, t.rng:NextNumber(0, 6), 0), scale, nil, { wide = wide or 6, along = along })
+end
+
+local function program(t: Put)
+	local what, n = theme(t.seed % #PROGRAM + t.i)
+	local rng = t.rng
+	local function trees(from: number, to: number, x: number)
+		for along = from, to, 27 do
+			if rng:NextNumber() < 0.8 then
+				plant(
+					t,
+					"tree" .. rng:NextInteger(1, 4),
+					x + rng:NextNumber(-5, 5),
+					along + rng:NextNumber(-6, 6),
+					rng:NextNumber(0.95, 1.3)
+				)
+			end
+		end
+	end
+	if what == "row" then
+		-- they stand close together and look at the road
+		local along = -112
+		for i = 0, 7 do
+			local wide = homes["home" .. deck(t.seed, n + i)]
+			local w = if wide then wide.wide else 18
+			if along + w > 120 then
+				break
+			end
+			home(t, n + i, along + w / 2, 26.6 + (i % 3) * 1.6, rng:NextNumber(-0.07, 0.07))
+			along += w + rng:NextNumber(4, 7)
+		end
+		washing(t, -40)
+		bunting(t, 60)
+		trees(-110, 110, 66)
+	elseif what == "homes" then
+		for i = 0, 3 do
+			local along = -88 + i * 58
+			home(t, n + i, along, 31 + rng:NextNumber(0, 7), rng:NextNumber(-0.2, 0.2))
+			plant(t, "tree" .. rng:NextInteger(1, 4), 31, along + 29, rng:NextNumber(0.8, 1.05))
+			plant(t, "bush" .. rng:NextInteger(1, 2), 25, along + 20, nil, 4)
+		end
+		washing(t, 20)
+		trees(-110, 110, 68)
+	elseif what == "square" then
+		t.put(kit.paving, cf(46, WALK - 0.24, 0), nil, nil, { wide = 22 })
+		t.put(kit.oak, cf(46, WALK - 0.2, 0), nil, nil, { wide = 20 })
+		t.put(
+			kit.oakLit,
+			cf(46, WALK - 0.2, 0),
+			nil,
+			nil,
+			{ wide = 20, lamp = v3(-8, 14, 0), lampColor = c(255, 180, 96) }
+		)
+		home(t, n, -46, 30, 0.35)
+		home(t, n + 1, 0, 74, 0)
+		home(t, n + 2, 46, 30, -0.35)
+		t.put(kit.cart, cf(33, WALK, 0) * ang(0, 0.7, 0), nil, nil, { wide = 4, along = -24 })
+		bunting(t, 20)
+		plant(t, "poplar2", 27, -80)
+		plant(t, "poplar1", 27, 80)
+		trees(-108, -70, 40)
+		trees(70, 108, 40)
+	elseif what == "avenue" then
+		for i = 0, 8 do
+			for _, s in { -1, 1 } do
+				t.put(
+					kit["lime" .. rng:NextInteger(1, 3)],
+					cf(s * 21.6, LOW, 0) * ang(0, if s > 0 then 0 else pi, 0),
+					rng:NextNumber(0.92, 1.08),
+					nil,
+					{ wide = 9, along = -104 + i * 26 + (if s > 0 then 0 else 11) }
+				)
+			end
+		end
+	elseif what == "viaduct" then
+		local o: Types.Options = { wide = 6 }
+		if t.put(kit.arch, cf(0, 0, 0), nil, nil, o) then
+			for i = 1, 11 do
+				t.put(kit.span, cf(-4 - i * 34, 0, 0), nil, nil, o)
+			end
+			for i = 1, 3 do
+				t.put(kit.span, cf(4 + i * 34, 0, 0), nil, nil, o)
+			end
+			-- it crosses while the bus comes near
+			for _, name in { "train", "trainLit" } do
+				t.put(kit[name], cf(0, RAIL + 0.4, 0) * ang(0, pi / 2, 0), 1.05, nil, {
+					wide = 6,
+					move = function(ahead: number, _: number): CFrame
+						return cf(0, 0, (ahead - 74) * 0.95)
+					end,
+				})
+			end
+			for i = 0, 6 do
+				t.put(kit.puff, cf(0, RAIL + 20, 0) * ang(0, pi / 2, 0), 0.6 + i * 0.26, c(255, 238, 224), {
+					wide = 6,
+					move = function(ahead: number, time: number): CFrame
+						return cf(sin(time + i) * 0.8, i * 2.6, (ahead - 74) * 0.95 - 10 + i * 9)
+							* ang(0, i + time * 0.3, 0)
+					end,
+				})
+			end
+		end
+		home(t, n, -76, 30, 0.1)
+		home(t, n + 1, 74, 32, -0.1)
+		trees(-108, -40, 60)
+		trees(40, 108, 60)
+		plant(t, "poplar2", -30, 40)
+		plant(t, "poplar1", -34, 54, 0.9)
+	elseif what == "orchard" then
+		for row = 0, 2 do
+			for i = 0, 7 do
+				if not (row == 0 and i == 4) then
+					plant(t, "tree4", 34 + row * 19, -104 + i * 25 + (row % 2) * 12, rng:NextNumber(0.86, 1.05))
+				end
+			end
+		end
+		t.put(kit.ladder, cf(31, LOW, 0) * ang(0, 0.3, 0), 1.1, nil, { wide = 3, along = -2 })
+		t.put(kit.cart, cf(27.4, LOW, 0) * ang(0, 0.5, 0), nil, nil, { wide = 4, along = -8 })
+		for i = 0, 3 do
+			t.put(
+				kit["crates" .. (i % 2 + 1)],
+				cf(25 + i % 2 * 3, LOW, 0) * ang(0, i, 0),
+				1.1,
+				nil,
+				{ wide = 3, along = -30 + i * 17 }
+			)
+		end
+		home(t, n, 106, 30, 0)
+	elseif what == "mill" then
+		local at = cf(50, LOW, 0) * ang(0, -pi / 2, 0)
+		if t.put(kit.mill, at, 1.12, nil, { wide = 14 }) then
+			t.put(kit.millLit, at, 1.12, nil, { wide = 14 })
+			local phase = rng:NextNumber(0, 6)
+			t.put(kit.bigSails, cf(41, LOW + 37, 0), 1.05, nil, {
+				wide = 14,
+				move = function(_: number, time: number): CFrame
+					return ang(phase + time * (0.45 + Look.gloom * 2), 0, 0)
+				end,
+			})
+		end
+		home(t, n, -74, 30, 0.12)
+		home(t, n + 1, 76, 32, -0.1)
+		t.put(kit.cart, cf(30, LOW, 0) * ang(0, -0.6, 0), nil, nil, { wide = 4, along = 26 })
+		for i = 0, 3 do
+			plant(t, "bush" .. (i % 2 + 1), 26, -34 + i * 22, nil, 4)
+		end
+		trees(-110, -50, 58)
+		trees(50, 110, 58)
+	elseif what == "pond" then
+		local o: Types.Options = { wide = 18 }
+		t.put(kit.pond, cf(45, LOW + 0.1, 0), nil, nil, o)
+		t.put(kit.pondWater, cf(45, LOW + 0.34, 0), nil, nil, o)
+		t.put(
+			kit.pondLit,
+			cf(45, LOW + 0.1, 0),
+			nil,
+			nil,
+			{ wide = 18, lamp = v3(-6, 7, 5), lampColor = c(255, 180, 96) }
+		)
+		home(t, n, 70, 36, -0.35)
+		plant(t, "tree2", 66, -20, 1.4)
+		plant(t, "tree1", 68, 16, 1.2)
+		plant(t, "poplar1", 40, -42)
+		plant(t, "poplar2", 47, -52, 1.15)
+		trees(-108, -70, 36)
+		trees(96, 110, 40)
 	end
 end
+
+local function edge(t: Put)
+	local rng = t.rng
+	local what = theme(t.seed % #PROGRAM + math.floor(t.s / THEME + 0.5))
+	local o: Types.Options = { wide = 8, ground = nil }
+	local kind = if what == "row"
+		then "border2"
+		elseif what == "homes" then "border1"
+		elseif what == "orchard" then "border3"
+		elseif what == "avenue" or what == "mill" then "border4"
+		else nil
+	if kind and t.i % 5 ~= 4 then
+		t.put(kit[kind], cf(20.6, WALK - 0.2, 0), nil, nil, o)
+	end
+	t.put(
+		kit[if t.i % 7 == 3 then "verge4" else "verge" .. rng:NextInteger(1, 3)],
+		cf(-17.4, LOW, 0),
+		nil,
+		nil,
+		{ wide = 6 }
+	)
+	-- sheep on the slope
+	if t.i % 4 == 0 and what ~= "avenue" then
+		for _ = 1, rng:NextInteger(1, 3) do
+			local x = rng:NextNumber(30, 58)
+			t.put(
+				kit["sheep" .. rng:NextInteger(1, 2)],
+				cf(-x, -2.4 - (x - 27) * 0.34, 0) * ang(0, rng:NextNumber(0, 6), 0),
+				1,
+				nil,
+				{ wide = 3, along = rng:NextNumber(-12, 12) }
+			)
+		end
+	end
+end
+
+-- trees at the edge: never a hedge, the valley is behind them
+local function slope(t: Put)
+	local rng = t.rng
+	local what = theme(t.seed % #PROGRAM + math.floor(t.s / THEME + 0.5))
+	if t.near > -260 and t.near < 150 or what == "avenue" then
+		return
+	end
+	if rng:NextNumber() < 0.45 then
+		plant(
+			t,
+			"poplar" .. rng:NextInteger(1, 2),
+			-rng:NextNumber(34, 52),
+			rng:NextNumber(-20, 20),
+			rng:NextNumber(0.9, 1.2),
+			4
+		)
+	end
+	for _ = 1, 2 do
+		t.put(
+			kit["tree" .. rng:NextInteger(1, 4)],
+			cf(-rng:NextNumber(66, 96), -22, 0) * ang(0, rng:NextNumber(0, 6), 0),
+			rng:NextNumber(0.8, 1.2),
+			nil,
+			{ wide = 6, along = rng:NextNumber(-38, 38) }
+		)
+	end
+end
+
+local function pavement(t: Put)
+	local rng = t.rng
+	local at = cf(19, WALK, 0) * ang(0, pi, 0)
+	if t.put(kit.post, at, 1.1, nil, { wide = 1 }) then
+		-- they are lit one after the other when the light goes
+		t.put(kit.postLit, at, 1.1, nil, {
+			wide = 1,
+			lamp = v3(2.9, 10.8, 0),
+			lampColor = c(255, 176, 92),
+			glow = { from = 0.22 + (t.i % 3) * 0.04, near = if t.i % 6 == 2 then 74 else 210 },
+		})
+		if t.i % 6 == 2 then
+			local l = cf(15.4, WALK, 0) * ang(0, pi / 2, 0)
+			t.put(kit.lighter, l, nil, nil, { wide = 1 })
+			t.put(kit.lighterLit, l, nil, nil, { wide = 1 })
+		end
+	end
+	local k = (t.i * 5 + t.seed) % 8
+	local o: Types.Options = { wide = 2, along = 26 }
+	if k == 0 then
+		t.put(kit.letterbox, cf(18.2, WALK, 0) * ang(0, pi / 2, 0), nil, nil, o)
+	elseif k == 1 or k == 4 then
+		t.put(kit.bench, cf(18.4, WALK, 0), nil, nil, o)
+	elseif k == 2 then
+		t.put(kit.churns, cf(18, WALK, 0), nil, nil, o)
+	elseif k == 3 then
+		t.put(kit.scooter, cf(16, WALK, 0) * ang(0, rng:NextNumber(0, 6), 0), nil, nil, o)
+	elseif k == 5 or k == 7 then
+		t.put(kit["crates" .. rng:NextInteger(1, 2)], cf(17.6, WALK, 0) * ang(0, pi / 2, 0), nil, nil, o)
+	end
+	if t.i % 3 == 1 then
+		t.put(kit["chalk" .. (t.i % 2 + 1)], cf(16.4, WALK + 0.02, 0), nil, nil, { wide = 2, along = -20 })
+	end
+end
+
 local KNOLLS: { Green.Knoll } = {
-	{ rx = 92, rz = 92, h = 62, seed = 3, homes = 9, trees = 16, kind = "church" },
-	{ rx = 84, rz = 78, h = 46, seed = 5, homes = 7, trees = 18, kind = "mill" },
+	{ rx = 92, rz = 92, h = 62, seed = 3, homes = 9, trees = 16 },
+	{ rx = 84, rz = 78, h = 46, seed = 5, homes = 7, trees = 18 },
 	{ rx = 80, rz = 84, h = 54, seed = 8, homes = 10, trees = 22 },
+}
+
+local RIDGES: { Far.Ridge } = {
+	{ r = 1640, base = 150, wave = 130, top = c(236, 178, 178), foot = c(255, 220, 178), rough = 1.7 },
+	{ r = 1420, base = 88, wave = 110, top = c(214, 146, 150), foot = c(252, 208, 164), rough = 2.6 },
+	{
+		r = 1200,
+		base = 34,
+		wave = 74,
+		top = c(176, 128, 112),
+		foot = c(244, 196, 144),
+		rough = 3.8,
+		trees = c(168, 112, 104),
+	},
 }
 
 local function sunImage(): Content?
@@ -352,6 +767,7 @@ local land: Types.Land = {
 		seed = 29,
 	},
 	light = {
+		sun = SUN,
 		clock = 16.7,
 		latitude = 24,
 		moon = 2.7,
@@ -370,7 +786,7 @@ local land: Types.Land = {
 		bloom = 0.34,
 		shine = 0.4,
 		storm = {
-			clock = 14.4,
+			sun = v3(-0.5, 0.8, 0.3).Unit,
 			moon = 0.75,
 			moonColor = c(150, 190, 160),
 			ambient = c(58, 68, 74),
@@ -385,6 +801,62 @@ local land: Types.Land = {
 			tint = c(232, 248, 236),
 		},
 	},
+	-- the hour after the low streets: the sun has just gone, every window is lit
+	late = {
+		after = { LOW = true },
+		sky = {
+			zenith = c(44, 50, 112),
+			mid = c(136, 88, 142),
+			horizon = c(255, 176, 128),
+			ground = c(120, 84, 110),
+			stars = 420,
+			clouds = 0.5,
+			cloudLight = c(250, 160, 140),
+			cloudDark = c(96, 70, 128),
+			glowAt = v3(-0.7, 0, -0.7),
+			glow = c(255, 206, 132),
+			seed = 31,
+		},
+		light = {
+			sun = v3(-0.8, 0.34, -0.5).Unit,
+			clock = 16.7,
+			latitude = 24,
+			moon = 1.25,
+			moonColor = c(255, 158, 128),
+			ambient = c(84, 72, 112),
+			outdoor = c(112, 98, 152),
+			exposure = 0.1,
+			density = 0.3,
+			haze = 1.1,
+			air = c(196, 136, 156),
+			decay = c(112, 88, 142),
+			mist = c(150, 134, 178),
+			contrast = 0.1,
+			saturation = 0.12,
+			tint = c(255, 246, 250),
+			bloom = 0.42,
+			shine = 0.4,
+			storm = {
+				sun = v3(-0.5, 0.8, 0.3).Unit,
+				moon = 0.7,
+				moonColor = c(150, 190, 160),
+				ambient = c(54, 62, 74),
+				outdoor = c(84, 102, 108),
+				exposure = 0.1,
+				density = 0.33,
+				haze = 1.6,
+				air = c(66, 88, 90),
+				decay = c(50, 68, 76),
+				contrast = 0.14,
+				saturation = -0.16,
+				tint = c(232, 248, 240),
+			},
+		},
+	},
+	style = function(before: string)
+		return { sharp = 0.0036, steep = 0.1, climb = if before == "LOW" then 34 else 0 }
+	end,
+	rain = c(190, 214, 206),
 	moon = { dir = v3(-1, 0.3, -0.3), size = 0 },
 	road = ROAD,
 	post = c(120, 80, 66),
@@ -413,23 +885,77 @@ local land: Types.Land = {
 			table.insert(jobs, f)
 		end
 		job(function()
-			Carve.dress(finish("street", street(), { smooth = 80, uv = 14 }), cobbles)
+			Carve.dress(
+				finish("street", street(), { smooth = 80, uv = 16, material = Enum.Material.Concrete }),
+				cobbles
+			)
 			finish("walk1", walk(3))
 			finish("walk2", walk(8))
-			finish("banks", banks(), { smooth = 60 }, 200)
+			finish("banks", banks(), { smooth = 60 }, 240)
+			finish("meadow", meadow(), { smooth = 60 }, 420)
 			for i = 1, 2 do
 				local rim, water = hole(i)
 				finish("hole" .. i, rim)
 				finish("pool" .. i, water, { color = c(255, 214, 150), reflectance = 0.45 })
 			end
 		end)
-		for i, plan in HOUSES do
+		for i, make in Street.ALL do
 			job(function()
-				local b, g = Homes.house(plan)
-				finish("house" .. i, b)
-				finish("house" .. i .. "Lit", g, NEON)
+				local h = make()
+				local name = "home" .. i
+				homes[name] = { wide = h.wide, hinges = h.hinges }
+				finish(name, h.b)
+				finish(name .. "Lit", h.lit, NEON)
+				finish(name .. "Dusk", h.dusk, NEON)
 			end)
 		end
+		job(function()
+			finish("shutter", House.shutter())
+			finish("arch", Scenes.arch(42, 17, 17, -9, 3), { smooth = 20 }, 420)
+			finish("span", Scenes.arch(34, 14, 20, -110, 5), { smooth = 20 }, 420)
+			local l, g = Scenes.lighter()
+			finish("lighter", l, { smooth = 40 })
+			finish("lighterLit", g, NEON)
+		end)
+		job(function()
+			local b, g = Scenes.mill()
+			finish("mill", b, nil, 260)
+			finish("millLit", g, NEON, 260)
+			finish("bigSails", Scenes.sails(), nil, 260)
+			local o, l = Scenes.oak()
+			finish("oak", o, { smooth = 50 }, 220)
+			finish("oakLit", l, NEON, 220)
+			finish("paving", Scenes.paving(), nil, 200)
+		end)
+		job(function()
+			local b, w, g = Scenes.pond()
+			finish("pond", b, { smooth = 40 })
+			finish("pondWater", w, { color = c(236, 196, 160), reflectance = 0.62 })
+			finish("pondLit", g, NEON)
+			finish("ladder", Scenes.ladder())
+			finish("crates1", Scenes.crates(1), { smooth = 40 })
+			finish("crates2", Scenes.crates(2), { smooth = 40 })
+			finish("cart", Scenes.cart(), { smooth = 40 })
+			finish("scooter", Scenes.scooter())
+			finish("chalk1", Scenes.chalk(1), { smooth = 0 })
+			finish("chalk2", Scenes.chalk(2), { smooth = 0 })
+		end)
+		for i = 1, 3 do
+			job(function()
+				finish("lime" .. i, Scenes.lime(i, Green.LEAVES[({ 2, 1, 4 })[i]]), { smooth = 50 }, 200)
+			end)
+		end
+		for i = 0, Far.SECTORS - 1 do
+			job(function()
+				finish("ring" .. i, Far.ring(i, RIDGES), { smooth = 60 })
+			end)
+		end
+		job(function()
+			local b, g, d = Far.bell()
+			finish("bell", b)
+			finish("bellLit", g, NEON)
+			finish("bellDusk", d, NEON)
+		end)
 		for i, o in KNOLLS do
 			job(function()
 				local b, g = Green.knoll(o)
@@ -438,7 +964,6 @@ local land: Types.Land = {
 			end)
 		end
 		job(function()
-			finish("sails", Green.sails(), nil, 330)
 			finish("letterbox", letterbox())
 			finish("churns", churns())
 			finish("bench", bench())
@@ -476,7 +1001,7 @@ local land: Types.Land = {
 		end)
 		for i = 1, 3 do
 			job(function()
-				local b, g = Valley.quilt(i * 11, -118, -330, 6, 2)
+				local b, g = Valley.quilt(i * 11, -66, -330, 7, 2)
 				finish("quilt" .. i, b, { smooth = 60 }, 400)
 				finish("quilt" .. i .. "Lit", g, NEON, 400)
 			end)
@@ -503,27 +1028,37 @@ local land: Types.Land = {
 	layers = {
 		{
 			every = TILE,
-			ahead = 760,
-			behind = 330,
+			ahead = 620,
+			behind = 240,
 			slot = function(t)
 				t.put(kit.street, CFrame.identity, nil, nil, { ground = true })
 				t.put(kit["walk" .. t.rng:NextInteger(1, 2)], CFrame.identity, nil, nil, { ground = true })
 			end,
 		},
 		{
+			every = BANK,
+			ahead = 900,
+			behind = 300,
+			slot = function(t)
+				t.put(kit.banks, cf(0, (t.i % 2) * 0.04, 0), nil, nil, { ground = true })
+			end,
+		},
+		{
 			every = 60,
-			ahead = 1000,
+			ahead = 900,
 			behind = 420,
 			slot = function(t)
-				t.put(kit.banks, cf(0, (t.i % 2) * 0.03, 0), nil, nil, { ground = true })
+				if t.calm then
+					t.put(kit.meadow, cf(0, (t.i % 2) * 0.04, 0), nil, nil, { ground = true })
+				end
 			end,
 		},
 		{
 			every = Valley.TILE,
-			ahead = 1500,
+			ahead = 1400,
 			behind = 560,
 			slot = function(t)
-				local o: Types.Options = { ground = true }
+				local o: Types.Options = { ground = true, axis = true }
 				local k = t.rng:NextInteger(1, 3)
 				t.put(kit["quilt" .. k], CFrame.identity, nil, nil, o)
 				t.put(kit["quilt" .. k .. "Lit"], CFrame.identity, nil, nil, o)
@@ -541,17 +1076,17 @@ local land: Types.Land = {
 			-- hills behind everything, on both sides
 			every = 260,
 			far = true,
-			ahead = 2100,
+			ahead = 1500,
 			behind = 700,
 			slot = function(t)
-				local o: Types.Options = { ground = true }
+				local o: Types.Options = { ground = true, axis = true }
 				local k = t.rng:NextInteger(1, 3)
 				local size = t.rng:NextNumber(1.9, 2.7)
 				t.put(
 					kit["knoll" .. k],
-					cf(t.rng:NextNumber(470, 600), LOW - 4, t.rng:NextNumber(-60, 60)),
+					cf(t.rng:NextNumber(500, 640), LOW - 12, t.rng:NextNumber(-60, 60)),
 					size,
-					c(226, 206, 222),
+					c(232, 212, 226),
 					o
 				)
 				if math.abs(t.near) > 420 then
@@ -559,8 +1094,8 @@ local land: Types.Land = {
 					t.put(
 						kit["knoll" .. k],
 						cf(-t.rng:NextNumber(860, 1000), Valley.FLOOR - 6, t.rng:NextNumber(-60, 60)) * ang(0, pi, 0),
-						size * 1.15,
-						c(236, 200, 206),
+						size * 0.9,
+						c(236, 206, 212),
 						o
 					)
 				end
@@ -569,230 +1104,58 @@ local land: Types.Land = {
 		{
 			-- the hill above the houses
 			every = 118,
-			ahead = 900,
-			behind = 340,
+			ahead = 760,
+			behind = 300,
 			slot = function(t)
 				local k = t.i % 3 + 1
-				local at = cf(150 + t.rng:NextNumber(-8, 16), LOW - 1, 0)
+				local at = cf(154 + t.rng:NextNumber(-6, 18), LOW - 1, 0)
 				local o: Types.Options = { wide = 78 }
 				if t.put(kit["knoll" .. k], at, nil, nil, o) then
 					t.put(kit["knoll" .. k .. "Lit"], at, nil, nil, o)
-					if KNOLLS[k].kind == "mill" then
-						local phase = t.rng:NextNumber(0, 6)
-						t.put(kit.sails, at * cf(-8, KNOLLS[k].h + 14, 0), 1.1, nil, {
-							wide = 78,
-							move = function(_: number, time: number): CFrame
-								return ang(phase + time * (0.5 + Look.gloom * 2.2), 0, 0)
-							end,
-						})
-					end
 				end
 			end,
 		},
 		{
-			every = 25,
-			ahead = 640,
-			behind = 220,
-			slot = function(t)
-				local rng = t.rng
-				local k = rng:NextInteger(1, #HOUSES)
-				if rng:NextNumber() < 0.62 then
-					local at = cf(34 + rng:NextNumber(0, 5), WALK - 0.2, 0)
-						* ang(0, -pi / 2 + rng:NextNumber(-0.09, 0.09), 0)
-					local o: Types.Options = { wide = 10 }
-					if t.put(kit["house" .. k], at, nil, nil, o) then
-						t.put(kit["house" .. k .. "Lit"], at, nil, nil, o)
-					end
-				else
-					t.put(
-						kit["tree" .. rng:NextInteger(1, 4)],
-						cf(33, LOW, 5) * ang(0, rng:NextNumber(0, 6), 0),
-						nil,
-						nil,
-						{ wide = 6 }
-					)
-					t.put(
-						kit["bush" .. rng:NextInteger(1, 2)],
-						cf(26, LOW, -6) * ang(0, pi / 2, 0),
-						nil,
-						nil,
-						{ wide = 4 }
-					)
-				end
-				t.put(
-					kit["tree" .. rng:NextInteger(1, 4)],
-					cf(62, LOW, 6) * ang(0, rng:NextNumber(0, 6), 0),
-					1.15,
-					nil,
-					{ wide = 7 }
-				)
-			end,
+			-- what the road leads past
+			every = THEME,
+			ahead = 760,
+			behind = 240,
+			slot = program,
 		},
 		{
 			-- what stands between the pavement and the gardens, and along the edge of the valley
 			every = 24,
 			ahead = 460,
 			behind = 100,
-			slot = function(t)
-				local rng = t.rng
-				local what = math.floor(clamp((math.noise(t.i * 0.31, 3.7) + 0.5) * 4, 0, 3)) + 1
-				if t.i % 6 ~= 5 then
-					t.put(kit["border" .. what], cf(20.6, WALK - 0.2, 0), nil, nil, { wide = 8 })
-				end
-				t.put(
-					kit[if t.i % 7 == 3 then "verge4" else "verge" .. rng:NextInteger(1, 3)],
-					cf(-17.4, LOW, 0),
-					nil,
-					nil,
-					{ wide = 6 }
-				)
-				-- sheep on the slope
-				if t.i % 3 == 0 then
-					for _ = 1, rng:NextInteger(1, 3) do
-						local x = rng:NextNumber(30, 58)
-						t.put(
-							kit["sheep" .. rng:NextInteger(1, 2)],
-							cf(-x, -2.4 - (x - 27) * 0.34, rng:NextNumber(-12, 12)) * ang(0, rng:NextNumber(0, 6), 0),
-							1,
-							nil,
-							{ wide = 3 }
-						)
-					end
-				end
-			end,
+			slot = edge,
 		},
 		{
-			-- trees at the edge: never a hedge, the valley is behind them
 			every = 78,
-			ahead = 640,
-			behind = 220,
-			slot = function(t)
-				local rng = t.rng
-				if t.near > -260 and t.near < 150 then
-					return
-				end
-				if rng:NextNumber() < 0.5 then
-					t.put(
-						kit["poplar" .. rng:NextInteger(1, 2)],
-						cf(-rng:NextNumber(30, 52), -9, rng:NextNumber(-20, 20)),
-						rng:NextNumber(0.9, 1.2),
-						nil,
-						{ wide = 4 }
-					)
-				else
-					t.put(
-						kit["tree" .. rng:NextInteger(1, 4)],
-						cf(-rng:NextNumber(24, 31), -3, rng:NextNumber(-20, 20)),
-						rng:NextNumber(0.8, 1.05),
-						nil,
-						{ wide = 6 }
-					)
-				end
-				for _ = 1, 2 do
-					t.put(
-						kit["tree" .. rng:NextInteger(1, 4)],
-						cf(-rng:NextNumber(74, 104), -27, rng:NextNumber(-38, 38)) * ang(0, rng:NextNumber(0, 6), 0),
-						rng:NextNumber(0.8, 1.2),
-						nil,
-						{ wide = 6 }
-					)
-				end
-			end,
-		},
-		{
-			every = 84,
-			ahead = 640,
-			behind = 220,
-			slot = function(t)
-				local at = cf(19, WALK, 0) * ang(0, pi, 0)
-				if
-					t.put(kit.post, at, 1.1, nil, { lamp = v3(2.9, 10.8, 0), lampColor = c(255, 176, 92), wide = 1 })
-				then
-					t.put(kit.postLit, at, 1.1, nil, { wide = 1 })
-				end
-				local rng = t.rng
-				local k = rng:NextInteger(1, 3)
-				local name = if k == 1 then "letterbox" elseif k == 2 then "churns" else "bench"
-				t.put(kit[name], cf(18.2, WALK, 26) * ang(0, if k == 1 then pi / 2 else 0, 0), nil, nil, { wide = 2 })
-			end,
-		},
-		{
-			-- flags across the road, high enough for a second floor and what stands on it
-			every = 210,
 			ahead = 560,
 			behind = 220,
-			slot = function(t)
-				local phase = t.rng:NextNumber(0, 6)
-				t.put(
-					kit[if t.i % 2 == 0 then "flags" else "wash" .. t.rng:NextInteger(1, 3)],
-					cf(2, 30, 0),
-					nil,
-					nil,
-					{
-						wide = 22,
-						move = function(ahead: number, time: number): CFrame
-							local wild = Look.gloom
-							local rush = math.exp(-((ahead + 6) / 22) ^ 2) * 0.3
-							return ang(
-								sin(time * (1.1 + wild * 5) + phase) * (0.06 + wild * 0.3) + rush - wild * 0.5,
-								0,
-								0
-							)
-						end,
-					}
-				)
-				-- what they hang on
-				t.put(kit.poplar1, cf(-22, LOW, 0), 1.06, nil, { wide = 24 })
-			end,
+			slot = slope,
 		},
 		{
-			every = 52,
+			every = 72,
+			ahead = 560,
+			behind = 160,
+			slot = pavement,
+		},
+		{
+			-- a cat walks along the wall and keeps up with the bus for a while
+			every = 210,
 			ahead = 260,
 			behind = 110,
 			slot = function(t)
-				if t.rng:NextNumber() < 0.6 then
-					local left = t.rng:NextNumber() < 0.5
-					local at = if left
-						then cf(-17.4, 1.35, 0) * ang(0, -pi / 2, 0)
-						else cf(17.6, WALK, 3) * ang(0, pi / 2, 0)
-					local k = t.rng:NextInteger(1, 3)
-					local side = if left then -1 else 1
-					local function move(ahead: number, _: number): CFrame
-						return ang(0, side * clamp(ahead / 30, -1, 1) * -0.9, 0)
-					end
-					if t.put(kit["cat" .. k], at, 1.15, nil, { move = move, wide = 1 }) then
-						t.put(kit["cat" .. k .. "Lit"], at, 1.15, nil, { move = move, wide = 1 })
-					end
+				local k = t.rng:NextInteger(1, 3)
+				local function move(ahead: number, _: number): CFrame
+					local on = clamp(90 - ahead, 0, 130)
+					local bob = if on > 0 and on < 130 then math.abs(sin(on * 0.5)) * 0.22 else 0
+					return cf(0, bob, -on * 0.62) * ang(0, if on >= 130 then -1.4 else 0, sin(on * 0.5) * 0.05)
 				end
-			end,
-		},
-		{
-			-- the train runs down the valley, faster than you think
-			every = 900,
-			ahead = 1500,
-			behind = 700,
-			slot = function(t)
-				local start = t.rng:NextNumber(0, 40)
-				local function way(time: number): number
-					return ((time + start) * 34) % 1500 - 750
-				end
-				for _, name in { "train", "trainLit" } do
-					t.put(kit[name], cf(-250, Valley.FLOOR + 6, 0), 1.35, nil, {
-						ground = true,
-						move = function(_: number, time: number): CFrame
-							return cf(0, 0, -way(time))
-						end,
-					})
-				end
-				for i = 0, 5 do
-					t.put(kit.puff, cf(-250, Valley.FLOOR + 24, 0), 0.7 + i * 0.28, c(255, 232, 214), {
-						ground = true,
-						move = function(_: number, time: number): CFrame
-							local age = (time * 0.6 + i / 6) % 1
-							local late = (i + age) * 9
-							return cf(late * 0.25, late * 0.42, -way(time) - 14 + late) * ang(0, i + time * 0.3, 0)
-						end,
-					})
+				local at = cf(-17.4, 1.42, 0)
+				if t.put(kit["cat" .. k], at, 1.15, nil, { move = move, wide = 1 }) then
+					t.put(kit["cat" .. k .. "Lit"], at, 1.15, nil, { move = move, wide = 1 })
 				end
 			end,
 		},
@@ -802,17 +1165,19 @@ local land: Types.Land = {
 			behind = 420,
 			slot = function(t)
 				local phase = t.rng:NextNumber(0, 6)
-				local x, y = -t.rng:NextNumber(120, 190), t.rng:NextNumber(26, 52)
+				local x, y = -t.rng:NextNumber(150, 210), t.rng:NextNumber(20, 46)
 				local function move(_: number, time: number): CFrame
 					-- when the storm comes they are clever enough to land
 					local down = -Look.gloom * 90
 					return cf(sin(time * 0.13 + phase) * 14, sin(time * 0.4 + phase) * 2.4 + down, 0)
 						* ang(sin(time * 0.7) * 0.03, phase, sin(time * 0.5 + 1) * 0.04)
 				end
-				t.put(kit.balloon, cf(x, y, 340), 1.25, nil, { ground = true, move = move })
-				t.put(kit.balloonLit, cf(x, y, 340), 1.25, nil, { ground = true, move = move })
-				t.put(kit.birds, cf(-90, 58, 90), 0.8, nil, {
+				local o: Types.Options = { ground = true, axis = true, move = move, along = 340 }
+				t.put(kit.balloon, cf(x, y, 0), 1.25, nil, o)
+				t.put(kit.balloonLit, cf(x, y, 0), 1.25, nil, o)
+				t.put(kit.birds, cf(-90, 58, 0), 0.8, nil, {
 					ground = true,
+					axis = true,
 					move = function(_: number, time: number): CFrame
 						local s = (time * 11 + phase * 60) % 520 - 260
 						return cf(s, sin(time * 0.6) * 5, -s * 0.4) * ang(0, -1.2, sin(time * 6) * 0.07)
@@ -827,6 +1192,26 @@ local land: Types.Land = {
 		local sheet = Carve.part(folder, v3(2048, 0.1, 2048), cf(0, Valley.FLOOR - 3, 0), tone(Green.GRASS, 0.86))
 		sheet.CastShadow = false
 		sheet.Name = "Valley"
+		local rings: { MeshPart } = {}
+		for i = 0, Far.SECTORS - 1 do
+			local t = kit["ring" .. i]
+			if t then
+				local p = t:Clone()
+				p.CastShadow = false
+				p.Parent = folder
+				table.insert(rings, p)
+			end
+		end
+		local tower: { MeshPart } = {}
+		for _, name in { "bell", "bellLit", "bellDusk" } do
+			local t = kit[name]
+			if t then
+				local p = t:Clone()
+				p.CastShadow = false
+				p.Parent = folder
+				table.insert(tower, p)
+			end
+		end
 		local sun = Carve.part(folder, Vector3.one, cf(0, 0, 0), WHITE)
 		sun.Transparency = 1
 		sun.CastShadow = false
@@ -849,24 +1234,43 @@ local land: Types.Land = {
 				(image :: any).ImageContent = content
 			end
 		end)
-		local dir = v3(-0.93, 0.19, -0.42).Unit
-		local faded = -1
+		local faded, glow = -1, -1
 		return {
 			folder = folder,
-			step = function(frame: CFrame, _: number)
-				local look = frame.LookVector
-				local yaw = math.atan2(-look.X, -look.Z)
-				sun.CFrame = cf(ang(0, yaw, 0) * dir * 1700 + v3(0, frame.Y, 0))
-				sheet.CFrame = cf(0, Valley.FLOOR - 3 + frame.Y, 0)
-				local f = math.floor(clamp(Look.gloom * 1.7, 0, 1) * 40) / 40
+			step = function(_: CFrame, _: number, _: number, _: number, axis: CFrame)
+				local still = cf(0, axis.Y, 0) * axis.Rotation
+				sun.CFrame = cf(still * (SUN * 1700))
+				sheet.CFrame = still * cf(0, Valley.FLOOR - 3, 0)
+				for _, p in rings do
+					p.CFrame = still * cf(p:GetAttribute("Offset") :: Vector3)
+				end
+				-- so far away that it goes along with the bus. After the low streets it stands straight ahead
+				local at = still
+					* (
+						if Look.late > 0
+							then cf(-90, -34, -700) * ang(0, 0.13, 0)
+							else cf(-430, -52, -880) * ang(0, 0.45, 0)
+					)
+				for _, p in tower do
+					p.CFrame = at * cf(p:GetAttribute("Offset") :: Vector3)
+				end
+				local f = math.floor(clamp(math.max(Look.gloom * 1.7, Look.late), 0, 1) * 40) / 40
 				if f ~= faded then
 					faded = f
 					image.ImageTransparency = f
+				end
+				local g = clamp((math.max(Look.gloom, Look.late) - 0.25) * 3, 0, 1)
+				if math.abs(g - glow) > 0.02 then
+					glow = g
+					if tower[3] then
+						tower[3].Transparency = 1 - g
+					end
 				end
 			end,
 		}
 	end,
 	moment = {
+		axis = true,
 		at = 0.5,
 		before = 420,
 		after = 230,

@@ -531,6 +531,7 @@ local function stream(self: Road, scene: Scene, d: number, most: number): boolea
 				end,
 				calm = math.abs(scene.path:curve(s)) < 0.02,
 				path = scene.path,
+				seed = scene.seed,
 			}
 			layer.slot(ctx)
 		end
