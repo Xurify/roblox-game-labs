@@ -163,7 +163,9 @@ return function(t)
 							end
 						end
 						local head = string.match(line, "%.sound%(([^,]+)") or string.match(line, 'sound = ("[%w_]+")')
-						if string.find(path, "/Moments/", 1, true) then
+						if string.find(path, "/Trouble/", 1, true) then
+							head = head or string.match(line, ":snd%(([^,]+)")
+						elseif string.find(path, "/Moments/", 1, true) then
 							head = head
 								or string.match(line, "^%s*hear%(([^,]+)")
 								or string.match(line, "^%s*say%(([^,]+)")

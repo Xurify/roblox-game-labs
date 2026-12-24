@@ -154,6 +154,9 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 		stop()
 		local ticket = generation
 		task.spawn(function()
+			-- Keep a common clock so frame rounding does not accumulate across
+			-- hundreds of previews. Fade each excerpt before the next cut.
+			local finish = os.clock()
 			for i, cue in Reel.list do
 				if ticket ~= generation then
 					return
@@ -165,7 +168,14 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 					play(i)
 					ticket = generation
 					list.CanvasPosition = Vector2.new(0, math.max(0, buttons[i].Position.Y.Offset - 60))
-					task.wait(if cue.bed then 1.5 elseif cue.group == "Signs" then 0.43 else 0.58)
+					local length = if cue.bed then 1.45 elseif cue.group == "Signs" then 0.4 else 0.52
+					finish = math.max(finish, os.clock() - 0.08) + length
+					task.wait(math.max(0, finish - os.clock() - 0.06))
+					if ticket ~= generation then
+						return
+					end
+					Desk.fadeSolo()
+					task.wait(math.max(0.05, finish - os.clock()))
 				end
 			end
 			if ticket == generation then
@@ -179,9 +189,13 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 		buttons[i] = button(list, cue.name, 0, 0, 292, function()
 			play(i)
 			local ticket = generation
-			task.delay(if cue.bed then 12 else 10, function()
+			task.delay(if cue.bed then 11.94 else 9.94, function()
 				if generation == ticket then
-					stop()
+					Desk.fadeSolo()
+					task.wait(0.06)
+					if generation == ticket then
+						stop()
+					end
 				end
 			end)
 		end)

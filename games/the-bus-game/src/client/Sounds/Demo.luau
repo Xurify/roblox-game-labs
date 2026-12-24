@@ -17,6 +17,7 @@ type Sample = {
 	meter: AudioAnalyzer,
 	start: number,
 	first: number,
+	lastQuiet: number,
 	peak: number,
 	rms: number,
 	spectralPeak: number,
@@ -36,6 +37,7 @@ local function open(cue: Reel.Cue): Sample
 		meter = meter,
 		start = os.clock(),
 		first = -1,
+		lastQuiet = 0,
 		peak = 0,
 		rms = 0,
 		spectralPeak = 0,
@@ -56,8 +58,12 @@ local function sampleLevel(s: Sample)
 	local m = s.meter
 	local peak, rms = m.PeakLevel, m.RmsLevel
 	local age = os.clock() - s.start
-	if peak > 0.0001 and s.first < 0 then
-		s.first = age
+	if s.first < 0 then
+		if peak > 0.0001 then
+			s.first = age
+		else
+			s.lastQuiet = age
+		end
 	end
 	s.peak = math.max(s.peak, peak)
 	if age > 0.35 then
@@ -112,6 +118,9 @@ local function measure(batch: { Reel.Cue }, duration: number, repeatTest: boolea
 			turns = s.bed.loops()
 		end
 		if not repeatTest and (s.first < 0 or s.first > 0.05 or s.bin == 0) then
+			-- Bracket the first signal. A stalled Heartbeat can straddle the
+			-- target without observing a single silent sample after it.
+			print(string.format("ONSET_WINDOW %s %.1f %.1f", s.name, s.lastQuiet * 1000, s.first * 1000))
 			table.insert(retest, batch[i])
 		end
 		print(

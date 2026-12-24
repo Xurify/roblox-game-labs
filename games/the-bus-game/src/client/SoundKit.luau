@@ -695,8 +695,10 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 				volume(turn, math.cos(mixing * math.pi / 2))
 				volume(other, math.sin(mixing * math.pi / 2))
 				if mixing >= 1 then
+					-- cos(pi/2) is not exactly zero. Clear the outgoing gain even
+					-- when the remaining change is below the update threshold.
+					volume(turn, 0)
 					p:Stop()
-					set[turn] = -1
 					turn, mixing = other, 0
 				end
 				return

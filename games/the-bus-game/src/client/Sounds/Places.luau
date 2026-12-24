@@ -4,6 +4,384 @@ local Kit = require(script.Parent.Parent.SoundKit)
 type Recipe = Kit.Recipe
 
 local Places: { [string]: Recipe } = {
+	-- Repairs follow visible contacts. Friendly responses never duck like warnings.
+	tyre_jack = {
+		gap = 0.3,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "gearshift", vol = 0.23, pitch = 0.8, cut = 0.32, low = 3500 },
+			{ s = "ratchet", vol = 0.18, pitch = 0.72, at = 0.09, cut = 0.45 },
+			{ s = "spring", vol = 0.074, pitch = 0.78, at = 0.29, cut = 0.42, low = 2400 },
+		},
+	},
+	tyre_cap_off = {
+		gap = 0.3,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "hasp", vol = 0.21, pitch = 1.13, cut = 0.23 },
+			{ s = "lid", vol = 0.12, pitch = 0.78, at = 0.06, cut = 0.3, low = 5200 },
+		},
+	},
+	tyre_cap_land = {
+		gap = 0.3,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "lid", vol = 0.21, pitch = 0.83 },
+			{ s = "enamel", vol = 0.14, pitch = 0.81, at = 0.062 },
+			{ s = "enamel", vol = 0.07, pitch = 0.89, at = 0.135 },
+		},
+	},
+	tyre_ring = {
+		gap = 0.5,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "tyredrop", vol = 0.21, pitch = 0.78 },
+			{ s = "rubber", vol = 0.15, pitch = 0.82, at = 0.025, cut = 0.8 },
+			{ s = "leather", vol = 0.11, pitch = 1.04, at = 0.34, cut = 0.56 },
+		},
+	},
+	tyre_flop = {
+		gap = 0.4,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "tyredrop", vol = 0.29, pitch = 0.68 },
+			{ s = "thud", vol = 0.19, pitch = 0.75, at = 0.025, cut = 0.32, low = 1150 },
+			{ s = "pressure", vol = 0.065, pitch = 0.81, at = 0.08, cut = 0.48, low = 2600 },
+		},
+	},
+	tyre_pump = {
+		gap = 0.22,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "ratchet", vol = 0.155, pitch = 0.85, cut = 0.23, low = 4400 },
+			{ s = "doorhiss", vol = 0.105, pitch = 1.14, at = 0.04, cut = 0.3, low = 3200 },
+		},
+	},
+	tyre_away = {
+		gap = 0.5,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "tyredrop", vol = 0.22, pitch = 0.72 },
+			{ s = "whoosh", vol = 0.145, pitch = 0.69, at = 0.057 },
+			{ s = "rubber", vol = 0.094, pitch = 0.83, at = 0.075, cut = 0.49, low = 3000 },
+		},
+	},
+	tyre_nail = {
+		gap = 0.38,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "coin", vol = 0.135, pitch = 1.24, cut = 0.26 },
+			{ s = "keys", vol = 0.064, pitch = 1.36, at = 0.077, cut = 0.18 },
+		},
+	},
+	tyre_nut_off = {
+		gap = 0.16,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "ratchet", vol = 0.21, pitch = 1.07, cut = 0.3 },
+			{ s = "screw", vol = 0.11, pitch = 1.09, at = 0.08, cut = 0.19 },
+		},
+	},
+	tyre_nut_in = {
+		gap = 0.11,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "enamel", vol = 0.18, pitch = 1.29, cut = 0.23 },
+			{ s = "coin", vol = 0.13, pitch = 1.15, at = 0.035, cut = 0.22 },
+		},
+	},
+	tyre_hop = {
+		gap = 0.36,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "tyredrop", vol = 0.24, pitch = 0.93 },
+			{ s = "spring", vol = 0.088, pitch = 1.08, at = 0.06, cut = 0.33 },
+		},
+	},
+	tyre_on = {
+		gap = 0.36,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "thud", vol = 0.25, pitch = 0.77 },
+			{ s = "tyredrop", vol = 0.21, pitch = 0.82, at = 0.023 },
+			{ s = "chain", vol = 0.087, pitch = 0.85, at = 0.04, cut = 0.21 },
+		},
+	},
+	tyre_nut_up = {
+		gap = 0.11,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "keys", vol = 0.17, pitch = 1.05, cut = 0.23 },
+			{ s = "enamel", vol = 0.085, pitch = 1.12, at = 0.04, cut = 0.19 },
+		},
+	},
+	tyre_nut_on = {
+		gap = 0.16,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "ratchet", vol = 0.215, pitch = 0.92, cut = 0.24 },
+			{ s = "clack", vol = 0.16, pitch = 0.87, at = 0.15, cut = 0.18 },
+		},
+	},
+	tyre_cap_up = {
+		gap = 0.3,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "enamel", vol = 0.15, pitch = 0.81 },
+			{ s = "lid", vol = 0.12, pitch = 1.08, at = 0.075, cut = 0.21 },
+		},
+	},
+	tyre_done = {
+		gap = 0.6,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "doorclunk", vol = 0.25, pitch = 0.94, cut = 0.36, low = 4000 },
+			{ s = "lid", vol = 0.165, pitch = 0.86, at = 0.035 },
+			{ s = "spring", vol = 0.105, pitch = 0.81, at = 0.164, cut = 0.45 },
+		},
+	},
+	boil_open = {
+		gap = 0.45,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "hasp", vol = 0.21, pitch = 0.89 },
+			{ s = "hinge", vol = 0.165, at = 0.06, cut = 0.49 },
+			{ s = "pressure", vol = 0.125, pitch = 0.96, at = 0.105, cut = 0.86, low = 4200 },
+		},
+	},
+	boil_done = {
+		gap = 0.7,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "slosh", vol = 0.18, pitch = 0.8 },
+			{ s = "pressure", vol = 0.17, pitch = 0.78, at = 0.047, cut = 0.9, low = 2600 },
+			{ s = "dribble", vol = 0.1, pitch = 0.88, at = 0.76 },
+		},
+	},
+	boil_shut = {
+		gap = 0.4,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "doorclunk", vol = 0.22, pitch = 0.75 },
+			{ s = "hasp", vol = 0.16, pitch = 0.92, at = 0.094, cut = 0.27 },
+		},
+	},
+	boil_pump = {
+		gap = 0.25,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "lever", vol = 0.165, pitch = 1.1, cut = 0.26 },
+			{ s = "slosh", vol = 0.16, pitch = 0.85, at = 0.025, cut = 0.31 },
+			{ s = "spring", vol = 0.077, pitch = 1.11, at = 0.055, cut = 0.29 },
+		},
+	},
+	boil_hiss = {
+		gap = 0.39,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "pressure", vol = 0.185, pitch = 1.11, cut = 0.54, low = 4800 },
+			{ s = "spatter", vol = 0.09, pitch = 0.86, at = 0.105, cut = 0.24 },
+		},
+	},
+	boil_ring = {
+		gap = 0.55,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "pop", vol = 0.13, pitch = 0.82, cut = 0.22 },
+			{ s = "steam", vol = 0.128, pitch = 1.14, at = 0.025, cut = 0.62, low = 2900 },
+		},
+	},
+	lamps_branch = {
+		gap = 0.32,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "crackwood", vol = 0.21, pitch = 1.08 },
+			{ s = "leaves", vol = 0.145, pitch = 0.96, at = 0.027, cut = 0.43 },
+		},
+	},
+	lamps_kite = {
+		gap = 0.32,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "paper", vol = 0.195, pitch = 1.09 },
+			{ s = "sheetwind", vol = 0.107, pitch = 0.89, at = 0.04, cut = 0.6 },
+		},
+	},
+	lamps_open = {
+		gap = 0.28,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "hasp", vol = 0.195, pitch = 1.23, cut = 0.27 },
+			{ s = "hinge", vol = 0.105, pitch = 1.18, at = 0.08, cut = 0.31 },
+		},
+	},
+	lamps_out = {
+		gap = 0.24,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "screw", vol = 0.18, pitch = 1.05 },
+			{ s = "glasstap", vol = 0.08, pitch = 1.06, at = 0.094 },
+		},
+	},
+	lamps_new = {
+		gap = 0.24,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "glasstap", vol = 0.135, pitch = 0.93 },
+			{ s = "paper", vol = 0.11, pitch = 1.04, at = 0.02, cut = 0.29 },
+			{ s = "pane", vol = 0.068, pitch = 1.11, at = 0.087, cut = 0.29 },
+		},
+	},
+	lamps_flicker = {
+		gap = 0.25,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "relay", vol = 0.15, pitch = 1.11, cut = 0.17 },
+			{ s = "zap", vol = 0.11, pitch = 1.19, at = 0.03, cut = 0.18, low = 5100 },
+			{ s = "relay", vol = 0.083, pitch = 0.92, at = 0.135, cut = 0.2 },
+		},
+	},
+	lamps_shut = {
+		gap = 0.24,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "clack", vol = 0.18, pitch = 0.87 },
+			{ s = "hasp", vol = 0.115, pitch = 1.2, at = 0.056, cut = 0.21 },
+		},
+	},
+	lamps_done = {
+		gap = 0.5,
+		reach = 95,
+		jitter = 0.055,
+		layers = {
+			{ s = "breaker", vol = 0.19, pitch = 0.94 },
+			{ s = "zap", vol = 0.105, pitch = 0.88, at = 0.04, cut = 0.26, low = 4300 },
+			{ s = "pane", vol = 0.085, pitch = 0.89, at = 0.1, cut = 0.38 },
+		},
+	},
+	door_creak = {
+		gap = 0.34,
+		reach = 72,
+		jitter = 0.055,
+		layers = {
+			{ s = "leather", vol = 0.19, pitch = 0.84, cut = 0.5 },
+			{ s = "creak", vol = 0.117, at = 0.041, cut = 0.33 },
+		},
+	},
+	door_squeak = {
+		gap = 0.34,
+		reach = 72,
+		jitter = 0.055,
+		layers = {
+			{ s = "bench", vol = 0.12, pitch = 1.35, cut = 0.28 },
+			{ s = "rubber", vol = 0.195, pitch = 1.3, at = 0.012, cut = 0.48, low = 4600 },
+		},
+	},
+	door_pop = {
+		gap = 0.45,
+		reach = 72,
+		jitter = 0.055,
+		layers = {
+			{ s = "pop", vol = 0.245, pitch = 0.73 },
+			{ s = "rubber", vol = 0.113, pitch = 1.08, at = 0.012, cut = 0.22 },
+			{ s = "doorhiss", vol = 0.083, pitch = 0.83, at = 0.052, cut = 0.32 },
+		},
+	},
+	door_land = {
+		gap = 0.38,
+		reach = 72,
+		jitter = 0.055,
+		layers = {
+			{ s = "thud", vol = 0.245, pitch = 0.71 },
+			{ s = "leather", vol = 0.13, pitch = 0.86, at = 0.017, cut = 0.32 },
+			{ s = "keys", vol = 0.11, pitch = 0.83, at = 0.055, cut = 0.25 },
+		},
+	},
+	door_swish = {
+		gap = 0.42,
+		reach = 72,
+		jitter = 0.055,
+		layers = {
+			{ s = "doorhiss", vol = 0.2, pitch = 0.92 },
+			{ s = "doorair", vol = 0.115, pitch = 1.15, at = 0.05, cut = 0.6, low = 3100 },
+		},
+	},
+	danger_fire_mug = {
+		gap = 0.56,
+		reach = 72,
+		jitter = 0.033,
+		layers = {
+			{ s = "cup", vol = 0.18, pitch = 1.07 },
+			{ s = "pressure", vol = 0.14, pitch = 1.11, at = 0.035, cut = 0.58, low = 3200 },
+			{ s = "spatter", vol = 0.075, pitch = 0.91, at = 0.135 },
+		},
+	},
+	danger_hitch_cocoa = {
+		gap = 0.55,
+		reach = 72,
+		jitter = 0.033,
+		layers = {
+			{ s = "cup", vol = 0.155, pitch = 0.91 },
+			{ s = "sip", vol = 0.19, pitch = 0.86, at = 0.09, cut = 0.72 },
+			{ s = "sigh", vol = 0.112, pitch = 0.98, at = 0.61, cut = 0.76, low = 3500 },
+		},
+	},
+	danger_hitch_friend = {
+		gap = 0.7,
+		reach = 260,
+		jitter = 0.033,
+		layers = {
+			{ s = "breathy", vol = 0.31, pitch = 0.84, cut = 0.84, low = 3300 },
+			{ s = "purr", vol = 0.17, pitch = 0.84, at = 0.21, cut = 0.62, low = 2300 },
+		},
+	},
+	danger_tapper_warm = {
+		gap = 0.55,
+		reach = 72,
+		jitter = 0.033,
+		layers = {
+			{ s = "blanket", vol = 0.196, pitch = 0.89 },
+			{ s = "purr", vol = 0.155, pitch = 0.93, at = 0.12, cut = 0.76, low = 3100 },
+		},
+	},
+	danger_tapper_song = {
+		gap = 0.31,
+		reach = 72,
+		jitter = 0.033,
+		layers = {
+			{ s = "glasstap", vol = 0.142, pitch = 0.81, cut = 0.21, low = 4100 },
+			{ s = "knock", vol = 0.081, pitch = 1.18, at = 0.008, cut = 0.155, low = 1700 },
+		},
+	},
 	-- ------------------------------------------------------------ the school yard
 	count_hop = {
 		reach = 62,

@@ -295,7 +295,9 @@ local function jobs(say: Say, state: any)
 	end
 	local work = state.work
 	local done = if work and work.id == "tyre" then work.done or 0 else 0
-	if not changed and done > lastWork and math.floor(done * 16) > math.floor(lastWork * 16) then
+	-- Tyre.snd owns each pump, nut and impact. Only seat the wrench once
+	-- as the jack reaches the top, just before the first nut comes off.
+	if not changed and done >= 0.29 and lastWork < 0.29 then
 		say("ratchet", BusPlan.FIX.tyre[1])
 	end
 	lastWork = done

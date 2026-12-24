@@ -504,6 +504,7 @@ local Recipes: { [string]: Recipe } = {
 	},
 	card_up = {
 		group = "ui",
+		gap = 0.13,
 		jitter = 0.04,
 		layers = {
 			{ s = "chain", vol = 0.05, low = 5500 },

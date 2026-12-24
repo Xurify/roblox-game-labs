@@ -155,7 +155,20 @@ end
 
 local monitor: AudioFader? = nil
 local monitorLevel = 1
+local release: Tween? = nil
+function Desk.fadeSolo()
+	if monitor then
+		local tween = game:GetService("TweenService")
+			:Create(monitor, TweenInfo.new(0.045, Enum.EasingStyle.Linear), { Volume = 0 })
+		release = tween
+		tween:Play()
+	end
+end
 function Desk.solo(on: boolean, level: number?): AudioFader
+	if release then
+		release:Cancel()
+		release = nil
+	end
 	if not monitor then
 		local f = make("AudioFader", "Audition") :: AudioFader
 		Desk.wire(f, limit)
