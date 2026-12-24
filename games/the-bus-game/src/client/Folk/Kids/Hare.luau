@@ -94,16 +94,18 @@ function Hare.ear(c: any, s: number, bent: boolean): Mesh.Builder
 			v3(s * 0.6, 0.42, -0.2),
 		}
 		else { v3(0, -0.14, 0), v3(s * 0.07, 0.28, 0.04), v3(s * 0.14, 0.66, 0.06), v3(s * 0.17, 1.06, 0.0) }
-	local path = Mesh.curve(spine, 5)
+	local path = Mesh.curve(spine, 8)
 	local rows, inside = {}, {}
 	for i, p in path do
 		local t = (i - 1) / (#path - 1)
-		local w = 0.4 * math.sin(math.pi * (0.17 + 0.8 * t)) ^ 0.75 * (if t > 0.97 then 0.5 else 1)
+		-- wide and soft, with a round tip
+		local tip = math.clamp((t - 0.8) / 0.2, 0, 1)
+		local w = 0.44 * math.sin(math.pi * (0.17 + 0.6 * t)) ^ 0.75 * math.sqrt(math.max(0.03, 1 - tip * tip))
 		local d = (path[math.min(i + 1, #path)] - path[math.max(i - 1, 1)]).Unit
 		local at = CFrame.lookAt(p, p + d, v3(0, 0, 1))
-		rows[i] = Mesh.ring(at, w, 0.15, 12)
-		if i > 2 and i < #path - 1 then
-			table.insert(inside, Mesh.ring(at * cf(0, -0.055, 0), w * 0.6, 0.08, 8))
+		rows[i] = Mesh.ring(at, w, 0.17 * (1 - 0.5 * tip ^ 3), 14)
+		if i > 3 and i < #path - 2 then
+			table.insert(inside, Mesh.ring(at * cf(0, -0.062, 0), w * 0.6, 0.085, 10))
 		end
 	end
 	b:loft(rows, c.fur)

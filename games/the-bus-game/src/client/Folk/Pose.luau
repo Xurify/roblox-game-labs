@@ -102,6 +102,11 @@ return function(Folk: any)
 			return
 		end
 		local r = rng:NextNumber()
+		local own: any = self.info.idle
+		if own ~= nil then
+			(own :: any)(self, r)
+			return
+		end
 		if self.s > 0.9 then
 			local other = neighbour(self)
 			if other and r < 0.3 and not other.wish and not other.bit and not other.item then
@@ -585,7 +590,7 @@ return function(Folk: any)
 		P.shut, P.browUp, P.frown, P.mouth, P.open, P.joy = 0, 0, 0, rig.rest or "smile", 0, false
 		P.droop, P.bristle, P.flap, P.wrap = 0, 0, 0, 0
 		P.quick, P.breath, P.still, P.bubble, P.jolt, P.poleR = 110, 1, false, nil, false, nil
-		P.gazeAt, P.gazeYaw, P.gazePitch, P.gazeCam, P.yawBias = nil, nil, nil, false, 0
+		P.gazeAt, P.gazeYaw, P.gazePitch, P.gazeCam, P.yawBias, P.earUp = nil, nil, nil, false, 0, 0
 
 		-- paws: hanging, or on the knees
 		local hang = arm * 0.96
@@ -750,7 +755,9 @@ return function(Folk: any)
 			if u >= 1 or (wish and bit ~= "squeak" and bit ~= "offended") then
 				self.bit = nil
 			else
-				BIT[bit](self, P, u, t, before, sh)
+				local own: any = self.info.bits
+				local fn: any = (own and own[bit]) or BIT[bit]
+				fn(self, P, u, t, before, sh)
 			end
 		end
 		if self.waving > 0 then
@@ -762,6 +769,26 @@ return function(Folk: any)
 			P.mouth, P.open, P.browUp, P.quick = "laugh", 0.6, 0.6, 300
 			P.gazeCam = P.gazeCam or not self.gaze or not self.gaze.who
 			P.flap = max(P.flap, 0.4)
+		end
+		local talk: number? = self.talking
+		if talk then
+			-- syllables: never two alike, with small pauses, the head nods along
+			local u = t * 7.3 + self.n
+			local open = 0.5 + 0.5 * sin(u) * cos(u * 0.37 + 1)
+			local pause = (t * 0.62 + self.n * 0.31) % 1 > 0.86
+			if not pause then
+				P.mouth = if open > 0.72
+					then "laugh"
+					elseif open > 0.42 then "o"
+					elseif open > 0.2 then "small"
+					else P.mouth
+				P.open = open
+			end
+			P.pitch += sin(t * 4.1) * 0.05
+			P.roll += sin(t * 2.3 + self.n) * 0.05
+			P.browUp += 0.35 + 0.35 * sin(t * 1.9)
+			P.gazeCam = P.gazeCam or not self.gaze or not (self.gaze.who or self.gaze.at)
+			self.talking = if talk > dt then talk - dt else nil
 		end
 		if self.surprise > 0 then
 			self.surprise -= dt
@@ -928,13 +955,14 @@ return function(Folk: any)
 			J.lidR = J.eyes * Shape.hinge(e, 1, slant) * shutter
 		end
 		local joy: any, nap: any = self.lit.joy, self.lit.nap
-		local how = if P.joy and joy then 1 elseif self.shut > 0.8 and nap then 2 else 0
+		-- wide open there is no lid at all: a lid resting on the eye makes everybody look bored or cross
+		local how = if P.joy and joy then 1 elseif self.shut > 0.8 and nap then 2 elseif self.shut > 0.05 then 3 else 0
 		if how ~= self.closed then
 			self.closed = how
 			self:show(joy, how == 1)
 			self:show(nap, how == 2)
 			for _, p in self.open3 do
-				self:show(p, how == 0)
+				self:show(p, if p.lid then how == 3 else how == 0 or how == 3)
 			end
 		end
 		J.mouth = head * cf(rig.mouth) * ang(rig.mouthTip or 0, 0, 0)
@@ -1082,7 +1110,7 @@ return function(Folk: any)
 			elseif d.droop then
 				local sag = d.droop * P.droop
 				rx = sag * 0.35
-				rz = -side * sag
+				rz = -side * sag + side * (d.lift or 0) * (P.earUp or 0)
 				-- an ear twitches by itself
 				if (t * 0.31 + self.n * 0.17 + side * 0.2) % 1 < 0.03 then
 					rz += side * 0.35

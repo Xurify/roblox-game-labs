@@ -13,6 +13,7 @@ local noise, smooth = math.noise, Paint.smooth
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new()
 Shape.WHITE, Shape.BLACK = WHITE, BLACK
 Shape.INK = Color3.fromHex("1D1722")
+Shape.RIM = Color3.fromHex("33202A") -- around an eye: warm, never plain black
 
 export type Job = { key: string, make: () -> BasePart? }
 export type Bump = { d: Vector3, a: number, w: number } -- towards, how far (part of the radius), how wide
@@ -322,7 +323,7 @@ local function patch(
 	end
 end
 
-function Shape.whites(e: Eyes, c: Color3?): BasePart?
+function Shape.whites(e: Eyes, c: Color3?, rim: Color3?): BasePart?
 	local b = Mesh.new()
 	local white = c or hex("FFFCF5")
 	local shadow = white:Lerp(hex("8E86A8"), 0.5)
@@ -333,7 +334,7 @@ function Shape.whites(e: Eyes, c: Color3?): BasePart?
 			-- the shade of the lid on the upper edge
 			return white:Lerp(shadow, clamp((k * sin(t) - 0.45) * 1.6, 0, 0.75))
 		end)
-		-- a soft dark line around it, fat above and thin below, so that the eye reads from the other end of the bus
+		-- a soft dark line around it, fuller above and hardly there below, so that the eye reads from the other end of the bus
 		local line = {}
 		for i = 0, 30 do
 			local t = i / 30 * 2 * pi - pi / 2
@@ -341,8 +342,8 @@ function Shape.whites(e: Eyes, c: Color3?): BasePart?
 			line[i + 1] = at * v3(x, y, bowl(e, x, y) - 0.004)
 		end
 		b:tube(line, function(t)
-			return e.size.X * (0.024 + 0.04 * sin(t * pi) ^ 2)
-		end, 6, Shape.INK)
+			return e.size.X * (0.009 + 0.036 * sin(t * pi) ^ 3)
+		end, 6, rim or Shape.RIM)
 	end
 	return Shape.shine(b, "Eyes", 0.02)
 end
@@ -391,7 +392,8 @@ function Shape.hinge(e: Eyes, s: number, roll: number): CFrame
 	local _, back = lidSize(e)
 	return cf(s * e.x, 0, 0) * ang(0, -s * e.turn, 0) * ang(e.tip or 0, 0, 0) * ang(0, 0, s * roll) * cf(0, 0, back)
 end
-function Shape.lid(e: Eyes, c: Color3, lash: Color3?): BasePart?
+-- shade: colour towards the edge, for a lady who takes her time in the morning
+function Shape.lid(e: Eyes, c: Color3, lash: Color3?, shade: Color3?): BasePart?
 	local b = Mesh.new()
 	local m = lidSize(e)
 	local r = v3(e.size.X * 0.545, m, m)
@@ -408,7 +410,11 @@ function Shape.lid(e: Eyes, c: Color3, lash: Color3?): BasePart?
 		end
 		rows[9 - k] = row
 	end
-	b:loft(rows, c, false, false)
+	local tones = {}
+	for i = 1, 9 do
+		tones[i] = if shade then shade:Lerp(c, clamp((i - 1) / 5, 0, 1)) else c
+	end
+	b:loft(rows, tones, false, false)
 	local back = {}
 	for i, row in rows do
 		local flip = table.create(n, Vector3.zero)
@@ -423,9 +429,27 @@ function Shape.lid(e: Eyes, c: Color3, lash: Color3?): BasePart?
 		table.insert(ring, rows[1][i])
 	end
 	b:tube(ring, function(t)
-		return e.size.X * (0.006 + 0.056 * sin(t * pi) ^ 0.7)
-	end, 6, lash or Shape.INK)
+		return e.size.X * (0.006 + 0.036 * sin(t * pi) ^ 0.7)
+	end, 6, lash or Shape.RIM)
 	return Shape.felt(b, "Lid")
+end
+
+-- Long lashes at the outer corner. They hang on the lid of side s and go up and down with it.
+function Shape.lashes(e: Eyes, s: number, n: number, long: number): BasePart?
+	local b = Mesh.new()
+	local m = lidSize(e)
+	local tilt = ang(math.rad(-38), 0, 0)
+	for i = 1, n do
+		local k = (i - 1) / math.max(1, n - 1)
+		local t = math.rad(28 + 50 * k)
+		local p = tilt * v3(s * cos(t) * e.size.X * 0.545, sin(t) * m, 0)
+		local out = v3(s * (0.95 - 0.55 * k), 0.35 + 0.25 * k, -0.75).Unit
+		local l = long * (1 - 0.35 * k)
+		b:tube({ p, p + out * l * 0.55, p + (out + v3(s * 0.2, 0.55, 0)).Unit * l }, function(u)
+			return 0.017 * (1 - u * 0.75)
+		end, 5, Shape.RIM)
+	end
+	return Shape.shine(b, "Lashes", 0)
 end
 
 -- Closed eyes, instead of the open ones: "joy" two little hills, "nap" two little bowls with lashes
@@ -475,9 +499,9 @@ function Shape.brow(w: number, thick: number, c: Color3): BasePart?
 end
 
 -- Mouths of the ones without a beak. w = how wide; every one is centred on 0 and lies on a snout that bends back
-function Shape.mouths(w: number, teeth: boolean?, inside: Color3?): { [string]: () -> BasePart? }
-	local red, tongue = inside or hex("7C2F3B"), hex("F0897F")
-	local ink = Shape.INK
+function Shape.mouths(w: number, teeth: boolean?, inside: Color3?, lip: Color3?): { [string]: () -> BasePart? }
+	local red, tongue, TOOTH = inside or hex("7C2F3B"), hex("F0897F"), hex("FFF9EC")
+	local ink = lip or Shape.INK
 	local function line(name: string, f: (t: number) -> number, wide: number, r: number?)
 		return function()
 			local b = Mesh.new()
@@ -489,7 +513,7 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?): { [string]: 
 			b:tube(p, r or 0.022, 6, ink)
 			if teeth and name ~= "wavy" then
 				for s = -1, 1, 2 do
-					b:blob(v3(0.075, 0.1, 0.05), 2, cf(s * 0.037, f(0) - 0.045, 0.005) * ang(0.35, 0, 0), WHITE)
+					b:box(v3(0.07, 0.1, 0.045), 0.02, cf(s * 0.036, f(0) - 0.052, 0.012) * ang(0.2, 0, s * 0.05), TOOTH)
 				end
 			end
 			return Shape.shine(b, "Mouth", 0)
@@ -527,7 +551,12 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?): { [string]: 
 			b:blob(v3(wide * 0.56, high * 0.62, 0.05), 2, cf(0, -high * 0.62, -0.005), tongue)
 			if teeth and tooth ~= false then
 				for s = -1, 1, 2 do
-					b:blob(v3(0.08, 0.11, 0.05), 2, cf(s * 0.039, high * top - 0.05, -0.012) * ang(0.35, 0, 0), WHITE)
+					b:box(
+						v3(0.074, 0.1, 0.045),
+						0.02,
+						cf(s * 0.038, high * top - 0.052, -0.01) * ang(0.2, 0, s * 0.05),
+						TOOTH
+					)
 				end
 			end
 			return Shape.shine(b, "Mouth", 0)

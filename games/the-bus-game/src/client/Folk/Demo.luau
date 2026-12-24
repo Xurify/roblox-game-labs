@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Mesh = require(script.Parent.Kit.Mesh)
 local Shape = require(script.Parent.Shape)
+local Puff = require(script.Parent.Puff)
 local Folk = require(script.Parent) :: any
 
 local Demo = {}
@@ -15,6 +16,8 @@ local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local figures: { any } = {}
 local kit: any = nil
 local props: Folder = Instance.new("Folder")
+local held = false -- while a film is taken
+local also: { (number) -> () } = {} -- what else moves
 
 local function part(size: Vector3, at: CFrame, color: string, material: Enum.Material?): Part
 	local p = Instance.new("Part")
@@ -39,21 +42,34 @@ local function wipe()
 		f:destroy()
 	end
 	table.clear(figures)
+	table.clear(also)
 	props:ClearAllChildren()
 end
 local function shot(name: string, wait: number?)
 	task.wait(wait or 0.5)
 	kit.shot(name)
 end
--- quick pictures of a movement: name-01, name-02 ...
+-- quick pictures of a movement: name-01, name-02 ... The clock stands still while a picture is taken, so that the time between
+-- two of them is exactly `gap`, however slow the lab is
 local function film(name: string, n: number, gap: number)
-	local since = os.clock()
+	held, Puff.held = true, true
 	for i = 1, n do
-		while os.clock() - since < (i - 1) * gap do
-			task.wait()
-		end
 		kit.shot(string.format("%s-%02d", name, i))
+		local left = gap
+		while left > 1e-4 do
+			local dt = math.min(left, 1 / 60)
+			left -= dt
+			for _, f in figures do
+				f:step(dt)
+			end
+			for _, fn in also do
+				fn(dt)
+			end
+			Puff.step(dt)
+		end
+		task.wait()
 	end
+	held, Puff.held = false, false
 end
 
 local HOMES = { "lantern", "fam_01", "fam_02", "fam_09", "fam_06", "fam_07" }
@@ -186,13 +202,13 @@ function SHOW.change()
 	a:sit(seat(1.4, 0), true)
 	shot("change-twins", 1)
 	a:become("hedgehog", 1, "fam_02")
-	film("become", 8, 0.12)
+	film("become", 12, 0.07)
 	task.wait(1)
 	a:plop()
-	film("plop", 12, 0.12)
+	film("plop", 16, 0.07)
 	task.wait(1.2)
 	a:hop(v3(-3.4, 40, -2.2), 0.6)
-	film("hop", 8, 0.09)
+	film("hop", 12, 0.08)
 	a:pant()
 	shot("pant", 1.2)
 	a:carried(function()
@@ -207,7 +223,7 @@ function SHOW.box()
 	local at = cf(0, 40, 0) * ang(0, 0.1, 0)
 	part(v3(2.6, 1.7, 2), at * cf(0, 0.85, 0), "8A5733", Enum.Material.WoodPlanks)
 	local peek = Folk.peek(kit.parent, at * cf(0, 1.7, 0), 1)
-	local on = RunService.Heartbeat:Connect(function(dt)
+	table.insert(also, function(dt)
 		peek:step(dt)
 	end)
 	shot("box-1", 2)
@@ -215,7 +231,7 @@ function SHOW.box()
 	film("box", 6, 0.35)
 	peek:set(4)
 	shot("box-4", 2)
-	on:Disconnect()
+	table.clear(also)
 	peek:destroy()
 end
 
@@ -287,7 +303,7 @@ function SHOW.help()
 		shut.Transparency = 1
 		open.Transparency, face.Transparency = 0, 0
 	end)
-	film("help", 30, 0.23)
+	film("help", 30, 0.26)
 end
 
 function SHOW.grown()
@@ -327,6 +343,31 @@ function SHOW.staff()
 		kit.look(v3(x - 0.9, 44.8, -3.9), v3(x, 44.3, 0))
 		shot("staff-" .. i, 0.5)
 	end
+end
+
+-- Marge behind the glass of her office
+function SHOW.marge()
+	studio("6B7F86")
+	local f = put("marge", 1, cf(0, 40, 0), {}, true)
+	kit.look(v3(-1.6, 43.6, -7.6), v3(0, 42.95, 0))
+	shot("marge", 2)
+	kit.look(v3(-0.9, 45.1, -3.1), v3(0.05, 44.55, 0))
+	shot("marge-face", 0.6)
+	f:start("ear")
+	shot("marge-ear", 1)
+	f:talk(4)
+	shot("marge-talk", 1.7)
+	f:start("drink")
+	shot("marge-drink", 1.4)
+	kit.look(v3(3.4, 44.4, -5), v3(0, 43.2, 0))
+	shot("marge-side", 2)
+	kit.look(v3(2.4, 44.6, 5), v3(0, 43.2, 0))
+	shot("marge-back", 0.5)
+	kit.look(v3(-1.4, 44.2, -6.4), v3(0.1, 43.5, 0))
+	f:knock(v3(0.45, 43.5, -1.45))
+	film("marge-knock", 12, 0.27)
+	f:cord(v3(0.7, 46.3, -0.6))
+	film("marge-cord", 9, 0.27)
 end
 
 function SHOW.alien()
@@ -442,13 +483,19 @@ function Demo.play(k: any)
 	kit = k
 	props.Parent = kit.parent
 	RunService.Heartbeat:Connect(function(dt)
+		if held then
+			return
+		end
 		for _, f in figures do
 			f:step(dt)
+		end
+		for _, fn in also do
+			fn(dt)
 		end
 	end)
 	local began = os.clock()
 	local which = workspace:GetAttribute("FolkShow") :: string?
-	for _, name in string.split(which or "kinds,needs,change,box,help,grown,staff,alien,tricks,mirror,speed", ",") do
+	for _, name in string.split(which or "kinds,needs,change,box,help,grown,staff,marge,alien,tricks,mirror,speed", ",") do
 		local ok, why = pcall(SHOW[name])
 		if not ok then
 			warn("[Folk] demo " .. name .. ": " .. tostring(why))

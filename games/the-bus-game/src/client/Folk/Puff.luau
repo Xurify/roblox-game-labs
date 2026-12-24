@@ -19,6 +19,7 @@ local live: { Bit } = {}
 local folder: Folder? = nil
 local rng = Random.new(5)
 local running = false
+Puff.held = false -- the demo films in slow motion and moves them itself with Puff.step
 
 local function take(what: string): BasePart
 	local p = table.remove(free[what])
@@ -55,13 +56,19 @@ local function step(dt: number)
 	end
 end
 
+Puff.step = step
+
 local function add(colour: Color3, b: Bit)
 	if #live > 160 then
 		return
 	end
 	if not running then
 		running = true
-		RunService.Heartbeat:Connect(step)
+		RunService.Heartbeat:Connect(function(dt)
+			if not Puff.held then
+				step(dt)
+			end
+		end)
 	end
 	if not folder or not folder.Parent then
 		local f = Instance.new("Folder")

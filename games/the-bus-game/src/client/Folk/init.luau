@@ -6,7 +6,7 @@
   Folk.load(list?)         makes figures beforehand, may take seconds. list = { { kind, look, home?, grown? } }, or Riders.
                            Without a list: the passengers of the old night game
   Folk.new(parent, kind, look, { grown?, home? }?) -> f        waits when that figure has not been made yet
-       kinds: hare moth hedgehog duckling (grown = true: their parents), alien, tortoise, mole, teacher, hitchhiker, tapper,
+       kinds: hare moth hedgehog duckling (grown = true: their parents), alien, tortoise, mole, teacher, hound (= marge), hitchhiker, tapper,
        and every thing an alien can be ("extinguisher")
   Folk.thing(what) -> Model            things you hold or that stand around, foot at the pivot. A false one is the same model
   Folk.peek(box, n) -> peek    the ones in the Lost and Found box; box = the middle of its opening, looks to the aisle, 1.7 above
@@ -27,6 +27,9 @@
   f:hop(to, seconds)  f:pant(on?)  f:carried(by?)  f:squeak()          by = a function that gives a CFrame
   f:help(way, done?, ball?)   gets a big animal up: down, over, pulls the hood open (3 s), cheers, back to its seat
   f:tap(on)                only the tapper
+  f:talk(seconds?)         while its line is read: mouth, nods, for grown-ups and kids
+  f:knock(at?)  f:cord(at?, done?)  f:pleased()    Marge: taps on the glass at a place, pulls a cord (done at the click), lifts one ear.
+                           Put her 1.2 to 1.5 in front of the glass; the cord may hang up to 1.3 above her head
   f:twin(parent)           a copy that moves along, for a mirror
   f:head() -> CFrame       where its face is
   f:step(dt)  f:destroy()
@@ -48,7 +51,15 @@ Folk.hear = nil :: ((name: string, at: Vector3?, volume: number?) -> ())?
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local sin, pi, abs, exp, clamp, min, max = math.sin, math.pi, math.abs, math.exp, math.clamp, math.min, math.max
 
-type Piece = { part: BasePart, joint: string, off: CFrame, base: Vector3, copies: { [number]: BasePart }, on: boolean }
+type Piece = {
+	part: BasePart,
+	joint: string,
+	off: CFrame,
+	base: Vector3,
+	copies: { [number]: BasePart },
+	on: boolean,
+	lid: boolean?,
+}
 type Twin = { model: Model, parts: { BasePart }, from: { number }, at: { CFrame }, world: WorldRoot? }
 -- in a mirror nobody can see these
 local TINY = { brow = true, browL = true, browR = true, tail = true, curl = true, snot = true, beard = true }
@@ -73,6 +84,7 @@ for _, file in (script:FindFirstChild("Grown") or Instance.new("Folder")):GetChi
 		end
 	end
 end
+Folk.KINDS.marge = Folk.KINDS.hound -- the contract calls her by her kind, everybody else by her name
 
 local store: { [string]: BasePart | boolean } = {}
 local asked: { [string]: boolean } = {}
@@ -362,7 +374,8 @@ function Folk.dress(self: any, kind: string, look: number, o: Options?)
 			self.lit.nap = self:add(part:Clone(), "eyes", off, true)
 		elseif joint == "lid" then
 			for _, side in if self.rig.eyes.one then { "M" } else { "L", "R" } do
-				local lid = self:add(part:Clone(), "lid" .. side, off)
+				local lid = self:add(part:Clone(), "lid" .. side, off, true)
+				lid.lid = true
 				table.insert(self.open3, lid)
 			end
 		elseif joint == "eyes" or joint == "iris" then
@@ -686,10 +699,33 @@ function Folk.squeak(self: any)
 end
 
 function Folk.start(self: any, bit: string, long: number?)
-	self.bit, self.bitT, self.bitLong = bit, 0, long or Folk.LONG[bit] or 2
+	local own = self.info.long
+	self.bit, self.bitT, self.bitLong = bit, 0, long or (own and own[bit]) or Folk.LONG[bit] or 2
 	if bit == "giggle" or bit == "yawn" or bit == "sneeze" then
 		self:say(bit)
 	end
+end
+
+-- moves its mouth and nods along for as long as somebody reads or hears its line
+function Folk.talk(self: any, seconds: number?)
+	self.talking = seconds or 3
+end
+-- Marge. Three knocks on the glass at a place in the world, then a wave: off you go
+function Folk.knock(self: any, at: Vector3?)
+	self.knockAt = at
+	self:start(if self.info.bits then "knock" else "wake")
+end
+-- reaches up to a cord, pulls it; done at the click
+function Folk.cord(self: any, at: Vector3?, done: (() -> ())?)
+	self.cordAt, self.cordDone = at, done
+	if self.info.bits then
+		self:start("cord")
+	elseif done then
+		task.spawn(done)
+	end
+end
+function Folk.pleased(self: any)
+	self:start(if self.info.bits then "ear" else "proud")
 end
 
 function Folk.clear(self: any, what: string?)
