@@ -155,6 +155,10 @@ return function(Lab)
 				end
 				return go(Vector3.new(14, 0, -16), 1.5) and false
 			end
+			-- round the nose of the bus, not through it
+			if p.Z < -21 and p.X < 11.5 then
+				return go(Vector3.new(14, 0, math.min(p.Z, -26)), 1.4) and false
+			end
 			if math.abs(p.Z + 16) > 1.6 then
 				return go(Vector3.new(13, 0, -16), 1.4) and false
 			end
