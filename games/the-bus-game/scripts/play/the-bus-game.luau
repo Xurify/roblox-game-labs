@@ -111,6 +111,26 @@ return function(Lab)
 			stood, stoodAt = p, os.clock()
 		end
 		if os.clock() - stoodAt > 1.5 then
+			-- says what stands in the way
+			local around = OverlapParams.new()
+			around.FilterType = Enum.RaycastFilterType.Exclude
+			around.FilterDescendantsInstances = { Lab.player.Character }
+			around.RespectCanCollide = true
+			local names = {}
+			for _, x in workspace:GetPartBoundsInRadius(p, 3.2, around) do
+				table.insert(
+					names,
+					x:GetFullName():sub(11)
+						.. string.format(" %.1f %.1f %.1f", x.Position.X, x.Position.Y, x.Position.Z)
+				)
+			end
+			Lab.log(
+				"BLOCKED",
+				string.format("%.1f %.1f %.1f", p.X, p.Y, p.Z),
+				"to",
+				string.format("%.0f %.0f", to.X, to.Z),
+				table.concat(names, " | ")
+			)
 			hold("W", false)
 			task.wait(0.1)
 			stoodAt = os.clock()

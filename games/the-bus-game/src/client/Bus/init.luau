@@ -190,18 +190,7 @@ function Bus.new(parent: Instance): Bus
 	while left > 0 do
 		task.wait()
 	end
-	local scenery = {}
-	for _, name in { "Room", "Floor" } do
-		local p = shell.model:FindFirstChild(name)
-		if p and p:IsA("BasePart") then
-			table.insert(scenery, p)
-		end
-	end
-	local curtains = inside.model:FindFirstChild("Curtains")
-	if curtains and curtains:IsA("BasePart") then
-		table.insert(scenery, curtains)
-	end
-	local mirror = Mirror.new(model, inside.seats, scenery)
+	local mirror = Mirror.new(model, inside)
 
 	local doorLight = Instance.new("SpotLight")
 	do
