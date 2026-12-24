@@ -121,8 +121,8 @@ function Demo.play(kit: any)
 		-- the stops with their real houses, from the air and from beside
 		local Places = (require :: any)(client.Places)
 		for n, l in plan.legs do
-			if n > 3 then
-				break
+			if n > 6 or l.stop.kind == "home" or l.stop.kind == "workshop" then
+				continue
 			end
 			local place = Places.new(kit, l.stop, plan)
 			go(n, 0.8)
@@ -136,7 +136,7 @@ function Demo.play(kit: any)
 			go(n, 1)
 			task.wait(0.6)
 			shot("q" .. n .. "-behind", v3(330, 50, 150), v3(60, -10, 0))
-			shot("q" .. n .. "-street", v3(-9, 5, 26), v3(40, 5, -30))
+			shot("q" .. n .. "-street", v3(15, 6, 34), v3(34, 4, -40))
 			place.model:Destroy()
 		end
 	end

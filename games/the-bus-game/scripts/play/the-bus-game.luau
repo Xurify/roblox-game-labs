@@ -615,8 +615,9 @@ return function(Lab)
 			if f.want == "aloft" and f.seat then
 				local at = f.f.model:GetPivot().Position
 				if math.abs(at.X) < 9 then
-					shot("aloft" .. s.state.leg)
-					use(Vector3.new(at.X, at.Y + 1.5, at.Z), "aloft", false, true)
+					if use(Vector3.new(at.X, at.Y + 1.5, at.Z), "aloft", false, true) then
+						shot("aloft" .. s.state.leg)
+					end
 					return true
 				end
 			end

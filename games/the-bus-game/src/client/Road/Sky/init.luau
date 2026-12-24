@@ -361,7 +361,7 @@ land = {
 						local kind = if q.to > p.length and i < #t.path.pieces then Types.stops[p.seed] else nil
 						local mid = p.from + p.length
 						local here = mid >= t.s - 39 and mid < t.s + 39
-						if kind == "shelter" and kit.store then
+						if (kind == "rescue" or kind == "shelter") and kit.store then
 							-- this one is on the roof of the big store, and the store has its cellar with it
 							if here then
 								local roof = cf(-Things.STORE.street, LAWN - 1.1, t.s - mid)
@@ -476,6 +476,17 @@ land = {
 			slot = function(t: Types.Context)
 				local kind = at(t.path, t.s)
 				local rng = t.rng
+				-- the big store is wider than any street: nothing else may hang there
+				for i, p in t.path.pieces do
+					local stop = Types.stops[p.seed]
+					if
+						i < #t.path.pieces
+						and (stop == "rescue" or stop == "shelter")
+						and math.abs(p.from + p.length - t.s) < Things.STORE.z + 60
+					then
+						return
+					end
+				end
 				for _, s in { -1, 1 } do
 					local n = t.i + (if s > 0 then 2 else 0)
 					local clear = if kind == "solid" then 74 else 0
