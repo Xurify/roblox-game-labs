@@ -565,7 +565,7 @@ return function(t)
 		for _, d in Run.line(w.run, 1).dolls do
 			alive += if d.state == "in" then 1 else 0
 		end
-		t.ok(alive >= 2, "the house is full: " .. alive)
+		t.ok(alive >= 3, "the house is full: " .. alive)
 		Run.win(w.run, 1, w.t)
 		w.go(1, 0, 2)
 		t.eq(w.count("saved"), 3)

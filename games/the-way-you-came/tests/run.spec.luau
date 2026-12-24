@@ -502,7 +502,9 @@ return function(t)
 			w.to(1, w.lane.lever + 1)
 			t.ok(Run.use(w.run, 1, "lever", w.t))
 			local pulled = w.t
-			w.to(1, w.lane.gate - 3)
+			w.to(1, w.lane.gate - 6)
+			w.who[1].off = 5 -- aside, where your dolls will not walk
+			w.go(1, 0, 1)
 			for _ = 1, 20 * 20 do
 				w.tick()
 				if Run.gateOpen(w.run, w.t) then
@@ -518,7 +520,8 @@ return function(t)
 			)
 			t.ok(Run.gateOpen(w.run, w.t), "shut for ever")
 			t.near(w.t - pulled, Config.GateAlone, 0.2)
-			w.to(1, w.lane.gate + 10)
+			w.who[1].off = 0
+			w.to(1, w.lane.gate + 14)
 			w.go(1, 0, 4)
 			t.ok(not Run.gateOpen(w.run, w.t), "it sinks behind you")
 			w.to(1, w.lane.gate + 3)

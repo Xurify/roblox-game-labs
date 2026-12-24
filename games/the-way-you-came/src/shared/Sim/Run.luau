@@ -1429,6 +1429,29 @@ function Run.win(run: Run, id: number, t: number)
 	saved(run, t, p)
 end
 
+-- Tester: the dolls of a walk nobody saw have met, too. Without their holes they would all break in the first seconds.
+local function past(run: Run, line: Line, t: number)
+	local most = math.floor((t - line.began) / Config.Delay)
+	local cursor = table.create(most, 1)
+	for rel = Config.Delay * 2, t - line.began, 0.05 do
+		local seen: { any } = {}
+		for k = 1, math.min(most, math.floor(rel / Config.Delay)) do
+			local x, z, _, i = at(line.path, rel - k * Config.Delay, cursor[k])
+			cursor[k] = i
+			for _, o in seen do
+				if z > 0 and o.z > 0 and Hole.breaks(run.holes, x, z, o.x, o.z) and clear(run, x, z, o.x, o.z) then
+					local h = dig(run, line, { x = x, z = z, cursor = i } :: any, o)
+					if h then
+						say(run, "hole", h)
+					end
+					break
+				end
+			end
+			table.insert(seen, { x = x, z = z, cursor = i })
+		end
+	end
+end
+
 function Run.trip(run: Run, id: number, n: number, t: number)
 	local p = Run.player(run, id)
 	if not p or run.pausedAt and run.state == "run" or run.night.night == Config.Last then
@@ -1444,6 +1467,10 @@ function Run.trip(run: Run, id: number, n: number, t: number)
 			end
 			Run.win(run, id, t)
 		elseif run.state == "choose" and run.trip >= n - 1 and not run.next then
+			local l = lineOf(run, id)
+			if l then
+				past(run, l, t)
+			end
 			return
 		elseif run.state == "choose" then
 			if not run.asked then
@@ -1466,6 +1493,10 @@ function Run.trip(run: Run, id: number, n: number, t: number)
 			return
 		end
 		if run.trip >= n and run.state ~= "choose" then
+			local l = lineOf(run, id)
+			if l then
+				past(run, l, t)
+			end
 			return
 		end
 	end
@@ -1684,9 +1715,10 @@ function move(run: Run, t: number)
 	cracks(run, t)
 	if g and run.leverAt and t - run.leverAt > Config.GateAlone and run.gateTill < t + 0.3 then
 		-- whoever stands about in front of the lever makes every doll break before it gets there: then nobody would ever
-		-- open the gate again. It lifts by itself for somebody who waits at it, on either side
+		-- open the gate again. It lifts by itself for somebody who waits at it, on either side. Most of them do not stand
+		-- right in front of it: they wait beside their footprints, as they have learned to
 		for _, p in run.players do
-			if p.where == "in" and dist(p.x, p.z, g.x, g.z) < 7 then
+			if p.where == "in" and dist(p.x, p.z, g.x, g.z) < Config.GateNear then
 				run.openings += if t >= run.gateTill then 1 else 0
 				openGate(run, t + 2)
 			end

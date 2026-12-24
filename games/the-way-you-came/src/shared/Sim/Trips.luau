@@ -168,9 +168,9 @@ local DEEP = { 0, 0.65, 0.8, 0.95 }
 -- Rooms for person 2 and 3 that a test has picked (scripts/pin.luau): whoever looks gets them out, whoever never looks
 -- does not. The rule above is only right most of the time, because meetings fall on the same spots of the yarn every time.
 Trips.pinned = {
-	[1] = { 4, 5 },
-	[2] = { 7, 5 },
-	[3] = { 9, 10 },
+	[1] = { 5, 6 },
+	[2] = { 9, 5 },
+	[3] = { 13, 10 },
 	[4] = { 9, 21 },
 	[6] = { 7, 12 },
 	[7] = { 18, 14 },
