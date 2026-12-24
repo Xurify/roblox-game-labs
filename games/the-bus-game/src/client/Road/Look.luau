@@ -5,6 +5,7 @@ local Lighting = game:GetService("Lighting")
 local Look = {}
 
 export type Light = {
+	sun: Vector3?, -- where the light comes from on the map (then clock and latitude do not count): it turns with the bends
 	clock: number, -- the engine's sun is our moon; the hour decides where its light comes from
 	latitude: number,
 	moon: number, -- strength of the moonlight
@@ -92,6 +93,8 @@ local function crossed(l: Light): Light
 	return out
 end
 local gloom, flash = 0, 0
+Look.late = 0 -- 1 on the hill when you come out of the low streets: every lamp is on
+local yaw = 0 -- how far the bus has turned, degrees
 Look.gloom = 0 -- read it: 0 golden evening, 1 the storm has eaten all colour
 local function mixed(l: Light): Light
 	l = crossed(l)
@@ -161,6 +164,26 @@ function Look.flash(k: number)
 	end
 end
 
+-- The engine wants the hour and the latitude for its sun; we know where it stands.
+local TILT = 22.5
+local function sun(dir: Vector3)
+	local d = (CFrame.Angles(0, math.rad(yaw), 0) * dir).Unit
+	d = Vector3.new(d.X, math.max(d.Y, 0.05), d.Z).Unit
+	local flat = math.sqrt(math.max(0, 1 - d.X * d.X))
+	Lighting.ClockTime = 12 - math.deg(math.atan2(d.X, flat)) / 15
+	Lighting.GeographicLatitude = math.deg(math.atan2(d.Z, d.Y)) + TILT
+end
+function Look.turn(degrees: number)
+	yaw = degrees
+	local l = last
+	if l then
+		l = mixed(l)
+		if l.sun then
+			sun(l.sun)
+		end
+	end
+end
+
 -- the next Look.apply takes over from here, in so many seconds
 function Look.cross(seconds: number)
 	if last then
@@ -189,8 +212,12 @@ function Look.apply(l: Light, veil: number)
 	end
 	local grade = get("ColorCorrectionEffect", "RoadGrade") :: ColorCorrectionEffect
 	local bloom = get("BloomEffect", "RoadBloom") :: BloomEffect
-	Lighting.ClockTime = l.clock
-	Lighting.GeographicLatitude = l.latitude
+	if l.sun then
+		sun(l.sun)
+	else
+		Lighting.ClockTime = l.clock
+		Lighting.GeographicLatitude = l.latitude
+	end
 	Lighting.GlobalShadows = true
 	Lighting.Brightness = l.moon * (1 - veil * 0.5)
 	Lighting.ColorShift_Top = l.moonColor

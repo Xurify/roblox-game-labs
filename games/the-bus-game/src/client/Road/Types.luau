@@ -2,6 +2,10 @@
 -- Types: what a landscape has to bring. See Sea.luau for a whole one.
 local Heaven = require(script.Parent.Heaven)
 local Look = require(script.Parent.Look)
+local Path = require(script.Parent.Path)
+
+-- from: comes on when so much of the light is gone (0 to 1). near: only when the bus is so close (studs), one after the other
+export type Glow = { from: number, near: number? }
 
 export type Item = {
 	part: BasePart,
@@ -18,9 +22,15 @@ export type Item = {
 	move: ((ahead: number, time: number) -> CFrame)?, -- things that turn or stand up
 	lamp: Vector3?, -- a light hangs here
 	lampColor: Color3?,
+	axis: boolean,
+	glow: Glow?,
+	shown: number, -- 0 to 1, how much of a glow is on
 }
 export type Options = {
-	ground: boolean?, -- stays even where the stop stands
+	ground: boolean?, -- lies along the road, also uphill, and stays even where the stop stands. Everything else stands upright
+	axis: boolean?, -- belongs to the valley and the far hills: placed beside the straight line the road winds about, at height 0
+	glow: Glow?,
+	along: number?, -- so many studs further along the road than its slot
 	wide: number?, -- radius, to keep it off the stop
 	move: ((ahead: number, time: number) -> CFrame)?,
 	lamp: Vector3?,
@@ -31,14 +41,17 @@ export type Context = {
 	i: number,
 	near: number, -- studs past the place of the big quiet thing (below 0: before it); far away if this leg has none
 	rng: Random,
-	put: (template: MeshPart?, at: CFrame, scale: number?, tint: Color3?, o: Options?) -> Item?,
+	put: (template: MeshPart?, at: CFrame, scale: (number | Vector3)?, tint: Color3?, o: Options?) -> Item?,
 	pose: (s: number) -> CFrame,
+	calm: boolean, -- the road is straight here
+	path: Path.Path,
 }
 -- far: so far out that it also stands behind a fork, where the road itself is not known yet
 export type Layer = { every: number, ahead: number, behind: number, far: boolean?, slot: (ctx: Context) -> () }
 export type Weather = { kind: ("none" | "rain" | "mist" | "dust")?, color: Color3?, rate: number? }
 export type Moment = {
 	at: number, -- where in the leg, 0 to 1
+	axis: boolean?, -- stands beside the straight line, not beside the winding road
 	before: number, -- studs before and after that place in which it is there
 	after: number,
 	build: () -> any, -- { model, ... }
@@ -50,12 +63,16 @@ export type Land = {
 	sky: Heaven.Look,
 	dark: Heaven.Look?, -- its sky when the storm is here
 	light: Look.Light,
+	late: { after: { [string]: boolean }, sky: Heaven.Look, light: Look.Light }?, -- how it is when you come from one of these
+	style: ((before: string) -> Path.Style)?, -- how its road bends and climbs
+	lampLight: number?, -- strength of the three real lights that hop along the lamps
+	rain: Color3?, -- it rains when the storm has come
 	moon: { dir: Vector3, size: number, water: boolean? },
 	layers: { Layer },
 	load: () -> (),
 	statics: ((
 		parent: Instance
-	) -> { folder: Folder, step: (frame: CFrame, d: number, dt: number, time: number) -> () })?,
+	) -> { folder: Folder, step: (frame: CFrame, d: number, dt: number, time: number, axis: CFrame) -> () })?,
 	weather: Weather?,
 	moment: Moment?,
 	road: { { any } }, -- cross-section of the road, for the fork
