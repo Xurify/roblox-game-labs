@@ -13,6 +13,7 @@ Nothing is an interface box. Every sign is a thing of this bus: the destination 
 | What you can do hangs on a string from the thing itself, key in front of the word | The eye is already there. The second action hangs beside it, smaller and in another colour |
 | Red enamel stops somebody, green is a yes, blue is everything else | Three meanings, no legend |
 | Next step (blue felt, top right) goes after it was done twice | It teaches and then gets out of the way. `Guide.pick` is pure and tested |
+| A learned step comes back when it has waited for 25 s | Who comes back after a week has forgotten it, and nobody may stand there without an idea |
 | At most three alarms (red felt), each with a ring that runs out | More than three is noise |
 | A wish shows its clock only in its last 60 % | A clock on every head from the start made the bus restless |
 | The photograph on card, report and radio is the real figure (`Portrait`) | What stands at the door and what is printed on the card can be compared. A real kid moves in its picture, a fake one does not |
@@ -28,16 +29,18 @@ Nothing is an interface box. Every sign is a thing of this bus: the destination 
 | Whoever looks at a card from near sees it large | One can compare without a key and without a word |
 | The kids' drawings hang on the cupboards at the front, masking tape on box, lever and cocoa | A ray looks for the wall. The back wall was no good: flat to the ray, round to the eye |
 | The buttons for thumbs keep the places Hands gives them and get enamel, picture and spring | Hands stays the owner of what they do |
+| Who you are: five photographs of the real crew figures, the stripe on them changes at once | `Portrait` takes `Crew/Figure` when that part is there. Tried with the crew branch joined for a moment: it works. Without it the painted faces stay |
 
 ## Sounds
 Every sign asks for `signs_...`; `Noise.luau` says which recording of the sound part that is. A sound of its own needs only one line there.
 
 ## Marks, honestly (against a finished game)
-Title 9, card 9, act signs 8, wishes 8, radio 9, shift report 9, run over 8, pause and settings 8, stage cards 7 (the pictures on them are plain), coat 7 (painted faces, not the real figures), route strip 8, price tags 8, log book 8.
+Title 9, card 9, act signs 8, wishes 8, radio 9, shift report 9, run over 8, pause and settings 8, stage cards 8, coat 9 with the crew figures (7 with the painted faces), route strip 8, price tags 8, log book 8.
 
 ## Not there, or weak
 - `about` (name, state and use of a thing) is not built. The sign on the thing says what it does; two more lines on everything would be a lot of text.
 - `horn(seconds)` has no sign.
+- Only a fallen tree has a next step in words. Mud, tyre, geese, hole, steam, door and headlamps have no `job_` line in copy.md.
 - Settings are forgotten when you leave: nobody saves them.
 - "Lost connection" exists, but Roblox shows its own window first.
 - Frog, owl, cat and mouse have no figure and no painted face yet. No trip uses them in this round (`Town.ROUND`); when they come, `Faces.draw` needs them too.
