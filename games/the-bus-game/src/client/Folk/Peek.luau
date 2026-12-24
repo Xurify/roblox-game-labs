@@ -1,27 +1,34 @@
 --!strict
 --[[ Peek: the aliens in the Lost and Found box. They hold on to the edge and look out, one eye each; whoever comes close
-makes them duck, and then the first eye comes up again. `box` = the middle of the opening, looking to the aisle. ]]
+makes them duck, and then the first eye comes up again. `box` = the middle of the opening, looking to the aisle. `size` = how
+wide the opening is, how high its edge, how far it goes back; they hold on to the front edge and stay inside the walls. ]]
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local sin, clamp, min, exp = math.sin, math.clamp, math.min, math.exp
 
 local Peek = {}
 Peek.__index = Peek
 
--- where each one stands: x, z, how much it turns, how high it gets
+-- where each one stands: x from wall to wall (-1 to 1), z from front to back (0 to 1), how much it turns, how high it gets
 local SPOT = {
 	{ { 0, 0, 0, 0 } },
-	{ { -0.6, 0.04, 0.1, 0 }, { 0.6, 0, -0.1, -0.12 } },
-	{ { -0.74, 0, 0.12, -0.12 }, { 0.74, 0, -0.12, -0.2 }, { 0, 0.55, 0, 0.72 } },
-	{ { -0.74, 0, 0.12, -0.12 }, { 0.74, 0, -0.12, -0.2 }, { -0.1, 0.55, 0, 0.72 }, { 0.12, 0.6, 0, 0.72 } },
+	{ { -0.95, 0.1, 0.1, 0 }, { 0.95, 0, -0.1, -0.12 } },
+	{ { -1, 0, 0.12, -0.12 }, { 1, 0, -0.12, -0.2 }, { 0, 1, 0, 0.72 } },
+	{ { -1, 0, 0.12, -0.12 }, { 1, 0, -0.12, -0.2 }, { -0.15, 0.95, 0, 0.72 }, { 0.15, 1, 0, 0.72 } },
 }
 local HOMES = { "fam_09", "fam_02", "lantern", "fam_01" }
-local DEEP = 1.7 -- from the opening to the ground
+local DEEP = 1.7 -- from the opening to where their feet are
+local WIDE = 0.74 -- half of one, with its belly
 
-function Peek.new(Folk: any, parent: Instance, box: CFrame, n: number): any
+function Peek.new(Folk: any, parent: Instance, box: CFrame, n: number, size: Vector3?): any
+	local room = size or v3(2.6, 1.7, 2)
 	local self = setmetatable({
 		folk = Folk,
 		parent = parent,
 		box = box,
+		-- how far the middle of one may go to the side, and to the back; and the front edge
+		side = math.max(0.3, room.X / 2 - WIDE),
+		back = math.max(0.1, room.Z - WIDE * 2),
+		edge = -room.Z / 2,
 		list = {} :: { any },
 		t = 0,
 		scare = 0,
@@ -86,8 +93,9 @@ function Peek.step(self: any, dt: number)
 		-- low in the box they make themselves flat
 		local y = -DEEP + 0.42 * up + spot[4] * up
 		f.crouch = 1 - 0.42 * (1 - min(up, 1)) ^ 1.2
-		f.root = self.box * cf(spot[1], y, spot[2] + 0.62) * ang(0, spot[3], 0)
-		f.rim = self.box * v3(spot[1], 0.02, -0.02)
+		local x = spot[1] * self.side
+		f.root = self.box * cf(x, y, self.edge + WIDE + spot[2] * self.back) * ang(0, spot[3], 0)
+		f.rim = self.box * v3(x, 0.03, self.edge + 0.04)
 		f.rimSide = self.box.RightVector
 		f.grip = exp(-math.max(0, 0.7 - up) * 8)
 		f:step(dt)

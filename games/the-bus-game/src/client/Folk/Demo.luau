@@ -1,5 +1,4 @@
 --!strict
--- FROM THE LEAD: stop and read games/the-bus-game/READ-THIS-NOW.md first, the owner found faults in the figures. Then delete this line.
 --[[ Demo: every figure alone, for `bash scripts/demo.sh Folk`. workspace attribute FolkShow chooses parts of it, with a comma
 between them: kinds looks bus needs change copy box help grown staff alien tricks mirror speed. Without it: what fits into 90 s. ]]
 local Lighting = game:GetService("Lighting")
@@ -149,8 +148,29 @@ function SHOW.looks()
 end
 
 -- on the benches of the bus, as the crew sees them
+-- light as strong as in the drawn bus, on an evening road
+local function lamps()
+	Lighting.ClockTime, Lighting.GeographicLatitude = 9.6, -28
+	Lighting.Brightness, Lighting.ExposureCompensation = 1.35, 0.16
+	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(62, 58, 86), Color3.fromRGB(84, 88, 142)
+	Lighting.ColorShift_Top = Color3.new()
+	for _, d in kit.parent:GetDescendants() do
+		if d:IsA("PointLight") then
+			d:Destroy()
+		end
+	end
+	for row = 0, 4 do
+		local p = part(Vector3.one * 0.2, cf(0, 8.4, -10 + row * 7), "FFFFFF")
+		p.Transparency = 1
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = Color3.fromRGB(255, 186, 112), 15, 0.6
+		l.Shadows = row % 2 == 0
+		l.Parent = p
+	end
+end
+
 function SHOW.bus()
-	Lighting.ClockTime = 16.4
+	lamps()
 	local n = 0
 	for i = 1, 3 do
 		for j, kind in KIDS do
@@ -245,9 +265,13 @@ end
 
 function SHOW.box()
 	studio()
-	kit.look(v3(0.8, 42.7, -4.4), v3(0, 41.3, 0))
+	kit.look(v3(1.2, 43.3, -4.6), v3(0, 41.7, 0))
 	local at = cf(0, 40, 0) * ang(0, 0.1, 0)
-	part(v3(2.6, 1.7, 2), at * cf(0, 0.85, 0), "8A5733", Enum.Material.WoodPlanks)
+	for i = -1, 1, 2 do
+		part(v3(2.9, 1.7, 0.15), at * cf(0, 0.85, i * 1.075), "8A5733", Enum.Material.WoodPlanks)
+		part(v3(0.15, 1.7, 2.3), at * cf(i * 1.375, 0.85, 0), "7A4B2C", Enum.Material.WoodPlanks)
+	end
+	part(v3(2.7, 0.1, 2.1), at * cf(0, 0.06, 0), "3A2A30")
 	local peek = Folk.peek(kit.parent, at * cf(0, 1.7, 0), 1)
 	table.insert(also, function(dt)
 		peek:step(dt)
@@ -453,6 +477,7 @@ function SHOW.speed()
 	figures[1]:want("cold")
 	figures[4]:want("scared")
 	figures[7]:want("asleep")
+	lamps()
 	kit.look(v3(0, 4.9, -12), v3(0, 3, 6))
 	task.wait(1)
 	for _, rate in { 60, 240 } do

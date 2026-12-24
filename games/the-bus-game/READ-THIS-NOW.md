@@ -1,3 +1,0 @@
-# From the lead, while you are working (00:10, 2026-12-24)
-The owner looked at a close-up of Marge, drew red boxes (docs/pictures/new/marge-faults.png) and said: "Make sure to audit the models and fix any weird inconsistencies" and then "Fix all of these issues".
-**This comes before anything new.** docs/model-check.md has the rules and two lists of faults with your figures' names (the pictures are from 23:45 to 23:52, so some may be repaired already). Repair them all, look again close up, from all sides, in the middle of a blink, with the mouth open, and in movement. Write into the tables what is done, commit, delete this file.

@@ -9,8 +9,9 @@
        kinds: hare moth hedgehog duckling (grown = true: their parents), alien, tortoise, mole, teacher, hound (= marge), hitchhiker, tapper,
        and every thing an alien can be ("extinguisher")
   Folk.thing(what) -> Model            things you hold or that stand around, foot at the pivot. A false one is the same model
-  Folk.peek(box, n) -> peek    the ones in the Lost and Found box; box = the middle of its opening, looks to the aisle, 1.7 above
-                           the ground. peek:set(n), peek:step(dt), peek:destroy()
+  Folk.peek(box, n, size?) -> peek   the ones in the Lost and Found box; box = the middle of its opening, looks to the aisle.
+                           size = Vector3(wide, high, front to back) of the opening inside, normally 2.6, 1.7, 2.
+                           peek:set(n), peek:lid(0..1), peek:step(dt), peek:destroy()
   Folk.hear = function(name, at, volume)   who plays the sounds. Names: docs/decisions-folk.md
   Folk.glance(at, seconds?)            everybody near looks there
 
@@ -1310,13 +1311,13 @@ Folk.tools = {
 	noise = noise,
 }
 Folk.thing = Goods.thing
--- Folk.peek(box, n) or Folk.peek(parent, box, n)
-Folk.peek = function(a: any, b: any, c: number?): any
+-- Folk.peek(box, n, size?) or Folk.peek(parent, box, n, size?)
+Folk.peek = function(a: any, b: any, c: any, d: any): any
 	local Peek = (require :: any)(script:FindFirstChild("Peek"))
 	if typeof(a) == "CFrame" then
-		return Peek.new(Folk, workspace, a, b)
+		return Peek.new(Folk, workspace, a, b or 0, c)
 	end
-	return Peek.new(Folk, a, b, c or 0)
+	return Peek.new(Folk, a, b, c or 0, d)
 end
 -- the Tapper: false = he gives up
 function Folk.tap(self: any, on: boolean?)
