@@ -231,13 +231,36 @@ House.belled = "door2" -- the door the bell hangs at
 House.thing = {} :: { [string]: Thing }
 
 -- furniture nobody can use: only in the way and to look at
+export type Furniture = {
+	model: string,
+	cell: string,
+	x: number,
+	z: number,
+	w: number,
+	d: number,
+	h: number,
+	yaw: number,
+}
 House.furniture = {
 	{ model = "table", cell = "kitchen", x = 13, z = 11, w = 8, d = 4.4, h = 3.2, yaw = 0 },
 	{ model = "sofa", cell = "parlour", x = 66, z = 13, w = 3, d = 7, h = 3, yaw = R },
 	{ model = "night", cell = "bedroom", x = 84.4, z = 1.8, w = 2.6, d = 2.4, h = 2.7, yaw = B },
 	{ model = "crate", cell = "attic", x = 48, z = 2.6, w = 3, d = 3, h = 2.7, yaw = B },
 	{ model = "crate", cell = "attic", x = 53.5, z = 9, w = 3, d = 4, h = 4, yaw = L },
-}
+	{ model = "counter", cell = "kitchen", x = 7.4, z = 1.1, w = 8, d = 2, h = 3.1, yaw = B },
+	{ model = "barrel", cell = "kitchen", x = 26.6, z = 20.6, w = 2.2, d = 2.2, h = 3, yaw = 0 },
+	{ model = "bench", cell = "hall", x = 30, z = 4, w = 2, d = 5, h = 2, yaw = R },
+	{ model = "umbrellas", cell = "hall", x = 47.6, z = 0.9, w = 1.3, d = 1.3, h = 2, yaw = 0 },
+	{ model = "armchair", cell = "parlour", x = 77.2, z = 15.6, w = 3.2, d = 3.2, h = 4, yaw = math.pi * 0.75 },
+	{ model = "plant", cell = "parlour", x = 84.6, z = 1.5, w = 2, d = 2, h = 4, yaw = 0 },
+	{ model = "gramophone", cell = "parlour", x = 59.6, z = 20.2, w = 2.2, d = 2.2, h = 3, yaw = 0 },
+	{ model = "dollhouse", cell = "nursery", x = 7, z = 20.6, w = 5, d = 2.4, h = 5, yaw = 0 },
+	{ model = "crib", cell = "nursery", x = 1.6, z = 3.4, w = 2.8, d = 4.8, h = 3, yaw = R },
+	{ model = "desk", cell = "landing", x = 46.4, z = 1.3, w = 5.4, d = 2.4, h = 3.1, yaw = B },
+	{ model = "shelf", cell = "landing", x = 56.2, z = 16.8, w = 1.6, d = 5.4, h = 7.6, yaw = L },
+	{ model = "vanity", cell = "bedroom", x = 71, z = 1.2, w = 5, d = 2.2, h = 3, yaw = B },
+	{ model = "pile", cell = "attic", x = 31.4, z = 19.4, w = 4, d = 4, h = 4, yaw = R },
+} :: { Furniture }
 for _, f in House.furniture do
 	table.insert(
 		House.cells[f.cell].boxes,

@@ -112,6 +112,8 @@ export type Rig = {
 		material: Enum.Material?,
 		shape: Enum.PartType?
 	) -> Part,
+	-- drawn parts (Shape.parts) that were drawn in the thing's own space; at = where that space sits, scale = its size
+	mesh: (group: string?, parts: { MeshPart }, at: CFrame?, scale: number?) -> { MeshPart },
 	joint: (name: string, pivot: CFrame) -> (),
 	turn: (name: string, cf: CFrame) -> (),
 	place: (CFrame) -> (),
@@ -145,6 +147,24 @@ function Make.rig(name: string, base: CFrame, parent: Instance): Rig
 			local p = Make.part(model, size, rig.base * at, color, material, shape)
 			table.insert(g.parts, { part = p, at = at })
 			return p
+		end,
+		mesh = function(group: string?, parts: { MeshPart }, at: CFrame?, scale: number?): { MeshPart }
+			local g = groups[group or "body"]
+			local k = scale or 1
+			local out = {}
+			for _, template in parts do
+				local p = template:Clone()
+				local off = template:GetAttribute("Offset") :: Vector3
+				if k ~= 1 then
+					p.Size = template.Size * k
+				end
+				local cf = (at or CFrame.identity) * CFrame.new(off * k)
+				p.CFrame = rig.base * g.pivot * g.cf * g.pivot:Inverse() * cf
+				p.Parent = model
+				table.insert(g.parts, { part = p, at = cf })
+				table.insert(out, p)
+			end
+			return out
 		end,
 		joint = function(n: string, pivot: CFrame)
 			groups[n] = { pivot = pivot, cf = CFrame.identity, parts = {} } :: Group

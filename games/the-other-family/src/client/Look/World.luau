@@ -13,12 +13,19 @@
 local TweenService = game:GetService("TweenService")
 
 local House = require(game:GetService("ReplicatedStorage").Shared.Sim.House)
+local Decor = require(script.Parent.Decor)
+local Lantern = require(script.Parent.Lantern)
 local Make = require(script.Parent.Make)
 local Paint = require(script.Parent.Paint)
+local Rooms = require(script.Parent.Rooms)
+local Shape = require(script.Parent.Shape)
+local Season = require(script.Parent.Season)
+local Skins = require(script.Parent.Skins)
 local Things = require(script.Parent.Things)
 
 local World = {}
 World.__index = World
+World.loaded = 0 -- 0 to 1 while the house is being made
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local M = Enum.Material
@@ -38,6 +45,7 @@ export type World = typeof(setmetatable(
 		strips: { { part: BasePart, x: number, kind: string } },
 		snow: { ParticleEmitter },
 		doorOpen: number,
+		whole: boolean, -- the front is open: everything is on show
 	},
 	World
 ))
@@ -50,285 +58,33 @@ function World.foot(t: House.Thing, x: number, z: number, h: number, yaw: number
 	return C(origin + V(x, y + foot, z)) * A(0, yaw, 0)
 end
 
-local function windows(cell: string): { Make.Hole }
-	local list = {}
-	local y = House.cells[cell].y
-	for _, w in House.windows do
-		if w.cell == cell then
-			table.insert(list, { a0 = w.x - 2.4, a1 = w.x + 2.4, y0 = y + 3.2, y1 = y + 9 })
-		end
-	end
-	return list
-end
-
--- one room with its own half of every wall. front = where the front wall goes; clip = only this piece of it (for the stage)
-function World.room(id: string, parent: Instance, front: Instance, origin: Vector3, clip: { x0: number, x1: number }?)
-	local whole = House.cells[id]
-	local k = whole
-	if clip then
-		k = table.clone(whole)
-		k.x0, k.x1 = clip.x0, clip.x1
-	end
-	local paint = Paint.Rooms[id]
-	local y0, y1 = k.y, k.y + TALL
-	Make.part(
-		parent,
-		V(k.x1 - k.x0 + 1, 0.5, k.z1 - k.z0 + 1),
-		C(origin + V((k.x0 + k.x1) / 2, y0 - 0.25, (k.z0 + k.z1) / 2)),
-		paint.floor,
-		M.WoodPlanks
-	)
-	Make.part(
-		parent,
-		V(k.x1 - k.x0 + 1, 0.5, k.z1 - k.z0 + 1),
-		C(origin + V((k.x0 + k.x1) / 2, y1 + 0.25, (k.z0 + k.z1) / 2)),
-		Paint.Ceiling,
-		M.WoodPlanks
-	)
-	for i = 1, 3 do
-		Make.part(
-			parent,
-			V(0.7, 0.7, k.z1 - k.z0),
-			C(origin + V(k.x0 + (k.x1 - k.x0) * i / 4, y1 - 0.35, (k.z0 + k.z1) / 2)),
-			Paint.WoodDark,
-			M.Wood
-		)
-	end
-	for _, side in { { "x", -1 }, { "x", 1 }, { "z", -1 }, { "z", 1 } } do
-		local axis, s = side[1] :: string, side[2] :: number
-		local into = if axis == "z" and s < 0 then front else parent
-		local at = if axis == "x"
-			then (if s < 0 then k.x0 - 0.25 else k.x1 + 0.25)
-			else (if s < 0 then k.z0 - 0.25 else k.z1 + 0.25)
-		local a0, a1 = k.x0 - 0.5, k.x1 + 0.5
-		if axis == "x" then
-			a0, a1 = k.z0 - 0.5, k.z1 + 0.5
-		end
-		local holes: { Make.Hole } = if axis == "z" and s < 0 then windows(id) else {}
-		local cut = clip and axis == "x" and (if s < 0 then k.x0 > whole.x0 + 0.1 else k.x1 < whole.x1 - 0.1)
-		for _, w in k.ways do
-			if
-				w.axis == axis
-				and w.side == s
-				and not cut
-				and (axis == "x" or (w.lo > k.x0 - 1 and w.hi < k.x1 + 1))
-			then
-				local tall = if w.walk then 9 else TALL
-				local low = if not w.walk and id == "landing" then 3 else 0
-				table.insert(holes, { a0 = w.lo, a1 = w.hi, y0 = y0 + low, y1 = y0 + tall })
-				if w.walk then
-					-- a frame round the doorway
-					local mid = (w.lo + w.hi) / 2
-					local inside = at - s * 0.35
-					local function trim(size: Vector3, along: number, y: number)
-						local pos = if axis == "x" then V(inside, y, along) else V(along, y, inside)
-						local sz = if axis == "x" then size else V(size.Z, size.Y, size.X)
-						Make.part(into, sz, C(origin + pos), Paint.WoodDark, M.Wood)
-					end
-					trim(V(0.3, 9.3, 0.5), w.lo - 0.25, y0 + 4.65)
-					trim(V(0.3, 9.3, 0.5), w.hi + 0.25, y0 + 4.65)
-					trim(V(0.35, 0.6, w.hi - w.lo + 1.4), mid, y0 + 9.3)
-				end
-			end
-		end
-		Make.wall(into, origin, axis, at, 0.5, a0, a1, y0 + 3.2, y1, holes, paint.wall)
-		Make.wall(into, origin, axis, at - s * 0.06, 0.6, a0, a1, y0, y0 + 3.2, holes, paint.low, M.Wood)
-		Make.wall(into, origin, axis, at - s * 0.18, 0.7, a0, a1, y0 + 3.1, y0 + 3.4, holes, Paint.WoodDark, M.Wood)
-		Make.wall(into, origin, axis, at - s * 0.12, 0.7, a0, a1, y0, y0 + 0.5, holes, Paint.WoodDark, M.Wood)
-	end
-	-- windows: frame, bars, glass, curtains
-	for _, w in House.windows do
-		if w.cell == id then
-			local base = origin + V(w.x, y0 + 6.1, -0.3)
-			Make.part(front, V(5.4, 0.35, 1), C(base + V(0, -3, 0.2)), Paint.WoodDark, M.Wood)
-			Make.part(front, V(5.4, 0.35, 0.8), C(base + V(0, 3, 0.2)), Paint.WoodDark, M.Wood)
-			for _, x in { -2.5, 2.5 } do
-				Make.part(front, V(0.35, 6, 0.8), C(base + V(x, 0, 0.2)), Paint.WoodDark, M.Wood)
-				Make.part(front, V(1, 6.4, 0.3), C(base + V(x * 1.15, -0.1, 0.6)), Paint.Red, M.Fabric)
-			end
-			Make.part(front, V(0.2, 5.8, 0.25), C(base), Paint.Wood, M.Wood)
-			Make.part(front, V(4.8, 0.2, 0.25), C(base + V(0, 0.4, 0)), Paint.Wood, M.Wood)
-			local glass =
-				Make.part(front, V(4.8, 5.8, 0.08), C(base + V(0, 0, 0.05)), Color3.fromRGB(190, 215, 235), M.Glass)
-			glass.Transparency = 0.8
-			glass.CastShadow = false
-		end
-	end
-	for _, f in House.furniture do
-		if f.cell == id and f.x > k.x0 and f.x < k.x1 then
-			local base = C(origin + V(f.x, y0, f.z)) * A(0, f.yaw, 0)
-			local w, d = f.w, f.d
-			if math.abs(math.sin(f.yaw)) > 0.5 then
-				w, d = f.d, f.w
-			end
-			if f.model == "sofa" then
-				Make.part(parent, V(w, 1.5, d), base * C(0, 1.1, 0), Paint.Green, M.Fabric)
-				Make.part(parent, V(w, 3.6, 0.9), base * C(0, 2.2, d / 2 - 0.4), Paint.Green, M.Fabric)
-				for _, s in { -1, 1 } do
-					Make.part(parent, V(0.8, 2.6, d), base * C(s * (w / 2 - 0.4), 1.6, 0), Paint.Green, M.Fabric)
-				end
-			else
-				Make.part(parent, V(w, 0.35, d), base * C(0, f.h - 0.18, 0), Paint.WoodLight, M.Wood)
-				if f.model == "table" then
-					for _, x in { -1, 1 } do
-						for _, z in { -1, 1 } do
-							Make.part(
-								parent,
-								V(0.4, f.h, 0.4),
-								base * C(x * (w / 2 - 0.4), f.h / 2, z * (d / 2 - 0.4)),
-								Paint.Wood,
-								M.Wood
-							)
-						end
-					end
-				else
-					Make.part(parent, V(w - 0.2, f.h - 0.3, d - 0.2), base * C(0, f.h / 2 - 0.1, 0), Paint.Wood, M.Wood)
-				end
-			end
-		end
-	end
-	-- a rug
-	if id ~= "kitchen" and id ~= "attic" then
-		local mid = origin + V((k.x0 + k.x1) / 2, y0 + 0.03, 12)
-		Make.part(parent, V(13, 0.06, 9), C(mid), Paint.Red:Lerp(paint.low, 0.35), M.Fabric)
-		Make.part(parent, V(11.6, 0.07, 7.6), C(mid), Paint.Cream:Lerp(paint.low, 0.35), M.Fabric)
-		Make.part(parent, V(10.6, 0.08, 6.6), C(mid), Paint.Red:Lerp(paint.low, 0.5), M.Fabric)
-	end
-	-- boards that creak lie a little proud
-	for _, b in House.boards do
-		if b.cell == id then
-			Make.part(
-				parent,
-				V(4.4, 0.1, 1),
-				C(origin + V(b.x, y0 + 0.06, b.z)) * A(0, 0.03, 0.015),
-				paint.floor:Lerp(Paint.Cream, 0.18),
-				M.Wood
-			)
-		end
-	end
-end
-
--- a set for the stage: a piece of a room, open at the front
+-- a set for the stage: a piece of a room, open at the front. It fills itself within half a second or so.
 function World.set(id: string, parent: Instance, origin: Vector3, x0: number, x1: number)
-	local gone = Instance.new("Folder")
-	if House.cells[id].stairs then
-		-- a flight of stairs: floor, wall behind, the steps as solid blocks
-		local k = House.cells[id]
-		local paint = Paint.Rooms.mainstairs
-		local wide, mid = x1 - x0, (x0 + x1) / 2
-		Make.part(parent, V(wide, 0.5, 9), C(origin + V(mid, k.y - 0.25, 25)), Paint.WoodDark, M.WoodPlanks)
-		Make.part(parent, V(wide, House.Up + TALL, 0.5), C(origin + V(mid, k.y + 12, 29.5)), paint.wall)
-		local x = x0 + 0.25
-		while x < x1 do
-			local h = House.floor(id, x) - k.y
-			if h > 0.05 then
-				Make.part(parent, V(0.5, h, 6), C(origin + V(x, k.y + h / 2, 26)), Paint.WoodLight, M.Wood)
-			end
-			x += 0.5
+	task.spawn(function()
+		local pens = Shape.pens()
+		local at = C(origin)
+		if House.cells[id].stairs then
+			Rooms.stairs(id, pens)
+		else
+			Rooms.draw(id, pens, function()
+				return pens
+			end, { x0 = x0, x1 = x1 })
+			Decor.room(id, pens, { x0 = x0, x1 = x1 })
+			-- what one sees through the openings to the stairs: a floor and a wall, not a black hole
+			local k = House.cells[id]
+			local look = Rooms.Looks.mainstairs
+			Rooms.plate(pens("boards"), x0, x1, 22.5, 29, k.y, true, look.trim)
+			Make.part(parent, V(x1 - x0, TALL + 1, 0.5), at * C((x0 + x1) / 2, k.y + TALL / 2, 29.5), Rooms.Dark)
 		end
-	else
-		World.room(id, parent, gone, origin, { x0 = x0, x1 = x1 })
-		-- what one sees through the openings to the stairs: a floor and a wall, not a black hole
-		local k = House.cells[id]
-		local wide, mid = x1 - x0, (x0 + x1) / 2
-		local paint = Paint.Rooms.mainstairs
-		Make.part(parent, V(wide, 0.5, 7), C(origin + V(mid, k.y - 0.25, 26)), Paint.WoodDark, M.WoodPlanks)
-		Make.part(parent, V(wide, TALL + 1, 0.5), C(origin + V(mid, k.y + TALL / 2, 29.5)), paint.wall)
-	end
-	gone:Destroy()
-end
-
-local function stairs(parent: Instance, origin: Vector3)
-	for _, col in { { "mainstairs", 0, 39 }, { "backstairs", 0, 26 }, { "sidestairs", 0, 26 } } do
-		local id = col[1] :: string
-		local k = House.cells[id]
-		local paint = Paint.Rooms[id]
-		local top = col[3] :: number
-		-- back and sides
-		Make.wall(parent, origin, "z", k.z1 + 0.25, 0.5, k.x0 - 0.5, k.x1 + 0.5, 0, top, {}, paint.wall)
-		Make.wall(parent, origin, "x", k.x0 - 0.25, 0.5, k.z0 - 0.5, k.z1 + 0.5, 0, top, {}, paint.wall)
-		Make.wall(parent, origin, "x", k.x1 + 0.25, 0.5, k.z0 - 0.5, k.z1 + 0.5, 0, top, {}, paint.wall)
-		-- the wall towards the rooms, seen from the stairs
-		local holes: { Make.Hole } = {}
-		for _, c in House.list do
-			if not c.stairs then
-				for _, w in c.ways do
-					if w.axis == "z" and w.side == 1 and w.at == 22.5 and w.lo >= k.x0 and w.hi <= k.x1 then
-						local low = if not w.walk and c.id == "landing" then 3 else 0
-						table.insert(
-							holes,
-							{ a0 = w.lo, a1 = w.hi, y0 = c.y + low, y1 = c.y + (if w.walk then 9 else TALL) }
-						)
-					end
-				end
-			end
-		end
-		Make.wall(parent, origin, "z", k.z0 - 0.25, 0.5, k.x0 - 0.5, k.x1 + 0.5, 0, top, holes, paint.wall)
-		Make.part(
-			parent,
-			V(k.x1 - k.x0 + 1, 0.5, 7),
-			C(origin + V((k.x0 + k.x1) / 2, -0.25, 26)),
-			paint.floor,
-			M.WoodPlanks
-		)
-		Make.part(
-			parent,
-			V(k.x1 - k.x0 + 1, 0.5, 7),
-			C(origin + V((k.x0 + k.x1) / 2, top + 0.25, 26)),
-			Paint.Ceiling,
-			M.WoodPlanks
-		)
-	end
-	for _, id in { "mainstairs", "atticstairs", "backstairs", "sidestairs" } do
-		local k = House.cells[id]
-		local paint = Paint.Rooms[id] or Paint.Rooms.mainstairs
-		local low, high = k.low :: number, k.high :: number
-		local dir = if high > low then 1 else -1
-		-- landings
-		local l0, l1 = math.min(low, if dir > 0 then k.x0 else k.x1), math.max(low, if dir > 0 then k.x0 else k.x1)
-		local h0, h1 = math.min(high, if dir > 0 then k.x1 else k.x0), math.max(high, if dir > 0 then k.x1 else k.x0)
-		Make.part(parent, V(l1 - l0, 0.5, 6), C(origin + V((l0 + l1) / 2, k.y - 0.25, 26)), paint.floor, M.WoodPlanks)
-		Make.part(
-			parent,
-			V(h1 - h0, 0.5, 6),
-			C(origin + V((h0 + h1) / 2, k.y + House.Up - 0.25, 26)),
-			paint.floor,
-			M.WoodPlanks
-		)
-		local n = 13
-		local run = (high - low) / n
-		for i = 1, n do
-			local y = k.y + i * House.Up / n
-			local x = low + (i - 0.5) * run
-			Make.part(parent, V(math.abs(run) + 0.15, 0.25, 6), C(origin + V(x, y - 0.12, 26)), Paint.WoodLight, M.Wood)
-			Make.part(parent, V(0.2, 1, 6), C(origin + V(x - run / 2, y - 0.5, 26)), paint.low, M.Wood)
-			if id == "mainstairs" and i % 2 == 0 then
-				Make.part(parent, V(0.25, 3, 0.25), C(origin + V(x, y + 1.5, 22.9)), Paint.Wood, M.Wood)
-			end
-		end
-		local len = math.sqrt((high - low) ^ 2 + House.Up ^ 2)
-		local tilt = math.atan2(House.Up * dir, math.abs(high - low))
-		local mid = V((low + high) / 2, k.y + House.Up / 2, 0)
-		Make.part(parent, V(len, 0.5, 6), C(origin + mid + V(0, -1.1, 26)) * A(0, 0, tilt), paint.low, M.Wood)
-		if id == "mainstairs" then
-			Make.part(
-				parent,
-				V(len, 0.35, 0.4),
-				C(origin + mid + V(0, 3.4, 22.9)) * A(0, 0, tilt),
-				Paint.WoodDark,
-				M.Wood
-			)
-		end
-	end
-	-- the rail on the landing
-	Make.part(parent, V(11.5, 0.4, 0.9), C(origin + V(45.75, 16.1, 22.5)), Paint.WoodDark, M.Wood)
+		Shape.put(Shape.parts(pens, Rooms.warp), parent, at)
+	end)
 end
 
 local function roofs(front: Instance, garden: Instance, origin: Vector3)
 	-- the outside of the front wall
 	local holes: { Make.Hole } = {}
 	for _, id in House.rooms do
-		for _, h in windows(id) do
+		for _, h in Rooms.windows(id) do
 			table.insert(holes, h)
 		end
 	end
@@ -382,6 +138,52 @@ local function roofs(front: Instance, garden: Instance, origin: Vector3)
 	Make.wall(garden, origin, "x", 86.75, 0.5, -1, 30, -1.5, 26, {}, Paint.Front, M.WoodPlanks)
 end
 
+-- the seven rooms and the four stairs
+function World.shell(folder: Instance, open: Instance)
+	Skins.load(Skins.names, function()
+		World.loaded += 0.5 / #Skins.names
+	end)
+	Lantern.load()
+	local left = 0
+	local total = #House.rooms + 5
+	local function job(fn: () -> ())
+		left += 1
+		task.spawn(function()
+			fn()
+			left -= 1
+			World.loaded += 0.5 / total
+		end)
+	end
+	local fronts = { Shape.pens(), Shape.pens() }
+	for _, id in House.rooms do
+		job(function()
+			local pens = Shape.pens()
+			Rooms.draw(id, pens, function(x: number, y: number): Shape.Pens
+				return fronts[if x < (if y > 26 then 47 else 43) then 1 else 2]
+			end)
+			Decor.room(id, pens)
+			Shape.put(Shape.parts(pens, Rooms.warp), folder, C(ORIGIN))
+		end)
+	end
+	for _, id in { "mainstairs", "atticstairs", "backstairs", "sidestairs" } do
+		job(function()
+			local pens = Shape.pens()
+			Rooms.stairs(id, pens)
+			Decor.stairs(id, pens)
+			Shape.put(Shape.parts(pens, Rooms.warp), folder, C(ORIGIN))
+		end)
+	end
+	for _, pens in fronts do
+		job(function()
+			Shape.put(Shape.parts(pens, Rooms.warp), open, C(ORIGIN))
+		end)
+	end
+	while left > 0 do
+		task.wait()
+	end
+	Things.load()
+end
+
 function World.new(season: number): World
 	local folder = Instance.new("Folder")
 	folder.Name = "House"
@@ -406,11 +208,9 @@ function World.new(season: number): World
 		strips = {},
 		snow = {},
 		doorOpen = 0,
+		whole = false,
 	}, World) :: World
-	for _, id in House.rooms do
-		World.room(id, folder, open, ORIGIN)
-	end
-	stairs(folder, ORIGIN)
+	World.shell(folder, open)
 	roofs(open, garden, ORIGIN)
 	for _, t in House.things do
 		local prop = Things.build(t, folder, World.foot(t, t.x, t.z, t.y, t.yaw, ORIGIN), season)
@@ -528,7 +328,44 @@ function World.wake(self: World, id: string)
 	self.moving[id] = true
 end
 
+-- the lamps of the room you stand in throw shadows, and every flame lives
+local tick = 0
+function World.lamps(self: World, dt: number)
+	local now = os.clock()
+	local eye = workspace.CurrentCamera.CFrame.Position
+	local duck = Season.shock
+	local near: { { d: number, light: PointLight } } = {}
+	tick += dt
+	for _, p in self.props do
+		local light = p.light
+		if light and p.model.Parent then
+			local holder = light.Parent :: BasePart
+			local d = holder.Position - eye
+			local far = Vector3.new(d.X, d.Y * 2.4, d.Z).Magnitude
+			if far < 34 or self.whole then
+				p.flicker(now, duck)
+			end
+			if tick > 0.3 and p.on then
+				table.insert(near, { d = far, light = light })
+			end
+		end
+	end
+	if tick > 0.3 then
+		tick = 0
+		table.sort(near, function(a: { d: number }, b: { d: number }): boolean
+			return a.d < b.d
+		end)
+		for i, n in near do
+			local on = i <= 3 and n.d < 40
+			if n.light.Shadows ~= on then
+				n.light.Shadows = on
+			end
+		end
+	end
+end
+
 function World.step(self: World, dt: number)
+	self:lamps(dt)
 	for id in self.moving do
 		if not self.props[id].step(dt) then
 			self.moving[id] = nil

@@ -2,7 +2,7 @@
 --[[ The light of a season. Season.set(1 or 2), Season.merge(from, 0 to 1), Season.fright(0 to 1), Season.dark(on) ]]
 local Lighting = game:GetService("Lighting")
 
-local Season = {}
+local Season = { shock = 0 } -- shock: how frightened you are, 0 to 1
 
 type Mood = {
 	ambient: Color3,
@@ -104,6 +104,7 @@ end
 
 -- the moment you are frightened: the colour goes out of the world
 function Season.fright(a: number)
+	Season.shock = math.clamp(a, 0, 1)
 	shock.Enabled = a > 0.01
 	shock.Saturation = -0.9 * a
 	shock.Contrast = 0.5 * a
