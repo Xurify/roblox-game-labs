@@ -163,7 +163,7 @@ return function(t)
 			end
 		end
 	)
-	t.test("nobody ever takes the wheel, but they work: the first trip still ends in the workshop", function()
+	t.test("nobody ever takes the wheel: the bus stands and the storm ends the shift, nothing hangs", function()
 		local home = 0
 		for seed = 1, 6 do
 			local r = Crews.play({
@@ -183,6 +183,6 @@ return function(t)
 			})
 			home += r.trips
 		end
-		t.ok(home >= 5, "only " .. home .. " of 6")
+		t.eq(home, 0)
 	end)
 end

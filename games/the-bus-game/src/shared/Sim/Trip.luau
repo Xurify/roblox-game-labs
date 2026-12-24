@@ -62,6 +62,7 @@ export type Member = {
 	stripe: number,
 	item: string?,
 	itemId: number?, -- which extinguisher, which alien
+	spraying: boolean?,
 	inside: boolean,
 	at: V?,
 	last: number, -- when it did something
@@ -237,6 +238,11 @@ export type Trip = {
 	boardAt: number,
 	shutAt: number?,
 	hornAt: number?,
+	alones: number,
+	charge: { [number]: number },
+	cups: number,
+	chargeAt: number,
+	chargeTold: number?,
 	ropeAt: number?,
 	lookAt: number?, -- is anybody left on the road?
 	greeted: boolean,
@@ -321,6 +327,11 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		{ id = 101, kind = "extinguisher", spot = 1 },
 		{ id = 102, kind = "extinguisher", spot = 2 },
 	}
+	self.alones = 0 -- so often somebody alone got up without help
+	-- what the tools still hold, 0 to 1 each, and the cups in the cocoa machine
+	self.charge = { [101] = 1, [102] = 1 } :: { [number]: number }
+	self.cups = tune.CUPS
+	self.chargeAt = 0
 	self.mugs = { 0, 0 }
 	self.filling = { false, false }
 	self.mess = {}
@@ -839,6 +850,9 @@ local function corner(self: Trip, from: V, to: V): V
 	end
 	return if flat(from, here) > 1 and math.abs(from.Z - bus.IN.Z) > 1.2 then here else there
 end
+function Trip.alone(self: Trip): boolean
+	return #self.order == 1
+end
 local function curled(self: Trip, dt: number)
 	local standing, down = false, 0
 	for _, u in self.order do
@@ -855,7 +869,7 @@ local function curled(self: Trip, dt: number)
 			continue -- a friend is at it
 		end
 		local h = m.helper
-		if not h and self.t - m.downAt > self.tune.KID_AFTER and self.phase ~= "over" then
+		if self.tune.KIDS_HELP and not h and self.t - m.downAt > self.tune.KID_AFTER and self.phase ~= "over" then
 			-- the nearest happy kid climbs down
 			local best: R?, far = nil, math.huge
 			for _, r in self.riders do
@@ -909,13 +923,15 @@ local function curled(self: Trip, dt: number)
 		self.lostAt = nil
 		return
 	end
-	local help = self.phase == "stop" and (#self.queue > 0 or next(self.spots) ~= nil)
+	local help: any = self.tune.KIDS_HELP and self.phase == "stop" and (#self.queue > 0 or next(self.spots) ~= nil)
 	for _, m in self.members do
 		help = help or m.helper ~= nil or (m.curled and self.t - m.heldAt < 0.5)
 	end
 	for _, r in self.riders do
-		help = help or helpful(self, r, true)
+		help = help or (self.tune.KIDS_HELP and helpful(self, r, true))
 	end
+	-- alone you may pull yourself together, once a trip
+	help = help or Trip.alone(self) and self.alones < self.tune.ALONE_UP
 	if help then
 		self.lostAt = nil
 	elseif not self.lostAt then
@@ -1207,7 +1223,9 @@ local function wishes(self: Trip, dt: number)
 	for _, r in self.riders do
 		open += if r.want and (r.want ~= "fight" or r.rider.id < (r.with or 0)) then 1 else 0
 	end
-	if open >= people * 1.25 + 0.5 then
+	local parked = self.phase == "road" and not self.driver and not self.waving
+	if open >= people * 1.25 + 0.5 or parked then
+		-- also while the bus stands on the road: you stop, you look after everybody, you drive on
 		self.wantAt += dt
 	elseif open < people * 0.5 and not self.waving then
 		self.wantAt -= dt
@@ -1918,7 +1936,12 @@ local function stopStep(self: Trip)
 		local old = 0
 		for spot = 1, 3 do
 			local c = self.spots[spot]
-			if c and t - c.since > self.tune.CARD and (old == 0 or c.since < self.spots[old].since) then
+			if
+				c
+				and self.tune.WALK_IN
+				and t - c.since > self.tune.CARD
+				and (old == 0 or c.since < self.spots[old].since)
+			then
 				old = spot
 			end
 		end
@@ -1930,7 +1953,7 @@ local function stopStep(self: Trip)
 	local busy = waits > 0 or self.twins ~= nil or t < self.boardAt + 2.5
 	-- the horn
 	local since = t - self.since
-	if not self.hornAt and since > stop.seconds + self.extra - self.tune.HORN then
+	if not self.hornAt and since > stop.seconds + self.extra + self.tune.PATIENCE then
 		self.hornAt = t + self.tune.HORN
 		tell(self, "horn", { seconds = self.tune.HORN })
 	end
@@ -1958,7 +1981,7 @@ local function stopStep(self: Trip)
 		end
 		return
 	end
-	if busy or not allInside(self) then
+	if busy or not allInside(self) or not self.driver then
 		self.shutAt = nil
 	elseif not self.shutAt then
 		self.shutAt = t + self.tune.SHUT
@@ -2460,6 +2483,9 @@ local function roadStep(self: Trip, dt: number)
 		self.lead += tune.STAND[math.min(Trip.active(self), 4)] * dt * 0.5
 	elseif m and self.speed > 30 then
 		self.lead += tune.GAIN * dt
+	elseif not m and self.speed < 6 and not self.climb then
+		-- nobody drives: the bus stands and the storm does not wait
+		self.lead += tune.PARKED * dt
 	end
 	self.lead = math.min(self.lead, tune.LEAD_MOST)
 
@@ -2558,13 +2584,13 @@ local function troubleStep(self: Trip)
 		rope(self)
 	end
 	if job.done >= 1 then
-		-- it is done: whoever still stands there after six seconds flies in
+		-- it is done. The bus waits until everybody is on and somebody drives
 		if pieces(self, "waits") then
 			return
 		end
-		local till = self.workHorn or self.t + 6
+		local till = self.workHorn or self.t + self.tune.PATIENCE
 		self.workHorn = till
-		if allInside(self) or self.t > till then
+		if allInside(self) and self.driver or self.t > till then
 			local all = allInside(self)
 			rope(self)
 			self.ropeAt = self.t + (if all then 0.5 else 1.2)
@@ -2618,17 +2644,21 @@ local function holdOf(self: Trip, m: Member?, job: string): (number, V?, number)
 		end
 	elseif kind == "fire" then
 		local d = self.danger
-		if d and d.id == "fire" and (not m or m.item == "extinguisher") then
+		if
+			d
+			and d.id == "fire"
+			and (not m or m.item == "extinguisher" and (self.charge[m.itemId or 0] or 1) > 0.05)
+		then
 			return self.tune.SPRAY, self.bus.TEA.Position, 7
 		end
 	elseif kind == "lamp" and n and self.lamps[n] == false and not self.gone["lamp" .. n] then
 		if self.phase == "caught" or self.t > self.relit + self.tune.RELIGHT then
 			return if self.parts.lamps then 2 else 3, self.bus.LAMPS[n], 5
 		end
-	elseif kind == "mess" and n and (not m or m.item == "mop") then
+	elseif kind == "mess" and n and (not m or not m.item or m.item == "mop") then
 		for _, x in self.mess do
 			if x.id == n then
-				return 1.5, x.at, 5
+				return if m and m.item == "mop" then 1 else 2.2, x.at, 5
 			end
 		end
 	elseif kind == "lever" and self.pullTo then
@@ -2644,7 +2674,9 @@ local function holdOf(self: Trip, m: Member?, job: string): (number, V?, number)
 		return self.tune.WORK / (if self.parts.winch then self.tune.WINCH else 1), self.bus.HANDLES[n], 5
 	elseif kind == "up" and n then
 		local o = self.members[n]
-		if o and o.curled and o ~= m then
+		if o and o.curled and o == m and Trip.alone(self) and self.alones < self.tune.ALONE_UP then
+			return self.tune.GET_UP * 1.5, o.at, 5
+		elseif o and o.curled and o ~= m then
 			return self.tune.GET_UP, o.at, 5
 		end
 	elseif kind == "drink" and counts(self) and (not m or m.item == "cocoa") then
@@ -2678,7 +2710,11 @@ local function finished(self: Trip, job: string, by: number)
 			stormJob(self)
 		end
 	elseif kind == "up" then
-		credit(self, by, "friend", 1, "up")
+		if by == n then
+			self.alones += 1
+		else
+			credit(self, by, "friend", 1, "up")
+		end
 		getUp(self, self.members[n], by, nil)
 	elseif kind == "drink" then
 		local m = self.members[by]
@@ -2830,6 +2866,52 @@ local function give(self: Trip, m: Member)
 end
 
 -- ---------------------------------------------------------------- short things
+-- how full the tools and the cocoa machine are
+local function charges(self: Trip)
+	local ext = {}
+	for id, k in self.charge do
+		ext[tostring(id)] = math.floor(k * 100 + 0.5)
+	end
+	tell(self, "charge", { cups = math.floor(self.cups), most = Trip.cupsMost(self), ext = ext })
+end
+function Trip.cupsMost(self: Trip): number
+	return if self.parts.cocoa2 then self.tune.CUPS_BIG else self.tune.CUPS
+end
+-- foam comes out as long as the button is down and something is left; on its hook it fills up again
+local function tools(self: Trip, dt: number)
+	local held = {}
+	for u, m in self.members do
+		if m.item == "extinguisher" and m.itemId then
+			local id = m.itemId :: number
+			held[id] = true
+			local fire = self.holds["fire"]
+			if m.spraying or fire and fire.by[u] then
+				self.charge[id] = math.max(0, (self.charge[id] or 1) - dt / self.tune.FOAM_LASTS)
+				if self.charge[id] <= 0 and m.spraying then
+					m.spraying = false
+					tell(self, "spray", { user = u, on = false })
+				end
+			end
+		elseif m.spraying then
+			m.spraying = false
+			tell(self, "spray", { user = u, on = false })
+		end
+	end
+	for id, k in self.charge do
+		if not held[id] and k < 1 then
+			self.charge[id] = math.min(1, k + dt / self.tune.FOAM_BACK)
+		end
+	end
+	self.cups = math.min(Trip.cupsMost(self), self.cups + dt / self.tune.CUP_BACK)
+	local sum = math.floor(self.cups)
+	for _, k in self.charge do
+		sum += math.floor(k * 20) * 0.01
+	end
+	if sum ~= self.chargeTold and self.t > self.chargeAt then
+		self.chargeTold, self.chargeAt = sum, self.t + 0.25
+		charges(self)
+	end
+end
 local function use(self: Trip, m: Member, job: string)
 	local kind, rest = split(job)
 	local n = tonumber(rest)
@@ -2855,7 +2937,7 @@ local function use(self: Trip, m: Member, job: string)
 		end
 		for spot = 1, 3 do
 			local c = self.spots[spot]
-			if c and c.w.rider.id == n and near(self, m, bus.CARD_SPOTS[spot], 8) then
+			if c and c.w.rider.id == n and near(self, m, bus.CARD_SPOTS[spot], self.tune.CARD_REACH) then
 				m.did = self.t
 				credit(self, m.user, if self.plan.legs[self.leg].stop.kind == "rescue" then "rescuer" else nil, 2, kind)
 				if kind == "wave" then
@@ -3013,6 +3095,16 @@ local function use(self: Trip, m: Member, job: string)
 				return
 			end
 		end
+	elseif kind == "spray" then
+		local on = n == 1 and m.item == "extinguisher" and (self.charge[m.itemId or 0] or 1) > 0.05
+		if n == 1 and not on then
+			return no()
+		end
+		if on ~= (m.spraying == true) then
+			m.spraying = on
+			m.did = self.t
+			tell(self, "spray", { user = m.user, on = on })
+		end
 	elseif kind == "mug" and n and self.mugs[n] then
 		if not near(self, m, bus.MUGS[n], 5) or self.t < (self.noCocoa or 0) or self.gone["mug" .. n] then
 			return no()
@@ -3026,7 +3118,12 @@ local function use(self: Trip, m: Member, job: string)
 			tell(self, "mug", { n = n, full = 0 })
 			carry(self, m, "cocoa")
 		elseif not self.filling[n] then
+			if self.cups < 1 then
+				return no()
+			end
+			self.cups -= 1
 			self.filling[n] = true
+			charges(self)
 		end
 	elseif kind == "window" and n and self.windows[n] then
 		if not near(self, m, bus.WINDOWS[n].at.Position, 5) then
@@ -3171,7 +3268,8 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 		return
 	end
 	m.last = self.t
-	if (m.curled or ((self :: any).boxAt and (self :: any).boxAt[user])) and topic ~= "point" then
+	local myself = m.curled and topic == "hold" and a == "up:" .. user
+	if (m.curled or ((self :: any).boxAt and (self :: any).boxAt[user])) and topic ~= "point" and not myself then
 		return -- a ball can only roll and point
 	end
 	if topic == "wheel" then
@@ -3299,6 +3397,7 @@ function Trip.step(self: Trip, dt: number): { Event }
 				end
 			end
 		end
+		tools(self, dt)
 		if self.phase == "road" or self.phase == "stop" or self.phase == "trouble" then
 			-- the storm comes on by itself, for as many as really play
 			local people = Trip.active(self)

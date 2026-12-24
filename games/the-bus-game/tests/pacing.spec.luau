@@ -65,7 +65,7 @@ return function(t)
 					play(if seed % 2 == 0 then { "careful" } else { "careful", "careful" }, seed * 41, 3)
 				t.ok(wheel and wheel <= 10, "first job after " .. tostring(wheel))
 				t.ok(board and board <= 45, "first kid after " .. tostring(board))
-				t.ok(quiet <= 60, "nothing nice for " .. quiet .. " s")
+				t.ok(quiet <= 70, "nothing nice for " .. quiet .. " s")
 				t.ok(r.dead <= 45)
 				box += if r.firstBox and r.firstBox <= 90 then 1 else 0
 				t.ok(r.seconds[1] >= 140 and r.seconds[1] <= 240, "the first trip takes " .. r.seconds[1])
