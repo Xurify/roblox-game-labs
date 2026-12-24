@@ -1,9 +1,9 @@
 # Copy for The Bus Game
 
-Every word a player reads or hears in The Bus Game. Matches `design.md`, `story.md`, and `dangers.md` (endless flooded town, five-trip stages, mechanic workshop, and dangers).
+Every word a player reads or hears in The Bus Game. Matches `design.md`, `story.md`, `dangers.md`, and `wear.md` (endless flooded town, five-trip stages, mechanic workshop, dangers, courage, petrol, and breakdowns).
 
 Word rules used throughout:
-- Spoken voice: everybody real (kids, fish kids, families, Marge, Lou, Ira, Tessa, Rory, Albert Doyle, Mrs. Park) speaks with contractions and the way people talk out loud. ONLY aliens, Kevin, the Tapper, the Substitute, and the Hitchhiker's sign never contract.
+- Spoken voice: everybody real (kids, fish kids, families, Marge, Lou, June, Ira, Tessa, Rory, Albert Doyle, Mrs. Park, the kid in the costume) speaks with contractions and the way people talk out loud. ONLY aliens, Kevin, the Tapper, the Substitute, and the Hitchhiker's sign never contract.
 - Speech bubbles (kids, fish kids, aliens, families, talking dangers): at most 8 words.
 - Radio lines (dispatcher) and mechanic lines: aim for 6 to 10 words (at most 14 words), one fact per line, at most 2 lines in a row.
 - Log book rules: at most 10 words, scribbled by a driver with a paw.
@@ -135,8 +135,27 @@ Word rules used throughout:
 | act_back_lock | prompt | submarine back lock | Open lock |
 | act_part_carry | prompt | bought part in workshop | Carry |
 | act_part_bolt | prompt | chalk outline on bus | Bolt on |
-| act_crane | prompt | solo lift crane in workshop | Use crane |
+| act_crane | prompt | lift crane in workshop | Use crane |
 | act_sit_depart | prompt | bus seat in workshop | Sit to leave |
+| act_drink | prompt | drinking cocoa yourself for courage | Drink cocoa |
+| act_getup | prompt | pulling a curled-up teammate open | Pull up |
+| act_giveback | prompt | holding out paw to costume kid | Hold out paw |
+| act_nozzle | prompt | petrol pump filler | Fill tank |
+| act_nozzle_out | prompt | full petrol nozzle | Pull nozzle |
+| act_knock | prompt | station toilet door | Knock |
+| act_can | prompt | petrol can by filler | Pour gas |
+| act_sing | prompt | start bus song for courage | Sing |
+| act_unjam | prompt | jammed bus door | Free door |
+| act_bulb | prompt | dead headlamp | Swap bulb |
+
+### Petrol station signs
+
+| id | who | when | line |
+|---|---|---|---|
+| sign_station | sign | real petrol station | Hillside Gas |
+| sign_wrong_01 | sign | wrong station price board 1 | GAS: 0.00 / PER BLINK |
+| sign_wrong_02 | sign | wrong station price board 2 | DIESEL: TUESDAY |
+| sign_wrong_03 | sign | wrong station price board 3 | UNLEADED: THREE BUTTONS |
 
 ### End of trip and end of run
 
@@ -147,9 +166,9 @@ Word rules used throughout:
 | ui_trip_lead | label | lead carried to next trip | Lead kept |
 | ui_trip_coins | label | coins earned on trip | Coins |
 | ui_trip_missed | label | section above alien family photos | Missed |
-| ui_run_over | screen | storm or dark bus ended run | Run over |
+| ui_run_over | screen | storm or courage ended run | Run over |
 | ui_run_storm | label | ended by storm minute | Caught by the storm |
-| ui_run_lamps | label | ended by ten lamps out | All lamps went out |
+| ui_run_courage | label | ended by 0 courage, no kid to help | Out of courage |
 | ui_run_reached | label | main score on run board | Trip {n} |
 | ui_run_kids | label | under Trip {n} on run board | {n} kids home |
 | ui_run_best | label | record | Best: Trip {n} |
@@ -168,6 +187,7 @@ Word rules used throughout:
 | shop_thermos | item | small shelf, one trip | Thermos |
 | shop_bread | item | small shelf, one trip | Bread for geese |
 | shop_bell | item | small shelf, one trip | Desk bell |
+| shop_can | item | small shelf, one trip | Gas can |
 | shop_seats | item | big part, permanent | Extra seats |
 | shop_door | item | big part, permanent | Wide door |
 | shop_cocoa2 | item | big part, permanent | Two-tap cocoa |
@@ -200,7 +220,7 @@ Word rules used throughout:
 | pause_settings | button | open settings | Settings |
 | pause_leave | button | leave current run | Leave bus |
 | leave_title | dialog | confirm leaving run | Leave this run? |
-| leave_body | dialog | confirm leaving run | Your coins and progress stay safe. Friends can keep driving without you. |
+| leave_body | dialog | confirm leaving run | Your coins and progress stay safe. The bus keeps going without you. |
 | leave_confirm | button | confirm leaving | Leave bus |
 | leave_cancel | button | cancel leaving | Stay |
 | conn_title | screen | network drop | Connection lost |
@@ -222,6 +242,7 @@ Word rules used throughout:
 |---|---|---|---|
 | chr_disp | dispatcher | old hound at the bus office radio | Marge Novak |
 | chr_mech | mechanic | old tortoise running the workshop | Lou Carter |
+| chr_station | station worker | old beaver running Hillside Petrol | June Patel |
 | chr_teacher | teacher | owl who teaches at Oak School (Story 3) | Mrs. Helen Park |
 | chr_mole | caretaker | old mole at Lantern House door | Albert Doyle |
 | chr_alien_story | alien | worst-disguise alien, crooked tape badge (Story 1) | Kevin |
@@ -247,6 +268,7 @@ Word rules used throughout:
 | plc_12 | stop | square beside the stone clock | Bell Tower |
 | plc_13 | stop | low stone arch at town edge | North Gate |
 | plc_14 | stop | wooden dock where road meets water | West Pier |
+| plc_15 | stop | roadside pumps, jetty, or air bubble | Hillside Gas |
 
 ### 12 families
 
@@ -527,6 +549,71 @@ Word rules used throughout:
 | fam_fsh_05 | fish parent | flooded front door, Trips 11-15 | Shut the door, eels keep drifting in. |
 | fam_fsh_06 | fish parent | flooded front door, Trips 11-15 | In you swim, I've got warm clams. |
 
+### Happy kid pulling you back up (6)
+
+| id | who | when | line |
+|---|---|---|---|
+| k_up_01 | kid | pulls your hood open | Hey, come out, it's just rain. |
+| k_up_02 | kid | pulls your hood open | Get up, you're blocking the aisle! |
+| k_up_03 | kid | pulls your hood open | Your hood's stuck. Here, I've got it. |
+| k_up_04 | kid | pulls your hood open | Don't curl up, we're almost home. |
+| k_up_05 | kid | pulls your hood open | Come on, I'll share my crackers. |
+| k_up_06 | kid | pulls your hood open | You're too big to be a ball. |
+
+### Kid needing the toilet (4)
+
+| id | who | when | line |
+|---|---|---|---|
+| k_loo_01 | kid | hopping near petrol station | Pull in, pull in, I can't hold it! |
+| k_loo_02 | kid | hopping near petrol station | Please turn right, I'm hopping here. |
+| k_loo_03 | kid | hopping near petrol station | Wait, I drank two whole juices. |
+| k_loo_04 | kid | hopping near petrol station | Is there a bathroom by the gas pumps? |
+
+### The kid in the costume (8)
+
+| id | who | when | line |
+|---|---|---|---|
+| k_cos_01 | costume kid | boarding the bus | Boo! Don't mind my pumpkin bag. |
+| k_cos_02 | costume kid | boarding the bus | It's Halloween today. I checked. |
+| k_cos_03 | costume kid | caught, hands item back | Aww, fine. It looked nice in there. |
+| k_cos_04 | costume kid | caught, hands item back | Okay, okay, you've got sharp eyes. |
+| k_cos_05 | costume kid | waving goodbye with stolen item | Bye! My bag's super heavy now. |
+| k_cos_06 | costume kid | waving goodbye with stolen item | Bye! Best trick or treat ever. |
+| k_cos_07 | costume kid | asked, only sweets inside (hurt) | Hey, it's just my candy in there. |
+| k_cos_08 | costume kid | asked, only sweets inside (hurt) | I didn't take anything, look yourself. |
+
+### Kid who has had enough (12)
+
+| id | who | when | line |
+|---|---|---|---|
+| k_wlk_d1 | kid | packed bag, standing at door | Fine, I'll just walk home myself. |
+| k_wlk_d2 | kid | packed bag, standing at door | I even put my own cap on. |
+| k_wlk_d3 | kid | packed bag, standing at door | I packed my bag. Open the door. |
+| k_wlk_d4 | kid | packed bag, standing at door | I know the way from Mill Bend. |
+| k_wlk_d5 | kid | packed bag, standing at door | My feet work faster than this bus. |
+| k_wlk_d6 | kid | packed bag, standing at door | I waited twice. I'm getting off. |
+| k_wlk_r1 | kid | trudging along the kerb | Don't honk at me, I'm walking. |
+| k_wlk_r2 | kid | trudging along the kerb | My boots are fine, leave me alone. |
+| k_wlk_r3 | kid | trudging along the kerb | I'm almost halfway to Cedar Lane. |
+| k_wlk_b1 | kid | fetched back onto the bus | Okay, fine, my bag got heavy. |
+| k_wlk_b2 | kid | fetched back onto the bus | I'm only coming back for cocoa. |
+| k_wlk_b3 | kid | fetched back onto the bus | My boots got wet. I'm still mad. |
+
+### Bus breakdowns: kids' lines (10)
+
+| id | who | when | line |
+|---|---|---|---|
+| brk_tyr_k1 | kid | flat tyre | Hey, my side's way lower than yours. |
+| brk_tyr_k2 | kid | flat tyre | Why's the bus going thump, thump, thump? |
+| brk_lek_k1 | kid | boat leaks | Uh oh, my shoes are floating. |
+| brk_lek_k2 | kid | boat leaks | There's a tiny fountain by row two. |
+| brk_bol_k1 | kid | engine boils | Is the bus making tea up front? |
+| brk_bol_k2 | kid | engine boils | Can't see a thing through that cloud. |
+| brk_dor_k1 | kid | door jams | Hey, the door's stuck, my hat's flying! |
+| brk_dor_k2 | kid | door jams | Rain's coming straight onto row one. |
+| brk_lmp_k1 | kid | headlamps out | Wait, who turned the road off? |
+| brk_lmp_k2 | kid | headlamps out | We're driving in the dark, slow down! |
+
 ---
 
 ## 4. Fish kids (15)
@@ -678,7 +765,7 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | rad_lat_08 | Marge Novak | later trip start | Ignore Lou about warm oil. Roll out. |
 | rad_lat_09 | Marge Novak | later trip start | Nice lead from last trip. Don't waste it. |
 | rad_lat_10 | Marge Novak | later trip start | My swivel chair broke. Still watching your route. |
-| rad_lat_11 | Marge Novak | later trip start | Watch those ceiling lamps. Darker bus brings company. |
+| rad_lat_11 | Marge Novak | later trip start | Keep those ceiling lamps lit. Dark rows drain your coat. |
 | rad_lat_12 | Marge Novak | later trip start | Never saw rain last this long. Lights on. |
 
 ### Stage ends (4)
@@ -706,9 +793,9 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 |---|---|---|---|
 | rad_cgt_01 | Marge Novak | inside storm, 60s timer starts | Cloud got you. One minute to break out. |
 | rad_cgt_02 | Marge Novak | inside storm, 60s timer starts | You're inside the storm. Keep pushing forward. |
-| rad_cgt_03 | Marge Novak | inside storm, 60s timer starts | Lamps are flickering. Sixty seconds to clear it. |
+| rad_cgt_03 | Marge Novak | inside storm, 60s timer starts | Buttons are dimming. Sixty seconds to clear this storm. |
 | rad_cgt_04 | Marge Novak | inside storm, 60s timer starts | Wall swallowed the bus. Don't stop moving. |
-| rad_cgt_05 | Marge Novak | inside storm, repeat capture | Harder to break out this time. Nobody wait. |
+| rad_cgt_05 | Marge Novak | inside storm, repeat capture | Harder to break out this time. Don't let up. |
 
 ### Breaking out of the storm (4)
 
@@ -726,8 +813,8 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | rad_end_01 | Marge Novak | run ends in storm | Storm took the road. Engine off, crew. |
 | rad_end_02 | Marge Novak | run ends in storm | That's as far as she goes tonight. |
 | rad_end_03 | Marge Novak | run ends in storm | Run's over. Your coins and stories stay safe. |
-| rad_end_04 | Marge Novak | run ends, all lamps out | Every ceiling lamp's out. Pull over till morning. |
-| rad_end_05 | Marge Novak | run ends, all lamps out | Too dark in the aisle. Hang your coats up. |
+| rad_end_04 | Marge Novak | run ends, 0 courage | All coat buttons went dark. Rest till morning. |
+| rad_end_05 | Marge Novak | run ends, 0 courage | Out of courage on board. Warm up at Lou's. |
 | rad_end_06 | Marge Novak | run ends | Not bad at all. Pull the mats to dry. |
 
 ### Twists from story.md (7)
@@ -755,6 +842,21 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | rad_sub_01 | Marge Novak | bus dives under water | Going under. Watch your periscope down there. |
 | rad_air_01 | Marge Novak | Trip 16, houses in air | Houses are drifting past the wires. |
 
+### Petrol, costume kid, and breakdowns (sign only)
+
+| id | who | when | line |
+|---|---|---|---|
+| rad_fuel_low | Marge Novak | fuel needle below 25 | Fuel light's blinking. Next station's up soon. |
+| rad_fuel_ahead | Marge Novak | petrol station 8s ahead | Hillside Gas on your right. Your call. |
+| rad_costume_seen | Marge Novak | costume kid spotted at stop | Saw a tiny bed sheet waiting by the curb. |
+| rad_costume_late | Marge Novak | any other costume, after trip 3 | Kid in a costume waiting by the curb. |
+| rad_item_miss | Marge Novak | costume kid stole something | Hey, something's missing off your wall since pickup. |
+| brk_tyr_r1 | Marge Novak | flat tyre (sign only) | Hear that thumping on my radio. Bus is leaning. |
+| brk_lek_r1 | Marge Novak | boat leaks (sign only) | Water's coming through your floorboards. You're riding low. |
+| brk_bol_r1 | Marge Novak | engine boils (sign only) | Dashboard kettle's singing loud. Steam's on your glass. |
+| brk_dor_r1 | Marge Novak | door jams (sign only) | Hear that door squealing. Looks stuck half open. |
+| brk_lmp_r1 | Marge Novak | headlamps out (sign only) | Your headlamps just flickered out on my chart. |
+
 ---
 
 ## 7. Workshop and mechanic (Lou Carter)
@@ -779,7 +881,7 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | mch_hi_09 | Lou Carter | bus drives into workshop | Sit in the bus when you're done. Warm the motor first. |
 | mch_hi_10 | Lou Carter | bus drives into workshop | See that new sheet? Uncover it next stage. |
 
-### Buying each part (14 + 2 solo variants)
+### Buying each part (15)
 
 | id | who | when | line |
 |---|---|---|---|
@@ -787,17 +889,16 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | mch_buy_02 | Lou Carter | bought Thermos | Fresh coffee inside. Don't tell Marge I used her good roast. |
 | mch_buy_03 | Lou Carter | bought Bread for geese | Stale loaves I saved up. Geese love them, saves your bumper. |
 | mch_buy_04 | Lou Carter | bought Desk bell | Nice loud ring. Wakes sleepers faster than shouting. |
+| mch_buy_can | Lou Carter | bought Petrol can | Emergency gas. Saves you when the needle's dead. |
 | mch_buy_05 | Lou Carter | bought Extra seats | Bolt them down tight. Kids rattle loose if you skip screws. |
-| mch_buy_06 | Lou Carter | bought Wide door (2 to 4 players) | Grab a friend and lift together. Easier to scoop kids. |
-| mch_buy_06_solo | Lou Carter | bought Wide door (solo) | Heavy frame. Hook it to my crane to lift. |
+| mch_buy_06 | Lou Carter | bought Wide door | Heavy frame. Crane's right there if you need a lift. |
 | mch_buy_07 | Lou Carter | bought Two-tap cocoa | Double spouts, solid brass. Try not to burn this one. |
 | mch_buy_08 | Lou Carter | bought Winch | Heavy steel cable. Pulls you out of mud and ditches both. |
-| mch_buy_09 | Lou Carter | bought Brighter lamps | Warm bulbs, thick glass. Keeps the aisle lit longer. |
+| mch_buy_09 | Lou Carter | bought Brighter lamps | Warm bulbs, thick glass. Keeps your coat buttons bright. |
 | mch_buy_10 | Lou Carter | bought Paint | Wet coat, mind your sleeves. Don't rub it on trees. |
 | mch_buy_11 | Lou Carter | bought Curtains | Heavy cloth, slides shut fast. Keeps out rain and knockers. |
 | mch_buy_12 | Lou Carter | bought Horns | Real brass horn. Two blasts wake the whole hill. |
-| mch_buy_13 | Lou Carter | bought Stairs (2 to 4 players) | Solid oak steps. Hold the bottom while someone bolts the top. |
-| mch_buy_13_solo | Lou Carter | bought Stairs (solo) | Solid oak steps. Let the crane hold them while you bolt. |
+| mch_buy_13 | Lou Carter | bought Stairs | Solid oak steps. Crane's ready if your paws are full. |
 | mch_buy_14 | Lou Carter | bought Second floor | Biggest job here. Bolt every corner, now you've got a proper bus. |
 
 ### Buying nothing (5)
@@ -827,6 +928,16 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | mch_flt_02 | Lou Carter | workshop floating, Trips 6+ | Mind the swell when you're bolting. Dropped two wrenches already. |
 | mch_flt_03 | Lou Carter | workshop floating, Trips 6+ | Water doesn't bother a tortoise. Rust on my saws does. |
 | mch_flt_04 | Lou Carter | workshop floating, Trips 6+ | Tie off at the cleats. Boats still need warm engines. |
+
+### Returning with a mended breakdown (5)
+
+| id | who | when | line |
+|---|---|---|---|
+| brk_tyr_m1 | Lou Carter | returned after flat tyre fix | Nice wheel swap. Good thing it didn't roll far. |
+| brk_lek_m1 | Lou Carter | returned after plugging leaks | Good cork work. Floor's drier than last trip. |
+| brk_bol_m1 | Lou Carter | returned after cooling engine | Boiled her over, eh? At least you cooled her. |
+| brk_dor_m1 | Lou Carter | returned after freeing door | Door's straight again. I'll oil the track tonight. |
+| brk_lmp_m1 | Lou Carter | returned after bulb swap | Clean bulb swap. Try keeping both lit this time. |
 
 ---
 
@@ -872,6 +983,17 @@ Marge Novak (old hound at the bus office) has done dispatch too long. Her small 
 | fam_aln_06 | parent | oblivious, holding towel | Take that sticky coat off in the hall. |
 
 *(Families at upstairs windows and fish families in flooded kitchens are in Part 3.)*
+
+### Hillside Petrol attendant (June Patel) (6)
+
+| id | who | when | line |
+|---|---|---|---|
+| stn_01 | June Patel | bus pulls in, dry or jetty | Pull up by pump two. Get dry. |
+| stn_02 | June Patel | nozzle clicked in | Fills by itself. Don't forget it. |
+| stn_03 | June Patel | storm outside, under bright roof | Roof's dry here. Warm your paws up. |
+| stn_04 | June Patel | nozzle overflows | Whoa, watch your boots! Rainbow puddle. |
+| stn_05 | June Patel | underwater air bubble, diving helmet | Same pump, just wetter. Helmet's foggy. |
+| stn_06 | June Patel | underwater air bubble, waving bus off | Bell's working fine. Mind the kelp. |
 
 ---
 
@@ -1057,7 +1179,30 @@ Every danger from `dangers.md` with an improved name where helpful, 2 radio hint
 | dng_lgt_e2 | kid | passed safely | That other tower just swam away. |
 | dng_lgt_log | log book | scribbled driver rule | Two lights in fog: steer for the blinking one. |
 
-### 9.12 Proposed new dangers (3)
+### 9.12 The Wrong Station (from Trip 10)
+
+*Original name: The station that is not one. Price signs are in Part 1 (`sign_wrong_01` to `sign_wrong_03`).*
+
+| id | who | when | line |
+|---|---|---|---|
+| dng_stn_r1 | Marge Novak | radio hint (accurate, sign only) | Bright station on the bend. Lamps blinked backwards. |
+| dng_stn_r2 | Marge Novak | radio hint (harmlessly wrong) | Extra gas sign out there? June built a second one. |
+| dng_stn_k1 | kid | approaching wrong station | Wait, why's that hose moving by itself? |
+| dng_stn_k2 | kid | approaching wrong station | Look at the price, that's not numbers. |
+| dng_stn_k3 | kid | approaching wrong station | Nobody's in the booth, why's it open? |
+| dng_stn_e1 | kid | passed wrong station safely | All its lights went out when we passed. |
+| dng_stn_e2 | kid | passed wrong station safely | I saw the sign turn around to watch. |
+| dng_stn_log | log book | scribbled driver rule | Nonsense price sign, moving hose: stay left, never pull in. |
+
+### 9.13 The Kid in the Costume (from Trip 3, log book)
+
+*Real kid, not a danger. Kid lines are in Part 3 (`k_cos_01` to `k_cos_08`); radio lines are in Part 6 (`rad_costume_seen`, `rad_item_miss`).*
+
+| id | who | when | line |
+|---|---|---|---|
+| dng_cos_log | log book | scribbled driver rule | Kid in a costume: check what's missing, hold out paw. |
+
+### 9.14 Proposed new dangers (3)
 
 1. **The Wrong Coat** (Stage 2+, boat or sky)
    - **Sign:** An empty yellow raincoat wearing a crew cap hangs itself on the front rail beside the door, dripping water and swaying against the tilt of the bus.
