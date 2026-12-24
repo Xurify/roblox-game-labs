@@ -15,34 +15,44 @@
 
 1 to 4 players. Playing alone is the same game with the same rules.
 
-> **Not finished.** The new game is being built right now, in seven parts. The pictures show parts that are done but not joined yet. What you can open in this folder today is an older version in a plain stand-in bus.
+> **Status, 24 December 2026.** The dry town, trips 1 to 5, can be played from start to finish. It is not polished yet, and nobody has judged the sounds by ear. The boat is only begun, and the submarine and the sky are plans.
 
 ## How it plays
 
-1. **Pick up the kids** at school and look at their bus cards.
-2. **Drive.** Kids get cold, thirsty, scared, or start a fight. Somebody has to look after them.
-3. **Catch the aliens.** One has a fake card, one jumps on in the storm. They turn into other kids, or into the fire extinguisher. Whoever sits at the wheel sees a green eye in the mirror, but only for a moment.
-4. **Get out** when a tree lies on the road, and saw it up together.
-5. **Race the storm** and pull the last kids in from the roadside.
-6. **Build your bus.** After every trip you drive into Lou's workshop, buy a part and bolt it on.
+1. **Pick up the kids.** They wait with their bus cards until you let them on. If a card is fake, stop them.
+2. **Drive.** Kids get cold, thirsty, scared, or start a fight. Somebody has to look after them: cocoa from the kettle, a blanket from the pile, a seat beside them.
+3. **Catch the aliens.** They copy a kid that is already on board, or turn into the fire extinguisher. Whoever sits at the wheel sees a green eye in the mirror, but only for a moment. Grab it and put it in the Lost and Found box.
+4. **Get out** when a tree lies on the road, a tyre is flat or the tank is empty.
+5. **Race the storm.** In a wave you brake and wave the last kids in from the roadside. A kid that freezes needs the heater. If you are too late, the block of ice goes out of the door before Marge sees it.
+6. **Bring them home.** A kid asleep at its stop is carried to its parents.
+7. **Read the shift report** at Lou's, take a break, and buy a part for the bus.
 
-It never ends. Every five trips the town floods a bit more, and the bus turns into a boat, then a submarine.
+Fear takes your courage. When it is gone you curl up on the floor, and a friend has to pull you up. Alone you can get up by yourself, once a trip.
 
-## What is planned
+It never ends. Every trip is a little harder than the one before.
+
+## What is in it
+
+| | |
+|---|---|
+| Kids | hares, snow foxes, hedgehogs and ducklings, each with parents of the same kind |
+| Grown-ups | Marge on the radio, Lou in the workshop, Arthur Cole the boss, and Nikita, an alien with terrible disguises who only wants to be a bus driver |
+| Dangers | the hitchhiker, somebody tapping at the window, a kitchen fire, a kid in a costume who steals from the bus |
+| Parts to buy | 13, from a bell for 20 coins to a wide door for 360 |
+
+## What comes next
 
 | Trips | |
 |---|---|
-| 1 to 5 | the dry town, being built now |
-| after that | petrol stations, repairs, and a kid in a costume who steals things from the bus |
 | 6 to 10 | the bus is a boat |
 | 11 to 15 | the bus is a submarine, and the kids are half fish |
 | 16 and on | houses in the air, and the aliens' own school bus |
 
 ## Open it
 
-1. Run `bash scripts/check.sh`. It makes `build/the-bus-game.rbxl`.
-2. Double-click that file. Roblox Studio opens it.
-3. Press Play (F5).
+1. Double-click `latest/the-bus-game.rbxl` at the top of this repository. Roblox Studio opens it. To build it yourself, run `bash scripts/check.sh`; it makes `build/the-bus-game.rbxl`.
+2. Press Play (F5). The first picture is a wet windscreen while things are being built, then the title comes.
+3. F2, or the small T, opens a list for testing: other trips, dangers, coins, and every sound.
 
 To try it with two players: Test tab, Clients and Servers.
 
@@ -53,16 +63,18 @@ To try it with two players: Test tab, Clients and Servers.
 - [Story and stages](docs/story.md)
 - [Every word in the game](docs/copy.md)
 - [Why things are the way they are](docs/decisions.md), with sources
+- [What the first playtest said](docs/playtest-1.md), and [the sounds](docs/sounds.md)
 - [How the seven parts fit together](docs/contract.md), for whoever builds it
 
 `docs/messages.md`, `stops.md` and `stop-interface.md` belong to the older version.
 
 ## Develop
 
-- `python scripts/fair.py 600` plays 600 nights for each kind of simulated player and prints the fairness table.
-- `python lab/playtest.py the-bus-game --routes lab/routes-extra/the-bus-game-night --seconds 400 --out lab/out/night` (from the root of the repository) plays a night with real keys in a hidden Studio and takes pictures.
-- `bash lab/routes-extra/the-bus-game-moments/run.sh <name> "leave arrive" 100` films changes of place and fails when the camera jumps. `lab/routes-extra/the-bus-game-ui` paints interface pieces without Studio. `python lab/sound_play.py the-bus-game-sound 210 <name>` draws what can be heard.
-- `bash scripts/demo.sh Plain` shows one part alone in a hidden Studio and takes its pictures (`docs/contract.md`, "Showing one part alone").
+- `python scripts/fair.py 600` plays 600 trips for each kind of simulated player and prints the fairness table.
+- `bash scripts/play.sh <name> 420 "first = true"` plays a whole trip with real keys in a hidden Studio and takes pictures. `"trips = 1, trip = 4"` plays trip 4.
+- `bash scripts/friends.sh 2 310 <new folder>` does it with two players and compares what both of them saw.
+- `bash scripts/world.sh` walks against every wall and says where you can get through.
+- `bash scripts/demo.sh Folk` shows one part alone and takes its pictures. `SHOW=kinds` shows only the kids.
 - Tools come from rokit (`~/.rokit/bin`): rojo, lune, selene, stylua, luau-lsp.
 - Optional live sync: `rojo serve`, plus the Rojo Studio plugin (`rojo plugin install`).
 - `src/shared` maps to ReplicatedStorage.Shared, `src/server` to ServerScriptService.Server, `src/client` to StarterPlayerScripts.Client.
