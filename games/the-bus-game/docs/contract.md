@@ -300,7 +300,7 @@ Never costs courage, never the same one twice within 10 s, the kids giggle (figu
 | `inbox` | `user, by, seconds = 2` | the lid flies open, the friend sits in the Lost and Found box and cannot walk; mine `paws.box(true)`; sound `prank_box` |
 | `outbox` | `user` | out again with a hat until the workshop: `crew:hat(true)`, mine `paws.hat(true)`, `Member.hat`; sound `prank_hat` |
 | `sat` | `users, seconds = 1.1` | hard brake from above 40: everybody standing in the aisle sits down: `crew:bump()`, `paws.bump()`; not the driver, not who holds a kid or stands in the door with open arms |
-Jobs (`use`): `foam:<user>` with an extinguisher within 7, `put:<user>` with empty paws, both of you at the box. Putting out a fire also hits friends within 5. Icons `exting`, `box`.
+Jobs (`use`): `foam:<user>` with an extinguisher within 7, `put:<user>` with empty paws, both of you at the box. Putting out a fire also hits friends within 5. Icons `exting`, `box`. Until the real paws have `foam`, `box` and `hat`, `Plain/Paws` draws them in front of the eyes; a function that exists in `Crew.paws` always wins.
 
 ### The kinder answers (`kind`, `Sim/Kind`)
 Nobody tells you, only a picture without a word appears. The Tapper and the Hitchhiker remember it until the run ends (`state.friends`), the log book for ever (`you.kinds = { tapper = true }`: the second half of the page).
