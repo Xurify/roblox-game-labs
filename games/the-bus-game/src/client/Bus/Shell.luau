@@ -1448,24 +1448,6 @@ local function floors(s: Skin.Skin, inner: Skin.Skin, model: Model)
 			tint(b, Color3.fromRGB(150, 92, 60))
 			local part = Carve.set(b, model, CFrame.identity, { name = "Floor" })
 			Carve.dress(part, Paints.boards())
-			-- the runner in the aisle
-			local r = Mesh.new()
-			local n = 14
-			local ids: { { number } } = {}
-			for k = 0, n do
-				local z = -13.4 + 34.4 * k / n
-				ids[k + 1] = {}
-				for j, x in { -2.2, 2.2 } do
-					local id = r:vert(v3(x, 0.05, z), WHITE)
-					r.u[id] = v2(if j == 1 then 0 else 1, z / 4.4)
-					ids[k + 1][j] = id
-				end
-			end
-			for k = 1, n do
-				Carve.face(r, ids[k][1], ids[k][2], ids[k + 1][2], ids[k + 1][1], Vector3.yAxis)
-			end
-			local runner = Carve.set(r, model, CFrame.identity, { name = "Runner", material = Mat.Fabric })
-			Carve.dress(runner, Paints.runner())
 		else
 			for k = 1, 72 do
 				Carve.tri(b, mid, ring[k], ring[k % 72 + 1], -Vector3.yAxis)
