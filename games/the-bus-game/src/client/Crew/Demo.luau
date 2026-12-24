@@ -8,6 +8,7 @@ local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local client = script.Parent.Parent
 local Crew = require(script.Parent)
 local Mirror = require(client.Bus.Mirror)
+local Mesh = require(client.Kit.Mesh)
 
 local WHAT = "things"
 
@@ -38,6 +39,18 @@ function Demo.play(kit: any)
 	local bus = kit.bus
 	local inside, mirror = bus.inside, bus.mirror
 	print("SAY parts", inside and "inside", mirror and "mirror")
+	-- every mesh made from here on says how many triangles it has
+	local maker: any = getmetatable(Mesh.new() :: any)
+	local index = maker.__index
+	local build = index.build
+	index.build = function(b: any, o: any): any
+		local n = #b.f / 3
+		local part = build(b, o)
+		if part then
+			part:SetAttribute("Tris", n)
+		end
+		return part
+	end
 	local since = os.clock()
 	Crew.load()
 	print(string.format("SAY crew loaded in %.1f s", os.clock() - since))
@@ -106,6 +119,16 @@ function Demo.play(kit: any)
 	if has("crew") then
 		for i, n in NAMES do
 			add(n, i, cf(-5 + (i - 1) * 2.5 - 0, 0, 2) * CFrame.Angles(0, math.pi, 0))
+		end
+		for i, c in crew do
+			while not c.fig do
+				task.wait()
+			end
+			local sum = 0
+			for _, p in c.fig.pieces do
+				sum += if p.shown then p.part:GetAttribute("Tris") or 0 else 0
+			end
+			print(string.format("SAY %s has %d triangles", NAMES[i], sum))
 		end
 		task.wait(1)
 		shot("crew-front", v3(0, 4.4, 11), v3(0, 3, 2), 1)

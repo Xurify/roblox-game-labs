@@ -4,7 +4,7 @@ Your own place is empty, because you wear that coat. A tin of paint stands there
 
   local h = Hooks.new(kit, parent, at, now, done)    at = middle of the row, -Z looks at the wall; yields
       now() -> animal, stripe        who I am       done(animal, stripe)   somebody took a coat, or the brush
-  h:step(dt, camera)   h:destroy() ]]
+  h:step(dt, camera)   h:off()   h:destroy() ]]
 local client = script.Parent.Parent
 local Mesh = require(client.Kit.Mesh)
 local Art = require(client.Bus.Inside.Art)
@@ -268,6 +268,13 @@ function Hooks.step(self: any, dt: number, camera: Camera)
 	end
 	if moved then
 		self:lay()
+	end
+end
+
+-- the bus has left: they still roll away with the hall, but nobody can take one any more
+function Hooks.off(self: any)
+	for _, p in self.places :: { Place } do
+		p.use.on(false)
 	end
 end
 

@@ -37,8 +37,9 @@ local hanging = false
 local known: any = nil -- what the glue said last
 local function coats(kit: any, w: any, camera: Camera, dt: number)
 	local here = w.phase == "workshop"
-	if hooks and not here then
+	if hooks and not here and not hooks.left then
 		hooks.left = true
+		hooks:off()
 	end
 	-- the hall has gone, or it is another day and it stands here anew
 	if hooks and hooks.left and (here or not hooks.model:IsDescendantOf(workspace)) then

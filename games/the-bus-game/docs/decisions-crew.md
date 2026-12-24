@@ -10,6 +10,7 @@
 | Own sleeves are drawn at 0.6 of the distance | The same picture, but they hardly ever go through a door leaf | measured (pictures) | shadows on them are a little too small |
 | At the wheel the shoulders stay at the seat | First they hung on the camera: when the driver looked aside an arm crossed the whole picture | measured (pictures before; the picture after is in the report) | |
 | Whoever looks back to the kids sees no paws on the wheel | They came into the picture from behind | guess | |
+| Friends behind you move 25 times a second | Only the mirror sees them, and it has 24 pictures a second. Five animals cost 1.2 ms a frame in the lab at 14 pictures a second, the room 0.4 ms | measured before this change, not after | over the 0.5 ms of the contract when five are in view |
 | The back of the driver's chair fades nearer than 3.7 studs | Standing up and turning round, red cloth filled half of the picture | guess that this was the "red bench" | somebody may see it fade |
 | Five buttons on the left sleeve | Courage without a number, always in the picture, also with full paws | guess | small on a phone |
 | Below 40 the hem of the hood comes in from the edges; at 0 you look through its hole | Never more than the edges, so you can still play | measured (pictures) | |
@@ -18,7 +19,9 @@
 | The mirror is a stage of its own, all five rows equally far apart | In a true mirror rows 3 to 5 are one heap | measured: covers 8.8 % at 1896 x 832 and 10.4 % at 749 x 389 | it is not a true mirror; nobody noticed so far |
 | In the glass the eye is larger than a head and throws green light on its neighbours | The place must be clear in one second on a phone | measured by us only (pictures at 844 wide) | nobody who does not know the answer has looked yet |
 | A lamp is a glass flower with a small bulb in it | One bright colour everywhere became a yellow blot when you stood below it | measured (pictures) | |
-| Coats on hooks in the workshop, a knitted toy of each animal below them, your own place empty with a tin of paint | You choose by seeing, not by a menu. The tin changes the stripe of all coats at once | guess | the badge for the tin is the arrow "again" |
+| Coats on hooks in the workshop, a toy of each animal below them, your own place empty with a tin of paint | You choose by seeing, not by a menu. The tin changes the stripe of all coats at once | works in the real hall (measured: walked there, took the badger's coat, had badger paws); that people find it is a guess | it hangs in the last corner of the hall, far from the parts wall; it comes up to 40 s after the start in our slow lab |
+| Mug and mouth meet, both paws round the mug | The owner's model check: "when somebody drinks, mug and mouth meet" | measured (pictures of all five) | |
+| No white spot on a nose, no elbow patches, no loose feathers | They looked like stickers and holes | measured (pictures) | |
 | When the bus hits something, friends in the aisle sit down on the floor | Funny, costs nobody anything | guess | |
 
 ## Sounds this part would like
