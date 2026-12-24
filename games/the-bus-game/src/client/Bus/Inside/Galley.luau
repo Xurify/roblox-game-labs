@@ -513,7 +513,7 @@ function Galley.rack(model: Model): Rack
 					f:box(v3(0.2, 0.53, 1.62), 0.03, p * cf(s * 0.95, 0.005, 0), col[2])
 				end
 				for s = 0, 11 do
-					f:box(v3(0.05, 0.05, 0.2), 0.01, p * cf(-1.4 + s * 0.25, -0.1, -0.86), C.cream)
+					f:box(v3(0.05, 0.05, 0.13), 0.01, p * cf(-1.38 + s * 0.25, -0.1, -0.8), C.cream)
 				end
 			end
 			f:shade({ low = 0.8, high = 1.06, under = 0.3, grain = 0.12 })

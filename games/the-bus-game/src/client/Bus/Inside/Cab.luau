@@ -340,17 +340,23 @@ local function radio(model: Model): (BasePart, PointLight)
 	b:tube(Mesh.curve({ at * v3(0.7, 0.9, 0.2), at * v3(0.95, 1.8, 0.25), at * v3(0.8, 2.6, 0.2) }, 4), 0.03, 5, C.old)
 	b:extrude({ v2(0, 0), v2(0.5, -0.12), v2(0, -0.3) }, 0.03, 0.005, at * cf(0.8, 2.6, 0.2), C.coral)
 	b:shade({ low = 0.75, high = 1.06, under = 0.3, grain = 0.08 })
-	Art.set(b, model, "Radio", { smooth = 40, material = WOOD })
+	local small, foot = 0.66, at * v3(0, -1.36, 0)
+	Art.scale(Art.set(b, model, "Radio", { smooth = 40, material = WOOD }), foot, small)
 	local dial = Carve.part(
 		model,
-		v3(0.86, 0.26, 0.05),
-		at * cf(0, -0.5, -0.53),
+		v3(0.86, 0.26, 0.05) * small,
+		at * cf(v3(0, -0.5, -0.53):Lerp(v3(0, -1.36, 0), 1 - small)),
 		Color3.fromRGB(190, 134, 70),
 		Enum.Material.Neon
 	)
 	dial.Name = "RadioDial"
 	dial.CastShadow = false
-	local needle = Carve.part(model, v3(0.03, 0.22, 0.03), at * cf(0.12, -0.5, -0.56), C.coral)
+	local needle = Carve.part(
+		model,
+		v3(0.03, 0.15, 0.03),
+		at * cf(v3(0.12, -0.5, -0.57):Lerp(v3(0, -1.36, 0), 1 - small)),
+		C.coral
+	)
 	needle.Name = "RadioNeedle"
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 190, 110)
@@ -403,23 +409,23 @@ local function switch(model: Model): any
 	local at = cf(BusPlan.LIGHT_SWITCH.Position + v3(0, 0, 0.2)) * ang(0, pi, 0) -- looks to the back, on the post
 	local b = Mesh.new()
 	b:lathe(
-		{ v2(0.46, 0), v2(0.46, 0.08), v2(0.36, 0.16), v2(0.2, 0.18), v2(0, 0.18) },
+		{ v2(0.34, 0), v2(0.34, 0.06), v2(0.27, 0.12), v2(0.16, 0.13), v2(0, 0.13) },
 		18,
 		at * Art.FACE,
-		{ C.oak, C.oak, C.cream, C.cream, C.cream }
+		{ C.oak, C.oak, C.rose, C.rose, C.rose }
 	)
-	b:lathe({ v2(0.16, 0.16), v2(0.14, 0.24), v2(0.06, 0.26) }, 12, at * Art.FACE, C.brass)
+	b:lathe({ v2(0.12, 0.12), v2(0.1, 0.19), v2(0.05, 0.2) }, 12, at * Art.FACE, C.brass)
 	for y = -1, 1, 2 do
-		Art.screw(b, at * cf(0, y * 0.32, -0.12), 0.04)
+		Art.screw(b, at * cf(0, y * 0.23, -0.1), 0.03)
 	end
 	-- the cloth cable that runs up to the ceiling
 	b:tube({ at * v3(0, 0.4, 0), at * v3(0.02, 3, 0.02), at * v3(0, 6.9, 0.02) }, 0.045, 5, C.coral)
 	Art.set(b, model, "Switch", { smooth = 40 })
 	local n = Mesh.new()
-	n:lathe({ v2(0.05, 0), v2(0.07, 0.2), v2(0.1, 0.32), v2(0, 0.38) }, 9, Art.FACE, C.brass)
+	n:lathe({ v2(0.04, 0), v2(0.045, 0.14), v2(0.07, 0.22), v2(0, 0.27) }, 9, Art.FACE, C.brass)
 	return with(
 		Art.loose(n, model, "SwitchNib", { smooth = 60, material = METAL }),
-		at * cf(0, 0, -0.2) * ang(0.5, 0, 0)
+		at * cf(0, 0, -0.14) * ang(0.5, 0, 0)
 	)
 end
 
@@ -482,7 +488,7 @@ local function bits(model: Model): { any }
 	Art.set(body, model, "ToyToad", { smooth = 70 })
 	local head = Mesh.new()
 	head:blob(v3(0.56, 0.38, 0.46), 2, cf(0, 0.12, -0.06), skin)
-	head:tube(Mesh.curve({ v3(-0.2, 0.06, -0.24), v3(0, 0.0, -0.3), v3(0.2, 0.06, -0.24) }, 4), 0.02, 4, C.iron)
+	head:tube(Mesh.curve({ v3(-0.19, 0.06, -0.205), v3(0, 0.03, -0.275), v3(0.19, 0.06, -0.205) }, 4), 0.02, 4, C.iron)
 	for x = -1, 1, 2 do
 		head:blob(Vector3.one * 0.2, 1, cf(x * 0.16, 0.3, -0.08), skin)
 		head:blob(Vector3.one * 0.13, 1, cf(x * 0.17, 0.32, -0.14), C.cream)

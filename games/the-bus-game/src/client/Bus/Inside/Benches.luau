@@ -54,7 +54,38 @@ local function seat(kind: number, folding: boolean): Mesh.Builder
 		Art.patch(b, cf(0.75, TOP + 0.02, -0.5) * up * ang(0, 0, 0.1), 0.72, 0.8, C.rose, C.plum, 3)
 	end
 	if folding then
-		-- what you see when it is up: slats, and two short legs
+		-- what you see when it is up: slats, two short legs, and what somebody has drawn there with chalk
+		local chalk = C.cream
+		local function line(points: { Vector2 })
+			local path = {}
+			for i, q in points do
+				path[i] = v3(q.X, TOP - 0.83, -q.Y)
+			end
+			b:tube(path, 0.03, 4, chalk)
+		end
+		if kind == 1 then -- a house and a tree
+			line({ v2(-0.7, -0.6), v2(-0.7, 0.1), v2(-0.1, 0.6), v2(0.5, 0.1), v2(0.5, -0.6), v2(-0.7, -0.6) })
+			line({ v2(-0.2, -0.6), v2(-0.2, -0.15), v2(0.1, -0.15), v2(0.1, -0.6) })
+			line({ v2(1.2, -0.6), v2(1.2, 0), v2(0.9, 0.2), v2(1.2, 0.65), v2(1.5, 0.2), v2(1.2, 0) })
+		elseif kind == 2 then -- a boat on waves
+			line({ v2(-0.8, -0.1), v2(-0.5, -0.5), v2(0.5, -0.5), v2(0.8, -0.1), v2(-0.8, -0.1) })
+			line({ v2(0, -0.1), v2(0, 0.75), v2(0.55, 0.05) })
+			line({ v2(-1.5, -0.65), v2(-1.2, -0.5), v2(-0.9, -0.7), v2(-0.6, -0.6) })
+			line({ v2(0.7, -0.65), v2(1, -0.5), v2(1.3, -0.7), v2(1.6, -0.55) })
+		else -- a fish that smiles
+			line({
+				v2(-0.9, 0),
+				v2(-0.3, 0.42),
+				v2(0.4, 0.2),
+				v2(1.0, -0.35),
+				v2(1.0, 0.4),
+				v2(0.4, -0.15),
+				v2(-0.3, -0.42),
+				v2(-0.9, 0),
+			})
+			line({ v2(-0.8, -0.1), v2(-0.62, -0.16), v2(-0.52, -0.08) })
+			line({ v2(-0.5, 0.14), v2(-0.42, 0.1) })
+		end
 		for i = -2, 2 do
 			b:box(v3(0.7, 0.1, 2.2), 0.03, cf(i * 1.05, TOP - 0.76, 0), C.oak)
 		end
@@ -137,15 +168,6 @@ local function back(kind: number, folding: boolean): Mesh.Builder
 				v2(-1.14, 1.9),
 			}, 0.16, 0.05, cf(s * (WIDE / 2 + 0.02), 0, 0) * ang(0, -pi / 2, 0), C.oak)
 		end
-		b:tube(
-			Mesh.curve(
-				{ v3(s * 2.77, 3.4, 1.0), v3(s * 2.77, 2.98, 0.4), v3(s * 2.77, 2.78, -0.5), v3(s * 2.77, 2.4, -1.02) },
-				4
-			),
-			0.09,
-			7,
-			if folding then C.brass else C.honey
-		)
 	end
 	if not folding then
 		box(b, kind)

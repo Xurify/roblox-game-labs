@@ -122,7 +122,7 @@ function Art.runner(): Content?
 	return once("runner", function()
 		local w, h = 256, 256
 		local red, deep, cream, navy, gold =
-			c(188, 58, 48), c(150, 42, 44), c(240, 216, 168), c(40, 58, 96), c(232, 168, 66)
+			c(172, 56, 46), c(134, 40, 42), c(216, 188, 142), c(40, 58, 96), c(208, 146, 60)
 		return Paint.image(w, h, function(px: number, py: number)
 			local x = abs(px - w / 2) -- 0 in the middle
 			local y = py
@@ -271,6 +271,14 @@ function Art.set(b: Mesh.Builder, parent: Instance?, name: string, o: any?): Mes
 		Carve.dress(part, q.dress)
 	end
 	return part
+end
+
+-- smaller or larger about a point; the part must not be turned
+function Art.scale(part: BasePart?, about: Vector3, k: number)
+	if part then
+		part.Size *= k
+		part.Position = about + (part.Position - about) * k
+	end
 end
 
 -- A part that will move: gives back the part and what to multiply its frame with.
