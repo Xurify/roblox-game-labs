@@ -393,13 +393,16 @@ local function put(
 	end
 	local offset = CFrame.new((template:GetAttribute("Offset") :: Vector3) * k)
 	local base = scene.path:pose(s) * at
-	if opt.axis then
+	if opt.map then
+		base = opt.map
+	elseif opt.axis then
 		base = scene.path:axis(s) * at
 	elseif not opt.ground then
 		base = scene.path:stand(s) * at
 	end
 	local item: Item = {
 		axis = opt.axis == true,
+		fixed = opt.map ~= nil,
 		glow = opt.glow,
 		shown = 0,
 		at = at,
@@ -570,7 +573,7 @@ end
 -- everything stands where the path is now
 local function pose(scene: Scene, from: number)
 	for _, item in scene.items do
-		if item.slot > from then
+		if item.slot > from and not item.fixed then
 			local path = scene.path
 			local at = if item.axis
 				then path:axis(item.slot)
@@ -1143,6 +1146,14 @@ local function glows(self: Road, scene: Scene, d: number, dt: number)
 	local lit = math.max(Look.gloom, Look.late)
 	for _, item in scene.glows do
 		local g = item.glow :: Types.Glow
+		if g.by then
+			local k = g.by(item.s - d, self.time)
+			if k ~= item.shown then
+				item.shown = k
+				item.part.Transparency = 1 - k
+			end
+			continue
+		end
 		local on = lit >= g.from and (g.near == nil or item.shown > 0 or item.s - d < g.near)
 		local want = if on then 1 else 0
 		if item.shown ~= want then

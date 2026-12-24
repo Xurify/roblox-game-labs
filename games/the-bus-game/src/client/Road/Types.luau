@@ -5,7 +5,8 @@ local Look = require(script.Parent.Look)
 local Path = require(script.Parent.Path)
 
 -- from: comes on when so much of the light is gone (0 to 1). near: only when the bus is so close (studs), one after the other
-export type Glow = { from: number, near: number? }
+-- by: says itself how much of it is on
+export type Glow = { from: number, near: number?, by: ((ahead: number, time: number) -> number)? }
 
 export type Item = {
 	part: BasePart,
@@ -23,6 +24,7 @@ export type Item = {
 	lamp: Vector3?, -- a light hangs here
 	lampColor: Color3?,
 	axis: boolean,
+	fixed: boolean, -- does not go along when the road bends anew
 	glow: Glow?,
 	shown: number, -- 0 to 1, how much of a glow is on
 }
@@ -30,6 +32,7 @@ export type Options = {
 	ground: boolean?, -- lies along the road, also uphill, and stays even where the stop stands. Everything else stands upright
 	axis: boolean?, -- belongs to the valley and the far hills: placed beside the straight line the road winds about, at height 0
 	glow: Glow?,
+	map: CFrame?, -- lies there on the map, wherever the road goes: fields
 	along: number?, -- so many studs further along the road than its slot
 	wide: number?, -- radius, to keep it off the stop
 	move: ((ahead: number, time: number) -> CFrame)?,

@@ -51,13 +51,13 @@ local function crown(b: B, at: Vector3, r: Vector3, n: number, col: Color3, rng:
 			cf(p) * ang(rng:NextNumber(0, 3), a, 0),
 			tone(col, 0.72 + 0.32 * (y + 1) / 2 + rng:NextNumber(-0.07, 0.09))
 		)
-		for _ = 1, 4 do
+		for _ = 1, 7 do
 			local way = (v3(rng:NextNumber(-1, 1), rng:NextNumber(-0.5, 1), rng:NextNumber(-1, 1)) + (p - at).Unit).Unit
 			Green.sprig(
 				b,
-				p + way * size * 0.4,
+				p + way * size * 0.42,
 				way,
-				rng:NextNumber(0.8, 1.35),
+				rng:NextNumber(0.5, 0.95),
 				tone(col, 0.8 + 0.3 * (y + 1) / 2 + rng:NextNumber(-0.1, 0.12)),
 				rng
 			)
@@ -94,7 +94,7 @@ function Green.tree(seed: number, col: Color3, apples: boolean): B
 			b:blob(Vector3.one * 0.95, 1, cf(bend + cos(a) * f * 6.1, 10.6 + y * 4.4, sin(a) * f * 5), c(214, 52, 44))
 		end
 	end
-	b:shade({ low = 0.62, high = 1.08, grain = 0.05, tint = c(120, 70, 110) })
+	b:shade({ low = 0.78, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
 	return b
 end
 
@@ -104,7 +104,7 @@ function Green.poplar(seed: number, col: Color3): B
 	b:tube({ v3(0, -1, 0), v3(0.1, 4, 0), v3(0, 9, 0) }, 0.7, 7, BARK)
 	crown(b, v3(0, 13, 0), v3(3.1, 9, 3.1), 26, col, rng)
 	crown(b, v3(0.2, 23, 0), v3(1.9, 6, 1.9), 12, tone(col, 1.06), rng)
-	b:shade({ low = 0.6, high = 1.1, grain = 0.05, tint = c(120, 70, 110) })
+	b:shade({ low = 0.78, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
 	return b
 end
 

@@ -372,6 +372,61 @@ end
 local GLOWS = { 0.24, 0.32, 0.4, 0.48, 0.56, 0.64 }
 type Put = Types.Context
 
+-- The fields of the valley do not follow the road: they lie on the map like a sheet of squares, so that no gap opens between
+-- them however the road bends. Every square is laid once, by the first place of the road that comes near it.
+local CELL = Valley.TILE
+local RIVER = -374
+local laid: { [any]: { [number]: boolean } } = setmetatable({} :: any, { __mode = "k" }) :: any
+local function flat(p: Vector3): Vector3
+	return v3(p.X, 0, p.Z)
+end
+local function fields(t: Put)
+	local path = t.path
+	local seen = laid[path]
+	if not seen then
+		seen = {}
+		laid[path] = seen
+	end
+	local here = path:stand(t.s)
+	local bed = if math.abs(t.near) < 1e5 then flat((path:axis(t.s - t.near) * cf(-500, 0, 20)).Position) else nil
+	for x = 70, 850, 60 do
+		for _, along in { 0, 60 } do
+			local p = here * v3(-x, 0, -along)
+			local far = x > 520
+			local size = if far then CELL * 2 else CELL
+			local i, j = math.round(p.X / size), math.round(p.Z / size)
+			local key = (i + 500) * 1000 + j + 500 + (if far then 1e6 else 0)
+			if seen[key] then
+				continue
+			end
+			seen[key] = true
+			local mid = v3(i * size, 0, j * size)
+			local good = not (bed and (bed - mid).Magnitude < size / 2 + 190)
+			for s = t.s - 700, t.s + 700, 70 do
+				if not good then
+					break
+				end
+				-- not under the road, not in the river
+				local off = path:stand(s):PointToObjectSpace(mid)
+				good = (flat(path:stand(s).Position) - mid).Magnitude > size * 0.5 + 62
+					and (flat((path:axis(s) * cf(RIVER, 0, 0)).Position) - mid).Magnitude > size * 0.5 + 34
+					and not (math.abs(off.Z) < 80 and off.X > 0)
+				-- the large ones do not lie on the small ones
+				if far and good then
+					good = (flat(path:stand(s).Position) - mid).Magnitude > 520
+				end
+			end
+			if good then
+				local k = "quilt" .. t.rng:NextInteger(1, 5)
+				local o: Types.Options = { ground = true, map = cf(mid.X, if far then 1 else 0, mid.Z) }
+				local scale: any = if far then v3(2, 1, 2) else 1
+				t.put(kit[k], CFrame.identity, scale, nil, o)
+				t.put(kit[k .. "Lit"], CFrame.identity, scale, nil, o)
+			end
+		end
+	end
+end
+
 -- One house with everything that hangs on it. x = its front wall
 local function home(t: Put, n: number, along: number, x: number, turn: number?): number
 	local rng = t.rng
@@ -384,6 +439,7 @@ local function home(t: Put, n: number, along: number, x: number, turn: number?):
 	local wide = plan.wide / 2
 	local o: Types.Options = { wide = wide * 0.8, along = along }
 	if t.put(kit[name], at, nil, nil, o) then
+		t.put(kit[name .. "More"], at, nil, nil, o)
 		t.put(kit[name .. "Lit"], at, nil, nil, o)
 		t.put(kit[name .. "Dusk"], at, nil, nil, {
 			wide = wide * 0.8,
@@ -631,7 +687,7 @@ local function edge(t: Put)
 		t.put(kit[kind], cf(20.6, WALK - 0.2, 0), nil, nil, o)
 	end
 	t.put(
-		kit[if t.i % 7 == 3 then "verge4" else "verge" .. rng:NextInteger(1, 3)],
+		kit[if t.i % 7 == 0 then "verge4" else "verge" .. rng:NextInteger(1, 3)],
 		cf(-17.4, LOW, 0),
 		nil,
 		nil,
@@ -931,7 +987,13 @@ local land: Types.Land = {
 				local h = make()
 				local name = "home" .. i
 				homes[name] = { wide = h.wide, hinges = h.hinges }
-				finish(name, h.b)
+				if #h.b.f // 3 > 14000 then
+					local one, two = Carve.halves(h.b)
+					finish(name, one)
+					finish(name .. "More", two)
+				else
+					finish(name, h.b)
+				end
 				finish(name .. "Lit", h.lit, NEON)
 				finish(name .. "Dusk", h.dusk, NEON)
 			end)
@@ -1028,16 +1090,11 @@ local land: Types.Land = {
 				finish("cat" .. i .. "Lit", e, { material = Enum.Material.Neon, color = c(140, 132, 74) })
 			end
 		end)
-		for i = 1, 3 do
+		for i = 1, 5 do
 			job(function()
-				local b, g = Valley.quilt(i * 11, -66, -330, 7, 2)
-				Carve.dress(finish("quilt" .. i, b, { smooth = 60, material = MATT, uv = 20 }, 400), cloth)
-				finish("quilt" .. i .. "Lit", g, NEON, 400)
-			end)
-			job(function()
-				local b, g = Valley.quilt(i * 17, -418, -760, 6, 1)
-				Carve.dress(finish("over" .. i, b, { smooth = 60, material = MATT, uv = 20 }, 520), cloth)
-				finish("over" .. i .. "Lit", g, NEON, 520)
+				local b, g = Valley.quilt(i * 11, -CELL / 2, CELL / 2, 3, 1 + i % 2)
+				Carve.dress(finish("quilt" .. i, b, { smooth = 60, material = MATT, uv = 20 }, 520), cloth)
+				finish("quilt" .. i .. "Lit", g, NEON, 520)
 			end)
 		end
 		job(function()
@@ -1096,17 +1153,9 @@ local land: Types.Land = {
 			behind = 560,
 			slot = function(t)
 				local o: Types.Options = { ground = true, axis = true }
-				local k = t.rng:NextInteger(1, 3)
-				t.put(kit["quilt" .. k], CFrame.identity, nil, nil, o)
-				t.put(kit["quilt" .. k .. "Lit"], CFrame.identity, nil, nil, o)
-				t.put(kit.river, cf(-374, Valley.FLOOR + 0.6, 0), nil, nil, o)
-				t.put(kit.shore, cf(-374, Valley.FLOOR + 0.6, 0), nil, nil, o)
-				-- the sleeper has this place for himself
-				if t.near < -330 or t.near > 220 then
-					local q = t.rng:NextInteger(1, 3)
-					t.put(kit["over" .. q], CFrame.identity, nil, nil, o)
-					t.put(kit["over" .. q .. "Lit"], CFrame.identity, nil, nil, o)
-				end
+				t.put(kit.river, cf(RIVER, Valley.FLOOR + 0.6, 0), v3(1, 1, 1.35), nil, o)
+				t.put(kit.shore, cf(RIVER, Valley.FLOOR + 0.6, 0), v3(1, 1, 1.35), nil, o)
+				fields(t)
 			end,
 		},
 		{
@@ -1180,19 +1229,25 @@ local land: Types.Land = {
 		},
 		{
 			-- a cat walks along the wall and keeps up with the bus for a while
-			every = 210,
+			every = 168,
 			ahead = 260,
 			behind = 110,
 			slot = function(t)
 				local k = t.rng:NextInteger(1, 3)
+				-- between two gates of the wall
+				local at, first = cf(-17.4, 1.42, 0), t.s + 18
+				local began = t.path:stand(first) * at
 				local function move(ahead: number, _: number): CFrame
 					local on = clamp(90 - ahead, 0, 130)
-					local bob = if on > 0 and on < 130 then math.abs(sin(on * 0.5)) * 0.22 else 0
-					return cf(0, bob, -on * 0.62) * ang(0, if on >= 130 then -1.4 else 0, sin(on * 0.5) * 0.05)
+					local bob = if on > 0 and on < 130 then math.abs(sin(on * 0.5)) * 0.16 else 0
+					return began:Inverse()
+						* t.path:stand(first + on * 0.72)
+						* at
+						* cf(0, bob, 0)
+						* ang(0, if on >= 130 then -1.4 else 0, sin(on * 0.5) * 0.05)
 				end
-				local at = cf(-17.4, 1.42, 0)
-				if t.put(kit["cat" .. k], at, 1.15, nil, { move = move, wide = 1 }) then
-					t.put(kit["cat" .. k .. "Lit"], at, 1.15, nil, { move = move, wide = 1 })
+				if t.put(kit["cat" .. k], at, 0.72, nil, { move = move, wide = 1, along = 18 }) then
+					t.put(kit["cat" .. k .. "Lit"], at, 0.72, nil, { move = move, wide = 1, along = 18 })
 				end
 			end,
 		},
