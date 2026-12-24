@@ -3150,7 +3150,7 @@ local function use(self: Trip, m: Member, job: string)
 			charges(self)
 		end
 	elseif kind == "window" and n and self.windows[n] then
-		if not near(self, m, bus.WINDOWS[n].at.Position, 5) then
+		if not near(self, m, bus.WINDOWS[n].at.Position, 7) then
 			return no()
 		end
 		local d = self.danger

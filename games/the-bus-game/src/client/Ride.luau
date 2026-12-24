@@ -2640,7 +2640,7 @@ local function offers(): { [string]: any }
 			and not dangerInfo.kind
 			and dangerInfo.n == n
 		if w.open then
-			add("window:" .. n, at, "window_shut", { near = 0.05 })
+			add("window:" .. n, at, "window_shut", { range = 9, near = 0.08 })
 		elseif tapped and ON.kind and item == "blanket" then
 			-- only the picture of a blanket: nobody tells you what it does
 			add("kind:tapper", at, "blanket_take", {
