@@ -1,5 +1,5 @@
 -- Interface and transitions, straight to each of them with the tester's shortcuts. Plan words, any order that makes sense:
---   title  play  hud  take  swell  caught  door  empty  late  again  menu  keep
+--   title  open  play  hud  take  swell  caught  door  empty  late  again  menu  keep
 --   film = sheets of twelve pictures     thumbs = the screen of a small phone
 -- ROUTE=ui bash lab/go.sh ui "title play hud door again film" 90
 return function(Lab)
@@ -93,6 +93,13 @@ return function(Lab)
 		end
 		Lab.log("dark for", string.format("%.1f s after the lab began", os.clock() - t))
 		during("title", 4.4)
+	end
+	if want.open then
+		-- the world is made: the matchbox slides open
+		while not game:GetService("Lighting"):FindFirstChild("Mood") do
+			task.wait()
+		end
+		during("open", 3.4)
 	end
 	while not Hud.titled do
 		task.wait(0.1)

@@ -45,7 +45,15 @@ local rail: Rail.Rail? = nil
 local lastAt, speed = Vector3.zero, Vector3.zero
 local hasLast = false
 local clock = 0
-local match: { root: BasePart, light: any, flame: ImageLabel, board: BillboardGui, parts: { BasePart }, at: { CFrame } }
+local match: {
+	root: BasePart,
+	light: any,
+	pools: { PointLight },
+	flame: ImageLabel,
+	board: BillboardGui,
+	parts: { BasePart },
+	at: { CFrame },
+}
 local titleBox: Box.Box
 local endBox: Box.Box
 local paw: any
@@ -114,7 +122,21 @@ local function makeMatch()
 		"flame",
 		{ Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.85), Position = UDim2.fromScale(0.5, 0.85) }
 	)
-	match = { root = head, light = light, flame = flame, board = board, parts = parts, at = at }
+	-- what the flame does to the table: a warm pool of light on each side of the box
+	local pools = {}
+	for _, q in { { 0.4, -0.95 }, { -1.15, 0.8 } } do
+		local spot = Look.part(
+			m,
+			"box",
+			v3(0.05, 0.05, 0.05),
+			Spots.Title * cf(q[1] * Box.W, q[2] * Box.H, 0.9),
+			Color3.new(),
+			nil,
+			1
+		)
+		table.insert(pools, Look.light(spot, Color3.fromRGB(255, 206, 150), 0, 5))
+	end
+	match = { root = head, light = light, pools = pools, flame = flame, board = board, parts = parts, at = at }
 end
 
 function Moments.setup(home: any, village: any)
@@ -198,7 +220,8 @@ local function titleStep()
 	match.light.Parent.CFrame = cam.CFrame * cf(0.2 + 0.7 * open, 0.15, -1.1) -- its light comes from in front of the box
 	local burn = if t < 0 then 0 else 1 - math.exp(-t * 7) + 1.1 * math.exp(-((t - 0.16) ^ 2) * 60)
 	local flick = 1 + 0.07 * math.sin(clock * 19) + 0.05 * math.sin(clock * 31 + 1)
-	match.light.Brightness = 0.95 * burn * flick
+	match.light.Brightness = 0.5 * burn * flick
+	match.pools[1].Brightness, match.pools[2].Brightness = 2.6 * burn * flick, 1.5 * burn * flick
 	local b = math.min(burn, 1.25) * (0.75 + 0.25 * flick)
 	titleBox:lit(
 		Color3.fromRGB(12, 9, 10):Lerp(Color3.fromRGB(255, 240, 214), math.min(1, b)),
@@ -469,7 +492,7 @@ local function boxStep(dt: number)
 		* ang(-0.12 + (1 - x) * 0.7, -0.1, -0.03 + (1 - x) * 0.3 + math.sin(clock * 0.7) * 0.006)
 	endBox.way, endBox.shown = 1, -0.19
 	endBox:place(at, open, math.sin(spotClock * 0.6) * 0.45 + 0.25)
-	endBox.light.Brightness = 1.9 * open
+	endBox.light.Brightness = 1.6 * open
 end
 
 -- a bright pane that stands for the far end of the passage: right from outside, but not to fly through

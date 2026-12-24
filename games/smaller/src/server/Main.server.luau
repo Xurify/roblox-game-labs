@@ -312,6 +312,10 @@ local function tester(s: Seat, what: any, arg: any)
 	elseif what == "cat" and r then
 		r.cat.state, r.cat.left = "wake", 0.1
 	elseif what == "late" and r then
+		if p and not r.begun then -- nobody has taken anything yet: until then the door does not close
+			Round.start(r, p)
+			Tell:FireClient(s.player, { kind = "born", id = p.id, born = p.born, late = 0 })
+		end
 		r.t = math.max(r.t, r.close - 8)
 	elseif what == "reset" then
 		s.data = Profile.new()
