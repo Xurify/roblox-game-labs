@@ -112,8 +112,9 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 | Night 6 with three people, twice | First: Ada, Bo and Tom out in 227 s with 120 buttons. Second: caught on trip 3, 96 buttons gone |
 | How often you see it yourself | In these two runs of night 6 the player saw a doll at a hole four times, each time a single one, from 8 to 28 studs away |
 | Dolls that pass each other, in pictures | Nights 1, 2 and 6, four times each, frame by frame: `docs/pictures/14-past.jpg`, `15-doorway.jpg` |
-FRIENDS
-CHECKLINE
+| Nights 13 to 25, 40 runs each, only simulated | Second person out in 87 to 100% of the runs, third in 67 to 100%. Dolls on trip 2 3.6 to 6.1, on trip 3 5.3 to 7.4. 86 to 140 buttons. Night 21 is too easy on trip 3 (100%). Night 17: in 0.7 of the nights a pair breaks at an old hole all the same |
+| Two real clients in one house, 170 s | Both got the same crashes, cracks, votes and buttons (46), "One more" and "Stop" worked, night 2 started for both. No script error. No pictures of it. Players never walked past an old hole together |
+| `scripts/check.sh` | Passed, 121 tests. Five runs on a busy PC: 18, 19, 20, 21 and 30 s. Before: 30 to 40 s with 93 tests. The aim was about 15 s, not reached there |
 
 ## 5. Not tested
 
