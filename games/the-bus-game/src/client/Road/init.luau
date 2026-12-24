@@ -383,12 +383,36 @@ local function fits(self: Road, scene: Scene, item: Item): boolean
 				if not item.ground or high > 1.4 then
 					return false
 				end
-				item.base = CFrame.new(0, -high - 0.02, 0) * item.base
+				-- Keep the road under the hall floor without creating a steep cliff at the yard boundary.
+				local drop = math.min(high + 0.02, 0.14)
+				item.base = CFrame.new(0, -drop, 0) * item.base
 				item.map = item.base * item.offset
 			end
 		end
 	end
 	return true
+end
+
+-- True when a non-ground prop overlaps a stop yard or halt kerb/pump zone.
+local function inKeepOut(self: Road, scene: Scene, item: Item): boolean
+	if item.ground then
+		return false
+	end
+	for i, p in scene.path.pieces do
+		local e = p.from + p.length
+		for _, h in p.halts do
+			if over(scene.path, item, p.from + h, if self.pumps[h] then PUMPS else KERB, YARD.floor) then
+				return true
+			end
+		end
+		if
+			(p.stand and over(scene.path, item, e, YARD.box, YARD.floor))
+			or (i == 1 and over(scene.path, item, p.from, YARD.box, YARD.floor))
+		then
+			return true
+		end
+	end
+	return false
 end
 
 local function put(
@@ -482,27 +506,9 @@ local function put(
 		lamp = opt.lamp,
 		lampColor = opt.lampColor,
 	}
-	if not fits(self, scene, item) then
+	if not fits(self, scene, item) or inKeepOut(self, scene, item) then
 		giveBack(self, item)
 		return nil
-	end
-	if not opt.ground then
-		for i, p in scene.path.pieces do
-			local e = p.from + p.length
-			for _, h in p.halts do
-				if over(scene.path, item, p.from + h, if self.pumps[h] then PUMPS else KERB, YARD.floor) then
-					giveBack(self, item)
-					return nil
-				end
-			end
-			if
-				(p.stand and over(scene.path, item, e, YARD.box, YARD.floor))
-				or (i == 1 and over(scene.path, item, p.from, YARD.box, YARD.floor))
-			then
-				giveBack(self, item)
-				return nil
-			end
-		end
 	end
 	local i = #scene.items + 1
 	scene.items[i] = item
@@ -669,7 +675,7 @@ local function pose(self: Road, scene: Scene, from: number)
 		end
 	end
 	drop(self, scene, function(item)
-		return fits(self, scene, item)
+		return fits(self, scene, item) and not inKeepOut(self, scene, item)
 	end)
 end
 
@@ -708,6 +714,7 @@ local function open(self: Road, kind: string, seed: number, length: number, halt
 	self.scene = scene
 	self.kind = kind
 	self.from, self.length, self.grow, self.press = 0, length, 1, 1
+	self.gateX, self.gateS = 0, -1e9
 	for _, h in self.holds do
 		h.scene, h.s = scene, h.dist
 	end
@@ -907,6 +914,7 @@ function Road.jump(self: Road, name: string, seed: number, length: number, dista
 		self.gate = nil
 	end
 	self.zones = {}
+	self.gateX, self.gateS = 0, -1e9
 	self:leave()
 	self:setFork(false)
 	self.veil = 0
@@ -983,9 +991,17 @@ end
 function Road.arrive(self: Road, what: Instance | { [string]: any })
 	local scene = self.scene
 	if typeof(what) ~= "Instance" then
-		if (what :: { [string]: any }).id == "depot" then
+		local spec = what :: { [string]: any }
+		if spec.id == "depot" then
 			local hall = Road.depot()
-			free(self, hall:GetAttribute("Free"), hall:GetAttribute("Own"), (what :: { [string]: any }).here)
+			free(self, hall:GetAttribute("Free"), hall:GetAttribute("Own"), spec.here)
+		elseif
+			type(spec.x0) == "number"
+			and type(spec.x1) == "number"
+			and type(spec.z0) == "number"
+			and type(spec.z1) == "number"
+		then
+			free(self, Rect.new(spec.x0, spec.z0, spec.x1, spec.z1), nil, spec.here)
 		end
 		return
 	end
@@ -1028,7 +1044,11 @@ function Road.at(self: Road, dist: number, x: number?, y: number?): CFrame
 		return CFrame.new(x or 0, y or 0, self.distance - dist)
 	end
 	local s = self.from + dist
-	local side = if math.abs(s - self.gateS) < 1 then self.gateX else 0 -- the hall itself does not lie on the road
+	local side = 0
+	if math.abs(s - self.gateS) < 1 and self.gateX ~= 0 then
+		-- At d = gateS the hall is centered on the bus (x = 0); as the bus rolls out it aligns with the open gate (x = -gateX).
+		side = self.gateX
+	end
 	return self.frame * scene.path:pose(s) * CFrame.new((x or 0) - side, y or 0, 0)
 end
 
@@ -1456,10 +1476,11 @@ function Road.step(self: Road, dt: number)
 		local lean = CFrame.new(-self.sway * Road.LANE, n1 * rest, 0)
 			* CFrame.Angles(n2 * rest, self.swaySpeed * 0.035, (n3 - self.pull * 0.022) * rest)
 		if self.gateX ~= 0 then
-			-- across is 1 when the nose of the bus is well inside the gate
-			local across = math.clamp((d - self.gateS) / 50, 0, 1)
-			across = across * across * (3 - 2 * across)
-			lean = CFrame.new(self.gateX * (1 - across), 0, 0) * lean
+			-- At d = gateS the road meets the chosen gate (gateX). As the bus leaves it steers along the floor tracks into that gate
+			-- (0 -> 28 studs), so the hall moves to -gateX and the bus passes straight through the open 28-stud doorway onto the road.
+			local into = math.clamp((d - self.gateS) / 28, 0, 1)
+			into = into * into * (3 - 2 * into)
+			lean = CFrame.new(self.gateX * (1 - into), 0, 0) * lean
 		end
 		self.frame = lean * scene.path:pose(d):Inverse()
 	end

@@ -51,10 +51,12 @@ local SOLID: { [string]: boolean } = {
 	cart = true,
 	scooter = true,
 	ladder = true,
+	lighter = true,
 	lime = true,
 	oak = true,
 	tree = true,
 	poplar = true,
+	bush = true,
 	border = true,
 	verge = true,
 	mill = true,
@@ -1321,8 +1323,8 @@ local land: Types.Land = {
 			behind = 110,
 			slot = function(t)
 				local k = t.rng:NextInteger(1, 3)
-				-- between two gates of the wall
-				local at, first = cf(-17.4, 1.42, 0) * ang(0, -1.9 + t.rng:NextNumber(-0.3, 0.3), 0), t.s + 18
+				-- between two gates of the wall (Green.wall capstones sit at LOW + 2.915 = 0.815)
+				local at, first = cf(-17.4, 0.80, 0) * ang(0, -1.9 + t.rng:NextNumber(-0.3, 0.3), 0), t.s + 18
 				-- where the bus stops, or a hall stands across the road, there is no wall to sit on
 				for _, p in t.path.pieces do
 					for _, e in { p.from, p.from + p.length } do

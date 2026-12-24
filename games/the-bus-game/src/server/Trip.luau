@@ -87,12 +87,12 @@ local function back(user: number)
 		)
 	end
 end
--- in the workshop everybody begins beside the bus, looking at its open door: getting on is your own step
+-- in the workshop everybody begins beside the open bus door, looking straight at the wall of parts for sale and Lou's counter
 local KERB = {
-	Vector3.new(19, -1.5, -14.8),
-	Vector3.new(20, -1.5, -18.4),
-	Vector3.new(20, -1.5, -11.4),
-	Vector3.new(22.4, -1.5, -15.8),
+	Vector3.new(16, -1.5, -4.5),
+	Vector3.new(17.5, -1.5, -7.5),
+	Vector3.new(15.5, -1.5, -1.5),
+	Vector3.new(18.5, -1.5, -4.0),
 }
 local function begins(): CFrame?
 	if run.trip.phase ~= "workshop" then
@@ -100,7 +100,7 @@ local function begins(): CFrame?
 	end
 	spawnAt = spawnAt % 4 + 1
 	local at = KERB[spawnAt]
-	return CFrame.lookAt(at, Vector3.new(9, at.Y, -16))
+	return CFrame.lookAt(at, Vector3.new(37, at.Y, -24))
 end
 -- a place in the aisle, looking forward
 local function aisle(): CFrame

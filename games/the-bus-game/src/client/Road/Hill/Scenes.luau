@@ -571,6 +571,17 @@ function Scenes.scooter(): B
 			if i == 1 then c(110, 170, 180) else c(250, 206, 90)
 		)
 	end
+	local lowest = math.huge
+	for _, p in b.p do
+		if p.Y < lowest then
+			lowest = p.Y
+		end
+	end
+	if lowest < math.huge and lowest ~= 0 then
+		for i, p in b.p do
+			b.p[i] = p - v3(0, lowest, 0)
+		end
+	end
 	return b
 end
 

@@ -708,7 +708,7 @@ function Bus.step(self: Bus, dt: number)
 		end
 	end
 	-- wheels
-	if self.speed ~= 0 and self.folded < 1 then
+	if math.abs(self.speed) > 0.05 and self.folded < 1 then
 		self.roll = (self.roll + self.speed * dt / Shell.WHEEL) % (math.pi * 2)
 		wheelsLook(self)
 	end
