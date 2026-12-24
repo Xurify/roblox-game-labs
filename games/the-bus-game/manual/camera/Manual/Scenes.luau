@@ -69,6 +69,193 @@ return function(SHOW, S)
 		end
 	end
 
+	function SHOW.mud()
+		local kit = S.kit()
+		local Trouble = require(Client.Trouble)
+		local s = road()
+		s.leg({ land = "HILL" }, 0)
+		s.dist = 700
+		s.wait(1)
+		Trouble.load()
+		bare()
+		-- trip = 1, leg = 1 -> seed = 6 (even) -> BROOK (rich brown mud, planks, frog in yellow hat, no heron!)
+		local brookPlan = { seed = 7, trip = 1, players = 2, flood = 0.3, road = "easy", legs = {} }
+		kit.plan = function()
+			return brookPlan
+		end
+		kit.road = {
+			at = function()
+				return CFrame.new(0, 0, 17)
+			end,
+			distance = 700,
+			scene = true,
+		}
+		kit.bus:setHeadlights(1)
+		local t = Trouble.new(kit, { id = "mud", at = 0, seed = 2 })
+		steps(t)
+		task.wait(6)
+		for i = 1, 14 do
+			t:work(i / 40, { 1, 2 })
+			task.wait(0.06)
+		end
+		local function setupCrew(mode)
+			S.riders(12)
+			local d = S.crew("toad", BusPlan.DRIVER * CFrame.new(0, -2.9, 0))
+			d:sit(BusPlan.DRIVER)
+			local peak = (3 * math.pi / 2) / 5.2
+			if mode == "push_plank" then
+				-- Bear stands cleanly in front of the bumper pushing back; Goat hauls a wooden plank across the mud
+				local b = worker("bear", v3(3.6, -1.5, -28.0), v3(3.6, -1.5, -20), "work:1")
+				local g = worker("goat", v3(-4.2, -1.5, -31.0), v3(2.5, -1.5, -24))
+				g:carry("plank")
+				task.wait(1.0)
+				if b.fig then
+					b.fig.time = peak - 0.1
+				end
+				task.wait(0.1)
+			elseif mode == "both_push" then
+				local b = worker("bear", v3(3.2, -1.5, -27.9), v3(3.2, -1.5, -20), "work:1")
+				local g = worker("goat", v3(-3.2, -1.5, -27.9), v3(-3.2, -1.5, -20), "work:2")
+				task.wait(0.8)
+				if b.fig then
+					b.fig.time = peak - 0.1
+				end
+				if g.fig then
+					g.fig.time = peak - 0.1
+				end
+				task.wait(0.1)
+			else
+				-- Side-front push: Bear pushing at the front-right corner, Goat laying a plank by the wheel
+				local b = worker("bear", v3(11.4, -1.5, -17.5), v3(7.0, -1.5, -22), "work:1")
+				local g = worker("goat", v3(9.6, -1.5, -28.4), v3(4.0, -1.5, -22))
+				g:carry("plank")
+				task.wait(1.0)
+				if b.fig then
+					b.fig.time = peak - 0.1
+				end
+				task.wait(0.1)
+			end
+		end
+		setupCrew("push_plank")
+		t:work(0.36, { 1, 2 })
+		cut("mud2A", v3(32, 8.8, -62), v3(0.5, 3.2, -22), 40, false, 0.15, true)
+		S.wipe()
+		steps(t)
+		setupCrew("both_push")
+		t:work(0.45, { 1, 2 })
+		cut("mud2B", v3(30, 8.2, -60), v3(0.5, 3.0, -22), 40, false, 0.15, true)
+		S.wipe()
+		steps(t)
+		setupCrew("side")
+		t:work(0.52, { 1, 2 })
+		cut("mud2C", v3(36, 8.0, -48), v3(2.0, 3.2, -20), 40, false, 0.15, true)
+		S.wipe()
+		t:destroy()
+	end
+
+	function SHOW.extras()
+		local kit = S.kit()
+		local Trouble = require(Client.Trouble)
+		local Dangers = require(Client.Dangers)
+		-- 1. Candy jar cut-out from inside the bus
+		pcall(function()
+			local centre = BusPlan.CANDY_JAR.Position + v3(0, 0.65, 0)
+			local hidden = {}
+			for _, p in kit.parent:GetDescendants() do
+				if p:IsA("BasePart") and p.LocalTransparencyModifier < 1 then
+					if (p.Position - centre).Magnitude > 1.2 then
+						hidden[p] = p.LocalTransparencyModifier
+						p.LocalTransparencyModifier = 1
+					end
+				end
+			end
+			cut("in_jar", centre + v3(0.4, 0.55, 2.8), centre, 34, false, 0.3)
+			for p, k in hidden do
+				p.LocalTransparencyModifier = k
+			end
+		end)
+		-- 2. Jammed door and dead headlights cut-outs
+		pcall(function()
+			local s = road()
+			s.leg({ land = "HILL" }, 0)
+			s.dist = 700
+			s.wait(1)
+			Trouble.load()
+			bare()
+			kit.bus:setHeadlights(1)
+			local at = {
+				door = { "goose", v3(34, 5.5, -24), v3(6, 4.8, -16), 36, v3(9, 0, -16) },
+				lamps = { "bear", v3(22, 5.5, -58), v3(0, 4.5, -24), 34, v3(0, 0, -24) },
+			}
+			for id, w in at do
+				local t = Trouble.new(kit, { id = id, at = 0, seed = 1 })
+				local spot = BusPlan.FIX[id]
+				task.wait(1)
+				worker(w[1], spot[1], w[5], "work:1")
+				for i = 1, 18 do
+					t:work(i / 40 * 0.72, { 1 })
+					task.wait(0.06)
+				end
+				cut("fix_" .. id, w[2], w[3], w[4], false, 0.15, true)
+				t:destroy()
+				S.wipe()
+				task.wait(0.5)
+			end
+		end)
+		-- 3. Dangers: fire, tapper, hitchhiker on LOW road
+		pcall(function()
+			Dangers.load()
+			local s = road()
+			stage.road.folder.Parent = kit.parent
+			RunService:BindToRenderStep("Stage", Enum.RenderPriority.Camera.Value + 4, function(dt)
+				s.dist += s.speed * dt
+				kit.state().dist = s.dist
+				if s.road.scene then
+					s.road:setTravel(s.dist, s.speed)
+					s.road:setLight(s.light)
+					s.road:step(dt)
+				end
+			end)
+			kit.bus:setHeadlights(1)
+			kit.state().leg = 1
+			s.leg({ land = "LOW", seconds = 60 }, 500)
+			s.wait(1.2)
+			S.riders(10)
+			-- Fire in the cocoa machine
+			local df = Dangers.new(kit, { id = "fire", at = BusPlan.TEA.Position })
+			df:sign()
+			s.wait(1.8)
+			df:here()
+			s.wait(1.6)
+			scene("dng_fire", v3(1.5, 5.6, 10.5), v3(-6, 5.4, 22), 54, 0.3)
+			df:destroy()
+			s.wait(0.5)
+			-- Tapper at right window 7
+			s.speed = 36
+			local wat = BusPlan.WINDOWS[7].at.Position
+			local dtap = Dangers.new(kit, { id = "tapper", n = 7, at = wat })
+			dtap:sign()
+			s.wait(1.2)
+			dtap:here(wat)
+			s.wait(1.6)
+			scene("dng_tapper", v3(-3.0, 5.4, 1.5), v3(8.8, 6.4, -2.5), 54, 0.3)
+			dtap:destroy()
+			s.speed = 0
+			s.wait(0.5)
+			-- Hitchhiker on the roadside
+			s.dist = 500
+			local dh = Dangers.new(kit, { id = "hitchhiker", dist = 540, kid = "kid_03" })
+			dh:sign()
+			s.wait(1.5)
+			dh:here()
+			s.wait(1.2)
+			scene("dng_hitch", v3(-1.5, 5.4, -15), v3(14, 5.5, -42), 54, 0.3)
+			dh:destroy()
+			RunService:UnbindFromRenderStep("Stage")
+			S.wipe()
+		end)
+	end
+
 	function SHOW.broken()
 		local kit = S.kit()
 		local Trouble = require(Client.Trouble)

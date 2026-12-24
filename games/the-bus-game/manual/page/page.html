@@ -27,6 +27,20 @@
   <p class="last"><span>{{do.4}}</span></p>
 </section>
 
+<section class="story">
+  <header>
+    <h2>{{story.title}}</h2>
+    <p>{{story.lead}}</p>
+  </header>
+  <div class="story-grid">
+    <article class="s-crew"><img src="img/bear.webp" alt="Bear in a yellow raincoat"><div><h3>{{story.crew.h}}</h3><p>{{story.crew.p}}</p></div></article>
+    <article class="s-kids"><img src="img/house-lantern.webp" alt="Lantern House glowing on the hill"><div><h3>{{story.kids.h}}</h3><p>{{story.kids.p}}</p></div></article>
+    <article class="s-storm"><img src="img/boat.webp" alt="The school bus floating as a boat"><div><h3>{{story.storm.h}}</h3><p>{{story.storm.p}}</p></div></article>
+    <article class="s-fakes"><img src="img/fake.webp" alt="A green one-eyed fake kid"><div><h3>{{story.fakes.h}}</h3><p>{{story.fakes.p}}</p></div></article>
+    <article class="s-town wide"><img src="img/marge.webp" alt="Marge Novak with her headset"><img src="img/lou.webp" alt="Lou Carter with a wrench"><div><h3>{{story.town.h}}</h3><p>{{story.town.p}}</p></div></article>
+  </div>
+</section>
+
 <section class="crew">
   <h2>{{crew.title}}</h2>
   <ul>
@@ -36,6 +50,43 @@
     <li class="badger"><img src="img/badger.webp" alt=""><b>{{crew.badger}}</b></li>
     <li class="goat"><img src="img/goat-point.webp" alt=""><b>{{crew.goat}}</b></li>
   </ul>
+</section>
+
+<section class="flow">
+  <header>
+    <h2>{{flow.title}}</h2>
+    <p>{{flow.lead}}</p>
+  </header>
+  <ol class="flow-grid">
+    <li><figure><img class="cover" src="img/workshop.webp" alt="Inside Lou's workshop with parts on the wall and the double gate"></figure><h3>{{flow.1.h}}</h3><p>{{flow.1.p}}</p></li>
+    <li><figure><img class="cover" src="img/card-check.webp" alt="Checking a fake bus card with Allow and Stop prompts"></figure><h3>{{flow.2.h}}</h3><p>{{flow.2.p}}</p></li>
+    <li><figure><img src="img/bus-road.webp" alt="The school bus on the road"></figure><h3>{{flow.3.h}}</h3><p>{{flow.3.p}}</p></li>
+    <li><figure><img class="cover" src="img/storm.webp" alt="The dark storm rolling behind the bus"></figure><h3>{{flow.4.h}}</h3><p>{{flow.4.p}}</p></li>
+    <li><figure><img src="img/house-lantern.webp" alt="Lantern House on the hill"></figure><h3>{{flow.5.h}}</h3><p>{{flow.5.p}}</p></li>
+    <li><figure><img class="cover left" src="img/shift-review.webp" alt="Shift Review clipboard with Polaroids, candy jar, and crayon drawing"></figure><h3>{{flow.6.h}}</h3><p>{{flow.6.p}}</p></li>
+  </ol>
+</section>
+
+<section class="ctrl">
+  <header>
+    <h2>{{ctrl.title}}</h2>
+    <p>{{ctrl.lead}}</p>
+  </header>
+  <ul class="ctrl-grid">
+    <li><span class="keys">{{ctrl.drive.k}}</span><h3>{{ctrl.drive.h}}</h3><p>{{ctrl.drive.p}}</p></li>
+    <li><span class="keys">{{ctrl.act.k}}</span><h3>{{ctrl.act.h}}</h3><p>{{ctrl.act.p}}</p></li>
+    <li><span class="keys">{{ctrl.point.k}}</span><h3>{{ctrl.point.h}}</h3><p>{{ctrl.point.p}}</p></li>
+    <li><span class="keys">{{ctrl.hand.k}}</span><h3>{{ctrl.hand.h}}</h3><p>{{ctrl.hand.p}}</p></li>
+    <li><span class="keys">{{ctrl.candy.k}}</span><h3>{{ctrl.candy.h}}</h3><p>{{ctrl.candy.p}}</p></li>
+    <li><span class="keys">{{ctrl.care.k}}</span><h3>{{ctrl.care.h}}</h3><p>{{ctrl.care.p}}</p></li>
+    <li><span class="keys">{{ctrl.box.k}}</span><h3>{{ctrl.box.h}}</h3><p>{{ctrl.box.p}}</p></li>
+    <li><span class="keys">{{ctrl.mirror.k}}</span><h3>{{ctrl.mirror.h}}</h3><p>{{ctrl.mirror.p}}</p></li>
+    <li><span class="keys">{{ctrl.fix.k}}</span><h3>{{ctrl.fix.h}}</h3><p>{{ctrl.fix.p}}</p></li>
+  </ul>
+  <div class="solo-box">
+    <h3>{{ctrl.solo.h}}</h3>
+    <p>{{ctrl.solo.p}}</p>
+  </div>
 </section>
 
 <section class="wish">
@@ -63,7 +114,7 @@
 </section>
 
 <section class="catch">
-  <img class="who" src="img/caught.webp" alt="The badger holds a fake in both arms">
+  <img class="who" src="img/caught.webp" alt="The badger leads a caught fake">
   <h2>{{catch.title}}</h2>
   <p>{{catch.text}}</p>
   <img class="box" src="img/box.webp" alt="The Lost and Found box">
@@ -80,7 +131,7 @@
   <figure class="tree"><img src="img/tree.webp" alt="The bear saws a fallen tree. A squirrel lives in it"><figcaption>{{trouble.tree}}</figcaption></figure>
   <figure class="tyre"><img src="img/tyre.webp" alt="The toad changes a wheel"><figcaption>{{trouble.tyre}}</figcaption></figure>
   <figure class="boil"><img src="img/boil.webp" alt="The badger cools the engine"><figcaption>{{trouble.boil}}</figcaption></figure>
-  <figure class="mud"><img src="img/mud.webp" alt="Two in the mud"><figcaption>{{trouble.mud}}</figcaption></figure>
+  <figure class="mud"><img src="img/mud.webp" alt="Bear and Goat pushing the bus out of deep brown mud"><figcaption>{{trouble.mud}}</figcaption></figure>
   <figure class="petrol"><img src="img/petrol.webp" alt="The goose at the petrol pump"><figcaption>{{trouble.petrol}}</figcaption></figure>
 </section>
 
@@ -90,7 +141,7 @@
 
 <section class="home">
   <img class="house" src="img/house.webp" alt="">
-  <img class="carry" src="img/carry.webp" alt="The bear carries a sleeping hare">
+  <img class="carry" src="img/carry.webp" alt="The bear walks a sleeping hare">
   <img class="mum" src="img/mum-hare.webp" alt="Its mother waits">
   <h2>{{home.title}}</h2>
   <p>{{home.text}}</p>
@@ -113,7 +164,6 @@
 <section class="world">
   <div class="land"><img src="img/bus-road.webp" alt="The bus on its wheels"><h2>{{world.land}}</h2><p>{{world.land.text}}</p></div>
   <div class="water"><img src="img/boat.webp" alt="The bus as a boat, on red and white floats"><h2>{{world.water}}</h2><p>{{world.water.text}}</p></div>
-  <div class="deep"><img src="img/bus-deep.webp" alt="A dark shape of the bus in deep water, with its lamps on"><h2>{{world.deep}}</h2><p>{{world.deep.text}}</p></div>
 </section>
 
 <section class="people">
@@ -121,7 +171,7 @@
   <ul>
     <li class="marge"><img src="img/marge.webp" alt="Marge, a dog with a headset and a cup"><div><b>{{people.marge}}</b>{{people.marge.text}}</div></li>
     <li class="boss"><img src="img/boss.webp" alt="Arthur Cole, a tall heron with a clipboard"><div><b>{{people.boss}}</b>{{people.boss.text}}</div></li>
-    <li class="nikita"><img src="img/nikita.webp" alt="Nikita, a fake in a uniform"><div><b>{{people.nikita}}</b>{{people.nikita.text}}</div></li>
+    <li class="nikita"><img src="img/nikita.webp" alt="Nikita, a fake in a cardboard cap with a paper-plate steering wheel"><div><b>{{people.nikita}}</b>{{people.nikita.text}}</div></li>
   </ul>
 </section>
 
@@ -133,6 +183,128 @@
     <li><b>{{together.fix}}</b><img src="img/toad-ext.webp" alt="The toad with the fire extinguisher"></li>
   </ul>
   <p>{{together.alone}}</p>
+</section>
+
+<section class="guide" id="field-guide">
+  <header class="fg-head">
+    <h2>{{fg.title}}</h2>
+    <p>{{fg.lead}}</p>
+    <nav class="fg-nav" aria-label="Field guide chapters">
+      <a href="#fg-bus">{{fg.nav.bus}}</a>
+      <a href="#fg-stops">{{fg.nav.stops}}</a>
+      <a href="#fg-road">{{fg.nav.road}}</a>
+      <a href="#fg-storm">{{fg.nav.storm}}</a>
+      <a href="#fg-fakes">{{fg.nav.fakes}}</a>
+      <a href="#fg-shop">{{fg.nav.shop}}</a>
+      <a href="#fg-people">{{fg.nav.people}}</a>
+    </nav>
+  </header>
+
+  <div class="fg-chap ch-bus" id="fg-bus">
+    <h3>{{fg.bus.h}}</h3>
+    <p class="fg-sub">{{fg.bus.kids.h}}</p>
+    <ul class="kid-strip">
+      <li><img src="img/kid-hare.webp" alt="Hare kid"><b>{{fg.kid.hare}}</b><span>{{fg.kid.hare.d}}</span></li>
+      <li><img src="img/kid-fox.webp" alt="Snow fox kid"><b>{{fg.kid.fox}}</b><span>{{fg.kid.fox.d}}</span></li>
+      <li><img src="img/kid-hedgehog.webp" alt="Hedgehog kid"><b>{{fg.kid.hedgehog}}</b><span>{{fg.kid.hedgehog.d}}</span></li>
+      <li><img src="img/kid-duckling.webp" alt="Duckling kid"><b>{{fg.kid.duckling}}</b><span>{{fg.kid.duckling.d}}</span></li>
+    </ul>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img src="img/fox-cold.webp" alt="Shivering snow fox"></figure><h4>{{fg.c.cold.h}}</h4><p class="what">{{fg.c.cold.w}}</p><p class="act">{{fg.c.cold.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/kid-hare.webp" alt="Hare kid by a window"></figure><h4>{{fg.c.hot.h}}</h4><p class="what">{{fg.c.hot.w}}</p><p class="act">{{fg.c.hot.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/cocoa-station.webp" alt="Cocoa machine with steaming mug"></figure><h4>{{fg.c.thirsty.h}}</h4><p class="what">{{fg.c.thirsty.w}}</p><p class="act">{{fg.c.thirsty.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/duck-scared.webp" alt="Scared duckling"></figure><h4>{{fg.c.scared.h}}</h4><p class="what">{{fg.c.scared.w}}</p><p class="act">{{fg.c.scared.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/fight.webp" alt="Hedgehog and duckling arguing"></figure><h4>{{fg.c.fight.h}}</h4><p class="what">{{fg.c.fight.w}}</p><p class="act">{{fg.c.fight.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/kid-asleep.webp" alt="Sleeping snow fox"></figure><h4>{{fg.c.asleep.h}}</h4><p class="what">{{fg.c.asleep.w}}</p><p class="act">{{fg.c.asleep.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/kid-frozen.webp" alt="Frozen duckling with icicles"></figure><h4>{{fg.c.frozen.h}}</h4><p class="what">{{fg.c.frozen.w}}</p><p class="act">{{fg.c.frozen.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/kid-packed.webp" alt="Snow fox with packed bag"></figure><h4>{{fg.c.leaver.h}}</h4><p class="what">{{fg.c.leaver.w}}</p><p class="act">{{fg.c.leaver.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/jar.webp" alt="Glass candy jar from the dashboard"></figure><h4>{{fg.c.calls.h}}</h4><p class="what">{{fg.c.calls.w}}</p><p class="act">{{fg.c.calls.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/rack.webp" alt="Drying rack over the bus heater"></figure><h4>{{fg.c.rack.h}}</h4><p class="what">{{fg.c.rack.w}}</p><p class="act">{{fg.c.rack.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/badger-mop.webp" alt="Badger in a raincoat with mop"></figure><h4>{{fg.c.pranks.h}}</h4><p class="what">{{fg.c.pranks.w}}</p><p class="act">{{fg.c.pranks.d}}</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-stops" id="fg-stops">
+    <h3>{{fg.stops.h}}</h3>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img class="cover" src="img/workshop.webp" alt="Lou's workshop"></figure><h4>{{fg.s.shop.h}}</h4><p class="what">{{fg.s.shop.w}}</p><p class="act">{{fg.s.shop.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/house-shelter.webp" alt="Rain Shelter with patched umbrella roof"></figure><h4>{{fg.s.shelter.h}}</h4><p class="what">{{fg.s.shelter.w}}</p><p class="act">{{fg.s.shelter.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/house-school.webp" alt="Oak School with treehouse"></figure><h4>{{fg.s.school.h}}</h4><p class="what">{{fg.s.school.w}}</p><p class="act">{{fg.s.school.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/duck-cheer.webp" alt="Rescued duckling cheering"></figure><h4>{{fg.s.rescue.h}}</h4><p class="what">{{fg.s.rescue.w}}</p><p class="act">{{fg.s.rescue.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/house.webp" alt="Family house on Cedar Lane"></figure><h4>{{fg.s.home.h}}</h4><p class="what">{{fg.s.home.w}}</p><p class="act">{{fg.s.home.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/house-lantern.webp" alt="Lantern House on the hill"></figure><h4>{{fg.s.lantern.h}}</h4><p class="what">{{fg.s.lantern.w}}</p><p class="act">{{fg.s.lantern.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/petrol.webp" alt="Hillside Gas pump"></figure><h4>{{fg.s.gas.h}}</h4><p class="what">{{fg.s.gas.w}}</p><p class="act">{{fg.s.gas.d}}</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-road" id="fg-road">
+    <h3>{{fg.road.h}}</h3>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img src="img/tree.webp" alt="Fallen tree across the road"></figure><h4>{{fg.r.tree.h}}</h4><p class="what">{{fg.r.tree.w}}</p><p class="act">{{fg.r.tree.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/mud.webp" alt="Bear and Goat pushing the bus out of mud"></figure><h4>{{fg.r.mud.h}}</h4><p class="what">{{fg.r.mud.w}}</p><p class="act">{{fg.r.mud.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/tyre.webp" alt="Toad changing a flat tire"></figure><h4>{{fg.r.tyre.h}}</h4><p class="what">{{fg.r.tyre.w}}</p><p class="act">{{fg.r.tyre.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/boil.webp" alt="Badger cooling the hot engine"></figure><h4>{{fg.r.boil.h}}</h4><p class="what">{{fg.r.boil.w}}</p><p class="act">{{fg.r.boil.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/fix-door.webp" alt="Goose fixing the jammed door"></figure><h4>{{fg.r.door.h}}</h4><p class="what">{{fg.r.door.w}}</p><p class="act">{{fg.r.door.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/fix-lamps.webp" alt="Bear changing broken headlight bulbs"></figure><h4>{{fg.r.lamps.h}}</h4><p class="what">{{fg.r.lamps.w}}</p><p class="act">{{fg.r.lamps.d}}</p></article>
+      <article class="fg-card"><figure><img class="cover" src="img/river.webp" alt="Flooded river crossing"></figure><h4>{{fg.r.boat.h}}</h4><p class="what">{{fg.r.boat.w}}</p><p class="act">{{fg.r.boat.d}}</p></article>
+      <article class="fg-card"><figure><img class="cover" src="img/dng-hitch.webp" alt="The Hitchhiker holding a sign and upside-down umbrella"></figure><h4>{{fg.r.hitch.h}}</h4><p class="what">{{fg.r.hitch.w}}</p><p class="act">{{fg.r.hitch.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/kid-ghost.webp" alt="Kid in a ghost costume with a lamp in a pumpkin bucket"></figure><h4>{{fg.r.thief.h}}</h4><p class="what">{{fg.r.thief.w}}</p><p class="act">{{fg.r.thief.d}}</p></article>
+      <article class="fg-card"><figure><img class="cover" src="img/dng-tapper.webp" alt="The Tapper knocking at a bus window"></figure><h4>{{fg.r.tapper.h}}</h4><p class="what">{{fg.r.tapper.w}}</p><p class="act">{{fg.r.tapper.d}}</p></article>
+      <article class="fg-card"><figure><img class="cover" src="img/dng-fire.webp" alt="Cocoa machine on fire at the back of the bus"></figure><h4>{{fg.r.fire.h}}</h4><p class="what">{{fg.r.fire.w}}</p><p class="act">{{fg.r.fire.d}}</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-storm" id="fg-storm">
+    <h3>{{fg.storm.h}}</h3>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img class="cover" src="img/storm.webp" alt="Storm rolling behind the bus"></figure><h4>{{fg.st.lead.h}}</h4><p class="what">{{fg.st.lead.w}}</p><p class="act">{{fg.st.lead.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/bus-side.webp" alt="School bus racing ahead of the wave"></figure><h4>{{fg.st.wave.h}}</h4><p class="what">{{fg.st.wave.w}}</p><p class="act">{{fg.st.wave.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/ball.webp" alt="Bear curled into a yellow ball"></figure><h4>{{fg.st.caught.h}}</h4><p class="what">{{fg.st.caught.w}}</p><p class="act">{{fg.st.caught.d}}</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-fakes" id="fg-fakes">
+    <h3>{{fg.fakes.h}}</h3>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img class="cover" src="img/card-check.webp" alt="Fake bus card held at the door"></figure><h4>{{fg.f.card.h}}</h4><p class="what">{{fg.f.card.w}}</p><p class="act">{{fg.f.card.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/hedgehog.webp" alt="Hedgehog copy"></figure><h4>{{fg.f.copy.h}}</h4><p class="what">{{fg.f.copy.w}}</p><p class="act">{{fg.f.copy.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/fake-ext.webp" alt="Fire extinguisher with one eye"></figure><h4>{{fg.f.ext.h}}</h4><p class="what">{{fg.f.ext.w}}</p><p class="act">{{fg.f.ext.d}}</p></article>
+      <article class="fg-card"><figure><img class="cover right" src="img/mirror.webp" alt="Green eye glowing in the driver's mirror"></figure><h4>{{fg.f.clues.h}}</h4><p class="what">{{fg.f.clues.w}}</p><p class="act">{{fg.f.clues.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/box.webp" alt="Glowing Lost and Found box"></figure><h4>{{fg.f.box.h}}</h4><p class="what">{{fg.f.box.w}}</p><p class="act">{{fg.f.box.d}}</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-shop" id="fg-shop">
+    <h3>{{fg.shop.h}}</h3>
+    <p class="fg-sub">{{fg.shop.note}}</p>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img src="img/part-bell.webp" alt="Desk bell"></figure><h4>{{fg.u.bell.h}}</h4><p class="what">{{fg.u.bell.w}}</p><p class="act">{{fg.u.bell.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-thermos.webp" alt="Thermos"></figure><h4>{{fg.u.thermos.h}}</h4><p class="what">{{fg.u.thermos.w}}</p><p class="act">{{fg.u.thermos.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-paint.webp" alt="Paint buckets"></figure><h4>{{fg.u.paint.h}}</h4><p class="what">{{fg.u.paint.w}}</p><p class="act">{{fg.u.paint.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-rack5.webp" alt="Bigger drying rack"></figure><h4>{{fg.u.rack5.h}}</h4><p class="what">{{fg.u.rack5.w}}</p><p class="act">{{fg.u.rack5.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-curtains.webp" alt="Bus curtains"></figure><h4>{{fg.u.curtains.h}}</h4><p class="what">{{fg.u.curtains.w}}</p><p class="act">{{fg.u.curtains.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-horns.webp" alt="Brass horns"></figure><h4>{{fg.u.horns.h}}</h4><p class="what">{{fg.u.horns.w}}</p><p class="act">{{fg.u.horns.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-rackfan.webp" alt="Heater fan"></figure><h4>{{fg.u.rackfan.h}}</h4><p class="what">{{fg.u.rackfan.w}}</p><p class="act">{{fg.u.rackfan.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-lamps.webp" alt="Brighter lamps"></figure><h4>{{fg.u.lamps.h}}</h4><p class="what">{{fg.u.lamps.w}}</p><p class="act">{{fg.u.lamps.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-rackup.webp" alt="Ceiling rack"></figure><h4>{{fg.u.rackup.h}}</h4><p class="what">{{fg.u.rackup.w}}</p><p class="act">{{fg.u.rackup.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-cocoa2.webp" alt="Two-tap cocoa"></figure><h4>{{fg.u.cocoa2.h}}</h4><p class="what">{{fg.u.cocoa2.w}}</p><p class="act">{{fg.u.cocoa2.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-seats.webp" alt="Extra seats"></figure><h4>{{fg.u.seats.h}}</h4><p class="what">{{fg.u.seats.w}}</p><p class="act">{{fg.u.seats.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-winch.webp" alt="Front winch"></figure><h4>{{fg.u.winch.h}}</h4><p class="what">{{fg.u.winch.w}}</p><p class="act">{{fg.u.winch.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/part-door.webp" alt="Wide door"></figure><h4>{{fg.u.door.h}}</h4><p class="what">{{fg.u.door.w}}</p><p class="act">{{fg.u.door.d}}</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-people" id="fg-people">
+    <h3>{{fg.people.h}}</h3>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img src="img/lou.webp" alt="Lou Carter"></figure><h4>{{fg.p.lou.h}}</h4><p class="what">{{fg.p.lou.w}}</p><p class="act">{{fg.p.lou.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/marge.webp" alt="Marge Novak"></figure><h4>{{fg.p.marge.h}}</h4><p class="what">{{fg.p.marge.w}}</p><p class="act">{{fg.p.marge.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/boss.webp" alt="Arthur Cole"></figure><h4>{{fg.p.boss.h}}</h4><p class="what">{{fg.p.boss.w}}</p><p class="act">{{fg.p.boss.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/nikita.webp" alt="Nikita in a cardboard cap with a paper-plate wheel"></figure><h4>{{fg.p.nikita.h}}</h4><p class="what">{{fg.p.nikita.w}}</p><p class="act">{{fg.p.nikita.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/mole.webp" alt="Albert Doyle holding a lantern"></figure><h4>{{fg.p.mole.h}}</h4><p class="what">{{fg.p.mole.w}}</p><p class="act">{{fg.p.mole.d}}</p></article>
+      <article class="fg-card"><figure><img src="img/teacher.webp" alt="Mrs. Helen Park"></figure><h4>{{fg.p.teacher.h}}</h4><p class="what">{{fg.p.teacher.w}}</p><p class="act">{{fg.p.teacher.d}}</p></article>
+    </div>
+  </div>
 </section>
 
 <section class="end">

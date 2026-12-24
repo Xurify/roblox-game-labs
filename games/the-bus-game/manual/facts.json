@@ -14,7 +14,7 @@
  "seats": {
   "value": 12,
   "file": "games/the-bus-game/src/shared/BusPlan.luau",
-  "line": 81,
+  "line": 82,
   "says": "-- 1-12 always, 13-18 with the part \"seats\" (folded up against the wall before), 19-26 with \"floor2\"."
  },
  "wish_wait": {
@@ -32,14 +32,20 @@
  "cups": {
   "value": 8,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
-  "line": 247,
+  "line": 254,
   "says": "Tune.CUPS = 8 -- in the cocoa machine"
  },
  "candy": {
   "value": 5,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
-  "line": 212,
+  "line": 215,
   "says": "Tune.CANDY, Tune.CANDY_BIG = 5, 10 -- in the jar, for one trip"
+ },
+ "candy_back": {
+  "value": 60,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 216,
+  "says": "Tune.CANDY_BACK = 60 -- seconds for one candy to refill while below cap (between trips the jar refills to full)"
  },
  "eye_every": {
   "value": 12,
@@ -59,6 +65,12 @@
   "line": 126,
   "says": "Tune.HOPS = 3"
  },
+ "box_escape": {
+  "value": 4,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 134,
+  "says": "Tune.BOX_ESCAPE = 4.0 -- seconds the Lost & Found chest stays open before a boxed fake pops back out"
+ },
  "get_up": {
   "value": 3,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
@@ -71,29 +83,161 @@
   "line": 66,
   "says": "Tune.ALONE_UP = 1 -- alone you can do it yourself, so often a trip"
  },
+ "mug_courage": {
+  "value": 30,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 53,
+  "says": "Tune.MUG = 30 -- drinking one yourself ..."
+ },
+ "song_courage": {
+  "value": 20,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 59,
+  "says": "Tune.SONG = 20 -- everybody inside, once in a leg"
+ },
  "work_alone": {
   "value": 20,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
-  "line": 241,
+  "line": 248,
   "says": "Tune.WORK = 20 -- seconds for one alone"
  },
  "fill": {
   "value": 10,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
-  "line": 181,
+  "line": 184,
   "says": "Tune.FILL = 10"
  },
  "fuel_from": {
   "value": 4,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
-  "line": 174,
+  "line": 177,
   "says": "Tune.FUEL_FROM = 4 -- before that Lou keeps the tank full"
  },
  "boil_from": {
   "value": 7,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
-  "line": 165,
+  "line": 168,
   "says": "Tune.BOIL_FROM = 7"
+ },
+ "boil_sec": {
+  "value": 60,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 169,
+  "says": "Tune.BOIL = 60 -- seconds at full speed"
+ },
+ "tyre_bumps": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 164,
+  "says": "Tune.TYRE_BUMPS = 3"
+ },
+ "jam_from": {
+  "value": 8,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 170,
+  "says": "Tune.JAM_FROM = 8"
+ },
+ "jam_knocks": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 171,
+  "says": "Tune.JAM_KNOCKS = 3 -- kids pulled in at full speed"
+ },
+ "lamps_from": {
+  "value": 9,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 173,
+  "says": "Tune.LAMPS_FROM = 9"
+ },
+ "damp_from": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 109,
+  "says": "Tune.DAMP_FROM = 3 -- trip. Before that the pile is always dry and never empty"
+ },
+ "damp_sec": {
+  "value": 25,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 111,
+  "says": "Tune.DAMP = 25 -- seconds on a wet kid, then it kicks it off"
+ },
+ "dry_sec": {
+  "value": 20,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 112,
+  "says": "Tune.DRY = 20 -- on the rack ..."
+ },
+ "dry_fan": {
+  "value": 10,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 113,
+  "says": "Tune.DRY_FAN = 10 -- ... with the heater fan"
+ },
+ "rack_base": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 114,
+  "says": "Tune.RACK = 3 -- so many hang on it"
+ },
+ "rack_big": {
+  "value": 5,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 115,
+  "says": "Tune.RACK_BIG = 5"
+ },
+ "air_sec": {
+  "value": 25,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 225,
+  "says": "Tune.AIR = 25 -- so long an open window is pleasant, then the row gets cold"
+ },
+ "sit_sec": {
+  "value": 2,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 105,
+  "says": "Tune.SIT = 2 -- hold: scared, fight"
+ },
+ "stay_sec": {
+  "value": 2,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 146,
+  "says": "Tune.STAY = 2 -- seconds you hold its paw"
+ },
+ "leaver_from": {
+  "value": 2,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 145,
+  "says": "Tune.LEAVER_FROM = 2"
+ },
+ "frozen_from": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 191,
+  "says": "Tune.FROZEN_FROM = 3 -- from this trip on one kid may get stiff with cold in the wave"
+ },
+ "frozen_time": {
+  "value": 25,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 195,
+  "says": "Tune.FROZEN_TIME = 25 -- seconds to the heater"
+ },
+ "ice_fine": {
+  "value": 15,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 194,
+  "says": "Tune.ICE_FINE = 15 -- coins, when the boss sees one"
+ },
+ "twins_from": {
+  "value": 4,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 136,
+  "says": "Tune.TWINS_FROM = 4 -- trip"
+ },
+ "twins_sec": {
+  "value": 8,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 135,
+  "says": "Tune.TWINS = 8"
  },
  "lead": {
   "value": 75,
@@ -113,35 +257,89 @@
   "line": 80,
   "says": "Tune.CAUGHT = 60"
  },
+ "free_lead": {
+  "value": 20,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 36,
+  "says": "Tune.FREE = 20 -- after breaking out of the storm"
+ },
+ "calls_warn": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 221,
+  "says": "Tune.CALLS_WARN, Tune.CALLS_FINE = 3, 30"
+ },
+ "calls_fine": {
+  "value": 30,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 221,
+  "says": "Tune.CALLS_WARN, Tune.CALLS_FINE = 3, 30"
+ },
  "calls_fired": {
   "value": 5,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
-  "line": 215,
+  "line": 222,
   "says": "Tune.CALLS_FIRED = 5"
  },
  "boss_from": {
   "value": 5,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
-  "line": 151,
+  "line": 154,
   "says": "Tune.BOSS_FROM = 5"
+ },
+ "boss_tick": {
+  "value": 3,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 156,
+  "says": "Tune.BOSS_TICK = 3 -- coins for a check. A cross costs nothing"
+ },
+ "boss_cocoa": {
+  "value": 10,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 157,
+  "says": "Tune.BOSS_COCOA = 10"
  },
  "nikita_from": {
   "value": 10,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
-  "line": 155,
+  "line": 158,
   "says": "Tune.NIKITA_FROM = 10"
  },
  "thief_from": {
   "value": 3,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
-  "line": 196,
+  "line": 199,
   "says": "Tune.THIEF_FROM = 3 -- on trip 3 always ..."
+ },
+ "foam_sec": {
+  "value": 6,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 140,
+  "says": "Tune.FOAM = 6 -- white for so long"
+ },
+ "in_box_sec": {
+  "value": 2,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 141,
+  "says": "Tune.IN_BOX = 2 -- then the lid opens"
  },
  "pay_kid": {
   "value": 10,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
-  "line": 262,
+  "line": 269,
   "says": "Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4 }"
+ },
+ "pay_rescue": {
+  "value": 25,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 269,
+  "says": "Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4 }"
+ },
+ "rescue_lead": {
+  "value": 8,
+  "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
+  "line": 29,
+  "says": "Tune.RESCUE = 8"
  },
  "boat_from": {
   "value": 6,
@@ -197,11 +395,23 @@
   "line": 40,
   "says": "{ id = \"horns\", price = 160, round = 1 },"
  },
+ "price_rackfan": {
+  "value": 200,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 41,
+  "says": "{ id = \"rackfan\", price = 200, round = 1 },"
+ },
  "price_lamps": {
   "value": 240,
   "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
   "line": 42,
   "says": "{ id = \"lamps\", price = 240, round = 1 },"
+ },
+ "price_rackup": {
+  "value": 260,
+  "file": "games/the-bus-game/src/shared/Sim/Profile.luau",
+  "line": 43,
+  "says": "{ id = \"rackup\", price = 260, round = 1 },"
  },
  "price_cocoa2": {
   "value": 280,
