@@ -18,6 +18,26 @@ local stop: any = nothing
 
 Hurt.JAM, Hurt.JAM_OPEN = 0.4, 0.7 -- the door, while the bus drives and while it stands
 
+local function puffSmoke(bus: any, at: Vector3, dark: boolean)
+	local speed = bus.speed or 0
+	Fx.fling(bus.model, {
+		n = 1,
+		at = at,
+		spread = v3(0.45, 0.2, 0.35),
+		dir = v3(0.08, 1, 0.08),
+		speed = { 3.5, 6 },
+		cone = 0.3,
+		size = { 0.45, 0.85 },
+		color = if dark then { c(110, 102, 118), c(82, 76, 92) } else { c(246, 240, 232), c(226, 218, 220) },
+		life = { 0.7, 1.2 },
+		drag = 0.85,
+		drift = v3(0.8, 0, speed * 0.08),
+		grow = 2.0,
+		clear = 0.32,
+		shape = "smoke",
+	})
+end
+
 local function lamps(bus: any): () -> ()
 	local was = bus.head or 1
 	bus:setHeadlights(0)
@@ -25,7 +45,8 @@ local function lamps(bus: any): () -> ()
 	rawset(bus, "setHeadlights", function(_: any, k: number)
 		was = k
 	end)
-	Fx.run(function()
+	local wait = 0
+	Fx.run(function(dt)
 		if Hurt.now ~= "lamps" or not bus.lidsWant then
 			return true
 		end
@@ -33,6 +54,12 @@ local function lamps(bus: any): () -> ()
 		local tired = if Hurt.held == "lamps" then 0 else 0.5 + math.noise(os.clock() * 0.6, 4) * 0.18
 		bus.blinkAt = bus.time + 3
 		bus.lidsWant[1], bus.lidsWant[2] = tired, tired * 0.94
+		wait -= dt
+		if wait < 0 and Hurt.held ~= "lamps" then
+			wait = 0.24
+			local side = if math.random() < 0.5 then -6.2 else 6.2
+			puffSmoke(bus, v3(side, 3.3, -24.6), true)
+		end
 		return nil
 	end)
 	return function()
@@ -60,6 +87,18 @@ local function door(bus: any): () -> ()
 		to(open)
 	end)
 	to(want == true or want == 1)
+	local wait = 0
+	Fx.run(function(dt)
+		if Hurt.now ~= "door" then
+			return true
+		end
+		wait -= dt
+		if wait < 0 and Hurt.held ~= "door" then
+			wait = 0.28
+			puffSmoke(bus, v3(8.7, 7.2, -16), true)
+		end
+		return nil
+	end)
 	return function()
 		rawset(bus, "setDoor", nil)
 		bus:setDoor(want)
@@ -98,6 +137,7 @@ local function boil(bus: any): () -> ()
 end
 local function tyre(bus: any): () -> ()
 	local round = 0
+	local wait = 0
 	Fx.run(function(dt)
 		if Hurt.now ~= "tyre" then
 			return true
@@ -110,6 +150,11 @@ local function tyre(bus: any): () -> ()
 			if inside then
 				(inside :: any):hop(0.16)
 			end
+		end
+		wait -= dt
+		if wait < 0 and Hurt.held ~= "tyre" then
+			wait = 0.22
+			puffSmoke(bus, v3(-9.2, 1.6, 11.4), true)
 		end
 		return nil
 	end)

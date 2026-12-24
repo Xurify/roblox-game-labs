@@ -1,8 +1,9 @@
 --!strict
 --[[ Follow: what a screen knows. The server sends one whole state, then only news; this keeps the state true to the news.
-Ride calls it before it draws anything. The sign with the next step and the alarms look only at this state, so whatever
-is forgotten here is never said to the player (kids' wishes were, until 24 December). Pure: tests replay real trips.
-  Follow.hear(state, topic, data) ]]
+Ride calls Follow.hear before drawing and Follow.after afterwards. Pure: tests replay real trips via Follow.replay.
+  Follow.hear(state, topic, data)
+  Follow.after(state, topic, data)
+  Follow.replay(state, topic, data) ]]
 local Follow = {}
 
 local function rider(state: any, id: any): any
@@ -12,6 +13,31 @@ local function rider(state: any, id: any): any
 		end
 	end
 	return nil
+end
+
+local function upsertExposed(state: any, id: number, at: any, by: number?)
+	state.exposed = state.exposed or {}
+	for _, entry in state.exposed do
+		if entry.id == id then
+			if at ~= nil then
+				entry.at = at
+			end
+			entry.by = by
+			return
+		end
+	end
+	table.insert(state.exposed, { id = id, at = at, by = by })
+end
+
+local function removeExposed(state: any, id: number)
+	if not state.exposed then
+		return
+	end
+	for i = #state.exposed, 1, -1 do
+		if state.exposed[i].id == id then
+			table.remove(state.exposed, i)
+		end
+	end
 end
 
 local on: { [string]: (any, any) -> () } = {}
@@ -74,8 +100,81 @@ function on.phase(state, d)
 			r.up = nil
 		end
 	end
+	if d.phase ~= "road" then
+		state.waving = false
+	end
 	if d.phase == "workshop" then
 		state.danger, state.packer, state.walker, state.station = nil, nil, nil, nil
+		state.exposed, state.leaks, state.broken, state.work = {}, {}, nil, nil
+	end
+end
+-- storm wave and floor leaks
+function on.wave(state, d)
+	state.waving = d.on == true
+end
+function on.leak(state, d)
+	state.leaks = state.leaks or {}
+	local idx = table.find(state.leaks, d.n)
+	if d.open and not idx then
+		table.insert(state.leaks, d.n)
+	elseif not d.open and idx then
+		table.remove(state.leaks, idx)
+	end
+end
+-- exposed fakes on the bus
+function on.pop(state, d)
+	upsertExposed(state, d.id, nil, nil)
+	if d.card then
+		state.cards = state.cards or {}
+		if not table.find(state.cards, d.card) then
+			table.insert(state.cards, d.card)
+		end
+	end
+	if state.spots then
+		for i = #state.spots, 1, -1 do
+			if state.spots[i].id == d.id then
+				table.remove(state.spots, i)
+			end
+		end
+	end
+end
+function on.plop(state, d)
+	upsertExposed(state, d.id, d.at, nil)
+	if d.card then
+		state.cards = state.cards or {}
+		if not table.find(state.cards, d.card) then
+			table.insert(state.cards, d.card)
+		end
+	end
+end
+function on.hop(state, d)
+	upsertExposed(state, d.id, d.to, nil)
+end
+function on.got(state, d)
+	upsertExposed(state, d.id, nil, d.by)
+end
+function on.boxed(state, d)
+	state.boxed = d.n
+	removeExposed(state, d.id)
+end
+function on.aliens(state, d)
+	state.boxed = d.boxed
+	local list = {}
+	for _, a in d.exposed or {} do
+		table.insert(list, { id = a.id, at = a.at, by = a.by })
+	end
+	state.exposed = list
+end
+function on.change(state, d)
+	removeExposed(state, d.id)
+end
+function on.carry(state, d)
+	if d.item ~= "alien" and state.exposed then
+		for _, entry in state.exposed do
+			if entry.by == d.user then
+				entry.by = nil
+			end
+		end
 	end
 end
 -- in somebody's arms and out of them again
@@ -142,11 +241,134 @@ function on.danger(state, d)
 	state.danger = if d.step == "gone" then nil else { id = d.id, step = d.step, kind = d.kind, kid = d.kid }
 end
 
+-- Fields that Ride.luau diffs against their old values are synced here after Ride's handler runs (and in Follow.replay)
+local after: { [string]: (any, any) -> () } = {}
+function after.phase(state, d)
+	state.phase, state.leg, state.since = d.phase, d.leg, d.since
+	state.hurry = nil
+	if d.phase == "stop" then
+		state.waiting, state.spots = nil, {}
+	end
+end
+function after.cards(state, d)
+	state.spots = d.spots
+	state.waiting = d.waiting or state.waiting
+end
+function after.board(state, d)
+	if state.spots then
+		for i = #state.spots, 1, -1 do
+			if state.spots[i].id == d.rider.id then
+				table.remove(state.spots, i)
+			end
+		end
+	end
+	for _, seated in state.riders do
+		if seated.rider.id == d.rider.id then
+			return
+		end
+	end
+	table.insert(state.riders, { rider = d.rider, seat = d.seat, mood = 0.7 })
+end
+function after.off(state, d)
+	for i, seated in state.riders do
+		if seated.rider.id == d.id then
+			table.remove(state.riders, i)
+			break
+		end
+	end
+end
+after.toss = after.off
+function after.change(state, d)
+	for i, seated in state.riders do
+		if seated.rider.id == d.id then
+			table.remove(state.riders, i)
+			break
+		end
+	end
+	if d.rider then
+		table.insert(state.riders, { rider = d.rider, seat = d.seat, mood = 0.7 })
+	end
+end
+function after.carry(state, d)
+	for _, m in state.crew or {} do
+		if m.user == d.user then
+			m.item = d.item
+			m.thing = d.thing
+		end
+	end
+end
+function after.wheel(state, d)
+	state.driver = d.user
+	state.relieve = nil
+end
+function after.crew(state, d)
+	state.crew = d.list
+end
+function after.curl(state, d)
+	for _, m in state.crew or {} do
+		if m.user == d.user then
+			m.curled = d.on
+		end
+	end
+end
+function after.lamp(state, d)
+	state.lamps[d.n] = d.on
+end
+function after.window(state, d)
+	state.windows[d.n] = { open = d.open, curtain = d.curtain }
+end
+function after.rack(state, d)
+	state.rack = d
+end
+function after.broken(state, d)
+	state.broken = if d.on then d.id else nil
+end
+function after.trouble(state, d)
+	state.work = if d.on then { id = d.id, done = 0 } else nil
+	if d.id == "petrol" and not d.on then
+		state.station, state.flow = nil, nil
+	end
+end
+function after.work(state, d)
+	if d.job == "work" and state.work then
+		state.work.done = d.done
+	end
+end
+function after.station(state, d)
+	if d.step == "sign" or d.step == "in" then
+		state.station = d
+	elseif d.step ~= "spill" then
+		state.station = nil
+	end
+end
+function after.fuel(state, d)
+	local was = state.flow
+	state.fuel, state.flow = d.k, d.on
+	if was and not d.on and state.work and state.work.id == "petrol" then
+		state.work.done = 1
+	end
+end
+function after.horn(state)
+	state.hurry = nil
+end
+
 function Follow.hear(state: any, topic: string, data: any)
 	local f = on[topic]
 	if f and state then
 		f(state, data)
 	end
+end
+
+function Follow.after(state: any, topic: string, data: any)
+	local f = after[topic]
+	if f and state then
+		f(state, data)
+	end
+end
+
+function Follow.replay(state: any, topic: string, data: any)
+	Follow.hear(state, topic, data)
+	Follow.after(state, topic, data)
 end
 
 return Follow

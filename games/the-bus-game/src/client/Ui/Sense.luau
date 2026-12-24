@@ -110,12 +110,20 @@ function Sense.build(parent: Instance)
 	purseText = Set.text(purse, "0", 34, Look.INK, 104, 33, 90, 40, { z = 3 })
 	purse.Visible = false
 	-- the calls of parents: five receivers, red for each one that has rung
-	record = Set.frame(parent, "Record", 330, 70, 0, 0, 4)
+	local recText = Words.get("ui_record")
+	local recW = if recText ~= "" then 330 else 210
+	record = Set.frame(parent, "Record", recW, 70, 0, 0, 4)
 	Move.scale(record, 1)
-	Set.nine(record, "tin", 165, 36, 326, 56, 18, 1)
-	Set.text(record, Words.get("ui_record"), 24, Look.INK, 76, 34, 124, 40, { z = 3, font = Look.CALM })
-	for i = 1, 5 do
-		boxes[i] = Set.image(record, "do_phone", 126 + i * 34, 35, 3, 0.34)
+	Set.nine(record, "tin", recW / 2, 36, recW - 4, 56, 18, 1)
+	if recText ~= "" then
+		Set.text(record, recText, 24, Look.INK, 76, 34, 124, 40, { z = 3, font = Look.CALM })
+		for i = 1, 5 do
+			boxes[i] = Set.image(record, "do_phone", 126 + i * 34, 35, 3, 0.34)
+		end
+	else
+		for i = 1, 5 do
+			boxes[i] = Set.image(record, "do_phone", 37 + (i - 1) * 34, 35, 3, 0.34)
+		end
 	end
 	record.Visible = false
 end
@@ -181,29 +189,8 @@ function Sense.urgent(state: any, now: number, user: number, loose: boolean?)
 		end
 	end
 end
-local WHY = {
-	danger = "why_danger",
-	dark = "why_dark",
-	wrong = "why_wrong_grab",
-	sad = "why_sad_kids",
-	storm = "why_storm",
-	mug = "why_cocoa",
-	kid = "why_kid",
-	friend = "why_friend",
-	calm = "why_calm",
-	box = "why_box",
-	song = "why_song",
-} :: { [string]: string }
-function Sense.why(by: number, id: string)
-	local line = Words.get(WHY[id] or ("why_" .. id))
-	if line == "" then
-		return
-	end
-	write(why, if by < 0 then "label_bad" else "label_good", line, 0)
-	why.k.x, why.k.v = 0, 0
-	why.k.to = 1
-	why.turn.v += if by < 0 then -90 else 60
-	whyT = 0
+function Sense.why(_by: number, _id: string)
+	-- Coat buttons on the player's sleeve and sound cues show courage changes without extra screen text.
 end
 function Sense.purse(n: number?)
 	purseK.to = if n then 1 else 0
@@ -292,7 +279,8 @@ function Sense.step(dt: number, cam: Camera, busy: boolean)
 	if rs then
 		rs.Scale = f
 	end
-	record.Position = UDim2.fromOffset(v.X - 190 * f, v.Y - (54 + pk * 66 - (1 - rk) * 200) * f)
+	record.Position =
+		UDim2.fromOffset(v.X - (record.Size.X.Offset / 2 + 25) * f, v.Y - (54 + pk * 66 - (1 - rk) * 200) * f)
 	-- the arrow, only when the thing is out of the picture
 	local at = where
 	local on = false

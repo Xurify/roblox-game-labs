@@ -595,18 +595,18 @@ function Galley.rack(model: Model): Rack
 				end
 				f:tube(spiral, 0.035, 4, col[2])
 			else
-				-- folded on top, where BusPlan.BLANKETS points
-				p = at * cf(0, 3.22 + (i - 7) * 0.5, 0) * ang(0, (i - 8) * 0.07, 0)
-				Carve.cushion(f, v3(3.3 - (i - 7) * 0.2, 0.52, 1.6), p, col[1], 6.5, 22)
+				-- folded plump and fluffy on top, where BusPlan.BLANKETS points
+				p = at * cf(0, 3.28 + (i - 7) * 0.58, 0) * ang(0, (i - 8) * 0.07, 0)
+				Carve.cushion(f, v3(3.4 - (i - 7) * 0.2, 0.64, 1.7), p, col[1], 5.2, 22)
 				for s = -1, 1 do
-					f:box(v3(0.2, 0.53, 1.62), 0.03, p * cf(s * 0.95, 0.005, 0), col[2])
+					f:box(v3(0.22, 0.65, 1.72), 0.04, p * cf(s * 0.95, 0.005, 0), col[2])
 				end
 				for s = 0, 11 do
-					f:box(v3(0.05, 0.05, 0.13), 0.01, p * cf(-1.38 + s * 0.25, -0.1, -0.8), C.cream)
+					f:box(v3(0.05, 0.05, 0.14), 0.01, p * cf(-1.38 + s * 0.25, -0.1, -0.86), C.cream)
 				end
 			end
-			f:shade({ low = 0.8, high = 1.06, under = 0.3, grain = 0.12 })
-			local part = Art.set(f, model, "Blanket" .. i, { smooth = 55, uv = 1.5, dress = Art.weave() })
+			f:shade({ low = 0.86, high = 1.09, under = 0.22, grain = 0.12 })
+			local part = Art.set(f, model, "Blanket" .. i, { smooth = 60, uv = 1.5, dress = Art.weave() })
 			if part then
 				rolls[i] = part
 			end
@@ -616,6 +616,13 @@ function Galley.rack(model: Model): Rack
 	while left > 0 do
 		task.wait()
 	end
+	-- Soft warm glow over the dry blanket stack so it reads as dry and cozy beside the dripping rack
+	local warmGlow = Instance.new("PointLight")
+	warmGlow.Color = Color3.fromRGB(255, 224, 174)
+	warmGlow.Range = 5.5
+	warmGlow.Brightness = 0.65
+	warmGlow.Shadows = false
+	warmGlow.Parent = dot(model, at * cf(0, 4.6, -0.4), "BlanketWarmth")
 	return { rolls = rolls }
 end
 
@@ -686,8 +693,24 @@ function Galley.box(model: Model): Box
 	for i = 0, 3 do
 		b:box(v3(0.07, 0.24, 0.05), 0.01, front * cf(-1.42 + i * 0.15, 0.55, -0.05), C.mustard)
 	end
-	-- a star: somebody painted it
-	Art.star(b, front * cf(1.55, 0.75, -0.02) * ang(0, 0, 0.2), 0.26, 5, C.cream, 0.03)
+	-- a green one-eyed fake emblem painted on both the aisle front and the end facing the driver so it reads from anywhere in the bus
+	local alienGreen = Color3.fromRGB(110, 198, 108)
+	local function paintEye(face: CFrame, ox: number, oy: number, s: number)
+		b:blob(v3(0.95 * s, 1.02 * s, 0.1), 2, face * cf(ox, oy, -0.05), alienGreen)
+		b:blob(v3(0.54 * s, 0.54 * s, 0.12), 2, face * cf(ox, oy + 0.1 * s, -0.09), C.cream)
+		b:blob(v3(0.25 * s, 0.31 * s, 0.14), 1, face * cf(ox, oy + 0.1 * s, -0.12), C.iron)
+		b:blob(v3(0.09 * s, 0.09 * s, 0.14), 1, face * cf(ox + 0.08 * s, oy + 0.19 * s, -0.14), C.cream)
+		for side = -1, 1, 2 do
+			b:tube({
+				face * v3(ox + side * 0.2 * s, oy + 0.43 * s, -0.06),
+				face * v3(ox + side * 0.34 * s, oy + 0.73 * s, -0.06),
+			}, 0.055 * s, 5, alienGreen)
+			b:blob(Vector3.one * (0.16 * s), 1, face * cf(ox + side * 0.34 * s, oy + 0.77 * s, -0.06), alienGreen)
+		end
+	end
+	paintEye(front, 0.95, 1.05, 1.05)
+	local aisleEnd = at * cf(W / 2, 0, 0) * ang(0, -pi / 2, 0)
+	paintEye(aisleEnd, 0, 1.08, 1.15)
 	-- the latch
 	b:box(v3(0.5, 0.36, 0.08), 0.04, front * cf(0, 2.02, -0.04), C.brass)
 	b:shade({ low = 0.7, high = 1.06, under = 0.3, grain = 0.1 })
@@ -709,6 +732,11 @@ function Galley.box(model: Model): Box
 		l:tube(band, 0.09, 5, C.brass)
 	end
 	l:box(v3(0.34, 0.5, 0.1), 0.04, cf(0, -0.08, -D - 0.06), C.brass)
+	-- matching one-eye badge on top of the lid so it reads from the aisle too
+	local lidEye = cf(0, 0.56, -D / 2)
+	l:blob(v3(0.92, 0.12, 0.92), 2, lidEye, alienGreen)
+	l:blob(v3(0.5, 0.15, 0.5), 2, lidEye * cf(0, 0.03, 0), C.cream)
+	l:blob(v3(0.24, 0.17, 0.24), 1, lidEye * cf(0, 0.05, 0), C.iron)
 	Art.star(l, cf(-1.2, 0.44, -D + 0.6) * ang(1.32, 0, 0.3), 0.3, 5, C.mustard, 0.04)
 	Art.star(l, cf(1.3, 0.44, -D + 0.6) * ang(1.32, 0, -0.2), 0.24, 5, C.coral, 0.04)
 	-- its inside, which is what you see while it stands open: a frame, a quilted lining, two straps

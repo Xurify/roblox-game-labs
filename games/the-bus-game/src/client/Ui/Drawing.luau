@@ -27,9 +27,11 @@ function Drawing.put(
 	if StockNew.props[what] then
 		Set.image(f, "dr_p_" .. what, 146, 156, 5, 0.9)
 	end
-	local l = Set.text(f, line, 27, Color("C2402E"), 146, 318, 250, 52, { font = Look.HAND, z = 6, line = 0.86 })
-	l.Name = "Line"
-	l.Rotation = -1.6
+	if line ~= "" then
+		local l = Set.text(f, line, 27, Color("C2402E"), 146, 318, 250, 52, { font = Look.HAND, z = 6, line = 0.86 })
+		l.Name = "Line"
+		l.Rotation = -1.6
+	end
 	return f
 end
 

@@ -144,18 +144,18 @@ return function(Folk: any)
 	local STATE: { [string]: (self: any, P: any, t: number, dt: number, sh: Vector3, eye: CFrame) -> () } = {}
 	function STATE.cold(self, P, t, _, sh)
 		-- short fits of shivering, paws rubbing the arms, cap pulled down between the shoulders
-		local fit = 0.4 + 0.6 * ease(sin(t * 2.1 + self.n) * 0.5 + 0.6)
-		local shake = (sin(t * 49) * 0.05 + sin(t * 33) * 0.03) * fit
+		local fit = 0.55 + 0.45 * ease(sin(t * 2.3 + self.n) * 0.5 + 0.6)
+		local shake = (sin(t * 49) * 0.08 + sin(t * 33) * 0.045) * fit
 		P.tilt += shake
-		P.roll -= shake * 1.5
-		P.side += shake * 0.35
-		P.bow -= 0.2
+		P.roll -= shake * 1.7
+		P.side += shake * 0.45
+		P.bow -= 0.22
 		P.pitch += 0.02
-		P.down += 0.075
-		local rub = sin(t * 7) * 0.06
+		P.down += 0.085
+		local rub = sin(t * 8) * 0.075
 		P.L = v3(sh.X * 0.66, sh.Y - 0.12 + rub, sh.Z - 0.58)
 		P.R = v3(-sh.X * 0.6, sh.Y - 0.26 - rub, sh.Z - 0.64)
-		P.legL, P.legR = P.legL + shake * 2, P.legR - shake * 2
+		P.legL, P.legR = P.legL + shake * 2.4, P.legR - shake * 2.4
 		P.together = 1
 		P.quick = 300
 		P.browUp, P.frown = 0.5, -0.45
@@ -169,10 +169,10 @@ return function(Folk: any)
 			P.gazeCam = true
 		end
 		if t > self.nextNoise then
-			self.nextNoise = t + self.rng:NextNumber(2.6, 4.4)
+			self.nextNoise = t + self.rng:NextNumber(1.8, 2.8)
 			self:say("cold")
 			local h = self:head()
-			Puff.breath(h * v3(0, 0.3, -0.95), h.LookVector + v3(0, 0.3, 0))
+			Puff.breath(h * v3(0, 0.3, -0.95), h.LookVector + v3(0, 0.3, 0), 0.24)
 		end
 	end
 	function STATE.hot(self, P, t, _, sh)
@@ -1504,9 +1504,9 @@ return function(Folk: any)
 					self:say("ahh")
 				end
 			else
-				-- it will not lie down on this one. Nobody has noticed. Smile
-				local high = 2.05 + 0.12 * sin(t * 2.1) -- over the cap, like a small tent
-				J.blanket = body.Rotation * ang(0.1 * sin(t * 1.4), t * 0.35, 0.09 * sin(t * 1.9))
+				-- it will not lie down on this one: floats stiffly above the cap like a small tent
+				local high = 2.15 + 0.16 * sin(t * 2.6)
+				J.blanket = body.Rotation * ang(0.14 * sin(t * 1.8), t * 0.55, 0.12 * sin(t * 2.2))
 					+ body.Position
 					+ v3(0, (1 - k) * 0.5 + high, 0)
 				self:innocent(P)
