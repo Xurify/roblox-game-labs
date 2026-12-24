@@ -25,7 +25,7 @@ return function(Lab)
 		n += 1
 		parts += if d:IsA("BasePart") then 1 else 0
 	end
-	Lab.log("MADE after", string.format("%.1f s, %d instances, %d parts", os.clock(), n, parts))
+	Lab.log("MADE after", string.format("%.1f s, %d instances, %d parts, %d meshes", os.clock(), n, parts, Make.built))
 	local V = Vector3.new
 	local VIEWS = {
 		town = {
