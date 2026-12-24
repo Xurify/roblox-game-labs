@@ -1,7 +1,7 @@
 --!strict
 --!native
 -- A tall hare in a yellow raincoat, one ear bent, always with a suitcase.
-local Folk = script.Parent.Parent
+local Folk = script.Parent.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Paint = require(Folk.Kit.Paint)
 local Carve = require(Folk.Carve)

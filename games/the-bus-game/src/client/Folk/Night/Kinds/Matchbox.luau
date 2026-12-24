@@ -1,7 +1,7 @@
 --!strict
 --!native
 -- A very small gentleman, a match himself, who lives in his matchbox and has it walk.
-local Folk = script.Parent.Parent
+local Folk = script.Parent.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Paint = require(Folk.Kit.Paint)
 local Carve = require(Folk.Carve)

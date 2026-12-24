@@ -1,7 +1,7 @@
 --!strict
 --!native
 -- A snowman on holiday: straw hat, swim ring, flip-flops. He never asks for a blanket.
-local Folk = script.Parent.Parent
+local Folk = script.Parent.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Paint = require(Folk.Kit.Paint)
 local Carve = require(Folk.Carve)

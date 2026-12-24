@@ -1,7 +1,7 @@
 --!strict
 --!native
 -- Somebody with a lantern for a head. The flame inside has the face: it looks around, flickers when cold, sinks in sleep.
-local Folk = script.Parent.Parent
+local Folk = script.Parent.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Carve = require(Folk.Carve)
 local hex, v2, v3, cf = Carve.hex, Vector2.new, Vector3.new, CFrame.new

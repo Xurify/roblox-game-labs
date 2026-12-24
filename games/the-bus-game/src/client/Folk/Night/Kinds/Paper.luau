@@ -1,7 +1,7 @@
 --!strict
 --!native
 -- A lady folded from one old letter: paper hat, pleated collar, a skirt that folds when she sits.
-local Folk = script.Parent.Parent
+local Folk = script.Parent.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Paint = require(Folk.Kit.Paint)
 local Carve = require(Folk.Carve)
