@@ -780,6 +780,13 @@ function hear.phase(d)
 	local before, previous = state.phase, state.leg
 	state.phase, state.leg, state.since = d.phase, d.leg, d.since
 	if d.phase == "road" and d.leg ~= previous then
+		-- whoever has a seat is not left behind, whatever held it up on its way in
+		for _, fig in figures do
+			local loose = fig.arms or fig.out or fig.alien or (fig :: any).loo
+			if fig.seat and not loose and math.abs(position(fig).X) > BusPlan.INNER_X + 1.5 then
+				call(fig.f, "sit", BusPlan.SEATS[fig.seat].at, true)
+			end
+		end
 		-- a new leg begins where the last one ended
 		legStart = if previous > 0 then legStart + length(previous) else odo
 		roadStart = legStart
@@ -854,7 +861,10 @@ function hear.cards(d)
 			fig.roll = nil
 			if (position(fig) - at).Magnitude > 0.6 then
 				call(fig.f, "walk", { at }, function()
-					call(fig.f, "place", cf(at) * OUTWARD)
+					-- let on while it still walked up: `place` would wipe its way to the seat, and it would stay on the kerb
+					if not fig.seat then
+						call(fig.f, "place", cf(at) * OUTWARD)
+					end
 				end, 7)
 			end
 			if spot and not (fig :: any).card then

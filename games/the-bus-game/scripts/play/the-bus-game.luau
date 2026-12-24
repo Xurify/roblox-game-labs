@@ -189,7 +189,8 @@ return function(Lab)
 	end
 	-- goes there, looks at it and does it. what = the sign that has to be there
 	local function use(at, what, alt, long)
-		if not path(at, 3.4) then
+		-- the walls are solid now: the seat behind the wheel cannot be reached any closer
+		if not path(at, what == "drive" and 4.9 or 4) then
 			hold("E", false)
 			return false
 		end
