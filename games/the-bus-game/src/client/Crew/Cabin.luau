@@ -103,12 +103,21 @@ function Cabin.step(kit: any, camera: Camera, dt: number)
 	speed += (now - speed) * (1 - math.exp(-dt * 5))
 	steer = tonumber(bus.steer) or 0
 	lean += (pull - lean) * (1 - math.exp(-dt * 8))
-	inside:drive(speed, steer, lean + steer * 0.35 * math.clamp(speed / 46, 0, 1))
+	local tilt = lean + steer * 0.35 * math.clamp(speed / 46, 0, 1)
+	-- the bus runs its room itself and only wants to know how it leans; the stand-in of the demo has nobody who does it
+	local own = type(bus.lean) == "function"
+	if own then
+		bus:lean(tilt)
+	else
+		inside:drive(speed, steer, tilt)
+	end
 	if jolt > 0 then
 		inside:hop(jolt)
 		jolt = 0
 	end
-	inside:step(dt)
+	if not own then
+		inside:step(dt)
+	end
 	-- the back of the driver's chair stands right behind my eyes: whoever gets up and turns round must not look into red cloth
 	if not chair or not chair.Parent then
 		chair = inside.model:FindFirstChild("DriverSeat") :: BasePart?
