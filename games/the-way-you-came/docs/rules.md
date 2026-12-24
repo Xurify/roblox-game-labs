@@ -20,7 +20,9 @@
 - `python scripts/seeds.py 3 1 120` looks for fixed seeds that pass the gates of design section 2. Put the seed and the try into `seeds` in `Night.luau`. **Every change to `grow` in `Night.luau` changes the pinned houses**: run this again. The houses are planned with `PLANNED` seconds of open gate, so `Config.GateOpen` moves no wall.
 - `lune run scripts/fare` prints how four kinds of players fare on nights 1 to 5.
 - `bash scripts/side.sh <script> "<nights>" [runs] [more]` runs a script for many nights, four at a time.
-- `bash scripts/side.sh fill "1 2 3 4 6 7 8 9 10 11 12" 40` is the one to look at first: for every trip who gets out, dolls in the house, the longest quiet stretch, buttons; then holes and dolls that got past each other. About a minute.
+- `bash scripts/side.sh fill "1 2 3 4 6 7 8 9 10 11 12" 40` is the one to look at first: for every trip who gets out, dolls in the house, the longest quiet stretch, buttons; how long one is in sight, then holes and dolls that got past each other. About a minute.
+- `bash scripts/side.sh four "1 2 3 4 6 7 8 9 10 11 12 20" 40` plays the same nights with four players who only know what a person knows: careful, hasty, one who waits a lot, one who only looks behind. It says who gets out, how many dolls are in sight, whether you see one go past a hole, and whether anybody is stuck. About two minutes.
+- `bash scripts/rooms.sh 6 20` shows for one night what you would see in every room person 2 could sit in.
 - `bash scripts/trips.sh 60` measures "One more" on nights 1 to 12: how often each kind of player gets person 1, 2, 3, 4 out.
 - `lune run scripts/places 40 7 2` measures every place where person 2 of night 7 could sit. `bash scripts/side.sh pin "7 8" 40` picks the best for persons 2 and 3 and prints the line for `pinned` in `Sim/Trips.luau`. **Run it again after a change to the houses, to the bots, to `Sim/Hole` or to `Config.Porch`.** All 24 nights took about 40 minutes on a busy PC.
 - `bash scripts/side.sh cracks "1 2 3 4 6 7 8 9 10 11 12" 10` compares every crack with the crash that came: how early, how far off.

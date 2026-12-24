@@ -179,12 +179,15 @@ The rule "two dolls that come within 4.5 studs break" stood under "never change 
 |---|---|---|---|
 | A hole breaks nobody again that night | See above, the table below | **Measured by us**, decided by the lead | A second thing to learn. Whether people understand it without a word, only people can say |
 | All dolls go round a hole on the same side of it | Two that meet are then always on its two sides. It needs no agreement between them, and a doll that is alone does it, too, so you have seen it before two meet | **Guess**, seen in our pictures | |
-| Back to the wall, chest to the hole, arms out, like on a ledge | You can see it from 28 studs away (picture `docs/pictures/13-hole.jpg` and `15-doorway.jpg`), and it can only mean "do not fall in" | **Measured by us** in the pictures | At walking speed it takes less than a second |
+| Back to the wall, chest to the hole, arms out, like on a ledge | You can see it from 28 studs away (picture `docs/pictures/14-past.jpg`), and it can only mean "do not fall in" | **Measured by us** in the pictures | At walking speed it takes less than a second |
 | From 20 studs on they look at each other, and go on looking when they are past, eyes shut | It is the longest part (more than 2 s) and says: they saw each other. So nobody takes it for a crash that a bug forgot | **Guess** | |
 | Nobody waits | The first idea was that one lets the other by. But a doll is always exactly 15 s behind the next. One that waits is late at every later meeting, and the red prints lie | **Design rule**: section 1 of design.md | |
 | Your footprints near a hole move to where the dolls walk now | Red prints that lead through the hole while the doll walks beside it would be a lie, and people plan with them | **Design rule**: red = a doll will be here | They are no longer exactly where you stepped (up to 2 studs) |
 | Two that would stand in one another (1.4 studs) still break at a hole | It is what you would see: they walk the same way in the same second, or you stood still for 15 s | **Measured by us**: 0 to 0.2 a night | The rule has an exception |
 | The old hole is dark and glows a little while a doll goes past | A bright one looked like a crack that is about to burst | **Measured by us** in the pictures | In a dark house you see it late |
+| The yarn goes round the hole, too | It lay straight across it, so the one thing that leads you said there was no hole. It uses the same rule as the dolls (`Hole.bend`) | **Measured by us** in the pictures | Loose buttons still float over a hole |
+| The rooms of persons 2 and 3 are picked by what you **see** | See "Full, and you see it" below | **Measured by us** | One more thing the houses have to do at once |
+| The gate lifts for whoever stands within 12 studs of it | It was 7. Who waited beside the gate and not in front of it, as the dolls teach you to, stood there for good: 461 s in one simulated night. Has a test | **Measured by us** | The gate stays up a little longer behind you |
 | A mousetrap that lies there jumps aside | On night 2 it lies on purpose where the first meeting is, so it lay on the hole | **Measured by us** in the pictures | |
 
 Careful player, 60 runs a night, three people (`bash scripts/side.sh fill "1 2 3 4 6 7 8 9 10 11 12" 60`). Before: 20 runs of the same script on the old rule.
@@ -211,6 +214,16 @@ Careful player, 60 runs a night, three people (`bash scripts/side.sh fill "1 2 3
 - **All rooms of persons 2 and 3 were picked again.** Night 8 needed another one, as expected: with its old room only 40% got the second person out.
 - Night 12 has the weakest second trip: 40% of the runs have a quiet stretch over 20 s. The other rooms there let too many people through who never look.
 - In two played nights the scripted player saw a doll at a hole four times, always a single one. The moment when two pass each other is rare from where you stand. That is why the single doll has to explain it.
+
+#### Full, and you see it (second pass, same night)
+
+The first pass counted dolls in the house. A second tester with players of their own, who only know what is in front of their eyes, counted dolls **in sight**: on night 1 a doll was in sight for 9% of the first trip and 9% of the second. The house was full, but behind your back. And on night 2 nobody ever saw a doll go past a hole on the second trip, so the rule had no chance to explain itself. No rule was changed for it, only the rooms.
+
+@@TABLE@@
+
+- Careful player of `scripts/four.luau`: sees 100 degrees and 60 studs, not through walls, hears steps within 12 studs. 40 runs a night. "A hole" = runs in which you see a doll go past one from less than 45 studs away.
+- Four kinds of players, three people a night: @@FOUR@@
+- **Nobody was locked in** after the gate was mended. Whoever stands about for minutes can end up in a dance with their own dolls that repeats every 15 s. It ends as soon as they walk on.
 
 ### What you see and hear
 

@@ -81,6 +81,9 @@ Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip
 - After "Stop" the character turns to the camera's side as soon as nobody holds it. `World.ending` holds it until the screen is dark.
 - All dolls walk the same walk, so where one pair breaks, every later pair would break, too. That kept the house empty until holes stayed open (`Sim/Hole`). Only one case is left: whoever stands about for 15 s makes dolls that stand in one another, and those still break every time. So the gate and the front door still have to work without a doll.
 - Whatever moves a doll off its walk belongs into `line.path` (`Sim/Hole.bend`), never into the drawing alone: server, prints, touches and the forecast have to see the same place. And which way somebody walks is only known a moment later, so a step is final after 74 more steps. Before that rule server and client were 0.4 studs apart where somebody had stood still.
+- Counting dolls in the house said nothing about fear: they were behind the player. Count what is **in sight** (`scripts/gauge`, `sight`), with a player who cannot see through walls (`scripts/four`). `Bots` can: it knows every doll within 60 studs.
+- A clamp at the end of a smoothed way makes a jump. Whatever moves a doll aside has to be limited before it is spread, or along it (`SLIDE` in `Sim/Hole`).
+- Test every "whoever stands at it" with somebody who stands beside it.
 - Pictures of something fast: stop `world.frozen` in the route and hold back what the server says meanwhile (`lab/routes/hole`), otherwise the dolls in the picture break too early.
 - The hidden lab can lose a single click when the PC is full. Click "Play" until the state changes.
 - A trap set under your own feet is hidden by the person's mittens. It goes on the footprint nearest to 4 studs in front of you.

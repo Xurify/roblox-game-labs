@@ -21,6 +21,12 @@ local RUNS = tonumber(process.args[1]) or 30
 local NIGHT = tonumber(process.args[2]) or 1
 local PEOPLE = tonumber(process.args[3]) or 3
 local WHO = process.args[4]
+if WHO == "rooms" then -- for scripts/rooms.sh
+	for _, p in Trips.places(Night.make(NIGHT)) do
+		print(p.room)
+	end
+	process.exit(0)
+end
 local DT, STEP = 0.05, 0.5
 local night = Night.make(NIGHT)
 if WHO == "all" then
