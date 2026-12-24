@@ -28,6 +28,17 @@ local function heaps(x: number, y: number, size: number, seed: number): number
 	return math.sqrt(1 - best)
 end
 
+-- one heap that stands out of the skin: light from the evening on top, night below
+local function heap(b: B, at: Vector3, size: number, dark: Color3, light: Color3, seed: number)
+	local from = #b.p + 1
+	b:blob(v3(size * 2.1, size * 1.7, size * 1.9), 2, CFrame.new(at), WHITE, Mesh.rough(0.1, 1.7, seed))
+	for i = from, #b.p do
+		local d = (b.p[i] - at) / size
+		local k = clamp(0.34 + d.Y * 0.62 - d.Z * 0.16, 0, 1)
+		b.c[i] = dark:Lerp(light, k * k * (3 - 2 * k))
+	end
+end
+
 -- A piece of the wall, 330 wide and 340 high, leaning over like a wave that is about to break. Its foot is at y = 0, the bus
 -- is toward -z. One skin with heaps on heaps, not a pile of balls: that one looked like boulders.
 -- `rest` is called now and then, so that nobody has to wait for a cloud
@@ -45,8 +56,18 @@ function Clouds.wall(seed: number, rest: (() -> ())?): B
 		v3(0, 338, 10),
 	}, 10)
 	local COLS, WIDE = 74, 340
-	local foot, violet, crest = c(40, 46, 74), c(70, 60, 100), c(118, 84, 116)
-	local slate, mauve, peach = c(104, 112, 140), c(176, 156, 176), c(255, 222, 194)
+	-- below hangs the rain, a light curtain; above it the belly, which is the darkest; the top still has the sun
+	local rain, belly, crest = c(104, 114, 150), c(50, 52, 92), c(112, 100, 146)
+	local low, middle, top = c(122, 132, 164), c(146, 150, 188), c(255, 230, 208)
+	local function dark(t: number): Color3
+		return if t < 0.22
+			then rain:Lerp(belly, t / 0.22)
+			elseif t < 0.6 then belly:Lerp(c(66, 62, 110), (t - 0.22) / 0.38)
+			else c(66, 62, 110):Lerp(crest, (t - 0.6) / 0.4)
+	end
+	local function light(t: number): Color3
+		return if t < 0.5 then low:Lerp(middle, t * 2) else middle:Lerp(top, (t * 2 - 1) ^ 0.8)
+	end
 	local rows: { { number } } = {}
 	local s = 0
 	for i, p in back do
@@ -63,16 +84,16 @@ function Clouds.wall(seed: number, rest: (() -> ())?): B
 			local u = j / COLS * 2 - 1
 			local x = u * WIDE / 2
 			local bend = noise(x * 0.012, s * 0.009, seed) * 22
-			local one = heaps(x + bend, s, 104, seed)
-			local two = heaps(x, s + bend, 45, seed + 11)
-			local three = heaps(x + bend * 0.4, s, 19, seed + 23)
-			local high = one * 46 + two * 19 * (0.4 + 0.6 * one) + three * 7.5 * (0.3 + 0.7 * two)
+			local one = heaps(x + bend, s, 88, seed)
+			local two = heaps(x, s + bend, 40, seed + 11)
+			local three = heaps(x + bend * 0.4, s, 18, seed + 23)
+			-- the rain below has no heaps
+			local dry = clamp((t - 0.05) / 0.2, 0, 1)
+			local high = (one * 54 + two * 23 * (0.4 + 0.6 * one) + three * 8 * (0.3 + 0.7 * two)) * dry
 			local q = v3(x, p.Y * (1 + noise(x * 0.013, seed * 3.1) * 0.16), p.Z + 84 * math.abs(u) ^ 4) + out * high
 			-- in the creases it is night, on the heaps it is still evening
 			local lit = clamp(one * 0.42 + two * 0.36 + three * 0.3 - 0.16, 0, 1) ^ 1.25
-			local dark = if t < 0.5 then foot:Lerp(violet, t * 2) else violet:Lerp(crest, t * 2 - 1)
-			local light = if t < 0.55 then slate:Lerp(mauve, t / 0.55) else mauve:Lerp(peach, (t - 0.55) / 0.45)
-			rows[i][j] = b:vert(q, dark:Lerp(light, lit))
+			rows[i][j] = b:vert(q, dark(t):Lerp(light(t), lit * (0.35 + 0.65 * dry)))
 		end
 	end
 	for i = 1, #rows - 1 do
@@ -80,7 +101,27 @@ function Clouds.wall(seed: number, rest: (() -> ())?): B
 			b:quad(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1])
 		end
 	end
-	b:shade({ low = 0.94, high = 1.04, under = 0.42, grain = 0, tint = c(56, 40, 92) })
+	-- heaps on the crest and out of the belly, so that the outline is round everywhere
+	local rng = Random.new(seed)
+	for i = 1, 13 do
+		local x = ((i - 0.5) / 13 - 0.5) * WIDE * 0.96
+		local size = rng:NextNumber(17, 33)
+		heap(
+			b,
+			v3(x, 326 + rng:NextNumber(-14, 22), -58 + rng:NextNumber(-26, 14) + 84 * math.abs(x / WIDE * 2) ^ 4),
+			size,
+			c(112, 100, 146),
+			top,
+			seed + i
+		)
+	end
+	for i = 1, 9 do
+		local x = ((i - 0.5) / 9 - 0.5) * WIDE * 0.8 + rng:NextNumber(-14, 14)
+		local t = rng:NextNumber(0.42, 0.86)
+		local p = back[math.floor(t * (#back - 1)) + 1]
+		heap(b, v3(x, p.Y, p.Z - rng:NextNumber(34, 52)), rng:NextNumber(20, 34), dark(t), light(t + 0.12), seed - i)
+	end
+	b:shade({ low = 0.96, high = 1.04, under = 0.34, grain = 0, tint = c(52, 46, 100) })
 	return b
 end
 
@@ -126,6 +167,20 @@ function Clouds.lid(): B
 		for j = 0, nx - 1 do
 			Carve.face(b, rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], -Vector3.yAxis)
 		end
+	end
+	local rng = Random.new(4)
+	for i = 0, 26 do
+		local u = i / 13 - 1
+		local x = u * W * 0.42
+		local z = 46 * noise(x * 0.011, 7.7) + 30 * noise(x * 0.03, 2.2) + 130 * u * u
+		heap(
+			b,
+			v3(x, 196 - 26 * u * u + rng:NextNumber(-9, 9), z + 12),
+			rng:NextNumber(24, 44),
+			c(40, 46, 66),
+			c(150, 162, 156),
+			i
+		)
 	end
 	return b
 end

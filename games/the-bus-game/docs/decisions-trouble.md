@@ -13,7 +13,7 @@
 
 ## Trouble
 
-- **Tree.** Somebody lives in it: a lit round window, a smoking chimney. The saw sinks in with the work, the halves roll apart.
+- **Tree.** Somebody lives in it: a lit round window, a smoking chimney, and an owl in a nightcap that moves over each time the saw has come a quarter further. The saw sinks in with the work, the halves roll apart.
 - **Mud.** Twelve planks, one for each twelfth of the work, so progress is a road and not a bar. A frog always sits on the newest one. The mud has kept a boot with a daisy in it and a wheel.
 
 ## Dangers

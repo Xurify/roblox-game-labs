@@ -249,16 +249,23 @@ local function clump(b: B, at: Vector3, r: number, col: Color3, n: number, rng: 
 		end
 	end
 end
-local function leaves(tips: { Vector3 }): B
-	local b = Mesh.new()
+-- one mesh holds no more than 60,000 normals, and the whole crown has more: it comes in handfuls
+local HANDFUL = 9
+local function leaves(tips: { Vector3 }): { B }
+	local list: { B } = {}
 	local rng = Random.new(3)
 	for i, p in tips do
+		if (i - 1) % HANDFUL == 0 then
+			table.insert(list, Mesh.new())
+		end
 		local r = rng:NextNumber(2.2, 3.4)
-		clump(b, v3(p.X, math.max(p.Y, GROUND + r * 0.4), p.Z), r, LEAF[i % #LEAF + 1], 9, rng)
+		clump(list[#list], v3(p.X, math.max(p.Y, GROUND + r * 0.4), p.Z), r, LEAF[i % #LEAF + 1], 8, rng)
 	end
-	clump(b, CUT + DIR * 18 + v3(0, 1, 0), 4.6, LEAF[2], 14, rng)
-	b:shade({ low = 0.72, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
-	return b
+	clump(list[#list], CUT + DIR * 18 + v3(0, 1, 0), 4.6, LEAF[2], 14, rng)
+	for _, b in list do
+		b:shade({ low = 0.72, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
+	end
+	return list
 end
 -- what fell off, flat on the cobbles, and the first sawdust
 local function litter(): B
@@ -375,10 +382,12 @@ function Tree.load()
 	local b2, tips = crownHalf()
 	b2:shade(shade)
 	kit.crown = b2:build({ smooth = 48, name = "Crown", material = Enum.Material.Concrete }) :: any
-	kit.leaves = Carve.dress(
-		leaves(tips):build({ smooth = 60, name = "Leaves", material = Enum.Material.Concrete, uv = 8 }),
-		Weave.leaves()
-	) :: any
+	for n, handful in leaves(tips) do
+		kit["leaves" .. n] = Carve.dress(
+			handful:build({ smooth = 60, name = "Leaves", material = Enum.Material.Concrete, uv = 8 }),
+			Weave.leaves()
+		) :: any
+	end
 	kit.litter = litter():build({ smooth = 10, name = "Litter" }) :: any
 	kit.owl = owl():build({ smooth = 70, name = "Owl", material = Enum.Material.Concrete }) :: any
 	kit.saw = saw():build({ smooth = 24, name = "Saw", material = Enum.Material.Concrete }) :: any
@@ -407,7 +416,11 @@ function Tree.new(o: any, box: Instance): any
 		put("root", self.root)
 		put("lit", self.root)
 		put("crown", self.crown)
-		put("leaves", self.crown)
+		local n = 1
+		while kit["leaves" .. n] do
+			put("leaves" .. n, self.crown)
+			n += 1
+		end
 		put("litter", self.still)
 		put("saw", self.saw)
 		if kit.owl then

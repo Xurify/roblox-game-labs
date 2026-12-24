@@ -58,6 +58,9 @@ function Demo.play(kit: any)
 		while s.dist < kid - (q[1] :: number) do
 			task.wait()
 		end
+		if i == 3 then
+			s.dist, s.speed = kid, 0
+		end
 		view(q[2] :: any)
 		s.wait(0.1)
 		kit.shot("kerb" .. i)
