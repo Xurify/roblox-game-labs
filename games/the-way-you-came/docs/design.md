@@ -19,10 +19,12 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 | Crash | Two dolls of the same owner within 4.5 studs of each other break. So a close pass today is a crash 15 s later on the same spot. Pays +5. At most 3 paid breaks a trip, crashes and traps together |
 | Mousetrap | Lies in the house. Touch it to pick it up, press the button to set it on your footprint nearest to 4 studs in front of you, where you can see it. The next doll that steps there breaks and pays +5 like a crash. It never hurts you |
 | Lever and gate | A pull opens the gate for 6 s. Every doll pulls again when it gets there. The gate also lifts for a doll whose path goes through it. When nobody has pulled for 17 s, no doll will come any more: then it lifts for whoever stands at it, on both sides. The gate is 8 studs wide, so two fit |
+| Two locks | Only the gate of night 3. The first lock is a few rooms back, the second beside the gate, too far apart for one person. Both have to be turned within 4 s. Alone: turn the first, walk to the gate, and 15 s after your first turn your double turns it again. Then you turn the second. A friend can do it, too. Two bulbs over the gate show which lock is turned right now. Every double turns both again, so the gate opens for your way back. Used from behind, or when nobody comes any more: the same rule as for one lever, nobody is ever shut in |
+| Wardrobe | One stands in every entrance hall, then about one every 120 studs, at most 5. One button: in, and out again. Inside you see the room through three slits. A doll that walks past cannot touch, see or hear you. **Your double does what you did: it opens the same door 15 s after you and gets in.** If you are still there, you are caught. So a wardrobe is good for less than 15 s, and the line on the screen counts them. One person at a time. Works with somebody on your back. A friend's double also gets into the wardrobe its owner used |
 | Speed | 12 studs per second, 10.5 while carrying. No run button |
 | Pickups | By touch: person, treasure, buttons, trap |
-| Verbs | Walk, look, one button (set the trap or pull the lever). Nothing else |
-| Doors inside the house | None that open and shut. Doorways are open arches. The front door and the gate are the only things that move |
+| Verbs | Walk, look, one button (set the trap, pull the lever, turn a lock, get in or out of a wardrobe). Nothing else |
+| Doors inside the house | None that open and shut. Doorways are open arches. The front door, the gate and the doors of the wardrobes are the only things that move |
 | Buttons and treasure | Count only when you say "Stop" on the porch. Caught on the first trip: you lose what you carry, nothing else |
 | Caught, solo, first trip | At most 2.4 s, then the same house again from the porch. The house is never rebuilt. Your last run's prints stay as faint chalk |
 | Caught, solo, later trip | The same 2.4 s, then the result. The people you got out stay out, the buttons of this night are gone |
@@ -61,7 +63,7 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 |---|---|---|---|---|
 | 1 | Nell, mint `#7FD6C2` | Your doll, the front door | about 200 studs | 0, 10 loose buttons |
 | 2 | Otis, lilac `#B79BE8` | The line, narrow pieces, first mousetrap lying where the first meeting will be | 260 | 1 |
-| 3 | June, snow `#F2EEE2` | Lever and gate. She sits behind the gate | 225 | 2 |
+| 3 | June, snow `#F2EEE2` | Gate with two locks. She sits behind the gate | 225 | 2 |
 | 4 | Pip, sky `#7FB6F2` | Dark: lamps are out, you carry a lantern, prints glow. 2 traps | 400 | 3 |
 | 5 | You: your own avatar, your own name | Everything | 520 | 3 |
 | 6+ | A lost person, eight names, each with a colour of their own | Endless, generated, slowly longer. Every third one is dark: 6, 9, 12 | 300 to 600 | 3 |
@@ -92,6 +94,9 @@ The full direction with sizes, colours and motion is in the art report (path in 
 - Play goes straight to first person on the porch in front of the open door. No loading screen: a short iris or fade.
 - On the porch, until you cross the step: the three star goals under the goal tape. When everything the second star asks for is found, a small gold ring (night 1: a button) hangs on the goal tape.
 - In the house: goal tape with a face ("Find Nell", after pickup "Get Nell out"), the thread with one bead per doll and a filling bead that is the 15 s clock (each bead has its player's own hair and shirt; the ring of the next one is red for its last 2.5 s), buttons and treasure top right, pause. Close pass tape. Nothing else. No captions unless switched on.
+- **What to do here**: one line under the goal, only where something waits: at the first lock or lever, at a shut gate, while the gate is open, at the front door with somebody on your back, in a wardrobe. It names what is missing, where, and how many seconds. Gold when it is time to act, otherwise dark. Nowhere else.
+- **The way out**: with somebody on your back, small gold arrows run along the floor to the front door.
+- **Woodwork**: every door, window and gate has the same casing from `House/Wood`: foot block, board, corner block, cap. No two faces may lie in the same plane (`tests/planes.spec.luau`).
 - Colour law: gold = take, use, go. Red = a doll is or will be here. Cream = you walked here. Nothing else may be red or gold.
 - Prints light up red 3 s ahead of a doll (about 36 studs of walking), brightest at its feet.
 - Dolls have a big brass wind-up key in the back, turning.
@@ -105,7 +110,7 @@ The full direction with sizes, colours and motion is in the art report (path in 
 - Pause really stops the night when you are alone.
 
 ## 6. Words
-Every word in the game: Play, Night 2, Find Nell, Get Nell out, Close!, Crash!, Snap!, Caught!, Again, Nell is out!, All buttons, All treasure, Not caught, Break a doll, Break 3 dolls, Out by the 2nd gate, 3 close in a row, One more, Stop, +10, Caught: lose 18, 2 out, Best 3, Next, Back, Start over, Leave, Sound, Scary, Look speed, Captions, On, Off. The owner hates text that sounds like AI. No mood lines, no jokes, no explanations. If a line is not in this list, it needs a very good reason.
+Every word in the game: Play, Night 2, Find Nell, Get Nell out, Close!, Crash!, Snap!, Caught!, Again, Nell is out!, All buttons, All treasure, Not caught, Break a doll, Break 3 dolls, Leave the 2nd time the gate opens, 3 close in a row, One more, Stop, +10, Caught: lose 18, 2 out, Best 3, Next, Back, Start over, Leave, Sound, Scary, Look speed, Captions, On, Off. The lines at a gate, a door or in a wardrobe are in `Words.step` and nowhere else. The owner hates text that sounds like AI. No mood lines, no jokes, no explanations. If a line is not in this list, it needs a very good reason.
 
 ## 7. Sound
 Real recordings from creator "ProSoundEffects" in Roblox's library (exception to "no asset IDs", audio only). Never the pitched built-in plastic sounds. What you hear is information: a knock 1.5 s before the front door opens, footsteps within 12 studs also through walls, always from where the doll is. A quiet music box while you walk; when you pick up the person it changes; near a doll it thins out. Breaking dolls sounds great.

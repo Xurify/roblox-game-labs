@@ -307,6 +307,7 @@ return function(t)
 
 	t.test("lever and gate: open for 6 s, too far to run, and your first doll opens it again", function()
 		local w = bed(3)
+		w.night.lock = nil -- the gate of every later night
 		w.join(1)
 		w.to(1, w.lane.lever)
 		w.who[1].off = 0
@@ -328,6 +329,7 @@ return function(t)
 
 	t.test("the gate lifts for a doll that walked through it, and never falls on somebody", function()
 		local w = bed(3)
+		w.night.lock = nil -- the gate of every later night
 		w.join(1)
 		w.to(1, w.lane.lever)
 		Run.use(w.run, 1, "lever", w.t)

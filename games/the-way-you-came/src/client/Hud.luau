@@ -3,6 +3,7 @@
 -- gold button on the thing you can use. Pictures and sizes come from Kit/Sewing.
 --   Hud.show(on)                       everything below, or nothing (menus and views from above turn it off)
 --   Hud.goal(face, text, colour?)      face: "Nell" ... or "" for the player. A new text turns the tape over
+--   Hud.step(text or nil, hot?)        one line under the goal: what to do right here. hot = do it now (gold)
 --   Hud.beads(list, fill)              one id per doll in the house, in the order they came in; fill 0 to 1 is the
 --                                      clock of the next one. Call it every frame if you like
 --   Hud.smash(a, b?)                   those dolls broke: their beads run into each other and burst. One alone just bursts
@@ -780,6 +781,61 @@ function Hud.snap(pay: number)
 	measure("Snap!", pay)
 end
 
+-- One line under the goal: what to do next, right here. Only while it matters.
+local stepText: string? = nil
+local stepHot = false
+local function stepLine(u: any)
+	local l = u.step
+	if not stepText or stepText == "" then
+		if l then
+			l.Visible = false
+		end
+		return
+	end
+	if not l then
+		local f = Sewing.frame(
+			u.root,
+			"Step",
+			UDim2.fromOffset(0, px(32, 58)),
+			UDim2.new(0.5, 0, 0, px(84, 142)),
+			Vector2.new(0.5, 0)
+		)
+		f.AutomaticSize = Enum.AutomaticSize.X
+		f.BackgroundTransparency = 0.12
+		f.BackgroundColor3 = Sewing.ink
+		f.ZIndex = 2
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, px(7, 12))
+		c.Parent = f
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, px(14, 24)), UDim.new(0, px(14, 24))
+		pad.Parent = f
+		local t = Sewing.text(f, "", px(20, 38), Sewing.cotton)
+		t.Size = UDim2.fromScale(0, 1)
+		t.AutomaticSize = Enum.AutomaticSize.X
+		t.TextWrapped = false
+		t.TextXAlignment = Enum.TextXAlignment.Center
+		u.step = f
+		l = f
+	end
+	l.Visible = true
+	local t = l:FindFirstChildOfClass("TextLabel")
+	if t then
+		t.Text = stepText
+		t.TextColor3 = if stepHot then Sewing.ink else Sewing.cotton
+	end
+	l.BackgroundColor3 = if stepHot then Sewing.gold else Sewing.ink
+end
+function Hud.step(text: string?, hot: boolean?)
+	if text == stepText and (hot == true) == stepHot then
+		return
+	end
+	stepText, stepHot = text, hot == true
+	if ui then
+		stepLine(ui)
+	end
+end
+
 local function marked(u: any)
 	local key = Sewing.key()
 	Sewing.setCoat(u.marker, if key ~= "" then key else markIcon, true)
@@ -1005,6 +1061,7 @@ function Hud.reset()
 	markAt = nil
 	useIcon = nil
 	goals, allIcon = nil, nil
+	stepText, stepHot = nil, false
 	build()
 end
 

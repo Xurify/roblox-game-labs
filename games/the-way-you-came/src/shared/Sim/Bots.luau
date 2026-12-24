@@ -343,6 +343,18 @@ function Bots.play(
 		if lane.lever and lane.gate and not pulled and me.s > (lane.lever :: number) and line then
 			pulled = Run.use(run, 1, "lever", t)
 		end
+		-- the second lock: at the moment the double turns the first one again
+		local lock = night.lock
+		if lock and dir == 1 and run.leverAt and t - run.leverAt < 1.5 and not Run.gateOpen(run, t) then
+			local p = Run.player(run, 1)
+			if p and (p.x - lock.x) ^ 2 + (p.z - lock.z) ^ 2 < 14 ^ 2 then
+				-- whoever waits here waits beside the lock, not in the middle of the gate
+				local x, z = p.x, p.z
+				p.x, p.z = lock.x, lock.z
+				Run.use(run, 1, "lock", t)
+				p.x, p.z = x, z
+			end
+		end
 		-- a shut gate
 		local g = lane.gate
 		if g and not Run.gateOpen(run, t) then

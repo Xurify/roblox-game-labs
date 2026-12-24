@@ -224,6 +224,19 @@ The goals were: careful at least 85% and 60%, never looks at least 60%. They are
 
 What this also shows: from the third or fourth trip on it hardly gets harder for somebody who looks, because there are never more than 8 dolls. On night 1 the careful player got ten people out in 65% of the runs (40 runs), which pays 350 buttons. If people find that, the pay or the doll limit has to change. **Open.**
 
+## After the owner played (2026-12-24)
+
+| Decision | Why |
+|---|---|
+| One casing for every opening, tested for faces in the same plane | The owner saw flicker. Our own count from the real builders: 848 visible pairs in night 1, 0 now |
+| Wardrobes, first one in the first entrance hall | The owner asked for them: dark, three slits, dolls walk past |
+| Your double opens the same wardrobe 15 s later | The dolls do everything you did, so an exception here would break the one rule of the game. It also stops you from sitting in there for ever. **Guess**: that 15 s feels exciting and not unfair |
+| "Get out!" comes 5 s before | At 3 s our own run was caught: the double already stood in front of the door. 5 s is a **Guess** that fits a walk of 60 studs |
+| Two locks, only on night 3 | The owner asked for one early gate where you need your double. Night 3 is the first with a gate. Every later gate keeps one lever, so it stays a lesson |
+| Both within 4 s | **Guess.** Long enough to see the bulb light up and press |
+| Text at gates | The owner did not know what the gate wanted. The line names the missing thing, the place and the seconds |
+| Gold arrows to the front door | The owner did not know where to go with June. The yarn still lies there, but it points to where she was |
+
 ## Close relatives
 
 - [Echo](https://en.wikipedia.org/wiki/Echo_(2017_video_game)) (2017): copies of you learn what you did while the lights were on. The page doesn't mention them walking your exact route.

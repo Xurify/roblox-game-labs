@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(Shared.Config)
+local Fit = require(Shared.Sim.Fit)
 local HouseSim = require(Shared.Sim.House)
 local NightSim = require(Shared.Sim.Night)
 local RoomsSim = require(Shared.Sim.Rooms)
@@ -131,6 +132,7 @@ local HEARD: { [string]: string } = {
 	step = "doll",
 	snap = "snap",
 	lever = "lever",
+	wardrobe = "wardrobe",
 	gate = "gateup",
 	gateshut = "gateshut",
 	button = "button",
@@ -813,6 +815,12 @@ end
 handlers.lever = function(d: any)
 	Watch.log("lever", d.k)
 end
+handlers.lock = function(d: any)
+	Watch.log("lock", d.k)
+end
+handlers.hide = function(d: any)
+	Watch.log(if d.on then "hide" else "unhide", d.k)
+end
 handlers.gate = function(d: any)
 	Watch.log("gate", d.till - now())
 end
@@ -869,25 +877,123 @@ end
 
 local function aim(w: World.World, p: Vector3)
 	local at: Vector3?, what: string?, held = nil, nil, false
-	local lever, on = w.lever, plan.lever
-	-- plan.lever stands just in front of the wall, w.lever is in it
-	if
-		lever
-		and on
-		and flat(v3(on.x, 0, on.z) - p).Magnitude < Config.UseRange - 0.4
-		and HouseSim.between(plan, p.X, p.Z, on.x, on.z, nil) == 0
-	then
-		at, what = lever, "lever"
-	elseif w.holding and w.ghost then
-		-- on the trap in your hand: the footprint it goes to is often below the picture
-		at, what, held = w.handAt, "trap", true
+	local function reach(hook: any): boolean
+		-- plan.lever stands just in front of the wall, w.lever is in it
+		return hook ~= nil
+			and flat(v3(hook.x, 0, hook.z) - p).Magnitude < Config.UseRange - 0.4
+			and HouseSim.between(plan, p.X, p.Z, hook.x, hook.z, nil) == 0
+	end
+	if w.hidden then
+		at, what, held = v3(0, -0.52, -1), "hide", true
+	elseif w.lever and reach(plan.lever) then
+		at, what = w.lever, "lever"
+	elseif w.lock and reach(plan.lock) then
+		at, what = w.lock, "lock"
+	else
+		local best = Config.HideRange
+		for i, c in plan.wardrobes do
+			local x, z = Fit.front(c)
+			local far = flat(v3(x, 0, z) - p).Magnitude
+			local shown = w.wardrobes[i]
+			local ahead = workspace.CurrentCamera.CFrame:PointToObjectSpace(shown.knob).Z < 0
+			if far < best and ahead and HouseSim.between(plan, p.X, p.Z, x, z, nil) == 0 then
+				best = far
+				at, what = shown.knob, "hide"
+			end
+		end
+		if not what and w.holding and w.ghost then
+			-- on the trap in your hand: the footprint it goes to is often below the picture
+			at, what, held = w.handAt, "trap", true
+		end
 	end
 	Watch.target = what
-	Hud.marker(at, what, held)
-	Hud.use(what)
+	local icon = if what == "lock" then "lever" elseif what == "hide" then "hand" else what
+	Hud.marker(at, icon, held)
+	Hud.use(icon)
+end
+
+-- What to do right here, in one line. The gate, the front door and the wardrobe say themselves what they wait for.
+local function nextStep(w: World.World, p: Vector3): (string?, boolean?)
+	local S = Words.step
+	local function secs(text: string, n: number): string
+		return text:format(math.max(1, math.ceil(n)))
+	end
+	local hidden = w.hidden
+	if hidden then
+		local wait = w:again(w.hides, function(e)
+			return e.id == hidden
+		end)
+		if not wait then
+			return nil, false
+		end
+		-- early enough to be gone before your double stands at the door
+		return if wait < 5 then S.hideNow else secs(S.hide, wait), wait < 5
+	end
+	if p.Z <= 0 then
+		return nil, false
+	end
+	local g, l = plan.gate, plan.lever
+	if g and l and w.gate then
+		local past = (p.X - g.x) * g.nx + (p.Z - g.z) * g.nz
+		local far = flat(v3(g.x, 0, g.z) - p).Magnitude
+		local open = far < 34
+			and HouseSim.between(plan, p.X, p.Z, g.x - g.nx * math.sign(-past), g.z - g.nz * math.sign(-past), nil)
+				== 0
+		local left = w.gate.till - w.now
+		if open and far < 34 and left > 0.3 and (past < 0) ~= w.carrying then
+			return secs(S.through, left), true
+		end
+		if past > 0 and w.carrying and far < 34 then
+			local wait = w:again(w.opens)
+			return if wait then secs(S.gate, wait) else nil, false
+		end
+		if past < 0 and not w.carrying and not w.carrier then
+			local twin = plan.lock ~= nil
+			local turned = false
+			for _, list in w.pulls do
+				turned = turned or #list > 0
+			end
+			local atFirst = flat(v3(l.x, 0, l.z) - p).Magnitude < 15
+				and HouseSim.between(plan, p.X, p.Z, l.x, l.z, nil) == 0
+			if atFirst then
+				return if not turned then (if twin then S.locks else S.lever) elseif twin then S.locksGo else nil, false
+			end
+			if far < 22 and open then
+				if not turned then
+					return if twin then S.locksBack else S.leverBack, false
+				end
+				local wait = w:again(w.pulls)
+				if twin and w.gate.lit[1] - os.clock() > 0.3 then
+					return S.locksNow, true
+				elseif wait then
+					return secs(if twin then S.locksWait else S.leverWait, wait), false
+				end
+			end
+		end
+	end
+	-- the way out
+	if
+		w.carrying
+		and p.Z < 19
+		and math.abs(p.X - plan.start.x) < 16
+		and HouseSim.roomAt(plan, p.X, p.Z) == plan.rooms[1]
+	then
+		if w.open then
+			local near = w.nearest
+			-- not while your double is on the step
+			if near and near.pos.Z < 5 and w.near < 14 then
+				return nil, false
+			end
+			return S.doorNow, true
+		elseif w.next < 60 then
+			return secs(S.door, w.next), false
+		end
+	end
+	return nil, false
 end
 
 -- ---------------------------------------------------------------- every frame
+local breathAt, stepAt = 0, 0
 local lastPos: Vector3? = nil
 local stride, pictureAt, touchedAt, dressAt = 0, 0, 0, 0
 local gateWarned, rattled = 0, 0
@@ -925,6 +1031,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	else
 		lastPos = nil
 	end
+	Hands.peek(if w and w.hidden and Watch.state == "in" then w.wardrobes[w.hidden].eye else nil)
 	Hands.step(dt, walked)
 	Porch.look(dt)
 	-- while you look at the doll that has you, it stands still
@@ -954,6 +1061,15 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			end
 		end
 		aim(w, p)
+		if t > stepAt then
+			stepAt = t + 0.1
+			Hud.step(nextStep(w, p))
+		end
+		if w.hidden and t > breathAt then
+			-- the nearer they are, the faster
+			breathAt = t + 1.9 + 1.5 * math.clamp((w.near - 5) / 20, 0, 1)
+			Sound.play("breath")
+		end
 		-- the dolls in the house, and the one that is due
 		local ids: { any } = {}
 		for owner, l in w.lines do

@@ -19,6 +19,8 @@ Nobody has listened to these yet. They were picked by name and by measurement: e
 | your step on boards | `boards` | foot, plank | -26 dB |
 | your step on a rug | `rug` | rug | -28 dB |
 | your step on tiles | `tiles` | foot, stone | -28 dB |
+| the door of a wardrobe | `wardrobe` | see `Sound.luau` | |
+| your breath inside it | `breath` | gust, very quiet. **A stand-in: no recording of breathing was found** | |
 | a board gives under you | `creak` | floor | -32 dB |
 | **Dolls** | | | |
 | a doll's step | `doll` | wooden, limbs | -19 dB |

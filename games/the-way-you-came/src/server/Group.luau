@@ -17,6 +17,8 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Contract = require(Shared.Contract)
 local Night = require(Shared.Sim.Night)
+local Fit = require(Shared.Sim.Fit)
+local House = require(Shared.Sim.House)
 local Run = require(Shared.Sim.Run)
 local Check = require(Shared.Sim.Check)
 local Profile = require(Shared.Sim.Profile)
@@ -432,7 +434,7 @@ function Group.pause(self: Group, m: Member, on: boolean)
 		Run.pause(run, on, now())
 		local r = root(m.player)
 		local p = Run.player(run, m.id)
-		if r and m.built and p and p.where ~= "down" then
+		if r and m.built and p and p.where ~= "down" and not p.hide then
 			r.Anchored = if run.state == "enter" then on and #run.players == 1 else run.pausedAt ~= nil
 			if not r.Anchored then
 				pcall(function()
@@ -554,7 +556,24 @@ local function flush(self: Group)
 			-- a friend came while somebody had stopped the night: it goes on for both
 			for _, m in self.members do
 				local p = Run.player(run, m.id)
-				if m.playing and m.built and p and p.where ~= "down" then
+				if m.playing and m.built and p and p.where ~= "down" and not p.hide then
+					letGo(m)
+				end
+			end
+		elseif e.topic == "hide" and data.k == 0 and not e.to then
+			local m = byId(self, data.by)
+			local w = run.night.wardrobes[data.id]
+			local r = m and root(m.player)
+			if m and r and w then
+				local x, z = (if data.on then Fit.deep else Fit.front)(w)
+				local face = House.face[w.face]
+				r.Anchored = true
+				r.AssemblyLinearVelocity = Vector3.zero
+				local at = Vector3.new(self.origin.X + x, r.Position.Y, self.origin.Z + z)
+				r.CFrame = CFrame.lookAlong(at, Vector3.new(face[1], 0, face[2]))
+				m.spot = { x = x, z = z, t = now(), room = w.room }
+				m.refused = 0
+				if not data.on then
 					letGo(m)
 				end
 			end

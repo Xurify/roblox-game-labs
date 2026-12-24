@@ -1,6 +1,6 @@
 --!nocheck
 -- The real builders of the house (src/client/House), run without Studio: every part they make, as plain boxes.
---   Bricks.house(night) -> { Brick }     Build.new, Front.new and the gate of that night
+--   Bricks.house(night) -> { Brick }     Build.new, Front.new, the wardrobes and the gate
 --   Bricks.fights(list) -> { Fight }     faces of two boxes that lie in the same plane, look the same way, overlap and can be
 --                                        seen. The picture card cannot decide which one is in front: they flicker
 -- Carved furniture (meshes) is left out: only parts are looked at.
@@ -117,7 +117,6 @@ local fake = {
 			return setmetatable({ up = dummy() }, Meta)
 		end,
 	},
-	Things = false, -- the real one, `put` gives parts far away
 }
 local load_
 local function node(path)
@@ -251,9 +250,18 @@ function Bricks.house(night)
 	local into = new("Folder")
 	local built = Bricks.module("src/client/House/Build").new({ house = plan, origin = V3.zero }, into)
 	Bricks.module("src/client/House/Front").new(into, V3.zero, plan.start.x, { mood = built.mood, rooms = plan.rooms })
+	for _, w in plan.wardrobes do
+		Bricks.module("src/client/House/Wardrobe").new(into, V3.zero, w, roblox.Color3.new(), 0)
+	end
+	Bricks.module("src/client/House/Things").gate(into, V3.zero, plan, function()
+		return 0
+	end)
 	local out = {}
 	for _, p in all do
 		local shape = rawget(p, "Shape")
+		if p.Size == V3.one then
+			continue -- stands in for something carved
+		end
 		if
 			not rawget(p, "dead") and p.up and (not shape or shape == roblox.Enum.PartType.Block) and #p.kids == 0
 			or (p.up and p.kids[1] and p.kids[1].ClassName ~= "SpecialMesh")

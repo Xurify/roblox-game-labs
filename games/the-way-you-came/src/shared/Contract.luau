@@ -14,6 +14,7 @@
 -- 6. "crack" and "heal": where two dolls are about to break each other.
 -- 7. While you turn round on the porch the night runs on by 7.5 s, then it stands still: "pause" has `over` and `porch`.
 --    "knock" is new.
+-- 8. Wardrobes: "use", "hide" goes in and out, "hide" tells it. "lock" is the second lock of a gate (night.lock).
 local House = require("./Sim/House")
 export type Room = House.Room
 export type Door = House.Door -- style: "arch" (6 wide) or "open" (9 wide), nothing opens or shuts
@@ -41,6 +42,9 @@ export type Night = {
 	treasures: { Treasure },
 	traps: { { id: number, x: number, z: number } },
 	lever: { x: number, z: number, face: number, room: number }?, -- on a wall; face = where its front looks
+	lock: { x: number, z: number, face: number, room: number }?, -- the second lock, beside the gate. The lever is then the
+	-- first lock, and the gate opens when both are turned within Config.TwinHold seconds
+	wardrobes: { House.Wardrobe }, -- to hide in; x, z = the middle of its back. The first stands in the entrance hall
 	gate: { x: number, z: number, nx: number, nz: number, width: number, room: number, door: number }?, -- room = behind it, n points there
 	dark: boolean,
 	most: number, -- dolls alive at once
@@ -88,7 +92,7 @@ export type Result = {
 Ask(topic, ...)
   "begin", night      Play. Joins the running night if there is one. nil = the next night
   "built"             the client's house stands, let me go (until then the character is anchored on the porch)
-  "use", what         "trap" (set the one you hold) or "lever". The server checks distance
+  "use", what         "trap" (set the one you hold), "lever", "lock" or "hide" (in or out). The server checks distance
   "touch", owner, k   my client says doll k of that owner has reached me. Rule: Sim/Run.reached(dx, dz, yaw)
   "again"             skip the caught view (on trip 2 or later: "out" comes at once)
   "choose", "more" | "stop"       the two patches on the porch. Only between "choose" and "trip" / "out", once per question
@@ -117,6 +121,9 @@ Tell(topic, data)
   "drop"     { x, z }                             the person was put down here (caught with friends)
   "trap"     { id, x, z, yaw, by, snapped: boolean }
   "lever"    { by: owner, k: number }             k 0 = the player, otherwise the doll
+  "lock"     { by: owner, k: number }             the second lock was turned
+  "hide"     { by: owner, k: number, id, on }     k 0 = the player: goes into wardrobe `id` or comes out. k > 0 = the doll does
+                                                  the same k x 15 s later, and whoever is still in there is caught
   "gate"     { till: number }                     open until then
   "door"     { till: number }                     front door: open until then for friends who still come in. Besides that it is
                                                   open while nobody is inside, and from 1 s before to 4 s after every doll:

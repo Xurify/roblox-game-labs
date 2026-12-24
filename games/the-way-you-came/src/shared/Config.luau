@@ -2,7 +2,7 @@
 -- Every number of the rules. Shared by server, client and Lune sims. No Roblox globals in here.
 local Config = {
 	Title = "The Way You Came",
-	Build = "onemore1",
+	Build = "playtest1",
 	-- The one rule. Never vary these by night, setting or player: people learn them by feel.
 	Delay = 15, -- doll k is k x 15 s behind you
 	Walk = 12,
@@ -13,6 +13,9 @@ local Config = {
 	DoorKnock = 2.5, -- front door: the knock and the red lantern, this long before a doll crosses the step
 	DoorBefore = 1, -- it opens this long before: the doll stands on the porch and comes at you
 	DoorAfter = 4, -- and shuts this long after: time for everybody who let the doll in first
+	TwinHold = 4, -- two locks: both have to be turned within this many seconds
+	HideIn = 0.7, -- from the spot in front of a wardrobe until you stand in it
+	HideRange = 5.5, -- to the spot in front of its doors
 	GateOpen = 6,
 	GateAlone = 17, -- nobody pulled the lever for this long: no doll will come, so the gate lifts for whoever stands there
 	Pick = 3.2, -- person, treasure, trap

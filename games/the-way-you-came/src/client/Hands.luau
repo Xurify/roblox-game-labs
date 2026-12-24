@@ -5,6 +5,7 @@
 --   Hands.speed         look speed, 1 = Roblox's own
 --   Hands.face(eye, to) looks from one place to another, in first person again
 --   Hands.step(dt, walked)   once per frame before the picture: look speed, arrow keys, the head's small movement
+--   Hands.peek(cframe or nil)  your eyes are there and turn only a little (in a wardrobe)
 --   Hands.body(on)      your own body with everything you wear: seen, or not (you look out of its head)
 --   Hands.root(), Hands.humanoid()
 local ContextActionService = game:GetService("ContextActionService")
@@ -93,6 +94,20 @@ function Hands.face(eye: Vector3, to: Vector3)
 	last = nil
 end
 
+-- In a wardrobe: your eyes are at `eye`, and your head turns only a little.
+local peek: CFrame? = nil
+function Hands.peek(eye: CFrame?)
+	if peek ~= eye then
+		peek = eye
+		local cam = workspace.CurrentCamera
+		if eye then
+			cam.CFrame = eye
+		end
+		last = nil
+	end
+end
+local PEEK_YAW, PEEK_PITCH = math.rad(26), math.rad(9)
+
 local LEFT, RIGHT = { Enum.KeyCode.Left, Enum.KeyCode.KeypadFour }, { Enum.KeyCode.Right, Enum.KeyCode.KeypadSix }
 local function held(keys: { Enum.KeyCode }): boolean
 	for _, k in keys do
@@ -128,6 +143,21 @@ function Hands.step(dt: number, walked: number)
 		end
 	end
 	yaw += turning * dt
+	local hole = peek
+	if hole then
+		local _, middle = hole:ToOrientation()
+		local off = (yaw - middle + math.pi) % (2 * math.pi) - math.pi
+		off = math.clamp(off, -PEEK_YAW, PEEK_YAW)
+		pitch = math.clamp(pitch, -PEEK_PITCH, PEEK_PITCH)
+		local air = if GuiService.ReducedMotionEnabled then 0 else math.sin(os.clock() * 2.1) * 0.025
+		-- the head goes with the look, so that the gaps stay in front of your eyes
+		local eye = hole * CFrame.new(-math.sin(off) * 0.35, air, 0)
+		local seen = CFrame.new(eye.Position) * CFrame.fromOrientation(pitch, middle + off, 0)
+		cam.CFrame = seen
+		cam.FieldOfView = Hands.FOV
+		last = seen
+		return
+	end
 	local new = CFrame.new(at.Position) * CFrame.fromOrientation(pitch, yaw, 0)
 	cam.CFrame = new
 	last = new

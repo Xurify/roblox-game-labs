@@ -15,6 +15,7 @@ Night.meets(night, dwell) -> { { s, k, t } }   where the calm walker meets doll 
 A layout is grown piece by piece from the front door, many times over; the best one is kept (see `score`).
 ]]
 local Contract = require("../Contract")
+local Fit = require("./Fit")
 local House = require("./House")
 local Rng = require("./Rng")
 local Rooms = require("./Rooms")
@@ -36,6 +37,7 @@ type Plan = {
 	dark: boolean,
 	narrow: number, -- share of the way
 	gate: number?, -- studs from the doorstep to the gate
+	twin: boolean?, -- the gate has two locks: the lever is the first, the second is beside the gate
 	mood: string,
 	early: number?, -- stop growing this much sooner: the last rooms always add a little
 }
@@ -73,6 +75,7 @@ Night.plans = {
 		dark = false,
 		narrow = 0.27,
 		gate = 185,
+		twin = true,
 		mood = "petrol",
 	},
 	{
@@ -988,6 +991,10 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 	end
 	house.floor = nil
 	start.z = -8
+	if plan.twin then
+		Fit.lock(house)
+	end
+	Fit.wardrobes(house)
 	Night.lastScore = bestScore
 	return house, bestTry
 end

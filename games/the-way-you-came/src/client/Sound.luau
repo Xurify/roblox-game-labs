@@ -16,7 +16,7 @@ Every asset number in the game is in this file. docs/sounds.md says what each on
   Sound.names                   every name, for tests
 
 Names. You: boards, rug, tiles, creak. Dolls: doll (step), windup, tick, pass (close pass), break, crash.
-The floor before a crash: strain, mend. Front door: knock, open, shut, lock. Gate: lever, yarn, gateup, gatedown, gateshut. Trap: trapget, trapset, snap.
+The floor before a crash: strain, mend. Wardrobe: wardrobe, breath. Front door: knock, open, shut, lock. Gate: lever, yarn, gateup, gatedown, gateshut. Trap: trapget, trapset, snap.
 Finds: button, treasure, person, jar, jarone, gift. Ends: caught, out, star1, star2, star3. Interface: press, click, tape.
 ]]
 local RunService = game:GetService("RunService")
@@ -421,6 +421,21 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 		gap = 0.4,
 		reach = 130,
 		layers = { { s = "door", vol = 0.95, pitch = 0.92 }, { s = "bolt", vol = 0.45, at = 0.42 } },
+	},
+	-- a wardrobe: its door, and you in there, trying to be quiet (the wind through a small hole: in, and out again)
+	wardrobe = {
+		gap = 0.2,
+		reach = 60,
+		jitter = 0.04,
+		layers = { { s = "groan", vol = 0.4, pitch = 1.15 }, { s = "bolt", vol = 0.4, at = 0.62 } },
+	},
+	breath = {
+		group = "step",
+		jitter = 0.05,
+		layers = {
+			{ s = "gust", vol = 0.34, pitch = 1.7, dull = 10, cut = 0.85 },
+			{ s = "gust", vol = 0.4, pitch = 1.25, dull = 16, at = 1.15, cut = 1.1 },
+		},
 	},
 	lock = { jitter = 0.04, gap = 0.2, layers = { { s = "bolt", vol = 0.6 } } },
 

@@ -45,6 +45,8 @@ local Tag = require(Here.House.Tag)
 local Mesh = require(Here.Kit.Mesh)
 local Things = require(Here.House.Things)
 local Trap = require(Here.House.Trap)
+local Wardrobe = require(Here.House.Wardrobe)
+local Wood = require(Here.House.Wood)
 local Behind = require(Here.Behind)
 local Doll = require(Here.Doll)
 local Night = require(Here.Night)
@@ -113,7 +115,14 @@ export type World = typeof(setmetatable(
 		gateWas: boolean,
 		doorTag: Tag.Tag,
 		gateTag: Tag.Tag?,
-		pulls: { [number]: { number } },
+		pulls: { [number]: { number } }, -- by owner, since they began: the lever or the first lock
+		opens: { [number]: { number } }, -- what opened the gate. Every double does it again
+		hides: { [number]: { { at: number, id: number } } },
+		turned: { by: number, at: number }?,
+		wardrobes: { Wardrobe.Wardrobe },
+		hidden: number?, -- the wardrobe you are in
+		lock: Vector3?, -- the second lock
+		arrows: Things.Arrows,
 		lampOff: boolean,
 		yarn: Things.Yarn,
 		ball: Ball.Ball?,
@@ -266,6 +275,10 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		end
 	end
 	local lines: { [number]: Behind.Line } = {}
+	local wardrobes = {}
+	for i, w in plan.wardrobes or {} do
+		wardrobes[i] = Wardrobe.new(folder, origin, w, Wood.stain(built.mood):Lerp(built.mood.dark, 0.25), 0)
+	end
 	local self: World = setmetatable({
 		plan = plan,
 		origin = origin,
@@ -314,6 +327,13 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		doorTag = Tag.new(folder, 2.3),
 		gateTag = if gate then Tag.new(folder, 1.7, true) else nil,
 		pulls = {},
+		opens = {},
+		hides = {},
+		turned = nil :: any,
+		wardrobes = wardrobes,
+		hidden = nil :: number?,
+		lock = if gate then gate.lockAt else nil,
+		arrows = Things.arrows(folder, origin, plan.route, height),
 		lampOff = false,
 		yarn = yarn,
 		ball = nil :: Ball.Ball?,
@@ -385,6 +405,7 @@ function World.lineOf(self: World, owner: number): Behind.Line
 	return l
 end
 
+local unhide: (World) -> ()
 local function drop(self: World)
 	local r = self.ride
 	if r then
@@ -652,6 +673,8 @@ function World.hear(self: World, topic: string, d: any)
 	local me = self.opts.me
 	if topic == "go" then
 		if self.began[d.owner] ~= d.began and not self.frozen and self.now - d.began < 2 then
+			self.opens[d.owner] = nil
+			self.hides[d.owner] = nil
 			self.pulls[d.owner] = nil -- a new walk; after a pause it is the same one, moved in time
 			if d.owner == me then
 				self.lampOff = false
@@ -706,6 +729,7 @@ function World.hear(self: World, topic: string, d: any)
 	elseif topic == "pick" then
 		if d.what == "person" then
 			self.carrier = d.by
+			self.arrows:show(true)
 			self.front:gold(true)
 			self.cone.Parent = nil
 			if d.by == me then
@@ -743,6 +767,7 @@ function World.hear(self: World, topic: string, d: any)
 		end
 	elseif topic == "drop" then
 		drop(self)
+		self.arrows:show(false)
 		self.person:hide(false)
 		self.person:place(cf(self.origin + v3(d.x, self.built:height(d.x, d.z), d.z)))
 		self.person:sit()
@@ -766,10 +791,44 @@ function World.hear(self: World, topic: string, d: any)
 			letGo(self)
 		end
 		self.on("set", at.Position)
+	elseif topic == "hide" then
+		local w = self.wardrobes[d.id]
+		if w then
+			w:swing(if d.on then Config.HideIn * 0.8 else 0.6)
+			self.on("wardrobe", w.knob, d.k)
+		end
+		if d.k == 0 then
+			if d.by == me then
+				unhide(self)
+				if d.on and w then
+					self.hidden = d.id
+					w:dark(true)
+				end
+			end
+			if d.on and self.began[d.by] then
+				self.hides[d.by] = self.hides[d.by] or {}
+				table.insert(self.hides[d.by], { at = self.now - self.began[d.by], id = d.id })
+			end
+		end
+	elseif topic == "lock" then
+		if self.gate then
+			self.gate:turn(2, Config.TwinHold)
+		end
+		if d.k > 0 then
+			self:lineOf(d.by):lever(d.k)
+		end
+		self.turned = if self.began[d.by]
+			then { by = d.by, at = self.now - self.began[d.by] - d.k * Behind.Gap }
+			else nil
+		self.on("lever", self.lock, d.k)
 	elseif topic == "lever" then
 		if self.gate then
 			self.gate:pull()
+			self.gate:turn(1, Config.TwinHold)
 		end
+		self.turned = if self.began[d.by]
+			then { by = d.by, at = self.now - self.began[d.by] - d.k * Behind.Gap }
+			else nil
 		if d.k and d.k > 0 then
 			self:lineOf(d.by):lever(d.k)
 		elseif self.began[d.by] then
@@ -782,6 +841,19 @@ function World.hear(self: World, topic: string, d: any)
 		if self.gate then
 			self.gate:open(d.till, self.now)
 		end
+		local by = self.turned
+		if by and d.till - self.now > Config.GateOpen - 1.5 then
+			local list = self.opens[by.by] or {}
+			self.opens[by.by] = list
+			local known = false
+			for _, t in list do
+				known = known or math.abs(t - by.at) < 0.6
+			end
+			if not known then
+				table.insert(list, by.at)
+			end
+		end
+		self.turned = nil
 	elseif topic == "again" then
 		self:reset()
 	elseif topic == "back" then
@@ -803,7 +875,15 @@ function World.hear(self: World, topic: string, d: any)
 		self.knocked = d.at
 		self.front:knock()
 		self.on("knock", self.front.lampAt)
+	elseif topic == "wait" then
+		unhide(self)
+		self.arrows:show(false)
+	elseif topic == "porch" then
+		if d.who == me then
+			unhide(self)
+		end
 	elseif topic == "saved" then
+		self.arrows:show(false)
 		local mine = self.ride
 		if mine then
 			mine:letGo()
@@ -881,6 +961,8 @@ function World.trip(self: World, d: any)
 		self.yarn.folder:Destroy()
 		self.yarn = Things.yarn(self.folder, self.origin, who.route, Color3.fromHex(who.colour), height, plan.dark)
 	end
+	self.arrows:destroy()
+	self.arrows = Things.arrows(self.folder, self.origin, who.route, height)
 	self.who = { name = who.name, colour = who.colour, owner = self.opts.me }
 	local last = who.route[#who.route - 1] or plan.start
 	local at = self.origin + v3(who.x, height(who.x, who.z), who.z)
@@ -915,6 +997,11 @@ function World.reset(self: World)
 	end
 	self.began = {}
 	self.pulls = {}
+	self.opens = {}
+	self.hides = {}
+	self.turned = nil
+	self.arrows:show(false)
+	unhide(self)
 	self.met = {}
 	self.lampOff = false
 	self.dimTo = 0
@@ -1122,6 +1209,10 @@ function World.step(self: World, now: number, dt: number)
 		if inside and not self.staged and self.front.angle < 0.05 and soon < 60 then soon else nil
 	)
 	self.loot:step(now)
+	self.arrows:step(clock, meWorld)
+	for _, w in self.wardrobes do
+		w:step(real)
+	end
 	for _, t in self.traps do
 		t:step(now)
 	end
@@ -1136,21 +1227,7 @@ function World.step(self: World, now: number, dt: number)
 		-- and on the gate: until the next doll pulls the lever
 		local tag = self.gateTag
 		if tag then
-			local wait = 99
-			for owner, list in self.pulls do
-				local began, l = self.began[owner], self.lines[owner]
-				if began and l then
-					for _, t in list do
-						local k = math.max(1, math.ceil((now - began - t) / Behind.Gap))
-						for more = k, k + 8 do
-							if not l.gone[more] then
-								wait = math.min(wait, began + t + more * Behind.Gap - now)
-								break
-							end
-						end
-					end
-				end
-			end
+			local wait = self:again(self.opens) or 99
 			tag:show(g.frame * cf(0, 6.1, -0.7), if g.up < 0.03 and wait < 60 then wait else nil)
 		end
 	end
@@ -1209,6 +1286,39 @@ function World.step(self: World, now: number, dt: number)
 				q.CFrame = at * (if o then cf(o * LAMP) else cf(0, -0.045, 0))
 			end
 		end
+	end
+end
+
+-- Seconds until one of the doubles does again what is in this list (pulls, opens). nil: nobody will
+function World.again(self: World, of: { [number]: { any } }, test: ((any) -> boolean)?): number?
+	local wait: number? = nil
+	for owner, list in of do
+		local began, l = self.began[owner], self.lines[owner]
+		if began and l then
+			for _, e in list do
+				local t: number = if type(e) == "table" then e.at else e
+				if test and not test(e) then
+					continue
+				end
+				local k = math.max(1, math.ceil((self.now - began - t) / Behind.Gap))
+				for more = k, k + 8 do
+					if not l.gone[more] then
+						local left = began + t + more * Behind.Gap - self.now
+						wait = math.min(wait or left, left)
+						break
+					end
+				end
+			end
+		end
+	end
+	return wait
+end
+
+function unhide(self: World)
+	local id = self.hidden
+	if id then
+		self.hidden = nil
+		self.wardrobes[id]:dark(false)
 	end
 end
 

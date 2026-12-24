@@ -28,10 +28,28 @@ function Words.best(n: number): string
 	return "Best " .. n
 end
 
+-- The one line that says what to do at a door, a gate or in a wardrobe. n = seconds
+Words.step = {
+	lever = "Pull the lever to open the gate",
+	leverBack = "Shut. The lever is back there",
+	leverWait = "Your double pulls the lever in %d",
+	locks = "The gate has two locks. Turn this one first",
+	locksBack = "Two locks. Turn the other one first",
+	locksGo = "Now go to the lock at the gate",
+	locksWait = "Your double turns the other lock in %d. Turn this one then",
+	locksNow = "Turn it now!",
+	through = "Gate open: %d",
+	gate = "The gate opens in %d",
+	door = "The front door opens in %d. Let your double in first",
+	doorNow = "Go out now!",
+	hide = "Your double opens this door in %d",
+	hideNow = "Get out!",
+}
+
 local GOALS: { [string]: string } = {
 	clean = "Not caught",
 	break1 = "Break a doll",
-	gate2 = "Out by the 2nd gate",
+	gate2 = "Leave the 2nd time the gate opens",
 	break3 = "Break 3 dolls",
 	close3 = "3 close in a row",
 }

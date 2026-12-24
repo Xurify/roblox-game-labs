@@ -70,6 +70,8 @@ Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip
 - How long your dolls stand outside decides whether somebody who never looks gets through. Change `Config.Porch` only together with `scripts/pin.luau` and `scripts/trips.sh`.
 - Roblox draws any sky almost black at night, so the moon is the sun at 9.2 o'clock under a painted sky.
 - A Modal button frees the mouse even inside a hidden list. Only make them while a screen is open and destroy them with it.
+- Flicker on a frame is two faces in one plane. Do not look for it in pictures: `tests/planes.spec.luau` builds the real house under Lune and finds it. Night 1 had 848 such pairs.
+- A test player that stands in the middle of the gate is out of reach of the lock beside it, and it looks as if the rule costs 15 s more.
 - The hidden lab cannot lock the mouse, so mouse faults only show in a real Studio window. The routes count Modal buttons instead.
 - The lab's arrow keys arrive as KeypadFour and KeypadSix.
 - Glass with any gloss hides who walks behind it. Panes are invisible.
@@ -87,6 +89,7 @@ From the top of the worktree:
 - `python lab/playtest.py the-way-you-came --seconds 420 --out lab/out/play` plays with real keys what `PLAN` at the top of `lab/routes/the-way-you-came.luau` says: night 1 with two people, night 2 with two people, night 2 again and caught on the second trip.
 - `python lab/playtest.py the-way-you-came --routes lab/routes/caught --seconds 240 --out lab/out/caught` does the awkward moments: caught, turning in the front door, standing in a sinking gate, pause, nights 4 and 5.
 - `--routes lab/routes/porch --seconds 130` and `--routes lab/routes/crack --seconds 70` only take pictures: the whole moment on the porch with both results, and a crack from 13 and 24 studs away.
+- `--routes games/the-way-you-came/scripts/routes/hide --seconds 150` plays the wardrobe, `.../routes/locks --seconds 170` night 3 with both locks, there and back, `.../routes/rooms` takes a picture of every kind of room.
 - `bash lab/routes/friends/run.sh 110` plays night 1 with two real clients. It only gives logs, the pictures stay empty.
 - Add `--device iphone_14` to the first two for a phone screen.
 - What happened: `grep -a "LAB_LOG\|DRIVER_ERR\|rror" lab/out/<name>/the-way-you-came/output.log`

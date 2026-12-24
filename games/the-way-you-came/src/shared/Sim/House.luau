@@ -554,6 +554,16 @@ function House.gap(look: string): number
 	return if look == "open" then 4.5 elseif look == "arch" then 3 else 2.2
 end
 
+-- A wardrobe you can hide in: x, z = the middle of its back on the wall, face = where its doors look. Its own four sides count
+-- as a wall: in there nobody sees you, touches you or breaks you, except whoever is in there, too.
+export type Wardrobe = { id: number, x: number, z: number, face: number, room: number }
+local HALF, DEEP = 2.3, 3.9
+function House.isIn(w: Wardrobe, x: number, z: number): boolean
+	local f = House.face[w.face]
+	local out = (x - w.x) * f[1] + (z - w.z) * f[2]
+	return out > 0 and out < DEEP and math.abs((x - w.x) * f[2]) + math.abs((z - w.z) * f[1]) < HALF
+end
+
 -- How many walls and shut doors lie on the straight line between two spots. 0 means you could see one from the other.
 -- shut(doorId) says whether a door is closed.
 function House.between(house: any, x0: number, z0: number, x1: number, z1: number, shut: ((number) -> boolean)?): number
@@ -561,6 +571,11 @@ function House.between(house: any, x0: number, z0: number, x1: number, z1: numbe
 	local n = math.max(1, math.ceil(len / 0.8))
 	local room = House.roomAt(house, x0, z0)
 	local count = 0
+	for _, w in house.wardrobes or {} do
+		if House.isIn(w, x0, z0) ~= House.isIn(w, x1, z1) then
+			count += 1
+		end
+	end
 	for i = 1, n do
 		local k = i / n
 		local x, z = x0 + (x1 - x0) * k, z0 + (z1 - z0) * k

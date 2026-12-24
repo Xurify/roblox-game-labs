@@ -9,7 +9,8 @@ Run.join(run, id, t)                 a player stands on the porch
 Run.quit(run, id, t)                 a player is gone
 Run.step(run, id, x, z, yaw, t)      where a player is now (already checked). Doorstep, pickups and the way out happen here
 Run.tick(run, t)                     everything else that time does: dolls, crashes, traps, gate, limit. Call it often (20 Hz or more)
-Run.use(run, id, what, t)            "trap" or "lever"
+Run.use(run, id, what, t)            "trap", "lever", "lock" or "hide"
+Run.hidden(run, id) -> Wardrobe?     the wardrobe a player is in
 Run.touch(run, id, owner, k, t) -> boolean   the client says it was reached; true when that can be
 Run.skip(run, id, t)                 "again" pressed while the caught view runs
 Run.choose(run, id, more, t) -> boolean   "One more" or "Stop" on the porch. With friends all have to want it
@@ -40,6 +41,7 @@ seconds, then it stands until that step.
 local Config = require("../Config")
 local Contract = require("../Contract")
 local Crack = require("./Crack")
+local Fit = require("./Fit")
 local House = require("./House")
 local Trips = require("./Trips")
 local Walk = require("./Walk")
@@ -53,6 +55,8 @@ export type Doll = {
 	state: string, -- in, gone
 	cursor: number,
 	pulls: number, -- lever pulls already done again
+	turns: number, -- the same for the second lock
+	hid: number, -- and for wardrobes: how many ins and outs
 	x: number,
 	z: number,
 	yaw: number,
@@ -64,6 +68,8 @@ export type Line = {
 	began: number,
 	samples: { Sample },
 	pulls: { number }, -- since began
+	turns: { number }, -- the second lock
+	hides: { { at: number, id: number, on: boolean } }, -- into a wardrobe and out again
 	dolls: { [number]: Doll },
 	entered: number, -- the newest doll that came in
 	sent: number, -- samples already told
@@ -82,6 +88,8 @@ export type Player = {
 	row: number,
 	back: number, -- when a caught one may come in again
 	pulled: number,
+	hide: number?, -- the wardrobe they are in
+	hidAt: number,
 	vote: boolean?, -- on the porch: one more, or stop
 }
 export type Trap = { id: number, x: number, z: number, yaw: number, by: number, state: string } -- lies, held, set, gone
@@ -99,6 +107,8 @@ export type Run = {
 	person: { x: number, z: number, by: number? },
 	gateTill: number,
 	leverAt: number?, -- the last pull of the lever, yours or a doll's
+	turnAt: number?, -- the same for the second lock
+	openAt: number?, -- when the gate last went up
 	doorTill: number,
 	openings: number, -- gate openings by dolls
 	leftGate: number?, -- the opening on which the person came out
@@ -197,6 +207,8 @@ local function fresh(run: Run)
 	run.person = { x = run.night.person.x, z = run.night.person.z, by = nil }
 	run.gateTill = 0
 	run.leverAt = nil
+	run.turnAt = nil
+	run.openAt = nil
 	run.doorTill = 0
 	run.openings = 0
 	run.leftGate = nil
@@ -218,6 +230,8 @@ local function porch(run: Run, p: Player, t: number)
 	p.row = 0
 	p.back = 0
 	p.pulled = -99
+	p.hide = nil
+	p.hidAt = -99
 	p.vote = nil
 end
 
@@ -236,6 +250,8 @@ function Run.new(night: Contract.Night): Run
 		person = { x = 0, z = 0, by = nil },
 		gateTill = 0,
 		leverAt = nil,
+		turnAt = nil,
+		openAt = nil,
 		doorTill = 0,
 		openings = 0,
 		leftGate = nil,
@@ -323,6 +339,8 @@ function Run.join(run: Run, id: number, t: number)
 		row = 0,
 		back = 0,
 		pulled = -99,
+		hide = nil,
+		hidAt = -99,
 		vote = nil,
 	}
 	porch(run, p, t)
@@ -439,6 +457,7 @@ end
 
 local function openGate(run: Run, till: number)
 	if till > run.gateTill + 0.05 then
+		run.openAt = till
 		run.gateTill = till
 		say(run, "gate", { till = till })
 	end
@@ -634,6 +653,7 @@ local function halt(run: Run, t: number)
 			)
 		end
 		p.where = "porch"
+		p.hide = nil
 		p.x, p.z, p.yaw = run.night.start.x, run.night.start.z, math.pi
 		p.before = {}
 		p.back = 0
@@ -812,7 +832,17 @@ local function begin(run: Run, p: Player, t: number)
 	p.before = {}
 	p.where = "in"
 	p.row = 0
-	local line: Line = { owner = p.id, began = t, samples = samples, pulls = {}, dolls = {}, entered = 0, sent = 0 }
+	local line: Line = {
+		owner = p.id,
+		began = t,
+		samples = samples,
+		pulls = {},
+		turns = {},
+		hides = {},
+		dolls = {},
+		entered = 0,
+		sent = 0,
+	}
 	table.insert(run.lines, line)
 	if not run.began then
 		run.began = t
@@ -833,6 +863,8 @@ local function resume(run: Run, t: number)
 	run.pausedAt = nil
 	run.gateTill += shift
 	run.leverAt = if run.leverAt then run.leverAt + shift else nil
+	run.turnAt = if run.turnAt then run.turnAt + shift else nil
+	run.openAt = if run.openAt then run.openAt + shift else nil
 	if run.doorTill < t + FAR / 2 then
 		run.doorTill += shift
 	end
@@ -847,6 +879,7 @@ local function resume(run: Run, t: number)
 	end
 	for _, p in run.players do
 		p.pulled += shift
+		p.hidAt += shift
 	end
 	for id, s in run.sure do
 		run.sure[id] = s + shift
@@ -915,7 +948,7 @@ function Run.step(run: Run, id: number, x: number, z: number, yaw: number, t: nu
 	if not p or t <= p.t or not (run.state == "enter" or (run.state == "run" and not run.pausedAt)) then
 		return
 	end
-	if p.where == "down" then
+	if p.where == "down" or p.hide then
 		return
 	end
 	local lx, lz = p.x, p.z
@@ -999,22 +1032,109 @@ function Run.step(run: Run, id: number, x: number, z: number, yaw: number, t: nu
 	pickUp(run, p, t)
 end
 
+-- One of the locks is turned, by somebody or by a doll. With one lock that opens the gate. With two, both have to be
+-- turned within Config.TwinHold seconds, in any order: nobody can be at both, but your double can.
+local function turned(run: Run, what: string, by: number, k: number, t: number)
+	if what == "lever" then
+		run.leverAt = t
+	else
+		run.turnAt = t
+	end
+	say(run, what, { by = by, k = k })
+	local twin = run.night.lock ~= nil
+	if twin and math.abs((run.leverAt or -99) - (run.turnAt or -999)) > Config.TwinHold then
+		return
+	end
+	if twin or k > 0 then
+		run.openings += 1
+	end
+	if twin then
+		-- used up: the next opening needs both again
+		run.turnAt = nil
+	end
+	openGate(run, t + Config.GateOpen)
+end
+
+-- Into the nearest wardrobe, or out of the one you are in. The walk goes on in there, so the double comes in 15 s after you.
+local function hide(run: Run, p: Player, line: Line, t: number): boolean
+	local rel = t - line.began
+	local list = line.samples
+	if p.hide then
+		local w = run.night.wardrobes[p.hide]
+		if t - p.hidAt < Config.HideIn + 0.2 then
+			return false
+		end
+		local x, z = Fit.front(w)
+		table.insert(list, { rel, p.x, p.z, p.yaw })
+		table.insert(list, { rel + 0.45, x, z, p.yaw })
+		table.insert(line.hides, { at = rel, id = w.id, on = false })
+		p.hide = nil
+		p.hidAt = t
+		p.x, p.z, p.t = x, z, t + 0.45
+		say(run, "hide", { by = p.id, k = 0, id = w.id, on = false })
+		return true
+	end
+	if t - p.hidAt < 0.6 or p.z <= 0 then
+		return false
+	end
+	for _, w in run.night.wardrobes do
+		local x, z = Fit.front(w)
+		if dist(p.x, p.z, x, z) < Config.HideRange + 1.5 and clear(run, p.x, p.z, x, z) then
+			-- one at a time, doll or not
+			for _, o in run.players do
+				if o.hide == w.id then
+					return false
+				end
+			end
+			for _, l in run.lines do
+				for _, d in l.dolls do
+					if d.state == "in" and Fit.inside(w, d.x, d.z) then
+						return false
+					end
+				end
+			end
+			local f = House.face[w.face]
+			local yaw = math.atan2(-f[1], -f[2])
+			local ix, iz = Fit.deep(w)
+			local last = list[#list]
+			local from = if last then math.max(rel, last[1] + 0.02) else rel
+			table.insert(list, { from, p.x, p.z, p.yaw })
+			table.insert(list, { from + Config.HideIn * 0.55, x, z, yaw + math.pi })
+			table.insert(list, { from + Config.HideIn, ix, iz, yaw })
+			table.insert(line.hides, { at = rel, id = w.id, on = true })
+			p.hide = w.id
+			p.hidAt = t
+			p.x, p.z, p.yaw = ix, iz, yaw
+			say(run, "hide", { by = p.id, k = 0, id = w.id, on = true })
+			return true
+		end
+	end
+	return false
+end
+
+function Run.hidden(run: Run, id: number): Fit.Wardrobe?
+	local p = Run.player(run, id)
+	return if p and p.hide then run.night.wardrobes[p.hide] else nil
+end
+
 function Run.use(run: Run, id: number, what: string, t: number): boolean
 	local p = Run.player(run, id)
 	local line = lineOf(run, id)
 	if not p or not line or p.where ~= "in" or run.state ~= "run" or run.pausedAt then
 		return false
 	end
-	if what == "lever" then
-		local l = run.night.lever
+	if what == "hide" then
+		return hide(run, p, line, t)
+	elseif p.hide then
+		return false
+	elseif what == "lever" or what == "lock" then
+		local l = if what == "lever" then run.night.lever else run.night.lock
 		if not l or t - p.pulled < 1 or dist(p.x, p.z, l.x, l.z) > Config.UseRange + 2.5 then -- you are ahead of what the server sees
 			return false
 		end
 		p.pulled = t
-		run.leverAt = t
-		table.insert(line.pulls, t - line.began)
-		say(run, "lever", { by = id, k = 0 })
-		openGate(run, t + Config.GateOpen)
+		table.insert(if what == "lever" then line.pulls else line.turns, t - line.began)
+		turned(run, what, id, 0, t)
 		return true
 	elseif what == "trap" and p.trap then
 		-- on the footprint of your own nearest to the floor in front of you, where you can see it lie
@@ -1070,6 +1190,7 @@ function Run.caught(run: Run, id: number, owner: number, k: number, x: number, z
 	run.catches += 1
 	mark(run, t, "caught", p.x, p.z)
 	p.where = "down"
+	p.hide = nil
 	local anybody = false
 	for _, o in run.players do
 		if o.where ~= "down" then
@@ -1171,7 +1292,11 @@ local function thin(run: Run, line: Line)
 			if p.where == "in" then
 				local s = dist(p.x, p.z, d.x, d.z)
 				near = math.min(near, s)
-				if s < 9 or (s < 90 and clear(run, p.x, p.z, d.x, d.z)) then
+				local ex, ez = p.x, p.z -- in a wardrobe you look out through the slats
+				if p.hide then
+					ex, ez = Fit.front(run.night.wardrobes[p.hide])
+				end
+				if s < 9 or (s < 90 and clear(run, ex, ez, d.x, d.z)) then
 					seen = true
 				end
 			end
@@ -1199,7 +1324,8 @@ local function enter(run: Run, line: Line, t: number)
 	line.entered += 1
 	local k = line.entered
 	local x, z, yaw, i = at(line.samples, t - line.began - k * Config.Delay, 1)
-	line.dolls[k] = { k = k, state = "in", cursor = i, pulls = 0, x = x, z = z, yaw = yaw, near = {} }
+	line.dolls[k] =
+		{ k = k, state = "in", cursor = i, pulls = 0, turns = 0, hid = 0, x = x, z = z, yaw = yaw, near = {} }
 	thin(run, line)
 end
 
@@ -1471,8 +1597,18 @@ function Run.crashSoon(run: Run, id: number, t: number)
 	-- only these two: nobody else gets in their way
 	while line.entered < math.floor((t - line.began) / Config.Delay) do
 		line.entered += 1
-		line.dolls[line.entered] =
-			{ k = line.entered, state = "in", cursor = 1, pulls = 99, x = 0, z = 0, yaw = 0, near = {} }
+		line.dolls[line.entered] = {
+			k = line.entered,
+			state = "in",
+			cursor = 1,
+			pulls = 99,
+			turns = 99,
+			hid = 99,
+			x = 0,
+			z = 0,
+			yaw = 0,
+			near = {},
+		}
 	end
 	for k, d in line.dolls do
 		if k > 2 then
@@ -1546,10 +1682,16 @@ function move(run: Run, t: number)
 			table.insert(list, doll)
 			while l.pulls[doll.pulls + 1] and l.pulls[doll.pulls + 1] <= rel do
 				doll.pulls += 1
-				run.openings += 1
-				run.leverAt = t
-				say(run, "lever", { by = l.owner, k = k })
-				openGate(run, t + Config.GateOpen)
+				turned(run, "lever", l.owner, k, t)
+			end
+			while l.turns[doll.turns + 1] and l.turns[doll.turns + 1] <= rel do
+				doll.turns += 1
+				turned(run, "lock", l.owner, k, t)
+			end
+			while l.hides[doll.hid + 1] and l.hides[doll.hid + 1].at <= rel do
+				doll.hid += 1
+				local h = l.hides[doll.hid]
+				say(run, "hide", { by = l.owner, k = k, id = h.id, on = h.on })
 			end
 			if z < 14 then
 				-- a doll that goes out, or comes in once more, opens the front door like you did
@@ -1613,11 +1755,18 @@ function move(run: Run, t: number)
 		end
 	end
 	cracks(run, t)
-	if g and run.leverAt and t - run.leverAt > Config.GateAlone and run.gateTill < t + 0.3 then
+	if g and run.leverAt and run.gateTill < t + 0.3 then
 		-- whoever stands about in front of the lever makes every doll break before it gets there: then nobody would ever
 		-- open the gate again. It lifts by itself for somebody who waits at it, on either side
 		for _, p in run.players do
-			if p.where == "in" and dist(p.x, p.z, g.x, g.z) < 7 then
+			local near = p.where == "in" and dist(p.x, p.z, g.x, g.z) < 7
+			-- behind a gate with two locks you cannot turn any: there it is the last opening that counts
+			local behind = run.night.lock ~= nil and near and (p.x - g.x) * g.nx + (p.z - g.z) * g.nz > 0
+			local since = run.leverAt :: number
+			if behind then
+				since = math.min(since, run.openAt or since)
+			end
+			if near and t - since > Config.GateAlone then
 				run.openings += if t >= run.gateTill then 1 else 0
 				openGate(run, t + 2)
 			end
@@ -1699,6 +1848,11 @@ function Run.catchUp(run: Run, id: number)
 	end
 	if run.doorTill > 0 then
 		say(run, "door", { till = run.doorTill }, id)
+	end
+	for _, o in run.players do
+		if o.hide then
+			say(run, "hide", { by = o.id, k = 0, id = o.hide, on = true }, id)
+		end
 	end
 	for key, h in run.cracks do
 		local owner = tonumber(key:match("^(%-?%d+):"))

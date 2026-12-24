@@ -6,6 +6,7 @@
 |---|---|
 | `Sim/Night.luau` | Makes the house of a night. Nights 1 to 5 and four endless ones are pinned as seed + try in `seeds` |
 | `Sim/Run.luau` | Everything that happens in a night: doorstep, dolls, limit, front door, traps, crashes, gate, carrying, stars, friends |
+| `Sim/Fit.luau` | Puts the wardrobes and the second lock into a finished house. Uses no chance and moves no wall, so the pinned houses stay as they are |
 | `Sim/Trips.luau` | "One more": who sits where next, what it pays, where the new mousetrap lies. `pinned` = tested rooms |
 | `Sim/Crack.luau` | Where two dolls will break each other in the next 6 s: plays the rule ahead on the recorded walk |
 | `Sim/Bots.luau` | Players for the tests: `right`, `wait`, `clumsy`, `slow`, `bold` (looks on the first trip only) |
@@ -22,6 +23,7 @@
 - `lune run scripts/places 40 7 2` measures every place where person 2 of night 7 could sit. `lune run scripts/pin 40 7` picks the best for persons 2 and 3 and prints the line for `pinned` in `Sim/Trips.luau`. **Run it again after a change to the houses, to the bots or to `Config.Porch`.**
 - `lune run scripts/fill` counts the dolls in the house on every trip.
 - `lune run scripts/cracks 10` compares every crack with the crash that came: how early, how far off.
+- `lune run scripts/hides 1 2 3` prints where wardrobes and locks stand. `lune run scripts/planes` lists faces that lie in the same plane and would flicker, from the real builders. `lune run tests/one hide` runs one spec with times.
 - `bash scripts/quick.sh` formats, lints and checks types only.
 - `lab/routes/the-way-you-came.luau` plays with real keys: night 1 and night 2 with two people each, then night 2 again, caught on the second trip (`PLAN` at the top), `lab/routes/caught` the awkward moments.
 
@@ -41,6 +43,8 @@
 - The front door waits 5 s for friends who are still on the porch.
 - A doll that is in sight is never taken out by the limit; it goes as soon as nobody sees it, so for a moment there can be one more.
 - A doll stands on the porch 1.2 s before its step, so you see it when the door opens. It counts, can be touched and catches only from the step on.
+- A wardrobe counts as a wall in `House.between`: touching, close passes, crashes, cracks, seeing and hearing all follow from that one place.
+- With two locks an opening by a double counts only when both are turned. Dolls turn them at the times you did, so if you turned the second in time once, your doubles open the gate every 15 s.
 - Gate star (night 3): openings by dolls are counted. In on the first, out on the second.
 - A treasure is worth 5 buttons. With friends everybody gets the buttons of all.
 - A client that never reports a touch is caught anyway after 0.7 s inside a doll.
