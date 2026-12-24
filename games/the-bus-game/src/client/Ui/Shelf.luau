@@ -52,7 +52,7 @@ Shelf.DO = {
 	"mouse",
 	"calm",
 }
-Shelf.KINDS = { "moth", "hare", "lantern", "matchbox", "paper", "snowman" }
+Shelf.KINDS = { "fox", "hare", "lantern", "matchbox", "paper", "snowman" }
 Shelf.PARTS = { "stove", "red", "radio", "lights", "green", "flags", "plants", "plum", "curtains", "gold" }
 Shelf.PAINT =
 	{ red = hex("B4473F"), green = hex("4F7A5B"), plum = hex("7D5792"), gold = hex("D9A441") } :: { [string]: Color3 }

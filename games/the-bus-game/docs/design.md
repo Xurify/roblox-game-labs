@@ -5,7 +5,7 @@
 This is the plan. Its parts: `story.md` (stages, endings, how people talk), `dangers.md`, `wear.md` (courage, petrol, repairs, the kid in the costume), `people.md` (Marge, the boss, Nikita), `what-connects.md` (why people love Animal Hospital, and what we do with it), `copy.md` (every word), `look.md` (how it looks), `contract.md` (numbers, messages, who builds what). Change a number when you measured that it is wrong, and write that down in `decisions.md`.
 
 ## What the owner asked for
-A flawless co-op game for friends, best with two or three, up to four. Animal school kids who have to be home in time. Aliens with fake bus cards who can change into other creatures and things. Trouble on the road that you get out and fix while somebody keeps the kids happy: warm drinks, blankets, fights to break up. A bus that becomes a boat, and a submarine for kids who are half fish. Players who do not look like normal Roblox characters. A bus that grows, up to stairs and a second floor. Storm waves in which you pick up kids who are still outside. Some kids live in a shelter home: the hare and the moth at the little bus shelter stay. Many dangers, not only the storm. Never ending, slowly harder. A real workshop where you buy parts. A bus that breaks and has to be repaired, petrol stations where you refill. Courage for each player, so that one can get the other up. **The same game alone and together.** A kid in a Halloween costume who steals something important, gone for good if nobody says a word before it leaves.
+A flawless co-op game for friends, best with two or three, up to four. Animal school kids who have to be home in time. Aliens with fake bus cards who can change into other creatures and things. Trouble on the road that you get out and fix while somebody keeps the kids happy: warm drinks, blankets, fights to break up. A bus that becomes a boat, and a submarine for kids who are half fish. Players who do not look like normal Roblox characters. A bus that grows, up to stairs and a second floor. Storm waves in which you pick up kids who are still outside. Some kids live in a shelter home: the hare and the snow fox at the little bus shelter stay. Many dangers, not only the storm. Never ending, slowly harder. A real workshop where you buy parts. A bus that breaks and has to be repaired, petrol stations where you refill. Courage for each player, so that one can get the other up. **The same game alone and together.** A kid in a Halloween costume who steals something important, gone for good if nobody says a word before it leaves.
 
 ## What is new here, and what is not
 - Exists already: keeping strange passengers off a bus (Last Bus Home, Route Zero), sorting real from fake patients and treating them (Animal Hospital).
@@ -67,7 +67,7 @@ Steer around puddles and bumps: hit one and everybody inside hops, and full mugs
 The ten lamps along the ceiling are plain light. A danger answered wrongly puts one out, and a dark row costs courage.
 
 ## The kids
-Small, charming, each kind moves in its own way: hare, moth, hedgehog, duckling, then mouse, frog, cat, owl. School bags, caps, lunch boxes. Under water: goldfish, pufferfish, seahorse kids, with a bowl of water over the head when they are in the air.
+Small, charming, each kind moves in its own way: hare, snow fox, hedgehog, duckling, then mouse, frog, cat, owl. School bags, caps, lunch boxes. Under water: goldfish, pufferfish, seahorse kids, with a bowl of water over the head when they are in the air.
 They show what they need with their body and one small picture that you can read from both ends of the bus:
 
 | Need | You do | From |
@@ -165,7 +165,7 @@ Trip after trip in the same small town, and after every storm the water stands h
 
 ## The first trip, without a word
 **Shorter since 2026-12-23, see `polish.md`:** about 3:00, without tree and storm wave; both come in trip 2. What follows is the older, longer one until `Sample.luau` is changed after joining.
-Bus in the workshop, engine on, one button. Ten seconds later a **small shelter in the rain. A hare and a moth are waiting.** They live in **Lantern House**, a home for many kids with a light in every window and an old mole at the door. As the door closes, a third one squeezes in: another hare, with the card ONE NORMAL HARE and a duckling waving in the photo. So after one minute everybody has seen a mirror that glows, two of the same hare, a plop and a hop. The card leads to the duckling under a tree. Then the school with four honest kids, one tree, a short storm, one home, Lantern House, shift report with a photograph.
+Bus in the workshop, engine on, one button. Ten seconds later a **small shelter in the rain. A hare and a snow fox are waiting.** They live in **Lantern House**, a home for many kids with a light in every window and an old mole at the door. As the door closes, a third one squeezes in: another hare, with the card ONE NORMAL HARE and a duckling waving in the photo. So after one minute everybody has seen a mirror that glows, two of the same hare, a plop and a hop. The card leads to the duckling under a tree. Then the school with four honest kids, one tree, a short storm, one home, Lantern House, shift report with a photograph.
 First job within 10 s, first kid on board within 30 s, the first alien boxed by 1:30 in 80 % of first trips.
 
 ## Look

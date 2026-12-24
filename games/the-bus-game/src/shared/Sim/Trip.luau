@@ -1760,7 +1760,7 @@ local function doze(self: Trip, stop: any)
 	else
 		-- on the first trip it is the smallest one: Tessa
 		for i, r in tired do
-			if r.rider.kind == "moth" then
+			if r.rider.kind == "fox" then
 				table.insert(tired, 1, table.remove(tired, i) :: R)
 				break
 			end

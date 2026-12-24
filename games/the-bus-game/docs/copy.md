@@ -448,7 +448,7 @@ Word rules used throughout:
 | chr_mole | caretaker | old mole at Lantern House door | Albert Doyle |
 | chr_alien_story | alien | worst-disguise alien, crooked tape badge (Story 1) | Nikita |
 | chr_hare_story | hare kid | Lantern House hare from Rain Shelter (Story 2) | Ira |
-| chr_moth_story | moth kid | Lantern House moth from Rain Shelter (Story 2) | Tessa |
+| chr_fox_story | snow fox kid | Lantern House snow fox from Rain Shelter (Story 2) | Tessa |
 | chr_fish_story | goldfish kid | Old Bakery kitchen kid who never saw dry land (Story 4) | Rory |
 
 ### 14 places and stops (one small town, flooding higher every storm)
@@ -480,7 +480,7 @@ Word rules used throughout:
 | fam_03 | cat family | Mill Bend | Dunn family |
 | fam_04 | mouse family | Brick Yard | Sato family |
 | fam_05 | owl family | Cedar Lane | Pryor family |
-| fam_06 | moth family | Brick Yard | Gomez family |
+| fam_06 | snow fox family | Brick Yard | Gomez family |
 | fam_07 | duckling family | West Pier | Tanner family |
 | fam_08 | frog family | North Gate | Okafor family |
 | fam_09 | duckling family | Apple Hill | Linden family |
@@ -493,7 +493,7 @@ Word rules used throughout:
 | id | who | when | line |
 |---|---|---|---|
 | kid_01 | hare | Lantern House (Story 2) | Ira |
-| kid_02 | moth | Lantern House (Story 2) | Tessa |
+| kid_02 | snow fox | Lantern House (Story 2) | Tessa |
 | kid_03 | hedgehog | Lantern House | Bruno |
 | kid_04 | mouse | Lantern House | Kiki |
 | kid_05 | owl | Lantern House | Nora |
@@ -514,9 +514,9 @@ Word rules used throughout:
 | kid_20 | mouse | Sato family, Brick Yard | Yuki |
 | kid_21 | owl | Pryor family, Cedar Lane | Ada |
 | kid_22 | owl | Pryor family, Cedar Lane | Gabe |
-| kid_23 | moth | Gomez family, Brick Yard | Nico |
-| kid_24 | moth | Gomez family, Brick Yard | Lola |
-| kid_25 | moth | Gomez family, Brick Yard | Rafi |
+| kid_23 | snow fox | Gomez family, Brick Yard | Nico |
+| kid_24 | snow fox | Gomez family, Brick Yard | Lola |
+| kid_25 | snow fox | Gomez family, Brick Yard | Rafi |
 | kid_26 | duckling | Tanner family, West Pier | Faye |
 | kid_27 | duckling | Tanner family, West Pier | Sam |
 | kid_28 | duckling | Tanner family, West Pier | Cleo |
@@ -1049,7 +1049,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | id | who | when | line |
 |---|---|---|---|
 | rad_t1_01 | Marge Novak | Trip 1 start (variant 1) | Marge here. Two kids missed pickup at Rain Shelter. |
-| rad_t1_02 | Marge Novak | Trip 1 start (variant 2) | Hare and moth are waiting at Rain Shelter. |
+| rad_t1_02 | Marge Novak | Trip 1 start (variant 2) | Hare and fox are waiting at Rain Shelter. |
 | rad_t2_01 | Marge Novak | Trip 2 start (variant 1) | Puddles got deeper and the kids are grumpy today. |
 | rad_t3_01 | Marge Novak | Trip 3 start (variant 1) | River took the bridge, so you're floating across today. |
 | rad_t3_02 | Marge Novak | Trip 3 start (variant 2) | Thirty seconds on water where the bridge used to be. |
@@ -1852,7 +1852,7 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 
 ### Story 2: Ira and Tessa from Lantern House (5 steps)
 
-**Arc:** Ira (hare, 7) and Tessa (moth, 6) wait at Rain Shelter on Trip 1. Ira acts like the tough boss carrying a dead brass flashlight; Tessa keeps drifting toward bright lights. The turn on step 3 (a foggy boat trip in Stage 2): Ira freezes up in the fog, and quiet Tessa takes the lit flashlight to the front glass and guides the bus to the Bell Tower lantern.
+**Arc:** Ira (hare, 7) and Tessa (snow fox, 6) wait at Rain Shelter on Trip 1. Ira acts like the tough boss carrying a dead brass flashlight; Tessa keeps drifting toward bright lights. The turn on step 3 (a foggy boat trip in Stage 2): Ira freezes up in the fog, and quiet Tessa takes the lit flashlight to the front glass and guides the bus to the Bell Tower lantern.
 
 **Steps:**
 1. **Step 1 (Trip 1, Rain Shelter):** Ira holds up both cards like a tiny inspector while Tessa tries to hug the warm bus headlight. On board, Ira gives Tessa his scarf while shivering and insisting he is warm.

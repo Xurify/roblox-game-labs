@@ -275,32 +275,16 @@ function DRAW.hare(add)
 		add("a", pen({ s * 0.4, 0.33, s * 0.76, 0.36 }, 0.035))
 	end
 end
-function DRAW.moth(add)
+function DRAW.fox(add)
 	for _, s in { -1, 1 } do
-		add("a", pen(curve({ s * 0.14, -0.3, s * 0.3, -0.66, s * 0.62, -0.84 }, 6), 0.06))
-		for i = 0, 4 do
-			local t = i / 4
-			local x, y = s * (0.2 + t * 0.36), -0.45 - t * 0.36
-			add("a", pen({ x, y, x - s * 0.1, y - 0.15 }, 0.045))
-			add("a", pen({ x, y, x + s * 0.16, y + 0.06 }, 0.045))
-		end
+		add("a", pen(curve({ s * 0.36, -0.2, s * 0.48, -0.46, s * 0.56, -0.66 }, 6), 0.2))
+		add("x", pen(curve({ s * 0.4, -0.26, s * 0.48, -0.44, s * 0.53, -0.56 }, 6), 0.07))
 	end
-	local p = {}
-	for i = 0, 25 do
-		local a = i / 26 * math.pi * 2
-		local r = if i % 2 == 0 then 0.62 else 0.52
-		table.insert(p, math.cos(a) * r)
-		table.insert(p, 0.2 + math.sin(a) * r)
-	end
-	add("a", poly(p, 0.03))
-	add("x", circle(-0.22, 0.08, 0.17))
-	add("x", circle(0.22, 0.08, 0.17))
-	add("a", circle(-0.2, 0.1, 0.105))
-	add("a", circle(0.2, 0.1, 0.105))
-	add("x", pen(bow(0, 0.3, 0.1, 20, 160), 0.04))
-	for i = -2, 2 do
-		add("x", pen(bow(i * 0.2, 0.52, 0.09, 10, 170), 0.035))
-	end
+	add("a", oval(0, 0.18, 0.66, 0.54))
+	add("x", circle(-0.26, 0.1, 0.11))
+	add("x", circle(0.26, 0.1, 0.11))
+	add("x", oval(0, 0.33, 0.1, 0.07))
+	add("x", pen(bow(0, 0.4, 0.12, 20, 160), 0.04))
 end
 function DRAW.lantern(add)
 	add("a", ring(0, -0.76, 0.13, 0.07))

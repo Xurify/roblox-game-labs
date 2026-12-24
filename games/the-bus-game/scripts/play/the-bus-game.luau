@@ -560,7 +560,12 @@ return function(Lab)
 			end)
 		end
 		if mine(s) and mine(s).curled then
-			free()
+			-- a ball on the floor: hold the button until it stands again, like the sign says
+			local t = Hands.target
+			for _, k in { "W", "A", "S", "D", "G" } do
+				hold(k, false)
+			end
+			hold("E", t ~= nil and t.spec.icon == "getup_self")
 			shot("curled")
 		elseif s.phase == "workshop" then
 			drive(s)

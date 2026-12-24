@@ -26,9 +26,8 @@ local PUSH: { [string]: (list: { Shape.Bump }) -> () } = {
 			table.insert(list, Shape.bump(0.5 * cos(a), 0.45 + 0.4 * sin(a * 1.7), 0.75, 0.09, 0.012))
 		end
 	end,
-	moth = function(list)
+	fox = function(list)
 		Shape.pair(list, 0.42, 0.85, -0.3, 0.2, 0.012)
-		Shape.pair(list, 0.9, -0.2, 0.3, 0.06, 0.1)
 	end,
 	duckling = function(list)
 		table.insert(list, Shape.bump(0, -0.16, -1, 0.24, 0.045))

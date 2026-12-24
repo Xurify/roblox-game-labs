@@ -391,7 +391,7 @@ function Demo.play(kit: any)
 	if has("mirror") then
 		local kids, models = {}, {}
 		for i, n in { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18 } do
-			local f = kit.folk.new(kit.parent, ({ "hare", "moth", "hedgehog", "duckling" })[i % 4 + 1], i * 7, {})
+			local f = kit.folk.new(kit.parent, ({ "hare", "fox", "hedgehog", "duckling" })[i % 4 + 1], i * 7, {})
 			f:sit(BusPlan.SEATS[n].at, true)
 			table.insert(kids, f)
 			table.insert(models, f.model)

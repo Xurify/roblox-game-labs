@@ -37,7 +37,7 @@ function Sample.show(): (TripTypes.Plan, TripTypes.Secret)
 					seconds = 25,
 					waiting = {
 						honest(rider(1, "kid_01", "hare", "lantern")),
-						honest(rider(2, "kid_02", "moth", "lantern")),
+						honest(rider(2, "kid_02", "fox", "lantern")),
 						-- the alien: looks like Ira, shows the card of a duckling
 						{
 							rider = { id = 3, kid = "kid_01", kind = "hare", look = 10, home = "lantern" },
@@ -174,7 +174,7 @@ function Sample.plan(): (TripTypes.Plan, TripTypes.Secret)
 				{},
 				stop("shelter", "plc_02", 21, 25, {
 					honest(rider(1, "kid_01", "hare", "lantern")),
-					honest(rider(2, "kid_02", "moth", "lantern")),
+					honest(rider(2, "kid_02", "fox", "lantern")),
 					-- the alien: looks like Ira, shows the card of a duckling
 					{
 						rider = { id = 3, kid = "kid_01", kind = "hare", look = 10, home = "lantern" },
