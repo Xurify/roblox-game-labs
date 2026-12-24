@@ -241,9 +241,9 @@ local function shirt(c: Model, slot: number)
 		elseif q:IsA("ShirtGraphic") then
 			q.Graphic = ""
 		elseif q:IsA("BodyColors") then
-			-- under it a suit of thin wool
-			local wool = Color3.fromRGB(196, 206, 238)
-			q.TorsoColor3, q.LeftLegColor3, q.RightLegColor3 = wool, wool, wool
+			-- under it thin wool, and red stockings: at every step the leg swings out over the slipper
+			local wool, red = Color3.fromRGB(196, 206, 238), Color3.fromRGB(206, 74, 58)
+			q.TorsoColor3, q.LeftLegColor3, q.RightLegColor3 = wool, red, red
 		end
 	end
 	local colour = Color3.new(1, 1, 1):Lerp(CAPS[slot] or CAPS[1], 0.1)

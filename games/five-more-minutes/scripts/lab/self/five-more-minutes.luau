@@ -13,8 +13,9 @@ return function(Lab)
 	task.wait(2)
 	Lab.key("E", 0.08)
 	reach("dream")
-	Eye.far = 8
-	Eye.pitch = -0.12
+	Eye.yaw = 2.2 -- open land, no pillow in the way
+	Eye.far = 10
+	Eye.pitch = -0.3
 	task.wait(1.2)
 	print("LAB_CMD keydown W")
 	task.wait(1.4)
