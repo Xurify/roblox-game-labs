@@ -91,6 +91,7 @@ return function(Lab)
 	local legNow = 0
 	local trips, last, quiet = 0, os.clock(), 0
 	local leakNow, leakSince = nil, 0
+	local leakIcon: string? = nil
 	local lost = false
 	local QUIET = { moods = true, state = true, work = true, crew = true, courage = true, shop = true, mug = true }
 	tell.OnClientEvent:Connect(function(what, d)
@@ -790,19 +791,27 @@ return function(Lab)
 		if leak ~= leakNow then
 			leakNow, leakSince = leak, os.clock()
 		end
-		if leak and os.clock() - leakSince < 12 then
+		if leak and (os.clock() - leakSince) % 20 < 12 then
 			-- from the aisle, like a person: on the seat in front of it one only bobs up and down
 			local at = BusPlan.LEAKS[leak]
-			if path(Vector3.new(math.sign(at.X) * 2, 3, at.Z), 3) then
+			local t = Hands.target
+			local icon = t and t.spec.icon
+			if icon ~= leakIcon then
+				leakIcon = icon
+				hold("E", false) -- its puddle can lie in front of it: a new sign needs a new press
+			elseif icon == "cork" or icon == "mop" and path(Vector3.new(math.sign(at.X) * 2, 3, at.Z), 3) then
+				-- the sign is there: stand still and hold, a step more would only lose it again
+				hold("W", false)
 				face(at)
-				local t = Hands.target
-				local icon = t and t.spec.icon
-				hold("E", icon == "cork" or icon == "mop") -- its puddle can lie in front of it
+				hold("E", true)
 				shot("leak")
-			else
-				hold("E", false)
+			elseif path(Vector3.new(math.sign(at.X) * 2, 3, at.Z), 3) then
+				face(at)
 			end
 			return true
+		elseif leakIcon then
+			leakIcon = nil
+			hold("E", false)
 		end
 		for n, w in s.state.windows do
 			if w.open then
