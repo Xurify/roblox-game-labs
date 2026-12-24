@@ -93,7 +93,7 @@ function Set.text(
 	h: number,
 	o: TextStyle?
 ): TextLabel
-	local s: TextStyle = o or {}
+	local s = (o or {}) :: TextStyle
 	local l = Instance.new("TextLabel")
 	l.Name = "Text"
 	l.BackgroundTransparency = 1
@@ -137,13 +137,14 @@ function Set.fit(w: number, h: number, least: number?): number
 end
 
 function Set.place(by: any): Vector3?
-	if typeof(by) == "Vector3" then
+	local what = typeof(by)
+	if what == "Vector3" then
 		return by
-	elseif typeof(by) == "CFrame" then
-		return by.Position
-	elseif typeof(by) == "Instance" then
-		return if by:IsA("PVInstance") then by:GetPivot().Position else nil
-	elseif type(by) == "table" then
+	elseif what == "CFrame" then
+		return (by :: CFrame).Position
+	elseif what == "Instance" then
+		return if (by :: Instance):IsA("PVInstance") then (by :: PVInstance):GetPivot().Position else nil
+	elseif what == "table" then
 		if typeof(by.cf) == "CFrame" then
 			return by.cf.Position
 		elseif typeof(by.model) == "Instance" then
@@ -153,10 +154,10 @@ function Set.place(by: any): Vector3?
 	return nil
 end
 function Set.top(by: any): number
-	local m = if type(by) == "table" then by.model else by
+	local m: any = if type(by) == "table" then (by :: any).model else by
 	local at = Set.place(by)
-	if at and typeof(m) == "Instance" and m:IsA("Model") then
-		local box, size = m:GetBoundingBox()
+	if at and typeof(m) == "Instance" and (m :: Instance):IsA("Model") then
+		local box, size = (m :: Model):GetBoundingBox()
 		-- wings and feelers do not count
 		return math.clamp(box.Position.Y + size.Y / 2 - at.Y, 1.5, 7)
 	end
@@ -213,7 +214,7 @@ end
 
 export type Kid = { odd: boolean?, bare: boolean?, home: string?, z: number? }
 function Set.kid(parent: Instance, who: string, x: number, y: number, size: number, o: Kid?): Frame
-	local p = o or {}
+	local p = (o or {}) :: Kid
 	local kid = Town.KIDS[who]
 	local kind = if kid then kid.kind else who
 	if not Faces.draw[kind] then

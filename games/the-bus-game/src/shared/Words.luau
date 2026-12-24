@@ -13,7 +13,7 @@ function Words.get(id: string, words: { [string]: any }?): string
 	if words then
 		line = string.gsub(line, "{(%w+)}", function(name)
 			local w = words[name] or words[string.lower(name)]
-			return if w == nil then nil else tostring(w)
+			return if w == nil then "{" .. name .. "}" else tostring(w)
 		end)
 	end
 	return line

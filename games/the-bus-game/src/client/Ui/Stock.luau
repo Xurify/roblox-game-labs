@@ -6,13 +6,12 @@ Stock.fill() puts them all in the queue of Goods, the first minute first. ]]
 local Canvas = require(script.Parent.Canvas)
 local Faces = require(script.Parent.Faces)
 local Goods = require(script.Parent.Goods)
-local Look = require(script.Parent.Look)
 local StockMore = require(script.Parent.StockMore)
 
 local Stock = {}
 type Canvas = Canvas.Canvas
 type Shape = Canvas.Shape
-local box, circle, ring, pen, curve, poly, minus, oval, grow, both, rough, star, within, moved =
+local box, circle, ring, pen, curve, poly, minus, oval, grow, both, rough, within, moved =
 	Canvas.box,
 	Canvas.circle,
 	Canvas.ring,
@@ -24,10 +23,9 @@ local box, circle, ring, pen, curve, poly, minus, oval, grow, both, rough, star,
 	Canvas.grow,
 	Canvas.both,
 	Canvas.rough,
-	Canvas.star,
 	Canvas.within,
 	Canvas.moved
-local smooth, fbm, noise = Canvas.smooth, Canvas.fbm, math.noise
+local smooth, noise = Canvas.smooth, math.noise
 local hex = Color3.fromHex
 local paint, dab = Goods.paint, Faces.dab
 local INK = hex("3A2230")
