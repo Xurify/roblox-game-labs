@@ -111,6 +111,26 @@ return function(Lab)
 			stood, stoodAt = p, os.clock()
 		end
 		if os.clock() - stoodAt > 1.5 then
+			-- says what stands in the way
+			local around = OverlapParams.new()
+			around.FilterType = Enum.RaycastFilterType.Exclude
+			around.FilterDescendantsInstances = { Lab.player.Character }
+			around.RespectCanCollide = true
+			local names = {}
+			for _, x in workspace:GetPartBoundsInRadius(p, 3.2, around) do
+				table.insert(
+					names,
+					x:GetFullName():sub(11)
+						.. string.format(" %.1f %.1f %.1f", x.Position.X, x.Position.Y, x.Position.Z)
+				)
+			end
+			Lab.log(
+				"BLOCKED",
+				string.format("%.1f %.1f %.1f", p.X, p.Y, p.Z),
+				"to",
+				string.format("%.0f %.0f", to.X, to.Z),
+				table.concat(names, " | ")
+			)
 			hold("W", false)
 			task.wait(0.1)
 			stoodAt = os.clock()
@@ -134,6 +154,10 @@ return function(Lab)
 					return go(Vector3.new(1, 0, -16), 1) and false
 				end
 				return go(Vector3.new(14, 0, -16), 1.5) and false
+			end
+			-- round the nose of the bus, not through it
+			if p.Z < -21 and p.X < 11.5 then
+				return go(Vector3.new(14, 0, math.min(p.Z, -26)), 1.4) and false
 			end
 			if math.abs(p.Z + 16) > 1.6 then
 				return go(Vector3.new(13, 0, -16), 1.4) and false
