@@ -47,6 +47,7 @@ function Tester.start(changed: (boolean) -> ())
 		{ "Leave, come back", "rejoin" },
 		{ "Delete save", "reset" },
 		{ "New evening", "new" },
+		{ "Small phone", "thumbs" },
 	}
 	for i, e in list do
 		local b = Instance.new("TextButton")
@@ -58,6 +59,10 @@ function Tester.start(changed: (boolean) -> ())
 		b.TextColor3 = Color3.fromRGB(240, 236, 230)
 		b.BackgroundColor3 = Color3.fromRGB(66, 56, 74)
 		b.Activated:Connect(function()
+			if e[2] == "thumbs" then
+				workspace:SetAttribute("Thumbs", not workspace:GetAttribute("Thumbs"))
+				return
+			end
 			ask:FireServer("tester", e[2], e[3])
 		end)
 		b.Parent = panel

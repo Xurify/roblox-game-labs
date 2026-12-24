@@ -1,5 +1,6 @@
 -- Interface and transitions, straight to each of them with the tester's shortcuts. Plan words, any order that makes sense:
---   title  play  hud  take  swell  caught  door  empty  late  again  menu  keep     film = sheets of twelve pictures
+--   title  play  hud  take  swell  caught  door  empty  late  again  menu  keep
+--   film = sheets of twelve pictures     thumbs = the screen of a small phone
 -- ROUTE=ui bash lab/go.sh ui "title play hud door again film" 90
 return function(Lab)
 	local want = {}
@@ -83,6 +84,7 @@ return function(Lab)
 		Lab.log(if Watch.state == state then "STATE" else "NEVER", state, string.format("%.1f s", os.clock() - t))
 	end
 	Lab.log("BOOT clock", string.format("%.1f", os.clock()))
+	workspace:SetAttribute("Thumbs", want.thumbs) -- the layout of a real phone, buttons for thumbs and all
 	if want.title then
 		shot("0-dark")
 		local t = os.clock()

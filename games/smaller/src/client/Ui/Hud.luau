@@ -4,6 +4,7 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -920,8 +921,10 @@ function Hud.step(state: string, holds: boolean, dt: number)
 	local v = cam.ViewportSize
 	-- on a phone everything is bigger than its small screen asks for: thumbs and eyes stay the same
 	local input = UserInputService.PreferredInput
-	local isTouch = input == Enum.PreferredInput.Touch
-	local least = if isTouch then math.min(0.6, v.Y / 700) else 0.42
+	-- the tester can ask for the screen of a small phone; the lab has no fingers
+	local thumbs = RunService:IsStudio() and workspace:GetAttribute("Thumbs") == true
+	local isTouch = thumbs or input == Enum.PreferredInput.Touch
+	local least = if thumbs then v.Y / 700 elseif isTouch then math.min(0.6, v.Y / 700) else 0.42
 	local s = math.clamp(math.min(v.X / 1920, v.Y / 1080), least, 2)
 	if math.abs(scale.Scale - s) > 0.001 then
 		scale.Scale = s
