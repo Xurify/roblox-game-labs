@@ -312,3 +312,6 @@ The owner, about the field guide: "Some of the animals arms in the guide look me
 | A cold or sulking kid holds one paw above the other in the middle instead of crossing its arms | The crossed arms needed a way through the chest | measured, pictures | a little less like rubbing its arms |
 | Somebody who points uses the arm on that side | The right arm pointed left through its own chest | measured, pictures | none |
 | A sleeping kid that is handed over as a model lies on both arms in front of the coat, below the chin of the bear. Only the manual shows this: in the game kids are led by the hand | It was sunk into the chest | pictures | the manual shows something the crew does not do in play |
+| The animals and the wish kids stand smaller in the manual, each as wide as it needs | With their arms outside they are wider: neighbours covered each other's arms, and the page edge cut the elbow of the goat | pictures of the page at 1280 and 390 pixels | figures are up to a quarter smaller on the page |
+
+Measured last: 18 of 288 poses over 5% (194 before), none deeper than 0.05 studs (146 before).

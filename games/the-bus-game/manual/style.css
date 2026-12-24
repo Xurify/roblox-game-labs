@@ -59,9 +59,9 @@ section { position: relative; overflow: hidden; }
 .crew { background: var(--teal); color: var(--cream); padding-top: 5vw; }
 .crew h2 { text-align: center; }
 .crew ul { display: flex; align-items: flex-end; margin-top: 2vw; padding: 0 1.2vw; background: linear-gradient(transparent calc(100% - 9.6vw), #0a7f86 0); }
-.crew li { flex: 1; min-width: 0; }
-.crew img { height: 34vw; position: relative; left: 50%; transform: translateX(-50%); }
-.crew .goose img { height: 36vw; } .crew .toad img { height: 30.6vw; } .crew .goat img { height: 35vw; }
+.crew li { flex: 1 1 auto; min-width: 0; }
+.crew img { height: 27.5vw; margin: 0 auto; }
+.crew .goose img { height: 29vw; } .crew .toad img { height: 23vw; } .crew .goat img { height: 28.5vw; }
 .crew b { display: block; text-align: center; font-size: 4.6vw; line-height: 1; padding: 1.4vw 0 2.4vw; }
 
 /* trip flow */
@@ -97,12 +97,12 @@ section { position: relative; overflow: hidden; }
 .wish h2 { padding: 5.4vw 4vw 4.6vw; text-align: center; }
 .wish ul { display: flex; color: var(--cream); }
 .wish li { flex: 1; position: relative; height: 54vw; overflow: hidden; }
-.wish .fight { flex: 1.42; }
+.wish .fight { flex: 1.7; }
 .wish .cold { background: #2c8ff0; } .wish .thirsty { background: #ef4b5a; } .wish .scared { background: var(--violet); } .wish .fight { background: #12936a; }
-.wish .kid { position: absolute; height: 29vw; left: 50%; transform: translateX(-50%); bottom: 8.4vw; }
+.wish .kid { position: absolute; height: 25.2vw; left: 50%; transform: translateX(-50%); bottom: 8.4vw; }
 .wish .patch { position: absolute; width: 11.4vw; left: 50%; transform: translateX(-50%); top: 2.4vw; }
-.wish .fight .kid { height: 27vw; }
-.wish b { position: absolute; left: 0; right: 0; bottom: 2.4vw; text-align: center; font-size: 2.7vw; line-height: 1.05; }
+.wish .fight .kid { height: 25.8vw; }
+.wish b { position: absolute; left: 0; right: 0; bottom: 2.4vw; text-align: center; font-size: 2.5vw; line-height: 1.05; }
 
 /* fakes */
 .fake { background: var(--night); color: var(--cream); height: 72vw; padding: 5.4vw 0 0 5vw; }
@@ -288,8 +288,8 @@ section { position: relative; overflow: hidden; }
   .crew ul { flex-wrap: wrap; justify-content: center; margin-top: 5vw; padding: 0; background: none; }
   .crew li { flex: 0 0 33.33%; background: linear-gradient(transparent calc(100% - 14vw), #0a7f86 0); }
   .crew li:nth-child(n + 4) { flex-basis: 50%; margin-top: 4vw; }
-  .crew img { height: 56vw; } .crew .goose img { height: 59vw; } .crew .toad img { height: 50vw; } .crew .goat img { height: 80vw; }
-  .crew li:nth-child(n + 4) img { height: 78vw; }
+  .crew img { height: 45vw; } .crew .goose img { height: 47vw; } .crew .toad img { height: 36vw; } .crew .goat img { height: 66vw; }
+  .crew li:nth-child(n + 4) img { height: 62vw; }
   .crew b { font-size: 8.4vw; padding: 2.4vw 0 3.6vw; }
 
   .flow { padding: 10vw 5vw 11vw; }
@@ -321,7 +321,7 @@ section { position: relative; overflow: hidden; }
   .wish li, .wish .fight { flex: 0 0 50%; height: 104vw; }
   .wish .patch { width: 26vw; top: 5vw; }
   .wish .kid { height: 51vw; bottom: 21vw; }
-  .wish .fight .kid { height: 41vw; }
+  .wish .fight .kid { height: 36vw; }
   .wish b { font-size: 8vw; bottom: 3.4vw; padding: 0 8vw; }
 
   .fake { height: auto; padding: 10vw 5vw 9vw; }
