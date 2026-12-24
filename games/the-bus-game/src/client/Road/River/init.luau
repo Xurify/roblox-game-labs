@@ -593,7 +593,7 @@ land = {
 			end
 			-- comes up from behind on the right, overtakes us below the windows, and crosses ahead of the driver
 			local function at(q: number): Vector3
-				return v3(40 - 100 * Shore.ease(0.45, 1.05, q), 0, 120 - 330 * q)
+				return v3(40 - 110 * Shore.ease(0.42, 0.85, q), 0, 110 - 270 * q)
 			end
 			big.part.CFrame = CFrame.lookAt(at(p), at(p + 0.02))
 				* cf(sin(time * 0.7) * 1.5, WATER - ride.height + ride.bob + 0.36, 0)
