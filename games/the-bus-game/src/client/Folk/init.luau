@@ -52,6 +52,7 @@ local Goods = require(script.Goods)
 local Puff = require(script.Puff)
 local Sounds = require(script.Sounds)
 local Frost = require(script.Frost)
+local Costume = require(script.Costume)
 
 local Folk = {}
 Folk.__index = Folk
@@ -116,7 +117,8 @@ local function make(job: Shape.Job)
 end
 
 local function kindOf(kind: string, o: Options?): any
-	return (if o and o.grown then GROWN[kind] else nil) or Folk.KINDS[kind]
+	local k = (if o and o.grown then GROWN[kind] else nil) or Folk.KINDS[kind]
+	return if o and o.costume and k.coat then Costume.wrap(k) else k
 end
 
 local function jobsOf(kind: string, look: number, o: Options?): { [string]: Shape.Job }
@@ -173,7 +175,7 @@ function Folk.load(list: { any }?)
 	for _, w in list do
 		local kind, look = w.kind or w[1], w.look or w[2] or 1
 		if Folk.KINDS[kind] or GROWN[kind] then
-			ready(kind, look, { home = w.home, grown = w.grown } :: any)
+			ready(kind, look, { home = w.home, grown = w.grown, costume = w.costume } :: any)
 		end
 	end
 	Goods.load()
@@ -334,7 +336,7 @@ function Folk.new(parent: Instance, kind: string, look: number, options: any?): 
 		was = nil :: any, -- while it changes
 		tug = nil :: number?, -- seconds it has been pulling at a hood
 		ball = nil :: Vector3?,
-		bag = nil :: string?, -- (B) what is in the bag of the kid in the costume; whoever builds it draws it
+		bag = nil :: string?, -- what is in the bag of the kid in the costume
 		costume = o.costume,
 		gone = false,
 	}, Folk)
@@ -656,6 +658,11 @@ function Folk.carried(self: any, by: (() -> CFrame)?, lying: boolean?, ear: (() 
 		self.lying, self.lyingEar, self.lieFrom, self.armY = false, nil, nil, nil
 	end
 	self.holder = by
+	for _, p in self.pieces do
+		if p.joint == "bag" then
+			self:show(p, not self.lying) -- nobody sleeps on a school bag
+		end
+	end
 	if by then
 		self.todo, self.seat, self.s = {}, nil, 0
 	elseif was then
@@ -729,6 +736,7 @@ function Folk.chill(self: any)
 			local crust = Frost.cap(self.rig.capSize or 1)
 			self.frost.cap = self:add(crust, "frost", cf((crust:GetAttribute("Offset") :: Vector3?) or ZERO))
 		end
+		k = self.ice or 0 -- time has passed while the first one was made
 	end
 	local f = self.frost
 	if f then
@@ -743,7 +751,7 @@ function Folk.chill(self: any)
 	for _, p in self.pieces do
 		if p.joint ~= "snout" and p.joint ~= "frost" and p.joint ~= "iris" then
 			p.dye = p.dye or p.part.Color
-			local c = (p.dye :: Color3):Lerp(COLD, 0.55 * k)
+			local c = (p.dye :: Color3):Lerp(COLD, 0.72 * k)
 			p.part.Color = c
 			for _, q in p.copies do
 				q.Color = c
@@ -849,9 +857,18 @@ function Folk.wave(self: any, seconds: number?)
 	self.waving = seconds or 1.8
 	self:say("hello")
 end
--- (B) what the kid in the costume has in its bag. Nothing is drawn yet
+-- What the kid in the costume has in its bag (TripTypes.Loot). nil: only sweets
 function Folk.bag(self: any, what: string?)
+	if self.loot == what then
+		return
+	end
 	self.loot = what
+	if self.info.setup and self.costume then
+		task.spawn(Costume.fill, self, what)
+		if what then
+			self:start("giggle")
+		end
+	end
 end
 function Folk.giggle(self: any)
 	self:start("giggle")

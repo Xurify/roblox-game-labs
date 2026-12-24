@@ -165,12 +165,12 @@ end
 -- the line from the nose to the lip whose middle is at y (in the mouth's own measure)
 function Shape.lip(b: Mesh.Builder, on: On, y: number)
 	if on.line then
-		b:tube(
-			{ v3(0, on.line - on.at.Y, 0), v3(0, (on.line - on.at.Y + y) / 2, 0), v3(0, y, 0) },
-			0.013,
-			5,
-			on.ink or Shape.RIM
-		)
+		local top = on.line - on.at.Y
+		local way = {}
+		for i = 0, 8 do
+			way[i + 1] = v3(0, top + (y - top) * i / 8, 0)
+		end
+		b:tube(way, 0.014, 5, on.ink or Shape.RIM)
 	end
 end
 

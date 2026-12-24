@@ -503,7 +503,7 @@ function SHOW.arms()
 	studio()
 	workspace.CurrentCamera.FieldOfView = 40
 	local mum = put("hare", 1, cf(0, 40, 0), { grown = true, home = "fam_01" })
-	local kid = put("hare", 3, cf(0.4, 40, -4.6), { home = "fam_01" })
+	local kid = put("hare", 1, cf(0.4, 40, -4.6), { home = "fam_01" })
 	kid:asleep(true)
 	-- the arms of a big animal that walks up to her
 	local t = 0
@@ -541,14 +541,14 @@ function SHOW.frozen()
 		f:frozen(1)
 		list[i] = f
 	end
-	kit.look(v3(0, 42.6, -9.4), v3(0, 41.5, 0))
+	kit.look(v3(0, 42.6, -12.4), v3(0, 41.5, 0))
 	shot("frozen", 2)
 	local a = list[1]
 	kit.look(v3(3, 42.3, -4.4), v3(3.6, 41.6, 0))
 	shot("frozen-hare", 0.3)
 	kit.look(v3(-4.2, 42.3, -4.4), v3(-3.6, 41.6, 0))
 	shot("frozen-duckling", 0.3)
-	kit.look(v3(0, 42.6, -9.4), v3(0, 41.5, 0))
+	kit.look(v3(0, 42.6, -12.4), v3(0, 41.5, 0))
 	for i, f in list do
 		f:frozen(if i % 2 == 0 then 0.5 else 0)
 	end
@@ -568,7 +568,83 @@ function SHOW.frozen()
 	a:carried(function()
 		return cf(3.6, 42.6, -1) * ang(0, math.pi, 0)
 	end)
+	kit.look(v3(1.6, 43.6, -7), v3(3.4, 42.3, -1))
 	shot("frozen-carried", 1.5)
+	workspace.CurrentCamera.FieldOfView = 70
+end
+
+-- the kid in the costume, and what it carries off
+function SHOW.ghost()
+	studio()
+	workspace.CurrentCamera.FieldOfView = 40
+	local list = {}
+	for i, kind in KIDS do
+		list[i] = put(kind, i, cf(6 - i * 2.4, 40, 0), { home = HOMES[i], costume = "ghost" }, true)
+	end
+	kit.look(v3(0, 42.4, -12), v3(0, 41.3, 0))
+	shot("ghosts", 2)
+	for i, what in { "lamp", "extinguisher", "bread", "can" } do
+		list[i]:bag(what)
+	end
+	shot("ghosts-full", 2.4)
+	kit.look(v3(2.6, 42.2, -5), v3(3.4, 41.2, 0))
+	shot("ghost-lamp", 0.4)
+	for i, what in { "mug", "bell", "blankets", "spare" } do
+		list[i]:bag(what)
+	end
+	kit.look(v3(0, 42.4, -12), v3(0, 41.3, 0))
+	shot("ghosts-full2", 2.4)
+	list[2]:asleep(true)
+	list[3]:wave(5)
+	list[4].nextBlink = 1e9
+	list[1]:queue({ kind = "walk", points = { v3(3.6, 40, -3), v3(-1, 40, -4) }, speed = 5 })
+	film("ghosts-walk", 4, 0.3)
+	workspace.CurrentCamera.FieldOfView = 70
+end
+
+-- Nikita, five times
+function SHOW.nikita()
+	studio()
+	workspace.CurrentCamera.FieldOfView = 40
+	local list = {}
+	for i = 1, 5 do
+		list[i] = put("nikita", i, cf(7 - i * 2.3, 40, 0), nil, true)
+	end
+	kit.look(v3(0, 42.4, -14), v3(0, 41.3, 0))
+	shot("nikitas", 2)
+	for i = 1, 5 do
+		local x = 7 - i * 2.3
+		kit.look(v3(x - 1.2, 42.0, -4.8), v3(x, 41.25, 0))
+		shot("nikita-" .. i, 0.4)
+	end
+	for _, f in list do
+		f:start("salute", 3)
+	end
+	kit.look(v3(0, 42.4, -14), v3(0, 41.3, 0))
+	shot("nikitas-salute", 0.8)
+	workspace.CurrentCamera.FieldOfView = 70
+end
+
+-- the boss: stands, writes, walks round a corner, hops with the bus
+function SHOW.boss()
+	studio()
+	workspace.CurrentCamera.FieldOfView = 40
+	local a = put("heron", 1, cf(0, 40, 0), nil, true)
+	put("marge", 1, cf(-3.6, 40, 0.6), nil, true)
+	put("nikita", 5, cf(2.6, 40, -0.6), nil, true)
+	kit.look(v3(-1.5, 45.4, -17), v3(-0.4, 44.2, 0))
+	shot("boss", 2)
+	kit.look(v3(-2.2, 47.6, -6.6), v3(0, 47.3, 0))
+	shot("boss-face", 0.4)
+	kit.look(v3(-12, 45.4, -11), v3(0, 44.2, 0))
+	shot("boss-side", 0.4)
+	a:start("write", 4)
+	kit.look(v3(-3.4, 47.6, -8), v3(0, 46.2, 0))
+	shot("boss-write", 1.4)
+	a:place(cf(4, 40, 1))
+	a:queue({ kind = "walk", points = { v3(4, 40, -3), v3(-6, 40, -3) }, speed = 5 })
+	kit.look(v3(-1.5, 45.4, -19), v3(-0.4, 44.2, 0))
+	film("boss-walk", 8, 0.28)
 	workspace.CurrentCamera.FieldOfView = 70
 end
 

@@ -215,6 +215,9 @@ local function ear(c: any, s: number): BasePart?
 	return Shape.felt(b, "Ear")
 end
 
+function Hedgehog.coat(look: number): any
+	return FUR[LOOKS[(look - 1) % #LOOKS + 1][1]]
+end
 function Hedgehog.jobs(look: number): { [string]: Shape.Job }
 	local l = LOOKS[(look - 1) % #LOOKS + 1]
 	local c, o = FUR[l[1]], COATS[l[2]]

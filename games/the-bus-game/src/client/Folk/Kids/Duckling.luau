@@ -212,8 +212,17 @@ end
 
 function Duckling.tail(c: any): Mesh.Builder
 	local b = Mesh.new()
-	for i = -2, 2 do
-		Carve.tuft(b, v3(i * 0.07, 0, 0), v3(i * 0.3, 0.75, 0.7), 0.36 - abs(i) * 0.04, 0.12, c.fur, c.pale)
+	-- a little fan: round feathers that overlap like roof tiles, the middle ones on top
+	for row = 0, 1 do
+		for _, i in if row == 0 then { -2, 2, -1, 1, 0 } else { -1, 1, 0 } do
+			local long = (0.4 - abs(i) * 0.035) * (1 - row * 0.32)
+			b:blob(
+				v3(0.2, long, 0.085),
+				3,
+				cf(0, 0, row * 0.05 - abs(i) * 0.012) * ang(0.72, 0, -i * (0.36 - row * 0.04)) * cf(0, long * 0.42, 0),
+				c.fur:Lerp(c.pale, 0.2 + 0.18 * abs(i) - row * 0.2)
+			)
+		end
 	end
 	return b
 end
@@ -252,6 +261,9 @@ function Duckling.wing(c: any, o: Dress.Outfit, long: number, r: number): Mesh.B
 	return b
 end
 
+function Duckling.coat(look: number): any
+	return FUR[LOOKS[(look - 1) % #LOOKS + 1][1]]
+end
 function Duckling.jobs(look: number): { [string]: Shape.Job }
 	local l = LOOKS[(look - 1) % #LOOKS + 1]
 	local c, o = FUR[l[1]], COATS[l[2]]
