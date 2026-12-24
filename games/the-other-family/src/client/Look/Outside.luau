@@ -866,8 +866,8 @@ end
 -- a moon with a sleeping face
 local function moon(p: Shape.Pens)
 	local at = CFrame.lookAt(V(168, 150, 330), V(43, 20, -84))
-	p("glow"):blob(V(62, 62, 6), 3, at, seen("CDD6DE"))
-	for i, q in { { 12, 10, 9 }, { -16, 14, 6 }, { 8, -16, 7 }, { -8, -20, 4 }, { 20, -4, 4 } } do
+	p("glow"):blob(V(62, 62, 6), 3, at, seen("C3CDD8"))
+	for i, q in { { 12, 16, 7 }, { -14, 19, 5 }, { 11, -20, 6 }, { -9, -21, 4 }, { 0, 24, 3 } } do
 		p("glow"):blob(
 			V(q[3], q[3] * 0.9, 1),
 			2,
@@ -875,6 +875,22 @@ local function moon(p: Shape.Pens)
 			seen(if i % 2 == 0 then "AEBBCA" else "BAC5D1")
 		)
 	end
+	-- it sleeps
+	local line, blush = seen("5E6F8C"), seen("D9B4B8")
+	for _, s in { -1, 1 } do
+		pipe(p("glow"), {
+			at * V(s * 6, 5, -3.6),
+			at * V(s * 9.5, 2.6, -3.6),
+			at * V(s * 13.5, 2.8, -3.5),
+			at * V(s * 16.5, 5.4, -3.3),
+		}, 0.75, 7, line, 5)
+		for i = 0, 2 do
+			local x = 9 + i * 3.4
+			pipe(p("glow"), { at * V(s * x, 2.7, -3.6), at * V(s * (x + 1.2), -0.2, -3.6) }, 0.4, 6, line)
+		end
+		p("glow"):blob(V(8, 5.4, 0.8), 2, at * C(s * 15.5, -5, -3.1), blush)
+	end
+	pipe(p("glow"), { at * V(-5, -8, -3.7), at * V(0, -10.4, -3.7), at * V(5, -8, -3.7) }, 0.75, 7, line, 6)
 end
 
 -- clouds cut out of paper, one behind the other

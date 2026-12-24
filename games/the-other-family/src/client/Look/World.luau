@@ -59,6 +59,7 @@ export type World = typeof(setmetatable(
 		leaves: { Leaf },
 		doors: { Door },
 		fall: Fall.Fall,
+		ring: Ring,
 		rays: { Beam },
 		motes: BasePart,
 		dust: BasePart, -- what trickles from the ceiling in a fright
@@ -338,6 +339,36 @@ function World.sun(self: World, season: number)
 		n.Color = ColorSequence.new(Paint.Glow[season])
 	end
 end
+-- the ring of candles in the hall that nobody has lit for years: it burns again when the house opens
+type Ring = { flames: { BasePart }, light: PointLight }
+local function candles(parent: Instance): Ring
+	local flames: { BasePart } = {}
+	local template = Shape.keep("flame", Lantern.flame)[1]
+	for i = 0, 7 do
+		if template then
+			local a = i / 8 * 2 * math.pi
+			local q = Rooms.warp(V(43 + math.cos(a) * 2.15, 9.96 + (i % 3) * 0.1, 11.2 + math.sin(a) * 2.15))
+			local p = template:Clone()
+			p.Size *= 1.7
+			p.Color = Paint.Flame[1]
+			p.Transparency = 1
+			p.CastShadow = false
+			p.CFrame = C(ORIGIN + q)
+			p.Parent = parent
+			table.insert(flames, p)
+		end
+	end
+	local holder = Make.part(parent, V(0.1, 0.1, 0.1), C(ORIGIN + V(43, 10.6, 9)), Paint.White)
+	holder.Transparency = 1
+	holder.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color = Paint.Glow[1]
+	light.Range = 26
+	light.Brightness = 0
+	light.Enabled = false
+	light.Parent = holder
+	return { flames = flames, light = light }
+end
 local function motes(): Part
 	local p = Make.part(workspace, V(16, 8, 16), C(0, -900, 0), Paint.White)
 	p.Transparency = 1
@@ -396,6 +427,7 @@ function World.new(season: number): World
 		ajar = 0,
 		shutting = false,
 		held = nil,
+		ring = candles(folder),
 		rays = shafts(folder),
 		motes = motes(),
 		dust = crumble(),
@@ -688,6 +720,11 @@ function World.front(self: World, alpha: number)
 		end
 	end
 	self.whole = alpha > 0
+	for i, p in self.ring.flames do
+		p.Transparency = if alpha > i / 9 then 0 else 1
+	end
+	self.ring.light.Enabled = alpha > 0
+	self.ring.light.Brightness = 1.1 * alpha
 	for i, leaf in self.leaves do
 		local turned = C(leaf.hinge) * A(0, -leaf.side * alpha * WIDE, 0) * C(-leaf.hinge)
 		for _, p in leaf.items do

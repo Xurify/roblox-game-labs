@@ -198,7 +198,7 @@ function Lantern.new(season: number, parent: Instance, mine: boolean?): Lantern
 	aim.CastShadow = false
 	local spot = Instance.new("SpotLight")
 	spot.Face = Enum.NormalId.Front
-	spot.Angle = if mine then 92 else 62
+	spot.Angle = if mine then 80 else 62
 	spot.Range = if mine then 50 else 40
 	spot.Brightness = if mine then 1.3 else 1.1
 	spot.Color = Paint.Glow[season]
@@ -206,7 +206,7 @@ function Lantern.new(season: number, parent: Instance, mine: boolean?): Lantern
 	spot.Parent = aim
 	local glow = Instance.new("PointLight")
 	glow.Range = if mine then 11 else 13
-	glow.Brightness = if mine then 0.4 else 0.35
+	glow.Brightness = if mine then 0.55 else 0.35
 	glow.Color = Paint.Glow[season]
 	glow.Parent = aim
 	-- the light in the air: a few thin veils in each other, so that it has no edge
