@@ -1,0 +1,10 @@
+{
+  "name": "ngo-ui-gallery",
+  "globIgnorePaths": ["**/Main.client.luau"],
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "Shared": { "$path": "../../../games/the-bus-game/src/shared" } },
+    "StarterPlayer": { "StarterPlayerScripts": { "Client": { "$path": "../../../games/the-bus-game/src/client" } } },
+    "Workspace": { "Floor": { "$className": "SpawnLocation", "$properties": { "Size": [60, 1, 60], "Anchored": true, "Transparency": 1 } } }
+  }
+}

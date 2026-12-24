@@ -1,0 +1,44 @@
+--!strict
+--[[ Shots: the lines the camera moves along. Only numbers, so that the tests can walk along them. The bus stands at 0,0,0 and
+faces -Z, its door is at x 9, z -16, the wheel at x -5.2, z -17.1.
+A key is { seconds, camera x y z, what it looks at x y z, field of view }. ]]
+local Shots = {}
+
+-- the title: from the middle of the aisle, all the bus in front of you and the painted gate behind the windscreen
+Shots.TITLE = { 1.1, 5.9, 8.5, 0.2, 5.5, -22, 66 }
+
+-- a button is pressed: down the aisle, around the back of the driver's seat, into it
+Shots.ENTER = {
+	length = 1.75,
+	enter = 0.45, -- seconds until the picture is on the track
+	leave = 0.95, -- seconds from the track to the player's own head
+	keys = {
+		{ 0, 1.1, 5.9, 7, 0.2, 5.5, -22, 66 },
+		{ 0.75, 0.2, 5.9, -5, -1.4, 5.4, -24, 70 },
+		{ 1.4, -1.8, 6, -13.2, -4.6, 5.6, -30, 72 },
+		{ 1.75, -3.2, 6, -15.6, -5.2, 5.6, -34, 71 },
+	} :: { any },
+	-- somebody asked for less movement: a short way, straight on
+	calm = {
+		{ 0, 1.1, 5.9, 7, 0.2, 5.5, -22, 66 },
+		{ 1.75, 1.1, 5.9, 5.5, 0.2, 5.5, -22, 68 },
+	} :: { any },
+}
+
+-- the bus becomes a boat: for a moment you stand in the river and look at it. Nobody loses the wheel meanwhile
+Shots.BOAT = {
+	length = 4.6,
+	enter = 0.85,
+	leave = 1.1,
+	keys = {
+		{ 0, -15, 7.6, -30, -2, 1.5, -10, 66 },
+		{ 1, -24, 4.6, -33, -1, 0.2, -6, 54 },
+		{ 3.4, -29.5, 3.6, -26, -1, 1, -2, 50 },
+		{ 4.6, -24, 5, -25, -3, 3, -12, 58 },
+	} :: { any },
+}
+
+-- a rope pulls you in: from where you stood, in a bow, through the door
+Shots.ROPE = { length = 0.95, enter = 0.12, leave = 0.4, high = 4.2 }
+
+return Shots

@@ -1,0 +1,262 @@
+--!strict
+--[[ Profile: what stays when you leave: coins, parts, how often you brought which kid home, the log book. And the shop.
+No Roblox globals. Everything a loaded save says is checked, so an old or broken one never stops the game. ]]
+local Town = require("../Town")
+
+local Profile = {}
+
+export type Data = {
+	v: number,
+	coins: number,
+	parts: { [string]: boolean },
+	paint: string,
+	small: { [string]: number },
+	animal: string,
+	stripe: number,
+	home: { [string]: number }, -- kid -> how often it came home with you
+	log: { [string]: boolean }, -- dangers you know
+	nikita: string?, -- "driver" or "boss": what your crew decided
+	kinds: { [string]: boolean }, -- ... and those whose kinder answer you found: the second half of the page
+	best: number, -- the highest trip that was finished
+	reached: number, -- 1, 6, 11 ...
+	trips: number, -- all trips ever
+	done: { [string]: number }, -- how often you have done which job, up to three: after that nobody explains it any more
+	album: { string }, -- the kids' drawings of you, "badger:3:cocoa:12" = animal, stripe, what for, trip. The newest last
+}
+
+Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
+Profile.PAINTS = { "sun", "mint", "rose", "sky", "plum", "ember" }
+
+-- ---------------------------------------------------------------- the shop. round: exists from this round of building on
+export type Part = { id: string, price: number, small: boolean?, two: boolean?, round: number }
+Profile.PARTS = {
+	{ id = "thermos", price = 25, small = true, round = 1 },
+	{ id = "bell", price = 20, small = true, round = 1 },
+	{ id = "bread", price = 20, small = true, round = 2 },
+	{ id = "spare", price = 20, small = true, round = 2 },
+	{ id = "paint", price = 80, round = 1 },
+	{ id = "rack5", price = 120, round = 1 },
+	{ id = "curtains", price = 160, round = 1 },
+	{ id = "horns", price = 160, round = 1 },
+	{ id = "rackfan", price = 200, round = 1 },
+	{ id = "lamps", price = 240, round = 1 },
+	{ id = "rackup", price = 260, round = 1 },
+	{ id = "cocoa2", price = 280, round = 1 },
+	{ id = "seats", price = 320, round = 1 },
+	{ id = "winch", price = 320, round = 1 },
+	{ id = "door", price = 360, two = true, round = 1 },
+	{ id = "stairs", price = 700, two = true, round = 2 },
+	{ id = "floor2", price = 1400, two = true, round = 2 },
+} :: { Part }
+
+function Profile.part(id: any): Part?
+	for _, p in Profile.PARTS do
+		if p.id == id then
+			return p
+		end
+	end
+	return nil
+end
+
+function Profile.can(data: Data, id: any, round: number): boolean
+	local p = Profile.part(id)
+	if not p or p.round > round or data.coins < p.price then
+		return false
+	end
+	if p.small then
+		return (data.small[p.id] or 0) < 3
+	end
+	if p.id == "floor2" and not data.parts.stairs then
+		return false
+	end
+	return p.id == "paint" or not data.parts[p.id]
+end
+
+function Profile.buy(data: Data, id: any, round: number): boolean
+	if not Profile.can(data, id, round) then
+		return false
+	end
+	local p = Profile.part(id) :: Part
+	data.coins -= p.price
+	if p.small then
+		data.small[p.id] = (data.small[p.id] or 0) + 1
+	elseif p.id == "paint" then
+		local at = table.find(Profile.PAINTS, data.paint) or 1
+		data.paint = Profile.PAINTS[at % #Profile.PAINTS + 1]
+	else
+		data.parts[p.id] = true
+	end
+	return true
+end
+
+-- After trip 1 and trip 2 Lou bolts something on for nothing: what you need on the next one (docs/polish.md, number 9).
+-- mch_gift_1 is about the lamp, mch_gift_2 about the mugs. Gives back what it was, or nil when it is yours already
+Profile.GIFTS = { "lamps", "cocoa2" }
+function Profile.gift(data: Data, trip: number): string?
+	local id = Profile.GIFTS[trip]
+	if not id or data.parts[id] then
+		return nil
+	end
+	data.parts[id] = true
+	return id
+end
+
+function Profile.shop(data: Data, round: number): { any }
+	local list = {}
+	for _, p in Profile.PARTS do
+		if p.round <= round then
+			table.insert(list, {
+				id = p.id,
+				price = p.price,
+				own = not p.small and p.id ~= "paint" and data.parts[p.id] == true,
+				can = Profile.can(data, p.id, round),
+			})
+		end
+	end
+	return list
+end
+-- what hangs under the sheet: the cheapest big part of the next round
+function Profile.sheet(round: number): string
+	for _, p in Profile.PARTS do
+		if p.round == round + 1 and not p.small then
+			return p.id
+		end
+	end
+	return "floor2"
+end
+
+-- ---------------------------------------------------------------- the kids you know. Each has four marks, the last one takes weeks
+Profile.MARKS = { 1, 10, 50, 200 }
+function Profile.marks(data: Data, kid: string): number
+	local n = 0
+	for i, need in Profile.MARKS do
+		if (data.home[kid] or 0) >= need then
+			n = i
+		end
+	end
+	return n
+end
+
+-- ---------------------------------------------------------------- after a trip or a run
+function Profile.earn(data: Data, coins: number, kids: { string })
+	data.coins += math.max(0, math.floor(coins))
+	for _, kid in kids do
+		data.home[kid] = (data.home[kid] or 0) + 1
+	end
+end
+function Profile.finished(data: Data, trip: number)
+	data.trips += 1
+	data.best = math.max(data.best, trip)
+	-- the next stage can be the beginning of a run as soon as its first trip lies ahead
+	data.reached = math.max(data.reached, trip // 5 * 5 + 1)
+end
+
+Profile.ALBUM = 40 -- so many drawings are kept, the oldest go first
+function Profile.drawn(data: Data, animal: string, stripe: number, what: string, trip: number)
+	table.insert(data.album, string.format("%s:%d:%s:%d", animal, stripe, what, trip))
+	while #data.album > Profile.ALBUM do
+		table.remove(data.album, 1)
+	end
+end
+function Profile.learned(data: Data, jobs: { [string]: number }?)
+	for job, n in jobs or {} do
+		data.done[job] = math.min(3, (data.done[job] or 0) + n)
+	end
+end
+
+-- ---------------------------------------------------------------- saving
+function Profile.new(): Data
+	return {
+		v = 2,
+		coins = 0,
+		parts = {},
+		paint = "sun",
+		small = {},
+		animal = "",
+		stripe = 1,
+		home = {},
+		log = {},
+		kinds = {},
+		best = 0,
+		reached = 1,
+		trips = 0,
+		done = {},
+		album = {},
+	}
+end
+
+local function whole(x: any, low: number, most: number): number
+	if type(x) ~= "number" or x ~= x then
+		return low
+	end
+	return math.clamp(math.floor(x), low, most)
+end
+
+function Profile.read(raw: any): Data
+	local d = Profile.new()
+	if type(raw) ~= "table" or raw.v ~= 2 then
+		return d
+	end
+	d.coins = whole(raw.coins, 0, 1e9)
+	d.best, d.trips = whole(raw.best, 0, 1e6), whole(raw.trips, 0, 1e9)
+	d.reached = whole(raw.reached, 1, 1e6)
+	d.reached = (d.reached - 1) // 5 * 5 + 1
+	d.stripe = whole(raw.stripe, 1, 6)
+	if table.find(Profile.ANIMALS, raw.animal) then
+		d.animal = raw.animal
+	end
+	if table.find(Profile.PAINTS, raw.paint) then
+		d.paint = raw.paint
+	end
+	local function each(from: any, f: (string, any) -> ())
+		if type(from) == "table" then
+			for k, v in from do
+				if type(k) == "string" and #k < 24 then
+					f(k, v)
+				end
+			end
+		end
+	end
+	each(raw.parts, function(k, v)
+		local p = Profile.part(k)
+		if p and not p.small and v == true then
+			d.parts[k] = true
+		end
+	end)
+	each(raw.small, function(k, v)
+		local p = Profile.part(k)
+		if p and p.small then
+			d.small[k] = whole(v, 0, 3)
+		end
+	end)
+	each(raw.home, function(k, v)
+		if Town.KIDS[k] then
+			d.home[k] = whole(v, 0, 1e6)
+		end
+	end)
+	each(raw.done, function(k, v)
+		d.done[k] = whole(v, 0, 3)
+	end)
+	if type(raw.album) == "table" then
+		for i = math.max(1, #raw.album - Profile.ALBUM + 1), #raw.album do
+			local a = raw.album[i]
+			if type(a) == "string" and string.match(a, "^%a+:%d:%a+:%d+$") then
+				table.insert(d.album, a)
+			end
+		end
+	end
+	d.nikita = if raw.nikita == "driver" or raw.nikita == "boss" then raw.nikita else nil
+	each(raw.kinds, function(k, v)
+		if v == true then
+			d.kinds[k] = true
+		end
+	end)
+	each(raw.log, function(k, v)
+		if v == true then
+			d.log[k] = true
+		end
+	end)
+	return d
+end
+
+return Profile

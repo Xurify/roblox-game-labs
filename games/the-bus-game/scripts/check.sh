@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# One command for the whole sandbox loop: format, lint, types, build, tests.
+# Usage: bash scripts/check.sh   (run from anywhere). What does not need the other runs at the same time.
+set -uo pipefail
+export PATH="$HOME/.rokit/bin:$PATH"
+cd "$(dirname "$0")/.." || exit 1
+SLUG="$(basename "$PWD")"
+DEFS="$HOME/.roblox-tools/globalTypes.None.d.luau"
+start=$(date +%s%3N)
+dir=$(mktemp -d)
+mkdir -p build
+
+# step <name> <command...>: keeps what it says in a file, and its exit code beside it
+step() {
+	local name="$1"
+	shift
+	"$@" >"$dir/$name" 2>&1
+	echo $? >"$dir/$name.code"
+	return "$(cat "$dir/$name.code")"
+}
+types() {
+	step sourcemap rojo sourcemap default.project.json -o sourcemap.json &&
+		step types luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions=@roblox="$DEFS" --no-strict-dm-types src
+}
+# the slow specs play hundreds of nights, split over six processes
+specs() {
+	local pids=() bad=0
+	for i in 0 1 2 3 4 5; do
+		lune run tests/run "$SLUG" "$i" 6 >"$dir/part$i" 2>&1 &
+		pids+=($!)
+	done
+	for p in "${pids[@]}"; do wait "$p" || bad=1; done
+	cat "$dir"/part*
+	return $bad
+}
+# the specs look into the built place, so they come after it
+place() {
+	step build rojo build default.project.json -o "build/$SLUG.rbxl" && step tests specs
+}
+step format stylua --check src tests &
+step lint selene src &
+types &
+place &
+wait
+
+fail=0
+for name in format lint sourcemap types build tests; do
+	code=$(cat "$dir/$name.code" 2>/dev/null || echo "not run")
+	if [ "$code" = 0 ]; then
+		echo "ok   $name"
+		[ "$name" = tests ] && cat "$dir/tests"
+	else
+		echo "FAIL $name"
+		[ -f "$dir/$name" ] && tail -40 "$dir/$name"
+		fail=1
+	fi
+done
+rm -r "$dir"
+echo "elapsed $(($(date +%s%3N) - start))ms"
+[ "$fail" -eq 0 ] && echo "CHECK PASSED" || echo "CHECK FAILED"
+exit "$fail"

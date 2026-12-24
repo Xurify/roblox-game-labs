@@ -1,0 +1,245 @@
+--!strict
+--[[ Tune: every number of the rules that is a matter of balance. scripts/fair.py plays hundreds of runs with them and prints the
+table of docs/design.md. Changed one? Run it again and write the new value into docs/contract.md. ]]
+local Tune = {}
+
+-- ---------------------------------------------------------------- lead: seconds ahead of the storm
+Tune.LEAD = 75 -- a run begins with it
+Tune.LEAD_MOST = 120
+Tune.GAIN = 0.35 -- a second at full speed
+-- how fast the storm itself comes, a second, whatever the bus does. A stage begins gently and ends in the big storm; the
+-- second one has more to do in it, so its numbers are smaller. From trip 11 on the second list again, a little faster each time
+Tune.PACE = { -0.06, -0.1, -0.16, -0.22, -0.18, -0.17, -0.11, -0.12, -0.1, -0.11 }
+Tune.PACE_CREW = { { 0.3, 0.95, 0.75, 0.85 }, { 0.15, 0.9, 0.65, 0.7 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
+Tune.PACE_MORE = 0.01 -- with every stage after the second ...
+Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
+Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others
+function Tune.pace(trip: number, players: number, carried: number): number
+	local late = math.max(0, (trip - 6) // 5)
+	local base = Tune.PACE[if trip <= 10 then trip else (trip - 6) % 5 + 6]
+	return base * Tune.PACE_CREW[if trip <= 5 then 1 else 2][math.clamp(players, 1, 4)] * Tune.CARRIED ^ carried
+		- math.min(Tune.PACE_MOST, late * Tune.PACE_MORE)
+end
+Tune.SLOW = -0.6 -- a second with the pedal held
+Tune.SLOW_FREE = 4 -- so many seconds of pedal in one leg cost nothing (stones, kerbs)
+Tune.PARKED = -0.15 -- a second while nobody is at the wheel
+Tune.STAND = { -0.35, -0.6, -0.6, -0.6 } -- a second at a stop or a trouble, for 1 to 4 players: alone everything takes longer
+Tune.BUMP = -1
+Tune.KID = 2
+Tune.RESCUE = 8
+Tune.BOX = 5
+Tune.WRONG = -3 -- at most once in WRONG_EVERY seconds
+Tune.WRONG_MOST = 2 -- ... and only the first two of each player in a trip. After that it costs only courage
+Tune.WRONG_EVERY = 60
+Tune.CLEAN = 0.5 -- a puddle mopped up
+Tune.DINNER = -6 -- an alien sat down at somebody's table
+Tune.FREE = 20 -- after breaking out of the storm
+
+-- ---------------------------------------------------------------- courage, one for each player: 0 to 100 (docs/wear.md)
+Tune.SCARE = { 25, 25, 25, 25 } -- a danger answered wrongly, for 1 to 4 players
+Tune.SCARE_NEAR = 14 -- studs around it
+Tune.SCARE_FAR = 20 -- everybody else inside
+Tune.PRANK = 18 -- an alien on board does something, that near to you
+Tune.MISSED_COURAGE = 8 -- a kid at the kerb in the storm that nobody caught
+Tune.DARK = 6 -- a second in a dark row
+Tune.WRONG_COURAGE = 10 -- a wrong grab, for the grabber
+Tune.SAD = 2 -- so many wishes given up ...
+Tune.SAD_COURAGE = 20 -- ... cost everybody inside this much
+Tune.CAUGHT_COURAGE = 2.4 -- a second inside the storm
+Tune.FEAR = 3 -- a second beside a danger that is here and not answered yet
+Tune.STRIKE = 14 -- lightning in the storm wave: everybody inside jumps, and a lamp goes out ...
+Tune.STRIKE_FIRST = 8 -- the same on trips 1 and 2: whoever drives alone must not lose all five buttons in the first storm
+Tune.STRIKE_EVERY = 17 -- ... every so many seconds
+Tune.MUG = 30 -- drinking one yourself ...
+Tune.DRINK = 2 -- ... takes so many seconds
+Tune.COMFORT = 15 -- sat down beside a scared kid
+Tune.CALM = 45 -- so many seconds in which nobody gave up ...
+Tune.CALM_COURAGE = 10
+Tune.BOX_COURAGE = 5
+Tune.SONG = 20 -- everybody inside, once in a leg
+Tune.SING = 4 -- seconds
+-- curled up
+Tune.GET_UP = 3 -- seconds at the hood
+Tune.UP_FRIEND = 50
+Tune.UP_KID = 40
+Tune.KIDS_HELP = false -- only a friend gets you up (the owner, playtest 1)
+Tune.ALONE_UP = 1 -- alone you can do it yourself, so often a trip
+Tune.KID_AFTER = 8 -- nobody came: a happy kid climbs down
+Tune.TOP_LESS = 20 -- each time one button stays dark until the workshop
+Tune.TOP_LEAST = 40
+Tune.ALL_DOWN = 3 -- everybody is a ball and nobody can help: so long until it is over
+Tune.ROLL = 5 -- studs a second
+
+-- ---------------------------------------------------------------- lamps are light
+Tune.LAMPS_AT_ONCE = 2 -- never more than two ...
+Tune.LAMPS_IN = 10 -- ... in ten seconds
+Tune.RELIGHT = 20 -- by hand, once in so many seconds for the whole crew
+Tune.LIGHT_BACK = 8 -- switched off: it goes on again by itself
+
+-- ---------------------------------------------------------------- the storm has you
+Tune.CAUGHT = 60
+-- small jobs until the bus is out again: the first time in a run, the second, the third. From then on two more each time
+Tune.JOBS = { { 10, 15, 18 }, { 20, 33, 35 }, { 31, 50, 54 }, { 45, 69, 75 } }
+function Tune.jobs(players: number, before: number): number
+	local list = Tune.JOBS[math.clamp(players, 1, 4)]
+	return (list[before + 1] or list[3]) + 2 * math.max(0, before - 2)
+end
+
+-- ---------------------------------------------------------------- the first and the last road of a trip, without kids
+Tune.CHORES = { 0, 3, 5, 8 } -- windows to shut and puddles to mop, for 1 to 4 players
+
+-- ---------------------------------------------------------------- wishes
+Tune.WANT = { 32, 8.5, 3.3, 2 } -- seconds between two, for 1 to 4 active players
+Tune.WAVE_WANT = { 40, 24, 4, 2.4 } -- and in the storm wave, where one drives and one stands in the door
+Tune.WAIT = 30 -- so long a kid waits
+Tune.GIVE_UP = -0.3
+Tune.CARE = 0.25
+Tune.HAPPY = 0.6 -- from this mood on it pays more and is quiet
+Tune.ASLEEP = 0.2 -- so many are asleep when their stop comes
+Tune.ASLEEP_LAST = 0.14 -- ... and at Lantern House
+Tune.ASLEEP_MOST = 2 -- never more at one stop: two sleepers, two pairs of arms
+Tune.CARRY_WALK = 12 -- studs a second with a kid in your arms
+Tune.CARRY_TIME = 12 -- so many seconds longer the bus waits for each of them
+Tune.CARRY_COURAGE = 10 -- it held your ear all the way
+Tune.FETCH = 16 -- nobody carried it: so long after the stop Albert Doyle comes for it himself
+Tune.SIT = 2 -- hold: scared, fight
+Tune.WAKE = 1
+
+-- ---------------------------------------------------------------- the few blankets and the drying rack
+Tune.DAMP_FROM = 3 -- trip. Before that the pile is always dry and never empty
+Tune.BLANKETS = { 3, 4, 5, 6 } -- for 1 to 4 players at the start of a trip
+Tune.DAMP = 25 -- seconds on a wet kid, then it kicks it off
+Tune.DRY = 20 -- on the rack ...
+Tune.DRY_FAN = 10 -- ... with the heater fan
+Tune.RACK = 3 -- so many hang on it
+Tune.RACK_BIG = 5
+Tune.ASIDE = 10 -- pushed out of the mirror for so long
+
+-- ---------------------------------------------------------------- aliens
+Tune.CHANGE = 3 -- seconds from its own shape to the next
+Tune.MISCHIEF_FIRST = 12
+Tune.MISCHIEF = 25
+Tune.QUIET = 15 -- none so long after a stop
+Tune.EYE = 12
+Tune.EYE_LONG = 2
+Tune.STAYS = 8 -- the driver got up: it stays as it is
+Tune.HOPS = 3
+Tune.HOP = 0.6
+Tune.PANT = 1.2
+Tune.CORNER = 9 -- somebody on both sides within so many studs
+Tune.WRIGGLE = 20 -- in your hands
+Tune.STICKY = 8
+Tune.TWINS = 8
+Tune.TWINS_FROM = 4 -- trip
+
+-- ---------------------------------------------------------------- harmless accidents between friends
+Tune.PRANK_GAP = 10 -- never the same one twice within so many seconds
+Tune.FOAM = 6 -- white for so long
+Tune.IN_BOX = 2 -- then the lid opens
+Tune.SAT = 1.1 -- on the floor
+
+-- a kid who has had enough (docs/wear.md, part 5)
+Tune.LEAVER_FROM = 2
+Tune.STAY = 2 -- seconds you hold its paw
+Tune.WALKER_AT = 0.4 -- of the next leg: there it trudges along the curb
+
+-- the break at Lou's
+Tune.PRAISE = 7 -- seconds until the shift report has said its word (and 0.7 for every photograph), then something moves
+Tune.READY = 18 -- the kettle whistles: the bus is ready
+
+-- Arthur Cole and Nikita (docs/people.md)
+Tune.BOSS_FROM = 5
+Tune.BOSS_EVERY = 5
+Tune.BOSS_TICK = 3 -- coins for a check. A cross costs nothing
+Tune.BOSS_COCOA = 10
+Tune.NIKITA_FROM = 10
+Tune.NIKITA_TIME = 10 -- to decide
+Tune.NIKITA_BACK = 5 -- somebody pointed: so long a cocoa can still stop it
+Tune.NIKITA_HELPS = 45
+
+-- the bus itself breaks (docs/wear.md, part 4)
+Tune.TYRE_BUMPS = 3
+Tune.LIMP = 0.6 -- of full speed
+Tune.PULL_OVER = 1.2 -- seconds on the pedal, and it stands at the roadside
+Tune.FIX_TIME = 20 -- 20 s alone, 10 s for two, like every trouble
+Tune.BOIL_FROM = 7
+Tune.BOIL = 60 -- seconds at full speed
+Tune.JAM_FROM = 8
+Tune.JAM_KNOCKS = 3 -- kids pulled in at full speed
+Tune.JAM_WIND = 9 -- seconds, then the next kid is cold
+Tune.LAMPS_FROM = 9
+Tune.LAMPS_BREAK = 0.35
+
+-- the needle and the gas stations (docs/wear.md, part 2)
+Tune.FUEL_FROM = 4 -- before that Lou keeps the tank full
+Tune.FUEL_FIRST = 35 -- on that trip the lamp blinks just before the first station
+Tune.FUEL_LATER = 60 -- whoever begins at a later stage
+Tune.FUEL_TRIP = 40 -- one trip uses so much, whatever its length
+Tune.FUEL_LOW = 25 -- the red lamp
+Tune.STATION_AT = 0.72 -- of the leg
+Tune.STATION_SIGN = 8 -- seconds before
+Tune.FILL = 10
+Tune.GAS_STAND = 0.4 -- the storm comes on slower while the bus stands under that roof: it should feel like breathing out
+Tune.SPILL_AFTER = 6 -- seconds it stays in the full tank
+Tune.ROOF_COURAGE = 5 -- a second under the roof
+Tune.TOILET = 0.4 -- one kid needs the little house, so often a station comes
+Tune.LOO = 9
+
+Tune.FROZEN_FROM = 3 -- from this trip on one kid may get stiff with cold in the wave
+Tune.FROZEN = 0.5 -- ... in so many waves
+Tune.FROZEN_TIME = 25 -- seconds to the heater
+Tune.TAP_SONG = 9 -- a Tapper who is a friend taps the song for so long
+
+-- ---------------------------------------------------------------- the kid in the costume
+Tune.THIEF_FROM = 3 -- on trip 3 always ...
+Tune.THIEF = 0.34 -- ... later so often
+Tune.HONEST_FROM = 8 -- from this trip on some of them take nothing
+Tune.HONEST = 0.33
+Tune.SNEAK = 7 -- seconds to the door with a full bag
+
+-- ---------------------------------------------------------------- stops
+Tune.SOON = 8
+Tune.UP = 5
+Tune.OFF = 1 -- one kid a second
+Tune.WALK_IN = false -- kids wait until somebody says yes (the owner, playtest 1)
+Tune.CARD_REACH = 11 -- also from the step of the bus
+Tune.PATIENCE = 45 -- only after so long the bus calls by itself. The storm is what makes you hurry
+Tune.CARD = 4 -- it holds up its card so long, then it hurries in
+Tune.CARD_GAP = 1.6 -- between two that hurry in
+Tune.SHUT = 2 -- all inside: the door shuts
+Tune.HORN = 3
+Tune.BREAK = 90 -- at Lou's, only when somebody on board is a stranger
+
+-- ---------------------------------------------------------------- driving
+Tune.SPEED_UP = 16 -- studs a second, every second
+Tune.BRAKE = 24
+Tune.STEER = 1.3 -- lanes a second
+Tune.BUMP_WIDE = 0.42 -- of the lane
+Tune.IDLE = 5 -- who stands on the pedal for so long without a kid at the kerb can be relieved ...
+Tune.ASLEEP_AT_WHEEL = 12 -- ... and who has not touched anything for so long
+Tune.BARRED = 90 -- after that somebody else drives for a while
+Tune.ACTIVE = 20 -- who did nothing for so long does not count ...
+Tune.USEFUL = 45 -- ... nor who did nothing that helped for so long. So one who only plays about makes nothing harder for the others
+Tune.JOIN = 6 -- a friend comes running
+Tune.CLIMB = 3 -- nobody at the door: the bus stands, the kid climbs in
+Tune.CATCH_SPEED = 26 -- faster than this nobody catches anybody
+
+-- ---------------------------------------------------------------- trouble and dangers
+Tune.WORK = 20 -- seconds for one alone
+Tune.WINCH = 1.5
+Tune.SIGN = 5 -- seconds from the sign to the thing itself
+Tune.TAPPER = 9 -- so long it knocks
+Tune.FIRE = 13 -- so long it smokes before it is too late
+-- what runs out and fills up again (the owner, playtest 1)
+Tune.CUPS = 6 -- in the cocoa machine
+Tune.CUPS_BIG = 10 -- with the big one
+Tune.CUP_BACK = 25 -- seconds for one more cup
+Tune.FOAM_LASTS = 7 -- seconds of foam in a full extinguisher
+Tune.FOAM_BACK = 20 -- seconds on its hook until it is full
+Tune.SPRAY = 2
+
+-- ---------------------------------------------------------------- pay
+Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4 }
+Tune.PAY_ROAD = 1.4
+
+return Tune

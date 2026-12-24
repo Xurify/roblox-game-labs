@@ -1,0 +1,338 @@
+--!strict
+--!native
+-- Hare: long ears that do what they like, two teeth, big bare feet with pink soles. Hops.
+local Folk = script.Parent.Parent
+local Mesh = require(Folk.Kit.Mesh)
+local Carve = require(Folk.Carve)
+local Shape = require(Folk.Shape)
+local Dress = require(Folk.Dress)
+local hex, v3, cf, ang = Shape.hex, Vector3.new, CFrame.new, CFrame.Angles
+
+local Hare = { kind = "hare", voice = "hare" }
+
+local EYES: Shape.Eyes =
+	{ x = 0.375, y = 0.575, z = -0.54, size = v3(0.42, 0.53, 0.26), turn = 0.4, iris = 0.84, tip = 0.04 }
+local FUR = {
+	{ fur = hex("B98A5E"), pale = hex("FBEBD0"), inner = hex("F0A298"), eye = hex("7A4A22") },
+	{ fur = hex("A7A0A3"), pale = hex("FFF6EC"), inner = hex("F2AEB0"), eye = hex("4F5E7D") },
+	{ fur = hex("E4C79C"), pale = hex("FFF8E8"), inner = hex("F2A590"), eye = hex("6B4A2E") },
+}
+Hare.FUR, Hare.EYES = FUR, EYES
+do
+	local bumps: { Shape.Bump } = {}
+	Shape.pair(bumps, 0.62, -0.38, -0.6, 0.12, 0.13) -- cheeks
+	Shape.pair(bumps, 0.16, -0.3, -0.95, 0.08, 0.035) -- the two halves of the snout
+	Shape.pair(bumps, 0.45, 0.03, -0.8, -0.05, 0.05) -- where the eyes lie
+	table.insert(bumps, Shape.bump(0, 0.9, -0.2, 0.03, 0.2))
+	Hare.SKULL = Shape.skull(v3(1.5, 1.26, 1.32), cf(0, 0.6, 0.02), bumps)
+	EYES.skull = Hare.SKULL
+end
+local COATS: { Dress.Outfit } = {
+	{
+		cloth = "knit",
+		base = hex("D9604B"),
+		second = hex("F6E7C6"),
+		trim = hex("F6E7C6"),
+		collar = "roll",
+		front = "bands",
+		bag = hex("8A5733"),
+		trousers = hex("4B5D86"),
+	},
+	{
+		cloth = "stripe",
+		base = hex("F4E8CE"),
+		second = hex("4E7FA6"),
+		trim = hex("FFF3D6"),
+		collar = "round",
+		front = "bib",
+		bag = hex("C4553F"),
+		trousers = hex("4E7FA6"),
+	},
+	{
+		cloth = "cord",
+		base = hex("5E8C67"),
+		second = hex("E9B95A"),
+		trim = hex("F3D9A2"),
+		collar = "hood",
+		front = "toggles",
+		bag = hex("7C5A8E"),
+		trousers = hex("8A5E3C"),
+	},
+}
+-- fur, coat, extra, which ear is bent
+local LOOKS: { { any } } = {
+	{ 1, 1, "", 1 },
+	{ 3, 2, "", -1 },
+	{ 1, 3, "glasses", 0 },
+	{ 2, 2, "plaster", 1 },
+	{ 3, 1, "bow", 0 },
+	{ 2, 3, "", -1 },
+}
+Hare.looks = #LOOKS
+
+Hare.rig = {
+	hip = 0.5,
+	neck = v3(0, 0.74, -0.02),
+	shoulder = v3(0.46, 0.54, -0.04),
+	arm = 0.66,
+	leg = { x = 0.27, long = 0.5 },
+	sitUp = 0.16,
+	eyes = EYES,
+	mouth = v3(0, 0.345, -0.765),
+	mouthTip = 0.12,
+	nose = v3(0.03, 0.46, -0.86),
+	tip = { at = Shape.spot(Hare.SKULL, 0, 0.485, 0.012), size = v3(0.215, 0.14, 0.13), drip = 0.05 },
+	brow = v3(0.35, 0.89, -0.6),
+	cap = cf(0, 1.17, -0.06) * ang(-0.06, 0, 0.05),
+	capSize = 0.86,
+	bag = cf(0, 0.32, 0.5),
+	gait = "hop",
+	dangle = {
+		earL = { parent = "head", at = cf(-0.33, 1.06, 0.12), stiff = 60, damp = 5, gain = 1.5, droop = 1.2, side = -1 },
+		earR = { parent = "head", at = cf(0.33, 1.06, 0.12), stiff = 52, damp = 4.6, gain = 1.6, droop = 1.2, side = 1 },
+	},
+}
+
+function Hare.ear(c: any, s: number, bent: boolean): Mesh.Builder
+	local b = Mesh.new()
+	local spine = if bent
+		then {
+			v3(0, -0.14, 0),
+			v3(s * 0.09, 0.28, 0.03),
+			v3(s * 0.2, 0.6, 0.01),
+			v3(s * 0.42, 0.68, -0.09),
+			v3(s * 0.6, 0.42, -0.2),
+		}
+		else { v3(0, -0.14, 0), v3(s * 0.07, 0.28, 0.04), v3(s * 0.14, 0.66, 0.06), v3(s * 0.17, 1.06, 0.0) }
+	local path = Mesh.curve(spine, 8)
+	local rows, inside = {}, {}
+	for i, p in path do
+		local t = (i - 1) / (#path - 1)
+		-- wide and soft, with a round tip
+		local tip = math.clamp((t - 0.8) / 0.2, 0, 1)
+		local w = 0.44 * math.sin(math.pi * (0.17 + 0.6 * t)) ^ 0.75 * math.sqrt(math.max(0.03, 1 - tip * tip))
+		local d = (path[math.min(i + 1, #path)] - path[math.max(i - 1, 1)]).Unit
+		local at = CFrame.lookAt(p, p + d, v3(0, 0, 1))
+		rows[i] = Mesh.ring(at, w, 0.17 * (1 - 0.5 * tip ^ 3), 14)
+		if i > 3 and i < #path - 2 then
+			table.insert(inside, Mesh.ring(at * cf(0, -0.062, 0), w * 0.6, 0.085, 10))
+		end
+	end
+	b:loft(rows, c.fur)
+	b:loft(inside, c.inner)
+	b:shade({ low = 0.96, high = 1.03, grain = 0.04, under = 0.08 })
+	return b
+end
+
+function Hare.paint(c: any): (Vector3, Vector3) -> Color3
+	return function(d, _)
+		local col = c.fur
+		-- a pale mask: snout, cheeks and rings around the eyes run into each other
+		local m = Shape.near(d, v3(0, -0.45, -0.9).Unit, 0.13) * 1.5
+		for s = -1, 1, 2 do
+			m += Shape.near(d, v3(s * 0.52, -0.02, -0.82).Unit, 0.075) * 1.1
+			m += Shape.near(d, v3(s * 0.62, -0.55, -0.5).Unit, 0.1) * 0.5
+		end
+		col = col:Lerp(c.pale, math.clamp((m - 0.42) * 2.4, 0, 1))
+		-- darker crown and a stripe down the forehead
+		col = col:Lerp(c.fur:Lerp(Shape.BLACK, 0.22), math.clamp((d.Y - 0.35) * 0.9, 0, 0.6))
+		for s = -1, 1, 2 do
+			col = col:Lerp(c.inner, math.clamp(Shape.near(d, v3(s * 0.8, -0.38, -0.66).Unit, 0.028) * 1.1, 0, 0.8))
+		end
+		return col
+	end
+end
+
+function Hare.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
+	local b = Mesh.new()
+	local k: Shape.Skull = Hare.SKULL
+	Shape.sculpt(b, k.size, 4, k.at, k.bumps, Hare.paint(c))
+	for s = -1, 1, 2 do
+		-- soft hair on the cheeks
+		for i = 0, 2 do
+			local a = i / 2
+			Carve.tuft(
+				b,
+				v3(s * (0.69 - a * 0.05), 0.42 - a * 0.17, -0.02 + a * 0.05),
+				v3(s * 0.8, -0.3 - a * 0.5, 0.7),
+				0.2,
+				0.1,
+				c.fur,
+				c.fur:Lerp(c.pale, 0.5)
+			)
+		end
+		for w = -1, 1 do
+			local from = v3(s * 0.2, 0.4 + w * 0.045, (Shape.front(k, s * 0.2, 0.4 + w * 0.045)))
+			b:tube(
+				{ from, from + v3(s * 0.24, 0.03 + w * 0.05, 0.02), from + v3(s * 0.44, w * 0.09, 0.09) },
+				0.008,
+				4,
+				c.pale
+			)
+		end
+	end
+	-- the nose: a soft pink heart
+	local tip = Shape.spot(k, 0, 0.485, 0.01)
+	local from = #b.p
+	b:blob(v3(0.2, 0.125, 0.12), 3, tip, hex("D9707A"), function(d)
+		return 1 - 0.25 * math.max(0, -d.Y) * math.abs(d.X)
+	end)
+	Shape.gloss(b, from, tip.Position, v3(0.2, 0.125, 0.12), 0.3)
+	for i = 1, 6 do
+		Carve.tuft(
+			b,
+			v3((i - 3.5) * 0.06, 1.2, -0.28 + (i % 2) * 0.08),
+			v3((i - 3.5) * 0.26, 0.7, -0.55),
+			0.24,
+			0.07,
+			c.fur,
+			c.fur:Lerp(c.pale, 0.6)
+		)
+	end
+	Shape.fur(b, c.fur:Lerp(c.inner, 0.35), 0.3)
+	if extra == "glasses" then
+		Dress.glasses(b, eyes, hex("4A2F2A"))
+	elseif extra == "plaster" then
+		Dress.plaster(b, Shape.spot(k, 0.5, 0.33, 0.004))
+	elseif extra == "bow" then
+		Dress.bow(b, cf(-0.36, 1.2, -0.12) * ang(-0.3, 0, 0.4), hex("E8674F"), 1.1)
+	end
+	return b
+end
+
+function Hare.coat(look: number): any
+	return FUR[LOOKS[(look - 1) % #LOOKS + 1][1]]
+end
+function Hare.jobs(look: number): { [string]: Shape.Job }
+	local l = LOOKS[(look - 1) % #LOOKS + 1]
+	local c, o = FUR[l[1]], COATS[l[2]]
+	local f, k = "hare" .. l[1], "hare" .. l[1] .. l[2]
+	return {
+		head = {
+			key = f .. "head" .. l[3],
+			make = function()
+				return Shape.felt(Hare.head(c, l[3], EYES), "Head")
+			end,
+		},
+		body = {
+			key = k .. "body",
+			make = function()
+				local b = Mesh.new()
+				Dress.body(b, {
+					{ 0.8, 0.56, 0.52, 0.0 },
+					{ 0.7, 0.84, 0.76, 0.0 },
+					{ 0.45, 1.06, 0.96, -0.01 },
+					{ 0.18, 1.2, 1.1, -0.03 },
+					{ -0.04, 1.2, 1.08, -0.02 },
+					{ -0.18, 0.98, 0.86 },
+					{ -0.23, 0.5, 0.42 },
+				}, o)
+				-- a round white tail
+				local tail = #b.p
+				b:blob(v3(0.42, 0.4, 0.38), 2, cf(0, 0.02, 0.6), c.pale, Mesh.rough(0.09, 5, 2))
+				Shape.plain(b, tail)
+				b:shade({ low = 0.84, high = 1.05, grain = 0.03, under = 0.25 })
+				return Shape.wear(b, "Jumper", o.cloth, 1.1)
+			end,
+		},
+		arm = {
+			key = k .. "arm",
+			make = function()
+				local b = Mesh.new()
+				Shape.arm(b, 0.66, 0.17, 0.145, o.base, o.trim, c.fur, c.inner)
+				b:shade({ low = 0.95, high = 1.03, grain = 0.03, under = 0.1 })
+				return Shape.wear(b, "Arm", o.cloth, 1.1)
+			end,
+		},
+		leg = {
+			key = k .. "leg",
+			make = function()
+				local b = Mesh.new()
+				Carve.limb(b, 0.3, 0.2, 0.19, 0.17, o.trousers or c.fur)
+				Shape.ring(b, -0.27, 0.165, 0.165, 0.045, (o.trousers or c.fur):Lerp(Shape.WHITE, 0.25))
+				b:blob(v3(0.34, 0.25, 0.68), 3, cf(0, -0.385, -0.16), c.fur, function(d)
+					return 1 + 0.08 * math.max(0, -d.Z)
+				end)
+				-- pink soles, seen when it sits
+				b:blob(v3(0.21, 0.05, 0.24), 2, cf(0, -0.492, -0.05), c.inner)
+				for i = -1, 1 do
+					b:blob(v3(0.09, 0.05, 0.1), 1, cf(i * 0.095, -0.485, -0.35 + math.abs(i) * 0.03), c.inner)
+					b:tube(
+						{ v3(i * 0.055, -0.3, -0.45), v3(i * 0.055, -0.38, -0.49) },
+						0.01,
+						4,
+						c.fur:Lerp(Shape.BLACK, 0.45)
+					)
+				end
+				b:shade({ low = 0.95, high = 1.03, grain = 0.03, under = 0.05 })
+				return Shape.felt(b, "Leg")
+			end,
+		},
+		earL = {
+			key = f .. "earL" .. (if l[4] == -1 then "b" else "a"),
+			make = function()
+				return Shape.felt(Hare.ear(c, -1, l[4] == -1), "Ear")
+			end,
+		},
+		earR = {
+			key = f .. "earR" .. (if l[4] == 1 then "b" else "a"),
+			make = function()
+				return Shape.felt(Hare.ear(c, 1, l[4] == 1), "Ear")
+			end,
+		},
+		eyes = {
+			key = "hareeyes",
+			make = function()
+				return Shape.whites(EYES)
+			end,
+		},
+		iris = {
+			key = f .. "iris",
+			make = function()
+				return Shape.iris(EYES, c.eye)
+			end,
+		},
+		lid = {
+			key = f .. "lid",
+			make = function()
+				return Shape.lid(EYES, c.fur:Lerp(c.pale, 0.45))
+			end,
+		},
+		joy = {
+			key = f .. "joy",
+			make = function()
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.85), false, Hare.paint(c))
+			end,
+		},
+		nap = {
+			key = f .. "nap",
+			make = function()
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.85), true, Hare.paint(c))
+			end,
+		},
+		brow = {
+			key = f .. "brow",
+			make = function()
+				return Shape.brow(0.17, 0.03, c.fur:Lerp(Shape.BLACK, 0.38))
+			end,
+		},
+		bag = {
+			key = "bag" .. l[2] .. "hare",
+			make = function()
+				local b = Mesh.new()
+				local bag = o.bag or hex("8A5733")
+				Dress.bag(b, bag, bag:Lerp(Shape.WHITE, 0.12))
+				return Shape.wear(b, "Bag", "leather", 1)
+			end,
+		},
+	}
+end
+Hare.mouths = Shape.mouths(0.3, true, nil, nil, {
+	skull = Hare.SKULL,
+	at = Hare.rig.mouth,
+	tip = Hare.rig.mouthTip,
+	high = 0.72,
+	line = 0.44,
+})
+
+return Hare

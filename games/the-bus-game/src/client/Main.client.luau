@@ -1,0 +1,266 @@
+--!strict
+--[[ Client entry point: builds the bus and the depot behind a wet windscreen, then connects everything. ]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared", 20)
+local Config = require(Shared:WaitForChild("Config", 20) :: any) :: any
+local BusPlan = require(Shared:WaitForChild("BusPlan", 20) :: any) :: any
+-- one part alone, for its builder: scripts/demo.sh
+local demo = workspace:GetAttribute("Demo")
+if RunService:IsStudio() and type(demo) == "string" then
+	local plain = script.Parent:WaitForChild("Plain", 20) :: Folder
+	local part = if demo == "Plain" then plain else script.Parent:WaitForChild(demo, 20)
+	local FakeKit = (require :: any)(plain:WaitForChild("FakeKit", 20))
+	Players.LocalPlayer:SetAttribute("Ready", true);
+	(require :: any)((part :: Instance):WaitForChild("Demo", 20)).play(FakeKit.new())
+	Players.LocalPlayer:SetAttribute("DemoDone", true)
+	return
+end
+local Hands = require(script.Parent:WaitForChild("Hands", 20) :: any) :: any
+local Ride = require(script.Parent:WaitForChild("Ride", 20) :: any) :: any
+local Tester = require(script.Parent:WaitForChild("Tester", 20) :: any) :: any
+local remotes = ReplicatedStorage:WaitForChild("Remotes", 30) :: Folder
+local ask = remotes:WaitForChild("Ask", 20) :: RemoteEvent
+local tell = remotes:WaitForChild("Tell", 20) :: RemoteEvent
+local feel = remotes:WaitForChild("Feel", 20) :: UnreliableRemoteEvent
+local drive = remotes:WaitForChild("Drive", 20) :: UnreliableRemoteEvent
+local me = Players.LocalPlayer
+
+pcall(function()
+	game:GetService("ReplicatedFirst"):RemoveDefaultLoadingScreen()
+	for _, kind in { "Backpack", "PlayerList", "EmotesMenu", "Health" } do
+		StarterGui:SetCoreGuiEnabled((Enum.CoreGuiType :: any)[kind], false)
+	end
+end)
+
+-- what everybody sees while the first things are built: the wet windscreen
+local Glass = nil :: any
+do
+	local moments = script.Parent:FindFirstChild("Moments")
+	local m = moments and moments:FindFirstChild("Glass")
+	local ok, g = pcall(function()
+		return m and (require :: any)(m)
+	end)
+	if ok and g then
+		Glass = g
+		pcall(Glass.show)
+	end
+end
+
+-- words from the server wait here until everything is built
+local open = false
+local assembling = false
+local pending: { { any } } = {}
+-- where the bus is comes many times a second; while things load nobody needs it, but Roblox prints an error when nobody listens
+drive.OnClientEvent:Connect(function() end)
+tell.OnClientEvent:Connect(function(topic: string, data: any)
+	-- before that nothing counts: `ready` is answered with everything
+	if not open then
+		return
+	end
+	-- Making a rider can yield for meshes. Keep later wishes and boardings in
+	-- order until that rider exists, including updates during the first join.
+	if assembling then
+		table.insert(pending, { topic, data })
+		return
+	end
+	if topic == "state" then
+		assembling = true
+	end
+	Ride.hear(topic, data)
+	if topic == "state" then
+		local i = 1
+		while i <= #pending do
+			local e = pending[i]
+			Ride.hear(e[1], e[2])
+			i += 1
+		end
+		table.clear(pending)
+		assembling = false
+	end
+end)
+
+--[[ Every part is the real one as soon as its folder is there, otherwise the stand-in from Plain. Two parts are older than the
+plan: they are only taken when they say that they fit (PLAN = 2, or the function a new one has). ]]
+local plain = script.Parent:WaitForChild("Plain", 10) :: Folder
+local real: { string } = {}
+local function pick(name: string, where: string?, fits: ((any) -> boolean)?): any
+	local m = script.Parent:FindFirstChild(where or name)
+	if m and where and where ~= name and not m:IsA("ModuleScript") then
+		m = m:FindFirstChild(name)
+	end
+	if m and m:IsA("ModuleScript") then
+		local ok, x = pcall(require, m)
+		if ok and (not fits or fits(x)) then
+			table.insert(real, name)
+			return x
+		elseif not ok then
+			warn(name .. " does not load: " .. tostring(x))
+		end
+	end
+	return (require :: any)(plain:WaitForChild(name, 10))
+end
+local function planned(m: any): boolean
+	return m.PLAN == BusPlan.PLAN
+end
+local began = os.clock()
+local world = Instance.new("Folder")
+world.Name = "World"
+world.Parent = workspace
+local Folk = pick("Folk", nil, planned)
+local Crew = pick("Crew")
+do -- foam, box and hat seen from inside your own head, until the real paws have them
+	local more = plain:FindFirstChild("Paws")
+	if more then
+		(require :: any)(more).fill(Crew.paws)
+	end
+end
+local Places = pick("Places")
+local Road = pick("Road", nil, function(m)
+	return m.at ~= nil
+end)
+local Bus = pick("Bus", nil, planned)
+local Trouble, Dangers, Storm, Water = pick("Trouble"), pick("Dangers"), pick("Storm"), pick("Water")
+local Signs = pick("Signs", "Ui")
+local Station = pick("Station")
+
+local Sound = nil :: any
+do
+	local m = script.Parent:FindFirstChild("Sound")
+	if m and m:IsA("ModuleScript") then
+		local ok, s = pcall(require, m)
+		Sound = if ok then s else nil
+	end
+end
+local names: { [string]: boolean } = {}
+local function sound(name: string, at: Vector3?, volume: number?)
+	names[name] = true
+	local has: ((string) -> boolean)? = Sound and Sound.has
+	if has and has(name) then
+		if at then
+			pcall(Sound.at, name, at, volume)
+		else
+			pcall(Sound.play, name, volume)
+		end
+	end
+end
+-- a real figure for a kind that is drawn, the stand-in for one that is not there yet
+local PlainFolk = (require :: any)(plain:WaitForChild("Folk", 10))
+local folk = setmetatable({
+	new = function(parent: Instance, kind: string, look: number, o: any?): any
+		if Folk ~= PlainFolk and not (Folk.KINDS and Folk.KINDS[kind]) then
+			return PlainFolk.new(parent, kind, look, o)
+		end
+		return Folk.new(parent, kind, look, o)
+	end,
+}, { __index = Folk })
+local function things(what: string): Model
+	if Folk.thing then
+		local ok, m = pcall(Folk.thing, what, false)
+		if ok and m then
+			return m
+		end
+	end
+	return PlainFolk.thing(what)
+end
+local function moment(name: string, data: any?): number
+	-- the changes of place come later: Moments/Scenes will have a function `moment`
+	local m: ((string, any?) -> number)? = Ride.moment
+	return if m then m(name, data) else 0
+end
+
+local road = Road.new(world)
+local bus = Bus.new(world)
+Ride.start({
+	parent = world,
+	bus = bus,
+	road = road,
+	folk = folk,
+	crew = Crew,
+	places = Places,
+	trouble = Trouble,
+	station = Station,
+	dangers = Dangers,
+	storm = Storm,
+	water = Water,
+	signs = Signs,
+	things = things,
+	sound = sound,
+	moment = moment,
+	ask = function(topic: string, a: any?, b: any?)
+		ask:FireServer(topic, a, b)
+	end,
+	feel = function(steer: number, slow: boolean, arms: boolean)
+		feel:FireServer(steer, slow, arms)
+	end,
+})
+-- what makes itself in the background may take its time
+for _, part in { { Folk, "load" }, { Crew, "load" }, { Places, "load" }, { road, "load" } } do
+	local f = part[1][part[2]]
+	if f then
+		task.spawn(function()
+			local ok, why = pcall(f, if part[1] == road then road else nil)
+			if not ok then
+				warn("load: " .. tostring(why))
+			end
+		end)
+	end
+end
+Tester.open(function(what: string, value: any?)
+	ask:FireServer("test", what, value)
+end)
+
+open = true
+Hands.away(true)
+ask:FireServer("ready")
+drive.OnClientEvent:Connect(Ride.drive)
+RunService:BindToRenderStep("Ride", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
+	dt = math.min(dt, 0.1)
+	Hands.step(dt)
+	Ride.step(dt)
+	road:step(dt)
+	bus:step(dt)
+end)
+local since = os.clock()
+while (not Ride.begun or assembling) and os.clock() - since < 20 do
+	task.wait()
+end
+-- the title, then you stand in the bus
+UserInputService.MouseIconEnabled = true
+local function play()
+	if Ride.playing then
+		return
+	end
+	Ride.playing = true
+	moment("enter")
+	Hands.away(false)
+	Hands.free(true)
+end
+Ride.play = play
+local function title()
+	moment("title")
+	local ok = Ride.signs and Ride.signs.title and pcall(Ride.signs.title, Ride.signs, play)
+	if not ok then
+		play()
+	end
+end
+if Glass then
+	pcall(Glass.wipe)
+	task.wait(0.4)
+end
+title()
+me:SetAttribute("Ready", true)
+me:SetAttribute("Parts", table.concat(real, " "))
+print(
+	string.format(
+		"[%s] client ready (%s) after %.1f s, real parts: %s",
+		Config.Title,
+		Config.Build,
+		os.clock() - began,
+		table.concat(real, " ")
+	)
+)
