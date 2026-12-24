@@ -37,3 +37,21 @@ Labels as in `docs/DECISIONS.md`. **Guess** = nobody has tested it with players.
 - From the driver's seat the giant is hardly seen; from the side windows and from above it is clear.
 - The bus's own shadow on the water is a hard dark blue wedge.
 - The puddles on the hill still look a little like paint.
+
+## Trips 11 to 15: the bus dives (2026-12-24)
+
+Sources read: `docs/story.md` (the run), `docs/worlds.md` 6 (the city under water), `docs/dangers.md` (row 11), `docs/contract.md` (heights and doors). "Guess" means nobody has tested it with players.
+
+| Choice | Why | Source or strength | Against it |
+|---|---|---|---|
+| Trip 11 has one long dive, trip 12 dives at every house, 13 and later are deep all the way; the storm itself is met on top, between the roofs | "first dive at 11, all of it from 13". A wave needs a sky | `story.md` | trip 11 shows the new world for one road only |
+| Boat to roofs has no lever. The water simply rises | The bus does not change, so there is nothing to do. A lever that does nothing is a chore | Guess | some will not notice when the streets became roofs |
+| The dive is the same town as trip 1, with the lamps on, kelp in the gardens and fish that keep to the right | "dive down to the same front doors". Knowing the street is the point | `story.md`, `worlds.md` 6 | fewer new houses |
+| Where you get out there is a round pocket of air: at the door of a house, at a petrol pump, at a repair | Kids need a place to wait, and every job on foot works as before. Nobody can walk out of it | the task, `contract.md` (front doors) | fish kids do not swim to the back lock yet |
+| New job: before a dive two to four windows are pulled down by kids who want a last look. Shut them, then pull the lever (9 s) | "windows to shut". One easy job, more of it, for more hands. An open one under water only makes a puddle and costs a little of the lead | `story.md`, `dangers.md` rule "more to do, never harder" | alone it is a walk there and back |
+| New danger: the Lantern Fish on odd trips. The water turns black, you switch the lights off, it swims by. Lit for more than 10 s it takes one lamp | It is the danger the plan had for trip 11, and it uses a switch the bus already has | `dangers.md` row 11 | kids are afraid in the dark, so 3 s is all it takes |
+| Its face is round and soft with a sleepy eye and no teeth | "soft and cute only" | owner's words | less scary than the name |
+| Light: teal from above, blue eats the distance, shafts from the surface, warm lamps in the bus | Three depths of light in the plan; the first try was flat cyan with neon grass and was thrown away after looking at pictures | `worlds.md` 6, pictures in `lab/out/demo-Water` | the third depth, the trench, is not built |
+| Trip 15: one more kid, and the storm reaches down. Every ten seconds a flash comes through the water, then a wave bends all the kelp and pushes the bus | The big storm has to be felt where there is no rain | Guess | no new object for it |
+| Between the roofs the covered bridge floats at lake height, and nothing else reaches over the road: no viaduct arch, no crowns | The town is 24 lower there. Beams of the bridge hung at seat height inside the bus | seen in playtests of trips 13 and 15 (`lever-dive`) | the viaduct has a gap where we pass |
+| `Water.set` with 0 seconds now really sets the water | It never did, so a player who joined during a boat trip saw no lake | seen in `d01-boat` before and after | none |

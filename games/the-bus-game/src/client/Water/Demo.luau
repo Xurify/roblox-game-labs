@@ -1,7 +1,7 @@
 --!strict
 --[[ Shows the bus from outside, its bolted-on things, and the whole ride over the river, there and back.
   bash scripts/demo.sh Water 170
-workspace attribute WaterDemo = "bus" or "river": only that half ]]
+workspace attribute WaterDemo = "bus", "river", "deep" (trips 11 to 15) or "houses" (every house under water): only that part ]]
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan) :: any
 local RunService = game:GetService("RunService")
 local Demo = {}
@@ -62,7 +62,7 @@ function Demo.play(kit: any)
 		end)
 	end
 
-	if only ~= "river" then
+	if only ~= "river" and only ~= "deep" and only ~= "houses" then
 		water:flood(0.75)
 		go("HILL", 500)
 		shot("a1-front", v3(17, 4, -41), v3(2.5, 5, -14))
@@ -92,7 +92,7 @@ function Demo.play(kit: any)
 		shot("b1-hill-left", v3(-30, 5, -30), v3(0, 5, 0))
 		shot("b2-low", v3(-12, -0.6, -36), v3(0, 5, -14))
 	end
-	if only ~= "bus" then
+	if only ~= "bus" and only ~= "deep" and only ~= "houses" then
 		local eye, ahead = v3(-5.2, 6.4, -17.4), v3(-4.6, 5.4, -40)
 		go("RIVER", 210)
 		speed = 0
@@ -141,6 +141,109 @@ function Demo.play(kit: any)
 		end
 		task.wait(1.5)
 		shot("r17-land", v3(-24, 8, 40), v3(0, 2, -30))
+	end
+	if only == "deep" then
+		local eye, ahead = v3(-5.2, 6.4, -17.4), v3(-4.6, 5.4, -40)
+		local plan = { trip = 13, legs = { { land = "HILL", seconds = 60, turn = "dive", stop = { level = "dive" } } } }
+		bus:submarine()
+		water:plan(plan, 1)
+		go("HILL", 500)
+		bus:mode("boat", 1)
+		road:setSink(BusPlan.SINK.boat, 0)
+		water:set("boat", 0)
+		task.wait(5)
+		print("SINK", road.sink, road.sinkTo)
+		speed = 40
+		shot("d01-boat", v3(-40, 9, -30), v3(0, 3, 0))
+		road:setSink(BusPlan.SINK.roofs, BusPlan.CHANGE)
+		water:set("roofs", BusPlan.CHANGE)
+		task.wait(BusPlan.CHANGE + 0.5)
+		shot("d02-roofs", v3(-40, 16, 40), v3(0, 3, -30))
+		shot("d03-roofs-wheel", eye, ahead)
+		bus:arm(true)
+		task.wait(2)
+		shot("d04-seals", v3(-3, 5.6, 1), v3(-12, 5.4, -6))
+		road:setSink(BusPlan.SINK.dive, BusPlan.CHANGE_DIVE)
+		water:set("dive", BusPlan.CHANGE_DIVE)
+		local since = os.clock()
+		task.spawn(function()
+			local k = 0
+			while k < 1 do
+				k = math.min(1, (os.clock() - since) / BusPlan.CHANGE_DIVE)
+				bus:mode("dive", k)
+				task.wait()
+			end
+		end)
+		for i = 1, 5 do
+			shot("d05-dive" .. i, eye, ahead, 0.7)
+			shot("d06-dive-side" .. i, v3(0, 6, 8), v3(-14, 6, -4), 0.35)
+		end
+		task.wait(2)
+		shot("d07-wheel", eye, ahead)
+		shot("d08-window", v3(-3, 5.6, 1), v3(-20, 5.6, -8))
+		shot("d09-up", v3(-3, 5.6, 1), v3(-16, 16, -8))
+		shot("d10-inside", v3(0, 6, 19), v3(0, 5.5, -16))
+		shot("d11-side", v3(-42, 8, -14), v3(0, 5, 0))
+		shot("d12-front", v3(20, 6, -48), v3(0, 5, -14))
+		shot("d13-back", v3(-18, 9, 50), v3(0, 5, 0))
+		shot("d14-far", v3(50, 26, 60), v3(-10, 4, -30))
+		local Dangers = (require :: any)(client.Dangers)
+		local fish = Dangers.new(kit, { id = "lanternfish" })
+		fish:sign()
+		shot("e1-sign", eye, ahead, 5)
+		shot("e2-sign-window", v3(2, 5.8, 3), v3(-20, 7, -12))
+		fish:here()
+		for n = 1, 10 do
+			bus:lamp(n, 0)
+		end
+		shot("e3-here", v3(2, 5.8, 3), v3(-20, 7, -12), 3.5)
+		shot("e4-here-out", v3(-14, 9, -34), v3(-34, 7, -5))
+		fish:right()
+		shot("e5-yawn", v3(2, 5.8, 3), v3(-20, 7, -12), 1.2)
+		for n = 1, 10 do
+			bus:lamp(n, 1)
+		end
+		task.wait(5)
+		speed = 0
+		water:stand(d)
+		task.wait(1.5)
+		shot("d15-air-in", v3(18, 5, -14), v3(30, 6, -40))
+		shot("d16-air-out", v3(46, 12, 40), v3(8, 5, -8))
+		water:stand(nil)
+	end
+	if only == "houses" then
+		local Places = (require :: any)(client.Places)
+		local plan = {
+			trip = 13,
+			legs = {
+				{
+					land = "HILL",
+					seconds = long / BusPlan.DRIVE,
+					water = "dive",
+					stop = { kind = "home", level = "dive" },
+				},
+			},
+		}
+		bus:submarine()
+		water:plan(plan, 1)
+		go("HILL", long)
+		road:deep()
+		road:setSink(BusPlan.SINK.dive, 0)
+		water:set("dive", 0)
+		bus:mode("dive", 1)
+		task.wait(4)
+		for _, home in { "fam_01", "fam_02", "fam_06", "fam_07", "fam_09", "fam_13", "fam_14", "fam_15" } do
+			local stop =
+				{ kind = "home", place = "plc_06", seconds = 12, waiting = {}, off = {}, home = home, level = "dive" }
+			local place = Places.new(kit, stop, nil)
+			place.model.Parent = kit.parent
+			local S = BusPlan.STOP
+			road:arrive({ x0 = S.x0, x1 = S.x1, z0 = S.z0, z1 = S.z1, here = true })
+			task.wait(1)
+			shot(home .. "-door", v3(13, 4.4, -16), v3(36, 6, -16))
+			shot(home .. "-out", v3(-16, 14, -52), v3(28, 7, -12))
+			place.model:Destroy()
+		end
 	end
 	local function parts(root: Instance): number
 		local n = 0

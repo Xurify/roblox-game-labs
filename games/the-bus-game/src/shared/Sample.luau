@@ -234,6 +234,7 @@ function Sample.state(user: number?): TripTypes.State
 		leg = 4,
 		dist = 300,
 		mode = "wheels",
+		water = "dry" :: "dry",
 		lead = 60,
 		lamps = lamps,
 		fuel = 100,

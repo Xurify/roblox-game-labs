@@ -24,7 +24,7 @@ Every picture comes from a real trip.
 
 1 to 4 players. Playing alone is the same game with the same rules.
 
-> **Status, 24 December 2026.** Trips 1 to 10 can be played from start to finish, alone or with friends: the dry town, then the flooded town by boat. The submarine (trips 11 to 15), the sky (16 to 20) and twists for every trip after that are being built.
+> **Status, 24 December 2026.** Trips 1 to 15 can be played from start to finish, alone or with friends: the dry town, the flooded town by boat, then the same town under water. So far only our test player has played trips 11 to 15. The sky (16 to 20) and twists for every trip after that are being built.
 
 ## How it plays
 

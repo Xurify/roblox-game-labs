@@ -146,6 +146,7 @@ Word rules used throughout:
 | act_window_shut | prompt | open window | Close window |
 | act_lever_boat | prompt | boat lever | Switch to boat |
 | act_lever_sub | prompt | submarine lever | Dive |
+| act_lever_up | prompt | submarine lever, back to the top | Surface |
 | act_lever_wings | prompt | wings lever | Wings |
 | act_cork | prompt | leak in boat or sub | no text |
 | act_pump | prompt | water pump in sub | Pump |
@@ -432,6 +433,8 @@ Word rules used throughout:
 | urg_stop_wait | urgent | last 20 s before the bus honks at a stop, kids still outside | Kids board without card check |
 | urg_leaving | urgent | horn at a stop, whoever is still outside | Bus is leaving |
 | urg_leak | urgent | leak in boat or submarine | Water leak |
+| urg_windows | urgent | windows open before or under water | Shut windows |
+| urg_lights | urgent | the Lantern Fish is looking for light | Lights off |
 | urg_frozen | urgent | kid stiff with cold | Frozen kid |
 
 ### Shift report rating words, loss sentences, and break clock

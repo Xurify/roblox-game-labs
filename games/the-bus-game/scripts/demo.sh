@@ -9,7 +9,7 @@ part="$1" seconds="${2:-90}" device="${3:-}"
 out="../../lab/out/demo-$part"
 rm -rf "$out"
 mkdir -p "$out"
-sed "s|\"Workspace\": {|\"Workspace\": { \"\$attributes\": { \"Demo\": \"$part\"${SHOW:+, \"FolkShow\": \"$SHOW\", \"UiDemo\": \"$SHOW\"} },|" default.project.json >demo-$part.project.json
+sed "s|\"Workspace\": {|\"Workspace\": { \"\$attributes\": { \"Demo\": \"$part\"${SHOW:+, \"FolkShow\": \"$SHOW\", \"UiDemo\": \"$SHOW\", \"WaterDemo\": \"$SHOW\"} },|" default.project.json >demo-$part.project.json
 rojo build demo-$part.project.json -o "$out/the-bus-game.rbxl" >/dev/null || { rm -f demo-$part.project.json; exit 1; }
 rm -f demo-$part.project.json
 cd ../.. || exit 1

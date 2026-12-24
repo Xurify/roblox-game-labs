@@ -43,6 +43,7 @@ local Mirror = require(script.Mirror)
 local Paints = require(script.Paints)
 local Floats = require(script.Floats)
 local Parts = require(script.Parts)
+local Sub = require(script.Sub)
 
 local Bus = {}
 Bus.__index = Bus
@@ -78,6 +79,10 @@ export type Bus = typeof(setmetatable(
 		afloat: number, -- 0 on wheels, 1 on floats
 		pops: number, -- how many beads have swelled so far: Water listens to it
 		folded: number, -- the wheels
+		sub: any, -- what makes a submarine of it, on a trip that dives
+		subbing: boolean,
+		keel: boolean, -- came from under water: the wheels are folded although the floats are empty
+		wet: number, -- 1 = the lake is above the roof
 		within: boolean, -- the camera is in the bus
 		wide: number, -- the wide door
 		bolts: { [string]: number }, -- what is being bolted on right now: 0 to 1, then 1 to 2 while it settles
@@ -323,6 +328,10 @@ function Bus.new(parent: Instance): Bus
 		pops = 0,
 		within = false,
 		folded = 0,
+		keel = false,
+		sub = nil :: any,
+		subbing = false,
+		wet = 0, -- how far it is under water (Water)
 		wide = 0,
 		bolts = {},
 		sparks = sparks,
@@ -499,6 +508,9 @@ function Bus.window(self: Bus, n: number, k: number)
 	if pane then
 		pane.openWant = math.clamp(k, 0, 1)
 	end
+	if self.sub then
+		self.sub:seal(n, k < 0.5)
+	end
 end
 local function shine(self: Bus)
 	local left, right = 0, 0
@@ -628,14 +640,55 @@ local function wheelsLook(self: Bus)
 		w.part.CFrame = cf(0, hop, 0) * at * ang(-self.roll * out, 0, 0) * cf(w.part:GetAttribute("Offset") :: Vector3)
 	end
 end
+-- Only a trip that dives needs what makes a submarine of it. Yields
+function Bus.submarine(self: Bus)
+	if not self.sub and not self.subbing then
+		self.subbing = true
+		local sub = Sub.build(self.shell.outer, self.shell.model)
+		for name, pane in self.shell.panes do
+			for n, w in BusPlan.WINDOWS do
+				if w.row .. w.side == name then
+					sub:seal(n, pane.openWant == 0)
+				end
+			end
+		end
+		self.sub = sub
+	end
+end
+-- the dive is near: the seals swell, window by window
+function Bus.arm(self: Bus, on: boolean)
+	if self.sub then
+		self.sub:arm(on)
+	end
+end
 function Bus.mode(self: Bus, water: string, k: number): number
 	local boat = water == "boat" or water == "roofs"
+	local sub = self.sub
+	if sub then
+		sub:set(if water == "dive" then math.max(sub.k, k) else math.min(sub.k, 1 - k))
+		if k >= 1 and water ~= "dive" then
+			sub:arm(false)
+		end
+	end
 	local float = if boat then math.max(self.afloat, k) else math.min(self.afloat, 1 - k)
 	local soft = function(x: number): number
 		x = math.clamp(x, 0, 1)
 		return x * x * (3 - 2 * x)
 	end
-	local fold = if water == "dive" then 1 else soft((float - 0.02) / 0.42)
+	local fold = soft((float - 0.02) / 0.42)
+	-- under water the wheels stay folded, although the floats are empty; they only come out for a road
+	if water == "dive" then
+		fold = math.max(self.folded, soft(k / 0.42))
+		self.keel = self.keel or fold >= 1
+	elseif self.keel then
+		if boat then
+			fold = 1
+			self.keel = float < 0.44
+		else
+			fold = 1 - soft((k - 0.45) / 0.45)
+			self.keel = k < 1
+		end
+	end
 	if float ~= self.afloat or fold ~= self.folded then
 		self.afloat = float
 		self.folded = fold
@@ -748,6 +801,9 @@ function Bus.step(self: Bus, dt: number)
 				b.LocalTransparencyModifier = if within then 1 else 1 - self.head
 			end
 		end
+	end
+	if self.sub then
+		self.sub:step(dt, self.speed, self.steer, self.wet)
 	end
 	-- wheels
 	if math.abs(self.speed) > 0.05 and self.folded < 1 then

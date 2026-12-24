@@ -77,6 +77,7 @@ local dangerRoll: any = nil
 local storm: any = nil
 local water: any = nil
 local waterLevel: string = "dry"
+local standsAt = false
 local signs: any = nil
 local peeks: { any } = {}
 local boxPeek: any = nil -- fakes peeking out when the Lost & Found chest is opened
@@ -776,7 +777,25 @@ local function dressBus()
 	call(D.bus, "setPaint", state.paint)
 	call(D.bus, "setDoor", state.door or wave)
 	showRack()
-	call(D.bus, "mode", if state.mode == "boat" then "boat" else "dry", 1)
+	call(D.bus, "mode", state.water or "dry", 1)
+end
+-- a trip that dives: the bus and the lake need more than on any other day
+local function dives(leg: number)
+	if not plan then
+		return
+	end
+	call(water, "plan", plan, leg)
+	for _, l in plan.legs do
+		if l.stop.level == "dive" and D.bus.submarine then
+			task.spawn(D.bus.submarine, D.bus)
+			for _, road in plan.legs do
+				if road.danger and road.danger.id == "lanternfish" then
+					task.spawn((require :: any)(script.Parent.Dangers.LanternFish).load)
+				end
+			end
+			break
+		end
+	end
 end
 local function clearWork()
 	myJob = nil
@@ -878,14 +897,16 @@ local function everything(d: any)
 		and previous.seconds == leg.seconds
 	roadStart = legStart
 	call(water, "flood", plan.flood)
-	call(water, "set", if state.mode == "boat" then "boat" else "dry", 0)
+	waterLevel = state.water or "dry"
+	call(water, "set", waterLevel, 0)
+	dives(math.max(state.leg, 1))
 	for _, n in state.leaks or {} do
 		call(water, "leak", n, true)
 	end
 	if state.charge then
 		charge = state.charge
 	end
-	call(D.road, "setSink", if state.mode == "boat" then BusPlan.SINK.boat else 0, 0)
+	call(D.road, "setSink", (BusPlan.SINK :: any)[state.water or "dry"], 0)
 	for _, s in state.riders do
 		local fig = newFigure(s.rider, BusPlan.SEATS[s.seat].at)
 		fig.seat = s.seat
@@ -1050,6 +1071,7 @@ function hear.phase(d)
 		call(D.road, "leave")
 		if before ~= "workshop" or d.leg ~= 1 then
 			call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+			dives(d.leg)
 			call(D.road, "setBumps", leg.bumps)
 		end
 		if before == "workshop" then
@@ -2692,20 +2714,33 @@ end
 function hear.mode(d)
 	if d.pull == "now" then
 		pull = d.to
+		if d.to == "dive" then
+			call(D.bus, "arm", true)
+		end
 		D.kit.sound("lever_ready", BusPlan.LEVER.Position)
 	else
 		pull = nil
 		waterLevel = d.to or "dry"
-		state.mode = if d.to == "dry" then "wheels" else "boat"
-		D.kit.moment("boat", d)
+		local before = state.water or "dry"
+		state.water = d.to
+		state.mode = if d.to == "dry" then "wheels" elseif d.to == "dive" then "dive" else "boat"
+		-- from the boat to the roofs only the water rises. Nothing about the bus changes
+		local FLOATS = { boat = true, roofs = true }
+		if not (FLOATS[before] and FLOATS[d.to]) then
+			D.kit.moment("boat", { to = d.to, from = before })
+		end
+		local long = if d.to == "dive" or before == "dive" then BusPlan.CHANGE_DIVE else BusPlan.CHANGE
 		call(D.bus.inside, "lever", if d.to == "dry" then 0 else 1)
-		call(D.road, "setSink", (BusPlan.SINK :: any)[d.to], BusPlan.CHANGE)
-		call(water, "set", d.to, BusPlan.CHANGE)
+		call(D.road, "setSink", (BusPlan.SINK :: any)[d.to], long)
+		call(water, "set", d.to, long)
 		local since = os.clock()
 		task.spawn(function()
 			local k = 0
 			while k < 1 do
-				k = math.min(1, (os.clock() - since) / BusPlan.CHANGE)
+				k = math.min(1, (os.clock() - since) / long)
+				if waterLevel ~= d.to then
+					return -- another change has begun
+				end
 				call(D.bus, "mode", d.to, k)
 				task.wait()
 			end
@@ -2993,6 +3028,7 @@ local HOLDS = {
 	mess = true,
 	lever = true,
 	leak = true,
+	stay = true,
 	work = true,
 	part = true,
 	up = true,
@@ -3500,7 +3536,15 @@ local function offers(): { [string]: any }
 		add("fire", BusPlan.TEA.Position + v3(0, 2, 0), "exting", { range = 10, near = 0.2 })
 	end
 	if pull then
-		add("lever", BusPlan.LEVER.Position, if pull == "dry" then "lever_wheels" else "lever_boat", { near = 0.2 })
+		local icon = if pull == "dry"
+			then "lever_wheels"
+			elseif pull == "dive" then "lever_sub"
+			elseif state.mode == "dive" then "lever_up"
+			else "lever_boat"
+		add("lever", BusPlan.LEVER.Position, icon, { near = 0.2 })
+	end
+	if dangerInfo and dangerInfo.id == "lanternfish" and state.lit then
+		add("switch", BusPlan.LIGHT_SWITCH.Position, "lights_off", { range = 9, near = 0.24 })
 	end
 	for _, n in state.leaks or {} do
 		if BusPlan.LEAKS[n] then
@@ -3772,6 +3816,21 @@ function Ride.step(dt: number)
 	stepFoam()
 	call(storm, "step", dt)
 	call(water, "step", dt)
+	if state.water == "dive" then
+		-- a repair on the road needs air to breathe, and nobody walks out of it
+		if (state.phase == "trouble") ~= standsAt then
+			standsAt = state.phase == "trouble"
+			call(water, "stand", if standsAt then odo - legStart else nil)
+		end
+		local root = Hands.root()
+		local deep = water and water.deep
+		if root and deep and not Hands.driving and (state.phase == "stop" or state.phase == "trouble") then
+			local back = deep:hold(root.Position)
+			if back then
+				root.CFrame = CFrame.new(back) * root.CFrame.Rotation
+			end
+		end
+	end
 	if Ride.caught then
 		call(signs, "caught", math.max(0, Ride.caught.till - os.clock()), Ride.caught.need, Ride.caught.done)
 	end
@@ -3945,7 +4004,8 @@ function Ride.start(deps: any)
 		water = made
 		if state and plan then
 			call(made, "flood", plan.flood)
-			call(made, "set", if state.mode == "boat" then "boat" else "dry", 0)
+			call(made, "set", state.water or "dry", 0)
+			dives(math.max(state.leg, 1))
 		end
 	end)
 	shop = plainCall(D.places, "workshop", kit)

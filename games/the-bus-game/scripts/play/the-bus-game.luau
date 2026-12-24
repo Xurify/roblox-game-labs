@@ -90,6 +90,8 @@ return function(Lab)
 	end
 	local legNow = 0
 	local trips, last, quiet = 0, os.clock(), 0
+	local leakNow, leakSince = nil, 0
+	local leakIcon: string? = nil
 	local lost = false
 	local QUIET = { moods = true, state = true, work = true, crew = true, courage = true, shop = true, mug = true }
 	tell.OnClientEvent:Connect(function(what, d)
@@ -634,9 +636,28 @@ return function(Lab)
 				return true
 			end
 		end
+		if s.danger and s.danger.id == "lanternfish" and s.state.lit and s.danger.step ~= "done" then
+			shot("lantern-lit")
+			use(BusPlan.LIGHT_SWITCH.Position, "lights_off", false, true)
+			shot("lantern-dark")
+			return true
+		end
+		if s.pull == "dive" or s.state.water == "dive" then
+			for n, w in s.state.windows do
+				if w.open then
+					shot("last-look")
+					use(BusPlan.WINDOWS[n].at.Position, "window_shut")
+					return true
+				end
+			end
+		end
 		if s.pull then
-			use(BusPlan.LEVER.Position, s.pull == "dry" and "lever_wheels" or "lever_boat", false, true)
-			shot("lever")
+			local icon = s.pull == "dry" and "lever_wheels"
+				or s.pull == "dive" and "lever_sub"
+				or s.state.water == "dive" and "lever_up"
+				or "lever_boat"
+			use(BusPlan.LEVER.Position, icon, false, true)
+			shot("lever-" .. s.pull)
 			return true
 		end
 		-- two of the same: the one with the higher number is the copy
@@ -765,6 +786,32 @@ return function(Lab)
 		if rack and #rack.damp > 0 and not s.item and #rack.hang < 3 then
 			use(BusPlan.SEATS[rack.damp[1]].at.Position + Vector3.new(0, 0.9, 0), "damp_take")
 			return true
+		end
+		local leak = s.state.leaks and s.state.leaks[1]
+		if leak ~= leakNow then
+			leakNow, leakSince = leak, os.clock()
+		end
+		if leak and (os.clock() - leakSince) % 20 < 12 then
+			-- from the aisle, like a person: on the seat in front of it one only bobs up and down
+			local at = BusPlan.LEAKS[leak]
+			local t = Hands.target
+			local icon = t and t.spec.icon
+			if icon ~= leakIcon then
+				leakIcon = icon
+				hold("E", false) -- its puddle can lie in front of it: a new sign needs a new press
+			elseif icon == "cork" or icon == "mop" and path(Vector3.new(math.sign(at.X) * 2, 3, at.Z), 3) then
+				-- the sign is there: stand still and hold, a step more would only lose it again
+				hold("W", false)
+				face(at)
+				hold("E", true)
+				shot("leak")
+			elseif path(Vector3.new(math.sign(at.X) * 2, 3, at.Z), 3) then
+				face(at)
+			end
+			return true
+		elseif leakIcon then
+			leakIcon = nil
+			hold("E", false)
 		end
 		for n, w in s.state.windows do
 			if w.open then
@@ -927,6 +974,12 @@ return function(Lab)
 					or (OPTIONS.handAndBox and (s.state.boxed or 0) > 0 and not chestTested)
 					or (OPTIONS.handAndBox and chestTested and s.state.boxOpen)
 					or (s.danger ~= nil and s.danger.id ~= "hitchhiker" and s.danger.step == "here")
+					or (s.danger ~= nil and s.danger.id == "lanternfish" and s.state.lit)
+					or (
+						s.state.leaks ~= nil
+						and #s.state.leaks > 0
+						and (s.state.leaks[1] ~= leakNow or os.clock() - leakSince < 12)
+					)
 				if OPTIONS.candy and candyStep == 0 and s.phase == "road" and s.speed > 28 then
 					for _, f in s.figures do
 						if f.seat and not f.up and not f.arms and not f.alien then

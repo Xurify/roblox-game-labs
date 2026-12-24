@@ -18,6 +18,9 @@ Tester.LIST = {
 		{ "4", "trip", 4 },
 		{ "5 storm", "trip", 5 },
 		{ "7", "trip", 7 },
+		{ "11 dive", "trip", 11 },
+		{ "13 all deep", "trip", 13 },
+		{ "15 storm", "trip", 15 },
 		{ "First time", "first" },
 	},
 	{
@@ -35,6 +38,7 @@ Tester.LIST = {
 		{ "Hitchhiker", "danger", "hitchhiker" },
 		{ "Tapper", "danger", "tapper" },
 		{ "Fire", "danger", "fire" },
+		{ "Lantern Fish", "danger", "lanternfish" },
 		{ "Tapper is a friend", "befriend", "tapper" },
 		{ "Hitchhiker is a friend", "befriend", "hitchhiker" },
 		{ "Lamp out", "lamp" },

@@ -14,7 +14,7 @@ function Stations.of(plan: any, tune: any): { [number]: number }
 		if l.stop.kind == "home" and home == 1 then
 			home = i
 		end
-		if i > 1 and i < #plan.legs and not l.wave and not l.change and l.seconds >= tune.SHORT then
+		if i > 1 and i < #plan.legs and not l.wave and not l.change and not l.turn and l.seconds >= tune.SHORT then
 			table.insert(fit, i)
 		end
 	end

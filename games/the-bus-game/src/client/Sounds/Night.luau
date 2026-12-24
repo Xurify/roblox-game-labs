@@ -129,6 +129,7 @@ local runClock = 0 -- seconds since leaving the title, for the calm first-minute
 local opening = 0.35
 local nextSpring = 0
 local nextCreak, nextDrip, nextKid, nextThunder = 3, 1, 9, 6
+local nextGroan = 4
 local hallAway = 400 -- studs to Lou's hall: it stays behind when the bus leaves
 local danger = 0 -- engine ducks when a danger approaches
 local weather = 0 -- the storm: 0 far away, 1 it is here
@@ -368,7 +369,10 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	local alive = 1 - 0.75 * carried
 
 	local subDepth = clamp(
-		if now.waterLevel == "dive" then 1 elseif (now.waterY or -40) > at.Y - 1 then (now.waterY - at.Y + 1) / 8 else 0,
+		if now.waterLevel == "dive" and (now.waterY or -40) > 20
+			then 1
+			elseif (now.waterY or -40) > at.Y - 1 then (now.waterY - at.Y + 1) / 8
+			else 0,
 		0,
 		1
 	)
@@ -430,7 +434,7 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	exhaust.level(runs * (0.162 + 0.186 * box.load + 0.046 * visual) * hush, 0.25)
 	exhaust.pitch(box.turn * 0.97)
 	exhaust.move(v3(3, -1.2, 26), 130)
-	boat = toward(boat, if state.mode == "boat" then 1 else 0, dt, 2)
+	boat = toward(boat, if state.mode ~= "wheels" then 1 else 0, dt, 2)
 	local rolling = visual ^ 1.4 * hush * (1 - boat) * alive
 	local rough = if leg and leg.land == "HILL" then 0.22 + 0.15 * math.noise(now.dist / 56, 3.3) else 0
 	wheels.level(0.336 * rolling * (1 - rough), 0.3)
@@ -449,6 +453,12 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	end
 	rattle.level(0.09 * shake * hush, 0.3)
 	windows.level(math.min(0.1 * shake + 0.03 * weather, 0.12) * hush, 0.3)
+	-- the lake leans on the hull: now and then something gives way by a hair
+	nextGroan -= dt * sub
+	if nextGroan < 0 then
+		nextGroan = 6 + math.random() * 9
+		say("sub_creak", v3(if math.random() < 0.5 then -8 else 8, 3 + math.random() * 7, math.random() * 40 - 20), 0.8)
+	end
 	nextCreak -= dt * (work * 0.6 + boat * 0.25) * (if visual > 0.1 then 1 else 0)
 	if nextCreak < 0 then
 		nextCreak = 0.7 + math.random() * 1.3
