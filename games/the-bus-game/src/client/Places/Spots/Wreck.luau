@@ -24,7 +24,7 @@ local vary, hash = Craft.vary, House.hash
 type Set = Craft.Set
 
 local YELLOW, GREEN, MINT, CREAM, DARK =
-	c(248, 200, 70), c(120, 190, 104), c(176, 226, 164), c(252, 240, 214), c(70, 62, 78)
+	c(255, 226, 112), c(132, 206, 116), c(176, 226, 164), c(252, 240, 214), c(70, 62, 78)
 local LONG, WIDE, TALL = 25, 10.5, 8.6
 -- where it lies, in the world while our bus stands: beside the street, its nose where ours is
 local LIES = cf(32.4, -1.5, -19.6) * ang(0.035, 0.05, -0.13)
@@ -99,7 +99,7 @@ local function hull(b: Carve.Builder)
 		local k = (1 - math.abs(t) ^ 5) ^ 0.5
 		k = math.max(k, 0.05)
 		rings[i + 1] = Mesh.ring(
-			cf(0, TALL / 2 + 0.2 - (1 - k) * 0.5, t * LONG / 2),
+			cf(0, TALL / 2 + 0.2 - (1 - k) * 0.5, -t * LONG / 2),
 			WIDE * (0.72 + 0.28 * k) * k ^ 0.3,
 			TALL * (0.78 + 0.22 * k) * k ^ 0.3,
 			28,
@@ -311,6 +311,21 @@ function Spot.live(l: Live.Live)
 		p.Parent = bulb
 		shine = p
 	end
+	-- the sun stands behind it, so the side everybody looks at would be brown: its own warm light on it
+	local side = Instance.new("Part")
+	side.Anchored, side.CanCollide, side.CanQuery, side.CanTouch, side.CastShadow = true, false, false, false, false
+	side.Transparency, side.Size = 1, Vector3.one * 0.2
+	side.Parent = l.model
+	local warm: { PointLight } = {}
+	for _, z in { -7, 6 } do
+		local a = Instance.new("Attachment")
+		a.Position = v3(0, 0, z)
+		a.Parent = side
+		local p = Instance.new("PointLight")
+		p.Color, p.Range, p.Brightness, p.Shadows = c(255, 236, 190), 24, 0, false
+		p.Parent = a
+		table.insert(warm, p)
+	end
 	-- the fakes: they wait beside what is broken, and one of them reads the plan upside down
 	local crew: { any } = {}
 	for i = 1, 3 do
@@ -382,6 +397,10 @@ function Spot.live(l: Live.Live)
 			end
 		end
 		put("Body", CFrame.identity)
+		side.CFrame = at * cf(-WIDE / 2 - 8, 6.5, 0)
+		for _, p in warm do
+			p.Brightness = 0.95 + 0.5 * whole
+		end
 		put("Panes", CFrame.identity)
 		-- the lamp on the street side hangs on its wire
 		local d = soft(done[1])

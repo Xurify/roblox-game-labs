@@ -1,7 +1,7 @@
 --!strict
 --[[ The bus with its wings, and the town in the sky.
   bash scripts/demo.sh Flight 120
-workspace attribute FolkShow = "wings", "sky", "whale" or "stops": only that part ]]
+workspace attribute FolkShow = "wings", "sky", "whale", "stops" or "wreck": only that part ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Plan = require(ReplicatedStorage.Shared.Sim.Plan) :: any
@@ -60,7 +60,7 @@ function Demo.play(kit: any)
 	task.wait(1.5)
 	bus:mode("dry", 1)
 	go(1, 0.05)
-	if only ~= "sky" and only ~= "whale" and only ~= "stops" then
+	if only ~= "sky" and only ~= "whale" and only ~= "stops" and only ~= "wreck" then
 		shot("w1-folded", v3(34, 9, -36), v3(0, 8, 0))
 		shot("w2-folded-back", v3(-24, 14, 40), v3(0, 9, 8))
 		go(1, 0.3)
@@ -79,7 +79,7 @@ function Demo.play(kit: any)
 		shot("w9-wheel", BusPlan.DRIVER.Position + v3(0, 3, 0), BusPlan.DRIVER.Position + v3(1.5, 2.4, -20))
 		speed = 0
 	end
-	if only ~= "wings" and only ~= "whale" and only ~= "stops" then
+	if only ~= "wings" and only ~= "whale" and only ~= "stops" and only ~= "wreck" then
 		bus:mode("air", 1)
 		local eye = BusPlan.DRIVER.Position + v3(0, 3, 0)
 		go(1, 0.1)
@@ -98,7 +98,7 @@ function Demo.play(kit: any)
 		shot("s7-stop", v3(30, 5, 16), v3(-6, 4, -30))
 		shot("s8-stop-side", v3(20, 5, -30), v3(80, 0, 20))
 	end
-	if only ~= "wings" and only ~= "sky" and only ~= "stops" then
+	if only ~= "wings" and only ~= "sky" and only ~= "stops" and only ~= "wreck" then
 		go(2, 0.4)
 		bus:mode("air", 1)
 		speed = 46
@@ -139,6 +139,37 @@ function Demo.play(kit: any)
 			shot("q" .. n .. "-street", v3(15, 6, 34), v3(34, 4, -40))
 			place.model:Destroy()
 		end
+	end
+	if only == nil or only == "wreck" then
+		-- trip 20: the little bus, broken, mended and on its way
+		plan = Plan.make({ seed = 5, trip = 20, players = 2, parts = {}, road = "easy" })
+		local n = 0
+		for i, l in plan.legs do
+			n = if l.stop.kind == "wreck" then i else n
+		end
+		go(n, 1)
+		local w = { step = "broken", done = { 0, 0, 0 } }
+		local own = setmetatable({
+			state = function()
+				return { wreck = w }
+			end,
+		}, { __index = kit })
+		local place = (require :: any)(client.Places).new(own, plan.legs[n].stop, plan)
+		place.here = true
+		local step = RunService.Heartbeat:Connect(function(dt: number)
+			place:step(dt)
+		end)
+		task.wait(1)
+		shot("x1-broken", v3(15, 4.6, -10), v3(32, 3, -20))
+		shot("x2-front", v3(16, 5, -44), v3(32, 3, -22))
+		w.step, w.done = "boards", { 1, 1, 1 }
+		task.wait(4)
+		shot("x3-mended", v3(15, 4.6, -10), v3(32, 4, -20))
+		shot("x4-mended-front", v3(16, 5, -44), v3(32, 4, -22))
+		w.step = "flies"
+		task.wait(3)
+		shot("x5-flies", v3(16, 5, -2), v3(29, 14, -30))
+		step:Disconnect()
 	end
 	print(string.format("DEMO %.2f ms a frame, %d things", cost / math.max(frames, 1) * 1000, #road.scene.items))
 end
