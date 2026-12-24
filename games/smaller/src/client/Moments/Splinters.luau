@@ -39,26 +39,26 @@ function Splinters.new(root: Instance)
 			n += 1
 			local k = 1 - math.abs(i) * 0.16
 			sliver(
-				at + v3(0, i * 0.075, 0) + along * r:NextNumber(-0.12, 0.12) - out * 0.12,
-				(out + v3(0.75, i * 0.07 + r:NextNumber(-0.1, 0.1), 0)).Unit,
-				long * k * r:NextNumber(0.55, 1.1),
-				r:NextNumber(0.07, 0.17),
+				at + v3(0, i * 0.1, 0) + along * r:NextNumber(-0.12, 0.12) - out * 0.12,
+				(out + v3(0.45, i * 0.1 + r:NextNumber(-0.12, 0.12), 0)).Unit,
+				long * k * r:NextNumber(0.6, 1.15),
+				r:NextNumber(0.1, 0.26),
 				n
 			)
 		end
 	end
 	for i, x in { 448.6, 450.4, 453.2, 456.2, 458.4, 461.6, 464.2, 467, 469.6 } do
 		local side = if i % 2 == 0 then 1 else -1
-		crack(v3(x, r:NextNumber(0.5, 2.1), 150 + side * 3), v3(0, 0, -side), r:NextNumber(0.9, 1.6))
-		crack(v3(x + 0.9, r:NextNumber(0.3, 2.3), 150 - side * 3), v3(0, 0, side), r:NextNumber(0.5, 1.1))
+		crack(v3(x, r:NextNumber(0.5, 2.1), 150 + side * 3), v3(0, 0, -side), r:NextNumber(1.2, 1.9))
+		crack(v3(x + 0.9, r:NextNumber(0.3, 2.3), 150 - side * 3), v3(0, 0, side), r:NextNumber(0.8, 1.5))
 		-- and thin ones that hang from above
 		for _ = 1, 5 do
 			n += 1
 			sliver(
-				v3(x + r:NextNumber(-1, 1), 2.75, 150 + r:NextNumber(-2.4, 2.4)),
+				v3(x + r:NextNumber(-1, 1), 2.75, 150 + (if n % 2 == 0 then 1 else -1) * r:NextNumber(0.75, 2.6)),
 				v3(r:NextNumber(0.1, 0.8), -1, r:NextNumber(-0.3, 0.3)).Unit,
-				r:NextNumber(0.2, 0.62),
-				r:NextNumber(0.05, 0.12),
+				r:NextNumber(0.3, 0.95),
+				r:NextNumber(0.08, 0.17),
 				n
 			)
 		end

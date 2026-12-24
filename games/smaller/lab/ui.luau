@@ -38,7 +38,7 @@ return function(Lab)
 	local track = {}
 	Run:BindToRenderStep("LabTrack", Enum.RenderPriority.Last.Value, function(dt)
 		local c = workspace.CurrentCamera
-		table.insert(track, { dt = dt, p = c.CFrame.Position, look = c.CFrame.LookVector, right = c.CFrame.RightVector, fov = c.FieldOfView })
+		table.insert(track, { dt = math.min(dt, 0.1), p = c.CFrame.Position, look = c.CFrame.LookVector, right = c.CFrame.RightVector, fov = c.FieldOfView })
 	end)
 	local function measure(name, from)
 		local n, long, top, jump, jumpAt, turn, roll, fov, kick = #track, 0, 0, 0, 0, 0, 0, 0, 0

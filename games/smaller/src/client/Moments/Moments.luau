@@ -168,7 +168,7 @@ local function titleStep()
 	cam.CFrame = at * sway
 	cam.FieldOfView = FOV
 	titleBox:place(TITLE, open)
-	titleBox.light.Brightness = 0.5 * open
+	titleBox.light.Brightness = 0.32 * open
 	-- the match: struck along the box, then it burns beside it
 	local strike = math.clamp((t + 0.25) / 0.3, 0, 1)
 	local stroke = math.sin(strike * math.pi) * 0.42
@@ -182,8 +182,8 @@ local function titleStep()
 	match.light.Brightness = 0.17 * burn * flick
 	local b = math.min(burn, 1.25) * (0.75 + 0.25 * flick)
 	titleBox:lit(
-		Color3.fromRGB(12, 9, 10):Lerp(Color3.fromRGB(246, 226, 196), math.min(1, b * 0.94)),
-		Color3.fromRGB(8, 6, 8):Lerp(Color3.fromRGB(170, 126, 108), math.min(1, b * 0.94)),
+		Color3.fromRGB(12, 9, 10):Lerp(Color3.fromRGB(255, 240, 214), math.min(1, b)),
+		Color3.fromRGB(8, 6, 8):Lerp(Color3.fromRGB(214, 176, 150), math.min(1, b)),
 		-90 - 58
 	)
 	match.board.Enabled = t > 0
@@ -376,7 +376,9 @@ local function arriveStep(dt: number)
 			local f = C.village.flying
 			hoist = Hoist.new(C.root, C.village, f.model.Name, newest :: Vector3, C.sound)
 		else
+			-- still in your hands
 			C.village.flying.t = 0
+			C.village.flying.from = handsNow or C.village.flying.from
 		end
 	end
 	local due = if newest then hoist ~= nil and hoist.done else clock > 4.4

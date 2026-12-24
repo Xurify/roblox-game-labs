@@ -130,6 +130,20 @@ function Make.sculpt(name: string, fn: Draw): Model
 	return model
 end
 
+-- the match of the title keeps burning while all this is made: never more than one frame's worth of work in one go
+local since, picture = os.clock(), -1
+local function breathe()
+	while true do
+		if time() ~= picture then -- the first one in this frame
+			picture, since = time(), os.clock()
+			return
+		elseif os.clock() - since < 0.012 then
+			return
+		end
+		task.wait()
+	end
+end
+
 -- the finished model to copy from. Yields the first time.
 function Make.get(name: string, fn: Draw): Model
 	while waiting[name] do
@@ -137,6 +151,7 @@ function Make.get(name: string, fn: Draw): Model
 	end
 	if not made[name] then
 		waiting[name] = true
+		breathe()
 		local ok, m = pcall(Make.sculpt, name, fn)
 		waiting[name] = nil
 		if not ok then

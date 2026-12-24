@@ -502,10 +502,10 @@ local function stepMark(m: Mark, dt: number, all: Vector2)
 	if at then
 		local cam = workspace.CurrentCamera
 		local p, on, far = onScreen(at)
-		local x0, x1, y0, y1 = 110, all.X - 320, 150, all.Y - 230
+		local x0, x1, y0, y1 = 140, all.X - 320, 170, all.Y - 230
 		local out = not on or p.X < x0 or p.X > x1 or p.Y < y0 - 60 or p.Y > y1
-		if out and not m.seen then
-			hide = true
+		if out and not m.seen or not out and m.kind == "door" and far < 90 then
+			hide = true -- the door itself is there to be seen
 		else
 			local goal = p
 			local d = v2(0, 1)
@@ -526,8 +526,8 @@ local function stepMark(m: Mark, dt: number, all: Vector2)
 				for _ = 1, 6 do -- never on top of each other
 					local free = true
 					for _, q in taken do
-						if math.abs(q.X - goal.X) < 110 and math.abs(q.Y - goal.Y) < 126 then
-							goal = v2(goal.X, q.Y + 128 * way)
+						if math.abs(q.X - goal.X) < 110 and math.abs(q.Y - goal.Y) < 128 then
+							goal = v2(goal.X, q.Y + 129 * way)
 							free = false
 						end
 					end
@@ -560,8 +560,8 @@ local function stepMark(m: Mark, dt: number, all: Vector2)
 			local mid = eyeAt + v2(-math.sin(a), math.cos(a)) * (TH / 2 - EYE) * s
 			m.tag.Position = px(mid.X, mid.Y)
 			m.tag.Rotation = math.deg(a)
-			m.small.goal = if out then 0.62 else 0.74
-			m.live.k = m.small:step(dt) + (1 - m.small.x) * near
+			m.small.goal = if out then 0.62 else 0.74 -- 0.62 of 186 is 115: 129 apart leaves a gap
+			m.live.k = m.small:step(dt) + (1 - m.small.x) * (if out then 0 else near)
 			m.word.TextTransparency = 1 - math.clamp(near * 2 - 1, 0, 1)
 			m.icon.Position = px(72, 100 - 16 * near)
 			local z = 118 - 26 * near
