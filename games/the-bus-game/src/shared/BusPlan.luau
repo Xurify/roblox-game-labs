@@ -152,8 +152,8 @@ end
 -- ---------------------------------------------------------------- loose things: where one may stand (its foot)
 -- 1 is the real extinguisher. An alien that turns into a thing stands on one of the others
 BusPlan.THINGS = {
+	v3(-3.2, 0, 22.6), -- beside the cocoa machine, which is what burns
 	v3(-1.9, 0, -13.8),
-	v3(-3.2, 0, 22.6),
 	v3(-8.1, 0, -5.75),
 	v3(8.1, 0, -5.75),
 	v3(-8.1, 0, 0.75),

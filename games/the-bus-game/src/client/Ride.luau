@@ -3165,6 +3165,9 @@ function Ride.start(deps: any)
 	signs = plainCall(D.signs, "new", kit)
 	mark("signs")
 	Ride.signs = signs
+	plainCall(D.bus.inside, "tag", D.bus.inside, function(at: CFrame)
+		return signs:note(at, "seats")
+	end)
 	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand
 	local later: (() -> ()) -> () = D.later or function(f)
 		task.spawn(f)

@@ -336,7 +336,7 @@ Word rules used throughout:
 | id | who | when | line |
 |---|---|---|---|
 | note_cocoa | Lou Carter | masking tape on cocoa machine | Cocoa warms kids and you |
-| note_seats | Lou Carter | masking tape on folded benches | Buy Extra seats in the workshop |
+| note_seats | Lou Carter | masking tape on folded benches | Buy Extra seats in workshop |
 | note_box | Lou Carter | masking tape on Lost and Found | Fakes go in here |
 | note_blankets | Lou Carter | masking tape on blanket rack | Blankets for cold kids |
 | note_rack | Lou Carter | masking tape on drying rack | Hang wet blankets up here |

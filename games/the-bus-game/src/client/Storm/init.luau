@@ -324,7 +324,7 @@ local function clouds(self: any, dt: number)
 		table.insert(parts, w.part)
 		table.insert(frames, place * w.off)
 	end
-	local tint = c(150, 150, 160):Lerp(c(206, 214, 222), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
+	local tint = c(84, 86, 106):Lerp(c(206, 214, 222), math.max(near, clamp((16 - self.shown) / 16, 0, 1) * 0.6))
 	tint = tint:Lerp(c(150, 158, 184), self.ring)
 	if not self.tint or math.abs(tint.R - self.tint.R) > 0.006 then
 		self.tint = tint

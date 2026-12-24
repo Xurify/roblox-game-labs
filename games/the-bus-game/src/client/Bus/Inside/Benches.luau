@@ -11,8 +11,6 @@ local Mesh = require(client.Kit.Mesh)
 local Carve = require(client.Road.Kit.Carve)
 local Art = require(script.Parent.Art)
 
-local Sense = require(script.Parent.Parent.Parent.Ui.Sense)
-
 local Benches = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local pi = math.pi
@@ -244,12 +242,10 @@ function Benches.build(model: Model): { Bench }
 			placed.Name = "Seat" .. n
 			part = placed
 		end
-		-- a bench that is folded up looks broken: Lou says what it is
-		local note: Part? = nil
+		-- a bench that is folded up looks broken: Lou's tape says what it is (Benches.tag)
 		local noteAt = CFrame.identity
 		if q and n > 6 then
 			noteAt = CFrame.lookAlong(v3(0, q.off.Y - q.size.Y / 2 - 0.03, -0.35), -Vector3.yAxis, -Vector3.zAxis)
-			note = Sense.note(model, at * noteAt, "note_seats")
 		end
 		list[n] = {
 			n = n,
@@ -261,11 +257,20 @@ function Benches.build(model: Model): { Bench }
 			folding = n > 6,
 			row = s.row,
 			side = s.side,
-			note = note,
 			noteAt = noteAt,
 		}
 	end
 	return list
+end
+
+-- make(cframe) sticks a note on the wall and gives it back
+function Benches.tag(list: { Bench }, make: (CFrame) -> Part)
+	for _, b in list do
+		if b.folding and not b.note then
+			b.note = make(b.at * b.noteAt)
+			b.k = if b.k == b.want then b.k + 0.01 else b.k -- the next step puts it where the bench is
+		end
+	end
 end
 
 function Benches.step(list: { Bench }, dt: number, now: boolean?)

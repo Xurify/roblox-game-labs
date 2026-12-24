@@ -61,6 +61,9 @@ local SOLID: { [string]: boolean } = {
 	pond = true,
 }
 local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, behind: number?): MeshPart?
+	if #b.f == 0 then
+		return nil -- a hill where no window is lit
+	end
 	if #b.f // 3 > 19000 then
 		warn("[Road] too many triangles in " .. name .. ": " .. #b.f // 3)
 	end

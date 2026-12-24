@@ -620,8 +620,8 @@ function Galley.box(model: Model): Box
 		l:tube(band, 0.09, 5, C.brass)
 	end
 	l:box(v3(0.34, 0.5, 0.1), 0.04, cf(0, -0.08, -D - 0.06), C.brass)
-	Art.star(l, cf(-1.2, 0.26, -D + 0.16) * ang(0.7, 0, 0.3), 0.3, 5, C.mustard, 0.04)
-	Art.star(l, cf(1.3, 0.26, -D + 0.16) * ang(0.7, 0, -0.2), 0.24, 5, C.coral, 0.04)
+	Art.star(l, cf(-1.2, 0.44, -D + 0.6) * ang(1.32, 0, 0.3), 0.3, 5, C.mustard, 0.04)
+	Art.star(l, cf(1.3, 0.44, -D + 0.6) * ang(1.32, 0, -0.2), 0.24, 5, C.coral, 0.04)
 	-- its inside, which is what you see while it stands open: a frame, a quilted lining, two straps
 	for s = -1, 1, 2 do
 		l:box(v3(W - 0.36, 0.14, 0.2), 0.03, cf(0, -0.05, -D / 2 + s * (D / 2 - 0.3)), C.oak)

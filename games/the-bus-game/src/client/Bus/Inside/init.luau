@@ -277,6 +277,10 @@ function Inside.lid(self: Self, k: number, n: number?)
 	self.box.want = k
 	self.box.n = n or self.box.n
 end
+-- a note on every bench that is folded up
+function Inside.tag(self: Self, make: (CFrame) -> Part)
+	Benches.tag(self.bench, make)
+end
 function Inside.benches(self: Self, open: { number })
 	local set = {}
 	for _, n in open do

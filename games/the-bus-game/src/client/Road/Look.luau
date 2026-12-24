@@ -133,7 +133,7 @@ local room = 0 -- drawn curtains
 local function light(l: Light)
 	local left = 1 - shade
 	Lighting.Brightness = l.moon * (1 - lastVeil * 0.5) * left
-	Lighting.ExposureCompensation = l.exposure - room * 0.42
+	Lighting.ExposureCompensation = l.exposure - room * 0.85
 	Lighting.Ambient = l.ambient:Lerp(Color3.new(), 1 - (1 - shade * 0.9) * (1 - room * 0.72))
 	Lighting.OutdoorAmbient = l.outdoor:Lerp(Color3.new(), 1 - (1 - shade * 0.93) * (1 - room * 0.6))
 end
