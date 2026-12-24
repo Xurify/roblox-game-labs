@@ -24,6 +24,15 @@ every player sees the same road without a single message about it. Client only, 
   road:take(side)                       "L" = Next stop, "R" = Depot: the road goes on along that branch. Then setLeg
   road:drop(model, gone)                somebody was put off: the model stands on the road and gets smaller; gone() after that
   road:step(dt)                         once per frame
+  road:at(dist, x, y?) -> CFrame        where that place of this leg is now (dist studs after its start, x beside the middle)
+  road:carry(model, dist, stay?)        a model built where it stands when the bus is there: comes along with the road and is in
+                                        front of the door at `dist`. While it stands still you may move its parts, the road takes
+                                        them along from where they are. Attribute "Still" is true then. Returns { remove }
+  road:clear(dist, x0, x1, z0, z1)      nothing of the landscape beside the road stands there (z as seen from the bus at dist)
+  road:setBumps(bumps)                  leg.bumps: two holes with water, one for each row of wheels. Call it after setLeg
+  road:setSink(y, seconds)              the town goes down (BusPlan.SINK)
+  road:setLight(k)                      0 golden evening, 1 green-grey. Not needed when Storm runs: it does that itself
+  Road.now                              the road that was made last
   Road.depot()                          the warm hall at the end of the line, as a place for arrive (Model, built once)
 Read: road.pull (sideways pull for Bus.lean), road.distance, road.moment (0..1 while the big quiet thing is there, or nil),
 road.kind, road.frame, road.count, road.sky (a colour for Bus.setSky). ]]
@@ -36,11 +45,12 @@ local Types = require(script.Types)
 
 local Road = {}
 Road.__index = Road
-Road.LANE = 4 -- studs from the middle of the road at sway 1
+Road.LANE = 3.5 -- studs from the middle of the road at sway 1 (BusPlan.LANE)
+Road.now = nil :: any
 Road.MIST = 90 -- studs after which the landscapes change places
 Road.portal = nil :: ((any, string) -> any)? -- what the bus drives through meanwhile (Moments/Portal)
 local AWAY = CFrame.new(0, 9000, 0)
-local LANDS = { "SEA", "PAPER", "WIRES", "TOWN" }
+local LANDS = { "HILL" }
 local STOP = { x0 = 10, x1 = 230, z0 = -130, z1 = 90 } -- free ground beside a standing bus, as in BusPlan
 
 export type Item = Types.Item
@@ -67,6 +77,9 @@ type Place = {
 	s: number,
 	late: number,
 	still: boolean,
+	owner: Instance?, -- gets the attribute "Still"
+	floor: boolean?, -- goes down with the town
+	stay: number?, -- carried things: taken away so far behind the bus
 }
 type Dropped = { model: Model, at: CFrame, s: number, gone: (() -> ())? }
 
@@ -98,6 +111,14 @@ export type Road = typeof(setmetatable(
 		moved: boolean,
 		veil: number,
 		place: Place?,
+		carried: { Place },
+		bumpItems: { any },
+		sink: number,
+		sinkFrom: number,
+		sinkTo: number,
+		sinkT: number,
+		sinkFor: number,
+		black: boolean,
 		dropped: { Dropped },
 		moon: Part?,
 		wetMoon: Part?,
@@ -143,7 +164,7 @@ function Road.new(parent: Instance): Road
 		l.Parent = p
 		lights[i] = { part = p, light = l }
 	end
-	return setmetatable({
+	local self: Road = setmetatable({
 		folder = folder,
 		kind = "",
 		lands = {},
@@ -189,7 +210,17 @@ function Road.new(parent: Instance): Road
 		forkAt = 0,
 		forkWaits = false,
 		gate = nil,
+		carried = {},
+		bumpItems = {},
+		sink = 0,
+		sinkFrom = 0,
+		sinkTo = 0,
+		sinkT = 1,
+		sinkFor = 1,
+		black = false,
 	}, Road)
+	Road.now = self
+	return self
 end
 
 -- Every carved thing of a landscape and its painted sky.
@@ -221,6 +252,9 @@ function Road.load(self: Road, kinds: { string }?)
 			task.spawn(function()
 				self.skies[kind] = Heaven.paint(land.sky)
 				left -= 1
+				if land.dark then
+					self.skies[kind .. "*"] = Heaven.paint(land.dark, 256)
+				end
 			end)
 			while left > 0 do
 				task.wait()
@@ -483,6 +517,7 @@ local function open(self: Road, kind: string, seed: number, length: number)
 	local sky = self.skies[kind]
 	if sky then
 		Heaven.hang(sky)
+		self.black = false
 		self.yaw = 999
 		self.swept = -1e9
 	end
@@ -647,6 +682,17 @@ local function free(self: Road, need: any, own: any, here: boolean?)
 	self.moved = true
 end
 
+local function gather(place: Instance): ({ BasePart }, { CFrame })
+	local parts: { BasePart }, homes: { CFrame } = {}, {}
+	for _, d in place:GetDescendants() do
+		if d:IsA("BasePart") and d.Anchored then
+			table.insert(parts, d)
+			table.insert(homes, d.CFrame)
+		end
+	end
+	return parts, homes
+end
+
 function Road.arrive(self: Road, what: Instance | { [string]: any })
 	local scene = self.scene
 	if typeof(what) ~= "Instance" then
@@ -661,13 +707,7 @@ function Road.arrive(self: Road, what: Instance | { [string]: any })
 	end
 	local place: Instance = what
 	self:leave()
-	local parts: { BasePart }, homes: { CFrame } = {}, {}
-	for _, d in place:GetDescendants() do
-		if d:IsA("BasePart") and d.Anchored then
-			table.insert(parts, d)
-			table.insert(homes, d.CFrame)
-		end
-	end
+	local parts, homes = gather(place)
 	local left = self.length - self.distance
 	self.place = {
 		parts = parts,
@@ -678,6 +718,7 @@ function Road.arrive(self: Road, what: Instance | { [string]: any })
 		-- called too late: it comes from further away and catches up
 		late = if left > 1 and left < 380 then 380 - left else 0,
 		still = false,
+		owner = place,
 	}
 	free(self, place:GetAttribute("Free"))
 	self.moved = true
@@ -691,6 +732,82 @@ function Road.leave(self: Road)
 			place.frames[i] = AWAY
 		end
 		workspace:BulkMoveTo(place.parts, place.frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+function Road.at(self: Road, dist: number, x: number?, y: number?): CFrame
+	local scene = self.scene
+	if not scene or self.waiting then
+		return CFrame.new(x or 0, y or 0, self.distance - dist)
+	end
+	return self.frame * scene.path:pose(self.from + dist) * CFrame.new(x or 0, y or 0, 0)
+end
+
+-- stay: studs behind the bus where the road lets go of it
+function Road.carry(self: Road, model: Instance, dist: number, stay: number?): { remove: () -> () }
+	local parts, homes = gather(model)
+	local place: Place = {
+		parts = parts,
+		homes = homes,
+		frames = table.create(#parts, AWAY),
+		path = nil,
+		s = self.from + dist,
+		late = 0,
+		still = false,
+		owner = model,
+		floor = true,
+		stay = stay or 420,
+	}
+	table.insert(self.carried, place)
+	self.moved = true
+	return {
+		remove = function()
+			local i = table.find(self.carried, place)
+			if i then
+				table.remove(self.carried, i)
+			end
+		end,
+	}
+end
+
+function Road.clear(self: Road, dist: number, x0: number, x1: number, z0: number, z1: number)
+	local scene = self.scene
+	if scene then
+		local d = self.from + self.distance
+		for i = #self.zones, 1, -1 do
+			if d - self.zones[i].s > 900 then
+				table.remove(self.zones, i)
+			end
+		end
+		clear(self, scene, { { x0 = x0, x1 = x1, z0 = z0, z1 = z1, s = self.from + dist } })
+	end
+end
+
+function Road.setSink(self: Road, y: number, seconds: number?)
+	self.sinkFrom, self.sinkTo = self.sink, y
+	self.sinkT, self.sinkFor = 0, math.max(seconds or 6, 0.01)
+end
+
+function Road.setLight(_: Road, k: number)
+	Look.storm(k)
+end
+
+function Road.setBumps(self: Road, bumps: { { at: number, x: number } })
+	for _, b in self.bumpItems do
+		b.carry.remove()
+		b.model:Destroy()
+	end
+	self.bumpItems = {}
+	local scene = self.scene
+	local build = if scene then scene.land.bump else nil
+	if not build then
+		return
+	end
+	for i, b in bumps do
+		local model = build(i)
+		model:PivotTo(CFrame.new(b.x * Road.LANE, 0, 0))
+		model.Parent = self.folder
+		table.insert(self.bumpItems, { model = model, carry = self:carry(model, b.at * self.length, 60) })
 	end
 end
 
@@ -762,6 +879,44 @@ function Road.depot(): Model
 end
 
 -- ---------------------------------------------------------------- every frame
+function Road.ride(self: Road, place: Place, here: boolean, d: number, dt: number)
+	local s = place.s
+	local scene = self.scene
+	local at
+	if scene and here and s - d < 1500 and d - s < 1200 then
+		place.late = if place.late > 0.5 then place.late * math.exp(-dt * 1.5) else 0
+		if math.abs(s - d) < 0.02 and place.late == 0 and self.speed == 0 then
+			at = CFrame.identity
+		else
+			-- while the town sinks or rises, the place comes with it to the height it was built for
+			local down = if place.floor then self.sink else self.sink - self.sinkTo
+			at = CFrame.new(0, down, 0) * self.frame * scene.path:pose(s + place.late)
+		end
+	else
+		at = AWAY
+	end
+	local still = at == CFrame.identity
+	if still and place.still then
+		return
+	end
+	if place.still then
+		-- doors have opened and trunks have rolled meanwhile: from here they come along as they are
+		for i, p in place.parts do
+			place.homes[i] = p.CFrame
+		end
+	end
+	if still ~= place.still then
+		place.still = still
+		if place.owner then
+			place.owner:SetAttribute("Still", still)
+		end
+	end
+	for i, home in place.homes do
+		place.frames[i] = at * home
+	end
+	workspace:BulkMoveTo(place.parts, place.frames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
 local function lamps(self: Road, scene: Scene, d: number, dt: number)
 	-- the lamps by the road are only bright glass; three real lights hop along to the nearest of them
 	self.lightClock -= dt
@@ -821,6 +976,11 @@ function Road.step(self: Road, dt: number)
 		self.distance += self.speed * dt
 		local gap = self.target - self.distance
 		self.distance = if math.abs(gap) < 0.01 then self.target else self.distance + gap * (1 - math.exp(-dt * 5))
+		self.moved = true
+	end
+	if self.sinkT < 1 then
+		self.sinkT = math.min(1, self.sinkT + dt / self.sinkFor)
+		self.sink = self.sinkFrom + (self.sinkTo - self.sinkFrom) * (self.sinkT ^ 2 * (3 - 2 * self.sinkT))
 		self.moved = true
 	end
 	local waiting = self.waiting
@@ -944,7 +1104,7 @@ function Road.step(self: Road, dt: number)
 	end
 
 	-- everything moves at once
-	local frame, time = self.frame, self.time
+	local frame, time = CFrame.new(0, self.sink, 0) * self.frame, self.time
 	local items, frames = scene.items, scene.frames
 	for i, item in items do
 		if item.move then
@@ -972,27 +1132,16 @@ function Road.step(self: Road, dt: number)
 	end
 	self.weather:cover(roof)
 
-	-- the place of the next (or last) stop
+	-- the place of the next (or last) stop, and everything else that comes along
 	local place = self.place
 	if place then
-		local s = place.s
-		local at
-		if place.path == scene.path and s - d < 1500 and d - s < 1200 then
-			place.late = if place.late > 0.5 then place.late * math.exp(-dt * 1.5) else 0
-			if math.abs(s - d) < 0.02 and place.late == 0 and self.speed == 0 then
-				at = CFrame.identity
-			else
-				at = frame * scene.path:pose(s + place.late)
-			end
-		else
-			at = AWAY
-		end
-		if at ~= CFrame.identity or not place.still then
-			place.still = at == CFrame.identity
-			for i, home in place.homes do
-				place.frames[i] = at * home
-			end
-			workspace:BulkMoveTo(place.parts, place.frames, Enum.BulkMoveMode.FireCFrameChanged)
+		self:ride(place, place.path == scene.path, d, dt)
+	end
+	for i = #self.carried, 1, -1 do
+		local q = self.carried[i]
+		self:ride(q, true, d, dt)
+		if d - q.s > (q.stay or 420) then
+			table.remove(self.carried, i)
 		end
 	end
 	if self.forkModel then
@@ -1009,12 +1158,20 @@ function Road.step(self: Road, dt: number)
 		end
 	end
 
+	-- the painted sky of the storm takes over when hardly any of the evening is left
+	local black = self.skies[self.kind .. "*"] ~= nil and Look.gloom > (if self.black then 0.55 else 0.68)
+	if black ~= self.black then
+		self.black = black
+		Heaven.hang(self.skies[if black then self.kind .. "*" else self.kind])
+		self.yaw = 999
+	end
+
 	-- moon and stars turn with the bends
 	local look = frame.LookVector
 	local yaw = math.deg(math.atan2(-look.X, -look.Z))
 	if math.abs(yaw - self.yaw) > 0.08 then
 		self.yaw = yaw
-		local sky = self.skies[self.kind]
+		local sky = self.skies[if self.black then self.kind .. "*" else self.kind]
 		if sky then
 			sky.SkyboxOrientation = Vector3.new(0, yaw, 0)
 		end

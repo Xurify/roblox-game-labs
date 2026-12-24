@@ -48,6 +48,7 @@ export type Moment = {
 export type Land = {
 	name: string,
 	sky: Heaven.Look,
+	dark: Heaven.Look?, -- its sky when the storm is here
 	light: Look.Light,
 	moon: { dir: Vector3, size: number, water: boolean? },
 	layers: { Layer },
@@ -60,6 +61,7 @@ export type Land = {
 	road: { { any } }, -- cross-section of the road, for the fork
 	dress: (() -> Content?)?, -- a repeating picture for it
 	post: Color3, -- colour of the wood of the signs
+	bump: ((n: number) -> Model)?, -- a bump for Road.setBumps, both wheel tracks, its middle at the pivot
 	deep: number?, -- the fork mesh reaches down to here
 }
 

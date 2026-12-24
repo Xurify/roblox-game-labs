@@ -22,6 +22,7 @@ export type Light = {
 	tint: Color3?,
 	bloom: number?,
 	shine: number?, -- how much of the sky smooth things give back (default 0.35)
+	storm: { [string]: any }?, -- the same fields as they are when the storm is right behind the bus
 }
 
 local function get(class: string, name: string): any
@@ -90,8 +91,22 @@ local function crossed(l: Light): Light
 	end
 	return out
 end
+local gloom, flash = 0, 0
+Look.gloom = 0 -- read it: 0 golden evening, 1 the storm has eaten all colour
 local function mixed(l: Light): Light
 	l = crossed(l)
+	local storm = l.storm
+	if storm and gloom > 0 then
+		local from = l :: any
+		local out = table.clone(from)
+		for name, there in storm do
+			local here = from[name]
+			if here ~= nil then
+				out[name] = if typeof(there) == "Color3" then here:Lerp(there, gloom) else here + (there - here) * gloom
+			end
+		end
+		l = out :: any
+	end
 	if hall <= 0 then
 		return l
 	end
@@ -117,6 +132,32 @@ function Look.hall(k: number)
 	hall = k
 	if last then
 		Look.apply(last, lastVeil)
+	end
+end
+
+-- how much of the evening the storm has eaten (Road.setLight, Storm)
+function Look.storm(k: number)
+	k = math.clamp(k, 0, 1)
+	if math.abs(k - gloom) < 0.002 and (k == gloom or (k ~= 0 and k ~= 1)) then
+		return
+	end
+	gloom = k
+	Look.gloom = k
+	if last then
+		Look.apply(last, lastVeil)
+	end
+end
+-- lightning: 0 to 1, for one moment brighter and colder than everything
+function Look.flash(k: number)
+	if k == flash then
+		return
+	end
+	flash = k
+	local l = last
+	if l then
+		l = mixed(l)
+		Lighting.Brightness = l.moon * (1 - lastVeil * 0.5) + k * 2.2
+		Lighting.OutdoorAmbient = l.outdoor:Lerp(Color3.fromRGB(196, 226, 214), k * 0.8)
 	end
 end
 
