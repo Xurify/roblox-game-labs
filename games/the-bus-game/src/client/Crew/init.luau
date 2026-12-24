@@ -222,6 +222,9 @@ function Crew.step(self: any, dt: number)
 	local hum = c:FindFirstChildOfClass("Humanoid")
 	local low = if hum and hum.HipHeight > 0 then hum.HipHeight + root.Size.Y / 2 else 3
 	local at: CFrame = root.CFrame * cf(0, -low, 0)
+	if not hum and not self.seat and Cabin.inside(at.Position) then
+		at = at - v3(0, at.Y, 0) -- a stand-in of the tester panel climbs to whatever it reaches for: on the floor with it
+	end
 	f.air = nil
 	if self.air then
 		local a = self.air

@@ -341,19 +341,19 @@ local function boot(): Mesh.Builder
 		v2(0.38, -0.5),
 		v2(0.4, -0.8),
 	}, 18, { c(110, 100, 104), c(224, 224, 224), WHITE, c(224, 224, 224), rubber, rubber })
-	b:blob(v3(0.86, 0.72, 1.2), 2, cf(0, -0.78, -0.2), rubber, function(d)
-		return if d.Y < -0.62 then 0.62 / -d.Y else 1
-	end)
-	b:blob(v3(0.82, 0.62, 0.64), 2, cf(0, -0.82, 0.12), rubber, function(d)
-		return if d.Y < -0.62 then 0.62 / -d.Y else 1
-	end)
+	-- the foot goes straight down into the sole, or the sole would show in jags on the toe
+	local function foot(d: Vector3): number
+		return if d.Y < 0 then math.min(1 / math.max(math.sqrt(d.X * d.X + d.Z * d.Z), 0.05), 0.8 / -d.Y) else 1
+	end
+	b:blob(v3(0.86, 0.72, 1.2), 2, cf(0, -0.78, -0.2), rubber, foot)
+	b:blob(v3(0.82, 0.72, 0.8), 2, cf(0, -0.78, 0.1), rubber, foot)
 	-- a sole with a heel
-	local foot = {}
+	local under = {}
 	for i = 0, 19 do
 		local a = i / 20 * 2 * pi
-		foot[i + 1] = v2(cos(a) * (0.42 + 0.03 * sin(a)), sin(a) * 0.72 + 0.14)
+		under[i + 1] = v2(cos(a) * (0.46 + 0.02 * sin(a)), sin(a) * 0.72 + 0.14)
 	end
-	b:extrude(foot, 0.14, 0.03, cf(0, -1.07, 0) * ang(-pi / 2, 0, 0), sole)
+	b:extrude(under, 0.14, 0.03, cf(0, -1.07, 0) * ang(-pi / 2, 0, 0), sole)
 	b:box(v3(0.66, 0.12, 0.4), 0.04, cf(0, -1.09, 0.3), sole)
 	return b
 end
