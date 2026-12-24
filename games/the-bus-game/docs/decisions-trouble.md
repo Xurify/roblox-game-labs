@@ -1,6 +1,6 @@
 # Decisions: trouble, dangers and storm
 
-Real trips by the test player on 2026-12-24: trip 1 (tree, storm wave with bridge, back to the workshop) to its end, with exit code 0 and no script error. Trip 2 (mud, Hitchhiker, wave) ended when the driver lost courage in the wave, trip 4 (mud) ended when the storm caught the bus, both without a script error. The Tapper, the fire and breaking out of the storm have only run in the demo scenes. "Measured by us" means: seen in a picture or a log line of the hidden test Studio on that day, at about 7 to 15 frames a second. No person has played it yet, no sound of this part exists yet, and the frame rate on a normal computer was not measured.
+Real trips by the test player on 2026-12-24. Once trip 1 (tree, storm wave with bridge, back to the workshop) went to its end, with exit code 0. After that the code changed again, and trip 1 was played twice more: both times the driver ran out of courage near the end of the wave. The same happened in trip 2 (mud, Hitchhiker, wave). In trip 4 (mud) the storm caught the bus. No script error in any of them. The Tapper, the fire and breaking out of the storm have only run in the demo scenes. "Measured by us" means: seen in a picture or a log line of the hidden test Studio on that day, at about 7 to 15 frames a second. No person has played it yet, no sound of this part exists yet, and the frame rate on a normal computer was not measured.
 
 ## How it works
 
@@ -57,4 +57,6 @@ All of the storm was also looked at on a screen of 844 by 390. Nothing of this p
 | `Ride.luau`, interests | Mud says "push" (`mud_push`), but the work is laying planks (`plank`) | read in the code |
 | `Rules`, `Ride` | A danger can only end right or wrong. `kind(by)` is ready in all three, and nobody calls it | read in the code |
 | Mirror | The back windows are black when the storm is closer than 15 s | seen in a trip |
+| Courage in the wave | In three of the four trips that got to the wave, the driver, alone, ran out of courage in it, twice in the very first trip. In the last one storm took 14 four times, mischief 18 four times, sad kids 20 and 8 | measured by us, but a test player is no person |
+| Windows | In the last trip kids opened four windows and none was ever shut again, though the test player stood at "Shut window" for a long time. Either the player or the action is at fault | measured by us in the log, cause not looked for |
 | Sounds | None of the names above exists yet, so all of this is silent | read in the code |
