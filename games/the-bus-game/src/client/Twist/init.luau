@@ -120,9 +120,19 @@ local function bake(self: any)
 	end
 	self.baking = true
 	task.spawn(function()
-		if not kept then
-			kept =
-				{ stand = stand(), layers = { layer(1), layer(2), layer(3) }, candles = candles(), flames = flames() }
+		-- a shape can fail when the memory for meshes is full: only what is missing is made again
+		kept.stand = kept.stand or stand()
+		for i = 1, 3 do
+			kept.layers[i] = kept.layers[i] or layer(i)
+		end
+		kept.candles = kept.candles or candles()
+		kept.flames = kept.flames or flames()
+		if
+			not (kept.stand and kept.layers[1] and kept.layers[2] and kept.layers[3] and kept.candles and kept.flames)
+		then
+			task.wait(2)
+			self.baking = false
+			return
 		end
 		self.baking = false
 		if not (self.now and self.now.cake) or self.cake then
