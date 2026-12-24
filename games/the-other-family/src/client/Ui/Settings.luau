@@ -158,13 +158,13 @@ function Settings.start(gui: ScreenGui, changed: (string, number) -> (), opened:
 		if k == K.P or k == K.ButtonSelect then
 			Settings.toggle()
 		elseif Settings.open then
-			if k == K.Up or k == K.DPadUp then
+			if k == K.Up or k == K.DPadUp or k == K.KeypadEight then
 				at = math.max(1, at - 1)
-			elseif k == K.Down or k == K.DPadDown then
+			elseif k == K.Down or k == K.DPadDown or k == K.KeypadTwo then
 				at = math.min(#rows, at + 1)
-			elseif k == K.Left or k == K.DPadLeft then
+			elseif k == K.Left or k == K.DPadLeft or k == K.KeypadFour then
 				rows[at].set(rows[at].v - 0.1)
-			elseif k == K.Right or k == K.DPadRight then
+			elseif k == K.Right or k == K.DPadRight or k == K.KeypadSix then
 				rows[at].set(rows[at].v + 0.1)
 			elseif k == K.ButtonB then
 				Settings.toggle()

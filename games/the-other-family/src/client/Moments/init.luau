@@ -31,6 +31,7 @@ local Season = require(client.Look.Season)
 local Sign = require(client.Ui.Sign)
 local Sound = require(client.Sound)
 local Sfx = require(client.Kit.Sfx)
+local Spring = require(client.Ui.Spring)
 local Stage = require(client.Stage)
 local Ui = require(client.Ui)
 local Walk = require(client.Walk)
@@ -134,13 +135,14 @@ local function toward(from: Vector3, to: Vector3): (number, number)
 	return math.atan2(-d.X, -d.Z), math.atan2(d.Y, math.sqrt(d.X * d.X + d.Z * d.Z))
 end
 
--- how far from the frame the camera stands so that all of it and the key below fit on the screen
+-- how far from the frame the camera stands so that all of it fits on the screen above the key
 local function rest(): Vector3
 	local vp = workspace.CurrentCamera.ViewportSize
 	local half = math.tan(math.rad(17))
-	local wide = (Frame.Wide + 1) / 2 / (half * vp.X / math.max(vp.Y, 1))
-	local tall = (Frame.Tall + 4.4) / 2 / half
-	return V(0, Frame.Tall / 2 - 1.75, -math.max(wide, tall))
+	local below = 150 * Ui.scale(gui) / math.max(vp.Y, 1) -- the part of the screen the key needs
+	local wide = (Frame.Wide + 1) / (vp.X / math.max(vp.Y, 1))
+	local tall = math.max(wide, (Frame.Tall + 0.6) / (1 - below))
+	return V(0, tall * (0.5 - below), -tall / 2 / half)
 end
 local INTO = V(0, Frame.Tall / 2 + 0.2, -19) -- so close that there is only gold and glass
 
@@ -508,22 +510,23 @@ function Moments.back(d: any)
 end
 
 -- ---------------------------------------------------------------- the end
+type Name = { chip: ImageLabel, pop: Spring.Spring }
 type Shown = {
 	person: Folk.Person,
 	at: Vector3,
 	yaw: number,
 	face: number,
 	family: number,
-	tag: BillboardGui?,
+	tag: Name?,
 	alpha: number,
 	when: number,
 }
 local NEW = { music = "New in the hall: a music box", jack = "New in the nursery: a jack-in-the-box" }
 local people: Folder? = nil
 local all: { Shown } = {}
-local tags: { BillboardGui } = {}
+local tags: { GuiObject } = {}
 local stage: Stage.Stage? = nil
-local big: Frame.Frame? = nil
+local candles: ((number, number) -> ())? = nil -- the light round the big frame
 local pour: Drift.Drift? = nil
 local inFrame = false
 
@@ -541,10 +544,9 @@ local function clean()
 		stage:destroy()
 		stage = nil
 	end
-	if big then
-		big:destroy()
-		big = nil
-	end
+	candles = nil
+	small:move(SMALL, Frame.Scale)
+	small:glass(0)
 	if pour then
 		pour:destroy()
 		pour = nil
@@ -563,6 +565,13 @@ local function gather(data: any)
 		person:light(false)
 		-- those who had run out stand on the porch
 		local place = world:at(if p.out then 37 + (i % 4) * 4 else p.x, if p.out then -8 else p.z, p.y)
+		for _ = 1, 3 do -- nobody stands in somebody else
+			for _, q in all do
+				if (q.at - place).Magnitude < 2.6 then
+					place += V(if p.x > 43 then -2.7 else 2.7, 0, 0)
+				end
+			end
+		end
 		local face, best = p.yaw, math.huge
 		for _, q in data.people do
 			if q.family ~= p.family then
@@ -573,29 +582,26 @@ local function gather(data: any)
 			end
 		end
 		-- only people have a name here, not the relatives the game plays. Nothing says more than who lifts a hand
-		local tag: BillboardGui? = nil
+		local tag: Name? = nil
 		if not p.bot or p.id == data.you then
-			local fit = Ui.scale(gui)
-			local g = Instance.new("BillboardGui")
-			g.Name = "Name"
-			g.Size = UDim2.fromOffset(190 * fit, 85 * fit)
-			g.StudsOffsetWorldSpace = V(0, 4.6, 0)
-			g.AlwaysOnTop = true
-			g.LightInfluence = 0
-			g.Adornee = person.rig.groups.body.parts[1].part
-			g.Enabled = false
-			g.Parent = gui.Parent
-			local chip = Ui.picture(g, "chip", { Size = UDim2.fromScale(1, 1) })
-			Ui.text(chip, if p.id == data.you then "You" else p.name, 24, {
+			local chip = Ui.picture(gui, "chip", { Name = "Name", Visible = false }, 0.86)
+			Ui.text(chip, if p.id == data.you then "You" else p.name, 44, {
 				AutomaticSize = Enum.AutomaticSize.None,
-				Size = UDim2.fromScale(0.74, 0.5),
-				Position = UDim2.fromScale(0.5, 0.48),
+				Size = UDim2.fromScale(0.76, 0.62),
+				Position = UDim2.fromScale(0.5, 0.5),
 				TextScaled = true,
 				TextColor3 = Ui.side(p.family),
 				FontFace = Ui.Font,
 			})
-			tag = g
-			table.insert(tags, g)
+			local size = Ui.make("UIScale", { Scale = 0 }, chip)
+			tag = {
+				chip = chip,
+				pop = Spring.new(0, function(v)
+					size.Scale = math.max(0, v)
+					chip.Visible = v > 0.01
+				end),
+			}
+			table.insert(tags, chip)
 		end
 		if p.family ~= mine or p.id == data.you then
 			person:fade(0)
@@ -774,11 +780,8 @@ function Moments.over(data: any, again: () -> ())
 			if ok then
 				stage = made
 				ready = true
-				local f = Frame.new(made.folder, BIG, 1, true)
-				big = f
-				local l, r, n, line = plates(data)
-				f:words(l, r, n, line)
-				small:words(l, r, n, line)
+				candles = Frame.wall(made.folder, BIG)
+				small:words(plates(data))
 			else
 				warn("[The Other Family] stage: " .. tostring(made))
 			end
@@ -806,8 +809,15 @@ function Moments.over(data: any, again: () -> ())
 					s.alpha = alpha
 					s.person:fade(alpha)
 				end
-				if s.tag then
-					s.tag.Enabled = t > 5.9 and t < go + 0.3
+				local tag = s.tag
+				if tag then
+					-- the name hangs over the head
+					local v = workspace.CurrentCamera:WorldToViewportPoint(s.at + V(0, 6.9, 0))
+					tag.chip.Position = UDim2.fromOffset(v.X / Ui.scale(gui), v.Y / Ui.scale(gui))
+					local want = if t > 6 and t < go + 0.1 and v.Z > 0 then 1 else 0
+					if tag.pop.goal ~= want then
+						tag.pop:to(want, if want > 0 then 0.26 else 0.15, if want > 0 then 0.14 else 0)
+					end
 				end
 				local look = span(t, 4.7 + (i % 3) * 0.12, 5.3 + (i % 3) * 0.12)
 				local turn = (s.face - s.yaw + pi) % (2 * pi) - pi
@@ -830,6 +840,7 @@ end
 function Moments.picture(_: any)
 	local fast = Cam.want
 	Cam.shift(SMALL, BIG, 1 / Frame.Scale)
+	small:move(BIG, 1)
 	inFrame = true
 	Cam.way({ { t = 1.5, at = BIG * rest(), yaw = pi, pitch = 0, fov = 34 } }, 0)
 	Cam.rate, Cam.want = fast, fast
@@ -837,17 +848,17 @@ function Moments.picture(_: any)
 	local over = false
 	run("picture", 1.5, {
 		update = function(t: number)
-			local f = big
-			if f then
-				f:glass(span(t, 0.05, 0.8))
+			small:glass(span(t, 0.05, 0.8))
+			if candles then
+				candles(t, span(t, 0.1, 1))
 			end
 		end,
 		done = function()
 			run("still", math.huge, {
 				quick = false,
 				update = function(t: number)
-					if big then
-						big:flicker(t)
+					if candles then
+						candles(t, 1)
 					end
 				end,
 			})
@@ -926,12 +937,14 @@ function Moments.leave(nextFamily: number, shut: () -> ())
 		Cam.way({ { t = 0.55, at = BIG * INTO, yaw = pi, pitch = 0, fov = 34 } })
 		run("glass", 0.55, {
 			update = function(t: number)
-				if big then
-					big:glass(1 - span(t, 0.12, 0.5))
+				small:glass(1 - span(t, 0.12, 0.5))
+				if candles then
+					candles(t, 1 - span(t, 0, 0.45))
 				end
 			end,
 			done = function()
 				Cam.shift(BIG, SMALL, Frame.Scale)
+				small:move(SMALL, Frame.Scale)
 				Moments.film = function(_: number) end
 				away()
 			end,

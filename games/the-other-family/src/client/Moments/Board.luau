@@ -75,13 +75,12 @@ function Board.new()
 	for _ = 1, 46 do
 		local s = rng:NextNumber(0.5, 0.95)
 		local x = 42.5 - rng:NextNumber() ^ 0.8 * 20.5
-		Make.part(
+		Drift.leaf(
 			folder,
-			V(s, 0.05, s * 0.7),
+			s,
 			C(o + V(x, 18.15 + rng:NextNumber(0, 0.4) + (43 - x) * 0.012, Z + rng:NextNumber(-0.35, 0.3)))
 				* A(rng:NextNumber(-0.7, 0.7), rng:NextNumber(0, 6), rng:NextNumber(-0.7, 0.7)),
-			Drift.Leaves[rng:NextInteger(1, #Drift.Leaves)],
-			Enum.Material.Fabric
+			Drift.Leaves[rng:NextInteger(1, #Drift.Leaves)]
 		)
 	end
 	-- and round the feet of the posts
@@ -99,9 +98,9 @@ function Board.new()
 	end
 	for _ = 1, 70 do
 		local s, a, r = rng:NextNumber(0.5, 1), rng:NextNumber(0, 6.28), rng:NextNumber() * 4
-		Make.part(
+		Drift.leaf(
 			folder,
-			V(s, 0.05, s * 0.7),
+			s,
 			C(
 				o
 					+ V(
@@ -110,8 +109,7 @@ function Board.new()
 						Z + 0.4 + math.sin(a) * r * 0.6
 					)
 			) * A(rng:NextNumber(-0.5, 0.5), a, rng:NextNumber(-0.5, 0.5)),
-			Drift.Leaves[rng:NextInteger(1, #Drift.Leaves)],
-			Enum.Material.Fabric
+			Drift.Leaves[rng:NextInteger(1, #Drift.Leaves)]
 		)
 	end
 	local face = Make.part(folder, V(WIDE, TALL, 0.02), C(o + V(43, 13.9, Z - 0.17)) * A(0, 0, -0.012), wood)

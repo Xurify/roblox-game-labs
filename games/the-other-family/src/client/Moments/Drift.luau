@@ -43,11 +43,21 @@ local function ease(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
+-- a leaf is a flat oval, not a square
+function Drift.leaf(parent: Instance, size: number, at: CFrame, color: Color3): BasePart
+	local p = Make.part(parent, V(size, 0.05, size * 0.58), at, color, Enum.Material.SmoothPlastic)
+	local round = Instance.new("SpecialMesh")
+	round.MeshType = Enum.MeshType.Sphere
+	round.Parent = p
+	p.CastShadow = false
+	return p
+end
+
 local function bit(folder: Folder, season: number, rng: Random): BasePart
 	local p
 	if season == 1 then
 		local s = rng:NextNumber(0.42, 0.9)
-		p = Make.part(folder, V(s, 0.04, s * 0.72), FAR, LEAVES[rng:NextInteger(1, #LEAVES)], Enum.Material.Fabric)
+		p = Drift.leaf(folder, s, FAR, LEAVES[rng:NextInteger(1, #LEAVES)])
 	else
 		local s = rng:NextNumber(0.18, 0.42)
 		p = Make.part(
@@ -110,7 +120,7 @@ function Drift.heap(where: Vector3, season: number): Drift
 	lit.Transparency = 1
 	local l = Instance.new("PointLight")
 	l.Color = if season == 1 then Color3.fromRGB(255, 160, 96) else Color3.fromRGB(150, 186, 255)
-	l.Range, l.Brightness = 30, 1.3
+	l.Range, l.Brightness = 30, 2
 	l.Parent = lit
 	for i = 1, 150 do
 		local a, r = rng:NextNumber(0, math.pi * 2), 1.4 + rng:NextNumber() ^ 0.7 * 5.4
