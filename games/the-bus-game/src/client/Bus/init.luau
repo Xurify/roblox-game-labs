@@ -76,6 +76,7 @@ export type Bus = typeof(setmetatable(
 		afloat: number, -- 0 on wheels, 1 on floats
 		pops: number, -- how many beads have swelled so far: Water listens to it
 		folded: number, -- the wheels
+		within: boolean, -- the camera is in the bus
 		wide: number, -- the wide door
 		bolts: { [string]: number }, -- what is being bolted on right now: 0 to 1, then 1 to 2 while it settles
 		sparks: ParticleEmitter,
@@ -316,6 +317,7 @@ function Bus.new(parent: Instance): Bus
 		parts = Parts.build(shell),
 		afloat = 0,
 		pops = 0,
+		within = false,
 		folded = 0,
 		wide = 0,
 		bolts = {},
@@ -390,7 +392,7 @@ function Bus.setHeadlights(self: Bus, k: number)
 		h.spot.Enabled = k > 0.01
 		for _, b in h.beams do
 			b.Enabled = k > 0.01
-			b.LocalTransparencyModifier = 1 - k
+			b.LocalTransparencyModifier = if self.within then 1 else 1 - k
 		end
 	end
 	for _, l in self.shell.lenses do
@@ -682,6 +684,17 @@ function Bus.step(self: Bus, dt: number)
 		end
 	end
 	self.steer += (self.steerWant - self.steer) * (1 - math.exp(-dt * 9))
+	-- The light in the air is for whoever stands outside. Seen along it, from the driver's seat, it shows its edges
+	local seen = (workspace.CurrentCamera :: Camera).CFrame.Position
+	local within = math.abs(seen.X) < 9 and math.abs(seen.Z) < 24.4 and seen.Y > -1 and seen.Y < 13
+	if within ~= self.within then
+		self.within = within
+		for _, h in self.heads do
+			for _, b in h.beams do
+				b.LocalTransparencyModifier = if within then 1 else 1 - self.head
+			end
+		end
+	end
 	-- wheels
 	if self.speed ~= 0 and self.folded < 1 then
 		self.roll = (self.roll + self.speed * dt / Shell.WHEEL) % (math.pi * 2)
