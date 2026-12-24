@@ -31,6 +31,17 @@ Three testers played the plan on paper, each on their own: a co-op designer (2,0
 
 **To know before publishing.** Our shapes are made with EditableMesh. In a published game the owner has to be [13 or older, ID-verified, and has to switch it on; making a shape may return nothing when a device is short of memory](https://devforum.roblox.com/t/client-beta-in-experience-mesh-image-apis-now-available-in-published-experiences/3267293). Places for friends can be kept free with [social slots](https://devforum.roblox.com/t/experience-join-improvements-server-size-join-queues-and-social-slots-reservations/2294621); that page does not say clearly what is allowed for a server of four.
 
+## After the first playtest (2026-12-24)
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| A button that is shown is never refused | "Close window" was shown and the server said no, 310 times in one test trip: the screen measured from the middle of the body, the server from the feet. The server now allows two studs more, and a test tries every place in the aisle | measured | somebody who cheats reaches two studs further |
+| The sign with the next step follows every message of the server | Before, it only knew the state at the start of a stretch, so wishes, repairs and petrol never got a sign | seen in our pictures; tests replay whole trips | |
+| One server at a time owns a save. A second one waits up to 18 s, then takes over | Two servers could write the same save, and the older one could win | read in the code; a test covers the rules | after a crash the first start takes 18 s longer |
+| The first landscape loads before everything else, and nobody can sit at the wheel before it is there | With the faster start the bus drove into black for a whole stretch | seen in our pictures | |
+| Snow foxes instead of moths | The owner: the moth is uncanny and "gives me goosebumps" | the owner's words | |
+| You let every kid on yourself | The owner: "I should have to allow them" | the owner's words | a stop takes a little longer |
+
 # The old night game
 
 | What | Why | How sure | Against it |
