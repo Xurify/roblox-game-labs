@@ -1984,9 +1984,7 @@ function hear.part(d)
 end
 function hear.no(d)
 	local kind = type(d) == "table" and type(d.job) == "string" and string.match(d.job, "^%a+") or nil
-	if kind == "work" then
-		Hands.refused(kind) -- the key is still down: it begins as soon as you are close enough
-	else
+	if not Hands.refused(kind) then -- else the key is still down, and it begins as soon as you are close enough
 		D.kit.sound("no")
 	end
 end
@@ -2044,7 +2042,7 @@ local function offers(): { [string]: any }
 			anywhere = opt.anywhere,
 			rim = opt.rim,
 			alt = opt.alt,
-			goes = if kind == "work" then kind else nil,
+			goes = if long then kind else nil,
 			act = opt.act or function()
 				ask("use", job)
 			end,

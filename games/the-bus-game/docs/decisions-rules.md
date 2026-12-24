@@ -16,7 +16,7 @@ Short, with the reason and the number. What the owner said comes from `design.md
 - **A flat tire: hold the pedal and the bus stands.** No new button, and it is what a driver would do.
 - **The kid at the curb comes back by itself** at the next stop. Nobody is lost, but the driver has seen it.
 - **Nikita's fate has no button that says what is right.** Doing nothing keeps him.
-- **Whoever runs up with the key already down can work.** In real play the tester pressed two steps too early, the server said no, and nothing happened for 80 s although the key was down. Now a repair begins as soon as you are close enough, and goes on when the jack becomes the wheel.
+- **Whoever runs up with the key already down can work.** In real play the tester pressed two steps too early, the server said no, and nothing happened for 80 s although the key was down. The same with a scared kid in the wave: 40 s. Now everything you do by holding the key begins as soon as you are close enough, and goes on when the jack becomes the wheel.
 - **Foam, box and hat are seen by the one they happen to** (plain, `Plain/Paws`). A prank the victim cannot see is not one.
 - **Nobody can be left on the road.** Twice in real play the tester stood outside while the bus drove on: once pushed out of the doorway by the closing door, once by running out again in the second before it shut. Now the closing door pulls in whoever stands in it, and once a second the rules look whether anybody is outside.
 

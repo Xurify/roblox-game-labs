@@ -55,7 +55,7 @@ local player = Players.LocalPlayer
 local controls: any = nil
 local free, held, gone = false, false, false
 local holding: Entry? = nil
-local down: string? = nil -- the kind of work the key went down for, or "" for anything else
+local down: string? = nil -- the kind of work the key went down for; "" for nothing yet, "-" for something that is only a press
 
 local function letGo()
 	local e = holding
@@ -194,10 +194,12 @@ function Hands.use()
 	end
 end
 -- the server did not take it (still too far away): try again while the key stays down
-function Hands.refused(goes: string)
-	if holding and holding.spec.goes == goes then
+function Hands.refused(goes: string?): boolean
+	if goes and holding and holding.spec.goes == goes then
 		holding, lastUse = nil, os.clock()
+		return true
 	end
+	return false
 end
 function Hands.second()
 	local e = Hands.target
@@ -208,7 +210,7 @@ function Hands.second()
 end
 actions.use.Pressed:Connect(function()
 	local e = Hands.target
-	down = e and e.spec.goes or ""
+	down = if e then e.spec.goes or "-" else ""
 	Hands.use()
 end)
 actions.use.Released:Connect(function()
