@@ -13,6 +13,7 @@
 --     g.at (world), g.up (0 shut, 1 open)
 local TweenService = game:GetService("TweenService")
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Key = require(script.Parent.Parent.Kit.Key)
 local Make = require(script.Parent.Make)
 
 local Things = {}
@@ -29,6 +30,7 @@ local made: { [string]: MeshPart } = {}
 Things.made = made
 function Things.load()
 	made = Mesh.all({
+		key = Key.build,
 		-- lies flat, y up, 1 stud across
 		button = function()
 			local b = Mesh.new()
@@ -384,9 +386,11 @@ end
 
 -- ---------------------------------------------------------------- the gate
 -- A brass plate with a key in it. The key turns a quarter and creeps back: so long the lock stays turned.
-type Lock = { key: { { part: BasePart, off: CFrame } }, at: CFrame, bulb: BasePart }
+type Lock = { key: BasePart, at: CFrame, bulb: BasePart }
 local HOLD = 4 -- Config.TwinHold
 local BRASS, OFF = Color3.fromRGB(176, 134, 70), Color3.fromRGB(70, 60, 58)
+-- the key sticks out of the plate, its rings towards you
+local KEY = cf(0, 0, -0.42) * ang(0, pi, 0)
 local function lockPlate(into: Instance, at: CFrame): Lock
 	local function bar(size: Vector3, off: CFrame, c: Color3, shape: Enum.PartType?): BasePart
 		local p = part(into, size, at * off, c, Mat.Metal)
@@ -398,15 +402,8 @@ local function lockPlate(into: Instance, at: CFrame): Lock
 	bar(v3(1.9, 2.8, 0.2), cf(0, 0, -0.1), Color3.fromRGB(84, 54, 40)).Material = Mat.Wood
 	bar(v3(1.3, 2.1, 0.12), cf(0, 0, -0.24), BRASS)
 	bar(v3(0.14, 0.8, 0.8), cf(0, 0, -0.32) * ang(0, pi / 2, 0), OFF, Enum.PartType.Cylinder)
-	local key = {}
-	local function piece(size: Vector3, off: CFrame, shape: Enum.PartType?)
-		table.insert(key, { part = bar(size, off, GOLD, shape), off = off })
-	end
-	piece(v3(1.1, 0.2, 0.2), cf(0, 0, -0.85) * ang(0, pi / 2, 0), Enum.PartType.Cylinder)
-	for s = -1, 1, 2 do
-		piece(v3(0.18, 0.72, 0.72), cf(s * 0.36, 0, -1.45) * ang(0, pi / 2, 0), Enum.PartType.Cylinder)
-	end
-	piece(v3(0.5, 0.3, 0.16), cf(0, 0, -1.4))
+	bar(v3(0.13, 0.34, 0.5), cf(0, -0.5, -0.32) * ang(0, pi / 2, 0), OFF)
+	local key = put("key", into, at * KEY, 1.15)
 	local bulb = part(into, Vector3.one * 0.62, at * cf(0, 1.85, -0.3), OFF, Mat.SmoothPlastic)
 	bulb.Shape = Enum.PartType.Ball
 	return { key = key, at = at, bulb = bulb }
@@ -466,8 +463,8 @@ function Things.arrows(parent: Instance, origin: Vector3, route: { any }, height
 			for side = -1, 1, 2 do
 				local b = part(
 					into,
-					v3(0.3, 0.06, 1.5),
-					f * cf(side * 0.46, side * 0.012, 0) * ang(0, side * 0.72, 0),
+					v3(0.46, 0.06, 2.3),
+					f * cf(side * 0.72, side * 0.012, 0) * ang(0, side * 0.72, 0),
 					GOLD,
 					Mat.Neon
 				)
@@ -492,7 +489,7 @@ function Arrows.step(self: Arrows, clock: number, me: Vector3?)
 		if self.on and me and (r.a.Position - me).Magnitude < 60 then
 			-- a light that runs towards the door
 			local wave = ((clock * 22 + r.s) % 42) / 42
-			t = 0.62 - 0.6 * math.max(0, 1 - math.abs(wave - 0.5) * 5)
+			t = 0.35 - 0.35 * math.max(0, 1 - math.abs(wave - 0.5) * 5)
 		end
 		if r.a.Transparency ~= t then
 			r.a.Transparency, r.b.Transparency = t, t
@@ -731,9 +728,7 @@ function Gate.step(self: Gate, now: number, me: Vector3?)
 		local left = self.lit[i] - clock
 		-- a quarter turn at once, then slowly back
 		local turn = if left <= 0 then 0 else math.min(1, left / 4, (HOLD - left) / 0.15)
-		for _, q in l.key do
-			q.part.CFrame = l.at * ang(0, 0, -turn * pi / 2) * q.off
-		end
+		moveTo(l.key, l.at * ang(0, 0, -turn * pi / 2) * KEY, 1.15)
 		l.bulb.Color = if left > 0 then LIGHT else OFF
 		l.bulb.Material = if left > 0 then Mat.Neon else Mat.SmoothPlastic
 	end
