@@ -9,6 +9,8 @@
 | Movement comes from springs and a two-bone arm, not from animation files | Every job can start from every pose, and a walk can be cut short by a mug | measured (no errors in a trip) | |
 | Own sleeves are drawn at 0.6 of the distance | The same picture, but they hardly ever go through a door leaf | measured (pictures) | shadows on them are a little too small |
 | At the wheel the shoulders stay at the seat | First they hung on the camera: when the driver looked aside an arm crossed the whole picture | measured (pictures before; the picture after is in the report) | |
+| Paws go to the wheel only when the eyes are at the seat | The server left the driver standing in the aisle from the second time on (its invisible seat moves along), and the sleeves lay across the cab with nobody in them | measured (three trips; with the patch for `server/Trip.luau` the driver sits, two runs) | without that patch you still drive from the aisle |
+| The mirror fills in the moment somebody looks up | It took up to an eighth of a second and showed an empty bus | measured before (picture), not after | |
 | Whoever looks back to the kids sees no paws on the wheel | They came into the picture from behind | guess | |
 | Friends behind you move 25 times a second | Only the mirror sees them, and it has 24 pictures a second. Five animals cost 0.5 ms a frame in the lab, the room 0.2 ms (before: 1.2 and 0.4) | measured (demo, two runs) | 0.7 ms together, over the 0.5 ms of the contract; a trip has at most three friends |
 | The back of the driver's chair fades nearer than 3.7 studs | Standing up and turning round, red cloth filled half of the picture | guess that this was the "red bench" | somebody may see it fade |
