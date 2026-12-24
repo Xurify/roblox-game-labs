@@ -36,7 +36,8 @@ function Body.new(): Body
 	box("Back", 0, H / 2, L / 2, W, H, 0.6)
 	box("Counter", BusPlan.TEA.X, 1.5, 22.2, 4.2, 3, 2.6)
 	box("Rack", BusPlan.BLANKETS.X, 1.5, -13.4, 4.2, 3, 1.4)
-	box("Dash", BusPlan.DRIVER.X + 0.4, 1.6, -20.8, 5.4, 3.2, 2)
+	box("Dash", BusPlan.DRIVER.X + 0.4, 1.6, -21.7, 5.4, 3.2, 3.8) -- up to the front wall, nobody gets behind it
+	box("Nose", 3.25, H / 2, -22.2, 11, H, 2.4) -- nobody stands between the driver and the road
 	local box1 = BusPlan.LOST_BOX.Position
 	box("LostBox", box1.X, 1.5, box1.Z, 3.2, 3, 3.6)
 	-- the benches. What is folded up is flat against the wall

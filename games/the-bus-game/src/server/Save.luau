@@ -19,7 +19,7 @@ local function open(): DataStore?
 		-- an unpublished place has no data stores; asking would only fill the output
 		if game.GameId ~= 0 and not RunService:IsStudio() then
 			local ok, s = pcall(function()
-				return DataStoreService:GetDataStore("bus_v1")
+				return DataStoreService:GetDataStore("bus_v2")
 			end)
 			store = if ok then s else nil
 		end
@@ -45,24 +45,45 @@ function Save.load(id: number): (Profile.Data, boolean)
 	return Profile.new(), false
 end
 
+-- One writer for each player, and it always writes the newest: a slow second try can never put an old profile over a new one.
+local waiting: { [number]: any } = {}
+local writing: { [number]: boolean } = {}
+local function write(s: DataStore, id: number)
+	writing[id] = true
+	local tries = 0
+	while waiting[id] do
+		local copy = waiting[id]
+		waiting[id] = nil
+		local ok = pcall(function()
+			s:SetAsync("p" .. id, copy)
+		end)
+		tries = if ok then 0 else tries + 1
+		if not ok and tries < 5 then
+			waiting[id] = waiting[id] or copy
+			task.wait(tries * 2)
+		end
+	end
+	writing[id] = nil
+end
+
 function Save.store(id: number, data: Profile.Data)
 	local copy = HttpService:JSONDecode(HttpService:JSONEncode(data)) -- as a store would keep it
 	memory[id] = copy
 	local s = open()
-	if not s then
-		return
-	end
-	task.spawn(function()
-		for try = 1, 3 do
-			local ok = pcall(function()
-				s:SetAsync("p" .. id, copy)
-			end)
-			if ok then
-				return
-			end
-			task.wait(try * 2)
+	if s then
+		waiting[id] = copy
+		if not writing[id] then
+			task.spawn(write, s, id)
 		end
-	end)
+	end
+end
+
+-- when the server closes: waits until everything is written, at most so many seconds
+function Save.flush(seconds: number)
+	local till = os.clock() + seconds
+	while next(writing) and os.clock() < till do
+		task.wait(0.2)
+	end
 end
 
 function Save.forget(id: number)

@@ -1,179 +1,134 @@
 --!strict
 -- Studio only: F2 or the small T opens a list to jump about with. Not part of the game.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Hands = require(script.Parent.Hands)
-local Hud = require(script.Parent.Hud)
-local HudEnd = require(script.Parent.HudEnd)
-local Look = require(script.Parent.Ui.Look)
-
--- the screens alone, without playing up to them
-local function ending(won: boolean, people: number, best: number)
-	local riders = {}
-	for i = 1, people do
-		riders[i] = {
-			id = i,
-			kind = ({ "hare", "moth", "lantern", "matchbox", "paper", "snowman" })[(i - 1) % 6 + 1],
-			version = 1,
-			pay = 5,
-			row = 5 - (i - 1) // 2,
-			side = if i % 2 == 0 then "L" else "R",
-		}
-	end
-	HudEnd.show({
-		won = won,
-		people = if won then people else 0,
-		coins = if won then people * 9 else 0,
-		best = best,
-		isBest = won and people > best,
-		mark = math.max(best, people) + 1,
-		riders = if won then riders else {},
-		right = 1,
-		trail = {
-			{ id = 99, row = 5, side = "R" },
-			{ id = 99, row = 4, side = "L" },
-			{ id = 99, row = 3, side = "L" },
-			{ id = 99, row = 2, side = "R" },
-		},
-		lost = if won then nil else { id = 99 },
-	}, function() end)
-end
-local SCREENS: { { any } } = {
-	{ "Ticket: home", ending, true, 4, 6 },
-	{ "Ticket: best", ending, true, 7, 6 },
-	{ "Ticket: lost", ending, false, 0, 7 },
-	{
-		"Settings",
-		function()
-			Hud.settings.toggle(true)
-		end,
-	},
-	{
-		"Play button",
-		function()
-			Hud.opening(function() end)
-		end,
-	},
-	{
-		"Somebody pays",
-		function()
-			Hud.pay(12, 12, Vector3.new(4, 4, -16))
-		end,
-	},
-}
 
 local Tester = {}
+-- what is written on the button, what the server is asked, with which value
+Tester.LIST = {
+	{
+		"Trip",
+		{ "1", "trip", 1 },
+		{ "2", "trip", 2 },
+		{ "3 boat", "trip", 3 },
+		{ "4", "trip", 4 },
+		{ "5 storm", "trip", 5 },
+		{ "7", "trip", 7 },
+		{ "First time", "first" },
+	},
+	{
+		"Clock",
+		{ "Skip road", "skip" },
+		{ "Lead 10", "lead", 10 },
+		{ "Caught", "lead", 0.1 },
+		{ "Lead 110", "lead", 110 },
+		{ "End: storm", "end", "storm" },
+		{ "End: courage", "end", "courage" },
+	},
+	{ "Alien", { "Copy", "alien", "copy" }, { "Thing", "alien", "thing" }, { "Mischief", "mischief" } },
+	{
+		"Danger",
+		{ "Hitchhiker", "danger", "hitchhiker" },
+		{ "Tapper", "danger", "tapper" },
+		{ "Fire", "danger", "fire" },
+		{ "Lamp out", "lamp" },
+	},
+	{
+		"Kids",
+		{ "Cold", "want", "cold" },
+		{ "Thirsty", "want", "thirsty" },
+		{ "Scared", "want", "scared" },
+		{ "Asleep", "want", "asleep" },
+	},
+	{
+		"Courage",
+		{ "Fright", "scare", 25 },
+		{ "Curl up", "scare", 100 },
+		{ "Bot curls up", "friend", 100 },
+	},
+	{
+		"Blankets",
+		{ "None dry", "dry", 0 },
+		{ "All damp", "damp" },
+		{ "All dry", "dry", 6 },
+		{ "Clock 40 s", "clock", 40 },
+	},
+	{ "Trouble", { "Tree", "trouble", "tree" }, { "Mud", "trouble", "mud" }, { "Storm wave", "wave" } },
+	{ "Crew", { "Add bot", "bot" }, { "Remove bot", "nobot" }, { "Leave and join", "late" } },
+	{ "Save", { "+500 coins", "coins", 500 }, { "-500", "coins", -500 }, { "Forget all", "forget" } },
+} :: { { any } }
 
 function Tester.open(send: (string, any?) -> ())
 	if not RunService:IsStudio() then
 		return
 	end
-	local tab = Instance.new("TextButton")
-	tab.Name = "TesterTab"
-	tab.Position = UDim2.fromOffset(184, 11)
-	tab.Size = UDim2.fromOffset(44, 44)
-	tab.BackgroundTransparency = 1
-	tab.TextColor3 = Hud.CREAM
-	tab.TextTransparency = 0.75
-	tab.FontFace = Hud.FONT
-	tab.TextSize = 20
-	tab.Text = "T"
-	tab.Selectable = false
-	tab.Parent = Hud.gui
-	local panel: ScrollingFrame? = nil
-	local buttons: { TextButton } = {}
-	local function toggle()
-		local p = panel
-		if not p then
-			-- built the first time it is opened
-			p = Instance.new("ScrollingFrame")
-			local q = p :: ScrollingFrame
-			q.Name = "Tester"
-			q.AnchorPoint = Vector2.new(1, 0)
-			q.Position = UDim2.new(1, -12, 0, 78)
-			q.Size = UDim2.new(0, 250, 1, -180)
-			q.CanvasSize = UDim2.new()
-			q.AutomaticCanvasSize = Enum.AutomaticSize.Y
-			q.ScrollBarThickness = 5
-			q.BackgroundColor3 = Look.PAPER
-			q.BackgroundTransparency = 0.04
-			q.BorderSizePixel = 0
-			q.ZIndex = 20
-			q.Visible = false
-			q.Parent = Hud.gui
-			local list = Instance.new("UIListLayout")
-			list.Padding = UDim.new(0, 4)
-			list.HorizontalAlignment = Enum.HorizontalAlignment.Center
-			list.Parent = q
-			local entries: { { any } } = table.clone(SCREENS)
-			for _, m in ReplicatedStorage.Shared.Sim.Stops:GetChildren() do
-				table.insert(entries, { "Stop: " .. m.Name, "stop", { id = m.Name } })
-				table.insert(entries, { "Stop: " .. m.Name .. ", hard", "stop", { id = m.Name, hard = 0.8, most = 3 } })
-			end
-			for _, e in
-				{
-					{ "Leave the stop", "leave" },
-					{ "Road: sea", "leg", "sea" },
-					{ "Road: paper", "leg", "paper" },
-					{ "Road: wires", "leg", "wires" },
-					{ "Road: town", "leg", "town" },
-					{ "To the fork", "fork" },
-					{ "The wrong one now", "wrong" },
-					{ "One row closer", "row" },
-					{ "Lights blink", "blink" },
-					{ "Put off the right one", "offright" },
-					{ "Put off a wrong one", "offwrong" },
-					{ "To the depot", "home" },
-					{ "Lose the night", "lose" },
-					{ "500 coins", "coins", 500 },
-					{ "All regulars", "kinds" },
-					{ "All bus parts", "parts" },
-					{ "Night 1", "night", 1 },
-					{ "Night 2", "night", 2 },
-					{ "Night 6", "night", 6 },
-					{ "Leave and come back", "rejoin" },
-					{ "Forget everything", "forget" },
-				} :: { any }
-			do
-				table.insert(entries, e)
-			end
-			for _, e in entries do
-				local b = Instance.new("TextButton")
-				b.Name = e[1]
-				b.Size = UDim2.new(1, -12, 0, 44)
-				b.BackgroundColor3 = if type(e[2]) == "function" then Look.CORAL else Look.CREAM
-				b.BorderSizePixel = 0
-				b.TextColor3 = if type(e[2]) == "function" then Look.CREAM else Look.INK
-				b.FontFace = Hud.FONT
-				b.TextSize = 16
-				b.Text = e[1]
-				b.ZIndex = 21
-				b.Parent = q
-				table.insert(buttons, b)
-				b.Activated:Connect(function()
-					toggle()
-					if type(e[2]) == "function" then
-						e[2](e[3], e[4], e[5])
-					else
-						send(e[2], e[3])
-					end
-				end)
-			end
-			panel = q
-		end
-		local open = not (p :: ScrollingFrame).Visible;
-		(p :: ScrollingFrame).Visible = open
-		UserInputService.MouseIconEnabled = open or not Hands.isFree()
-		-- frees the mouse; Roblox also counts Modal buttons inside a hidden list, so it has to be taken back
-		for _, b in buttons do
-			b.Modal = open
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Tester"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 50
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local panel = Instance.new("ScrollingFrame")
+	panel.Size = UDim2.fromOffset(560, 372)
+	panel.Position = UDim2.fromOffset(12, 52)
+	panel.CanvasSize = UDim2.fromOffset(0, #Tester.LIST * 46 + 8)
+	panel.BackgroundColor3 = Color3.fromHex("F6EBD2")
+	panel.BorderSizePixel = 0
+	panel.Visible = false
+	panel.Parent = gui
+	local function button(parent: Instance, text: string, x: number, y: number, w: number, act: (...any) -> ())
+		local b = Instance.new("TextButton")
+		b.Name, b.Text = text, text
+		b.Position, b.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, 36)
+		b.BackgroundColor3, b.TextColor3 = Color3.fromHex("1F4E5F"), Color3.fromHex("F7EBD0")
+		b.TextSize = 14
+		b.FontFace = Font.fromEnum(Enum.Font.GothamMedium)
+		b.BorderSizePixel = 0
+		b.Parent = parent
+		b.Activated:Connect(act)
+		return b
+	end
+	for i, row in Tester.LIST do
+		local y = 8 + (i - 1) * 46
+		local l = Instance.new("TextLabel")
+		l.Text, l.TextSize = row[1], 15
+		l.FontFace = Font.fromEnum(Enum.Font.GothamBold)
+		l.BackgroundTransparency = 1
+		l.TextColor3 = Color3.fromHex("33261E")
+		l.Position, l.Size = UDim2.fromOffset(6, y), UDim2.fromOffset(58, 36)
+		l.Parent = panel
+		local n = #row - 1
+		local w = (480 - (n - 1) * 4) / math.max(n, 5)
+		for k = 2, #row do
+			local b = row[k]
+			button(panel, b[1], 68 + (k - 2) * (w + 4), y, w, function()
+				send(b[2], b[3])
+			end)
 		end
 	end
-	tab.Activated:Connect(toggle)
-	UserInputService.InputBegan:Connect(function(i)
-		if i.KeyCode == Enum.KeyCode.F2 then
+	local walked = false
+	local function toggle()
+		panel.Visible = not panel.Visible
+		if panel.Visible then
+			walked = Hands.isFree()
+			UserInputService.MouseIconEnabled = true
+			Hands.hold(true)
+		else
+			Hands.hold(false)
+			UserInputService.MouseIconEnabled = not walked
+		end
+		local modal = panel:FindFirstChild("Modal")
+		if modal then
+			(modal :: TextButton).Modal = panel.Visible
+		end
+	end
+	local modal = button(panel, "Modal", -100, -100, 1, function() end)
+	modal.Text = ""
+	button(gui, "T", 12, 10, 36, toggle)
+	UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.F2 then
 			toggle()
 		end
 	end)
