@@ -2,7 +2,7 @@
 
 **Drive the school bus with your friends. Get every animal kid home before the storm, and catch the aliens with fake bus cards.**
 
-<img src="docs/pictures/play/1-title.jpg" width="100%" alt="The title: a sign with lamps over the long carpet inside the bus.">
+<img src="docs/pictures/play/1-title.jpg" width="100%" alt="The title: the bus on a village road in the evening, with its lights on.">
 
 <p>
 <img src="docs/pictures/play/2-cards.jpg" width="32.6%" alt="Three kids hold up their bus cards. Let them on, or stop a fake card.">
@@ -27,7 +27,7 @@ Every picture comes from a real trip.
 3. **Catch the aliens.** They copy a kid that is already on board, or turn into the fire extinguisher. Whoever sits at the wheel sees a green eye in the mirror, but only for a moment. Grab it and put it in the Lost and Found box.
 4. **Get out** when a tree lies on the road, a tyre is flat or the tank is empty.
 5. **Race the storm.** In a wave you brake and wave the last kids in from the roadside. A kid that freezes needs the heater. If you are too late, the block of ice goes out of the door before Marge sees it.
-6. **Bring them home.** A kid asleep at its stop is carried to its parents.
+6. **Bring them home happy.** A kid asleep at its stop is carried to its parents. These are private school kids: what bothered them they tell at the door, and the parents call the school. Make up for it first, with care or with one of the five candies in the jar. After five calls you are out of a job.
 7. **Read the shift report** at Lou's, take a break, and buy a part for the bus.
 
 Fear takes your courage. When it is gone you curl up on the floor, and a friend has to pull you up. Alone you can get up by yourself, once a trip.
@@ -54,7 +54,7 @@ It never ends. Every trip is a little harder than the one before.
 ## Open it
 
 1. Run `bash scripts/check.sh`. It makes `build/the-bus-game.rbxl`. Double-click that file and Roblox Studio opens it.
-2. Press Play (F5). The first picture is a wet windscreen while things are being built, then the title comes.
+2. Press Play (F5). While it loads, a drawn bus drives across the page (about half a minute in Studio), then the title comes.
 3. F2, or the small T, opens a list for testing: other trips, dangers, coins, and every sound.
 
 To try it with two players: Test tab, Clients and Servers.

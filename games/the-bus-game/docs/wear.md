@@ -73,7 +73,7 @@ A small ghost gets on, a bed sheet with two holes, tail and shoes sticking out b
 | It may take | What that means |
 |---|---|
 | a ceiling lamp | that place stays dark for the rest of the run |
-| one of the two fire extinguishers | one left. And is that the real one? |
+| ~~the fire extinguisher~~ | no longer: there is only one, and without it nobody could put out a fire |
 | one of the two mugs | half as much cocoa |
 | the pile of blankets, half of it | one blanket at a time |
 | the petrol can, or something else from the small shelf | gone |

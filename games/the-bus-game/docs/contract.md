@@ -56,7 +56,7 @@ The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past 
 - **Seats** are numbers 1 to 26 (`BusPlan.SEATS`). Neighbours: 1 and 2, 3 and 4 and so on. 1 to 12 always, 13 to 18 with part `seats` (before that folded up against the wall), 19 to 26 upstairs with part `floor2`.
 - **Windows** 1 to 5 left, 6 to 10 right, front to back. **Lamps** 1 to 10: 1 and 2 above row 1, odd ones left. A danger puts out the one nearest to it; without a place they go out from the back, 10 first. A row is dark when both of its lamps are out, or the switch is off. Lights you switch off because a danger asks for it (`lanternfish`) cost no courage.
 - **Petrol (B):** `FILLER` is the cap on the right side of the bus, `PETROL` the foot of the pump in front of it.
-- **Things** stand on `BusPlan.THINGS`. The real extinguishers are 1 and 2.
+- **Things** stand on `BusPlan.THINGS`. The real extinguisher is 1 (id 101); any other is a fake.
 - `BusPlan.way(seat)` is the way on foot from the ground outside to a seat; figures, server and simulated crews all use it.
 
 **Outside.** Everybody steps on y = -1.5, always. A place lies in `BusPlan.STOP` (x 12 to 230, z -130 to 90) and is built where it stands when the bus is there; the glue rolls it in and out. The 6 studs around STEP_OUT stay empty and flat. Every place puts people on the same spots, so the server never asks a place anything: `CARD_SPOTS`, `LINE_FROM`, `FRONT_DOOR`.

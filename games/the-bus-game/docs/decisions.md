@@ -131,3 +131,29 @@ Asked for by the owner. The details are in `wear.md`.
 | Every danger has a second, kinder answer that nobody tells you | About one in six of 760 top comments under Animal Hospital videos is a tip | counted with a word list, so roughly | more to build for each danger |
 | Friends can foam and box each other | Two of the replayed moments are friends' mistakes | the same | can annoy with strangers: 2 s, no loss, once in 10 s |
 | No AI pictures in the game | Animal Hospital's developer [had to apologise](https://www.gosugamers.net/entertainment/news/79296-roblox-s-animal-hospital-developer-apologises-for-using-ai-in-the-game-s-latest-update) | page read | our words are written with AI: the owner decides before release |
+
+### 2026-12-24: what the owner said while playing
+Every line here began with a sentence of the owner while the game was open in front of them. "How strong" is therefore about our answer, not about the wish.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Quiet by default: at the start only the room, everything else when it happens | "The sounds are a bit too much, no?" | the owner; nobody else has listened | a very quiet workshop |
+| The hills, houses, trees and gardens stand level and in rows, nothing flies or floats that has no reason to | "There are so many random elements" | pictures before and after, looked at by us | fewer surprises beside the road |
+| The storm is grey mist with lightning in it, no towers | They looked like snowmen | pictures | less of a shape to be afraid of |
+| The Lost and Found box is a small black hole, its lid shuts after it has swallowed something | The owner's idea | seen in pictures | |
+| On the screen it says "fake", never "alien" | "It's not a known thing": the player is meant to find it out | the owner | the first one may confuse |
+| Windows open, and a kid can get too hot | The owner's idea: it gives the windows a use and the blanket an opposite | played by the test players | one more wish to learn |
+| When the last kid is in, 45 s, then everybody outside is pulled in, with a countdown for the last 20 | One player can be busy outside while a friend waits at the wheel | guess | somebody may want to stay |
+| Closed curtains make the bus darker | The light comes from outside | the owner | dark scares kids, so it costs something |
+| Players can sit on every seat and give way to a kid | "Players should be able to sit in the seat as well" | tested | |
+| The bus is never full: there are never more kids on a trip than seats | Turning a kid away in a storm would be the wrong game | tested | no choice of whom to take |
+| Folded benches carry a note that says what to buy | They looked broken | the owner asked what they were | one more note |
+| One extinguisher, beside the cocoa machine | "We don't need two fire thingies". A second one is now always a fake, which is easier to read | alone 75 % of careful trips 6 to 10 get home, before 70 % with it at the other end | |
+| Paw prints only where a hand does something | "A bit too many dog paws everywhere. It feels a bit too odd and like AI slop" | the owner, who thought about a few on the bus again and decided against it | |
+| **The private school.** A kid remembers what bothered it for 14 s. At its door it tells, and the parent gets angry at once. About 20 s later Marge calls: one call for each stop, however many kids complained | The owner: the parents complain to the school, "which then will hurt me and my job". One call a stop keeps a bad stop from ending the game by itself | the simulated careful crews get 0.2 to 0.5 calls a trip and were never fired in 12 runs each; with people nobody knows | one more thing to watch |
+| 3 calls cost 30 coins, 5 end the job, a trip without one takes one off | You can always work your way back | guess | |
+| A jar with five candies: one candy, one complaint, once for each kid and trip | The owner's idea. A limited jar makes you choose | the test crews use 1 to 2 of the 5 a trip, so it may be too generous | candy instead of care: that is why it never makes a kid warm or brave |
+| Loading is a drawn page with the bus on its way, no wet windscreen | "I don't like this loading screen". The bus shows how much is built | seen in pictures | |
+| The title stands outdoors, with the bus on the evening road. No sign with bulbs, no brass | "The UI here just feels a bit too cheap". The best picture we have is the game itself, and it is there anyway | pictures from the lab, desktop and phone | whoever joins a trip that is under way sees the inside of the bus instead |
+| One flat button and one flat label in the whole game | The same sentence. It replaces "coral enamel in a brass frame" in `decisions-ui.md` | | less of a thing from the bus |
+| What has to be read is printed in dark ink. Handwriting only where a person wrote it | "It's kinda hard to read" | | |
