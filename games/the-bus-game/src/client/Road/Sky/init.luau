@@ -36,6 +36,7 @@ local function finish(name: string, b: Carve.Builder?, o: Mesh.BuildOptions?, be
 	end
 	local q: Mesh.BuildOptions = table.clone(o or { smooth = 30 } :: Mesh.BuildOptions)
 	q.name = name
+	q.priority = 1 -- it is only carved when the next road goes there. Behind all the rest of the start it came too late
 	local part = b:build(q)
 	if part then
 		part.Name = name

@@ -66,6 +66,7 @@ Road.MIST = 90 -- studs after which the landscapes change places
 Road.portal = nil :: ((any, string) -> any)? -- what the bus drives through meanwhile (Moments/Portal)
 local AWAY = CFrame.new(0, 9000, 0)
 local LANDS = { "HILL" }
+local overdue = false -- the bus is on its way into a landscape that is not carved yet: a bigger slice of every frame
 -- these come with a tunnel or an arch of their own (Moments/Portal), the others change in a bank of mist
 local GATES = { SEA = true, PAPER = true, WIRES = true, TOWN = true }
 local STOP = { x0 = 10, x1 = 230, z0 = -130, z1 = 90 } -- free ground beside a standing bus, as in BusPlan
@@ -316,6 +317,7 @@ function Road.load(self: Road, kinds: { string }?)
 			continue
 		end
 		self.loading[kind] = true
+		local began = os.clock()
 		local ok, err = pcall(function()
 			local module = find(kind)
 			assert(module and module:IsA("ModuleScript"), "no landscape " .. kind)
@@ -336,6 +338,9 @@ function Road.load(self: Road, kinds: { string }?)
 				task.wait()
 			end
 			self.lands[kind] = land
+			if game:GetService("RunService"):IsStudio() then
+				print(string.format("[Road] %s is there after %.1f s", kind, os.clock() - began))
+			end
 			-- dark and late skies are only needed later during storm/dusk
 			if land.dark or land.late then
 				task.spawn(function()
@@ -1479,6 +1484,7 @@ function Road.step(self: Road, dt: number)
 	end
 	local waiting = self.waiting
 	local gate = self.gate
+	overdue = waiting ~= nil and not self.lands[waiting.kind]
 	if waiting and gate and self.distance > gate.swap and not (self.lands[waiting.kind] and gate.made) then
 		gate:wait(self.distance)
 	end
@@ -1728,7 +1734,7 @@ end
 local clock = os.clock()
 Road.slice = 0.004
 Mesh.pace = function()
-	if os.clock() - clock > Road.slice then
+	if os.clock() - clock > (if overdue then math.max(Road.slice, 0.009) else Road.slice) then
 		task.wait()
 		clock = os.clock()
 	end
