@@ -64,6 +64,12 @@ export type Shell = {
 local function grey(k: number): Color3
 	return Color3.new(k, k, k)
 end
+-- A picture hides the colour of a part, but not the colours of its corners: so the paint goes into the corners
+local function tint(b: Mesh.Builder, color: Color3)
+	for i, c in b.c do
+		b.c[i] = Color3.new(c.R * color.R, c.G * color.G, c.B * color.B)
+	end
+end
 local function at(b: Mesh.Builder, frame: CFrame, x: number, y: number, z: number, color: Color3): number
 	return b:vert(frame:PointToWorldSpace(v3(x, y, z)), color)
 end
@@ -97,42 +103,72 @@ local LOWER = { -0.9, -0.6, -0.3, 0, 0.05, 0.5, 1, 1.6, 2.2, 2.8, 3.4, 4 }
 local UPPER = { 4, 4.1, 4.4, 4.9, 5.05, 5.6, 6.2, 7, 8, 9, 9.35, 9.7 }
 local ROOF = { 0, 0.06, 0.14, 0.24, 0.35, 0.47, 0.6, 0.74, 0.87, 1 }
 
-local function outside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
-	local all = list(holes)
-	local brush = Paints.brush()
-	local function uv(a: number, v: number): Vector2
+local function outsideUv(s: Skin.Skin): (number, number) -> Vector2
+	return function(a: number, v: number): Vector2
 		return v2(a / 8, -s:up(v) / 8)
 	end
-	local function low(a: number, v: number): number
-		return -0.9 + (v + 0.9) * (s:belt(a) + 0.9) / (Skin.BELT + 0.9)
-	end
-	local function sheet(name: string, levels: { number }, color: Color3, tone: (number, Vector3) -> number, bend: any?)
-		local b = Mesh.new()
-		s:sheet(b, levels, all, function(_, v, p)
-			return grey(math.clamp(tone(v, p) + math.noise(p.X * 0.3, p.Y * 0.4, p.Z * 0.3) * 0.07, 0, 1))
-		end, uv, false, 2.4, bend)
-		for _, h in holes do
-			local under = h.y0 < 4
-			if name == "Upper" and not under or name == "Body" and under then
-				s:corners(b, h, grey(0.95), false, uv)
+end
+-- One of the two halves of the wall. `Body` can be painted again: Shell.paint
+local function sheet(s: Skin.Skin, name: string, color: Color3): MeshPart?
+	local holes = Shell.holes(s)
+	local lower = name == "Body"
+	local uv = outsideUv(s)
+	local b = Mesh.new()
+	s:sheet(
+		b,
+		if lower then LOWER else UPPER,
+		list(holes),
+		function(_, v, p)
+			local k = if lower
+				then 0.72 + 0.28 * math.clamp((v + 0.9) / 2.4, 0, 1)
+				else 1 - 0.12 * math.clamp((v - 8.6) / 1.1, 0, 1)
+			return grey(math.clamp(k + math.noise(p.X * 0.3, p.Y * 0.4, p.Z * 0.3) * 0.07, 0, 1))
+		end,
+		uv,
+		false,
+		2.4,
+		function(a: number, v: number): number
+			if lower then
+				return -0.9 + (v + 0.9) * (s:belt(a) + 0.9) / (Skin.BELT + 0.9)
 			end
+			-- the light part comes down in a V on the nose
+			return if v <= 4 then s:belt(a) else v
 		end
-		local part = Carve.set(b, nil, CFrame.identity, { smooth = 70, name = name, color = color })
-		if part then
-			Carve.dress(part, brush)
-			part.Reflectance = 0.03
-			part.Parent = model
+	)
+	for _, h in holes do
+		s:corners(b, h, grey(0.97), false, uv, if lower then nil else 4, if lower then 4 else nil)
+	end
+	tint(b, color)
+	local part = Carve.set(b, nil, CFrame.identity, { smooth = 70, name = name })
+	if part then
+		Carve.dress(part, Paints.brush())
+		part.Reflectance = 0.03
+	end
+	return part
+end
+function Shell.paint(shell: Shell, color: Color3)
+	local old = shell.model:FindFirstChild("Body")
+	local new = sheet(shell.outer, "Body", color)
+	if new then
+		new.Parent = shell.model
+		if old then
+			old:Destroy()
 		end
 	end
-	sheet("Body", LOWER, Paints.coats.sun, function(v)
-		return 0.7 + 0.27 * math.clamp((v + 0.9) / 2.4, 0, 1)
-	end, low)
-	-- the light part: on the nose it comes down in a V
-	sheet("Upper", UPPER, C.cream, function(v)
-		return 0.95 - 0.12 * math.clamp((v - 8.6) / 1.1, 0, 1)
-	end, function(a: number, v: number): number
-		return if v <= 4 then s:belt(a) else v
-	end)
+end
+
+local function outside(s: Skin.Skin, model: Model)
+	local left = 2
+	for name, color in { Body = Paints.coats.sun, Upper = C.cream } :: { [string]: Color3 } do
+		task.spawn(function()
+			local part = sheet(s, name, color)
+			if part then
+				part.Parent = model
+			end
+			left -= 1
+		end)
+	end
+	local uv = outsideUv(s)
 	-- the roof is a part of its own: one day a second floor stands there
 	local top = Mesh.new()
 	local levels = {}
@@ -152,11 +188,14 @@ local function outside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mode
 		end
 		Carve.sweep(top, path, Carve.bar(-0.16, 0.16, -0.05, 0.1, 0.04), grey(0.99))
 	end
-	local roof =
-		Carve.set(top, nil, CFrame.identity, { smooth = 60, name = "Roof", color = Color3.fromRGB(232, 206, 158) })
+	tint(top, Color3.fromRGB(255, 240, 206))
+	local roof = Carve.set(top, nil, CFrame.identity, { smooth = 60, name = "Roof" })
 	if roof then
-		Carve.dress(roof, brush)
+		Carve.dress(roof, Paints.brush())
 		roof.Parent = model
+	end
+	while left > 0 do
+		task.wait()
 	end
 end
 
@@ -170,9 +209,12 @@ local function paintwork(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mo
 	local n = math.floor(s.total / 2.9 + 0.5)
 	local cell = s.total / n
 	local function wave(a: number): number
-		return 0.42 + math.abs(sin(a / cell * pi)) * 0.62
+		local v = 0.42 + math.abs(sin(a / cell * pi)) * 0.62
+		-- it makes room for the round hatch
+		local off = math.abs(a - (hatch.a0 + hatch.a1) / 2)
+		return if off < 1.96 then math.min(v, 1.7 - math.sqrt(1.96 ^ 2 - off * off)) else v
 	end
-	local hem = { { 0, door.a0 - 0.1 }, { door.a1 + 0.1, hatch.a0 - 0.1 }, { hatch.a1 + 0.1, s.total } }
+	local hem = { { 0, door.a0 - 0.1 }, { door.a1 + 0.1, s.total } }
 	for _, r in hem do
 		s:band(b, r[1], r[2], function()
 			return -0.86
@@ -188,6 +230,10 @@ local function paintwork(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mo
 			if a > h.a0 - wide and a < h.a1 + wide and v > h.y0 - wide and v < h.y1 + wide then
 				return false
 			end
+		end
+		-- not beside the eyes
+		if math.abs(math.abs(a - s:front(0)) - 6.5) < 3.4 and v > 0.2 then
+			return false
 		end
 		for _, z in Shell.AXLES do
 			for _, m in { s:R(z), s:L(z) } do
@@ -405,6 +451,10 @@ local function trim(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
 			end
 		end
 	end
+	-- one mesh cannot hold both: the engine stops at 20,000 triangles
+	t:shade({ low = 0.84, high = 1.04, under = 0.35, grain = 0.05 })
+	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Trim", reflectance = 0.03 })
+	t = Mesh.new()
 	-- lines round the whole bus. from, to: how far around
 	local function belt(from: number, to: number, v: (number) -> number, u: number, thick: number, color: Color3)
 		local path = {}
@@ -430,8 +480,8 @@ local function trim(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
 	belt(0, s.total, function()
 		return -0.8
 	end, 0.24, 0.24, C.dark)
-	t:shade({ low = 0.84, high = 1.04, under = 0.35, grain = 0.05 })
-	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Trim", reflectance = 0.03 })
+	t:shade({ low = 0.9, high = 1.04, under = 0.35, grain = 0.05 })
+	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Belts", reflectance = 0.03 })
 end
 
 -- ---------------------------------------------------------------- inside of the walls
@@ -472,11 +522,12 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 			return grey(if math.abs(p.Z) > 22.5 then k * 0.9 else k)
 		end, uv, true, 2.4)
 		for _, h in holes do
-			if j[5] == (if h.y0 < 4 then 1 else 2) then
-				s:corners(b, h, grey(0.95), true, uv)
+			if j[5] < 3 then
+				s:corners(b, h, grey(0.95), true, uv, if j[5] == 1 then nil else 4, if j[5] == 1 then 4 else nil)
 			end
 		end
-		local part = Carve.set(b, nil, CFrame.identity, { smooth = 60, name = j[1], color = j[3] })
+		tint(b, j[3])
+		local part = Carve.set(b, nil, CFrame.identity, { smooth = 60, name = j[1] })
 		if part then
 			Carve.dress(part, j[4])
 			part.Parent = model
@@ -693,8 +744,8 @@ local function door(model: Model): ({ Moving }, { BasePart })
 	end
 	local j = Mesh.new()
 	local slim = (WIDE - NARROW) / 2
-	j:box(v3(0.5, DOOR_HIGH + 0.4, slim), 0.08, cf(0, DOOR_HIGH / 2 + 0.05, 0), C.teal)
-	j:box(v3(0.62, 7.6, slim - 0.42), 0.06, cf(0, 4.5, 0), Color3.fromRGB(252, 206, 92))
+	j:box(v3(0.44, DOOR_HIGH - 0.4, slim), 0.08, cf(0, DOOR_HIGH / 2 - 0.15, 0), C.teal)
+	j:box(v3(0.56, 7, slim - 0.46), 0.06, cf(0, 4.2, 0), Color3.fromRGB(252, 206, 92))
 	for y = 1.4, 8, 2.2 do
 		j:lathe({ v2(0.12, 0), v2(0.1, 0.08), v2(0, 0.1) }, 8, cf(0.3, y, 0) * ang(0, 0, -pi / 2), C.brass)
 	end
@@ -702,7 +753,7 @@ local function door(model: Model): ({ Moving }, { BasePart })
 	local panel = j:build({ smooth = 35, name = "Jamb" })
 	if panel then
 		for _, side in { -1, 1 } do
-			table.insert(jambs, Mesh.place(panel, cf(8.9, 0, DOOR_Z + side * (WIDE - slim) / 2), model))
+			table.insert(jambs, Mesh.place(panel, cf(8.8, 0, DOOR_Z + side * (WIDE - slim) / 2), model))
 		end
 	end
 	return leaves, jambs
@@ -716,7 +767,9 @@ local function hatch(model: Model): Moving?
 		local out = {}
 		for i = 1, 28 do
 			local t = i / 28 * 2 * pi
-			out[i] = b:vert(mid + v3(cos(t) * rx, sin(t) * ry, z), color)
+			-- round above and below, straight between: as the hole in the wall
+			local up = if ry > rx then math.sign(math.round(sin(t) * 100)) * (ry - rx) else 0
+			out[i] = b:vert(mid + v3(cos(t) * rx, sin(t) * rx + up, z), color)
 		end
 		return out
 	end
@@ -943,7 +996,7 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 	lid:shade({ low = 0.92, high = 1.06, under = 0.1, grain = 0.04 })
 	local cap = lid:build({ smooth = 60, name = "Lid" })
 	for _, x in { -1, 1 } do
-		local eye = facing(s, s:front(0) - 5.35 * x, 2.05) * cf(0, 0, -0.1)
+		local eye = facing(s, s:front(0) - 5.2 * x, 2.1) * cf(0, 0, 0.42)
 		local turn = eye * ang(-pi / 2, 0, 0)
 		b:lathe({
 			v2(1.5, -0.9),
@@ -1037,14 +1090,18 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 	for i, x in { -5.6, -4.1 } do
 		local pts = {}
 		for k = 0, 9 do
-			local p, out = s:at(s:back(x), 0.6 + k * 1.0)
+			local p, out = s:at(s:back(x), 0.6 + k)
 			pts[k + 1] = p + v3(0, 0, 0.42)
 			if k == 0 or k == 9 then
 				b:tube({ p, p + out * 0.4 }, 0.09, 6, C.brass)
 			end
 		end
-		table.insert(pts, v3(x, 11, 24))
-		table.insert(pts, v3(x, s:roof(x) + 0.3, 22.4))
+		-- and over the edge onto the roof
+		for _, v in { 0.1, 0.24, 0.4, 0.55 } do
+			local p, out = s:at(s:back(x), Skin.WALL + v)
+			table.insert(pts, v3(x, p.Y, p.Z) + v3(0, out.Y, out.Z).Unit * 0.42)
+		end
+		table.insert(pts, pts[#pts] - v3(0, 0.5, 0.2))
 		b:tube(pts, 0.1, 7, C.brass)
 		rail[i] = pts
 	end
@@ -1099,6 +1156,7 @@ end
 
 local function lamps(s: Skin.Skin, model: Model): { BasePart }
 	local tail = {}
+	local rims = Mesh.new()
 	local function ball(name: string, p: Vector3, size: number, color: Color3): BasePart
 		local part = Carve.part(model, Vector3.one * size, cf(p), color, Mat.Neon)
 		part.Shape = Enum.PartType.Ball
@@ -1109,6 +1167,13 @@ local function lamps(s: Skin.Skin, model: Model): { BasePart }
 	for _, x in { -1, 1 } do
 		for i, v in { 1.5, 2.9 } do
 			local p, out = s:at(s:back(7.3 * x), v)
+			local size = if i == 1 then 0.62 else 0.44
+			rims:lathe(
+				{ v2(size, -0.3), v2(size + 0.1, 0.1), v2(size, 0.2) },
+				18,
+				CFrame.lookAt(p, p + v3(out.X, 0, out.Z)) * ang(-pi / 2, 0, 0),
+				C.brass
+			)
 			table.insert(
 				tail,
 				ball(
@@ -1127,6 +1192,7 @@ local function lamps(s: Skin.Skin, model: Model): { BasePart }
 			ball("Marker", p + out * 0.12, 0.42, C.burn)
 		end
 	end
+	Carve.set(rims, model, CFrame.identity, { smooth = 40, name = "Rims", reflectance = 0.05 })
 	return tail
 end
 
@@ -1273,7 +1339,8 @@ local function floors(s: Skin.Skin, inner: Skin.Skin, model: Model)
 				Carve.tri(b, mid, near[k], near[n], Vector3.yAxis)
 				Carve.face(b, near[k], near[n], ring[n], ring[k], Vector3.yAxis)
 			end
-			local part = Carve.set(b, model, CFrame.identity, { name = "Floor", color = Color3.fromRGB(142, 88, 58) })
+			tint(b, Color3.fromRGB(150, 92, 60))
+			local part = Carve.set(b, model, CFrame.identity, { name = "Floor" })
 			Carve.dress(part, Paints.boards())
 			-- the runner in the aisle
 			local r = Mesh.new()
@@ -1329,7 +1396,7 @@ function Shell.build(parent: Instance): Shell
 	local outs, ins = Shell.holes(outer), Shell.holes(inner)
 	local jobs: { () -> () } = {
 		function()
-			outside(outer, outs, model)
+			outside(outer, model)
 		end,
 		function()
 			trim(outer, outs, model)

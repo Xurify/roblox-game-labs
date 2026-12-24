@@ -333,7 +333,9 @@ function Skin.corners(
 	h: Hole,
 	color: Color3,
 	inside: boolean?,
-	uv: ((a: number, v: number) -> Vector2)?
+	uv: ((a: number, v: number) -> Vector2)?,
+	low: number?, -- only corners between these two heights
+	high: number?
 )
 	local function vert(q: Vector2): number
 		local id = b:vert(self:at(q.X, q.Y), color)
@@ -351,6 +353,9 @@ function Skin.corners(
 		Vector2.new(h.a0, h.y0),
 	}
 	for c, q in square do
+		if q.Y < (low or -math.huge) or q.Y >= (high or math.huge) then
+			continue
+		end
 		local _, n = self:at(q.X, q.Y)
 		local id = vert(q)
 		for s = 1, steps do

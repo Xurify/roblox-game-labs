@@ -94,7 +94,7 @@ function Paints.brush(): Content?
 			k += ring(px, py, 1.1, 24, 7.1) * 0.09 -- the brush went along the bus
 			k += ring(px, py, 2.2, 60, 1.9) * 0.05
 			local thin = ring(px, py, 1.6, 2.1, 12.4) + ring(px, py, 5, 6, 5.5) * 0.4
-			k -= smooth(0.42, 0.62, thin) * 0.1
+			k -= smooth(0.42, 0.62, thin) * 0.05
 			local scratch = abs(ring(px + py * 0.25, py, 3, 9, 21.7))
 			k += (1 - smooth(0, 0.012, scratch)) * 0.035
 			return k, k * 0.995, k * 0.98, 1

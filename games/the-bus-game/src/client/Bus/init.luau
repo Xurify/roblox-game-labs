@@ -91,6 +91,8 @@ export type Bus = typeof(setmetatable(
 		lidsWant: { number },
 		blinkAt: number,
 		doorLight: SpotLight,
+		coat: Color3,
+		painting: boolean,
 		sides: { SurfaceLight },
 		glow: { number }, -- ten: how bright each window looks from outside
 	},
@@ -309,6 +311,8 @@ function Bus.new(parent: Instance): Bus
 		lidsWant = { 0, 0 },
 		blinkAt = 5,
 		doorLight = doorLight,
+		coat = Paints.coats.sun,
+		painting = false,
 		sides = sides,
 		glow = table.create(10, 1),
 	}, Bus)
@@ -400,10 +404,21 @@ function Bus.setPaint(self: Bus, color: (Color3 | string)?)
 	elseif color then
 		c = color :: Color3
 	end
-	local body = self.shell.model:FindFirstChild("Body")
-	if body and body:IsA("MeshPart") then
-		body.Color = c
+	if c == self.coat then
+		return
 	end
+	self.coat = c
+	-- half a second in the background; who paints twice meanwhile sees the last colour
+	task.spawn(function()
+		while self.painting do
+			task.wait()
+		end
+		if self.coat == c then
+			self.painting = true
+			Shell.paint(self.shell, c)
+			self.painting = false
+		end
+	end)
 end
 local PARTS = { curtains = "Curtains", bunting = "Bunting", plant = "Plant", luggage = "Luggage" }
 function Bus.setPart(self: Bus, name: string, on: boolean)

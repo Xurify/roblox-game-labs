@@ -17,6 +17,7 @@ Floats.__index = Floats
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
 local C = Paints.colour
 local SIZE = v3(2.75, 3, 3.75) -- across, high, along
+local ROLL = v3(0.62, 0.62, 3)
 Floats.FUNNEL = v3(-4.8, 0, 14.5) -- left of the aisle and behind the place of the second floor's benches
 
 type Bead = { part: BasePart, small: CFrame, big: CFrame, size: Vector3, from: number, full: boolean }
@@ -89,7 +90,7 @@ function Floats.build(s: Skin.Skin, model: Model): Floats
 		end
 		local a = s.total * k / 400
 		local p, flat = out(a, 1.12, -2.08)
-		local small = out(a, 0.02, -0.72)
+		local small = out(a, 0.1, -0.95)
 		local size = SIZE
 		-- in front of the door it lies lower, so that one can step over it
 		if p.X > 0 and math.abs(p.Z - BusPlan.DOOR.Position.Z) < 5.2 then
@@ -196,7 +197,8 @@ function Floats.set(self: Floats, k: number, time: number): number
 			pops += 1
 		end
 		bead.full = full
-		local size = bead.size * (0.27 + 0.73 * t)
+		-- rolled up it is thin and nearly as long: a sausage under the skirt
+		local size = ROLL:Lerp(bead.size, t)
 		-- a boat is never quite still: a breath goes round the ring
 		local breath = if t >= 1 then 1 + math.sin(time * 1.7 + i * 0.7) * 0.012 else 1
 		bead.part.Size = size * v3(breath, breath, 1)
