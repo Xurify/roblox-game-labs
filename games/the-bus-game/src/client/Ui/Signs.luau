@@ -324,7 +324,8 @@ function Signs.book(_: Signs)
 	Log.show(list)
 end
 function Signs.caught(_: Signs, left: number?, need: number?, done: number?)
-	Storm.set(left, need or 0, done or 0)
+	-- the run is over: the clock has nothing to say any more
+	Storm.set(if Trip.isOpen() then nil else left, need or 0, done or 0)
 end
 -- me and the coats of the others
 local function now_(self: Signs): any

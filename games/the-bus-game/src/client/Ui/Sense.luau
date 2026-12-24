@@ -218,6 +218,9 @@ function Sense.step(dt: number, cam: Camera, busy: boolean)
 	local off = if busy then 0 else 1
 	if busy then
 		guide.k.to = 0
+		for _, a in alarms do
+			a.l.k.to = 0
+		end
 	end
 	local gx = v.X - 26 * f - guide.w * f / 2 + (1 - guide.k.x) * (guide.w + 60) * f
 	place(guide, gx, top, f, dt)
