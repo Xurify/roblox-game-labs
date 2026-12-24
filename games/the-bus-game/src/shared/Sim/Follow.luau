@@ -64,11 +64,15 @@ function on.gripe(state, d)
 	end
 end
 function on.candy(state, d)
-	local r = rider(state, d.id)
-	if r then
-		r.sweet = true
+	if d.id then
+		local r = rider(state, d.id)
+		if r and d.sweet then
+			r.sweet = true
+		end
 	end
-	state.candy = d.left
+	if d.left ~= nil then
+		state.candy = d.left
+	end
 end
 function on.call(state, d)
 	state.calls = d.n

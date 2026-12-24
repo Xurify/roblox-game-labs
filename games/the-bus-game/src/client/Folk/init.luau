@@ -985,11 +985,29 @@ function Folk.clear(self: any, what: string?)
 		self:drop("mug")
 		self:drop("cocoa")
 	end
+	if not what or what == "candy" then
+		self:drop("candy")
+	end
 	if not what or self.item == what then
 		self.item = nil
 	end
 end
 function Folk.receive(self: any, item: string, honest: boolean): number
+	if item == "candy" then
+		self:clear("cocoa")
+		self:clear("candy")
+		self.sulking = false
+		self.item, self.honest, self.since = "candy", honest, 0
+		self.sq.v += if honest then 3 else 4.5
+		if honest then
+			self:say("thanks")
+		end
+		local part, off = Goods.part("candy")
+		if part then
+			self:add(part, "candy", off)
+		end
+		return if honest then 2.2 else 2.8
+	end
 	self:clear()
 	if item == "tea" then
 		item = "cocoa"

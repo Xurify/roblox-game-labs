@@ -131,7 +131,8 @@ export type R = {
 	asked: number?,
 	gripes: { string }?, -- what it will tell at home (Sim/Calls)
 	bothered: number?, -- seconds beside a puddle, in the dark, in a draught
-	sweet: boolean?, -- has had its candy
+	sweet: boolean?, -- has had its candy complaint forgiven
+	hadCandy: boolean?, -- has been handed a candy this trip
 	loo: number?, -- in the little house at the petrol station until then
 	frozen: number?, -- stiff with cold: seconds left to the heater
 }
@@ -734,6 +735,8 @@ local function drop(self: Trip, m: Member)
 	end
 	if item == "blanket" or item == "wet" then
 		layDown(self, item, m.at)
+	elseif item then
+		pieces(self, "dropped", m, item)
 	end
 end
 -- the kid that was on its way to m goes back to its seat
@@ -1164,7 +1167,8 @@ local function board(self: Trip, w: any, how: string, seat: number?): R?
 	local r: R = {
 		rider = w.rider,
 		seat = n,
-		mood = 0.7,
+		mood = w.candyMood or 0.7,
+		hadCandy = w.hadCandy,
 		since = 0,
 		busy = self.t + (if how == "walk" then 6 else 3.5),
 	}

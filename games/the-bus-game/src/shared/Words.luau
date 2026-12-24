@@ -150,6 +150,7 @@ Words.LINE = {
 	act_curtain_shut = "Close",
 	act_curtain_open = "Open",
 	act_candy = "Give",
+	act_candy_take = "Candy",
 	grp_dark = "Dark lamp",
 	grp_mess = "Puddle",
 	grp_cold = "Too cold",

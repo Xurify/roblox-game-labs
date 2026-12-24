@@ -24,6 +24,7 @@ BusPlan.CLEAR_HIGH = 26
 BusPlan.DRIVER = CFrame.new(-5.2, 2.9, -17.1)
 BusPlan.MIRROR = CFrame.new(-2.8, 8.6, -21.5) -- looks back along the bus
 BusPlan.LEVER = CFrame.new(-1.6, 3.4, -19.4) -- wheels, floats, dive. In reach from the wheel and from the aisle
+BusPlan.CANDY_JAR = CFrame.new(2.8, 3.23, -22.25) -- glass candy jar on the dashboard under the windscreen
 BusPlan.ROUTE = CFrame.new(1.8, 10.9, -21.6) -- middle of the route strip over the windscreen
 BusPlan.ROUTE_SIZE = Vector2.new(10, 1.5)
 BusPlan.RADIO = CFrame.new(-7.2, 4.6, -20.6)

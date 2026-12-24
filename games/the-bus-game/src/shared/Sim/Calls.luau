@@ -33,12 +33,45 @@ return function(H: any): any
 		return true
 	end
 
+	local function maybeCall(fn: any, ...: any): any
+		if type(fn) == "function" then
+			return (fn :: any)(...)
+		end
+		return nil
+	end
+	local function candyMost(self: any): number
+		return if self.parts.candy then self.tune.CANDY_BIG else self.tune.CANDY
+	end
+	local function heldCandies(self: any): number
+		local held = 0
+		for _, member in self.members or {} do
+			if member.item == "candy" then
+				held += 1
+			end
+		end
+		return held
+	end
+
 	function Calls.new(self: any, _: any, env: any)
 		self.calls = env.calls or 0
 		self.called = 0 -- on this trip
-		self.candy = if self.parts.candy then self.tune.CANDY_BIG else self.tune.CANDY
+		self.candy = candyMost(self)
+		self.candyNext = nil
 		self.upset, self.upsetAt = {}, nil
 		self.botherAt = 0
+	end
+	function Calls.dropped(self: any, _: any, item: string)
+		if item ~= "candy" then
+			return
+		end
+		local cap = candyMost(self)
+		if self.candy < cap then
+			self.candy += 1
+			if self.candy + heldCandies(self) >= cap then
+				self.candyNext = nil
+			end
+			H.tell(self, "candy", { left = self.candy })
+		end
 	end
 	function Calls.gaveUp(self: any, r: any, what: string?)
 		gripe(self, r, (WISH :: any)[what or ""] or "ignored")
@@ -93,6 +126,19 @@ return function(H: any): any
 		if self.over then
 			return
 		end
+		-- slow jar refill during a trip while below cap (counting candies in paws so total stays bounded)
+		local cap = candyMost(self)
+		if self.candy + heldCandies(self) < cap then
+			if not self.candyNext then
+				self.candyNext = self.t + self.tune.CANDY_BACK
+			elseif self.t >= self.candyNext then
+				self.candy += 1
+				self.candyNext = if self.candy + heldCandies(self) < cap then self.t + self.tune.CANDY_BACK else nil
+				H.tell(self, "candy", { left = self.candy })
+			end
+		else
+			self.candyNext = nil
+		end
 		if self.verdictAt and self.t > self.verdictAt then
 			local what = self.verdict
 			self.verdict, self.verdictAt = nil, nil
@@ -141,32 +187,151 @@ return function(H: any): any
 		end
 	end
 
+	local function findWaiting(self: any, id: number): (any?, any?)
+		if self.phase ~= "stop" or not self.plan or not self.plan.legs then
+			return nil, nil
+		end
+		local leg = self.plan.legs[self.leg]
+		local rescue = leg and leg.stop and leg.stop.kind == "rescue"
+		for spot = 1, 3 do
+			local entry = self.spots and self.spots[spot]
+			if entry and entry.w and entry.w.rider and entry.w.rider.id == id then
+				return entry.w, self.bus.CARD_SPOTS[if rescue then 2 else spot]
+			end
+		end
+		for index, waiting in self.queue or {} do
+			if waiting.rider and waiting.rider.id == id then
+				local step = if self.right
+					then self.right * ((index - 1) * self.bus.LINE_GAP)
+					else vector.create((index - 1) * self.bus.LINE_GAP, 0, 0)
+				return waiting, self.bus.LINE_FROM + step
+			end
+		end
+		return nil, nil
+	end
+
 	function Calls.use(self: any, m: any, kind: string, n: number?): boolean?
+		if kind == "jar" then
+			if self.phase == "over" or not H.near(self, m, self.bus.CANDY_JAR.Position, 5) then
+				H.tell(self, "no", { job = "jar" }, m.user)
+				return true
+			end
+			local cap = candyMost(self)
+			if m.item == "candy" then
+				self.candy = math.min(cap, self.candy + 1)
+				H.carry(self, m, nil)
+				if self.candy + heldCandies(self) >= cap then
+					self.candyNext = nil
+				end
+				H.tell(self, "candy", { left = self.candy })
+				return true
+			end
+			if m.item == "alien" or self.candy < 1 then
+				H.tell(self, "no", { job = "jar" }, m.user)
+				return true
+			end
+			if m.item then
+				maybeCall(H.drop, self, m)
+			end
+			self.candy -= 1
+			m.did = self.t
+			H.carry(self, m, "candy")
+			H.tell(self, "candy", { left = self.candy })
+			return true
+		end
 		if kind ~= "candy" then
 			return nil
 		end
-		local r = n and self.riders[n]
-		if
-			not r
-			or self.candy < 1
-			or r.sweet
-			or not r.gripes
-			or #r.gripes == 0
-			or not (r.up or H.near(self, m, H.seatAt(self, r.seat), 5))
-		then
+		if self.phase == "over" or m.item ~= "candy" or not n then
 			H.tell(self, "no", { job = "candy:" .. tostring(n) }, m.user)
 			return true
 		end
-		self.candy -= 1
-		r.sweet = true
-		m.did = self.t
-		r.mood = math.min(1, r.mood + 0.15)
-		forgive(self, r)
-		if self.driver and self.driver ~= m.user and self.phase == "road" and self.speed > 20 then
-			H.duo(self, "candy_calm")
+		local r = self.riders[n]
+		if r then
+			local targetAt = if r.arms == -1 then self.bus.IN else H.seatAt(self, r.seat)
+			local inReach = H.near(self, m, targetAt, 5) or (r.up and H.near(self, m, self.bus.IN, 6))
+			if r.frozen or (r.arms and r.arms ~= -1) or not inReach then
+				H.tell(self, "no", { job = "candy:" .. tostring(n) }, m.user)
+				return true
+			end
+			H.carry(self, m, nil)
+			m.did = self.t
+			local fake = r.alien ~= nil
+			if r.alien then
+				r.alien.known = true
+			end
+			local hadGripe = r.gripes and #r.gripes > 0 and not r.sweet
+			if hadGripe then
+				r.sweet = true
+				forgive(self, r)
+				if self.driver and self.driver ~= m.user and self.phase == "road" and self.speed > 20 then
+					maybeCall(H.duo, self, "candy_calm")
+				end
+			end
+			local matched = false
+			if r.want == "scared" then
+				matched = true
+				r.mood = math.min(1, r.mood + self.tune.CARE)
+				if type(H.want) == "function" then
+					maybeCall(H.want, self, r, nil)
+				else
+					r.want = nil
+				end
+				if not hadGripe and not r.sweet then
+					forgive(self, r)
+				end
+			elseif r.want == "fight" then
+				matched = true
+				local other = r.with and self.riders[r.with]
+				r.mood = math.min(1, r.mood + self.tune.CARE)
+				if type(H.want) == "function" then
+					maybeCall(H.want, self, r, nil)
+				else
+					r.want, r.with = nil, nil
+				end
+				if other and other.want == "fight" then
+					other.mood = math.min(1, other.mood + self.tune.CANDY_MOOD)
+					if type(H.want) == "function" then
+						maybeCall(H.want, self, other, nil)
+					else
+						other.want, other.with = nil, nil
+					end
+				end
+				if not hadGripe and not r.sweet then
+					forgive(self, r)
+				end
+			elseif hadGripe then
+				r.mood = math.min(1, r.mood + self.tune.CANDY_CALM_MOOD)
+			else
+				local lift = if r.hadCandy then self.tune.CANDY_REPEAT_MOOD else self.tune.CANDY_MOOD
+				r.mood = math.min(1, r.mood + lift)
+			end
+			r.hadCandy = true
+			H.credit(self, m.user, "comfort", if matched or hadGripe then 1 else 0.5, "candy")
+			H.tell(self, "candy", {
+				id = n,
+				by = m.user,
+				left = self.candy,
+				fake = fake,
+				sweet = if hadGripe then true else nil,
+				matched = if matched or hadGripe then true else nil,
+			})
+			H.tell(self, "moods", { [tostring(n)] = r.mood })
+			return true
 		end
-		H.credit(self, m.user, "comfort", 1, "candy")
-		H.tell(self, "candy", { id = n, by = m.user, left = self.candy })
+		local waiting, waitAt = findWaiting(self, n)
+		if waiting and waitAt and H.near(self, m, waitAt, 6) then
+			H.carry(self, m, nil)
+			m.did = self.t
+			local fake = maybeCall(H.byId, self, n) ~= nil
+			local lift = if waiting.hadCandy then self.tune.CANDY_REPEAT_MOOD else self.tune.CANDY_MOOD
+			waiting.candyMood = math.min(1, (waiting.candyMood or 0.7) + lift)
+			waiting.hadCandy = true
+			H.credit(self, m.user, "comfort", 0.5, "candy")
+			H.tell(self, "candy", { id = n, by = m.user, left = self.candy, fake = fake })
+			return true
+		end
+		H.tell(self, "no", { job = "candy:" .. tostring(n) }, m.user)
 		return true
 	end
 
@@ -201,11 +366,17 @@ return function(H: any): any
 			H.tell(self, "call", { n = self.calls, less = true })
 			H.say(self, "rad_call_none", "radio")
 		end
+		local cap = candyMost(self)
+		if self.candy ~= cap then
+			self.candy = cap
+			self.candyNext = nil
+			H.tell(self, "candy", { left = self.candy })
+		end
 		return nil
 	end
 	function Calls.state(self: any, state: any)
 		state.calls, state.candy = self.calls, self.candy
-		state.candyMost = if self.parts.candy then self.tune.CANDY_BIG else self.tune.CANDY
+		state.candyMost = candyMost(self)
 		for _, q in state.riders do
 			local r = self.riders[q.rider.id]
 			if r then

@@ -1513,6 +1513,62 @@ return function(Folk: any)
 			end
 			return nil
 		end
+		if self.item == "candy" then
+			J.blanket = body
+			local mouth = rig_mouth(self)
+			if self.honest then
+				-- honest kid holds the sweet up, takes a polite happy nibble, and giggles
+				local lift = hill(clamp(since / 1.8, 0, 1), 0.28)
+				local rest = v3(0.22, sh.Y - 0.14, -0.78)
+				local at = rest:Lerp(mouth + v3(0.06, -0.08, -0.1), lift)
+				P.R = at + v3(0.14, -0.02, 0.08)
+				P.pitch += 0.14 * lift
+				P.roll += sin(since * 8) * 0.07 * lift
+				P.browUp, P.mouth = 0.45, "smile"
+				if since > 0.65 then
+					P.joy = true
+					P.shut = max(P.shut, 0.55 * lift)
+				end
+				if since < 1.8 then
+					J.candy = body * cf(at) * ang(0.2, 0.4, sin(since * 6) * 0.12)
+				elseif since - dt < 1.8 then
+					self:drop("candy")
+					self:start("giggle")
+					self.item = nil
+				end
+			else
+				-- fake kid greedily shoves the whole candy (wrapper and all) into a wide-open mouth, gulps, then stares innocently
+				if since < 0.55 then
+					local grab = ease(since / 0.42)
+					local at = v3(0, sh.Y - 0.12, -0.82):Lerp(mouth + v3(0, -0.04, -0.04), grab)
+					P.L = at + v3(-0.18, -0.02, 0.08)
+					P.R = at + v3(0.18, -0.02, 0.08)
+					P.pitch += 0.34 * grab
+					P.browUp, P.mouth, P.open = 1, "o", 0.95
+					P.shut = 0
+					J.candy = body * cf(at) * ang(0.15, sin(since * 26) * 0.2, 0)
+				else
+					if since - dt < 0.55 then
+						self:drop("candy")
+						self.sq.v -= 7.5
+						local headAt = self:head().Position
+						Puff.bits(headAt, { Color3.fromHex("E05E49"), Color3.fromHex("FFF3DC") }, 6, 4)
+						T.noise("splat", headAt, 0.35)
+					end
+					if since < 1.05 then
+						local gulp = hill((since - 0.55) / 0.5, 0.3)
+						P.pitch -= 0.24 * gulp
+						P.mouth, P.shut = "small", 0.8 * gulp
+					else
+						self:innocent(P)
+					end
+					if since >= 2.8 then
+						self.item = nil
+					end
+				end
+			end
+			return nil
+		end
 		-- cocoa
 		local mouth = rig_mouth(self)
 		if self.honest then

@@ -25,6 +25,7 @@ local PICTURE: { [string]: { string } } = {
 	sit_comfort = { "sit" },
 	stand = { "sit" },
 	candy = { "candy", "badge_green" },
+	candy_take = { "candy" },
 	break_fight = { "paw" },
 	wake = { "bell" },
 	ext_take = { "spray" },

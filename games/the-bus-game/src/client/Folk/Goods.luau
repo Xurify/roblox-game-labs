@@ -181,6 +181,31 @@ local MAKE: { [string]: () -> BasePart? } = {
 		end
 		return Shape.shine(b, "Cocoa", 0.05)
 	end,
+	candy = function()
+		-- a wrapped storybook candy with twisted cream paper ends and warm coral stripes (matches Inside/Jar)
+		local b = Mesh.new()
+		local coral, cream, berry = hex("E05E49"), hex("FFF3DC"), hex("C6433A")
+		b:blob(v3(0.34, 0.28, 0.28), 3, cf(0, 0.16, 0), coral)
+		for _, offX in { -0.075, 0.075 } do
+			b:lathe(
+				{ v2(0.125, -0.024), v2(0.145, 0), v2(0.125, 0.024) },
+				16,
+				cf(offX, 0.16, 0) * ang(0, 0, pi / 2),
+				cream
+			)
+		end
+		b:lathe({ v2(0.138, -0.018), v2(0.148, 0), v2(0.138, 0.018) }, 16, cf(0, 0.16, 0) * ang(0, 0, pi / 2), berry)
+		for side = -1, 1, 2 do
+			b:lathe(
+				{ v2(0.028, 0.14), v2(0.13, 0.3), v2(0.03, 0.27) },
+				10,
+				cf(0, 0.16, 0) * ang(0, 0, side * -pi / 2),
+				coral:Lerp(cream, 0.45)
+			)
+		end
+		b:shade({ low = 0.88, high = 1.06, under = 0.16, grain = 0.03 })
+		return Shape.shine(b, "Candy", 0.05)
+	end,
 	float = function()
 		-- cocoa that has left its mug: a fat wobbly drop with a tail, marshmallows and small drops around it
 		local b = Mesh.new()
@@ -429,7 +454,7 @@ function Goods.wrapped(): (BasePart?, CFrame)
 	return Goods.part("wrapped")
 end
 function Goods.load()
-	for _, name in { "wrapped", "mug", "cocoa", "float", "beard", "extinguisher", "folded", "rag" } do
+	for _, name in { "wrapped", "mug", "cocoa", "candy", "float", "beard", "extinguisher", "folded", "rag" } do
 		template(name)
 	end
 end
@@ -531,8 +556,13 @@ function Goods.setCharge(model: Model?, level: number)
 end
 
 -- a model of its own, foot at the pivot
-local OF: { [string]: { string } } =
-	{ blanket = { "folded" }, cocoa = { "mug", "cocoa" }, extinguisher = { "extinguisher" }, rag = { "rag" } }
+local OF: { [string]: { string } } = {
+	blanket = { "folded" },
+	cocoa = { "mug", "cocoa" },
+	candy = { "candy" },
+	extinguisher = { "extinguisher" },
+	rag = { "rag" },
+}
 function Goods.thing(what: string): Model
 	local m = Instance.new("Model")
 	m.Name = what

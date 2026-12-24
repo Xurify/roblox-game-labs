@@ -92,6 +92,18 @@ local HOLD: { [string]: HoldSpec } = {
 		rightFinger = v3(-0.42, -0.14, -0.9),
 		rightThumb = v3(-0.26, 0.94, -0.22),
 	},
+	candy = {
+		x = 0.36,
+		y = -0.6,
+		z = -1.14,
+		k = 0.85,
+		turn = ang(0.14, 0.34, 0.06),
+		two = false,
+		weight = 0.65,
+		rightGrip = v3(0.16, 0.14, 0.02),
+		rightFinger = v3(-0.42, -0.14, -0.9),
+		rightThumb = v3(-0.26, 0.94, -0.22),
+	},
 	bread = {
 		x = 0.42,
 		y = -0.6,

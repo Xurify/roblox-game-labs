@@ -763,11 +763,22 @@ function Bot.tasks(self: Bot): { Task }
 	-- who gets off next and has something to tell at home
 	local leg = trip.plan.legs[trip.leg]
 	local more = trip :: any
-	if leg and (more.candy or 0) > 0 and (phase == "stop" or trip:length() - trip.dist < 700) then
+	local meMember = Bot.me(self)
+	if
+		leg
+		and ((more.candy or 0) > 0 or (meMember and meMember.item == "candy"))
+		and (phase == "stop" or trip:length() - trip.dist < 700)
+	then
 		for id, r in trip.riders do
 			if r.gripes and #r.gripes > 0 and not r.sweet and more.getsOff(r, leg.stop) then
 				local to = if r.up then self.at else bus.SEATS[r.seat].at.Position
 				add("candy" .. id, to, 8, function()
+					local current = Bot.me(self)
+					if not current or current.item ~= "candy" then
+						Bot.go(self, bus.CANDY_JAR.Position)
+						sleep(self, 0.2)
+						Bot.act(self, "use", "jar")
+					end
 					if not r.up then
 						Bot.go(self, to)
 					end

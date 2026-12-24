@@ -852,10 +852,14 @@ local function help(s: any): boolean
 		use(P.IN, "stay:" .. st.packer, 2.2)
 		return true
 	end
-	if (st.candy or 0) > 0 then
+	if (st.candy or 0) > 0 or s.item == "candy" then
 		for _, r in st.riders do
 			if r.gripes and #r.gripes > 0 and not r.sweet and r.seat then
-				use(P.SEATS[r.seat].at.Position * Vector3.new(0.52, 0, 1), "candy:" .. r.rider.id)
+				if s.item ~= "candy" then
+					use(P.CANDY_JAR.Position + Vector3.new(0, 0, 3.2), "jar")
+				else
+					use(P.SEATS[r.seat].at.Position * Vector3.new(0.52, 0, 1), "candy:" .. r.rider.id)
+				end
 				return true
 			end
 		end

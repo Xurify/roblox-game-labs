@@ -261,6 +261,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `take_bread` | Hands | Ride / take bread | a material in the paw | paper | single | -36.3 / -17.6 | 33.4 / - | 9/128 @ 0.006473 | 14 | - | pass |
 | `take_broom` | Hands | Ride / take broom | a wooden shaft and bristles | plank, swing | layered | -33.3 / -18.6 | 16.5 / - | 4/128 @ 0.002105 | 0 | - | pass |
 | `take_can` | Hands | Ride / take can | an awkward metal load | nozzle, slosh | layered | -32.1 / -23.7 | 16.4 / - | 4/128 @ 0.009825 | 26 | - | pass |
+| `take_candy` | Hands | Ride / take candy | a wrapped sweet from the jar | paper | single | -38.3 / -19.6 | 33.4 / - | 9/128 @ 0.006473 | 14 | - | pass |
 | `take_cocoa` | Hands | Ride / take cocoa | an enamel rim | cup, spoon | layered | -28.8 / -13.3 | 17.3 / - | 11/128 @ 0.005954 | 24 | - | pass |
 | `take_cork` | Hands | Ride / take cork | a material in the paw | pop | single | -30.6 / -25.5 | 33.2 / - | 5/128 @ 0.016953 | 22 | - | pass |
 | `take_extinguisher` | Hands | Ride / take extinguisher | a material in the paw | nozzle, chain | layered | -34.2 / -23.1 | 16.9 / - | 4/128 @ 0.014910 | 20 | - | pass |

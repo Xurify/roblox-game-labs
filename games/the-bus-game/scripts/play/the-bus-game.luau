@@ -299,6 +299,9 @@ return function(Lab)
 		end
 	end)
 	local seen = {}
+	local candyStep = 0 -- 0=not started, 1=taking, 2=holding/walking, 3=given, 4=done
+	local candyAt = 0
+	local candyKid: any = nil
 	local RACK = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
 	local function board()
 		-- the door: whoever shows a strange card is stopped
@@ -500,6 +503,78 @@ return function(Lab)
 			end
 			return true
 		end
+		if OPTIONS.candy and candyStep < 4 and s.phase == "road" then
+			local seatedKid = candyKid
+			if not seatedKid or not seatedKid.seat then
+				for _, f in s.figures do
+					if f.seat and not f.up and not f.arms and not f.alien then
+						seatedKid = f
+						break
+					end
+				end
+				candyKid = seatedKid
+			end
+			if seatedKid and seatedKid.seat then
+				local jarPos = BusPlan.CANDY_JAR.Position + Vector3.new(0, 0.7, 0)
+				local kidPos = BusPlan.SEATS[seatedKid.seat].at.Position + Vector3.new(0, 1.6, 0)
+				if candyStep == 0 or candyStep == 1 then
+					if s.item == "candy" then
+						candyStep, candyAt = 2, os.clock()
+						Lab.log("CANDY_TAKEN", "phase", s.phase, "speed", string.format("%.1f", s.speed or 0), "left", s.state.candy)
+					else
+						candyStep = 1
+						if path(Vector3.new(2.4, 0, -18.8), 2.4) then
+							face(jarPos)
+							local t = Hands.target
+							if t and t.spec.icon == "candy_take" then
+								if not shots["candy-jar-before"] then
+									shot("candy-jar-before")
+									candyAt = os.clock()
+								elseif os.clock() - candyAt > 0.35 and press("E") then
+									candyAt = os.clock()
+								end
+							end
+						end
+					end
+					return true
+				elseif candyStep == 2 then
+					if os.clock() - candyAt < 0.85 then
+						face(jarPos)
+						if os.clock() - candyAt > 0.4 then
+							shot("candy-jar-after")
+						end
+						return true
+					end
+					if s.item ~= "candy" then
+						candyStep, candyAt = 3, os.clock()
+						Lab.log("CANDY_GIVEN", "phase", s.phase, "kid", seatedKid.id, "left", s.state.candy)
+						return true
+					end
+					if path(kidPos, 4) then
+						face(kidPos)
+						local t = Hands.target
+						if t and t.spec.icon == "candy" then
+							if not shots["candy-offer"] then
+								shot("candy-offer")
+								candyAt = os.clock()
+							elseif os.clock() - candyAt > 0.35 then
+								press("E")
+							end
+						end
+					else
+						shot("candy-paw")
+					end
+					return true
+				elseif candyStep == 3 then
+					face(kidPos)
+					if os.clock() - candyAt > 0.65 then
+						shot("candy-given")
+						candyStep = 4
+					end
+					return true
+				end
+			end
+		end
 		if kidJob(s) then
 			return true
 		end
@@ -635,6 +710,15 @@ return function(Lab)
 					or s.pull ~= nil
 					or s.item == "alien"
 					or (s.danger ~= nil and s.danger.id ~= "hitchhiker" and s.danger.step == "here")
+				if OPTIONS.candy and candyStep == 0 and s.phase == "road" and s.speed > 28 then
+					for _, f in s.figures do
+						if f.seat and not f.up and not f.arms and not f.alien then
+							shot("candy-drive-view")
+							need = true
+							break
+						end
+					end
+				end
 				if need and s.speed > 25 and not s.wave then
 					hold("S", false)
 					press("E")
