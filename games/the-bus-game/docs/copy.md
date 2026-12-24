@@ -180,20 +180,20 @@ Word rules used throughout:
 | ui_rep_aliens | label | shift report count | Aliens caught |
 | ui_trip_lead | label | lead carried to next trip | Lead kept |
 | ui_trip_coins | label | coins earned on trip | Coins |
-| ui_trip_missed | label | section above alien family photos | Missed |
+| ui_trip_missed | label | section above alien family photos | Slipped past |
 | ui_rep_home_stamp | stamp | green stamp on each kid photo | HOME |
 | ui_rep_from_marge | label | above Marge's handwritten remark | From Marge |
 | ui_rep_from_boss | label | above the boss's handwritten remark | From the boss |
 | ui_rep_from_nikita | label | above Nikita's crayon remark | From Nikita |
-| ui_run_over | screen | storm or courage ended run | Run over |
+| ui_run_over | screen | storm or courage ended run | Shift cut short |
 | ui_run_storm | label | ended by storm minute | Caught by the storm |
 | ui_run_courage | label | ended by 0 courage, no kid to help | Out of courage |
 | ui_run_reached | label | main score on run board | Trip {n} |
 | ui_run_kids | label | under Trip {n} on run board | {n} kids home |
 | ui_run_best | label | record | Best: Trip {n} |
 | ui_run_badge | label | badge at trips 10, 25, 50, 100 | Trip {n} badge |
-| ui_run_again | button | start again from a stage | Pick stage |
-| ui_run_shop | button | return to workshop | Workshop |
+| ui_run_again | button | start again from a stage | Drive again |
+| ui_run_shop | button | return to workshop | Go to workshop |
 
 ### Workshop parts
 
