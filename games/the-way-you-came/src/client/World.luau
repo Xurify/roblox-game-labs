@@ -33,6 +33,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Lighting = game:GetService("Lighting")
 local Config = require(Shared.Config)
 local HouseSim = require(Shared.Sim.House)
+local Fit = require(Shared.Sim.Fit)
 local RoomsSim = require(Shared.Sim.Rooms)
 local Trips = require(Shared.Sim.Trips)
 local Ball = require(Here.House.Ball)
@@ -1312,6 +1313,18 @@ function World.again(self: World, of: { [number]: { any } }, test: ((any) -> boo
 		end
 	end
 	return wait
+end
+
+-- A double is in this wardrobe: nobody else fits.
+function World.taken(self: World, c: Fit.Wardrobe): boolean
+	for _, l in self.lines do
+		for _, d in l.dolls do
+			if d.here and Fit.inside(c, d.pos.X, d.pos.Z) then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 function unhide(self: World)

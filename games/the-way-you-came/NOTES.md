@@ -89,7 +89,7 @@ From the top of the worktree:
 - `python lab/playtest.py the-way-you-came --seconds 420 --out lab/out/play` plays with real keys what `PLAN` at the top of `lab/routes/the-way-you-came.luau` says: night 1 with two people, night 2 with two people, night 2 again and caught on the second trip.
 - `python lab/playtest.py the-way-you-came --routes lab/routes/caught --seconds 240 --out lab/out/caught` does the awkward moments: caught, turning in the front door, standing in a sinking gate, pause, nights 4 and 5.
 - `--routes lab/routes/porch --seconds 130` and `--routes lab/routes/crack --seconds 70` only take pictures: the whole moment on the porch with both results, and a crack from 13 and 24 studs away.
-- `--routes games/the-way-you-came/scripts/routes/hide --seconds 150` plays the wardrobe, `.../routes/locks --seconds 170` night 3 with both locks, there and back, `.../routes/rooms` takes a picture of every kind of room.
+- `--routes games/the-way-you-came/scripts/routes/hide --seconds 150` plays the wardrobe, `.../routes/whole --seconds 260` a careful player from the porch to the result on nights 3 and 4, `.../routes/locks --seconds 170` night 3 with both locks, there and back, `.../routes/rooms` takes a picture of every kind of room.
 - `bash lab/routes/friends/run.sh 110` plays night 1 with two real clients. It only gives logs, the pictures stay empty.
 - Add `--device iphone_14` to the first two for a phone screen.
 - What happened: `grep -a "LAB_LOG\|DRIVER_ERR\|rror" lab/out/<name>/the-way-you-came/output.log`

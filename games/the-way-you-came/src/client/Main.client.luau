@@ -896,7 +896,7 @@ local function aim(w: World.World, p: Vector3)
 			local far = flat(v3(x, 0, z) - p).Magnitude
 			local shown = w.wardrobes[i]
 			local ahead = workspace.CurrentCamera.CFrame:PointToObjectSpace(shown.knob).Z < 0
-			if far < best and ahead and HouseSim.between(plan, p.X, p.Z, x, z, nil) == 0 then
+			if far < best and ahead and not w:taken(c) and HouseSim.between(plan, p.X, p.Z, x, z, nil) == 0 then
 				best = far
 				at, what = shown.knob, "hide"
 			end
@@ -947,7 +947,8 @@ local function nextStep(w: World.World, p: Vector3): (string?, boolean?)
 			local wait = w:again(w.opens)
 			return if wait then secs(S.gate, wait) else nil, false
 		end
-		if past < 0 and not w.carrying and not w.carrier then
+		-- behind it only counts near it: other rooms lie on that side, too
+		if (past < 0 or far > 34 or not open) and not w.carrying and not w.carrier then
 			local twin = plan.lock ~= nil
 			local turned = false
 			for _, list in w.pulls do

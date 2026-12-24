@@ -49,7 +49,7 @@ Words.step = {
 local GOALS: { [string]: string } = {
 	clean = "Not caught",
 	break1 = "Break a doll",
-	gate2 = "Leave the 2nd time the gate opens",
+	gate2 = "Leave at the 2nd opening",
 	break3 = "Break 3 dolls",
 	close3 = "3 close in a row",
 }
