@@ -7,6 +7,7 @@ local Spots = {}
 Spots.Title = CFrame.lookAt(v3(486, 6.8, 150), v3(440, 6.6, 150)) * CFrame.Angles(0, math.pi, 0)
 Spots.Gate = v3(480, 0, 150)
 Spots.Town = v3(524, 4.5, 150)
+Spots.Meet = v3(508, 0, 143) -- empty hands: the town comes to you here, in the free half of the picture
 Spots.Wide = 28
 Spots.Nearest = 487 -- the camera never stands nearer to the gate than this: two pencils and a ruler on top, at 479
 -- the town is a valley with houses on its sides: pulls a place back to the flat middle, r studs wide on each side

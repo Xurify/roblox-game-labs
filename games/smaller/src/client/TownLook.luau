@@ -4,7 +4,7 @@
 --   t:show(town, except?)        everything that stands there. except = this one still comes (see bring)
 --   t:bring(what, k, from, scale, done)   the thing goes from your hands to its place, and windows light up around it
 --   TownLook.place(what, k)      where it stands (y: the ground there)
---   t:welcome(on)                they come running to the gate
+--   t:welcome(on, at?)           they come running to the gate
 --   t:step(dt, me)
 -- The first houses are lit from the start. Every thing that comes brings light to a few more.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -90,6 +90,7 @@ export type TownLook = typeof(setmetatable(
 		folk: { Folk },
 		homes: { Home },
 		come: boolean,
+		far: boolean,
 		around: Vector3?, -- what they run to
 		wide: number, -- and how close they stand
 		flying: { model: Model, from: CFrame, to: CFrame, s0: number, s1: number, t: number, done: (() -> ())? }?,
@@ -151,6 +152,7 @@ function TownLook.new(parent: Instance): TownLook
 		folk = {},
 		homes = {},
 		come = false,
+		far = false,
 		around = nil,
 		wide = 5,
 		flying = nil,
@@ -596,8 +598,10 @@ function TownLook.bring(self: TownLook, what: string, k: number, from: CFrame, s
 	self.around, self.wide = spot(what, k).Position, 3 + Things.tall[what] * scaleOf(what, k) * 0.32
 end
 
-function TownLook.welcome(self: TownLook, on: boolean)
-	self.come = on
+-- everybody comes. With a place: nothing was brought in, they stand on the far side of it and look towards the gate
+function TownLook.welcome(self: TownLook, on: boolean, at: Vector3?)
+	self.come, self.far = on, at ~= nil
+	self.around = at or self.around
 end
 
 function TownLook.step(self: TownLook, dt: number, me: Vector3?)
@@ -644,7 +648,7 @@ function TownLook.step(self: TownLook, dt: number, me: Vector3?)
 		local mid = self.around or v3(486, 0, me.Z)
 		if self.come then
 			-- a half circle around what came in, on the side of the gate; with empty hands around you
-			local a = pi + ((p.k - 0.5) / math.max(1, #self.folk) - 0.5) * 3
+			local a = (if self.far then 0 else pi) + ((p.k - 0.5) / math.max(1, #self.folk) - 0.5) * 3
 			goal = v3(mid.X, 0, mid.Z) + v3(cos(a), 0, sin(a)) * (self.wide + (p.k % 3) * 1.4)
 		else
 			goal += v3(cos(self.clock * 0.13 + p.k * 2), 0, sin(self.clock * 0.17 + p.k)) * 4

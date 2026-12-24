@@ -100,7 +100,7 @@ local function makeMatch()
 	local shine = Look.part(m, "box", v3(0.05, 0.05, 0.05), cf(), Color3.new(), nil, 1)
 	table.insert(parts, shine)
 	table.insert(at, cf(0, 0.2, 0)) -- moved towards the lens below
-	local light = Look.light(shine, Color3.fromRGB(255, 206, 150), 0, 10, true)
+	local light = Look.light(shine, Color3.fromRGB(255, 196, 132), 0, 12, true)
 	local board = Instance.new("BillboardGui")
 	board.Size = UDim2.fromScale(0.5, 0.78)
 	board.StudsOffset = v3(0, 0.2, 0.05)
@@ -187,7 +187,7 @@ local function titleStep()
 	cam.CFrame = at * sway
 	cam.FieldOfView = FOV
 	titleBox:place(TITLE, open)
-	titleBox.light.Brightness = 0.32 * open
+	titleBox.light.Brightness = 0.6 * open
 	-- the match: struck along the box, then it burns beside it
 	local strike = math.clamp((t + 0.25) / 0.3, 0, 1)
 	local stroke = math.sin(strike * math.pi) * 0.42
@@ -198,7 +198,7 @@ local function titleStep()
 	match.light.Parent.CFrame = cam.CFrame * cf(0.2 + 0.7 * open, 0.15, -1.1) -- its light comes from in front of the box
 	local burn = if t < 0 then 0 else 1 - math.exp(-t * 7) + 1.1 * math.exp(-((t - 0.16) ^ 2) * 60)
 	local flick = 1 + 0.07 * math.sin(clock * 19) + 0.05 * math.sin(clock * 31 + 1)
-	match.light.Brightness = 0.17 * burn * flick
+	match.light.Brightness = 0.95 * burn * flick
 	local b = math.min(burn, 1.25) * (0.75 + 0.25 * flick)
 	titleBox:lit(
 		Color3.fromRGB(12, 9, 10):Lerp(Color3.fromRGB(255, 240, 214), math.min(1, b)),
@@ -265,12 +265,12 @@ function Moments.play(done: (() -> ())?)
 end
 
 local function townSpot(): (CFrame, number)
-	local wide = Spots.Wide
+	local wide, up = Spots.Wide, 0.3
 	local mid = Spots.Town
 	local a = math.pi + math.sin(spotClock * 0.09) * 0.25
 	local n = newest
 	if n then
-		wide = 34
+		wide, up = if n.X < 512 then 28 else 34, 0.24 -- low: under the string of lights
 		-- from the side of the gate, turned towards the middle: more so the nearer it stands to the gate
 		local off = math.acos(math.clamp((n.X - Spots.Nearest) / wide, 0.35, 0.97))
 		off = math.max(off, math.min(0.36, math.abs(n.Z - mid.Z) * 0.02))
@@ -278,7 +278,7 @@ local function townSpot(): (CFrame, number)
 		a += math.sin(spotClock * 0.09) * 0.12
 		mid = v3(n.X, 6, n.Z)
 	end
-	local at = mid + v3(math.cos(a) * wide, wide * 0.3 + math.sin(spotClock * 0.13), math.sin(a) * wide)
+	local at = mid + v3(math.cos(a) * wide, wide * up + math.sin(spotClock * 0.13), math.sin(a) * wide)
 	at = Spots.valley(v3(math.max(at.X, Spots.Nearest), at.Y, at.Z), 21)
 	-- turned a little, so that the box has room beside it
 	return cf(at) * ang(0, -0.25, 0) * CFrame.lookAt(at, mid).Rotation, 58
@@ -370,9 +370,9 @@ function Moments.hero(): (Vector3?, number, number)
 	if now ~= "arrive" and now ~= "over" then
 		return nil, 0, 0
 	end
-	local n = newest or Spots.Town
+	local n = newest or Spots.Meet
 	local a = Spots.Gate + v3(6, 0, 0)
-	local b = Spots.valley(n + v3(-9.5, 0, -5), 23)
+	local b = if newest then Spots.valley(n + v3(-9.5, 0, -5), 23) else n + v3(-3.5, 0, -1)
 	local l0, l1 = (a - heroFrom).Magnitude, (b - a).Magnitude
 	local d = math.clamp(hero, 0, l0 + l1)
 	local p = if d < l0 then heroFrom:Lerp(a, d / math.max(l0, 0.01)) else a:Lerp(b, (d - l0) / math.max(l1, 0.01))
@@ -408,7 +408,7 @@ local function arriveStep(dt: number)
 		if lampsAt >= 1 then
 			l:free()
 			lampsNow = nil
-			C.village:welcome(true)
+			C.village:welcome(true, if newest then nil else Spots.Meet)
 			C.sound("folk", { pitch = 1.2, vol = 1.2 })
 		end
 	end
@@ -469,7 +469,7 @@ local function boxStep(dt: number)
 		* ang(-0.12 + (1 - x) * 0.7, -0.1, -0.03 + (1 - x) * 0.3 + math.sin(clock * 0.7) * 0.006)
 	endBox.way, endBox.shown = 1, -0.19
 	endBox:place(at, open, math.sin(spotClock * 0.6) * 0.45 + 0.25)
-	endBox.light.Brightness = 0.9 * open
+	endBox.light.Brightness = 1.9 * open
 end
 
 -- a bright pane that stands for the far end of the passage: right from outside, but not to fly through

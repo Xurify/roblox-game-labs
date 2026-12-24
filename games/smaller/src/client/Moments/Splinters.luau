@@ -30,6 +30,21 @@ function Splinters.new(root: Instance)
 		p.Shape = Enum.PartType.CornerWedge
 		p.CastShadow = thick > 0.12
 	end
+	-- the boards they broke off: a low lid all the way, and both sides up to where the planks of the house begin
+	local function board(size: Vector3, at: CFrame)
+		local c = Color3.fromRGB(126, 88, 62):Lerp(Color3.new(), r:NextNumber(0.1, 0.4))
+		local p = Look.part(f, "box", size, at, c, Enum.Material.Wood)
+		p.CastShadow = false
+	end
+	for i = 0, 11 do
+		local x = 451.4 + i * 1.62
+		board(v3(1.5, 0.4, 7), cf(x, 3.24 + r:NextNumber(0, 0.12), 150) * ang(r:NextNumber(-0.02, 0.02), 0, 0))
+	end
+	for _, side in { 1, -1 } do
+		for i = 0, 1 do
+			board(v3(6.4, 1.62, 0.5), cf(453, 0.8 + i * 1.7, 150 + side * 3.3) * ang(0, r:NextNumber(-0.02, 0.02), 0))
+		end
+	end
 	-- the way through is in the middle, 1.6 high. Nothing comes nearer to it than one stud
 	local n = 0
 	-- a board broke here: a bunch of slivers from one crack, the longest in the middle
@@ -47,7 +62,7 @@ function Splinters.new(root: Instance)
 			)
 		end
 	end
-	for i, x in { 448.6, 450.4, 453.2, 456.2, 458.4, 461.6, 464.2, 467, 469.6 } do
+	for i, x in { 451.6, 453.2, 456.2, 458.4, 461.6, 464.2, 467, 469.6 } do
 		local side = if i % 2 == 0 then 1 else -1
 		crack(v3(x, r:NextNumber(0.5, 2.1), 150 + side * 3), v3(0, 0, -side), r:NextNumber(1.2, 1.9))
 		crack(v3(x + 0.9, r:NextNumber(0.3, 2.3), 150 - side * 3), v3(0, 0, side), r:NextNumber(0.8, 1.5))
@@ -55,7 +70,7 @@ function Splinters.new(root: Instance)
 		for _ = 1, 5 do
 			n += 1
 			sliver(
-				v3(x + r:NextNumber(-1, 1), 2.75, 150 + (if n % 2 == 0 then 1 else -1) * r:NextNumber(0.75, 2.6)),
+				v3(x + r:NextNumber(-1, 1), 3.05, 150 + (if n % 2 == 0 then 1 else -1) * r:NextNumber(0.75, 2.6)),
 				v3(r:NextNumber(0.1, 0.8), -1, r:NextNumber(-0.3, 0.3)).Unit,
 				r:NextNumber(0.3, 0.95),
 				r:NextNumber(0.08, 0.17),
