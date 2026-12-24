@@ -2,7 +2,7 @@
 --[[ The house from outside, the garden, the hills and the sky, all of it in both seasons.
 
   Outside.front(pens)            the front wall with porch and doors, drawn into the two leaves: pens(x, y)
-  Outside.build(open, garden)    everything that stays where it is; yields; returns the list of what a season changes
+  Outside.build(garden, origin, tick)  everything that stays where it is; yields; returns the list of what a season changes
 
 A Change is a part that belongs to one season. `how`: rise = snow and leaves come up out of the ground or the roof,
 grow = it grows from nothing, fade = it fades. World:merge moves them. ]]
@@ -48,7 +48,11 @@ local function shutters(p: Shape.Pens, x: number, y: number, seed: number)
 		plank(w, V(0.55, 6.9, 0.7), 0.14, mid * C(s * 2.65, 0, 0), dim(BEAM, 1.2))
 		-- shutters stand open, each at its own angle
 		local open = 0.18 + 0.16 * math.abs(sin(seed * 3 + s))
-		local leaf = mid * C(s * 2.95, 0.05 * sin(seed * 5 + s), -0.1) * A(0, s * open, 0) * C(s * 1.05, 0, 0) * A(0, 0, 0.03 * sin(seed * 11 + s * 2))
+		local leaf = mid
+			* C(s * 2.95, 0.05 * sin(seed * 5 + s), -0.1)
+			* A(0, s * open, 0)
+			* C(s * 1.05, 0, 0)
+			* A(0, 0, 0.03 * sin(seed * 11 + s * 2))
 		plank(w, V(2, 6.5, 0.16), 0.05, leaf, dim(TEAL, 0.8))
 		for _, q in { -0.82, 0.82 } do
 			plank(w, V(0.36, 6.5, 0.28), 0.08, leaf * C(q, 0, 0), TEAL)
@@ -62,7 +66,13 @@ local function shutters(p: Shape.Pens, x: number, y: number, seed: number)
 		for _, q in { -1, 1 } do -- a heart cut into it
 			p("plain"):blob(V(0.36, 0.62, 0.1), 1, leaf * C(q * 0.14, 1.9, -0.12) * A(0, 0, -q * 0.6), hex("E9B25C"))
 		end
-		pipe(p("metal"), { (leaf * C(-s * 0.95, 2.6, -0.1)).Position, (leaf * C(s * 0.2, 2.6, -0.17)).Position }, 0.05, 5, IRON)
+		pipe(
+			p("metal"),
+			{ (leaf * C(-s * 0.95, 2.6, -0.1)).Position, (leaf * C(s * 0.2, 2.6, -0.17)).Position },
+			0.05,
+			5,
+			IRON
+		)
 	end
 	plank(w, V(6.2, 0.6, 0.8), 0.16, mid * C(0, 3.35, -0.05), dim(BEAM, 1.2))
 	-- a little roof of shingles over it
@@ -70,7 +80,11 @@ local function shutters(p: Shape.Pens, x: number, y: number, seed: number)
 	-- a box with plants
 	plank(w, V(5.6, 0.85, 1.05), 0.12, mid * C(0, -3.6, -0.55), dim(BEAM, 1.5))
 	for _, s in { -1, 1 } do
-		pipe(p("metal"), { (mid * C(s * 2, -4, 0.1)).Position, (mid * C(s * 2, -4.6, -0.1)).Position, (mid * C(s * 2, -4.1, -0.8)).Position }, 0.06, 6, IRON, 4)
+		pipe(p("metal"), {
+			(mid * C(s * 2, -4, 0.1)).Position,
+			(mid * C(s * 2, -4.6, -0.1)).Position,
+			(mid * C(s * 2, -4.1, -0.8)).Position,
+		}, 0.06, 6, IRON, 4)
 	end
 	local rng = Random.new(seed)
 	for i = 0, 16 do
@@ -113,10 +127,22 @@ function Outside.front(pens: (x: number, y: number) -> Shape.Pens)
 	end
 	-- crooked timber: posts, rails, braces
 	local function post(x: number, y0: number, y1: number, wide: number, tilt: number?)
-		plank(pens(x, (y0 + y1) / 2)("wood"), V(wide, y1 - y0, 0.6), 0.16, C(x, (y0 + y1) / 2, -1.05) * A(0, 0, tilt or rng:NextNumber(-0.012, 0.012)), dim(BEAM, rng:NextNumber(0.9, 1.2)))
+		plank(
+			pens(x, (y0 + y1) / 2)("wood"),
+			V(wide, y1 - y0, 0.6),
+			0.16,
+			C(x, (y0 + y1) / 2, -1.05) * A(0, 0, tilt or rng:NextNumber(-0.012, 0.012)),
+			dim(BEAM, rng:NextNumber(0.9, 1.2))
+		)
 	end
 	local function rail(x0: number, x1: number, y: number, high: number)
-		plank(pens((x0 + x1) / 2, y)("wood"), V(x1 - x0, high, 0.75), 0.18, C((x0 + x1) / 2, y, -1.1) * A(0, 0, rng:NextNumber(-0.006, 0.006)), dim(BEAM, 1.05))
+		plank(
+			pens((x0 + x1) / 2, y)("wood"),
+			V(x1 - x0, high, 0.75),
+			0.18,
+			C((x0 + x1) / 2, y, -1.1) * A(0, 0, rng:NextNumber(-0.006, 0.006)),
+			dim(BEAM, 1.05)
+		)
 	end
 	for _, x in { -0.6, 13.6, 28.5, 38, 48, 57.5, 72.4, 86.6 } do
 		post(x, 2.6, 25.4, if x < 0 or x > 86 or x == 28.5 or x == 57.5 then 1.25 else 0.85)
@@ -132,17 +158,19 @@ function Outside.front(pens: (x: number, y: number) -> Shape.Pens)
 	end
 	post(28.7, 25.6, 39, 1.1)
 	post(57.4, 25.6, 39, 1.1)
-	for _, q in {
-		{ 2, 15, 3.2, 24 },
-		{ 25.6, 15, 27.6, 24.6 },
-		{ 59, 15, 60.6, 24.4 },
-		{ 83, 15, 85.4, 24.6 },
-		{ 31, 27.6, 37.4, 37.6 },
-		{ 55, 27.6, 48.8, 37.6 },
-		{ 11.4, 14, 13, 24 },
-		{ 74, 14, 73, 24 },
-		{ 40, 14.4, 46, 24.8 },
-	} do -- bent braces
+	for _, q in
+		{
+			{ 2, 15, 3.2, 24 },
+			{ 25.6, 15, 27.6, 24.6 },
+			{ 59, 15, 60.6, 24.4 },
+			{ 83, 15, 85.4, 24.6 },
+			{ 31, 27.6, 37.4, 37.6 },
+			{ 55, 27.6, 48.8, 37.6 },
+			{ 11.4, 14, 13, 24 },
+			{ 74, 14, 73, 24 },
+			{ 40, 14.4, 46, 24.8 },
+		}
+	do -- bent braces
 		local a, b = V(q[1], q[2], -1.02), V(q[3], q[4], -1.02)
 		local mid = (a + b) / 2 + V((q[4] - q[2]) * 0.09 * (if q[1] < 43 then 1 else -1), 0, 0)
 		pipe(pens(mid.X, mid.Y)("wood"), { a, mid, b }, 0.36, 7, BEAM, 6)
@@ -160,18 +188,57 @@ function Outside.front(pens: (x: number, y: number) -> Shape.Pens)
 	end
 	for i = 0, 17 do -- boards across
 		local x = 34.5 + i
-		plank(half(x)("wood"), V(0.95, 0.24, 12.4), 0.06, C(x, -0.13 + 0.02 * sin(i * 5), -7) * A(0, 0, 0.01 * sin(i * 3)), dim(hex("9A6A44"), 0.9 + 0.14 * ((i * 7) % 3)))
+		plank(
+			half(x)("wood"),
+			V(0.95, 0.24, 12.4),
+			0.06,
+			C(x, -0.13 + 0.02 * sin(i * 5), -7) * A(0, 0, 0.01 * sin(i * 3)),
+			dim(hex("9A6A44"), 0.9 + 0.14 * ((i * 7) % 3))
+		)
 	end
 	for _, s in { -1, 1 } do
 		local x = 43 + s * 4.5
 		plank(half(x)("wood"), V(9, 1.2, 0.4), 0.1, C(x, -0.85, -13), BEAM)
 		for i = 0, 2 do
-			plank(half(x)("wood"), V(4.6, 0.3, 1.5), 0.1, C(43 + s * 2.3, -0.5 - i * 0.42, -13.9 - i * 1.2), dim(hex("9A6A44"), 1.05))
+			plank(
+				half(x)("wood"),
+				V(4.6, 0.3, 1.5),
+				0.1,
+				C(43 + s * 2.3, -0.5 - i * 0.42, -13.9 - i * 1.2),
+				dim(hex("9A6A44"), 1.05)
+			)
 		end
 		for _, z in { -12.4, -1.6 } do -- turned posts
-			turn(half(x)("wood"), { 0.5, 0, 0.5, 1, 0.34, 1.2, 0.44, 1.8, 0.3, 2.4, 0.26, 5.4, 0.42, 5.9, 0.26, 6.2, 0.44, 6.9, 0.44, 8.4 }, 12, C(43 + s * 8.3, 0, z) * A(0, 0, -s * 0.03), hex("A65238"))
+			turn(half(x)("wood"), {
+				0.5,
+				0,
+				0.5,
+				1,
+				0.34,
+				1.2,
+				0.44,
+				1.8,
+				0.3,
+				2.4,
+				0.26,
+				5.4,
+				0.42,
+				5.9,
+				0.26,
+				6.2,
+				0.44,
+				6.9,
+				0.44,
+				8.4,
+			}, 12, C(43 + s * 8.3, 0, z) * A(0, 0, -s * 0.03), hex("A65238"))
 		end
-		turn(half(x)("wood"), { 0.42, 0, 0.42, 1, 0.3, 1.2, 0.4, 1.8, 0.26, 2.4, 0.24, 5.4, 0.38, 5.9, 0.24, 6.2, 0.4, 6.9, 0.4, 8.4 }, 12, C(43 + s * 3.3, 0, -12.4) * A(0, 0, s * 0.02), hex("A65238"))
+		turn(
+			half(x)("wood"),
+			{ 0.42, 0, 0.42, 1, 0.3, 1.2, 0.4, 1.8, 0.26, 2.4, 0.24, 5.4, 0.38, 5.9, 0.24, 6.2, 0.4, 6.9, 0.4, 8.4 },
+			12,
+			C(43 + s * 3.3, 0, -12.4) * A(0, 0, s * 0.02),
+			hex("A65238")
+		)
 		for i = 0, 6 do
 			Rooms.baluster(half(x)("wood"), V(43 + s * (3.9 + i * 0.66), 0, -12.4), 2.6, CREAM)
 		end
@@ -181,8 +248,22 @@ function Outside.front(pens: (x: number, y: number) -> Shape.Pens)
 		pipe(half(x)("wood"), { V(43 + s * 3.4, 2.75, -12.4), V(43 + s * 8.3, 2.75, -12.4) }, 0.2, 8, hex("A65238"))
 		pipe(half(x)("wood"), { V(43 + s * 8.3, 2.75, -12.4), V(43 + s * 8.3, 2.75, -1.6) }, 0.2, 8, hex("A65238"))
 		plank(half(x)("wood"), V(9.4, 0.8, 0.5), 0.14, C(43 + s * 4.7, 8.5, -12.4) * A(0, 0, s * 0.012), hex("A65238"))
-		pipe(half(x)("wood"), { V(43 + s * 3.4, 6.6, -12.4), V(43 + s * 4, 7.7, -12.4), V(43 + s * 5.2, 8.2, -12.4) }, 0.2, 7, hex("A65238"), 5)
-		pipe(half(x)("wood"), { V(43 + s * 8.2, 6.4, -12.4), V(43 + s * 7.6, 7.6, -12.4), V(43 + s * 6.4, 8.2, -12.4) }, 0.2, 7, hex("A65238"), 5)
+		pipe(
+			half(x)("wood"),
+			{ V(43 + s * 3.4, 6.6, -12.4), V(43 + s * 4, 7.7, -12.4), V(43 + s * 5.2, 8.2, -12.4) },
+			0.2,
+			7,
+			hex("A65238"),
+			5
+		)
+		pipe(
+			half(x)("wood"),
+			{ V(43 + s * 8.2, 6.4, -12.4), V(43 + s * 7.6, 7.6, -12.4), V(43 + s * 6.4, 8.2, -12.4) },
+			0.2,
+			7,
+			hex("A65238"),
+			5
+		)
 		-- half of the porch roof, bent like a hat
 		local b = half(x)("shingle")
 		local base = #b.p
@@ -209,15 +290,26 @@ function Outside.front(pens: (x: number, y: number) -> Shape.Pens)
 		local under = half(x)("boards")
 		Rooms.plate(under, math.min(43, 43 + s * 10), math.max(43, 43 + s * 10), -14.2, -0.9, 8.7, false, hex("8A6246"))
 		-- pumpkins, a bench, a boot scraper
-		half(x)("plain"):blob(V(1.7, 1.35, 1.7), 3, C(43 + s * 6.8, 0.6, -10.8), hex("D9752B"), function(d: Vector3): number
-			return 1 - 0.13 * math.abs(cos(math.atan2(d.Z, d.X) * 4)) * (1 - d.Y * d.Y)
-		end)
+		half(x)("plain"):blob(
+			V(1.7, 1.35, 1.7),
+			3,
+			C(43 + s * 6.8, 0.6, -10.8),
+			hex("D9752B"),
+			function(d: Vector3): number
+				return 1 - 0.13 * math.abs(cos(math.atan2(d.Z, d.X) * 4)) * (1 - d.Y * d.Y)
+			end
+		)
 		pipe(half(x)("plain"), { V(43 + s * 6.8, 1.15, -10.8), V(43 + s * 6.9, 1.6, -10.7) }, 0.1, 6, hex("5E6B3A"))
 	end
 	-- round step over the front door
 	for i = -4, 4 do
 		local a = i / 4 * 1.25
-		half(43 + (if i < 0 then -1 else 1))("wood"):blob(V(0.5, 1.5, 0.4), 1, C(43, 9.6, -1.2) * A(0, 0, -a) * C(0, 1.6, 0), dim(hex("A65238"), 1.1))
+		half(43 + (if i < 0 then -1 else 1))("wood"):blob(
+			V(0.5, 1.5, 0.4),
+			1,
+			C(43, 9.6, -1.2) * A(0, 0, -a) * C(0, 1.6, 0),
+			dim(hex("A65238"), 1.1)
+		)
 	end
 end
 
@@ -233,7 +325,13 @@ function Outside.door(p: Shape.Pens, s: number)
 	-- half a wreath
 	for i = 0, 8 do
 		local a = -pi / 2 + i / 8 * pi
-		p("fluff"):blob(V(0.4, 0.34, 0.3), 1, C(s * 2.5 - s * cos(a) * 0.85, 6.6 + sin(a) * 0.85, -0.42), if i % 3 == 1 then RED elseif i % 2 == 0 then hex("4F6B3C") else hex("B8702E"), Mesh.rough(0.25, 4, i))
+		p("fluff"):blob(
+			V(0.4, 0.34, 0.3),
+			1,
+			C(s * 2.5 - s * cos(a) * 0.85, 6.6 + sin(a) * 0.85, -0.42),
+			if i % 3 == 1 then RED elseif i % 2 == 0 then hex("4F6B3C") else hex("B8702E"),
+			Mesh.rough(0.25, 4, i)
+		)
 	end
 end
 
@@ -252,7 +350,17 @@ Outside.mainRoof, Outside.wingRoof = mainRoof, wingRoof
 
 local Z0, Z1 = -3.4, 31.5
 -- a bent sheet from x0 to x1; lift = how far over the roof it lies
-local function roof(b: Mesh.Builder, x0: number, x1: number, at: (number) -> number, lift: number, color: (x: number, z: number) -> Color3, bump: number, up: boolean, inset: number?)
+local function roof(
+	b: Mesh.Builder,
+	x0: number,
+	x1: number,
+	at: (number) -> number,
+	lift: number,
+	color: (x: number, z: number) -> Color3,
+	bump: number,
+	up: boolean,
+	inset: number?
+)
 	local nx, nz = 16, 20
 	local base = #b.p
 	local e = inset or 0
@@ -280,7 +388,8 @@ local function roof(b: Mesh.Builder, x0: number, x1: number, at: (number) -> num
 		end
 	end
 end
-local SLOPES: { { any } } = { { 43, 23.5, mainRoof }, { 43, 62.5, mainRoof }, { 29.5, -5.4, wingRoof }, { 56.5, 91.4, wingRoof } }
+local SLOPES: { { any } } =
+	{ { 43, 23.5, mainRoof }, { 43, 62.5, mainRoof }, { 29.5, -5.4, wingRoof }, { 56.5, 91.4, wingRoof } }
 
 local function chimney(p: Shape.Pens, x: number, z: number, y0: number, y1: number, lean: number)
 	local rng = Random.new(math.floor(x))
@@ -292,16 +401,32 @@ local function chimney(p: Shape.Pens, x: number, z: number, y0: number, y1: numb
 			local s = i * 2 - 1
 			local tone = hex("8E5548"):Lerp(hex("5E3A38"), rng:NextNumber())
 			if row % 2 == 0 then
-				b:box(V(3.4, 0.88, 1.6), 0.18, C(V(x, y, z + s * 0.85) + off) * A(0, rng:NextNumber(-0.03, 0.03), 0), tone)
+				b:box(
+					V(3.4, 0.88, 1.6),
+					0.18,
+					C(V(x, y, z + s * 0.85) + off) * A(0, rng:NextNumber(-0.03, 0.03), 0),
+					tone
+				)
 			else
-				b:box(V(1.6, 0.88, 3.4), 0.18, C(V(x + s * 0.85, y, z) + off) * A(0, rng:NextNumber(-0.03, 0.03), 0), tone)
+				b:box(
+					V(1.6, 0.88, 3.4),
+					0.18,
+					C(V(x + s * 0.85, y, z) + off) * A(0, rng:NextNumber(-0.03, 0.03), 0),
+					tone
+				)
 			end
 		end
 	end
 	local top = V(x + lean * sin((y1 - y0) / 0.95 * 0.32), y1 + 0.5, z)
 	b:box(V(4.2, 0.6, 4.2), 0.2, C(top), hex("6B4A44"))
 	for _, s in { -1, 1 } do
-		turn(p("china"), { 0.6, 0, 0.7, 0.2, 0.55, 0.5, 0.5, 1.6, 0.62, 1.8, 0.5, 1.85, 0.4, 1.6, 0, 1.5 }, 14, C(top + V(s * 0.9, 0.2, 0)), hex("A85A3C"))
+		turn(
+			p("china"),
+			{ 0.6, 0, 0.7, 0.2, 0.55, 0.5, 0.5, 1.6, 0.62, 1.8, 0.5, 1.85, 0.4, 1.6, 0, 1.5 },
+			14,
+			C(top + V(s * 0.9, 0.2, 0)),
+			hex("A85A3C")
+		)
 	end
 	return top
 end
@@ -335,8 +460,27 @@ local function gables(p: Shape.Pens)
 	fill(57.8, 87.4, 25.9, wingRoof)
 	-- timber in them, round windows with a light behind
 	local w = p("wood")
-	for _, q in { { 35, 39.4, 40.4, 49 }, { 51, 39.4, 45.6, 49 }, { 43, 47.6, 43, 54 }, { 8, 26, 11, 29.5 }, { 27, 26, 24.6, 35 }, { 78, 26, 75, 29.5 }, { 59, 26, 61.4, 35 }, { 16.6, 26, 17.4, 32.6 }, { 69.4, 26, 68.6, 32.6 } } do
-		pipe(w, { V(q[1], q[2], -1), V((q[1] + q[3]) / 2 + 0.4, (q[2] + q[4]) / 2, -1.05), V(q[3], q[4], -1) }, 0.38, 7, BEAM, 5)
+	for _, q in
+		{
+			{ 35, 39.4, 40.4, 49 },
+			{ 51, 39.4, 45.6, 49 },
+			{ 43, 47.6, 43, 54 },
+			{ 8, 26, 11, 29.5 },
+			{ 27, 26, 24.6, 35 },
+			{ 78, 26, 75, 29.5 },
+			{ 59, 26, 61.4, 35 },
+			{ 16.6, 26, 17.4, 32.6 },
+			{ 69.4, 26, 68.6, 32.6 },
+		}
+	do
+		pipe(
+			w,
+			{ V(q[1], q[2], -1), V((q[1] + q[3]) / 2 + 0.4, (q[2] + q[4]) / 2, -1.05), V(q[3], q[4], -1) },
+			0.38,
+			7,
+			BEAM,
+			5
+		)
 	end
 	for _, q in { { 43, 43.4, 1.9 }, { 21.4, 29.6, 1.25 }, { 64.6, 29.6, 1.25 } } do
 		local at = C(q[1], q[2], -1.05) * A(-pi / 2, 0, 0)
@@ -368,7 +512,13 @@ local function gables(p: Shape.Pens)
 		-- the end curls up
 		local last = path[#path]
 		local d = if x1 < x0 then -1 else 1
-		pipe(w, { last, last + V(d * 0.9, -0.1, 0), last + V(d * 1.7, 0.5, 0), last + V(d * 1.5, 1.2, 0), last + V(d * 0.9, 1, 0) }, function(t: number): number
+		pipe(w, {
+			last,
+			last + V(d * 0.9, -0.1, 0),
+			last + V(d * 1.7, 0.5, 0),
+			last + V(d * 1.5, 1.2, 0),
+			last + V(d * 0.9, 1, 0),
+		}, function(t: number): number
 			return 0.48 - 0.3 * t
 		end, 8, dim(BEAM, 1.25), 5)
 	end
@@ -391,12 +541,23 @@ local function trunk(p: Shape.Pens, tall: number, seed: number, arms: number): {
 	local bark = hex("4E352B")
 	local lean = V(rng:NextNumber(-1, 1), 0, rng:NextNumber(-0.6, 0.6))
 	local top = V(0, tall, 0) + lean * 1.6
-	pipe(w, { V(0, -1, 0), V(0, 0.6, 0), lean * 0.9 + V(0, tall * 0.4, 0), lean * -0.2 + V(0, tall * 0.7, 0), top }, function(t: number): number
-		return (0.09 * tall) * (1 - t * 0.72) + 0.09 * tall * exp(-t * 14)
-	end, 10, bark, 6)
+	pipe(
+		w,
+		{ V(0, -1, 0), V(0, 0.6, 0), lean * 0.9 + V(0, tall * 0.4, 0), lean * -0.2 + V(0, tall * 0.7, 0), top },
+		function(t: number): number
+			return (0.09 * tall) * (1 - t * 0.72) + 0.09 * tall * exp(-t * 14)
+		end,
+		10,
+		bark,
+		6
+	)
 	for i = 0, 4 do -- roots
 		local a = i * 1.3 + seed
-		pipe(w, { V(0, 0.9, 0), V(cos(a) * tall * 0.09, 0.4, sin(a) * tall * 0.09), V(cos(a) * tall * 0.2, -0.4, sin(a) * tall * 0.2) }, function(t: number): number
+		pipe(w, {
+			V(0, 0.9, 0),
+			V(cos(a) * tall * 0.09, 0.4, sin(a) * tall * 0.09),
+			V(cos(a) * tall * 0.2, -0.4, sin(a) * tall * 0.2),
+		}, function(t: number): number
 			return tall * 0.05 * (1 - t * 0.7)
 		end, 7, bark, 4)
 	end
@@ -437,7 +598,13 @@ local function treeLeaves(i: number): (Shape.Pens) -> ()
 		for k, tip in treeTips[i] do
 			if k == 1 or k % 2 == 0 or k > 12 then
 				local r = rng:NextNumber(5, 8)
-				p("leaves"):blob(V(r, r * 0.78, r), 3, C(tip + V(0, r * 0.12, 0)), tones[(k + i) % 4 + 1], Mesh.rough(0.22, 2.6, k * 3 + i))
+				p("leaves"):blob(
+					V(r, r * 0.78, r),
+					3,
+					C(tip + V(0, r * 0.12, 0)),
+					tones[(k + i) % 4 + 1],
+					Mesh.rough(0.22, 2.6, k * 3 + i)
+				)
 			end
 		end
 	end
@@ -462,13 +629,20 @@ local function fir(white: boolean): (Shape.Pens) -> ()
 			local t = i / 5
 			local y, r = 3 + t * 13.4, 5.6 * (1 - t) ^ 0.9 + 0.9
 			local h = 4.6 - t * 1.4
-			local rings = {}
+			local rings: { { Vector3 } } = {}
 			for _, s in { { r, 0 }, { r * 0.62, h * 0.42 }, { 0.12, h } } do
-				local ring = {}
+				local ring: { Vector3 } = {}
 				for k = 1, 22 do
 					local a = -k / 22 * 2 * pi
 					local jag = if s[2] == 0 then (if k % 2 == 0 then 1.1 else 0.84) else 1
-					table.insert(ring, V(cos(a) * s[1] * jag, y + s[2] - (if s[2] == 0 and k % 2 == 0 then 0.7 else 0) + (if white then 0.22 else 0), sin(a) * s[1] * jag))
+					table.insert(
+						ring,
+						V(
+							cos(a) * s[1] * jag,
+							y + s[2] - (if s[2] == 0 and k % 2 == 0 then 0.7 else 0) + (if white then 0.22 else 0),
+							sin(a) * s[1] * jag
+						)
+					)
 				end
 				table.insert(rings, ring)
 			end
@@ -488,11 +662,20 @@ end
 -- how high the garden is: level round the house, hills further out
 local function ground(x: number, z: number): number
 	local d = math.max(0, math.max(math.abs(x - 43) - 58, math.max(-z - 44, z - 44)))
-	return -1.6 + (d * 0.05) ^ 1.7 * (1.4 + math.noise(x * 0.02, z * 0.02, 3) * 2) + math.noise(x * 0.06, z * 0.06, 8) * 0.5 * math.min(1, (math.abs(x - 43) / 60 + math.abs(z) / 60))
+	return -1.6
+		+ (d * 0.05) ^ 1.7 * (1.4 + math.noise(x * 0.02, z * 0.02, 3) * 2)
+		+ math.noise(x * 0.06, z * 0.06, 8) * 0.5 * math.min(1, (math.abs(x - 43) / 60 + math.abs(z) / 60))
 end
 Outside.ground = ground
 
-local function strip(b: Mesh.Builder, x0: number, x1: number, lift: number, bump: number, color: (number, number) -> Color3)
+local function strip(
+	b: Mesh.Builder,
+	x0: number,
+	x1: number,
+	lift: number,
+	bump: number,
+	color: (number, number) -> Color3
+)
 	local nx, nz = 6, 56
 	local base = #b.p
 	for i = 0, nx do
@@ -524,7 +707,12 @@ local function hills(b: Mesh.Builder, far: number, high: number, seed: number, l
 	local base = #b.p
 	for i = 0, n do
 		local a = i / n * 2 * pi
-		local h = high * (0.55 + 0.5 * math.noise(cos(a) * 3 + seed, sin(a) * 3, seed) + 0.28 * math.noise(cos(a) * 9, sin(a) * 9 + seed, seed))
+		local h = high
+			* (
+				0.55
+				+ 0.5 * math.noise(cos(a) * 3 + seed, sin(a) * 3, seed)
+				+ 0.28 * math.noise(cos(a) * 9, sin(a) * 9 + seed, seed)
+			)
 		local x, z = 43 + cos(a) * far, 14 + sin(a) * far
 		b:vert(V(x, -12, z), low)
 		b:vert(V(x, math.max(h, 2) * 0.55, z), low:Lerp(top, 0.5))
@@ -588,7 +776,12 @@ local function moon(p: Shape.Pens)
 	local at = CFrame.lookAt(V(168, 150, 330), V(43, 20, -84))
 	p("glow"):blob(V(62, 62, 6), 3, at, hex("DCE6F2"))
 	for i, q in { { 12, 10, 9 }, { -16, 14, 6 }, { 8, -16, 7 }, { -8, -20, 4 }, { 20, -4, 4 } } do
-		p("glow"):blob(V(q[3], q[3] * 0.9, 1), 2, at * C(q[1], q[2], -3.2), hex(if i % 2 == 0 then "C2D0E4" else "CBD8EA"))
+		p("glow"):blob(
+			V(q[3], q[3] * 0.9, 1),
+			2,
+			at * C(q[1], q[2], -3.2),
+			hex(if i % 2 == 0 then "C2D0E4" else "CBD8EA")
+		)
 	end
 end
 
@@ -597,7 +790,16 @@ type Spot = { x: number, z: number, kind: number, size: number, yaw: number }
 local function plan(): { Spot }
 	local list: { Spot } = {}
 	local rng = Random.new(21)
-	for _, q in { { 101, 8, 1, 2.1 }, { -18, 14, 2, 1.7 }, { 112, -26, 3, 1.4 }, { -30, -20, 4, 1.25 }, { 122, 22, 4, 1.5 }, { -40, 24, 1, 1.5 } } do
+	for _, q in
+		{
+			{ 101, 8, 1, 2.1 },
+			{ -18, 14, 2, 1.7 },
+			{ 112, -26, 3, 1.4 },
+			{ -30, -20, 4, 1.25 },
+			{ 122, 22, 4, 1.5 },
+			{ -40, 24, 1, 1.5 },
+		}
+	do
 		table.insert(list, { x = q[1], z = q[2], kind = q[3], size = q[4], yaw = q[1] })
 	end
 	for i = 1, 46 do
@@ -605,7 +807,13 @@ local function plan(): { Spot }
 		local r = rng:NextNumber(92, 150)
 		local x, z = 43 + cos(a) * r * 1.15, 10 + sin(a) * r * 0.95
 		if z > -70 or math.abs(x - 43) > 70 then
-			table.insert(list, { x = x, z = z, kind = if i % 3 == 0 then i % 9 // 3 + 1 else 4, size = rng:NextNumber(0.9, 1.7), yaw = rng:NextNumber(0, 6) })
+			table.insert(list, {
+				x = x,
+				z = z,
+				kind = if i % 3 == 0 then i % 9 // 3 + 1 else 4,
+				size = rng:NextNumber(0.9, 1.7),
+				yaw = rng:NextNumber(0, 6),
+			})
 		end
 	end
 	return list
@@ -622,13 +830,25 @@ local function garden(p: Shape.Pens)
 			local y = ground(x, z)
 			local h = rng:NextNumber(3, 3.9)
 			local lean = A(rng:NextNumber(-0.08, 0.08), 0, rng:NextNumber(-0.09, 0.09))
-			plank(w, V(0.9, h, 0.24), 0.08, C(x, y + h / 2 - 0.2, z) * lean, dim(hex("B39A7C"), rng:NextNumber(0.7, 1.05)))
+			plank(
+				w,
+				V(0.9, h, 0.24),
+				0.08,
+				C(x, y + h / 2 - 0.2, z) * lean,
+				dim(hex("B39A7C"), rng:NextNumber(0.7, 1.05))
+			)
 			w:blob(V(0.85, 0.9, 0.24), 1, C(x, y + h / 2 - 0.2, z) * lean * C(0, h / 2, 0), hex("B39A7C"))
 			if i % 1 == 0 and i < 26 and i ~= -3 then
 				local x2 = x + 2.1
 				local z2 = -33 + 2 * sin((i + 1) * 0.4)
 				for _, q in { 0.9, 2.3 } do
-					pipe(w, { V(x, y + q, z + 0.2), V(x2, ground(x2, z2) + q + 0.08 * sin(i * 3), z2 + 0.2) }, 0.13, 5, hex("8E785E"))
+					pipe(
+						w,
+						{ V(x, y + q, z + 0.2), V(x2, ground(x2, z2) + q + 0.08 * sin(i * 3), z2 + 0.2) },
+						0.13,
+						5,
+						hex("8E785E")
+					)
 				end
 			end
 		end
@@ -637,13 +857,24 @@ local function garden(p: Shape.Pens)
 	for i = 0, 15 do
 		local z = -17.5 - i * 1.9
 		local x = 43 + 5 * sin(z * 0.06) - 5 * sin(-17.5 * 0.06) + rng:NextNumber(-0.9, 0.9)
-		p("plaster"):blob(V(rng:NextNumber(2.2, 3.2), 0.6, rng:NextNumber(1.5, 2.1)), 2, C(x, ground(x, z) + 0.1, z) * A(0, rng:NextNumber(-0.6, 0.6), 0), STONE:Lerp(hex("B8A494"), rng:NextNumber()))
+		p("plaster"):blob(
+			V(rng:NextNumber(2.2, 3.2), 0.6, rng:NextNumber(1.5, 2.1)),
+			2,
+			C(x, ground(x, z) + 0.1, z) * A(0, rng:NextNumber(-0.6, 0.6), 0),
+			STONE:Lerp(hex("B8A494"), rng:NextNumber())
+		)
 	end
 	-- two lamp posts, a letter box
 	for _, s in { -1, 1 } do
 		local x = 43 + s * 5.4
 		local at = C(x, ground(x, -33), -33) * A(0, 0, s * 0.05)
-		turn(p("metal"), { 0.5, 0, 0.5, 0.3, 0.2, 0.7, 0.16, 4, 0.3, 4.3, 0.14, 4.6, 0.13, 7.2, 0.4, 7.4, 0.55, 7.6 }, 12, at, IRON)
+		turn(
+			p("metal"),
+			{ 0.5, 0, 0.5, 0.3, 0.2, 0.7, 0.16, 4, 0.3, 4.3, 0.14, 4.6, 0.13, 7.2, 0.4, 7.4, 0.55, 7.6 },
+			12,
+			at,
+			IRON
+		)
 		turn(p("glow"), { 0.42, 7.7, 0.62, 8.8, 0, 8.9 }, 6, at, hex("FFC070"))
 		turn(p("metal"), { 0.8, 8.85, 0.2, 9.6, 0.08, 9.8, 0.1, 10.1, 0, 10.2 }, 6, at, IRON)
 	end
@@ -653,7 +884,13 @@ local function garden(p: Shape.Pens)
 	for i = 0, 11 do
 		local a = i / 12 * 2 * pi
 		for r = 0, 2 do
-			p("plaster"):box(V(1.35, 0.8, 0.9), 0.2, C(12 + cos(a + r * 0.26) * 2.5, -1.2 + r * 0.8, -22 + sin(a + r * 0.26) * 2.5) * A(0, -a - r * 0.26 + pi / 2, 0), STONE:Lerp(hex("6B5148"), rng:NextNumber()))
+			p("plaster"):box(
+				V(1.35, 0.8, 0.9),
+				0.2,
+				C(12 + cos(a + r * 0.26) * 2.5, -1.2 + r * 0.8, -22 + sin(a + r * 0.26) * 2.5)
+					* A(0, -a - r * 0.26 + pi / 2, 0),
+				STONE:Lerp(hex("6B5148"), rng:NextNumber())
+			)
 		end
 	end
 	for _, s in { -1, 1 } do
@@ -663,7 +900,13 @@ local function garden(p: Shape.Pens)
 	turn(w, { 0, -2.5, 0.25, -2.5, 0.25, 2.5, 0, 2.5 }, 10, C(12, 4.6, -22) * A(0, 0, pi / 2), hex("8E785E"))
 	for r = 0, 2 do
 		for i = 0, 5 - r do
-			turn(w, { 0, -1.6, 0.44, -1.58, 0.44, 1.58, 0, 1.6 }, 9, C(68 + i * 0.92 + r * 0.46, -1.1 + r * 0.8, -5) * A(pi / 2, 0, 0), dim(hex("A8764A"), 0.8 + 0.1 * ((i + r) % 3)))
+			turn(
+				w,
+				{ 0, -1.6, 0.44, -1.58, 0.44, 1.58, 0, 1.6 },
+				9,
+				C(68 + i * 0.92 + r * 0.46, -1.1 + r * 0.8, -5) * A(pi / 2, 0, 0),
+				dim(hex("A8764A"), 0.8 + 0.1 * ((i + r) % 3))
+			)
 		end
 	end
 end
@@ -679,12 +922,24 @@ local function autumnThings(p: Shape.Pens)
 	heap(60, -24, 3)
 	pipe(p("wood"), { V(20.4, -1.4, -19), V(21.6, 5.4, -14.6) }, 0.13, 6, hex("B08A5A"))
 	for i = -4, 4 do
-		pipe(p("metal"), { V(21.6 + i * 0.28, 5.4 + i * 0.05, -14.6), V(21.7 + i * 0.4, 6.6 + i * 0.05, -14) }, 0.05, 5, IRON)
+		pipe(
+			p("metal"),
+			{ V(21.6 + i * 0.28, 5.4 + i * 0.05, -14.6), V(21.7 + i * 0.4, 6.6 + i * 0.05, -14) },
+			0.05,
+			5,
+			IRON
+		)
 	end
 	for i, q in { { 33, -15.4, 1.2 }, { 31, -14.2, 0.8 }, { 17, -24, 1 }, { 5, -26, 1.5 }, { 53.5, -15.6, 1 } } do
-		p("plain"):blob(V(q[3] * 2, q[3] * 1.5, q[3] * 2), 3, C(q[1], ground(q[1], q[2]) + q[3] * 0.6, q[2]), if i % 2 == 0 then hex("E2A23E") else hex("D9752B"), function(d: Vector3): number
-			return 1 - 0.13 * math.abs(cos(math.atan2(d.Z, d.X) * 4)) * (1 - d.Y * d.Y)
-		end)
+		p("plain"):blob(
+			V(q[3] * 2, q[3] * 1.5, q[3] * 2),
+			3,
+			C(q[1], ground(q[1], q[2]) + q[3] * 0.6, q[2]),
+			if i % 2 == 0 then hex("E2A23E") else hex("D9752B"),
+			function(d: Vector3): number
+				return 1 - 0.13 * math.abs(cos(math.atan2(d.Z, d.X) * 4)) * (1 - d.Y * d.Y)
+			end
+		)
 	end
 	-- a scarecrow with a friendly face
 	local at = C(-9, ground(-9, -20), -20) * A(0, 0.3, 0.06)
@@ -694,17 +949,34 @@ local function autumnThings(p: Shape.Pens)
 	for _, s in { -1, 1 } do
 		pipe(p("cloth"), { at * V(s * 0.6, 5.7, 0), at * V(s * 2.6, 5.5, 0) }, 0.45, 9, hex("7A4A5E"))
 		for i = 0, 4 do
-			pipe(p("fluff"), { at * V(s * 2.6, 5.5, 0), at * V(s * 3.3, 5.1 + i * 0.2, (i - 2) * 0.2) }, 0.05, 4, hex("E2BC62"))
+			pipe(
+				p("fluff"),
+				{ at * V(s * 2.6, 5.5, 0), at * V(s * 3.3, 5.1 + i * 0.2, (i - 2) * 0.2) },
+				0.05,
+				4,
+				hex("E2BC62")
+			)
 		end
 		ball(p("plain"), 0.14, at * V(s * 0.36, 7.3, -0.86), hex("2A2028"), 1)
 	end
 	p("cloth"):blob(V(1.9, 1.9, 1.8), 3, at * C(0, 7.1, 0), hex("E2C58A"))
-	turn(p("cloth"), { 1.9, 7.7, 1.8, 7.85, 0.9, 7.95, 0.7, 9, 0.3, 9.6, 0, 9.7 }, 18, at * A(0, 0, 0.08), hex("6B4A34"))
+	turn(
+		p("cloth"),
+		{ 1.9, 7.7, 1.8, 7.85, 0.9, 7.95, 0.7, 9, 0.3, 9.6, 0, 9.7 },
+		18,
+		at * A(0, 0, 0.08),
+		hex("6B4A34")
+	)
 	for _ = 1, 70 do -- leaves blown on the roofs and the porch
 		local s = SLOPES[rng:NextInteger(1, 4)]
 		local x = (s[1] :: number) + ((s[2] :: number) - (s[1] :: number)) * rng:NextNumber(0.15, 0.95)
 		local z = rng:NextNumber(Z0 + 1, 26)
-		p("leaves"):blob(V(rng:NextNumber(1, 2.6), 0.3, rng:NextNumber(1, 2.4)), 1, C(x, (s[3] :: (number) -> number)(x) - 0.45, z) * A(0, 0, if x < 43 then 0.5 else -0.5), WHITE)
+		p("leaves"):blob(
+			V(rng:NextNumber(1, 2.6), 0.3, rng:NextNumber(1, 2.4)),
+			1,
+			C(x, (s[3] :: (number) -> number)(x) - 0.45, z) * A(0, 0, if x < 43 then 0.5 else -0.5),
+			WHITE
+		)
 	end
 end
 local function snowRoofs(p: Shape.Pens)
@@ -724,7 +996,13 @@ local function icicles(p: Shape.Pens)
 		for _ = 1, 26 do
 			local x = (s[1] :: number) + ((s[2] :: number) - (s[1] :: number)) * rng:NextNumber(0.05, 0.98)
 			local h = rng:NextNumber(0.7, 2.6)
-			turn(p("china"), { 0, -h, 0.05, -h * 0.7, 0.13, -h * 0.2, 0.16, 0, 0, 0.1 }, 7, C(x, (s[3] :: (number) -> number)(x) - 0.75, Z0 - 0.05), hex("CFE6F6"))
+			turn(
+				p("china"),
+				{ 0, -h, 0.05, -h * 0.7, 0.13, -h * 0.2, 0.16, 0, 0, 0.1 },
+				7,
+				C(x, (s[3] :: (number) -> number)(x) - 0.75, Z0 - 0.05),
+				hex("CFE6F6")
+			)
 		end
 	end
 end
@@ -734,25 +1012,69 @@ local function winterThings(p: Shape.Pens)
 	for i, q in { { 0, 1.5, 1.9 }, { 0, 4, 1.4 }, { 0, 6, 1 } } do
 		p("snow"):blob(V(q[3] * 2, q[3] * 1.85, q[3] * 2), 3, at * C(0, q[2], 0), WHITE, Mesh.rough(0.04, 2, i))
 	end
-	pipe(p("cloth"), { at * V(-0.85, 5.1, 0), at * V(0, 5, -0.95), at * V(0.85, 5.1, 0), at * V(0, 5.15, 0.9), at * V(-0.85, 5.1, 0) }, 0.24, 8, hex("C8303A"), 6)
+	pipe(p("cloth"), {
+		at * V(-0.85, 5.1, 0),
+		at * V(0, 5, -0.95),
+		at * V(0.85, 5.1, 0),
+		at * V(0, 5.15, 0.9),
+		at * V(-0.85, 5.1, 0),
+	}, 0.24, 8, hex("C8303A"), 6)
 	Shape.curtain(p("drape"), 0.75, 2.4, at * C(0.5, 5.1, -1.1) * A(0.2, 0, 0.1), hex("C8303A"), 2)
 	turn(p("plain"), { 0.17, 0, 0.1, 0.6, 0, 1.1 }, 8, at * C(0, 5.95, -0.9) * A(-pi / 2, 0, 0), hex("E07A2E"))
 	for _, s in { -1, 1 } do
 		ball(p("plain"), 0.13, at * V(s * 0.36, 6.35, -0.88), hex("1F1A24"), 1)
-		pipe(p("wood"), { at * V(s * 1.2, 4.2, 0), at * V(s * 2.4, 5, -0.2), at * V(s * 3, 5.8, -0.1) }, 0.08, 5, BEAM, 3)
+		pipe(
+			p("wood"),
+			{ at * V(s * 1.2, 4.2, 0), at * V(s * 2.4, 5, -0.2), at * V(s * 3, 5.8, -0.1) },
+			0.08,
+			5,
+			BEAM,
+			3
+		)
 		-- the sledge
-		pipe(p("wood"), { V(76 + s * 0.8, -0.2, -20.6), V(76 + s * 0.8, -0.9, -19.8), V(76 + s * 0.8, -0.95, -16.4) }, 0.12, 6, RED, 4)
+		pipe(
+			p("wood"),
+			{ V(76 + s * 0.8, -0.2, -20.6), V(76 + s * 0.8, -0.9, -19.8), V(76 + s * 0.8, -0.95, -16.4) },
+			0.12,
+			6,
+			RED,
+			4
+		)
 	end
 	for i = 0, 3 do
-		pipe(p("cloth"), { at * V(0, 3.4 + i * 0.4, -1.36), at * V(0.01, 3.42 + i * 0.4, -1.4) }, 0.13, 7, hex("1F1A24"))
+		pipe(
+			p("cloth"),
+			{ at * V(0, 3.4 + i * 0.4, -1.36), at * V(0.01, 3.42 + i * 0.4, -1.4) },
+			0.13,
+			7,
+			hex("1F1A24")
+		)
 	end
 	turn(p("cloth"), { 1.4, 6.85, 1.4, 7, 0.9, 7.05, 0.86, 8.3, 0, 8.35 }, 18, at, hex("2A2632"))
 	turn(p("cloth"), { 0.94, 7.06, 0.93, 7.4, 0.88, 7.42 }, 18, at, hex("C8303A"))
 	for i = 0, 5 do
 		plank(p("wood"), V(2, 0.12, 0.44), 0.05, C(76, -0.42, -20 + i * 0.62), hex("C08A52"))
 	end
-	for _, q in { { -4, -3.5, 5 }, { 20, -3, 4.5 }, { 30, -4, 3.4 }, { 58, -3.6, 4 }, { 74, -3, 5 }, { 90, -2.4, 6 }, { 70, -32, 5 }, { 100, -36, 7 }, { -10, -34, 6 } } do
-		p("snow"):blob(V(q[3] * 2.4, q[3] * 0.62, q[3] * 1.3), 3, C(q[1], ground(q[1], q[2]), q[2]), WHITE, Mesh.rough(0.08, 1.6, q[1]))
+	for _, q in
+		{
+			{ -4, -3.5, 5 },
+			{ 20, -3, 4.5 },
+			{ 30, -4, 3.4 },
+			{ 58, -3.6, 4 },
+			{ 74, -3, 5 },
+			{ 90, -2.4, 6 },
+			{ 70, -32, 5 },
+			{ 100, -36, 7 },
+			{ -10, -34, 6 },
+		}
+	do
+		p("snow"):blob(
+			V(q[3] * 2.4, q[3] * 0.62, q[3] * 1.3),
+			3,
+			C(q[1], ground(q[1], q[2]), q[2]),
+			WHITE,
+			Mesh.rough(0.08, 1.6, q[1])
+		)
 	end
 	-- white caps on the fence
 	for i = -26, 26 do
@@ -763,7 +1085,7 @@ local function winterThings(p: Shape.Pens)
 	end
 end
 
-function Outside.build(open: Instance, still: Instance, origin: Vector3, tick: () -> ()): { Change }
+function Outside.build(still: Instance, origin: Vector3, tick: () -> ()): { Change }
 	local changes: { Change } = {}
 	local at = C(origin)
 	local left = 0
@@ -829,7 +1151,12 @@ function Outside.build(open: Instance, still: Instance, origin: Vector3, tick: (
 				local t = rng:NextNumber()
 				local x = -1.6 + rng:NextNumber(0, 5.5) * (1 - t * 0.8)
 				local q = V(x, t * 27 - 1, -1.25 - rng:NextNumber(0, 0.5))
-				p("fluff"):blob(V(0.9, 0.2, 0.75), 0, C(q) * A(rng:NextNumber(-1.2, 0), rng:NextNumber(0, 6), rng:NextNumber(-0.6, 0.6)), if i % 4 == 0 then hex("A8442F") elseif i % 3 == 0 then hex("6E7A3A") else hex("3F6B43"))
+				p("fluff"):blob(
+					V(0.9, 0.2, 0.75),
+					0,
+					C(q) * A(rng:NextNumber(-1.2, 0), rng:NextNumber(0, 6), rng:NextNumber(-0.6, 0.6)),
+					if i % 4 == 0 then hex("A8442F") elseif i % 3 == 0 then hex("6E7A3A") else hex("3F6B43")
+				)
 			end
 		end)
 	end)
@@ -843,12 +1170,18 @@ function Outside.build(open: Instance, still: Instance, origin: Vector3, tick: (
 			make(function(p)
 				strip(p("leaves"), x0, x0 + 20, 0, 0, earth)
 			end)
-			season(make(function(p)
-				strip(p("snow"), x0, x0 + 20, 0.24, 0.42, function(x: number, z: number): Color3
-					local out = math.max(math.max(-1 - x, x - 87), math.max(-z - 1, z - 30))
-					return dim(WHITE, 1 - 0.3 * exp(-math.max(out, 0) / 3))
-				end)
-			end), 2, x0 + 10, "rise", 3)
+			season(
+				make(function(p)
+					strip(p("snow"), x0, x0 + 20, 0.24, 0.42, function(x: number, z: number): Color3
+						local out = math.max(math.max(-1 - x, x - 87), math.max(-z - 1, z - 30))
+						return dim(WHITE, 1 - 0.3 * exp(-math.max(out, 0) / 3))
+					end)
+				end),
+				2,
+				x0 + 10,
+				"rise",
+				3
+			)
 		end)
 	end
 	job(function()
@@ -870,7 +1203,11 @@ function Outside.build(open: Instance, still: Instance, origin: Vector3, tick: (
 			local wood, leaves, snow
 			if kind <= TREES then
 				wood = Shape.keep("tree" .. kind, treeWood(kind), { low = 0.8, high = 1.1 })
-				leaves = Shape.keep("leaves" .. kind, treeLeaves(kind), { low = 0.55, high = 1.15, under = 0.3, grain = 0.06, tint = hex("5A2440") })
+				leaves = Shape.keep(
+					"leaves" .. kind,
+					treeLeaves(kind),
+					{ low = 0.55, high = 1.15, under = 0.3, grain = 0.06, tint = hex("5A2440") }
+				)
 				snow = Shape.keep("snow" .. kind, treeSnow(kind), { low = 0.9, high = 1 })
 			else
 				wood = Shape.keep("fir", fir(false), { low = 0.75, high = 1.1 })
@@ -922,15 +1259,19 @@ function Outside.build(open: Instance, still: Instance, origin: Vector3, tick: (
 		end)
 	end
 	job(function()
-		season(make(function(p)
-			stars(p)
-			moon(p)
-		end), 2, 43, "fade")
+		season(
+			make(function(p)
+				stars(p)
+				moon(p)
+			end),
+			2,
+			43,
+			"fade"
+		)
 	end)
 	while left > 0 do
 		task.wait()
 	end
-	_ = open
 	return changes
 end
 

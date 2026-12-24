@@ -206,11 +206,16 @@ local function bake(n: number, buf: buffer): Content
 	img:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), buf)
 	return Content.fromObject(img)
 end
+-- A SurfaceAppearance with a full picture hides the colours of the mesh. These surfaces are a thin dark wash over them
+-- instead: their picture is only shadow, as strong as its transparency says. The number is the grey that stays clear.
+local TINT: { [string]: number } =
+	{ wood = 0.96, plaster = 0.98, boards = 0.9, cloth = 0.98, velvet = 0.98, metal = 1, shingle = 0.95 }
 -- nm, gm: size of the relief map and of the gloss map; relief: how many pixels high a step from 0 to 1 is
 local function finish(name: string, k: Canvas, nm: number, gm: number, relief: number): SurfaceAppearance?
 	local n = k.n
 	local ok, result = pcall(function(): SurfaceAppearance
 		local out = buffer.create(n * n * 4)
+		local tint = TINT[name]
 		for i = 0, n * n - 1 do
 			if i % 65536 == 0 then
 				rest()
@@ -218,7 +223,12 @@ local function finish(name: string, k: Canvas, nm: number, gm: number, relief: n
 			local function byte(b: buffer): number
 				return floor(clamp(buffer.readf32(b, i * 4), 0, 1) * 255)
 			end
-			buffer.writeu32(out, i * 4, 0xFF000000 + byte(k.b) * 65536 + byte(k.g) * 256 + byte(k.r))
+			if tint then
+				local grey = (byte(k.r) + byte(k.g) + byte(k.b)) / 3 / tint
+				buffer.writeu32(out, i * 4, floor(clamp(255 - grey, 0, 255)) * 16777216 + 0x0C0610)
+			else
+				buffer.writeu32(out, i * 4, 0xFF000000 + byte(k.b) * 65536 + byte(k.g) * 256 + byte(k.r))
+			end
 		end
 		local z = shrink(k.h, n, nm)
 		local normal = buffer.create(nm * nm * 4)

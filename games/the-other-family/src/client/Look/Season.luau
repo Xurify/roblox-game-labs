@@ -7,12 +7,14 @@ local Season = { shock = 0 } -- shock: how frightened you are, 0 to 1
 type Mood = {
 	ambient: Color3,
 	outdoor: Color3,
-	clock: number,
+	clock: number, -- the sun stands in front of the house, on its right side in the afternoon, on its left in the morning
 	bright: number,
+	shift: Color3, -- the colour of the light from outside
 	fogColor: Color3,
 	density: number,
 	tint: Color3,
 	saturation: number,
+	contrast: number,
 	exposure: number,
 }
 local function rgb(r: number, g: number, b: number): Color3
@@ -20,42 +22,49 @@ local function rgb(r: number, g: number, b: number): Color3
 end
 local MOODS: { Mood } = {
 	{
-		ambient = rgb(70, 52, 48),
-		outdoor = rgb(112, 76, 62),
-		clock = 17.75,
-		bright = 1.6,
+		ambient = rgb(38, 26, 34),
+		outdoor = rgb(120, 82, 74),
+		clock = 16.1,
+		bright = 2.6,
+		shift = rgb(120, 50, 0),
 		fogColor = rgb(222, 140, 84),
-		density = 0.36,
-		tint = rgb(255, 240, 222),
-		saturation = 0.08,
-		exposure = 0.05,
+		density = 0.2,
+		tint = rgb(255, 246, 234),
+		saturation = 0.1,
+		contrast = 0.1,
+		exposure = -0.1,
 	},
 	{
-		ambient = rgb(44, 58, 86),
-		outdoor = rgb(72, 96, 138),
-		clock = 18.35,
-		bright = 1.3,
+		ambient = rgb(24, 32, 54),
+		outdoor = rgb(78, 100, 148),
+		clock = 8,
+		bright = 1.7,
+		shift = rgb(0, 24, 130),
 		fogColor = rgb(120, 156, 206),
-		density = 0.42,
-		tint = rgb(224, 238, 255),
-		saturation = 0,
-		exposure = 0.1,
+		density = 0.22,
+		tint = rgb(236, 244, 255),
+		saturation = 0.06,
+		contrast = 0.1,
+		exposure = 0,
 	},
 	{ -- both
-		ambient = rgb(96, 86, 100),
-		outdoor = rgb(120, 112, 134),
-		clock = 18,
-		bright = 1.5,
+		ambient = rgb(58, 50, 66),
+		outdoor = rgb(112, 104, 134),
+		clock = 16.6,
+		bright = 1.4,
+		shift = rgb(40, 20, 30),
 		fogColor = rgb(176, 150, 164),
-		density = 0.34,
+		density = 0.16,
 		tint = rgb(255, 250, 248),
-		saturation = 0.12,
-		exposure = 0.25,
+		saturation = 0.14,
+		contrast = 0.1,
+		exposure = 0.05,
 	},
 }
+Lighting.GeographicLatitude = -30
 
 local air = Instance.new("Atmosphere")
-air.Haze = 1.4
+air.Haze = 0
 air.Glare = 0
 air.Parent = Lighting
 local color = Instance.new("ColorCorrectionEffect")
@@ -70,6 +79,23 @@ bloom.Intensity = 0.35
 bloom.Size = 26
 bloom.Threshold = 1.4
 bloom.Parent = Lighting
+-- from the garden the house looks like the small thing it is: only a narrow depth is sharp
+local lens = Instance.new("DepthOfFieldEffect")
+lens.Enabled = false
+lens.FarIntensity = 0.45
+lens.NearIntensity = 0.55
+lens.InFocusRadius = 26
+lens.Parent = Lighting
+function Season.eye(eye: Vector3) -- house studs
+	local far = -eye.Z
+	local on = far > 34 and math.abs(eye.X - 43) < 120 and eye.Y < 90
+	if lens.Enabled ~= on then
+		lens.Enabled = on
+	end
+	if on then
+		lens.FocusDistance = far + 6
+	end
+end
 local dim = 0 -- your own light is out
 
 local current = 1
@@ -80,6 +106,8 @@ local function put(a: Mood, b: Mood, t: number)
 	Lighting.OutdoorAmbient = a.outdoor:Lerp(b.outdoor, t)
 	Lighting.ClockTime = a.clock + (b.clock - a.clock) * t
 	Lighting.Brightness = a.bright + (b.bright - a.bright) * t
+	Lighting.ColorShift_Top = a.shift:Lerp(b.shift, t)
+	color.Contrast = a.contrast + (b.contrast - a.contrast) * t
 	Lighting.ExposureCompensation = a.exposure + (b.exposure - a.exposure) * t
 	air.Color = a.fogColor:Lerp(b.fogColor, t)
 	air.Decay = a.fogColor:Lerp(b.fogColor, t)

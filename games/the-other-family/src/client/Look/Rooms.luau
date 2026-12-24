@@ -787,5 +787,5 @@ function Rooms.stairs(id: string, pens: Shape.Pens)
 end
 
 Rooms.beam, Rooms.plate, Rooms.baluster = beam, plate, baluster
-Rooms.face, Rooms.doorway = face, doorway
+Rooms.face, Rooms.doorway, Rooms.surface = face, doorway, surface
 return Rooms

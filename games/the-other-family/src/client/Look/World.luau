@@ -1,5 +1,5 @@
 --!strict
---[[ Builds the house and the garden from Sim/House. Plain shapes; the next builder replaces this file and keeps the functions:
+--[[ Builds the house and the garden from Sim/House. Yields while it draws; World.loaded goes from 0 to 1.
 
   local w = World.new(season)
   w:at(x, z, height) -> Vector3           house studs to the world (height is over the ground floor)
@@ -7,15 +7,17 @@
   w:reset(things, moved, extras)          everything as a round starts
   w:print(x, z, yaw, left, family) w:breath(window, family) w:creak(board)
   w:step(dt)                              moving things only
-  w:front(alpha)                          the front wall fades: 0 = there, 1 = open like a stage
+  w:front(alpha)                          the front swings open like a doll's house: 0 = shut, 1 = open
   World.room(cell, parent, origin)        only one room, for the stage at the end
 ]]
 local TweenService = game:GetService("TweenService")
 
 local House = require(game:GetService("ReplicatedStorage").Shared.Sim.House)
 local Decor = require(script.Parent.Decor)
+local Fall = require(script.Parent.Fall)
 local Lantern = require(script.Parent.Lantern)
 local Make = require(script.Parent.Make)
+local Outside = require(script.Parent.Outside)
 local Paint = require(script.Parent.Paint)
 local Rooms = require(script.Parent.Rooms)
 local Shape = require(script.Parent.Shape)
@@ -31,6 +33,11 @@ local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local M = Enum.Material
 local ORIGIN = V(-43, 2, 0)
 local TALL = House.Tall
+local WIDE = 2.05 -- how far the two halves of the front swing, radians
+
+-- half of the front wall with all that hangs on it
+type Leaf = { hinge: Vector3, side: number, items: { { part: BasePart, cf: CFrame } } }
+type Door = { hinge: CFrame, side: number, items: { { part: BasePart, cf: CFrame } } }
 
 export type World = typeof(setmetatable(
 	{} :: {
@@ -42,9 +49,14 @@ export type World = typeof(setmetatable(
 		season: number,
 		marks: Folder,
 		breaths: { [string]: BasePart },
-		strips: { { part: BasePart, x: number, kind: string } },
-		snow: { ParticleEmitter },
-		doorOpen: number,
+		changes: { Outside.Change },
+		shown: { [Outside.Change]: number },
+		leaves: { Leaf },
+		doors: { Door },
+		fall: Fall.Fall,
+		ajar: number, -- how far the front door is open
+		opened: number, -- how far the front is open
+		mixed: number?, -- the wave of World:merge, nil while one season rules
 		whole: boolean, -- the front is open: everything is on show
 	},
 	World
@@ -80,87 +92,36 @@ function World.set(id: string, parent: Instance, origin: Vector3, x0: number, x1
 	end)
 end
 
-local function roofs(front: Instance, garden: Instance, origin: Vector3)
-	-- the outside of the front wall
-	local holes: { Make.Hole } = {}
-	for _, id in House.rooms do
-		for _, h in Rooms.windows(id) do
-			table.insert(holes, h)
-		end
-	end
-	table.insert(holes, { a0 = 40.5, a1 = 45.5, y0 = 0, y1 = 9 })
-	Make.wall(front, origin, "z", -0.75, 0.5, -1, 87, -1.5, 26, holes, Paint.Front, M.WoodPlanks)
-	Make.wall(front, origin, "z", -0.75, 0.5, 28, 58, 26, 39, holes, Paint.Front, M.WoodPlanks)
-	for _, y in { 12.6, 25.6 } do
-		Make.part(front, V(89, 0.9, 0.5), C(origin + V(43, y, -1.15)), Paint.WoodDark, M.Wood)
-	end
-	for _, x in { -0.8, 28.5, 57.5, 86.8 } do
-		Make.part(front, V(1, 27.5, 0.6), C(origin + V(x, 12.2, -1.15)), Paint.WoodDark, M.Wood)
-	end
-	-- roofs stay when the front opens
-	local function slope(x0: number, y0: number, x1: number, y1: number)
-		local len = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
-		local tilt = math.atan2(y1 - y0, x1 - x0)
-		Make.part(
-			garden,
-			V(len + 0.6, 0.9, 34),
-			C(origin + V((x0 + x1) / 2, (y0 + y1) / 2, 14.2)) * A(0, 0, tilt),
-			Paint.Roof,
-			M.Slate
-		)
-		Make.part(
-			garden,
-			V(len + 0.6, 1.2, 0.6),
-			C(origin + V((x0 + x1) / 2, (y0 + y1) / 2 - 0.2, -3)) * A(0, 0, tilt),
-			Paint.WoodDark,
-			M.Wood
-		)
-	end
-	slope(-4, 25, 28.6, 38)
-	slope(57.4, 38, 90, 25)
-	slope(25.5, 36.5, 43, 53)
-	slope(43, 53, 60.5, 36.5)
-	Make.part(garden, V(4, 14, 4), C(origin + V(15, 38, 16)), Make.hex("7D5146"), M.Brick)
-	Make.part(garden, V(4, 12, 4), C(origin + V(71, 37, 20)), Make.hex("7D5146"), M.Brick)
-	-- the gable over the attic, in steps behind the slopes
-	for i = 0, 6 do
-		local w = 28 - i * 4.2
-		Make.part(front, V(w, 2, 0.5), C(origin + V(43, 40 + i * 2, -0.75)), Paint.Front, M.WoodPlanks)
-	end
-	-- gables of the side roofs
-	for i = 0, 5 do
-		local w = 27 - i * 4.8
-		Make.part(front, V(w, 2, 0.5), C(origin + V(28 - w / 2, 27 + i * 2, -0.75)), Paint.Front, M.WoodPlanks)
-		Make.part(front, V(w, 2, 0.5), C(origin + V(58 + w / 2, 27 + i * 2, -0.75)), Paint.Front, M.WoodPlanks)
-	end
-	-- outer side walls
-	Make.wall(garden, origin, "x", -0.75, 0.5, -1, 30, -1.5, 26, {}, Paint.Front, M.WoodPlanks)
-	Make.wall(garden, origin, "x", 86.75, 0.5, -1, 30, -1.5, 26, {}, Paint.Front, M.WoodPlanks)
-end
-
 -- the seven rooms and the four stairs
-function World.shell(folder: Instance, open: Instance)
+type Shell = { leaves: { Leaf }, doors: { Door }, changes: { Outside.Change } }
+function World.shell(folder: Instance, open: Instance, garden: Instance): Shell
+	local shell: Shell = { leaves = {}, doors = {}, changes = {} }
 	Skins.load(Skins.names, function()
-		World.loaded += 0.5 / #Skins.names
+		World.loaded += 0.35 / #Skins.names
 	end)
 	Lantern.load()
+	Fall.load()
 	local left = 0
-	local total = #House.rooms + 5
+	local total = #House.rooms + 9
 	local function job(fn: () -> ())
 		left += 1
 		task.spawn(function()
-			fn()
+			local ok, err = pcall(fn)
+			if not ok then
+				warn("[World] " .. tostring(err))
+			end
 			left -= 1
-			World.loaded += 0.5 / total
+			World.loaded += 0.35 / total
 		end)
 	end
 	local fronts = { Shape.pens(), Shape.pens() }
+	local function pensAt(x: number, y: number): Shape.Pens
+		return fronts[if x < (if y > 26 then 47 else 43) then 1 else 2]
+	end
 	for _, id in House.rooms do
 		job(function()
 			local pens = Shape.pens()
-			Rooms.draw(id, pens, function(x: number, y: number): Shape.Pens
-				return fronts[if x < (if y > 26 then 47 else 43) then 1 else 2]
-			end)
+			Rooms.draw(id, pens, pensAt)
 			Decor.room(id, pens)
 			Shape.put(Shape.parts(pens, Rooms.warp), folder, C(ORIGIN))
 		end)
@@ -173,15 +134,45 @@ function World.shell(folder: Instance, open: Instance)
 			Shape.put(Shape.parts(pens, Rooms.warp), folder, C(ORIGIN))
 		end)
 	end
-	for _, pens in fronts do
+	job(function()
+		Outside.front(pensAt)
+	end)
+	job(function()
+		shell.changes = Outside.build(garden, ORIGIN, function()
+			World.loaded += 0.002
+		end)
+	end)
+	-- the rooms draw their side of the front before they yield, so both leaves are complete here
+	for i, pens in fronts do
+		local leaf: Leaf = { hinge = ORIGIN + V(if i == 1 then -1 else 87, 0, -0.75), side = i * 2 - 3, items = {} }
+		shell.leaves[i] = leaf
 		job(function()
-			Shape.put(Shape.parts(pens, Rooms.warp), open, C(ORIGIN))
+			local parts = Shape.parts(pens, Rooms.warp)
+			Shape.put(parts, open, C(ORIGIN))
+			for _, p in parts do
+				table.insert(leaf.items, { part = p, cf = p.CFrame })
+			end
+		end)
+	end
+	for i, side in { 1, -1 } do
+		job(function()
+			local pens = Shape.pens()
+			Outside.door(pens, side)
+			local door: Door = { hinge = C(ORIGIN + V(43 - side * 2.5, 0, -0.55)), side = side, items = {} }
+			for _, p in Shape.parts(pens) do
+				p.CFrame = door.hinge * C(p:GetAttribute("Offset") :: Vector3)
+				p.Parent = open
+				table.insert(door.items, { part = p, cf = C(p:GetAttribute("Offset") :: Vector3) })
+			end
+			shell.doors[i] = door
 		end)
 	end
 	while left > 0 do
 		task.wait()
 	end
 	Things.load()
+	World.loaded = math.max(World.loaded, 0.9)
+	return shell
 end
 
 function World.new(season: number): World
@@ -196,6 +187,7 @@ function World.new(season: number): World
 	local marks = Instance.new("Folder")
 	marks.Name = "Marks"
 	marks.Parent = folder
+	local shell = World.shell(folder, open, garden)
 	local self = setmetatable({
 		folder = folder,
 		open = open,
@@ -205,75 +197,25 @@ function World.new(season: number): World
 		season = season,
 		marks = marks,
 		breaths = {},
-		strips = {},
-		snow = {},
-		doorOpen = 0,
+		changes = shell.changes,
+		shown = {},
+		leaves = shell.leaves,
+		doors = shell.doors,
+		fall = Fall.new(garden, ORIGIN),
+		ajar = 0,
+		opened = 0,
+		mixed = nil,
 		whole = false,
 	}, World) :: World
-	World.shell(folder, open)
-	roofs(open, garden, ORIGIN)
 	for _, t in House.things do
 		local prop = Things.build(t, folder, World.foot(t, t.x, t.z, t.y, t.yaw, ORIGIN), season)
 		self.props[t.id] = prop
 	end
-	-- garden: strips from left to right, so that the seasons can flow through them
-	for i = 0, 15 do
-		local x = -117 + i * 20 + 10
-		local p = Make.part(garden, V(20, 4, 220), C(ORIGIN + V(x, -3.5, -40)), Paint.Ground[season], M.Grass)
-		table.insert(self.strips, { part = p :: BasePart, x = x, kind = "ground" })
-	end
-	Make.part(garden, V(18, 1.2, 12), C(ORIGIN + V(43, -0.75, -7)), Paint.WoodLight, M.WoodPlanks)
-	Make.part(garden, V(9, 0.8, 3), C(ORIGIN + V(43, -1.2, -14)), Paint.WoodLight, M.WoodPlanks)
-	for _, x in { 35, 51 } do
-		Make.part(garden, V(0.6, 4, 0.6), C(ORIGIN + V(x, 1.8, -12.4)), Paint.WoodDark, M.Wood)
-	end
-	local rng = Random.new(5)
-	for i = 1, 30 do
-		local a = i / 30 * math.pi * 2
-		local x, z = 43 + math.cos(a) * rng:NextNumber(72, 105), 10 + math.sin(a) * rng:NextNumber(48, 80)
-		if z < -20 and math.abs(x - 43) < 58 then
-			x = 43 + (if x > 43 then 1 else -1) * rng:NextNumber(60, 90)
-		end
-		local h = rng:NextNumber(12, 20)
-		Make.part(
-			garden,
-			V(h, 1.6, 1.6),
-			C(ORIGIN + V(x, h / 2 - 1.5, z)) * A(0, 0, math.pi / 2),
-			Paint.WoodDark,
-			M.Wood,
-			Enum.PartType.Cylinder
-		)
-		for j = 0, 2 do
-			local s = rng:NextNumber(8, 12) - j * 2.4
-			local crown = Make.part(
-				garden,
-				V(s, s * 0.9, s),
-				C(ORIGIN + V(x + rng:NextNumber(-2, 2), h - 1 + j * 4, z + rng:NextNumber(-2, 2))),
-				Paint.Tree[season]:Lerp(Paint.Ink, rng:NextNumber(0, 0.18)),
-				M.Grass,
-				Enum.PartType.Ball
-			)
-			table.insert(self.strips, { part = crown :: BasePart, x = x, kind = "tree" })
-		end
-	end
-	-- what falls outside
-	for i = 1, 2 do
-		local sky =
-			Make.part(garden, V(150, 1, 60), C(ORIGIN + V(43 + (if i == 1 then -80 else 80), 60, -38)), Paint.White)
-		sky.Transparency = 1
-		local e = Instance.new("ParticleEmitter")
-		e.EmissionDirection = Enum.NormalId.Bottom
-		e.Rate = 60
-		e.Lifetime = NumberRange.new(9, 12)
-		e.Speed = NumberRange.new(5, 8)
-		e.SpreadAngle = Vector2.new(12, 12)
-		e.RotSpeed = NumberRange.new(-120, 120)
-		e.Rotation = NumberRange.new(0, 360)
-		e.Parent = sky
-		table.insert(self.snow, e)
-	end
-	self:fall(1, season)
-	self:fall(2, season)
+	self:turn(function()
+		return if season == 1 then 0 else 1
+	end)
+	self.fall:season(season)
+	World.loaded = 1
 	folder.Parent = workspace
 	return self
 end
@@ -282,24 +224,61 @@ function World.at(_: World, x: number, z: number, h: number): Vector3
 	return ORIGIN + V(x, h, z)
 end
 
-function World.fall(self: World, side: number, season: number)
-	local e = self.snow[side]
-	e.Color = ColorSequence.new(Paint.Shed[season])
-	e.Size = NumberSequence.new(if season == 1 then 0.75 else 0.5)
-	e.LightEmission = if season == 1 then 0.1 else 0.5
-	e.Rate = if season == 1 then 26 else 110
+-- how much of a change is there when so much winter lies on its place
+local function share(which: number, winter: number): number
+	if which == 1 then
+		return math.clamp((1 - winter) * 1.7, 0, 1)
+	end
+	return math.clamp(winter * 1.7, 0, 1)
+end
+
+-- lets the seasons come and go: winter(x) says how much winter there is at a place
+function World.turn(self: World, winter: (x: number) -> number, both: number?)
+	for _, c in self.changes do
+		local on
+		if c.how == "sky" then
+			-- the sky of both seasons comes up in front of the one that is there
+			local w = both or 0
+			if c.season == 5 then
+				on = math.clamp(w * 1.4, 0, 1)
+			else
+				on = if (c.season == 3) == (self.season == 1) and w < 0.75 then 1 else 0
+			end
+		elseif c.season > 5 then -- blown into the rooms, only at the end
+			on = if both then share(c.season - 5, winter(c.x)) * math.clamp(both * 2.2 - 0.5, 0, 1) else 0
+		else
+			on = share(c.season, winter(c.x))
+		end
+		if self.shown[c] == on then
+			continue
+		end
+		self.shown[c] = on
+		local p = c.part
+		p.Transparency = if on <= 0.001
+			then 1
+			elseif c.how == "fade" or c.how == "sky" then 1 - (1 - c.clear) * on
+			else c.clear
+		if c.how == "rise" then
+			p.CFrame = c.cf - V(0, c.deep * (1 - on), 0)
+		elseif c.how == "grow" then
+			p.Size = c.size * math.max(on, 0.05)
+		end
+		if c.how ~= "fade" and c.how ~= "sky" then
+			p.CastShadow = on > 0.5
+		end
+	end
 end
 
 function World.paint(self: World, season: number)
 	self.season = season
-	for _, s in self.strips do
-		s.part.Color = if s.kind == "ground" then Paint.Ground[season] else Paint.Tree[season]
-	end
+	self.mixed = nil
+	self:turn(function()
+		return if season == 1 then 0 else 1
+	end)
 	for _, p in self.props do
 		p.season(season)
 	end
-	self:fall(1, season)
-	self:fall(2, season)
+	self.fall:season(season)
 end
 
 function World.reset(self: World, things: { [string]: boolean }, moved: { [string]: { number } }, season: number)
@@ -364,8 +343,33 @@ function World.lamps(self: World, dt: number)
 	end
 end
 
+local function swing(self: World)
+	local turned = CFrame.identity
+	for i, d in self.doors do
+		local leaf = self.leaves[i]
+		if leaf then
+			turned = C(leaf.hinge) * A(0, -leaf.side * self.opened * WIDE, 0) * C(-leaf.hinge)
+		end
+		local at = turned * d.hinge * A(0, -d.side * self.ajar * 1.75, 0)
+		for _, p in d.items do
+			p.part.CFrame = at * p.cf
+		end
+	end
+end
+
 function World.step(self: World, dt: number)
 	self:lamps(dt)
+	local eye = workspace.CurrentCamera.CFrame.Position - ORIGIN
+	self.fall:step(dt, eye)
+	Season.eye(eye)
+	-- the front door opens for whoever comes near
+	local near = math.abs(eye.X - 43) < 5 and math.abs(eye.Z + 0.5) < 8 and eye.Y < 9 and self.opened == 0
+	local want = if near then 1 else 0
+	if self.ajar ~= want then
+		local go = (want - self.ajar) * math.min(1, dt * 5)
+		self.ajar = if math.abs(want - self.ajar) < 0.004 then want else self.ajar + go
+		swing(self)
+	end
 	for id in self.moving do
 		if not self.props[id].step(dt) then
 			self.moving[id] = nil
@@ -415,16 +419,24 @@ function World.breath(self: World, window: string, family: number)
 	end
 end
 
--- the front opens like a stage
+-- the front swings open like a doll's house
 function World.front(self: World, alpha: number)
-	for _, d in self.open:GetChildren() do
-		if d:IsA("BasePart") then
-			local base = (d:GetAttribute("T") or d.Transparency) :: number
-			d:SetAttribute("T", base)
-			d.Transparency = base + (1 - base) * alpha
-			d.CastShadow = alpha < 0.5
+	if alpha == self.opened then
+		return
+	end
+	self.opened = alpha
+	self.whole = alpha > 0
+	for i, leaf in self.leaves do
+		local turned = C(leaf.hinge) * A(0, -leaf.side * alpha * WIDE, 0) * C(-leaf.hinge)
+		for _, p in leaf.items do
+			p.part.CFrame = turned * p.cf
+		end
+		if i == 1 then
+			local t = House.thing.lpicture
+			self.props.lpicture.place(turned * World.foot(t, t.x, t.z, t.y, t.yaw, ORIGIN))
 		end
 	end
+	swing(self)
 end
 
 -- x of the house -> how much winter is there at the end (autumn left, winter right)
@@ -444,10 +456,9 @@ function World.merge(self: World, from: number, wave: number)
 		local start = if from == 1 then 0 else 1
 		return start + (goal - start) * w
 	end
-	for _, s in self.strips do
-		local list: { Color3 } = if s.kind == "ground" then Paint.Ground else Paint.Tree
-		s.part.Color = list[1]:Lerp(list[2], mix(s.x))
-	end
+	self.mixed = wave
+	self:turn(mix, wave)
+	self.fall:pour(wave)
 	for id, p in self.props do
 		if p.light then
 			local m = mix(House.thing[id].x)
@@ -456,10 +467,6 @@ function World.merge(self: World, from: number, wave: number)
 				f.Color = Paint.Flame[1]:Lerp(Paint.Flame[2], m)
 			end
 		end
-	end
-	if wave > 0.4 then
-		self:fall(1, 1)
-		self:fall(2, 2)
 	end
 end
 

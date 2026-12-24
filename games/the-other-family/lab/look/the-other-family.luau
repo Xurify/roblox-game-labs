@@ -55,9 +55,14 @@ return function(Lab)
 	end)
 	local function round(playing)
 		for _, name in want do
-			local p = PLACES[name]
+			local cold = string.sub(name, -1) == "w" -- hall1w = the same place in the snow
+			local p = PLACES[if cold then string.sub(name, 1, -2) else name]
 			if p and (p.eye ~= nil) == playing then
 				now = p
+				if not p.merge then
+					require(client.Look.Season).set(if cold then 2 else 1)
+					Watch.world:paint(if cold then 2 else 1)
+				end
 				if p.cam then
 					Lab.player.PlayerGui.Title.Enabled = name == "title"
 				end
@@ -79,7 +84,8 @@ return function(Lab)
 	round(false)
 	local need = false
 	for _, name in want do
-		need = need or (PLACES[name] ~= nil and PLACES[name].eye ~= nil)
+		local p = PLACES[name] or PLACES[string.sub(name, 1, -2)]
+		need = need or (p ~= nil and p.eye ~= nil)
 	end
 	if need then
 		now = nil
