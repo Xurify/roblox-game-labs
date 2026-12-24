@@ -135,10 +135,12 @@ function House.skin(
 )
 	local s = step or 1.4
 	local ys: { number } = { y0, y1 }
-	local lo: number, hi: number = 1e9, -1e9
+	local lo: number = 1e9
+	local hi: number = -1e9
 	for i = 0, 8 do
-		local a, d = edge(y0 + (y1 - y0) * i / 8)
-		lo, hi = math.min(lo, a), math.max(hi, d)
+		local a: number, d: number = edge(y0 + (y1 - y0) * i / 8)
+		lo = math.min(lo, a)
+		hi = math.max(hi, d)
 	end
 	local xs: { number } = { lo, hi }
 	local function cut(list: { number }, at_: number, from: number, to: number)
@@ -190,7 +192,15 @@ function House.skin(
 end
 
 -- a roof along a bent line. line = { (y, z) ... } from the eave up; along x from x0 to x1. Single shingles, nothing repeats
-export type Shingle = { row: number?, wide: number?, round: boolean?, thick: number?, moss: number?, skip: { Hole }? }
+export type Shingle = {
+	row: number?,
+	wide: number?,
+	round: boolean?,
+	thick: number?,
+	moss: number?,
+	skip: { Hole }?,
+	under: Color3?,
+}
 function House.shingles(b: B, at: CFrame, line: { Vector2 }, x0: number, x1: number, cols: { Color3 }, o: Shingle?)
 	local q: Shingle = o or {}
 	local row, wide, thick = q.row or 1.35, q.wide or 1.25, q.thick or 0.24
@@ -210,6 +220,26 @@ function House.shingles(b: B, at: CFrame, line: { Vector2 }, x0: number, x1: num
 			left -= m
 		end
 		return line[#line], v2(1, 0)
+	end
+	-- the boards you see from below where the roof stands out over a wall
+	local low = q.under or c(150, 104, 74)
+	local half = math.ceil(long / 3)
+	for i = 0, half - 1 do
+		local p, pd = point(i / half * long)
+		local r, rd = point((i + 1) / half * long)
+		local a, e = p + v2(pd.Y, -pd.X) * -0.1, r + v2(rd.Y, -rd.X) * -0.1
+		if q.skip then
+			break
+		end
+		local ids = {
+			b:vert(at * v3(x0, a.X, a.Y), low),
+			b:vert(at * v3(x1, a.X, a.Y), low),
+			b:vert(at * v3(x1, e.X, e.Y), vary(low, 0.86)),
+			b:vert(at * v3(x0, e.X, e.Y), vary(low, 0.86)),
+		}
+		local along = at:VectorToWorldSpace(v3(0, pd.X, pd.Y))
+		local down = along:Cross(at.RightVector)
+		Carve.face(b, ids[1], ids[2], ids[3], ids[4], if down.Y > 0 then -down else down)
 	end
 	local n = math.ceil(long / row)
 	row = long / n
@@ -627,7 +657,9 @@ function House.window(s: Set, at: CFrame, w: number, h: number, o: Window?)
 				local t = (x / (w * 0.27) + 0.5) * 9
 				local pull = 0.12 * sin(t * pi)
 				local shine = 0.72 + 0.22 * sin(t * pi) + z / h * 0.12
-				return pull, Craft.self(vary(cur, shine), 0.62)
+				-- the lamp of the room shines through it
+				return pull,
+					Craft.self(Color3.new(cur.R * shine * 1.06, cur.G * shine * 0.88, cur.B * shine * 0.66), 0.86)
 			end, at * cf(e * w * 0.365, 0, -0.5) * ang(pi / 2, 0, 0), true)
 		end
 		-- gathered in the middle

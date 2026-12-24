@@ -8,7 +8,7 @@ local Places = require(script.Parent)
 
 local Demo = {}
 local v3 = Vector3.new
-local ONLY: { string } = { "hares" }
+local ONLY: { string } = { "hares", "hedgehogs" }
 
 local function evening()
 	-- low golden sun behind the bus on the left, clear warm air
@@ -109,7 +109,7 @@ function Demo.play(kit: any)
 		kit.shot(q.name .. "-1-wheel")
 		place.model:PivotTo(CFrame.identity)
 		place:arrived()
-		kit.look(v3(7, 5, -16), v3(28, 5.6, -16.4))
+		kit.look(v3(9.8, 5, -16), v3(28, 5.2, -16.4))
 		task.wait(0.6)
 		kit.shot(q.name .. "-2-door")
 		place:greet({ "kid_09" })
@@ -120,7 +120,7 @@ function Demo.play(kit: any)
 		kit.look(v3(8, 5.4, -40), v3(34, 12, -8))
 		task.wait(0.4)
 		kit.shot(q.name .. "-4-wide")
-		kit.look(v3(40, 9, -44), v3(6, 4, -10))
+		kit.look(v3(27, 4.6, -13), v3(4, 5, -17))
 		task.wait(0.4)
 		kit.shot(q.name .. "-5-back")
 		now = nil

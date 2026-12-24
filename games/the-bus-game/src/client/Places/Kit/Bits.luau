@@ -70,7 +70,7 @@ function Bits.arm(l: Live.Live, at: CFrame)
 	if not p then
 		local made = Craft.piece("Arm", "wood", function(b)
 			local wood, iron = c(255, 244, 220), c(52, 60, 70)
-			b:box(v3(0.55, 9.4, 0.55), 0.1, cf(0, -4.6, 0), wood)
+			b:box(v3(0.55, 11.4, 0.55), 0.1, cf(0, -5.6, 0), wood)
 			b:lathe({ v2(0.46, 0), v2(0.46, 0.16), v2(0.2, 0.3), v2(0.34, 0.6), v2(0, 0.9) }, 10, cf(0, 0.05, 0), wood)
 			b:tube({ v3(0, -0.5, 0), v3(0, -0.5, 3.7) }, 0.11, 6, iron)
 			b:tube(Mesh.curve({ v3(0, -2.4, 0.2), v3(0, -1.5, 0.7), v3(0, -0.6, 2) }, 5), 0.08, 6, iron)

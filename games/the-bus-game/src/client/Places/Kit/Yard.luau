@@ -154,26 +154,35 @@ function Yard.stones(s: Set, points: { Vector3 }, wide: number, tone: Color3?)
 end
 
 -- ---------------------------------------------------------------- what grows
--- a clump of leaves: a rough ball with single leaves standing out of it
+-- a clump of leaves: a dark rough ball that is covered with single leaves, like scales, each a little lifted
 function Yard.clump(b: B, at: Vector3, size: Vector3, col: Color3, leaves: number, seed: number, detail: number?)
-	b:blob(size, detail or 2, cf(at) * ang(0, seed, 0), vary(col, 0.86), Mesh.rough(0.13, 1.7, seed))
+	b:blob(size * 0.94, detail or 2, cf(at) * ang(0, seed, 0), vary(col, 0.66), Mesh.rough(0.1, 1.7, seed))
+	local r0 = (size.X + size.Y + size.Z) / 6
+	local long = math.clamp(4.1 * r0 / math.sqrt(math.max(leaves, 1)), 0.4, 1.5)
 	for i = 1, leaves do
-		local u, t = hash(i, seed) * 2 - 1, hash(seed + 3, i) * 2 * pi
-		local r = math.sqrt(1 - u * u)
+		-- evenly over the ball, a little shaken
+		local u = 1 - (i - 0.5) / leaves * 1.72 + (hash(i, seed) - 0.5) * 0.08
+		local t = i * 2.39996 + (hash(seed + 3, i) - 0.5) * 0.5
+		local r = math.sqrt(math.max(0, 1 - u * u))
 		local d = v3(r * cos(t), u, r * sin(t))
-		if d.Y > -0.55 then
-			local p = at + d * size / 2 * (0.98 + hash(i, 8) * 0.12)
-			local side = d:Cross(v3(0.2, 1, 0.1)).Unit
-			local out = (d + v3(0, -0.5, 0) + side * (hash(i, 4) - 0.5)).Unit
-			local l = (0.42 + hash(i, 5) * 0.36) * math.min(1.5, size.X / 4 + 0.3)
-			local k = vary(col, 0.9 + hash(i, 6) * 0.34 + d.Y * 0.1)
-			local a = b:vert(p - out * l * 0.2, k)
-			local m1 = b:vert(p + out * l * 0.4 + side * l * 0.32 + d * 0.06, k)
-			local m2 = b:vert(p + out * l * 0.4 - side * l * 0.32 + d * 0.06, k)
-			local e = b:vert(p + out * l, vary(k, 1.1))
-			Carve.tri(b, a, m1, m2, d)
-			Carve.tri(b, m1, e, m2, d)
+		local down = v3(0, -1, 0) + d * d.Y
+		if down.Magnitude < 0.2 then
+			down = v3(cos(i), 0, sin(i))
 		end
+		down = down.Unit
+		local side = d:Cross(down)
+		local twist = (hash(i, 4) - 0.5) * 1.3
+		local out = (down * cos(twist) + side * sin(twist) + d * (0.16 + hash(i, 9) * 0.3)).Unit
+		local wide = out:Cross(d).Unit
+		local p = at + d * size / 2 * (0.93 + hash(i, 8) * 0.12)
+		local l = long * (0.8 + hash(i, 5) * 0.5)
+		local k = vary(col, 0.8 + hash(i, 6) * 0.3 + d.Y * 0.16)
+		local a = b:vert(p - out * l * 0.5, vary(k, 0.8))
+		local m1 = b:vert(p + wide * l * 0.36 + d * 0.03, k)
+		local m2 = b:vert(p - wide * l * 0.36 + d * 0.03, k)
+		local e = b:vert(p + out * l * 0.62 + d * 0.1, vary(k, 1.16))
+		Carve.tri(b, a, m1, m2, d)
+		Carve.tri(b, m1, e, m2, d)
 	end
 end
 
@@ -223,17 +232,19 @@ function Yard.tree(s: Set, at: Vector3, o: Tree?)
 	w:shade({ low = 0.72, high = 1.05, under = 0.2, grain = 0.2 })
 	s:lay("wood", w, cf(at))
 	local b = Mesh.new()
-	for i = 0, 5 do
-		local a = i / 5 * 2 * pi + seed
-		local r = if i == 5 then 0 else wide * 0.3
-		local size = wide * (0.52 + hash(i, seed) * 0.16) * (if i == 5 then 1.12 else 1)
+	for i = 0, 8 do
+		local ring = if i < 5 then 0 elseif i < 8 then 1 else 2
+		local a = (if ring == 0 then i / 5 else (i - 5) / 3 + 0.1) * 2 * pi + seed
+		local r = wide * ({ 0.33, 0.2, 0 })[ring + 1] * (0.86 + hash(seed, i + 7) * 0.3)
+		local size = wide * ({ 0.46, 0.46, 0.42 })[ring + 1] * (0.86 + hash(i, seed) * 0.3)
 		Yard.clump(
 			b,
-			top + v3(cos(a) * r, (if i == 5 then 0.26 else 0.04 + hash(seed, i) * 0.1) * tall, sin(a) * r),
-			v3(size, size * 0.8, size),
-			vary(col, 0.92 + hash(i, seed + 2) * 0.16),
-			q.leaves or 60,
-			seed * 7 + i
+			top + v3(cos(a) * r, (({ 0.02, 0.2, 0.34 })[ring + 1] + (hash(seed, i) - 0.5) * 0.08) * tall, sin(a) * r),
+			v3(size, size * 0.82, size),
+			vary(col, 0.9 + hash(i, seed + 2) * 0.2),
+			q.leaves or 110,
+			seed * 7 + i,
+			1
 		)
 	end
 	b:shade({ low = 0.58, high = 1.12, under = 0.3, grain = 0.08, tint = c(60, 84, 60) })
@@ -261,7 +272,7 @@ function Yard.bush(s: Set, at: Vector3, r: number, col: Color3?, bloom: Color3?,
 			v3(cos(a) * r * 0.45, r * 0.42, sin(a) * r * 0.4),
 			v3(r * 1.3, r * 1.15, r * 1.2),
 			vary(col or c(104, 146, 66), 0.9 + i * 0.08),
-			34,
+			72,
 			q + i,
 			1
 		)
@@ -511,7 +522,7 @@ function Yard.neighbour(s: Set, at: CFrame, o: Neighbour?)
 				for i = 0, 2 do
 					ids[j * 3 + i] = g:vert(
 						p * v3((i - 1) * ww / 2, (j - 1) * hh / 2, 0.06),
-						if i == 1 and j == 1 then c(255, 226, 168) else c(232, 156, 84)
+						if i == 1 and j == 1 then c(250, 206, 138) else c(206, 128, 66)
 					)
 				end
 			end
