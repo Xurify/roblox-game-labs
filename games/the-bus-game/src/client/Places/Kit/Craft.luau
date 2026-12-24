@@ -1,0 +1,241 @@
+--!strict
+--!native
+--[[ Craft: one place = a handful of meshes, one for each surface. You carve pieces into it, light them with painted lamps, and
+get finished parts. Nothing here knows the game.
+  local s = Craft.set()
+  s:put("wood", function(b) b:box(...) end, at, { low = 0.8 })   a piece, shaded on its own, then added
+  s:lamp(at, 12, WARM, 1)       light that is painted on everything around it (costs nothing while playing)
+  s:warp(fn)                    makes what has been carved so far crooked
+  s:build("Name") -> { [surface]: MeshPart }  slowly, a few thousandths of a second in each frame
+The surface "inner" is for rooms behind windows: it shines by itself, so a room looks warm in any weather. ]]
+local Client = script.Parent.Parent.Parent
+local Mesh = require(Client.Kit.Mesh)
+local Carve = require(Client.Road.Kit.Carve)
+local Green = require(Client.Stops.ShelterGreen)
+
+local Craft = {}
+Craft.__index = Craft
+
+export type B = Mesh.Builder
+type Lamp = { at: Vector3, r: number, col: Color3, k: number }
+export type Set = typeof(setmetatable({} :: { list: { [string]: { B } }, lamps: { Lamp }, order: { string } }, Craft))
+
+local Mat = Enum.Material
+local MATS: { [string]: Mesh.BuildOptions } = {
+	wood = { material = Mat.Wood, uv = 6, smooth = 32 },
+	boards = { material = Mat.WoodPlanks, uv = 7, smooth = 32 },
+	plain = { material = Mat.SmoothPlastic, smooth = 38 },
+	soft = { material = Mat.SmoothPlastic, smooth = 80 },
+	stone = { material = Mat.Slate, uv = 9, smooth = 34 },
+	cobble = { material = Mat.Cobblestone, uv = 8, smooth = 40 },
+	brick = { material = Mat.Brick, uv = 9, smooth = 30 },
+	plaster = { material = Mat.Concrete, uv = 10, smooth = 34 },
+	metal = { material = Mat.Metal, uv = 6, smooth = 40 },
+	leaf = { material = Mat.SmoothPlastic, smooth = 70 },
+	turf = { material = Mat.SmoothPlastic, smooth = 70, uv = 15 },
+	glow = { material = Mat.Neon, smooth = 40 },
+	inner = { material = Mat.Neon, smooth = 40 },
+	glass = { material = Mat.SmoothPlastic, smooth = 20, reflectance = 0.12 },
+	water = { material = Mat.SmoothPlastic, smooth = 60, reflectance = 0.25 },
+}
+local MOST = 15000 -- triangles in one mesh; the engine stops at 20,000
+
+-- ---------------------------------------------------------------- not too much in one frame
+Craft.slice = 0.004
+local clock, frame = os.clock(), 0
+function Craft.rest()
+	if os.clock() - clock > Craft.slice then
+		task.wait()
+		clock = os.clock()
+		frame += 1
+	end
+end
+
+function Craft.set(): Set
+	return setmetatable({ list = {}, lamps = {}, order = {} }, Craft)
+end
+
+-- the builder of a surface, for carving straight into it
+function Craft.on(self: Set, key: string): B
+	local l = self.list[key]
+	if not l then
+		l = { Mesh.new() }
+		self.list[key] = l
+		table.insert(self.order, key)
+	end
+	local b = l[#l]
+	if #b.f > MOST * 3 then
+		b = Mesh.new()
+		table.insert(l, b)
+	end
+	return b
+end
+
+function Craft.put(self: Set, key: string, make: (B) -> (), at: CFrame?, shade: Mesh.Shade?)
+	Craft.rest()
+	local b = Mesh.new()
+	make(b)
+	b:shade(shade or { low = 0.86, high = 1.04, under = 0.22, grain = 0.06 })
+	self:on(key):add(b, at)
+end
+
+-- adds a finished piece as it is
+function Craft.lay(self: Set, key: string, b: B, at: CFrame?, tint: Color3?)
+	Craft.rest()
+	self:on(key):add(b, at, tint)
+end
+
+function Craft.lamp(self: Set, at: Vector3, r: number, col: Color3, k: number?)
+	table.insert(self.lamps, { at = at, r = r, col = col, k = k or 1 })
+end
+
+-- moves everything carved after `from` (nil = everything). marks = Craft.mark(set)
+function Craft.mark(self: Set): { [B]: number }
+	local m: { [B]: number } = {}
+	for _, l in self.list do
+		for _, b in l do
+			m[b] = #b.p
+		end
+	end
+	return m
+end
+function Craft.warp(self: Set, fn: (Vector3) -> Vector3, from: { [B]: number }?)
+	for _, l in self.list do
+		for _, b in l do
+			for i = (if from then (from[b] or 0) else 0) + 1, #b.p do
+				b.p[i] = fn(b.p[i])
+			end
+			Craft.rest()
+		end
+	end
+end
+
+local function normals(b: B): { Vector3 }
+	local n = table.create(#b.p, Vector3.zero)
+	for i = 1, #b.f, 3 do
+		local x, y, z = b.f[i], b.f[i + 1], b.f[i + 2]
+		local v = (b.p[y] - b.p[x]):Cross(b.p[z] - b.p[x])
+		if v.Magnitude > 1e-6 then
+			n[x] += v
+			n[y] += v
+			n[z] += v
+		end
+	end
+	return n
+end
+
+-- how a colour looks when it shines by itself: Neon makes every colour louder
+function Craft.self(col: Color3, k: number): Color3
+	local g = col.R * 0.3 + col.G * 0.55 + col.B * 0.15
+	return Color3.new(
+		math.clamp((g + (col.R - g) * 0.72) * k, 0, 1),
+		math.clamp((g + (col.G - g) * 0.72) * k, 0, 1),
+		math.clamp((g + (col.B - g) * 0.72) * k, 0, 1)
+	)
+end
+
+local function shine(b: B, lamps: { Lamp }, own: boolean)
+	local n = if #lamps > 0 then normals(b) else nil
+	for i, p in b.p do
+		local col = b.c[i]
+		local r, g, l = 0, 0, 0
+		if n then
+			local dir = n[i]
+			if dir.Magnitude > 1e-6 then
+				dir = dir.Unit
+			end
+			for _, lamp in lamps do
+				local d = lamp.at - p
+				local m = d.Magnitude
+				if m < lamp.r then
+					local f = (1 - m / lamp.r) ^ 1.5 * lamp.k
+					if m > 0.4 then
+						f *= math.clamp(dir:Dot(d / m) * 0.7 + 0.4, 0.05, 1)
+					end
+					r += lamp.col.R * f
+					g += lamp.col.G * f
+					l += lamp.col.B * f
+				end
+			end
+		end
+		if own then
+			-- a room: dim by itself, as bright as its lamp makes it
+			col = Color3.new(
+				math.clamp(col.R * (0.34 + r), 0, 1),
+				math.clamp(col.G * (0.27 + g), 0, 1),
+				math.clamp(col.B * (0.27 + l), 0, 1)
+			)
+			b.c[i] = Craft.self(col, 0.72)
+		elseif r + g + l > 0 then
+			b.c[i] = Color3.new(
+				math.clamp(col.R * (1 + r) + r * 0.1, 0, 1),
+				math.clamp(col.G * (1 + g) + g * 0.08, 0, 1),
+				math.clamp(col.B * (1 + l) + l * 0.05, 0, 1)
+			)
+		end
+		if i % 400 == 0 then
+			Craft.rest()
+		end
+	end
+end
+
+export type Made = { parts: { MeshPart }, triangles: number }
+function Craft.build(self: Set, name: string): Made
+	local out: Made = { parts = {}, triangles = 0 }
+	for _, key in self.order do
+		for i, b in self.list[key] do
+			if #b.f == 0 then
+				continue
+			end
+			if key ~= "glow" and key ~= "glass" and key ~= "water" then
+				shine(b, self.lamps, key == "inner")
+			end
+			Craft.rest()
+			local o = table.clone(MATS[key] or MATS.plain)
+			o.name = name .. "_" .. key .. i
+			local part = b:build(o)
+			if part then
+				part.CFrame = CFrame.new(part:GetAttribute("Offset") :: Vector3)
+				out.triangles += #b.f / 3
+				if key == "turf" then
+					Carve.dress(part, Green.turf())
+				elseif key == "glass" then
+					part.Transparency = 0.8
+					part.CastShadow = false
+				elseif key == "water" then
+					part.Transparency = 0.25
+					part.CastShadow = false
+				elseif key == "glow" or key == "inner" then
+					part.CastShadow = false
+				end
+				table.insert(out.parts, part)
+			end
+			Craft.rest()
+		end
+	end
+	return out
+end
+
+-- a single thing that moves by itself: its origin is its hinge
+function Craft.piece(name: string, key: string, make: (B) -> (), shade: Mesh.Shade?): MeshPart?
+	Craft.rest()
+	local b = Mesh.new()
+	make(b)
+	if key ~= "glow" then
+		b:shade(shade or { low = 0.86, high = 1.04, under = 0.22, grain = 0.06 })
+	end
+	local o = table.clone(MATS[key] or MATS.plain)
+	o.name = name
+	local part = b:build(o)
+	if part and key == "glow" then
+		part.CastShadow = false
+	end
+	return part
+end
+
+-- ---------------------------------------------------------------- colours
+function Craft.vary(col: Color3, k: number): Color3
+	return Color3.new(math.clamp(col.R * k, 0, 1), math.clamp(col.G * k, 0, 1), math.clamp(col.B * k, 0, 1))
+end
+
+return Craft
