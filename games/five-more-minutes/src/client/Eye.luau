@@ -4,8 +4,6 @@
   Eye.look(dx, dy)  Eye.turn(x, y, dt)    mouse or thumb in points; stick or arrow keys -1..1
   Eye.glance(yaw, pitch)                  turns there by itself under a fold, until you look about
   Eye.dream(target, dt, ground, low) -> CFrame     behind you; low 0..1 = under a fold
-  Eye.over(land, blanket) -> CFrame       from here the blanket on your bed covers the land below square by square
-  Eye.fall(from, over, bed, k) -> CFrame  Eye.rise(from, lift, over, home, k) -> CFrame
   Eye.hug(from, tucker, k, side) -> CFrame      in its arms
   Eye.set(cframe, fov, shake) ]]
 local Eye = {}
@@ -84,32 +82,6 @@ function Eye.dream(t: Vector3, dt: number, ground: (Vector3) -> number, low: num
 	return cf
 end
 
-local function smooth(k: number): number
-	k = math.clamp(k, 0, 1)
-	return k * k * (3 - 2 * k)
-end
-
--- The squares of the blanket are 1 stud, those of the land 40. Forty times as far away they look the same: from this one
--- place the bed disappears in the land, or the land in the bed.
-function Eye.over(land: Vector3, blanket: Vector3): CFrame
-	local way = blanket - land
-	local at = blanket + way.Unit * (way.Magnitude / 39)
-	return CFrame.lookAt(at, blanket + Vector3.new(0, 0, -1.4), Vector3.new(0, 0, -1))
-end
-
--- From the clock over the bed; the floor goes; then down with it and out over the land.
--- `over` has come down as far as the bed has.
-function Eye.fall(from: CFrame, over: CFrame, bed: Vector3, k: number): CFrame
-	local out = smooth((k - 0.3) / 0.36)
-	local wide = 9 + 17 * math.sin(math.clamp((k - 0.3) / 0.7, 0, 1) ^ 0.8 * math.pi) + 6 * smooth((k - 0.6) / 0.4)
-	local pitch = -1.5 + 1.34 * smooth((k - 0.3) / 0.5)
-	local turn = math.sin(smooth((k - 0.26) / 0.74) * math.pi) * 0.62
-	local round = CFrame.new(bed + Vector3.new(0, 1 + 2 * out, 0))
-		* CFrame.fromOrientation(pitch, turn, 0)
-		* CFrame.new(0, 0, wide)
-	return from:Lerp(over, smooth(k / 0.2)):Lerp(round, out)
-end
-
 -- In its arms: seen from the front, a little from the side.
 -- `side` 1 or -1: from its right or its left, wherever no pillow stands
 function Eye.hug(from: CFrame, it: CFrame, k: number, side: number): CFrame
@@ -118,13 +90,6 @@ function Eye.hug(from: CFrame, it: CFrame, k: number, side: number): CFrame
 		at = Vector3.new(at.X, math.max(at.Y, blankets(at) + 5), at.Z)
 	end
 	return from:Lerp(CFrame.lookAt(at, (it * CFrame.new(0, 10, -4)).Position), k)
-end
-
--- Up with you, looking down: the land gets smaller until it is the blanket on your bed; then back to the clock.
--- `lift` = how far you have come, `over` as in Eye.fall
-function Eye.rise(from: CFrame, lift: Vector3, over: CFrame, home: CFrame, k: number): CFrame
-	local cf = (from + lift):Lerp(over, smooth((k - 0.02) / 0.46))
-	return cf:Lerp(home, smooth((k - 0.7) / 0.3))
 end
 
 function Eye.set(cf: CFrame, fov: number, shake: number)

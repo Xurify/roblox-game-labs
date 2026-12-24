@@ -2,9 +2,9 @@
 
 > **Read `docs/who-builds-what.md` and `docs/look.md` first (new, 2026-12-23, 17:25, from the lead). They win over your prompt.**
 
-**State (2026-12-23, evening):** the whole round is playable alone and with friends. The world has its second look (`docs/look.md`): everything is bedding. The interface and the transitions are made in the worktree `five-more-minutes-ui`, branch `wip/five-more-minutes-ui`, and are **not merged yet**.
+**State (2026-12-23, night):** one game. World, interface and transitions are merged on `feat/five-more-minutes-prototype`. The whole round is playable alone and with friends. Nothing is pushed.
 
-## Interface and transitions (branch wip/five-more-minutes-ui)
+## Interface and transitions
 Everything new is in `src/client/Ui`, `src/client/Moments` and `src/first`. The main script only calls it.
 
 | Part | File |
@@ -22,19 +22,25 @@ Everything new is in `src/client/Ui`, `src/client/Moments` and `src/first`. The 
 - Whatever moves the body or the camera at once (held, let go, put somewhere) has to count up `leaps` in the main script. `Evening.join` then turns it into one move.
 - Nothing called from the frame may wait. Painting (`Sew.*`) and measuring letters both wait. Paint the piece when the module loads.
 
-**Hooks in shared files, keep them when you merge:**
+**Hooks in shared files:**
 - `Look/Ground`: `Ground.raw()` and `Ground.taken` (Gather and Turn move or copy its cloth).
 - `Session.hurry` and `Config.Skip`: any key hurries the way.
 - `Sim/Land.height`: the wave of a new layer swells over 0.7 s. Before, it jumped up 5.5 studs in one frame.
 - `Eye.dream`: goes to your own eyes under a fold.
 - `Watch.phase` begins with "title".
 
-**When the world of branch wip/five-more-minutes comes in:**
-- Its own journeys (`Eye.over`, `Eye.fall`, `Eye.rise`, the boards of the floor, `Hud.light`) are replaced by `Moments/Evening` and `Moments/Morning`.
-- Things in folders other than `workspace.Dream` (for example `Look/Far`) are not pulled along by Gather yet. Hand them over in `away`, or let them fade.
+**Where the two halves hold hands:**
+- The bedroom and its things are built first. Dream, sky, figures and the copy for the layer change are sewn while the title is on the screen (`sewn` in the main script). E before that is remembered (`again`).
+- `Far.seen(on)`: headboard, lamp and big clock exist only while you are in the dream, or you see them through the small window.
+- `Room.cover(slot, on)`: the blanket of a bed gives way to the moving one of `Moments/Quilt`. `Room.front(k)`: soft light from the camera, 0.22 at the title, 0.9 at the clock.
+- `Gather` also takes `Far`, the tassels (`Far.fringe`), the caps of the figures (`one.tail`) and whatever stands in a child folder `Far` of a fold.
+- `Turn.wear(most)` sews the copy of the old land in the cloth of the layer you are in, 60 cells a frame, between two changes.
+- `Ground.covered`: when the blanket or the seam hides the land it is dressed at once, otherwise at most 900 cells a frame.
+- `Eye.glance(yaw, k)`: under a fold your eyes go to whoever comes, until you look about yourself.
+- `Mood` swings the canopy with the bell (`SkyboxOrientation`).
 - The blanket is sewn for a bed 6.6 wide, its foot 5.45 from the middle, its top 3.2 above the floor.
 
-**EditableMeshes that stay open:** Ground, Quilt, Turn. Everything else goes through the queue of `Kit/Mesh`.
+**EditableMeshes that stay open:** Ground, Quilt, Turn and a few small ones, about eight. Everything else goes through the queue of `Kit/Mesh`.
 
 **Look at it:** `bash games/five-more-minutes/scripts/lab/moments.sh <name> 125 "layer tuck alarm"` from the root of the worktree plays the changes, puts twelve pictures of each on a sheet and says whether the camera jumped. Names: open fall hide layer tuck alarm.
 
@@ -46,10 +52,10 @@ Everything new is in `src/client/Ui`, `src/client/Moments` and `src/first`. The 
 | Shape of the ground (server, feet and picture use the same function) | `src/shared/Sim/Land.luau` | only with `lune run scripts/odds` and the tests afterwards |
 | List of things, weights, odds | `src/shared/Sim/Things.luau` | no |
 | What server and client say | `src/shared/Contract.luau` | no |
-| Order of an evening, one frame | `src/client/Main.client.luau` | the timing of the two journeys: `floorOf`, `bodyOf`, `shine` |
-| Camera poses | `src/client/Eye.luau` (`fall`, `rise`, `home`, `dream`) | yes |
+| Order of an evening, one frame | `src/client/Main.client.luau` | only with `scripts/lab/moments.sh` afterwards |
+| Camera: home, dream, in her arms | `src/client/Eye.luau`; the ways between are `Moments/Evening` | yes |
 | Everything you see | `src/client/Look/*` | yes, replace freely; keep the functions named at the top of each file |
-| Words and buttons | `src/client/Hud.luau` | yes, no new words |
+| Words and buttons | `src/client/Hud.luau` calls `src/client/Ui/*` | yes, no new words |
 | Sounds | `src/client/Sound.luau` + `docs/sounds.md` | yes |
 
 ## The world: what sits where (`src/client/Look`)
@@ -59,19 +65,12 @@ Everything new is in `src/client/Ui`, `src/client/Moments` and `src/first`. The 
 | `Canopy.luau` | The sky: hanging cloth, sewn stars. Six faces, painted once |
 | `Ground.luau` | The quilt. `Ground.cut(r, c, layer, size?)` = places and colours of one cell, `Ground.home(k)` = back to the cloth of your blanket on the way up, `Ground.raw()` and `Ground.taken` for the transitions |
 | `Mood.luau` | Light for each of the six layers, `THREAD` and `GLOW` = how much the thread glows |
-| `Layers.luau` | What stands on the quilt in each layer (feathers and flowers, wool grass, coats, spools, bricks, pins). `SMALL` things throw a shadow only within about 55 studs |
-| `Far.luau` | Headboard, lamp, big clock, sheets around the world, tassels at the hem. `seahill` = the last sheets rise a little: the engine draws a dark line along the horizon and they hide it |
+| `Layers.luau` | What stands on the quilt in each layer (feathers and flowers, wool grass, coats, spools, bricks, pins), and the zip of layers 3 and 4 (only to look at, nobody can fall in). `SMALL` things throw a shadow only within about 55 studs |
+| `Far.luau` | Headboard with a sock over it, lamp, big clock, sheets around the world, tassels at the hem, the hole in the canopy you came through (smaller in every layer). `seahill` = the last sheets rise a little: the engine draws a dark line along the horizon and they hide it |
 | `Tuckers.luau` | The one who tucks in. Drawn 3.6 studs behind the point of the rules (`BACK`), so that her hands are on it. `drag` = the rope of her cap |
 | `Things.luau` | `Things.life(model, id, t, k)` makes a thing move in your hands |
 | `Room.luau`, `Attic.luau` | Bedroom; chair, clothes, books, paper mobile. `Room.garland.Parent = nil` takes the name of the game off the wall |
 | `../Bodies.luau` | Night cap, night shirt, slippers. In bed (`tucked`) the lower half of the shirt and the slippers are hidden, or they come through the blanket |
-
-## When the interface branch is merged
-- `Ground.raw` and `Ground.taken` are in both branches, the same way. Keep this branch's `Ground.luau`.
-- `Moments/Turn` copies the old land at a layer change. The land now has another cloth in each layer: take the places and colours for the copy from `Ground.cut(r, c, oldLayer)`.
-- `Eye.hug` changed here (she is taller, and the camera stays above the blankets); `Eye.dream` changed there. Different lines.
-- `Sound.luau`: here only the recipe `tread` is new.
-- `Ui/Patterns` sews shapes on the back wall: take the garland down (`Room.garland.Parent = nil`).
 
 ## Things that cost time
 - A `BillboardGui` inside a `ScreenGui` is not drawn. It has to sit in PlayerGui itself.
@@ -97,7 +96,8 @@ lune run scripts/odds 300                               # how often simulated pl
 export LAB_STUDIOS=6
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab --seconds 330 --out lab/out/<name>
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab/phone --device iphone_14 --seconds 80 --out lab/out/<name>
-# scripts/lab/count adds up the triangles by shape, scripts/lab/walk takes two rows of twelve pictures (the way down, she comes), scripts/lab/self looks at you from close by
+# scripts/lab/count adds up the triangles by shape, scripts/lab/walk takes two rows of twelve pictures (the way down, she comes), scripts/lab/self looks at you from close by, scripts/lab/sights stands still in front of each sight (title, clock, first view, hole, sock, layers, zip)
+# the full robot also takes fall_NN and wake_NN: python games/five-more-minutes/scripts/lab/sheet.py lab/out/<name>/five-more-minutes fall
 # short ones: scripts/lab/hide (creeps under a fold, one of them comes by), scripts/lab/again (from her arms back to walking), both with --seconds 45
 # pictures only, from the game's folder: bash scripts/look.sh <name> stage 200 (first look, all four sides, she comes) or deep 300 (every layer, alarm)
 # from the game's folder: two players in two nights
@@ -105,10 +105,9 @@ python scripts/lab/friends.py ../../lab/out/<name>      # then: grep -h FRIENDS 
 ```
 
 ## Next, in this order
-1. **Merge the interface branch** (see above), then play every transition once more.
-2. **Ears:** nobody has listened to a single sound. Start with the hum and the bell (docs/sounds.md).
-3. **A person has to play it.** The robots say it works and that 0:30 is safe and 3:00 is a gamble. They cannot say whether it is fun.
-4. After the best is 3:00 and the row is full there is nothing left to do. That is fine for this version.
+1. **Ears:** nobody has listened to a single sound. Start with the hum and the bell (docs/sounds.md).
+2. **A person has to play it.** The robots say it works and that 0:30 is safe and 3:00 is a gamble. They cannot say whether it is fun.
+3. After the best is 3:00 and the row is full there is nothing left to do. That is fine for this version.
 
 ## Craft words we design with
 bet, telegraph (hum before sight), last known position, line of retreat, push your luck, swap or keep, mercy at the layer change, honest near miss, trophy that lives, last-second grab.
