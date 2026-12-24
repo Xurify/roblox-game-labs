@@ -523,11 +523,37 @@ local function laugh()
 end
 
 -- ---------------------------------------------------------------- places
-local function build(i: number, remaining: { [number]: boolean }?, where: number?)
+local function whoWaits(i: number, at: number, remaining: { [number]: boolean }?)
+	local stop = plan.legs[i].stop
+	for n, w in stop.waiting do
+		if not figures[w.rider.id] and (not remaining or remaining[w.rider.id]) then
+			local spot = if n <= 3
+				then BusPlan.CARD_SPOTS[if stop.kind == "rescue" then 2 else n]
+				else BusPlan.LINE_FROM + v3((n - 4) * BusPlan.LINE_GAP, 0, 0)
+			local fig = newFigure(w.rider, cf(spot) * OUTWARD)
+			fig.roll, fig.base = at, cf(spot) * OUTWARD
+			call(fig.f, "wave", 9)
+		end
+	end
+end
+local making: { [number]: boolean } = {}
+-- empty: only the place. The kids come when the server says "soon", for everybody in the same moment
+local function build(i: number, remaining: { [number]: boolean }?, where: number?, empty: boolean?)
 	local leg = plan.legs[i]
 	local stop = leg.stop
+	-- it is being built this moment: wait for it instead of building a second one
+	while making[i] and plan.legs[i] == leg do
+		task.wait()
+	end
+	if plan.legs[i] ~= leg then
+		return
+	end
 	for _, p in places do
 		if p.leg == i then
+			if p.empty and not empty then
+				p.empty = false
+				whoWaits(i, p.at, remaining)
+			end
 			return
 		end
 	end
@@ -547,7 +573,9 @@ local function build(i: number, remaining: { [number]: boolean }?, where: number
 		end
 		return
 	end
+	making[i] = true
 	local ok, place = pcall(D.places.new, D.kit, stop, plan)
+	making[i] = nil
 	if not ok then
 		if not warned.place then
 			warned.place = true
@@ -556,7 +584,10 @@ local function build(i: number, remaining: { [number]: boolean }?, where: number
 		return
 	end
 	place.model.Parent = D.parent
-	table.insert(places, { leg = i, place = place, roll = roller(place.model, at), at = at, stop = stop })
+	table.insert(
+		places,
+		{ leg = i, place = place, roll = roller(place.model, at), at = at, stop = stop, empty = empty }
+	)
 	call(D.road, "arrive", {
 		id = stop.place,
 		x0 = BusPlan.STOP.x0,
@@ -567,16 +598,8 @@ local function build(i: number, remaining: { [number]: boolean }?, where: number
 			return away(at).Z
 		end,
 	})
-	-- who waits there
-	for n, w in stop.waiting do
-		if not figures[w.rider.id] and (not remaining or remaining[w.rider.id]) then
-			local spot = if n <= 3
-				then BusPlan.CARD_SPOTS[if stop.kind == "rescue" then 2 else n]
-				else BusPlan.LINE_FROM + v3((n - 4) * BusPlan.LINE_GAP, 0, 0)
-			local fig = newFigure(w.rider, cf(spot) * OUTWARD)
-			fig.roll, fig.base = at, cf(spot) * OUTWARD
-			call(fig.f, "wave", 17)
-		end
+	if not empty then
+		whoWaits(i, at, remaining)
 	end
 	-- and who opens the door
 	local home = stop.home or (stop.kind == "lantern" and "lantern")
@@ -616,7 +639,7 @@ local function stopAhead()
 	local at = legStart + length(state.leg)
 	if at - odo < NEAR and stopBuilt ~= at then
 		stopBuilt = at
-		task.spawn(build, state.leg)
+		task.spawn(build, state.leg, nil, nil, true)
 	end
 end
 local function clearPlaces()

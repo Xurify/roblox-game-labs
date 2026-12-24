@@ -260,9 +260,19 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	put.Name = "Close"
 	local title = Words.get("ui_rep_title")
 	if small then
-		Set.text(b, Words.get("ui_trip_done", { n = data.trip }), 56, Color3.fromHex("20345A"), 40 + 170, 52, 340, 64, {
-			left = true,
-		})
+		Set.text(
+			b,
+			Words.get("ui_trip_done", { n = data.trip }),
+			56,
+			Color3.fromHex("20345A"),
+			136 + 170,
+			52,
+			340,
+			64,
+			{
+				left = true,
+			}
+		)
 	elseif title ~= "" then
 		Set.text(b, title, 54, Color3.fromHex("20345A"), 72 + 170, 132, 340, 60, { left = true })
 		Set.text(b, Words.get("ui_trip_done", { n = data.trip }), 34, Look.CORAL, 544 - 90, 138, 180, 40, {
@@ -445,9 +455,9 @@ function Trip.over(data: any, done: (string) -> ())
 		Words.get(if data.why == "fired" then "ui_fired_title" else "ui_run_over"),
 		if small then 50 else 60,
 		Color3.fromHex("20345A"),
-		if small then 300 else 308,
+		if small then 346 else 308, -- beside the buttons of Roblox
 		if small then 58 else 136,
-		if small then 500 else 470,
+		if small then 420 else 470,
 		66,
 		{ left = small }
 	)
