@@ -3,6 +3,7 @@
 local Stage = require(script.Parent.Stage)
 local Demo = {}
 local v3 = Vector3.new
+local SHOW = { "boil", "tyre", "boil" } -- all: tyre boil lamps door tree mud
 
 function Demo.play(kit: any)
 	local Trouble = (require :: any)(script.Parent)
@@ -15,7 +16,87 @@ function Demo.play(kit: any)
 		end
 	end)
 	Trouble.load()
-	for _, id in { "tree", "mud" } do
+	-- the bus itself is broken: seen by the one who works, from the side, and as it drives off
+	local LOOK: { [string]: { { Vector3 } } } = {
+		tyre = {
+			{ v3(15.5, 3.6, -8.6), v3(9.4, 0.4, -8) },
+			{ v3(19, 3.8, -16), v3(10, 0.6, -6) },
+			{ v3(12.6, 3.4, -2.4), v3(10, 0.2, -9.4) },
+			{ v3(24, 6, -9), v3(12, 2, -3) },
+		},
+		boil = {
+			{ v3(-3, 3.6, -29.6), v3(0.2, 1.7, -25) },
+			{ v3(9, 4.6, -36), v3(0, 2, -25) },
+			{ v3(-5.2, 5.9, -16.6), v3(-3, 4.6, -40) },
+			{ v3(0, 3, -34), v3(0, 2.4, -24) },
+		},
+	}
+	local STEPS: { [string]: { { number } } } = {
+		-- done, which look, how long to wait before the picture
+		tyre = {
+			{ 0.01, 1, 0.25 },
+			{ 0.04, 2, 0.6 },
+			{ 0.2, 3, 0.1 },
+			{ 0.4, 1, 0.1 },
+			{ 0.5, 4, 0.9 },
+			{ 0.55, 4, 1 },
+			{ 0.56, 4, 1.4 },
+			{ 0.58, 2, 0.4 },
+			{ 0.72, 1, 0.1 },
+			{ 0.86, 3, 0.1 },
+			{ 0.95, 2, 0.1 },
+			{ 1, 1, 0.35 },
+			{ 1, 2, 0.6 },
+		},
+		boil = {
+			{ 0.01, 2, 0.05 },
+			{ 0.02, 4, 0.5 },
+			{ 0.06, 1, 0.6 },
+			{ 0.2, 3, 0.1 },
+			{ 0.3, 4, 0.1 },
+			{ 0.5, 2, 0.1 },
+			{ 0.75, 1, 0.1 },
+			{ 0.93, 4, 0.1 },
+			{ 1, 4, 0.5 },
+			{ 1, 4, 0.6 },
+			{ 1, 2, 0.3 },
+			{ 1, 4, 1 },
+		},
+	}
+	for round, id in SHOW do
+		if not STEPS[id] then
+			continue
+		end
+		s.leg({ land = "HILL" }, 0)
+		s.dist = 700 + round * 40
+		s.wait(0.6)
+		kit.plan().trip = round
+		it = Trouble.new(kit, { id = id, at = 0, seed = 1 })
+		local done = 0
+		for n, step in STEPS[id] do
+			local eye = LOOK[id][step[2]]
+			kit.look(eye[1], eye[2])
+			while done < step[1] do
+				done = math.min(step[1], done + 0.02)
+				it:work(done, if done < 0.5 then { 1 } else { 1, 2 })
+				s.wait(0.07)
+			end
+			s.wait(step[3])
+			kit.shot(`{id}{round}-{n}`)
+		end
+		it:work(1, {})
+		it:destroy()
+		s.speed = 26
+		s.wait(0.7)
+		kit.shot(`{id}{round}-away`)
+		s.wait(1)
+		s.speed = 0
+		it = nil
+	end
+	for _, id in SHOW do
+		if STEPS[id] then
+			continue
+		end
 		s.leg({ land = "HILL", trouble = { id = id, at = 0.4, seed = 3 } }, 0)
 		local at = 0.4 * 60 * 46
 		s.road:halt(at)

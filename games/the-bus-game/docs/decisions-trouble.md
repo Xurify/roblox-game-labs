@@ -15,7 +15,12 @@ Real trips by the test player on 2026-12-24. Once trip 1 (tree, storm wave with 
 
 - **Tree.** Somebody lives in it: a lit round window, a smoking chimney, and an owl in a nightcap that moves over each time the saw has come a quarter further. The saw sinks in with the work, the halves roll apart. How far they roll is counted from their own branches, so the whole bus fits between them also with the wheel turned all the way: in a real trip a branch had come in through the side of the bus.
 - **Mud.** Twelve planks, one for each twelfth of the work, so progress is a road and not a bar. A frog always sits on the newest one. The mud has kept a boot with a daisy in it and a wheel.
-- **The bus itself breaks** (tyre, boil, lamps, door): not drawn yet. The plain stand-in shows it.
+
+## The bus itself breaks
+
+**The flat tire (`tyre`) is drawn and committed: `src/client/Trouble/Tyre.luau`.** It runs by itself, so Ride needs no change.
+
+- **Flat tire.** A rack jack with a lever, the hub cap becomes the dish for the nuts, five nuts come off in the order a mechanic takes. Then the old wheel lets go of its last air and flies off like a balloon, over everybody's heads, and falls over a post at the kerb like a ring at the fair. The new wheel hops on, five nuts, the bus comes down, the cap goes on with a clonk. What it trod on changes: a nail, a fork with a carrot, a pencil. Why: the job takes 10 to 20 s, so every two seconds something else has to happen. How sure: seen in pictures of the demo.
 
 ## Dangers
 

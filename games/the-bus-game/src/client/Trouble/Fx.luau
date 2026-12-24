@@ -177,6 +177,7 @@ export type Bits = {
 	shape: string?,
 	spin: number?,
 	material: Enum.Material?,
+	clear: number?, -- how much one sees through it: steam, dust
 }
 type Bit = {
 	p: BasePart,
@@ -212,6 +213,9 @@ function Fx.fling(parent: Instance, o: Bits)
 			Fx.shape(o.shape or "puff", size, cf(o.at + off) * turn, o.color[rng:NextInteger(1, #o.color)], parent)
 		if o.material then
 			p.Material = o.material
+		end
+		if o.clear then
+			p.Transparency = o.clear
 		end
 		table.insert(bits, {
 			p = p,
