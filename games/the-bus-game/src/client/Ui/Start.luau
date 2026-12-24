@@ -163,6 +163,10 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		end
 	end
 	if o.coat then
+		-- painted now, so that nobody stands there without a head when the coats open
+		for _, animal in { "bear", "goose", "toad", "badger", "goat" } do
+			Goods.hurry("face_" .. animal)
+		end
 		line(Words.get("ui_crew_title"), o.coat, function(x)
 			Start.crew(x, o.animal, o.stripe)
 		end)
@@ -222,6 +226,9 @@ function Start.stages(reached: number, done: (number?) -> ())
 		if cards == d then
 			cards = nil
 			d.close("right")
+			if open then
+				open.frame.Visible = true
+			end
 			done(n)
 		end
 	end
@@ -258,6 +265,10 @@ function Start.stages(reached: number, done: (number?) -> ())
 		end,
 	})
 	cards = d
+	-- the cards hang where the title stands
+	if open then
+		open.frame.Visible = false
+	end
 	local f = d.frame
 	-- a line from one side of the picture to the other
 	local line = Goods.image(f, "rope", 620, 74, Vector2.new(9, 2600))
@@ -281,17 +292,15 @@ function Start.stages(reached: number, done: (number?) -> ())
 			if i == 2 or i == 4 then
 				Set.image(body_, "blockfront" .. i, 118, 186, 3, 1.05)
 			end
-			Set.text(
-				body_,
-				a or "",
-				if phone then 40 else 21,
-				Look.CORAL,
-				108,
-				if phone then 276 else 288,
-				150,
-				if phone then 48 else 24,
-				{ font = Look.CALM, z = 3 }
-			)
+			if phone then
+				-- two lines of large letters do not fit under the picture: the number stands on it
+				local tag = Set.frame(body_, "Number", 128, 50, 108, 44, 4)
+				tag.BackgroundTransparency, tag.BackgroundColor3 = 0, Color3.fromHex("F8ECD0")
+				Instance.new("UICorner", tag).CornerRadius = UDim.new(0, 8)
+				Set.text(tag, a or "", 40, Look.INK, 64, 25, 120, 48, { font = Look.CALM, z = 5 })
+			else
+				Set.text(body_, a or "", 21, Look.CORAL, 108, 288, 150, 24, { font = Look.CALM, z = 3 })
+			end
 			Set.text(
 				body_,
 				b or "",

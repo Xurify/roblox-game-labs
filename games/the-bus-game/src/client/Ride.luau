@@ -2311,6 +2311,8 @@ function hear.twist(d)
 end
 function hear.leak(d)
 	call(water, "leak", d.n, d.open)
+	-- water comes in, or the cork is in its place
+	D.kit.sound(if d.open then "mess_spill" else "take_cork", BusPlan.LEAKS[d.n])
 end
 function hear.lead(d)
 	call(signs, "jump", d.by, d.why)

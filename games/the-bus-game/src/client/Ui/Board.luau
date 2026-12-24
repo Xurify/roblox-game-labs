@@ -81,12 +81,22 @@ end
 local WIDE = { w = 1120, h = 480 }
 local phone = false
 local function letters(): number
-	return if phone then 33 else 27
+	return if phone then 36 else 27
 end
 
 -- a brass knob on a rail
 local function rail(f: Frame, y: number, name: string, word: string)
-	Set.text(f, word, letters(), Look.INK, 72 + 112, y, 224, 42, { font = Look.CALM, left = true })
+	Set.text(
+		f,
+		word,
+		letters(),
+		Look.INK,
+		72 + 112,
+		y,
+		224,
+		if phone then 48 else 42,
+		{ font = Look.CALM, left = true }
+	)
 	local x0, wide = if phone then 322 else 304, 212
 	Set.image(f, "rail", x0 + wide / 2, y + 4, 3)
 	local knob = Set.image(f, "knob", x0, y + 2, 5)
@@ -170,11 +180,23 @@ local function rail(f: Frame, y: number, name: string, word: string)
 end
 -- a square to tick with a red pencil
 local function tick_(f: Frame, y: number, name: string, word: string)
-	local box = Set.frame(f, "Box", 60, 60, 98, y, 4)
+	local x = if phone then 60 else 98
+	local box = Set.frame(f, "Box", 60, 60, x, y, 4)
 	Set.image(box, "tick", 30, 30, 1)
 	local mark = Set.image(box, "ticked", 32, 26, 2)
 	mark.Visible = Board.values[name] > 0.5
-	Set.text(f, word, letters(), Look.INK, 138 + 190, y, 380, 42, { font = Look.CALM, left = true })
+	local wide = if phone then 418 else 380
+	Set.text(
+		f,
+		word,
+		letters(),
+		Look.INK,
+		x + 40 + wide / 2,
+		y,
+		wide,
+		if phone then 48 else 42,
+		{ font = Look.CALM, left = true }
+	)
 	Desk.touch(f, 306, y, 470, if phone then 74 else 56, function()
 		Board.values[name] = 1 - math.round(Board.values[name])
 		mark.Visible = Board.values[name] > 0.5

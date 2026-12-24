@@ -44,6 +44,12 @@ local function text(id: string): string
 	local line = if Words.has("dng_" .. s .. "_log") then Words.get("dng_" .. s .. "_log") else ""
 	return if line ~= "" then line elseif Words.has("log_blank_" .. s) then Words.get("log_blank_" .. s) else ""
 end
+-- the book is a large picture and takes some seconds to paint: until then the words stand on plain paper
+local function plain(f: Frame, x: number, y: number, w: number, h: number)
+	local p = Set.frame(f, "Plain", w, h, x, y, 0)
+	p.BackgroundTransparency, p.BackgroundColor3 = 0, Color3.fromHex("F4E6C4")
+	Instance.new("UICorner", p).CornerRadius = UDim.new(0, 6)
+end
 local function page(f: Frame, id: string, x: number, y: number)
 	if Goods.size["log_" .. id] then
 		Set.image(f, "log_" .. id, x, y - 92, 3, 1.05)
@@ -71,6 +77,7 @@ function Log.new_(id: string)
 	local f = d.frame
 	local s = Set.frame(f, "Paper", 300, 372, 200, 230, 1)
 	Move.scale(s, 1.2)
+	plain(s, 150, 186, 262, 330)
 	Set.image(s, "kidpaper", 150, 186, 1)
 	page(f, id, 196, 226)
 	Set.image(f, "pin", 196, 28, 6, 1.1)
@@ -138,6 +145,8 @@ function Log.show(pages: { string }?)
 		d.jolt(5)
 		Move.sound("signs_page", 0.6)
 	end
+	plain(d.frame, 246, 282, 402, 496)
+	plain(d.frame, 658, 282, 402, 496)
 	Set.image(d.frame, "logbook", 450, 290, 1)
 	turn(0)
 	if #pages > 2 then
