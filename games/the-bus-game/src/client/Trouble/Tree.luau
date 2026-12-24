@@ -311,6 +311,52 @@ local function saw(): B
 	return b
 end
 
+-- whoever lives in there has been woken up: an owl in a nightcap, on the trunk, too close to the saw
+local function owl(): B
+	local b = Mesh.new()
+	local coat, bib = c(158, 116, 92), c(236, 214, 178)
+	b:blob(v3(1.5, 1.7, 1.35), 3, cf(0, 0.85, 0), coat)
+	b:blob(v3(1.16, 1.2, 0.7), 2, cf(0, 0.7, -0.42), bib)
+	for i = 0, 6 do
+		b:blob(
+			v3(0.24, 0.2, 0.1),
+			1,
+			cf(-0.3 + (i % 3) * 0.3 + (if i > 2 then 0.02 else 0), 0.46 + i // 3 * 0.26, -0.76),
+			coat:Lerp(bib, 0.35)
+		)
+	end
+	b:blob(v3(1.46, 1.1, 1.2), 3, cf(0, 1.66, -0.02), coat)
+	for _, side in { -1, 1 } do
+		b:blob(v3(0.7, 0.72, 0.3), 2, cf(side * 0.33, 1.68, -0.5), bib)
+		b:blob(v3(0.48, 0.5, 0.16), 2, cf(side * 0.33, 1.68, -0.64), c(250, 244, 226))
+		b:blob(v3(0.22, 0.26, 0.1), 2, cf(side * 0.29, 1.62, -0.72), c(48, 38, 48))
+		-- lids half down: it is late
+		b:blob(v3(0.54, 0.3, 0.24), 2, cf(side * 0.33, 1.88, -0.63) * ang(0, 0, side * 0.16), coat:Lerp(EARTH, 0.25))
+		b:blob(v3(0.36, 1.1, 0.8), 2, cf(side * 0.76, 0.86, 0.02) * ang(0, 0, side * 0.14), coat:Lerp(EARTH, 0.22))
+		b:blob(v3(0.36, 0.16, 0.44), 1, cf(side * 0.3, 0.05, -0.5), c(232, 168, 84))
+	end
+	b:lathe(
+		{ v2(0.15, 0), v2(0.1, 0.16), v2(0, 0.3) },
+		8,
+		cf(0, 1.56, -0.7) * ang(-pi / 2 - 0.5, 0, 0),
+		c(232, 168, 84)
+	)
+	-- the cap falls over to one side and ends in a bobble
+	b:lathe({ v2(0.66, -0.1), v2(0.72, 0), v2(0.66, 0.12) }, 14, cf(0, 2.02, 0), c(250, 240, 226))
+	local tail = Mesh.curve(
+		{ v3(0, 1.98, 0), v3(0.06, 2.55, 0.06), v3(0.5, 2.86, 0.1), v3(0.98, 2.5, 0.06), v3(1.1, 2.1, 0) },
+		4
+	)
+	for i = 1, #tail - 1 do
+		local t0, t1 = (i - 1) / (#tail - 1), i / (#tail - 1)
+		b:tube({ tail[i], tail[i + 1] }, function(q)
+			return 0.62 * (1 - (t0 + (t1 - t0) * q)) ^ 0.8 + 0.07
+		end, 12, if i % 4 < 2 then c(126, 134, 186) else c(232, 222, 236))
+	end
+	b:blob(Vector3.one * 0.34, 1, cf(1.12, 1.98, 0), c(250, 240, 226))
+	return b
+end
+
 local kit: { [string]: MeshPart } = {}
 local loading, loaded = false, false
 function Tree.load()
@@ -334,6 +380,7 @@ function Tree.load()
 		Weave.leaves()
 	) :: any
 	kit.litter = litter():build({ smooth = 10, name = "Litter" }) :: any
+	kit.owl = owl():build({ smooth = 70, name = "Owl", material = Enum.Material.Concrete }) :: any
 	kit.saw = saw():build({ smooth = 24, name = "Saw", material = Enum.Material.Concrete }) :: any
 	loaded = true
 end
@@ -363,6 +410,10 @@ function Tree.new(o: any, box: Instance): any
 		put("leaves", self.crown)
 		put("litter", self.still)
 		put("saw", self.saw)
+		if kit.owl then
+			self.owl = Mesh.place(kit.owl, cf(0, -400, 0), box)
+			self.owlOff = cf(kit.owl:GetAttribute("Offset") :: Vector3)
+		end
 		local glow = Fx.part(box, Vector3.one * 0.1, cf(CUT + DIR * -8.4 + SIDE * 3.4 + v3(0, 1, 0)), c(255, 190, 110))
 		glow.Transparency = 1
 		local l = Instance.new("PointLight")
@@ -437,6 +488,25 @@ function Tree.step(self: any, dt: number, frame: CFrame)
 	Fx.move(self.root, frame * left)
 	Fx.move(self.crown, frame * right)
 	Fx.move(self.still, frame)
+	if self.owl then
+		-- it moves over every time the saw has come a quarter further, and looks at you
+		local want = 3.6 + math.floor(math.min(k, 0.99) * 4) * 1.25
+		if want ~= self.owlTo then
+			self.owlFrom, self.owlTo, self.owlHop = self.owlAt or want, want, 0
+		end
+		self.owlHop = math.min(1, (self.owlHop or 1) + dt / 0.34)
+		local h: number = self.owlHop
+		self.owlAt = self.owlFrom + (self.owlTo - self.owlFrom) * Fx.ease(h)
+		local d: number = self.owlAt
+		local up = sin(h * pi) * 0.9 + (if o > 0 and o < 0.7 then sin(o / 0.7 * pi) * 1.3 else 0)
+		local squash = 1 - 0.12 * math.max(0, sin(self.phase * 2)) * self.push
+		local at = CUT + DIR * -d + v3(0, radius(-d) - 0.12 + up, 0)
+		self.owl.Size = (kit.owl :: MeshPart).Size * v3(1, squash, 1)
+		self.owl.CFrame = frame
+			* left
+			* CFrame.lookAt(at, at + SIDE + DIR * (0.25 + 0.25 * sin(self.phase)) * self.push)
+			* cf(self.owlOff.Position * v3(1, squash, 1))
+	end
 	-- the saw sinks, and at the end somebody has leant it against the trunk
 	local y = 2.75 - k * 2.9
 	local pose = cf(swing, y, CUT.Z) * ang(0, 0, (1 - self.push) * 0.05 + cos(self.phase) * 0.03 * self.push)
