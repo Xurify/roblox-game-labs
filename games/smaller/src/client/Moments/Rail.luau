@@ -19,10 +19,28 @@ export type Rail = typeof(setmetatable(
 		done: boolean,
 		long: number,
 		blend: number,
-		last: number,
+		first: Vector2, -- where the camera looked when the ride took over: yaw, pitch
+		ease: number,
+		round: number, -- how far it has turned since: never jumps from one way round to the other
 	},
 	Rail
 ))
+
+local function look(c: CFrame): Vector2
+	local l = c.LookVector
+	return Vector2.new(math.atan2(-l.X, -l.Z), math.asin(math.clamp(l.Y, -1, 1)))
+end
+local function near(a: number): number -- the short way round
+	return (a + math.pi) % (2 * math.pi) - math.pi
+end
+local function smooth(u: number): number
+	u = math.clamp(u, 0, 1)
+	return u * u * u * (u * (u * 6 - 15) + 10)
+end
+-- from one look to another without ever tilting the head
+local function between(a: Vector2, b: Vector2, w: number): Vector2
+	return Vector2.new(a.X + near(b.X - a.X) * w, a.Y + (b.Y - a.Y) * w)
+end
 
 function Rail.new(keys: { Key }, from: CFrame, speed: Vector3, fov: number, blend: number?): Rail
 	local list: { P } = {}
@@ -60,8 +78,16 @@ function Rail.new(keys: { Key }, from: CFrame, speed: Vector3, fov: number, blen
 		done = false,
 		long = list[#list].t,
 		blend = blend or 0,
-		last = 0,
+		first = look(from),
+		ease = 1,
+		round = 0,
 	}, Rail)
+	-- turning round takes its time: the first look goes over into the look of the ride, 150 degrees a second or less
+	do
+		local p, f = self:at(math.min(1, self.long))
+		local a = look(CFrame.lookAt(p, f)) - self.first
+		self.ease = math.clamp(math.abs(near(a.X)) * 1.9 / 150 * 57.3, 0.7, math.max(0.7, self.long - 0.2))
+	end
 	-- how fast each piece of the way may be flown in a hurry: at most 280 degrees a second, and no sharp corners
 	for i = 0, math.ceil(self.long / PIECE) do
 		local t = math.min(i * PIECE, self.long - 2 * PIECE)
@@ -110,13 +136,19 @@ function Rail.step(self: Rail, dt: number, target: CFrame?, fov: number?): (CFra
 	self.rate += self.push * dt
 	self.t += dt * self.rate
 	local p, f, v = self:at(math.min(self.t, self.long))
-	local at = CFrame.lookAt(p, f)
+	local see = look(CFrame.lookAt(p, f))
+	if self.t < self.ease then
+		self.round += near(see.X - self.first.X - self.round)
+		local w = smooth(self.t / self.ease)
+		see = Vector2.new(self.first.X + self.round * w, self.first.Y + (see.Y - self.first.Y) * w)
+	end
 	if target and self.blend > 0 then
-		local u = math.clamp((self.t - (self.long - self.blend)) / self.blend, 0, 1)
-		local w = u * u * u * (u * (u * 6 - 15) + 10)
-		at = CFrame.new(p:Lerp(target.Position, w)) * at.Rotation:Lerp(target.Rotation, w)
+		local w = smooth((self.t - (self.long - self.blend)) / self.blend)
+		p = p:Lerp(target.Position, w)
+		see = between(see, look(target), w)
 		v += ((fov or v) - v) * w
 	end
+	local at = CFrame.new(p) * CFrame.Angles(0, see.X, 0) * CFrame.Angles(see.Y, 0, 0)
 	self.done = self.t >= self.long
 	return at, v
 end

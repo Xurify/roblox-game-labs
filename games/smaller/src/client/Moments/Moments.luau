@@ -120,7 +120,7 @@ function Moments.setup(home: any, village: any)
 	local ctx = C
 	endBox = Box.new(nil, false)
 	endBox:lit(Color3.fromRGB(255, 246, 232), Color3.fromRGB(224, 200, 182), 60)
-	paw = Paw.new(ctx.root)
+	paw = Paw.new()
 	splinters = Splinters.new(ctx.root)
 	swell = Swell.new(ctx.root, ctx.sound, function()
 		ctx.hud.tug()
@@ -357,10 +357,17 @@ end
 local function arriveStep(dt: number)
 	clock += dt * (if rail then rail.rate else 1)
 	local d = dt * (if rail then rail.rate else 1)
-	local _, _, v = Moments.hero()
-	hero += v * d
+	if not rail or rail.long - rail.t < 5.4 then
+		local _, _, v = Moments.hero()
+		hero += v * d
+	end
+	-- seconds until the ride ends. The way in from the little door takes 5.4 of them, however long the way there was
+	local left = if rail then rail.long - rail.t else 0
+	if left < 5.2 and lampsAt < 1 then
+		dim.goal = if left > 3.4 then 1 else 0
+	end
 	local l = lampsNow
-	if l and clock > 2 then
+	if l and left < 3.4 then
 		lampsAt = math.min(1, lampsAt + d / 1.9)
 		l:set(lampsAt)
 		dim.goal = 0
@@ -372,7 +379,7 @@ local function arriveStep(dt: number)
 		end
 	end
 	if C.village.flying and newest and not hoist then
-		if clock > 3.6 then
+		if left < 1.8 then
 			local f = C.village.flying
 			hoist = Hoist.new(C.root, C.village, f.model.Name, newest :: Vector3, C.sound)
 		else
@@ -381,7 +388,7 @@ local function arriveStep(dt: number)
 			C.village.flying.from = handsNow or C.village.flying.from
 		end
 	end
-	local due = if newest then hoist ~= nil and hoist.done else clock > 4.4
+	local due = if newest then hoist ~= nil and hoist.done else left < 0.5
 	if due and result and boxAt == math.huge then
 		boxAt = spotClock
 		over = true
@@ -520,7 +527,7 @@ function Moments.step(dt: number, h: number, body: any, hands: CFrame?)
 	boxStep(dt)
 	veils(cam.CFrame.Position)
 	splinters.step(cam.CFrame.Position)
-	paw.step(dt, cam.CFrame, cam.FieldOfView)
+	paw.step(dt)
 	if glowLight.Brightness > 0.01 then
 		glowLight.Brightness *= math.exp(-1.7 * dt)
 	end

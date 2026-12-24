@@ -7,7 +7,7 @@ local V, CF = roblox.Vector3, roblox.CFrame
 local function client(path)
 	return luau.load(fs.readFile("src/client/Moments/" .. path .. ".luau"), {
 		debugName = path,
-		environment = { Vector3 = V, CFrame = CF },
+		environment = { Vector3 = V, CFrame = CF, Vector2 = roblox.Vector2 },
 	})()
 end
 
@@ -98,7 +98,7 @@ return function(t)
 		fly("again, hurried", Spots.Back, town, zero, shelf, 2.2, 100)
 		fly("little door", Spots.Through, hall, V.new(8, 0, 0), town, 1.9)
 		for i, p in { V.new(60, 34, 96), V.new(150, 3, 110), V.new(300, 2, 24), V.new(351, 2, 40), V.new(400, 2, 120) } do
-			fly("late " .. i, Spots.late(p), CF.lookAt(p, p + V.new(1, 0, 0.2)), zero, town, 1.9)
+			fly("late " .. i, Spots.late(p), CF.lookAt(p, p + V.new(-1, 0, 0.2)), zero, town, 1.9)
 		end
 		t.ok(#bad == 0, table.concat(bad, "\n    "))
 	end)

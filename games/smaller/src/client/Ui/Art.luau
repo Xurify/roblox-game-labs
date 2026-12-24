@@ -500,6 +500,47 @@ local function label(): any
 	return c
 end
 
+-- fur with the light behind it, and the soft bare skin in the middle of it
+local function paw(w: number, h: number, shape: any, skin: any, seed: number): any
+	local c = D.new(w, h)
+	local dark, mid, rim = D.hex(0x2B1610), D.hex(0x6E3A1C), D.hex(0xF0A050)
+	local function hair(x: number, y: number): number
+		return math.noise(x / 5.5, y / 46, seed) * 0.6 + math.noise(x / 2.3, y / 24, seed + 4) * 0.4
+	end
+	-- single hairs stand out over the edge
+	local furry = function(x: number, y: number): number
+		return shape(x, y)
+			- 9 * math.abs(math.noise(x / 4.2, y / 38, seed + 9)) * 2
+			- 5 * math.noise(x / 9, y / 60, seed)
+	end
+	D.fill(c, furry, function(x, y, d)
+		local n = hair(x, y)
+		local stripe = math.clamp(D.cloud(x * 0.6, y * 1.7, 90, seed) * 1.4 + 0.3, 0, 1)
+		local k = math.clamp(0.42 + n * 0.75 + stripe * 0.35, 0, 1)
+		local r, g, b =
+			dark[1] + (mid[1] - dark[1]) * k, dark[2] + (mid[2] - dark[2]) * k, dark[3] + (mid[3] - dark[3]) * k
+		-- light comes round the edge and gets caught in the hairs
+		local light = math.clamp(math.exp(d / 15) * (0.55 + n * 0.9), 0, 1)
+		return r + (rim[1] - r) * light, g + (rim[2] - g) * light, b + (rim[3] - b) * light, 1
+	end, 2)
+	-- the hairs grow over the edge of the skin
+	local bare = function(x: number, y: number): number
+		return skin(x, y) + 7 * math.abs(math.noise(x / 4, y / 22, seed + 2)) * 2
+	end
+	D.shadow(c, bare, 0, -5, 10, 0.5)
+	local a, b_ = D.hex(0x4E2A2B), D.hex(0x9A5A54)
+	D.fill(c, bare, function(x, y, d)
+		local gx, gy = skin(x + 2, y) - skin(x - 2, y), skin(x, y + 2) - skin(x, y - 2)
+		local round = math.exp(d / 26)
+		local lit = math.clamp(0.36 + round * (gy * 0.11 - gx * 0.03), 0, 1)
+		lit += 0.05 * D.cloud(x, y, 30, seed) + 0.035 * (D.speck(x, y, seed) - 0.5)
+		-- small wrinkles
+		lit -= 0.09 * math.exp(-math.abs(math.noise(x / 26, y / 15, seed + 6)) * 26)
+		return a[1] + (b_[1] - a[1]) * lit, a[2] + (b_[2] - a[2]) * lit, a[3] + (b_[3] - a[3]) * lit, 1
+	end, 5)
+	return c
+end
+
 Art.pieces = {
 	-- a luggage tag on a string: something to do
 	tag = function()
@@ -822,12 +863,36 @@ Art.pieces = {
 	cotton = function()
 		local w, h = 640, 410
 		local c = D.new(w, h)
+		-- soft lumps, each pressed against the next
+		local puff: { { number } } = {}
+		local cell = 82
+		for j = -1, h // cell + 1 do
+			for i = -1, w // cell + 1 do
+				local k = i * 7 + j * 31
+				puff[(j + 1) * 20 + i + 2] = {
+					(i + 0.5 + (D.speck(k, j, 3) - 0.5) * 0.9) * cell,
+					(j + 0.5 + (D.speck(k, i, 5) - 0.5) * 0.9) * cell,
+					52 + 26 * D.speck(i, j, 8),
+				}
+			end
+		end
 		local function high(x: number, y: number): number
-			local a = 1 - math.abs(math.noise(x / 95, y / 95, 3)) * 2.2
-			local b = 1 - math.abs(math.noise(x / 42, y / 42, 8)) * 2.2
-			local e = math.noise(x / 13, y / 13, 5)
+			local sum = 0
+			local ci, cj = x // cell, y // cell
+			for j = cj - 1, cj + 1 do
+				for i = ci - 1, ci + 1 do
+					local q = puff[(j + 1) * 20 + i + 2]
+					if q then
+						local z = 1 - ((x - q[1]) ^ 2 + (y - q[2]) ^ 2) / (q[3] * q[3])
+						if z > 0 then
+							sum += z * z * z * q[3] * 0.9
+						end
+					end
+				end
+			end
+			local wisp = math.noise(x / 30, y / 30, 8) * 4 + math.noise(x / 9, y / 9, 5) * 1.6
 			local dent = math.exp(-(((x - 320) / 150) ^ 2 + ((y - 215) / 120) ^ 2)) -- something lies here
-			return a * 26 + b * 9 + e * 3 - dent * 26
+			return sum + wisp - dent * 18
 		end
 		D.fill(c, D.rect(-9, -9, w + 9, h + 9), function(x, y)
 			local z = high(x, y)
@@ -835,12 +900,32 @@ Art.pieces = {
 			local l = 1 / math.sqrt(dx * dx + dy * dy + 5)
 			local lit = (-dx * 0.55 - dy * 0.8 + 2.1) * l
 			local fibre = 0.03 * math.noise(x * 0.5 + y * 0.2, y * 0.09, 4) + 0.02 * (D.speck(x, y, 2) - 0.5)
-			local k = 0.62 + 0.36 * lit + fibre
+			local k = 0.73 + 0.23 * lit + fibre
 			local e = math.min(x, y, w - x, h - y)
 			k *= 1 - 0.45 * math.exp(-e / 22) -- darker in the corners of the tray
-			return math.min(1, k * 1.02), math.min(1, k * 0.985), math.min(1, k * 0.93), 1
+			local cool = math.max(0, 1 - k) -- the hollows are warm, not grey
+			return math.min(1, k * 1.02 + cool * 0.1), math.min(1, k * 0.985), math.min(1, k * 0.93 - cool * 0.12), 1
 		end, 1)
 		return c
+	end,
+	-- the cat's paw over the lens, dark because all light is behind it: the ball of the foot, and one toe pointing down
+	pawPalm = function()
+		return paw(
+			640,
+			520,
+			D.oval(320, 190, 330, 296),
+			D.any(D.oval(320, 268, 150, 92), D.oval(232, 214, 70, 60), D.oval(408, 214, 70, 60)),
+			3
+		)
+	end,
+	pawToe = function()
+		return paw(
+			300,
+			480,
+			D.any(D.oval(150, 330, 122, 126), D.rect(34, -60, 266, 330, 60)),
+			D.oval(150, 344, 62, 74),
+			9
+		)
 	end,
 	card = function() -- plain cardboard, 256 x 256
 		local c = D.new(256, 256)

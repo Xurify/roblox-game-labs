@@ -2,6 +2,7 @@
 -- While you shrink it is never even: every 15 to 20 seconds the room takes a breath. A low note, the picture pulls back,
 -- and new small things grow out of the floor around you: crumbs, threads, a bead, a grain of rice.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local Look = require(Client.Look)
 local Room = require(ReplicatedStorage:WaitForChild("Shared", 10).Sim.Room)
@@ -63,12 +64,16 @@ return {
 							for _, g in grown do
 								g.dies = math.min(g.dies, 1)
 							end
-							for i = 1, 22 do
-								local a, d = r:NextNumber(0, 2 * math.pi), h * (0.9 + 6 * math.sqrt(r:NextNumber()))
+							for i = 1, 30 do
+								-- most of them where you look, some near your feet
+								local l = Workspace.CurrentCamera.CFrame.LookVector
+								local a = math.atan2(l.Z, l.X)
+									+ r:NextNumber(-1, 1) * (if i % 4 == 0 then math.pi else 0.75)
+								local d = h * (0.7 + 4.6 * r:NextNumber() ^ 0.8)
 								local x, z = feet.X + math.cos(a) * d, feet.Z + math.sin(a) * d
 								if free(x, z) then
 									local k = KINDS[r:NextInteger(1, #KINDS)] :: { any }
-									local size = (k[2] :: Vector3) * h * r:NextNumber(0.7, 1.4)
+									local size = (k[2] :: Vector3) * h * r:NextNumber(0.9, 1.9)
 									local lies = k[1] == "tube" and size.Y > size.X * 3
 									local at = cf(x, feet.Y + (if lies then size.X / 2 else size.Y * 0.4), z)
 										* ang(0, r:NextNumber(0, 6), 0)

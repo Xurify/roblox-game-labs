@@ -120,6 +120,7 @@ end
 
 -- where the string of the Play tag is tied to, in the world. Set by Moments
 Hud.knot = nil :: Vector3?
+Hud.body = nil :: Vector3? -- your own middle, so that no tag hangs in front of you. Set by Main
 function Hud.title(on: boolean, _town: any?)
 	playText.Text = Words.play
 	playLive:set(on)
@@ -405,6 +406,7 @@ type Mark = {
 	swing: Spring.Spring,
 	near: Spring.Spring,
 	small: Spring.Spring,
+	aside: Spring.Spring,
 	last: Vector2?,
 	at: Vector3?,
 	tiedUntil: number,
@@ -442,6 +444,7 @@ local function makeMark(kind: string): Mark
 		swing = Spring.new(0, 1.15, 0.16),
 		near = Spring.new(0, 2, 0.9),
 		small = Spring.new(0.7, 1.6, 1),
+		aside = Spring.new(0, 1.8, 0.85),
 		last = nil,
 		at = nil,
 		tiedUntil = 0,
@@ -556,7 +559,24 @@ local function stepMark(m: Mark, dt: number, all: Vector2)
 			local s = m.live.scale.Scale
 			-- hangs under the thing on a short string
 			local hang = if out then 0 else 58
-			local eyeAt = eye + v2(-math.sin(a), math.cos(a)) * hang * m.live.show.x
+			-- never in front of yourself: the string is pulled to the freer side
+			local aside = 0
+			if not out and Hud.body then
+				local me, there = onScreen(Hud.body :: Vector3)
+				local wide = bodyH
+						/ 2
+						/ math.tan(math.rad(cam.FieldOfView / 2))
+						/ math.max(0.1, (Hud.body :: Vector3 - cam.CFrame.Position).Magnitude)
+						* all.Y
+						* 0.26
+					+ TW * 0.5 * s
+					+ 12
+				if there and math.abs(eye.X - me.X) < wide and eye.Y + hang + TH * s > me.Y - wide * 1.4 then
+					aside = if eye.X >= me.X - 6 then me.X + wide - eye.X else me.X - wide - eye.X
+				end
+			end
+			m.aside.goal = aside
+			local eyeAt = eye + v2(m.aside:step(dt), 0) + v2(-math.sin(a), math.cos(a)) * hang * m.live.show.x
 			local mid = eyeAt + v2(-math.sin(a), math.cos(a)) * (TH / 2 - EYE) * s
 			m.tag.Position = px(mid.X, mid.Y)
 			m.tag.Rotation = math.deg(a)

@@ -153,8 +153,20 @@ return function(Lab)
 	local evening = 1
 	local function carry()
 		if want.take and evening == 1 then
+			evening = 2
+			-- the way a player does it: walk to the shelf, take the thing
+			print("LAB_CMD keydown W")
+			local t = os.clock()
+			while not (Watch.prompt and Watch.prompt.verb == "take") and os.clock() - t < 6 do
+				task.wait(0.03)
+			end
+			print("LAB_CMD keyup W")
+			task.wait(0.5)
+			shot("3-shelf")
+			task.wait(0.5)
+			Lab.log("TAKE", Watch.prompt and Watch.prompt.verb or "nothing there")
 			key("E")
-			during("take", 2.4)
+			during("take", 3)
 			task.wait(0.5)
 			shot("3-taken")
 		end

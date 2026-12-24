@@ -1191,6 +1191,7 @@ local function frame(dt: number)
 		Watch.state = "over"
 		Watch.beat("card")
 	end
+	Hud.body = if state == "play" then v3(body.x, body.y + body.h * 0.5, body.z) else nil
 	Hud.step(state, p ~= nil and p.hold ~= nil, dt)
 	Watch.body, Watch.round, Watch.eye = body, r, Eye
 	Watch.prompt = target
