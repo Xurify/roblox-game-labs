@@ -30,7 +30,7 @@ do
 	local E: Shape.Eyes = {
 		x = 0.45,
 		y = 1.0,
-		z = -0.88,
+		z = -0.93,
 		size = v3(0.54, 0.58, 0.28),
 		turn = 0.34,
 		iris = 0.88,
@@ -318,7 +318,7 @@ do
 			mouth = v3(0, 0.5, -0.98),
 			mouthTip = 0.25,
 			nose = v3(0, 0.8, -1.2),
-			brow = v3(0.43, 1.33, Shape.front(SKULL, 0.43, 1.33) - 0.04),
+			brow = v3(0.43, 1.33, Shape.front(SKULL, 0.43, 1.33) - 0.1),
 			face = 1,
 			shoulder = v3(0.92, 1.5, -0.1),
 			slow = true,
@@ -416,12 +416,10 @@ do
 								return v3(Shape.beside(SKULL, y, z) + 0.035, y, z)
 							end
 							local p, q = lean(1.24, -0.2), lean(1.32, 0.46)
-							q = v3(math.max(p.X, q.X), q.Y, q.Z)
-							p = v3(q.X, p.Y, p.Z)
 							b:tube({ p, q }, 0.042, 6, hex("F0B33C"))
-							b:tube({ p, p + (p - q).Unit * 0.13 }, function(t)
-								return 0.04 * (1 - t) + 0.006
-							end, 6, hex("F6E0B8"))
+							b:tube({ p, p + (p - q).Unit * 0.09 }, function(t)
+								return 0.045 + 0 * t
+							end, 6, hex("E58A8A"))
 							return Shape.felt(b, "Head")
 						end,
 					},

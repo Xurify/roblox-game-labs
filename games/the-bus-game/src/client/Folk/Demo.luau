@@ -274,7 +274,7 @@ function SHOW.box()
 	end
 	part(v3(2.7, 0.1, 2.1), at * cf(0, 0.06, 0), "3A2A30")
 	local peek = Folk.peek(kit.parent, at * cf(0, 1.7, 0), 1)
-	table.insert(also, function(dt)
+	table.insert(also, function(dt: number)
 		peek:step(dt)
 	end)
 	shot("box-1", 2)
@@ -294,7 +294,7 @@ function SHOW.help()
 	local floor = cf(0.4, 40, -3.2) * ang(0, 0.75, 0)
 	local bear = DemoBear.new(props, floor)
 	local duck = list[4]
-	table.insert(also, function(dt)
+	table.insert(also, function(dt: number)
 		bear.pull = duck.pulling or 0
 		bear:step(dt)
 	end)
@@ -496,6 +496,80 @@ function SHOW.speed()
 		print(string.format("DEMO speed: 12 with mirror at %d a second: %.3f ms a frame", rate, spent / steps * 1000))
 	end
 	shot("speed", 0.2)
+end
+
+-- asleep in somebody's arms, handed over to its mother
+function SHOW.arms()
+	studio()
+	workspace.CurrentCamera.FieldOfView = 40
+	local mum = put("hare", 1, cf(0, 40, 0), { grown = true, home = "fam_01" })
+	local kid = put("hare", 3, cf(0.4, 40, -4.6), { home = "fam_01" })
+	kid:asleep(true)
+	-- the arms of a big animal that walks up to her
+	local t = 0
+	local arms = cf(0, 43, -7.5) * ang(0, math.pi, 0)
+	table.insert(also, function(dt: number)
+		t += dt
+		local k = math.clamp(t / 2.4, 0, 1)
+		arms = cf(0.3, 42.7 + 0.1 * math.abs(math.sin(t * 6)) * (1 - k), -7.5 + 4.9 * k) * ang(0, math.pi, 0)
+	end)
+	kid:carried(function()
+		return arms
+	end)
+	kit.look(v3(-5.4, 44.4, -7.4), v3(0.2, 42.6, -2.6))
+	task.wait(1)
+	film("arms-walk", 4, 0.35)
+	kit.look(v3(-3.2, 44.4, -7.6), v3(0.2, 42.9, -0.8))
+	mum:hold(kid)
+	film("arms-give", 6, 0.22)
+	task.wait(2)
+	kit.look(v3(-1.6, 44.6, -5.6), v3(0, 43.3, -0.5))
+	shot("arms-mother", 0.5)
+	kit.look(v3(3.6, 44.6, -4.6), v3(0, 43.3, -0.5))
+	shot("arms-mother-side", 0.5)
+	shot("arms-mother-close", 1.4)
+	workspace.CurrentCamera.FieldOfView = 70
+end
+
+-- stiff with cold, thawed, sneezing
+function SHOW.frozen()
+	studio()
+	workspace.CurrentCamera.FieldOfView = 40
+	local list = {}
+	for i, kind in KIDS do
+		local f = put(kind, 1, cf(6 - i * 2.4, 40, 0), { home = HOMES[i] }, true)
+		f:frozen(1)
+		list[i] = f
+	end
+	kit.look(v3(0, 42.6, -9.4), v3(0, 41.5, 0))
+	shot("frozen", 2)
+	local a = list[1]
+	kit.look(v3(3, 42.3, -4.4), v3(3.6, 41.6, 0))
+	shot("frozen-hare", 0.3)
+	kit.look(v3(-4.2, 42.3, -4.4), v3(-3.6, 41.6, 0))
+	shot("frozen-duckling", 0.3)
+	kit.look(v3(0, 42.6, -9.4), v3(0, 41.5, 0))
+	for i, f in list do
+		f:frozen(if i % 2 == 0 then 0.5 else 0)
+	end
+	film("thaw", 6, 0.36)
+	for _, f in list do
+		f:frozen(0)
+		f:sniffle(true)
+	end
+	task.wait(3)
+	kit.look(v3(2.6, 42.1, -4.4), v3(3.6, 41.5, 0))
+	a:start("sneeze", 2.1)
+	film("sneeze", 6, 0.3)
+	-- a board under somebody's arm
+	a:sniffle(false)
+	a:frozen(1)
+	task.wait(1)
+	a:carried(function()
+		return cf(3.6, 42.6, -1) * ang(0, math.pi, 0)
+	end)
+	shot("frozen-carried", 1.5)
+	workspace.CurrentCamera.FieldOfView = 70
 end
 
 function SHOW.audit()

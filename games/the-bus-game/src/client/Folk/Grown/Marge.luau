@@ -220,7 +220,7 @@ local function head(): BasePart?
 		local col = TAN
 		-- a dark saddle over crown and back, parted in the middle of the forehead
 		local part = 0.16 * exp(-(d.X * d.X) / 0.012)
-		col = col:Lerp(SADDLE, clamp((d.Y - 0.42 - part + max(0, d.Z) * 0.9) * 4, 0, 1))
+		col = col:Lerp(SADDLE, clamp((d.Y - 0.42 - part + max(0, d.Z) * 1.5) * 4, 0, 1))
 		-- age: cream around mouth and eyes, a breath of silver between
 		local m = Shape.near(d, v3(0, -0.5, -0.86).Unit, 0.13) * 1.5
 		for s = -1, 1, 2 do
@@ -626,7 +626,7 @@ MOUTHS.smirk = function()
 end
 
 -- the mug seen from the paw that holds its handle; how it is turned; how far it tips when she drinks
-local MUG, TURN, TIP = v3(0.3, 0.0, 0), 0.55, 0.62
+local MUG, TURN, TIP = v3(0.3, 0.0, 0), 0.55, 0.36
 local marge = {
 	kind = "hound",
 	voice = "hound",

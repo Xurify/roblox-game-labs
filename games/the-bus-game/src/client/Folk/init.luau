@@ -34,6 +34,12 @@
   f:talk(seconds?)         while its line is read: mouth, nods, for grown-ups and kids
   f:knock(at?)  f:cord(at?, done?)  f:pleased()    Marge: taps on the glass at a place, pulls a cord (done at the click), lifts one ear.
                            Put her 1.2 to 1.5 in front of the glass; the cord may hang up to 1.3 above her head
+  f:carried(by, lying?, ear?)   asleep or frozen (or lying = true): across both arms. by = the middle between the two hands, looking
+                           the way the carrier looks; ear = () -> Vector3, the ear it holds on to. nil: back on its feet
+  f:hold(kid, done?)       a mother takes the sleeping kid into her arms, rocks it, keeps it. f:hold(nil) gives it back
+  f:frozen(k)              1 stiff with cold, frost on the cap, blue nose; falling while it thaws; 0: shivers and is free
+  f:sniffle(on)            red nose, a sneeze every ten seconds
+  f:bag(what?)             the kid in the costume: what is in its pumpkin bag. nil = nothing
   f:twin(parent)           a copy that moves along, for a mirror
   f:head() -> CFrame       where its face is
   f:step(dt)  f:destroy()
@@ -45,6 +51,7 @@ local Dress = require(script.Dress)
 local Goods = require(script.Goods)
 local Puff = require(script.Puff)
 local Sounds = require(script.Sounds)
+local Frost = require(script.Frost)
 
 local Folk = {}
 Folk.__index = Folk
@@ -63,6 +70,8 @@ type Piece = {
 	copies: { [number]: BasePart },
 	on: boolean,
 	lid: boolean?,
+	full: Vector3?,
+	dye: Color3?,
 }
 type Twin = { model: Model, parts: { BasePart }, from: { number }, at: { CFrame }, world: WorldRoot? }
 -- in a mirror nobody can see these
@@ -635,10 +644,111 @@ function Folk.help(self: any, way: { Vector3 }, done: (() -> ())?, ball: any)
 		self:queue({ kind = "climb", seat = seat })
 	end
 end
-function Folk.carried(self: any, by: (() -> CFrame)?)
+-- Without `lying` it is held up and kicks. Asleep, frozen or lying = true: across both arms, by = the middle of the arms,
+-- looking the way the carrier looks. ear = where the ear is that it holds on to (nothing: a fold of the coat)
+function Folk.carried(self: any, by: (() -> CFrame)?, lying: boolean?, ear: (() -> Vector3)?)
+	local was = self.holder and self.lying
+	if by and (lying or (lying == nil and (self.wish == "asleep" or (self.ice or 0) > 0.3))) then
+		-- from one pair of arms into the next, or up from the bench: it glides, it never jumps
+		self.lieFrom, self.lieK = self.root * (if was then CFrame.identity else cf(0, 0, 0)), 0
+		self.lying, self.lyingEar = true, ear
+	else
+		self.lying, self.lyingEar, self.lieFrom, self.armY = false, nil, nil, nil
+	end
 	self.holder = by
 	if by then
 		self.todo, self.seat, self.s = {}, nil, 0
+	elseif was then
+		-- put down: upright on the floor below, and the others see to it that it stands well
+		local p, look = self.root.Position, self.root.UpVector
+		self:place(cf(p) * ang(0, math.atan2(look.X, look.Z), 0))
+	end
+end
+
+-- A grown-up takes a sleeping kid out of somebody's arms into its own and keeps it. nil: gives it back (nobody holds it then)
+function Folk.hold(self: any, kid: any, done: (() -> ())?)
+	local h = self.holding
+	if not kid then
+		self.holding = nil
+		if h and not h.kid.gone then
+			h.kid:carried(nil)
+		end
+		return
+	end
+	self.bit, self.waving, self.hugging = nil, 0, nil
+	self.holding = { kid = kid, t = 0 }
+	self:say("ahh")
+	kid:carried(
+		function()
+			return (self.J.body or self.root) * cf(-0.06, 0.92, -1.12)
+		end,
+		true,
+		function()
+			-- an ear, if there is one at hand; the edge of the scarf otherwise
+			local J = self.J
+			return if J.head then (J.head :: CFrame) * v3(-0.62, 0.36, -0.42) else self.root.Position
+		end
+	)
+	task.delay(1.4, function()
+		if not self.gone and done then
+			done()
+		end
+	end)
+end
+
+-- Frozen stiff (k = 1), thawing beside the heater (k falls), free again (0 or nothing): then it shivers once from head to foot
+function Folk.frozen(self: any, k: number?)
+	local to = clamp(k or 0, 0, 1)
+	if to > 0 and (self.iceTo or 0) == 0 then
+		self:want(nil)
+		self.bit, self.waving = nil, 0
+	end
+	self.iceTo = to
+end
+-- It has caught a cold: a red nose, and every now and then a sneeze. The caller makes the neighbours catch it
+function Folk.sniffle(self: any, on: boolean?)
+	self.cold = if on == false then nil else self.t + 2 + self.rng:NextNumber(0, 3)
+	self:chill()
+end
+
+-- frost on the cap, a blue nose, everything a little blue: as much of it as there is ice
+local COLD = Color3.fromHex("A9D3FF")
+function Folk.chill(self: any)
+	local k: number = self.ice or 0
+	local red = self.cold ~= nil and k < 0.05
+	if not self.frost and k > 0.02 or red ~= (self.redNose or false) then
+		for _, joint in { "frost", "snout" } do
+			self:drop(joint)
+		end
+		self.frost, self.redNose = {}, red
+		if self.rig.tip then
+			local nose = Frost.nose(self.rig, red)
+			self.frost.nose = self:add(nose, "snout", cf((nose:GetAttribute("Offset") :: Vector3?) or ZERO))
+		end
+		if self.rig.cap and not red then
+			local crust = Frost.cap(self.rig.capSize or 1)
+			self.frost.cap = self:add(crust, "frost", cf((crust:GetAttribute("Offset") :: Vector3?) or ZERO))
+		end
+	end
+	local f = self.frost
+	if f then
+		for _, p in f do
+			p.full = p.full or p.base
+			local m = if red then 1 else clamp(k * 1.7, 0.02, 1)
+			p.base = p.full * m
+			self:show(p, red or k > 0.02)
+		end
+	end
+	self.sized = true
+	for _, p in self.pieces do
+		if p.joint ~= "snout" and p.joint ~= "frost" and p.joint ~= "iris" then
+			p.dye = p.dye or p.part.Color
+			local c = (p.dye :: Color3):Lerp(COLD, 0.55 * k)
+			p.part.Color = c
+			for _, q in p.copies do
+				q.Color = c
+			end
+		end
 	end
 end
 
@@ -1185,6 +1295,18 @@ function Folk.step(self: any, dt: number)
 	dt = min(self.debt, 0.1)
 	self.debt = 0
 	self.t += dt
+	local ice, iceTo = self.ice or 0, self.iceTo or 0
+	if ice ~= iceTo then
+		self.ice = if iceTo > ice then min(iceTo, ice + dt * 1.6) else max(iceTo, ice - dt * 0.9)
+		if self.ice == 0 then
+			self:start("thaw", 1.9)
+		end
+		self:chill()
+	end
+	if self.cold and self.t > self.cold and not self.bit and (self.ice or 0) == 0 then
+		self.cold = self.t + self.rng:NextNumber(8, 13)
+		self:start("sneeze", 2.1)
+	end
 	self:act(dt)
 	local size = Vector3.one
 	if self.was then

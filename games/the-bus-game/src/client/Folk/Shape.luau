@@ -530,8 +530,8 @@ end
 -- the shell of a lid: round around its hinge, and nearly as high at the corners of the eye as in the middle
 local function shell(e: Eyes, m: number, q: Vector3): Vector3
 	local yz = math.sqrt(q.Y * q.Y + q.Z * q.Z)
-	local f = if yz > 1e-4 then (1 - min(1, abs(q.X)) ^ 3.4) ^ 0.294 / yz else 0
-	return v3(q.X * e.size.X * 0.555, q.Y * f * m, q.Z * f * m)
+	local f = if yz > 1e-4 then (1 - min(1, abs(q.X)) ^ 2.7) ^ 0.37 / yz else 0
+	return v3(q.X * e.size.X * 0.54, q.Y * f * m, q.Z * f * m)
 end
 -- where the lid of side s hangs. roll: the inner corner up (worried, dear) or down (cross)
 function Shape.hinge(e: Eyes, s: number, roll: number): CFrame
