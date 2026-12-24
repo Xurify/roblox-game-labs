@@ -311,6 +311,10 @@ return function(Lab)
 			end
 			return go(Vector3.new(2, 0, -16), 1) and false
 		end
+		-- to the front lamps or the bonnet: along the side first and round the nose, else it walks into the side of the bus for ever
+		if not inside and to.X < 11 and to.Z < -21 and p.X > 9 and p.Z > -25 then
+			return go(Vector3.new(14, 0, if p.X < 11.5 then p.Z else -27), 1.4) and false
+		end
 		if not inside and p.X < 11.5 and math.abs(p.Z + 16) < 3 then
 			return go(Vector3.new(14, 0, -16), 1.4) and false -- off the steps first, not into the edge of the door
 		end
@@ -1098,7 +1102,8 @@ return function(Lab)
 				-- gets up when somebody needs something and the road allows it
 				local need = false
 				for _, f in s.figures do
-					need = need or f.want ~= nil or f.alien or f.bag ~= nil
+					-- a kid asleep needs nobody before its stop
+					need = need or f.want ~= nil and f.want ~= "asleep" or f.alien or f.bag ~= nil
 				end
 				local rack = s.state.rack
 				need = need or rack ~= nil and rack.dry < 2 and #rack.damp > 0 and #rack.hang < 3 or s.item == "wet"
