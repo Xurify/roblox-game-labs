@@ -70,6 +70,17 @@ if cfg.players then
 	RunService.RenderStepped:Connect(function()
 		frames += 1
 	end)
+	local driver = script:FindFirstChild("Driver")
+	if driver then
+		task.spawn(function()
+			require(driver)({
+				player = player,
+				log = function(...)
+					print("LAB_MP", player.Name, ...)
+				end,
+			})
+		end)
+	end
 	while true do
 		local before = frames
 		task.wait(8)

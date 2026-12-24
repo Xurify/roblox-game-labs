@@ -1,0 +1,2308 @@
+/* Scrap Titans manual. From 1024px on 1rem is one hundredth of the page width, so every page keeps its proportions
+   like a printed sheet. On a phone 1rem is 16px and the pages flow from top to bottom. */
+
+@font-face {
+	font-family: "Titan Sign";
+	src: url("fonts/titan-sign.woff2") format("woff2");
+	font-weight: 200 900;
+	font-stretch: 75% 125%;
+	font-display: block;
+}
+@font-face {
+	font-family: "Titan Sign";
+	src: url("fonts/titan-sign-italic.woff2") format("woff2");
+	font-weight: 600 900;
+	font-stretch: 125%;
+	font-style: italic;
+	font-display: block;
+}
+@font-face {
+	font-family: "Michroma";
+	src: url("fonts/michroma.woff2") format("woff2");
+	font-display: block;
+}
+
+:root {
+	/* the margin of a sheet. On a tablet held upright the column stays 38rem wide */
+	--pad: max(1.25rem, calc((100vw - 38rem) / 2));
+	--ink: #1b1b20;
+	--stone: #f3ead6;
+	--stone-2: #e3d8bf;
+	--sun: #ffc61a;
+	--marigold: #ffbe2e;
+	--sea: #86cdc6;
+	--sea-deep: #17565c;
+	--sky: #a9dbec;
+	--brass: #de9634;
+	--wood: #6a4531;
+	--wood-dark: #4a2f22;
+	--rope: #cbab70;
+	--steel: #3e4a5c;
+	--print: #2350b0;
+	--red: #e23b2e;
+	--tinpot: #426cac;
+	--fusebox: #825c98;
+	--potshot: #de5830;
+	--hailstone: #5cc0a0;
+	--oldbrass: #864a2a;
+}
+
+* {
+	box-sizing: border-box;
+}
+html {
+	font-size: 16px;
+	-webkit-text-size-adjust: 100%;
+}
+body {
+	margin: 0;
+	background: var(--ink);
+	color: var(--ink);
+	font-family: "Titan Sign", "Helvetica Neue", Arial, sans-serif;
+	font-weight: 500;
+	font-stretch: 100%;
+	font-size: 1.06rem;
+	line-height: 1.42;
+}
+img,
+svg {
+	display: block;
+	max-width: 100%;
+}
+img {
+	height: auto;
+}
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+figure,
+table {
+	margin: 0;
+	padding: 0;
+}
+ol,
+ul {
+	list-style: none;
+}
+p {
+	text-wrap: pretty;
+}
+p + p {
+	margin-top: 0.7em;
+}
+b,
+strong {
+	font-weight: 800;
+}
+
+/* ------------------------------------------------------------------ lettering */
+h2,
+.big {
+	font-stretch: 125%;
+	font-weight: 850;
+	text-transform: uppercase;
+	letter-spacing: -0.015em;
+	line-height: 0.95;
+	font-size: 2.15rem;
+	text-wrap: balance;
+}
+h2 + * {
+	margin-top: 0.8rem;
+}
+h3 {
+	font-stretch: 125%;
+	font-weight: 800;
+	font-size: 1.05rem;
+	line-height: 1.15;
+}
+.kit {
+	font-family: "Michroma", "Titan Sign", sans-serif;
+	font-weight: 400;
+	letter-spacing: 0;
+}
+/* the slanted black bar the game prints names on */
+.bar {
+	display: inline-block;
+	background: var(--ink);
+	color: var(--sun);
+	font-stretch: 125%;
+	font-style: italic;
+	font-weight: 800;
+	text-transform: uppercase;
+	line-height: 1;
+	padding: 0.42em 0.85em 0.44em 0.8em;
+	clip-path: polygon(0.32em 0, 100% 0, calc(100% - 0.32em) 100%, 0 100%);
+	white-space: nowrap;
+}
+.bar i {
+	text-transform: none;
+	margin-left: 0.35em;
+}
+/* a key as the game draws it on its buttons */
+kbd {
+	display: inline-block;
+	min-width: 1.75em;
+	padding: 0.18em 0.45em 0.2em;
+	border: 0.11em solid var(--ink);
+	border-bottom-width: 0.26em;
+	border-radius: 0.38em;
+	background: #fffaf0;
+	color: var(--ink);
+	font: inherit;
+	font-stretch: 125%;
+	font-weight: 800;
+	font-size: 0.82em;
+	line-height: 1.2;
+	text-align: center;
+	white-space: nowrap;
+}
+kbd.go {
+	background: var(--sun);
+}
+kbd.tea {
+	background: #cfeeea;
+}
+/* the game's button: cut corners, black rim, thick lower edge */
+.press {
+	appearance: none;
+	border: 0;
+	margin: 0;
+	padding: 0.2em 0.2em 0.42em;
+	background: var(--ink);
+	color: var(--ink);
+	font: inherit;
+	font-stretch: 125%;
+	font-weight: 800;
+	font-size: 0.95rem;
+	line-height: 1;
+	cursor: pointer;
+	clip-path: polygon(0.7em 0, calc(100% - 0.7em) 0, 100% 0.7em, 100% calc(100% - 0.7em), calc(100% - 0.7em) 100%, 0.7em 100%, 0 calc(100% - 0.7em), 0 0.7em);
+}
+.press span {
+	display: flex;
+	align-items: center;
+	gap: 0.7em;
+	min-height: 2.6em;
+	padding: 0.45em 1em;
+	background: linear-gradient(#ffd84a 0 48%, var(--sun) 52% 100%);
+	clip-path: polygon(0.6em 0, calc(100% - 0.6em) 0, 100% 0.6em, 100% calc(100% - 0.6em), calc(100% - 0.6em) 100%, 0.6em 100%, 0 calc(100% - 0.6em), 0 0.6em);
+}
+.press:hover span {
+	background: linear-gradient(#ffe06a 0 48%, #ffce38 52% 100%);
+}
+.press:active {
+	padding: 0.42em 0.2em 0.2em;
+}
+:focus-visible {
+	outline: 0.2rem solid var(--red);
+	outline-offset: 0.2rem;
+}
+.press:focus-visible span {
+	background: #fff;
+}
+@media (hover: none) {
+	.press kbd {
+		display: none;
+	}
+}
+/* the round part number */
+.no {
+	display: inline-grid;
+	place-items: center;
+	min-width: 1.75em;
+	height: 1.75em;
+	padding: 0 0.38em;
+	border-radius: 0.88em;
+	background: var(--ink);
+	color: #fff;
+	font-family: "Michroma", sans-serif;
+	font-weight: 400;
+	font-size: 0.78rem;
+	line-height: 1;
+	flex: none;
+}
+
+/* ------------------------------------------------------------------ the sheets */
+.sheet {
+	position: relative;
+	overflow: clip;
+	padding: 2.6rem var(--pad) 3.4rem;
+	background: var(--stone);
+}
+.folio {
+	position: absolute;
+	bottom: 1.1rem;
+	right: var(--pad);
+	font-weight: 800;
+	font-stretch: 125%;
+	font-size: 0.9rem;
+	line-height: 1;
+	z-index: 5;
+}
+.full {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.src {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.thin path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	vector-effect: non-scaling-stroke;
+}
+.spec {
+	font-size: 1rem;
+	line-height: 1.25;
+	width: 100%;
+	border-collapse: collapse;
+	text-align: left;
+}
+.spec th,
+.spec td {
+	padding: 0.42em 0;
+	border-top: 0.09rem solid currentColor;
+	vertical-align: baseline;
+	font-weight: 500;
+}
+.spec th {
+	padding-right: 1em;
+}
+.spec td {
+	font-weight: 800;
+	font-stretch: 112%;
+	text-align: right;
+}
+.spec tr:last-child > * {
+	border-bottom: 0.09rem solid currentColor;
+}
+.spec small {
+	font-weight: 500;
+	font-stretch: 100%;
+	font-size: 0.88em;
+}
+
+/* ------------------------------------------------------------------ 1 cover */
+.cover {
+	padding: 0;
+	background: #4ea6d6;
+	min-height: 100svh;
+	display: grid;
+}
+.cover picture,
+.cover picture img {
+	grid-area: 1/1;
+	width: 100%;
+	height: 100%;
+}
+.cover picture img {
+	object-fit: cover;
+	object-position: 62% 100%;
+}
+.cover h1 {
+	position: absolute;
+	left: 4%;
+	top: 4.5%;
+	width: 92%;
+}
+.cover text {
+	font-family: "Titan Sign", sans-serif;
+	font-style: italic;
+	font-stretch: 125%;
+	font-weight: 850;
+	text-anchor: middle;
+	stroke: var(--ink);
+	stroke-width: 11;
+	stroke-linejoin: round;
+	paint-order: stroke;
+}
+.cover .shade text {
+	fill: var(--ink);
+}
+.cover .bar {
+	position: absolute;
+	right: 5%;
+	bottom: 4%;
+	font-size: 1.7rem;
+}
+
+/* ------------------------------------------------------------------ 2 a climb */
+.climb {
+	background: var(--sky);
+}
+.climb ol {
+	margin-top: 1.6rem;
+	display: grid;
+	gap: 1.9rem;
+}
+.start {
+	margin-top: 0.9rem;
+}
+.step {
+	position: relative;
+}
+.pic {
+	position: relative;
+	background: var(--ink);
+	padding: 0.22rem;
+	--c: 0.9rem;
+	clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+}
+.pic > * {
+	width: 100%;
+	height: 100%;
+	--c: 0.78rem;
+	clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+}
+.pic img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.pic .draw {
+	position: absolute;
+	inset: 0.22rem;
+	width: calc(100% - 0.44rem);
+	height: calc(100% - 0.44rem);
+}
+.step .pic {
+	aspect-ratio: 16/9;
+}
+.count {
+	position: absolute;
+	left: -0.35rem;
+	top: -1.15rem;
+	z-index: 2;
+	font-style: italic;
+	font-stretch: 125%;
+	font-weight: 900;
+	font-size: 4rem;
+	line-height: 1;
+	color: var(--sun);
+	-webkit-text-stroke: 0.6rem var(--ink);
+	paint-order: stroke fill;
+}
+.step p {
+	margin-top: 0.7rem;
+	font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ 3 controls */
+.controls {
+	background: var(--sea);
+	display: flex;
+	flex-direction: column;
+}
+/* on a phone the touch buttons come first */
+.pads {
+	display: contents;
+}
+.controls .touch {
+	order: 1;
+}
+.controls .board {
+	order: 2;
+	margin-top: 1.6rem;
+}
+.controls .lists {
+	order: 3;
+}
+.controls .pad {
+	order: 4;
+}
+.controls figure p,
+.touch svg {
+	margin-top: 0.5rem;
+}
+.kb .off {
+	fill: #a9ded8;
+	stroke: #3d8b88;
+	stroke-width: 2;
+}
+.kb .side {
+	fill: var(--ink);
+}
+.kb .go .top {
+	fill: var(--sun);
+}
+.kb .tea .top {
+	fill: #fffaf0;
+}
+.kb text {
+	font-family: "Titan Sign", sans-serif;
+	font-stretch: 125%;
+	font-weight: 800;
+	font-size: 25px;
+	text-anchor: middle;
+	fill: var(--ink);
+}
+.lab {
+	font-family: "Titan Sign", sans-serif;
+	font-weight: 600;
+	fill: var(--ink);
+}
+.keys {
+	display: grid;
+	gap: 0 1.6rem;
+	margin-top: 0.6rem;
+}
+.keys div {
+	display: grid;
+	grid-template-columns: 9.4rem 1fr;
+	gap: 0.8rem;
+	align-items: center;
+	padding: 0.42rem 0;
+	border-top: 0.09rem solid var(--ink);
+}
+.keys dt {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	align-items: center;
+	font-size: 0.95rem;
+}
+.controls h3 {
+	margin-top: 1.7rem;
+}
+
+/* ------------------------------------------------------------------ 4 your Mecha */
+.you .plate {
+	position: relative;
+	margin: 1.2rem auto 0;
+	width: min(17rem, 76%);
+}
+.calls {
+	margin-top: 1.2rem;
+	display: grid;
+	gap: 0.65rem;
+}
+.calls li {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0.7rem;
+	align-items: start;
+}
+.calls .no {
+	margin-top: 0.05em;
+}
+.pin {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	box-shadow: 0 0 0 0.12rem #fff;
+}
+.leads {
+	display: none;
+}
+.boomsheet {
+	background-color: var(--print);
+	background-image: linear-gradient(#ffffff24 0.09rem, transparent 0.09rem), linear-gradient(90deg, #ffffff24 0.09rem, transparent 0.09rem);
+	background-size: 2rem 2rem;
+	color: #fff;
+}
+.boom {
+	--k: calc((min(100vw, 40rem) - 1.5rem) / 1900);
+	--e: 1;
+	position: relative;
+	width: calc(1900 * var(--k));
+	height: calc(2050 * var(--k));
+	margin: 1rem -0.5rem 0;
+}
+.boom img {
+	position: absolute;
+	max-width: none;
+	width: calc(var(--w) * var(--k));
+	left: calc((var(--x) + 640) * var(--k));
+	top: calc((var(--y) + 60) * var(--k));
+	transform: translate(calc(var(--dx) * var(--k) * 1), calc(var(--dy) * var(--k)));
+	transition: transform 0.7s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.boom.whole img {
+	transform: none;
+	transition-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+}
+.boom .guides,
+.boom .pin {
+	transition: opacity 0.25s 0.35s;
+}
+.boom.whole .guides,
+.boom.whole .pin {
+	opacity: 0;
+	transition-delay: 0s;
+}
+.boom .guides {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+.boom .pin,
+.boomsheet .no {
+	background: #fff;
+	color: var(--print);
+	box-shadow: none;
+	font-weight: 700;
+}
+.boom .pin {
+	left: calc((var(--x) + 640) * var(--k));
+	top: calc((var(--y) + 60) * var(--k));
+}
+.boomsheet .press {
+	margin: 0.4rem 0 1.6rem;
+}
+.boomsheet .calls {
+	gap: 0;
+	margin-top: 1.4rem;
+}
+.boomsheet .calls li {
+	border-top: 0.09rem solid #ffffff80;
+	padding: 0.5rem 0;
+}
+.health {
+	display: grid;
+	gap: 1.5rem;
+	margin-top: 1.8rem;
+}
+.health h3 {
+	margin-bottom: 0.45rem;
+	color: var(--sun);
+}
+
+.tall {
+	display: none;
+}
+
+/* ------------------------------------------------------------------ 5 size chart */
+.size {
+	padding: 0;
+	background: #58b0da;
+	--m: 7.4px;
+}
+.size .top {
+	padding: 2.6rem var(--pad) 1.1rem;
+}
+.fold {
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+}
+.line {
+	position: relative;
+	width: calc(166 * var(--m));
+	height: calc(68 * var(--m));
+	background: url("img/scene_meadow.jpg") 50% 100% / auto 118%;
+	overflow: clip;
+}
+.metre {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: calc(12 * var(--m) + var(--at) * var(--m));
+	border-top: 1px solid #ffffffb8;
+}
+.metre span {
+	position: absolute;
+	left: calc(6.4 * var(--m));
+	bottom: 0.1em;
+	font-family: "Michroma", sans-serif;
+	font-size: max(0.62rem, 11px);
+	line-height: 1.1;
+	color: var(--ink);
+}
+.pole {
+	position: absolute;
+	left: calc(3.2 * var(--m));
+	bottom: calc(11.4 * var(--m));
+	width: calc(1.6 * var(--m));
+	height: calc(53 * var(--m));
+	background: repeating-linear-gradient(0deg, var(--ink) 0 calc(0.18 * var(--m)), transparent calc(0.18 * var(--m)) calc(1 * var(--m))) 0 100% / 45% 100% no-repeat, #dff0f0;
+	background-position: 0 calc(0.6 * var(--m) * -1);
+	border: 1.5px solid var(--ink);
+	border-radius: calc(0.4 * var(--m)) calc(0.4 * var(--m)) 0 0;
+}
+.fig {
+	position: absolute;
+	bottom: calc(12 * var(--m));
+	left: calc(var(--c) * var(--m));
+	width: 0;
+	height: 0;
+}
+/* --w picture width, --cx middle of the body, --gy ground line, --p pixels for one metre */
+.fig img {
+	position: absolute;
+	max-width: none;
+	width: calc(var(--w) / var(--p) * var(--m));
+	left: calc(var(--cx) / var(--p) * var(--m) * -1);
+	top: calc(var(--gy) / var(--p) * var(--m) * -1);
+	z-index: 1;
+}
+.fig::before {
+	content: "";
+	position: absolute;
+	left: calc(var(--shade) * var(--m) * -0.5);
+	top: calc(var(--shade) * var(--m) * -0.07);
+	width: calc(var(--shade) * var(--m));
+	height: calc(var(--shade) * var(--m) * 0.16);
+	border-radius: 50%;
+	background: #15401f;
+	opacity: 0.34;
+	filter: blur(calc(0.35 * var(--m)));
+}
+.flag[hidden] {
+	display: none;
+}
+.flag {
+	position: absolute;
+	z-index: 3;
+	left: calc(var(--fx, 0) * var(--m));
+	bottom: calc(var(--fy) * var(--m));
+	transform: translateX(-50%);
+	font-size: 0.74rem;
+	background: var(--tag, var(--ink));
+	color: #fff;
+}
+.fig .stage {
+	opacity: 0;
+}
+.fig .stage.on {
+	opacity: 1;
+}
+/* names of the small ones stand on masts, one above the other */
+.mast::after {
+	content: "";
+	position: absolute;
+	left: -1px;
+	bottom: calc(var(--from) * var(--m));
+	width: 2px;
+	height: calc((var(--fy) - var(--from) + 1) * var(--m));
+	background: var(--ink);
+}
+.mast .flag {
+	transform: none;
+	clip-path: polygon(0 0, 100% 0, calc(100% - 0.32em) 100%, 0 100%);
+}
+.rail {
+	position: sticky;
+	left: 0;
+	width: 100vw;
+	height: 44px;
+	top: 0;
+	margin-top: calc(60 * var(--m));
+	z-index: 4;
+}
+.line {
+	display: flow-root;
+}
+.track {
+	position: absolute;
+	left: 34px;
+	right: 34px;
+	top: 21px;
+	border-top: 3px solid var(--ink);
+}
+.track i {
+	position: absolute;
+	left: calc(var(--at) / 129.5 * 100% - 7px);
+	top: -8.5px;
+	width: 14px;
+	height: 14px;
+	border: 3px solid var(--ink);
+	background: #fff;
+	transform: rotate(45deg);
+}
+.dragger {
+	position: absolute;
+	left: 19px;
+	width: calc(100% - 38px);
+	height: 44px;
+	top: 0;
+	margin: 0;
+	appearance: none;
+	background: none;
+	cursor: grab;
+}
+.dragger::-webkit-slider-runnable-track {
+	height: 44px;
+	background: none;
+}
+.dragger::-moz-range-track {
+	height: 44px;
+	background: none;
+}
+.dragger::-webkit-slider-thumb {
+	appearance: none;
+	box-sizing: border-box;
+	width: 30px;
+	height: 30px;
+	margin-top: 7px;
+	border: 4px solid var(--ink);
+	border-radius: 0;
+	background: var(--sun);
+	transform: rotate(45deg);
+}
+.dragger::-moz-range-thumb {
+	box-sizing: border-box;
+	width: 30px;
+	height: 30px;
+	border: 4px solid var(--ink);
+	border-radius: 0;
+	background: var(--sun);
+	transform: rotate(45deg);
+}
+.hint {
+	font-weight: 800;
+}
+.size .note {
+	padding: 1.1rem var(--pad) 3.2rem;
+	background: #7fc24f;
+}
+
+/* ------------------------------------------------------------------ 6 the foes */
+.rungs {
+	display: flex;
+	gap: 0.5rem;
+	margin: 0.9rem 0 0 0.4rem;
+}
+.rungs i {
+	width: 0.95rem;
+	height: 0.95rem;
+	transform: rotate(45deg);
+	border: 0.14rem solid var(--ink);
+	background: #33323a;
+}
+.rungs .now {
+	background: #fff;
+}
+.foe h2 .bar {
+	font-size: 1.55rem;
+	color: var(--glow);
+	letter-spacing: 0;
+}
+.foe .lead {
+	margin-top: 1rem;
+	font-size: 1.12rem;
+	font-weight: 600;
+}
+.foe section {
+	margin-top: 1.4rem;
+}
+.foe section h3 {
+	margin-bottom: 0.35rem;
+}
+.torso {
+	position: relative;
+	margin: 1.4rem auto 0;
+	aspect-ratio: var(--w) / var(--h);
+	width: 100%;
+}
+.torso img {
+	position: absolute;
+	max-width: none;
+	left: calc(var(--l) / var(--w) * 100%);
+	top: calc(var(--t) / var(--h) * 100%);
+	width: calc(var(--pw) / var(--w) * 100%);
+}
+.torso .arm {
+	transition: transform 0.55s cubic-bezier(0.3, 1.35, 0.5, 1);
+	transform-origin: 80% 60%;
+	cursor: pointer;
+}
+.torso.off .arm {
+	transform: translate(-7%, -24%) rotate(-7deg);
+}
+.fusebox .torso.off .arm {
+	transform: translate(-15%, 30%) rotate(-12deg);
+}
+.hailstone .torso.off .arm {
+	transform: translate(-15%, -4%) rotate(5deg);
+}
+/* an arm that is off does not shoot */
+.bolt,
+.tracer {
+	transition: opacity 0.2s;
+}
+.foe:has(.torso.off) .bolt,
+.foe:has(.torso.off) .tracer {
+	opacity: 0;
+}
+.gives {
+	display: flex;
+	align-items: center;
+	gap: 0.9rem;
+}
+.gives img {
+	width: 7.2rem;
+	flex: none;
+}
+.gives span {
+	font-size: 0.95rem;
+}
+.gives p {
+	font-size: 0.95rem;
+	margin-top: 0.15rem;
+}
+.fusebox .hit {
+	display: none;
+}
+.hulls {
+	display: flex;
+	align-items: flex-end;
+	gap: 0.3rem;
+	height: 3.4rem;
+	border-bottom: 0.12rem solid currentColor;
+	width: 9rem;
+}
+.hulls i {
+	flex: 1;
+	height: calc(var(--v) / 11500 * 100%);
+	border: 0.1rem solid currentColor;
+	border-bottom: 0;
+	min-height: 0.16rem;
+}
+.hulls .me {
+	background: currentColor;
+}
+
+/* pages of single foes, on a phone */
+.tinpot {
+	--glow: #8fb6f5;
+	background: var(--stone);
+}
+.fusebox {
+	--glow: #d9a8f5;
+	background: #472c5c;
+	color: #fff;
+}
+.fusebox .rungs i {
+	border-color: #000;
+}
+.fusebox .bolt,
+.hailstone .tracer {
+	display: none;
+}
+.potshot,
+.king {
+	--glow: #ff9a73;
+	background: #8ecbe6;
+}
+.king {
+	--glow: #e8a860;
+}
+.hailstone {
+	--glow: #7fe3c2;
+	background: #cdeee0;
+}
+.foe .photo {
+	margin: 1.4rem calc(var(--pad) * -1) 0;
+	height: 74vw;
+}
+.foe .photo svg,
+.foe .photo img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 52% 100%;
+}
+.foe {
+	display: flex;
+	flex-direction: column;
+}
+.foe .words {
+	order: -1;
+}
+.foe .spec,
+.foe .gives {
+	margin-top: 1.4rem;
+}
+.foe .press {
+	margin-top: 1.1rem;
+	align-self: flex-start;
+}
+.press em {
+	font-style: normal;
+}
+.range {
+	margin: 1.6rem calc(var(--pad) * -1) 0;
+	overflow-x: auto;
+}
+.range svg {
+	width: 46rem;
+	max-width: none;
+}
+
+/* ------------------------------------------------------------------ 7 arms */
+.axis {
+	display: none;
+}
+.rack {
+	margin-top: 1.4rem;
+}
+.rack li {
+	display: grid;
+	grid-template-columns: 41% 1fr;
+	column-gap: 1rem;
+	padding: 1.3rem 0;
+	border-top: 0.09rem solid var(--ink);
+	align-content: start;
+}
+.rack img {
+	grid-row: 1/4;
+	align-self: center;
+	width: 100%;
+	height: auto;
+}
+.rack h3 {
+	align-self: end;
+}
+.rack .from {
+	font-size: 0.95rem;
+}
+.rack .what {
+	font-size: 0.95rem;
+	margin: 0.35rem 0 0;
+}
+.rack dl {
+	grid-column: 1/3;
+	margin-top: 0.8rem;
+	display: grid;
+	gap: 0.32rem;
+}
+.rack dl div {
+	display: grid;
+	grid-template-columns: 9.1rem 1fr;
+	align-items: center;
+	font-size: 0.95rem;
+}
+.rack dd {
+	font-weight: 800;
+	font-stretch: 112%;
+}
+.meter {
+	display: flex;
+	gap: 2px;
+	height: 0.55rem;
+	border-left: 0.12rem solid var(--ink);
+	background: linear-gradient(var(--ink), var(--ink)) 0 100% / 100% 1px no-repeat;
+}
+.meter i {
+	width: calc(var(--v) * 100%);
+	background: var(--col);
+	min-width: 1px;
+}
+.meter .more {
+	background: repeating-linear-gradient(115deg, var(--col) 0 2px, transparent 2px 5px);
+	margin-left: -2px;
+}
+.arms .where {
+	margin-top: 1.2rem;
+}
+
+/* ------------------------------------------------------------------ 8 the red strip */
+.strip {
+	background: #a6d05f;
+}
+.field {
+	margin: 1.4rem calc(var(--pad) * -1) 0;
+	overflow-x: auto;
+}
+.field .lab text {
+	font-size: 1.7px;
+}
+.field svg {
+	width: 36rem;
+	max-width: none;
+	overflow: visible;
+}
+#cstrip,
+#cyou,
+#cfoe {
+	transform-box: view-box;
+}
+.clock {
+	margin-top: 1.4rem;
+}
+.clock .tape {
+	position: relative;
+	display: flex;
+	border: 0.16rem solid var(--ink);
+	font-weight: 800;
+	font-stretch: 112%;
+}
+.tape span {
+	padding: 0.35em 0.5em;
+	background: var(--ink);
+	color: #fff;
+	white-space: nowrap;
+}
+.tape span:first-child {
+	background: var(--red);
+}
+.tape span:nth-child(3) {
+	background: var(--sun);
+	color: var(--ink);
+}
+.tape i {
+	position: absolute;
+	top: -0.5rem;
+	bottom: -0.5rem;
+	left: 0;
+	width: 0.25rem;
+	background: #fff;
+	border: 0.06rem solid var(--ink);
+	opacity: 0;
+}
+.clock ol {
+	margin: 1.1rem 0 1.3rem;
+	display: grid;
+	gap: 1rem;
+}
+.clock h3 {
+	margin-bottom: 0.2rem;
+}
+.hit-cost p {
+	margin-top: 1rem;
+}
+.shot {
+	margin-top: 1.6rem;
+}
+.shot img {
+	width: 100%;
+	border: 0.16rem solid var(--ink);
+}
+.who {
+	margin-top: 1.8rem;
+}
+.who table {
+	border-collapse: collapse;
+	width: 100%;
+	margin: 0.6rem 0 0.9rem;
+	font-size: 0.95rem;
+}
+.who th {
+	text-align: left;
+	font-weight: 700;
+	padding: 0.28rem 0.7rem 0.28rem 0;
+	white-space: nowrap;
+}
+.who td:last-child {
+	padding-left: 0.7rem;
+}
+.hb {
+	display: block;
+	position: relative;
+	height: 0.95rem;
+	min-width: 6rem;
+	background: var(--col);
+	border: 0.13rem solid var(--ink);
+}
+.hb i {
+	position: absolute;
+	left: calc(var(--at) * 1%);
+	top: -0.3rem;
+	bottom: -0.3rem;
+	width: 0.28rem;
+	margin-left: -0.14rem;
+	background: #fff;
+	border: 0.07rem solid var(--ink);
+}
+
+/* ------------------------------------------------------------------ 9 the bays */
+.sign {
+	display: inline-block;
+	position: relative;
+	margin: 0;
+	padding: 0.5em 1.1em 0.52em;
+	color: var(--sun);
+	background: linear-gradient(#8a5d42 0 0.16em, var(--wood) 0.16em calc(100% - 0.2em), var(--wood-dark) calc(100% - 0.2em));
+	clip-path: polygon(0.1em 0.12em, 99% 0, 100% 40%, calc(100% - 0.16em) 46%, 100% 52%, 99.4% 97%, 0.2em 100%, 0 58%, 0.16em 52%, 0 45%);
+	font-stretch: 125%;
+	font-weight: 800;
+	font-size: 1.35rem;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0;
+}
+.bays {
+	background: #ece2cb;
+}
+.bays ol {
+	margin-top: 1.6rem;
+	display: grid;
+	gap: 2.4rem;
+}
+.rope {
+	display: none;
+}
+.bays li {
+	text-align: center;
+}
+.bays li img {
+	margin: 0.8rem auto 0.6rem;
+	width: min(19rem, 88%);
+	height: auto;
+}
+.bays h3 {
+	font-size: 1.35rem;
+	margin-bottom: 0.25rem;
+}
+.bays h3 i {
+	font-style: normal;
+	font-weight: 600;
+	margin-left: 0.3em;
+}
+
+/* ------------------------------------------------------------------ 10 the cockpit */
+.seat {
+	background: var(--steel);
+	color: #fff;
+}
+.seat .dash {
+	margin: 1.3rem calc(var(--pad) * -1) 0;
+	overflow-x: auto;
+}
+.glass {
+	position: relative;
+	width: 46rem;
+}
+.seat .dash img {
+	width: 100%;
+	height: auto;
+}
+.seat .pin {
+	left: calc(var(--x) / 1612 * 100%);
+	top: calc(var(--y) / 832 * 100%);
+}
+.seat .no {
+	background: #fff;
+	color: var(--ink);
+	font-weight: 700;
+	box-shadow: 0 0 0 0.12rem var(--ink);
+}
+.seat .ltr {
+	background: var(--sun);
+	font-family: "Titan Sign", sans-serif;
+	font-stretch: 125%;
+	font-weight: 850;
+}
+.slots {
+	margin-top: 1.6rem;
+}
+/* the middle of the dashboard, seen from nearer */
+.near {
+	aspect-ratio: 2.3;
+	overflow: hidden;
+	border: 0.16rem solid var(--ink);
+	position: relative;
+}
+.near img {
+	position: absolute;
+	max-width: none;
+	width: 210%;
+	left: -62%;
+	bottom: 0;
+}
+.slots h3 {
+	margin: 0.9rem 0 0.4rem;
+	line-height: 1.7;
+}
+
+/* ------------------------------------------------------------------ 11 places */
+.places {
+	background: var(--sky);
+	display: grid;
+	gap: 1.8rem;
+}
+.places .hall {
+	margin: -2.6rem calc(var(--pad) * -1) 0;
+}
+.places .hall img {
+	width: 100%;
+	height: 62vw;
+	object-fit: cover;
+}
+.places .pic {
+	aspect-ratio: 1.94;
+	margin-bottom: 0.9rem;
+}
+.places .p4 .pic {
+	aspect-ratio: 1.49;
+}
+.places .sign {
+	margin-bottom: 0.6rem;
+}
+
+/* ------------------------------------------------------------------ 12 last page */
+.last {
+	background: var(--stone);
+	padding-bottom: 0;
+}
+.last ul {
+	margin: 1.3rem 0;
+}
+.last li {
+	border-top: 0.09rem solid var(--ink);
+	padding: 0.6rem 0;
+	font-weight: 700;
+}
+.last li:last-child {
+	border-bottom: 0.09rem solid var(--ink);
+}
+.last .print {
+	font-size: 0.92rem;
+}
+.last figure {
+	margin: 1.6rem calc(var(--pad) * -1) 0;
+}
+.last figure img {
+	width: 100%;
+	height: auto;
+}
+.last .folio {
+	color: #fff;
+}
+
+/* ================================================================== the wide sheet */
+@media (min-width: 1024px), print {
+	html {
+		font-size: 1vw;
+	}
+	body {
+		font-size: 1.18rem;
+	}
+	.sheet {
+		min-height: 56.25rem;
+		padding: 0;
+	}
+	h2,
+	.big {
+		font-size: 4.6rem;
+	}
+	h3 {
+		font-size: 1.25rem;
+	}
+	.folio {
+		font-size: 1.1rem;
+		bottom: 1.7rem;
+		right: 4rem;
+	}
+	.no {
+		font-size: 0.86rem;
+	}
+	.spec {
+		font-size: 1.12rem;
+	}
+	.press {
+		font-size: 1.05rem;
+	}
+	.abs,
+	.climb .intro,
+	.step,
+	.you > *,
+	.boomsheet > *,
+	.foe > *,
+	.strip > *,
+	.seat > .intro {
+		position: absolute;
+	}
+
+	/* 1 */
+	.cover {
+		height: 56.25rem;
+		min-height: 0;
+	}
+	.cover picture img {
+		object-position: 50% 100%;
+	}
+	.cover h1 {
+		left: 3rem;
+		top: auto;
+		bottom: 5.2rem;
+		width: 43rem;
+	}
+	.cover .bar {
+		right: auto;
+		left: 5.5rem;
+		bottom: 2.6rem;
+		font-size: 2.6rem;
+	}
+
+	/* 2 */
+	.climb .intro {
+		left: 4rem;
+		top: 4rem;
+		width: 24rem;
+	}
+	.climb .intro p {
+		margin-top: 1rem;
+	}
+	.climb .start {
+		margin-top: 1.3rem;
+		height: 8.6rem;
+	}
+	.climb .start img {
+		object-position: 40% 62%;
+	}
+	.climb ol {
+		display: block;
+		margin: 0;
+	}
+	.step .pic {
+		aspect-ratio: auto;
+	}
+	.count {
+		font-size: 6.6rem;
+		-webkit-text-stroke-width: 0.8rem;
+		left: -0.6rem;
+		top: -2.1rem;
+	}
+	.step p {
+		font-size: 1.18rem;
+		line-height: 1.3;
+		margin-top: 0.8rem;
+	}
+	.s1 {
+		left: 32rem;
+		top: 4rem;
+		width: 64rem;
+	}
+	.s1 .pic {
+		height: 27.4rem;
+	}
+	.s1 p {
+		position: absolute;
+		left: 2rem;
+		bottom: 1.6rem;
+		margin: 0;
+		padding: 0.55em 0.9em;
+		background: #fffaf0;
+		border: 0.2rem solid var(--ink);
+		font-size: 1.35rem;
+	}
+	.s2 {
+		left: 4rem;
+		top: 35.4rem;
+		width: 25rem;
+	}
+	.s3 {
+		left: 31.2rem;
+		top: 35.4rem;
+		width: 17rem;
+	}
+	.s4 {
+		left: 50.4rem;
+		top: 35.4rem;
+		width: 18.4rem;
+	}
+	.s5 {
+		left: 71rem;
+		top: 35.4rem;
+		width: 25rem;
+	}
+	.s2 .pic,
+	.s3 .pic,
+	.s4 .pic,
+	.s5 .pic {
+		height: 12.9rem;
+	}
+	.s2 img {
+		object-position: 0 50%;
+	}
+	.s3 img {
+		object-position: 40% 60%;
+	}
+	.s4 img {
+		object-position: 42% 50%;
+	}
+
+	/* 3 */
+	h2 + * {
+		margin-top: 0;
+	}
+	.controls {
+		display: block;
+		min-height: 59rem;
+		padding: 3.6rem 4rem 0;
+	}
+	.controls .board {
+		margin: 2.6rem 0 0;
+	}
+	.kb {
+		width: 60rem;
+	}
+	.mouse {
+		position: absolute;
+		left: 70rem;
+		top: 3rem;
+		width: 21rem;
+	}
+	.lists {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 3rem;
+		width: 60rem;
+		margin-top: 1.4rem;
+	}
+	.controls h3 {
+		margin-top: 1.4rem;
+	}
+	.keys div {
+		grid-template-columns: 11.6rem 1fr;
+		padding: 0.34rem 0;
+		line-height: 1.25;
+	}
+	.keys dt {
+		font-size: 1.05rem;
+	}
+	.pads {
+		display: block;
+		position: absolute;
+		left: 70rem;
+		top: 20.6rem;
+		width: 26rem;
+	}
+	.pads p {
+		line-height: 1.35;
+		font-size: 1.08rem;
+	}
+	.touch svg,
+	.pad svg {
+		width: 100%;
+		margin: 0.6rem 0 0.6rem;
+	}
+	/* 4 */
+	.you .intro {
+		left: 4rem;
+		top: 4rem;
+		width: 20rem;
+	}
+	.you .intro p {
+		margin-top: 1.1rem;
+	}
+	.you .plate {
+		left: 30rem;
+		top: 5.5rem;
+		width: 30.69rem;
+		margin: 0;
+	}
+	.you .plate img {
+		width: 100%;
+		height: auto;
+	}
+	.you .pin,
+	.you .calls .no {
+		display: none;
+	}
+	.leads {
+		display: block;
+		inset: 0;
+		width: 100rem;
+		height: 56.25rem;
+	}
+	.tall {
+		display: block;
+		left: 23.4rem;
+		top: 41rem;
+		font-size: 1.35rem;
+	}
+	.you .calls {
+		display: contents;
+	}
+	.you .calls li {
+		position: absolute;
+		display: block;
+		width: 17rem;
+		line-height: 1.32;
+	}
+	.you .calls b {
+		display: block;
+	}
+	.you .c1 {
+		left: 65.8rem;
+		top: 14.8rem;
+	}
+	.you .c2 {
+		left: 69.8rem;
+		top: 21rem;
+	}
+	.you .c3 {
+		left: 5.2rem;
+		top: 32.2rem;
+		width: 17rem;
+		text-align: right;
+	}
+	.you .c4 {
+		left: 67.8rem;
+		top: 28.2rem;
+		width: 12rem !important;
+	}
+	.you .c5 {
+		left: 65.8rem;
+		top: 7.3rem;
+	}
+	.you .c6 {
+		left: 67.8rem;
+		top: 45.6rem;
+		width: 12rem !important;
+	}
+	.rear {
+		left: 81rem;
+		top: 28rem;
+		width: 15rem;
+	}
+	.rear img {
+		width: 100%;
+		height: auto;
+	}
+	.rear figcaption {
+		font-size: 1.02rem;
+		line-height: 1.3;
+		margin-top: 0.8rem;
+	}
+	.boomsheet h2 {
+		left: 58rem;
+		top: 4rem;
+	}
+	.boomsheet .press {
+		left: 58rem;
+		top: 9.6rem;
+		margin: 0;
+	}
+	.boom {
+		--k: 0.0255rem;
+		left: 4rem;
+		top: 2.4rem;
+		margin: 0;
+	}
+	.boom .guides path {
+		vector-effect: non-scaling-stroke;
+	}
+	.about {
+		left: 58rem;
+		top: 15rem;
+		width: 38rem;
+	}
+	.boomsheet .calls {
+		margin: 0;
+		grid-template-columns: 1fr 1fr;
+		column-gap: 2rem;
+		grid-auto-flow: column;
+		grid-template-rows: repeat(6, auto);
+		font-size: 1.08rem;
+	}
+	.boomsheet .calls li {
+		padding: 0.42rem 0;
+	}
+	.health {
+		grid-template-columns: 1fr 1fr;
+		gap: 1.2rem 2rem;
+		margin-top: 2rem;
+		font-size: 1.08rem;
+	}
+	.health > :nth-child(3) {
+		grid-column: 1/3;
+	}
+
+	/* 5 */
+	.size {
+		--m: 0.602rem;
+	}
+	.size .top {
+		position: absolute;
+		z-index: 4;
+		left: 4rem;
+		top: 3.6rem;
+		padding: 0;
+	}
+	.size .top p {
+		font-size: 1.5rem;
+		font-weight: 600;
+		margin-top: 0.7rem;
+	}
+	.fold {
+		overflow: visible;
+	}
+	.line {
+		width: 100%;
+		height: 56.25rem;
+		background-size: cover;
+		background-position: 50% 100%;
+	}
+	.flag {
+		font-size: 1.02rem;
+	}
+	.metre span {
+		font-size: 0.82rem;
+	}
+	.size .note {
+		position: absolute;
+		z-index: 4;
+		left: 66rem;
+		top: 3.7rem;
+		width: 30rem;
+		padding: 0;
+		background: none;
+		font-size: 1.12rem;
+		line-height: 1.36;
+	}
+	.size .note p {
+		margin-top: 0.5em;
+	}
+	.rail {
+		position: absolute;
+		left: calc(18.5 * var(--m));
+		width: calc(129.5 * var(--m));
+		top: auto;
+		bottom: calc(5.4 * var(--m) - 22px);
+		margin: 0;
+	}
+	.track {
+		left: 0;
+		right: 0;
+	}
+	.dragger {
+		left: -15px;
+		width: calc(100% + 30px);
+	}
+	/* 6 */
+	.foe {
+		display: block;
+	}
+	.foe h2 .bar {
+		font-size: 3.5rem;
+	}
+	.foe .spec,
+	.foe .gives,
+	.foe .torso,
+	.foe .photo,
+	.range {
+		margin: 0;
+	}
+	.foe .spec td {
+		white-space: nowrap;
+	}
+	.rungs {
+		margin: 1.3rem 0 0 0.7rem;
+		gap: 0.75rem;
+	}
+	.rungs i {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+	.foe .lead {
+		font-size: 1.4rem;
+		line-height: 1.36;
+		margin-top: 1.5rem;
+	}
+	.foe section {
+		margin-top: 1.5rem;
+	}
+	.gives {
+		gap: 1.2rem;
+	}
+	.gives img {
+		width: 11rem;
+	}
+	.gives h3 {
+		font-size: 1.5rem;
+		white-space: nowrap;
+	}
+	.gives span,
+	.gives p {
+		font-size: 1.12rem;
+	}
+	.potshot .gives,
+	.king .gives {
+		right: 4rem;
+		bottom: 4.4rem;
+		padding: 1rem 1.6rem 1rem 1.2rem;
+		background: var(--stone);
+		clip-path: polygon(0.9rem 0, calc(100% - 0.9rem) 0, 100% 0.9rem, 100% calc(100% - 0.9rem), calc(100% - 0.9rem) 100%, 0.9rem 100%, 0 calc(100% - 0.9rem), 0 0.9rem);
+	}
+	.potshot .gives img,
+	.king .gives img {
+		width: 6rem;
+	}
+	.king .gives img {
+		width: 7rem;
+	}
+	.king .gives p {
+		width: 11rem;
+		line-height: 1.25;
+	}
+	.tinpot::before {
+		content: "";
+		position: absolute;
+		inset: auto 0 0;
+		height: 13rem;
+		background: var(--tinpot);
+		border-top: 0.9rem solid #fff;
+	}
+	.tinpot .torso {
+		width: 57rem;
+		left: 39.6rem;
+		top: 4.6rem;
+	}
+	.tinpot .words {
+		left: 4rem;
+		top: 4.4rem;
+		width: 32rem;
+	}
+	.tinpot .spec {
+		left: 4rem;
+		bottom: 1.6rem;
+		width: 29rem;
+		color: #fff;
+	}
+	.tinpot .gives {
+		left: 37.4rem;
+		bottom: 2.4rem;
+		color: #fff;
+	}
+	.tinpot .gives img {
+		width: 9.4rem;
+	}
+	.tinpot .folio {
+		color: #fff;
+	}
+	.fusebox .bolt {
+		display: block;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	/* to the scale of the ruler, on its zero */
+	.fusebox .hit {
+		display: block;
+		position: absolute;
+		max-width: none;
+		width: 14.41rem;
+		left: -0.23rem;
+		top: 35.4rem;
+	}
+	.fusebox .torso {
+		width: 43rem;
+		left: 30rem;
+		top: 3.4rem;
+	}
+	.fusebox .words {
+		left: 4rem;
+		top: 4.4rem;
+		width: 34rem;
+	}
+	.fusebox .lead {
+		width: 24rem;
+	}
+	.fusebox .side {
+		left: 74.5rem;
+		top: 4.6rem;
+		width: 21.5rem;
+	}
+	.fusebox .side .spec {
+		margin-top: 1.8rem;
+	}
+	.fusebox .side .gives {
+		margin-top: 2.4rem;
+	}
+	.fusebox .side .gives img {
+		width: 9rem;
+	}
+	.fusebox .side .gives h3 {
+		white-space: normal;
+	}
+	.fusebox .press {
+		margin: 0;
+	}
+	.range {
+		left: 4rem;
+		bottom: 1.6rem;
+		width: 88rem;
+		overflow: visible;
+	}
+	.range svg {
+		width: 100%;
+	}
+	.foe .photo {
+		inset: 0;
+		height: auto;
+	}
+	.potshot .words {
+		left: 4rem;
+		top: 4.4rem;
+		width: 25rem;
+	}
+	.potshot .side,
+	.king .side {
+		left: 72rem;
+		top: 4.8rem;
+		width: 24rem;
+	}
+	.hailstone .tracer {
+		display: block;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.hailstone .torso {
+		width: 61rem;
+		left: 37.6rem;
+		top: 2.6rem;
+	}
+	.hailstone .words {
+		left: 4rem;
+		top: 26.6rem;
+		width: 31rem;
+	}
+	.hailstone .spec {
+		left: 38.5rem;
+		bottom: 3.4rem;
+		width: 20rem;
+		font-size: 1.05rem;
+	}
+	.hailstone .gives {
+		left: 38.5rem;
+		top: 32.6rem;
+	}
+	.hailstone .gives img {
+		width: 8.4rem;
+	}
+	.hailstone .gives h3 {
+		font-size: 1.3rem;
+	}
+	.king .words {
+		left: 4rem;
+		top: 4.4rem;
+		width: 52rem;
+	}
+	.king .lead {
+		width: 25rem;
+	}
+	/* 7 */
+	.arms {
+		padding: 3.6rem 4rem 3.6rem;
+	}
+	.arms .intro {
+		display: flex;
+		align-items: end;
+		gap: 3rem;
+	}
+	.arms .intro p {
+		width: 32rem;
+		line-height: 1.35;
+	}
+	.axis {
+		display: grid;
+		position: absolute;
+		left: 4rem;
+		bottom: 7.6rem;
+		width: 7rem;
+		grid-template-rows: repeat(5, 4rem);
+		font-weight: 700;
+		font-size: 1rem;
+		line-height: 1.2;
+	}
+	.axis li {
+		padding-top: 0.7rem;
+	}
+	.rack {
+		position: absolute;
+		left: 11.5rem;
+		right: 4rem;
+		bottom: 7.6rem;
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: 0 1.6rem;
+		margin: 0;
+	}
+	.rack li {
+		display: flex;
+		flex-direction: column;
+		padding: 0;
+		border: 0;
+		justify-content: flex-end;
+	}
+	.rack img {
+		align-self: center;
+		width: 100%;
+		height: 12rem;
+		object-fit: contain;
+		object-position: 50% 100%;
+		margin-bottom: 1.2rem;
+	}
+	.rack h3 {
+		align-self: start;
+		font-size: 1.3rem;
+		white-space: nowrap;
+	}
+	.rack .from {
+		font-size: 1.05rem;
+	}
+	.rack .what {
+		font-size: 1.02rem;
+		line-height: 1.3;
+		height: 4.4rem;
+	}
+	.rack dl {
+		margin: 0;
+		gap: 0;
+		grid-template-rows: repeat(5, 4rem);
+	}
+	.rack dl div {
+		display: block;
+		border-top: 0.09rem solid var(--ink);
+		padding-top: 0.55rem;
+		font-size: 1.12rem;
+	}
+	.rack dt {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.meter {
+		height: 1rem;
+		margin-top: 0.25rem;
+	}
+	.arms .where {
+		position: absolute;
+		left: 11.5rem;
+		top: 50.6rem;
+		width: 41rem;
+		margin: 0;
+		line-height: 1.35;
+	}
+	.arms .scale {
+		left: 54.6rem;
+		width: 38rem;
+	}
+
+	/* 8 */
+	/* one stripe of the lawn is 10 m wide, like the drawing on it */
+	.strip {
+		--r: 1.28rem;
+		background: repeating-linear-gradient(90deg, #a6d05f 0 calc(10 * var(--r)), #9bc654 calc(10 * var(--r)) calc(20 * var(--r))) calc(-8 * var(--r)) 0 / calc(20 * var(--r)) 100%;
+	}
+	.strip .intro {
+		left: 4rem;
+		top: 3.6rem;
+		display: flex;
+		align-items: end;
+		gap: 3rem;
+	}
+	.strip .intro p {
+		font-size: 1.4rem;
+		font-weight: 600;
+	}
+	.field {
+		left: 0;
+		top: 9.4rem;
+		width: 100%;
+		margin: 0;
+		overflow: visible;
+	}
+	.field .lab text {
+		font-size: 1.14px;
+	}
+	.field svg {
+		width: calc(78 * var(--r));
+	}
+	.clock {
+		left: 4rem;
+		top: 36.2rem;
+		width: 42rem;
+		margin: 0;
+	}
+	.clock .tape {
+		font-size: 1.2rem;
+	}
+	.clock ol {
+		grid-template-columns: repeat(3, 1fr);
+		gap: 1.8rem;
+		margin: 1.2rem 0 1.4rem;
+	}
+	.clock p {
+		margin: 0;
+		line-height: 1.35;
+		font-size: 1.1rem;
+	}
+	.who {
+		left: 73.8rem;
+		top: 38.4rem;
+		width: 22.4rem;
+		margin: 0;
+	}
+	.hit-cost {
+		display: flex;
+		align-items: center;
+		gap: 1.8rem;
+	}
+	.hit-cost .press {
+		flex: none;
+	}
+	.who table {
+		font-size: 1.08rem;
+	}
+	.hb {
+		min-width: 5rem;
+	}
+	.strip .shot {
+		display: none;
+	}
+	/* 9 */
+	.bays {
+		min-height: 60rem;
+	}
+	.bays .intro {
+		position: absolute;
+		left: 4rem;
+		top: 3.6rem;
+		width: 92rem;
+		display: flex;
+		align-items: end;
+		gap: 3rem;
+	}
+	.bays .intro p {
+		width: 38rem;
+		line-height: 1.35;
+	}
+	.beam {
+		position: absolute;
+		inset: 10.6rem 0 auto;
+		height: 1.9rem;
+		background: linear-gradient(#8a5d42 0 0.3rem, var(--wood) 0.3rem 1.45rem, var(--wood-dark) 1.45rem);
+	}
+	.floor {
+		position: absolute;
+		inset: 48.6rem 0 0;
+		background: #d9c7a0;
+		border-top: 0.4rem solid #b99b68;
+	}
+	.bays ol {
+		position: static;
+		display: block;
+		margin: 0;
+	}
+	/* --r one metre, --p pixels for one metre in the picture, --gy where the feet stand */
+	.bays h2 {
+		white-space: nowrap;
+	}
+	.bays li {
+		position: absolute;
+		top: 12.5rem;
+		text-align: left;
+		--r: 1.37rem;
+	}
+	.bays li img {
+		position: absolute;
+		max-width: none;
+		width: calc(var(--w) / var(--p) * var(--r));
+		left: calc(var(--cx) / var(--p) * var(--r) * -1);
+		top: calc(36.8rem - var(--gy) / var(--p) * var(--r));
+		margin: 0;
+	}
+	.bays li .sign {
+		position: absolute;
+		left: 0;
+		top: var(--drop);
+		transform: translateX(-50%);
+		white-space: nowrap;
+		z-index: 2;
+		font-size: 1.9rem;
+	}
+	.rope {
+		display: block;
+		position: absolute;
+		top: -0.4rem;
+		height: calc(var(--drop) + 1rem);
+		width: 0.42rem;
+		background: repeating-linear-gradient(55deg, var(--rope) 0 0.24rem, #94733c 0.24rem 0.36rem);
+	}
+	.bays li div {
+		position: absolute;
+		left: -11rem;
+		top: 40.3rem;
+		width: 24rem;
+	}
+	.bays h3 {
+		font-size: 1.6rem;
+	}
+	/* 10 */
+	.seat .intro {
+		left: 71.5rem;
+		top: 3.6rem;
+		width: 26rem;
+	}
+	.seat h2 {
+		font-size: 4.2rem;
+	}
+	.seat .intro p {
+		margin-top: 1.2rem;
+	}
+	.seat .dash {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 68rem;
+		margin: 0;
+		overflow: visible;
+	}
+	.glass {
+		width: auto;
+	}
+	.legend {
+		position: absolute;
+		left: 71.5rem;
+		top: 18rem;
+		width: 25rem;
+		margin: 0;
+		font-size: 1.08rem;
+		line-height: 1.3;
+	}
+	.slots {
+		position: absolute;
+		left: 4rem;
+		top: 38rem;
+		width: 62rem;
+		margin: 0;
+	}
+	.slots .near {
+		float: left;
+		width: 27rem;
+		margin-right: 2.4rem;
+	}
+	.slots h3 {
+		margin-top: 0;
+	}
+	/* 11 */
+	.places {
+		display: block;
+	}
+	.places .hall {
+		margin: 0;
+	}
+	.places .hall img {
+		height: 33rem;
+		object-position: 50% 45%;
+	}
+	.places > div,
+	.places article {
+		position: absolute;
+	}
+	.places .sign {
+		font-size: 1.9rem;
+	}
+	.places p {
+		line-height: 1.36;
+		font-size: 1.08rem;
+	}
+	.places .p1 {
+		left: 4rem;
+		top: 31rem;
+		width: 20.5rem;
+	}
+	.places .p2 {
+		left: 27.5rem;
+		top: 23.4rem;
+		width: 30.5rem;
+	}
+	.places .p3 {
+		left: 61rem;
+		top: 27rem;
+		width: 21.5rem;
+	}
+	.places .p4 {
+		left: 85.5rem;
+		top: 31.6rem;
+		width: 10.8rem;
+	}
+	.places .pic {
+		border: 0.5rem solid #fffaf0;
+	}
+	/* 12 */
+	.last .words {
+		position: absolute;
+		left: 4rem;
+		top: 3.6rem;
+		width: 34rem;
+	}
+	.last figure {
+		position: absolute;
+		inset: 0 0 0 42rem;
+		margin: 0;
+	}
+	.last figure img {
+		height: 100%;
+		object-fit: cover;
+		object-position: 50% 50%;
+	}
+	.last ul {
+		margin: 1.8rem 0 1.6rem;
+	}
+	.last li {
+		font-size: 1.25rem;
+	}
+}
+
+/* ================================================================== paper */
+/* the shape of the sheets. A printer puts one on each A4 page, lying down */
+@page {
+	size: 297mm 180mm;
+	margin: 0;
+}
+@media print {
+	html {
+		font-size: 1vw;
+	}
+	body {
+		background: #fff;
+	}
+	* {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+	.sheet,
+	.controls,
+	.strip,
+	.bays {
+		min-height: 60.5rem;
+		break-after: page;
+		break-inside: avoid;
+	}
+	.sheet:last-child {
+		break-after: auto;
+	}
+	.line {
+		height: 60.5rem;
+	}
+	.press,
+	.rail,
+	.hint {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before {
+		transition-duration: 0.01ms !important;
+		transition-delay: 0s !important;
+		animation: none !important;
+	}
+}
+
+/* No keyboard, no key on the button. */
+@media (hover: none) and (pointer: coarse) {
+	.press kbd {
+		display: none;
+	}
+}

@@ -163,12 +163,12 @@ end
 function Autopsy.line(r: Report): string
 	local p = Autopsy.part(r, r.lead)
 	if p == nil then
-		return "NOT A SCRATCH ON IT."
+		return "NO DAMAGE."
 	end
 	local tail = if p.first
-		then " IT WENT FIRST."
-		elseif p.lost then (if p.zone == "chest" or p.zone == "core" then " IT CAVED IN." else " IT CAME OFF.")
-		else " IT HELD."
+		then " IT BROKE FIRST."
+		elseif p.lost then (if p.zone == "chest" or p.zone == "core" then " DESTROYED." else " TORN OFF.")
+		else " STILL ON."
 	return `{p.label} TOOK {p.share}%.{tail}`
 end
 

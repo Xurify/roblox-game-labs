@@ -1,0 +1,133 @@
+# Decisions
+
+## The Bus Game: the plan after the paper test (2026-12-23)
+
+Three testers played the plan on paper, each on their own: a co-op designer (2,000 simulated legs), two friends of eleven, a producer. "Paper" means it comes from them: walking times and arithmetic, nobody has played it. "Guess" means nobody has checked it at all.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Always two aliens in a trip, one with a card, one that jumps on in the storm. Stopping one at the door starts the hunt | With one alien for six kids, a careful pair had 0.4 left in the bus. All three found that good players never see the best part | paper, three of three | stopping one at the door feels less like winning |
+| A third one, a false hare, already at the first shelter | Otherwise the first change of shape comes after 1:45 or never. The hare and the moth still wait there as the owner wants | paper, one tester; guess that it is not too much at once | the first minute gets fuller |
+| The eye glows in the mirror only for 2 s after mischief and every 12 s, and is larger than a head | Always on, the search was over after 4 to 5 s. On a phone an eye would be 2 or 3 pixels | paper, three of three; pixels counted in our own pictures | alone you see it, get up, and may lose it: so it keeps still for 8 s |
+| Only the one at the wheel is told where the eye is | All other cooperation follows from it. We found no bus or train game that does this; in Animal Hospital [some signs are only on camera](https://bloxguidesgg.com/games/animal-hospital), which anybody can look at | guess that it is new, we cannot know every game | a silent stranger at the wheel: therefore pointing in the mirror |
+| One sign on every fake card: the real kid in the photo moves | You see it without reading, and it is already the next goal. Keeping strange passengers off a bus exists: [Last Bus Home](https://www.roblox.com/games/78522133652946/Last-Bus-Home), [Route Zero](https://www.roblox.com/games/127213206825037/Route-Zero). Wrong photos and wrong ears are [signs in Animal Hospital](https://bloxguidesgg.com/games/animal-hospital) | guess | one sign may get old. Then it moves less often, before we add a second |
+| Three kids hold up cards at once and hurry in by themselves; you act only to stop one | One at a time was 25 s of work for one and nothing for the others | paper, three of three | somebody who does nothing lets all in. That is allowed |
+| It hops, at most three times, and is cornered by standing on both sides | A free chase over seats and ceiling needs two thumbs at once on a phone and hides behind your friend's coat | paper | less wild than running over the ceiling |
+| Benches along the walls, 18 wide, blankets in front and cocoa at the back | Rows hid the kids behind their seat backs, two big animals could not pass, and all jobs were in one corner | measured by us in a picture of the stand-in, `lab/out/demo-Plain`, and by `tests/busplan.spec.luau`: 9.6 studs free | the drawn bus of today is 13 wide and has to be made again |
+| No kid climbs out, no new wishes while nobody is inside | You were punished for doing the job outside | paper | a little less pressure; the storm is enough |
+| Work outside: 20 s alone, 10 s for two, no more for three | Then going together or leaving somebody inside is a real choice | paper | all troubles have the same length |
+| Needs every 10, 5.5, 3, 2.3 s for 1 to 4 players | One rate gave one player 3.2 open jobs and three players 0.46 | 10, 5.5 and 3 from 2,000 simulated legs; 2.3 is a guess | to be measured again with the real rules |
+| Roads of 15 to 35 s, two homes, Lantern House last | With 40 to 60 s and six homes a trip was 8:50 to 11 min and flat after the storm | paper, arithmetic of all three | less looking out of the window |
+| Homes known by one colour and one mark | "Who lives here?" after four minutes. The marks are all different, so nobody needs to see colours | paper; the marks are checked by a test | |
+| A pedal: slow at the kerb, kids only on the right, a friend catches them | At 46 studs a second a kid is in reach for 0.35 s, and there is only one door | arithmetic | alone the bus has to stop |
+| Nobody at the wheel: it goes on at 60 %, for ever | The bus left the road after 12 s, a catch alone took 13 | paper | driving matters less |
+| The world never moves while somebody is outside; horn, 3 s, rope | The bus stands still and only the picture moves, so a player outside would stand on a road that slides through his legs | how our road works, `decisions-road.md` | no hanging on a rope behind a moving bus |
+| Late friends come in through the back hatch after 6 s | Waiting for the next stop took up to 90 s | paper | |
+| The town moves down, the bus stays. Houses have entrances 0, 12 and 24 high | The same three doors, the same floor to stand on, dry, afloat and under water. Nothing can slide or tip | guess, arithmetic fits | waves are only drawn |
+| Things you hold down (`hold`) are counted by the server | One rule for all work, two can share everything, nobody can cheat it | guess | a slow connection feels it a little late |
+| Four rounds; each finished before the next | Three productions at once would all be half done | paper, the producer and the two friends | the full boat comes later than the owner may hope. The 30 s on floats in trip 3 are the answer |
+
+**Not taken:** the boat already on trip 2 (one new thing per trip, `story.md`); caught aliens on a shelf instead of in the box; the lamps as a clock for the storm (they are the lives now); starting at the shelter instead of in the workshop (the title and the sitting down happen there); four players only later (the owner decided); sitting rules like cat and mouse, coffee for the crew, the night light, the kid who climbs out, umbrellas.
+
+**To know before publishing.** Our shapes are made with EditableMesh. In a published game the owner has to be [13 or older, ID-verified, and has to switch it on; making a shape may return nothing when a device is short of memory](https://devforum.roblox.com/t/client-beta-in-experience-mesh-image-apis-now-available-in-published-experiences/3267293). Places for friends can be kept free with [social slots](https://devforum.roblox.com/t/experience-join-improvements-server-size-join-queues-and-social-slots-reservations/2294621); that page does not say clearly what is allowed for a server of four.
+
+## After the first playtest (2026-12-24)
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| A button that is shown is never refused | "Close window" was shown and the server said no, 310 times in one test trip: the screen measured from the middle of the body, the server from the feet. The server now allows two studs more, and a test tries every place in the aisle | measured | somebody who cheats reaches two studs further |
+| The sign with the next step follows every message of the server | Before, it only knew the state at the start of a stretch, so wishes, repairs and petrol never got a sign | seen in our pictures; tests replay whole trips | |
+| One server at a time owns a save. A second one waits up to 18 s, then takes over | Two servers could write the same save, and the older one could win | read in the code; a test covers the rules | after a crash the first start takes 18 s longer |
+| The first landscape loads before everything else, and nobody can sit at the wheel before it is there | With the faster start the bus drove into black for a whole stretch | seen in our pictures | |
+| Snow foxes instead of moths | The owner: the moth is uncanny and "gives me goosebumps" | the owner's words | |
+| You let every kid on yourself | The owner: "I should have to allow them" | the owner's words | a stop takes a little longer |
+
+# The old night game
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| One game with 20 stops, not 20 games | The owner asked for one breathtaking experience; our 11 separate prototypes mostly felt thin to them | measured by us (the owner's words, 2026-12-22 and 23) | a weak stop drags the whole game down |
+| Care is the test | The owner likes the Animal Hospital mix. There the check comes before the patient enters ([thespike.gg](https://www.thespike.gg/roblox/animal-hospital)), treating comes after. We make them one thing | guess | the signs must be readable at a glance, or it is just more chores |
+| Not built around a wrong count | [The Last Passenger](https://github.com/Agneay-Community-Hub/The-Last-Passenger) and [The Last Bus](https://astrowwx.itch.io/the-last-bus/devlog/1881375/the-last-bus-is-out-your-shift-starts-at-240-am) already use it | strong | players will still count, that is fine |
+| It moves a row when nobody looks | One rule, visible without words, and it makes the mirror matter | guess | "do not look away" is a known trick |
+| The bus stands still, the world moves | People can walk in the bus without sliding, and the landscape is only drawn on each player's own computer | guess, to be measured | everybody must see the same road |
+| No once-a-day content | The owner doubts it fits Roblox | the owner's words, 2026-12-23 | |
+
+## The rules (2026-12-23)
+
+"Measured" here means measured by us with simulated players: 300 or more nights for each number, `python scripts/fair.py`. A simulated player walks at 13 studs/s, overlooks a sign 1 time in 10 and notices a changed seat 1 time in 2. Real people will differ; these numbers are a start, not proof.
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| Its patience runs on while you look at it; it moves in the moment you look away | With a pause while watched, a player who only stares at the mirror never loses, and four players never lose either | measured: careful players with four won five-stop nights 100 % of the time before, 58 % now | somebody may feel cheated when it moves right after a look |
+| From stop 3 on the light in the bus goes out for half a second now and then. Then nobody sees anything | Otherwise four people always see every seat and it can never move. It is also a warning everyone understands | measured (99 % to about 80 % with four); the picture itself is a guess | not in design.md, new |
+| It asks for its first thing by its own clock: 5 s after it sat down, later 8, 11 to 15 | So there is always a fair test, and it does not depend on how many others ask | measured: no unfair night in 2,700 | |
+| The sign needs time: 1.5 s on the first night, up to 6 s at stop 5 | A full cup looks the same in both hands at first. Late nights cost attention, not reflexes | guess, tuned by measuring | waiting six seconds beside a cup may be dull |
+| It always comes in through the back row. A second one waits until the first has moved up | Starting in row 3 it was in row 1 after 16 s, which nobody could answer | measured: that was the main reason careful players lost | |
+| Row 1 only after it asked for something and moved once, and at least 5 s there before it takes the wheel | "At least two honest signs", from design.md | measured, spec `tests/ride.spec.luau` | |
+| If both seats in front of it are taken it changes places with a passenger | It must be able to come closer in a full bus. It also makes "somebody sits elsewhere" a hint and no proof | guess | |
+| At most 8 passengers | Ten seats, and two must stay free for the wrong ones. More seats as a thing to buy are dropped for now | our bus plan | design.md wanted more seats; that needs the second floor |
+| Each stop gives 2 passengers at first, 1 or 2 later, 3 at the first stop with three or more players | The eight seats have to last for five stops, or going on makes no sense | measured: before, the bus was full after four stops | |
+| Pay belongs to the stop where somebody got on: 5, 8, 12, 18, 25 | You see at the fork what the next one is worth | guess | |
+| Whoever you fetch at the shelter walks nearly as fast as you (13 against 14 studs/s) | At 9 studs/s everybody who simply walked back to the bus lost them after five seconds and saw it only at the door | measured in the lab: the test player stood at the door for 46 s | |
+| Only the bus, the depot and the town are carved before the start; the sea and the passengers while you walk to the wheel | Everything before the start took 18 s in the lab and 55 s with three Studios at once, and the first thing to do has to come within 10 s | measured in the lab, not on a normal screen | somebody very fast sees the first stop a moment late |
+| At the depot everybody pays in the door, one after the other | Before, the coins came at once and the end screen covered the bus before anybody had walked out | seen in our pictures | eight passengers take about 9 s |
+| The fork is steered: left goes on, right goes home, and the bus waits up to 25 s | No menu, and the same as the signs on the road | guess | a passenger at the back may miss it, so it goes home alone |
+| Steering counts after 0.8 s, then the bus holds its lane for 12 s again | One person can drive and look after people: 12 s away, 1 s back at the wheel | guess, played in the lab | |
+| Two stops of night 1 always come without a fork | design.md | | |
+| The person put off by mistake stands at the first stop of the next night | design.md | | |
+| Coins buy things you see in the bus, two at a time have a price tag, only at the depot | No shop screen, no list | guess | with friends only the one who has been there longest can buy, it is their bus |
+| A stove and a radio make passengers ask 8 % less often each | They should be worth more than a picture, but not needed to win | guess | |
+| Rare passengers: 1 in 12 and 1 in 60, they pay double | Same odds as the passenger builder uses for version 2 | guess | "1 in 12" stands beside the coins when such a passenger pays, nowhere else |
+| 20 places on the line map open at 0, 0, 3, 8, 16 ... 1,900 people home | 20 minutes a day opens about 14 in 28 days; two hours a day is not through on day 14 | measured, `tests/economy.spec.luau` | only four stops exist so far |
+| Everybody at one bench looks different, on the bus two may be alike | Two paper ladies side by side looked like a mistake. If the whole bus had no doubles, a double would give the wrong one away, because it copies one of the riders | seen in the lab | |
+| On a phone the cord stands above the right thumb, and Roblox's own stick and jump button go away at the wheel | The right arrow lay on top of the cord and the stick shone through | seen on a phone screen in the lab | nobody has played it with thumbs |
+| When the night is lost your head turns to it: to the mirror if you drive, else to the wheel. It unfolds in 2 s, the lamp over the wheel goes out last, then black | You should see why you lost. Before, the screen was black 0.6 s after it began to move | guess, looked at in the lab | 2.9 s until "Again" |
+
+### What did not work
+- A wrong one that shares its wishes with everybody else: with four players it was asked after 27 s, alone after a minute, so the two could not be balanced.
+- A depot taken out of the game (`Parent = nil`) instead of parked: the road took it for gone and built a second one, with twice the lamps.
+- A longer wait before the sign as the only way to make nights harder: it hurts one player far more than four.
+
+### 2026-12-23: four players at most, tuned for two, in a wider bus
+Before this the plan said three, because there were three jobs. The many dangers added a fourth.
+- **Animal Hospital, checked again.** [Roblox itself](https://games.roblox.com/v1/games?universeIds=10148749921) says 30 per server. That is not the size of a team: when we counted, the public servers held about 1,600 of about 13,700 people playing, so most were somewhere else (our reading: in hospitals of their own; not proven). For one team we found only fan pages and press: [up to four per party](https://www.gosugamers.net/entertainment/news/78741-animal-hospital-becomes-roblox-s-latest-horror-sensation-here-s-everything-you-need-to-know) in summer, [five, raised from four in October](https://animalhospital.blog/multiplayer/) now. Nobody on our side has seen it in the game.
+- **Why four works:** the director of Aliens: Fireteam Elite 2 says four is better than three ["because you can do two and two"](https://www.techradar.com/au/gaming/aliens-fireteam-elite-2-director-says-making-the-game-four-player-is-a-challenge-because-theres-now-four-times-the-amount-of-things-that-you-need-to-put-on-screen-but-it-works-better-in-a-pve-game). With three, the one who splits off is a liability.
+- **Why not more:** the makers of Evolve say people can keep track of three friends, [with a fourth "it feels like I'm always losing one"](https://gameranx.com/updates/id/20061/article/evolve-wouldn-t-work-with-more-than-four-players/).
+- **Others:** [Lethal Company](https://store.steampowered.com/app/1966720/Lethal_Company/) up to 4, [PEAK](https://store.steampowered.com/app/3527290/PEAK/) 4, [R.E.P.O.](https://store.steampowered.com/app/3241660/REPO/) up to 6.
+- **Wider bus:** our three paper tests, each on its own, found 5.4 studs of aisle too narrow for two big animals.
+- **Not proven:** that a fourth person has fun. The gate in `design.md` decides.
+
+### 2026-12-23, late: courage for each player, the same game alone, petrol, the kid in the costume
+Asked for by the owner. The details are in `wear.md`.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Courage belongs to each player, no longer ten lamps for all | The owner wants one player to be able to revive another. We had written that pages disagree about Animal Hospital; [its wiki says "a health meter for the player"](https://animal-hospital.fandom.com/wiki/Sanity), and [a teammate revives you with a Teddy Bear, you cannot do it yourself](https://www.anomalyhospitalguide.com/guides/how-to-play). Both are written by fans | the owner's words; strong for how Animal Hospital works | somebody can be down while the others play. So at most about 15 s |
+| A happy kid gets you up when no friend does, for every crew size | Without it, playing alone would have another ending than playing with friends. It also makes kindness to the kids useful | guess | may be too generous: each kid once per trip, and the top button stays dark |
+| No tricks that only one player sees | The owner: single player and multiplayer should be 1:1. Alone nobody could tell you that the kid is not there | the owner's words | the dark is a little less creepy |
+| The green eye stays at the wheel | It belongs to a place, not to a person. Alone you sit down there, see it, and the alien keeps still for 8 s | guess, our reading of "1:1" | |
+| Dangers overlap for one player as for four | We had "alone, no two at once before trip 16". That was another game for one player | guess | to be measured: one alone within 10 points |
+| Petrol is used up by distance, two stations on every trip from trip 4, free of charge | A decision every second or third trip, and nobody can get stuck without coins | worked out over 26 trips with the legs of `Sim/Plan`: 100 = 600 s, a trip has 207 to 227 s of road, one stop every 2.5 trips, never dry for whoever stops when it blinks. Whoever drives past half of the time is dry in 62 % of those cases. A first version with 450 s left trip 4 dry before its second station | driving style does not matter for petrol |
+| The nozzle fills by itself | Then one player has something else to do as well, like the mugs | guess | |
+| What the kid in the costume keeps is gone until the end of the run, not for ever | "Can't be retrieved" has to hurt, but nobody should lose what they paid for | guess, our reading | |
+| It is a real kid and nobody hands out sweets | Animal Hospital had [costumed visitors who want candy, and a TRICK button](https://animal-hospital.fandom.com/wiki/Halloween_Event) this autumn | strong | |
+| Engine from trip 7 instead of 3, headlamps from 9 instead of 4, door from 8 instead of 6 | Room for the station and the costume: one new danger and one new thing on the road per trip | arithmetic | |
+| Every part of town has its own light, landmark, big quiet creature and sketchy side; always the same streets, dry, flooded, sunk, in the sky (`worlds.md`) | The owner wants beautiful, scary and sketchy places, an underwater city and the sky. Knowing a street again is worth more than a new one | five pages by makers of Firewatch, Abzu, Little Nightmares, End of Abyss and BioShock Infinite, linked in `worlds.md`; that it delights is a guess | a new landscape in round 1 costs building time |
+| The danger of a trip lives in the sketchy side of town, and the road that pays more goes through more of it | A place you are wary of before anything happens; the choice at the workshop gets a face | guess | players who always take the calm road see less of it |
+| One plate with the next step, a glowing thing and an arrow, only the first two times | In two of our games the owner did not know what to do. Animal Hospital does exactly this in its first shift and then lets go | watched in two recordings, times in `polish.md` | one more thing on the screen; "almost nothing on screen" holds from trip 3 on |
+| First trip about 3:00 instead of 4:10, tree and storm wave move to trip 2 | Animal Hospital's first shift has two patients, no danger and takes 2:45 | watched; that it is better for us is a guess until somebody new plays it | the storm is seen late |
+| At most 4 players stays | the circles in Animal Hospital's lobby said `0/4` in June 2026 and `0/5` in December | seen in recordings | five friends have to split up |
+| Nobody can pay to get up again | Theirs has `Revive Everyone` | our own rule: never sell power | less money |
+| The kids draw one player after each trip, the others get a thank-you | The owner wants a best worker as in Animal Hospital. A drawing by the kids fits a game about bringing them home, and Lethal Company shows that titles work even when they [give nothing but a laugh](https://dotesports.com/indies/news/lethal-companys-employee-notes-explained) | the photograph `BEST` was seen in a recording; Lethal Company from a search summary, page not opened; that ours delights is a guess | somebody never gets it: hence the rule about who had it last time |
+| Courage comes back to 50 at once, the rest at the stove or from a mug | The break needs something quiet to do together | guess | who leaves at once starts weaker |
+| Shift report instead of ticket | The owner: "A shift report makes more sense, no?" A ticket is bought by passengers, a report is written about the crew. Inside the code it stays `ticket` | the owner saw the sketch: "so cute and amazing" | a clipboard is not a thing from the bus; it belongs to Marge's office |
+| Few blankets, dried on a rack inside the bus, not in a laundromat | The owner loves it. It gives the crew something to plan, and the rack hides a part of the mirror, so two jobs meet. A laundromat every trip is an errand with waiting | guess; numbers from the needs table, to be measured | one more thing to do; so only from trip 3 |
+| Three better racks in the shop: room, speed, out of the mirror | The owner wants upgrades as in Animal Hospital's shop. Each one removes something the player has already been annoyed by, so nobody needs an explanation | guess | none of them may be needed to finish a trip |
+| Marge is a woman with a body and an office in Lou's hall | The owner. Until now nobody could see her | the owner | one more figure and room |
+| A boss who rides along, never punishes, and does not believe in aliens | The owner wants somebody who checks on us. In Animal Hospital Dr. Harlow [grades each shift](https://allthings.how/every-animal-hospital-character-in-roblox-explained/); ours is in the way while you work, and may be an alien himself | page read; that it is fun is a guess | another interruption, so only every fifth trip and never together with a danger |
+| Nikita (was Kevin) gets a decision in front of the boss, and both answers are good | What people remember of [Barney](https://allthings.how/barney-in-animal-hospital-every-request-and-both-police-endings/) is the decision. There one answer pays and the other does not, here both lead to a joke that stays | two pages read, they disagree about the shifts he comes in | with strangers one player may decide for all; a cocoa within 5 s stops it |
+| Sleeping kids are carried home instead of woken | In [the biggest Animal Hospital video](https://www.youtube.com/watch?v=8jpDxbX7t00) two of the four most replayed moments are carrying somebody who fainted. With us it is the heart of the game | YouTube's own curve and the pictures at those times | costs a pair of hands at a stop; stops may get longer |
+| Every danger has a second, kinder answer that nobody tells you | About one in six of 760 top comments under Animal Hospital videos is a tip | counted with a word list, so roughly | more to build for each danger |
+| Friends can foam and box each other | Two of the replayed moments are friends' mistakes | the same | can annoy with strangers: 2 s, no loss, once in 10 s |
+| No AI pictures in the game | Animal Hospital's developer [had to apologise](https://www.gosugamers.net/entertainment/news/79296-roblox-s-animal-hospital-developer-apologises-for-using-ai-in-the-game-s-latest-update) | page read | our words are written with AI: the owner decides before release |

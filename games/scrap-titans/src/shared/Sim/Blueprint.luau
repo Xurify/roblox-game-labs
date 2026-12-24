@@ -110,23 +110,23 @@ function Blueprint.canPlace(
 ): (boolean, string)
 	local def = ctx.getDef(id)
 	if def == nil then
-		return false, "Unknown block"
+		return false, "No such part"
 	end
 	if not ctx.isUnlocked(id) then
 		return false, "Locked"
 	end
 	if id == "cockpit" then
-		return false, "Only one Pilot Core"
+		return false, "Only one cockpit"
 	end
 	if not Blueprint.inBounds(ctx.bounds, x, y, z) then
-		return false, "Outside the build grid"
+		return false, "Too far out"
 	end
 	if #bp.blocks >= ctx.maxBlocks then
-		return false, "Block limit reached"
+		return false, "Too many parts"
 	end
 	local idx = Blueprint.index(bp)
 	if idx[key(x, y, z)] then
-		return false, "Cell occupied"
+		return false, "Something is already there"
 	end
 	local touching = false
 	for _, d in DIRS do
@@ -139,10 +139,10 @@ function Blueprint.canPlace(
 		return false, "Must touch your mech"
 	end
 	if Blueprint.cpu(bp, ctx.getDef) + def.cpu > ctx.cpuCap then
-		return false, "Over CPU budget"
+		return false, "Not enough CPU"
 	end
 	if mut ~= nil and ctx.mutAvailable(id, mut) <= 0 then
-		return false, "No mutated part left"
+		return false, "None left"
 	end
 	return true, "ok"
 end
@@ -181,11 +181,11 @@ function Blueprint.canRemove(bp: Blueprint, x: number, y: number, z: number): (b
 		return false, "Nothing there"
 	end
 	if b.id == "cockpit" then
-		return false, "The Pilot Core stays"
+		return false, "The cockpit has to stay"
 	end
 	local reached, total = connectedCount(bp, i)
 	if reached < total then
-		return false, `Would disconnect {total - reached} block(s)`
+		return false, `{total - reached} parts would fall off`
 	end
 	return true, "ok"
 end
@@ -279,28 +279,28 @@ function Blueprint.validate(bp: Blueprint, ctx: Ctx): Report
 		end
 	end
 	if cockpits ~= 1 then
-		fail("Needs exactly one Pilot Core")
+		fail("it needs one cockpit")
 	end
 	if duplicate then
-		fail("Two blocks share a cell")
+		fail("two parts are in one place")
 	end
 	if outside then
-		fail("Block outside the grid")
+		fail("a part is too far out")
 	end
 	if connected < total then
-		fail("Loose blocks")
+		fail("some parts are loose")
 	end
 	if cpu > ctx.cpuCap then
-		fail("Over CPU budget")
+		fail("Not enough CPU")
 	end
 	if weapons == 0 then
-		fail("Add a weapon")
+		fail("add a gun")
 	end
 	if propulsion == 0 then
-		fail("Add wheels, pads or legs")
+		fail("add wheels or legs")
 	end
 	if total > ctx.maxBlocks then
-		fail("Too many blocks")
+		fail("too many parts")
 	end
 	return report
 end

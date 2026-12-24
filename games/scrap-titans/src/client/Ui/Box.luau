@@ -530,7 +530,6 @@ function Box.button(parent: Instance, o: ButtonSpec): Button
 	b.MouseEnter:Connect(function()
 		if on then
 			over = true
-			Sfx.play("hover")
 			go()
 		end
 	end)
@@ -661,6 +660,14 @@ function Box.cluster(
 		end)
 	end
 	return Box.frame(f, {})
+end
+
+-- The small buttons at the top left, next to Roblox's own.
+function Box.topLeft(gui: ScreenGui, w: number): Frame
+	local f = Box.frame(gui, { size = UDim2.fromOffset(w, 50) })
+	Screen.autoScale(f, 0.8)
+	Screen.besideTopbar(f)
+	return f
 end
 
 -- A full-screen page laid out on a fixed 1480 x 830 sheet, fitted to any window.

@@ -127,7 +127,7 @@ LOGS = os.path.expandvars(r"%LOCALAPPDATA%\Roblox\logs")
 LUNE = os.path.expanduser(r"~\.rokit\bin\lune.exe")
 VK = {"Space": 0x20, "LeftShift": 0x10, "LeftControl": 0x11, "Return": 0x0D, "Tab": 0x09, "Escape": 0x1B, "F2": 0x71,
       "Up": 0x26, "Down": 0x28, "Left": 0x25, "Right": 0x27, "BackSlash": 0xDC}
-MAX_PARALLEL = 8
+MAX_PARALLEL = int(os.environ.get("LAB_STUDIOS", "8"))  # LAB_STUDIOS=3 keeps the PC usable when many builders work
 
 
 def vk(name):
@@ -142,7 +142,7 @@ class Slot:
 
     def __enter__(self):
         import msvcrt
-        d = os.path.join(HERE, "slots")
+        d = SLOTS
         os.makedirs(d, exist_ok=True)
         t0 = time.time()
         while True:
@@ -168,7 +168,21 @@ class Slot:
             self.f.close()
 
 
-SIGNED_OUT = os.path.join(HERE, "slots", "signed_out")
+def shared_slots():
+    """The lock files of the main checkout. Every worktree uses the same ones, so that two builders on this PC
+    never sign in at the same moment."""
+    try:
+        r = subprocess.run(["git", "-C", HERE, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True, timeout=20)
+        d = os.path.join(os.path.dirname(r.stdout.strip()), "lab", "slots")
+        if r.returncode == 0 and os.path.isdir(d):
+            return d
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return os.path.join(HERE, "slots")
+
+
+SLOTS = shared_slots()
+SIGNED_OUT = os.path.join(SLOTS, "signed_out")
 NOT_RUN = "NOT RUN, this is not a pass: "
 LOGIN_OK = ("login [end][success]", "enter LifecycleManager UserSession scope")
 LOGIN_PAGE = "awaitQuickSignIn"
@@ -211,7 +225,7 @@ class StartGate:
 
     def __init__(self):
         import msvcrt
-        self.f = open(os.path.join(HERE, "slots", "start"), "a+")
+        self.f = open(os.path.join(SLOTS, "start"), "a+")
         for _ in range(1080):
             try:
                 self.f.seek(0)

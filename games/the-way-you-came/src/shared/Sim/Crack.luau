@@ -1,0 +1,114 @@
+--!strict
+--!optimize 2
+--!native
+--[[ Where two dolls of one line are about to break each other. The dolls repeat a walk that is already written down, so
+this is no guess: it plays the rule of Sim/Run ahead, crashes and set traps in the order they come. What it cannot know is
+who the limit takes out, or that you set a trap in the meantime. Then the next look no longer finds that crash.
+
+Crack.ahead(line, traps, t, clear, walk) -> { { a, b, x, z, at } }     a < b; at = the same clock as t; walk = Run.at
+]]
+local Config = require("../Config")
+
+local Crack = {}
+
+export type Hit = { a: number, b: number, x: number, z: number, at: number }
+
+local STEP = 0.05
+-- Two dolls that pass at the corner of a wall see each other for less than a step. The real clock ticks finer than this
+-- one, so close to each other it looks FINE times between two steps. NEAR: as far as two of them come nearer in a step.
+local FINE, NEAR = 4, 2
+
+function Crack.ahead(
+	line: any,
+	traps: { any },
+	t: number,
+	clear: (number, number, number, number) -> boolean,
+	walk: (any, number, number) -> (number, number, number, number)
+): { Hit }
+	-- the ones in the house, and the ones that come in meanwhile
+	local ks: { number } = {}
+	local cursor: { [number]: number } = {}
+	for k, doll in line.dolls do
+		if doll.state == "in" then
+			table.insert(ks, k)
+			cursor[k] = doll.cursor
+		end
+	end
+	local newest = math.floor((t + Config.CrackAhead - line.began) / Config.Delay)
+	for k = line.entered + 1, newest do
+		table.insert(ks, k)
+		cursor[k] = 1
+	end
+	table.sort(ks)
+	-- where a and b are at `rel`, if they break each other there
+	local function meet(a: number, b: number, rel: number): (number?, number)
+		local oa, ob = rel - a * Config.Delay, rel - b * Config.Delay
+		if oa < 0 or ob < 0 then
+			return nil, 0
+		end
+		local ax, az = walk(line.samples, oa, cursor[a])
+		local bx, bz = walk(line.samples, ob, cursor[b])
+		if az <= 0 or bz <= 0 or (ax - bx) ^ 2 + (az - bz) ^ 2 >= Config.Close ^ 2 or not clear(ax, az, bx, bz) then
+			return nil, 0
+		end
+		return (ax + bx) / 2, (az + bz) / 2
+	end
+	local out: { Hit } = {}
+	if #ks < 2 then
+		return out
+	end
+	local n = #ks
+	local xs, zs, there = table.create(n, 0), table.create(n, 0), table.create(n, true)
+	local snapped: { [any]: boolean } = {}
+	-- always the same moments, whenever one looks: a crash at the edge does not come and go
+	local first = math.ceil((t - line.began) / STEP)
+	for i = first, first + math.floor(Config.CrackAhead / STEP) do
+		local rel = i * STEP
+		for j, k in ks do
+			if there[j] then
+				local own = rel - k * Config.Delay
+				if own < 0 then
+					zs[j] = -99
+				else
+					local x, z, _, c = walk(line.samples, own, cursor[k])
+					xs[j], zs[j], cursor[k] = x, z, c
+					for _, tr in traps do
+						if
+							tr.state == "set"
+							and not snapped[tr]
+							and there[j]
+							and (x - tr.x) ^ 2 + (z - tr.z) ^ 2 < Config.SnapRange ^ 2
+						then
+							snapped[tr] = true
+							there[j] = false
+						end
+					end
+				end
+			end
+		end
+		for j = 1, n do
+			for m = j + 1, n do
+				if
+					there[j]
+					and there[m]
+					and zs[j] > -NEAR
+					and zs[m] > -NEAR
+					and (xs[j] - xs[m]) ^ 2 + (zs[j] - zs[m]) ^ 2 < (Config.Close + NEAR) ^ 2
+				then
+					for f = 0, FINE - 1 do
+						local at = rel + f / FINE * STEP
+						local x, z = meet(ks[j], ks[m], at)
+						if x then
+							there[j], there[m] = false, false
+							table.insert(out, { a = ks[j], b = ks[m], x = x, z = z, at = line.began + at })
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+return Crack

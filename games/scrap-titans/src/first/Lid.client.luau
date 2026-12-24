@@ -84,8 +84,6 @@ mark.root.Position = UDim2.fromOffset(800, 330)
 mark.root.ZIndex = 5
 
 local white = rgb(241, 237, 226)
-text(sheet, "FIGHTING MODEL SERIES", 30, white, UDim2.fromOffset(400, 44), UDim2.fromOffset(600, 40), "Michroma")
-text(sheet, "No. 01", 30, white, UDim2.fromOffset(1090, 44), UDim2.fromOffset(300, 40), "Michroma")
 -- parts come off the runner as loading goes on
 local cells: { Frame } = {}
 local rail = frame(sheet, white, UDim2.fromOffset(480, 662), UDim2.fromOffset(640, 8), 5)
@@ -131,7 +129,7 @@ end
 trim(key)
 local face = frame(key, rgb(255, 205, 40), UDim2.new(), UDim2.new(1, 0, 1, -8), 9)
 trim(face)
-local word = text(face, "OPEN THE BOX", 34, INK, UDim2.new(), UDim2.fromScale(1, 1), "Michroma")
+local word = text(face, "PLAY", 34, INK, UDim2.new(), UDim2.fromScale(1, 1), "Michroma")
 word.TextXAlignment = Enum.TextXAlignment.Center
 word.ZIndex = 10
 local function press()
@@ -141,7 +139,7 @@ local function press()
 	gui:SetAttribute("Pressed", true)
 	face.Position = UDim2.fromOffset(0, 7)
 	face.BackgroundColor3 = rgb(232, 178, 24)
-	word.Text = "OPENING..."
+	word.Text = "STARTING..."
 end
 key.Activated:Connect(press)
 local keys = UserInputService.InputBegan:Connect(function(io: InputObject)

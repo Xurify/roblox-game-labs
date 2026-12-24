@@ -152,7 +152,7 @@ local function lid(parent: Instance, x: number, y: number, name: string, code: s
 end
 
 local function drawShelf(f: Frame, p: Payload)
-	sheetTitle(f, "THE SHELF", "Pick the kit you walk in")
+	sheetTitle(f, "THE SHELF", "Pick a mech")
 	local slots = p.slots or {}
 	local rental = p.rental
 	local useRental = p.useRental == true and rental ~= nil
@@ -263,8 +263,8 @@ local function drawShelf(f: Frame, p: Payload)
 	})
 	local say = if listing
 		then `{listing.name}\nrented {Box.comma(num(listing.rentals))} times`
-		elseif canPublish then "Others can rent it. You get coins each time."
-		else `Opens at rank {Config.Market.PublishRank}. Others rent it, you get coins.`
+		elseif canPublish then "You get coins when others rent it"
+		else `Opens at rank {Config.Market.PublishRank}`
 	Box.text(mine, {
 		text = say,
 		px = 19,
@@ -291,7 +291,7 @@ local function drawShelf(f: Frame, p: Payload)
 		})
 	end
 	local pub = Box.button(mine, {
-		text = if listing then "UPDATE" else "SELL IT",
+		text = if listing then "UPDATE" else "RENT OUT",
 		px = 22,
 		color = "cream",
 		pos = UDim2.fromOffset(18, 204),
@@ -463,7 +463,7 @@ local function drawTrader(f: Frame, p: Payload)
 			z = 4,
 		})
 		Box.text(card, {
-			text = if rare then perks(mut) elseif o.kind == "paint" then "For the bench" else "Yours at once",
+			text = if rare then perks(mut) elseif o.kind == "paint" then "Paint" else "Scrap",
 			px = 19,
 			x = C,
 			wrap = true,
@@ -571,7 +571,7 @@ local function mould(f: Frame, x: number, job: any): Frame
 end
 
 local function drawSmelter(f: Frame, p: Payload)
-	sheetTitle(f, "THE SMELTER", "Keeps pouring while you are away")
+	sheetTitle(f, "THE SMELTER", "Works while you are away")
 	if p.refineStatus == "running" or p.refineStatus == "done" then
 		local done = p.refineStatus == "done"
 		local job = Config.Refinery.Jobs[1]
@@ -583,7 +583,7 @@ local function drawSmelter(f: Frame, p: Payload)
 		local card = Box.frame(f, { pos = UDim2.fromOffset(34, 112), size = UDim2.fromOffset(PW - 68, 470), z = 4 })
 		Box.panel(card, "inkcard", { size = UDim2.new(1, 6, 1, 8) })
 		Box.title(card, {
-			text = if done then "IT HAS SET" else string.upper(job.label),
+			text = if done then "DONE" else string.upper(job.label),
 			px = 60,
 			color = if done then Art.Yellow else Art.White,
 			x = C,
@@ -610,7 +610,7 @@ local function drawSmelter(f: Frame, p: Payload)
 		})
 		if done then
 			Box.button(card, {
-				text = "BREAK IT OUT",
+				text = "TAKE IT",
 				px = 46,
 				color = "red",
 				pos = UDim2.new(0.5, 0, 0, 336),
@@ -642,7 +642,7 @@ local function drawSmelter(f: Frame, p: Payload)
 		for i, job in Config.Refinery.Jobs do
 			local card = mould(f, 34 + (i - 1) * 376, job)
 			Box.button(card, {
-				text = Calendar.fmt(job.seconds),
+				text = "START",
 				px = 34,
 				color = if job.mutationRoll then "yellow" else "red",
 				pos = UDim2.fromOffset(24, 372),
@@ -669,7 +669,7 @@ local function drawSmelter(f: Frame, p: Payload)
 	})
 	local pity, pityMax = num(p.pity), math.max(1, num(p.pityMax))
 	Box.text(strip, {
-		text = if pity >= pityMax - 1 then "Certain in your next fight" else `Certain within {pityMax - pity} fights`,
+		text = if pity >= pityMax - 1 then "In your next fight" else `In {pityMax - pity} fights or sooner`,
 		px = 20,
 		color = BROWN,
 		pos = UDim2.fromOffset(28, 56),
@@ -745,7 +745,7 @@ local function drawOrders(f: Frame, p: Payload)
 		})
 		local extra = if u.feature == "paint"
 			then "+ sprays"
-			elseif u.feature == "publish" then "+ sell kits"
+			elseif u.feature == "publish" then "+ rent out"
 			elseif u.feature == "raids" then "+ the titan"
 			else ""
 		Box.text(cell, {
@@ -785,7 +785,7 @@ local function drawOrders(f: Frame, p: Payload)
 		"%s left"
 	)
 	Box.text(week, {
-		text = "Win a fight, stamp a box",
+		text = "One stamp for each win",
 		px = 20,
 		color = BROWN,
 		x = R,
@@ -838,7 +838,7 @@ local function drawOrders(f: Frame, p: Payload)
 		z = 4,
 	})
 	Box.text(raid, {
-		text = `Eight mechs against one walking titan. Break its joints, then its core.`,
+		text = "8 players against one titan",
 		px = 20,
 		color = Art.White,
 		wrap = true,
@@ -863,7 +863,7 @@ local function drawOrders(f: Frame, p: Payload)
 	local lab = Box.frame(f, { pos = UDim2.fromOffset(614, 626), size = UDim2.fromOffset(PW - 648, 106), z = 4 })
 	Box.panel(lab, "blueprint", { size = UDim2.new(1, 6, 1, 8) })
 	Box.title(lab, {
-		text = "NIGHT LAB",
+		text = "LAB",
 		px = 32,
 		color = Art.White,
 		pos = UDim2.fromOffset(24, 8),
@@ -872,8 +872,8 @@ local function drawOrders(f: Frame, p: Payload)
 	})
 	Box.text(lab, {
 		text = if p.labOpen
-			then "Hover pads and self-firing guns"
-			else `Opens on day {Config.Events.LabDay} at rank {Config.Events.LabRank}. Hover pads.`,
+			then "Hover pads and automatic guns"
+			else `Opens on day {Config.Events.LabDay} at rank {Config.Events.LabRank}`,
 		px = 19,
 		color = Art.White,
 		fit = true,
@@ -895,14 +895,14 @@ end
 
 -- ---------------------------------------------------------------- EXTRAS
 local SHOP: { [string]: { string } } = {
-	slot = { "ONE MORE SHELF", "Room for another kit" },
-	bay = { "SPARE BAY", "Change kit when you respawn" },
-	paint_magma = { "MAGMA CHROME", "Spray for the bench" },
-	paint_arctic = { "ARCTIC CAMO", "Spray for the bench" },
-	raidpass = { "HUNTER TROPHIES", "Decals for titan hunters" },
+	slot = { "ONE MORE SHELF", "Holds one more mech" },
+	bay = { "SPARE BAY", "Change mech when you respawn" },
+	paint_magma = { "MAGMA CHROME", "Paint" },
+	paint_arctic = { "ARCTIC CAMO", "Paint" },
+	raidpass = { "HUNTER TROPHIES", "Stickers" },
 }
 local function drawExtras(f: Frame, p: Payload)
-	sheetTitle(f, "EXTRAS", "Looks and room. Never power.")
+	sheetTitle(f, "EXTRAS", "")
 	for i, item in Config.Shop do
 		local wide = i > 3
 		local col = if wide then i - 4 else i - 1

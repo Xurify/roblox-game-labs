@@ -1,0 +1,441 @@
+--!strict
+--!native
+--[[ Faces: painted portraits, 120 x 120 units, for bus cards, the ticket, photographs, the coat picker and the speech bubble.
+  Faces.draw[kind](canvas, eyes)       eyes "two" or "one" (somebody who is not what it says)
+  Faces.cap / band / coat / stripe     things to wear, painted on layers of their own (band and stripe white, to be coloured)
+  Faces.CAP[kind]                      where the cap sits: x, y, degrees
+A storybook drawing: brown line, gouache with brush strokes, light from above left. ]]
+local Canvas = require(script.Parent.Canvas)
+local Goods = require(script.Parent.Goods)
+
+local Faces = {}
+type Canvas = Canvas.Canvas
+type Shape = Canvas.Shape
+local circle, oval, pen, curve, poly, both, minus, within, rough, grow, box =
+	Canvas.circle,
+	Canvas.oval,
+	Canvas.pen,
+	Canvas.curve,
+	Canvas.poly,
+	Canvas.both,
+	Canvas.minus,
+	Canvas.within,
+	Canvas.rough,
+	Canvas.grow,
+	Canvas.box
+local noise, exp, max, cos, sin = math.noise, math.exp, math.max, math.cos, math.sin
+local hex = Color3.fromHex
+local INK = hex("3A2230")
+
+export type Dab = { y0: number?, y1: number?, line: number?, area: Canvas.Box?, seed: number?, flat: boolean? }
+-- one piece of the drawing: line around it, then paint
+local function dab(c: Canvas, s: Shape, colour: Color3, o: Dab?)
+	local p: Dab = o or {}
+	local line = p.line or 1.5
+	if line > 0 then
+		c:fill(function(x, y)
+			-- the line is thicker on the side away from the light
+			return s(x, y) - line * (0.8 + noise(x * 0.07, y * 0.07, 4) * 0.5)
+		end, INK, p.area)
+	end
+	local y0, y1, q = p.y0 or 20, p.y1 or 110, p.seed or 1
+	c:fill(s, function(x, y, d)
+		local v = (y - y0) / (y1 - y0)
+		local k = 1.1 - v * 0.24
+		if not p.flat then
+			k += noise(x * 0.05 + y * 0.03, y * 0.16, q) * 0.13 + noise(x * 0.4, y * 0.13, q + 3) * 0.06
+			k += Goods.facing(s, x, y) * exp(-((d + 3) / 3.4) ^ 2) * 0.17
+		end
+		-- shadows are a little violet, lights a little yellow
+		local cold = max(0, 1 - k)
+		return colour.R * k, colour.G * (k - cold * 0.1), colour.B * (k + cold * 0.5), 1
+	end, p.area)
+end
+Faces.dab = dab
+local function soft(c: Canvas, x: number, y: number, r: number, colour: Color3, a: number)
+	c:fill(circle(x, y, r * 0.5), function()
+		return colour.R, colour.G, colour.B, a
+	end, { x - r * 1.2, y - r * 1.2, x + r * 1.2, y + r * 1.2 }, r)
+end
+local function eye(c: Canvas, x: number, y: number, r: number)
+	local area = { x - r * 2, y - r * 2, x + r * 2, y + r * 2 }
+	c:fill(oval(x, y, r * 0.92, r * 1.08), hex("241420"), area)
+	c:fill(oval(x + r * 0.1, y + r * 0.5, r * 0.55, r * 0.34), function()
+		return 0.62, 0.36, 0.2, 0.75
+	end, area, 1.6)
+	c:fill(circle(x - r * 0.3, y - r * 0.42, r * 0.34), Color3.new(1, 1, 1), area)
+	c:fill(circle(x + r * 0.34, y + r * 0.2, r * 0.15), function()
+		return 1, 1, 1, 0.8
+	end, area)
+end
+-- the big one of somebody who is no kid at all
+local function big(c: Canvas, x: number, y: number, r: number)
+	local area = { x - r * 2.4, y - r * 2.4, x + r * 2.4, y + r * 2.4 }
+	soft(c, x, y, r * 2.2, hex("B8F05A"), 0.55)
+	dab(c, circle(x, y, r), hex("F4F7DC"), { y0 = y - r, y1 = y + r, area = area, line = 1.8 })
+	c:fill(circle(x + r * 0.08, y + r * 0.06, r * 0.62), function(px, py)
+		local a = math.atan2(py - y, px - x)
+		local k = 0.9 + noise(a * 3, 1.5, 2) * 0.35
+		return 0.42 * k, 0.8 * k, 0.24 * k, 1
+	end, area)
+	c:fill(oval(x + r * 0.08, y + r * 0.06, r * 0.27, r * 0.36), hex("16210F"), area)
+	c:fill(circle(x - r * 0.26, y - r * 0.32, r * 0.22), Color3.new(1, 1, 1), area)
+	c:fill(pen(curve({ x - r, y - r * 0.5, x, y - r * 1.12, x + r, y - r * 0.5 }, 6), 2.4), INK, area)
+end
+local function eyes(c: Canvas, how: string, x: number, y: number, gap: number, r: number)
+	if how == "one" then
+		big(c, x, y - 1, r * 2.1)
+	else
+		eye(c, x - gap, y, r)
+		eye(c, x + gap, y, r)
+	end
+end
+local function mouth(c: Canvas, x: number, y: number, w: number, d: number?)
+	c:fill(
+		pen(curve({ x - w, y, x - w * 0.4, y + (d or 2.6), x, y, x + w * 0.4, y + (d or 2.6), x + w, y }, 5), 1.5),
+		INK
+	)
+end
+local function blush(c: Canvas, x: number, y: number, gap: number)
+	soft(c, x - gap, y, 9, hex("F0705A"), 0.4)
+	soft(c, x + gap, y, 9, hex("F0705A"), 0.4)
+end
+local function jumper(c: Canvas, colour: Color3, wide: number)
+	local s = oval(60, 128, wide, 30)
+	dab(c, s, colour, { y0 = 98, y1 = 126, seed = 6 })
+	-- knitted: small v in rows
+	c:fill(grow(s, -3), function(x, y)
+		local a = math.abs((x % 5) - 2.5)
+		local v = (y + a * 1.2) % 4
+		return 0.1, 0.05, 0.15, if v < 1 then 0.2 else 0
+	end)
+	dab(c, within(minus(oval(60, 100, 19, 8), oval(60, 97, 15, 6)), box(60, 106, 40, 8)), colour, { y0 = 92, y1 = 110 })
+end
+
+local draw: { [string]: (Canvas, string) -> () } = {}
+Faces.draw = draw
+
+function draw.hare(c, how)
+	local fur, light, pink = hex("C48A5A"), hex("F3DFC0"), hex("E79A92")
+	local e1 = pen(curve({ 47, 56, 41, 32, 38, 9 }, 6), 14)
+	local e2 = pen(curve({ 73, 56, 80, 32, 86, 17, 101, 25 }, 6), 13)
+	dab(c, e1, fur, { y0 = 0, y1 = 60 })
+	dab(c, e2, fur, { y0 = 0, y1 = 60 })
+	c:fill(pen(curve({ 46, 50, 41, 30, 39, 13 }, 6), 5.5), pink)
+	c:fill(pen(curve({ 74, 50, 80, 33, 85, 22 }, 6), 5), pink)
+	jumper(c, hex("3F7F86"), 37)
+	local head = rough(both(oval(60, 71, 29, 26), oval(60, 82, 31, 20)), 0.6, 4, 2)
+	dab(c, head, fur, { y0 = 42, y1 = 104 })
+	c:fill(rough(oval(60, 88, 17, 13), 1, 4, 3), Goods.felt(oval(60, 88, 17, 13), light, 3))
+	eyes(c, how, 60, 71, 15, 6.6)
+	blush(c, 60, 84, 22)
+	dab(c, oval(60, 81, 4.6, 3.3), pink, { y0 = 77, y1 = 85, line = 1 })
+	c:fill(pen({ 60, 84, 60, 88 }, 1.4), INK)
+	mouth(c, 60, 88, 7)
+	for _, s in { -1, 1 } do
+		c:fill(pen({ 60 + s * 21, 85, 60 + s * 36, 81 }, 0.9), hex("7A4A34"))
+		c:fill(pen({ 60 + s * 21, 88, 60 + s * 36, 89 }, 0.9), hex("7A4A34"))
+	end
+end
+function draw.fox(c, how)
+	local fur, dark, pink = hex("F4EFE8"), hex("8C93A8"), hex("F0A5A0")
+	-- the tail looks out behind one shoulder
+	dab(c, both(oval(22, 96, 13, 24, 14), circle(20, 76, 9)), fur, { y0 = 64, y1 = 122, seed = 5 })
+	c:fill(circle(19, 72, 7), dark)
+	for _, s in { -1, 1 } do
+		dab(c, pen(curve({ 60 + s * 17, 56, 60 + s * 23, 42, 60 + s * 27, 31 }, 6), 15), fur, { y0 = 20, y1 = 60 })
+		c:fill(circle(60 + s * 27.5, 28, 6.2), dark)
+		c:fill(pen(curve({ 60 + s * 18, 52, 60 + s * 22, 43, 60 + s * 24.5, 37 }, 6), 6), pink)
+	end
+	jumper(c, hex("5F84BC"), 36)
+	local head = rough(both(oval(60, 71, 29, 26), oval(60, 82, 32, 19)), 0.6, 4, 2)
+	dab(c, head, fur, { y0 = 42, y1 = 104 })
+	eyes(c, how, 60, 72, 15, 7.4)
+	blush(c, 60, 86, 22)
+	dab(c, oval(60, 82, 5, 3.6), hex("4A3A48"), { y0 = 77, y1 = 86, line = 1 })
+	mouth(c, 60, 88, 6)
+end
+function draw.hedgehog(c, how)
+	local spike, face = hex("7A4E3A"), hex("EFD2A6")
+	local function mane(r: number, n: number, turn: number, short: number): Shape
+		local p = {}
+		for i = 0, n * 2 - 1 do
+			local a = i / (n * 2) * math.pi * 2 + turn
+			local q = if i % 2 == 0 then r * (1 + noise(i * 1.7, turn, 3) * 0.13) else r * short
+			table.insert(p, 60 + cos(a) * q * 1.04)
+			table.insert(p, 66 + sin(a) * q)
+		end
+		return poly(p, 0.5)
+	end
+	dab(c, mane(48, 23, 0.1, 0.74), spike, { y0 = 18, y1 = 118 })
+	jumper(c, hex("9C4A3E"), 34)
+	dab(c, mane(39, 19, 0.3, 0.78), hex("96654A"), { y0 = 26, y1 = 104, line = 0.8 })
+	for i = 0, 26 do
+		local a = i / 27 * math.pi * 2
+		c:fill(pen({ 60 + cos(a) * 34, 66 + sin(a) * 33, 60 + cos(a) * 39.5, 66 + sin(a) * 38 }, 1.5), hex("E3BE8E"))
+	end
+	for _, s in { -1, 1 } do
+		dab(c, circle(60 + s * 25, 54, 7.5), hex("B77A58"), { y0 = 44, y1 = 64 })
+		c:fill(circle(60 + s * 25, 55, 4), hex("E79A92"))
+	end
+	local f = rough(both(circle(48, 70, 17), circle(72, 70, 17), oval(60, 83, 24, 17)), 0.7, 4, 3)
+	dab(c, f, face, { y0 = 52, y1 = 102, line = 1.1 })
+	eyes(c, how, 60, 71, 12.5, 6)
+	blush(c, 60, 85, 18)
+	local nose = oval(60, 82, 6, 4.8)
+	dab(c, nose, hex("33222C"), { line = 0.6, y0 = 76, y1 = 90 })
+	c:fill(oval(58, 80, 2, 1.2), Color3.new(1, 1, 1))
+	mouth(c, 60, 90, 6)
+end
+function draw.duckling(c, how)
+	local down, beak = hex("F7CB45"), hex("EC7F2E")
+	jumper(c, hex("5B6FA8"), 34)
+	for i = -1, 1 do
+		dab(
+			c,
+			pen(curve({ 60 + i * 3, 48, 60 + i * 7, 36, 60 + i * 13, 31 + math.abs(i) * 4 }, 5), 5),
+			down,
+			{ y0 = 22, y1 = 60 }
+		)
+	end
+	local head = rough(oval(60, 72, 31, 29), 0.9, 4, 4)
+	dab(c, head, down, { y0 = 40, y1 = 104 })
+	eyes(c, how, 60, 66, 18, 6.6)
+	blush(c, 60, 81, 25)
+	local low = oval(60, 87, 12, 6)
+	dab(c, low, hex("C9601F"), { y0 = 80, y1 = 94 })
+	local up = both(oval(60, 80.5, 17, 6), oval(60, 77.5, 9, 6))
+	dab(c, up, beak, { y0 = 72, y1 = 90 })
+	c:fill(circle(56, 77, 1.1), INK)
+	c:fill(circle(64, 77, 1.1), INK)
+	c:fill(pen(curve({ 45, 81, 52, 85, 60, 84, 68, 85, 75, 81 }, 5), 1.3), INK)
+end
+function draw.mole(c, how)
+	local fur = hex("6C5A66")
+	dab(c, oval(60, 128, 42, 32), hex("A8603C"), { y0 = 96, y1 = 126 })
+	c:fill(within(oval(60, 128, 42, 32), box(60, 120, 7, 30)), hex("EFE3C8"))
+	dab(c, rough(both(oval(60, 70, 32, 28), oval(60, 84, 26, 20)), 0.8, 4, 2), fur, { y0 = 40, y1 = 104 })
+	dab(c, rough(oval(60, 88, 21, 13), 0.8, 3, 7), hex("CDB9A8"), { y0 = 74, y1 = 102, line = 0 })
+	if how == "one" then
+		big(c, 60, 66, 14)
+	else
+		for _, s in { -1, 1 } do
+			c:fill(circle(60 + s * 14, 66, 10.5), function()
+				return 0.95, 0.96, 0.9, 0.32
+			end)
+			eye(c, 60 + s * 14, 66, 3.4)
+			c:fill(Canvas.ring(60 + s * 14, 66, 10.5, 2), hex("E2AA4E"))
+		end
+		c:fill(pen({ 56, 65, 64, 65 }, 1.8), hex("E2AA4E"))
+	end
+	dab(c, oval(60, 80, 9, 6.8), hex("EE9C96"), { y0 = 72, y1 = 90 })
+	c:fill(oval(57, 77.5, 3, 1.6), Color3.new(1, 0.93, 0.9))
+	mouth(c, 60, 91, 8)
+	for i = -3, 3 do
+		c:fill(pen({ 60 + i * 5, 97 - math.abs(i), 60 + i * 5.5, 104 - math.abs(i) * 1.6 }, 2.2), hex("E6D8C6"))
+	end
+end
+-- without any disguise: one eye, green, soft, two ears cut out of a paper bag and held on with tape
+function draw.alien(c, _)
+	local skin = hex("7FC46A")
+	for _, s in { -1, 1 } do
+		local ear = poly({ 60 + s * 15, 50, 60 + s * 13, 14, 60 + s * 24, 12, 60 + s * 27, 48 }, 2)
+		dab(c, ear, hex("C9A070"), { y0 = 8, y1 = 60 })
+		c:fill(pen({ 60 + s * 19, 40, 60 + s * 19, 20 }, 3.4), hex("DE8E86"))
+	end
+	dab(c, both(oval(60, 124, 30, 24), oval(60, 108, 18, 12)), skin, { y0 = 92, y1 = 124 })
+	dab(c, both(oval(60, 72, 33, 28), oval(60, 86, 29, 17)), skin, { y0 = 42, y1 = 106 })
+	for _, s in { -1, 1 } do
+		local tape = box(60 + s * 20, 49, 9, 3.6, 0.5, s * 18)
+		c:fill(tape, function()
+			return 0.98, 0.95, 0.8, 0.85
+		end)
+	end
+	big(c, 60, 69, 17)
+	c:fill(pen(curve({ 47, 92, 54, 96, 60, 94, 67, 97, 74, 91 }, 5), 1.8), INK)
+	for _, p in { { 36, 84, 3.4 }, { 85, 80, 2.6 }, { 80, 92, 3.8 }, { 40, 60, 2.2 } } do
+		c:fill(circle(p[1], p[2], p[3]), hex("5DA556"))
+		c:fill(circle(p[1] - 0.8, p[2] - 1, p[3] * 0.4), hex("D9F5B4"))
+	end
+end
+
+-- ---------------------------------------------------------------- the crew. Their coat is a layer of its own
+function draw.bear(c, _)
+	local fur = hex("8A5A3C")
+	for _, s in { -1, 1 } do
+		dab(c, circle(60 + s * 26, 44, 11), fur, { y0 = 30, y1 = 60 })
+		c:fill(circle(60 + s * 26, 45, 6), hex("C98F6A"))
+	end
+	dab(c, rough(oval(60, 70, 36, 32), 1, 4, 3), fur, { y0 = 34, y1 = 104 })
+	dab(c, rough(oval(60, 84, 18, 14), 0.7, 4, 8), hex("DDB48A"), { y0 = 68, y1 = 100, line = 0.8 })
+	eyes(c, "two", 60, 66, 15, 5)
+	dab(c, oval(60, 77, 7, 5), hex("33222C"), { line = 0.6 })
+	c:fill(oval(57.6, 75, 2.4, 1.3), Color3.new(1, 1, 1))
+	mouth(c, 60, 87, 8, 3)
+end
+function draw.goose(c, _)
+	local white = hex("F2EEE2")
+	dab(c, both(pen({ 60, 60, 60, 112 }, 30), oval(60, 58, 25, 24)), white, { y0 = 32, y1 = 116 })
+	eyes(c, "two", 60, 53, 16, 5)
+	dab(c, oval(60, 77, 10, 6), hex("C9601F"), { y0 = 70, y1 = 84 })
+	dab(c, both(oval(60, 69, 14, 7), oval(60, 63, 9, 6)), hex("F08F32"), { y0 = 56, y1 = 78 })
+	c:fill(circle(56.5, 64, 1.1), INK)
+	c:fill(circle(63.5, 64, 1.1), INK)
+	c:fill(pen({ 45, 43, 52, 45 }, 2.2), INK)
+	c:fill(pen({ 75, 43, 68, 45 }, 2.2), INK)
+end
+function draw.toad(c, _)
+	local skin = hex("86A054")
+	for _, s in { -1, 1 } do
+		dab(c, circle(60 + s * 20, 46, 13), skin, { y0 = 30, y1 = 64 })
+	end
+	dab(c, both(oval(60, 76, 39, 27), oval(60, 64, 30, 20)), skin, { y0 = 44, y1 = 106 })
+	c:fill(rough(oval(60, 94, 30, 10), 1, 5, 2), function()
+		return 0.93, 0.88, 0.62, 0.85
+	end)
+	for _, s in { -1, 1 } do
+		c:fill(circle(60 + s * 20, 45, 9), hex("F2C445"))
+		c:fill(oval(60 + s * 20, 45, 7, 3.4), hex("241420"))
+		c:fill(circle(60 + s * 20 - 3, 42, 1.8), Color3.new(1, 1, 1))
+		c:fill(circle(60 + s * 5, 70, 1.4), INK)
+	end
+	c:fill(pen(curve({ 27, 78, 42, 86, 60, 87, 78, 86, 93, 78 }, 6), 2.2), INK)
+	for _, p in { { 34, 64, 3 }, { 84, 62, 3.6 }, { 77, 69, 2.2 }, { 42, 72, 2 }, { 60, 58, 2.4 } } do
+		c:fill(circle(p[1], p[2], p[3]), hex("6A8442"))
+		c:fill(circle(p[1] - 0.7, p[2] - 0.9, p[3] * 0.45), hex("C2D28A"))
+	end
+end
+function draw.badger(c, _)
+	local white, dark = hex("F0EADC"), hex("3B3440")
+	for _, s in { -1, 1 } do
+		dab(c, circle(60 + s * 27, 45, 8.5), dark, { y0 = 34, y1 = 60 })
+		c:fill(circle(60 + s * 27, 46, 4), white)
+	end
+	local head = rough(both(oval(60, 68, 33, 30), oval(60, 86, 20, 16)), 0.9, 4, 3)
+	dab(c, head, white, { y0 = 36, y1 = 104 })
+	for _, s in { -1, 1 } do
+		local band = pen(curve({ 60 + s * 17, 38, 60 + s * 19, 62, 60 + s * 12, 84 }, 6), 15)
+		c:fill(within(grow(head, -0.4), rough(band, 1, 4, 5)), Goods.felt(band, dark, 4))
+	end
+	eyes(c, "two", 60, 66, 17, 5)
+	c:fill(Canvas.ring(43, 66, 5.4, 0.9), hex("9A93A0"))
+	c:fill(Canvas.ring(77, 66, 5.4, 0.9), hex("9A93A0"))
+	dab(c, oval(60, 86, 7.4, 5.4), hex("2B1F2A"), { line = 0.6 })
+	c:fill(oval(57.6, 84, 2.4, 1.3), Color3.new(1, 1, 1))
+	mouth(c, 60, 95, 7)
+end
+function draw.goat(c, _)
+	local fur = hex("E2D3B8")
+	for _, s in { -1, 1 } do
+		dab(
+			c,
+			pen(curve({ 60 + s * 12, 46, 60 + s * 17, 26, 60 + s * 32, 17 }, 6), 9),
+			hex("8D7A6A"),
+			{ y0 = 10, y1 = 50 }
+		)
+		for i = 0, 2 do
+			c:fill(pen({ 60 + s * (11 + i * 4), 36 - i * 6, 60 + s * (18 + i * 5), 39 - i * 5 }, 1.2), INK)
+		end
+		dab(c, oval(60 + s * 36, 62, 14, 6.5, s * 20), fur, { y0 = 50, y1 = 74 })
+		c:fill(oval(60 + s * 36, 63, 9, 3, s * 20), hex("E3A79A"))
+	end
+	-- beard first, chin over it
+	dab(c, poly(curve({ 48, 96, 54, 112, 60, 118, 65, 110, 72, 96 }, 4), 1), hex("F6EFDF"), { y0 = 90, y1 = 120 })
+	dab(c, rough(both(oval(60, 66, 26, 25), oval(60, 86, 19, 16)), 0.9, 4, 4), fur, { y0 = 40, y1 = 104 })
+	for _, s in { -1, 1 } do
+		c:fill(circle(60 + s * 14, 66, 6.4), hex("E9B23E"))
+		c:fill(box(60 + s * 14, 66, 4.6, 1.8, 1.6), hex("241420"))
+		c:fill(circle(60 + s * 14 - 2, 63.6, 1.4), Color3.new(1, 1, 1))
+		c:fill(Canvas.ring(60 + s * 14, 66, 6.4, 1.3), INK)
+		c:fill(circle(60 + s * 4, 85, 1.3), INK)
+	end
+	mouth(c, 60, 91, 8)
+	dab(c, poly(curve({ 50, 50, 55, 40, 60, 52, 66, 40, 70, 50 }, 4), 2), hex("F6EFDF"), { y0 = 38, y1 = 58, line = 1 })
+end
+
+-- ---------------------------------------------------------------- what they wear
+Faces.CAP = {
+	hare = { 60, 48, -6 },
+	fox = { 60, 48, 5 },
+	hedgehog = { 60, 34, -5 },
+	duckling = { 60, 43, 6 },
+	mole = { 60, 42, 0 },
+	alien = { 60, 44, 14 },
+} :: { [string]: { number } }
+-- a school cap, 60 x 40, the middle of its band at 30, 24
+local crown = poly(Canvas.curve({ 9, 25, 11, 13, 20, 6, 30, 4, 40, 6, 49, 13, 51, 25 }, 5), 1)
+function Faces.cap(c: Canvas)
+	dab(c, oval(30, 31, 25, 5.5), hex("22305E"), { y0 = 24, y1 = 40 })
+	dab(c, crown, hex("31447E"), { y0 = 2, y1 = 34 })
+	for _, x in { 20, 30, 40 } do
+		c:fill(pen(curve({ 30, 5, 30 + (x - 30) * 1.2, 14, x + (x - 30) * 0.2, 22 }, 4), 0.8), hex("1B2650"))
+	end
+	dab(c, circle(30, 4, 2.6), hex("E2AA4E"), { line = 1 })
+end
+function Faces.band(c: Canvas)
+	local s = within(grow(crown, 0.2), box(30, 23, 30, 4.4))
+	c:fill(s, function(x, y)
+		local k = 1 - ((x - 30) / 30) ^ 2 * 0.28 + noise(x * 0.5, y * 0.5, 2) * 0.05 - (y - 23) * 0.015
+		return k, k, k, 1
+	end)
+end
+-- the yellow raincoat of the crew, 120 x 60
+local shoulders = both(oval(60, 52, 53, 36), box(60, 54, 53, 18, 12))
+function Faces.coat(c: Canvas)
+	dab(c, shoulders, hex("F6BE2C"), { y0 = 12, y1 = 66, seed = 3 })
+	for _, s in { -1, 1 } do
+		local lapel = poly({ 60, 40, 60 + s * 5, 13, 60 + s * 27, 21, 60 + s * 17, 40 }, 2)
+		dab(c, lapel, hex("FFD152"), { y0 = 8, y1 = 48 })
+	end
+	c:fill(pen({ 60, 40, 60, 60 }, 1.6), INK)
+	dab(c, circle(68, 47, 3), hex("E2AA4E"), { line = 1 })
+	-- wet oilcloth shines
+	c:fill(pen(curve({ 15, 42, 22, 28, 33, 21 }, 5), 3), function()
+		return 1, 0.97, 0.8, 0.55
+	end, nil, 3)
+end
+function Faces.stripe(c: Canvas)
+	local s = within(grow(shoulders, -0.5), both(box(23, 50, 5.5, 40, 0, 8), box(97, 50, 5.5, 40, 0, -8)))
+	c:fill(s, function(x, y)
+		local k = 1.02 - y * 0.005 + noise(x * 0.4, y * 0.4, 2) * 0.05
+		return k, k, k, 1
+	end)
+end
+-- one paw that waves, 40 x 56, turns around its lower end
+Faces.FUR = {
+	hare = hex("C48A5A"),
+	fox = hex("F4EFE8"),
+	hedgehog = hex("C08E66"),
+	duckling = hex("F7CB45"),
+	mole = hex("8A7480"),
+	alien = hex("7FC46A"),
+	bear = hex("8A5A3C"),
+	goose = hex("F2EEE2"),
+	toad = hex("86A054"),
+	badger = hex("5A5260"),
+	goat = hex("E2D3B8"),
+} :: { [string]: Color3 }
+function Faces.paw(c: Canvas, kind: string)
+	local fur = Faces.FUR[kind]
+	local s: Shape
+	if kind == "duckling" then
+		s = poly(curve({ 14, 52, 9, 30, 10, 12, 19, 5, 22, 13, 28, 9, 29, 17, 33, 18, 29, 34, 26, 52 }, 4), 1)
+	else
+		s = both(
+			pen({ 20, 54, 20, 24 }, 13),
+			circle(20, 18, 11),
+			circle(12, 9.5, 4.2),
+			circle(20, 6.5, 4.4),
+			circle(28, 9.5, 4.2)
+		)
+	end
+	dab(c, s, fur, { y0 = 0, y1 = 56 })
+	if kind ~= "duckling" then
+		c:fill(oval(20, 20, 5, 4.2), hex("E79A92"))
+		for _, p in { { 12, 10.5 }, { 20, 8 }, { 28, 10.5 } } do
+			c:fill(circle(p[1], p[2], 1.9), hex("E79A92"))
+		end
+	end
+end
+
+return Faces

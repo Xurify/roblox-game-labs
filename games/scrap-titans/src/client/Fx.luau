@@ -4,6 +4,9 @@
 -- The server says what happened; this decides how it looks, sounds and shakes.
 local RunService = game:GetService("RunService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Weight = require(ReplicatedStorage.Shared.Sim.Weight)
 local Art = require(script.Parent.Art)
 local CameraDrive = require(script.Parent.CameraDrive)
 local Mesh = require(script.Parent.Kit.Mesh)
@@ -20,6 +23,7 @@ Fx.OnHurt = nil :: ((from: Vector3?, amount: number) -> ())?
 Fx.OnShear = nil :: ((pos: Vector3, blocks: number, victim: number) -> ())?
 Fx.OnClub = nil :: ((event: string, pos: Vector3, rig: Rig.Rig?) -> ())?
 Fx.OnShot = nil :: ((mech: number, weapon: string) -> ())?
+Fx.Solo = false -- one against one: few, clear sounds, and silence around the two that matter
 Fx.Heat = 0 -- how loud the last few seconds were; music follows it
 
 local rgb = Color3.fromRGB
@@ -59,11 +63,26 @@ local function buildTemplates()
 	local made = Mesh.all({
 		puff = function()
 			local b = Mesh.new()
-			b:blob(V(1, 1, 1), 2, nil, W, function(d: Vector3): number
-				return 1 + math.noise(d.X * 2.3, d.Y * 2.3, d.Z * 2.3 + 5) * 0.5
+			-- round lobes round a middle, like a cloud in a picture book
+			local lobes = {}
+			for i = 0, 8 do
+				local y = 1 - (i + 0.5) / 9 * 2
+				local a, q = i * 2.4, math.sqrt(1 - y * y)
+				lobes[i + 1] = V(math.cos(a) * q, y * 0.8, math.sin(a) * q) * 0.5
+			end
+			b:blob(V(1, 1, 1), 3, nil, W, function(d: Vector3): number
+				local best = 0.7
+				for i, c in lobes do
+					local along, r = d:Dot(c), 0.44 + (i % 3) * 0.05
+					local k = along * along - c:Dot(c) + r * r
+					if k > 0 then
+						best = math.max(best, along + math.sqrt(k))
+					end
+				end
+				return best
 			end)
-			b:shade({ low = 0.74, high = 1.1, under = 0.85 })
-			return b:build({ smooth = 30 })
+			b:shade({ low = 0.88, high = 1.04, under = 0.14 })
+			return b:build({ smooth = 50 })
 		end,
 		shard = function()
 			local b = Mesh.new()
@@ -208,7 +227,57 @@ end
 -- Which machine is mine, or was last: the number outlives the wreck.
 local myId: number? = nil
 local nextCrash, nextBusy = 0, 0
+-- In the climb sounds share a few lanes, each with a rest between two cues, so ten guns never become a wall of
+-- noise. A gun that fires faster than its rest sounds on some of its shots, always together with one you see.
+type Lane = { lane: string, mine: number, theirs: number }
+local lanes: { [string]: number } = {}
+local hushUntil = 0
+local LANES: { [string]: Lane } = {
+	blaster = { lane = "small", mine = 1.2, theirs = 2.2 },
+	twin = { lane = "small", mine = 1.2, theirs = 2.2 },
+	arc = { lane = "small", mine = 1.3, theirs = 2.2 },
+	rail = { lane = "big", mine = 1.4, theirs = 1.4 },
+	cannon = { lane = "big", mine = 1.4, theirs = 1.4 },
+	mortar = { lane = "big", mine = 1.4, theirs = 1.4 },
+	stomp = { lane = "stomp", mine = 1.6, theirs = 3.6 },
+	explosion = { lane = "explosion", mine = 2, theirs = 1.8 },
+	["break"] = { lane = "break", mine = 3, theirs = 3 },
+	hitmark = { lane = "hit", mine = 2.8, theirs = 2.8 },
+	hurt = { lane = "hurt", mine = 2.6, theirs = 2.6 },
+}
+local function solo(name: string, mine: boolean): string?
+	local now = os.clock()
+	if now < hushUntil then
+		return nil
+	end
+	local l = LANES[name]
+	if l then
+		local lane = l.lane .. (if mine then "1" else "2")
+		if now < (lanes[lane] or 0) then
+			return nil
+		end
+		lanes[lane] = now + (if mine then l.mine else l.theirs)
+	end
+	return name
+end
+-- Everything that is not the moment itself holds its breath.
+local function hush(time: number)
+	if Fx.Solo then
+		hushUntil = math.max(hushUntil, os.clock() + time)
+	end
+end
+local function cue(name: string, mine: boolean, o: Sfx.PlayOpts)
+	local as: string? = if Fx.Solo then solo(name, mine) else name
+	if as then
+		Sfx.play(as, o)
+	end
+end
 local function hear(name: string, pos: Vector3, mine: boolean, o: Sfx.PlayOpts, crash: boolean?)
+	if Fx.Solo then
+		o.at = pos
+		cue(name, mine, o)
+		return
+	end
 	local now = os.clock()
 	if not mine then
 		if crash then
@@ -243,6 +312,8 @@ local function stepBits(dt: number)
 	table.clear(moveParts)
 	table.clear(moveTo)
 	local lens = eye()
+	-- Out of the cockpit your own guns flash an arm's length away.
+	local room = if Motion.level then 0.13 else 0.42
 	local i = 1
 	while i <= #live do
 		local b = live[i]
@@ -282,9 +353,9 @@ local function stepBits(dt: number)
 		end
 		-- Solid bursts right in front of the lens would wall off the view, so they stay small up close.
 		local wide = math.max(size.X, size.Y, size.Z)
-		local room = (b.pos - lens).Magnitude * 0.42
-		if wide > room then
-			size *= math.max(room, 0.05) / wide
+		local most = (b.pos - lens).Magnitude * room
+		if wide > most then
+			size *= math.max(most, 0.05) / wide
 		end
 		b.part.Size = size
 		b.part.Color = b.c0:Lerp(b.c1, math.min(1, t * 1.6))
@@ -348,6 +419,7 @@ local function streak(
 end
 
 local function stepShots(dt: number)
+	local lens = eye()
 	local i = 1
 	while i <= #shots do
 		local s = shots[i]
@@ -362,6 +434,11 @@ local function stepShots(dt: number)
 			local w = s.w0 + (s.w1 - s.w0) * t
 			s.beam.Width0 = w * 0.7
 			s.beam.Width1 = w
+			if Motion.level then
+				-- Seen from the cockpit a beam starts right beside the lens: keep it thin there.
+				s.beam.Width0 = math.min(w * 0.7, (s.a.WorldPosition - lens).Magnitude * 0.03)
+				s.beam.Width1 = math.min(w, (s.b.WorldPosition - lens).Magnitude * 0.05)
+			end
 			i += 1
 		end
 	end
@@ -445,23 +522,42 @@ end
 -- ---------------------------------------------------------------- compound effects
 local FIRE = rgb(255, 176, 60)
 local EMBER = rgb(255, 92, 30)
-local SOOT = rgb(158, 122, 130)
-local DUST = rgb(226, 180, 142)
+local SOOT = rgb(150, 146, 150)
+local DUST = rgb(226, 214, 174)
 
+-- Soft smoke that hugs the ground and thins out at once. A few sources take turns.
+local mists: { ParticleEmitter } = {}
+local turn = 0
 local function dust(pos: Vector3, n: number, power: number, size: number)
-	for i = 1, n do
-		local a = i / n * math.pi * 2 + math.random() * 0.8
-		bit("puff", pos + V(math.cos(a), 0.2, math.sin(a)) * size * 0.4, {
-			vel = V(math.cos(a) * power, 1.5 + math.random() * 2.5, math.sin(a) * power),
-			drag = 3.6,
-			size = size * (0.35 + math.random() * 0.3),
-			to = size * (0.8 + math.random() * 0.6),
-			c0 = DUST,
-			c1 = rgb(182, 128, 116),
-			life = 0.7 + math.random() * 0.4,
-			fade = 0.35,
-		})
+	turn = turn % 8 + 1
+	local e = mists[turn]
+	if not e then
+		local p = Instance.new("Part")
+		p.Name = "Dust"
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Transparency = 1
+		p.Size = V(1, 0.2, 1)
+		p.Parent = workspace
+		e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Rate = 0
+		e.Drag = 4
+		e.Lifetime = NumberRange.new(0.35, 0.7)
+		e.SpreadAngle = Vector2.new(180, 8)
+		e.EmissionDirection = Enum.NormalId.Front
+		e.Color = ColorSequence.new(DUST)
+		e.LightInfluence = 1
+		e.Transparency = NumberSequence.new(0.55, 1)
+		e.Parent = p
+		mists[turn] = e
 	end
+	(e.Parent :: Part).Position = pos + V(0, size * 0.3, 0)
+	e.Speed = NumberRange.new(power * 0.6, power * 1.3)
+	e.Size = NumberSequence.new(size * 0.7, size * 1.5)
+	e:Emit(math.ceil(n * 1.6))
 end
 
 local function shards(pos: Vector3, n: number, color: Color3, power: number, size: number)
@@ -501,7 +597,15 @@ local function impact(pos: Vector3, color: Color3, force: number)
 	})
 end
 
-local function blast(pos: Vector3, radius: number, silent: boolean?)
+local function blast(pos: Vector3, radius: number, silent: boolean?, mine: boolean?)
+	if Fx.Solo then
+		radius = math.min(radius, 9)
+		-- A shell that lands on you must not hide you.
+		local me = Rig.get(myId)
+		if me and (me.pos - pos).Magnitude < 9 * me.k then
+			radius = math.min(radius, 4.5 * me.k)
+		end
+	end
 	local k = math.clamp(radius / 10, 0.6, 3)
 	glow(pos, FIRE, 14, radius * 4, 24)
 	bit(
@@ -532,7 +636,8 @@ local function blast(pos: Vector3, radius: number, silent: boolean?)
 			fade = 0.3,
 		})
 	end
-	for _ = 1, math.floor(3 * k) do
+	-- With one foe in view the smoke of a big shell would hide him.
+	for _ = 1, if Fx.Solo then 0 else math.floor(3 * k) do
 		bit("puff", pos + around(radius * 0.2), {
 			vel = V(math.random() - 0.5, 1.2, math.random() - 0.5) * 9,
 			drag = 0.8,
@@ -546,7 +651,7 @@ local function blast(pos: Vector3, radius: number, silent: boolean?)
 		})
 	end
 	if not silent then
-		Sfx.play("explosion", { at = pos, range = 420, power = math.clamp(k / 4, 0.3, 1) })
+		cue("explosion", mine == true, { at = pos, range = 420, power = math.clamp(k / 4, 0.3, 1) })
 	end
 	local d = (eye() - pos).Magnitude
 	if d < 170 then
@@ -555,7 +660,7 @@ local function blast(pos: Vector3, radius: number, silent: boolean?)
 	Fx.Heat = math.min(1, Fx.Heat + 0.12)
 end
 
-local function zap(from: Vector3, to: Vector3)
+local function zap(from: Vector3, to: Vector3, mine: boolean)
 	local last = from
 	local n = 5
 	for i = 1, n do
@@ -567,13 +672,13 @@ local function zap(from: Vector3, to: Vector3)
 		last = p
 	end
 	impact(to, rgb(170, 120, 255), 0.8)
-	Sfx.play("arc", { at = from, range = 260 })
+	cue("arc", mine, { at = from, range = 260 })
 end
 
 local LOOKS: { [string]: { color: Color3, width: number, life: number, sound: string, force: number } } = {
 	blaster = { color = rgb(255, 196, 70), width = 0.9, life = 0.1, sound = "blaster", force = 0.55 },
 	rail = { color = rgb(110, 226, 255), width = 1.7, life = 0.34, sound = "rail", force = 1.3 },
-	boss_cannon = { color = rgb(255, 110, 50), width = 3, life = 0.3, sound = "rail", force = 1.5 },
+	boss_cannon = { color = rgb(255, 110, 50), width = 3, life = 0.3, sound = "cannon", force = 1.5 },
 }
 
 local function own(id: any): boolean
@@ -581,7 +686,8 @@ local function own(id: any): boolean
 	return r ~= nil and r.side == "own"
 end
 
-local pinged, whirred = 0, 0
+local whirred = 0
+local DRAWN: { [string]: string } = { twin = "twin", railKing = "cannon" }
 local function tracer(item: { any })
 	local origin, hit = item[2] :: Vector3, item[3] :: Vector3
 	local id, key, weapon = item[6], item[7], item[8]
@@ -643,16 +749,12 @@ local function tracer(item: { any })
 		end
 	end
 	impact(hit, color, if weapon == "rail" then 1.4 else 0.75)
-	hear(look.sound, from, mine, {
+	local gun = if type(id) == "number" and type(key) == "number" then Rig.gun(id, key) else nil
+	hear(DRAWN[gun or ""] or look.sound, from, mine, {
 		range = 380,
 		vol = if mine then 1 else 0.6,
 		pitch = 0.92 + math.random() * 0.16,
 	})
-	-- A ricochet now and then reads as metal; one per shot is only noise.
-	if mine and os.clock() - pinged > 1.2 then
-		pinged = os.clock()
-		Sfx.play("ping", { at = hit, range = 180 })
-	end
 	if mine then
 		CameraDrive.shake(0.05 * look.force)
 	end
@@ -682,7 +784,9 @@ local function lob(item: { any })
 			Fx.OnShot(item[5], "mortar")
 		end
 	end
-	Sfx.play("mortar", { at = from, range = 340 })
+	if not (Fx.Solo and own(item[5])) then
+		cue("mortar", false, { at = from, range = 340 })
+	end
 	bit("star", from, { size = 2.6, to = 4, c0 = rgb(255, 244, 210), c1 = FIRE, life = 0.1, fade = 0.4 })
 	dust(from, 4, 6, 1.6)
 	-- where it will land
@@ -702,7 +806,6 @@ local function lob(item: { any })
 		return
 	end
 	shell.Color = rgb(255, 190, 80)
-	shell.Size = V(1.3, 1.3, 2.6)
 	local peak = math.clamp((target - from).Magnitude * 0.28, 12, 48)
 	table.insert(mortars, {
 		shell = shell,
@@ -716,8 +819,10 @@ local function lob(item: { any })
 	})
 end
 
+local SHELL = V(1.3, 1.3, 2.6)
 local function stepMortars(now: number)
 	local i = 1
+	local lens = eye()
 	while i <= #mortars do
 		local m = mortars[i]
 		local t = math.clamp((now - m.start) / m.flight, 0, 1)
@@ -726,6 +831,8 @@ local function stepMortars(now: number)
 			m.shell.CFrame = CFrame.lookAt(p, p + (p - m.last))
 		end
 		m.last = p
+		-- A shell that is meant for you comes in right past your eyes: from the seat it would fill the window.
+		m.shell.Size = SHELL * math.clamp((p - lens).Magnitude / 18, 0.05, 1)
 		if now > m.puffAt then
 			m.puffAt = now + 0.045
 			bit("puff", p, { vel = around(1), size = 1.3, to = 0.6, c0 = FIRE, c1 = SOOT, life = 0.45, fade = 0.3 })
@@ -824,6 +931,99 @@ local function stepTelegraphs(now: number)
 	end
 end
 
+-- Where he is about to run: a red strip that shoots out from his feet, with arrows marching along it.
+type Path = {
+	strip: BasePart,
+	arrows: { BasePart },
+	from: CFrame,
+	long: number,
+	wide: number,
+	start: number,
+	dur: number,
+	flash: Highlight?, -- on him, until he runs
+	warn: number,
+}
+local paths: { Path } = {}
+local STEP = 1.1 -- arrows are this many widths apart
+local function path(a: Vector3, b: Vector3, warn: number, wide: number, who: Model?)
+	local from = V(a.X, 0.4, a.Z)
+	local to = V(b.X, 0.4, b.Z)
+	local long = math.max(4, (to - from).Magnitude)
+	local function piece(color: Color3, clear: number): BasePart
+		local p = Scene.anchor(FAR, folder, Vector3.one)
+		p.Material = Enum.Material.Neon
+		p.Color = color
+		p.Transparency = clear
+		p.CastShadow = false
+		return p
+	end
+	local arrows = {}
+	for _ = 1, math.min(10, math.ceil(long / (wide * STEP))) * 2 do
+		table.insert(arrows, piece(rgb(255, 236, 210), 0.1))
+	end
+	local flash: Highlight? = nil
+	if who then
+		local h = Instance.new("Highlight")
+		h.FillColor = rgb(255, 60, 36)
+		h.OutlineColor = rgb(255, 236, 210)
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Adornee = who
+		h.Parent = folder
+		flash = h
+	end
+	table.insert(paths, {
+		strip = piece(rgb(236, 44, 34), 0.35),
+		arrows = arrows,
+		from = CFrame.lookAt(from, to),
+		long = long,
+		wide = wide,
+		start = os.clock(),
+		dur = warn + 0.75,
+		flash = flash,
+		warn = warn,
+	})
+	Sfx.play("alarm", { at = a, range = 300 })
+end
+local function stepPaths(now: number)
+	for i = #paths, 1, -1 do
+		local g = paths[i]
+		local age = now - g.start
+		local h = g.flash
+		if h then
+			h.FillTransparency = 0.65 - 0.35 * math.cos(age * 22)
+			if age > g.warn then
+				h:Destroy()
+				g.flash = nil
+			end
+		end
+		if age > g.dur then
+			g.strip:Destroy()
+			for _, p in g.arrows do
+				p:Destroy()
+			end
+			table.remove(paths, i)
+			continue
+		end
+		local out = g.long * math.min(1, age / 0.3)
+		local thin = math.clamp((g.dur - age) / 0.2, 0, 1)
+		g.strip.Size = V(g.wide * thin, 0.12, out)
+		g.strip.CFrame = g.from * CFrame.new(0, 0, -out / 2)
+		local gap, arm = g.wide * STEP, g.wide * 0.42
+		for n, p in g.arrows do
+			local side = if n % 2 == 0 then 1 else -1
+			local along = (((n + 1) // 2 - 1) * gap + age * g.wide * 2.2) % g.long
+			if along > out - arm or along < arm or thin < 1 then
+				p.CFrame = FAR
+			else
+				p.Size = V(g.wide * 0.13, 0.14, arm)
+				p.CFrame = g.from
+					* CFrame.new(side * arm * 0.33, 0.04, -along)
+					* CFrame.Angles(0, side * math.rad(45), 0)
+			end
+		end
+	end
+end
+
 -- ---------------------------------------------------------------- events
 local TINTS: { [string]: Color3 } = { foe = rgb(226, 48, 40), ally = rgb(44, 104, 224) }
 
@@ -852,12 +1052,12 @@ function handlers.zap(i)
 				Fx.OnShot(i[4], "arc")
 			end
 		end
-		zap(from, i[3] :: Vector3)
+		zap(from, i[3] :: Vector3, own(i[4]))
 	end
 end
 function handlers.boom(i)
 	if isV(i[2]) then
-		blast(i[2] :: Vector3, if type(i[3]) == "number" then i[3] else 10)
+		blast(i[2] :: Vector3, if type(i[3]) == "number" then i[3] else 10, false, own(i[4]))
 	end
 end
 function handlers.pop(i)
@@ -922,7 +1122,9 @@ function handlers.shed(i)
 		)
 		shards(pos, 9, tint, 26, 1.1)
 		dust(pos, 5, 8, 2)
-		hear("shear", pos, own(i[4]), { range = 380 }, true)
+		if not Fx.Solo then
+			hear("shear", pos, own(i[4]), { range = 380 }, true)
+		end
 		task.spawn(landing, pos)
 		if rig then
 			Rig.hurt(rig.id, 1)
@@ -1180,8 +1382,11 @@ end
 function handlers.hm(i)
 	if isV(i[2]) and type(i[3]) == "number" then
 		local broke = i[4] == true
-		say(i[2] :: Vector3, tostring(math.floor(i[3] + 0.5)), if broke then Art.Yellow else Art.White, false)
-		Sfx.play("hitmark", { power = if broke then 1 else 0.5 })
+		-- One against one the bar and the falling plates say enough.
+		if not Fx.Solo then
+			say(i[2] :: Vector3, tostring(math.floor(i[3] + 0.5)), if broke then Art.Yellow else Art.White, false)
+		end
+		cue("hitmark", true, { at = i[2] :: Vector3, range = 380, power = if broke then 1 else 0.5 })
 		if type(i[5]) == "number" then
 			Rig.hurt(i[5], if broke then 0.6 else 0.25)
 		end
@@ -1201,12 +1406,54 @@ function handlers.shear(i)
 end
 function handlers.hurt(i)
 	local amount = if type(i[3]) == "number" then i[3] else 10
-	Sfx.play("hurt", { power = math.clamp(amount / 40, 0.3, 1) })
+	cue("hurt", true, { power = math.clamp(amount / 40, 0.3, 1) })
 	CameraDrive.shake(math.clamp(amount / 90, 0.12, 0.5))
 	if Fx.OnHurt then
 		Fx.OnHurt(if isV(i[2]) then i[2] :: Vector3 else nil, amount)
 	end
 	Fx.Heat = math.min(1, Fx.Heat + 0.08)
+end
+-- He ran past you: stars circle his head until he has his balance back.
+function handlers.dizzy(i)
+	local rig = if type(i[2]) == "number" then Rig.get(i[2]) else nil
+	local time = tonumber(i[3]) or 2
+	if rig then
+		for n = 0, math.floor(time / 0.09) do
+			task.delay(n * 0.09, function()
+				if rig.model.Parent == nil then
+					return
+				end
+				for side = 0, 1 do
+					local a = n * 0.5 + side * math.pi
+					local at = rig.pos + V(math.cos(a) * 3.4, 7.6, math.sin(a) * 3.4) * rig.k
+					bit("star", at, {
+						size = 1.5 * rig.k,
+						to = 0.5 * rig.k,
+						c0 = Art.Yellow,
+						c1 = Art.White,
+						life = 0.5,
+						fade = 0.3,
+						still = true,
+					})
+				end
+			end)
+		end
+	end
+end
+-- He ran into you.
+function handlers.ram(i)
+	if isV(i[2]) then
+		local pos = i[2] :: Vector3
+		Sfx.play("clubhit", { at = pos, range = 300 })
+		dust(V(pos.X, math.max(0.5, pos.Y - 7), pos.Z), 14, 26, 4)
+		CameraDrive.shake(0.8)
+	end
+end
+function handlers.path(i)
+	local rig = if type(i[6]) == "number" then Rig.get(i[6]) else nil
+	if isV(i[2]) and isV(i[3]) then
+		path(i[2] :: Vector3, i[3] :: Vector3, tonumber(i[4]) or 1, tonumber(i[5]) or 9, rig and rig.folder)
+	end
 end
 function handlers.telegraph(i)
 	if type(i[2]) == "string" and isV(i[3]) then
@@ -1226,6 +1473,31 @@ function Fx.handleBatch(batch: any)
 			end
 		end
 	end
+end
+
+-- A limb is pulled over to a shoulder: cables, a rising pull, and quiet for the slam.
+function handlers.boltfly(i)
+	local rig = if type(i[2]) == "number" then Rig.get(i[2]) else nil
+	if rig and isV(i[3]) then
+		local pos = i[3] :: Vector3
+		Sfx.play("reel")
+		hush(0.9)
+		for k = 0, 5 do
+			task.delay(k * 0.05, function()
+				local h = rig.root.Position + V(0, 3 * rig.k, 0)
+				streak(h, pos:Lerp(h, k / 6) + around(1.5), Art.Yellow, 1.1, 0.12)
+			end)
+		end
+	end
+end
+
+-- An arm comes off, theirs or yours.
+function Fx.tear(mine: boolean)
+	Sfx.play("tearoff", { pitch = if mine then 0.8 else 1 })
+	hush(0.75)
+	Rig.hold(0.07)
+	Motion.kickFov(if mine then 7 else -7)
+	CameraDrive.shake(0.6)
 end
 
 Fx.dust = dust
@@ -1306,10 +1578,13 @@ function Fx.init()
 		if d > 190 then
 			return
 		end
-		dust(pos, if rig.side == "own" then 4 else 2, 6 + force * 4, 1.5)
 		local mine = rig.side == "own"
+		local w = Weight.stomp(if rig.boss then 3.2 else rig.k, force, mine)
+		dust(pos, w.puffs, w.push, w.size)
 		if mine then
-			CameraDrive.shake(0.035 * force)
+			if not CameraDrive.cockpit() then
+				CameraDrive.shake(w.shake)
+			end
 			-- At a run only every second footfall sounds: a walking beat, not a drum roll.
 			heavy = not heavy or force < 0.6
 			if not heavy then
@@ -1318,12 +1593,14 @@ function Fx.init()
 		end
 		hear("stomp", pos, mine or rig.boss, {
 			range = 190,
-			power = if rig.boss then 1 else 0.45 + math.min(1, force) * 0.35,
-			vol = if mine then 0.6 else 0.42,
+			-- the taller it is, the more there is under the step: first rubble, then the ground itself
+			power = if rig.boss then 1 else math.clamp(0.3 + math.min(1, force) * 0.15 + rig.k * 0.26, 0.3, 1),
+			vol = w.vol,
+			pitch = w.pitch,
 		})
 	end
 	Rig.OnLift = function(rig)
-		if rig.side == "own" and os.clock() - whirred > 2.4 then
+		if rig.side == "own" and not Fx.Solo and os.clock() - whirred > 2.4 then
 			whirred = os.clock()
 			Sfx.play("servo", { at = rig.pos, range = 110, vol = 0.5 })
 		end
@@ -1332,6 +1609,64 @@ function Fx.init()
 		shards(pos, 4, tint, 15, size.X * 0.45)
 		glow(pos, FIRE, 5, 14, 8)
 		hear("break", pos, false, { range = 200 })
+	end
+	Rig.OnSpark = function(pos: Vector3)
+		glow(pos, FIRE, 4, 9, 9)
+	end
+	Rig.OnLand = function(rig: Rig.Rig)
+		local at = rig.pos - V(0, 9.5 * rig.k, 0)
+		Sfx.play("dropin", { at = rig.pos, range = 420, pitch = 1.15 - rig.k * 0.14 })
+		-- low, light and gone in half a second: you must see who has landed
+		dust(at, 16, 28 * rig.k, 3 * rig.k)
+		bit("ring", at + V(0, 0.6, 0), {
+			size = 8 * rig.k,
+			to = 58 * rig.k,
+			c0 = rgb(255, 226, 180),
+			c1 = DUST,
+			life = 0.5,
+			fade = 0.4,
+			rot = CFrame.identity,
+			still = true,
+		})
+		CameraDrive.shake(math.clamp(0.35 + rig.k * 0.3, 0, 1))
+	end
+	Rig.OnGrow = function(rig: Rig.Rig, grew: boolean)
+		if rig.side ~= "own" then
+			return
+		end
+		if not grew then
+			return
+		end
+		-- The slam: white flash at the socket, a ring over the ground, a beat of stillness.
+		local at = Rig.socket(rig, rig.socket)
+		Sfx.play("bolton", { pitch = 1.1 - rig.goal * 0.12 })
+		hush(0.7)
+		Rig.hold(0.1)
+		glow(at, rgb(255, 236, 170), 26, 60, 46)
+		bit("star", at, {
+			size = 3.4 * rig.goal,
+			to = 7.5 * rig.goal,
+			c0 = Color3.new(1, 1, 1),
+			c1 = Art.Yellow,
+			life = 0.2,
+			fade = 0.35,
+		})
+		shards(at, 10, Art.Yellow, 24, 0.8)
+		local foot = rig.pos - V(0, 9.5 * rig.goal, 0)
+		dust(foot, 12, 20 * rig.goal, 3.4 * rig.goal)
+		bit("ring", foot + V(0, 0.6, 0), {
+			size = 5 * rig.goal,
+			to = 34 * rig.goal,
+			c0 = Color3.new(1, 1, 1),
+			c1 = Art.Yellow,
+			life = 0.4,
+			fade = 0.4,
+			rot = CFrame.identity,
+			still = true,
+		})
+		CameraDrive.shake(0.65)
+		Motion.kickFov(-9)
+		CameraDrive.lookAtMe(1.5)
 	end
 	Rig.OnSwing = function(rig)
 		Sfx.play("swing", { at = rig.pos, range = 220 })
@@ -1348,6 +1683,9 @@ function Fx.init()
 		end
 		if #telegraphs > 0 then
 			stepTelegraphs(now)
+		end
+		if #paths > 0 then
+			stepPaths(now)
 		end
 		if Fx.Heat > 0 then
 			Fx.Heat = math.max(0, Fx.Heat - dt * 0.09)

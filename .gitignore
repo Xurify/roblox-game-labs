@@ -1,7 +1,7 @@
 # Built places: bash scripts/build-all.sh makes them again
 *.rbxl
 *.rbxl.lock
-play/
+/latest/
 build/
 sourcemap.json
 roblox.yml

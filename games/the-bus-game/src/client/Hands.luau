@@ -1,0 +1,472 @@
+--!strict
+--[[ Hands: walking, looking and doing. Roblox's own controls move you, so touch and gamepad work as players know them. All other
+keys, sticks and thumb buttons are InputActions (Roblox's Input Action System): one action, many ways to press it.
+  Hands.add(spec) -> Usable      something you can use: { at = Vector3 or function, range, icon, act, ok?, rim?,
+                                 hold = function(on)? (it takes time: true on press, false on release),
+                                 alt = { icon, act }? (the second thing: Q, Y, or the small thumb button) }
+  Hands.target                   the one you look at now
+  Hands.free(on), isFree()       may you walk, look and use things
+  Hands.steer() -> -1 to 1, Hands.slow() -> boolean     the wheel and the one pedal (S, left trigger)
+  Hands.driving                  true at the wheel
+  Hands.curled                   true while I am a ball on the floor: no hands, low eyes
+  Hands.onLeave, onHorn, onPoint, onSing   set once: get up from the wheel, sound the horn, a paw where I look, sing (hold)
+  Hands.key(target?) -> string   what to press for the first and the second thing, as this player sees it
+  Hands.step(dt)                 once per frame, before the picture ]]
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local BusPlan =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared", 20):WaitForChild("BusPlan", 20) :: any) :: any
+
+local Hands = {}
+Hands.FOV = 70
+Hands.EYE = 0.45 -- so far above Roblox's own eyes: your animal looks from 4.9 studs
+Hands.driving = false
+Hands.curled = false
+Hands.onCord = function() end
+Hands.sunk = { depth = 0, till = 0, now = 0 } -- how far my eyes are down: on the floor after a brake, in the Lost and Found box
+Hands.onLeave = function() end
+Hands.onHorn = function() end
+Hands.onPoint = function(_: Vector3) end
+Hands.onUse = function() end
+Hands.onSing = function(_: boolean) end
+Hands.shown = function(_: CFrame) end -- Moments tells where the picture is
+Hands.shake = 0
+Hands.look = nil :: Vector3? -- turns my head there, whatever I want
+Hands.pad = 0
+Hands.working = false -- a button is held on something
+
+export type Spec = {
+	at: Vector3 | () -> Vector3?,
+	range: number,
+	icon: string | () -> string,
+	act: () -> (),
+	hold: ((boolean) -> ())?,
+	alt: { icon: string, act: () -> () }?,
+	ok: (() -> boolean)?,
+	rim: (Instance | () -> Instance?)?,
+	near: number?, -- counts as so much closer to where you look: what matters more wins
+	goes: string?, -- a kind of work that goes on by itself as long as the key stays down, also when the tool or the handle changes
+	curled: boolean?, -- also while I am a ball on the floor
+	note: string?, -- stands behind the words: a price, how much is left
+	anywhere: boolean?, -- needs no place (drink, sing): only when there is nothing else in front of you
+}
+export type Usable = { on: (boolean) -> (), move: (Vector3) -> (), note: (string?) -> (), remove: () -> () }
+export type Entry = { spec: Spec, on: boolean, at: Vector3 }
+
+local entries: { [Entry]: boolean } = {}
+local clear: (Vector3, Vector3) -> boolean
+Hands.target = nil :: Entry?
+
+local player = Players.LocalPlayer
+local controls: any = nil
+local free, held, gone = false, false, false
+local holding: Entry? = nil
+local down: string? = nil -- the kind of work the key went down for; "" for nothing yet, "-" for something that is only a press
+
+local function letGo()
+	local e = holding
+	holding = nil
+	if e and e.spec.hold then
+		e.spec.hold(false)
+	end
+end
+Hands.letGo = letGo
+
+function Hands.add(spec: Spec): Usable
+	local e: Entry = { spec = spec, on = true, at = if typeof(spec.at) == "Vector3" then spec.at else Vector3.zero }
+	entries[e] = true
+	return {
+		on = function(on)
+			e.on = on
+		end,
+		move = function(at)
+			e.at = at
+			spec.at = at
+		end,
+		note = function(text)
+			spec.note = text
+		end,
+		remove = function()
+			entries[e] = nil
+			if holding == e then
+				holding = nil
+			end
+			if Hands.target == e then
+				Hands.target = nil
+			end
+		end,
+	}
+end
+
+local function apply()
+	if controls then
+		if free and not held and not gone then
+			controls:Enable()
+		else
+			controls:Disable()
+		end
+	end
+end
+task.spawn(function()
+	local scripts = player:WaitForChild("PlayerScripts", 20)
+	local module = scripts and scripts:WaitForChild("PlayerModule", 20)
+	if module then
+		local ok, c = pcall(function()
+			return (require :: any)(module):GetControls()
+		end)
+		if ok then
+			controls = c
+			apply()
+		end
+	end
+end)
+function Hands.free(on: boolean)
+	free = on
+	apply()
+	UserInputService.MouseIconEnabled = not on
+end
+function Hands.isFree(): boolean
+	return free
+end
+function Hands.hold(on: boolean)
+	held = on
+	apply()
+end
+-- a moment has the picture (Moments): no walking and no using until it gives it back
+function Hands.away(on: boolean)
+	gone = on
+	apply()
+end
+function Hands.sink(depth: number, seconds: number)
+	Hands.sunk.depth, Hands.sunk.till = depth, os.clock() + seconds
+end
+function Hands.root(): BasePart?
+	local c = player.Character
+	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- ---------------------------------------------------------------- keys, sticks, thumbs
+local context = Instance.new("InputContext")
+context.Name = "Bus"
+context.Priority = 1500
+local function action(name: string, keys: { Enum.KeyCode }, kind: Enum.InputActionType?): InputAction
+	local a = Instance.new("InputAction")
+	a.Name = name
+	a.Type = kind or Enum.InputActionType.Bool
+	for _, key in keys do
+		local b = Instance.new("InputBinding")
+		b.KeyCode = key
+		b.Parent = a
+	end
+	a.Parent = context
+	return a
+end
+local K = Enum.KeyCode
+local actions = {
+	use = action("Use", { K.E, K.ButtonX, K.MouseLeftButton }),
+	alt = action("Alt", { K.Q, K.ButtonY }),
+	horn = action("Horn", { K.F, K.ButtonB }),
+	point = action("Point", { K.R, K.ButtonR3, K.MouseMiddleButton }),
+	sing = action("Sing", { K.G, K.DPadUp }),
+	left = action("Left", { K.A }),
+	right = action("Right", { K.D }),
+	slow = action("Slow", { K.S, K.ButtonL2 }),
+	stick = action("Stick", { K.Thumbstick1 }, Enum.InputActionType.Direction2D),
+	turnLeft = action("TurnLeft", { K.Left }),
+	turnRight = action("TurnRight", { K.Right }),
+}
+context.Parent = player:WaitForChild("PlayerScripts")
+
+local function on(a: InputAction): boolean
+	return a:GetState() == true
+end
+
+local lastUse = 0
+function Hands.use()
+	local aim = Hands.target
+	if not free or gone or os.clock() - lastUse < 0.18 or Hands.curled and not (aim and aim.spec.curled) then
+		return
+	end
+	-- the mouse button never gets you up from the wheel
+	if Hands.driving and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+		return
+	end
+	lastUse = os.clock()
+	if Hands.driving then
+		Hands.onLeave()
+		return
+	end
+	local e = Hands.target
+	if e then
+		Hands.onUse()
+		if e.spec.hold then
+			holding = e
+			e.spec.hold(true)
+		else
+			e.spec.act()
+		end
+	end
+end
+-- the server did not take it (still too far away): try again while the key stays down
+function Hands.refused(goes: string?): boolean
+	if goes and holding and holding.spec.goes == goes then
+		holding, lastUse = nil, os.clock()
+		return true
+	end
+	return false
+end
+function Hands.second()
+	local e = Hands.target
+	if free and not gone and not Hands.driving and e and e.spec.alt then
+		Hands.onUse()
+		e.spec.alt.act()
+	end
+end
+actions.use.Pressed:Connect(function()
+	local e = Hands.target
+	down = if e then e.spec.goes or "-" else ""
+	Hands.use()
+end)
+actions.use.Released:Connect(function()
+	down = nil
+	letGo()
+end)
+actions.alt.Pressed:Connect(Hands.second)
+actions.horn.Pressed:Connect(function()
+	if free and Hands.driving then
+		Hands.onHorn()
+	end
+end)
+actions.point.Pressed:Connect(function()
+	local cam = workspace.CurrentCamera
+	if free and not gone then
+		Hands.onPoint(cam.CFrame.LookVector)
+	end
+end)
+
+local singing = false
+local function sing(on_: boolean)
+	if on_ ~= singing and (not on_ or (free and not gone and not Hands.curled)) then
+		singing = on_
+		Hands.onSing(on_)
+	end
+end
+actions.sing.Pressed:Connect(function()
+	sing(true)
+end)
+actions.sing.Released:Connect(function()
+	sing(false)
+end)
+
+function Hands.steer(): number
+	local x = Hands.pad + (if on(actions.right) then 1 else 0) - (if on(actions.left) then 1 else 0)
+	local stick = actions.stick:GetState()
+	if typeof(stick) == "Vector2" and math.abs(stick.X) > 0.2 then
+		x += stick.X
+	end
+	return math.clamp(x, -1, 1)
+end
+function Hands.slow(): boolean
+	return on(actions.slow)
+end
+function Hands.key(): (string, string)
+	local input = UserInputService.PreferredInput
+	if input == Enum.PreferredInput.Gamepad then
+		return "X", "Y"
+	elseif input == Enum.PreferredInput.Touch then
+		return "", ""
+	end
+	return "E", "Q"
+end
+
+-- thumbs: only there while somebody plays with a finger, at least 64 pixels
+local pads: { [string]: TextButton } = {}
+local padGui: ScreenGui? = nil
+local PADS: { { any } } = {
+	-- name, sign, from the right (or left when negative), from the bottom, size, when
+	{ "use", "act", -118, 190, 84, "walk" },
+	{ "alt", "alt", -214, 150, 64, "alt" },
+	{ "point", "pt", -44, 250, 60, "always" },
+	{ "left", "<", 66, 90, 84, "drive" },
+	{ "right", ">", 170, 90, 84, "drive" },
+	{ "slow", "S", -80, 100, 96, "drive" },
+	{ "horn", "!", -190, 90, 72, "drive" },
+	{ "leave", "x", -80, 215, 60, "drive" },
+	{ "sing", "la", -44, 320, 60, "always" },
+}
+local function thumbs()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Thumbs"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 3
+	gui.Parent = player:WaitForChild("PlayerGui")
+	padGui = gui
+	for _, p in PADS do
+		local b = Instance.new("TextButton")
+		b.Name = p[1]
+		b.Text = p[2]
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.Size = UDim2.fromOffset(p[5], p[5])
+		b.Position = UDim2.new(if p[3] < 0 then 1 else 0, p[3], 1, -p[4])
+		b.BackgroundColor3 = Color3.fromHex("1F4E5F")
+		b.BackgroundTransparency = 0.15
+		b.TextColor3 = Color3.fromHex("F7EBD0")
+		b.TextSize = 24
+		b.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+		b.AutoButtonColor = true
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0.5, 0)
+		local rim = Instance.new("UIStroke")
+		rim.Thickness, rim.Color = 3, Color3.fromHex("F7EBD0")
+		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rim.Parent = b
+		b.Parent = gui
+		pads[p[1]] = b
+		if p[1] == "leave" then
+			b.Activated:Connect(Hands.use)
+		else
+			local bind = Instance.new("InputBinding")
+			bind.UIButton = b
+			bind.Parent = (actions :: any)[p[1]]
+		end
+	end
+end
+local function showThumbs()
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch and free and not gone
+	if touch and not padGui then
+		thumbs()
+	end
+	local gui = padGui
+	if not gui then
+		return
+	end
+	gui.Enabled = touch
+	local target = Hands.target
+	if touch then
+		for _, p in PADS do
+			local b = pads[p[1]]
+			local when = p[6]
+			b.Visible = if when == "drive"
+				then Hands.driving
+				elseif when == "walk" then not Hands.driving and Hands.target ~= nil
+				elseif when == "alt" then not Hands.driving and target ~= nil and target.spec.alt ~= nil
+				else true
+		end
+	end
+end
+Hands.pads = pads
+
+-- ---------------------------------------------------------------- every frame
+-- nobody reaches through the wall of the bus: from outside to inside only through the open door
+local HALF, LONG = BusPlan.WIDTH / 2, BusPlan.LENGTH / 2
+local function inside(p: Vector3): boolean
+	return math.abs(p.X) < HALF and math.abs(p.Z) < LONG and p.Y > -1 and p.Y < BusPlan.HEIGHT
+end
+function clear(from: Vector3, to: Vector3): boolean
+	if inside(from) == inside(to) then
+		return true
+	end
+	local d = to - from
+	if math.abs(d.X) < 1e-3 then
+		return false
+	end
+	local t = (HALF - from.X) / d.X
+	local at = from + d * t
+	return t > 0 and t < 1 and math.abs(at.Z - BusPlan.DOOR.Position.Z) < BusPlan.DOOR_WIDTH / 2 + 0.3 and at.Y < 9
+end
+Hands.clear = clear
+local turning = 0
+local lastAt: Vector3? = nil
+local walkT = 0
+function Hands.step(dt: number)
+	showThumbs()
+	local cam = workspace.CurrentCamera
+	local c = player.Character
+	local hum = c and c:FindFirstChildOfClass("Humanoid")
+	local root = Hands.root()
+	if not hum or not root or cam.CameraType ~= Enum.CameraType.Custom then
+		Hands.target = nil
+		return
+	end
+	if Hands.look then
+		local at = cam.CFrame.Position
+		cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(at, Hands.look), 1 - math.exp(-dt * 7))
+	elseif free then
+		-- arrow keys turn your head, for people without a mouse at hand
+		local want = (if on(actions.turnLeft) then 1 else 0) - (if on(actions.turnRight) then 1 else 0)
+		turning += (want * 2.4 - turning) * math.min(1, dt * 14)
+		if math.abs(turning) > 0.01 then
+			local pitch, yaw = cam.CFrame:ToOrientation()
+			cam.CFrame = CFrame.new(cam.CFrame.Position) * CFrame.fromOrientation(pitch, yaw + turning * dt, 0)
+		end
+	end
+	-- a head that moves a little with every step, and with every bump
+	local moved = if lastAt then ((root.Position - lastAt) * Vector3.new(1, 0, 1)).Magnitude else 0
+	lastAt = root.Position
+	if moved < 3 then
+		walkT += moved / 3.6 * math.pi
+	end
+	local k = math.clamp(moved / math.max(dt, 1e-3) / 14, 0, 1)
+	Hands.shake = math.max(0, Hands.shake - dt * 2.5)
+	local s = Hands.shake
+	-- down fast, up again slowly
+	local sunk = Hands.sunk
+	local deep = if os.clock() < sunk.till then sunk.depth else 0
+	sunk.now += (deep - sunk.now) * (1 - math.exp(-dt * (if deep > 0 then 16 else 6)))
+	hum.CameraOffset = Vector3.new(
+		math.cos(walkT) * 0.05 * k,
+		(if Hands.curled then -2.7 else Hands.EYE)
+			+ math.abs(math.sin(walkT)) * 0.12 * k
+			+ math.sin(os.clock() * 38) * 0.22 * s
+			- sunk.now,
+		0
+	)
+	cam.FieldOfView = Hands.FOV
+
+	-- what do I look at
+	local best: Entry? = nil
+	local score = 0.72 -- about 41 degrees
+	local eye, look = cam.CFrame.Position, cam.CFrame.LookVector
+	local feet = root.Position
+	local canUse = free and not gone and not Hands.driving
+	local anywhere: Entry? = nil
+	for e in entries do
+		if e.on and canUse and (not Hands.curled or e.spec.curled) and (not e.spec.ok or e.spec.ok()) then
+			if e.spec.anywhere then
+				anywhere = e
+				e.at = eye + look * 3
+				continue
+			end
+			local at = e.spec.at
+			local p: Vector3? = if type(at) == "function" then at() else at
+			if p then
+				e.at = p
+				local d = p - eye
+				if ((p - feet) * Vector3.new(1, 0.4, 1)).Magnitude < e.spec.range and clear(eye, p) then
+					local s2 = d.Unit:Dot(look) + (if d.Magnitude < 3 then 0.15 else 0)
+					if s2 > 0.72 then
+						s2 += (e.spec.near or 0) + (if e == Hands.target then 0.01 else 0)
+						if s2 > score then
+							best, score = e, s2
+						end
+					end
+				end
+			end
+		end
+	end
+	-- what you began to do goes on while you look about, as long as you hold it
+	if anywhere and (not best or holding == anywhere) then
+		best = anywhere
+	end
+	Hands.target = best
+	Hands.working = holding ~= nil
+	if holding and holding ~= best then
+		letGo()
+	end
+	local goes = best and best.spec.goes
+	if goes and not holding and down and (down == "" or down == goes) and os.clock() - lastUse > 0.35 then
+		down = goes
+		Hands.use()
+	end
+end
+
+return Hands

@@ -1,0 +1,253 @@
+--!strict
+--[[ Boss: Arthur Cole, a tall strict heron, rides one stretch on trip 5 and every fifth trip after it and looks at three things that
+are really there (docs/people.md). A check is worth a few coins, a cross costs nothing. On his second visit Nikita sits there in the
+spare raincoat, and the crew decides: say nothing or give the boss a cocoa, and Nikita stays and helps, badly; point at him, and he
+comes back as the assistant. A piece of Sim/Trip: H is what Trip lends it. ]]
+type V = Vector3
+
+return function(H: any): any
+	local Boss = {}
+	local ORDER = { "lamp", "pud", "sulk", "damp" }
+	local REPORT = { lamp = "lamp", pud = "cocoa", sulk = "late", damp = "damp" }
+
+	function Boss.new(self: any, _: any, env: any)
+		self.boss, self.bossLeg, self.bossSaid = nil, nil, nil
+		self.nikita = env.nikita -- nil, "driver" or "boss"
+		self.helpAt = self.t + 60
+		local trip = self.plan.trip
+		if trip >= self.tune.BOSS_FROM and (trip - self.tune.BOSS_FROM) % self.tune.BOSS_EVERY == 0 then
+			Boss.plan(self)
+		end
+	end
+	-- a stretch where nothing else happens. A danger that is planned there stays away
+	function Boss.plan(self: any)
+		local best, most = nil, -1
+		for i, l in self.plan.legs do
+			if
+				i > math.max(1, self.leg + 1)
+				and i < #self.plan.legs
+				and not l.wave
+				and not l.change
+				and not l.trouble
+			then
+				local k = (if l.danger then 0 else 4) + (if self.plan.legs[i - 1].stop.kind == "school" then 1 else 0)
+				if l.seconds >= 18 and k > most then
+					best, most = i, k
+				end
+			end
+		end
+		if best then
+			self.bossLeg = best
+			self.plan.legs[best].danger = nil
+			if self.stations then
+				self.stations[best] = nil
+			end
+			if self.nail and self.nail.leg == best then
+				self.nail = nil
+			end
+		end
+	end
+	function Boss.leg(self: any)
+		if self.leg ~= self.bossLeg then
+			return
+		end
+		self.boss = {
+			step = "on",
+			since = self.t,
+			at = H.vec(self, 0, -14),
+			hold = 0,
+			next = 1,
+			ticks = 0,
+			crosses = 0,
+			asks = self.nikita == nil and self.plan.trip >= self.tune.NIKITA_FROM,
+		}
+		H.tell(self, "boss", { step = "on", at = self.boss.at, nikita = self.boss.asks })
+		H.say(self, "boss_on_" .. self.rng:int(1, 3), "boss")
+	end
+	-- what he looks at, and is it in order?
+	local function look(self: any, what: string): (boolean, V?)
+		if what == "lamp" then
+			for n, on in self.lamps do
+				if not on then
+					return false, self.bus.LAMPS[n]
+				end
+			end
+		elseif what == "pud" then
+			if #self.mess > 0 then
+				return false, self.mess[1].at
+			end
+		elseif what == "sulk" then
+			for _, r in self.riders do
+				if r.mood < 0.35 and not r.alien then
+					return false, H.seatAt(self, r.seat)
+				end
+			end
+		elseif what == "damp" and self.rack and #self.rack.damp > 0 then
+			return false, H.seatAt(self, self.rack.damp[1])
+		end
+		return true, nil
+	end
+	local function decided(self: any, how: string, by: number?)
+		local b = self.boss
+		b.asks, b.who, b.told = false, nil, nil
+		self.nikita = how
+		H.tell(self, "nikita", { step = how, by = by })
+	end
+	local function ride(self: any, dt: number)
+		local b, tune = self.boss, self.tune
+		local since = self.t - b.since
+		b.at = H.vec(self, 0, -14 + 26 * math.clamp(since / 22, 0, 1))
+		if self.t < b.hold then
+			b.since += dt -- a hot cocoa: everything waits
+			return
+		end
+		if b.asks then
+			if not b.counted and since > 4 then
+				b.counted = true
+				H.say(self, "boss_count_" .. self.rng:int(1, 3), "boss")
+			elseif not b.who and since > 7.5 then
+				b.who = self.t + tune.NIKITA_TIME
+				H.tell(self, "boss", { step = "who", seconds = tune.NIKITA_TIME })
+				H.say(self, "boss_nikita_" .. self.rng:int(1, 3), "boss")
+			elseif b.told and self.t > b.told then
+				decided(self, "boss", b.by)
+			elseif b.who and not b.told and self.t > b.who then
+				decided(self, "driver", nil)
+			end
+			return
+		end
+		-- a kid that is one block of ice: he sees that at once, whatever is on his list
+		if not b.iced and since > 3 then
+			for _, r in self.riders do
+				if r.iced and not r.arms then
+					b.iced = true
+					b.crosses += 1
+					local fine = math.min(self.tune.ICE_FINE, self.coins)
+					self.coins -= fine
+					H.tell(self, "boss", {
+						step = "check",
+						what = "ice",
+						ok = false,
+						at = H.seatAt(self, r.seat),
+						to = b.at,
+						fine = fine,
+					})
+					H.say(self, "boss_ice_" .. self.rng:int(1, 3), "boss")
+					break
+				end
+			end
+		end
+		local what = ORDER[b.next]
+		if b.next <= 3 and since > 4 + (b.next - 1) * 5 then
+			-- three of the four things, another one left out every time
+			what = ORDER[(b.next + self.plan.trip // 5) % 4 + 1]
+			b.next += 1
+			local ok, at = look(self, what)
+			b.ticks += if ok then 1 else 0
+			b.crosses += if ok then 0 else 1
+			if ok then
+				self.coins += tune.BOSS_TICK
+				H.say(self, "boss_good_" .. self.rng:int(1, 3), "boss")
+			else
+				b.first = b.first or what
+				H.say(self, "boss_" .. what .. "_" .. self.rng:int(1, 3), "boss")
+			end
+			H.tell(self, "boss", { step = "check", what = what, ok = ok, at = at, to = b.at })
+		elseif b.next == 4 and since > 18.5 and self.boxed > 0 then
+			b.next, b.rattle = 5, self.t + 4
+			H.tell(self, "boss", { step = "rattle" })
+			H.say(self, "boss_box_rattle_" .. self.rng:int(1, 3), "boss")
+		elseif b.rattle and self.t > b.rattle then
+			b.rattle = nil
+			local sits = false
+			for _, m in self.members do
+				sits = sits or (m.at ~= nil and H.flat(m.at, self.bus.LOST_BOX.Position) < 6)
+			end
+			H.tell(self, "boss", { step = if sits then "lid" else "open" })
+			H.say(self, (if sits then "boss_box_sit_" else "boss_box_open_") .. self.rng:int(1, 3), "boss")
+		end
+	end
+	function Boss.step(self: any, dt: number)
+		if self.bossLeg == self.leg + 1 and not self.warned and self.phase == "road" then
+			local left = (H.length(self) - self.dist) / math.max(self.speed, 20)
+			if left < 15 then
+				self.warned = true
+				H.tell(self, "boss", { step = "warn" })
+				local first = self.plan.trip == self.tune.BOSS_FROM
+				H.say(self, "rad_boss_" .. (if first then "first" else tostring(self.rng:int(1, 5))), "radio")
+			end
+		end
+		local b = self.boss
+		if b and self.phase == "road" then
+			ride(self, dt)
+		elseif b and (self.phase == "stop" or self.phase == "caught") then
+			if b.asks then
+				decided(self, "driver", nil)
+			end
+			self.boss = nil
+			self.bossSaid = if b.first then (REPORT :: any)[b.first] else "clean"
+			H.tell(self, "boss", { step = "off", ticks = b.ticks, crosses = b.crosses })
+			H.say(
+				self,
+				(if b.crosses > b.ticks then "boss_leave_bad_" else "boss_leave_ok_") .. self.rng:int(1, 3),
+				"boss"
+			)
+		end
+		-- Nikita helps: now and then a mug is full, and nobody has asked
+		if self.nikita == "driver" and self.phase == "road" and self.t > self.helpAt then
+			self.helpAt = self.t + self.tune.NIKITA_HELPS
+			for n, k in self.mugs do
+				if k == 0 and not self.filling[n] and not self.gone["mug" .. n] then
+					self.mugs[n] = 1
+					H.tell(self, "mug", { n = n, full = 1 })
+					H.tell(self, "nikita", { step = "helps", n = n })
+					break
+				end
+			end
+		end
+	end
+	function Boss.use(self: any, m: any, kind: string): boolean?
+		if kind ~= "boss" and kind ~= "nikita" then
+			return nil
+		end
+		local b = self.boss
+		if kind == "boss" and b and m.item == "cocoa" and H.near(self, m, b.at, 7) then
+			H.carry(self, m, nil)
+			b.hold = self.t + self.tune.BOSS_COCOA
+			H.tell(self, "boss", { step = "cocoa", by = m.user, seconds = self.tune.BOSS_COCOA })
+			H.say(self, "boss_cocoa_" .. self.rng:int(1, 3), "boss")
+			H.credit(self, m.user, "cocoa", 1, "boss")
+			if b.asks then
+				decided(self, "driver", m.user)
+			end
+		elseif kind == "nikita" and b and b.asks and b.who and not b.told and not m.item then
+			b.told, b.by = self.t + self.tune.NIKITA_BACK, m.user
+			H.tell(self, "nikita", { step = "told", by = m.user, seconds = self.tune.NIKITA_BACK })
+		else
+			H.tell(self, "no", { job = kind }, m.user)
+		end
+		return true
+	end
+	function Boss.state(self: any, state: any)
+		state.nikita = self.nikita
+		state.boss = self.boss
+			and { step = "on", at = self.boss.at, nikita = self.boss.asks, who = self.boss.who ~= nil }
+	end
+	function Boss.test(self: any, what: string, value: any): boolean?
+		if what == "ride" then
+			self.bossLeg = self.leg
+			Boss.leg(self)
+			return true
+		elseif what == "boss" then
+			if value == "nikita" then
+				self.nikita = nil
+				self.plan.trip = math.max(self.plan.trip, self.tune.NIKITA_FROM)
+			end
+			Boss.plan(self)
+			self.warned = nil
+			return true
+		end
+		return nil
+	end
+	return Boss
+end

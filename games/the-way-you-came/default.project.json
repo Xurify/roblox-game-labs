@@ -1,0 +1,77 @@
+{
+	"name": "the-way-you-came",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"Shared": {
+				"$path": "src/shared"
+			}
+		},
+		"ServerScriptService": {
+			"Server": {
+				"$path": "src/server"
+			}
+		},
+		"TextChatService": {
+			"$properties": {
+				"ChatVersion": "TextChatService"
+			},
+			"ChatWindowConfiguration": {
+				"$className": "ChatWindowConfiguration",
+				"$properties": {
+					"Enabled": false
+				}
+			},
+			"ChatInputBarConfiguration": {
+				"$className": "ChatInputBarConfiguration",
+				"$properties": {
+					"Enabled": false
+				}
+			}
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Client": {
+					"$path": "src/client"
+				},
+				"RbxCharacterSounds": {
+					"$className": "LocalScript"
+				}
+			},
+			"$properties": {
+				"CameraMode": "LockFirstPerson",
+				"CharacterJumpHeight": 0,
+				"AutoJumpEnabled": false,
+				"CharacterWalkSpeed": 8.5,
+				"EnableMouseLockOption": false
+			}
+		},
+		"Lighting": {
+			"$properties": {
+				"Technology": "Future",
+				"LightingStyle": "Realistic",
+				"PrioritizeLightingQuality": true,
+				"ClockTime": 0,
+				"Brightness": 2,
+				"GlobalShadows": true,
+				"Ambient": [
+					0.09,
+					0.1,
+					0.16
+				],
+				"OutdoorAmbient": [
+					0.1,
+					0.12,
+					0.2
+				]
+			}
+		},
+		"Workspace": {
+			"$properties": {
+				"StreamingEnabled": false,
+				"FallenPartsDestroyHeight": -5000,
+				"Gravity": 120
+			}
+		}
+	}
+}

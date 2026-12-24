@@ -1,0 +1,182 @@
+--!strict
+-- Studio only: F2 or the small T opens a list to jump about with. Not part of the game.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Hands = require(script.Parent.Hands)
+
+local Tester = {}
+-- what is written on the button, what the server is asked, with which value
+Tester.LIST = {
+	{ "Sound", { "Listen", "listen" } },
+	{
+		"Trip",
+		{ "1", "trip", 1 },
+		{ "2", "trip", 2 },
+		{ "3 boat", "trip", 3 },
+		{ "4", "trip", 4 },
+		{ "5 storm", "trip", 5 },
+		{ "7", "trip", 7 },
+		{ "First time", "first" },
+	},
+	{
+		"Clock",
+		{ "Skip road", "skip" },
+		{ "Lead 10", "lead", 10 },
+		{ "Caught", "lead", 0.1 },
+		{ "Lead 110", "lead", 110 },
+		{ "End: storm", "end", "storm" },
+		{ "End: courage", "end", "courage" },
+	},
+	{ "Alien", { "Copy", "alien", "copy" }, { "Thing", "alien", "thing" }, { "Mischief", "mischief" } },
+	{
+		"Danger",
+		{ "Hitchhiker", "danger", "hitchhiker" },
+		{ "Tapper", "danger", "tapper" },
+		{ "Fire", "danger", "fire" },
+		{ "Tapper is a friend", "befriend", "tapper" },
+		{ "Hitchhiker is a friend", "befriend", "hitchhiker" },
+		{ "Lamp out", "lamp" },
+	},
+	{
+		"Kids",
+		{ "Cold", "want", "cold" },
+		{ "Thirsty", "want", "thirsty" },
+		{ "Scared", "want", "scared" },
+		{ "Asleep", "want", "asleep" },
+		{ "To a stop, one asleep", "sleeper" },
+		{ "One freezes", "frozen" },
+		{ "One has had enough", "packs" },
+	},
+	{
+		"Courage",
+		{ "Fright", "scare", 25 },
+		{ "Curl up", "scare", 100 },
+		{ "Bot curls up", "friend", 100 },
+	},
+	{
+		"Blankets",
+		{ "None dry", "dry", 0 },
+		{ "All damp", "damp" },
+		{ "All dry", "dry", 6 },
+		{ "Clock 40 s", "clock", 40 },
+	},
+	{
+		"People",
+		{ "The boss gets on next", "boss" },
+		{ "... and Nikita is there", "boss", "nikita" },
+		{ "Lou: a knock", "moves", "gate" },
+		{ "Lou: the box", "moves", "box" },
+		{ "Lou: the radio", "moves", "radio" },
+	},
+	{
+		"The bus breaks",
+		{ "Flat tire", "break", "tyre" },
+		{ "Engine boils", "break", "boil" },
+		{ "Headlamps", "break", "lamps" },
+		{ "The door jams", "break", "door" },
+	},
+	{
+		"Gas",
+		{ "A station ahead", "station" },
+		{ "Tank 20", "fuel", 20 },
+		{ "Tank empty", "fuel", 0 },
+		{ "Tank full", "fuel", 100 },
+	},
+	{
+		"Pranks",
+		{ "Foam on me", "prank", "foam" },
+		{ "Me in the box", "prank", "inbox" },
+		{ "Hard brake", "brake" },
+	},
+	{
+		"Costume",
+		{ "Takes lamp", "steal", "lamp" },
+		{ "Extinguisher", "steal", "extinguisher" },
+		{ "Mug", "steal", "mug" },
+		{ "Blankets", "steal", "blankets" },
+	},
+	{ "Trouble", { "Tree", "trouble", "tree" }, { "Mud", "trouble", "mud" }, { "Storm wave", "wave" } },
+	{ "Crew", { "Add bot", "bot" }, { "Remove bot", "nobot" }, { "Leave and join", "late" } },
+	{ "Save", { "+500 coins", "coins", 500 }, { "-500", "coins", -500 }, { "Forget all", "forget" } },
+} :: { { any } }
+
+function Tester.open(send: (string, any?) -> ())
+	if not RunService:IsStudio() then
+		return
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Tester"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 50
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local panel = Instance.new("ScrollingFrame")
+	panel.Size = UDim2.fromOffset(560, 372)
+	panel.Position = UDim2.fromOffset(12, 52)
+	panel.CanvasSize = UDim2.fromOffset(0, #Tester.LIST * 46 + 8)
+	panel.BackgroundColor3 = Color3.fromHex("F6EBD2")
+	panel.BorderSizePixel = 0
+	panel.Visible = false
+	panel.Parent = gui
+	local function button(parent: Instance, text: string, x: number, y: number, w: number, act: (...any) -> ())
+		local b = Instance.new("TextButton")
+		b.Name, b.Text = text, text
+		b.Position, b.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, 36)
+		b.BackgroundColor3, b.TextColor3 = Color3.fromHex("1F4E5F"), Color3.fromHex("F7EBD0")
+		b.TextSize = 14
+		b.FontFace = Font.fromEnum(Enum.Font.GothamMedium)
+		b.BorderSizePixel = 0
+		b.Parent = parent
+		b.Activated:Connect(act)
+		return b
+	end
+	for i, row in Tester.LIST do
+		local y = 8 + (i - 1) * 46
+		local l = Instance.new("TextLabel")
+		l.Text, l.TextSize = row[1], 15
+		l.FontFace = Font.fromEnum(Enum.Font.GothamBold)
+		l.BackgroundTransparency = 1
+		l.TextColor3 = Color3.fromHex("33261E")
+		l.Position, l.Size = UDim2.fromOffset(6, y), UDim2.fromOffset(58, 36)
+		l.Parent = panel
+		local n = #row - 1
+		local w = (480 - (n - 1) * 4) / math.max(n, 5)
+		for k = 2, #row do
+			local b = row[k]
+			button(panel, b[1], 68 + (k - 2) * (w + 4), y, w, function()
+				if b[2] == "listen" then
+					require(script.Parent.Sounds.Listen).show(gui, panel)
+				else
+					send(b[2], b[3])
+				end
+			end)
+		end
+	end
+	local walked = false
+	local function toggle()
+		panel.Visible = not panel.Visible
+		if panel.Visible then
+			walked = Hands.isFree()
+			UserInputService.MouseIconEnabled = true
+			Hands.hold(true)
+		else
+			Hands.hold(false)
+			UserInputService.MouseIconEnabled = not walked
+		end
+		local modal = panel:FindFirstChild("Modal")
+		if modal then
+			(modal :: TextButton).Modal = panel.Visible
+		end
+	end
+	local modal = button(panel, "Modal", -100, -100, 1, function() end)
+	modal.Text = ""
+	button(gui, "T", 12, 10, 36, toggle)
+	UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.F2 then
+			toggle()
+		end
+	end)
+end
+
+return Tester

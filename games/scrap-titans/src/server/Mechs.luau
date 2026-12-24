@@ -10,10 +10,29 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Defs = require(ReplicatedStorage.Shared.Defs)
 local MechGraph = require(ReplicatedStorage.Shared.Sim.MechGraph)
 local Drive = require(ReplicatedStorage.Shared.Sim.Drive)
+local Graft = require(ReplicatedStorage.Shared.Sim.Graft)
+local Muzzle = require(ReplicatedStorage.Shared.Sim.Muzzle)
 local World = require(script.Parent.World)
 local FxBus = require(script.Parent.FxBus)
 
-export type Block = { x: number, y: number, z: number, id: string, mut: string?, paint: string? }
+export type Block = Graft.Block
+
+-- A climbing robot has one health number for its hull and one for each limb, however many blocks they have.
+export type Fit = {
+	cell: number,
+	speed: number,
+	hull: number,
+	limb: { [string]: number }, -- what each socket takes before it tears off
+	worn: Graft.Worn,
+}
+export type Wear = {
+	worn: Graft.Worn,
+	speed: number,
+	limbOf: { [number]: string }, -- block key to the socket it hangs on
+	joint: { [string]: number }, -- socket to the block that holds it
+	body: { number },
+	floor: number, -- the hull never falls below this share; 0 for a fair fight
+}
 
 export type Input = { moveX: number, moveZ: number, aim: Vector3?, fire: boolean, boost: boolean }
 
@@ -71,10 +90,14 @@ export type Mech = {
 	tag: any,
 	initialPropulsion: number,
 	initialWeapons: number,
+	wear: Wear?,
+	rev: number,
+	rush: number?, -- running at somebody at this speed
+	soft: number?, -- takes this many times the damage
 }
 
 export type SpawnSpec = {
-	blocks: { Block },
+	blocks: { any }, -- Block, or any older blueprint that has x, y, z and id
 	name: string,
 	pilot: string,
 	team: number,
@@ -85,6 +108,8 @@ export type SpawnSpec = {
 	isBoss: boolean?,
 	cf: CFrame,
 	damageMult: number?,
+	fit: Fit?,
+	drop: boolean?, -- falls out of the sky on screen
 	now: number,
 }
 
@@ -99,6 +124,7 @@ Mechs.canDamage = function(_a: Mech?, _b: Mech): boolean
 end
 Mechs.onDeath = function(_victim: Mech, _killer: Mech?) end
 Mechs.onShear = function(_attacker: Mech, _victim: Mech, _size: number) end
+Mechs.onTorn = function(_victim: Mech, _socket: string, _limb: Model) end
 Mechs.onHit = function(_attacker: Mech?, _victim: Mech, _amount: number, _broke: boolean) end
 
 -- Collision groups: debris only collides with the world.
@@ -132,7 +158,7 @@ local function blockPart(b: Block, cell: number, cf: CFrame): BasePart
 	local def = Defs.get(b.id)
 	local kind = if def then def.kind else "frame"
 	local p = Instance.new("Part")
-	p.Size = Vector3.one * cell * 0.98
+	p.Size = Vector3.one * cell * 0.98 * (b.big or 1)
 	p.CFrame = cf
 	p.Color = (Defs.look(b.id, b.mut, b.paint))
 	p.Transparency = 1
@@ -153,7 +179,16 @@ local function blockPart(b: Block, cell: number, cf: CFrame): BasePart
 	p:SetAttribute("BlockId", b.id)
 	p:SetAttribute("Mut", b.mut)
 	p:SetAttribute("Paint", b.paint)
+	p:SetAttribute("Big", b.big)
+	p:SetAttribute("Seat", if b.px then Vector3.new(b.px, b.py, b.pz) else nil)
+	p:SetAttribute("Socket", b.limb)
 	return p
+end
+
+-- Where a block sits, seen from the pilot core.
+local function seat(b: Block, root: MechGraph.Node, cell: number): CFrame
+	local x, y, z = Graft.at(b)
+	return CFrame.new((x - root.x) * cell, (y - root.y) * cell, (z - root.z) * cell)
 end
 
 -- Legs reach far below their block, so shots at the shin need something to hit.
@@ -207,8 +242,12 @@ function Mechs.recompute(m: Mech)
 		driveKind = s.driveKind,
 		boosters = s.boosters,
 		kindSpeed = speed,
-		kindRide = ride,
+		kindRide = ride * m.cell / Config.Cell,
 	})
+	local w = m.wear
+	if w and m.params.maxSpeed > 0 then
+		m.params.maxSpeed, m.params.accel, m.params.turnRate = w.speed, 95, Config.Drive.TurnRate
+	end
 	m.nextLogic = 0
 	local al = m.align
 	if al then
@@ -227,12 +266,79 @@ function Mechs.health(m: Mech): number
 	if root then
 		hpFrac = root.hp / root.maxHp
 	end
+	if m.wear then
+		return math.clamp(hpFrac, 0, 1)
+	end
 	return math.clamp(math.min(frac, hpFrac), 0, 1)
 end
 
 local function updateBar(m: Mech)
 	m.model:SetAttribute("Health", math.floor(Mechs.health(m) * 100 + 0.5) / 100)
 	m.model:SetAttribute("Left", m.graph.stats.count)
+end
+
+-- Pools onto the graph: the core carries the hull, each socket's joint carries its limb.
+local function fitPools(m: Mech, f: Fit, floor: number)
+	local w: Wear = { worn = f.worn, speed = f.speed, limbOf = {}, joint = {}, body = {}, floor = floor }
+	local keys: { number } = {}
+	for k in m.blocks do
+		table.insert(keys, k)
+	end
+	table.sort(keys)
+	for _, k in keys do
+		local b, node = m.blocks[k], m.graph.nodes[k]
+		if k == m.graph.rootKey then
+			node.hp, node.maxHp = f.hull, f.hull
+		elseif b.limb then
+			w.limbOf[k] = b.limb
+			if b.joint then
+				w.joint[b.limb] = k
+				node.hp = f.limb[b.limb] or 200
+				node.maxHp = node.hp
+			end
+		else
+			table.insert(w.body, k)
+		end
+	end
+	-- Plates fall in a scattered order, the same every time.
+	table.sort(w.body, function(a: number, b: number): boolean
+		return (a * 7919) % 1009 < (b * 7919) % 1009
+	end)
+	m.wear = w
+end
+
+-- What the pools look like: the hull sheds its plates one after another, a limb only scorches.
+local function showPools(m: Mech)
+	local w, g = m.wear, m.graph
+	local root = if g.rootKey then g.nodes[g.rootKey] else nil
+	if w == nil or root == nil then
+		return
+	end
+	local function set(k: number, hp: number)
+		local p = m.parts[k]
+		if p then
+			p:SetAttribute("Hp", math.floor(math.clamp(hp, 0, 1) * 20 + 0.5) / 20)
+		end
+	end
+	local frac = root.hp / root.maxHp
+	set(g.rootKey :: number, frac)
+	for i, k in w.body do
+		local at = (i - 0.5) / #w.body * 0.85
+		set(k, if frac > at then 0.5 + math.min(0.5, (frac - at) * 1.6) else 0.3)
+	end
+	for k, s in w.limbOf do
+		local joint = g.nodes[w.joint[s] or 0]
+		if joint then
+			set(k, 0.5 + 0.5 * joint.hp / joint.maxHp)
+		end
+	end
+end
+
+-- 0 to 1: how firmly a limb still hangs on.
+function Mechs.limbLeft(m: Mech, socket: string): number
+	local w = m.wear
+	local node = if w then m.graph.nodes[w.joint[socket] or 0] else nil
+	return if node then node.hp / node.maxHp else 0
 end
 
 function Mechs.spawn(spec: SpawnSpec): Mech?
@@ -242,12 +348,16 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 		return nil
 	end
 	local rootNode = graph.nodes[rootKey]
-	local cell = if spec.isBoss then Config.BossCell else Config.Cell
+	local fit = spec.fit
+	local cell = if spec.isBoss then Config.BossCell elseif fit then fit.cell else Config.Cell
 	local minY = math.huge
 	for _, b in spec.blocks do
 		minY = math.min(minY, b.y)
 	end
 	local _, ride = dominantDef(graph)
+	if not spec.isBoss then
+		ride *= cell / Config.Cell
+	end
 	local lift = (rootNode.y - minY) * cell + cell / 2 + ride + 0.3
 	local rootCf = spec.cf * CFrame.new(0, lift, 0)
 	local id = nextId
@@ -262,9 +372,7 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 	for _, b in spec.blocks do
 		local k = MechGraph.key(b.x, b.y, b.z)
 		if graph.nodes[k] and parts[k] == nil then
-			local cf = rootCf
-				* CFrame.new((b.x - rootNode.x) * cell, (b.y - rootNode.y) * cell, (b.z - rootNode.z) * cell)
-			local p = blockPart(b, cell, cf)
+			local p = blockPart(b, cell, rootCf * seat(b, rootNode, cell))
 			p:SetAttribute("MechId", id)
 			p:SetAttribute("Key", k)
 			parts[k] = p
@@ -315,6 +423,8 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 	model:SetAttribute("Owner", if spec.owner then spec.owner.UserId else 0)
 	model:SetAttribute("Cell", cell)
 	model:SetAttribute("Health", 1)
+	model:SetAttribute("Climb", fit ~= nil)
+	model:SetAttribute("Drop", spec.drop == true)
 	local rootAtt = Instance.new("Attachment")
 	rootAtt.Name = "RootAtt"
 	rootAtt.Parent = root
@@ -385,7 +495,12 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 		tag = nil,
 		initialPropulsion = graph.stats.propulsion,
 		initialWeapons = #graph.stats.weapons,
+		wear = nil,
+		rev = 0,
 	}
+	if fit then
+		fitPools(m, fit, 0)
+	end
 	-- Stagger first shots so volleys do not sync up.
 	for i, k in graph.stats.weapons do
 		m.nextFire[k] = spec.now + 0.6 + (i % 4) * 0.07
@@ -439,6 +554,104 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 	return m
 end
 
+-- Rebuilds a climbing robot where it stands: same machine, same speed and aim, a new set of parts and maybe a
+-- new size. `repair` makes it whole; without it every pool keeps its share.
+function Mechs.regraft(m: Mech, blocks: { Block }, f: Fit, repair: boolean, now: number)
+	local old, rootKey = m.wear, m.graph.rootKey
+	if old == nil or rootKey == nil or not m.alive then
+		return
+	end
+	local root = m.root
+	local hull = Mechs.health(m)
+	local left: { [string]: number } = {}
+	for s in old.joint do
+		left[s] = Mechs.limbLeft(m, s)
+	end
+	local count = 0
+	local graph = MechGraph.build(blocks :: any, Defs.node)
+	for _ in graph.nodes do
+		count += 1
+	end
+	-- The client keeps the old shell until all `Blocks` parts of this `Rev` are there.
+	m.rev += 1
+	m.model:SetAttribute("Blocks", count)
+	m.model:SetAttribute("Cell", f.cell)
+	m.model:SetAttribute("Rev", m.rev)
+	local vel, spin, cf = root.AssemblyLinearVelocity, root.AssemblyAngularVelocity, root.CFrame
+	for k, p in m.parts do
+		if k ~= rootKey then
+			p:Destroy()
+		end
+	end
+	table.clear(m.forces)
+	table.clear(m.welds)
+	-- Legs grow downwards, so the core rises by as much as they gain.
+	local rootNode = graph.nodes[rootKey]
+	local grown = (rootNode.y + 0.5 + 5.5 / Config.Cell) * (f.cell - m.cell)
+	cf += Vector3.new(0, grown, 0)
+	m.cell = f.cell
+	m.graph = graph
+	m.parts, m.blocks, m.baseColor = { [rootKey] = root }, {}, {}
+	root.Size = Vector3.one * f.cell * 0.98
+	root.CFrame = cf
+	root:SetAttribute("Rev", m.rev)
+	for _, b in blocks do
+		local k = MechGraph.key(b.x, b.y, b.z)
+		m.blocks[k] = b
+		if k ~= rootKey then
+			local p = blockPart(b, f.cell, cf * seat(b, rootNode, f.cell))
+			p:SetAttribute("MechId", m.id)
+			p:SetAttribute("Key", k)
+			p:SetAttribute("Rev", m.rev)
+			m.parts[k] = p
+			if b.id == "leg" then
+				shinPart(p, m.id, k, f.cell)
+			end
+			local bond = Instance.new("WeldConstraint")
+			bond.Part0 = root
+			bond.Part1 = p
+			bond.Parent = p
+			m.welds[k] = bond
+			p.Parent = m.model
+			if b.id == "leg" then
+				local att = Instance.new("Attachment")
+				att.Name = "Susp"
+				att.Parent = p
+				local vf = Instance.new("VectorForce")
+				vf.Name = "Susp"
+				vf.Attachment0 = att
+				vf.RelativeTo = Enum.ActuatorRelativeTo.World
+				vf.ApplyAtCenterOfMass = false
+				vf.Force = Vector3.zero
+				vf.Parent = p
+				m.forces[k] = vf
+			end
+		end
+		m.baseColor[k] = m.parts[k].Color
+	end
+	fitPools(m, f, old.floor)
+	if not repair then
+		graph.nodes[rootKey].hp *= hull
+		local wear = m.wear
+		for s, frac in left do
+			local node = if wear then graph.nodes[wear.joint[s] or 0] else nil
+			if node then
+				node.hp *= math.max(0.05, frac)
+			end
+		end
+	end
+	for i, k in graph.stats.weapons do
+		m.nextFire[k] = math.max(m.nextFire[k] or 0, now + 0.1 + (i % 5) * 0.09)
+	end
+	m.initialPropulsion = graph.stats.propulsion
+	m.initialWeapons = #graph.stats.weapons
+	Mechs.recompute(m)
+	root.AssemblyLinearVelocity = vel
+	root.AssemblyAngularVelocity = spin
+	showPools(m)
+	updateBar(m)
+end
+
 function Mechs.fromPart(part: Instance?): (Mech?, number?)
 	if part == nil then
 		return nil, nil
@@ -487,6 +700,7 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 		local first: BasePart? = nil
 		local cm = Instance.new("Model")
 		cm.Name = "Chunk"
+		cm:SetAttribute("Zone", m.zone)
 		-- In the world before the parts move over: a trip through nil reaches clients as delete and recreate,
 		-- and the moulded shells they hang on these parts would vanish with them.
 		cm.Parent = World.DebrisFolder
@@ -526,16 +740,32 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 		local f = first
 		if f and n > 0 then
 			-- Whole limbs lie around long enough to be picked up and swung.
-			local limb = n >= 3 and not m.isBoss
+			local socket = if m.wear then m.wear.limbOf[chunk[1]] else nil
+			local worn = if m.wear and socket then m.wear.worn[socket] else nil
+			local limb = (n >= 3 or worn ~= nil) and not m.isBoss
 			cm.PrimaryPart = f
 			if limb then
 				cm:SetAttribute("Limb", n)
 				cm:SetAttribute("Loose", os.clock())
 				cm:SetAttribute("Of", m.id)
 			end
+			if worn then
+				-- What it is goes with it, so whoever takes it gets the whole part.
+				for key, value in worn :: any do
+					cm:SetAttribute("P_" .. key, value)
+				end
+				cm:SetAttribute("Cell", m.cell)
+				cm:SetAttribute("Stay", true)
+				for _, k in chunk do
+					m.blocks[k] = nil
+				end
+			end
 			for _, d in cm:GetDescendants() do
 				if d:IsA("BasePart") then
 					d.Anchored = false
+					if worn then
+						d:SetAttribute("Hp", 1)
+					end
 				end
 			end
 			local center = sum / n
@@ -547,12 +777,23 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 			local kick = if m.isBoss then 14 else 22
 			f.AssemblyLinearVelocity = rootVel + away.Unit * kick + Vector3.new(0, 26, 0)
 			f.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-3, 3), rng:NextNumber(-3, 3), rng:NextNumber(-3, 3))
+			local taker = m.lastAttacker
+			if worn and taker and taker.owner then
+				-- A prize flies towards the one who tore it off.
+				local to = taker.root.Position - center
+				local flat = Vector3.new(to.X, 0, to.Z)
+				if flat.Magnitude > 1 then
+					f.AssemblyLinearVelocity = flat.Unit * math.clamp(flat.Magnitude * 0.42, 8, 34)
+						+ Vector3.new(0, 46, 0)
+				end
+			end
 			-- A limb in a fist, in the air or freshly dropped is still in play.
 			local function expire()
 				local keep = cm:GetAttribute("Keep")
 				if
 					cm:GetAttribute("HeldBy") ~= nil
 					or cm:GetAttribute("Flying") ~= nil
+					or cm:GetAttribute("Stay") == true
 					or (typeof(keep) == "number" and keep > os.clock())
 				then
 					task.delay(3, expire)
@@ -563,9 +804,15 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 			task.delay(if limb then 16 else 6, expire)
 			FxBus.emit({ "shed", center, n, m.id })
 			local a = m.lastAttacker
-			if a and a.owner and n >= 3 and m.alive then
+			if a and a.owner and limb and m.alive then
 				FxBus.to(a.owner, { "shear", center, n, m.id })
 				Mechs.onShear(a, m, n)
+			end
+			if socket and worn and m.wear then
+				m.wear.worn = Graft.lose(m.wear.worn, socket)
+				if m.alive then
+					Mechs.onTorn(m, socket, cm)
+				end
 			end
 		else
 			cm:Destroy()
@@ -583,8 +830,23 @@ function Mechs.kill(m: Mech, killer: Mech?)
 	FxBus.emit({ "boom", pos, m.cell * (if m.isBoss then 10 else 4) })
 	-- Wreck: a few loose pieces fly, the rest stays welded as one hulk.
 	local loose: { number } = {}
+	local w = m.wear
+	if w then
+		-- Everything taken from someone else comes off whole and stays on the ground.
+		for s, part in table.clone(w.worn) do
+			if part.rung > 0 then
+				local whole: { number } = {}
+				for k, of in w.limbOf do
+					if of == s and k ~= w.joint[s] and m.parts[k] then
+						table.insert(whole, k)
+					end
+				end
+				shed(m, whole, pos)
+			end
+		end
+	end
 	for k in m.parts do
-		if k ~= m.graph.rootKey and rng:NextNumber() < 0.3 then
+		if k ~= m.graph.rootKey and rng:NextNumber() < 0.3 and not (w and w.limbOf[k]) then
 			table.insert(loose, k)
 		end
 	end
@@ -615,13 +877,14 @@ function Mechs.kill(m: Mech, killer: Mech?)
 		-- Boss parts were anchored without welds: weld what is left so it topples as one.
 		for _, p in m.parts do
 			if p ~= m.root then
-				local w = Instance.new("WeldConstraint")
-				w.Part0 = m.root
-				w.Part1 = p
-				w.Parent = p
+				local bond = Instance.new("WeldConstraint")
+				bond.Part0 = m.root
+				bond.Part1 = p
+				bond.Parent = p
 			end
 		end
 	end
+	m.model:SetAttribute("Zone", m.zone)
 	m.model.Parent = World.DebrisFolder
 	m.root.AssemblyLinearVelocity += Vector3.new(0, if m.isBoss then 10 else 30, 0)
 	m.root.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2))
@@ -641,9 +904,16 @@ function Mechs.damage(m: Mech, key: number, amount: number, attacker: Mech?, hit
 	if not m.alive then
 		return false
 	end
+	local w = m.wear
+	if w then
+		key = w.joint[w.limbOf[key] or ""] or m.graph.rootKey or key
+	end
 	local node = m.graph.nodes[key]
 	if node == nil then
 		return false
+	end
+	if w and w.floor > 0 and key == m.graph.rootKey then
+		amount = math.min(amount, math.max(0, node.hp - node.maxHp * w.floor))
 	end
 	if attacker then
 		m.lastAttacker = attacker
@@ -652,6 +922,7 @@ function Mechs.damage(m: Mech, key: number, amount: number, attacker: Mech?, hit
 			m.humanHitAt = os.clock()
 		end
 	end
+	amount *= m.soft or 1
 	m.hits[key] = (m.hits[key] or 0) + math.clamp(amount, 0, math.max(0, node.hp))
 	m.lastKey = key
 	local broke, detached = MechGraph.damage(m.graph, key, amount)
@@ -671,9 +942,9 @@ function Mechs.damage(m: Mech, key: number, amount: number, attacker: Mech?, hit
 		if p then
 			FxBus.emit({ "pop", p.Position, p.Color, m.cell })
 			clearForces(m, key)
-			local w = m.welds[key]
-			if w then
-				w:Destroy()
+			local bond = m.welds[key]
+			if bond then
+				bond:Destroy()
 				m.welds[key] = nil
 			end
 			m.parts[key] = nil
@@ -683,12 +954,14 @@ function Mechs.damage(m: Mech, key: number, amount: number, attacker: Mech?, hit
 		end
 		shed(m, detached, hitPos)
 		Mechs.recompute(m)
+	elseif w then
+		showPools(m)
 	elseif p then
 		local frac = math.clamp(node.hp / node.maxHp, 0, 1)
 		p:SetAttribute("Hp", math.floor(frac * 20) / 20)
 	end
 	updateBar(m)
-	if m.graph.rootKey == nil or MechGraph.isDead(m.graph, Config.Match.DeathFraction) then
+	if m.graph.rootKey == nil or w == nil and MechGraph.isDead(m.graph, Config.Match.DeathFraction) then
 		Mechs.kill(m, attacker)
 	end
 	return broke
@@ -715,6 +988,28 @@ function Mechs.splash(m: Mech, pos: Vector3, radius: number, amount: number, att
 		return 0
 	end
 	local total = 0
+	local w = m.wear
+	if w then
+		-- One blast, one bite out of the nearest pool and half of one out of the hull or the nearest limb.
+		local first = w.limbOf[center]
+		Mechs.damage(m, center, amount, attacker, pos)
+		total = amount
+		local other = if first then m.graph.rootKey else nil
+		if first == nil then
+			local gap = (radius + 1.5) * m.cell
+			for k in w.limbOf do
+				local p = m.parts[k]
+				if p and (p.Position - pos).Magnitude < gap then
+					other, gap = k, (p.Position - pos).Magnitude
+				end
+			end
+		end
+		if other and m.alive then
+			Mechs.damage(m, other, amount * 0.5, attacker, pos)
+			total += amount * 0.5
+		end
+		return total
+	end
 	for _, k in MechGraph.within(m.graph, center, radius) do
 		if not m.alive then
 			break
@@ -783,7 +1078,42 @@ function Mechs.snipe(m: Mech, victim: Mech, key: number, amount: number)
 	report(m, victim, pos, amount, broke, origin)
 end
 
-local function hitscan(m: Mech, key: number, origin: Vector3, target: Vector3, def: Config.BlockDef, mutDmg: number)
+-- Where a worn gun is drawn: the end of its barrel, and the point on the same line where the barrel starts.
+local function barrel(m: Mech, key: number, part: BasePart, aim: Vector3?): (Vector3, Vector3?)
+	local b = m.blocks[key]
+	if b == nil or b.limb == nil then
+		return (part.CFrame * CFrame.new(0, 0, -m.cell * 0.9)).Position, nil
+	end
+	local k = m.cell / 2
+	local arm = b.limb == "armR" or b.limb == "armL"
+	local tip = Muzzle.tip(b.id, b.paint, b.big, b.x, b.y - 2, b.z, arm, m.owner ~= nil)
+	local rest: Vector3 = (m.root.CFrame:PointToObjectSpace(part.Position)) / k
+	if b.limb == "back" and b.y == 4 and m.owner then
+		rest -= Vector3.new(0, 1.7 * (b.big or 1), 0) -- the second pair on your back is drawn as part of the first
+	end
+	local from: Muzzle.Spot = { x = rest.X + tip.x, y = rest.Y + tip.y, z = rest.Z }
+	local to: Muzzle.Spot = { x = from.x, y = from.y, z = rest.Z + tip.z }
+	if arm and aim then
+		local d = aim - m.root.Position
+		local pitch = math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude)
+		from = Muzzle.swing(from, pitch)
+		to = Muzzle.swing(to, pitch)
+	end
+	local function world(p: Muzzle.Spot): Vector3
+		return (m.root.CFrame:PointToWorldSpace(Vector3.new(p.x, p.y, p.z) * k))
+	end
+	return world(to), world(from)
+end
+
+local function hitscan(
+	m: Mech,
+	key: number,
+	origin: Vector3,
+	target: Vector3,
+	def: Config.BlockDef,
+	mutDmg: number,
+	breech: Vector3?
+)
 	local range = def.range or 200
 	local dir = target - origin
 	if dir.Magnitude < 0.1 then
@@ -796,7 +1126,9 @@ local function hitscan(m: Mech, key: number, origin: Vector3, target: Vector3, d
 			* CFrame.Angles(rng:NextNumber(-spread, spread), rng:NextNumber(-spread, spread), 0)
 		dir = cf.LookVector
 	end
-	local result = workspace:Raycast(origin, dir * range, m.rayParams)
+	-- Somebody who stands closer than the end of the barrel is hit as well.
+	local result = if breech then workspace:Raycast(breech, origin - breech, m.rayParams) else nil
+	result = result or workspace:Raycast(origin, dir * range, m.rayParams)
 	local hitPos = if result then result.Position else origin + dir * range
 	local isRail = def.id == "rail"
 	FxBus.emit({
@@ -835,7 +1167,7 @@ local function lob(m: Mech, key: number, origin: Vector3, aim: Vector3, def: Con
 	local radius = def.splash or 2
 	local amount = (def.dmg or 40) * mutDmg * m.damageMult
 	task.delay(flight, function()
-		FxBus.emit({ "boom", target, radius * Config.Cell * 2.2 })
+		FxBus.emit({ "boom", target, radius * m.cell * 2.2, m.id })
 		for _, v in Mechs.byId do
 			if
 				v.alive
@@ -852,7 +1184,7 @@ local function lob(m: Mech, key: number, origin: Vector3, aim: Vector3, def: Con
 end
 
 local function arc(m: Mech, key: number, origin: Vector3, def: Config.BlockDef, mutDmg: number): boolean
-	local range = def.range or 70
+	local range = (def.range or 70) * math.max(1, m.cell / Config.Cell)
 	local first = Mechs.nearestEnemy(m, range)
 	if first == nil then
 		return false
@@ -949,8 +1281,8 @@ local function fireWeapons(m: Mech, now: number)
 				if firing then
 					local mut = if node.mut then Config.Mutations[node.mut] else nil
 					local rate = (if mut then mut.fireRate else 1) * (m.logicMult[k] or 1)
-					local mutDmg = if mut then mut.dmg else 1
-					local origin = (part.CFrame * CFrame.new(0, 0, -m.cell * 0.9)).Position
+					local mutDmg = (if mut then mut.dmg else 1) * (m.blocks[k].power or 1)
+					local origin, breech = barrel(m, k, part, aim)
 					local fired = false
 					if def.id == "arc" then
 						fired = arc(m, k, origin, def, mutDmg)
@@ -959,7 +1291,7 @@ local function fireWeapons(m: Mech, now: number)
 						if def.id == "mortar" then
 							lob(m, k, origin, aim, def, mutDmg)
 						else
-							hitscan(m, k, origin, aim, def, mutDmg)
+							hitscan(m, k, origin, aim, def, mutDmg, breech)
 						end
 					end
 					if fired then
@@ -1075,7 +1407,7 @@ local function physics(m: Mech, now: number)
 	local desiredYaw = m.yaw
 	local vdes = Vector3.zero
 	local boosting = now < m.boostUntil
-	local speed = p.maxSpeed * (if boosting then Config.Drive.BoostSpeed else 1)
+	local speed = m.rush or p.maxSpeed * (if boosting then Config.Drive.BoostSpeed else 1)
 	local aim = m.input.aim
 	if p.strafe then
 		if aim then
@@ -1135,7 +1467,7 @@ local function physics(m: Mech, now: number)
 		local gripFrac = if n > 0 then grounded / n else 0
 		if gripFrac > 0 and p.maxSpeed > 0 then
 			local a = (vdes - vh) * 6
-			local lim = p.accel * (if boosting then 2.2 else 1)
+			local lim = if m.rush then 420 else p.accel * (if boosting then 2.2 else 1)
 			if a.Magnitude > lim then
 				a = a.Unit * lim
 			end
@@ -1184,7 +1516,10 @@ end
 -- A machine with no guns and no club has a few seconds before its core goes. Nobody is left
 -- limping around a fight they can no longer change.
 local function meltdown(m: Mech, now: number)
-	local bare = m.initialWeapons > 0 and #m.graph.stats.weapons == 0 and m.model:GetAttribute("Club") == nil
+	local bare = m.wear == nil
+		and m.initialWeapons > 0
+		and #m.graph.stats.weapons == 0
+		and m.model:GetAttribute("Club") == nil
 	if not bare or m.zone == "hub" then
 		if m.meltAt then
 			m.meltAt = nil
@@ -1226,6 +1561,15 @@ function Mechs.inZone(zone: string): { Mech }
 		end
 	end
 	return out
+end
+
+-- Clears everything that broke off in one yard, wrecks included.
+function Mechs.sweep(zone: string)
+	for _, c in World.DebrisFolder:GetChildren() do
+		if c:GetAttribute("Zone") == zone then
+			c:Destroy()
+		end
+	end
 end
 
 function Mechs.teleport(m: Mech, cf: CFrame)

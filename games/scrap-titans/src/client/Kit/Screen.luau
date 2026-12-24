@@ -41,6 +41,15 @@ function Screen.topbar(): Topbar
 	return { x = r.Min.X, y = r.Min.Y, w = r.Width, h = r.Height }
 end
 
+-- Puts a cluster of small buttons in that strip, just clear of Roblox's own, and keeps it there: they come and go.
+function Screen.besideTopbar(f: GuiObject)
+	Screen.onLayout(function()
+		local bar = Screen.topbar()
+		-- the corner belongs to Roblox even while its chat button is still on its way
+		f.Position = UDim2.fromOffset(math.max(bar.x, 112) + 10, bar.y + 4)
+	end)
+end
+
 -- HUD layer. Covers the top-bar strip but stays out of the notch and rounded corners.
 -- fullBleed = true reaches every pixel: use it for dimmers, vignettes and backdrops only.
 function Screen.layer(name: string, order: number, fullBleed: boolean?): ScreenGui
@@ -82,6 +91,13 @@ function Screen.hideCore(keep: { Enum.CoreGuiType }?)
 				end
 			end
 		end
+	end)
+end
+
+-- Roblox's own list of who is here, for places where people meet.
+function Screen.players(on: boolean)
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, on)
 	end)
 end
 

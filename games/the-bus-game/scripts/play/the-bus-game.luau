@@ -1,0 +1,690 @@
+-- Plays trips in the lab with real keys, like somebody careful who is alone: W walks, A and D steer, S is the pedal, E and Q do.
+-- Only the direction of the look is set directly, because the lab has no mouse. Logs every beat of the game and takes pictures.
+-- Started by scripts/play.sh, which puts its options into this line:
+local OPTIONS = {} --OPTIONS
+return function(Lab)
+	local RS = game:GetService("ReplicatedStorage")
+	local BusPlan = require(RS:WaitForChild("Shared", 20).BusPlan)
+	local client = Lab.player:WaitForChild("PlayerScripts", 20):WaitForChild("Client", 20)
+	local tell, ask = RS:WaitForChild("Remotes", 30).Tell, RS.Remotes.Ask
+	local began = os.clock()
+	local shots = {}
+	local function shot(name)
+		if not shots[name] then
+			shots[name] = true
+			task.spawn(Lab.shot, name)
+		end
+	end
+	local trips, last, quiet = 0, os.clock(), 0
+	local QUIET = { moods = true, state = true, work = true, crew = true, courage = true, shop = true, mug = true }
+	tell.OnClientEvent:Connect(function(what, d)
+		if QUIET[what] then
+			return
+		end
+		local s = {}
+		if type(d) == "table" then
+			for k, v in d do
+				if type(v) ~= "table" then
+					table.insert(s, k .. "=" .. tostring(v):sub(1, 14))
+				end
+			end
+			if d.rider then
+				table.insert(s, "kid=" .. d.rider.kid .. "#" .. d.rider.id)
+			end
+		end
+		table.sort(s)
+		quiet = math.max(quiet, os.clock() - last)
+		last = os.clock()
+		if what == "ticket" then
+			trips += 1
+		end
+		-- the boss has no job for me, so nobody looks at him: one look for the picture
+		if what == "boss" and d.step == "check" and typeof(d.to) == "Vector3" then
+			task.delay(1.5, function()
+				local till = os.clock() + 0.7
+				while os.clock() < till do
+					local cam = workspace.CurrentCamera
+					cam.CFrame = CFrame.lookAt(cam.CFrame.Position, d.to + Vector3.new(0, 3.5, 0))
+					task.wait()
+				end
+				Lab.shot("boss" .. tostring(d.what))
+			end)
+		end
+		Lab.log("BEAT", string.format("%.1f", os.clock() - began), what, table.concat(s, " "))
+	end)
+	while not Lab.player:GetAttribute("Ready") do
+		task.wait(0.1)
+	end
+	Lab.log("READY", os.clock() - began, "parts", Lab.player:GetAttribute("Parts"))
+	local Ride = require(client.Ride)
+	local Hands = require(client.Hands)
+	if OPTIONS.first then
+		ask:FireServer("test", "first")
+	end
+	task.wait(1.2)
+	Lab.shot("title")
+	task.wait(0.5)
+	local gui = Lab.player.PlayerGui
+	for _ = 1, 10 do
+		if Ride.playing then
+			break
+		end
+		local b = gui:FindFirstChild("Go", true)
+		if b then
+			Lab.click(b)
+		end
+		task.wait(0.8)
+	end
+	Lab.log("PLAYING", Ride.playing, "free", Hands.isFree())
+	if OPTIONS.trip then
+		ask:FireServer("test", "trip", OPTIONS.trip)
+		task.wait(1)
+	end
+	for _, t in OPTIONS.tests or {} do
+		ask:FireServer("test", t[1], t[2])
+		task.wait(0.6)
+	end
+	local cam = workspace.CurrentCamera
+	local down = {}
+	local function hold(k, on)
+		if (down[k] or false) ~= on then
+			down[k] = on
+			print("LAB_CMD " .. (on and "keydown " or "keyup ") .. k)
+		end
+	end
+	local function free()
+		for k in down do
+			hold(k, false)
+		end
+	end
+	local lastE = 0
+	local function press(k)
+		if os.clock() - lastE > 0.55 then
+			lastE = os.clock()
+			print("LAB_CMD key " .. (k or "E") .. " 0.07")
+			return true
+		end
+		return false
+	end
+	local function face(at)
+		local eye = cam.CFrame.Position
+		local want = CFrame.lookAt(eye, at)
+		cam.CFrame = cam.CFrame:Lerp(want, 0.4)
+		return cam.CFrame.LookVector:Dot(want.LookVector)
+	end
+	local function here()
+		local r = Lab.root()
+		return r and r.Position or Vector3.zero
+	end
+	local stood, stoodAt = Vector3.zero, 0
+	local function go(to, near)
+		local p = here()
+		if (p - stood).Magnitude > 0.4 or not down.W then
+			stood, stoodAt = p, os.clock()
+		end
+		if os.clock() - stoodAt > 1.5 then
+			-- says what stands in the way
+			local around = OverlapParams.new()
+			around.FilterType = Enum.RaycastFilterType.Exclude
+			around.FilterDescendantsInstances = { Lab.player.Character }
+			around.RespectCanCollide = true
+			local names = {}
+			for _, x in workspace:GetPartBoundsInRadius(p, 3.2, around) do
+				table.insert(
+					names,
+					x:GetFullName():sub(11)
+						.. string.format(" %.1f %.1f %.1f", x.Position.X, x.Position.Y, x.Position.Z)
+				)
+			end
+			Lab.log(
+				"BLOCKED",
+				string.format("%.1f %.1f %.1f", p.X, p.Y, p.Z),
+				"to",
+				string.format("%.0f %.0f", to.X, to.Z),
+				table.concat(names, " | ")
+			)
+			hold("W", false)
+			-- keys come late when many Studios run, so it can end up behind a counter: a step back, then a step aside
+			local side = if math.random() < 0.5 then "A" else "D"
+			hold("S", true)
+			task.wait(0.5 + math.random())
+			hold("S", false)
+			hold(side, true)
+			task.wait(0.4 + math.random())
+			hold(side, false)
+			stoodAt = os.clock()
+		end
+		local d = Vector3.new(to.X - p.X, 0, to.Z - p.Z)
+		if d.Magnitude < (near or 2) then
+			hold("W", false)
+			return true
+		end
+		local ok = face(Vector3.new(to.X, cam.CFrame.Position.Y - 0.6, to.Z))
+		hold("W", ok > 0.93)
+		return false
+	end
+	-- through the door when needed, and along the aisle, not across the benches
+	local function path(to, near)
+		local p = here()
+		local inside, goal = math.abs(p.X) < 8.4 and math.abs(p.Z) < 24, math.abs(to.X) < 9.6 and math.abs(to.Z) < 24
+		if inside ~= goal then
+			if inside then
+				if math.abs(p.Z + 16) > 1.4 and p.X < 4 then
+					return go(Vector3.new(1, 0, -16), 1) and false
+				end
+				return go(Vector3.new(14, 0, -16), 1.5) and false
+			end
+			-- round the nose of the bus, not through it
+			if p.Z < -21 and p.X < 11.5 then
+				return go(Vector3.new(14, 0, math.min(p.Z, -26)), 1.4) and false
+			end
+			if math.abs(p.Z + 16) > 1.6 then
+				return go(Vector3.new(13, 0, -16), 1.4) and false
+			end
+			return go(Vector3.new(2, 0, -16), 1) and false
+		end
+		if not inside and p.X < 11.5 and math.abs(p.Z + 16) < 3 then
+			return go(Vector3.new(14, 0, -16), 1.4) and false -- off the steps first, not into the edge of the door
+		end
+		if inside then
+			to = Vector3.new(math.clamp(to.X, -4, 4), 0, math.clamp(to.Z, -19, 19))
+			if math.abs(p.Z - to.Z) > 4 and math.abs(p.X) > 2.4 then
+				return go(Vector3.new(0, 0, p.Z + (to.Z > p.Z and 2 or -2)), 1) and false
+			end
+		end
+		return go(to, near)
+	end
+	-- goes there, looks at it and does it. what = the sign that has to be there
+	local function use(at, what, alt, long)
+		-- the walls are solid now: the seat behind the wheel cannot be reached any closer
+		if not path(at, what == "drive" and 4.9 or 4) then
+			hold("E", false)
+			return false
+		end
+		face(at)
+		local t = Hands.target
+		local icon = t and (alt and t.spec.alt and t.spec.alt.icon or t.spec.icon)
+		if icon ~= what then
+			return false
+		end
+		if long then
+			hold("E", true)
+			return true
+		end
+		return press(alt and "Q" or "E")
+	end
+	local me = Lab.player.UserId
+	local function mine(s)
+		for _, m in s.state.crew do
+			if m.user == me then
+				return m
+			end
+		end
+	end
+	task.spawn(function()
+		while true do
+			task.wait(5)
+			local s, r = Ride.now(), Lab.root()
+			local wants = {}
+			for id, f in s.figures do
+				table.insert(wants, id .. (f.seat and "s" or "w") .. (f.want or ""))
+			end
+			local m = s.state and mine(s)
+			Lab.log(
+				"NOW",
+				s.phase,
+				"leg",
+				s.state and s.state.leg,
+				string.format(
+					"dist %.0f speed %.0f lead %.0f",
+					s.dist or 0,
+					s.speed or 0,
+					s.state and s.state.lead or 0
+				),
+				"at",
+				r and string.format("%.1f %.1f %.1f", r.Position.X, r.Position.Y, r.Position.Z) or "nobody",
+				"item",
+				s.item or "-",
+				"target",
+				Hands.target and tostring(Hands.target.spec.icon) or "-",
+				"drives",
+				Hands.driving,
+				"courage",
+				m and m.courage,
+				"kids",
+				table.concat(wants, " ")
+			)
+			shot(string.format("t%03d", math.floor((os.clock() - began) / 20) * 20))
+		end
+	end)
+	-- a kid that is nowhere near its seat for ten seconds is lost: nobody can help it any more
+	task.spawn(function()
+		local off = {}
+		while true do
+			task.wait(1)
+			local s = Ride.now()
+			for id, f in s.figures do
+				local at = f.seat and f.f and f.f.model and f.f.model:GetPivot().Position
+				local free_ = at and not (f.up and f.want ~= "asleep") and not f.arms and not f.out and not f.alien
+				local far = free_ and (at - BusPlan.SEATS[f.seat].at.Position).Magnitude or 0
+				off[id] = far > 6 and (off[id] or 0) + 1 or 0
+				if off[id] == 10 then
+					Lab.log("LOST kid", id, "seat", f.seat, "is at", tostring(at), "want", tostring(f.want))
+					shot("lost-" .. id)
+				end
+			end
+		end
+	end)
+	local seen = {}
+	local RACK = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
+	local function board()
+		-- the door: whoever shows a strange card is stopped
+		local s = Ride.now()
+		local stop = s.plan.legs[s.state.leg].stop
+		for _, w in stop.waiting do
+			local spot = s.cards[w.rider.id]
+			if spot and not (s.figures[w.rider.id] and s.figures[w.rider.id].seat) then
+				local at = BusPlan.CARD_SPOTS[stop.kind == "rescue" and 2 or spot] + Vector3.new(0, 1.8, 0)
+				if (w.card.alive or w.card.line) and stop.kind ~= "rescue" then
+					if use(at, "card_stop", true) then
+						seen[w.rider.id] = true
+						shot("stop-card")
+					end
+				elseif use(at, "card_accept") then
+					shot("let-on")
+				end
+				return true
+			end
+		end
+		return false
+	end
+	local function kidJob(s)
+		local best, far
+		for id, f in s.figures do
+			local none = f.want == "cold" and s.state.rack and s.state.rack.dry < 1 and s.item ~= "blanket"
+			local rests = f.want == "asleep" and not (f.up and s.phase == "stop")
+			if f.seat and f.want and not none and not rests and not (f.up and f.want ~= "asleep") then
+				local d = math.abs(BusPlan.SEATS[f.seat].at.Position.Z - here().Z)
+				if not far or d < far then
+					best, far = f, d
+				end
+			end
+		end
+		if not best then
+			return false
+		end
+		local at = BusPlan.SEATS[best.seat].at.Position + Vector3.new(0, 1.6, 0)
+		local w = best.want
+		if w == "cold" then
+			if s.item ~= "blanket" then
+				use(BusPlan.BLANKETS.Position + Vector3.new(0, 1, 0), "blanket_take")
+			else
+				use(at, "blanket_give")
+			end
+		elseif w == "asleep" then
+			if use(at, "carry") then
+				shot("asleep")
+			end
+		elseif w == "thirsty" then
+			if s.item ~= "cocoa" then
+				local n = s.state.mugs[1] >= s.state.mugs[2] and 1 or 2
+				local k = s.state.mugs[n]
+				if k > 0 and k < 1 then
+					path(BusPlan.MUGS[n], 3.4)
+				else
+					use(BusPlan.MUGS[n] + Vector3.new(0, 0.4, 0), k >= 1 and "cocoa_take" or "cocoa_pour")
+				end
+			else
+				use(at, "cocoa_give")
+			end
+		else
+			use(at, w == "scared" and "sit_comfort" or w == "fight" and "break_fight" or "wake", false, true)
+		end
+		return true
+	end
+	local function inside(s)
+		-- one is stiff with cold: that comes before everything else
+		for _, f in s.figures do
+			if f.frozen and not f.arms and f.seat and s.item ~= "alien" and s.item ~= "kid" then
+				shot("frozen")
+				use(BusPlan.SEATS[f.seat].at.Position + Vector3.new(0, 1.6, 0), "carry")
+				return true
+			end
+		end
+		if s.item == "kid" then
+			for _, f in s.figures do
+				if f.arms == me and f.iced then
+					if use(BusPlan.DOOR.Position + Vector3.new(0, 3, 0), "kid_out") then
+						shot("ice-out")
+						task.delay(0.5, shot, "ice-flies")
+					end
+					return true
+				end
+				if f.arms == me and f.frozen then
+					if use(RACK - Vector3.new(0, 3.6, 0), "putdown") then
+						shot("heater")
+					end
+					return true
+				end
+			end
+			-- both arms full: to its door, or down again when the bus has left
+			local door = BusPlan.FRONT_DOOR.Position + Vector3.new(-1.2, 3, 0)
+			if s.phase == "stop" then
+				if here().X > 13 then
+					shot("carry-rain")
+				end
+				if (here() - door).Magnitude < 9 then
+					shot("carry-door")
+				end
+				if use(door, "handover") then
+					task.delay(0.4, shot, "handover")
+				end
+			else
+				press("E")
+			end
+			return true
+		end
+		-- one stands at the door with its bag
+		if s.state.packer and s.figures[s.state.packer] then
+			local at = BusPlan.IN + Vector3.new(-1.6, 1.8, 2)
+			if use(at, s.item == "cocoa" and "cocoa_give" or "sit_comfort", false, s.item ~= "cocoa") then
+				shot("packs")
+			end
+			return true
+		end
+		-- the kid in the costume has one of our things: hold out a paw
+		for _, f in s.figures do
+			if f.bag and OPTIONS.ask ~= false and s.item ~= "alien" then
+				local p = f.f.model:GetPivot().Position
+				if math.abs(p.X) < 9 then
+					if use(p + Vector3.new(0, 1.6, 0), "giveback") then
+						shot("thief")
+					end
+					return true
+				end
+			end
+		end
+		if s.item == "alien" then
+			use(BusPlan.LOST_BOX.Position + Vector3.new(0, 3, 0), "box")
+			return true
+		end
+		for _, f in s.figures do
+			if f.alien then
+				local at = f.f.model:GetPivot().Position + Vector3.new(0, 1.4, 0)
+				if math.abs(at.X) < 9 then
+					use(at, "grab")
+					shot("chase")
+					return true
+				end
+			end
+		end
+		if s.danger and s.danger.id == "fire" and s.danger.step == "here" then
+			if s.item == "extinguisher" then
+				use(BusPlan.TEA.Position + Vector3.new(0, 2, 0), "exting", false, true)
+				shot("fire")
+			else
+				use(BusPlan.THINGS[2] + Vector3.new(0, 1.4, 0), "ext_take")
+			end
+			return true
+		end
+		if s.danger and s.danger.id == "tapper" and s.danger.step == "here" then
+			shot("tapper")
+			if not s.state.windows[s.danger.n].curtain then
+				use(BusPlan.WINDOWS[s.danger.n].at.Position, "curtain_shut")
+				return true
+			end
+		end
+		if s.pull then
+			use(BusPlan.LEVER.Position, s.pull == "dry" and "lever_wheels" or "lever_boat", false, true)
+			shot("lever")
+			return true
+		end
+		-- two of the same: the one with the higher number is the copy
+		if OPTIONS.hunt ~= false then
+			local by = {}
+			for id, f in s.figures do
+				if f.seat and not f.up then
+					local o = by[f.rider.kid]
+					if o and f.f.cf then
+						local a = o.id > f.id and o or f
+						-- two real kids can be alike too: grabbed twice and still there, then it is one
+						if (seen[a] or 0) < 2 then
+							shot("two-alike")
+							if use(BusPlan.SEATS[a.seat].at.Position + Vector3.new(0, 1.6, 0), "grab", true) then
+								seen[a] = (seen[a] or 0) + 1
+								Lab.log("GRABS", a.id, "beside", a == f and o.id or f.id)
+							end
+							return true
+						end
+					end
+					by[f.rider.kid] = f
+				end
+			end
+			for _, t in s.state.things do
+				if t.spot > 2 then
+					shot("false-thing")
+					use(BusPlan.THINGS[t.spot] + Vector3.new(0, 1.4, 0), "grab", true)
+					return true
+				end
+			end
+		end
+		if s.item == "wet" then
+			if #s.state.rack.hang < 3 then
+				use(RACK, "rack_hang")
+				shot("rack-hang")
+			else
+				shot("rack-full")
+			end
+			return true
+		end
+		if kidJob(s) then
+			return true
+		end
+		local rack = s.state.rack
+		if rack and #rack.hang > 1 then
+			shot("rack-" .. #rack.hang)
+		end
+		if rack and #rack.damp > 0 and not s.item and #rack.hang < 3 then
+			use(BusPlan.SEATS[rack.damp[1]].at.Position + Vector3.new(0, 0.9, 0), "damp_take")
+			return true
+		end
+		for n, w in s.state.windows do
+			if w.open then
+				use(BusPlan.WINDOWS[n].at.Position, "window_shut")
+				return true
+			end
+		end
+		for n, on in s.state.lamps do
+			if not on and s.phase == "caught" then
+				use(BusPlan.LAMPS[n], "relight", false, true)
+				return true
+			end
+		end
+		return false
+	end
+	local function drive(s)
+		if not Hands.driving then
+			hold("S", false)
+			hold("A", false)
+			hold("D", false)
+			use(BusPlan.DRIVER.Position + Vector3.new(0, 1.2, -1.4), "drive")
+			return
+		end
+		hold("W", false)
+		hold("E", false)
+		face(Vector3.new(BusPlan.DRIVER.Position.X, 5, -60))
+		local leg = s.plan.legs[s.state.leg]
+		local to, slow = 0, false
+		if leg and s.phase == "road" then
+			local length = leg.seconds * BusPlan.DRIVE
+			for _, b in leg.bumps do
+				local ahead = b.at * length - s.dist
+				if ahead > -2 and ahead < 75 then
+					to = b.x > 0 and b.x - 0.75 or b.x + 0.75
+				end
+			end
+			if leg.wave then
+				for _, k in leg.wave.kids do
+					local ahead = k.at * length - s.dist
+					if
+						ahead > -8
+						and ahead < 130
+						and not (s.figures[k.wait.rider.id] and s.figures[k.wait.rider.id].seat)
+					then
+						to = 0.8
+						slow = ahead < 45
+						if ahead < 40 then
+							shot("kerb")
+						end
+						break
+					end
+				end
+			end
+		end
+		local gas = s.state.station
+		if gas and gas.step == "sign" and s.phase == "road" and gas.at - s.dist < 190 then
+			to, slow = 0.95, false
+			shot("gas-sign")
+		end
+		-- the bus itself is broken: the pedal down until it stands
+		if s.state.broken and s.phase == "road" and not (leg and leg.wave) and s.state.lead > 25 then
+			slow = true
+		end
+		hold("S", slow)
+		local d = to - s.x
+		hold("D", d > 0.12)
+		hold("A", d < -0.12)
+	end
+	-- later = { { "road", 6, "break", "tyre" } }: 6 s after the bus drives (or stands: "stop") that tester button is pressed
+	for _, l in OPTIONS.later or {} do
+		task.spawn(function()
+			local since
+			while true do
+				task.wait(0.2)
+				local s = Ride.now()
+				since = s.phase == l[1] and (since or os.clock()) or nil
+				if since and os.clock() - since > l[2] then
+					ask:FireServer("test", l[3], l[4])
+					Lab.log("TEST", l[3], l[4])
+					task.delay(1.2, shot, "later-" .. l[3] .. tostring(l[4] or ""))
+					task.delay(4, shot, "later-" .. l[3] .. tostring(l[4] or "") .. "-b")
+					break
+				end
+			end
+		end)
+	end
+	local lastPhase
+	while os.clock() - began < Lab.cfg.seconds - 30 and trips < (OPTIONS.trips or 1) do
+		task.wait()
+		local s = Ride.now()
+		if s.phase ~= lastPhase then
+			free()
+			lastPhase = s.phase
+			local name = tostring(s.phase) .. s.state.leg
+			task.delay(1.6, function()
+				Lab.shot(name)
+			end)
+		end
+		if mine(s) and mine(s).curled then
+			-- a ball on the floor: hold the button until it stands again, like the sign says
+			local t = Hands.target
+			for _, k in { "W", "A", "S", "D", "G" } do
+				hold(k, false)
+			end
+			hold("E", t ~= nil and t.spec.icon == "getup_self")
+			shot("curled")
+		elseif s.phase == "workshop" then
+			drive(s)
+		elseif s.phase == "road" or s.phase == "caught" then
+			-- A wave can start while we're in the aisle. Return to the wheel to
+			-- reach the kids on the kerb, even if a damp blanket has the prompt.
+			local m = mine(s)
+			hold("G", Hands.driving and m ~= nil and m.courage <= m.top - 18)
+			if Hands.driving then
+				-- gets up when somebody needs something and the road allows it
+				local need = false
+				for _, f in s.figures do
+					need = need or f.want ~= nil or f.alien or f.bag ~= nil
+				end
+				local rack = s.state.rack
+				need = need or rack ~= nil and rack.dry < 2 and #rack.damp > 0 and #rack.hang < 3 or s.item == "wet"
+				need = need
+					or s.pull ~= nil
+					or s.item == "alien"
+					or (s.danger ~= nil and s.danger.id ~= "hitchhiker" and s.danger.step == "here")
+				if need and s.speed > 25 and not s.wave then
+					hold("S", false)
+					press("E")
+				else
+					drive(s)
+				end
+			elseif (s.wave and s.item ~= "kid" and s.item ~= "alien") or not inside(s) then
+				drive(s)
+			end
+		elseif s.phase == "stop" then
+			if not board() and not inside(s) then
+				if math.abs(here().X) > 8.4 then
+					path(Vector3.new(0, 0, -14), 2)
+				else
+					drive(s)
+				end
+			end
+		elseif s.phase == "trouble" and s.state.work and s.state.work.id == "petrol" then
+			-- in with it, wait, out with it
+			if s.state.flow then
+				if (s.state.fuel or 0) >= 97 then
+					use(BusPlan.FILLER + Vector3.new(0.6, 0, 0), "nozzle_out")
+					shot("gas-full")
+				else
+					go(Vector3.new(12.5, 0, 4), 1.5)
+					shot("gas-fills")
+				end
+			elseif (s.state.fuel or 0) < 97 then
+				shot("gas")
+				use(BusPlan.PETROL + Vector3.new(0, 3, 0), "nozzle")
+			else
+				drive(s)
+			end
+		elseif s.phase == "trouble" then
+			if s.state.work and s.state.work.done < 1 then
+				if
+					use(
+						BusPlan.FIX[s.state.work.id]
+								and BusPlan.FIX[s.state.work.id][1] + (s.state.work.id == "tyre" and Vector3.new(
+									-2.4,
+									1.6,
+									0
+								) or s.state.work.id == "door" and Vector3.new(-2.6, 4, 0) or Vector3.new(
+									0,
+									3,
+									2.4
+								))
+							or BusPlan.HANDLES[1] + Vector3.new(0, 2.6, -1.4),
+						({ tree = "saw", boil = "water_bonnet", lamps = "bulb", door = "unjam" })[s.state.work.id]
+							or s.state.work.id == "tyre" and (s.state.work.done < 0.4 and "jack" or "wheel")
+							or "plank",
+						false,
+						true
+					)
+				then
+					shot("working")
+				end
+			else
+				hold("E", false)
+				if path(Vector3.new(0, 0, -14), 2) or math.abs(here().X) < 5 then
+					drive(s)
+				end
+			end
+		elseif s.phase == "over" then
+			free()
+			task.wait(2)
+			Lab.shot("over")
+			break
+		end
+	end
+	free()
+	task.wait(2)
+	Lab.shot("ticket")
+	Lab.log("PLAYED trips", trips, "seconds", os.clock() - began, "longest quiet", quiet, "phase", Ride.now().phase)
+	task.wait(1)
+end

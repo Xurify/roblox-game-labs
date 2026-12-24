@@ -64,7 +64,7 @@ end
 function Progression.isBlockUnlocked(prof: Profile.Profile, blockId: string, now: number): (boolean, string)
 	local d = Defs.get(blockId)
 	if d == nil then
-		return false, "Unknown block"
+		return false, "No such part"
 	end
 	local rank = Progression.rank(prof)
 	if d.gate == "lab" then
@@ -74,7 +74,7 @@ function Progression.isBlockUnlocked(prof: Profile.Profile, blockId: string, now
 		end
 	end
 	if d.rank > rank then
-		return false, `Unlock at Rank {d.rank}`
+		return false, `Opens at rank {d.rank}`
 	end
 	return true, "ok"
 end
@@ -167,7 +167,7 @@ function Progression.topListingLine(): string
 			then `{best.name} by {best.author} (rented {best.rentals} times)`
 			else `{best.name} by {best.author}`
 	end
-	return "No blueprints yet"
+	return "none yet"
 end
 
 local function upsertCatalog(listing: Market.Listing)
@@ -447,7 +447,7 @@ local function grantDrop(
 		local mDef = Config.Mutations[drop.mut]
 		local bName = if bDef then bDef.name else drop.block
 		local mName = if mDef then mDef.name else drop.mut
-		Net.broadcast("rare", `[RARE DROP] {player.DisplayName} salvaged a {mName} {bName}!`)
+		Net.broadcast("rare", `{player.DisplayName} found a {mName} {bName}`)
 	else
 		prof.scrap += drop.scrap
 	end
@@ -535,7 +535,7 @@ function Progression.awardMatch(
 			if st then
 				st.useRental = false
 			end
-			Net.notify(player, "info", `Rental '{prof.rental.name}' expired. Back to your garage mech!`)
+			Net.notify(player, "info", `Your rent of {prof.rental.name} is over`)
 			prof.rental = nil
 		end
 	end
@@ -608,17 +608,17 @@ function Progression.upgradeCpu(player: Player, now: number): boolean
 	end
 	local cost = Economy.cpuUpgradeCost(Config.Cpu, prof.cpuLevel)
 	if cost == nil then
-		Net.notify(player, "info", "CPU already at max level!")
+		Net.notify(player, "info", "CPU is at its maximum")
 		return false
 	end
 	if prof.scrap < cost then
-		Net.notify(player, "warn", `Need {cost} Scrap (you have {prof.scrap})`)
+		Net.notify(player, "warn", `You need {cost} scrap. You have {prof.scrap}`)
 		return false
 	end
 	prof.scrap -= cost
 	prof.cpuLevel += 1
 	Data.markDirty(player)
-	Net.notify(player, "good", `CPU upgraded to {Progression.cpuCap(prof)}!`)
+	Net.notify(player, "good", `CPU is now {Progression.cpuCap(prof)}`)
 	Progression.sync(player, now)
 	return true
 end
@@ -670,7 +670,7 @@ function Progression.startRefine(player: Player, jobId: string, now: number): bo
 		return false
 	end
 	if prof.refine ~= nil then
-		Net.notify(player, "warn", "Refinery already running!")
+		Net.notify(player, "warn", "The smelter is busy")
 		return false
 	end
 	local found: Calendar.Job? = nil
@@ -685,7 +685,7 @@ function Progression.startRefine(player: Player, jobId: string, now: number): bo
 	end
 	prof.refine = { job = found.id, startedAt = now, seconds = found.seconds }
 	Data.markDirty(player)
-	Net.notify(player, "good", `Refinery started: {found.label} ({Calendar.fmt(found.seconds)})`)
+	Net.notify(player, "good", `Done in {Calendar.fmt(found.seconds)}`)
 	Progression.sync(player, now)
 	return true
 end
@@ -697,7 +697,7 @@ function Progression.claimRefine(player: Player, now: number): boolean
 	end
 	local status = Calendar.refineStatus(prof.refine, now)
 	if status ~= "done" then
-		Net.notify(player, "warn", "Refinery job not ready yet!")
+		Net.notify(player, "warn", "Not done yet")
 		return false
 	end
 	local found: Calendar.Job? = nil
@@ -710,7 +710,7 @@ function Progression.claimRefine(player: Player, now: number): boolean
 	prof.refine = nil
 	if found then
 		prof.scrap += found.scrap
-		Net.notify(player, "good", `Refinery complete! +{found.scrap} Scrap`)
+		Net.notify(player, "good", `+{found.scrap} scrap`)
 		if found.mutationRoll then
 			grantDrop(player, prof, now, { storm = Events.isStorm(now), raid = false, forceMutation = true })
 		end
@@ -726,7 +726,7 @@ function Progression.buyMerchant(player: Player, offerId: string, now: number): 
 		return false
 	end
 	if prof.bought[offerId] then
-		Net.notify(player, "info", "Already purchased in this rotation")
+		Net.notify(player, "info", "You already bought this")
 		return false
 	end
 	local offers = Progression.merchantStock(now)
@@ -738,12 +738,12 @@ function Progression.buyMerchant(player: Player, offerId: string, now: number): 
 		end
 	end
 	if target == nil then
-		Net.notify(player, "warn", "Merchant rotated! Check the new stock.")
+		Net.notify(player, "warn", "The shop has new items")
 		Progression.sync(player, now)
 		return false
 	end
 	if prof.coins < target.price then
-		Net.notify(player, "warn", `Need {target.price} Coins (you have {prof.coins})`)
+		Net.notify(player, "warn", `You need {target.price} coins. You have {prof.coins}`)
 		return false
 	end
 	prof.coins -= target.price
@@ -751,13 +751,15 @@ function Progression.buyMerchant(player: Player, offerId: string, now: number): 
 	if target.kind == "mutation" and target.block and target.mut then
 		local k = Defs.mutKey(target.block, target.mut)
 		prof.inv[k] = (prof.inv[k] or 0) + 1
-		Net.notify(player, "rare", `Bought {target.label} from Drifting Merchant!`)
+		local bDef, mDef = Defs.get(target.block), Config.Mutations[target.mut]
+		local what = if bDef and mDef then `{mDef.name} {bDef.name}` else target.label
+		Net.notify(player, "rare", `You bought {what}`)
 	elseif target.kind == "paint" and target.paint then
 		prof.paints[target.paint] = true
-		Net.notify(player, "good", `Unlocked {target.label}!`)
+		Net.notify(player, "good", `You bought {target.label}`)
 	elseif target.kind == "scrap" and target.scrap then
 		prof.scrap += target.scrap
-		Net.notify(player, "good", `Bought +{target.scrap} Scrap!`)
+		Net.notify(player, "good", `+{target.scrap} scrap`)
 	end
 	Data.markDirty(player)
 	Progression.sync(player, now)
@@ -771,14 +773,14 @@ function Progression.publishBlueprint(player: Player, name: string?, now: number
 	end
 	local rank = Progression.rank(prof)
 	if rank < Config.Market.PublishRank then
-		Net.notify(player, "warn", `Reach Rank {Config.Market.PublishRank} to publish blueprints`)
+		Net.notify(player, "warn", `Opens at rank {Config.Market.PublishRank}`)
 		return false
 	end
 	local bp = Session.activeBlueprint(player)
 	local ctx = Progression.blueprintCtx(prof, now, bp)
 	local report = Blueprint.validate(bp, ctx)
 	if not report.ok then
-		Net.notify(player, "warn", `Cannot publish: {report.reason}`)
+		Net.notify(player, "warn", `Fix your mech first: {report.reason}`)
 		return false
 	end
 	local cleanName = if name and #name >= 2 then string.sub(string.gsub(name, "[^%w%s%-_]", ""), 1, 20) else bp.name
@@ -804,11 +806,7 @@ function Progression.publishBlueprint(player: Player, name: string?, now: number
 	prof.listing = listing
 	upsertCatalog(listing)
 	Data.markDirty(player)
-	Net.notify(
-		player,
-		"good",
-		`Published '{cleanName}' (Score {math.floor(sc * 100)}%)! Bots & players can now rent it for royalties.`
-	)
+	Net.notify(player, "good", `Others can now rent {cleanName}`)
 	Progression.sync(player, now)
 	return true
 end
@@ -827,11 +825,11 @@ function Progression.rentListing(player: Player, listingId: string, now: number)
 		end
 	end
 	if target == nil then
-		Net.notify(player, "warn", "Listing not found")
+		Net.notify(player, "warn", "That mech is gone")
 		return false
 	end
 	if prof.coins < Config.Market.RentCost then
-		Net.notify(player, "warn", `Need {Config.Market.RentCost} Coins to rent`)
+		Net.notify(player, "warn", `You need {Config.Market.RentCost} coins`)
 		return false
 	end
 	prof.coins -= Config.Market.RentCost
@@ -849,13 +847,13 @@ function Progression.rentListing(player: Player, listingId: string, now: number)
 		target.pending += royalty
 		for _, other in Players:GetPlayers() do
 			if other.UserId == target.authorId then
-				Net.notify(other, "good", `{player.DisplayName} rented your '{target.name}' (+{royalty} Coins)!`)
+				Net.notify(other, "good", `{player.DisplayName} rented {target.name}: +{royalty} coins`)
 				Progression.sync(other, now)
 			end
 		end
 	end
 	Data.markDirty(player)
-	Net.notify(player, "good", `Rented '{target.name}' for {Config.Market.RentMatches} matches!`)
+	Net.notify(player, "good", `You have {target.name} for {Config.Market.RentMatches} fights`)
 	Progression.sync(player, now)
 	return true
 end
@@ -867,11 +865,7 @@ function Progression.toggleRental(player: Player, now: number): boolean
 		return false
 	end
 	st.useRental = not st.useRental
-	Net.notify(
-		player,
-		"info",
-		if st.useRental then `Active mech: Rental '{prof.rental.name}'` else "Active mech: Your garage blueprint"
-	)
+	Net.notify(player, "info", if st.useRental then `You use {prof.rental.name}` else "You use your own mech")
 	Progression.sync(player, now)
 	return true
 end
@@ -884,12 +878,12 @@ function Progression.claimRoyalties(player: Player, now: number): boolean
 	Market.accrue(Config.Market, prof.listing, now, rng)
 	local c = Market.claim(prof.listing)
 	if c <= 0 then
-		Net.notify(player, "info", "No pending royalties yet — check back soon!")
+		Net.notify(player, "info", "No coins to collect yet")
 		return false
 	end
 	prof.coins += c
 	Data.markDirty(player)
-	Net.notify(player, "good", `Claimed +{c} royalty Coins from '{prof.listing.name}'!`)
+	Net.notify(player, "good", `+{c} coins from {prof.listing.name}`)
 	Progression.sync(player, now)
 	return true
 end
@@ -901,18 +895,18 @@ function Progression.claimWeekly(player: Player, now: number): boolean
 	end
 	ensureWeekly(prof, now)
 	if prof.weekly.claimed then
-		Net.notify(player, "info", "Weekly reward already claimed")
+		Net.notify(player, "info", "You already took this")
 		return false
 	end
 	if prof.weekly.wins < Config.Events.WeeklyWinGoal then
-		Net.notify(player, "warn", `Win {Config.Events.WeeklyWinGoal - prof.weekly.wins} more matches this week`)
+		Net.notify(player, "warn", `Win {Config.Events.WeeklyWinGoal - prof.weekly.wins} more fights this week`)
 		return false
 	end
 	prof.weekly.claimed = true
 	prof.coins += Config.Events.WeeklyReward
 	grantDrop(player, prof, now, { storm = true, raid = false, forceMutation = true })
 	Data.markDirty(player)
-	Net.notify(player, "big", `Weekly Surge complete! +{Config.Events.WeeklyReward} Coins + Featured Mutation!`)
+	Net.notify(player, "big", `+{Config.Events.WeeklyReward} coins and a rare part`)
 	Progression.sync(player, now)
 	return true
 end
@@ -934,22 +928,22 @@ function Progression.buyShop(player: Player, itemId: string, now: number): boole
 	end
 	if item.kind == "slot" then
 		if prof.slots >= 8 then
-			Net.notify(player, "info", "Max blueprint slots reached (8)")
+			Net.notify(player, "info", "You have all 8")
 			return false
 		end
 		prof.slots += 1
-		Net.notify(player, "good", `[Studio Stub] +1 Blueprint Slot unlocked ({prof.slots} total)`)
+		Net.notify(player, "good", `One more mech. You can have {prof.slots}`)
 	elseif item.kind == "bay" then
 		prof.owned.bay = true
-		Net.notify(player, "good", "[Studio Stub] Extra Garage Bay unlocked!")
+		Net.notify(player, "good", "You bought a bay")
 	elseif item.kind == "paint" then
 		local paintId = if item.id == "paint_magma" then "magma" else "arctic"
 		prof.paints[paintId] = true
 		prof.owned[item.id] = true
-		Net.notify(player, "good", `[Studio Stub] {item.label} unlocked!`)
+		Net.notify(player, "good", `You bought {item.label}`)
 	elseif item.kind == "pass" then
 		prof.owned.raidpass = true
-		Net.notify(player, "good", "[Studio Stub] Raid Pass unlocked (cosmetic trophies)!")
+		Net.notify(player, "good", "You bought the hunter trophies")
 	end
 	Data.markDirty(player)
 	Progression.sync(player, now)

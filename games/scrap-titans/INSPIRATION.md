@@ -20,7 +20,7 @@ Scrap Titans started from **Robocraft**: what people loved, and what held it bac
 ## What we kept and what we changed
 
 - **Kept:** Building a machine from blocks, and damage that takes the real blocks off it.
-- **Changed:** A fight starts within about 30 seconds, bots fill the teams, nothing that adds power is for sale, and your build is never lost.
+- **Changed:** The first fight starts seconds after the title, one foe at a time. In the older team mode bots fill the teams. In both, nothing that adds power is for sale, and your build is never lost.
 
 ## The look
 
@@ -28,7 +28,11 @@ A 1990s model-kit box come to life: chunky painted mechs in a junkyard at sunset
 
 - [Gunpla model kits](https://en.wikipedia.org/wiki/Gunpla): sprues, box art and instruction sheets.
 
-## The loop: Autopsy, refit, rematch
+## The loop: THE CLIMB
+
+Rip a part off a foe, bolt it on, grow, and fight something bigger. It is Robocraft's own hook, real blocks coming off a real machine, with one change: what comes off is yours to wear. The rules and numbers are our own; [NOTES.md](NOTES.md) explains them.
+
+## The older 4 v 4 loop: Autopsy, refit, rematch
 
 See where your mech really broke, fix that with one tap, and fight the same rival to find out if it helped. [NOTES.md](NOTES.md) says how far it is built.
 

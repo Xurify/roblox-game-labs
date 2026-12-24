@@ -19,6 +19,15 @@ export type Listing = {
 export type Rental = { name: string, code: string, left: number, listingId: string }
 export type Weekly = { week: number, wins: number, claimed: boolean }
 
+export type Climb = {
+	runs: number, -- finished climbs
+	view: string, -- "out" over the shoulder, "in" from the seat
+	told: boolean, -- has seen the hint about the other view
+	best: number, -- tallest ever, in metres
+	clears: number,
+	shelf: { any }, -- Graft.Part, newest first; the first one is your second arm next time
+}
+
 export type Profile = {
 	v: number,
 	scrap: number,
@@ -51,6 +60,7 @@ export type Profile = {
 	best: { wrecks: number, limb: number },
 	rivals: { any }, -- Autopsy.Rival, newest first
 	lastCut: { zone: string, share: number, fixed: boolean }, -- where the last autopsy pointed
+	climb: Climb,
 }
 
 local Profile = {}
@@ -90,6 +100,7 @@ function Profile.new(now: number, startCoins: number, startScrap: number): Profi
 		best = { wrecks = 0, limb = 0 },
 		rivals = {},
 		lastCut = { zone = "", share = 0, fixed = false },
+		climb = { runs = 0, best = 0, clears = 0, shelf = {}, view = "out", told = false },
 	}
 end
 
@@ -100,10 +111,16 @@ function Profile.migrate(raw: any, now: number, startCoins: number, startScrap: 
 		return fresh
 	end
 	local out: any = fresh
+	local climb = table.clone(fresh.climb)
 	for k, v in raw do
 		local optional = k == "starter" or k == "refine" or k == "listing" or k == "rental"
 		if type(k) == "string" and (optional or (out[k] ~= nil and type(out[k]) == type(v))) then
 			out[k] = v
+		end
+	end
+	for k, v in climb :: any do
+		if type(out.climb[k]) ~= type(v) then
+			out.climb[k] = v
 		end
 	end
 	out.v = Profile.Version

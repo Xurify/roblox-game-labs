@@ -6,6 +6,7 @@ These rules bind every thread titled `[RBX] …`. Your thread prompt names your 
 Build a playable Roblox prototype that turns a failed Steam game's core loop into an original Roblox game designed for retention. The user tests it by opening `build/<slug>.rbxl` in Roblox Studio and pressing Play. Never open Roblox Studio on the user's screen; run it only through the hidden-desktop rig in `lab/`.
 
 ## Mindset
+- Read [docs/LESSONS.md](docs/LESSONS.md) first: what real playtests taught us. It outranks taste.
 - Boil the ocean. Engineering difficulty is never a reason to cut or fake a feature. Vehicle physics, localized damage, reaction chemistry, crowd AI and netcode are all fair game. The source game's design, Roblox starter-kit habits and the research docs are hypotheses, not limits.
 - Ambitious but runnable. Make the core loop playable within your first ~15 minutes of work, then iterate. Fix the loop before you build the factory.
 - Zero sunk cost. 2-strike rule: if two fixes for the same problem fail, write the constraints you learned in NOTES.md, delete that approach and rebuild it a different way.

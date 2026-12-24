@@ -9,6 +9,7 @@ export type Difficulty = {
 	damageMult: number,
 	preferRange: number,
 	aggression: number,
+	lag: number?, -- seconds its aim trails a moving target, so moving is the way to be missed
 	brave: boolean?, -- never backs off (rookie fights stay in your face)
 }
 

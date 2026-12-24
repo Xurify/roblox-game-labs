@@ -1,0 +1,595 @@
+--!strict
+--!native
+-- Green: what grows and stands beside the road on the hill. Trees, dry stone walls, fences, hills with cottages on them.
+local Kit = script.Parent.Parent.Kit
+local Mesh = require(Kit.Mesh)
+local Carve = require(Kit.Carve)
+local Homes = require(Kit.Homes)
+
+local Green = {}
+local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
+local c = Color3.fromRGB
+local pi, cos, sin, clamp, noise = math.pi, math.cos, math.sin, math.clamp, math.noise
+local tone = Homes.tone
+local WHITE = Color3.new(1, 1, 1)
+type B = Carve.Builder
+
+Green.GRASS = c(146, 158, 70)
+Green.STRAW = c(206, 178, 86)
+local GRASS, STRAW = Green.GRASS, Green.STRAW
+local BARK = c(112, 76, 64)
+local STONE = c(204, 180, 160)
+Green.LEAVES = { c(226, 138, 52), c(238, 184, 70), c(204, 84, 56), c(142, 156, 62) }
+local THREAD = c(250, 232, 190)
+
+-- single leaves that stand out of a crown, so that its edge is never a smooth ball. at: a place on it, out: away from it
+function Green.sprig(b: B, at: Vector3, out: Vector3, long: number, col: Color3, rng: Random)
+	local pose = CFrame.lookAt(at, at + out)
+		* ang(rng:NextNumber(-0.9, 0.9), rng:NextNumber(-0.9, 0.9), rng:NextNumber(0, 6))
+	local w = long * 0.3
+	local a, d = b:vert(pose.Position, tone(col, 0.7)), b:vert(pose * v3(0, w * 0.3, -long), tone(col, 1.16))
+	local e, f = b:vert(pose * v3(w, 0, -long * 0.45), col), b:vert(pose * v3(-w, 0, -long * 0.45), tone(col, 0.92))
+	b:tri(a, e, d)
+	b:tri(a, d, f)
+	b:tri(a, d, e)
+	b:tri(a, f, d)
+end
+
+-- a ball of leaves: many small tufts on a round body, lit from above
+local function crown(b: B, at: Vector3, r: Vector3, n: number, col: Color3, rng: Random)
+	b:blob(r * 1.75, 2, cf(at), tone(col, 0.6), Mesh.rough(0.08, 2, rng:NextNumber(0, 9)))
+	for i = 1, n do
+		-- spread evenly round the ball
+		local y = 1 - (i - 0.5) / n * 1.75
+		local flat = math.sqrt(math.max(0, 1 - y * y))
+		local a = i * 2.39996 + rng:NextNumber(-0.2, 0.2)
+		local p = at + v3(cos(a) * flat * r.X, y * r.Y, sin(a) * flat * r.Z) * 0.82
+		local size = (r.X + r.Y) * 0.5 * rng:NextNumber(0.5, 0.72)
+		b:blob(
+			v3(size, size * 0.86, size),
+			1,
+			cf(p) * ang(rng:NextNumber(0, 3), a, 0),
+			tone(col, 0.72 + 0.32 * (y + 1) / 2 + rng:NextNumber(-0.07, 0.09))
+		)
+		for _ = 1, 7 do
+			local way = (v3(rng:NextNumber(-1, 1), rng:NextNumber(-0.5, 1), rng:NextNumber(-1, 1)) + (p - at).Unit).Unit
+			Green.sprig(
+				b,
+				p + way * size * 0.42,
+				way,
+				rng:NextNumber(0.5, 0.95),
+				tone(col, 0.8 + 0.3 * (y + 1) / 2 + rng:NextNumber(-0.1, 0.12)),
+				rng
+			)
+		end
+	end
+end
+
+function Green.tree(seed: number, col: Color3, apples: boolean): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	local bend = rng:NextNumber(-1.2, 1.2)
+	b:tube(Mesh.curve({ v3(0, -1, 0), v3(bend * 0.4, 3, 0.2), v3(bend, 6.4, 0), v3(bend * 0.6, 9, 0) }, 3), function(t)
+		return 1.05 - t * 0.55
+	end, 8, BARK)
+	for i = 0, 3 do
+		local a = i / 4 * pi * 2 + 0.4
+		b:tube(
+			{ v3(cos(a) * 1.7, -0.6, sin(a) * 1.7), v3(cos(a) * 0.7, 0.7, sin(a) * 0.7), v3(0, 2, 0) },
+			0.34,
+			5,
+			BARK
+		)
+	end
+	for _, s in { -1, 1 } do
+		b:tube({ v3(bend, 5.6, 0), v3(bend + s * 2.4, 8, 0.6 * s) }, 0.36, 5, BARK)
+	end
+	crown(b, v3(bend, 11.5, 0), v3(4.6, 4, 4.4), 16, col, rng)
+	crown(b, v3(bend - 3.2, 9, 1), v3(3, 2.5, 2.8), 9, tone(col, 0.94), rng)
+	crown(b, v3(bend + 3.1, 9.4, -0.8), v3(3.1, 2.7, 2.9), 9, tone(col, 1.04), rng)
+	if apples then
+		for i = 1, 16 do
+			local a, y = i * 2.4, rng:NextNumber(-0.9, 0.5)
+			local f = math.sqrt(1 - y * y)
+			b:blob(Vector3.one * 0.95, 1, cf(bend + cos(a) * f * 6.1, 10.6 + y * 4.4, sin(a) * f * 5), c(214, 52, 44))
+		end
+	end
+	b:shade({ low = 0.78, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
+	return b
+end
+
+function Green.poplar(seed: number, col: Color3): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	b:tube({ v3(0, -1, 0), v3(0.1, 4, 0), v3(0, 9, 0) }, 0.7, 7, BARK)
+	crown(b, v3(0, 13, 0), v3(3.1, 9, 3.1), 26, col, rng)
+	crown(b, v3(0.2, 23, 0), v3(1.9, 6, 1.9), 12, tone(col, 1.06), rng)
+	b:shade({ low = 0.78, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
+	return b
+end
+
+function Green.bush(seed: number, col: Color3, dots: Color3?): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	for i = -1, 1 do
+		crown(b, v3(i * 2.1, 1.1 + (1 - math.abs(i)) * 0.4, rng:NextNumber(-0.3, 0.3)), v3(1.7, 1.5, 1.5), 9, col, rng)
+	end
+	if dots then
+		for _ = 1, 18 do
+			local x = rng:NextNumber(-3.4, 3.4)
+			local z = (if rng:NextNumber() < 0.5 then -1 else 1) * rng:NextNumber(0.9, 1.5)
+			b:blob(Vector3.one * 0.5, 1, cf(x, rng:NextNumber(0.9, 2.5), z), dots)
+		end
+	end
+	b:shade({ low = 0.6, high = 1.08, grain = 0.05, tint = c(120, 70, 110) })
+	return b
+end
+
+-- What lies and grows between the houses, 26 x 24 studs, its middle at 0: grass in clumps, flowers in drifts, fallen leaves
+function Green.field(seed: number, flowers: { Color3 }): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	local green = { tone(GRASS, 0.8), tone(GRASS, 1.12), tone(STRAW, 0.95), c(124, 146, 66) }
+	for n = 1, 13 do
+		local x, z = rng:NextNumber(-12, 12), rng:NextNumber(-11, 11)
+		local col = green[n % 4 + 1]
+		for _ = 1, 9 do
+			local a, r = rng:NextNumber(0, pi * 2), rng:NextNumber(0, 0.9)
+			local at = v3(x + cos(a) * r, 0, z + sin(a) * r)
+			local lean = v3(cos(a), 0, sin(a)) * rng:NextNumber(0.2, 0.7)
+			local h = rng:NextNumber(0.8, 1.9)
+			local side = v3(-sin(a), 0, cos(a)) * 0.13
+			local p, q = b:vert(at - side, tone(col, 0.6)), b:vert(at + side, tone(col, 0.6))
+			local tip = b:vert(at + lean + v3(0, h, 0), tone(col, 1.2))
+			b:tri(p, q, tip)
+			b:tri(q, p, tip)
+		end
+	end
+	-- a drift of flowers
+	local dx, dz = rng:NextNumber(-6, 6), rng:NextNumber(-6, 6)
+	for i = 1, 26 do
+		local x, z =
+			dx + rng:NextNumber(-1, 1) * rng:NextNumber(0, 7), dz + rng:NextNumber(-1, 1) * rng:NextNumber(0, 7)
+		local h, col = rng:NextNumber(0.7, 1.6), flowers[i % #flowers + 1]
+		local stem = b:vert(v3(x, h, z), tone(col, 0.7))
+		local r = rng:NextNumber(0.26, 0.4)
+		for k = 0, 4 do
+			local a, e = k / 5 * pi * 2, (k + 0.8) / 5 * pi * 2
+			local p = b:vert(v3(x + cos(a) * r, h + 0.14, z + sin(a) * r), col)
+			local q = b:vert(v3(x + cos(e) * r, h + 0.14, z + sin(e) * r), col)
+			b:tri(stem, q, p)
+			b:tri(stem, p, q)
+		end
+		local s0, s1 = b:vert(v3(x - 0.05, 0, z), tone(GRASS, 0.6)), b:vert(v3(x + 0.05, 0, z), tone(GRASS, 0.6))
+		b:tri(s0, s1, stem)
+		b:tri(s1, s0, stem)
+	end
+	return b
+end
+
+-- leaves the wind has swept to the kerb, 16 long; x = 0 is the edge of the road, they lie towards its middle
+function Green.leaves(seed: number): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	for i = 1, 46 do
+		local x = -(rng:NextNumber() ^ 2.2) * 7
+		local z = rng:NextNumber(-8, 8)
+		local col = Green.LEAVES[i % 3 + 1]
+		local s = rng:NextNumber(0.24, 0.46)
+		local pose = cf(x, 0.05 + rng:NextNumber(0, 0.1), z)
+			* ang(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 6), rng:NextNumber(-0.25, 0.25))
+		local a, d = b:vert(pose * v3(0, 0, -s), tone(col, 0.8)), b:vert(pose * v3(0, 0, s), tone(col, 1.1))
+		local e, f = b:vert(pose * v3(s * 0.62, 0.04, 0), col), b:vert(pose * v3(-s * 0.62, 0.04, 0), tone(col, 0.9))
+		b:tri(a, d, e)
+		b:tri(a, f, d)
+	end
+	return b
+end
+
+-- a dry stone wall, 12 long
+function Green.wall(seed: number): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	local y = -0.9
+	for row = 0, 3 do
+		local h = 0.86 - row * 0.05
+		local z = -6 - rng:NextNumber(0, 0.7)
+		while z < 5.7 do
+			local w = math.min(rng:NextNumber(1, 2.1), 6.1 - z)
+			b:box(
+				v3(1.5 - row * 0.14, h, w - 0.06),
+				0.16,
+				cf(rng:NextNumber(-0.08, 0.08), y + h / 2, z + w / 2) * ang(0, 0, rng:NextNumber(-0.04, 0.04)),
+				tone(STONE, rng:NextNumber(0.7, 1.05))
+			)
+			z += w
+		end
+		y += h - 0.03
+	end
+	for i = 0, 10 do
+		b:box(
+			v3(1.35, 0.95, 0.86),
+			0.22,
+			cf(0, y + 0.32, -5.4 + i * 1.08) * ang(rng:NextNumber(-0.24, 0.24), 0, 0),
+			tone(STONE, rng:NextNumber(0.78, 1.1))
+		)
+	end
+	-- moss, and grass at its foot
+	for _ = 1, 5 do
+		b:blob(v3(0.9, 0.3, 1.5), 1, cf(rng:NextNumber(-0.4, 0.4), y + 0.76, rng:NextNumber(-5, 5)), c(134, 152, 66))
+	end
+	b:shade({ low = 0.66, high = 1.06, grain = 0.05, tint = c(110, 74, 110) })
+	return b
+end
+
+function Green.fence(seed: number, col: Color3): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	for i = 0, 8 do
+		local h = 3 + rng:NextNumber(-0.18, 0.18)
+		local at = cf(0, h / 2 - 0.3, -5.3 + i * 1.33)
+			* ang(0, 0, rng:NextNumber(-0.05, 0.05))
+			* ang(rng:NextNumber(-0.05, 0.05), 0, 0)
+		b:box(v3(0.26, h, 0.86), 0.08, at, tone(col, rng:NextNumber(0.86, 1.05)))
+		b:lathe({ v2(0.5, 0), v2(0, 0.55) }, 4, at * cf(0, h / 2, 0) * ang(0, pi / 4, 0), tone(col, 0.98))
+	end
+	for _, y in { 0.7, 1.9 } do
+		b:box(v3(0.24, 0.36, 12), 0.06, cf(0.24, y, 0), tone(col, 0.82))
+	end
+	b:shade({ low = 0.7, high = 1.05 })
+	return b
+end
+
+-- grass and flowers, a tuft two studs wide
+function Green.tuft(seed: number, flowers: { Color3 }): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	for i = 1, 24 do
+		local a, r = i * 2.4, rng:NextNumber(0.1, 1.7)
+		local p = v3(cos(a) * r, -0.3, sin(a) * r)
+		local h = rng:NextNumber(0.9, 2.1)
+		local out = v3(cos(a) * 0.5, h, sin(a) * 0.5)
+		local side = v3(-sin(a), 0, cos(a)) * 0.17
+		local col = tone(if i % 3 == 0 then STRAW else GRASS, rng:NextNumber(0.72, 1.1))
+		local q, w, e = b:vert(p - side, tone(col, 0.6)), b:vert(p + side, tone(col, 0.6)), b:vert(p + out, col)
+		b:tri(q, w, e)
+		b:tri(w, q, e)
+		if i % 2 == 0 and #flowers > 0 then
+			local at = cf(p + out + v3(0, 0.05, 0)) * ang(0.5 * cos(a), 0, 0.5 * sin(a))
+			b:lathe({ v2(0, 0.02), v2(0.27, 0.1), v2(0, 0.08) }, 6, at, flowers[i % #flowers + 1])
+			b:blob(Vector3.one * 0.17, 0, at * cf(0, 0.1, 0), c(250, 214, 110))
+		end
+	end
+	return b
+end
+
+local BLOOMS = {
+	{ c(226, 82, 62), c(250, 236, 214) },
+	{ c(250, 190, 70), c(196, 120, 170) },
+	{ c(250, 236, 214), c(236, 150, 90) },
+}
+-- 24 studs of the edge of the valley in one piece: wall, grass, flowers. x = 0 is the middle of the wall
+function Green.verge(seed: number, open: boolean): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	if not open then
+		b:add(Green.wall(seed), cf(0, 0, -6))
+		b:add(Green.wall(seed + 7), cf(0, 0, 6) * ang(0, pi, 0))
+	else
+		-- a gate stands open on a path down into the valley
+		for _, s in { -1, 1 } do
+			b:add(Green.wall(seed + s), cf(0, 0, s * 9.6) * ang(0, if s > 0 then pi else 0, 0), nil)
+			b:box(v3(1.1, 5, 1.1), 0.12, cf(0, 2, s * 3.4), c(150, 104, 80))
+			b:blob(Vector3.one * 1.5, 1, cf(0, 4.8, s * 3.4), c(222, 190, 150))
+		end
+		for i = 0, 4 do
+			b:box(v3(5.6, 0.34, 0.24), 0.05, cf(-2.9, 0.8 + i * 0.72, -3.2) * ang(0, 0.16, 0), c(178, 124, 88))
+		end
+		b:box(v3(6, 0.34, 0.2), 0.05, cf(-2.9, 2.2, -3.1) * ang(0, 0.16, 0.5), c(178, 124, 88))
+		for i = 0, 7 do
+			b:box(
+				v3(2.3, 0.4, 1.8),
+				0.14,
+				cf(1.6 - i * 2.4, -0.2 - math.max(0, i - 2) * 0.3, rng:NextNumber(-0.6, 0.6))
+					* ang(0, rng:NextNumber(-0.4, 0.4), 0),
+				tone(STONE, rng:NextNumber(0.8, 1.05))
+			)
+		end
+	end
+	for i = 1, 11 do
+		local z = -11 + i * 2 + rng:NextNumber(-0.8, 0.8)
+		local x = if i % 3 == 0 then -rng:NextNumber(2, 9) else rng:NextNumber(1.2, 2.7)
+		if not open or math.abs(z) > 3.6 then
+			b:add(
+				Green.tuft(seed * 20 + i, if i % 2 == 0 then BLOOMS[(seed + i) % 3 + 1] else {}),
+				cf(x, 0.2 + math.min(0, x + 3) * 0.1, z) * ang(0, i, 0) * cf(0, 0, 0)
+			)
+		end
+	end
+	return b
+end
+-- the same length on the side of the houses: fence, wall or hedge with grass behind it
+function Green.border(seed: number, kind: string): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	for _, s in { -1, 1 } do
+		if kind == "wall" then
+			b:add(Green.wall(seed + s), cf(0, -0.5, s * 6))
+		elseif kind == "hedge" then
+			for i = 0, 3 do
+				local z = s * 6 - 4.6 + i * 3.05
+				b:blob(v3(2.6, 4, 3.6), 2, cf(0, 1.1, z), c(116, 138, 66), Mesh.rough(0.1, 3, seed + i))
+				b:blob(v3(2, 1.6, 2.8), 1, cf(0.1, 2.5, z + 0.8), c(150, 164, 76), Mesh.rough(0.1, 3, i))
+			end
+		else
+			b:add(Green.fence(seed + s, if kind == "white" then c(250, 236, 208) else c(196, 134, 92)), cf(0, 0, s * 6))
+		end
+	end
+	for i = 1, 8 do
+		b:add(
+			Green.tuft(seed * 30 + i, if i % 2 == 0 then BLOOMS[(seed + i) % 3 + 1] else {}),
+			cf(rng:NextNumber(1.2, 3), -0.4, -12 + i * 2.9) * ang(0, i, 0)
+		)
+	end
+	return b
+end
+
+function Green.sheep(seed: number): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	local wool, face = c(252, 240, 220), c(92, 66, 74)
+	b:blob(v3(3, 2.6, 4), 2, cf(0, 2.4, 0), tone(wool, 0.9))
+	for i = 1, 20 do
+		local a, y = i * 2.4, 1 - i / 20 * 1.7
+		local f = math.sqrt(1 - math.min(1, y * y))
+		b:blob(
+			Vector3.one * rng:NextNumber(1, 1.4),
+			1,
+			cf(cos(a) * f * 1.35, 2.4 + y * 1.1, sin(a) * f * 1.8),
+			tone(wool, 0.92 + y * 0.1)
+		)
+	end
+	local up = if seed % 2 == 0 then 0 else -1.5 -- some of them eat
+	b:blob(v3(1.3, 1.5, 1.7), 2, cf(0, 3.2 + up, -2.5), face)
+	b:blob(v3(1.4, 0.9, 1.2), 1, cf(0, 4 + up, -2.1), wool)
+	for _, s in { -1, 1 } do
+		b:blob(v3(1.1, 0.4, 0.6), 1, cf(s * 0.95, 3.4 + up, -2.2) * ang(0, 0, -s * 0.4), face)
+		for _, z in { -1.1, 1.1 } do
+			b:tube({ v3(s * 0.8, 1.6, z), v3(s * 0.85, -0.2, z) }, 0.26, 5, face)
+		end
+	end
+	return b
+end
+
+-- a small house far away: a few boxes, a steep roof, windows that glow
+local WALLS = { c(244, 218, 178), c(232, 176, 140), c(206, 208, 190), c(240, 200, 118), c(220, 170, 176) }
+local ROOFS = { c(178, 80, 62), c(120, 78, 112), c(206, 112, 62), c(86, 104, 134) }
+function Green.cottage(b: B, g: B, at: CFrame, k: number, seed: number)
+	local wall, roof = WALLS[seed % 5 + 1], ROOFS[(seed * 3) % 4 + 1]
+	local w, h, d = 8 * k, (6.5 + seed % 3 * 1.4) * k, 7 * k
+	b:box(v3(w, h + 6 * k, d), 0.03, at * cf(0, h / 2 - 3 * k, 0), wall)
+	local up, over = (5.4 + seed % 2) * k, 1.1 * k
+	local z = d / 2 + over
+	for _, s in { -1, 1 } do
+		local p, m, q = v3(s * (w / 2 + over), h - 0.7 * k, 0), v3(s * w * 0.24, h + up * 0.42, 0), v3(0, h + up, 0)
+		for _, r in { { p, m, 0.86 }, { m, q, 1.08 } } :: { { any } } do
+			local e, f = r[1] :: Vector3, r[2] :: Vector3
+			local col = tone(roof, r[3])
+			local out = at:VectorToWorldSpace(v3(s, 1, 0))
+			for _, y in { 0, -0.5 * k } do
+				Carve.face(
+					b,
+					b:vert(at * (e + v3(0, y, z)), col),
+					b:vert(at * (e + v3(0, y, -z)), col),
+					b:vert(at * (f + v3(0, y, -z)), col),
+					b:vert(at * (f + v3(0, y, z)), col),
+					if y == 0 then out else -out
+				)
+			end
+			Carve.face(
+				b,
+				b:vert(at * (e + v3(0, 0, z)), tone(col, 0.8)),
+				b:vert(at * (f + v3(0, 0, z)), tone(col, 0.8)),
+				b:vert(at * (f + v3(0, -0.5 * k, z)), tone(col, 0.8)),
+				b:vert(at * (e + v3(0, -0.5 * k, z)), tone(col, 0.8)),
+				at.LookVector * -1
+			)
+		end
+		Carve.tri(
+			b,
+			b:vert(at * v3(-w / 2, h, s * d / 2), wall),
+			b:vert(at * v3(w / 2, h, s * d / 2), wall),
+			b:vert(at * v3(0, h + up * 0.86, s * d / 2), wall),
+			at:VectorToWorldSpace(v3(0, 0, s))
+		)
+	end
+	b:box(v3(1.3, up, 1.3) * k, 0.03, at * cf(w * 0.24, h + up * 0.62, -d * 0.2), c(176, 104, 84))
+	b:box(v3(1.9, 3.8, 0.3) * k, 0.02, at * cf(-w * 0.24, 1.9 * k, d / 2), tone(roof, 0.8))
+	for i = 0, 1 do
+		local p = at * cf(w * (if i == 0 then 0.2 else -0.05), (if i == 0 then 3.2 else h / k + 1) * k, d / 2 + 0.03)
+		b:box(v3(2.5, 2.5, 0.2) * k, 0.02, p, c(250, 236, 208))
+		if (seed + i) % 3 ~= 0 then
+			g:box(v3(1.8, 1.8, 0.34) * k, 0.02, p, WHITE)
+		else
+			b:box(v3(1.8, 1.8, 0.34) * k, 0.02, p, c(84, 88, 128))
+		end
+	end
+end
+
+-- A round hill sewn from pieces of cloth. o.h(x, z) = its height. Everything on it is one mesh.
+export type Knoll = { rx: number, rz: number, h: number, seed: number, homes: number, trees: number, kind: string? }
+function Green.knoll(o: Knoll): (B, B)
+	local b, g = Mesh.new(), Mesh.new()
+	local rng = Random.new(o.seed)
+	local function height(x: number, z: number): number
+		local r = math.sqrt((x / o.rx) ^ 2 + (z / o.rz) ^ 2)
+		if r >= 1 then
+			return -3
+		end
+		local k = cos(r * pi / 2) ^ 1.15
+		local y = k * o.h * (1 + noise(x * 0.018 + o.seed, z * 0.018, 2) * 0.35)
+		-- steps in the slope, like the terraces of a garden
+		local step = 8
+		local f = y / step % 1
+		y = (y // step + clamp((f - 0.5) * 2.6 + 0.5, 0, 1)) * step * 0.6 + y * 0.4
+		return y - 2.4 * (1 - k)
+	end
+	local cloth =
+		{ c(152, 160, 70), c(196, 176, 76), c(120, 146, 72), c(214, 150, 66), c(172, 178, 88), c(186, 118, 74) }
+	local RINGS, SEGS = 5, 13
+	for i = 0, RINGS - 1 do
+		for j = 0, SEGS - 1 do
+			local col = cloth[(i * 5 + j * 3 + o.seed + (if noise(i * 3.3, j * 1.7, o.seed) > 0 then 1 else 0)) % 6 + 1]
+			local n = 4
+			local rows: { { number } } = {}
+			for q = 0, n do
+				rows[q] = {}
+				for w = 0, n do
+					local r = (i + q / n) / RINGS
+					local a = (j + w / n + (i % 2) * 0.4) / SEGS * pi * 2
+					local x, z = cos(a) * r * o.rx, sin(a) * r * o.rz
+					local puff = (sin(q / n * pi) * sin(w / n * pi)) ^ 0.6
+					local stripe = if (i + j) % 3 == 0 and w % 2 == 0 then 0.86 else 1
+					rows[q][w] = b:vert(v3(x, height(x, z) + puff * 1.5, z), tone(col, (0.66 + 0.4 * puff) * stripe))
+				end
+			end
+			for q = 0, n - 1 do
+				for w = 0, n - 1 do
+					Carve.face(b, rows[q][w], rows[q][w + 1], rows[q + 1][w + 1], rows[q + 1][w], Vector3.yAxis)
+				end
+			end
+			-- the seam below this piece, in thread
+			for w = 0, 2 do
+				local r, a = (i + 1) / RINGS - 0.012, (j + (w + 0.5) / 3 + (i % 2) * 0.4) / SEGS * pi * 2
+				local x, z = cos(a) * r * o.rx, sin(a) * r * o.rz
+				if r < 0.95 then
+					b:box(v3(0.5, 0.5, 4.4), 0.03, cf(x, height(x, z) + 0.7, z) * ang(0, -a, 0), THREAD)
+				end
+			end
+		end
+	end
+	-- its foot goes far down: the road beside it climbs and dips
+	local skirt: { { number } } = {}
+	for i = 0, 40 do
+		local t = i / 40 * pi * 2
+		skirt[i] = {}
+		for k, q in { { 0.985, -2.4, 0.66 }, { 1.02, -14, 0.56 }, { 1.1, -70, 0.5 } } do
+			skirt[i][k] = b:vert(v3(cos(t) * o.rx * q[1], q[2], sin(t) * o.rz * q[1]), tone(GRASS, q[3]))
+		end
+	end
+	for i = 0, 39 do
+		for k = 1, 2 do
+			local at = b.p[skirt[i][k]]
+			Carve.face(b, skirt[i][k], skirt[i + 1][k], skirt[i + 1][k + 1], skirt[i][k + 1], v3(at.X, 10, at.Z))
+		end
+	end
+	local taken: { Vector3 } = {}
+	local function spot(near: number, far: number, gap: number): Vector3?
+		for _ = 1, 24 do
+			local a, r = rng:NextNumber(0, pi * 2), rng:NextNumber(near, far)
+			local x, z = cos(a) * r * o.rx, sin(a) * r * o.rz
+			local free = true
+			for _, t in taken do
+				free = free and (t - v3(x, 0, z)).Magnitude > gap
+			end
+			if free then
+				table.insert(taken, v3(x, 0, z))
+				return v3(x, height(x, z), z)
+			end
+		end
+		return nil
+	end
+	if o.kind then
+		table.insert(taken, Vector3.zero)
+	end
+	for i = 1, o.homes do
+		local p = spot(0.25, 0.8, 15)
+		if p then
+			-- the doors look down to the road, which is towards -x
+			Green.cottage(b, g, cf(p) * ang(0, -pi / 2 + rng:NextNumber(-0.5, 0.5), 0), 1.35, i * 3 + o.seed)
+		end
+	end
+	for i = 1, o.trees do
+		local p = spot(0.15, 0.9, 9)
+		if p then
+			local r = rng:NextNumber(2.6, 4.2)
+			local col = Green.LEAVES[(i + o.seed) % 4 + 1]
+			b:tube({ p - v3(0, 1, 0), p + v3(0, 4, 0) }, 0.6, 5, BARK)
+			b:blob(v3(r * 2, r * 2.1, r * 2), 1, cf(p + v3(0, 3 + r, 0)), col, Mesh.rough(0.12, 2, i))
+			b:blob(v3(r * 1.3, r * 1.2, r * 1.3), 1, cf(p + v3(r * 0.5, 4.4 + r * 1.7, 0.4)), tone(col, 1.12))
+		end
+	end
+	local top = v3(0, height(0, 0), 0)
+	if o.kind == "church" then
+		local wall = c(240, 222, 190)
+		b:box(v3(20, 15, 12), 0.1, cf(top + v3(2, 5, 0)), wall)
+		for _, s in { -1, 1 } do
+			local out = v3(0, 1, s)
+			Carve.face(
+				b,
+				b:vert(top + v3(-9, 12, s * 7), c(196, 92, 66)),
+				b:vert(top + v3(13, 12, s * 7), c(196, 92, 66)),
+				b:vert(top + v3(13, 20, 0), c(222, 116, 80)),
+				b:vert(top + v3(-9, 20, 0), c(222, 116, 80)),
+				out
+			)
+		end
+		b:box(v3(9, 36, 9), 0.2, cf(top + v3(-9, 15, 0)), wall)
+		b:box(v3(10.4, 1, 10.4), 0.2, cf(top + v3(-9, 33, 0)), c(255, 240, 212))
+		b:lathe(
+			{ v2(7.6, 33.4), v2(5.4, 37), v2(3.6, 42), v2(0, 57) },
+			4,
+			cf(top + v3(-9, 0, 0)) * ang(0, pi / 4, 0),
+			c(88, 104, 136)
+		)
+		b:blob(Vector3.one * 1.4, 1, cf(top + v3(-9, 57.4, 0)), c(240, 196, 92))
+		g:lathe({ v2(3.1, 0), v2(3.1, 0.4), v2(0, 0.5) }, 18, cf(top + v3(-13.5, 25, 0)) * ang(0, 0, pi / 2), WHITE)
+		b:box(v3(0.3, 2.6, 0.4), 0.02, cf(top + v3(-14.2, 26.1, 0)), c(70, 52, 60))
+		b:box(v3(0.3, 0.4, 2), 0.02, cf(top + v3(-14.2, 25, 0.9)), c(70, 52, 60))
+		for _, x in { -2, 4, 10 } do
+			for _, s in { -1, 1 } do
+				g:box(v3(2, 5, 0.4), 0.02, cf(top + v3(x, 7, s * 6)), WHITE)
+			end
+		end
+	elseif o.kind == "mill" then
+		b:lathe(
+			{ v2(7.4, -4), v2(6, 12), v2(5, 22), v2(5.6, 22.4), v2(5.4, 23.4), v2(3.6, 27), v2(0, 29) },
+			14,
+			cf(top),
+			{
+				c(246, 228, 196),
+				c(246, 228, 196),
+				c(246, 228, 196),
+				c(178, 80, 62),
+				c(178, 80, 62),
+				c(200, 96, 70),
+				c(200, 96, 70),
+			}
+		)
+		b:box(v3(0.5, 6, 3.2), 0.05, cf(top + v3(-7, 3, 0)), c(150, 78, 62))
+		for _, y in { 9, 16 } do
+			g:box(v3(0.6, 2.4, 2), 0.02, cf(top + v3(-6.5 + y * 0.06, y, 1)), WHITE)
+		end
+	end
+	b:paint(function(p, col)
+		return tone(col, 0.8 + 0.24 * clamp(p.Y / o.h, 0, 1))
+	end)
+	return b, g
+end
+
+-- four sails, turning round the x axis
+function Green.sails(): B
+	local b = Mesh.new()
+	b:blob(Vector3.one * 2.4, 1, nil, c(150, 78, 62))
+	for i = 0, 3 do
+		local at = ang(i * pi / 2, 0, 0)
+		b:box(v3(0.5, 17, 0.5), 0.05, at * cf(0, 8.5, 0), c(120, 82, 66))
+		b:box(v3(0.2, 12, 4), 0.03, at * cf(0, 10.6, 2), c(250, 232, 198))
+		for k = 0, 4 do
+			b:box(v3(0.34, 0.3, 4.2), 0.03, at * cf(0, 5 + k * 2.8, 2), c(150, 104, 80))
+		end
+	end
+	return b
+end
+
+return Green

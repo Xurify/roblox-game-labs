@@ -1,0 +1,251 @@
+--!strict
+--[[ Guide: the one next step. Pure: only the state counts, and what this player has learned already.
+  Guide.pick(state, plan?, user, seen, Places) -> (id, at: Vector3)?     id = "job_..." of copy.md
+seen[id] = how often this step was taken. After two times it is not shown again. Places = BusPlan.
+  Guide.urgent(state, now, Places, user?, loose?) -> { { id, at, k } }           at most three, the shortest time first; k = 1 to 0.
+user = me: that I lie on the floor myself is no news. loose: an alien is being chased through the bus ]]
+local Guide = {}
+Guide.TIMES = 2
+-- where the trip stands still until somebody does it: always said
+local ALWAYS: { [string]: boolean } = {
+	job_drive = true,
+	job_drive_off = true,
+	job_nobody_drives = true,
+	job_let_on = true,
+	job_get_in = true,
+	job_board = true,
+	job_box_alien = true,
+	job_carry = true,
+	job_clear_tree = true,
+	job_mud = true,
+	job_tyre = true,
+	job_steam = true,
+	job_headlamps = true,
+	job_door = true,
+	job_nozzle = true,
+	job_nozzle_out = true,
+	job_pull_over = true,
+	job_frozen = true,
+	job_ice = true,
+}
+-- what has to be done when the bus stands still, by the id of the trouble
+local FIX: { [string]: string } = {
+	tree = "job_clear_tree",
+	mud = "job_mud",
+	tyre = "job_tyre",
+	boil = "job_steam",
+	lamps = "job_headlamps",
+	door = "job_door",
+}
+
+type Step = { id: string, at: any }
+function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: number }, P: any): (string?, any)
+	local me: any = nil
+	for _, m in state.crew do
+		if m.user == user then
+			me = m
+		end
+	end
+	if
+		not me
+		or me.curled
+		or (state.danger and state.danger.step ~= "sign")
+		or state.phase == "caught"
+		or state.phase == "over"
+	then
+		return nil, nil
+	end
+	local list: { Step } = {}
+	local function add(id: string, at: any)
+		if ALWAYS[id] or (seen[id] or 0) < Guide.TIMES then
+			table.insert(list, { id = id, at = at })
+		end
+	end
+	-- somebody lies on the floor
+	for _, m in state.crew do
+		if m.user ~= user and m.curled then
+			add("job_pull_up", P.IN)
+		end
+	end
+	local driving = state.driver == user
+	if me.item == "alien" then
+		add("job_box_alien", P.LOST_BOX.Position)
+	elseif me.item == "wet" then
+		add("job_hang_blanket", P.BLANKETS.Position)
+	end
+	-- a kid stiff with cold: to the heater. Too late: out with the block of ice
+	if not driving or #state.crew == 1 then
+		for _, r in state.riders do
+			if (r.iced or r.want == "frozen") and (not r.arms or r.arms == user) then
+				local seat = P.SEATS[r.seat].at.Position
+				if r.iced then
+					add("job_ice", if r.arms then P.DOOR.Position else seat)
+				else
+					add("job_frozen", if r.arms then P.BLANKETS.Position else seat)
+				end
+				break
+			end
+		end
+		if state.packer then
+			add("job_stay", P.IN)
+		end
+	end
+	if state.phase == "stop" then
+		-- a kid that sleeps at its own stop is carried to its door
+		for _, r in state.riders do
+			if r.up and r.want == "asleep" and (not r.arms or r.arms == user) then
+				add("job_carry", if r.arms then P.FRONT_DOOR.Position else P.SEATS[r.seat].at.Position)
+				break
+			end
+		end
+	end
+	if state.phase == "workshop" then
+		if not driving then
+			add(
+				if me.inside then "job_drive_off" else "job_board",
+				if me.inside then P.DRIVER.Position else P.STEP_OUT.Position
+			)
+		end
+	elseif state.phase == "trouble" then
+		local job = state.work
+		local ready = not job or job.done >= 1
+		if job and job.id == "petrol" and not ready then
+			if not state.flow then
+				add("job_nozzle", P.PETROL)
+			elseif (state.fuel or 0) >= 97 then
+				add("job_nozzle_out", P.FILLER)
+			end
+		elseif job and not ready and not driving and FIX[job.id] then
+			add(FIX[job.id], (P.FIX[job.id] or P.HANDLES)[1])
+		end
+		if ready and state.loo then
+			add("job_knock", P.LOO)
+		end
+		if ready and not state.driver then
+			add(
+				if me.inside then "job_drive_off" else "job_get_in",
+				if me.inside then P.DRIVER.Position else P.STEP_OUT.Position
+			)
+		end
+	elseif state.phase == "stop" then
+		local leg = plan and plan.legs[state.leg]
+		local kind = leg and leg.stop.kind
+		-- everybody who wants in is in: on we go
+		local left = if leg and kind ~= "rescue" then #leg.stop.waiting else 0
+		for _, w in if leg then leg.stop.waiting else {} do
+			for _, r in state.riders do
+				if r.rider.id == w.rider.id and left > 0 then
+					left -= 1
+					break
+				end
+			end
+		end
+		if state.waiting ~= nil then
+			left = if type(state.waiting) == "table" then #state.waiting else state.waiting
+		end
+		-- whoever stands there with a card is out of the queue, but not on the bus
+		local first = 2
+		for n, c in state.spots or {} do
+			left += 1
+			first = if n == 1 and kind ~= "rescue" then c.spot or first else first
+		end
+		if left > 0 then
+			add("job_let_on", P.CARD_SPOTS[first])
+		elseif not state.driver then
+			if me.inside then
+				add("job_drive_off", P.DRIVER.Position)
+			else
+				add("job_get_in", P.STEP_OUT.Position)
+			end
+		end
+	elseif state.phase == "road" and driving then
+		local leg = plan and plan.legs[state.leg]
+		if state.walker and not state.walker.missed then
+			add("job_steer_curb", P.STEP_OUT.Position)
+		elseif state.station and state.station.step == "sign" then
+			add("job_petrol_turn", P.PETROL)
+		elseif state.broken and not (leg and leg.wave) then
+			add("job_pull_over", P.DRIVER.Position)
+		end
+	elseif state.phase == "road" then
+		for _, r in state.riders do
+			local at = P.SEATS[r.seat].at.Position
+			if r.want == "asleep" then
+				add("job_wake", at)
+			elseif r.want == "scared" then
+				add("job_sit_beside", at)
+			elseif r.want == "cold" then
+				add("job_blanket", if me.item == "blanket" then at else P.BLANKETS.Position)
+			elseif r.want == "thirsty" then
+				add("job_cocoa", if me.item == "cocoa" then at else P.TEA.Position)
+			end
+		end
+		for n, on in state.lamps do
+			if not on then
+				add("job_relight", P.LAMPS[n])
+				break
+			end
+		end
+		if not state.driver and #list == 0 then
+			add("job_nobody_drives", P.DRIVER.Position)
+		end
+	end
+	local first = list[1]
+	if first then
+		return first.id, first.at
+	end
+	return nil, nil
+end
+
+-- how many seconds each of them may take, for the ring. A guess, until RULES tells the real end
+type Alarm = { id: string, at: any, k: number }
+Guide.SECONDS =
+	{ urg_fire = 20, urg_friend_down = 11, urg_alien_loose = 15, urg_leak = 30, urg_kid_leaving = 20, urg_frozen = 25 }
+local since: { [string]: number } = {}
+function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boolean?): { Alarm }
+	local list: { Alarm } = {}
+	local here: { [string]: boolean } = {}
+	local function add(id: string, key: string, at: any, from: number?)
+		here[key] = true
+		since[key] = from or since[key] or now
+		local all: number = (Guide.SECONDS :: any)[id] or 20
+		table.insert(list, { id = id, at = at, k = math.clamp(1 - (now - since[key]) / all, 0, 1) })
+	end
+	if state.phase ~= "over" and state.phase ~= "workshop" then
+		if state.danger and state.danger.id == "fire" then
+			add("urg_fire", "fire", P.TEA.Position, state.danger.at)
+		end
+		for _, m in state.crew do
+			if m.curled and m.user ~= user then
+				add("urg_friend_down", "down" .. m.user, P.IN)
+			end
+		end
+		if loose then
+			add("urg_alien_loose", "loose", nil)
+		end
+		if #state.leaks > 0 then
+			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])
+		end
+		for _, r in state.riders do
+			if r.want == "frozen" and not r.iced then
+				add("urg_frozen", "frozen" .. r.rider.id, P.SEATS[r.seat].at.Position)
+			elseif r.mood < 0.12 and r.want and not r.iced then
+				add("urg_kid_leaving", "leave" .. r.rider.id, P.SEATS[r.seat].at.Position)
+			end
+		end
+	end
+	for key in since do
+		if not here[key] then
+			since[key] = nil
+		end
+	end
+	table.sort(list, function(a: Alarm, b: Alarm)
+		return a.k < b.k
+	end)
+	while #list > 3 do
+		table.remove(list)
+	end
+	return list
+end
+
+return Guide

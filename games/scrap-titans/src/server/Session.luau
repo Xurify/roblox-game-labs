@@ -13,7 +13,7 @@ local Net = require(script.Parent.Net)
 local World = require(script.Parent.World)
 local Clock = require(script.Parent.Clock)
 
-export type Mode = string -- "pick" | "hub" | "match" | "raid" | "garage" | "range" | "results"
+export type Mode = string -- "title" | "bay" | "test" | "climb" | "climbend" | "hub" | "match" | "raid" | "garage" | "range" | "results"
 
 export type PState = {
 	player: Player,
@@ -50,7 +50,7 @@ function Session.create(player: Player): PState
 	end
 	local st: PState = {
 		player = player,
-		mode = "pick",
+		mode = "title",
 		mech = nil,
 		matchId = nil,
 		raidId = nil,
@@ -123,6 +123,9 @@ local function stageAt(pos: Vector3): Vector3
 	for _, a in World.Arenas do
 		try(a.center)
 	end
+	for _, a in World.Climbs do
+		try(a.center)
+	end
 	return best
 end
 
@@ -132,7 +135,7 @@ function Session.sendMode(st: PState, extra: { [string]: any }?)
 		mode = st.mode,
 		mech = if m then m.id else nil,
 		bay = st.bay,
-		at = if m then stageAt(m.root.Position) elseif st.mode == "pick" then World.HubCenter else nil,
+		at = if m then stageAt(m.root.Position) else nil,
 	}
 	if extra then
 		for k, v in extra do

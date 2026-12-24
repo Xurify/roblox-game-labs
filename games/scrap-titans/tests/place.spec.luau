@@ -21,6 +21,7 @@ return function(t, ctx)
 				"Events",
 				"Progression",
 				"Bots",
+				"Climb",
 				"Matches",
 				"Raids",
 				"Builder",
@@ -38,6 +39,9 @@ return function(t, ctx)
 		t.ok(sim, "Shared.Sim")
 		for _, name in
 			{
+				"Cab",
+				"Climb",
+				"Graft",
 				"MechGraph",
 				"Blueprint",
 				"BotBuilds",
@@ -68,6 +72,8 @@ return function(t, ctx)
 				"Box",
 				"Title",
 				"Pick",
+				"ClimbHud",
+				"ClimbEnd",
 				"Hud",
 				"Hub",
 				"Menu",

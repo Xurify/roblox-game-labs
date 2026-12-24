@@ -18,6 +18,7 @@ local fxRemote = Remotes:WaitForChild("Fx", 10) :: RemoteEvent
 local noticeRemote = Remotes:WaitForChild("Notice", 10) :: RemoteEvent
 
 local Audio = require(script.Parent.Audio)
+local Bay = require(script.Parent.Ui.Bay)
 local Box = require(script.Parent.Ui.Box)
 local CameraDrive = require(script.Parent.CameraDrive)
 local Fx = require(script.Parent.Fx)
@@ -26,10 +27,16 @@ local Hub = require(script.Parent.Ui.Hub)
 local Hud = require(script.Parent.Ui.Hud)
 local Menu = require(script.Parent.Ui.Menu)
 local News = require(script.Parent.Ui.News)
+local ClimbEnd = require(script.Parent.Ui.ClimbEnd)
+local ClimbHud = require(script.Parent.Ui.ClimbHud)
+local Lobby = require(script.Parent.Scene.Lobby)
 local Pick = require(script.Parent.Ui.Pick)
+local Proving = require(script.Parent.Ui.Proving)
 local Results = require(script.Parent.Ui.Results)
 local Hero = require(script.Parent.Mech.Hero)
+local Cockpit = require(script.Parent.Mech.Cockpit)
 local Rig = require(script.Parent.Mech.Rig)
+local Bail = require(script.Parent.Mech.Bail)
 local Scene = require(script.Parent.Scene)
 local Screen = require(script.Parent.Kit.Screen)
 local Tester = require(script.Parent.Ui.Tester)
@@ -42,9 +49,8 @@ local function sendAction(action: string, payload: { [string]: any }?)
 end
 
 Screen.hideCore()
-Screen.closeChat()
+Screen.chat(false)
 Audio.start()
-Audio.intensity(0.2)
 Title.init()
 CameraDrive.cine(Title.view)
 task.spawn(Scene.start)
@@ -54,18 +60,32 @@ CameraDrive.init(driveRemote)
 CameraDrive.OnGrab = function()
 	sendAction("grab")
 end
+CameraDrive.OnView = function(inside: boolean)
+	sendAction("view", { inside = inside })
+end
+ClimbHud.OnLeave = function()
+	sendAction("bay")
+end
+ClimbHud.OnTold = function()
+	sendAction("told")
+end
 News.init()
 News.quiet(true)
 Hud.init()
+ClimbHud.init()
 Hub.init(sendAction)
 Hero.start()
 Menu.init(sendAction)
 Garage.init(sendAction)
+Bay.init(sendAction)
+Proving.init(sendAction)
+Lobby.OnGate = Bay.gate
 Tester.init(testerRemote)
 
 local mode = "none"
 local pending: { [string]: any }? = nil
 local results: { [string]: any }? = nil
+local ending: { [string]: any }? = nil
 local welcome: { [string]: any }? = nil
 local center = Vector3.zero
 
@@ -92,9 +112,16 @@ local function enter(payload: { [string]: any })
 		if new ~= "hub" then
 			News.put()
 		end
-		if new ~= "pick" then
-			Pick.hide()
+		if new ~= "climbend" then
+			ClimbEnd.hide()
 		end
+		Pick.hide()
+		Screen.chat(new == "hub" or new == "bay")
+		Screen.players(new == "bay")
+		Fx.Solo = new == "climb"
+		ClimbHud.show(new == "climb")
+		Bay.show(new == "bay")
+		Proving.show(new == "climb" and payload.test == true)
 		CameraDrive.cine(nil)
 		CameraDrive.setMode(new, mechId)
 		player:SetAttribute("Team", payload.team)
@@ -110,11 +137,14 @@ local function enter(payload: { [string]: any })
 		if new == "results" then
 			News.hush()
 		end
-		News.quiet(new == "match" or new == "raid" or new == "pick" or new == "results")
-		if new == "pick" then
-			Pick.show(function(id: string)
-				sendAction("pickStarter", { id = id })
-			end)
+		News.quiet(new ~= "hub" and new ~= "garage" and new ~= "range")
+		if new == "climbend" then
+			News.hush()
+			CameraDrive.cine(lap)
+			if ending then
+				ClimbEnd.show(ending, sendAction)
+				ending = nil
+			end
 		elseif new == "results" then
 			CameraDrive.cine(lap)
 			if results then
@@ -122,14 +152,26 @@ local function enter(payload: { [string]: any })
 				results = nil
 			end
 		end
-		Audio.mode(new == "match" or new == "raid")
-		Audio.intensity(if new == "match" or new == "raid" then 0.55 elseif new == "results" then 0.3 else 0.2)
+		Audio.mode(new == "match" or new == "raid" or new == "climb")
 		if new == "hub" and welcome then
 			News.welcome(welcome, sendAction)
 			welcome = nil
 		end
 	end
-	if was == new or was == "none" or new == "results" then
+	if new == "climb" or new == "bay" then
+		-- The wipe stays shut until your Mecha stands in the yard, so the view never opens on nothing.
+		task.spawn(Title.wipe, function()
+			local from = os.clock()
+			local folder = workspace:FindFirstChild("Mechs")
+			if new == "climb" then
+				task.spawn(Cockpit.prepare)
+			end
+			while os.clock() - from < 1.5 and not (Rig.get(mechId) and folder) do
+				task.wait()
+			end
+			swap()
+		end)
+	elseif was == new or was == "none" or new == "results" or new == "climbend" then
 		swap()
 	else
 		task.spawn(Title.wipe, swap)
@@ -169,6 +211,24 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 			CameraDrive.setGarageFocus(payload.padPos :: Vector3)
 			Scene.moveBench(payload.padPos :: Vector3)
 		end
+	elseif topic == "bay" then
+		Bay.update(payload)
+	elseif topic == "proving" then
+		Proving.update(payload)
+		if tonumber(payload.height) then
+			ClimbHud.tall(payload.height :: number)
+		end
+	elseif topic == "climb" then
+		ClimbHud.update(payload)
+		local mine = CameraDrive.myMech()
+		local rig = if mine then Rig.get(mine:GetAttribute("Id") :: number?) else nil
+		if payload.event == "wreck" and rig then
+			task.delay(0.3, Rig.act, rig, if payload.last then "cheer" else "fist")
+		elseif payload.event == "lost" then
+			task.spawn(Bail.run)
+		end
+	elseif topic == "climbend" then
+		ending = payload
 	elseif topic == "match" then
 		Hud.updateMatch(payload)
 	elseif topic == "raid" then
@@ -247,29 +307,35 @@ UserInputService.InputBegan:Connect(function(io: InputObject, typed: boolean)
 	elseif k == Enum.KeyCode.H then
 		if mode == "garage" or mode == "range" then
 			sendAction("hub")
+		elseif mode == "hub" then
+			sendAction("bay")
 		end
 	end
 end)
 
--- The music leans in with the fight; the machine you fought in is remembered for the results card.
+-- The engine follows your own machine; the machine you fought in is remembered for the results card.
 local acc, engineAt = 0, 0
 RunService.Heartbeat:Connect(function(dt: number)
 	acc += dt
 	engineAt += dt
-	if engineAt > 0.12 and (mode == "match" or mode == "raid") then
+	if engineAt > 0.12 and (mode == "match" or mode == "raid" or mode == "climb") then
 		engineAt = 0
 		local m = CameraDrive.myMech()
 		local id = if m then m:GetAttribute("Id") :: number? else nil
 		local rig = if id then Rig.get(id) else nil
 		local hp = if m then m:GetAttribute("Health") :: number? else nil
-		Audio.engine(if rig then rig.vel.Magnitude else 0, if m then hp or 1 else 0)
+		Audio.engine(
+			if rig then rig.vel.Magnitude else 0,
+			if m then hp or 1 else 0,
+			if rig then rig.k else 1,
+			if rig then rig.yawRate else 0
+		)
 	end
 	if acc < 0.5 then
 		return
 	end
 	acc = 0
 	if mode == "match" or mode == "raid" then
-		Audio.intensity(math.clamp(0.42 + Fx.Heat * 0.58, 0, 1))
 		local m = CameraDrive.myMech()
 		Results.remember(if m then m:GetAttribute("Id") :: number? else nil)
 	end
@@ -283,7 +349,7 @@ task.spawn(function()
 	-- The yard gets the machine first; panels are painted while the title holds.
 	task.spawn(function()
 		local from = os.clock()
-		while not Scene.Ready and os.clock() - from < 9 do
+		while not Scene.Ready and os.clock() - from < 30 do
 			task.wait()
 		end
 		Box.preload()
@@ -291,9 +357,10 @@ task.spawn(function()
 	Title.play(function()
 		local p = pending
 		pending = nil
-		News.quiet(false)
 		if p then
 			enter(p)
+		else
+			sendAction("bay")
 		end
 	end)
 end)

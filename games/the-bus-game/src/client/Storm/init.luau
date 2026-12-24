@@ -1,0 +1,703 @@
+--!strict
+--!native
+--[[ Storm: what comes after you. A wall of clay clouds behind the bus, as far away as the lead; a ceiling that creeps over it and
+leaves a strip of evening light in front; wind with things out of other people's gardens in it; lightning; islands of lamp light
+where kids wait at the kerb; and the covered bridge in which it all falls silent. docs/contract.md, part 5.
+  Storm.new(kit) -> s
+  s:lead(seconds)  s:wave(k)  s:caught(k)  s:bridge(dist?)  s:strike(at?)  s:step(dt)
+Once caught, the same six pieces of wall close to a ring that turns round the bus. ]]
+local Client = script.Parent
+local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
+local Mesh = require(Client.Kit.Mesh)
+local Fx = require(Client.Trouble.Fx)
+local Clouds = require(script.Clouds)
+local Things = require(script.Things)
+local Bridge = require(script.Bridge)
+local Kerb = require(script.Kerb) :: any
+local Look: any = (require :: any)(Client.Road.Look)
+
+local Storm = {}
+Storm.__index = Storm
+local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
+local c = Color3.fromRGB
+local pi, sin, cos, clamp, exp = math.pi, math.sin, math.cos, math.clamp, math.exp
+local AWAY = cf(0, -900, 0)
+
+local PIECES = 6
+local LEAF = { c(214, 142, 58), c(196, 100, 48), c(150, 146, 64), c(228, 174, 78), c(168, 84, 62) }
+
+-- quick jobs that wait for nothing: one after the other, while the bus stands in the workshop
+local function load(self: any)
+	-- they stand against the evening light: lit by the shade alone they were black holes in the sky over a bright meadow
+	local matt: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.Neon }
+	local far: { MeshPart? } = {}
+	for i = 1, 2 do
+		far[i] = Clouds.tower(i * 4):build(matt)
+	end
+	for i = 1, 2 do
+		self.templates[i] = Clouds.wall(i * 5, task.wait :: any):build(matt)
+	end
+	for i = 1, PIECES do
+		local t = self.templates[(i - 1) % 2 + 1]
+		if t then
+			local p = t:Clone()
+			p.CastShadow = false
+			p.CFrame = AWAY
+			p.Name = "Wall"
+			p.Parent = self.box
+			local w: any = { part = p, off = cf(t:GetAttribute("Offset") :: Vector3) }
+			local other = far[(i - 1) % 2 + 1]
+			if other then
+				w.far, w.farOff = other:Clone(), cf(other:GetAttribute("Offset") :: Vector3)
+				w.far.CastShadow, w.far.CFrame, w.far.Parent = false, AWAY, self.box
+			end
+			self.walls[i] = w
+		end
+	end
+	-- far away there is weather inside it: a light behind the heaps, without a sound
+	local soft = Clouds.glow()
+	for i = 1, 4 do
+		local p = Fx.part(self.box, Vector3.one, AWAY, Color3.new(1, 1, 1))
+		p.Transparency = 1
+		local g = Instance.new("BillboardGui")
+		g.Size = if i == 4 then UDim2.fromScale(68, 51) else UDim2.fromScale(190, 150)
+		g.LightInfluence, g.MaxDistance, g.Adornee = 0, 1500, p
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency, image.ImageTransparency, image.Size = 1, 1, UDim2.fromScale(1, 1)
+		-- the fourth is no light. It looks into the bus once when it has caught you, for a blink
+		local picture = if i == 4 then Clouds.face() else soft
+		if picture then
+			image.ImageContent = picture
+		else
+			image.Visible = false
+		end
+		image.Parent = g
+		g.Parent = p
+		local sheet = { part = p, image = image, wait = i * 1.7, age = 9, ring = false }
+		if i == 4 then
+			self.face = sheet
+		else
+			self.sheets[i] = sheet
+		end
+	end
+	do
+		-- two panels side by side that stand still at the end of the world. A picture that turns to the camera stood right before
+		-- your eyes as soon as you looked to the side: at every stop near the storm the houses were washed out in yellow
+		local picture = Clouds.evening()
+		local halves = {}
+		for i = 0, 1 do
+			local p = Fx.part(self.box, v3(1450, 560, 1), AWAY, Color3.new(1, 1, 1))
+			p.Transparency, p.CastShadow = 1, false
+			local g = Instance.new("SurfaceGui")
+			g.Face, g.LightInfluence, g.MaxDistance = Enum.NormalId.Back, 0, 3000
+			g.SizingMode, g.CanvasSize, g.ClipsDescendants =
+				Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(725, 280), true
+			-- the picture is graded grey and green in the wave: it has to shine to stay gold
+			g.Brightness = 3.4
+			local image = Instance.new("ImageLabel")
+			image.BackgroundTransparency, image.ImageTransparency = 1, 1
+			image.Size, image.Position = UDim2.fromScale(2, 1), UDim2.fromScale(-i, 0)
+			if picture then
+				image.ImageContent = picture
+			else
+				image.Visible = false
+			end
+			image.Parent = g
+			g.Parent = p
+			halves[i + 1] = { part = p, image = image, x = -725 + i * 1450 }
+		end
+		self.evening = { halves = halves, k = 0 }
+	end
+	-- from below no lamp reaches it: lit like everything else it was one flat dark board over the windscreen
+	local lid = Clouds.lid():build({ smooth = 70, material = Enum.Material.Neon, name = "Lid" })
+	if lid then
+		lid.CastShadow = false
+		lid.CFrame = AWAY
+		lid.Name = "Lid"
+		lid.Parent = self.box
+		self.lid, self.lidOff = lid, cf(lid:GetAttribute("Offset") :: Vector3)
+	end
+	for i = 1, 3 do
+		local b = Clouds.bolt(i * 13)
+			:build({ smooth = 60, material = Enum.Material.Neon, color = c(214, 232, 214), name = "Bolt" })
+		if b then
+			b.CastShadow, b.Transparency, b.CFrame = false, 1, AWAY
+			b.Parent = self.box
+			self.bolts[i] = { part = b, off = cf(b:GetAttribute("Offset") :: Vector3) }
+		end
+	end
+	Fx.load()
+	Kerb.load()
+	Bridge.load()
+	for i, make in Things.LIST do
+		local b = make()
+		b:shade({ low = 0.7, high = 1.08, grain = 0.04, tint = c(70, 70, 90) })
+		local t = b:build({ smooth = 40, name = "Taken" })
+		if t then
+			t.CastShadow = false
+			t.CFrame = AWAY
+			t.Parent = self.box
+			table.insert(
+				self.things,
+				{ part = t, off = cf(t:GetAttribute("Offset") :: Vector3), wait = i * 1.4, on = false }
+			)
+		end
+	end
+	for i = 1, 26 do
+		local p = Fx.shape("leaf", v3(0.8, 0.5, 1.1) * (0.8 + i % 4 * 0.2), AWAY, LEAF[i % #LEAF + 1], self.box)
+		self.leaves[i] = { part = p, x = 0, y = 0, z = 400, seed = i * 1.7, on = false }
+	end
+	-- what comes later in the trip is carved now
+	for _, name in { "Trouble", "Dangers" } do
+		local folder = Client:FindFirstChild(name)
+		if folder then
+			(require :: any)(folder).load()
+		end
+	end
+end
+
+-- a line of wind: runs ahead, turns once round itself, runs on
+local function curl(self: any, i: number)
+	local p = Fx.part(self.box, Vector3.one * 0.1, AWAY, Color3.new(1, 1, 1))
+	p.Transparency = 1
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.Position, b.Position = v3(0, 0.07, 0), v3(0, -0.07, 0)
+	a.Parent, b.Parent = p, p
+	local t = Instance.new("Trail")
+	t.Attachment0, t.Attachment1 = a, b
+	t.FaceCamera = true
+	t.Lifetime = 0.8
+	t.LightInfluence = 0.3
+	-- a stroke of a brush: thin, thick, thin. As a band of one width it looked like bent wire close by
+	t.WidthScale = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.3),
+		NumberSequenceKeypoint.new(0.35, 1),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	t.Color = ColorSequence.new(c(232, 242, 226))
+	t.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.25, 0.66),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	t.Enabled = false
+	t.Parent = p
+	return { part = p, trail = t, t = i * 0.4, x = 0, y = 0, z = 0, on = false, seed = i }
+end
+
+function Storm.new(kit: any): any
+	local self: any = setmetatable({}, Storm)
+	self.kit = kit
+	self.box = Instance.new("Folder")
+	self.box.Name = "Storm"
+	self.box.Parent = kit.parent
+	self.templates, self.walls, self.bolts, self.things, self.leaves, self.curls = {}, {}, {}, {}, {}, {}
+	self.sheets = {}
+	self.far, self.shown = 75, 75
+	self.want, self.k = 0, 0 -- the wave
+	self.inside, self.ring = 0, 0 -- caught
+	self.t, self.turn, self.gloom, self.hush = 0, 0, 0, 0
+	self.kerbs, self.leg, self.lamps = {}, -1, {}
+	self.rng = Random.new()
+	self.flash, self.next = 0, 4
+	for i = 1, 5 do
+		self.curls[i] = curl(self, i)
+	end
+	task.spawn(load, self)
+	return self
+end
+function Storm.lead(self: any, seconds: number)
+	self.far = seconds
+end
+function Storm.wave(self: any, k: number)
+	if k > 0 and self.want == 0 then
+		self.next = 3
+	end
+	self.want = k
+end
+function Storm.caught(self: any, k: number)
+	if k > 0 and self.inside == 0 then
+		self.turn = 0
+		self.kit.sound("storm_closes", nil)
+		self.next = 1.6
+	elseif k == 0 and self.inside > 0 then
+		-- out: the ring tears in front of the bus
+		self.kit.sound("storm_tears", nil)
+		-- two pieces look alike every third of a turn, so the way back to their place behind the bus is short
+		self.turn = (self.turn + pi / 3) % (2 * pi / 3) - pi / 3
+		self.flash = 0.8
+	end
+	self.inside = k
+end
+-- the glue says when the wave is over; the bridge has stood there since the wave began
+function Storm.bridge(self: any, _: number?)
+	self.kit.sound("storm_bridge", nil)
+end
+
+-- ---------------------------------------------------------------- lightning
+function Storm.strike(self: any, at: Vector3?)
+	if #self.bolts == 0 then
+		return
+	end
+	local rng: Random = self.rng
+	local b = self.bolts[rng:NextInteger(1, #self.bolts)]
+	local p = at
+	if not p then
+		local s = if rng:NextNumber() < 0.5 then -1 else 1
+		p = v3(s * rng:NextNumber(70, 190), -4, -rng:NextNumber(150, 330))
+	end
+	if self.hot then
+		-- the last one was not finished yet: without this it would stand in the sky for good
+		self.hot.part.CFrame = AWAY
+	end
+	b.part.CFrame = cf(p :: Vector3) * ang(0, rng:NextNumber(-0.6, 0.6), 0) * b.off
+	b.age = 0
+	self.hot = b
+	self.flash = 1
+	self.kit.sound("storm_flash", p)
+	task.delay(0.35 + (p :: Vector3).Magnitude / 900, function()
+		self.kit.sound("storm_thunder", p)
+	end)
+end
+local function lightning(self: any, dt: number)
+	local b = self.hot
+	if b then
+		b.age += dt
+		local a: number = b.age
+		-- on, off, on again, gone
+		local on = a < 0.07 or (a > 0.13 and a < 0.3)
+		b.part.Transparency = if on then 0 else 1
+		if a > 0.4 then
+			b.part.CFrame = AWAY
+			self.hot = nil
+		end
+	end
+	if self.flash > 0 then
+		self.flash = math.max(0, self.flash - dt * 2.6)
+		Look.flash(self.flash ^ 1.5)
+	end
+	-- a lamp in the bus went out just now: that was this one
+	local state = self.kit.state()
+	if state and state.lamps then
+		local out = false
+		for i, on in state.lamps do
+			if self.lamps[i] and not on then
+				out = true
+			end
+			self.lamps[i] = on
+		end
+		if out and (self.want > 0 or self.inside > 0) and self.flash < 0.3 then
+			self:strike(nil)
+			self.next = 7
+		end
+	end
+	if self.want > 0 or self.inside > 0 then
+		self.next -= dt
+		if self.next < 0 and self.hush < 0.3 then
+			-- between those that count, only for the eyes. Never two at once
+			self.next = self.rng:NextNumber(5, 9)
+			self:strike(nil)
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- the wall and the ceiling
+local function clouds(self: any, dt: number)
+	local far = 90 + math.max(self.shown, 0) * 7
+	local near = math.max(self.k * (1 - self.hush), self.ring)
+	local R = far + (math.min(far, 190) - far) * near
+	R += (168 - R) * self.ring
+	self.turn += dt * 0.16 * self.ring
+	local turn = self.turn * clamp(self.ring * 1.3, 0, 1)
+	-- from far away towers, from near the skin; one comes through the other. Back to towers only slowly, when they are far
+	-- again: from close by, round heaps look like boulders
+	local close = clamp(math.max(near * 2, (21 - self.shown) / 8), 0, 1)
+	if self.close then
+		close = math.max(close, self.close - dt * 0.3)
+	end
+	-- how much of the horizon one piece covers from the middle. Far away the front stays behind the bus, near it reaches
+	-- round it; in front it is always open: the last strip of evening over the road is where everybody wants to go
+	local step = math.min(0.55 + 0.25 * close, 2 * math.atan(160 / R) * 0.8)
+	step += (pi / 3 - step) * self.ring
+	local parts: { BasePart }, frames: { CFrame } = {}, {}
+	local t: number = self.t
+	self.close = close
+	-- never half gone: see-through heaps look like glass. The new ones rise behind the hills first, then the old ones sink
+	local up, down = 1 - clamp(close * 2, 0, 1), clamp(close * 2 - 1, 0, 1)
+	for i, w in self.walls do
+		local a = (i - 3.5) * step + turn + sin(t * 0.21 + i) * 0.02
+		local r = R + (i % 2) * 46 * (1 - self.ring) + sin(t * 0.5 + i * 2.1) * 9
+		-- toward its two ends the front gets lower and stays behind, or one would see where the rain is cut off
+		local out = (math.abs(i - 3.5) / 2.5) ^ 2 * (1 - close)
+		r += out * 130
+		local at = v3(sin(a) * r, -26 - out * 150 + sin(t * 0.33 + i * 1.3) * 7, cos(a) * r)
+		local place = CFrame.lookAt(at, v3(0, at.Y, 0)) * ang(sin(t * 0.4 + i) * 0.025, 0, sin(t * 0.27 + i * 2) * 0.03)
+		table.insert(parts, w.part)
+		table.insert(frames, if close > 0 or not w.far then cf(0, -up * up * 340, 0) * place * w.off else AWAY)
+		if w.far then
+			table.insert(parts, w.far)
+			table.insert(frames, if close < 1 then cf(0, -down * down * 340, 0) * place * w.farOff else AWAY)
+		end
+	end
+	local tint = c(150, 150, 160):Lerp(c(206, 214, 222), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
+	tint = tint:Lerp(c(150, 158, 184), self.ring)
+	if not self.tint or math.abs(tint.R - self.tint.R) > 0.006 then
+		self.tint = tint
+		for _, w in self.walls do
+			w.part.Color = tint
+			if w.far then
+				w.far.Color = tint
+			end
+		end
+	end
+	for i, q in self.sheets do
+		q.wait -= dt
+		if self.ring > 0.6 and not q.ring then
+			q.wait = math.min(q.wait, i * 0.6)
+		end
+		q.age += dt
+		if q.wait < 0 then
+			q.wait, q.age, q.ring = self.rng:NextNumber(3, 8), 0, self.ring > 0.6
+			local a = self.rng:NextNumber(-1.5, 1.5) * step + turn
+			local r, y = R + 14, self.rng:NextNumber(60, 230)
+			q.image.ImageColor3 = c(255, 224, 188):Lerp(c(206, 232, 236), near)
+			if q.ring then
+				-- inside the storm: a slow glow in the cloud itself, low enough for the windows. Without it they were black
+				q.wait, a, r, y =
+					self.rng:NextNumber(1.2, 2.6), self.rng:NextNumber(-pi, pi), R - 34, self.rng:NextNumber(0, 26)
+				q.image.ImageColor3 = c(170, 186, 236)
+			end
+			q.part.CFrame = cf(sin(a) * r, y, cos(a) * r)
+		end
+		-- twice, the second time weaker
+		local k = math.max(1 - q.age * 5, 0.8 - math.abs(q.age - 0.32) * 2.6, 0)
+		if q.ring then
+			k = sin(clamp(q.age / 1.9, 0, 1) * pi) ^ 2 * 0.9
+		end
+		q.image.ImageTransparency = 1 - k * 0.75
+	end
+	local face = self.face
+	if face then
+		if self.ring > 0.9 and not face.seen and self.flash > 0.5 then
+			face.seen, face.age = true, 0
+			face.part.CFrame = cf(-39, 31, -125)
+			face.image.ImageColor3 = c(196, 226, 226)
+		elseif self.inside == 0 then
+			face.seen = false
+		end
+		face.age += dt
+		face.image.ImageTransparency = 1 - clamp(math.min(face.age * 9, (0.75 - face.age) * 3), 0, 1) * 0.8
+	end
+	-- over the road ahead there is always a strip of evening left, until the ring has closed
+	local evening = self.evening
+	if evening then
+		local k = clamp(math.max(near, (24 - self.shown) / 24), 0, 1) * (1 - self.ring)
+		if k ~= evening.k then
+			evening.k = k
+			for _, h in evening.halves do
+				h.image.ImageTransparency = 1 - k
+			end
+		end
+		for _, h in evening.halves do
+			table.insert(parts, h.part)
+			table.insert(frames, if k > 0.01 then cf(h.x, 226, -960) else AWAY)
+		end
+	end
+	if self.lid then
+		-- its edge: behind the wall while the storm is far, high above the road ahead of the bus in the wave
+		local edge = far - 170 + 330 * clamp((self.shown - 12) / 22, 0, 1)
+		edge += (-330 - edge) * near
+		edge += (-620 - edge) * self.ring
+		table.insert(parts, self.lid)
+		table.insert(frames, cf(sin(t * 0.07) * 30, 14 - near * 34 + sin(t * 0.2) * 4, edge) * self.lidOff)
+	end
+	if #parts > 0 then
+		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+-- ---------------------------------------------------------------- wind
+local function wind(self: any, dt: number)
+	local force = math.max(self.k, self.ring) * (1 - self.hush)
+	-- a little of it already when the storm is close
+	force = math.max(force, clamp((22 - self.shown) / 22, 0, 1) * 0.5 * (1 - self.hush))
+	local rng: Random = self.rng
+	local speed = Fx.speed(self.kit)
+	local t: number = self.t
+	local parts: { BasePart }, frames: { CFrame } = {}, {}
+	-- things: one after the other, never over the kerb where kids stand
+	for i, x in self.things do
+		if not x.on then
+			x.wait -= dt * force
+			if x.wait < 0 then
+				x.on, x.p = true, 0
+				local left = rng:NextNumber() < 0.55
+				x.x = if left then -rng:NextNumber(15, 34) else rng:NextNumber(26, 44)
+				x.y = rng:NextNumber(6, 17)
+				x.spin = v3(rng:NextNumber(-1, 1), rng:NextNumber(-0.6, 0.6), rng:NextNumber(-1.2, 1.2))
+				x.go = rng:NextNumber(26, 42)
+			end
+			continue
+		end
+		x.p += dt
+		local z = 90 - x.p * x.go
+		if self.ring > 0.5 then
+			-- round and round with the ring
+			local a = x.p * 0.55 + i
+			local r = 44 + i * 5
+			table.insert(
+				frames,
+				cf(sin(a) * r, x.y + sin(t + i) * 4, cos(a) * r)
+					* ang(x.spin.X * x.p, x.spin.Y * x.p, x.spin.Z * x.p)
+					* x.off
+			)
+		else
+			local y = x.y + sin(x.p * 1.7 + i) * 2.4
+			table.insert(
+				frames,
+				cf(x.x + sin(x.p * 0.9) * 3, y, z) * ang(x.spin.X * x.p, x.spin.Y * x.p, x.spin.Z * x.p) * x.off
+			)
+		end
+		table.insert(parts, x.part)
+		if z < -230 or (force < 0.05 and z < -60) then
+			x.on, x.wait = false, rng:NextNumber(9, 16)
+			frames[#frames] = AWAY
+		end
+	end
+	for _, l in self.leaves do
+		if not l.on then
+			if force > 0.05 and rng:NextNumber() < dt * force * 1.6 then
+				l.on = true
+				local s = if rng:NextNumber() < 0.5 then -1 else 1
+				l.x, l.y, l.z = s * rng:NextNumber(10.5, 30), rng:NextNumber(0, 14), 60
+				l.go = rng:NextNumber(24, 46)
+			end
+			continue
+		end
+		l.z -= l.go * dt
+		local q = t * 4 + l.seed
+		table.insert(parts, l.part)
+		table.insert(frames, cf(l.x + sin(q * 0.4) * 1.6, l.y + sin(q * 0.7) * 1.2, l.z) * ang(q, q * 0.6, q * 0.3))
+		if l.z < -110 then
+			l.on = false
+			frames[#frames] = AWAY
+		end
+	end
+	if #parts > 0 then
+		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	for _, w in self.curls do
+		w.t -= dt
+		if w.t < 0 then
+			w.on = force > 0.2
+			w.t = rng:NextNumber(2.6, 4)
+			w.age = 0
+			local s = if rng:NextNumber() < 0.5 then -1 else 1
+			w.x, w.y = s * rng:NextNumber(16, 28), rng:NextNumber(4, 13)
+			w.trail.Enabled = false
+			w.part.CFrame = cf(w.x, w.y, 24)
+			continue
+		end
+		if w.on then
+			w.age += dt
+			local u = w.age / 2.1
+			-- the loop in the middle of the line
+			local a = Fx.ease((u - 0.34) / 0.4) * 2 * pi
+			local z = 24 - u * 96 + sin(a) * -7
+			w.part.CFrame = cf(w.x, w.y + (1 - cos(a)) * 2.6 + sin(u * 5 + w.seed) * 0.7, z)
+			w.trail.Enabled = u > 0.02 and u < 1
+			if u > 1.5 then
+				w.on = false
+			end
+		end
+	end
+	-- spray from the road when the bus is fast
+	self.spray = (self.spray or 0) - dt
+	if force > 0.4 and speed > 20 and self.spray < 0 then
+		self.spray = 0.07
+		local s = if rng:NextNumber() < 0.5 then -1 else 1
+		Fx.fling(self.box, {
+			n = 1,
+			at = v3(s * 9.8, BusPlan.GROUND + 0.4, -14 + rng:NextNumber(-3, 3)),
+			dir = v3(s * 0.8, 0.8, 0.6),
+			speed = { 4, 9 },
+			cone = 0.3,
+			size = { 0.18, 0.42 },
+			color = { c(206, 224, 226), c(174, 196, 204) },
+			life = { 0.4, 0.7 },
+			fall = 20,
+			drift = v3(0, 0, speed * 0.5),
+			shape = "drop",
+		})
+	end
+end
+
+-- ---------------------------------------------------------------- the leg: kids at the kerb, the bridge, holes in the road
+local function begin(self: any, state: any)
+	for _, k in self.kerbs do
+		k.it.remove()
+	end
+	self.kerbs = {}
+	self.leg, self.legFrom = state.leg, self.kit.plan()
+	self.ready = false
+	if self.house then
+		local old = self.house
+		self.house = nil
+		task.delay(8, function()
+			old.carry.remove()
+			old.model:Destroy()
+		end)
+	end
+end
+local function furnish(self: any, leg: any, length: number)
+	local road: any = self.kit.road
+	self.ready = true
+	if leg.bridge and leg.wave then
+		-- the storm ends where the roof begins
+		local at = leg.wave.to * length + 34 + Bridge.LONG / 2
+		road:halt(at)
+		local mine: number = self.leg
+		task.spawn(function()
+			local model = Bridge.build()
+			if self.leg ~= mine then
+				model:Destroy()
+				return
+			end
+			road:clear(at, -40, 40, -Bridge.LONG / 2 - 14, Bridge.LONG / 2 + 14)
+			model.Parent = self.box
+			self.house = { model = model, at = at, carry = road:carry(model, at, 170) }
+		end)
+	end
+end
+local function islands(self: any, leg: any, length: number, state: any)
+	local d = Fx.dist(self.kit)
+	for n, k in leg.wave.kids do
+		local at = k.at * length
+		if not self.kerbs[n] and at - d < 300 and at - d > 14 then
+			self.kerbs[n] = { it = Kerb.new(self.box, at, n), at = at, id = k.wait.rider.id, done = false }
+		end
+	end
+	for _, k in self.kerbs do
+		if k.gone then
+			continue
+		end
+		if not k.done then
+			for _, r in state.riders do
+				if r.rider.id == k.id then
+					k.done = true
+					k.it.done()
+					-- in out of the rain: the drops stay behind
+					self.kit.sound("storm_caught_kid", BusPlan.DOOR.Position)
+					Fx.fling(self.box, {
+						n = 16,
+						at = BusPlan.DOOR.Position + v3(1.4, 3, 0),
+						spread = v3(1.4, 2.4, 2.4),
+						dir = v3(0.6, 0.6, 0.9),
+						speed = { 4, 12 },
+						cone = 0.6,
+						size = { 0.16, 0.36 },
+						color = { c(222, 238, 240), c(255, 226, 164) },
+						life = { 0.4, 0.8 },
+						fall = 20,
+						drift = v3(0, 0, 12),
+						shape = "drop",
+					})
+				end
+			end
+			if d - k.at > BusPlan.CATCH_Z + 6 then
+				k.done = true
+				k.it.done()
+			end
+		end
+		if d - k.at > 100 then
+			k.gone = true
+			k.it.remove()
+		end
+	end
+end
+function Storm.step(self: any, dt: number)
+	dt = math.min(dt, 0.1)
+	self.t += dt
+	self.shown += (self.far - self.shown) * math.min(1, dt)
+	self.k += (self.want - self.k) * math.min(1, dt * 0.7)
+	self.ring += (self.inside - self.ring) * math.min(1, dt * (if self.inside > self.ring then 0.9 else 2.2))
+	local kit = self.kit
+	-- the glue names the light from one frame to the next; the eye needs three seconds for it
+	local light: number = Look.gloom
+	self.gloom += (light - self.gloom) * (1 - exp(-dt * 0.9))
+	if math.abs(light - self.gloom) < 0.004 then
+		self.gloom = light
+	end
+	Look.storm(self.gloom)
+	local state: any, plan: any = kit.state(), kit.plan()
+	local leg: any = if plan and state then plan.legs[state.leg] else nil
+	if state and (self.leg ~= state.leg or self.legFrom ~= plan) then
+		begin(self, state)
+	end
+	if leg and (state.phase == "road" or state.phase == "caught") then
+		local length = leg.seconds * BusPlan.DRIVE
+		if not self.ready and Fx.ready(kit) and kit.road.scene then
+			furnish(self, leg, length)
+		end
+		if leg.wave and self.ready then
+			islands(self, leg, length, state)
+		end
+	end
+	for _, k in self.kerbs do
+		if not k.gone then
+			k.it.step(self.t, dt)
+		end
+	end
+	-- under the roof of the bridge: no rain, no wind, drops from the beams
+	local hush = 0
+	if self.house then
+		local z = Fx.dist(kit) - self.house.at
+		local half = Bridge.LONG / 2
+		hush = clamp((half + 26 - math.abs(z)) / 30, 0, 1)
+		local covered = math.abs(z) < half - 4
+		if covered ~= self.covered then
+			self.covered = covered
+			local weather = kit.road.weather
+			if weather and weather.cover then
+				(weather :: any):cover(covered)
+			end
+			self.shade = if covered then 1 else 0
+		end
+		self.dim = (self.dim or 0) + ((self.shade or 0) - (self.dim or 0)) * math.min(1, dt * 4)
+		if math.abs((self.dimmed or 0) - self.dim) > 0.01 then
+			self.dimmed = self.dim
+			Look.dark(self.dim * 0.55)
+		end
+		if covered then
+			self.drip = (self.drip or 0) - dt
+			if self.drip < 0 then
+				self.drip = 0.16
+				kit.sound("storm_drip", v3(0, 20, -40), 0.4)
+				Fx.fling(self.box, {
+					n = 1,
+					at = v3(self.rng:NextNumber(-12, 12), 25, self.rng:NextNumber(-90, -30)),
+					size = { 0.16, 0.26 },
+					color = { c(222, 236, 240) },
+					life = { 1.2, 1.4 },
+					fall = 40,
+					drift = v3(0, 0, Fx.speed(kit)),
+					shape = "drop",
+				})
+			end
+		end
+	elseif self.covered then
+		-- the trip ended under the roof: light and rain come back
+		self.covered, self.shade, self.dim, self.dimmed = false, 0, 0, 0
+		Look.dark(0)
+		local weather = kit.road.weather
+		if weather and weather.cover then
+			(weather :: any):cover(false)
+		end
+	end
+	self.hush = hush
+	clouds(self, dt)
+	wind(self, dt)
+	lightning(self, dt)
+end
+
+return Storm

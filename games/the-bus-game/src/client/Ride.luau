@@ -1,0 +1,3126 @@
+--!strict
+--[[ Ride: hears the rules and turns every word into calls of the parts: figures, crew, places, trouble, dangers, storm, water,
+signs, the bus. Decides nothing. What the parts are called and what they can do: docs/contract.md, "The parts, one by one".
+  Ride.start(deps), Ride.hear(topic, data), Ride.drive(data), Ride.step(dt)
+  Ride.kit                       what every part gets
+  Ride.now() -> table            for tests: state, plan, figures, things, shown distance
+A function that is missing in a part is skipped, so an unfinished part never stops the game. ]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Town = require(ReplicatedStorage.Shared.Town)
+local Words = require(game:GetService("ReplicatedStorage").Shared.Words)
+local Follow = require(ReplicatedStorage.Shared.Sim.Follow)
+local Hands = require(script.Parent.Hands)
+
+local Ride = {}
+Ride.begun = false
+Ride.caught = nil :: any
+Ride.playing = false -- the title is gone
+Ride.kit = nil :: any
+
+local me = Players.LocalPlayer
+local v3, cf = Vector3.new, CFrame.new
+local OUTWARD = CFrame.Angles(0, math.pi / 2, 0) -- somebody outside who looks at the bus
+
+type Figure = {
+	id: number,
+	rider: any,
+	f: any,
+	seat: number?,
+	want: string?,
+	roll: number?, -- stands on the road at this place (studs since the start) until the bus is there
+	base: CFrame?,
+	alien: boolean?, -- in its own shape
+	holder: number?,
+	up: boolean?,
+	blanket: boolean?,
+	arms: number?, -- asleep in the arms of this user
+	frozen: number?, -- stiff with cold until then
+	out: boolean?, -- it is outside the bus already
+	iced: boolean?, -- one block of ice
+	ice: Part?,
+}
+local ON = Config.PART_B
+-- the drying rack hangs over the first bench on the left. BusPlan has no place for it yet
+local RACK: Vector3 = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
+local D: any -- what Main gives
+local state: any = nil
+local plan: any = nil
+local you: any = nil
+local figures: { [number]: Figure } = {}
+local things: { [number]: any } = {}
+local crew: { [number]: any } = {}
+local held: { [number]: number } = {} -- who holds which extinguisher
+local helpers: { [number]: number } = {} -- kid -> whom it is getting up
+local places: { any } = {} -- rolling along: { place, model, at, parts, off, last }
+local shop: any = nil
+local shopList: { any } = {}
+local tags: { any } = {}
+local bolting: { [string]: string } = {}
+local cards: { [number]: number } = {} -- id -> spot
+local trouble: any = nil
+local troubleRoll: any = nil
+local visitors: { [string]: any } = {} -- the boss and Nikita, while they ride along
+local repair: any = nil -- what lies beside the broken bus
+local station: any = nil -- the gas station in sight
+local stationRoll: any = nil
+local danger: any = nil
+local dangerInfo: any = nil
+local dangerRoll: any = nil
+local storm: any = nil
+local water: any = nil
+local signs: any = nil
+local peeks: { any } = {}
+local extra: { any } = {} -- families and others who only stand there
+local eyes = 0
+local wave = false
+local pull: string? = nil
+local sticky = 0
+local item: string? = nil
+local charge: any = { cups = 6, most = 6, ext = {} } -- what is left in the cocoa machine and the extinguishers
+local sprays: { [number]: any } = {} -- who lets foam out just now
+local myJob: string? = nil
+local sung = 0 -- the leg in which we sang
+
+local warned: { [string]: boolean } = {}
+-- calls part:name(...) when the part has it
+local function call(part: any, name: string, ...: any): any
+	local f = part and part[name]
+	if type(f) ~= "function" then
+		return nil
+	end
+	local ok, back = pcall(f, part, ...)
+	if not ok and not warned[name .. tostring(back)] then
+		warned[name .. tostring(back)] = true
+		warn(name .. ": " .. tostring(back))
+	end
+	return if ok then back else nil
+end
+-- one block of ice, with the kid inside. The block follows the figure wherever it is carried or thrown
+local function iced(fig: any)
+	fig.frozen, fig.iced, fig.want = math.huge, true, nil
+	call(fig.f, "frozen", 1)
+	if fig.ice then
+		return
+	end
+	local p = Instance.new("Part")
+	p.Name, p.Material, p.Color = "Ice", Enum.Material.Glass, Color3.fromHex("BDE8F7")
+	p.Transparency, p.Reflectance, p.Size = 0.42, 0.06, v3(2.7, 4.1, 2.6)
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+	p.Parent = fig.f.model
+	fig.ice = p
+end
+-- calls part.name(...) without the part itself
+local function plainCall(part: any, name: string, ...: any): any
+	local f = part and part[name]
+	if type(f) ~= "function" then
+		return nil
+	end
+	local ok, back = pcall(f, ...)
+	if not ok and not warned[name .. tostring(back)] then
+		warned[name .. tostring(back)] = true
+		warn(name .. ": " .. tostring(back))
+	end
+	return if ok then back else nil
+end
+
+-- ---------------------------------------------------------------- how far the bus has driven
+local odo, speed, sway = 0, 0, 0
+local legStart, roadStart = 0, 0
+local told = { dist = 0, speed = 0, x = 0, t = 0 }
+local function length(i: number): number
+	local l = plan and plan.legs[i]
+	return if l then l.seconds * BusPlan.DRIVE else 0
+end
+function Ride.drive(d: any)
+	if state and d.leg == state.leg then
+		told = { dist = d.dist, speed = d.speed, x = d.x, t = os.clock() }
+		state.lead, state.dist = d.lead, d.dist
+		state.relieve = d.relieve
+		call(storm, "lead", d.lead)
+		-- The route strip reads state.lead. Only the stand-in needs the
+		-- absolute value here. A jump ticket belongs to hear.lead alone.
+		if signs and not signs.jump then
+			call(signs, "lead", d.lead)
+		end
+	end
+end
+local function moves(): boolean
+	return state ~= nil and (state.phase == "road" or state.phase == "caught")
+end
+local function travel(dt: number)
+	if not state then
+		return
+	end
+	if state.phase == "caught" then
+		-- the way to the next stop does not get shorter in the storm
+		speed += (told.speed - speed) * math.min(1, dt * 3)
+		odo += speed * dt
+		legStart += speed * dt
+	elseif state.phase == "road" then
+		local at = legStart + told.dist + told.speed * math.min(os.clock() - told.t, 0.4)
+		local before = odo
+		speed += (told.speed - speed) * math.min(1, dt * 8)
+		odo += speed * dt
+		odo += (at - odo) * math.min(1, dt * 5)
+		odo = math.max(odo, before)
+	elseif state.leg > 0 then
+		-- it stands: the last hand's breadth
+		local target = legStart + told.dist
+		odo += (target - odo) * math.min(1, dt * 8)
+		speed *= math.max(0, 1 - dt * 8)
+	else
+		-- in the workshop
+		speed *= math.max(0, 1 - dt * 8)
+	end
+	local to = if moves() then told.x else 0
+	sway += (to - sway) * math.min(1, dt * 7)
+end
+-- how far something that stands at `at` is away from its place beside the bus
+local function away(at: number): Vector3
+	local c = call(D.road, "at", at - roadStart, 0)
+	if typeof(c) == "CFrame" then
+		-- the real road measures from the middle of the bus, the stand-in from the pavement in front of the door
+		if D.road.distance then
+			return c.Position
+		end
+		return c.Position - v3(0, BusPlan.GROUND, BusPlan.DOOR.Position.Z)
+	end
+	return v3(-sway * BusPlan.LANE, 0, -(at - odo))
+end
+-- a model that was built beside the standing bus and comes along with the road
+local function roller(model: Model, at: number): any
+	local r = { model = model, at = at, parts = {}, off = {}, last = nil :: Vector3?, n = -1 }
+	return r
+end
+local function roll(r: any)
+	local d = away(r.at)
+	if r.last and (d - r.last).Magnitude < 0.004 and os.clock() < r.again then
+		return
+	end
+	r.last = d
+	-- parts that came later (carved in the background) join in
+	if r.again == nil or os.clock() > r.again then
+		r.again = os.clock() + 1
+		for _, x in r.model:GetDescendants() do
+			if x:IsA("BasePart") and not r.off[x] then
+				r.off[x] = x.CFrame - r.model:GetPivot().Position
+				table.insert(r.parts, x)
+			end
+		end
+	end
+	local list: { CFrame } = {}
+	for i, x in r.parts do
+		list[i] = r.off[x] + d
+	end
+	workspace:BulkMoveTo(r.parts, list, Enum.BulkMoveMode.FireCFrameChanged)
+	-- a place asks its pivot where it stands: doors, lanterns and families move by themselves and would stay behind otherwise
+	r.model.WorldPivot = CFrame.new(d)
+end
+
+-- ---------------------------------------------------------------- figures
+local function newFigure(rider: any, at: CFrame): Figure
+	local old = figures[rider.id]
+	if old then
+		old.f:destroy()
+	end
+	local f = D.folk.new(D.parent, rider.kind, rider.look, { home = rider.home, costume = rider.costume })
+	call(f, "place", at)
+	local fig: Figure = { id = rider.id, rider = rider, f = f }
+	figures[rider.id] = fig
+	return fig
+end
+local function drop(id: number)
+	local fig = figures[id]
+	if fig then
+		call(signs, "want", fig.f, nil)
+		fig.f:destroy()
+		figures[id] = nil
+	end
+end
+local function setWant(fig: Figure, want: string?, with: number?)
+	fig.want = want
+	call(fig.f, "want", want)
+	if want == "asleep" then
+		call(fig.f, "asleep", true)
+	elseif want == "fight" then
+		local o = with and figures[with]
+		call(fig.f, "fight", o and o.f)
+	end
+	call(signs, "want", fig.f, want)
+end
+local function toSeat(fig: Figure, from: number, fast: boolean)
+	local seat = fig.seat :: number
+	local way = BusPlan.way(seat)
+	local points = {}
+	for i = from, #way do
+		table.insert(points, way[i])
+	end
+	call(fig.f, "walk", points, function()
+		call(fig.f, "sit", BusPlan.SEATS[seat].at)
+	end, if fast then BusPlan.KID_RUN else BusPlan.KID_WALK)
+end
+local function position(fig: Figure): Vector3
+	local at = fig.f.cf
+	return if typeof(at) == "CFrame" then at.Position else fig.f.model:GetPivot().Position
+end
+
+local function thingModel(t: any)
+	local old = things[t.id]
+	if old then
+		old:Destroy()
+	end
+	local m = D.kit.things(t.kind)
+	m:PivotTo(cf(BusPlan.THINGS[t.spot]) * CFrame.Angles(0, t.spot * 1.3, 0))
+	m.Parent = D.parent
+	things[t.id] = m
+end
+local function hideHeld()
+	local gone: { [number]: boolean } = {}
+	for _, id in held do
+		gone[id] = true
+	end
+	for id, m in things do
+		m.Parent = if gone[id] then nil else D.parent
+	end
+end
+
+-- ---------------------------------------------------------------- the crew
+local function playerOf(user: number): any
+	local p = Players:GetPlayerByUserId(user)
+	if p then
+		return p
+	end
+	for _, m in workspace:GetChildren() do
+		if m:IsA("Model") and m:GetAttribute("User") == user then
+			return { UserId = user, Name = m.Name, Character = m }
+		end
+	end
+	return nil
+end
+local function syncCrew()
+	local here: { [number]: boolean } = {}
+	table.clear(held)
+	for _, m in state.crew do
+		here[m.user] = true
+		held[m.user] = m.thing
+		if m.user == me.UserId then
+			if item ~= m.item then
+				item = m.item
+				plainCall(D.crew.paws, "item", item)
+			end
+			Hands.driving = state.driver == me.UserId
+			continue
+		end
+		local c = crew[m.user]
+		if c and (c.animal ~= m.animal or c.stripe ~= m.stripe) then
+			call(c.c, "destroy")
+			crew[m.user], c = nil, nil
+		end
+		if not c then
+			local p = playerOf(m.user)
+			if p then
+				local ok, made = pcall(D.crew.new, D.kit, p, m.animal, m.stripe)
+				if ok then
+					c = { c = made, animal = m.animal, stripe = m.stripe, player = p }
+					crew[m.user] = c
+					call(c.c, "sit", if state.driver == m.user then BusPlan.DRIVER else nil)
+				end
+			end
+		end
+		if c and c.item ~= m.item then
+			c.item = m.item
+			call(c.c, "carry", m.item)
+		end
+		if c and c.hat ~= m.hat then
+			c.hat = m.hat
+			call(c.c, "hat", m.hat == true)
+		end
+		if c and c.curled ~= m.curled then
+			c.curled = m.curled
+			call(c.c, "curl", m.curled)
+		end
+		call(c and c.c, "courage", m.courage, m.top)
+	end
+	for user, c in crew do
+		if not here[user] then
+			call(c.c, "destroy")
+			crew[user] = nil
+		end
+	end
+	hideHeld()
+	for id, user in helpers do
+		if not here[user] then
+			helpers[id] = nil
+			local fig = figures[id]
+			if fig and fig.seat then
+				toSeat(fig, #BusPlan.way(fig.seat), true)
+			end
+		end
+	end
+end
+-- how brave everybody is: the buttons on the coats and on my own sleeve
+local wasCurled = false
+local function brave()
+	for _, m in state.crew do
+		if m.user == me.UserId then
+			plainCall(D.crew.paws, "courage", m.courage, m.top)
+			plainCall(D.crew.paws, "hat", m.hat == true)
+			if m.curled ~= wasCurled then
+				wasCurled = m.curled
+				Hands.curled = m.curled
+				plainCall(D.crew.paws, "curl", m.curled)
+			end
+		else
+			call(crew[m.user] and crew[m.user].c, "courage", m.courage, m.top)
+		end
+	end
+end
+local function member(user: number): any
+	for _, m in state.crew do
+		if m.user == user then
+			return m
+		end
+	end
+	return nil
+end
+local function handOf(user: number): () -> CFrame
+	return function()
+		if user == me.UserId then
+			local cam = workspace.CurrentCamera.CFrame
+			return cam * cf(0.9, -2.6, -3.2) * CFrame.Angles(0, math.pi, 0)
+		end
+		local p = crew[user] and crew[user].player
+		local c = p and p.Character
+		local root = c and c:FindFirstChild("HumanoidRootPart")
+		return if root then root.CFrame * cf(0, -0.2, -2.2) * CFrame.Angles(0, math.pi, 0) else cf(0, -40, 0)
+	end
+end
+
+-- a sleeping kid in both arms, its head on a shoulder. `by` gives the place of its feet, it looks at whoever carries it
+local function armsOf(user: number): () -> CFrame
+	return function()
+		if user == me.UserId then
+			local cam = workspace.CurrentCamera.CFrame
+			local look = cam.LookVector
+			-- stays level when you look up or down, or it would swing through the picture
+			local flat = CFrame.lookAlong(cam.Position, v3(look.X, math.clamp(look.Y, -0.45, 0.25), look.Z))
+			return flat * cf(0.1, -1.75, -2.5) -- the lying pose itself is the figure's
+		end
+		local p = crew[user] and crew[user].player
+		local c = p and p.Character
+		local root = c and c:FindFirstChild("HumanoidRootPart")
+		return if root then root.CFrame * cf(0, 0.2, -1.55) else cf(0, -40, 0)
+	end
+end
+
+-- the kids have seen it
+local function laugh()
+	for _, fig in figures do
+		if fig.seat and not fig.alien and fig.want ~= "asleep" then
+			call(fig.f, "giggle")
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- places
+local function build(i: number, remaining: { [number]: boolean }?)
+	local leg = plan.legs[i]
+	local stop = leg.stop
+	for _, p in places do
+		if p.leg == i then
+			return
+		end
+	end
+	local at = legStart + length(i)
+	if stop.kind == "workshop" then
+		if shop then
+			shop.roll = roller(shop.model, at)
+			shop.model.Parent = D.parent
+			call(shop, "gate", 1)
+			table.insert(places, { leg = i, roll = shop.roll, shop = true, at = at })
+		end
+		return
+	end
+	local ok, place = pcall(D.places.new, D.kit, stop, plan)
+	if not ok then
+		if not warned.place then
+			warned.place = true
+			warn("place: " .. tostring(place))
+		end
+		return
+	end
+	place.model.Parent = D.parent
+	table.insert(places, { leg = i, place = place, roll = roller(place.model, at), at = at, stop = stop })
+	call(D.road, "arrive", {
+		id = stop.place,
+		x0 = BusPlan.STOP.x0,
+		x1 = BusPlan.STOP.x1,
+		z0 = BusPlan.STOP.z0,
+		z1 = BusPlan.STOP.z1,
+		z = function(): number
+			return away(at).Z
+		end,
+	})
+	-- who waits there
+	for n, w in stop.waiting do
+		if not figures[w.rider.id] and (not remaining or remaining[w.rider.id]) then
+			local spot = if n <= 3
+				then BusPlan.CARD_SPOTS[if stop.kind == "rescue" then 2 else n]
+				else BusPlan.LINE_FROM + v3((n - 4) * BusPlan.LINE_GAP, 0, 0)
+			local fig = newFigure(w.rider, cf(spot) * OUTWARD)
+			fig.roll, fig.base = at, cf(spot) * OUTWARD
+			call(fig.f, "wave", 9)
+		end
+	end
+	-- and who opens the door
+	local home = stop.home or (stop.kind == "lantern" and "lantern")
+	-- (a place that brings its own family already has somebody in the door)
+	if home and not (place :: any).family then
+		local f = D.folk.new(D.parent, Town.HOMES[home].kind, 40, { grown = true, home = home })
+		call(f, "wave", 12)
+		table.insert(extra, { f = f, base = BusPlan.FRONT_DOOR, at = at })
+	end
+end
+local function clearPlaces()
+	for _, p in places do
+		if p.place then
+			call(p.place, "destroy")
+		end
+	end
+	places = {}
+	for _, x in extra do
+		x.f:destroy()
+	end
+	extra = {}
+end
+local function here(): any
+	for _, p in places do
+		if state and p.leg == state.leg then
+			return p.place
+		end
+	end
+	return nil
+end
+
+-- ---------------------------------------------------------------- the workshop
+-- no tags in the air: name and price stand in the prompt of the thing you look at
+local function priceTags()
+	if state.phase == "workshop" and shop then
+		call(shop, "parts", shopList)
+	end
+end
+local function workshop(on: boolean)
+	if not shop then
+		return
+	end
+	if on then
+		call(shop, "ready", 0)
+		shop.model.Parent = D.parent
+		shop.roll = roller(shop.model, odo)
+		-- built where it stands: forget where it was rolled to
+		shop.model.WorldPivot = CFrame.identity
+		for x, at in shop.home do
+			x.CFrame = at
+		end
+		call(shop, "gate", 0)
+	end
+end
+
+-- ---------------------------------------------------------------- everything from the beginning
+-- the few blankets: the pile, what hangs on the rack and what lies about damp. A kid whose seat has a damp one has kicked it off
+local function showRack()
+	local k = state.rack
+	local inside = D.bus.inside
+	call(inside, "blankets", if k then k.dry else 4)
+	call(inside, "rack", if k then k.hang else {}, if k then k.damp else {}, {
+		five = state.parts.rack5 == true,
+		fan = state.parts.rackfan == true,
+		up = state.parts.rackup == true,
+	}, k ~= nil and k.aside)
+	for _, n in if k then k.damp else {} do
+		for _, fig in figures do
+			if fig.seat == n and fig.blanket then
+				fig.blanket = nil
+				call(fig.f, "clear", "blanket")
+			end
+		end
+	end
+end
+local function dressBus()
+	local inside = D.bus.inside
+	for n = 1, 10 do
+		call(inside, "lamp", n, if state.lamps[n] then 1 else 0)
+		call(D.bus, "window", n, if state.windows[n].open then 1 else 0)
+		call(inside, "curtain", n, if state.windows[n].curtain then 1 else 0)
+	end
+	for n, k in state.mugs do
+		call(inside, "mug", n, k)
+	end
+	for _, x in state.missing do
+		call(inside, "gone", x.what, x.n, true)
+	end
+	call(inside, "switch", state.lit)
+	call(inside, "benches", BusPlan.open(state.parts))
+	for id in state.parts do
+		call(D.bus, "part", id, 1)
+		call(inside, "part", id, true)
+	end
+	call(D.bus, "setPaint", state.paint)
+	call(D.bus, "setDoor", state.door or wave)
+	showRack()
+	call(D.bus, "mode", if state.mode == "boat" then "boat" else "dry", 1)
+end
+local function clearWork()
+	myJob = nil
+	plainCall(D.crew.paws, "work", nil)
+	for _, c in crew do
+		c.job = nil
+		call(c.c, "work", nil)
+	end
+end
+local function everything(d: any)
+	local sameTrip = plan ~= nil
+		and plan.trip == d.plan.trip
+		and plan.seed == d.plan.seed
+		and state ~= nil
+		and state.phase == d.state.phase
+	local previous = sameTrip and state.leg == d.state.leg and plan.legs[math.max(1, state.leg)]
+	plan, state, you = d.plan, d.state, d.you
+	if not sameTrip then
+		-- A cold join needs this stop and its riders before any past stops.
+		local stops, riders = {}, {}
+		for _, r in state.riders do
+			table.insert(riders, r.rider)
+		end
+		for i = math.max(1, state.leg), #plan.legs do
+			local l = plan.legs[i]
+			table.insert(stops, l.stop)
+			for _, w in l.stop.waiting do
+				table.insert(riders, w.rider)
+			end
+		end
+		task.spawn(plainCall, D.places, "load", stops)
+		task.spawn(plainCall, D.folk, "load", riders)
+	end
+	local pending = state.bolting or {}
+	for id in bolting do
+		if not pending[id] or pending[id].step == "bought" then
+			call(shop, "carry", id, nil)
+		end
+	end
+	for id, b in pending do
+		if b.done > 0 then
+			call(shop, "bolt", id, b.done)
+		elseif b.carrier and bolting[id] ~= "carried" then
+			call(shop, "carry", id, b.carrier)
+		end
+	end
+	bolting = {}
+	for id, b in pending do
+		bolting[id] = b.step
+	end
+	if sameTrip and state.phase == "workshop" then
+		-- only coins, friends or the road have changed
+		syncCrew()
+		call(signs, "route", plan, state)
+		priceTags()
+		return
+	end
+	for id in figures do
+		drop(id)
+	end
+	for _, m in things do
+		m:Destroy()
+	end
+	things, held, cards = {}, {}, {}
+	clearWork()
+	table.clear(helpers)
+	dangerInfo, Ride.caught = nil, nil
+	clearPlaces()
+	if trouble then
+		call(trouble, "destroy")
+		trouble, troubleRoll = nil, nil
+	end
+	if danger then
+		call(danger, "destroy")
+		danger, dangerRoll = nil, nil
+	end
+	for _, p in peeks do
+		p:destroy()
+	end
+	peeks = {}
+	pull = nil
+	legStart = if state.leg > 0 then odo - state.dist else odo
+	told = { dist = state.dist, speed = 0, x = 0, t = os.clock() }
+	wave = state.waving == true
+	call(storm, "wave", if wave then 1 else 0)
+	call(storm, "caught", 0)
+	call(signs, "caught", nil)
+	call(D.road, "leave")
+	local leg = plan.legs[math.max(state.leg, 1)]
+	local sameRoad = previous
+		and previous.seed == leg.seed
+		and previous.land == leg.land
+		and previous.seconds == leg.seconds
+	roadStart = legStart
+	call(water, "flood", plan.flood)
+	call(water, "set", if state.mode == "boat" then "boat" else "dry", 0)
+	call(D.road, "setSink", if state.mode == "boat" then BusPlan.SINK.boat else 0, 0)
+	for _, s in state.riders do
+		local fig = newFigure(s.rider, BusPlan.SEATS[s.seat].at)
+		fig.seat = s.seat
+		call(fig.f, "sit", BusPlan.SEATS[s.seat].at, true)
+		call(fig.f, "mood", s.mood)
+		if s.blanket then
+			fig.blanket = true
+			call(fig.f, "receive", "blanket", true)
+		end
+		if s.want then
+			setWant(fig, s.want, s.with)
+		end
+		fig.up = s.up
+		if s.bag then
+			(fig :: any).bag = s.bag
+			call(fig.f, "bag", s.bag)
+		end
+		if s.arms then
+			fig.arms = s.arms
+			call(fig.f, "carried", armsOf(s.arms))
+		end
+		if s.frozen then
+			if s.iced then
+				task.defer(iced, fig)
+			else
+				fig.frozen = os.clock() + s.frozen
+				call(fig.f, "frozen", 1)
+				call(signs, "ring", fig.f, s.frozen)
+			end
+		end
+	end
+	for _, t in state.things do
+		thingModel(t)
+	end
+	dressBus()
+	syncCrew()
+	workshop(state.phase == "workshop")
+	if shop and state.phase ~= "workshop" then
+		shop.model.Parent = nil
+	end
+	if state.phase == "stop" then
+		local remaining = {}
+		for _, w in state.waiting or {} do
+			remaining[w.rider.id] = true
+		end
+		for _, c in state.spots or {} do
+			remaining[c.id] = true
+		end
+		build(state.leg, remaining)
+		call(here(), "arrived")
+		Ride.hear("cards", { spots = state.spots or {} })
+	elseif state.phase == "road" and length(state.leg) - state.dist < BusPlan.DRIVE * 8 then
+		build(state.leg)
+	end
+	if state.phase == "trouble" and state.work then
+		local work = state.work
+		Ride.hear("trouble", { id = work.id, on = true })
+		Ride.hear("work", { job = "work", done = work.done, by = {} })
+	end
+	if state.caught then
+		Ride.hear("caught", state.caught)
+	end
+	if state.danger then
+		local sign = table.clone(state.danger)
+		sign.at = state.danger.position
+		sign.step = "sign"
+		Ride.hear("danger", sign)
+		if state.danger.step == "here" then
+			local hereNow = table.clone(sign)
+			hereNow.step = "here"
+			Ride.hear("danger", hereNow)
+		end
+	end
+	for _, s in state.riders do
+		if s.helps then
+			Ride.hear("help", { id = s.rider.id, user = s.helps })
+		elseif s.up and not s.arms then
+			Ride.hear("up", { id = s.rider.id, asleep = s.want == "asleep" })
+		end
+	end
+	Ride.hear("aliens", state)
+	call(signs, "route", plan, state)
+	priceTags()
+	brave()
+	Hands.driving = state.driver == me.UserId
+	Ride.begun = true
+	-- Loading a landscape can yield. Never let an old snapshot overwrite newer crew or riders.
+	-- Replaying the current road makes a bank of transition mist only for the rejoining friend.
+	local function lay()
+		if not sameRoad and state.leg > 0 and D.road.jump then
+			call(D.road, "jump", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, state.dist)
+		elseif not sameRoad then
+			call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+		end
+		if state == d.state and plan.legs[math.max(state.leg, 1)] == leg then
+			call(D.road, "setBumps", leg.bumps)
+		end
+	end
+	if state.phase == "workshop" then
+		task.spawn(lay) -- the gate is shut: nobody waits at the wet windscreen for hills that cannot be seen
+	else
+		lay()
+	end
+end
+
+-- ---------------------------------------------------------------- what the server says
+local hear: { [string]: (any) -> () } = {}
+Ride.heard = hear
+hear.state = everything
+function hear.phase(d)
+	clearWork()
+	local before, previous = state.phase, state.leg
+	state.phase, state.leg, state.since = d.phase, d.leg, d.since
+	if d.phase == "road" and d.leg ~= previous then
+		-- whoever has a seat is not left behind, whatever held it up on its way in
+		for _, fig in figures do
+			local loose = fig.arms or fig.out or fig.alien or (fig :: any).loo
+			if fig.seat and not loose and math.abs(position(fig).X) > BusPlan.INNER_X + 1.5 then
+				call(fig.f, "sit", BusPlan.SEATS[fig.seat].at, true)
+			end
+		end
+		-- a new leg begins where the last one ended
+		legStart = if previous > 0 then legStart + length(previous) else odo
+		roadStart = legStart
+		told = { dist = 0, speed = told.speed, x = told.x, t = os.clock() }
+		local leg = plan.legs[d.leg]
+		call(D.road, "leave")
+		if before ~= "workshop" or d.leg ~= 1 then
+			call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+			call(D.road, "setBumps", leg.bumps)
+		end
+		if before == "workshop" then
+			D.kit.moment("leave")
+			call(shop, "gate", 1)
+			table.insert(places, { leg = 0, roll = shop and shop.roll, shop = true, at = legStart })
+			for _, t in tags do
+				plainCall(t, "remove")
+			end
+			tags = {}
+		end
+	end
+	if d.phase == "stop" then
+		state.waiting, state.spots = nil, {} -- until the first cards are told, the plan counts
+		told = { dist = length(d.leg), speed = 0, x = 0, t = os.clock() }
+		D.kit.moment("arrive", { stop = plan.legs[d.leg].stop })
+		build(d.leg)
+		call(here(), "arrived")
+		call(here(), "greet", {})
+	elseif d.phase == "caught" then
+		D.kit.moment("caught")
+	elseif d.phase == "over" then
+		call(storm, "caught", 0)
+		call(signs, "caught", nil)
+	end
+	if before == "caught" and d.phase == "road" then
+		D.kit.moment("free")
+	end
+	call(signs, "route", plan, state)
+	hear.guests()
+end
+function hear.soon(d)
+	build(d.leg)
+end
+function hear.door(d)
+	state.door = d.open
+	call(D.bus, "setDoor", d.open or wave)
+	D.kit.sound(if d.open then "bus_door_open" else "bus_door_shut", BusPlan.DOOR.Position)
+	if not d.open then
+		call(here(), "leaving")
+	end
+end
+function hear.cards(d)
+	cards = {}
+	state.spots = d.spots
+	state.waiting = d.waiting or state.waiting
+	local stop = plan.legs[state.leg].stop
+	local onSpot: { [number]: boolean } = {}
+	for _, c in d.spots do
+		cards[c.id] = c.spot
+		onSpot[c.id] = true
+	end
+	local line = 0
+	for _, w in stop.waiting do
+		local fig = figures[w.rider.id]
+		if fig and not fig.seat and not fig.alien then
+			local spot = cards[fig.id]
+			local at = if spot
+				then BusPlan.CARD_SPOTS[if stop.kind == "rescue" then 2 else spot]
+				else BusPlan.LINE_FROM + v3(line * BusPlan.LINE_GAP, 0, 0)
+			if not spot then
+				line += 1
+			end
+			fig.roll = nil
+			if (position(fig) - at).Magnitude > 0.6 then
+				call(fig.f, "walk", { at }, function()
+					-- let on while it still walked up: `place` would wipe its way to the seat, and it would stay on the kerb
+					if not fig.seat then
+						call(fig.f, "place", cf(at) * OUTWARD)
+					end
+				end, 7)
+			end
+			if spot and not (fig :: any).card then
+				(fig :: any).card = true
+				local paper = call(signs, "card", w.card)
+				if paper then
+					call(fig.f, "card", paper)
+				end
+			end
+		end
+	end
+end
+function hear.board(d)
+	for _, seated in state.riders do
+		if seated.rider.id == d.rider.id then
+			return
+		end
+	end
+	local fig = figures[d.rider.id] or newFigure(d.rider, BusPlan.STEP_OUT * OUTWARD)
+	fig.seat, fig.roll = d.seat, nil
+	call(fig.f, "card", nil)
+	table.insert(state.riders, { rider = d.rider, seat = d.seat, mood = 0.7 })
+	D.kit.sound("kid_board", position(fig))
+	if d.how == "jump" then
+		call(fig.f, "jump", position(fig), BusPlan.IN, 0.7, function()
+			toSeat(fig, 3, true)
+		end)
+	else
+		toSeat(fig, 1, d.how ~= "walk")
+	end
+	call(signs, "route", plan, state)
+end
+function hear.miss(d)
+	local fig = figures[d.id]
+	if fig then
+		D.kit.sound("kid_miss", position(fig))
+		call(fig.f, "wave", 6)
+	end
+end
+function hear.up(d)
+	local fig = figures[d.id]
+	if fig and fig.seat then
+		fig.up = true
+		if not d.asleep then
+			call(fig.f, "up")
+			local z = BusPlan.SEATS[fig.seat].at.Z
+			call(fig.f, "walk", { v3(if BusPlan.SEATS[fig.seat].side == "L" then -4.4 else 4.4, 0, z) })
+		end
+	end
+end
+function hear.off(d)
+	local fig = figures[d.id]
+	for i, s in state.riders do
+		if s.rider.id == d.id then
+			table.remove(state.riders, i)
+			break
+		end
+	end
+	table.insert(state.home, d.id)
+	call(signs, "route", plan, state)
+	if not fig then
+		return
+	end
+	figures[d.id] = nil
+	call(signs, "want", fig.f, nil)
+	call(fig.f, "clear")
+	if fig.out then
+		-- it is outside already: given into somebody's arms, or it woke in the rain and walks the last steps
+		local x = { f = fig.f, walks = true, gone = false }
+		table.insert(extra, x)
+		D.kit.sound("kid_off", position(fig))
+		if (fig :: any).given then
+			task.delay(2.2, function()
+				x.gone = true
+			end)
+		else
+			call(fig.f, "walk", { BusPlan.FRONT_DOOR.Position }, function()
+				x.gone = true
+			end, BusPlan.KID_WALK)
+		end
+		return
+	end
+	local way = BusPlan.way(fig.seat or 1)
+	local points = {}
+	for i = #way, 1, -1 do
+		table.insert(points, way[i])
+	end
+	table.insert(points, BusPlan.FRONT_DOOR.Position)
+	local x = { f = fig.f, walks = true, gone = false }
+	table.insert(extra, x)
+	D.kit.sound("kid_off", position(fig))
+	call(fig.f, "walk", points, function()
+		x.gone = true
+	end, BusPlan.KID_RUN)
+end
+-- picked up asleep
+function hear.lift(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	fig.arms = d.by
+	if not fig.frozen then
+		setWant(fig, "asleep")
+	end
+	call(signs, "want", fig.f, nil)
+	call(fig.f, "carried", armsOf(d.by))
+	D.kit.sound("kid_lift", position(fig))
+	if d.by == me.UserId then
+		D.kit.moment("lift", d)
+	end
+end
+-- and out of the arms again. how: "door" into its mother's arms, "seat" back on the bench, "rain" outside, "heater"
+function hear.lay(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	fig.arms = nil
+	call(fig.f, "carried", nil)
+	if d.how == "door" then
+		fig.out, fig.want = true, nil
+		(fig :: any).given = true
+		-- the place knows its mother; without her it lies in front of the door for a moment
+		if not call(here(), "take", fig.f) then
+			call(fig.f, "place", BusPlan.FRONT_DOOR * cf(0, 0, -1.4) * CFrame.Angles(0, math.pi, 0))
+		end
+		D.kit.moment("handover", d)
+		D.kit.sound("kid_give", BusPlan.FRONT_DOOR.Position)
+	elseif d.how == "rain" then
+		setWant(fig, nil)
+		call(fig.f, "asleep", false)
+		call(fig.f, "place", cf(d.at.X, BusPlan.GROUND, d.at.Z) * OUTWARD)
+		call(fig.f, "sulk")
+		D.kit.sound("kid_wet", d.at)
+		if d.home then
+			fig.out = true
+		else
+			toSeat(fig, 1, true)
+		end
+	elseif d.how == "heater" then
+		-- it sits down in front of the glowing grille for a moment, then goes back to its seat
+		call(fig.f, "place", cf(d.at.X + 1.6, 0, d.at.Z) * CFrame.Angles(0, math.pi / 2, 0))
+		D.kit.sound("kid_lay", d.at)
+		task.delay(3.5, function()
+			if figures[d.id] == fig and not fig.up and not fig.arms then
+				toSeat(fig, 2, false)
+			end
+		end)
+	else
+		call(fig.f, "sit", BusPlan.SEATS[d.seat or fig.seat or 1].at, true)
+		D.kit.sound("kid_lay", position(fig))
+	end
+end
+-- it slept through its stop: Lantern House has a bed
+function hear.stays(d)
+	local fig = figures[d.id]
+	if fig then
+		fig.up = nil
+	end
+end
+-- ---------------------------------------------------------------- stiff with cold
+function hear.frozen(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	fig.frozen = os.clock() + d.seconds
+	call(fig.f, "frozen", 1)
+	call(signs, "ring", fig.f, d.seconds)
+	D.kit.sound("kid_frozen", position(fig))
+	D.kit.moment("frozen", d)
+end
+local function sneeze(fig: any)
+	call(fig.f, "sneeze")
+	D.kit.sound("kid_sneeze", position(fig))
+end
+local function stepIce(fig: any)
+	local at: Vector3 = position(fig)
+	local _, yaw = fig.f.model:GetPivot():ToOrientation()
+	fig.ice.CFrame = cf(at) * CFrame.Angles(0, yaw, 0) * cf(0, 1.75, 0)
+end
+-- thrown out of the door: it flies, lands on its side, slides away and is gone behind the rain
+local tossed: { any } = {}
+function hear.toss(d)
+	local fig = figures[d.id]
+	for i, s in state.riders do
+		if s.rider.id == d.id then
+			table.remove(state.riders, i)
+			break
+		end
+	end
+	call(signs, "route", plan, state)
+	if not fig then
+		return
+	end
+	figures[d.id] = nil
+	call(signs, "ring", fig.f, nil)
+	call(fig.f, "carried", nil)
+	fig.arms = nil
+	local from = if d.inside then BusPlan.DOOR.Position + v3(1, 2.6, 0) else d.at + v3(0, 2.6, 0)
+	table.insert(tossed, { fig = fig, at = from, v = v3(26, 13, 3), turn = 0, t = 0 })
+	D.kit.sound("take_kid", from)
+end
+local function stepTossed(dt: number)
+	for i = #tossed, 1, -1 do
+		local x = tossed[i]
+		x.t += dt
+		x.v += v3(0, -46 * dt, 0)
+		x.at += (x.v + v3(0, 0, state.phase == "road" and speed or 0)) * dt
+		if x.at.Y < BusPlan.GROUND + 1.2 then
+			if x.v.Y < -6 then
+				D.kit.sound("danger_fire_pop", x.at)
+			end
+			x.at = v3(x.at.X, BusPlan.GROUND + 1.2, x.at.Z)
+			x.v = v3(x.v.X * (1 - math.min(1, dt * 1.1)), if x.v.Y < -6 then -x.v.Y * 0.3 else 0, x.v.Z)
+		end
+		x.turn += dt * x.v.X * 0.2
+		local pose = cf(x.at) * CFrame.Angles(0, x.turn, math.min(1, x.t * 3) * -math.pi / 2)
+		call(x.fig.f, "place", pose * cf(0, -1.6, 0))
+		call(x.fig.f, "step", dt)
+		if x.fig.ice then
+			x.fig.ice.CFrame = pose
+		end
+		if x.t > 4 then
+			x.fig.f:destroy()
+			table.remove(tossed, i)
+		end
+	end
+end
+function hear.thaw(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	if d.late then
+		iced(fig)
+		for _, id in d.caught do
+			call(figures[id] and figures[id].f, "sniffle", true)
+		end
+	else
+		fig.frozen = nil
+		-- beside the heater the ice goes slowly
+		call(fig.f, "frozen", 0.4)
+		task.delay(2.2, function()
+			call(fig.f, "frozen", 0)
+		end)
+	end
+	call(signs, "ring", fig.f, nil)
+	if d.late then
+		D.kit.sound("kid_frozen", position(fig))
+		for i, id in d.caught do
+			task.delay(1.2 + i * 0.8, function()
+				if figures[id] then
+					sneeze(figures[id])
+				end
+			end)
+		end
+	else
+		D.kit.sound("kid_warm", position(fig))
+		D.kit.moment("thaw", d)
+	end
+end
+function hear.sneeze(d)
+	if figures[d.id] and figures[d.id].seat then
+		sneeze(figures[d.id])
+	end
+end
+-- ---------------------------------------------------------------- the kid in the costume
+-- where a thing belongs: there is a clean patch now, or it is back
+local function patch(what: string, n: number?, taken: boolean)
+	call(D.bus.inside, "gone", what, n, taken)
+	if what == "extinguisher" and n then
+		if taken then
+			for i, t in state.things do
+				if t.id == 100 + n then
+					table.remove(state.things, i)
+					break
+				end
+			end
+			if things[100 + n] then
+				things[100 + n]:Destroy()
+				things[100 + n] = nil
+			end
+		else
+			local t = { id = 100 + n, kind = "extinguisher", spot = n }
+			table.insert(state.things, t)
+			thingModel(t)
+		end
+	end
+end
+function hear.take(d)
+	local fig = figures[d.id]
+	table.insert(state.missing, { what = d.what, n = d.n, id = d.id })
+	if not fig or not fig.seat then
+		patch(d.what, d.n, true)
+		return
+	end
+	(fig :: any).bag = d.what
+	-- it trots there, giggles, and trots back
+	local seat = BusPlan.SEATS[fig.seat].at
+	local to = v3(math.clamp(d.at.X, -4, 4), 0, math.clamp(d.at.Z, -14, 19))
+	local front = v3(if seat.X < 0 then -4.4 else 4.4, 0, seat.Z)
+	call(fig.f, "up")
+	call(fig.f, "walk", { front, v3(0, 0, seat.Z), v3(0, 0, to.Z), to }, function()
+		patch(d.what, d.n, true)
+		call(fig.f, "giggle")
+		call(fig.f, "bag", d.what)
+		D.kit.sound("thief_take", to)
+		call(fig.f, "walk", { v3(0, 0, to.Z), v3(0, 0, seat.Z), front }, function()
+			if fig.seat and not fig.up then
+				call(fig.f, "sit", seat)
+			end
+		end, BusPlan.KID_RUN)
+	end, BusPlan.KID_RUN)
+end
+local function unmiss(what: string, n: number?)
+	for i, x in state.missing do
+		if x.what == what and x.n == n then
+			table.remove(state.missing, i)
+			break
+		end
+	end
+end
+function hear.back(d)
+	local fig = figures[d.id]
+	unmiss(d.what, d.n)
+	patch(d.what, d.n, false)
+	if fig then
+		(fig :: any).bag = nil
+		call(fig.f, "bag", nil)
+		D.kit.sound("thief_back", position(fig))
+	end
+end
+function hear.empty(d)
+	local fig = figures[d.id]
+	if fig then
+		call(fig.f, "offended")
+		D.kit.sound("kid_wrong", position(fig))
+	end
+end
+-- slowly to the door, and the bag bumps against every bench
+function hear.sneak(d)
+	local fig = figures[d.id]
+	if not fig or not fig.seat then
+		return
+	end
+	local way = BusPlan.way(fig.seat)
+	local points, far = {}, 0
+	for i = #way - 1, 1, -1 do
+		table.insert(points, way[i])
+		far += (way[i] - way[i + 1]).Magnitude
+	end
+	fig.out = true
+	(fig :: any).sneaks = true
+	call(fig.f, "walk", points, nil, far / d.seconds)
+end
+function hear.lost(d)
+	for _, x in state.missing do
+		if x.what == d.what and x.n == d.n then
+			x.id = nil
+		end
+	end
+	D.kit.sound("thief_gone")
+end
+function hear.seat(d)
+	local fig = figures[d.id]
+	if fig then
+		fig.seat = d.seat
+		call(fig.f, "sit", BusPlan.SEATS[d.seat].at)
+	end
+end
+function hear.want(d)
+	local fig = figures[d.id]
+	if fig then
+		setWant(fig, d.want, d.with)
+		if d.gave then
+			call(fig.f, "sulk")
+		end
+	end
+end
+function hear.care(d)
+	local fig = figures[d.id]
+	if fig then
+		D.kit.sound("kid_care", position(fig))
+		if d.item == "blanket" or d.item == "cocoa" then
+			call(fig.f, "receive", d.item, true)
+			fig.blanket = fig.blanket or d.item == "blanket"
+		end
+	end
+end
+function hear.rack(d)
+	local old = state.rack
+	state.rack = d
+	showRack()
+	if old and #d.damp > #old.damp then
+		D.kit.sound("blanket_off", BusPlan.SEATS[d.damp[#d.damp]].at.Position)
+	elseif old and #d.hang > #old.hang then
+		D.kit.sound("rack_hang", RACK)
+	elseif old and #d.hang < #old.hang then
+		D.kit.sound("rack_dry", RACK)
+	elseif old and d.aside and not old.aside then
+		D.kit.sound("rack_aside", RACK)
+	end
+end
+function hear.odd(d)
+	local fig = figures[d.id]
+	if fig then
+		D.kit.sound("alien_odd", position(fig))
+		call(fig.f, "receive", d.item, false)
+	end
+end
+function hear.moods(d)
+	for id, k in d do
+		local fig = figures[tonumber(id) or 0]
+		if fig then
+			call(fig.f, "mood", k)
+		end
+	end
+end
+function hear.pop(d)
+	local fig = figures[d.id]
+	if not table.find(state.cards, d.card) then
+		table.insert(state.cards, d.card)
+	end
+	if fig then
+		fig.alien, fig.roll = true, nil
+		call(fig.f, "card", nil)
+		D.kit.sound("alien_plop", position(fig))
+		D.kit.moment("plop")
+		call(fig.f, "plop")
+		-- over your head into the bus
+		local from = position(fig)
+		task.delay(0.35, function()
+			if figures[d.id] == fig then
+				call(fig.f, "jump", from, v3(0, 0, -13), 0.9, function()
+					call(fig.f, "walk", { v3(0, 0, 6 + d.id % 9) }, nil, 16)
+				end)
+			end
+		end)
+	end
+end
+function hear.mischief(d)
+	D.kit.sound("mischief_" .. d.what, d.at)
+end
+function hear.eye(d)
+	call(D.bus.mirror, "eye", d.at, d.seconds)
+	eyes += 1
+end
+function hear.squeak(d)
+	D.kit.sound("alien_squeak", d.at)
+	for _, fig in figures do
+		if (position(fig) - d.at).Magnitude < 1.5 then
+			call(fig.f, "squeak")
+		end
+	end
+end
+function hear.change(d)
+	local fig = figures[d.id]
+	local at = if fig then position(fig) else nil
+	if at then
+		D.kit.sound("alien_change", at)
+	end
+	drop(d.id)
+	for i, s in state.riders do
+		if s.rider.id == d.id then
+			table.remove(state.riders, i)
+			break
+		end
+	end
+	if d.thing then
+		table.insert(state.things, d.thing)
+		thingModel(d.thing)
+	elseif d.rider then
+		local new = newFigure(d.rider, BusPlan.SEATS[d.seat].at)
+		new.seat = d.seat
+		call(new.f, "sit", BusPlan.SEATS[d.seat].at, true)
+		table.insert(state.riders, { rider = d.rider, seat = d.seat, mood = 0.7 })
+	end
+end
+-- out of whatever it was
+local function own(id: number, at: Vector3): Figure
+	for i, t in state.things do
+		-- the id of a false thing says whose it is only after it is caught
+		if (t.id - 100) // 10 == id and t.id > 110 then
+			if things[t.id] then
+				things[t.id]:Destroy()
+				things[t.id] = nil
+			end
+			table.remove(state.things, i)
+			break
+		end
+	end
+	for i, s in state.riders do
+		if s.rider.id == id then
+			table.remove(state.riders, i)
+			break
+		end
+	end
+	local fig = figures[id]
+	if not fig then
+		fig = newFigure({ id = id, kid = "", kind = "alien", look = id, home = nil }, cf(at))
+	end
+	local f = fig :: Figure
+	f.alien, f.seat = true, nil
+	call(signs, "want", f.f, nil)
+	f.want = nil
+	return f
+end
+function hear.plop(d)
+	if d.card and not table.find(state.cards, d.card) then
+		table.insert(state.cards, d.card)
+	end
+	local fig = own(d.id, d.at)
+	D.kit.sound("alien_plop", d.at)
+	D.kit.moment("plop")
+	call(fig.f, "clear")
+	call(fig.f, "plop")
+end
+function hear.hop(d)
+	local fig = own(d.id, d.from)
+	D.kit.sound("alien_hop", d.from)
+	call(fig.f, "hop", d.to, 0.6)
+	task.delay(0.6, function()
+		call(fig.f, "pant")
+	end)
+end
+function hear.got(d)
+	local fig = own(d.id, BusPlan.IN)
+	fig.holder = d.by
+	call(fig.f, "carried", handOf(d.by))
+	D.kit.sound("alien_got")
+end
+local function showBox(n: number)
+	for _, p in peeks do
+		p:destroy()
+	end
+	local made = if n > 0 then plainCall(D.folk, "peek", D.parent, BusPlan.LOST_BOX, n) else nil
+	-- the real figures come as one thing, the stand-ins as a list
+	peeks = if made and made.step then { made } else made or {}
+end
+function hear.aliens(snapshot)
+	showBox(snapshot.boxed)
+	call(D.bus.inside, "lid", if snapshot.boxed > 0 then 0.25 else 0, snapshot.boxed)
+	for _, a in snapshot.exposed or {} do
+		local fig = own(a.id, a.at)
+		fig.holder = a.by
+		if a.by then
+			call(fig.f, "carried", handOf(a.by))
+		end
+	end
+end
+function hear.boxed(d)
+	state.boxed = d.n
+	-- A friend's root can still be halfway down the aisle when this message arrives.
+	drop(d.id)
+	showBox(d.n)
+	call(D.bus.inside, "lid", 1, d.n)
+	D.kit.sound("alien_box", BusPlan.LOST_BOX.Position)
+	task.delay(1.4, function()
+		call(D.bus.inside, "lid", 0.25, d.n)
+	end)
+end
+-- ---------------------------------------------------------------- harmless accidents between friends
+function hear.foam(d)
+	local at
+	if d.user == me.UserId then
+		plainCall(D.crew.paws, "foam", d.seconds)
+		D.kit.moment("foam", d)
+	else
+		call(crew[d.user] and crew[d.user].c, "foam", d.seconds)
+		local p = playerOf(d.user)
+		local root = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		at = root and root.Position
+	end
+	D.kit.sound("prank_foam", at)
+	laugh()
+end
+function hear.inbox(d)
+	local box = BusPlan.LOST_BOX.Position
+	call(D.bus.inside, "lid", 1, state.boxed)
+	D.kit.sound("prank_box", box)
+	if d.user == me.UserId then
+		D.kit.moment("inbox", d)
+		plainCall(D.crew.paws, "box", true)
+		Hands.sink(1.6, d.seconds)
+	else
+		call(crew[d.user] and crew[d.user].c, "fly", box + v3(-4, 0, -1), box, 0.35)
+	end
+	task.delay(0.45, function()
+		call(D.bus.inside, "lid", 0, state.boxed)
+	end)
+	laugh()
+end
+function hear.outbox(d)
+	local m = member(d.user)
+	if m then
+		m.hat = true
+	end
+	call(D.bus.inside, "lid", 1, state.boxed)
+	D.kit.sound("prank_hat", BusPlan.LOST_BOX.Position)
+	if d.user == me.UserId then
+		plainCall(D.crew.paws, "box", false)
+		plainCall(D.crew.paws, "hat", true)
+	else
+		call(crew[d.user] and crew[d.user].c, "hat", true)
+	end
+	task.delay(1.2, function()
+		call(D.bus.inside, "lid", 0.25, state.boxed)
+	end)
+end
+function hear.sat(d)
+	for _, user in d.users do
+		if user == me.UserId then
+			plainCall(D.crew.paws, "bump")
+			Hands.sink(2, d.seconds)
+			Hands.shake = 1
+			D.kit.moment("sat", d)
+		else
+			call(crew[user] and crew[user].c, "bump")
+		end
+	end
+	D.kit.sound("prank_sat")
+	laugh()
+end
+function hear.wrong(d)
+	if d.by == me.UserId then
+		sticky = os.clock() + d.sticky
+		call(D.crew.paws, "sticky", d.sticky)
+	else
+		call(crew[d.by] and crew[d.by].c, "sticky", d.sticky)
+	end
+	local fig = d.id and figures[d.id]
+	if fig then
+		D.kit.sound("kid_wrong", position(fig))
+		call(fig.f, "sulk")
+	end
+end
+function hear.twins(d)
+	for i, id in { d.a, d.b } do
+		local fig = figures[id]
+		if fig then
+			call(fig.f, "up")
+			call(fig.f, "walk", { v3(0, 0, -14), v3(6.4, 0, -17.6 + i * 1.6 - 0.8) }, nil, BusPlan.KID_RUN)
+		end
+	end
+	call(here(), "twins", true)
+end
+function hear.carry(d)
+	local m = member(d.user)
+	if m then
+		m.item = d.item
+		m.thing = d.thing
+	end
+	held[d.user] = if d.item == "extinguisher" then d.thing else nil
+	hideHeld()
+	if d.user == me.UserId then
+		item = d.item
+		plainCall(D.crew.paws, "item", d.item)
+	else
+		local c = crew[d.user]
+		if c then
+			c.item = d.item
+			call(c.c, "carry", d.item)
+		end
+	end
+	if d.item ~= "alien" then
+		for _, fig in figures do
+			if fig.alien and fig.holder == d.user then
+				-- it wriggled out of the hands
+				fig.holder = nil
+				call(fig.f, "carried", nil)
+			end
+		end
+	end
+	D.kit.sound(if d.item then "take_" .. d.item else "put_back")
+end
+function hear.charge(d)
+	charge = d
+end
+-- foam out of the hose, as long as the button is down
+local function foamAt(user: number): CFrame?
+	if user == me.UserId then
+		return workspace.CurrentCamera.CFrame * cf(0.42, -0.42, -1.7)
+	end
+	local p = playerOf(user)
+	local c = p and p.Character
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	return if root then root.CFrame * cf(0.6, 0.4, -1.8) else nil
+end
+local function hose(): any
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.Transparency = "Foam", Vector3.one * 0.1, 1
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromHex("FFFFFF"), Color3.fromHex("E9F2F6"))
+	e.LightInfluence = 0.7
+	e.Lifetime = NumberRange.new(0.55, 0.85)
+	e.Rate = 110
+	e.Speed = NumberRange.new(13, 17)
+	e.SpreadAngle = Vector2.new(7, 7)
+	e.Drag = 2.2
+	e.Acceleration = v3(0, -7, 0)
+	e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-60, 60)
+	e.EmissionDirection = Enum.NormalId.Front
+	e.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(0.4, 1.1),
+		NumberSequenceKeypoint.new(1, 2.3),
+	})
+	e.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(0.6, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	e.Parent = p
+	p.Parent = D.parent
+	return p
+end
+local hoses: { [number]: any } = {}
+local function stepFoam()
+	for user, s in sprays do
+		if os.clock() >= s.at then
+			s.at = os.clock() + 0.8
+			local at = foamAt(user)
+			D.kit.sound("danger_fire_foam", at and at.Position)
+		end
+		hoses[user] = hoses[user] or hose()
+	end
+	for user, p in hoses do
+		local at = foamAt(user)
+		local e = p:FindFirstChildOfClass("ParticleEmitter")
+		e.Enabled = sprays[user] ~= nil and at ~= nil
+		if at then
+			p.CFrame = at
+		end
+	end
+end
+function hear.spray(d)
+	sprays[d.user] = if d.on then { at = os.clock() } else nil
+end
+function hear.mug(d)
+	state.mugs[d.n] = d.full
+	call(D.bus.inside, "mug", d.n, d.full)
+end
+function hear.mess(d)
+	table.insert(state.mess, d)
+	call(D.bus.inside, "mess", d.id, d.at)
+end
+function hear.clean(d)
+	for i, x in state.mess do
+		if x.id == d.id then
+			table.remove(state.mess, i)
+			break
+		end
+	end
+	call(D.bus.inside, "clean", d.id)
+end
+function hear.lamp(d)
+	state.lamps[d.n] = d.on
+	call(D.bus.inside, "lamp", d.n, if d.on then 1 else 0)
+	D.kit.sound(if d.on then "lamp_on" else "lamp_out", BusPlan.LAMPS[d.n])
+end
+function hear.light(d)
+	state.lit = d.on
+	call(D.bus.inside, "switch", d.on)
+end
+function hear.window(d)
+	local w = state.windows[d.n]
+	if w.open ~= d.open then
+		call(D.bus, "window", d.n, if d.open then 1 else 0)
+		D.kit.sound(if d.open then "window_open" else "window_shut", BusPlan.WINDOWS[d.n].at.Position)
+	end
+	if w.curtain ~= d.curtain then
+		call(D.bus.inside, "curtain", d.n, if d.curtain then 1 else 0)
+		D.kit.sound("curtain", BusPlan.WINDOWS[d.n].at.Position)
+	end
+	state.windows[d.n] = { open = d.open, curtain = d.curtain }
+end
+function hear.leak(d)
+	call(water, "leak", d.n, d.open)
+end
+function hear.lead(d)
+	call(signs, "jump", d.by, d.why)
+end
+function hear.bump(d)
+	Hands.shake = d.k
+	call(D.road, "bump", d.k)
+	D.kit.sound("bump")
+	for _, fig in figures do
+		if fig.seat and not fig.up then
+			call(fig.f, "squeak")
+		end
+	end
+end
+function hear.wave(d)
+	wave = d.on
+	-- Open the visible door for rescues. The server keeps the safety wall closed.
+	call(D.bus, "setDoor", state.door or wave)
+	call(storm, "wave", if d.on then 1 else 0)
+	D.kit.moment("wave", d)
+	if not d.on and plan.legs[state.leg] and plan.legs[state.leg].bridge then
+		call(storm, "bridge", length(state.leg))
+		D.kit.moment("bridge")
+	end
+end
+-- ---------------------------------------------------------------- the needle and the gas stations
+local function leaveStation()
+	call(station, "destroy")
+	station, stationRoll = nil, nil
+end
+function hear.station(d)
+	if d.step == "sign" then
+		leaveStation()
+		local ok, s = pcall(D.station.new, D.kit)
+		if ok and s then
+			station = s
+			s.model.Parent = D.parent
+			stationRoll = roller(s.model, legStart + d.at)
+		end
+		state.station = d
+		D.kit.moment("station", d)
+	elseif d.step == "in" then
+		state.station = d
+		D.kit.sound("station_in", BusPlan.PETROL)
+		D.kit.moment("petrol", d)
+	elseif d.step == "spill" then
+		call(station, "spill")
+		D.kit.sound("station_spill", BusPlan.PETROL)
+		D.kit.moment("spill", d)
+	else
+		state.station = nil
+	end
+end
+function hear.fuel(d)
+	local was = state.flow
+	state.fuel, state.flow = d.k, d.on
+	call(D.bus.inside, "fuel", d.k, d.on)
+	call(station, "fill", d.k / 100, d.on)
+	if d.on and not was then
+		D.kit.sound("nozzle_in", BusPlan.FILLER)
+	elseif was and not d.on then
+		D.kit.sound("nozzle_out", BusPlan.FILLER)
+		if state.work and state.work.id == "petrol" then
+			state.work.done = 1
+		end
+	end
+	if d.on and d.k >= 100 then
+		D.kit.sound("tank_full", BusPlan.FILLER)
+	end
+end
+-- a kid runs into the little house and comes back
+function hear.loo(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	if d.knock then
+		D.kit.sound("knock", BusPlan.LOO)
+		return
+	end
+	if d.back then
+		(fig :: any).loo = nil
+		call(station, "loo", false)
+		call(fig.f, "place", cf(BusPlan.LOO) * CFrame.Angles(0, math.pi / 2, 0))
+		toSeat(fig, 1, true)
+		return
+	end
+	(fig :: any).loo = true
+	local way = BusPlan.way(fig.seat or 1)
+	local points = {}
+	for i = #way, 1, -1 do
+		table.insert(points, way[i])
+	end
+	table.insert(points, BusPlan.LOO)
+	call(fig.f, "walk", points, function()
+		if (fig :: any).loo then
+			call(station, "loo", true)
+			call(fig.f, "place", cf(BusPlan.LOO + v3(4, -40, 0)))
+		end
+	end, BusPlan.KID_RUN)
+end
+-- ---------------------------------------------------------------- the break at Lou's: praise, then something moves
+function hear.moves(d)
+	call(shop, "moves", d.what)
+	D.kit.moment("moves", d)
+	if d.what == "radio" then
+		D.kit.sound("radio_crackle")
+	elseif d.what == "gate" then
+		D.kit.sound("gate_knock", BusPlan.FRONT_DOOR.Position)
+	else
+		D.kit.sound("box_giggle", BusPlan.LOST_BOX.Position)
+		task.spawn(function()
+			for i = 1, 6 do
+				if not state then
+					return
+				end
+				call(D.bus.inside, "lid", if i % 2 == 1 then 0.3 else 0, state.boxed)
+				task.wait(0.22)
+			end
+		end)
+	end
+end
+function hear.ready()
+	call(shop, "ready", 1)
+	D.kit.sound("kettle_ready")
+	D.kit.moment("ready", {})
+end
+-- ---------------------------------------------------------------- Arthur Cole and Nikita
+local function visitor(name: string, kind: string, at: Vector3, look: number?): any
+	local v = visitors[name]
+	if not v then
+		v = D.folk.new(D.parent, kind, look or 1, { grown = name == "boss" })
+		visitors[name] = v
+	end
+	call(v, "place", cf(at) * CFrame.Angles(0, math.pi, 0))
+	return v
+end
+local function leaves(name: string)
+	local v = visitors[name]
+	visitors[name] = nil
+	if v then
+		table.insert(extra, { f = v, walks = true, gone = false })
+		local e = extra[#extra]
+		call(v, "walk", { BusPlan.IN, BusPlan.FRONT_DOOR.Position + v3(0, 0, -8) }, function()
+			e.gone = true
+		end, 7)
+	end
+end
+local NIKITA = v3(2.2, 0, 1)
+function hear.boss(d)
+	if d.step == "on" then
+		visitor("boss", "heron", v3(0, 0, -14))
+		if d.nikita then
+			visitor("nikita", "nikita", NIKITA, 4) -- in the spare raincoat
+		elseif state.nikita == "boss" then
+			visitor("nikita", "nikita", v3(0, 0, -17), 5) -- his assistant, with a tiny clipboard
+		end
+		D.kit.sound("boss_on", BusPlan.IN)
+		state.boss = d
+	elseif d.step == "check" then
+		local v = visitors.boss
+		if v and d.to then
+			call(v, "walk", { v3(0, 0, d.to.Z) }, function()
+				if d.at then
+					call(v, "turn", d.at)
+				end
+				call(v, "start", "write", 2.4) -- his pencil
+			end, 6)
+		end
+		D.kit.sound(if d.ok then "boss_tick" else "boss_cross", d.to)
+	elseif d.step == "who" then
+		state.boss = state.boss or {}
+		state.boss.who = true
+	elseif d.step == "rattle" then
+		D.kit.sound("box_giggle", BusPlan.LOST_BOX.Position)
+	elseif d.step == "open" then
+		call(D.bus.inside, "lid", 1, state.boxed)
+		task.delay(1.4, function()
+			call(D.bus.inside, "lid", 0, state.boxed)
+		end)
+	elseif d.step == "off" then
+		leaves("boss")
+		state.boss = nil
+	end
+	D.kit.moment("boss", d)
+end
+function hear.nikita(d)
+	if d.step == "driver" or d.step == "boss" then
+		state.nikita = d.step
+		-- he waves and goes with the boss, or he stays for good and salutes
+		if d.step == "boss" then
+			call(visitors.nikita, "wave")
+		else
+			call(visitors.nikita, "start", "salute", 1.6)
+		end
+	elseif d.step == "helps" then
+		local v = visitors.nikita
+		if v then
+			call(v, "walk", { v3(0, 0, NIKITA.Z), v3(0, 0, BusPlan.TEA.Z - 4) }, function()
+				call(v, "walk", { NIKITA }, nil, 6)
+			end, 6)
+		end
+		D.kit.sound("nikita_helps", BusPlan.MUGS[d.n])
+	end
+	D.kit.moment("nikita", d)
+end
+-- ---------------------------------------------------------------- a kid who has had enough
+local ATDOOR = BusPlan.IN + v3(-1.6, 0, 2)
+function hear.packs(d)
+	local fig = figures[d.id] :: any
+	if not fig then
+		return
+	end
+	if d.on then
+		fig.packed = true
+		state.packer = d.id
+		local way = BusPlan.way(fig.seat or 1)
+		local points = {}
+		for i = #way, 1, -1 do
+			table.insert(points, way[i])
+		end
+		table.insert(points, ATDOOR)
+		call(fig.f, "packed", true)
+		call(fig.f, "walk", points)
+		call(fig.f, "sulk")
+		D.kit.sound("kid_packs", position(fig))
+		D.kit.moment("packs", d)
+	else
+		fig.packed, fig.roll, fig.base = nil, nil, nil
+		state.packer = nil
+		call(fig.f, "packed", false)
+		if d.how ~= "home" then
+			toSeat(fig, 1, d.how ~= "seat")
+		end
+		if d.by then
+			D.kit.sound("kid_care", position(fig))
+		end
+	end
+end
+function hear.walker(d)
+	local fig = figures[d.id] :: any
+	if not fig then
+		return
+	end
+	if d.step == "off" then
+		-- it trudges along the curb with its bag
+		fig.packed = nil
+		fig.base = cf(BusPlan.KERB_X + 4, BusPlan.GROUND, 0)
+		fig.roll = legStart + d.at
+		D.kit.moment("walker", d)
+	elseif d.step == "missed" then
+		D.kit.sound("kid_missed", position(fig))
+		fig.roll, fig.base = nil, nil
+		call(fig.f, "place", cf(0, -60, 0))
+	elseif d.step == "in" then
+		D.kit.sound("kid_in", BusPlan.IN)
+	end
+	if d.step == "in" or d.step == "waits" then
+		fig.roll, fig.base = nil, nil
+		call(fig.f, "place", BusPlan.STEP_OUT * OUTWARD)
+	end
+end
+-- the one who stays: on board from the first metre, and he salutes at every stop
+function hear.guests()
+	if state.phase == "workshop" then
+		for name in visitors do
+			leaves(name)
+		end
+		return
+	end
+	if state.nikita == "driver" and not visitors.nikita then
+		visitor("nikita", "nikita", NIKITA, 4)
+	end
+	if state.phase == "stop" then
+		call(visitors.nikita, "start", "salute", 1.6)
+	end
+end
+-- the bus itself breaks. It limps until somebody gets out and repairs it
+function hear.broken(d)
+	state.broken = if d.on then d.id else nil
+	call(D.bus, "broken", d.id, d.on)
+	call(D.bus.inside, "broken", d.id, d.on)
+	D.kit.sound(if d.on then "break_" .. d.id else "trouble_done")
+	if d.on then
+		D.kit.moment("broken", d)
+	end
+end
+function hear.kettle(d)
+	call(D.bus.inside, "kettle", d.on)
+	D.kit.sound(if d.on then "kettle_on" else "kettle_off")
+end
+function hear.trouble(d)
+	if BusPlan.FIX[d.id] then
+		state.work = if d.on then { id = d.id, done = 0 } else nil
+		call(repair, "destroy")
+		repair = nil
+		if d.on then
+			local ok, t = pcall(D.trouble.new, D.kit, { id = d.id, at = 0, seed = 1 })
+			if ok and t then
+				repair = t
+				t.model.Parent = D.parent
+			end
+		end
+		return
+	end
+	if d.id == "petrol" then
+		state.work = if d.on then { id = d.id, done = 0 } else nil
+		if not d.on then
+			state.station, state.flow = nil, nil
+			D.kit.sound("station_out")
+		end
+		return
+	end
+	if d.on then
+		state.work = { id = d.id, done = 0 }
+		if not trouble or trouble.id ~= d.id then
+			local ok, t = pcall(D.trouble.new, D.kit, { id = d.id, at = 0, seed = plan.legs[state.leg].seed })
+			if ok then
+				trouble = t
+				trouble.id = d.id
+				trouble.model.Parent = D.parent
+				troubleRoll = roller(trouble.model, odo)
+			end
+		end
+	else
+		call(trouble, "done")
+		D.kit.sound("trouble_done", BusPlan.TROUBLE_AT.Position)
+		state.work = nil
+	end
+end
+function hear.work(d)
+	if d.job == "work" then
+		if state.work then
+			state.work.done = d.done
+		end
+		call(repair or trouble, "work", d.done, d.by)
+	elseif string.sub(d.job, 1, 5) == "part:" then
+		call(shop, "bolt", string.sub(d.job, 6), d.done)
+	elseif d.job == "lever" then
+		call(D.bus.inside, "lever", d.done)
+	end
+	local mine = table.find(d.by, me.UserId)
+	local active = d.done > 0 and d.done < 1
+	if mine or (#d.by == 0 and (myJob == d.job or d.job == "up:" .. me.UserId)) then
+		call(signs, "work", d.job, d.done, d.by)
+	end
+	if d.job == "sing" and d.done > 0 and #d.by > 0 then
+		D.kit.sound("song")
+	end
+	for user, c in crew do
+		local working = table.find(d.by, user)
+		if working or (c.job == d.job and d.job ~= "drink") then
+			c.job = if working and active then d.job else nil
+			call(c.c, "work", c.job)
+		end
+	end
+	if mine or (myJob == d.job and d.job ~= "drink") then
+		myJob = if mine and active then d.job else nil
+		plainCall(D.crew.paws, "work", myJob)
+	end
+end
+function hear.danger(d)
+	if d.step == "sign" then
+		if danger then
+			call(danger, "destroy")
+		end
+		dangerInfo = d
+		local ok, x = pcall(D.dangers.new, D.kit, d)
+		danger, dangerRoll = if ok then x else nil, nil
+		call(danger, "sign")
+	elseif d.step == "here" then
+		dangerInfo = d
+		if d.id == "hitchhiker" and danger then
+			dangerRoll = { at = legStart + d.dist }
+		end
+		call(danger, "here", d.at)
+		if d.kind then
+			call(danger, "kind", d.warn)
+			D.kit.sound("danger_friend", d.at)
+		end
+	elseif d.step == "right" then
+		call(danger, "right", d.by)
+		D.kit.sound("danger_right")
+	elseif d.step == "wrong" then
+		call(danger, "wrong")
+		D.kit.sound("danger_wrong")
+	elseif d.step == "gone" then
+		dangerInfo = nil
+		local x = danger
+		danger = nil
+		call(x, "gone")
+		local r = dangerRoll
+		task.delay(if r then 6 else 1.5, function()
+			call(x, "destroy")
+			if dangerRoll == r then
+				dangerRoll = nil
+			end
+		end)
+		if r then
+			r.model = x and x.model
+			r.stay = x
+		end
+	end
+	call(D.bus.inside, "burn", if d.id == "fire" and d.step == "here" then 1 else 0)
+end
+-- the kinder answer
+function hear.kind(d)
+	if d.id == "burnt" then
+		for id, fig in figures do
+			if fig.rider.id == d.kid then
+				call(fig.f, "receive", "cocoa", true)
+				D.kit.sound("kid_care", position(figures[id]))
+			end
+		end
+		return
+	end
+	call(danger, "kind")
+	D.kit.sound("danger_kind", d.at)
+	D.kit.moment("kind", d)
+	if d.id ~= "fire" then
+		state.friends = state.friends or {}
+		state.friends[d.id] = true
+		laugh()
+	end
+end
+function hear.log(d)
+	table.insert(you.log, d.id)
+	call(signs, "log", you.log)
+end
+function hear.mode(d)
+	if d.pull == "now" then
+		pull = d.to
+		D.kit.sound("lever_ready", BusPlan.LEVER.Position)
+	else
+		pull = nil
+		state.mode = if d.to == "dry" then "wheels" else "boat"
+		D.kit.moment("boat", d)
+		call(D.bus.inside, "lever", if d.to == "dry" then 0 else 1)
+		call(D.road, "setSink", (BusPlan.SINK :: any)[d.to], BusPlan.CHANGE)
+		call(water, "set", d.to, BusPlan.CHANGE)
+		local since = os.clock()
+		task.spawn(function()
+			local k = 0
+			while k < 1 do
+				k = math.min(1, (os.clock() - since) / BusPlan.CHANGE)
+				call(D.bus, "mode", d.to, k)
+				task.wait()
+			end
+		end)
+	end
+end
+function hear.caught(d)
+	call(storm, "caught", if d.on then 1 else 0)
+	if d.on then
+		call(signs, "caught", d.left, d.need, d.done)
+	else
+		call(signs, "caught", nil)
+	end
+	Ride.caught = if d.on then { till = os.clock() + d.left, need = d.need, done = d.done } else nil
+end
+function hear.horn(d)
+	D.kit.sound("bus_horn", BusPlan.DRIVER.Position)
+	call(signs, "horn", d.seconds)
+end
+function hear.rope(d)
+	D.kit.sound("rope")
+	if d.user == me.UserId then
+		D.kit.moment("rope", d)
+	else
+		local from = d.from or (BusPlan.BACK_LOCK.Position + v3(0, 0, 26))
+		local to = if d.how == "back" then BusPlan.BACK_LOCK.Position - v3(0, 0, 3) else BusPlan.IN
+		task.delay(0.15, function()
+			call(crew[d.user] and crew[d.user].c, "fly", from, to, 0.9)
+		end)
+	end
+end
+function hear.wheel(d)
+	state.driver = d.user
+	state.relieve = nil
+	Hands.driving = d.user == me.UserId
+	for user, c in crew do
+		call(c.c, "sit", if user == d.user then BusPlan.DRIVER else nil)
+	end
+	if d.user and state.phase == "workshop" then
+		D.kit.moment("ignite")
+	end
+	if Hands.driving then
+		D.kit.moment("wheel")
+	end
+end
+function hear.crew(d)
+	state.crew = d.list
+	syncCrew()
+	brave()
+end
+-- ---------------------------------------------------------------- courage
+function hear.courage(d)
+	for user, k in d do
+		local m = member(tonumber(user) or 0)
+		if m then
+			m.courage = k
+		end
+	end
+	brave()
+end
+function hear.scare(d)
+	D.kit.sound(if d.user == me.UserId then "me_scare" else "crew_scare")
+	if d.user == me.UserId then
+		Hands.shake = math.max(Hands.shake, 0.6)
+	end
+end
+function hear.brave(d)
+	D.kit.sound("brave_" .. d.why)
+	if d.why == "song" then
+		sung = state.leg
+		for _, fig in figures do
+			if fig.seat and not fig.up then
+				call(fig.f, "wave", 1.5)
+			end
+		end
+	end
+end
+function hear.help(d)
+	local fig = figures[d.id]
+	local m = member(d.user)
+	if not fig or not fig.seat or not m then
+		return
+	end
+	helpers[d.id] = d.user
+	local p = playerOf(d.user)
+	local c = p and p.Character
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	local at = if root then root.Position else v3(0, 0, 0)
+	local way = BusPlan.way(fig.seat)
+	local points = { way[#way], v3(0, 0, way[#way].Z) }
+	local before = if at.Z < way[#way].Z then 1.9 else -1.9
+	table.insert(points, v3(math.clamp(at.X, -4, 4), 0, at.Z + before))
+	D.kit.sound("kid_help", position(fig))
+	call(fig.f, "help", points, function()
+		if figures[d.id] == fig and fig.seat then
+			call(fig.f, "sit", BusPlan.SEATS[fig.seat].at)
+		end
+	end)
+end
+function hear.curl(d)
+	local m = member(d.user)
+	if m then
+		m.curled = d.on
+	end
+	D.kit.sound(if d.on then "curl" else "getup")
+	if d.user == me.UserId then
+		D.kit.moment(if d.on then "curl" else "getup", d)
+	end
+	local c = crew[d.user]
+	if c then
+		c.curled = d.on
+		call(c.c, "curl", d.on)
+	end
+	if not d.on then
+		for id, user in helpers do
+			if user == d.user then
+				helpers[id] = nil
+				local fig = figures[id]
+				-- a friend was faster: it turns round
+				if fig and fig.seat and d.kid ~= id then
+					toSeat(fig, #BusPlan.way(fig.seat), true)
+				end
+			end
+		end
+	end
+	brave()
+end
+function hear.point(d)
+	local m = member(d.user)
+	call(signs, "paw", d.at, m and m.stripe or 1)
+	call(D.bus.mirror, "paw", d.at, m and m.stripe or 1)
+	call(crew[d.user] and crew[d.user].c, "point", d.at)
+	D.kit.sound("point", d.at)
+end
+function hear.doubt(d)
+	local fig = figures[d.id]
+	if fig then
+		call(signs, "doubt", fig.f, d.on)
+	end
+end
+function hear.say(d)
+	local by: any = d.by
+	if type(by) == "number" then
+		local fig = figures[by]
+		by = fig and fig.f
+	elseif by == "family" then
+		by = nil
+		for _, p in places do
+			if p.leg == state.leg and p.place then
+				by = p.place.family
+			end
+		end
+		by = by or extra[1] and extra[1].f
+	end
+	D.kit.say(d.line, by, d.words)
+end
+function hear.ticket(d)
+	D.kit.moment("ticket")
+	D.kit.sound("ticket")
+	call(signs, "ticket", d, function() end)
+end
+function hear.over(d)
+	Ride.caught = nil
+	D.kit.moment("over", d)
+	D.kit.sound("over")
+	Hands.free(false)
+	call(signs, "over", d, function()
+		Hands.free(true)
+		D.kit.moment("again")
+		D.kit.ask("again")
+	end)
+end
+function hear.shop(d)
+	shopList = d.list
+	call(shop, "sheet", d.sheet)
+	if state then
+		priceTags()
+	end
+end
+function hear.part(d)
+	bolting[d.id] = if d.step == "on" or d.small then nil else d.step
+	if d.step == "bought" then
+		D.kit.sound("shop_buy")
+	elseif d.step == "carried" then
+		call(shop, "carry", d.id, d.by)
+	elseif d.step == "on" then
+		state.parts[d.id] = true
+		D.kit.moment("bolt", d)
+		D.kit.sound("shop_on")
+		call(D.bus, "part", d.id, 1)
+		call(D.bus.inside, "part", d.id, true)
+		if d.id == "seats" then
+			call(D.bus.inside, "benches", BusPlan.open(state.parts))
+		end
+	end
+end
+function hear.no(d)
+	local kind = type(d) == "table" and type(d.job) == "string" and string.match(d.job, "^%a+") or nil
+	if not Hands.refused(kind) then -- else the key is still down, and it begins as soon as you are close enough
+		D.kit.sound("no")
+	end
+end
+function hear.moment() end
+
+function Ride.hear(topic: string, data: any)
+	local f = hear[topic]
+	if f and (state or topic == "state") then
+		Follow.hear(state, topic, data)
+		local ok, why = pcall(f, data)
+		if not ok then
+			warn(topic .. ": " .. tostring(why))
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- what I can do now
+local shown: { [string]: Hands.Usable } = {}
+local HOLDS = {
+	kid = true,
+	fire = true,
+	lamp = true,
+	mess = true,
+	lever = true,
+	work = true,
+	part = true,
+	up = true,
+	drink = true,
+	sing = true,
+}
+-- the kid in the costume has it
+local function lacks(what: string, n: number): boolean
+	for _, x in state.missing do
+		if x.what == what and x.n == n then
+			return true
+		end
+	end
+	return false
+end
+local function offers(): { [string]: any }
+	local list: { [string]: any } = {}
+	if not state or not Ride.playing or os.clock() < sticky then
+		return list
+	end
+	local ask = D.kit.ask
+	-- job, where, what it is called (act_<icon> in copy.md)
+	local function add(job: string, at: any, icon: string, o: any?)
+		local opt = o or {}
+		local kind = string.match(job, "^%a+") or ""
+		local long = opt.hold ~= false and HOLDS[kind]
+		list[job .. "|" .. icon .. (if opt.alt then "|" .. opt.alt.icon else "")] = {
+			at = at,
+			range = opt.range or 7.5,
+			icon = icon,
+			near = opt.near,
+			anywhere = opt.anywhere,
+			curled = opt.curled,
+			note = opt.note,
+			rim = opt.rim,
+			alt = opt.alt,
+			goes = if long then kind else nil,
+			act = opt.act or function()
+				ask("use", job)
+			end,
+			hold = opt.held or if long
+				then function(on: boolean)
+					ask("hold", job, on)
+				end
+				else nil,
+		}
+	end
+	local phase = state.phase
+	local self_ = member(me.UserId)
+	if phase == "over" then
+		return list
+	end
+	if self_ and self_.curled then
+		if #state.crew == 1 then
+			-- nobody is there to help: hold the button and get up yourself, once a trip
+			add("up:" .. me.UserId, BusPlan.IN, "getup_self", { anywhere = true, curled = true })
+		end
+		return list
+	end
+	-- a friend on the floor comes before everything else
+	for _, m in state.crew do
+		if m.curled and m.user ~= me.UserId then
+			add("up:" .. m.user, function()
+				local p = playerOf(m.user)
+				local c = p and p.Character
+				local root = c and c:FindFirstChild("HumanoidRootPart")
+				return if root then root.Position - v3(0, 1, 0) else nil
+			end, "getup", { range = 8, near = 0.3 })
+		end
+	end
+	if item == "kid" then
+		-- both arms are full: to the door, or put it down again
+		local alt = {
+			icon = "putdown",
+			act = function()
+				ask("use", "down")
+			end,
+		}
+		local at = BusPlan.FRONT_DOOR.Position + v3(-1.2, 3, 0)
+		local mine = false
+		for _, fig in figures do
+			if fig.arms == me.UserId and (fig :: any).iced then
+				add(
+					"toss",
+					if member(me.UserId).inside
+						then BusPlan.DOOR.Position + v3(0, 3, 0)
+						else BusPlan.STEP_OUT.Position + v3(0, 3, 0),
+					"kid_out",
+					{ range = 9, near = 0.3, alt = alt }
+				)
+				add("down", BusPlan.IN, "putdown", { anywhere = true })
+				return list
+			end
+			if fig.arms == me.UserId and fig.frozen then
+				add("heat", RACK - v3(0, 3.6, 0), "putdown", { range = 10, near = 0.3 })
+				return list
+			end
+			mine = mine or (fig.arms == me.UserId and fig.up == true)
+		end
+		if phase == "stop" and mine then
+			add("give", at, "handover", { range = 9, near = 0.3, alt = alt })
+		end
+		add("down", BusPlan.IN, "putdown", { anywhere = true })
+		return list
+	end
+	if item == "alien" then
+		add("box", BusPlan.LOST_BOX.Position + v3(0, 3, 0), "box", { range = 9, near = 0.3 })
+		return list
+	end
+	-- nobody drives out of the gate before there is a road behind it
+	local free = not state.driver or (state.driver ~= me.UserId and state.relieve == state.driver)
+	if free and (phase ~= "workshop" or D.road.scene ~= nil) then
+		add("wheel", BusPlan.DRIVER.Position + v3(0, 1.2, -1.4), "drive", {
+			range = 7,
+			act = function()
+				ask("wheel", true)
+			end,
+		})
+	end
+	if phase == "workshop" then
+		for _, p in shopList do
+			local at = shop and shop.spots and shop.spots[p.id]
+			local step = bolting[p.id]
+			if at and step == "bought" then
+				add("part:" .. p.id, at, "part_carry", { range = 11, near = 0.1 })
+			elseif at and p.can and not step then
+				add("buy:" .. p.id, at, "buy", {
+					range = 10,
+					note = Words.get("shop_" .. p.id) .. "  " .. p.price,
+					act = function()
+						ask("buy", p.id)
+					end,
+				})
+			end
+		end
+		for id, step in bolting do
+			if step == "carried" or step == "held" then
+				add("part:" .. id, BusPlan.STEP_OUT.Position + v3(-3, 5, 5), "part_bolt", { range = 11, near = 0.1 })
+			end
+		end
+	end
+	for id, spot in cards do
+		local fig = figures[id]
+		if fig then
+			-- nobody gets on without a yes: first the yes, then the no. At a shelter in the storm all of them stand in the middle
+			local at = BusPlan.CARD_SPOTS[if plan.legs[state.leg].stop.kind == "rescue" then 2 else spot]
+			add("wave:" .. id, at + v3(0, 1.8, 0), "card_accept", {
+				range = 12,
+				near = 0.1,
+				rim = fig.f.model,
+				alt = {
+					icon = "card_stop",
+					act = function()
+						ask("use", "stop:" .. id)
+					end,
+				},
+			})
+		end
+	end
+	for id, fig in figures do
+		if fig.alien and fig.holder then
+			continue
+		elseif fig.alien then
+			add("grab:" .. id, function()
+				return position(fig) + v3(0, 1.4, 0)
+			end, "grab", { range = 9.5, near = 0.25, rim = fig.f.model })
+		elseif fig.rider.costume and ON.thief and (fig.seat or (fig :: any).sneaks) then
+			add("bag:" .. id, function()
+				return position(fig) + v3(0, 1.6, 0)
+			end, "giveback", { rim = fig.f.model, range = 9, near = if (fig :: any).bag then 0.15 else 0 })
+		elseif fig.arms or fig.out or (fig :: any).loo or (fig :: any).packed or fig.roll then
+			continue
+		elseif fig.seat then
+			local function at(): Vector3
+				return position(fig) + v3(0, 1.6, 0)
+			end
+			local alt = {
+				icon = "grab",
+				act = function()
+					ask("use", "grab:" .. id)
+				end,
+			}
+			local want = fig.want
+			if item == "blanket" or item == "cocoa" then
+				local wants = (want == "cold" and item == "blanket") or (want == "thirsty" and item == "cocoa")
+				add(
+					"kid:" .. id,
+					at,
+					item .. "_give",
+					{ hold = false, alt = alt, rim = fig.f.model, near = if wants then 0.08 else 0 }
+				)
+			elseif fig.frozen then
+				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = 0.25, range = 9 })
+			elseif want == "asleep" and ON.carry then
+				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = if fig.up then 0.2 else 0 })
+			elseif want == "scared" or want == "fight" or want == "asleep" then
+				local icon = if want == "scared" then "sit_comfort" elseif want == "fight" then "break_fight" else "wake"
+				add("kid:" .. id, at, icon, { alt = alt, rim = fig.f.model, near = 0.06 })
+			else
+				-- a kid who needs nothing: only for whoever thinks that it is none
+				add("grab:" .. id, at, "", { alt = alt, rim = fig.f.model, act = function() end })
+			end
+		end
+	end
+	for _, t in state.things do
+		if things[t.id] and things[t.id].Parent then
+			add("ext:" .. t.id, BusPlan.THINGS[t.spot] + v3(0, 1.4, 0), "ext_take", {
+				alt = {
+					icon = "grab",
+					act = function()
+						ask("use", "grab:t" .. t.id)
+					end,
+				},
+				rim = things[t.id],
+			})
+		end
+	end
+	-- a friend in front of you: white foam, or into the box
+	if ON.pranks and phase ~= "workshop" and (item == "extinguisher" or not item) then
+		for _, m in state.crew do
+			if m.user ~= me.UserId and not m.curled and m.inside and state.driver ~= m.user then
+				local function there(): Vector3?
+					local p = playerOf(m.user)
+					local c = p and p.Character
+					local root = c and c:FindFirstChild("HumanoidRootPart")
+					return if root then root.Position + v3(0, 0.6, 0) else nil
+				end
+				local at = there()
+				if at and item == "extinguisher" then
+					add("foam:" .. m.user, there, "exting", { range = 8 })
+				elseif at and (at - BusPlan.LOST_BOX.Position).Magnitude < 9 then
+					add("put:" .. m.user, there, "box", { range = 6 })
+				end
+			end
+		end
+	end
+	if item == "extinguisher" then
+		for spot = 1, 2 do
+			add("ext:" .. spot, BusPlan.THINGS[spot] + v3(0, 1.4, 0), "put_back", {
+				act = function()
+					ask("use", "ext:0")
+				end,
+			})
+		end
+		local mine = self_ and self_.thing
+		add("spray:1", BusPlan.IN, "spray", {
+			anywhere = true,
+			note = (if charge.ext[tostring(mine)] then charge.ext[tostring(mine)] else 100) .. "%",
+			held = function(on: boolean)
+				ask("use", if on then "spray:1" else "spray:0")
+			end,
+		})
+	end
+	if phase ~= "workshop" and self_ then
+		-- without a place: only when nothing else is in front of you
+		local low = false
+		for _, m in state.crew do
+			low = low or m.courage < math.min(80, m.top)
+		end
+		if item == "cocoa" and self_.courage < self_.top then
+			add("drink", BusPlan.IN, "drink", { anywhere = true })
+		elseif
+			not item
+			and low
+			and state.leg > 0
+			and sung ~= state.leg
+			and phase ~= "stop"
+			and phase ~= "trouble"
+			and math.abs(workspace.CurrentCamera.CFrame.Position.X) < BusPlan.INNER_X
+		then
+			add("sing", BusPlan.IN, "sing", { anywhere = true })
+		end
+	end
+	if phase ~= "workshop" then
+		add(
+			"blanket",
+			BusPlan.BLANKETS.Position + v3(0, 1, 0),
+			if item == "blanket" then "put_back" else "blanket_take"
+		)
+		local rack = state.rack
+		if rack then
+			if rack.dry < 1 and item ~= "blanket" then
+				list["blanket|blanket_take"] = nil
+			end
+			for _, n in rack.damp do
+				if item ~= "wet" then
+					add("damp:" .. n, BusPlan.SEATS[n].at.Position + v3(0, 0.9, 0), "damp_take", { near = 0.03 })
+				end
+			end
+			local full = #rack.hang >= (if state.parts.rack5 then 5 else 3)
+			if item == "wet" and not full then
+				add("rack", RACK, "rack_hang", { range = 9, near = 0.2 })
+			elseif not item and #rack.hang > 0 and not rack.aside and not state.parts.rackup then
+				add("rack", RACK, "rack_aside", { range = 6 })
+			end
+		end
+		for n, at in BusPlan.MUGS do
+			local k = state.mugs[n]
+			if (k == 0 or k >= 1) and not lacks("mug", n) then
+				add("mug:" .. n, at + v3(0, 0.4, 0), if k >= 1 then "cocoa_take" else "cocoa_pour", {
+					note = if k >= 1 then nil else charge.cups .. "/" .. charge.most,
+				})
+			end
+		end
+	end
+	if #state.mess > 0 or item == "mop" then
+		add("mop", BusPlan.BROOM.Position, if item == "mop" then "put_back" else "mop_take")
+	end
+	if not item or item == "mop" then
+		for _, x in state.mess do
+			add("mess:" .. x.id, v3(x.at.X, 0.3, x.at.Z), "mop", { near = 0.05 })
+		end
+	end
+	for n, w in state.windows do
+		local at = BusPlan.WINDOWS[n].at.Position
+		local tapped = dangerInfo
+			and dangerInfo.id == "tapper"
+			and dangerInfo.step == "here"
+			and not dangerInfo.kind
+			and dangerInfo.n == n
+		if w.open then
+			add("window:" .. n, at, "window_shut", { range = 9, near = 0.08 })
+		elseif tapped and ON.kind and item == "blanket" then
+			-- only the picture of a blanket: nobody tells you what it does
+			add("kind:tapper", at, "blanket_take", {
+				near = 0.2,
+				range = 9,
+				alt = {
+					icon = "curtain_shut",
+					act = function()
+						ask("use", "curtain:" .. n)
+					end,
+				},
+			})
+		elseif tapped then
+			add("curtain:" .. n, at, "curtain_shut", {
+				near = 0.2,
+				range = 9,
+				alt = {
+					icon = "window_open",
+					act = function()
+						ask("use", "window:" .. n)
+					end,
+				},
+			})
+		else
+			-- the blinds at any time; whatever else is there comes first
+			add("curtain:" .. n, at, if w.curtain then "curtain_open" else "curtain_shut", { range = 7, near = -0.12 })
+		end
+	end
+	for n, on in state.lamps do
+		if not on and not lacks("lamp", n) then
+			add("lamp:" .. n, BusPlan.LAMPS[n], "relight", { range = 9 })
+		end
+	end
+	if state.packer and figures[state.packer] then
+		local id = state.packer
+		local fig = figures[id]
+		if item == "cocoa" then
+			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "cocoa_give", { hold = false, rim = fig.f.model, near = 0.12 })
+		else
+			-- also with a blanket or a mop in one paw: nobody should have to guess that the paws must be empty
+			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "sit_comfort", { hold = true, rim = fig.f.model, near = 0.12 })
+		end
+	end
+	if visitors.boss and item == "cocoa" then
+		add("boss", function()
+			return visitors.boss and position({ f = visitors.boss } :: any) + v3(0, 3, 0) or nil
+		end, "cocoa_give", { range = 9, near = 0.12 })
+	end
+	if visitors.nikita and state.boss and state.boss.who and not state.nikita and not item then
+		add("nikita", NIKITA + v3(0, 2, 0), "point", { range = 12, near = 0.1 })
+	end
+	if ON.kind and dangerInfo and dangerInfo.step == "here" and not dangerInfo.kind then
+		if dangerInfo.id == "hitchhiker" and item == "cocoa" then
+			local at = if state.driver == me.UserId then BusPlan.DRIVER.Position else BusPlan.FRONT_DOOR.Position
+			add("kind:hitchhiker", at + v3(0, 3, 0), "cocoa_give", { range = 11, near = 0.2 })
+		elseif dangerInfo.id == "fire" and not item and not dangerInfo.burnt then
+			add("kind:fire", BusPlan.TEA.Position + v3(0, 0.6, 0), "cocoa_take", { range = 7 })
+		end
+	end
+	if dangerInfo and dangerInfo.id == "fire" and dangerInfo.step == "here" and item == "extinguisher" then
+		add("fire", BusPlan.TEA.Position + v3(0, 2, 0), "exting", { range = 10, near = 0.2 })
+	end
+	if pull then
+		add("lever", BusPlan.LEVER.Position, if pull == "dry" then "lever_wheels" else "lever_boat", { near = 0.2 })
+	end
+	if phase == "trouble" and state.work and state.work.id == "petrol" then
+		if state.flow then
+			add("nozzle", BusPlan.FILLER + v3(0.6, 0, 0), "nozzle_out", { range = 9, near = 0.1 })
+		elseif state.work.done < 1 then
+			add("nozzle", BusPlan.PETROL + v3(0, 3, 0), "nozzle", { range = 9, near = 0.1 })
+		end
+		for id, fig in figures do
+			if (fig :: any).loo then
+				add("knock:" .. id, BusPlan.LOO + v3(0, 3.4, 0), "knock", { range = 8 })
+			end
+		end
+	elseif phase == "trouble" and state.work and state.work.done < 1 then
+		local job = state.work
+		local fix = BusPlan.FIX[job.id]
+		local icon = if job.id == "tree"
+			then "saw"
+			elseif job.id == "tyre" then (if job.done < 0.4 then "jack" else "wheel")
+			elseif job.id == "boil" then "water_bonnet"
+			elseif job.id == "lamps" then "bulb"
+			elseif job.id == "door" then "unjam"
+			else "plank"
+		for n, at in fix or BusPlan.HANDLES do
+			-- the hands reach towards the bus, or towards the tree
+			local to = if not fix
+				then v3(0, 2.6, -1.4)
+				elseif job.id == "tyre" then v3(-2.4, 1.6, 0)
+				elseif job.id == "door" then v3(
+					if n == 1 then -2.6 else 2.4,
+					if n == 1 then 4 else 2.6,
+					if n == 1 then 0 else -1.4
+				)
+				else v3(0, 3, 2.4)
+			add("work:" .. n, at + to, icon, { range = 8 })
+		end
+	end
+	return list
+end
+local function sync()
+	local list = offers()
+	for key, u in shown do
+		if not list[key] then
+			u.remove()
+			shown[key] = nil
+		end
+	end
+	for key, spec in list do
+		if not shown[key] then
+			shown[key] = Hands.add(spec)
+		else
+			shown[key].note(spec.note)
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- the storm wave: who waits at the kerb
+local function kerb()
+	local leg = plan.legs[state.leg]
+	if not leg or not leg.wave or state.phase ~= "road" then
+		return
+	end
+	for _, k in leg.wave.kids do
+		local at = legStart + k.at * length(state.leg)
+		local ahead = at - odo
+		if ahead < 230 and ahead > 10 and not figures[k.wait.rider.id] and not (k :: any).shown then
+			(k :: any).shown = true
+			local base = cf(BusPlan.KERB_X, BusPlan.GROUND, BusPlan.DOOR.Z) * OUTWARD
+			local fig = newFigure(k.wait.rider, base)
+			fig.roll, fig.base = at, base
+			call(fig.f, "wave", 12)
+			D.kit.sound("kid_kerb", base.Position)
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- every frame
+local sent, synced = 0, 0
+local clock: number? = nil
+local lit = 0
+function Ride.step(dt: number)
+	if not state then
+		return
+	end
+	travel(dt)
+	call(D.road, "setTravel", odo - roadStart, speed)
+	call(D.road, "setSway", sway)
+	call(D.bus, "setSteer", if state.driver == me.UserId then Hands.steer() else sway)
+	call(D.bus, "setSpeed", speed)
+	-- golden evening, then the storm eats the colour
+	local late = if #plan.legs > 0 then math.clamp((state.leg - 1) / #plan.legs, 0, 1) * 0.35 else 0
+	local light = if state.phase == "caught" or wave
+		then 1
+		else math.max(late, math.clamp((25 - state.lead) / 25, 0, 1) * 0.8)
+	lit += (light - lit) * (1 - math.exp(-dt * 0.9)) -- never from one picture to the next
+	call(D.road, "setLight", lit)
+	kerb()
+	-- with a stranger on board the break has an end. The clock over the gate is only seen for the last 30 s
+	local ends = if state.phase == "workshop" then state.leaveAt else nil
+	local left = if ends then math.max(0, ends - workspace:GetServerTimeNow()) else nil
+	local whole = if left and left <= 30 then math.ceil(left) else nil
+	if whole ~= clock then
+		clock = whole
+		call(signs, "clock", whole)
+		if whole and whole <= 5 then
+			D.kit.sound("clock_tick")
+		end
+	end
+	for i = #places, 1, -1 do
+		local p = places[i]
+		if p.roll then
+			roll(p.roll)
+		end
+		call(p.place, "step", dt)
+		if odo - p.at > 260 then
+			if p.place then
+				call(p.place, "destroy")
+			elseif p.shop and state.phase ~= "workshop" and p.leg == 0 then
+				shop.model.Parent = nil
+			end
+			table.remove(places, i)
+		end
+	end
+	call(shop, "step", dt)
+	if stationRoll then
+		roll(stationRoll)
+		call(station, "step", dt)
+		if odo - stationRoll.at > 160 then
+			leaveStation()
+		end
+	end
+	if troubleRoll then
+		roll(troubleRoll)
+		call(trouble, "step", dt)
+		if odo - troubleRoll.at > 120 then
+			call(trouble, "destroy")
+			trouble, troubleRoll = nil, nil
+		end
+	elseif state.phase == "road" and plan.legs[state.leg] and plan.legs[state.leg].trouble then
+		-- it can be seen from far away
+		local t = plan.legs[state.leg].trouble
+		local at = legStart + t.at * length(state.leg)
+		if at - odo < 420 and at - odo > 2 then
+			local ok, made = pcall(D.trouble.new, D.kit, t)
+			if ok then
+				trouble = made
+				trouble.id = t.id
+				trouble.model.Parent = D.parent
+				troubleRoll = roller(trouble.model, at)
+			end
+		end
+	end
+	local x = danger or (dangerRoll and dangerRoll.stay)
+	if x then
+		call(x, "step", dt)
+		if dangerRoll and x.model and x.model.Parent then
+			if not dangerRoll.roll then
+				dangerRoll.roll = roller(x.model, dangerRoll.at + (if x.stands then 0 else -BusPlan.DOOR.Z * 0))
+			end
+			roll(dangerRoll.roll)
+		end
+	end
+	for id, fig in figures do
+		if fig.roll and fig.base then
+			call(fig.f, "place", fig.base + away(fig.roll))
+			if odo - fig.roll > 120 then
+				drop(id)
+				continue
+			end
+		end
+		call(fig.f, "lean", sway)
+		call(fig.f, "step", dt)
+		if fig.ice then
+			stepIce(fig)
+		end
+	end
+	stepTossed(dt)
+	for name, v in visitors do
+		call(v, "step", dt)
+		if name == "nikita" and not visitors.boss and state.nikita ~= "driver" then
+			leaves(name)
+		end
+	end
+	for i = #extra, 1, -1 do
+		local e = extra[i]
+		if e.at then
+			call(e.f, "place", e.base + away(e.at))
+		elseif state.phase == "road" then
+			e.gone = true
+		end
+		call(e.f, "step", dt)
+		if e.gone or (e.at and odo - e.at > 150) then
+			e.f:destroy()
+			table.remove(extra, i)
+		end
+	end
+	for _, p in peeks do
+		call(p, "step", dt)
+	end
+	for _, c in crew do
+		call(c.c, "step", dt)
+	end
+	plainCall(D.crew.paws, "wheel", Hands.steer(), Hands.slow())
+	plainCall(
+		D.crew.paws,
+		"workAt",
+		if Hands.working and Hands.target and not Hands.target.spec.anywhere then Hands.target.at else nil
+	)
+	plainCall(D.crew.paws, "step", workspace.CurrentCamera, dt)
+	stepFoam()
+	call(storm, "step", dt)
+	call(water, "step", dt)
+	if Ride.caught then
+		call(signs, "caught", math.max(0, Ride.caught.till - os.clock()), Ride.caught.need, Ride.caught.done)
+	end
+	synced += dt
+	if synced > 0.12 then
+		synced = 0
+		sync()
+	end
+	local target = Hands.target
+	local one, two = Hands.key()
+	call(
+		signs,
+		"badge",
+		if target and Ride.playing
+			then {
+				icon = target.spec.icon,
+				note = target.spec.note,
+				alt = target.spec.alt and target.spec.alt.icon,
+				at = target.at,
+				rim = target.spec.rim,
+			}
+			else nil,
+		one,
+		two
+	)
+	call(signs, "step", dt)
+	sent += dt
+	if sent > 0.1 then
+		sent = 0
+		local root = Hands.root()
+		local arms = root ~= nil
+			and state.phase == "road"
+			and item == nil
+			and not Hands.driving
+			and math.abs(root.Position.X - BusPlan.IN.X) < 4
+			and math.abs(root.Position.Z - BusPlan.IN.Z) < 3.5
+		plainCall(D.crew.paws, "arms", arms)
+		Ride.arms = arms
+		D.feel(if Hands.driving then Hands.steer() else 0, Hands.driving and Hands.slow(), arms)
+	end
+end
+Ride.arms = false
+
+function Ride.now(): any
+	return {
+		state = state,
+		plan = plan,
+		you = you,
+		figures = figures,
+		things = things,
+		crew = crew,
+		cards = cards,
+		odo = odo,
+		dist = odo - legStart,
+		speed = speed,
+		x = told.x,
+		phase = state and state.phase,
+		doorWant = D and D.bus and D.bus.doorWant,
+		veil = D and D.road and D.road.veil,
+		danger = dangerInfo,
+		pull = pull,
+		item = item,
+		shop = shopList,
+		spots = shop and shop.spots,
+		eyes = eyes,
+		wave = wave,
+	}
+end
+
+function Ride.start(deps: any)
+	D = deps
+	local kit: any = {
+		parent = D.parent,
+		me = me,
+		now = function()
+			return workspace:GetServerTimeNow()
+		end,
+		state = function()
+			return state
+		end,
+		plan = function()
+			return plan
+		end,
+		ask = D.ask,
+		use = function(job: string, at: any, o: any?): any
+			local kind = string.match(job, "^%a+") or ""
+			return Hands.add({
+				at = at,
+				range = o and o.range or 7.5,
+				icon = o and o.icon or kind,
+				rim = o and o.rim,
+				act = function()
+					D.ask("use", job)
+				end,
+				hold = if HOLDS[kind]
+					then function(on: boolean)
+						D.ask("hold", job, on)
+					end
+					else nil,
+			})
+		end,
+		sound = D.sound,
+		moment = D.moment,
+		say = function(line: string, by: any?, words: any?)
+			if by == "radio" or by == "sign" or by == "lou" or by == "box" or by == nil then
+				call(signs, "radio", line, words, by)
+			else
+				call(signs, "bubble", line, by, words)
+			end
+			D.sound("say_" .. string.match(line, "^%a+") :: string)
+		end,
+		folk = D.folk,
+		things = D.things,
+		bus = D.bus,
+		road = D.road,
+	}
+	D.kit = kit
+	Ride.kit = kit
+	if D.crew.paws then
+		D.crew.paws.kit = kit
+	end
+	local mark: (string) -> () = D.mark or function() end
+	signs = plainCall(D.signs, "new", kit)
+	mark("signs")
+	Ride.signs = signs
+	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand
+	local later: (() -> ()) -> () = D.later or function(f)
+		task.spawn(f)
+	end
+	later(function()
+		local made = plainCall(D.storm, "new", kit)
+		storm = made
+		if state then
+			call(made, "lead", state.lead)
+			call(made, "wave", if wave then 1 else 0)
+			call(made, "caught", if state.phase == "caught" then 1 else 0)
+		end
+	end)
+	later(function()
+		local made = plainCall(D.water, "new", kit, D.bus, D.road)
+		water = made
+		if state and plan then
+			call(made, "flood", plan.flood)
+			call(made, "set", if state.mode == "boat" then "boat" else "dry", 0)
+		end
+	end)
+	shop = plainCall(D.places, "workshop", kit)
+	mark("workshop")
+	if shop then
+		shop.home = {}
+		for _, x in shop.model:GetDescendants() do
+			if x:IsA("BasePart") then
+				shop.home[x] = x.CFrame
+			end
+		end
+	end
+	local press = Hands.onUse
+	Hands.onUse = function()
+		press()
+		local t = Hands.target
+		if t and not t.spec.anywhere then
+			plainCall(D.crew.paws, "reach", t.at)
+		end
+	end
+	Hands.onLeave = function()
+		D.ask("wheel", false)
+	end
+	Hands.onSing = function(on: boolean)
+		D.ask("hold", "sing", on)
+	end
+	Hands.onHorn = function()
+		D.ask("use", "horn")
+	end
+	Hands.onPoint = function(look: Vector3)
+		plainCall(D.crew.paws, "point")
+		-- at the wheel: into the mirror, when I look there
+		local cam = workspace.CurrentCamera
+		if Hands.driving then
+			local at = call(D.bus.mirror, "pick", cam.ViewportSize / 2)
+			if typeof(at) == "Vector3" then
+				D.ask("point", at)
+				return
+			end
+		end
+		-- where my look meets the floor or a wall of the bus, or the ground outside
+		local from = cam.CFrame.Position
+		local inside = math.abs(from.X) < BusPlan.INNER_X and math.abs(from.Z) < 24
+		local best = 60
+		local function plane(at: number, p: number, d: number)
+			if math.abs(d) > 1e-4 then
+				local t = (at - p) / d
+				if t > 0.5 and t < best then
+					best = t
+				end
+			end
+		end
+		plane(if inside then 0.5 else BusPlan.GROUND, from.Y, look.Y)
+		if inside then
+			plane(BusPlan.SEAT_X, from.X, math.max(look.X, 0))
+			plane(-BusPlan.SEAT_X, from.X, math.min(look.X, 0))
+			plane(23, from.Z, look.Z)
+		end
+		D.ask("point", from + look * best)
+	end
+end
+Ride.signs = nil :: any
+
+return Ride
