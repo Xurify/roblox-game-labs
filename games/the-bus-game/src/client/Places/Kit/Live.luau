@@ -147,11 +147,11 @@ function Live.adapt(self: Live)
 	end
 	self.dusk = to
 	for _, l in self.lamps do
-		l[1].Brightness = l[2] * (0.28 + 0.92 * to)
+		l[1].Brightness = l[2] * (0.2 + 1.7 * to)
 	end
-	local k = 0.62 + 0.38 * to
+	local col = Color3.new(0.7, 0.62, 0.52):Lerp(Color3.new(1, 0.85, 0.6), to)
 	for _, p in self.shines do
-		p.Color = Color3.new(k, k, k)
+		p.Color = col
 	end
 end
 function Live.gather(self: Live)

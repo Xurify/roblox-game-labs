@@ -92,7 +92,7 @@ end
 function Yard.pavement(s: Set, x0: number, x1: number, deep: number?, tone: Color3?)
 	local d = deep or 5
 	local col = tone or c(206, 184, 156)
-	local b = Mesh.new()
+	local b = Craft.new()
 	local rows = math.floor(d / 1.65)
 	for r = 0, rows - 1 do
 		local z = Yard.KERB - 0.9 - (r + 0.5) * (d / rows)
@@ -131,7 +131,7 @@ end
 
 -- flat round stones along a line
 function Yard.stones(s: Set, points: { Vector3 }, wide: number, tone: Color3?)
-	local b = Mesh.new()
+	local b = Craft.new()
 	local path = Mesh.curve(points, 8)
 	local col = tone or c(214, 194, 164)
 	local k = 0
@@ -203,7 +203,7 @@ function Yard.tree(s: Set, at: Vector3, o: Tree?)
 	local col = q.col or c(124, 158, 62)
 	local bark = q.bark or c(132, 92, 72)
 	local lean = v3((hash(seed, 1) - 0.5) * 2.4, 0, (hash(seed, 2) - 0.5) * 2)
-	local w = Mesh.new()
+	local w = Craft.new()
 	local top = v3(0, tall * 0.62, 0) + lean
 	w:tube(
 		Mesh.curve({ v3(0, -0.6, 0), v3(0.1, tall * 0.24, 0), v3(-lean.X * 0.4, tall * 0.44, lean.Z * 0.3), top }, 4),
@@ -231,7 +231,7 @@ function Yard.tree(s: Set, at: Vector3, o: Tree?)
 	end
 	w:shade({ low = 0.72, high = 1.05, under = 0.2, grain = 0.2 })
 	s:lay("wood", w, cf(at))
-	local b = Mesh.new()
+	local b = Craft.new()
 	for i = 0, 8 do
 		local ring = if i < 5 then 0 elseif i < 8 then 1 else 2
 		local a = (if ring == 0 then i / 5 else (i - 5) / 3 + 0.1) * 2 * pi + seed
@@ -251,7 +251,7 @@ function Yard.tree(s: Set, at: Vector3, o: Tree?)
 	s:lay("leaf", b, cf(at))
 	local fruit = q.fruit
 	if fruit then
-		local f = Mesh.new()
+		local f = Craft.new()
 		for i = 1, 26 do
 			local a, u = hash(i, seed + 5) * 2 * pi, hash(i, seed + 6)
 			local p = top + v3(cos(a) * wide * 0.5, tall * (-0.06 + u * 0.36), sin(a) * wide * 0.5) * v3(0.98, 1, 0.98)
@@ -264,7 +264,7 @@ end
 
 function Yard.bush(s: Set, at: Vector3, r: number, col: Color3?, bloom: Color3?, seed: number?)
 	local q = seed or 1
-	local b = Mesh.new()
+	local b = Craft.new()
 	for i = 0, 2 do
 		local a = i * 2.1 + q
 		Yard.clump(
@@ -280,7 +280,7 @@ function Yard.bush(s: Set, at: Vector3, r: number, col: Color3?, bloom: Color3?,
 	b:shade({ low = 0.6, high = 1.1, under = 0.3, grain = 0.08 })
 	s:lay("leaf", b, cf(at))
 	if bloom then
-		local f = Mesh.new()
+		local f = Craft.new()
 		for i = 1, 14 do
 			local a, u = hash(i, q) * 2 * pi, 0.1 + hash(q, i) * 0.8
 			local d = v3(cos(a) * math.sqrt(1 - u * u), u, sin(a) * math.sqrt(1 - u * u))
@@ -303,8 +303,8 @@ function Yard.grass(
 	dense: number?,
 	bloom: { Color3 }?
 )
-	local b = Mesh.new()
-	local f = Mesh.new()
+	local b = Craft.new()
+	local f = Craft.new()
 	for n, q in spots do
 		local count = math.floor(q[3] * q[3] * (dense or 7))
 		for i = 1, count do
@@ -348,7 +348,7 @@ end
 -- pickets from a to b, each a little different
 function Yard.fence(s: Set, a: Vector3, d: Vector3, col: Color3, tall: number?)
 	local h = tall or 2.7
-	local b = Mesh.new()
+	local b = Craft.new()
 	local n = math.max(2, math.floor((d - a).Magnitude / 0.72))
 	local at = CFrame.lookAt(a, d) * ang(0, pi / 2, 0) -- x runs along the fence
 	local long = (d - a).Magnitude
@@ -404,10 +404,11 @@ function Yard.post(s: Set, at: Vector3, tall: number?, col: Color3?)
 			v2(0, h + 2.7),
 		}, 12, nil, iron)
 	end, cf(at))
-	local g = Mesh.new()
+	local g = Craft.new()
 	g:lathe({ v2(0.36, h + 0.05), v2(0.62, h + 1.4), v2(0, h + 1.45) }, 10, cf(at), c(255, 214, 138))
 	s:lay("glow", g)
-	s:lamp(at + v3(0, h + 0.4, 0), 19, Yard.LIGHT, 0.75)
+	s:lamp(at + v3(0, h + 0.4, 0), 14, Yard.LIGHT, 0.3)
+	table.insert(s.posts, at + v3(0, h - 0.2, 0))
 end
 
 -- a letter box on a post, in the colour of the home
@@ -429,7 +430,7 @@ end
 
 -- washing on a line between two points: a job for the wind. Returns nothing, it hangs still
 function Yard.washing(s: Set, a: Vector3, d: Vector3, cols: { Color3 })
-	local b = Mesh.new()
+	local b = Craft.new()
 	local n = 12
 	local function on(t: number): Vector3
 		return a:Lerp(d, t) - v3(0, sin(t * pi) * 0.9, 0)
@@ -474,7 +475,7 @@ function Yard.neighbour(s: Set, at: CFrame, o: Neighbour?)
 	local w, h, d = q.w or 18, q.h or 17, q.d or 16
 	local wall, roof, trim = q.wall or c(224, 190, 140), q.roof or c(150, 82, 74), q.trim or c(246, 232, 204)
 	local seed = q.seed or 1
-	local b = Mesh.new()
+	local b = Craft.new()
 	local peak = w * 0.52
 	local function edge(y: number): (number, number)
 		local t = math.clamp((y - h) / peak, 0, 1)
@@ -512,7 +513,7 @@ function Yard.neighbour(s: Set, at: CFrame, o: Neighbour?)
 	b:box(v3(2.7, 0.5, 2.7), 0.1, cf(w * 0.24, h + peak * 0.9 + 3.6, -d * 0.6), c(214, 190, 160))
 	b:shade({ low = 0.8, high = 1.05, under = 0.25, grain = 0.06 })
 	s:lay("wood", b, at)
-	local g, f = Mesh.new(), Mesh.new()
+	local g, f = Craft.new(), Craft.new()
 	local function window(p: CFrame, ww: number, hh: number, on: boolean)
 		local col = if on then c(255, 206, 128) else c(120, 128, 150)
 		if on then
@@ -522,7 +523,7 @@ function Yard.neighbour(s: Set, at: CFrame, o: Neighbour?)
 				for i = 0, 2 do
 					ids[j * 3 + i] = g:vert(
 						p * v3((i - 1) * ww / 2, (j - 1) * hh / 2, 0.06),
-						if i == 1 and j == 1 then c(250, 206, 138) else c(206, 128, 66)
+						if i == 1 and j == 1 then c(244, 214, 158) else c(214, 160, 104)
 					)
 				end
 			end
@@ -572,7 +573,7 @@ export type Hills = { from: number?, houses: number?, trees: number?, seed: numb
 function Yard.hills(s: Set, land: (x: number, z: number) -> number, o: Hills?)
 	local q: Hills = o or {}
 	local seed = q.seed or 1
-	local b, g = Mesh.new(), Mesh.new()
+	local b, g = Craft.new(), Craft.new()
 	for i = 1, q.trees or 46 do
 		Craft.rest()
 		local x = Yard.X0 + 8 + hash(i, seed) * (Yard.X1 - Yard.X0 - 16)

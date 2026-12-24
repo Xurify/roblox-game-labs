@@ -17,7 +17,7 @@ type B = Craft.B
 type Set = Craft.Set
 export type Hole = { number } -- x0, x1, y0, y1
 
-House.WARM = c(255, 190, 112)
+House.WARM = c(255, 172, 92)
 
 local function hash(a: number, b: number): number
 	local s = sin(a * 127.1 + b * 311.7) * 43758.5453
@@ -382,7 +382,7 @@ export type Room = { kind: string?, wall: Color3?, two: Color3?, deep: number?, 
 function House.room(s: Set, at: CFrame, w: number, h: number, o: Room?)
 	Craft.rest()
 	local q: Room = o or {}
-	local b = Mesh.new()
+	local b = Craft.new()
 	local deep = q.deep or 3.4
 	local seed = q.seed or 1
 	local paper = q.wall or c(222, 176, 120)
@@ -558,7 +558,7 @@ export type Window = {
 	seed: number?,
 }
 local function flowers(s: Set, at: CFrame, w: number, col: Color3, seed: number)
-	local g, f = Mesh.new(), Mesh.new()
+	local g, f = Craft.new(), Craft.new()
 	local n = math.floor(w / 0.36)
 	for i = 0, n - 1 do
 		local x = -w / 2 + (i + 0.5) * w / n
@@ -589,7 +589,7 @@ function House.window(s: Set, at: CFrame, w: number, h: number, o: Window?)
 	local q: Window = o or {}
 	local frame = q.frame or c(246, 232, 204)
 	House.room(s, at * cf(0, 0, -0.35), w, h, q.room)
-	local wood = Mesh.new()
+	local wood = Craft.new()
 	local function bar(size: Vector3, p: CFrame, col: Color3?)
 		wood:box(size, 0.07, at * p, col or frame)
 	end
@@ -608,7 +608,7 @@ function House.window(s: Set, at: CFrame, w: number, h: number, o: Window?)
 		bar(v3(0.16, h, 0.18), cf(0, 0, -0.1))
 		bar(v3(w, 0.16, 0.18), cf(0, 0, -0.1))
 		s:lay("wood", wood)
-		local g = Mesh.new()
+		local g = Craft.new()
 		g:lathe({ v2(r, 0), v2(0, 0.01) }, 20, at * cf(0, 0, -0.2) * ang(pi / 2, 0, 0), c(214, 226, 240))
 		s:lay("glass", g)
 		return
@@ -651,7 +651,7 @@ function House.window(s: Set, at: CFrame, w: number, h: number, o: Window?)
 	-- cloth at both sides, in folds
 	local cur = q.curtain
 	if cur then
-		local cl = Mesh.new()
+		local cl = Craft.new()
 		for _, e in { -1, 1 } do
 			cl:sheet(w * 0.27, h * 1.04, 9, 5, function(x, z)
 				local t = (x / (w * 0.27) + 0.5) * 9
@@ -665,7 +665,7 @@ function House.window(s: Set, at: CFrame, w: number, h: number, o: Window?)
 		-- gathered in the middle
 		s:lay("glow", cl)
 	end
-	local g = Mesh.new()
+	local g = Craft.new()
 	g:box(v3(w, h, 0.04), 0.01, at * cf(0, 0, -0.2), c(214, 226, 240))
 	s:lay("glass", g)
 	if q.box then
@@ -685,7 +685,7 @@ House.DOOR = v2(4.6, 7.6)
 paper, two: the wallpaper. coats: colours of what hangs there ]]
 function House.hall(s: Set, at: CFrame, paper: Color3, two: Color3, coats: { Color3 }, more: ((b: B) -> ())?)
 	Craft.rest()
-	local b = Mesh.new()
+	local b = Craft.new()
 	local W, H, D = 8.4, 9.4, 9
 	local light = v3(0, 6.9, -3.6)
 	local CREAM, BROWN = c(244, 228, 196), c(140, 84, 52)

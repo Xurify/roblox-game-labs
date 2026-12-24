@@ -263,7 +263,7 @@ function Hares.yard(s: Set, red: Color3)
 		Yard.fence(s, v3(e * 17, 0, 6.7), v3(e * 17, 0, -13), TRIM, 2.6)
 	end
 	-- rows of carrots: shoulders in the soil, tops in the wind
-	local soil, root, top = Mesh.new(), Mesh.new(), Mesh.new()
+	local soil, root, top = Craft.new(), Craft.new(), Craft.new()
 	for r = 0, 2 do
 		local z = 2.6 + r * 1.35
 		soil:tube({ v3(-12.8, -0.1, z), v3(-8, 0.06, z), v3(-3.6, -0.1, z) }, 0.52, 8, vary(SOIL, 1.1))
@@ -429,7 +429,7 @@ end
 function Hares.live(l: Live.Live)
 	l:leaf(cf(-2.3, 0.05, -0.1))
 	l:hang("Lantern", cf(3.9, 7.6, 1.1), { amp = 0.12 })
-	l:light(v3(3.9, 6.4, 1.6), 13, 1.1)
+	l:light(v3(3.9, 6.4, 1.6), 17, 1.2)
 	Kit.arm(l, cf(6.6, 11.2, 6.7))
 	for i, at in Hares.SMOKE do
 		l:smoke(at, if i == 1 then 1 else 0.8)

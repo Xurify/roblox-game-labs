@@ -255,7 +255,7 @@ function Spot.carve(s: Set, green: Color3)
 			return v2(2.6, 2.6)
 		end, { c(196, 176, 156), c(176, 156, 144), c(210, 190, 166) }, c(236, 214, 180))
 	end)
-	s:lamp(v3(0, 6.6, 3.4), 11, House.WARM, 0.8)
+	s:lamp(v3(0, 6.6, 3.4), 11, House.WARM, 0.32)
 	Spot.yard(s, green)
 end
 

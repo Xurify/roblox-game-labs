@@ -49,6 +49,7 @@ export type Shapes = {
 	spot: any,
 	triangles: number,
 	count: string,
+	posts: { Vector3 },
 	seconds: number,
 }
 local shapes: { [string]: Shapes } = {}
@@ -90,6 +91,7 @@ local function carve(stop: Stop): Shapes?
 			spot = spot,
 			triangles = made.triangles,
 			count = made.count,
+			posts = made.posts,
 			seconds = os.clock() - since,
 		}
 	end)
@@ -126,6 +128,9 @@ function Places.new(kit: Kit, stop: Stop, plan: TripTypes.Plan?): any
 			p.Parent = model
 		end
 		live.pieces = s.pieces
+		for _, at in s.posts do
+			live:light(at, 19, 0.75)
+		end
 		local ok, err = pcall(s.spot.live, live)
 		if not ok then
 			warn("[Places] " .. id .. ": " .. tostring(err))

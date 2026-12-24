@@ -18,7 +18,10 @@ Craft.__index = Craft
 
 export type B = Mesh.Builder
 type Lamp = { at: Vector3, r: number, col: Color3, k: number }
-export type Set = typeof(setmetatable({} :: { list: { [string]: { B } }, lamps: { Lamp }, order: { string } }, Craft))
+export type Set = typeof(setmetatable(
+	{} :: { list: { [string]: { B } }, lamps: { Lamp }, order: { string }, posts: { Vector3 } },
+	Craft
+))
 
 local Mat = Enum.Material
 local MATS: { [string]: Mesh.BuildOptions } = {
@@ -51,15 +54,27 @@ function Craft.rest()
 	end
 end
 
+-- A builder that does not waste triangles: an edge you cannot see (thin bars, slats, pickets) is not rounded
+local BOX = Mesh.box
+local function lean(self: B, size: Vector3, bevel: number, at: CFrame?, col: Color3?)
+	local thin = math.min(size.X, size.Y, size.Z)
+	BOX(self, size, if thin < 0.34 or bevel < 0.09 then math.min(bevel, 0.05) else bevel, at, col)
+end
+function Craft.new(): B
+	local b = Mesh.new();
+	(b :: any).box = lean
+	return b
+end
+
 function Craft.set(): Set
-	return setmetatable({ list = {}, lamps = {}, order = {} }, Craft)
+	return setmetatable({ list = {}, lamps = {}, order = {}, posts = {} }, Craft)
 end
 
 -- the builder of a surface, for carving straight into it
 function Craft.on(self: Set, key: string): B
 	local l = self.list[key]
 	if not l then
-		l = { Mesh.new() }
+		l = { Craft.new() }
 		self.list[key] = l
 		table.insert(self.order, key)
 	end
@@ -68,7 +83,7 @@ end
 
 function Craft.put(self: Set, key: string, make: (B) -> (), at: CFrame?, shade: Mesh.Shade?)
 	Craft.rest()
-	local b = Mesh.new()
+	local b = Craft.new()
 	make(b)
 	b:shade(shade or { low = 0.86, high = 1.04, under = 0.22, grain = 0.06 })
 	self:on(key):add(b, at)
@@ -218,9 +233,9 @@ local function tone(b: B)
 	end
 end
 
-export type Made = { parts: { MeshPart }, triangles: number, count: string }
+export type Made = { parts: { MeshPart }, triangles: number, count: string, posts: { Vector3 } }
 function Craft.build(self: Set, name: string): Made
-	local out: Made = { parts = {}, triangles = 0, count = "" }
+	local out: Made = { parts = {}, triangles = 0, count = "", posts = self.posts }
 	for _, key in self.order do
 		local whole = self.list[key][1]
 		out.count ..= string.format("%s %.1fk  ", key, #whole.f / 3000)
@@ -264,7 +279,7 @@ end
 -- a single thing that moves by itself: its origin is its hinge
 function Craft.piece(name: string, key: string, make: (B) -> (), shade: Mesh.Shade?): MeshPart?
 	Craft.rest()
-	local b = Mesh.new()
+	local b = Craft.new()
 	make(b)
 	if key ~= "glow" then
 		b:shade(shade or { low = 0.86, high = 1.04, under = 0.22, grain = 0.06 })

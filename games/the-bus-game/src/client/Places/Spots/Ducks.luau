@@ -244,7 +244,7 @@ function Spot.carve(s: Set, orange: Color3)
 			b:tube(ring, 0.34, 8, orange)
 		end
 	)
-	s:lamp(v3(0, 7, 2.2), 11, House.WARM, 0.8)
+	s:lamp(v3(0, 7, 2.2), 11, House.WARM, 0.32)
 	Spot.slide(s, orange)
 	Spot.yard(s, orange)
 end
@@ -508,7 +508,7 @@ end
 function Spot.live(l: Live.Live)
 	l:leaf(cf(-2.3, 0.05, -0.1))
 	l:hang("Lantern", cf(3.7, 8.2, 1.6), { amp = 0.12 })
-	l:light(v3(3.7, 6.6, 2), 13, 1.1)
+	l:light(v3(3.7, 6.6, 2), 17, 1.2)
 	Bits.arm(l, cf(-6.6, 11.2, 7.4))
 	l:people("duckling", "duckling")
 	-- rubber ducks bob in the pond, the star turns
