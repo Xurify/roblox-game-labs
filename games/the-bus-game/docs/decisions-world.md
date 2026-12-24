@@ -7,3 +7,16 @@
 | Edge | Four invisible walls round every place where the bus stands. Who gets out all the same is set back inside | Nobody falls off the map, nobody is lost |
 | Hall | The hall tells the road its box (`Road.hold`): nothing of the street stands in it, the road lies under its floor | Trunks, lamp and houses stood in the workshop |
 | Two gates | The road begins behind one of the two gates and the bus swings over in the first 50 studs (`Road.side`) | The bus drove through the post between the gates |
+| Kerb at a trouble, yard at a pump | Nothing of the street stands there (`Road.put` asks the halts of the plan) | Planks and crowns lay inside crates and lamp posts |
+| Cones | A row of striped cones with a lamp across the road at both ends of a stop | An edge you cannot see is a bug; this one belongs to a bus that stands in the road |
+| Fallen tree | You can walk through its trunk | It lies between the bus and the left handle: solid, it would lock the second worker out |
+| Families | Grown-ups are what their kids are (`Town.familyAt`). In the Lantern House the parents of whoever gets off come down. Father on the mat, mother and a sibling beside him | A hedgehog kid went home to two moles; two identical fathers stood in one door |
+| Moth parents | New figures: wings as a cape, feathers on the head, his glasses, her bow | The kind was missing, moth kids went home to hares |
+| Storm clouds | They carry their painted colours themselves (Neon with a dark tint) | Lit only by the shade they were black over a bright meadow |
+| Wool house | One thick hem instead of 54 threads, the end wall reaches the blanket, the drowned dormer is gone | The threads looked like open ribs with the sky behind them |
+| Land behind a home | Goes down at both sides | From the road the hill ended like a cut cake |
+| Cat | Walks on the wall as the road lies now, never where a stop or a hall is | The road got its bends after the cat was put down: it hung beside the wall |
+
+## The way up to Marge's office
+
+Lou's back shelf and the rail of the steps left 1.5 studs between them, and a player is 2 wide: nobody got up to the office. The shelf now stops you a little later and the rail begins at the second step, so 3 studs are free. The carved things stand where they stood. Measured with a walk from the bus to the top of the steps (`scripts/world.sh`, walk = true).

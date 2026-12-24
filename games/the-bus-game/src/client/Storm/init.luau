@@ -312,16 +312,9 @@ local function clouds(self: any, dt: number)
 	step += (pi / 3 - step) * self.ring
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	local t: number = self.t
-	if close ~= self.close then
-		self.close = close
-		for _, w in self.walls do
-			if w.far then
-				-- never both half gone: first the new one is there, then the old one goes
-				w.part.Transparency = 1 - clamp(close * 2, 0, 1)
-				w.far.Transparency = clamp(close * 2 - 1, 0, 1)
-			end
-		end
-	end
+	self.close = close
+	-- never half gone: see-through heaps look like glass. The new ones rise behind the hills first, then the old ones sink
+	local up, down = 1 - clamp(close * 2, 0, 1), clamp(close * 2 - 1, 0, 1)
 	for i, w in self.walls do
 		local a = (i - 3.5) * step + turn + sin(t * 0.21 + i) * 0.02
 		local r = R + (i % 2) * 46 * (1 - self.ring) + sin(t * 0.5 + i * 2.1) * 9
@@ -331,14 +324,14 @@ local function clouds(self: any, dt: number)
 		local at = v3(sin(a) * r, -26 - out * 150 + sin(t * 0.33 + i * 1.3) * 7, cos(a) * r)
 		local place = CFrame.lookAt(at, v3(0, at.Y, 0)) * ang(sin(t * 0.4 + i) * 0.025, 0, sin(t * 0.27 + i * 2) * 0.03)
 		table.insert(parts, w.part)
-		table.insert(frames, if close > 0 or not w.far then place * w.off else AWAY)
+		table.insert(frames, if close > 0 or not w.far then cf(0, -up * up * 340, 0) * place * w.off else AWAY)
 		if w.far then
 			table.insert(parts, w.far)
-			table.insert(frames, if close < 1 then place * w.farOff else AWAY)
+			table.insert(frames, if close < 1 then cf(0, -down * down * 340, 0) * place * w.farOff else AWAY)
 		end
 	end
-	local tint = c(150, 150, 160):Lerp(c(92, 102, 120), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
-	tint = tint:Lerp(c(104, 110, 132), self.ring)
+	local tint = c(150, 150, 160):Lerp(c(206, 214, 222), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
+	tint = tint:Lerp(c(150, 158, 184), self.ring)
 	if not self.tint or math.abs(tint.R - self.tint.R) > 0.006 then
 		self.tint = tint
 		for _, w in self.walls do

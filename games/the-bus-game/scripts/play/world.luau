@@ -5,6 +5,7 @@ local OPTIONS = {} --OPTIONS
   stops = true      at every stop: pictures from where a player stands, and walks to every place where a player has to get to
   legs = { 1, 2 }   only these legs (the others are skipped)
   walk = true       in the workshop: walks to all spots, against the office and out of the hall
+  gas = true        turns in at the first gas station (trip 4), walks around there and ends
   storm = 0.9       light of the storm ]]
 return function(Lab)
 	local RS = game:GetService("ReplicatedStorage")
@@ -28,6 +29,7 @@ return function(Lab)
 	-- the trip begins as soon as all are inside and one is at the wheel: this one gets off first
 	local since0 = os.clock()
 	repeat
+		ask:FireServer("test", "nobot")
 		ask:FireServer("wheel", false)
 		local r = Lab.root()
 		if r then
@@ -90,6 +92,7 @@ return function(Lab)
 	end
 	local out = BusPlan.STEP_OUT.Position
 	local function reach(name, way, near)
+		ask:FireServer("wheel", false)
 		to(out)
 		local far = walk(way, near)
 		local p = Lab.root().Position
@@ -125,7 +128,8 @@ return function(Lab)
 			"WALK",
 			if far < (near or 1.2) then "ok" else "BLOCKED",
 			name,
-			string.format("rest %.1f at %.1f %.1f %.1f", far, p.X, p.Y, p.Z)
+			string.format("rest %.1f at %.1f %.1f %.1f", far, p.X, p.Y, p.Z),
+			Ride.now().phase
 		)
 	end
 	-- has to be stopped before it gets there
@@ -253,7 +257,7 @@ return function(Lab)
 		reach("photographs", { v3(20, 0, 5), v3(30, 0, 12) }, 3)
 		reach("nose of the bus", { v3(13.4, 0, -30), v3(0, 0, -30) })
 		reach("left side", { v3(13.4, 0, -30), v3(-13, 0, -30), v3(-14, 0, 0) }, 2)
-		reach("office steps", { v3(20, 0, -26), v3(27, 0, -37), v3(38.9, 0, -38.6), v3(38.9, 0, -46) })
+		reach("office steps", { v3(20, 0, -26), v3(27, 0, -40), v3(34, 0, -40), v3(37.6, 0, -38.5), v3(38.9, 0, -40), v3(38.9, 0, -46) })
 		Lab.log("OFFICE", "height", string.format("%.1f", Lab.root().Position.Y))
 		stopped("office corner", v3(24, 0, -40), v3(36, 0, -49), 4)
 		stopped("counter", v3(24, 0, -31), v3(36, 0, -31), 4)
@@ -304,6 +308,7 @@ return function(Lab)
 	end)
 	local done = {}
 	local lastLeg, count = 0, 0
+	local pressed = false
 	while os.clock() - began < Lab.cfg.seconds - 25 do
 		local now = Ride.now()
 		local st = now.state
@@ -333,7 +338,37 @@ return function(Lab)
 				task.wait(0.3)
 			end
 		end
-		if now.phase == "road" then
+		local gas = st.station
+		local turn = OPTIONS.gas and now.phase == "road" and gas and gas.step == "sign" and gas.at - now.dist < 190
+		local press = turn and now.x < 0.85 or false
+		if press ~= pressed then
+			pressed = press
+			if press then
+				Lab.keyDown("D")
+			else
+				Lab.keyUp("D")
+			end
+		end
+		if OPTIONS.gas and now.phase == "road" and now.plan.legs[st.leg].exit then
+			-- drives by itself to the gas station
+			task.wait(0.1)
+		elseif now.phase == "trouble" and st.work and st.work.id == "petrol" then
+			ask:FireServer("wheel", false)
+			task.wait(0.3)
+			to(out)
+			task.wait(1)
+			Lab.log("STREET", "gas", onRoad({ 13, -48, 60, 44 }))
+			shot("gas-a", v3(14, 4, -18), v3(34, 5, 2))
+			shot("gas-b", v3(20, 4, 24), v3(30, 6, -10))
+			shot("gas-c", v3(24, 4, 6), v3(14, 4, 8))
+			shot("gas-d", v3(-4.6, 6.6, -17), v3(24, 5, -30))
+			shot("gas-e", v3(20, 5, -4), v3(27, 4, -9))
+			shot("gas-f", v3(14, 4, -30), v3(0, 5, -80))
+			reach("gas pump", { BusPlan.PETROL }, 3)
+			reach("gas little house", { BusPlan.PETROL + v3(5, 0, -8), BusPlan.LOO }, 2.5)
+			edges("gas")
+			break
+		elseif now.phase == "road" then
 			if not OPTIONS.drive or not legWanted(st.leg) then
 				if now.dist > 30 then
 					ask:FireServer("test", "skip")
@@ -374,7 +409,11 @@ return function(Lab)
 				local stop = now.plan.legs[st.leg].stop
 				local id = "S" .. st.leg .. "-" .. (stop.home or stop.kind)
 				if stop.kind ~= "workshop" then
-					task.wait(1.2)
+					-- gets up from the wheel, or the bus leaves in the middle of the walk
+					ask:FireServer("wheel", false)
+					task.wait(0.3)
+					to(out)
+					task.wait(0.9)
 					Lab.log("STREET", id, onRoad({ 13, -58, 34, 28 }))
 					if OPTIONS.pictures ~= false then
 						shot(id .. "-a", v3(12, 4, -16), v3(40, 6, -16))

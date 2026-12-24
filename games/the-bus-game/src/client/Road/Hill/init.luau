@@ -1287,11 +1287,11 @@ local land: Types.Land = {
 						end
 					end
 				end
-				local began = t.path:pose(first) * at
 				local function move(ahead: number, _: number): CFrame
 					local on = clamp(90 - ahead, 0, 130)
 					local bob = if on > 0 and on < 130 then math.abs(sin(on * 0.5)) * 0.16 else 0
-					return began:Inverse()
+					-- asked anew every time: the road may have got its bends after the cat was put on the wall
+					return (t.path:pose(first) * at):Inverse()
 						* t.path:pose(first + on * 0.72)
 						* at
 						* cf(0, bob, 0)

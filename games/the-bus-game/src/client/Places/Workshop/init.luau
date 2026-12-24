@@ -137,6 +137,8 @@ function Shop.walls(s: Craft.Set): { { number } }
 	g:block(cloth.X - 5.5, cloth.Z - 5.5, cloth.X + 5.5, cloth.Z + 5.5)
 	local o, st = Office.BOX, Office.STEPS
 	g:block(o.x0 - 0.5, o.z0 - 1, o.x1 + 1, st.z0 + 0.5, false)
+	-- between Lou's back shelf and the foot of the steps there is room for one: the shelf stops you a little later
+	g:block(o.x1 - 5.7, st.z0 + 0.5, o.x1 - 0.5, -37, false)
 	local list = g:boxes()
 	local up = Office.FLOOR
 	local function wall(x0: number, z0: number, x1: number, z1: number, y0: number, y1: number)
@@ -148,8 +150,8 @@ function Shop.walls(s: Craft.Set): { { number } }
 	for i = 0, 4 do -- the steps
 		wall(st.x0, st.z1, st.x1, st.z0 - i * 0.76, F, F + (i + 1) * 0.75)
 	end
-	wall(st.x0 - 0.5, st.z1, st.x0, st.z0 + 0.3, F, up + 6) -- its rails
-	wall(st.x1, st.z1, st.x1 + 2, st.z0 + 0.3, F, up + 6)
+	wall(st.x0 - 0.5, st.z1, st.x0, st.z0 - 0.4, F, up + 6) -- its rails
+	wall(st.x1, st.z1, st.x1 + 2, st.z0 - 0.4, F, up + 6)
 	return list
 end
 function Shop.load(): Kept?
