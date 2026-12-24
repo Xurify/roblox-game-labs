@@ -2235,7 +2235,7 @@ local function strike(self: Trip)
 	for _, u in self.order do
 		local m = self.members[u]
 		if m.inside then
-			scare(self, m, self.tune.STRIKE, "storm")
+			scare(self, m, if self.plan.trip <= 2 then self.tune.STRIKE_FIRST else self.tune.STRIKE, "storm")
 		end
 	end
 end

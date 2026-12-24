@@ -151,6 +151,10 @@ end
 local function away(at: number): Vector3
 	local c = call(D.road, "at", at - roadStart, 0)
 	if typeof(c) == "CFrame" then
+		-- the real road measures from the middle of the bus, the stand-in from the pavement in front of the door
+		if D.road.distance then
+			return c.Position
+		end
 		return c.Position - v3(0, BusPlan.GROUND, BusPlan.DOOR.Position.Z)
 	end
 	return v3(-sway * BusPlan.LANE, 0, -(at - odo))
@@ -576,6 +580,7 @@ local function everything(d: any)
 	local leg = plan.legs[math.max(state.leg, 1)]
 	roadStart = legStart
 	call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+	call(D.road, "setBumps", leg.bumps)
 	call(water, "flood", plan.flood)
 	call(water, "set", if state.mode == "boat" then "boat" else "dry", 0)
 	call(D.road, "setSink", if state.mode == "boat" then BusPlan.SINK.boat else 0, 0)
@@ -648,6 +653,7 @@ function hear.phase(d)
 		local leg = plan.legs[d.leg]
 		call(D.road, "leave")
 		call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+		call(D.road, "setBumps", leg.bumps)
 		if before == "workshop" then
 			D.kit.moment("leave")
 			call(shop, "gate", 1)
@@ -1319,16 +1325,9 @@ function hear.mug(d)
 	state.mugs[d.n] = d.full
 	call(D.bus.inside, "mug", d.n, d.full)
 end
-local messes: { [number]: Instance } = {}
 function hear.mess(d)
 	table.insert(state.mess, d)
-	local p = Instance.new("Part")
-	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-	p.Shape = Enum.PartType.Cylinder
-	p.Size, p.Color = v3(0.06, 2.2, 1.7), Color3.fromHex("6B3F24")
-	p.CFrame = cf(d.at.X, 0.05, d.at.Z) * CFrame.Angles(0, 0, math.pi / 2)
-	p.Parent = D.parent
-	messes[d.id] = p
+	call(D.bus.inside, "mess", d.id, d.at)
 end
 function hear.clean(d)
 	for i, x in state.mess do
@@ -1337,10 +1336,7 @@ function hear.clean(d)
 			break
 		end
 	end
-	if messes[d.id] then
-		messes[d.id]:Destroy()
-		messes[d.id] = nil
-	end
+	call(D.bus.inside, "clean", d.id)
 end
 function hear.lamp(d)
 	state.lamps[d.n] = d.on
@@ -1752,7 +1748,7 @@ function hear.danger(d)
 			r.stay = x
 		end
 	end
-	call(D.bus.inside, "fire", if d.id == "fire" and d.step == "here" then 1 else 0)
+	call(D.bus.inside, "burn", if d.id == "fire" and d.step == "here" then 1 else 0)
 end
 -- the kinder answer
 function hear.kind(d)
@@ -1923,6 +1919,7 @@ function hear.point(d)
 	local m = member(d.user)
 	call(signs, "paw", d.at, m and m.stripe or 1)
 	call(D.bus.mirror, "paw", d.at, m and m.stripe or 1)
+	call(crew[d.user] and crew[d.user].c, "point", d.at)
 	D.kit.sound("point", d.at)
 end
 function hear.doubt(d)
@@ -2372,7 +2369,7 @@ local function offers(): { [string]: any }
 			elseif job.id == "boil" then "water_bonnet"
 			elseif job.id == "lamps" then "bulb"
 			elseif job.id == "door" then "unjam"
-			else "mud_push"
+			else "plank"
 		for n, at in fix or BusPlan.HANDLES do
 			-- the hands reach towards the bus, or towards the tree
 			local to = if not fix
@@ -2426,25 +2423,8 @@ end
 
 -- ---------------------------------------------------------------- every frame
 local sent, synced = 0, 0
--- who is inside the bus is in the mirror as well
-local mirrorIn = 0
-local function mirror(dt: number)
-	mirrorIn -= dt
-	if mirrorIn > 0 then
-		return
-	end
-	mirrorIn = 0.3
-	local inside: { Model } = {}
-	for _, fig in figures do
-		local p = position(fig)
-		if math.abs(p.X) < BusPlan.WIDTH / 2 and math.abs(p.Z) < BusPlan.LENGTH / 2 then
-			table.insert(inside, fig.f.model)
-		end
-	end
-	call(D.bus, "setMirror", inside)
-end
-
 local clock: number? = nil
+local lit = 0
 function Ride.step(dt: number)
 	if not state then
 		return
@@ -2459,9 +2439,9 @@ function Ride.step(dt: number)
 	local light = if state.phase == "caught" or wave
 		then 1
 		else math.max(late, math.clamp((25 - state.lead) / 25, 0, 1) * 0.8)
-	call(D.road, "setLight", light)
+	lit += (light - lit) * (1 - math.exp(-dt * 0.9)) -- never from one picture to the next
+	call(D.road, "setLight", lit)
 	kerb()
-	mirror(dt)
 	-- with a stranger on board the break has an end. The clock over the gate is only seen for the last 30 s
 	local ends = if state.phase == "workshop" then state.leaveAt else nil
 	local left = if ends then math.max(0, ends - workspace:GetServerTimeNow()) else nil
@@ -2708,6 +2688,7 @@ function Ride.start(deps: any)
 		D.ask("use", "horn")
 	end
 	Hands.onPoint = function(look: Vector3)
+		plainCall(D.crew.paws, "point")
 		-- at the wheel: into the mirror, when I look there
 		local cam = workspace.CurrentCamera
 		if Hands.driving then

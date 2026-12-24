@@ -39,9 +39,9 @@ local function flower(): Mesh.Builder
 		{ 0.62, 0.22, 0.74 },
 		{ 0.64, -0.1, 0.88 },
 		{ 0.86, -0.42, 1 },
-		{ 0.8, -0.41, 1.1 },
-		{ 0.52, -0.06, 1.14 },
-		{ 0.03, 0.12, 1.18 },
+		{ 0.8, -0.41, 0.92 },
+		{ 0.52, -0.06, 0.84 },
+		{ 0.03, 0.12, 0.94 },
 	}
 	local rings: { { number } } = {}
 	local n = 32
@@ -53,7 +53,7 @@ local function flower(): Mesh.Builder
 			local petal = math.abs(cos(a * 4))
 			local r = q[1] * (1 + (petal - 0.6) * 0.2 * wide)
 			local y = q[2] - (petal - 0.6) * 0.2 * wide
-			local light = q[3] * (1 - (1 - petal) ^ 2 * 0.32 * (if i > 5 then 0.4 else 1))
+			local light = q[3] * (1 - (1 - petal) ^ 2 * 0.32 * (if i > 5 then 0.8 else 1))
 			ring[k] = b:vert(
 				v3(cos(a) * r, y, sin(a) * r),
 				Color3.new(math.min(1, light), math.min(1, light ^ 1.35), math.min(1, light ^ 1.9))
@@ -67,6 +67,8 @@ local function flower(): Mesh.Builder
 			b:quad(rings[i][k], rings[i][m], rings[i + 1][m], rings[i + 1][k])
 		end
 	end
+	-- the bulb: from below a lamp is a flower with something small and bright in it, never one yellow blot
+	b:blob(v3(0.34, 0.4, 0.34), 2, cf(0, -0.02, 0), Color3.new(1, 0.96, 0.84))
 	return b
 end
 
@@ -475,17 +477,18 @@ end
 
 function Fittings.runner(model: Model)
 	local b = Mesh.new()
-	-- slightly wavy, a corner that has turned up, fringe at both ends
-	local z0, z1 = -11.4, 19.2
-	local rows, cols = 40, 8
+	-- slightly wavy, fringe at both ends. The shell lays a runner of its own at y 0.05 (4.4 wide, z -13.4 to 21): this one
+	-- lies on top of all of it, or the two patterns cut each other to pieces
+	local z0, z1 = -13.6, 21.2
+	local rows, cols = 46, 8
 	local ids: { { number } } = {}
 	for j = 0, rows do
 		ids[j] = {}
 		for i = 0, cols do
 			local x, z = (i / cols - 0.5) * 5.2, z0 + (z1 - z0) * j / rows
-			local y = 0.05 + math.noise(x * 0.5, z * 0.35, 3) * 0.035
+			local y = 0.09 + math.noise(x * 0.5, z * 0.35, 3) * 0.035
 			if i == 0 or i == cols then
-				y = 0.02
+				y = 0.058
 			end
 			x += math.noise(z * 0.16, 7, 1) * 0.16
 			ids[j][i] = b:vert(v3(x, y, z), Color3.new(1, 1, 1))
@@ -506,7 +509,7 @@ function Fittings.runner(model: Model)
 		local s = if z < 0 then -1 else 1
 		for i = 0, 25 do
 			local x = (i / 25 - 0.5) * 5.0
-			f:box(v3(0.1, 0.03, 0.42), 0.01, cf(x, 0.03, z + s * 0.2) * ang(0, sin(i * 7) * 0.3, 0), C.cream)
+			f:box(v3(0.1, 0.03, 0.42), 0.01, cf(x, 0.055, z + s * 0.2) * ang(0, sin(i * 7) * 0.3, 0), C.cream)
 		end
 	end
 	Art.set(f, model, "Fringe", { smooth = 20 })

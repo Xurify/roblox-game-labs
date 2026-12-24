@@ -399,7 +399,7 @@ function Act.step(dt: number, t: Target?, one: string?, two: string?)
 	if warm > 0.02 then
 		local breath = if Move.calm() then 0.8 else 0.8 + math.sin(os.clock() * 3) * 0.12
 		rim.Enabled = thing ~= nil
-		glow.Enabled = thing == nil and t ~= nil
+		glow.Enabled = thing == nil and t ~= nil and not FACE[t.icon] -- a lamp before a face burns it out
 		if thing then
 			rim.OutlineTransparency = 1 - warm * 0.75 * breath
 			rim.FillTransparency = 1 - warm * 0.06

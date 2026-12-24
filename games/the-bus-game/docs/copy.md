@@ -286,7 +286,7 @@ Word rules used throughout:
 | job_push_rack | plate | hanging blankets blocking mirror | Push blankets out of mirror |
 | job_carry | plate | kid asleep at their stop | Carry sleeping kid to door |
 | job_frozen | plate | kid stiff with cold in storm | Carry frozen kid to heater |
-| job_mud | plate | bus stuck in mud | Push the bus from behind |
+| job_mud | plate | bus stuck in mud | Lay planks over the mud |
 | job_tyre | plate | flat tire on bus | Lift bus and swap wheel |
 | job_geese | plate | geese blocking the road | Toss bread off the road |
 | job_hole | plate | hole in the bridge | Lay planks over the hole |

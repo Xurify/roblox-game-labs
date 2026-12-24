@@ -55,6 +55,11 @@ local function put(p: Player, at: CFrame)
 		if h then
 			h.Sit = false
 		end
+		-- still tied to the seat it would take the seat along, and the next driver sits in the aisle
+		local tie = body.seat:FindFirstChild("SeatWeld")
+		if tie and tie:IsA("Weld") and tie.Part1 == r then
+			tie:Destroy()
+		end
 		r.AssemblyLinearVelocity = Vector3.zero
 		c:PivotTo(at * CFrame.new(0, legs(p) + 0.1, 0))
 	end
@@ -154,6 +159,7 @@ end
 
 local function wheel(user: number?)
 	local seat = body.seat
+	seat.CFrame = BusPlan.DRIVER * CFrame.new(0, -0.5, 0)
 	local old = seat.Occupant
 	if old then
 		local p = Players:GetPlayerFromCharacter(old.Parent :: Model)

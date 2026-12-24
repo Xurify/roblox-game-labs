@@ -23,6 +23,7 @@ local Mesh = require(client.Kit.Mesh)
 local Carve = require(client.Road.Kit.Carve)
 local Paint = require(client.Road.Kit.Paint)
 local Art = require(script.Parent.Inside.Art)
+local Inside = require(script.Parent.Inside)
 
 local Mirror = {}
 Mirror.__index = Mirror
@@ -165,7 +166,7 @@ local function nightPicture(): Content?
 end
 
 type Copy = { from: BasePart, to: BasePart, color: Color3, clear: number }
-type Figure = { model: Model, clone: Model, parts: { Copy }, lit: number }
+type Figure = { model: Model, clone: Model, parts: { Copy }, lit: number, count: number, odd: number }
 type Mark = {
 	group: Frame,
 	wash: ImageLabel?,
@@ -276,7 +277,27 @@ local function wallsOf(world: Instance): { { { part: BasePart, color: Color3 } }
 				end
 			end
 			if r == 5 then
-				b:box(v3(17.6, 13, 0.4), 0.02, cf(0, 6, z1), wood)
+				b:box(v3(17.6, 5, 0.4), 0.02, cf(0, 2.1, z1), wood)
+				b:box(v3(17.6, 9, 0.4), 0.02, cf(0, 9.1, z1 + 0.05), cream)
+				b:box(v3(17.6, 0.3, 0.7), 0.02, cf(0, 4.7, z1 - 0.1), plank)
+				-- the yellow round door at the end of the aisle, and the long window over it
+				local function disc(x: number, y: number, r_: number, out: number, col: Color3)
+					b:lathe(
+						{ v2(r_, 0), v2(r_, 0.12), v2(0, 0.14) },
+						20,
+						cf(x, y, z1 - 0.2 - out) * ang(-math.pi / 2, 0, 0),
+						col
+					)
+				end
+				disc(0, 2.7, 2.1, 0, plank)
+				disc(0, 2.7, 1.8, 0.12, C.teal)
+				disc(0, 2.7, 1.35, 0.24, C.mustard)
+				for i, col in { C.oak, Color3.fromRGB(70, 90, 132) } do
+					local r_, out = if i == 1 then 1.45 else 1.12, (i - 1) * 0.12
+					disc(-1.6, 8, r_, out, col)
+					disc(1.6, 8, r_, out, col)
+					b:box(v3(3.2, r_ * 2, 0.12), 0.01, cf(0, 8, z1 - 0.26 - out), col)
+				end
 				-- left in the bus is left in the glass: the flip has x turned round
 				b:box(v3(3.8, 2.9, 2.4), 0.1, cf(6.4, 1.5, z1 - 1.6), C.teal)
 				b:lathe({ v2(1.2, 0), v2(1.2, 1.4), v2(0.5, 2.6), v2(0, 2.8) }, 14, cf(6.4, 3, z1 - 1.6), C.copper)
@@ -294,7 +315,9 @@ local function wallsOf(world: Instance): { { { part: BasePart, color: Color3 } }
 	return rows
 end
 
-function Mirror.new(parent: Instance, inside: any?, _: any?): Mirror
+function Mirror.new(parent: Instance, room: any?, _: any?): Mirror
+	-- the bus hands over other things than it did once; the room itself knows its benches
+	local inside: any = if room and typeof(room) == "table" and (room :: any).bench then room else Inside.last
 	local at: Vector3 = BusPlan.MIRROR.Position
 	-- a little lower and further forward than the plan says, so that a driver who looks at the road has all of it in view
 	local spot = at + v3(-0.45, -0.5, -0.95)
@@ -417,6 +440,18 @@ function Mirror.show(self: Mirror, models: { Model })
 	local keep: { [Model]: boolean } = {}
 	for _, m in models do
 		keep[m] = true
+		-- somebody took a cup, put on a hat or fell asleep: a new copy. A blink comes and goes and is not worth one
+		local had = self.figures[m]
+		if had then
+			if had.count == #m:GetChildren() then
+				had.odd = 0
+			elseif had.odd == 0 then
+				had.odd = os.clock()
+			elseif os.clock() - had.odd > 0.35 then
+				had.clone:Destroy()
+				self.figures[m] = nil
+			end
+		end
 		if not self.figures[m] then
 			local archivable = m.Archivable
 			m.Archivable = true
@@ -457,7 +492,7 @@ function Mirror.show(self: Mirror, models: { Model })
 				end
 			end
 			clone.Parent = self.world
-			self.figures[m] = { model = m, clone = clone, parts = parts, lit = -1 }
+			self.figures[m] = { model = m, clone = clone, parts = parts, lit = -1, count = #m:GetChildren(), odd = 0 }
 			self.dirty = true
 		end
 	end
@@ -477,7 +512,8 @@ local function dim(c: Color3, k: number): Color3
 end
 
 function Mirror.lamp(self: Mirror, row: number, k: number)
-	if not self.light[row] or (math.abs(self.light[row] - k) < 0.02 and k ~= 0 and k ~= 1) then
+	local old = self.light[row]
+	if not old or old == k or (math.abs(old - k) < 0.02 and k ~= 0 and k ~= 1) then
 		return
 	end
 	self.light[row] = k

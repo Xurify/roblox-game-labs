@@ -563,6 +563,8 @@ function Galley.box(model: Model): Box
 			b:box(v3(W, 0.56, 0.16), 0.04, at * cf(0, y, s * (D / 2 - 0.08)) * ang(0, 0, sin(i * 3 + s) * 0.008), col)
 			b:box(v3(0.16, 0.56, D - 0.1), 0.04, at * cf(s * (W / 2 - 0.08), y, 0), col)
 		end
+		-- the wall of the bus is round there and came into the box: a board across the corner
+		b:box(v3(2.3, 0.56, 0.12), 0.03, at * cf(-1.52, y, 0.78) * ang(0, -pi / 4, 0), col)
 	end
 	b:box(v3(W - 0.2, 0.12, D - 0.2), 0.02, at * cf(0, 0.12, 0), C.bark)
 	for _, x in { -1, 1 } do
@@ -627,12 +629,12 @@ function Galley.box(model: Model): Box
 	if lid then
 		lid.part.CFrame = home * lid.off
 	end
-	-- something green looks out of it
+	-- something green looks out of it: a dim shine far down, not a lit plate
 	local glow = Carve.part(
 		model,
 		v3(W - 0.5, 0.05, D - 0.5),
-		at * cf(0, H - 0.35, 0),
-		Color3.fromRGB(70, 150, 84),
+		at * cf(0, H - 0.8, 0),
+		Color3.fromRGB(26, 74, 38),
 		Enum.Material.Neon
 	)
 	glow.Name = "BoxGlow"
@@ -659,7 +661,7 @@ function Galley.stepBox(b: Box, t: number, dt: number)
 		lid.part.CFrame = b.home * ang(open * 1.75, 0, 0) * lid.off
 	end
 	local g = if b.n > 0 then math.clamp(open * 4, 0, 1) else 0
-	b.glow.Transparency = 1 - g * 0.6
+	b.glow.Transparency = 1 - g * (0.55 + 0.12 * sin(t * 2.3))
 	b.light.Brightness = g * 0.9
 end
 
