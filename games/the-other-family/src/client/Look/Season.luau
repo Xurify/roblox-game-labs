@@ -22,10 +22,10 @@ local function rgb(r: number, g: number, b: number): Color3
 end
 local MOODS: { Mood } = {
 	{
-		ambient = rgb(38, 26, 34),
-		outdoor = rgb(120, 82, 74),
-		clock = 16.5,
-		bright = 2.6,
+		ambient = rgb(26, 19, 29),
+		outdoor = rgb(96, 66, 66),
+		clock = 16.3,
+		bright = 2.7,
 		shift = rgb(70, 26, 0),
 		fogColor = rgb(222, 140, 84),
 		density = 0.2,
@@ -35,10 +35,10 @@ local MOODS: { Mood } = {
 		exposure = -0.1,
 	},
 	{
-		ambient = rgb(24, 32, 54),
-		outdoor = rgb(78, 100, 148),
+		ambient = rgb(17, 23, 42),
+		outdoor = rgb(64, 84, 130),
 		clock = 7.8,
-		bright = 1.7,
+		bright = 1.9,
 		shift = rgb(0, 24, 130),
 		fogColor = rgb(120, 156, 206),
 		density = 0.22,
@@ -48,10 +48,10 @@ local MOODS: { Mood } = {
 		exposure = 0,
 	},
 	{ -- both
-		ambient = rgb(58, 50, 66),
-		outdoor = rgb(112, 104, 134),
+		ambient = rgb(40, 34, 48),
+		outdoor = rgb(74, 68, 98),
 		clock = 16.9,
-		bright = 1.1,
+		bright = 0.7,
 		shift = rgb(40, 20, 30),
 		fogColor = rgb(176, 150, 164),
 		density = 0.16,
@@ -61,7 +61,7 @@ local MOODS: { Mood } = {
 		exposure = 0.05,
 	},
 }
-Lighting.GeographicLatitude = -8
+Lighting.GeographicLatitude = -16
 Lighting.EnvironmentSpecularScale = 1
 Lighting.EnvironmentDiffuseScale = 0.25
 

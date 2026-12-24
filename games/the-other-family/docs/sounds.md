@@ -47,6 +47,8 @@ Every sound is a real recording from Roblox's own library, creator **ProSoundEff
 | you gave a strong fright | `got` | noteE5, noteB5, noteE6 |
 | you gave a weak one | `weak` | noteD5 |
 | somebody runs out of the front door | `run` | door, gust |
+| dust trickles from the beams in a fright | `dust` | rustle, timber |
+| the grandfather clock ticks | `tock` | tick |
 | wind and an old house, now and then | `windy` | gust, pane, timber |
 | a button | `press` | press, click |
 | the last seconds | `time` | tick |
@@ -60,7 +62,7 @@ Every sound is a real recording from Roblox's own library, creator **ProSoundEff
 | while you play, very low | 9040115499 | Transparencies 3 | x0.34 |
 | the end | 1837383236 | Hear You Singing | x0.55 |
 | outside: crickets, nearly gone in the snow | 9112764558 | Crickets Night 2 | x2.2 |
-| fireplace (not used yet) | 9112780193 | Fireplace Constant Burning Flame 1 | x4 |
+| fireplace in the parlour, louder the nearer you are | 9112780193 | Fireplace Constant Burning Flame 1 | x4 |
 
 ## Takes
 

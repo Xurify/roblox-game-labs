@@ -27,7 +27,7 @@ local WHITE = Color3.new(1, 1, 1)
 local function seen(h: string): Color3
 	local k = hex(h)
 	local function un(v: number): number
-		return (v / 1.55) ^ (1 / 2.2)
+		return (v / 3) ^ (1 / 2.2)
 	end
 	return Color3.new(un(k.R), un(k.G), un(k.B))
 end
@@ -816,8 +816,8 @@ local function hills(b: Mesh.Builder, far: number, high: number, seed: number, l
 	end
 end
 local SKY = {
-	{ seen("E9B680"), seen("CF8668"), seen("96596A"), seen("5A405E"), seen("2F2746") },
-	{ seen("BACDDD"), seen("86A3C3"), seen("52719C"), seen("314775"), seen("1B284E") },
+	{ seen("E3A76E"), seen("C27A5E"), seen("875063"), seen("4E3853"), seen("282039") },
+	{ seen("9FB8D0"), seen("6886AC"), seen("3E5A86"), seen("253A66"), seen("141F41") },
 }
 local function skyColor(season: number, t: number): Color3
 	local list = SKY[season]
@@ -1093,16 +1093,18 @@ local function autumnThings(p: Shape.Pens)
 		)
 	end
 end
-local function snowRoofs(p: Shape.Pens)
-	for _, s in SLOPES do
+local function snowRoofs(n: number): (Shape.Pens) -> ()
+	return function(p)
+		local s = SLOPES[n]
 		roof(p("snow"), s[1], s[2], s[3], 0.62, function(x: number): Color3
 			return dim(WHITE, 0.94 + 0.06 * sin(x))
 		end, 0.5, true, 0.2)
 	end
 end
-local function icicles(p: Shape.Pens)
-	local rng = Random.new(5)
-	for _, s in SLOPES do
+local function icicles(n: number): (Shape.Pens) -> ()
+	return function(p)
+		local rng = Random.new(5 + n)
+		local s = SLOPES[n]
 		for _ = 1, 26 do
 			local x = (s[1] :: number) + ((s[2] :: number) - (s[1] :: number)) * rng:NextNumber(0.05, 0.98)
 			local h = rng:NextNumber(0.7, 2.6)
@@ -1366,11 +1368,41 @@ function Outside.build(still: Instance, origin: Vector3, tick: () -> ()): { Chan
 	job(function()
 		season(make(autumnThings), 1, 20, "grow")
 	end)
+	for n, q in SLOPES do
+		local mid = ((q[1] :: number) + (q[2] :: number)) / 2
+		job(function()
+			season(make(snowRoofs(n)), 2, mid, "rise", 1.6)
+			season(make(icicles(n)), 2, mid, "fade")
+		end)
+	end
+	-- where both seasons lie next to each other the snow has a ragged edge
 	job(function()
-		season(make(snowRoofs), 2, 43, "rise", 1.6)
-	end)
-	job(function()
-		season(make(icicles), 2, 60, "fade")
+		season(
+			make(function(p)
+				local b = p("snow")
+				local nx, nz = 60, 80
+				local base = #b.p
+				for i = 0, nx do
+					for j = 0, nz do
+						local x, z = 2 + 100 * i / nx, -110 + 150 * j / nz
+						local edge = (x - 41) / 11 + math.noise(x * 0.11, z * 0.11, 5) * 1.5
+						local on = 1 / (1 + exp(-edge * 2.4))
+						local y = ground(x, z) + 0.21 + 0.62 * (0.5 + math.noise(x * 0.09, z * 0.09, 2))
+						b:vert(V(x, y - (1 - on) * 1, z), WHITE)
+					end
+				end
+				for i = 0, nx - 1 do
+					for j = 0, nz - 1 do
+						local o = base + i * (nz + 1) + j + 1
+						b:quad(o, o + 1, o + nz + 2, o + nz + 1)
+					end
+				end
+			end),
+			8,
+			43,
+			"rise",
+			1.2
+		)
 	end)
 	job(function()
 		season(make(winterThings), 2, 74, "rise", 9)

@@ -377,6 +377,8 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 	},
 	weak = { layers = { { s = "noteD5", vol = 0.3, cut = 0.5 } }, group = "ui" },
 	run = { layers = { { s = "door", vol = 1.2 }, { s = "gust", vol = 0.8, at = 0.1 } }, group = "big", reach = 120 },
+	tock = { layers = { { s = "tick", vol = 0.5, pitch = 0.62 } }, group = "amb", reach = 34, jitter = 0.03 },
+	dust = { layers = { { s = "rustle", vol = 0.3, pitch = 1.5 }, { s = "timber", vol = 0.5 } }, reach = 40 },
 	windy = {
 		layers = {
 			{ s = "gust", vol = 0.5 },
@@ -410,6 +412,7 @@ local music: { [string]: Sfx.Stream } = {
 	["end"] = Sfx.stream(LOOPS.last[1], "music", LOOPS.last[2]),
 }
 local night = Sfx.stream(LOOPS.night[1], "amb", LOOPS.night[2])
+local fire = Sfx.stream(LOOPS.fire[1], "amb", LOOPS.fire[2])
 
 function Sound.play(name: string, vol: number?, pitch: number?)
 	Sfx.play(name, { vol = vol, pitch = pitch })
@@ -429,6 +432,12 @@ function Sound.place(where: string, season: number)
 	-- crickets in autumn, only a little wind in the snow
 	night.level(if season == 1 then (if where == "title" then 1 else 0.35) else 0.08, 1.5)
 	night.dull(0, if where == "title" then 0 else -6, if where == "title" then 0 else -16)
+end
+
+-- the fire in the parlour: how loud it is where you stand, 0 to 1, and whether a wall is between
+function Sound.fire(level: number, behind: boolean)
+	fire.level(math.floor(level * 12 + 0.5) / 12, 0.4)
+	fire.dull(0, if behind then -8 else 0, if behind then -20 else 0)
 end
 
 local beats = 0

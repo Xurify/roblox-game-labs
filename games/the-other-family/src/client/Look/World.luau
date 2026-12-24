@@ -7,6 +7,7 @@
   w:reset(things, moved, extras)          everything as a round starts
   w:print(x, z, yaw, left, family) w:breath(window, family) w:creak(board)
   w:step(dt)                              moving things only
+  w:door(0 to 1 or nil)                   the front door, nil = by itself
   w:front(alpha)                          the front swings open like a doll's house: 0 = shut, 1 = open
   World.room(cell, parent, origin)        only one room, for the stage at the end
 ]]
@@ -16,6 +17,7 @@ local House = require(game:GetService("ReplicatedStorage").Shared.Sim.House)
 local Decor = require(script.Parent.Decor)
 local Fall = require(script.Parent.Fall)
 local Folk = require(script.Parent.Folk)
+local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Lantern = require(script.Parent.Lantern)
 local Make = require(script.Parent.Make)
 local Outside = require(script.Parent.Outside)
@@ -24,6 +26,7 @@ local Rooms = require(script.Parent.Rooms)
 local Shape = require(script.Parent.Shape)
 local Season = require(script.Parent.Season)
 local Skins = require(script.Parent.Skins)
+local Sound = require(script.Parent.Parent.Sound)
 local Things = require(script.Parent.Things)
 
 local World = {}
@@ -55,8 +58,12 @@ export type World = typeof(setmetatable(
 		leaves: { Leaf },
 		doors: { Door },
 		fall: Fall.Fall,
+		rays: { Beam },
+		motes: BasePart,
 		dust: BasePart, -- what trickles from the ceiling in a fright
 		fear: number,
+		shutting: boolean,
+		held: number?, -- the front door is moved by somebody else
 		ajar: number, -- how far the front door is open
 		opened: number, -- how far the front is open
 		mixed: number?, -- the wave of World:merge, nil while one season rules
@@ -99,6 +106,7 @@ end
 type Shell = { leaves: { Leaf }, doors: { Door }, changes: { Outside.Change } }
 function World.shell(folder: Instance, open: Instance, garden: Instance): Shell
 	local shell: Shell = { leaves = {}, doors = {}, changes = {} }
+	Mesh.pace = 0.03 -- behind the loading picture there is nothing to keep smooth
 	Skins.load(Skins.names, function()
 		World.loaded += 0.35 / #Skins.names
 	end)
@@ -247,6 +255,7 @@ function World.fright(self: World, at: Vector3)
 	for _, c in House.list do
 		local p = at - ORIGIN
 		if House.inside(c.id, p.X, p.Z, 0.6) and math.abs(p.Y - c.y - 5) < 7 then
+			Sound.at("dust", at)
 			self.dust.CFrame = C(ORIGIN + V(p.X, c.y + TALL - 0.6, p.Z))
 			for _, e in self.dust:GetChildren() do
 				if e:IsA("ParticleEmitter") then
@@ -256,6 +265,74 @@ function World.fright(self: World, at: Vector3)
 			return
 		end
 	end
+end
+
+-- light that falls in through the windows: a veil of warm or cold air for each, and dust that dances in it
+local function shafts(parent: Instance): { Beam }
+	local out = {}
+	local stand = Make.part(parent, V(0.2, 0.2, 0.2), C(ORIGIN), Paint.White)
+	stand.Transparency = 1
+	stand.CastShadow = false
+	for _, id in House.rooms do
+		for _, h in Rooms.windows(id) do
+			local x, y, wide = (h.a0 + h.a1) / 2, (h.y0 + h.y1) / 2, h.a1 - h.a0
+			for i = 0, 2 do
+				local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+				a.Position = V(x, y + (i - 1) * 1.7, 0.1)
+				a.Parent, b.Parent = stand, stand
+				local n = Instance.new("Beam")
+				n.Attachment0, n.Attachment1 = a, b
+				n.Width0, n.Width1 = wide * 0.7, wide * 1.1
+				n.FaceCamera = true
+				n.LightEmission = 0.8
+				n.LightInfluence = 0
+				n.Segments = 1
+				n.Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.93),
+					NumberSequenceKeypoint.new(0.45, 0.96),
+					NumberSequenceKeypoint.new(1, 1),
+				})
+				n.Parent = stand
+				table.insert(out, n)
+			end
+		end
+	end
+	return out
+end
+function World.sun(self: World, season: number)
+	local way = if season == 1 then V(9, -4.4, 8.1) else V(-9, -4.4, 8.1)
+	for _, n in self.rays do
+		local a, b = n.Attachment0 :: Attachment, n.Attachment1 :: Attachment
+		b.Position = a.Position + way * 1.15
+		n.Color = ColorSequence.new(Paint.Glow[season])
+	end
+end
+local function motes(): Part
+	local p = Make.part(workspace, V(16, 8, 16), C(0, -900, 0), Paint.White)
+	p.Transparency = 1
+	p.CastShadow = false
+	p.Name = "Motes"
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Shape = Enum.ParticleEmitterShape.Box
+	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	e.Rate = 9
+	e.Lifetime = NumberRange.new(5, 9)
+	e.Speed = NumberRange.new(0.1, 0.35)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Size = NumberSequence.new(0.07)
+	e.LightInfluence = 1
+	e.LightEmission = 0.4
+	e.Brightness = 3
+	e.Color = ColorSequence.new(Make.hex("FFE9C8"))
+	e.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.25, 0.35),
+		NumberSequenceKeypoint.new(0.75, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	e.Parent = p
+	return p
 end
 
 function World.new(season: number): World
@@ -286,6 +363,10 @@ function World.new(season: number): World
 		doors = shell.doors,
 		fall = Fall.new(garden, ORIGIN),
 		ajar = 0,
+		shutting = false,
+		held = nil,
+		rays = shafts(folder),
+		motes = motes(),
 		dust = crumble(),
 		fear = 0,
 		opened = 0,
@@ -300,7 +381,9 @@ function World.new(season: number): World
 		return if season == 1 then 0 else 1
 	end)
 	self.fall:season(season)
+	self:sun(season)
 	World.loaded = 1
+	Mesh.pace = 0.006
 	task.spawn(Folk.load) -- the people while the title stands
 	self.dust.Parent = marks.Parent
 	Things.burst = function(at: CFrame, family: number, wide: number)
@@ -342,10 +425,12 @@ function World.turn(self: World, winter: (x: number) -> number, both: number?)
 			else
 				on = if (c.season == 3) == (self.season == 1) and w < 0.75 then 1 else 0
 			end
+		elseif c.season == 8 then
+			on = if both then math.clamp(both * 1.6, 0, 1) else 0
 		elseif c.season > 5 then -- blown into the rooms, only at the end
 			on = if both then share(c.season - 5, winter(c.x)) * math.clamp(both * 2.2 - 0.5, 0, 1) else 0
 		else
-			on = if c.how == "ground" then winter(c.x) else share(c.season, winter(c.x))
+			on = if c.how == "ground" then math.clamp((winter(c.x) - 0.9) * 10, 0, 1) else share(c.season, winter(c.x))
 		end
 		if self.shown[c] == on then
 			continue
@@ -377,6 +462,7 @@ function World.paint(self: World, season: number)
 		p.season(season)
 	end
 	self.fall:season(season)
+	self:sun(season)
 end
 
 function World.reset(self: World, things: { [string]: boolean }, moved: { [string]: { number } }, season: number)
@@ -455,9 +541,41 @@ local function swing(self: World)
 	end
 end
 
+-- holds the front door at 0 (shut) to 1 (open); nil lets it open by itself again for whoever comes near
+function World.door(self: World, amount: number?)
+	self.held = amount
+end
+
+-- what the house itself says: the fire crackles, the clock ticks
+local second = 0
+local function hum(self: World, eye: Vector3)
+	local now = os.clock()
+	if now < second then
+		return
+	end
+	local hearth, clock = self.props.hearth, self.props.hclock
+	local here = "" -- the room the eye is in
+	for _, c in House.list do
+		if House.inside(c.id, eye.X, eye.Z, 0.3) and eye.Y > c.y - 1 and eye.Y < c.y + TALL + 1 then
+			here = c.id
+		end
+	end
+	local d = ((hearth.middle() - ORIGIN) - eye).Magnitude
+	Sound.fire(
+		if hearth.on then math.clamp(1 - d / 40, 0, 1) ^ 1.4 * (if here == "parlour" then 1 else 0.5) else 0,
+		here ~= "parlour"
+	)
+	if math.floor(now) ~= math.floor(second) and here ~= "" then
+		Sound.at("tock", clock.middle() + V(0, 6, 0), 1, if here == "hall" then 0 else 1)
+	end
+	second = now + 0.24
+end
+
 function World.step(self: World, dt: number)
 	self:lamps(dt)
 	local eye = workspace.CurrentCamera.CFrame.Position - ORIGIN
+	hum(self, eye)
+	self.motes.CFrame = C(ORIGIN + eye + workspace.CurrentCamera.CFrame.LookVector * 9)
 	self.fall:step(dt, eye)
 	Season.eye(eye)
 	if Season.shock > 0.5 and self.fear <= 0.5 then
@@ -467,7 +585,11 @@ function World.step(self: World, dt: number)
 	self.fear = Season.shock
 	-- the front door opens for whoever comes near
 	local near = math.abs(eye.X - 43) < 5 and math.abs(eye.Z + 0.5) < 8 and eye.Y < 9 and self.opened == 0
-	local want = if near then 1 else 0
+	local want = self.held or (if near then 1 else 0)
+	if not self.held and self.shutting ~= near then
+		self.shutting = near
+		Sound.at(if near then "open" else "shut", ORIGIN + V(43, 4, 0), 0.7)
+	end
 	if self.ajar ~= want then
 		local go = (want - self.ajar) * math.min(1, dt * 5)
 		self.ajar = if math.abs(want - self.ajar) < 0.004 then want else self.ajar + go
@@ -528,6 +650,11 @@ function World.front(self: World, alpha: number)
 		return
 	end
 	self.opened = alpha
+	if self.whole ~= (alpha > 0) then
+		for _, n in self.rays do
+			n.Enabled = alpha <= 0
+		end
+	end
 	self.whole = alpha > 0
 	for i, leaf in self.leaves do
 		local turned = C(leaf.hinge) * A(0, -leaf.side * alpha * WIDE, 0) * C(-leaf.hinge)

@@ -34,7 +34,7 @@ return function(Lab)
 		face3 = { cam = { Vector3.new(47, 5, 9.4), Vector3.new(47, 4.6, 14), 50 }, folk = true },
 		face4 = { cam = { Vector3.new(52, 4.7, 9.4), Vector3.new(52, 4.3, 14), 50 }, folk = true },
 		walk = { cam = { Vector3.new(43, 4, 2), Vector3.new(43, 2.9, 14), 50 }, walk = true },
-		both = { cam = { Vector3.new(43, 24, -84), Vector3.new(43, 21, 10), 40 }, front = 1, all = true, merge = true },
+		both = { cam = { Vector3.new(43, 24, -84), Vector3.new(43, 21, 10), 40 }, front = 1, all = true, merge = true, crowd = true },
 	}
 	local want = string.split("%SPOTS%", " ")
 	local t = os.clock()
@@ -83,6 +83,30 @@ return function(Lab)
 						task.wait()
 					end
 				end
+				local crowd = nil
+				if p.crowd then
+					crowd = {}
+					local Folk = require(client.Look.Folk)
+					for i, q in {
+						{ "Ada", 17, 7, 0, -1.2 }, { "Uncle Bo", 36, 6, 0, -1.2 }, { "Grandma", 37, 7, 13, -1.2 }, { "Theo", 21, 6, 13, -1.2 },
+						{ "Mr. Frost", 68, 6, 0, 1.2 }, { "Olga", 65, 6, 13, 1.2 }, { "Old Nils", 49.5, 6, 0, 1.2 }, { "Freya", 48, 6, 26, 0.9 },
+					} do
+						local d = Folk.new(q[1], if i > 4 then 2 else 1, workspace)
+						d:light(false)
+						d:look(-q[5] * 0.3, 0)
+						d:wave(q[1] == "Uncle Bo" or q[1] == "Old Nils")
+						table.insert(crowd, d)
+						local link
+						link = RunService.RenderStepped:Connect(function(dt)
+							if not d.rig.model.Parent then
+								link:Disconnect()
+								return
+							end
+							d:place(Watch.world:at(q[2], q[3], q[4]), q[5] * 0.7, 0, dt)
+						end)
+					end
+					task.wait(4)
+				end
 				if p.folk and not dolls then
 					dolls = {}
 					local Folk = require(client.Look.Folk)
@@ -117,6 +141,9 @@ return function(Lab)
 				task.wait(1.2)
 				Lab.shot(name)
 				task.wait(0.4)
+				for _, d in crowd or {} do
+					d:destroy()
+				end
 			end
 		end
 	end
