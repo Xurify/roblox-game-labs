@@ -4,11 +4,20 @@
 local Plain = require("../tests/plain")
 local Crews = require("../src/shared/Sim/Crews")
 local runs = tonumber(require("@lune/process").args[1]) or 40
-for _, c in { { "careful", 1 }, { "careful", 2 }, { "careful", 4 }, { "careless", 1 }, { "careless", 2 }, { "careless", 4 } } do
+for _, c in
+	{ { "careful", 1 }, { "careful", 2 }, { "careful", 4 }, { "careless", 1 }, { "careless", 2 }, { "careless", 4 } }
+do
 	local sum, trips, gaps, low, lows = {}, 0, {}, 0, 0
 	for i = 1, runs do
 		local cur
-		local r = Crews.play({ bus = Plain.BusPlan, sample = Plain.Sample.plan, styles = table.create(c[2], c[1]), trips = 5, seed = i * 53, from = 1, new = true,
+		local r = Crews.play({
+			bus = Plain.BusPlan,
+			sample = Plain.Sample.plan,
+			styles = table.create(c[2], c[1]),
+			trips = 5,
+			seed = i * 53,
+			from = 1,
+			new = true,
 			hear = function(e, run)
 				if e[1] == "phase" and e[2].phase == "road" then
 					cur = run.trip
@@ -26,7 +35,12 @@ for _, c in { { "careful", 1 }, { "careful", 2 }, { "careful", 4 }, { "careless"
 			gaps = function(run, _, seconds)
 				local t = run.trip
 				local l = t.plan.legs[t.leg]
-				local k = t.phase .. " " .. (l and l.stop.kind or "") .. (if l and l.wave then " wave" else "") .. (if l and l.danger then " " .. l.danger.id else "") .. (if l and l.trouble then " " .. l.trouble.id else "")
+				local k = t.phase
+					.. " "
+					.. (l and l.stop.kind or "")
+					.. (if l and l.wave then " wave" else "")
+					.. (if l and l.danger then " " .. l.danger.id else "")
+					.. (if l and l.trouble then " " .. l.trouble.id else "")
 				gaps[k] = (gaps[k] or 0) + 1
 			end,
 		})
@@ -41,13 +55,23 @@ for _, c in { { "careful", 1 }, { "careful", 2 }, { "careful", 4 }, { "careless"
 		table.insert(out, string.format("%s %.0f", k, v / trips / c[2]))
 	end
 	table.sort(out)
-	print(string.format("%s x%d: lowest %.0f on average, below 40 in %.0f %% of trips", c[1], c[2], lows / trips, low / trips * 100))
+	print(
+		string.format(
+			"%s x%d: lowest %.0f on average, below 40 in %.0f %% of trips",
+			c[1],
+			c[2],
+			lows / trips,
+			low / trips * 100
+		)
+	)
 	print("   " .. table.concat(out, ", "))
 	local g = {}
 	for k, v in gaps do
 		table.insert(g, { k, v / trips })
 	end
-	table.sort(g, function(a, b) return a[2] > b[2] end)
+	table.sort(g, function(a, b)
+		return a[2] > b[2]
+	end)
 	local s = {}
 	for i = 1, math.min(#g, 8) do
 		table.insert(s, string.format("%s %.2f", g[i][1], g[i][2]))

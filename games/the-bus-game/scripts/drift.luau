@@ -7,7 +7,18 @@ local args = require("@lune/process").args
 local tune = setmetatable({ LEAD = 500, LEAD_MOST = 1e9 }, { __index = Tune })
 local runs, trips = tonumber(args[1]) or 24, tonumber(args[2]) or 10
 local MIX = { { "careful", 2 }, { "careful", 2, "idle" }, { "careful", 2, "spoiler" }, { "careful", 3 } }
-local CASES = if args[3] == "mix" then MIX else { { "careful", 1 }, { "careful", 2 }, { "careful", 3 }, { "careful", 4 }, { "careless", 1 }, { "careless", 2 }, { "careless", 3 }, { "careless", 4 } }
+local CASES = if args[3] == "mix"
+	then MIX
+	else {
+		{ "careful", 1 },
+		{ "careful", 2 },
+		{ "careful", 3 },
+		{ "careful", 4 },
+		{ "careless", 1 },
+		{ "careless", 2 },
+		{ "careless", 3 },
+		{ "careless", 4 },
+	}
 for _, case in CASES do
 	local line = string.format("%-8s x%d %-8s", case[1], case[2], case[3] or "")
 	local styles = table.create(case[2], case[1])

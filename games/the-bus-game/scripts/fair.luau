@@ -3,7 +3,8 @@
 local process = require("@lune/process")
 local Plain = require("../tests/plain")
 local Crews = require("../src/shared/Sim/Crews")
-local part, parts, runs = tonumber(process.args[1]) or 0, tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 300
+local part, parts, runs =
+	tonumber(process.args[1]) or 0, tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 300
 local only = process.args[4]
 local C, L = "careful", "careless"
 -- name, crew, first trip, trips, nobody has played before
@@ -29,10 +30,20 @@ for c, case in CASES do
 		continue
 	end
 	local s = {}
-	local function add(k, v) s[k] = (s[k] or 0) + v end
+	local function add(k, v)
+		s[k] = (s[k] or 0) + v
+	end
 	for i = 1, runs do
 		if i % parts == part then
-			local r = Crews.play({ bus = Plain.BusPlan, sample = Plain.Sample.plan, styles = case[2], trips = case[4], seed = i * 37 + c * 1009, from = case[3], new = case[5] })
+			local r = Crews.play({
+				bus = Plain.BusPlan,
+				sample = Plain.Sample.plan,
+				styles = case[2],
+				trips = case[4],
+				seed = i * 37 + c * 1009,
+				from = case[3],
+				new = case[5],
+			})
 			add("n", 1)
 			add("done", if r.trips >= case[4] then 1 else 0)
 			add("storm", if r.over == "storm" then 1 else 0)
@@ -40,14 +51,58 @@ for c, case in CASES do
 			add("trips", r.trips)
 			add("float", if r.trips >= 3 or r.floated then 1 else 0)
 			for t, x in r.seconds do
-				if case[5] and t == 1 then add("first", x) add("firstN", 1) else add("sec", x) add("secN", 1) end
+				if case[5] and t == 1 then
+					add("first", x)
+					add("firstN", 1)
+				else
+					add("sec", x)
+					add("secN", 1)
+				end
 			end
-			for _, x in r.leads do add("lead", x) end
-			for i, x in r.tries do if i <= 4 then add("try" .. i, 1) add("free" .. i, r.freed[i]) end end
-			for _, x in r.lows do add("low", x) end
-			for _, h in r.hunted do add("hunts", if h then 1 else 0) add("tripsN", 1) end
-			for _, k in { "aliens", "boxed", "wrong", "gave", "wants", "kids", "caught", "coins", "gaps", "crowd", "at", "curls", "slowUp", "dangers", "dangersWrong", "scaredBy", "bumps", "songs", "mugs" } do add(k, r[k] or 0) end
-			add("few", r.bands[1]) add("good", r.bands[2]) add("many", r.bands[3])
+			for _, x in r.leads do
+				add("lead", x)
+			end
+			for i, x in r.tries do
+				if i <= 4 then
+					add("try" .. i, 1)
+					add("free" .. i, r.freed[i])
+				end
+			end
+			for _, x in r.lows do
+				add("low", x)
+			end
+			for _, h in r.hunted do
+				add("hunts", if h then 1 else 0)
+				add("tripsN", 1)
+			end
+			for _, k in
+				{
+					"aliens",
+					"boxed",
+					"wrong",
+					"gave",
+					"wants",
+					"kids",
+					"caught",
+					"coins",
+					"gaps",
+					"crowd",
+					"at",
+					"curls",
+					"slowUp",
+					"dangers",
+					"dangersWrong",
+					"scaredBy",
+					"bumps",
+					"songs",
+					"mugs",
+				}
+			do
+				add(k, r[k] or 0)
+			end
+			add("few", r.bands[1])
+			add("good", r.bands[2])
+			add("many", r.bands[3])
 			add("box90", if r.firstBox and r.firstBox <= 90 then 1 else 0)
 			add("board", if r.firstBoard and r.firstBoard <= 30 then 1 else 0)
 			s.gap = math.max(s.gap or 0, r.gap)
@@ -55,6 +110,8 @@ for c, case in CASES do
 		end
 	end
 	local out = { c, case[1] }
-	for k, v in s do table.insert(out, k .. "=" .. v) end
+	for k, v in s do
+		table.insert(out, k .. "=" .. v)
+	end
 	print(table.concat(out, "|"))
 end

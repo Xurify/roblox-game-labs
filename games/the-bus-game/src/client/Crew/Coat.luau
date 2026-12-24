@@ -548,16 +548,13 @@ local function ball(): Mesh.Builder
 	b:blob(v3(0.17, 0.15, 0.15), 1, cf(knot), C.cream)
 	for s = -1, 1, 2 do
 		b:tube(
-			Mesh.curve(
-				{
-					knot,
-					knot + v3(s * 0.26, 0.09, -0.1),
-					knot + v3(s * 0.4, -0.02, -0.08),
-					knot + v3(s * 0.2, -0.08, -0.04),
-					knot,
-				},
-				5
-			),
+			Mesh.curve({
+				knot,
+				knot + v3(s * 0.26, 0.09, -0.1),
+				knot + v3(s * 0.4, -0.02, -0.08),
+				knot + v3(s * 0.2, -0.08, -0.04),
+				knot,
+			}, 5),
 			0.036,
 			5,
 			C.cream

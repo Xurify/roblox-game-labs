@@ -30,12 +30,15 @@ local function stand(at: Vector3)
 	end
 	task.wait(0.35)
 end
-local QUIET = { moods = true, state = true, mug = true, work = true, courage = true, shop = true, rack = true, cards = true }
+local QUIET =
+	{ moods = true, state = true, mug = true, work = true, courage = true, shop = true, rack = true, cards = true }
 RS.Remotes.Tell.OnClientEvent:Connect(function(what, d)
 	if not QUIET[what] then
 		local s = ""
 		if type(d) == "table" then
-			for _, k in { "id", "user", "want", "item", "phase", "leg", "how", "by", "why", "lead", "coins", "trip", "n" } do
+			for _, k in
+				{ "id", "user", "want", "item", "phase", "leg", "how", "by", "why", "lead", "coins", "trip", "n" }
+			do
 				if d[k] ~= nil and type(d[k]) ~= "table" then
 					s ..= k .. "=" .. tostring(d[k]) .. " "
 				end
