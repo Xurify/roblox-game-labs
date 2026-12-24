@@ -1840,21 +1840,13 @@ function hear.lid(d)
 	if state.boxOpen then
 		D.kit.sound(if n > 0 then "box_giggle" else "prank_box", BusPlan.LOST_BOX.Position)
 		if n > 0 then
-			local boxCF = D.bus.inside and D.bus.inside.boxAt
-			if typeof(boxCF) == "CFrame" then
-				if not boxPeek then
-					boxPeek = plainCall(
-						D.folk,
-						"peek",
-						D.parent,
-						boxCF * cf(0, 0.7, 0) * CFrame.Angles(0, -math.pi / 2, 0),
-						n
-					)
-				else
-					call(boxPeek, "set", n)
-				end
-				call(boxPeek, "lid", 1)
+			local openCF = cf(BusPlan.LOST_BOX.Position + v3(0, 2.35, 0)) * CFrame.Angles(0, math.pi / 2, 0)
+			if not boxPeek then
+				boxPeek = plainCall(D.folk, "peek", D.parent, openCF, n, v3(3.6, 1.7, 2.4))
+			else
+				call(boxPeek, "set", n)
 			end
+			call(boxPeek, "lid", 1)
 		end
 	else
 		D.kit.sound("alien_box", BusPlan.LOST_BOX.Position)

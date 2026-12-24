@@ -359,7 +359,8 @@ local KIND_PAW: { [string]: Color3 } = {
 local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): Model
 	local m = Instance.new("Model")
 	m.Name = "HeldSmallPaw"
-	local cuffCol = if isFake then Color3.fromRGB(98, 186, 98) else Color3.fromRGB(196, 114, 92)
+	local cuffCol = if isFake then Color3.fromRGB(94, 186, 102) else Color3.fromRGB(204, 118, 92)
+	local padCol = color:Lerp(Color3.fromRGB(255, 224, 224), if isFake then 0.08 else 0.28)
 	local function addPart(name: string, shape: Enum.PartType, size: Vector3, col: Color3, offset: CFrame): Part
 		local p = Instance.new("Part")
 		p.Name, p.Shape, p.Size, p.Color = name, shape, size, col
@@ -369,26 +370,26 @@ local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): 
 		p.Parent = m
 		return p
 	end
-	local palm = addPart("Palm", Enum.PartType.Ball, v3(0.2, 0.18, 0.24), color, CFrame.identity)
+	-- Compact NEAR-scaled small paw tucked gently inside your right paw, with little arm going down-right
+	local palm = addPart("Palm", Enum.PartType.Ball, v3(0.11, 0.09, 0.12), color, CFrame.identity)
 	m.PrimaryPart = palm
-	-- Three tiny round fingers curled into your paw
 	for i = -1, 1 do
-		addPart(
-			"Toe" .. i,
-			Enum.PartType.Ball,
-			v3(0.085, 0.085, 0.1),
-			color:Lerp(Color3.new(1, 1, 1), 0.12),
-			cf(i * 0.06, 0.03, -0.1)
-		)
+		addPart("Toe" .. i, Enum.PartType.Ball, v3(0.044, 0.042, 0.048), padCol, cf(-0.045, 0.015, i * 0.032))
 	end
-	-- Little wrist & sleeve angling down-right toward the kid/fake walking beside you
-	addPart("Wrist", Enum.PartType.Cylinder, v3(0.32, 0.13, 0.13), color, cf(0.16, -0.1, 0.05) * ang(0, -0.35, -0.62))
+	-- Little furry wrist & colored cuff angling down-right toward the small kid walking beside your right hip
+	addPart(
+		"Wrist",
+		Enum.PartType.Cylinder,
+		v3(0.18, 0.072, 0.072),
+		color,
+		cf(0.09, -0.075, 0.02) * ang(0, -0.2, -0.78)
+	)
 	addPart(
 		"Sleeve",
 		Enum.PartType.Cylinder,
-		v3(0.28, 0.17, 0.17),
+		v3(0.22, 0.098, 0.098),
 		cuffCol,
-		cf(0.34, -0.24, 0.11) * ang(0, -0.35, -0.62)
+		cf(0.2, -0.17, 0.045) * ang(0, -0.2, -0.78)
 	)
 	m.Parent = parent
 	return m
@@ -969,15 +970,15 @@ function Paws.step(camera: Camera, dt: number)
 				lockedToItem = blend > 0.92
 			end
 		elseif item == "alien" or item == "kid" then
-			-- Holding hands: right paw holds a small paw right below the middle of the screen; left paw rests low
+			-- Holding hands: right paw holds a small paw calmly below the middle of the screen; left paw rests low
 			if s > 0 then
 				local isFake = item == "alien"
-				local tugX = if isFake then sin(time * 10.5) * 0.045 else sin(walkT) * 0.02 * walk
-				local tugY = if isFake then cos(time * 9) * 0.025 else -abs(cos(walkT)) * 0.02 * walk
-				local tugZ = if isFake then sin(time * 8.2) * 0.04 else sin(walkT) * 0.03 * walk
-				targetWrist = spot(0.24 + tugX, -0.56 + tugY, 1.14 - tugZ)
-				targetRot = pawMatrix(v3(-0.28, -0.12, -0.95), v3(-0.78, 0.56, -0.22))
-				targetElbow = targetWrist + v3(0.42, -0.52, 0.44)
+				local tugX = if isFake then sin(time * 10.5) * 0.04 else sin(walkT) * 0.018 * walk
+				local tugY = if isFake then cos(time * 9) * 0.022 else -abs(cos(walkT)) * 0.018 * walk
+				local tugZ = if isFake then sin(time * 8.2) * 0.035 else sin(walkT) * 0.025 * walk
+				targetWrist = spot(0.26 + tugX, -0.68 + tugY, 1.18 - tugZ)
+				targetRot = pawMatrix(v3(-0.24, -0.22, -0.94), v3(-0.78, 0.56, -0.22))
+				targetElbow = targetWrist + v3(0.42, -0.5, 0.44)
 				wantsShut = true
 				stiff = 320
 			end
@@ -1255,7 +1256,10 @@ function Paws.step(camera: Camera, dt: number)
 		local sp = smallPaw
 		if s > 0 and sp then
 			if (item == "kid" or item == "alien") and not me.round and me.drive < 0.2 then
-				local graspCF = pawCF * cf(0.06 * k, -0.28 * k, -0.06 * k) * ang(0.25, 0.35, -0.15)
+				local isFake = item == "alien"
+				local wiggle = if isFake then sin(time * 11) * 0.14 else sin(walkT) * 0.05 * walk
+				local gripCam = wPos + a.rot:VectorToWorldSpace(v3(0.02, -0.34, -0.02)) * small
+				local graspCF = world(cf(gripCam) * ang(0.12, 0.2 + wiggle, -0.08 + wiggle * 0.5))
 				sp:PivotTo(graspCF)
 			else
 				sp:PivotTo(cf(0, -400, 0))

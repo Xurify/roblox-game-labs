@@ -304,6 +304,7 @@ return function(Lab)
 	local candyKid: any = nil
 	local chestTested = false
 	local chestClosing = false
+	local handoverPause = 0
 	local watchUntil = 0
 	local watchPos: Vector3? = nil
 	local RACK = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
@@ -419,11 +420,11 @@ return function(Lab)
 					return true
 				end
 			end
-			-- both arms full: to its door, or down again when the bus has left
+			-- holding hands: walk the kid to its door, or let go if the bus has left
 			local door = BusPlan.FRONT_DOOR.Position + Vector3.new(-1.2, 3, 0)
 			if s.phase == "stop" then
 				if here().X < 8 then
-					shot("lead-kid-hand")
+					task.delay(0.5, shot, "lead-kid-hand")
 				end
 				if here().X > 13 then
 					shot("carry-rain")
@@ -432,11 +433,17 @@ return function(Lab)
 					shot("carry-door")
 				end
 				if use(door, "handover") then
-					task.delay(0.6, shot, "handover")
+					handoverPause = os.clock() + 1.0
+					task.delay(0.5, shot, "handover")
 				end
 			else
 				press("E")
 			end
+			return true
+		end
+		if handoverPause > os.clock() then
+			hold("W", false)
+			face(BusPlan.FRONT_DOOR.Position + Vector3.new(-1.2, 3, 0))
 			return true
 		end
 		-- one stands at the door with its bag
@@ -460,18 +467,19 @@ return function(Lab)
 			end
 		end
 		if s.item == "alien" then
-			shot("lead-fake-hand")
+			task.delay(0.45, shot, "lead-fake-hand")
 			use(BusPlan.LOST_BOX.Position + Vector3.new(0, 3, 0), "box")
 			return true
 		end
 		if OPTIONS.handAndBox and (s.state.boxed or 0) > 0 and not chestTested and not s.item then
 			local boxPos = BusPlan.LOST_BOX.Position + Vector3.new(0, 2.4, 0)
 			if s.state.boxOpen then
+				hold("W", false)
 				if not chestClosing then
 					chestClosing = true
-					task.delay(0.8, function()
+					task.delay(1.1, function()
 						shot("chest-open-peek")
-						task.delay(0.5, function()
+						task.delay(0.4, function()
 							chestTested = true
 						end)
 					end)
@@ -523,7 +531,7 @@ return function(Lab)
 			for id, f in s.figures do
 				if f.seat and not f.up then
 					local o = by[f.rider.kid]
-					if o and f.f.cf then
+					if o and (f.f.cf or f.f.root) then
 						local a = o.id > f.id and o or f
 						-- two real kids can be alike too: grabbed twice and still there, then it is one
 						if (seen[a] or 0) < 2 then
