@@ -156,6 +156,9 @@ Word rules used throughout:
 | act_sing | prompt | start bus song for courage | Sing |
 | act_unjam | prompt | jammed bus door | Free door |
 | act_bulb | prompt | dead headlamp | Swap bulb |
+| act_carry | prompt | sleeping kid at stop or frozen kid | Pick up kid |
+| act_handover | prompt | carrying sleeping kid to parent | Hand to parent |
+| act_putdown | prompt | carrying sleeping kid | Set down |
 
 ### Gas station signs
 
@@ -277,6 +280,8 @@ Word rules used throughout:
 | job_damp_blanket | plate | damp blanket left on seat | Pick up the damp blanket |
 | job_hang_blanket | plate | holding a damp blanket | Hang blanket on the rack |
 | job_push_rack | plate | hanging blankets blocking mirror | Push blankets out of mirror |
+| job_carry | plate | kid asleep at their stop | Carry sleeping kid to door |
+| job_frozen | plate | kid stiff with cold in storm | Carry frozen kid to heater |
 
 ### Masking-tape notes (Lou's handwriting stuck to objects, at most 5 words)
 
@@ -336,6 +341,7 @@ Word rules used throughout:
 | urg_kid_leaving | urgent | fed-up kid walking off bus | Kid leaving |
 | urg_alien_loose | urgent | caught alien hopping loose | Alien loose |
 | urg_leak | urgent | leak in boat or submarine | Water leak |
+| urg_frozen | urgent | kid stiff with cold | Frozen kid |
 
 ### Shift report rating words, loss sentences, and break clock
 
@@ -375,6 +381,10 @@ Word rules used throughout:
 | thx_song_2 | kid | crayon note: led bus song (variant 2) | Let's sing that song again. |
 | thx_passenger_1 | kid | crayon note: mostly sat (variant 1) | You kept that seat warm. |
 | thx_passenger_2 | kid | crayon note: mostly sat (variant 2) | You sat still all trip. |
+| thx_sleep_1 | kid | crayon note: carried sleeping kid home (variant 1) | Your ear was really soft. |
+| thx_sleep_2 | kid | crayon note: carried sleeping kid home (variant 2) | Thanks for carrying me home. |
+| thx_sleep_3 | kid | crayon note: carried sleeping kid home (variant 3) | I didn't even get wet. |
+| thx_sleep_4 | kid | crayon note: carried sleeping kid home (variant 4) | I woke up in bed. |
 
 *(Lou's free gift lines `mch_gift_1`–`2` and break lines `mch_break_1`–`4` are in Part 7; aliens at the workshop card table `a_table_1`–`6` are in Part 5.)*
 
@@ -769,6 +779,95 @@ Word rules used throughout:
 | brk_lmp_k1 | kid | headlamps out | Wait, who turned the road off? |
 | brk_lmp_k2 | kid | headlamps out | We're driving in the dark, slow down! |
 
+### Sleeping kid carried home (15)
+
+| id | who | when | line |
+|---|---|---|---|
+| slp_talk_1 | kid | asleep on your shoulder | No... the purple crayon's mine... |
+| slp_talk_2 | kid | asleep on your shoulder | Five more minutes... gym's over... |
+| slp_talk_3 | kid | asleep on your shoulder | Don't tell Mrs. Park I ate... |
+| slp_talk_4 | kid | asleep on your shoulder | Two ducks... no, three ducks... |
+| slp_talk_5 | kid | asleep on your shoulder | My shoe's in the fish tank... |
+| slp_talk_6 | kid | asleep on your shoulder | Wait, frogs don't wear sweaters... |
+| slp_talk_7 | kid | asleep on your shoulder | I already brushed that tooth... |
+| slp_talk_8 | kid | asleep on your shoulder | Give the ham back, Bruno... |
+| slp_talk_9 | kid | asleep on your shoulder | Not the big puddle... |
+| slp_talk_10 | kid | asleep on your shoulder | Is recess after cheese... |
+| slp_wake_1 | kid | put down in rain by mistake | Hey, why's my pillow wet? |
+| slp_wake_2 | kid | put down in rain by mistake | You dropped me in the rain! |
+| slp_wake_3 | kid | put down in rain by mistake | I wasn't done sleeping yet. |
+| slp_wake_4 | kid | put down in rain by mistake | Hey, my boots weren't even on. |
+| slp_wake_5 | kid | put down in rain by mistake | Wait, this isn't my bed. |
+
+### The frozen kid (17)
+
+| id | who | when | line |
+|---|---|---|---|
+| frz_kid_1 | kid | sitting beside frozen kid | Hey, they stopped blinking, they're frozen. |
+| frz_kid_2 | kid | sitting beside frozen kid | Their coat's stiff like a board. |
+| frz_kid_3 | kid | sitting beside frozen kid | Carry them up to the heater, quick! |
+| frz_kid_4 | kid | sitting beside frozen kid | I poked their hat and it clinked. |
+| frz_kid_5 | kid | sitting beside frozen kid | They're shivering so hard the bench shakes. |
+| frz_self_1 | frozen kid | chattering teeth, stiff with cold | M-my toes can't feel my shoes. |
+| frz_self_2 | frozen kid | chattering teeth, stiff with cold | C-can't bend my knees at all. |
+| frz_self_3 | frozen kid | chattering teeth, stiff with cold | T-too cold, p-pick me up. |
+| frz_warm_1 | kid | warmed up at heater in time | Whoa, my fingers work again. |
+| frz_warm_2 | kid | warmed up at heater in time | That heater smells like toasted socks. |
+| frz_warm_3 | kid | warmed up at heater in time | I'm not stiff anymore, thanks. |
+| frz_warm_4 | kid | warmed up at heater in time | My ears are finally thawing out. |
+| frz_warm_5 | kid | warmed up at heater in time | Can I just sit here till home? |
+| frz_late_1 | kid | too late, sneezing rest of trip | Achoo! Sorry, got your sleeve. |
+| frz_late_2 | kid | too late, sneezing rest of trip | Wait, another sneeze is coming. |
+| frz_late_3 | kid | too late, sneezing rest of trip | Achoo! Now my nose won't stop. |
+| frz_late_4 | kid | too late, sneezing rest of trip | Don't sit by me, I'm sneezing. |
+
+### Accidents between friends: kids watching (15)
+
+| id | who | when | line |
+|---|---|---|---|
+| acc_foam_1 | kid | crew member sprayed white with foam | You look like a giant snowman. |
+| acc_foam_2 | kid | crew member sprayed white with foam | Hey, you missed the fire and got them. |
+| acc_foam_3 | kid | crew member sprayed white with foam | There's foam hanging off your cap. |
+| acc_foam_4 | kid | crew member sprayed white with foam | Don't shake off, I'll get covered too. |
+| acc_foam_5 | kid | crew member sprayed white with foam | Can we keep the white coat one? |
+| acc_box_1 | kid | friend put into Lost and Found | Wait, you just boxed the other driver. |
+| acc_box_2 | kid | friend pops out wearing lost hat | Hey, that's my missing sun hat. |
+| acc_box_3 | kid | friend put into Lost and Found | Do you fit in the box too? |
+| acc_box_4 | kid | friend pops out wearing lost hat | Nice hat, did you find my mitten? |
+| acc_box_5 | kid | friend put into Lost and Found | Wrong one, that's your friend! |
+| acc_brake_1 | kid | standing crew sits on floor after brake | Whoa, you slid all the way up here. |
+| acc_brake_2 | kid | standing crew sits on floor after brake | Everybody sat down at the exact same time. |
+| acc_brake_3 | kid | standing crew sits on floor after brake | Good thing my seat belt's buckled. |
+| acc_brake_4 | kid | standing crew sits on floor after brake | You okay down there on the floor? |
+| acc_brake_5 | kid | standing crew sits on floor after brake | Do that brake thing again, do it again! |
+
+### The quiet trip: kids in the eye of the storm (12)
+
+| id | who | when | line |
+|---|---|---|---|
+| qui_kid_1 | kid | splashing through puddles in sun | Hit the big one by the curb! |
+| qui_kid_2 | kid | splashing through puddles in sun | Whoa, that splash went past my window. |
+| qui_kid_3 | kid | splashing through puddles in sun | Do the next puddle, do the next one! |
+| qui_kid_4 | kid | splashing through puddles in sun | Look, there's a rainbow in the spray. |
+| qui_kid_5 | kid | splashing through puddles in sun | Steer right into it, don't dodge. |
+| qui_kid_6 | kid | sunny street after rain | The street's steaming like hot soup. |
+| qui_kid_7 | kid | quiet trip, birds singing | I can hear the birds without thunder. |
+| qui_kid_8 | kid | splashing through puddles in sun | That splash reached the roof. |
+| qui_susp_1 | kid | quiet trip, sure it's a trick | Wait, why's nobody hiding in the back? |
+| qui_susp_2 | kid | quiet trip, sure it's a trick | Is that sun even allowed right now? |
+| qui_susp_3 | kid | quiet trip, sure it's a trick | Something's got to jump out soon, right? |
+| qui_susp_4 | kid | quiet trip, sure it's a trick | Why aren't the lights flickering yet? |
+
+### Copied crew member: kids noticing two of you (5)
+
+| id | who | when | line |
+|---|---|---|---|
+| cpy_kid_1 | kid | Trip 11+, two identical crew members | Wait, which yellow coat's the real one? |
+| cpy_kid_2 | kid | Trip 11+, two identical crew members | Why are there two of you standing there? |
+| cpy_kid_3 | kid | Trip 11+, two identical crew members | That one's holding the mop upside down. |
+| cpy_kid_4 | kid | Trip 11+, two identical crew members | Don't let the copy grab the steering wheel! |
+| cpy_kid_5 | kid | Trip 11+, two identical crew members | You're standing in two rows at once. |
+
 ---
 
 ## 4. Fish kids (15)
@@ -873,6 +972,16 @@ Word rules used throughout:
 | a_table_4 | alien | drinking cocoa at Lou's | My cocoa stopped floating when I sat down. |
 | a_table_5 | alien | playing cards at Lou's | I won. I have all the cards now. |
 | a_table_6 | alien | playing cards at Lou's | Do not look at my cards, please. |
+
+### Copied crew member (from Trip 11, never contracts, at most 8 words)
+
+| id | who | when | line |
+|---|---|---|---|
+| cpy_alien_1 | alien | copied a crew member | Hello crew. I am the real driver here. |
+| cpy_alien_2 | alien | copied a crew member | Grab the other one, not me, please. |
+| cpy_alien_3 | alien | copied a crew member | I wear this yellow coat every single day. |
+| cpy_alien_4 | alien | copied a crew member | Do not look in the mirror right now. |
+| cpy_alien_5 | alien | copied a crew member | I am pouring normal cocoa for our kids. |
 
 ### Mistakes on fake bus cards (6)
 
@@ -1092,6 +1201,34 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rep_marge_curled_1 | Marge Novak | remark: somebody was curled up | Saw a hood snap shut out there. |
 | rep_marge_curled_2 | Marge Novak | remark: somebody was curled up | Grab some extra cocoa after that scare. |
 | rep_marge_curled_3 | Marge Novak | remark: somebody was curled up | You got back up. That's what counts. |
+| rep_acc_1 | Marge Novak | remark: friend sprayed with foam | Foam goes on the cocoa, not your crew. |
+| rep_acc_2 | Marge Novak | remark: friend put in Lost and Found | Lost and Found isn't for fellow drivers. |
+| rep_acc_3 | Marge Novak | remark: friend came out wearing lost hat | Nice hat you found inside that crate. |
+| rep_acc_4 | Marge Novak | remark: hard brake sat crew down | Easy on that brake pedal next trip. |
+| rep_acc_5 | Marge Novak | remark: friend accidents | Kids haven't laughed that hard since June. |
+| rep_acc_6 | Marge Novak | remark: hard brake sat crew down | Try keeping your boots on the floor. |
+| rep_quiet_1 | Marge Novak | remark: quiet trip | Not one alien, just wet shoes from puddles. |
+| rep_quiet_2 | Marge Novak | remark: quiet trip | Eye of the storm. Glad you enjoyed it. |
+| rep_quiet_3 | Marge Novak | remark: quiet trip | Sun felt suspicious, glad nothing jumped out. |
+| rep_quiet_4 | Marge Novak | remark: quiet trip | Even Lou left the workshop door propped open. |
+
+### Frozen kid, quiet trip, copied crew, and after-report crackle (13)
+
+| id | who | when | line |
+|---|---|---|---|
+| frz_radio_1 | Marge Novak | frozen kid in storm (sign only) | Cold snap in that wave, someone's shivering hard back there. |
+| frz_radio_2 | Marge Novak | frozen kid in storm (sign only) | That storm wind's freezing, check on your quietest kid. |
+| qui_radio_1 | Marge Novak | quiet trip starts, doesn't trust it | Clear sky, dry streets, no siren. I don't trust it. |
+| qui_radio_2 | Marge Novak | quiet trip starts, doesn't trust it | Sun's out and birds are loud. Keep your eyes open. |
+| qui_radio_3 | Marge Novak | quiet trip starts, doesn't trust it | Zero storm on my map, which usually means trouble. |
+| qui_radio_4 | Marge Novak | quiet trip starts, doesn't trust it | Everybody's hanging laundry outside. Enjoy it while it lasts. |
+| qui_end_1 | Marge Novak | end of quiet trip, storm returns | There it is. Green clouds rolling back over the hill. |
+| qui_end_2 | Marge Novak | end of quiet trip, storm returns | Sun's gone and the wind's back. Break's over, crew. |
+| cpy_radio_1 | Marge Novak | Trip 11+, alien copied a crew member | My count's off by one raincoat on your bus. |
+| aft_radio_1 | Marge Novak | after shift report, cut off by crackle | Wait, something just walked past North Gate with... |
+| aft_radio_2 | Marge Novak | after shift report, cut off by crackle | Hold on, why's route two's lamp blinking on my... |
+| aft_radio_3 | Marge Novak | after shift report, cut off by crackle | Crew, did anybody leave a spare bus outside my... |
+| aft_radio_4 | Marge Novak | after shift report, cut off by crackle | That wasn't thunder, my whole window just rattled from... |
 
 ---
 
@@ -1194,6 +1331,17 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | mch_break_3 | Lou Carter | crew resting at Lou's | I'll swap the blown lamps while you warm up. |
 | mch_break_4 | Lou Carter | crew resting at Lou's | You'll hear the kettle when the bus is ready. |
 
+### Something moves at Lou's after the shift report (6)
+
+| id | who | when | line |
+|---|---|---|---|
+| aft_gate_1 | Lou Carter | knock at workshop gate after report | Who's knocking on the gate this late in rain? |
+| aft_gate_2 | Lou Carter | knock at workshop gate after report | Didn't order parts tonight, somebody's tapping that steel door. |
+| aft_gate_3 | Lou Carter | knock at workshop gate after report | Hold your mugs, something just leaned against my gate. |
+| aft_box_1 | Lou Carter | Lost and Found box giggling after report | Either my tools are laughing or that box isn't shut. |
+| aft_box_2 | Lou Carter | Lost and Found box giggling after report | Don't look now, your Lost and Found's giggling again. |
+| aft_box_3 | Lou Carter | Lost and Found box giggling after report | Something inside that crate just dropped my biggest wrench. |
+
 ---
 
 ## 8. Families, station, and the boss (Arthur Cole)
@@ -1236,6 +1384,28 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | fam_aln_04 | parent | oblivious, turning back to stove | Stop squinting at the lamp and eat. |
 | fam_aln_05 | parent | oblivious, sniffing | You smell like pond mud, straight upstairs. |
 | fam_aln_06 | parent | oblivious, holding towel | Take that sticky coat off in the hall. |
+
+### Handing over a sleeping kid at the door (8, quiet)
+
+| id | who | when | line |
+|---|---|---|---|
+| slp_home_1 | parent | receiving sleeping kid quietly | Shh, hand them right here, thanks. |
+| slp_home_2 | parent | receiving sleeping kid quietly | Out cold again. Let me grab the bag. |
+| slp_home_3 | parent | receiving sleeping kid quietly | Watch the doorstep, don't wake them now. |
+| slp_home_4 | parent | receiving sleeping kid quietly | Careful, they've still got your ear. |
+| slp_home_5 | parent | receiving sleeping kid quietly | Wait, you're keeping their left boot? |
+| slp_home_6 | parent | receiving sleeping kid quietly | Thanks. I've been up since five myself. |
+| slp_home_7 | parent | receiving sleeping kid quietly | Shh, slide them over my shoulder, got it. |
+| slp_home_8 | parent | receiving sleeping kid quietly | Every rainy ride, straight to sleep. |
+
+### Families in the sun during the quiet trip (4)
+
+| id | who | when | line |
+|---|---|---|---|
+| qui_fam_1 | parent | sunny door, quiet trip | Quick, take off that coat, it's warm out. |
+| qui_fam_2 | parent | sunny door, quiet trip | Finally got the laundry out on the line. |
+| qui_fam_3 | parent | sunny door, quiet trip | Forgot what our front yard looked like dry. |
+| qui_fam_4 | parent | sunny door, quiet trip | Nice afternoon for once, drive easy now. |
 
 *(Families at upstairs windows and fish families in flooded kitchens are in Part 3.)*
 
@@ -1396,6 +1566,16 @@ Every danger from `dangers.md` with an improved name where helpful, 2 radio hint
 | dng_hit_e1 | kid | Hitchhiker passed | His boots didn't even leave prints. |
 | dng_hit_e2 | kid | Hitchhiker passed | He's still waving back there. |
 | dng_hit_log | log book | scribbled driver rule | Radio hums, tall sign by curb: keep door shut. |
+| log_blank_hit | log book | unfinished scribble on blank half (<= 6 words) | He never leaves the rain, maybe... |
+| dng_hit_kind_1 | Hitchhiker's sign | later warning sign (after cocoa): hole | BIG HOLE PAST THE TURN, STAY LEFT. |
+| dng_hit_kind_2 | Hitchhiker's sign | later warning sign (after cocoa): water | DEEP WATER OVER THE ROAD AHEAD. |
+| dng_hit_kind_3 | Hitchhiker's sign | later warning sign (after cocoa): tree | TREE DOWN AROUND THE NEXT CORNER. |
+| dng_hit_kind_4 | Hitchhiker's sign | later warning sign (after cocoa): black ice | BLACK ICE BY THE MILL, GO SLOW. |
+| dng_hit_kind_5 | Hitchhiker's sign | later warning sign (after cocoa): alien at stop | ONE EYE WAITING AT THE NEXT STOP. |
+| dng_hit_kind_6 | Hitchhiker's sign | later warning sign (after cocoa): storm close | STORM IS CLOSE BEHIND YOU, HURRY. |
+| dng_hit_kindk_1 | kid | sees Hitchhiker's warning sign | Hey, he's still holding our cocoa mug. |
+| dng_hit_kindk_2 | kid | sees Hitchhiker's warning sign | Wait, his sign's actually helping us now. |
+| dng_hit_kindk_3 | kid | sees Hitchhiker's warning sign | Good thing we tossed him that drink. |
 
 ### 9.3 The Tapper (from Trip 4)
 
@@ -1417,6 +1597,14 @@ Every danger from `dangers.md` with an improved name where helpful, 2 radio hint
 | dng_tap_e1 | kid | Tapper gone | They stopped. Don't peek, don't peek. |
 | dng_tap_e2 | kid | Tapper gone | Did they have six knuckles or seven? |
 | dng_tap_log | log book | scribbled driver rule | Three slow knocks: pull the curtain, never open glass. |
+| log_blank_tap | log book | unfinished scribble on blank half (<= 6 words) | Hands looked freezing out there, wonder... |
+| dng_tap_kind_1 | The Tapper | handed dry blanket through window | Oh, for me? It is still warm. |
+| dng_tap_kind_2 | The Tapper | handed dry blanket through window | Nobody has handed me a dry blanket before. |
+| dng_tap_kind_3 | The Tapper | handed dry blanket through window | Thank you, I will leave your glass alone. |
+| dng_tap_kind_4 | The Tapper | handed dry blanket through window | I will remember this in the rain. |
+| dng_tap_kindk_1 | kid | later, Tapper tapping song beat | Hey, that tapping matches our song. |
+| dng_tap_kindk_2 | kid | later, Tapper tapping song beat | They're wearing our bus blanket out there. |
+| dng_tap_kindk_3 | kid | later, Tapper tapping song beat | Wait, they're keeping the beat on the glass. |
 
 ### 9.4 Burnt Cocoa (from Trip 5)
 
@@ -1432,6 +1620,10 @@ Every danger from `dangers.md` with an improved name where helpful, 2 radio hint
 | dng_fir_e1 | kid | fire put out | So, no cocoa till next stop? |
 | dng_fir_e2 | kid | fire put out | My sandwich tastes like foam now. |
 | dng_fir_log | log book | scribbled driver rule | Burnt milk smell: spray cocoa with the quiet red tank. |
+| log_blank_fir | log book | unfinished scribble on blank half (<= 6 words) | Smelled like campfire once, before spraying... |
+| dng_fir_kind_1 | kid | given burnt cocoa from burning machine | Whoa, this tastes like campfire marshmallows. |
+| dng_fir_kind_2 | kid | given burnt cocoa from burning machine | Don't spray it yet, I like it smoky. |
+| dng_fir_kind_3 | kid | given burnt cocoa from burning machine | Best burnt cocoa I've ever had. |
 
 ### 9.5 The Substitute (from Trip 7)
 
