@@ -79,6 +79,9 @@ function Cabin.step(kit: any, camera: Camera, dt: number)
 			table.insert(list, m)
 		end
 	end
+	if inside.washing then
+		table.insert(list, inside.washing.hung)
+	end
 	mirror:show(list)
 	local lamps = w.state and w.state.lamps
 	for row = 1, 5 do

@@ -16,7 +16,8 @@ local Figure = require(script.Parent.Figure)
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos, abs, exp = math.pi, math.sin, math.cos, math.abs, math.exp
 local clamp = math.clamp
-local SIZE = 0.4 -- how big a sleeve is near the eye
+local SIZE = 0.37 -- how big a sleeve is near the eye
+local NEAR = 0.6 -- all of it is drawn this much smaller and nearer: the same picture, but it hardly ever meets a door
 local WHEEL = 0.66 -- and out at the wheel
 local FORE = Figure.FORE
 local RIM = 1.25
@@ -39,6 +40,7 @@ type Arm = {
 }
 local arms: { Arm }? = nil
 local buttons: { Bit } = {}
+local strap: Bit? = nil
 local model: Model? = nil
 local worn: string? = nil -- which animal and stripe the paws belong to
 local making = false
@@ -63,10 +65,10 @@ local HOLD: { [string]: Hold } = {
 		x = 0.42,
 		y = -0.66,
 		z = -1.12,
-		k = 0.62,
-		turn = ang(0.12, -0.5, 0),
+		k = 0.54,
+		turn = ang(-0.12, math.pi + 0.4, 0),
 		two = false,
-		grip = v3(0.13, 0.08, 0.06),
+		grip = v3(-0.13, 0.08, -0.06),
 		other = Vector3.zero,
 	},
 	bread = {
@@ -208,8 +210,9 @@ local function dress()
 				}
 			end
 			table.clear(buttons)
+			strap = bit(coat.strap, m, 1)
 			for i = 1, 5 do
-				buttons[i] = bit(coat.button, m, 0.5)
+				buttons[i] = bit(coat.button, m, 0.36)
 			end
 			m.Parent = Paws.kit.parent
 			if model then
@@ -231,7 +234,7 @@ local open = 3.2 -- how far its hole is spread; at 1 you look through a hole
 local openV = 0
 local function hoodPicture(): Content?
 	return Art.once("hood", function()
-		local w, h = 256, 144
+		local w, h = 384, 216
 		return Paint.image(w, h, function(px: number, py: number)
 			local x, y = (px - w / 2) / (w / 2), (py - h / 2) / (h / 2)
 			local a = math.atan2(y, x)
@@ -251,11 +254,11 @@ local function hoodPicture(): Content?
 			local lit = 0.52 + 0.5 * round * (0.8 - y * 0.25)
 			cr, cg, cb = cr + (0.99 * lit - cr) * rim, cg + (0.76 * lit - cg) * rim, cb + (0.2 * lit - cb) * rim
 			-- the cord in the seam behind the rim, a stitch every few degrees
-			local cord = Paint.smooth(0.028, 0.012, abs(d - 0.215)) * (0.7 + 0.3 * sin(a * 90))
+			local cord = Paint.smooth(0.04, 0.014, abs(d - 0.215)) * (0.76 + 0.24 * sin(a * 48))
 			cr, cg, cb = cr + (0.96 - cr) * cord, cg + (0.88 - cg) * cord, cb + (0.72 - cb) * cord
-			local seam = Paint.smooth(0.012, 0.004, abs(d - 0.045)) * (if sin(a * 74) > -0.2 then 1 else 0)
+			local seam = Paint.smooth(0.022, 0.006, abs(d - 0.06)) * Paint.smooth(-0.3, 0.1, sin(a * 40))
 			cr, cg, cb = cr + (1 - cr) * seam * 0.6, cg + (0.94 - cg) * seam * 0.6, cb + (0.78 - cb) * seam * 0.6
-			return cr, cg, cb, math.max(0.5, Paint.smooth(0, 0.02, d))
+			return cr, cg, cb, 0.5 + 0.5 * Paint.smooth(0, 0.035, d)
 		end)
 	end)
 end
@@ -300,7 +303,7 @@ function Paws.item(new: string?)
 			m:Destroy()
 			return
 		end
-		pcall(m.ScaleTo, m, (how :: any).k)
+		pcall(m.ScaleTo, m, (how :: any).k * NEAR)
 		for _, p in m:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
@@ -416,6 +419,11 @@ function Paws.step(camera: Camera, dt: number)
 	local wheel = kit and kit.bus and kit.bus.inside and kit.bus.inside.wheel
 	me.drive += ((if driving and wheel then 1 else 0) - me.drive) * (1 - exp(-dt * 8))
 	local shake = if me.k < 40 then 0.012 * (1 - me.k / 60) else 0
+	-- out at the wheel everything is where it really is
+	local g = NEAR + (1 - NEAR) * me.drive
+	local function world(at_: CFrame): CFrame
+		return cam * (at_.Rotation + at_.Position * g)
+	end
 	table.clear(parts)
 	table.clear(frames)
 	-- a place on the picture: x and y in halves of it, `far` studs away
@@ -512,8 +520,12 @@ function Paws.step(camera: Camera, dt: number)
 			local far = cam:PointToObjectSpace((rim * cf(s * 0.16, -0.12, 0.34)).Position)
 			local el = cam:PointToObjectSpace(home.Position + v3(s * 2.2, -1.9, 2.7))
 			local k = me.drive
+			-- whoever turns round to the kids leaves the paws on the wheel: out of the picture
+			local away = 1 - clamp((cam.LookVector:Dot((home.Position - cam.Position).Unit) - 0.3) / 0.3, 0, 1)
+			far, el = far / g + v3(0, -2.5, 0) * away, el / g + v3(0, -2.5, 0) * away
+			far = v3(far.X, far.Y, math.min(far.Z, -0.8))
 			to, from = to:Lerp(far, k), from:Lerp(el, k)
-			size = SIZE + (WHEEL - SIZE) * k
+			size = (SIZE * g + (WHEEL - SIZE * g) * k) / g
 			stiff = if k > 0.9 then 900 else 300
 			turn = turn:Lerp(ang(-0.5, s * 0.35, 0), k)
 		end
@@ -531,16 +543,19 @@ function Paws.step(camera: Camera, dt: number)
 		a.from = a.from:Lerp(from, 1 - exp(-dt * 16))
 		a.turn = a.turn:Lerp(turn, 1 - exp(-dt * 12))
 		a.size += (size - a.size) * (1 - exp(-dt * 14))
-		local w, k = a.at, a.size
+		local w, small = a.at, a.size
+		local k = small * g
 		local dir = (a.from - w).Unit
 		-- the sleeve lies so that its buttons look at me
 		local back = v3(s * 0.35, -0.75, -0.5)
-		local e = w + dir * FORE * k
-		local F = cam * Figure.aim(e, w, back)
+		local e = w + dir * FORE * small
+		local F = world(Figure.aim(e, w, back))
 		place(a.fore, F, k)
 		place(a.cuff, F, k)
-		local e2 = e + (dir + v3(s * 0.1, -0.25, 0.25)).Unit * 0.98 * k
-		place(a.upper, cam * Figure.aim(e2, e, back), k)
+		-- the upper half goes on to my shoulder, however far that is: nobody sees where a sleeve ends
+		local shoulder = v3(s * (0.62 + 0.3 * me.drive), -1.0 - 0.25 * me.drive, 0.35)
+		local long = (shoulder - e).Magnitude
+		place(a.upper, world(Figure.aim(shoulder, e, back)), k, math.max(1, long / (0.98 * small)))
 		local P = F * cf(0, -FORE * k, 0) * a.turn
 		place(a.paw, P, k)
 		if gooey > 0 then
@@ -554,16 +569,19 @@ function Paws.step(camera: Camera, dt: number)
 		end
 		if s < 0 then
 			me.shown += (me.k - me.shown) * (1 - exp(-dt * 5))
+			local on = F * ang(0, 0.16, 0) * cf(0, 0, -0.35 * k)
+			if strap then
+				place(strap :: Bit, on, k)
+			end
 			for i, b in buttons do
-				local y = 0.14 - (i - 1) * 0.145
-				place(b, F * ang(0, 0.12, 0) * cf(0, y * k, -0.342 * k) * ang(0.02, 0, 0), k * 0.82)
+				place(b, on * cf(0, Coat.STRAP[i] * k, -0.03 * k), k)
 				local beat = if me.k < 40 then 0.72 + 0.28 * sin(time * 9) else 1
 				Figure.shine(b.part, i, me.shown, me.top, beat)
 			end
 		end
 	end
 	if thing and held then
-		held:PivotTo(cam * thing)
+		held:PivotTo(world(thing))
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end

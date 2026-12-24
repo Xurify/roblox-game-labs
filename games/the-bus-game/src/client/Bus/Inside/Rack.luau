@@ -288,37 +288,69 @@ local function fan(): (Mesh.Builder, Mesh.Builder)
 	return b, w
 end
 
--- a wet blanket, taken up in both arms: a soft heap with one corner that hangs out
+-- a wet blanket over both arms, or over the edge of a seat: a flat top, a long end in front, a short one behind. Its front is -Z
 local heap: MeshPart? = nil
 local function heapPart(): MeshPart?
 	if not heap then
 		local b = Mesh.new()
-		local col = { Color3.fromRGB(150, 66, 58), Color3.fromRGB(176, 160, 134), Color3.fromRGB(166, 122, 52) }
-		local rings, cols = {}, {}
-		for i, q in
-			{ { 0, 1.0 }, { 0.05, 1.32 }, { 0.2, 1.42 }, { 0.36, 1.24 }, { 0.5, 0.9 }, { 0.58, 0.42 }, { 0.56, 0.05 } }
-		do
-			local ring = Mesh.ring(cf(0, q[1], 0) * ang(pi / 2, 0, 0), q[2], q[2] * 0.72, 34, 2.4)
-			for k, p in ring do
-				local a = math.atan2(p.Z, p.X)
-				local f = 1 + sin(a * 5 + i * 0.9) * 0.09 + sin(a * 11 + i * 2) * 0.035
-				ring[k] = v3(p.X * f, p.Y + sin(a * 4 + i) * 0.04, p.Z * f)
+		local red, cream, gold =
+			Color3.fromRGB(150, 62, 52), Color3.fromRGB(190, 172, 142), Color3.fromRGB(176, 124, 52)
+		-- the line of the cloth from its hem in front over the top to its hem behind
+		local line = {
+			v2(-0.5, -0.92),
+			v2(-0.53, -0.7),
+			v2(-0.52, -0.45),
+			v2(-0.5, -0.2),
+			v2(-0.46, 0.02),
+			v2(-0.3, 0.13),
+			v2(-0.05, 0.1),
+			v2(0.2, 0.12),
+			v2(0.38, 0.03),
+			v2(0.42, -0.14),
+			v2(0.44, -0.34),
+		}
+		local nx = 20
+		local ids: { { { number } } } = { {}, {} }
+		for f = 1, 2 do
+			for j, q in line do
+				ids[f][j] = {}
+				local free = if q.Y < 0 then math.min(1, -q.Y * 1.6) else 0.25
+				local before, after = line[math.max(1, j - 1)], line[math.min(#line, j + 1)]
+				local along = (after - before).Unit
+				local n = v2(-along.Y, along.X) -- outward
+				for i = 0, nx do
+					local x = (i / nx - 0.5) * 1.5
+					local wave = sin(x * 7 + 0.8) * 0.075 * free + sin(x * 15) * 0.02 * free
+					local edge = if i == 0 or i == nx or j == 1 or j == #line then 0 else 1
+					local o = wave + (if f == 1 then 0.05 else -0.05) * edge
+					local e = 0.75 - abs(x)
+					local col = red
+					local pale = e < 0.1 or j <= 1 or j == #line or (j ~= 3 and j ~= 7 and (i // 3 + j) % 4 == 0)
+					if pale then
+						col = cream
+					elseif j == 3 or j == 7 then
+						col = gold
+					end
+					local side = if q.Y < 0 then -q.Y * 0.05 * math.sign(x) else 0
+					ids[f][j][i] = b:vert(v3(x + side, q.Y + n.Y * o, q.X + n.X * o), col)
+				end
 			end
-			rings[i] = ring
-			cols[i] = if i == 3 or i == 6 then col[2] elseif i == 5 then col[3] else col[1]
 		end
-		b:loft(rings, cols)
-		for s = -1, 1, 2 do
-			b:blob(
-				v3(0.44, 0.7, 0.22),
-				2,
-				cf(s * 0.42, 0.02, -0.42) * ang(0.2, 0, s * 0.24),
-				if s < 0 then col[1] else col[2]
-			)
-			b:blob(v3(0.4, 0.14, 0.2), 1, cf(s * 0.5, -0.3, -0.48) * ang(0.2, 0, s * 0.24), col[3])
+		for f = 1, 2 do
+			for j = 2, #line do
+				local along = (line[j] - line[j - 1]).Unit
+				local out = v3(0, along.X, -along.Y) * (if f == 1 then 1 else -1)
+				for i = 1, nx do
+					Carve.face(b, ids[f][j - 1][i - 1], ids[f][j - 1][i], ids[f][j][i], ids[f][j][i - 1], out)
+				end
+			end
 		end
-		b:shade({ low = 0.72, high = 1.02, under = 0.3, grain = 0.12 })
-		heap = b:build({ smooth = 70, name = "WetBlanket", material = Enum.Material.Fabric, reflectance = 0.03 })
+		for i = 0, 12 do
+			local x = (i / 12 - 0.5) * 1.42
+			b:tube({ v3(x * 1.05, -0.9, -0.5 - sin(x * 7 + 0.8) * 0.07), v3(x * 1.05, -1.05, -0.5) }, 0.024, 4, cream)
+		end
+		b:shade({ low = 0.78, high = 1.04, under = 0.2, grain = 0.1 })
+		heap = b:build({ smooth = 70, name = "WetBlanket" })
 	end
 	return heap
 end
@@ -409,7 +441,7 @@ function Rack.build(model: Model): Rack
 		}
 		for n = 1, 3 do
 			table.insert(jobs, function()
-				local l = Art.loose(sheet(i, n), hung, "Hung" .. i, { smooth = 70, material = Enum.Material.Fabric })
+				local l = Art.loose(sheet(i, n), hung, "Hung" .. i, { smooth = 70 })
 				if l then
 					(l.part :: any).DoubleSided = true
 					l.part.CFrame = FAR
@@ -510,7 +542,8 @@ function Rack.set(r: Rack, hang: { number }, damp: { number }, level: any, aside
 			local m = Rack.bundle()
 			if m then
 				local at: CFrame = BusPlan.SEATS[n].at
-				m:PivotTo(at * cf(0, 0.06, -0.1) * ang(0, n * 0.7, 0))
+				-- over the edge of the seat, as the kid kicked it off
+				m:PivotTo(at * cf((n % 2) * 0.2 - 0.1, 0.02, -0.62) * ang(0, (n % 3 - 1) * 0.16, 0))
 				m.Parent = r.model
 				r.damp[n] = m
 			end

@@ -329,7 +329,7 @@ function Figure.hat(self: any, on: boolean)
 	end
 end
 -- five buttons, 20 each; one that stays dark until the workshop has no glow at all
-local LIT, DIM, DEAD = Color3.fromRGB(226, 158, 48), Color3.fromRGB(112, 70, 34), Color3.fromRGB(58, 46, 44)
+local LIT, DIM, DEAD = Color3.fromRGB(196, 124, 34), Color3.fromRGB(112, 70, 34), Color3.fromRGB(58, 46, 44)
 Figure.LIT, Figure.DIM, Figure.DEAD = LIT, DIM, DEAD
 function Figure.shine(b: BasePart, i: number, k: number, top: number, flicker: number)
 	local on = clamp((k - (i - 1) * 20) / 20, 0, 1)
@@ -363,7 +363,7 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 	for i, h in hands do
 		local s = if i == 1 then -1 else 1
 		local g = cos(ph + (if s > 0 then 0 else pi)) * walk
-		h.at = mirror(s, 1.32 * wide - walk * 0.08, 1.42 + abs(g) * 0.3 + sin(t * 1.5) * 0.015, -0.12 + g * 0.72)
+		h.at = mirror(s, 1.62 * wide + 0.12, 1.46 + abs(g) * 0.3 + sin(t * 1.5) * 0.015, -0.16 + g * 0.72)
 		h.pole = v3(s * 0.7, 0, 1)
 		h.turn = CFrame.identity
 	end
@@ -762,7 +762,7 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 			self.brows[i],
 			head
 				* cf((spec.brow * v3(s, 1, 1) + v3(0, worry * 0.07 - (if shut then 0.06 else 0), 0)) * s1)
-				* ang(0, -s * spec.eyeTurn, s * -worry * 0.45),
+				* ang(0, -s * spec.eyeTurn, s * -(0.26 + worry * 0.34)),
 			size
 		)
 	end
@@ -797,7 +797,7 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 		q.at = (q.at :: Vector3):Lerp(h.at, 1 - exp(-dt * 16))
 		q.pole = (q.pole :: Vector3):Lerp(h.pole, 1 - exp(-dt * 12))
 		local a, b = UP * spec.arm, FORE * spec.arm
-		local from = v3(s * 0.98 * K.X, 3.1 * K.Y, 0)
+		local from = v3(s * 1.13 * K.X, 3.06 * K.Y, -0.04)
 		local e, w = elbow(from, q.at, a, b, q.pole)
 		local U = body * aim(from, e, (e - (from + w) / 2) + v3(0, 0, 0.01))
 		local F = body * aim(e, w, (e - (from + w) / 2) + v3(0, 0, 0.01))
@@ -863,9 +863,12 @@ function Figure.fade(self: any, k: number)
 		return
 	end
 	self.clear = k
+	-- a ghost of coat and head stays; the small pieces go, or one would look into its clothes
+	local small = if k > 0.25 then 1 else 0
 	for _, d in self.model:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.LocalTransparencyModifier = k
+			local main = d == self.jacket.part or d == self.skirt.part or d == self.head.part or d == self.ball.part
+			d.LocalTransparencyModifier = if main then k else small
 		end
 	end
 end

@@ -50,11 +50,11 @@ export type Set = {
 Animals.NAMES = { "bear", "goose", "toad", "badger", "goat" }
 Animals.SPEC = {
 	bear = {
-		coat = v3(1.06, 1, 1.05),
+		coat = v3(0.91, 1.00, 0.95),
 		neck = v3(0, 3.66, -0.05),
 		eye = v3(0.42, 0.9, -0.8),
 		eyeTurn = 0.3,
-		brow = v3(0.42, 1.18, -0.78),
+		brow = v3(0.42, 1.22, -0.76),
 		mouth = v3(0, 0.36, -1.08),
 		cap = v3(0, 1.42, -0.02),
 		capSize = 1.02,
@@ -69,11 +69,11 @@ Animals.SPEC = {
 		fur = c(166, 104, 62),
 	},
 	goose = {
-		coat = v3(0.9, 0.98, 1),
+		coat = v3(0.77, 0.98, 0.90),
 		neck = v3(0, 3.56, -0.04),
 		eye = v3(0.33, 1.52, -0.46),
 		eyeTurn = 0.75,
-		brow = v3(0.31, 1.74, -0.46),
+		brow = v3(0.2, 1.4, 0),
 		mouth = v3(0, 1.27, -0.78),
 		cap = v3(0, 1.72, -0.04),
 		capSize = 0.7,
@@ -88,11 +88,11 @@ Animals.SPEC = {
 		fur = c(250, 246, 236),
 	},
 	toad = {
-		coat = v3(1.12, 0.93, 1.12),
+		coat = v3(0.96, 0.93, 1.01),
 		neck = v3(0, 3.36, -0.05),
 		eye = v3(0.66, 1.2, -0.4),
 		eyeTurn = 0.35,
-		brow = v3(0.66, 1.56, -0.3),
+		brow = v3(0.66, 1.62, -0.2),
 		mouth = v3(0, 0.38, -1),
 		cap = v3(0, 1.14, 0.02),
 		capSize = 0.74,
@@ -107,7 +107,7 @@ Animals.SPEC = {
 		fur = c(134, 172, 82),
 	},
 	badger = {
-		coat = v3(0.98, 0.95, 1),
+		coat = v3(0.84, 0.95, 0.90),
 		neck = v3(0, 3.46, -0.05),
 		eye = v3(0.36, 0.86, -0.66),
 		eyeTurn = 0.34,
@@ -126,11 +126,11 @@ Animals.SPEC = {
 		fur = c(74, 70, 78),
 	},
 	goat = {
-		coat = v3(0.9, 1.02, 0.92),
+		coat = v3(0.77, 1.02, 0.83),
 		neck = v3(0, 3.72, -0.05),
 		eye = v3(0.46, 0.98, -0.5),
 		eyeTurn = 0.62,
-		brow = v3(0.42, 1.26, -0.5),
+		brow = v3(0.44, 1.27, -0.52),
 		mouth = v3(0, 0.3, -1.1),
 		cap = v3(0, 1.36, -0.26),
 		capSize = 0.74,
@@ -169,20 +169,23 @@ end
 
 -- a smile: a dark line under the nose, w wide
 local function smile(b: Mesh.Builder, at: Vector3, w: number, drop: number, back: number)
+	-- the corners go up: these are the friendliest people in town
 	b:tube(
 		Mesh.curve({
-			at + v3(-w, drop * 0.2, back),
-			at + v3(-w * 0.55, -drop, back * 0.4),
+			at + v3(-w, drop * 1.35, back),
+			at + v3(-w * 0.72, -drop * 0.35, back * 0.55),
+			at + v3(-w * 0.34, -drop * 0.75, back * 0.16),
 			at,
-			at + v3(w * 0.55, -drop, back * 0.4),
-			at + v3(w, drop * 0.2, back),
-		}, 5),
-		0.026,
-		5,
+			at + v3(w * 0.34, -drop * 0.75, back * 0.16),
+			at + v3(w * 0.72, -drop * 0.35, back * 0.55),
+			at + v3(w, drop * 1.35, back),
+		}, 4),
+		0.03,
+		6,
 		INK
 	)
 	both(function(s)
-		b:blob(Vector3.one * 0.075, 0, cf(at + v3(s * w, drop * 0.2, back)), INK)
+		b:blob(Vector3.one * 0.08, 0, cf(at + v3(s * w, drop * 1.35, back)), INK)
 	end)
 end
 
@@ -282,7 +285,7 @@ function HEAD.toad()
 	local line = {}
 	for i = -7, 7 do
 		local a = i / 7 * 1.22
-		line[i + 8] = v3(sin(a) * 1.13, 0.44 + (abs(i) / 7) ^ 3 * 0.14, -0.1 - cos(a) * 0.95)
+		line[i + 8] = v3(sin(a) * 1.13, 0.4 + (abs(i) / 7) ^ 2.2 * 0.26, -0.1 - cos(a) * 0.95)
 	end
 	b:tube(line, 0.03, 6, INK)
 	both(function(s)
@@ -445,9 +448,11 @@ function EYE.badger()
 	return b
 end
 local function gold(b: Mesh.Builder, size: number)
-	b:blob(v3(size, size, size * 0.62), 2, nil, c(240, 184, 60))
-	b:blob(v3(size * 0.66, size * 0.3, 0.1), 2, cf(0, 0, -size * 0.27), INK)
-	b:blob(v3(size * 0.2, size * 0.18, 0.05), 1, cf(-size * 0.18, size * 0.2, -size * 0.27), Color3.new(1, 1, 1))
+	b:blob(v3(size, size, size * 0.62), 2, nil, c(244, 190, 66))
+	-- big pupils: it likes what it sees
+	b:blob(v3(size * 0.72, size * 0.56, 0.12), 2, cf(0, 0, -size * 0.26), INK)
+	b:blob(v3(size * 0.2, size * 0.18, 0.05), 1, cf(-size * 0.15, size * 0.13, -size * 0.36), Color3.new(1, 1, 1))
+	b:blob(v3(size * 0.09, size * 0.08, 0.04), 0, cf(size * 0.17, -size * 0.1, -size * 0.355), c(220, 206, 214))
 end
 function EYE.toad()
 	local b = Mesh.new()
@@ -591,7 +596,7 @@ function Animals.get(name: string): Set
 		brow = function()
 			local b = Mesh.new()
 			local dark = spec.fur:Lerp(INK, if name == "goose" or name == "goat" then 0.62 else 0.6)
-			b:tube(Mesh.curve({ v3(-0.17, -0.02, 0.03), v3(0, 0.035, 0), v3(0.17, -0.02, 0.03) }, 3), 0.048, 6, dark)
+			b:tube(Mesh.curve({ v3(-0.13, -0.02, 0.03), v3(0, 0.035, 0), v3(0.13, -0.02, 0.03) }, 3), 0.04, 6, dark)
 			return b:build({ smooth = 70, name = "Brow" })
 		end,
 		mouth = function()
