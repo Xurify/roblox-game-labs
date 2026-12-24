@@ -208,6 +208,40 @@ function Shape.bake(b: Mesh.Builder, o: Mesh.BuildOptions, picture: Content?): B
 end
 
 local FELT = Enum.Material.Fabric
+-- The light lining of an ear or a feeler, along the middle of `path` from t = from to t = to. Both ends are half circles
+-- that sink into the fur, never a straight cut. broad(t) = its width, high = its thickness, up = how far it lies before the middle
+function Shape.lining(
+	b: Mesh.Builder,
+	path: { Vector3 },
+	from: number,
+	to: number,
+	broad: (t: number) -> number,
+	high: number,
+	up: number,
+	col: Color3
+)
+	local long = 0
+	for i = 2, #path do
+		long += (path[i] - path[i - 1]).Magnitude
+	end
+	local rings = {}
+	local n = 30
+	for k = 0, n do
+		-- close together at the ends, where it is round
+		local t = from + (to - from) * (1 - math.cos(k / n * math.pi)) / 2
+		local at = 1 + t * (#path - 1)
+		local i = math.clamp(math.floor(at), 1, #path - 1)
+		local p = path[i]:Lerp(path[i + 1], at - i)
+		local a = (path[i + 1] - path[math.max(i - 1, 1)]).Unit
+		local c = (path[math.min(i + 2, #path)] - path[i]).Unit
+		local w = broad(t)
+		local left = math.min(t - from, to - t) * long / (w / 2)
+		local round = if left < 1 then math.sqrt(math.max(0.0004, 1 - (1 - left) ^ 2)) else 1
+		local frame = CFrame.lookAt(p, p + a:Lerp(c, at - i), Vector3.zAxis)
+		rings[k + 1] = Mesh.ring(frame * CFrame.new(0, -up, 0), w * round, high * (0.35 + 0.65 * round), 14)
+	end
+	b:loft(rings, col)
+end
 function Shape.felt(b: Mesh.Builder, name: string, uv: number?): BasePart?
 	return Shape.bake(b, { smooth = 75, material = FELT, name = name, uv = uv or 1.1 }, Shape.cloth("fur"))
 end

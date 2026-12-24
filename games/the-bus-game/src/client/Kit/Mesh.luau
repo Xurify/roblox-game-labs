@@ -481,6 +481,17 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	end
 	live += 1
 	local source: EditableMesh? = nil
+	local held = true
+	local function free()
+		if source then
+			(source :: EditableMesh):Destroy()
+			source = nil
+		end
+		if held then
+			held = false
+			live -= 1
+		end
+	end
 	local ok, result = pcall(function(): MeshPart
 		local made: EditableMesh? = AssetService:CreateEditableMesh()
 		for _ = 1, 6 do
@@ -544,6 +555,7 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		from = os.clock()
 		local status, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(em))
 		assert(typeof(baked) == "Content", "bake failed: " .. tostring(status))
+		free() -- the next one may start while the engine turns this one into a part: that takes two or three frames
 		local part = AssetService:CreateMeshPartAsync(baked, {
 			CollisionFidelity = o.collision or Enum.CollisionFidelity.Box,
 			RenderFidelity = Enum.RenderFidelity.Precise,
@@ -551,10 +563,7 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		spent.baking += os.clock() - from
 		return part
 	end)
-	if source then
-		(source :: EditableMesh):Destroy()
-	end
-	live -= 1
+	free()
 	if not ok then
 		warn("[Kit] mesh build failed (" .. (o.name or "Sculpt") .. "): " .. tostring(result))
 		return nil

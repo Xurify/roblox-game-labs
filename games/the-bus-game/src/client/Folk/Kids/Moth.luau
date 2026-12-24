@@ -1,6 +1,6 @@
 --!strict
 --!native
--- Moth: a powder puff with enormous dark eyes, pompoms on its feelers and wings it wears like a coat. Hums, and flutters
+-- Moth: a powder puff with enormous dark eyes, soft leaves for feelers and wings it wears like a coat. Hums, and flutters
 -- instead of walking when it is in a hurry.
 local Folk = script.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
@@ -120,14 +120,14 @@ Moth.rig = {
 	dangle = {
 		earL = {
 			parent = "head",
-			at = cf(-0.3, 1.0, -0.34),
+			at = cf(-0.42, 1.0, -0.04),
 			stiff = 60,
 			damp = 4.6,
 			gain = 1.4,
 			droop = 0.8,
 			side = -1,
 		},
-		earR = { parent = "head", at = cf(0.3, 1.0, -0.34), stiff = 52, damp = 4.6, gain = 1.4, droop = 0.8, side = 1 },
+		earR = { parent = "head", at = cf(0.42, 1.0, -0.04), stiff = 52, damp = 4.6, gain = 1.4, droop = 0.8, side = 1 },
 		wingL = { parent = "body", at = cf(-0.08, 0.6, 0.34), stiff = 40, damp = 6, wing = true, side = -1 },
 		wingR = { parent = "body", at = cf(0.08, 0.6, 0.34), stiff = 40, damp = 6, wing = true, side = 1 },
 	},
@@ -194,17 +194,37 @@ function Moth.rim(
 	end, 14, col)
 end
 
--- a thin curl with a pompom at its end
+-- a plush leaf that curls outwards: the broad feeler of a silk moth, sewn from felt. Soft waves at the edge, a pale middle
 function Moth.feather(c: any, s: number): Mesh.Builder
 	local b = Mesh.new()
-	local path = Mesh.curve(
-		{ v3(0, -0.06, 0), v3(s * 0.04, 0.22, -0.05), v3(s * 0.17, 0.42, -0.1), v3(s * 0.36, 0.46, -0.12) },
-		8
-	)
-	b:tube(path, function(t)
-		return 0.036 - 0.008 * t
-	end, 10, c.dark)
-	b:blob(v3(0.25, 0.25, 0.25), 3, cf(s * 0.42, 0.45, -0.12), c.pale:Lerp(c.inner, 0.35))
+	local path = Mesh.curve({
+		v3(0, -0.1, 0),
+		v3(s * 0.1, 0.17, -0.02),
+		v3(s * 0.27, 0.43, -0.05),
+		v3(s * 0.52, 0.57, -0.1),
+		v3(s * 0.74, 0.49, -0.17),
+	}, 9)
+	local rows = {}
+	local function plume(t: number): number
+		return (0.09 + 0.3 * sin(pi * clamp(t * 0.86 + 0.02, 0, 1)) ^ 1.3) * (1 + 0.07 * sin(t * 7 * pi))
+	end
+	for i, p in path do
+		local t = (i - 1) / (#path - 1)
+		local tip = clamp((t - 0.78) / 0.22, 0, 1)
+		local w = plume(t) * math.sqrt(math.max(0.02, 1 - tip * tip))
+		local d = (path[math.min(i + 1, #path)] - path[math.max(i - 1, 1)]).Unit
+		local at = CFrame.lookAt(p, p + d, v3(0, 0, 1))
+		rows[i] = Mesh.ring(at, w, 0.13 * (1 - 0.5 * tip ^ 3), 14)
+	end
+	b:loft(rows, c.wing)
+	for i = 1, #b.p do -- dipped in the colour of the wings' edge
+		local p = b.p[i]
+		b.c[i] = c.wing:Lerp(c.band, Paint.smooth(0.46, 0.62, abs(p.X)))
+	end
+	Shape.lining(b, path, 0.13, 0.86, function(t)
+		return plume(t) * 0.52
+	end, 0.07, 0.045, c.pale:Lerp(c.inner, 0.25))
+	b:shade({ low = 0.97, high = 1.03, grain = 0.02, under = 0.06 })
 	return b
 end
 
@@ -250,7 +270,8 @@ function Moth.wing(c: any, s: number, k: number, n: string): BasePart?
 	Carve.sheet(b, 12, 9, Shape.WHITE, function(q, v)
 		local u = if s < 0 then 1 - q else q -- both have to be seen from outside
 		local a = math.rad(-12 + 124 * u)
-		local r = 0.3 + 0.42 * v ^ 0.6
+		-- open enough to be seen from the front: that is what tells it from a hare
+		local r = 0.3 + 0.42 * v ^ 0.6 + 0.34 * sin(pi * clamp(u * 1.05, 0, 1)) ^ 2 * v ^ 0.7
 		local long = 1.12 - 0.5 * u ^ 1.8 - 0.14 * (1 - u) ^ 3 + 0.05 * abs(sin(u * 9)) * v
 		local wave = sin(u * 13) * 0.03 * v
 		return v3(
