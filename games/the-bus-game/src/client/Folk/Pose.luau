@@ -16,6 +16,7 @@ return function(Folk: any)
 	local T = Folk.tools
 	local push, chase, ease, hill, limb, bones = T.push, T.chase, T.ease, T.hill, T.limb, T.bones
 	local living: { any } = Folk.living
+	local TUG: (self: any, P: any, u: number, dt: number, sh: Vector3) -> ()
 
 	-- small things they do when nothing is the matter, and how long each takes
 	Folk.LONG = {
@@ -225,8 +226,9 @@ return function(Folk: any)
 			local up = sh.Y + 0.62 - peek * 0.3
 			P.L, P.R = v3(-0.36, up, -0.62), v3(0.36, up, -0.62)
 			P.droop = 1.55 - peek * 0.4
-			P.shut = 0.85 * (1 - peek)
+			P.shut = if peek > 0.4 then 0 else 1
 		end
+		P.gazeYaw, P.gazePitch = sin(t * 5) * 0.4 * peek, 0
 		if t > self.nextNoise then
 			self.nextNoise = t + self.rng:NextNumber(2.4, 4)
 			self:say("scared")
@@ -497,6 +499,72 @@ return function(Folk: any)
 		end
 	end
 
+	-- ------------------------------------------------------------ pulling a friend's hood open, 3 seconds
+	-- takes hold, pulls, slips, lands on its bottom, shakes itself, takes hold again, and up it goes
+	TUG = function(self: any, P: any, u: number, dt: number, sh: Vector3)
+		local before = u - dt
+		local ball: Vector3 = self.ball or self.root * v3(0, 1.4, -1.6)
+		local at = self.root:PointToObjectSpace(ball) - v3(0, self.rig.hip, 0)
+		-- the edge of the hood: the top of the ball, on this side
+		local edge = v3(0, at.Y + 0.55, at.Z + 0.75)
+		P.gazeYaw, P.gazePitch = 0, 0.1
+		P.quick, P.droop = 240, 0
+		P.L, P.R = edge + v3(-0.2, 0, 0), edge + v3(0.2, 0, 0)
+		if u < 0.35 then
+			local k = ease(u / 0.35)
+			P.bow -= 0.3 * k
+			P.rise += 0.1 * k
+			P.browUp = 0.8
+		elseif u < 1.3 then
+			-- one, two, three
+			local w = (u - 0.35) / 0.95 * 3
+			local k = abs(sin(w * pi))
+			P.bow += 0.62 * k - 0.1
+			P.pitch += 0.24 * k
+			P.down += 0.12 * k
+			P.legL, P.legR = 0.5 * k, 0.75 * k
+			P.shut, P.frown, P.mouth, P.open = if k > 0.35 then 1 else 0, 0.8, "shout", 0.5
+			if w // 1 ~= ((before - 0.35) / 0.95 * 3) // 1 then
+				self:say("strain")
+			end
+		elseif u < 1.95 then
+			-- slipped
+			local k = clamp((u - 1.3) / 0.16, 0, 1)
+			local up = ease((u - 1.72) / 0.22)
+			P.down += 0.36 * k * (1 - up)
+			P.bow += 0.34 * (1 - up)
+			P.legL, P.legR = 1.3 * (1 - up), 1.2 * (1 - up)
+			P.L, P.R = v3(-0.72, 0.2 + 0.5 * (1 - k), -0.1), v3(0.72, 0.2 + 0.5 * (1 - k), -0.1)
+			P.shut, P.browUp, P.mouth, P.open = 0, 1, "o", 0.5
+			P.yawBias = sin(u * 38) * 0.2 * (1 - up) * k
+			if before < 1.46 and u >= 1.46 then
+				self.sq.v -= 8
+				self:say("grab", 0.7)
+				Puff.cloud(
+					self.root.Position + v3(0, 0.15, 0.3),
+					0.8,
+					Color3.fromHex("F4E8D2"),
+					Color3.fromHex("D9C3A0"),
+					6
+				)
+			end
+		else
+			-- the last big one
+			local k = ease((u - 1.95) / 0.85)
+			P.bow += 0.95 * k - 0.15
+			P.pitch += 0.35 * k
+			P.down += 0.16 * k
+			P.legL, P.legR = 0.95 * k, 1.1 * k
+			P.roll += sin(u * 44) * 0.07 * k
+			P.tilt += sin(u * 44) * 0.04 * k
+			P.shut, P.frown, P.mouth, P.open = 1, 1, "shout", 0.9
+			P.bristle, P.flap = k, k
+			if before < 1.98 and u >= 1.98 then
+				self:say("strain", 1.2)
+			end
+		end
+	end
+
 	-- ------------------------------------------------------------ everything together
 	function Folk.pose(self: any, dt: number, eye: CFrame, far: number)
 		local rig = self.rig
@@ -706,8 +774,11 @@ return function(Folk: any)
 			P.bow += 0.07 * k
 			P.rise += 0.04 * k
 		end
+		if self.tug then
+			TUG(self, P, self.tug, dt, sh)
+		end
 		local card = self.cardModel
-		if card then
+		if card and not rig.cardAt then
 			self.cardK = min(1, self.cardK + dt * 3.5)
 			local k = ease(self.cardK)
 			local lift = 0.05 * sin(t * 2.2 + self.n)
@@ -836,8 +907,13 @@ return function(Folk: any)
 			* ang(0, 0, self.tilt.x)
 			* ang(self.bow.x, 0, 0)
 		J.hips, J.body, J.shell = hips, body, body
+		local neck: Vector3 = rig.neck
+		local before: any = self.info.before
+		if before ~= nil then
+			neck += (before :: any)(self) -- the tortoise draws it in
+		end
 		local head = body
-			* cf((rig.neck :: Vector3) + v3(0, lung * 0.01, 0))
+			* cf(neck + v3(0, lung * 0.01, 0))
 			* CFrame.fromEulerAnglesYXZ(self.pitch.x - self.bow.x * 0.55, self.yaw.x, self.roll.x - self.tilt.x * 0.45)
 		J.head = head
 		J.eyes = head * cf(0, e.y, e.z)
@@ -940,7 +1016,11 @@ return function(Folk: any)
 		self:dangle(P, dt, lung)
 
 		if card then
-			J.card = body * cf(0, sh.Y - 0.27 + 0.05 * sin(t * 2.2 + self.n), -0.86) * ang(0.2, 0, 0)
+			J.card = body * (rig.cardAt or (cf(0, sh.Y - 0.27 + 0.05 * sin(t * 2.2 + self.n), -0.86) * ang(0.2, 0, 0)))
+		end
+		local after: any = self.info.after
+		if after ~= nil then
+			(after :: any)(self)
 		end
 		if mugAt then
 			J.mug = mugAt
@@ -1073,7 +1153,7 @@ return function(Folk: any)
 				end
 			else
 				-- it will not lie down on this one. Nobody has noticed. Smile
-				local high = 0.62 + 0.1 * sin(t * 2.1)
+				local high = 2.05 + 0.12 * sin(t * 2.1) -- over the cap, like a small tent
 				J.blanket = body.Rotation * ang(0.1 * sin(t * 1.4), t * 0.35, 0.09 * sin(t * 1.9))
 					+ body.Position
 					+ v3(0, (1 - k) * 0.5 + high, 0)
@@ -1125,7 +1205,7 @@ return function(Folk: any)
 		local m = body * cf(at)
 		local k = ease((since - 0.5) / 1.1)
 		J.cocoa = m
-			* cf(0.05 * sin(t * 2.3) * k, k * (0.75 + 0.09 * sin(t * 2.9)), -0.05 * k)
+			* cf(0.08 * sin(t * 2.3) * k, k * (2.0 + 0.12 * sin(t * 2.9)), -0.1 * k)
 			* ang(0.3 * sin(t * 1.9) * k, t * 1.3 * k, 0.25 * sin(t * 2.6) * k)
 		self:innocent(P)
 		if since < 1.8 and since > 0.5 then

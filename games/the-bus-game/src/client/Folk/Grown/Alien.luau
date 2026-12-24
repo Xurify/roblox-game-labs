@@ -269,6 +269,13 @@ local Alien = {
 			end
 			P.L, P.R = v3(-0.66, 0.66, -0.4), v3(0.66, 0.66, -0.4)
 			P.rise += abs(sin(t * 18)) * 0.05
+		elseif self.rim then
+			-- in the box: both hands on its edge
+			local body: CFrame = self.J.body or self.root
+			local side: Vector3 = self.rimSide * 0.44
+			P.L = P.L:Lerp(body:PointToObjectSpace(self.rim - side), self.grip)
+			P.R = P.R:Lerp(body:PointToObjectSpace(self.rim + side), self.grip)
+			P.quick = 400
 		elseif self.holder then
 			P.gazeCam = (t % 4) < 2
 			P.mouth = if (t % 4) < 2 then "sad" else "wavy"

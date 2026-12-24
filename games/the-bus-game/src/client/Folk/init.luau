@@ -9,7 +9,8 @@
        kinds: hare moth hedgehog duckling (grown = true: their parents), alien, tortoise, mole, teacher, hitchhiker, tapper,
        and every thing an alien can be ("extinguisher")
   Folk.thing(what) -> Model            things you hold or that stand around, foot at the pivot. A false one is the same model
-  Folk.peek(parent, box, n) -> peek    the ones in the Lost and Found box. peek:set(n), peek:step(dt), peek:destroy()
+  Folk.peek(box, n) -> peek    the ones in the Lost and Found box; box = the middle of its opening, looks to the aisle, 1.7 above
+                           the ground. peek:set(n), peek:step(dt), peek:destroy()
   Folk.hear = function(name, at, volume)   who plays the sounds. Names: docs/decisions-folk.md
   Folk.glance(at, seconds?)            everybody near looks there
 
@@ -24,6 +25,8 @@
   f:become(kind, look, home?, done?)   a puff, and it is somebody or something else
   f:plop(done?)            out of the disguise: from now on it is the alien
   f:hop(to, seconds)  f:pant(on?)  f:carried(by?)  f:squeak()          by = a function that gives a CFrame
+  f:help(way, done?, ball?)   gets a big animal up: down, over, pulls the hood open (3 s), cheers, back to its seat
+  f:tap(on)                only the tapper
   f:twin(parent)           a copy that moves along, for a mirror
   f:head() -> CFrame       where its face is
   f:step(dt)  f:destroy()
@@ -52,7 +55,7 @@ local TINY = { brow = true, browL = true, browR = true, tail = true, curl = true
 type Spring = { x: number, v: number }
 type Aim = { p: Vector3, v: Vector3 }
 type Swing = { d: any, x: number, z: number, vx: number, vz: number, last: Vector3?, speed: Vector3 }
-export type Options = { grown: boolean?, home: string?, bowl: boolean? }
+export type Options = { grown: boolean?, home: string?, bowl: boolean?, costume: string? }
 
 -- ---------------------------------------------------------------- who there is
 Folk.KINDS = {} :: { [string]: any }
@@ -304,6 +307,10 @@ function Folk.new(parent: Instance, kind: string, look: number, options: any?): 
 		nextNoise = 2 + look % 6,
 		scale = Vector3.one,
 		was = nil :: any, -- while it changes
+		tug = nil :: number?, -- seconds it has been pulling at a hood
+		ball = nil :: Vector3?,
+		bag = nil :: string?, -- (B) what is in the bag of the kid in the costume; whoever builds it draws it
+		costume = o.costume,
 		gone = false,
 	}, Folk)
 	self.model.Name = kind
@@ -553,6 +560,45 @@ function Folk.jump(self: any, from: Vector3, to: Vector3, seconds: number, done:
 	end
 	self:say("jump")
 end
+-- Gets somebody up who has lost all courage: climbs down, trots over, pulls the hood open with both paws, trots back.
+-- way: the corners; the last one is where the yellow ball lies. ball: where it is right now, when it rolls.
+-- done comes when the hood is open. Afterwards it goes back to its seat by itself
+function Folk.help(self: any, way: { Vector3 }, done: (() -> ())?, ball: ((() -> Vector3) | Vector3)?)
+	local seat: CFrame? = self.seat
+	self:want(nil)
+	self.sulking, self.bit = false, nil
+	self.cross = nil
+	if self.item == "cocoa" then
+		self:clear("cocoa")
+	end
+	if seat then
+		self:queue({ kind = "down" })
+	end
+	local there = table.clone(way)
+	local last = there[#there]
+	-- it stops in front of the ball, not in it
+	local prev = if #there > 1
+		then there[#there - 1]
+		elseif seat then floorOf(self, seat).Position
+		else self.root.Position
+	local d = v3(prev.X - last.X, 0, prev.Z - last.Z)
+	there[#there] = last + (if d.Magnitude > 0.1 then d.Unit else Vector3.zAxis) * min(2.05, max(d.Magnitude, 2.05))
+	self:queue({ kind = "walk", points = there, speed = BusPlan.KID_RUN * 0.8 })
+	self:queue({ kind = "tug", ball = ball or (last + v3(0, 1.4, 0)) })
+	if done then
+		self:queue({ kind = "call", call = done })
+	end
+	self:queue({ kind = "cheer" })
+	if seat then
+		local back = {}
+		for i = #there - 1, 1, -1 do
+			table.insert(back, there[i])
+		end
+		table.insert(back, (floorOf(self, seat) * cf(0, 0, -(self.rig.front or 1.5))).Position)
+		self:queue({ kind = "walk", points = back, speed = BusPlan.KID_WALK * 1.3 })
+		self:queue({ kind = "climb", seat = seat })
+	end
+end
 function Folk.carried(self: any, by: (() -> CFrame)?)
 	self.holder = by
 	if by then
@@ -618,6 +664,10 @@ end
 function Folk.wave(self: any, seconds: number?)
 	self.waving = seconds or 1.8
 	self:say("hello")
+end
+-- (B) for the kid in the costume. Nothing is drawn yet
+function Folk.bagged(self: any, what: string?)
+	self.bag = what
 end
 function Folk.giggle(self: any)
 	self:start("giggle")
@@ -950,6 +1000,37 @@ function Folk.act(self: any, dt: number)
 				Puff.drops(step.to + v3(0, 0.2, 0), Color3.fromHex("CDB4EE"), 6, 4, 0.13)
 			end
 		end
+	elseif kind == "tug" then
+		local ball: any = step.ball
+		local at: Vector3 = if type(ball) == "function" then ball() else ball
+		self.ball = at
+		local dir = at - self.root.Position
+		local now = yawOf(self.root)
+		now += wrap(math.atan2(-dir.X, -dir.Z) - now) * min(1, dt * 12)
+		self.root = cf(self.root.Position) * ang(0, now, 0)
+		self.tug = min(self.at, 3)
+		if self.at >= 3 then
+			-- it gives, all at once
+			over, self.tug = true, nil
+			self.sq.v += 6
+			self:say("ahh")
+			Puff.bits(at + v3(0, 0.8, 0), self:colours(), 8, 5)
+		end
+	elseif kind == "cheer" then
+		-- flies back a step, arms up, two hops
+		local u = self.at
+		if first then
+			self:start("proud", 1.5)
+			self:say("giggle")
+		end
+		self.air = abs(sin(min(u, 1.0) * pi * 2)) * 0.55
+		if u < 0.22 then
+			self.root *= cf(0, 0, dt * 2.6)
+		end
+		over = u > 1.45
+		if over then
+			self.air = 0
+		end
 	elseif kind == "turn" then
 		local now = yawOf(self.root)
 		self.root = cf(self.root.Position) * ang(0, now + wrap(step.yaw - now) * min(1, dt * 9), 0)
@@ -1002,7 +1083,7 @@ function Folk.step(self: any, dt: number)
 	push(self.sq, 1, 260, 15, dt)
 	local y = clamp(self.sq.x, 0.35, 1.7)
 	local x = 1 + (1 - y) * 0.55
-	self.scale = size * v3(x, y, x)
+	self.scale = size * v3(x, y * (self.crouch or 1), x)
 	local own: any = self.info.pose
 	if own ~= nil then
 		(own :: any)(self, dt, eye, far)
@@ -1120,8 +1201,17 @@ Folk.tools = {
 	noise = noise,
 }
 Folk.thing = Goods.thing
-Folk.peek = function(parent: Instance, box: CFrame, n: number): any
-	return (require :: any)(script:FindFirstChild("Peek")).new(Folk, parent, box, n)
+-- Folk.peek(box, n) or Folk.peek(parent, box, n)
+Folk.peek = function(a: any, b: any, c: number?): any
+	local Peek = (require :: any)(script:FindFirstChild("Peek"))
+	if typeof(a) == "CFrame" then
+		return Peek.new(Folk, workspace, a, b)
+	end
+	return Peek.new(Folk, a, b, c or 0)
+end
+-- the Tapper: false = he gives up
+function Folk.tap(self: any, on: boolean?)
+	self.knocking, self.round = on ~= false, if on == false then 6 else 0
 end
 (require :: any)(script:FindFirstChild("Pose"))(Folk)
 
