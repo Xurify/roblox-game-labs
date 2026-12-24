@@ -878,6 +878,10 @@ return function(Lab)
 				end
 			end
 		end
+		-- the stop from a distance: where it hangs, stands or lies
+		if leg and s.phase == "road" and leg.seconds * 46 - s.dist < 260 then
+			shot("near" .. s.state.leg)
+		end
 		local gas = s.state.station
 		if gas and gas.step == "sign" and s.phase == "road" and gas.at - s.dist < 190 then
 			to, slow = 0.95, false
@@ -1032,7 +1036,7 @@ return function(Lab)
 				end
 			end
 			if todo then
-				if use(todo.at + Vector3.new(0, 3, 0), "mend", false, true) then
+				if use(todo.at + Vector3.new(4, 3.6, 0), "mend", false, true) then
 					task.delay(0.8, shot, "mend" .. todo.n)
 				end
 			else

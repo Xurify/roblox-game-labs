@@ -326,6 +326,10 @@ local function clouds(self: any, dt: number)
 	end
 	local tint = c(84, 86, 106):Lerp(c(206, 214, 222), math.max(near, clamp((16 - self.shown) / 16, 0, 1) * 0.6))
 	tint = tint:Lerp(c(150, 158, 184), self.ring)
+	if self.kit.road.kind == "SKY" then
+		-- above the clouds the sun shines straight on it. Without this it would be a white wall
+		tint = tint:Lerp(c(34, 30, 58), 0.62)
+	end
 	if not self.tint or math.abs(tint.R - self.tint.R) > 0.006 then
 		self.tint = tint
 		for _, w in self.walls do

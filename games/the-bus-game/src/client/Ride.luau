@@ -3585,7 +3585,8 @@ local function offers(): { [string]: any }
 	if phase == "stop" and broken and broken.step == "broken" then
 		for n, at in BusPlan.MEND do
 			if broken.done[n] < 1 then
-				add("mend:" .. n, at + v3(0, 3, 0), "mend", { range = 9, near = 0.2 })
+				-- the sign is on the thing itself, so that you look at the little bus and not at the grass
+				add("mend:" .. n, at + v3(4, 3.6, 0), "mend", { range = 9, near = 0.2 })
 			end
 		end
 	end

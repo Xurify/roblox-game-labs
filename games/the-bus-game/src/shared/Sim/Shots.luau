@@ -40,16 +40,17 @@ Shots.BOAT = {
 	} :: { any },
 }
 
--- the wings go out: from beside the front wheel up and back, until both of them are in the picture against the sky
+-- the wings go out: from in front of the bus back along the street, until both of them are in the picture against the sky.
+-- Always over the cobbles: beside them stand trees and houses
 Shots.WINGS = {
 	length = 4.8,
 	enter = 0.85,
 	leave = 1.1,
 	keys = {
-		{ 0, 17, 5, -30, 6, 6, -6, 62 },
-		{ 1.2, 24, 9, -38, 4, 8, -4, 62 },
-		{ 3.2, 27, 17, -50, 0, 7, 0, 64 },
-		{ 4.8, 22, 21, -56, 0, 6, 2, 64 },
+		{ 0, 12, 4.4, -32, 0, 6, -10, 62 },
+		{ 1.2, 11.5, 6, -42, 0, 8, -4, 60 },
+		{ 3.2, 8, 9, -58, 0, 8, 0, 58 },
+		{ 4.8, 3, 11, -66, 0, 7, 0, 56 },
 	} :: { any },
 }
 

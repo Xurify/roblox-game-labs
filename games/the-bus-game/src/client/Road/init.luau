@@ -880,6 +880,7 @@ function Road.plan(self: Road, plan: any)
 		end
 		if leg.land == "SKY" then
 			Types.streets[leg.seed] = SkyWay.streets(leg, stations[i])
+			Types.stops[leg.seed] = leg.stop.kind
 		end
 		table.insert(self.legs, { land = known(leg.land), seed = leg.seed, length = length, halts = halts })
 	end

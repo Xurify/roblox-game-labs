@@ -99,7 +99,7 @@ local function hull(b: Carve.Builder)
 		local k = (1 - math.abs(t) ^ 5) ^ 0.5
 		k = math.max(k, 0.05)
 		rings[i + 1] = Mesh.ring(
-			cf(0, TALL / 2 + 0.2 - (1 - k) * 0.5, -t * LONG / 2) * ang(0, 0, 0),
+			cf(0, TALL / 2 + 0.2 - (1 - k) * 0.5, t * LONG / 2),
 			WIDE * (0.72 + 0.28 * k) * k ^ 0.3,
 			TALL * (0.78 + 0.22 * k) * k ^ 0.3,
 			28,

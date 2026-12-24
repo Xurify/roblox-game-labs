@@ -17,6 +17,7 @@ local tone = Homes.tone
 
 local EARTH = { c(150, 108, 88), c(124, 88, 84), c(104, 76, 88), c(86, 66, 90) }
 local GRASS = { c(150, 164, 82), c(166, 172, 88), c(136, 154, 80) }
+local WHITE = Color3.new(1, 1, 1)
 local TOP, SHADE = c(255, 238, 216), c(190, 160, 204)
 
 local function ease(a: number, b: number, x: number): number
@@ -276,6 +277,67 @@ function Things.alone(seed: number): (B, B)
 		timber = seed % 3 ~= 0,
 		free = true,
 	})
+	return b, g
+end
+
+-- The big store of the town. The first stop of a trip stands on its flat roof. The origin is the middle of the roof; the street
+-- crosses it along Z at x = Things.STORE.street, and there the low wall round the roof is open
+Things.STORE = { x = 126, z = 118, high = 86, street = -96 }
+function Things.store(): (B, B)
+	local b, g = Mesh.new(), Mesh.new()
+	local S = Things.STORE
+	local BRICK, TRIM = c(192, 116, 98), c(246, 226, 196)
+	b:box(v3(S.x * 2, S.high, S.z * 2), 1.2, cf(0, -S.high / 2, 0), BRICK)
+	for i = 0, 4 do
+		local y = -2 - i * 20
+		local out = if i == 0 then 5 else 2
+		b:box(v3(S.x * 2 + out, if i == 0 then 3.4 else 1.4, S.z * 2 + out), 0.4, cf(0, y, 0), tone(TRIM, 1 - i * 0.05))
+	end
+	-- the low wall round the roof
+	for _, e in { -1, 1 } do
+		b:box(v3(2.4, 3.2, S.z * 2), 0.4, cf(e * (S.x - 0.6), 1.2, 0), TRIM)
+		local open = 21
+		local left, right = S.street - open + S.x, S.x - (S.street + open)
+		b:box(v3(left, 3.2, 2.4), 0.4, cf(-S.x + left / 2, 1.2, e * (S.z - 0.6)), TRIM)
+		b:box(v3(right, 3.2, 2.4), 0.4, cf(S.x - right / 2, 1.2, e * (S.z - 0.6)), TRIM)
+	end
+	-- four floors of tall windows. Somebody has left the light on in most of them
+	local function wall(from: Vector3, along: Vector3, out: Vector3, long: number, seed: number)
+		local n = math.floor(long / 21)
+		for floor = 0, 3 do
+			for i = 1, n do
+				local at = from + along * ((i - 0.5) / n * long) + v3(0, -13 - floor * 20, 0)
+				local face = CFrame.lookAt(at, at - out)
+				b:box(v3(11, 14.4, 0.9), 0.2, face, TRIM)
+				local lit = noise(i * 1.7 + seed, floor * 2.3) > -0.22
+				local pane = if lit then g else b
+				for _, s in { -1, 1 } do
+					pane:box(v3(4.4, 12.2, 1.3), 0.1, face * cf(s * 2.45, 0, 0), if lit then WHITE else c(72, 78, 122))
+				end
+			end
+		end
+	end
+	wall(v3(-S.x, 0, S.z), Vector3.xAxis, Vector3.zAxis, S.x * 2, 1)
+	wall(v3(-S.x, 0, -S.z), Vector3.xAxis, -Vector3.zAxis, S.x * 2, 5)
+	wall(v3(-S.x, 0, -S.z), Vector3.zAxis, -Vector3.xAxis, S.z * 2, 9)
+	-- on the roof, behind the lawn: chimneys and the water tank on its legs
+	for i, at in { v3(96, 0, -84), v3(108, 0, -60), v3(104, 0, 78) } do
+		b:box(v3(7, 17, 7), 0.6, cf(at + v3(0, 8.5, 0)), tone(BRICK, 0.9))
+		b:box(v3(8.6, 2, 8.6), 0.4, cf(at + v3(0, 17.4, 0)), TRIM)
+		b:lathe({ v2(1.7, 18), v2(1.4, 22), v2(0, 22) }, 10, cf(at), tone(c(214, 128, 88), 1 - i * 0.05))
+	end
+	local tank = v3(94, 0, 40)
+	for _, x in { -6, 6 } do
+		for _, z in { -6, 6 } do
+			b:tube({ tank + v3(x, 0, z), tank + v3(x * 0.85, 17, z * 0.85) }, 0.7, 6, c(110, 80, 80))
+		end
+	end
+	b:lathe(
+		{ v2(0, 16), v2(9.4, 16), v2(9.8, 30), v2(10.6, 30.4), v2(0, 38) },
+		18,
+		cf(tank),
+		{ c(150, 104, 84), c(168, 118, 90), c(182, 130, 96), c(104, 84, 124), c(120, 96, 140) }
+	)
 	return b, g
 end
 

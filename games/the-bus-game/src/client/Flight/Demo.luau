@@ -1,11 +1,12 @@
 --!strict
 --[[ The bus with its wings, and the town in the sky.
   bash scripts/demo.sh Flight 120
-workspace attribute FolkShow = "wings", "sky" or "whale": only that part ]]
+workspace attribute FolkShow = "wings", "sky", "whale" or "stops": only that part ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Plan = require(ReplicatedStorage.Shared.Sim.Plan) :: any
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan) :: any
+local Shots = require(ReplicatedStorage.Shared.Sim.Shots) :: any
 local SkyWay = require(ReplicatedStorage.Shared.Sim.SkyWay)
 local Demo = {}
 local v3 = Vector3.new
@@ -59,7 +60,7 @@ function Demo.play(kit: any)
 	task.wait(1.5)
 	bus:mode("dry", 1)
 	go(1, 0.05)
-	if only ~= "sky" and only ~= "whale" then
+	if only ~= "sky" and only ~= "whale" and only ~= "stops" then
 		shot("w1-folded", v3(34, 9, -36), v3(0, 8, 0))
 		shot("w2-folded-back", v3(-24, 14, 40), v3(0, 9, 8))
 		go(1, 0.3)
@@ -78,7 +79,7 @@ function Demo.play(kit: any)
 		shot("w9-wheel", BusPlan.DRIVER.Position + v3(0, 3, 0), BusPlan.DRIVER.Position + v3(1.5, 2.4, -20))
 		speed = 0
 	end
-	if only ~= "wings" and only ~= "whale" then
+	if only ~= "wings" and only ~= "whale" and only ~= "stops" then
 		bus:mode("air", 1)
 		local eye = BusPlan.DRIVER.Position + v3(0, 3, 0)
 		go(1, 0.1)
@@ -97,7 +98,7 @@ function Demo.play(kit: any)
 		shot("s7-stop", v3(30, 5, 16), v3(-6, 4, -30))
 		shot("s8-stop-side", v3(20, 5, -30), v3(80, 0, 20))
 	end
-	if only ~= "wings" and only ~= "sky" then
+	if only ~= "wings" and only ~= "sky" and only ~= "stops" then
 		go(2, 0.4)
 		bus:mode("air", 1)
 		speed = 46
@@ -108,6 +109,36 @@ function Demo.play(kit: any)
 			shot("n" .. t * 2, v3(-40, 30, 40), v3(80, -14, -20), 0.3)
 		end
 		speed = 0
+	end
+	if only == nil or only == "stops" then
+		-- what the game shows when the wings go out
+		go(1, 0.2)
+		for i, k in Shots.WINGS.keys do
+			bus:mode("air", (i - 1) / 3)
+			bus:fly((i - 1) / 3, 0)
+			shot("p" .. i, v3(k[2], k[3], k[4]), v3(k[5], k[6], k[7]), 0.8)
+		end
+		-- the stops with their real houses, from the air and from beside
+		local Places = (require :: any)(client.Places)
+		for n, l in plan.legs do
+			if n > 3 then
+				break
+			end
+			local place = Places.new(kit, l.stop, plan)
+			go(n, 0.8)
+			local at, box = l.seconds * SkyWay.SPEED, BusPlan.STOP
+			road:clear(at, box.x0, box.x1, box.z0, box.z1)
+			road:carry(place.model, at)
+			local eye = BusPlan.DRIVER.Position + v3(0, 3, 0)
+			task.wait(1)
+			shot("q" .. n .. "-coming", eye, eye + v3(3, -1.6, -20))
+			shot("q" .. n .. "-from-above", v3(-150, 60, 60), v3(60, -20, -160))
+			go(n, 1)
+			task.wait(0.6)
+			shot("q" .. n .. "-behind", v3(330, 50, 150), v3(60, -10, 0))
+			shot("q" .. n .. "-street", v3(-9, 5, 26), v3(40, 5, -30))
+			place.model:Destroy()
+		end
 	end
 	print(string.format("DEMO %.2f ms a frame, %d things", cost / math.max(frames, 1) * 1000, #road.scene.items))
 end

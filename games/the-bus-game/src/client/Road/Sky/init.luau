@@ -210,6 +210,11 @@ land = {
 				)
 			end)
 		end
+		job(function()
+			local b, g = Things.store()
+			finish("store", b, { smooth = 30, material = MATT }, 260)
+			finish("storeLit", g, NEON, 260)
+		end)
 		for i = 1, 4 do
 			job(function()
 				local b, g = Things.quarter(i * 11, ({ 3, 4, 2, 5 })[i], ({ 34, 40, 27, 46 })[i])
@@ -352,6 +357,34 @@ land = {
 						end
 						if not q.solid then
 							continue
+						end
+						local kind = if q.to > p.length and i < #t.path.pieces then Types.stops[p.seed] else nil
+						local mid = p.from + p.length
+						local here = mid >= t.s - 39 and mid < t.s + 39
+						if kind == "shelter" and kit.store then
+							-- this one is on the roof of the big store, and the store has its cellar with it
+							if here then
+								local roof = cf(-Things.STORE.street, LAWN - 1.1, t.s - mid)
+								t.put(kit.store, roof, 1, nil, { ground = true })
+								t.put(kit.storeLit, roof, 1, nil, { ground = true })
+								t.put(
+									kit.ground1,
+									roof * cf(0, 4 - Things.STORE.high, 0),
+									v3(1.5, 0.9, 1.36),
+									nil,
+									{ ground = true }
+								)
+							end
+							-- the lawn beside the street is still there, or it would lie on tar
+						elseif kind and kind ~= "wreck" and here then
+							-- the garden and the hills behind the house belong to the same piece of earth
+							t.put(
+								kit.ground2,
+								cf(122, LAWN - 8, t.s - mid),
+								v3(1.22, 1.15, 1.3),
+								nil,
+								{ ground = true }
+							)
 						end
 						local parts = math.max(1, math.ceil((last - first - 40) / 150))
 						for j = 1, parts do
