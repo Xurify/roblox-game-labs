@@ -11,6 +11,22 @@ A flawless co-op game for friends, best with two or three, up to four. Animal sc
 - Exists already: keeping strange passengers off a bus (Last Bus Home, Route Zero), sorting real from fake patients and treating them (Animal Hospital).
 - Ours: **it is about bringing kids home**, not about surviving. **Every fake card belongs to a real kid** who was left standing somewhere: find the alien, read the card, fetch the kid. Aliens change shape **inside** the bus. **Only the driver's mirror shows what they are, and only for a moment.** The bus goes on land, on water and under water, in the same town.
 
+### Proven underneath, our own on top
+The owner, 2026-12-23: "having a unique twist or a complete revamp is the road we want to take, but obviously there are some tried and true things that we should possibly follow".
+- **Follow what is proven in how a game explains itself:** one next step, one new thing at a time, every change says why, nothing stops the game, short first round, start again at once (`polish.md`). Players know these from other games, so they cost nobody any effort. No points for being original here.
+- **Be our own in what you do, see and tell a friend.** Every mechanic somebody else has needs a turn that only works on this bus:
+
+| Known from elsewhere | Our turn |
+|---|---|
+| spot the fake one | its card belongs to a real kid out in the rain, and you go and fetch that kid |
+| turn it away at the counter | it is already on board, looks like something else, and only the driver's mirror gives it away for a moment |
+| give the right item | the bus moves: brake hard and the cocoa spills, sit two wrong kids together and they fight |
+| a sanity bar | five buttons on your coat; at none you are a yellow ball, and a duckling pulls you out |
+| the same rooms, only harder | the same street: dry, flooded, sunk, in the sky |
+| a shop | you drive in and bolt it on yourselves |
+
+**The test for a new idea:** would a player tell it as "like Animal Hospital, but on a bus"? Then it needs another turn, or it stays out.
+
 ## Co-op first: seven rules every mechanic has to pass
 1. Two can share it, one can still do it, four do not stand in each other's way. **We tune for two first**, then three, four, one.
 2. Nobody waits. There is always at least one open job for each player, and never more than about two.
