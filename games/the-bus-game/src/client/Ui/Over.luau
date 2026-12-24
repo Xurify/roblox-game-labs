@@ -1,12 +1,14 @@
 --!strict
 --[[ Over: what hangs over heads and things: the wish of a kid, a question mark, a paw that points.
   Over.want(figure, want?, gave?)     a felt patch 5.5 above the floor. nil: helped, it comes off; gave: it gave up, the patch falls
+  Over.ring(figure, k?)               a ring around it that runs out: 1 full, 0 over. Without a wish it hangs there alone
   Over.doubt(figure, on)              a tag with a question mark
   Over.paw(at, stripe)                4 seconds in the colour of a coat
   Over.step(dt)    Over.clear() ]]
 local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
+local Ring = require(script.Parent.Ring)
 local Set = require(script.Parent.Set)
 
 local Over = {}
@@ -24,6 +26,8 @@ type Hung = {
 	gave: boolean,
 	kind: "wish" | "doubt",
 	seed: number,
+	ring: Ring.Ring?,
+	left_: number?, -- what the ring shows
 }
 local wishes: { [any]: Hung } = {}
 local doubts: { [any]: Hung } = {}
@@ -84,6 +88,19 @@ function Over.want(figure: any, want: string?, gave: boolean?)
 		h.k.to, h.turn.to = 1, 0
 		wishes[figure] = h
 		Move.sound("signs_wish", 0.45)
+	end
+end
+local rings: { [any]: number } = {}
+function Over.ring(figure: any, k: number?)
+	rings[figure] = k
+	local h = wishes[figure]
+	if k and not h then
+		-- somebody whom nothing ails but the time: thunder is the picture for "hurry"
+		Over.want(figure, "scared")
+		h = wishes[figure]
+	end
+	if h then
+		h.left_ = k
 	end
 end
 function Over.doubt(figure: any, on: boolean)
@@ -149,6 +166,19 @@ function Over.step(dt: number)
 		for _, h in map do
 			follow(h)
 			h.t += dt
+			local k = h.left_
+			local r = h.ring
+			if k and not r then
+				r = Ring.new(h.body, 0)
+				r.frame.Size = UDim2.fromScale(1.22, 1.22)
+				h.ring = r
+			end
+			if r then
+				r.frame.Visible = k ~= nil
+				if k then
+					r.set(k)
+				end
+			end
 			h.size.Scale = math.max(0.01, h.k:step(dt))
 			local sway = if calm then 0 else math.sin(h.t * 1.6 + h.seed) * 3.2
 			-- somebody who waits long gets restless: a little hop every now and then

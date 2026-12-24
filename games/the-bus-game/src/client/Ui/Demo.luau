@@ -1,0 +1,238 @@
+--!strict
+--[[ Demo: every piece of the interface, one after the other (scripts/demo.sh Ui 170). workspace.UiDemo = "report" shows one. ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Goods = require(script.Parent.Goods)
+local Signs = require(script.Parent.Signs) :: any
+
+local Demo = {}
+local v3 = Vector3.new
+
+function Demo.play(kit: any)
+	local only = workspace:GetAttribute("UiDemo")
+	local began = os.clock()
+	local s = Signs.new(kit)
+	local state, plan = kit.state(), kit.plan()
+	state.reached = 11
+	local target: any = nil
+	game:GetService("RunService").PreRender:Connect(function(dt)
+		if target then
+			s:badge(target, "E", "Q")
+		else
+			s:badge(nil, "E", "Q")
+		end
+		s:step(dt)
+	end)
+	local function scene(name: string, fn: () -> ())
+		if not only or only == name then
+			fn()
+		end
+	end
+	local figures: { any } = {}
+	for _, x in state.riders do
+		local f = kit.folk.new(kit.parent, x.rider.kind, x.rider.look, { home = x.rider.home })
+		f:sit(BusPlan.SEATS[x.seat].at, true)
+		table.insert(figures, f)
+	end
+	s:route(plan, state)
+	kit.look(v3(0, 6, 9), v3(0, 5.2, -20))
+
+	scene("title", function()
+		s:title(function() end)
+		task.wait(1.1)
+		kit.shot("title-a")
+		task.wait(3.4)
+		kit.shot("title")
+		s:hide("title")
+		task.wait(0.8)
+	end)
+	scene("stages", function()
+		s:stages(11, function() end)
+		task.wait(2)
+		kit.shot("stages")
+		s:hide("stages")
+		task.wait(0.6)
+	end)
+	scene("coat", function()
+		s:coat({ animal = "bear", stripe = 2 }, { "goat" }, function() end)
+		task.wait(2)
+		kit.shot("coat")
+		s:hide("coat")
+		task.wait(0.6)
+	end)
+	scene("card", function()
+		local cards = {
+			{ id = 1, kid = "kid_01" },
+			{ id = 2, kid = "kid_03", line = "a_crd_02", alive = 1.6 },
+			{ id = 3, kid = "kid_05", line = "a_crd_04" },
+		}
+		for i, c in cards do
+			local m = s:card(c)
+			m:PivotTo(CFrame.lookAt(v3(i * 2.1 - 4.2, 5.4, 3), v3(i * 1.2 - 2.4, 5.6, 9)))
+			m.Parent = kit.parent
+		end
+		s:read(cards[2])
+		task.wait(2.1)
+		kit.shot("card")
+		s:read(cards[1])
+		target = { icon = "card_stop", alt = "card_accept", at = v3(0, 5, 3) }
+		task.wait(1.4)
+		kit.shot("card2")
+		s:read(nil)
+	end)
+	scene("act", function()
+		target = { icon = "card_stop", alt = "card_accept", at = v3(0, 6, 3) }
+		task.wait(1.2)
+		kit.shot("act-card")
+		target = { icon = "relight", at = v3(0, 6, 2) }
+		for i = 1, 12 do
+			s:work("lamp:1", i / 18, {})
+			task.wait(0.08)
+		end
+		kit.shot("act-hold")
+		target = nil
+	end)
+	scene("wants", function()
+		for i, w in { "cold", "thirsty", "scared", "fight", "asleep" } do
+			if figures[i] then
+				s:want(figures[i], w)
+				if i <= 2 then
+					s:clock(figures[i], 1 - i * 0.3)
+				end
+			end
+		end
+		if figures[1] then
+			s:doubt(figures[1], true)
+			s:bubble("thx_blankets_1", figures[1])
+		end
+		s:paw(v3(1, 1, -4), 2)
+		s:radio("rad_01")
+		task.wait(1.5)
+		kit.shot("wants")
+		kit.look(v3(-1, 5.6, -2), v3(-6, 4.6, -10))
+		task.wait(0.6)
+		kit.shot("wants-near")
+		s:clear()
+	end)
+	scene("route", function()
+		s:jump(5, "rescue")
+		kit.look(v3(0, 7.6, -9), v3(1.6, 10.4, -21))
+		task.wait(1)
+		kit.shot("route")
+		kit.look(v3(0, 6, 9), v3(0, 5.2, -20))
+	end)
+	scene("report", function()
+		local me = kit.me.UserId
+		local home = {}
+		for i, k in { "kid_01", "kid_02", "kid_03", "kid_05" } do
+			home[i] = { id = i, kid = k, happy = true }
+		end
+		s:ticket({
+			trip = 4,
+			home = home,
+			missed = {},
+			lead = 40,
+			coins = 64,
+			photos = { { what = "boxed" }, { what = "boxed" } },
+			best = 4,
+			star = { user = me, what = "cocoa" },
+			thanks = {},
+			remark = { by = "marge", id = "rep_01" },
+		}, function() end)
+		task.wait(1.9)
+		kit.shot("report-a")
+		task.wait(5.6)
+		kit.shot("report")
+		s:hide("ticket")
+		task.wait(0.6)
+	end)
+	scene("many", function()
+		local home = {}
+		for i = 1, 11 do
+			home[i] = { id = i, kid = string.format("kid_%02d", i), happy = true }
+		end
+		s:ticket({
+			trip = 9,
+			home = home,
+			missed = { "kid_12" },
+			coins = 164,
+			photos = {},
+			star = { user = kit.me.UserId, what = "driver" },
+			remark = { by = "boss", id = "rep_02" },
+		}, function() end)
+		task.wait(8)
+		kit.shot("report-many")
+		s:hide("ticket")
+		task.wait(0.6)
+	end)
+	scene("over", function()
+		s:over({ why = "storm", trip = 4, kids = 23, best = 4, isBest = true, photos = {} }, function() end)
+		task.wait(2.6)
+		kit.shot("over")
+		s:hide("over")
+		task.wait(0.6)
+	end)
+	scene("board", function()
+		for _, name in { "pause", "settings", "leave", "lost" } do
+			s:board(name)
+			task.wait(1.5)
+			kit.shot("board-" .. name)
+		end
+		s:board(nil)
+		task.wait(0.6)
+	end)
+	scene("log", function()
+		s:log({ "hitchhiker" })
+		task.wait(1.4)
+		kit.shot("log-new")
+		s:log({ "hitchhiker", "tapper", "fire" })
+		s:book()
+		task.wait(1.6)
+		kit.shot("log")
+		s:hide("log")
+	end)
+	scene("price", function()
+		for i, id in { "seats", "rackfan", "door" } do
+			s:price({ id = id, price = 40 * i, own = i == 3, can = i ~= 2 }, v3(i * 3.4 - 6.8, 7, 2))
+		end
+		s:caught(22, 3, 1)
+		task.wait(1.5)
+		kit.shot("price-storm")
+		s:caught(nil)
+	end)
+	scene("drawings", function()
+		for i, what in
+			{ "driver", "blankets", "catcher", "comfort", "fixer", "rescuer", "lamps", "friend", "song", "passenger" }
+		do
+			local animals = { "bear", "goose", "toad", "badger", "goat" }
+			local m = s:drawing(animals[(i - 1) % 5 + 1], i % 6 + 1, what)
+			m:PivotTo(CFrame.new(((i - 1) % 5) * 1.7 - 3.4, 7 - (i - 1) // 5 * 2, 4) * CFrame.Angles(0, math.pi, 0))
+			m.Parent = kit.parent
+		end
+		kit.look(v3(0, 6, 9), v3(0, 6, 0))
+		task.wait(6)
+		kit.shot("drawings")
+	end)
+	local took = 0
+	for _, t in Goods.took do
+		took += t
+	end
+	print(
+		"UI pictures",
+		(function()
+			local n = 0
+			for _ in Goods.took do
+				n += 1
+			end
+			return n
+		end)(),
+		"left",
+		Goods.left(),
+		"seconds of painting",
+		took,
+		"after",
+		os.clock() - began
+	)
+end
+
+return Demo

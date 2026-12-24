@@ -78,7 +78,8 @@ function Price.new(item: Item, at: Vector3 | CFrame): Tag
 		if not gui.Parent then
 			return false
 		end
-		all.Rotation = k:step(dt) + (if Move.calm() then 0 else math.sin(os.clock() * 1.1 + anchor.WorldPosition.Z) * 1.2)
+		all.Rotation = k:step(dt)
+			+ (if Move.calm() then 0 else math.sin(os.clock() * 1.1 + anchor.WorldPosition.Z) * 1.2)
 		return true
 	end)
 	function tag.remove(_: any)

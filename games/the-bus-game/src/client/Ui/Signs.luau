@@ -25,9 +25,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Words = require(ReplicatedStorage.Shared.Words)
+local Act = require(script.Parent.Act)
 local Board = require(script.Parent.Board)
 local Card = require(script.Parent.Card)
 local Coat = require(script.Parent.Coat)
+local Drawing = require(script.Parent.Drawing)
+local Goods = require(script.Parent.Goods)
 local Jobs = require(script.Parent.Jobs)
 local Log = require(script.Parent.Log)
 local Machine = require(script.Parent.Machine)
@@ -46,7 +49,11 @@ local Signs = {}
 Signs.__index = Signs
 Signs.PLAN = 2
 
-export type Signs = typeof(setmetatable({} :: { kit: any, gui: ScreenGui, strip: any, trip: number }, Signs))
+type Hanging = { icon: string, alt: string?, at: Vector3, rim: Instance? }
+export type Signs = typeof(setmetatable(
+	{} :: { kit: any, gui: ScreenGui, strip: any, trip: number, mean: Hanging?, one: string, two: string },
+	Signs
+))
 
 local layer: ScreenGui? = nil
 local function gui(): ScreenGui
@@ -55,7 +62,10 @@ local function gui(): ScreenGui
 		return have
 	end
 	Stock.fill()
+	-- what is only there for rare moments is painted when somebody looks at it
+	Goods.lazy = true
 	Shelf.fill()
+	Goods.lazy = false
 	local g = Instance.new("ScreenGui")
 	g.Name = "Signs"
 	g.IgnoreGuiInset = true
@@ -66,6 +76,7 @@ local function gui(): ScreenGui
 	layer = g
 	Move.fit()
 	-- the lowest first
+	Act.build(g)
 	Talk.build(g)
 	Card.build(g)
 	Storm.build(g)
@@ -78,11 +89,20 @@ local function gui(): ScreenGui
 end
 
 function Signs.new(kit: any): Signs
-	local s = setmetatable({ kit = kit, gui = gui(), strip = nil :: any, trip = 1 }, Signs)
-	if kit.sound then
+	local s = setmetatable({
+		kit = kit,
+		gui = gui(),
+		strip = nil :: any,
+		trip = 1,
+		mean = nil :: Hanging?,
+		one = "E",
+		two = "Q",
+	}, Signs)
+	local play: any = kit.sound
+	if play then
 		-- the pieces ask for "ui_..." and "signs_..."
 		Move.sound = function(name: string, volume: number?)
-			kit.sound(name, nil, volume)
+			(play :: any)(name, nil, volume)
 		end
 	end
 	s.strip = Route.new(kit.parent, BusPlan.ROUTE)
@@ -111,6 +131,15 @@ end
 function Signs.paw(_: Signs, at: Vector3, stripe: number)
 	Over.paw(at, stripe)
 end
+-- a ring that runs out around the wish of this one: clock(figure, 1 to 0), clock(figure) takes it away.
+-- clock(seconds) is the one over the gate at Lou's
+function Signs.clock(_: Signs, what: any, k: number?)
+	if type(what) == "table" then
+		Over.ring(what, k)
+	else
+		Storm.gate(what)
+	end
+end
 function Signs.price(_: Signs, item: Price.Item, at: Vector3 | CFrame): Price.Tag
 	return Price.new(item, at)
 end
@@ -120,7 +149,7 @@ function Signs.read(self: Signs, card: TripTypes.Card?)
 	Card.read(card, self.trip)
 end
 function Signs.bubble(self: Signs, line: string, by: any, words: { [string]: any }?)
-	if by == "radio" then
+	if by == "radio" or by == nil then
 		self:radio(line, words)
 	else
 		Talk.bubble(Words.get(line, words), by)
@@ -129,29 +158,120 @@ end
 function Signs.radio(_: Signs, line: string, words: { [string]: any }?)
 	Talk.radio(Words.get(line, words))
 end
+-- what you can do now: Ride tells it every frame. target = { icon, alt?, at, rim? }
+function Signs.badge(self: Signs, target: Hanging?, one: string?, two: string?)
+	self.mean, self.one, self.two = target, one or "", two or ""
+end
+function Signs.work(_: Signs, _: string, done: number, _: any?)
+	Act.work(done)
+end
+function Signs.jump(self: Signs, by: number, _: string?)
+	self.strip.lead(by)
+end
+local known: { [string]: boolean }? = nil
+-- the whole list each time. Who meets something new sees its page at the side
 function Signs.log(_: Signs, pages: { string }?)
-	Log.show(pages)
+	if not pages then
+		Log.show(nil)
+		return
+	end
+	local before = known
+	local now: { [string]: boolean } = {}
+	for i, id in pages do
+		now[id] = true
+		-- the first list we ever hear has the new one at its end
+		if (before and not before[id]) or (not before and i == #pages) then
+			Log.new_(id)
+		end
+	end
+	known = now
+end
+function Signs.book(_: Signs)
+	local list: { string } = {}
+	local have: { [string]: boolean } = known or {}
+	for id in have do
+		table.insert(list, id)
+	end
+	table.sort(list)
+	Log.show(list)
 end
 function Signs.caught(_: Signs, left: number?, need: number?, done: number?)
 	Storm.set(left, need or 0, done or 0)
 end
-function Signs.ticket(_: Signs, data: any, done: () -> ())
-	Trip.ticket(data, done)
+-- me and the coats of the others
+local function now_(self: Signs): any
+	local read: any = self.kit.state
+	return if read then (read :: any)() else nil
+end
+local function people(self: Signs): Trip.Me
+	local state: any = now_(self)
+	local id = Players.LocalPlayer.UserId
+	local me: Trip.Me = { user = tostring(id), animal = "bear", stripe = 1, crew = {} }
+	for _, m in (if state then state.crew else {}) :: { any } do
+		me.crew[m.user] = { animal = m.animal, stripe = m.stripe }
+		if m.user == id then
+			me.animal, me.stripe = m.animal, m.stripe
+		end
+	end
+	return me
+end
+function Signs.ticket(self: Signs, data: any, done: (() -> ())?)
+	Trip.ticket(data, done or function() end, people(self))
 end
 function Signs.over(_: Signs, data: any, done: (string) -> ())
 	Trip.over(data, done)
 end
-function Signs.title(_: Signs, done: () -> (), reached: number?, stage: (() -> ())?)
-	Start.title(done, reached or 1, stage)
+function Signs.title(self: Signs, done: () -> ())
+	local me = people(self)
+	local state: any = now_(self)
+	local reached = if state then state.reached or 1 else 1
+	local ask: any = self.kit.ask
+	Start.title(done, reached, {
+		animal = me.animal,
+		stripe = me.stripe,
+		coat = function()
+			self:coat(me, nil, function(animal, stripe)
+				if ask then
+					(ask :: any)("crew", animal, stripe)
+				end
+				me.animal, me.stripe = animal, stripe
+				Start.wear(animal, stripe)
+			end)
+		end,
+		set = function()
+			Board.show("settings")
+		end,
+		stage = function()
+			Start.stages(reached, function(n)
+				if n and ask then
+					(ask :: any)("begin", n)
+				end
+			end)
+		end,
+	})
 end
 function Signs.stages(_: Signs, reached: number, done: (number?) -> ())
 	Start.stages(reached, done)
 end
-function Signs.coat(_: Signs, now: Coat.Now, taken: { string }?, done: (string, number) -> (), try: ((string, number) -> ())?)
+-- the roll comes down: Trip 4
+function Signs.newTrip(_: Signs, n: number)
+	Start.trip(n)
+end
+function Signs.coat(
+	_: Signs,
+	now: Coat.Now,
+	taken: { string }?,
+	done: (string, number) -> (),
+	try: ((string, number) -> ())?
+)
 	Coat.show(now, taken or {}, done, try)
 end
 function Signs.board(_: Signs, sheet: string?, o: Board.Hooks?)
 	Board.show(sheet, o)
+end
+-- a drawing to pin up: { animal, stripe, what, line? }
+function Signs.drawing(_: Signs, animal: string, stripe: number, what: string): Model
+	return Drawing.model(animal, stripe, what, Words.get("thx_" .. what .. "_1"))
 end
 function Signs.pay(self: Signs, pay: number, at: Vector3)
 	Trip.pay(self.gui, pay, at)
@@ -183,6 +303,7 @@ end
 function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: number? }?)
 	Move.fit()
 	dt = math.min(dt, 0.1) / Move.slow
+	Act.step(dt, self.mean, self.one, self.two)
 	self.strip.step(dt, if drive then drive.dist else nil, if drive then drive.lead else nil)
 	Over.step(dt)
 	Card.step(dt)

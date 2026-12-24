@@ -42,7 +42,7 @@ function More.guilloche(c: Canvas, s: Shape, colour: Color3, k: number, gap: num
 	end)
 end
 
-function More.fill(patches: { [string]: any }, sky: Sky, dab: Dab)
+function More.fill(patches: { [string]: any })
 	-- the paper that rolls behind the glass of the strip: evening hills and a road, repeats every 400
 	paint("strip", 400, 240, 1.2, function(c)
 		local all = box(200, 120, 220, 140)
@@ -646,7 +646,7 @@ function More.late(sky: Sky, dab: Dab)
 				INK
 			)
 		end
-		c:fill(face, function(x, y, d)
+		c:fill(face, function(_, y, d)
 			return 0.1, 0.05, 0.1, smooth(-16, 0, d) * 0.4 + smooth(60, 0, y - 24) * 0.12
 		end)
 	end)

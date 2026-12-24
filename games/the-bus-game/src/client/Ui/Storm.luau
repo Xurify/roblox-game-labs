@@ -87,7 +87,39 @@ function Storm.set(left: number?, need: number, done: number)
 		Move.sound("signs_tick", if s <= 15 then 0.7 else 0.25)
 	end
 end
+-- the clock over the gate at Lou's: a tin sign on two chains, only for the last 30 s
+local gate: Frame? = nil
+local gateText: TextLabel? = nil
+local gateK = Move.spring(-1, 11, 0.6)
+function Storm.gate(left: number?)
+	if left and not gate then
+		local f = Set.frame(root.Parent :: Instance, "Gate", 420, 96, 0, 0, 4)
+		Move.scale(f, 1)
+		Set.nine(f, "tin", 210, 50, 420, 78, 18, 1)
+		gateText = Set.text(f, "", 36, Look.INK, 210, 47, 380, 46, { z = 2 })
+		gate = f
+	end
+	if gateText and left then
+		gateText.Text = Words.get("ui_break_clock", { n = left })
+	end
+	gateK.to = if left then 0 else -1
+end
+local function stepGate(dt: number)
+	local f = gate
+	if not f then
+		return
+	end
+	local k = gateK:step(dt)
+	f.Visible = k > -0.97
+	local by = Set.fit(420, 96)
+	local s = f:FindFirstChildOfClass("UIScale")
+	if s then
+		s.Scale = by
+	end
+	f.Position = UDim2.new(0.5, 0, 0, (64 + k * 140) * by)
+end
 function Storm.step(dt: number)
+	stepGate(dt)
 	local k = y:step(dt)
 	if not on and k < -0.98 then
 		root.Visible = false

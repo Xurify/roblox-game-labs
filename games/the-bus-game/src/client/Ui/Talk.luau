@@ -200,7 +200,7 @@ local function print_(frame: Frame, line: string): Strip
 	local long = wide + 62
 	local paper = Goods.image(clip, "tape", 0, 0, Vector2.new(long, 70))
 	paper.AnchorPoint = Vector2.new(0, 0.5)
-	paper.Position = UDim2.new(0, 0, 0, 35)
+	paper.Position = UDim2.fromOffset(0, 35)
 	paper.ScaleType = Enum.ScaleType.Tile
 	paper.TileSize = UDim2.fromOffset(300, 70)
 	paper.ZIndex = 1

@@ -211,7 +211,7 @@ local function place(s: any, dt: number)
 	local k = s.k:step(dt)
 	s.size.Scale = math.max(0.01, f)
 	-- at the right, so that the one who holds it stays free
-	s.frame.Position = UDim2.new(if small then 0.77 else 0.8, 0, (if small then 0.36 else 0.64) + (1 - k) * 0.85, 0)
+	s.frame.Position = UDim2.fromScale(if small then 0.77 else 0.8, (if small then 0.36 else 0.64) + (1 - k) * 0.85)
 	s.frame.Rotation = s.turn:step(dt) + (if Move.calm() then 0 else math.sin(os.clock() * 1.1) * 0.7)
 end
 function Card.step(dt: number)

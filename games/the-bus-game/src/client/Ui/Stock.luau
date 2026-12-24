@@ -7,6 +7,7 @@ local Canvas = require(script.Parent.Canvas)
 local Faces = require(script.Parent.Faces)
 local Goods = require(script.Parent.Goods)
 local StockMore = require(script.Parent.StockMore)
+local StockNew = require(script.Parent.StockNew)
 
 local Stock = {}
 type Canvas = Canvas.Canvas
@@ -376,6 +377,7 @@ local function mark(c: Canvas, name: string, x: number, y: number, r: number)
 end
 
 function Stock.fill()
+	StockNew.first()
 	-- ---------------------------------------------------- cards
 	for _, kind in Stock.KIDS do
 		paint("face_" .. kind, 120, 120, 1.8, function(c)
@@ -482,7 +484,7 @@ function Stock.fill()
 		dab(c, circle(12, 12, 8), hex("FFD257"), { y0 = 2, y1 = 26, line = 1.6 })
 		c:fill(circle(9.6, 9.2, 2.2), hex("FFF8DC"))
 	end)
-	StockMore.fill(PATCH, sky, dab)
+	StockMore.fill(PATCH)
 	-- ---------------------------------------------------- what you can do
 	for _, name in Stock.DO do
 		paint("do_" .. name, 64, 64, 1.7, function(c)
@@ -502,6 +504,7 @@ function Stock.fill()
 		end)
 	end
 	StockMore.late(sky, dab)
+	StockNew.fill()
 end
 
 return Stock

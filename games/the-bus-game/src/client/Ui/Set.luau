@@ -164,12 +164,9 @@ function Set.top(by: any): number
 	return 0
 end
 
-function Set.hang(
-	name: string,
-	size: UDim2,
-	o: { top: boolean?, far: number?, light: number? }?
-): (BillboardGui, Attachment)
-	local p = o or {}
+type Hang = { top: boolean?, far: number?, light: number? }
+function Set.hang(name: string, size: UDim2, o: Hang?): (BillboardGui, Attachment)
+	local p = (o or {}) :: Hang
 	local anchor = Instance.new("Attachment")
 	anchor.Name = name
 	anchor.Parent = workspace.Terrain

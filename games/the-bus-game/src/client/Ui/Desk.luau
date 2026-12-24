@@ -39,6 +39,8 @@ export type Plan = {
 	step: ((number) -> ())?,
 	speed: number?,
 	still: boolean?, -- the mouse stays with the game
+	level: boolean?, -- never turns: Roblox does not cut off what is inside something turned
+	small: number?, -- how much larger than usual on a small screen, as far as there is room
 }
 local FROM = {
 	below = Vector2.new(0, 1.15),
@@ -147,7 +149,7 @@ function Desk.open(parent: Instance, o: Plan): Desk
 		size.Scale = f * (1 + hit:step(dt) * 0.02)
 		local sway = if Move.calm() then 0 else math.sin(clock * 0.9) * 0.25
 		frame.Position = UDim2.new((o.x or 0.5) + from.X * x, d.shift.X * f, (o.y or 0.5) + from.Y * x, d.shift.Y * f)
-		frame.Rotation = turn:step(dt) + sway
+		frame.Rotation = if o.level then 0 else turn:step(dt) + sway
 		if o.step then
 			o.step(dt)
 		end
@@ -224,7 +226,13 @@ function Desk.plate(
 	Move.button(b, { act = act, hover = 1.05, press = 0.94, lean = 0.8 })
 	local input = UserInputService.PreferredInput
 	if letter and input ~= Enum.PreferredInput.Touch then
-		Set.key(b, if input == Enum.PreferredInput.Gamepad then (if letter == "Q" then "B" else "A") else letter, w - 6, h - 4, 9)
+		Set.key(
+			b,
+			if input == Enum.PreferredInput.Gamepad then (if letter == "Q" then "B" else "A") else letter,
+			w - 6,
+			h - 4,
+			9
+		)
 	end
 	return b
 end

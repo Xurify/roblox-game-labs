@@ -265,9 +265,9 @@ function Route.new(parent: Instance, at: CFrame): any
 				l.Position = UDim2.fromOffset(math.floor((i - 2) * LAND + shift + LAND / 2), H / 2)
 			end
 			for i, spot in spots do
-				local at = BUS + (i - x) * GAP
-				spot.frame.Visible = at > -70 and at < W + 70
-				spot.frame.Position = UDim2.fromOffset(at, GROUND - 60 * 0.7 + 9)
+				local where = BUS + (i - x) * GAP
+				spot.frame.Visible = where > -70 and where < W + 70
+				spot.frame.Position = UDim2.fromOffset(where, GROUND - 60 * 0.7 + 9)
 			end
 		end
 		for _, spot in spots do
