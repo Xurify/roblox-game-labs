@@ -285,7 +285,7 @@ Tune.LANTERN = 10 -- so long it looks for the light, then it takes a lamp
 
 -- ---------------------------------------------------------------- the air (trips 16 to 20, Sim/Air)
 Tune.ALOFT_FIRST = 5 -- seconds on a road through the air until the first kid floats up
-Tune.ALOFT_EVERY = { 28, 15, 11, 9 } -- and until the next one, for 1 to 4 active players: alone you have to let go of the wheel
+Tune.ALOFT_EVERY = { 28, 15, 11, 11 } -- and until the next one, for 1 to 4 active players: alone you have to let go of the wheel
 Tune.ALOFT_LONG = 14 -- so long it hangs under the ceiling, then it drops into its seat, frightened
 Tune.ALOFT_MOOD = 0.01 -- a second
 Tune.TUG = 0.9 -- one short hold and it sits again
