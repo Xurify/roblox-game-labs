@@ -65,17 +65,42 @@ Nothing here is ticked because somebody says so; next to it stands how it was se
 
 | | Good enough | How we find out | Now |
 |---|---|---|---|
-| From Play to moving | 10 s | clock in the lab, first start | open |
-| First job, first win | 10 s, 90 s | simulated crews and the lab | open |
-| Always clear what to do | somebody who never saw it reaches trip 2 without asking | the owner or a friend plays, we watch | open |
-| Errors of ours in the console | none in a whole trip, 1 and 2 players | lab | open |
-| Coming and going in the middle | nothing stops, nobody is stuck | lab with two clients | open |
-| Saving fails, connection breaks | plain sentence, nothing lost | lab with the store switched off | open |
-| Phone | everything reachable with two thumbs, letters 22 px or more at 844 x 390 | pictures, then a real phone | open |
-| Gamepad | a whole trip | needs a real one | open |
-| Two boxes on top of each other | never | pictures at every minute of a trip | open |
-| Every job moves, sounds, changes something | all in the contract's list | a table, one by one | open |
-| Pictures per second | 240 on the owner's PC, no stutter when a place appears | quiet PC | open |
-| People who get sick from movement | a switch that calms the camera | settings | open |
-| Where people stop playing | a count for each step of trip 1 to 3 | Roblox's own funnels | open |
-| Icon, pictures, age questions, name | done by the owner, prepared by us | | open |
+| From Play to moving | 10 s | clock in the lab, first start | **good.** You can walk 0.5 s after Play (desktop) and 1.0 s (phone). Loading before that belongs to PR #19 |
+| First job, first win | 10 s, 90 s | simulated crews and the lab | **first win good, first job not in the lab.** First kid let on 26 s, 28 s and 35 s after Play. At the wheel after 11 s, 13 s and 20 s: a scripted player in a busy lab at about 14 pictures a second, so slower than a person. The workshop arrival is with the HUD builder (`fix/bus-game-flow`) |
+| Always clear what to do | somebody who never saw it reaches trip 2 without asking | the owner or a friend plays, we watch | open: needs a person |
+| Errors of ours in the console | none in a whole trip, 1 and 2 players | lab | **good.** 0 in a whole trip 1: alone on desktop, alone on a phone, and twice with two players. Roblox itself warns once at the start ("Player:Move called, but player currently has no character") |
+| Coming and going in the middle | nothing stops, nobody is stuck | lab with two clients | **open.** Two whole trips together ended for both, 5 kids home. In each, a client showed kids at the first stop later than the other (1.7 s and 2.4 s; we allow 1 s) because it was still building the figure. The joining and leaving runs (`scripts/friends.sh` with `cases`, `drop-curled`, `drop-sleeper`, `late`, `late-stop`) are still to be done |
+| Saving fails, connection breaks | plain sentence, nothing lost | lab with the store switched off | **good.** "Could not save yet. Still trying." once, then "Saved." within 3 s of the store coming back. A save that could not be read is added to what was earned since: 530 of 530 coins. Silent server: "Connection lost. Waiting for it to come back." after 5 s, and it goes by itself. `scripts/ready.sh`, `tests/vault.spec.luau` |
+| Phone | everything reachable with two thumbs, letters 22 px or more at 844 x 390 | pictures, then a real phone | **menus: last fix still to be seen.** Settings had letters of 12 px; now a wide sheet. Title, stages, coat, log book, pause and leave measured 22 px or more, buttons 44 px or more. Sound and settings measured 20 to 21 px and were enlarged after that. **In the bus: handed to the HUD builder (`fix/bus-game-flow`)**: action words 18 to 19 px, guide plate 19 px, shift report 11 to 16 px. A real phone: open |
+| Gamepad | a whole trip | needs a real one | **every action has a button** (`tests/ready.spec.luau` reads the list), and menus, stages and log book can be selected. A whole trip with a real one: open |
+| Two boxes on top of each other | never | pictures at every minute of a trip | **good in a trip.** 0 in 210 samples on desktop and 240 on a phone, one each second, and none in the pictures. Found in the menus: stage cards hung over the title. Fixed, still to be seen |
+| Every job moves, sounds, changes something | all in the contract's list | a table, one by one | **good by reading the code, not by watching each one.** Table below. One was silent: a leak. Fixed |
+| Pictures per second | 240 on the owner's PC, no stutter when a place appears | quiet PC | open: not measured here, the lab was busy |
+| People who get sick from movement | a switch that calms the camera | settings | **good.** Settings, "Less camera movement". Up and down 0.26 to 0.00 studs, lean 1.9 to 0.2 degrees, measured with a real click. It is still on after leaving and joining |
+| Where people stop playing | a count for each step of trip 1 to 3 | Roblox's own funnels | **built, not yet seen on Roblox.** 19 steps, server only, in a pcall. Roblox does not record in Studio, so the dashboard has to be looked at after publishing |
+| Icon, pictures, age questions, name | done by the owner, prepared by us | | open: the owner |
+
+### Every job, one by one
+Read in the code on 2026-12-24 (`Ride.luau`, `Crew/Paws.luau`, `Bus/Inside`, `Sounds/Night.luau`): what a player can be offered. "Paws" is what your own hands do. Others see the same from outside.
+
+| Job | Paws | Sound | What changes |
+|---|---|---|---|
+| wave, stop (cards) | reach | `kid_board`, `kid_wrong`; a fake `folk_splat` | the kid gets on, or walks away |
+| take a blanket, mop, broom, cork, candy, extinguisher | grab | `take_...` | it is in your hand |
+| put back, give | give | `put_back`, `kid_give` | hand empty |
+| kid (blanket, cocoa, calm, wake) | give or hold | `kid_care` | the wish goes away |
+| take, give, put down a sleeping kid | lift | `kid_lift`, `kid_lay` | the kid is on your arm, then home |
+| grab, box, lid | grab | `alien_got`, `alien_box` | the fake is caught, the box is full |
+| damp blanket, rack | grab | `rack_hang`, `rack_dry`, `rack_aside` | it hangs there and dries |
+| mug | pour | `mug_fill`, `mug_full` | the mug fills |
+| fire, foam | spray | `danger_fire_foam`, `prank_foam` | fire out, friend covered in foam |
+| lamp | reach | `lamp_on` | light |
+| mess | wipe | `mess_clean` | the puddle is gone |
+| leak | reach | **none before; now `mess_spill` when water comes in, `take_cork` when it is shut** | the spray of water stops |
+| window, curtain | reach, `blind_shut`, `blind_open` | `window_open`, `window_shut`, `curtain` | it moves |
+| horn, wheel | hands on the wheel | `bus_horn`, engine | kids hurry, the bus drives |
+| work outside | work | `trouble_done` | the trouble is gone |
+| nozzle, knock | reach | `nozzle_in`, `nozzle_out`, `tank_full`, `knock` | the tank fills, the kid comes out |
+| sing, drink | hold | `song`; drinking has no sound of its own | courage |
+
+`switch` and `bell` are in the contract, but no player is offered them today.

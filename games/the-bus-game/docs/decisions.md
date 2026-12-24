@@ -397,3 +397,15 @@ The lead: the steering wheel on his raincoat looks like the Mercedes star.
 | The badge on all five disguises is a small red bus in crayon, on the same taped card | A circle with three even spokes is the mark of a car maker: DMG ["registered both a three-pointed and a four-pointed star as trademarks"](https://en.wikipedia.org/wiki/Mercedes-Benz) in 1909. A bus also says sooner what he wants to be | seen in close-ups | |
 | His paper-plate wheel and the wheel on the drawing for the best driver have six spokes and a red hub | The same three even spokes were in both. Six read as a wagon wheel | seen in close-ups | the wheel of the bus itself has four |
 | The small "drive" sign keeps its two arms and one post | It is a T, not three even spokes, and it has a wide hub | looked at in the code | |
+
+### 2026-12-24: ready to be published
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Saving never gives up while the server lives; the player hears of it after two failures, in one sentence at the bottom, and once more when it works | Somebody who knows can wait before leaving. A window with buttons would ask for a decision nobody can make | measured with the store off (`scripts/ready.sh`) | if the server itself shuts down during an outage, what was earned since the last save is lost |
+| A save that could not be read at the start is not overwritten: what is earned is added when it can be read | The old way would have replaced a rich player's save by an empty one | measured, 530 of 530 coins; `tests/vault.spec.luau` | |
+| "Less camera movement" takes away the bobbing and shaking and leaves a tenth of the leaning | At three tenths the lean only fell from 1.2 to 0.7 degrees, which is not calm. Without any lean curves feel broken | measured; the last tenth is a guess | |
+| On a phone settings, sound and pause are one plain wide sheet, not the upright clipboard | The clipboard had letters of 12 px. The brief asks for 22 | measured in the lab at 844 x 390 | looks different from desktop |
+| The log book lies on plain paper until its picture is painted | The words stood on the road for some seconds, on desktop and phone | seen in our own pictures | |
+| The title goes away while the stage cards hang there; on a phone the trip number stands on the picture | Cards and title covered each other, and two lines of 22 px do not fit under the picture | seen in our own pictures | |
+| 19 funnel steps for trips 1 to 3 with fixed numbers, sent only by the server, each once per visit | Roblox's onboarding funnel wants steady step numbers: Roblox's own skill `rbx-instrument-analytics`, read in Studio | Roblox's guide; not yet seen with real players | adding a step later means a new funnel |
