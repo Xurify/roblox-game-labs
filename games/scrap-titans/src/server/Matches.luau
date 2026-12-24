@@ -392,7 +392,6 @@ function Matches.onDeath(victim: Mechs.Mech, killedBy: Mechs.Mech?, now: number)
 		if kh and killer.team ~= victim.team then
 			kh.kills += 1
 			Story.wrecked(kh.book, victim, foeOf(victim))
-			Net.notify(killer.owner, "good", `DESTROYED {victim.pilot}! (+1 Kill)`)
 		end
 	end
 

@@ -751,7 +751,9 @@ function Progression.buyMerchant(player: Player, offerId: string, now: number): 
 	if target.kind == "mutation" and target.block and target.mut then
 		local k = Defs.mutKey(target.block, target.mut)
 		prof.inv[k] = (prof.inv[k] or 0) + 1
-		Net.notify(player, "rare", `You bought {target.label}`)
+		local bDef, mDef = Defs.get(target.block), Config.Mutations[target.mut]
+		local what = if bDef and mDef then `{mDef.name} {bDef.name}` else target.label
+		Net.notify(player, "rare", `You bought {what}`)
 	elseif target.kind == "paint" and target.paint then
 		prof.paints[target.paint] = true
 		Net.notify(player, "good", `You bought {target.label}`)
@@ -941,7 +943,7 @@ function Progression.buyShop(player: Player, itemId: string, now: number): boole
 		Net.notify(player, "good", `You bought {item.label}`)
 	elseif item.kind == "pass" then
 		prof.owned.raidpass = true
-		Net.notify(player, "good", "You bought the raid pass")
+		Net.notify(player, "good", "You bought the hunter trophies")
 	end
 	Data.markDirty(player)
 	Progression.sync(player, now)

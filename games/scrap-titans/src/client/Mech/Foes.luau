@@ -1592,6 +1592,8 @@ end
 return {
 	Draw = S,
 	Mirror = {
+		"hipballF",
+		"hipballK",
 		"pauldronPot",
 		"pauldronFuse",
 		"pauldronStove",

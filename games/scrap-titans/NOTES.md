@@ -38,7 +38,7 @@
 
 ## Status and next
 - **2026-12-23, branch `feat/scrap-titans-closed-cockpit`:** the owner chose the storybook look for everything. Stage 1 is built: a person clearly drives (glass cabin instead of a head, `Mech/Mecha.luau`; moves in `Mech/Pilot.luau`; climbing out in `Mech/Bail.luau`). Measure it with `lab/routes-extra/driver*` and `python lab/driver.py <folder>`. Next: the owner looks at it, then stage 2.
-- Working: yard, build bench, 5 v 5 fights with parts that shear off and become clubs, the loop above, raids, orders, shelf, trades, smelter, Tester Panel.
+- Working: yard, build bench, 4 v 4 fights with parts that shear off and become clubs, the loop above, raids, orders, shelf, trades, smelter, Tester Panel.
 - Sound: every recipe is in `src/client/Audio.luau` (heavy metal, hydraulics, relays), and `Audio.mode` changes place and music. `Sfx.report()` counts what played and what never did.
 - A held limb swings with FIRE when a foe is close, so the club needs no extra button.
 - Never move replicated parts through a model whose parent is nil: clients get a delete and a new part, and the moulded shell is lost. `Mechs.shed` parents the Chunk to the debris folder first.

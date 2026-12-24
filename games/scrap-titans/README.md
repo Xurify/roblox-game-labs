@@ -26,9 +26,9 @@ The only number is your height in metres.
 
 The game remembers which view you chose.
 
-**The other robots in your garage.** Walk up to one and a CLIMB IN button appears. It takes you to the test area in that robot. Your own robot, the one in the middle, starts a climb.
+**The other robots in your garage.** Walk up to one and a CLIMB IN button appears. It takes you to the test area in that robot. Your own robot, the one in the bay with your name on the sign, starts a climb.
 
-Leave a climb at any time with G, pressed twice: you are back in the garage, without the parts from that climb. From the garage, H leads to the yard, with the older modes: a build bench, 5 v 5 fights, a Colossus raid, a trader and a smelter.
+Leave a climb at any time with G, pressed twice: you are back in the garage, without the parts from that climb. From the garage, H leads to the yard, with the older modes: a build bench, 4 v 4 fights, a Colossus raid, a trader and a smelter.
 
 **The lobby and the test area.** In front of the garage is a square that everybody on the server shares, with chat and the player list. It has a board with the tallest Mecha, a pole that shows how tall every foe is, and two gates to walk through: one to the test area, one to the yard. In the test area (T in the garage) every part of the game is free: switch parts on and off with 1 to 5, all with 6, none with 0. Five targets stand up again when you wreck them, a meter shows your damage per second, and nothing can hurt you. G takes you home.
 
@@ -58,8 +58,9 @@ Why it works this way, with sources: [docs/decisions.md](docs/decisions.md). Whe
 ## Controls
 | | Keyboard and mouse | Gamepad | Touch |
 |---|---|---|---|
-| Move | WASD | left stick | left half of the screen |
-| Aim | mouse or arrow keys | right stick | drag on the right half |
+| Move | WASD | left stick | round stick at the bottom left |
+| Aim | mouse or arrow keys | right stick | drag anywhere that is not a button |
+| Camera closer or further | mouse wheel | | |
 | Fire | left mouse or F | right trigger | FIRE |
 | Dash | Shift or Space | A or left trigger | DASH |
 | Bolt it on | E | X | BOLT ON |
@@ -69,7 +70,7 @@ Why it works this way, with sources: [docs/decisions.md](docs/decisions.md). Whe
 | Back to the garage | G | none yet | GARAGE |
 | Parts in the test area | 1 to 6, 0 | none yet | buttons at the side |
 
-In a 5 v 5, E grabs, throws or catches a loose limb instead.
+In a 4 v 4, E grabs, throws or catches a loose limb instead.
 
 ## Code
 - `src/shared/Sim/Climb.luau`: every number of the climb, and a fight model that shows how far a rookie, an average and a good player get. `Sim/Graft.luau`: what you wear, turned into blocks. `Graft.Body` is the plain list of blocks a run starts from.

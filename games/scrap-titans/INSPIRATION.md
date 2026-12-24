@@ -32,7 +32,7 @@ A 1990s model-kit box come to life: chunky painted mechs in a junkyard at sunset
 
 Rip a part off a foe, bolt it on, grow, and fight something bigger. It is Robocraft's own hook, real blocks coming off a real machine, with one change: what comes off is yours to wear. The rules and numbers are our own; [NOTES.md](NOTES.md) explains them.
 
-## The older 5 v 5 loop: Autopsy, refit, rematch
+## The older 4 v 4 loop: Autopsy, refit, rematch
 
 See where your mech really broke, fix that with one tap, and fight the same rival to find out if it helped. [NOTES.md](NOTES.md) says how far it is built.
 

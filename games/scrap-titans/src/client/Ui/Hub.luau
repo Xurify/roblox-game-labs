@@ -217,7 +217,7 @@ function Hub.clock()
 	local on = s > 0 or r > 0
 	parts.event.Visible = on and open and not tucked
 	if on then
-		parts.eventText.Text = if s > 0 then `DOUBLE SCRAP  {Box.clock(s)}` else `DOUBLE TITAN HUNT  {Box.clock(r)}`
+		parts.eventText.Text = if s > 0 then `DOUBLE SCRAP  {Box.clock(s)}` else `BIGGER TITAN REWARDS  {Box.clock(r)}`
 	end
 end
 

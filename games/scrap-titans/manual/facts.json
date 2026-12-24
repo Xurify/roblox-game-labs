@@ -2076,7 +2076,7 @@
   }
  ],
  "bug_seen_while_taking_pictures": {
-  "what": "The left hip plate of Fusebox and Old Brass is not mirrored. It hangs between their legs instead of over the left hip. In the cut-outs I left that one plate out. In the scenes from the game it is still there.",
+  "what": "The left hip plate of Fusebox and Old Brass is not mirrored. It hangs between their legs instead of over the left hip. In the cut-outs I left that one plate out. In the scenes from the game it is still there. Fixed in the game on 2026-12-23, after the pictures were taken.",
   "why": "hipballF and hipballK are not in the list of pieces that get a mirrored copy.",
   "from": [
    "src/client/Mech/Look.luau:136",

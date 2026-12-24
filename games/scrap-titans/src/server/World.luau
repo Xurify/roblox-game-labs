@@ -308,7 +308,7 @@ local function buildHangar()
 		CollectionService:AddTag(p, "ScrapGate")
 	end
 	gate("test", -36, -92, 42, "TEST AREA", "Try every part")
-	gate("hub", 36, -92, -42, "THE YARD", "5 v 5 and trading")
+	gate("hub", 36, -92, -42, "THE YARD", "4 v 4 and shop")
 	local board = solid("Tallest", Vector3.new(26, 18, 1.6), mid * at(0, 10, -112), f)
 	CollectionService:AddTag(board, "ScrapTallest")
 	local pole = solid("HeightPole", Vector3.new(4, 44, 4), mid * at(-45, 23, -56), f)

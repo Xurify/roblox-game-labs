@@ -384,10 +384,10 @@ local Mutations: { [string]: MutationDef } = {
 }
 
 local Unlocks: { Unlock } = {
-	{ rank = 2, label = "Rivet Plate armor + Paint tool", blocks = { "plate" }, feature = "paint" },
+	{ rank = 2, label = "Rivet Plate + Paint", blocks = { "plate" }, feature = "paint" },
 	{
 		rank = 3,
-		label = "Ion Booster + Blueprint publishing",
+		label = "Ion Booster + Rent out kits",
 		blocks = { "booster" },
 		feature = "publish",
 	},
