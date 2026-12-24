@@ -6,7 +6,7 @@ Real trips by the test player on 2026-12-24. Once trip 1 (tree, storm wave with 
 
 | What | Why | How sure | Against it |
 |---|---|---|---|
-| My things ask the road for their own place (`road:at`) every frame, the models handed to Ride are empty | Ride rolls what it gets by its own rule, and that rule is off by one bus door with the real road (see the end) | measured by us, see the last section | two parts know how a place rolls |
+| My things ask the road for their own place (`road:at`) every frame, the models handed to Ride are empty | Ride rolls what it gets by its own rule. When this was built that rule was off by one bus door with the real road; Ride has put it right since (read in the code) | measured by us | two parts know how a place rolls |
 | Trouble is built around the standing bus: the tree or the mud starts at the spot where the hands work (0, -37) | Whoever gets out finds the handle in the thing itself | measured by us in two real trips | |
 | Two trestles with lanterns that take turns, in front of every trouble | From the wheel mud was not to be seen at all | seen in a trip | |
 | Everything is carved when it is needed: tree and mud 420 studs ahead, a repair while the bus still limps, a danger with its sign. In the one queue of `Kit/Mesh` | Only one of two looks is ever made, and nothing for troubles that do not come | in the demo a tree was there within 2 s at 15 frames a second | on a slow phone it may stand there late; not measured |
@@ -30,7 +30,7 @@ Four repairs. Each has a beginning, something new about every two seconds, and a
 - **It boils (`Boil.luau`).** The hood opens by itself, a red kettle (or a blue coffee pot) slides out, glowing and whistling. A little fire pump with a beam for two, water runs through the hose in lumps, the dial goes down, the glow goes out, the last steam is a ring, the hood shuts. In the barrel swims a duck or a paper boat.
 - **The lamps are dark (`Lamps.luau`).** The bus has its eyelids half shut. In the lamp hangs a branch with a nest, or a kite with its tail. Glass open, black bulb out, new bulb in, two flickers, light.
 - **The door is stuck (`Jam.luau`).** Half open, with something in it that is much too big: a school bag, or a swimming ring with a duck's head. One pulls inside, one pushes outside. Every pull moves it a bit, then it pops out over everybody's head into the bus and the door swishes.
-- **Where one stands.** Invisible walls in front of kettle and lamps keep everybody at arm's length. In a real trip the test player had stood with its head inside the kettle and seen nothing but black.
+- **Where one stands.** Invisible walls in front of kettle, lamps and flat wheel keep everybody at arm's length. In a real trip the test player had stood with its head inside the kettle and seen nothing but black.
 - **From outside (`Hurt.luau`).** The bus shows it before anybody gets out: the floor hops once every turn of the flat wheel, steam comes past the windscreen, the headlamps are off under half shut lids, the door hangs half open. `Bus.broken` has to call it: see the patch in the last section.
 
 How sure: every step seen in pictures of the demo scenes on 2026-12-24, with the patch in the build.
@@ -85,9 +85,6 @@ All of the storm was also looked at on a screen of 844 by 390. Nothing of this p
 
 | Where | What | How sure |
 |---|---|---|
-| `Ride.luau`, `away(at)` | With the real road, what Ride rolls stands 1.5 studs too high and 16 studs too far back. The road gives the place already on the ground and beside the bus, Ride takes the ground and the door off once more | measured by us: at arrival `road:at` gives (0, 0, -0.23), a thing rolled by Ride has moved by (0, 1.5, 15.77) |
-| `Ride.luau`, `setLight` | The light of the road changes in one frame when the wave comes and when it goes. The storm smooths only its own gloom | read in the code, seen in a trip |
-| `Ride.luau` | Never tells the road its bumps (`setBumps`). The storm does it for now | read in the code |
 | `Bus/init.luau` | Has no `Bus.broken`, so from outside the bus never looks broken. Patch, before `function Bus.setLantern`: `function Bus.broken(self: Bus, id: string, on: boolean) (require :: any)(script.Parent.Trouble.Hurt).set(self, id, on) end` | in the build of every demo and trip since 02:00 on 2026-12-24, no error |
 | `Ride.luau` | Never calls `road:plan(plan)`, so the road does not know where a trouble lies. In a real trip the mud lay on a hump and the cobbles stood through it. Trouble now asks for level ground there by itself (`road:halt`), and in the next trip it lay on the stones. The clean way is one line in Ride before its first `setLeg`: `call(D.road, "plan", plan)` | the fault seen in a real trip, the line not tried |
 | `scripts/play/the-bus-game.luau` | The test player looks for the sign `mud_push`, the game shows `plank`. It never laid a plank, and the storm caught the bus. `or "mud_push"` has to be `or "plank"` | with it the test player laid all planks in the next trip |
