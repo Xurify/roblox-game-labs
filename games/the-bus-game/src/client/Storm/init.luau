@@ -81,23 +81,32 @@ local function load(self: any)
 		end
 	end
 	do
-		local p = Fx.part(self.box, Vector3.one, AWAY, Color3.new(1, 1, 1))
-		p.Transparency = 1
-		local g = Instance.new("BillboardGui")
-		g.Size, g.LightInfluence, g.MaxDistance, g.Adornee = UDim2.fromScale(2900, 560), 0, 3000, p
-		-- the picture is graded grey and green in the wave: it has to shine to stay gold
-		g.Brightness = 3.4
-		local image = Instance.new("ImageLabel")
-		image.BackgroundTransparency, image.ImageTransparency, image.Size = 1, 1, UDim2.fromScale(1, 1)
+		-- two panels side by side that stand still at the end of the world. A picture that turns to the camera stood right before
+		-- your eyes as soon as you looked to the side: at every stop near the storm the houses were washed out in yellow
 		local picture = Clouds.evening()
-		if picture then
-			image.ImageContent = picture
-		else
-			image.Visible = false
+		local halves = {}
+		for i = 0, 1 do
+			local p = Fx.part(self.box, v3(1450, 560, 1), AWAY, Color3.new(1, 1, 1))
+			p.Transparency, p.CastShadow = 1, false
+			local g = Instance.new("SurfaceGui")
+			g.Face, g.LightInfluence, g.MaxDistance = Enum.NormalId.Back, 0, 3000
+			g.SizingMode, g.CanvasSize, g.ClipsDescendants =
+				Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(725, 280), true
+			-- the picture is graded grey and green in the wave: it has to shine to stay gold
+			g.Brightness = 3.4
+			local image = Instance.new("ImageLabel")
+			image.BackgroundTransparency, image.ImageTransparency = 1, 1
+			image.Size, image.Position = UDim2.fromScale(2, 1), UDim2.fromScale(-i, 0)
+			if picture then
+				image.ImageContent = picture
+			else
+				image.Visible = false
+			end
+			image.Parent = g
+			g.Parent = p
+			halves[i + 1] = { part = p, image = image, x = -725 + i * 1450 }
 		end
-		image.Parent = g
-		g.Parent = p
-		self.evening = { part = p, image = image, k = 0 }
+		self.evening = { halves = halves, k = 0 }
 	end
 	-- from below no lamp reaches it: lit like everything else it was one flat dark board over the windscreen
 	local lid = Clouds.lid():build({ smooth = 70, material = Enum.Material.Neon, name = "Lid" })
@@ -385,10 +394,14 @@ local function clouds(self: any, dt: number)
 		local k = clamp(math.max(near, (24 - self.shown) / 24), 0, 1) * (1 - self.ring)
 		if k ~= evening.k then
 			evening.k = k
-			evening.image.ImageTransparency = 1 - k
+			for _, h in evening.halves do
+				h.image.ImageTransparency = 1 - k
+			end
 		end
-		table.insert(parts, evening.part)
-		table.insert(frames, if k > 0.01 then cf(0, 226, -960) else AWAY)
+		for _, h in evening.halves do
+			table.insert(parts, h.part)
+			table.insert(frames, if k > 0.01 then cf(h.x, 226, -960) else AWAY)
+		end
 	end
 	if self.lid then
 		-- its edge: behind the wall while the storm is far, high above the road ahead of the bus in the wave
