@@ -1,0 +1,486 @@
+--!strict
+--[[ Run: trip after trip with the same crew. Makes the plans, carries the lead over, pays, sells and bolts parts, keeps the log
+book, ends and begins runs. Everything else goes to Sim/Trip. No Roblox globals: server and simulated crews use the same.
+
+  local run = Run.new({ bus = BusPlan, sample = Sample.plan, seed, now, tune? })
+  run:join(user, data, o?)      data = Profile.Data. o = { bot, at }
+  run:leave(user), run:hello(user)   hello: tell this one everything
+  run:act(user, topic, a, b), run:feel(...), run:place(user, at)
+  run:step(dt) -> events        as Trip.step
+  run.changed(user, data)       set it: this profile has to be saved ]]
+local Plan = require("./Plan")
+local Profile = require("./Profile")
+local Trip = require("./Trip")
+local Tune = require("./Tune")
+
+local Run = {}
+Run.__index = Run
+
+Run.LAMPS_BACK = 4 -- so many lamps Lou puts back in while you are in the workshop
+Run.BOLT = 5 -- seconds for one, half of it for two
+Run.CARRY = 0.4
+
+export type One = { user: number, data: Profile.Data, animal: string, stripe: number, bot: boolean? }
+export type Run = typeof(setmetatable({} :: any, Run))
+
+function Run.new(env: any): Run
+	local self: any = setmetatable({}, Run)
+	self.env, self.bus, self.tune = env, env.bus, env.tune or Tune
+	self.seed = env.seed
+	self.now = env.now or 0
+	self.list = {} :: { One }
+	self.changed = function(_: number, _: Profile.Data) end
+	self.out = {}
+	self.stage, self.number, self.caught = 1, 1, 0
+	self.lead, self.lamps = self.tune.LEAD, 10
+	self.road = "easy"
+	self.kids = 0
+	self.bolting =
+		{} :: { [string]: { step: string, by: number?, done: number, hands: { [number]: boolean }, told: number } }
+	Run.prepare(self)
+	return self
+end
+
+local function tell(self: Run, topic: string, data: any, to: number?)
+	table.insert(self.out, { topic, data, to } :: any)
+end
+function Run.one(self: Run, user: number): One?
+	for _, o in self.list do
+		if o.user == user then
+			return o
+		end
+	end
+	return nil
+end
+
+-- the best parts of everybody on board
+local function parts(self: Run): ({ [string]: boolean }, { [string]: number }, string, number)
+	local all, small, paint, reached = {}, {}, "sun", 1
+	for i, o in self.list do
+		for id in o.data.parts do
+			all[id] = true
+		end
+		for id, n in o.data.small do
+			small[id] = math.max(small[id] or 0, n)
+		end
+		if paint == "sun" or i == 1 then
+			paint = o.data.paint
+		end
+		reached = math.max(reached, o.data.reached)
+	end
+	return all, small, paint, reached
+end
+
+-- the bus stands in the workshop, the next trip is written on the door
+function Run.prepare(self: Run)
+	local all, small, paint, reached = parts(self)
+	local people = 0
+	local new = #self.list == 0
+	for _, o in self.list do
+		people += 1
+		new = new or (o.data.trips == 0 and not o.bot)
+	end
+	local old = self.trip
+	local plan, secret
+	if self.number == 1 and new then
+		plan, secret = self.env.sample()
+		plan.players = math.max(people, 1)
+	else
+		plan, secret = Plan.make({
+			seed = self.seed + self.stage * 13,
+			trip = self.number,
+			players = math.max(people, 1),
+			parts = all,
+			road = self.road,
+		})
+	end
+	local crew = {}
+	for _, o in self.list do
+		local m = old and old.members[o.user]
+		table.insert(crew, {
+			user = o.user,
+			animal = o.animal,
+			stripe = o.stripe,
+			at = m and m.at,
+			inside = m == nil or m.inside,
+		})
+	end
+	local trip = Trip.new(plan, secret, crew, {
+		bus = self.bus,
+		now = self.now,
+		seed = self.seed + self.number * 101,
+		parts = all,
+		small = small,
+		paint = paint,
+		lead = self.lead,
+		lamps = self.lamps,
+		caught = self.caught,
+		reached = reached,
+		tune = self.env.tune,
+	})
+	self.trip = trip
+	-- whoever sits at the wheel stays there
+	if old and old.driver and trip.members[old.driver] then
+		trip.driver, trip.driverAt, trip.driverSince = old.driver, self.now, self.now
+	end
+	if old and old.phase == "workshop" and not old.finished then
+		trip.since = old.since
+	end
+end
+
+function Run.hello(self: Run, user: number)
+	local o = Run.one(self, user)
+	if not o then
+		return
+	end
+	local state = self.trip:state()
+	state.coins = o.data.coins
+	local log = {}
+	for id in o.data.log do
+		table.insert(log, id)
+	end
+	tell(self, "state", {
+		plan = self.trip.plan,
+		state = state,
+		you = {
+			coins = o.data.coins,
+			parts = o.data.parts,
+			small = o.data.small,
+			animal = o.animal,
+			stripe = o.stripe,
+			home = o.data.home,
+			log = log,
+			best = o.data.best,
+			trips = o.data.trips,
+		},
+	}, user)
+	if self.trip.phase == "workshop" then
+		tell(self, "shop", { list = Profile.shop(o.data, Plan.ROUND), sheet = Profile.sheet(Plan.ROUND) }, user)
+	end
+end
+local function all(self: Run)
+	for _, o in self.list do
+		Run.hello(self, o.user)
+	end
+end
+
+local function waits(self: Run): boolean
+	return self.trip.phase == "workshop" and not self.trip.ropeAt
+end
+
+function Run.join(self: Run, user: number, data: Profile.Data, o: any?)
+	if Run.one(self, user) then
+		return
+	end
+	-- nobody looks like a friend who is here already
+	local animal = data.animal
+	local used = {}
+	for _, x in self.list do
+		used[x.animal] = true
+	end
+	if animal == "" or used[animal] then
+		for _, a in Profile.ANIMALS do
+			if not used[a] then
+				animal = a
+				break
+			end
+		end
+	end
+	local one: One = {
+		user = user,
+		data = data,
+		animal = if animal == "" then "bear" else animal,
+		stripe = if data.animal == "" then (#self.list % 6) + 1 else data.stripe,
+		bot = o and o.bot,
+	}
+	table.insert(self.list, one)
+	if waits(self) then
+		-- the plan is for as many as sit in the bus when the gate opens
+		Run.prepare(self)
+		all(self)
+	else
+		self.trip:join({
+			user = user,
+			animal = one.animal,
+			stripe = one.stripe,
+			inside = true,
+			at = self.bus.BACK_LOCK.Position,
+		})
+	end
+end
+
+function Run.leave(self: Run, user: number)
+	for i, o in self.list do
+		if o.user == user then
+			table.remove(self.list, i)
+			break
+		end
+	end
+	self.trip:leave(user)
+	for id, b in self.bolting do
+		b.hands[user] = nil
+		if b.by == user then
+			-- what somebody paid for hangs on the bus of its owner; nothing lies about
+			self.bolting[id] = nil
+		end
+	end
+	if #self.list == 0 then
+		-- the last one is gone: the next one finds a new bus
+		self.stage, self.number, self.caught, self.kids = 1, 1, 0, 0
+		self.lead, self.lamps, self.road = self.tune.LEAD, 10, "easy"
+		Run.prepare(self)
+	elseif waits(self) then
+		Run.prepare(self)
+		all(self)
+	end
+end
+
+function Run.begin(self: Run, stage: number)
+	self.stage, self.number, self.caught, self.kids = stage, stage, 0, 0
+	self.lead, self.lamps, self.road = self.tune.LEAD, 10, "easy"
+	self.seed += 977
+	self.trip.driver = nil
+	Run.prepare(self)
+	tell(self, "phase", { phase = "workshop", leg = 0, since = self.now })
+	all(self)
+end
+
+local function bolted(self: Run, id: string, by: number?)
+	self.bolting[id] = nil
+	self.trip.parts[id] = if id == "paint" then nil else true
+	tell(self, "part", { id = id, step = "on", by = by })
+end
+
+local function credit(self: Run, over: boolean)
+	local trip = self.trip
+	local kids = {}
+	for _, h in trip.home do
+		table.insert(kids, h.kid)
+	end
+	self.kids += #kids
+	for _, o in self.list do
+		local home = {}
+		for _, h in trip.home do
+			table.insert(home, { id = h.id, kid = h.kid, happy = h.happy, new = (o.data.home[h.kid] or 0) == 0 or nil })
+		end
+		Profile.earn(o.data, trip.coins, kids)
+		-- what was used up from the small shelf
+		for id in o.data.small do
+			o.data.small[id] = math.min(o.data.small[id], trip.small[id] or 0)
+		end
+		if not over then
+			Profile.finished(o.data, trip.plan.trip)
+			tell(self, "ticket", {
+				trip = trip.plan.trip,
+				home = home,
+				missed = trip.missed,
+				lead = math.floor(trip.lead),
+				coins = trip.coins,
+				photos = trip.photos,
+				best = o.data.best,
+			}, o.user)
+		end
+		self.changed(o.user, o.data)
+	end
+end
+
+function Run.act(self: Run, user: number, topic: any, a: any, b: any)
+	local o = Run.one(self, user)
+	if not o or type(topic) ~= "string" then
+		return
+	end
+	local trip = self.trip
+	if topic == "crew" then
+		if waits(self) and table.find(Profile.ANIMALS, a) then
+			o.animal, o.data.animal = a, a
+			if type(b) == "number" and b == b then
+				o.stripe = math.clamp(math.floor(b), 1, 6)
+				o.data.stripe = o.stripe
+			end
+			local m = trip.members[user]
+			if m then
+				m.animal, m.stripe = o.animal, o.stripe
+			end
+			trip:crew()
+			self.changed(user, o.data)
+		end
+	elseif topic == "begin" then
+		local _, _, _, reached = parts(self)
+		if waits(self) and type(a) == "number" and a >= 1 and a <= reached and a % 5 == 1 then
+			Run.begin(self, a)
+		end
+	elseif topic == "again" then
+		if trip.phase == "over" and self.now - trip.since > 1 then
+			Run.begin(self, self.stage)
+		end
+	elseif topic == "buy" then
+		if waits(self) and Profile.buy(o.data, a, Plan.ROUND) then
+			local p = Profile.part(a) :: Profile.Part
+			tell(self, "part", { id = a, step = "bought", by = user })
+			if p.small then
+				trip.small[p.id] = math.max(trip.small[p.id] or 0, o.data.small[p.id])
+			elseif p.id == "paint" then
+				trip.paint = o.data.paint
+				self.bolting[p.id] = { step = "bought", by = user, done = 0, hands = {}, told = 0 }
+			else
+				self.bolting[p.id] = { step = "bought", by = user, done = 0, hands = {}, told = 0 }
+			end
+			self.changed(user, o.data)
+			Run.hello(self, user)
+		else
+			tell(self, "no", { job = "buy:" .. tostring(a) }, user)
+			if waits(self) then
+				local n = self.now // 1 % 4 + 1
+				tell(self, "say", { line = string.format("mch_can_%02d", n), by = "lou" }, user)
+			end
+		end
+	elseif topic == "hold" and type(a) == "string" and string.sub(a, 1, 5) == "part:" then
+		local job = self.bolting[string.sub(a, 6)]
+		if job then
+			job.hands[user] = if b == true then true else nil
+		end
+	else
+		trip:act(user, topic, a, b)
+	end
+end
+function Run.feel(self: Run, user: number, steer: any, slow: any, arms: any)
+	self.trip:feel(user, steer, slow, arms)
+end
+function Run.place(self: Run, user: number, at: any)
+	self.trip:place(user, at)
+end
+
+-- carry it to the bus, hold it, bolt it. Two are twice as fast; alone the crane holds the big ones
+local function bolts(self: Run, dt: number)
+	for id, b in self.bolting do
+		local hands = 0
+		local who
+		for user in b.hands do
+			if self.trip.members[user] then
+				hands += 1
+				who = user
+			end
+		end
+		if hands > 0 then
+			b.done += dt * math.min(hands, 2) / (if b.step == "bought" then Run.CARRY else Run.BOLT)
+			if self.now > b.told then
+				b.told = self.now + 0.2
+				local by = {}
+				for user in b.hands do
+					table.insert(by, user)
+				end
+				tell(self, "work", { job = "part:" .. id, done = math.min(1, b.done), by = by })
+			end
+			if b.done >= 1 then
+				b.done = 0
+				if b.step == "bought" then
+					b.step = "carried"
+					b.hands = {}
+					tell(self, "part", { id = id, step = "carried", by = who })
+				else
+					bolted(self, id, who)
+				end
+			elseif b.step == "carried" and not self.held then
+				self.held = id
+				tell(self, "part", { id = id, step = "held", by = who })
+			end
+		elseif self.held == id then
+			self.held = nil
+		end
+	end
+end
+
+function Run.step(self: Run, dt: number): { any }
+	self.now += dt
+	local trip = self.trip
+	if trip.phase == "workshop" then
+		bolts(self, dt)
+		-- the driver steers into one of the two ways out
+		local m = trip.driver and trip.members[trip.driver]
+		if m and self.number > 1 and not trip.ropeAt and math.abs(m.steer) > 0.5 then
+			local road = if m.steer > 0 then "pay" else "easy"
+			if road ~= self.road and self.now - (self.roadAt or 0) > 0.6 then
+				self.road, self.roadAt = road, self.now
+				Run.prepare(self)
+				self.trip.driverAt = self.now + 1 -- time to change one's mind
+				self.trip.since = trip.since
+				all(self)
+				trip = self.trip
+			end
+		end
+		if trip.ropeAt and next(self.bolting) then
+			-- the gate opens: what is not bolted on yet, Lou does while you sit down
+			for id, b in table.clone(self.bolting) do
+				bolted(self, id, b.by)
+			end
+		end
+	end
+	local before = trip.phase
+	local events = trip:step(dt)
+	for _, e in events do
+		if e[1] == "danger" and e[2].step == "right" then
+			local new = false
+			for _, o in self.list do
+				if not o.data.log[e[2].id] then
+					o.data.log[e[2].id] = true
+					new = true
+					self.changed(o.user, o.data)
+				end
+			end
+			tell(self, "danger", e[2])
+			if new then
+				tell(self, "log", { id = e[2].id, by = e[2].by })
+			end
+		elseif e[1] == "over" then
+			credit(self, true)
+			local base = e[2]
+			for _, o in self.list do
+				local reached = math.max(0, trip.plan.trip - 1)
+				local copy = table.clone(base)
+				copy.kids, copy.best = self.kids, math.max(o.data.best, reached)
+				copy.isBest = reached > 0 and reached >= o.data.best
+				copy.coins = trip.coins
+				tell(self, "over", copy, o.user)
+			end
+		else
+			table.insert(self.out, e)
+		end
+	end
+	if before == "workshop" and trip.phase == "road" then
+		tell(self, "say", { line = Run.opening(self), by = "radio" })
+	end
+	if trip.finished then
+		credit(self, false)
+		self.lead = math.clamp(trip.lead, 20, self.tune.LEAD_MOST)
+		local n = 0
+		for _, on in trip.lamps do
+			n += if on then 1 else 0
+		end
+		self.lamps = math.min(10, n + Run.LAMPS_BACK)
+		self.caught = trip.caughtBefore
+		self.number += 1
+		self.road = "easy"
+		Run.prepare(self)
+		tell(self, "say", { line = string.format("mch_hi_%02d", (self.seed + self.number) % 10 + 1), by = "lou" })
+		if (self.number - 1) % 5 == 0 and self.number <= 21 then
+			tell(self, "say", { line = string.format("rad_stg_%02d", (self.number - 1) // 5), by = "radio" })
+		end
+		all(self)
+	end
+	local out = self.out
+	self.out = {}
+	return out
+end
+
+-- what Marge says when the gate opens. In round 1 the later trips are dry too, so only lines that are true
+Run.TRUE_LATER = { 1, 3, 7, 8, 9, 10, 11, 12 }
+function Run.opening(self: Run): string
+	local n = self.number
+	local v = (self.seed + n) % 3 + 1
+	if n <= 3 then
+		return string.format("rad_t%d_%02d", n, v)
+	end
+	return string.format("rad_lat_%02d", Run.TRUE_LATER[(self.seed + n) % #Run.TRUE_LATER + 1])
+end
+
+return Run

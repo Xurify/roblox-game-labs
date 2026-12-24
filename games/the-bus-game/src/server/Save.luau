@@ -19,7 +19,7 @@ local function open(): DataStore?
 		-- an unpublished place has no data stores; asking would only fill the output
 		if game.GameId ~= 0 and not RunService:IsStudio() then
 			local ok, s = pcall(function()
-				return DataStoreService:GetDataStore("bus_v1")
+				return DataStoreService:GetDataStore("bus_v2")
 			end)
 			store = if ok then s else nil
 		end

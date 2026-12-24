@@ -1,0 +1,95 @@
+--!strict
+--[[ Tune: every number of the rules that is a matter of balance. scripts/fair.py plays hundreds of runs with them and prints the
+table of docs/design.md. Changed one? Run it again and write the new value into docs/contract.md. ]]
+local Tune = {}
+
+-- ---------------------------------------------------------------- lead: seconds ahead of the storm
+Tune.LEAD = 75 -- a run begins with it
+Tune.LEAD_MOST = 120
+Tune.GAIN = 0.35 -- a second at full speed
+Tune.GAIN_LESS = 0.05 -- less of it with every trip ...
+Tune.GAIN_LEAST = -0.12 -- ... down to this
+Tune.SLOW = -0.6 -- a second with the pedal held
+Tune.SLOW_FREE = 4 -- so many seconds of pedal in one leg cost nothing (stones, kerbs)
+Tune.STAND = -1 -- a second at a stop
+Tune.BUMP = -1
+Tune.KID = 2
+Tune.RESCUE = 8
+Tune.BOX = 5
+Tune.WRONG = -3
+Tune.FREE = 20 -- after breaking out of the storm
+
+-- ---------------------------------------------------------------- lamps: the courage of the kids
+Tune.LAMPS_AT_ONCE = 2 -- never more than two ...
+Tune.LAMPS_IN = 10 -- ... in ten seconds
+Tune.SAD = 3 -- so many wishes given up put one out
+Tune.CALM = 45
+Tune.CALM_LAMPS = 30 -- with the part "lamps"
+Tune.RELIGHT = 20 -- by hand, once in so many seconds for the whole crew
+
+-- ---------------------------------------------------------------- the storm has you
+Tune.CAUGHT = 60
+function Tune.jobs(players: number, before: number): number
+	return 3 + 2 * players + 2 * before
+end
+
+-- ---------------------------------------------------------------- wishes
+Tune.WANT = { 10, 5.5, 3, 2.3 } -- seconds between two, for 1 to 4 active players
+Tune.WAIT = 30 -- so long a kid waits
+Tune.GIVE_UP = -0.3
+Tune.CARE = 0.25
+Tune.HAPPY = 0.6 -- from this mood on it pays more and is quiet
+Tune.ASLEEP = 0.2 -- so many are asleep when their stop comes
+Tune.SIT = 2 -- hold: scared, fight
+Tune.WAKE = 1
+
+-- ---------------------------------------------------------------- aliens
+Tune.CHANGE = 3 -- seconds from its own shape to the next
+Tune.MISCHIEF_FIRST = 12
+Tune.MISCHIEF = 25
+Tune.QUIET = 15 -- none so long after a stop
+Tune.EYE = 12
+Tune.EYE_LONG = 2
+Tune.STAYS = 8 -- the driver got up: it stays as it is
+Tune.HOPS = 3
+Tune.HOP = 0.6
+Tune.PANT = 1.2
+Tune.CORNER = 9 -- somebody on both sides within so many studs
+Tune.WRIGGLE = 20 -- in your hands
+Tune.STICKY = 8
+Tune.TWINS = 8
+Tune.TWINS_FROM = 4 -- trip
+
+-- ---------------------------------------------------------------- stops
+Tune.SOON = 8
+Tune.UP = 5
+Tune.OFF = 1 -- one kid a second
+Tune.CARD = 4 -- it holds up its card so long, then it hurries in
+Tune.CARD_GAP = 1.6 -- between two that hurry in
+Tune.SHUT = 2 -- all inside: the door shuts
+Tune.HORN = 3
+
+-- ---------------------------------------------------------------- driving
+Tune.SPEED_UP = 16 -- studs a second, every second
+Tune.BRAKE = 24
+Tune.STEER = 1.3 -- lanes a second
+Tune.BUMP_WIDE = 0.42 -- of the lane
+Tune.IDLE = 5 -- who sits at the wheel and does nothing can be relieved after this
+Tune.ACTIVE = 20 -- who did nothing for so long does not count
+Tune.JOIN = 6 -- a friend comes running
+Tune.CLIMB = 3 -- nobody at the door: the bus stands, the kid climbs in
+Tune.CATCH_SPEED = 26 -- faster than this nobody catches anybody
+
+-- ---------------------------------------------------------------- trouble and dangers
+Tune.WORK = 20 -- seconds for one alone
+Tune.WINCH = 1.5
+Tune.SIGN = 5 -- seconds from the sign to the thing itself
+Tune.TAPPER = 9 -- so long it knocks
+Tune.FIRE = 18 -- so long it smokes before it is too late
+Tune.SPRAY = 2
+
+-- ---------------------------------------------------------------- pay
+Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8 }
+Tune.PAY_ROAD = 1.4
+
+return Tune
