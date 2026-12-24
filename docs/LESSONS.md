@@ -11,6 +11,7 @@ Keep it short: add a lesson only when a real person ran into it, and take one ou
 | Two faces never share one plane | Door frames and signs flickered | Look for parts whose faces lie closer than 0.01 studs over each other |
 | In a ViewportFrame nothing changes its size | The small pictures of the animals flickered when they blinked | No blinking and no squash in portraits |
 | Cute faces: big dark button eyes, two lights in them, small mouth, thin short brows. No whites, no teeth, no lashes that stick out, no moustache | Parents, kids and Marge looked eerie | Close-up pictures of every face. Whites are only for somebody who should be eerie |
+| Soft shapes: no rows of small hard points or scales, no combs, no wood grain on a face, no eye patterns | The moth kid gave goosebumps | Look at the close-up and ask: could this be teeth, seeds or bones? |
 | Parents are the same animal as their kids | They were not | A spec over all homes |
 | A loading screen moves and shows how far it is | Half a minute of still picture looked like a crash | Time the start; print how long each part took |
 | Words on the screen say what to do, in as few words as possible | "What box?" Riddles, jokes and radio lines nobody understood | Give the text to somebody who has not seen the game |
