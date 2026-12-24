@@ -267,6 +267,12 @@ function Inside.burn(self: Self, k: number)
 		Galley.burn(self.machine, k)
 	end
 end
+function Inside.hungry(self: Self, on: boolean)
+	self.box.hungry = on
+end
+function Inside.gulp(self: Self)
+	self.box.gulp = 0
+end
 function Inside.lid(self: Self, k: number, n: number?)
 	self.box.want = k
 	self.box.n = n or self.box.n

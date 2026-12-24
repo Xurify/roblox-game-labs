@@ -33,6 +33,27 @@ return function(t)
 		t.eq(Guide.pick(state("workshop", { crew = out }), nil, 1, {}, P), "job_board")
 		t.eq(Guide.pick(state("workshop", { driver = 1 }), nil, 1, {}, P), nil)
 	end)
+	t.test("held by the storm: there is always one job named, and it is one that counts", function()
+		local shut = {}
+		for i = 1, 10 do
+			shut[i] = { open = i == 4, curtain = false }
+		end
+		local rider = { rider = { id = 5 }, seat = 3, want = "scared", mood = 0.5 }
+		t.eq(Guide.pick(state("caught", { windows = shut, riders = { [5] = rider } }), nil, 1, {}, P), "job_sit_beside")
+		t.eq(Guide.pick(state("caught", { windows = shut }), nil, 1, {}, P), "act_window_shut")
+		shut[4].open = false
+		local dark = { true, true, false, true, true, true, true, true, true, true }
+		t.eq(Guide.pick(state("caught", { windows = shut, lamps = dark }), nil, 1, {}, P), "act_relight")
+	end)
+	t.test("before the bus honks by itself the last seconds are shown, and why", function()
+		local kid = { { rider = { id = 9 } } }
+		local list = Guide.urgent(state("stop", { hurry = 100, waiting = kid }), 110, P, 1)
+		t.eq(list[1].id, "urg_stop_wait")
+		t.near(list[1].k, 0.5, 0.01)
+		local out = { { user = 1, inside = false, curled = false } }
+		t.eq(Guide.urgent(state("stop", { hurry = 200, waiting = {}, crew = out }), 205, P, 1)[1].id, "job_get_in")
+		t.eq(#Guide.urgent(state("stop", { hurry = 300, waiting = {} }), 305, P, 1), 0)
+	end)
 	t.test("after two times it is known, but what holds up the whole trip is always said", function()
 		local lamps = { lamps = { true, false }, driver = 2 }
 		t.eq(Guide.pick(state("road", lamps), nil, 1, { job_relight = 2 }, P), nil)

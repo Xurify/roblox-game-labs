@@ -42,6 +42,7 @@ Tester.LIST = {
 	{
 		"Kids",
 		{ "Cold", "want", "cold" },
+		{ "Hot", "want", "hot" },
 		{ "Thirsty", "want", "thirsty" },
 		{ "Scared", "want", "scared" },
 		{ "Asleep", "want", "asleep" },

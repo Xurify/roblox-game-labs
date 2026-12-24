@@ -46,13 +46,26 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			me = m
 		end
 	end
-	if
-		not me
-		or me.curled
-		or (state.danger and state.danger.step ~= "sign")
-		or state.phase == "caught"
-		or state.phase == "over"
-	then
+	if not me or me.curled or (state.danger and state.danger.step ~= "sign") or state.phase == "over" then
+		return nil, nil
+	end
+	if state.phase == "caught" then
+		-- held by the storm: every one of these is a job, so there is always one to name
+		for _, r in state.riders do
+			if r.want == "scared" then
+				return "job_sit_beside", P.SEATS[r.seat].at.Position
+			end
+		end
+		for n, w in state.windows do
+			if w.open then
+				return "act_window_shut", P.WINDOWS[n].at.Position
+			end
+		end
+		for n, on in state.lamps do
+			if not on then
+				return "act_relight", P.LAMPS[n]
+			end
+		end
 		return nil, nil
 	end
 	local list: { Step } = {}
@@ -176,6 +189,9 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 				add("job_sit_beside", at)
 			elseif r.want == "cold" then
 				add("job_blanket", if me.item == "blanket" then at else P.BLANKETS.Position)
+			elseif r.want == "hot" then
+				local seat = P.SEATS[r.seat]
+				add("act_window_open", P.WINDOWS[seat.row + (if seat.side == "L" then 0 else 5)].at.Position)
 			elseif r.want == "thirsty" then
 				add("job_cocoa", if me.item == "cocoa" then at else P.TEA.Position)
 			end
@@ -218,6 +234,18 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		for _, m in state.crew do
 			if m.curled and m.user ~= user then
 				add("urg_friend_down", "down" .. m.user, P.IN)
+			end
+		end
+		if state.hurry and state.phase == "stop" then
+			local kids = #(state.waiting or {}) > 0 or next(state.spots or {}) ~= nil
+			local out = false
+			for _, m in state.crew do
+				out = out or not m.inside
+			end
+			if kids then
+				add("urg_stop_wait", "hurry", P.DOOR.Position, state.hurry)
+			elseif out then
+				add("job_get_in", "hurry", P.DOOR.Position, state.hurry)
 			end
 		end
 		if loose then

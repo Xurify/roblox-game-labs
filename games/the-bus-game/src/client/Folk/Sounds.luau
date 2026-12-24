@@ -210,6 +210,7 @@ local NEAR: { [string]: string } = {
 	hello = "bye",
 	thirsty = "cough",
 	yawn = "ahh",
+	hot = "ahh",
 	sneeze = "cough",
 	fight = "ask",
 	sulk = "afraid",

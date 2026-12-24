@@ -23,6 +23,7 @@ local PICTURE: { [string]: { string } } = {
 	grab = { "grab", "badge_red" },
 	box = { "box" },
 	sit_comfort = { "sit" },
+	stand = { "sit" },
 	break_fight = { "paw" },
 	wake = { "bell" },
 	ext_take = { "spray" },

@@ -20,7 +20,7 @@ export type DangerId =
 	| "arms"
 	| "eye"
 	| "light"
-export type Want = "cold" | "thirsty" | "scared" | "fight" | "asleep" | "frozen" | "sick" | "dry" | "toilet"
+export type Want = "cold" | "hot" | "thirsty" | "scared" | "fight" | "asleep" | "frozen" | "sick" | "dry" | "toilet"
 export type Item =
 	"blanket"
 	| "wet" -- a damp blanket on its way to the rack

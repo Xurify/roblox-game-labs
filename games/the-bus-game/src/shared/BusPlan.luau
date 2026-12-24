@@ -36,7 +36,7 @@ BusPlan.PERISCOPE = CFrame.new(1.8, 8, -18)
 -- ---------------------------------------------------------------- back
 BusPlan.TEA = CFrame.new(-6.4, 3, 21.8) -- the cocoa machine (the old game made tea here)
 BusPlan.MUGS = { v3(-5.4, 3.1, 21), v3(-7.4, 3.1, 21) } -- the two places where a mug fills
-BusPlan.LOST_BOX = CFrame.new(6.8, 0, 20.6) -- Lost and Found, under the stairs, opens toward the aisle
+BusPlan.LOST_BOX = CFrame.new(6.45, 0, 20.6) -- Lost and Found, under the stairs, opens toward the aisle
 BusPlan.BACK_LOCK = CFrame.new(0, 0, 23.7) -- round hatch, 4 wide and 5 high. Fish kids leave here, late friends come in here
 BusPlan.PUMP = CFrame.new(3.4, 2, 22.6)
 BusPlan.CORKS = CFrame.new(-8.1, 2.4, 19.6)
@@ -150,7 +150,7 @@ function BusPlan.way(n: number): { Vector3 }
 end
 
 -- ---------------------------------------------------------------- loose things: where one may stand (its foot)
--- 1 and 2 are the real extinguishers. An alien that turns into a thing stands on one of the others
+-- 1 is the real extinguisher. An alien that turns into a thing stands on one of the others
 BusPlan.THINGS = {
 	v3(-1.9, 0, -13.8),
 	v3(-3.2, 0, 22.6),

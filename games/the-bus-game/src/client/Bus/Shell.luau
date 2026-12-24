@@ -300,40 +300,6 @@ local function paintwork(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mo
 			end
 		end
 	end
-	-- a child's height: paws dipped in paint, all along
-	local function paw(a: number, v: number, size: number, turn: number, color: Color3)
-		local function dot(x: number, y: number, rx: number, ry: number)
-			local o = {}
-			for i = 0, 9 do
-				local t = i / 10 * 2 * pi
-				local px, py = x + cos(t) * rx, y + sin(t) * ry
-				o[i + 1] =
-					v2(a + (px * cos(turn) - py * sin(turn)) * size, v + (px * sin(turn) + py * cos(turn)) * size)
-			end
-			s:shape(b, o, 0.045, color)
-		end
-		dot(0, -0.15, 0.5, 0.42)
-		for i = -1, 1 do
-			dot(i * 0.5, 0.52 - math.abs(i) * 0.16, 0.17, 0.23)
-		end
-	end
-	local colors = { C.coral, C.teal, C.cream, Color3.fromRGB(116, 96, 170), Color3.fromRGB(92, 158, 90) }
-	for i, p in
-		{
-			{ s:R(-3.9), 2.3 },
-			{ s:R(-3), 2.75 },
-			{ s:R(-1.6), 2.35 },
-			{ s:R(8.4), 2.55 },
-			{ s:R(9.3), 2.2 },
-			{ s:L(-4.6), 2.4 },
-			{ s:L(-3.4), 2.7 },
-			{ s:L(7.2), 2.3 },
-			{ s:L(8.4), 2.75 },
-			{ s:back(-3.9), 2.4 },
-		} :: { { number } }
-	do
-		paw(p[1], p[2], rng:NextNumber(0.42, 0.55), rng:NextNumber(-0.6, 0.6), colors[i % #colors + 1])
-	end
 	-- somebody drew on it with chalk: a sun, a bus, a flower. Lines one brush wide
 	local chalk = Color3.fromRGB(255, 250, 232)
 	local function line(points: { Vector2 })
@@ -1116,14 +1082,11 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 		b:lathe({ v2(0.62, -0.3), v2(0.66, 0.12), v2(0.54, 0.2) }, 18, cheek, C.brass)
 		b:lathe({ v2(0.54, 0.14), v2(0.4, 0.3), v2(0, 0.38) }, 18, cheek, C.coral)
 	end
-	-- the badge on its nose: a brass sun with a paw
+	-- the badge on its nose: brass, with a round cream button
 	local badge = facing(s, s:front(0), 2.95) * ang(-pi / 2, 0, 0)
 	b:lathe({ v2(0.95, -0.3), v2(1, 0.08), v2(0.9, 0.2), v2(0.78, 0.12), v2(0, 0.14) }, 28, badge, C.brass)
 	b:lathe({ v2(0.78, 0.13), v2(0, 0.17) }, 28, badge, C.teal)
-	for i, q in { v2(0, 0.14), v2(-0.36, -0.2), v2(0, -0.38), v2(0.36, -0.2) } do
-		local r = if i == 1 then 0.32 else 0.15
-		b:lathe({ v2(r, 0.12), v2(r * 0.9, 0.24), v2(0, 0.28) }, 14, badge * cf(q.X, 0, q.Y), C.cream)
-	end
+	b:lathe({ v2(0.42, 0.12), v2(0.36, 0.24), v2(0, 0.3) }, 20, badge, C.cream)
 	-- it smiles: slats that are bent up at their ends
 	for i = 0, 2 do
 		local half = 2.75 - i * 0.55
@@ -1242,11 +1205,8 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 		end
 		moon:extrude(o, 0.04, 0.01, front * cf(x, y, 0), C.navy)
 	end
-	-- a paw, a star on each side
-	dot(0, -0.12, 0.28, 0.23)
-	for i = -1, 1 do
-		dot(i * 0.28, 0.24 - math.abs(i) * 0.08, 0.1, 0.13)
-	end
+	-- a full moon, a star on each side
+	dot(0, 0, 0.3, 0.3)
 	for _, p in { v2(-1.7, 0.05), v2(1.7, -0.05) } do
 		local star = {}
 		for i = 0, 9 do

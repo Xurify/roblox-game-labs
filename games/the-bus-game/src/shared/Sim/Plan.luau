@@ -285,7 +285,7 @@ function Plan.make(o: Order): (any, any)
 				then "ghost"
 				else luck:pick({ "ghost", "pumpkin", "robot", "bus" })
 			if trip < Tune.HONEST_FROM or not luck:chance(Tune.HONEST) then
-				thief.what = luck:pick({ "lamp", "extinguisher", "mug", "blankets" })
+				thief.what = luck:pick({ "lamp", "mug", "blankets" })
 			end
 		end
 	end

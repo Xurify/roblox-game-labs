@@ -11,6 +11,8 @@ local Mesh = require(client.Kit.Mesh)
 local Carve = require(client.Road.Kit.Carve)
 local Art = require(script.Parent.Art)
 
+local Sense = require(script.Parent.Parent.Parent.Ui.Sense)
+
 local Benches = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local pi = math.pi
@@ -185,6 +187,8 @@ export type Bench = {
 	folding: boolean,
 	row: number,
 	side: string,
+	note: Part?, -- tape on the underside: what you see of it while it is folded up
+	noteAt: CFrame,
 }
 
 function Benches.build(model: Model): { Bench }
@@ -240,6 +244,13 @@ function Benches.build(model: Model): { Bench }
 			placed.Name = "Seat" .. n
 			part = placed
 		end
+		-- a bench that is folded up looks broken: Lou says what it is
+		local note: Part? = nil
+		local noteAt = CFrame.identity
+		if q and n > 6 then
+			noteAt = CFrame.lookAlong(v3(0, q.off.Y - q.size.Y / 2 - 0.03, -0.35), -Vector3.yAxis, -Vector3.zAxis)
+			note = Sense.note(model, at * noteAt, "note_seats")
+		end
 		list[n] = {
 			n = n,
 			at = at,
@@ -250,6 +261,8 @@ function Benches.build(model: Model): { Bench }
 			folding = n > 6,
 			row = s.row,
 			side = s.side,
+			note = note,
+			noteAt = noteAt,
 		}
 	end
 	return list
@@ -262,7 +275,11 @@ function Benches.step(list: { Bench }, dt: number, now: boolean?)
 			local t = b.k * b.k * (3 - 2 * b.k)
 			-- a little bounce when it hits the floor
 			local up = (1 - t) * 1.5
-			b.seat.CFrame = b.at * cf(0, 0, -0.62 * (1 - t)) * HINGE * ang(up, 0, 0) * HINGE:Inverse() * b.off
+			local lies = b.at * cf(0, 0, -0.62 * (1 - t)) * HINGE * ang(up, 0, 0) * HINGE:Inverse()
+			b.seat.CFrame = lies * b.off
+			if b.note then
+				b.note.CFrame = lies * b.noteAt
+			end
 		end
 	end
 end

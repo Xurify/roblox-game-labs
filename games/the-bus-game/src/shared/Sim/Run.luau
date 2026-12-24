@@ -33,6 +33,7 @@ export type Run = {
 	changed: (number, Profile.Data) -> (),
 	stage: number, -- the trip this run began with
 	number: number, -- the trip it is at
+	begun: number, -- how often it began anew
 	caught: number, -- so often the storm had the bus
 	lead: number,
 	road: "easy" | "pay",
@@ -71,6 +72,7 @@ function Run.new(env: any): Run
 	self.changed = function(_: number, _: Profile.Data) end
 	self.out = {}
 	self.stage, self.number, self.caught = 1, 1, 0
+	self.begun = 0 -- a trip that begins again has the same number as the lost one: this tells them apart
 	self.lead, self.road, self.kids = self.tune.LEAD, "easy", 0
 	self.bolting, self.missing, self.friends = {}, {}, {}
 	self.strange = false
@@ -198,6 +200,7 @@ function Run.hello(self: Run, user: number)
 	local state = self.trip:state()
 	state.coins = o.data.coins
 	state.star = self.star
+	state.begun = self.begun
 	state.bolting = {}
 	for id, b in self.bolting do
 		state.bolting[id] = { step = b.step, carrier = b.carrier, done = b.done }
@@ -330,6 +333,7 @@ function Run.leave(self: Run, user: number)
 end
 
 function Run.begin(self: Run, stage: number)
+	self.begun += 1
 	self.stage, self.number, self.caught, self.kids = stage, stage, 0, 0
 	self.lead, self.road = self.tune.LEAD, "easy"
 	self.seed += 977

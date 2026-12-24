@@ -98,7 +98,7 @@ Word rules used throughout:
 | act_point | prompt | pointing at object or kid | Point here |
 | act_suspect | prompt | placing question mark | Mark as suspect |
 | act_grab | prompt | grabbing a suspect | Grab |
-| act_box | prompt | holding caught alien by box | Put alien in box |
+| act_box | prompt | holding caught alien by box | Put fake in box |
 | act_sorry | prompt | wrongly accused kid | Say sorry |
 | act_blanket_take | prompt | blanket shelf | Take blanket |
 | act_blanket_give | prompt | holding blanket by cold kid | Give blanket |
@@ -173,6 +173,8 @@ Word rules used throughout:
 | act_mop_take | screen | prompt | Take mop |
 | act_curtain_shut | screen | prompt | Close curtain |
 | act_curtain_open | screen | prompt | Open curtain |
+| act_sit | screen | prompt | Sit down |
+| act_stand | screen | prompt | Stand up |
 | act_window_open | screen | prompt | Open window |
 | act_lever_wheels | screen | prompt | Switch to wheels |
 | act_buy | screen | prompt | Buy part |
@@ -196,7 +198,7 @@ Word rules used throughout:
 | ui_trip_done | label | shift report, top right | Trip {n} |
 | ui_trip_home | label | shift report count | Kids home |
 | ui_rep_of | label | kids home value | {n} of {m} |
-| ui_rep_aliens | label | shift report count | Aliens caught |
+| ui_rep_aliens | label | shift report count | Fakes caught |
 | ui_trip_lead | label | lead carried to next trip | Lead kept |
 | ui_trip_coins | label | coins earned on trip | Coins |
 | ui_trip_missed | label | section above alien family photos | Slipped past |
@@ -285,8 +287,8 @@ Word rules used throughout:
 | job_drive | plate | ready to drive to stop | Drive to the next stop |
 | job_check_card | plate | kid holding up bus card | Check the card at the door |
 | job_stop_card | plate | fake or wrong card at door | Stop them, wrong card |
-| job_grab_alien | plate | alien revealed in bus | Grab the alien |
-| job_box_alien | plate | holding caught alien | Put alien in the back box |
+| job_grab_alien | plate | alien revealed in bus | Grab the fake |
+| job_box_alien | plate | holding caught alien | Put fake in the back box |
 | job_blanket | plate | kid shivering | Give the kid a blanket |
 | job_cocoa | plate | kid thirsty or tired | Pour cocoa for the kid |
 | job_sit_beside | plate | kid scared of thunder or danger | Sit beside the scared kid |
@@ -334,11 +336,12 @@ Word rules used throughout:
 | id | who | when | line |
 |---|---|---|---|
 | note_cocoa | Lou Carter | masking tape on cocoa machine | Cocoa warms kids and you |
-| note_box | Lou Carter | masking tape on Lost and Found | Aliens go in here |
+| note_seats | Lou Carter | masking tape on folded benches | Buy Extra seats in the workshop |
+| note_box | Lou Carter | masking tape on Lost and Found | Fakes go in here |
 | note_blankets | Lou Carter | masking tape on blanket rack | Blankets for cold kids |
 | note_rack | Lou Carter | masking tape on drying rack | Hang wet blankets up here |
 | note_rack_push | Lou Carter | masking tape beside mirror rack | Push blankets to see mirror |
-| note_mirror | Lou Carter | masking tape on driver mirror | Alien eyes glow in here |
+| note_mirror | Lou Carter | masking tape on driver mirror | Fakes glow in here |
 | note_horn | Lou Carter | masking tape by horn button | Honk when things get close |
 | note_lamp | Lou Carter | masking tape by ceiling lamp | Relight when it goes dark |
 | note_lever | Lou Carter | masking tape by mode lever | Pull for boat, sub, wings |
@@ -356,7 +359,7 @@ Word rules used throughout:
 | about_damp | label | damp blanket on seat | Blanket: damp\nHang to dry |
 | about_rack | label | drying rack over heater | Rack: {n} drying\nDries damp blankets |
 | about_rack_push | label | rack when blocking driver's mirror | Rack: blocking mirror\nPush blankets aside |
-| about_box | label | Lost and Found box | Box: {n} inside\nHolds caught aliens |
+| about_box | label | Lost and Found box | Box: {n} inside\nHolds caught fakes |
 | about_lever | label | bus mode lever | Lever: ready\nFloats, dives, flies |
 | about_thermos | label | one-trip thermos | Thermos: ready\nGives you courage |
 | about_stove | label | workshop stove during break | Stove: warm\nGives you courage |
@@ -374,7 +377,7 @@ Word rules used throughout:
 | why_friend | tag | friend pulled you up | Friend helped |
 | why_kid | tag | sat beside scared kid | Helped kid |
 | why_calm | tag | 45s with nobody unhappy | Calm bus |
-| why_box | tag | put alien in box | Alien boxed |
+| why_box | tag | put alien in box | Fake boxed |
 | why_song | tag | sang bus song | Bus song |
 
 ### Urgent list (right side with countdown ring, at most 3 words)
@@ -385,7 +388,8 @@ Word rules used throughout:
 | urg_fire | urgent | cocoa machine on fire | Cocoa fire |
 | urg_friend_down | urgent | friend curled up at 0 courage | Friend curled up |
 | urg_kid_leaving | urgent | fed-up kid walking off bus | Kid leaving |
-| urg_alien_loose | urgent | caught alien hopping loose | Alien loose |
+| urg_alien_loose | urgent | caught alien hopping loose | Fake loose |
+| urg_stop_wait | urgent | last 20 s before the bus honks at a stop, kids still outside | Kids board without card check |
 | urg_leak | urgent | leak in boat or submarine | Water leak |
 | urg_frozen | urgent | kid stiff with cold | Frozen kid |
 
@@ -556,6 +560,14 @@ Word rules used throughout:
 
 | id | who | when | line |
 |---|---|---|---|
+| k_hot_01 | kid | too hot, wants the window open | Can you open this window? I'm sweating. |
+| k_hot_02 | kid | too hot, wants the window open | It's way too hot in this row. |
+| k_hot_03 | kid | too hot, wants the window open | Open the window a little, I'm roasting. |
+| k_hot_04 | kid | too hot, wants the window open | I'm too hot, I need fresh air. |
+| k_hot_05 | kid | too hot, wants the window open | Who turned the heat all the way up? |
+| k_hot_06 | kid | too hot, wants the window open | Hey, my seat's right by the heater. |
+| k_hot_07 | kid | too hot, wants the window open | Please open my window, it's stuffy. |
+| k_hot_08 | kid | too hot, wants the window open | My ears are getting hot under this cap. |
 | k_cold_01 | kid | cold, wants blanket | My ears are freezing. |
 | k_cold_02 | kid | cold, wants blanket | Brrr, can I get a blanket? |
 | k_cold_03 | kid | cold, wants blanket | My fingers won't bend right. |
@@ -1230,7 +1242,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rep_acc_4 | Marge Novak | remark: hard brake sat crew down | Easy on that brake pedal next trip. |
 | rep_acc_5 | Marge Novak | remark: friend accidents | Kids haven't laughed that hard since June. |
 | rep_acc_6 | Marge Novak | remark: hard brake sat crew down | Try keeping your boots on the floor. |
-| rep_quiet_1 | Marge Novak | remark: quiet trip | Not one alien, just wet shoes from puddles. |
+| rep_quiet_1 | Marge Novak | remark: quiet trip | Not one fake, just wet shoes from puddles. |
 | rep_quiet_2 | Marge Novak | remark: quiet trip | Eye of the storm. Glad you enjoyed it. |
 | rep_quiet_3 | Marge Novak | remark: quiet trip | Sun felt suspicious, glad nothing jumped out. |
 | rep_quiet_4 | Marge Novak | remark: quiet trip | Even Lou left the workshop door propped open. |

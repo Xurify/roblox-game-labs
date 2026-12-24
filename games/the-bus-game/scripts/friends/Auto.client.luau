@@ -314,7 +314,7 @@ local function help(s: any)
 			if s.item == "extinguisher" then
 				use(P.TEA.Position + Vector3.new(3, 0, -1), "fire", 3)
 			else
-				use(P.THINGS[2] * Vector3.new(0.6, 0, 1), "ext:102")
+				use(P.THINGS[1] * Vector3.new(0.6, 0, 1), "ext:101")
 			end
 			return
 		elseif s.danger.id == "tapper" then
@@ -326,11 +326,11 @@ local function help(s: any)
 		end
 	end
 	if s.item == "extinguisher" then
-		use(P.THINGS[2] * Vector3.new(0.6, 0, 1), "ext:0")
+		use(P.THINGS[1] * Vector3.new(0.6, 0, 1), "ext:0")
 		return
 	end
 	for _, thing in st.things do
-		if thing.spot > 2 then
+		if thing.spot > 1 then
 			use(P.THINGS[thing.spot] * Vector3.new(0.6, 0, 1), "grab:t" .. thing.id)
 			return
 		end

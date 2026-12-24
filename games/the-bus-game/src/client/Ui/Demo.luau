@@ -104,7 +104,7 @@ function Demo.play(kit: any)
 		target = nil
 	end)
 	scene("wants", function()
-		for i, w in { "cold", "thirsty", "scared", "fight", "asleep" } do
+		for i, w in { "cold", "hot", "thirsty", "scared", "fight", "asleep" } do
 			if figures[i] then
 				s:want(figures[i], w)
 				if i <= 2 then

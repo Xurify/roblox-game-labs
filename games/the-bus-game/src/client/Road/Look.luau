@@ -129,11 +129,21 @@ local function mixed(l: Light): Light
 end
 -- under a bridge: 0 to 1, how much of the light of the sky is gone. Lamps stay as they are
 local shade = 0
+local room = 0 -- drawn curtains
 local function light(l: Light)
 	local left = 1 - shade
 	Lighting.Brightness = l.moon * (1 - lastVeil * 0.5) * left
-	Lighting.Ambient = l.ambient:Lerp(Color3.new(), shade * 0.9)
-	Lighting.OutdoorAmbient = l.outdoor:Lerp(Color3.new(), shade * 0.93)
+	Lighting.ExposureCompensation = l.exposure - room * 0.42
+	Lighting.Ambient = l.ambient:Lerp(Color3.new(), 1 - (1 - shade * 0.9) * (1 - room * 0.72))
+	Lighting.OutdoorAmbient = l.outdoor:Lerp(Color3.new(), 1 - (1 - shade * 0.93) * (1 - room * 0.6))
+end
+function Look.room(k: number)
+	if math.abs(k - room) > 0.004 or (k == 0 and room ~= 0) then
+		room = k
+		if last then
+			light(mixed(last))
+		end
+	end
 end
 function Look.dark(k: number)
 	k = math.clamp(k, 0, 1)
@@ -237,7 +247,6 @@ function Look.apply(l: Light, veil: number)
 	Lighting.GlobalShadows = true
 	light(l)
 	Lighting.ColorShift_Top = l.moonColor
-	Lighting.ExposureCompensation = l.exposure
 	Lighting.EnvironmentDiffuseScale = 0
 	Lighting.EnvironmentSpecularScale = l.shine or 0.35
 	bloom.Intensity = l.bloom or 0.32

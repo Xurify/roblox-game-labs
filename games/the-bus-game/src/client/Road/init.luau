@@ -1115,6 +1115,10 @@ function Road.setSink(self: Road, y: number, seconds: number?)
 	self.sinkT, self.sinkFor = 0, math.max(seconds or 6, 0.01)
 end
 
+-- how much of the daylight the drawn curtains keep out, 0 to 1
+function Road.setRoom(_: Road, k: number)
+	Look.room(k)
+end
 function Road.setLight(_: Road, k: number)
 	Look.storm(k)
 end

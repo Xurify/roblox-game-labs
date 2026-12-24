@@ -332,6 +332,15 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		x = hex("F7EBCF"),
 		draw = "blanket" :: any,
 	},
+	hot = {
+		ground = hex("F9C46B"),
+		rim = hex("D9502E"),
+		a = hex("2F78A8"),
+		b = hex("C9432F"),
+		c = hex("F7EBCF"),
+		x = hex("F7EBCF"),
+		draw = "window" :: any,
+	},
 	thirsty = {
 		ground = hex("F3E2BE"),
 		rim = hex("C9432F"),
@@ -369,7 +378,7 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		draw = "thunder" :: any,
 	},
 }
-Stock.WISH = { "cold", "thirsty", "fight", "asleep", "scared" }
+Stock.WISH = { "cold", "hot", "thirsty", "fight", "asleep", "scared" }
 
 -- a small print on enamel in cream, for marks on the colour of a family
 local function mark(c: Canvas, name: string, x: number, y: number, r: number)

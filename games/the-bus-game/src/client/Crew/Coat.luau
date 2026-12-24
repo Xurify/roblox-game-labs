@@ -410,7 +410,7 @@ local function hood(): Mesh.Builder
 	return b
 end
 
--- the driver's cap: a soft crown, a shiny peak, a brass badge with a paw
+-- the driver's cap: a soft crown, a shiny peak, a brass badge with a star
 local function cap(): Mesh.Builder
 	local b = Mesh.new()
 	local cloth, piping = c(44, 74, 124), C.coral
@@ -470,10 +470,7 @@ local function cap(): Mesh.Builder
 	-- the badge
 	local at = cf(0, 0.24, -0.6) * ang(-0.12, 0, 0)
 	b:lathe({ v2(0.17, 0), v2(0.18, 0.03), v2(0.13, 0.055), v2(0, 0.05) }, 14, at * Art.FACE, C.brass)
-	b:blob(v3(0.13, 0.1, 0.04), 1, at * cf(0, -0.03, -0.06), C.bark)
-	for i = -1, 1 do
-		b:blob(v3(0.05, 0.06, 0.04), 0, at * cf(i * 0.06, 0.06 - abs(i) * 0.02, -0.06), C.bark)
-	end
+	Art.star(b, at * cf(0, 0, -0.055), 0.1, 5, C.bark, 0.02)
 	return b
 end
 

@@ -541,6 +541,8 @@ function Galley.blankets(r: Rack, n: number)
 end
 
 -- ---------------------------------------------------------------- Lost and Found
+local OPEN = 1.42 -- how far the lid goes: it leans on nothing and stays clear of the wall behind it
+local VIOLET, DEEP = Color3.fromRGB(150, 92, 255), Color3.fromRGB(16, 8, 34)
 export type Box = {
 	lid: Art.Loose?,
 	home: CFrame,
@@ -550,6 +552,12 @@ export type Box = {
 	glow: BasePart,
 	light: PointLight,
 	at: CFrame,
+	seam: BasePart,
+	arms: { { part: BasePart, off: CFrame, way: number } },
+	dust: ParticleEmitter,
+	hungry: boolean,
+	gulp: number, -- seconds since it swallowed something
+	turn: number,
 }
 function Galley.box(model: Model): Box
 	local at = cf(BusPlan.LOST_BOX.Position) * ang(0, pi / 2, 0) -- opens toward the aisle (-X)
@@ -589,17 +597,8 @@ function Galley.box(model: Model): Box
 	for i = 0, 3 do
 		b:box(v3(0.07, 0.24, 0.05), 0.01, front * cf(-1.42 + i * 0.15, 0.55, -0.05), C.mustard)
 	end
-	-- a hand print and a star: somebody painted it
+	-- a star: somebody painted it
 	Art.star(b, front * cf(1.55, 0.75, -0.02) * ang(0, 0, 0.2), 0.26, 5, C.cream, 0.03)
-	b:lathe({ v2(0.24, 0), v2(0.24, 0.03), v2(0, 0.03) }, 12, front * cf(0.95, 1.65, -0.0) * Art.FACE, C.rose)
-	for i = -1, 1 do
-		b:lathe(
-			{ v2(0.1, 0), v2(0.1, 0.03), v2(0, 0.03) },
-			9,
-			front * cf(0.95 + i * 0.22, 1.98 - math.abs(i) * 0.08, 0) * Art.FACE,
-			C.rose
-		)
-	end
 	-- the latch
 	b:box(v3(0.5, 0.36, 0.08), 0.04, front * cf(0, 2.02, -0.04), C.brass)
 	b:shade({ low = 0.7, high = 1.06, under = 0.3, grain = 0.1 })
@@ -609,60 +608,131 @@ function Galley.box(model: Model): Box
 	local arc = {}
 	for i = 0, 10 do
 		local a = i / 10 * pi
-		arc[i + 1] = v2(cos(a) * D / 2 * 1.03, sin(a) * 0.72)
+		arc[i + 1] = v2(cos(a) * D / 2 * 1.03, sin(a) * 0.5)
 	end
 	l:extrude(arc, W + 0.14, 0.05, cf(0, 0, -D / 2) * ang(0, pi / 2, 0), C.moss)
 	for _, x in { -W / 2 + 0.1, 0, W / 2 - 0.1 } do
 		local band = {}
 		for i = 0, 12 do
 			local a = i / 12 * pi
-			band[i + 1] = v3(x, 0.02 + sin(a) * 0.76, -D / 2 + cos(a) * D / 2 * 1.05)
+			band[i + 1] = v3(x, 0.02 + sin(a) * 0.54, -D / 2 + cos(a) * D / 2 * 1.05)
 		end
 		l:tube(band, 0.09, 5, C.brass)
 	end
 	l:box(v3(0.34, 0.5, 0.1), 0.04, cf(0, -0.08, -D - 0.06), C.brass)
-	Art.star(l, cf(-1.2, 0.35, -D + 0.12) * ang(0.7, 0, 0.3), 0.3, 5, C.mustard, 0.04)
-	Art.star(l, cf(1.3, 0.35, -D + 0.12) * ang(0.7, 0, -0.2), 0.24, 5, C.coral, 0.04)
+	Art.star(l, cf(-1.2, 0.26, -D + 0.16) * ang(0.7, 0, 0.3), 0.3, 5, C.mustard, 0.04)
+	Art.star(l, cf(1.3, 0.26, -D + 0.16) * ang(0.7, 0, -0.2), 0.24, 5, C.coral, 0.04)
+	-- its inside, which is what you see while it stands open: a frame, a quilted lining, two straps
+	for s = -1, 1, 2 do
+		l:box(v3(W - 0.36, 0.14, 0.2), 0.03, cf(0, -0.05, -D / 2 + s * (D / 2 - 0.3)), C.oak)
+		l:box(v3(0.2, 0.14, D - 0.5), 0.03, cf(s * (W / 2 - 0.28), -0.05, -D / 2), C.oak)
+		l:box(v3(0.16, 0.05, D - 0.8), 0.02, cf(s * 0.75, -0.075, -D / 2), C.mustard)
+		-- hinges on the back edge
+		l:box(v3(0.5, 0.12, 0.3), 0.03, cf(s * 1.4, -0.02, -0.02), C.brass)
+	end
+	l:box(v3(W - 0.7, 0.07, D - 0.8), 0.03, cf(0, -0.04, -D / 2), C.plum)
 	l:shade({ low = 0.75, high = 1.08, under = 0.3, grain = 0.09 })
 	local lid = Art.loose(l, model, "LostLid", { smooth = 45, material = Enum.Material.Wood })
 	local home = at * cf(0, H + 0.12, D / 2)
 	if lid then
 		lid.part.CFrame = home * lid.off
 	end
-	-- something green looks out of it: a dim shine far down, not a lit plate
-	local glow = Carve.part(
-		model,
-		v3(W - 0.5, 0.05, D - 0.5),
-		at * cf(0, H - 0.8, 0),
-		Color3.fromRGB(26, 74, 38),
-		Enum.Material.Neon
-	)
+	-- there is no bottom in it. Two arms of light turn into the dark, and what falls in is gone
+	local eye = at * cf(0.25, H - 0.62, -0.1)
+	local glow = Carve.part(model, v3(W - 0.4, 0.05, D - 0.4), eye * cf(0, -0.36, 0), DEEP, Enum.Material.Neon)
 	glow.Name = "BoxGlow"
-	glow.Transparency = 1
 	glow.CastShadow = false
+	local arms = {}
+	for i, col in { Color3.fromRGB(150, 84, 255), Color3.fromRGB(84, 236, 190) } do
+		for q = 0, 1 do
+			local s = Mesh.new()
+			local line = {}
+			for k = 0, 26 do
+				local u = k / 26
+				local a = u * 5.4 + q * pi + (i - 1) * pi / 2
+				local r = 1.28 * (1 - u) ^ 1.15 + 0.05
+				line[k + 1] = v3(cos(a) * r, -0.26 * u, sin(a) * r)
+			end
+			s:tube(line, function(u)
+				return (if i == 1 then 0.12 else 0.065) * (1 - u * 0.75)
+			end, 5, col)
+			local p = s:build({ smooth = 60, material = Enum.Material.Neon, color = col, name = "BoxArm" })
+			if p then
+				p.CastShadow, p.CanCollide, p.CanQuery, p.Anchored = false, false, false, true
+				p.Parent = model
+				table.insert(
+					arms,
+					{ part = p, off = cf(p:GetAttribute("Offset") :: Vector3), way = if i == 1 then 1 else 1.7 }
+				)
+			end
+		end
+	end
+	-- light that comes out under the shut lid
+	local seam = Carve.part(model, v3(W + 0.04, 0.09, D + 0.04), at * cf(0, H + 0.05, 0), VIOLET, Enum.Material.Neon)
+	seam.Name, seam.CastShadow = "BoxSeam", false
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(140, 255, 150)
-	light.Range = 7
-	light.Brightness = 0
-	light.Parent = glow
-	return { lid = lid, home = home, k = 0, want = 0, n = 0, glow = glow, light = light, at = at }
+	light.Color = Color3.fromRGB(160, 120, 255)
+	light.Range = 9
+	light.Brightness = 0.5
+	light.Parent = seam
+	local dust = Instance.new("ParticleEmitter")
+	dust.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	dust.Color = ColorSequence.new(Color3.fromRGB(196, 160, 255), Color3.fromRGB(120, 255, 214))
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.04) })
+	dust.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, 0.2),
+		NumberSequenceKeypoint.new(1, 0.6),
+	})
+	dust.LightEmission, dust.LightInfluence = 0.8, 0
+	dust.Shape, dust.ShapeInOut = Enum.ParticleEmitterShape.Disc, Enum.ParticleEmitterShapeInOut.Inward
+	dust.EmissionDirection = Enum.NormalId.Top
+	dust.Lifetime, dust.Speed, dust.Rate = NumberRange.new(0.6, 1), NumberRange.new(1.2, 2), 22
+	dust.Enabled = false
+	dust.Parent = seam
+	return {
+		lid = lid,
+		home = home,
+		k = 0,
+		want = 0,
+		n = 0,
+		glow = glow,
+		light = light,
+		at = eye,
+		seam = seam,
+		arms = arms,
+		dust = dust,
+		hungry = false,
+		gulp = 9,
+		turn = 0,
+	}
 end
 
 function Galley.stepBox(b: Box, t: number, dt: number)
-	b.k += (b.want - b.k) * math.min(1, dt * 9)
+	local want = if b.hungry then math.max(b.want, 1) else b.want
+	-- it opens softly and it snaps shut
+	b.k += (want - b.k) * math.min(1, dt * (if want < b.k then 17 else 8))
+	b.gulp += dt
+	local hit = math.max(0, 1 - b.gulp / 0.7)
 	local open = b.k
-	if b.n > 0 then
-		-- they lift it now and then to look out
-		local peek = math.max(0, sin(t * 0.9) * sin(t * 0.37 + 1)) ^ 2
-		open = math.max(open, 0.06 + peek * 0.2 + (if peek > 0.3 then sin(t * 19) * 0.01 else 0))
+	if b.n > 0 and open < 0.05 then
+		-- now and then something knocks from inside
+		open += math.max(0, sin(t * 0.8) - 0.93) * (0.5 + 0.5 * sin(t * 31))
 	end
 	local lid = b.lid
 	if lid then
-		lid.part.CFrame = b.home * ang(open * 1.75, 0, 0) * lid.off
+		lid.part.CFrame = b.home * ang(open * OPEN, 0, 0) * lid.off
 	end
-	local g = if b.n > 0 then math.clamp(open * 4, 0, 1) else 0
-	b.glow.Transparency = 1 - g * (0.55 + 0.12 * sin(t * 2.3))
-	b.light.Brightness = g * 0.9
+	b.turn += dt * (1.6 + 2 * b.k + 16 * hit)
+	for _, a in b.arms do
+		a.part.CFrame = b.at * ang(0, b.turn * a.way, 0) * a.off
+	end
+	local beat = 0.5 + 0.5 * sin(t * 2.1)
+	b.seam.Transparency = math.clamp(open * 6, 0, 1)
+	b.seam.Color = VIOLET:Lerp(Color3.fromRGB(120, 232, 200), beat * 0.35)
+	b.glow.Color = DEEP:Lerp(Color3.fromRGB(120, 80, 220), hit * 0.8)
+	b.light.Brightness = 0.45 + beat * 0.2 + math.clamp(open, 0, 1) * 1.1 + hit * 3
+	b.dust.Enabled = open > 0.25
 end
 
 return Galley

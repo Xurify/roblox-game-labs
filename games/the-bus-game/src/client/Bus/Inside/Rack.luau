@@ -33,9 +33,9 @@ local CLOTH = {
 	{ C.plum, C.rose, C.cream },
 }
 
--- what is knitted into them: a paw, a fish, a heart, a house, a star. Each blanket is easy to tell from the others
+-- what is knitted into them: a moon, a fish, a heart, a house, a star. Each blanket is easy to tell from the others
 local KNIT = {
-	{ ".......", ".x...x.", ".x.x.x.", "...x...", "x.....x", "..xxx..", ".xxxxx.", ".xx.xx." },
+	{ ".......", "..xxx..", ".xxx...", ".xx....", ".xx....", ".xxx..x", "..xxxx.", "......." },
 	{ ".......", ".......", ".xxx..x", "xxxxxxx", "x.xxxxx", "xxxxxxx", ".xxx..x", "......." },
 	{ ".......", ".xx.xx.", "xxxxxxx", "xxxxxxx", ".xxxxx.", "..xxx..", "...x...", "......." },
 	{ ".......", "...x...", "..xxx..", ".xxxxx.", "xxxxxxx", ".xx.xx.", ".xx.xx.", ".xxxxx." },

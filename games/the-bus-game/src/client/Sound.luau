@@ -87,6 +87,7 @@ local special = {
 	sick = "kid_sniff",
 	yawn = "kid_yawn",
 	dry = "kid_ask",
+	hot = "kid_ask",
 	toilet = "kid_whimper",
 	sneeze = "folk_sneeze",
 	plop = "folk_plop",

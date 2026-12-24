@@ -30,6 +30,14 @@ function on.moods(state, d)
 		end
 	end
 end
+-- one of us sits down or gets up
+function on.sit(state, d)
+	for _, m in state.crew or {} do
+		if m.user == d.user then
+			m.seat = d.seat
+		end
+	end
+end
 -- its stop is here
 function on.up(state, d)
 	local r = rider(state, d.id)

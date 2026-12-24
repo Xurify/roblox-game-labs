@@ -226,6 +226,42 @@ local function wheel(user: number?)
 	end
 end
 
+-- a place on a bench for one of the crew
+local chairs: { [number]: Seat } = {}
+local function sit(user: number, n: number?)
+	local old = chairs[user]
+	chairs[user] = nil
+	local m = byUser[user]
+	if old then
+		local c = m and m.player.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		if h and h.SeatPart == old then
+			h.Sit = false
+		end
+		old:Destroy()
+		if m and not n and run.trip.driver ~= user then
+			-- in front of the bench, looking into the bus. Not when something else has moved them meanwhile
+			local at = old.CFrame
+			local r = root(m.player)
+			if r and (r.Position - at.Position).Magnitude < 5 then
+				put(m.player, CFrame.new(at.X * 0.62, 0, at.Z) * at.Rotation)
+			end
+		end
+	end
+	local c = m and m.player.Character
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	if n and h then
+		local seat = Instance.new("Seat")
+		seat.Name, seat.Anchored, seat.Transparency = "Chair", true, 1
+		seat.CanCollide, seat.CanTouch, seat.CanQuery = false, false, false
+		seat.Size = Vector3.new(1.6, 1, 1.6)
+		seat.CFrame = BusPlan.SEATS[n].at * CFrame.new(0, -0.5, 0)
+		seat.Parent = body.folder
+		chairs[user] = seat
+		seat:Sit(h)
+	end
+end
+
 -- ---------------------------------------------------------------- what the rules say
 local function hear(topic: string, data: any)
 	if topic == "door" then
@@ -242,6 +278,8 @@ local function hear(topic: string, data: any)
 		end
 	elseif topic == "wheel" then
 		wheel(data.user)
+	elseif topic == "sit" then
+		sit(data.user, data.seat)
 	elseif topic == "curl" then
 		-- a ball rolls slowly and does not jump
 		pace(data.user, if data.on then Tune.ROLL else BusPlan.WALK, not data.on)

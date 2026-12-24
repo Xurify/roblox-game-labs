@@ -16,6 +16,7 @@ return function(Lab)
 		end
 	end
 	local trips, last, quiet = 0, os.clock(), 0
+	local lost = false
 	local QUIET = { moods = true, state = true, work = true, crew = true, courage = true, shop = true, mug = true }
 	tell.OnClientEvent:Connect(function(what, d)
 		if QUIET[what] then
@@ -423,7 +424,7 @@ return function(Lab)
 				use(BusPlan.TEA.Position + Vector3.new(0, 2, 0), "exting", false, true)
 				shot("fire")
 			else
-				use(BusPlan.THINGS[2] + Vector3.new(0, 1.4, 0), "ext_take")
+				use(BusPlan.THINGS[1] + Vector3.new(0, 1.4, 0), "ext_take")
 			end
 			return true
 		end
@@ -679,7 +680,27 @@ return function(Lab)
 			free()
 			task.wait(2)
 			Lab.shot("over")
-			break
+			if not OPTIONS.again or lost then
+				break
+			end
+			-- lose once, press the button like a player, and look where it leads
+			lost = true
+			for _ = 1, 12 do
+				local b = gui:FindFirstChild("Go", true)
+				if b then
+					Lab.click(b)
+				end
+				task.wait(0.8)
+				if Ride.now().state.phase ~= "over" then
+					break
+				end
+			end
+			task.wait(4)
+			Lab.shot("again")
+			local now = Ride.now().state
+			local shop = workspace:FindFirstChild("Place_workshop", true)
+			Lab.log("AGAIN phase", now.phase, "workshop", shop ~= nil, "riders", next(now.riders) ~= nil)
+			assert(now.phase ~= "over" and shop, "no workshop after a lost trip")
 		end
 	end
 	free()

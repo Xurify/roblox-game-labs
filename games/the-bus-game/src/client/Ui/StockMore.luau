@@ -134,7 +134,7 @@ function More.fill(patches: { [string]: any })
 		end)
 	end)
 	-- ---------------------------------------------------- wishes, with all their stitches
-	for _, want in { "cold", "thirsty", "fight", "asleep", "scared" } do
+	for _, want in { "cold", "hot", "thirsty", "fight", "asleep", "scared" } do
 		local col = patches[want]
 		local function cloth(c: Canvas, sewn: boolean)
 			local s = rough(circle(80, 78, 70), 1.6, 9, 3)
@@ -255,13 +255,10 @@ function More.fill(patches: { [string]: any })
 
 	-- ---------------------------------------------------- pointing
 	paint("pawmark", 128, 128, 1.6, function(c)
-		-- wet paint, white: the colour comes from the coat
+		-- an arrow that points down at the thing. White: the colour comes from the coat
+		local arrow = both(box(64, 42, 15, 26, 6), poly({ 22, 62, 106, 62, 64, 112 }, 6))
 		local function s(x: number, y: number): number
-			local d = both(oval(64, 82, 27, 22), circle(64, 89, 19))(x, y)
-			for _, p in { { 31, 57, -20 }, { 52, 34, -7 }, { 76, 34, 7 }, { 97, 57, 20 } } do
-				d = math.min(d, oval(p[1], p[2], 11, 15, p[3])(x, y))
-			end
-			return d + noise(x * 0.1, y * 0.1, 3) * 1.6
+			return arrow(x, y)
 		end
 		c:fill(function(x, y)
 			return s(x, y) - 5
@@ -399,7 +396,7 @@ function More.late(sky: Sky, dab: Dab)
 				return 0.36, 0.5, 0.62, smooth(0.9, 0.3, math.abs((y - 330) % 42 - 21)) * (if y > 330 then 0.3 else 0)
 			end)
 		end
-		-- a ring from a cup, a wet paw
+		-- a ring from a cup
 		c:fill(rough(ring(744, 466, 38, 4), 1.4, 9, 2), function()
 			return 0.45, 0.25, 0.12, 0.2
 		end)

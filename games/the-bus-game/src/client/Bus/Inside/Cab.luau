@@ -200,17 +200,13 @@ local function wheel(model: Model): any
 			v3(cos(t) * 1.24, sin(t) * 1.24, 0),
 		}, 0.065, 6, C.brass)
 	end
-	-- the horn: a brass button with a paw print
+	-- the horn: a red button in brass
 	w:lathe(
 		{ v2(0.4, -0.24), v2(0.42, -0.04), v2(0.32, 0.06), v2(0.27, 0.05), v2(0.24, 0.12), v2(0, 0.16) },
 		18,
 		ang(pi / 2, 0, 0),
 		{ C.brass, C.brass, C.brass, C.old, C.coral, C.coral }
 	)
-	w:blob(v3(0.15, 0.12, 0.05), 1, cf(0, -0.03, 0.17), C.cream)
-	for i = -1, 1 do
-		w:blob(v3(0.06, 0.07, 0.04), 1, cf(i * 0.075, 0.075 - math.abs(i) * 0.02, 0.165), C.cream)
-	end
 	w:shade({ low = 0.86, high = 1.06, under = 0.1 })
 	return with(
 		Art.loose(w, model, "SteeringWheel", { smooth = 60, material = WOOD }),
@@ -382,11 +378,8 @@ local function book(model: Model)
 		b:box(v3(0.2, 0.08, 0.2), 0.02, p * cf(x * 0.72, 0.125, -0.42), C.brass)
 		b:box(v3(0.2, 0.08, 0.2), 0.02, p * cf(x * 0.72, 0.125, 0.42), C.brass)
 	end
-	-- a paw on the cover
-	b:blob(v3(0.42, 0.06, 0.32), 1, p * cf(0, 0.155, -0.08), C.mustard)
-	for i = -1, 1 do
-		b:blob(v3(0.15, 0.06, 0.18), 1, p * cf(i * 0.2, 0.155, 0.22 - math.abs(i) * 0.05), C.mustard)
-	end
+	-- a label on the cover
+	b:box(v3(0.8, 0.05, 0.42), 0.02, p * cf(0, 0.155, 0.05), C.cream)
 	-- a pencil on a string, a ribbon
 	b:tube({ p * v3(0.9, 0.1, -0.4), p * v3(1.0, -0.4, -0.5), p * v3(0.95, -0.9, -0.4) }, 0.02, 4, C.cream)
 	b:lathe({ v2(0, -0.28), v2(0.05, -0.18), v2(0.05, 0.3), v2(0, 0.31) }, 6, cf(p * v3(0.95, -1.1, -0.4)), C.mustard)

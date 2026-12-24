@@ -175,6 +175,22 @@ return function(Folk: any)
 			Puff.breath(h * v3(0, 0.3, -0.95), h.LookVector + v3(0, 0.3, 0))
 		end
 	end
+	function STATE.hot(self, P, t, _, sh)
+		-- melts: hangs back, fans its face with one paw, looks at the window
+		P.bow += 0.06
+		P.down += 0.04
+		P.droop = 0.8
+		P.shut, P.browUp, P.frown, P.mouth = 0.35, 0.4, -0.5, "small"
+		P.open = 0.25 + 0.12 * sin(t * 5)
+		local fan = sin(t * 11)
+		P.R = v3(0.22 + fan * 0.16, sh.Y + 0.42, -0.86)
+		P.roll += fan * 0.02
+		if (t + self.n) % 6 < 2.2 then
+			P.gazeCam = true
+		else
+			P.pitch += 0.12
+		end
+	end
 	function STATE.thirsty(self, P, t, dt, sh)
 		-- worn out: hangs, rubs one eye, yawns, looks over to the cocoa
 		P.bow -= 0.17

@@ -235,7 +235,6 @@ function Sample.state(user: number?): TripTypes.State
 		riders = riders,
 		things = {
 			{ id = 101, kind = "extinguisher", spot = 1 },
-			{ id = 102, kind = "extinguisher", spot = 2 },
 			{ id = 103, kind = "extinguisher", spot = 4 },
 		},
 		mugs = { 1, 0.4 },

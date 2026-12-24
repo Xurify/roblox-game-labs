@@ -139,7 +139,7 @@ local function evidence(self: Bot, at: any, most: number)
 	for _, th in trip.things do
 		table.insert(
 			near,
-			{ key = "t" .. th.id, d = flat(self.bus.THINGS[th.spot], at) + (if th.spot <= 2 then 3 else 0) }
+			{ key = "t" .. th.id, d = flat(self.bus.THINGS[th.spot], at) + (if th.spot == 1 then 3 else 0) }
 		)
 	end
 	table.sort(near, function(a: any, b: any)
@@ -733,7 +733,17 @@ function Bot.tasks(self: Bot): { Task }
 			if w == "cold" and dry < 1 and me.item ~= "blanket" then
 				continue -- nothing to give yet: hang the damp ones up
 			end
-			if w == "cold" or w == "thirsty" then
+			if w == "hot" and phase ~= "caught" then
+				local seat = bus.SEATS[r.seat]
+				local n = seat.row + (if seat.side == "L" then 0 else 5)
+				add("want" .. id, at, 6 + (trip.t - r.since) * 0.12, function()
+					Bot.go(self, bus.WINDOWS[n].at.Position)
+					sleep(self, 0.2)
+					if not trip.windows[n].open then
+						Bot.act(self, "use", "window:" .. n)
+					end
+				end)
+			elseif w == "cold" or w == "thirsty" then
 				add("want" .. id, at, if full and w == "thirsty" then 1 else 6 + (trip.t - r.since) * 0.12, function()
 					fetch(self, if w == "cold" then "blanket" else "cocoa")
 					Bot.go(self, at)
@@ -752,7 +762,7 @@ function Bot.tasks(self: Bot): { Task }
 	end
 	if phase ~= "stop" or trip.lead > 20 then
 		for n, win in trip.windows do
-			if win.open then
+			if win.open and trip.t - (win.air or -1e9) > trip.tune.AIR * 0.8 then
 				add("window" .. n, bus.WINDOWS[n].at.Position, if phase == "caught" then 13 else 5, function()
 					Bot.go(self, bus.WINDOWS[n].at.Position)
 					sleep(self, 0.2)

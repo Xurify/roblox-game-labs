@@ -223,6 +223,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `mode` | `to: Water, pull: "now" "done"` | `now` = somebody should pull the lever; `done` = it changes, 6 s |
 | `caught` | `on, need, done, left` | |
 | `horn` | `seconds` | |
+| `hurry` | `seconds` | the bus honks by itself in so many seconds |
 | `rope` | `user, from, how: "door" "back"` | flies in |
 | `wheel` | `user?` | |
 | `crew` | `list: { Member }` | somebody came, went, chose |
