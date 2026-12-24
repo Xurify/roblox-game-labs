@@ -1,10 +1,14 @@
 --!nocheck
--- What each piece of part B costs, and how far crews get: lune run scripts/pace <runs> <players> <from> [piece that is off, or "each"]
+-- What each piece of part B costs, and how far crews get: lune run scripts/pace <runs> <players> <from> [piece that is off, "nothing" or "each"] [another PACE_CREW number for this crew]
 local Plain = require("../tests/plain")
 local Config = require("../src/shared/Config")
 local Crews = require("../src/shared/Sim/Crews")
+local Tune = require("../src/shared/Sim/Tune")
 local args = require("@lune/process").args
 local runs, players, from, off = tonumber(args[1]) or 40, tonumber(args[2]) or 2, tonumber(args[3]) or 1, args[4]
+if tonumber(args[5]) then
+	Tune.PACE_CREW[if from <= 5 then 1 else 2][players] = tonumber(args[5])
+end
 local function measure(name: string)
 	local on = table.clone(Config.PART_B)
 	if name ~= "nothing" then

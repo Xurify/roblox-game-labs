@@ -2226,7 +2226,15 @@ local function offers(): { [string]: any }
 		end
 		if item == "cocoa" and self_.courage < self_.top then
 			add("drink", BusPlan.IN, "drink", { anywhere = true })
-		elseif not item and low and state.leg > 0 and sung ~= state.leg then
+		elseif
+			not item
+			and low
+			and state.leg > 0
+			and sung ~= state.leg
+			and phase ~= "stop"
+			and phase ~= "trouble"
+			and math.abs(workspace.CurrentCamera.CFrame.Position.X) < BusPlan.INNER_X
+		then
 			add("sing", BusPlan.IN, "sing", { anywhere = true })
 		end
 	end
