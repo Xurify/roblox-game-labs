@@ -26,7 +26,7 @@ A conductor's things: **paper tickets, enamel signs, brass, cloth patches, the d
 
 | Material | Used for | How it looks |
 |---|---|---|
-| Ticket paper | results, prices, pay | cream, fibres, punched holes, worn edge, print a hair out of place, a real shadow |
+| Ticket paper | prices, pay, and the paper of the shift report | cream, fibres, punched holes, worn edge, print a hair out of place, a real shadow |
 | Enamel | what you can do now, road signs | deep blue or teal, white rim, thick glossy edge, two screws, a chip or two |
 | Brass | numbers, buttons you press | engraved, a light that moves over it when it comes in |
 | Cloth patch | what a passenger wants | felt picture, sewn on with visible stitches |
@@ -44,6 +44,7 @@ One family of letters with character for big words, one calm one for small text.
 - **Fork.** The prices are tickets pinned to the two real signs.
 - **Prices in the depot.** Luggage tags on a string, on a chalk drawing of the thing that could stand there.
 - **Pay.** Everybody who gets off hands you a ticket. It flies into the ticket machine, a brass counter turns. A rare one has a golden ticket with "1 in 12".
+- **The end of a trip is the shift report** on a wooden clipboard with a brass clip: [sketch](pictures/new/shift-report.png), and `design.md`, "The break at Lou's". What follows is the old night game:
 - **The end of a night is one long ticket.** The machine prints it, line by line: `6 home` large, the seats of the bus with a small stamp for everybody you brought, and a black thread that runs from seat to seat: that is where the one who never got on sat. Best and the next mark. A stamp comes down when it is a new best. The stub at the bottom says `Again`: press, it tears off, the doors close, you are driving.
 - **Regulars and the line map** are on the wall of the bus: photographs pinned over the windows, an enamel map with 20 lamps. Go close and the picture leans in.
 - **Loading.** The wet windscreen in the dark, wipers.
