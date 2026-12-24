@@ -20,3 +20,7 @@
 ## The way up to Marge's office
 
 Lou's back shelf and the rail of the steps left 1.5 studs between them, and a player is 2 wide: nobody got up to the office. The shelf now stops you a little later and the rail begins at the second step, so 3 studs are free. The carved things stand where they stood. Measured with a walk from the bus to the top of the steps (`scripts/world.sh`, walk = true).
+
+## Where the petrol stations stand
+
+The road asked the plan for `leg.exit`, which no plan ever had, so nothing was cleared beside the pumps. `Sim/Stations.of(plan, tune)` now says it, with the rule of `Sim/Petrol`; a spec holds the two together over 240 plans. From trip 10 the visitor may take a station away: then a free piece of ground stays, nothing else.

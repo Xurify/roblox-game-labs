@@ -1,6 +1,10 @@
 -- Walls: what stops you is where you see it, and the ways that have to stay free stay free. And: who opens the door
+local Plain = require("./plain")
 local Plan = require("../src/shared/Sim/Plan")
+local Stations = require("../src/shared/Sim/Stations")
 local Town = require("../src/shared/Town")
+local Trip = require("../src/shared/Sim/Trip")
+local Tune = require("../src/shared/Sim/Tune")
 local Walls = require("../src/shared/Sim/Walls")
 
 local function p(x, y, z)
@@ -75,5 +79,22 @@ return function(t)
 				end
 			end
 		end
+	end)
+	t.test("the road knows every petrol station of the trip", function()
+		local some = 0
+		for seed = 1, 20 do
+			for trip = 1, 12 do
+				local plan, secret = Plan.make({ seed = seed * 13, trip = trip, players = 1, parts = {} })
+				local crew = { { user = 1, animal = "bear", stripe = 1, at = vector.create(0, 1, 0) } }
+				local real = Trip.new(plan, secret, crew, { bus = Plain.BusPlan, now = 0, seed = 5 }).stations
+				local road = Stations.of(plan, Tune)
+				for i in plan.legs do
+					-- the visitor of trip 10 takes one away: the ground is free there, that harms nobody
+					t.ok(real[i] == nil or real[i] == road[i], "leg " .. i .. " of trip " .. trip)
+					some += if road[i] then 1 else 0
+				end
+			end
+		end
+		t.ok(some > 0, "no station at all")
 	end)
 end

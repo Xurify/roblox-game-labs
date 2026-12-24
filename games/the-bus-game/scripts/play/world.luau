@@ -11,6 +11,8 @@ return function(Lab)
 	local RS = game:GetService("ReplicatedStorage")
 	local Run = game:GetService("RunService")
 	local BusPlan = require(RS:WaitForChild("Shared", 20).BusPlan)
+	local Stations = require(RS.Shared.Sim.Stations)
+	local Tune = require(RS.Shared.Sim.Tune)
 	local client = Lab.player:WaitForChild("PlayerScripts", 20):WaitForChild("Client", 20)
 	local ask = RS:WaitForChild("Remotes", 30).Ask
 	local began = os.clock()
@@ -205,7 +207,7 @@ return function(Lab)
 	local s = Ride.now()
 	Lab.log("PLAN", #s.plan.legs, s.phase, "driving", Hands.driving)
 	for i, l in s.plan.legs do
-		Lab.log("LEG", i, l.land, l.seconds, l.stop.kind, l.stop.home, l.trouble and l.trouble.id, l.exit and "petrol")
+		Lab.log("LEG", i, l.land, l.seconds, l.stop.kind, l.stop.home, l.trouble and l.trouble.id, Stations.of(Ride.now().plan, Tune)[i] and "petrol")
 	end
 	local function workshop(name)
 		task.wait(1)
@@ -357,7 +359,7 @@ return function(Lab)
 				Lab.keyUp("D")
 			end
 		end
-		if OPTIONS.gas and now.phase == "road" and now.plan.legs[st.leg].exit then
+		if OPTIONS.gas and now.phase == "road" and Stations.of(now.plan, Tune)[st.leg] then
 			-- drives by itself to the gas station
 			task.wait(0.1)
 		elseif now.phase == "trouble" and st.work and st.work.id == "petrol" then

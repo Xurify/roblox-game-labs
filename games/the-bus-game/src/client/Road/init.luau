@@ -52,6 +52,9 @@ local Heaven = require(script.Heaven)
 local Mesh = require(script.Kit.Mesh)
 local Weather = require(script.Weather)
 local Types = require(script.Types)
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Stations = require(Shared.Sim.Stations)
+local Tune = require(Shared.Sim.Tune)
 
 local Road = {}
 Road.__index = Road
@@ -772,15 +775,16 @@ end
 -- plan: a TripTypes.Plan
 function Road.plan(self: Road, plan: any)
 	self.legs, self.leg, self.pumps = {}, 0, {}
-	for _, leg in plan.legs do
+	local stations = Stations.of(plan, Tune)
+	for i, leg in plan.legs do
 		local length = leg.seconds * Path.SPEED
 		local halts = {}
 		if leg.trouble then
 			table.insert(halts, leg.trouble.at * length)
 		end
-		if leg.exit then
-			table.insert(halts, leg.exit.at * length)
-			self.pumps[leg.exit.at * length] = true
+		if stations[i] then
+			table.insert(halts, stations[i] * length)
+			self.pumps[stations[i] * length] = true
 		end
 		table.insert(self.legs, { land = known(leg.land), seed = leg.seed, length = length, halts = halts })
 	end
