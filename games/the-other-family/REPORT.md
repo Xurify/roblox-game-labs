@@ -62,7 +62,8 @@ Tried and taken out: choosier hunters for a calm player. No difference on 300 eq
 - No person has played it. Fun is not proven.
 - Nobody has listened to the 30 new sounds. The lab is silent.
 - The mouse: the lab frees it, so mouse looking only shows in a real Studio window. Dragging a thumb and a real gamepad were not tried either.
-- Speed on your PC was not measured. The lab draws about 15 frames a second for every game.
+- Speed on your PC was not measured. The lab draws about 15 frames a second for every game. The whole house has about 1.06 million triangles.
+- Before the title the house is drawn: 23 to 26 seconds in the lab while ten other tests were running, not measured on a free PC. Until the interface branch is joined, the screen is empty during that time.
 - Three and four players, and joining in the middle of a round, are written but were not played.
 - Real saving needs a published place. In Studio it is kept in memory.
 - A thread as a trap is not built. The interface and the transitions are built on another branch.
