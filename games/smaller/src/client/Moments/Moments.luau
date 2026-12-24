@@ -252,7 +252,11 @@ local function townSpot(): (CFrame, number)
 	local n = newest
 	if n then
 		wide = 34
-		a = math.pi - math.asin(math.clamp((mid.Z - n.Z) * 0.6, -12, 12) / wide) + math.sin(spotClock * 0.09) * 0.2
+		-- from the side of the gate, turned towards the middle: more so the nearer it stands to the gate
+		local off = math.acos(math.clamp((n.X - Spots.Nearest) / wide, 0.35, 0.97))
+		off = math.max(off, math.min(0.36, math.abs(n.Z - mid.Z) * 0.02))
+		a = math.pi + (if n.Z > mid.Z + 1 then off elseif n.Z < mid.Z - 1 then -off else 0)
+		a += math.sin(spotClock * 0.09) * 0.12
 		mid = v3(n.X, 6, n.Z)
 	end
 	local at = mid + v3(math.cos(a) * wide, wide * 0.3 + math.sin(spotClock * 0.13), math.sin(a) * wide)

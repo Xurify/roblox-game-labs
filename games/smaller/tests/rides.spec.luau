@@ -15,7 +15,15 @@ end
 return function(t)
 	local Rail, Spots = client("Rail"), client("Spots")
 	local HZ = 240
+	-- the gate of the town: two pencils and a ruler across. It is only drawn, not solid
+	local gate =
+		{ { 478.4, 479.6, 8, 10.8, 142, 158 }, { 478, 480, 0, 14, 142.4, 144.6 }, { 478, 480, 0, 14, 155.4, 157.6 } }
 	local function inside(p)
+		for _, g in gate do
+			if p.X > g[1] and p.X < g[2] and p.Y > g[3] and p.Y < g[4] and p.Z > g[5] and p.Z < g[6] then
+				return "gate"
+			end
+		end
 		for _, s in Room.Solids do
 			if
 				s.kind ~= "flap"
@@ -90,6 +98,7 @@ return function(t)
 	local shelf = CF.lookAt(V.new(112, 50, 78), V.new(58, 34, 98))
 	local title = CF.lookAt(V.new(480, 6.7, 150), V.new(520, 5.6, 150))
 	local town = CF.lookAt(V.new(496, 13, 150), V.new(524, 4.5, 150))
+	local side = CF.lookAt(V.new(488, 16, 137), V.new(503, 6, 167)) -- where the camera ends for a thing near the gate
 	local hall = CF.lookAt(V.new(444, 2, 150), V.new(456, 1.6, 150))
 	t.test("no camera ride jumps, spins, tilts or flies through a wall", function()
 		fly("into", Spots.Into, title, zero, shelf, 1.6)
@@ -97,6 +106,8 @@ return function(t)
 		fly("again", Spots.Back, town, zero, shelf, 2.2)
 		fly("again, hurried", Spots.Back, town, zero, shelf, 2.2, 100)
 		fly("little door", Spots.Through, hall, V.new(8, 0, 0), town, 1.9)
+		fly("door, to a side", Spots.Through, hall, V.new(8, 0, 0), side, 1.9)
+		fly("again, from a side", Spots.Back, side, zero, shelf, 2.2)
 		for i, p in { V.new(60, 34, 96), V.new(150, 3, 110), V.new(300, 2, 24), V.new(351, 2, 40), V.new(400, 2, 120) } do
 			fly("late " .. i, Spots.late(p), CF.lookAt(p, p + V.new(-1, 0, 0.2)), zero, town, 1.9)
 		end

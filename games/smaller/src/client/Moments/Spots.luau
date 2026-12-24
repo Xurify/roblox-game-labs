@@ -8,7 +8,7 @@ Spots.Title = CFrame.lookAt(v3(486, 6.8, 150), v3(440, 6.6, 150)) * CFrame.Angle
 Spots.Gate = v3(480, 0, 150)
 Spots.Town = v3(524, 4.5, 150)
 Spots.Wide = 28
-Spots.Nearest = 476 -- the camera never stands nearer to the gate than this
+Spots.Nearest = 487 -- the camera never stands nearer to the gate than this: two pencils and a ruler on top, at 479
 -- the town is a valley with houses on its sides: pulls a place back to the flat middle, r studs wide on each side
 function Spots.valley(p: Vector3, r: number): Vector3
 	local middle = v3(math.min(p.X, 546), p.Y, 150)
@@ -55,8 +55,9 @@ Spots.Through = {
 	{ 0.7, v3(455, 1.7, 150), v3(470, 1.6, 150), 74 },
 	{ 1.6, v3(465, 1.6, 150), v3(486, 2.2, 150), 72 },
 	{ 2.5, v3(474.2, 2.7, 150), v3(500, 5.2, 150), 66 },
-	{ 3.7, v3(477, 6, 150), v3(520, 7.5, 150), 62 },
-	{ 5.4, v3(484, 12, 150), v3(520, 6, 150), 58 },
+	-- under the ruler (8.3 high), then up
+	{ 3.7, v3(482.5, 5.4, 150), v3(520, 7.5, 150), 62 },
+	{ 5.4, v3(492, 12, 150), v3(520, 6, 150), 58 },
 } :: { { any } }
 -- the door has closed and you are somewhere in the house: up, along the way home, and in
 function Spots.late(from: Vector3): { { any } }

@@ -40,6 +40,7 @@ local TownLook = require(script.Parent.TownLook)
 local Toys = require(script.Parent.Toys)
 local Trail = require(script.Parent.Trail)
 local Watch = require(script.Parent.Watch)
+local Weave = require(script.Parent.Kit.Weave)
 local Words = require(script.Parent.Words)
 
 local Ask = ReplicatedStorage:WaitForChild("Ask", 20) :: RemoteEvent
@@ -74,6 +75,7 @@ task.spawn(function()
 	Paper.rest(0.006)
 	Watch.beat("painted")
 end)
+Weave.slice = 0.03 -- the match goes on burning meanwhile
 Make.load()
 Things.load()
 Figure.load()
