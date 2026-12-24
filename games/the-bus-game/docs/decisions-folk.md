@@ -1,6 +1,24 @@
-# Decisions: the passengers
+# Decisions: kids, grown-ups, aliens
 
 "Measured by us" means a lab run or a picture we looked at. "Guess" means nobody has played it yet.
+
+## The night of 2026-12-24
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| A head is kept as numbers (`Shape.Skull`), and mouths, teeth, closed eyes, glasses, moustaches, noses are laid onto it | Every fault the owner marked came from parts placed by eye near a head. Now a mouth cannot hang below a chin, whatever the head looks like | measured by us (pictures from six sides) | a new figure needs its skull first |
+| A blink is 0.05 s down, 0.05 s shut, 0.07 s up, with a lid that is always drawn | Lou had no eyes at all in the middle of a blink | measured by us (picture at half and at shut) | |
+| The audit turns the figure, not the camera | From behind we photographed the wall, and the light changed from picture to picture | measured by us | |
+| Whoever sleeps in your arms lies across them, one arm hanging, one paw at your ear; its school bag is put away | "Heavy" is seen in what hangs. With the bag on its back it lay on a box | measured by us (pictures); the feeling is a guess | the bag is gone for that moment |
+| Frozen: blue nose with a frozen drop, icicles on the cap, everything a little blue, no movement at all | Reads from the driver's seat, and nobody is hurt | measured by us (pictures) | |
+| The ghost is one sheet that hangs straight down from the ball of the head | The first one was two pieces, and it looked like a cape over a skirt | measured by us (pictures) | when the kid is carried, the sheet lies stiff |
+| Ears, beak and feelers push the sheet out | So one can guess who is under it, but never be sure: that is the joke of this kid | guess | |
+| The stolen thing sticks out of the pumpkin, the lamp shines through its face | One look must tell what is missing | measured by us (pictures) | |
+| The boss's head has its own place in space, the neck only reaches there | "Everything hops except his head" is also how you tell the real one from the alien in his coat (`honest = false`: the head hops along) | measured by us (pictures of the walk); nobody has played it | |
+| Nikita copies the bus with rubbish: shopping bags, a cardboard cap, a paper plate to steer with; as an assistant a paper beak on a string | He should be the worst liar in town and try hardest | guess | |
+| Costumes `pumpkin`, `robot` and `bus` are drawn as the ghost for now | The ghost is the one on trip 3 that everybody meets | | three more to build |
+
+## The first passengers (before the bus game)
 
 | What | Why | How sure | Against it |
 |---|---|---|---|

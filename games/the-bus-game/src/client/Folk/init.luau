@@ -415,7 +415,8 @@ function Folk.dress(self: any, kind: string, look: number, o: Options?)
 	self:face(self.rig.rest or "smile")
 end
 
-local SHADOW = { body = true, head = true, legL = true, wingL = true, wingR = true, blanket = true, shell = true }
+local SHADOW =
+	{ body = true, head = true, legL = true, wingL = true, wingR = true, blanket = true, shell = true, sheet = true }
 function Folk.add(self: any, part: BasePart, joint: string, off: CFrame?, hidden: boolean?): Piece
 	part.CastShadow = SHADOW[joint] == true
 	local piece: Piece = {

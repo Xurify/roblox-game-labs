@@ -64,21 +64,6 @@ local function dome(k: Shape.Skull, e: Shape.Eyes): BasePart?
 	Shape.sculpt(b, k.size, 4, k.at, k.bumps, function()
 		return SHEET
 	end)
-	-- nobody sees what is inside the loose part
-	local kept: { number } = {}
-	for i = 1, #b.f, 3 do
-		if max(b.p[b.f[i]].Y, b.p[b.f[i + 1]].Y, b.p[b.f[i + 2]].Y) > 0.16 then
-			table.insert(kept, b.f[i])
-			table.insert(kept, b.f[i + 1])
-			table.insert(kept, b.f[i + 2])
-		end
-	end
-	b.f = kept
-	-- the loose part: from the cheeks down over the shoulders
-	Carve.sheet(b, 48, 5, SHEET, function(u, v)
-		local a = u * 2 * pi
-		return around(a, 0.52 - 0.78 * v, 0.972 + 0.09 * v ^ 1.4 + fold(a, v ^ 1.5 * 0.8))
-	end)
 	b:shade({ low = 0.93, high = 1.02, grain = 0.02, under = 0.12 })
 	local from = #b.p
 	for s = -1, 1, 2 do
@@ -89,14 +74,14 @@ local function dome(k: Shape.Skull, e: Shape.Eyes): BasePart?
 			local wob = 1 + 0.035 * sin(a * 3 + s) + 0.02 * sin(a * 7)
 			local x, y = s * e.x + cos(a) * e.size.X * 0.64 * wob, e.y + sin(a) * e.size.Y * 0.63 * wob
 			edge[i + 1] = Shape.spot(k, x, y, 0.004).Position
-			local x2, y2 = s * e.x + cos(a) * e.size.X * 0.82, e.y + sin(a) * e.size.Y * 0.8
+			local x2, y2 = s * e.x + cos(a) * e.size.X * 0.755, e.y + sin(a) * e.size.Y * 0.76
 			seam[i + 1] = Shape.spot(k, x2, y2, 0.006).Position
 		end
 		b:tube(edge, 0.021, 6, SHEET:Lerp(SEAM, 0.35))
 		Shape.stitch(b, seam, hex("5B7FA8"), 0.13, 0.075, 0.011)
 	end
 	for i = 1, 20 do
-		local y = 1 - (i - 0.5) / 20 * 0.98
+		local y = 1 - (i - 0.5) / 20 * 1.12
 		local a = i * 2.39996
 		local d = v3(cos(a) * sqrt(max(0, 1 - y * y)), y, sin(a) * sqrt(max(0, 1 - y * y))).Unit
 		-- not where the eyes are
@@ -114,26 +99,25 @@ local function dome(k: Shape.Skull, e: Shape.Eyes): BasePart?
 	return Shape.felt(b, "Head", 1.2)
 end
 
-local HEM = -0.15
-local function skirt(top: number, fur: Color3): BasePart?
+-- The rest of the sheet hangs from the ball of the head, always straight down, whichever way the head is turned.
+-- Origin = the middle of the ball; long = how far down the hem is
+local function sheet(long: number, fur: Color3): BasePart?
 	local b = Mesh.new()
 	local function at(u: number, v: number): Vector3
 		local a = u * 2 * pi
 		local behind = max(0, cos(a)) ^ 8
-		local y = top + (HEM - top) * v
+		local y = -0.27 - (long - 0.27) * v
 		return around(
 			a,
-			y + v ^ 3 * (0.035 * cos(a * 9 + 1.1) + 0.14 * behind),
-			1.0 + 0.1 * v + fold(a, 0.55 + 0.6 * v) + 0.1 * behind * v ^ 2
+			y + v ^ 4 * (0.035 * cos(a * 9 + 1.1) + 0.14 * behind),
+			0.945 + 0.15 * v ^ 1.2 + fold(a, 1.1 * v ^ 1.1) + 0.1 * behind * v ^ 4
 		)
 	end
-	-- closed at the top, under the loose part
-	b:blob(v3(RX * 1.94, 0.3, RZ * 1.94), 2, cf(0, top - 0.02, 0), SHEET)
-	Carve.sheet(b, 48, 6, SHEET, at)
-	b:shade({ low = 0.86, high = 1.0, grain = 0.02, under = 0.2 })
+	Carve.sheet(b, 48, 10, SHEET, at)
+	b:shade({ low = 0.88, high = 1.0, grain = 0.02, under = 0.2 })
 	local from = #b.p
 	-- the hem of a real bed sheet: two blue lines
-	for _, v in { 0.86, 0.94 } do
+	for _, v in { 0.93, 0.972 } do
 		local path = {}
 		for i = 0, 48 do
 			local p = at(i / 48, v)
@@ -141,9 +125,9 @@ local function skirt(top: number, fur: Color3): BasePart?
 		end
 		b:tube(path, 0.012, 4, PRINT)
 	end
-	for i = 0, 15 do
-		local u = (i + 0.5 + (i % 2) * 0.2) / 16
-		local v = if i % 2 == 0 then 0.36 else 0.64
+	for i = 0, 26 do
+		local u = (i % 9 + 0.25 + (i // 9) * 0.37) / 9 % 1
+		local v = 0.16 + 0.27 * (i // 9) + 0.06 * sin(i * 2.7)
 		local p = at(u, v)
 		local n = (at(u + 0.004, v) - at(u - 0.004, v)):Cross(Vector3.yAxis).Unit
 		n *= if n:Dot(p * v3(1, 0, 1)) > 0 then 1 else -1
@@ -153,7 +137,7 @@ local function skirt(top: number, fur: Color3): BasePart?
 	local mid = 0.41
 	local patch: { { Vector3 } } = {}
 	Carve.sheet(b, 5, 5, hex("E58A7B"), function(u, v)
-		local p = at(mid + (u - 0.5) * 0.055, 0.3 + v * 0.36)
+		local p = at(mid + (u - 0.5) * 0.055, 0.6 + v * 0.19)
 		return p + (p * v3(1, 0, 1)).Unit * 0.018
 	end)
 	for i = 0, 20 do
@@ -162,7 +146,7 @@ local function skirt(top: number, fur: Color3): BasePart?
 		local side = math.floor(s) % 4
 		local x = if side == 0 then t elseif side == 1 then 1 elseif side == 2 then 1 - t else 0
 		local y = if side == 0 then 0 elseif side == 1 then t elseif side == 2 then 1 else 1 - t
-		local p = at(mid + (x - 0.5) * 0.047, 0.33 + y * 0.3)
+		local p = at(mid + (x - 0.5) * 0.047, 0.616 + y * 0.158)
 		patch[i + 1] = { p + (p * v3(1, 0, 1)).Unit * 0.03 }
 	end
 	local line = {}
@@ -171,7 +155,7 @@ local function skirt(top: number, fur: Color3): BasePart?
 	end
 	Shape.stitch(b, line, hex("FFF6E2"), 0.07, 0.04, 0.009)
 	-- a tail looks out behind
-	b:blob(v3(0.36, 0.32, 0.3), 3, cf(0, HEM + 0.06, RZ * 1.02), fur, Mesh.rough(0.05, 6, 3) :: any)
+	b:blob(v3(0.36, 0.32, 0.3), 3, cf(0, -long + 0.08, RZ * 1.03), fur, Mesh.rough(0.05, 6, 3) :: any)
 	Shape.plain(b, from)
 	return Shape.felt(b, "Sheet", 1.2)
 end
@@ -494,10 +478,10 @@ function Costume.wrap(kid: any): any
 					return p
 				end,
 			},
-			body = {
-				key = f .. "body",
+			sheet = {
+				key = f .. "sheet",
 				make = function()
-					return skirt(rig.neck.Y - 0.2, c.fur:Lerp(c.pale, 0.35))
+					return sheet(rig.neck.Y + 0.6 + 0.16, c.fur:Lerp(c.pale, 0.35))
 				end,
 			},
 			arm = {
@@ -572,6 +556,13 @@ function Costume.wrap(kid: any): any
 	end
 	new.after = function(self: any)
 		local J = self.J
+		local ball: Vector3 = J.head * k.at.Position
+		if self.lying then
+			J.sheet = cf(ball) * J.body.Rotation
+		else
+			local way: Vector3 = J.body.LookVector + J.head.LookVector
+			J.sheet = CFrame.lookAlong(ball, v3(way.X, 0, way.Z).Unit)
+		end
 		local grip: Vector3 = J.armR * v3(0, -rig.arm * 0.92, 0)
 		-- it hangs, and it is heavier when something is in it
 		local a = self.lootAt
@@ -592,7 +583,7 @@ function Costume.wrap(kid: any): any
 		local back = -(look - up * look:Dot(up)).Unit
 		local at = CFrame.fromMatrix(grip, up:Cross(back), up, back)
 		J.loot = at
-		J.lootin = at * cf(0.02, -0.74, 0.03) * ang(0.1, 0.5, -0.17)
+		J.lootin = at * cf(0.07, -0.73, 0.06) * ang(0.16, 0.5, -0.36)
 	end
 	wrapped[kid.kind] = new
 	return new

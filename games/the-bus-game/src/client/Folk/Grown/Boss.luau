@@ -339,11 +339,21 @@ for i = 1, N do
 		key = "heronneck" .. i,
 		make = function()
 			local b = Mesh.new()
-			local r = 0.36 - 0.13 * math.sin(min(1, t * 1.5) * pi / 2) + 0.05 * clamp((t - 0.75) * 4, 0, 1)
-			local c = PLUME:Lerp(FACE, t)
-			b:tube({ v3(0, 0, 0), v3(0, 0.14, 0), v3(0, 0.28, 0) }, r, 16, c)
-			b:blob(Vector3.one * r * 2, 3, cf(0, 0, 0), c)
-			b:blob(Vector3.one * r * 2, 3, cf(0, 0.28, 0), c)
+			local function thick(k: number): number
+				return 0.36 - 0.13 * sin(min(1, k * 1.5) * pi / 2) + 0.05 * clamp((k - 0.75) * 4, 0, 1)
+			end
+			local r, r2 = thick(t), thick(min(1, t + 1 / (N - 1)))
+			local c, c2 = PLUME:Lerp(FACE, t), PLUME:Lerp(FACE, min(1, t + 1 / (N - 1)))
+			-- one skin with round ends: the next piece starts as thick as this one ends, so no step shows
+			local line, tones = {}, {}
+			for k = 0, 11 do
+				local up = k > 5
+				local w = if up then (k - 6) / 5 * pi / 2 else (k - 5) / 5 * pi / 2
+				local size = if up then r2 else r
+				line[k + 1] = v2(max(0, cos(w)) * size, (if up then 0.28 else 0) + sin(w) * size)
+				tones[k + 1] = if up then c2 else c
+			end
+			b:lathe(line, 22, nil, tones)
 			-- the dark dashes down the front
 			for s = -1, 1, 2 do
 				b:blob(v3(0.055, 0.2, 0.03), 2, cf(s * (0.05 + 0.012 * (i % 2)), 0.14, -r * 0.985), NIGHT)

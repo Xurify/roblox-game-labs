@@ -527,10 +527,14 @@ local function lidSize(e: Eyes): (number, number)
 	end
 	return r + 0.036, back
 end
--- the shell of a lid: round around its hinge, and nearly as high at the corners of the eye as in the middle
+-- the shell of a lid: round around its hinge. The part that comes down over the middle of the eye is nearly as high at the
+-- corners as in the middle, so that no white looks out; what follows it is round like the eye, so that half shut is no box
 local function shell(e: Eyes, m: number, q: Vector3): Vector3
 	local yz = math.sqrt(q.Y * q.Y + q.Z * q.Z)
-	local f = if yz > 1e-4 then (1 - min(1, abs(q.X)) ^ 2.7) ^ 0.37 / yz else 0
+	local a = math.atan2(q.Y, -q.Z)
+	local late = if a < -0.5 then 1 else clamp((a - 1.75) / 0.8, 0, 1)
+	local p = 2.7 - 0.72 * late
+	local f = if yz > 1e-4 then (1 - min(1, abs(q.X)) ^ p) ^ (1 / p) / yz else 0
 	return v3(q.X * e.size.X * 0.54, q.Y * f * m, q.Z * f * m)
 end
 -- where the lid of side s hangs. roll: the inner corner up (worried, dear) or down (cross)

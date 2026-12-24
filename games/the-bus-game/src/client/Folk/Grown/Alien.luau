@@ -408,6 +408,15 @@ local TAPE, CARD, CARD2 = hex("C9CDD2"), hex("C99B63"), hex("A87A45")
 local function on(k: Shape.Skull, x: number, y: number, out: number): CFrame
 	return Shape.spot(k, x, y, out)
 end
+-- a place on the skin of his head in the direction d
+local function skin(d: Vector3, out: number): Vector3
+	local n = d.Unit
+	local r = 1
+	for _, u in SKULL.bumps do
+		r += u.a * Shape.near(n, u.d, u.w)
+	end
+	return SKULL.at * (n * r * SIZE / 2 + n * out)
+end
 -- a strip of tape along a path
 local function tape(b: Mesh.Builder, path: { CFrame }, wide: number, c: Color3?)
 	Shape.strap(b, path, wide, 0.02, c or TAPE)
@@ -456,9 +465,9 @@ WEAR[1] = {
 		-- the string that holds the boots, tied under the chin
 		local way = {}
 		for i = 0, 24 do
-			local a = pi * (-0.16 + 1.32 * i / 24)
-			local d = v3(cos(a), -sin(a), -0.12).Unit
-			way[i + 1] = v3(0, 0.64, 0) + d * SIZE / 2 * (if abs(d.X) > 0.6 then 1.07 else 1.03)
+			-- from boot to boot, round the cheeks and under the chin, always in front of the ears
+			local a = pi * (-0.24 + 1.48 * i / 24)
+			way[i + 1] = skin(v3(cos(a), -sin(a), 0.1), 0.012)
 		end
 		b:tube(way, 0.02, 5, hex("F4E8CE"))
 		return Shape.felt(b, "Teeth")
@@ -621,7 +630,15 @@ WEAR[2] = {
 }
 -- one lunch box: rounded tin, a lid with an edge, a latch and a handle
 local function tin(b: Mesh.Builder, at: CFrame, size: Vector3, c: Color3, stripe: Color3)
-	b:box(size, 0.15, at, c)
+	-- round corners and a round edge above and below
+	local rows, r = {}, 0.15
+	for i = 0, 9 do
+		local a = (if i < 5 then i / 4 else (i - 5) / 4) * pi / 2
+		local inset = r * (1 - (if i < 5 then sin(a) else cos(a)))
+		local y = if i < 5 then -size.Y / 2 + r * (1 - cos(a)) else size.Y / 2 - r * (1 - sin(a))
+		rows[i + 1] = Mesh.ring(at * cf(0, y, 0) * ang(pi / 2, 0, 0), size.X - inset * 2, size.Z - inset * 2, 36, 5)
+	end
+	b:loft(rows, c, true, true)
 	b:box(v3(size.X + 0.035, 0.05, size.Z + 0.035), 0.022, at * cf(0, size.Y * 0.16, 0), stripe)
 	b:box(v3(0.17, 0.2, 0.06), 0.025, at * cf(0, size.Y * 0.16, -size.Z / 2 - 0.02), hex("B9BEC8"))
 	local way = {}
@@ -691,6 +708,22 @@ WEAR[4] = {
 			end
 		end
 		b.f = keep
+		-- the lining, a little darker
+		local whole = #keep
+		local lining: { [number]: number } = {}
+		for i = 1, whole, 3 do
+			local three = {}
+			for j = 0, 2 do
+				local from = keep[i + j]
+				if not lining[from] then
+					lining[from] = b:vert(mid + (b.p[from] - mid) * 0.965, yellow:Lerp(hex("8A5A1E"), 0.35))
+				end
+				three[j + 1] = lining[from]
+			end
+			for _, id in { three[1], three[3], three[2] } do
+				table.insert(b.f, id)
+			end
+		end
 		local rim = {}
 		for i = 0, 36 do
 			local a = i / 36 * 2 * pi
@@ -769,8 +802,7 @@ WEAR[5] = {
 			local way = {}
 			for i = 0, 12 do
 				local a = i / 12 * pi
-				local d = v3(side * sin(a), -0.38 + 0.25 * i / 12, -cos(a)).Unit
-				way[i + 1] = v3(0, 0.64, 0) + d * SIZE / 2 * 1.035
+				way[i + 1] = skin(v3(side * sin(a), -0.4 + 0.5 * (i / 12), -cos(a)), 0.008)
 			end
 			b:tube(way, 0.014, 5, hex("F4E8CE"))
 		end

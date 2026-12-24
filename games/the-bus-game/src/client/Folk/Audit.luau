@@ -5,8 +5,16 @@ FolkViews = "front,blink" (nothing = all). It also measures gaps: loose pieces a
 local Audit = {}
 local v3, cf = Vector3.new, CFrame.new
 
-type Who =
-	{ name: string, kind: string, look: number?, o: any?, say: ((any) -> ())?, hands: ((any) -> ())?, also: any? }
+type Who = {
+	name: string,
+	kind: string,
+	look: number?,
+	o: any?,
+	say: ((any) -> ())?,
+	hands: ((any) -> ())?,
+	also: any?,
+	only: any?,
+}
 local PEOPLE: { Who } = {
 	{
 		name = "marge",
@@ -32,6 +40,44 @@ local PEOPLE: { Who } = {
 	{ name = "hedgehog-mother", kind = "hedgehog", look = 1, o = { grown = true, home = "fam_02" } },
 	{ name = "duck-father", kind = "duckling", look = 2, o = { grown = true, home = "fam_09" } },
 	{ name = "duck-mother", kind = "duckling", look = 1, o = { grown = true, home = "fam_09" } },
+	{
+		name = "ghost-kid",
+		kind = "hare",
+		o = { home = "fam_01", costume = "ghost" },
+		hands = function(f)
+			f:bag("lamp")
+			task.wait(1.4)
+		end,
+	},
+	{
+		name = "ghost-duckling",
+		kind = "duckling",
+		o = { costume = "ghost" },
+		only = { front = true, side = true, back = true },
+	},
+	{
+		name = "boss",
+		kind = "heron",
+		also = {
+			write = function(f)
+				f:start("write", 6)
+			end,
+		},
+	},
+	{
+		name = "nikita-assistant",
+		kind = "nikita",
+		look = 5,
+		also = {
+			salute = function(f)
+				f:start("salute", 6)
+			end,
+		},
+	},
+	{ name = "nikita-driver", kind = "nikita", look = 2 },
+	{ name = "nikita-boots", kind = "nikita", look = 1, only = { front = true, side = true, back = true } },
+	{ name = "nikita-lunchboxes", kind = "nikita", look = 3, only = { front = true, side = true, back = true } },
+	{ name = "nikita-raincoat", kind = "nikita", look = 4, only = { front = true, side = true, back = true } },
 }
 Audit.PEOPLE = PEOPLE
 
@@ -94,7 +140,7 @@ function Audit.play(k: any, put: any, wipe: any, studio: any)
 			k.look(at + v3(0, high, -1).Unit * (tall * 0.56 / math.tan(math.rad(12))), at)
 		end
 		local function take(name: string, set: (() -> ())?, seconds: number?)
-			if views and not views[name] then
+			if (views and not views[name]) or (w.only and not w.only[name]) then
 				return
 			end
 			if not set then
@@ -157,7 +203,7 @@ function Audit.play(k: any, put: any, wipe: any, studio: any)
 		from(34, 0.16, v3(0, mid.Y - (if f.rig.tall then 0.2 else 0.35), 0), arms)
 		take("hands2", nil, 0.2)
 		for name, set in w.also or {} do
-			from(-40, 0.05, v3(0, mid.Y + 0.6, 0), 3.2)
+			from(-40, 0.05, v3(0, mid.Y + (if f.rig.tall then 0.6 else 0.1), 0), if f.rig.tall then 3.2 else 2.6)
 			take(name, function()
 				set(f)
 			end, 1.2)

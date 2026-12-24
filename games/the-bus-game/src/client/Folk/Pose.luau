@@ -976,7 +976,9 @@ return function(Folk: any)
 			else
 				local own: any = self.info.bits
 				local fn: any = (own and own[bit]) or BIT[bit]
-				fn(self, P, u, t, before, sh)
+				if fn ~= nil then -- some have a movement of their own in `extra` (salute, write)
+					(fn :: any)(self, P, u, t, before, sh)
+				end
 			end
 		end
 		if self.waving > 0 then
