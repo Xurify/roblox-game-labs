@@ -121,7 +121,11 @@ function Ride.drive(d: any)
 		state.lead, state.dist = d.lead, d.dist
 		state.relieve = d.relieve
 		call(storm, "lead", d.lead)
-		call(signs, "lead", d.lead)
+		-- The route strip reads state.lead. Only the stand-in needs the
+		-- absolute value here. A jump ticket belongs to hear.lead alone.
+		if signs and not signs.jump then
+			call(signs, "lead", d.lead)
+		end
 	end
 end
 local function moves(): boolean
@@ -735,10 +739,11 @@ Ride.heard = hear
 hear.state = everything
 function hear.phase(d)
 	clearWork()
-	local before = state.phase
-	if d.phase == "road" and d.leg ~= state.leg then
+	local before, previous = state.phase, state.leg
+	state.phase, state.leg, state.since = d.phase, d.leg, d.since
+	if d.phase == "road" and d.leg ~= previous then
 		-- a new leg begins where the last one ended
-		legStart = if state.leg > 0 then legStart + length(state.leg) else odo
+		legStart = if previous > 0 then legStart + length(previous) else odo
 		roadStart = legStart
 		told = { dist = 0, speed = told.speed, x = told.x, t = os.clock() }
 		local leg = plan.legs[d.leg]
@@ -757,7 +762,6 @@ function hear.phase(d)
 			tags = {}
 		end
 	end
-	state.phase, state.leg, state.since = d.phase, d.leg, d.since
 	if d.phase == "stop" then
 		told = { dist = length(d.leg), speed = 0, x = 0, t = os.clock() }
 		D.kit.moment("arrive", { stop = plan.legs[d.leg].stop })

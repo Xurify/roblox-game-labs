@@ -57,6 +57,7 @@ tell.OnClientEvent:Connect(function(what: string, d: any)
 	if what == "ticket" then
 		finished = true
 		task.delay(1.8, shot, "report")
+		task.delay(8, shot, "report-full")
 	elseif what == "phase" or what == "wave" or what == "lift" or what == "inbox" or what == "curl" then
 		task.delay(0.8, shot, what .. (d.phase or "") .. (d.leg or "") .. (d.user or ""))
 	end
@@ -348,7 +349,7 @@ while not finished do
 		stand(handles[n])
 		Hands.look = if P.FIX[s.state.work.id] then Vector3.new(6, 0, -7) else P.TROUBLE_AT.Position
 		say("OUTSIDE", s.state.work.id, n, s.state.work.done)
-		if not worked[s.state.work.id] then
+		if not worked[s.state.work.id] and s.state.work.done > 0.05 then
 			worked[s.state.work.id] = true
 			task.delay(0.5, shot, "work-" .. s.state.work.id)
 		end
