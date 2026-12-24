@@ -158,6 +158,7 @@ end
 type Skirt = {
 	weld: Weld,
 	part: BasePart,
+	shoes: { BasePart },
 	full: Vector3,
 	flat: number,
 	base: CFrame,
@@ -212,17 +213,9 @@ local function shirt(c: Model, slot: number)
 		elseif q:IsA("ShirtGraphic") then
 			q.Graphic = ""
 		elseif q:IsA("BodyColors") then
-			-- under it a suit of thin wool, and red slippers
-			local wool, felt = Color3.fromRGB(196, 206, 238), Color3.fromRGB(214, 84, 70)
+			-- under it a suit of thin wool
+			local wool = Color3.fromRGB(196, 206, 238)
 			q.TorsoColor3, q.LeftLegColor3, q.RightLegColor3 = wool, wool, wool
-			for _, side in { "Left", "Right" } do
-				local foot = c:FindFirstChild(side .. "Foot") :: BasePart?
-				if foot then
-					task.delay(0.2, function()
-						foot.Color = felt
-					end)
-				end
-			end
 		end
 	end
 	local colour = Color3.new(1, 1, 1):Lerp(CAPS[slot] or CAPS[1], 0.1)
@@ -237,12 +230,27 @@ local function shirt(c: Model, slot: number)
 			sew(c, side .. "UpperArm", "nightsleeve", arm.Size, colour)
 		end
 	end
+	-- the slippers from beside the bed (Room makes the shape)
+	local shoes: { BasePart } = {}
+	for _, side in { "Left", "Right" } do
+		local foot = c:FindFirstChild(side .. "Foot") :: BasePart?
+		if foot then
+			local k = foot.Size.X * 0.98
+			local at = CFrame.new(0, -foot.Size.Y * 0.5, -0.16 * k) * CFrame.Angles(0, math.pi, 0)
+			local shoe = sew(c, side .. "Foot", "slipper", Vector3.one * k, Color3.new(1, 1, 1), at)
+			if shoe then
+				foot.Transparency = 1
+				table.insert(shoes, shoe.Part1 :: BasePart)
+			end
+		end
+	end
 	if w then
 		local part = w.Part1 :: BasePart
 		local full = part.Size
 		skirts[c] = {
 			weld = w,
 			part = part,
+			shoes = shoes,
 			full = full,
 			flat = 0,
 			base = w.C0,
@@ -278,6 +286,9 @@ local function swing()
 			end
 			-- under the blanket of a bed nobody sees it, and it would come through
 			k.part.LocalTransparencyModifier = if flat > 0.4 and tucked[c] then 1 else 0
+			for _, shoe in k.shoes do
+				shoe.LocalTransparencyModifier = if tucked[c] then 1 else 0
+			end
 			local top = CFrame.new(0, k.hip.Size.Y * 0.5, 0)
 			k.weld.C0 = top * CFrame.Angles(k.lean.Z, 0, -k.lean.X) * top:Inverse() * k.base
 		else
