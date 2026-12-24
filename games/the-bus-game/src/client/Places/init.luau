@@ -1,0 +1,149 @@
+--!strict
+--[[ Places: where the bus stops. Every place is built where it stands when the bus is there; the glue rolls it in and out by
+moving `place.model` (PivotTo). docs/contract.md, part 4.
+  Places.load(list: { Stop })            carves the shapes of these stops, slowly; a place is carved once and kept
+  Places.new(kit, stop, plan) -> place   (yields only when its shapes are not there yet)
+    place.model  place:arrived()  place:greet(kids)  place:twins(on)  place:leaving()  place:step(dt)  place:destroy()
+    place.family   the figure at the door (or the teacher, Albert Doyle), for kit.say
+    place.inside   where a kid is out of sight after the door
+  Places.workshop(kit) -> shop           see Workshop.luau ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Town = require(ReplicatedStorage.Shared.Town)
+local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
+local Mesh = require(script.Parent.Kit.Mesh)
+local Craft = require(script.Kit.Craft)
+local Live = require(script.Kit.Live)
+
+local Places = {}
+Places.PLAN = 2
+Places.FRAME = Live.FRAME
+
+type Stop = TripTypes.Stop
+type Kit = TripTypes.Kit
+
+-- which carver makes which stop. A home that has no house of its own yet gets the one of the hares in its own colour
+local SPOTS: { [string]: ModuleScript } = {}
+for _, m in script.Spots:GetChildren() do
+	if m:IsA("ModuleScript") then
+		SPOTS[m.Name] = m
+	end
+end
+local HOMES: { [string]: string } =
+	{ fam_01 = "Hares", fam_02 = "Hedgehogs", fam_09 = "Ducks", lantern = "LanternHouse" }
+local KINDS: { [string]: string } =
+	{ school = "School", shelter = "Shelter", rescue = "Rescue", lantern = "LanternHouse" }
+
+local function which(stop: Stop): (string, string)
+	if stop.kind == "home" then
+		local home = stop.home or "fam_01"
+		return HOMES[home] or "Hares", home
+	end
+	return KINDS[stop.kind] or "Shelter", if stop.kind == "lantern" then "lantern" else stop.kind
+end
+
+export type Shapes = {
+	parts: { MeshPart },
+	pieces: { [string]: MeshPart },
+	spot: any,
+	triangles: number,
+	count: string,
+	posts: { Vector3 },
+	seconds: number,
+}
+local shapes: { [string]: Shapes } = {}
+local busy: { [string]: boolean } = {}
+
+local function carve(stop: Stop): Shapes?
+	local name, id = which(stop)
+	while busy[id] do
+		task.wait()
+	end
+	if shapes[id] or not SPOTS[name] then
+		return shapes[id]
+	end
+	busy[id] = true
+	local pace = Mesh.pace
+	Mesh.pace = pace or Craft.rest
+	local since = os.clock()
+	local ok, err = pcall(function()
+		local spot = (require :: any)(SPOTS[name])
+		local home = Town.HOMES[id]
+		local colour = Color3.fromHex(if home then home.colour else "E9B44C")
+		local mark = if home then home.mark else "lantern"
+		local s = Craft.set()
+		spot.carve(s, colour, mark)
+		local made = s:build(id)
+		local pieces: { [string]: MeshPart } = {}
+		if spot.pieces then
+			local list = (spot.pieces :: any)(colour, mark) :: { [string]: () -> MeshPart? }
+			for key, make in list do
+				local p = make()
+				if p then
+					pieces[key] = p
+				end
+			end
+		end
+		shapes[id] = {
+			parts = made.parts,
+			pieces = pieces,
+			spot = spot,
+			triangles = made.triangles,
+			count = made.count,
+			posts = made.posts,
+			seconds = os.clock() - since,
+		}
+	end)
+	if Mesh.pace == Craft.rest then
+		Mesh.pace = pace
+	end
+	busy[id] = nil
+	if not ok then
+		warn("[Places] " .. id .. ": " .. tostring(err))
+	end
+	return shapes[id]
+end
+
+function Places.load(list: { Stop })
+	for _, stop in list do
+		if stop.kind ~= "workshop" then
+			carve(stop)
+		end
+	end
+end
+Places.shapes = shapes -- for measuring
+
+function Places.new(kit: Kit, stop: Stop, plan: TripTypes.Plan?): any
+	local s = carve(stop)
+	local _, id = which(stop)
+	local model = Instance.new("Model")
+	model.Name = "Place_" .. id
+	model.WorldPivot = CFrame.identity
+	local live = Live.new(kit, model, stop, plan, Town.HOMES[id], id)
+	if s then
+		for _, t in s.parts do
+			local p = t:Clone()
+			p.CFrame = Live.FRAME * t.CFrame
+			p.Parent = model
+		end
+		live.pieces = s.pieces
+		for _, at in s.posts do
+			live:light(at, 18, 0.6)
+		end
+		local ok, err = pcall(s.spot.live, live)
+		if not ok then
+			warn("[Places] " .. id .. ": " .. tostring(err))
+		end
+	end
+	live:gather()
+	live:ledge((BusPlan.SINK :: { [string]: number })[stop.level])
+	model.Parent = kit.parent
+	return live
+end
+
+function Places.workshop(kit: Kit): any
+	return (require :: any)(script:WaitForChild("Workshop", 5)).new(kit)
+end
+
+return Places
