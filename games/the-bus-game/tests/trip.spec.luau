@@ -3,6 +3,7 @@ local Plain = require("./plain")
 local Trip = require("../src/shared/Sim/Trip")
 local Tune = require("../src/shared/Sim/Tune")
 local Plan = require("../src/shared/Sim/Plan")
+local Star = require("../src/shared/Sim/Star")
 local BusPlan = Plain.BusPlan
 
 local AISLE = vector.create(0, 0, -2.5)
@@ -18,7 +19,8 @@ local function new(users, o)
 	for _, u in users do
 		table.insert(crew, { user = u, animal = "bear", stripe = 1, at = AISLE })
 	end
-	local trip = Trip.new(plan, secret, crew, { bus = BusPlan, now = 0, seed = 5, parts = o.parts })
+	local trip =
+		Trip.new(plan, secret, crew, { bus = BusPlan, now = 0, seed = 5, parts = o.parts, leaveAt = o.leaveAt })
 	local log = {}
 	-- lets seconds pass, everybody stays where it stands. Gives back what was told
 	local function pass(seconds, each)
@@ -326,5 +328,125 @@ return function(t)
 		pass(3)
 		t.eq(trip.phase, "road")
 		t.eq(trip.speed, trip.speed)
+	end)
+
+	-- ------------------------------------------------------------ blankets and the drying rack
+	local function blankets(trip)
+		local k = trip.rack
+		local n = k.dry + #k.hang + #k.damp
+		for _, r in trip.riders do
+			n += if r.blanket and not r.copied then 1 else 0
+		end
+		for _, m in trip.members do
+			n += if m.item == "blanket" or m.item == "wet" then 1 else 0
+		end
+		return n
+	end
+	t.test("trips 1 and 2: the pile never ends; from trip 3 on there are 3 to 6 blankets", function()
+		t.eq(new({ 1 }).rack, nil)
+		t.eq(new({ 1, 2 }, { trip = 2 }).rack, nil)
+		for n, most in { 3, 4, 5, 6 } do
+			local users = {}
+			for u = 1, n do
+				table.insert(users, u)
+			end
+			t.eq(new(users, { trip = 3 }).rack.dry, most)
+		end
+	end)
+	t.test("a blanket gets damp on a kid, is hung up and is back on the pile, dry, by itself", function()
+		local trip, pass = go({ 1, 2 }, { trip = 4 })
+		kids(trip)
+		local id = next(trip.riders)
+		local r = trip.riders[id]
+		local seat = BusPlan.SEATS[r.seat].at.Position
+		trip:place(2, BusPlan.BLANKETS.Position)
+		trip:act(2, "use", "blanket")
+		t.eq(trip.rack.dry, 3)
+		r.want, r.since = "cold", trip.t
+		trip:place(2, seat)
+		trip:act(2, "use", "kid:" .. id)
+		t.eq(r.want, nil)
+		t.ok(r.blanket)
+		trip.dangerDone, trip.troubleDone = true, true
+		pass(24)
+		t.ok(r.blanket)
+		pass(1.5)
+		t.ok(not r.blanket, "kicked off")
+		t.eq(#trip.rack.damp, 1)
+		trip:act(2, "use", "damp:" .. r.seat)
+		t.eq(trip.members[2].item, "wet")
+		r.want, r.since = "cold", trip.t
+		trip:act(2, "use", "kid:" .. id)
+		t.eq(r.want, "cold", "a damp one warms nobody")
+		trip:place(2, trip.rackAt)
+		trip:act(2, "use", "rack")
+		t.eq(#trip.rack.hang, 1)
+		t.eq(blankets(trip), 4)
+		pass(19)
+		t.eq(#trip.rack.hang, 1)
+		pass(1.5)
+		t.eq(#trip.rack.hang, 0)
+		t.eq(trip.rack.dry, 4)
+		-- the last ones are gone: nobody gets one out of nothing
+		trip.rack.dry = 0
+		trip:place(2, BusPlan.BLANKETS.Position)
+		trip:act(2, "use", "blanket")
+		t.eq(trip.members[2].item, nil)
+	end)
+	t.test(
+		"three on the rack, five on the bigger one; empty paws push them out of the mirror for ten seconds",
+		function()
+			for places, parts in { [3] = {}, [5] = { rack5 = true } } do
+				local trip, pass = go({ 1, 2 }, { trip = 4, parts = parts })
+				trip:place(2, trip.rackAt)
+				for _ = 1, places do
+					trip.members[2].item = "wet"
+					trip:act(2, "use", "rack")
+				end
+				t.eq(#trip.rack.hang, places)
+				trip.members[2].item = "wet"
+				trip:act(2, "use", "rack")
+				t.eq(#trip.rack.hang, places, "full")
+				trip.members[2].item = nil
+				trip:act(2, "use", "rack")
+				t.ok(trip:state(2).rack.aside)
+				pass(10.3)
+				t.ok(not trip:state(2).rack.aside)
+			end
+		end
+	)
+	-- ------------------------------------------------------------ the break at Lou's
+	t.test("among friends the break has no end, with a stranger it is 90 s; the horn calls who dawdles", function()
+		local trip, pass = new({ 1, 2 })
+		trip:place(2, vector.create(20, -1.5, 0))
+		drive(trip, 1)
+		pass(200)
+		t.eq(trip.phase, "workshop")
+		trip:act(1, "use", "horn")
+		pass(5)
+		t.eq(trip.phase, "road")
+		t.ok(trip.members[2].inside)
+		local other, wait = new({ 1, 2 }, { leaveAt = 90 })
+		other:place(2, vector.create(20, -1.5, 0))
+		wait(89)
+		t.eq(other.phase, "workshop")
+		wait(4)
+		t.eq(other.phase, "road", "also with nobody at the wheel")
+	end)
+	t.test("the drawing: who helped in the most ways, and not the same one twice when it is close", function()
+		local helps = {
+			[1] = { driver = 200 },
+			[2] = { blankets = 4, cocoa = 3, comfort = 1 },
+			[3] = { blankets = 9 },
+		}
+		local star, thanks = Star.pick(helps, { 1, 2, 3, 4 })
+		t.eq(star.user, 2)
+		t.eq(star.what, "blankets")
+		t.eq(thanks["1"], "driver")
+		t.eq(thanks["2"], nil)
+		t.eq(thanks["4"], "passenger", "never nothing, never a bad word")
+		helps[3].cocoa = 2
+		t.eq(Star.pick(helps, { 1, 2, 3 }, { user = 2, what = "blankets" }).user, 3)
+		t.eq(Star.pick(helps, { 2 }, { user = 2, what = "blankets" }).what, "cocoa", "alone: another drawing")
 	end)
 end

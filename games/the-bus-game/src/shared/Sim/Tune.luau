@@ -88,6 +88,16 @@ Tune.ASLEEP = 0.2 -- so many are asleep when their stop comes
 Tune.SIT = 2 -- hold: scared, fight
 Tune.WAKE = 1
 
+-- ---------------------------------------------------------------- the few blankets and the drying rack
+Tune.DAMP_FROM = 3 -- trip. Before that the pile is always dry and never empty
+Tune.BLANKETS = { 3, 4, 5, 6 } -- for 1 to 4 players at the start of a trip
+Tune.DAMP = 25 -- seconds on a wet kid, then it kicks it off
+Tune.DRY = 20 -- on the rack ...
+Tune.DRY_FAN = 10 -- ... with the heater fan
+Tune.RACK = 3 -- so many hang on it
+Tune.RACK_BIG = 5
+Tune.ASIDE = 10 -- pushed out of the mirror for so long
+
 -- ---------------------------------------------------------------- aliens
 Tune.CHANGE = 3 -- seconds from its own shape to the next
 Tune.MISCHIEF_FIRST = 12
@@ -113,6 +123,7 @@ Tune.CARD = 4 -- it holds up its card so long, then it hurries in
 Tune.CARD_GAP = 1.6 -- between two that hurry in
 Tune.SHUT = 2 -- all inside: the door shuts
 Tune.HORN = 3
+Tune.BREAK = 90 -- at Lou's, only when somebody on board is a stranger
 
 -- ---------------------------------------------------------------- driving
 Tune.SPEED_UP = 16 -- studs a second, every second

@@ -582,11 +582,31 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		end
 	end
+	-- the blankets: what lies about damp goes on the rack, the sooner the fewer are left
+	local rack = trip.rack
+	local dry = if rack then rack.dry else 9
+	if rack and #rack.damp > 0 and #rack.hang < (if trip.parts.rack5 then 5 else 3) then
+		local n = rack.damp[1]
+		add("rack", bus.SEATS[n].at.Position, if dry < 1 then 7 elseif dry < 2 then 4.5 else 2.5, function()
+			Bot.go(self, bus.SEATS[n].at.Position)
+			sleep(self, 0.2)
+			Bot.act(self, "use", "damp:" .. n)
+			local mine = Bot.me(self)
+			if mine and mine.item == "wet" then
+				Bot.go(self, trip.rackAt)
+				sleep(self, 0.3)
+				Bot.act(self, "use", "rack")
+			end
+		end)
+	end
 	-- the kids
 	for id, r in trip.riders do
 		local w = r.want
 		if w and trip.t - r.since > 0.3 and (not r.up or w == "asleep") then
 			local at = bus.SEATS[r.seat].at.Position
+			if w == "cold" and dry < 1 and me.item ~= "blanket" then
+				continue -- nothing to give yet: hang the damp ones up
+			end
 			if w == "cold" or w == "thirsty" then
 				add("want" .. id, at, 6 + (trip.t - r.since) * 0.12, function()
 					fetch(self, if w == "cold" then "blanket" else "cocoa")

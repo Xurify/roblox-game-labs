@@ -18,6 +18,8 @@ export type Data = {
 	best: number, -- the highest trip that was finished
 	reached: number, -- 1, 6, 11 ...
 	trips: number, -- all trips ever
+	done: { [string]: number }, -- how often you have done which job, up to three: after that nobody explains it any more
+	album: { string }, -- the kids' drawings of you, "badger:3:cocoa:12" = animal, stripe, what for, trip. The newest last
 }
 
 Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
@@ -31,9 +33,12 @@ Profile.PARTS = {
 	{ id = "bread", price = 20, small = true, round = 2 },
 	{ id = "spare", price = 20, small = true, round = 2 },
 	{ id = "paint", price = 80, round = 1 },
+	{ id = "rack5", price = 120, round = 1 },
 	{ id = "curtains", price = 160, round = 1 },
 	{ id = "horns", price = 160, round = 1 },
+	{ id = "rackfan", price = 200, round = 1 },
 	{ id = "lamps", price = 240, round = 1 },
+	{ id = "rackup", price = 260, round = 1 },
 	{ id = "cocoa2", price = 280, round = 1 },
 	{ id = "seats", price = 320, round = 1 },
 	{ id = "winch", price = 320, round = 1 },
@@ -132,6 +137,19 @@ function Profile.finished(data: Data, trip: number)
 	data.reached = math.max(data.reached, trip // 5 * 5 + 1)
 end
 
+Profile.ALBUM = 40 -- so many drawings are kept, the oldest go first
+function Profile.drawn(data: Data, animal: string, stripe: number, what: string, trip: number)
+	table.insert(data.album, string.format("%s:%d:%s:%d", animal, stripe, what, trip))
+	while #data.album > Profile.ALBUM do
+		table.remove(data.album, 1)
+	end
+end
+function Profile.learned(data: Data, jobs: { [string]: number }?)
+	for job, n in jobs or {} do
+		data.done[job] = math.min(3, (data.done[job] or 0) + n)
+	end
+end
+
 -- ---------------------------------------------------------------- saving
 function Profile.new(): Data
 	return {
@@ -147,6 +165,8 @@ function Profile.new(): Data
 		best = 0,
 		reached = 1,
 		trips = 0,
+		done = {},
+		album = {},
 	}
 end
 
@@ -199,6 +219,17 @@ function Profile.read(raw: any): Data
 			d.home[k] = whole(v, 0, 1e6)
 		end
 	end)
+	each(raw.done, function(k, v)
+		d.done[k] = whole(v, 0, 3)
+	end)
+	if type(raw.album) == "table" then
+		for i = math.max(1, #raw.album - Profile.ALBUM + 1), #raw.album do
+			local a = raw.album[i]
+			if type(a) == "string" and string.match(a, "^%a+:%d:%a+:%d+$") then
+				table.insert(d.album, a)
+			end
+		end
+	end
 	each(raw.log, function(k, v)
 		if v == true then
 			d.log[k] = true

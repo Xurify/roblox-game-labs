@@ -10,6 +10,7 @@ book, ends and begins runs. Everything else goes to Sim/Trip. No Roblox globals:
   run.changed(user, data)       set it: this profile has to be saved ]]
 local Plan = require("./Plan")
 local Profile = require("./Profile")
+local Star = require("./Star")
 local Trip = require("./Trip")
 local Tune = require("./Tune")
 
@@ -40,6 +41,9 @@ export type Run = {
 	trip: Trip.Trip,
 	bolting: { [string]: Bolting },
 	held: string?,
+	star: Star.Drawing?, -- whose drawing hangs in the bus and who wears the golden button
+	strange: boolean, -- not everybody on board is somebody's friend
+	leaveAt: number?, -- so the break has an end
 
 	join: (Run, number, Profile.Data, any?) -> (),
 	leave: (Run, number) -> (),
@@ -49,6 +53,7 @@ export type Run = {
 	place: (Run, number, any) -> (),
 	step: (Run, number) -> { any },
 	begin: (Run, number) -> (),
+	strangers: (Run, boolean) -> (),
 	prepare: (Run) -> (),
 }
 
@@ -63,6 +68,7 @@ function Run.new(env: any): Run
 	self.stage, self.number, self.caught = 1, 1, 0
 	self.lead, self.road, self.kids = self.tune.LEAD, "easy", 0
 	self.bolting = {}
+	self.strange = false
 	Run.prepare(self)
 	return self
 end
@@ -142,6 +148,7 @@ function Run.prepare(self: Run)
 		caught = self.caught,
 		reached = reached,
 		tune = self.env.tune,
+		leaveAt = self.leaveAt,
 	})
 	self.trip = trip
 	-- whoever sits at the wheel stays there
@@ -160,6 +167,7 @@ function Run.hello(self: Run, user: number)
 	end
 	local state = self.trip:state()
 	state.coins = o.data.coins
+	state.star = self.star
 	local log = {}
 	for id in o.data.log do
 		table.insert(log, id)
@@ -177,6 +185,8 @@ function Run.hello(self: Run, user: number)
 			log = log,
 			best = o.data.best,
 			trips = o.data.trips,
+			done = o.data.done,
+			album = o.data.album,
 		},
 	}, user)
 	if self.trip.phase == "workshop" then
@@ -191,6 +201,19 @@ end
 
 local function waits(self: Run): boolean
 	return self.trip.phase == "workshop" and not self.trip.ropeAt
+end
+
+-- Among friends the break at Lou's is as long as they like. With a stranger on board the bus leaves after 90 s
+function Run.strangers(self: Run, on: boolean)
+	if on == self.strange then
+		return
+	end
+	self.strange = on
+	self.leaveAt = if on and waits(self) then self.now + self.tune.BREAK else nil
+	self.trip.leaveAt = self.leaveAt
+	if waits(self) then
+		all(self)
+	end
 end
 
 function Run.join(self: Run, user: number, data: Profile.Data, o: any?)
@@ -251,6 +274,7 @@ function Run.leave(self: Run, user: number)
 	end
 	if #self.list == 0 then
 		-- the last one is gone: the next one finds a new bus
+		self.star, self.strange, self.leaveAt = nil, false, nil
 		self.stage, self.number, self.caught, self.kids = 1, 1, 0, 0
 		self.lead, self.road = self.tune.LEAD, "easy"
 		Run.prepare(self)
@@ -265,6 +289,7 @@ function Run.begin(self: Run, stage: number)
 	self.lead, self.road = self.tune.LEAD, "easy"
 	self.seed += 977
 	self.trip.driver = nil
+	self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil
 	Run.prepare(self)
 	tell(self, "phase", { phase = "workshop", leg = 0, since = self.now })
 	all(self)
@@ -276,8 +301,40 @@ local function bolted(self: Run, id: string, by: number?)
 	tell(self, "part", { id = id, step = "on", by = by })
 end
 
+-- one handwritten line under the report, about something that really happened. The ids are said in docs/decisions-rules.md
+local function remark(trip: any): any
+	local s = trip.stats
+	local dinner = false
+	for _, p in trip.photos do
+		dinner = dinner or p.what == "dinner"
+	end
+	local id = if dinner
+		then "rmk_dinner"
+		elseif s.caught > 0 then "rmk_storm"
+		elseif s.curls > 0 and s.byKid > 0 then "rmk_kid"
+		elseif s.curls > 0 then "rmk_ball"
+		elseif s.wrong > 1 then "rmk_wrong"
+		elseif #trip.missed > 0 then "rmk_missed"
+		elseif s.dangers > 0 and s.dangersWrong == 0 then "rmk_danger"
+		elseif s.gave == 0 and s.wants > 3 then "rmk_happy"
+		elseif s.boxed > 1 then "rmk_box"
+		elseif s.songs > 0 then "rmk_song"
+		elseif trip.lead > 90 then "rmk_early"
+		else "rmk_plain"
+	return { by = "marge", id = id }
+end
+
 local function credit(self: Run, over: boolean)
 	local trip = self.trip
+	-- who gets the kids' drawing: among those who are still here
+	local here = {}
+	for _, o in self.list do
+		table.insert(here, o.user)
+	end
+	local star, thanks = Star.pick(trip.helps, here, self.star)
+	if not over then
+		self.star = star
+	end
 	local kids = {}
 	for _, h in trip.home do
 		table.insert(kids, h.kid)
@@ -289,6 +346,10 @@ local function credit(self: Run, over: boolean)
 			table.insert(home, { id = h.id, kid = h.kid, happy = h.happy, new = (o.data.home[h.kid] or 0) == 0 or nil })
 		end
 		Profile.earn(o.data, trip.coins, kids)
+		Profile.learned(o.data, trip.jobs[o.user])
+		if not over and star and star.user == o.user then
+			Profile.drawn(o.data, o.animal, o.stripe, star.what, trip.plan.trip)
+		end
 		-- what was used up from the small shelf
 		for id in o.data.small do
 			o.data.small[id] = math.min(o.data.small[id], trip.small[id] or 0)
@@ -303,6 +364,9 @@ local function credit(self: Run, over: boolean)
 				coins = trip.coins,
 				photos = trip.photos,
 				best = o.data.best,
+				star = star,
+				thanks = thanks,
+				remark = remark(trip),
 			}, o.user)
 		end
 		self.changed(o.user, o.data)
@@ -480,6 +544,7 @@ function Run.step(self: Run, dt: number): { any }
 		self.caught = trip.caughtBefore
 		self.number += 1
 		self.road = "easy"
+		self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil
 		Run.prepare(self)
 		tell(self, "say", { line = string.format("mch_hi_%02d", (self.seed + self.number) % 10 + 1), by = "lou" })
 		if (self.number - 1) % 5 == 0 and self.number <= 21 then
