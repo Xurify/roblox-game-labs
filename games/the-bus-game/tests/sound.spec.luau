@@ -102,11 +102,12 @@ return function(t)
 		t.ok(string.find(recipes, 'Recipes["lamps_out_" .. i]', 1, true), "lamps_out_1 to 5")
 	end)
 
-	t.test("what the ride asks for exists, or is left silent on purpose", function()
+	t.test("what the signs ask for exists, or is left silent on purpose", function()
 		-- the passengers make these sounds themselves (src/client/Folk/Sounds.luau)
 		local theirs = { want_ = true, give_ = true }
 		for _, file in
-			{ "src/client/Ride.luau", "src/client/HudEnd.luau", "src/client/Hud.luau", "src/client/Main.client.luau" }
+			-- the ride asks with kit.sound, which stays silent until somebody has recorded it: docs/decisions-rules.md
+			{ "src/client/HudEnd.luau", "src/client/Hud.luau" }
 		do
 			local text = fs.readFile(file)
 			for name in string.gmatch(text, '[%.%s%(]sound%(%s*"([%w_]+)"%s*[,%)]') do

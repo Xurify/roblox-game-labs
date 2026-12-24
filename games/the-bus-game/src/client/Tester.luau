@@ -58,14 +58,14 @@ function Tester.open(send: (string, any?) -> ())
 	gui.DisplayOrder = 50
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local panel = Instance.new("ScrollingFrame")
-	panel.Size = UDim2.new(0, 560, 0, 372)
+	panel.Size = UDim2.fromOffset(560, 372)
 	panel.Position = UDim2.fromOffset(12, 52)
 	panel.CanvasSize = UDim2.fromOffset(0, #Tester.LIST * 46 + 8)
 	panel.BackgroundColor3 = Color3.fromHex("F6EBD2")
 	panel.BorderSizePixel = 0
 	panel.Visible = false
 	panel.Parent = gui
-	local function button(parent: Instance, text: string, x: number, y: number, w: number, act: () -> ())
+	local function button(parent: Instance, text: string, x: number, y: number, w: number, act: (...any) -> ())
 		local b = Instance.new("TextButton")
 		b.Name, b.Text = text, text
 		b.Position, b.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, 36)

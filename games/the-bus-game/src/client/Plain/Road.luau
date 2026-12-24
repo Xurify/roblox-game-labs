@@ -158,7 +158,7 @@ function Road.step(self: any, dt: number)
 	end
 	for c in self.carried do
 		local at = cf(x, self.sink, -(c.dist - self.travel))
-		local list = table.create(#c.off)
+		local list: { CFrame } = {}
 		for i, off in c.off do
 			list[i] = at * off
 		end

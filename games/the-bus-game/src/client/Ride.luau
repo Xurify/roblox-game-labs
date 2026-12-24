@@ -163,7 +163,7 @@ local function roll(r: any)
 			end
 		end
 	end
-	local list = table.create(#r.parts)
+	local list: { CFrame } = {}
 	for i, x in r.parts do
 		list[i] = r.off[x] + d
 	end

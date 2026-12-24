@@ -122,9 +122,10 @@ function Plan.make(o: Order): (any, any)
 	for i = 1, n do
 		today[i] = homes[i]
 	end
-	local others = { "lantern" }
+	local others = {} :: { string }
+	table.insert(others, "lantern")
 	for _, home in sorted(free) do
-		if home ~= "lantern" and not table.find(today, home) then
+		if not table.find(others, home) and not table.find(today, home) then
 			table.insert(others, home)
 		end
 	end

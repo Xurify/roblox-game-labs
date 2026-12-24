@@ -38,7 +38,7 @@ pcall(function()
 end)
 
 -- what everybody sees while the first things are built: the wet windscreen
-local Glass: any = nil
+local Glass = nil :: any
 do
 	local moments = script.Parent:FindFirstChild("Moments")
 	local m = moments and moments:FindFirstChild("Glass")
@@ -97,7 +97,7 @@ local Bus = pick("Bus", nil, planned)
 local Trouble, Dangers, Storm, Water = pick("Trouble"), pick("Dangers"), pick("Storm"), pick("Water")
 local Signs = pick("Signs", "Ui")
 
-local Sound: any = nil
+local Sound = nil :: any
 do
 	local m = script.Parent:FindFirstChild("Sound")
 	if m and m:IsA("ModuleScript") then
@@ -108,7 +108,8 @@ end
 local names: { [string]: boolean } = {}
 local function sound(name: string, at: Vector3?, volume: number?)
 	names[name] = true
-	if Sound and Sound.has and Sound.has(name) then
+	local has: ((string) -> boolean)? = Sound and Sound.has
+	if has and has(name) then
 		if at then
 			pcall(Sound.at, name, at, volume)
 		else
@@ -137,7 +138,7 @@ local function things(what: string): Model
 end
 local function moment(name: string, data: any?): number
 	-- the changes of place come later: Moments/Scenes will have a function `moment`
-	local m = Ride.moment
+	local m: ((string, any?) -> number)? = Ride.moment
 	return if m then m(name, data) else 0
 end
 

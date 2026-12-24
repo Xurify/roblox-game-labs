@@ -285,6 +285,7 @@ local function showThumbs()
 		return
 	end
 	gui.Enabled = touch
+	local target = Hands.target
 	if touch then
 		for _, p in PADS do
 			local b = pads[p[1]]
@@ -292,7 +293,7 @@ local function showThumbs()
 			b.Visible = if when == "drive"
 				then Hands.driving
 				elseif when == "walk" then not Hands.driving and Hands.target ~= nil
-				elseif when == "alt" then not Hands.driving and Hands.target ~= nil and Hands.target.spec.alt ~= nil
+				elseif when == "alt" then not Hands.driving and target ~= nil and target.spec.alt ~= nil
 				else true
 		end
 	end

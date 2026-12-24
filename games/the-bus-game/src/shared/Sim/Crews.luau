@@ -35,29 +35,19 @@ type Crew = {
 	hint: { [string]: number }, -- evidence: "12" a passenger, "t140" a thing
 	honest: { [string]: boolean },
 	alert: number, -- somebody is on board who does not belong
-	cards: { any },
 	seen: { [number]: boolean },
 	knows: { [string]: boolean },
 	twins: any,
 }
 local crews: { [any]: Crew } = setmetatable({}, { __mode = "k" }) :: any
 local function crewOf(run: any): Crew
-	local c = crews[run]
-	if not c then
-		c = {
-			claims = {},
-			chase = nil,
-			hint = {},
-			honest = {},
-			alert = 0,
-			cards = {},
-			seen = {},
-			knows = {},
-			twins = nil,
-		}
-		crews[run] = c
+	local old = crews[run]
+	if old then
+		return old
 	end
-	return c :: Crew
+	local c: Crew = { claims = {}, hint = {}, honest = {}, alert = 0, seen = {}, knows = {}, twins = nil }
+	crews[run] = c
+	return c
 end
 
 local function flat(a: any, b: any): number
@@ -65,12 +55,42 @@ local function flat(a: any, b: any): number
 	return math.sqrt(x * x + z * z)
 end
 
+type Task = { key: string, at: any, value: number, most: number?, run: (Bot) -> () }
 local Bot = {}
 Bot.__index = Bot
-export type Bot = typeof(setmetatable({} :: any, Bot))
+export type Bot = {
+	run: Run.Run,
+	user: number,
+	style: Style,
+	name: string,
+	rng: Rng.Rng,
+	crew: Crew,
+	bus: any,
+	unit: any, -- one stud to the right
+	at: any,
+	face: any,
+	path: { any },
+	task: string?,
+	value: number?,
+	co: thread?,
+	think: number,
+	idle: number, -- so long it has had nothing to do
+	arms: boolean,
+	-- at the wheel
+	dodged: any,
+	dodge: boolean?,
+	shave: any,
+	good: boolean?,
+	stops: boolean?,
+
+	hear: (Bot, string, any) -> (),
+	step: (Bot, number) -> (),
+	stop: (Bot) -> (),
+	tasks: (Bot) -> { Task },
+}
 
 function Crews.bot(run: any, user: number, style: string, seed: number): Bot
-	local self: any = setmetatable({}, Bot)
+	local self: Bot = setmetatable({}, Bot) :: any
 	self.run, self.user, self.style, self.name = run, user, Crews.STYLES[style], style
 	self.rng = Rng.new(seed)
 	self.crew = crewOf(run)
@@ -79,11 +99,7 @@ function Crews.bot(run: any, user: number, style: string, seed: number): Bot
 	self.at = self.bus.IN
 	self.face = self.unit * -1
 	self.path = {}
-	self.task = nil :: string?
-	self.co = nil :: thread?
-	self.dt, self.think = 0, 0
-	self.idle, self.gap = 0, 0
-	self.slip = 0
+	self.think, self.idle, self.arms = 0, 0, false
 	return self
 end
 
@@ -114,7 +130,7 @@ local function evidence(self: Bot, at: any, most: number)
 			{ key = "t" .. th.id, d = flat(self.bus.THINGS[th.spot], at) + (if th.spot <= 2 then 3 else 0) }
 		)
 	end
-	table.sort(near, function(a, b)
+	table.sort(near, function(a: any, b: any)
 		return a.d < b.d
 	end)
 	for i = 1, math.min(2, #near) do
@@ -169,10 +185,7 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	elseif topic == "odd" then
 		crew.hint[tostring(d.id)] = 5
 		crew.alert = trip.t
-	elseif topic == "care" and (d.item == "cocoa" or d.item == "blanket") then
-		crew.honest[tostring(d.id)] = true
-		crew.hint[tostring(d.id)] = nil
-	elseif topic == "wrong" and d.id then
+	elseif topic == "care" and (d.item == "cocoa" or d.item == "blanket") or topic == "wrong" and d.id then
 		crew.honest[tostring(d.id)] = true
 		crew.hint[tostring(d.id)] = nil
 	elseif topic == "plop" then
@@ -252,10 +265,9 @@ function Bot.stop(self: Bot)
 end
 
 -- ---------------------------------------------------------------- what there is to do
-type Task = { key: string, at: any, value: number, most: number?, run: (Bot) -> (), job: boolean? }
 
 local function fetch(self: Bot, item: string)
-	local bus, trip = self.bus, self.run.trip
+	local bus, trip = self.bus, self.run.trip :: any
 	if Bot.me(self).item == item then
 		return
 	end
@@ -360,8 +372,11 @@ function Bot.tasks(self: Bot): { Task }
 	local chase = crew.chase
 	if chase and trip.t - chase.t < 18 then
 		add("chase", chase.at, 30, function()
-			while crew.chase and crew.chase.id == chase.id do
+			while true do
 				local c = crew.chase
+				if not c or c.id ~= chase.id then
+					break
+				end
 				-- two of them take it from two sides
 				local side = 0
 				for user in crew.claims.chase or {} do
@@ -401,13 +416,11 @@ function Bot.tasks(self: Bot): { Task }
 	end
 	-- one extinguisher too many
 	if #trip.things > 2 and self.rng:chance(style.card * 0.012) then
-		local odd = {}
 		for _, th in trip.things do
 			if th.spot > 2 then
 				crew.hint["t" .. th.id] = 1.2
 			end
 		end
-		table.clear(odd)
 	end
 	local tw = crew.twins
 	if tw and trip.twins then
@@ -593,11 +606,12 @@ function Bot.tasks(self: Bot): { Task }
 		if d.told == nil then
 			d.told = self.rng:chance(self.style.know)
 		end
-		if (d.told or crew.knows[d.id]) and d.id == "tapper" then
-			add("curtain", bus.WINDOWS[d.n].at.Position, 15, function()
-				Bot.go(self, bus.WINDOWS[d.n].at.Position)
-				if not trip.windows[d.n].curtain then
-					Bot.act(self, "use", "curtain:" .. d.n)
+		local n = d.n
+		if (d.told or crew.knows[d.id]) and n then
+			add("curtain", bus.WINDOWS[n].at.Position, 15, function()
+				Bot.go(self, bus.WINDOWS[n].at.Position)
+				if not trip.windows[n].curtain then
+					Bot.act(self, "use", "curtain:" .. n)
 				end
 			end)
 		elseif d.id == "fire" then
@@ -638,8 +652,8 @@ function Bot.tasks(self: Bot): { Task }
 end
 
 -- ---------------------------------------------------------------- at the wheel
-local function driving(self: Bot, dt: number): (number, boolean)
-	local trip, bus = self.run.trip, self.bus
+local function driving(self: Bot): (number, boolean)
+	local trip = self.run.trip
 	local l = trip.plan.legs[trip.leg]
 	if trip.phase ~= "road" or not l then
 		return 0, false
@@ -673,7 +687,7 @@ local function driving(self: Bot, dt: number): (number, boolean)
 				self.shave = k
 				self.good = self.rng:chance(self.style.hit)
 			end
-			slow = ahead < 34 and self.good
+			slow = ahead < 34 and self.good == true
 			if not self.good then
 				to = 0.1
 			end
@@ -684,7 +698,7 @@ local function driving(self: Bot, dt: number): (number, boolean)
 		d.told = true
 		self.stops = not self.rng:chance(math.max(self.style.know, if self.crew.knows.hitchhiker then 0.97 else 0))
 	end
-	if d and d.id == "hitchhiker" and self.stops then
+	if d and d.id == "hitchhiker" and self.stops == true then
 		slow = true
 	elseif d and d.id == "hitchhiker" then
 		slow = false
@@ -700,7 +714,6 @@ function Bot.step(self: Bot, dt: number)
 	if not me or me.late then
 		return
 	end
-	self.dt = dt
 	-- walk
 	local go = self.bus.WALK * 0.92 * dt
 	while go > 0 and #self.path > 0 do
@@ -723,7 +736,7 @@ function Bot.step(self: Bot, dt: number)
 	local steer, slow = 0, false
 	if trip.driver == self.user then
 		self.at = self.bus.DRIVER.Position
-		steer, slow = driving(self, dt)
+		steer, slow = driving(self)
 		-- alone: get up when a job needs you
 		if #trip.order == 1 and trip.phase == "road" then
 			self.think -= dt
@@ -828,7 +841,7 @@ export type Order = {
 }
 function Crews.play(o: Order): any
 	local run = Run.new({ bus = o.bus, sample = o.sample, seed = o.seed, now = 0, tune = o.tune })
-	local bots = {}
+	local bots: { Bot } = {}
 	for i, style in o.styles do
 		local data = Profile.new()
 		data.trips = if o.new then 0 else 1

@@ -116,9 +116,11 @@ Crew.paws = {
 			held:Destroy()
 			held = nil
 		end
-		if item and item ~= "alien" and Crew.paws.kit then
-			held = Crew.paws.kit.things(item)
-			assert(held).Parent = Crew.paws.kit.parent
+		local kit: any = Crew.paws.kit
+		if item and item ~= "alien" and kit then
+			local m: Model = kit.things(item)
+			m.Parent = kit.parent
+			held = m
 		end
 	end,
 	step = function(camera: Camera, _dt: number)

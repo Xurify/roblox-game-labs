@@ -17,15 +17,40 @@ Tune.KID = 2
 Tune.RESCUE = 8
 Tune.BOX = 5
 Tune.WRONG = -3
+Tune.DINNER = -6 -- an alien sat down at somebody's table
 Tune.FREE = 20 -- after breaking out of the storm
 
--- ---------------------------------------------------------------- lamps: the courage of the kids
+-- ---------------------------------------------------------------- courage, one for each player: 0 to 100 (docs/wear.md)
+Tune.SCARE = { 25, 25, 25, 25 } -- a danger answered wrongly, for 1 to 4 players
+Tune.SCARE_NEAR = 14 -- studs around it
+Tune.DARK = 2 -- a second in a dark row
+Tune.WRONG_COURAGE = 10 -- a wrong grab, for the grabber
+Tune.SAD = 3 -- so many wishes given up ...
+Tune.SAD_COURAGE = 10 -- ... cost everybody inside this much
+Tune.CAUGHT_COURAGE = 0.5 -- a second inside the storm
+Tune.MUG = 30 -- drinking one yourself ...
+Tune.DRINK = 2 -- ... takes so many seconds
+Tune.COMFORT = 15 -- sat down beside a scared kid
+Tune.CALM = 45 -- so many seconds in which nobody gave up ...
+Tune.CALM_COURAGE = 10
+Tune.BOX_COURAGE = 5
+Tune.SONG = 20 -- everybody inside, once in a leg
+Tune.SING = 4 -- seconds
+-- curled up
+Tune.GET_UP = 3 -- seconds at the hood
+Tune.UP_FRIEND = 50
+Tune.UP_KID = 40
+Tune.KID_AFTER = 8 -- nobody came: a happy kid climbs down
+Tune.TOP_LESS = 20 -- each time one button stays dark until the workshop
+Tune.TOP_LEAST = 40
+Tune.ALL_DOWN = 3 -- everybody is a ball and nobody can help: so long until it is over
+Tune.ROLL = 5 -- studs a second
+
+-- ---------------------------------------------------------------- lamps are light
 Tune.LAMPS_AT_ONCE = 2 -- never more than two ...
 Tune.LAMPS_IN = 10 -- ... in ten seconds
-Tune.SAD = 3 -- so many wishes given up put one out
-Tune.CALM = 45
-Tune.CALM_LAMPS = 30 -- with the part "lamps"
 Tune.RELIGHT = 20 -- by hand, once in so many seconds for the whole crew
+Tune.LIGHT_BACK = 8 -- switched off: it goes on again by itself
 
 -- ---------------------------------------------------------------- the storm has you
 Tune.CAUGHT = 60

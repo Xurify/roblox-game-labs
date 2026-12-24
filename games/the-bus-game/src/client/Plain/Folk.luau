@@ -184,7 +184,7 @@ end
 function Folk.lean(self: Folk, x: number)
 	self.tilt = x
 end
-function Folk.brake(self: Folk, _: number?) end
+function Folk.brake(_: Folk, _: number?) end
 function Folk.wave(self: Folk, seconds: number?)
 	self.waves = seconds or 2
 end
@@ -201,8 +201,9 @@ function Folk.step(self: Folk, dt: number)
 	self.t += dt
 	local t = self.t
 	local up, spin, wide = 0, 0, 1
-	if self.by then
-		self.cf = self.by()
+	local by: (() -> CFrame)? = self.by
+	if by then
+		self.cf = by()
 		spin = math.sin(t * 9) * 0.2
 	elseif self.from then
 		self.airT += dt
@@ -214,7 +215,7 @@ function Folk.step(self: Folk, dt: number)
 		self.cf = cf(self.from:Lerp(self.to, k) + v3(0, math.sin(k * math.pi) * 3, 0)) * face
 		if k >= 1 then
 			self.from = nil
-			local f = self.airDone
+			local f: (() -> ())? = self.airDone
 			self.airDone = nil
 			if f then
 				f()
@@ -227,8 +228,8 @@ function Folk.step(self: Folk, dt: number)
 		if d.Magnitude <= go + 0.05 then
 			self.cf = cf(to) * self.cf.Rotation
 			table.remove(self.path, 1)
-			if #self.path == 0 and self.done then
-				local f = self.done
+			local f: (() -> ())? = self.done
+			if #self.path == 0 and f then
 				self.done = nil
 				f()
 			end

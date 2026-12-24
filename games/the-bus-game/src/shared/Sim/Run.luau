@@ -16,15 +16,44 @@ local Tune = require("./Tune")
 local Run = {}
 Run.__index = Run
 
-Run.LAMPS_BACK = 4 -- so many lamps Lou puts back in while you are in the workshop
 Run.BOLT = 5 -- seconds for one, half of it for two
 Run.CARRY = 0.4
 
 export type One = { user: number, data: Profile.Data, animal: string, stripe: number, bot: boolean? }
-export type Run = typeof(setmetatable({} :: any, Run))
+type Bolting = { step: string, by: number?, done: number, hands: { [number]: boolean }, told: number }
+export type Run = {
+	env: any,
+	bus: any,
+	tune: any,
+	seed: number,
+	now: number,
+	list: { One },
+	out: { any },
+	changed: (number, Profile.Data) -> (),
+	stage: number, -- the trip this run began with
+	number: number, -- the trip it is at
+	caught: number, -- so often the storm had the bus
+	lead: number,
+	road: "easy" | "pay",
+	roadAt: number?,
+	kids: number, -- brought home in this run
+	trip: Trip.Trip,
+	bolting: { [string]: Bolting },
+	held: string?,
+
+	join: (Run, number, Profile.Data, any?) -> (),
+	leave: (Run, number) -> (),
+	hello: (Run, number) -> (),
+	act: (Run, number, any, any, any) -> (),
+	feel: (Run, number, any, any, any) -> (),
+	place: (Run, number, any) -> (),
+	step: (Run, number) -> { any },
+	begin: (Run, number) -> (),
+	prepare: (Run) -> (),
+}
 
 function Run.new(env: any): Run
-	local self: any = setmetatable({}, Run)
+	local self: Run = setmetatable({}, Run) :: any
 	self.env, self.bus, self.tune = env, env.bus, env.tune or Tune
 	self.seed = env.seed
 	self.now = env.now or 0
@@ -32,11 +61,8 @@ function Run.new(env: any): Run
 	self.changed = function(_: number, _: Profile.Data) end
 	self.out = {}
 	self.stage, self.number, self.caught = 1, 1, 0
-	self.lead, self.lamps = self.tune.LEAD, 10
-	self.road = "easy"
-	self.kids = 0
-	self.bolting =
-		{} :: { [string]: { step: string, by: number?, done: number, hands: { [number]: boolean }, told: number } }
+	self.lead, self.road, self.kids = self.tune.LEAD, "easy", 0
+	self.bolting = {}
 	Run.prepare(self)
 	return self
 end
@@ -113,7 +139,6 @@ function Run.prepare(self: Run)
 		small = small,
 		paint = paint,
 		lead = self.lead,
-		lamps = self.lamps,
 		caught = self.caught,
 		reached = reached,
 		tune = self.env.tune,
@@ -173,12 +198,12 @@ function Run.join(self: Run, user: number, data: Profile.Data, o: any?)
 		return
 	end
 	-- nobody looks like a friend who is here already
-	local animal = data.animal
-	local used = {}
+	local animal: string = if table.find(Profile.ANIMALS, data.animal) then data.animal else "bear"
+	local used: { [string]: boolean } = {}
 	for _, x in self.list do
 		used[x.animal] = true
 	end
-	if animal == "" or used[animal] then
+	if used[animal] then
 		for _, a in Profile.ANIMALS do
 			if not used[a] then
 				animal = a
@@ -189,7 +214,7 @@ function Run.join(self: Run, user: number, data: Profile.Data, o: any?)
 	local one: One = {
 		user = user,
 		data = data,
-		animal = if animal == "" then "bear" else animal,
+		animal = animal,
 		stripe = if data.animal == "" then (#self.list % 6) + 1 else data.stripe,
 		bot = o and o.bot,
 	}
@@ -227,7 +252,7 @@ function Run.leave(self: Run, user: number)
 	if #self.list == 0 then
 		-- the last one is gone: the next one finds a new bus
 		self.stage, self.number, self.caught, self.kids = 1, 1, 0, 0
-		self.lead, self.lamps, self.road = self.tune.LEAD, 10, "easy"
+		self.lead, self.road = self.tune.LEAD, "easy"
 		Run.prepare(self)
 	elseif waits(self) then
 		Run.prepare(self)
@@ -237,7 +262,7 @@ end
 
 function Run.begin(self: Run, stage: number)
 	self.stage, self.number, self.caught, self.kids = stage, stage, 0, 0
-	self.lead, self.lamps, self.road = self.tune.LEAD, 10, "easy"
+	self.lead, self.road = self.tune.LEAD, "easy"
 	self.seed += 977
 	self.trip.driver = nil
 	Run.prepare(self)
@@ -452,11 +477,6 @@ function Run.step(self: Run, dt: number): { any }
 	if trip.finished then
 		credit(self, false)
 		self.lead = math.clamp(trip.lead, 20, self.tune.LEAD_MOST)
-		local n = 0
-		for _, on in trip.lamps do
-			n += if on then 1 else 0
-		end
-		self.lamps = math.min(10, n + Run.LAMPS_BACK)
 		self.caught = trip.caughtBefore
 		self.number += 1
 		self.road = "easy"
