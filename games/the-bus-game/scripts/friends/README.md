@@ -40,6 +40,28 @@ Local recordings under `lab/out/` contain one Creator log per process and JPEGs 
 
 Trip 2 predates the extra physical door and mist checks. The road join predates the mist check. A previous stop join exposed a 1.85 s stale wish and 4.88 s of mist. A previous driver kept seeing an alien for over two minutes. The replay checks the actual client tables, door target, seat weld and report. The visual inspection is by selected pictures only. The keyboard solo trip in `coop-solo` finished in 237.9 s with exit 0. Its separate probe flagged 14 fps, stalls, small text and camera coverage including the mirror and trim.
 
+### What failed and what changed
+
+- A client could say ready before its profile loaded. The server remembers that request and sends the snapshot once it can answer. Joins at the end of a leg now reach the bus as well.
+- A partial snapshot omitted waiting cards, hands, a live wave and other ongoing action. Building riders could yield while newer events ran. The snapshot includes live state, the client queues updates during that build, and preloads approaching riders and scenery. Rejoining the same leg no longer triggers the fog transition twice.
+- An observer who missed the carrier could keep seeing a boxed alien. The box event now names the captive. A rescue waved through by hand could miss its bonus. Both boarding paths grant it once. The report rolled the handwritten remark once per player. It now rolls once per crew.
+- A reset could leave the server wheel occupied, cancel movement speed limits incorrectly or keep an unfinished hold alive. Death releases the wheel, hands and actions. An empty seat or idle driver can be relieved. A boxed player cannot put the other player in a second box. Each drink has its own progress and each extinguisher has one holder.
+- Replanning in the workshop could restock an already taken mug or lose a pending fitting. Preserve inventory, reject a duplicate pending purchase, track the carrier and clear or return the part when a player leaves.
+- The rescue opening could look shut. The visual door follows the wave while the collision barrier keeps players inside. Lead and phase display now use the new state before drawing.
+
+### Solo checks
+
+`python scripts/fair.py 300 'solo trip'` gave identical results before and after changing the keyboard driver. No Tune changes. Trip 3 finished 100%, mean lead 50.1, mean minimum courage 38.8. Trip 5 finished 98%, mean lead 33.0, mean minimum courage 19.1. Zero storm endings in both. Trip 5 had 2% courage endings.
+
+Keyboard results below use 5 s courage samples plus explicit curl events. These are separate generated routes. They do not isolate the effect of the key changes. The first trip 5 driver spent over a minute in the aisle in a wave. The updated player gets back to the wheel and uses the existing G action.
+
+| Run | Seconds | Lowest in wave | Lowest overall | Curls | Exit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| coop-three | 423.5 | 44 | 4 | 0 | 0 |
+| coop-five | 436.2 | 0 | 0 | 3 | 0 |
+| coop-three-keys | 455.9 | 72 | 64 | 0 | 0 |
+| coop-five-keys | 431.7 | 72 | 72 | 0 | 0 |
+
 ## UI handoff
 
 At 933 × 623 the report starts about 60 pixels beyond the left edge when the drawing is present. Both players lose text. See `lab/out/coop-work/sreport-Player1.jpg` and its Player2 pair. Keep the slide but clamp the resting center against the scaled paper width. The following patch was checked with `git apply --check` and is left for the UI owner.
