@@ -283,6 +283,31 @@ return function(t)
 			end
 		end
 	end)
+	t.test("a bus that breaks down in the air always stands on a street", function()
+		each(function(plan)
+			local stations = Stations.of(plan, Tune)
+			for i = 2, #plan.legs - 1 do
+				local leg = plan.legs[i]
+				local streets = SkyWay.streets(leg, stations[i])
+				for d = 0, leg.seconds * DRIVE - 120, 45 do
+					local way, new = SkyWay.raise(streets, d)
+					local now = way or streets
+					t.eq(SkyWay.height(now, d), 0, "it hangs above the street")
+					t.eq(SkyWay.spread(now, d), 0, "wings out where people walk")
+					for _, off in { -40, -20, 0, 20, 40 } do
+						local ground = false
+						for _, q in now do
+							ground = ground or q.solid and d + off >= q.from and d + off <= q.to
+						end
+						t.ok(ground, "nothing to walk on")
+					end
+					if new then
+						t.ok(new.to > new.from and new.to - new.from <= 2 * SkyWay.STAND)
+					end
+				end
+			end
+		end)
+	end)
 	t.test("every word of the sky exists", function()
 		for _, id in
 			{

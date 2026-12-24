@@ -816,7 +816,7 @@ end
 local function skyAhead()
 	local near = state.leg >= #plan.legs - 2
 	if SkyWay.covers(plan.trip) or near and SkyWay.covers(plan.trip + 1) then
-		task.spawn(plainCall, D.road, "load", { "SKY" })
+		task.spawn(call, D.road, "load", { "SKY" })
 	end
 end
 local function everything(d: any)
@@ -2586,6 +2586,7 @@ function hear.trouble(d)
 		call(repair, "destroy")
 		repair = nil
 		if d.on then
+			call(D.road, "raise", odo - legStart)
 			local ok, t = pcall(D.trouble.new, D.kit, { id = d.id, at = 0, seed = 1 })
 			if ok and t then
 				repair = t

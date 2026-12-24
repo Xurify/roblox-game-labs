@@ -5,6 +5,7 @@ never in the air where somebody gets off.
   SkyWay.covers(trip) -> boolean
   SkyWay.lift(plan)                          turns a finished plan into one that flies
   SkyWay.streets(leg, stations?) -> { Street }  in studs of the leg, sorted. solid = whole cobbles, else loose stones
+  SkyWay.raise(streets, s) -> { Street }?, Street?   with one more under a bus that breaks down at s, unless it stands on one
   SkyWay.height(streets, s) -> studs the bus flies above the street there. 0 = it stands on it
   SkyWay.spread(streets, s) -> 0 wings folded up beside the roof, 1 wings out ]]
 local SkyWay = {}
@@ -118,6 +119,31 @@ function SkyWay.streets(leg: any, station: number?): { Street }
 		end
 	end
 	return out
+end
+
+-- the bus itself is broken and stands at s, maybe above nothing: then a street comes up from the clouds to meet it.
+-- nil = there is street enough already
+function SkyWay.raise(streets: { Street }, s: number): ({ Street }?, Street?)
+	for _, q in streets do
+		if q.solid and s - 40 >= q.from and s + 40 <= q.to then
+			return nil, nil
+		end
+	end
+	local new: Street = { from = s - SkyWay.STAND, to = s + SkyWay.STAND, solid = true }
+	for _, q in streets do
+		-- it ends where another whole one begins
+		if q.solid and q.to < s + 40 and q.to > new.from then
+			new.from = q.to
+		elseif q.solid and q.from > s - 40 and q.from < new.to then
+			new.to = q.from
+		end
+	end
+	local out = table.clone(streets)
+	table.insert(out, new)
+	table.sort(out, function(a: Street, b: Street)
+		return a.from < b.from
+	end)
+	return out, new
 end
 
 local function gap(streets: { Street }, s: number): number

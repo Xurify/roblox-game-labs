@@ -41,6 +41,7 @@ every player sees the same road without a single message about it. Client only, 
   road:plan(plan)                       once at the start of a trip, before the first setLeg. From it the road knows the leg after
                                         this one (so nothing has to bend while you look), where the bus will stand for a trouble,
                                         and which landscapes to carve next. Works without, only less smoothly
+  road:raise(dist)                      the bus has broken down there: in the air a piece of street comes up under it
   road:halt(dist)                       straight and level there: the bus will stand at dist. plan() does it for troubles
   Road.now                              the road that was made last
   Road.depot()                          the warm hall at the end of the line, as a place for arrive (Model, built once)
@@ -912,6 +913,21 @@ function Road.plan(self: Road, plan: any)
 	end
 end
 
+-- the bus stands at dist and did not plan to: a landscape without ground brings some
+function Road.raise(self: Road, dist: number)
+	local scene = self.scene
+	if not scene or self.waiting then
+		return
+	end
+	local raise = (scene.land :: any).raise :: ((any, any, number, any) -> ())?
+	if raise ~= nil then
+		local p = scene.path.pieces[scene.piece]
+		raise(self, p, dist, function(template: MeshPart?, s: number, at: CFrame, scale: any, o: Types.Options)
+			put(self, scene, template, p.from + s, at, scale, nil, o)
+		end)
+		self.moved = true
+	end
+end
 function Road.halt(self: Road, dist: number)
 	local scene = self.scene
 	if not scene or self.waiting then

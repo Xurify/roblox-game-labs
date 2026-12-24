@@ -729,17 +729,53 @@ land = {
 		local way = wayOf(p)
 		local s = road.distance
 		local high = SkyWay.height(way, s)
-		-- a bus that has to stand where no street is gets one from below: Road.halt
+		-- a bus that has to stand where no street is gets one from below: land.raise
 		local soft = 1 - math.exp(-dt * 6)
 		road.lift = (road.lift or 0)
 			+ (high - (road.lift or 0)) * (if math.abs(high - (road.lift or 0)) > 4 then soft else 1)
-		road.wings = SkyWay.spread(way, s)
+		-- they never jump, also when a street has just come up
+		local out = SkyWay.spread(way, s)
+		road.wings = (road.wings or 0) + clamp(out - (road.wings or 0), -dt * 1.8, dt * 1.8)
 		local k = clamp(road.lift / 6, 0, 1)
 		local time = road.time
 		road.sink = -road.lift + (sin(time * 0.9) * 0.34 + sin(time * 0.53 + 1) * 0.3) * k
 		road.sinkTo, road.sinkT = 0, 1
 	end,
 }
+-- the stones come up one after the other, the ones under the bus first
+function land.raise(road: any, piece: any, dist: number, put: (MeshPart?, number, CFrame, any, any) -> ())
+	local way, new = SkyWay.raise(wayOf(piece), dist)
+	if not way or not new then
+		return
+	end
+	Types.streets[piece.seed] = way
+	local began = road.time
+	local function up(far: number): (number, number) -> CFrame
+		local late = math.abs(far) / SkyWay.STAND * 0.45
+		return function(_: number, time: number): CFrame
+			return cf(0, -34 * (1 - ease(0, 1, (time - began - late) / 0.8)), 0)
+		end
+	end
+	local long = new.to - new.from
+	put(
+		kit.ground1,
+		(new.from + new.to) / 2,
+		cf(0, LAWN, 0),
+		v3(0.42, 0.7, long / 178 * 1.08),
+		{ ground = true, move = up(0) }
+	)
+	local n = math.max(1, math.round(long / TILE))
+	for i = 1, n do
+		local s = new.from + (i - 0.5) * long / n
+		local o: Types.Options = { ground = true, move = up(s - dist) }
+		put(kit.street, s, CFrame.identity, nil, o)
+		put(kit["kerb" .. (i % 2 + 1)], s, CFrame.identity, nil, o)
+		put(kit["under" .. (i % 3 + 1)], s, CFrame.identity, nil, o)
+		if i == 1 or i == n then
+			put(kit["torn" .. (i % 3 + 1)], s, ang(0, if i == n then 0 else pi, 0) * cf(0, 0, -TILE / 2), nil, o)
+		end
+	end
+end
 function land.leave(road: any)
 	road.sink, road.sinkTo, road.sinkT = 0, 0, 1
 	road.lift, road.wings = 0, 0
