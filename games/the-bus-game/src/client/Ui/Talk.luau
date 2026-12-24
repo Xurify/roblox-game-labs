@@ -199,6 +199,7 @@ local function face(s: Radio, who: string, long: number)
 		s.faces[who] = Portrait.put(s.body, { kind = FACE[who], look = 1 }, 62, 66, 82, 82, {
 			z = 3,
 			near = 0.78,
+			back = Color3.fromHex("2C5A5C"),
 			up = if who == "lou" then 0.35 else 0.75,
 			turn = if who == "lou" then -16 else 16,
 		})

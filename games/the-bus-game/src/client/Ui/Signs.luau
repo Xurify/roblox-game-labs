@@ -39,6 +39,7 @@ local Log = require(script.Parent.Log)
 local Machine = require(script.Parent.Machine)
 local Move = require(script.Parent.Move)
 local Over = require(script.Parent.Over)
+local Pins = require(script.Parent.Pins)
 local Portrait = require(script.Parent.Portrait)
 local Price = require(script.Parent.Price)
 local Route = require(script.Parent.Route)
@@ -152,6 +153,19 @@ function Signs.new(kit: any): Signs
 			pause(s)
 		end
 	end)
+	Pins.notes(function(at, id)
+		s:note(at, id)
+	end)
+	-- the server says why a button on my coat went out or came back
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local tell = if remotes then remotes:FindFirstChild("Tell") else nil
+	if tell and tell:IsA("RemoteEvent") then
+		tell.OnClientEvent:Connect(function(topic: string, d: any)
+			if (topic == "scare" or topic == "brave") and d and d.user == Players.LocalPlayer.UserId then
+				s:why(d.by, d.why)
+			end
+		end)
+	end
 	local cog = Set.frame(s.gui, "Pause", 64, 64, 46, 108, 4)
 	Set.image(cog, "round", 32, 33, 1, 0.52)
 	Set.image(cog, "cog", 32, 32, 2, 0.9)
@@ -278,7 +292,14 @@ local function people(self: Signs): Trip.Me
 	return me
 end
 function Signs.ticket(self: Signs, data: any, done: (() -> ())?)
-	Trip.ticket(data, done or function() end, people(self))
+	local me = people(self)
+	Trip.ticket(data, done or function() end, me)
+	-- and later it hangs in the bus
+	local star = data.star
+	if star then
+		local who = me.crew[star.user] or { animal = me.animal, stripe = me.stripe }
+		Pins.drawing(self.kit.parent, self:drawing(who.animal, who.stripe, star.what))
+	end
 end
 function Signs.over(_: Signs, data: any, done: (string) -> ())
 	Trip.over(data, done)

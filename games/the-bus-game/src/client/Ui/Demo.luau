@@ -3,6 +3,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Goods = require(script.Parent.Goods)
+local Pins = require(script.Parent.Pins)
+local Portrait = require(script.Parent.Portrait)
 local Signs = require(script.Parent.Signs) :: any
 
 local Demo = {}
@@ -232,6 +234,30 @@ function Demo.play(kit: any)
 		task.wait(6)
 		kit.shot("drawings")
 	end)
+	scene("pins", function()
+		for i, spot in Pins.NOTES do
+			local at = Pins.find(spot)
+			print("UI note", spot.id, at)
+			if at then
+				kit.look(at.Position + at.LookVector * 4 + v3(0.8, 0.8, 0), at.Position)
+				task.wait(0.7)
+				kit.shot("pin" .. i)
+			end
+		end
+		for i, spot in Pins.DRAWINGS do
+			local at = Pins.find(spot)
+			print("UI drawing", spot.id, at)
+			if at then
+				Pins.drawing(kit.parent, s:drawing("goose", i, "blankets"))
+				kit.look(at.Position + at.LookVector * 5 + v3(0.8, 0.8, 0), at.Position)
+				task.wait(1)
+				kit.shot("draw" .. i)
+			end
+		end
+	end)
+	for kind, why in Portrait.failed do
+		print("UI no portrait", kind, why)
+	end
 	local slow: { string } = {}
 	for name in Goods.took do
 		table.insert(slow, name)

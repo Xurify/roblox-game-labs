@@ -3,14 +3,16 @@
 made the painted face stands there.
   Portrait.folk = kit.folk                     set once
   Portrait.put(parent, who, x, y, w, h, o) -> { frame, wave(), talk(seconds), step(dt) }
-      who = { kind, look, home }     o = { z?, painted: GuiObject?, grey?, turn?, near?, up? }
+      who = { kind, look, home }     o = { z?, painted: GuiObject?, grey?, turn?, near?, up?, back? }
   Portrait.look(plan, kid) -> kind, look, home      how this kid looks today: the plan knows
 A ViewportFrame shows nothing in a SurfaceGui that lies in the world: there the gui hangs in PlayerGui and is only stuck to its part. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Town = require(ReplicatedStorage.Shared.Town)
+local Look = require(script.Parent.Look)
 
 local Portrait = {}
 Portrait.folk = nil :: any
+Portrait.failed = {} :: { [string]: string } -- for the demo
 export type Who = { kind: string, look: number, home: string? }
 export type Shown = {
 	frame: ViewportFrame,
@@ -19,7 +21,7 @@ export type Shown = {
 	step: (number) -> (),
 	ready: () -> boolean,
 }
-type How = { z: number?, painted: GuiObject?, grey: boolean?, turn: number?, near: number?, up: number? }
+type How = { z: number?, painted: GuiObject?, grey: boolean?, turn: number?, near: number?, up: number?, back: Color3? }
 
 function Portrait.look(plan: any?, kid: string): Who
 	local info = Town.KIDS[kid] or { kind = "hare", home = "lantern" }
@@ -48,7 +50,8 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 	local p = (o or {}) :: How
 	local f = Instance.new("ViewportFrame")
 	f.Name = "Portrait"
-	f.BackgroundTransparency = 1
+	f.BackgroundTransparency = if p.back then 0 else 1
+	f.BackgroundColor3 = p.back or Look.INK
 	f.BorderSizePixel = 0
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Position = UDim2.fromOffset(x, y)
@@ -60,6 +63,7 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 	if p.grey then
 		f.ImageColor3 = Color3.fromHex("9AA6B8")
 	end
+	-- with a wall of its own it may stand there before the one who is photographed comes
 	f.Visible = false
 	local world = Instance.new("WorldModel")
 	world.Parent = f
@@ -75,6 +79,7 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 		task.spawn(function()
 			local ok, made = pcall(folk.new, world, who.kind, who.look, { home = who.home })
 			if not ok or not made then
+				Portrait.failed[who.kind] = tostring(made)
 				return
 			end
 			if not f.Parent then
