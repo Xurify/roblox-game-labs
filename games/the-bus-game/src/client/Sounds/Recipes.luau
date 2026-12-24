@@ -544,7 +544,7 @@ local Recipes: { [string]: Recipe } = {
 		group = "step",
 		jitter = 0.06,
 		reach = 60,
-		layers = { { s = "enamel", vol = 0.36, pitch = 0.55, low = 4500 }, { s = "foot", vol = 0.25, low = 5000 } },
+		layers = { { s = "enamel", vol = 0.42, pitch = 0.55, low = 4500 }, { s = "foot", vol = 0.30, low = 5000 } },
 	},
 	step_wet = {
 		group = "step",

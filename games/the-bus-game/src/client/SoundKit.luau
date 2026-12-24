@@ -193,6 +193,8 @@ local function mixCategory(bus: string, group: Group, name: string): string
 		or name == "siren"
 		or name == "reveal"
 		or name == "lost"
+		or name == "me_scare"
+		or name == "curl"
 	then
 		return "alerts"
 	end
@@ -218,7 +220,7 @@ local CATEGORY_GAIN: { [string]: number } = {
 	kids = 2.68,
 	engine = 1.56,
 	rain = 1.15,
-	crew = 0.9,
+	crew = 0.80,
 	ui = 0.92,
 }
 local function categoryTrim(bus: string, group: Group, name: string): number

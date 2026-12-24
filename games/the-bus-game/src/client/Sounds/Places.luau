@@ -394,8 +394,8 @@ local Places: { [string]: Recipe } = {
 		jitter = 0.09,
 		gap = 0.09,
 		layers = {
-			{ s = "foot", vol = 0.42, pitch = 1.25 },
-			{ s = "plank", vol = 0.28, pitch = 1.25 },
+			{ s = "foot", vol = 0.52, pitch = 1.25 },
+			{ s = "plank", vol = 0.34, pitch = 1.25 },
 		},
 	},
 	count_run = {
@@ -1038,7 +1038,7 @@ local Bus: { [string]: Recipe } = {
 	take_bread = { gap = 0.2, layers = { { s = "paper", vol = 0.2 } } },
 	take_plank = {
 		gap = 0.2,
-		layers = { { s = "plank", vol = 0.62, pitch = 0.9 }, { s = "thud", vol = 0.34, at = 0.03, pitch = 1.25 } },
+		layers = { { s = "plank", vol = 0.78, pitch = 0.9 }, { s = "thud", vol = 0.42, at = 0.03, pitch = 1.25 } },
 	},
 	take_cork = { gap = 0.2, layers = { { s = "pop", vol = 0.32, pitch = 1.2 } } },
 	take_part = { gap = 0.2, layers = { { s = "chain", vol = 0.2 }, { s = "thud", vol = 0.2, at = 0.05 } } },
@@ -1049,7 +1049,7 @@ local Bus: { [string]: Recipe } = {
 	put_back = {
 		gap = 0.2,
 		jitter = 0.06,
-		layers = { { s = "thud", vol = 0.44, pitch = 1.1 }, { s = "cloth", vol = 0.28 } },
+		layers = { { s = "thud", vol = 0.54, pitch = 1.1 }, { s = "cloth", vol = 0.35 } },
 	},
 	drink = {
 		gap = 0.6,
@@ -1279,8 +1279,8 @@ local Bus: { [string]: Recipe } = {
 		gap = 0.6,
 		duck = 0.4,
 		layers = {
-			{ s = "gasp", vol = 0.3, pitch = 0.95, cut = 0.8, fall = 0.3 },
-			{ s = "windowboom", vol = 0.2, pitch = 0.6 },
+			{ s = "gasp", vol = 0.13, pitch = 0.95, cut = 0.8, fall = 0.3 },
+			{ s = "windowboom", vol = 0.088, pitch = 0.6 },
 		},
 	},
 	crew_scare = {
@@ -1295,9 +1295,9 @@ local Bus: { [string]: Recipe } = {
 		duck = 0.5,
 		duckFor = 1.4,
 		layers = {
-			{ s = "zip", vol = 0.4, pitch = 0.8 },
-			{ s = "fall", vol = 0.4, at = 0.2 },
-			{ s = "blanket", vol = 0.26, at = 0.12 },
+			{ s = "zip", vol = 0.18, pitch = 0.8 },
+			{ s = "fall", vol = 0.18, at = 0.2 },
+			{ s = "blanket", vol = 0.115, at = 0.12 },
 		},
 	},
 	getup = {
@@ -1551,7 +1551,7 @@ local Bus: { [string]: Recipe } = {
 		group = "big",
 		layers = { { s = "ratchet", vol = 0.3 }, { s = "thud", vol = 0.4, at = 0.35 } },
 	},
-	clock_tick = { on = "flat", gap = 0.2, layers = { { s = "relay", vol = 0.2, pitch = 1.5 } } },
+	clock_tick = { on = "flat", gap = 0.2, layers = { { s = "relay", vol = 0.23, pitch = 1.5 } } },
 	ticket = {
 		on = "flat",
 		gap = 1,
