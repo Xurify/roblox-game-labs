@@ -31,6 +31,7 @@ type Place = {
 	drop: number,
 	mine: boolean,
 	use: any,
+	spec: any,
 }
 
 -- the visible pieces of a figure as a thing of their own. What has the colour of the stripe is written down in `tints`
@@ -172,17 +173,16 @@ function Hooks.new(
 			drop = 1,
 			mine = name == animal,
 			use = nil,
+			spec = nil,
 		}
 		for _, m in { place.coat, place.toy } do
 			(m :: Model).Parent = model
 		end
 		f:destroy()
-		place.use = Hands.add({
+		place.spec = {
 			at = at * v3(place.x, -1.2, 1.3),
 			range = 9,
-			icon = function()
-				return if place.mine then "again" else "take"
-			end,
+			icon = if place.mine then "again" else "take",
 			act = function()
 				local a, s = now()
 				if place.name == a then
@@ -193,7 +193,8 @@ function Hooks.new(
 				place.hop = 1
 				kit.sound("take_blanket", at * v3(place.x, 0, 1))
 			end,
-		})
+		}
+		place.use = Hands.add(place.spec)
 		table.insert(self.places, place)
 		task.wait()
 	end
@@ -217,6 +218,9 @@ function Hooks.lay(self: any)
 	end
 	for _, p in self.places :: { Place } do
 		p.mine = p.name == animal
+		if p.spec then
+			p.spec.icon = if p.mine then "again" else "take"
+		end
 		if p.mine then
 			(p.coat :: Model):PivotTo(AWAY);
 			(p.toy :: Model):PivotTo(AWAY)

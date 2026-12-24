@@ -627,12 +627,12 @@ function Galley.box(model: Model): Box
 	if lid then
 		lid.part.CFrame = home * lid.off
 	end
-	-- something green looks out of it
+	-- something green looks out of it: a dim shine far down, not a lit plate
 	local glow = Carve.part(
 		model,
 		v3(W - 0.5, 0.05, D - 0.5),
-		at * cf(0, H - 0.35, 0),
-		Color3.fromRGB(70, 150, 84),
+		at * cf(0, H - 0.8, 0),
+		Color3.fromRGB(26, 74, 38),
 		Enum.Material.Neon
 	)
 	glow.Name = "BoxGlow"
@@ -659,7 +659,7 @@ function Galley.stepBox(b: Box, t: number, dt: number)
 		lid.part.CFrame = b.home * ang(open * 1.75, 0, 0) * lid.off
 	end
 	local g = if b.n > 0 then math.clamp(open * 4, 0, 1) else 0
-	b.glow.Transparency = 1 - g * 0.6
+	b.glow.Transparency = 1 - g * (0.55 + 0.12 * sin(t * 2.3))
 	b.light.Brightness = g * 0.9
 end
 

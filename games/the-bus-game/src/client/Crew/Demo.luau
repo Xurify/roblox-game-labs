@@ -9,7 +9,7 @@ local client = script.Parent.Parent
 local Crew = require(script.Parent)
 local Mirror = require(client.Bus.Mirror)
 
-local WHAT = "audit"
+local WHAT = "things"
 
 local Demo = {}
 local v3, cf = Vector3.new, CFrame.new
@@ -226,6 +226,20 @@ function Demo.play(kit: any)
 			shot("audit-" .. n .. "-4", v3(1.6, 3.6, 4.2), v3(0, 2.2, 1), 0.8)
 			clear()
 		end
+	end
+	if has("things") then
+		-- what one comes close to
+		inside:rack({ 0.3, 0.6 }, { 4 }, {}, false)
+		inside:lid(0.25, 1)
+		shot("thing-machine", v3(-3.6, 5, 17.4), v3(-6.4, 4, 21.6))
+		shot("thing-box", v3(3.6, 5, 17.6), v3(6.4, 1.6, 21.4))
+		shot("thing-radio", v3(-4.6, 5.2, -17.6), v3(-7, 4.2, -20.6))
+		shot("thing-dash", v3(-3.4, 5.4, -18), v3(-3.8, 4.2, -21.6))
+		shot("thing-lever", v3(-0.6, 4.9, -15), v3(-2.2, 2.4, -19))
+		shot("thing-book", v3(-5.4, 5, -12.4), v3(-8, 4.8, -15.2))
+		shot("thing-bench", v3(-2.6, 4.4, -2.6), v3(-7, 2.4, 0))
+		shot("thing-wet", v3(-1, 4.8, -9), v3(-6, 2.2, -5))
+		shot("thing-net", v3(2.4, 4.9, 6), v3(8, 9, 2))
 	end
 	if has("small") then
 		-- the small ones: a sleeping kid in both arms, white with foam, in the Lost and Found box with a hat on
