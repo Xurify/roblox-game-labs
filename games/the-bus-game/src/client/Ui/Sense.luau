@@ -122,6 +122,11 @@ function Sense.guide(state: any, plan: any?, user: number)
 	where = at
 	guide.k.to = if id then 1 else 0
 end
+-- not now. It does not count as learned
+function Sense.hush()
+	shown = nil
+	guide.k.to = 0
+end
 function Sense.urgent(state: any, now: number)
 	local list = Guide.urgent(state, now, BusPlan)
 	for i, a in alarms do

@@ -74,6 +74,12 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 	f.Parent = parent
 	local figure: any = nil
 	local speech = 0
+	f.Destroying:Once(function()
+		if figure then
+			pcall(figure.destroy, figure)
+			figure = nil
+		end
+	end)
 	local folk: any = Portrait.folk
 	if folk then
 		task.spawn(function()

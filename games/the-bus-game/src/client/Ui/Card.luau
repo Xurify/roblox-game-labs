@@ -69,8 +69,15 @@ local function photo(parent: Instance, card: Card, x: number, y: number, k: numb
 	Move.scale(f, k)
 	Set.image(f, "snap", 82, 95, 1)
 	local kid = Set.kid(f, card.kid, 80, 105, 116, { z = 2 })
-	local real =
-		Portrait.put(f, Portrait.look(Card.plan, card.kid), 80, 90, 124, 144, { z = 2, painted = kid, near = 1.02 })
+	local real = Portrait.put(
+		f,
+		Portrait.look(Card.plan, card.kid),
+		80,
+		90,
+		124,
+		144,
+		{ z = 2, painted = kid, near = 1.12, up = 0.16 }
+	)
 	Set.image(f, "snapglass", 82, 95, 3)
 	if card.alive then
 		local info = Town.KIDS[card.kid]
@@ -124,14 +131,14 @@ local function fill(f: Frame, card: Card, trip: number, far: boolean)
 		Set.text(f, Words.get(id), 15, grey, 178 + 60, y, 120, 16, { font = Look.CALM, left = true, z = 3 })
 		Set.text(f, text, size, ink, 178 + w / 2, y + 7 + size * 0.55, w, size * 1.1, { left = true, z = 3 })
 	end
-	row("ui_card_name", name, 32, 34, if field == "name" then 136 else 100)
+	row("ui_card_name", name, 36, 34, if field == "name" then 136 else 100)
 	Set.mark(f, info.home, 299, if field == "name" then 172 else 46, 46, 4)
 	local family = if info.home == "lantern" then "plc_03" else info.home
-	row("ui_card_home", if field == "home" then line else Words.get(family), 86, 21, 140)
+	row("ui_card_home", if field == "home" then line else Words.get(family), 88, 21, 140)
 	row(
 		"ui_card_stop",
 		if field == "stop" then line else Words.get(if home then home.place else "plc_03"),
-		130,
+		129,
 		21,
 		140
 	)
@@ -147,7 +154,7 @@ local function fill(f: Frame, card: Card, trip: number, far: boolean)
 			20,
 			red,
 			if field == "trip" then 236 else 216,
-			187,
+			178,
 			if field == "trip" then 100 else 72,
 			24,
 			{ z = 3 }

@@ -79,6 +79,7 @@ local layer: ScreenGui? = nil
 local tab: TextButton? = nil
 local papers: { [Model]: TripTypes.Card } = {}
 local reading: TripTypes.Card? = nil
+local chase = 0
 local known: { [string]: boolean }? = nil
 local function pause(self: any)
 	if Board.isOpen() then
@@ -167,6 +168,9 @@ function Signs.new(kit: any): Signs
 		tell.OnClientEvent:Connect(function(topic: string, d: any)
 			if (topic == "scare" or topic == "brave") and d and d.user == Players.LocalPlayer.UserId then
 				s:why(d.by, d.why)
+			elseif topic == "hop" then
+				-- somebody is being chased through the bus: no advice now
+				chase = os.clock() + 5
 			end
 		end)
 	end
@@ -441,7 +445,11 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 			local id = Players.LocalPlayer.UserId
 			local playing = not busy and self.kit.me ~= nil
 			if playing then
-				Sense.guide(state, if plan then (plan :: any)() else nil, id)
+				if os.clock() < chase then
+					Sense.hush()
+				else
+					Sense.guide(state, if plan then (plan :: any)() else nil, id)
+				end
 				Sense.urgent(state, workspace:GetServerTimeNow())
 			end
 			Sense.purse(if state.phase == "workshop" and playing then state.coins else nil)
