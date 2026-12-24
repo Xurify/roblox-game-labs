@@ -217,7 +217,7 @@ local Bus: { [string]: Recipe } = {
 		jitter = 0.08,
 		layers = {
 			{ s = "spring", vol = 0.18, pitch = 0.76 },
-			{ s = "bench", vol = 0.12, at = 0.036, pitch = 0.72 },
+			{ s = "bench", vol = 0.12, pitch = 0.72 },
 			{ s = "windowshake", vol = 0.12, at = 0.08 },
 		},
 	},
@@ -270,7 +270,10 @@ local Bus: { [string]: Recipe } = {
 	no = {
 		group = "ui",
 		gap = 0.35,
-		layers = { { s = "knob", vol = 0.16, pitch = 0.7 }, { s = "knob", vol = 0.12, at = 0.1, pitch = 0.6 } },
+		layers = {
+			{ s = "cloth", vol = 0.15, pitch = 0.77, cut = 0.26 },
+			{ s = "enamel", vol = 0.11, at = 0.04, pitch = 0.72, low = 3100 },
+		},
 	},
 	lamp_on = {
 		jitter = 0.05,
@@ -447,7 +450,11 @@ local Bus: { [string]: Recipe } = {
 		gap = 1,
 		jitter = 0.08,
 		reach = 120,
-		layers = { { s = "coo", vol = 0.4, pitch = 1.4 }, { s = "cup", vol = 0.16, at = 0.1, pitch = 1.4 } },
+		layers = {
+			{ s = "foot", vol = 0.14, pitch = 1.16, low = 2600 },
+			{ s = "coo", vol = 0.4, pitch = 1.4 },
+			{ s = "cup", vol = 0.16, at = 0.1, pitch = 1.4 },
+		},
 	},
 	kid_in = {
 		gap = 0.3,
@@ -493,11 +500,16 @@ local Bus: { [string]: Recipe } = {
 			{ s = "sniff", vol = 0.105, pitch = 1.19, at = 0.82, low = 3800 },
 		},
 	},
-	kid_care = { gap = 0.3, jitter = 0.04, layers = { { s = "coo", vol = 0.2, pitch = 1.35 } } },
+	kid_care = {
+		gap = 0.3,
+		jitter = 0.04,
+		layers = { { s = "cloth", vol = 0.115, cut = 0.29 }, { s = "coo", vol = 0.2, pitch = 1.35 } },
+	},
 	kid_wrong = {
 		group = "sign",
 		gap = 0.5,
 		layers = {
+			{ s = "sniff", vol = 0.13, pitch = 1.12, cut = 0.23 },
 			{ s = "coo", vol = 0.4, pitch = 0.72 },
 			{ s = "pat", vol = 0.4, at = 0.12 },
 			{ s = "squish", vol = 0.3, at = 0.2, pitch = 1.2 },
@@ -537,7 +549,8 @@ local Bus: { [string]: Recipe } = {
 		gap = 1,
 		jitter = 0.09,
 		layers = {
-			{ s = "baby", vol = 0.09, pitch = 1.45, low = 2600 },
+			{ s = "purr", vol = 0.074, pitch = 1.22, low = 1700, cut = 0.3 },
+			{ s = "baby", vol = 0.09, pitch = 1.33, low = 2500 },
 			{ s = "coo", vol = 0.06, at = 0.4, pitch = 1.5 },
 		},
 	},
@@ -597,7 +610,11 @@ local Bus: { [string]: Recipe } = {
 		layers = { { s = "whoosh", vol = 0.2, pitch = 1.1 }, { s = "pop", vol = 0.2, at = 0.05 } },
 	},
 	-- ------------------------------------------------------------ things in the paws
-	take_blanket = { gap = 0.2, jitter = 0.07, layers = { { s = "blanket", vol = 0.26 } } },
+	take_blanket = {
+		gap = 0.2,
+		jitter = 0.07,
+		layers = { { s = "blanket", vol = 0.23 }, { s = "cloth", vol = 0.095, at = 0.085, pitch = 0.78, low = 3900 } },
+	},
 	take_wet = {
 		gap = 0.2,
 		jitter = 0.07,
@@ -622,7 +639,7 @@ local Bus: { [string]: Recipe } = {
 	},
 	take_alien = {
 		gap = 0.2,
-		layers = { { s = "squish", vol = 0.34 }, { s = "chatter", vol = 0.26, at = 0.15, pitch = 1.3 } },
+		layers = { { s = "squish", vol = 0.28, at = 0.06 }, { s = "chatter", vol = 0.24, pitch = 1.23 } },
 	},
 	take_kid = { gap = 0.2, layers = { { s = "blanket", vol = 0.2, pitch = 0.9 } } },
 	take_bread = { gap = 0.2, layers = { { s = "paper", vol = 0.2 } } },
@@ -731,7 +748,7 @@ local Bus: { [string]: Recipe } = {
 		group = "big",
 		gap = 0.6,
 		on = "cabin",
-		layers = { { s = "squish", vol = 0.4 }, { s = "chatter", vol = 0.36, at = 0.1, pitch = 0.9 } },
+		layers = { { s = "squish", vol = 0.32, at = 0.08 }, { s = "chatter", vol = 0.32, pitch = 0.9 } },
 	},
 	alien_box = {
 		group = "big",
@@ -870,7 +887,11 @@ local Bus: { [string]: Recipe } = {
 		layers = { { s = "zip", vol = 0.36, pitch = 1.15 }, { s = "sigh", vol = 0.24, at = 0.15, pitch = 1 } },
 	},
 	brave_mug = { on = "flat", gap = 0.5, layers = { { s = "sigh", vol = 0.22, pitch = 1 } } },
-	brave_kid = { on = "flat", gap = 0.5, layers = { { s = "coo", vol = 0.18 } } },
+	brave_kid = {
+		on = "flat",
+		gap = 0.5,
+		layers = { { s = "purr", vol = 0.09, pitch = 1.25, low = 3200 }, { s = "coo", vol = 0.18 } },
+	},
 	brave_calm = { on = "flat", gap = 0.5, layers = { { s = "breath", vol = 0.18 } } },
 	brave_box = { on = "flat", gap = 0.5, layers = { { s = "lid", vol = 0.18 } } },
 	brave_song = { on = "flat", gap = 0.5, layers = { { s = "giggle", vol = 0.18 } } },
@@ -922,8 +943,24 @@ local Bus: { [string]: Recipe } = {
 			{ s = "cups", vol = 0.2, at = 0.1 },
 		},
 	},
-	danger_friend = { group = "sign", gap = 1, reach = 120, layers = { { s = "coo", vol = 0.26, pitch = 0.6 } } },
-	danger_kind = { group = "sign", gap = 1, reach = 90, layers = { { s = "coo", vol = 0.26, pitch = 0.65 } } },
+	danger_friend = {
+		group = "sign",
+		gap = 1,
+		reach = 120,
+		layers = {
+			{ s = "breath", vol = 0.095, pitch = 0.83, cut = 0.45, low = 2100 },
+			{ s = "coo", vol = 0.26, pitch = 0.6 },
+		},
+	},
+	danger_kind = {
+		group = "sign",
+		gap = 1,
+		reach = 90,
+		layers = {
+			{ s = "purr", vol = 0.11, pitch = 0.87, cut = 0.45, low = 1900 },
+			{ s = "coo", vol = 0.26, pitch = 0.65 },
+		},
+	},
 	-- ------------------------------------------------------------ the storm
 	thunder_far = {
 		on = "out",
@@ -972,8 +1009,8 @@ local Bus: { [string]: Recipe } = {
 		group = "big",
 		gap = 2,
 		layers = {
-			{ s = "thunder", vol = 0.48, fall = 0.8 },
-			{ s = "windowboom", vol = 0.36, at = 0.05, pitch = 0.6 },
+			{ s = "thunder", vol = 0.42, fall = 0.8 },
+			{ s = "windowboom", vol = 0.32, at = 0.05, pitch = 0.6 },
 			{ s = "windowshake", vol = 0.5, at = 0.12 },
 			{ s = "gasp", vol = 0.3, at = 0.3, pitch = 1.2 },
 		},
@@ -995,7 +1032,8 @@ local Bus: { [string]: Recipe } = {
 		jitter = 0.1,
 		reach = 60,
 		layers = {
-			{ s = "rubber", vol = 0.3, pitch = 1.5, cut = 0.5, fall = 0.15 },
+			{ s = "pane", vol = 0.12, pitch = 0.94, cut = 0.3 },
+			{ s = "rubber", vol = 0.25, pitch = 1.5, cut = 0.5, fall = 0.15 },
 			{ s = "pop", vol = 0.26, at = 0.4, pitch = 0.8 },
 		},
 	},
@@ -1164,7 +1202,11 @@ local Bus: { [string]: Recipe } = {
 		gap = 0.8,
 		duck = 0.25,
 		duckFor = 1.6,
-		layers = { { s = "coo", vol = 0.24, pitch = 0.42 }, { s = "coo", vol = 0.22, at = 0.26, pitch = 0.38 } },
+		layers = {
+			{ s = "breathy", vol = 0.095, pitch = 0.93, cut = 0.37, fall = 0.15, low = 1800 },
+			{ s = "coo", vol = 0.24, pitch = 0.42 },
+			{ s = "coo", vol = 0.22, at = 0.26, pitch = 0.38 },
+		},
 	},
 	say_box = { on = "cabin", gap = 0.8, layers = { { s = "chatter", vol = 0.26, pitch = 1.2, low = 1500 } } },
 	-- ------------------------------------------------------------ water
@@ -1183,7 +1225,8 @@ local Bus: { [string]: Recipe } = {
 		jitter = 0.08,
 		reach = 90,
 		layers = {
-			{ s = "rubber", vol = 0.3, pitch = 1.1, cut = 0.6, fall = 0.15 },
+			{ s = "slosh", vol = 0.15, pitch = 1.13, cut = 0.47, low = 2600 },
+			{ s = "rubber", vol = 0.25, pitch = 1.1, cut = 0.6, fall = 0.15 },
 			{ s = "pop", vol = 0.2, at = 0.5, pitch = 0.9 },
 		},
 	},
@@ -1257,9 +1300,16 @@ local Bus: { [string]: Recipe } = {
 		group = "big",
 		gap = 1,
 		reach = 160,
-		layers = { { s = "bang", vol = 0.39, pitch = 0.8 }, { s = "thud", vol = 0.29, at = 0.04, pitch = 0.6 } },
+		layers = { { s = "bang", vol = 0.39, pitch = 0.8 }, { s = "thud", vol = 0.29, pitch = 0.6 } },
 	},
-	places_huh = { gap = 1, reach = 70, layers = { { s = "coo", vol = 0.3, pitch = 0.4 } } },
+	places_huh = {
+		gap = 1,
+		reach = 70,
+		layers = {
+			{ s = "breathy", vol = 0.12, pitch = 0.95, low = 1900, cut = 0.5, fall = 0.16 },
+			{ s = "coo", vol = 0.3, pitch = 0.4 },
+		},
+	},
 	places_kettle = {
 		group = "sign",
 		gap = 3,
@@ -1359,11 +1409,19 @@ local Bus: { [string]: Recipe } = {
 		group = "sign",
 		gap = 0.1,
 		reach = 100,
-		layers = { { s = "knock", vol = 0.48, cut = 0.25 }, { s = "pane", vol = 0.15, pitch = 0.67, cut = 0.32 } },
+		layers = {
+			{ s = "glasstap", vol = 0.37, pitch = 0.87 },
+			{ s = "knock", vol = 0.23, cut = 0.22, low = 1650 },
+			{ s = "pane", vol = 0.15, at = 0.018, pitch = 0.67, cut = 0.32 },
+		},
 	},
 	danger_tapper_oh = {
 		reach = 94,
-		layers = { { s = "coo", vol = 0.34, pitch = 0.69 }, { s = "cloth", vol = 0.22, at = 0.19 } },
+		layers = {
+			{ s = "breath", vol = 0.16, cut = 0.39, low = 2400 },
+			{ s = "coo", vol = 0.34, pitch = 0.69 },
+			{ s = "cloth", vol = 0.22, at = 0.19 },
+		},
 	},
 	danger_tapper_in = {
 		reach = 105,
@@ -1447,20 +1505,34 @@ local Bus: { [string]: Recipe } = {
 	kid_squabble = {
 		group = "folk",
 		gap = 2,
-		layers = { { s = "coo", vol = 0.15, pitch = 1.12 }, { s = "baby", vol = 0.15, at = 0.26 } },
+		layers = {
+			{ s = "cloth", vol = 0.13, pitch = 1.14, cut = 0.28 },
+			{ s = "coo", vol = 0.15, pitch = 1.12 },
+			{ s = "baby", vol = 0.15, at = 0.26 },
+		},
 	},
 	kid_whimper = {
 		group = "folk",
 		layers = {
 			{ s = "coo", vol = 0.14, pitch = 0.83, low = 2050 },
-			{ s = "snivel", vol = 0.09, at = 0.14, pitch = 1.09, low = 2150 },
+			{ s = "snivel", vol = 0.11, pitch = 1.09, low = 2150 },
 		},
 	},
-	kid_ask = { group = "folk", layers = { { s = "coo", vol = 0.16, pitch = 1.2 } } },
+	kid_ask = {
+		group = "folk",
+		layers = {
+			{ s = "breath", vol = 0.088, pitch = 1.17, cut = 0.19, fall = 0.07 },
+			{ s = "coo", vol = 0.16, pitch = 1.2 },
+		},
+	},
 	say_boss = {
 		group = "folk",
 		gap = 0.8,
-		layers = { { s = "coo", vol = 0.24, pitch = 0.58 }, { s = "crayon", vol = 0.13, at = 0.21 } },
+		layers = {
+			{ s = "paper", vol = 0.083, pitch = 0.86, cut = 0.29 },
+			{ s = "coo", vol = 0.24, pitch = 0.58 },
+			{ s = "crayon", vol = 0.13, at = 0.21 },
+		},
 	},
 	low_phone = {
 		gap = 5,
@@ -1510,8 +1582,16 @@ Bus.bus_horn.place = FRONT
 Bus.siren.place = Vector3.new(-40, 30, 70)
 Bus.kid_home.place = Vector3.new(28, 2.5, -16)
 
+Bus.storm_free.duck, Bus.storm_free.duckFor = 1, 1.1
 for name, recipe in Bus do
-	Places[name] = recipe
+	if string.sub(name, 1, 7) == "danger_" and not recipe.duck then
+		-- Some danger cues share an ordinary action. Only duck when it is a warning.
+		local warning = table.clone(recipe)
+		warning.duck, warning.duckFor = 0.42, 0.75
+		Places[name] = warning
+	else
+		Places[name] = recipe
+	end
 end
 
 return Places

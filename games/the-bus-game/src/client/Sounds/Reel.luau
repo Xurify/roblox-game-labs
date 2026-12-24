@@ -4,7 +4,7 @@ local Catalog = require(script.Parent.Catalog)
 local Kit = require(script.Parent.Parent.SoundKit)
 local Noise = require(script.Parent.Parent.Ui.Noise)
 local Voices = require(script.Parent.Parent.Folk.Sounds)
-local Library = require(script.Parent.Library)
+local Night = require(script.Parent.Night)
 
 export type Cue = { name: string, group: string, bed: boolean, book: string, key: string, level: number }
 local Reel = {}
@@ -36,7 +36,7 @@ local levels: { [string]: number } = {
 	hull = 0.065,
 	hall = 0.07,
 	fields = 0.13,
-	crickets = 0.07,
+	crickets = 0.086,
 	fire = 0.13,
 	walla = 0.07,
 }
@@ -67,18 +67,7 @@ end
 
 function Reel.play(cue: Cue, tap: Instance): AudioPlayer?
 	if cue.bed then
-		local take = Library.LOOPS[cue.name]
-		local p = Instance.new("AudioPlayer")
-		p.Asset = "rbxassetid://" .. take[1]
-		p.Volume = math.min(10, cue.level * take[5])
-		p.PlaybackRegion = NumberRange.new(take[2], take[3])
-		p.TimePosition = take[2]
-		p.Parent = tap
-		local wire = Instance.new("Wire")
-		wire.SourceInstance, wire.TargetInstance = p, tap
-		wire.Parent = p
-		p:Play()
-		return p
+		return Night.beds[cue.name].solo(tap, cue.level)
 	end
 	Kit.audition(cue.book, cue.key, cue.level, tap)
 	return nil

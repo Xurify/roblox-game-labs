@@ -43,7 +43,7 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 	): TextButton
 		local b = Instance.new("TextButton")
 		b.Name, b.Text = label, label
-		b.TextSize = 15
+		b.TextSize = 16
 		b.FontFace = Font.fromEnum(Enum.Font.GothamMedium)
 		b.Position, b.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(width, 56)
 		b.BackgroundColor3, b.TextColor3 = ink, cream
@@ -72,7 +72,7 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 	local status = Instance.new("TextLabel")
 	status.Position, status.Size = UDim2.fromOffset(12, 251), UDim2.fromOffset(596, 38)
 	status.FontFace = Font.fromEnum(Enum.Font.GothamBold)
-	status.TextColor3, status.TextSize = gold, 16
+	status.TextColor3, status.TextSize = gold, 17
 	status.BackgroundTransparency, status.ZIndex = 1, 7
 	status.Text = "Select a sound or play a group"
 	status.Parent = page

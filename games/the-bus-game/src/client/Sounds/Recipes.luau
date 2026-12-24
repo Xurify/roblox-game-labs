@@ -172,7 +172,8 @@ local Recipes: { [string]: Recipe } = {
 		reach = 88,
 		jitter = 0.08,
 		layers = {
-			{ s = "spring", vol = 0.23, pitch = 0.84, low = 4400 },
+			{ s = "tyredrop", vol = 0.115, pitch = 0.72, low = 780 },
+			{ s = "spring", vol = 0.2, pitch = 0.84, low = 4400 },
 			{ s = "windowshake", vol = 0.065, at = 0.07, cut = 0.42 },
 		},
 	},

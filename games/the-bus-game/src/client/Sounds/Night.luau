@@ -8,7 +8,7 @@ What muffles what:
   you stand outside   the bus sounds shut in; the open door lets it out
   a covered bridge    takes everything outside away
 
-  Trip.step(say, dt, now, deps)     Trip.shake(k)     Trip.cover(seconds)     Trip.start(cough)     Trip.away(k)
+  Trip.step(say, dt, now, swing)     Trip.shake(k)     Trip.cover(seconds)     Trip.start(cough)     Trip.away(k)
   Trip.state()  Trip.beds           for the tests ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -90,7 +90,7 @@ Trip.beds = {
 -- how a landscape sounds: rain, breeze, whistle at the seams, water, field, insects, and what the ground is
 type Land = { [string]: any }
 local LANDS: { [string]: Land } = {
-	HILL = { gusts = 0.05, wind = 0.4, fields = 0.13, crickets = 0.07, ground = "stone" },
+	HILL = { gusts = 0.05, wind = 0.4, fields = 0.13, crickets = 0.086, ground = "stone" },
 	LOW = { rain = 0.35, gusts = 0.06, wind = 0.5, ground = "wet", drips = 1 },
 	RIVER = { river = 0.16, gusts = 0.09, wind = 0.6, fields = 0.05, ground = "wet" },
 	BRIDGE = { ground = "wood", drips = 1.6 },
@@ -469,7 +469,16 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	for _, name in { "rain", "gusts", "wind", "river", "fields", "crickets", "drips" } do
 		mix[name] = toward(mix[name] or 0, land[name] or 0, dt, 2.5)
 	end
-	local rain = math.max(if Trip.title then 0.4 else mix.rain, clamp(weather * 1.5 - 0.35, 0, 1.15)) * outside
+	-- Bring the yard in as the bus draws up. Footsteps and voices stay in front.
+	local stop = leg and leg.stop and leg.stop.kind
+	local near = if phase == "stop"
+		then 1
+		elseif phase == "road" and leg then clamp(1 - (leg.seconds * DRIVE - now.dist) / 80, 0, 1)
+		else 0
+	-- Spray begins as the lamps of the Rain Shelter come into view, even
+	-- on a first trip with no storm. Never bring it under a covered bridge.
+	local shower = if stop == "shelter" then 0.58 * near else 0
+	local rain = math.max(if Trip.title then 0.4 else mix.rain, shower, clamp(weather * 1.5 - 0.35, 0, 1.15)) * outside
 	-- in Lou's hall it rains on a roof far above
 	rainRoof.level(0.16 * rain * (1 - 0.3 * carried) + (if Trip.title then 0.077 else 0.035) * ear.hall, 0.8)
 	rainGround.level(0.2 * rain, 0.8)
@@ -480,12 +489,6 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	transformer.move(BusPlan.RADIO.Position, 90)
 	burner.level(if here and now.danger.id == "fire" then 0.19 else 0, 0.28)
 	burner.move(BusPlan.TEA.Position + v3(0, 3, 0), 86)
-	-- Bring the yard in as the bus draws up. Footsteps and voices stay in front.
-	local stop = leg and leg.stop and leg.stop.kind
-	local near = if phase == "stop"
-		then 1
-		elseif phase == "road" and leg then clamp(1 - (leg.seconds * DRIVE - now.dist) / 80, 0, 1)
-		else 0
 	playground.level(if stop == "school" then 0.095 * near else 0, 1.6)
 	playground.move(DOOR + v3(16, 1, -6), 105)
 	doves.level(if stop == "lantern" then 0.085 * near else 0, 1.5)
@@ -533,7 +536,7 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 
 	jobs(say, state)
 	kids(say, dt, now, c + 0.5 * open * o)
-	walk(say, dt, land, hall > 0.5, now.crew)
+	walk(say, dt, if rain > 0.32 then LANDS.LOW else land, hall > 0.5, now.crew)
 end
 
 function Trip.start(cough: boolean?)

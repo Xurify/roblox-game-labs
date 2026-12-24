@@ -37,10 +37,6 @@ table.sort(Sound.names)
 local function say(name: string, at: Vector3?, volume: number?, pitch: number?)
 	if name == "bump" then
 		Trip.shake(1)
-	elseif name == "storm_free" then
-		Kit.duck(1, 1.1)
-	elseif string.sub(name, 1, 7) == "danger_" then
-		Kit.duck(0.42, 0.75)
 	end
 	Sfx.play(name, { at = at, vol = volume, pitch = pitch })
 end

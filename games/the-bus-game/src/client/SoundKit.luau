@@ -77,6 +77,7 @@ export type Stream = {
 	move: (Vector3?, number?) -> (),
 	to: (Channel) -> (),
 	now: () -> (number, number, boolean), -- level, seconds into the file, does it run
+	solo: (Instance, number) -> AudioPlayer,
 	probe: (Instance, number) -> (),
 	loops: () -> number, -- how often it has begun again
 }
@@ -115,14 +116,24 @@ store.Parent = SoundService
 local levels: { [Group]: number } = { step = 1, world = 1, folk = 1, sign = 1, big = 1, ui = 1, music = 1, amb = 1 }
 local yields: { [Group]: number } =
 	{ step = 0.6, world = 0.3, folk = 0.15, sign = 0, big = 0, ui = 0, music = 0.7, amb = 1 }
-local duckTo, duckTill, ducked = 0, 0, 0
+local ducked = 0
+local requests: { { amount: number, expires: number } } = {}
 
 function SoundKit.setLevel(group: Group, level: number)
 	levels[group] = level
 end
 function SoundKit.duck(amount: number, seconds: number)
-	duckTo = math.max(if os.clock() < duckTill then duckTo else 0, amount)
-	duckTill = math.max(duckTill, os.clock() + seconds)
+	-- A quiet radio message must not prolong the complete hush after an escape.
+	local expires = os.clock() + seconds
+	for i = #requests, 1, -1 do
+		local r = requests[i]
+		if r.amount >= amount and r.expires >= expires then
+			return
+		elseif r.amount <= amount and r.expires <= expires then
+			table.remove(requests, i)
+		end
+	end
+	table.insert(requests, { amount = math.clamp(amount, 0, 1), expires = expires })
 end
 function SoundKit.ducked(): number
 	return ducked
@@ -312,6 +323,17 @@ function SoundKit.book(title: string): any
 
 	function Sfx.setup(allTakes: { [string]: { Take } }, allRecipes: { [string]: Recipe })
 		takes, recipes = allTakes, allRecipes
+		if title == "folk" then
+			-- Keep the actor library independent. Only the mixed book has these layers.
+			recipes = table.clone(allRecipes)
+			local movements = require(script.Parent.Sounds.PassengerMix) :: { [string]: Layer }
+			for name, movement in movements do
+				local recipe = table.clone(allRecipes[name])
+				recipe.layers = table.clone(recipe.layers)
+				table.insert(recipe.layers, 1, movement)
+				recipes[name] = recipe
+			end
+		end
 		-- A sequence may schedule several cuts of one asset before the first one ends.
 		-- Prewarm these players so the second and third taps work even on first use.
 		for _, recipe in recipes do
@@ -544,27 +566,32 @@ end
 local steps: { (number) -> () } = {}
 local players: { AudioPlayer } = {}
 
--- loop = { asset, from, to, overlap, level }
-function SoundKit.stream(loop: Take, options: Loop?): Stream
-	local o: Loop = options or {}
-	local asset, from, to, over, trim = loop[1], loop[2], loop[3], loop[4], loop[5]
-	local group: Group = o.group or "amb"
-	local bus = o.bus or "Weather"
+local function color(parent: Instance, o: Loop): (AudioFilter, Instance)
 	local tone = Instance.new("AudioFilter")
 	tone.FilterType = Enum.AudioFilterType.Lowpass12dB
 	tone.Q = 0.7
 	tone.Frequency = o.low or 20000
-	tone.Parent = store
+	tone.Parent = parent
 	local last: Instance = tone
 	if o.high then
 		local h = Instance.new("AudioFilter")
 		h.FilterType = Enum.AudioFilterType.Highpass12dB
 		h.Q = 0.7
 		h.Frequency = o.high
-		h.Parent = store
+		h.Parent = parent
 		Desk.wire(tone, h)
 		last = h
 	end
+	return tone, last
+end
+
+-- loop = { asset, from, to, overlap, level }
+function SoundKit.stream(loop: Take, options: Loop?): Stream
+	local o: Loop = options or {}
+	local asset, from, to, over, trim = loop[1], loop[2], loop[3], loop[4], loop[5]
+	local group: Group = o.group or "amb"
+	local bus = o.bus or "Weather"
+	local tone, last = color(store, o)
 	local channel: Channel = o.on or "cabin"
 	local out = Desk.wire(last, Desk.input(channel))
 	local both: { AudioPlayer } = {}
@@ -710,6 +737,19 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 		now = function()
 			return v, both[turn].TimePosition, running
 		end,
+		solo = function(target: Instance, level: number)
+			local p = Instance.new("AudioPlayer")
+			p.Asset = both[1].Asset
+			p.Volume = math.min(10, level * trim)
+			p.PlaybackRegion = NumberRange.new(from, to)
+			p.TimePosition = from
+			p.Parent = target
+			local input, output = color(p, o)
+			Desk.wire(p, input)
+			Desk.wire(output, target)
+			p:Play()
+			return p
+		end,
 		probe = function(target: Instance, at: number)
 			out.TargetInstance = target
 			start = at
@@ -723,7 +763,15 @@ end
 -- ---------------------------------------------------------------- once a frame
 function SoundKit.step(dt: number)
 	local t = os.clock()
-	local want = if t < duckTill then duckTo else 0
+	local want = 0
+	for i = #requests, 1, -1 do
+		local r = requests[i]
+		if t >= r.expires then
+			table.remove(requests, i)
+		else
+			want = math.max(want, r.amount)
+		end
+	end
 	if math.abs(want - ducked) > 0.002 then
 		-- down at once, back slowly
 		ducked += (want - ducked) * math.min(1, dt * (if want > ducked then 22 else 1.8))

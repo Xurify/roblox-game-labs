@@ -34,6 +34,10 @@ return function(t)
 				end,
 			}
 		end)
+		for name, movement in require("../src/client/Sounds/PassengerMix") do
+			t.ok(folk[name], "no passenger cue " .. name)
+			table.insert(folk[name].layers, 1, movement)
+		end
 		local doc = fs.readFile("docs/sounds.md")
 		local groups = {}
 		for key in string.gmatch(fs.readFile("src/client/Sounds/Library.luau"), "\n\t([%w_]+) = {") do

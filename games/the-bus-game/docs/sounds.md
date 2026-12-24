@@ -50,7 +50,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `lever_ready` | Engine | Ride / lever ready | mass and inertia | deskbell, deskbell | layered |
 | `motor` | Engine | Under the bonnet while running | steady idle under load | motor | loop |
 | `rattle` | Engine | Cabin over bumps and bends | a worn chassis | rattle | loop |
-| `suspension` | Engine | After a strong shake or bend | springs settling | spring, windowshake | layered |
+| `suspension` | Engine | After a strong shake or bend | springs settling | tyredrop, spring, windowshake | layered |
 | `to_boat` | Engine | Moments / to boat | mass and inertia | lever, splashbig, rubber, airbrake, rubber, ratchet, rubber, pop, steam, chorus | layered |
 | `to_wheels` | Engine | Moments / to wheels | mass and inertia | lever, airbrake, rubber, ratchet, splashbig, thud, bench | layered |
 | `wheels` | Engine | Road speed with the wheels down | speed without a whine | wheels | loop |
@@ -90,14 +90,14 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `storm_free` | Weather | Breaking free of the storm | a breath of relief | whoosh, airbrake, chorus | layered |
 | `storm_hand` | Weather | Hand presses against a window | sticky glass | pane, squish | layered |
 | `storm_hit` | Weather | Storm strikes the bodywork | weight against the windows | thunder, windowboom, windowshake, gasp | layered |
-| `storm_letgo` | Weather | Hand releases the glass | rubber losing suction | rubber, pop | layered |
+| `storm_letgo` | Weather | Hand releases the glass | rubber losing suction | pane, rubber, pop | layered |
 | `storm_tears` | Weather | Storm / storm tears | pressure building | sheetwind, tear | layered |
 | `storm_thunder` | Weather | After the flash, at its position | pressure building | thunder | single |
 | `thunder_far` | Weather | Storm still behind the bus | mass behind the bus | boom | single |
 | `thunder_near` | Weather | Weather over 70 percent | a broad crack overhead | thunder | single |
 | `timber` | Weather | Rain striking wood above | dry shelter above the seats | timber | loop |
 | `transformer` | Weather | Hitchhiker at the radio | interference near the radio | transformer | loop |
-| `water_float` | Weather | Water / water float | depth and motion | rubber, pop | layered |
+| `water_float` | Weather | Water / water float | depth and motion | slosh, rubber, pop | layered |
 | `water_ford` | Weather | Water / water ford | depth and motion | splashbig, splashbig | layered |
 | `water_lap` | Weather | Water / water lap | depth and motion | slosh | single |
 | `water_puddle` | Weather | Water / water puddle | depth and motion | splashbig, puddle | layered |
@@ -113,20 +113,20 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `danger_fire_hiss` | Hands | Dangers / danger fire hiss | escaping pressure | pressure, relay | layered |
 | `danger_fire_on` | Hands | Dangers / danger fire on | early warning | match, ticks | layered |
 | `danger_fire_pop` | Hands | Dangers / danger fire pop | early warning | crackwood | single |
-| `danger_friend` | Hands | Ride / danger friend | early warning | coo | single |
+| `danger_friend` | Hands | Ride / danger friend | early warning | breath, coo | layered |
 | `danger_hitch_again` | Hands | Dangers / danger hitch again | early warning | static, growl, static | layered |
 | `danger_hitch_hum` | Hands | Interference from the hitchhiker | uncertain radio reception | static, growl, static | layered |
 | `danger_hitch_roof` | Hands | Dangers / danger hitch roof | early warning | windowboom, windowshake, foot | layered |
 | `danger_hitch_seen` | Hands | Dangers / danger hitch seen | early warning | sheetwind, deskbell | layered |
 | `danger_hitch_step` | Hands | Dangers / danger hitch step | early warning | puddle, giant | layered |
 | `danger_hitchhiker` | Hands | Ride / danger hitchhiker | early warning | sheetwind, deskbell | layered |
-| `danger_kind` | Hands | Ride / danger kind | early warning | coo | single |
-| `danger_knock` | Hands | Finger meets the glass | a finger outside the window | knock, pane | layered |
+| `danger_kind` | Hands | Ride / danger kind | early warning | purr, coo | layered |
+| `danger_knock` | Hands | Finger meets the glass | a finger outside the window | glasstap, knock, pane | layered |
 | `danger_marshmallow` | Hands | Dangers / danger marshmallow | early warning | pop, squish | layered |
 | `danger_right` | Hands | Ride / danger right | early warning | sigh | single |
 | `danger_tapper` | Hands | Ride / danger tapper | early warning | glasstap, glasstap, glasstap | layered |
 | `danger_tapper_in` | Hands | Dangers / danger tapper in | early warning | pane, whoosh, gasp | layered |
-| `danger_tapper_oh` | Hands | Dangers / danger tapper oh | early warning | coo, cloth | layered |
+| `danger_tapper_oh` | Hands | Dangers / danger tapper oh | early warning | breath, coo, cloth | layered |
 | `danger_tapper_sneeze` | Hands | Dangers / danger tapper sneeze | early warning | sneeze, sniff | layered |
 | `danger_wrong` | Hands | Ride / danger wrong | early warning | windowboom, gasp, cups | layered |
 | `gate_knock` | Hands | Ride / gate knock | weight in the paws | knock | single |
@@ -146,7 +146,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `mischief_window` | Hands | Ride / mischief window | a small giveaway | windowboom | single |
 | `mug_fill` | Hands | Cocoa starts filling a mug | liquid against enamel | clack, pour | layered |
 | `mug_full` | Hands | Mug reaches capacity | a short clink at the rim | spoon, cup | layered |
-| `no` | Hands | Ride / no | weight in the paws | knob, knob | layered |
+| `no` | Hands | Ride / no | weight in the paws | cloth, enamel | layered |
 | `nozzle_in` | Hands | Ride / nozzle in | weight in the paws | nozzle, slosh | layered |
 | `nozzle_out` | Hands | Ride / nozzle out | weight in the paws | nozzle | single |
 | `places_bolt` | Hands | Places / places bolt | life beyond the bus | ratchet | single |
@@ -161,7 +161,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `places_glass_tap` | Hands | Places / places glass tap | life beyond the bus | glasstap, glasstap, glasstap | layered |
 | `places_hatch_chain` | Hands | Places / places hatch chain | life beyond the bus | chain, chain, ratchet | layered |
 | `places_hatch_thud` | Hands | Places / places hatch thud | life beyond the bus | bang, thud | layered |
-| `places_huh` | Hands | Places / places huh | life beyond the bus | coo | single |
+| `places_huh` | Hands | Places / places huh | life beyond the bus | breathy, coo | layered |
 | `places_kettle` | Hands | Places / places kettle | life beyond the bus | steam | single |
 | `places_part_lift` | Hands | Places / places part lift | life beyond the bus | chain, creak | layered |
 | `places_part_on` | Hands | Places / places part on | life beyond the bus | thud, ratchet | layered |
@@ -190,7 +190,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `step_wet` | Hands | Drive / step wet | rubber sole on the surface | foot, puddle | layered |
 | `step_wood` | Hands | Drive / step wood | rubber sole on the surface | foot, plank, creak | layered |
 | `take_alien` | Hands | Ride / take alien | a material in the paw | squish, chatter | layered |
-| `take_blanket` | Hands | Crew / take blanket | a material in the paw | blanket | single |
+| `take_blanket` | Hands | Crew / take blanket | a material in the paw | blanket, cloth | layered |
 | `take_bread` | Hands | Ride / take bread | a material in the paw | paper | single |
 | `take_broom` | Hands | Ride / take broom | a material in the paw | plank, swing | layered |
 | `take_can` | Hands | Ride / take can | a material in the paw | nozzle, slosh | layered |
@@ -227,7 +227,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `box_giggle` | Voices | Ride / box giggle | warm and close | chatter, chatter, lid | layered |
 | `brave_box` | Voices | Ride / brave box | reassurance | lid | single |
 | `brave_calm` | Voices | Ride / brave calm | reassurance | breath | single |
-| `brave_kid` | Voices | Ride / brave kid | reassurance | coo | single |
+| `brave_kid` | Voices | Ride / brave kid | reassurance | purr, coo | layered |
 | `brave_mug` | Voices | Ride / brave mug | reassurance | sigh | single |
 | `brave_song` | Voices | Ride / brave song | reassurance | giggle | single |
 | `crew_scare` | Voices | Ride / crew scare | warm and close | gasp | single |
@@ -287,18 +287,18 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/cough_paper` | Voices | Folk voice / cough paper | warm and close | cough, paper | layered |
 | `folk/cough_snowman` | Voices | Folk voice / cough snowman | warm and close | cough, snow | layered |
 | `folk/glass` | Voices | Folk voice / glass | warm and close | glass, glass | layered |
-| `folk/hum_alien` | Voices | Folk voice / hum alien | warm and close | say, say, say | layered |
+| `folk/hum_alien` | Voices | Folk voice / hum alien | warm and close | breath, say, say, say | layered |
 | `folk/hum_duckling` | Voices | Folk voice / hum duckling | warm and close | mouse, mouse, mouse | layered |
 | `folk/hum_hare` | Voices | Folk voice / hum hare | warm and close | pig, pig, pig | layered |
 | `folk/hum_hedgehog` | Voices | Folk voice / hum hedgehog | warm and close | pig, pig, pig | layered |
-| `folk/hum_lantern` | Voices | Folk voice / hum lantern | warm and close | say, say, say | layered |
+| `folk/hum_lantern` | Voices | Folk voice / hum lantern | warm and close | squeak, say, say, say | layered |
 | `folk/hum_matchbox` | Voices | Folk voice / hum matchbox | warm and close | mouse, mouse, mouse | layered |
-| `folk/hum_moth` | Voices | Folk voice / hum moth | warm and close | say, say, say | layered |
-| `folk/hum_paper` | Voices | Folk voice / hum paper | warm and close | say, say, say | layered |
-| `folk/hum_snowman` | Voices | Folk voice / hum snowman | warm and close | say, say, say | layered |
+| `folk/hum_moth` | Voices | Folk voice / hum moth | warm and close | wing, say, say, say | layered |
+| `folk/hum_paper` | Voices | Folk voice / hum paper | warm and close | paper, say, say, say | layered |
+| `folk/hum_snowman` | Voices | Folk voice / hum snowman | warm and close | snow, say, say, say | layered |
 | `folk/lamp` | Voices | Folk voice / lamp | warm and close | switch, bulb | layered |
-| `folk/lampout` | Voices | Folk voice / lampout | warm and close | bulb, bulb, switch | layered |
-| `folk/longstep` | Voices | Folk voice / longstep | warm and close | joint, floor | layered |
+| `folk/lampout` | Voices | Folk voice / lampout | warm and close | switch, bulb, bulb, switch | layered |
+| `folk/longstep` | Voices | Folk voice / longstep | warm and close | cloth, joint, floor | layered |
 | `folk/sip` | Voices | Folk voice / sip | warm and close | sip | single |
 | `folk/sit_alien` | Voices | Folk voice / sit alien | warm and close | cloth, snow | layered |
 | `folk/sit_duckling` | Voices | Folk voice / sit duckling | warm and close | cloth, wing | layered |
@@ -345,32 +345,32 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk_sigh` | Voices | Folk / folk sigh | a physical reaction | sigh | single |
 | `folk_sneeze` | Voices | Folk / folk sneeze | a physical reaction | sneeze, cloth | layered |
 | `folk_splat` | Voices | Folk / folk splat | a physical reaction | squish, fall | layered |
-| `kid_ask` | Voices | Drive / kid ask | small and near | coo | single |
+| `kid_ask` | Voices | Drive / kid ask | small and near | breath, coo | layered |
 | `kid_board` | Voices | Ride / kid board | small and near | plank, plank, leather | layered |
-| `kid_care` | Voices | Ride / kid care | small and near | coo | single |
+| `kid_care` | Voices | Ride / kid care | small and near | cloth, coo | layered |
 | `kid_frozen` | Voices | Ride / kid frozen | small and near | cups, ticks, ticks | layered |
 | `kid_give` | Voices | Ride / kid give | small and near | blanket, coo | layered |
 | `kid_help` | Voices | Ride / kid help | small and near | plank, plank, plank | layered |
 | `kid_home` | Voices | Passenger reaches the front door | relief at the doorstep | chorus, stampdown | layered |
 | `kid_hum` | Voices | Drive / kid hum | small and near | breathy, purr | layered |
 | `kid_in` | Voices | Ride / kid in | small and near | fall, coo | layered |
-| `kid_kerb` | Voices | Ride / kid kerb | small and near | coo, cup | layered |
+| `kid_kerb` | Voices | Ride / kid kerb | small and near | foot, coo, cup | layered |
 | `kid_lay` | Voices | Ride / kid lay | small and near | blanket, bench | layered |
 | `kid_lift` | Voices | Ride / kid lift | small and near | blanket, sigh | layered |
 | `kid_miss` | Voices | Ride / kid miss | small and near | gasp, whoosh | layered |
 | `kid_missed` | Voices | Ride / kid missed | small and near | sigh | single |
-| `kid_murmur` | Voices | Drive / kid murmur | small and near | baby, coo | layered |
+| `kid_murmur` | Voices | Drive / kid murmur | small and near | purr, baby, coo | layered |
 | `kid_off` | Voices | Ride / kid off | small and near | plank, plank, coo | layered |
 | `kid_packs` | Voices | Ride / kid packs | small and near | zip, leather, coo | layered |
 | `kid_shiver` | Voices | Drive / kid shiver | small and near | breath, cloth | layered |
 | `kid_sneeze` | Voices | Ride / kid sneeze | small and near | sneeze, sniff | layered |
 | `kid_sniff` | Voices | Passenger has a blocked nose | a wet little nose | sniff, cloth | layered |
 | `kid_snore` | Voices | Drive / kid snore | asleep against the window | snore, purr | layered |
-| `kid_squabble` | Voices | Drive / kid squabble | small and near | coo, baby | layered |
+| `kid_squabble` | Voices | Drive / kid squabble | small and near | cloth, coo, baby | layered |
 | `kid_warm` | Voices | Ride / kid warm | small and near | sigh | single |
 | `kid_wet` | Voices | Ride / kid wet | small and near | slosh, gasp | layered |
 | `kid_whimper` | Voices | Drive / kid whimper | small and near | coo, snivel | layered |
-| `kid_wrong` | Voices | Ride / kid wrong | small and near | coo, pat, squish | layered |
+| `kid_wrong` | Voices | Ride / kid wrong | small and near | sniff, coo, pat, squish | layered |
 | `kid_yawn` | Voices | Drowsy passenger yawns | sleepy and close | breath, breathy, sigh | layered |
 | `marge_cord` | Voices | Folk / marge cord | warm and close | pullchain, relay | layered |
 | `marge_glass` | Voices | Folk / marge glass | warm and close | glasstap, glasstap | layered |
@@ -379,14 +379,14 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `playground` | Voices | Drawing up at the school | a crowd just beyond the gate | playground | loop |
 | `say_a` | Voices | Ride / say a | a wordless reply | chatter | single |
 | `say_acc` | Voices | Ride / say acc | a wordless reply | giggle | single |
-| `say_aft` | Voices | Ride / say aft | a wordless reply | coo, coo | layered |
-| `say_boss` | Voices | Ride / say boss | a wordless reply | coo, crayon | layered |
+| `say_aft` | Voices | Ride / say aft | a wordless reply | breathy, coo, coo | layered |
+| `say_boss` | Voices | Ride / say boss | a wordless reply | paper, coo, crayon | layered |
 | `say_brk` | Voices | Ride / say brk | a wordless reply | static, coo, coo, coo, static | layered |
 | `say_dng` | Voices | Ride / say dng | a wordless reply | static, coo, coo, coo, static | layered |
-| `say_fam` | Voices | Ride / say fam | a wordless reply | baby, coo | layered |
+| `say_fam` | Voices | Ride / say fam | a wordless reply | purr, baby, coo | layered |
 | `say_frz` | Voices | Ride / say frz | a wordless reply | breath, cloth | layered |
-| `say_k` | Voices | Ride / say k | a wordless reply | coo | single |
-| `say_mch` | Voices | Ride / say mch | a wordless reply | coo, coo | layered |
+| `say_k` | Voices | Ride / say k | a wordless reply | breath, coo | layered |
+| `say_mch` | Voices | Ride / say mch | a wordless reply | breathy, coo, coo | layered |
 | `say_mrg` | Voices | Ride / say mrg | a wordless reply | static, coo, coo, coo, static | layered |
 | `say_rad` | Voices | Ride / say rad | a wordless reply | static, coo, coo, coo, static | layered |
 | `say_slp` | Voices | Ride / say slp | a wordless reply | breathy, purr | layered |
