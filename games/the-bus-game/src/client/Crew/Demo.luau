@@ -11,7 +11,7 @@ local Front = require(client.Bus.Front)
 local Mirror = require(client.Bus.Mirror)
 
 -- what to show. All of it is a long run; while building, switch parts off
-local ONLY = { inside = true, mirror = true, crew = false }
+local ONLY = { inside = false, mirror = true, crew = false }
 
 local Demo = {}
 local v3 = Vector3.new

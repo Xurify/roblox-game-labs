@@ -272,7 +272,7 @@ local function wallsOf(world: Instance): { { { part: BasePart, color: Color3 } }
 				box(s * 8.8, 6.7, 0.4, 5, FAR[r] + 2.5, z1, cream)
 				for e = -1, 1, 2 do
 					box(s * 8.6, 6.7, 0.5, 5, FAR[r] + e * 2.6 - 0.2, FAR[r] + e * 2.6 + 0.2, wood)
-					box(s * 8.35, 6.8, 0.4, 4.8, FAR[r] + e * 2.2 - 0.3, FAR[r] + e * 2.2 + 0.3, C.coral)
+					box(s * 8.45, 6.8, 0.2, 4.8, FAR[r] + e * 2.35 - 0.14, FAR[r] + e * 2.35 + 0.14, C.coral)
 				end
 			end
 			if r == 5 then
@@ -537,7 +537,9 @@ function Mirror.mark(self: Mirror, at: Vector3, life: number, eye: boolean, colo
 	local group = Instance.new("Frame")
 	group.BackgroundTransparency = 1
 	group.AnchorPoint = v2(0.5, 0.5)
-	group.Position = UDim2.fromScale(math.clamp(spot.X, 0.07, 0.93), math.clamp(spot.Y, 0.14, 0.84))
+	-- the whole eye stays on the glass, also over the two places right in front
+	local edge = size * 0.46 / (WIDE * PX)
+	group.Position = UDim2.fromScale(math.clamp(spot.X, edge, 1 - edge), math.clamp(spot.Y, 0.14, 0.84))
 	group.Size = UDim2.fromOffset(size, size)
 	group.ZIndex = 4
 	group.Parent = self.marks
