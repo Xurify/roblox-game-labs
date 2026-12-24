@@ -5,6 +5,7 @@
 Names: sound, music, look, shake. Arrow keys and the gamepad work too. ]]
 local UserInputService = game:GetService("UserInputService")
 
+local Painted = require(script.Parent.Painted)
 local Input = require(script.Parent.Parent.Input)
 local Sign = require(script.Parent.Sign)
 local Sound = require(script.Parent.Parent.Sound)
@@ -118,7 +119,25 @@ function Settings.start(gui: ScreenGui, changed: (string, number) -> (), opened:
 			r.name.TextColor3 = if i == at and not Input.isTouch() then Ui.Gold else Ui.Cream
 		end
 	end
+	local PIECES = { "panel", "rail", "stud" }
+	local asked = false
 	function Settings.toggle()
+		if not Settings.open and not Painted.ready(PIECES) then
+			-- somebody is very quick: paint the board now, then let it down
+			if not asked then
+				asked = true
+				Painted.want(PIECES, true)
+				task.spawn(function()
+					while not Painted.ready(PIECES) do
+						task.wait()
+					end
+					Painted.slow()
+					asked = false
+					Settings.toggle()
+				end)
+			end
+			return
+		end
 		Settings.open = not Settings.open
 		near:to(1, 0.15)
 		if Settings.open then
@@ -130,7 +149,9 @@ function Settings.start(gui: ScreenGui, changed: (string, number) -> (), opened:
 		end
 		opened(Settings.open)
 	end
-	done.Activated:Connect(Settings.toggle)
+	done.Activated:Connect(function()
+		Settings.toggle()
+	end)
 	local K = Enum.KeyCode
 	UserInputService.InputBegan:Connect(function(input)
 		local k = input.KeyCode

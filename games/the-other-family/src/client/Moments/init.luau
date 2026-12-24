@@ -248,19 +248,19 @@ function Moments.title(profile: any, play: () -> ())
 			end
 			Painted.slow()
 			Painted.want({
+				"sky1",
+				"panel",
+				"rail",
+				"stud",
 				"frame",
 				"plate",
 				"wall",
 				"top",
 				"tag2",
+				"sky2",
 				"smoke",
-				"panel",
-				"rail",
-				"stud",
 				"disc",
 				"leaf",
-				"sky1",
-				"sky2",
 			})
 			Watch.beat("painted", os.clock() - t)
 			Pane.wipe(function()

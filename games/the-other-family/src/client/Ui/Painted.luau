@@ -46,8 +46,8 @@ end
 
 local clock = os.clock()
 Art.rest = function()
-	-- quick: most of a frame, the screen is a foggy window anyway. Else a tenth of a frame
-	local slice = if quick then 0.05 else math.clamp(frame * 0.12, 0.0012, 0.01)
+	-- quick: most of a frame, the screen is a foggy window anyway. Else a fifth of a frame
+	local slice = if quick then 0.05 else math.clamp(frame * 0.2, 0.0015, 0.02)
 	if os.clock() - clock > slice then
 		task.wait()
 		clock = os.clock()
