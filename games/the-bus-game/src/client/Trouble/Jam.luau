@@ -20,7 +20,7 @@ type B = Mesh.Builder
 
 local SPOT = cf(9.15, 0.05, -14.62) -- the gap between the folded door and its post
 local HINGE = v3(9.3, 8.4, -18.3)
-local REST = cf(4.6, 0, -19.2) * ang(0, 0.7, 0) -- on the floor beside the dashboard
+local REST = cf(4.4, 0, -19.6) * ang(0, 1.9, 0) -- on the floor beside the dashboard
 local STEPS = 8
 
 local function carrots(b: B, at: CFrame, n: number)
@@ -98,7 +98,7 @@ local function ring(stuck: boolean): B
 	local b = Mesh.new()
 	local ry, rz, fat = 1.1, 1.1, 0.46
 	if stuck then
-		ry, rz, fat = 0.96, 0.62, 0.52
+		ry, rz, fat = 1, 0.72, 0.42
 	end
 	local yellow = c(252, 200, 66)
 	local mid = ry + fat
@@ -112,7 +112,7 @@ local function ring(stuck: boolean): B
 		for k = 0, M - 1 do
 			local t = k / M * 2 * pi
 			-- pressed sides bulge out to both doorsides
-			local wide = fat * (if stuck then 1 + 0.7 * math.abs(cos(a)) else 1)
+			local wide = fat * (if stuck then 1 + 0.6 * math.abs(cos(a)) else 1)
 			local p = at + out * cos(t) * fat + v3(sin(t) * wide, 0, 0)
 			local band = i % 6 < 2
 			ids[i][k] = b:vert(p, if band then C.coral else yellow)
@@ -125,22 +125,19 @@ local function ring(stuck: boolean): B
 		end
 	end
 	-- neck and head look out of the door, a little offended
-	local top = v3(0.1, mid * 2 - 0.3, 0)
-	b:tube(Mesh.curve({ top, top + v3(0.2, 0.5, 0), top + v3(0.42, 0.9, 0) }, 4), function(t)
+	local top = v3(0.05, mid * 2 - 0.25, 0)
+	b:tube(Mesh.curve({ top, top + v3(0.12, 0.3, 0), top + v3(0.3, 0.55, 0) }, 4), function(t)
 		return 0.36 - t * 0.06
 	end, 12, yellow)
-	local head = cf(top + v3(0.5, 1.12, 0))
-	b:blob(v3(0.5, 0.46, 0.46), 2, head, yellow)
-	b:lathe(
-		{ v2(0.26, 0), v2(0.25, 0.16), v2(0.17, 0.4), v2(0.06, 0.48), v2(0, 0.48) },
-		12,
-		head * cf(0.36, -0.08, 0) * ang(0, 0, -pi / 2 + 0.1),
-		C.coral
-	)
+	local head = cf(top + v3(0.4, 0.8, 0))
+	b:blob(v3(0.56, 0.53, 0.55), 2, head, yellow)
+	-- a flat bill, a little open
+	b:blob(v3(0.36, 0.09, 0.32), 2, head * cf(0.62, -0.08, 0) * ang(0, 0, 0.12), c(236, 120, 44))
+	b:blob(v3(0.28, 0.06, 0.25), 1, head * cf(0.56, -0.22, 0) * ang(0, 0, -0.14), c(200, 86, 36))
 	for _, s in { -1, 1 } do
-		b:blob(v3(0.05, 0.13, 0.11), 1, head * cf(0.4, 0.15, 0.2 * s), c(38, 30, 40))
-		b:blob(v3(0.03, 0.04, 0.035), 1, head * cf(0.445, 0.2, 0.18 * s), c(255, 250, 240))
-		b:box(v3(0.06, 0.05, 0.22), 0.02, head * cf(0.42, 0.34, 0.2 * s) * ang(0.3 * s, 0, 0), c(176, 112, 40))
+		b:blob(v3(0.05, 0.13, 0.11), 1, head * cf(0.46, 0.15, 0.24 * s), c(38, 30, 40))
+		b:blob(v3(0.03, 0.04, 0.035), 1, head * cf(0.505, 0.2, 0.22 * s), c(255, 250, 240))
+		b:box(v3(0.06, 0.05, 0.22), 0.02, head * cf(0.44, 0.36, 0.24 * s) * ang(0.3 * s, 0, 0), c(176, 112, 40))
 	end
 	-- the plug to blow it up
 	b:lathe(
@@ -256,7 +253,7 @@ function Jam.step(self: any, dt: number, frame: CFrame)
 				self:snd(if self.kind == 2 then "door_squeak" else "door_land", REST.Position)
 				-- it hops once more
 				if not self.gone then
-					p:fly(self.free, REST * cf(-1.1, 0, 0.3) * ang(0, 0.5, 0), 0.34, 0.9, 0, nil, 0.16)
+					p:fly(self.free, REST * cf(-0.5, 0.05, 0.3) * ang(0, 0.4, 0.3), 0.34, 0.9, 0, nil, 0.16)
 				end
 			end, 0)
 			Hurt.set(bus, "door", false, true)

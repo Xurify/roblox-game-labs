@@ -44,12 +44,13 @@ end
 local function glass(): (B, B)
 	local ring, pane = Mesh.new(), Mesh.new()
 	local mid = cf(1.42, 0, 0)
-	ring:lathe(
-		{ v2(1.24, 0), v2(1.42, 0.02), v2(1.5, 0.12), v2(1.42, 0.24), v2(1.28, 0.22), v2(1.24, 0) },
-		32,
-		mid,
-		C.brass
-	)
+	-- as a hose laid in a circle: a lathe would close it with a lid
+	local loop = {}
+	for i = 0, 36 do
+		local a = i / 36 * 2 * pi
+		loop[i + 1] = v3(1.42 + cos(a) * 1.36, 0.12, sin(a) * 1.36)
+	end
+	ring:tube(loop, 0.13, 8, C.brass)
 	ring:lathe({ v2(0.12, -0.02), v2(0.14, 0.12), v2(0.12, 0.26) }, 8, nil, C.brass)
 	ring:lathe({ v2(0.12, 0.12), v2(0.14, 0.24), v2(0, 0.3) }, 10, cf(2.88, 0, 0), C.coral)
 	ring:shade({ low = 0.9, high = 1.05, under = 0.1, grain = 0.04 })
@@ -187,14 +188,13 @@ function Lamps.load()
 	build("bowl", bowl(), { reflectance = 0.06 })
 	local r, p = glass()
 	build("ring", r, { reflectance = 0.05 })
-	build("pane", p, { smooth = 90, reflectance = 0.2, material = Enum.Material.Glass })
+	build("pane", p, { smooth = 90, reflectance = 0.25 })
 	for i, name in { "old", "new" } do
 		local f, g = bulb(i == 1)
 		build(name .. "Foot", f, { reflectance = 0.06 })
 		build(name .. "Ball", g, {
 			smooth = 90,
 			reflectance = if i == 1 then 0.12 else 0,
-			material = if i == 1 then Enum.Material.SmoothPlastic else Enum.Material.Neon,
 		})
 	end
 	build("branch", branch())
@@ -237,7 +237,7 @@ function Lamps.build(self: any)
 		e.bowl = p:add(kit.bowl, at, true)
 		e.ring = p:add(kit.ring, e.hinge, true)
 		e.pane = p:add(kit.pane, e.hinge, true)
-		e.pane.part.Transparency = 0.62
+		e.pane.part.Transparency = 0.7
 		e.pane.part.CastShadow = false
 		e.oldFoot, e.oldBall = p:add(kit.oldFoot, at, true), p:add(kit.oldBall, at, true)
 		e.newFoot, e.newBall = p:add(kit.newFoot, at), p:add(kit.newBall, at)
@@ -246,8 +246,8 @@ function Lamps.build(self: any)
 		e.kite = (x > 0) == self.swap
 		e.thing = p:add(if e.kite then kit.kite else kit.branch, at, true)
 		e.home = if e.kite
-			then at * cf(0.1, 0.72, 0.1) * ang(pi / 2, 0, 0) * ang(0, 0, 0.5 * x)
-			else at * cf(0.3 * x, 0.1, -0.2) * ang(-0.5, 0, 0.3 * -x)
+			then at * cf(0.1, 1.15, 0.1) * ang(pi / 2, 0, 0) * ang(0, 0, 0.5 * x)
+			else at * cf(0.3 * x, 0.1, -0.2) * ang(0.75, 0, 0.3 * -x)
 		if e.lens then
 			e.lens.Transparency = 1
 		end
@@ -398,7 +398,12 @@ local function one(self: any, e: any, q: number, dt: number, i: number)
 		end
 	end
 	e.glow = (e.glow or 0) + (on - (e.glow or 0)) * math.min(1, dt * 26)
-	e.newBall.part.Color = c(120, 104, 92):Lerp(c(214, 170, 112), e.glow)
+	local neon = e.glow > 0.3
+	if neon ~= e.neon then
+		e.neon = neon
+		e.newBall.part.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	end
+	e.newBall.part.Color = if neon then c(120, 104, 92):Lerp(c(214, 170, 112), e.glow) else c(250, 246, 240)
 	e.light.Brightness = e.glow * (if self.left then 0 else 1.6)
 	if q >= 0.95 and e.step == 4 then
 		e.step = 5

@@ -29,7 +29,9 @@ local function lamps(bus: any): () -> ()
 		if Hurt.now ~= "lamps" or not bus.lidsWant then
 			return true
 		end
-		local tired = 0.5 + math.noise(os.clock() * 0.6, 4) * 0.18
+		-- wide open and patient while somebody works in them
+		local tired = if Hurt.held == "lamps" then 0 else 0.5 + math.noise(os.clock() * 0.6, 4) * 0.18
+		bus.blinkAt = bus.time + 3
 		bus.lidsWant[1], bus.lidsWant[2] = tired, tired * 0.94
 		return nil
 	end)

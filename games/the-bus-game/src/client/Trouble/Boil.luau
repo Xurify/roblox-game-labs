@@ -125,16 +125,16 @@ local function bay(): B
 	for _, s in { -1, 1 } do
 		b:tube(
 			Mesh.curve({
-				nose(2.2 * s, 3.5, 0.1),
-				nose(2.1 * s, 3, 0.35),
-				nose(1.9 * s, 2.1, 0.35),
-				nose(1.2 * s, 1.75, 0.3),
+				nose(2.2 * s, 3.6, 0.06),
+				nose(2.12 * s, 3, 0.14),
+				nose(1.95 * s, 2.15, 0.14),
+				nose(1.2 * s, 1.75, 0.1),
 			}, 5),
-			0.17,
+			0.13,
 			8,
 			if s < 0 then COPPER else STEEL
 		)
-		b:lathe({ v2(0.24, -0.1), v2(0.26, 0), v2(0.24, 0.1) }, 10, cf(nose(2.04 * s, 2.55, 0.35)), C.brass)
+		b:lathe({ v2(0.14, -0.1), v2(0.16, 0), v2(0.14, 0.1) }, 10, cf(nose(2.04 * s, 2.55, 0.13)), C.brass)
 		-- the rails on which the kettle comes out
 		b:box(v3(0.16, 0.16, 1.7), 0.05, cf(0.6 * s, 1.62, -25.2), STEEL)
 	end
@@ -462,7 +462,7 @@ function Boil.step(self: any, dt: number, frame: CFrame)
 		self:snd("boil_done", v3(0, 4, -26))
 	end
 	local e: number = if self.endAt then t - self.endAt else -1
-	self.lamp.step(dt, if self.left then 0 else 1)
+	self.lamp.step(dt, if self.left then 0 else 0.4)
 	local heat = 1 - math.clamp(k * 1.06, 0, 1)
 
 	-- the hood: thrown open, trembles; falls shut at the end and bounces once
@@ -474,6 +474,9 @@ function Boil.step(self: any, dt: number, frame: CFrame)
 			open = math.max(0, sin((e - 1.82) * 16)) * 0.1 * math.max(0, 1 - (e - 1.82) * 3.4)
 			if not self.shut then
 				self.shut = true
+				for _, x in { self.bay, self.engine, self.lid, self.needle } do
+					x.hidden = true
+				end
 				self:snd("boil_shut", v3(0, 3, -25))
 				Tools.glint(self.box, v3(0, 3.2, -25.8), 18, v3(0, 0.6, -1))
 			end
@@ -615,7 +618,7 @@ function Boil.step(self: any, dt: number, frame: CFrame)
 		self.ring.hidden = false
 		local wide = 0.2 + q * 1.5
 		self.ring.size = v3(wide, (0.5 + q * 0.6) * math.min(1, (1 - q) * 3), wide)
-		self.ring.at = cf(-1.9 - q * 1.2, 4 + q * 5.4, -26.2 - q) * ang(0.16 + q * 0.3, 0, 0.2)
+		self.ring.at = cf(-1.9 - q * 1.2, 4 + q * 3.2, -26.2 - q) * ang(0.16 + q * 0.3, 0, 0.2)
 	else
 		self.ring.hidden = true
 	end
