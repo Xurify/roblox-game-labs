@@ -18,9 +18,9 @@ Extra flavor text creates noise and trains players to stop reading important ale
 
 ### 3. Never stop the game to talk, and only hint when needed
 In replayable co-op, modal text boxes kill momentum and feel insulting on run ten.
-- **Source:** [George Fan, GDC 2012](https://www.gamedeveloper.com/design/gdc-2012-10-tutorial-tips-from-i-plants-vs-zombies-i-creator-george-fan) and [Valve's writers (Left 4 Dead)](https://www.gamedeveloper.com/business/valve-s-writers-and-the-creative-process)
-- **Example:** *Plants vs. Zombies* shows placement tips only to players doing it wrong. Erik Wolpaw on *Left 4 Dead*: *"I'm against stopping the game to give you any exposition."*
-- **For our games:** Deliver alerts in bubbles, radio, or world signs while play keeps moving. Put rules into a discoverable log after the player solves them, never in upfront lectures.
+- **Source:** [George Fan, GDC 2012](https://www.gamedeveloper.com/design/gdc-2012-10-tutorial-tips-from-i-plants-vs-zombies-i-creator-george-fan), [Valve's writers (Left 4 Dead)](https://www.gamedeveloper.com/business/valve-s-writers-and-the-creative-process), and seen in [Animal Hospital, 20 shifts (June 2026)](https://www.youtube.com/watch?v=y2-MsEEt-MU)
+- **Example:** *Plants vs. Zombies* shows placement tips only to players doing it wrong. Erik Wolpaw on *Left 4 Dead*: *"I'm against stopping the game to give you any exposition."* In *Animal Hospital*, Dr. Harlow drops one hint while fixing tools for free: *"I will fix up the shutters and security cameras for you."*
+- **For our games:** Deliver alerts in bubbles, radio, or world signs while play keeps moving. Introduce early tools with a free gift and one line, and put full rules in a log after the player solves them.
 
 ### 4. Every bark answers a trigger, gives one fact, and shows who talks
 A good bark confirms what just happened and makes two characters feel different in two words.
@@ -64,10 +64,23 @@ Players remember small, repeated requests they act on inside the loop more than 
 - **Example:** Barney asks for coffee (*"Hey there, friend, I'm Barney. Can you give me a coffee? I had a long day..."*), leaves a briefcase marked *"DO NOT OPEN"*, asks for a photo, then hides while the player chooses to press E or stay silent for 30 seconds.
 - **For our games:** Keep multi-run stories to 4 or 5 short beats that play out through items and actions while the core loop continues.
 
+### 11. Keep routine speech plain so the strange moment stands out
+When every ordinary line tries to be quirky, nothing sounds strange and the text reads like a machine trying too hard.
+- **Source:** Seen in [Animal Hospital, 20 shifts (June 2026)](https://www.youtube.com/watch?v=y2-MsEEt-MU) and [Animal Hospital walkthrough (June 2026)](https://www.youtube.com/watch?v=W3EFyj7-DFo)
+- **Example:** Normal patients say *"I'm here for my appointment."* and *"I got room 2"*, so odd lines like *"Name's Ron... from accounting."* / *"...Never mind."* and *"Can I bother you with a scalpel?"* hit immediately.
+- **For our games:** Keep routine greetings, needs, and small talk plain and warm. Let the situation create the comedy or tension; cut lines that are odd only to be odd, and keep the jokes that genuinely land.
+
+### 12. Answer next step, object state, meter changes, and urgent crises in 1 to 5 words
+Small, plain world signs make a game feel finished without menus or tutorials.
+- **Source:** Seen in [Animal Hospital, 20 shifts (June 2026)](https://www.youtube.com/watch?v=y2-MsEEt-MU) and [Animal Hospital walkthrough (June 2026)](https://www.youtube.com/watch?v=W3EFyj7-DFo)
+- **Example:** One next-step line early on (*"Stamp the form"*), sticky notes on tools (*"Drink coffee for sanity"*, *"They hate photos..."*), state and use labels (*"coffee: ready"* + *"increase sanity"*), meter reasons (*"+5 Coffee"*, *"-10 Stalker"*), a short urgent list (*"39s Visitor fainted"*), and one plain loss sentence (*"YOU DIED"* + why).
+- **For our games:** Show one verb-first next step for new players only, short taped notes on key objects, `"name: state"` plus a 3-word use line on look, 1 to 2 word meter-change tags, a 3-item urgent list, and one plain sentence when a run ends.
+
 ## House checklist before shipping copy
 
 - **American English on screen** (`color`, `tire`, `gas`, `hood`, `curb`, `candy`, `line`), simple enough for a ten-year-old learning English as a second language.
 - **Use Roblox `TextLabel`s, not baked text images**, so Roblox auto-localizes UI and signs ([Duvall Drive](https://create.roblox.com/docs/resources/the-mystery-of-duvall-drive/immersive-narrative)).
-- **Break repeated patterns across a group.** If ten lines in a row use the same "Short fact. Short order." cadence, the same random quirky object trick, or the same "Wait, X?" opener, rewrite half of them.
+- **Highlight the one word that matters** (a room number, stop name, or key noun) in a second color so players can read at a glance while moving (seen in both June 2026 *Animal Hospital* recordings).
+- **Break repeated patterns and cut forced quirkiness.** If a line is odd only to avoid being plain, make it plain. If ten lines in a row use the same cadence or opener, rewrite half of them.
 - **No AI tells:** cut mood filler that gives no info and no laugh, cut "not X, but Y", cut lists of three, cut wall-poster wisdom, cut `"Oops"`, and keep exclamation marks rare (real shouts only).
 - **One rule for 1 to 4 players:** never write a line that assumes a friend is standing beside you.
