@@ -138,11 +138,5 @@ Kids are never lost for good: the game is about bringing every one of them home.
 - Walk-offs: careful pair at most one in five trips, careless pair about one per trip.
 - Nobody without a job for more than 8 s during a repair or a petrol stop, at every crew size.
 
-## Words that are still missing
-Gemini 4 Neon writes them with the writing skills, then they are audited, as with all of `copy.md`. Nobody else fills them in. Until then the stand-in shows the id.
-- Buttons: `act_drink`, `act_getup` (friend on the floor), `act_giveback` (hold out your paw), `act_nozzle`, `act_nozzle_out`, `act_knock`, `act_can`, `act_sing`.
-- Signs and shop: name of the station, `shop_can`, three nonsense prices for the wrong station, end of the run `ui_run_courage` (instead of `ui_run_lamps`).
-- Radio: the needle is low, a station ahead, the wrong station (sign only, never the rule), a kid in a costume was seen, something is missing, two endings by courage (instead of `rad_end_04` and `rad_end_05`).
-- Kids: 6 lines when one pulls you to your feet, 4 when one needs the toilet, 8 of the kid in the costume (getting on, caught, waving goodbye, only sweets).
-- Whoever works at the station: 6 lines, 2 of them under water.
-- Log book: the kid in the costume, the station that is not one.
+## Words
+All written by Gemini 4 Neon and checked, in `copy.md` (2026-12-23). The town speaks American English: on signs and in speech it is **gas**, candy, curb, Mom. In the code and in these notes the names stay as they are (`petrol`, `kerb`, `tyre`).

@@ -69,7 +69,7 @@ export type Stop = {
 export type Bump = { at: number, x: number } -- at 0 to 1 of the leg, x -1 to 1 in the lane, 1.6 studs wide each way
 export type Wave = { from: number, to: number, kids: { { at: number, wait: Waiting } } } -- all three as 0 to 1 of the leg
 export type Leg = {
-	land: string, -- "HILL" "RIVER" "LAKE" "DEEP": a landscape of Road
+	land: string, -- a landscape of Road, see docs/worlds.md: "HILL" "LOW" "RIVER", later "LAKE" "WOOD" "DEEP" "SKY"
 	seed: number,
 	seconds: number, -- at full speed. Its length is seconds * BusPlan.DRIVE
 	water: Water,
