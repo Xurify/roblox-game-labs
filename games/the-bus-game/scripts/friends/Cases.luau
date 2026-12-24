@@ -15,7 +15,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end
 	gate:FireServer("ready")
 	local function waitFor(name: string, condition: (any) -> any)
-		local limit = os.clock() + (if name == "start" then 100 else 55)
+		local limit = os.clock() + (if name == "start" or name == "road" then 100 else 55) -- a stop where nobody does anything lasts 73 s
 		while not condition(Ride.now()) do
 			assert(os.clock() < limit, "Timeout waiting for " .. name)
 			task.wait(0.1)
