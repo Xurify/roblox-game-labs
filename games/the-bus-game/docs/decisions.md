@@ -286,6 +286,22 @@ The owner: "make sure that all the kids aren't always being dropped off at the s
 
 | Choice | Why | How strong | Against it |
 |---|---|---|---|
+| Eight family houses, three a trip and four from trip 4, one to three kids at each. The houses of one trip belong to different kinds of animal, the next trip takes the other house of a kind | the owner's words. A different kind at every door means the cap mark and the animal both say who gets off | owner; `tests/dropoffs.spec.luau`: no trip sends most kids to one house | five more places to carve and keep in memory |
+| Two houses can lie ten seconds apart (`near`), with no trouble or petrol on that road | more stops without a longer trip | measured in Lune (`scripts/time.luau`, 60 trips each, main → now): alone 359 → 383 s, two players 279 → 293 s; from trip 6 on alone 664 → 705 s, two players 360 → 375 s | trips are 4 to 7 % longer |
+| At least one pair of brothers and sisters gets off together before the storm; from trip 2 on, three trips in ten have a friend who stays the night. The friend keeps its own kind and cap, its card shows the host's house | the owner's words. A friend with another cap is a small surprise the card explains | owner; the share of 30 % is a **Guess** | a friend's cap mark does not match the house, so the card must be read |
+| Lantern House never gets more kids than all other houses together | it was the one house everybody went to | spec | |
+| A sleeper is nudged first (1 s), gets up cross and sleepy, then takes a paw and walks. Not woken: it rides on, sleeps at Lantern House, and costs a little mood | the owner's words. In real buses finding a sleeper near home is the point of the check: "It is much better to find a sleeper as close to home as possible" ([School Bus Fleet, 10 tips for bus checks](https://www.schoolbusfleet.com/articles/10-tips-to-bolster-bus-checks-for-sleepers)) | owner + source | one more press than before |
+| Belts stay shut until the bus stands (`Tune.UP` 5 → 0) | nobody unbuckles in a moving bus | **Guess** from everyday life | kids reach the door about half a second later |
+| A lap strap in soft blue cloth, cream buckle, one coral button. No shoulder strap | lap belts are what small school buses had ([NHTSA report on school bus belts](https://cde.ca.gov/ls/tn/or/nhtsa3702.asp)); a strap across the chest would cut through scarves, bags and paws | source + pictures | the same report found little benefit from lap belts in large buses; this is a toy bus and not advice |
+| Belts are for looking at: no job, no waiting. The "little kid cannot reach" moment was left out | stops already have cards, sleepers and hands; another job there would stretch them | **Guess** | a small co-op moment less |
+| At about 45 % of the homes one parent waves (slowly, one arm), the others nod. A woken kid gets a paw on its cap at the door (its shoulder is out of reach for a grown-up's arm) | the owner: random, not always | owner; 45 % is a **Guess** inside the asked 1 in 2 to 1 in 3 | |
+| Belt sounds are two recordings already in the library (cloth, a latch) cut short and played higher | real recordings only, and quiet: -38 dBFS like the other small kid sounds | measured, `docs/sounds.md` | |
+
+### 2026-12-24: the flow of a trip: garage, horn, a friend who misses the bus, gauges
+The owner: "What about if you miss getting on the bus?", "we should also be able to use the horn at any time", "Show a really nice and well designed HUD for the useful indicators that we need to keep track of." Before and after were played in the same way in a real Studio.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
 | The garage stands on the road from 1100 studs on, the bus waits at its shut gate (`Tune.GATE` = 96 studs before the end), the gate goes up in 1.7 s, the bus rolls in at 26 at most | Played before the change: nothing at 371 studs, a garage at 239, and at 107 the bus went into the shut doors at 46 | measured in pictures `home01` to `home06` | about 5 s more at the end of a trip |
 | The road under the hall sinks fully | the road lay on top of the wooden floor | seen in the pictures | none |
 | A stop is built 700 studs ahead (15 s), not at 8 s. Not on a leg with something lying on the road or rising water | A stop that appears in front of you looks like magic | guess for the number 700; the old one was 368 studs | the PC builds it earlier; legs with a trouble still use the old moment |
@@ -300,7 +316,7 @@ The owner: "make sure that all the kids aren't always being dropped off at the s
 | A kid that just got something lets the others ask first for 25 s, and nobody asks for the same thing twice running if the other wish makes sense | One duckling wanted cocoa, a blanket and cocoa again within 45 s | from the log of a trip; 25 s is a guess | the longest quiet stretches stay as they were: 7 of 48 simulated sessions have one above 75 s, before and after |
 | Letters of at least 22 pixels on a phone: prompts, job sign, gauges and a wide flat sheet for the shift review and the last sheet | Measured on a whole trip at 844 x 390: prompts 18, job sign 19, "Home" on the review 11 | measured; 22 is the rule of this project | the gauges take 229 of 844 pixels; the window begins at 265, so they touch its frame, never the road or the mirror |
 | No prompt while you run after the bus | "Mop" stood on the screen in the middle of the run | seen in a picture | |
-| Lines: thirsty kids say that they are thirsty, no seat belts (the bus has none), no "back window" when it is shut | They said something that was not so | read against the code | |
+| Lines: thirsty kids say that they are thirsty, no seat belts (the bus had none yet), no "back window" when it is shut | They said something that was not so | read against the code | |
 
 ### 2026-12-24: Arms stay outside of bodies
 The owner, about the field guide: "Some of the animals arms in the guide look messed up and like they are weirdly inside their bodies".
