@@ -18,6 +18,18 @@ Look.BLACK = hex("14111E") -- the thread, the roll
 Look.BIG = Font.new("rbxasset://fonts/families/DenkOne.json")
 Look.CALM = Font.new("rbxasset://fonts/families/JosefinSans.json", Enum.FontWeight.Bold)
 
+-- what somebody wrote by hand: the log book
+Look.HAND = Font.new("rbxasset://fonts/families/PatrickHand.json")
+-- the six stripes a coat can have: what you point with is painted in the same colour
+Look.STRIPE = {
+	hex("D8402F"),
+	hex("2F7FC4"),
+	hex("3E9A54"),
+	hex("8A55B0"),
+	hex("F07FA8"),
+	hex("F4F0E4"),
+}
+
 -- one colour for each passenger, the ink of their stamp
 Look.KIND = {
 	moth = hex("5E6B34"),
