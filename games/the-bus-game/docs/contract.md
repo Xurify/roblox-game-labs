@@ -18,6 +18,9 @@ The seven were stopped after about 20 minutes, so this goes straight into their 
 - **Right after joining:** petrol station, kid in the costume, breakdowns, kids who walk off. Marked **(B)**. The fields are already in `TripTypes` so that nobody has to change it later. Until then: `fuel` = 100, `missing` = {}, no `exit`.
 
 - **Now, in round 1: the worlds.** How every part of town has to look and feel is in [`worlds.md`](worlds.md); everybody who draws something outside reads it. New is the landscape `LOW`, the sketchy side of town, and an eighth part, WORLDS, that owns the landscapes. RULES sets `leg.land`: from trip 2 on the leg with the danger is `LOW`; when `plan.road` is `pay`, the leg after it too, if it has no river and no storm wave; trip 1 is all `HILL`. A landscape that does not exist yet falls back to `HILL`.
+- **Now, in round 1: clear and finished.** [`polish.md`](polish.md) says what we learned from Animal Hospital, picture by picture. Its Part 2 belongs to the parts named there; the pieces for SIGNS stand under "7 SIGNS".
+- **Now, in round 1: three things the owner chose on 2026-12-23, late.** (1) What a player sees after a trip is the **shift report** on a clipboard, `pictures/new/shift-report.png`; in code it is still called `ticket`. SIGNS. (2) **The drying rack,** `design.md`: CREW builds it, RULES makes blankets few and damp from trip 3 on, SIGNS nothing new. (3) **Marge is a woman and has a body,** `people.md`: KIDS AND ALIENS builds her beside Lou, PLACES her glass office in the hall, SIGNS her round photograph on the radio.
+- **Right after joining (B): the boss and Nikita,** `people.md`. Now only: KIDS AND ALIENS may build the heron when everything else of round 1 is at 8 or better.
 
 ## Rounds
 All parts build round 1 completely, prove it, commit, and only then go on. Never start round 2 with something ugly left in round 1.
@@ -131,8 +134,12 @@ At 0 the storm has you: `caught`, 60 s. The crew needs 3 + 2 x players + 2 x ear
 ### Needs
 A new one every 10, 5.5, 3, 2.3 s for 1, 2, 3, 4 active players (did something in the last 20 s). A kid waits 30 s, then gives up. None starts while nobody is inside, during a chase, or for a kid on its way out; waiting ones stand still while the bus is empty. Fights only when no other big job runs (fight, chase, trouble, danger).
 
+### Blankets, start values
+3, 4, 5, 6 of them for 1, 2, 3, 4 active players at the start of a trip, all dry. Taken with `blanket`, only when `rack.dry` is above 0. On a kid for 25 s, or when it gets off: the blanket lies damp on that seat. `damp:<seat>` picks it up (item `wet`), `rack` hangs it up: three places, five with `rack5`. Dry after 20 s, 10 with `rackfan`, and back on the pile by itself. A damp one given to a kid does nothing. Trips 1 and 2: never damp. Nobody may ever wait for a blanket longer than 20 s with the rack in use: then the numbers are wrong, not the player. `Loot` `blankets` takes half of them.
+What hangs on the rack hides at most a third of the mirror and never the middle; `rackup` hides nothing. Pushing it aside: `rack` with empty paws, for 10 s.
+
 ### Pay, start values
-Kid home 10, happy +2, rescue 25, alien boxed 8, "pay" road x1.4. A trip pays everybody on board the same. Prices: spare 20, can 20 (B), thermos 25, bread 20, bell 20, paint 80, curtains 160, horns 160, lamps 240, cocoa2 280, seats 320, winch 320, door 360, stairs 700, floor2 1400. In the plan all parts use exactly these ids (copy.md has `shop_<id>`).
+Kid home 10, happy +2, rescue 25, alien boxed 8, "pay" road x1.4. A trip pays everybody on board the same. Prices: spare 20, can 20 (B), thermos 25, bread 20, bell 20, paint 80, curtains 160, horns 160, lamps 240, cocoa2 280, seats 320, winch 320, door 360, stairs 700, floor2 1400, rack5 120, rackfan 200, rackup 260. In the plan all parts use exactly these ids (copy.md has `shop_<id>`).
 
 ## What server and client say to each other
 Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
@@ -218,7 +225,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `point` | `user, at` | |
 | `doubt` | `id, by, on` | |
 | `say` | `line, by: id "radio" "family" "lou" "sign", words?` | ids from copy.md, never text |
-| `ticket` | `trip, home: { {id, kid, happy, new?} }, missed: { kid }, lead, coins, photos: { {what, home?, by?} }, best` | driving into the workshop. There is always at least one photo |
+| `ticket` | `trip, home: { {id, kid, happy, new?} }, missed: { kid }, lead, coins, photos: { {what, home?, by?} }, best, star: { user, what }, thanks: { [user as text]: what }, remark: { by: "marge" "boss" "nikita", id }` | shift report. `remark` = one line, about something that really happened. Driving into the workshop. `star` = who gets the kids' drawing, `what` = what for: `driver` `blankets` `cocoa` `catcher` `comfort` `fixer` `rescuer` `lamps` `friend` `song` `passenger` (design.md, "The break at Lou's"). There is always at least one photo |
 | `over` | `why: "storm" "courage", trip, kids, best, isBest, photos` | |
 | `shop` | `list: { {id, price, own, can} }, sheet: id` | in the workshop |
 | `part` | `id, step: "bought" "carried" "held" "on", by` | |
@@ -234,6 +241,8 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `grab:<id>`, `grab:t<thing id>` | use | 7 |
 | `box` | use, with the alien in hand | 5 |
 | `blanket`, `mop`, `broom`, `cork`, `bread`, `plank` | use: take, or put back | 5 |
+| `damp:<seat>` | use: pick up the damp blanket from that seat | 5 |
+| `rack` | use with a damp blanket: hang it up; with empty paws: push the blankets out of the mirror for 10 s | 5 |
 | `ext:<thing id>` | use: take, or put back. The false one wriggles: counts as a right grab | 5 |
 | `mug:<n>` | use: put under the tap (3 s by itself), take when full | 5 |
 | `fire` | hold 2 s with an extinguisher | 7 |
@@ -307,14 +316,14 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
 - `Crew.new(kit, player, animal, stripe) -> c`. Hides Roblox's body, hangs the animal on it: 5.6 high, 3 wide. `c:carry(item?)`, `c:work(job?)`, `c:sit(at?)`, `c:arms(on)`, `c:point(at)`, `c:sticky(seconds)`, `c:fly(from, to, seconds)` (the rope), `c:courage(k, top)` (A: five glowing buttons on the front of the coat, shaking below 40), `c:curl(on)` (A: a round yellow ball with a drawstring, it can roll), `c:step(dt)`, `c:destroy()`. Fades by itself when nearer than 3 studs to the camera.
 - `Crew.paws`: `item(item?)`, `work(job?)`, `wheel(steer, slow)`, `arms(on)`, `courage(k, top)` (A: the five small buttons on your sleeve, and below 40 the edge of the hood in the picture), `curl(on)` (A: the picture through the hole of the hood), `step(camera, dt)`. Your own two sleeves and paws, never more than 18 % of the picture. Before 0 the hood covers at most a fifth of it, and only the edges.
 - `Crew.rack(kit, at: CFrame, now, done: (animal, stripe) -> ())`: five coats on hooks in the workshop; you put one on.
-- `Bus/Inside.new(parent) -> inside`: `lamp(n, k)`, `curtain(n, k)`, `mug(n, k)`, `lever(k)`, `switch(on)`, `fire(k)`, `lid(k, n)`, `benches(open: { number })`, `blankets(n)`, `fuel(k)` (B: needle and red lamp, readable from the aisle), `gone(what, n?, on)` (B: the clean patch where something was), `part(id, on)`, `step(dt)`. Five real lights as now, one for each row, as bright as its two lamps.
+- `Bus/Inside.new(parent) -> inside`: `lamp(n, k)`, `curtain(n, k)`, `mug(n, k)`, `lever(k)`, `switch(on)`, `fire(k)`, `lid(k, n)`, `benches(open: { number })`, `blankets(n)`, `rack(hang: { number }, damp: { number }, level: { five, fan, up }, aside: boolean)` (over the left benches at z -11 to -8, lower edge of the cloth at y 6.2, never over the aisle; heater below it, steam, drops, swing), `fuel(k)` (B: needle and red lamp, readable from the aisle), `gone(what, n?, on)` (B: the clean patch where something was), `part(id, on)`, `step(dt)`. Five real lights as now, one for each row, as bright as its two lamps.
 - `Bus/Mirror`: `show(models)`, `eye(at: Vector3, seconds)`: a green glow on the seat and wall around it, bigger than a head; `paw(at, stripe)`; `pick(screen: Vector2) -> Vector3?`: which seat somebody tapped in the glass. Everybody has the same mirror; only the driver is ever told where an eye is.
 - **Stand-in:** a yellow block with a coloured stripe; no paws; the plain bus.
 - **Proof:** `scripts/demo.sh Crew`: five animals side by side, walking, carrying each item, sawing, on the rope; two passing in the aisle seen by a third; the mirror at 844 x 390 with an eye in each of ten rows and sides, told apart by somebody who has not seen it.
 
 ### 4 PLACES
 - `Places.new(kit, stop, plan) -> place`: `model`, `arrived()`, `greet(kids: { kid })` (door opens, family waves), `twins(on)`, `leaving()`, `step(dt)`, `destroy()`. Built for `stop.level`: front door, window or roof hatch, with ledge. `Places.load(list: { Stop })`.
-- `Places.workshop(kit) -> shop`: `model`, `gate(k)`, `parts(list)`, `sheet(id)`, `outline(id?)`, `carry(id, by)`, `bolt(id, k)`, `crane(id?)`, `roads(easy, pay)`, `lou`: his figure. The hall of today's depot is the start. Gates and arch at least 28 wide and 26 high.
+- `Places.workshop(kit) -> shop`: `model`, `gate(k)`, `parts(list)`, `sheet(id)`, `outline(id?)`, `carry(id, by)`, `bolt(id, k)`, `crane(id?)`, `roads(easy, pay)`, `lou`: his figure, `office`: Marge's lit glass office up five steps with a place for her figure at the window (`people.md`). The hall of today's depot is the start. Gates and arch at least 28 wide and 26 high.
 - **Petrol station (B):** a lit roof over `PETROL`, one pump, a little toilet house with a door that opens, a bench. The same place dry, on a jetty, and in a bubble of air. Its sign is by SIGNS.
 - House colour and mark from Town on the door, 2 studs wide, seen from the wheel.
 - Not yours: cards, price tags (SIGNS), the kids who wait (glue puts them on the card spots).
@@ -341,6 +350,15 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
 ### 7 SIGNS
 - `Words.get(id, words?) -> string`: made from `copy.md` by `scripts/words.py`, never typed by hand. Run it again whenever copy.md changes; `check.sh` fails when they differ.
 - `Signs.new(kit) -> s`: `card(card) -> Model` (1.6 x 1, photo of the kid, colour, mark; `alive` waves), `read(card?)` large while you look at it, `route(plan, state)` on the strip: houses with colour and mark, one dot for each kid that is filled when it is home, the cloud; `want(figure, want?)` at 5.5 studs above the floor; `bubble(line, by, words)`; `radio(line)`; `paw(at, stripe)`, `doubt(figure, on)`; `price(item, at)`; `log(pages)`; `caught(left, need, done)`; `ticket(data, done)`; `over(data, done)`; `title(done)`, `stages(reached, done)`; `step(dt)`.
+- **New, from `polish.md`:**
+  - `guide(state, you)`: works out by itself, from the state alone, what this player should do next (`Ui/Guide.pick(state, you) -> (id, at: Vector3)?`, a pure function with a test), shows it on one enamel plate top right (`job_<what>` in copy.md, at most five words), gives the thing a warm breathing rim, and an arrow at the edge of the picture while it is out of view. Each kind of job only the first two times ever; `you.log` says what somebody has done. Never two at once, never during a chase or a danger.
+  - `note(at: CFrame, id)`: masking tape with handwriting, `note_<what>`, in the bus and the workshop.
+  - `about(thing, at)`: name, state and use of a thing you look at, `about_<what>`.
+  - `why(by, id)`: the small cloth label beside your sleeve when courage changes, `why_<what>`; called on `scare` and `brave`.
+  - `urgent(list)`: at most three, top right under the plate, `urg_<what>`, each with a ring that runs out. The same for everybody.
+  - `ticket(data, done)` draws the **shift report**: the wooden clipboard of `pictures/new/shift-report.png`, made better, not different. It swings in beside you while you walk, the photographs land 0.7 s apart and are stamped, then the numbers, the one word as a stamp, the handwritten line, the drawing. More than eight kids: smaller photographs in two rows. Say "Shift report", never "ticket", to players. `trip(n)`: the roll winds, for 3 s also large at the top. Nothing of this takes the controls away.
+  - `drawing(animal, stripe, what) -> Model`: the kids' crayon drawing of a crew animal doing one of the eleven things in `ticket.star.what`, on squared paper, wobbly, with a sun; it slides out from under the clipboard, and the same model hangs in the bus. `thanks(what)`: the small one for the others. Words `thx_<what>`.
+  - An id that is not in copy.md yet: show the id in the demo, list it in your report.
 - The badge for what you can do now exists (`Ui/Badge`); `kit.use` leads to it.
 - There are **no umbrellas**: what you can lose is seen as buttons on the coats (CREW) and on the route strip.
 - **Stand-in:** white paper with the letters of the id.
