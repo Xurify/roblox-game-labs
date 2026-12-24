@@ -49,6 +49,7 @@ export type Live = typeof(setmetatable(
 		shines: { MeshPart }, -- everything that glows by itself
 		dusk: number, -- 0 golden evening, 1 storm or night
 		seen: number,
+		was: Vector3, -- where the model stood when the figures were moved last
 	},
 	Live
 ))
@@ -75,6 +76,7 @@ function Live.new(
 		wind = 1,
 		door = nil,
 		figures = {},
+		was = model:GetPivot().Position,
 		family = nil,
 		small = nil,
 		inside = (Live.FRAME * cf(0, 0, -6)).Position,
@@ -331,6 +333,17 @@ function Live.step(self: Live, dt: number)
 	if self.seen > 0.25 then
 		self.seen = 0
 		self:adapt()
+	end
+	-- the place rolls along with the road: whoever stands or walks here comes too
+	local now = self.model:GetPivot().Position
+	local by = now - self.was
+	if by.Magnitude > 1e-4 then
+		self.was = now
+		for _, f in self.figures do
+			if f.shift then
+				f:shift(by)
+			end
+		end
 	end
 	local base = self.model:GetPivot() * Live.FRAME
 	for _, s in self.swings do
