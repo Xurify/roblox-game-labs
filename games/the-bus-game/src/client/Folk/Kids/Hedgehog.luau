@@ -11,7 +11,7 @@ local sin, cos, clamp, abs, sqrt = math.sin, math.cos, math.clamp, math.abs, mat
 local Hedgehog = { kind = "hedgehog", voice = "hedgehog" }
 
 local EYES: Shape.Eyes =
-	{ x = 0.34, y = 0.6, z = -0.5, size = v3(0.32, 0.41, 0.25), turn = 0.44, iris = 0.9, tip = 0.05 }
+	{ x = 0.35, y = 0.62, z = -0.5, size = v3(0.39, 0.49, 0.25), turn = 0.44, iris = 0.87, tip = 0.05 }
 Hedgehog.EYES = EYES
 local FUR = {
 	{
@@ -134,7 +134,7 @@ function Hedgehog.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 		-- under the quills it is dark
 		return col:Lerp(c.quill, clamp((d.Z + d.Y * 0.35 - 0.12) * 5, 0, 1))
 	end)
-	b:shade({ low = 0.93, high = 1.04, grain = 0.03, under = 0.12 })
+	Shape.fur(b, c.fur:Lerp(c.inner, 0.35), 0.3)
 	b:blob(v3(0.24, 0.19, 0.18), 3, cf(0, 0.475, -0.95), hex("33232B"))
 	b:blob(v3(0.075, 0.05, 0.04), 1, cf(-0.045, 0.53, -1.025), hex("C9B4BE"))
 	b:tube({ v3(0, 0.38, -0.97), v3(0, 0.31, -0.89) }, 0.013, 5, Shape.INK:Lerp(c.fur, 0.3))
@@ -282,22 +282,28 @@ function Hedgehog.jobs(look: number): { [string]: Shape.Job }
 				return Shape.iris(EYES, c.eye)
 			end,
 		},
-		lids = {
-			key = f .. "lids",
+		lid = {
+			key = f .. "lid",
 			make = function()
-				return Shape.lids(EYES, c.fur:Lerp(c.pale, 0.4))
+				return Shape.lid(EYES, c.fur:Lerp(c.pale, 0.4))
 			end,
 		},
 		joy = {
 			key = f .. "joy",
 			make = function()
-				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.5))
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.72))
+			end,
+		},
+		nap = {
+			key = f .. "nap",
+			make = function()
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.72), true)
 			end,
 		},
 		brow = {
 			key = f .. "brow",
 			make = function()
-				return Shape.brow(0.24, 0.042, c.quill)
+				return Shape.brow(0.16, 0.03, c.quill:Lerp(c.fur, 0.25))
 			end,
 		},
 		bag = {

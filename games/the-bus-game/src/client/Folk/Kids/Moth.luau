@@ -14,7 +14,7 @@ local sin, cos, pi, clamp, abs = math.sin, math.cos, math.pi, math.clamp, math.a
 local Moth = { kind = "moth", voice = "moth" }
 
 local EYES: Shape.Eyes =
-	{ x = 0.37, y = 0.56, z = -0.47, size = v3(0.42, 0.52, 0.27), turn = 0.46, iris = 0.95, tip = 0.05 }
+	{ x = 0.375, y = 0.57, z = -0.47, size = v3(0.48, 0.58, 0.27), turn = 0.46, iris = 0.9, tip = 0.05 }
 Moth.EYES = EYES
 local FUR = {
 	{
@@ -145,7 +145,7 @@ function Moth.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 		end
 		return col
 	end)
-	local fluff = Mesh.rough(0.022, 7, 2)
+	local fluff = Mesh.rough(0.012, 5, 2)
 	for i = 1, #b.p do
 		local p = b.p[i] - v3(0, 0.58, 0)
 		b.p[i] = v3(0, 0.58, 0) + p * fluff(p.Unit)
@@ -168,7 +168,7 @@ function Moth.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	end
 	-- a nose no bigger than a crumb
 	b:blob(v3(0.1, 0.07, 0.07), 2, cf(0, 0.385, -0.63), hex("6B4350"))
-	b:shade({ low = 0.92, high = 1.04, grain = 0.03, under = 0.12 })
+	Shape.fur(b, c.fur:Lerp(c.inner, 0.4), 0.3)
 	if extra == "glasses" then
 		Dress.glasses(b, eyes, hex("7A4632"))
 	elseif extra == "plaster" then
@@ -380,22 +380,28 @@ function Moth.jobs(look: number): { [string]: Shape.Job }
 				return Shape.iris(EYES, c.eye)
 			end,
 		},
-		lids = {
-			key = f .. "lids",
+		lid = {
+			key = f .. "lid",
 			make = function()
-				return Shape.lids(EYES, c.fur:Lerp(c.dark, 0.25))
+				return Shape.lid(EYES, c.fur:Lerp(c.dark, 0.25))
 			end,
 		},
 		joy = {
 			key = f .. "joy",
 			make = function()
-				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.4))
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.5))
+			end,
+		},
+		nap = {
+			key = f .. "nap",
+			make = function()
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.5), true)
 			end,
 		},
 		brow = {
 			key = f .. "brow",
 			make = function()
-				return Shape.brow(0.22, 0.045, c.dark)
+				return Shape.brow(0.15, 0.032, c.dark)
 			end,
 		},
 		bag = {

@@ -11,7 +11,7 @@ local hex, v3, cf, ang = Shape.hex, Vector3.new, CFrame.new, CFrame.Angles
 local Hare = { kind = "hare", voice = "hare" }
 
 local EYES: Shape.Eyes =
-	{ x = 0.37, y = 0.57, z = -0.545, size = v3(0.35, 0.45, 0.26), turn = 0.4, iris = 0.86, tip = 0.04 }
+	{ x = 0.375, y = 0.575, z = -0.54, size = v3(0.42, 0.53, 0.26), turn = 0.4, iris = 0.84, tip = 0.04 }
 local FUR = {
 	{ fur = hex("B98A5E"), pale = hex("FBEBD0"), inner = hex("F0A298"), eye = hex("7A4A22") },
 	{ fur = hex("A7A0A3"), pale = hex("FFF6EC"), inner = hex("F2AEB0"), eye = hex("4F5E7D") },
@@ -176,7 +176,7 @@ function Hare.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 			c.fur:Lerp(c.pale, 0.6)
 		)
 	end
-	b:shade({ low = 0.93, high = 1.04, grain = 0.03, under = 0.12 })
+	Shape.fur(b, c.fur:Lerp(c.inner, 0.35), 0.3)
 	if extra == "glasses" then
 		Dress.glasses(b, eyes, hex("4A2F2A"))
 	elseif extra == "plaster" then
@@ -276,22 +276,28 @@ function Hare.jobs(look: number): { [string]: Shape.Job }
 				return Shape.iris(EYES, c.eye)
 			end,
 		},
-		lids = {
-			key = f .. "lids",
+		lid = {
+			key = f .. "lid",
 			make = function()
-				return Shape.lids(EYES, c.fur:Lerp(c.pale, 0.45))
+				return Shape.lid(EYES, c.fur:Lerp(c.pale, 0.45))
 			end,
 		},
 		joy = {
 			key = f .. "joy",
 			make = function()
-				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.55))
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.85))
+			end,
+		},
+		nap = {
+			key = f .. "nap",
+			make = function()
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.85), true)
 			end,
 		},
 		brow = {
 			key = f .. "brow",
 			make = function()
-				return Shape.brow(0.26, 0.04, c.fur:Lerp(Shape.BLACK, 0.5))
+				return Shape.brow(0.17, 0.03, c.fur:Lerp(Shape.BLACK, 0.38))
 			end,
 		},
 		bag = {

@@ -127,6 +127,7 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 			local at = spot(y, a2 * 0.985 + (if a2 > pi then 0 else 0.02), 0.03 + v * 0.05)
 			return at.Position
 		end
+		local collar = #b.p
 		Carve.sheet(b, 28, 4, o.trim, flap)
 		for _, v in { 0.62, 0.82 } do
 			local path = {}
@@ -141,6 +142,7 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 		for side = -1, 1, 2 do
 			b:blob(v3(0.12, 0.28, 0.07), 2, k * cf(side * 0.075, -0.17, 0.01) * ang(0, 0, side * 0.35), o.second)
 		end
+		Shape.plain(b, collar)
 	end
 	local sewn = #b.p
 	if o.front == "buttons" or o.front == "toggles" then
@@ -202,13 +204,13 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 	if o.bag then
 		for side = -1, 1, 2 do
 			local strap = {}
-			for i = 0, 10 do
-				local t = i / 10
-				-- from behind the shoulder over the front and under the arm back to the bag
-				local a = 2.55 - 1.95 * sin(t * pi) ^ 0.8 * (1 - 0.18 * t)
-				strap[i + 1] = spot(top - 0.05 - t * (top - low) * 0.5, side * a, 0.02).Position
+			for i = 0, 18 do
+				local t = i / 18
+				-- from the collar down over the front; under the arm it is gone
+				local a = 0.62 + 0.12 * sin(t * pi) + 0.95 * t ^ 2.6
+				strap[i + 1] = spot(top - 0.03 - (top - low) * 0.52 * sin(t * pi * 0.5), side * a, 0.012)
 			end
-			b:tube(Mesh.curve(strap, 2), 0.036, 6, o.bag)
+			Shape.strap(b, strap, 0.115, 0.03, o.bag)
 		end
 	end
 	Shape.plain(b, sewn)
@@ -379,6 +381,13 @@ function Dress.cap(home: string?): BasePart?
 		v2(0.2, 0.42),
 		v2(0, 0.415),
 	}, 26, nil, CLOTH)
+	-- in front it stands up and makes room for the badge, behind it hangs down
+	for i, p in b.p do
+		if p.Y > 0.15 then
+			local front = clamp(-p.Z / 0.6, -1, 1)
+			b.p[i] = v3(p.X, p.Y + front * 0.055, if p.Z < 0 then p.Z * 0.84 else p.Z * 1.06)
+		end
+	end
 	-- the ribbon around it, with the light edge of real ribbon
 	b:lathe({ v2(0.485, -0.045), v2(0.512, -0.03), v2(0.515, 0.13), v2(0.49, 0.145) }, 26, nil, ribbon)
 	Shape.ring(b, -0.02, 0.512, 0.512, 0.014, ribbon:Lerp(WHITE, 0.55), 0, 0, 4)
@@ -401,7 +410,7 @@ function Dress.cap(home: string?): BasePart?
 		b.u[i] = PLAIN
 	end
 	-- the badge
-	local at = cf(0, 0.1, -0.505) * ang(0.12, 0, 0)
+	local at = cf(0, 0.15, -0.575) * ang(0.1, 0, 0)
 	local rim = {}
 	for i = 0, 22 do
 		local a = i / 22 * 2 * pi
@@ -409,6 +418,7 @@ function Dress.cap(home: string?): BasePart?
 	end
 	local before = #b.p
 	b:tube(rim, 0.03, 6, hex("F3C766"))
+	b:lathe({ v2(0.2, 0), v2(0.235, -0.02), v2(0.2, -0.13) }, 20, at * ang(pi / 2, 0, 0), hex("C9963F"))
 	for i = before + 1, #b.p do
 		b.u[i] = PLAIN
 	end

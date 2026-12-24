@@ -25,7 +25,7 @@ function Big.eyes(e: Shape.Eyes, k: number, small: number?): Shape.Eyes
 		x = e.x * k,
 		y = e.y * k,
 		z = e.z * k,
-		size = e.size * k * (small or 0.8),
+		size = e.size * k * (small or 0.68),
 		turn = e.turn,
 		iris = e.iris,
 		tip = e.tip,
@@ -175,16 +175,22 @@ function Big.face(
 				return Shape.iris(e, eye)
 			end,
 		},
-		lids = {
-			key = key .. "lids",
+		lid = {
+			key = key .. "lid",
 			make = function()
-				return Shape.lids(e, lid)
+				return Shape.lid(e, lid)
 			end,
 		},
 		joy = {
 			key = key .. "joy",
 			make = function()
 				return Shape.joy(e, lid)
+			end,
+		},
+		nap = {
+			key = key .. "nap",
+			make = function()
+				return Shape.joy(e, lid, true)
 			end,
 		},
 		brow = {

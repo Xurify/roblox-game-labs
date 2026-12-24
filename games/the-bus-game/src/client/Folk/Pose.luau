@@ -152,7 +152,7 @@ return function(Folk: any)
 		P.together = 1
 		P.quick = 300
 		P.browUp, P.frown = 0.5, -0.45
-		P.mouth, P.shut = "wavy", 0.14
+		P.mouth, P.shut = "wavy", 0
 		P.droop = 0.55
 		P.gazeAt = if t % 7 < 2 then BusPlan.BLANKETS.Position else P.gazeAt
 		if t > self.nextNoise then
@@ -168,7 +168,7 @@ return function(Folk: any)
 		P.down += 0.05
 		P.pitch -= 0.06
 		P.roll += sin(t * 0.9 + self.n) * 0.12
-		P.shut, P.browUp, P.frown, P.mouth = 0.42, 0.25, -0.3, "small"
+		P.shut, P.browUp, P.frown, P.mouth = 0.34, 0.35, -0.6, "small"
 		P.droop = 0.7
 		local u = (t + self.n) % 6.2
 		if u < 2.4 then
@@ -364,7 +364,7 @@ return function(Folk: any)
 		local k = hill(u, 0.12)
 		P.roll += sin(t * 3.3) * 0.2 * k
 		P.tilt += sin(t * 3.3) * 0.09 * k
-		P.shut = max(P.shut, 0.45 * k)
+		P.joy = k > 0.4
 		P.pitch += 0.08 * k
 		P.mouth, P.open = if (t * 1.05) % 1 < 0.6 then "o" else "smile", 0.3
 		P.flap = 0.12 * k
@@ -374,14 +374,16 @@ return function(Folk: any)
 		P.R = P.R:Lerp(v3(0.68, sh.Y + 0.66 + sin(t * 30) * 0.05, -0.1), k)
 		P.roll -= 0.24 * k
 		P.tilt += 0.07 * k
-		P.shut = max(P.shut, 0.55 * k)
+		P.joy = k > 0.4
 		P.quick = 260
 	end
 	function BIT.nose(_, P, u, _, _, sh)
 		local k = hill(u, 0.3)
 		P.R = P.R:Lerp(v3(-0.18 + 0.4 * u, sh.Y + 0.42, -0.84), k)
 		P.pitch += 0.1 * k
-		P.shut = max(P.shut, 0.7 * k)
+		if k > 0.45 then
+			P.shut = 1
+		end
 	end
 	function BIT.boots(_, P, u, t)
 		local k = hill(u, 0.2)
@@ -548,7 +550,7 @@ return function(Folk: any)
 			P.mouth = "sad"
 			P.pitch -= 0.1
 			P.bow -= 0.08
-			P.shut = 0.18
+			P.shut = 0.1
 			P.droop = 0.5 * (1 - happy)
 		end
 		if seated then
@@ -792,19 +794,24 @@ return function(Folk: any)
 		push(self.frown, P.frown, 160, 18, dt)
 		self.lung = (self.lung or t) + dt * (if P.breath > 1 then 1.55 else 2.5)
 		local lung = sin(self.lung) * P.breath
+		if P.joy and not self.lit.joy then
+			-- one eye laughs with its lid
+			P.shut = max(P.shut, 0.3)
+		end
 		self.sideX = (self.sideX or 0) + (P.side - (self.sideX or 0)) * min(1, dt * (if soft then 40 else 8))
 
 		-- blinking
 		if t > self.nextBlink then
-			self.blink = 0.12
+			self.blink = 0.11
 			self.nextBlink = t + (if self.rng:NextNumber() < 0.22 then 0.22 else self.rng:NextNumber(1.8, 5))
 		end
 		local shut: number = P.shut + max(0, -self.pitch.x * 0.12)
 		if self.blink > 0 then
+			-- shut at once and open at once: a lid caught half way looks bored
 			self.blink -= dt
-			shut = 1
+			self.shut = if self.blink > 0 then 1 else clamp(shut, -0.15, 1)
 		end
-		self.shut += (clamp(shut, -0.15, 1) - self.shut) * min(1, dt * (if self.blink > 0 then 42 else 16))
+		self.shut += (clamp(shut, -0.15, 1) - self.shut) * min(1, dt * (if self.blink > 0 then 0 else 16))
 		if self.fresh then
 			for _, k in { "yaw", "pitch", "roll", "tilt", "bow", "twist", "rise", "brow", "frown" } do
 				self[k].v = 0
@@ -835,10 +842,25 @@ return function(Folk: any)
 		J.head = head
 		J.eyes = head * cf(0, e.y, e.z)
 		J.iris = J.eyes * cf(self.eyeX, self.eyeY, 0)
-		J.lids = J.eyes * ang(Shape.SHUT * self.shut, 0, 0)
-		local joy: any = self.lit.joy
-		if joy and joy.on ~= P.joy then
-			self:show(joy, P.joy)
+		-- the inner corner of a lid is a little up, that makes them look dear; only when they are cross it goes down
+		local mad = self.frown.x
+		local slant = (-0.2 + (if mad > 0 then mad * 0.62 else mad * 0.16)) * (0.3 + 0.7 * min(1, self.shut * 3))
+		local shutter = ang(Shape.SHUT * self.shut, 0, 0)
+		if e.one then
+			J.lidM = J.eyes * Shape.hinge(e, 0, 0) * shutter
+		else
+			J.lidL = J.eyes * Shape.hinge(e, -1, slant) * shutter
+			J.lidR = J.eyes * Shape.hinge(e, 1, slant) * shutter
+		end
+		local joy: any, nap: any = self.lit.joy, self.lit.nap
+		local how = if P.joy and joy then 1 elseif self.shut > 0.8 and nap then 2 else 0
+		if how ~= self.closed then
+			self.closed = how
+			self:show(joy, how == 1)
+			self:show(nap, how == 2)
+			for _, p in self.open3 do
+				self:show(p, how == 0)
+			end
 		end
 		J.mouth = head * cf(rig.mouth) * ang(rig.mouthTip or 0, 0, 0)
 		if rig.jaw then
@@ -853,7 +875,7 @@ return function(Folk: any)
 				J[if i < 0 then "browL" else "browR"] = head
 					* cf(i * b.X, b.Y + self.brow.x * 0.075, b.Z)
 					* ang(0, -i * e.turn, 0)
-					* ang(0, 0, i * self.frown.x * 0.5)
+					* ang(0, 0, i * (self.frown.x * 0.5 - 0.14))
 			end
 		end
 		if rig.cap then
@@ -1043,7 +1065,7 @@ return function(Folk: any)
 						P.joy = true
 					end
 				else
-					P.shut = max(P.shut, 0.16)
+					P.shut = max(P.shut, 0.04)
 				end
 				if since - dt < 0.6 and since >= 0.6 then
 					self.sq.v -= 2.5

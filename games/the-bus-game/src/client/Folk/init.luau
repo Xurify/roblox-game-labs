@@ -296,6 +296,8 @@ function Folk.new(parent: Instance, kind: string, look: number, options: any?): 
 		mouth = "",
 		open = 0,
 		lit = {} :: { [string]: Piece },
+		open3 = {} :: { any },
+		closed = 0,
 		panting = false,
 		shock = 0,
 		holder = nil :: (() -> CFrame)?,
@@ -326,6 +328,8 @@ function Folk.dress(self: any, kind: string, look: number, o: Options?)
 		p.part:Destroy()
 	end
 	self.pieces, self.lit, self.swings, self.J = {}, {}, {}, {}
+	self.closed = 0
+	self.open3 = {} -- eyes, irises and lids: gone while it laughs
 	self.parts = nil
 	self.kind, self.look, self.home = kind, look, o and o.home
 	self.info, self.rig, self.voice = k, k.rig, k.voice
@@ -347,6 +351,16 @@ function Folk.dress(self: any, kind: string, look: number, o: Options?)
 			self:add(c, "cap", cf(off.Position * m))
 		elseif joint == "joy" then
 			self.lit.joy = self:add(part:Clone(), "eyes", off, true)
+		elseif joint == "nap" then
+			self.lit.nap = self:add(part:Clone(), "eyes", off, true)
+		elseif joint == "lid" then
+			for _, side in if self.rig.eyes.one then { "M" } else { "L", "R" } do
+				local lid = self:add(part:Clone(), "lid" .. side, off)
+				table.insert(self.open3, lid)
+			end
+		elseif joint == "eyes" or joint == "iris" then
+			local eye = self:add(part:Clone(), joint, off)
+			table.insert(self.open3, eye)
 		else
 			self:add(part:Clone(), joint, off)
 		end

@@ -12,7 +12,7 @@ local sin, cos, pi, clamp, abs = math.sin, math.cos, math.pi, math.clamp, math.a
 local Duckling = { kind = "duckling", voice = "duckling" }
 
 local EYES: Shape.Eyes =
-	{ x = 0.36, y = 0.66, z = -0.5, size = v3(0.33, 0.43, 0.26), turn = 0.46, iris = 0.88, tip = 0.06 }
+	{ x = 0.37, y = 0.7, z = -0.5, size = v3(0.4, 0.51, 0.26), turn = 0.46, iris = 0.86, tip = 0.06 }
 Duckling.EYES = EYES
 local FUR = {
 	{ fur = hex("FFCB3D"), pale = hex("FFF1B0"), inner = hex("FF9D6B"), beak = hex("F58A2C"), eye = hex("3F6FA8") },
@@ -96,7 +96,7 @@ function Duckling.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	Shape.pair(bumps, 0.72, -0.42, -0.5, 0.13, 0.12) -- fat cheeks
 	Shape.pair(bumps, 0.45, 0.16, -0.85, -0.05, 0.05)
 	table.insert(bumps, Shape.bump(0, 1, 0.1, 0.03, 0.2))
-	local down = Mesh.rough(0.02, 6, 4)
+	local down = Mesh.rough(0.009, 4, 4)
 	Shape.sculpt(b, v3(1.44, 1.24, 1.3), 4, cf(0, 0.6, 0), bumps, function(d)
 		local col = c.fur:Lerp(c.fur:Lerp(hex("E8862E"), 0.35), clamp((d.Y - 0.2) * 0.55, 0, 0.5))
 		local m = 0
@@ -134,7 +134,7 @@ function Duckling.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	end
 	-- the upper half of the beak: broad, a little turned up in front, with a ridge
 	local from = #b.p
-	b:blob(v3(0.62, 0.2, 0.62), 3, cf(0, 0.44, -0.72), c.beak, function(d)
+	b:blob(v3(0.55, 0.2, 0.66), 3, cf(0, 0.44, -0.75), c.beak, function(d)
 		local front = clamp(-d.Z, 0, 1)
 		return 1 + 0.1 * abs(d.X) * front - 0.12 * clamp(d.Z, 0, 1)
 	end)
@@ -150,7 +150,7 @@ function Duckling.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	for s = -1, 1, 2 do
 		b:blob(v3(0.05, 0.03, 0.075), 1, cf(s * 0.1, 0.56, -0.78), c.beak:Lerp(Shape.BLACK, 0.55))
 	end
-	b:shade({ low = 0.92, high = 1.04, grain = 0.03, under = 0.12 })
+	Shape.fur(b, hex("F0932B"), 0.35)
 	if extra == "glasses" then
 		Dress.glasses(b, eyes, hex("3B4C7A"))
 	elseif extra == "plaster" then
@@ -164,11 +164,11 @@ end
 function Duckling.jaw(c: any): Mesh.Builder
 	local b = Mesh.new()
 	-- origin: the hinge. A shallow dish with a tongue in it
-	b:blob(v3(0.5, 0.13, 0.5), 3, cf(0, -0.01, -0.2), c.beak:Lerp(Shape.BLACK, 0.12))
+	b:blob(v3(0.42, 0.11, 0.5), 3, cf(0, -0.005, -0.2), c.beak:Lerp(hex("D9601E"), 0.4))
 	for i, p in b.p do
 		b.p[i] = v3(p.X, p.Y + 0.42 * p.X * p.X - (if p.Y > 0 then p.Y * 0.8 else 0), p.Z)
 	end
-	b:blob(v3(0.4, 0.05, 0.4), 2, cf(0, 0.012, -0.19), hex("8E3340"))
+	b:blob(v3(0.34, 0.05, 0.4), 2, cf(0, 0.012, -0.19), hex("8E3340"))
 	b:blob(v3(0.24, 0.07, 0.28), 2, cf(0, 0.03, -0.2), hex("F0897F"))
 	return b
 end
@@ -188,7 +188,6 @@ local function curl(c: any): BasePart?
 			return 0.07 * (1 - t) + 0.016
 		end, 6, c.fur)
 	end
-	b:shade({ low = 0.95, high = 1.03, grain = 0.02, under = 0.1 })
 	return Shape.felt(b, "Curl")
 end
 
@@ -309,22 +308,28 @@ function Duckling.jobs(look: number): { [string]: Shape.Job }
 				return Shape.iris(EYES, c.eye)
 			end,
 		},
-		lids = {
-			key = f .. "lids",
+		lid = {
+			key = f .. "lid",
 			make = function()
-				return Shape.lids(EYES, c.fur:Lerp(c.pale, 0.35))
+				return Shape.lid(EYES, c.fur:Lerp(c.pale, 0.35))
 			end,
 		},
 		joy = {
 			key = f .. "joy",
 			make = function()
-				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.5))
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.55))
+			end,
+		},
+		nap = {
+			key = f .. "nap",
+			make = function()
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.55), true)
 			end,
 		},
 		brow = {
 			key = f .. "brow",
 			make = function()
-				return Shape.brow(0.24, 0.036, c.beak:Lerp(Shape.BLACK, 0.45))
+				return Shape.brow(0.15, 0.028, c.beak:Lerp(Shape.BLACK, 0.3))
 			end,
 		},
 		bag = {
@@ -348,12 +353,12 @@ local function corners(name: string, up: number): () -> BasePart?
 			for i = 0, 6 do
 				local t = i / 6
 				p[i + 1] = v3(
-					s * (0.31 + 0.1 * sin(t * pi * 0.5)),
-					0.03 + up * (0.13 * t),
+					s * (0.275 + 0.07 * sin(t * pi * 0.5)),
+					0.03 + up * (0.09 * t),
 					-0.02 + 0.06 * t + 0.05 * (1 - cos(t * 1.4))
 				)
 			end
-			b:tube(p, 0.019, 5, Shape.INK)
+			b:tube(p, 0.016, 5, Shape.INK)
 		end
 		local part = Shape.shine(b, "Mouth", 0)
 		if part then

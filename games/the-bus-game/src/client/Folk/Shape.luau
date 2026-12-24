@@ -8,7 +8,7 @@ local Carve = require(script.Parent.Carve)
 
 local Shape = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
-local sin, cos, pi, abs, exp, clamp, sqrt = math.sin, math.cos, math.pi, math.abs, math.exp, math.clamp, math.sqrt
+local sin, cos, pi, abs, exp, clamp, min = math.sin, math.cos, math.pi, math.abs, math.exp, math.clamp, math.min
 local noise, smooth = math.noise, Paint.smooth
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new()
 Shape.WHITE, Shape.BLACK = WHITE, BLACK
@@ -109,7 +109,19 @@ end
 
 local FELT = Enum.Material.Fabric
 function Shape.felt(b: Mesh.Builder, name: string, uv: number?): BasePart?
-	return Shape.bake(b, { smooth = 75, material = FELT, name = name, uv = uv or 1.4 })
+	return Shape.bake(b, { smooth = 75, material = FELT, name = name, uv = uv or 1.1 }, Shape.cloth("fur"))
+end
+-- soft light painted into fur: never grey, always towards a warmer, deeper version of its own colour
+function Shape.fur(b: Mesh.Builder, deep: Color3, k: number?)
+	local lo, hi = math.huge, -math.huge
+	for _, p in b.p do
+		lo, hi = min(lo, p.Y), math.max(hi, p.Y)
+	end
+	for i, p in b.p do
+		local t = (p.Y - lo) / math.max(1e-3, hi - lo)
+		local low = clamp(1 - t * 2.2, 0, 1) ^ 1.5
+		b.c[i] = b.c[i]:Lerp(deep, low * (k or 0.3))
+	end
 end
 function Shape.shine(b: Mesh.Builder, name: string, reflect: number?): BasePart?
 	return Shape.bake(b, {
@@ -134,14 +146,24 @@ function Shape.cloth(what: string): Content?
 	local n = 192
 	local made = Paint.image(n, n, function(px: number, py: number)
 		local u, v = px / n, py / n
-		local k = 1
+		local k: number = 1
 		-- all of them repeat without a seam: only whole numbers of waves
-		if what == "knit" then
+		local warm = 0
+		if what == "fur" then
+			-- short soft hairs, hardly there; the dips are warm, so that nobody looks dirty
+			local a, c = u * 2 * pi, v * 2 * pi
+			local bend = sin(a * 2 + sin(c) * 1.4) * 3 + sin(c * 3) * 1.5
+			local hair = noise(sin(a) * 9 + cos(a) * 9 + bend, v * 6 + sin(c) * 2, 3) * 0.6
+				+ noise(px * 0.55 + bend, py * 0.12 + sin(c) * 2, 9) * 0.4
+			k = 0.985 + clamp(hair, -0.5, 0.5) * 0.1
+			warm = (1 - k) * 1.2
+		elseif what == "knit" then
 			local col = (u * 16) % 1
 			local side = abs(col - 0.5) * 2 -- 0 in the middle of a rib
 			local lean = if col < 0.5 then 1 else -1
 			local stitch = sin((v * 18 + side * 0.55 * lean * lean) * 2 * pi)
-			k = 0.97 - smooth(0.55, 1, side) * 0.42 + stitch * 0.1 * (1 - side)
+			k = 0.97 - smooth(0.5, 1, side) * 0.3 + stitch * 0.09 * (1 - side)
+			warm = (1 - k) * 0.35
 		elseif what == "cord" then
 			local col = abs(((u * 22 + 0.487) % 1) - 0.5) * 2
 			k = 0.98 - smooth(0.4, 1, col) * 0.3 + noise(px * 0.7, py * 0.15, 2) * 0.12
@@ -159,8 +181,10 @@ function Shape.cloth(what: string): Content?
 			k = 0.95 + noise(px * 0.16, py * 0.16, 3) * 0.13 - smooth(0.25, 0.5, noise(px * 0.05, py * 0.05, 8)) * 0.18
 			k += smooth(0.44, 0.6, noise(px * 0.31, py * 0.07, 12)) * 0.12
 		end
-		k += noise(px * 0.05, py * 0.05, 31) * 0.05
-		return k, k, k, 1
+		if what ~= "fur" then
+			k += noise(px * 0.05, py * 0.05, 31) * 0.05
+		end
+		return min(1, k + warm * 0.5), k, k - warm * 0.4, 1
 	end)
 	if made then
 		pictures[what] = made
@@ -222,6 +246,21 @@ function Shape.stitch(b: Mesh.Builder, path: { Vector3 }, c: Color3, every: numb
 	end
 end
 
+-- a flat band along a path; every point is a place on the skin that looks outwards (Dress.on)
+function Shape.strap(b: Mesh.Builder, path: { CFrame }, wide: number, thick: number, c: Color3)
+	local rows = {}
+	for i, at in path do
+		local d = path[min(i + 1, #path)].Position - path[math.max(i - 1, 1)].Position
+		local n = at.LookVector
+		local side = d:Cross(n)
+		side = if side.Magnitude > 1e-5 then side.Unit * wide / 2 else at.RightVector * wide / 2
+		local p = at.Position
+		local up = n * thick
+		rows[i] = { p - side, p - side * 0.9 + up, p + side * 0.9 + up, p + side }
+	end
+	b:loft(rows, c, false, false)
+end
+
 function Shape.button(b: Mesh.Builder, at: CFrame, r: number, c: Color3)
 	-- axis towards -Z
 	local face = at * ang(-pi / 2, 0, 0)
@@ -246,29 +285,36 @@ export type Eyes = {
 local function eyeAt(e: Eyes, s: number): CFrame
 	return cf(s * e.x, 0, 0) * ang(0, -s * e.turn, 0) * ang(e.tip or 0, 0, 0)
 end
--- a cap on the skin of the eye, from the middle out to `to` (0 to 1 of the half width)
-local function cap(
+-- The front of an eye is a shallow bowl, the same one for the white and for the iris: the iris can slide on it without
+-- ever dipping in. x, y from the middle of the eye
+local function bowl(e: Eyes, x: number, y: number): number
+	return -e.size.Z / 2 + (x * x + y * y) / (1.5 * e.size.X)
+end
+-- a patch of that bowl, `rx` and `ry` half its size, `out` in front of it, with an edge that goes back to `skirt`
+local function patch(
 	b: Mesh.Builder,
+	e: Eyes,
 	at: CFrame,
-	size: Vector3,
-	to: number,
-	grow: number,
+	rx: number,
+	ry: number,
+	out: number,
+	skirt: number,
 	paint: (k: number, t: number) -> Color3
 )
-	local n, m = 7, 20
+	local n, m = 8, 28
 	local ids: { { number } } = {}
-	for i = 0, n do
-		local k = i / n
-		local a = math.asin(clamp(to * k, 0, 0.98))
+	for i = 0, n + 1 do
+		local k = min(i / n, 1)
 		local row = {}
 		for j = 0, m - 1 do
 			local t = j / m * 2 * pi
-			local p = v3(sin(a) * cos(t) * size.X, sin(a) * sin(t) * size.Y, -cos(a) * size.Z) * (0.5 * grow)
-			row[j + 1] = b:vert(at * p, paint(k, t))
+			local x, y = k * rx * cos(t), k * ry * sin(t)
+			local z = bowl(e, x, y) - out
+			row[j + 1] = b:vert(at * v3(x, y, if i > n then z + skirt else z), paint(k, t))
 		end
 		ids[i + 1] = row
 	end
-	for i = 1, n do
+	for i = 1, n + 1 do
 		for j = 1, m do
 			local q = j % m + 1
 			b:quad(ids[i][j], ids[i][q], ids[i + 1][q], ids[i + 1][j])
@@ -278,112 +324,141 @@ end
 
 function Shape.whites(e: Eyes, c: Color3?): BasePart?
 	local b = Mesh.new()
+	local white = c or hex("FFFCF5")
+	local shadow = white:Lerp(hex("8E86A8"), 0.5)
 	for s = (if e.one then 1 else -1), 1, 2 do
 		local at = eyeAt(e, s)
-		b:blob(e.size, 3, at, c or hex("FFFBF2"))
-		-- a soft dark line around it, so that the eye reads from the other end of the bus
+		local rx, ry = e.size.X / 2, e.size.Y / 2
+		patch(b, e, at, rx, ry, 0, 0.16, function(k, t)
+			-- the shade of the lid on the upper edge
+			return white:Lerp(shadow, clamp((k * sin(t) - 0.45) * 1.6, 0, 0.75))
+		end)
+		-- a soft dark line around it, fat above and thin below, so that the eye reads from the other end of the bus
 		local line = {}
-		for i = 0, 20 do
-			local t = i / 20 * 2 * pi
-			line[i + 1] = at * v3(cos(t) * e.size.X * 0.5, sin(t) * e.size.Y * 0.5, -e.size.Z * 0.06)
+		for i = 0, 30 do
+			local t = i / 30 * 2 * pi - pi / 2
+			local x, y = cos(t) * rx, sin(t) * ry
+			line[i + 1] = at * v3(x, y, bowl(e, x, y) - 0.004)
 		end
-		b:tube(line, e.size.X * 0.052, 5, Shape.INK)
+		b:tube(line, function(t)
+			return e.size.X * (0.024 + 0.04 * sin(t * pi) ^ 2)
+		end, 6, Shape.INK)
 	end
 	return Shape.shine(b, "Eyes", 0.02)
 end
 
+-- closed eyes lie a little deeper than open ones
+local SUNK = 0.07
+-- e.iris = its size: 1 is as wide as the eye
 function Shape.iris(e: Eyes, c: Color3): BasePart?
 	local b = Mesh.new()
-	local dark = c:Lerp(BLACK, 0.72)
-	local light = c:Lerp(WHITE, 0.35)
+	local dark = c:Lerp(BLACK, 0.68)
+	local light = c:Lerp(hex("FFF1C9"), 0.6)
+	local r = min(e.size.X, e.size.Y) / 2 * e.iris
+	local hy = if e.one then 1 else 1.16
 	for s = (if e.one then 1 else -1), 1, 2 do
 		local at = eyeAt(e, s)
-		local round = v3(math.min(e.size.X, e.size.Y), math.min(e.size.X, e.size.Y) * 1.12, e.size.Z)
-		cap(b, at, round, e.iris, 1.05, function(k, t)
-			if k > 0.93 then
+		patch(b, e, at, r, r * hy, 0.02, 0.03, function(k, t)
+			if k > 0.95 then
 				return dark
 			end
-			if k < 0.56 then
+			-- a big round pupil; below it the colour glows, where light collects
+			if k < 0.6 then
 				return Shape.INK
 			end
-			-- lighter at the bottom, where light collects
-			return c:Lerp(light, clamp(-sin(t) * 0.8 + 0.1, 0, 1)):Lerp(dark, clamp(sin(t) * 0.6, 0, 0.6))
+			local up = sin(t) * k
+			return c:Lerp(light, clamp(-up * 1.5 - 0.15, 0, 1)):Lerp(dark, clamp(up * 0.95 + 0.12, 0, 0.9))
 		end)
-		local g = round / 2
-		local up = at * cf(-g.X * 0.3, g.Y * 0.38, -g.Z * 0.95)
-		b:blob(v3(g.X * 0.5, g.Y * 0.5, g.Z * 0.34), 2, up, WHITE)
-		b:blob(v3(g.X * 0.22, g.Y * 0.22, g.Z * 0.26), 1, at * cf(g.X * 0.32, -g.Y * 0.32, -g.Z * 0.97), WHITE)
+		local function spark(x: number, y: number, w: number)
+			local p = at * v3(x * r, y * r * hy, bowl(e, x * r, y * r * hy) - 0.026)
+			b:blob(v3(w * r, w * r * 1.12, 0.03), 2, cf(p) * at.Rotation, WHITE)
+		end
+		spark(0.32, 0.42, 0.62)
+		spark(-0.36, -0.4, 0.27)
+		spark(-0.08, -0.62, 0.13)
 	end
 	return Shape.shine(b, "Iris", 0.02)
 end
 
--- Both upper lids in one piece; turned 0 = open, turned Shape.SHUT = closed.
-Shape.SHUT = math.rad(-128)
-function Shape.lids(e: Eyes, c: Color3, lash: Color3?): BasePart?
+-- One upper lid, the same for both sides. Its origin is the hinge (Shape.hinge); turned 0 = open, turned Shape.SHUT = closed.
+Shape.SHUT = math.rad(-114)
+local function lidSize(e: Eyes): (number, number)
+	local r = e.size.Y * 0.57
+	return r, r - e.size.Z * 0.5 - 0.075
+end
+-- where the lid of side s hangs. roll: the inner corner up (worried, dear) or down (cross)
+function Shape.hinge(e: Eyes, s: number, roll: number): CFrame
+	local _, back = lidSize(e)
+	return cf(s * e.x, 0, 0) * ang(0, -s * e.turn, 0) * ang(e.tip or 0, 0, 0) * ang(0, 0, s * roll) * cf(0, 0, back)
+end
+function Shape.lid(e: Eyes, c: Color3, lash: Color3?): BasePart?
 	local b = Mesh.new()
-	local shut = Shape.SHUT
-	for s = (if e.one then 1 else -1), 1, 2 do
-		local m = math.max(e.size.Y, e.size.Z) * 0.535
-		local r = v3(e.size.X * 0.56, m, m)
-		local at = cf(s * e.x, 0, 0) * ang(0, -s * e.turn, 0)
-		local ring = {}
-		local rows = {}
-		for k = 0, 7 do
-			local a = k / 7 * pi / 2
-			local row = {}
-			for i = 0, 17 do
-				local t = i / 18 * 2 * pi
-				local d = v3(sin(a) * cos(t), sin(a) * sin(t), cos(a))
-				local q = ang(math.rad(-26), 0, 0) * d
-				row[i + 1] = at * v3(q.X * r.X, q.Y * r.Y, q.Z * r.Z)
-			end
-			rows[8 - k] = row
+	local m = lidSize(e)
+	local r = v3(e.size.X * 0.545, m, m)
+	local tilt = ang(math.rad(-38), 0, 0)
+	local rows = {}
+	local n = 26
+	for k = 0, 8 do
+		local a = k / 8 * pi / 2
+		local row = {}
+		for i = 0, n - 1 do
+			local t = i / n * 2 * pi
+			local q = tilt * v3(sin(a) * cos(t), sin(a) * sin(t), cos(a))
+			row[i + 1] = v3(q.X * r.X, q.Y * r.Y, q.Z * r.Z)
 		end
-		b:loft(rows, c, false, false)
-		local back = {}
-		for i, row in rows do
-			local flip = table.create(18, Vector3.zero)
-			for k = 1, 18 do
-				flip[k] = row[19 - k]:Lerp(at.Position, 0.03)
-			end
-			back[i] = flip
-		end
-		b:loft(back, c:Lerp(BLACK, 0.35), false, false)
-		for i, p in rows[1] do
-			if i <= 10 then
-				ring[i] = p
-			end
-		end
-		b:tube(ring, e.size.X * 0.06, 5, lash or Shape.INK)
-		-- the drawn line of a closed eye, hidden in the head while it is open
-		local line, turn = {}, ang(-shut, 0, 0)
-		for k = -6, 6 do
-			local u = k / 6
-			local d = v3(u * 0.86, -0.12 + 0.34 * u * u, 0)
-			d = v3(d.X, d.Y, -sqrt(math.max(0, 1 - d.X * d.X - d.Y * d.Y)))
-			line[k + 7] = at * (turn * v3(d.X * r.X * 1.01, d.Y * r.Y * 1.01, d.Z * r.Z * 1.01))
-		end
-		b:tube(line, e.size.X * 0.062, 5, Shape.INK)
+		rows[9 - k] = row
 	end
-	return Shape.felt(b, "Lids")
+	b:loft(rows, c, false, false)
+	local back = {}
+	for i, row in rows do
+		local flip = table.create(n, Vector3.zero)
+		for k = 1, n do
+			flip[k] = row[n + 1 - k] * 0.97
+		end
+		back[i] = flip
+	end
+	b:loft(back, c:Lerp(BLACK, 0.35), false, false)
+	local ring = {}
+	for i = 3, n // 2 - 1 do -- its ends stay inside the dark rim of the eye
+		table.insert(ring, rows[1][i])
+	end
+	b:tube(ring, function(t)
+		return e.size.X * (0.006 + 0.056 * sin(t * pi) ^ 0.7)
+	end, 6, lash or Shape.INK)
+	return Shape.felt(b, "Lid")
 end
 
--- Eyes pinched shut with laughter: two little hills
-function Shape.joy(e: Eyes, c: Color3): BasePart?
+-- Closed eyes, instead of the open ones: "joy" two little hills, "nap" two little bowls with lashes
+function Shape.joy(e: Eyes, c: Color3, nap: boolean?): BasePart?
 	local b = Mesh.new()
 	for s = (if e.one then 1 else -1), 1, 2 do
 		local at = eyeAt(e, s)
-		b:blob(e.size * v3(1.1, 1.05, 1.12), 2, at, c)
+		local rx, ry = e.size.X * 0.54, e.size.Y * 0.52
+		patch(b, e, at, rx, ry, -SUNK, 0.12, function()
+			return c
+		end)
 		local line = {}
-		for k = -6, 6 do
-			local u = k / 6
-			local x, y = u * 0.8, 0.16 - 0.5 * u * u
-			local z = -sqrt(math.max(0, 1 - x * x - y * y))
-			line[k + 7] = at * (v3(x * 0.55, y * 0.52, z * 0.58) * e.size)
+		for k = -7, 7 do
+			local u = k / 7
+			local x = u * rx * 0.86
+			local y = (if nap then -0.42 + 0.5 * u * u else 0.34 - 0.78 * u * u) * ry
+			line[k + 8] = at * v3(x, y, bowl(e, x, y) + SUNK - 0.018)
 		end
-		b:tube(line, e.size.X * 0.075, 6, Shape.INK)
+		b:tube(line, function(t)
+			return e.size.X * (0.035 + 0.045 * sin(t * pi))
+		end, 7, Shape.INK)
+		if nap then
+			-- two lashes at the outer corner
+			for i = 0, 1 do
+				local p = line[if s > 0 then 14 - i * 2 else 2 + i * 2]
+				local out = at:VectorToWorldSpace(v3(s * (0.09 - i * 0.03), -0.05 - i * 0.03, 0.01)) * (e.size.X / 0.42)
+				b:tube({ p, p + out }, function(t)
+					return e.size.X * 0.045 * (1 - t * 0.8)
+				end, 5, Shape.INK)
+			end
+		end
 	end
-	return Shape.felt(b, "Joy")
+	return Shape.felt(b, if nap then "Nap" else "Joy")
 end
 
 function Shape.brow(w: number, thick: number, c: Color3): BasePart?
@@ -414,7 +489,7 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?): { [string]: 
 			b:tube(p, r or 0.022, 6, ink)
 			if teeth and name ~= "wavy" then
 				for s = -1, 1, 2 do
-					b:box(v3(0.075, 0.1, 0.035), 0.012, cf(s * 0.041, f(0) - 0.05, 0), hex("FFFDF2"))
+					b:blob(v3(0.075, 0.1, 0.05), 2, cf(s * 0.037, f(0) - 0.045, 0.005) * ang(0.35, 0, 0), WHITE)
 				end
 			end
 			return Shape.shine(b, "Mouth", 0)
@@ -452,7 +527,7 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?): { [string]: 
 			b:blob(v3(wide * 0.56, high * 0.62, 0.05), 2, cf(0, -high * 0.62, -0.005), tongue)
 			if teeth and tooth ~= false then
 				for s = -1, 1, 2 do
-					b:box(v3(0.08, 0.11, 0.035), 0.012, cf(s * 0.043, high * top - 0.05, -0.012), hex("FFFDF2"))
+					b:blob(v3(0.08, 0.11, 0.05), 2, cf(s * 0.039, high * top - 0.05, -0.012) * ang(0.35, 0, 0), WHITE)
 				end
 			end
 			return Shape.shine(b, "Mouth", 0)

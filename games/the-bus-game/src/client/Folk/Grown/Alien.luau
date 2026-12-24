@@ -189,16 +189,10 @@ local JOBS = {
 			return Shape.iris(EYE, hex("46C46A"))
 		end,
 	},
-	lids = {
+	lid = {
 		key = "alienlids",
 		make = function()
-			return Shape.lids(EYE, hex("8FDF86"))
-		end,
-	},
-	joy = {
-		key = "alienjoy",
-		make = function()
-			return Shape.joy(EYE, hex("9BE585"))
+			return Shape.lid(EYE, hex("8FDF86"))
 		end,
 	},
 	brow = {
