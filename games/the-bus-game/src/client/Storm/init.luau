@@ -337,15 +337,15 @@ local function clouds(self: any, dt: number)
 			if q.ring then
 				-- inside the storm: a slow glow in the cloud itself, low enough for the windows. Without it they were black
 				q.wait, a, r, y =
-					self.rng:NextNumber(1.2, 2.6), self.rng:NextNumber(-pi, pi), R - 34, self.rng:NextNumber(4, 40)
-				q.image.ImageColor3 = c(150, 164, 214)
+					self.rng:NextNumber(1.2, 2.6), self.rng:NextNumber(-pi, pi), R - 34, self.rng:NextNumber(0, 26)
+				q.image.ImageColor3 = c(170, 186, 236)
 			end
 			q.part.CFrame = cf(sin(a) * r, y, cos(a) * r)
 		end
 		-- twice, the second time weaker
 		local k = math.max(1 - q.age * 5, 0.8 - math.abs(q.age - 0.32) * 2.6, 0)
 		if q.ring then
-			k = sin(clamp(q.age / 1.9, 0, 1) * pi) ^ 2 * 0.6
+			k = sin(clamp(q.age / 1.9, 0, 1) * pi) ^ 2 * 0.9
 		end
 		q.image.ImageTransparency = 1 - k * 0.75
 	end

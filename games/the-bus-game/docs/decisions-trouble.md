@@ -24,7 +24,7 @@ A whole first trip (tree, storm wave with bridge, back to the workshop) was play
 | Tapper | a hat at the lower edge of the window, then the whole gentleman, knocks with one long finger | leans in over the sill, looks left and right, and sneezes a bus full of snow | lifts his hat, falls behind and bows to every window he passes | `kind(by)`: blanket. Nobody calls it yet |
 | Fire | milk boils over | half a second of nothing, then burnt marshmallows through the whole bus | far too much foam, it sets like a cake | `kind(by)`: a mug. Nobody calls it yet |
 
-Hitchhiker and Tapper take the figures of `Folk`. The machine's own flames burn inside the copper where nobody sees them (measured by us in a close picture), so Fire has flames of its own.
+Hitchhiker and Tapper take the figures of `Folk`. When one is tipped over or hangs from the roof, the figure draws itself through its own `apply`, already carried. Moving its parts afterwards lost its eyes for up to half a second after a sneeze (seen in a picture). The machine's own flames burn inside the copper where nobody sees them (measured by us in a close picture), so Fire has flames of its own.
 
 ## Storm
 
@@ -35,7 +35,7 @@ Hitchhiker and Tapper take the figures of `Folk`. The machine's own flames burn 
 | Toward its two ends the storm front gets lower and stays behind | At the side windows one saw where the rain was cut off | seen in a trip, the repair not looked at from the side | |
 | The code of the storm takes 0.13 to 0.39 ms a frame, worst 4.4 | The budget is 0.5 | measured by us in the demo at 15 frames a second, code only, not the drawing | the slow frames while things are carved are longer |
 | In the wave the front stays open | The strip of evening ahead is where everybody wants to go, and it shows the bridge | design | less dark than a closed sky |
-| Caught: the same six pieces close to a ring that turns | No new things in memory at the worst moment | seen in the demo, not in a trip | |
+| Caught: the same six pieces close to a ring that turns, with a slow blue glow in the cloud | No new things in memory at the worst moment. Without the glow the side windows were just black | caught and lost in a real trip; the glow seen in the demo only | |
 | Once in every catch a face looks out of the cloud for three quarters of a second, to the left of the mirror | One player sees it, the others do not believe it | design; its picture seen in the demo on a phone screen | nobody may notice |
 | Kids at the kerb stand on an island of lamp light | You must see them early enough to steer | seen in a trip | |
 | The bridge: no rain, no wind, drops from the beams, behind it evening | Silence is the reward | measured by us in pictures | |

@@ -1,5 +1,5 @@
 --!strict
--- Every danger from its sign to its end, answered rightly and wrongly. Set workspace.Only to see one of them.
+-- Every danger from its sign to its end, answered rightly and wrongly. The scenes with the most in them come first.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Stage = require(script.Parent.Parent.Trouble.Stage)
@@ -30,9 +30,8 @@ function Demo.play(kit: any)
 		end
 	end
 	s.leg({ land = "LOW" }, 500)
-	-- fire
-	kit.look(v3(1.5, 5.6, 11), v3(-6, 5.6, 22))
-	for _, how in { "right", "wrong" } do
+	local function fire(how: string)
+		kit.look(v3(1.5, 5.6, 11), v3(-6, 5.6, 22))
 		local d = Dangers.new(kit, { id = "fire", at = BusPlan.TEA.Position })
 		d:sign()
 		s.wait(2.6)
@@ -56,9 +55,8 @@ function Demo.play(kit: any)
 			s.wait(4)
 		end
 	end
-	-- the Hitchhiker
-	kit.look(v3(-5.2, 5.6, -16.6), v3(0.5, 4.4, -60))
-	for _, how in { "right", "wrong" } do
+	local function hitchhiker(how: string)
+		kit.look(v3(-5.2, 5.6, -16.6), v3(0.5, 4.4, -60))
 		s.dist, s.speed = 500, 0
 		s.wait(0.6)
 		local d = Dangers.new(kit, { id = "hitchhiker", dist = s.dist + 330, kid = "kid_03" })
@@ -114,9 +112,9 @@ function Demo.play(kit: any)
 			kit.state().phase = "road"
 		end
 	end
-	-- the Tapper at window 7, right side
-	s.speed = 40
-	for _, how in { "right", "wrong" } do
+	-- at window 7, right side
+	local function tapper(how: string)
+		s.speed = 40
 		local at = BusPlan.WINDOWS[7].at.Position
 		local d = Dangers.new(kit, { id = "tapper", n = 7, at = at })
 		kit.look(v3(-2.6, 5.4, 1.5), v3(8.8, 6.6, -2.5))
@@ -143,6 +141,11 @@ function Demo.play(kit: any)
 			s.wait(2)
 			kit.bus:window(7, 0)
 		end
+	end
+	for _, how in { "wrong", "right" } do
+		hitchhiker(how)
+		tapper(how)
+		fire(how)
 	end
 end
 
