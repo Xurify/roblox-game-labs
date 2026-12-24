@@ -28,13 +28,7 @@ function Him.window(self: any): Vector3
 end
 function Him.sign(self: any)
 	Fx.blink(self.kit, 0.4)
-	for i = 0, 2 do
-		task.delay(0.9 + i * 1.1, function()
-			if not self.gone then
-				self.kit.sound("danger_knock", self:window(), 1)
-			end
-		end)
-	end
+	-- the three knocks belong to the figure: 1.5, 2.3 and 3.1 s after it begins
 	task.spawn(function()
 		local him = Puppet.new(self.kit, self.box, "tapper", 1)
 		if self.gone then
@@ -86,9 +80,15 @@ function Him.step(self: any, dt: number): boolean?
 	local out, low, tip = 0, 0, 0
 	if mode == "near" then
 		-- comes up out of the dark, first the hat
-		local k = Fx.ease(t / 3.4)
-		out, low = (1 - k) * 2.6, (1 - k) * 3.6
+		-- and there it stays: a hat, two eyes over the sill, a finger
+		local k = Fx.ease(t / 1.5)
+		out, low = (1 - k) * 1.6, 2.1 + (1 - k) * 3.4
+	elseif mode == "here" then
+		low = 2.1 * (1 - Fx.over(t / 0.9, 1))
 	elseif mode == "sorry" then
+		-- the hat stays up for every window he passes
+		local u: number = him.f.round
+		him.f.round = if u < 4 or u >= 6 then 4 else math.min(u, 5)
 		self.slide += dt * math.clamp((t - 0.7) * 16, 0, 26)
 		out = math.min(1, t) * 0.8
 	elseif mode == "warm" then
