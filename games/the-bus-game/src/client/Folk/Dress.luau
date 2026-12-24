@@ -222,8 +222,7 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 	elseif o.collar == "sailor" then
 		-- a wide flap on the back, two points in front, two white lines along the edge
 		local function flap(u: number, v: number): Vector3
-			local a = -pi + u * 2 * pi -- starts and ends in front
-			local a2 = a + pi
+			local a2 = (u * 1.014 - 0.007) * 2 * pi -- starts and ends in front, one end a little over the other
 			local front = (1 + cos(a2)) / 2 -- 1 in front
 			local deep = 0.36 - 0.22 * sin(a2) ^ 2 + (if front > 0.93 then 0.06 else 0)
 			local y = top - 0.02 - v * deep

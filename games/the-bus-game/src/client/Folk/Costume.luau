@@ -75,7 +75,7 @@ local function dome(k: Shape.Skull, e: Shape.Eyes): BasePart?
 			local x, y = s * e.x + cos(a) * e.size.X * 0.64 * wob, e.y + sin(a) * e.size.Y * 0.63 * wob
 			edge[i + 1] = Shape.spot(k, x, y, 0.004).Position
 			local x2, y2 = s * e.x + cos(a) * e.size.X * 0.755, e.y + sin(a) * e.size.Y * 0.76
-			seam[i + 1] = Shape.spot(k, x2, y2, 0.006).Position
+			seam[i + 1] = Shape.spot(k, x2, y2, 0.022).Position
 		end
 		b:tube(edge, 0.021, 6, SHEET:Lerp(SEAM, 0.35))
 		Shape.stitch(b, seam, hex("5B7FA8"), 0.13, 0.075, 0.011)
@@ -104,7 +104,7 @@ end
 local function sheet(long: number, fur: Color3): BasePart?
 	local b = Mesh.new()
 	local function at(u: number, v: number): Vector3
-		local a = u * 2 * pi
+		local a = u * 2 * pi * 1.015 -- the two ends lie over each other
 		local behind = max(0, cos(a)) ^ 8
 		local y = -0.27 - (long - 0.27) * v
 		return around(
@@ -133,6 +133,13 @@ local function sheet(long: number, fur: Color3): BasePart?
 		n *= if n:Dot(p * v3(1, 0, 1)) > 0 then 1 else -1
 		star(b, CFrame.lookAt(p + n * 0.01, p + n), 0.075, i * 1.3)
 	end
+	-- a pillow case for the head and a sheet for the rest, sewn together by a kid
+	local seam = {}
+	for i = 0, 64 do
+		local p = at(i / 65, 0.05)
+		seam[i + 1] = p + (p * v3(1, 0, 1)).Unit * 0.02
+	end
+	Shape.stitch(b, seam, hex("5B7FA8"), 0.15, 0.085, 0.011)
 	-- a patch: somebody mended it
 	local mid = 0.41
 	local patch: { { Vector3 } } = {}
@@ -147,7 +154,7 @@ local function sheet(long: number, fur: Color3): BasePart?
 		local x = if side == 0 then t elseif side == 1 then 1 elseif side == 2 then 1 - t else 0
 		local y = if side == 0 then 0 elseif side == 1 then t elseif side == 2 then 1 else 1 - t
 		local p = at(mid + (x - 0.5) * 0.047, 0.616 + y * 0.158)
-		patch[i + 1] = { p + (p * v3(1, 0, 1)).Unit * 0.03 }
+		patch[i + 1] = { p + (p * v3(1, 0, 1)).Unit * 0.042 }
 	end
 	local line = {}
 	for i, p in patch do
@@ -228,7 +235,7 @@ local function cut(b: Mesh.Builder, line: { Vector2 }, c: Color3, inner: Color3)
 		for j, p in ring do
 			local q = mid:Lerp(p, k / 3)
 			local at = skin(q.X, q.Y)
-			rows[k + 1][j] = b:vert(at + v3(0, 0, -0.007), if k == 3 then c else inner)
+			rows[k + 1][j] = b:vert(at + v3(0, 0, -0.019), if k == 3 then c else inner)
 		end
 	end
 	for k = 1, 3 do

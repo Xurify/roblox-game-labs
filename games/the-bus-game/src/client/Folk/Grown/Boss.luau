@@ -20,7 +20,7 @@ local FACE, NIGHT, PLUME, WING = hex("F3EFE7"), hex("2F3547"), hex("CFCDCB"), he
 local BEAK, BEAK2 = hex("EFA63A"), hex("C9702A")
 local COAT, COAT2, BRASS = hex("8B919E"), hex("565C6B"), hex("E0B054")
 local LEGS = hex("C98B4A")
-local N = 11 -- pieces of neck
+local N = 18 -- pieces of neck
 
 local E: Shape.Eyes = {
 	x = 0.4,
@@ -104,6 +104,7 @@ local rig = Big.rig({
 	nose = v3(0, 0.4, -1.9),
 	brow = v3(0.4, 0.95, Shape.front(SKULL, 0.4, 0.95) - 0.05),
 	jaw = cf(0, 0.34, -0.5),
+	gape = 0.2,
 	face = 0.6,
 	calm = 0.5,
 	cardAt = cf(0, 1.5, -1.2),
@@ -137,7 +138,7 @@ local jobs: { [string]: Shape.Job } =
 			make = function()
 				local b = Mesh.new()
 				bill(b, -1, v3(0, 0.02, -0.12), 1.4)
-				b:blob(v3(0.24, 0.05, 0.9), 2, cf(0, 0.055, -0.5), hex("8A3A34"))
+				b:blob(v3(0.2, 0.05, 0.85), 3, cf(0, 0.078, -0.46) * ang(-0.03, 0, 0), hex("C2574F"))
 				Shape.plain(b, 0)
 				return Shape.felt(b, "Jaw")
 			end,
@@ -346,19 +347,19 @@ for i = 1, N do
 			local c, c2 = PLUME:Lerp(FACE, t), PLUME:Lerp(FACE, min(1, t + 1 / (N - 1)))
 			-- one skin with round ends: the next piece starts as thick as this one ends, so no step shows
 			local line, tones = {}, {}
-			for k = 0, 11 do
-				local up = k > 5
-				local w = if up then (k - 6) / 5 * pi / 2 else (k - 5) / 5 * pi / 2
+			for k = 0, 7 do
+				local up = k > 3
+				local w = if up then (k - 4) / 3 * pi / 2 else (k - 3) / 3 * pi / 2
 				local size = if up then r2 else r
-				line[k + 1] = v2(max(0, cos(w)) * size, (if up then 0.28 else 0) + sin(w) * size)
+				line[k + 1] = v2(max(0, cos(w)) * size, (if up then 0.18 else 0) + sin(w) * size)
 				tones[k + 1] = if up then c2 else c
 			end
-			b:lathe(line, 22, nil, tones)
+			b:lathe(line, 20, nil, tones)
 			-- the dark dashes down the front
 			for s = -1, 1, 2 do
-				b:blob(v3(0.055, 0.2, 0.03), 2, cf(s * (0.05 + 0.012 * (i % 2)), 0.14, -r * 0.985), NIGHT)
+				b:blob(v3(0.055, 0.15, 0.03), 2, cf(s * (0.05 + 0.012 * (i % 2)), 0.09, -r * 0.985), NIGHT)
 			end
-			if i <= 2 then -- the long feathers of the chest
+			if i <= 3 then -- the long feathers of the chest
 				for s = -2, 2 do
 					Carve.tuft(b, v3(s * 0.1, 0.05, -r * 0.85), v3(s * 0.08, -1, -0.25), 0.5, 0.075, c, WHITE)
 				end
@@ -472,8 +473,8 @@ return {
 			local c = d - v3(0, 1.35, 0) - (head.LookVector * v3(1, 0, 1)) * 1.35
 			-- even steps along the curve, so that no piece is squeezed
 			local at, way, long = { a }, { 0 }, 0
-			for i = 1, 22 do
-				at[i + 1] = curve(a, b, c, d, i / 22)
+			for i = 1, 30 do
+				at[i + 1] = curve(a, b, c, d, i / 30)
 				long += (at[i + 1] - at[i]).Magnitude
 				way[i + 1] = long
 			end
@@ -481,7 +482,7 @@ return {
 			local last: Vector3 = a
 			for i = 1, N do
 				local s = long * i / N
-				while k < 22 and way[k + 1] < s do
+				while k < 30 and way[k + 1] < s do
 					k += 1
 				end
 				local p: Vector3 = at[k]:Lerp(at[k + 1], clamp((s - way[k]) / max(1e-4, way[k + 1] - way[k]), 0, 1))
