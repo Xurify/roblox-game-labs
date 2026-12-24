@@ -73,16 +73,17 @@ function Foam.new(parent: Instance, bus: any, lace: Content?): any
 		return v3(0, 0, 0)
 	end
 	if s then
-		-- foam like cotton wool: two rings of lumps that breathe against each other
-		local n = 74
-		for k = 1, 2 do
+		-- foam like cotton wool: three rings of lumps that breathe against each other
+		-- a round lump is 320 triangles, and beyond about 35 of them the engine refuses the mesh (too many normals)
+		local n = 34
+		for k = 1, 3 do
 			local b = Mesh.new()
 			local rng = Random.new(k * 7)
 			for i = 0, n - 1 do
-				local a = s.total * (i + (k - 1) * 0.5) / n
+				local a = s.total * (i + (k - 1) / 3) / n
 				local size = rng:NextNumber(0.9, 1.7) + (if i % 5 == 0 then 0.5 else 0)
-				local p = hull(a, 2.55 + rng:NextNumber(0, 0.9) + (k - 1) * 0.55)
-				b:blob(v3(size * 1.5, size * 0.6, size * 1.5), 2, cf(p) * ang(0, rng:NextNumber(0, 6), 0), WHITE)
+				local p = hull(a, 2.55 + rng:NextNumber(0, 0.9) + (k - 1) * 0.35)
+				b:blob(v3(size * 1.8, size * 0.62, size * 1.8), 2, cf(p) * ang(0, rng:NextNumber(0, 6), 0), WHITE)
 			end
 			b:shade({ low = 0.92, high = 1.04, under = 0.08, grain = 0, tint = c(150, 190, 206) })
 			local p = b:build({ smooth = 180, name = "Collar" })
@@ -103,16 +104,16 @@ function Foam.new(parent: Instance, bus: any, lace: Content?): any
 		for k = 1, 2 do
 			local b = Mesh.new()
 			local rng = Random.new(k * 13)
-			for i = 0, 40 do
-				local t = i / 40 * 2 - 1 + rng:NextNumber(-0.02, 0.02)
+			for i = 0, 21 do
+				local t = i / 21 * 2 - 1 + rng:NextNumber(-0.02, 0.02)
 				local a = (best + t * s.total * 0.155) % s.total
 				local h = (1 - math.abs(t) ^ 1.7) * 1.25 + 0.35
 				for row = 0, 2 do
 					local size = (rng:NextNumber(1, 1.5) - row * 0.2) * (0.6 + h * 0.5)
 					local p = hull(a, 2.3 + row * 0.85 + rng:NextNumber(-0.2, 0.4))
 					b:blob(
-						v3(size * 1.5, size * 0.95, size * 1.5),
-						if row == 0 then 1 else 2,
+						v3(size * 2, size, size * 2),
+						if row == 1 then 2 else 1,
 						cf(p + v3(0, h * (0.62 - row * 0.3), 0)) * ang(0, rng:NextNumber(0, 6), 0),
 						WHITE
 					)
