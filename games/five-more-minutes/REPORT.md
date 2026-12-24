@@ -3,6 +3,8 @@
 ![The bedroom](docs/pictures/1-bedroom.jpg)
 ![In the dream](docs/pictures/3-dream.jpg)
 
+More pictures from real plays in `docs/pictures`; `row-…` are twelve moments in order.
+
 The whole round works. The world has its second look: everything in it is bedding. The interface is still the plain one; the new one is made in the worktree `five-more-minutes-ui`. Written 2026-12-23, the look added the same evening.
 
 You set the alarm, fall asleep, and whatever you hold when it rings comes home with you.
