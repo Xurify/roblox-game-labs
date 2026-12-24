@@ -520,6 +520,14 @@ function Trip.testing(player: Player, what: any, value: any)
 		run:begin((value - 1) // 5 * 5 + 1)
 		run.number = value
 		again()
+	elseif what == "twist" and type(value) == "string" then
+		-- this twist on the trip that comes next, or none; "seed" = what the seed says again
+		m.data.trips = math.max(1, m.data.trips)
+		run.twist = if value == "seed" then nil else value
+		local n = math.max(2, run.number)
+		run:begin((n - 1) // 5 * 5 + 1)
+		run.number = n
+		again()
 	elseif what == "first" then
 		-- as if it were the first time
 		m.data.trips = 0

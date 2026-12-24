@@ -164,6 +164,7 @@ BusPlan.THINGS = {
 	v3(-8.1, 0, 13.75),
 	v3(5, 0, -12.6),
 }
+BusPlan.CAKE = v3(6.5, 0, 14.9) -- the foot of the small table for the birthday cake, on trips that have one
 BusPlan.LEAKS = { v3(-8.5, 1, -6), v3(8.5, 1, 1), v3(-8.5, 1, 7), v3(8.5, 1, -6), v3(-8.5, 1, 14), v3(8.5, 1, 8) }
 
 -- ---------------------------------------------------------------- outside
@@ -178,6 +179,10 @@ BusPlan.CLEAR = 6 -- studs around STEP_OUT that stay flat and empty: here everyb
 BusPlan.CARD_SPOTS = { v3(18, -1.5, -19.5), v3(19, -1.5, -16), v3(18, -1.5, -12.5) } -- three hold up their cards, facing the bus
 BusPlan.LINE_FROM = v3(24, -1.5, -16) -- the others stand behind, 2.4 studs apart along +X
 BusPlan.LINE_GAP = 2.4
+function BusPlan.cardSpot(stop: any, spot: number): Vector3
+	-- a single kid under a tree stands in the middle
+	return BusPlan.CARD_SPOTS[if stop.kind == "rescue" and #stop.waiting < 2 then 2 else spot]
+end
 BusPlan.FRONT_DOOR = CFrame.lookAt(v3(28, -1.5, -16), v3(0, -1.5, -16)) -- a home: the front wall is at x = 28, the family stands here
 BusPlan.FILLER = v3(9.1, 1.6, 7.25) -- the petrol cap, outside on the right, below the windows
 -- where the two workers stand when the bus itself is broken: beside the right front wheel, or in front of the hood

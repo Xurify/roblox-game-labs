@@ -7,6 +7,7 @@ local Rng = require("./Rng")
 local SkyWay = require("./SkyWay")
 local Town = require("../Town")
 local Tune = require("./Tune")
+local Twists = require("./Twists")
 
 local Plan = {}
 
@@ -16,7 +17,7 @@ export type Order = {
 	players: number,
 	parts: { [string]: any },
 	road: ("easy" | "pay")?,
-	twist: string?,
+	twist: string?, -- only from the tester panel: this one, whatever the seed says
 	on: { [string]: boolean }?, -- Config.PART_B
 }
 
@@ -630,14 +631,18 @@ function Plan.make(o: Order): (any, any)
 		trip = trip,
 		players = players,
 		flood = (trip - 1) % 5 / 4,
-		twist = o.twist,
 		road = road,
 		legs = legs,
 	}
 	if SkyWay.covers(trip) then
 		SkyWay.lift(made)
 	end
-	return made, { aliens = aliens, thief = thief }
+	return Twists.apply(
+		made,
+		{ aliens = aliens, thief = thief },
+		o,
+		{ Rng = Rng, seats = seats, off = on.twists == false }
+	)
 end
 
 return Plan

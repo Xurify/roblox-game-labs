@@ -26,6 +26,7 @@ local Reach = require("./Reach")
 local Rest = require("./Rest") :: (any) -> any
 local Thief = require("./Thief") :: (any) -> any
 local Tune = require("./Tune")
+local Twist = require("./Twist") :: any
 
 local Trip = {}
 Trip.__index = Trip
@@ -45,6 +46,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "leaver", piece = Leaver(H) },
 	{ id = "calls", piece = Calls(H) },
 	{ id = "air", piece = Air(H) },
+	{ id = "twists", piece = Twist.piece(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -1436,6 +1438,7 @@ function Trip.openJobs(self: Trip): number
 	if #self.mess > 0 then
 		n += 1
 	end
+	n += pieces(self, "jobs") or 0
 	if p == "caught" or self.t > self.relit + self.tune.RELIGHT then
 		for i = 1, 10 do
 			if not self.lamps[i] and not self.gone["lamp" .. i] then
@@ -1844,7 +1847,7 @@ local function aliens(self: Trip)
 			end
 			if self.t > a.eye then
 				a.eye = self.t + self.tune.EYE
-				if self.driver and self.phase == "road" then
+				if self.driver and self.phase == "road" and not pieces(self, "blind") then
 					self.eyeAt = self.t
 					tell(self, "eye", { at = a.at, seconds = self.tune.EYE_LONG }, self.driver)
 				end
@@ -2681,6 +2684,12 @@ end
 local function drives(self: Trip): boolean
 	-- no card, no stop: the kid under the tree only waves
 	local s = self.plan.legs[self.leg].stop
+	for _, w in s.waiting do
+		-- a twist lets three of them wait under one tree: any of their cards will do
+		if table.find(self.cards, w.card.kid) then
+			return false
+		end
+	end
 	return s.kind == "rescue" and not table.find(self.cards, s.card)
 end
 function Trip.passes(self: Trip): boolean
@@ -3506,7 +3515,7 @@ local function use(self: Trip, m: Member, job: string)
 		for spot = 1, 3 do
 			local c = self.spots[spot]
 			local rescue = self.plan.legs[self.leg].stop.kind == "rescue"
-			local at = bus.CARD_SPOTS[if rescue then 2 else spot]
+			local at = bus.cardSpot(self.plan.legs[self.leg].stop, spot)
 			if c and c.w.rider.id == n and near(self, m, at, self.tune.CARD_REACH) then
 				m.did = self.t
 				self.stopWaveBy[m.user] = true
@@ -3670,7 +3679,7 @@ local function use(self: Trip, m: Member, job: string)
 			carry(self, m, nil)
 		elseif not m.item then
 			k.asideTill = self.t + self.tune.ASIDE
-			if self.driver and self.driver ~= m.user then
+			if self.driver and self.driver ~= m.user and not pieces(self, "blind") then
 				duo(self, "rack_mirror_clear")
 				-- Clearing the rack reveals a hiding alien in the driver's mirror immediately!
 				for _, a in self.aliens do
