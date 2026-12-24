@@ -14,7 +14,7 @@ function Stage.new(kit: any): any
 	end
 	local s: any = { kit = kit, road = road, dist = 0, speed = 0, light = 0, steps = {} }
 	-- what the shown part costs a frame, said every ten seconds
-	local spent, worst, frames, since = 0, 0, 0, os.clock()
+	local spent, worst, frames, told = 0, 0, 0, os.clock()
 	RunService:BindToRenderStep("Stage", Enum.RenderPriority.Camera.Value + 4, function(dt: number)
 		s.dist += s.speed * dt
 		local state = kit.state()
@@ -32,7 +32,7 @@ function Stage.new(kit: any): any
 		end
 		local took = os.clock() - t0
 		spent, worst, frames = spent + took, math.max(worst, took), frames + 1
-		if os.clock() - since > 10 then
+		if os.clock() - told > 10 then
 			print(
 				string.format(
 					"COST %.2f ms a frame, worst %.1f, %d frames",
@@ -41,7 +41,7 @@ function Stage.new(kit: any): any
 					frames
 				)
 			)
-			spent, worst, frames, since = 0, 0, 0, os.clock()
+			spent, worst, frames, told = 0, 0, 0, os.clock()
 		end
 		if road.scene then
 			road:step(dt)
