@@ -272,6 +272,8 @@ Place and rule belong to the server; the client only shows a badge at the same p
 Everything here is played by the rules, told by the server, and has a plain stand-in, so it works today and somebody else can make it beautiful. A function a part does not have is skipped. `Config.PART_B` has one switch per piece: `carry thief pranks kind frozen petrol tyre rest boss leaver`. Off = the game is as before. Each piece is one file in `src/shared/Sim`; `Trip` calls its functions (`new leg step hold done use state test`, and a few more) and lends it its own helpers in `H`. Every button is in the Tester panel (F2). Numbers: `Tune`.
 "figure" below = what `Folk.new` gives back, "inside" = `Bus/Inside`, "place" = what `Places.new` gives back. Sounds are names for `kit.sound`; moments are names for `kit.moment(name, data)`.
 
+**Holding the key** (`Hands`): every job of the kind `hold` begins as soon as you are close enough while the key is down, also after a "no" from the server, and goes on with the next one of its kind (jack, then wheel; one scared kid, then the next). A sign that shows progress must follow `work {job, done}`, not the key.
+
 ### Carry them home (`carry`, in `Trip`)
 Some kids sleep at their stop: the moth at the end of trip 1, one in trip 2, later 20 % at homes and 14 % at Lantern House, at most two. Nobody wakes them: `take:<id>` at the seat, walk (12 instead of 16 studs a second), `give` at the front door. The stop lasts 12 s longer for each. After 16 s the grown-up comes and fetches it. +4 coins, +10 courage, drawing `sleep`.
 | Message | Data | Draw |

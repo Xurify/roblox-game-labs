@@ -52,6 +52,7 @@ local function part(shape: Enum.PartType, size: Vector3, color: string, material
 end
 
 local plain: { [string]: any } = {}
+local hatted = false
 -- lumps all round the edge, never in the middle: they slide down and melt
 function plain.foam(seconds: number?)
 	local rng, list, from, long = Random.new(), {}, os.clock(), seconds or 6
@@ -109,24 +110,34 @@ function plain.box(on: boolean)
 		},
 	})
 end
--- only the brim, at the very top
+-- only the brim, at the very top. After a while you push it back: the mirror matters more
 function plain.hat(on: boolean)
 	if not on then
+		hatted = false
 		clear("hat")
 		return
 	end
-	if bits.hat then
+	if hatted then
 		return
 	end
+	hatted = true
+	local from = os.clock()
 	local brim = part(Enum.PartType.Cylinder, v3(0.07, 3.4, 3.4), "A06CCB", Enum.Material.SmoothPlastic)
 	show("hat", {
 		{
 			p = brim,
-			at = function(_, h: number)
-				return cf(0, h * 0.93, -AWAY + 1.7) * CFrame.Angles(-0.05, 0, math.pi / 2 + 0.04)
+			at = function(_, h: number, now: number)
+				return cf(0, h * (0.93 + math.clamp((now - from - 12) / 1.5, 0, 1) * 0.3), -AWAY + 1.7)
+					* CFrame.Angles(-0.05, 0, math.pi / 2 + 0.04)
 			end,
 		},
 	})
+	local mine = bits.hat
+	task.delay(14, function()
+		if bits.hat == mine then
+			clear("hat")
+		end
+	end)
 end
 
 function Paws.fill(paws: any)
