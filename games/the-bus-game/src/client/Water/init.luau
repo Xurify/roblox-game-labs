@@ -15,6 +15,7 @@ local Carve = require(Road.Kit.Carve)
 local Look = require(Road.Look)
 local Pictures = require(script.Pictures)
 local Foam = require(script.Foam)
+local Puddles = require(script.Puddles)
 local Mesh = require(Road.Kit.Mesh)
 
 local Water = {}
@@ -58,6 +59,7 @@ function Water.new(kit: any, bus: any, road: any): any
 		t = 1,
 		long = 1,
 		wild = 0,
+		wet = 0,
 		wildNow = 0,
 		time = 0,
 		drift = 0,
@@ -65,7 +67,9 @@ function Water.new(kit: any, bus: any, road: any): any
 		leaks = {},
 		land = nil,
 		swims = 0,
-		splashAt = 0,
+		lapAt = 0,
+		ford = false,
+		pops = 0,
 	}, Water)
 	-- the river to the horizon, and round the bus a piece with real waves in it
 	self.far = flat(folder, "Far", v3(2048, 1, 2048))
@@ -110,6 +114,7 @@ function Water.new(kit: any, bus: any, road: any): any
 		if self.lace then
 			self.lace.Transparency, self.lace2.Transparency = 0.6, 0.82
 		end
+		self.puddles = Puddles.new(kit.parent)
 		self.foam = Foam.new(folder, bus, (self.lace and (self.lace :: any).ColorMapContent))
 	end)
 	return self
@@ -124,7 +129,7 @@ function Water.set(self: any, water: string, seconds: number)
 	end
 end
 function Water.flood(self: any, k: number)
-	self.wet = k
+	self.wet = clamp(k, 0, 1)
 end
 function Water.waves(self: any, k: number)
 	self.wild = clamp(k, 0, 1)
@@ -181,6 +186,9 @@ function Water.step(self: any, dt: number)
 		y, swims = (land.surface :: any)(road)
 	end
 	self.swims = swims
+	if self.puddles and self.puddles:step(road, if swims > 0 then 0 else self.wet) then
+		self.kit.sound("water_puddle", v3(8, -1.5, -13))
+	end
 	local on = y > DOWN + 1
 	if on ~= self.on then
 		self.on = on
@@ -214,6 +222,17 @@ function Water.step(self: any, dt: number)
 	end
 	if self.foam then
 		self.foam:step(dt, y, swims, road.speed or 0, yaw, land and land.sun, self.wildNow, 1 - Look.gloom)
+	end
+	-- what one hears
+	local kit = self.kit
+	local ford = y > -2.2 and swims < 0.05 and (road.speed or 0) > 4
+	if ford and not self.ford then
+		kit.sound("water_ford", v3(0, -1, -14))
+	end
+	self.ford = ford
+	if swims > 0.6 and t > self.lapAt then
+		self.lapAt = t + 2.4 + (math.noise(t, 4.4) + 0.5) * 2.6
+		kit.sound("water_lap", v3(if math.noise(t, 9.1) > 0 then 9 else -9, -2, math.noise(t, 1.7) * 30))
 	end
 	-- the beads of the life belt swell one after the other
 	local pops = self.bus.pops or 0

@@ -59,6 +59,7 @@ function Demo.play(kit: any)
 	end
 
 	if only ~= "river" then
+		water:flood(0.75)
 		go("HILL", 500)
 		shot("a1-front", v3(17, 4, -41), v3(2.5, 5, -14))
 		shot("a2-side", v3(40, 6, 2), v3(0, 5.2, 0))

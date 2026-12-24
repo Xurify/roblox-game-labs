@@ -412,8 +412,63 @@ local function paintwork(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mo
 			end
 		end
 	end
-	-- the flap for the fuel, with a keyhole
-	plate(s:L(10), 2.7, 1.1, 1.1, 0, C.mustard)
+	-- the petrol cap (BusPlan.FILLER): a brass ring, a coral cap with a grip, and a chain so that nobody loses it again
+	do
+		local p, out = s:at(s:R(BusPlan.FILLER.Z), BusPlan.FILLER.Y)
+		local frame = CFrame.lookAt(p, p + v3(out.X, 0, out.Z)) * ang(-pi / 2, 0, 0)
+		t:lathe({ v2(0.82, -0.2), v2(0.86, 0.06), v2(0.72, 0.14), v2(0.6, 0.06) }, 24, frame, C.brass)
+		t:lathe({ v2(0.6, 0), v2(0.62, 0.2), v2(0.5, 0.3), v2(0, 0.32) }, 24, frame, C.coral)
+		t:box(v3(0.86, 0.2, 0.2), 0.07, frame * cf(0, 0.4, 0) * ang(0, 0.5, 0), C.brass)
+		local links = {}
+		for i = 0, 10 do
+			local k = i / 10
+			links[i + 1] = frame * v3(0.4 + k * 0.9, 0.36 - k * 0.24, sin(k * pi) * 0.42 - k * 0.5)
+		end
+		t:tube(links, 0.045, 5, C.brass)
+		t:lathe({ v2(0.13, -0.05), v2(0.13, 0.08), v2(0, 0.11) }, 10, CFrame.new(links[11]) * frame.Rotation, C.brass)
+	end
+	-- brass rivets along the belt, a hand apart, as on a trunk
+	do
+		local a = 0.6
+		while a < s.total - 0.4 do
+			local p, out = s:at(a, s:belt(a) - 0.2)
+			local z = p.Z
+			if not (p.X > 0 and math.abs(z - DOOR_Z) < 3.5) and not (z > 20 and math.abs(p.X) < 7.2) then
+				t:lathe(
+					{ v2(0.1, 0), v2(0.085, 0.055), v2(0, 0.075) },
+					7,
+					CFrame.lookAt(p, p + out) * ang(-pi / 2, 0, 0) * cf(0, 0.02, 0),
+					C.brass
+				)
+			end
+			a += 1.15
+		end
+	end
+	-- pieces of raincoat, sewn over a scratch: whoever stands at the door has them in front of the nose
+	for _, q in
+		{
+			{ s:R(-20.9), 2.35, 1.5, 1.25, 0.1, Color3.fromRGB(64, 142, 128) },
+			{ s:R(13.4), 2.3, 1.7, 1.2, -0.08, Color3.fromRGB(206, 92, 74) },
+			{ s:L(-8.2), 2.2, 1.5, 1.3, 0.12, Color3.fromRGB(80, 128, 164) },
+		} :: { { any } }
+	do
+		local p, out = s:at(q[1], q[2])
+		local frame = CFrame.lookAt(p + out * 0.03, p + out) * ang(0, 0, q[5])
+		local w, h = q[3] / 2, q[4] / 2
+		Carve.cushion(t, v3(q[3], q[4], 0.12), frame, q[6], 9)
+		for _, e in { { -1, -1, 1, -1 }, { 1, -1, 1, 1 }, { 1, 1, -1, 1 }, { -1, 1, -1, -1 } } do
+			local k = 0.93
+			Carve.stitches(
+				t,
+				frame * v3(e[1] * w * k, e[2] * h * k, -0.02),
+				frame * v3(e[3] * w * k, e[4] * h * k, -0.02),
+				frame.LookVector,
+				C.cream,
+				0.075,
+				0.3
+			)
+		end
+	end
 	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Patches" })
 end
 
@@ -1111,6 +1166,20 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 		b:box(v3(1.92, 0.06, 0.12), 0.02, cf(9.9, -0.65, DOOR_Z + i * 1.7), C.brass)
 	end
 	b:box(v3(0.4, 0.8, 5), 0.06, cf(8.95, -0.36, DOOR_Z), C.dark)
+	-- two brass arms carry it
+	for _, z in { -2.3, 2.3 } do
+		b:tube(
+			Mesh.curve({
+				v3(9, 0.05, DOOR_Z + z),
+				v3(9.7, -0.02, DOOR_Z + z),
+				v3(10.62, -0.35, DOOR_Z + z),
+				v3(10.7, -0.78, DOOR_Z + z),
+			}, 4),
+			0.085,
+			7,
+			C.brass
+		)
+	end
 	-- ladder up the back, left of the hatch
 	local rail: { { Vector3 } } = {}
 	for i, x in { -5.6, -4.1 } do
