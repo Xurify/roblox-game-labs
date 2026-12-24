@@ -1005,10 +1005,14 @@ function Trip.place(self: Trip, user: number, at: V)
 	m.at = at
 	-- between the walls and on the floor. The strip in front of the nose is outside: whoever walks back from a tree there
 	-- was once taken for inside and left standing on the road
+	local was = m.inside
 	m.inside = math.abs(at.X) < self.bus.WIDTH / 2 + 0.2
 		and at.Z > 1.2 - self.bus.LENGTH / 2
 		and at.Z < self.bus.LENGTH / 2 + 0.4
 		and at.Y > -0.7
+	if m.inside ~= was then
+		Trip.crew(self) -- the sign with the next step asks where you are
+	end
 end
 
 function Trip.feel(self: Trip, user: number, steer: any, slow: any, arms: any)
@@ -1829,7 +1833,7 @@ local function cardSpots(self: Trip): { any }
 	return l
 end
 local function cards(self: Trip)
-	tell(self, "cards", { spots = cardSpots(self) })
+	tell(self, "cards", { spots = cardSpots(self), waiting = table.clone(self.queue or {}) })
 end
 local function comeIn(self: Trip, spot: number, how: string)
 	local c = self.spots[spot]

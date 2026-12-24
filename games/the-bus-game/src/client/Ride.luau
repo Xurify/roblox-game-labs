@@ -794,6 +794,7 @@ function hear.phase(d)
 		end
 	end
 	if d.phase == "stop" then
+		state.waiting, state.spots = nil, {} -- until the first cards are told, the plan counts
 		told = { dist = length(d.leg), speed = 0, x = 0, t = os.clock() }
 		D.kit.moment("arrive", { stop = plan.legs[d.leg].stop })
 		build(d.leg)
@@ -824,6 +825,8 @@ function hear.door(d)
 end
 function hear.cards(d)
 	cards = {}
+	state.spots = d.spots
+	state.waiting = d.waiting or state.waiting
 	local stop = plan.legs[state.leg].stop
 	local onSpot: { [number]: boolean } = {}
 	for _, c in d.spots do
