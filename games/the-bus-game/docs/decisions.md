@@ -86,3 +86,19 @@ Before this the plan said three, because there were three jobs. The many dangers
 - **Others:** [Lethal Company](https://store.steampowered.com/app/1966720/Lethal_Company/) up to 4, [PEAK](https://store.steampowered.com/app/3527290/PEAK/) 4, [R.E.P.O.](https://store.steampowered.com/app/3241660/REPO/) up to 6.
 - **Wider bus:** our three paper tests, each on its own, found 5.4 studs of aisle too narrow for two big animals.
 - **Not proven:** that a fourth person has fun. The gate in `design.md` decides.
+
+### 2026-12-23, late: courage for each player, the same game alone, petrol, the kid in the costume
+Asked for by the owner. The details are in `wear.md`.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Courage belongs to each player, no longer ten lamps for all | The owner wants one player to be able to revive another. We had written that pages disagree about Animal Hospital; [its wiki says "a health meter for the player"](https://animal-hospital.fandom.com/wiki/Sanity), and [a teammate revives you with a Teddy Bear, you cannot do it yourself](https://www.anomalyhospitalguide.com/guides/how-to-play). Both are written by fans | the owner's words; strong for how Animal Hospital works | somebody can be down while the others play. So at most about 15 s |
+| A happy kid gets you up when no friend does, for every crew size | Without it, playing alone would have another ending than playing with friends. It also makes kindness to the kids useful | guess | may be too generous: each kid once per trip, and the top button stays dark |
+| No tricks that only one player sees | The owner: single player and multiplayer should be 1:1. Alone nobody could tell you that the kid is not there | the owner's words | the dark is a little less creepy |
+| The green eye stays at the wheel | It belongs to a place, not to a person. Alone you sit down there, see it, and the alien keeps still for 8 s | guess, our reading of "1:1" | |
+| Dangers overlap for one player as for four | We had "alone, no two at once before trip 16". That was another game for one player | guess | to be measured: one alone within 10 points |
+| Petrol is used up by distance, two stations on every trip from trip 4, free of charge | A decision every second or third trip, and nobody can get stuck without coins | worked out over 26 trips with the legs of `Sim/Plan`: 100 = 600 s, a trip has 207 to 227 s of road, one stop every 2.5 trips, never dry for whoever stops when it blinks. Whoever drives past half of the time is dry in 62 % of those cases. A first version with 450 s left trip 4 dry before its second station | driving style does not matter for petrol |
+| The nozzle fills by itself | Then one player has something else to do as well, like the mugs | guess | |
+| What the kid in the costume keeps is gone until the end of the run, not for ever | "Can't be retrieved" has to hurt, but nobody should lose what they paid for | guess, our reading | |
+| It is a real kid and nobody hands out sweets | Animal Hospital had [costumed visitors who want candy, and a TRICK button](https://animal-hospital.fandom.com/wiki/Halloween_Event) this autumn | strong | |
+| Engine from trip 7 instead of 3, headlamps from 9 instead of 4, door from 8 instead of 6 | Room for the station and the costume: one new danger and one new thing on the road per trip | arithmetic | |

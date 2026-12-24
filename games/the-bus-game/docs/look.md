@@ -38,7 +38,7 @@ One family of letters with character for big words, one calm one for small text.
 
 ### The pieces
 - **Title.** The bus in the depot, lamps on. The destination roll over the windscreen winds and stops at the name of the game, big enough to be the title. One brass button.
-- **Lead and lamps.** Nothing on the screen: the route strip over the windscreen and the ten lamps along the ceiling (`contract.md`).
+- **Lead and courage.** Nothing on the screen: the route strip over the windscreen, and five glowing buttons on every raincoat and on your own sleeve (`contract.md`, `wear.md`).
 - **What you can do.** One enamel badge that hangs from the thing on a short string, with the key on a brass tag. One at a time: the one you mean. The thing itself gets a warm rim.
 - **Wants.** A cloth patch over the head that sews itself on, and comes undone when you helped.
 - **Fork.** The prices are tickets pinned to the two real signs.
