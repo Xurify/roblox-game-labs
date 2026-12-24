@@ -8,7 +8,7 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 
 **The loop:** in, out with somebody, and then on the porch: **One more** or **Stop**. The number of the night is how many people you got out.
 
-## 1. Rules (never change by night, setting or player)
+## 1. Rules (the same on every night, in every setting, for every player)
 | Rule | Value |
 |---|---|
 | Delay | The first doll comes in 15.0 s after you crossed the doorstep, then one more every 15.0 s. Doll k is always exactly k x 15 s behind you |
@@ -55,7 +55,7 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 - **Yarn** in the person's colour lies on the floor from the doorstep to the person. That is the only guide.
 - Every night has a fixed seed, chosen by a test: "keeps right without looking" is caught in at least 45% of runs from night 2 on, "looks and waits" never, waiting under 4 s in total (gate and front door excepted). The first two are tested for nights 1 to 25, the last for nights 1 to 5.
 
-- **The next person** sits in another room of the same house, never the one just used: a side room or a room of the way, at least 95 studs of yarn from the door, off the old yarn and with nothing standing round the chair. No wall changes. For nights 1 to 25 the rooms of the second and third person are chosen by a test (`scripts/pin.luau`): the careful player gets them out in at least 90%, whoever never looks does not. After that a rule: the further you go, the deeper they sit, with narrow pieces on the way.
+- **The next person** sits in another room of the same house, never the one just used: a side room or a room of the way, at least 95 studs of yarn from the door, off the old yarn and with nothing standing round the chair. No wall changes. For nights 1 to 25 the rooms of the second and third person are chosen by a test (`scripts/pin.luau`): the careful player gets the second person out in at least 85% and the third in 60 to 95%, whoever never looks does not. After that a rule: the further you go, the deeper they sit, with narrow pieces on the way.
 - Names and colours are those of the endless nights: Ada, Tom, Ivy, Max, Wren, Sam, Rose, Bo.
 
 | Night | Person | New | Way in | Treasure |

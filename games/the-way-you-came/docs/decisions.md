@@ -171,17 +171,46 @@ After a win the night was over and nothing asked you to stay. Now the door stays
 | A friend who joins during the question starts the 10 s | Alone there is no hurry, so the friend stood on the porch for as long as the other one liked | **Measured by us** in the rules: 30 s and no end | |
 | The pause sheet holds you on the porch before a trip | Sliding over the doorstep behind the sheet would have started the clock | **Guess**, we never saw it happen | |
 
-**The house does not fill up. Open, and the most important thing left.** Dolls all walk the same walk, so every two of them break on the same spot, every 30 s, for the rest of the night. Measured with `lune run scripts/fill`, careful player, 15 runs a night, dolls in the house on average:
+### The house fills up: holes stay (2026-12-23, evening)
 
-| Night | Trip 1 | Trip 2 | Trip 3 | Trip 4 | Dolls that ever walk out and in again |
-|---|---|---|---|---|---|
-| 1 | 1.0 | 2.9 | 2.7 | 2.8 | 40% |
-| 2 | 1.2 | 1.5 | 1.4 | 1.4 | 1% |
-| 3 | 1.2 | 1.6 | 1.6 | 1.5 | 0% |
-| 4 | 1.9 | 1.9 | 2.4 | 2.5 | 0% |
-| 6 to 12 | 1.5 to 2.2 | 1.9 to 3.4 | 2.1 to 3.0 | 1.7 to 3.9 | 0 to 9% |
+The rule "two dolls that come within 4.5 studs break" stood under "never change by night, setting or player". It is changed now: **where two dolls broke, a hole stays for the rest of the night and breaks nobody again.** Why the old rule could not stay: all dolls walk the same walk, so every two of them broke on the same spot, every 30 s, all night. The second trip had as many dolls as the first, on most nights no doll ever walked out and in again, and "One more" was no risk for somebody who looked. The new rule is still the same on every night, in every setting and for every player, and you can see it: the hole is there. The first crash on a spot is exactly what it was.
 
-So the limit of 8 is never reached, the second trip has about as many dolls as the first, and "One more" is hardly a risk for somebody who looks. Tried outside the game: **each spot breaks dolls only once a night**. Then night 2 goes 1.2, 3.0, 4.3, 4.6 and night 12 goes 2.0, 4.0, 5.8, 7.3, and the careful player (40 runs) still gets the second person out in 95 to 100% and the third in 82 to 100%, except on night 8 (30%), which would need another room. It is a change of a rule that says "never change", moves the tested rooms of all 25 nights and the crack, so it was not built. Somebody has to decide.
+| Choice | Why | How strong | What speaks against it |
+|---|---|---|---|
+| A hole breaks nobody again that night | See above, the table below | **Measured by us**, decided by the lead | A second thing to learn. Whether people understand it without a word, only people can say |
+| All dolls go round a hole on the same side of it | Two that meet are then always on its two sides. It needs no agreement between them, and a doll that is alone does it, too, so you have seen it before two meet | **Guess**, seen in our pictures | |
+| Back to the wall, chest to the hole, arms out, like on a ledge | You can see it from 28 studs away (picture `docs/pictures/13-hole.jpg` and `15-doorway.jpg`), and it can only mean "do not fall in" | **Measured by us** in the pictures | At walking speed it takes less than a second |
+| From 20 studs on they look at each other, and go on looking when they are past, eyes shut | It is the longest part (more than 2 s) and says: they saw each other. So nobody takes it for a crash that a bug forgot | **Guess** | |
+| Nobody waits | The first idea was that one lets the other by. But a doll is always exactly 15 s behind the next. One that waits is late at every later meeting, and the red prints lie | **Design rule**: section 1 of design.md | |
+| Your footprints near a hole move to where the dolls walk now | Red prints that lead through the hole while the doll walks beside it would be a lie, and people plan with them | **Design rule**: red = a doll will be here | They are no longer exactly where you stepped (up to 2 studs) |
+| Two that would stand in one another (1.4 studs) still break at a hole | It is what you would see: they walk the same way in the same second, or you stood still for 15 s | **Measured by us**: 0 to 0.2 a night | The rule has an exception |
+| The old hole is dark and glows a little while a doll goes past | A bright one looked like a crack that is about to burst | **Measured by us** in the pictures | In a dark house you see it late |
+| A mousetrap that lies there jumps aside | On night 2 it lies on purpose where the first meeting is, so it lay on the hole | **Measured by us** in the pictures | |
+
+Careful player, 60 runs a night, three people (`bash scripts/side.sh fill "1 2 3 4 6 7 8 9 10 11 12" 60`). Before: 20 runs of the same script on the old rule.
+
+| Night | Dolls on trip 1 / 2 / 3, before | Now | Pairs that get past each other in a night | Quiet for over 20 s on trip 2 / 3, before | Now | Buttons for three people, before | Now |
+|---|---|---|---|---|---|---|---|
+| 1 | 1.0 / 3.0 / 2.8 | **1.0 / 3.0 / 2.8** | 0.1 | 0% / 0% | 0% / 0% | 63 | 63 |
+| 2 | 1.3 / 1.4 / 1.4 | **1.2 / 2.9 / 4.1** | 4.7 | 0% / 0% | 0% / 0% | 72 | 84 |
+| 3 | 1.2 / 1.6 / 1.6 | **1.2 / 3.4 / 4.4** | 7.2 | 0% / 0% | 0% / 0% | 76 | 97 |
+| 4 | 2.0 / 1.9 / 2.4 | **2.0 / 3.6 / 5.5** | 8.7 | 15% / 20% | 0% / 0% | 98 | 93 |
+| 6 | 1.5 / 2.0 / 2.4 | **1.5 / 3.6 / 4.4** | 6.2 | 65% / 15% | 0% / 0% | 91 | 93 |
+| 7 | 2.2 / 3.6 / 2.5 | **2.3 / 4.8 / 5.5** | 4.0 | 0% / 0% | 0% / 0% | 85 | 117 |
+| 8 | 1.6 / 2.0 / 2.1 | **1.6 / 3.6 / 5.1** | 12.0 | 0% / 0% | 0% / 0% | 92 | 126 |
+| 9 | 2.2 / 2.3 / 2.9 | **2.3 / 3.7 / 5.0** | 5.2 | 0% / 0% | 0% / 0% | 89 | 97 |
+| 10 | 1.9 / 1.9 / 2.7 | **1.8 / 4.1 / 5.4** | 8.2 | 10% / 100% | 0% / 0% | 86 | 96 |
+| 11 | 2.2 / 2.1 / 2.5 | **2.2 / 3.9 / 5.8** | 12.9 | 0% / 100% | 0% / 0% | 88 | 126 |
+| 12 | 2.0 / 2.4 / 2.4 | **1.9 / 4.1 / 5.7** | 11.4 | 100% / 100% | 40% / 0% | 92 | 103 |
+
+- **Quiet** = no doll within 12 studs, no pickup, no lever, no touch. The share of runs in which that happens.
+- **Buttons**: 85 before, 100 now on average for whoever gets three people out, because more dolls mean more close passes. More people are caught on trip 3 now, so what really lands in the jar stays about the same: 84 before, 88 now. Nothing in the pay was changed.
+- **Night 1 does not grow on trip 3.** It is so short that only 9 dolls ever come in. It is the first night, so it stays the gentle one.
+- **Going on for ever is a risk now.** Eight people out in one night, careful player, 20 runs: night 1 85% before and 60% now, night 4 30% and 20%, night 8 90% and 20%, night 12 100% and 60%.
+- **The crack still tells the truth**: 2447 of 2451 crashes had one, 5.6 s before on average (`bash scripts/side.sh cracks "1 2 3 4 6 7 8 9 10 11 12" 30`). 373 of the 377 shorter warnings had your turn on the porch in between.
+- **All rooms of persons 2 and 3 were picked again.** Night 8 needed another one, as expected: with its old room only 40% got the second person out.
+- Night 12 has the weakest second trip: 40% of the runs have a quiet stretch over 20 s. The other rooms there let too many people through who never look.
+- In two played nights the scripted player saw a doll at a hole four times, always a single one. The moment when two pass each other is rare from where you stand. That is why the single doll has to explain it.
 
 ### What you see and hear
 
@@ -208,21 +237,19 @@ Fairness, measured by us with `bash scripts/trips.sh 60`: 60 runs for each night
 
 | Night | Careful: 2nd person | Careful: 3rd | Late and wobbly: 2nd | 3rd | Never looks: fails the 2nd | Looks on the first trip only: fails the 2nd |
 |---|---|---|---|---|---|---|
-| 1 | 100% | 100% | 100% | 100% | 100% | 96% |
-| 2 | 98% | 98% | 93% | 90% | never gets the 1st out | 100% |
-| 3 | 100% | 100% | 100% | 95% | 100% | 100% |
-| 4 | 100% | 100% | 100% | 100% | 100% | 73% |
-| 6 | 100% | 100% | 98% | 96% | 76% | 75% |
-| 7 | 98% | 93% | 95% | 95% | never gets the 1st out | 98% |
-| 8 | 91% | 86% | 100% | 96% | 79% | 95% |
-| 9 | 100% | 100% | 98% | 95% | never gets the 1st out | 100% |
-| 10 | 98% | 96% | 98% | 95% | 100% | 96% |
-| 11 | 100% | 100% | 95% | 95% | never gets the 1st out | 83% |
-| 12 | 100% | 100% | 100% | 98% | 90% | 86% |
+| 1 | 100% | 98% | 100% | 96% | 100% | 100% |
+| 2 | 98% | 85% | 76% | 56% | never gets the 1st out | 100% |
+| 3 | 100% | 95% | 91% | 81% | 100% | 83% |
+| 4 | 100% | 88% | 95% | 85% | 100% | 100% |
+| 6 | 96% | 91% | 86% | 70% | 71% | 98% |
+| 7 | 98% | 71% | 91% | 55% | never gets the 1st out | 100% |
+| 8 | 98% | 80% | 81% | 58% | 100% | 100% |
+| 9 | 95% | 81% | 81% | 61% | never gets the 1st out | 100% |
+| 10 | 100% | 90% | 91% | 83% | 100% | 96% |
+| 11 | 100% | 95% | 90% | 56% | never gets the 1st out | 88% |
+| 12 | 98% | 93% | 91% | 76% | 95% | 90% |
 
-The goals were: careful at least 85% and 60%, never looks at least 60%. They are met on every night. Nobody was ever locked in. These players are machines: they always see the red prints. A person will do worse.
-
-What this also shows: from the third or fourth trip on it hardly gets harder for somebody who looks, because there are never more than 8 dolls. On night 1 the careful player got ten people out in 65% of the runs (40 runs), which pays 350 buttons. If people find that, the pay or the doll limit has to change. **Open.**
+The goals: careful at least 85% for the second and 60 to 95% for the third person, never looks at least 60% failed. They are met on every night but one: on night 1 the third person comes out in 98%. Nobody was ever locked in. These players are machines: they always see the red prints. A person will do worse.
 
 ## Close relatives
 

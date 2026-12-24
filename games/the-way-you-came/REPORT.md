@@ -4,6 +4,8 @@ Second design, five nights and endless ones after that, one to four players. Wri
 
 New since then: **One more**. When somebody is out, you stand on the porch in front of the dark house and choose: back in for the next one, or stop and keep the buttons. The number of the night is how many people you got out. The floor cracks open 6 seconds before two of your dolls break each other.
 
+New since then, too: **the house fills up.** Where two dolls broke, the hole stays open and breaks nobody again that night. The others edge past it, back to the wall, and do not take their faces off each other. So there is about 1 to 2 dolls in the house on the first trip, 3 to 5 on the second, 4 to 6 on the third.
+
 ## 1. Open it
 
 - Place: `games/the-way-you-came/build/the-way-you-came.rbxl` (in the shared play folder: `play/the-way-you-came.rbxl`). Double-click it, wait for Studio, press Play (F5). Wear headphones.
@@ -19,7 +21,7 @@ New since then: **One more**. When somebody is out, you stand on the porch in fr
 5. **On the way back.** Your own white footprints turn red just before the doll comes. Step aside. "Close!"
 6. **At the front door.** It is shut, the number on it counts down. Wait beside your footprints, let the doll in, then slip out. It stays open for about four seconds.
 7. **Outside.** Nell jumps off your back, waves and runs to the fire. The house goes dark, a ball of yarn in another colour rolls in and waits, and you hear your dolls in there. "One more" sends you back in for Sam, with more dolls. "Stop" pours your buttons into the jar, shows you in Nell's scarf, and then the whole night from above with the people you got out.
-8. **On the second trip.** Red light from a crack in the floor: stay away and watch, two of your dolls break each other there. Get caught now and the jar on the result falls over: tonight's buttons are gone, Nell stays saved.
+8. **On the second trip.** Red light from a crack in the floor: stay away and watch, two of your dolls break each other there. After that the hole stays, your red footprints lead round it, and so do the dolls. Get caught now and the jar on the result falls over: tonight's buttons are gone, Nell stays saved.
 
 To be caught on purpose: stand still on your own footprints.
 
@@ -75,8 +77,8 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 | Character reset while the question is open | New body on the porch, held until the answer, then it can walk in |
 | From stepping out to the question | 1.2 s in all ten cases, the clock runs 7.5 s on in that time |
 | Script errors in these runs | 0 |
-| Simulation, nights 1 to 12, 60 runs each | A careful player gets the second person out in 91 to 100% and the third in 86 to 100% of the runs. One who never looks fails the second in at least 76%, or never gets that far. The table is in docs/decisions.md |
-| Cracks in the simulation | 3585 of 3588 crashes were announced, 5.7 s before on average (`lune run scripts/cracks 30`) |
+| Simulation, nights 1 to 12, 60 runs each | A careful player gets the second person out in 95 to 100% and the third in 71 to 95% of the runs (98% on night 1). One who never looks fails the second in at least 71%, or never gets that far. The tables are in docs/decisions.md |
+| Cracks in the simulation | 2447 of 2451 crashes were announced, 5.6 s before on average |
 | Cracks in the played nights | Night 1 and 2 (five trips): all seven crashes had a crack first, 6 s before when nobody stepped out in between, and burst less than a fifth of a stud away from it. An eighth crack was still open when the player said "Stop". Three of the eight opened within 30 studs of the player |
 | A fault this found | On night 3 three crashes came without a crack: two dolls saw each other round a corner for less than a twentieth of a second. The forecast looks closer now (before: 18 of 3588 missed, now 3) and has a test |
 | How far you see a crack | In pictures from 11, 24 and 41 studs away: boards up to about 25, from 41 the light on the ceiling, the glow over the doll's head and the sparks |
@@ -97,7 +99,21 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 | 160 nights of random walks, joins, leaves, pauses and choices in the rules | No error, no dead end, 326 crashes, all with a crack |
 | Script errors and falls in these runs | 0 and 0 |
 
-The checks (`scripts/check.sh`): format, lint, types, build and 93 tests pass in 30 s.
+**The house fills up**, 2026-12-23, evening:
+
+| What | Result |
+|---|---|
+| Dolls in the house, careful player, 60 runs a night | Trip 1: 1.0 to 2.3. Trip 2: 2.9 to 4.8 (before: 1.4 to 3.6). Trip 3: 4.1 to 5.8 on nights 2 to 12 (before: 1.4 to 2.9), 2.8 on night 1 |
+| Quiet stretches of more than 20 s | None on any trip of ten of the eleven nights. Night 12, second trip: in 40% of the runs. Before: up to 100% on nights 10, 11 and 12 |
+| Buttons for three people out in a night | 100 on average, before 85. With those who get caught it is 88 and 84 |
+| Eight people out in one night, careful player | Night 4 20%, night 8 20%, night 12 60%. Before: 30%, 90%, 100% |
+| Dolls that break at an old hole all the same | 0 to 0.2 a night: two that walk the same way in the same second. Never two that meet face to face (has a test) |
+| Night 1 and night 2 with three people each, real keys | Both first try, 72 and 100 buttons, 181 and 182 s. No fall, no script error |
+| Night 6 with three people, twice | First: Ada, Bo and Tom out in 227 s with 120 buttons. Second: caught on trip 3, 96 buttons gone |
+| How often you see it yourself | In these two runs of night 6 the player saw a doll at a hole four times, each time a single one, from 8 to 28 studs away |
+| Dolls that pass each other, in pictures | Nights 1, 2 and 6, four times each, frame by frame: `docs/pictures/14-past.jpg`, `15-doorway.jpg` |
+FRIENDS
+CHECKLINE
 
 ## 5. Not tested
 
@@ -107,12 +123,13 @@ The checks (`scripts/check.sh`): format, lint, types, build and 93 tests pass in
 - What two players see. That test only has logs, its pictures were empty.
 - Any night by a person. The scripted player knows the way and always sees the dolls.
 - "One more" on a real phone or with a gamepad, and with three or four players. Whether people want to go back in at all: only people can say.
+- Whether people understand the hole without a word. The pictures say yes, but the pictures were chosen by whoever built it.
 - The new sounds (the floor creaking open, the floor closing) were put together from recordings that were already in the game. Nobody has heard them. Roblox's own meter shows them quieter than a doll's step (150 and 124 against 238).
 
 ## 6. Known faults, worst first
 
-0. **The house does not fill up.** On nights 2 to 12 the second trip has about as many dolls as the first (1.4 to 3.4 on average, never 8), because all of them break on the same spot. On most nights no doll ever walks out and in again. So going back in is hardly a risk for somebody who looks. The numbers and a rule that would fix it are in docs/decisions.md. It needs a decision.
-0. Between two things that happen there can be long quiet stretches on later trips: in the simulation over 20 s without a doll near you, a pickup or a touch on nights 4, 6, 10 and 12, on night 10 in most runs of the third trip.
+0. The moment when two dolls pass each other at a hole is the best one of the new rule, and you rarely stand where you can see it.
+0. Night 12 has a quiet stretch of more than 20 s on the second trip in 40% of the simulated runs, and night 1 does not get fuller on the third trip.
 1. When you stand aside in a doorway or a narrow piece, walls fill a large part of the view, just when the doll passes (the lab counts 37 to 54% of the time).
 2. Most crashes still happen where you can't see them. The crack is there 6 seconds before and lights up walls and ceiling, but only in the same room or hall. The scripted player had the first one 78 studs away with walls in between.
 3. A newcomer who stands on their own footprints right in front of the front door is caught at the very end of night 1. The red prints, the knock and the red lantern warn them. Whether that is fair or annoying is for a person to say.
@@ -120,7 +137,7 @@ The checks (`scripts/check.sh`): format, lint, types, build and 93 tests pass in
 5. Two hitches of 110 to 150 ms in a run, mostly while a house is built.
 6. Each run has one gap of about 8 s in which no new sound starts.
 7. A crash that happens in the second between stepping out and the question pays too, so the number can still go up while you turn round.
-8. The hole in the floor is painted. Nobody falls in, and a doll can walk over it before it bursts.
-9. From the third or fourth person on it hardly gets harder, because there are never more than 8 dolls (simulation). If people find that, the pay or the limit has to change.
+8. The hole in the floor is painted. Nobody falls in, you can walk over it, and buttons and yarn hang over it.
+9. From the sixth person on it hardly gets harder, because there are never more than 8 dolls (simulation).
 10. On a phone the patches of the question are cut off at the edge of the safe area while they slide away, for about 0.2 s.
 11. Roblox logs "Wrap-deformer fetching meshes resulted in error" when a doll appears. In the pictures its hair and clothes are there, but layered clothes from the shop were not tried.
