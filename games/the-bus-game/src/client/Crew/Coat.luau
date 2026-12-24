@@ -312,8 +312,6 @@ local function fore(): Mesh.Builder
 		v2(0.2, -0.6),
 		v2(0, -0.58),
 	}, 18, { YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, LINING, LINING, LINING })
-	-- an elbow patch, the same leather as the straps in the bus
-	b:blob(v3(0.42, 0.56, 0.2), 1, cf(0, 0.02, 0.28), C.oak)
 	return b
 end
 

@@ -92,7 +92,7 @@ Animals.SPEC = {
 		neck = v3(0, 3.36, -0.05),
 		eye = v3(0.66, 1.2, -0.4),
 		eyeTurn = 0.35,
-		brow = v3(0.66, 1.62, -0.2),
+		brow = v3(0.65, 1.49, -0.4),
 		mouth = v3(0, 0.38, -1),
 		cap = v3(0, 1.14, 0.02),
 		capSize = 0.74,
@@ -219,7 +219,7 @@ end
 
 function HEAD.goose()
 	local b = Mesh.new()
-	local white, grey, orange = Animals.SPEC.goose.fur, c(206, 208, 214), c(244, 142, 46)
+	local white, orange = Animals.SPEC.goose.fur, c(244, 142, 46)
 	b:tube(
 		Mesh.curve({ v3(0, -0.35, 0.02), v3(0, 0.2, 0.16), v3(0, 0.72, 0.1), v3(0, 1.2, -0.06), v3(0, 1.42, -0.12) }, 5),
 		function(t)
@@ -259,15 +259,6 @@ function HEAD.goose()
 	both(function(s)
 		b:blob(v3(0.03, 0.04, 0.12), 0, cf(s * 0.12, 1.5, -0.8), INK)
 		b:blob(v3(0.12, 0.17, 0.26), 1, cf(s * 0.42, 1.34, -0.34), ROSE)
-		-- feathers behind the cheek
-		for i = 0, 2 do
-			b:blob(
-				v3(0.08, 0.3, 0.16),
-				1,
-				cf(s * 0.4, 1.3 - i * 0.12, 0.18 + i * 0.1) * ang(0.7, 0, s * 0.3),
-				white:Lerp(grey, 0.4)
-			)
-		end
 	end)
 	for i = -1, 1 do
 		b:blob(v3(0.1, 0.42, 0.12), 1, cf(i * 0.1, 1.88, 0.24) * ang(0.7, 0, -i * 0.5), white)
@@ -286,11 +277,15 @@ function HEAD.toad()
 	local line = {}
 	for i = -7, 7 do
 		local a = i / 7 * 1.22
-		line[i + 8] = v3(sin(a) * 1.14, 0.35 + (abs(i) / 7) ^ 1.9 * 0.44, -0.1 - cos(a) * 0.97)
+		local p = v3(sin(a) * 1.14, 0.35 + (abs(i) / 7) ^ 1.9 * 0.44, -0.1 - cos(a) * 0.97)
+		-- drawn on the skin, all the way: the ends must not stand off like pins
+		local mid, half = v3(0, 0.52, -0.08), v3(1.2, 0.7, 0.98)
+		local d = ((p - mid) / half).Unit
+		line[i + 8] = mid + d * half * (1 + 0.07 * abs(d.X) * math.max(0, 0.4 - abs(d.Y)))
 	end
 	b:tube(line, 0.034, 6, INK)
 	both(function(s)
-		b:blob(Vector3.one * 0.12, 1, cf(line[if s < 0 then 1 else 15]), INK)
+		b:blob(Vector3.one * 0.085, 1, cf(line[if s < 0 then 1 else 15]), INK)
 		b:blob(v3(0.76, 0.76, 0.74), 3, cf(s * 0.62, 1.16, -0.16), skin)
 		b:blob(v3(0.07, 0.05, 0.05), 0, cf(s * 0.13, 0.74, -1), INK)
 		b:blob(v3(0.36, 0.2, 0.14), 1, cf(s * 0.86, 0.5, -0.7) * ang(0, s * -0.9, 0), ROSE)

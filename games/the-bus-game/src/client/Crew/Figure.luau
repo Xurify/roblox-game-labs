@@ -265,6 +265,10 @@ function Figure.hold(self: any, model: Model?, how: string?, size: number?)
 				p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
 			end
 		end
+		-- how wide (without the handle) and how high it is
+		local _, box = model:GetBoundingBox()
+		self.bulk = v3(math.min(box.X, box.Z) / 2, box.Y * 0.84, 0)
+		self.sip = nil
 		model.Parent = self.model
 		self.squash.v -= 1.2
 	end
@@ -471,8 +475,14 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 			end
 			o.brow, o.look = 0.3, -0.25
 		elseif kind == "drink" then
-			R.at, R.pole = v3(0.24, spec.neck.Y + spec.mouth.Y - 0.42, spec.mouth.Z - 0.5), v3(1, 0.2, 0.2)
-			L.at, L.pole = v3(-0.3, spec.neck.Y + spec.mouth.Y - 0.5, spec.mouth.Z - 0.45), v3(-1, 0.1, 0.2)
+			R.at, R.pole = v3(0.4, spec.neck.Y + spec.mouth.Y - 0.42, spec.mouth.Z - 0.5), v3(1, 0.2, 0.2)
+			L.at, L.pole = v3(-0.4, spec.neck.Y + spec.mouth.Y - 0.5, spec.mouth.Z - 0.45), v3(-1, 0.1, 0.2)
+			if self.sip then
+				-- both paws round the mug, wherever the mouth has it
+				local r = self.bulk.X
+				R.at = body:PointToObjectSpace(self.sip * v3(r + 0.12, self.bulk.Y * 0.35, 0))
+				L.at = body:PointToObjectSpace(self.sip * v3(-r - 0.12, self.bulk.Y * 0.35, 0))
+			end
 			o.look, o.shut = 0.24 + sin(t * 3) * 0.05, true
 		elseif kind == "sing" then
 			o.roll, o.mouth = sin(t * 2.6) * 0.12, 0.35 + 0.4 * abs(sin(t * 5.2))
@@ -839,8 +849,16 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 		local how = self.how
 		if how == "mug" then
 			at = body * cf((self.side[2].at + self.side[1].at) / 2) * cf(0.02, 0.02, -0.42)
-			if self.job == "drink" then
-				at *= ang(0.7, 0, 0)
+			if self.job == "drink" and on then
+				-- its rim is at the mouth, and it tips as it gets empty
+				local bulk: Vector3 = self.bulk
+				at = head
+					* cf(spec.mouth * v3(1, 1, if self.animal == "goose" then 1.5 else 1) + v3(0, -0.05, -0.02))
+					* ang(0.5 + 0.22 * sin(t * 3), 0, 0)
+					* cf(0, -bulk.Y, -bulk.X)
+				self.sip = at
+			else
+				self.sip = nil
 			end
 		elseif how == "hug" then
 			at = body * cf((self.side[2].at + self.side[1].at) / 2) * cf(0, -0.02, -0.28)
