@@ -93,7 +93,7 @@ function Walls.window(w: number, h: number): (Pen) -> ()
 			{ v2(0, 0.1), v2(w * 0.09, 0) },
 			24,
 			cf(w * 0.22, h * 0.74, 0.74) * ang(-pi / 2, 0, 0),
-			rgb(214, 224, 255)
+			rgb(150, 164, 206)
 		)
 		for i = 0, 26 do
 			local x, y = (i * 0.618 % 1 - 0.5) * w * 0.94, (0.42 + (i * 0.371 % 1) * 0.54) * h

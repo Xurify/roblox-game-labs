@@ -7,6 +7,7 @@ local Controls = require(client:WaitForChild("Controls", 20))
 local Eye = require(client:WaitForChild("Eye", 20))
 local Hud = require(client:WaitForChild("Hud", 20))
 local Watch = require(client:WaitForChild("Watch", 20))
+Watch.wait()
 local Ask = RS:WaitForChild("Ask", 20)
 local me = Players.LocalPlayer.UserId
 local t0 = os.clock()

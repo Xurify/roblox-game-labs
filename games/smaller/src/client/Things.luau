@@ -10,7 +10,7 @@ type Pen = Make.Pen
 local rgb, v2, v3, cf, ang = Color3.fromRGB, Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos = math.pi, math.sin, math.cos
 local dim = Make.dim
-local WARM = rgb(255, 180, 92)
+local WARM = rgb(232, 110, 50)
 local CREAM, RED, OAK, PINE = rgb(246, 234, 208), rgb(192, 54, 48), rgb(128, 76, 46), rgb(214, 162, 100)
 local BLUE, GREEN, GOLD = rgb(54, 100, 156), rgb(62, 124, 82), rgb(232, 172, 72)
 
@@ -33,7 +33,7 @@ draw.lamp = function(p: Pen): ()
 	}, 26)
 	local shade = p("glow")
 	local prof = { v2(4.6, 7.4), v2(4.3, 8.4), v2(3.4, 11), v2(2.5, 13) }
-	shade:lathe(prof, 36, nil, { rgb(255, 176, 92), rgb(255, 190, 110), rgb(255, 170, 96), rgb(236, 120, 70) })
+	shade:lathe(prof, 36, nil, { rgb(226, 118, 60), rgb(232, 130, 72), rgb(218, 104, 56), rgb(176, 70, 42) })
 	for i = 0, 17 do -- ribs of the shade
 		local a = i / 18 * 2 * pi
 		local d = v3(cos(a), 0, sin(a))
@@ -304,7 +304,7 @@ draw.candle = function(p: Pen): ()
 		{ v2(0.0005, 10.1), v2(0.6, 10.7), v2(0.76, 11.4), v2(0.5, 12.6), v2(0.0005, 14.4) },
 		14,
 		nil,
-		{ rgb(255, 120, 50), rgb(255, 170, 70), rgb(255, 210, 120), rgb(255, 226, 150), rgb(255, 214, 120) }
+		{ rgb(200, 60, 24), rgb(232, 100, 36), rgb(240, 128, 56), rgb(240, 140, 66), rgb(236, 116, 44) }
 	)
 end
 -- a cuckoo clock that stands: roof with shingles, face, bells
@@ -596,7 +596,7 @@ draw.cup = function(p: Pen): ()
 	end
 end
 draw.bulb = function(p: Pen): ()
-	p("glow"):blob(v3(1, 1.5, 1), 2, cf(0, 0.55, 0) * ang(0, 0, 1.3), rgb(255, 206, 110))
+	p("glow"):blob(v3(1, 1.5, 1), 2, cf(0, 0.55, 0) * ang(0, 0, 1.3), rgb(240, 140, 62))
 	p("brass"):lathe(
 		{ v2(0.3, 0), v2(0.34, 0.2), v2(0.28, 0.3), v2(0.34, 0.4), v2(0.2, 0.6) },
 		10,

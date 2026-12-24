@@ -260,8 +260,8 @@ function TownLook.new(parent: Instance): TownLook
 
 	-- ---------------------------------------------------------- square and street
 	job(function()
-		local cream, red = rgb(180, 154, 118), rgb(164, 50, 48)
-		local list = { cream, red, rgb(70, 112, 128), rgb(196, 138, 62), rgb(120, 80, 62), rgb(150, 126, 140) }
+		local cream, red = rgb(180, 154, 118), rgb(146, 44, 46)
+		local list = { cream, red, rgb(70, 112, 128), rgb(184, 122, 52), rgb(120, 80, 62), rgb(150, 126, 140) }
 		local spots: { { number } } = {}
 		for _ = 1, 2600 do
 			local x, z = rng:NextNumber(474, 574), rng:NextNumber(125, 175)
@@ -390,7 +390,7 @@ function TownLook.new(parent: Instance): TownLook
 	job(function()
 		local wires: { { Vector3 } } = {}
 		local bulbs: { { any } } = {}
-		local hues = { rgb(232, 96, 40), rgb(232, 110, 56), rgb(220, 44, 32), rgb(232, 96, 40), rgb(50, 120, 150) }
+		local hues = { rgb(232, 96, 40), rgb(232, 110, 56), rgb(220, 44, 32), rgb(232, 96, 40), rgb(34, 84, 116) }
 		local ends = {
 			{ v3(484, 25, 96), v3(520, 30, 204), 9 },
 			{ v3(520, 30, 204), v3(540, 31, 94), 9 },

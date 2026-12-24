@@ -5,6 +5,7 @@ return function(Lab)
 	local Ask = game:GetService("ReplicatedStorage"):WaitForChild("Ask", 20)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
+	Watch.wait()
 	task.wait(2.5)
 	while Watch.state ~= "play" or not Watch.round do
 		print("LAB_CMD key Enter 0.07") -- a busy PC may swallow the first one

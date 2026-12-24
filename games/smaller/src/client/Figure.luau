@@ -32,7 +32,7 @@ local WEAR: { Wear } = {
 		hair = rgb(112, 62, 36),
 		skin = LIGHT,
 		scarf = rgb(248, 196, 84),
-		cap = rgb(44, 74, 110),
+		cap = rgb(62, 118, 172),
 		hat = "cap",
 	},
 	{
@@ -125,7 +125,7 @@ local draw: { [string]: (Pen) -> () } = {
 		)
 		-- hair: locks that stick out under the hat
 		local function lock(a: Vector3, b: Vector3, r: number)
-			p("cloth#hair"):tube(
+			p("fur#hair"):tube(
 				Make.Mesh.curve({ a, a:Lerp(b, 0.5) + (a:Lerp(b, 0.5) - v3(0, 1.2, 0)).Unit * 0.22, b }, 4),
 				function(t: number)
 					return r * (1 - t * 0.75)
@@ -134,7 +134,7 @@ local draw: { [string]: (Pen) -> () } = {
 				dim(W, 0.8 + (r * 10 % 1) * 0.2)
 			)
 		end
-		p("cloth#hair"):blob(v3(3.5, 2.7, 3.3), 2, cf(0, 1.8, 0.24), W, function(d: Vector3): number
+		p("fur#hair"):blob(v3(3.5, 2.7, 3.3), 2, cf(0, 1.8, 0.24), W, function(d: Vector3): number
 			return if d.Z < -0.35 and d.Y < 0.35 then 0.72 else 1
 		end)
 		for i = 0, 12 do
@@ -241,7 +241,7 @@ local draw: { [string]: (Pen) -> () } = {
 				rgb(250, 236, 208)
 			)
 		end
-		p("cloth#trousers"):blob(v3(2.8, 1.5, 2.5), 2, cf(0, -1.9, 0), W)
+		p("linen#trousers"):blob(v3(2.8, 1.5, 2.5), 2, cf(0, -1.9, 0), W)
 	end,
 	bag = function(p: Pen): () -- a satchel on the back: you see yourself from behind
 		p("paint"):box(v3(1.9, 1.7, 0.7), 0.22, cf(0, -0.1, 1.62), rgb(150, 92, 54))
@@ -308,13 +308,13 @@ local draw: { [string]: (Pen) -> () } = {
 		p("paint#skin"):blob(v3(0.34, 0.5, 0.34), 1, cf(0, -1.56, -0.62) * ang(0.6, 0, 0), W)
 	end,
 	leg = function(p: Pen): ()
-		p("cloth#trousers"):tube({ v3(0, 0.1, 0), v3(0, -0.9, 0), v3(0, -1.46, 0) }, function(t: number)
+		p("linen#trousers"):tube({ v3(0, 0.1, 0), v3(0, -0.9, 0), v3(0, -1.46, 0) }, function(t: number)
 			return 0.68 - t * 0.12
 		end, 10, W)
 	end,
 	foot = function(p: Pen): ()
-		p("cloth#trousers"):tube({ v3(0, 0.12, 0), v3(0, -0.7, 0) }, 0.56, 10, W)
-		p("cloth#trousers"):lathe(
+		p("linen#trousers"):tube({ v3(0, 0.12, 0), v3(0, -0.7, 0) }, 0.56, 10, W)
+		p("linen#trousers"):lathe(
 			{ v2(0.5, 0), v2(0.66, 0.05), v2(0.66, 0.34), v2(0.5, 0.4) },
 			12,
 			cf(0, -0.96, 0),
@@ -377,6 +377,7 @@ export type Figure = typeof(setmetatable(
 		lastYaw: number,
 		blink: number,
 		seed: number,
+		glim: PointLight?, -- behind the shoulders, so that you see yourself in every dark corner
 	},
 	Figure
 ))
@@ -425,8 +426,22 @@ function Figure.new(parent: Instance, look: number): Figure
 			end
 		end
 	end
+	local glim: PointLight? = nil
+	if n <= 4 then
+		for _, b in bits do
+			if b.bone == "body" and not glim then
+				local at = Instance.new("Attachment")
+				at.Parent = b.part
+				local l = Instance.new("PointLight")
+				l.Color, l.Brightness, l.Shadows = rgb(255, 218, 178), 0.55, false
+				l.Parent = at
+				glim = l
+			end
+		end
+	end
 	return setmetatable({
 		model = model,
+		glim = glim,
 		bits = bits,
 		parts = parts,
 		frames = frames,
@@ -459,6 +474,10 @@ function Figure.pose(self: Figure, feet: CFrame, h: number, dt: number, s: State
 		self.size = h
 		for _, b in self.bits do
 			b.part.Size = b.size * h
+		end
+		if self.glim then
+			self.glim.Range = h * 1.8 + 2
+			(self.glim.Parent :: Attachment).Position = v3(0.2, 0.4, 0.95) * h
 		end
 	end
 	local k = 1 - math.exp(-14 * dt)

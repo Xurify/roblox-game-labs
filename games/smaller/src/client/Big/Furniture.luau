@@ -619,7 +619,7 @@ end
 -- a ball of wool with needles, radius 4
 function F.yarn(c: Color3): (Pen) -> ()
 	return function(p: Pen)
-		p("cloth"):blob(v3(7.4, 7.2, 7.4), 2, cf(0, 3.6, 0), dim(c, 0.7))
+		p("linen#in"):blob(v3(7.4, 7.2, 7.4), 2, cf(0, 3.6, 0), dim(c, 0.6))
 		for i = 0, 13 do
 			local ring = {}
 			local at = cf(0, 3.65, 0) * ang(i * 0.9, i * 1.7, i * 0.5)
@@ -629,13 +629,13 @@ function F.yarn(c: Color3): (Pen) -> ()
 				local a = k / 20 * 2 * pi
 				table.insert(ring, at * v3(cos(a) * r, off, sin(a) * r))
 			end
-			p("cloth"):tube(ring, 0.36, 5, dim(c, 0.86 + (i % 3) * 0.1))
+			p(if i % 2 == 0 then "linen" else "linen#b"):tube(ring, 0.36, 5, if i % 2 == 0 then c else dim(c, 0.86))
 		end
 		for _, s in { -1, 1 } do
 			p("fine"):tube({ v3(-s * 3, 0.6, -5), v3(s * 4, 9.4, 4) }, 0.24, 7, PINE)
 			p("ink"):blob(v3(0.9, 0.9, 0.9), 1, cf(s * 4, 9.4, 4), RED)
 		end
-		p("cloth"):tube(
+		p("linen"):tube(
 			curve({ v3(3, 0.4, -1), v3(7, 0.3, -4), v3(9, 0.3, 1), v3(14, 0.3, 0), v3(17, 0.3, 5) }, 6),
 			0.3,
 			5,
@@ -810,7 +810,7 @@ function F.station(w: number): (Pen) -> ()
 		p("paint"):box(v3(0.7, 0.05, 21.6), 0.01, cf(3.1 - w, 1.62, 0), CREAM)
 		for _, z in { -9.4, 9.4 } do
 			p("fine#3"):tube({ v3(1.4, 1.4, z), v3(1.4, 9, z) }, 0.3, 8, rgb(52, 92, 84))
-			p("glow"):blob(v3(1.3, 1.5, 1.3), 2, cf(1.4, 9.7, z), rgb(255, 212, 140))
+			p("glow"):blob(v3(1.3, 1.5, 1.3), 2, cf(1.4, 9.7, z), rgb(232, 112, 52))
 			p("fine#3"):lathe({ v2(1.2, 10.3), v2(0.0005, 11.4) }, 10, cf(1.4, 0, z), rgb(52, 92, 84))
 		end
 	end

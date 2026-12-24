@@ -408,11 +408,16 @@ function House.new(parent: Instance): House
 	-- the wool that stands up around you
 	table.insert(jobs, function()
 		local m = Make.get("tuft", function(p)
-			for i = 0, 4 do
-				local a = i / 5 * 2 * pi
+			local down: { Color3 } = {} -- dark between the loops, light on top
+			for i = 0, 12 do
+				local y = 1 - math.abs(i / 12 - 0.5) * 2
+				down[i + 1] = rgb(255, 255, 255):Lerp(rgb(70, 60, 66), (1 - y) ^ 1.4)
+			end
+			for i = 0, 5 do
+				local a = i / 6 * 2 * pi
 				local o = v3(cos(a), 0, sin(a)) * 0.2
 				local lean = v3(cos(a + 0.6), 0, sin(a + 0.6)) * 0.34
-				p("cloth"):tube(
+				p("paint"):tube(
 					Make.Mesh.curve({
 						o,
 						o * 1.5 + lean * 0.5 + v3(0, 0.6, 0),
@@ -420,9 +425,9 @@ function House.new(parent: Instance): House
 						o * 0.4 + lean * 1.3 + v3(0, 0.56, 0),
 						o * 0.2,
 					}, 3),
-					0.13,
+					0.12,
 					5,
-					rgb(255, 255, 255)
+					down
 				)
 			end
 		end)
@@ -636,7 +641,8 @@ function House.new(parent: Instance): House
 	light(v3(46, 72, 132), rgb(255, 214, 130), 0.6, 30)
 	light(v3(17, 46, 74), rgb(255, 214, 160), 0.9, 28) -- the shelf with the four things
 	light(v3(17, 46, 96), rgb(255, 214, 160), 0.9, 28)
-	light(v3(50, 50, 50), rgb(140, 140, 220), 0.5, 60)
+	light(v3(40, 58, 60), rgb(150, 144, 220), 0.75, 90)
+	light(v3(58, 30, 84), rgb(255, 178, 108), 0.4, 60)
 	light(v3(200, 56, 110), rgb(140, 140, 220), 0.45, 60)
 	light(v3(200, 40, 60), rgb(255, 190, 140), 0.35, 60)
 	spot(v3(123, 74, 178), v3(112, 0, 112), MOON, 3.4, 78, true) -- moon through the window
@@ -752,7 +758,7 @@ function House.new(parent: Instance): House
 	-- somebody left the light on upstairs, and the street lamp comes in through the coloured glass
 	light(v3(300, 60, 64), rgb(255, 176, 104), 0.9, 60)
 	for i, q in { { 214, 62, 50 }, { 255, 176, 72 }, { 70, 150, 230 }, { 80, 190, 130 } } do
-		spot(v3(444, 50, 72 + i * 2.6), v3(414 - i % 2 * 8, 0, 64 + i * 12), rgb(q[1], q[2], q[3]), 5, 22)
+		spot(v3(444, 50, 72 + i * 2.6), v3(414 - i % 2 * 8, 0, 64 + i * 12), rgb(q[1], q[2], q[3]), 1.7, 22)
 	end
 
 	-- ---------------------------------------------------------- draughts: streaks of snow dust, a moment before they push
