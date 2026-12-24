@@ -16,7 +16,7 @@
 | The stolen thing sticks out of the pumpkin, the lamp shines through its face | One look must tell what is missing | measured by us (pictures) | |
 | The boss's head has its own place in space, the neck only reaches there | "Everything hops except his head" is also how you tell the real one from the alien in his coat (`honest = false`: the head hops along) | measured by us (pictures of the walk); nobody has played it | |
 | Nikita copies the bus with rubbish: shopping bags, a cardboard cap, a paper plate to steer with; as an assistant a paper beak on a string | He should be the worst liar in town and try hardest | guess | |
-| The bubble at the nose is a third as big when a kid sleeps in somebody's arms | At full size it covered the mother's mouth | measured by us (picture) | |
+| The bubble at the nose is a third as big when a kid sleeps in somebody's arms, and gone at its mother's cheek | It covered the mother's mouth | measured by us (picture) | |
 | In your own arms a sleeper lies 1.75 below and 2.5 in front of the eyes | It fills the lower left of the picture and leaves the middle free for walking | measured by us (picture, 70 degrees) | nobody has walked with it yet |
 | A kid that wants to go home has a bag that is a quarter bigger | One look tells that it has packed | measured by us (picture); that players notice it is a guess | |
 | Found in the real trip: nobody handed the kids to the mirror, so the driver saw an empty bus | The patch lies in `lab/out/patches-folk` (Ride, Mirror) and was seen working in a trip | measured by us (picture before and after) | the files belong to other parts, so it is not in this branch |

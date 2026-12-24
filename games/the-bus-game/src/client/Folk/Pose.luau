@@ -747,7 +747,8 @@ return function(Folk: any)
 		local way = hold - from
 		P.R = from + way.Unit * min(way.Magnitude, reach + 0.18)
 		P.quick = 160
-		P.bubble = 0.12 + 0.3 * lung -- small: it lies close to the face of whoever carries it
+		-- small: it lies close to the face of whoever carries it. None at all at its mother's cheek
+		P.bubble = if self.lyingEar then nil else 0.12 + 0.3 * lung
 		if t > self.nextNoise then
 			self.nextNoise = t + 4.05
 			self:say("sleep", 0.6)

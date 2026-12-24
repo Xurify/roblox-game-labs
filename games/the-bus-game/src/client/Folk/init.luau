@@ -725,7 +725,7 @@ function Folk.hold(self: any, kid: any, done: (() -> ())?)
 	self:say("ahh")
 	kid:carried(
 		function()
-			return (self.J.body or self.root) * cf(-0.06, 0.92, -1.12)
+			return (self.J.body or self.root) * cf(-0.06, 0.8, -1.2)
 		end,
 		true,
 		function()
