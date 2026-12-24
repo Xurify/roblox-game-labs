@@ -13,7 +13,7 @@ local function new(users, o)
 	if o.trip then
 		plan, secret = Plan.make({ seed = o.seed or 3, trip = o.trip, players = #users, parts = {} })
 	else
-		plan, secret = Plain.Sample.plan()
+		plan, secret = Plain.Sample.show()
 	end
 	local crew = {}
 	for _, u in users do

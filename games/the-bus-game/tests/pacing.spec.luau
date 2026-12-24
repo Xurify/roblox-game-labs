@@ -67,7 +67,7 @@ return function(t)
 				t.ok(quiet <= 60, "nothing nice for " .. quiet .. " s")
 				t.ok(r.dead <= 45)
 				box += if r.firstBox and r.firstBox <= 90 then 1 else 0
-				t.ok(r.seconds[1] >= 180 and r.seconds[1] <= 330, "the first trip takes " .. r.seconds[1])
+				t.ok(r.seconds[1] >= 140 and r.seconds[1] <= 240, "the first trip takes " .. r.seconds[1])
 			end
 			t.ok(box >= 5, "first alien in the box within 90 s in only " .. box .. " of 6")
 		end

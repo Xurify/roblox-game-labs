@@ -44,6 +44,7 @@ export type Run = {
 	star: Star.Drawing?, -- whose drawing hangs in the bus and who wears the golden button
 	strange: boolean, -- not everybody on board is somebody's friend
 	leaveAt: number?, -- so the break has an end
+	gift: number?, -- the trip after which Lou has just bolted something on for nothing
 
 	join: (Run, number, Profile.Data, any?) -> (),
 	leave: (Run, number) -> (),
@@ -301,27 +302,30 @@ local function bolted(self: Run, id: string, by: number?)
 	tell(self, "part", { id = id, step = "on", by = by })
 end
 
--- one handwritten line under the report, about something that really happened. The ids are said in docs/decisions-rules.md
+-- One handwritten line under the report, about something that really happened: the rarest thing first. rep_marge_* in copy.md
 local function remark(trip: any): any
 	local s = trip.stats
 	local dinner = false
 	for _, p in trip.photos do
 		dinner = dinner or p.what == "dinner"
 	end
-	local id = if dinner
-		then "rmk_dinner"
-		elseif s.caught > 0 then "rmk_storm"
-		elseif s.curls > 0 and s.byKid > 0 then "rmk_kid"
-		elseif s.curls > 0 then "rmk_ball"
-		elseif s.wrong > 1 then "rmk_wrong"
-		elseif #trip.missed > 0 then "rmk_missed"
-		elseif s.dangers > 0 and s.dangersWrong == 0 then "rmk_danger"
-		elseif s.gave == 0 and s.wants > 3 then "rmk_happy"
-		elseif s.boxed > 1 then "rmk_box"
-		elseif s.songs > 0 then "rmk_song"
-		elseif trip.lead > 90 then "rmk_early"
-		else "rmk_plain"
-	return { by = "marge", id = id }
+	local dark = 0
+	for _, on in trip.lamps do
+		dark += if on then 0 else 1
+	end
+	local what = if dinner
+		then "missed_alien"
+		elseif s.caught > 0 or trip.lead < 15 then "storm"
+		elseif s.curls > 0 then "curled"
+		elseif s.boxed > 1 then "aliens"
+		elseif s.bumps > 3 then "bumpy"
+		elseif #trip.mess > 1 then "cocoa"
+		elseif dark > 2 then "lamp"
+		elseif trip.rack and #trip.rack.damp > 1 then "damp"
+		elseif s.gave == 0 and s.wrong == 0 and s.dangersWrong == 0 and #trip.missed == 0 then "clean"
+		elseif #trip.missed == 0 then "all_home"
+		else "late"
+	return { by = "marge", id = string.format("rep_marge_%s_%d", what, trip.rng:int(1, 3)) }
 end
 
 local function credit(self: Run, over: boolean)
@@ -356,6 +360,10 @@ local function credit(self: Run, over: boolean)
 		end
 		if not over then
 			Profile.finished(o.data, trip.plan.trip)
+			local gift = Profile.gift(o.data, trip.plan.trip)
+			if gift then
+				self.gift = trip.plan.trip
+			end
 			tell(self, "ticket", {
 				trip = trip.plan.trip,
 				home = home,
@@ -546,7 +554,15 @@ function Run.step(self: Run, dt: number): { any }
 		self.road = "easy"
 		self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil
 		Run.prepare(self)
-		tell(self, "say", { line = string.format("mch_hi_%02d", (self.seed + self.number) % 10 + 1), by = "lou" })
+		local gift = self.gift
+		self.gift = nil
+		if gift then
+			-- it is on the bus already: Lou says what it is, nobody has to do anything
+			tell(self, "part", { id = Profile.GIFTS[gift], step = "on", gift = true })
+			tell(self, "say", { line = "mch_gift_" .. gift, by = "lou" })
+		else
+			tell(self, "say", { line = string.format("mch_hi_%02d", (self.seed + self.number) % 10 + 1), by = "lou" })
+		end
 		if (self.number - 1) % 5 == 0 and self.number <= 21 then
 			tell(self, "say", { line = string.format("rad_stg_%02d", (self.number - 1) // 5), by = "radio" })
 		end

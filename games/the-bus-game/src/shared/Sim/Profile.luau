@@ -87,6 +87,18 @@ function Profile.buy(data: Data, id: any, round: number): boolean
 	return true
 end
 
+-- After trip 1 and trip 2 Lou bolts something on for nothing: what you need on the next one (docs/polish.md, number 9).
+-- mch_gift_1 is about the lamp, mch_gift_2 about the mugs. Gives back what it was, or nil when it is yours already
+Profile.GIFTS = { "lamps", "cocoa2" }
+function Profile.gift(data: Data, trip: number): string?
+	local id = Profile.GIFTS[trip]
+	if not id or data.parts[id] then
+		return nil
+	end
+	data.parts[id] = true
+	return id
+end
+
 function Profile.shop(data: Data, round: number): { any }
 	local list = {}
 	for _, p in Profile.PARTS do

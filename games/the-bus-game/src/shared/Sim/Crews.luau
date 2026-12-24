@@ -1001,7 +1001,7 @@ function Crews.play(o: Order): any
 	local start = nil :: number?
 	local sampled, gapOf, lastJoy = 0, {}, 0
 	local function count(trip: any)
-		r.aliens += 2
+		r.aliens += #trip.aliens
 		r.boxed += trip.stats.boxed
 		r.wrong += trip.stats.wrong
 		r.gave += trip.stats.gave

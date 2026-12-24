@@ -64,7 +64,7 @@ return function(t)
 				end,
 			},
 		})()
-		local plan, secret = Sample.plan()
+		local plan, secret = Sample.show()
 		local alien, seen, ids = {}, {}, {}
 		for _, a in secret.aliens do
 			alien[a.rider] = true

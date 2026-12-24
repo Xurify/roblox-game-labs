@@ -333,6 +333,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		dangersWrong = 0,
 		caught = 0,
 		freed = 0, -- broken out again
+		bumps = 0,
 		songs = 0,
 		mugs = 0, -- drunk by the crew
 		low = 100, -- the least courage anybody had
@@ -2005,8 +2006,7 @@ function Trip.finish(self: Trip, why: string)
 	if #self.photos == 0 then
 		photo(self, "crew")
 	end
-	-- rad_end_04 and 05 talk about lamps as lives. New lines for the courage are still being written
-	say(self, if why == "storm" then line(self, "rad_end", 3) else "rad_end_06", "radio")
+	say(self, if why == "storm" then line(self, "rad_end", 3) else "rad_end_0" .. self.rng:int(4, 5), "radio")
 	tell(self, "over", { why = why, trip = self.plan.trip, kids = #self.home, photos = self.photos })
 end
 function Trip.arrive(self: Trip)
@@ -2234,6 +2234,7 @@ local function roadStep(self: Trip, dt: number)
 		self.bumpNext += 1
 		if math.abs(self.x - b.x) < tune.BUMP_WIDE and self.water == "dry" then
 			tell(self, "bump", { k = 1 })
+			self.stats.bumps += 1
 			setLead(self, tune.BUMP, "bump")
 			Trip.squeak(self)
 			for i, full in self.mugs do
