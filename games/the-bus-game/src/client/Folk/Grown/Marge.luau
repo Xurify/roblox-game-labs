@@ -356,7 +356,7 @@ local function glasses(): BasePart?
 			local big = i % 4 == 0
 			b:blob(
 				Vector3.one * (if big then 0.085 else 0.052),
-				if big then 2 else 1,
+				1,
 				cf(p),
 				if big then hex("D9604B") elseif i % 2 == 0 then GOLD else CREAM
 			)

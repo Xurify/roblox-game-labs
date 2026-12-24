@@ -136,15 +136,17 @@ local function sheet(long: number): BasePart?
 	-- a pillow case for the head and a sheet for the rest, sewn together by a kid
 	local seam = {}
 	for i = 0, 64 do
-		local p = at(i / 64 / 1.015, 0.05)
-		seam[i + 1] = p + (p * v3(1, 0, 1)).Unit * 0.02
+		local u = i / 64 / 1.015
+		local p = at(u, 0.05)
+		-- behind, where the ends lie over each other, a little higher
+		seam[i + 1] = p + (p * v3(1, 0, 1)).Unit * (0.02 + 0.03 * max(0, cos(u * 2 * pi)) ^ 4)
 	end
 	Shape.stitch(b, seam, hex("5B7FA8"), 0.15, 0.085, 0.011)
 	-- and down the back, where the two ends meet
 	local back = {}
 	for i = 0, 16 do
 		local p = at(0.012, 0.09 + i / 16 * 0.8)
-		back[i + 1] = p + (p * v3(1, 0, 1)).Unit * 0.02
+		back[i + 1] = p + (p * v3(1, 0, 1)).Unit * 0.05
 	end
 	Shape.stitch(b, back, hex("5B7FA8"), 0.15, 0.085, 0.011)
 	-- a patch: somebody mended it

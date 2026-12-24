@@ -624,7 +624,7 @@ function SHOW.gate()
 	window.Face, window.Angle, window.Range = Enum.NormalId.Right, 110, 18
 	window.Brightness, window.Color = 0.9, Color3.fromRGB(255, 186, 104)
 	window.Parent = pane
-	kit.look(v3(10.6, 3.4, -9.5), v3(18.5, 0, -16.6))
+	kit.look(v3(12.4, 1.4, -10.5), v3(19, -0.1, -16.4))
 	door.Brightness, door.Range = 2.2, 26
 	shot("gate-now", 1)
 	door.Brightness = 1.1

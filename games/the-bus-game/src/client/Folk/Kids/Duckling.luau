@@ -218,7 +218,7 @@ function Duckling.tail(c: any): Mesh.Builder
 			local long = (0.4 - abs(i) * 0.035) * (1 - row * 0.32)
 			b:blob(
 				v3(0.2, long, 0.085),
-				3,
+				2, -- a quarter of the triangles, and no difference to be seen at this size
 				cf(0, 0, row * 0.05 - abs(i) * 0.012) * ang(0.72, 0, -i * (0.36 - row * 0.04)) * cf(0, long * 0.42, 0),
 				c.fur:Lerp(c.pale, 0.2 + 0.18 * abs(i) - row * 0.2)
 			)

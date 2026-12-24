@@ -16,18 +16,6 @@ type Who = {
 	also: any?,
 	only: any?,
 }
--- holds up a card the way it does at the gate
-local function card(kid: string): (any) -> ()
-	return function(f)
-		local ok, paper = pcall(function(): any
-			return (require(script.Parent.Parent.Plain.Signs) :: any).card(nil, { kid = kid })
-		end)
-		if ok and paper then
-			f:card(paper)
-			task.wait(1)
-		end
-	end
-end
 local PEOPLE: { Who } = {
 	{
 		name = "marge",
@@ -42,11 +30,11 @@ local PEOPLE: { Who } = {
 	{ name = "lou", kind = "tortoise" },
 	{ name = "albert-doyle", kind = "mole" },
 	{ name = "mrs-park", kind = "teacher" },
-	{ name = "alien", kind = "alien", o = { home = "lantern" }, hands = card("kid_01") },
-	{ name = "hare-kid", kind = "hare", o = { home = "fam_01" }, hands = card("kid_01") },
-	{ name = "moth-kid", kind = "moth", o = { home = "fam_02" }, hands = card("kid_04") },
-	{ name = "hedgehog-kid", kind = "hedgehog", o = { home = "fam_09" }, hands = card("kid_08") },
-	{ name = "duckling-kid", kind = "duckling", o = { home = "lantern" }, hands = card("kid_12") },
+	{ name = "alien", kind = "alien", o = { home = "lantern" }, aim = Vector3.new(0, -0.45, 0) },
+	{ name = "hare-kid", kind = "hare", o = { home = "fam_01" } },
+	{ name = "moth-kid", kind = "moth", o = { home = "fam_02" } },
+	{ name = "hedgehog-kid", kind = "hedgehog", o = { home = "fam_09" } },
+	{ name = "duckling-kid", kind = "duckling", o = { home = "lantern" } },
 	{ name = "hare-father", kind = "hare", look = 2, o = { grown = true, home = "fam_01" } },
 	{ name = "hare-mother", kind = "hare", look = 1, o = { grown = true, home = "fam_01" } },
 	{ name = "hedgehog-father", kind = "hedgehog", look = 2, o = { grown = true, home = "fam_02" } },
