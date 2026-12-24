@@ -187,6 +187,8 @@ BusPlan.FIX = {
 	lamps = { v3(-5, -1.5, -28), v3(5, -1.5, -28) },
 	door = { v3(12.4, -1.5, -16), v3(5.4, 0, -14.6) }, -- one pushes outside, one pulls inside
 } :: { [string]: { Vector3 } }
+-- trip 20: where one stands to fix the broken bus of the fakes: its nose, the wing on this side, its tail
+BusPlan.MEND = { v3(24, -1.5, -34), v3(24, -1.5, -20), v3(24, -1.5, -5) }
 BusPlan.LOO = v3(27, -1.5, -5) -- in front of the door of the little house at a petrol station
 BusPlan.PETROL = v3(16, -1.5, 7.25) -- the foot of the pump at a petrol station
 BusPlan.CREW_OUT = { v3(15, -1.5, -10), v3(15, -1.5, -22), v3(19, -1.5, -8), v3(19, -1.5, -24) } -- where a simulated crew waits outside
@@ -204,9 +206,9 @@ BusPlan.CATCH_X = 14 -- ... and not further out than this (so the driver has to 
 -- ---------------------------------------------------------------- water
 -- One town, one set of houses. The bus never moves up or down: the town does. A house has a front door on its ground, an
 -- upstairs window 12 higher and a roof hatch 24 higher, all three in one line above each other.
-export type Water = "dry" | "boat" | "roofs" | "dive"
+export type Water = "dry" | "boat" | "roofs" | "dive" | "air"
 BusPlan.STOREY = 12
-BusPlan.SINK = { dry = 0, boat = -12, roofs = -24, dive = 0 } -- so far the town is moved down
+BusPlan.SINK = { dry = 0, boat = -12, roofs = -24, dive = 0, air = 0 } -- so far the town is moved down
 BusPlan.WATER_Y = { boat = -2.5, roofs = -2.5, dive = 34 } -- the surface. Floats carry the bus, so the ledges stay at GROUND
 BusPlan.CHANGE = 6 -- seconds from one to the next. Everything moves smoothly, nobody is thrown
 BusPlan.CHANGE_DIVE = 8 -- the same down to the front doors and up again

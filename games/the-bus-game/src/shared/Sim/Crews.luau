@@ -717,6 +717,16 @@ function Bot.tasks(self: Bot): { Task }
 			end
 			continue
 		end
+		if w == "aloft" then
+			local at = bus.SEATS[r.seat].at.Position
+			add("aloft" .. id, at, 12, function()
+				Bot.go(self, at)
+				Bot.hold(self, "tug:" .. id, 2, function()
+					return r.want == "aloft"
+				end)
+			end)
+			continue
+		end
 		if (w == "asleep" or r.woke) and trip.on.carry then
 			if r.up and not r.arms and phase == "stop" then
 				local at = bus.SEATS[r.seat].at.Position
@@ -915,6 +925,20 @@ function Bot.tasks(self: Bot): { Task }
 				return trip.pullTo ~= nil
 			end)
 		end)
+	end
+	-- trip 20: the broken bus of the fakes
+	local wreck = (trip :: any).wreck
+	if wreck and wreck.step == "broken" and phase == "stop" then
+		for n, k in wreck.done do
+			if k < 1 then
+				add("mend" .. n, bus.MEND[n], 14, function()
+					Bot.go(self, bus.MEND[n])
+					Bot.hold(self, "mend:" .. n, trip.tune.MEND + 2, function()
+						return wreck.done[n] < 1
+					end)
+				end)
+			end
+		end
 	end
 	for _, n in trip.leaks or {} do
 		if bus.LEAKS[n] then

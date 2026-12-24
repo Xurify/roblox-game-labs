@@ -4,6 +4,7 @@ plan. Trip 1 of a crew in which somebody is new is written by hand in Sample. No
   Plan.make({ seed, trip, players, parts, road, twist? }) -> plan, secret ]]
 local Config = require("../Config")
 local Rng = require("./Rng")
+local SkyWay = require("./SkyWay")
 local Town = require("../Town")
 local Tune = require("./Tune")
 
@@ -621,7 +622,7 @@ function Plan.make(o: Order): (any, any)
 		end
 	end
 
-	return {
+	local made = {
 		seed = o.seed,
 		trip = trip,
 		players = players,
@@ -629,7 +630,11 @@ function Plan.make(o: Order): (any, any)
 		twist = o.twist,
 		road = road,
 		legs = legs,
-	}, { aliens = aliens, thief = thief }
+	}
+	if SkyWay.covers(trip) then
+		SkyWay.lift(made)
+	end
+	return made, { aliens = aliens, thief = thief }
 end
 
 return Plan

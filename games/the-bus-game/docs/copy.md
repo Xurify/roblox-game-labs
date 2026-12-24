@@ -148,6 +148,8 @@ Word rules used throughout:
 | act_lever_sub | prompt | submarine lever | Dive |
 | act_lever_up | prompt | submarine lever, back to the top | Surface |
 | act_lever_wings | prompt | wings lever | Wings |
+| act_aloft | prompt | kid floating under the ceiling | Pull down |
+| act_mend | prompt | broken school bus of the fakes | Fix |
 | act_cork | prompt | leak in boat or sub | no text |
 | act_pump | prompt | water pump in sub | Pump |
 | act_periscope | prompt | periscope in sub | no text |
@@ -348,6 +350,7 @@ Word rules used throughout:
 | job_push_rack | plate | hanging blankets blocking mirror | Push blankets out of mirror |
 | job_carry | plate | kid woken at their stop | Carry sleeping kid to door |
 | job_frozen | plate | kid stiff with cold in storm | Carry frozen kid to heater |
+| job_mend | plate | trip 20, broken bus of the fakes | Fix their bus |
 | job_mud | plate | bus stuck in mud | Lay planks over the mud |
 | job_tyre | plate | flat tire on bus | Lift bus and swap wheel |
 | job_geese | plate | geese blocking the road | Toss bread off the road |
@@ -435,6 +438,7 @@ Word rules used throughout:
 | urg_leak | urgent | leak in boat or submarine | Water leak |
 | urg_windows | urgent | windows open before or under water | Shut windows |
 | urg_lights | urgent | the Lantern Fish is looking for light | Lights off |
+| urg_aloft | urgent | kid floating under the ceiling | Pull kid down |
 | urg_frozen | urgent | kid stiff with cold | Frozen kid |
 
 ### Shift report rating words, loss sentences, and break clock
@@ -520,6 +524,7 @@ Word rules used throughout:
 | plc_13 | stop | low stone arch at town edge | North Gate |
 | plc_14 | stop | wooden dock where road meets water | West Pier |
 | plc_15 | stop | roadside pumps, jetty, or air bubble | Hillside Gas |
+| plc_16 | stop | trip 20, where the broken bus lies | Eye of the storm |
 
 ### 12 families
 
@@ -1137,8 +1142,8 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_t6_02 | Marge Novak | Trip 6 start (variant 2) | Keep corks handy down in the flooded streets. |
 | rad_t11_01 | Marge Novak | Trip 11 start (variant 1) | Shut every window before you dive to the front doors. |
 | rad_t11_02 | Marge Novak | Trip 11 start (variant 2) | Fish families moved into the dry kitchens down there. |
-| rad_t16_01 | Marge Novak | Trip 16 start (variant 1) | Storm pulled half the houses right off their yards. |
-| rad_t16_02 | Marge Novak | Trip 16 start (variant 2) | Water's jumping up and down mid-trip now. |
+| rad_t16_01 | Marge Novak | Trip 16 start (variant 1) | The storm lifted the houses into the sky, so pull the wings lever. |
+| rad_t16_02 | Marge Novak | Trip 16 start (variant 2) | Kids float up in the air, so pull them back down. |
 | rad_t21_01 | Marge Novak | Trip 21 start (variant 1) | Routes mix now. Check the workshop sign first. |
 | rad_t21_02 | Marge Novak | Trip 21 start (variant 2) | Check the sign above the workshop exit. |
 
@@ -2028,7 +2033,7 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 | id | who | when | line |
 |---|---|---|---|
 | t20_rad_01 | Marge Novak | spotting alien bus on Trip 20 | Hold on. Another yellow bus is down ahead. |
-| t20_rad_02 | Marge Novak | spotting alien bus (line 2) | Small seats, no wheels. Your call, crew. |
+| t20_rad_02 | Marge Novak | spotting alien bus (line 2) | That's the fakes' school bus. Help them fix it. |
 | t20_aln_01 | alien | Lost and Found opens | Hey, that is our bus over there! |
 | t20_aln_02 | alien | looking at broken bus | Our driver is going to be mad. |
 | t20_aln_03 | alien | holding crumpled card | Sorry we borrowed the dry paper cards. |

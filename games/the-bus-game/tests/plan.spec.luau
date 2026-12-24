@@ -9,6 +9,7 @@ local Words = require("../src/shared/Words")
 local function kind(l)
 	return if l.wave
 		then "wave"
+		elseif l.stop.kind == "wreck" then "wreck"
 		elseif l.change then "river"
 		elseif l.danger then "danger"
 		elseif l.trouble then "trouble"
