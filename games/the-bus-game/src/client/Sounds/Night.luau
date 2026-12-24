@@ -32,11 +32,16 @@ local DOOR = BusPlan.DOOR.Position + v3(0, 4, 0)
 local DRIVE: number = BusPlan.DRIVE
 
 -- ---------------------------------------------------------------- the beds
-local motor = Kit.stream(L.motor, { on = "cabin" })
-local exhaust = Kit.stream(L.exhaust, { on = "out" })
-local wheels = Kit.stream(L.wheels, { on = "out" })
-local rattle = Kit.stream(L.rattle, { on = "cabin", low = 3200 })
-local windows = Kit.stream(L.windows, { on = "cabin", low = 5000 })
+local cobbles = Kit.stream(L.cobbles, { bus = "Engine", on = "out", low = 4200 })
+local timber = Kit.stream(L.timber, { on = "cabin", low = 3600 })
+local neon = Kit.stream(L.neon, { on = "out", low = 2800 })
+local transformer = Kit.stream(L.transformer, { on = "cabin", low = 1000 })
+local burner = Kit.stream(L.burner, { on = "cabin", low = 5300 })
+local motor = Kit.stream(L.motor, { bus = "Engine", on = "cabin" })
+local exhaust = Kit.stream(L.exhaust, { bus = "Engine", on = "out" })
+local wheels = Kit.stream(L.wheels, { bus = "Engine", on = "out" })
+local rattle = Kit.stream(L.rattle, { bus = "Engine", on = "cabin", low = 3200 })
+local windows = Kit.stream(L.windows, { bus = "Engine", on = "cabin", low = 5000 })
 local rainRoof = Kit.stream(L.rainroof, { on = "cabin", low = 7000 })
 local rainGround = Kit.stream(L.rainground, { on = "out" })
 local wind = Kit.stream(L.wind, { on = "cabin", low = 2600 })
@@ -49,8 +54,13 @@ local fields = Kit.stream(L.fields, { on = "out", high = 160 })
 local crickets = Kit.stream(L.crickets, { on = "out", high = 1500 })
 local hallAir = Kit.stream(L.hall, { on = "out", low = 420 })
 local fire = Kit.stream(L.fire, { on = "out" })
-local walla = Kit.stream(L.walla, { group = "folk", on = "cabin", high = 260, low = 1500 })
+local walla = Kit.stream(L.walla, { bus = "Voices", group = "folk", on = "cabin", high = 260, low = 1500 })
 Trip.beds = {
+	cobbles = cobbles,
+	timber = timber,
+	neon = neon,
+	transformer = transformer,
+	burner = burner,
 	motor = motor,
 	exhaust = exhaust,
 	wheels = wheels,
@@ -107,6 +117,7 @@ local since = 0 -- seconds in this phase
 local engine = 0 -- 0 off, 1 runs
 local engineAt = 0
 local clock = 0
+local nextSpring = 0
 local nextCreak, nextDrip, nextBang, nextKid, nextThunder = 3, 1, 9, 4, 6
 local hallAway = 400 -- studs to Lou's hall: it stays behind when the bus leaves
 local danger = 0 -- engine ducks when a danger approaches
@@ -139,7 +150,8 @@ local function ground(pos: Vector3, human: Humanoid, kind: Land, hall: boolean):
 	end
 	return GROUND[human.FloorMaterial] or kind.ground or "stone"
 end
-local function walk(say: Say, dt: number, kind: Land, hall: boolean)
+local weight: { [string]: number } = { bear = 1.18, goose = 0.83, badger = 1.02, goat = 0.93, toad = 0.9 }
+local function walk(say: Say, dt: number, kind: Land, hall: boolean, crew: any)
 	for _, p in Players:GetPlayers() do
 		local c = p.Character
 		local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -173,7 +185,9 @@ local function walk(say: Say, dt: number, kind: Land, hall: boolean)
 					-- a big animal in rubber boots: deeper than a person
 					local loud, pitch = if p == me then 0.85 else 0.75, if f.left then 0.86 else 0.81
 					local under = ground(at, human, kind, hall)
-					say("step_" .. under, at - v3(0, 2.6, 0), loud, pitch)
+					local member = crew and crew[p.UserId]
+					local k = if member then weight[member.animal] or 1 else 1
+					say("step_" .. under, at - v3(0, 2.6, 0), loud * k, pitch / math.sqrt(k))
 				end
 			end
 		end
@@ -185,7 +199,15 @@ local function kids(say: Say, dt: number, now: any, inside: number)
 	local awake: { any } = {}
 	local asleep: { any } = {}
 	for _, fig in now.figures do
-		if fig.seat and fig.seat > 0 and not fig.arms and not fig.alien then
+		if
+			fig.seat
+			and fig.seat > 0
+			and not fig.arms
+			and not fig.alien
+			and not fig.out
+			and not fig.loo
+			and not fig.packed
+		then
 			table.insert(if fig.want == "asleep" then asleep else awake, fig)
 		end
 	end
@@ -213,6 +235,63 @@ local function kids(say: Say, dt: number, now: any, inside: number)
 			)
 		end
 	end
+end
+
+-- Ride exposes progress rather than emitting a cue for each server update.
+-- Listen for edges only. A state snapshot, e.g. on late join, starts silently.
+local snapshot: any = nil
+local mugs: { number } = {}
+local mess: { [number]: Vector3 } = {}
+local lastWork = 0
+local function jobs(say: Say, state: any)
+	local changed = snapshot ~= state
+	if changed then
+		snapshot = state
+		table.clear(mugs)
+		table.clear(mess)
+		lastWork = 0
+	end
+	for i, k in state.mugs or {} do
+		local old = mugs[i]
+		if old and k > old then
+			if k >= 1 then
+				say("mug_full", BusPlan.MUGS[i])
+			elseif old == 0 then
+				say("mug_fill", BusPlan.MUGS[i])
+			end
+		end
+		mugs[i] = k
+	end
+	local puddles = state.mess
+	if puddles then
+		for _, m in puddles do
+			if not changed and not mess[m.id] then
+				say("mess_spill", m.at)
+			end
+			mess[m.id] = m.at
+		end
+		for id, at in mess do
+			local found = false
+			for _, m in puddles do
+				if m.id == id then
+					found = true
+					break
+				end
+			end
+			if not found then
+				if phase ~= "workshop" then
+					say("mess_clean", at)
+				end
+				mess[id] = nil
+			end
+		end
+	end
+	local work = state.work
+	local done = if work and work.id == "tyre" then work.done or 0 else 0
+	if not changed and done > lastWork and math.floor(done * 16) > math.floor(lastWork * 16) then
+		say("ratchet", BusPlan.FIX.tyre[1])
+	end
+	lastWork = done
 end
 
 -- ---------------------------------------------------------------- once a frame
@@ -314,13 +393,22 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	exhaust.pitch(box.turn * 0.97)
 	exhaust.move(v3(3, -1.2, 26), 130)
 	boat = toward(boat, if state.mode == "boat" then 1 else 0, dt, 2)
-	wheels.level(0.32 * visual ^ 1.4 * hush * (1 - boat) * alive, 0.3)
+	local rolling = visual ^ 1.4 * hush * (1 - boat) * alive
+	local rough = if leg and leg.land == "HILL" then 0.22 + 0.15 * math.noise(now.dist / 56, 3.3) else 0
+	wheels.level(0.32 * rolling * (1 - rough), 0.3)
+	cobbles.level(0.42 * rolling * rough, 0.48)
+	cobbles.pitch(0.73 + 0.34 * visual)
+	cobbles.move(v3(0, -2, 14), 104)
 	wheels.pitch(0.7 + 0.34 * visual)
 	wheels.move(v3(0, -2.2, clamp(at.Z, -20, 22)), 120)
 
 	-- ------------------------------------------------ bends, bumps, wood
 	shake = math.max(shake - dt * 1.4, 0)
 	local work = math.abs(lean) * 0.5 + swung * 0.1 + shake
+	if clock >= nextSpring and (shake > 0.6 or work > 0.43 and visual > 0.4) and boat < 0.3 then
+		nextSpring = clock + 1.2 + math.random()
+		say("suspension", v3(if pull > 0 then 7 else -7, -1, 14), math.min(1, 0.45 + work * 0.6))
+	end
 	rattle.level((0.03 * visual + 0.09 * shake) * hush, 0.3)
 	windows.level(math.min(0.025 * visual * (0.3 + work) + 0.1 * shake + 0.03 * weather, 0.12) * hush, 0.3)
 	nextCreak -= dt * (0.15 + work * 1.6 + boat * 0.5) * (if visual > 0.1 then 1 else 0.35)
@@ -370,13 +458,22 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	for _, name in { "rain", "gusts", "wind", "river", "fields", "crickets", "drips" } do
 		mix[name] = toward(mix[name] or 0, land[name] or 0, dt, 2.5)
 	end
-	local rain = math.max(mix.rain, clamp(weather * 1.5 - 0.35, 0, 1.15)) * outside
+	local rain = math.max(if Trip.title then 0.4 else mix.rain, clamp(weather * 1.5 - 0.35, 0, 1.15)) * outside
 	-- in Lou's hall it rains on a roof far above
-	rainRoof.level(0.16 * rain * (1 - 0.3 * carried) + 0.035 * ear.hall, 0.8)
+	rainRoof.level(0.16 * rain * (1 - 0.3 * carried) + (if Trip.title then 0.077 else 0.035) * ear.hall, 0.8)
 	rainGround.level(0.2 * rain, 0.8)
+	timber.level((0.085 * rain + 0.028 * ear.hall) * (1 - 0.35 * carried), 0.75)
+	local here = now.danger and now.danger.step == "here"
+	local radio = now.danger and now.danger.id == "hitchhiker"
+	transformer.level(if radio then 0.14 else 0, 0.5)
+	transformer.move(BusPlan.RADIO.Position, 90)
+	burner.level(if here and now.danger.id == "fire" then 0.19 else 0, 0.28)
+	burner.move(BusPlan.TEA.Position + v3(0, 3, 0), 86)
+	neon.level(if state.work and state.work.id == "petrol" then 0.09 else 0, 0.6)
+	neon.move(BusPlan.PETROL + v3(0, 10, 0), 60)
 	river.level(math.max(mix.river, 0.2 * boat) * outside, 1)
 	hull.level(0.12 * boat * (0.4 + 0.6 * visual), 1)
-	local evening = (1 - s) * (1 - rain)
+	local evening = (1 - s) * math.max(0, 1 - rain)
 	fields.level(mix.fields * outside * evening, 1)
 	crickets.level(mix.crickets * outside * evening * (1 - 0.7 * visual), 1.5)
 	gusts.level((mix.gusts * (0.5 + 1.6 * visual) + 0.1 * visual * r + 0.16 * s) * outside, 0.8)
@@ -413,8 +510,9 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	-- ------------------------------------------------ make room for danger signs
 	danger = toward(danger, if now.danger and phase == "road" then 1 elseif phase == "caught" then 0.8 else 0, dt, 1.5)
 
+	jobs(say, state)
 	kids(say, dt, now, c + 0.5 * open * o)
-	walk(say, dt, land, hall > 0.5)
+	walk(say, dt, land, hall > 0.5, now.crew)
 end
 
 function Trip.start(cough: boolean?)

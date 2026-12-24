@@ -17,6 +17,7 @@ Every file keeps its own loaded player, so a hit starts at once. Files that did 
   SoundKit.watch = function(name, loud, channel)   for tests: every sound that starts ]]
 local SoundService = game:GetService("SoundService")
 local Desk = require(script.Parent.Sounds.Desk)
+local Catalog = require(script.Parent.Sounds.Catalog)
 
 local SoundKit = {}
 
@@ -49,7 +50,7 @@ export type Recipe = {
 	duck: number?,
 	duckFor: number?,
 }
-export type Options = { at: Vector3?, vol: number?, pitch: number?, on: Channel?, walls: number? }
+export type Options = { at: Vector3?, vol: number?, pitch: number?, on: Channel?, walls: number?, tap: Instance? }
 type Voice = {
 	player: AudioPlayer,
 	filter: AudioFilter?,
@@ -62,6 +63,7 @@ type Voice = {
 	loud: number, -- what it should be, before ducking
 	level: number,
 	group: Group,
+	bus: string,
 	born: number,
 	long: number,
 	rise: number,
@@ -75,9 +77,11 @@ export type Stream = {
 	move: (Vector3?, number?) -> (),
 	to: (Channel) -> (),
 	now: () -> (number, number, boolean), -- level, seconds into the file, does it run
+	probe: (Instance, number) -> (),
 	loops: () -> number, -- how often it has begun again
 }
 export type Loop = {
+	bus: string?,
 	group: Group?,
 	on: Channel?,
 	high: number?,
@@ -123,8 +127,23 @@ end
 function SoundKit.ducked(): number
 	return ducked
 end
-local function gain(group: Group): number
-	return levels[group] * (1 - ducked * yields[group])
+-- A mix group belongs to a player setting. Priority (group) controls ducking independently.
+local mix: { [string]: number } = {}
+local busOf: { [string]: string } = {}
+for _, bus in Catalog.order do
+	mix[bus] = 1
+	for name in string.gmatch(Catalog.events[bus] or "", "[%w_]+") do
+		busOf[name] = bus
+	end
+end
+function SoundKit.volume(bus: string, level: number)
+	mix[bus] = math.clamp(level, 0, 1.25)
+end
+local function gain(group: Group, bus: string): number
+	if bus == "Solo" then
+		return 1
+	end
+	return mix[bus] * levels[group] * (1 - ducked * yields[group])
 end
 
 -- ---------------------------------------------------------------- distance
@@ -160,6 +179,7 @@ local function voice(asset: number): Voice
 		loud = 0,
 		level = 1,
 		group = "world",
+		bus = "Hands",
 		born = 0,
 		long = 0,
 		rise = 0,
@@ -193,8 +213,11 @@ local function idle(asset: number): Voice?
 			return v
 		end
 	end
-	if #list < 3 then
-		voice(asset) -- there next time
+	if #list < 5 then
+		local extra = voice(asset)
+		if extra.player.IsReady then
+			return extra
+		end
 	end
 	return nil
 end
@@ -274,8 +297,10 @@ end
 
 local FALL = 0.05
 
+local books: { [string]: any } = {}
 function SoundKit.book(title: string): any
 	local Sfx = {}
+	books[title] = Sfx
 	local takes: { [string]: { Take } } = {}
 	local recipes: { [string]: Recipe } = {}
 	local last: { [string]: number } = {}
@@ -286,6 +311,21 @@ function SoundKit.book(title: string): any
 
 	function Sfx.setup(allTakes: { [string]: { Take } }, allRecipes: { [string]: Recipe })
 		takes, recipes = allTakes, allRecipes
+		-- A sequence may schedule several cuts of one asset before the first one ends.
+		-- Prewarm these players so the second and third taps work even on first use.
+		for _, recipe in recipes do
+			local uses: { [number]: number } = {}
+			for _, l in recipe.layers do
+				local list = takes[l.s]
+				local id = list[1][1]
+				if id == list[#list][1] then
+					uses[id] = (uses[id] or 0) + 1
+					if uses[id] <= 5 and (not ids[id] or #ids[id] < uses[id]) then
+						voice(id)
+					end
+				end
+			end
+		end
 		for _, list in takes do
 			for _, t in list do
 				if not ids[t[1]] then
@@ -315,7 +355,16 @@ function SoundKit.book(title: string): any
 		return nil, nil
 	end
 
-	local function layer(l: Layer, r: Recipe, o: Options, channel: Channel, vol: number, heard: number, pitch: number)
+	local function layer(
+		bus: string,
+		l: Layer,
+		r: Recipe,
+		o: Options,
+		channel: Channel,
+		vol: number,
+		heard: number,
+		pitch: number
+	)
 		local loud = vol * (l.vol or 1)
 		if loud * heard < 0.004 then
 			return
@@ -346,7 +395,13 @@ function SoundKit.book(title: string): any
 			low = math.min(low or 20000, 9000 / (1 + walls * 2))
 		end
 		shape(v, low, l.high)
-		send(v, o.at, channel, r.reach or 60)
+		if o.tap then
+			v.wire.TargetInstance = o.tap
+			v.target = o.tap
+		else
+			send(v, o.at, channel, r.reach or 60)
+		end
+		v.bus = bus
 		v.busy = true
 		v.loud, v.level = loud * heard, loud * take[4]
 		v.group = r.group or "world"
@@ -355,7 +410,7 @@ function SoundKit.book(title: string): any
 		p.PlaybackSpeed = speed
 		p.PlaybackRegion = NumberRange.new(take[2], take[2] + len)
 		p.TimePosition = take[2]
-		v.set = if v.rise > 0 then 0 else math.min(v.level * gain(v.group), 10)
+		v.set = if v.rise > 0 then 0 else math.min(v.level * gain(v.group, v.bus), 10)
 		p.Volume = v.set
 		local at = l.at or 0
 		if at > 0 then
@@ -378,6 +433,15 @@ function SoundKit.book(title: string): any
 		local o: Options = if options then table.clone(options) else {}
 		o.at = r.place or o.at
 		local vol = o.vol or 1
+		local bus = if title == "folk" then "Voices" else (busOf[name] or "Hands")
+		if o.tap then
+			for _, l in r.layers do
+				if not l.chance or math.random() < l.chance then
+					layer("Solo", l, r, o, "flat", vol, 1, 1)
+				end
+			end
+			return
+		end
 		local heard = 1
 		local channel: Channel = o.on or r.on or "flat"
 		if o.at then
@@ -407,13 +471,24 @@ function SoundKit.book(title: string): any
 		if watch then
 			watch(name, vol * heard, channel)
 		end
-		local j = r.jitter or 0
+		vol *= 0.966 + math.random() * 0.068
+		local j = r.jitter or 0.023
 		local pitch = (o.pitch or 1) * (1 + (math.random() * 2 - 1) * j)
 		for _, l in r.layers do
 			if not l.chance or math.random() < l.chance then
-				layer(l, r, o, channel, vol, heard, pitch)
+				layer(bus, l, r, o, channel, vol, heard, pitch)
 			end
 		end
+	end
+
+	function Sfx.sources(name: string): { [number]: boolean }
+		local result: { [number]: boolean } = {}
+		for _, l in recipes[name].layers do
+			for _, t in takes[l.s] do
+				result[t[1]] = true
+			end
+		end
+		return result
 	end
 
 	function Sfx.has(name: string): boolean
@@ -446,6 +521,7 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 	local o: Loop = options or {}
 	local asset, from, to, over, trim = loop[1], loop[2], loop[3], loop[4], loop[5]
 	local group: Group = o.group or "amb"
+	local bus = o.bus or "Weather"
 	local tone = Instance.new("AudioFilter")
 	tone.FilterType = Enum.AudioFilterType.Lowpass12dB
 	tone.Q = 0.7
@@ -475,6 +551,7 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 		both[i] = p
 		table.insert(players, p)
 	end
+	local start = o.from
 	local turn = 1
 	local mixing = 0 -- how far the end has gone over into the start again
 	local v, aim, rate, speed = 0, 0, 2, 1
@@ -485,7 +562,7 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 	local far = 0
 
 	local function volume(i: number, k: number)
-		local want = math.clamp(k * v * trim * gain(group), 0, 10)
+		local want = math.clamp(k * v * trim * gain(group, bus), 0, 10)
 		if math.abs(want - set[i]) > 0.002 then
 			set[i] = want
 			both[i].Volume = want
@@ -498,7 +575,8 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 				v, mixing = 0, 0
 				for i, p in both do
 					p:Stop()
-					set[i] = -1
+					p.Volume = 0
+					set[i] = 0
 				end
 			end
 			return
@@ -511,7 +589,7 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 			end
 			running = true
 			local long = math.min(to, p.TimeLength)
-			p.TimePosition = o.from or (from + math.random() * math.max(long - from - over - 4, 0))
+			p.TimePosition = start or (from + math.random() * math.max(long - from - over - 4, 0))
 			p.PlaybackSpeed = speed
 			volume(turn, 1)
 			p:Play()
@@ -523,6 +601,8 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 			local rest = (long - p.TimePosition) / speed
 			if mixing == 0 and rest < over / speed then
 				local q = both[other]
+				q.Volume = 0
+				set[other] = 0
 				q.TimePosition = from
 				q.PlaybackSpeed = speed
 				q:Play()
@@ -530,7 +610,8 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 				again += 1
 			end
 			if mixing > 0 then
-				mixing = math.min(1, mixing + dt * speed / over)
+				-- Follow the mixer even if a render frame stalls.
+				mixing = math.clamp(math.max(mixing + dt * speed / over, 1 - rest * speed / over), 0, 1)
 				-- equal power, so that nothing dips in the middle
 				volume(turn, math.cos(mixing * math.pi / 2))
 				volume(other, math.sin(mixing * math.pi / 2))
@@ -601,6 +682,10 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 		now = function()
 			return v, both[turn].TimePosition, running
 		end,
+		probe = function(target: Instance, at: number)
+			out.TargetInstance = target
+			start = at
+		end,
 		loops = function()
 			return again
 		end,
@@ -628,7 +713,7 @@ function SoundKit.step(dt: number)
 			if v.fall > 0 then
 				k = math.min(k, (v.long - age) / v.fall)
 			end
-			local now = math.clamp(v.level * gain(v.group) * k, 0, 10)
+			local now = math.clamp(v.level * gain(v.group, v.bus) * k, 0, 10)
 			if math.abs(now - v.set) > 0.002 + v.set * 0.01 then
 				v.set = now
 				v.player.Volume = now
@@ -643,6 +728,24 @@ end
 -- how many short sounds play now, and the most there ever were
 function SoundKit.count(): (number, number)
 	return #live, top
+end
+
+-- Solo bus for the Studio listening desk and the analyzer demo. No distance,
+-- gameplay cooldowns, ducking, or changes to gameplay usage counters.
+function SoundKit.sources(book: string, name: string): { [number]: boolean }
+	return books[book].sources(name)
+end
+
+function SoundKit.audition(book: string, name: string, level: number, tap: Instance)
+	books[book].play(name, { vol = level, tap = tap })
+end
+
+function SoundKit.stopSolo()
+	for i = #live, 1, -1 do
+		if live[i].bus == "Solo" then
+			free(live[i])
+		end
+	end
 end
 
 local loading = false

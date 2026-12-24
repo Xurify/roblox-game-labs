@@ -95,8 +95,8 @@ local Recipes: { [string]: Recipe } = {
 		duck = 0.92,
 		duckFor = 1.1,
 		layers = {
-			{ s = "relay", vol = 0.05, at = 0.35, pitch = 1.7 },
-			{ s = "relay", vol = 0.04, at = 0.72, pitch = 1.9 },
+			{ s = "relay", vol = 0.05, pitch = 1.7 },
+			{ s = "relay", vol = 0.04, at = 0.37, pitch = 1.9 },
 		},
 	},
 	dooropen = {
@@ -153,6 +153,16 @@ local Recipes: { [string]: Recipe } = {
 		duck = 0.4,
 		duckFor = 0.9,
 		layers = { { s = "bench", vol = 0.42 }, { s = "creak", vol = 0.22, at = 0.2, cut = 0.5, fall = 0.15 } },
+	},
+	suspension = {
+		group = "amb",
+		gap = 0.65,
+		reach = 88,
+		jitter = 0.08,
+		layers = {
+			{ s = "spring", vol = 0.23, pitch = 0.84, low = 4400 },
+			{ s = "windowshake", vol = 0.065, at = 0.07, cut = 0.42 },
+		},
 	},
 	body_creak = {
 		group = "amb",
@@ -329,7 +339,8 @@ local Recipes: { [string]: Recipe } = {
 	badge_in = {
 		group = "ui",
 		jitter = 0.06,
-		gap = 0.08,
+		gap = 0.22,
+		tire = 0.46,
 		layers = { { s = "chain", vol = 0.04, low = 6500 }, { s = "enamel", vol = 0.13, at = 0.05, pitch = 1.35 } },
 	},
 	badge_out = {
@@ -385,7 +396,7 @@ local Recipes: { [string]: Recipe } = {
 		gap = 0.2,
 		layers = { { s = "thud", vol = 0.55 }, { s = "clack", vol = 0.16, at = 0.01, pitch = 0.8 } },
 	},
-	counter_turn = { group = "ui", jitter = 0.05, gap = 0.03, layers = { { s = "knob", vol = 0.16, pitch = 1.3 } } },
+	counter_turn = { group = "ui", jitter = 0.05, gap = 0.096, layers = { { s = "knob", vol = 0.16, pitch = 1.3 } } },
 	counter_stop = { group = "ui", layers = { { s = "register", vol = 0.26, fall = 0.7 } } },
 	roll_wind = { group = "ui", gap = 0.3, layers = { { s = "cloth", vol = 0.26, fall = 0.15 } } },
 	-- one line of the roll goes by; roll_wind is the whole way

@@ -205,7 +205,11 @@ local Bus: { [string]: Recipe } = {
 		on = "cabin",
 		gap = 2,
 		jitter = 0.08,
-		layers = { { s = "bench", vol = 0.16, pitch = 0.72 }, { s = "windowshake", vol = 0.12, at = 0.08 } },
+		layers = {
+			{ s = "spring", vol = 0.18, pitch = 0.76 },
+			{ s = "bench", vol = 0.12, at = 0.036, pitch = 0.72 },
+			{ s = "windowshake", vol = 0.12, at = 0.08 },
+		},
 	},
 	bus_down = {
 		on = "cabin",
@@ -234,7 +238,7 @@ local Bus: { [string]: Recipe } = {
 	step_out = {
 		gap = 0.5,
 		jitter = 0.08,
-		layers = { { s = "creak", vol = 0.12 }, { s = "puddle", vol = 0.2, at = 0.16, pitch = 0.8 } },
+		layers = { { s = "plank", vol = 0.13 }, { s = "puddle", vol = 0.2, at = 0.12, pitch = 0.8 } },
 	},
 	bump = {
 		on = "cabin",
@@ -341,7 +345,7 @@ local Bus: { [string]: Recipe } = {
 		on = "cabin",
 		group = "big",
 		layers = {
-			{ s = "pop", vol = 0.8, pitch = 0.5 },
+			{ s = "pop", vol = 0.53, pitch = 0.65 },
 			{ s = "airbrake", vol = 0.4, at = 0.05, pitch = 1.3 },
 			{ s = "thud", vol = 0.4, at = 0.5, pitch = 0.7 },
 			{ s = "windowshake", vol = 0.3, at = 0.55 },
@@ -408,7 +412,7 @@ local Bus: { [string]: Recipe } = {
 			{ s = "coo", vol = 0.24, at = 0.3, pitch = 1.25 },
 		},
 	},
-	-- the best moment of a trip: the family, the window, the stamp, three notes
+	-- the best moment of a trip: the voices at the window and the stamp
 	kid_home = {
 		group = "big",
 		gap = 0.6,
@@ -655,7 +659,7 @@ local Bus: { [string]: Recipe } = {
 		reach = 120,
 		duck = 0.3,
 		layers = {
-			{ s = "pop", vol = 0.7, pitch = 0.6 },
+			{ s = "pop", vol = 0.55, pitch = 0.6 },
 			{ s = "squish", vol = 0.44, at = 0.05 },
 			{ s = "chatter", vol = 0.4, at = 0.3, pitch = 1.2 },
 		},
@@ -747,7 +751,7 @@ local Bus: { [string]: Recipe } = {
 		group = "sign",
 		gap = 1,
 		reach = 80,
-		layers = { { s = "cups", vol = 0.3 }, { s = "splash", vol = 0.4, at = 0.1 } },
+		layers = { { s = "cups", vol = 0.3 }, { s = "splash", vol = 0.31, at = 0.1 } },
 	},
 	-- ------------------------------------------------------------ jokes
 	prank_foam = {
@@ -838,7 +842,7 @@ local Bus: { [string]: Recipe } = {
 		group = "big",
 		gap = 3,
 		layers = {
-			{ s = "chorus", vol = 0.16, at = 0.1, pitch = 1.1 },
+			{ s = "chorus", vol = 0.16, pitch = 1.1 },
 			{ s = "chorus", vol = 0.16, at = 2.2, pitch = 1.32 },
 			{ s = "baby", vol = 0.12, at = 1.1, pitch = 1.3 },
 		},
@@ -865,7 +869,7 @@ local Bus: { [string]: Recipe } = {
 		group = "sign",
 		gap = 2,
 		reach = 90,
-		layers = { { s = "match", vol = 0.5, pitch = 0.6 }, { s = "ticks", vol = 0.26, at = 0.4 } },
+		layers = { { s = "match", vol = 0.285, pitch = 0.6 }, { s = "ticks", vol = 0.26, at = 0.4 } },
 	},
 	danger_right = { on = "cabin", group = "sign", gap = 1, layers = { { s = "sigh", vol = 0.22, pitch = 1.1 } } },
 	danger_wrong = {
@@ -982,7 +986,11 @@ local Bus: { [string]: Recipe } = {
 	station_in = {
 		gap = 1,
 		reach = 90,
-		layers = { { s = "pumpbell", vol = 0.4 }, { s = "pumpbell", vol = 0.4, at = 0.28 } },
+		layers = {
+			{ s = "pumpbell", vol = 0.4 },
+			{ s = "zap", vol = 0.11, at = 0.19, low = 3600 },
+			{ s = "pumpbell", vol = 0.32, at = 0.36 },
+		},
 	},
 	station_out = { on = "cabin", gap = 1, layers = { { s = "pumpbell", vol = 0.26, pitch = 0.94 } } },
 	nozzle_in = {
@@ -1009,7 +1017,7 @@ local Bus: { [string]: Recipe } = {
 		on = "cabin",
 		group = "big",
 		gap = 3,
-		layers = { { s = "airbrake", vol = 0.36, at = 0.2 }, { s = "bench", vol = 0.2, at = 0.5, pitch = 0.75 } },
+		layers = { { s = "airbrake", vol = 0.36 }, { s = "bench", vol = 0.2, at = 0.5, pitch = 0.75 } },
 	},
 	coffee = {
 		on = "cabin",
@@ -1299,7 +1307,7 @@ local Bus: { [string]: Recipe } = {
 	},
 	danger_hitch_step = {
 		reach = 115,
-		layers = { { s = "puddle", vol = 0.44, pitch = 0.69 }, { s = "giant", vol = 0.28, low = 520 } },
+		layers = { { s = "puddle", vol = 0.34, pitch = 0.69 }, { s = "giant", vol = 0.28, low = 520 } },
 	},
 	danger_hitch_roof = {
 		group = "sign",
@@ -1333,11 +1341,11 @@ local Bus: { [string]: Recipe } = {
 		duck = 0.42,
 		duckFor = 1.8,
 		reach = 110,
-		layers = { { s = "steam", vol = 0.31, cut = 1.5, fall = 0.45 }, { s = "relay", vol = 0.25 } },
+		layers = { { s = "pressure", vol = 0.31, pitch = 0.91, fall = 0.45 }, { s = "relay", vol = 0.25 } },
 	},
 	danger_fire_foam = {
 		reach = 96,
-		layers = { { s = "foam", vol = 0.4 }, { s = "steam", vol = 0.25, pitch = 1.14, at = 0.2, fall = 0.8 } },
+		layers = { { s = "foam", vol = 0.4 }, { s = "pressure", vol = 0.25, pitch = 1.14, at = 0.2, fall = 0.8 } },
 	},
 	danger_fire_breath = {
 		gap = 0.6,
@@ -1379,6 +1387,17 @@ local Bus: { [string]: Recipe } = {
 		reach = 90,
 		layers = { { s = "breaker", vol = 0.37 }, { s = "relay", vol = 0.22, pitch = 0.73, at = 0.09 } },
 	},
+	kid_yawn = {
+		group = "folk",
+		gap = 1.8,
+		layers = { { s = "breath", vol = 0.13 }, { s = "sigh", vol = 0.18, pitch = 1.34, at = 0.14, low = 2600 } },
+	},
+	kid_sniff = {
+		group = "folk",
+		gap = 2,
+		jitter = 0.055,
+		layers = { { s = "sniff", vol = 0.17, pitch = 1.14, low = 4100 }, { s = "cloth", vol = 0.06, at = 0.12 } },
+	},
 	kid_shiver = {
 		group = "folk",
 		gap = 1,
@@ -1398,7 +1417,7 @@ local Bus: { [string]: Recipe } = {
 	},
 	low_phone = {
 		gap = 5,
-		layers = { { s = "rings", vol = 0.17, low = 2700 }, { s = "rings", vol = 0.15, at = 0.94, low = 2200 } },
+		layers = { { s = "telephone", vol = 0.17, low = 2700 }, { s = "telephone", vol = 0.15, at = 1.67, low = 2200 } },
 	},
 	low_pickup = { gap = 3, layers = { { s = "clack", vol = 0.13 }, { s = "static", vol = 0.08, cut = 0.16 } } },
 	low_swing = { gap = 2, layers = { { s = "swing", vol = 0.13, pitch = 0.88 } } },
@@ -1430,7 +1449,7 @@ local SAME: { [string]: string } = {
 	lamp_relit = "lamp_on",
 	say_dng = "say_mrg",
 	take_lamp = "lamp_on",
-	kid_yawn = "kid_lift",
+
 	danger_substitute = "danger_hitchhiker",
 	danger_otherbus = "danger_hitchhiker",
 	danger_boots = "danger_tapper",

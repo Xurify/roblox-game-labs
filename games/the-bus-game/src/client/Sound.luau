@@ -9,6 +9,23 @@ local Ears = require(script.Parent.Road.Ears)
 local Hook = require(script.Parent.Moments.Hook)
 
 local Sound = {}
+local me = game:GetService("Players").LocalPlayer
+local function setting(key: string, default: number, set: (number) -> ())
+	local function change()
+		local value = me:GetAttribute("Volume_" .. key)
+		set(if type(value) == "number" then math.clamp(value, 0, 1) else default)
+	end
+	me:GetAttributeChangedSignal("Volume_" .. key):Connect(change)
+	change()
+end
+setting("sound", 0.8, function(v)
+	Desk.level(2.75 * v)
+end)
+for _, bus in require(script.Parent.Sounds.Catalog).order do
+	setting(string.lower(bus), if bus == "Voices" then 0.8 else 1, function(v)
+		Kit.volume(bus, v)
+	end)
+end
 local Sfx = Kit.book("bus")
 Sfx.setup(Library.CUTS, Recipes)
 Sound.names = {} :: { string }
@@ -20,6 +37,10 @@ table.sort(Sound.names)
 local function say(name: string, at: Vector3?, volume: number?, pitch: number?)
 	if name == "bump" then
 		Trip.shake(1)
+	elseif name == "storm_free" then
+		Kit.duck(1, 1.1)
+	elseif string.sub(name, 1, 7) == "danger_" then
+		Kit.duck(0.42, 0.75)
 	end
 	Sfx.play(name, { at = at, vol = volume, pitch = pitch })
 end
@@ -34,6 +55,7 @@ Sound.hush = Kit.duck
 Sound.kit = Kit
 Sound.desk = Desk
 Sound.trip = Trip
+Sound.night = Trip -- lab/sound_probe
 
 local waited = 0
 function Sound.step(dt: number, ride: any)
@@ -66,7 +88,8 @@ local special = {
 	marge_cord = "marge_cord",
 	asleep = "kid_snore",
 	frozen = "kid_shiver",
-	sick = "folk_sneeze",
+	sick = "kid_sniff",
+	yawn = "kid_yawn",
 	dry = "kid_ask",
 	toilet = "kid_whimper",
 	sneeze = "folk_sneeze",

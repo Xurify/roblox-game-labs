@@ -4,13 +4,21 @@ Free ProSoundEffects recordings from the Roblox Creator Store. See docs/sounds.m
 
   cuts:  { asset, start, length, level }          seconds into the file, seconds long
   loops: { asset, start, end, overlap, level }    overlap = seconds in which the end fades into the start again, 0 = made as a loop
-The last number is measured, never typed: it brings every recording to the same loudness. The same command works it out. ]]
+The final gain follows lab/sound_trim.py. Use the weighted RMS of each loop and the loudest 80 ms of each cut. ]]
 local Library = {}
 
 export type Cut = { number }
 
 Library.CUTS = {
-	-- the door: an air door that folds
+	spring = {
+		{ 9119683186, 11.378, 0.462, 4.292 },
+		{ 9119683186, 8.602, 0.528, 5.076 },
+		{ 9119683186, 9.992, 0.488, 4.887 },
+	},
+	zap = { { 9117072474, 0.846, 0.258, 1.583 }, { 9117072474, 1.305, 0.390, 1.941 } },
+	telephone = { { 9117304268, 0.078, 1.402, 0.981 } },
+	sniff = { { 9119308485, 0.271, 0.574, 0.490 }, { 9119307841, 0.366, 0.374, 0.644 } },
+	pressure = { { 9116495722, 0.018, 1.512, 1.748 } }, -- the door: an air door that folds
 	doorair = { { 9114661790, 1.738, 1.312, 0.69 } },
 	doorhiss = { { 9114661760, 3.478, 0.422, 0.99 }, { 9114661764, 4.620, 0.500, 0.91 } },
 	doorclunk = {
@@ -311,6 +319,12 @@ Library.CUTS = {
 } :: { [string]: { Cut } }
 
 Library.LOOPS = {
+
+	cobbles = { 9112886518, 0.600, 33.000, 1.9, 1.095 },
+	timber = { 9112853563, 1.000, 62.000, 3, 3.549 },
+	neon = { 9112823813, 1.000, 46.000, 2, 33.171 },
+	transformer = { 9112889082, 1.000, 32.000, 2, 19.888 },
+	burner = { 9112780438, 4.000, 19.900, 2.4, 8.900 },
 	motor = { 9112919271, 2, 44.000, 2, 1.78 }, -- a car of 1934, at the bonnet
 	exhaust = { 9112919458, 2, 44.000, 2, 2.90 }, -- the same car, at the exhaust, it splutters a little
 	wheels = { 9112886486, 0.5, 32.000, 1.6, 0.62 }, -- the wheels of a real bus of 1974 on the road
@@ -327,7 +341,7 @@ Library.LOOPS = {
 	storm = { 9126099976, 1, 41.000, 4, 1.68 }, -- thunder that never stops
 	river = { 9119646667, 1, 45.000, 3, 13.97 },
 	hull = { 9119646118, 1, 26.000, 3, 57.87 }, -- a stream close by: water along the floats
-	fire = { 9112780462, 1, 42.000, 2, 18.35 },
+	fire = { 9112780462, 16.900, 41.900, 2, 8.800 },
 	walla = { 9112811182, 1, 45.000, 3, 5.47 }, -- a room full of kids, far away
 } :: { [string]: Cut }
 
