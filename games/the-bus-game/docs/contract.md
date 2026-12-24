@@ -219,7 +219,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `point` | `user, at` | |
 | `doubt` | `id, by, on` | |
 | `say` | `line, by: id "radio" "family" "lou" "sign", words?` | ids from copy.md, never text |
-| `ticket` | `trip, home: { {id, kid, happy, new?} }, missed: { kid }, lead, coins, photos: { {what, home?, by?} }, best` | driving into the workshop. There is always at least one photo |
+| `ticket` | `trip, home: { {id, kid, happy, new?} }, missed: { kid }, lead, coins, photos: { {what, home?, by?} }, best, star: { user, what }, thanks: { [user as text]: what }` | driving into the workshop. `star` = who gets the kids' drawing, `what` = what for: `driver` `blankets` `cocoa` `catcher` `comfort` `fixer` `rescuer` `lamps` `friend` `song` `passenger` (design.md, "The break at Lou's"). There is always at least one photo |
 | `over` | `why: "storm" "courage", trip, kids, best, isBest, photos` | |
 | `shop` | `list: { {id, price, own, can} }, sheet: id` | in the workshop |
 | `part` | `id, step: "bought" "carried" "held" "on", by` | |
@@ -349,6 +349,7 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
   - `why(by, id)`: the small cloth label beside your sleeve when courage changes, `why_<what>`; called on `scare` and `brave`.
   - `urgent(list)`: at most three, top right under the plate, `urg_<what>`, each with a ring that runs out. The same for everybody.
   - The ticket prints beside you while you walk, kids land 0.7 s apart, then one word, then coins. `trip(n)`: the roll winds, for 3 s also large at the top. Nothing of this takes the controls away.
+  - `drawing(animal, stripe, what) -> Model`: the kids' crayon drawing of a crew animal doing one of the eleven things in `ticket.star.what`, on squared paper, wobbly, with a sun; it slides out under the ticket, and the same model hangs in the bus. `thanks(what)`: the small one for the others. Words `thx_<what>`.
   - An id that is not in copy.md yet: show the id in the demo, list it in your report.
 - The badge for what you can do now exists (`Ui/Badge`); `kit.use` leads to it.
 - There are **no umbrellas**: what you can lose is seen as buttons on the coats (CREW) and on the route strip.
