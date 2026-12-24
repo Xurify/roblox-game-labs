@@ -24,6 +24,7 @@ local Hoist = require(script.Parent.Hoist)
 local Lamps = require(script.Parent.Lamps)
 local Paw = require(script.Parent.Paw)
 local Rail = require(script.Parent.Rail)
+local Splinters = require(script.Parent.Splinters)
 local Spots = require(script.Parent.Spots)
 local Swell = require(script.Parent.Swell)
 
@@ -47,6 +48,7 @@ local titleBox: Box.Box
 local endBox: Box.Box
 local paw: any
 local swell: any
+local splinters: any
 local mood: ColorCorrectionEffect
 local dim = Spring.new(0, 0.9, 1)
 local breath = Spring.new(0, 0.62, 0.62) -- after taking the thing
@@ -116,6 +118,7 @@ function Moments.setup(ctx: Ctx)
 	titleBox = Box.new(ctx.root, true)
 	endBox = Box.new(nil, false)
 	paw = Paw.new(ctx.root)
+	splinters = Splinters.new(ctx.root)
 	swell = Swell.new(ctx.root, ctx.sound, function()
 		ctx.hud.tug()
 	end)
@@ -494,6 +497,7 @@ function Moments.step(dt: number, h: number, body: any, hands: CFrame?)
 	end
 	boxStep(dt)
 	veils(cam.CFrame.Position)
+	splinters.step(cam.CFrame.Position)
 	paw.step(dt, cam.CFrame, cam.FieldOfView)
 	if glowLight.Brightness > 0.01 then
 		glowLight.Brightness *= math.exp(-1.7 * dt)
