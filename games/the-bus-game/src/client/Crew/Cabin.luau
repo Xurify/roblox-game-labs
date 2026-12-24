@@ -24,6 +24,52 @@ local function board(model: Instance?): boolean
 	return math.abs(p.X) < BusPlan.INNER_X and math.abs(p.Z) < 24 and p.Y > -1 and p.Y < 12
 end
 
+-- Lou's workshop left a place for our coats, eight studs wide on its right wall (Nook.COATS). They hang there as long as the bus
+-- stands in it; they are part of the hall, so they roll away with it
+local COATS = CFrame.fromMatrix(Vector3.new(40.7, 4.9, 38.5), Vector3.zAxis, Vector3.yAxis, -Vector3.xAxis)
+local hooks: any = nil
+local hanging = false
+local known: any = nil -- what the glue said last
+local function coats(kit: any, w: any, camera: Camera, dt: number)
+	local here = w.phase == "workshop"
+	if hooks and not here then
+		hooks.left = true
+	end
+	-- the hall has gone, or it is another day and it stands here anew
+	if hooks and hooks.left and (here or not hooks.model:IsDescendantOf(workspace)) then
+		hooks:destroy()
+		hooks = nil
+	end
+	if hooks and here then
+		hooks:step(dt, camera)
+	elseif here and not hanging and math.abs(speed) < 0.5 then
+		local hall = kit.parent:FindFirstChild("Place_workshop", true)
+		if not hall or not hall:IsA("Model") then
+			return
+		end
+		hanging = true
+		task.spawn(function()
+			local ok, made = pcall(
+				(Cabin :: any).rack,
+				kit,
+				COATS,
+				(Cabin :: any).mine,
+				function(animal: string, stripe: number)
+					kit.ask("crew", animal, stripe)
+				end,
+				hall
+			)
+			hanging = false
+			if ok then
+				hooks = made
+			else
+				warn("[Crew] " .. tostring(made))
+				hanging = true -- once is enough
+			end
+		end)
+	end
+end
+
 -- a bump in the road, a brake: called from the shell around it when there is one
 function Cabin.jolt(k: number)
 	jolt = math.max(jolt, k)
@@ -54,6 +100,9 @@ function Cabin.step(kit: any, camera: Camera, dt: number)
 		local far = (camera.CFrame.Position - CHAIR).Magnitude
 		chair.LocalTransparencyModifier = 1 - math.clamp((far - 2.6) / 1.1, 0, 1)
 	end
+	if known then
+		coats(kit, known, camera, dt)
+	end
 	since += dt
 	if since < 0.12 then
 		return
@@ -71,6 +120,7 @@ function Cabin.step(kit: any, camera: Camera, dt: number)
 		return
 	end
 	local w = ride.now()
+	known = w
 	inside:burn(if w.danger and w.danger.id == "fire" and w.danger.step ~= "sign" then 1 else 0)
 	-- nobody pays for a picture nobody sees
 	if (camera.CFrame.Position - mirror.glass.Position).Magnitude > 17 or not mirror:seen(camera) then

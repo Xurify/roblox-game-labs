@@ -179,6 +179,7 @@ local function mine(): (string, number)
 	end
 	return "bear", 1
 end
+Paws.mine = mine
 local function dress()
 	local animal, stripe = mine()
 	local key = animal .. stripe
@@ -555,7 +556,12 @@ function Paws.step(camera: Camera, dt: number)
 		place(a.fore, F, k)
 		place(a.cuff, F, k)
 		-- the upper half goes on to my shoulder, however far that is: nobody sees where a sleeve ends
-		local shoulder = v3(s * (0.62 + 0.3 * me.drive), -1.0 - 0.25 * me.drive, 0.35)
+		local shoulder = v3(s * 0.62, -1.0, 0.35)
+		if me.drive > 0.02 and wheel then
+			-- at the wheel I sit still and only my head turns: the arms stay where they are
+			local sat = cam:PointToObjectSpace(wheel.home.Position + v3(s * 1.15, -0.9, 3.3))
+			shoulder = shoulder:Lerp(sat / g, me.drive)
+		end
 		local long = (shoulder - e).Magnitude
 		place(a.upper, world(Figure.aim(shoulder, e, back)), k, math.max(1, long / (0.98 * small)))
 		local P = F * cf(0, -FORE * k, 0) * a.turn

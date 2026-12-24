@@ -3,6 +3,7 @@
 Friends: Crew.new(kit, player, animal, stripe), then carry, work, sit, arms, point, sticky, fly, courage, curl, step, destroy;
   small ones: foam(seconds), hat(on), bump() (sits down hard), startle().
 Me: Crew.paws (Paws). Once a frame, after my paws, Cabin brings the room to life: what hangs, the wheel, who is in the mirror.
+Crew.rack: the coats on the hooks in the workshop (Hooks); Cabin hangs them up there by itself.
 Nothing here waits: a figure whose pieces are still being made shows up a moment later. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
@@ -10,6 +11,7 @@ local Art = require(script.Parent.Bus.Inside.Art)
 local Figure = require(script.Figure)
 local Paws = require(script.Paws)
 local Cabin = require(script.Cabin)
+local Hooks = require(script.Hooks)
 local Animals = require(script.Animals)
 local Rack = require(script.Parent.Bus.Inside.Rack)
 
@@ -242,6 +244,18 @@ function Crew.destroy(self: any)
 		self.fig:destroy()
 	end
 end
+
+-- five coats on hooks: who do you want to be? at = the middle of the row, its -Z looks at the wall. Yields
+function Crew.rack(
+	kit: any,
+	at: CFrame,
+	now: () -> (string, number),
+	done: (string, number) -> (),
+	parent: Instance?
+): any
+	return Hooks.new(kit, parent or kit.parent, at, now, done)
+end
+(Cabin :: any).rack, (Cabin :: any).mine = Crew.rack, Paws.mine
 
 -- my paws come first, then the room around me
 local step = Paws.step

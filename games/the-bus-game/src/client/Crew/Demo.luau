@@ -9,7 +9,7 @@ local client = script.Parent.Parent
 local Crew = require(script.Parent)
 local Mirror = require(client.Bus.Mirror)
 
-local WHAT = "mirror room rack"
+local WHAT = "mirror room"
 
 local Demo = {}
 local v3, cf = Vector3.new, CFrame.new
@@ -201,6 +201,23 @@ function Demo.play(kit: any)
 		end
 		shot("ball-open", v3(0, 4.9, -8), v3(0, 2.4, 1), 0.3)
 		clear()
+	end
+	if has("hooks") then
+		local animal, stripe = "toad", 2
+		local h = Crew.rack(kit, cf(0, 4.9, -7), function()
+			return animal, stripe
+		end, function(a, s)
+			animal, stripe = a, s
+		end)
+		local on = RunService.RenderStepped:Connect(function(dt)
+			h:step(dt, workspace.CurrentCamera)
+		end)
+		shot("hooks-1", v3(0.4, 4.9, 2.4), v3(0, 3.6, -7), 2.4)
+		shot("hooks-2", v3(1.6, 4.9, -2), v3(2.4, 2.6, -7), 0.5)
+		animal, stripe = "bear", 5
+		shot("hooks-3", v3(0.4, 4.9, 2.4), v3(0, 3.6, -7), 0.5)
+		on:Disconnect()
+		h:destroy()
 	end
 	if has("rack") then
 		inside:rack({ 0.05, 0.5, 0.95 }, { 3, 4 }, {}, false)
