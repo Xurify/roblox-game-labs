@@ -3,9 +3,9 @@
 --[[ LOW: the wrong side of town, in the blue half hour after sunset. Tall houses bow over a wet street, mist lies on the stones
 like milk, one lamp every 60 studs and not all of them work. You see 120 studs. Nothing happens, and it keeps not happening.
 
-One leg, in parts of its length (AT): the railway bridge swallows the bus at 0.2, three uncanny things at 0.36, 0.58 and 0.8 (which
-ones, the seed says), the old kiln bends over the street at 0.47 and looks at you, and at 0.68 is the crossing where somebody
-very tall lets you go first. Washing hangs over the road at 0.29 and 0.74.
+One leg, in parts of its length (AT): the railway bridge swallows the bus, three uncanny things wait far apart (which ones, the
+seed says), the old kiln bends over the street and looks at you, then the houses on the right end and somebody very tall walks
+behind the roofs, as fast as you drive, past the moon. At the crossing he lets you go first. Washing hangs over the road twice.
 Everything here is worked out from the seed and the distance, so everybody on the bus sees the same.
 Things that can be heard call Ears.hear(name, at): low_arch, low_drip, low_curtain, low_lamp, low_swing, low_phone, low_pickup,
 low_hat, low_supper. ]]
@@ -35,18 +35,19 @@ local TILE = 16
 local FRONT = 20.2 -- the fronts of the houses
 local AT = {
 	arch = 0.2,
-	line = 0.29,
-	one = 0.36,
-	kiln = 0.47,
-	two = 0.58,
-	crossing = 0.68,
-	other = 0.74,
-	three = 0.8,
-	bins = 0.9,
+	line = 0.28,
+	one = 0.35,
+	kiln = 0.44,
+	two = 0.52,
+	open = 0.555, -- from here to the crossing no houses stand on the right: you see over the roofs
+	crossing = 0.7,
+	other = 0.76,
+	three = 0.83,
+	bins = 0.92,
 }
 local UNCANNY = { "curtain", "swing", "phone", "supper", "lamp", "hats", "coat" }
-local BIG = 1.7 -- the stranger
-local AHEAD = 200 -- so far in front of the bus he walks
+local BIG = 1.5 -- the stranger
+local AHEAD = 240 -- so far in front of the bus he walks
 
 local kit: { [string]: MeshPart } = {}
 local wide: { [string]: number } = {}
@@ -129,14 +130,14 @@ local function walk(seed: number): Carve.Builder
 end
 
 local function halo(streak: boolean): Content?
-	return Paint.image(if streak then 64 else 128, 128, function(px: number, py: number)
-		local x, y = px / (if streak then 32 else 64) - 1, py / 64 - 1
+	return Paint.image(128, if streak then 64 else 128, function(px: number, py: number)
+		local x, y = px / 64 - 1, py / (if streak then 32 else 64) - 1
 		local a
 		if streak then
 			-- a lamp in wet stones: drawn out towards you, broken by the joints
-			local wave = math.noise(py * 0.13, 2.5, 1) * 0.5
-			local k = math.exp(-((x + wave * 0.5) * 2.5) ^ 2) * math.max(0, 1 - math.abs(y)) ^ 0.9
-			a = k * clamp(0.72 + math.noise(py * 0.3, x * 0.6, 7) * 1.1, 0, 1)
+			local wave = math.noise(px * 0.13, 2.5, 1) * 0.3
+			local k = math.exp(-((y + wave) * 2.6) ^ 2) * math.max(0, 1 - math.abs(x)) ^ 0.9
+			a = k * clamp(0.72 + math.noise(px * 0.3, y * 0.6, 7) * 1.1, 0, 1)
 		else
 			local d = math.sqrt(x * x + y * y)
 			a = math.max(0, 1 - d) ^ 2.3 * 0.7
@@ -146,11 +147,11 @@ local function halo(streak: boolean): Content?
 end
 
 -- ---------------------------------------------------------------- what stands where, worked out once for every leg
-type Spot = { s: number, side: number, what: string, k: number?, small: boolean?, name: string? }
+type Spot = { s: number, side: number, what: string, k: number?, name: string? }
 type Plan = { spots: { Spot }, from: number, length: number }
 local plans: { [any]: { [number]: Plan } } = setmetatable({} :: any, { __mode = "k" }) :: any
 
-local function layout(seed: number, from: number, length: number, real: boolean): Plan
+local function layout(seed: number, from: number, length: number, skip: number, real: boolean): Plan
 	local spots: { Spot } = {}
 	local rng = Random.new(seed * 31 + 7)
 	local taken: { [number]: { { number } } } = { [-1] = {}, [1] = {} }
@@ -176,7 +177,14 @@ local function layout(seed: number, from: number, length: number, real: boolean)
 			keep(side, at(AT.arch), 28)
 			keep(side, at(AT.crossing), 17)
 		end
-		keep(1, at(AT.crossing) - 34, 24)
+		local open, shut = at(AT.open), at(AT.crossing) - 17
+		keep(1, (open + shut) / 2, (shut - open) / 2)
+		for i = 0, math.floor((shut - open) / 40) - 1 do
+			add("wall", 1, shut - 20 - i * 40)
+			if i % 2 == 1 or i == 0 then
+				add("tree", 1, shut - 12 - i * 40, i)
+			end
+		end
 		keep(-1, at(AT.kiln), 19)
 		for i, part in { AT.one, AT.two, AT.three } do
 			local what = UNCANNY[(seed + (i - 1) * 2) % #UNCANNY + 1]
@@ -210,14 +218,12 @@ local function layout(seed: number, from: number, length: number, real: boolean)
 		table.sort(taken[side], function(a: { number }, b: { number })
 			return a[1] < b[1]
 		end)
-		local s = from + (if side > 0 then 0 else 5)
+		local s = from + skip + (if side > 0 or skip > 0 then 0 else 5)
 		local n = (seed * 3 + (if side > 0 then 0 else 4)) % #Houses.ALL
 		local turn = if seed % 2 == 0 then 3 else 5
 		while s < from + length - 4 do
 			local name = "tall" .. n % #Houses.ALL + 1
-			-- while the stranger walks behind them the houses on his side are low enough to show his hat
-			local small = real and side > 0 and s > at(0.3) and s < at(AT.crossing) + 30
-			local w = (wide[name] or 11) * (if small then 0.66 else 1)
+			local w = wide[name] or 11
 			local hit: { number }? = nil
 			for _, q in taken[side] do
 				if s + w > q[1] and s < q[2] then
@@ -228,7 +234,7 @@ local function layout(seed: number, from: number, length: number, real: boolean)
 			if hit then
 				s = hit[2]
 			else
-				table.insert(spots, { s = s + w / 2, side = side, what = "house", name = name, small = small })
+				table.insert(spots, { s = s + w / 2, side = side, what = "house", name = name })
 				s += w + (if rng:NextNumber() < 0.22 then rng:NextNumber(2.4, 4.4) else rng:NextNumber(0.1, 0.8))
 				n += turn
 			end
@@ -237,6 +243,9 @@ local function layout(seed: number, from: number, length: number, real: boolean)
 	return { spots = spots, from = from, length = length }
 end
 
+-- The road ahead is always furnished 420 studs beyond the end of the last leg. When the next leg is hung on, those houses are
+-- already there: so its first stretch belongs to the plan `behind the end` of the leg before, and its own begins at OWN.
+local OWN = 440
 local function planAt(path: Path.Path, seed: number, s: number): Plan
 	local list = plans[path]
 	if not list then
@@ -245,25 +254,23 @@ local function planAt(path: Path.Path, seed: number, s: number): Plan
 	end
 	local n = 0
 	for i, p in path.pieces do
-		if s >= p.from then
+		if s >= p.from + (if i > 1 then OWN else 0) then
 			n = i
 		end
 	end
 	local p = path.pieces[n]
-	if p and s >= p.from + p.length then
-		n = #path.pieces + 1
-	end
-	local found = list[n]
+	-- plans of legs have even numbers, what lies behind their ends odd ones
+	local key = if p and s >= p.from + p.length then n * 2 + 1 else n * 2
+	local found = list[key]
 	if not found then
-		local last = path.pieces[#path.pieces]
 		if n == 0 then
-			found = layout(seed + 5, -600, 600, false)
-		elseif n > #path.pieces then
-			found = layout(seed + 9, last.from + last.length, 900, false)
+			found = layout(seed + 5, -600, 600, 0, false)
+		elseif key % 2 == 1 then
+			found = layout(p.seed + 9, p.from + p.length, 900, 0, false)
 		else
-			found = layout(p.seed, p.from, p.length, true)
+			found = layout(p.seed, p.from, p.length, if n > 1 then OWN + 6 else 0, true)
 		end
-		list[n] = found
+		list[key] = found
 	end
 	return found
 end
@@ -311,7 +318,10 @@ local function place(t: Put, q: Spot)
 	local what, side = q.what, q.side
 	if what == "house" then
 		local name = q.name :: string
-		house(t, name, side, along, if q.small then 0.66 else 1, (wide[name] or 11) * 0.4)
+		house(t, name, side, along, 1, (wide[name] or 11) * 0.4)
+		if name == "tall1" then
+			t.put(kit.some, front(side), nil, nil, { wide = 5, along = along })
+		end
 	elseif what == "lamp" or what == "dead" or what == "shy" or what == "sly" then
 		local at = cf(side * 18.4, WALK, 0) * ang(0, if side > 0 then pi else 0, 0)
 		local lean = if what == "dead" then ang(0, 0.3, side * 0.09) else ang(0, 0, 0)
@@ -394,12 +404,21 @@ local function place(t: Put, q: Spot)
 	elseif what == "crossing" then
 		t.put(kit.side, CFrame.identity, nil, nil, { along = along, wide = 1 })
 		t.put(kit.side, ang(0, pi, 0), nil, nil, { along = along, wide = 1 })
-		t.put(kit.corner, CFrame.identity, nil, nil, { along = along, wide = 1 })
 		for _, z in { -11, 11 } do
 			local at = cf(66, WALK, z) * ang(0, pi, 0)
 			t.put(kit.lamp, at, nil, nil, { along = along, wide = 1 })
 			t.put(kit.lampLit, at, nil, nil, { along = along, wide = 1, lamp = Things.LAMP, lampColor = AMBER })
 		end
+	elseif what == "wall" then
+		t.put(kit.wall, cf(20.4, 0, 0), nil, nil, { along = along, wide = 1 })
+	elseif what == "tree" then
+		t.put(
+			kit.tree,
+			cf(30 + (q.k or 0) % 3 * 5, LOW, 0) * ang(0, t.rng:NextNumber(0, 6), 0),
+			t.rng:NextNumber(0.62, 0.9),
+			nil,
+			{ along = along, wide = 1 }
+		)
 	elseif what == "bins" then
 		local at = cf(-17.2, WALK, 0) * ang(0, pi / 2, 0)
 		t.put(kit.bins, at, nil, nil, { along = along, wide = 1 })
@@ -586,7 +605,7 @@ local function each(road: any, scene: any, d: number, _: number)
 	-- the moon stands where the hat of the stranger will pass in front of it
 	if moonFor ~= piece then
 		moonFor = piece
-		MOON.dir = path:axis(piece.from + piece.length * (AT.crossing - 0.1)).Rotation * v3(0.4, 0.47, -1)
+		MOON.dir = path:stand(piece.from + piece.length * (AT.crossing - 0.12)).Rotation * v3(0.47, 0.3, -1)
 		road.yaw = 999
 	end
 	-- inside the bridge it is dark, for one second
@@ -605,20 +624,20 @@ local function each(road: any, scene: any, d: number, _: number)
 	-- he walks behind the roofs as fast as you drive, and waits at the crossing until you are through
 	local cross = piece.from + piece.length * AT.crossing
 	local on = (d - piece.from) / piece.length
-	local there = on > 0.3 and d < cross + 120
+	local there = on > 0.42 and d < cross + 120
 	local body = stranger.body
 	if body and there then
 		local s = math.min(d + AHEAD, cross)
 		local stands = clamp((d + AHEAD - cross) / 70, 0, 1)
 		stands = stands * stands * (3 - 2 * stands)
-		local come = 1 - clamp((on - 0.3) / 0.07, 0, 1)
+		local come = 1 - clamp((on - 0.42) / 0.07, 0, 1)
 		local step = s * 0.055
 		local bob = math.abs(sin(step)) * 2.4 * (1 - stands)
-		local bow = clamp((d + 120 - cross) / 34, 0, 1) * (1 - clamp((d - cross - 30) / 40, 0, 1))
+		local bow = clamp((d + 195 - cross) / 40, 0, 1) * (1 - clamp((d - cross - 30) / 40, 0, 1))
 		bow = bow * bow * (3 - 2 * bow)
 		local base = frame
 			* path:stand(s)
-			* cf(78 - stands * 26 + come * 90, LOW + bob - come * 12, 0)
+			* cf(94 - stands * 24 + come * 90, LOW + bob - come * 12, 0)
 			* ang(0, pi + stands * pi / 2, 0)
 			* ang(bow * 0.2, 0, sin(step) * 0.05 * (1 - stands))
 		local function set(name: string, pose: CFrame)
@@ -662,14 +681,14 @@ local land: Types.Land = {
 		seed = 41,
 	},
 	dark = {
-		zenith = c(30, 38, 52),
-		mid = c(62, 78, 88),
-		horizon = c(116, 132, 128),
-		ground = c(58, 72, 80),
+		zenith = c(66, 80, 94),
+		mid = c(98, 114, 122),
+		horizon = c(152, 164, 158),
+		ground = c(92, 106, 114),
 		stars = 0,
 		clouds = 0.9,
-		cloudLight = c(92, 110, 112),
-		cloudDark = c(28, 36, 50),
+		cloudLight = c(136, 150, 150),
+		cloudDark = c(54, 66, 80),
 		seed = 43,
 	},
 	light = {
@@ -692,19 +711,19 @@ local land: Types.Land = {
 		bloom = 0.5,
 		shine = 0.55,
 		storm = {
-			moon = 0.7,
-			moonColor = c(130, 168, 170),
-			ambient = c(36, 42, 56),
-			outdoor = c(66, 82, 94),
-			exposure = 0.14,
-			density = 0.56,
-			haze = 2.6,
-			air = c(82, 100, 110),
-			decay = c(52, 66, 80),
-			mist = c(96, 112, 118),
-			contrast = 0.14,
-			saturation = -0.08,
-			tint = c(236, 248, 246),
+			moon = 0.95,
+			moonColor = c(158, 190, 190),
+			ambient = c(58, 64, 74),
+			outdoor = c(98, 112, 122),
+			exposure = 0.2,
+			density = 0.52,
+			haze = 2.4,
+			air = c(124, 140, 146),
+			decay = c(86, 98, 110),
+			mist = c(130, 144, 148),
+			contrast = 0.06,
+			saturation = -0.14,
+			tint = c(240, 250, 248),
 		},
 	},
 	style = function()
@@ -788,14 +807,19 @@ local land: Types.Land = {
 			finish("warm", Things.lamp(), nil)
 		end)
 		job(function()
-			local all, one = Mesh.new(), Mesh.new()
+			local all, one, some = Mesh.new(), Mesh.new(), Mesh.new()
 			local h = Houses.ALL[1]()
 			for i = 1, 9 do
 				Houses.head(if i == 9 then one else all, Houses.shelf(i) * cf(0, 0, 1.5), i)
 			end
-			for _, b in { all, one } do
+			-- on other evenings only a few of them are at home
+			for _, i in { 2, 4, 6, 7 } do
+				Houses.head(some, Houses.shelf(i) * cf(0, 0, 1.5), i + 1)
+			end
+			for _, b in { all, one, some } do
 				Carve.warp(b, h.warp)
 			end
+			finish("some", some, { smooth = 50 })
 			finish("heads", all, { smooth = 50 })
 			finish("head9", one, { smooth = 50 })
 		end)
@@ -807,7 +831,8 @@ local land: Types.Land = {
 			end)
 		end
 		job(function()
-			finish("corner", Things.corner(), { smooth = 40, material = MATT })
+			finish("wall", Things.wall(), { smooth = 40, material = MATT })
+			finish("tree", Things.tree(), { smooth = 60, material = MATT })
 			finish("arch", Things.arch(), { smooth = 40, material = MATT }, 200)
 		end)
 		job(function()
@@ -889,10 +914,12 @@ local land: Types.Land = {
 						-- nobody stands in the side street
 						local list = planAt(t.path, t.seed, t.s)
 						local to = t.s - list.from - list.length * AT.crossing
-						if not (s > 0 and to > -96 and to < 48) then
+						-- and beside the open stretch they are low, so that you can see who walks behind them
+						local low = s > 0 and to > -0.18 * list.length and to < 48
+						if not (s > 0 and to > -70 and to < 48) then
 							local at = cf(s * (62 + row * 56), LOW, t.rng:NextNumber(-6, 6))
 								* ang(0, if s > 0 then -pi / 2 else pi / 2, 0)
-							local size = (0.82 + row * 0.55) * t.rng:NextNumber(0.9, 1.1)
+							local size = (0.82 + row * 0.55) * t.rng:NextNumber(0.9, 1.1) * (if low then 0.5 else 1)
 							local o: Types.Options = { wide = 30 }
 							if t.put(kit["back" .. k], at, size, nil, o) then
 								t.put(kit["back" .. k .. "Lit"], at, size, nil, o)
@@ -960,7 +987,7 @@ local land: Types.Land = {
 			flat.LightInfluence = 0
 			flat.Brightness = 1.2
 			flat.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-			flat.CanvasSize = Vector2.new(64, 256)
+			flat.CanvasSize = Vector2.new(256, 64)
 			flat.ResetOnSpawn = false
 			flat.Adornee = streak
 			flat.Parent = streak

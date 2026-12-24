@@ -91,27 +91,27 @@ function sets.lowbest(s: any)
 	task.wait(1)
 	places(s, "LOW", 14, LEG, "best", {
 		0.2 * LEG - 110,
-		0.29 * LEG - 60,
-		0.36 * LEG - 80,
-		0.47 * LEG - 100,
-		0.47 * LEG - 20,
-		0.58 * LEG - 80,
-		0.68 * LEG - 330,
-		0.68 * LEG - 220,
-		0.68 * LEG - 130,
-		0.68 * LEG - 70,
-		0.8 * LEG - 70,
-		0.9 * LEG - 50,
+		0.28 * LEG - 60,
+		0.35 * LEG - 80,
+		0.44 * LEG - 100,
+		0.44 * LEG - 20,
+		0.52 * LEG - 80,
+		0.7 * LEG - 340,
+		0.7 * LEG - 250,
+		0.7 * LEG - 170,
+		0.7 * LEG - 70,
+		0.83 * LEG - 70,
+		0.92 * LEG - 50,
 	})
 end
 function sets.lowbus(s: any)
 	task.wait(1)
-	s.go("LOW", 14, LEG, 0.47 * LEG - 70)
+	s.go("LOW", 14, LEG, 0.44 * LEG - 70)
 	outside(s, "lb1", v3(-11, 4, -44), v3(5, 9, 10))
 	outside(s, "lb2", v3(13, 6, 40), v3(-9, 12, -70))
 	s.go("LOW", 14, LEG, 0.2 * LEG - 70)
 	outside(s, "lb3", v3(11, 5, -40), v3(-4, 8, 10))
-	s.go("LOW", 14, LEG, 0.68 * LEG - 60)
+	s.go("LOW", 14, LEG, 0.7 * LEG - 60)
 	outside(s, "lb4", v3(-14, 6, 36), v3(30, 34, -70))
 	s.look(v3(5, 5.4, 2), v3(60, 24, -46), true)
 	task.wait(0.5)
@@ -132,6 +132,49 @@ function sets.lowstorm(s: any)
 	s.road:setLight(0)
 end
 
+-- from one land into the next at full speed, the way the game does it: a picture about every half second
+local function across(s: any, name: string, a: string, b: string, n: number)
+	s.go(a, 14, LEG, LEG - 90)
+	s.look(s.eye, s.eye + v3(0.02, -0.02, -1) * 30, true)
+	s.drive(46)
+	task.wait(1.6)
+	s.road:setLeg(b, 21, LEG)
+	s.start()
+	for i = 1, n do
+		s.shot(string.format("%s%02d", name, i))
+		task.wait(0.3)
+	end
+	s.drive(0)
+end
+function sets.up(s: any)
+	task.wait(1)
+	across(s, "up", "LOW", "HILL", 18)
+end
+function sets.down(s: any)
+	task.wait(1)
+	across(s, "down", "HILL", "LOW", 12)
+end
+-- twelve quick pictures of one stretch at full speed
+local function drive(s: any, name: string, land: string, from: number, n: number)
+	s.go(land, 14, LEG, from)
+	s.look(s.eye, s.eye + v3(0.02, -0.02, -1) * 30, true)
+	s.drive(46)
+	for i = 1, n do
+		s.shot(string.format("%s%02d", name, i))
+		task.wait(0.2)
+	end
+	s.drive(0)
+end
+function sets.lowdrive(s: any)
+	task.wait(1)
+	drive(s, "arch", "LOW", 0.2 * LEG - 110, 12)
+	drive(s, "tall", "LOW", 0.7 * LEG - 340, 18)
+end
+function sets.hilldrive(s: any)
+	task.wait(1)
+	drive(s, "ride", "HILL", 300, 12)
+end
+
 function Shots.play(s: any)
 	local only = workspace:GetAttribute("Only")
 	local wanted: { [string]: boolean }? = nil
@@ -141,10 +184,13 @@ function Shots.play(s: any)
 			(wanted :: { [string]: boolean })[name] = true
 		end
 	end
-	if s.kit.bus.setHeadlights then
-		s.kit.bus:setHeadlights(1)
+	local light = s.kit.bus.setHeadlights
+	if light ~= nil then
+		(light :: any)(s.kit.bus, 1)
 	end
-	for _, name in { "hill", "hillbus", "storm", "low", "lowbest", "lowbus", "lowstorm" } do
+	for _, name in
+		{ "hill", "hillbus", "storm", "low", "lowbest", "lowbus", "lowstorm", "lowdrive", "up", "down", "hilldrive" }
+	do
 		if not wanted or wanted[name] then
 			sets[name](s)
 		end

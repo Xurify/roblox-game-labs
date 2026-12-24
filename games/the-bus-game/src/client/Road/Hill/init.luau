@@ -1100,7 +1100,7 @@ local land: Types.Land = {
 		end
 		job(function()
 			local ground = Mesh.new()
-			local n, half = 8, 1080
+			local n, half = 8, 1020
 			local ids: { { number } } = {}
 			for i = 0, n do
 				ids[i] = {}
