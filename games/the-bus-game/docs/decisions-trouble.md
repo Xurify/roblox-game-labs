@@ -31,7 +31,7 @@ Hitchhiker and Tapper take the figures of `Folk`. The machine's own flames burn 
 | What | Why | How sure | Against it |
 |---|---|---|---|
 | Six pieces of cloud wall, 90 studs behind plus 7 for each second of lead | You look back and know how you stand, without a number | measured by us in pictures at 75, 25 and 5 s | |
-| The wall is one skin with heaps on heaps | The first one was made of balls and looked like boulders | measured by us, before and after | 11,000 triangles a piece, 66,000 in all |
+| The wall is one skin with heaps on heaps | The first one was made of balls and looked like boulders | measured by us, before and after | 13,700 triangles a piece, 82,000 in all, in six draw calls |
 | In the wave the front stays open | The strip of evening ahead is where everybody wants to go, and it shows the bridge | design | less dark than a closed sky |
 | Caught: the same six pieces close to a ring that turns | No new things in memory at the worst moment | seen in the demo, not in a trip | |
 | Once in every catch a face looks out of the cloud for three quarters of a second | One player sees it, the others do not believe it | design | nobody may notice |

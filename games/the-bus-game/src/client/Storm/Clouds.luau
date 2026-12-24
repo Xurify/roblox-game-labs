@@ -9,7 +9,7 @@ local Paint = require(Road.Kit.Paint)
 local Clouds = {}
 local v3 = Vector3.new
 local c = Color3.fromRGB
-local pi, sin, clamp, noise = math.pi, math.sin, math.clamp, math.noise
+local pi, sin, cos, clamp, noise = math.pi, math.sin, math.cos, math.clamp, math.noise
 local WHITE = Color3.new(1, 1, 1)
 type B = Carve.Builder
 
@@ -41,6 +41,7 @@ end
 
 -- A piece of the wall, 330 wide and 340 high, leaning over like a wave that is about to break. Its foot is at y = 0, the bus
 -- is toward -z. One skin with heaps on heaps, not a pile of balls: that one looked like boulders.
+-- 13,700 triangles: the engine refused 17,000 ("Normal count above limit")
 -- `rest` is called now and then, so that nobody has to wait for a cloud
 function Clouds.wall(seed: number, rest: (() -> ())?): B
 	local b = Mesh.new()
@@ -103,8 +104,8 @@ function Clouds.wall(seed: number, rest: (() -> ())?): B
 	end
 	-- heaps on the crest and out of the belly, so that the outline is round everywhere
 	local rng = Random.new(seed)
-	for i = 1, 11 do
-		local x = ((i - 0.5) / 11 - 0.5) * WIDE * 0.96 + rng:NextNumber(-9, 9)
+	for i = 1, 10 do
+		local x = ((i - 0.5) / 10 - 0.5) * WIDE * 0.96 + rng:NextNumber(-9, 9)
 		local size = 16 + 26 * rng:NextNumber() ^ 1.4
 		heap(
 			b,
@@ -115,13 +116,72 @@ function Clouds.wall(seed: number, rest: (() -> ())?): B
 			seed + i
 		)
 	end
-	for i = 1, 6 do
-		local x = ((i - 0.5) / 6 - 0.5) * WIDE * 0.8 + rng:NextNumber(-14, 14)
+	for i = 1, 4 do
+		local x = ((i - 0.5) / 4 - 0.5) * WIDE * 0.8 + rng:NextNumber(-14, 14)
 		local t = rng:NextNumber(0.42, 0.86)
 		local p = back[math.floor(t * (#back - 1)) + 1]
 		heap(b, v3(x, p.Y, p.Z - rng:NextNumber(34, 52)), rng:NextNumber(20, 34), dark(t), light(t + 0.12), seed - i)
 	end
 	b:shade({ low = 0.96, high = 1.04, under = 0.34, grain = 0, tint = c(52, 46, 100) })
+	return b
+end
+
+-- The same piece as you see it from far away: towers of round heaps with the evening on them, a dark belly, rain below.
+-- The skin above looked like a cliff from there, and these look like toys from near: Storm changes one for the other
+function Clouds.tower(seed: number): B
+	local b = Mesh.new()
+	local rng = Random.new(seed)
+	local belly, shade, top = c(62, 64, 112), c(132, 124, 172), c(255, 232, 210)
+	local function dark(t: number): Color3
+		return belly:Lerp(shade, clamp(t, 0, 1))
+	end
+	local function light(t: number): Color3
+		return c(138, 146, 186):Lerp(top, clamp(t * 1.25 - 0.1, 0, 1))
+	end
+	-- the rain: a smooth veil from the belly down into the ground
+	local rows: { { number } } = {}
+	for i = 0, 8 do
+		rows[i] = {}
+		for j = 0, 16 do
+			local u = j / 8 - 1
+			local y = -44 + i / 8 * 150
+			local k = clamp((y + 10) / 96, 0, 1)
+			local p = v3(u * 172 + (1 - i / 8) * 26, y, 40 + 70 * math.abs(u) ^ 4 + noise(u * 3, seed) * 14)
+			rows[i][j] = b:vert(
+				p,
+				c(150, 146, 184):Lerp(c(74, 76, 122), k ^ 1.4):Lerp(WHITE, noise(u * 9, seed * 2) * 0.07 * (1 - k))
+			)
+		end
+	end
+	for i = 0, 7 do
+		for j = 0, 15 do
+			b:quad(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1])
+		end
+	end
+	for i = 0, 3 do
+		-- the belly, wide and low
+		local x = (i - 1.5) * 88 + rng:NextNumber(-12, 12)
+		heap(b, v3(x, 98 + rng:NextNumber(-7, 7), 26), rng:NextNumber(52, 62), dark(0), c(92, 96, 142), seed + i)
+	end
+	for n = 0, 2 do
+		local x = (n - 1) * 112 + rng:NextNumber(-14, 14)
+		local high = 262 + rng:NextNumber(-34, 46) + (if n == 1 then 34 else 0)
+		for q = 1, 4 do
+			-- one on the other, smaller toward the top, leaning over the road
+			local t = q / 4
+			local size = 66 - 30 * t + rng:NextNumber(-4, 5)
+			local at = v3(x + rng:NextNumber(-16, 16), 110 + (high - 110) * t, 34 - 92 * t * t + rng:NextNumber(-8, 8))
+			heap(b, at, size, dark(t * 0.8), light(t), seed * 3 + n * 7 + q)
+			for w = 1, 2 do
+				-- shoulders: to the left and to the right, toward the one who looks
+				local a = (w - 1.5) * 2 * rng:NextNumber(0.55, 1.15)
+				local p = at + v3(sin(a) * 0.92, rng:NextNumber(0.1, 0.62), -cos(a) * 0.62) * size
+				local small = size * rng:NextNumber(0.42, 0.62)
+				heap(b, p, small, dark(t * 0.8 + 0.1), light(t + 0.1), seed + n * 5 + q * 2 + w)
+			end
+		end
+	end
+	b:shade({ low = 1, high = 1, under = 0.3, grain = 0, tint = c(58, 54, 108) })
 	return b
 end
 

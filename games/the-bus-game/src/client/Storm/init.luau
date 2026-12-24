@@ -29,9 +29,12 @@ local LEAF = { c(214, 142, 58), c(196, 100, 48), c(150, 146, 64), c(228, 174, 78
 -- quick jobs that wait for nothing: one after the other, while the bus stands in the workshop
 local function load(self: any)
 	local matt: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.Concrete }
+	local far: { MeshPart? } = {}
 	for i = 1, 2 do
-		local b = Clouds.wall(i * 5, task.wait :: any)
-		self.templates[i] = b:build(matt)
+		far[i] = Clouds.tower(i * 4):build(matt)
+	end
+	for i = 1, 2 do
+		self.templates[i] = Clouds.wall(i * 5, task.wait :: any):build(matt)
 	end
 	for i = 1, PIECES do
 		local t = self.templates[(i - 1) % 2 + 1]
@@ -41,7 +44,13 @@ local function load(self: any)
 			p.CFrame = AWAY
 			p.Name = "Wall"
 			p.Parent = self.box
-			self.walls[i] = { part = p, off = cf(t:GetAttribute("Offset") :: Vector3) }
+			local w: any = { part = p, off = cf(t:GetAttribute("Offset") :: Vector3) }
+			local other = far[(i - 1) % 2 + 1]
+			if other then
+				w.far, w.farOff = other:Clone(), cf(other:GetAttribute("Offset") :: Vector3)
+				w.far.CastShadow, w.far.CFrame, w.far.Parent = false, AWAY, self.box
+			end
+			self.walls[i] = w
 		end
 	end
 	-- far away there is weather inside it: a light behind the heaps, without a sound
@@ -266,21 +275,38 @@ local function clouds(self: any, dt: number)
 	step += (pi / 3 - step) * self.ring
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	local t: number = self.t
+	-- from far away towers, from near the skin; one comes through the other
+	local close = clamp(math.max(near * 2, (21 - self.shown) / 8), 0, 1)
+	if close ~= self.close then
+		self.close = close
+		for _, w in self.walls do
+			if w.far then
+				-- never both half gone: first the new one is there, then the old one goes
+				w.part.Transparency = 1 - clamp(close * 2, 0, 1)
+				w.far.Transparency = clamp(close * 2 - 1, 0, 1)
+			end
+		end
+	end
 	for i, w in self.walls do
 		local a = (i - 3.5) * step + turn + sin(t * 0.21 + i) * 0.02
 		local r = R + (i % 2) * 46 * (1 - self.ring) + sin(t * 0.5 + i * 2.1) * 9
 		local at = v3(sin(a) * r, -26 + sin(t * 0.33 + i * 1.3) * 7, cos(a) * r)
+		local place = CFrame.lookAt(at, v3(0, at.Y, 0)) * ang(sin(t * 0.4 + i) * 0.025, 0, sin(t * 0.27 + i * 2) * 0.03)
 		table.insert(parts, w.part)
-		table.insert(
-			frames,
-			CFrame.lookAt(at, v3(0, at.Y, 0)) * ang(sin(t * 0.4 + i) * 0.025, 0, sin(t * 0.27 + i * 2) * 0.03) * w.off
-		)
+		table.insert(frames, if close > 0 or not w.far then place * w.off else AWAY)
+		if w.far then
+			table.insert(parts, w.far)
+			table.insert(frames, if close < 1 then place * w.farOff else AWAY)
+		end
 	end
 	local tint = Color3.new(1, 1, 1):Lerp(c(128, 140, 160), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
 	if not self.tint or math.abs(tint.R - self.tint.R) > 0.006 then
 		self.tint = tint
 		for _, w in self.walls do
 			w.part.Color = tint
+			if w.far then
+				w.far.Color = tint
+			end
 		end
 	end
 	for _, q in self.sheets do
