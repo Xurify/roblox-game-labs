@@ -26,7 +26,7 @@ case "${4:-1}" in
 		cp "$here/scripts/friends/Auto.client.luau" "$here/scripts/friends/Cases.luau" "$copy/src/client/"
 		cp "$here/scripts/friends/Cases.server.luau" "$copy/src/server/"
 		# Delay one receiver's reliable messages in the copy only. No global Studio settings.
-		sed -i '/^\s*Ride.hear(topic, data)$/i\		if me.UserId == -2 then task.wait(0.25) end' "$copy/src/client/Main.client.luau"
+		sed -i '/^tell.OnClientEvent:Connect/a\	if me.UserId == -2 then task.wait(0.25) end' "$copy/src/client/Main.client.luau"
 		;;
 	*[!0-9]*) echo "Expected a trip number, cases or late" >&2; exit 2 ;;
 	*) sed "s/^local TRIP = 1$/local TRIP = ${4:-1}/" "$here/scripts/friends/Auto.client.luau" >"$copy/src/client/Auto.client.luau" ;;

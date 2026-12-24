@@ -53,12 +53,34 @@ end
 
 -- words from the server wait here until everything is built
 local open = false
+local assembling = false
+local pending: { { any } } = {}
 -- where the bus is comes many times a second; while things load nobody needs it, but Roblox prints an error when nobody listens
 drive.OnClientEvent:Connect(function() end)
 tell.OnClientEvent:Connect(function(topic: string, data: any)
 	-- before that nothing counts: `ready` is answered with everything
-	if open then
-		Ride.hear(topic, data)
+	if not open then
+		return
+	end
+	-- Making a rider can yield for meshes. Keep later wishes and boardings in
+	-- order until that rider exists, including updates during the first join.
+	if assembling then
+		table.insert(pending, { topic, data })
+		return
+	end
+	if topic == "state" then
+		assembling = true
+	end
+	Ride.hear(topic, data)
+	if topic == "state" then
+		local i = 1
+		while i <= #pending do
+			local e = pending[i]
+			Ride.hear(e[1], e[2])
+			i += 1
+		end
+		table.clear(pending)
+		assembling = false
 	end
 end)
 
@@ -204,7 +226,7 @@ RunService:BindToRenderStep("Ride", Enum.RenderPriority.Camera.Value + 1, functi
 	bus:step(dt)
 end)
 local since = os.clock()
-while not Ride.begun and os.clock() - since < 15 do
+while (not Ride.begun or assembling) and os.clock() - since < 20 do
 	task.wait()
 end
 -- the title, then you stand in the bus

@@ -578,6 +578,22 @@ local function everything(d: any)
 		and state.phase == d.state.phase
 	local previous = sameTrip and state.leg == d.state.leg and plan.legs[math.max(1, state.leg)]
 	plan, state, you = d.plan, d.state, d.you
+	if not sameTrip then
+		-- A cold join needs this stop and its riders before any past stops.
+		local stops, riders = {}, {}
+		for _, r in state.riders do
+			table.insert(riders, r.rider)
+		end
+		for i = math.max(1, state.leg), #plan.legs do
+			local l = plan.legs[i]
+			table.insert(stops, l.stop)
+			for _, w in l.stop.waiting do
+				table.insert(riders, w.rider)
+			end
+		end
+		task.spawn(plainCall, D.places, "load", stops)
+		task.spawn(plainCall, D.folk, "load", riders)
+	end
 	local pending = state.bolting or {}
 	for id in bolting do
 		if not pending[id] or pending[id].step == "bought" then
@@ -719,13 +735,6 @@ local function everything(d: any)
 		end
 	end
 	Ride.hear("aliens", state)
-	if #plan.legs > 0 then
-		local list = {}
-		for _, l in plan.legs do
-			table.insert(list, l.stop)
-		end
-		task.spawn(plainCall, D.places, "load", list)
-	end
 	call(signs, "route", plan, state)
 	priceTags()
 	brave()
@@ -733,7 +742,9 @@ local function everything(d: any)
 	Ride.begun = true
 	-- Loading a landscape can yield. Never let an old snapshot overwrite newer crew or riders.
 	-- Replaying the current road makes a bank of transition mist only for the rejoining friend.
-	if not sameRoad then
+	if not sameRoad and state.leg > 0 and D.road.jump then
+		call(D.road, "jump", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, state.dist)
+	elseif not sameRoad then
 		call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
 	end
 	if state == d.state and plan.legs[math.max(state.leg, 1)] == leg then
