@@ -391,8 +391,8 @@ local function limb(long: number, r0: number, r1: number): (Pen) -> ()
 		p("fur"):tube({ v3(0, 0.2, 0), v3(0, -long * 0.5, 0), v3(0, -long, 0) }, function(t: number)
 			return r0 + (r1 - r0) * t ^ 0.8
 		end, 14, GINGER)
-		p("fur"):blob(v3(2, 2, 2) * r0, 2, nil, GINGER)
-		p("fur"):blob(v3(2, 2, 2) * r1, 2, cf(0, -long, 0), GINGER)
+		p("fur"):blob(v3(2, 2, 2) * r0 * 0.96, 3, nil, GINGER)
+		p("fur"):blob(v3(2, 2, 2) * r1 * 0.95, 3, cf(0, -long, 0), GINGER)
 	end
 end
 

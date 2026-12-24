@@ -746,7 +746,11 @@ function House.new(parent: Instance): House
 		put("alley" .. i % 3 + 1, Hall.alley(i % 3 + 1), cf(q[1], 0, q[2]) * ang(0, q[3], 0))
 	end
 	put("alley2", Hall.alley(2), cf(353.7, 0, 42) * ang(0, pi / 2, 0))
-	put("ribbonA", Hall.ribbon(100), cf(299, 0, 24))
+	-- between the two wallpapers: without these the camera looks into nothing on the way in
+	for _, q in { { 0, 17, 6, 20.9 }, { 0, 27.1, 6, 31 }, { 3.7, 20.9, 6, 27.1 } } do
+		Look.box(folder, "inwall", v3(240.8, q[1], q[2]), v3(248, q[3], q[4]))
+	end
+	put("ribbonA", Hall.ribbon(108), cf(295, 0, 24))
 	put("ribbonB", Hall.ribbon(26), cf(351, 0, 37) * ang(0, pi / 2, 0))
 	put("ribbonC", Hall.ribbon(24), cf(462, 0, 150))
 	-- lights along the coat shelf: the high way

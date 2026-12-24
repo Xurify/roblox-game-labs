@@ -382,13 +382,13 @@ function F.drawer(h: number, d: number): (Pen) -> ()
 					v3(s * 7 - 1.2, h / 2 - 0.8, -d / 2 - 1.2),
 					v3(s * 7 + 1.2, h / 2 - 0.8, -d / 2 - 1.2),
 					v3(s * 7 + 1.6, h / 2 + 0.4, -d / 2 - 0.4),
-				}, 4),
+				}, 8),
 				0.26,
-				7,
+				12,
 				W
 			)
-			p("brass"):blob(v3(1, 1, 0.6), 1, cf(s * 7 - 1.6, h / 2 + 0.4, -d / 2 - 0.4), W)
-			p("brass"):blob(v3(1, 1, 0.6), 1, cf(s * 7 + 1.6, h / 2 + 0.4, -d / 2 - 0.4), W)
+			p("brass"):blob(v3(1, 1, 0.6), 3, cf(s * 7 - 1.6, h / 2 + 0.4, -d / 2 - 0.4), W)
+			p("brass"):blob(v3(1, 1, 0.6), 3, cf(s * 7 + 1.6, h / 2 + 0.4, -d / 2 - 0.4), W)
 		end
 		-- folded cloth, flat on top: here you walk
 		local cols = { CREAM, rgb(74, 132, 138), GOLD, rgb(206, 110, 90), rgb(120, 92, 140) }
