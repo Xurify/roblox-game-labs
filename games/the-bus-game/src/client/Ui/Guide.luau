@@ -1,0 +1,147 @@
+--!strict
+--[[ Guide: the one next step. Pure: only the state counts, and what this player has learned already.
+  Guide.pick(state, plan?, user, seen, Places) -> (id, at: Vector3)?     id = "job_..." of copy.md
+seen[id] = how often this step was taken. After two times it is not shown again. Places = BusPlan.
+  Guide.urgent(state, now, Places, user?, loose?) -> { { id, at, k } }           at most three, the shortest time first; k = 1 to 0.
+user = me: that I lie on the floor myself is no news. loose: an alien is being chased through the bus ]]
+local Guide = {}
+Guide.TIMES = 2
+
+type Step = { id: string, at: any }
+function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: number }, P: any): (string?, any)
+	local me: any = nil
+	for _, m in state.crew do
+		if m.user == user then
+			me = m
+		end
+	end
+	if not me or me.curled or state.danger or state.phase == "caught" or state.phase == "over" then
+		return nil, nil
+	end
+	local list: { Step } = {}
+	local function add(id: string, at: any)
+		if (seen[id] or 0) < Guide.TIMES then
+			table.insert(list, { id = id, at = at })
+		end
+	end
+	-- somebody lies on the floor
+	for _, m in state.crew do
+		if m.user ~= user and m.curled then
+			add("job_pull_up", P.IN)
+		end
+	end
+	local driving = state.driver == user
+	if me.item == "alien" then
+		add("job_box_alien", P.LOST_BOX.Position)
+	elseif me.item == "wet" then
+		add("job_hang_blanket", P.BLANKETS.Position)
+	end
+	if state.phase == "workshop" then
+		if not driving then
+			add(if me.inside then "job_drive" else "job_sit_bus", P.DRIVER.Position)
+		end
+	elseif state.phase == "trouble" then
+		if state.work and state.work.id == "tree" and not driving then
+			add("job_clear_tree", P.HANDLES[1])
+		end
+	elseif state.phase == "stop" then
+		local leg = plan and plan.legs[state.leg]
+		local kind = leg and leg.stop.kind
+		if kind == "school" or kind == "shelter" then
+			-- everybody who wants in is in: on we go
+			local left = #leg.stop.waiting
+			for _, w in leg.stop.waiting do
+				for _, r in state.riders do
+					if r.rider.id == w.rider.id then
+						left -= 1
+						break
+					end
+				end
+			end
+			if left > 0 then
+				add("job_check_card", P.CARD_SPOTS[1])
+			elseif not state.driver then
+				add("job_drive", P.DRIVER.Position)
+			end
+		elseif not state.driver and me.inside then
+			add("job_drive", P.DRIVER.Position)
+		end
+	elseif state.phase == "road" and not driving then
+		for _, r in state.riders do
+			local at = P.SEATS[r.seat].at.Position
+			if r.want == "asleep" then
+				add("job_wake", at)
+			elseif r.want == "scared" then
+				add("job_sit_beside", at)
+			elseif r.want == "cold" then
+				add("job_blanket", if me.item == "blanket" then at else P.BLANKETS.Position)
+			elseif r.want == "thirsty" then
+				add("job_cocoa", if me.item == "cocoa" then at else P.TEA.Position)
+			end
+		end
+		for n, on in state.lamps do
+			if not on then
+				add("job_relight", P.LAMPS[n])
+				break
+			end
+		end
+		if not state.driver and #list == 0 then
+			add("job_drive", P.DRIVER.Position)
+		end
+	end
+	local first = list[1]
+	if first then
+		return first.id, first.at
+	end
+	return nil, nil
+end
+
+-- how many seconds each of them may take, for the ring. A guess, until RULES tells the real end
+type Alarm = { id: string, at: any, k: number }
+Guide.SECONDS = { urg_fire = 20, urg_friend_down = 11, urg_alien_loose = 15, urg_leak = 30, urg_kid_leaving = 20 }
+local since: { [string]: number } = {}
+function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boolean?): { Alarm }
+	local list: { Alarm } = {}
+	local here: { [string]: boolean } = {}
+	local function add(id: string, key: string, at: any, from: number?)
+		here[key] = true
+		since[key] = from or since[key] or now
+		local all: number = (Guide.SECONDS :: any)[id] or 20
+		table.insert(list, { id = id, at = at, k = math.clamp(1 - (now - since[key]) / all, 0, 1) })
+	end
+	if state.phase ~= "over" and state.phase ~= "workshop" then
+		if state.danger and state.danger.id == "fire" then
+			add("urg_fire", "fire", P.TEA.Position, state.danger.at)
+		end
+		for _, m in state.crew do
+			if m.curled and m.user ~= user then
+				add("urg_friend_down", "down" .. m.user, P.IN)
+			end
+		end
+		if loose then
+			add("urg_alien_loose", "loose", nil)
+		end
+		if #state.leaks > 0 then
+			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])
+		end
+		for _, r in state.riders do
+			if r.mood < 0.12 and r.want then
+				add("urg_kid_leaving", "leave" .. r.rider.id, P.SEATS[r.seat].at.Position)
+			end
+		end
+	end
+	for key in since do
+		if not here[key] then
+			since[key] = nil
+		end
+	end
+	table.sort(list, function(a: Alarm, b: Alarm)
+		return a.k < b.k
+	end)
+	while #list > 3 do
+		table.remove(list)
+	end
+	return list
+end
+
+return Guide

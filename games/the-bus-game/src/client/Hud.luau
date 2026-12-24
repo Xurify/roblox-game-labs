@@ -34,11 +34,13 @@ local Roll = require(Ui.Roll)
 local Rope = require(Ui.Rope)
 local Settings = require(Ui.Settings)
 local Shelf = require(Ui.Shelf)
+local Stock = require(Ui.Stock)
 local Ticket = require(Ui.Ticket)
 local Title = require(Ui.Title)
 local Wall = require(Ui.Wall)
 
 -- the pictures, before anybody asks how big they are
+Stock.fill()
 Shelf.fill()
 
 local Hud = {}

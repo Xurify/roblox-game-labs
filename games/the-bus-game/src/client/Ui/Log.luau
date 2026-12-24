@@ -1,0 +1,153 @@
+--!strict
+--[[ Log: the log book of the driver. Each danger you have met has a page: a drawing, a rule, or half a rule.
+  Log.new_(id)       a new page: it shows for some seconds at the side
+  Log.show(pages?)   the open book with everything known so far; nil shuts it
+  Log.isOpen()
+Pages are ids of dangers (TripTypes.DangerId). ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Words = require(ReplicatedStorage.Shared.Words)
+local Desk = require(script.Parent.Desk)
+local Goods = require(script.Parent.Goods)
+local Look = require(script.Parent.Look)
+local Move = require(script.Parent.Move)
+local Set = require(script.Parent.Set)
+
+local Log = {}
+local parent: Instance
+local open: Desk.Desk? = nil
+local slip: Desk.Desk? = nil
+-- how copy.md shortens the names of the dangers
+local SHORT = {
+	hitchhiker = "hit",
+	tapper = "tap",
+	fire = "fir",
+	substitute = "sub",
+	otherbus = "bus",
+	falsestation = "sta",
+	boots = "boo",
+	lanternfish = "lan",
+	arms = "arm",
+	eye = "eye",
+	light = "lig",
+	alien = "aln",
+} :: { [string]: string }
+local INK = Color3.fromHex("2A4BA0")
+
+function Log.build(p: Instance)
+	parent = p
+end
+function Log.isOpen(): boolean
+	return open ~= nil
+end
+local function text(id: string): string
+	local s = SHORT[id] or string.sub(id, 1, 3)
+	local line = if Words.has("dng_" .. s .. "_log") then Words.get("dng_" .. s .. "_log") else ""
+	return if line ~= "" then line elseif Words.has("log_blank_" .. s) then Words.get("log_blank_" .. s) else ""
+end
+local function page(f: Frame, id: string, x: number, y: number)
+	if Goods.size["log_" .. id] then
+		Set.image(f, "log_" .. id, x, y - 92, 3, 1.05)
+	end
+	local l = Set.text(f, text(id), 34, INK, x, y + 108, 340, 130, { font = Look.HAND, line = 1.02, z = 3 })
+	l.Rotation = -1
+end
+
+function Log.new_(id: string)
+	if slip then
+		slip.close("right")
+	end
+	local d = Desk.open(parent, {
+		name = "NewPage",
+		w = 400,
+		h = 460,
+		x = 0.84,
+		y = 0.56,
+		from = "right",
+		turn = 3,
+		still = true,
+		least = 0.5,
+	})
+	slip = d
+	local f = d.frame
+	local s = Set.frame(f, "Paper", 300, 372, 200, 230, 1)
+	Move.scale(s, 1.2)
+	Set.image(s, "kidpaper", 150, 186, 1)
+	page(f, id, 196, 226)
+	Set.image(f, "pin", 196, 28, 6, 1.1)
+	Move.sound("signs_page", 0.8)
+	Move.delay(7, function()
+		d.close("right")
+		if slip == d then
+			slip = nil
+		end
+	end)
+end
+
+function Log.show(pages: { string }?)
+	local d0 = open
+	if d0 then
+		open = nil
+		d0.close("below")
+	end
+	if not pages then
+		return
+	end
+	-- the new page is in the book now
+	local loose = slip
+	if loose then
+		slip = nil
+		loose.close("below")
+	end
+	local at = math.max(1, #pages - 1)
+	if at % 2 == 0 then
+		at -= 1
+	end
+	local d: Desk.Desk
+	d = Desk.open(parent, {
+		name = "Log",
+		w = 900,
+		h = 600,
+		from = "below",
+		least = 0.5,
+		key = function()
+			Log.show(nil)
+		end,
+		back = function()
+			Log.show(nil)
+		end,
+	})
+	open = d
+	local leaf: Frame? = nil
+	local function turn(by: number)
+		local to = math.clamp(at + by, 1, math.max(1, #pages - (#pages - 1) % 2))
+		if by ~= 0 and to == at then
+			return
+		end
+		at = to
+		if leaf then
+			leaf:Destroy()
+		end
+		local f = Set.frame(d.frame, "Leaf", 900, 600, 450, 300, 2)
+		leaf = f
+		for i = 0, 1 do
+			local id = pages[at + i]
+			if id then
+				page(f, id, if i == 0 then 240 else 660, 240)
+			end
+		end
+		d.jolt(5)
+		Move.sound("signs_page", 0.6)
+	end
+	Set.image(d.frame, "logbook", 450, 290, 1)
+	turn(0)
+	if #pages > 2 then
+		Desk.touch(d.frame, 120, 500, 130, 90, function()
+			turn(-2)
+		end, Set.image(d.frame, "do_left", 120, 500, 6))
+		Desk.touch(d.frame, 780, 500, 130, 90, function()
+			turn(2)
+		end, Set.image(d.frame, "do_right", 780, 500, 6))
+	end
+end
+
+return Log

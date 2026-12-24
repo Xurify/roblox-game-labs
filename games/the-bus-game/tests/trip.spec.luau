@@ -13,14 +13,21 @@ local function new(users, o)
 	if o.trip then
 		plan, secret = Plan.make({ seed = o.seed or 3, trip = o.trip, players = #users, parts = {} })
 	else
-		plan, secret = Plain.Sample.plan()
+		plan, secret = Plain.Sample.show()
 	end
 	local crew = {}
 	for _, u in users do
 		table.insert(crew, { user = u, animal = "bear", stripe = 1, at = AISLE })
 	end
-	local trip =
-		Trip.new(plan, secret, crew, { bus = BusPlan, now = 0, seed = 5, parts = o.parts, leaveAt = o.leaveAt })
+	local trip = Trip.new(plan, secret, crew, {
+		bus = BusPlan,
+		now = 0,
+		seed = 5,
+		parts = o.parts,
+		leaveAt = o.leaveAt,
+		after = o.after,
+		homes = o.homes,
+	})
 	local log = {}
 	-- lets seconds pass, everybody stays where it stands. Gives back what was told
 	local function pass(seconds, each)
@@ -477,5 +484,623 @@ return function(t)
 		helps[3].cocoa = 2
 		t.eq(Star.pick(helps, { 1, 2, 3 }, { user = 2, what = "blankets" }).user, 3)
 		t.eq(Star.pick(helps, { 2 }, { user = 2, what = "blankets" }).what, "cocoa", "alone: another drawing")
+	end)
+	-- ------------------------------------------------------------ carry them home (docs/what-connects.md, number 1)
+	-- the bus stands at the first home, one kid that lives there is asleep on its seat
+	local function sleeper(users)
+		local trip, pass, log = go(users, { trip = 4 })
+		trip.wantAt = math.huge
+		local at
+		for i, l in trip.plan.legs do
+			at = at or (if l.stop.kind == "home" and not l.wave then i else nil)
+		end
+		trip.riders = {}
+		local home = trip.plan.legs[at].stop.home
+		trip.riders[90] = {
+			rider = { id = 90, kid = "kid_09", kind = "hare", look = 1, home = home },
+			seat = 6,
+			mood = 0.7,
+			since = 0,
+			busy = 0,
+			want = "asleep",
+		} :: any
+		trip.leg, trip.troubleDone, trip.dangerDone, trip.danger = at, true, true, nil
+		trip.dist = trip:length() - 4
+		pass(2)
+		assert(trip.phase == "stop", "it is " .. trip.phase)
+		return trip, pass, log
+	end
+	t.test("a kid asleep at its stop is carried to its door and given into its mother's arms", function()
+		local trip, pass = sleeper({ 1 })
+		pass(6)
+		t.eq(#trip.home, 0, "nobody wakes it")
+		trip:place(1, BusPlan.SEATS[6].at.Position)
+		trip:act(1, "use", "take:90")
+		t.ok(heard(pass(0.1), "lift", function(d)
+			return d.id == 90 and d.by == 1
+		end))
+		trip:act(1, "wheel", true)
+		trip:act(1, "use", "blanket")
+		t.eq(trip.members[1].item, "kid", "both arms are full")
+		trip:place(1, BusPlan.STEP_OUT.Position)
+		trip:act(1, "use", "give")
+		t.eq(#trip.home, 0, "not from the bus door")
+		trip.members[1].courage = 50
+		trip:place(1, BusPlan.FRONT_DOOR.Position)
+		trip:act(1, "use", "give")
+		local e = pass(0.1)
+		t.ok(heard(e, "lay", function(d)
+			return d.how == "door"
+		end))
+		t.ok(heard(e, "off"), "home")
+		t.ok(heard(e, "say", function(d)
+			return string.sub(d.line, 1, 8) == "slp_home"
+		end))
+		t.eq(#trip.home, 1)
+		t.eq(trip.members[1].courage, 60)
+	end)
+	t.test("put down in the rain it wakes, is cross and walks home by itself; put down inside it sleeps on", function()
+		local trip, pass = sleeper({ 1 })
+		trip:place(1, BusPlan.SEATS[6].at.Position)
+		trip:act(1, "use", "take:90")
+		trip:act(1, "use", "down")
+		t.eq(trip.riders[90].want, "asleep")
+		trip:act(1, "use", "take:90")
+		trip:place(1, BusPlan.STEP_OUT.Position)
+		trip:act(1, "use", "down")
+		t.ok(heard(pass(0.1), "lay", function(d)
+			return d.how == "rain" and d.home
+		end))
+		t.ok(trip.riders[90].mood <= 0.3)
+		pass(3)
+		t.eq(#trip.home, 1)
+		t.eq(trip.home[1].happy, false)
+	end)
+	t.test(
+		"nobody carries it: the bus waits a little longer, then it sleeps on to Lantern House. A friend who leaves lets go",
+		function()
+			local trip, pass, log = sleeper({ 1, 2 })
+			trip:place(1, BusPlan.SEATS[6].at.Position)
+			trip:act(1, "use", "take:90")
+			trip:leave(1)
+			t.eq(trip.riders[90].arms, nil)
+			pass(18 + Tune.CARRY_TIME + 2)
+			t.eq(trip.phase, "road")
+			t.ok(heard(log, "stays"))
+			t.eq(trip.riders[90].want, "asleep")
+		end
+	)
+	t.test(
+		"crews of 1 to 4 carry nearly every sleeper home, and everybody meets one on trip 1 and one on trip 2",
+		function()
+			for players = 1, 4 do
+				local slept, carried = 0, 0
+				for seed = 1, 6 do
+					local met = {}
+					require("../src/shared/Sim/Crews").play({
+						bus = BusPlan,
+						sample = Plain.Sample.plan,
+						styles = table.create(players, "careful"),
+						trips = 4,
+						seed = seed * 17 + players,
+						from = 1,
+						new = true,
+						hear = function(e, run)
+							if e[1] == "want" and e[2].want == "asleep" then
+								slept += 1
+								met[run.trip.plan.trip] = true
+							elseif e[1] == "lay" and e[2].how == "door" then
+								carried += 1
+							end
+						end,
+					})
+					t.ok(met[1] and met[2], "nobody asleep on trip 1 or 2")
+				end
+				t.ok(carried >= slept * 0.8, players .. " players carried " .. carried .. " of " .. slept)
+			end
+		end
+	)
+	-- ------------------------------------------------------------ the kid in the costume (docs/wear.md, part 3)
+	t.test("the kid in the costume: hold out a paw and the thing is back; nobody says a word and it is gone", function()
+		for _, what in { "lamp", "extinguisher", "mug", "blankets" } do
+			for _, asked in { true, false } do
+				local trip, pass, log = go({ 1 }, { trip = 4 })
+				kids(trip)
+				for _, r in trip.riders do
+					r.seat = 5
+					break
+				end
+				local before = trip:state()
+				before = { lamps = #before.lamps, things = #before.things, dry = before.rack.dry }
+				t.ok(trip:test("steal", what))
+				local d = heard(pass(0.1), "take")
+				t.eq(d.what, what)
+				t.eq(#trip:state().missing, 1)
+				t.eq(trip:state().missing[1].id, d.id)
+				if what == "lamp" then
+					t.eq(trip.lamps[d.n], false)
+					trip:place(1, BusPlan.LAMPS[d.n])
+					trip:act(1, "hold", "lamp:" .. d.n, true)
+					pass(4)
+					t.eq(trip.lamps[d.n], false, "there is no lamp to light")
+				elseif what == "mug" then
+					trip:place(1, BusPlan.MUGS[d.n])
+					trip:act(1, "use", "mug:" .. d.n)
+					pass(4)
+					t.eq(trip.mugs[d.n], 0)
+				end
+				local r = trip.riders[d.id]
+				if asked then
+					trip:act(1, "wheel", false)
+					trip:place(1, BusPlan.SEATS[r.seat].at.Position)
+					trip:act(1, "use", "bag:" .. d.id)
+					t.ok(heard(pass(0.1), "back", function(b)
+						return b.what == what and b.by == 1
+					end))
+					t.eq(#trip.missing, 0)
+					t.eq(#trip.things, before.things)
+					t.eq(trip.rack.dry, before.dry)
+					trip:act(1, "use", "bag:" .. d.id)
+					t.ok(not heard(pass(0.1), "empty"), "not twice at once")
+					pass(5)
+					trip:act(1, "use", "bag:" .. d.id)
+					t.ok(heard(pass(0.1), "empty"), "only sweets now")
+				else
+					local home = trip.plan.legs[trip.leg].stop
+					home.kind, home.home = "home", r.rider.home
+					trip:act(1, "wheel", false)
+					trip.troubleDone, trip.dangerDone, trip.waveNext = true, true, 99
+					trip.dist = trip:length() - 4
+					pass(3)
+					t.eq(trip.phase, "stop")
+					t.ok(heard(log, "sneak", function(b)
+						return b.id == d.id and b.seconds == Tune.SNEAK
+					end))
+					pass(Tune.SNEAK + 2)
+					t.ok(heard(log, "lost"))
+					t.eq(trip.missing[1].id, nil)
+				end
+			end
+		end
+	end)
+	t.test("what it took is missing on the next trip, too, and back when a new run begins", function()
+		local Run = require("../src/shared/Sim/Run")
+		local Profile = require("../src/shared/Sim/Profile")
+		local run = Run.new({ bus = BusPlan, sample = Plain.Sample.plan, seed = 3, now = 0 })
+		run:join(1, Profile.new())
+		run.number = 4
+		run.missing = { { what = "lamp", n = 7 }, { what = "mug", n = 2 }, { what = "extinguisher", n = 1 } }
+		run:prepare()
+		local s = run.trip:state()
+		t.eq(s.lamps[7], false)
+		t.eq(#s.things, 1)
+		t.eq(#s.missing, 3)
+		run:begin(1)
+		t.eq(#run.trip:state().missing, 0)
+		t.eq(run.trip:state().lamps[7], true)
+	end)
+	-- ------------------------------------------------------------ harmless accidents (docs/what-connects.md, number 4)
+	t.test("foam, box and brake: a laugh, never courage, never twice within 10 s", function()
+		local trip, pass = go({ 1, 2, 3 }, { trip = 4 })
+		kids(trip)
+		trip:place(2, BusPlan.THINGS[1])
+		trip:place(3, BusPlan.THINGS[1])
+		trip:act(2, "use", "foam:3")
+		t.ok(not heard(pass(0.1), "foam"), "without an extinguisher nothing comes out")
+		trip:act(2, "use", "ext:101")
+		trip:act(2, "use", "foam:3")
+		trip:act(2, "use", "foam:3")
+		local n = 0
+		for _, e in pass(0.1) do
+			n += if e[1] == "foam" then 1 else 0
+		end
+		t.eq(n, 1, "once")
+		pass(6)
+		trip:act(2, "use", "foam:3")
+		t.ok(not heard(pass(0.1), "foam"), "not again so soon")
+		-- into the box
+		pass(5)
+		local box = BusPlan.LOST_BOX.Position
+		trip:act(2, "use", "ext:0")
+		trip:place(2, AISLE)
+		trip:place(3, AISLE)
+		trip:act(2, "use", "put:3")
+		t.ok(not heard(pass(0.1), "inbox"), "too far from the box")
+		trip:place(2, box - trip.right * 4)
+		trip:place(3, box - trip.right * 5)
+		trip:act(2, "use", "put:3")
+		t.ok(heard(pass(0.1), "inbox", function(d)
+			return d.user == 3 and d.by == 2
+		end))
+		t.ok(heard(pass(Tune.IN_BOX), "outbox"))
+		t.eq(trip.members[3].hat, true)
+		-- the brake: the driver and whoever stands in the door stay on their feet
+		pass(11)
+		trip:feel(2, 0, false, true)
+		trip:act(3, "point", AISLE)
+		trip.speed, trip.squeaked = 46, false
+		trip.troubleDone, trip.dangerDone, trip.dist = true, true, 100
+		trip:feel(1, 0, true, false)
+		local d = heard(pass(0.1), "sat")
+		t.ok(d and #d.users == 1 and d.users[1] == 3)
+		for u = 1, 3 do
+			t.eq(trip.members[u].courage, 100, "nobody loses courage")
+		end
+	end)
+	-- ------------------------------------------------------------ the kinder answers (docs/what-connects.md, number 3)
+	t.test("a blanket for the Tapper, a cocoa for the Hitchhiker, a mug under the fire", function()
+		local trip, pass = go({ 1, 2 }, { trip = 4 })
+		kids(trip)
+		pass(1)
+		trip:test("danger", "tapper")
+		pass(Tune.SIGN + 0.2)
+		local n = trip.danger.n
+		trip:place(2, BusPlan.WINDOWS[n].at.Position)
+		trip:act(2, "use", "kind:tapper")
+		t.ok(not heard(pass(0.1), "kind"), "empty paws give nothing")
+		trip.members[2].item = "blanket"
+		trip:act(2, "use", "kind:tapper")
+		local e = pass(0.1)
+		t.ok(heard(e, "kind", function(d)
+			return d.id == "tapper" and d.by == 2
+		end))
+		t.ok(heard(e, "danger", function(d)
+			return d.step == "right"
+		end))
+		t.eq(trip.members[2].item, nil, "the blanket is his now")
+		-- the next time he only taps the song: nobody has to do anything
+		pass(2)
+		trip.members[1].courage = 50
+		trip:test("danger", "tapper")
+		e = pass(Tune.SIGN + Tune.TAP_SONG + 1)
+		t.ok(heard(e, "danger", function(d)
+			return d.step == "here" and d.kind == true
+		end))
+		t.ok(heard(e, "danger", function(d)
+			return d.step == "right"
+		end))
+		t.ok(not heard(e, "danger", function(d)
+			return d.step == "wrong"
+		end))
+		t.ok(
+			heard(e, "brave", function(d)
+				return d.user == 1 and d.why == "song"
+			end),
+			"a song makes braver"
+		)
+		-- a mug under the burning machine
+		trip:test("danger", "fire")
+		pass(Tune.SIGN + 0.2)
+		trip:place(2, BusPlan.TEA.Position)
+		trip:act(2, "use", "kind:fire")
+		pass(0.1)
+		t.eq(trip.members[2].item, "cocoa")
+		local id, r = next(trip.riders)
+		trip:place(2, BusPlan.SEATS[r.seat].at.Position)
+		trip:act(2, "use", "kid:" .. id)
+		t.ok(heard(pass(0.1), "kind", function(d)
+			return d.id == "burnt"
+		end))
+		t.ok(trip.danger ~= nil, "it still has to be put out")
+	end)
+	t.test("the Hitchhiker who got a cocoa warns of what lies ahead", function()
+		local trip, pass = go({ 1, 2 }, { trip = 4 })
+		kids(trip)
+		pass(1)
+		trip:test("befriend", "hitchhiker")
+		trip.dist, trip.troubleDone = 60, true
+		trip:test("danger", "hitchhiker")
+		local said, wrong = false, false
+		for _ = 1, 400 do
+			trip:feel(1, 0, false, false)
+			for _, e in pass(0.05) do
+				said = said or e[1] == "say" and string.find(e[2].line, "^dng_hit_kind_%d") ~= nil
+				wrong = wrong or e[1] == "danger" and e[2].step == "wrong"
+			end
+		end
+		t.ok(said, "his sign says something")
+		t.ok(not wrong)
+	end)
+	-- ------------------------------------------------------------ stiff with cold (docs/what-connects.md, number 2)
+	t.test("a frozen kid gets to the heater in the arms, or it sneezes and its neighbours too", function()
+		for _, late in { false, true } do
+			local trip, pass = go({ 1, 2 }, { trip = 4 })
+			kids(trip)
+			pass(0.5)
+			trip:test("frozen")
+			local d = heard(pass(0.1), "frozen")
+			t.ok(d ~= nil, "one gets stiff")
+			local r = trip.riders[d.id]
+			t.eq(r.want, "frozen")
+			local coins = trip.coins
+			if late then
+				local e = pass(Tune.FROZEN_TIME + 0.5)
+				t.ok(heard(e, "thaw", function(x)
+					return x.late and #x.caught <= 2
+				end))
+				t.ok(heard(pass(20), "sneeze"), "it sneezes from now on")
+				t.eq(trip.members[1].courage > 0, true)
+			else
+				trip:place(2, BusPlan.SEATS[r.seat].at.Position)
+				trip:act(2, "use", "take:" .. d.id)
+				pass(0.1)
+				t.eq(trip.members[2].item, "kid")
+				trip:place(2, trip.rackAt + trip.right * 20)
+				trip:act(2, "use", "heat")
+				t.ok(not heard(pass(0.1), "thaw"), "too far from the heater")
+				trip:place(2, trip.rackAt)
+				trip:act(2, "use", "heat")
+				local e = pass(0.1)
+				t.ok(heard(e, "thaw", function(x)
+					return x.by == 2 and not x.late
+				end))
+				t.ok(heard(e, "lay", function(x)
+					return x.how == "heater"
+				end))
+				t.eq(r.want, nil)
+				t.eq(trip.members[2].item, nil)
+				t.ok(trip.coins > coins)
+				t.ok(not heard(pass(26), "sneeze"))
+			end
+		end
+	end)
+	-- ------------------------------------------------------------ the needle and the gas stations (docs/wear.md, part 2)
+	t.test("steer right and the bus turns in, the nozzle fills, forget it and it runs over", function()
+		for _, how in { "in", "passed", "spill" } do
+			local trip, pass = go({ 1, 2 }, { trip = 4 })
+			kids(trip)
+			trip.troubleDone, trip.dangerDone = true, true
+			trip:test("fuel", 30)
+			trip.dist = 40
+			trip:test("station")
+			local sign, came, gone = false, false, false
+			for _ = 1, 260 do
+				trip:feel(1, if how == "passed" then -1 else 1, false, false)
+				for _, e in pass(0.05) do
+					if e[1] == "station" then
+						sign = sign or e[2].step == "sign"
+						came = came or e[2].step == "in"
+						gone = gone or e[2].step == "passed"
+					end
+				end
+				if came or gone then
+					break
+				end
+			end
+			t.ok(sign, "a sign comes first")
+			t.eq(gone, how == "passed")
+			t.eq(came, how ~= "passed")
+			if came then
+				t.eq(trip.phase, "trouble")
+				trip:place(2, BusPlan.PETROL)
+				trip:act(2, "use", "nozzle")
+				if how == "in" then
+					pass(Tune.FILL + 0.3)
+					t.eq(trip.fuel, 100)
+					trip:act(2, "use", "nozzle")
+					t.ok(not heard(pass(0.1), "station", function(d)
+						return d.step == "spill"
+					end))
+				else
+					t.ok(heard(pass(Tune.FILL + Tune.SPILL_AFTER + 0.3), "station", function(d)
+						return d.step == "spill"
+					end))
+				end
+				trip:place(2, AISLE)
+				pass(12)
+				t.eq(trip.phase, "road", "and on it goes")
+			end
+		end
+	end)
+	t.test("an empty tank coughs along, never stands still, and turns in by itself", function()
+		local trip, pass = go({ 1, 2 }, { trip = 4 })
+		kids(trip)
+		trip.troubleDone, trip.dangerDone = true, true
+		trip:test("fuel", 0)
+		trip.dist = 40
+		trip:test("station")
+		pass(3)
+		t.ok(trip.speed > 10 and trip.speed <= BusPlan.SLOW + 0.1, "coughs at " .. trip.speed)
+		pass(16)
+		t.eq(trip.phase, "trouble")
+		t.eq(trip.work and trip.work.id, "petrol")
+	end)
+	-- ------------------------------------------------------------ the bus itself breaks (docs/wear.md, part 4)
+	t.test("a flat tire: it limps, the pedal pulls over, two at the wheel, and on at full speed", function()
+		local trip, pass = go({ 1, 2 }, { trip = 4 })
+		kids(trip)
+		trip.troubleDone, trip.dangerDone, trip.stations = true, true, {}
+		trip.dist = 40
+		trip:test("break", "tyre")
+		t.ok(heard(pass(0.1), "broken", function(d)
+			return d.on and d.id == "tyre"
+		end))
+		pass(4)
+		t.near(trip.speed, BusPlan.DRIVE * Tune.LIMP, 1)
+		for _ = 1, 40 do
+			trip:feel(1, 0, true, false)
+			pass(0.05)
+			if trip.phase == "trouble" then
+				break
+			end
+		end
+		t.eq(trip.phase, "trouble")
+		t.eq(trip.work and trip.work.id, "tyre")
+		local since = trip.t
+		for u = 1, 2 do
+			trip:place(u, BusPlan.FIX.tyre[u])
+			trip:act(u, "hold", "work:" .. u, true)
+		end
+		while trip.work and trip.work.done < 1 and trip.t < since + 30 do
+			for u = 1, 2 do
+				trip:act(u, "hold", "work:" .. u, true)
+			end
+			pass(0.1)
+		end
+		t.near(trip.t - since, Tune.FIX_TIME / 2, 1.5)
+		for u = 1, 2 do
+			trip:place(u, AISLE)
+		end
+		pass(3)
+		t.eq(trip.phase, "road")
+		t.eq(trip.broken, nil)
+	end)
+	-- ------------------------------------------------------------ the boss and Nikita (docs/people.md)
+	t.test(
+		"the boss looks at three real things, a check pays, a cross costs nothing, and Nikita's fate is decided once",
+		function()
+			for _, how in { "dark", "cocoa", "point", "nothing" } do
+				local trip, pass = go({ 1, 2 }, { trip = if how == "dark" then 5 else 10 })
+				kids(trip)
+				trip.troubleDone, trip.dangerDone, trip.stations, trip.nail = true, true, {}, nil
+				trip.bossLeg = trip.leg
+				trip.plan.legs[trip.leg].wave = nil
+				trip.dist = 0
+				if how == "dark" then
+					trip.lamps[4] = false
+				end
+				local boss = trip.bossLeg
+				trip:test("ride")
+				t.eq(trip.boss ~= nil, true, "he is on board, leg " .. boss)
+				local coins, ticks, crosses, fate = trip.coins, 0, 0, nil
+				for step = 1, 640 do
+					trip.dist = math.min(trip.dist, 300)
+					if how == "cocoa" and step == 170 then
+						trip.members[2].item = "cocoa"
+						trip:place(2, trip.boss.at)
+						trip:act(2, "use", "boss")
+					elseif how == "point" and step == 170 then
+						trip.members[2].item = nil
+						trip:act(2, "use", "nikita")
+					end
+					for _, e in pass(0.05) do
+						if e[1] == "boss" and e[2].step == "check" then
+							ticks += if e[2].ok then 1 else 0
+							crosses += if e[2].ok then 0 else 1
+						elseif e[1] == "nikita" and (e[2].step == "driver" or e[2].step == "boss") then
+							t.eq(fate, nil, "only once")
+							fate = e[2].step
+						end
+					end
+				end
+				t.eq(ticks + crosses, 3, how)
+				t.ok(trip.coins >= coins + ticks * Tune.BOSS_TICK)
+				if how == "dark" then
+					t.ok(crosses >= 1, "a dark lamp is a cross")
+					t.eq(fate, nil)
+				else
+					t.eq(fate, if how == "point" then "boss" else "driver", how)
+				end
+			end
+		end
+	)
+	t.test(
+		"praise, then something moves: another thing after every trip, and the first break of a run is quiet",
+		function()
+			local seen = {}
+			for after = 0, 4 do
+				local _, pass = new({ 1 }, { trip = after + 1, after = if after > 0 then after else nil, homes = 4 })
+				local e = pass(30)
+				local d = heard(e, "moves")
+				t.eq(d ~= nil, after > 0)
+				if d then
+					t.ok(seen[after - 1] ~= d.what)
+					seen[after] = d.what
+					t.ok(heard(e, "ready"))
+				end
+			end
+		end
+	)
+	-- ------------------------------------------------------------ a kid who has had enough (docs/wear.md, part 5)
+	t.test(
+		"forgotten twice it stands at the door: a paw or a cocoa keeps it, otherwise it walks and comes back",
+		function()
+			for _, how in { "paw", "cocoa", "kerb", "past" } do
+				local trip, pass = go({ 1, 2 }, { trip = 4 })
+				kids(trip)
+				trip.troubleDone, trip.dangerDone, trip.stations, trip.nail = true, true, {}, nil
+				trip:test("packs")
+				local d = heard(pass(0.1), "packs")
+				t.ok(d and d.on, how)
+				local r = trip.riders[d.id]
+				trip:place(2, BusPlan.IN)
+				if how == "paw" then
+					for _ = 1, 26 do
+						trip:act(2, "hold", "stay:" .. d.id, true)
+						pass(0.1)
+					end
+				elseif how == "cocoa" then
+					trip.members[2].item = "cocoa"
+					trip:act(2, "use", "stay:" .. d.id)
+					pass(0.1)
+				else
+					trip:test("leaves")
+					t.ok(heard(pass(0.1), "walker"), "it walks")
+					local came
+					for _ = 1, 500 do
+						local ahead = trip.walker and trip.walker.at - trip.dist or -99
+						trip:feel(
+							1,
+							if how == "kerb" then 1 else -1,
+							how == "kerb" and ahead < 60 and ahead > -14,
+							false
+						)
+						for _, e in pass(0.05) do
+							if e[1] == "walker" and e[2].step ~= "off" then
+								came = came or e[2].step
+							end
+						end
+						if came then
+							break
+						end
+					end
+					t.eq(came, if how == "kerb" then "in" else "missed")
+					if how == "past" then
+						trip.dist = trip:length() - 60
+						t.ok(heard(pass(14), "walker", function(x)
+							return x.step == "waits"
+						end))
+					end
+				end
+				t.eq(r.arms, nil, how .. ": back on its seat")
+				t.ok(trip.riders[d.id] ~= nil, "nobody is lost")
+			end
+		end
+	)
+	t.test("three kids pulled in at full speed jam the door; pushed and pulled it shuts again", function()
+		local trip, pass = go({ 1, 2 }, { trip = 9 })
+		kids(trip)
+		trip.troubleDone, trip.dangerDone, trip.stations, trip.nail = true, true, {}, nil
+		trip.dist, trip.speed = 60, BusPlan.DRIVE
+		for _ = 1, Tune.JAM_KNOCKS do
+			require("../src/shared/Sim/Trip").PIECES.tyre.landed(trip)
+		end
+		t.eq(trip.broken, "door")
+		t.ok(
+			heard(pass(6), "want", function(d)
+				return d.want == "cold"
+			end),
+			"the wind comes in"
+		)
+		for _ = 1, 40 do
+			trip:feel(1, 0, true, false)
+			pass(0.05)
+			if trip.phase == "trouble" then
+				break
+			end
+		end
+		for _ = 1, 230 do
+			trip:place(1, BusPlan.FIX.door[1])
+			trip:act(1, "hold", "work:1", true)
+			pass(0.1)
+			if trip.work == nil or trip.work.done >= 1 then
+				break
+			end
+		end
+		trip:place(1, AISLE)
+		trip:place(2, AISLE)
+		pass(3)
+		t.eq(trip.broken, nil, "one alone can do it")
+		t.eq(trip.phase, "road")
 	end)
 end

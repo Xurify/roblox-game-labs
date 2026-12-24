@@ -44,6 +44,11 @@ export type Run = {
 	star: Star.Drawing?, -- whose drawing hangs in the bus and who wears the golden button
 	strange: boolean, -- not everybody on board is somebody's friend
 	leaveAt: number?, -- so the break has an end
+	missing: { any }, -- what the kid in the costume took with it, until the run ends
+	nikita: string?, -- what this crew decided about him: "driver" or "boss"
+	fuel: number?, -- the tank, from trip to trip
+	friends: { [string]: boolean }, -- the dangers that got a kind answer in this run
+	gift: number?, -- the trip after which Lou has just bolted something on for nothing
 
 	join: (Run, number, Profile.Data, any?) -> (),
 	leave: (Run, number) -> (),
@@ -67,7 +72,7 @@ function Run.new(env: any): Run
 	self.out = {}
 	self.stage, self.number, self.caught = 1, 1, 0
 	self.lead, self.road, self.kids = self.tune.LEAD, "easy", 0
-	self.bolting = {}
+	self.bolting, self.missing, self.friends = {}, {}, {}
 	self.strange = false
 	Run.prepare(self)
 	return self
@@ -124,6 +129,7 @@ function Run.prepare(self: Run)
 			players = math.max(people, 1),
 			parts = all,
 			road = self.road,
+			on = self.env.on,
 		})
 	end
 	local crew = {}
@@ -149,6 +155,14 @@ function Run.prepare(self: Run)
 		reached = reached,
 		tune = self.env.tune,
 		leaveAt = self.leaveAt,
+		missing = self.missing,
+		friends = self.friends,
+		fuel = self.fuel,
+		nikita = self.nikita,
+		gift = self.gift,
+		after = old and old.finished and old.plan.trip or nil,
+		homes = if old and old.finished then #old.home else 0,
+		on = self.env.on,
 	})
 	self.trip = trip
 	-- whoever sits at the wheel stays there
@@ -183,6 +197,7 @@ function Run.hello(self: Run, user: number)
 			stripe = o.stripe,
 			home = o.data.home,
 			log = log,
+			kinds = o.data.kinds,
 			best = o.data.best,
 			trips = o.data.trips,
 			done = o.data.done,
@@ -276,6 +291,7 @@ function Run.leave(self: Run, user: number)
 		-- the last one is gone: the next one finds a new bus
 		self.star, self.strange, self.leaveAt = nil, false, nil
 		self.stage, self.number, self.caught, self.kids = 1, 1, 0, 0
+		self.missing, self.friends, self.fuel = {}, {}, nil
 		self.lead, self.road = self.tune.LEAD, "easy"
 		Run.prepare(self)
 	elseif waits(self) then
@@ -288,6 +304,7 @@ function Run.begin(self: Run, stage: number)
 	self.stage, self.number, self.caught, self.kids = stage, stage, 0, 0
 	self.lead, self.road = self.tune.LEAD, "easy"
 	self.seed += 977
+	self.missing, self.friends, self.fuel = {}, {}, nil
 	self.trip.driver = nil
 	self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil
 	Run.prepare(self)
@@ -301,27 +318,43 @@ local function bolted(self: Run, id: string, by: number?)
 	tell(self, "part", { id = id, step = "on", by = by })
 end
 
--- one handwritten line under the report, about something that really happened. The ids are said in docs/decisions-rules.md
+-- One handwritten line under the report, about something that really happened: the rarest thing first. rep_marge_* in copy.md
 local function remark(trip: any): any
 	local s = trip.stats
 	local dinner = false
 	for _, p in trip.photos do
 		dinner = dinner or p.what == "dinner"
 	end
-	local id = if dinner
-		then "rmk_dinner"
-		elseif s.caught > 0 then "rmk_storm"
-		elseif s.curls > 0 and s.byKid > 0 then "rmk_kid"
-		elseif s.curls > 0 then "rmk_ball"
-		elseif s.wrong > 1 then "rmk_wrong"
-		elseif #trip.missed > 0 then "rmk_missed"
-		elseif s.dangers > 0 and s.dangersWrong == 0 then "rmk_danger"
-		elseif s.gave == 0 and s.wants > 3 then "rmk_happy"
-		elseif s.boxed > 1 then "rmk_box"
-		elseif s.songs > 0 then "rmk_song"
-		elseif trip.lead > 90 then "rmk_early"
-		else "rmk_plain"
-	return { by = "marge", id = id }
+	local dark = 0
+	for _, on in trip.lamps do
+		dark += if on then 0 else 1
+	end
+	local what = if dinner
+		then "missed_alien"
+		elseif s.caught > 0 or trip.lead < 15 then "storm"
+		elseif s.curls > 0 then "curled"
+		elseif trip.did_box then "acc:2"
+		elseif trip.did_foam then "acc:1"
+		elseif s.boxed > 1 then "aliens"
+		elseif s.bumps > 3 then "bumpy"
+		elseif #trip.mess > 1 then "cocoa"
+		elseif dark > 2 then "lamp"
+		elseif trip.rack and #trip.rack.damp > 1 then "damp"
+		elseif s.gave == 0 and s.wrong == 0 and s.dangersWrong == 0 and #trip.missed == 0 then "clean"
+		elseif #trip.missed == 0 then "all_home"
+		else "late"
+	if string.sub(what, 1, 4) == "acc:" then
+		return { by = "marge", id = "rep_acc_" .. string.sub(what, 5) }
+	end
+	if trip.bossSaid then
+		-- he rode along: his line, and Nikita's in crayon under it when he is the assistant
+		return {
+			by = "boss",
+			id = string.format("rep_boss_%s_%d", trip.bossSaid, trip.rng:int(1, 3)),
+			crayon = if trip.nikita == "boss" then "rep_nikita_" .. trip.rng:int(1, 4) else nil,
+		}
+	end
+	return { by = "marge", id = string.format("rep_marge_%s_%d", what, trip.rng:int(1, 3)) }
 end
 
 local function credit(self: Run, over: boolean)
@@ -356,6 +389,10 @@ local function credit(self: Run, over: boolean)
 		end
 		if not over then
 			Profile.finished(o.data, trip.plan.trip)
+			local gift = Profile.gift(o.data, trip.plan.trip)
+			if gift then
+				self.gift = trip.plan.trip
+			end
 			tell(self, "ticket", {
 				trip = trip.plan.trip,
 				home = home,
@@ -507,6 +544,15 @@ function Run.step(self: Run, dt: number): { any }
 	local before = trip.phase
 	local events = trip:step(dt)
 	for _, e in events do
+		if e[1] == "kind" and e[2].id ~= "burnt" then
+			-- the empty half of its page in the log book
+			for _, o in self.list do
+				if not o.data.kinds[e[2].id] then
+					o.data.kinds[e[2].id] = true
+					self.changed(o.user, o.data)
+				end
+			end
+		end
 		if e[1] == "danger" and e[2].step == "right" then
 			local new = false
 			for _, o in self.list do
@@ -542,11 +588,33 @@ function Run.step(self: Run, dt: number): { any }
 		credit(self, false)
 		self.lead = math.clamp(trip.lead, 20, self.tune.LEAD_MOST)
 		self.caught = trip.caughtBefore
+		self.fuel = if trip.plan.trip >= self.tune.FUEL_FROM then (trip :: any).fuel else nil
+		local nikita = (trip :: any).nikita
+		if nikita and nikita ~= self.nikita then
+			self.nikita = nikita
+			for _, o in self.list do
+				o.data.nikita = nikita
+				self.changed(o.user, o.data)
+			end
+		end
+		self.friends = (trip :: any).friends or {}
+		self.missing = {}
+		for _, x in trip.missing do
+			table.insert(self.missing, { what = x.what, n = x.n })
+		end
 		self.number += 1
 		self.road = "easy"
 		self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil
 		Run.prepare(self)
-		tell(self, "say", { line = string.format("mch_hi_%02d", (self.seed + self.number) % 10 + 1), by = "lou" })
+		local gift = self.gift
+		self.gift = nil
+		if gift then
+			-- it is on the bus already: Lou says what it is, nobody has to do anything
+			tell(self, "part", { id = Profile.GIFTS[gift], step = "on", gift = true })
+			tell(self, "say", { line = "mch_gift_" .. gift, by = "lou" })
+		else
+			tell(self, "say", { line = string.format("mch_hi_%02d", (self.seed + self.number) % 10 + 1), by = "lou" })
+		end
 		if (self.number - 1) % 5 == 0 and self.number <= 21 then
 			tell(self, "say", { line = string.format("rad_stg_%02d", (self.number - 1) // 5), by = "radio" })
 		end

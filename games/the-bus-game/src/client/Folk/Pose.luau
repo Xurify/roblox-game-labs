@@ -246,6 +246,7 @@ return function(Folk: any)
 			self:say("scared")
 		end
 	end
+	local LYING: (any, any, number, number, Vector3, number) -> ()
 	function STATE.asleep(self, P, t)
 		local other, side = neighbour(self)
 		local lung = sin(t * 1.55 + self.n)
@@ -339,6 +340,23 @@ return function(Folk: any)
 		P.R = P.R:Lerp(v3(0.17, sh.Y + 0.05, -0.74), k * 0.95)
 		P.quick, P.flap = 200, 0.5 * k
 		P.droop = 0
+	end
+	-- the ice lets go: a shiver from the feet to the ears, a shake, and it breathes out
+	function BIT.thaw(self, P, u, t, before, sh)
+		local k = hill(u, 0.12) * (1 - 0.55 * u)
+		P.yaw += sin(t * 44) * 0.16 * k
+		P.tilt += sin(t * 44 + 1) * 0.075 * k
+		P.roll += sin(t * 39) * 0.1 * k
+		P.quick, P.bristle, P.flap, P.droop = 500, k, 0.7 * k, -0.4 * k
+		P.L = P.L:Lerp(v3(-0.16, sh.Y - 0.12, -0.6), hill(u, 0.2))
+		P.R = P.R:Lerp(v3(0.16, sh.Y - 0.12, -0.6), hill(u, 0.2))
+		P.shut = if u < 0.5 then 1 else 0.1
+		P.browUp, P.mouth, P.open = 0.7, if u < 0.62 then "wavy" else "smile", 0.2
+		for i = 1, 4 do
+			if before < i * 0.13 and u >= i * 0.13 then
+				Puff.drops(self:head() * v3(0, 0.25 - 0.2 * (i % 2), 0), Color3.fromHex("DDF1FF"), 7, 3.4, 0.07)
+			end
+		end
 	end
 	function BIT.sneeze(self, P, u, _, before, sh)
 		if u < 0.52 then
@@ -659,6 +677,118 @@ return function(Folk: any)
 		end
 	end
 
+	-- Asleep across two arms: head in the crook of the left one, legs over the right one. Everything that can hang, hangs;
+	-- one paw holds on to an ear. A frozen one lies there like a board.
+	-- `holder` gives the middle of the carrier's arms, looking the way the carrier looks (LYING turns the rest)
+	function LYING(self: any, P: any, t: number, dt: number, sh: Vector3, ice: number)
+		local rig = self.rig
+		local at: CFrame = (self.holder :: any)()
+		local soft = 1 - min(1, ice * 1.6)
+		-- a sleeper is heavy: it sinks when you step and comes back a little late
+		local y = at.Position.Y
+		if self.fresh or not self.armY then
+			self.armY = { x = y, v = 0 }
+		end
+		local arm = self.armY
+		local n = math.ceil(dt / 0.008)
+		for _ = 1, n do
+			arm.v += ((y - arm.x) * 190 - arm.v * 13) * dt / n
+			arm.x += arm.v * dt / n
+		end
+		local sag = clamp(arm.x - y, -0.16, 0.1) * soft
+		local step = clamp(arm.v * 0.05, -0.16, 0.16) * soft
+		local lung = sin(t * 1.55 + self.n)
+		-- up of the kid = to the left and a little up; its face looks up, the cheek lies outwards where everybody sees it
+		local up = (v3(-0.9, 0.36 + 0.1 * ice, 0.06)).Unit
+		local face = v3(0.12, 0.9, -0.12)
+		face = (face - up * face:Dot(up)).Unit
+		local lie = CFrame.fromMatrix(Vector3.zero, face:Cross(up) * 1, up, -face)
+		local want = at * cf(0, sag, 0) * lie * ang(step, 0, 0) * cf(0, -(rig.hip + 0.34), 0)
+		-- from one pair of arms into the other in half a second, never a jump
+		local blend: any = self.lieFrom
+		if blend then
+			self.lieK = min(1, (self.lieK or 0) + dt / 0.5)
+			local k = ease(self.lieK)
+			local a: CFrame = blend
+			want = a:Lerp(want, k) + v3(0, 0.25 * sin(k * pi), 0)
+			if self.lieK >= 1 then
+				self.lieFrom, self.lieK = nil, nil
+			end
+		end
+		self.root = want
+		local down = want:VectorToObjectSpace(v3(0, -1, 0))
+		P.still, P.bow, P.side, P.rise, P.down, P.turn = true, 0, 0, 0, 0, 0
+		P.together = 0.4
+		if soft < 0.4 then
+			P.tilt *= 0.5
+			return
+		end
+		P.shut, P.browUp, P.frown, P.joy = 1, 0.1, -0.35, false
+		P.mouth, P.open = if lung > 0.1 then "o" else "small", 0.2
+		P.breath, P.droop = 2.6, 1.1
+		P.tilt = 0
+		-- head heavy in the crook of the arm, cheek against the coat
+		P.pitch, P.roll, P.yaw = 0.16 + 0.05 * lung - step, -0.1, 0.34
+		-- the legs hang over the arm and swing after every step
+		self.legSwing = (self.legSwing or 0) + (arm.v * 0.12 - (self.legSwing or 0)) * min(1, dt * 5)
+		local swing: number = clamp(self.legSwing, -0.5, 0.5)
+		P.legL, P.legR = -0.95 + swing + 0.03 * sin(t * 1.3), -0.72 + swing * 0.7 + 0.03 * sin(t * 1.1 + 1)
+		local reach: number = rig.arm + (rig.foreLong or 0)
+		-- the outer arm falls down beside the carrier's arm
+		local fall = (down + v3(-0.14, -0.2, -0.1) + v3(0, 0, -swing * 0.8)).Unit
+		P.L = v3(-sh.X, sh.Y, sh.Z) + fall * reach * 0.97
+		-- the inner paw has the ear, or a fold of the coat
+		local ear: any = self.lyingEar
+		local hold = v3(0.1, sh.Y + 0.34, -0.62)
+		if ear then
+			hold = self.root:PointToObjectSpace((ear :: any)()) - v3(0, rig.hip, 0)
+		end
+		local from = v3(sh.X, sh.Y, sh.Z)
+		local way = hold - from
+		P.R = from + way.Unit * min(way.Magnitude, reach + 0.18)
+		P.quick = 160
+		-- small: it lies close to the face of whoever carries it. None at all at its mother's cheek
+		P.bubble = if self.lyingEar then nil else 0.12 + 0.3 * lung
+		if t > self.nextNoise then
+			self.nextNoise = t + 4.05
+			self:say("sleep", 0.6)
+		end
+	end
+
+	-- The mother has it: rocks a little, puts her cheek on its head, looks up once and goes back to looking at it
+	local function HOLDING(self: any, P: any, t: number, dt: number)
+		local h = self.holding
+		if h.kid.gone then
+			self.holding = nil
+			return
+		end
+		h.t += dt
+		local k = ease(h.t / 0.45)
+		local rock = sin(t * 1.25)
+		-- arms wide first, then closing under the kid
+		local wide = 1 - ease((h.t - 0.25) / 0.5)
+		P.L = P.L:Lerp(v3(-0.66 - 0.3 * wide, 0.5, -1.2 - 0.1 * wide), k)
+		P.R = P.R:Lerp(v3(0.62 + 0.3 * wide, 0.42, -1.24 - 0.1 * wide), k)
+		P.poleR = v3(1, -0.7, 0.1)
+		P.quick = 150
+		P.tilt += rock * 0.035 * k
+		P.side += rock * 0.05 * k
+		P.bow -= 0.07 * k
+		P.still = true
+		-- cheek down to its head
+		local near = 0.5 + 0.5 * sin(t * 0.55 + 1)
+		P.pitch -= (0.3 + 0.14 * near) * k
+		P.roll += (0.16 + 0.1 * near) * k
+		P.yaw += 0.3 * k
+		P.browUp, P.frown = 0.55, -0.5
+		if h.t < 1.1 then
+			P.browUp, P.mouth, P.open = 1, "o", 0.3
+		else
+			P.mouth = "smile"
+			P.shut = max(P.shut, 0.32 + 0.68 * (if near > 0.72 then ease((near - 0.72) / 0.14) else 0))
+		end
+	end
+
 	-- ------------------------------------------------------------ everything together
 	function Folk.pose(self: any, dt: number, eye: CFrame, far: number)
 		local rig = self.rig
@@ -847,7 +977,9 @@ return function(Folk: any)
 			else
 				local own: any = self.info.bits
 				local fn: any = (own and own[bit]) or BIT[bit]
-				fn(self, P, u, t, before, sh)
+				if fn ~= nil then -- some have a movement of their own in `extra` (salute, write)
+					(fn :: any)(self, P, u, t, before, sh)
+				end
 			end
 		end
 		if self.waving > 0 then
@@ -918,8 +1050,25 @@ return function(Folk: any)
 			P.gazeCam = P.gazeCam or (t + self.n) % 5 < 3
 			P.bow += 0.06 * k
 		end
+		-- stiff with cold: arms away from the body, knees locked, one small shiver after the other
+		local ice: number = self.ice or 0
+		if ice > 0.01 then
+			local k = min(1, ice * 1.6)
+			P.still, P.joy, P.breath = true, false, 1 - 0.8 * k
+			P.L = P.L:Lerp(v3(-sh.X - 0.36, sh.Y - 0.4, -0.12), k)
+			P.R = P.R:Lerp(v3(sh.X + 0.36, sh.Y - 0.4, -0.12), k)
+			P.legL, P.legR = P.legL * (1 - k), P.legR * (1 - k)
+			P.shut, P.browUp, P.frown, P.mouth = 0, 0.9 * k, -0.7, "wavy"
+			P.pitch, P.roll, P.tilt, P.bow = P.pitch * (1 - k), P.roll * (1 - k), P.tilt * (1 - k), P.bow * (1 - k)
+			local tremble = if (t * 0.8 + self.n) % 1 < 0.55 then 1 else 0.25
+			P.tilt += sin(t * 47) * 0.022 * tremble
+			P.yaw += sin(t * 41 + 1) * 0.03 * tremble
+			P.droop, P.bubble, P.quick = -0.5 * k, nil, 300
+		end
 		local holder: any = self.holder
-		if holder ~= nil then
+		if holder ~= nil and (self.lying or ice > 0.3) then
+			LYING(self, P, t, dt, sh, ice)
+		elseif holder ~= nil then
 			-- held up in somebody's arms: hangs and kicks
 			local at: CFrame = (holder :: any)()
 			self.root = at * cf(0, -(rig.hip + sh.Y * 0.8), 0)
@@ -940,9 +1089,20 @@ return function(Folk: any)
 		if self.hugging then
 			HUG(self, P, dt, sh)
 		end
+		if self.holding then
+			HOLDING(self, P, t, dt)
+		end
 		local extra: any = self.info.extra
 		if extra ~= nil then
 			(extra :: any)(self, P, dt, eye)
+		end
+		local hold: any = self.info.hold
+		if hold ~= nil then
+			(hold :: any)(self, P)
+		end
+		local force: any = self.force -- only the audit: holds a face still for a picture
+		if force ~= nil then
+			(force :: any)(P)
 		end
 
 		-- ------------------------------------------------ where it looks
@@ -984,9 +1144,12 @@ return function(Folk: any)
 			self.dart = v3(self.rng:NextNumber(-1, 1), self.rng:NextNumber(-0.6, 0.6), 0) * 0.012
 		end
 		local e = rig.eyes
-		local room = e.size.X * 0.17
-		local wantX = clamp((yaw - self.twist.x - self.yaw.x) * -0.2, -room, room) + self.dart.X
-		local wantY = clamp((pitch - self.pitch.x) * 0.14, -room, room) + self.dart.Y
+		-- the colour never leaves the white by more than a sliver
+		local free = min(e.size.X, e.size.Y) / 2 * e.iris
+		local room = max(0.014, e.size.X / 2 * 1.1 - free)
+		local up = max(0.01, e.size.Y / 2 * 1.08 - free * (if e.one then 1 else 1.16))
+		local wantX = clamp((yaw - self.twist.x - self.yaw.x) * -0.2 + self.dart.X, -room, room)
+		local wantY = clamp((pitch - self.pitch.x) * 0.14 + self.dart.Y, -up, up)
 		self.eyeX += (wantX - self.eyeX) * min(1, dt * 26)
 		self.eyeY += (wantY - self.eyeY) * min(1, dt * 26)
 
@@ -1015,16 +1178,20 @@ return function(Folk: any)
 
 		-- blinking
 		if t > self.nextBlink then
-			self.blink = 0.11
+			self.blink = 0.17
 			self.nextBlink = t + (if self.rng:NextNumber() < 0.22 then 0.22 else self.rng:NextNumber(1.8, 5))
 		end
 		local shut: number = P.shut + max(0, -self.pitch.x * 0.12)
 		if self.blink > 0 then
-			-- shut at once and open at once: a lid caught half way looks bored
+			-- down in 0.05 s, shut for 0.05, up in 0.07: there is always a lid where the eye was
 			self.blink -= dt
-			self.shut = if self.blink > 0 then 1 else clamp(shut, -0.15, 1)
+			local b = 0.17 - self.blink
+			self.shut = max(clamp(shut, -0.15, 1), min(1, clamp(b / 0.05, 0, 1), clamp((0.17 - b) / 0.07, 0, 1)))
 		end
 		self.shut += (clamp(shut, -0.15, 1) - self.shut) * min(1, dt * (if self.blink > 0 then 0 else 16))
+		if self.holdShut then
+			self.shut = self.holdShut
+		end
 		if self.fresh then
 			for _, k in { "yaw", "pitch", "roll", "tilt", "bow", "twist", "rise", "brow", "frown" } do
 				self[k].v = 0
@@ -1057,6 +1224,10 @@ return function(Folk: any)
 		local head = body
 			* cf(neck + v3(0, lung * 0.01, 0))
 			* CFrame.fromEulerAnglesYXZ(self.pitch.x - self.bow.x * 0.55, self.yaw.x, self.roll.x - self.tilt.x * 0.45)
+		local headAt: any = self.info.headAt
+		if headAt ~= nil then
+			head = (headAt :: any)(self, head, dt) -- the heron keeps it still
+		end
 		J.head = head
 		J.eyes = head * cf(0, e.y, e.z)
 		J.iris = J.eyes * cf(self.eyeX, self.eyeY, 0)
@@ -1072,7 +1243,7 @@ return function(Folk: any)
 		end
 		local joy: any, nap: any = self.lit.joy, self.lit.nap
 		-- wide open there is no lid at all: a lid resting on the eye makes everybody look bored or cross
-		local how = if P.joy and joy then 1 elseif self.shut > 0.8 and nap then 2 elseif self.shut > 0.05 then 3 else 0
+		local how = if P.joy and joy then 1 elseif self.shut > 0.92 and nap then 2 elseif self.shut > 0.05 then 3 else 0
 		if how ~= self.closed then
 			self.closed = how
 			self:show(joy, how == 1)
@@ -1085,7 +1256,7 @@ return function(Folk: any)
 		if rig.jaw then
 			local open = if P.mouth == "yawn" or P.mouth == "shout" then max(0.7, P.open) else P.open
 			self.open += (open - self.open) * min(1, dt * 18)
-			J.jaw = head * (rig.jaw :: CFrame) * ang(-self.open * 0.62, 0, 0)
+			J.jaw = head * (rig.jaw :: CFrame) * ang(-self.open * (rig.gape or 0.44), 0, 0)
 		end
 		self:face(P.mouth)
 		if rig.brow then
@@ -1097,8 +1268,10 @@ return function(Folk: any)
 					* ang(0, 0, i * (self.frown.x * 0.5 - 0.14))
 			end
 		end
+		J.snout = head
 		if rig.cap then
 			J.cap = head * (rig.cap :: CFrame)
+			J.frost = J.cap
 		end
 		if rig.bag then
 			J.bag = body * (rig.bag :: CFrame) * ang(-self.rise.v * 0.02, 0, 0)
@@ -1148,9 +1321,10 @@ return function(Folk: any)
 				if s > 0 then
 					foot = foot:Lerp(from + hips.LookVector * leg.long * 0.95 - v3(0, leg.shin * 0.95, 0), s)
 				elseif pace > 0.05 then
-					foot += v3(0, max(0, cos(p1 + (if i < 0 then 0 else pi))) * 0.35 * pace, 0)
+					foot += v3(0, max(0, cos(p1 + (if i < 0 then 0 else pi))) * (rig.lift or 0.35) * pace, 0)
 				end
-				local a, b = bones(from, foot, leg.long, leg.shin, hips.LookVector + v3(0, 0.2, 0), hips.LookVector)
+				local knee = hips.LookVector * (if rig.bird then -1 else 1) + v3(0, 0.2, 0) -- a bird bends them backwards
+				local a, b = bones(from, foot, leg.long, leg.shin, knee, hips.LookVector)
 				J["leg" .. n], J["shin" .. n] = a, b
 			else
 				J["leg" .. n] = hips

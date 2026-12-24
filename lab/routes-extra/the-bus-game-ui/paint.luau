@@ -3,7 +3,7 @@ local fs, process, luau, roblox = require("@lune/fs"), require("@lune/process"),
 local C = process.cwd .. "games/the-bus-game/src/client/Ui/"
 local made = {}
 local node = { Parent = {} }
-for _, n in { "Canvas", "Look", "Places", "Picto", "Goods", "Shelf" } do node.Parent[n] = n end
+for _, n in { "Canvas", "Look", "Places", "Marks", "Picto", "Goods", "Shelf", "Faces", "StockMore", "Stock" } do node.Parent[n] = n end
 local env = {
 	Vector2 = roblox.Vector2, Color3 = roblox.Color3, Enum = roblox.Enum, script = node,
 	Random = { new = function(seed)
@@ -21,9 +21,10 @@ end
 local Canvas, Goods = env.require("Canvas"), env.require("Goods")
 local jobs = {}
 Goods.paint = function(name, w, h, k, fn) jobs[name] = { w, h, k, fn } end
-local Shelf = env.require("Shelf")
+local Shelf, Stock = env.require("Shelf"), env.require("Stock")
 Canvas.slice = 1e9
 Shelf.fill()
+Stock.fill()
 local args = process.args
 if args[1] == "time" then -- how long each one takes
 	local list = {}
@@ -41,7 +42,7 @@ if args[1] == "time" then -- how long each one takes
 	return
 end
 for i = 2, #args do
-	local j = jobs[args[i]]
+	local j = assert(jobs[args[i]], args[i])
 	local c = Canvas.new(j[1], j[2], j[3])
 	j[4](c)
 	fs.writeFile(args[1] .. "/" .. args[i] .. ".raw", c.buf)

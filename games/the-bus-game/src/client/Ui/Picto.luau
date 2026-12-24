@@ -4,6 +4,7 @@
 Every drawing is a list of shapes in a square from -1 to 1 (y down) with a colour letter:
   a main, b and c accents, x cut out. The material decides what a, b and c look like (enamel, felt, ink, chalk). ]]
 local Canvas = require(script.Parent.Canvas)
+local Marks = require(script.Parent.Marks)
 local Places = require(script.Parent.Places)
 
 local Picto = {}
@@ -447,6 +448,9 @@ DRAW.red, DRAW.green, DRAW.plum, DRAW.gold = DRAW.pot, DRAW.pot, DRAW.pot, DRAW.
 local made: { [string]: { Piece } } = {}
 for i, draw in Places do
 	DRAW["place_" .. i] = draw
+end
+for name, draw in Marks do
+	DRAW[name] = draw
 end
 function Picto.get(name: string): { Piece }
 	local have = made[name]

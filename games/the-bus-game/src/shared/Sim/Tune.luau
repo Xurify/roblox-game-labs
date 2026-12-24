@@ -9,8 +9,8 @@ Tune.LEAD_MOST = 120
 Tune.GAIN = 0.35 -- a second at full speed
 -- how fast the storm itself comes, a second, whatever the bus does. A stage begins gently and ends in the big storm; the
 -- second one has more to do in it, so its numbers are smaller. From trip 11 on the second list again, a little faster each time
-Tune.PACE = { -0.06, -0.1, -0.17, -0.3, -0.33, -0.2, -0.165, -0.195, -0.165, -0.185 }
-Tune.PACE_CREW = { { 0.62, 1.03, 1.03, 1.08 }, { 0.5, 1, 1.03, 1.02 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
+Tune.PACE = { -0.06, -0.1, -0.17, -0.27, -0.2, -0.17, -0.11, -0.12, -0.1, -0.11 }
+Tune.PACE_CREW = { { 0.65, 1.02, 0.97, 1.03 }, { 0.48, 0.93, 0.93, 0.94 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
 Tune.PACE_MORE = 0.01 -- with every stage after the second ...
 Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
 Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others
@@ -92,6 +92,12 @@ Tune.GIVE_UP = -0.3
 Tune.CARE = 0.25
 Tune.HAPPY = 0.6 -- from this mood on it pays more and is quiet
 Tune.ASLEEP = 0.2 -- so many are asleep when their stop comes
+Tune.ASLEEP_LAST = 0.14 -- ... and at Lantern House
+Tune.ASLEEP_MOST = 2 -- never more at one stop: two sleepers, two pairs of arms
+Tune.CARRY_WALK = 12 -- studs a second with a kid in your arms
+Tune.CARRY_TIME = 12 -- so many seconds longer the bus waits for each of them
+Tune.CARRY_COURAGE = 10 -- it held your ear all the way
+Tune.FETCH = 16 -- nobody carried it: so long after the stop Albert Doyle comes for it himself
 Tune.SIT = 2 -- hold: scared, fight
 Tune.WAKE = 1
 
@@ -121,6 +127,71 @@ Tune.WRIGGLE = 20 -- in your hands
 Tune.STICKY = 8
 Tune.TWINS = 8
 Tune.TWINS_FROM = 4 -- trip
+
+-- ---------------------------------------------------------------- harmless accidents between friends
+Tune.PRANK_GAP = 10 -- never the same one twice within so many seconds
+Tune.FOAM = 6 -- white for so long
+Tune.IN_BOX = 2 -- then the lid opens
+Tune.SAT = 1.1 -- on the floor
+
+-- a kid who has had enough (docs/wear.md, part 5)
+Tune.LEAVER_FROM = 2
+Tune.STAY = 2 -- seconds you hold its paw
+Tune.WALKER_AT = 0.4 -- of the next leg: there it trudges along the curb
+
+-- the break at Lou's
+Tune.PRAISE = 7 -- seconds until the shift report has said its word (and 0.7 for every photograph), then something moves
+Tune.READY = 18 -- the kettle whistles: the bus is ready
+
+-- Arthur Cole and Nikita (docs/people.md)
+Tune.BOSS_FROM = 5
+Tune.BOSS_EVERY = 5
+Tune.BOSS_TICK = 3 -- coins for a check. A cross costs nothing
+Tune.BOSS_COCOA = 10
+Tune.NIKITA_FROM = 10
+Tune.NIKITA_TIME = 10 -- to decide
+Tune.NIKITA_BACK = 5 -- somebody pointed: so long a cocoa can still stop it
+Tune.NIKITA_HELPS = 45
+
+-- the bus itself breaks (docs/wear.md, part 4)
+Tune.TYRE_BUMPS = 3
+Tune.LIMP = 0.6 -- of full speed
+Tune.PULL_OVER = 1.2 -- seconds on the pedal, and it stands at the roadside
+Tune.FIX_TIME = 20 -- 20 s alone, 10 s for two, like every trouble
+Tune.BOIL_FROM = 7
+Tune.BOIL = 60 -- seconds at full speed
+Tune.JAM_FROM = 8
+Tune.JAM_KNOCKS = 3 -- kids pulled in at full speed
+Tune.JAM_WIND = 9 -- seconds, then the next kid is cold
+Tune.LAMPS_FROM = 9
+Tune.LAMPS_BREAK = 0.35
+
+-- the needle and the gas stations (docs/wear.md, part 2)
+Tune.FUEL_FROM = 4 -- before that Lou keeps the tank full
+Tune.FUEL_FIRST = 35 -- on that trip the lamp blinks just before the first station
+Tune.FUEL_LATER = 60 -- whoever begins at a later stage
+Tune.FUEL_TRIP = 40 -- one trip uses so much, whatever its length
+Tune.FUEL_LOW = 25 -- the red lamp
+Tune.STATION_AT = 0.72 -- of the leg
+Tune.STATION_SIGN = 8 -- seconds before
+Tune.FILL = 10
+Tune.GAS_STAND = 0.4 -- the storm comes on slower while the bus stands under that roof: it should feel like breathing out
+Tune.SPILL_AFTER = 6 -- seconds it stays in the full tank
+Tune.ROOF_COURAGE = 5 -- a second under the roof
+Tune.TOILET = 0.4 -- one kid needs the little house, so often a station comes
+Tune.LOO = 9
+
+Tune.FROZEN_FROM = 3 -- from this trip on one kid may get stiff with cold in the wave
+Tune.FROZEN = 0.5 -- ... in so many waves
+Tune.FROZEN_TIME = 25 -- seconds to the heater
+Tune.TAP_SONG = 9 -- a Tapper who is a friend taps the song for so long
+
+-- ---------------------------------------------------------------- the kid in the costume
+Tune.THIEF_FROM = 3 -- on trip 3 always ...
+Tune.THIEF = 0.34 -- ... later so often
+Tune.HONEST_FROM = 8 -- from this trip on some of them take nothing
+Tune.HONEST = 0.33
+Tune.SNEAK = 7 -- seconds to the door with a full bag
 
 -- ---------------------------------------------------------------- stops
 Tune.SOON = 8
@@ -155,7 +226,7 @@ Tune.FIRE = 13 -- so long it smokes before it is too late
 Tune.SPRAY = 2
 
 -- ---------------------------------------------------------------- pay
-Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8 }
+Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4 }
 Tune.PAY_ROAD = 1.4
 
 return Tune

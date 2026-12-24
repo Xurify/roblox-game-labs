@@ -5,6 +5,7 @@
   Goods.image(parent, name, x, y, size?)   a new ImageLabel in its own size (units), middle at x, y
   Goods.paint(name, w, h, k, fn) a new picture: fn(canvas) draws it
   Goods.hurry(name)              paint this one next
+  Goods.lazy, Goods.queue(name)  lazy: pictures are only written down and wait until somebody asks for them
   Goods.size[name]               Vector2 in units, the soft shadow is part of it
 Shaders: Goods.paper, enamel, brass, felt, wood: ready for Canvas.fill ]]
 local Canvas = require(script.Parent.Canvas)
@@ -35,12 +36,14 @@ local hex = Color3.fromHex
 type Job = { name: string, w: number, h: number, k: number, fn: (Canvas) -> () }
 local jobs: { Job } = {} -- in the order they are painted
 local todo: { [string]: Job } = {}
+local later: { [string]: boolean } = {} -- known, but nobody has asked for it yet
 local ready: { [string]: Content } = {}
 local waiting: { [string]: { any } } = {}
 local wants: { [any]: string } = setmetatable({} :: any, { __mode = "k" }) :: any -- what a label shows or waits for
 Goods.size = {} :: { [string]: Vector2 }
 Goods.took = {} :: { [string]: number }
 Goods.slice = 0.05 -- seconds of a frame for painting. 0 = while somebody plays: a small share of the frame
+Goods.lazy = false -- true: a new picture is only written down, and painted when somebody wants to see it
 Goods.keep = false -- a Painter only knows the pictures and waits to be told
 
 local function done(name: string, content: Content?, took: number)
@@ -147,13 +150,24 @@ function Goods.paint(name: string, w: number, h: number, k: number, fn: (Canvas)
 	local job = { name = name, w = w, h = h, k = k, fn = fn }
 	Goods.size[name] = Vector2.new(w, h)
 	todo[name] = job
-	if Goods.keep then
+	if Goods.keep or Goods.lazy then
+		later[name] = true
 		return
 	end
 	table.insert(jobs, job)
 	task.defer(work)
 end
+-- a picture that was only written down goes into the queue
+function Goods.queue(name: string)
+	local job = todo[name]
+	if job and later[name] and not Goods.keep then
+		later[name] = nil
+		table.insert(jobs, job)
+		task.defer(work)
+	end
+end
 function Goods.hurry(name: string)
+	Goods.queue(name)
 	local job = todo[name]
 	local at = job and table.find(jobs, job)
 	if at and at > 1 then

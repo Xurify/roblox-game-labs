@@ -389,15 +389,19 @@ function Shelf.fill()
 			return 0.84 * k, 0.2 * k, 0.15 * k, 1
 		end)
 	end)
-	paint("round", 128, 134, 1.4, function(c)
-		-- big round buttons for thumbs, and the bell
-		local s = circle(64, 64, 53)
-		Goods.shadow(c, s, 11, 0.55)
-		c:fill(s, Goods.brass(s, 10, 118, 6, 5))
-		local field = circle(64, 64, 45)
-		c:fill(field, Goods.enamel(field, Look.BLUE, 124, 0.01))
-		Goods.gloss(c, field, 64, 64, 76, 96, 1)
-	end)
+	local ROUND: { [string]: Color3 } =
+		{ round = Look.BLUE, round_red = Color3.fromHex("BC3A2C"), round_green = Color3.fromHex("2C7A5C") }
+	for name, colour in ROUND do
+		paint(name, 128, 134, 1.4, function(c)
+			-- big round buttons for thumbs, and the bell
+			local s = circle(64, 64, 53)
+			Goods.shadow(c, s, 11, 0.55)
+			c:fill(s, Goods.brass(s, 10, 118, 6, 5))
+			local field = circle(64, 64, 45)
+			c:fill(field, Goods.enamel(field, colour, 124, 0.01))
+			Goods.gloss(c, field, 64, 64, 76, 96, 1)
+		end)
+	end
 	for _, want in Shelf.WANTS do
 		paint("patch_" .. want, 160, 160, 1.4, function(c)
 			local col = PATCH[want]

@@ -1,0 +1,316 @@
+--!strict
+--[[ Board: the clipboard of the driver for everything around the game.
+  Board.show(sheet?, hooks?)    "pause" "settings" "leave" "lost" "save". nil: it goes away
+  Board.isOpen()
+hooks = { leave?, retry?, book?, exit?, go?, sound(name, 0..1)? }     Board.values are the settings, Board.changed(values) tells them ]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local Words = require(ReplicatedStorage.Shared.Words)
+local Desk = require(script.Parent.Desk)
+local Look = require(script.Parent.Look)
+local Move = require(script.Parent.Move)
+local Set = require(script.Parent.Set)
+local Talk = require(script.Parent.Talk)
+
+local Board = {}
+export type Hooks = {
+	leave: (() -> ())?,
+	retry: (() -> ())?,
+	exit: (() -> ())?,
+	closed: (() -> ())?,
+	book: (() -> ())?,
+	volume: ((string, number) -> ())?,
+}
+Board.values = { sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 1, radio = 1 } :: { [string]: number }
+Board.changed = function(_: { [string]: number }) end
+local parent: Instance
+local open: Desk.Desk? = nil
+local sheet = ""
+local hooks: Hooks = {}
+local ends: { () -> () } = {}
+
+function Board.build(p: Instance)
+	parent = p
+end
+function Board.isOpen(): boolean
+	return open ~= nil
+end
+
+local NAVY, GREY = Color3.fromHex("20345A"), Color3.fromHex("6A5A52")
+-- 0.4 on the rail is the speed the player has set in Roblox itself
+local function speed(v: number): number
+	return if v < 0.4 then 0.25 + v / 0.4 * 0.75 else 1 + (v - 0.4) / 0.6 * 2.2
+end
+function Board.apply(name: string)
+	local v = Board.values[name]
+	if name == "look" then
+		pcall(function()
+			UserInputService.MouseDeltaSensitivity = speed(v)
+		end)
+	elseif name == "bubbles" then
+		Talk.on("bubbles", v > 0.5)
+	elseif name == "radio" then
+		Talk.on("radio", v > 0.5)
+	else
+		Players.LocalPlayer:SetAttribute("Volume_" .. name, v)
+		if hooks.volume then
+			hooks.volume(name, v)
+		end
+	end
+end
+
+-- a brass knob on a rail
+local function rail(f: Frame, y: number, name: string, word: string)
+	Set.text(f, word, 27, Look.INK, 72 + 100, y, 200, 34, { font = Look.CALM, left = true })
+	local x0, wide = 304, 212
+	Set.image(f, "rail", x0 + wide / 2, y + 4, 3)
+	local knob = Set.image(f, "knob", x0, y + 2, 5)
+	local size = Move.scale(knob)
+	local s = Move.spring(Board.values[name], 26, 0.7)
+	local lit = Move.spring(1, 24, 0.5)
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.BackgroundTransparency = 1
+	b.Text = ""
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.Position = UDim2.fromOffset(x0 + wide / 2, y)
+	b.Size = UDim2.fromOffset(wide + 60, 58)
+	b.ZIndex = 8
+	b.Parent = f
+	Move.run(function(dt)
+		if not knob.Parent then
+			return false
+		end
+		knob.Position = UDim2.fromOffset(x0 + wide * s:step(dt), y + 2)
+		knob.Rotation = (s.x - 0.5) * 260
+		size.Scale = lit:step(dt)
+		return true
+	end)
+	local function set(v: number)
+		v = math.clamp(v, 0, 1)
+		if math.floor(v * 10) ~= math.floor(Board.values[name] * 10) then
+			Move.sound("signs_tick", 0.4)
+		end
+		Board.values[name] = v
+		s.to = v
+		Board.apply(name)
+	end
+	local held = false
+	local function drag(x: number)
+		local w = b.AbsoluteSize.X * wide / (wide + 60)
+		set((x - b.AbsolutePosition.X - b.AbsoluteSize.X / 2) / w + 0.5)
+	end
+	b.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			held = true
+			lit.to = 0.92
+			drag(i.Position.X)
+		elseif i.KeyCode == Enum.KeyCode.DPadLeft then
+			set(Board.values[name] - 0.1)
+		elseif i.KeyCode == Enum.KeyCode.DPadRight then
+			set(Board.values[name] + 0.1)
+		end
+	end)
+	b.MouseEnter:Connect(function()
+		lit.to = if held then 0.92 else 1.12
+	end)
+	b.MouseLeave:Connect(function()
+		lit.to = if held then 0.92 else 1
+	end)
+	table.insert(
+		ends,
+		(function(): () -> ()
+			local a = UserInputService.InputChanged:Connect(function(i)
+				local t = i.UserInputType
+				if held and (t == Enum.UserInputType.MouseMovement or t == Enum.UserInputType.Touch) then
+					drag(i.Position.X)
+				end
+			end)
+			local z = UserInputService.InputEnded:Connect(function(i)
+				local t = i.UserInputType
+				if held and (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch) then
+					held = false
+					lit.to = 1
+					Board.changed(Board.values)
+				end
+			end)
+			return function()
+				a:Disconnect()
+				z:Disconnect()
+			end
+		end)()
+	)
+end
+-- a square to tick with a red pencil
+local function tick_(f: Frame, y: number, name: string, word: string)
+	local box = Set.frame(f, "Box", 60, 60, 98, y, 4)
+	Set.image(box, "tick", 30, 30, 1)
+	local mark = Set.image(box, "ticked", 32, 26, 2)
+	mark.Visible = Board.values[name] > 0.5
+	Set.text(f, word, 27, Look.INK, 138 + 190, y, 380, 34, { font = Look.CALM, left = true })
+	Desk.touch(f, 306, y, 470, 56, function()
+		Board.values[name] = 1 - math.round(Board.values[name])
+		mark.Visible = Board.values[name] > 0.5
+		Move.sound("signs_pen", 0.4)
+		Board.apply(name)
+		Board.changed(Board.values)
+	end, box)
+end
+-- a line you can press, with a red pencil mark in front of it when you mean it
+local function line(f: Frame, y: number, word: string, act: () -> ())
+	local r = Set.frame(f, "Line", 460, 74, 308, y, 4)
+	Set.text(r, word, 46, Look.INK, 250, 37, 380, 54, { left = true })
+	local mark = Set.image(r, "ticked", 28, 30, 3)
+	mark.ImageTransparency = 1
+	local under = Instance.new("Frame")
+	under.BackgroundColor3 = Color3.fromHex("C9B48E")
+	under.BorderSizePixel = 0
+	under.Position = UDim2.fromOffset(0, 74)
+	under.Size = UDim2.new(1, 0, 0, 2)
+	under.Parent = r
+	local b = Desk.touch(f, 308, y, 470, 78, act, r, { hover = 1.03 })
+	b.MouseEnter:Connect(function()
+		mark.ImageTransparency = 0
+	end)
+	b.MouseLeave:Connect(function()
+		mark.ImageTransparency = 1
+	end)
+	b.SelectionGained:Connect(function()
+		mark.ImageTransparency = 0
+	end)
+	b.SelectionLost:Connect(function()
+		mark.ImageTransparency = 1
+	end)
+	return b
+end
+
+local PAGE: { [string]: (Desk.Desk, Frame) -> () } = {}
+local function close()
+	Board.show(nil)
+end
+function PAGE.pause(_, b)
+	Desk.first(line(b, 262, Words.get("pause_resume"), close))
+	line(b, 352, Words.get("pause_settings"), function()
+		Board.show("settings")
+	end)
+	line(b, 442, Words.get("pause_leave"), function()
+		Board.show("leave")
+	end)
+	-- the log book lies on the sheet: no word, one looks into it
+	local book = hooks.book
+	if book then
+		local f = Set.frame(b, "Book", 270, 174, 400, 588, 5)
+		f.Rotation = 7
+		Set.image(f, "logbook", 135, 87, 1, 0.27)
+		Desk.touch(b, 400, 588, 250, 160, function()
+			close()
+			book()
+		end, f, { hover = 1.05 })
+	end
+end
+function PAGE.settings(d, b)
+	rail(b, 222, "sound", Words.get("set_sound"))
+	rail(b, 284, "music", Words.get("set_music"))
+	rail(b, 346, "voices", Words.get("set_voices"))
+	rail(b, 408, "look", Words.get("set_look"))
+	tick_(b, 476, "bubbles", Words.get("set_bubbles"))
+	tick_(b, 536, "radio", Words.get("set_radio_cap"))
+	Desk.first(Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, close, "Q"))
+end
+local function say(b: Frame, id: string, y: number)
+	Set.text(b, Words.get(id), 33, Color3.fromHex("2A4BA0"), 308, y, 440, 150, { font = Look.HAND, line = 1 })
+end
+function PAGE.leave(d, b)
+	say(b, "leave_body", 300)
+	Desk.first(Desk.plate(d.frame, Words.get("leave_cancel"), 200, 640, 230, 88, close, "Q"))
+	Desk.plate(d.frame, Words.get("leave_confirm"), 460, 640, 250, 88, function()
+		local go = hooks.leave
+		close()
+		if go then
+			go()
+		end
+	end)
+end
+function PAGE.lost(d, b)
+	Set.image(b, "wire", 308, 268, 3)
+	say(b, "conn_body", 400)
+	Desk.first(Desk.plate(d.frame, Words.get("conn_retry"), 200, 640, 230, 88, function()
+		if hooks.retry then
+			hooks.retry()
+		end
+	end, "E"))
+	Desk.plate(d.frame, Words.get("conn_exit"), 460, 640, 250, 88, function()
+		if hooks.exit then
+			hooks.exit()
+		end
+	end)
+end
+function PAGE.save(d, b)
+	say(b, "save_body", 300)
+	Desk.first(Desk.plate(d.frame, Words.get("save_retry"), 200, 640, 230, 88, function()
+		local again = hooks.retry
+		close()
+		if again then
+			again()
+		end
+	end, "E"))
+	Desk.plate(d.frame, Words.get("save_continue"), 460, 640, 250, 88, close)
+end
+
+local TITLE =
+	{ pause = "pause_title", settings = "set_title", leave = "leave_title", lost = "conn_title", save = "save_title" }
+function Board.show(name: string?, o: Hooks?)
+	if o then
+		hooks = o
+	end
+	for _, e in ends do
+		e()
+	end
+	ends = {}
+	local d0 = open
+	if d0 then
+		open = nil
+		d0.close(if name then "above" else "below")
+	end
+	local draw = if name then PAGE[name] else nil
+	if not name or not draw then
+		if d0 and hooks.closed then
+			hooks.closed()
+		end
+		return
+	end
+	sheet = name
+	local d: Desk.Desk = Desk.open(parent, {
+		name = "Board",
+		w = 660,
+		h = 790,
+		from = "below",
+		turn = -1.2,
+		least = 0.46,
+		key = if name == "pause" then close else nil,
+		back = if name == "lost" then function() end else close,
+	})
+	open = d
+	local b = Set.frame(d.frame, "Sheet", 620, 700, 330, 356, 3)
+	Set.image(b, "board", 310, 350, 1)
+	Set.image(b, "repsheet", 316, 382, 2)
+	Set.image(b, "clip", 306, 50, 8)
+	Set.text(b, Words.get(TITLE[name]), 50, NAVY, 308, 134, 470, 58, { left = true })
+	local l = Instance.new("Frame")
+	l.AnchorPoint = Vector2.new(0.5, 0.5)
+	l.Position = UDim2.fromOffset(308, 170)
+	l.Size = UDim2.fromOffset(474, 3.4)
+	l.BackgroundColor3 = NAVY
+	l.BorderSizePixel = 0
+	l.ZIndex = 3
+	l.Parent = b
+	draw(d, b)
+	Move.sound("signs_board", 0.7)
+end
+function Board.sheet(): string
+	return if open then sheet else ""
+end
+Board.grey = GREY
+
+return Board

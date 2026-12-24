@@ -179,6 +179,14 @@ BusPlan.LINE_FROM = v3(24, -1.5, -16) -- the others stand behind, 2.4 studs apar
 BusPlan.LINE_GAP = 2.4
 BusPlan.FRONT_DOOR = CFrame.lookAt(v3(28, -1.5, -16), v3(0, -1.5, -16)) -- a home: the front wall is at x = 28, the family stands here
 BusPlan.FILLER = v3(9.1, 1.6, 7.25) -- the petrol cap, outside on the right, below the windows
+-- where the two workers stand when the bus itself is broken: beside the right front wheel, or in front of the hood
+BusPlan.FIX = {
+	tyre = { v3(12, -1.5, -8.5), v3(12, -1.5, -3.5) },
+	boil = { v3(-3, -1.5, -28), v3(3, -1.5, -28) },
+	lamps = { v3(-5, -1.5, -28), v3(5, -1.5, -28) },
+	door = { v3(12.4, -1.5, -16), v3(5.4, 0, -14.6) }, -- one pushes outside, one pulls inside
+} :: { [string]: { Vector3 } }
+BusPlan.LOO = v3(27, -1.5, -5) -- in front of the door of the little house at a petrol station
 BusPlan.PETROL = v3(16, -1.5, 7.25) -- the foot of the pump at a petrol station
 BusPlan.CREW_OUT = { v3(15, -1.5, -10), v3(15, -1.5, -22), v3(19, -1.5, -8), v3(19, -1.5, -24) } -- where a simulated crew waits outside
 

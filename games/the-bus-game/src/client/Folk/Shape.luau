@@ -8,10 +8,12 @@ local Carve = require(script.Parent.Carve)
 
 local Shape = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
-local sin, cos, pi, abs, exp, clamp, min = math.sin, math.cos, math.pi, math.abs, math.exp, math.clamp, math.min
+local sin, cos, pi, abs, exp, clamp, min, max =
+	math.sin, math.cos, math.pi, math.abs, math.exp, math.clamp, math.min, math.max
 local noise, smooth = math.noise, Paint.smooth
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new()
 Shape.WHITE, Shape.BLACK = WHITE, BLACK
+Shape.LIGHT = Color3.fromHex("FFF3EA")
 Shape.INK = Color3.fromHex("1D1722")
 Shape.RIM = Color3.fromHex("33202A") -- around an eye: warm, never plain black
 
@@ -76,6 +78,102 @@ function Shape.sculpt(
 	end
 end
 
+-- The same surface as numbers, so that mouths, closed eyes, glasses and moustaches lie on a head instead of near it
+export type Skull = { size: Vector3, at: CFrame, bumps: { Bump } }
+function Shape.skull(size: Vector3, at: CFrame, bumps: { Bump }): Skull
+	return { size = size, at = at, bumps = bumps }
+end
+function Shape.grow(k: Skull, m: number): Skull
+	return { size = k.size * m, at = cf(k.at.Position * m) * k.at.Rotation, bumps = k.bumps }
+end
+-- below 1: inside the head
+local function depth(k: Skull, p: Vector3): number
+	local q = k.at:PointToObjectSpace(p) / (k.size / 2)
+	local m = q.Magnitude
+	if m < 1e-4 then
+		return 0
+	end
+	local d = q / m
+	local r = 1
+	for _, u in k.bumps do
+		r += u.a * exp(-(1 - d:Dot(u.d)) / u.w)
+	end
+	return m / r
+end
+-- the z of the skin in front at x, y. Beside the outline: the z of the middle, and false
+function Shape.front(k: Skull, x: number, y: number): (number, boolean)
+	local mid = k.at.Position.Z
+	if depth(k, v3(x, y, mid)) >= 1 then
+		return mid, false
+	end
+	local z = mid - k.size.Z
+	while z < mid and depth(k, v3(x, y, z)) > 1 do
+		z += 0.03
+	end
+	local a, b = z - 0.03, z
+	for _ = 1, 7 do
+		local m = (a + b) / 2
+		if depth(k, v3(x, y, m)) > 1 then
+			a = m
+		else
+			b = m
+		end
+	end
+	return (a + b) / 2, true
+end
+-- how far out the head reaches to the side at y, z
+function Shape.beside(k: Skull, y: number, z: number): number
+	local a, b = 0, k.size.X
+	if depth(k, v3(0, y, z)) >= 1 then
+		return 0
+	end
+	for _ = 1, 12 do
+		local m = (a + b) / 2
+		if depth(k, v3(m, y, z)) > 1 then
+			b = m
+		else
+			a = m
+		end
+	end
+	return a
+end
+-- a place on the front of the head that looks outwards
+function Shape.spot(k: Skull, x: number, y: number, out: number?): CFrame
+	local h = 0.02
+	local z = Shape.front(k, x, y)
+	local px, py = Shape.front(k, x + h, y), Shape.front(k, x, y + h)
+	local n = v3((px - z) / h, (py - z) / h, -1).Unit
+	local p = v3(x, y, z) + n * (out or 0)
+	return CFrame.lookAt(p, p + n)
+end
+-- Everything built since vertex `from` was drawn flat around `at` (x, y; z = how proud it is) and is laid onto the skin now
+-- high: how far it opens. proud: a little further out, for a head that is more uneven than its numbers. line: from this height a fine line runs down from the nose to the middle of the lip
+export type On = { skull: Skull, at: Vector3, tip: number?, high: number?, line: number?, ink: Color3?, proud: number? }
+function Shape.lay(b: Mesh.Builder, on: On, from: number?)
+	local frame = cf(on.at) * ang(on.tip or 0, 0, 0)
+	for i = (from or 0) + 1, #b.p do
+		local p = b.p[i]
+		local q = frame * v3(p.X, p.Y, 0)
+		local z, inside = Shape.front(on.skull, q.X, q.Y)
+		if not inside then
+			z = on.at.Z + 0.3
+		end
+		b.p[i] = frame:PointToObjectSpace(v3(q.X, q.Y, z + p.Z - (on.proud or 0)))
+	end
+end
+
+-- the line from the nose to the lip whose middle is at y (in the mouth's own measure)
+function Shape.lip(b: Mesh.Builder, on: On, y: number)
+	if on.line then
+		local top = on.line - on.at.Y
+		local way = {}
+		for i = 0, 8 do
+			way[i + 1] = v3(0, top + (y - top) * i / 8, 0)
+		end
+		b:tube(way, 0.014, 5, on.ink or Shape.RIM)
+	end
+end
+
 -- Builds, and gives a plain ball of the same size and colour when the engine has no memory for a mesh.
 function Shape.bake(b: Mesh.Builder, o: Mesh.BuildOptions, picture: Content?): BasePart?
 	local part = b:build(o)
@@ -85,6 +183,7 @@ function Shape.bake(b: Mesh.Builder, o: Mesh.BuildOptions, picture: Content?): B
 			part:SetAttribute("Dressed", true)
 		end
 		Carve.dress(part)
+		part:SetAttribute("Tris", #b.f // 3)
 		return part
 	end
 	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
@@ -122,6 +221,32 @@ function Shape.fur(b: Mesh.Builder, deep: Color3, k: number?)
 		local t = (p.Y - lo) / math.max(1e-3, (hi :: number) - lo)
 		local low = clamp(1 - t * 2.2, 0, 1) ^ 1.5
 		b.c[i] = b.c[i]:Lerp(deep, low * (k or 0.3))
+	end
+end
+-- A light on something wet: the colour itself gets brighter towards the lamp, soft at the edge, never a white chip.
+-- For everything built since vertex `from`, seen from its middle
+function Shape.gloss(b: Mesh.Builder, from: number, mid: Vector3, size: Vector3, k: number?)
+	local lamp = v3(-0.35, 0.72, -0.6).Unit
+	for i = from + 1, #b.p do
+		local d = ((b.p[i] - mid) / (size / 2)).Unit
+		local t = clamp((d:Dot(lamp) - 0.62) / 0.34, 0, 1)
+		b.c[i] = b.c[i]:Lerp(Shape.LIGHT, t * t * (3 - 2 * t) * (k or 0.42))
+	end
+end
+-- Fingers that close around a bar along the Y of `at`; the palm is on its +Z side
+function Shape.grip(b: Mesh.Builder, at: CFrame, r: number, c: Color3, n: number, thick: number?)
+	local w = thick or 0.055
+	for i = 1, n do
+		local y = (i - (n + 1) / 2) * w * 1.75
+		local arc = {}
+		for j = 0, 8 do
+			local a = math.rad(-215 + 250 * j / 8)
+			arc[j + 1] = at * v3(cos(a) * (r + w * 0.6), y, sin(a) * (r + w * 0.6))
+		end
+		b:tube(arc, function(t)
+			return w * (0.8 + 0.2 * sin(pi * t))
+		end, 7, c)
+		b:blob(Vector3.one * w * 1.9, 2, cf(arc[1]), c)
 	end
 end
 function Shape.shine(b: Mesh.Builder, name: string, reflect: number?): BasePart?
@@ -282,6 +407,8 @@ export type Eyes = {
 	iris: number,
 	tip: number?,
 	one: boolean?,
+	skull: Skull?, -- closed eyes lie on it
+	plain: boolean?, -- an old man: no lashes
 }
 local function eyeAt(e: Eyes, s: number): CFrame
 	return cf(s * e.x, 0, 0) * ang(0, -s * e.turn, 0) * ang(e.tip or 0, 0, 0)
@@ -310,8 +437,14 @@ local function patch(
 		for j = 0, m - 1 do
 			local t = j / m * 2 * pi
 			local x, y = k * rx * cos(t), k * ry * sin(t)
-			local z = bowl(e, x, y) - out
-			row[j + 1] = b:vert(at * v3(x, y, if i > n then z + skirt else z), paint(k, t))
+			local p = at * v3(x, y, bowl(e, x, y) - out)
+			if e.skull then
+				p = v3(p.X, p.Y, min(p.Z, Shape.front(e.skull, p.X, p.Y + e.y) - e.z - 0.008 - out))
+			end
+			if i > n then
+				p -= at.LookVector * skirt
+			end
+			row[j + 1] = b:vert(p, paint(k, t))
 		end
 		ids[i + 1] = row
 	end
@@ -339,7 +472,11 @@ function Shape.whites(e: Eyes, c: Color3?, rim: Color3?): BasePart?
 		for i = 0, 30 do
 			local t = i / 30 * 2 * pi - pi / 2
 			local x, y = cos(t) * rx, sin(t) * ry
-			line[i + 1] = at * v3(x, y, bowl(e, x, y) - 0.004)
+			local p = at * v3(x, y, bowl(e, x, y) - 0.004)
+			if e.skull then
+				p = v3(p.X, p.Y, min(p.Z, Shape.front(e.skull, p.X, p.Y + e.y) - e.z - 0.01))
+			end
+			line[i + 1] = p
 		end
 		b:tube(line, function(t)
 			return e.size.X * (0.009 + 0.036 * sin(t * pi) ^ 3)
@@ -348,8 +485,6 @@ function Shape.whites(e: Eyes, c: Color3?, rim: Color3?): BasePart?
 	return Shape.shine(b, "Eyes", 0.02)
 end
 
--- closed eyes lie a little deeper than open ones
-local SUNK = 0.07
 -- e.iris = its size: 1 is as wide as the eye
 function Shape.iris(e: Eyes, c: Color3): BasePart?
 	local b = Mesh.new()
@@ -371,12 +506,12 @@ function Shape.iris(e: Eyes, c: Color3): BasePart?
 			return c:Lerp(light, clamp(-up * 1.5 - 0.15, 0, 1)):Lerp(dark, clamp(up * 0.95 + 0.12, 0, 0.9))
 		end)
 		local function spark(x: number, y: number, w: number)
-			local p = at * v3(x * r, y * r * hy, bowl(e, x * r, y * r * hy) - 0.026)
-			b:blob(v3(w * r, w * r * 1.12, 0.03), 2, cf(p) * at.Rotation, WHITE)
+			local p = at * v3(x * r, y * r * hy, bowl(e, x * r, y * r * hy) - 0.02)
+			b:blob(v3(w * r, w * r * 1.12, 0.02), 2, cf(p) * at.Rotation, WHITE)
 		end
-		spark(0.32, 0.42, 0.62)
-		spark(-0.36, -0.4, 0.27)
-		spark(-0.08, -0.62, 0.13)
+		-- both eyes see the same lamp: the same two lights at the same place, well inside the colour
+		spark(0.28, 0.36, 0.52)
+		spark(-0.3, -0.36, 0.22)
 	end
 	return Shape.shine(b, "Iris", 0.02)
 end
@@ -384,8 +519,24 @@ end
 -- One upper lid, the same for both sides. Its origin is the hinge (Shape.hinge); turned 0 = open, turned Shape.SHUT = closed.
 Shape.SHUT = math.rad(-114)
 local function lidSize(e: Eyes): (number, number)
-	local r = e.size.Y * 0.57
-	return r, r - e.size.Z * 0.5 - 0.075
+	local back = e.size.Y * 0.57 - e.size.Z * 0.5 - 0.075
+	-- as big as it takes to pass over the whole ball of the eye with its lights, whatever the size of the eye
+	local r = 0
+	for i = 0, 8 do
+		local y = e.size.Y / 2 * i / 8
+		r = max(r, math.sqrt(y * y + (bowl(e, 0, y) - back) ^ 2))
+	end
+	return r + 0.036, back
+end
+-- the shell of a lid: round around its hinge. The part that comes down over the middle of the eye is nearly as high at the
+-- corners as in the middle, so that no white looks out; what follows it is round like the eye, so that half shut is no box
+local function shell(e: Eyes, m: number, q: Vector3): Vector3
+	local yz = math.sqrt(q.Y * q.Y + q.Z * q.Z)
+	local a = math.atan2(q.Y, -q.Z)
+	local late = if a < -0.5 then 1 else clamp((a - 1.75) / 0.8, 0, 1)
+	local p = 2.7 - 0.72 * late
+	local f = if yz > 1e-4 then (1 - min(1, abs(q.X)) ^ p) ^ (1 / p) / yz else 0
+	return v3(q.X * e.size.X * 0.54, q.Y * f * m, q.Z * f * m)
 end
 -- where the lid of side s hangs. roll: the inner corner up (worried, dear) or down (cross)
 function Shape.hinge(e: Eyes, s: number, roll: number): CFrame
@@ -396,7 +547,6 @@ end
 function Shape.lid(e: Eyes, c: Color3, lash: Color3?, shade: Color3?): BasePart?
 	local b = Mesh.new()
 	local m = lidSize(e)
-	local r = v3(e.size.X * 0.545, m, m)
 	local tilt = ang(math.rad(-38), 0, 0)
 	local rows = {}
 	local n = 26
@@ -406,7 +556,7 @@ function Shape.lid(e: Eyes, c: Color3, lash: Color3?, shade: Color3?): BasePart?
 		for i = 0, n - 1 do
 			local t = i / n * 2 * pi
 			local q = tilt * v3(sin(a) * cos(t), sin(a) * sin(t), cos(a))
-			row[i + 1] = v3(q.X * r.X, q.Y * r.Y, q.Z * r.Z)
+			row[i + 1] = shell(e, m, q)
 		end
 		rows[9 - k] = row
 	end
@@ -442,7 +592,7 @@ function Shape.lashes(e: Eyes, s: number, n: number, long: number): BasePart?
 	for i = 1, n do
 		local k = (i - 1) / math.max(1, n - 1)
 		local t = math.rad(28 + 50 * k)
-		local p = tilt * v3(s * cos(t) * e.size.X * 0.545, sin(t) * m, 0)
+		local p = shell(e, m, tilt * v3(s * cos(t), sin(t), 0))
 		local out = v3(s * (0.95 - 0.55 * k), 0.35 + 0.25 * k, -0.75).Unit
 		local l = long * (1 - 0.35 * k)
 		b:tube({ p, p + out * l * 0.55, p + (out + v3(s * 0.2, 0.55, 0)).Unit * l }, function(u)
@@ -453,31 +603,65 @@ function Shape.lashes(e: Eyes, s: number, n: number, long: number): BasePart?
 end
 
 -- Closed eyes, instead of the open ones: "joy" two little hills, "nap" two little bowls with lashes
-function Shape.joy(e: Eyes, c: Color3, nap: boolean?): BasePart?
+function Shape.joy(e: Eyes, c: Color3, nap: boolean?, fur: ((d: Vector3, p: Vector3) -> Color3)?): BasePart?
 	local b = Mesh.new()
 	for s = (if e.one then 1 else -1), 1, 2 do
 		local at = eyeAt(e, s)
-		local rx, ry = e.size.X * 0.54, e.size.Y * 0.52
-		patch(b, e, at, rx, ry, -SUNK, 0.12, function()
-			return c
-		end)
+		local rx, ry = e.size.X * 0.53, e.size.Y * 0.53
+		-- a soft closed lid: it bulges a little over the ball of the eye and runs out into the fur at its edge
+		local function skin(x: number, y: number): Vector3
+			local p = at * v3(x, y, bowl(e, x, y))
+			local k = min(1, (x / rx) ^ 2 + (y / ry) ^ 2)
+			if e.skull then
+				local z = Shape.front(e.skull, p.X, p.Y + e.y) - e.z
+				-- never below the fur: that is how somebody lost his eyes when he blinked
+				z = min(z - 0.05 * (1 - k) * e.size.X / 0.4, p.Z + 0.03) - 0.012 * (1 - k)
+				z = if k > 0.97 then Shape.front(e.skull, p.X, p.Y + e.y) - e.z + 0.02 else z
+				return v3(p.X, p.Y, z)
+			end
+			return p + at.LookVector * 0.012
+		end
+		local n, m = 8, 28
+		local ids: { { number } } = {}
+		for i = 0, n do
+			local k = i / n
+			local row = {}
+			for j = 0, m - 1 do
+				local t = j / m * 2 * pi
+				local p = skin(k * rx * cos(t), k * ry * sin(t))
+				local tone = c
+				if fur and e.skull then
+					local d = (e.skull.at:PointToObjectSpace(p + v3(0, e.y, e.z)) / e.skull.size).Unit
+					tone = fur(d, p):Lerp(c, 0.55 * clamp((1 - k) * 2.2, 0, 1))
+				end
+				row[j + 1] = b:vert(p, tone:Lerp(Shape.RIM, 0.1 * max(0, sin(t)) * k * (1 - k) * 4))
+			end
+			ids[i + 1] = row
+		end
+		for i = 1, n do
+			for j = 1, m do
+				local q = j % m + 1
+				b:quad(ids[i][j], ids[i][q], ids[i + 1][q], ids[i + 1][j])
+			end
+		end
 		local line = {}
 		for k = -7, 7 do
 			local u = k / 7
 			local x = u * rx * 0.86
 			local y = (if nap then -0.42 + 0.5 * u * u else 0.34 - 0.78 * u * u) * ry
-			line[k + 8] = at * v3(x, y, bowl(e, x, y) + SUNK - 0.018)
+			line[k + 8] = skin(x, y) + v3(0, 0, -0.012)
 		end
 		b:tube(line, function(t)
-			return e.size.X * (0.035 + 0.045 * sin(t * pi))
-		end, 7, Shape.INK)
-		if nap then
-			-- two lashes at the outer corner
-			for i = 0, 1 do
-				local p = line[if s > 0 then 14 - i * 2 else 2 + i * 2]
-				local out = at:VectorToWorldSpace(v3(s * (0.09 - i * 0.03), -0.05 - i * 0.03, 0.01)) * (e.size.X / 0.42)
-				b:tube({ p, p + out }, function(t)
-					return e.size.X * 0.045 * (1 - t * 0.8)
+			return e.size.X * (0.03 + 0.04 * sin(t * pi)) * (if e.plain then 0.7 else 1)
+		end, 7, if e.plain then Shape.RIM else Shape.INK)
+		if nap and not e.plain then
+			-- three short lashes at the outer corner, bent up
+			for i = 0, 2 do
+				local p = line[if s > 0 or e.one then 14 - i * 2 else 2 + i * 2]
+				local side = if e.one then 1 else s
+				local out = v3(side * (0.085 - i * 0.022), -0.045 - i * 0.022, -0.035) * (e.size.X / 0.42)
+				b:tube({ p, p + out * 0.6, p + out + v3(side * 0.012, 0.014, 0) }, function(t)
+					return e.size.X * 0.038 * (1 - t * 0.8)
 				end, 5, Shape.INK)
 			end
 		end
@@ -499,7 +683,10 @@ function Shape.brow(w: number, thick: number, c: Color3): BasePart?
 end
 
 -- Mouths of the ones without a beak. w = how wide; every one is centred on 0 and lies on a snout that bends back
-function Shape.mouths(w: number, teeth: boolean?, inside: Color3?, lip: Color3?): { [string]: () -> BasePart? }
+-- on: the head it belongs to; every point of the mouth then lies on the skin, however the snout bends
+function Shape.mouths(w: number, teeth: boolean?, inside: Color3?, lip: Color3?, on: On?): { [string]: () -> BasePart? }
+	local bend = if on then 0 else 0.14
+	local tall = (on and on.high) or 1
 	local red, tongue, TOOTH = inside or hex("7C2F3B"), hex("F0897F"), hex("FFF9EC")
 	local ink = lip or Shape.INK
 	local function line(name: string, f: (t: number) -> number, wide: number, r: number?)
@@ -508,19 +695,24 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?, lip: Color3?)
 			local p = {}
 			for i = -7, 7 do
 				local t = i / 7
-				p[i + 8] = v3(t * wide / 2, f(t), 0.14 * wide * t * t)
+				p[i + 8] = v3(t * wide / 2, f(t), bend * wide * t * t)
 			end
 			b:tube(p, r or 0.022, 6, ink)
 			if teeth and name ~= "wavy" then
 				for s = -1, 1, 2 do
-					b:box(v3(0.07, 0.1, 0.045), 0.02, cf(s * 0.036, f(0) - 0.052, 0.012) * ang(0.2, 0, s * 0.05), TOOTH)
+					b:box(v3(0.062, 0.085, 0.03), 0.014, cf(s * 0.032, f(0) - 0.045, 0) * ang(0, 0, s * 0.05), TOOTH)
 				end
+			end
+			if on then
+				Shape.lip(b, on, f(0))
+				Shape.lay(b, on)
 			end
 			return Shape.shine(b, "Mouth", 0)
 		end
 	end
 	-- an open one: dark inside, tongue, two teeth
-	local function open(wide: number, high: number, top: number, tooth: boolean?)
+	local function open(wide: number, deep: number, top: number, tooth: boolean?)
+		local high = deep * tall
 		return function()
 			local b = Mesh.new()
 			local rows = {}
@@ -533,31 +725,39 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?, lip: Color3?)
 					if y > 0 then
 						y *= top
 					end
-					row[i + 1] = v3(x * wide / 2 * s, y * high * s, 0.14 * wide * x * x + (1 - s) * 0.02)
+					row[i + 1] = v3(
+						x * wide / 2 * s,
+						y * high * s,
+						bend * wide * x * x - (if on then 0.012 else 0) + (1 - s) * 0.008
+					)
 				end
 				rows[k + 1] = row
 			end
 			b:loft(rows, { ink, red, red, red:Lerp(BLACK, 0.3), red:Lerp(BLACK, 0.4) }, false, true)
 			local rim = {}
-			for i = 0, 22 do
+			for i = 0, 23 do -- one step more than round, or the lip has a nick
 				local t = i / 22 * 2 * pi
 				local x, y = cos(t), sin(t)
 				if y > 0 then
 					y *= top
 				end
-				rim[i + 1] = v3(x * wide / 2, y * high, 0.14 * wide * x * x)
+				rim[i + 1] = v3(x * wide / 2, y * high, bend * wide * x * x)
 			end
 			b:tube(rim, 0.02, 5, ink)
-			b:blob(v3(wide * 0.56, high * 0.62, 0.05), 2, cf(0, -high * 0.62, -0.005), tongue)
+			b:blob(v3(wide * 0.56, high * 0.62, 0.03), 2, cf(0, -high * 0.6, -0.008), tongue)
 			if teeth and tooth ~= false then
 				for s = -1, 1, 2 do
 					b:box(
-						v3(0.074, 0.1, 0.045),
-						0.02,
-						cf(s * 0.038, high * top - 0.052, -0.01) * ang(0.2, 0, s * 0.05),
+						v3(0.066, 0.085, 0.03),
+						0.014,
+						cf(s * 0.034, high * top - 0.045, -0.014) * ang(0, 0, s * 0.05),
 						TOOTH
 					)
 				end
+			end
+			if on then
+				Shape.lip(b, on, high * top)
+				Shape.lay(b, on)
 			end
 			return Shape.shine(b, "Mouth", 0)
 		end
@@ -604,14 +804,15 @@ function Shape.arm(
 				{ r0 * 0.55, r0 * 1.7 },
 				{ 0, r0 * 2 },
 				{ -long * 0.42, r1 * 2.1, r1 * 2.05, 0.02 },
-				{ -long + hand * 1.7, r1 * 2.2 },
+				{ -long + hand * 1.7, r1 * 2.05 },
+				{ -long + hand * 1.45, r1 * 1.5 },
 			}),
 			2
 		),
 		12,
 		sleeve
 	)
-	Shape.ring(b, -long + hand * 1.65, r1 * 0.98, r1 * 0.98, r1 * 0.3, cuff, 0, 0, 6)
+	Shape.ring(b, -long + hand * 1.6, r1 * 0.88, r1 * 0.88, r1 * 0.26, cuff, 0, 0, 7)
 	-- a mitten with a thumb, both the same on the left and on the right
 	from = #b.p
 	b:blob(v3(hand * 1.9, hand * 2.2, hand * 2), 2, cf(0, -long + hand * 0.95, 0), paw)

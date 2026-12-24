@@ -1,6 +1,9 @@
 --!strict
---[[ Sample: the first trip, written by hand, for demos and tests while Sim/Plan does not exist yet. It shows every field of
-TripTypes at least once. Trip 1 has no danger and no river; add them in your own demo when you need them. ]]
+--[[ Sample: the first trip of somebody new, written by hand.
+  Sample.plan()   what is really played: about 3 minutes, a shelter, an alien, its card, the kid in the rain, two kids at school,
+                  Lantern House. No tree, no storm wave: both come in trip 2 (docs/polish.md, Part 2, number 8)
+  Sample.show()   the longer one for demos and tests. It shows every field of TripTypes at least once
+  Sample.state()  a moment of show() with everything to look at ]]
 local TripTypes = require(script.Parent.TripTypes)
 
 local Sample = {}
@@ -12,7 +15,7 @@ local function honest(r: TripTypes.Rider): TripTypes.Waiting
 	return { rider = r, card = { id = r.id, kid = r.kid } }
 end
 
-function Sample.plan(): (TripTypes.Plan, TripTypes.Secret)
+function Sample.show(): (TripTypes.Plan, TripTypes.Secret)
 	local plan: TripTypes.Plan = {
 		seed = 1,
 		trip = 1,
@@ -148,10 +151,57 @@ function Sample.plan(): (TripTypes.Plan, TripTypes.Secret)
 	return plan, secret
 end
 
+-- One new thing at a time: get on, look at a card, chase, box, fetch the kid from the card, wave two in, everybody to bed
+function Sample.plan(): (TripTypes.Plan, TripTypes.Secret)
+	local function stop(kind: string, place: string, seed: number, seconds: number, waiting: { TripTypes.Waiting }): any
+		return { kind = kind, place = place, seed = seed, level = "dry", seconds = seconds, waiting = waiting }
+	end
+	local function leg(seed: number, seconds: number, bumps: { TripTypes.Bump }, to: any): any
+		return { land = "HILL", seed = seed, seconds = seconds, water = "dry", bumps = bumps, stop = to }
+	end
+	local rescue = stop("rescue", "plc_08", 22, 12, { honest(rider(4, "kid_08", "duckling", "lantern")) })
+	rescue.card = "kid_08"
+	return {
+		seed = 1,
+		trip = 1,
+		players = 2,
+		flood = 0,
+		road = "easy",
+		legs = {
+			leg(
+				11,
+				10,
+				{},
+				stop("shelter", "plc_02", 21, 25, {
+					honest(rider(1, "kid_01", "hare", "lantern")),
+					honest(rider(2, "kid_02", "moth", "lantern")),
+					-- the alien: looks like Ira, shows the card of a duckling
+					{
+						rider = { id = 3, kid = "kid_01", kind = "hare", look = 10, home = "lantern" },
+						card = { id = 3, kid = "kid_08", line = "a_crd_01", alive = 1.5 },
+					},
+				})
+			),
+			leg(12, 36, { { at = 0.4, x = -0.5 }, { at = 0.75, x = 0.6 } }, rescue),
+			leg(
+				13,
+				16,
+				{},
+				stop("school", "plc_01", 23, 28, {
+					honest(rider(5, "kid_03", "hedgehog", "lantern")),
+					honest(rider(6, "kid_12", "hedgehog", "fam_02")), -- no stop there today: sleeps at Lantern House
+				})
+			),
+			leg(15, 34, { { at = 0.3, x = 0.4 }, { at = 0.6, x = -0.6 } }, stop("lantern", "plc_03", 25, 20, {})),
+			leg(16, 11, {}, stop("workshop", "plc_04", 26, 60, {})),
+		},
+	}, { aliens = { { rider = 3, leg = 1, real = "kid_08", turns = { "copy", "thing" } } } }
+end
+
 -- in leg 4, before the tree, with everything to look at once: eight on board, two of them the same hare, every wish, and
 -- three extinguishers
 function Sample.state(user: number?): TripTypes.State
-	local plan = Sample.plan()
+	local plan = Sample.show()
 	local riders: { TripTypes.Seated } = {}
 	local seat = 0
 	for i = 1, 3 do
