@@ -56,6 +56,7 @@ local Quality = require(script.Parent.Quality)
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Stations = require(Shared.Sim.Stations)
 local Tune = require(Shared.Sim.Tune)
+local SkyWay = require(Shared.Sim.SkyWay)
 
 local Road = {}
 Road.__index = Road
@@ -877,6 +878,9 @@ function Road.plan(self: Road, plan: any)
 			table.insert(halts, stations[i] * length)
 			self.pumps[stations[i] * length] = true
 		end
+		if leg.land == "SKY" then
+			Types.streets[leg.seed] = SkyWay.streets(leg, stations[i])
+		end
 		table.insert(self.legs, { land = known(leg.land), seed = leg.seed, length = length, halts = halts })
 	end
 	-- the first leg may have been announced already: then its bends and those of the next ones are laid now
@@ -1133,7 +1137,9 @@ function Road.at(self: Road, dist: number, x: number?, y: number?): CFrame
 		-- At d = gateS the hall is centered on the bus (x = 0); as the bus rolls out it aligns with the open gate (x = -gateX).
 		side = self.gateX
 	end
-	return self.frame * scene.path:pose(s) * CFrame.new((x or 0) - side, y or 0, 0)
+	local at = self.frame * scene.path:pose(s) * CFrame.new((x or 0) - side, y or 0, 0)
+	-- in the air everything beside the street is as far below the bus as the street is
+	return if self.kind == "SKY" then CFrame.new(0, self.sink, 0) * at else at
 end
 
 -- stay: studs behind the bus where the road lets go of it

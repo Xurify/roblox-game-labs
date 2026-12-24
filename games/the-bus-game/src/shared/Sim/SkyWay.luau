@@ -16,7 +16,8 @@ SkyWay.CLIMB = 210 -- studs from the edge of a street until it is that high
 SkyWay.STAND = 78 -- whole street before and behind a standing bus: people walk there
 SkyWay.PULL = 5 * SkyWay.SPEED -- the lever may come so much later (Sim/Trip)
 
-export type Street = { from: number, to: number, solid: boolean, narrow: boolean? }
+-- shut: only in this part of it the wings have to be folded. Without it: in the whole street
+export type Street = { from: number, to: number, solid: boolean, shut: { number }? }
 
 function SkyWay.covers(trip: number): boolean
 	return trip >= SkyWay.FROM and trip <= SkyWay.TO
@@ -74,9 +75,16 @@ function SkyWay.streets(leg: any, station: number?): { Street }
 	end
 	-- on the first leg the street goes on until the lever has been pulled, however late
 	local start = if leg.change and leg.change.to == "air" then leg.change.at * long + SkyWay.PULL else SkyWay.STAND
-	table.insert(list, { from = -math.huge, to = start, solid = true })
+	-- the wings open and fold on the street at Lou's, when the lever is pulled: there is room for them there
+	local open = if start > SkyWay.STAND then { -math.huge, leg.change.at * long } else nil
+	table.insert(list, { from = -math.huge, to = start, solid = true, shut = open })
 	local stop = if leg.change and leg.change.to == "dry" then leg.change.at * long else long - SkyWay.STAND
-	table.insert(list, { from = stop, to = math.huge, solid = true })
+	table.insert(list, {
+		from = stop,
+		to = math.huge,
+		solid = true,
+		shut = if stop < long - SkyWay.STAND then { stop + SkyWay.PULL, math.huge } else nil,
+	})
 	if leg.trouble then
 		stand(leg.trouble.at * long)
 	end
@@ -90,6 +98,10 @@ function SkyWay.streets(leg: any, station: number?): { Street }
 	if leg.wave then
 		-- the kids wait at the curb of a street that has come apart
 		table.insert(list, { from = leg.wave.from * long, to = leg.wave.to * long, solid = false })
+		if leg.bridge then
+			-- the covered bridge at the end of the storm (client/Storm, 112 long) hangs there with a bit of street at both ends
+			table.insert(list, { from = leg.wave.to * long + 12, to = leg.wave.to * long + 172, solid = true })
+		end
 	end
 	table.sort(list, function(a: Street, b: Street)
 		return a.from < b.from
@@ -100,6 +112,7 @@ function SkyWay.streets(leg: any, station: number?): { Street }
 		local last = out[#out]
 		if last and s.solid == last.solid and s.from <= last.to then
 			last.to = math.max(last.to, s.to)
+			last.shut = last.shut or s.shut
 		else
 			table.insert(out, s)
 		end
@@ -127,10 +140,11 @@ function SkyWay.spread(streets: { Street }, s: number): number
 	local near = math.huge
 	for _, q in streets do
 		if q.solid then
-			near = math.min(near, math.max(q.from - s, s - q.to, 0))
+			local shut = q.shut or { q.from, q.to }
+			near = math.min(near, math.max(shut[1] - s, s - shut[2], 0))
 		end
 	end
-	local k = math.clamp((near + 8) / 70, 0, 1)
+	local k = math.clamp((near - 4) / 60, 0, 1)
 	return k * k * (3 - 2 * k)
 end
 

@@ -93,6 +93,8 @@ export type Land = {
 local Types = {
 	-- Neon in our light burns far brighter than its colour: this brown is a warm yellow lamp, 255,190,104 would be lemon white.
 	AMBER = Color3.fromRGB(150, 111, 72),
+	-- SKY: where whole streets hang in the air, by the seed of the leg. Road.plan fills it in from the shared rules
+	streets = {} :: { [number]: { any } },
 }
 
 -- Runs all jobs side by side and waits for the last one.
