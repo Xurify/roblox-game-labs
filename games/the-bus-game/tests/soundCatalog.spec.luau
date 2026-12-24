@@ -45,6 +45,40 @@ return function(t)
 			groups[key] = true
 		end
 		local rows, checked = {}, {}
+		local meters, sources = {}, {}
+		for line in string.gmatch(doc, "[^\n]+") do
+			local name = string.match(line, "^| `([%w_/]+)` |")
+			if name then
+				local cols = {}
+				for field in string.gmatch(line, "| ([^|]+) ") do
+					table.insert(cols, field)
+				end
+				t.eq(#cols, 12, name .. " needs a full meter row")
+				local rms, peak = string.match(cols[7], "^([%d.%-]+) / ([%d.%-]+)$")
+				local first = tonumber(string.match(cols[8], "^([%d.%-]+) /"))
+				local bin, bins, power = string.match(cols[9], "^(%d+)/(%d+) @ ([%d.]+)$")
+				t.ok(tonumber(rms) > -100 and tonumber(peak) < 0, name .. " silent or clipped")
+				t.ok(
+					tonumber(bin) >= 1 and tonumber(bin) <= tonumber(bins) and tonumber(power) > 0,
+					name .. " spectrum"
+				)
+				t.ok(first >= 0 and (first <= 50 or string.find(cols[12], "late")), name .. " onset")
+				if cols[6] == "loop" then
+					local joins, floor, change, jump =
+						string.match(cols[11], "^(%d+) / ([%d.%-]+) / ([%d.]+) / ([%d.]+)$")
+					t.ok(tonumber(joins) >= 1 and tonumber(floor) > -80, name .. " missing live join")
+					t.ok(tonumber(change) and tonumber(jump) <= 2, name .. " join transient")
+				else
+					t.ok(tonumber(cols[10]) and tonumber(cols[10]) <= 50, name .. " cut has a late attack")
+				end
+				meters[name] = true
+			end
+			local key, id = string.match(line, "^| ([%w_/]+) | %[(%d+)%]")
+			if key and id then
+				t.ok(string.find(line, " | ProSoundEffects | ", 1, true), key .. " maker")
+				sources[key .. "/" .. id] = true
+			end
+		end
 		for name, group, cuts, state in
 			string.gmatch(doc, "\n| `([%w_/]+)` | (%w+) | [^|]+ | [^|]+ | ([^|]+) | (%w+) |")
 		do
@@ -53,7 +87,7 @@ return function(t)
 		end
 		local function verify(name, group, recipe, bank)
 			local row = rows[name]
-			t.ok(row, "missing row for " .. name)
+			t.ok(row and meters[name], "missing measured row for " .. name)
 			t.eq(row[1], group, name)
 			t.ok(not checked[name], "listed twice: " .. name)
 			checked[name] = true
@@ -64,8 +98,9 @@ return function(t)
 					table.insert(cuts, layer.s)
 					t.ok(bank[layer.s] and #bank[layer.s] > 0, name .. " needs " .. layer.s)
 					for _, cut in bank[layer.s] do
+						local prefix = if string.match(name, "^folk/") then "folk/" else "bus/"
 						t.ok(
-							cut[3] > 0 and cut[4] > 0 and string.find(doc, "[" .. cut[1] .. "]", 1, true),
+							cut[3] > 0 and cut[4] > 0 and sources[prefix .. layer.s .. "/" .. cut[1]],
 							name .. " missing take " .. cut[1]
 						)
 					end
@@ -75,6 +110,7 @@ return function(t)
 			else
 				local bed = library.LOOPS[name]
 				t.ok(bed and bed[4] > 0 and bed[3] - bed[2] > bed[4] * 2 and bed[5] > 0, name)
+				t.ok(sources["bed/" .. name .. "/" .. bed[1]], name .. " missing loop recording")
 				t.eq(row[3], "loop", name)
 			end
 		end
