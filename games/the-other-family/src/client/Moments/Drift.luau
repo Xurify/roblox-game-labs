@@ -20,6 +20,8 @@ local LEAVES = {
 	Color3.fromRGB(206, 104, 34),
 }
 
+Drift.Leaves = LEAVES
+
 type Bit = {
 	part: BasePart,
 	from: Vector3,

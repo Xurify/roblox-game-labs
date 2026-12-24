@@ -16,8 +16,9 @@ local Ui = {}
 local function family(name: string, weight: Enum.FontWeight): Font
 	return Font.new("rbxasset://fonts/families/" .. name .. ".json", weight)
 end
-Ui.Font = family("GrenzeGotisch", Enum.FontWeight.Bold)
-Ui.Number = family("GrenzeGotisch", Enum.FontWeight.Bold)
+-- lettered with a flat brush, and still an A that reads as an A (see docs/decisions.md)
+Ui.Font = family("Fondamento", Enum.FontWeight.Bold)
+Ui.Number = Ui.Font
 Ui.Small = family("Merriweather", Enum.FontWeight.Bold)
 Ui.Cream = Color3.fromRGB(252, 238, 208)
 Ui.Ink = Color3.fromRGB(38, 24, 30)
@@ -93,6 +94,7 @@ local SIZE: { [string]: { number } } = {
 	disc = { 176, 176 },
 	stud = { 72, 72 },
 	cog = { 84, 84 },
+	sky = { 960, 436 },
 	rail = { 340, 40 },
 }
 -- a painted piece; scale = how much of its own size (default 1)

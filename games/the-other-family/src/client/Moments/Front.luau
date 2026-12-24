@@ -18,7 +18,7 @@ local MIDDLE = 43 -- house studs
 type Half = { hinge: CFrame, side: number, parts: { BasePart }, home: { CFrame } }
 type Leaf = { hinge: CFrame, side: number, parts: { BasePart }, home: { CFrame }, half: Half }
 export type Front = typeof(setmetatable(
-	{} :: { halves: { Half }, leaves: { Leaf }, amount: number, doors: number },
+	{} :: { halves: { Half }, leaves: { Leaf }, amount: number, doors: number, lights: { PointLight }, glow: number },
 	Front
 ))
 
@@ -44,8 +44,35 @@ local function leaf(folder: Instance, side: number): { BasePart }
 	return parts
 end
 
+-- a lantern on an iron arm beside the door
+local function lantern(folder: Instance, x: number): PointLight
+	local o = World.Origin + V(x, 7.2, -2)
+	local iron = Color3.fromRGB(38, 34, 40)
+	local function add(size: Vector3, at: Vector3, color: Color3, m: Enum.Material): BasePart
+		local p = Make.part(folder, size, C(o + at), color, m)
+		p.Name = "Lantern"
+		return p
+	end
+	add(V(0.16, 0.16, 1), V(0, 1.15, 0.3), iron, Enum.Material.Metal)
+	add(V(0.16, 0.5, 0.16), V(0, 0.95, 0), iron, Enum.Material.Metal)
+	add(V(0.95, 0.16, 0.95), V(0, 0.7, 0), iron, Enum.Material.Metal)
+	add(V(0.5, 0.2, 0.5), V(0, 0.86, 0), iron, Enum.Material.Metal)
+	add(V(0.86, 0.14, 0.86), V(0, -0.72, 0), iron, Enum.Material.Metal)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			add(V(0.1, 1.35, 0.1), V(sx * 0.36, 0, sz * 0.36), iron, Enum.Material.Metal)
+		end
+	end
+	local flame = add(V(0.34, 0.62, 0.34), V(0, -0.28, 0), Color3.fromRGB(255, 190, 104), Enum.Material.Neon)
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Enabled = Color3.fromRGB(255, 176, 92), 24, 0, false
+	l.Parent = flame
+	return l
+end
+
 function Front.new(world: World.World): Front
 	local o = World.Origin
+	local lights = { lantern(world.open, 38.6), lantern(world.open, 47.4) }
 	local halves: { Half } = {}
 	for i, side in { -1, 1 } do
 		halves[i] = {
@@ -100,7 +127,10 @@ function Front.new(world: World.World): Front
 			h.home[j] = p.CFrame
 		end
 	end
-	return setmetatable({ halves = halves, leaves = leaves, amount = 0, doors = 0 }, Front) :: Front
+	return setmetatable(
+			{ halves = halves, leaves = leaves, amount = 0, doors = 0, lights = lights, glow = 0 },
+			Front
+		) :: Front
 end
 
 local function turn(self: Front)
@@ -128,6 +158,16 @@ function Front.open(self: Front, amount: number)
 	if math.abs(amount - self.amount) > 0.0001 then
 		self.amount = amount
 		turn(self)
+	end
+end
+-- the lanterns burn only while somebody sees them, because their light would come through the wall
+function Front.lamps(self: Front, on: boolean, dt: number)
+	local to = if on then 1 else 0
+	if self.glow ~= to then
+		self.glow = if on then math.min(1, self.glow + dt * 1.6) else math.max(0, self.glow - dt * 1.6)
+		for _, l in self.lights do
+			l.Enabled, l.Brightness = self.glow > 0, 2.2 * self.glow
+		end
 	end
 end
 -- opens inwards, 0 to 1

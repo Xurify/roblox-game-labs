@@ -7,8 +7,8 @@ local Spring = require(script.Parent.Spring)
 local Ui = require(script.Parent)
 
 local Brush = {}
-local N = 52
-local WIDE = 25
+local N = 64
+local WIDE = 17
 local V2 = Vector2.new
 
 local gui: ScreenGui
@@ -70,45 +70,97 @@ local function hull(list: { Vector2 }): { Vector2 }
 	return out
 end
 
+-- The outline: from the middle of the thing, how far away its last piece is in each direction. Follows the thing much
+-- closer than a rubber band and moves smoothly when you walk.
+local RAYS = 96
+local TURN = 2 * math.pi
+local far: { number } = table.create(RAYS, 0)
+local soft: { number } = table.create(RAYS, 0)
 local SIGNS = { -1, 1 }
 local function outline(model: Model): { Vector2 }?
 	if known ~= model then
 		measure(model)
 	end
 	local cam = workspace.CurrentCamera
-	local list: { Vector2 } = {}
-	local behind = 0
+	local shapes: { { Vector2 } } = {}
+	local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+	local behind, seen = 0, 0
 	for _, b in boxes do
 		local cf, h = b.part.CFrame, b.half
+		local list: { Vector2 } = {}
 		for _, x in SIGNS do
 			for _, y in SIGNS do
 				for _, z in SIGNS do
 					local p = cam:WorldToViewportPoint(cf * Vector3.new(h.X * x, h.Y * y, h.Z * z))
 					if p.Z > 0.4 then
 						table.insert(list, V2(p.X, p.Y))
+						x0 = math.min(x0, p.X)
+						y0 = math.min(y0, p.Y)
+						x1 = math.max(x1, p.X)
+						y1 = math.max(y1, p.Y)
+						seen += 1
 					else
 						behind += 1
 					end
 				end
 			end
 		end
+		if #list > 3 then
+			table.insert(shapes, hull(list))
+		end
 	end
-	if #list < 8 or behind > #list * 0.5 then
-		return nil
-	end
-	local h = hull(list)
-	if #h < 3 then
+	if seen < 8 or behind > seen * 0.5 then
 		return nil
 	end
 	local vp = cam.ViewportSize
-	local mid = Vector2.zero
-	for _, p in h do
-		mid += p / #h
-	end
+	local mid = V2((x0 + x1) / 2, (y0 + y1) / 2)
 	if mid.X < vp.X * 0.08 or mid.X > vp.X * 0.92 or mid.Y < 0 or mid.Y > vp.Y then
 		return nil
 	end
-	return h
+	local least = math.min(x1 - x0, y1 - y0) * 0.22
+	for i = 1, RAYS do
+		far[i] = least
+	end
+	for _, shape in shapes do
+		for i, p in shape do
+			local a: Vector2 = p - mid
+			local b: Vector2 = shape[i % #shape + 1] - mid
+			local w0: number = math.atan2(a.Y, a.X)
+			local turn: number = ((math.atan2(b.Y, b.X) :: number) - w0 + math.pi) % TURN - math.pi
+			local from: number, to: number = math.min(w0, w0 + turn), math.max(w0, w0 + turn)
+			local d = b - a
+			for n = math.ceil(from / TURN * RAYS), math.floor(to / TURN * RAYS) do
+				local w = n / RAYS * TURN
+				local cx, cy = math.cos(w), math.sin(w)
+				local under = cx * d.Y - cy * d.X
+				if math.abs(under) > 0.001 then
+					local r = (a.X * d.Y - a.Y * d.X) / under
+					local k = n % RAYS + 1
+					if r > far[k] then
+						far[k] = r
+					end
+				end
+			end
+		end
+	end
+	-- a hand does not follow every rung: widen a little, then even it out
+	for i = 1, RAYS do
+		local m = far[i]
+		for j = -2, 2 do
+			m = math.max(m, far[(i + j - 1) % RAYS + 1] * (1 - 0.015 * math.abs(j)))
+		end
+		soft[i] = m
+	end
+	local out: { Vector2 } = {}
+	for i = 1, RAYS do
+		local sum = 0
+		for j = -3, 3 do
+			sum += soft[(i + j - 1) % RAYS + 1] * (4 - math.abs(j))
+		end
+		local w = (i - 1) / RAYS * TURN
+		out[i] = mid + V2(math.cos(w), math.sin(w)) * (sum / 16)
+	end
+	return out
 end
 
 local last: { Vector2 } = {}
@@ -139,7 +191,7 @@ function Brush.draw(model: Model?, part: number, gold: boolean, tag: { Vector2 }
 	tone:to(if gold then 1 else 0, 0.16)
 	-- round off the corners twice
 	local line: { Vector2 } = points
-	for _ = 1, 3 do
+	for _ = 1, if free then 0 else 3 do
 		local next: { Vector2 } = {}
 		for i, p in line do
 			local q = line[i % #line + 1]
@@ -162,7 +214,7 @@ function Brush.draw(model: Model?, part: number, gold: boolean, tag: { Vector2 }
 			start, best = i, a
 		end
 	end
-	local grow = if free then 15 * fit else 3 * fit
+	local grow = if free then 12 * fit else 3 * fit
 	local boil = math.floor(os.clock() * 5) * 3.1
 	local step = around / N
 	local at: { Vector2 } = {}
@@ -178,7 +230,7 @@ function Brush.draw(model: Model?, part: number, gold: boolean, tag: { Vector2 }
 		local p = line[(i - 1) % #line + 1] + seg * math.clamp((want - into) / math.max(seg.Magnitude, 0.01), 0, 1)
 		local away = p - mid
 		local out = if away.Magnitude > 1 then away.Unit else Vector2.zero
-		local hand = math.noise(n * 0.31, 3) * 7 + math.noise(n * 0.4, boil) * 1.6
+		local hand = math.noise(n * 0.31, 3) * 5 + math.noise(n * 0.4, boil) * 1.6
 		-- the end misses the beginning a little, as a hand does
 		at[n + 1] = p + out * (grow + (hand + n / N * 6) * fit)
 	end
@@ -201,7 +253,8 @@ function Brush.draw(model: Model?, part: number, gold: boolean, tag: { Vector2 }
 		d.Position = UDim2.fromOffset(c.X, c.Y)
 		d.Rotation = math.deg(math.atan2(v.Y, v.X))
 		local len = v.Magnitude / fit + 2.5
-		d.Size = UDim2.fromOffset(len, if whole then math.max(5, k * taper) else 4)
+		d.Size =
+			UDim2.fromOffset(len, if whole then math.max(4, k * taper * (1 + 0.3 * math.noise(n * 0.23, 8))) else 4)
 		local s = (n * step / fit * 1.3) % 940
 		d.ImageRectOffset = V2(s, 0)
 		d.ImageRectSize = V2(math.max(8, len * 1.3), 48)

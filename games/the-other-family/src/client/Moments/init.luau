@@ -20,6 +20,7 @@ local Eyes = require(script.Eyes)
 local Frame = require(script.Frame)
 local Front = require(script.Front)
 local Pane = require(script.Pane)
+local Sky = require(script.Sky)
 
 local client = script.Parent
 local Folk = require(client.Look.Folk)
@@ -103,6 +104,7 @@ end
 local world: World.World
 local front: Front.Front
 local board: { show: (boolean) -> () }
+local sky: Sky.Sky
 local small: Frame.Frame
 local gui = Ui.screen("End", 20)
 local plank = Sign.new(gui, "sign", 118)
@@ -110,6 +112,13 @@ local key: Key.Key
 local pressed: () -> () = function() end
 function Moments.press()
 	key:turn()
+end
+
+-- both seasons at once; w = how much of the other one is there
+local function both(family: number, w: number)
+	world:merge(family, w)
+	Season.merge(family, w)
+	sky:show(w)
 end
 
 local TITLE = { at = V(43, 11, -84), yaw = pi, pitch = 0.105, fov = 38 }
@@ -159,11 +168,13 @@ function Moments.start(w: World.World)
 		"rope",
 		"sign",
 		"cog",
+		"sky",
 	}, true)
 	Pane.start()
 	front = Front.new(world)
 	board = Board.new()
 	board.show(true)
+	sky = Sky.new()
 	SMALL = CFrame.new(at(V(84.75, 5.36, 9))) * CFrame.Angles(0, pi / 2, 0)
 	small = Frame.new(world.folder, SMALL, Frame.Scale)
 	key = Key.new(gui, "Play", UDim2.new(0.5, 0, 1, -92), function()
@@ -196,6 +207,7 @@ local function tell(text: string?)
 end
 
 local first = true
+local inside = false -- you are in your room, nobody sees the front
 local stands = "title" -- where the camera waits: title, or shut = before the closed front
 function Moments.title(profile: any, play: () -> ())
 	stands = "title"
@@ -203,8 +215,7 @@ function Moments.title(profile: any, play: () -> ())
 	key.word.Text = "Play"
 	key.button.Name = "Play"
 	board.show(true)
-	Season.merge(1, 1)
-	world:merge(1, 1)
+	both(1, 1)
 	Sound.music("title", 2)
 	Sound.place("title", 1)
 	Eyes.show(true)
@@ -232,7 +243,7 @@ function Moments.title(profile: any, play: () -> ())
 		first = false
 		task.spawn(function()
 			local t = os.clock()
-			while not Painted.ready({ "sign", "cog" }) and os.clock() - t < 30 do
+			while not Painted.ready({ "sign", "cog", "sky" }) and os.clock() - t < 30 do
 				task.wait()
 			end
 			Painted.slow()
@@ -304,13 +315,13 @@ function Moments.enter(d: any, apply: () -> (), done: () -> ())
 		update = function(t: number)
 			if titled and not applied then
 				local w = 1 - span(t, 0, wait)
-				world:merge(from, w)
-				Season.merge(from, w)
+				both(from, w)
 			end
 			front:open(span(t, wait + 0.02, wait + 1.25))
 		end,
 		done = function()
 			Cam.home(0.35)
+			inside = true
 			-- and it closes behind you
 			run("shut", 0.9, {
 				blind = false,
@@ -390,6 +401,7 @@ function Moments.out(d: any, from: Place)
 	table.insert(keys, { t = t + 1.15, at = at(land + V(0, Config.Eye, 0)), yaw = pi, pitch = 0.2, fov = 74 })
 	Cam.way(keys)
 	Eyes.show(true)
+	inside = false
 	run("out", t + 1.15, {
 		quick = false,
 		events = {
@@ -442,7 +454,7 @@ function Moments.back(d: any)
 		update = function(t: number)
 			front:door(span(t, 0, 0.3) * (1 - span(t, 0.95, 1.3)))
 			if t > 0.62 and not free then
-				free = true
+				free, inside = true, true
 				(now :: Moment).blind = false
 				Cam.home(0.45)
 			end
@@ -594,6 +606,7 @@ end
 
 function Moments.over(data: any, again: () -> ())
 	clean()
+	inside = false
 	plank:gone()
 	local mine = data.people[data.you].family
 	pressed = again
@@ -671,11 +684,14 @@ function Moments.over(data: any, again: () -> ())
 			us, them = data.b, data.a
 		end
 		local after = data.after
-		local more = us .. " : " .. them
+		local function hue(n: number, family: number): string
+			return string.format('<font color="#%s">%d</font>', Ui.side(family):ToHex(), n)
+		end
+		local more: string = hue(us, mine) .. "  :  " .. hue(them, 3 - mine)
 		if after.unlocked then
-			more = NEW[after.unlocked] or more
+			more = (NEW :: any)[after.unlocked] or more
 		elseif after.up ~= 0 then
-			more ..= "     Next: level " .. after.level
+			more ..= "      Next: level " .. after.level
 		end
 		plank:say(
 			if data.winner == 0
@@ -730,8 +746,7 @@ function Moments.over(data: any, again: () -> ())
 		update = function(t: number, dt: number)
 			front:open(span(t, 0.9, 2.3))
 			local w = span(t, 2.6, 5)
-			world:merge(mine, w)
-			Season.merge(mine, w)
+			both(mine, w)
 			if pour and pourT < 7 then
 				pourT += dt
 				pour:step(pourT)
@@ -843,8 +858,7 @@ function Moments.leave(nextFamily: number, shut: () -> ())
 			update = function(t: number, dt: number)
 				front:open(1 - span(t, base - 0.1, base + 0.7))
 				local w = 1 - span(t, base, base + 0.72)
-				world:merge(nextFamily, w)
-				Season.merge(nextFamily, w)
+				both(nextFamily, w)
 				for _, s in all do
 					s.person:place(s.at, s.face, 0, dt)
 				end
@@ -910,6 +924,7 @@ function Moments.step(real: number)
 	end
 	-- whatever interrupts a way: the front of the house always ends up shut
 	local name = if now then (now :: Moment).name else ""
+	front:lamps(name ~= "" and name ~= "shut" or not inside, dt)
 	if front.amount > 0 and not FRONT[name] then
 		front:open(math.max(0, front.amount - dt * 1.4))
 	end

@@ -31,10 +31,10 @@ function Key.new(parent: Instance, word: string, at: UDim2, press: () -> ()): Ke
 	local b = Ui.picture(parent, "plank", { Name = word, Position = at, Visible = false }, 1, "ImageButton")
 	local plate = Ui.picture(b, "lock", { Position = UDim2.new(0, 74, 0.5, -2) }, 0.86)
 	local bow = Ui.picture(plate, "bow", { Position = UDim2.fromScale(0.5, 0.5) }, 0.9)
-	local text = Ui.text(b, word, 62, {
+	local text = Ui.text(b, word, 80, {
 		Name = "Word",
 		TextColor3 = Ui.Ink,
-		Position = UDim2.new(0.5, 44, 0.5, -5),
+		Position = UDim2.new(0.5, 44, 0.5, -9),
 	})
 	local stroke = text:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Color, stroke.Transparency, stroke.Thickness = Color3.fromRGB(255, 226, 160), 0.62, 1.5

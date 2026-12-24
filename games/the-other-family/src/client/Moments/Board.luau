@@ -1,6 +1,7 @@
 --!strict
 -- The name of the game on a board over the porch, on two crooked posts, with a lamp on each. Board.new() -> board:show(on)
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Drift = require(script.Parent.Drift)
 local Make = require(script.Parent.Parent.Look.Make)
 local Ui = require(script.Parent.Parent.Ui)
 local World = require(script.Parent.Parent.Look.World)
@@ -21,11 +22,23 @@ function Board.new()
 		Make.part(folder, V(1.7, 0.7, 1.7), C(o + V(x - side * 0.36, 18.3, Z + 0.9)) * lean, wood, Enum.Material.Wood)
 		-- a lamp on an iron arm shines on the board
 		Make.part(folder, V(0.2, 0.2, 3.4), C(o + V(x, 17.6, Z - 1)), iron, Enum.Material.Metal)
-		Make.part(folder, V(0.9, 1.1, 0.9), C(o + V(x, 16.9, Z - 2.5)), iron, Enum.Material.Metal)
+		Make.part(folder, V(1.15, 0.16, 1.15), C(o + V(x, 17.45, Z - 2.5)), iron, Enum.Material.Metal)
+		Make.part(folder, V(1, 0.14, 1), C(o + V(x, 16.1, Z - 2.5)), iron, Enum.Material.Metal)
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				Make.part(
+					folder,
+					V(0.11, 1.3, 0.11),
+					C(o + V(x + sx * 0.43, 16.77, Z - 2.5 + sz * 0.43)),
+					iron,
+					Enum.Material.Metal
+				)
+			end
+		end
 		local glow = Make.part(
 			folder,
-			V(0.62, 0.7, 0.98),
-			C(o + V(x, 16.8, Z - 2.5)),
+			V(0.4, 0.75, 0.4),
+			C(o + V(x, 16.6, Z - 2.5)),
 			if side < 0 then Color3.fromRGB(255, 190, 110) else Color3.fromRGB(180, 215, 255),
 			Enum.Material.Neon
 		)
@@ -41,6 +54,64 @@ function Board.new()
 		Enum.Material.Wood
 	)
 	plank.Name = "Plank"
+	-- it has snowed on one half of it, and leaves lie on the other
+	local rng = Random.new(8)
+	for i = 0, 13 do
+		local x = 44.5 + i * 1.5 + rng:NextNumber(-0.3, 0.3)
+		local d = 0.5 + 0.75 * math.min(1, i / 5) + rng:NextNumber(0, 0.35)
+		local p = Make.part(
+			folder,
+			V(rng:NextNumber(2.2, 3.6), d, d),
+			C(o + V(x, 18 + d * 0.12 - (x - 43) * 0.012, Z + 0.05))
+				* A(rng:NextNumber(0, 3), 0, rng:NextNumber(-0.05, 0.05)),
+			Color3.fromRGB(236, 244, 255),
+			Enum.Material.Sand,
+			Enum.PartType.Cylinder
+		)
+		p.Name = "Snow"
+	end
+	for _ = 1, 46 do
+		local s = rng:NextNumber(0.5, 0.95)
+		local x = 42.5 - rng:NextNumber() ^ 0.8 * 20.5
+		Make.part(
+			folder,
+			V(s, 0.05, s * 0.7),
+			C(o + V(x, 18.15 + rng:NextNumber(0, 0.4) + (43 - x) * 0.012, Z + rng:NextNumber(-0.35, 0.3)))
+				* A(rng:NextNumber(-0.7, 0.7), rng:NextNumber(0, 6), rng:NextNumber(-0.7, 0.7)),
+			Drift.Leaves[rng:NextInteger(1, #Drift.Leaves)],
+			Enum.Material.Fabric
+		)
+	end
+	-- and round the feet of the posts
+	for i = 1, 3 do
+		local d = 7.5 - i * 1.7
+		Make.part(
+			folder,
+			V(d, d, d),
+			C(o + V(60.5 + (i - 2) * 2.4, -1.5 - d * 0.3, Z + 0.4 - i * 0.5)),
+			Color3.fromRGB(232, 241, 255),
+			Enum.Material.Sand,
+			Enum.PartType.Ball
+		).Name =
+			"Snow"
+	end
+	for _ = 1, 70 do
+		local s, a, r = rng:NextNumber(0.5, 1), rng:NextNumber(0, 6.28), rng:NextNumber() * 4
+		Make.part(
+			folder,
+			V(s, 0.05, s * 0.7),
+			C(
+				o
+					+ V(
+						25.5 + math.cos(a) * r,
+						-1.4 + rng:NextNumber(0, 1.3) * (1 - r / 4),
+						Z + 0.4 + math.sin(a) * r * 0.6
+					)
+			) * A(rng:NextNumber(-0.5, 0.5), a, rng:NextNumber(-0.5, 0.5)),
+			Drift.Leaves[rng:NextInteger(1, #Drift.Leaves)],
+			Enum.Material.Fabric
+		)
+	end
 	local face = Make.part(folder, V(WIDE, TALL, 0.02), C(o + V(43, 13.9, Z - 0.17)) * A(0, 0, -0.012), wood)
 	face.Transparency, face.CastShadow = 1, false
 	local g = Instance.new("SurfaceGui")
@@ -52,7 +123,7 @@ function Board.new()
 	g.Parent = face
 	Ui.picture(g, "board", { Size = UDim2.fromScale(1, 1) })
 	-- every letter by itself, none of them quite straight
-	local size = 198
+	local size = 232
 	local x = 0
 	local letters: { { TextLabel | any } } = {}
 	local ask = Instance.new("GetTextBoundsParams")
@@ -69,10 +140,10 @@ function Board.new()
 		end
 		x += w + 3
 	end
-	local fit = math.min(1, 1370 / x)
+	local fit = math.min(1, 1400 / x)
 	for _, l in letters do
 		local i = l[3]
-		local at = UDim2.new(0.5, (l[2] - x / 2) * fit, 0.5, -10 + math.sin(i * 2.4) * 6)
+		local at = UDim2.new(0.5, (l[2] - x / 2) * fit, 0.5, -18 + math.sin(i * 2.4) * 6)
 		local turn = math.sin(i * 1.7) * 3.4
 		local below = Ui.text(g, l[1], 99, {
 			Position = at + UDim2.fromOffset(4, 9),

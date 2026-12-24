@@ -9,7 +9,7 @@ local Ui = require(script.Parent)
 
 local Score = {}
 local V2 = Vector2.new
-local K = 0.72
+local K = 0.8
 
 type Window = { pane: ImageLabel, glow: ImageLabel, side: number, light: Spring.Spring }
 
@@ -23,19 +23,19 @@ function Score.new(gui: ScreenGui)
 	local holder = Ui.make("Frame", { Name = "Holder", Size = UDim2.fromScale(1, 1) }, root)
 	-- numbers behind the house, the time in front of its foot
 	local chips, words = {}, {}
-	for i, x in { 146, -146 } do -- autumn is on the right, as when you stand in the garden
-		local chip = Ui.picture(holder, "chip", { Position = UDim2.new(0.5, x, 0, 116), ZIndex = 1 }, 0.72)
+	for i, x in { 176, -176 } do -- autumn is on the right, as when you stand in the garden
+		local chip = Ui.picture(holder, "chip", { Position = UDim2.new(0.5, x, 0, 122), ZIndex = 1 }, 0.92)
 		chips[i] = chip
-		words[i] = Ui.text(chip, "0", 40, {
+		words[i] = Ui.text(chip, "0", 52, {
 			TextColor3 = Ui.side(i),
 			FontFace = Ui.Number,
-			Position = UDim2.new(0.5, x * 0.06, 0.5, -3),
+			Position = UDim2.new(0.5, x * 0.06, 0.5, -5),
 		})
 	end
-	local house = Ui.picture(holder, "house", { Position = UDim2.new(0.5, 0, 0, 78), ZIndex = 2 }, K)
-	local plaque = Ui.picture(holder, "chip", { Position = UDim2.new(0.5, 0, 0, 160), ZIndex = 3 }, 0.92)
-	local clock = Ui.text(plaque, "4:30", 38, { FontFace = Ui.Number, Position = UDim2.new(0.5, 0, 0.5, -3) })
-	local level = Ui.text(holder, "", 22, { Position = UDim2.new(0.5, 146, 0, 156), TextTransparency = 0.05 })
+	local house = Ui.picture(holder, "house", { Position = UDim2.new(0.5, 0, 0, 86), ZIndex = 2 }, K)
+	local plaque = Ui.picture(holder, "chip", { Position = UDim2.new(0.5, 0, 0, 178), ZIndex = 3 }, 1)
+	local clock = Ui.text(plaque, "4:30", 48, { FontFace = Ui.Number, Position = UDim2.new(0.5, 0, 0.5, -5) })
+	local level = Ui.text(holder, "", 24, { Position = UDim2.new(0.5, 176, 0, 172), TextTransparency = 0.05 })
 
 	local windows: { Window } = {}
 	for i, w in Art.Windows do
@@ -73,11 +73,11 @@ function Score.new(gui: ScreenGui)
 	local pop = {
 		Spring.new(1, function(v)
 			chips[1].Rotation = (v - 1) * -22
-			(words[1] :: any).TextSize = 40 * v
+			(words[1] :: any).TextSize = 52 * v
 		end),
 		Spring.new(1, function(v)
 			chips[2].Rotation = (v - 1) * 22
-			(words[2] :: any).TextSize = 40 * v
+			(words[2] :: any).TextSize = 52 * v
 		end),
 	}
 	local shown = Spring.new(0, function(v)

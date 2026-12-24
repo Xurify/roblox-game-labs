@@ -857,6 +857,94 @@ end
 
 -- ---------------------------------------------------------------- the score: the house, sawn out of wood and painted
 --[[ Windows are where the light comes from: `Art.Windows` lists the middle of each one in pixels of this picture. ]]
+-- the sky over both seasons, seen from the garden: winter on the left, autumn on the right
+function Art.Pieces.sky(): Picture
+	local w, h = 960, 436
+	local ground = 366 -- below this it is hidden behind the garden
+	return render(w, h, function(x, y)
+		local u, v = x / w, clamp(y / ground, 0, 1)
+		-- clouds are drawn out sideways, and the two skies flow into each other along them
+		local drift = fbm(x / 260, y / 74, 11)
+		local side = edge(0.36, 0.66, u + drift * 0.2)
+		local v17 = v ^ 1.7
+		local r = mix(mix(0.045, 0.36, v17), mix(0.2, 0.98, v ^ 1.5), side)
+		local g = mix(mix(0.085, 0.56, v17), mix(0.07, 0.52, v * v), side)
+		local b = mix(mix(0.22, 0.78, v ^ 1.5), mix(0.17, 0.2, v), side)
+		-- stars, more of them high up on the cold side
+		local cx, cy = floor(x / 19), floor(y / 19)
+		if hash(cx, cy) > 0.62 + side * 0.3 + v * 0.34 then
+			local px, py = (cx + 0.2 + 0.6 * hash(cy, cx + 5)) * 19, (cy + 0.2 + 0.6 * hash(cx + 9, cy)) * 19
+			local d = sqrt((x - px) ^ 2 + (y - py) ^ 2)
+			local s = exp(-(d / (0.7 + 1.1 * hash(cx, cy + 3))) ^ 2) * (0.5 + 0.5 * hash(cx + 2, cy))
+			r += s
+			g += s * 0.98
+			b += s * 0.9
+		end
+		-- the moon and its ring of light
+		local mx, my = x - 262, y - 216
+		local md = sqrt(mx * mx + my * my)
+		local halo = exp(-md / 62) * 0.5 + exp(-((md - 62) / 16) ^ 2) * 0.05
+		r += halo * 0.62
+		g += halo * 0.82
+		b += halo
+		local disc = edge(25.5, 23.5, md)
+		local face = 0.93 + 0.1 * fbm(x / 13, y / 13, 5)
+		r = mix(r, face, disc)
+		g = mix(g, face * 0.985, disc)
+		b = mix(b, face * 0.9, disc)
+		-- the sun has just gone down behind the hill
+		local sx, sy = (x - 742) / 1.7, y - 352
+		local sun = exp(-sqrt(sx * sx + sy * sy) / 82)
+		r += sun * 0.62
+		g += sun * 0.44
+		b += sun * 0.1
+		-- three bands of cloud with a lit rim, laid on with a broad brush
+		for i = 1, 3 do
+			local n = (if i == 1 then -24 else 0)
+				+ fbm(x / (150 + i * 30) + i * 9, i * 3.3, 21) * 62
+				+ fbm(x / 34, y / 26, 31 + i) * 15
+			local top = y - (70 + i * 74 + n)
+			local c = edge(-2, 5, top) * edge(62, 6, top) * edge(-0.12, 0.22, noise(x / 190, i * 7.7, 3) + 0.08)
+			if c > 0 then
+				local rim = exp(-(max(top, 0) / 6) ^ 2) * 0.75
+				local k = c * 0.62 * edge(26, 60, md)
+				r = mix(r, mix(mix(0.2, 0.52, side), mix(0.72, 1, side), rim), k)
+				g = mix(g, mix(mix(0.31, 0.17, side), mix(0.85, 0.68, side), rim), k)
+				b = mix(b, mix(mix(0.52, 0.22, side), mix(1, 0.36, side), rim), k)
+			end
+		end
+		-- hills: snow with firs on the left, a wood of round trees on the right
+		for i = 1, 2 do
+			local far = i == 1
+			local hill = (if far then 318 else 344)
+				+ sin(x / (if far then 96 else 61) + i * 2) * 10
+				+ noise(x / 50, i) * 8
+			local step = if far then 15 else 24
+			local n = floor(x / step)
+			local k = hash(n, i * 5)
+			local dx = (x - (n + 0.5) * step) / (step * 0.5)
+			local tall = if k > 0.2 then step * (1 + k * 1.1) else 0
+			local wood = edge(0.44, 0.54, u)
+			local top = if wood > 0.5
+				then hill - tall * 0.42 * sqrt(max(0, 1 - dx * dx)) - (5 + 9 * abs(noise(x / 17, i * 3.7))) + noise(
+					x / 4,
+					y / 4,
+					i
+				) * 4
+				else hill - tall * (1 - abs(dx)) + (((hill - y) * 3.2 / step) % 1) * 3
+			local c = edge(-1, 1.2, y - top)
+			local snow = edge(-1, 2, y - hill)
+			local d = if far then 0.82 else 0.48
+			local kk = mix(0.75 + 0.5 * k, 1, snow)
+			r = mix(r, mix(mix(0.3, 0.62, snow), mix(0.62, 0.5, snow) * kk, wood) * d, c)
+			g = mix(g, mix(mix(0.44, 0.76, snow), mix(0.26, 0.22, snow) * kk, wood) * d, c)
+			b = mix(b, mix(mix(0.6, 0.98, snow), mix(0.17, 0.16, snow), wood) * d, c)
+		end
+		local cloth = fbm(x / 40, y / 5, 77) * 0.035
+		return clamp(r + cloth, 0, 1), clamp(g + cloth, 0, 1), clamp(b + cloth, 0, 1), 1, 0, 0
+	end, { relief = 0, shadow = 0 })
+end
+
 Art.Windows = {} :: { { number } }
 do
 	local W = Art.Windows

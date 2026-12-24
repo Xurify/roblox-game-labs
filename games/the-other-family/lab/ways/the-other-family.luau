@@ -133,15 +133,18 @@ return function(Lab)
 		Lab.key("Q")
 	end
 	if parts:find("e") then
-		test("scareme", 85)
-		task.wait(3.5)
-		test("scareme", 85)
-		task.wait(3.5)
-		if Watch.state == "play" then
-			slow()
+		local gone = false
+		for _ = 1, 5 do
 			Watch.trace = {}
 			test("scareme", 85)
-			beat("out", 6)
+			if beat("out", 2.4) then
+				gone = true
+				break
+			end
+			task.wait(1.2)
+		end
+		if gone then
+			slow()
 			burst("e-out", 0.1, 15)
 			normal()
 		end
