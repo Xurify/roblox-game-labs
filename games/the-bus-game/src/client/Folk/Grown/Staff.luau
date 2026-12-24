@@ -511,7 +511,7 @@ do
 				P.L = v3(-0.5, 1.0, -1.02)
 			end
 			P.pitch -= 0.05
-			P.frown -= 0.45
+			P.frown -= 0.2
 			P.browUp += 0.35
 		end,
 		jobs = function()

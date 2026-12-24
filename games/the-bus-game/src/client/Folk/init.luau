@@ -617,7 +617,7 @@ function Folk.help(self: any, way: { Vector3 }, done: (() -> ())?, ball: any)
 			side = face
 		end
 	end
-	there[#there] = last + side * 2.3
+	there[#there] = last + side * 2.42
 	self:queue({ kind = "walk", points = there, speed = BusPlan.KID_RUN * 0.8 })
 	self:queue({ kind = "tug", ball = ball or (last + v3(0, 1.4, 0)) })
 	if done then

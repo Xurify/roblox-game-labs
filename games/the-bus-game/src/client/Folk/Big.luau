@@ -74,6 +74,7 @@ function Big.rig(more: { [string]: any }): any
 		bob = 0.12,
 		waddle = 0.07,
 		tall = true,
+		calm = -0.28, -- the brows of a friendly person at rest
 	}
 	for k, v in more do
 		rig[k] = v

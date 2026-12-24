@@ -549,7 +549,7 @@ return function(Folk: any)
 		P.L, P.R = edge + v3(-0.2, 0, 0), edge + v3(0.2, 0, 0)
 		if u < 0.35 then
 			local k = ease(u / 0.35)
-			P.bow -= 0.3 * k
+			P.bow -= 0.12 * k
 			P.rise += 0.1 * k
 			P.browUp = 0.8
 		elseif u < 1.3 then
@@ -677,7 +677,7 @@ return function(Folk: any)
 		P.yaw, P.pitch, P.roll, P.bow, P.tilt = 0, 0, 0, 0, 0
 		P.turn, P.side, P.rise, P.down = 0, 0, 0, 0
 		P.legL, P.legR, P.together, P.toes = sitLeg * s, sitLeg * s, 0, 0
-		P.shut, P.browUp, P.frown, P.mouth, P.open, P.joy = 0, 0, 0, rig.rest or "smile", 0, false
+		P.shut, P.browUp, P.frown, P.mouth, P.open, P.joy = 0, 0, rig.calm or 0, rig.rest or "smile", 0, false
 		P.droop, P.bristle, P.flap, P.wrap = 0, 0, 0, 0
 		P.quick, P.breath, P.still, P.bubble, P.jolt, P.poleR = 110, 1, false, nil, false, nil
 		P.gazeAt, P.gazeYaw, P.gazePitch, P.gazeCam, P.yawBias, P.earUp = nil, nil, nil, false, 0, 0

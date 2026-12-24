@@ -264,7 +264,7 @@ end
 -- a big animal has lost its courage; a duckling gets it up
 function SHOW.help()
 	studio()
-	kit.look(v3(2.6, 41.9, -8.9), v3(-0.6, 41.7, -3.9))
+	kit.look(v3(3.5, 42.3, -7.9), v3(-0.35, 42.15, -4.1))
 	local list = four(1)
 	local floor = cf(0.4, 40, -3.2) * ang(0, 0.75, 0)
 	local bear = DemoBear.new(props, floor)
