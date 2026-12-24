@@ -87,7 +87,7 @@ local function engine(p: Pen)
 		v2(0.5, 4.6),
 		v2(0.48, 5.5),
 		v2(0.8, 6.1),
-		v2(0.82, 6.35),
+		v2(0.92, 6.35),
 		v2(0.6, 6.35),
 		v2(0.36, 5.6),
 		v2(0.0005, 5.6),
@@ -470,7 +470,7 @@ function Toys.cat(parent: Instance)
 		end)
 		local l = r.piece("lid", function(p: Pen)
 			p("fur"):lathe(
-				{ v2(0.91, 0), v2(0.88, 0.3), v2(0.7, 0.6), v2(0.38, 0.82), v2(0.0005, 0.9) },
+				{ v2(0.91, 0), v2(0.88, 0.3), v2(0.7, 0.6), v2(0.38, 0.92), v2(0.0005, 0.9) },
 				18,
 				nil,
 				GINGER
@@ -710,7 +710,7 @@ function Toys.cat(parent: Instance)
 			local along = math.clamp(d:Dot(eye.LookVector), 0, 4.5)
 			near = math.min(near, (d - eye.LookVector * along).Magnitude)
 		end
-		local clear = math.clamp((4.4 - near) / 1.2, 0, 1) * 0.82
+		local clear = math.clamp((4.4 - near) / 1.2, 0, 1) * 0.92
 		if math.abs(clear - faded) > 0.03 or (clear == 0 and faded ~= 0) then
 			faded += (clear - faded) * math.min(1, dt * 14)
 			if clear == 0 and faded < 0.02 then

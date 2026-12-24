@@ -498,9 +498,9 @@ function H.sticks(long: number): (Pen) -> ()
 			p("wood"):box(v3(0.6, 0.16, 5.7), 0.03, cf(x, -0.05, i % 3 * 0.04) * ang(0, (i * 5 % 7 - 3) * 0.004, 0), c)
 		end
 		for i = 0, math.floor(long / 7) do
-			local x, s = -long / 2 + 1.6 + i * 7, if i % 2 == 0 then 1 else -1
+			local x, s = -long / 2 + 8.6 + i * 7, if i % 2 == 0 then 1 else -1
 			if x < long / 2 then
-				p("wood"):box(v3(0.26, 0.24, 5.4), 0.04, cf(x, 3.5, 0), rgb(222, 178, 122))
+				p("wood"):box(v3(0.26, 0.24, 6), 0.04, cf(x, 3.5, 0), rgb(222, 178, 122))
 				p("ink"):blob(v3(0.42, 0.4, 0.7), 2, cf(x, 3.46, s * 2.2), if i % 3 == 1 then rgb(40, 34, 38) else RED)
 			end
 		end
