@@ -951,6 +951,12 @@ return function(Lab)
 		end
 		return false
 	end
+	-- both headlamps and both sides of the bonnet do: the nearer one. The others are done from their first place
+	local function fixAt(id)
+		local one, two = BusPlan.FIX[id][1], BusPlan.FIX[id][2]
+		local near = (id == "lamps" or id == "boil") and (two - here()).Magnitude < (one - here()).Magnitude
+		return near and two or one
+	end
 	local function drive(s)
 		if not Hands.driving then
 			hold("S", false)
@@ -1209,15 +1215,11 @@ return function(Lab)
 				if
 					use(
 						BusPlan.FIX[s.state.work.id]
-								and BusPlan.FIX[s.state.work.id][1] + (s.state.work.id == "tyre" and Vector3.new(
-									-2.4,
-									1.6,
+								and fixAt(s.state.work.id) + (s.state.work.id == "tyre" and Vector3.new(-2.4, 1.6, 0) or s.state.work.id == "door" and Vector3.new(
+									-2.6,
+									4,
 									0
-								) or s.state.work.id == "door" and Vector3.new(-2.6, 4, 0) or Vector3.new(
-									0,
-									3,
-									2.4
-								))
+								) or Vector3.new(0, 3, 2.4))
 							or BusPlan.HANDLES[1] + Vector3.new(0, 2.6, -1.4),
 						({ tree = "saw", boil = "water_bonnet", lamps = "bulb", door = "unjam" })[s.state.work.id]
 							or s.state.work.id == "tyre" and (s.state.work.done < 0.4 and "jack" or "wheel")
