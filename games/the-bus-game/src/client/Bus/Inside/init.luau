@@ -16,6 +16,7 @@
   inside:part(id, on)     "curtains" "lamps" "cocoa2" "stairs": what was bought
   inside:tool(name, on)   "broom" "mop": hangs there or not
   inside:radio(on)        its dial glows
+  inside:mess(id, at)     something is spilt there, inside:clean(id) wipes it away
   inside:drive(speed, steer, pull)   every frame: dials, wheel, everything that hangs
   inside:hop(k)           a bump: everything that hangs jumps
   inside:step(dt)
@@ -32,6 +33,7 @@ local Galley = require(script.Galley)
 local Cab = require(script.Cab)
 local Clutter = require(script.Clutter)
 local Rack = require(script.Rack)
+local Mess = require(script.Mess)
 
 local Inside = {}
 Inside.__index = Inside
@@ -51,6 +53,7 @@ type Self = typeof(setmetatable(
 		machine: Galley.Machine,
 		pile: Galley.Rack,
 		washing: Rack.Rack,
+		spilt: Mess.Mess,
 		box: Galley.Box,
 		boxAt: CFrame,
 		cabin: Cab.Cab,
@@ -199,6 +202,7 @@ function Inside.new(parent: Instance): Self
 		washing = got.washing,
 		box = got.box,
 		boxAt = got.box.at,
+		spilt = Mess.new(model),
 		cabin = got.cabin,
 		kept = got.kept,
 		lights = lights,
@@ -281,6 +285,12 @@ function Inside.blankets(self: Self, n: number)
 end
 function Inside.rack(self: Self, hang: { number }, damp: { number }, level: any?, aside: boolean?)
 	Rack.set(self.washing, hang, damp, level or {}, aside)
+end
+function Inside.mess(self: Self, id: number, at: Vector3)
+	self.spilt:add(id, at)
+end
+function Inside.clean(self: Self, id: number)
+	self.spilt:wipe(id)
 end
 function Inside.part(self: Self, id: string, on: boolean)
 	if id == "curtains" then
@@ -424,6 +434,7 @@ function Inside.step(self: Self, dt: number)
 	Fittings.stepCurtains(self.drapes, dt)
 	Galley.stepMachine(self.machine, t)
 	Galley.stepBox(self.box, t, dt)
+	self.spilt:step(dt)
 end
 
 function Inside.destroy(self: Self)

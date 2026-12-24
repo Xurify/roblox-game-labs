@@ -10,7 +10,7 @@ local Crew = require(script.Parent)
 local Mirror = require(client.Bus.Mirror)
 local Mesh = require(client.Kit.Mesh)
 
-local WHAT = "things"
+local WHAT = "crew"
 
 local Demo = {}
 local v3, cf = Vector3.new, CFrame.new
@@ -124,11 +124,26 @@ function Demo.play(kit: any)
 			while not c.fig do
 				task.wait()
 			end
+			task.wait(0.3) -- until the hood and the ball are put away
 			local sum = 0
 			for _, p in c.fig.pieces do
 				sum += if p.shown then p.part:GetAttribute("Tris") or 0 else 0
 			end
 			print(string.format("SAY %s has %d triangles", NAMES[i], sum))
+			local most: { { name: string, n: number } } = {}
+			for _, p in c.fig.pieces do
+				if p.shown then
+					table.insert(most, { name = p.part.Name, n = p.part:GetAttribute("Tris") or 0 })
+				end
+			end
+			table.sort(most, function(x, y)
+				return x.n > y.n
+			end)
+			local line: { string } = {}
+			for k = 1, math.min(12, #most) do
+				line[k] = most[k].name .. " " .. most[k].n
+			end
+			print("SAY most:", table.concat(line, ", "))
 		end
 		task.wait(1)
 		shot("crew-front", v3(0, 4.4, 11), v3(0, 3, 2), 1)
@@ -263,6 +278,13 @@ function Demo.play(kit: any)
 		shot("thing-bench", v3(-2.6, 4.4, -2.6), v3(-7, 2.4, 0))
 		shot("thing-wet", v3(-1, 4.8, -9), v3(-6, 2.2, -5))
 		shot("thing-net", v3(2.4, 4.9, 6), v3(8, 9, 2))
+		inside:mess(1, v3(1.6, 3, -4))
+		inside:mess(2, v3(-1.8, 0, 9))
+		task.wait(1.5)
+		shot("thing-mess", v3(0.4, 4.9, 1.6), v3(1.4, 0, -3))
+		shot("thing-runner", v3(0, 4.9, 13), v3(0, 0, 1))
+		shot("thing-runner2", v3(0, 4.9, -6), v3(0, 0, -15))
+		shot("thing-mess2", v3(-1, 4.9, 4.6), v3(-1.6, 0, 9.6))
 	end
 	if has("small") then
 		-- the small ones: a sleeping kid in both arms, white with foam, in the Lost and Found box with a hat on

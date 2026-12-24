@@ -563,6 +563,8 @@ function Galley.box(model: Model): Box
 			b:box(v3(W, 0.56, 0.16), 0.04, at * cf(0, y, s * (D / 2 - 0.08)) * ang(0, 0, sin(i * 3 + s) * 0.008), col)
 			b:box(v3(0.16, 0.56, D - 0.1), 0.04, at * cf(s * (W / 2 - 0.08), y, 0), col)
 		end
+		-- the wall of the bus is round there and came into the box: a board across the corner
+		b:box(v3(2.3, 0.56, 0.12), 0.03, at * cf(-1.52, y, 0.78) * ang(0, -pi / 4, 0), col)
 	end
 	b:box(v3(W - 0.2, 0.12, D - 0.2), 0.02, at * cf(0, 0.12, 0), C.bark)
 	for _, x in { -1, 1 } do

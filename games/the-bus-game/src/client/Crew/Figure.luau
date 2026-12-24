@@ -328,6 +328,7 @@ function Figure.foam(self: any, seconds: number)
 end
 function Figure.hat(self: any, on: boolean)
 	away(self, "hat")
+	self.hatted = on -- not on top of the cap
 	if on then
 		put(self, hatPart(), "hat", 0.94)
 	end

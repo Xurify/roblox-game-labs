@@ -477,17 +477,18 @@ end
 
 function Fittings.runner(model: Model)
 	local b = Mesh.new()
-	-- slightly wavy, a corner that has turned up, fringe at both ends
-	local z0, z1 = -11.4, 19.2
-	local rows, cols = 40, 8
+	-- slightly wavy, fringe at both ends. The shell lays a runner of its own at y 0.05 (4.4 wide, z -13.4 to 21): this one
+	-- lies on top of all of it, or the two patterns cut each other to pieces
+	local z0, z1 = -13.6, 21.2
+	local rows, cols = 46, 8
 	local ids: { { number } } = {}
 	for j = 0, rows do
 		ids[j] = {}
 		for i = 0, cols do
 			local x, z = (i / cols - 0.5) * 5.2, z0 + (z1 - z0) * j / rows
-			local y = 0.05 + math.noise(x * 0.5, z * 0.35, 3) * 0.035
+			local y = 0.09 + math.noise(x * 0.5, z * 0.35, 3) * 0.035
 			if i == 0 or i == cols then
-				y = 0.02
+				y = 0.058
 			end
 			x += math.noise(z * 0.16, 7, 1) * 0.16
 			ids[j][i] = b:vert(v3(x, y, z), Color3.new(1, 1, 1))
@@ -508,7 +509,7 @@ function Fittings.runner(model: Model)
 		local s = if z < 0 then -1 else 1
 		for i = 0, 25 do
 			local x = (i / 25 - 0.5) * 5.0
-			f:box(v3(0.1, 0.03, 0.42), 0.01, cf(x, 0.03, z + s * 0.2) * ang(0, sin(i * 7) * 0.3, 0), C.cream)
+			f:box(v3(0.1, 0.03, 0.42), 0.01, cf(x, 0.055, z + s * 0.2) * ang(0, sin(i * 7) * 0.3, 0), C.cream)
 		end
 	end
 	Art.set(f, model, "Fringe", { smooth = 20 })
