@@ -78,8 +78,11 @@ function Mess.new(model: Model): Mess
 	return setmetatable({ model = model, pools = {}, wiped = {} }, Mess)
 end
 function Mess.add(self: Mess, id: number, at: Vector3)
-	if self.pools[id] then
-		return
+	local old = self.pools[id]
+	if old then
+		-- a new trip counts from 1 again
+		old.part:Destroy()
+		self.pools[id] = nil
 	end
 	self.wiped[id] = nil
 	task.spawn(function()
@@ -99,7 +102,13 @@ function Mess.add(self: Mess, id: number, at: Vector3)
 		self.pools[id] = { part = part, size = t.Size, at = home, k = 0.05, gone = false }
 	end)
 end
-function Mess.wipe(self: Mess, id: number)
+function Mess.wipe(self: Mess, id: number?)
+	if not id then
+		for n in self.pools do
+			self:wipe(n)
+		end
+		return
+	end
 	local p = self.pools[id]
 	self.wiped[id] = true
 	if p then

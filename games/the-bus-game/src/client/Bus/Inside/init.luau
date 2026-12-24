@@ -16,7 +16,7 @@
   inside:part(id, on)     "curtains" "lamps" "cocoa2" "stairs": what was bought
   inside:tool(name, on)   "broom" "mop": hangs there or not
   inside:radio(on)        its dial glows
-  inside:mess(id, at)     something is spilt there, inside:clean(id) wipes it away
+  inside:mess(id, at)     something is spilt there, inside:clean(id) wipes it away, without id everything
   inside:drive(speed, steer, pull)   every frame: dials, wheel, everything that hangs
   inside:hop(k)           a bump: everything that hangs jumps
   inside:step(dt)
@@ -289,7 +289,7 @@ end
 function Inside.mess(self: Self, id: number, at: Vector3)
 	self.spilt:add(id, at)
 end
-function Inside.clean(self: Self, id: number)
+function Inside.clean(self: Self, id: number?)
 	self.spilt:wipe(id)
 end
 function Inside.part(self: Self, id: string, on: boolean)
