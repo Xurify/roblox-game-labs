@@ -10,7 +10,7 @@ import argparse, concurrent.futures as cf, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-SLUGS = "anvil-brawl catalyst-isles chaos-channel cloudwright dodgeblitz-arena doppel-agents frostline-express primal-hunt prop-panic sandsail-corsairs scrap-titans".split()
+SLUGS = "anvil-brawl catalyst-isles chaos-channel cloudwright dodgeblitz-arena doppel-agents frostline-express primal-hunt prop-panic sandsail-corsairs scrap-titans the-way-you-came".split()
 WRAP = """local function _probe()
 %s
 end

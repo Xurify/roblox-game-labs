@@ -1,0 +1,147 @@
+# The Way You Came: why it works this way
+
+**How strong is the reason?** Research (a study measured it), Platform (Roblox or another platform says so), Developer (a maker explains their own choice), Example (another work does it), Owner (Xurify decided it), Measured (we counted it ourselves), Guess (our own idea, nothing proves it yet). A real person playing beats all of them.
+
+## The game as it is now (second design, 2026-12-23)
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| Go in, take a person, get out past your own dolls | You need a reason to walk back along your own way | **Example**: in Escape Tsunami for Brainrots you run out, carry one thing back, and lose only what you carry ([Beebom](https://beebom.com/escape-tsunami-for-brainrots-walkthrough-beginners-guide/)) | Rescuing people is not new: [99 Nights in the Forest](https://www.gosugamers.net/entertainment/news/77777-99-nights-in-the-forest-how-this-endless-roblox-game-had-me-addicted-in-2025) does it | Built |
+| A line of dolls, one every 15 s, not one follower a minute behind | With 15 s you see the copying, with 60 s you hardly do | **Example**: Mario's Cosmic Clones copy every move in a row ([MarioWiki](https://www.mariowiki.com/Cosmic_Clone)). The number 15 is a **Guess**, checked with test players in `scripts/fare.luau` | Only avoiding a copy did not take off on Roblox: [Escape Your Past Self Tower](https://obby.wiki/Escape_Your_Past_Self_Tower) had 35 likes and 17 dislikes | Built |
+| Dolls that meet break each other, and it pays | The growing line has to be a chance, not only a danger | **Example**: Pac-Man CE DX lets you eat the whole train of ghosts behind you ([Wikipedia](https://en.wikipedia.org/wiki/Pac-Man_Championship_Edition_DX), [Game Informer](https://gameinformer.com/games/pac-man_championship_edition_dx/b/xbox360/archive/2010/11/18/pac-man-sequel-improves-on-perfection)) | Players may not see why two dolls broke | Built |
+| The mousetrap lies on your own footprints and never hurts you | You cannot put it in a wrong place | **Example**: a player of a game jam wanted to lure hunters into a trap with footprints and could not get it to work ([itch](https://itch.io/post/10174461)) | | Built, pays like a crash since the review |
+| You need the dolls: they pull your lever again and open the front door | Otherwise you would only run away | **Example**: Echoplex needs its Echo to open doors ([PC Gamer](https://www.pcgamer.com/au/echoplex-is-a-creepy-puzzler-that-pits-you-against-a-stalking-doppelganger)) | Its players said "it wasn't entirely clear what was opening the doors" ([Steam reviews](https://steamcommunity.com/app/611060/reviews/?browsefilter=toprated)). Ours: a thread runs from the lever to the gate, a lantern turns red at the door | Built |
+| Caught: about two seconds, the same house, no menu | You remember what you did wrong and try at once | **Research, one review**: a review of Celeste's story credits fast respawning for keeping players going ([GDC, PDF](https://media.gdcvault.com/gdc2023/GNR/Will+Farhat+Game+Narrative+Review.pdf)). **Developer**: DOORS says "use each death as a lesson" ([Roblox](https://www.roblox.com/games/6516141723/DOORS)) | | Built, measured in REPORT.md |
+| You see your last seconds from above, and the whole run after a win | It explains what happened without a word | **Example**: Cubed3 found Echoplex easy to get lost in, and quick retries kept it manageable ([Cubed3](https://www.cubed3.com/games/reviews/pc/echoplex)) | | Built |
+| No long recordings and no waiting | Waiting for your own copy is boring | **Example**: in Talos Principle, long safety margins mean waiting ([Electron Dance](https://www.electrondance.com/i-hate-playing-with-myself/), [Steam forum](https://steamcommunity.com/app/2806640/discussions/0/830459392060095110)) | The front door makes you wait up to 10 s on purpose | Built |
+| Every new thing is shown by a place, not by text | People don't read | **Platform**: Roblox says players generally don't like to read instructions ([Roblox](https://create.roblox.com/docs/production/game-design/onboarding-techniques)). **Example**: floor 4 of Cursor\*10 teaches that one cursor is not enough ([Critical-Gaming](https://critical-gaming.squarespace.com/blog/2009/1/4/cursor10-ftw-give-yourself-a-hand.html)), and each world of Braid shows its rule first ([Wikipedia](https://en.wikipedia.org/wiki/Braid_(video_game))) | Nobody has played it without being told yet | Built |
+| Friends' dolls catch everybody | Mistakes of your copies are funny together | **Example**: in Quantum League they are "frustrating and hilarious in equal measure" ([PC Gamer](https://www.pcgamer.com/quantum-league-review/)) | Four players with dolls each fill a hall quickly, so there are two dolls each from three players on | Built, tested with two players on the server only |
+| The doll turns its head to you when you pass closely | Cheap and creepy | **Example**: Doppel, a Roblox monster that copies you, always faces you ([Japanese Pressure wiki](https://wikiwiki.jp/presjp/Doppel)) | | Built |
+| A cloth tag on the shut front door and on the gate counts the seconds until it opens | Otherwise you stand before a locked door and don't know why. A number needs no words | **Owner**, about the first version: "how do you complete it?" The tag itself is a **Guess** | You look at the number instead of listening for the knock | Built, seen in a test play of night 3 |
+| The front door opens 1 s before a doll steps in and shuts 4 s after. The knock still comes 2.5 s before | It used to open 2.5 s before, onto an empty porch, and you strolled out before the doll was there. Now it stands on the porch and comes at you, and whoever steps aside gets 4 s instead of 2.5 | **Measured** with test players: somebody 8 studs from the door who starts 0.3 s after it opens is caught on all five nights, before it was none. Somebody who stands 6 studs beside their footprints and leaves 0.8 to 3 s after it opens got out 75 times out of 75, over nights 1 to 25. That it is more exciting is a **Guess** | You wait 1.5 s longer. Whoever stands right at the door still slips out in front of the doll | Built |
+| The gate stays open 6 s, not 5 | It was easy to just miss it, and then you stood there for another round | **Measured**: the longest wait of a careful test player at the gate of night 3 fell from 17.6 to 8 s. At 8 s open you could run from the lever to the gate and would not need the doll any more | | Built |
+| A trap pays like a crash, and the third star counts broken dolls: a crash is two, a trap is one | Using the trap was a mistake: it paid nothing, and it broke the doll that would have crashed for the star of night 2 | **Measured**: 40 careful runs of night 2 got the star every time without the trap and never with it; now every time both ways. Three crashes on night 4 were never reached in 80 runs. "Break 3 dolls" is reached in 37 to 47% of the wins of slow and clumsy test players, who stay inside longer, and never by one who hurries out | At most 3 breaks a night pay, so nobody has to stay inside to collect | Built |
+| Some endless nights have a house we picked | Everybody gets the same house on the same night, so a bad one is bad for everybody | **Measured**: on nights 17, 21 and 23 a careful test player was caught in 2 to 12% of 40 runs, on night 25 one who never looks only in 17%. The new ones: 0% and at least 71%. Nights 6 to 25 are now all tested this way, nights 26 to 45 were tried once and were fine too | Later nights can still have a bad house | Built |
+| The last five people sit at the fire, the paints get farther apart (60, 160, 320, 560 buttons), night 6 is dark, and the eight people after night 5 have colours of their own | After night 5 nothing you won could be seen, and all paints were bought by about night 11 | **Measured** for the paints (test players), the rest is a **Guess** | After 560 buttons they are only a number again | Built |
+| Never more than eight dolls | More copies are only a mess | **Example**: GRIMLOOP adds an echo every 30 s and reaches 40 by minute 20 ([Steam](https://store.steampowered.com/app/4709620)) | | Built: 2, 4, 6, then 8 at once |
+
+**Is it new?** Partly. A deadly delayed copy that you also need for doors exists: Echoplex did both in first person. We found no game where you break your copies with traps on your own path, and none where your way in becomes the timetable of your way out. That is no proof that none exists. Other games about recording yourself are on the way: [Echoed](https://store.steampowered.com/app/4749380/Echoed/), [Echoes](https://store.steampowered.com/app/5453960), [Echo Shift](https://store.steampowered.com/app/4199420).
+
+## The first version (replaced)
+
+One follower, sixty seconds behind you, endless floors and stairs. Kept because some reasons still count: the double, the house at night, no chase music, real sounds.
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| A long, random psychological horror game that is hard to put down | Asked for | **Owner**, 2026-12-23: "really long and procedurally randomly generated", "genuinely scary, suspenseful, but addicting", "Research what movies do" | | Plan |
+| It walks your own route, one minute later | You know it is coming, and from where. That is suspense instead of surprise | **Example**: Hitchcock's bomb under the table: "whenever possible the public must be informed" ([Hitchcock and Truffaut](https://nofilmschool.com/alfred-hitchcock-and-francois-truffaut-explain-surprise-vs-suspense)). The way we do it is a **Guess** | Players who understand it fully may stop being afraid, so every chapter adds one rule | Plan |
+| It looks like you | Meeting yourself is an old fear, and Roblox players all have their own figure | **Example**: in [Us](https://en.wikipedia.org/wiki/Us_(2019_film)) a family is attacked by their doubles | A silly outfit can be funny instead of scary | Plan |
+| Your lamps go out behind you, one by one | You can see time running out without a clock on the screen | **Guess**. It follows from the first rule | A dark game can be hard to see on a phone | Built |
+| We never point at it | You start searching every dark corner yourself | **Developer**: the maker of It Follows planned this in the script; "there are figures in the background that are much easier to miss" ([Den of Geek](https://www.denofgeek.com/movies/it-follows/34247/david-robert-mitchell-interview-it-follows-and-horror)) | Some players will miss it, so the dollhouse shows it afterwards | Plan |
+| The house does not add up, and some rooms are far too big | You feel lost without knowing why | **Developer**: Kubrick on The Shining: "The hotel's labyrinthine layout and huge rooms, I believed, would alone provide an eerie enough atmosphere" ([Den of Geek](https://www.denofgeek.com/movies/iconic-set-design-the-shinings-overlook-hotel/)) | Getting lost can also just be annoying. The same page says people disagree on whether the impossible rooms were on purpose | Plan |
+| Quiet after a close call | Fear wears off if it never stops | **Developer**: in Alien: Isolation a director watches how threatened you are, and at the peak it "backs off and sends the alien elsewhere". The alien itself is never told where you are ([Game Developer](https://www.gamedeveloper.com/design/the-perfect-organism-the-ai-of-alien-isolation)) | Ours follows a fixed rule and can't be sent away. Only the house gets quiet | Plan |
+| Not as scary as possible, but just scary enough, with a setting | Too much fear is less fun | **Research**: "enjoyment has an inverted-U-shaped relationship with fear", 92 visitors of a haunted house ([Andersen and others, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7734554)) | One haunted house, not a video game | Plan |
+| Harsh, scream-like sounds only in the few biggest moments | They work, so they must stay rare | **Research**: horror films had more "noisy screams than expected" in a comparison of 102 films ([Blumstein and others, 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC3001365/)). Keeping them rare is a **Guess** | It shows what films do, not what works best | Plan |
+| One simple rule you can say in a sentence | You are looking for something wrong within a minute | **Example**: in The Exit 8 you turn back when something is off, and need eight correct choices in a row; a critic found it "impossible to not grow paranoid" ([Wikipedia](https://en.wikipedia.org/wiki/The_Exit_8)) | We must not become a spot-the-difference game | Plan |
+| No blood, no wounds | More people may play it, and it fits this kind of fear better | **Platform**: Roblox's "Mild" allows mild fear for all ages, "Moderate" allows moderate fear from 9 years ([content maturity](https://create.roblox.com/docs/production/promotion/content-maturity)) | Our label is only known after filling in the questionnaire. "Moderate" is likely | Rule |
+| Progress shows as lit windows on the title house | You see it before you read anything | **Example**: Slopwater, see below | | Plan |
+| Everything looks like a handmade model | Simple shapes look like a choice, and "nothing here is real" becomes part of the story | **Guess** | Toys can look cute | Plan |
+
+## How chapter 1 plays
+
+Made while building step 1. Almost all of these are guesses: they follow from the one rule, and nobody has played them yet.
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| Your first step on a floor starts the minute | Reading the room, or a slow phone, never costs you time | **Guess** | You can stand still at the start for as long as you like | Built |
+| On floor 1 the first lamp hangs beside the doorway out of the entrance | It is the first thing to do, one second after your first step, and nobody has to explain that lamps can be switched on. A minute later it is also the light it walks out of, seen from across the courtyard | **Measured**: before this, the first lamp was behind you in some houses and the next one 50 studs away. That it reads as "it did what I did" is a **Guess** | You can walk past it. Then the doorway stays dark and you see less | Built |
+| On floor 1 a little lift has to bring the key. It arrives just after the one behind you has come in | Without it a quick player had left before there was anything to see. Now you stand at the window when it walks through the hall you were just in | **Measured**: the test player, who knows the way, was at the key after 26 seconds. The lift is a **Guess** | That quick player waits about 40 seconds at the window. Somebody who looks around waits less | Built |
+| One sentence of help, only once, when you have seen it: "Don't go back the way you came." | The picture explains it, the sentence confirms it | **Guess** | Players who can't read English only have the picture | Built |
+| It has your clothes, but it is made of wood, its eyes are painted shut and it has no mouth | In chapter 1 it does not look at you, not even from two metres. Shut eyes make that visible | **Guess** | From far away you can't see the face. A wooden doll can look sweet | Built |
+| It presses the same switches as you | A lamp you switched on goes out. A lamp you switched off goes on again | **Guess**, from the first rule | It takes a while to understand | Built |
+| It closes a door you opened, once it is through. A shut door in its way opens and shuts again | You can shut doors on purpose and hear where it is | **Guess** | Shutting doors slows you down, and few will think of it | Built |
+| You hear it come in, everywhere in the house | You always know when the minute is over | **Guess** | It takes away some doubt | Built |
+| The longer you have heard nothing, the further its steps carry. They always come from where it really is | Never more than 45 seconds without a sign, and still no lie | **Measured** in 3,000 simulated floors and in the test plays, see REPORT.md | You can't judge its distance by loudness alone | Built |
+| The colours fade when it is near | A warning without a warning sign | **Guess** | Hard to notice in a dark room | Built |
+| A clock ticks beside the key | You can find it by ear, so getting lost stays short | **Guess** | It makes the search easier | Built |
+| Every door has a pane above it that holds a little moonlight, and the stair door has a lamp that never goes out | Dark, but you always see the next way out | **Guess** | Less dark than horror fans may want. The setting "strong" is darker | Built |
+| Running costs nothing | One minute later it runs too, and that is price enough | **Guess** | Players may run all the time | Built |
+| The spare time shrinks from 30 seconds on floor 1 to 8 seconds from about floor 20 | Tension without new rules | **Guess**. The generator proves every floor with a walker who never runs | The walker knows the way. A real player doesn't | Built |
+| Caught: it stands where you stand and looks you in the face for less than a second. Then the dollhouse. Only this floor is lost, and the next one is new | A fair price, and no blood | **Guess** | Repeating a floor can annoy | Built |
+| The landing is safe | You need to breathe before the next floor, see "Quiet after a close call" | **Guess** | You can wait there forever | Built |
+| Three settings for the fright. "Gentle" is brighter and quieter and never shows you its face | See "just scary enough" above | **Research**, the same study | Three steps can't fit everybody | Built |
+| Sound captions are on from the start | Many people play without sound, and here sound is half the game | **Guess** | They also give away sounds you would have missed | Built |
+| All sounds are real recordings by ProSoundEffects, the music is by APMOfficial | The pitched built-in sounds were "so freaking bad", and sounds made by AI feel fake | **Owner**, 2026-12-23. Every number is listed in [sounds.md](sounds.md) | Picked by name and measurement, not by ear | Built |
+| A doll steps in bare wood, 7 dB louder than you | You must know at once which steps are yours | **Measured** from the waveforms, see [sounds.md](sounds.md) | Many dolls at once may get busy | Built |
+| Finds and stars climb one chord, played by a real music box | Getting things should sound like one tune, never like a list of beeps | **Measured**: the pitch of 35 single notes; six of them make one E major chord | | Built |
+| Near a doll the music loses its body and a low pulse gets faster | You feel it before you look round | **Guess** | A phone speaker hardly plays the pulse. There the thin music has to do it | Built |
+| The sounds use Roblox's older Sound objects, not the newer AudioPlayer | Our test window mutes and counts these, and walls and distance are worked out in our own code anyway | **Platform**: Roblox prefers AudioPlayer for new work but says "Sound isn't deprecated" (its best practices list, 2026-12-15) | No echo worked out from the real rooms | Built |
+| One picture on every floor is a photograph of the room you just left, with you in it, from behind | A quiet wrong detail. Nothing points at it | **Guess**. The idea was in the task for step 1 | Many will walk past it | Built |
+| A painting of a hall with somebody at the far end, a little nearer every second floor | The same | **Guess** | The same | Built |
+| Left and right arrow turn your head | People on a laptop without a mouse can play | **Guess** | | Built |
+
+## With friends
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| Two to four friends in one house, moved forward from step 3 | Asked for | **Owner**, 2026-12-23: "I also would love to make a multiplayer horror game", and later the same day "it's fine to also go with your original idea so that we can test out a singleplayer experience". So one player first, friends in step 2. **Platform**: Roblox counts "[co-play](https://create.roblox.com/docs/videos/recommended-for-you-algorithm-q-a)" when it recommends games | Company makes people braver, so it may be less scary | Plan |
+| One game instead of a second horror game | The rule gets better with every player: now you can't trust your friends either | **Guess** | It has to be good alone and together | Plan |
+| It works without talking | Many players can't use voice | **Platform**: voice chat is for "13+ age-verified users in a specific set of countries" and needs a published place ([Roblox](https://create.roblox.com/docs/chat/voice-chat)). Fixed messages are allowed for playing together, not for chatting ([Roblox, March 2026](https://devforum.roblox.com/t/march-26-2026-an-update-on-our-age-check-to-chat-fast-follow-roadmap/4539685)) | Friends who can talk have it easier | Plan |
+| If you are caught, you watch the dollhouse and can knock on rooms | Nobody should sit and wait, and your friends can't be sure the knock helps them | **Guess** | A good watcher could make it too easy, so both figures of a friend look the same | Plan |
+| We never record voices | Copying a friend's voice would be scary, but it is private | **Guess**. [Mimesis](https://www.dexerto.com/gaming/new-horror-game-uses-ai-to-copy-you-and-your-teammates-movements-and-voices-3200757/) has monsters that copy players' voices | We give up a strong scare | Rule |
+
+## What we learned from Slopwater
+
+[Slopwater (Opus 5.6 Edition)](https://games.tslop.org/slopwater-opus/) is a browser game about a tiny submarine in a dark sea. We read its code on 2026-12-23; we did not copy any of it.
+
+- **Its unease does not come from dying.** The words "death", "damage" and "chase" do not appear in its game code. The sea is full of huge household things: an 18 m door key, a 360 m clothesline, a dining table for 40.
+- **One lit window.** The title picture is a giant dark house with one light on. "More windows light up as you find things." That is the progress bar and the goal.
+- **Things react to what you don't do.** "When nothing moves, they get up and crawl toward the lit window."
+- **You hear it before you see it.** Places are announced by sound captions such as "slow, heavy breathing" or "slow music behind a wall", each with its own range.
+- **One odd line per thing, more than 60 of them.** "It's made of stone. The book is about you."
+- **Something rare.** An eclipse with creatures that only come up then.
+- **What we do differently.** Its sea is one fixed, handmade map, and you can't lose. We need random houses and something that comes after you.
+
+## Dropped
+
+| Idea | Why |
+|---|---|
+| Switch off every light in the house, then get back to bed | [Lights Off!](https://www.pcgamer.com/this-free-horror-game-is-about-the-sheer-terror-of-turning-off-the-lights-before-bed) already does exactly this, down to closing your eyes in bed |
+| The name "After You" | Used by [another psychological horror game](https://www.fandom.com/articles/crossy-road-creator-goes-horror) |
+| Hiding in cupboards | Every horror game has it, and here it can't work: it goes where you went |
+| A bar that empties while you run | One more thing to look at. The echo of your own running is the price |
+| The key simply lying there on floor 1 | The test player had it after 26 seconds and never saw what was coming |
+| Glass in the courtyard windows | It mirrored the candles and hid who was walking on the other side |
+
+## What you see when dolls break, and their eyes (2026-12-23, evening)
+
+"Measured" means measured by us in our own test runs. "Guess" means nobody has tested it on players yet.
+
+| Decision | Why |
+|---|---|
+| A crash is heard in the whole house, all lamps dip, the pieces glow red through the walls, and the beads at the top run into each other and burst | Measured: in five nights with real keys all 7 breaks happened out of sight, 29 to 156 studs away, and the sound only reached 90 to 120. The most original thing in the game went unnoticed. That this makes people try for crashes is a guess |
+| Close by, the picture stands still for 0.08 s and the pieces keep their own colours under a thin red edge | Our first version painted everything flat red. In the pictures you could not see that it was wood |
+| A red ring round a crash that is far away | In our pictures two dolls 45 studs away behind a wall were a red spot 40 pixels tall. Easy to miss |
+| "Snap!" on the same yellow tape when a trap breaks a doll | Measured: a trap broke a doll and the only thing that changed on screen was one bead fewer |
+| The result map stops for 0.4 s at each crash | It is the one place where you see how you made it. How long is a guess |
+| Shut eyes that open for 0.3 s when a doll notices you | A reviewer found the doll that catches you asleep and blushing, so the one scare was sweet. That open eyes frighten more is a guess |
+| The eyes are plain black without any grey, with one white point | The first pair had reflections and two points of light and looked cute in the pictures |
+| They open at 6.5 studs, not only at the close pass | The server knows about a close pass only when the doll is already half a stud past its nearest point. By then it is behind your shoulder |
+| In the caught moment the house goes dark and the light comes from below | A face lit from below is the oldest trick there is. A guess for this game. Off on the gentle setting |
+| Night 1's first doll has its own light | Measured: a test player who never looked round finished night 1 without once seeing a doll |
+| Star goals on the porch | Measured: pressing "Next" skipped the title, the only place that showed them. Night 2's goals were first seen on its result, already failed |
+| The yarn fades near red prints while you carry somebody | Measured: walking on the yarn both ways was caught at the first meeting in 2 of 2 tries. The line said "walk here" where the red said "do not" |
+| The key for the trap sits on the trap in your hand | Measured: it was on screen in 2 of 15 pictures, because the footprint it sat on is below the edge of the picture |
+| Beads with your own hair and shirt | A reviewer took the plain faces for progress towards something. That hair makes them read as "yours" is a guess |
+| The lantern in dark nights is a third smaller and further out | In the pictures it hung exactly over the footprints you have to read |
+| Windows and boards on the back of the house, sleeping wooden faces in the portraits | Both looked unfinished in the pictures. You see the back from nearly every courtyard |
+
+## Close relatives
+
+- [Echo](https://en.wikipedia.org/wiki/Echo_(2017_video_game)) (2017): copies of you learn what you did while the lights were on. The page doesn't mention them walking your exact route.
+- [Mimesis](https://www.dexerto.com/gaming/new-horror-game-uses-ai-to-copy-you-and-your-teammates-movements-and-voices-3200757/): its monsters copy the movements and voices of your team, using AI. The article doesn't say how, and mentions no fixed route or delay. It is the closest one to our version with friends.
+- When we made the first version we searched for a horror game where the monster repeats your own route with a delay and found none. We later did find one that is close: Echoplex, see the table at the top.
+
+## Not used as a source
+
+Pages we could not open: the Guardian interview about the set of The Shining, two interviews with the maker of It Follows, Thomas Grip's lessons on horror, and an interview with the maker of The Exit 8.

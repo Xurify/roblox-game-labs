@@ -1,9 +1,10 @@
 # Roblox Game Labs
 
-Eleven playable Roblox prototypes. Everything you see is built from code: no asset IDs, no free models. Empty places are filled by bots, so every game can be played alone.
+Twelve playable Roblox prototypes. Everything you see is built from code: no free models, no bought art. The Way You Came uses recorded sounds from Roblox's own library, the others still use the simple sounds built into Roblox. Every game can be played alone: in eleven of them bots fill the empty places, and in The Way You Came your own dolls do.
 
 | Game | In one line | Score |
 |---|---|---|
+| [The Way You Came](#the-way-you-came) | Carry somebody out of a dollhouse, past dolls that repeat your every step | new, not scored |
 | [Dodgeblitz Arena](#dodgeblitz-arena) | Dodgeball where a perfect catch is the best attack | 8.9 |
 | [Chaos Channel](#chaos-channel) | A 1970s variety show that tries to knock you out | 8.8 |
 | [Primal Hunt](#primal-hunt) | Four hunters against one beast that grows | 8.8 |
@@ -19,6 +20,26 @@ Eleven playable Roblox prototypes. Everything you see is built from code: no ass
 Scores are out of 10, from independent AI testers on 2026-12-23. They are only a hint: a person has played two of the games so far (Scrap Titans and Catalyst Isles) and found both too busy. The pictures were taken by the test tools during real play. Details: [docs/SCORES.md](docs/SCORES.md).
 
 [Why it works this way](docs/DECISIONS.md) · [Play](#play) · [Where things are](#where-things-are) · [Work on a game](#work-on-a-game)
+
+## The Way You Came
+
+**Carry somebody out of a dollhouse, past dolls that repeat your every step.**
+
+<img src="docs/pictures/the-way-you-came/2-dolls.jpg" width="100%" alt="A wooden doll in your own clothes walks past you and opens its eyes.">
+
+<p>
+<img src="docs/pictures/the-way-you-came/3-find.jpg" width="32.6%" alt="Follow the yarn to the lost person and carry them out.">
+<img src="docs/pictures/the-way-you-came/4-crash.jpg" width="32.6%" alt="Two of your dolls ran into each other.">
+<img src="docs/pictures/the-way-you-came/5-result.jpg" width="32.6%" alt="After the night you see the whole run from above.">
+</p>
+
+You sneak in at night and the house is empty. Fifteen seconds behind you, a wooden doll in your clothes comes in and walks exactly where you walked. Then one more every fifteen seconds. On the way out, the corridors are full of you.
+
+**What makes it its own:** how hard a night gets depends on how you walked in. You can put a mousetrap on your own footprints, or let two of your dolls run into each other. You also need them: the front door only opens when a doll comes in. Up to four friends can be in the same house, and everybody's dolls catch everybody.
+
+**Next:** find out if it is scary. No person has played this version with headphones yet.
+
+[More pictures, controls and code](games/the-way-you-came/README.md) · [Sources and inspiration](games/the-way-you-came/INSPIRATION.md) · [One-minute test](games/the-way-you-came/REPORT.md)
 
 ## Dodgeblitz Arena
 

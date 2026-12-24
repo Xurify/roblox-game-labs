@@ -1,0 +1,675 @@
+--!strict
+--[[ Up to four people, one house. Runs the rules (Sim/Run) with real characters and real time, and tells the clients.
+The front door of every house stands at `home`, so the porch never moves from night to night.
+
+Group.new(slot, tell) -> Group            home = ((slot - 1) * 8000, 0, 0)
+g:join(player, profile, canSave) -> Member     on the porch, title open
+g:leave(player)
+g:begin(member, night)     Play. Joins the running night if there is one
+g:built(member)            the client's floor stands: let go
+g:use / touch / again / next / title / restart / pause / settings / paint (member, ...)
+g:test(member, what, value)     Studio only
+g:step(dt)                 every heartbeat
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Contract = require(Shared.Contract)
+local Night = require(Shared.Sim.Night)
+local Run = require(Shared.Sim.Run)
+local Check = require(Shared.Sim.Check)
+local Profile = require(Shared.Sim.Profile)
+local Save = require(script.Parent.Save)
+
+local Group = {}
+Group.__index = Group
+Group.size = 4
+
+export type Member = {
+	player: Player,
+	id: number,
+	profile: Profile.Data,
+	canSave: boolean,
+	playing: boolean, -- in the night, not on the title
+	built: boolean, -- their client has a floor to stand on
+	spot: Check.Spot,
+	refused: number,
+	revived: number, -- when a dead body on the porch was last replaced
+	paint: string?,
+}
+
+export type Group = typeof(setmetatable(
+	{} :: {
+		slot: number,
+		home: Vector3,
+		origin: Vector3,
+		members: { Member },
+		run: Run.Run?,
+		plan: Contract.Night?,
+		plans: { [number]: Contract.Night }, -- made ahead
+		making: { [number]: boolean },
+		busy: boolean,
+		sent: number,
+		tell: (Player, string, any) -> (),
+	},
+	Group
+))
+
+local now = function(): number
+	return workspace:GetServerTimeNow()
+end
+
+function Group.new(slot: number, tell: (Player, string, any) -> ()): Group
+	return setmetatable({
+		slot = slot,
+		home = Vector3.new((slot - 1) * 8000, 0, 0),
+		origin = Vector3.zero,
+		members = {},
+		run = nil :: Run.Run?,
+		plan = nil :: Contract.Night?,
+		plans = {},
+		making = {},
+		busy = false,
+		sent = 0,
+		tell = tell,
+	}, Group) :: any
+end
+
+function Group.member(self: Group, player: Player): Member?
+	for _, m in self.members do
+		if m.player == player then
+			return m
+		end
+	end
+	return nil
+end
+
+local function byId(self: Group, id: number): Member?
+	for _, m in self.members do
+		if m.id == id then
+			return m
+		end
+	end
+	return nil
+end
+
+local function root(p: Player): BasePart?
+	local c = p.Character
+	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- To everybody in the night.
+local function all(self: Group, topic: string, data: any)
+	for _, m in self.members do
+		if m.playing then
+			self.tell(m.player, topic, data)
+		end
+	end
+end
+
+-- What others have to know to draw your dolls.
+local function people(self: Group): { any }
+	local list = {}
+	for _, m in self.members do
+		table.insert(list, {
+			id = m.id,
+			name = m.player.DisplayName,
+			gifts = m.profile.gifts,
+			paint = m.profile.paint,
+			playing = m.playing,
+		})
+	end
+	return list
+end
+
+local function tellPeople(self: Group)
+	local list = people(self)
+	for _, m in self.members do
+		self.tell(m.player, "players", list)
+	end
+end
+
+local function store(m: Member)
+	if m.canSave then
+		Save.store(m.id, m.profile)
+	end
+end
+
+function Group.hello(self: Group, m: Member)
+	self.tell(m.player, "hello", {
+		profile = m.profile,
+		players = people(self),
+		home = self.home,
+		night = if self.run and self.plan then self.plan.night else nil, -- friends are inside: Play joins them
+		tester = game:GetService("RunService"):IsStudio(),
+	})
+end
+
+local function pace(m: Member, carrying: boolean)
+	local c = m.player.Character
+	local hum = c and c:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.WalkSpeed = if carrying then Config.Carry else Config.Walk
+	end
+end
+
+-- Puts a character somewhere. hold: it stays put until the client has built the ground under it.
+local function stand(m: Member, at: Vector3, yaw: number, hold: boolean)
+	local player = m.player
+	local old = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not old or old.Health <= 0 or not root(player) then
+		player:LoadCharacterAsync()
+	end
+	local c = player.Character
+	local r = c and c:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	local hum = c and c:WaitForChild("Humanoid", 10) :: Humanoid?
+	if not c or not r or not hum then
+		return
+	end
+	hum.WalkSpeed = Config.Walk
+	hum.UseJumpPower = true
+	hum.JumpPower = 0
+	hum.JumpHeight = 0
+	hum.BreakJointsOnDeath = false
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	r.Anchored = true
+	r.AssemblyLinearVelocity = Vector3.zero
+	r.AssemblyAngularVelocity = Vector3.zero
+	local lift = if hum.RigType == Enum.HumanoidRigType.R6 then 3 else hum.HipHeight + r.Size.Y / 2
+	c:PivotTo(CFrame.new(at + Vector3.new(0, lift + 0.1, 0)) * CFrame.Angles(0, yaw, 0))
+	if not hold then
+		r.Anchored = false
+		pcall(function()
+			r:SetNetworkOwner(player)
+		end)
+	end
+end
+
+-- In front of the open door, looking in. Friends stand side by side.
+local function toPorch(self: Group, m: Member)
+	local index = table.find(self.members, m) or 1
+	local side = if index == 1 then 0 else (index // 2) * 2.6 * (if index % 2 == 0 then 1 else -1)
+	local x = if self.plan then self.plan.start.x else 0
+	m.spot = { x = x + side, z = -8, t = now(), room = 0 }
+	m.refused = 0
+	stand(m, self.home + Vector3.new(side, 0, -8), math.pi, not m.built)
+end
+
+function Group.join(self: Group, player: Player, profile: Profile.Data, canSave: boolean): Member
+	local m: Member = {
+		player = player,
+		id = player.UserId,
+		profile = profile,
+		canSave = canSave,
+		playing = false,
+		built = false,
+		spot = { x = 0, z = -8, t = 0, room = 0 },
+		refused = 0,
+		revived = -99,
+		paint = nil,
+	}
+	table.insert(self.members, m)
+	toPorch(self, m)
+	self:hello(m)
+	tellPeople(self)
+	return m
+end
+
+local function out(self: Group, m: Member)
+	m.playing = false
+	m.built = false
+	local run = self.run
+	if run then
+		Run.quit(run, m.id, now())
+		if #run.players == 0 then
+			self.run = nil
+		end
+	end
+end
+
+function Group.leave(self: Group, player: Player)
+	local m = self:member(player)
+	if m then
+		out(self, m)
+		store(m)
+		table.remove(self.members, table.find(self.members, m) or 1)
+		tellPeople(self)
+	end
+end
+
+-- The house of a night. The five nights are there at once, later ones are searched for with pauses in between.
+local function plan(self: Group, n: number): Contract.Night
+	while self.making[n] do
+		task.wait()
+	end
+	local have = self.plans[n]
+	if not have then
+		self.making[n] = true
+		local ok, made = pcall(function()
+			return (Night.make(n, nil, function()
+				task.wait()
+			end))
+		end)
+		if not ok then
+			warn(`[{Config.Title}] night {n}: {made}`)
+			made = Night.make(n, n * 31 + 7, function()
+				task.wait()
+			end)
+		end
+		have = made :: any
+		self.plans = { [n] = have :: any }
+		self.making[n] = nil
+	end
+	return have :: any
+end
+
+local function enter(self: Group, m: Member, how: string)
+	local run = self.run :: Run.Run
+	local house = self.plan :: Contract.Night
+	m.playing = true
+	m.built = false
+	Run.join(run, m.id, now())
+	toPorch(self, m)
+	self.tell(m.player, "night", {
+		plan = house,
+		origin = self.origin,
+		how = how,
+		most = Run.most(run),
+		players = people(self),
+	})
+	if how == "join" then
+		Run.catchUp(run, m.id)
+	end
+end
+
+local function start(self: Group, who: { Member }, n: number)
+	if self.busy then
+		return
+	end
+	self.busy = true
+	local ok, err = pcall(function()
+		local house = plan(self, n)
+		self.plan = house
+		self.origin = self.home - Vector3.new(house.start.x, 0, 0)
+		self.run = Run.new(house)
+		for _, m in who do
+			if m.player.Parent then
+				enter(self, m, "start")
+			end
+		end
+		tellPeople(self)
+	end)
+	self.busy = false
+	if not ok then
+		error(err)
+	end
+end
+
+function Group.begin(self: Group, m: Member, night: any)
+	if m.playing or self.busy then
+		return
+	end
+	local run = self.run
+	if run and run.state == "out" then
+		-- friends look at their result: on to the next night together
+		local who: { Member } = { m }
+		for _, o in self.members do
+			if o.playing then
+				table.insert(who, o)
+			end
+		end
+		start(self, who, (self.plan :: Contract.Night).night + 1)
+		return
+	elseif run then
+		enter(self, m, "join")
+		tellPeople(self)
+		return
+	end
+	local n = if type(night) == "number" and night == night then math.floor(night) else m.profile.nights + 1
+	start(self, { m }, math.clamp(n, 1, m.profile.nights + 1))
+end
+
+function Group.built(_self: Group, m: Member)
+	if not m.playing then
+		return
+	end
+	m.built = true
+	local r = root(m.player)
+	if r and r.Anchored then
+		m.spot.t = now()
+		r.Anchored = false
+		pcall(function()
+			r:SetNetworkOwner(m.player)
+		end)
+	end
+end
+
+function Group.title(self: Group, m: Member)
+	if m.playing then
+		out(self, m)
+		store(m)
+		toPorch(self, m)
+		self:hello(m)
+		tellPeople(self)
+	end
+end
+
+function Group.next(self: Group, m: Member)
+	local run = self.run
+	if run and run.state == "out" and m.playing then
+		local who: { Member } = {}
+		for _, o in self.members do
+			if o.playing then
+				table.insert(who, o)
+			end
+		end
+		start(self, who, (self.plan :: Contract.Night).night + 1)
+	end
+end
+
+function Group.restart(self: Group, m: Member)
+	local run = self.run
+	if not run or not m.playing or self.busy then
+		return
+	end
+	if run.state == "out" then
+		-- the same night again, for everybody in it
+		local n = (self.plan :: Contract.Night).night
+		local who: { Member } = {}
+		for _, o in self.members do
+			if o.playing then
+				table.insert(who, o)
+			end
+		end
+		start(self, who, n)
+	elseif #run.players == 1 then
+		Run.pause(run, false, now())
+		run.catches = 0
+		Run.again(run, now())
+	end
+end
+
+function Group.pause(self: Group, m: Member, on: boolean)
+	local run = self.run
+	if run and m.playing then
+		Run.pause(run, on, now())
+		local r = root(m.player)
+		local p = Run.player(run, m.id)
+		if r and m.built and p and p.where ~= "down" then
+			r.Anchored = run.pausedAt ~= nil
+			if not r.Anchored then
+				pcall(function()
+					r:SetNetworkOwner(m.player)
+				end)
+			end
+		end
+	end
+end
+
+function Group.use(self: Group, m: Member, what: string)
+	if self.run and m.playing then
+		Run.use(self.run, m.id, what, now())
+	end
+end
+
+function Group.touch(self: Group, m: Member, owner: number, k: number)
+	if self.run and m.playing then
+		Run.touch(self.run, m.id, owner, k, now())
+	end
+end
+
+function Group.again(self: Group, m: Member)
+	if self.run and m.playing then
+		Run.skip(self.run, m.id, now())
+	end
+end
+
+function Group.settings(_self: Group, m: Member, settings: any)
+	Profile.set(m.profile, settings)
+end
+
+function Group.paint(self: Group, m: Member, name: any)
+	if Profile.setPaint(m.profile, name) then
+		tellPeople(self)
+	end
+end
+
+-- A night is won: everybody's own profile, everybody's own result.
+local function won(self: Group, result: Contract.Result)
+	for _, m in self.members do
+		if m.playing then
+			local mine: any = table.clone(result)
+			local _, paint = Profile.win(m.profile, mine)
+			mine.paint = paint
+			mine.jar = m.profile.jar
+			mine.profile = m.profile
+			store(m)
+			self.tell(m.player, "out", mine)
+			pace(m, false)
+		end
+	end
+	tellPeople(self)
+	local n = result.night + 1
+	task.spawn(function()
+		plan(self, n)
+	end)
+end
+
+-- What the rules say happened: characters follow, clients hear about it.
+local function flush(self: Group)
+	local run = self.run
+	if not run then
+		return
+	end
+	for _, e in Run.take(run) do
+		local data: any = e.data
+		if e.topic == "again" then
+			for _, m in self.members do
+				if m.playing then
+					task.spawn(toPorch, self, m)
+				end
+			end
+		elseif e.topic == "porch" then
+			local m = byId(self, data.who)
+			if m then
+				task.spawn(toPorch, self, m)
+			end
+		elseif e.topic == "caught" then
+			local m = byId(self, data.who)
+			if m then
+				m.profile.caught += 1
+				pace(m, false)
+				-- where it happened, until it goes on
+				local r = root(m.player)
+				if r then
+					r.Anchored = true
+				end
+			end
+		elseif e.topic == "pick" and data.what == "person" then
+			local m = byId(self, data.by)
+			if m then
+				pace(m, true)
+			end
+		end
+		if e.topic == "out" then
+			won(self, e.data)
+		elseif e.to then
+			local m = byId(self, e.to)
+			if m then
+				self.tell(m.player, e.topic, e.data)
+			end
+		else
+			all(self, e.topic, e.data)
+		end
+	end
+end
+
+local function follow(self: Group, run: Run.Run, house: Contract.Night, m: Member, t: number)
+	local r = root(m.player)
+	if not m.built then
+		return
+	end
+	local hum = m.player.Character and m.player.Character:FindFirstChildOfClass("Humanoid")
+	if not r or not hum or hum.Health <= 0 then
+		-- somebody reset their character: counts as caught, and brings a new body
+		local p = Run.player(run, m.id)
+		if p and p.where == "in" then
+			Run.caught(run, m.id, m.id, 0, p.x, p.z, t)
+		elseif p and p.where == "porch" and t - m.revived > 5 then
+			m.revived = t
+			task.spawn(toPorch, self, m)
+		end
+		return
+	end
+	if r.Position.Y < self.origin.Y - 9 then
+		-- nobody falls for ever: back to the last good spot
+		local s = m.spot
+		print(`[{Config.Title}] caught a fall at {r.Position // 1}`)
+		stand(m, self.origin + Vector3.new(s.x, 0, if s.room == 0 then -8 else math.max(s.z, 2)), math.pi, false)
+		return
+	end
+	if r.Anchored or run.pausedAt then
+		m.spot.t = t
+		return
+	end
+	if t - m.spot.t < 1 / Config.SampleRate - 0.004 then
+		return
+	end
+	local p = r.Position - self.origin
+	local spot = m.spot
+	local room = Check.step(house, spot, p.X, p.Z, t, Config.Walk, function(d)
+		return Run.passes(run, d, t)
+	end, Run.door(run, t) or (spot.room == 1 and spot.z < 2.2) or (spot.room == 0 and spot.z > -1.6))
+	if not room then
+		m.refused += 1
+		if m.refused > 12 then
+			-- half a second of steps that cannot be real: back to the last one that was
+			m.refused = 0
+			spot.t = t
+			r.CFrame = CFrame.new(self.origin + Vector3.new(spot.x, p.Y, spot.z)) * r.CFrame.Rotation
+		end
+		return
+	end
+	m.refused = 0
+	m.spot = { x = p.X, z = p.Z, t = t, room = room }
+	local _, yaw = r.CFrame:ToOrientation()
+	-- leaning over the step while the door is shut is not going out
+	Run.step(run, m.id, p.X, if room == 0 then math.min(p.Z, -0.01) else math.max(p.Z, 0.01), yaw, t)
+end
+
+function Group.step(self: Group, _dt: number)
+	local run, house = self.run, self.plan
+	if not run or not house or self.busy then
+		return
+	end
+	local t = now()
+	if run.state == "run" then
+		for _, m in self.members do
+			if m.playing then
+				follow(self, run, house, m, t)
+			end
+		end
+	end
+	Run.tick(run, t)
+	flush(self)
+	if t - self.sent > 0.15 then
+		self.sent = t
+		for _, l in Run.fresh(run) do
+			all(self, "line", l)
+		end
+	end
+end
+
+local tests: { [string]: (Group, Member, any) -> () } = {
+	night = function(self, m, n)
+		if type(n) == "number" and n == n then
+			out(self, m)
+			self.run = nil
+			start(self, { m }, math.clamp(math.floor(n), 1, 500))
+		end
+	end,
+	person = function(self, m)
+		if self.run then
+			Run.give(self.run, m.id, "person", now())
+		end
+	end,
+	treasure = function(self, m)
+		if self.run then
+			Run.give(self.run, m.id, "treasure", now())
+		end
+	end,
+	trap = function(self, m)
+		if self.run then
+			Run.give(self.run, m.id, "trap", now())
+		end
+	end,
+	gate = function(self, m)
+		if self.run then
+			Run.give(self.run, m.id, "gate", now())
+		end
+	end,
+	caught = function(self, m)
+		local run = self.run
+		local p = run and Run.player(run, m.id)
+		if run and p and p.where == "in" then
+			Run.caught(run, m.id, m.id, 1, p.x, p.z + 2, now())
+		end
+	end,
+	doll = function(self)
+		if self.run then
+			Run.nextDoll(self.run, now())
+		end
+	end,
+	win = function(self, m)
+		if self.run then
+			Run.win(self.run, m.id, now())
+		end
+	end,
+	jar = function(self, m, n)
+		Profile.pour(m.profile, if type(n) == "number" and n == n then n else 60)
+		self:hello(m)
+		tellPeople(self)
+	end,
+	gifts = function(self, m)
+		m.profile.gifts = table.clone(Profile.gifts)
+		self:hello(m)
+		tellPeople(self)
+	end,
+	nights = function(self, m, n)
+		-- as if nights 1 to n were won
+		if type(n) == "number" and n == n then
+			m.profile.nights = math.clamp(math.floor(n), 0, 500)
+			for i = 1, m.profile.nights do
+				m.profile.stars[i] = m.profile.stars[i] or 1
+				m.profile.best[i] = m.profile.best[i] or 0
+			end
+			self:hello(m)
+		end
+	end,
+	forget = function(self, m)
+		m.profile = Profile.new()
+		Save.forget(m.id)
+		self:title(m)
+		self:hello(m)
+		tellPeople(self)
+	end,
+	rejoin = function(self, m)
+		-- what a visit tomorrow would find: written, thrown away, read again
+		Save.store(m.id, m.profile)
+		m.profile = Save.load(m.id)
+		self:title(m)
+		self:hello(m)
+		tellPeople(self)
+	end,
+}
+
+function Group.test(self: Group, m: Member, what: any, value: any)
+	local f = if type(what) == "string" then tests[what] else nil
+	if f then
+		f(self, m, value)
+	end
+end
+
+return Group

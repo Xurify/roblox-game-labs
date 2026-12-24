@@ -61,6 +61,7 @@ return function(Lab)
 	local a, b, c, d, e = 0, 0, 0, 0, 0
 	local last = 0
 	local bad: { [number]: { number } } = {} -- second -> { frames, frames longer than 25 ms, worst }
+	local long: { { number } } = {} -- the longest frames: when, how long, scripts before drawing, scripts and physics after it, drawing
 	RunService:BindToRenderStep("LabPerfFirst", -100000, function()
 		a = os.clock()
 	end)
@@ -102,6 +103,9 @@ return function(Lab)
 		local whole = (e - last) * 1000
 		last = e
 		keep("wholeFrame", whole)
+		if whole > 40 and #long < 400 then
+			table.insert(long, { Lab.time(), whole, (b - a) * 1000, (e - c) * 1000, Stats.HeartbeatTime * 1000, Stats.RenderCPUFrameTime * 1000 })
+		end
 		local worst = whole
 		local s = math.floor(Lab.time())
 		local r = bad[s]
@@ -180,6 +184,12 @@ return function(Lab)
 		for i = 1, math.min(12, #list) do
 			local x = list[i]
 			print(string.format("LAB_PERF second|%d|%d|%d|%.1f", x[1], x[2], x[3], x[4]))
+		end
+		table.sort(long, function(x, y)
+			return x[2] > y[2]
+		end)
+		for i = 1, math.min(20, #long) do
+			print(string.format("LAB_PERF long|%.1f|%.0f|%.1f|%.1f|%.1f|%.1f", table.unpack(long[i])))
 		end
 	end
 end

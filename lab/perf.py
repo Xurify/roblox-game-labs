@@ -17,9 +17,10 @@ BUDGET = 1000 / 240
 
 
 def others():
+    """Test Studios of every checkout on this PC, not only this one."""
     n = 0
     for p in psutil.process_iter(["name", "cmdline"]):
-        if (p.info["name"] or "").startswith("RobloxStudio") and os.path.join(HERE, "work").lower() in " ".join(p.info["cmdline"] or []).replace("/", "\\").lower():
+        if (p.info["name"] or "").startswith("RobloxStudio") and "\\lab\\work\\" in " ".join(p.info["cmdline"] or []).replace("/", "\\").lower():
             n += 1
     return n
 
@@ -68,7 +69,7 @@ def measure(slug, a):
                        capture_output=True, text=True, encoding="utf8", errors="replace", timeout=a.seconds + 600)
     p = os.path.join(out, "output.log")
     log = open(p, encoding="utf8", errors="replace").read() if os.path.exists(p) else ""
-    d = {"slug": slug, "rows": {}, "seconds": [], "about": "", "missing": []}
+    d = {"slug": slug, "rows": {}, "seconds": [], "long": [], "about": "", "missing": []}
     for ln in log.splitlines():
         m = re.search(r"LAB_PERF (\w+)\|(.*)", ln)
         if not m:
@@ -78,6 +79,8 @@ def measure(slug, a):
             d["rows"][f[0]] = dict(zip(("n", "p50", "p95", "p99", "max", "over"), map(float, f[1:])))
         elif k == "second":
             d["seconds"].append([int(f[0]), int(f[1]), int(f[2]), float(f[3])])
+        elif k == "long":
+            d["long"].append([float(x) for x in f])
         elif k == "about":
             d["about"] = ", ".join(f)
         elif k == "missing":
@@ -106,6 +109,9 @@ def card(d):
     for k, v in d["rows"].items():
         L.append(f"  {k:22} median {v['p50']:10.2f}  p95 {v['p95']:10.2f}  p99 {v['p99']:10.2f}  worst {v['max']:10.2f}  n {v['n']:.0f}")
     L.append("  worst seconds (at s: longest frame in ms): " + ", ".join(f"{s}s: {w:.0f}" for s, n, o, w in d["seconds"]))
+    if d.get("long"):
+        L.append("  longest frames (at s: ms = scripts before drawing + scripts and physics after + heartbeat; the engine's drawing work beside them)")
+        L += [f"    {t:6.1f}: {w:4.0f} = {b:5.1f} + {e:5.1f} + {h:5.1f}; drawing {r:5.1f}" for t, w, b, e, h, r in sorted(d["long"], key=lambda x: -x[1])]
     return "\n".join(L)
 
 
