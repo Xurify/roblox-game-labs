@@ -50,11 +50,11 @@ export type Set = {
 Animals.NAMES = { "bear", "goose", "toad", "badger", "goat" }
 Animals.SPEC = {
 	bear = {
-		coat = v3(1.06, 1, 1.05),
+		coat = v3(0.91, 1.00, 0.95),
 		neck = v3(0, 3.66, -0.05),
 		eye = v3(0.42, 0.9, -0.8),
 		eyeTurn = 0.3,
-		brow = v3(0.42, 1.18, -0.78),
+		brow = v3(0.42, 1.22, -0.76),
 		mouth = v3(0, 0.36, -1.08),
 		cap = v3(0, 1.42, -0.02),
 		capSize = 1.02,
@@ -69,11 +69,11 @@ Animals.SPEC = {
 		fur = c(166, 104, 62),
 	},
 	goose = {
-		coat = v3(0.9, 0.98, 1),
+		coat = v3(0.77, 0.98, 0.90),
 		neck = v3(0, 3.56, -0.04),
 		eye = v3(0.33, 1.52, -0.46),
 		eyeTurn = 0.75,
-		brow = v3(0.31, 1.74, -0.46),
+		brow = v3(0.2, 1.4, 0),
 		mouth = v3(0, 1.27, -0.78),
 		cap = v3(0, 1.72, -0.04),
 		capSize = 0.7,
@@ -88,11 +88,11 @@ Animals.SPEC = {
 		fur = c(250, 246, 236),
 	},
 	toad = {
-		coat = v3(1.12, 0.93, 1.12),
+		coat = v3(0.96, 0.93, 1.01),
 		neck = v3(0, 3.36, -0.05),
 		eye = v3(0.66, 1.2, -0.4),
 		eyeTurn = 0.35,
-		brow = v3(0.66, 1.56, -0.3),
+		brow = v3(0.65, 1.49, -0.4),
 		mouth = v3(0, 0.38, -1),
 		cap = v3(0, 1.14, 0.02),
 		capSize = 0.74,
@@ -107,7 +107,7 @@ Animals.SPEC = {
 		fur = c(134, 172, 82),
 	},
 	badger = {
-		coat = v3(0.98, 0.95, 1),
+		coat = v3(0.84, 0.95, 0.90),
 		neck = v3(0, 3.46, -0.05),
 		eye = v3(0.36, 0.86, -0.66),
 		eyeTurn = 0.34,
@@ -126,11 +126,11 @@ Animals.SPEC = {
 		fur = c(74, 70, 78),
 	},
 	goat = {
-		coat = v3(0.9, 1.02, 0.92),
+		coat = v3(0.77, 1.02, 0.83),
 		neck = v3(0, 3.72, -0.05),
 		eye = v3(0.46, 0.98, -0.5),
 		eyeTurn = 0.62,
-		brow = v3(0.42, 1.26, -0.5),
+		brow = v3(0.44, 1.27, -0.52),
 		mouth = v3(0, 0.3, -1.1),
 		cap = v3(0, 1.36, -0.26),
 		capSize = 0.74,
@@ -169,20 +169,23 @@ end
 
 -- a smile: a dark line under the nose, w wide
 local function smile(b: Mesh.Builder, at: Vector3, w: number, drop: number, back: number)
+	-- the corners go up: these are the friendliest people in town
 	b:tube(
 		Mesh.curve({
-			at + v3(-w, drop * 0.2, back),
-			at + v3(-w * 0.55, -drop, back * 0.4),
+			at + v3(-w, drop * 1.35, back),
+			at + v3(-w * 0.72, -drop * 0.35, back * 0.55),
+			at + v3(-w * 0.34, -drop * 0.75, back * 0.16),
 			at,
-			at + v3(w * 0.55, -drop, back * 0.4),
-			at + v3(w, drop * 0.2, back),
-		}, 5),
-		0.026,
-		5,
+			at + v3(w * 0.34, -drop * 0.75, back * 0.16),
+			at + v3(w * 0.72, -drop * 0.35, back * 0.55),
+			at + v3(w, drop * 1.35, back),
+		}, 4),
+		0.03,
+		6,
 		INK
 	)
 	both(function(s)
-		b:blob(Vector3.one * 0.075, 0, cf(at + v3(s * w, drop * 0.2, back)), INK)
+		b:blob(Vector3.one * 0.08, 0, cf(at + v3(s * w, drop * 1.35, back)), INK)
 	end)
 end
 
@@ -198,7 +201,8 @@ function HEAD.bear()
 	end)
 	b:blob(v3(0.98, 0.72, 0.78), 2, cf(0, 0.52, -0.8), light)
 	b:blob(v3(0.42, 0.28, 0.24), 2, cf(0, 0.74, -1.15), INK)
-	b:blob(v3(0.13, 0.07, 0.05), 1, cf(-0.07, 0.82, -1.24), c(250, 236, 226))
+	-- the wet light on a nose is only a bit brighter than the nose: never a white sticker
+	b:blob(v3(0.2, 0.08, 0.06), 2, cf(-0.03, 0.835, -1.21) * ang(0.7, 0, 0), INK:Lerp(c(250, 236, 226), 0.26))
 	b:tube({ v3(0, 0.62, -1.19), v3(0, 0.46, -1.19) }, 0.024, 5, INK)
 	smile(b, v3(0, 0.45, -1.185), 0.27, 0.075, 0.13)
 	both(function(s)
@@ -215,7 +219,7 @@ end
 
 function HEAD.goose()
 	local b = Mesh.new()
-	local white, grey, orange = Animals.SPEC.goose.fur, c(206, 208, 214), c(244, 142, 46)
+	local white, orange = Animals.SPEC.goose.fur, c(244, 142, 46)
 	b:tube(
 		Mesh.curve({ v3(0, -0.35, 0.02), v3(0, 0.2, 0.16), v3(0, 0.72, 0.1), v3(0, 1.2, -0.06), v3(0, 1.42, -0.12) }, 5),
 		function(t)
@@ -255,15 +259,6 @@ function HEAD.goose()
 	both(function(s)
 		b:blob(v3(0.03, 0.04, 0.12), 0, cf(s * 0.12, 1.5, -0.8), INK)
 		b:blob(v3(0.12, 0.17, 0.26), 1, cf(s * 0.42, 1.34, -0.34), ROSE)
-		-- feathers behind the cheek
-		for i = 0, 2 do
-			b:blob(
-				v3(0.08, 0.3, 0.16),
-				1,
-				cf(s * 0.4, 1.3 - i * 0.12, 0.18 + i * 0.1) * ang(0.7, 0, s * 0.3),
-				white:Lerp(grey, 0.4)
-			)
-		end
 	end)
 	for i = -1, 1 do
 		b:blob(v3(0.1, 0.42, 0.12), 1, cf(i * 0.1, 1.88, 0.24) * ang(0.7, 0, -i * 0.5), white)
@@ -282,11 +277,15 @@ function HEAD.toad()
 	local line = {}
 	for i = -7, 7 do
 		local a = i / 7 * 1.22
-		line[i + 8] = v3(sin(a) * 1.13, 0.44 + (abs(i) / 7) ^ 3 * 0.14, -0.1 - cos(a) * 0.95)
+		local p = v3(sin(a) * 1.14, 0.35 + (abs(i) / 7) ^ 1.9 * 0.44, -0.1 - cos(a) * 0.97)
+		-- drawn on the skin, all the way: the ends must not stand off like pins
+		local mid, half = v3(0, 0.52, -0.08), v3(1.2, 0.7, 0.98)
+		local d = ((p - mid) / half).Unit
+		line[i + 8] = mid + d * half * (1 + 0.07 * abs(d.X) * math.max(0, 0.4 - abs(d.Y)))
 	end
-	b:tube(line, 0.03, 6, INK)
+	b:tube(line, 0.034, 6, INK)
 	both(function(s)
-		b:blob(Vector3.one * 0.11, 1, cf(line[if s < 0 then 1 else 15]), INK)
+		b:blob(Vector3.one * 0.085, 1, cf(line[if s < 0 then 1 else 15]), INK)
 		b:blob(v3(0.76, 0.76, 0.74), 3, cf(s * 0.62, 1.16, -0.16), skin)
 		b:blob(v3(0.07, 0.05, 0.05), 0, cf(s * 0.13, 0.74, -1), INK)
 		b:blob(v3(0.36, 0.2, 0.14), 1, cf(s * 0.86, 0.5, -0.7) * ang(0, s * -0.9, 0), ROSE)
@@ -331,7 +330,7 @@ function HEAD.badger()
 		return col:Lerp(black, on):Lerp(grey, back * (1 - on * 0.5))
 	end)
 	b:blob(v3(0.4, 0.3, 0.28), 2, cf(0, 0.6, -1.3), INK)
-	b:blob(v3(0.12, 0.07, 0.05), 1, cf(-0.06, 0.69, -1.41), white)
+	b:blob(v3(0.2, 0.08, 0.06), 2, cf(-0.03, 0.7, -1.375) * ang(0.7, 0, 0), INK:Lerp(white, 0.26))
 	b:tube({ v3(0, 0.48, -1.34), v3(0, 0.34, -1.3) }, 0.022, 5, INK)
 	smile(b, v3(0, 0.34, -1.3), 0.24, 0.06, 0.16)
 	both(function(s)
@@ -445,9 +444,11 @@ function EYE.badger()
 	return b
 end
 local function gold(b: Mesh.Builder, size: number)
-	b:blob(v3(size, size, size * 0.62), 2, nil, c(240, 184, 60))
-	b:blob(v3(size * 0.66, size * 0.3, 0.1), 2, cf(0, 0, -size * 0.27), INK)
-	b:blob(v3(size * 0.2, size * 0.18, 0.05), 1, cf(-size * 0.18, size * 0.2, -size * 0.27), Color3.new(1, 1, 1))
+	b:blob(v3(size, size, size * 0.62), 2, nil, c(244, 190, 66))
+	-- big pupils: it likes what it sees
+	b:blob(v3(size * 0.72, size * 0.56, 0.12), 2, cf(0, 0, -size * 0.26), INK)
+	b:blob(v3(size * 0.2, size * 0.18, 0.05), 1, cf(-size * 0.15, size * 0.13, -size * 0.36), Color3.new(1, 1, 1))
+	b:blob(v3(size * 0.09, size * 0.08, 0.04), 0, cf(size * 0.17, -size * 0.1, -size * 0.355), c(220, 206, 214))
 end
 function EYE.toad()
 	local b = Mesh.new()
@@ -577,6 +578,11 @@ function Animals.get(name: string): Set
 	local hair = fur()
 	local spec = Animals.SPEC[name]
 	local function dressed(p: MeshPart?): MeshPart?
+		-- a toad has no hair: its skin is smooth and a little wet
+		if name == "toad" and p then
+			p.Reflectance = 0.05
+			return p
+		end
 		return Carve.dress(p, hair)
 	end
 	local jobs: { [string]: () -> MeshPart? } = {
@@ -591,7 +597,7 @@ function Animals.get(name: string): Set
 		brow = function()
 			local b = Mesh.new()
 			local dark = spec.fur:Lerp(INK, if name == "goose" or name == "goat" then 0.62 else 0.6)
-			b:tube(Mesh.curve({ v3(-0.17, -0.02, 0.03), v3(0, 0.035, 0), v3(0.17, -0.02, 0.03) }, 3), 0.048, 6, dark)
+			b:tube(Mesh.curve({ v3(-0.13, -0.02, 0.03), v3(0, 0.035, 0), v3(0.13, -0.02, 0.03) }, 3), 0.04, 6, dark)
 			return b:build({ smooth = 70, name = "Brow" })
 		end,
 		mouth = function()
