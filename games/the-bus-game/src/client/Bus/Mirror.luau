@@ -23,6 +23,7 @@ local Mesh = require(client.Kit.Mesh)
 local Carve = require(client.Road.Kit.Carve)
 local Paint = require(client.Road.Kit.Paint)
 local Art = require(script.Parent.Inside.Art)
+local Inside = require(script.Parent.Inside)
 
 local Mirror = {}
 Mirror.__index = Mirror
@@ -294,7 +295,9 @@ local function wallsOf(world: Instance): { { { part: BasePart, color: Color3 } }
 	return rows
 end
 
-function Mirror.new(parent: Instance, inside: any?, _: any?): Mirror
+function Mirror.new(parent: Instance, room: any?, _: any?): Mirror
+	-- the bus hands over other things than it did once; the room itself knows its benches
+	local inside: any = if room and typeof(room) == "table" and (room :: any).bench then room else Inside.last
 	local at: Vector3 = BusPlan.MIRROR.Position
 	-- a little lower and further forward than the plan says, so that a driver who looks at the road has all of it in view
 	local spot = at + v3(-0.45, -0.5, -0.95)
@@ -477,7 +480,8 @@ local function dim(c: Color3, k: number): Color3
 end
 
 function Mirror.lamp(self: Mirror, row: number, k: number)
-	if not self.light[row] or (math.abs(self.light[row] - k) < 0.02 and k ~= 0 and k ~= 1) then
+	local old = self.light[row]
+	if not old or old == k or (math.abs(old - k) < 0.02 and k ~= 0 and k ~= 1) then
 		return
 	end
 	self.light[row] = k

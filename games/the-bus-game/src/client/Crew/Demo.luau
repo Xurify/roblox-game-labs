@@ -1,86 +1,281 @@
 --!strict
--- Crew/Demo: this part alone. bash scripts/demo.sh Crew 150
+--[[ Crew/Demo: this part alone. bash scripts/demo.sh Crew 200
+WHAT picks the pictures; everything is a long run. The words can be combined: "room crew carry jobs paws rack mirror ball". ]]
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local client = script.Parent.Parent
-local Room = require(script.Parent.Room)
-local Inside = require(client.Bus.Inside)
-local Front = require(client.Bus.Front)
+local Crew = require(script.Parent)
 local Mirror = require(client.Bus.Mirror)
 
--- what to show. All of it is a long run; while building, switch parts off
-local ONLY = { inside = false, mirror = true, crew = false }
+local WHAT = "crew carry jobs"
 
 local Demo = {}
-local v3 = Vector3.new
+local v3, cf = Vector3.new, CFrame.new
+
+-- somebody without a player: a box that is moved about
+local function dummy(at: CFrame): (any, BasePart)
+	local m = Instance.new("Model")
+	local root = Instance.new("Part")
+	root.Name, root.Size, root.Transparency, root.Anchored = "HumanoidRootPart", v3(2, 2, 1), 1, true
+	root.CanCollide = false
+	root.CFrame = at * cf(0, 3, 0)
+	root.Parent = m
+	m.PrimaryPart = root
+	m.Parent = workspace
+	return { UserId = 0, Character = m }, root
+end
 
 function Demo.play(kit: any)
-	for _, p in kit.bus.model:GetChildren() do
-		p.Parent = nil
-	end
 	-- evening, before the storm
 	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromHex("6E5E70"), Color3.fromHex("857A92")
 	Lighting.Brightness, Lighting.ExposureCompensation = 2, 0
+	local folk = client:FindFirstChild("Folk")
+	kit.things = function(what: string): Model
+		return (require :: any)(folk).thing(what)
+	end
+	local bus = kit.bus
+	local inside, mirror = bus.inside, bus.mirror
+	print("SAY parts", inside and "inside", mirror and "mirror")
 	local since = os.clock()
-	Room.new(kit.parent)
-	local inside = Inside.new(kit.parent)
-	Front.new(kit.parent, inside)
-	print(string.format("SAY built in %.1f s", os.clock() - since))
-	local speed, steer = 46, 0
-	RunService:BindToRenderStep("DemoInside", 400, function(dt: number)
-		steer = math.sin(os.clock() * 0.6) * 0.5
-		inside:drive(speed, steer, steer * 0.6)
-		inside:step(dt)
+	Crew.load()
+	print(string.format("SAY crew loaded in %.1f s", os.clock() - since))
+	local crew: { any } = {}
+	local pace: { [any]: (number) -> CFrame } = {}
+	local function clear()
+		for _, c in crew do
+			c:destroy()
+			c.player.Character:Destroy()
+		end
+		table.clear(crew)
+		table.clear(pace)
+	end
+	local function add(animal: string, stripe: number, at: CFrame): any
+		local p = dummy(at)
+		local c = Crew.new(kit, p, animal, stripe)
+		table.insert(crew, c)
+		return c
+	end
+	local drive = { speed = 0, steer = 0, pull = 0 }
+	local paws = false
+	local hidden = false
+	Crew.paws.kit = kit
+	RunService:BindToRenderStep("DemoCrew", 402, function(dt: number)
+		for _, c in crew do
+			local go = pace[c]
+			if go then
+				c.player.Character.HumanoidRootPart.CFrame = go(os.clock()) * cf(0, 3, 0)
+			end
+			c:step(dt)
+		end
+		inside:drive(drive.speed, drive.steer, drive.pull)
+		if paws then
+			Crew.paws.wheel(drive.steer, false)
+			Crew.paws.step(workspace.CurrentCamera, dt)
+		else
+			inside:step(dt)
+		end
 	end)
-	inside:mug(1, 0.55)
-	inside:mug(2, 1)
-	local mirror = Mirror.new(kit.parent, inside)
-	local kids, models = {}, {}
-	for i, n in { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18 } do
-		if n > 12 and not ONLY.mirror then
-			continue
-		end
-		local f = kit.folk.new(kit.parent, ({ "hare", "moth", "hedgehog", "duckling" })[i % 4 + 1], i * 7, {})
-		f:sit(BusPlan.SEATS[n].at, true)
-		table.insert(kids, f)
-		table.insert(models, f.model)
+	local function shot(name: string, from: Vector3, to: Vector3, wait_: number?)
+		kit.look(from, to)
+		task.wait(wait_ or 0.7)
+		kit.shot(name)
 	end
-	mirror:show(models)
-	RunService:BindToRenderStep("DemoFolk", 401, function(dt: number)
-		for _, f in kids do
-			f:step(dt)
-		end
-		mirror:step(dt, workspace.CurrentCamera)
-	end)
-	task.wait(1)
-	local function shots(list: { { any } })
-		for _, s in list do
-			kit.look(s[2], s[3])
-			task.wait(0.6)
-			kit.shot(s[1])
-		end
+	local function has(w: string): boolean
+		return string.find(WHAT, w) ~= nil
 	end
-	-- the driver's picture, straight ahead
-	local eye = v3(-5.2, 5.9, -16.8)
-	local road = v3(-4.6, 5.6, -30)
-	if ONLY.inside then
-		shots({
-			{ "in-aisle", v3(0, 4.9, 21), v3(0, 4.6, -16) },
-			{ "in-back", v3(0.6, 4.9, -9), v3(0.4, 4.2, 24) },
-			{ "in-bench", v3(2.6, 4.9, 2), v3(-8.4, 3.4, -4.4) },
-			{ "in-wheel", eye, road },
-			{ "in-cocoa", v3(-3.2, 4.9, 15.6), v3(-6.6, 4.6, 22) },
-			{ "in-cab", v3(0.6, 4.9, -14), v3(-5.6, 3.8, -20.4) },
-			{ "in-rack", v3(-2.2, 4.9, -8), v3(-6.6, 3.2, -13.4) },
-			{ "in-box", v3(1.2, 4.9, 13.4), v3(7.6, 2.8, 20) },
-			{ "in-fold", v3(-1, 4.9, 12), v3(8.6, 3.2, 9) },
-		})
+	local NAMES = { "bear", "goose", "toad", "badger", "goat" }
+	if has("room") then
+		shot("room-aisle", v3(0, 4.9, 21), v3(0, 4.6, -16))
+		shot("room-back", v3(0.6, 4.9, -9), v3(0.4, 4.2, 24))
+		shot("room-behind5", v3(6.5, 4.9, 15), v3(-3, 4, 2))
+		shot("room-behind5b", v3(6.5, 4.9, 14), v3(4, 3.6, 23))
+		shot("room-cab", v3(0.6, 4.9, -12), v3(-5.6, 3.8, -20.4))
+		shot("room-wheel", v3(-5.2, 5.9, -16.8), v3(-4.6, 5.6, -30))
 	end
-	if ONLY.mirror then
+	if has("crew") then
+		for i, n in NAMES do
+			add(n, i, cf(-5 + (i - 1) * 2.5 - 0, 0, 2) * CFrame.Angles(0, math.pi, 0))
+		end
+		task.wait(1)
+		shot("crew-front", v3(0, 4.4, 11), v3(0, 3, 2), 1)
+		shot("crew-face", v3(-3.6, 5, 6.4), v3(-3.6, 4.4, 2))
+		shot("crew-face2", v3(2.6, 5, 6.4), v3(2.6, 4.4, 2))
+		shot("crew-back", v3(1, 4.6, -7), v3(0, 3, 2))
+		shot("crew-side", v3(7.4, 4, 2.4), v3(0, 3, 2))
+		for i, c in crew do
+			local x = -5 + (i - 1) * 2.5
+			pace[c] = function(t: number)
+				local z = 14 - ((t * 9 + i * 1.7) % 26)
+				return cf(x, 0, z)
+			end
+		end
+		shot("crew-walk", v3(3.2, 4.4, -13), v3(-1, 3, 0), 1.4)
+		shot("crew-walk2", v3(7.6, 3.4, 0), v3(-3, 2.6, 0), 0.8)
+		clear()
+	end
+	if has("carry") then
+		local items = { "cocoa", "blanket", "extinguisher", "mop", "wet" }
+		for i, n in NAMES do
+			local c = add(n, i, cf(-5 + (i - 1) * 2.5, 0, 2) * CFrame.Angles(0, math.pi, 0))
+			c:carry(items[i])
+		end
+		task.wait(1.4)
+		shot("carry-front", v3(0, 4.2, 10.4), v3(0, 2.8, 2), 1)
+		shot("carry-close", v3(-3.4, 4.4, 7), v3(-3.8, 2.6, 2))
+		shot("carry-close2", v3(2.8, 4.4, 7.4), v3(2.6, 2.6, 2))
+		shot("carry-side", v3(-8, 4, 5), v3(-1, 2.6, 2))
+		clear()
+	end
+	if has("jobs") then
+		local jobs = { "work:1", "lamp:5", "sing", "drink", "up:1" }
+		for i, n in NAMES do
+			local c = add(n, i, cf(-5 + (i - 1) * 2.5, 0, 2) * CFrame.Angles(0, math.pi, 0))
+			if jobs[i] == "drink" then
+				c:carry("cocoa")
+			end
+			c:work(jobs[i])
+			c.jobAt = nil
+		end
+		task.wait(1.4)
+		shot("jobs-1", v3(0, 4.2, 10.4), v3(0, 2.8, 2), 1)
+		shot("jobs-2", v3(0, 4.2, 10.4), v3(0, 2.8, 2), 0.35)
+		clear()
+		local more: { (any) -> () } = {
+			function(c)
+				c:arms(true)
+			end,
+			function(c)
+				c:sticky(30)
+			end,
+			function(c)
+				c:foam(30)
+			end,
+			function(c)
+				c:hat(true)
+				c:point(v3(6, 6, 8))
+			end,
+			function(c)
+				c:courage(18, 80)
+			end,
+		}
+		for i, n in NAMES do
+			local c = add(n, i, cf(-5 + (i - 1) * 2.5, 0, 2) * CFrame.Angles(0, math.pi, 0))
+			task.wait(0.3)
+			more[i](c)
+		end
+		shot("jobs-3", v3(0, 4.2, 10.4), v3(0, 2.8, 2), 1)
+		clear()
+		local d = add("bear", 1, BusPlan.DRIVER * cf(0, -2.9, 0))
+		d:sit(BusPlan.DRIVER)
+		local e = add("goose", 2, cf(3, 0, -6) * CFrame.Angles(0, 0.4, 0))
+		task.wait(0.6)
+		shot("jobs-sit", v3(0.4, 5, -11.5), v3(-5, 3.6, -18), 1)
+		e:bump()
+		shot("jobs-bump", v3(0.4, 5, -11), v3(3, 1.4, -6), 0.45)
+		clear()
+	end
+	if has("ball") then
+		for i, n in NAMES do
+			local c = add(n, i, cf(-5 + (i - 1) * 2.5, 0, 2) * CFrame.Angles(0, math.pi + (i - 3) * 0.15, 0))
+			c:courage(0, 80)
+			c:curl(true)
+		end
+		task.wait(1.2)
+		shot("ball-front", v3(0, 4.9, 9), v3(0, 1.4, 2), 1)
+		shot("ball-close", v3(-3.8, 3.6, 5.6), v3(-3.8, 1.5, 2))
+		for i, c in crew do
+			local x = -5 + (i - 1) * 2.5
+			pace[c] = function(t: number)
+				return cf(x, 0, 6 - (t * 5 + i) % 12)
+			end
+		end
+		shot("ball-roll", v3(3.2, 4.4, -9), v3(0, 1.4, 0))
+		for _, c in crew do
+			pace[c] = nil
+			c.player.Character.HumanoidRootPart.CFrame = c.player.Character.HumanoidRootPart.CFrame.Rotation
+				+ v3(c.player.Character.HumanoidRootPart.Position.X, 3, 1)
+			c:courage(50, 80)
+			c:curl(false)
+		end
+		shot("ball-open", v3(0, 4.9, -8), v3(0, 2.4, 1), 0.3)
+		clear()
+	end
+	if has("rack") then
+		inside:rack({ 0.05, 0.5, 0.95 }, { 3, 4 }, {}, false)
+		drive.speed = 46
+		shot("rack-aisle", v3(0.6, 4.9, -3), v3(-6.6, 6.2, -10), 2)
+		shot("rack-front", v3(-2.6, 4.9, -13), v3(-6.8, 6.4, -8.6))
+		shot("rack-seat", v3(-3.2, 4.9, -9.4), v3(-8, 5.6, -9.4))
+		drive.pull = -1
+		inside:hop(1)
+		shot("rack-brake", v3(-0.6, 4.9, -7), v3(-6.6, 6.6, -9.6), 0.3)
+		drive.pull = 0
+		inside:rack({ 0.1, 0.4, 0.7, 0.9, 1 }, {}, { five = true, fan = true }, false)
+		shot("rack-five", v3(0.6, 4.9, -3), v3(-6.6, 6.2, -10), 1.5)
+		inside:rack({ 0.1, 0.4, 0.7, 0.9, 1 }, {}, { five = true, fan = true }, true)
+		shot("rack-aside", v3(0.6, 4.9, -3), v3(-6.6, 6.2, -10), 1.5)
+		inside:rack({ 0.1, 0.4, 0.7 }, {}, { up = true }, false)
+		shot("rack-up", v3(0.6, 4.9, -3), v3(-6.6, 6.8, -10), 2.5)
+	end
+	if has("paws") then
+		paws = true
+		local P = Crew.paws
+		local from, to = v3(0, 4.9, 10), v3(-1.5, 3.9, -6)
+		P.courage(100, 100)
+		shot("paws-rest", from, to, 2)
+		for _, item in { "cocoa", "blanket", "mop", "extinguisher", "wet", "alien" } do
+			P.item(item)
+			shot("paws-" .. item, from, to, 1.1)
+		end
+		P.item(nil)
+		for _, job in { "work:1", "lamp:1", "up:1", "sing" } do
+			P.work(job)
+			shot("paws-" .. string.match(job, "%a+") :: string, from, to, 0.9)
+		end
+		P.work(nil)
+		P.arms(true)
+		shot("paws-arms", from, to, 0.9)
+		P.arms(false)
+		P.sticky(3)
+		shot("paws-sticky", from, to, 0.9)
+		P.courage(30, 80)
+		shot("paws-hood30", from, to, 1.6)
+		P.courage(4, 80)
+		shot("paws-hood4", from, to, 1.6)
+		P.curl(true)
+		shot("paws-ball", v3(0, 2.2, 10), v3(-1.5, 2.6, -6), 1.2)
+		P.curl(false)
+		P.courage(70, 80)
+		kit.set(function(s: any)
+			s.driver = kit.me.UserId
+		end)
+		drive.steer = 0.4
+		shot("paws-wheel", v3(-5.2, 5.9, -16.8), v3(-4.6, 5.2, -30), 1.5)
+		drive.steer = 0
+		shot("paws-wheel0", v3(-5.2, 5.9, -16.8), v3(-4.6, 4.8, -26), 1)
+		paws = false
+	end
+	if has("mirror") then
+		local kids, models = {}, {}
+		for i, n in { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18 } do
+			local f = kit.folk.new(kit.parent, ({ "hare", "moth", "hedgehog", "duckling" })[i % 4 + 1], i * 7, {})
+			f:sit(BusPlan.SEATS[n].at, true)
+			table.insert(kids, f)
+			table.insert(models, f.model)
+		end
+		table.insert(models, inside.washing.hung)
+		inside:rack({ 0.1, 0.4, 0.7 }, {}, {}, false)
+		mirror:show(models)
 		inside:benches(BusPlan.open({ seats = true }))
-		kit.look(eye, road)
+		RunService:BindToRenderStep("DemoFolk", 401, function(dt: number)
+			for _, f in kids do
+				f:step(dt)
+			end
+		end)
+		local eye = v3(-5.2, 5.9, -16.8)
+		kit.look(eye, v3(-4.6, 5.6, -30))
 		task.wait(1.6)
 		-- how much of the picture it covers, frame and all
 		local cam = workspace.CurrentCamera
@@ -104,8 +299,7 @@ function Demo.play(kit: any)
 		)
 		kit.shot("mirror-calm")
 		-- the ten places in a mixed order: whoever judges the pictures does not know which is which
-		local order = { 13, 4, 9, 17, 1, 11, 6, 16, 3, 8 }
-		for i, n in order do
+		for i, n in { 13, 4, 9, 17, 1, 11, 6, 16, 3, 8 } do
 			mirror:eye(BusPlan.SEATS[n].at.Position, 30)
 			task.wait(0.7)
 			kit.shot("eye-" .. i)
@@ -114,15 +308,6 @@ function Demo.play(kit: any)
 			end
 			task.wait(0.1)
 		end
-		mirror:paw(BusPlan.SEATS[14].at.Position, 1)
-		mirror:paw(BusPlan.SEATS[4].at.Position, 2)
-		for r = 4, 5 do
-			mirror:lamp(r, 0)
-			inside:lamp(r * 2, 0)
-			inside:lamp(r * 2 - 1, 0)
-		end
-		task.wait(0.8)
-		kit.shot("mirror-paws")
 		for n = 1, 18, 1 do
 			local s = BusPlan.SEATS[n].at.Position
 			local uv = Mirror.onGlass(v3(s.X, 3.2, s.Z))
@@ -133,6 +318,7 @@ function Demo.play(kit: any)
 			end
 		end
 	end
+	hidden = not hidden
 end
 
 return Demo

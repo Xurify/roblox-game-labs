@@ -1,0 +1,256 @@
+--!strict
+--[[ Crew: who you are. Big gentle animals in yellow raincoats, and your own two paws. docs/contract.md, part 3.
+Friends: Crew.new(kit, player, animal, stripe), then carry, work, sit, arms, point, sticky, fly, courage, curl, step, destroy;
+  small ones: foam(seconds), hat(on), bump() (sits down hard), startle().
+Me: Crew.paws (Paws). Once a frame, after my paws, Cabin brings the room to life: what hangs, the wheel, who is in the mirror.
+Nothing here waits: a figure whose pieces are still being made shows up a moment later. ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Art = require(script.Parent.Bus.Inside.Art)
+local Figure = require(script.Figure)
+local Paws = require(script.Paws)
+local Cabin = require(script.Cabin)
+local Animals = require(script.Animals)
+local Rack = require(script.Parent.Bus.Inside.Rack)
+
+local Crew = {}
+Crew.__index = Crew
+Crew.STRIPES = Art.STRIPES
+Crew.ANIMALS = Animals.NAMES
+Crew.paws = Paws
+local v3, cf = Vector3.new, CFrame.new
+
+-- how a thing is held, and how big it is in a paw of that size
+local HOLD: { [string]: { any } } = {
+	blanket = { "hug", 1.5 },
+	wet = { "hug", 1 },
+	cocoa = { "mug", 1.75 },
+	mop = { "pole", 1 },
+	broom = { "pole", 1 },
+	extinguisher = { "gun", 1.1 },
+	plank = { "hug", 0.62 },
+	part = { "hug", 1.05 },
+	cork = { "mug", 1 },
+	bread = { "mug", 1 },
+	nozzle = { "gun", 1 },
+	can = { "gun", 0.9 },
+	kid = { "kid", 1 },
+}
+
+function Crew.load()
+	Figure.load()
+end
+
+-- a thing in somebody's paws. May take a moment
+function Crew.item(kit: any, item: string): Model?
+	if item == "wet" then
+		return Rack.bundle()
+	end
+	local ok, m = pcall(kit.things, item)
+	return if ok then m else nil
+end
+
+function Crew.new(kit: any, player: any, animal: string, stripe: number): any
+	local self: any = setmetatable({
+		kit = kit,
+		player = player,
+		k = 100,
+		top = 100,
+		wish = 0, -- counts what it was asked to hold: only the newest one counts
+	}, Crew)
+	task.spawn(function()
+		local ok, f = pcall(Figure.new, kit.parent, animal, stripe)
+		if not ok then
+			warn("[Crew] " .. tostring(f))
+			return
+		end
+		if self.gone then
+			f:destroy()
+			return
+		end
+		self.fig, self.model = f, f.model
+		f:glow(self.k, self.top)
+		if self.item then
+			Crew.carry(self, self.item, self.given)
+		end
+	end)
+	return self
+end
+
+function Crew.courage(self: any, k: number, top: number)
+	if self.k - k >= 12 and self.fig then
+		self.fig:startle()
+	end
+	if k == self.k and top == self.top then
+		return
+	end
+	self.k, self.top = k, top
+	if self.fig then
+		self.fig:glow(k, top)
+	end
+end
+function Crew.curl(self: any, on: boolean)
+	self.round = on
+end
+function Crew.carry(self: any, item: string?, model: Model?)
+	self.item, self.given = item, model
+	self.wish += 1
+	local f = self.fig
+	if not f then
+		return
+	end
+	f.item = item
+	f:hold(nil)
+	local how = item and HOLD[item]
+	if not item or not how then
+		return -- an alien is put there by the glue: it is a figure of its own
+	end
+	if model then
+		f:hold(model, how[1], 1)
+		return
+	end
+	local wish = self.wish
+	task.spawn(function()
+		local m = Crew.item(self.kit, item)
+		if m and self.wish == wish and self.fig and not self.gone then
+			self.fig:hold(m, how[1], how[2])
+		elseif m then
+			m:Destroy()
+		end
+	end)
+end
+function Crew.work(self: any, job: string?)
+	self.job = job
+	local at: Vector3? = nil
+	local kind, n = string.match(job or "", "^(%a+):(%d+)$")
+	local i = tonumber(n)
+	if kind == "lamp" and i and BusPlan.LAMPS[i] then
+		at = BusPlan.LAMPS[i]
+	elseif (kind == "window" or kind == "curtain") and i and BusPlan.WINDOWS[i] then
+		at = BusPlan.WINDOWS[i].at.Position
+	elseif kind == "leak" and i then
+		at = BusPlan.LEAKS[i]
+	end
+	self.jobAt = at
+end
+function Crew.sit(self: any, at: CFrame?)
+	self.seat = at
+end
+function Crew.arms(self: any, on: boolean)
+	self.open = on
+end
+function Crew.point(self: any, at: Vector3)
+	if self.fig then
+		self.fig:point(at)
+	end
+end
+function Crew.sticky(self: any, seconds: number)
+	if self.fig then
+		self.fig:sticky(seconds)
+	end
+end
+function Crew.foam(self: any, seconds: number?)
+	if self.fig then
+		self.fig:foam(seconds or 6)
+	end
+end
+function Crew.hat(self: any, on: boolean)
+	if self.fig then
+		self.fig:hat(on)
+	end
+end
+function Crew.bump(self: any)
+	if self.fig then
+		self.fig:bump()
+	end
+end
+function Crew.startle(self: any)
+	if self.fig then
+		self.fig:startle()
+	end
+end
+function Crew.fly(self: any, from: Vector3, to: Vector3, seconds: number)
+	self.air = { from = from, to = to, t = 0, long = seconds }
+end
+
+-- Roblox's own body is only there to walk with
+local function hide(self: any, c: Model)
+	if self.body == c then
+		return
+	end
+	self.body = c
+	local function off(d: Instance)
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			(d :: any).Transparency = 1
+		elseif d:IsA("ParticleEmitter") or d:IsA("Fire") or d:IsA("Sparkles") then
+			(d :: any).Enabled = false
+		end
+	end
+	for _, d in c:GetDescendants() do
+		off(d)
+	end
+	if self.watch then
+		self.watch:Disconnect()
+	end
+	self.watch = c.DescendantAdded:Connect(off)
+end
+
+function Crew.step(self: any, dt: number)
+	local c = self.player.Character
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	local f = self.fig
+	if not root or not f then
+		return
+	end
+	hide(self, c)
+	local hum = c:FindFirstChildOfClass("Humanoid")
+	local low = if hum and hum.HipHeight > 0 then hum.HipHeight + root.Size.Y / 2 else 3
+	local at: CFrame = root.CFrame * cf(0, -low, 0)
+	f.air = nil
+	if self.air then
+		local a = self.air
+		a.t += dt
+		local k = math.min(a.t / a.long, 1)
+		local way = v3(a.to.X - a.from.X, 0, a.to.Z - a.from.Z)
+		local p = (a.from :: Vector3):Lerp(a.to, k) + v3(0, math.sin(k * math.pi) * 4, 0)
+		at = if way.Magnitude > 0.1 then CFrame.lookAt(p, p + way) else cf(p)
+		f.air = true
+		if k >= 1 then
+			self.air = nil
+			f.air = nil
+			f:bump()
+		end
+	end
+	f.job, f.jobAt, f.seat, f.arms, f.round = self.job, self.jobAt, self.seat, self.open, self.round
+	if self.seat and self.kit.bus then
+		f.steer = self.kit.bus.steer
+	end
+	f:step(dt, at)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	local far = (eye - at.Position - v3(0, math.clamp(eye.Y - at.Y, 0.5, 4.5), 0)).Magnitude
+	f:fade(math.clamp((3.4 - far) / 1.4, 0, 1) * 0.82)
+end
+function Crew.hand(self: any): CFrame
+	return if self.fig then self.fig:grip() else cf(0, -40, 0)
+end
+function Crew.destroy(self: any)
+	self.gone = true
+	if self.watch then
+		self.watch:Disconnect()
+	end
+	if self.fig then
+		self.fig:destroy()
+	end
+end
+
+-- my paws come first, then the room around me
+local step = Paws.step
+Paws.item_ = Crew.item
+Paws.step = function(camera: Camera, dt: number)
+	step(camera, dt)
+	if Paws.kit then
+		Cabin.step(Paws.kit, camera, dt)
+	end
+end
+
+return Crew
