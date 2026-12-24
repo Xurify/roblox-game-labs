@@ -40,6 +40,7 @@ local function stand(at: Vector3)
 end
 local function use(at: Vector3, job: string, time: number?)
 	stand(at)
+	say("ASK", if time then "hold" else "use", job)
 	if time then
 		ask:FireServer("hold", job, true)
 		task.wait(time)
@@ -104,6 +105,7 @@ local function sample(s: any)
 		table.insert(things, tostring(id) .. (if model.Parent then "" else "/held"))
 	end
 	local body = workspace:FindFirstChild("BusBody")
+	local door = body and body:FindFirstChild("Door") :: BasePart?
 	local driver = body and body:FindFirstChild("Driver")
 	local weld = driver and driver:FindFirstChild("SeatWeld") :: Weld?
 	local avatar = weld and weld.Part1 and weld.Part1.Parent
@@ -117,6 +119,8 @@ local function sample(s: any)
 		driver = st.driver or 0,
 		seat = if seated then seated.UserId else 0,
 		door = st.door,
+		doorWant = s.doorWant,
+		blocked = if door then door.CanCollide else "absent",
 		kids = rows(kids),
 		crew = rows(crew),
 		cards = rows(spots),
@@ -160,8 +164,17 @@ task.spawn(function()
 		shot(tostring(index))
 	end
 end)
-while #Players:GetPlayers() < 2 or not Ride.now().state do
+local arrival = RS:FindFirstChild("LateArrival") :: RemoteEvent?
+while (not arrival and #Players:GetPlayers() < 2) or not Ride.now().state do
 	task.wait(0.2)
+end
+if arrival and me.UserId == -1 then
+	task.spawn(function()
+		while Ride.now().phase ~= "road" do
+			task.wait(0.2)
+		end
+		arrival:FireServer()
+	end)
 end
 local cases = script.Parent:FindFirstChild("Cases")
 if cases then
@@ -193,13 +206,14 @@ local function drive(s: any)
 		if l.wave then
 			for _, k in l.wave.kids do
 				local ahead = k.at * l.seconds * P.DRIVE - s.dist
-				if ahead > -8 and ahead < 130 then
+				local rider = s.figures[k.wait.rider.id]
+				if ahead > -8 and ahead < 130 and not (rider and rider.seat) then
 					target = 0.8
 					slow = ahead < 45
 					break
 				end
 			end
-		elseif s.state.broken then
+		elseif s.state.broken and s.state.lead > 25 then
 			slow = true
 		end
 		steer = math.clamp((target - s.x) * 4, -1, 1)
@@ -211,6 +225,10 @@ local function seat(f: any): Vector3
 end
 local function help(s: any)
 	local st = s.state
+	if s.pull then
+		use(P.LEVER.Position * Vector3.new(0.6, 0, 1), "lever", 1.3)
+		return
+	end
 	if s.wave and not s.item then
 		stand(P.IN)
 		Hands.look = P.STEP_OUT.Position + Vector3.new(0, 3, 0)
@@ -266,6 +284,32 @@ local function help(s: any)
 			end
 		end
 	end
+	if s.danger and s.danger.step == "here" then
+		if s.danger.id == "fire" then
+			if s.item == "extinguisher" then
+				use(P.TEA.Position + Vector3.new(3, 0, -1), "fire", 3)
+			else
+				use(P.THINGS[2] * Vector3.new(0.6, 0, 1), "ext:102")
+			end
+			return
+		elseif s.danger.id == "tapper" then
+			local n = s.danger.n
+			if not st.windows[n].curtain then
+				use(P.WINDOWS[n].at.Position * Vector3.new(0.55, 0, 1), "curtain:" .. n)
+				return
+			end
+		end
+	end
+	if s.item == "extinguisher" then
+		use(P.THINGS[2] * Vector3.new(0.6, 0, 1), "ext:0")
+		return
+	end
+	for _, thing in st.things do
+		if thing.spot > 2 then
+			use(P.THINGS[thing.spot] * Vector3.new(0.6, 0, 1), "grab:t" .. thing.id)
+			return
+		end
+	end
 	for id, f in s.figures do
 		if f.seat and f.want and not f.up then
 			Hands.look = P.SEATS[f.seat].at.Position + Vector3.new(0, 1, 0)
@@ -286,6 +330,7 @@ local function help(s: any)
 		end
 	end
 end
+local worked = {}
 while not finished do
 	task.wait(0.12)
 	if finished then
@@ -301,6 +346,12 @@ while not finished do
 		local n = if me.UserId == -1 then 1 else 2
 		local handles = P.FIX[s.state.work.id] or P.HANDLES
 		stand(handles[n])
+		Hands.look = if P.FIX[s.state.work.id] then Vector3.new(6, 0, -7) else P.TROUBLE_AT.Position
+		say("OUTSIDE", s.state.work.id, n, s.state.work.done)
+		if not worked[s.state.work.id] then
+			worked[s.state.work.id] = true
+			task.delay(0.5, shot, "work-" .. s.state.work.id)
+		end
 		ask:FireServer("hold", "work:" .. n, true)
 		task.wait(0.9)
 	elseif me.UserId == -1 then

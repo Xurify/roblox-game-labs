@@ -30,6 +30,18 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		say("ASK", topic, a, b)
 		ask:FireServer(topic, a, b)
 	end
+	local function rejoin()
+		local phase, old = Ride.now().phase, me.Character
+		say("REJOIN", phase, Ride.now().item)
+		gate:FireServer("rejoin")
+		task.spawn(function()
+			waitFor("body " .. phase, function()
+				local c = me.Character
+				local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+				return c ~= old and r and math.abs(r.Position.X) < 9 and math.abs(r.Position.Z) < 24
+			end)
+		end)
+	end
 	local function together(where: Vector3, n: number, what: string)
 		stand(where)
 		at(n)
@@ -39,7 +51,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	local box = P.LOST_BOX.Position - Vector3.new(4, 0, 0)
 	at(0)
 	if not first then
-		send("test", "late")
+		rejoin()
 	end
 	at(1)
 	stand(wheel)
@@ -79,7 +91,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		return s.phase == "stop" and next(s.cards)
 	end)
 	if not first then
-		send("test", "late")
+		rejoin()
 	end
 	task.wait(1)
 	shot("joinStop")
@@ -134,7 +146,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end
 	at(10)
 	if not first then
-		send("test", "late")
+		rejoin()
 	end
 	at(11)
 	if first then
@@ -189,9 +201,8 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end)
 	local id, where
 	for i, f in Ride.now().figures do
-		if f.want == "asleep" and f.seat and f.up then
+		if f.want == "asleep" and f.seat and f.up and (not id or i < id) then
 			id, where = i, P.SEATS[f.seat].at.Position * Vector3.new(0.5, 0, 1)
-			break
 		end
 	end
 	stand(where)
@@ -203,7 +214,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	send("use", "take:" .. tostring(id))
 	at(2)
 	if Ride.now().item == "kid" then
-		send("test", "late")
+		rejoin()
 	end
 	at(3.5)
 	send("use", "take:" .. tostring(id))
@@ -236,7 +247,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		return s.wave
 	end)
 	if not first then
-		send("test", "late")
+		rejoin()
 	end
 	task.wait(2)
 	shot("joinWave")
