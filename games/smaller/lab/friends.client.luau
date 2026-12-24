@@ -5,7 +5,7 @@ local RS = game:GetService("ReplicatedStorage")
 local client = script.Parent:WaitForChild("Client", 20)
 local Controls = require(client:WaitForChild("Controls", 20))
 local Eye = require(client:WaitForChild("Eye", 20))
-local Hud = require(client:WaitForChild("Hud", 20))
+local Hud = require(client:WaitForChild("Ui", 20):WaitForChild("Hud", 20))
 local Watch = require(client:WaitForChild("Watch", 20))
 local Ask = RS:WaitForChild("Ask", 20)
 local me = Players.LocalPlayer.UserId
@@ -25,8 +25,11 @@ local function shot(name)
 		game:GetService("CaptureService"):CaptureScreenshot(function() end)
 	end
 end
+while not Hud.titled do
+	task.wait(0.1)
+end
 -- friends never press Play in the same second
-task.wait(if Players.LocalPlayer.Name == "Player2" then 6 else 10)
+task.wait(if Players.LocalPlayer.Name == "Player2" then 1 else 4)
 Hud.play()
 while Watch.state ~= "play" or not Watch.round or not Watch.body do
 	task.wait(0.1)

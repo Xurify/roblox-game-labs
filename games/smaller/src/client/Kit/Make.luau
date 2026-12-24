@@ -132,13 +132,15 @@ function Make.sculpt(name: string, fn: Draw): Model
 end
 
 -- the match of the title keeps burning while all this is made: never more than one frame's worth of work in one go
-local since, picture = os.clock(), -1
+-- (at least 12 ms; on a slow machine more than half of the frame, or it would load forever)
+local since, picture, share = os.clock(), -1, 0.012
 local function breathe()
 	while true do
 		if time() ~= picture then -- the first one in this frame
+			share = math.clamp((time() - picture) * 0.6, 0.012, 0.05)
 			picture, since = time(), os.clock()
 			return
-		elseif os.clock() - since < 0.012 then
+		elseif os.clock() - since < share then
 			return
 		end
 		task.wait()

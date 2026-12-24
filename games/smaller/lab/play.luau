@@ -255,7 +255,14 @@ return function(Lab)
 		Lab.log("a point light may reach", l.Range)
 	end
 	Lab.audit("title")
-	task.wait(0.6)
+	-- the matchbox opens when the world is made
+	local Hud = require(client:WaitForChild("Ui", 20):WaitForChild("Hud", 20))
+	local t0 = os.clock()
+	while not Hud.titled and os.clock() - t0 < 90 do
+		task.wait(0.1)
+	end
+	Lab.log("the title is ready after", string.format("%.0f s", os.clock() - t0))
+	task.wait(0.8)
 	if PHONE then
 		tap("Play")
 	else
