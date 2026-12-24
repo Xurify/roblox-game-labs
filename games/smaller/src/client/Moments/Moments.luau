@@ -7,7 +7,7 @@
 --   Moments.setup(home, village)  the world is there: the box may open. From now on Moments.step
 --   Moments.play(done)  into the evening, from the title or backwards out of the town. done() when nobody sees the town
 --   Moments.arrive(what, k, from, scale, body, chime)   Moments.late()   Moments.result(r)
---   Moments.take(at)  Moments.caught()  Moments.hurry()  any key
+--   Moments.take(at)  Moments.quiet()  just taken, no prompts now   Moments.caught()  Moments.hurry()  any key
 --   Moments.step(dt, h, body, hands)   once a frame, after Eye
 --   Moments.after()  once a frame, after the town has moved
 --   Moments.busy()  the player does not steer now     Moments.flap()  hold the cat flap open     Moments.focus(you)   what is sharp
@@ -53,7 +53,9 @@ local swell: any
 local splinters: any
 local mood: ColorCorrectionEffect
 local dim = Spring.new(0, 0.9, 1)
-local breath = Spring.new(0, 0.62, 0.62) -- after taking the thing
+local breath = Spring.new(0, 0.8, 0.9) -- after taking the thing
+local taken = math.huge -- seconds since
+local sparks: ParticleEmitter
 local glowAt: BasePart
 local glowLight: PointLight
 local lampsNow: Lamps.Lamps? = nil
@@ -131,6 +133,23 @@ function Moments.setup(home: any, village: any)
 	mood.Parent = Lighting
 	glowAt = Look.part(ctx.root, "ball", v3(0.2, 0.2, 0.2), cf(), Color3.new(1, 1, 1), nil, 1)
 	glowLight = Look.light(glowAt, Color3.fromRGB(255, 196, 112), 0, 60)
+	sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Enabled = false
+	sparks.Lifetime = NumberRange.new(0.9, 1.9)
+	sparks.Speed = NumberRange.new(9, 26)
+	sparks.Drag = 2.4
+	sparks.Acceleration = v3(0, 5, 0)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.LightEmission = 1
+	sparks.LightInfluence = 0
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 208, 128))
+	sparks.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.15, 1.7),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparks.Parent = glowAt
 end
 
 -- ------------------------------------------------------------ the title
@@ -311,10 +330,15 @@ function Moments.result(r: any)
 end
 
 function Moments.take(at: Vector3)
-	breath.v += 13
+	taken = 0
 	glowAt.Position = at
-	glowLight.Brightness = 3.4
+	glowLight.Brightness = 6
+	sparks:Emit(34)
 	C.sound("breath")
+end
+-- the moment after taking: no other sign on top of it
+function Moments.quiet(): boolean
+	return taken < 1.6
 end
 function Moments.caught()
 	paw.play()
@@ -507,6 +531,9 @@ function Moments.step(dt: number, h: number, body: any, hands: CFrame?)
 			back, wide = swell.step(dt, h, v3(body.x, body.y, body.z), body.y < 0.7 and body.ground, false)
 		end
 		back *= math.clamp(Eye.near, 0, 1) ^ 6 -- not into the wall behind you
+		-- a deep breath: away from it, a moment there, and back
+		taken += dt
+		breath.goal = if taken < 0.6 then 1.5 else 0
 		local b = breath:step(dt)
 		local eye, fov = cam.CFrame * cf(0, 0, back + b * h * 0.05), cam.FieldOfView + wide + b * 5
 		local r = rail
@@ -539,7 +566,7 @@ function Moments.step(dt: number, h: number, body: any, hands: CFrame?)
 	splinters.step(cam.CFrame.Position)
 	paw.step(dt)
 	if glowLight.Brightness > 0.01 then
-		glowLight.Brightness *= math.exp(-1.7 * dt)
+		glowLight.Brightness *= math.exp(-1.3 * dt)
 	end
 	local k = dim:step(dt)
 	mood.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(120, 108, 128), k)

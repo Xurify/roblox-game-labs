@@ -1063,7 +1063,7 @@ local function frame(dt: number)
 		focus = v3(body.x, body.y, body.z)
 		Eye.step(focus, h, dt, body.ground and not body.ride)
 		-- what is in front of you
-		local found = if Moments.busy() then nil else search(r, p)
+		local found = if Moments.busy() or Moments.quiet() then nil else search(r, p)
 		local was = target
 		local same = was and found and was.verb == found.verb and (was.arg == found.arg or found.verb == "set")
 		if not same then
