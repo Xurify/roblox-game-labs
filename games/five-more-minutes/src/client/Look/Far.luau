@@ -3,6 +3,7 @@
 moon here), the same headboard, pillows, window and clock, in the same places. Between them a sea of sheets.
   Far.prepare()                      makes the shapes, once (yields)
   Far.show(origin, parent)           Far.hide()           Far.seen(on)
+  Far.fringe(list)                   its tassels, for Moments/Gather
   Far.step(t, dt, c)                 c = { deep = 0..6, left = seconds, ring = 0..1, at = Vector3 (you), lamp = 0..1 }
 ]]
 local Look = script.Parent
@@ -315,6 +316,13 @@ function Far.lampWay(): Vector3
 	return (big(-5.0, 5.3, -8.6)).Unit
 end
 
+-- the tassels hang on the hem of the land: whoever takes the land takes them too
+function Far.fringe(list: { any })
+	for _, p in fringe do
+		table.insert(list, { part = p, cf = p.CFrame, size = p.Size, scale = 1 })
+	end
+end
+
 local WIND = V(0.8, 0, 0.6) * 5
 function Far.step(t: number, _dt: number, c: { deep: number, left: number, ring: number, at: Vector3, lamp: number })
 	if not folder.Parent then
@@ -334,7 +342,7 @@ function Far.step(t: number, _dt: number, c: { deep: number, left: number, ring:
 		end
 		sea.CFrame = CFrame.new(origin + V(x, -36 + sin(t * 0.4) * 1.2, z))
 	end
-	for _ = 1, 8 do
+	for _ = 1, if Ground.taken then 0 else 8 do
 		turnOf = turnOf % TASSELS + 1
 		local p = fringe[turnOf]
 		if p then

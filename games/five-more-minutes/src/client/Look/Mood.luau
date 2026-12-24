@@ -257,24 +257,25 @@ function Mood.step(height: number, deep: number, drain: number, _dt: number)
 	local i = math.clamp(math.floor(deep), 0, 5)
 	local l = mix(LAYERS[i + 1], LAYERS[math.min(i + 2, 6)], math.clamp(deep - i, 0, 1))
 	local m = if height < 0.6 then mix(l, BETWEEN, height / 0.6) else mix(BETWEEN, ROOM, (height - 0.6) / 0.4)
-	Lighting.Ambient = m.ambient
+	Lighting.Ambient = m.ambient:Lerp(rgb(110, 108, 126), drain * 0.6)
 	Lighting.OutdoorAmbient = m.outdoor
 	Lighting.Brightness = m.bright
 	Lighting.EnvironmentDiffuseScale = m.env
-	Lighting.ExposureCompensation = m.exposure + drain * 0.25
+	Lighting.ExposureCompensation = m.exposure + drain * 0.1
 	air.Color = m.fog
 	air.Decay = m.decay
 	air.Density = m.density
 	air.Haze = m.haze
 	grade.TintColor = m.tint
-	grade.Saturation = m.saturation - drain * 0.8
-	grade.Contrast = m.contrast + drain * 0.08
+	grade.Saturation = m.saturation - drain * 0.72
+	grade.Contrast = m.contrast - drain * 0.04
 	Lighting.ColorShift_Top = m.top
 	lens.FarIntensity = m.blur
+	bloom.Intensity = 0.55 - 0.35 * drain -- white cloth without colour would only be a glare
 	local j = math.min(i + 2, 6)
 	local f = math.clamp(deep - i, 0, 1)
 	Ground.tint(DYE[i + 1]:Lerp(DYE[j], f))
-	Cloth.stitch(THREAD[i + 1] + (THREAD[j] - THREAD[i + 1]) * f, GLOW[i + 1]:Lerp(GLOW[j], f))
+	Cloth.stitch((THREAD[i + 1] + (THREAD[j] - THREAD[i + 1]) * f) * (1 - 0.8 * drain), GLOW[i + 1]:Lerp(GLOW[j], f))
 end
 
 return Mood

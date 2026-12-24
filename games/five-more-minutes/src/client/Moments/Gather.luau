@@ -7,6 +7,7 @@
   Gather.done()                       gives the land back, flat and whole (nobody sees it by then)
 Things in `Gather.folder()` go along; whatever is kept (what you hold) must be moved out of it before. ]]
 local Look = script.Parent.Parent.Look
+local Far = require(Look.Far)
 local Ground = require(Look.Ground)
 
 local Gather = {}
@@ -43,6 +44,10 @@ local function take(o: Instance)
 			if c.Transparency < 1 and c.Name ~= "Blankets" then
 				table.insert(loose, { part = c, cf = c.CFrame, size = c.Size, scale = 1 })
 			end
+			local other = c:FindFirstChild("Far") -- a fold wears another cloth from other away
+			if other and other:IsA("BasePart") and other.Transparency < 1 then
+				table.insert(loose, { part = other, cf = other.CFrame, size = other.Size, scale = 1 })
+			end
 		elseif c:IsA("Folder") then
 			take(c)
 		end
@@ -70,6 +75,7 @@ function Gather.begin(origin: Vector3, t: number, ring: Vector3, away: { Model }
 	if f then
 		take(f)
 	end
+	Far.fringe(loose) -- and the tassels round its hem
 	for _, m in away do
 		table.insert(loose, { model = m, cf = m:GetPivot(), size = Vector3.one, scale = m:GetScale() })
 	end

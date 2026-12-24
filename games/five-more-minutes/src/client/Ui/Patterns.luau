@@ -18,24 +18,24 @@ local Sew = require(script.Parent.Sew)
 local Patterns = {}
 
 Patterns.WALL = -12.1 -- z of the wall behind the bed
-Patterns.SIZE = 0.92 -- half a shape
--- x, y; from the first layer to the last, left to right
+Patterns.SIZE = 0.8 -- half a shape
+-- x, y; between the clock and the curtain, over the lamp; what lies deeper is further to the right
 Patterns.SPOTS = {
-	button = { -12.2, 6.3 },
-	sock = { -11.5, 9 },
-	sheep = { -9.3, 11.1 },
-	sea = { -7, 9.3 },
-	cloud = { -5.9, 11.9 },
-	teapot = { -3.7, 9.9 },
-	moon = { -1.9, 12.2 },
-	door = { 0, 9.9 },
-	whale = { 1.9, 12.2 },
-	train = { 3.7, 9.9 },
-	sun = { 5.9, 12 },
-	tree = { 8.1, 12.1 },
-	rainbow = { 10.3, 12 },
-	clock = { 12.4, 11 },
-	light = { 0, 7.4 },
+	sheep = { -7.8, 12.05 },
+	cloud = { -5.7, 12.1 },
+	moon = { -3.6, 12.15 },
+	whale = { -1.5, 12.2 },
+	sun = { 0.6, 12.2 },
+	rainbow = { 2.6, 12.2 },
+	sock = { -6.6, 9.75 },
+	sea = { -4.45, 9.65 },
+	teapot = { -2.3, 9.7 },
+	door = { -0.15, 9.7 },
+	tree = { 2.1, 9.7 },
+	button = { -5.9, 7.5 },
+	light = { -3.9, 7.45 },
+	train = { -1.95, 7.45 },
+	clock = { 2.35, 7.35 },
 } :: { [string]: { number } }
 
 type Sewn = { part: MeshPart?, tag: Part?, from: number, glow: number, want: number, here: boolean, seat: CFrame }
@@ -83,15 +83,15 @@ end
 local function odds(seat: CFrame, rare: number, parent: Instance): Part
 	local p = Instance.new("Part")
 	p.Name = "Odds"
-	p.Size = Vector3.new(1.75, 0.72, 0.05)
-	p.CFrame = seat * CFrame.new(0, -Patterns.SIZE - 0.42, 0.06) * CFrame.Angles(0, math.pi, 0)
+	p.Size = Vector3.new(1.4, 0.576, 0.05)
+	p.CFrame = seat * CFrame.new(0, -Patterns.SIZE - 0.3, 0.06) * CFrame.Angles(0, math.pi, 0)
 	p.Transparency = 1
 	p.Anchored = true
 	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 	local g = Instance.new("SurfaceGui")
 	g.Face = Enum.NormalId.Front
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	g.PixelsPerStud = 100
+	g.PixelsPerStud = 125
 	g.LightInfluence = 0.55
 	g.Parent = p
 	local l = Instance.new("ImageLabel")

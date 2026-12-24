@@ -507,6 +507,10 @@ function Dreamland.veil(eye: Vector3, you: Vector3?, dt: number)
 			local way = (you - eye) * flat
 			local rel = (p.wall.Position - eye) * flat
 			local along = math.clamp(rel:Dot(way.Unit), 0, way.Magnitude)
+			-- right in front of the lens, when you lie under a fold beside it
+			if rel.Magnitude < p.r * 1.1 + 3.2 and way.Magnitude < 6 then
+				want = 0.85
+			end
 			local top = p.wall.Position.Y + p.r * (if #p.stack > 1 then 1.9 else 1.1)
 			if
 				along < way.Magnitude - 2.5

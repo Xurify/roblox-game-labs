@@ -69,7 +69,7 @@ function Dial.marks(best: number, next: number)
 	end
 	local face: CFrame, r = Room.clock.face, Room.clock.radius
 	local p, w, c = plate :: Part, words, cross
-	p.CFrame = face * CFrame.new(0, r * 0.61, 0.13) * CFrame.Angles(0, math.pi, 0)
+	p.CFrame = face * CFrame.new(0, r * 0.68, 0.13) * CFrame.Angles(0, math.pi, 0)
 	p.Parent = if best > 0 then Room.folder else nil
 	if w then
 		w.Text = "Best " .. Config.clock(best)
@@ -78,7 +78,7 @@ function Dial.marks(best: number, next: number)
 		c.Parent = if next > 0 then Room.folder else nil
 		c.CFrame = face
 			* CFrame.Angles(0, 0, -Room.angle(next))
-			* CFrame.new(0, r * 0.86, 0.1)
+			* CFrame.new(0, r * 0.93, 0.1)
 			* CFrame.new(c:GetAttribute("Offset") :: Vector3)
 	end
 end

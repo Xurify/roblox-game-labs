@@ -311,7 +311,7 @@ function Ground.step(t: number, dt: number, home: boolean?)
 		-- under the old land that is just being turned down it can all change at once
 		dress(
 			math.min(t // 30 + 1, Ground.LAYERS),
-			if t < 30 then math.huge elseif Ground.covered then 1e6 else (t % 30) * 46 - 3
+			if t < 30 then math.huge elseif Ground.covered then 1e6 else (t % 30 - 0.5) * 46
 		)
 	end
 	focus(workspace.CurrentCamera.CFrame.Position - origin)

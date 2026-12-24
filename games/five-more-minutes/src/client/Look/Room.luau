@@ -282,17 +282,14 @@ local function clockShapes()
 		for s = Config.AlarmMin, Config.AlarmMax, Config.AlarmStep do
 			local a = Room.angle(s)
 			local big = s % 30 == 0
-			b:box(
-				V(if big then 0.13 else 0.07, if big then 0.34 else 0.2, 0.04),
-				0.015,
-				C(sin(a) * 1.68, cos(a) * 1.68, 0.05) * A(0, 0, -a),
-				INK
-			)
+			if not big then
+				b:box(V(0.08, 0.3, 0.05), 0.015, C(sin(a) * 1.5, cos(a) * 1.5, 0.05) * A(0, 0, -a), RED)
+			end
 		end
 	end, 40, 6)
 	shape("clockhandle", "paint", function(b)
 		b:extrude(
-			{ V2(0.09, -0.32), V2(0.14, 0.2), V2(0.08, 1.05), V2(-0.08, 1.05), V2(-0.14, 0.2), V2(-0.09, -0.32) },
+			{ V2(0.1, -0.36), V2(0.15, 0.2), V2(0.07, 0.8), V2(-0.07, 0.8), V2(-0.15, 0.2), V2(-0.1, -0.36) },
 			0.1,
 			0.03,
 			C(0, 0, 0.17),
@@ -301,7 +298,7 @@ local function clockShapes()
 		b:lathe({ V2(0, 0.12), V2(0.27, 0.12), V2(0.24, 0.24), V2(0.1, 0.3), V2(0, 0.3) }, 20, A(pi / 2, 0, 0), INK)
 	end, 40, 6)
 	shape("clockknob", "glow", function(b)
-		b:blob(V(0.66, 0.66, 0.4), 2, C(0, 1.38, 0.24), rgb(255, 122, 78))
+		b:blob(V(0.46, 0.46, 0.34), 2, C(0, 0.92, 0.24), rgb(255, 122, 78))
 	end, 80, 3)
 end
 
@@ -844,11 +841,11 @@ function Room.alarmClock(k: number): (Model, Model)
 		local a = Room.angle(s)
 		local l = Instance.new("TextLabel")
 		l.AnchorPoint = Vector2.new(0.5, 0.5)
-		l.Position = UDim2.fromScale(0.5 + sin(a) * 0.29, 0.5 - cos(a) * 0.29)
+		l.Position = UDim2.fromScale(0.5 + sin(a) * 0.365, 0.5 - cos(a) * 0.365)
 		l.Size = UDim2.fromOffset(100, 50)
 		l.BackgroundTransparency = 1
 		l.FontFace = Font.new("rbxasset://fonts/families/ComicNeueAngular.json", Enum.FontWeight.Bold)
-		l.TextSize = 50
+		l.TextSize = 54
 		l.TextColor3 = INK
 		l.Text = Config.clock(s)
 		l.Parent = gui
@@ -964,7 +961,13 @@ local function bed(slot: number): Model
 	return m
 end
 
+local wanted: { [number]: boolean }? = nil
+local built = false
 function Room.beds(slots: { [number]: boolean })
+	if not built then -- who is there is known before anything is sewn
+		wanted = slots
+		return
+	end
 	for slot = 1, Config.Players do
 		if slots[slot] and not beds[slot] then
 			beds[slot] = { model = bed(slot), floor = Place.RoomY, seen = 1 }
@@ -1205,6 +1208,15 @@ function Room.build(origin: Vector3)
 	fill.CFrame = Room.at(-1, 11, 10)
 	fill.Parent = folder
 	fillLight = Make.light(fill, rgb(255, 214, 186), 0.42, 36)
+	-- soft light from where you look: faces, the clock and what you brought home would be dark against the lamp
+	local front = Instance.new("SpotLight")
+	front.Color = rgb(255, 226, 200)
+	front.Brightness = 1.5
+	front.Range = 46
+	front.Angle = 74
+	front.Face = Enum.NormalId.Front
+	front.Parent = fill
+	fill.CFrame = CFrame.lookAt(Room.at(5, 10.5, 15.5).Position, Room.at(-1.5, 3, -3).Position)
 	-- the plant that is always thirsty
 	stand("pot", 12.4, 0, -9.6)
 	local plant = Make.figure("Plant")
@@ -1240,6 +1252,10 @@ function Room.build(origin: Vector3)
 	end
 	for _, b in boards do
 		b.part.CastShadow = false
+	end
+	built = true
+	if wanted then
+		Room.beds(wanted)
 	end
 end
 Room.plant = nil :: Model?
