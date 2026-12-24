@@ -274,11 +274,11 @@ function Signs.caught(self: any, left: number?, need: number?, done: number?)
 	end
 end
 -- a big sheet with some lines; one button or it goes by itself
-local function sheet(self: any, lines: { string }, button: string?, seconds: number?, done: (() -> ())?)
+local function sheet(self: any, lines: { string }, button: string?, seconds: number?, done: (() -> ())?, at: UDim2?)
 	if self.sheet then
 		self.sheet:Destroy()
 	end
-	local f = paper(self.gui, UDim2.fromOffset(440, 90 + #lines * 34), UDim2.fromScale(0.5, 0.45))
+	local f = paper(self.gui, UDim2.fromOffset(440, 90 + #lines * 34), at or UDim2.fromScale(0.5, 0.45))
 	self.sheet = f
 	for i, text in lines do
 		label(f, text, UDim2.new(1, -20, 0, 32), UDim2.fromOffset(10, 8 + (i - 1) * 34), if i == 1 then 30 else 20)
@@ -313,14 +313,34 @@ local function sheet(self: any, lines: { string }, button: string?, seconds: num
 		task.delay(seconds, close)
 	end
 end
+-- at the side: it never stops anybody
 function Signs.ticket(self: any, data: any, done: (() -> ())?)
-	sheet(self, {
+	local lines = {
 		word("ui_trip_done", { n = data.trip }),
 		word("ui_trip_home") .. " " .. #data.home,
 		word("ui_trip_coins") .. " " .. data.coins,
 		word("ui_trip_lead") .. " " .. data.lead,
 		"photo: " .. data.photos[1].what,
-	}, nil, 6, done)
+	}
+	if data.star then
+		table.insert(lines, word("thx_" .. data.star.what .. "_1"))
+	end
+	if data.remark then
+		table.insert(lines, word(data.remark.id))
+	end
+	sheet(self, lines, nil, 8, done, UDim2.new(0, 240, 0.45, 0))
+end
+-- the clock over the gate, only for the last 30 s
+function Signs.clock(self: any, left: number?)
+	if self.watch then
+		self.watch:Destroy()
+		self.watch = nil
+	end
+	if left then
+		local f = paper(self.gui, UDim2.fromOffset(110, 54), UDim2.new(0.5, 0, 0, 40))
+		label(f, tostring(left), UDim2.fromScale(1, 1), UDim2.new(), 30)
+		self.watch = f
+	end
 end
 function Signs.over(self: any, data: any, done: (() -> ())?)
 	sheet(self, {

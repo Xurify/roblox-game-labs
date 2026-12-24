@@ -201,7 +201,14 @@ function Folk.brake(_: Folk, _: number?) end
 function Folk.wave(self: Folk, seconds: number?)
 	self.waves = seconds or 2
 end
-function Folk.clear(self: Folk)
+function Folk.clear(self: Folk, what: string?)
+	if what then
+		if self.item and self.itemKind == what then
+			self.item:Destroy()
+			self.item = nil
+		end
+		return
+	end
 	Folk.want(self, nil)
 	Folk.card(self, nil)
 	if self.item then
@@ -334,6 +341,9 @@ function Folk.thing(what: string, _false: boolean?): Model
 		Make.post(m, 0.4, 0.84, cf(0, 0.8, 0), "F4EFE2")
 	elseif what == "blanket" then
 		Make.part(m, v3(1.5, 0.5, 1), cf(0, 0.25, 0), "C9584C", { Material = Enum.Material.Fabric })
+	elseif what == "wet" then
+		Make.ball(m, v3(1.5, 0.8, 1.1), cf(0, 0.35, 0), "7C3B3A", { Material = Enum.Material.Fabric })
+		Make.ball(m, v3(0.9, 0.8, 0.7), cf(0.4, 0, 0.1), "7C3B3A", { Material = Enum.Material.Fabric })
 	elseif what == "cocoa" then
 		Make.post(m, 0.7, 0.6, cf(0, 0.35, 0), "F4EFE2")
 		Make.post(m, 0.08, 0.5, cf(0, 0.68, 0), "6B3F24")

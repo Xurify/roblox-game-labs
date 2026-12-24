@@ -31,7 +31,10 @@ type Figure = {
 	base: CFrame?,
 	alien: boolean?, -- in its own shape
 	up: boolean?,
+	blanket: boolean?,
 }
+-- the drying rack hangs over the first bench on the left. BusPlan has no place for it yet
+local RACK: Vector3 = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
 local D: any -- what Main gives
 local state: any = nil
 local plan: any = nil
@@ -441,6 +444,25 @@ local function workshop(on: boolean)
 end
 
 -- ---------------------------------------------------------------- everything from the beginning
+-- the few blankets: the pile, what hangs on the rack and what lies about damp. A kid whose seat has a damp one has kicked it off
+local function showRack()
+	local k = state.rack
+	local inside = D.bus.inside
+	call(inside, "blankets", if k then k.dry else 4)
+	call(inside, "rack", if k then k.hang else {}, if k then k.damp else {}, {
+		five = state.parts.rack5 == true,
+		fan = state.parts.rackfan == true,
+		up = state.parts.rackup == true,
+	}, k ~= nil and k.aside)
+	for _, n in if k then k.damp else {} do
+		for _, fig in figures do
+			if fig.seat == n and fig.blanket then
+				fig.blanket = nil
+				call(fig.f, "clear", "blanket")
+			end
+		end
+	end
+end
 local function dressBus()
 	local inside = D.bus.inside
 	for n = 1, 10 do
@@ -459,6 +481,7 @@ local function dressBus()
 	end
 	call(D.bus, "setPaint", state.paint)
 	call(D.bus, "setDoor", state.door)
+	showRack()
 	call(D.bus, "mode", if state.mode == "boat" then "boat" else "dry", 1)
 end
 local function everything(d: any)
@@ -515,6 +538,10 @@ local function everything(d: any)
 		fig.seat = s.seat
 		call(fig.f, "sit", BusPlan.SEATS[s.seat].at, true)
 		call(fig.f, "mood", s.mood)
+		if s.blanket then
+			fig.blanket = true
+			call(fig.f, "receive", "blanket", true)
+		end
 		if s.want then
 			setWant(fig, s.want, s.with)
 		end
@@ -719,7 +746,22 @@ function hear.care(d)
 		D.kit.sound("kid_care", position(fig))
 		if d.item == "blanket" or d.item == "cocoa" then
 			call(fig.f, "receive", d.item, true)
+			fig.blanket = fig.blanket or d.item == "blanket"
 		end
+	end
+end
+function hear.rack(d)
+	local old = state.rack
+	state.rack = d
+	showRack()
+	if old and #d.damp > #old.damp then
+		D.kit.sound("blanket_off", BusPlan.SEATS[d.damp[#d.damp]].at.Position)
+	elseif old and #d.hang > #old.hang then
+		D.kit.sound("rack_hang", RACK)
+	elseif old and #d.hang < #old.hang then
+		D.kit.sound("rack_dry", RACK)
+	elseif old and d.aside and not old.aside then
+		D.kit.sound("rack_aside", RACK)
 	end
 end
 function hear.odd(d)
@@ -1465,6 +1507,23 @@ local function offers(): { [string]: any }
 			BusPlan.BLANKETS.Position + v3(0, 1, 0),
 			if item == "blanket" then "put_back" else "blanket_take"
 		)
+		local rack = state.rack
+		if rack then
+			if rack.dry < 1 and item ~= "blanket" then
+				list["blanket|blanket_take"] = nil
+			end
+			for _, n in rack.damp do
+				if item ~= "wet" then
+					add("damp:" .. n, BusPlan.SEATS[n].at.Position + v3(0, 0.9, 0), "damp_take", { near = 0.03 })
+				end
+			end
+			local full = #rack.hang >= (if state.parts.rack5 then 5 else 3)
+			if item == "wet" and not full then
+				add("rack", RACK, "rack_hang", { range = 9, near = 0.2 })
+			elseif not item and #rack.hang > 0 and not rack.aside and not state.parts.rackup then
+				add("rack", RACK, "rack_aside", { range = 6 })
+			end
+		end
 		for n, at in BusPlan.MUGS do
 			local k = state.mugs[n]
 			if k == 0 or k >= 1 then
@@ -1560,6 +1619,7 @@ end
 
 -- ---------------------------------------------------------------- every frame
 local sent, synced = 0, 0
+local clock: number? = nil
 function Ride.step(dt: number)
 	if not state then
 		return
@@ -1576,6 +1636,17 @@ function Ride.step(dt: number)
 		else math.max(late, math.clamp((25 - state.lead) / 25, 0, 1) * 0.8)
 	call(D.road, "setLight", light)
 	kerb()
+	-- with a stranger on board the break has an end. The clock over the gate is only seen for the last 30 s
+	local ends = if state.phase == "workshop" then state.leaveAt else nil
+	local left = if ends then math.max(0, ends - workspace:GetServerTimeNow()) else nil
+	local whole = if left and left <= 30 then math.ceil(left) else nil
+	if whole ~= clock then
+		clock = whole
+		call(signs, "clock", whole)
+		if whole and whole <= 5 then
+			D.kit.sound("clock_tick")
+		end
+	end
 	for i = #places, 1, -1 do
 		local p = places[i]
 		if p.roll then

@@ -99,6 +99,52 @@ local function aisle(): CFrame
 	return CFrame.new(if spawnAt % 2 == 0 then 2 else -1, 0, -9 + spawnAt * 2.6)
 end
 
+-- Among friends the break at Lou's has no end. Everybody has to be connected to the others by friendships; whom we cannot ask
+-- about counts as a friend, so nobody is hurried because a service is down
+local friends: { [string]: boolean } = {}
+local asked = 0
+local function strangers()
+	asked += 1
+	local mine = asked
+	task.spawn(function()
+		local list = table.clone(members)
+		for i, a in list do
+			for k = i + 1, #list do
+				local b = list[k]
+				local key = a.player.UserId .. ":" .. b.player.UserId
+				if friends[key] == nil then
+					local ok, yes = pcall(function()
+						return a.player.UserId <= 0
+							or b.player.UserId <= 0
+							or a.player:IsFriendsWithAsync(b.player.UserId)
+					end)
+					friends[key] = not ok or yes
+				end
+			end
+		end
+		if mine ~= asked then
+			return -- somebody came or went meanwhile
+		end
+		local reach = { [1] = true }
+		for _ = 1, #list do
+			for i, a in list do
+				for k, b in list do
+					local x, y = math.min(i, k), math.max(i, k)
+					if reach[i] and x ~= y and friends[list[x].player.UserId .. ":" .. list[y].player.UserId] then
+						reach[k] = b ~= nil
+					end
+				end
+				reach[i] = reach[i] and a ~= nil
+			end
+		end
+		local n = 0
+		for _, ok in reach do
+			n += if ok then 1 else 0
+		end
+		run:strangers(n < #list)
+	end)
+end
+
 local function keep(m: Member)
 	if m.saves then
 		Save.store(m.player.UserId, m.data)
@@ -266,6 +312,7 @@ function Trip.join(player: Player)
 	table.insert(members, m)
 	byUser[player.UserId] = m
 	run:join(player.UserId, data)
+	strangers()
 	local me = run.trip.members[player.UserId]
 	if me and not me.late then
 		character(m, aisle())
@@ -280,6 +327,7 @@ function Trip.leave(player: Player)
 	table.remove(members, table.find(members, m) or 0)
 	run:leave(player.UserId)
 	keep(m)
+	strangers()
 end
 
 function Trip.act(player: Player, topic: any, a: any, b: any)
@@ -363,6 +411,12 @@ function Trip.testing(player: Player, what: any, value: any)
 		end
 	else
 		run.trip:test(what, value)
+		if what == "clock" or what == "trouble" or what == "wave" then
+			-- the plan itself has changed: everybody builds what they see again
+			for _, o in run.list do
+				run:hello(o.user)
+			end
+		end
 	end
 end
 

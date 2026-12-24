@@ -3045,6 +3045,36 @@ function Trip.test(self: Trip, what: string, value: any): boolean
 		end
 	elseif what == "lead" then
 		self.lead = value
+	elseif what == "dry" or what == "damp" then
+		-- on trips 1 and 2 the rack begins with it
+		local k = self.rack or { dry = 4, hang = {}, damp = {}, asideTill = 0, told = 0, most = 4 }
+		self.rack = k
+		if what == "dry" then
+			k.dry, k.hang, k.damp = value, {}, {}
+		else
+			for n = 1, math.min(k.dry, 5) do
+				k.dry -= 1
+				table.insert(k.damp, n * 2)
+			end
+		end
+		rackTold(self)
+	elseif what == "clock" then
+		self.leaveAt = self.t + value
+	elseif what == "trouble" and self.phase == "road" then
+		-- it lies in front of the bus now
+		local l = self.plan.legs[self.leg]
+		l.trouble = { id = value, at = math.min(0.95, (self.dist + 220) / Trip.length(self)), seed = 7 }
+		self.troubleDone = false
+	elseif what == "wave" and (self.phase == "road" or self.phase == "stop") then
+		-- to the road with the storm wave, just before it begins
+		for i, l in self.plan.legs do
+			if l.wave then
+				legStart(self, i)
+				self.troubleDone, self.dangerDone, self.speed = true, true, self.bus.DRIVE
+				self.dist = math.max(0, l.wave.from * Trip.length(self) - 80)
+				break
+			end
+		end
 	elseif what == "skip" and self.phase == "road" then
 		self.dist = math.max(self.dist, hardStop(self) - 200)
 	else

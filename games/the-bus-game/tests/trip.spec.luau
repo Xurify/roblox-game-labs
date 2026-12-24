@@ -415,6 +415,35 @@ return function(t)
 			end
 		end
 	)
+	t.test("the tester panel: every button of it does something", function()
+		for _, x in
+			{
+				{ "alien", "copy" },
+				{ "mischief" },
+				{ "danger", "tapper" },
+				{ "want", "cold" },
+				{ "lamp" },
+				{ "lead", 10 },
+				{ "dry", 0 },
+				{ "damp" },
+				{ "trouble", "mud" },
+				{ "wave" },
+				{ "skip" },
+			}
+		do
+			local trip, pass = go({ 1, 2 }, { trip = 4 })
+			kids(trip)
+			trip.dangerDone = true
+			t.ok(trip:test(x[1], x[2]), x[1])
+			pass(2)
+			if x[1] == "wave" then
+				t.ok(trip.waving, "the wave has begun")
+			elseif x[1] == "trouble" then
+				pass(12)
+				t.eq(trip.phase, "trouble")
+			end
+		end
+	end)
 	-- ------------------------------------------------------------ the break at Lou's
 	t.test("among friends the break has no end, with a stranger it is 90 s; the horn calls who dawdles", function()
 		local trip, pass = new({ 1, 2 })

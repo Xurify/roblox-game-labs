@@ -49,6 +49,13 @@ Tester.LIST = {
 		{ "Curl up", "scare", 100 },
 		{ "Bot curls up", "friend", 100 },
 	},
+	{
+		"Blankets",
+		{ "None dry", "dry", 0 },
+		{ "All damp", "damp" },
+		{ "All dry", "dry", 6 },
+		{ "Clock 40 s", "clock", 40 },
+	},
 	{ "Trouble", { "Tree", "trouble", "tree" }, { "Mud", "trouble", "mud" }, { "Storm wave", "wave" } },
 	{ "Crew", { "Add bot", "bot" }, { "Remove bot", "nobot" }, { "Leave and join", "late" } },
 	{ "Save", { "+500 coins", "coins", 500 }, { "-500", "coins", -500 }, { "Forget all", "forget" } },
