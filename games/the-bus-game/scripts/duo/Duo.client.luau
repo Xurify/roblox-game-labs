@@ -991,7 +991,7 @@ while not finished do
 				or (s.danger ~= nil and s.danger.id ~= "hitchhiker" and s.danger.step == "here")
 				or (#(s.state.leaks or {}) > 0)
 			for _, f in s.figures do
-				if f.want or f.alien or (f :: any).bag or f.frozen then
+				if (f.want and f.want ~= "asleep" and not f.up) or f.alien or (f :: any).bag or f.frozen then
 					urgent = true
 					break
 				end
