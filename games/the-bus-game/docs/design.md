@@ -133,6 +133,19 @@ A real place, no menu. After each trip you drive in; the storm waits. A mechanic
 - Two roads lead out, each with its picture: the calmer one, or the one that pays more. The driver steers into one while the others shout.
 - Here you also choose your animal, look at your photographs, and start a run. When the town floods, it floats. Whoever is ready sits down in the bus; with strangers at most 60 s.
 
+### The break at Lou's
+The owner, 2026-12-23: a break after the shift, to let the coffee machine refill, get sanity back and relax, with the score of the crew and "one user gets a reward for being the best worker". In Animal Hospital the report slides in, a photograph `BEST` with the name of a player hangs beside it, and the shop is open for a few minutes; the next patient stands at the window 15 to 20 s later (seen at 2:39, 6:26 and 14:07 of the first recording in `polish.md`).
+The gate falls shut behind the bus, and the storm is outside: rain on the roof, a stove, a bench in front of it. **Nothing can happen to you here.**
+- **Warm up.** Driving in, everybody is back to at least 50 courage and can get all of it again. The rest comes from sitting at the stove (8 s to full, together on one bench) or a mug. The song works here, too.
+- **The bus gets ready while you rest,** where you can see it: blankets dry on the line over the stove, the cocoa pot fills, Lou puts in new lamps. About 15 s, then the kettle whistles. Nobody has to do it, but whoever helps is faster.
+- **The ticket** with the kids you brought home, one word for the trip, your coins (`polish.md` 6).
+- **The kids' drawing: our best worker.** While they got off, the kids drew somebody. A crayon drawing slides out under the ticket: a wobbly picture of **your animal, with your stripe, doing what you did most for them** on this trip, big and with a sun on it. It is pinned up inside the bus and rides along on the next trip, and until then you wear **one golden button** on your coat. All your drawings stay in your album. The others get a small thank-you each for what they did most.
+  - Everybody is good at something: driver, blankets, cocoa, catcher, comfort, fixer, rescuer, lamps, friend (got somebody up), song, and for somebody who sat most of the time: best passenger. Never a bad word, never a ranking with numbers.
+  - The drawing goes to whoever helped in the most different ways; if two are close, to the one who did not have it last time. So it cannot be won by grabbing everything first.
+  - Alone you get one after every trip, too. It gives no power and no coins.
+- **The aliens you caught** sit at a small table in the corner with a blanket and a mug each and play cards, badly. The more you catch, the fuller the table.
+- **The break is as long as you want.** Among friends the bus leaves when everybody sits in it. With strangers there is a clock over the gate, 90 s, and it only starts to be seen for the last 30.
+
 Everybody pays with their own coins and keeps what they bought. **On the road the bus has the best parts of everybody on board,** fixed when the gate opens. Nobody loses a seat because a friend leaves. A first part after trip 1, then about every second trip, the second floor after about three evenings.
 Never power for real money. No daily limits, no streaks.
 
