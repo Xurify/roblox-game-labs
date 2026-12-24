@@ -23,6 +23,7 @@ export type DangerId =
 export type Want = "cold" | "thirsty" | "scared" | "fight" | "asleep" | "sick" | "dry" | "toilet"
 export type Item =
 	"blanket"
+	| "wet" -- a damp blanket on its way to the rack
 	| "cocoa"
 	| "mop"
 	| "extinguisher"
@@ -149,6 +150,9 @@ export type State = {
 	crew: { Member },
 	driver: number?,
 	missing: { { what: Loot, n: number? } }, -- stolen, until the run ends
+	-- the blankets: how many are dry on the pile, how dry each one on the rack is (0 to 1), seats with a damp one,
+	-- pushed out of the mirror. nil = as many as you like
+	rack: { dry: number, hang: { number }, damp: { number }, aside: boolean }?,
 	parts: { [string]: boolean }, -- what the bus has now, from everybody on board
 	paint: string,
 	small: { [string]: number }, -- what is left of the small shelf

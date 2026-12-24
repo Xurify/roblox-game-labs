@@ -125,6 +125,8 @@ Kids are never lost for good: the game is about bringing every one of them home.
 | 9 | wet footprints | headlamps out |
 | 10 | **the station that is not one** | big storm |
 
+**Also:** from trip 3 blankets get damp (`design.md`, "The drying rack"). On trip 5 the boss rides along for the first time, on the stretch before the first home (`people.md`).
+
 **So that it never gets too much, for every crew size:** trips 2 to 5 have at most two reasons to get out between two workshops. A trip on which you refuel has no breakdown. Nothing breaks on trip 1, in the first 20 s of a road, in the storm wave, or while a danger runs. The kid in the costume does not take anything while a danger runs.
 
 ## Measured
