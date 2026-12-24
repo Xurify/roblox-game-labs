@@ -581,7 +581,7 @@ say.OnClientEvent:Connect(function(topic: string, data: any)
 			hear[e.topic](e.data)
 		end
 		table.clear(early)
-	elseif fn and greeted then
+	elseif fn and (greeted or topic == "people") then -- the sewing itself needs to know who is there
 		fn(data)
 	elseif fn then
 		table.insert(early, { topic = topic, data = data })
