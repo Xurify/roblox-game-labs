@@ -84,6 +84,9 @@ Rules that keep it playable:
 - What only the server fills in (`Round.act`, `Round.tick`) is empty in the mirror. The line about the cup asked `p.did` there and was never shown.
 - Angles: camera and people use `CFrame.Angles(0, yaw, 0)` (0 looks to -z). The cat and "put down" use `atan2(dz, dx)` (0 looks to +x).
 - The client keeps a mirror of `Round`, so `Round.can` answers there without asking the server. A new event in `Round.out` needs a function in the table `ON` in `Main.client`.
+- `lathe` closes its ends with lids. An open cup needs a ring at the rim (`hoop`), else it is full to the brim with a flat lid.
+- `cloth` (the engine's Fabric) is very dark. Threads, fringes and ribbons are `paint`, `ink` or `linen`.
+- The world enters Workspace only when it is complete. A lab route must first call `Watch.wait()`, else it photographs an empty room.
 - `Things.scale` changes the model only in steps of 0.6 %. Do not call `ScaleTo` every frame.
 
 ## Testing, and what it costs
@@ -97,6 +100,7 @@ Rules that keep it playable:
 | `lune run scripts/trace <kind> <seed>` | one simulated evening, second by second | 1 s |
 | `bash lab/go.sh <name> "<plans>" <seconds>` | real evenings with real keys in a hidden Studio, with pictures | 1 min to start, then 50 to 120 s for each evening |
 | `bash lab/go.sh film "train+cup+film" 120` | the same evening with sheets of twelve pictures in order: shrinking, the ride, the cat's jump, coming home. Add `film("name", seconds between)` in `lab/play.luau` for a transition of yours | 3 min |
+| `bash lab/again.sh <name> "<plans>" <seconds>` | like `go.sh`, but starts again when a Studio never begins to play, and prints the diary | 3 to 15 min on a busy PC |
 | `ROUTE=views bash lab/go.sh views x 60` | is the camera squeezed against your head anywhere, at four sizes | 2 min |
 | `bash lab/friends.sh 125` | two real clients on one server, with pictures of both | 4 min |
 | `ROUTE=smooth bash lab/go.sh smooth x 70` | how evenly the camera moves at five sizes | 2 min |
