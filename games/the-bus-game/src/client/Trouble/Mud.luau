@@ -285,7 +285,7 @@ function Mud.step(self: any, dt: number, frame: CFrame)
 		b.t += dt * 0.5
 		if b.t >= 1 then
 			if frame.Position.Magnitude < 120 then
-				self.kit.sound("trouble_bubble", (frame * b.at).Position, 0.4)
+				self.kit.sound("trouble_bubble", frame * b.at, 0.4)
 				Fx.fling(self.box, {
 					n = 5,
 					at = frame * (b.at + v3(0, 0.6, 0)),

@@ -7,7 +7,6 @@ Do not stop.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Words = require(ReplicatedStorage.Shared.Words) :: any
-local Town = require(ReplicatedStorage.Shared.Town) :: any
 local Fx = require(script.Parent.Parent.Trouble.Fx)
 local Puppet = require(script.Parent.Puppet) :: any
 
@@ -53,7 +52,13 @@ function Him.new(kit: any, d: any, box: Instance): any
 	self.kit, self.box, self.d = kit, box, d
 	self.dist = d.dist or Fx.dist(kit) + 330
 	self.t, self.mode, self.side = 0, "wait", 1
-	self.look = 1
+	-- a street lamp that is not quite working stands somewhere behind: an outline first, a face much later
+	local p = Fx.part(box, Vector3.one * 0.1, cf(0, -400, 0), Color3.new(1, 1, 1))
+	p.Transparency = 1
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(196, 206, 255), 17, 0, false
+	l.Parent = p
+	self.lamp, self.light = p, l
 	return self
 end
 function Him.sign(self: any)
@@ -66,10 +71,13 @@ function Him.sign(self: any)
 			him:destroy()
 			return
 		end
-		local kid = self.d.kid and Town.KIDS[self.d.kid]
-		if kid and him.f.card then
-			local n = (#kid.name * 7 + string.byte(kid.name)) % 6 + 1
-			pcall(him.f.card, him.f, sign("dng_hit_s" .. n, kid.name))
+		local kid: string? = self.d.kid
+		local f: any = him.f
+		if kid and Words.has(kid) then
+			local name: string = Words.get(kid)
+			-- everybody reads the same sentence
+			local n = (#name * 7 + string.byte(name)) % 6 + 1
+			f:card(sign("dng_hit_s" .. n, name))
 		end
 		self.him = him
 	end)
@@ -120,6 +128,10 @@ function Him.step(self: any, dt: number): boolean?
 			him.f:wave(5)
 		end
 		him:step(dt)
+		self.lamp.CFrame = home * cf(s * 2.4, 9, -2)
+		local near = math.clamp((150 + home.Position.Z) / 50, 0, 1)
+		local blink = if math.noise(self.t * 6, 3) > 0.34 then 0.15 else 1
+		self.light.Brightness = 2.2 * near * blink
 		if mode == "passed" and home.Position.Z > 46 and t > 0.8 then
 			-- it stood behind you. It stands in front of you
 			self.dist, self.side, self.mode, self.t = Fx.dist(self.kit) + 210, -1, "again", 0

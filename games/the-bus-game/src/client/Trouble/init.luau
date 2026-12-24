@@ -15,6 +15,13 @@ function Trouble.new(kit: any, trouble: any): any
 	-- the glue wants a model it can roll along; ours moves by itself
 	self.model = Instance.new("Model")
 	self.model.Name = "Trouble"
+	do -- PROBE
+		local p = Instance.new("Part")
+		p.Anchored, p.Transparency, p.CanCollide, p.Size = true, 1, false, Vector3.one
+		p.CFrame = CFrame.new(0, -1.5, -40)
+		p.Parent = self.model
+		self.probe = p
+	end
 	self.box = Instance.new("Folder")
 	self.box.Name = "Trouble_" .. trouble.id
 	self.box.Parent = kit.parent
@@ -33,6 +40,20 @@ function Trouble.done(self: any)
 	self.what:open()
 end
 function Trouble.step(self: any, dt: number)
+	local st = self.kit.state() -- PROBE
+	if st.phase == "trouble" and st.work and st.work.done > 0.2 and not self.told then
+		self.told = true
+		print(
+			"PROBE ride",
+			self.probe.Position - Vector3.new(0, -1.5, -40),
+			"mine",
+			Fx.frame(self.kit, self.dist).Position,
+			"dist",
+			self.dist,
+			Fx.dist(self.kit),
+			st.dist
+		)
+	end
 	self.what:step(dt, Fx.frame(self.kit, self.dist))
 end
 function Trouble.destroy(self: any)

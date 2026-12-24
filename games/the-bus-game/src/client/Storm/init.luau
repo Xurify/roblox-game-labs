@@ -14,7 +14,7 @@ local Clouds = require(script.Clouds)
 local Things = require(script.Things)
 local Bridge = require(script.Bridge)
 local Kerb = require(script.Kerb) :: any
-local Look = (require :: any)(Client.Road.Look)
+local Look: any = (require :: any)(Client.Road.Look)
 
 local Storm = {}
 Storm.__index = Storm
@@ -505,13 +505,12 @@ function Storm.step(self: any, dt: number)
 			if weather and weather.cover then
 				(weather :: any):cover(covered)
 			end
-			if Look.dark then
-				self.shade = if covered then 1 else 0
-			end
+			self.shade = if covered then 1 else 0
 		end
 		self.dim = (self.dim or 0) + ((self.shade or 0) - (self.dim or 0)) * math.min(1, dt * 4)
-		if Look.dark and math.abs((self.dimmed or 0) - self.dim) > 0.01 then
-			self.dimmed = self.dim(Look :: any).dark(self.dim * 0.55)
+		if math.abs((self.dimmed or 0) - self.dim) > 0.01 then
+			self.dimmed = self.dim
+			Look.dark(self.dim * 0.55)
 		end
 		if covered then
 			self.drip = (self.drip or 0) - dt

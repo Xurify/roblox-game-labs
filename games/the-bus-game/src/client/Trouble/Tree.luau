@@ -4,7 +4,11 @@
 so that a saw that goes from left to right cuts through it. Built around the standing bus; every piece is made once.
   Tree.new(kit, box) -> t: set(done, busy, pair), open(), step(dt, frame), destroy() ]]
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
-local Carve = require(script.Parent.Parent.Road.Kit.Carve)
+local Road = script.Parent.Parent.Road
+local Carve = require(Road.Kit.Carve)
+local Homes = require(Road.Kit.Homes)
+local Weave = require(Road.Kit.Weave)
+local Green = (require :: any)(Road.Hill.Green)
 local Fx = require(script.Parent.Fx)
 
 local Tree = {}
@@ -19,9 +23,10 @@ local DIR = v3(cos(SLANT), 0, -sin(SLANT))
 local SIDE = v3(sin(SLANT), 0, cos(SLANT))
 local CUT = v3(0, 0.5, -37) -- where the saw goes through, middle of the trunk
 local GROUND = -1.5
+local RIM = 36
 local BARK, BARK2, MOSS, WOOD, RING, EARTH =
 	c(136, 92, 74), c(98, 66, 64), c(132, 148, 72), c(238, 198, 142), c(206, 152, 100), c(104, 72, 60)
-local LEAF = { c(214, 142, 58), c(196, 100, 48), c(150, 146, 64), c(228, 174, 78) }
+local LEAF = Green.LEAVES :: { Color3 }
 
 local function radius(t: number): number
 	-- t = studs from the cut, negative toward the roots
@@ -32,9 +37,11 @@ end
 local function ring(t: number, lean: number, grow: number): { Vector3 }
 	local list = {}
 	local r = radius(t) * grow
-	for i = 0, 17 do
-		local a = i / 18 * 2 * pi
-		local bump = 1 + 0.07 * sin(a * 7 + t * 0.35) + math.noise(a * 2.2, t * 0.3, 4) * 0.12
+	for i = 0, RIM - 1 do
+		local a = i / RIM * 2 * pi
+		local bump = 1
+			+ 0.055 * math.abs(sin(a * 6 + t * 0.16 + math.noise(a, t * 0.4) * 2))
+			+ math.noise(cos(a) * 1.6, t * 0.3, sin(a) * 1.6) * 0.16
 		local y, w = cos(a) * r * bump, sin(a) * r * bump
 		local along = t + lean * w * SIDE.Z / -DIR.Z
 		list[i + 1] = CUT + DIR * along + v3(0, y * 0.96, 0) + SIDE * w
@@ -43,24 +50,24 @@ local function ring(t: number, lean: number, grow: number): { Vector3 }
 end
 
 local function skin(b: B, from: number, to: number, cutAt: number)
-	local n = 16
+	local n = 26
 	local rows: { { number } } = {}
 	for j = 0, n do
 		local t = from + (to - from) * j / n
 		local near = math.clamp(1 - math.abs(t - cutAt) / 6, 0, 1)
 		rows[j] = {}
 		for i, p in ring(t, near, 1) do
-			local a = (i - 1) / 18 * 2 * pi
-			local ridge = 0.5 + 0.5 * sin(a * 7 + t * 0.35)
-			local col = BARK2:Lerp(BARK, ridge * 0.8 + math.noise(t, a * 3) * 0.4)
-			local moss = math.clamp(cos(a) * 1.4 - 0.4 + math.noise(t * 0.4, a, 9) * 1.6, 0, 1)
+			local a = (i - 1) / RIM * 2 * pi
+			local ridge = math.abs(sin(a * 6 + t * 0.16 + math.noise(a, t * 0.4) * 2))
+			local col = BARK2:Lerp(BARK, math.clamp(ridge ^ 0.7 * 1.15 + math.noise(t * 1.3, a * 3) * 0.3, 0, 1.2))
+			local moss = math.clamp(cos(a) * 1.5 - 0.8 + math.noise(t * 0.5, a * 1.4, 9) * 2.4, 0, 1)
 			rows[j][i] = b:vert(p, col:Lerp(MOSS, moss * 0.75))
 		end
 	end
 	for j = 0, n - 1 do
 		local mid = CUT + DIR * (from + (to - from) * (j + 0.5) / n)
-		for i = 1, 18 do
-			local k = i % 18 + 1
+		for i = 1, RIM do
+			local k = i % RIM + 1
 			local p = b.p[rows[j][i]]
 			Carve.face(b, rows[j][i], rows[j][k], rows[j + 1][k], rows[j + 1][i], p - mid)
 		end
@@ -77,8 +84,8 @@ local function face(b: B, out: Vector3)
 			now[i] = b:vert(CUT + (p - CUT) * k + v3(0, 0, 0), col)
 		end
 		if last then
-			for i = 1, 18 do
-				local j = i % 18 + 1
+			for i = 1, RIM do
+				local j = i % RIM + 1
 				Carve.face(b, last[i], last[j], now[j], now[i], out)
 			end
 		end
@@ -105,7 +112,7 @@ local function branch(
 	end
 	b:tube(Mesh.curve(path, 2), function(t)
 		return r * (1 - t * 0.6)
-	end, 7, BARK2:Lerp(BARK, 0.4))
+	end, 9, BARK2:Lerp(BARK, 0.4))
 	if depth > 0 then
 		for _ = 1, 3 do
 			branch(
@@ -130,7 +137,7 @@ local function rootHalf(): (B, B)
 	face(b, v3(0, 0, -1):Cross(Vector3.yAxis) * -1 + v3(1, 0, 0))
 	-- the plate of earth that came out of the ground with it
 	local at = CFrame.lookAt(CUT + DIR * -16.4 + v3(0, 0.9, 0), CUT)
-	b:blob(v3(10, 9, 3.4), 3, at, EARTH, Mesh.rough(0.16, 2.2, 5))
+	b:blob(v3(10, 9, 3.4), 4, at, EARTH, Mesh.rough(0.2, 3.1, 5))
 	local rng = Random.new(4)
 	for i = 1, 15 do
 		local a = i / 15 * 2 * pi + rng:NextNumber(-0.1, 0.1)
@@ -139,8 +146,8 @@ local function rootHalf(): (B, B)
 		local p1 = at.Position + out * 5 - at.LookVector * rng:NextNumber(0, 1.6)
 		local p2 = p1 + out * rng:NextNumber(1, 2.4) + rng:NextUnitVector() * 0.9 - at.LookVector * 0.6
 		b:tube(Mesh.curve({ p0, p1, p2, p2 + rng:NextUnitVector() * 0.9 }, 3), function(t)
-			return 0.62 * (1 - t * 0.88)
-		end, 6, BARK:Lerp(EARTH, 0.35))
+			return 0.66 * (1 - t * 0.86)
+		end, 9, BARK:Lerp(EARTH, 0.35))
 	end
 	for _ = 1, 8 do
 		local p = at.Position + rng:NextUnitVector() * v3(3.6, 3.2, 3.6) - at.LookVector * 1.2
@@ -175,6 +182,14 @@ local function rootHalf(): (B, B)
 		return 0.5 - t * 0.12
 	end, 8, BARK)
 	b:lathe({ v2(0.4, 0), v2(0, 0.04) }, 8, cf(CUT + DIR * -4.9 + v3(0, 3.08, 0.3)) * ang(0.17, 0, 0.17), WOOD)
+	-- somebody has drawn a line with chalk: cut here
+	local rim = ring(-0.02, 1, 1.03)
+	for i = 0, RIM - 1 do
+		local p, q = rim[i + 1], rim[(i + 1) % RIM + 1]
+		if i % 2 == 0 and (p.Y + q.Y) / 2 > CUT.Y - 0.9 then
+			b:tube({ p - DIR * 0.3, (p + q) / 2 - DIR * 0.3, q - DIR * 0.3 }, 0.075, 4, c(255, 250, 232))
+		end
+	end
 	-- mushrooms that liked it here
 	for i, p in { v3(-2.6, 0, 0), v3(-3.3, 0, 0.3), v3(-2.9, 0, 0.7) } do
 		local f = CUT + DIR * (p.X - 3.4) + SIDE * (1.7 - p.Z * 0.2) + v3(0, 1.1 + p.Z * 0.6, 0)
@@ -200,24 +215,49 @@ local function crownHalf(): (B, { Vector3 })
 		branch(b, top, DIR * 1.1 + v3(0, sin(a) * 0.8 + 0.25, 0) + SIDE * cos(a) * 0.9, 8.5, 0.95, 1, rng, tips)
 	end
 	branch(b, CUT + DIR * 5.4 + v3(0, 1.4, 0), v3(0.35, 1, -0.2), 5.4, 0.55, 1, rng, tips)
+	branch(b, CUT + DIR * 2.6 + v3(0, 1.2, 0), v3(-0.12, 1, 0.05), 6.2, 0.5, 0, rng, tips)
 	return b, tips
+end
+-- the same leaves as the trees of the hill: a dark body, tufts on it, single leaves that stand out
+local function clump(b: B, at: Vector3, r: number, col: Color3, n: number, rng: Random)
+	b:blob(v3(r * 1.7, r * 1.45, r * 1.7), 2, cf(at), Homes.tone(col, 0.56), Mesh.rough(0.08, 2, at.X))
+	for i = 1, n do
+		local y = 1 - (i - 0.5) / n * 1.8
+		local flat = math.sqrt(math.max(0, 1 - y * y))
+		local a = i * 2.39996
+		local p = at + v3(cos(a) * flat, y * 0.86, sin(a) * flat) * r * 0.82
+		local size = r * rng:NextNumber(0.55, 0.8)
+		if p.Y < GROUND + 0.2 then
+			continue
+		end
+		b:blob(
+			v3(size, size * 0.86, size),
+			1,
+			cf(p) * ang(a, i, 0),
+			Homes.tone(col, 0.74 + 0.34 * (y + 1) / 2 + rng:NextNumber(-0.07, 0.09))
+		)
+		for _ = 1, 6 do
+			local way = (rng:NextUnitVector() + (p - at).Unit + v3(0, 0.3, 0)).Unit
+			Green.sprig(
+				b,
+				p + way * size * 0.42,
+				way,
+				rng:NextNumber(0.6, 1.1),
+				Homes.tone(col, 0.84 + 0.3 * (y + 1) / 2),
+				rng
+			)
+		end
+	end
 end
 local function leaves(tips: { Vector3 }): B
 	local b = Mesh.new()
 	local rng = Random.new(3)
-	local mid = CUT + DIR * 18
 	for i, p in tips do
-		local r = rng:NextNumber(2.7, 4.4)
-		b:blob(
-			v3(r * 2, r * 1.5, r * 2),
-			2,
-			cf(v3(p.X, math.max(p.Y, GROUND + r * 0.5), p.Z)),
-			LEAF[i % #LEAF + 1],
-			Mesh.rough(0.2, 3.4, i * 3)
-		)
+		local r = rng:NextNumber(2.2, 3.4)
+		clump(b, v3(p.X, math.max(p.Y, GROUND + r * 0.4), p.Z), r, LEAF[i % #LEAF + 1], 9, rng)
 	end
-	b:blob(v3(9, 6.5, 9), 2, cf(mid + v3(0, 0.8, 0)), LEAF[2], Mesh.rough(0.18, 3, 1))
-	b:shade({ low = 0.5, high = 1.12, grain = 0.12, tint = c(90, 50, 80) })
+	clump(b, CUT + DIR * 18 + v3(0, 1, 0), 4.6, LEAF[2], 14, rng)
+	b:shade({ low = 0.72, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
 	return b
 end
 -- what fell off, flat on the cobbles, and the first sawdust
@@ -240,7 +280,7 @@ end
 -- the saw: a long belly with teeth, a grip at each end, a bit of cloth round one of them
 local function saw(): B
 	local b = Mesh.new()
-	local steel, dark = c(198, 206, 220), c(150, 158, 178)
+	local steel, dark = c(112, 120, 138), c(74, 82, 100)
 	local n = 28
 	local HALF = 5
 	for _, z in { 0.05, -0.05 } do
@@ -252,7 +292,7 @@ local function saw(): B
 			rows[i] = {
 				b:vert(v3(x, 0.42 - 0.16 * (x / HALF) ^ 2, z), dark),
 				b:vert(v3(x, belly, z), steel),
-				b:vert(v3(x, belly + tooth, z), Color3.new(1, 1, 1)),
+				b:vert(v3(x, belly + tooth, z), c(168, 176, 192)),
 			}
 		end
 		for i = 0, n - 1 do
@@ -267,7 +307,7 @@ local function saw(): B
 		b:blob(Vector3.one * 0.56, 1, cf(s * (HALF + 0.25), 1.36, 0), c(214, 74, 58))
 		b:blob(Vector3.one * 0.5, 1, cf(s * (HALF + 0.25), -0.8, 0), c(192, 112, 66))
 	end
-	b:tube({ v3(HALF + 0.25, 0.1, 0), v3(HALF + 0.25, 0.75, 0) }, 0.27, 9, c(238, 214, 174))
+	b:tube({ v3(HALF + 0.25, 0.1, 0), v3(HALF + 0.25, 0.75, 0) }, 0.27, 9, c(190, 160, 122))
 	return b
 end
 
@@ -284,15 +324,17 @@ function Tree.load()
 	local shade: Mesh.Shade = { low = 0.66, high = 1.1, grain = 0.05, tint = c(72, 44, 74) }
 	local b, g = rootHalf()
 	b:shade(shade)
-	kit.root = b:build({ smooth = 48, name = "Roots" }) :: any
+	kit.root = b:build({ smooth = 48, name = "Roots", material = Enum.Material.Concrete }) :: any
 	kit.lit = g:build({ material = Enum.Material.Neon, color = c(176, 122, 62), name = "Lit" }) :: any
 	local b2, tips = crownHalf()
 	b2:shade(shade)
-	kit.crown = b2:build({ smooth = 48, name = "Crown" }) :: any
-	kit.leaves = leaves(tips):build({ smooth = 24, name = "Leaves" }) :: any
+	kit.crown = b2:build({ smooth = 48, name = "Crown", material = Enum.Material.Concrete }) :: any
+	kit.leaves = Carve.dress(
+		leaves(tips):build({ smooth = 60, name = "Leaves", material = Enum.Material.Concrete, uv = 8 }),
+		Weave.leaves()
+	) :: any
 	kit.litter = litter():build({ smooth = 10, name = "Litter" }) :: any
-	kit.saw =
-		saw():build({ smooth = 24, name = "Saw", material = Enum.Material.SmoothPlastic, reflectance = 0.08 }) :: any
+	kit.saw = saw():build({ smooth = 24, name = "Saw", material = Enum.Material.Concrete }) :: any
 	loaded = true
 end
 
@@ -321,9 +363,6 @@ function Tree.new(o: any, box: Instance): any
 		put("leaves", self.crown)
 		put("litter", self.still)
 		put("saw", self.saw)
-		-- the line somebody has drawn with chalk: cut here
-		local line = Fx.part(box, v3(0.05, 0.05, 0.05), cf(0, -400, 0), c(255, 248, 226))
-		line.Transparency = 1
 		local glow = Fx.part(box, Vector3.one * 0.1, cf(CUT + DIR * -8.4 + SIDE * 3.4 + v3(0, 1, 0)), c(255, 190, 110))
 		glow.Transparency = 1
 		local l = Instance.new("PointLight")
