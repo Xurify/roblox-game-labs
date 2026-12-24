@@ -55,7 +55,7 @@ It never ends. Every trip is a little harder than the one before.
 |---|---|
 | 6 to 10 | the bus is a boat |
 | 11 to 15 | the bus is a submarine, and the kids are half fish |
-| 16 and on | houses in the air, and the fakes' own broken school bus |
+| 16 to 20 | playable: the bus unfolds wings, houses hang in the air, and on trip 20 you mend the fakes' own school bus |
 
 ## Open it
 

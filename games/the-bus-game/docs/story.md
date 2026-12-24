@@ -15,7 +15,7 @@ The owner, 2026-12-23: "I feel like the progression is way too fast". So a stage
 | 1 to 5 | dry, puddles that grow | wheels | 1 hare and snow fox, cards, first alien, tree. 2 second trouble, fights. 3 **the bridge is gone: the bus floats across once, 30 s**, a first taste. 4 aliens copy kids. 5 the first big storm |
 | 6 to 10 | streets under water, more every trip | **boat** for most of the way, wheels on the hill | upstairs windows, waves, leaks, fog, big storm at 10 |
 | 11 to 15 | only roofs, then nothing | **boat, then submarine**: first dive at 11, all of it from 13 | fish families in the empty houses, windows to shut, big storm at 15 |
-| 16 to 20 | the storm has pulled houses into the air | wings (built later; until then the water rises and falls during the trip) | the aliens' broken school bus at 20 |
+| 16 to 20 | the storm has pulled houses into the air | **wings** all the way: the lever is right behind the workshop, streets hang in the air, kids float under the roof | the aliens' broken school bus at 20 |
 | 21 and on | changes in the middle of the trip | all of them | a twist on every trip, two from trip 30 |
 
 What comes on which trip, for trips 1 to 10, one danger or visitor and one thing on the road each: the table in `wear.md`. It wins over this one.
