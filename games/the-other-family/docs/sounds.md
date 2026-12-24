@@ -49,6 +49,18 @@ Every sound is a real recording from Roblox's own library, creator **ProSoundEff
 | somebody runs out of the front door | `run` | door, gust |
 | wind and an old house, now and then | `windy` | gust, pane, timber |
 | a button | `press` | press, click |
+| the mouse is on a button, a setting moves | `touch` | tick |
+| the key turns in the lock | `key` | press, bolt |
+| a board comes down on its ropes | `knock` | plank, timber |
+| a window lights up on the score | `window` | press, blow |
+| the line round a thing is closed: it was quiet long enough | `closed` | rustle, noteE5 |
+| one of them looks at it; at the end: they see each other | `look` | noteB5 |
+| the front of the house swings on its hinges | `swing` | groan, hinge |
+| the front or the front door falls shut | `clap` | door, deep |
+| a hand on the window pane | `palm` | body, pane |
+| the hand wipes the fog away | `wipe` | drag |
+| snow and leaves pour through the house | `pour` | gust, rustle |
+| you land in the leaves | `heap` | bag, rustle |
 | the last seconds | `time` | tick |
 | the end | `over` | chime, noteG5, noteB5, noteD6, noteG6 |
 

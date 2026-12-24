@@ -222,11 +222,20 @@ function Frame.words(self: Frame, left: string, right: string, number: string, l
 	end
 end
 
+local glows: { [Folder | any]: { ImageLabel } } = setmetatable({}, { __mode = "k" }) :: any
 function Frame.flicker(self: Frame, t: number)
-	for _, d in self.folder:GetDescendants() do
-		if d:GetAttribute("Glow") then
-			(d :: any).ImageTransparency = 0.8 + math.noise(t * 1.6, 3) * 0.09
+	local list = glows[self.folder]
+	if not list then
+		list = {}
+		for _, d in self.folder:GetDescendants() do
+			if d:IsA("ImageLabel") and d:GetAttribute("Glow") then
+				table.insert(list, d)
+			end
 		end
+		glows[self.folder] = list
+	end
+	for _, g in list do
+		g.ImageTransparency = 0.8 + math.noise(t * 1.6, 3) * 0.09
 	end
 end
 

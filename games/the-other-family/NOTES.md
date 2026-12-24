@@ -27,7 +27,10 @@ What the game is: [docs/design.md](docs/design.md). How it should look: [docs/lo
 | `src/client/Main.client` | glue: messages in, picture, hand, sending. The state is `title`, `play`, `out` or `end` |
 | `src/client/Look/*` | everything you see in the world |
 | `src/client/Sound`, `Kit/Sfx` | everything you hear. All asset numbers are in `Sound` |
-| `src/client/Hud`, `Ui`, `End`, `Stage` | screen in play, buttons and letters, the end, the double picture. The title is in `Main.client` ("the title") |
+| `src/client/Hud` | the only door between the game and the screen in a round. Draws nothing itself |
+| `src/client/Ui/*` | the pieces of the screen: `Art` paints them pixel by pixel (pure numbers), `Painted` hands them to the engine, `Ui` puts them down; `Score`, `Nerves`, `Brush`, `Sign`, `Key`, `Settings` are the finished things |
+| `src/client/Moments/*` | every way from one state to the next, and the only owner of the camera (`Cam`). Title, the front on its hinges, garden, the end, the double frame, Again |
+| `src/client/Stage` | the two small rooms inside the double picture |
 | `src/client/Walk`, `Input` | walking and looking; keys, touch, gamepad |
 | `src/client/Watch` | what the test routes read. Nothing in the game depends on it |
 
@@ -57,18 +60,37 @@ Everything inside `src/client/Look/`. The rules never look at a part, a colour o
 - Never show the other family before the end. There is nothing to show either: the client does not know where they are, and `tests/secret.spec.luau` fails if that changes.
 - Doors turn to glass when they swing into your face (`peek` in `Main.client`, by `LocalTransparencyModifier`).
 
-## The interface: what you may change
-All of `Hud`, `Ui`, `End`, `Stage` and the title. What comes in:
-- `Hud.score / time / level / goal / nerve / lantern / focus / now / quiet / number / note / sign / edge / big / show`, called from `Main.client`. Keep names and arguments, draw them any way you like.
-- `End.show(world, data, again)`, `data` is the message "over" (see `Contract`). `End.hide()` can come at any moment, also in the middle of the double picture.
-- `Stage.new(clip)`, `:step(dt)` returns true when it is over, `:destroy()`. `clip.spots` says where the two stood; a person whose cell is `porch` runs out of the picture.
-- Jumps without a transition today: title to play, being put outside and back, house to double picture, Again. `on.round` and `on.place` in `Main.client` are the places.
-- Touch buttons are 104 and 150 px at 1080 lines and hidden on desktop. `Input.touch(use, light)` connects them.
+## The interface and the ways
+**Hud** (called from `Main.client`): `score / time / level / goal / nerve / lantern / focus / now / quiet / number / note / sign / edge / big / show / pressed / duck`. Keep names and arguments, draw them any way you like. `Hud.quiet(q, model)`: the line goes round that model, or round the tag when it is behind you.
+
+**Moments** is one clock and one camera:
+
+| Call | From where | What |
+|---|---|---|
+| `start(world)` | once | cuts the folder `world.open` in two, hangs it on hinges, puts up board, sky, small frame, foggy window |
+| `title(profile, play)` | connected | wipes the window, shows the key |
+| `enter(d, apply, done)` | `on.round` | flies into your room. `apply()` once while the front is shut: there the world changes season. Messages that come before `done()` wait in `queue` |
+| `out(d, from)`, `back(d)` | `on.place` | the garden and in again. `from` = where you stood |
+| `over(data, again)`, `leave(family, shut)` | `on.over`, `again()` | the end and away from it |
+| `fright(lights)` | strong fright | the short hold, the ducking lights |
+| `step(dt)` | every frame after `Walk` | `Walk` only says where your eyes would be (`Walk.cf`, `Walk.fov`); `Cam` decides |
+
+- **Never set `CurrentCamera.CFrame` anywhere else.** For a new way give `Cam.way({ { t, at, yaw, pitch, fov }, ... })`; it takes over position and speed from where the camera is. `Cam.home(seconds)` goes back to your eyes.
+- `Cam.shift(from, to, scale)` jumps between two places that show the same picture (the small frame on the piano and the one 13 times as big). It is the only jump.
+- A key during a way: `Moments.skip()`, the way runs five times as fast, it is still the same way.
+- **When the world changes:** `Moments` needs `world.open` (all of the front, roof pieces that cross the middle as plain Parts), `world.at`, `world.props[..].middle/set`, `world.merge`, and these numbers in house studs: middle 43, front at z = -1, door 40.5 to 45.5, top of the piano (84.75, 5.36, 9) in `Moments.start`, porch and garden (`Walk.Garden`). `Front` brings its own double door and two lanterns: take the door out of the world.
+- A MeshPart that crosses the middle of the front cannot be cut in two. Give the front a seam at x = 43.
+- **A new piece of the screen:** paint it in `Art.Pieces.name`, look at it with `lune run scripts/art <folder> name && python scripts/art.py <folder>`, add its size to `SIZE` in `Ui`, use `Ui.picture(parent, "name")`.
+- Springs, not tweens, for everything a player can interrupt (`Ui/Spring`: `to`, `set`, `kick`).
+- Settings are P, Select or the cog. They last until you leave: `Profile` has no place for them yet.
 
 ## Test
 | What | Command | Time |
 |---|---|---|
 | Everything that can be checked without Studio | `bash scripts/check.sh` | 10 s |
+| **Every way between two states as a strip of 12, and the camera in numbers** (`CAMERA` lines in `output.log`) | from the root: `python lab/playtest.py the-other-family --routes games/the-other-family/lab/ways --seconds 330 --out lab/out/w`, then `python games/the-other-family/lab/frames.py lab/out/w/the-other-family` | 6 min |
+| Settings, skipping with a key, three rounds in a row | `--routes games/the-other-family/lab/board --seconds 170` | 4 min |
+| The same sign in six fonts | `--routes games/the-other-family/lab/fonts --seconds 40` | 2 min |
 | **Every moment as a strip of 12 frames** | from the root: `python lab/playtest.py the-other-family --routes games/the-other-family/lab/moments --seconds 130 --out lab/out/m`, then `python games/the-other-family/lab/frames.py lab/out/m/the-other-family` | 3 to 4 min |
 | Two whole rounds with real keys | same, `--routes games/the-other-family/lab/route --seconds 640` | 12 min |
 | The tester panel, every button | `--routes games/the-other-family/lab/tester --seconds 150` | 4 min |
@@ -86,7 +108,7 @@ All of `Hud`, `Ui`, `End`, `Stage` and the title. What comes in:
 - After changing a rule, simulate about 200 rounds before you believe it; and compare old and new on the same seeds. A change that looked good on 180 rounds was nothing on 300.
 
 ## Not good yet
-- The whole house is plain blocks. People are block dolls. The lantern in your hand is a plain box.
+- The whole house is plain blocks. People are block dolls. The lantern in your hand is a plain box. (The world builder is at it.)
 - Nobody has listened to the 30 new sounds in `docs/sounds.md`.
 - In half of the rounds there is a stretch of about 110 seconds or more in which nobody frightens you properly (weak ones and signs keep coming).
 - "All of them outside at once" is built and tested, but it never happened in simulated rounds.
