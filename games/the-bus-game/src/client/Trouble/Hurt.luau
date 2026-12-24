@@ -117,6 +117,7 @@ local function tyre(bus: any): () -> ()
 end
 local LOOKS: { [string]: any } = { lamps = lamps, door = door, boil = boil, tyre = tyre }
 
+local FIX: { [string]: string } = { tyre = "Tyre", boil = "Boil", lamps = "Lamps", door = "Jam" }
 function Hurt.set(bus: any, id: string, on: boolean, sure: boolean?)
 	-- only the drawn bus can be hurt
 	if not bus or not bus.shell then
@@ -128,6 +129,13 @@ function Hurt.set(bus: any, id: string, on: boolean, sure: boolean?)
 			Hurt.now = id
 			local look = LOOKS[id]
 			stop = if look then (look :: any)(bus) else nothing
+			-- it limps on for a while: time enough to carve what the repair needs
+			local kind = script.Parent:FindFirstChild(FIX[id] or "")
+			if kind then
+				task.spawn(function()
+					(require :: any)(kind).load()
+				end)
+			end
 		end
 	elseif Hurt.now == id and (sure or Hurt.held ~= id) then
 		Hurt.now = nil

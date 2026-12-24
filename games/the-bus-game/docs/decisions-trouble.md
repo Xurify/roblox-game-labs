@@ -9,7 +9,7 @@ Real trips by the test player on 2026-12-24. Once trip 1 (tree, storm wave with 
 | My things ask the road for their own place (`road:at`) every frame, the models handed to Ride are empty | Ride rolls what it gets by its own rule, and that rule is off by one bus door with the real road (see the end) | measured by us, see the last section | two parts know how a place rolls |
 | Trouble is built around the standing bus: the tree or the mud starts at the spot where the hands work (0, -37) | Whoever gets out finds the handle in the thing itself | measured by us in two real trips | |
 | Two trestles with lanterns that take turns, in front of every trouble | From the wheel mud was not to be seen at all | seen in a trip | |
-| Everything is carved while the bus is in the workshop or on its first leg, in the one queue of `Kit/Mesh` | No stall when the danger comes | guess, stalls were not counted | a player who drives off at once may see a trouble grow |
+| Everything is carved when it is needed: tree and mud 420 studs ahead, a repair while the bus still limps, a danger with its sign. In the one queue of `Kit/Mesh` | Only one of two looks is ever made, and nothing for troubles that do not come | in the demo a tree was there within 2 s at 15 frames a second | on a slow phone it may stand there late; not measured |
 
 ## Trouble
 

@@ -221,6 +221,7 @@ function Lamps.new(o: any, box: Instance, seed: number): any
 end
 function Lamps.build(self: any)
 	local p = self.props
+	self.fence = Tools.fence(self.box, { { v3(4, 7, 3), v3(-5, 2, -25.4) }, { v3(4, 7, 3), v3(5, 2, -25.4) } })
 	local shell = self.bus and self.bus.shell
 	self.eyes = {}
 	self.crate = p:add(kit.crate, CRATE)
@@ -450,6 +451,9 @@ function Lamps.whole(self: any)
 end
 function Lamps.leave(self: any)
 	self.left = true
+	for _, f in self.fence or {} do
+		f:Destroy()
+	end
 	if not self.built then
 		return
 	end

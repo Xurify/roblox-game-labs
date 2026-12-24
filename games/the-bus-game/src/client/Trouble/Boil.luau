@@ -397,6 +397,7 @@ local function hose(k: number): { Vector3 }
 end
 function Boil.build(self: any)
 	local p = self.props
+	self.fence = Tools.fence(self.box, { { v3(9, 7, 3.2), v3(0, 2, -25.4) } })
 	self.hinge = hinge()
 	self.bay = p:add(kit.bay, CFrame.identity, true)
 	self.hood = p:add(kit.hood, self.hinge, true)
@@ -626,6 +627,9 @@ function Boil.step(self: any, dt: number, frame: CFrame)
 end
 function Boil.leave(self: any)
 	self.left = true
+	for _, f in self.fence or {} do
+		f:Destroy()
+	end
 	if self.built then
 		for _, x in
 			{

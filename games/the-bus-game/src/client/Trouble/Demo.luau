@@ -3,7 +3,7 @@
 local Stage = require(script.Parent.Stage)
 local Demo = {}
 local v3 = Vector3.new
-local SHOW = { "tyre", "boil", "tree", "mud", "tree" } -- all: tyre boil lamps door tree mud
+local SHOW = { "lamps", "door", "door", "boil" } -- all: tyre boil lamps door tree mud
 
 function Demo.play(kit: any)
 	local Trouble = (require :: any)(script.Parent)

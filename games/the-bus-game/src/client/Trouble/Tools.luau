@@ -163,6 +163,16 @@ function Tools.light(props: any, at: CFrame, on: boolean?): any
 	end
 	return self
 end
+-- nobody sees it, nobody walks through it: without it one stood with one's head inside the kettle (seen in a real trip)
+function Tools.fence(box: Instance, list: { { Vector3 } }): { Part }
+	local parts: { Part } = {}
+	for i, l in list do
+		local p = Fx.part(box, l[1], CFrame.new(l[2]), Color3.new(1, 1, 1))
+		p.Name, p.Transparency, p.CanCollide = "Fence", 1, true
+		parts[i] = p
+	end
+	return parts
+end
 function Tools.glint(box: Instance, at: Vector3, n: number?, dir: Vector3?)
 	Fx.fling(box, {
 		n = n or 12,
