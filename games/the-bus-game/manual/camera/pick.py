@@ -14,13 +14,12 @@ CUT = {
     "bus": ("cutS/lit_a", 1900), "bus-road": ("cutS/lit_b", 1900), "bus-front": ("cutS/lit_front", 1300), "bus-back": ("cutC2/bus_back", 1700),
     "bus-side": ("cutR/bus_right", 1900), "boat": ("cutS/lit_boat", 1900),
     "bear": ("cut/crew_bear", 1200), "goose": ("cut/crew_goose", 1200), "toad": ("cut/crew_toad", 1200),
-    "badger": ("cut/crew_badger", 1200), "goat": ("cut/crew_goat", 1200), "goat-point": ("cut/crew_goat_point", 1200),
-    "goose-blanket": ("cut/crew_goose_job", 1200), "toad-ext": ("cut/crew_toad_job", 1200), "badger-mop": ("cut/crew_badger_job", 1200),
-    "bear-cocoa": ("cut/crew_bear_job", 1200),
+    "badger": ("cut/crew_badger", 1200), "goat-point": ("cut/crew_goat_point", 1200),
+    "goose-blanket": ("cut/crew_goose_job", 1200), "toad-ext": ("cut/crew_toad_job", 1200),
     "hare-cheer": ("cutB/kid_hare_cheer", 900), "duck-cheer": ("cutB/kid_duckling_cheer", 900), "fox-cheer": ("cutB/kid_fox_cheer", 900),
     "fox-cold": ("cutB/want_cold_fox", 1000), "hedgehog-thirsty": ("cutB/want_thirsty_hedgehog", 1000),
     "duck-scared": ("cutB/want_scared_duckling", 1000), "fight": ("cutB/want_fight_1", 1100), "hedgehog": ("cutB/kid_hedgehog", 900),
-    "mum-hare": ("cutE/grown_hare1", 1300), "fake": ("cutE/fake_stand", 1500), "fake-wave": ("cutE/fake_wave", 1500), "fake-ext": ("cutE/fake_ext2", 900),
+    "mum-hare": ("cutE/grown_hare1", 1300), "fake": ("cutE/fake_stand", 1500), "fake-ext": ("cutE/fake_ext2", 900),
     "caught": ("cutN/caught_side", 1500), "box": ("cutW/in_box", 1100), "pullup": ("cutM/pullup_3", 1500, True),
     "tree": ("cutT2/tree2_bus", 2200), "mud": ("cutN/mud1_front", 1700), "tyre": ("cutP/tyre_b14", 1700), "boil": ("cutP/boil_b26", 1700),
     "petrol": ("cutQ/petrol_pump", 1700), "house": ("cutQ/house_hares", 2600), "carry": ("cutR/carry_1", 1500),
@@ -28,7 +27,8 @@ CUT = {
     **{"part-" + p: ("cutC2/part2_" + p, 700) for p in ("horns", "lamps", "rack5", "cocoa2", "seats", "winch")},
     **{"wish-" + w: ("cutV/wish_" + w, 420) for w in ("cold", "thirsty", "scared", "fight")},
 }
-SCENE = {"storm": "sh-L/wave_b__s.jpg", "land": "sh-L/hill_1__s.jpg", "water": "sh-G/river_b1__s.jpg", "shop": "sh-G/shop_1__s.jpg"}
+# full pictures: where they lie, and what to keep of them (left, top, right, bottom)
+SCENE = {"storm": ("sh-X/wave_e__s.jpg", (320, 0, 2230, 832)), "storm-tall": ("sh-X/wave_g__st.jpg", (0, 440, 832, 1850))}
 
 only = sys.argv[1:]
 for name, (src, most, *big) in CUT.items():
@@ -66,11 +66,13 @@ for name, (src, most, *big) in CUT.items():
         im = im.crop(im.getchannel("A").getbbox())
     im.thumbnail((most, most), Image.LANCZOS)
     im.save(os.path.join(OUT, name + ".webp"), quality=86, method=5)
-for name, src in SCENE.items():
+for name, (src, box) in SCENE.items():
     if only and name not in only:
         continue
     im = Image.open(os.path.join(LAB, src)).convert("RGB")
-    im.crop((0, 62, im.width, im.height)).save(os.path.join(OUT, name + ".webp"), quality=84, method=5)
+    if src.endswith("__st.jpg"):
+        im = im.rotate(90, expand=True)
+    im.crop(box).save(os.path.join(OUT, name + ".webp"), quality=88, method=5)
 if not only or "mirror" in only:
     # what the glass shows, straightened; the page draws the frame
     im = cv2.imread(os.path.join(LAB, "sh-C", "mirror_1__fk.jpg"))

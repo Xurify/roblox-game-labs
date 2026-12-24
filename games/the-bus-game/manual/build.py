@@ -35,7 +35,7 @@ def line(m):
 page = re.sub(r"\{\{([\w.]+)\}\}", line, read("page/page.html"))
 page = number(page, "page")
 bad += [f"{k}: not on the page" for k in copy if k not in used]
-bad += [f"missing picture {s}" for s in set(re.findall(r'(?:src|href)="(img/[^"]+)"', page)) if not os.path.exists(os.path.join(HERE, s))]
+bad += [f"missing picture {s}" for s in set(re.findall(r'(?:src|href)="(img/[^"]+)"', page) + re.findall(r"url\((img/[^)]+)\)", read("style.css"))) if not os.path.exists(os.path.join(HERE, s))]
 open(os.path.join(HERE, "index.html"), "w", encoding="utf8", newline="\n").write(page)
 waiting = sum("text" not in s for s in copy.values())
 print("\n".join(bad) or "built")

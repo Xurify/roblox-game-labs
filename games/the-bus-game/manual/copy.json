@@ -49,7 +49,7 @@
  "home.text": { "draft": "Unhappy kids tell their parents. {calls_fired} angry calls and you are fired.", "purpose": "Why happy matters", "max_words": 14 },
 
  "shop.title": { "draft": "Make the bus better", "purpose": "Heading of the workshop", "max_words": 5 },
- "shop.text": { "draft": "Spend your coins at Lou's workshop after every trip.", "purpose": "Where and when you buy parts. Lou is the tortoise in the picture", "max_words": 12 },
+ "shop.text": { "draft": "Spend your coins at Lou’s workshop after every trip.", "purpose": "Where and when you buy parts. Lou is the tortoise in the picture", "max_words": 12 },
  "shop.lamps": { "draft": "Brighter lamps", "purpose": "Name of a part, as in the game", "max_words": 3 },
  "shop.horns": { "draft": "Horns", "purpose": "Name of a part, as in the game", "max_words": 3 },
  "shop.rack5": { "draft": "Bigger drying rack", "purpose": "Name of a part, as in the game", "max_words": 3 },
@@ -74,9 +74,9 @@
  "people.nikita.text": { "draft": "is fake and wants to be a bus driver", "purpose": "Who Nikita is. Avoid he or she", "max_words": 9 },
 
  "together.title": { "draft": "Split the work", "purpose": "Heading: with friends everybody takes a job", "max_words": 4 },
- "together.drive": { "draft": "One drives", "purpose": "Label over the goat", "max_words": 3 },
+ "together.drive": { "draft": "One drives", "purpose": "Label over the bus with the bear at the wheel", "max_words": 3 },
  "together.care": { "draft": "One looks after the kids", "purpose": "Label over the goose with blankets", "max_words": 5 },
- "together.fix": { "draft": "One fixes the bus", "purpose": "Label over the badger or toad", "max_words": 5 },
+ "together.fix": { "draft": "One puts out fires", "purpose": "Label over the toad with the fire extinguisher. The bus can really catch fire", "max_words": 5 },
  "together.alone": { "draft": "Alone you do it all.", "purpose": "The same game works for one player", "max_words": 7 },
 
  "end.title": { "draft": "Then drive again", "purpose": "Last heading: trips never end and get harder", "max_words": 4 },
