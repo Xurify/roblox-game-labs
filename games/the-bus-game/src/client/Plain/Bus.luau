@@ -34,15 +34,15 @@ function Bus.new(parent: Instance): Bus
 			end
 		end
 		long(1.8, 3.6, "4F7199")
-		long(10, 2.2, "E9D6B0")
+		long(10, 2.2, "B79F78")
 		for z = -L / 2 + 0.6, L / 2, 6.5 do
 			if s < 0 or math.abs(z - BusPlan.DOOR.Position.Z) > 3 then
-				Make.part(model, v3(0.6, 6, 0.8), cf(x, 6.4, z), "E9D6B0")
+				Make.part(model, v3(0.6, 6, 0.8), cf(x, 6.4, z), "B79F78")
 			end
 		end
 	end
 	Make.part(model, v3(W, 3.6, 0.6), cf(0, 1.8, -L / 2 + 1), "4F7199")
-	Make.part(model, v3(W, 1.6, 0.6), cf(0, 10.2, -L / 2 + 1), "E9D6B0")
+	Make.part(model, v3(W, 1.6, 0.6), cf(0, 10.2, -L / 2 + 1), "B79F78")
 	Make.part(model, v3(W, H, 0.6), cf(0, H / 2, L / 2), "4F7199")
 	local glass: { [string]: Part } = {}
 	for row, z in BusPlan.ROW_Z do
@@ -70,7 +70,7 @@ function Bus.new(parent: Instance): Bus
 	local lights, bulbs, want = {}, {}, {}
 	for n, at in BusPlan.LAMPS do
 		Make.post(model, H - at.Y - 0.6, 0.08, cf(at.X, (H + at.Y) / 2, at.Z), "2B2430")
-		bulbs[n] = Make.ball(model, v3(0.9, 1.1, 0.9), cf(at), "FFE2A8", { Material = Enum.Material.Neon })
+		bulbs[n] = Make.ball(model, v3(0.9, 1.1, 0.9), cf(at), "C08A45", { Material = Enum.Material.Neon })
 		want[n] = 1
 	end
 	for row, z in BusPlan.ROW_Z do
@@ -246,11 +246,11 @@ end
 function Bus.step(self: any, dt: number)
 	for n, b in self.bulbs do
 		local k = if self.lit then self.want[n] else 0
-		b.Color = b.Color:Lerp(Color3.fromHex("3A3444"):Lerp(Color3.fromHex("FFE2A8"), k), math.min(1, dt * 14))
+		b.Color = b.Color:Lerp(Color3.fromHex("3A3444"):Lerp(Color3.fromHex("C08A45"), k), math.min(1, dt * 14))
 	end
 	for row, l in self.lights do
 		local k = if self.lit then (self.want[row * 2 - 1] + self.want[row * 2]) / 2 else 0
-		l.Brightness += (k * 0.8 - l.Brightness) * math.min(1, dt * 14)
+		l.Brightness += (k * 0.6 - l.Brightness) * math.min(1, dt * 14)
 	end
 	self.doorK += (self.doorWant - self.doorK) * math.min(1, dt * 6)
 	self.door.CFrame = BusPlan.DOOR * cf(0.3, 4.5, -4.6 * self.doorK)

@@ -395,9 +395,15 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		end
 	end
+	-- two people at the cocoa machine are enough, a third one sees that and does something else first
+	local queue = 0
+	for u, m in trip.members do
+		queue += if u ~= self.user and m.at and flat(m.at, bus.TEA.Position) < 4 then 1 else 0
+	end
+	local full = queue > 1 and me.item ~= "cocoa"
 	-- and one's own: a mug, or a song
 	if me.courage < style.brave and me.top > me.courage + 5 then
-		add("drink" .. self.user, bus.TEA.Position, if me.courage < 30 then 15 else 8, function()
+		add("drink" .. self.user, bus.TEA.Position, if full then 1 elseif me.courage < 30 then 15 else 8, function()
 			fetch(self, "cocoa")
 			Bot.hold(self, "drink", 3, function()
 				return me.item == "cocoa"
@@ -611,7 +617,7 @@ function Bot.tasks(self: Bot): { Task }
 				continue -- nothing to give yet: hang the damp ones up
 			end
 			if w == "cold" or w == "thirsty" then
-				add("want" .. id, at, 6 + (trip.t - r.since) * 0.12, function()
+				add("want" .. id, at, if full and w == "thirsty" then 1 else 6 + (trip.t - r.since) * 0.12, function()
 					fetch(self, if w == "cold" then "blanket" else "cocoa")
 					Bot.go(self, at)
 					sleep(self, 0.2)
@@ -655,13 +661,9 @@ function Bot.tasks(self: Bot): { Task }
 		end
 	end
 	-- a mug that is ready before somebody asks for it
-	local crowd = 0
-	for u, m in trip.members do
-		crowd += if u ~= self.user and m.at and flat(m.at, bus.TEA.Position) < 5 then 1 else 0
-	end
-	if phase == "road" and not trip.danger and crowd < 1 then
-		for n, full in trip.mugs do
-			if full == 0 and not trip.filling[n] then
+	if phase == "road" and not trip.danger and queue < 1 then
+		for n, mug in trip.mugs do
+			if mug == 0 and not trip.filling[n] then
 				add("pour" .. n, bus.MUGS[n], if next(trip.riders) then 2.5 else 5, function()
 					Bot.go(self, bus.MUGS[n])
 					sleep(self, 0.2)
@@ -917,6 +919,15 @@ function Bot.step(self: Bot, dt: number)
 		self.think = 0.6
 	elseif not self.co then
 		self.idle += dt
+		-- nothing to do: out of the others' way, to a row of one's own from where the kids can be seen
+		if self.idle > 0.8 and #self.path == 0 and math.abs(self.at.X) < 9 and trip.phase == "road" then
+			local row = 1 + (self.user * 2) % 5
+			local to = self.bus.SEATS[row * 4 - 3].at.Position
+			to += self.unit * ((if self.user % 2 == 0 then 1.5 else -1.5) - to.X)
+			if flat(self.at, to) > 3 then
+				self.path = { to }
+			end
+		end
 	end
 end
 
@@ -931,7 +942,7 @@ export type Order = {
 	new: boolean?, -- nobody has played before
 	parts: { [string]: boolean }?,
 	tune: any?,
-	each: ((run: any, dt: number) -> ())?, -- for tests: called every step
+	each: ((run: any, dt: number, bots: any) -> ())?, -- for tests: called every step
 	coins: number?,
 	hear: ((event: any, run: any) -> ())?,
 	gaps: ((run: any, user: number, seconds: number) -> ())?, -- somebody had nothing to do for so long
@@ -1016,7 +1027,7 @@ function Crews.play(o: Order): any
 			run:place(i, b.at)
 		end
 		if o.each then
-			o.each(run, DT)
+			o.each(run, DT, bots)
 		end
 		for _, e in run:step(DT) do
 			if o.hear then

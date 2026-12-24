@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Save = require(script.Parent.Save)
 local Trip = require(script.Parent.Trip)
 
 Players.CharacterAutoLoads = false
@@ -91,7 +92,7 @@ game:BindToClose(function()
 	for _, p in Players:GetPlayers() do
 		Trip.leave(p)
 	end
-	task.wait(1)
+	Save.flush(20)
 end)
 RunService.Heartbeat:Connect(Trip.step)
 

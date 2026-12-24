@@ -45,7 +45,7 @@ function Crew.new(kit: any, player: any, animal: string, stripe: number): any
 	return self
 end
 -- the buttons go out from the top. One that stays dark until the workshop has no glow at all
-local GLOW, DIM, DEAD = Color3.fromHex("FFE27A"), Color3.fromHex("A9742A"), Color3.fromHex("4A3A30")
+local GLOW, DIM, DEAD = Color3.fromHex("D9A83A"), Color3.fromHex("8A5E22"), Color3.fromHex("4A3A30")
 local function shine(buttons: { any }, k: number, top: number)
 	for i, b in buttons do
 		local part = math.clamp((k - (i - 1) * 20) / 20, 0, 1)
@@ -154,11 +154,11 @@ local mine = { k = 100, top = 100, round = false, shown = 0 }
 local function dress(kit: any)
 	local m = Instance.new("Model")
 	m.Name = "Sleeve"
-	Make.post(m, 2.2, 0.8, cf() * CFrame.Angles(math.pi / 2, 0, 0), "F2B632", { Material = Enum.Material.Fabric })
-	Make.ball(m, v3(0.8, 0.7, 0.9), cf(0, 0, -1.3), "7A5236")
+	Make.post(m, 1.7, 0.56, cf() * CFrame.Angles(math.pi / 2, 0, 0), "F2B632")
+	Make.ball(m, v3(0.6, 0.52, 0.7), cf(0, 0, -1), "7A5236")
 	for i = 1, 5 do
 		small[i] =
-			Make.ball(m, v3(0.2, 0.12, 0.2), cf(0, 0.4, 0.75 - i * 0.3), "FFE27A", { Material = Enum.Material.Neon })
+			Make.ball(m, v3(0.15, 0.09, 0.15), cf(0, 0.28, 0.6 - i * 0.24), "FFE27A", { Material = Enum.Material.Neon })
 	end
 	m.WorldPivot = CFrame.identity
 	m.Parent = kit.parent
@@ -206,7 +206,7 @@ Crew.paws = {
 			local shake = if mine.k < 40 then math.sin(os.clock() * 47) * 0.015 else 0
 			sleeve:PivotTo(
 				camera.CFrame
-					* (if mine.round then cf(0, -9, 0) else cf(-1.75 + shake, -1.55, -2.4))
+					* (if mine.round then cf(0, -9, 0) else cf(-1.9 + shake, -1.75, -2.5))
 					* CFrame.Angles(0.35, -0.5, 0.1)
 			)
 		end
