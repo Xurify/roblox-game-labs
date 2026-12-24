@@ -45,7 +45,8 @@ local AT = {
 	bins = 0.9,
 }
 local UNCANNY = { "curtain", "swing", "phone", "supper", "lamp", "hats", "coat" }
-local BIG = 1.3 -- the stranger
+local BIG = 1.7 -- the stranger
+local AHEAD = 200 -- so far in front of the bus he walks
 
 local kit: { [string]: MeshPart } = {}
 local wide: { [string]: number } = {}
@@ -53,8 +54,14 @@ local tall: { [string]: Houses.Tall } = {}
 local cobbles: Content?, brick: Content? = nil, nil
 
 local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, behind: number?): MeshPart?
-	if #b.f // 3 > 15000 then
-		warn("[Road] too many triangles in " .. name .. ": " .. #b.f // 3)
+	if #b.f == 0 then
+		return nil
+	end
+	-- a mesh takes a limited number of corners: large ones become two parts, `name` and `name .. "More"`
+	if #b.f // 3 > 14000 then
+		local one, two = Carve.halves(b)
+		finish(name .. "More", two, o, behind)
+		b = one
 	end
 	local q: Mesh.BuildOptions = table.clone(o or { smooth = 30 } :: Mesh.BuildOptions)
 	q.name = name
@@ -127,8 +134,9 @@ local function halo(streak: boolean): Content?
 		local a
 		if streak then
 			-- a lamp in wet stones: drawn out towards you, broken by the joints
-			local k = math.exp(-(x * 2.6) ^ 2) * math.max(0, 1 - y * y) ^ 1.4
-			a = k * (0.62 + 0.38 * sin(py * 0.9 + math.noise(px * 0.2, py * 0.1, 3) * 4))
+			local wave = math.noise(py * 0.13, 2.5, 1) * 0.5
+			local k = math.exp(-((x + wave * 0.5) * 2.5) ^ 2) * math.max(0, 1 - math.abs(y)) ^ 0.9
+			a = k * clamp(0.72 + math.noise(py * 0.3, x * 0.6, 7) * 1.1, 0, 1)
 		else
 			local d = math.sqrt(x * x + y * y)
 			a = math.max(0, 1 - d) ^ 2.3 * 0.7
@@ -168,6 +176,7 @@ local function layout(seed: number, from: number, length: number, real: boolean)
 			keep(side, at(AT.arch), 28)
 			keep(side, at(AT.crossing), 17)
 		end
+		keep(1, at(AT.crossing) - 34, 24)
 		keep(-1, at(AT.kiln), 19)
 		for i, part in { AT.one, AT.two, AT.three } do
 			local what = UNCANNY[(seed + (i - 1) * 2) % #UNCANNY + 1]
@@ -207,8 +216,8 @@ local function layout(seed: number, from: number, length: number, real: boolean)
 		while s < from + length - 4 do
 			local name = "tall" .. n % #Houses.ALL + 1
 			-- while the stranger walks behind them the houses on his side are low enough to show his hat
-			local small = real and side > 0 and s > at(0.3) and s < at(AT.crossing) + 40
-			local w = (wide[name] or 11) * (if small then 0.72 else 1)
+			local small = real and side > 0 and s > at(0.3) and s < at(AT.crossing) + 30
+			local w = (wide[name] or 11) * (if small then 0.66 else 1)
 			local hit: { number }? = nil
 			for _, q in taken[side] do
 				if s + w > q[1] and s < q[2] then
@@ -275,16 +284,25 @@ local function once(near: number, name: string): (ahead: number) -> ()
 	end
 end
 
+local function lay(t: Put, name: string, at: CFrame, size: number?, tint: Color3?, o: Types.Options)
+	for _, more in { "", "More" } do
+		if kit[name .. more] then
+			t.put(kit[name .. more], at, size, tint, o)
+		end
+	end
+end
 local function front(side: number, out: number?): CFrame
 	return cf(side * (FRONT + (out or 0)), WALK - 0.1, 0) * ang(0, if side > 0 then -pi / 2 else pi / 2, 0)
 end
+-- the same house in another colour is another house
+local WASH = { WHITE, c(255, 226, 214), c(214, 232, 236), c(255, 240, 206), c(226, 214, 246), c(218, 238, 214) }
 local function house(t: Put, name: string, side: number, along: number, size: number, half: number)
 	local at = front(side)
 	local o: Types.Options = { wide = half, along = along }
-	for _, skin in { "", "Trim", "Lit", "Room" } do
-		if kit[name .. skin] then
-			t.put(kit[name .. skin], at, size, nil, o)
-		end
+	local wash = WASH[t.rng:NextInteger(1, #WASH)]
+	lay(t, name, at, size, wash, o)
+	for _, skin in { "Trim", "Lit", "Room" } do
+		lay(t, name .. skin, at, size, nil, o)
 	end
 end
 
@@ -293,7 +311,7 @@ local function place(t: Put, q: Spot)
 	local what, side = q.what, q.side
 	if what == "house" then
 		local name = q.name :: string
-		house(t, name, side, along, if q.small then 0.72 else 1, (wide[name] or 11) * 0.4)
+		house(t, name, side, along, if q.small then 0.66 else 1, (wide[name] or 11) * 0.4)
 	elseif what == "lamp" or what == "dead" or what == "shy" or what == "sly" then
 		local at = cf(side * 18.4, WALK, 0) * ang(0, if side > 0 then pi else 0, 0)
 		local lean = if what == "dead" then ang(0, 0.3, side * 0.09) else ang(0, 0, 0)
@@ -327,7 +345,7 @@ local function place(t: Put, q: Spot)
 			glow = if by then { from = 0, by = by } else nil,
 		})
 	elseif what == "arch" then
-		t.put(kit.arch, cf(0, 0, 0), nil, nil, { along = along, ground = true })
+		lay(t, "arch", CFrame.identity, nil, nil, { along = along, ground = true })
 	elseif what == "line" then
 		local phase = t.rng:NextNumber(0, 6)
 		local function sway(ahead: number, time: number): CFrame
@@ -374,7 +392,9 @@ local function place(t: Put, q: Spot)
 			},
 		})
 	elseif what == "crossing" then
-		t.put(kit.side, cf(0, 0, 0), nil, nil, { along = along, wide = 1 })
+		t.put(kit.side, CFrame.identity, nil, nil, { along = along, wide = 1 })
+		t.put(kit.side, ang(0, pi, 0), nil, nil, { along = along, wide = 1 })
+		t.put(kit.corner, CFrame.identity, nil, nil, { along = along, wide = 1 })
 		for _, z in { -11, 11 } do
 			local at = cf(66, WALK, z) * ang(0, pi, 0)
 			t.put(kit.lamp, at, nil, nil, { along = along, wide = 1 })
@@ -503,7 +523,8 @@ end
 type Glint = { gui: BillboardGui, image: ImageLabel, part: Part, streak: Part, wet: ImageLabel }
 local glints: { Glint } = {}
 local stranger: { [string]: MeshPart } = {}
-local dark, inArch, hatHeard = 0, false, nil :: any
+local dark, inArch, hatHeard, moonFor = 0, false, nil :: any, nil :: any
+local MOON: { dir: Vector3, size: number, water: boolean? } = { dir = v3(0.45, 0.52, -1), size = 860 }
 
 local function each(road: any, scene: any, d: number, _: number)
 	local frame: CFrame = cf(0, road.sink, 0) * road.frame
@@ -532,7 +553,7 @@ local function each(road: any, scene: any, d: number, _: number)
 				local up, over = math.max(pos.Y - floor, 1), 7.4
 				local k = over / (over + up)
 				local p = v3(-5, 0, -18):Lerp(v3(pos.X, 0, pos.Z), k)
-				local long = clamp((v3(pos.X, 0, pos.Z) - p).Magnitude * 0.34, 8, 44)
+				local long = clamp((v3(pos.X, 0, pos.Z) - p).Magnitude * 0.62, 10, 70)
 				local s = item.s - ahead * (1 - k)
 				local ground = frame * path:pose(math.min(s, item.s))
 				local see = ahead > 4 and pos.Z < -30
@@ -543,8 +564,8 @@ local function each(road: any, scene: any, d: number, _: number)
 						ground.UpVector
 					)
 					else cf(0, 9000, 0)
-				g.streak.Size = v3(4.6, 0.05, long)
-				g.wet.ImageTransparency = 1 - on * (1 - far) * 0.5
+				g.streak.Size = v3(5.4, 0.05, long)
+				g.wet.ImageTransparency = 1 - on * (1 - far) * 0.62
 			end
 		end
 	end
@@ -562,6 +583,12 @@ local function each(road: any, scene: any, d: number, _: number)
 	if not piece then
 		return
 	end
+	-- the moon stands where the hat of the stranger will pass in front of it
+	if moonFor ~= piece then
+		moonFor = piece
+		MOON.dir = path:axis(piece.from + piece.length * (AT.crossing - 0.1)).Rotation * v3(0.4, 0.47, -1)
+		road.yaw = 999
+	end
 	-- inside the bridge it is dark, for one second
 	local arch = piece.from + piece.length * AT.arch
 	local into = Things.ARCH.long + 6 - math.abs(arch - 16 - d)
@@ -578,20 +605,20 @@ local function each(road: any, scene: any, d: number, _: number)
 	-- he walks behind the roofs as fast as you drive, and waits at the crossing until you are through
 	local cross = piece.from + piece.length * AT.crossing
 	local on = (d - piece.from) / piece.length
-	local there = on > 0.3 and d < cross + 210
+	local there = on > 0.3 and d < cross + 120
 	local body = stranger.body
 	if body and there then
-		local s = math.min(d + 128, cross)
-		local stands = clamp((d + 128 - cross) / 60, 0, 1)
+		local s = math.min(d + AHEAD, cross)
+		local stands = clamp((d + AHEAD - cross) / 70, 0, 1)
 		stands = stands * stands * (3 - 2 * stands)
 		local come = 1 - clamp((on - 0.3) / 0.07, 0, 1)
 		local step = s * 0.055
 		local bob = math.abs(sin(step)) * 2.4 * (1 - stands)
-		local bow = clamp((d + 74 - cross) / 30, 0, 1) * (1 - clamp((d - cross - 40) / 40, 0, 1))
+		local bow = clamp((d + 120 - cross) / 34, 0, 1) * (1 - clamp((d - cross - 30) / 40, 0, 1))
 		bow = bow * bow * (3 - 2 * bow)
 		local base = frame
 			* path:stand(s)
-			* cf(58 + stands * 40 + come * 90, LOW + bob - come * 12, 0)
+			* cf(78 - stands * 26 + come * 90, LOW + bob - come * 12, 0)
 			* ang(0, pi + stands * pi / 2, 0)
 			* ang(bow * 0.2, 0, sin(step) * 0.05 * (1 - stands))
 		local function set(name: string, pose: CFrame)
@@ -622,16 +649,16 @@ end
 local land: Types.Land = {
 	name = "LOW",
 	sky = {
-		zenith = c(34, 40, 92),
-		mid = c(74, 78, 142),
-		horizon = c(150, 142, 192),
-		ground = c(92, 96, 150),
+		zenith = c(58, 64, 104),
+		mid = c(104, 104, 146),
+		horizon = c(186, 166, 194),
+		ground = c(118, 116, 156),
 		stars = 160,
 		clouds = 0.5,
-		cloudLight = c(126, 122, 176),
-		cloudDark = c(52, 56, 108),
+		cloudLight = c(160, 148, 182),
+		cloudDark = c(74, 76, 116),
 		glowAt = v3(0.3, 0, -1),
-		glow = c(196, 158, 186),
+		glow = c(222, 172, 178),
 		seed = 41,
 	},
 	dark = {
@@ -649,19 +676,19 @@ local land: Types.Land = {
 		sun = v3(-0.42, 0.62, 0.5).Unit,
 		clock = 9,
 		latitude = -20,
-		moon = 1.15,
-		moonColor = c(140, 150, 236),
-		ambient = c(44, 44, 76),
-		outdoor = c(86, 90, 146),
-		exposure = 0.18,
-		density = 0.5,
+		moon = 1.3,
+		moonColor = c(178, 178, 226),
+		ambient = c(66, 60, 82),
+		outdoor = c(116, 114, 152),
+		exposure = 0.2,
+		density = 0.48,
 		haze = 2.2,
-		air = c(122, 122, 176),
-		decay = c(78, 80, 134),
-		mist = c(132, 132, 184),
-		contrast = 0.12,
-		saturation = 0.06,
-		tint = c(246, 246, 255),
+		air = c(156, 146, 182),
+		decay = c(112, 102, 146),
+		mist = c(156, 150, 186),
+		contrast = 0.05,
+		saturation = -0.08,
+		tint = c(250, 246, 255),
 		bloom = 0.5,
 		shine = 0.55,
 		storm = {
@@ -685,7 +712,7 @@ local land: Types.Land = {
 	end,
 	lampLight = 2.4,
 	rain = c(180, 196, 216),
-	moon = { dir = v3(-1, 0.3, -0.3), size = 0 },
+	moon = MOON,
 	weather = { kind = "milk", color = c(150, 152, 204), rate = 1 },
 	road = ROAD,
 	post = c(80, 70, 92),
@@ -711,7 +738,10 @@ local land: Types.Land = {
 		job(function()
 			local b = Mesh.new()
 			Carve.ribbon(b, straight(TILE + 1.6, 4), table.move(ROAD, 4, #ROAD - 3, 1, {}), 0.09)
-			Carve.dress(finish("street", b, { smooth = 80, uv = TILE, reflectance = 0.1 }), cobbles)
+			Carve.dress(
+				finish("street", b, { smooth = 80, uv = TILE, reflectance = 0.1, material = Enum.Material.Slate }),
+				cobbles
+			)
 			finish("walk1", walk(3))
 			finish("walk2", walk(8))
 			for i = 1, 3 do
@@ -777,6 +807,7 @@ local land: Types.Land = {
 			end)
 		end
 		job(function()
+			finish("corner", Things.corner(), { smooth = 40, material = MATT })
 			finish("arch", Things.arch(), { smooth = 40, material = MATT }, 200)
 		end)
 		job(function()
@@ -857,8 +888,8 @@ local land: Types.Land = {
 						local k = t.rng:NextInteger(1, 3)
 						-- nobody stands in the side street
 						local list = planAt(t.path, t.seed, t.s)
-						local cross = list.from + list.length * AT.crossing
-						if not (s > 0 and math.abs(t.s - cross) < 44) then
+						local to = t.s - list.from - list.length * AT.crossing
+						if not (s > 0 and to > -96 and to < 48) then
 							local at = cf(s * (62 + row * 56), LOW, t.rng:NextNumber(-6, 6))
 								* ang(0, if s > 0 then -pi / 2 else pi / 2, 0)
 							local size = (0.82 + row * 0.55) * t.rng:NextNumber(0.9, 1.1)

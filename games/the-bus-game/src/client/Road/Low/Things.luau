@@ -18,6 +18,59 @@ local tone, card = House.tone, House.card
 type B = Carve.Builder
 local IRON, STONE, WOOD = c(38, 40, 62), c(150, 148, 178), c(76, 64, 84)
 
+-- the empty corner before the crossing: a low wall with a railing, and a tree that lost its leaves long ago. z from 17 to 58
+function Things.corner(): B
+	local b = Mesh.new()
+	local rng = Random.new(6)
+	for row = 0, 1 do
+		local z = 17 + row
+		while z < 57 do
+			local w = math.min(rng:NextNumber(2.6, 4), 58 - z)
+			b:box(
+				v3(1.1, 1.1, w - 0.08),
+				0.06,
+				cf(20.4 + rng:NextNumber(-0.05, 0.05), -1.2 + row * 1.12, z + w / 2),
+				tone(c(112, 104, 134), rng:NextNumber(0.8, 1.1))
+			)
+			z += w
+		end
+	end
+	b:box(v3(1.5, 0.3, 41), 0.08, cf(20.4, 0.75, 37.5), c(150, 144, 172))
+	for i = 0, 13 do
+		if i ~= 4 and i ~= 9 then
+			local bent = if i == 5 then 0.3 else rng:NextNumber(-0.04, 0.04)
+			b:tube({ v3(20.4, 0.8, 18 + i * 3), v3(20.4 + bent, 4.4, 18 + i * 3 + bent * 2) }, 0.11, 5, IRON)
+			b:lathe({ v2(0.24, 0), v2(0, 0.7) }, 5, cf(20.4 + bent, 4.3, 18 + i * 3 + bent * 2), IRON)
+		end
+	end
+	b:tube({ v3(20.4, 3.8, 17.6), v3(20.4, 3.7, 57.6) }, 0.09, 5, IRON)
+	-- the tree
+	local bark = c(76, 68, 94)
+	local trunk =
+		Mesh.curve({ v3(36, -2.4, 40), v3(35, 6, 40.6), v3(37.4, 13, 39), v3(35.4, 20, 38), v3(37, 27, 39) }, 5)
+	b:tube(trunk, function(t)
+		return 1.7 * (1 - t) ^ 0.7 + 0.24
+	end, 9, bark)
+	for i = 0, 12 do
+		local at = trunk[math.floor(#trunk * (0.42 + i * 0.045))]
+		if at then
+			local a, long = i * 2.4, rng:NextNumber(6, 11) * (1 - i * 0.03)
+			local out = v3(cos(a), 0, sin(a))
+			local tip = at + out * long + v3(0, long * 0.45, 0)
+			b:tube(Mesh.curve({ at, at + out * long * 0.5 + v3(0, long * 0.06, 0), tip }, 4), function(t)
+				return 0.46 * (1 - t) + 0.09
+			end, 5, bark)
+			for k = 0, 2 do
+				local from = at:Lerp(tip, 0.55 + k * 0.16)
+				local e = a + (if k % 2 == 0 then 0.9 else -0.9)
+				b:tube({ from, from + v3(cos(e) * 2.6, 1.5 - k * 0.8, sin(e) * 2.6) }, 0.09, 4, bark)
+			end
+		end
+	end
+	b:shade({ low = 0.7, high = 1.06, grain = 0.04 })
+	return b
+end
+
 -- ---------------------------------------------------------------- the bridge
 Things.ARCH = { half = 13.5, spring = 9, crown = 19.6, long = 23 } -- inside: half its width, its height, half its length
 -- The road goes through along z. As wide as the street and not a hand wider.

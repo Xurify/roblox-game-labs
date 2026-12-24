@@ -21,7 +21,12 @@ local function places(
 )
 	for i, d in list do
 		s.go(land, seed, length, d)
-		wheel(s)
+		if land == "LOW" then
+			-- with the bus behind the eye: its headlights belong to the picture
+			s.look(s.eye, s.eye + v3(0.02, -0.02, -1) * 30, true)
+		else
+			wheel(s)
+		end
 		task.wait(settle or 0.8)
 		s.shot(string.format("%s%02d", name, i))
 	end
@@ -91,8 +96,10 @@ function sets.lowbest(s: any)
 		0.47 * LEG - 100,
 		0.47 * LEG - 20,
 		0.58 * LEG - 80,
-		0.68 * LEG - 170,
-		0.68 * LEG - 60,
+		0.68 * LEG - 330,
+		0.68 * LEG - 220,
+		0.68 * LEG - 130,
+		0.68 * LEG - 70,
 		0.8 * LEG - 70,
 		0.9 * LEG - 50,
 	})
@@ -105,8 +112,8 @@ function sets.lowbus(s: any)
 	s.go("LOW", 14, LEG, 0.2 * LEG - 70)
 	outside(s, "lb3", v3(11, 5, -40), v3(-4, 8, 10))
 	s.go("LOW", 14, LEG, 0.68 * LEG - 60)
-	outside(s, "lb4", v3(-14, 6, 36), v3(18, 18, -70))
-	s.look(v3(5, 5.4, 2), v3(60, 7, -26), true)
+	outside(s, "lb4", v3(-14, 6, 36), v3(30, 34, -70))
+	s.look(v3(5, 5.4, 2), v3(60, 24, -46), true)
 	task.wait(0.5)
 	s.shot("lb5")
 	s.look(v3(-5, 5.4, 2), v3(-60, 7, -26), true)
@@ -133,6 +140,9 @@ function Shots.play(s: any)
 		for _, name in string.split(only, ",") do
 			(wanted :: { [string]: boolean })[name] = true
 		end
+	end
+	if s.kit.bus.setHeadlights then
+		s.kit.bus:setHeadlights(1)
 	end
 	for _, name in { "hill", "hillbus", "storm", "low", "lowbest", "lowbus", "lowstorm" } do
 		if not wanted or wanted[name] then
