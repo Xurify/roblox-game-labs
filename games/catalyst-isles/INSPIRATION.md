@@ -28,10 +28,11 @@ A hand-painted tile city on chalk islands. Glazed blue tiles, porcelain, cracks 
 
 ## The loop: One Spark
 
-Everyone gets the same courtyard of urns each day and one throw. How long a chain can you start? [NOTES.md](NOTES.md) says how far it is built.
+A row of courtyards. Each has twelve urns, a goal and one throw. Reach the goal and the next court rises; miss it and you see the best throw there was. How far can you get?
 
-- [Why Wordle spread, Smithsonian Magazine](https://www.smithsonianmag.com/smart-news/heres-why-the-word-game-wordle-went-viral-180979439/): one shared puzzle a day.
-- [Opus Magnum](https://en.wikipedia.org/wiki/Opus_Magnum): it shows how your solution compares with the others, instead of a plain rank.
+It began as one courtyard a day for everybody, after [Wordle](https://www.smithsonianmag.com/smart-news/heres-why-the-word-game-wordle-went-viral-180979439/). The owner dropped that on 23 December 2026: people come to Roblox to play for a while, and three throws a day left nothing to do. The row of courts is our own answer, and [docs/decisions.md](docs/decisions.md) says why it works the way it does.
+
+- [Opus Magnum](https://en.wikipedia.org/wiki/Opus_Magnum): a puzzle can show you how good a solution could have been, instead of a plain rank. That is where the best throw after a miss comes from.
 
 Research behind all eleven games:
 

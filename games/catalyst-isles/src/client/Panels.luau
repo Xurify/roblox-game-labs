@@ -10,7 +10,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Data = require(ReplicatedStorage.Shared.Sim.ReactionData)
-local Spark = require(ReplicatedStorage.Shared.Sim.Spark)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Kit.Icons)
 local Motion = require(script.Parent.Kit.Motion)
@@ -741,13 +740,21 @@ local function drawIsles(root: Frame)
 		pos = px(328, 14),
 	})
 	local spark = S.spark
-	local left = if type(spark) == "table" then math.max(0, Spark.Tries - num(spark.tries)) else Spark.Tries
+	local top = if type(spark) == "table" and num(spark.runs) > 0 then num(spark.top) else 0
+	if top == 0 then
+		Theme.text(strip, {
+			text = "One throw. Break the urns.",
+			size = 20,
+			box = px(300, 32),
+			pos = px(W - 284, 14),
+			anchor = Vector2.new(1, 0),
+			align = Enum.TextXAlignment.Right,
+		})
+	end
 	Theme.button(strip, {
-		label = if left > 0
-			then `One Spark: {left} {if left == 1 then "try" else "tries"} today`
-			else `One Spark: {num(spark.best)} of {Spark.Urns}`,
+		label = if top > 0 then `One Spark: best {top}` else "One Spark",
 		name = "GoSpark",
-		style = if left > 0 then "gold" else "card",
+		style = if top > 0 then "card" else "gold",
 		size = px(262, 58),
 		pos = px(W, 30),
 		anchor = Vector2.new(1, 0.5),

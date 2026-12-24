@@ -1,5 +1,9 @@
 # Lead notes (newest first; act on these before new work)
 
+## 2026-12-23 the owner on One Spark
+- A daily thing makes no sense on Roblox, and "what is One Spark?" It has to explain itself, and there has to be something left to do after three throws.
+- Built: a row of courts, one throw each, a goal on the wall, until you miss. Reasons in [decisions.md](decisions.md). Everything below about one court a day, three tries and yesterday's court is history.
+
 ## 09:45 play-tester, round 1
 Build of 09:26, played 106 s in the town with real keys, plus three throws of One Spark (twice), one full duel with a rematch, and the menus. No script errors, no warnings. Pictures are in `scratchpad/review1/catalyst-isles/`.
 **Already great, leave alone:** the white Greek town, the mosaic plaza and the glass flasks. First chain burned and "First Spark chest! +60 shards" 4.7 s after I got control, with a superb green burst (`a/c-chain1.jpg`). One Spark is the clearest loop of my six games: throw, a gold line draws the chain, "Half a tile short", then "5 of 12 urns, beat 13 of 24 openings, best possible 12, Throw again (2 left)" (`b/d-slate1.jpg`). The tile-framed menus look finished and match the world (`m/m-isles.jpg`, `m/m-exchange.jpg`).

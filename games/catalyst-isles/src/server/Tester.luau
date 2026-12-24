@@ -164,11 +164,12 @@ function Tester.handle(player: Player, action: string, arg: any, now: number)
 		Economy.forceCoplay = not Economy.forceCoplay
 		Net.notify(player, `Co-play bonus forced: {Economy.forceCoplay}`, "tester")
 		markAll()
-	elseif action == "spark_open" or action == "spark_reset" or action == "spark_next" then
-		if action == "spark_next" then
-			skip(player, 86400, "+1 day")
-		elseif action == "spark_reset" then
-			p.spark.tries = 0
+	elseif action == "spark_open" or action == "spark_skip" or action == "spark_old" then
+		if action == "spark_skip" then
+			OneSpark.skip(player, 5)
+		elseif action == "spark_old" then
+			-- A save from the time of one court a day: 11 urns, 14 days. None of it may show up as a best.
+			p.spark = { day = 20809, tries = 3, best = 11, lastDay = 20808, lastBest = 9, courts = 14, solved = 2 }
 		end
 		local c = Combat.byPlayer[player]
 		if c and not c.matchId then

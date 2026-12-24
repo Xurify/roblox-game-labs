@@ -19,7 +19,6 @@ local FxRemote = Remotes:WaitForChild("Fx", 10) :: RemoteEvent
 local NotifyRemote = Remotes:WaitForChild("Notify", 10) :: RemoteEvent
 local MatchRemote = Remotes:WaitForChild("Match", 10) :: RemoteEvent
 
-local Spark = require(ReplicatedStorage.Shared.Sim.Spark)
 local Audio = require(script.Parent.Audio)
 local Controls = require(script.Parent.Controls)
 local FX = require(script.Parent.FX)
@@ -48,12 +47,16 @@ local ready = false
 local state: any, match: any = nil, nil
 local notes: { any } = {}
 
+local runsBefore: number? = nil -- One Spark runs finished before this visit
 local function useState(s: any)
 	HUD.setState(s)
 	Panels.setState(s)
 	TesterPanel.setState(s)
 	OneSpark.setState(s)
-	Slates.triesLeft = if type(s.spark) == "table" then math.max(0, Spark.Tries - (tonumber(s.spark.tries) or 0)) else 0
+	if type(s.spark) == "table" then
+		runsBefore = runsBefore or s.spark.runs
+		Slates.sparkNext = s.spark.runs == runsBefore
+	end
 	if type(s.loadout) == "table" then
 		Controls.setLoadout(s.loadout)
 		Mages.setLoadout(LocalPlayer, s.loadout)
@@ -77,7 +80,7 @@ NotifyRemote.OnClientEvent:Connect(function(payload: any)
 	if type(payload) ~= "table" then
 		return
 	end
-	if payload.kind == "spark" then
+	if payload.kind == "spark" or payload.kind == "spark_run" or payload.kind == "spark_watch" then
 		OneSpark.notify(payload)
 	elseif payload.kind == "felled" then
 		Slates.felled(payload)
