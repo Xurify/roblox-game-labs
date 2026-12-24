@@ -42,10 +42,10 @@
   "says": "Tune.CANDY, Tune.CANDY_BIG = 5, 10 -- in the jar, for one trip"
  },
  "candy_back": {
-  "value": 60,
+  "value": 90,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
   "line": 216,
-  "says": "Tune.CANDY_BACK = 60 -- seconds for one candy to refill while below cap (between trips the jar refills to full)"
+  "says": "Tune.CANDY_BACK = 90 -- seconds for one candy to refill while below cap (between trips the jar refills to full)"
  },
  "eye_every": {
   "value": 12,
