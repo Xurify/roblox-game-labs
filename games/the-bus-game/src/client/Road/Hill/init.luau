@@ -1095,6 +1095,44 @@ local land: Types.Land = {
 			Carve.dress(finish("tree1", Green.tree(1, Green.LEAVES[1], false), LEAF), leaf)
 			finish("border1", Green.border(5, "white"))
 		end)
+		-- Title camera neighbourhood (seed 14, d = 480): apple/autumn trees, stone wall + fences,
+		-- rolling hills with houses, cat on the wall, orchard ladder, flowers, and fallen leaves.
+		for i = 2, 4 do
+			job(function()
+				Carve.dress(finish("tree" .. i, Green.tree(i, Green.LEAVES[i], i == 4), LEAF), leaf)
+				if i <= 3 then
+					finish("border" .. i, Green.border(i * 5, ({ "white", "wall", "brown", "hedge" })[i]))
+				end
+			end)
+		end
+		for i = 1, 3 do
+			job(function()
+				Carve.dress(finish("lime" .. i, Scenes.lime(i, Green.LEAVES[({ 2, 1, 4 })[i]]), LEAF, 200), leaf)
+			end)
+		end
+		for i = 1, 4 do
+			job(function()
+				finish("field" .. i, Green.field(i, FLOWERS[i]), { smooth = 0 })
+				finish("verge" .. i, Green.verge(i * 3, i == 4))
+			end)
+		end
+		for i, o in KNOLLS do
+			job(function()
+				local b, g = Green.knoll(o)
+				Carve.dress(finish("knoll" .. i, b, { smooth = 50, material = MATT, uv = 20 }, 330), cloth)
+				finish("knoll" .. i .. "Lit", g, NEON, 330)
+			end)
+		end
+		job(function()
+			finish("ladder", Scenes.ladder())
+			finish("leaves1", Green.leaves(1), { smooth = 0 })
+			finish("leaves2", Green.leaves(2), { smooth = 0 })
+			for i = 1, 3 do
+				local k, e = Homes.cat(i)
+				finish("cat" .. i, k, { smooth = 60 })
+				finish("cat" .. i .. "Lit", e, { material = Enum.Material.Neon, color = c(140, 132, 74) })
+			end
+		end)
 		job(function()
 			local ground = Mesh.new()
 			local n, half = 8, 1020
@@ -1171,7 +1209,6 @@ local land: Types.Land = {
 			finish("pond", b, { smooth = 40 })
 			finish("pondWater", w, { color = c(236, 196, 160), reflectance = 0.62 })
 			finish("pondLit", g, NEON)
-			finish("ladder", Scenes.ladder())
 			finish("crates1", Scenes.crates(1), { smooth = 40 })
 			finish("crates2", Scenes.crates(2), { smooth = 40 })
 			finish("cart", Scenes.cart(), { smooth = 40 })
@@ -1179,11 +1216,6 @@ local land: Types.Land = {
 			finish("chalk1", Scenes.chalk(1), { smooth = 0 })
 			finish("chalk2", Scenes.chalk(2), { smooth = 0 })
 		end)
-		for i = 1, 3 do
-			job(function()
-				Carve.dress(finish("lime" .. i, Scenes.lime(i, Green.LEAVES[({ 2, 1, 4 })[i]]), LEAF, 200), leaf)
-			end)
-		end
 		for i = 0, Far.SECTORS - 1 do
 			job(function()
 				finish("ring" .. i, Far.ring(i, RIDGES), { smooth = 60 }, 900)
@@ -1196,13 +1228,6 @@ local land: Types.Land = {
 			finish("bellLit", g, NEON)
 			finish("bellDusk", d, NEON)
 		end)
-		for i, o in KNOLLS do
-			job(function()
-				local b, g = Green.knoll(o)
-				Carve.dress(finish("knoll" .. i, b, { smooth = 50, material = MATT, uv = 20 }, 330), cloth)
-				finish("knoll" .. i .. "Lit", g, NEON, 330)
-			end)
-		end
 		job(function()
 			finish("letterbox", letterbox())
 			finish("churns", churns())
@@ -1210,33 +1235,20 @@ local land: Types.Land = {
 			finish("flags", flags())
 			finish("birds", birds(), nil, 300)
 		end)
-		for i = 1, 4 do
-			job(function()
-				if i > 1 then
-					Carve.dress(finish("tree" .. i, Green.tree(i, Green.LEAVES[i], i == 4), LEAF), leaf)
-					finish("border" .. i, Green.border(i * 5, ({ "white", "wall", "brown", "hedge" })[i]))
-				end
-				finish("field" .. i, Green.field(i, FLOWERS[i]), { smooth = 0 })
-				finish("verge" .. i, Green.verge(i * 3, i == 4))
-				if i < 3 then
-					finish("sheep" .. i, Green.sheep(i), { smooth = 60 })
-				end
-			end)
-		end
+		job(function()
+			finish("border4", Green.border(20, "hedge"))
+			finish("sheep1", Green.sheep(1), { smooth = 60 })
+			finish("sheep2", Green.sheep(2), { smooth = 60 })
+		end)
 		job(function()
 			Carve.dress(finish("poplar1", Green.poplar(1, Green.LEAVES[2]), LEAF, 200), leaf)
 			Carve.dress(finish("poplar2", Green.poplar(2, Green.LEAVES[4]), LEAF, 200), leaf)
 			Carve.dress(finish("bush1", Green.bush(1, c(120, 142, 66), c(230, 92, 80)), LEAF), leaf)
 			Carve.dress(finish("bush2", Green.bush(2, c(150, 156, 72), c(250, 226, 160)), LEAF), leaf)
-			finish("leaves1", Green.leaves(1), { smooth = 0 })
-			finish("leaves2", Green.leaves(2), { smooth = 0 })
 		end)
 		job(function()
 			for i = 1, 3 do
 				finish("wash" .. i, Homes.washing(i))
-				local k, e = Homes.cat(i)
-				finish("cat" .. i, k, { smooth = 60 })
-				finish("cat" .. i .. "Lit", e, { material = Enum.Material.Neon, color = c(140, 132, 74) })
 			end
 		end)
 		for i = 1, 5 do

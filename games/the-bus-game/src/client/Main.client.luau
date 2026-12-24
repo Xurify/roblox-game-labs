@@ -326,7 +326,7 @@ local function title()
 end
 do -- the road is already there: a place on it stands behind the title
 	local from = os.clock()
-	while not (road :: any).scene and os.clock() - from < 8 do
+	while not (road :: any).scene and os.clock() - from < 15 do
 		task.wait()
 	end
 	local ok, why = pcall(Ride.view, true)
