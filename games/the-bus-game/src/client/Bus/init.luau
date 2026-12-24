@@ -31,6 +31,7 @@ Client only, it decides nothing.
   bus:destroy()
 Places: bus.hang[1..20] = CFrames where regulars hang something (it hangs down from there; bus.hangers has them as
 Attachments), bus.eye = the driver's eyes, bus.roof[1..4] = cushions on the roof, bus.seats["3L"], bus.model. ]]
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
 
@@ -91,6 +92,7 @@ export type Bus = typeof(setmetatable(
 		coat: Color3,
 		painting: boolean,
 		sides: { SurfaceLight },
+		sideWant: { number },
 		glow: { number }, -- ten: how bright each window looks from outside
 	},
 	Bus
@@ -333,6 +335,7 @@ function Bus.new(parent: Instance): Bus
 		coat = Paints.coats.sun,
 		painting = false,
 		sides = sides,
+		sideWant = { 0, 0 },
 		glow = table.create(10, 1),
 	}, Bus)
 	for i = 1, 2 do
@@ -476,7 +479,7 @@ local function shine(self: Bus)
 			right += k / 5
 		end
 	end
-	self.sides[1].Brightness, self.sides[2].Brightness = 0.9 * left, 0.9 * right
+	self.sideWant = { left, right }
 end
 function Bus.lamp(self: Bus, n: number, k: number)
 	(self.inside :: any):lamp(n, k)
@@ -496,7 +499,6 @@ local function doorLook(self: Bus)
 	local a = self.door * 1.48
 	local k = 1 + self.wide * (BusPlan.DOOR_WIDE / BusPlan.DOOR_WIDTH - 1)
 	local first, second = self.shell.leaves[1], self.shell.leaves[2]
-	self.doorLight.Brightness = self.door * 1.1
 	if first and second then
 		local mid = BusPlan.DOOR.Position.Z
 		local function hinge(home: CFrame): CFrame
@@ -610,6 +612,12 @@ function Bus.step(self: Bus, dt: number)
 	dt = math.min(dt, 0.1)
 	self.time += dt
 	local t = self.time
+	-- in the evening sun our lamps are only a promise: at full power they burned white fur and pavement out
+	local night = 1 - 0.8 * math.clamp((Lighting.Brightness - 0.7) / 1.7, 0, 1)
+	self.doorLight.Brightness = self.door * 1.1 * night
+	for i, l in self.sides do
+		l.Brightness = 0.9 * self.sideWant[i] * night
+	end
 	-- everything between the walls moves by itself; the windows show how bright it is in there
 	local inside = self.inside :: any
 	inside:drive(self.speed, self.steer, self.pull)
