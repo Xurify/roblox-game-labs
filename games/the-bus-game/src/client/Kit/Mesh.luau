@@ -455,9 +455,12 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		keyOf[i] = (v * 100 + Vector3.one * 0.5):Floor()
 	end
 	local fn: { Vector3 } = {}
+	local units: { Vector3 | false } = {} -- the direction of each face, worked out once: every corner asks its neighbours
 	for i = 1, nf do
 		local a, b, d = p[f[i * 3 - 2]], p[f[i * 3 - 1]], p[f[i * 3]]
-		fn[i] = (b - a):Cross(d - a)
+		local n = (b - a):Cross(d - a)
+		fn[i] = n
+		units[i] = if n.Magnitude > 1e-7 then n.Unit else false
 		for k = -2, 0 do
 			local key = keyOf[f[i * 3 + k]]
 			local g = groups[key]
@@ -499,9 +502,8 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 			if rest and i % 40 == 0 then
 				rest()
 			end
-			local n = fn[i]
-			if n.Magnitude > 1e-7 then
-				local u = n.Unit
+			local u = units[i]
+			if u then
 				local ids = { f[i * 3 - 2], f[i * 3 - 1], f[i * 3] }
 				local face = em:AddTriangle(vid[ids[1]], vid[ids[2]], vid[ids[3]])
 				local ns, uvs, cs = {}, {}, {}
@@ -509,9 +511,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 				for k, v in ids do
 					local sum = Vector3.zero
 					for _, g in groups[keyOf[v]] do
-						local m = fn[g]
-						if m.Magnitude > 1e-7 and m.Unit:Dot(u) >= limit then
-							sum += m
+						local m = units[g]
+						if m and m:Dot(u) >= limit then
+							sum += fn[g]
 						end
 					end
 					ns[k] = em:AddNormal(if sum.Magnitude > 1e-7 then sum.Unit else u)

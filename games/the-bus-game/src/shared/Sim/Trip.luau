@@ -2955,9 +2955,11 @@ local function use(self: Trip, m: Member, job: string)
 		end
 		for spot = 1, 3 do
 			local c = self.spots[spot]
-			if c and c.w.rider.id == n and near(self, m, bus.CARD_SPOTS[spot], self.tune.CARD_REACH) then
+			local rescue = self.plan.legs[self.leg].stop.kind == "rescue"
+			local at = bus.CARD_SPOTS[if rescue then 2 else spot]
+			if c and c.w.rider.id == n and near(self, m, at, self.tune.CARD_REACH) then
 				m.did = self.t
-				credit(self, m.user, if self.plan.legs[self.leg].stop.kind == "rescue" then "rescuer" else nil, 2, kind)
+				credit(self, m.user, if rescue then "rescuer" else nil, 2, kind)
 				if kind == "wave" then
 					comeIn(self, spot, "wave")
 					return

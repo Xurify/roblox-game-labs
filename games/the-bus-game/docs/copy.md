@@ -177,7 +177,7 @@ Word rules used throughout:
 | act_lever_wheels | screen | prompt | Switch to wheels |
 | act_buy | screen | prompt | Buy part |
 | act_getup_self | screen | prompt | Get back up |
-| act_kid_out | screen | prompt | Carry kid out |
+| act_kid_out | screen | prompt | Throw ice out |
 
 ### Gas station signs
 
@@ -860,10 +860,10 @@ Word rules used throughout:
 | frz_warm_3 | kid | warmed up at heater in time | I'm not stiff anymore, thanks. |
 | frz_warm_4 | kid | warmed up at heater in time | My ears are finally thawing out. |
 | frz_warm_5 | kid | warmed up at heater in time | Can I just sit here till home? |
-| frz_late_1 | kid | too late, sneezing rest of trip | Achoo! Sorry, got your sleeve. |
-| frz_late_2 | kid | too late, sneezing rest of trip | Wait, another sneeze is coming. |
-| frz_late_3 | kid | too late, sneezing rest of trip | Achoo! Now my nose won't stop. |
-| frz_late_4 | kid | too late, sneezing rest of trip | Don't sit by me, I'm sneezing. |
+| frz_late_1 | kid | sitting beside kid who just froze into ice | Whoa, they turned into a whole ice cube. |
+| frz_late_2 | kid | sitting beside kid who just froze into ice | Hey, I'm getting cold sitting next to them. |
+| frz_late_3 | kid | sitting beside kid who just froze into ice | Their eyes are still blinking inside the ice. |
+| frz_late_4 | kid | sitting beside kid who just froze into ice | Move the block, my seat's freezing over here! |
 
 ### Accidents between friends: kids watching (15)
 
@@ -1462,6 +1462,9 @@ Arthur Cole (a very tall, thin, strict heron in a grey coat with a clipboard, `p
 | boss_damp_1 | Arthur Cole | looking at damp blankets | Get that damp blanket onto the rack. |
 | boss_damp_2 | Arthur Cole | looking at damp blankets | Wet wool on the seat doesn't warm anybody. |
 | boss_damp_3 | Arthur Cole | looking at damp blankets | Heater rack's right there. Use it. |
+| boss_ice_1 | Arthur Cole | seeing a kid frozen in a block of ice | That student's frozen in solid ice. That's fifteen coins. |
+| boss_ice_2 | Arthur Cole | seeing a kid frozen in a block of ice | We don't deliver frozen students, so I'm fining you fifteen. |
+| boss_ice_3 | Arthur Cole | seeing a kid frozen in a block of ice | Why's a student in an ice block? Fifteen coins. |
 | boss_good_1 | Arthur Cole | something good (a check) | Clean floor today, I'll give you a check. |
 | boss_good_2 | Arthur Cole | something good (a check) | Lights are on. I suppose that's fine. |
 | boss_good_3 | Arthur Cole | something good (a check) | Quiet students and dry blankets earn a check. |

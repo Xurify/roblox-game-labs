@@ -258,7 +258,7 @@ return function(Lab)
 		for _, w in stop.waiting do
 			local spot = s.cards[w.rider.id]
 			if spot and not (s.figures[w.rider.id] and s.figures[w.rider.id].seat) then
-				local at = BusPlan.CARD_SPOTS[spot] + Vector3.new(0, 1.8, 0)
+				local at = BusPlan.CARD_SPOTS[stop.kind == "rescue" and 2 or spot] + Vector3.new(0, 1.8, 0)
 				if (w.card.alive or w.card.line) and stop.kind ~= "rescue" then
 					if use(at, "card_stop", true) then
 						seen[w.rider.id] = true
@@ -421,9 +421,15 @@ return function(Lab)
 					local o = by[f.rider.kid]
 					if o and f.f.cf then
 						local a = o.id > f.id and o or f
-						shot("two-alike")
-						use(BusPlan.SEATS[a.seat].at.Position + Vector3.new(0, 1.6, 0), "grab", true)
-						return true
+						-- two real kids can be alike too: grabbed twice and still there, then it is one
+						if (seen[a] or 0) < 2 then
+							shot("two-alike")
+							if use(BusPlan.SEATS[a.seat].at.Position + Vector3.new(0, 1.6, 0), "grab", true) then
+								seen[a] = (seen[a] or 0) + 1
+								Lab.log("GRABS", a.id, "beside", a == f and o.id or f.id)
+							end
+							return true
+						end
 					end
 					by[f.rider.kid] = f
 				end

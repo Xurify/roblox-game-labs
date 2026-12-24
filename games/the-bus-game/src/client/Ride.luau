@@ -2425,9 +2425,10 @@ local function offers(): { [string]: any }
 	end
 	for id, spot in cards do
 		local fig = figures[id]
-		if fig and plan.legs[state.leg].stop.kind ~= "rescue" then
-			-- nobody gets on without a yes: first the yes, then the no
-			add("wave:" .. id, BusPlan.CARD_SPOTS[spot] + v3(0, 1.8, 0), "card_accept", {
+		if fig then
+			-- nobody gets on without a yes: first the yes, then the no. At a shelter in the storm all of them stand in the middle
+			local at = BusPlan.CARD_SPOTS[if plan.legs[state.leg].stop.kind == "rescue" then 2 else spot]
+			add("wave:" .. id, at + v3(0, 1.8, 0), "card_accept", {
 				range = 12,
 				near = 0.1,
 				rim = fig.f.model,
@@ -3002,10 +3003,24 @@ function Ride.start(deps: any)
 	signs = plainCall(D.signs, "new", kit)
 	mark("signs")
 	Ride.signs = signs
-	storm = plainCall(D.storm, "new", kit)
-	mark("storm")
-	water = plainCall(D.water, "new", kit, D.bus, D.road)
-	mark("water")
+	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand
+	task.spawn(function()
+		local made = plainCall(D.storm, "new", kit)
+		storm = made
+		if state then
+			call(made, "lead", state.lead)
+			call(made, "wave", if wave then 1 else 0)
+			call(made, "caught", if state.phase == "caught" then 1 else 0)
+		end
+	end)
+	task.spawn(function()
+		local made = plainCall(D.water, "new", kit, D.bus, D.road)
+		water = made
+		if state and plan then
+			call(made, "flood", plan.flood)
+			call(made, "set", if state.mode == "boat" then "boat" else "dry", 0)
+		end
+	end)
 	shop = plainCall(D.places, "workshop", kit)
 	mark("workshop")
 	if shop then

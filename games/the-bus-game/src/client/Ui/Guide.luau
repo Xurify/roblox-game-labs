@@ -83,7 +83,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		local first = 2
 		for n, c in state.spots or {} do
 			left += 1
-			first = if n == 1 then c.spot or first else first
+			first = if n == 1 and kind ~= "rescue" then c.spot or first else first
 		end
 		if left > 0 then
 			add("job_let_on", P.CARD_SPOTS[first])
