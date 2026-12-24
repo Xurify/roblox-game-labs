@@ -50,7 +50,7 @@ It never ends. Every trip is a little harder than the one before.
 
 ## Open it
 
-1. Double-click `latest/the-bus-game.rbxl` at the top of this repository. Roblox Studio opens it. To build it yourself, run `bash scripts/check.sh`; it makes `build/the-bus-game.rbxl`.
+1. Run `bash scripts/check.sh`. It makes `build/the-bus-game.rbxl`. Double-click that file and Roblox Studio opens it.
 2. Press Play (F5). The first picture is a wet windscreen while things are being built, then the title comes.
 3. F2, or the small T, opens a list for testing: other trips, dangers, coins, and every sound.
 

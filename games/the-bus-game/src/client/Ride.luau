@@ -171,6 +171,9 @@ local function travel(dt: number)
 		local target = legStart + told.dist
 		odo += (target - odo) * math.min(1, dt * 8)
 		speed *= math.max(0, 1 - dt * 8)
+	else
+		-- in the workshop
+		speed *= math.max(0, 1 - dt * 8)
 	end
 	local to = if moves() then told.x else 0
 	sway += (to - sway) * math.min(1, dt * 7)
