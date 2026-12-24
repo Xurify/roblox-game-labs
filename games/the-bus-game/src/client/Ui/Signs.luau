@@ -79,7 +79,6 @@ local layer: ScreenGui? = nil
 local tab: TextButton? = nil
 local papers: { [Model]: TripTypes.Card } = {}
 local reading: TripTypes.Card? = nil
-local chase = 0
 local known: { [string]: boolean }? = nil
 local function pause(self: any)
 	if Board.isOpen() then
@@ -155,9 +154,7 @@ function Signs.new(kit: any): Signs
 			pause(s)
 		end
 	end)
-	Pins.notes(function(at, id)
-		s:note(at, id)
-	end)
+	-- Masking-tape wall notes removed: objects in the bus explain themselves visually.
 	-- the server says why a button on my coat went out or came back
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local tell = if remotes then remotes:FindFirstChild("Tell") else nil
@@ -165,9 +162,6 @@ function Signs.new(kit: any): Signs
 		tell.OnClientEvent:Connect(function(topic: string, d: any)
 			if (topic == "scare" or topic == "brave") and d and d.user == Players.LocalPlayer.UserId then
 				s:why(d.by, d.why)
-			elseif topic == "hop" then
-				-- somebody is being chased through the bus: no advice now
-				chase = os.clock() + 5
 			end
 		end)
 	end
@@ -423,7 +417,7 @@ function Signs.note(self: Signs, at: CFrame, id: string): Part
 end
 -- a drawing to pin up: { animal, stripe, what, line? }
 function Signs.drawing(_: Signs, animal: string, stripe: number, what: string): Model
-	return Drawing.model(animal, stripe, what, Words.get("thx_" .. what .. "_1"))
+	return Drawing.model(animal, stripe, what, "")
 end
 function Signs.pay(self: Signs, pay: number, at: Vector3)
 	Trip.pay(self.gui, pay, at)
@@ -470,12 +464,8 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 			local id = Players.LocalPlayer.UserId
 			local playing = not busy and self.kit.me ~= nil
 			if playing then
-				if os.clock() < chase then
-					Sense.hush()
-				else
-					Sense.guide(state, if plan then (plan :: any)() else nil, id)
-				end
-				Sense.urgent(state, workspace:GetServerTimeNow(), id, os.clock() < chase)
+				Sense.guide(state, if plan then (plan :: any)() else nil, id)
+				Sense.urgent(state, workspace:GetServerTimeNow(), id, false)
 			end
 			Sense.purse(if state.phase == "workshop" and playing then state.coins else nil)
 		end

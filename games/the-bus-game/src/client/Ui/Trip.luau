@@ -160,7 +160,10 @@ local function homeStamp(p: Frame, k: number): Frame
 	local h = Set.frame(p, "Stamp", 130, 54, 74, 142, 6)
 	Move.scale(h, k)
 	Set.image(h, "homestamp", 65, 27, 1)
-	Set.text(h, Words.get("ui_rep_home_stamp"), 30, GREEN, 65, 28, 100, 32, { z = 2 })
+	local label = Words.get("ui_rep_home_stamp")
+	if label ~= "" then
+		Set.text(h, label, 30, GREEN, 65, 28, 100, 32, { z = 2 })
+	end
 	h.Rotation = math.random(-9, 5)
 	h.Visible = false
 	return h
@@ -216,8 +219,27 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	open = d
 	local f = d.frame
 	local b = board(f, 310, 356)
-	Set.text(b, Words.get("ui_rep_title"), 54, Color3.fromHex("20345A"), 72 + 170, 132, 340, 60, { left = true })
-	Set.text(b, Words.get("ui_trip_done", { n = data.trip }), 34, Look.CORAL, 544 - 90, 138, 180, 40, { right = true })
+	local title = Words.get("ui_rep_title")
+	if title ~= "" then
+		Set.text(b, title, 54, Color3.fromHex("20345A"), 72 + 170, 132, 340, 60, { left = true })
+		Set.text(b, Words.get("ui_trip_done", { n = data.trip }), 34, Look.CORAL, 544 - 90, 138, 180, 40, {
+			right = true,
+		})
+	else
+		Set.text(
+			b,
+			Words.get("ui_trip_done", { n = data.trip }),
+			52,
+			Color3.fromHex("20345A"),
+			72 + 170,
+			132,
+			340,
+			60,
+			{
+				left = true,
+			}
+		)
+	end
 	rule(b, 168, 3.4, Color3.fromHex("20345A"))
 	-- the photographs: one row up to eight, then two
 	local rows = if #shots > 8 then 2 else 1
@@ -232,7 +254,11 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	end
 	local kids = row(b, 352, Words.get("ui_trip_home"), 276)
 	local box = row(b, 396, Words.get("ui_rep_aliens"), 276)
-	local coins = row(b, 440, Words.get("ui_trip_coins"), 276)
+	local coinLabel = Words.get("ui_trip_coins")
+	local coins = row(b, 440, coinLabel, 276)
+	if coinLabel == "" then
+		Set.image(b, "coin", 88, 440, 3, 0.72)
+	end
 	-- the word
 	local word = Set.frame(b, "Word", 212, 108, 458, 396, 6)
 	word.Rotation = -9
@@ -240,39 +266,11 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	Set.image(word, "stampframe", 106, 54, 1, 1.04, Look.CORAL)
 	local said = Trip.word(home, of, aliens, 2)
 	Set.text(word, Words.get(said), 50, Look.CORAL, 106, 54, 166, 60, { z = 2 }).TextTransparency = 0.06
-	rule(b, 480, 1.6, GREY)
-	-- one line by hand
-	local remark: TextLabel? = nil
-	local name: ImageLabel? = nil
-	if data.remark and Words.has(data.remark.id) then
-		Set.text(b, Words.get("ui_rep_from_" .. data.remark.by), 20, GREY, 72 + 150, 504, 300, 26, {
-			font = Look.CALM,
-			left = true,
-		})
-		local l = Set.text(
-			b,
-			Words.get(data.remark.id),
-			37,
-			Color3.fromHex("22305F"),
-			308,
-			556,
-			474,
-			82,
-			{ font = Look.HAND, line = 0.92 }
-		)
-		l.Rotation = -1.4
-		l.MaxVisibleGraphemes = 0
-		remark = l
-		local q = Set.image(b, "squiggle", 466, 622, 3)
-		q.Visible = false
-		name = q
-	end
-	-- the drawing waits behind the board
+	-- the drawing waits behind the board (no thin handwriting caption; the picture speaks for itself)
 	local paper: Frame? = nil
 	if star then
 		local who = me.crew[star.user] or { animal = me.animal, stripe = me.stripe }
-		local text = Words.get("thx_" .. star.what .. "_" .. (1 + (data.trip or 1) % 2))
-		local p = Drawing.put(f, who.animal, who.stripe, star.what, text, 430, 520, 1)
+		local p = Drawing.put(f, who.animal, who.stripe, star.what, "", 430, 520, 1)
 		Move.scale(p, 0.92)
 		p.Rotation = 2
 		paper = p
@@ -290,7 +288,7 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 			end
 			land(p, ((i * 37) % 9) - 4.5)
 			Move.sound("signs_photo", 0.6)
-			if shots[i].home then
+			if shots[i].home and Words.get("ui_rep_home_stamp") ~= "" then
 				Move.delay(gap * 0.55, function()
 					if still() then
 						stamp(homeStamp(p, 1.02), d, 3)
@@ -316,22 +314,6 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 		end
 		stamp(word, d, 13)
 		Move.wait(0.6)
-		local l, q = remark, name
-		if l and q then
-			local n = utf8.len(l.Text) or #l.Text
-			local t = 0
-			Move.sound("signs_pen", 0.5)
-			Move.run(function(dt)
-				t += dt
-				l.MaxVisibleGraphemes = math.floor(t * 34)
-				if t * 34 > n then
-					l.MaxVisibleGraphemes = -1
-					q.Visible = true
-				end
-				return l.Parent ~= nil and t * 34 <= n
-			end)
-			Move.wait(n / 34 + 0.35)
-		end
 		local p = paper
 		if p and still() then
 			-- slides out from below the board and stays a little crooked

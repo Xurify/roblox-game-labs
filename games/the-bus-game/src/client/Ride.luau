@@ -2571,6 +2571,7 @@ function Ride.hear(topic: string, data: any)
 		if not ok then
 			warn(topic .. ": " .. tostring(why))
 		end
+		Follow.after(state, topic, data)
 	end
 end
 
@@ -2781,12 +2782,11 @@ local function offers(): { [string]: any }
 				local icon = if want == "scared" then "sit_comfort" elseif want == "fight" then "break_fight" else "wake"
 				add("kid:" .. id, at, icon, { alt = alt, rim = fig.f.model, near = 0.06 })
 			elseif ON.calls and gripes(fig) and (state.candy or 0) > 0 and not sweet(id) then
-				local what = (gripes(fig) :: { string })[1]
 				add("candy:" .. id, at, "candy", {
 					alt = alt,
 					rim = fig.f.model,
 					near = if phase == "stop" then 0 else 0.07, -- at the stop the kid that has to be carried comes first
-					note = "×" .. state.candy .. "  " .. Words.get("grp_" .. what),
+					note = "×" .. state.candy,
 				})
 			elseif item ~= "extinguisher" then
 				-- a kid who needs nothing: only for whoever thinks that it is none (never steals target from extinguisher spray)
@@ -2848,7 +2848,7 @@ local function offers(): { [string]: any }
 		for _, m in state.crew do
 			low = low or m.courage < math.min(80, m.top)
 		end
-		if item == "cocoa" and self_.courage < self_.top then
+		if item == "cocoa" and self_.courage < math.min(80, self_.top) then
 			add("drink", BusPlan.IN, "drink", { anywhere = true })
 		elseif
 			not item
@@ -3427,9 +3427,7 @@ function Ride.start(deps: any)
 	signs = plainCall(D.signs, "new", kit)
 	mark("signs")
 	Ride.signs = signs
-	plainCall(D.bus.inside, "tag", D.bus.inside, function(at: CFrame)
-		return signs:note(at, "seats")
-	end)
+	-- Folded benches show chalk drawings underneath; no masking-tape sign needed.
 	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand
 	local later: (() -> ()) -> () = D.later or function(f)
 		task.spawn(f)
