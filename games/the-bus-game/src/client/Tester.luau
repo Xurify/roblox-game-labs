@@ -61,6 +61,12 @@ Tester.LIST = {
 		{ "Clock 40 s", "clock", 40 },
 	},
 	{
+		"The bus breaks",
+		{ "Flat tire", "break", "tyre" },
+		{ "Engine boils", "break", "boil" },
+		{ "Headlamps", "break", "lamps" },
+	},
+	{
 		"Gas",
 		{ "A station ahead", "station" },
 		{ "Tank 20", "fuel", 20 },

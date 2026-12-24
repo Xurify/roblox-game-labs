@@ -13,6 +13,7 @@ server and the simulated crews (Sim/Crews) both play it. What is told with which
   trip.finished / trip.over                         it stands in the workshop again / the run has ended ]]
 local Config = require("../Config")
 local Rng = require("./Rng")
+local Breaks = require("./Breaks") :: (any) -> any
 local Frozen = require("./Frozen") :: (any) -> any
 local Kind = require("./Kind") :: (any) -> any
 local Petrol = require("./Petrol") :: (any) -> any
@@ -32,6 +33,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "kind", piece = Kind(H) },
 	{ id = "frozen", piece = Frozen(H) },
 	{ id = "petrol", piece = Petrol(H) },
+	{ id = "tyre", piece = Breaks(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -386,6 +388,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		carried = 0, -- ... given into the arms of their family
 		dropped = 0, -- ... put down in the rain
 		spilled = 0,
+		broken = 0,
 		frozen = 0,
 		warmed = 0, -- carried to the heater in time
 		kind = 0, -- kinder answers to a danger
@@ -2418,6 +2421,7 @@ local function roadStep(self: Trip, dt: number)
 		if math.abs(self.x - b.x) < tune.BUMP_WIDE and self.water == "dry" then
 			tell(self, "bump", { k = 1 })
 			self.stats.bumps += 1
+			pieces(self, "bump")
 			setLead(self, tune.BUMP, "bump")
 			Trip.squeak(self)
 			for i, full in self.mugs do
@@ -2490,7 +2494,8 @@ local function troubleStep(self: Trip)
 	if self.ropeAt then
 		if self.t > self.ropeAt then
 			self.ropeAt = nil
-			self.troubleDone = true
+			local own = self.plan.legs[self.leg].trouble
+			self.troubleDone = self.troubleDone or own == nil or own.id == job.id
 			tell(self, "trouble", { id = job.id, on = false })
 			self.work = nil
 			setDoor(self, false)

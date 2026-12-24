@@ -56,6 +56,7 @@ local bolting: { [string]: string } = {}
 local cards: { [number]: number } = {} -- id -> spot
 local trouble: any = nil
 local troubleRoll: any = nil
+local repair: any = nil -- what lies beside the broken bus
 local station: any = nil -- the gas station in sight
 local stationRoll: any = nil
 local danger: any = nil
@@ -1444,7 +1445,34 @@ function hear.loo(d)
 		end
 	end, BusPlan.KID_RUN)
 end
+-- the bus itself breaks. It limps until somebody gets out and repairs it
+function hear.broken(d)
+	state.broken = if d.on then d.id else nil
+	call(D.bus.outside, "broken", d.id, d.on)
+	call(D.bus.inside, "broken", d.id, d.on)
+	D.kit.sound(if d.on then "break_" .. d.id else "trouble_done")
+	if d.on then
+		D.kit.moment("broken", d)
+	end
+end
+function hear.kettle(d)
+	call(D.bus.inside, "kettle", d.on)
+	D.kit.sound(if d.on then "kettle_on" else "kettle_off")
+end
 function hear.trouble(d)
+	if BusPlan.FIX[d.id] then
+		state.work = if d.on then { id = d.id, done = 0 } else nil
+		call(repair, "destroy")
+		repair = nil
+		if d.on then
+			local ok, t = pcall(D.trouble.new, D.kit, { id = d.id, at = 0, seed = 1 })
+			if ok and t then
+				repair = t
+				t.model.Parent = D.parent
+			end
+		end
+		return
+	end
 	if d.id == "petrol" then
 		state.work = if d.on then { id = d.id, done = 0 } else nil
 		if not d.on then
@@ -1475,7 +1503,7 @@ function hear.work(d)
 		if state.work then
 			state.work.done = d.done
 		end
-		call(trouble, "work", d.done, d.by)
+		call(repair or trouble, "work", d.done, d.by)
 	elseif string.sub(d.job, 1, 5) == "part:" then
 		call(shop, "bolt", string.sub(d.job, 6), d.done)
 	elseif d.job == "lever" then
@@ -2114,13 +2142,18 @@ local function offers(): { [string]: any }
 			end
 		end
 	elseif phase == "trouble" and state.work and state.work.done < 1 then
-		for n, at in BusPlan.HANDLES do
-			add(
-				"work:" .. n,
-				at + v3(0, 2.6, -1.4),
-				if state.work.id == "tree" then "saw" else "mud_push",
-				{ range = 8 }
-			)
+		local job = state.work
+		local fix = BusPlan.FIX[job.id]
+		local icon = if job.id == "tree"
+			then "saw"
+			elseif job.id == "tyre" then (if job.done < 0.4 then "jack" else "wheel")
+			elseif job.id == "boil" then "water_bonnet"
+			elseif job.id == "lamps" then "bulb"
+			else "mud_push"
+		for n, at in fix or BusPlan.HANDLES do
+			-- the hands reach towards the bus, or towards the tree
+			local to = if not fix then v3(0, 2.6, -1.4) elseif job.id == "tyre" then v3(-2.4, 1.6, 0) else v3(0, 3, 2.4)
+			add("work:" .. n, at + to, icon, { range = 8 })
 		end
 	end
 	return list

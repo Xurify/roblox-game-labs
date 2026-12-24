@@ -85,6 +85,8 @@ export type Bot = {
 	shave: any,
 	good: boolean?,
 	station: any,
+	broken: string?,
+	fixes: boolean?,
 	turns: boolean?, -- it wants to go in there
 	stops: boolean?,
 
@@ -623,9 +625,10 @@ function Bot.tasks(self: Bot): { Task }
 				end)
 			end
 		elseif trip.work and trip.work.done < 1 then
+			local handles = bus.FIX[trip.work.id] or bus.HANDLES
 			for n = 1, 2 do
-				add("work" .. n, bus.HANDLES[n], 14, function()
-					Bot.go(self, bus.HANDLES[n])
+				add("work" .. n, handles[n], 14, function()
+					Bot.go(self, handles[n])
 					Bot.act(self, "hold", "work:" .. n, true)
 					while trip.phase == "trouble" and trip.work and trip.work.done < 1 do
 						coroutine.yield()
@@ -885,6 +888,16 @@ local function driving(self: Bot): (number, boolean)
 		slow = true
 	elseif d and d.id == "hitchhiker" then
 		slow = false
+	end
+	-- a careful one stops right away when the bus is broken, a careless one limps on more often; and lets go when the kettle sings
+	local broken = (trip :: any).broken
+	if broken ~= self.broken then
+		self.broken = broken
+		self.fixes = broken ~= nil and self.rng:chance(self.style.know)
+	end
+	local stops = broken and self.fixes and trip.lead > 25 and not trip.danger and length - trip.dist > 130
+	if not l.wave and (stops or ((trip :: any).heat or 0) > 0.8 and self.style.know > 0.7) then
+		slow = true
 	end
 	local st = (trip :: any).station
 	if st and st.step == "sign" then

@@ -898,4 +898,44 @@ return function(t)
 		t.eq(trip.phase, "trouble")
 		t.eq(trip.work and trip.work.id, "petrol")
 	end)
+	-- ------------------------------------------------------------ the bus itself breaks (docs/wear.md, part 4)
+	t.test("a flat tire: it limps, the pedal pulls over, two at the wheel, and on at full speed", function()
+		local trip, pass = go({ 1, 2 }, { trip = 4 })
+		kids(trip)
+		trip.troubleDone, trip.dangerDone, trip.stations = true, true, {}
+		trip.dist = 40
+		trip:test("break", "tyre")
+		t.ok(heard(pass(0.1), "broken", function(d)
+			return d.on and d.id == "tyre"
+		end))
+		pass(4)
+		t.near(trip.speed, BusPlan.DRIVE * Tune.LIMP, 1)
+		for _ = 1, 40 do
+			trip:feel(1, 0, true, false)
+			pass(0.05)
+			if trip.phase == "trouble" then
+				break
+			end
+		end
+		t.eq(trip.phase, "trouble")
+		t.eq(trip.work and trip.work.id, "tyre")
+		local since = trip.t
+		for u = 1, 2 do
+			trip:place(u, BusPlan.FIX.tyre[u])
+			trip:act(u, "hold", "work:" .. u, true)
+		end
+		while trip.work and trip.work.done < 1 and trip.t < since + 30 do
+			for u = 1, 2 do
+				trip:act(u, "hold", "work:" .. u, true)
+			end
+			pass(0.1)
+		end
+		t.near(trip.t - since, Tune.FIX_TIME / 2, 1.5)
+		for u = 1, 2 do
+			trip:place(u, AISLE)
+		end
+		pass(3)
+		t.eq(trip.phase, "road")
+		t.eq(trip.broken, nil)
+	end)
 end

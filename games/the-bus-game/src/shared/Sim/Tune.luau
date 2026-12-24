@@ -134,6 +134,16 @@ Tune.FOAM = 6 -- white for so long
 Tune.IN_BOX = 2 -- then the lid opens
 Tune.SAT = 1.1 -- on the floor
 
+-- the bus itself breaks (docs/wear.md, part 4)
+Tune.TYRE_BUMPS = 3
+Tune.LIMP = 0.6 -- of full speed
+Tune.PULL_OVER = 1.2 -- seconds on the pedal, and it stands at the roadside
+Tune.FIX_TIME = 20 -- 20 s alone, 10 s for two, like every trouble
+Tune.BOIL_FROM = 7
+Tune.BOIL = 60 -- seconds at full speed
+Tune.LAMPS_FROM = 9
+Tune.LAMPS_BREAK = 0.35
+
 -- the needle and the gas stations (docs/wear.md, part 2)
 Tune.FUEL_FROM = 4 -- before that Lou keeps the tank full
 Tune.FUEL_FIRST = 35 -- on that trip the lamp blinks just before the first station
