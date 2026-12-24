@@ -30,7 +30,7 @@ Scores are out of 10, from independent AI testers on 2026-12-23. They are only a
 
 **Drive the school bus with your friends. Get every animal kid home before the storm, and catch the aliens with fake bus cards.**
 
-<img src="docs/pictures/the-bus-game/1-title.jpg" width="100%" alt="The title: a sign with lamps over the long carpet inside the bus.">
+<img src="docs/pictures/the-bus-game/1-title.jpg" width="100%" alt="The title: the bus on a village road in the evening, with its lights on.">
 
 <p>
 <img src="docs/pictures/the-bus-game/2-cards.jpg" width="32.6%" alt="Three kids hold up their bus cards. Let them on, or stop a fake card.">

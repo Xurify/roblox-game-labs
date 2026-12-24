@@ -157,3 +157,19 @@ Every line here began with a sentence of the owner while the game was open in fr
 | The title stands outdoors, with the bus on the evening road. No sign with bulbs, no brass | "The UI here just feels a bit too cheap". The best picture we have is the game itself, and it is there anyway | pictures from the lab, desktop and phone | whoever joins a trip that is under way sees the inside of the bus instead |
 | One flat button and one flat label in the whole game | The same sentence. It replaces "coral enamel in a brass frame" in `decisions-ui.md` | | less of a thing from the bus |
 | What has to be read is printed in dark ink. Handwriting only where a person wrote it | "It's kinda hard to read" | | |
+
+### 2026-12-24: the review with Gemini 4 Neon
+
+Gemini saw 20 pictures of real trips without knowing what we meant by them, and gave marks for ten things: from 4 (hands, "do I know what to do") to 8 (characters, the loop, co-op). Only what we both called a fault was changed.
+
+| What | Why |
+|---|---|
+| Prompts hang lower and are 20 % larger | they lay on the bus card, exactly where you have to read |
+| The radio is a flat panel with a face and the whole sentence at once | the paper strip pushed the words out one by one, and half of a sentence was often all you saw |
+| No cocoa prompt while the stove burns, no prompts through the wall of the bus | a prompt must never offer the wrong thing |
+| "Hand to parent" from 13 studs | from 9 you saw only "Set kid down", right in front of the parents |
+| The sign over a hot kid is a sun | the window with an arrow looked like "close the window" |
+| The floats of the boat do not show on the road | they looked like a flat tyre under the whole bus |
+| The end sheet takes no key in its first 1.4 seconds, and the game asks for the new trip until it begins | found by our own test player: whoever lost while holding E to get up was stuck for good |
+
+Kept against the review: a blanket on the head like a hat is a clue (a fake does not know how to wear one), "Wake up the sleeping kid" is right while the bus drives, and the mirror stays warm because the lamps in the bus are on.
