@@ -376,7 +376,7 @@ What `story.md` promises for trip 21: a twist on every trip, two from trip 30, o
 | Every twist moves the work to another place | The kitchens of [Overcooked](https://en.wikipedia.org/wiki/Overcooked) change with every level, and that is what makes the same cooking hard again | page read | |
 | The picture hangs low on the door you drive out of, a second one on the leaf beside it | Higher up the mirror hides it from the wheel | seen in our own pictures | it covers part of the painted road |
 | Hedgehogs: a bump or a hard brake scares two kids | Everybody looks alike, so you read the card and the cap, and you drive gently | guess, simulated | |
-| Cake: three layers, 10 coins for each that arrives. It leans when you steer | The driver and somebody in the back need each other. Alone you let go of the wheel at a quiet moment | simulated: about one of three arrives with careful bots | losing it costs only the bonus |
+| Cake: three layers, 10 coins for each that arrives. It leans when you steer | The driver and somebody in the back need each other. Alone you let go of the wheel at a quiet moment | simulated, 12 trips alone: 1.2 of 3 layers arrive on average | losing it costs only the bonus |
 | Power cut: a lamp burns 60 s, then you light it again | Lamps are your lives in the storm, so now you choose which rows stay lit | simulated, 1 and 2 players | the most work of all for one player |
 | Asleep: kids nod off, a bump or the horn wakes them. At most two are carried at a stop, three at Lantern House | Carrying takes both paws. More than that was only walking | simulated | |
 | Class trip: real twins, who want the same thing at the same moment | Two alike was always a sign of a fake. Today it is not | guess | |

@@ -228,9 +228,9 @@ HOLD.nozzle = HOLD.can
 for home in Town.HOMES do
 	HOLD["bag_" .. home] = {
 		x = 0.0,
-		y = -0.66,
+		y = -0.49,
 		z = -1.3,
-		k = 0.72,
+		k = 0.55,
 		turn = ang(0.1, 0, 0),
 		two = true,
 		weight = 1.4,

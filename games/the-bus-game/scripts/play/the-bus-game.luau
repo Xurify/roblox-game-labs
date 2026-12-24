@@ -323,6 +323,7 @@ return function(Lab)
 		return go(to, near)
 	end
 	-- goes there, looks at it and does it. what = the sign that has to be there
+	local heldAt, heldFrom, letGo = Vector3.zero, 0, 0
 	local function use(at, what, alt, long)
 		-- the walls are solid now: the seat behind the wheel cannot be reached any closer
 		if not path(at, what == "drive" and 4.9 or 4) then
@@ -336,6 +337,17 @@ return function(Lab)
 			return false
 		end
 		if long then
+			-- every job wants its own press: let go when it is another one, or when this one takes too long
+			if down.E and ((at - heldAt).Magnitude > 1.5 or os.clock() - heldFrom > 7) then
+				hold("E", false)
+				letGo = os.clock() + 0.2
+			end
+			if os.clock() < letGo then
+				return true
+			end
+			if not down.E then
+				heldAt, heldFrom = at, os.clock()
+			end
 			hold("E", true)
 			return true
 		end
@@ -784,7 +796,6 @@ return function(Lab)
 		if twistJob(s) then
 			return true
 		end
-		hold("E", false) -- a job that was held is done
 		if s.item == "wet" then
 			if #s.state.rack.hang < 3 then
 				use(RACK, "rack_hang")

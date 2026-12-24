@@ -3082,6 +3082,7 @@ end
 local shown: { [string]: Hands.Usable } = {}
 local HOLDS = {
 	kid = true,
+	stay = true, -- the one at the door with its bag: the server wants its paw held (Leaver)
 	fire = true,
 	lamp = true,
 	mess = true,
