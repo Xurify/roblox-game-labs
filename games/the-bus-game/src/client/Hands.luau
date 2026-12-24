@@ -59,6 +59,7 @@ export type Entry = { spec: Spec, on: boolean, at: Vector3 }
 local entries: { [Entry]: boolean } = {}
 local clear: (Vector3, Vector3) -> boolean
 Hands.target = nil :: Entry?
+Hands.hurry = 0 -- no prompts until then
 
 local player = Players.LocalPlayer
 local controls: any = nil
@@ -451,6 +452,9 @@ function Hands.step(dt: number)
 	-- what you began to do goes on while you look about, as long as you hold it
 	if anywhere and (not best or holding == anywhere) then
 		best = anywhere
+	end
+	if os.clock() < Hands.hurry then
+		best = nil
 	end
 	Hands.target = best
 	Hands.working = holding ~= nil

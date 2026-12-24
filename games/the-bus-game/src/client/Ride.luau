@@ -2705,6 +2705,8 @@ function hear.rope(d)
 		end)
 	end
 	if d.user == me.UserId then
+		-- nothing to press while you run after the bus
+		Hands.hurry = os.clock() + (if d.from then 3.6 else 1.5)
 		D.kit.moment("rope", d)
 	else
 		local from = d.from or (BusPlan.BACK_LOCK.Position + v3(0, 0, 26))
