@@ -176,7 +176,11 @@ return function(Lab)
 		tester("size", 2)
 		task.wait(0.8)
 		tester("door")
-		task.wait(1.2)
+		task.wait(1)
+		if with then
+			tester("give") -- the cat may have been there
+		end
+		task.wait(0.3)
 		shot("6-door")
 		local W = "W"
 		print("LAB_CMD keydown " .. W)

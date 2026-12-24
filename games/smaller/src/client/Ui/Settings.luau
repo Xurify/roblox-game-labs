@@ -107,13 +107,14 @@ function Settings.new(gui: ScreenGui, key: (Instance, string, number) -> (ImageL
 	local back = Paper.image(
 		sheet,
 		"tagBig",
-		{ Name = "Back", Size = px(330, 124), AnchorPoint = MID, Position = px(350, 500), Active = true, ZIndex = 4 },
+		{ Name = "Back", Size = px(430, 160), AnchorPoint = MID, Position = px(350, 500), Active = true, ZIndex = 4 },
 		{ 112, 60, 398, 108 },
 		true
 	)
-	Paper.text(back, Words.back, 60, Paper.red, { Position = px(26, -7) })
+	Paper.text(back, Words.back, 80, Paper.red, { Position = px(30, -8) })
 	local backLive = Live.new(back, -1.5)
 	backLive:set(true, true)
+	backLive.k = 0.74
 
 	local function flip()
 		open = not open
@@ -211,6 +212,7 @@ function Settings.new(gui: ScreenGui, key: (Instance, string, number) -> (ImageL
 				-- it slides up from below, like a sheet pulled out of a drawer
 				sheet.Position = d2(0.5, 0, 0.5 + (1 - u) * 0.95, 0)
 				sheet.Rotation = -1.5 + (1 - u) * 9
+				lay()
 			end
 		end,
 	}

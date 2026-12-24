@@ -289,7 +289,8 @@ local function label(): any
 		local warm = math.clamp(1 - far, 0, 1)
 		local lines = (if (y + 2 * math.sin(x * 0.012)) % 9 < 4 then 1 else 0) * warm ^ 0.7 * 1.5
 		local ink_ = 1 + 0.12 * math.noise(x / 11, y / 11, 8) + 0.05 * math.noise(x / 60, y / 60, 3)
-		local r, g, b = night[1] * (0.8 + k * 0.4) * ink_, night[2] * (0.8 + k * 0.4) * ink_, night[3] * (0.8 + k * 0.3) * ink_
+		local r, g, b =
+			night[1] * (0.8 + k * 0.4) * ink_, night[2] * (0.8 + k * 0.4) * ink_, night[3] * (0.8 + k * 0.3) * ink_
 		return r + (0.86 - r) * lines * 0.42, g + (0.46 - g) * lines * 0.42, b + (0.24 - b) * lines * 0.42, n
 	end, 1.2)
 	for i = 1, 46 do
@@ -814,6 +815,30 @@ Art.pieces = {
 			-- struck before
 			local a = math.exp(-((y - 40 - x * 0.03) ^ 2) / 20) * math.clamp(D.cloud(x, y, 60, 5) + 0.4, 0, 1)
 			return k * 1.25 + a * 0.25, k * 0.8 + a * 0.2, k * 0.72 + a * 0.16, 1
+		end, 1)
+		return c
+	end,
+	-- a bed of cotton wool for the tray, 640 x 410
+	cotton = function()
+		local w, h = 640, 410
+		local c = D.new(w, h)
+		local function high(x: number, y: number): number
+			local a = 1 - math.abs(math.noise(x / 95, y / 95, 3)) * 2.2
+			local b = 1 - math.abs(math.noise(x / 42, y / 42, 8)) * 2.2
+			local e = math.noise(x / 13, y / 13, 5)
+			local dent = math.exp(-(((x - 320) / 150) ^ 2 + ((y - 215) / 120) ^ 2)) -- something lies here
+			return a * 26 + b * 9 + e * 3 - dent * 26
+		end
+		D.fill(c, D.rect(-9, -9, w + 9, h + 9), function(x, y)
+			local z = high(x, y)
+			local dx, dy = z - high(x + 2, y), z - high(x, y + 2)
+			local l = 1 / math.sqrt(dx * dx + dy * dy + 5)
+			local lit = (-dx * 0.55 - dy * 0.8 + 2.1) * l
+			local fibre = 0.03 * math.noise(x * 0.5 + y * 0.2, y * 0.09, 4) + 0.02 * (D.speck(x, y, 2) - 0.5)
+			local k = 0.62 + 0.36 * lit + fibre
+			local e = math.min(x, y, w - x, h - y)
+			k *= 1 - 0.45 * math.exp(-e / 22) -- darker in the corners of the tray
+			return math.min(1, k * 1.02), math.min(1, k * 0.985), math.min(1, k * 0.93), 1
 		end, 1)
 		return c
 	end,

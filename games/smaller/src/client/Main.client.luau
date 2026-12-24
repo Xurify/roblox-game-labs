@@ -1201,7 +1201,7 @@ Tester.start(hands)
 Settings.changed = hands
 task.spawn(function()
 	-- first what the title needs, in the dark, then the rest while the town is already to be seen
-	Paper.load({ "flame", "label", "striker", "table", "tagBig", "stamp", "stampWide" }, 0.25)
+	Paper.load({ "flame", "label", "striker", "table", "tagBig", "stamp", "stampWide", "buttonSmall" }, 0.25)
 	Moments.lit()
 	Paper.rest(0.006)
 	Watch.beat("painted")

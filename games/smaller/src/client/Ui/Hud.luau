@@ -137,6 +137,8 @@ local playing = Spring.new(0, 1.5, 0.78)
 -- grow past it
 local FLOOR, TALL = 600, 440 -- where the brass end hangs, and how long your body is on the tape
 local measure = plain(game_, "Measure", px(260, FLOOR + 60), d2(1, -250, 0, 0))
+local measureScale = Instance.new("UIScale")
+measureScale.Parent = measure
 local tapeBody = Paper.image(
 	measure,
 	"measure",
@@ -402,6 +404,7 @@ type Mark = {
 	thread: Thread.Thread,
 	swing: Spring.Spring,
 	near: Spring.Spring,
+	small: Spring.Spring,
 	last: Vector2?,
 	at: Vector3?,
 	tiedUntil: number,
@@ -424,7 +427,7 @@ local function makeMark(kind: string): Mark
 		Paper.text(tag, "", 28, if red then Paper.cotton else INK, { Position = px(8, 134), Size = px(130, 32) })
 	word.TextTruncate = Enum.TextTruncate.AtEnd
 	local bow = Paper.image(tag, "bow", { AnchorPoint = MID, Position = px(74, 22), Size = px(130, 92), ZIndex = 3 })
-	local needle = Paper.image(game_, "needle", { AnchorPoint = MID, Size = px(120, 44), Visible = false, ZIndex = 2 })
+	local needle = Paper.image(game_, "needle", { AnchorPoint = MID, Size = px(96, 35), Visible = false, ZIndex = 2 })
 	local live = Live.new(tag)
 	live.free = true
 	return {
@@ -438,6 +441,7 @@ local function makeMark(kind: string): Mark
 		thread = Thread.new(game_, 1),
 		swing = Spring.new(0, 1.15, 0.16),
 		near = Spring.new(0, 2, 0.9),
+		small = Spring.new(0.7, 1.6, 1),
 		last = nil,
 		at = nil,
 		tiedUntil = 0,
@@ -508,8 +512,8 @@ local function stepMark(m: Mark, dt: number, all: Vector2)
 			if out then
 				local rel = cam.CFrame:PointToObjectSpace(at)
 				d = v2(rel.X, -rel.Y)
-				if rel.Z > 0 then
-					d = v2(rel.X, math.abs(rel.Z) * 0.4)
+				if rel.Z > 0 or math.abs(rel.X) > -rel.Z then -- beside or behind you: at that side, not over your feet
+					d = v2(if rel.X < 0 then -1 else 1, 0.1)
 				end
 				d = if d.Magnitude < 1e-3 then v2(0, 1) else d.Unit
 				local mid = v2((x0 + x1) / 2, (y0 + y1) / 2)
@@ -522,8 +526,8 @@ local function stepMark(m: Mark, dt: number, all: Vector2)
 				for _ = 1, 6 do -- never on top of each other
 					local free = true
 					for _, q in taken do
-						if math.abs(q.X - goal.X) < 130 and math.abs(q.Y - goal.Y) < 150 then
-							goal = v2(goal.X, q.Y + 152 * way)
+						if math.abs(q.X - goal.X) < 110 and math.abs(q.Y - goal.Y) < 126 then
+							goal = v2(goal.X, q.Y + 128 * way)
 							free = false
 						end
 					end
@@ -556,7 +560,8 @@ local function stepMark(m: Mark, dt: number, all: Vector2)
 			local mid = eyeAt + v2(-math.sin(a), math.cos(a)) * (TH / 2 - EYE) * s
 			m.tag.Position = px(mid.X, mid.Y)
 			m.tag.Rotation = math.deg(a)
-			m.live.k = 0.72 + 0.28 * near
+			m.small.goal = if out then 0.62 else 0.74
+			m.live.k = m.small:step(dt) + (1 - m.small.x) * near
 			m.word.TextTransparency = 1 - math.clamp(near * 2 - 1, 0, 1)
 			m.icon.Position = px(72, 100 - 16 * near)
 			local z = 118 - 26 * near
@@ -570,7 +575,9 @@ local function stepMark(m: Mark, dt: number, all: Vector2)
 			if out then
 				m.needle.Rotation = math.deg(math.atan2(d.Y, d.X))
 				local bob = 4 * math.sin(os.clock() * 5)
-				local side = mid + d * (v2(86, 100) * v2(math.abs(d.X), math.abs(d.Y))).Magnitude + d * (24 + bob)
+				local side = mid
+					+ d * (v2(TW, TH) * 0.5 * s * v2(math.abs(d.X), math.abs(d.Y))).Magnitude
+					+ d * (30 + bob)
 				m.needle.Position = px(side.X, side.Y)
 			end
 			m.edge = out
@@ -588,6 +595,8 @@ end
 
 -- ------------------------------------------------------------ the end of an evening. The box itself is in Moments
 local over = plain(gui, "Over", d2(1, 0, 1, 0), px(0, 0))
+local overScale = Instance.new("UIScale") -- a low screen gets all of it a little smaller
+overScale.Parent = over
 local slip = Paper.image(over, "slip", { AnchorPoint = MID, ZIndex = 2 }, { 24, 24, 296, 60 })
 local slipText = Paper.text(slip, "", 46, INK, { Position = px(0, -5) })
 local slipSmall = Paper.text(slip, "", 28, INK, { FontFace = Paper.calm })
@@ -681,6 +690,12 @@ local function keeper(id: string): Keeper
 	return k
 end
 
+-- the box of the end on the screen: its middle, and how wide its label is, as shares of the screen
+function Hud.boxAt(): (number, number, number)
+	local all = workspace.CurrentCamera.ViewportSize
+	local size = math.min(0.31, 0.36 * all.Y * 1.56 / all.X)
+	return 0.965 - size * 0.85, 0.36, size
+end
 -- what to show in the matchbox: what you brought, else what is new, else what is still out there
 function Hud.shown(r: Contract.Result): string?
 	return r.got or r.next or r.lost or "lamp"
@@ -743,11 +758,22 @@ local function stepOver(all: Vector2)
 		return
 	end
 	local t = os.clock() - overAt
+	local f = math.clamp(all.Y / 900, 0.5, 1)
+	if overScale.Scale ~= f then
+		overScale.Scale = f
+		over.Size = d2(1 / f, 0, 1 / f, 0)
+	end
+	all /= f
+	Thread.scale = scale.Scale * f
+	local q = math.min(1, all.Y / 1080)
 	-- all of it hangs around the box, that stands right of the middle
-	local mid = v2(math.max(all.X * 0.68, all.X - 700), all.Y * 0.4)
-	slip.Position = px(mid.X - 150, mid.Y + 268)
-	mark.Position = px(mid.X + 236, mid.Y + 214)
-	newSlip.Position = px(mid.X + 250, mid.Y - 320)
+	local bx, by, size = Hud.boxAt()
+	local mid = v2(bx * all.X, by * all.Y)
+	local label = size * all.X
+	local low = mid.Y + label * 0.32 + 62 * q -- under the box
+	slip.Position = px(mid.X - label * 0.46, low + 12)
+	mark.Position = px(mid.X + label * 0.55, low - 20)
+	newSlip.Position = px(mid.X + label * 0.36, mid.Y - label * 0.32 - 62 * q)
 	slipLive:set(t > 1.5)
 	if r.got and r.count > 0 and not markLive.on and t > 1.95 then
 		markLive:set(true, true)
@@ -756,22 +782,23 @@ local function stepOver(all: Vector2)
 	end
 	newLive:set(t > 2.5 and r.got ~= nil and r.next ~= nil)
 	local n = #keepers
-	local y = mid.Y + 500
+	local y = all.Y - 150 * q
 	keepText.Text = Words.keep
 	keepTape.Size = px(500, 78)
 	local wide = n * 200
-	local x0 = mid.X - 110 - wide / 2
-	keepTape.Position = px(x0 + wide / 2, mid.Y + 372)
+	local x0 = math.min(mid.X - label * 0.35, all.X - 480) - wide / 2
+	local rope = y - 156 * q
+	keepTape.Position = px(x0 + wide / 2, rope)
 	keepLive:set(t > 2.7 and n > 0, true)
 	for i, k in keepers do
 		local on = t > 2.8 + i * 0.1
 		k.live:set(on)
-		k.at = v2(x0 + (i - 0.5) * 200, y + 20 + (i % 2) * 8)
+		k.at = v2(x0 + (i - 0.5) * 200, y + 4 + (i % 2) * 8)
 		k.tag.Position = px(k.at.X, k.at.Y)
 		if on and k.live.show.x > 0.3 then
 			local a = math.rad(k.tag.Rotation)
 			local eye = k.at + v2(math.sin(a), -math.cos(a)) * 70 * k.live.scale.Scale
-			k.thread:lay(v2(k.at.X + (i % 2 - 0.5) * 12, mid.Y + 398), eye, 5)
+			k.thread:lay(v2(k.at.X + (i % 2 - 0.5) * 12, rope + 26), eye, 5)
 		else
 			k.thread:hide()
 		end
@@ -780,7 +807,8 @@ local function stepOver(all: Vector2)
 		choose(r.kept or r.did[#r.did], true)
 	end
 	againLive:set(t > 2.6)
-	again.Position = px(if n > 0 then math.min(all.X - 240, mid.X + 370) else mid.X, y + 10)
+	Thread.scale = scale.Scale
+	again.Position = px(if n > 0 then all.X - 250 else mid.X, y)
 end
 -- pressed Again or Play, but friends are still looking at what they brought
 function Hud.wait()
@@ -793,11 +821,6 @@ function Hud.wait()
 end
 function Hud.waiting(): boolean
 	return waiting
-end
--- the middle of the box on the screen, 0..1
-function Hud.boxAt(): (number, number)
-	local all = view()
-	return math.max(all.X * 0.68, all.X - 700) / all.X, 0.4
 end
 
 -- the dark of the loading picture. u = how much of it is gone
@@ -892,7 +915,11 @@ function Hud.step(state: string, holds: boolean, dt: number)
 	local p = playing:step(dt)
 	measure.Visible = p > 0.01
 	if measure.Visible then
-		measure.Position = d2(1, -250, 0, (p - 1) * (FLOOR + 80) + nudge:step(dt))
+		-- on a phone the right side belongs to the thumb
+		local small = if isTouch then math.clamp(all.Y / 1080, 0.5, 1) else 1
+		measureScale.Scale = small
+		local y = (p - 1) * (FLOOR + 80) * small + nudge:step(dt)
+		measure.Position = if isTouch then px(190, y) else d2(1, -250, 0, y)
 	end
 	-- the string of the Play tag
 	if playLive.show.x > 0.01 then

@@ -66,6 +66,7 @@ local pending: (() -> ())? = nil
 local spotClock = 0
 local late_ = 0 -- seconds the hoist still has to move in this frame
 
+local veils: (Vector3) -> ()
 local function soft(u: number): number
 	u = math.clamp(u, 0, 1)
 	return u * u * u * (u * (u * 6 - 15) + 10)
@@ -162,7 +163,7 @@ local function titleStep(dt: number)
 	cam.CFrame = at * sway
 	cam.FieldOfView = FOV
 	titleBox:place(TITLE, open)
-	titleBox.light.Brightness = 1.4 * open
+	titleBox.light.Brightness = 0.5 * open
 	-- the match: struck along the box, then it burns beside it
 	local strike = math.clamp((t + 0.25) / 0.3, 0, 1)
 	local stroke = math.sin(strike * math.pi) * 0.42
@@ -173,7 +174,7 @@ local function titleStep(dt: number)
 	match.light.Parent.CFrame = cam.CFrame * cf(0.2 + 0.7 * open, 0.15, -1.1) -- its light comes from in front of the box
 	local burn = if t < 0 then 0 else 1 - math.exp(-t * 7) + 1.1 * math.exp(-((t - 0.16) ^ 2) * 60)
 	local flick = 1 + 0.07 * math.sin(clock * 19) + 0.05 * math.sin(clock * 31 + 1)
-	match.light.Brightness = 0.62 * burn * flick
+	match.light.Brightness = 0.17 * burn * flick
 	match.board.Enabled = t > 0
 	match.board.Size = UDim2.fromScale(0.5 * burn, 0.78 * burn * flick)
 	match.flame.Rotation = 3 * math.sin(clock * 6)
@@ -233,12 +234,13 @@ local function townSpot(): (CFrame, number)
 	end
 	local at = mid + v3(math.cos(a) * wide, wide * 0.3 + math.sin(spotClock * 0.13), math.sin(a) * wide)
 	at = v3(math.max(at.X, Spots.Nearest), at.Y, at.Z)
-	return CFrame.lookAt(at, mid) * ang(0, -0.27, 0), 58
+	-- turned a little, so that the box has room beside it
+	return cf(at) * ang(0, -0.25, 0) * CFrame.lookAt(at, mid).Rotation, 58
 end
 
 local function dark()
 	local v = C.village
-	local l = Lamps.new(v.folder, Spots.Gate)
+	local l = Lamps.new({ v.folder }, Spots.Gate)
 	l.rang = function(n: number)
 		C.sound("bulb", { pitch = 0.75 + n * 0.09, vol = 0.8 })
 	end
@@ -335,7 +337,7 @@ local function arriveStep(dt: number)
 	local _, _, v = Moments.hero()
 	hero += v * d
 	local l = lampsNow
-	if l and clock > 1.25 then
+	if l and clock > 2 then
 		lampsAt = math.min(1, lampsAt + d / 1.9)
 		l:set(lampsAt)
 		dim.goal = 0
@@ -347,7 +349,7 @@ local function arriveStep(dt: number)
 		end
 	end
 	if C.village.flying and newest and not hoist then
-		if clock > 3.3 then
+		if clock > 3.6 then
 			local f = C.village.flying
 			hoist = Hoist.new(C.root, C.village, f.model.Name, newest :: Vector3, C.sound)
 		else
@@ -385,26 +387,50 @@ local function boxStep(dt: number)
 	end
 	local cam = camera()
 	local t = spotClock - boxAt
-	local u, w = C.hud.boxAt()
+	-- the screen says where its middle is and how wide the label shall be, both as a share of the width
+	local u, w, size = C.hud.boxAt()
 	local view = cam.ViewportSize
 	local tan = math.tan(math.rad(cam.FieldOfView / 2))
-	local z = 5.2
-	local high = 2 * tan * z
-	local wide = high * view.X / view.Y
-	-- open it is almost twice as long: smaller on a narrow screen
-	local s = math.min(high * 0.43 / Box.H, wide * 0.31 / Box.W)
-	z /= s
-	high, wide = high / s, wide / s
-	local open = soft((t - 0.75) / 0.8)
+	local wide = Box.W / size
+	local high = wide * view.Y / view.X
+	local z = high / 2 / tan
+	local open = soft((t - 0.75) / 0.9) * 0.64 -- half open, as a matchbox lies on a table
 	if t > 0.75 and t - dt <= 0.75 then
 		C.sound("slide")
 	end
 	local at = cam.CFrame
-		* cf((u - 0.5) * wide + Box.W * 0.42 * open - 0.2, (0.5 - w) * high - (1 - x) * high * 1.05, -z)
-		* ang(-0.1 + (1 - x) * 0.7, -0.16, -0.035 + (1 - x) * 0.3 + math.sin(clock * 0.7) * 0.006)
-	endBox.way = 1
+		* cf((u - 0.5) * wide - Box.W * 0.48 * open, (0.5 - w) * high - (1 - x) * high * 1.05, -z)
+		* ang(-0.12 + (1 - x) * 0.7, -0.1, -0.03 + (1 - x) * 0.3 + math.sin(clock * 0.7) * 0.006)
+	endBox.way, endBox.shown = 1, -0.19
 	endBox:place(at, open, math.sin(spotClock * 0.6) * 0.45 + 0.25)
 	endBox.light.Brightness = 0.9 * open
+end
+
+-- a bright pane that stands for the far end of the passage: right from outside, but not to fly through
+local panes: { { part: BasePart, was: number } }? = nil
+function veils(at: Vector3)
+	local list = panes
+	if not list then
+		list = {}
+		for _, o in C.home.folder:GetDescendants() do
+			if
+				o:IsA("BasePart")
+				and o.Material == Enum.Material.Neon
+				and o.Position.X > 452
+				and o.Size.Magnitude > 2
+			then
+				table.insert(list :: any, { part = o, was = o.Transparency })
+			end
+		end
+		panes = list
+	end
+	local k = math.clamp((at - Spots.Gate - v3(0, 1.5, 0)).Magnitude / 26 - 1.1, 0, 1)
+	for _, p in list :: any do
+		local want = 1 - (1 - p.was) * k
+		if math.abs(p.part.Transparency - want) > 0.005 then
+			p.part.Transparency = want
+		end
+	end
 end
 
 function Moments.step(dt: number, h: number, body: any, hands: CFrame?)
@@ -467,6 +493,7 @@ function Moments.step(dt: number, h: number, body: any, hands: CFrame?)
 		end
 	end
 	boxStep(dt)
+	veils(cam.CFrame.Position)
 	paw.step(dt, cam.CFrame, cam.FieldOfView)
 	if glowLight.Brightness > 0.01 then
 		glowLight.Brightness *= math.exp(-1.7 * dt)

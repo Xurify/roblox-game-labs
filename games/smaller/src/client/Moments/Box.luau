@@ -26,6 +26,7 @@ export type Box = typeof(setmetatable(
 		thing: Model?,
 		tall: number,
 		light: PointLight,
+		shown: number, -- where the thing lies in the tray, -0.5 to 0.5 of its length
 	},
 	Box
 ))
@@ -82,22 +83,23 @@ function Box.new(parent: Instance?, window: boolean): Box
 		slab(-w / 2, w / 2, -far, -h / 2 + k / 2)
 		lamp.Color, lamp.Brightness, lamp.Range = Color3.fromRGB(255, 190, 110), 1.6, 2.4
 	else
-		add(v3(w, h, k), cf(0, 0, -d / 2 + k / 2), INSIDE, 0)
-		-- cotton wool
+		local floor = add(v3(w, h, k), cf(0, 0, -d / 2 + k / 2), INSIDE, 0)
+		Paper.decal(floor, Enum.NormalId.Back, "cotton")
+		-- and it swells over the rim here and there
 		local r = Random.new(5)
-		for i = 0, 4 do
-			for j = 0, 2 do
-				local s = v3(0.72 + r:NextNumber() * 0.2, 0.7 + r:NextNumber() * 0.15, 0.3 + r:NextNumber() * 0.12)
-				add(
-					s,
-					cf((i - 2) * 0.55 + r:NextNumber(-0.06, 0.06), (j - 1) * 0.56 + r:NextNumber(-0.05, 0.05), -0.14)
-						* ang(0, 0, r:NextNumber(-0.6, 0.6)),
-					Color3.fromRGB(250, 246, 238),
-					0,
-					Enum.Material.SmoothPlastic,
-					"egg"
-				)
-			end
+		for i = 0, 13 do
+			local a = i / 14 * math.pi * 2
+			local x, y = math.cos(a) * w * 0.44, math.sin(a) * h * 0.42
+			local s = v3(r:NextNumber(0.34, 0.5), r:NextNumber(0.24, 0.34), 0.2)
+			local lump = add(
+				s,
+				cf(x, y, -d / 2 + 0.06) * ang(0, 0, a + 1.57),
+				Color3.fromRGB(250, 246, 238),
+				0,
+				Enum.Material.Fabric,
+				"egg"
+			)
+			lump.CastShadow = false
 		end
 		lamp.Color, lamp.Brightness, lamp.Range = Color3.fromRGB(255, 220, 170), 0.9, 3.2
 	end
@@ -121,6 +123,7 @@ function Box.new(parent: Instance?, window: boolean): Box
 		thing = nil,
 		tall = 1,
 		light = lamp,
+		shown = 0,
 	}, Box)
 end
 
@@ -133,7 +136,7 @@ function Box.fill(self: Box, thing: Model?, tall: number)
 	if thing then
 		-- as large as the tray allows
 		local _, size = thing:GetBoundingBox()
-		local s = math.min(H * 0.74 / size.Y, W * 0.7 / math.max(size.X, size.Z)) * thing:GetScale()
+		local s = math.min(H * 0.7 / size.Y, W * 0.46 / math.max(size.X, size.Z)) * thing:GetScale()
 		thing:ScaleTo(s)
 		thing.Parent = self.model
 		self.tall = tall * s
@@ -149,7 +152,10 @@ function Box.place(self: Box, at: CFrame, u: number, turn: number?)
 	Workspace:BulkMoveTo(self.parts, self.places, Enum.BulkMoveMode.FireCFrameChanged)
 	local thing = self.thing
 	if thing then
-		thing:PivotTo(at * cf(0, -self.tall / 2, 0.16) * ang(0.12, math.pi + (turn or 0), 0))
+		-- closed it is out of sight behind the box, then it comes up out of the cotton
+		local v = math.clamp((u - 0.12) / 0.5, 0, 1)
+		v = v * v * (3 - 2 * v)
+		thing:PivotTo(at * cf(self.shown * W, -self.tall / 2, -1.3 + 1.42 * v) * ang(0.12, math.pi + (turn or 0), 0))
 	end
 end
 function Box.sleeve(self: Box): CFrame

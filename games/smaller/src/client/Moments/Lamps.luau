@@ -1,14 +1,20 @@
 --!strict
 -- Every light in a place, whoever built it, from near to far: dark, then one after the other.
---   local l = Lamps.new(folder, from)    l:set(0..1)    l:free()  as they were
+--   local l = Lamps.new(folders, from)    l:set(0..1)    l:free()  as they were
 local Lamps = {}
 Lamps.__index = Lamps
 type Lamp = { what: Instance, d: number, bright: number, colour: Color3?, on: number }
 export type Lamps = typeof(setmetatable({} :: { list: { Lamp }, lit: number, rang: (number) -> () }, Lamps))
 
-function Lamps.new(folder: Instance, from: Vector3): Lamps
+function Lamps.new(folders: { Instance }, from: Vector3): Lamps
 	local list: { Lamp } = {}
-	for _, o in folder:GetDescendants() do
+	local all: { Instance } = {}
+	for _, f in folders do
+		for _, o in f:GetDescendants() do
+			table.insert(all, o)
+		end
+	end
+	for _, o in all do
 		if o:IsA("Light") then
 			local p = o.Parent
 			local at = if p and p:IsA("BasePart")
