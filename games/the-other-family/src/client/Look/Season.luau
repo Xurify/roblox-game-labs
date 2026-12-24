@@ -24,7 +24,7 @@ local MOODS: { Mood } = {
 	{
 		ambient = rgb(38, 26, 34),
 		outdoor = rgb(120, 82, 74),
-		clock = 16.1,
+		clock = 16.5,
 		bright = 2.6,
 		shift = rgb(70, 26, 0),
 		fogColor = rgb(222, 140, 84),
@@ -37,7 +37,7 @@ local MOODS: { Mood } = {
 	{
 		ambient = rgb(24, 32, 54),
 		outdoor = rgb(78, 100, 148),
-		clock = 8,
+		clock = 7.8,
 		bright = 1.7,
 		shift = rgb(0, 24, 130),
 		fogColor = rgb(120, 156, 206),
@@ -50,8 +50,8 @@ local MOODS: { Mood } = {
 	{ -- both
 		ambient = rgb(58, 50, 66),
 		outdoor = rgb(112, 104, 134),
-		clock = 16.6,
-		bright = 1.4,
+		clock = 16.9,
+		bright = 1.1,
 		shift = rgb(40, 20, 30),
 		fogColor = rgb(176, 150, 164),
 		density = 0.16,
@@ -61,7 +61,7 @@ local MOODS: { Mood } = {
 		exposure = 0.05,
 	},
 }
-Lighting.GeographicLatitude = -30
+Lighting.GeographicLatitude = -8
 Lighting.EnvironmentSpecularScale = 1
 Lighting.EnvironmentDiffuseScale = 0.25
 

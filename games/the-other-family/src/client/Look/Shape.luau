@@ -57,6 +57,7 @@ local KINDS: { [string]: Kind } = {
 	plain = { material = M.SmoothPlastic, smooth = 60 },
 	flat = { material = M.SmoothPlastic, smooth = 20 },
 	fluff = { material = M.SmoothPlastic, smooth = 75, double = true },
+	frost = { material = M.SmoothPlastic, smooth = 20, clear = 0.3, noShadow = true, double = true },
 	glow = { material = M.Neon, smooth = 60, noShadow = true },
 	glass = { material = M.Glass, smooth = 60, clear = 0.72, noShadow = true },
 }

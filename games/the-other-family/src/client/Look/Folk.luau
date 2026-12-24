@@ -36,6 +36,8 @@ export type Person = typeof(setmetatable(
 		waving: boolean,
 		clear: number,
 		drawn: boolean,
+		breath: ParticleEmitter?,
+		air: number,
 		lantern: Lantern.Lantern,
 		pos: Vector3,
 		yaw: number,
@@ -76,6 +78,8 @@ function Folk.new(name: string, family: number, parent: Instance): Person
 		waving = false,
 		clear = 0,
 		drawn = false,
+		breath = nil,
+		air = math.random() * 3,
 		lantern = Lantern.new(family, parent),
 		pos = V(0, -500, 0),
 		yaw = 0,
@@ -99,6 +103,26 @@ function Folk.new(name: string, family: number, parent: Instance): Person
 			rig.mesh("hat", parts.hat, nil, k)
 		end
 		self.drawn = true
+		if family == 2 then
+			local e = Instance.new("ParticleEmitter") -- breath in the cold
+			e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+			e.Rate = 0
+			e.Lifetime = NumberRange.new(1, 1.7)
+			e.Speed = NumberRange.new(0.8, 1.6)
+			e.Drag = 1.6
+			e.EmissionDirection = Enum.NormalId.Front
+			e.SpreadAngle = Vector2.new(12, 12)
+			e.Size = NumberSequence.new(0.2 * k, 1.1 * k)
+			e.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.86),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			local mouth = Instance.new("Attachment")
+			mouth.Position = V(0, 1.4 * k, -0.85 * k)
+			mouth.Parent = core
+			e.Parent = mouth
+			self.breath = e
+		end
 		if self.clear > 0 then
 			self:fade(1 - self.clear)
 		end
@@ -191,6 +215,14 @@ function Folk.place(self: Person, pos: Vector3, yaw: number, speed: number, dt: 
 	local shut = if self.blink < 0.16 then sin(self.blink / 0.16 * pi) else 0
 	local low = clamp(self.who.lid + shut, 0, 1) * (1 - scared)
 	r.turn("lids", head * C(V(0, Doll.eye.Y, Doll.eye.Z) * s) * A(0.95 - low * 1.25, 0, 0))
+
+	self.air -= dt * (1 + walk + scared * 2)
+	if self.air < 0 then
+		self.air = 3.2
+		if self.breath and self.clear < 0.5 then
+			self.breath:Emit(4)
+		end
+	end
 
 	-- the hat has its own mind
 	if self.who.hat then

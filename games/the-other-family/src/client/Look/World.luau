@@ -146,6 +146,7 @@ function World.shell(folder: Instance, open: Instance, garden: Instance): Shell
 		end)
 	end)
 	-- the rooms draw their side of the front before they yield, so both leaves are complete here
+	local frosty: { Outside.Change } = {}
 	for i, pens in fronts do
 		local leaf: Leaf = { hinge = ORIGIN + V(if i == 1 then -1 else 87, 0, -0.75), side = i * 2 - 3, items = {} }
 		shell.leaves[i] = leaf
@@ -157,6 +158,30 @@ function World.shell(folder: Instance, open: Instance, garden: Instance): Shell
 			end
 		end)
 	end
+	-- frost and snow on both leaves: they swing with them and come with the winter
+	local cold = { Shape.pens(), Shape.pens() }
+	job(function()
+		Outside.frost(function(x: number, y: number): Shape.Pens
+			return cold[if x < (if y > 26 then 47 else 43) then 1 else 2]
+		end)
+		for i, pens in cold do
+			local parts = Shape.parts(pens, Rooms.warp)
+			Shape.put(parts, open, C(ORIGIN))
+			for _, p in parts do
+				table.insert(shell.leaves[i].items, { part = p, cf = p.CFrame })
+				table.insert(frosty, {
+					part = p,
+					season = 2,
+					x = if i == 1 then 24 else 62,
+					how = "fade",
+					cf = p.CFrame,
+					size = p.Size,
+					deep = 0,
+					clear = p.Transparency,
+				})
+			end
+		end
+	end)
 	for i, side in { 1, -1 } do
 		job(function()
 			local pens = Shape.pens()
@@ -172,6 +197,9 @@ function World.shell(folder: Instance, open: Instance, garden: Instance): Shell
 	end
 	while left > 0 do
 		task.wait()
+	end
+	for _, c in frosty do
+		table.insert(shell.changes, c)
 	end
 	Things.load()
 	World.loaded = math.max(World.loaded, 0.9)
@@ -317,7 +345,7 @@ function World.turn(self: World, winter: (x: number) -> number, both: number?)
 		elseif c.season > 5 then -- blown into the rooms, only at the end
 			on = if both then share(c.season - 5, winter(c.x)) * math.clamp(both * 2.2 - 0.5, 0, 1) else 0
 		else
-			on = share(c.season, winter(c.x))
+			on = if c.how == "ground" then winter(c.x) else share(c.season, winter(c.x))
 		end
 		if self.shown[c] == on then
 			continue
@@ -328,7 +356,7 @@ function World.turn(self: World, winter: (x: number) -> number, both: number?)
 			then 1
 			elseif c.how == "fade" or c.how == "sky" then 1 - (1 - c.clear) * on
 			else c.clear
-		if c.how == "rise" then
+		if c.how == "rise" or c.how == "ground" then
 			p.CFrame = c.cf - V(0, c.deep * (1 - on), 0)
 		elseif c.how == "grow" then
 			p.Size = c.size * math.max(on, 0.05)
