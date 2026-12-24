@@ -646,14 +646,14 @@ export type Set = {
 }
 
 -- a picture hides the colour of a part, so whatever takes the stripe goes without (plain)
--- waxed cloth: broad brush strokes and a few fine cracks where it folds
+-- waxed cloth: broad soft strokes, and hardly visible lines where it folds
 local function wax(): Content?
 	return Art.once("wax", function()
 		return Paint.image(256, 256, function(px: number, py: number)
 			local a = Paint.fbm(px * 0.018, py * 0.03, 3, 3)
 			local crack = abs(math.noise(px * 0.035 + a, py * 0.028, 8))
-			local k = 0.97 + a * 0.09 + math.noise(px * 0.5, py * 0.08, 2) * 0.03
-			k *= 0.9 + 0.1 * Paint.smooth(0, 0.05, crack)
+			local k = 0.98 + a * 0.07
+			k *= 0.975 + 0.025 * Paint.smooth(0, 0.08, crack)
 			return k, k * 0.995, k * 0.97, 1
 		end)
 	end)

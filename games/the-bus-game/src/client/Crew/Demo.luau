@@ -59,9 +59,10 @@ function Demo.play(kit: any)
 	end
 	local drive = { speed = 0, steer = 0, pull = 0 }
 	local paws = false
-	local hidden = false
 	Crew.paws.kit = kit
+	local cost = { crew = 0, room = 0, frames = 0 }
 	RunService:BindToRenderStep("DemoCrew", 402, function(dt: number)
+		local begun = os.clock()
 		for _, c in crew do
 			local go = pace[c]
 			if go then
@@ -69,12 +70,20 @@ function Demo.play(kit: any)
 			end
 			c:step(dt)
 		end
+		local middle = os.clock()
+		if #crew == 5 then
+			cost.crew += middle - begun
+			cost.frames += 1
+		end
 		inside:drive(drive.speed, drive.steer, drive.pull)
 		if paws then
 			Crew.paws.wheel(drive.steer, false)
 			Crew.paws.step(workspace.CurrentCamera, dt)
 		else
 			inside:step(dt)
+			if #crew == 5 then
+				cost.room += os.clock() - middle
+			end
 		end
 	end)
 	local function shot(name: string, from: Vector3, to: Vector3, wait_: number?)
@@ -335,7 +344,16 @@ function Demo.play(kit: any)
 			end
 		end
 	end
-	hidden = not hidden
+	if cost.frames > 0 then
+		print(
+			string.format(
+				"SAY a frame costs %.2f ms for five animals, %.2f ms for the room, over %d frames",
+				cost.crew / cost.frames * 1000,
+				cost.room / cost.frames * 1000,
+				cost.frames
+			)
+		)
+	end
 end
 
 return Demo

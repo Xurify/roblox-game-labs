@@ -223,6 +223,12 @@ function Crew.step(self: any, dt: number)
 			f:bump()
 		end
 	end
+	if self.thud ~= Cabin.thud then
+		self.thud = Cabin.thud
+		if not self.seat and not self.round and os.clock() - Cabin.thud < 0.3 and Cabin.inside(at.Position) then
+			f:bump()
+		end
+	end
 	f.job, f.jobAt, f.seat, f.arms, f.round = self.job, self.jobAt, self.seat, self.open, self.round
 	if self.seat and self.kit.bus then
 		f.steer = self.kit.bus.steer

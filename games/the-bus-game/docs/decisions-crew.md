@@ -1,0 +1,26 @@
+# Decisions: the crew and the room between the walls
+
+"Measured" means a run in the hidden Studio or a picture we looked at. "Guess" means nobody has played it yet.
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| Five animals with one coat: bear, goose, toad, badger, goat | The yellow coat says "crew", the head says who. Told apart from the front, from behind (patch, tail, ears) and as a ball | measured (pictures) | the bear and the badger are close in the dark |
+| The colour of the stripe is on chest, cuffs, collar and boots | From across the bus you see the cuffs first, because the paws are at work | measured (pictures) | six colours; cream is weak on yellow |
+| Movement comes from springs and a two-bone arm, not from animation files | Every job can start from every pose, and a walk can be cut short by a mug | measured (no errors in a trip) | |
+| Own sleeves are drawn at 0.6 of the distance | The same picture, but they hardly ever go through a door leaf | measured (pictures) | shadows on them are a little too small |
+| At the wheel the shoulders stay at the seat | First they hung on the camera: when the driver looked aside an arm crossed the whole picture | measured (pictures before; the picture after is in the report) | |
+| Whoever looks back to the kids sees no paws on the wheel | They came into the picture from behind | guess | |
+| The back of the driver's chair fades nearer than 3.7 studs | Standing up and turning round, red cloth filled half of the picture | guess that this was the "red bench" | somebody may see it fade |
+| Five buttons on the left sleeve | Courage without a number, always in the picture, also with full paws | guess | small on a phone |
+| Below 40 the hem of the hood comes in from the edges; at 0 you look through its hole | Never more than the edges, so you can still play | measured (pictures) | |
+| Blankets on the rack are knitted, one colour for each stitch, each with its own pattern (paw, fish, heart, house, star) | Painted corner by corner the pattern was a blur | measured (pictures) | |
+| The rack hides only the upper left corner of the mirror | Contract: at most a third, never the middle | measured (pictures at both sizes) | |
+| The mirror is a stage of its own, all five rows equally far apart | In a true mirror rows 3 to 5 are one heap | measured: covers 8.8 % at 1896 x 832 and 10.4 % at 749 x 389 | it is not a true mirror; nobody noticed so far |
+| In the glass the eye is larger than a head and throws green light on its neighbours | The place must be clear in one second on a phone | measured by us only (pictures at 844 wide) | nobody who does not know the answer has looked yet |
+| A lamp is a glass flower with a small bulb in it | One bright colour everywhere became a yellow blot when you stood below it | measured (pictures) | |
+| Coats on hooks in the workshop, a knitted toy of each animal below them, your own place empty with a tin of paint | You choose by seeing, not by a menu. The tin changes the stripe of all coats at once | guess | the badge for the tin is the arrow "again" |
+| When the bus hits something, friends in the aisle sit down on the floor | Funny, costs nobody anything | guess | |
+
+## Sounds this part would like
+`coat_on` (rubber rustle), `paint_brush` (one wet stroke), `hood_pop` (the hood is pulled open), `bump_sit` (soft thud), `drip_hiss` (a drop on
+the heater). Until they exist `take_blanket` is used for the coat and the others are silent.

@@ -7,10 +7,15 @@ local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
 local Cabin = {}
 local ride: any = nil
 local since = 0
-local steer, lean, speed = 0, 0, 0
+local steer, lean, speed, slow = 0, 0, 0, 0
+Cabin.thud = 0
 local jolt = 0
 local chair: BasePart? = nil
 local CHAIR = Vector3.new(BusPlan.DRIVER.Position.X, 5, BusPlan.DRIVER.Position.Z + 1.3)
+
+function Cabin.inside(p: Vector3): boolean
+	return math.abs(p.X) < BusPlan.INNER_X and math.abs(p.Z) < 24 and p.Y > -1 and p.Y < 12
+end
 
 local function board(model: Instance?): boolean
 	if not model or not model:IsA("Model") or not model.Parent then
@@ -20,8 +25,7 @@ local function board(model: Instance?): boolean
 	if not part then
 		return false
 	end
-	local p = part.Position
-	return math.abs(p.X) < BusPlan.INNER_X and math.abs(p.Z) < 24 and p.Y > -1 and p.Y < 12
+	return Cabin.inside(part.Position)
 end
 
 -- Lou's workshop left a place for our coats, eight studs wide on its right wall (Nook.COATS). They hang there as long as the bus
@@ -83,6 +87,12 @@ function Cabin.step(kit: any, camera: Camera, dt: number)
 	end
 	local now = tonumber(bus.speed) or 0
 	local pull = math.clamp((now - speed) / math.max(dt, 1e-3) / 60, -1, 1)
+	-- harder than any pedal: the bus has hit something. Friends who stand in the aisle sit down on it (Crew.step looks here)
+	slow += (now - slow) * (1 - math.exp(-dt * 2.5))
+	if slow - now > 12 and os.clock() - Cabin.thud > 4 then
+		Cabin.thud = os.clock()
+		Cabin.jolt(1)
+	end
 	speed += (now - speed) * (1 - math.exp(-dt * 5))
 	steer = tonumber(bus.steer) or 0
 	lean += (pull - lean) * (1 - math.exp(-dt * 8))
