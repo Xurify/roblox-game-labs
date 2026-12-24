@@ -401,6 +401,11 @@ function Bot.tasks(self: Bot): { Task }
 			add("sleep" .. id, bus.FRONT_DOOR.Position, 100, function()
 				toDoor(self, trip)
 			end)
+		elseif r and r.frozen then
+			add("frozen" .. id, trip.rackAt, 100, function()
+				Bot.go(self, trip.rackAt, 4)
+				Bot.act(self, "use", "heat")
+			end)
 		elseif phase ~= "stop" then
 			-- still in the arms, but the bus has left: back on its seat
 			add("lay", self.at, 100, function()
@@ -662,6 +667,19 @@ function Bot.tasks(self: Bot): { Task }
 	-- the kids
 	for id, r in trip.riders do
 		local w = r.want
+		if r.frozen then
+			if not r.arms and phase ~= "caught" and trip.t - r.since > 1 then
+				local at = bus.SEATS[r.seat].at.Position
+				add("frozen" .. id, at, 13, function()
+					Bot.go(self, at)
+					sleep(self, 0.3)
+					Bot.act(self, "use", "take:" .. id)
+					Bot.go(self, trip.rackAt, 4)
+					Bot.act(self, "use", "heat")
+				end)
+			end
+			continue
+		end
 		if w == "asleep" and trip.on.carry then
 			if r.up and not r.arms and phase == "stop" then
 				local at = bus.SEATS[r.seat].at.Position

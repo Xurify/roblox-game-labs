@@ -169,7 +169,8 @@ function Signs.lead(self: any, seconds: number)
 		self.cloud.Position = UDim2.fromScale(self.cloud.Size.X.Scale / 2, 0.92)
 	end
 end
-local NEEDS = { cold = "8FC6E8", thirsty = "C98A5A", scared = "E8D36B", fight = "D9553F", asleep = "9A8FD0" }
+local NEEDS =
+	{ cold = "8FC6E8", thirsty = "C98A5A", scared = "E8D36B", fight = "D9553F", asleep = "9A8FD0", frozen = "BFE9FF" }
 function Signs.want(self: any, figure: any, want: string?)
 	local old = self.wants and self.wants[figure]
 	if old then
@@ -191,6 +192,35 @@ function Signs.want(self: any, figure: any, want: string?)
 	l.TextScaled = true
 	self.wants = self.wants or {}
 	self.wants[figure] = g
+end
+-- how long there still is, over a figure: nil takes it away
+function Signs.ring(self: any, figure: any, seconds: number?)
+	self.rings = self.rings or {}
+	if self.rings[figure] then
+		self.rings[figure]:Destroy()
+		self.rings[figure] = nil
+	end
+	if not seconds then
+		return
+	end
+	local g = Instance.new("BillboardGui")
+	g.Size = UDim2.fromOffset(46, 46)
+	g.StudsOffsetWorldSpace = v3(0, 5.6, 0)
+	g.LightInfluence = 0
+	g.AlwaysOnTop = true
+	g.Adornee = figure.model.PrimaryPart
+	g.Parent = figure.model
+	local f = paper(g, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5))
+	f.BackgroundColor3 = Color3.fromHex(NEEDS.frozen)
+	local l = label(f, "", UDim2.fromScale(1, 1), UDim2.new(), 22)
+	self.rings[figure] = g
+	task.spawn(function()
+		local till = os.clock() + seconds
+		while g.Parent do
+			l.Text = tostring(math.max(0, math.ceil(till - os.clock())))
+			task.wait(0.2)
+		end
+	end)
 end
 function Signs.bubble(_: any, line: string, by: any, words: any?)
 	local model = if type(by) == "table" then by.model else nil

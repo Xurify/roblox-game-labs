@@ -13,6 +13,7 @@ server and the simulated crews (Sim/Crews) both play it. What is told with which
   trip.finished / trip.over                         it stands in the workshop again / the run has ended ]]
 local Config = require("../Config")
 local Rng = require("./Rng")
+local Frozen = require("./Frozen") :: (any) -> any
 local Kind = require("./Kind") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
 local Thief = require("./Thief") :: (any) -> any
@@ -28,6 +29,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "thief", piece = Thief(H) },
 	{ id = "pranks", piece = Pranks(H) },
 	{ id = "kind", piece = Kind(H) },
+	{ id = "frozen", piece = Frozen(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -112,6 +114,7 @@ export type R = {
 	bagN: number?,
 	leaves: number?, -- ... and when it is out of the door with it
 	asked: number?,
+	frozen: number?, -- stiff with cold: seconds left to the heater
 }
 type Hold = { done: number, by: { [number]: boolean }, told: number }
 type Danger = {
@@ -379,6 +382,8 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		slept = 0, -- kids asleep at their stop
 		carried = 0, -- ... given into the arms of their family
 		dropped = 0, -- ... put down in the rain
+		frozen = 0,
+		warmed = 0, -- carried to the heater in time
 		kind = 0, -- kinder answers to a danger
 		pranks = 0, -- foam, box, braking
 		taken = 0, -- by the kid in the costume
@@ -1171,7 +1176,7 @@ local function wishes(self: Trip, dt: number)
 		newWish(self)
 	end
 	for _, r in list(self) do
-		if r.want and r.want ~= "asleep" and not r.up and self.t - r.since > self.tune.WAIT then
+		if r.want and r.want ~= "asleep" and not r.frozen and not r.up and self.t - r.since > self.tune.WAIT then
 			self.stats.gave += 1
 			r.mood = math.max(0, r.mood + self.tune.GIVE_UP)
 			local o = r.with and self.riders[r.with]
@@ -2706,7 +2711,7 @@ local function take(self: Trip, m: Member, id: number)
 	if
 		not r
 		or not self.on.carry
-		or r.want ~= "asleep"
+		or (r.want ~= "asleep" and not r.frozen)
 		or r.arms
 		or m.item == "alien"
 		or not near(self, m, seatAt(self, r.seat), 5)
@@ -2719,7 +2724,7 @@ local function take(self: Trip, m: Member, id: number)
 	r.arms, r.helps = m.user, nil
 	carry(self, m, "kid", id)
 	tell(self, "lift", { id = id, by = m.user })
-	if self.t > self.speech - 3 then
+	if not r.frozen and self.t > self.speech - 3 then
 		self.speech = self.t + 6
 		say(self, "slp_talk_" .. self.rng:int(1, 10), id)
 	end
@@ -3063,6 +3068,7 @@ for name, f in
 		byId = byId,
 		dangerEnd = dangerEnd,
 		length = Trip.length,
+		active = Trip.active,
 		wheel = Trip.wheel,
 	} :: { [string]: any }
 do

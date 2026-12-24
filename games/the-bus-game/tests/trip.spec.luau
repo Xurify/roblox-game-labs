@@ -794,4 +794,47 @@ return function(t)
 		t.ok(said, "his sign says something")
 		t.ok(not wrong)
 	end)
+	-- ------------------------------------------------------------ stiff with cold (docs/what-connects.md, number 2)
+	t.test("a frozen kid gets to the heater in the arms, or it sneezes and its neighbours too", function()
+		for _, late in { false, true } do
+			local trip, pass = go({ 1, 2 }, { trip = 4 })
+			kids(trip)
+			pass(0.5)
+			trip:test("frozen")
+			local d = heard(pass(0.1), "frozen")
+			t.ok(d ~= nil, "one gets stiff")
+			local r = trip.riders[d.id]
+			t.eq(r.want, "frozen")
+			local coins = trip.coins
+			if late then
+				local e = pass(Tune.FROZEN_TIME + 0.5)
+				t.ok(heard(e, "thaw", function(x)
+					return x.late and #x.caught <= 2
+				end))
+				t.ok(heard(pass(20), "sneeze"), "it sneezes from now on")
+				t.eq(trip.members[1].courage > 0, true)
+			else
+				trip:place(2, BusPlan.SEATS[r.seat].at.Position)
+				trip:act(2, "use", "take:" .. d.id)
+				pass(0.1)
+				t.eq(trip.members[2].item, "kid")
+				trip:place(2, trip.rackAt + trip.right * 20)
+				trip:act(2, "use", "heat")
+				t.ok(not heard(pass(0.1), "thaw"), "too far from the heater")
+				trip:place(2, trip.rackAt)
+				trip:act(2, "use", "heat")
+				local e = pass(0.1)
+				t.ok(heard(e, "thaw", function(x)
+					return x.by == 2 and not x.late
+				end))
+				t.ok(heard(e, "lay", function(x)
+					return x.how == "heater"
+				end))
+				t.eq(r.want, nil)
+				t.eq(trip.members[2].item, nil)
+				t.ok(trip.coins > coins)
+				t.ok(not heard(pass(26), "sneeze"))
+			end
+		end
+	end)
 end

@@ -135,9 +135,9 @@ return function(t)
 		end
 	)
 	t.test(
-		"what it takes comes back: a careful pair gets 80 % of it, a careless one about half (75 takes: 84 % and 55 %)",
+		"what it takes comes back: a careful pair gets 80 % of it, a careless one about half (156 takes in scripts/thief: 81 % and 50 %; here only 30, so wide borders)",
 		function()
-			for _, who in { { "careful", 0.8, 1 }, { "careless", 0.25, 0.7 } } do
+			for _, who in { { "careful", 0.65, 1 }, { "careless", 0.25, 0.7 } } do
 				for players = 2, 2 do
 					local taken, back, most = 0, 0, 0
 					for seed = 1, 26 do

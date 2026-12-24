@@ -134,6 +134,16 @@ end
 function Folk.asleep(self: Folk, on: boolean)
 	self.sleeps = on
 end
+-- stiff with cold: light blue, does not move
+function Folk.frozen(self: Folk, on: boolean)
+	for _, d in self.model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local was: any = d:GetAttribute("was") or d.Color
+			d:SetAttribute("was", was)
+			d.Color = if on then was:Lerp(Color3.fromHex("BFE9FF"), 0.7) else was
+		end
+	end
+end
 function Folk.sulk(self: Folk)
 	self.moodK = 0
 end

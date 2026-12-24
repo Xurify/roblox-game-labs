@@ -134,6 +134,9 @@ Tune.FOAM = 6 -- white for so long
 Tune.IN_BOX = 2 -- then the lid opens
 Tune.SAT = 1.1 -- on the floor
 
+Tune.FROZEN_FROM = 3 -- from this trip on one kid may get stiff with cold in the wave
+Tune.FROZEN = 0.5 -- ... in so many waves
+Tune.FROZEN_TIME = 25 -- seconds to the heater
 Tune.TAP_SONG = 9 -- a Tapper who is a friend taps the song for so long
 
 -- ---------------------------------------------------------------- the kid in the costume

@@ -20,7 +20,7 @@ export type DangerId =
 	| "arms"
 	| "eye"
 	| "light"
-export type Want = "cold" | "thirsty" | "scared" | "fight" | "asleep" | "sick" | "dry" | "toilet"
+export type Want = "cold" | "thirsty" | "scared" | "fight" | "asleep" | "frozen" | "sick" | "dry" | "toilet"
 export type Item =
 	"blanket"
 	| "wet" -- a damp blanket on its way to the rack
@@ -116,6 +116,8 @@ export type Seated = {
 	helped: boolean?, -- has got somebody up in this trip
 	up: boolean?, -- this is its stop: it gets off here. With want "asleep" somebody has to carry it
 	arms: number?, -- asleep in the arms of this user
+	frozen: number?, -- stiff with cold: seconds left to get it to the heater
+	sneezes: boolean?, -- too late: it sneezes until it gets off
 }
 export type Thing = { id: number, kind: ThingKind, spot: number } -- BusPlan.THINGS. Honest and false ones look the same here
 export type Member = {

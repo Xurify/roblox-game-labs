@@ -34,6 +34,7 @@ type Figure = {
 	up: boolean?,
 	blanket: boolean?,
 	arms: number?, -- asleep in the arms of this user
+	frozen: number?, -- stiff with cold until then
 	out: boolean?, -- it is outside the bus already
 }
 local ON = Config.PART_B
@@ -596,6 +597,11 @@ local function everything(d: any)
 			fig.arms = s.arms
 			call(fig.f, "carried", armsOf(s.arms))
 		end
+		if s.frozen then
+			fig.frozen = os.clock() + s.frozen
+			call(fig.f, "frozen", true)
+			call(signs, "ring", fig.f, s.frozen)
+		end
 	end
 	for _, t in state.things do
 		thingModel(t)
@@ -798,7 +804,9 @@ function hear.lift(d)
 		return
 	end
 	fig.arms = d.by
-	setWant(fig, "asleep")
+	if not fig.frozen then
+		setWant(fig, "asleep")
+	end
 	call(signs, "want", fig.f, nil)
 	call(fig.f, "carried", armsOf(d.by))
 	D.kit.sound("kid_lift", position(fig))
@@ -834,6 +842,15 @@ function hear.lay(d)
 		else
 			toSeat(fig, 1, true)
 		end
+	elseif d.how == "heater" then
+		-- it sits down in front of the glowing grille for a moment, then goes back to its seat
+		call(fig.f, "place", cf(d.at.X + 1.6, 0, d.at.Z) * CFrame.Angles(0, math.pi / 2, 0))
+		D.kit.sound("kid_lay", d.at)
+		task.delay(3.5, function()
+			if figures[d.id] == fig and not fig.up and not fig.arms then
+				toSeat(fig, 2, false)
+			end
+		end)
 	else
 		call(fig.f, "sit", BusPlan.SEATS[d.seat or fig.seat or 1].at, true)
 		D.kit.sound("kid_lay", position(fig))
@@ -844,6 +861,49 @@ function hear.stays(d)
 	local fig = figures[d.id]
 	if fig then
 		fig.up = nil
+	end
+end
+-- ---------------------------------------------------------------- stiff with cold
+function hear.frozen(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	fig.frozen = os.clock() + d.seconds
+	call(fig.f, "frozen", true)
+	call(signs, "ring", fig.f, d.seconds)
+	D.kit.sound("kid_frozen", position(fig))
+	D.kit.moment("frozen", d)
+end
+local function sneeze(fig: any)
+	call(fig.f, "sneeze")
+	D.kit.sound("kid_sneeze", position(fig))
+end
+function hear.thaw(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	fig.frozen = nil
+	call(fig.f, "frozen", false)
+	call(signs, "ring", fig.f, nil)
+	if d.late then
+		sneeze(fig)
+		for i, id in d.caught do
+			task.delay(1.2 + i * 0.8, function()
+				if figures[id] then
+					sneeze(figures[id])
+				end
+			end)
+		end
+	else
+		D.kit.sound("kid_warm", position(fig))
+		D.kit.moment("thaw", d)
+	end
+end
+function hear.sneeze(d)
+	if figures[d.id] and figures[d.id].seat then
+		sneeze(figures[d.id])
 	end
 end
 -- ---------------------------------------------------------------- the kid in the costume
@@ -1711,6 +1771,10 @@ local function offers(): { [string]: any }
 		local at = BusPlan.FRONT_DOOR.Position + v3(-1.2, 3, 0)
 		local mine = false
 		for _, fig in figures do
+			if fig.arms == me.UserId and fig.frozen then
+				add("heat", RACK - v3(0, 3.6, 0), "putdown", { range = 10, near = 0.3, alt = alt })
+				return list
+			end
 			mine = mine or (fig.arms == me.UserId and fig.up == true)
 		end
 		if phase == "stop" and mine then
@@ -1797,6 +1861,8 @@ local function offers(): { [string]: any }
 					item .. "_give",
 					{ hold = false, alt = alt, rim = fig.f.model, near = if wants then 0.08 else 0 }
 				)
+			elseif fig.frozen then
+				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = 0.25, range = 9 })
 			elseif want == "asleep" and ON.carry then
 				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = if fig.up then 0.2 else 0 })
 			elseif want == "scared" or want == "fight" or want == "asleep" then
