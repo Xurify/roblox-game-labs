@@ -680,21 +680,35 @@ function Road.loadMore(self: Road, kinds: { string }?)
 		local ok, err = pcall(land.loadMore)
 		if not ok then
 			warn("[Road] " .. kind .. " more: " .. tostring(err))
-		elseif self.scene and self.scene.land == land then
-			local scene = self.scene
-			for _, item in scene.items do
-				giveBack(self, item)
+		else
+			if land.statics then
+				local old = self.stages[kind]
+				local rebuilt = land.statics(self.folder)
+				self.stages[kind] = rebuilt
+				if self.scene and self.scene.land == land then
+					rebuilt.folder.Parent = self.folder
+					self.scene.statics = rebuilt
+				end
+				if old and (old :: any).folder then
+					(old :: any).folder:Destroy()
+				end
 			end
-			table.clear(scene.items)
-			table.clear(scene.parts)
-			table.clear(scene.frames)
-			table.clear(scene.lamps)
-			table.clear(scene.glows)
-			for i = 1, #scene.land.layers do
-				scene.from[i], scene.to[i] = 1, 0
+			if self.scene and self.scene.land == land then
+				local scene = self.scene
+				for _, item in scene.items do
+					giveBack(self, item)
+				end
+				table.clear(scene.items)
+				table.clear(scene.parts)
+				table.clear(scene.frames)
+				table.clear(scene.lamps)
+				table.clear(scene.glows)
+				for i = 1, #scene.land.layers do
+					scene.from[i], scene.to[i] = 1, 0
+				end
+				stream(self, scene, self.from + self.distance, 10000)
+				self.moved = true
 			end
-			stream(self, scene, self.from + self.distance, 10000)
-			self.moved = true
 		end
 	end
 end
