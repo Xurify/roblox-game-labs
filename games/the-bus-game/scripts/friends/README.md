@@ -36,6 +36,7 @@ Local recordings under `lab/out/` contain one Creator log per process and JPEGs 
 | coop-faults | 220 | 112.4 | Races, pranks, reset, two curls, sleeper transfer, 250 ms receiver delay, wheel reclaimed 0.68 s after observing driver leave |
 | coop-final | 260 | 206.0 | Trip 1 after merge, reports at 197.99 and 196.12 s, 5 home, 93 coins, 100 lead |
 | coop-curled | 198 | 45.5 | Fresh client added in workshop, helped up then disconnected curled, remaining player drove to leg 4 |
+| coop-sleeper | 212 | 88.4 | Carrier left, kid 1 returned to seat 2. Driver lifted the same kid 1.42 s later, delivered them and reached the workshop |
 
 Trip 2 predates the extra physical door and mist checks. The road join predates the mist check. A previous stop join exposed a 1.85 s stale wish and 4.88 s of mist. A previous driver kept seeing an alien for over two minutes. The replay checks the actual client tables, door target, seat weld and report. The visual inspection is by selected pictures only. The keyboard solo trip in `coop-solo` finished in 237.9 s with exit 0. Its separate probe flagged 14 fps, stalls, small text and camera coverage including the mirror and trim.
 
