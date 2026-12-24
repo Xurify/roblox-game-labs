@@ -107,6 +107,41 @@ return function(Lab)
 			end
 		end
 	end
+	-- what the camera would fly through, on every ride, whoever built it
+	if want.clear then
+		local Rail = require(client.Moments.Rail)
+		local Spots = require(client.Moments.Spots)
+		local list = {}
+		for _, o in workspace:FindFirstChild("World"):GetDescendants() do
+			if o:IsA("BasePart") and o.Transparency < 0.95 and not o:FindFirstAncestor("Matchbox") then
+				table.insert(list, { o = o, c = o.CFrame, s = o.Size / 2 + Vector3.new(0.3, 0.3, 0.3) })
+			end
+		end
+		local C = workspace.CurrentCamera.CFrame
+		local shelf = CFrame.lookAt(Vector3.new(112, 50, 78), Vector3.new(58, 34, 98))
+		local rides = {
+			{ "into", Spots.Into, C, shelf, 1.6 },
+			{ "again", Spots.Back, CFrame.lookAt(Vector3.new(496, 12.4, 150), Spots.Town), shelf, 2.2 },
+			{ "door", Spots.Through, CFrame.lookAt(Vector3.new(444, 2, 150), Spots.Gate), CFrame.lookAt(Vector3.new(496, 12.4, 150), Spots.Town), 1.9 },
+		}
+		for _, q in rides do
+			local r = Rail.new(q[2], q[3], Vector3.zero, 60, q[5])
+			local seen = {}
+			repeat
+				local at = r:step(1 / 30, q[4], 60).Position
+				for _, l in list do
+					local d = l.c:PointToObjectSpace(at)
+					if math.abs(d.X) < l.s.X and math.abs(d.Y) < l.s.Y and math.abs(d.Z) < l.s.Z then
+						local name = l.o:GetFullName():gsub("Workspace.World.", "")
+						if not seen[name] and l.o.Size.Magnitude < 60 then
+							seen[name] = true
+							Lab.log("THROUGH", q[1], string.format("%.1f s", r.t), name, l.o.ClassName, tostring(l.o.Size), "at", tostring(at))
+						end
+					end
+				end
+			until r.done
+		end
+	end
 	if want.play then
 		during("play", 9)
 	else

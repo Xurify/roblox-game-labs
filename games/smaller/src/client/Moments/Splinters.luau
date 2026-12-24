@@ -13,50 +13,52 @@ function Splinters.new(root: Instance)
 	f.Name = "Splinters"
 	f.Parent = root
 	local r = Random.new(7)
-	-- a sliver: two wedges back to back, so that it runs out into a point. foot = where it broke off, to = its tip
-	local function sliver(foot: Vector3, to: Vector3, thick: number, n: number)
-		local long = (to - foot).Magnitude
-		local at = CFrame.lookAt(foot, to) * ang(0, 0, r:NextNumber(-0.7, 0.7))
-		local c = WOOD[n % 3 + 1]
-		local one = Look.part(
+	-- one sliver runs out into a point. foot = where it broke off, way = where it points
+	local function sliver(foot: Vector3, way: Vector3, long: number, thick: number, n: number)
+		local p = Look.part(
 			f,
-			"wedge",
-			v3(thick * 0.55, thick, long),
-			at * cf(0, thick / 2, -long / 2) * ang(0, math.pi, 0),
-			c,
+			"box",
+			v3(thick * 0.5, long, thick),
+			-- its own y looks along the way
+			CFrame.lookAt(foot, foot + way)
+				* ang(-math.pi / 2, 0, 0)
+				* cf(0, long / 2, 0)
+				* ang(0, r:NextNumber(0, 6), 0),
+			WOOD[n % 3 + 1]:Lerp(Color3.fromRGB(120, 82, 54), r:NextNumber(0, 0.5)),
 			Enum.Material.Wood
 		)
-		local two = Look.part(
-			f,
-			"wedge",
-			v3(thick * 0.55, thick * 0.6, long * 0.82),
-			at * cf(0, -thick * 0.3, -long * 0.41) * ang(0, math.pi, 0) * ang(0, 0, math.pi),
-			c:Lerp(Color3.fromRGB(110, 74, 48), 0.35),
-			Enum.Material.Wood
-		)
-		one.CastShadow, two.CastShadow = true, false
+		p.Shape = Enum.PartType.CornerWedge
+		p.CastShadow = thick > 0.12
 	end
-	-- the way through is at the middle, 1.6 high. Nothing comes nearer to it than half a stud
+	-- the way through is in the middle, 1.6 high. Nothing comes nearer to it than one stud
 	local n = 0
-	for x = 449, 470, 0.85 do
-		for _, side in { -1, 1 } do
+	-- a board broke here: a bunch of slivers from one crack, the longest in the middle
+	local function crack(at: Vector3, out: Vector3, long: number)
+		local along = v3(0, 1, 0):Cross(out).Unit
+		for i = -4, 4 do
 			n += 1
-			local deep = r:NextNumber(0.75, 1.75)
-			local y = r:NextNumber(0.1, 2.5)
-			local foot = v3(x + r:NextNumber(-0.4, 0.4), y, 150 + side * 3.3)
+			local k = 1 - math.abs(i) * 0.16
 			sliver(
-				foot,
-				foot + v3(r:NextNumber(0.5, 1.7), r:NextNumber(-0.35, 0.35), -side * deep),
-				r:NextNumber(0.12, 0.3),
+				at + v3(0, i * 0.075, 0) + along * r:NextNumber(-0.12, 0.12) - out * 0.12,
+				(out + v3(0.75, i * 0.07 + r:NextNumber(-0.1, 0.1), 0)).Unit,
+				long * k * r:NextNumber(0.55, 1.1),
+				r:NextNumber(0.07, 0.17),
 				n
 			)
 		end
-		if n % 4 ~= 0 then
-			local foot = v3(x, 2.85, 150 + r:NextNumber(-2.2, 2.2))
+	end
+	for i, x in { 448.6, 450.4, 453.2, 456.2, 458.4, 461.6, 464.2, 467, 469.6 } do
+		local side = if i % 2 == 0 then 1 else -1
+		crack(v3(x, r:NextNumber(0.5, 2.1), 150 + side * 3), v3(0, 0, -side), r:NextNumber(0.9, 1.6))
+		crack(v3(x + 0.9, r:NextNumber(0.3, 2.3), 150 - side * 3), v3(0, 0, side), r:NextNumber(0.5, 1.1))
+		-- and thin ones that hang from above
+		for _ = 1, 5 do
+			n += 1
 			sliver(
-				foot,
-				foot + v3(r:NextNumber(0.3, 1), -r:NextNumber(0.35, 0.75), r:NextNumber(-0.2, 0.2)),
-				r:NextNumber(0.1, 0.22),
+				v3(x + r:NextNumber(-1, 1), 2.75, 150 + r:NextNumber(-2.4, 2.4)),
+				v3(r:NextNumber(0.1, 0.8), -1, r:NextNumber(-0.3, 0.3)).Unit,
+				r:NextNumber(0.2, 0.62),
+				r:NextNumber(0.05, 0.12),
 				n
 			)
 		end

@@ -1,6 +1,6 @@
 --!strict
--- Colours, materials and the few shapes everything is made of. Replace this and the *Look* files to change how the game
--- looks: nothing in here is asked by the rules.
+-- Plain parts, lights, and the outline of solid things. What you really see is sculpted with Kit/Make.
+-- Nothing in here is asked by the rules.
 local Look = {}
 
 local M = Enum.Material

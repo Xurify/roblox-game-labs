@@ -26,6 +26,7 @@ export type Box = typeof(setmetatable(
 		thing: Model?,
 		tall: number,
 		light: PointLight,
+		fall: UIGradient,
 		shown: number, -- where the thing lies in the tray, -0.5 to 0.5 of its length
 	},
 	Box
@@ -51,7 +52,18 @@ function Box.new(parent: Instance?, window: boolean): Box
 	local t = 0.035
 	-- the sleeve
 	local front = add(v3(W, H + t * 2, t), cf(0, 0, D / 2 + t / 2), CARD, 1)
-	Paper.decal(front, Enum.NormalId.Back, "label")
+	-- the label shines by itself and is told how bright it is: as a lit surface the match would burn it out
+	local face = Instance.new("SurfaceGui")
+	face.Name = "Label"
+	face.Face = Enum.NormalId.Back
+	face.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	face.CanvasSize = Vector2.new(1000, 664)
+	face.LightInfluence = 0
+	face.Brightness = 1
+	face.Parent = front
+	local label = Paper.image(face, "label", { Size = UDim2.fromScale(1, 1) })
+	local fall = Instance.new("UIGradient") -- the light comes from one side
+	fall.Parent = label
 	for _, s in { 1, -1 } do
 		local side = add(v3(W, t, D + t), cf(0, s * (H / 2 + t / 2), 0), CARD, 1)
 		Paper.decal(side, if s > 0 then Enum.NormalId.Top else Enum.NormalId.Bottom, "striker")
@@ -85,22 +97,6 @@ function Box.new(parent: Instance?, window: boolean): Box
 	else
 		local floor = add(v3(w, h, k), cf(0, 0, -d / 2 + k / 2), INSIDE, 0)
 		Paper.decal(floor, Enum.NormalId.Back, "cotton")
-		-- and it swells over the rim here and there
-		local r = Random.new(5)
-		for i = 0, 13 do
-			local a = i / 14 * math.pi * 2
-			local x, y = math.cos(a) * w * 0.44, math.sin(a) * h * 0.42
-			local s = v3(r:NextNumber(0.34, 0.5), r:NextNumber(0.24, 0.34), 0.2)
-			local lump = add(
-				s,
-				cf(x, y, -d / 2 + 0.06) * ang(0, 0, a + 1.57),
-				Color3.fromRGB(250, 246, 238),
-				0,
-				Enum.Material.Fabric,
-				"egg"
-			)
-			lump.CastShadow = false
-		end
 		lamp.Color, lamp.Brightness, lamp.Range = Color3.fromRGB(255, 220, 170), 0.9, 3.2
 	end
 	local bulb = add(v3(0.05, 0.05, 0.05), cf(0, 0.2, if window then 0.05 else 0.9), CARD, 0)
@@ -123,6 +119,7 @@ function Box.new(parent: Instance?, window: boolean): Box
 		thing = nil,
 		tall = 1,
 		light = lamp,
+		fall = fall,
 		shown = 0,
 	}, Box)
 end
@@ -157,6 +154,11 @@ function Box.place(self: Box, at: CFrame, u: number, turn: number?)
 		v = v * v * (3 - 2 * v)
 		thing:PivotTo(at * cf(self.shown * W, -self.tall / 2, -1.3 + 1.42 * v) * ang(0.12, math.pi + (turn or 0), 0))
 	end
+end
+-- how the label is lit: the colour at the bright end and at the dark end, and from where (0 = from the left, 90 = from above)
+function Box.lit(self: Box, near: Color3, far: Color3, from: number)
+	self.fall.Color = ColorSequence.new(near, far)
+	self.fall.Rotation = from
 end
 function Box.sleeve(self: Box): CFrame
 	return self.cframe * cf(self.way * W * 0.965 * self.u, 0, D / 2)

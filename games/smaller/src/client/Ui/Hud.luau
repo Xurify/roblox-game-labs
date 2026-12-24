@@ -81,7 +81,7 @@ local playLive = Live.new(play, -2)
 playLive:button(function()
 	Hud.play()
 end)
-local playThread = Thread.new(title, 1)
+local playThread = Thread.new(title, 5)
 play.ZIndex = 4
 local keys = plain(title, "Keys", px(0, 60), d2(0.5, 0, 1, -58))
 keys.AnchorPoint = MID
@@ -601,8 +601,8 @@ local slip = Paper.image(over, "slip", { AnchorPoint = MID, ZIndex = 2 }, { 24, 
 local slipText = Paper.text(slip, "", 46, INK, { Position = px(0, -5) })
 local slipSmall = Paper.text(slip, "", 28, INK, { FontFace = Paper.calm })
 local slipLive = Live.new(slip, -2.5)
-local mark = Paper.image(over, "postmark", { AnchorPoint = MID, Size = px(210, 210), ZIndex = 4 })
-local markText = Paper.text(mark, "", 78, Color3.fromRGB(34, 68, 80), { Position = px(0, -2) })
+local mark = Paper.image(over, "postmark", { AnchorPoint = MID, Size = px(150, 150), ZIndex = 4 })
+local markText = Paper.text(mark, "", 58, Color3.fromRGB(34, 68, 80), { Position = px(0, -2) })
 local markLive = Live.new(mark, -14)
 local newSlip = Paper.image(over, "slip", { AnchorPoint = MID, ZIndex = 2 }, { 24, 24, 296, 60 })
 local newLive = Live.new(newSlip, 2)
@@ -693,8 +693,8 @@ end
 -- the box of the end on the screen: its middle, and how wide its label is, as shares of the screen
 function Hud.boxAt(): (number, number, number)
 	local all = workspace.CurrentCamera.ViewportSize
-	local size = math.min(0.31, 0.36 * all.Y * 1.56 / all.X)
-	return 0.965 - size * 0.85, 0.36, size
+	local size = math.min(0.28, 0.33 * all.Y * 1.56 / all.X)
+	return 0.915 - size * 0.85, 0.35, size
 end
 -- what to show in the matchbox: what you brought, else what is new, else what is still out there
 function Hud.shown(r: Contract.Result): string?
@@ -729,9 +729,14 @@ function Hud.over(r: Contract.Result?)
 	end
 	slipSmall.Text = small
 	local tall = if small == "" then 96 else 128
-	slip.Size = px(math.max(long(name, 46, Paper.big), long(small, 28, Paper.calm)) + 96, tall)
-	slipText.Position, slipText.Size = px(0, if small == "" then -5 else -20), d2(1, -4, 1, 0)
-	slipSmall.Position, slipSmall.Size = px(0, 22), d2(1, -4, 1, 0)
+	-- room for the postmark, that is printed on this paper
+	local room = if r.got and r.count > 0 then 168 else 0
+	if room > 0 then
+		tall = 160
+	end
+	slip.Size = px(math.max(long(name, 46, Paper.big), long(small, 28, Paper.calm)) + 96 + room, tall)
+	slipText.Position, slipText.Size = px(0, if small == "" then -5 else -20), d2(1, -4 - room, 1, 0)
+	slipSmall.Position, slipSmall.Size = px(0, 22), d2(1, -4 - room, 1, 0)
 	markText.Text = if r.count > 0 then tostring(r.count) else ""
 	window:ClearAllChildren()
 	if r.got and r.next then
@@ -771,8 +776,8 @@ local function stepOver(all: Vector2)
 	local mid = v2(bx * all.X, by * all.Y)
 	local label = size * all.X
 	local low = mid.Y + label * 0.32 + 62 * q -- under the box
-	slip.Position = px(mid.X - label * 0.46, low + 12)
-	mark.Position = px(mid.X + label * 0.55, low - 20)
+	slip.Position = px(mid.X - label * 0.1, low + 34)
+	mark.Position = slip.Position + px(slip.Size.X.Offset / 2 - 104, 0)
 	newSlip.Position = px(mid.X + label * 0.36, mid.Y - label * 0.32 - 62 * q)
 	slipLive:set(t > 1.5)
 	if r.got and r.count > 0 and not markLive.on and t > 1.95 then

@@ -2,7 +2,9 @@
 -- Every change from one state to another: loading to title, title to playing, taking, shrinking, caught, the little door,
 -- the end, and Again. One camera that never jumps: each ride takes over from where the camera is and how fast it goes.
 -- Main calls:
---   Moments.setup({ root, home, village, hud, sound })    Moments.lit()  painted, strike the match
+--   Moments.first(root, hud, sound)  at once: the closed matchbox in the dark, while the world is still being made
+--   Moments.lit()  the label is painted, strike the match
+--   Moments.setup(home, village)  the world is there: the box may open. From now on Moments.step
 --   Moments.play(done)  into the evening, from the title or backwards out of the town. done() when nobody sees the town
 --   Moments.arrive(what, k, from, scale, body, chime)   Moments.late()   Moments.result(r)
 --   Moments.take(at)  Moments.caught()  Moments.hurry()  any key
@@ -66,6 +68,7 @@ local boxIn = Spring.new(0, 0.95, 0.8)
 local boxAt = math.huge
 local pending: (() -> ())? = nil
 local spotClock = 0
+local made = false -- the world is there
 local late_ = 0 -- seconds the hoist still has to move in this frame
 
 local veils: (Vector3) -> ()
@@ -112,16 +115,17 @@ local function makeMatch()
 	match = { root = head, light = light, flame = flame, board = board, parts = parts, at = at }
 end
 
-function Moments.setup(ctx: Ctx)
-	C = ctx
-	makeMatch()
-	titleBox = Box.new(ctx.root, true)
+function Moments.setup(home: any, village: any)
+	C.home, C.village = home, village
+	local ctx = C
 	endBox = Box.new(nil, false)
+	endBox:lit(Color3.fromRGB(255, 246, 232), Color3.fromRGB(224, 200, 182), 60)
 	paw = Paw.new(ctx.root)
 	splinters = Splinters.new(ctx.root)
 	swell = Swell.new(ctx.root, ctx.sound, function()
 		ctx.hud.tug()
 	end)
+	made = true
 	mood = Instance.new("ColorCorrectionEffect")
 	mood.Name = "Mood"
 	mood.Parent = Lighting
@@ -131,6 +135,7 @@ end
 
 -- ------------------------------------------------------------ the title
 local struck = math.huge -- clock when the match was struck
+local opens = math.huge -- clock when the box begins to open
 local TITLE = Spots.Title
 local FOV = 64
 local function titlePlace(open: number): (CFrame, number)
@@ -149,16 +154,13 @@ end
 -- where the match lies in the dark while everything is still being painted: the loading picture shows it there too
 local MATCH = cf(1.54, -1.15, -3.1) * ang(0, 0, -0.62)
 
-local function titleStep(dt: number)
+local function titleStep()
 	local t = clock - struck
-	local open = 0
-	if t > 1.7 then
-		local u = math.clamp((t - 1.7) / 1.7, 0, 1)
-		open = soft(u)
-		if t - dt <= 1.7 then
-			C.sound("slide")
-		end
+	if made and t > 1.7 and opens == math.huge then
+		opens = clock + 0.15
+		C.sound("slide")
 	end
+	local open = soft((clock - opens) / 1.7)
 	local at, _ = titlePlace(open)
 	local sway = cf(math.sin(clock * 0.5) * 0.035, math.sin(clock * 0.37) * 0.025, 0)
 		* ang(math.sin(clock * 0.41) * 0.004, math.sin(clock * 0.33) * 0.007, 0)
@@ -178,15 +180,33 @@ local function titleStep(dt: number)
 	local burn = if t < 0 then 0 else 1 - math.exp(-t * 7) + 1.1 * math.exp(-((t - 0.16) ^ 2) * 60)
 	local flick = 1 + 0.07 * math.sin(clock * 19) + 0.05 * math.sin(clock * 31 + 1)
 	match.light.Brightness = 0.17 * burn * flick
+	local b = math.min(burn, 1.25) * (0.75 + 0.25 * flick)
+	titleBox:lit(
+		Color3.fromRGB(12, 9, 10):Lerp(Color3.fromRGB(246, 226, 196), math.min(1, b * 0.94)),
+		Color3.fromRGB(8, 6, 8):Lerp(Color3.fromRGB(170, 126, 108), math.min(1, b * 0.94)),
+		-90 - 58
+	)
 	match.board.Enabled = t > 0
 	match.board.Size = UDim2.fromScale(0.5 * burn, 0.78 * burn * flick)
 	match.flame.Rotation = 3 * math.sin(clock * 6)
 	C.hud.knot = (titleBox:sleeve() * cf(Box.W * 0.36, -Box.H / 2, -0.1)).Position
-	if t > 2.7 and t - dt <= 2.7 or t > 2.7 and not C.hud.titled then
+	if clock - opens > 1 and not C.hud.titled then
 		C.hud.titled = true
 		C.hud.title(true)
 	end
 	C.hud.cover(if t < 0 then 0 else t / 0.3)
+end
+
+function Moments.first(root: Instance, hud: any, sound: any): (number) -> ()
+	C = { root = root, home = nil, village = nil, hud = hud, sound = sound }
+	makeMatch()
+	titleBox = Box.new(root, true)
+	titleBox.light.Brightness = 0
+	return function(dt: number)
+		clock += dt
+		camera().CameraType = Enum.CameraType.Scriptable
+		titleStep()
+	end
 end
 
 -- ------------------------------------------------------------ rides
@@ -443,7 +463,7 @@ function Moments.step(dt: number, h: number, body: any, hands: CFrame?)
 	end
 	spotClock += dt
 	if now == "title" and not rail then
-		titleStep(dt)
+		titleStep()
 	elseif now == "arrive" or now == "over" then
 		handsNow = hands or handsNow
 		if now == "arrive" then

@@ -28,6 +28,7 @@ local Figure = require(script.Parent.Figure)
 local House = require(script.Parent.House)
 local Hud = require(script.Parent.Ui.Hud)
 local Live = require(script.Parent.Ui.Live)
+local Make = require(script.Parent.Kit.Make)
 local Moments = require(script.Parent.Moments.Moments)
 local Paper = require(script.Parent.Ui.Paper)
 local Settings = require(script.Parent.Ui.Settings)
@@ -63,6 +64,19 @@ root.Parent = Workspace
 local loose = Instance.new("Folder")
 loose.Name = "Loose"
 loose.Parent = root
+-- the title comes first: a closed matchbox in the light of a match. Behind it the world is painted and sculpted, which
+-- takes some seconds (Make.progress goes from 0 to 1). Then the box opens
+local opening = RunService.RenderStepped:Connect(Moments.first(root, Hud, Sound.play))
+Paper.load({ "label", "table", "striker", "flame" }, 0.25)
+Moments.lit()
+task.spawn(function()
+	Paper.load({ "tagBig", "stamp", "stampWide", "buttonSmall" }, 0.006)
+	Paper.rest(0.006)
+	Watch.beat("painted")
+end)
+Make.load()
+Things.load()
+Figure.load()
 local home = House.new(root)
 local village = TownLook.new(root)
 local train = Toys.train(root)
@@ -1186,26 +1200,15 @@ village:show(town)
 Live.sound = function(name: string, pitch: number?)
 	Sound.play(name, { pitch = pitch })
 end
-Moments.setup({
-	root = root,
-	home = home,
-	village = village,
-	hud = Hud,
-	sound = Sound.play,
-})
+Moments.setup(home, village)
 Sound.music("town")
 local function hands()
 	Controls.play(state == "play" and not Tester.open and not Settings.isOpen)
 end
 Tester.start(hands)
 Settings.changed = hands
-task.spawn(function()
-	-- first what the title needs, in the dark, then the rest while the town is already to be seen
-	Paper.load({ "flame", "label", "striker", "table", "tagBig", "stamp", "stampWide", "buttonSmall" }, 0.25)
-	Moments.lit()
-	Paper.rest(0.006)
-	Watch.beat("painted")
-end)
+opening:Disconnect()
 frame(1 / 60) -- the very first picture is there before the first frame
 RunService:BindToRenderStep("ThimbleTown", Enum.RenderPriority.Camera.Value, frame)
+Make.progress = 1
 print(`[{Config.title}] client ready {Config.build}`)
