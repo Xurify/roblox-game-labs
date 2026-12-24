@@ -541,8 +541,7 @@ function Trip.crewList(self: Trip): { any }
 end
 -- may a friend take the wheel away from whoever sits there?
 function Trip.lazy(self: Trip): boolean
-	return self.driver ~= nil
-		and (self.pedal > self.tune.IDLE or self.t - self.driverSince > self.tune.ASLEEP_AT_WHEEL)
+	return self.driver ~= nil and (self.pedal > self.tune.IDLE or self.t - self.driverSince > self.tune.ASLEEP_AT_WHEEL)
 end
 function Trip.crew(self: Trip)
 	tell(self, "crew", { list = Trip.crewList(self) })

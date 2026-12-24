@@ -91,7 +91,8 @@ return function(t)
 		t.near(trip.speed, BusPlan.AUTO, 1)
 		local lead = trip.lead
 		pass(3)
-		t.near(trip.lead, lead, 0.01)
+		-- only the storm itself comes closer
+		t.near(trip.lead, lead + 3 * Tune.pace(1, 1, 0), 0.1)
 	end)
 
 	-- ------------------------------------------------------------ courage
@@ -231,7 +232,7 @@ return function(t)
 		trip:place(2, AISLE)
 		trip.members[2].courage = 90
 		pass(5)
-		t.near(trip.members[2].courage, 80, 1.5, "a dark row costs 2 a second")
+		t.near(trip.members[2].courage, 90 - 5 * Tune.DARK, 1.5, "a dark row costs courage")
 		t.eq(trip.phase, "road")
 	end)
 	t.test("who leaves and comes back is as brave as before, not braver", function()

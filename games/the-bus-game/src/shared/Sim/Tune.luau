@@ -17,7 +17,8 @@ Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing usef
 function Tune.pace(trip: number, players: number, carried: number): number
 	local late = math.max(0, (trip - 6) // 5)
 	local base = Tune.PACE[if trip <= 10 then trip else (trip - 6) % 5 + 6]
-	return base * Tune.PACE_CREW[if trip <= 5 then 1 else 2][math.clamp(players, 1, 4)] * Tune.CARRIED ^ carried - math.min(Tune.PACE_MOST, late * Tune.PACE_MORE)
+	return base * Tune.PACE_CREW[if trip <= 5 then 1 else 2][math.clamp(players, 1, 4)] * Tune.CARRIED ^ carried
+		- math.min(Tune.PACE_MOST, late * Tune.PACE_MORE)
 end
 Tune.SLOW = -0.6 -- a second with the pedal held
 Tune.SLOW_FREE = 4 -- so many seconds of pedal in one leg cost nothing (stones, kerbs)
