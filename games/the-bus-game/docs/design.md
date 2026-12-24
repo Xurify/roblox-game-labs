@@ -2,22 +2,23 @@
 
 **In one sentence:** you and your friends drive the school bus: bring every animal kid home before the storm, and find the aliens who sneaked on with a fake bus card.
 
-This is the plan. Its parts: `story.md` (stages, endings, how people talk), `dangers.md`, `copy.md` (every word), `look.md` (how it looks), `contract.md` (numbers, messages, who builds what). Change a number when you measured that it is wrong, and write that down in `decisions.md`.
+This is the plan. Its parts: `story.md` (stages, endings, how people talk), `dangers.md`, `wear.md` (courage, petrol, repairs, the kid in the costume), `copy.md` (every word), `look.md` (how it looks), `contract.md` (numbers, messages, who builds what). Change a number when you measured that it is wrong, and write that down in `decisions.md`.
 
 ## What the owner asked for
-A flawless co-op game for friends, best with two or three, up to four. Animal school kids who have to be home in time. Aliens with fake bus cards who can change into other creatures and things. Trouble on the road that you get out and fix while somebody keeps the kids happy: warm drinks, blankets, fights to break up. A bus that becomes a boat, and a submarine for kids who are half fish. Players who do not look like normal Roblox characters. A bus that grows, up to stairs and a second floor. Storm waves in which you pick up kids who are still outside. Some kids live in a shelter home: the hare and the moth at the little bus shelter stay. Many dangers, not only the storm. Never ending, slowly harder. A real workshop where you buy parts.
+A flawless co-op game for friends, best with two or three, up to four. Animal school kids who have to be home in time. Aliens with fake bus cards who can change into other creatures and things. Trouble on the road that you get out and fix while somebody keeps the kids happy: warm drinks, blankets, fights to break up. A bus that becomes a boat, and a submarine for kids who are half fish. Players who do not look like normal Roblox characters. A bus that grows, up to stairs and a second floor. Storm waves in which you pick up kids who are still outside. Some kids live in a shelter home: the hare and the moth at the little bus shelter stay. Many dangers, not only the storm. Never ending, slowly harder. A real workshop where you buy parts. A bus that breaks and has to be repaired, petrol stations where you refill. Courage for each player, so that one can get the other up. **The same game alone and together.** A kid in a Halloween costume who steals something important, gone for good if nobody says a word before it leaves.
 
 ## What is new here, and what is not
 - Exists already: keeping strange passengers off a bus (Last Bus Home, Route Zero), sorting real from fake patients and treating them (Animal Hospital).
 - Ours: **it is about bringing kids home**, not about surviving. **Every fake card belongs to a real kid** who was left standing somewhere: find the alien, read the card, fetch the kid. Aliens change shape **inside** the bus. **Only the driver's mirror shows what they are, and only for a moment.** The bus goes on land, on water and under water, in the same town.
 
-## Co-op first: six rules every mechanic has to pass
+## Co-op first: seven rules every mechanic has to pass
 1. Two can share it, one can still do it, four do not stand in each other's way. **We tune for two first**, then three, four, one.
 2. Nobody waits. There is always at least one open job for each player, and never more than about two.
-3. Everybody knows something the others do not. So you have to talk, or point.
-4. A mistake costs the team some seconds or a lamp and gives it a laugh. No single mistake ends a trip, and nobody can end it for the others.
-5. Nobody is ever out of the game.
+3. What you know depends on where you stand, never on who you are. Whoever sits at the wheel sees what nobody else sees, so you have to talk, or point, or go there yourself. The game never shows two people different things in the same place.
+4. A mistake costs some seconds, a lamp or some courage and gives everybody a laugh. No single mistake ends a trip, and nobody can end it for the others.
+5. Nobody is out of the game for longer than about 15 s. Who has lost all courage curls up and is got up again by a friend or a kid.
 6. Friends come and go at any time. **Who joins comes running behind the bus and is pulled in on a rope** through the round hatch at the back: on board after 6 s, on land and on water.
+7. **Alone it is the same game.** Same trips, dangers, tools and endings. Numbers may differ with the size of the crew, rules never do. If one player cannot handle something, it changes for everybody.
 
 **1 to 4 players in one bus, one bus per server.** More players bring more to do, never harder single jobs. If the fourth is without a job for more than 8 s at a time and one repair does not help, the maximum goes back to 3.
 
@@ -30,7 +31,7 @@ Point at something: a big paw in your colour appears there for everybody. The dr
 ## One trip, 5 to 7 minutes (the first one 4)
 1. **Workshop.** Sit down and the gate opens.
 2. **School.** Everybody gets out. Three kids at a time hold up their bus cards. A kid hurries in by itself after 4 s, or at once when you wave it in. You only have to act to **stop** one. With one player 25 s, with three 10.
-3. **Road,** 15 to 35 s between stops, never longer. Somebody drives, the others look after the kids and hunt what does not belong. Once per trip something lies across the road.
+3. **Road,** 15 to 35 s between stops, never longer. Somebody drives, the others look after the kids and hunt what does not belong. Once per trip something lies across the road. Every second or third trip the needle is low and you turn into a petrol station.
 4. **First home.** One house, two to four brothers and sisters.
 5. **The rescue,** if you caught the alien: its card shows a real kid, waving from under a tree. If you did not, you see it wave as you drive past.
 6. **The storm wave** (below), then the covered bridge.
@@ -45,7 +46,9 @@ Steer around puddles and bumps: hit one and everybody inside hops, and full mugs
 
 ### Two things you can lose
 - **Lead,** the seconds between you and the storm. It hangs over the windscreen as a little bus, houses and a cloud. Driving well wins, standing and driving slowly costs. What is left goes with you into the next trip. No other timer. Caught by the storm: one minute to break out together (`story.md`).
-- **The ten lamps** along the ceiling, the courage of the kids. A danger answered wrongly puts one out, never more than two. A calm minute or a lamp relit by hand brings them back. All ten out: the run ends.
+- **Courage,** one for each player: five glowing buttons on your raincoat. Dangers near you and dark rows cost some, cocoa, calm and light bring it back. At 0 your hood snaps shut and you are a yellow ball on the floor, until a friend pulls it open, or a happy kid does. Everybody curled up and no kid left to help: the run ends (`wear.md`).
+
+The ten lamps along the ceiling are plain light. A danger answered wrongly puts one out, and a dark row costs courage.
 
 ## The kids
 Small, charming, each kind moves in its own way: hare, moth, hedgehog, duckling, then mouse, frog, cat, owl. School bags, caps, lunch boxes. Under water: goldfish, pufferfish, seahorse kids, with a bowl of water over the head when they are in the air.
@@ -60,9 +63,10 @@ They show what they need with their body and one small picture that you can read
 | scared (thunder, dangers) | sit down beside them for 2 s | trip 1, only in the storm |
 | sick from bends and bumps | paper bag, quickly | boat |
 | fish kid is dry | fill up the bowl | submarine |
+| needs the toilet | turn into the petrol station | trip 4 |
 
 **How often:** alone one new need every 10 s, with two players every 5.5, with three every 3, with four every 2.3. Only players who do something count. No new need while nobody is inside, and the old ones wait. None during a chase. So the kids never punish you for getting out.
-A happy kid pays more and is quiet. A kid you forget gives up and sulks; forgotten twice, it packs its bag and walks home by itself until you fetch it (`wear.md`, after round 1 is joined).
+A happy kid pays more and is quiet. A kid you forget gives up and sulks; forgotten twice, it packs its bag and walks home by itself until you fetch it. Happy kids also get **you** up when you have lost your courage (both in `wear.md`).
 
 ## The aliens
 Small, soft, a bit slimy, one big eye, very bad at being a kid. Never gruesome. **Always two in a trip:** one comes with a card, one jumps on in the storm, where nobody has time for cards.
@@ -84,12 +88,14 @@ The aliens in the box are not enemies. Their own school bus broke down in the st
 ## Trouble on the road
 The bus itself breaks as well, mostly from bad driving, and you decide when to stop and repair it: `wear.md`.
 The bus stops and the door opens. Go together and be quick, or leave somebody with the kids: that is the choice. Every trouble is one kind of work: **one alone needs 20 s, two together 10 s, a third is never needed.** Everything happens in the light of the headlamps, three seconds from the door.
-- First: **the fallen tree** (a long saw with two handles) and **mud** (one pushes, one steers; alone with planks).
-- With the boat: **geese** (lead them away with bread) and the **flat tyre** (the new wheel rolls away down the hill).
-- Later: a bridge with a hole, steam from the bonnet.
+- First: **the fallen tree** (a long saw with two handles), the **flat tyre** (the old wheel rolls away down the hill) and **mud** (push and steer, or lay planks).
+- With the boat: **geese** (lead them away with bread), an engine that boils, a door that jams, headlamps that go out.
+- Later: a bridge with a hole.
+
+**Petrol stations,** from trip 4: two on every trip, and you decide at the wheel whether to turn in. The nozzle fills by itself, a kid runs to the toilet, and sometimes two come back.
 
 ## Dangers
-The Hitchhiker you never stop for, the Tapper you draw the curtain for, fire in the cocoa machine; then the Substitute for whom everybody has to be silent, the Other Bus you must not wave at, and more in every stage. Each has one rule of its own. All of it is in `dangers.md`. They are as important as the kids and the aliens.
+The Hitchhiker you never stop for, the Tapper you draw the curtain for, fire in the cocoa machine; then the Substitute for whom everybody has to be silent, the Other Bus you must not wave at, the petrol station that is none, and more in every stage. And **a kid in a costume** who puts one of your things into its bag: hold out your paw before it gets off, or the thing is gone for the rest of the run. Each has one rule of its own. All of it is in `dangers.md`. They are as important as the kids and the aliens.
 
 ## The storm wave, 45 to 75 s
 The radio crackles, the town siren starts, the light turns green-grey, a black wall stands behind you. Kids wait at the kerb, always on the right side, each with a small lantern, one about every 12 s. **Hold the pedal, shave past the kerb, and a friend in the open door catches the kid as it jumps.** Too fast or too far away: missed, and you scream at each other. If nobody is at the door, stop for 3 s and the kid climbs in alone.
@@ -105,8 +111,8 @@ At the end the bus shoots into a covered bridge: silence, dripping, everybody br
 ## The workshop: where the bus grows
 A real place, no menu. After each trip you drive in; the storm waits. A mechanic with moods runs it.
 - Parts hang on the walls in full size with a price tag. Walk up and you see the part on your bus as a chalk outline.
-- Buy it and **put it on yourselves**: carry it, hold it, bolt it, 5 to 10 s. Big parts need two pairs of paws; alone the crane helps.
-- **Small shelf,** for the next trip: spare wheel, thermos, bread, a bell. **Big parts,** for ever: paint, curtains, horns, brighter lamps, a second tap, more benches, a wide door, a winch, and the largest in two pieces: **stairs and a second floor** with a glass roof and eight more places.
+- Buy it and **put it on yourselves**: carry it, hold it, bolt it, 5 to 10 s. Big parts need two pairs of paws, or one pair and the crane.
+- **Small shelf,** for the next trip: spare wheel, petrol can, thermos, bread, a bell. **Big parts,** for ever: paint, curtains, horns, brighter lamps, a second tap, more benches, a wide door, a winch, and the largest in two pieces: **stairs and a second floor** with a glass roof and eight more places.
 - One new part comes at every stage, visible before under a sheet.
 - Two roads lead out, each with its picture: the calmer one, or the one that pays more. The driver steers into one while the others shout.
 - Here you also choose your animal, look at your photographs, and start a run. When the town floods, it floats. Whoever is ready sits down in the bus; with strangers at most 60 s.
@@ -127,15 +133,16 @@ A handmade storybook. A small, warm, lit bus in a big world. It begins in golden
 
 ## What comes first
 **Every round is finished and beautiful before the next one starts.** A round is good when a trip in it is fun five times in a row.
-1. **The dry town,** trips 1 to 5: shelter, school, Lantern House, two family houses, workshop. Four kinds of kids, both alien tricks, tree and mud, Hitchhiker, Tapper, fire, the storm, 30 s on floats.
-2. **The boat,** trips 6 to 10: the other four kinds, upstairs windows, fog and leaks, geese and tyre, the Substitute, the Other Bus, stairs and second floor, the first small stories.
+1. **The dry town,** trips 1 to 5: shelter, school, Lantern House, two family houses, workshop. Four kinds of kids, both alien tricks, tree, mud and flat tyre, Hitchhiker, Tapper, fire, the storm, 30 s on floats, courage for each player. Right after the parts are joined: petrol station, kid in the costume, kids who walk off (`wear.md`).
+2. **The boat,** trips 6 to 10: the other four kinds, upstairs windows, fog and leaks, geese, boiling engine, jammed door, headlamps, the Substitute, the Other Bus, the wrong petrol station, stairs and second floor, the first small stories.
 3. **The submarine,** trips 11 to 15: fish kids and their homes, the dangers of the deep.
 4. **The air,** trip 16 on: wings, the aliens' broken bus, twists.
 
 ## Measured with simulated crews (1, 2, 3 and 4 players)
-- Two careful players: 70 to 80 % of runs that start at trip 1 finish the first stage, 30 to 40 % of runs that start at a stage finish it. One alone, three and four within 10 points of that. Two careless ones: at most 25 %, but nearly everybody floats across the river on trip 3.
+- Two careful players: 70 to 80 % of runs that start at trip 1 finish the first stage, 30 to 40 % of runs that start at a stage finish it. **One alone, three and four within 10 points of that, with exactly the same rules.** Two careless ones: at most 25 %, but nearly everybody floats across the river on trip 3.
 - Open jobs per player between 0.7 and 2 for 85 % of the time. Nobody without a job for more than 8 s.
 - At least one hunt inside the bus in 95 % of all trips, also for crews that check every card.
 - A careful pair finds 70 to 85 % of the aliens, one who grabs at random at most 30 %.
 - Trip length 5 to 7 min, first trip 3.5 to 4.5.
+- Who curls up is up again after at most 15 s in 95 % of cases. More targets for courage, petrol, repairs and the kid in the costume: `wear.md`.
 - Join, leave, and nobody at the wheel at any second: the trip always goes on. One player who does nothing, or everything wrong, costs the others at most 10 points.
