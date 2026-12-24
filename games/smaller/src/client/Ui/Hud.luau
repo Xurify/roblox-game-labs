@@ -658,7 +658,7 @@ end)
 type Keeper = { id: string, live: Live.Live, bow: Live.Live, thread: Thread.Thread, tag: GuiObject, at: Vector2 }
 local keepers: { Keeper } = {}
 local spare: { [string]: Keeper } = {}
-local waiting = false
+local waiting, waitAt = false, 0
 local result: Contract.Result? = nil
 local overAt = math.huge
 local chosen: string? = nil
@@ -837,8 +837,7 @@ local function stepOver(all: Vector2)
 end
 -- pressed Again or Play, but friends are still looking at what they brought
 function Hud.wait()
-	waiting = true
-	againText.Text, playText.Text = "...", "..."
+	waiting, waitAt = true, os.clock()
 	againLive:down()
 	againLive.press.goal = 0
 	playLive:down()
@@ -930,6 +929,10 @@ function Hud.step(state: string, holds: boolean, dt: number)
 	Thread.scale = s
 	local all = view()
 	Live.step(dt)
+	-- only when somebody else is really still looking
+	if waiting and os.clock() - waitAt > 0.7 and againText.Text ~= "..." then
+		againText.Text, playText.Text = "...", "..."
+	end
 	stepLine(dt)
 	table.clear(taken)
 	for _, m in marks do

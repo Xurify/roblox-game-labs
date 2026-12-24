@@ -282,6 +282,9 @@ local function tester(s: Seat, what: any, arg: any)
 		Tell:FireClient(s.player, { kind = "born", id = p.id, born = p.born, late = 0 })
 	elseif what == "prep" and r and type(arg) == "string" and Room.PrepOf[arg] and not r.done[arg] then
 		r.done[arg] = true
+		if p then
+			table.insert(p.did, arg)
+		end
 		local tool = Room.PrepOf[arg].tool
 		if tool then
 			r.tools[tool].used = true
