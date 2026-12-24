@@ -204,7 +204,9 @@ function Him.step(self: any, dt: number): boolean?
 		end
 		local top = (if n % 3 == 0 then 15.9 else 15.3) + (1 - down) * 7
 		local sway = sin(t * 2.4) * 0.04
-		him:step(dt, up * cf(0, top, 0) * ang(0, 0, pi + sway) * up:Inverse())
+		-- chin up, turned at the neck, or the brim of the hat hides the eyes
+		local chin = cf(0, 7.4, 0) * ang(0.45, 0, 0) * cf(0, -7.4, 0)
+		him:step(dt, up * cf(0, top, 0) * ang(0, 0, pi + sway) * chin * up:Inverse())
 		for i, when in { 1.5, 2, 2.5 } do
 			if u >= when and u - dt < when then
 				self.kit.sound("danger_knock", at.Position + v3(0, 7, 0), 0.7 + i * 0.1)
