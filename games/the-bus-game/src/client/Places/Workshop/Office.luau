@@ -308,8 +308,8 @@ function Office.carve(s: Set)
 		-- one lamp under the ceiling, one on the desk
 		b:blob(v3(1.5, 1, 1.5), 2, cf(Office.CENTRE + v3(0, 1.3, 0)), c(255, 218, 150))
 	end, nil, { low = 1, high = 1, under = 0, grain = 0 })
-	s:lamp(Office.CENTRE, 12, House.WARM, 0.95)
-	s:lamp(v3(X0 - 1, F + 3, -42), 9, House.WARM, 0.4) -- what falls through the window on the floor
+	s:lamp(Office.CENTRE, 12, Hall.WARM, 0.95)
+	s:lamp(v3(X0 - 1, F + 3, -42), 9, Hall.WARM, 0.4) -- what falls through the window on the floor
 end
 
 -- the pigeon: body (origin at its feet) and head (origin at the neck). It looks along +z

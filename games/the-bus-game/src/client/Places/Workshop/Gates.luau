@@ -87,13 +87,14 @@ local function shape(q: Brush, pts: { Vector2 }, col: Color3, up: Color3?)
 	end
 	local z = deep(q)
 	local mid = Vector2.zero
-	local y0: number, y1: number = math.huge, -math.huge
+	local y0, y1 = 1e6, -1e6
 	for _, p in list do
 		mid += p / #list
-		y0, y1 = math.min(y0, p.Y), math.max(y1, p.Y)
+		y0 = math.min(y0, p.Y)
+		y1 = math.max(y1, p.Y)
 	end
 	local function tint(p: Vector2): Color3
-		return if up then col:Lerp(up, (p.Y - (y0 :: number)) / math.max(y1 - y0, 0.01)) else col
+		return if up then col:Lerp(up, (p.Y - y0) / math.max(y1 - y0, 0.01)) else col
 	end
 	local m = q.b:vert(v3(mid.X, mid.Y, z), tint(mid))
 	local ids = {}
@@ -253,8 +254,11 @@ local function calm(q: Brush)
 	for i, x in { -11.6, -10, 9.2, 11.6 } do
 		tree(q, x, far(x) - 0.4, 0.62 + i % 2 * 0.14, if i % 2 == 0 then c(206, 118, 58) else c(120, 134, 72))
 	end
-	house(q, -6.6, far(-6.6) - 0.5, 1.6, 1.4, c(244, 224, 186), c(196, 78, 58), 0)
-	quad(q, -6.6, far(-6.6) - 0.2, 0.44, 0.6, c(255, 206, 110))
+	house(q, -8.2, far(-8.2) - 0.3, 2.6, 2, c(244, 224, 186), c(196, 78, 58), 0)
+	quad(q, -8.6, far(-8.2) + 0.5, 0.5, 0.7, c(255, 206, 110))
+	quad(q, -7.6, far(-8.2) + 0.5, 0.5, 0.7, c(255, 206, 110))
+	house(q, 2.2, far(2.2) - 0.3, 1.8, 1.3, c(226, 180, 146), c(120, 96, 118), 0)
+	quad(q, 2.2, far(2.2) + 0.2, 0.4, 0.5, c(255, 206, 110))
 	hill(6.4, 1, 0.24, 3.4, c(96, 118, 62), c(150, 162, 82))
 	road(q, function(t)
 		return -3.4 + sin(t * 4.6) * 4.6 * (1 - t * 0.55) + t * 2.2
@@ -378,8 +382,8 @@ local function pays(q: Brush)
 	bus(q, 0.3, 2.7, 1.5)
 	-- one lamp
 	quad(q, 4.9, 1.4, 0.26, 7.6, c(38, 38, 58))
-	disc(q, 4.9, 9.4, 1.7, c(120, 112, 120), nil, 1)
-	disc(q, 4.9, 9.4, 0.7, c(255, 216, 128))
+	shape(q, { v2(4.3, 8.6), v2(5.5, 8.6), v2(5.7, 10), v2(4.1, 10) }, c(252, 190, 92), c(255, 226, 150))
+	shape(q, { v2(3.9, 10), v2(5.9, 10), v2(4.9, 11) }, c(38, 38, 58))
 	-- rain
 	for i = 0, 43 do
 		local x, y = -14 + hash(i, 11) * 28, 3 + hash(i, 12) * 21
@@ -487,7 +491,7 @@ function Gates.leaf(pay: boolean, right: boolean): MeshPart?
 					local dx, dy = p.X - lx, (HIGH + 1 - p.Y) * 0.6
 					k += exp(-(dx * dx + dy * dy) / 90)
 				end
-				b.c[i] = vary(b.c[i], 0.72 + 0.42 * math.min(k, 1.15))
+				b.c[i] = vary(b.c[i], (if pay then 1.12 else 0.92) + (if pay then 0.62 else 0.4) * math.min(k, 1.15))
 			end
 			b.p[i] = p - v3(hinge, 0, 0)
 		end
@@ -534,6 +538,12 @@ function Gates.hatch(): MeshPart?
 				ring[i + 1] = v3(e[1] + cos(a) * 2.45, e[2] + sin(a) * 2.45, 0)
 			end
 			b:tube(ring, 0.42, 8, K.brass)
+			b:lathe(
+				{ v2(3.3, -0.3), v2(3.3, 0.3), v2(2.3, 0.36), v2(2.3, -0.36), v2(3.3, -0.3) },
+				26,
+				cf(e[1], e[2], 0) * ang(pi / 2, 0, 0),
+				vary(K.teal, 1.1)
+			)
 			for _, a in { 0, pi / 2 } do
 				b:tube(
 					{ v3(e[1] + cos(a) * 2.4, e[2] + sin(a) * 2.4, 0), v3(e[1] - cos(a) * 2.4, e[2] - sin(a) * 2.4, 0) },

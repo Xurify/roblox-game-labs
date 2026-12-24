@@ -369,18 +369,19 @@ end
 
 function Shop.lights(self: any)
 	local function lamp(at: Vector3, range: number, power: number, col: Color3?, shadows: boolean?): PointLight
-		local l = self.live:light((Live.FRAME:Inverse() * at) :: any, range, power, shadows, col)
+		local l = self.live:light((Live.FRAME:Inverse() * at) :: any, range, power, shadows, col or Hall.WARM)
 		table.remove(self.live.lamps)
 		table.insert(self.lamps, { l, power })
 		return l
 	end
 	lamp(Office.CENTRE, 17, 1.1)
 	lamp(v3(31, F + 8, -32), 17, 0.9)
-	lamp(v3(36, F + 14, -16.5), 20, 0.9)
-	lamp(v3(36, F + 14, -5.5), 20, 0.9)
+	lamp(v3(31, F + 12, -16.5), 20, 0.62)
+	lamp(v3(31, F + 12, -5.5), 20, 0.62)
 	lamp(Nook.TABLE + v3(0, 6.4, 0), 14, 1.1)
 	lamp(Nook.SHEET + v3(-3, 13, 0), 22, 0.8)
 	lamp(v3(37, F + 12, 38.5), 16, 0.8)
+	lamp(v3(0, F + 20, Hall.Z1 - 8), 30, 0.9)
 	for _, x in { Hall.EASY.X, Hall.PAY.X } do
 		lamp(v3(x, F + 24, Hall.Z0 + 8), 34, 1.1)
 	end
@@ -668,7 +669,7 @@ function Shop.step(self: any, dt: number)
 		local k = 0.86 + 0.1 * sin(t * 11) * sin(t * 7.3) + 0.08 * sin(t * 23.7)
 		self.glow.Brightness = (1.1 + 0.8 * self.dusk) * k
 		if self.fire then
-			self.fire.Color = c(255, 226, 190):Lerp(c(226, 160, 110), 1 - k)
+			self.fire.Color = c(255, 236, 220):Lerp(c(200, 150, 130), (1 - k) * 2)
 		end
 	end
 	-- the kettle: still, then it trembles, then it dances

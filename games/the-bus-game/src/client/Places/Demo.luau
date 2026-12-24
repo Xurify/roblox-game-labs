@@ -153,7 +153,9 @@ local VIEWS: { string } = {} -- names of pictures, empty = all
 
 function Demo.play(kit: any)
 	light(false)
-	land(kit.parent)
+	local ground = Instance.new("Folder")
+	land(ground)
+	ground.Parent = if ONLY[1] == "workshop" then nil else kit.parent
 	local now: any = nil
 	RunService.Heartbeat:Connect(function(dt)
 		if now then
@@ -249,15 +251,63 @@ function Demo.workshop(kit: any, shot: (string, string, Vector3, Vector3) -> (),
 		light(key == "storm")
 		task.wait(0.8)
 		local n = "shop-" .. key
+		kit.bus.model.Parent = nil
+		shot(n, "0front", v3(-3, 6.4, -14), v3(3, 9.4, -50))
+		kit.bus.model.Parent = kit.parent
 		shot(n, "1wheel", v3(-5.2, 5.9, -16.6), v3(3, 8, -50))
 		shot(n, "2door", v3(9.8, 5, -16), v3(40, 5.4, -15))
 		shot(n, "3stove", v3(27, 4.6, 5.5), v3(38, 4.6, 5.8))
 		shot(n, "4wide", v3(-26, 13, -46), v3(24, 5, 6))
-		shot(n, "5office", v3(24, 5, -30), v3(37, 6.2, -50))
+		shot(n, "5office", v3(24, 6, -36), v3(36, 6.6, -49))
 		shot(n, "6walk", v3(17, 4.6, -14), v3(33, 5, 6))
 		shot(n, "7parts", v3(24, 5, -11), v3(42, 8.6, -11))
 		shot(n, "8back", v3(20, 5, 2), v3(33, 5, 28))
 		shot(n, "9left", v3(16, 9, 36), v3(-20, 9, -26))
+	end
+	-- what moves: twelve pictures each
+	if #VIEWS == 0 or table.find(VIEWS, "film") then
+		light(true)
+		shop.keep = true
+		shop:sheet("boat")
+		local me = CFrame.lookAt(v3(24, 1, -13), v3(9, 1, -13))
+		local from = CFrame.lookAt(v3(29, 1, -13), v3(37, 1, -13))
+		shop:outline("horns")
+		for i = 0, 11 do
+			local t = i / 11
+			if i == 0 then
+				shop:carry("door", function()
+					return from
+				end)
+				shop:crane("door")
+			elseif i == 3 then
+				from = me
+				shop:outline("door")
+			elseif i >= 5 then
+				shop:bolt("door", (i - 5) / 6)
+			end
+			kit.look(v3(29, 6.5, -30), v3(12, 4, -11))
+			task.wait(0.4)
+			kit.shot(string.format("film-a%02d", i))
+			if t == 1 then
+				shop:crane(nil)
+				shop:outline("lamps")
+			end
+		end
+		shop:behind(0)
+		shop:fall()
+		for i = 0, 5 do
+			kit.look(v3(17, 6, 14), v3(2, 10, 44))
+			task.wait(0.05)
+			kit.shot(string.format("film-b%02d", i))
+		end
+		shop:roads(false, true)
+		for i = 0, 5 do
+			shop:gate(i / 5)
+			kit.bus.model.Parent = nil
+			kit.look(v3(2, 7, -12), v3(4, 9, -50))
+			task.wait(0.15)
+			kit.shot(string.format("film-c%02d", i))
+		end
 	end
 	set(nil)
 	shop:destroy()

@@ -623,6 +623,7 @@ make.bell = {
 
 -- ---------------------------------------------------------------- places
 local wall = Hall.right
+local OUT = Nook.DEEP - 0.1
 -- on the right side of the bus, looking out to the right
 local function side(x: number, y: number, z: number): CFrame
 	return CFrame.fromMatrix(v3(x, y, z), -Vector3.zAxis, Vector3.yAxis, Vector3.xAxis)
@@ -666,40 +667,40 @@ end
 
 local RACK = cf(-7.6, 7.2, -9.5) * ang(0, pi / 2, 0) -- over the benches on the left (contract.md, Bus/Inside.rack)
 Stock.PARTS = {
-	curtains = { wall = wall(F + 13.2, -19, 1.1), bus = side(8.3, 6.8, -9), size = v3(5.6, 5, 1), chalk = windows },
+	curtains = { wall = wall(F + 13.2, -19, OUT), bus = side(8.3, 6.8, -9), size = v3(5.6, 5, 1), chalk = windows },
 	horns = {
-		wall = wall(F + 13.4, -13.9, 1.1),
+		wall = wall(F + 13.4, -13.9, OUT),
 		bus = cf(4.4, 14.2, -20.6) * ang(0, pi, 0),
 		size = v3(3.4, 2, 3.4),
 		chalk = { rect(cf(4.4, 14.3, -24.4), 3.6, 2.6, 0.9), circle(cf(4.4, 14.4, -24.6), 0.8) },
 	},
 	seats = {
-		wall = wall(F + 7, -18.7, 1.1),
+		wall = wall(F + 7, -18.7, OUT),
 		bus = side(5.4, 1.9, 10.5) * ang(0, pi, 0) * cf(0, 0, -3),
 		size = v3(5.6, 4.6, 2.6),
 		chalk = benches,
 	},
 	winch = {
-		wall = wall(F + 7.2, -13.6, 1.1),
+		wall = wall(F + 7.2, -13.6, OUT),
 		bus = cf(0, 1.1, -24.4) * ang(0, pi, 0),
 		size = v3(4.4, 3.4, 2.4),
 		chalk = { rect(cf(0, 1, -25.6), 4.6, 3.2, 0.7) },
 	},
-	lamps = { wall = wall(F + 13, -8.4, 1.1), bus = cf(3.4, 8.6, -10.2), size = v3(4.8, 3.4, 2.6), chalk = lamps },
+	lamps = { wall = wall(F + 13, -8.6, OUT), bus = cf(3.4, 8.6, -10.2), size = v3(4.8, 3.4, 2.6), chalk = lamps },
 	cocoa2 = {
-		wall = wall(F + 7.4, -8.6, 1.1),
+		wall = wall(F + 7.4, -8.6, OUT),
 		bus = cf(-6.4, 4.9, 23.6) * ang(0, pi, 0),
 		size = v3(4, 5, 3.6),
 		chalk = { rect(cf(-6.4, 5, 19.6), 4, 5, 1) },
 	},
 	door = {
-		wall = wall(F + 9.6, -2.8, 1.1),
+		wall = wall(F + 9.6, -3, OUT),
 		bus = side(9.1, 4.7, -16),
 		size = v3(7, 9.6, 1.2),
 		chalk = { rect(side(9.5, 4.8, -16), 7.4, 9.8, 0.6) },
 	},
 	paint = {
-		wall = wall(F + 2.7, -9.4, 5.4),
+		wall = wall(F + 2.7, -4.6, 6.6),
 		bus = side(10.5, 1.2, 12),
 		size = v3(6, 3, 3.6),
 		chalk = {
