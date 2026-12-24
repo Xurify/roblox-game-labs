@@ -171,13 +171,25 @@ local function travel(dt: number)
 		odo += (at - odo) * math.min(1, dt * 5)
 		odo = math.max(odo, before)
 	elseif state.leg > 0 then
-		-- it stands: the last hand's breadth
+		-- it stands: the last hand's breadth, then snap clean so wheels do not creep
 		local target = legStart + told.dist
-		odo += (target - odo) * math.min(1, dt * 8)
-		speed *= math.max(0, 1 - dt * 8)
+		local gap = target - odo
+		if math.abs(gap) < 0.12 and math.abs(told.speed) < 0.5 then
+			odo = target
+			speed = 0
+		else
+			odo += gap * math.min(1, dt * 8)
+			speed *= math.max(0, 1 - dt * 8)
+			if math.abs(speed) < 0.8 and math.abs(told.speed) < 0.5 then
+				speed = 0
+			end
+		end
 	else
 		-- in the workshop
 		speed *= math.max(0, 1 - dt * 8)
+		if math.abs(speed) < 0.5 then
+			speed = 0
+		end
 	end
 	local to = if moves() then told.x else 0
 	sway += (to - sway) * math.min(1, dt * 7)
