@@ -21,7 +21,7 @@ TownLook.__index = TownLook
 local rgb, v3, cf, ang = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
 local M = Enum.Material
 local pi, sin, cos = math.pi, math.sin, math.cos
-local WARM = rgb(255, 180, 92)
+local WARM = rgb(255, 184, 110)
 local DARK = rgb(44, 50, 84)
 
 local TALL = {
@@ -170,7 +170,8 @@ function TownLook.new(parent: Instance): TownLook
 		end
 		return true
 	end
-	Look.box(folder, "townfloor", v3(456, -4, MID - WALL), v3(BACK, 0, MID + WALL)).Color = rgb(92, 70, 66)
+	Look.box(folder, "townfloor", v3(456, -4, MID - WALL), v3(BACK, 0, MID + WALL)).Color = rgb(70, 132, 132);
+	(folder:FindFirstChild("townfloor") :: Part).Material = M.Fabric
 
 	-- ---------------------------------------------------------- the hill
 	for k, st in STEPS do
@@ -259,8 +260,8 @@ function TownLook.new(parent: Instance): TownLook
 
 	-- ---------------------------------------------------------- square and street
 	job(function()
-		local cream, red = rgb(232, 214, 180), rgb(176, 62, 54)
-		local list = { cream, red, rgb(70, 112, 128), rgb(206, 150, 74), rgb(120, 80, 62), rgb(196, 168, 140) }
+		local cream, red = rgb(196, 176, 142), rgb(168, 56, 50)
+		local list = { cream, red, rgb(70, 112, 128), rgb(196, 138, 62), rgb(120, 80, 62), rgb(150, 126, 140) }
 		local spots: { { number } } = {}
 		for _ = 1, 2600 do
 			local x, z = rng:NextNumber(474, 574), rng:NextNumber(125, 175)
@@ -316,7 +317,7 @@ function TownLook.new(parent: Instance): TownLook
 			local m = Make.put("lamp", Street.lamp, at, folder)
 			local glow = m:FindFirstChild("glow")
 			if glow then
-				Look.light(glow, WARM, 0.7, 24)
+				Look.light(glow, WARM, 0.5, 22)
 			end
 		end)
 	end
@@ -353,9 +354,6 @@ function TownLook.new(parent: Instance): TownLook
 			Make.put("ladder", Street.ladder, at * ang(-0.24, 0, 0), folder, if q[2] == 1 then 0.55 else 0.86)
 		end)
 	end
-	job(function() -- a bridge over the street
-		Make.put("bridge", Street.bridge, cf(556, 15.2, 150) * ang(0, 0, 0), folder, 2.55)
-	end)
 	for i, q in { { 520, 14, 124, 2.4 }, { 536, 13, 178, 2.0 }, { 500, 15, 178, 1.9 }, { 556, 19, 118, 2.2 } } do
 		job(function()
 			Make.put("washing", Street.washing, cf(q[1], q[2], q[3]) * ang(0, (i % 2 - 0.5) * 0.3, 0), folder, 0.95)
@@ -392,8 +390,7 @@ function TownLook.new(parent: Instance): TownLook
 	job(function()
 		local wires: { { Vector3 } } = {}
 		local bulbs: { { any } } = {}
-		local hues =
-			{ rgb(255, 196, 108), rgb(255, 196, 108), rgb(255, 120, 84), rgb(255, 196, 108), rgb(150, 210, 190) }
+		local hues = { rgb(246, 132, 44), rgb(246, 144, 56), rgb(230, 60, 40), rgb(246, 132, 44), rgb(70, 140, 170) }
 		local ends = {
 			{ v3(484, 25, 96), v3(520, 30, 204), 9 },
 			{ v3(520, 30, 204), v3(540, 31, 94), 9 },
@@ -469,6 +466,30 @@ function TownLook.new(parent: Instance): TownLook
 		p.Color, p.Material = rgb(74, 58, 72), M.WoodPlanks
 	end
 	Look.box(folder, "ceiling", v3(456, HIGH, MID - WALL), v3(BACK, HIGH + 4, MID + WALL)).Color = rgb(20, 18, 36)
+
+	-- nail holes: the stars of this sky. And cold light on the wood up there
+	job(function()
+		Make.put("holes", function(p: Make.Pen)
+			for i = 0, 190 do
+				local y = 44 + (i * 0.618 % 1) ^ 1.3 * 56
+				local z = (i * 0.7548 % 1 - 0.5) * WALL * 1.9
+				local s = 0.2 + (i * 0.371 % 1) ^ 4 * 0.7
+				p("glow"):blob(v3(0.2, s, s), 0, cf(BACK - 0.9, y, MID + z), rgb(170, 196, 255))
+				local x = 480 + (i * 0.7548 % 1) * 130
+				p("glow"):blob(
+					v3(s, s, 0.2),
+					0,
+					cf(x, y, MID + (if i % 2 == 0 then 1 else -1) * (WALL - 0.9)),
+					rgb(170, 196, 255)
+				)
+			end
+		end, CFrame.identity, folder)
+	end)
+	for _, at in
+		{ v3(592, 62, 112), v3(592, 62, 188), v3(550, 60, 206), v3(550, 60, 94), v3(504, 56, 206), v3(504, 56, 94) }
+	do
+		Look.light(Look.part(folder, "box", v3(0.2, 0.2, 0.2), cf(at), WARM, nil, 1), rgb(104, 122, 255), 1.5, 60)
+	end
 
 	-- moonlight through a crack, high up
 	local crack = v3(590, 86, MID - WALL + 1.4)
@@ -553,7 +574,7 @@ function TownLook.show(self: TownLook, data: any, except: string?)
 		h.wait = 0
 		lightHome(h, h.want)
 	end
-	for i = 1, math.min(12, 6 + n) do
+	for i = 1, math.min(16, 11 + n) do
 		local a = i * 2.4
 		local home = v3(518 + cos(a) * (9 + i % 3 * 4), 0, 150 + sin(a) * (8 + i % 4 * 3))
 		table.insert(self.folk, {

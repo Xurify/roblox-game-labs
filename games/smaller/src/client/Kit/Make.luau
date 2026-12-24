@@ -28,6 +28,7 @@ Make.stuffs = {
 	wood = { material = M.Wood },
 	paper = { material = M.Cardboard },
 	cloth = { material = M.Fabric, smooth = 70 },
+	hide = { material = M.Leather, smooth = 50 },
 	plaster = { material = M.Plaster, smooth = 50 },
 	earth = { material = M.Sand, smooth = 60 },
 	paint = { material = M.SmoothPlastic, smooth = 55 },

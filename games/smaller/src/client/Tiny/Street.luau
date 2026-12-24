@@ -88,7 +88,7 @@ function Street.lamp(p: Pen)
 	end, 8)
 	p("wood"):lathe({ v2(1.2, 0), v2(1.2, 0.5), v2(0.7, 0.9), v2(0.5, 1.6), v2(0.3, 1.9) }, 14, nil, OAK)
 	p("paint"):lathe({ v2(0.34, 8.7), v2(0.4, 8.6), v2(0.4, 8), v2(0.3, 7.9) }, 10, cf(0, 0, -1.5), rgb(38, 78, 58))
-	p("glow"):blob(v3(0.95, 1.5, 0.95), 2, cf(0, 7.2, -1.5), rgb(255, 204, 122))
+	p("glow"):blob(v3(0.95, 1.5, 0.95), 2, cf(0, 7.2, -1.5), rgb(244, 130, 46))
 end
 
 -- a fir twig in a cork
@@ -126,8 +126,8 @@ end
 
 -- a place that waits: a lid from a jam jar with a thread around it
 function Street.plinth(p: Pen)
-	p("brass"):lathe({ v2(5.2, 0), v2(5.3, 0.2), v2(5.2, 0.7), v2(4.9, 0.85), v2(0, 0.85) }, 36)
-	Make.card(p("print"), 14, 5.6, 5.6, cf(0, 0.87, 0) * ang(-pi / 2, 0, 0))
+	p("brass"):lathe({ v2(5.2, 0), v2(5.3, 0.2), v2(5.2, 0.7), v2(4.9, 0.85), v2(0, 0.85) }, 36, nil, rgb(176, 130, 92))
+	Make.card(p("print"), 14, 6.4, 6.4, cf(0, 0.88, 0) * ang(pi / 2, 0, 0))
 	for i = 0, 7 do
 		local a = i / 8 * 2 * pi + pi / 8
 		local x, z = cos(a) * 5.9, sin(a) * 5.9
@@ -194,7 +194,7 @@ end
 -- things on a line: shirts, socks, squares
 function Street.washing(p: Pen)
 	local a, b = v3(-7, 0, 0), v3(7, 0, 0)
-	p("cloth"):tube(Make.hang(a, b, 0.9, 14), 0.06, 5, CREAM)
+	p("paint"):tube(Make.hang(a, b, 0.9, 14), 0.06, 5, CREAM)
 	local colours = { rgb(190, 58, 48), CREAM, rgb(52, 98, 140), rgb(226, 162, 58), rgb(222, 132, 116) }
 	for i = -2, 2 do
 		local x = i * 2.4
@@ -202,16 +202,16 @@ function Street.washing(p: Pen)
 		local c = colours[i + 3]
 		local shirt = i % 2 == 0
 		local w, h = if shirt then 1.5 else 1.2, if shirt then 1.7 else 1.3
-		p("cloth"):sheet(w, h, 5, 4, function(q: number, r: number): (number, Color3?)
+		p("paint"):sheet(w, h, 5, 4, function(q: number, r: number): (number, Color3?)
 			return sin(q * 4 + i) * 0.1 * (r / h + 0.6), nil
 		end, cf(x, y - h / 2, 0) * ang(pi / 2, 0, 0), true)
-		local n = #p("cloth").c
+		local n = #p("paint").c
 		for k = n - 59, n do
-			p("cloth").c[k] = c
+			p("paint").c[k] = c
 		end
 		if shirt then
 			for _, s in { -1, 1 } do
-				p("cloth"):box(v3(0.9, 0.5, 0.12), 0.05, cf(x + s * 1, y - 0.36, 0) * ang(0, 0, s * -0.5), c)
+				p("paint"):box(v3(0.9, 0.5, 0.12), 0.05, cf(x + s * 1, y - 0.36, 0) * ang(0, 0, s * -0.5), c)
 			end
 		end
 		for _, s in { -1, 1 } do
