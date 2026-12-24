@@ -4,7 +4,7 @@ Sixteen playable Roblox prototypes and one set of mock-ups, all in `games/`. Eve
 
 | Game | In one line | Score |
 |---|---|---|
-| [The Bus Game](games/the-bus-game/README.md) | Drive the school bus with friends, get every animal kid home before the storm, catch the aliens | in work |
+| [The Bus Game](#the-bus-game) | Drive the school bus with friends, get every animal kid home before the storm, catch the aliens | in work |
 | [The Way You Came](#the-way-you-came) | Carry somebody out of a dollhouse, past dolls that repeat your every step | new, not scored |
 | [Set the Alarm](games/five-more-minutes/README.md) | Whatever you hold in your dream when the alarm rings comes home with you | first version |
 | [The Other Family](games/the-other-family/README.md) | Two families in one house who cannot see each other scare each other out | first version |
@@ -25,6 +25,26 @@ Sixteen playable Roblox prototypes and one set of mock-ups, all in `games/`. Eve
 Scores are out of 10, from independent AI testers on 2026-12-23. They are only a hint: a person has played four of the games so far. Scrap Titans and Catalyst Isles were too busy. The Way You Came and The Bus Game had a long list of faults, and most of the work since then went into that list. The pictures were taken by the test tools during real play. Details: [docs/SCORES.md](docs/SCORES.md).
 
 [Why it works this way](docs/DECISIONS.md) · [Play](#play) · [Where things are](#where-things-are) · [Work on a game](#work-on-a-game)
+
+## The Bus Game
+
+**Drive the school bus with your friends. Get every animal kid home before the storm, and catch the aliens with fake bus cards.**
+
+<img src="docs/pictures/the-bus-game/1-title.jpg" width="100%" alt="The title: a sign with lamps over the long carpet inside the bus.">
+
+<p>
+<img src="docs/pictures/the-bus-game/2-cards.jpg" width="32.6%" alt="Three kids hold up their bus cards. Let them on, or stop a fake card.">
+<img src="docs/pictures/the-bus-game/3-eye.jpg" width="32.6%" alt="A green eye in the mirror shows where an alien sits.">
+<img src="docs/pictures/the-bus-game/6-home.jpg" width="32.6%" alt="A sleeping kid is carried to its parents at the door.">
+</p>
+
+One to four players share one bus. Somebody drives, somebody pours cocoa and dries blankets, and somebody has to get out when a tree lies on the road. It never ends: every trip is a little harder than the one before.
+
+**What makes it its own:** only the player at the wheel sees the green eye in the mirror, and only for a moment. They have to call out where the alien sits, and a friend has to grab it.
+
+**Next:** two real friends in the same bus. After that, the bus becomes a boat.
+
+[More pictures, dangers and how to open it](games/the-bus-game/README.md) · [Why things are the way they are](games/the-bus-game/docs/decisions.md) · [What the first playtest said](games/the-bus-game/docs/playtest-1.md)
 
 ## The Way You Came
 
