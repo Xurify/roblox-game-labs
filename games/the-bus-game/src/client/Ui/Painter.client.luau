@@ -9,9 +9,11 @@ local Ui = (script.Parent :: Instance).Parent :: any
 local Canvas = (require :: any)(Ui.Canvas)
 local Goods = (require :: any)(Ui.Goods)
 local Shelf = (require :: any)(Ui.Shelf)
+local Stock = (require :: any)(Ui.Stock)
 
 Canvas.apart = true
 Goods.keep = true -- only know how, do not start by yourself
+Stock.fill()
 Shelf.fill()
 actor:BindToMessageParallel("paint", function(name: string, slice: number)
 	Canvas.slice = slice

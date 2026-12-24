@@ -1,0 +1,235 @@
+--!strict
+--[[ Set: small helpers every piece is put together with.
+  Set.frame(parent, name, w, h, x, y)      an empty frame, its middle at x, y (units)
+  Set.text(parent, text, size, colour, x, y, w, h, o?)   o = { font, left, right, wrap, z, scaled }
+  Set.fit(w, h, least?) -> number          units to pixels for a piece of this size: never larger than the screen, on a small
+                                           screen larger than Move.fit so that it can be read
+  Set.place(by) -> Vector3?                where a figure, a model, a CFrame or a Vector3 is: its foot
+  Set.top(by) -> number                    how high its head is above that foot
+  Set.hang(name, size, o?) -> gui, anchor  a BillboardGui that belongs to no part. Move anchor.WorldPosition
+  Set.key(parent, letter, x, y) -> Frame   the small brass tag with a key
+  Set.kid(parent, kid or kind, x, y, size, o?) -> Frame   portrait with cap and the ribbon of its home ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local Town = require(ReplicatedStorage.Shared.Town)
+local Faces = require(script.Parent.Faces)
+local Goods = require(script.Parent.Goods)
+local Look = require(script.Parent.Look)
+local Move = require(script.Parent.Move)
+
+local Set = {}
+
+function Set.frame(parent: Instance?, name: string, w: number, h: number, x: number, y: number, z: number?): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Size = UDim2.fromOffset(w, h)
+	f.Position = UDim2.fromOffset(x, y)
+	f.ZIndex = z or 1
+	f.Parent = parent
+	return f
+end
+function Set.image(
+	parent: Instance,
+	name: string,
+	x: number,
+	y: number,
+	z: number?,
+	k: number?,
+	colour: Color3?
+): ImageLabel
+	local s = Goods.size[name] or Vector2.new(64, 64)
+	local l = Goods.image(parent, name, x, y, s * (k or 1))
+	l.ZIndex = z or 1
+	if colour then
+		l.ImageColor3 = colour
+	end
+	return l
+end
+-- a picture whose middle is stretched. edge = units at the rim that keep their shape
+function Set.nine(
+	parent: Instance,
+	name: string,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	edge: number,
+	z: number?
+): ImageLabel
+	local l = Goods.image(parent, name, x, y, Vector2.new(w, h))
+	l.ZIndex = z or 1
+	l.ScaleType = Enum.ScaleType.Slice
+	local s = Goods.size[name]
+	local k = Set.dense[name] or 1.6
+	l.SliceCenter = Rect.new(edge * k, edge * k, (s.X - edge) * k, (s.Y - edge) * k)
+	l.SliceScale = 1 / k
+	return l
+end
+-- pixels for each unit of the pictures that are stretched (see StockMore)
+Set.dense = { bubble = 1.6, oilcloth = 1.2, word = 1.6 } :: { [string]: number }
+
+export type TextStyle = {
+	font: Font?,
+	left: boolean?,
+	right: boolean?,
+	top: boolean?,
+	wrap: boolean?,
+	z: number?,
+	scaled: boolean?, -- made smaller until it fits. Longer words of another language never run out of their paper
+	line: number?,
+}
+function Set.text(
+	parent: Instance,
+	text: string,
+	size: number,
+	colour: Color3,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	o: TextStyle?
+): TextLabel
+	local s: TextStyle = o or {}
+	local l = Instance.new("TextLabel")
+	l.Name = "Text"
+	l.BackgroundTransparency = 1
+	l.AnchorPoint = Vector2.new(0.5, 0.5)
+	l.Position = UDim2.fromOffset(x, y)
+	l.Size = UDim2.fromOffset(w, h)
+	l.FontFace = s.font or Look.BIG
+	l.TextSize = size
+	l.TextColor3 = colour
+	l.TextWrapped = s.wrap == true or s.scaled ~= false
+	l.LineHeight = s.line or 1
+	l.TextXAlignment = if s.left
+		then Enum.TextXAlignment.Left
+		elseif s.right then Enum.TextXAlignment.Right
+		else Enum.TextXAlignment.Center
+	l.TextYAlignment = if s.top then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
+	l.ZIndex = s.z or 3
+	if s.scaled ~= false then
+		l.TextScaled = true
+		local most = Instance.new("UITextSizeConstraint")
+		most.MaxTextSize = size
+		most.MinTextSize = 8
+		most.Parent = l
+	end
+	l.Text = text
+	l.Parent = parent
+	return l
+end
+
+function Set.view(): Vector2
+	local cam = workspace.CurrentCamera
+	return if cam then cam.ViewportSize else Vector2.new(1600, 900)
+end
+function Set.small(): boolean
+	local v = Set.view()
+	return math.min(v.X, v.Y) < 560
+end
+function Set.fit(w: number, h: number, least: number?): number
+	local v = Set.view()
+	return math.min(math.max(Move.fit(), least or 0.66), v.X * 0.96 / w, v.Y * 0.96 / h)
+end
+
+function Set.place(by: any): Vector3?
+	if typeof(by) == "Vector3" then
+		return by
+	elseif typeof(by) == "CFrame" then
+		return by.Position
+	elseif typeof(by) == "Instance" then
+		return if by:IsA("PVInstance") then by:GetPivot().Position else nil
+	elseif type(by) == "table" then
+		if typeof(by.cf) == "CFrame" then
+			return by.cf.Position
+		elseif typeof(by.model) == "Instance" then
+			return by.model:GetPivot().Position
+		end
+	end
+	return nil
+end
+function Set.top(by: any): number
+	local m = if type(by) == "table" then by.model else by
+	local at = Set.place(by)
+	if at and typeof(m) == "Instance" and m:IsA("Model") then
+		local box, size = m:GetBoundingBox()
+		-- wings and feelers do not count
+		return math.clamp(box.Position.Y + size.Y / 2 - at.Y, 1.5, 7)
+	end
+	return 0
+end
+
+function Set.hang(
+	name: string,
+	size: UDim2,
+	o: { top: boolean?, far: number?, light: number? }?
+): (BillboardGui, Attachment)
+	local p = o or {}
+	local anchor = Instance.new("Attachment")
+	anchor.Name = name
+	anchor.Parent = workspace.Terrain
+	local g = Instance.new("BillboardGui")
+	g.Name = name
+	g.Size = size
+	g.LightInfluence = p.light or 0
+	g.MaxDistance = p.far or 120
+	g.AlwaysOnTop = p.top == true
+	g.ClipsDescendants = false
+	g.ResetOnSpawn = false
+	g.Adornee = anchor
+	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui", 20)
+	return g, anchor
+end
+
+function Set.key(parent: Instance, letter: string, x: number, y: number, z: number?): Frame
+	local tag = Set.frame(parent, "Key", 56, 60, x, y, z or 8)
+	tag.Rotation = 8
+	Set.image(tag, "key", 28, 30, 1)
+	Set.text(tag, letter, 26, Color3.fromHex("43240F"), 28, 33, 40, 30, { font = Look.CALM, z = 2, scaled = false })
+	return tag
+end
+
+-- colour of a home, as in Town
+function Set.colour(home: string?): Color3
+	local h = Town.HOMES[home or ""]
+	return Color3.fromHex(if h then h.colour else "8A7B8E")
+end
+-- two marks look alike in no colour: the enamel button with the mark of a home
+function Set.mark(parent: Instance, home: string, x: number, y: number, size: number, z: number?): Frame
+	local f = Set.frame(parent, "Mark", 80, 80, x, y, z)
+	Move.scale(f, size / 70)
+	Set.image(f, "disc", 40, 42, 1, 1, Set.colour(home))
+	local h = Town.HOMES[home]
+	-- cream on cream cannot be read
+	local pale = home == "fam_04"
+	Set.image(f, "mark_" .. (if h then h.mark else "star"), 40, 40, 2, 0.86, if pale then Look.INK else nil)
+	Set.image(f, "discrim", 40, 42, 3)
+	return f
+end
+
+export type Kid = { odd: boolean?, bare: boolean?, home: string?, z: number? }
+function Set.kid(parent: Instance, who: string, x: number, y: number, size: number, o: Kid?): Frame
+	local p = o or {}
+	local kid = Town.KIDS[who]
+	local kind = if kid then kid.kind else who
+	if not Faces.draw[kind] then
+		kind = "hare" -- rounds 2 and 3 bring their own faces
+	end
+	local f = Set.frame(parent, "Kid", 120, 120, x, y, p.z)
+	Move.scale(f, size / 120)
+	Set.image(f, (if p.odd then "odd_" else "face_") .. kind, 60, 60, 1)
+	local at = Faces.CAP[kind]
+	if at and not p.bare then
+		local cap = Set.frame(f, "Cap", 60, 40, at[1], at[2] - 4, 2)
+		cap.Rotation = at[3]
+		Set.image(cap, "cap", 30, 20, 1)
+		Set.image(cap, "capband", 30, 20, 2, 1, Set.colour(p.home or (if kid then kid.home else nil)))
+	end
+	return f
+end
+
+return Set
