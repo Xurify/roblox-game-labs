@@ -17,32 +17,36 @@ return function(Lab)
 	end
 	-- album = true: pictures from the side, which the player never sees: belts, who gets off where, who opens the door
 	local RunService = game:GetService("RunService")
-	local busy = 0
+	local taking = false
 	local function album(name, wait_, from, to)
 		if not OPTIONS.album or shots[name] then
 			return
 		end
 		shots[name] = true
+		local due = os.clock() + wait_
 		task.delay(wait_, function()
-			local till = os.clock() + 6
-			while os.clock() < till and os.clock() < busy do
+			-- one at a time, and nothing that comes too late to show what it is about
+			while taking do
 				task.wait()
 			end
-			busy = os.clock() + 1
+			if os.clock() - due > 1.6 then
+				return
+			end
 			local a, b = from, to
 			if type(from) == "function" then
 				a, b = from()
 			end
 			if a then
+				taking = true
 				RunService:BindToRenderStep("Album", 3000, function()
 					workspace.CurrentCamera.CFrame = CFrame.lookAt(a, b)
 				end)
-				task.wait(0.12)
+				task.wait(0.2)
 				Lab.shot(name)
-				task.wait(0.12)
+				task.wait(0.45)
 				RunService:UnbindFromRenderStep("Album")
+				taking = false
 			end
-			busy = 0
 		end)
 	end
 	-- close to the lap of a kid; id = nil: any that sits there
@@ -60,12 +64,12 @@ return function(Lab)
 	end
 	local DOOR = BusPlan.FRONT_DOOR.Position
 	local function doorway(name, wait_)
-		album(name, wait_, DOOR + Vector3.new(-11.5, 5.4, 1.6), DOOR + Vector3.new(0, 2.5, 0))
+		album(name, wait_, DOOR + Vector3.new(-9.5, 5.6, 0.6), DOOR + Vector3.new(0, 2.5, 0))
 	end
 	local stay = 0 -- the bus waits until the pictures are taken
 	local function doors(what, d, leg)
 		if OPTIONS.album and (what == "off" or what == "lay" or what == "up" or what == "woke") then
-			stay = os.clock() + 6
+			stay = os.clock() + 7.5
 		end
 		if what == "phase" and d.phase == "road" then
 			album("belt-" .. leg, 5, lap(nil, 0.8))
@@ -76,9 +80,9 @@ return function(Lab)
 			album("woke-" .. leg, 0.5, lap(d.id, 0.8))
 			album("woke-open-" .. leg, 1.5, lap(d.id, -0.8))
 		elseif what == "off" then
-			doorway("off-" .. leg .. "-a", 1.3)
-			doorway("off-" .. leg .. "-b", 2.3)
-			doorway("off-" .. leg .. "-c", 3.6)
+			doorway("off-" .. leg .. "-a", 2.8)
+			doorway("off-" .. leg .. "-b", 4)
+			doorway("off-" .. leg .. "-c", 5.2)
 		elseif what == "lay" and d.how == "door" then
 			doorway("given-" .. leg .. "-a", 1)
 			doorway("given-" .. leg .. "-b", 2)
