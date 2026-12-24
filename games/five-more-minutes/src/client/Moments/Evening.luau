@@ -172,7 +172,7 @@ function Evening.wake(from: CFrame, s: number, start: Vector3, room: Vector3, he
 		-- behind the cloth: nobody sees how far it is
 		local k = smoother((s - 0.42) / 0.95)
 		Evening.height = smooth((s - 0.5) / 0.4)
-		Room.show(s > 0.62)
+		Room.show(s > 1.24) -- when you are nearly there: the floor on the way would stick through the cloth
 		return from:Lerp(home, k), mix(Eye.FOV, Eye.HOME, k)
 	end
 	local now = os.clock()
