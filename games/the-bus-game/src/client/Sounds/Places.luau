@@ -1669,11 +1669,11 @@ local Bus: { [string]: Recipe } = {
 	},
 	water_puddle = {
 		on = "out",
-		gap = 0.45,
+		gap = 0.6,
 		jitter = 0.1,
 		reach = 90,
 		tire = 0.6,
-		layers = { { s = "splashbig", vol = 0.12, pitch = 1.05 }, { s = "puddle", vol = 0.08 } },
+		layers = { { s = "splashbig", vol = 0.09, pitch = 1.05 }, { s = "puddle", vol = 0.06 } },
 	},
 	-- ------------------------------------------------------------ places
 	places_bolt = { gap = 0.2, jitter = 0.08, reach = 80, layers = { { s = "ratchet", vol = 0.3 } } },

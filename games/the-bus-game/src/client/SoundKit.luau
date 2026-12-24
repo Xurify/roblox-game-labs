@@ -218,14 +218,14 @@ local function mixCategory(bus: string, group: Group, name: string): string
 end
 -- Quiet-by-default balance: calm everyday mix; storm and alerts stand out where needed.
 local CATEGORY_GAIN: { [string]: number } = {
-	storm = 2.0,
-	alerts = 2.75,
+	storm = 2.4,
+	alerts = 3.5,
 	alien = 1.26,
 	kids = 2.68,
 	engine = 1.56,
 	rain = 1.15,
-	crew = 0.80,
-	ui = 0.92,
+	crew = 0.94,
+	ui = 1.05,
 }
 local function categoryTrim(bus: string, group: Group, name: string): number
 	if bus == "Solo" then

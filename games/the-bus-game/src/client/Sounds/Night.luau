@@ -473,10 +473,10 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	end
 	weather = toward(weather, if carried > 0 then 0.45 else nears, dt, 1.6)
 	local s = weather * (1 - 0.9 * under)
-	storm.level(0.95 * s ^ 1.2 * (1 - 0.35 * carried), 0.8)
+	storm.level(1.22 * s ^ 1.2 * (1 - 0.35 * carried), 0.8)
 	storm.low(170 + 2300 * s ^ 2)
 	storm.move(v3(0, 16, 70 - 40 * s), 220)
-	howl.level((0.20 * s + 0.18 * s * visual) * (1 - 0.25 * danger), 0.8)
+	howl.level((0.28 * s + 0.24 * s * visual) * (1 - 0.25 * danger), 0.8)
 	howl.pitch(0.86 + 0.24 * s)
 	nextThunder -= dt * s
 	if nextThunder < 0 then
@@ -506,7 +506,7 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	-- on a first trip with no storm. Never bring it under a covered bridge.
 	local shower = if stop == "shelter" then 0.58 * near else 0
 	-- Boost dry evening and ambient beds so countryside stays alive within +/-2 LU of the mix plan.
-	local rain = math.max(if Trip.title then 0.2 else 0.72 * mix.rain, shower, clamp(weather * 0.85 - 0.15, 0, 0.75))
+	local rain = math.max(if Trip.title then 0.2 else 0.72 * mix.rain, shower, clamp(weather * 0.55 - 0.1, 0, 0.45))
 		* outside
 	local air = (1 - 0.9 * sub) * opening
 	-- Quiet distant rain on the title screen; steady calm blanket once driving.
@@ -535,8 +535,8 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	underwater.level(0.065 * sub, 0.9)
 	underwater.low(520 + 240 * visual)
 	local evening = (1 - s) * math.max(0, 1 - rain) * air
-	fields.level(3.4 * mix.fields * outside * evening, 1)
-	crickets.level(3.6 * mix.crickets * outside * evening * (1 - 0.6 * visual), 1.5)
+	fields.level(2.4 * mix.fields * outside * evening, 1)
+	crickets.level(2.5 * mix.crickets * outside * evening * (1 - 0.6 * visual), 1.5)
 	gusts.level((mix.gusts * (1.15 + 2.25 * visual) + 0.28 * visual * r + 0.24 * s) * outside * air, 0.8)
 	wind.level(mix.wind * (0.115 * visual + 0.125 * math.abs(lean)) * outside * air, 0.8)
 	wind.pitch(0.8 + 0.22 * visual)
