@@ -45,13 +45,36 @@ function Demo.play(kit: any)
 	storm:wave(1)
 	s.light = 1
 	view(wheel)
-	local shots = 0
+	s.wait(3.5)
+	kit.shot("wave-front")
+	view(back)
+	s.wait(0.3)
+	kit.shot("wave-back")
+	view(wheel)
+	-- to the second kid: from far, from near, right beside it, from outside
+	local kid = 0.28 * L
+	s.dist, s.speed = kid - 190, 20
+	for i, q in { { 130, wheel }, { 60, wheel }, { 14, door } } do
+		while s.dist < kid - (q[1] :: number) do
+			task.wait()
+		end
+		view(q[2] :: any)
+		s.wait(0.1)
+		kit.shot("kerb" .. i)
+	end
+	s.dist, s.speed = kid, 0
+	kit.look(v3(24, 8, -44), v3(13, 2, -16))
+	s.wait(0.4)
+	kit.shot("kerb-out")
+	kit.look(v3(-60, 34, -80), v3(0, 10, 0))
+	s.wait(0.6)
+	kit.shot("wave-out")
+	view(wheel)
+	s.dist, s.speed = 0.82 * L, 40
+	s.wait(1.4)
+	kit.shot("to-bridge")
 	while s.dist < 0.9 * L do
-		s.wait(3.1)
-		shots += 1
-		view(({ wheel, door, wheel, back })[shots % 4 + 1])
-		s.wait(0.15)
-		kit.shot("wave" .. string.format("%02d", shots))
+		task.wait()
 	end
 	view(wheel)
 	storm:wave(0)
@@ -71,9 +94,9 @@ function Demo.play(kit: any)
 	s.light = 1
 	storm:caught(1)
 	kit.state().phase = "caught"
-	for i = 1, 5 do
-		s.wait(1.4)
-		if i == 3 then
+	for i = 1, 4 do
+		s.wait(1.5)
+		if i >= 3 then
 			storm:strike(nil)
 			task.wait()
 		end

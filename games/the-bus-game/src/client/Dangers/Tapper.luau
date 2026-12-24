@@ -89,7 +89,7 @@ function Him.step(self: any, dt: number): boolean?
 		-- the hat stays up for every window he passes
 		local u: number = him.f.round
 		him.f.round = if u < 4 or u >= 6 then 4 else math.min(u, 5)
-		self.slide += dt * math.clamp((t - 0.7) * 16, 0, 26)
+		self.slide += dt * math.clamp((t - 0.7) * 7, 0, 12)
 		out = math.min(1, t) * 0.8
 	elseif mode == "warm" then
 		self.slide += dt * math.clamp((t - 2.4) * 12, 0, 22)

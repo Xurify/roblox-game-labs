@@ -463,6 +463,7 @@ function Tree.step(self: any, dt: number, frame: CFrame)
 			cone = 0.1,
 			size = { 0.5, 0.8 },
 			color = { c(236, 228, 232), c(214, 206, 218) },
+			shape = "smoke",
 			life = { 1.6, 2.4 },
 			grow = 2.2,
 			drag = 0.4,
