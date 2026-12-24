@@ -602,6 +602,36 @@ function SHOW.ghost()
 	workspace.CurrentCamera.FieldOfView = 70
 end
 
+-- the kids at the door of the bus in the light that falls out of it (numbers of client/Bus): as it is, and softer
+function SHOW.gate()
+	lamps()
+	workspace.CurrentCamera.FieldOfView = 50
+	part(v3(60, 1, 60), cf(16, -2, -16), "8A8478")
+	local kinds = { "duckling", "moth", "hare", "hedgehog", "hare" }
+	local spots =
+		{ BusPlan.CARD_SPOTS[1], BusPlan.CARD_SPOTS[2], BusPlan.CARD_SPOTS[3], v3(12.5, -1.5, -16), v3(24, -1.5, -16) }
+	for i, p in spots do
+		put(kinds[i], i, CFrame.lookAt(p, v3(0, -1.5, p.Z)), { home = HOMES[i] }, true)
+	end
+	local from = part(Vector3.one * 0.2, CFrame.lookAt(v3(6.4, 9.4, -16), v3(13.5, -1.5, -16)), "FFFFFF")
+	from.Transparency = 1
+	local door = Instance.new("SpotLight")
+	door.Color, door.Angle = Color3.fromRGB(255, 196, 120), 80
+	door.Parent = from
+	local pane = part(v3(0.1, 4, 30), cf(9.35, 7, 4) * ang(0, 0, -0.5), "FFFFFF")
+	pane.Transparency = 1
+	local window = Instance.new("SurfaceLight")
+	window.Face, window.Angle, window.Range = Enum.NormalId.Right, 110, 18
+	window.Brightness, window.Color = 0.9, Color3.fromRGB(255, 186, 104)
+	window.Parent = pane
+	kit.look(v3(7.5, 3.6, -9.5), v3(18, -0.4, -16.5))
+	door.Brightness, door.Range = 2.2, 26
+	shot("gate-now", 1)
+	door.Brightness = 1.1
+	shot("gate-softer", 1)
+	workspace.CurrentCamera.FieldOfView = 70
+end
+
 -- Nikita, five times
 function SHOW.nikita()
 	studio()

@@ -153,6 +153,14 @@ function Audit.play(k: any, put: any, wipe: any, studio: any)
 			k.shot(w.name .. "-" .. name)
 			measure(f, w.name .. "-" .. name)
 		end
+		local tris, parts = 0, 0
+		for _, p in f.pieces do
+			if p.on then
+				tris += (p.part:GetAttribute("Tris") :: number?) or 0
+				parts += 1
+			end
+		end
+		print(string.format("AUDITED %s: %d triangles in %d parts, %.1f studs high", w.name, tris, parts, size.Y))
 		local tall = math.max(size.Y, 2.2)
 		f.nextBlink = 1e9
 		from(0, 0.06, mid, tall)

@@ -183,6 +183,7 @@ function Shape.bake(b: Mesh.Builder, o: Mesh.BuildOptions, picture: Content?): B
 			part:SetAttribute("Dressed", true)
 		end
 		Carve.dress(part)
+		part:SetAttribute("Tris", #b.f // 3)
 		return part
 	end
 	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
