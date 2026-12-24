@@ -965,6 +965,7 @@ function hear.phase(d)
 			call(D.road, "setBumps", leg.bumps)
 		end
 		if before == "workshop" then
+			call(signs, "hide", "ticket") -- the report is put away when the bus drives out, not before
 			D.kit.moment("leave")
 			call(shop, "gate", 1)
 			table.insert(places, { leg = 0, roll = shop and shop.roll, shop = true, at = legStart })

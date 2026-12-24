@@ -1,7 +1,7 @@
 --!strict
 --[[ Trip: what comes after a trip.
   Trip.build(parent)
-  Trip.ticket(data, done, me)    the shift report on its clipboard. It swings in beside you and never stops you
+  Trip.ticket(data, done, me)    the shift report on its clipboard. It swings in beside you, never stops you and stays until Close
   Trip.over(data, done)          the run is over: one button
   Trip.hide()  Trip.isOpen()     isOpen: only when the mouse belongs to it
 data = "ticket" and "over" of docs/contract.md. me = { user, animal, stripe, kids?, photo? } ]]
@@ -219,6 +219,15 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	open = d
 	local f = d.frame
 	local b = board(f, 310, 356)
+	local put = Desk.plate(f, Words.get("set_close"), 310, 688, 240, 72, function()
+		if run == now and d.open then
+			open = nil
+			d.close("left")
+			Move.sound("signs_away", 0.5)
+			done()
+		end
+	end)
+	put.Name = "Close"
 	local title = Words.get("ui_rep_title")
 	if title ~= "" then
 		Set.text(b, title, 54, Color3.fromHex("20345A"), 72 + 170, 132, 340, 60, { left = true })
@@ -330,13 +339,7 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 				return not Move.rests(k)
 			end)
 		end
-		Move.wait(9)
-		if still() then
-			open = nil
-			d.close("left")
-			Move.sound("signs_away", 0.5)
-			done()
-		end
+		-- it stays until you put it away, or until the bus drives out of the gate: nobody reads a report that leaves by itself
 	end)
 end
 
