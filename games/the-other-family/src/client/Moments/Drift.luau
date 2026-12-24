@@ -46,10 +46,10 @@ end
 local function bit(folder: Folder, season: number, rng: Random): BasePart
 	local p
 	if season == 1 then
-		local s = rng:NextNumber(0.34, 0.62)
+		local s = rng:NextNumber(0.42, 0.9)
 		p = Make.part(folder, V(s, 0.04, s * 0.72), FAR, LEAVES[rng:NextInteger(1, #LEAVES)], Enum.Material.Fabric)
 	else
-		local s = rng:NextNumber(0.14, 0.32)
+		local s = rng:NextNumber(0.18, 0.42)
 		p = Make.part(
 			folder,
 			V(s, s, s),
@@ -105,6 +105,13 @@ end
 function Drift.heap(where: Vector3, season: number): Drift
 	local self, folder = new("heap")
 	local rng = Random.new()
+	-- the light of the evening or of the snow round you, or you would sit in the dark
+	local lit = Make.part(folder, V(0.2, 0.2, 0.2), C(where + V(0, 7, 3)), Color3.new(1, 1, 1))
+	lit.Transparency = 1
+	local l = Instance.new("PointLight")
+	l.Color = if season == 1 then Color3.fromRGB(255, 160, 96) else Color3.fromRGB(150, 186, 255)
+	l.Range, l.Brightness = 30, 1.3
+	l.Parent = lit
 	for i = 1, 150 do
 		local a, r = rng:NextNumber(0, math.pi * 2), 1.4 + rng:NextNumber() ^ 0.7 * 5.4
 		local lies = i > 95

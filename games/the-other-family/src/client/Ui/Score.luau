@@ -29,12 +29,12 @@ function Score.new(gui: ScreenGui)
 		words[i] = Ui.text(chip, "0", 52, {
 			TextColor3 = Ui.side(i),
 			FontFace = Ui.Number,
-			Position = UDim2.new(0.5, x * 0.06, 0.5, -5),
+			Position = UDim2.new(0.5, x * 0.06, 0.5, 1),
 		})
 	end
 	local house = Ui.picture(holder, "house", { Position = UDim2.new(0.5, 0, 0, 86), ZIndex = 2 }, K)
 	local plaque = Ui.picture(holder, "chip", { Position = UDim2.new(0.5, 0, 0, 178), ZIndex = 3 }, 1)
-	local clock = Ui.text(plaque, "4:30", 48, { FontFace = Ui.Number, Position = UDim2.new(0.5, 0, 0.5, -5) })
+	local clock = Ui.text(plaque, "4:30", 48, { FontFace = Ui.Number, Position = UDim2.fromScale(0.5, 0.5) })
 	local level = Ui.text(holder, "", 24, { Position = UDim2.new(0.5, 176, 0, 172), TextTransparency = 0.05 })
 
 	local windows: { Window } = {}

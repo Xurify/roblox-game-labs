@@ -133,24 +133,27 @@ return function(Lab)
 		Lab.key("Q")
 	end
 	if parts:find("e") then
-		local gone = false
-		for _ = 1, 5 do
-			Watch.trace = {}
-			test("scareme", 85)
-			if beat("out", 2.4) then
-				gone = true
-				break
+		local function flee()
+			for _ = 1, 5 do
+				Watch.trace = {}
+				test("scareme", 85)
+				if beat("out", 2.4) then
+					return
+				end
+				task.wait(1.2)
 			end
-			task.wait(1.2)
 		end
-		if gone then
-			slow()
-			burst("e-out", 0.1, 15)
-			normal()
-		end
-		task.wait(0.5)
+		flee()
+		Watch.slow = 0.4
+		burst("e-out", 0.1, 12)
+		normal()
+		beat("back", 12)
+		task.wait(3)
+		-- once more, for the picture of the garden and the way in
+		flee()
+		task.wait(4.5)
 		Lab.shot("outside")
-		beat("back", 20)
+		beat("back", 12)
 		slow()
 		Watch.trace = {}
 		burst("f-back", 0.1, 9)
@@ -166,8 +169,19 @@ return function(Lab)
 	Watch.trace = {}
 	test("end", 2)
 	wait("end", 10)
-	Watch.slow = 0.3
-	burst("g-end", 0.1, 27)
+	Watch.slow = 0.36
+	burst("g-end", 0.1, 30)
+	for _, d in workspace.Everybody:GetDescendants() do
+		if d:IsA("BillboardGui") then
+			Lab.log(
+				"TAG",
+				d.Enabled,
+				d.AbsoluteSize,
+				d.Adornee and d.Adornee:GetFullName(),
+				d:FindFirstChildWhichIsA("ImageLabel").AbsoluteSize
+			)
+		end
+	end
 	normal()
 	beat("stage", 14)
 	Watch.trace = {}

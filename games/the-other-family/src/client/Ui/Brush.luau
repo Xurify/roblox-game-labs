@@ -8,7 +8,7 @@ local Ui = require(script.Parent)
 
 local Brush = {}
 local N = 64
-local WIDE = 17
+local WIDE = 20
 local V2 = Vector2.new
 
 local gui: ScreenGui
@@ -20,7 +20,7 @@ local alpha = Spring.new(0, function() end)
 
 function Brush.start(screen: ScreenGui)
 	gui = screen
-	local folder = Ui.make("Frame", { Name = "Brush", Size = UDim2.fromScale(1, 1), ZIndex = 1 }, gui)
+	local folder = Ui.make("Frame", { Name = "Brush", Size = UDim2.fromScale(1, 1), ZIndex = 0 }, gui)
 	for i = 1, N do
 		dabs[i] = Ui.picture(folder, "brush", { ScaleType = Enum.ScaleType.Stretch, Visible = false })
 	end
@@ -254,7 +254,7 @@ function Brush.draw(model: Model?, part: number, gold: boolean, tag: { Vector2 }
 		d.Rotation = math.deg(math.atan2(v.Y, v.X))
 		local len = v.Magnitude / fit + 2.5
 		d.Size =
-			UDim2.fromOffset(len, if whole then math.max(4, k * taper * (1 + 0.3 * math.noise(n * 0.23, 8))) else 4)
+			UDim2.fromOffset(len, if whole then math.max(4, k * taper * (1 + 0.75 * math.noise(n * 0.23, 8))) else 4)
 		local s = (n * step / fit * 1.3) % 940
 		d.ImageRectOffset = V2(s, 0)
 		d.ImageRectSize = V2(math.max(8, len * 1.3), 48)

@@ -80,7 +80,7 @@ function Settings.start(gui: ScreenGui, changed: (string, number) -> (), opened:
 		0.66,
 		"ImageButton"
 	) :: ImageButton
-	local word = Ui.text(done, "Done", 46, { TextColor3 = Ui.Ink, Position = UDim2.new(0.5, 0, 0.5, -4) })
+	local word = Ui.text(done, "Done", 46, { TextColor3 = Ui.Ink, Position = UDim2.new(0.5, 0, 0.5, 2) })
 	local stroke = word:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Transparency = 1
 	local size = Ui.make("UIScale", {}, done)

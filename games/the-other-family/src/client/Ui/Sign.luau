@@ -46,8 +46,8 @@ function Sign.new(parent: Instance, piece: string, drop: number, scale: number?)
 			TileSize = UDim2.fromOffset(18, 64),
 		})
 	end
-	local big = Ui.text(body, "", 96 * k, { Name = "Big" })
-	local small = Ui.text(body, "", 34, { Name = "Small", FontFace = Ui.Small, RichText = true })
+	local big = Ui.text(body, "", 100 * k, { Name = "Big" })
+	local small = Ui.text(body, "", 38 * k, { Name = "Small", FontFace = Ui.Small, RichText = true })
 	local self: Sign
 	self = setmetatable({
 		holder = holder,
@@ -70,8 +70,10 @@ end
 function Sign.say(self: Sign, big: string, small: string?, seconds: number?)
 	local two = small ~= nil and small ~= ""
 	self.big.Text, self.small.Text = big, small or ""
-	self.big.Position = UDim2.new(0.5, 0, 0.5, if two then -26 else -8)
-	self.small.Position = UDim2.new(0.5, 0, 0.5, 46)
+	local k = self.body.Size.X.Offset / 900
+	self.big.TextSize = (if two then 84 else 100) * k
+	self.big.Position = UDim2.new(0.5, 0, 0.5, if two then -22 * k else 0)
+	self.small.Position = UDim2.new(0.5, 0, 0.5, 43 * k)
 	self.turn += 1
 	if not self.shown then
 		self.shown = true

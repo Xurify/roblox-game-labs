@@ -34,7 +34,7 @@ function Key.new(parent: Instance, word: string, at: UDim2, press: () -> ()): Ke
 	local text = Ui.text(b, word, 80, {
 		Name = "Word",
 		TextColor3 = Ui.Ink,
-		Position = UDim2.new(0.5, 44, 0.5, -9),
+		Position = UDim2.new(0.5, 44, 0.5, 2),
 	})
 	local stroke = text:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Color, stroke.Transparency, stroke.Thickness = Color3.fromRGB(255, 226, 160), 0.62, 1.5

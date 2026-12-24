@@ -395,14 +395,14 @@ function Moments.out(d: any, from: Place)
 	local arrive = t
 	table.insert(
 		keys,
-		{ t = t - 0.3, at = at(V(d.x, Config.Eye + 0.7, (d.z + land.Z) / 2)), yaw = 0, pitch = -0.25, fov = 80 }
+		{ t = t - 0.3, at = at(V(d.x, Config.Eye + 0.7, (d.z + land.Z) / 2)), yaw = 1.1, pitch = -0.2, fov = 80 }
 	)
-	table.insert(keys, { t = t, at = at(land + V(0, Config.Eye - 0.5, 0)), yaw = 0.5, pitch = -0.55, fov = 74 })
-	table.insert(keys, { t = t + 1.15, at = at(land + V(0, Config.Eye, 0)), yaw = pi, pitch = 0.2, fov = 74 })
+	table.insert(keys, { t = t, at = at(land + V(0, Config.Eye - 0.5, 0)), yaw = 2.3, pitch = -0.4, fov = 76 })
+	table.insert(keys, { t = t + 0.85, at = at(land + V(0, Config.Eye, 0)), yaw = pi, pitch = 0.2, fov = 74 })
 	Cam.way(keys)
 	Eyes.show(true)
 	inside = false
-	run("out", t + 1.15, {
+	run("out", t + 0.85, {
 		quick = false,
 		events = {
 			{
@@ -622,7 +622,20 @@ function Moments.over(data: any, again: () -> ())
 	gather(data)
 	board.show(false)
 	local eye = Walk.eye - World.Origin
-	local go = 6.7
+	local go = 7.5
+	-- where the two seasons meet: you, and the nearest of the others
+	local you = data.people[data.you]
+	local other, best = you, math.huge
+	for _, q in data.people do
+		local d = (q.x - you.x) ^ 2 + (q.z - you.z) ^ 2 + (q.y - you.y) ^ 2 * 9
+		if q.family ~= you.family and d < best then
+			best, other = d, q
+		end
+	end
+	local spot = V((you.x + other.x) / 2, (you.y + other.y) / 2 + 3.4, 5)
+	local wide = math.clamp(math.abs(you.x - other.x) * 0.9 + math.abs(you.y - other.y) * 1.6, 0, 60)
+	local near = V(spot.X * 0.8 + 43 * 0.2, spot.Y + 3.5, -34 - wide)
+	local nearYaw, nearPitch = toward(near, spot)
 	local close = SMALL * (INTO * Frame.Scale)
 	local mid = at(V(75, 8, 5.5))
 	local y1 = toward(at(V(66, 9, -22)), SMALL.Position)
@@ -638,7 +651,9 @@ function Moments.over(data: any, again: () -> ())
 		},
 		{ t = 3, at = at(V(eye.X + (43 - eye.X) * 0.7, 16, -56)), yaw = pi, pitch = -0.035, fov = 48 },
 		{ t = 4.2, at = at(HOME.at), yaw = pi, pitch = HOME.pitch, fov = HOME.fov },
-		{ t = go, at = at(HOME.at + V(1.2, -0.3, 3)), yaw = pi, pitch = HOME.pitch, fov = HOME.fov },
+		{ t = 4.9, at = at(HOME.at + V(0, -0.2, 2)), yaw = pi, pitch = HOME.pitch, fov = HOME.fov },
+		{ t = 6.4, at = at(near), yaw = nearYaw % (2 * pi), pitch = nearPitch, fov = 36 },
+		{ t = go, at = at(near + V(0.2, 0, 1.2)), yaw = nearYaw % (2 * pi), pitch = nearPitch, fov = 36 },
 	}
 	if data.clip then
 		table.insert(keys, { t = go + 1.15, at = at(V(66, 9, -22)), yaw = y1, pitch = -0.04, fov = 42 })
@@ -685,7 +700,7 @@ function Moments.over(data: any, again: () -> ())
 		end
 		local after = data.after
 		local function hue(n: number, family: number): string
-			return string.format('<font color="#%s">%d</font>', Ui.side(family):ToHex(), n)
+			return string.format('<font size="62" color="#%s"><b>%d</b></font>', Ui.side(family):ToHex(), n)
 		end
 		local more: string = hue(us, mine) .. "  :  " .. hue(them, 3 - mine)
 		if after.unlocked then
@@ -705,15 +720,15 @@ function Moments.over(data: any, again: () -> ())
 		key:show()
 		Watch.beat("again ready")
 	end)
-	on(5, function() -- they see each other. For a moment you hear nothing
+	on(5.3, function() -- they see each other. For a moment you hear nothing
 		Sfx.duck(0.92, 1.4)
 	end)
-	on(5.75, function()
+	on(6, function()
 		Sound.play("look")
 	end)
 	local ready = false
 	if data.clip then
-		on(6.1, function()
+		on(6.9, function()
 			data.clip.names = {}
 			for i, p in data.people do
 				data.clip.names[i] = p.name
@@ -741,7 +756,7 @@ function Moments.over(data: any, again: () -> ())
 	end
 	local pourT = 0
 	local waving = 0
-	run("over", if data.clip then go + 2.5 else 6.7, {
+	run("over", if data.clip then go + 2.5 else go, {
 		events = events,
 		update = function(t: number, dt: number)
 			front:open(span(t, 0.9, 2.3))
@@ -751,7 +766,7 @@ function Moments.over(data: any, again: () -> ())
 				pourT += dt
 				pour:step(pourT)
 			end
-			waving = span(t, 5.7, 6.05)
+			waving = span(t, 6.15, 6.55)
 			for i, s in all do
 				local alpha = if s.family == mine and i ~= data.you then 1 else span(t, s.when, s.when + 0.6)
 				if alpha ~= s.alpha then
@@ -762,7 +777,7 @@ function Moments.over(data: any, again: () -> ())
 				local look = span(t, 4.7 + (i % 3) * 0.12, 5.3 + (i % 3) * 0.12)
 				local turn = (s.face - s.yaw + pi) % (2 * pi) - pi
 				-- somebody lifts a hand: you, and whoever stands nearest to you
-				if i == data.you or (i + 3) % 8 + 1 == data.you then
+				if i == data.you or data.people[i] == other then
 					(s.person :: any).reach = 0.12 + 1.75 * waving + math.sin(t * 7) * 0.12 * waving
 				end
 				s.person:place(s.at, s.yaw + turn * look, 0, dt)

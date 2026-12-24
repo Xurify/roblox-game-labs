@@ -65,7 +65,7 @@ local cap = Ui.picture(tag, "cap", { Position = UDim2.new(0, 60, 0.5, -1) }, 0.8
 local letter =
 	Ui.text(cap, "E", 30, { TextColor3 = Ui.Ink, FontFace = Ui.Small, Position = UDim2.new(0.5, 0, 0.5, -3) });
 (letter:FindFirstChildOfClass("UIStroke") :: UIStroke).Transparency = 1
-local verb = Ui.text(tag, "Rock", 48, { Position = UDim2.new(0.5, 34, 0.5, -6) })
+local verb = Ui.text(tag, "Rock", 48, { Position = UDim2.new(0.5, 34, 0.5, -1) })
 local tagShown = Spring.new(0, function(v)
 	tag.Position = UDim2.new(0.5, 0, 0.5, TAG + (1 - v) * 26)
 	tag.ImageTransparency = 1 - math.clamp(v, 0, 1)
@@ -210,7 +210,7 @@ function Hud.number(text: string, color: Color3, size: number, slot: number)
 		l,
 		text,
 		size,
-		{ FontFace = Ui.Number, TextColor3 = color, Rotation = 4, Position = UDim2.fromScale(0.5, 0.45) }
+		{ FontFace = Ui.Number, TextColor3 = color, Rotation = 4, Position = UDim2.fromScale(0.5, 0.5) }
 	)
 	local wide = if strong then 250 else 130
 	local s = Spring.new(0, function(v)

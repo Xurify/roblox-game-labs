@@ -1,7 +1,8 @@
 --!strict
 --[[ The double picture frame. It is built twice: small on the piano, and thirteen times as big round the two sets of the
 Stage. Both show the same painted pictures without any light of the world on them, so the camera can go into the small one
-and come out of the big one, and nobody sees the change: at that moment there is only gold and dark glass on the screen.
+and come out of the big one, and nobody sees the change: at that moment there is only gold and glass on the screen. The two
+skies stand in the glass, so it is never dark.
 
   Frame.new(parent, cf, scale, wall?)     cf = middle of the foot line, looks along -z
   f:glass(0 dark, 1 clear)   f:words(left, right, number, line)   f:shine(t)   Frame.Scale ]]
@@ -65,23 +66,27 @@ function Frame.new(parent: Instance, cf: CFrame, scale: number, wall: boolean?):
 	local panes = {}
 	for i, side in { -1, 1 } do
 		local w, h = (H.x1 - H.x0 + 0.9) * PX, (H.top + 0.9) * PX
-		local pane = Ui.make("Frame", {
+		local pane = Ui.make("ImageLabel", {
 			Name = "Pane",
 			AnchorPoint = V2(0.5, 0.5),
 			Position = at(side * (H.x0 + H.x1) / 2, H.top / 2),
 			Size = UDim2.fromOffset(w, h),
 			BackgroundTransparency = 0,
 			BackgroundColor3 = Color3.fromRGB(34, 23, 33),
+			ImageColor3 = Color3.fromRGB(222, 206, 206),
+			ImageRectOffset = V2(if side < 0 then 62 else 408, 74),
+			ImageRectSize = V2(290, 210),
 			ZIndex = 1,
 		}, g)
+		Painted.put(pane, "sky")
 		Ui.make("UIGradient", {
 			Rotation = 62,
 			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 226, 190)),
-				ColorSequenceKeypoint.new(0.34, Color3.fromRGB(150, 128, 140)),
-				ColorSequenceKeypoint.new(0.42, Color3.fromRGB(235, 205, 180)),
-				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(130, 108, 124)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(70, 56, 70)),
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(0.38, Color3.fromRGB(196, 190, 196)),
+				ColorSequenceKeypoint.new(0.42, Color3.fromRGB(255, 250, 244)),
+				ColorSequenceKeypoint.new(0.52, Color3.fromRGB(190, 182, 190)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 140, 150)),
 			}),
 		}, pane)
 		panes[i] = pane
@@ -210,7 +215,7 @@ end
 
 function Frame.glass(self: Frame, clear: number)
 	for _, p in self.panes do
-		p.BackgroundTransparency = clear
+		p.BackgroundTransparency, p.ImageTransparency = clear, clear
 	end
 end
 

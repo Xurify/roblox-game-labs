@@ -859,10 +859,11 @@ end
 --[[ Windows are where the light comes from: `Art.Windows` lists the middle of each one in pixels of this picture. ]]
 -- the sky over both seasons, seen from the garden: winter on the left, autumn on the right
 function Art.Pieces.sky(): Picture
-	local w, h = 960, 436
+	local w, h = 768, 349 -- drawn as if it were 960 wide
 	local ground = 366 -- below this it is hidden behind the garden
-	return render(w, h, function(x, y)
-		local u, v = x / w, clamp(y / ground, 0, 1)
+	return render(w, h, function(px0, py0)
+		local x, y = px0 * 1.25, py0 * 1.25
+		local u, v = x / 960, clamp(y / ground, 0, 1)
 		-- clouds are drawn out sideways, and the two skies flow into each other along them
 		local drift = fbm(x / 260, y / 74, 11)
 		local side = edge(0.36, 0.66, u + drift * 0.2)

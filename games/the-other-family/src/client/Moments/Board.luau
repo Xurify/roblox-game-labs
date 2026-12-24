@@ -56,18 +56,20 @@ function Board.new()
 	plank.Name = "Plank"
 	-- it has snowed on one half of it, and leaves lie on the other
 	local rng = Random.new(8)
-	for i = 0, 13 do
-		local x = 44.5 + i * 1.5 + rng:NextNumber(-0.3, 0.3)
-		local d = 0.5 + 0.75 * math.min(1, i / 5) + rng:NextNumber(0, 0.35)
+	for i = 0, 26 do -- lumps of different size that lie into each other
+		local d = (0.55 + 0.95 * math.min(1, i / 7) * math.min(1, (28 - i) / 5)) * rng:NextNumber(0.75, 1.2)
+		local x = 44.4 + i * 0.74
 		local p = Make.part(
 			folder,
-			V(rng:NextNumber(2.2, 3.6), d, d),
-			C(o + V(x, 18 + d * 0.12 - (x - 43) * 0.012, Z + 0.05))
-				* A(rng:NextNumber(0, 3), 0, rng:NextNumber(-0.05, 0.05)),
+			V(d * rng:NextNumber(1.1, 1.5), d, d * 0.9),
+			C(o + V(x, 18.05 - (x - 43) * 0.012 + d * 0.08, Z + rng:NextNumber(-0.05, 0.15)))
+				* A(0, rng:NextNumber(-0.3, 0.3), rng:NextNumber(-0.2, 0.2)),
 			Color3.fromRGB(236, 244, 255),
-			Enum.Material.Sand,
-			Enum.PartType.Cylinder
+			Enum.Material.Sand
 		)
+		local round = Instance.new("SpecialMesh")
+		round.MeshType = Enum.MeshType.Sphere
+		round.Parent = p
 		p.Name = "Snow"
 	end
 	for _ = 1, 46 do
@@ -143,7 +145,7 @@ function Board.new()
 	local fit = math.min(1, 1400 / x)
 	for _, l in letters do
 		local i = l[3]
-		local at = UDim2.new(0.5, (l[2] - x / 2) * fit, 0.5, -18 + math.sin(i * 2.4) * 6)
+		local at = UDim2.new(0.5, (l[2] - x / 2) * fit, 0.5, -6 + math.sin(i * 2.4) * 6)
 		local turn = math.sin(i * 1.7) * 3.4
 		local below = Ui.text(g, l[1], 99, {
 			Position = at + UDim2.fromOffset(4, 9),
