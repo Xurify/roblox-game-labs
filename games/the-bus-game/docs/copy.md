@@ -1,13 +1,14 @@
 # Copy for The Bus Game
 
-Every word a player reads or hears in The Bus Game. Matches `design.md`, `story.md`, `dangers.md`, `wear.md`, and `docs/design/GAME-COPY.md` (endless flooded town, five-trip stages, mechanic workshop, dangers, courage, gas, and breakdowns).
+Every word a player reads or hears in The Bus Game. Matches `design.md`, `story.md`, `dangers.md`, `wear.md`, `people.md`, and `docs/design/GAME-COPY.md` (endless flooded town, five-trip stages, mechanic workshop, dangers, courage, gas, breakdowns, drying rack, shift report, and the boss).
 
 Word rules used throughout:
 - American English on screen (`color`, `tire`, `gas`, `hood`, `curb`, `candy`).
 - Routine lines stay plain and warm so real jokes and strange moments stand out.
-- Spoken voice: everybody real (kids, fish kids, families, Marge, Lou, June, Ira, Tessa, Rory, Albert Doyle, Mrs. Park, the kid in the costume) speaks with contractions and the way people talk out loud. ONLY aliens, Nikita, the Tapper, the Substitute, and the Hitchhiker's sign never contract.
-- Speech bubbles (kids, fish kids, aliens, families, talking dangers): at most 8 words.
+- Spoken voice: everybody real (kids, fish kids, families, Marge, Lou, Arthur Cole, June, Ira, Tessa, Rory, Albert Doyle, Mrs. Park, the kid in the costume) speaks with contractions and the way people talk out loud. ONLY aliens, Nikita, the false boss, the Tapper, the Substitute, and the Hitchhiker's sign never contract.
+- Speech bubbles (kids, fish kids, aliens, families, the boss, talking dangers): at most 8 words.
 - Radio lines (dispatcher) and mechanic lines: aim for 6 to 10 words (at most 14 words), one fact per line, at most 2 lines in a row.
+- Shift report remarks (`rep_*`): at most 8 words, always about something that really happened, never an insult.
 - Log book rules: at most 10 words, scribbled by a driver with a paw.
 - Next-step plates (`job_*`): at most 5 words, start with a verb.
 - Masking-tape notes (`note_*`) and crayon thank-you drawings (`thx_*`): at most 5 words.
@@ -165,15 +166,22 @@ Word rules used throughout:
 | sign_wrong_02 | sign | wrong station price board 2 | DIESEL: TUESDAY |
 | sign_wrong_03 | sign | wrong station price board 3 | UNLEADED: THREE BUTTONS |
 
-### End of trip and end of run
+### Shift report and end of run
 
 | id | who | when | line |
 |---|---|---|---|
-| ui_trip_done | screen | ticket at workshop | Trip {n} done |
-| ui_trip_home | label | ticket count | Kids home |
+| ui_rep_title | screen | clipboard heading at workshop | Shift report |
+| ui_trip_done | label | shift report, top right | Trip {n} |
+| ui_trip_home | label | shift report count | Kids home |
+| ui_rep_of | label | kids home value | {n} of {m} |
+| ui_rep_aliens | label | shift report count | Aliens caught |
 | ui_trip_lead | label | lead carried to next trip | Lead kept |
 | ui_trip_coins | label | coins earned on trip | Coins |
 | ui_trip_missed | label | section above alien family photos | Missed |
+| ui_rep_home_stamp | stamp | green stamp on each kid photo | HOME |
+| ui_rep_from_marge | label | above Marge's handwritten remark | From Marge |
+| ui_rep_from_boss | label | above the boss's handwritten remark | From the boss |
+| ui_rep_from_nikita | label | above Nikita's crayon remark | From Nikita |
 | ui_run_over | screen | storm or courage ended run | Run over |
 | ui_run_storm | label | ended by storm minute | Caught by the storm |
 | ui_run_courage | label | ended by 0 courage, no kid to help | Out of courage |
@@ -204,6 +212,9 @@ Word rules used throughout:
 | shop_paint | item | big part, permanent | Paint |
 | shop_curtains | item | big part, permanent | Curtains |
 | shop_horns | item | big part, permanent | Horns |
+| shop_rack5 | item | big part, permanent (five blanket spots) | Bigger drying rack |
+| shop_rackfan | item | big part, permanent (dries blankets in 10s) | Heater fan |
+| shop_rackup | item | big part, permanent (pulley rack, clears mirror) | Ceiling rack |
 | shop_stairs | item | big part, piece 1 of upper deck | Stairs |
 | shop_floor2 | item | big part, piece 2 of upper deck | Second floor |
 | shop_sheet | label | covered part for next stage | Next stage |
@@ -263,6 +274,9 @@ Word rules used throughout:
 | job_leave_workshop | plate | ready to exit workshop | Leave the workshop |
 | job_wait_kids | plate | stopped at pickup, kids coming | Wait for the kids |
 | job_warm_up | plate | break at Lou's, low courage | Warm up by the stove |
+| job_damp_blanket | plate | damp blanket left on seat | Pick up the damp blanket |
+| job_hang_blanket | plate | holding a damp blanket | Hang blanket on the rack |
+| job_push_rack | plate | hanging blankets blocking mirror | Push blankets out of mirror |
 
 ### Masking-tape notes (Lou's handwriting stuck to objects, at most 5 words)
 
@@ -271,6 +285,8 @@ Word rules used throughout:
 | note_cocoa | Lou Carter | masking tape on cocoa machine | Cocoa warms kids and you |
 | note_box | Lou Carter | masking tape on Lost and Found | Aliens go in here |
 | note_blankets | Lou Carter | masking tape on blanket rack | Blankets for cold kids |
+| note_rack | Lou Carter | masking tape on drying rack | Hang wet blankets up here |
+| note_rack_push | Lou Carter | masking tape beside mirror rack | Push blankets to see mirror |
 | note_mirror | Lou Carter | masking tape on driver mirror | Alien eyes glow in here |
 | note_horn | Lou Carter | masking tape by horn button | Honk when things get close |
 | note_lamp | Lou Carter | masking tape by ceiling lamp | Relight when it goes dark |
@@ -283,9 +299,12 @@ Word rules used throughout:
 
 | id | who | when | line |
 |---|---|---|---|
-| about_cocoa | label | cocoa machine (`{state}`: ready, filling, broken) | Cocoa: {state}\nWarms kids, you |
+| about_cocoa | label | cocoa machine (`{state}`: ready, filling, broken) | Cocoa: {state}\nKids and courage |
 | about_extinguisher | label | extinguisher (`{state}`: full, empty) | Extinguisher: {state}\nPuts out fires |
 | about_blankets | label | blanket rack | Blankets: {n} left\nWarm cold kids |
+| about_damp | label | damp blanket on seat | Blanket: damp\nHang to dry |
+| about_rack | label | drying rack over heater | Rack: {n} drying\nDries damp blankets |
+| about_rack_push | label | rack when blocking driver's mirror | Rack: blocking mirror\nPush blankets aside |
 | about_box | label | Lost and Found box | Box: {n} inside\nHolds caught aliens |
 | about_lever | label | bus mode lever | Lever: ready\nFloats, dives, flies |
 | about_thermos | label | one-trip thermos | Thermos: ready\nGives you courage |
@@ -318,14 +337,14 @@ Word rules used throughout:
 | urg_alien_loose | urgent | caught alien hopping loose | Alien loose |
 | urg_leak | urgent | leak in boat or submarine | Water leak |
 
-### Ticket rating words, loss sentences, and break clock
+### Shift report rating words, loss sentences, and break clock
 
 | id | who | when | line |
 |---|---|---|---|
-| ui_word_1 | ticket | trip rating: just made it | Close |
-| ui_word_2 | ticket | trip rating: solid trip | Good |
-| ui_word_3 | ticket | trip rating: strong trip | Great |
-| ui_word_4 | ticket | trip rating: could not be better | Perfect |
+| ui_word_1 | report | trip rating: just made it | Close |
+| ui_word_2 | report | trip rating: solid trip | Good |
+| ui_word_3 | report | trip rating: strong trip | Great |
+| ui_word_4 | report | trip rating: could not be better | Perfect |
 | ui_lost_storm | screen | run ended by storm (<= 8 words) | The storm caught up and stopped the bus. |
 | ui_lost_courage | screen | run ended at 0 courage (<= 8 words) | You ran out of courage on the road. |
 | ui_break_clock | sign | over workshop gate, strangers only | Bus leaves in {n}s |
@@ -368,6 +387,7 @@ Word rules used throughout:
 | id | who | when | line |
 |---|---|---|---|
 | chr_disp | dispatcher | old bloodhound lady at dispatch, she/her, see people.md | Marge Novak |
+| chr_boss | supervisor | tall thin strict heron who inspects the bus, see people.md | Arthur Cole |
 | chr_mech | mechanic | old tortoise running the workshop | Lou Carter |
 | chr_station | station worker | old beaver running Hillside Gas | June Patel |
 | chr_teacher | teacher | owl who teaches at Oak School (Story 3) | Mrs. Helen Park |
@@ -488,6 +508,14 @@ Word rules used throughout:
 | k_cold_06 | kid | cold, wants blanket | Who left the back window cracked? |
 | k_cold_07 | kid | cold, wants blanket | My mittens are wet from the inside. |
 | k_cold_08 | kid | cold, wants blanket | I can't stop shivering. |
+
+### Given a damp blanket (3)
+
+| id | who | when | line |
+|---|---|---|---|
+| k_damp_1 | kid | given a damp blanket | Ew, this blanket's still wet! |
+| k_damp_2 | kid | given a damp blanket | This one's damp, I'm even colder now. |
+| k_damp_3 | kid | given a damp blanket | That blanket's wet, hang it up first. |
 
 ### Tired or thirsty (8)
 
@@ -648,7 +676,7 @@ Word rules used throughout:
 | k_fld_03 | kid | flooded town, Trips 6-15 | Hey, we can jump straight off roofs. |
 | k_fld_04 | kid | flooded town, Trips 6-15 | That stop sign only shows two letters. |
 | k_fld_05 | kid | flooded town, Trips 6-15 | I dropped my ruler near the bakery. |
-| k_fld_06 | kid | flooded town, Trips 6-15 | Mom hung the wash on the chimney. |
+| k_fld_06 | kid | flooded town, Trips 6-15 | Mom hung the laundry on the chimney. |
 | k_fld_07 | kid | flooded town, Trips 6-15 | Our porch swing's a reef now. |
 | k_fld_08 | kid | flooded town, Trips 6-15 | Good, no mowing the grass this summer. |
 | k_fld_09 | kid | flooded town, Trips 6-15 | That eel took my old rubber ball. |
@@ -660,10 +688,10 @@ Word rules used throughout:
 |---|---|---|---|
 | fam_up_01 | parent | boat at upstairs window, Trips 6-10 | Hold her steady, soup's hot. |
 | fam_up_02 | parent | boat at upstairs window, Trips 6-10 | Climb through the bedroom window, boots off. |
-| fam_up_03 | parent | boat at upstairs window, Trips 6-10 | Mind the window box, I planted herbs. |
+| fam_up_03 | parent | boat at upstairs window, Trips 6-10 | Watch the window box, I planted herbs. |
 | fam_up_04 | parent | boat at upstairs window, Trips 6-10 | Toss the bag up first, thanks. |
 | fam_up_05 | parent | boat at upstairs window, Trips 6-10 | Watch that gutter, it's loose. |
-| fam_up_06 | parent | boat at upstairs window, Trips 6-10 | Pull right under the curtains, supper's ready. |
+| fam_up_06 | parent | boat at upstairs window, Trips 6-10 | Pull right under the curtains, dinner's ready. |
 
 ### Fish families who moved into somebody's kitchen (6)
 
@@ -859,9 +887,9 @@ Word rules used throughout:
 
 ---
 
-## 6. Radio (Marge Novak)
+## 6. Radio and dispatch (Marge Novak)
 
-Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too long. Her small ongoing thread: a pigeon moves into the bus office and appears at most four times (Trips 1, 6, 16, and 21), with something new happening each time, working standalone if a crew starts at Trip 6, 16, or 21. Her small disagreement with Lou Carter (the mechanic): Lou insists on warming the engine before leaving the workshop; Marge insists on rolling straight out before the storm gains on you.
+Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustard cardigan, and chipped mug) runs dispatch from a lit glass box up five steps in Lou's hall (`people.md`). She has seen every storm, never raises her voice, is dry and fond of the crew, and never uses pet names or old-lady jokes. Her small ongoing thread: a pigeon moves into her office and appears at most four times on the radio (Trips 1, 6, 16, and 21), plus in person at Lou's break. Her small disagreement with Lou Carter: Lou insists on warming the engine before leaving the workshop; Marge insists on rolling straight out before the storm gains on you.
 
 ### Opening lines: Trips 1, 2, 3, 6, 11, 16, 21 (3 each)
 
@@ -919,17 +947,17 @@ Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too l
 
 | id | who | when | line |
 |---|---|---|---|
-| rad_low_01 | Marge Novak | storm cloud close behind | Storm cloud's right on your bumper! |
+| rad_low_01 | Marge Novak | storm cloud close behind | Storm cloud's right on your bumper. |
 | rad_low_02 | Marge Novak | storm cloud close behind | Shut those doors before your lead's gone. |
 | rad_low_03 | Marge Novak | storm cloud close behind | Green wall's touching your back glass. |
 | rad_low_04 | Marge Novak | storm cloud close behind | Finish fast because you've got no lead left. |
-| rad_low_05 | Marge Novak | storm cloud close behind | Siren's rattling my whole radio! |
+| rad_low_05 | Marge Novak | storm cloud close behind | Siren's rattling my whole radio. |
 
 ### Storm has caught you (5)
 
 | id | who | when | line |
 |---|---|---|---|
-| rad_cgt_01 | Marge Novak | inside storm, 60s timer starts | Cloud got you. Sixty seconds to break out! |
+| rad_cgt_01 | Marge Novak | inside storm, 60s timer starts | Cloud got you. Sixty seconds to break out. |
 | rad_cgt_02 | Marge Novak | inside storm, 60s timer starts | Keep pushing forward through the storm wall. |
 | rad_cgt_03 | Marge Novak | inside storm, 60s timer starts | Your coat buttons are dimming in that wall. |
 | rad_cgt_04 | Marge Novak | inside storm, 60s timer starts | Don't stop moving inside the cloud. |
@@ -965,7 +993,7 @@ Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too l
 | rad_tw_04 | Marge Novak | twist: all kids asleep | Whole bus fell asleep before pickup. |
 | rad_tw_05 | Marge Novak | twist: class trip (2x kids) | Class trip today with twice the kids waiting. |
 | rad_tw_06 | Marge Novak | twist: wrong bags | Every kid grabbed the wrong school bag. |
-| rad_tw_07 | Marge Novak | twist: aliens drive for 1 min | Hang on, the green ones took the wheel! |
+| rad_tw_07 | Marge Novak | twist: aliens drive for 1 min | Well. The green ones took the wheel. |
 
 ### Kid left behind and mode changes
 
@@ -974,7 +1002,7 @@ Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too l
 | rad_kid_01 | Marge Novak | real kid found on alien card | Marked the real kid's stop on your route. |
 | rad_kid_02 | Marge Novak | real kid found on alien card | Real kid's still waiting down the road. |
 | rad_kid_03 | Marge Novak | real kid found on alien card | Check that name because someone's still in the rain. |
-| rad_kid_04 | Marge Novak | real kid found on alien card | Real owner's in the phone box ahead. |
+| rad_kid_04 | Marge Novak | real kid found on alien card | Real owner's in the phone booth ahead. |
 | rad_kid_05 | Marge Novak | real kid found on alien card | Good catch. Go grab the kid they copied. |
 | rad_boat_01 | Marge Novak | bus switches to floats | Keep your nose straight into those waves. |
 | rad_sub_01 | Marge Novak | bus dives under water | Watch your periscope once you go under. |
@@ -988,12 +1016,82 @@ Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too l
 | rad_fuel_ahead | Marge Novak | gas station 8s ahead | Hillside Gas is on your right. |
 | rad_costume_seen | Marge Novak | costume kid spotted at stop | Saw a tiny bed sheet waiting by the curb. |
 | rad_costume_late | Marge Novak | any other costume, after trip 3 | Kid in a costume waiting by the curb. |
-| rad_item_miss | Marge Novak | costume kid stole something | Hey, something's missing off your wall since pickup. |
+| rad_item_miss | Marge Novak | costume kid stole something | Something's missing off your wall since pickup. |
 | brk_tyr_r1 | Marge Novak | flat tire (sign only) | Hear that thumping? Your bus is leaning hard. |
 | brk_lek_r1 | Marge Novak | boat leaks (sign only) | Water's coming through your floorboards down there. |
 | brk_bol_r1 | Marge Novak | engine boils (sign only) | Steam's pouring off your hood right now. |
 | brk_dor_r1 | Marge Novak | door jams (sign only) | That door's squealing and stuck half open. |
 | brk_lmp_r1 | Marge Novak | headlamps out (sign only) | Your headlamps just flickered out on my chart. |
+
+### Quiet warnings before the boss boards (6)
+
+| id | who | when | line |
+|---|---|---|---|
+| rad_boss_first | Marge Novak | Trip 5, 15s before boss boards for first time | Heads-up, the boss Arthur's riding along next. Clean up fast. |
+| rad_boss_1 | Marge Novak | 15s before boss boards | Quiet heads-up, the boss is waiting at the next stop. |
+| rad_boss_2 | Marge Novak | 15s before boss boards | Boss is boarding next, so mop up and latch the box. |
+| rad_boss_3 | Marge Novak | 15s before boss boards | Boss Arthur's got his clipboard out ahead. Check your lamps. |
+| rad_boss_4 | Marge Novak | 15s before boss boards | Fifteen seconds till the boss gets on. Hang wet wool. |
+| rad_boss_5 | Marge Novak | 15s before boss boards | Boss is stepping out by the curb. Look sharp. |
+
+### Marge in person at Lou's break (16)
+
+| id | who | when | line |
+|---|---|---|---|
+| mrg_hi_1 | Marge Novak | crew arrives at Lou's break | Come warm your paws by the stove after that trip. |
+| mrg_hi_2 | Marge Novak | crew arrives at Lou's break | Still got all your wheels, I'm impressed. |
+| mrg_hi_3 | Marge Novak | crew arrives at Lou's break | Take a minute while my map's quiet. |
+| mrg_hi_4 | Marge Novak | crew arrives at Lou's break | Grab a mug before Lou hides the fresh pot. |
+| mrg_hi_5 | Marge Novak | crew arrives at Lou's break | Glad you're back in before the rain picks up. |
+| mrg_hi_6 | Marge Novak | crew arrives at Lou's break | Good work out there. Rest your legs a minute. |
+| mrg_pigeon_1 | Marge Novak | pigeon on her filing cabinet | Don't look at the pigeon, he's not staying. |
+| mrg_pigeon_2 | Marge Novak | pigeon on her filing cabinet | He sits on my map like he pays rent. |
+| mrg_pigeon_3 | Marge Novak | pigeon on her filing cabinet | I didn't give him crackers. They just fell there. |
+| mrg_lou_1 | Marge Novak | about Lou and warm oil | Lou's still preaching warm oil while the storm rolls in. |
+| mrg_lou_2 | Marge Novak | about Lou and warm oil | Tell Lou the engine warms up fine on the road. |
+| mrg_lou_3 | Marge Novak | about Lou and warm oil | Twenty years and Lou's still fussing over cold oil. |
+| mrg_go_1 | Marge Novak | tapping on glass as bus leaves | Route's clear ahead, see you next break. |
+| mrg_go_2 | Marge Novak | tapping on glass as bus leaves | Have a steady run out there. |
+| mrg_go_3 | Marge Novak | tapping on glass as bus leaves | Don't wait on Lou's oil. Go catch the kids. |
+| mrg_go_4 | Marge Novak | tapping on glass as bus leaves | I'm right here on the radio if trouble starts. |
+
+### Shift report remarks: Marge (33, handwritten, at most 8 words)
+
+| id | who | when | line |
+|---|---|---|---|
+| rep_marge_all_home_1 | Marge Novak | remark: all kids home | Every kid home, my board's all green. |
+| rep_marge_all_home_2 | Marge Novak | remark: all kids home | Not a single kid missed tonight. |
+| rep_marge_all_home_3 | Marge Novak | remark: all kids home | Full count home. Take five by the stove. |
+| rep_marge_late_1 | Marge Novak | remark: a kid late | One ran late, still made it to dinner. |
+| rep_marge_late_2 | Marge Novak | remark: a kid late | Bit behind at the stop, nobody minded. |
+| rep_marge_late_3 | Marge Novak | remark: a kid late | Tight clock today, glad everyone got home. |
+| rep_marge_lamp_1 | Marge Novak | remark: lamp dark | Lou's got spare bulbs for that dark row. |
+| rep_marge_lamp_2 | Marge Novak | remark: lamp dark | One lamp stayed out way too long. |
+| rep_marge_lamp_3 | Marge Novak | remark: lamp dark | Dark seat in back. Don't let it linger. |
+| rep_marge_cocoa_1 | Marge Novak | remark: cocoa spilled | Ease off on the turns to save cocoa. |
+| rep_marge_cocoa_2 | Marge Novak | remark: cocoa spilled | Spilled cocoa again, at least it smells good. |
+| rep_marge_cocoa_3 | Marge Novak | remark: cocoa spilled | Half a mug hit row two. Mop's handy. |
+| rep_marge_damp_1 | Marge Novak | remark: damp blankets | Hang those wet blankets on the heater sooner. |
+| rep_marge_damp_2 | Marge Novak | remark: damp blankets | Damp wool on the bench won't warm anyone. |
+| rep_marge_damp_3 | Marge Novak | remark: damp blankets | Couple wet blankets left over. Rack's warm now. |
+| rep_marge_aliens_1 | Marge Novak | remark: many aliens caught | Good eyes catching all those green ones. |
+| rep_marge_aliens_2 | Marge Novak | remark: many aliens caught | Full card table in the corner tonight. |
+| rep_marge_aliens_3 | Marge Novak | remark: many aliens caught | Busy catch today. Box barely shut. |
+| rep_marge_missed_alien_1 | Marge Novak | remark: alien got home with family | Someone's porch has a very quiet extra kid. |
+| rep_marge_missed_alien_2 | Marge Novak | remark: alien got home with family | One slipped home with the wrong family tonight. |
+| rep_marge_missed_alien_3 | Marge Novak | remark: alien got home with family | One family got a strange dinner guest tonight. |
+| rep_marge_clean_1 | Marge Novak | remark: nothing went wrong | Nothing broke, nobody cried. I'm almost bored. |
+| rep_marge_clean_2 | Marge Novak | remark: nothing went wrong | Even Lou's got nothing to grumble about today. |
+| rep_marge_clean_3 | Marge Novak | remark: nothing went wrong | Nice quiet run on my end tonight. |
+| rep_marge_storm_1 | Marge Novak | remark: storm was close | That green cloud nearly brushed your bumper. |
+| rep_marge_storm_2 | Marge Novak | remark: storm was close | Storm nearly had you. Glad you're in. |
+| rep_marge_storm_3 | Marge Novak | remark: storm was close | Cutting it awfully close ahead of that wall. |
+| rep_marge_bumpy_1 | Marge Novak | remark: bumpy driving | Hit enough potholes to rattle my mug here. |
+| rep_marge_bumpy_2 | Marge Novak | remark: bumpy driving | Steer around the worst bumps on Mill Bend. |
+| rep_marge_bumpy_3 | Marge Novak | remark: bumpy driving | Lou's already eyeing your tires after those bumps. |
+| rep_marge_curled_1 | Marge Novak | remark: somebody was curled up | Saw a hood snap shut out there. |
+| rep_marge_curled_2 | Marge Novak | remark: somebody was curled up | Grab some extra cocoa after that scare. |
+| rep_marge_curled_3 | Marge Novak | remark: somebody was curled up | You got back up. That's what counts. |
 
 ---
 
@@ -1019,7 +1117,7 @@ Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too l
 | mch_hi_09 | Lou Carter | bus drives into workshop | Sit in the bus when you're done, and warm the motor. |
 | mch_hi_10 | Lou Carter | bus drives into workshop | That new sheet comes off next stage. |
 
-### Buying each part (15)
+### Buying each part (18)
 
 | id | who | when | line |
 |---|---|---|---|
@@ -1033,11 +1131,14 @@ Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too l
 | mch_buy_07 | Lou Carter | bought Two-tap cocoa | Try not to burn these double brass spouts. |
 | mch_buy_08 | Lou Carter | bought Winch | Steel cable pulls you out of mud and ditches both. |
 | mch_buy_09 | Lou Carter | bought Brighter lamps | Thick warm bulbs keep your coat buttons bright. |
-| mch_buy_10 | Lou Carter | bought Paint | Mind your sleeves on that wet paint. |
+| mch_buy_10 | Lou Carter | bought Paint | Watch your sleeves on that wet paint. |
 | mch_buy_11 | Lou Carter | bought Curtains | Heavy cloth slides shut fast for rain and knockers. |
 | mch_buy_12 | Lou Carter | bought Horns | Two blasts on that brass horn wake the whole hill. |
+| mch_buy_rack5 | Lou Carter | bought Bigger drying rack | Five hooks on that bar, won't run short now. |
+| mch_buy_rackfan | Lou Carter | bought Heater fan | Heater fan's wired in, dries wool twice as fast. |
+| mch_buy_rackup | Lou Carter | bought Ceiling rack | Pulley's rigged up so wet wool won't block your mirror. |
 | mch_buy_13 | Lou Carter | bought Stairs | Use my crane if those oak steps get heavy. |
-| mch_buy_14 | Lou Carter | bought Second floor | Bolt every corner and you've got a proper bus. |
+| mch_buy_14 | Lou Carter | bought Second floor | Bolt every corner and you've got a real bus. |
 
 ### Buying nothing (5)
 
@@ -1063,7 +1164,7 @@ Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too l
 | id | who | when | line |
 |---|---|---|---|
 | mch_flt_01 | Lou Carter | workshop floating, Trips 6+ | Shop floats fine since I tied corks to my tomato tin. |
-| mch_flt_02 | Lou Carter | workshop floating, Trips 6+ | Mind the swell while bolting or you'll feed the fish. |
+| mch_flt_02 | Lou Carter | workshop floating, Trips 6+ | Watch the waves while bolting or you'll feed the fish. |
 | mch_flt_03 | Lou Carter | workshop floating, Trips 6+ | Water doesn't bother a tortoise, just rust on my saws. |
 | mch_flt_04 | Lou Carter | workshop floating, Trips 6+ | Tie off at the cleats and still warm the engine. |
 
@@ -1095,7 +1196,7 @@ Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too l
 
 ---
 
-## 8. Families at the door
+## 8. Families, station, and the boss (Arthur Cole)
 
 ### Normal (12)
 
@@ -1103,7 +1204,7 @@ Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too l
 |---|---|---|---|
 | fam_ok_01 | parent | kid arrives on time | Come on in, soup's nearly done. |
 | fam_ok_02 | parent | kid arrives on time | Boots off right there, you're dripping. |
-| fam_ok_03 | parent | kid arrives on time | Thanks, mind the puddle by the gate. |
+| fam_ok_03 | parent | kid arrives on time | Thanks, watch the puddle by the gate. |
 | fam_ok_04 | parent | kid arrives on time | Wash your paws, dinner's on. |
 | fam_ok_05 | parent | kid arrives on time | Oh good, I just drained the pasta. |
 | fam_ok_06 | parent | kid arrives on time | Leave your wet bag by the heater. |
@@ -1148,6 +1249,116 @@ Marge Novak (she, an old bloodhound lady, runs dispatch) has done dispatch too l
 | stn_04 | June Patel | nozzle overflows | Whoa, watch your boots, rainbow puddle! |
 | stn_05 | June Patel | underwater air bubble, diving helmet | Same pump, just wetter, and my helmet's foggy. |
 | stn_06 | June Patel | underwater air bubble, waving bus off | Watch the kelp on your way out. |
+
+### The boss on board: Arthur Cole (45, at most 8 words)
+
+Arthur Cole (a very tall, thin, strict heron in a grey coat with a clipboard, `people.md`) rides one stretch, checks three real things, never believes in aliens, and speaks plainly with contractions.
+
+| id | who | when | line |
+|---|---|---|---|
+| boss_on_1 | Arthur Cole | getting on the bus | Keep driving, I'm just riding along today. |
+| boss_on_2 | Arthur Cole | getting on the bus | Spot check. Watch the lamps up here. |
+| boss_on_3 | Arthur Cole | getting on the bus | Carry on your route as usual. |
+| boss_lamp_1 | Arthur Cole | looking at a dark lamp | That row's dark, that's an X. |
+| boss_lamp_2 | Arthur Cole | looking at a dark lamp | You've got a dead lamp in back. |
+| boss_lamp_3 | Arthur Cole | looking at a dark lamp | Can't read my clipboard under a dead bulb. |
+| boss_pud_1 | Arthur Cole | looking at a puddle | Watch where you're spilling cocoa by my boots. |
+| boss_pud_2 | Arthur Cole | looking at a puddle | Spilled drink by row two. Noted. |
+| boss_pud_3 | Arthur Cole | looking at a puddle | Somebody's taking corners too fast for mugs. |
+| boss_sulk_1 | Arthur Cole | looking at a sulking kid | Check why that student's frowning back here. |
+| boss_sulk_2 | Arthur Cole | looking at a sulking kid | Unhappy student in row three. X. |
+| boss_sulk_3 | Arthur Cole | looking at a sulking kid | Somebody forgot a student back here. |
+| boss_damp_1 | Arthur Cole | looking at damp blankets | Get that damp blanket onto the rack. |
+| boss_damp_2 | Arthur Cole | looking at damp blankets | Wet wool on the seat doesn't warm anybody. |
+| boss_damp_3 | Arthur Cole | looking at damp blankets | Heater rack's right there. Use it. |
+| boss_good_1 | Arthur Cole | something good (a check) | Clean floor today, I'll give you a check. |
+| boss_good_2 | Arthur Cole | something good (a check) | Lights are on. I suppose that's fine. |
+| boss_good_3 | Arthur Cole | something good (a check) | Quiet students and dry blankets earn a check. |
+| boss_box_rattle_1 | Arthur Cole | hearing Lost and Found rattle | Why's your Lost and Found rattling? |
+| boss_box_rattle_2 | Arthur Cole | hearing Lost and Found rattle | What's thumping inside that back crate? |
+| boss_box_rattle_3 | Arthur Cole | hearing Lost and Found rattle | Loose umbrellas don't knock like that. |
+| boss_box_sit_1 | Arthur Cole | somebody sits on the lid | Stand up off the Lost and Found, please. |
+| boss_box_sit_2 | Arthur Cole | somebody sits on the lid | That lid's shaking under you. Never mind. |
+| boss_box_sit_3 | Arthur Cole | somebody sits on the lid | Resting on the crate? Very well, moving on. |
+| boss_cocoa_1 | Arthur Cole | given a hot cocoa | Oh. Hot cocoa. Give me ten seconds. |
+| boss_cocoa_2 | Arthur Cole | given a hot cocoa | Not bad, just let me finish this cup. |
+| boss_cocoa_3 | Arthur Cole | given a hot cocoa | Good foam on this. I'll pause the check. |
+| boss_box_open_1 | Arthur Cole | opening box, seeing hats | Why are those green hats hopping? |
+| boss_box_open_2 | Arthur Cole | opening box, seeing hats | Awfully springy hats. Keep the lid shut. |
+| boss_box_open_3 | Arthur Cole | opening box, seeing hats | Mice in the hats again, closing it. |
+| boss_count_1 | Arthur Cole | counting the crew | One, two... wait. That's one coat too many. |
+| boss_count_2 | Arthur Cole | counting the crew | Hold still while I count yellow coats again. |
+| boss_count_3 | Arthur Cole | counting the crew | My roster says fewer drivers than this. |
+| boss_nikita_1 | Arthur Cole | asking who Nikita is | Who's this short one in the spare coat? |
+| boss_nikita_2 | Arthur Cole | asking who Nikita is | Is this driver even on my list? |
+| boss_nikita_3 | Arthur Cole | asking who Nikita is | Wait, who hired this very small driver? |
+| boss_leave_ok_1 | Arthur Cole | leaving happy | Passable work today. Don't get smug. |
+| boss_leave_ok_2 | Arthur Cole | leaving happy | Mostly check marks on my sheet today. |
+| boss_leave_ok_3 | Arthur Cole | leaving happy | Keep those lamps lit for next visit. |
+| boss_leave_bad_1 | Arthur Cole | leaving unhappy | Too many X marks. Read my report. |
+| boss_leave_bad_2 | Arthur Cole | leaving unhappy | Tighten up this aisle before next week. |
+| boss_leave_bad_3 | Arthur Cole | leaving unhappy | I've written down every fault for later. |
+| boss_grab_1 | Arthur Cole | grabbed by crew | Let go! I'm your supervisor, not a frog! |
+| boss_grab_2 | Arthur Cole | grabbed by crew | Unhand my coat! You're wrinkling my report! |
+| boss_grab_3 | Arthur Cole | grabbed by crew | Put me down! I don't go in boxes! |
+
+### The false boss (6, alien disguised as Arthur Cole, never contracts, at most 8 words)
+
+| id | who | when | line |
+|---|---|---|---|
+| boss_false_1 | false boss | getting on during two-boss visit | Good evening, I am checking your boat wheels. |
+| boss_false_2 | false boss | looking at a dark lamp | That dark lamp gets a very big check. |
+| boss_false_3 | false boss | looking at a puddle | Please keep the floor nice and wet. |
+| boss_false_4 | false boss | walking aisle with clipboard | I am the real boss. Look at clipboard. |
+| boss_false_5 | false boss | near rattling Lost and Found | No need to open that box back there. |
+| boss_false_6 | false boss | inspecting bus interior | This bus has a great number of ceilings. |
+
+### Shift report remarks: Arthur Cole and Nikita (42, handwritten/crayon, at most 8 words)
+
+| id | who | when | line |
+|---|---|---|---|
+| rep_boss_all_home_1 | Arthur Cole | remark: all kids home | Every student delivered to the right door. |
+| rep_boss_all_home_2 | Arthur Cole | remark: all kids home | Full headcount home. That's the job. |
+| rep_boss_all_home_3 | Arthur Cole | remark: all kids home | Not one student missed on my list. |
+| rep_boss_late_1 | Arthur Cole | remark: a kid late | Arrival ran behind schedule by my watch. |
+| rep_boss_late_2 | Arthur Cole | remark: a kid late | One stop ran late. Don't make it habit. |
+| rep_boss_late_3 | Arthur Cole | remark: a kid late | Watch the clock on those early stops. |
+| rep_boss_lamp_1 | Arthur Cole | remark: lamp dark | One lamp's out. Why is a hat moving? |
+| rep_boss_lamp_2 | Arthur Cole | remark: lamp dark | Poor cabin lighting along the back rows. |
+| rep_boss_lamp_3 | Arthur Cole | remark: lamp dark | Replace that dead bulb before next route. |
+| rep_boss_cocoa_1 | Arthur Cole | remark: cocoa spilled | Spilled cocoa in the aisle nearly hit me. |
+| rep_boss_cocoa_2 | Arthur Cole | remark: cocoa spilled | Keep hot mugs level around sharp corners. |
+| rep_boss_cocoa_3 | Arthur Cole | remark: cocoa spilled | Sticky puddle by row three. Mop it. |
+| rep_boss_damp_1 | Arthur Cole | remark: damp blankets | Hang damp blankets over the heater sooner. |
+| rep_boss_damp_2 | Arthur Cole | remark: damp blankets | Wet wool on the bench helps nobody. |
+| rep_boss_damp_3 | Arthur Cole | remark: damp blankets | Blankets sat damp. Use the rack. |
+| rep_boss_aliens_1 | Arthur Cole | remark: many aliens caught | Too many restless green hats in that box. |
+| rep_boss_aliens_2 | Arthur Cole | remark: many aliens caught | Keep your noisy stray frogs locked in back. |
+| rep_boss_aliens_3 | Arthur Cole | remark: many aliens caught | Very lively luggage in that rear crate. |
+| rep_boss_missed_alien_1 | Arthur Cole | remark: alien got home with family | Two identical students left together, likely cousins. |
+| rep_boss_missed_alien_2 | Arthur Cole | remark: alien got home with family | One tall student wore a strange green hood. |
+| rep_boss_missed_alien_3 | Arthur Cole | remark: alien got home with family | Unlisted student stepped off. Update your roster. |
+| rep_boss_clean_1 | Arthur Cole | remark: nothing went wrong | Nothing out of order on my checklist. |
+| rep_boss_clean_2 | Arthur Cole | remark: nothing went wrong | Clean aisle and bright lamps the whole trip. |
+| rep_boss_clean_3 | Arthur Cole | remark: nothing went wrong | No faults found. Don't let it slip. |
+| rep_boss_storm_1 | Arthur Cole | remark: storm was close | Keep a steadier pace ahead of storms. |
+| rep_boss_storm_2 | Arthur Cole | remark: storm was close | Storm wall came far too close today. |
+| rep_boss_storm_3 | Arthur Cole | remark: storm was close | Rain wall touched the glass. Unnecessary drama. |
+| rep_boss_bumpy_1 | Arthur Cole | remark: bumpy driving | Three bumps hit. My clipboard stayed level. |
+| rep_boss_bumpy_2 | Arthur Cole | remark: bumpy driving | Steer around the potholes on Mill Bend. |
+| rep_boss_bumpy_3 | Arthur Cole | remark: bumpy driving | Rough road handling shook half the cabin. |
+| rep_boss_curled_1 | Arthur Cole | remark: somebody was curled up | Rest by the stove after curling up. |
+| rep_boss_curled_2 | Arthur Cole | remark: somebody was curled up | Staff hid inside a yellow hood mid-route. |
+| rep_boss_curled_3 | Arthur Cole | remark: somebody was curled up | One yellow coat rolled past my boots. |
+| rep_boss_grabbed_1 | Arthur Cole | remark: crew grabbed real boss | Crew grabbed my coat. I'm your supervisor. |
+| rep_boss_grabbed_2 | Arthur Cole | remark: crew grabbed real boss | Please stop tackling management during inspections. |
+| rep_boss_grabbed_3 | Arthur Cole | remark: crew grabbed real boss | I'm not a stray hat. Hands off. |
+| rep_nikita_1 | Nikita | crayon remark under boss's | I checked all the seats for you. |
+| rep_nikita_2 | Nikita | crayon remark under boss's | Very good bus. I drew three stars. |
+| rep_nikita_3 | Nikita | crayon remark under boss's | Nobody opened the quiet box in back. |
+| rep_nikita_4 | Nikita | crayon remark under boss's | I counted four round wheels on this bus. |
+| rep_nikita_5 | Nikita | crayon remark under boss's | Nice cocoa. I did not spill my clipboard. |
+| rep_nikita_6 | Nikita | crayon remark under boss's | Good driving. My boss says hello also. |
 
 ---
 
@@ -1381,16 +1592,20 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 
 ### Story 1: Nikita, the alien with the worst disguise (5 steps)
 
-**Arc:** On some trips, Nikita shows up in a worse disguise with a crooked tape badge reading `NIKITA`. Crew can grab him or let him ride. The turn on step 4: he arrives in the rain with no disguise at all to return Mina's dropped lunchbox and boot, then climbs into Lost and Found on his own.
+**Arc:** On some trips, Nikita shows up in a worse disguise with a crooked tape badge reading `NIKITA`. He wants to be a bus driver (`people.md`). Crew can grab him or let him ride. The turn on step 4: Nikita is on board wearing the spare raincoat when Arthur Cole boards to inspect. Arthur counts the crew twice and asks who this is. Crew has 10 seconds to cover for Nikita or point at him.
 
 **Steps:**
 1. **Step 1 (an early trip, Oak School):** Nikita stands in line wearing two rubber boots on his head like ears. His card is drawn in crayon. Crew grabs him for the box, or lets him ride (he sits upright copying how real kids sit).
 2. **Step 2 (a later trip, Oak School):** Nikita wears a raincoat taped from yellow shopping bags and a cardboard cap, holding a paper steering wheel. He tries to check the card of the kid behind him. Crew grabs him or lets him sit behind the driver.
 3. **Step 3 (a later trip, Oak School):** Nikita waddles up disguised as a stack of three lunchboxes with two paper eyes taped to the top lid. Crew grabs him or lets him ride.
-4. **Step 4 (a later trip, roadside stop, the turn):** Nikita stands alone in the rain with no disguise, holding Mina's dropped lunchbox and left boot. Crew opens the door. He sets both neatly on the front step, walks past the seats, climbs into the Lost and Found box himself, and pulls the lid halfway shut.
-5. **Step 5 (a later trip, unspoken ending):** When Nikita rides again or peeks out of the box, he straightens his cardboard driver cap and gives the driver one crisp salute. No speech.
+4. **Step 4 (a later trip, the decision):** Nikita is already on board wearing the spare yellow raincoat when Arthur Cole boards for an inspection. Arthur counts the crew, counts again, and asks who this is (`boss_count_*`, `boss_nikita_*`). Crew has 10 seconds:
+   - **Cover for him** (hand Arthur a cocoa, stand in front of Nikita, or stay quiet): Arthur sighs and adds one more driver to his roster (`st1_12`). Nikita salutes proudly (`st1_13`).
+   - **Point at him** (anybody can still cancel within 5 seconds with a cocoa): Arthur marches Nikita off as an unlisted trainee (`st1_14`); Nikita waves goodbye happily (`st1_15`).
+5. **Step 5 (later trips, saved for the crew):**
+   - **If covered for (5A):** Nikita rides along and tries to help, badly: pours mugs that mostly land inside (`st1_16`), hangs dry blankets right in front of the driver's mirror (`st1_17`), salutes at every stop (`st1_18`, `st1_19`).
+   - **If pointed at (5B):** Two boss visits later, Nikita returns behind Arthur Cole as the boss's assistant with a tiny clipboard (`st1_20`–`st1_22`), and adds his own crayon line under Arthur's on the shift report (`rep_nikita_1`–`6`).
 
-**What stays in the bus:** Nikita's cardboard driver cap hangs on the hook beside the steering wheel. Photo on the wall: Nikita in his shopping-bag raincoat checking a duckling's card.
+**What stays in the bus:** Nikita's cardboard driver cap hangs on the hook beside the steering wheel (or his tiny spare pencil if he went with the boss). Photo on the wall: Nikita in his shopping-bag raincoat checking a duckling's card.
 
 | id | who | when | line |
 |---|---|---|---|
@@ -1403,9 +1618,19 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 | st1_07 | Nikita | step 3, stack of lunchboxes at door | Beep. Just three normal lunchboxes boarding. |
 | st1_08 | Nikita | step 3, if let on | Do not open me, only apples inside. |
 | st1_09 | Nikita | step 3, if grabbed | Fine, I was mostly empty anyway. |
-| st1_10 | Nikita | step 4, rain, no disguise, holding boot | Small spiky one dropped these back there. |
-| st1_11 | Nikita | step 4, setting lunchbox on step | I did not eat the pear inside. |
-| st1_12 | Nikita | step 4, climbing into Lost and Found | I know where the box is now. |
+| st1_10 | Nikita | step 4, in spare coat as boss boards | Hello boss. I am also a tall driver. |
+| st1_11 | Nikita | step 4, while boss counts crew twice | Please do not point at my boots. |
+| st1_12 | Arthur Cole | step 4, crew covers for Nikita | Fine. One more driver on the roster. |
+| st1_13 | Nikita | step 4, covered for, saluting | Thank you. I will help very hard now. |
+| st1_14 | Arthur Cole | step 4, crew points at Nikita | Aha. Unlisted trainee. Come with me, son. |
+| st1_15 | Nikita | step 4, leaving with boss, waving | Goodbye friends. I am getting a clipboard! |
+| st1_16 | Nikita | step 5A, bad help pouring cocoa | I filled a mug. Most stayed inside. |
+| st1_17 | Nikita | step 5A, hanging blanket over mirror | Blanket is dry. I hung it up front. |
+| st1_18 | Nikita | step 5A, saluting at stop | Stop complete. Nobody escaped. Good job. |
+| st1_19 | Nikita | step 5A, proud of messy help | I am helping. Do not check the floor. |
+| st1_20 | Nikita | step 5B, returns as boss's assistant | Hello again. I am assistant boss now. |
+| st1_21 | Nikita | step 5B, inspecting aisle with clipboard | Hmm. Good wheels. Very round today. |
+| st1_22 | Arthur Cole | step 5B, grudgingly approving Nikita | He's odd, yes, but his counts are right. |
 
 ---
 
@@ -1427,7 +1652,7 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 | st2_01 | Ira | step 1, Rain Shelter | Both cards ready. I'm in charge. |
 | st2_02 | Tessa | step 1, hugging bus headlight | That yellow light's so warm. |
 | st2_03 | Ira | step 1, giving Tessa his scarf | Take it, my big ears keep warm. |
-| st2_04 | Ira | step 2, banging broken flashlight | It worked before inside the cupboard. |
+| st2_04 | Ira | step 2, banging broken flashlight | It worked before inside the closet. |
 | st2_05 | Tessa | step 2, staring at dashboard | Look, the green needle's going fast. |
 | st2_06 | Ira | step 2, after crew gives battery | See? I knew it just needed knocking. |
 | st2_07 | Ira | step 3, fog hits flooded streets | I can't see the water or sky. |
@@ -1455,7 +1680,7 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 | id | who | when | line |
 |---|---|---|---|
 | st3_01 | Mrs. Helen Park | step 1, leaving measuring tape | Just checking seat width. Drive safely now. |
-| st3_02 | Mrs. Helen Park | step 2, leaving wooden buttons | Mind the mud. You've got wide shoulders. |
+| st3_02 | Mrs. Helen Park | step 2, leaving wooden buttons | Watch the mud. You've got wide shoulders. |
 | st3_03 | Mrs. Helen Park | step 2, if crew holds buttons out | Keep those safe for me, dear. |
 | st3_04 | Mrs. Helen Park | step 3, leaving huge yellow scarf | Oh, my yarn again. I've got to run. |
 | st3_05 | Mrs. Helen Park | step 4, draping finished scarf on bus | Fits right. Raincoats always leak at collars. |
@@ -1571,9 +1796,9 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 | rad_t1_01 | Marge here. Two kids missed pickup at Rain Shelter. | Marge on dispatch. Rain Shelter first, two waiting. | Dry roads for now, grab the pair at Rain Shelter. |
 | rad_t3_01 | River took the bridge, so you're floating across today. | Bridge washed away, so pull the float lever. | No bridge left at the river, float it across. |
 | rad_t11_01 | Shut every window before you dive to the front doors. | Latch every window before you sink to the doors. | Submarine run starts now, shut all windows first. |
-| rad_cgt_01 | Cloud got you. Sixty seconds to break out! | Storm caught the bus, sixty seconds to break clear. | One minute to push through the wall! |
+| rad_cgt_01 | Cloud got you. Sixty seconds to break out. | Storm caught the bus, sixty seconds to break clear. | One minute to push through the wall! |
 | mch_hi_03 | Marge rushed you out cold again, didn't she? Listen to that knock. | Marge sends you out cold every trip until she quits. | Hear that rattle? That's what listening to dispatch gets you. |
-| mch_flt_01 | Shop floats fine since I tied corks to my tomato tin. | Workshop's a barge now, even my tomato tin's got corks. | Still open on the water, just mind my tomato tin. |
+| mch_flt_01 | Shop floats fine since I tied corks to my tomato tin. | Workshop's a barge now, even my tomato tin's got corks. | Still open on the water, just watch my tomato tin. |
 | dng_tap_t1 | Excuse me, I dropped my glove outside. | Pardon me, could you hand my hat in? | Hello, your window latch looks loose. |
 | dng_sub_t1 | Eyes forward. I heard a shoe squeak. | Sit straight. Somebody blinked too loudly. | No talking. I can hear your coats. |
 | k_fld_01 | Look, a carp lives in our mailbox. | Hey, a perch is using our swing. | There's seaweed on our front steps. |
