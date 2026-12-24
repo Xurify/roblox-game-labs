@@ -141,6 +141,23 @@ end
 function on.danger(state, d)
 	state.danger = if d.step == "gone" then nil else { id = d.id, step = d.step, kind = d.kind, kid = d.kid }
 end
+function on.leak(state, d)
+	state.leaks = state.leaks or {}
+	local idx = table.find(state.leaks, d.n)
+	if d.open and not idx then
+		table.insert(state.leaks, d.n)
+	elseif not d.open and idx then
+		table.remove(state.leaks, idx)
+	end
+end
+function on.broken(state, d)
+	state.broken = if d.on then d.id else nil
+end
+function on.mode(state, d)
+	if d.pull == "done" then
+		state.mode = if d.to == "dry" then "wheels" else "boat"
+	end
+end
 
 function Follow.hear(state: any, topic: string, data: any)
 	local f = on[topic]

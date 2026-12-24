@@ -681,7 +681,7 @@ local function everything(d: any)
 	plan, state, you = d.plan, d.state, d.you
 	if not sameTrip then
 		-- A cold join needs this stop and its riders before any past stops.
-		local stops, riders = {}, {}
+		local stops, riders = {}, { { kind = "alien", look = 1 } } :: { any }
 		for _, r in state.riders do
 			table.insert(riders, r.rider)
 		end
@@ -758,6 +758,12 @@ local function everything(d: any)
 	roadStart = legStart
 	call(water, "flood", plan.flood)
 	call(water, "set", if state.mode == "boat" then "boat" else "dry", 0)
+	for _, n in state.leaks or {} do
+		call(water, "leak", n, true)
+	end
+	if state.charge then
+		charge = state.charge
+	end
 	call(D.road, "setSink", if state.mode == "boat" then BusPlan.SINK.boat else 0, 0)
 	for _, s in state.riders do
 		local fig = newFigure(s.rider, BusPlan.SEATS[s.seat].at)
@@ -936,7 +942,7 @@ function hear.phase(d)
 	hear.guests()
 end
 function hear.soon(d)
-	build(d.leg)
+	task.spawn(build, d.leg)
 end
 function hear.door(d)
 	state.door = d.open
@@ -992,19 +998,33 @@ function hear.board(d)
 			return
 		end
 	end
+	-- Record the seated rider before newFigure() can yield for mesh carving so Follow.hear keeps wishes/up in sync.
+	local seated: any = { rider = d.rider, seat = d.seat, mood = 0.7 }
+	table.insert(state.riders, seated)
+	call(signs, "route", plan, state)
 	local fig = figures[d.rider.id] or newFigure(d.rider, BusPlan.STEP_OUT * OUTWARD)
 	fig.seat, fig.roll = d.seat, nil
 	call(fig.f, "card", nil)
-	table.insert(state.riders, { rider = d.rider, seat = d.seat, mood = 0.7 })
+	if seated.want then
+		setWant(fig, seated.want, seated.with)
+	end
+	if seated.up then
+		fig.up = true
+	end
+	if seated.arms then
+		fig.arms = seated.arms
+		call(fig.f, "carried", armsOf(seated.arms))
+	end
 	D.kit.sound("kid_board", position(fig))
 	if d.how == "jump" then
 		call(fig.f, "jump", position(fig), BusPlan.IN, 0.7, function()
-			toSeat(fig, 3, true)
+			if fig.seat then
+				toSeat(fig, 3, true)
+			end
 		end)
-	else
+	elseif fig.seat then
 		toSeat(fig, 1, d.how ~= "walk")
 	end
-	call(signs, "route", plan, state)
 end
 function hear.miss(d)
 	local fig = figures[d.id]
@@ -1487,6 +1507,16 @@ function hear.change(d)
 		D.kit.sound("alien_change", at)
 	end
 	drop(d.id)
+	for i = #state.things, 1, -1 do
+		local t = state.things[i]
+		if (t.id - 100) // 10 == d.id and t.id > 110 then
+			if things[t.id] then
+				things[t.id]:Destroy()
+				things[t.id] = nil
+			end
+			table.remove(state.things, i)
+		end
+	end
 	for i, s in state.riders do
 		if s.rider.id == d.id then
 			table.remove(state.riders, i)
@@ -1497,10 +1527,14 @@ function hear.change(d)
 		table.insert(state.things, d.thing)
 		thingModel(d.thing)
 	elseif d.rider then
+		local seated: any = { rider = d.rider, seat = d.seat, mood = 0.7 }
+		table.insert(state.riders, seated)
 		local new = newFigure(d.rider, BusPlan.SEATS[d.seat].at)
 		new.seat = d.seat
 		call(new.f, "sit", BusPlan.SEATS[d.seat].at, true)
-		table.insert(state.riders, { rider = d.rider, seat = d.seat, mood = 0.7 })
+		if seated.want then
+			setWant(new, seated.want, seated.with)
+		end
 	end
 end
 -- out of whatever it was
@@ -2350,6 +2384,12 @@ function hear.horn(d)
 end
 function hear.rope(d)
 	D.kit.sound("rope")
+	if d.how == "back" then
+		call(D.bus, "hatch", 1)
+		task.delay(1.5, function()
+			call(D.bus, "hatch", 0)
+		end)
+	end
 	if d.user == me.UserId then
 		D.kit.moment("rope", d)
 	else
@@ -2550,6 +2590,7 @@ function hear.no(d)
 	end
 end
 function hear.moment() end
+function hear.duo() end
 
 function Ride.hear(topic: string, data: any)
 	local f = hear[topic]
@@ -2570,6 +2611,7 @@ local HOLDS = {
 	lamp = true,
 	mess = true,
 	lever = true,
+	leak = true,
 	work = true,
 	part = true,
 	up = true,
@@ -3017,6 +3059,11 @@ local function offers(): { [string]: any }
 	end
 	if pull then
 		add("lever", BusPlan.LEVER.Position, if pull == "dry" then "lever_wheels" else "lever_boat", { near = 0.2 })
+	end
+	for _, n in state.leaks or {} do
+		if BusPlan.LEAKS[n] then
+			add("leak:" .. n, BusPlan.LEAKS[n], "cork", { range = 8, near = 0.16 })
+		end
 	end
 	if phase == "trouble" and state.work and state.work.id == "petrol" then
 		if state.flow then

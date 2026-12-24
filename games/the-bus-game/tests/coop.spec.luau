@@ -327,4 +327,82 @@ return function(t: any)
 		t.eq(tr.boxed, 1)
 		t.eq(tr.coins, Tune.PAY.box)
 	end)
+	t.test("trip 6 runs in boat mode with hull leaks that cork twice as fast while the driver holds steady", function()
+		local run = Run.new({ bus = P, sample = Plain.Sample.plan, seed = 7, now = 0 })
+		for _, user in { -1, -2 } do
+			local data = Profile.new()
+			data.trips = 5
+			data.reached = 6
+			run:join(user, data)
+			run:place(user, P.DRIVER.Position)
+		end
+		run:begin(6)
+		t.eq(run.trip.plan.legs[1].change.to, "boat")
+		t.eq(run.trip.plan.legs[2].water, "boat")
+		t.eq(run.trip.plan.legs[2].stop.level, "boat")
+		run:act(-1, "wheel", true)
+		for _ = 1, 20 do
+			run:step(0.1)
+		end
+		local tr = run.trip
+		t.eq(tr.phase, "road")
+		tr.mode, tr.water = "boat", "boat"
+		tr.leaks = { 1 }
+		tr.leakSince = { [1] = tr.t }
+		tr:place(-2, P.LEAKS[1])
+		tr:act(-2, "hold", "leak:1", true)
+		local gotDuo = false
+		for _ = 1, 14 do
+			for _, e in run:step(0.1) do
+				if e[1] == "duo" and e[2].tag == "boat_steady_cork" then
+					gotDuo = true
+				end
+			end
+		end
+		t.eq(#tr.leaks, 0, "steady driver + helper corks leak in 1.2s")
+		t.ok(gotDuo, "emits boat_steady_cork duo moment")
+	end)
+	t.test("steady driving pours cocoa faster and emits steady_pour when helper takes it", function()
+		local tr = road()
+		tr.speed = P.DRIVE
+		tr:place(-2, P.MUGS[1])
+		tr:act(-2, "use", "mug:1")
+		for _ = 1, 20 do
+			tr:step(0.1)
+		end
+		t.eq(tr.mugs[1], 1, "fills in <= 2s when driver holds steady")
+		tr:act(-2, "use", "mug:1")
+		local saw = false
+		for _, e in tr:step(0.1) do
+			if e[1] == "duo" and e[2].tag == "steady_pour" then
+				saw = true
+			end
+		end
+		t.ok(saw, "steady_pour duo moment emitted")
+	end)
+	t.test("job director caps routine wish overflow and fills empty cabin gaps quickly", function()
+		local tr = road()
+		for i = 1, 4 do
+			tr.riders[i] = {
+				rider = { id = i, kid = "kid_0" .. i, kind = "hare", look = i, home = "lantern" },
+				seat = i,
+				mood = 0.8,
+				since = 0,
+				busy = 0,
+			} :: any
+		end
+		tr.wantAt = tr.t + 10
+		-- Empty cabin (open = 1, drive only) accelerates next wish to <= 1.5s
+		for _ = 1, 16 do
+			tr:step(0.1)
+		end
+		t.ok(tr:openJobs() >= 2, "fills empty cabin quickly: open=" .. tr:openJobs())
+		-- At 3+ open jobs, routine wishes pause so duo stays inside 1..2 jobs/player
+		tr.riders[1].want = "cold"
+		tr.riders[2].want = "thirsty"
+		tr.riders[3].want = "scared"
+		tr.wantAt = tr.t - 1
+		tr:step(0.1)
+		t.eq(tr.riders[4].want, nil, "throttles new routine wish at ceiling")
+	end)
 end
