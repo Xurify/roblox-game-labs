@@ -12,7 +12,7 @@ Puddles.__index = Puddles
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local EVERY, AHEAD, BEHIND = 17, 260, 60
 local COUNT = (AHEAD + BEHIND) // EVERY + 1
-local HERE: { [string]: Color3 } = { HILL = Color3.fromRGB(132, 104, 120) }
+local HERE: { [string]: Color3 } = { HILL = Color3.fromRGB(74, 62, 92) }
 local GREY = Color3.fromRGB(120, 140, 138)
 
 function Puddles.new(parent: Instance): any

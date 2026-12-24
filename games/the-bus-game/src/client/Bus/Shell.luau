@@ -878,7 +878,7 @@ local function hatch(model: Model): Moving?
 		b:lathe({ v2(0.14, -0.3), v2(0.14, 0.3) }, 10, cf(0.1, y, 0.24), C.brass)
 	end
 	b:shade({ low = 0.86, high = 1.05, under = 0.2, grain = 0.05 })
-	local home = cf(2, 2.55, 23.98)
+	local home = cf(2, 2.55, 24.23)
 	local part = Carve.set(b, model, home, { smooth = 40, name = "BackLock" })
 	if not part then
 		return nil
@@ -1207,7 +1207,7 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 	b:lathe(
 		{ v2(0.5, -0.4), v2(0.5, 0.2), v2(0.3, 0.5), v2(0, 0.56) },
 		12,
-		cf(4.5, 2.3, 24.6) * ang(pi / 2, 0, 0),
+		cf(4.5, 2.3, 24.85) * ang(pi / 2, 0, 0),
 		C.iron
 	)
 	-- exhaust

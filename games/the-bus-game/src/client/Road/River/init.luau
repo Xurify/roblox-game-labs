@@ -99,10 +99,10 @@ land = {
 		sun = SUN,
 		clock = 15,
 		latitude = 24,
-		moon = 2.1,
+		moon = 1.75,
 		moonColor = c(255, 226, 184),
 		ambient = c(88, 94, 116),
-		outdoor = c(126, 136, 164),
+		outdoor = c(150, 153, 168),
 		exposure = 0.06,
 		density = 0.3,
 		haze = 1.1,
@@ -569,7 +569,7 @@ land = {
 			end,
 		}
 	end,
-	-- something swims under the bus for a while, and is longer than the bus. It does nothing. It only wanted to see
+	-- something swims beside the bus for a while, and is longer than the bus. It does nothing. It only wanted to see
 	moment = {
 		at = 0.68,
 		before = 340,
@@ -588,11 +588,13 @@ land = {
 			if big.decal then
 				big.decal.Transparency = 1 - k * 0.72
 			end
-			-- comes up from behind on the right, crosses under us, and goes ahead on the left
-			local z = 96 - 210 * Shore.ease(0, 1, p)
-			local x = 34 * math.cos(p * pi) + sin(time * 0.7) * 1.5
-			big.part.CFrame = cf(x, WATER - ride.height + ride.bob + 0.3, z)
-				* ang(0, pi / 2 * 3 + 0.35 * sin(p * pi) + sin(time * 1.3) * 0.06, 0)
+			-- comes up from behind on the right, overtakes us below the windows, and crosses ahead of the driver
+			local function at(q: number): Vector3
+				return v3(40 - 100 * Shore.ease(0.45, 1.05, q), 0, 120 - 330 * q)
+			end
+			big.part.CFrame = CFrame.lookAt(at(p), at(p + 0.02))
+				* cf(sin(time * 0.7) * 1.5, WATER - ride.height + ride.bob + 0.36, 0)
+				* ang(0, pi / 2 * 3 + sin(time * 1.5) * 0.05, 0)
 		end,
 	},
 	each = function(road: any, scene: any, d: number, dt: number)

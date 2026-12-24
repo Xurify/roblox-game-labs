@@ -112,7 +112,7 @@ function Water.new(kit: any, bus: any, road: any): any
 			c(214, 230, 238)
 		)
 		if self.lace then
-			self.lace.Transparency, self.lace2.Transparency = 0.55, 0.8
+			self.lace.Transparency, self.lace2.Transparency = 0.58, 0.8
 		end
 		self.puddles = Puddles.new(kit.parent)
 		self.foam = Foam.new(folder, bus, (self.lace and (self.lace :: any).ColorMapContent))

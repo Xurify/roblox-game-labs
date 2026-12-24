@@ -43,7 +43,7 @@ end
 
 -- white lace that drifts on the water: threads between bubbles, only here and there
 function Pictures.lace(): Content?
-	local small, large, where = cells(13, 3), cells(7, 8), cells(3, 21)
+	local small, large, where, gap = cells(13, 3), cells(7, 8), cells(3, 21), cells(10, 33)
 	return Paint.image(N, N, function(px: number, py: number)
 		local x, y = px / N, py / N
 		-- drawn by hand, not by a ruler
@@ -52,8 +52,10 @@ function Pictures.lace(): Content?
 		local a, b = small(wx, wy)
 		local c, d = large(wx, wy)
 		local w = where(x, y)
-		local thread = max((1 - soft(0.01, 0.13, b - a)) * 0.8, 1 - soft(0.005, 0.07, d - c))
-		local patch = 1 - soft(0.18, 0.52, w)
+		local thread = max((1 - soft(0.005, 0.1, b - a)) * 0.75, 1 - soft(0, 0.055, d - c))
+		local patch = 1 - soft(0.16, 0.5, w)
+		-- no closed net, that would be cracked ice: the threads run out and begin again
+		patch *= 1 - soft(0.32, 0.6, (gap(wy, wx)))
 		return 1, 1, 1, thread * patch
 	end)
 end
