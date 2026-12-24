@@ -34,6 +34,8 @@ Tester.LIST = {
 		{ "Hitchhiker", "danger", "hitchhiker" },
 		{ "Tapper", "danger", "tapper" },
 		{ "Fire", "danger", "fire" },
+		{ "Tapper is a friend", "befriend", "tapper" },
+		{ "Hitchhiker is a friend", "befriend", "hitchhiker" },
 		{ "Lamp out", "lamp" },
 	},
 	{
@@ -56,6 +58,12 @@ Tester.LIST = {
 		{ "All damp", "damp" },
 		{ "All dry", "dry", 6 },
 		{ "Clock 40 s", "clock", 40 },
+	},
+	{
+		"Pranks",
+		{ "Foam on me", "prank", "foam" },
+		{ "Me in the box", "prank", "inbox" },
+		{ "Hard brake", "brake" },
 	},
 	{
 		"Costume",

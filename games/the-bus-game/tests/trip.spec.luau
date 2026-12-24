@@ -672,4 +672,126 @@ return function(t)
 		t.eq(#run.trip:state().missing, 0)
 		t.eq(run.trip:state().lamps[7], true)
 	end)
+	-- ------------------------------------------------------------ harmless accidents (docs/what-connects.md, number 4)
+	t.test("foam, box and brake: a laugh, never courage, never twice within 10 s", function()
+		local trip, pass = go({ 1, 2, 3 }, { trip = 4 })
+		kids(trip)
+		trip:place(2, BusPlan.THINGS[1])
+		trip:place(3, BusPlan.THINGS[1])
+		trip:act(2, "use", "foam:3")
+		t.ok(not heard(pass(0.1), "foam"), "without an extinguisher nothing comes out")
+		trip:act(2, "use", "ext:101")
+		trip:act(2, "use", "foam:3")
+		trip:act(2, "use", "foam:3")
+		local n = 0
+		for _, e in pass(0.1) do
+			n += if e[1] == "foam" then 1 else 0
+		end
+		t.eq(n, 1, "once")
+		pass(6)
+		trip:act(2, "use", "foam:3")
+		t.ok(not heard(pass(0.1), "foam"), "not again so soon")
+		-- into the box
+		pass(5)
+		local box = BusPlan.LOST_BOX.Position
+		trip:act(2, "use", "ext:0")
+		trip:place(2, AISLE)
+		trip:place(3, AISLE)
+		trip:act(2, "use", "put:3")
+		t.ok(not heard(pass(0.1), "inbox"), "too far from the box")
+		trip:place(2, box - trip.right * 4)
+		trip:place(3, box - trip.right * 5)
+		trip:act(2, "use", "put:3")
+		t.ok(heard(pass(0.1), "inbox", function(d)
+			return d.user == 3 and d.by == 2
+		end))
+		t.ok(heard(pass(Tune.IN_BOX), "outbox"))
+		t.eq(trip.members[3].hat, true)
+		-- the brake: the driver and whoever stands in the door stay on their feet
+		pass(11)
+		trip:feel(2, 0, false, true)
+		trip:act(3, "point", AISLE)
+		trip.speed, trip.squeaked = 46, false
+		trip.troubleDone, trip.dangerDone, trip.dist = true, true, 100
+		trip:feel(1, 0, true, false)
+		local d = heard(pass(0.1), "sat")
+		t.ok(d and #d.users == 1 and d.users[1] == 3)
+		for u = 1, 3 do
+			t.eq(trip.members[u].courage, 100, "nobody loses courage")
+		end
+	end)
+	-- ------------------------------------------------------------ the kinder answers (docs/what-connects.md, number 3)
+	t.test("a blanket for the Tapper, a cocoa for the Hitchhiker, a mug under the fire", function()
+		local trip, pass = go({ 1, 2 }, { trip = 4 })
+		kids(trip)
+		pass(1)
+		trip:test("danger", "tapper")
+		pass(Tune.SIGN + 0.2)
+		local n = trip.danger.n
+		trip:place(2, BusPlan.WINDOWS[n].at.Position)
+		trip:act(2, "use", "kind:tapper")
+		t.ok(not heard(pass(0.1), "kind"), "empty paws give nothing")
+		trip.members[2].item = "blanket"
+		trip:act(2, "use", "kind:tapper")
+		local e = pass(0.1)
+		t.ok(heard(e, "kind", function(d)
+			return d.id == "tapper" and d.by == 2
+		end))
+		t.ok(heard(e, "danger", function(d)
+			return d.step == "right"
+		end))
+		t.eq(trip.members[2].item, nil, "the blanket is his now")
+		-- the next time he only taps the song: nobody has to do anything
+		pass(2)
+		trip.members[1].courage = 50
+		trip:test("danger", "tapper")
+		e = pass(Tune.SIGN + Tune.TAP_SONG + 1)
+		t.ok(heard(e, "danger", function(d)
+			return d.step == "here" and d.kind == true
+		end))
+		t.ok(heard(e, "danger", function(d)
+			return d.step == "right"
+		end))
+		t.ok(not heard(e, "danger", function(d)
+			return d.step == "wrong"
+		end))
+		t.ok(
+			heard(e, "brave", function(d)
+				return d.user == 1 and d.why == "song"
+			end),
+			"a song makes braver"
+		)
+		-- a mug under the burning machine
+		trip:test("danger", "fire")
+		pass(Tune.SIGN + 0.2)
+		trip:place(2, BusPlan.TEA.Position)
+		trip:act(2, "use", "kind:fire")
+		pass(0.1)
+		t.eq(trip.members[2].item, "cocoa")
+		local id, r = next(trip.riders)
+		trip:place(2, BusPlan.SEATS[r.seat].at.Position)
+		trip:act(2, "use", "kid:" .. id)
+		t.ok(heard(pass(0.1), "kind", function(d)
+			return d.id == "burnt"
+		end))
+		t.ok(trip.danger ~= nil, "it still has to be put out")
+	end)
+	t.test("the Hitchhiker who got a cocoa warns of what lies ahead", function()
+		local trip, pass = go({ 1, 2 }, { trip = 4 })
+		kids(trip)
+		pass(1)
+		trip:test("befriend", "hitchhiker")
+		trip.dist, trip.troubleDone = 60, true
+		trip:test("danger", "hitchhiker")
+		local said, wrong = false, false
+		for _ = 1, 400 do
+			trip:feel(1, 0, false, false)
+			for _, e in pass(0.05) do
+				said = said or e[1] == "say" and string.find(e[2].line, "^dng_hit_kind_%d") ~= nil
+				wrong = wrong or e[1] == "danger" and e[2].step == "wrong"
+			end
+		end
+		t.ok(said, "his sign says something")
+		t.ok(not wrong)
+	end)
 end

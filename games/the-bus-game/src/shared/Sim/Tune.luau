@@ -128,6 +128,14 @@ Tune.STICKY = 8
 Tune.TWINS = 8
 Tune.TWINS_FROM = 4 -- trip
 
+-- ---------------------------------------------------------------- harmless accidents between friends
+Tune.PRANK_GAP = 10 -- never the same one twice within so many seconds
+Tune.FOAM = 6 -- white for so long
+Tune.IN_BOX = 2 -- then the lid opens
+Tune.SAT = 1.1 -- on the floor
+
+Tune.TAP_SONG = 9 -- a Tapper who is a friend taps the song for so long
+
 -- ---------------------------------------------------------------- the kid in the costume
 Tune.THIEF_FROM = 3 -- on trip 3 always ...
 Tune.THIEF = 0.34 -- ... later so often

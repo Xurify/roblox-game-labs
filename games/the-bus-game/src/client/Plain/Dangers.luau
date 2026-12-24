@@ -1,6 +1,7 @@
 --!strict
 -- Stand-in for src/client/Dangers: one coloured sign of what is there.
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
+local Words = require(game:GetService("ReplicatedStorage").Shared.Words)
 local Make = require(script.Parent.Make)
 local Dangers = {}
 Dangers.__index = Dangers
@@ -42,6 +43,30 @@ function Dangers.here(self: any, at: Vector3?)
 		Make.post(self.model, 15, 1.6, CFrame.new(16, BusPlan.GROUND + 7.5, 0), "3A3648")
 		Make.ball(self.model, Vector3.new(2, 2.4, 2), CFrame.new(16, BusPlan.GROUND + 16, 0), "E9E2D2")
 		Make.part(self.model, Vector3.new(5, 3, 0.2), CFrame.new(15.6, BusPlan.GROUND + 9, 1), "C9A36B")
+	end
+end
+-- he is a friend by now. The Hitchhiker holds up a warning: the id of its words
+function Dangers.friend(self: any, warn: string?)
+	if self.who then
+		self.who.Color = Color3.fromHex("E8B04A")
+		self.taps = true
+	end
+	if warn then
+		local board =
+			Make.part(self.model, Vector3.new(9, 4.4, 0.2), CFrame.new(15.4, BusPlan.GROUND + 9, 1.2), "C9A36B")
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Back
+		gui.Parent = board
+		local l = Instance.new("TextLabel")
+		l.Size, l.BackgroundTransparency, l.TextScaled = UDim2.fromScale(1, 1), 1, true
+		l.Font, l.TextColor3, l.Text = Enum.Font.FredokaOne, Color3.fromHex("2B2430"), Words.get(warn)
+		l.Parent = gui
+	end
+end
+-- somebody has just given him something
+function Dangers.thanks(self: any, _: number?)
+	if self.who then
+		self.who.Color = Color3.fromHex("E8B04A")
 	end
 end
 function Dangers.right(_: any, _: any?) end

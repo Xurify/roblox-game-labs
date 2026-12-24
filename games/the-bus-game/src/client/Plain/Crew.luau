@@ -82,6 +82,32 @@ end
 function Crew.sticky(self: any, seconds: number)
 	self.goo = seconds
 end
+-- white from top to toe for a moment
+function Crew.foam(self: any, seconds: number?)
+	for _, x in self.parts do
+		local was = x.p:GetAttribute("was") or x.p.Color
+		x.p:SetAttribute("was", was)
+		x.p.Color = Color3.new(1, 1, 1)
+		task.delay(seconds or 6, function()
+			x.p.Color = was
+		end)
+	end
+end
+-- a hat out of the Lost and Found box
+function Crew.hat(self: any, on: boolean)
+	if on and not self.topper then
+		self.topper = Make.post(self.model, 1, 1.2, cf(), "7B4FA0")
+		table.insert(self.parts, { p = self.topper, at = cf(0, 5.8, 0.1) * CFrame.Angles(0, 0, 0.12) })
+	elseif not on and self.topper then
+		table.remove(self.parts)
+		self.topper:Destroy()
+		self.topper = nil
+	end
+end
+-- down on the floor for a second
+function Crew.bump(self: any)
+	self.down = 1.1
+end
 function Crew.fly(self: any, from: Vector3, to: Vector3, seconds: number)
 	self.air = { from = from, to = to, t = 0, long = seconds }
 end
@@ -119,6 +145,10 @@ function Crew.step(self: any, dt: number)
 	local near = (workspace.CurrentCamera.CFrame.Position - at.Position - v3(0, 4, 0)).Magnitude < 3
 	if self.k < 40 and not self.round then
 		base *= cf(math.sin(self.t * 47) * 0.05, 0, 0) -- shaking
+	end
+	if (self.down or 0) > 0 then
+		self.down -= dt
+		base *= cf(0, -1.3, 0) * CFrame.Angles(-0.25, 0, 0)
 	end
 	for _, p in self.parts do
 		p.p.CFrame = base * p.at

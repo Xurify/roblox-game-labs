@@ -187,6 +187,18 @@ local function pace(user: number, speed: number, jumps: boolean)
 	end
 end
 
+-- walks again as fast as it should
+local function back(user: number)
+	local m = run.trip.members[user]
+	if m then
+		pace(
+			user,
+			if m.curled then Tune.ROLL elseif m.item == "kid" then Tune.CARRY_WALK else BusPlan.WALK,
+			not m.curled and m.item ~= "kid"
+		)
+	end
+end
+
 -- ---------------------------------------------------------------- what the rules say
 local function hear(topic: string, data: any)
 	if topic == "door" then
@@ -201,6 +213,24 @@ local function hear(topic: string, data: any)
 		local m = run.trip.members[data.user]
 		if m and not m.curled then
 			pace(data.user, if data.item == "kid" then Tune.CARRY_WALK else BusPlan.WALK, data.item ~= "kid")
+		end
+	elseif topic == "sat" then
+		for _, user in data.users do
+			pace(user, 0, false)
+			task.delay(data.seconds, back, user)
+		end
+	elseif topic == "inbox" then
+		local m = byUser[data.user]
+		if m then
+			pace(data.user, 0, false)
+			put(m.player, BusPlan.LOST_BOX * CFrame.new(0, 0.2, 0))
+		end
+	elseif topic == "outbox" then
+		local m = byUser[data.user]
+		if m then
+			local at = BusPlan.LOST_BOX.Position
+			put(m.player, CFrame.new(at.X - 4.4, 0, at.Z - 1) * CFrame.Angles(0, math.pi / 2, 0))
+			back(data.user)
 		end
 	elseif topic == "rope" then
 		local m = byUser[data.user]
@@ -413,6 +443,9 @@ function Trip.testing(player: Player, what: any, value: any)
 		run.trip:finish(if value == "courage" then "courage" else "storm")
 	elseif what == "scare" and type(value) == "number" then
 		run.trip:test("courage", { player.UserId, value })
+	elseif what == "prank" then
+		-- to me, so that I can see it alone
+		run.trip:test(value, player.UserId)
 	elseif what == "friend" and type(value) == "number" then
 		-- the first bot gets a fright
 		for user in bots do

@@ -13,6 +13,8 @@ server and the simulated crews (Sim/Crews) both play it. What is told with which
   trip.finished / trip.over                         it stands in the workshop again / the run has ended ]]
 local Config = require("../Config")
 local Rng = require("./Rng")
+local Kind = require("./Kind") :: (any) -> any
+local Pranks = require("./Pranks") :: (any) -> any
 local Thief = require("./Thief") :: (any) -> any
 local Tune = require("./Tune")
 
@@ -24,6 +26,8 @@ Trip.__index = Trip
 local H = {} :: any
 local PIECES: { { id: string, piece: any } } = {
 	{ id = "thief", piece = Thief(H) },
+	{ id = "pranks", piece = Pranks(H) },
+	{ id = "kind", piece = Kind(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -65,6 +69,9 @@ export type Member = {
 	heldAt: number, -- when a friend last had a paw on the hood
 	helper: Helper?,
 	kidTold: number?,
+	satTill: number?, -- sat down when the bus braked
+	burnt: boolean?, -- the cocoa in its paws comes from the burning machine
+	hat: boolean?, -- from the Lost and Found box, until the workshop
 }
 -- a kid on its way to somebody who is curled up
 type Helper = { id: number, at: V, from: V, step: string, since: number, pull: number }
@@ -118,6 +125,8 @@ type Danger = {
 	n: number?, -- the window
 	by: number?,
 	told: boolean?, -- for simulated crews
+	kind: boolean?, -- a friend by now: it does nothing bad
+	warn: string?, -- the words on the Hitchhiker's sign, when he is a friend
 }
 type Spot = { w: any, since: number, stopped: boolean }
 -- dry on the pile, how dry each one on the rack is (0 to 1), seats with a damp one, pushed out of the mirror until then
@@ -370,6 +379,8 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		slept = 0, -- kids asleep at their stop
 		carried = 0, -- ... given into the arms of their family
 		dropped = 0, -- ... put down in the rain
+		kind = 0, -- kinder answers to a danger
+		pranks = 0, -- foam, box, braking
 		taken = 0, -- by the kid in the costume
 		gaveBack = 0,
 		lost = 0,
@@ -667,6 +678,7 @@ function Trip.crewList(self: Trip): { any }
 			courage = math.floor(m.courage + 0.5),
 			top = m.top,
 			curled = m.curled,
+			hat = m.hat,
 		})
 	end
 	return l
@@ -691,7 +703,7 @@ function Trip.wheel(self: Trip, user: number?)
 	tell(self, "wheel", { user = user })
 end
 local function carry(self: Trip, m: Member, item: string?, id: number?)
-	m.item, m.itemId = item, id
+	m.item, m.itemId, m.burnt = item, id, nil
 	tell(self, "carry", { user = m.user, item = item, thing = if item == "extinguisher" then id else nil })
 end
 
@@ -1901,7 +1913,17 @@ end
 
 -- ---------------------------------------------------------------- dangers
 local function dangerStep(self: Trip, d: Danger, step: string, by: number?)
-	tell(self, "danger", { id = d.id, step = step, at = d.at, by = by, dist = d.dist, n = d.n, kid = d.kid })
+	tell(self, "danger", {
+		id = d.id,
+		step = step,
+		at = d.at,
+		by = by,
+		dist = d.dist,
+		n = d.n,
+		kid = d.kid,
+		kind = d.kind,
+		warn = d.warn,
+	})
 end
 local function dangerEnd(self: Trip, d: Danger, right: boolean, by: number?)
 	dangerStep(self, d, if right then "right" else "wrong", by)
@@ -1938,9 +1960,12 @@ end
 local function dangerStart(self: Trip, d: any)
 	local now: Danger = { id = d.id, since = self.t, step = "sign", kid = d.kid, slow = 0 }
 	self.danger = now
+	pieces(self, "friend", now)
 	if d.id == "hitchhiker" then
 		now.dist = self.dist + 330
-		say(self, "dng_hit_r1", "radio")
+		if not now.kind then
+			say(self, "dng_hit_r1", "radio")
+		end
 	elseif d.id == "tapper" then
 		-- a window with somebody behind it, whose curtain is open
 		local windows: { { n: number, k: number } } = {}
@@ -1980,13 +2005,17 @@ local function dangers(self: Trip, dt: number)
 		if here then
 			d.step, d.since = "here", self.t
 			dangerStep(self, d, "here")
-			if d.id == "tapper" then
+			if d.kind then
+				return
+			elseif d.id == "tapper" then
 				say(self, "dng_tap_t" .. self.rng:int(1, 6), "sign")
 			elseif d.id == "fire" then
 				self.mugs, self.filling = { 0, 0 }, { false, false }
 				say(self, "dng_fir_k" .. self.rng:int(1, 3), "sign")
 			end
 		end
+	elseif pieces(self, "danger", d) then
+		return
 	elseif d.id == "hitchhiker" then
 		if self.speed < 23 then
 			d.slow += dt
@@ -2326,6 +2355,7 @@ local function roadStep(self: Trip, dt: number)
 	if slow and was > 40 and not self.squeaked then
 		self.squeaked = true
 		Trip.squeak(self)
+		pieces(self, "brake")
 	elseif self.speed > 42 then
 		self.squeaked = false
 	end
@@ -2584,6 +2614,7 @@ local function finished(self: Trip, job: string, by: number)
 		if self.danger then
 			credit(self, by, "fixer", 2, "fire")
 			dangerEnd(self, self.danger, true, by)
+			pieces(self, "sprayed", by)
 		end
 	elseif kind == "lamp" then
 		if self.phase ~= "caught" then
@@ -2773,6 +2804,7 @@ local function use(self: Trip, m: Member, job: string)
 			return no() -- it has one, and there are only a few
 		end
 		m.did = self.t
+		pieces(self, "gave", m, r)
 		carry(self, m, nil)
 		if r.alien then
 			r.alien.known = true
@@ -3253,7 +3285,7 @@ function Trip.state(self: Trip): any
 		paint = self.paint,
 		small = self.small,
 		work = self.work,
-		danger = d and { id = d.id, at = d.since },
+		danger = d and { id = d.id, at = d.since, kind = d.kind },
 		coins = 0,
 		reached = self.reached,
 	}

@@ -312,6 +312,18 @@ return function(Lab)
 			end
 			return true
 		end
+		-- the kid in the costume has one of our things: hold out a paw
+		for _, f in s.figures do
+			if f.bag and OPTIONS.ask ~= false and s.item ~= "alien" then
+				local p = f.f.model:GetPivot().Position
+				if math.abs(p.X) < 9 then
+					if use(p + Vector3.new(0, 1.6, 0), "giveback") then
+						shot("thief")
+					end
+					return true
+				end
+			end
+		end
 		if s.item == "alien" then
 			use(BusPlan.LOST_BOX.Position + Vector3.new(0, 3, 0), "box")
 			return true
@@ -471,7 +483,7 @@ return function(Lab)
 				-- gets up when somebody needs something and the road allows it
 				local need = false
 				for _, f in s.figures do
-					need = need or f.want ~= nil or f.alien
+					need = need or f.want ~= nil or f.alien or f.bag ~= nil
 				end
 				local rack = s.state.rack
 				need = need or rack ~= nil and rack.dry < 2 and #rack.damp > 0 and #rack.hang < 3 or s.item == "wet"

@@ -756,7 +756,10 @@ function Bot.tasks(self: Bot): { Task }
 		if (d.told or crew.knows[d.id]) and n then
 			add("curtain", bus.WINDOWS[n].at.Position, 15, function()
 				Bot.go(self, bus.WINDOWS[n].at.Position)
-				if not trip.windows[n].curtain then
+				local mine = Bot.me(self)
+				if mine and mine.item == "blanket" and trip.danger == d then
+					Bot.act(self, "use", "kind:tapper") -- there is one in its paws, so it hands it out
+				elseif not trip.windows[n].curtain then
 					Bot.act(self, "use", "curtain:" .. n)
 				end
 			end)
@@ -863,6 +866,9 @@ function Bot.step(self: Bot, dt: number)
 	if me.curled then
 		run:feel(self.user, 0, false, false)
 		return -- a ball. It waits for a paw
+	end
+	if (me.satTill or 0) > trip.t then
+		return -- on the floor for a second
 	end
 	-- walk
 	local go = (if me.item == "kid" then run.tune.CARRY_WALK else self.bus.WALK) * 0.92 * dt

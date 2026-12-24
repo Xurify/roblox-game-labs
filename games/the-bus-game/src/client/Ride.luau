@@ -284,6 +284,10 @@ local function syncCrew()
 			c.item = m.item
 			call(c.c, "carry", m.item)
 		end
+		if c and c.hat ~= m.hat then
+			c.hat = m.hat
+			call(c.c, "hat", m.hat == true)
+		end
 		if c and c.curled ~= m.curled then
 			c.curled = m.curled
 			call(c.c, "curl", m.curled)
@@ -350,6 +354,15 @@ local function armsOf(user: number): () -> CFrame
 		return if root
 			then root.CFrame * cf(0.35, -0.7, -1.35) * CFrame.Angles(-0.25, math.pi - 0.3, 0.25)
 			else cf(0, -40, 0)
+	end
+end
+
+-- the kids have seen it
+local function laugh()
+	for _, fig in figures do
+		if fig.seat and not fig.alien and fig.want ~= "asleep" then
+			call(fig.f, "giggle")
+		end
 	end
 end
 
@@ -1111,6 +1124,65 @@ function hear.boxed(d)
 		call(D.bus.inside, "lid", 0.25, d.n)
 	end)
 end
+-- ---------------------------------------------------------------- harmless accidents between friends
+function hear.foam(d)
+	local at
+	if d.user == me.UserId then
+		plainCall(D.crew.paws, "foam", d.seconds)
+		D.kit.moment("foam", d)
+	else
+		call(crew[d.user] and crew[d.user].c, "foam", d.seconds)
+		local p = playerOf(d.user)
+		local root = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		at = root and root.Position
+	end
+	D.kit.sound("prank_foam", at)
+	laugh()
+end
+function hear.inbox(d)
+	local box = BusPlan.LOST_BOX.Position
+	call(D.bus.inside, "lid", 1, state.boxed)
+	D.kit.sound("prank_box", box)
+	if d.user == me.UserId then
+		D.kit.moment("inbox", d)
+		plainCall(D.crew.paws, "box", true)
+	else
+		call(crew[d.user] and crew[d.user].c, "fly", box + v3(-4, 0, -1), box, 0.35)
+	end
+	task.delay(0.45, function()
+		call(D.bus.inside, "lid", 0, state.boxed)
+	end)
+	laugh()
+end
+function hear.outbox(d)
+	local m = member(d.user)
+	if m then
+		m.hat = true
+	end
+	call(D.bus.inside, "lid", 1, state.boxed)
+	D.kit.sound("prank_hat", BusPlan.LOST_BOX.Position)
+	if d.user == me.UserId then
+		plainCall(D.crew.paws, "box", false)
+		plainCall(D.crew.paws, "hat", true)
+	else
+		call(crew[d.user] and crew[d.user].c, "hat", true)
+	end
+	task.delay(1.2, function()
+		call(D.bus.inside, "lid", 0.25, state.boxed)
+	end)
+end
+function hear.sat(d)
+	for _, user in d.users do
+		if user == me.UserId then
+			plainCall(D.crew.paws, "bump")
+			D.kit.moment("sat", d)
+		else
+			call(crew[user] and crew[user].c, "bump")
+		end
+	end
+	D.kit.sound("prank_sat")
+	laugh()
+end
 function hear.wrong(d)
 	if d.by == me.UserId then
 		sticky = os.clock() + d.sticky
@@ -1287,6 +1359,10 @@ function hear.danger(d)
 			dangerRoll = { at = legStart + d.dist }
 		end
 		call(danger, "here", d.at)
+		if d.kind then
+			call(danger, "friend", d.warn)
+			D.kit.sound("danger_friend", d.at)
+		end
 	elseif d.step == "right" then
 		call(danger, "right", d.by)
 		D.kit.sound("danger_right")
@@ -1311,6 +1387,26 @@ function hear.danger(d)
 		end
 	end
 	call(D.bus.inside, "fire", if d.id == "fire" and d.step == "here" then 1 else 0)
+end
+-- the kinder answer
+function hear.kind(d)
+	if d.id == "burnt" then
+		for id, fig in figures do
+			if fig.rider.id == d.kid then
+				call(fig.f, "receive", "cocoa", true)
+				D.kit.sound("kid_care", position(figures[id]))
+			end
+		end
+		return
+	end
+	call(danger, "thanks", d.by)
+	D.kit.sound("danger_kind", d.at)
+	D.kit.moment("kind", d)
+	if d.id ~= "fire" then
+		state.friends = state.friends or {}
+		state.friends[d.id] = true
+		laugh()
+	end
 end
 function hear.log(d)
 	table.insert(you.log, d.id)
@@ -1727,6 +1823,25 @@ local function offers(): { [string]: any }
 			})
 		end
 	end
+	-- a friend in front of you: white foam, or into the box
+	if ON.pranks and phase ~= "workshop" and (item == "extinguisher" or not item) then
+		for _, m in state.crew do
+			if m.user ~= me.UserId and not m.curled and m.inside and state.driver ~= m.user then
+				local function there(): Vector3?
+					local p = playerOf(m.user)
+					local c = p and p.Character
+					local root = c and c:FindFirstChild("HumanoidRootPart")
+					return if root then root.Position + v3(0, 0.6, 0) else nil
+				end
+				local at = there()
+				if at and item == "extinguisher" then
+					add("foam:" .. m.user, there, "exting", { range = 8 })
+				elseif at and (at - BusPlan.LOST_BOX.Position).Magnitude < 9 then
+					add("put:" .. m.user, there, "box", { range = 6 })
+				end
+			end
+		end
+	end
 	if item == "extinguisher" and not (dangerInfo and dangerInfo.id == "fire") then
 		add("ext:0", BusPlan.THINGS[2] + v3(0, 1.4, 0), "put_back")
 	end
@@ -1782,9 +1897,25 @@ local function offers(): { [string]: any }
 	end
 	for n, w in state.windows do
 		local at = BusPlan.WINDOWS[n].at.Position
-		local tapped = dangerInfo and dangerInfo.id == "tapper" and dangerInfo.n == n
+		local tapped = dangerInfo
+			and dangerInfo.id == "tapper"
+			and dangerInfo.step == "here"
+			and not dangerInfo.kind
+			and dangerInfo.n == n
 		if w.open then
 			add("window:" .. n, at, "window_shut", { near = 0.05 })
+		elseif tapped and ON.kind and item == "blanket" then
+			-- only the picture of a blanket: nobody tells you what it does
+			add("kind:tapper", at, "blanket_take", {
+				near = 0.2,
+				range = 9,
+				alt = {
+					icon = "curtain",
+					act = function()
+						ask("use", "curtain:" .. n)
+					end,
+				},
+			})
 		elseif tapped then
 			add("curtain:" .. n, at, "curtain", {
 				near = 0.2,
@@ -1803,6 +1934,14 @@ local function offers(): { [string]: any }
 	for n, on in state.lamps do
 		if not on and not lacks("lamp", n) then
 			add("lamp:" .. n, BusPlan.LAMPS[n], "relight", { range = 9 })
+		end
+	end
+	if ON.kind and dangerInfo and dangerInfo.step == "here" and not dangerInfo.kind then
+		if dangerInfo.id == "hitchhiker" and item == "cocoa" then
+			local at = if state.driver == me.UserId then BusPlan.DRIVER.Position else BusPlan.FRONT_DOOR.Position
+			add("kind:hitchhiker", at + v3(0, 3, 0), "cocoa_give", { range = 11, near = 0.2 })
+		elseif dangerInfo.id == "fire" and not item and not dangerInfo.burnt then
+			add("kind:fire", BusPlan.TEA.Position + v3(0, 0.6, 0), "cocoa_take", { range = 7 })
 		end
 	end
 	if dangerInfo and dangerInfo.id == "fire" and dangerInfo.step == "here" and item == "extinguisher" then

@@ -127,6 +127,7 @@ export type Member = {
 	active: boolean,
 	courage: number, -- 0 to 100. Five buttons on the coat, 20 each
 	top: number, -- it cannot get higher than this until the workshop: 100, 80, 60, 40
+	hat: boolean?, -- was in the Lost and Found box: wears a hat from there until the workshop
 	curled: boolean, -- at 0: a ball on the floor, until a friend or a kid opens the hood
 }
 export type Phase = "workshop" | "road" | "trouble" | "stop" | "caught" | "over"

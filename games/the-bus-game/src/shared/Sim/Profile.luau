@@ -15,6 +15,7 @@ export type Data = {
 	stripe: number,
 	home: { [string]: number }, -- kid -> how often it came home with you
 	log: { [string]: boolean }, -- dangers you know
+	kinds: { [string]: boolean }, -- ... and those whose kinder answer you found: the second half of the page
 	best: number, -- the highest trip that was finished
 	reached: number, -- 1, 6, 11 ...
 	trips: number, -- all trips ever
@@ -174,6 +175,7 @@ function Profile.new(): Data
 		stripe = 1,
 		home = {},
 		log = {},
+		kinds = {},
 		best = 0,
 		reached = 1,
 		trips = 0,
@@ -242,6 +244,11 @@ function Profile.read(raw: any): Data
 			end
 		end
 	end
+	each(raw.kinds, function(k, v)
+		if v == true then
+			d.kinds[k] = true
+		end
+	end)
 	each(raw.log, function(k, v)
 		if v == true then
 			d.log[k] = true

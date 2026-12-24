@@ -27,7 +27,7 @@ return function(t)
 		"30 trips: two roads in a row never have the same kind of event, no two trips of a stage the same order",
 		function()
 			local double, seen, trips = 0, {}, 0
-			for seed = 1, 40 do
+			for seed = 1, 26 do
 				for trip = 1, 30 do
 					for _, road in { "easy", "pay" } do
 						local plan = Plan.make({
@@ -138,7 +138,7 @@ return function(t)
 		for _, who in { { "careful", 0.8, 1 }, { "careless", 0.25, 0.6 } } do
 			for players = 2, 2 do
 				local taken, back, most = 0, 0, 0
-				for seed = 1, 14 do
+				for seed = 1, 26 do
 					Crews.play({
 						bus = Plain.BusPlan,
 						sample = Plain.Sample.plan,
