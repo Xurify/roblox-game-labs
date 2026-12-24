@@ -316,7 +316,13 @@ local function gown(
 end
 
 local function button(p: Shape.Pens, at: Vector3, r: number, c: Color3)
-	Shape.turn(p("metal"), { 0, 0.05, r * 0.7, 0.05, r, 0.02, r, -0.02 }, 10, C(at) * A(-pi / 2, 0, 0), c)
+	Shape.turn(
+		p("metal"),
+		{ 0, r * 0.62, r * 0.42, r * 0.54, r * 0.72, r * 0.3, r * 0.8, r * 0.16, r, r * 0.2, r, -0.02 },
+		14,
+		C(at) * A(-pi / 2, 0, 0),
+		c
+	)
 end
 
 local function body(l: Look): (Shape.Pens) -> ()
@@ -410,7 +416,7 @@ local function body(l: Look): (Shape.Pens) -> ()
 				dim(l.coat, 0.55),
 				5
 			)
-		else
+		elseif not extra.shawl then
 			Shape.turn(
 				b,
 				{ 0.28, 4.2, 0.36, 4.14, 0.52, 3.94, 0.5, 3.88, 0.3, 3.98 },
@@ -845,7 +851,7 @@ local function head(l: Look): (Shape.Pens) -> ()
 			end
 		elseif do_ == "tuft" then
 			cap(0.05, 0, 0.75)
-			for i = -2, 2 do
+			for i = -2, if l.hat then -3 else 2 do -- under a cap it lies flat
 				Shape.pipe(
 					h,
 					{ V(i * 0.12, 0.7, -0.1), V(i * 0.17, 0.95, -0.24), V(i * 0.26 + 0.1, 1.05, -0.42) },
