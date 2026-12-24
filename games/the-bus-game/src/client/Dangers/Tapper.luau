@@ -46,11 +46,18 @@ function Him.here(self: any)
 		self.him.f:tap(true)
 	end
 end
+-- his breath stays on the pane only as long as he stands at it
+local function clean(f: any)
+	if f.fog then
+		f.fog.Parent = nil
+	end
+end
 function Him.right(self: any)
 	self.mode, self.t = "sorry", 0
 	self.kit.sound("danger_tapper_oh", self:window())
 	if self.him then
 		self.him.f:tap(false)
+		clean(self.him.f)
 	end
 end
 function Him.wrong(self: any)
@@ -58,6 +65,7 @@ function Him.wrong(self: any)
 	self.kit.sound("danger_tapper_in", self:window())
 	if self.him then
 		self.him.f:tap(false)
+		clean(self.him.f)
 	end
 end
 -- somebody has handed him a blanket

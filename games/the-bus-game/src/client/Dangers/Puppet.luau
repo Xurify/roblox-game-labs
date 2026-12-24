@@ -1,13 +1,36 @@
 --!strict
 --[[ Puppet: a figure of Folk that somebody carries, tips over or hangs upside down. The figure itself stands upright where it
-was put; what it draws is moved as a whole afterwards. ]]
+was put and moves by itself; it is only drawn somewhere else. ]]
 local Puppet = {}
 Puppet.__index = Puppet
 
 function Puppet.new(kit: any, box: Instance, kind: string, look: number): any
 	local self: any = setmetatable({}, Puppet)
-	self.f = kit.folk.new(box, kind, look, { grown = true })
-	self.raw, self.last, self.parts, self.again, self.dim = {}, {}, {}, 0, {}
+	local f: any = kit.folk.new(box, kind, look, { grown = true })
+	self.f, self.again, self.dim, self.drawn = f, 0, {}, false
+	-- The figure draws itself through its own apply, already carried. Moving its parts a second time afterwards missed
+	-- the ones it had just taken out again: after the sneeze his open eyes hung in the air beside his head
+	local draw: ((any) -> ())? = f.apply
+	if not draw then
+		return self -- the stand-in for a figure that is not there
+	end
+	local write: (any) -> (), moved: { [any]: any } = draw, {}
+	f.apply = function(me: any)
+		self.drawn = true
+		local to: CFrame? = self.to
+		if not to then
+			write(me)
+			return
+		end
+		local joints, root, pivot = me.J, me.root, me.pivot
+		table.clear(moved)
+		for name, at in joints do
+			moved[name] = if typeof(at) == "CFrame" then to * at else at
+		end
+		me.J, me.root, me.pivot = moved, to * root, to * (pivot or root)
+		write(me)
+		me.J, me.root, me.pivot = joints, root, pivot
+	end
 	return self
 end
 function Puppet.place(self: any, floor: CFrame)
@@ -16,41 +39,29 @@ function Puppet.place(self: any, floor: CFrame)
 end
 -- to: where everything goes after the figure has moved by itself
 function Puppet.step(self: any, dt: number, to: CFrame?)
+	local carried = to ~= nil or self.to ~= nil
+	self.to, self.drawn = to, false
 	self.f:step(dt)
+	-- a figure nobody looks at skips frames, but whoever carries it goes on
+	local apply: ((any) -> ())? = self.f.apply
+	if carried and not self.drawn and apply then
+		apply(self.f)
+	end
 	self.again -= dt
 	if self.again < 0 and self.f.model then
 		self.again = 0.5
-		self.parts = {}
 		for _, d in self.f.model:GetDescendants() do
-			if d:IsA("BasePart") then
-				table.insert(self.parts, d)
-				-- pale faces right at a lit window burnt out to a white spot
-				if not self.dim[d] and d.Material ~= Enum.Material.Neon then
-					self.dim[d] = true
-					d.Color = Color3.new(d.Color.R * 0.72, d.Color.G * 0.72, d.Color.B * 0.79)
-				end
+			-- pale faces right at a lit window burnt out to a white spot
+			if d:IsA("BasePart") and not self.dim[d] and d.Material ~= Enum.Material.Neon then
+				self.dim[d] = true
+				d.Color = Color3.new(d.Color.R * 0.72, d.Color.G * 0.72, d.Color.B * 0.79)
 			end
 		end
 	end
-	if not to then
-		return
-	end
-	local parts: { BasePart }, frames: { CFrame } = self.parts, {}
-	for i, p in parts do
-		local now = p.CFrame
-		-- a figure nobody looks at does not move every frame: then this is still my own work of the last time
-		if self.last[p] ~= now then
-			self.raw[p] = now
-		end
-		frames[i] = to * self.raw[p]
-	end
-	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
-	for _, p in parts do
-		self.last[p] = p.CFrame
-	end
 end
 function Puppet.head(self: any): CFrame
-	return self.f:head()
+	local head = self.f:head()
+	return if self.to then self.to * head else head
 end
 function Puppet.destroy(self: any)
 	self.f:destroy()
