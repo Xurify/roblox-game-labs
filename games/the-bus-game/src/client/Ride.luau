@@ -166,7 +166,7 @@ local function roll(r: any)
 		r.again = os.clock() + 1
 		for _, x in r.model:GetDescendants() do
 			if x:IsA("BasePart") and not r.off[x] then
-				r.off[x] = x.CFrame
+				r.off[x] = x.CFrame - r.model:GetPivot().Position
 				table.insert(r.parts, x)
 			end
 		end
@@ -176,6 +176,8 @@ local function roll(r: any)
 		list[i] = r.off[x] + d
 	end
 	workspace:BulkMoveTo(r.parts, list, Enum.BulkMoveMode.FireCFrameChanged)
+	-- a place asks its pivot where it stands: doors, lanterns and families move by themselves and would stay behind otherwise
+	r.model.WorldPivot = CFrame.new(d)
 end
 
 -- ---------------------------------------------------------------- figures
@@ -472,6 +474,7 @@ local function workshop(on: boolean)
 		shop.model.Parent = D.parent
 		shop.roll = roller(shop.model, odo)
 		-- built where it stands: forget where it was rolled to
+		shop.model.WorldPivot = CFrame.identity
 		for x, at in shop.home do
 			x.CFrame = at
 		end
