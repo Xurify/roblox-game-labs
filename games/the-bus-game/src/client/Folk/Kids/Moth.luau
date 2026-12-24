@@ -106,7 +106,7 @@ Moth.rig = {
 	leg = { x = 0.2, long = 0.46 },
 	sitUp = 0.17,
 	eyes = EYES,
-	mouth = v3(0, 0.3, -0.64),
+	mouth = v3(0, 0.285, -0.64),
 	mouthTip = 0.16,
 	nose = v3(0.03, 0.38, -0.7),
 	tip = { at = Shape.spot(Moth.SKULL, 0, 0.4, 0.008), size = v3(0.115, 0.08, 0.075), drip = 0.03 },
@@ -475,7 +475,8 @@ Moth.mouths = Shape.mouths(0.17, false, nil, nil, {
 	skull = Moth.SKULL,
 	at = Moth.rig.mouth,
 	tip = Moth.rig.mouthTip,
-	high = 0.72,
+	high = 0.6,
+	proud = 0.02,
 })
 
 return Moth

@@ -147,8 +147,8 @@ function Shape.spot(k: Skull, x: number, y: number, out: number?): CFrame
 	return CFrame.lookAt(p, p + n)
 end
 -- Everything built since vertex `from` was drawn flat around `at` (x, y; z = how proud it is) and is laid onto the skin now
--- high: how far it opens. line: from this height a fine line runs down from the nose to the middle of the lip
-export type On = { skull: Skull, at: Vector3, tip: number?, high: number?, line: number?, ink: Color3? }
+-- high: how far it opens. proud: a little further out, for a head that is more uneven than its numbers. line: from this height a fine line runs down from the nose to the middle of the lip
+export type On = { skull: Skull, at: Vector3, tip: number?, high: number?, line: number?, ink: Color3?, proud: number? }
 function Shape.lay(b: Mesh.Builder, on: On, from: number?)
 	local frame = cf(on.at) * ang(on.tip or 0, 0, 0)
 	for i = (from or 0) + 1, #b.p do
@@ -158,7 +158,7 @@ function Shape.lay(b: Mesh.Builder, on: On, from: number?)
 		if not inside then
 			z = on.at.Z + 0.3
 		end
-		b.p[i] = frame:PointToObjectSpace(v3(q.X, q.Y, z + p.Z))
+		b.p[i] = frame:PointToObjectSpace(v3(q.X, q.Y, z + p.Z - (on.proud or 0)))
 	end
 end
 
@@ -735,7 +735,7 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?, lip: Color3?,
 			end
 			b:loft(rows, { ink, red, red, red:Lerp(BLACK, 0.3), red:Lerp(BLACK, 0.4) }, false, true)
 			local rim = {}
-			for i = 0, 22 do
+			for i = 0, 23 do -- one step more than round, or the lip has a nick
 				local t = i / 22 * 2 * pi
 				local x, y = cos(t), sin(t)
 				if y > 0 then

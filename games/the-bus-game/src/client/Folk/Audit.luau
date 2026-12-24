@@ -12,9 +12,22 @@ type Who = {
 	o: any?,
 	say: ((any) -> ())?,
 	hands: ((any) -> ())?,
+	aim: Vector3?, -- where the hands are, when they are not in front of the belly
 	also: any?,
 	only: any?,
 }
+-- holds up a card the way it does at the gate
+local function card(kid: string): (any) -> ()
+	return function(f)
+		local ok, paper = pcall(function(): any
+			return (require(script.Parent.Parent.Plain.Signs) :: any).card(nil, { kid = kid })
+		end)
+		if ok and paper then
+			f:card(paper)
+			task.wait(1)
+		end
+	end
+end
 local PEOPLE: { Who } = {
 	{
 		name = "marge",
@@ -29,11 +42,11 @@ local PEOPLE: { Who } = {
 	{ name = "lou", kind = "tortoise" },
 	{ name = "albert-doyle", kind = "mole" },
 	{ name = "mrs-park", kind = "teacher" },
-	{ name = "alien", kind = "alien", o = { home = "lantern" } },
-	{ name = "hare-kid", kind = "hare", o = { home = "fam_01" } },
-	{ name = "moth-kid", kind = "moth", o = { home = "fam_02" } },
-	{ name = "hedgehog-kid", kind = "hedgehog", o = { home = "fam_09" } },
-	{ name = "duckling-kid", kind = "duckling", o = { home = "lantern" } },
+	{ name = "alien", kind = "alien", o = { home = "lantern" }, hands = card("kid_01") },
+	{ name = "hare-kid", kind = "hare", o = { home = "fam_01" }, hands = card("kid_01") },
+	{ name = "moth-kid", kind = "moth", o = { home = "fam_02" }, hands = card("kid_04") },
+	{ name = "hedgehog-kid", kind = "hedgehog", o = { home = "fam_09" }, hands = card("kid_08") },
+	{ name = "duckling-kid", kind = "duckling", o = { home = "lantern" }, hands = card("kid_12") },
 	{ name = "hare-father", kind = "hare", look = 2, o = { grown = true, home = "fam_01" } },
 	{ name = "hare-mother", kind = "hare", look = 1, o = { grown = true, home = "fam_01" } },
 	{ name = "hedgehog-father", kind = "hedgehog", look = 2, o = { grown = true, home = "fam_02" } },
@@ -48,6 +61,7 @@ local PEOPLE: { Who } = {
 			f:bag("lamp")
 			task.wait(1.4)
 		end,
+		aim = Vector3.new(0.45, -0.25, -0.5),
 	},
 	{
 		name = "ghost-duckling",
@@ -161,6 +175,24 @@ function Audit.play(k: any, put: any, wipe: any, studio: any)
 			end
 		end
 		print(string.format("AUDITED %s: %d triangles in %d parts, %.1f studs high", w.name, tris, parts, size.Y))
+		-- where they are: the biggest first
+		local big: { { name: string, n: number } } = {}
+		for _, p in f.pieces do
+			if p.on then
+				table.insert(
+					big,
+					{ name = p.joint .. "/" .. p.part.Name, n = (p.part:GetAttribute("Tris") :: number?) or 0 }
+				)
+			end
+		end
+		table.sort(big, function(x: any, y: any): boolean
+			return x.n > y.n
+		end)
+		local line: { string } = {}
+		for i = 1, math.min(9, #big) do
+			line[i] = big[i].name .. " " .. big[i].n
+		end
+		print("AUDITPARTS " .. w.name .. ": " .. table.concat(line, ", "))
 		local tall = math.max(size.Y, 2.2)
 		f.nextBlink = 1e9
 		from(0, 0.06, mid, tall)
@@ -206,9 +238,21 @@ function Audit.play(k: any, put: any, wipe: any, studio: any)
 			w.hands(f)
 		end
 		local arms = if f.rig.tall then 2.6 else 1.5
-		from(-34, 0.16, v3(0, mid.Y - (if f.rig.tall then 0.2 else 0.35), 0), arms)
+		from(
+			-34,
+			0.16,
+			v3(0, mid.Y - (if f.rig.tall then 0.2 else 0.35), 0)
+				+ CFrame.Angles(0, math.rad(-34), 0) * (w.aim or Vector3.zero),
+			arms
+		)
 		take("hands", nil, 0.5)
-		from(34, 0.16, v3(0, mid.Y - (if f.rig.tall then 0.2 else 0.35), 0), arms)
+		from(
+			34,
+			0.16,
+			v3(0, mid.Y - (if f.rig.tall then 0.2 else 0.35), 0)
+				+ CFrame.Angles(0, math.rad(34), 0) * (w.aim or Vector3.zero),
+			arms
+		)
 		take("hands2", nil, 0.2)
 		for name, set in w.also or {} do
 			from(-40, 0.05, v3(0, mid.Y + (if f.rig.tall then 0.6 else 0.1), 0), if f.rig.tall then 3.2 else 2.6)

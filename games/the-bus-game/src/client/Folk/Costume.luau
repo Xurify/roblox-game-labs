@@ -1,7 +1,7 @@
 --!strict
 --!native
 -- The kid in the costume (docs/wear.md, 3): a bed sheet with two holes over the whole kid, its own eyes behind them, shoes and
--- a tail below, and a pumpkin bag in its paw. Takes one of the kinds in Kids and gives back the same kid under a sheet.
+-- a pumpkin bag in its paw. Takes one of the kinds in Kids and gives back the same kid under a sheet.
 -- f:bag(what) puts something into the bag: it bulges and the thing sticks out.
 local Folk = script.Parent
 local Mesh = require(Folk.Kit.Mesh)
@@ -101,7 +101,7 @@ end
 
 -- The rest of the sheet hangs from the ball of the head, always straight down, whichever way the head is turned.
 -- Origin = the middle of the ball; long = how far down the hem is
-local function sheet(long: number, fur: Color3): BasePart?
+local function sheet(long: number): BasePart?
 	local b = Mesh.new()
 	local function at(u: number, v: number): Vector3
 		local a = u * 2 * pi * 1.015 -- the two ends lie over each other
@@ -109,7 +109,7 @@ local function sheet(long: number, fur: Color3): BasePart?
 		local y = -0.27 - (long - 0.27) * v
 		return around(
 			a,
-			y + v ^ 4 * (0.035 * cos(a * 9 + 1.1) + 0.14 * behind),
+			y + v ^ 4 * (0.035 * cos(a * 9 + 1.1) + 0.03 * behind),
 			0.945 + 0.15 * v ^ 1.2 + fold(a, 1.1 * v ^ 1.1) + 0.1 * behind * v ^ 4
 		)
 	end
@@ -136,10 +136,17 @@ local function sheet(long: number, fur: Color3): BasePart?
 	-- a pillow case for the head and a sheet for the rest, sewn together by a kid
 	local seam = {}
 	for i = 0, 64 do
-		local p = at(i / 65, 0.05)
+		local p = at(i / 64 / 1.015, 0.05)
 		seam[i + 1] = p + (p * v3(1, 0, 1)).Unit * 0.02
 	end
 	Shape.stitch(b, seam, hex("5B7FA8"), 0.15, 0.085, 0.011)
+	-- and down the back, where the two ends meet
+	local back = {}
+	for i = 0, 16 do
+		local p = at(0.012, 0.09 + i / 16 * 0.8)
+		back[i + 1] = p + (p * v3(1, 0, 1)).Unit * 0.02
+	end
+	Shape.stitch(b, back, hex("5B7FA8"), 0.15, 0.085, 0.011)
 	-- a patch: somebody mended it
 	local mid = 0.41
 	local patch: { { Vector3 } } = {}
@@ -161,8 +168,6 @@ local function sheet(long: number, fur: Color3): BasePart?
 		line[i] = p[1]
 	end
 	Shape.stitch(b, line, hex("FFF6E2"), 0.07, 0.04, 0.009)
-	-- a tail looks out behind
-	b:blob(v3(0.36, 0.32, 0.3), 3, cf(0, -long + 0.08, RZ * 1.03), fur, Mesh.rough(0.05, 6, 3) :: any)
 	Shape.plain(b, from)
 	return Shape.felt(b, "Sheet", 1.2)
 end
@@ -488,7 +493,7 @@ function Costume.wrap(kid: any): any
 			sheet = {
 				key = f .. "sheet",
 				make = function()
-					return sheet(rig.neck.Y + 0.6 + 0.16, c.fur:Lerp(c.pale, 0.35))
+					return sheet(rig.neck.Y + 0.6 + 0.16)
 				end,
 			},
 			arm = {
