@@ -607,10 +607,11 @@ local function help(s: any): boolean
 	end
 	-- 3. Plug boat leaks (if present)
 	for _, n in st.leaks or {} do
-		if PLAYERS >= 2 and st.driver and st.driver ~= me.UserId then
+		local steadyHelper = PLAYERS >= 2 and st.driver and st.driver ~= me.UserId
+		if steadyHelper then
 			markDuo("boat_leak_cork")
 		end
-		use(P.LEAKS[n] * Vector3.new(0.55, 0, 1), "leak:" .. n, 1.8)
+		use(P.LEAKS[n] * Vector3.new(0.55, 0, 1), "leak:" .. n, if steadyHelper then 1.5 else 2.7)
 		return true
 	end
 	-- 4. Carrying alien or kid
