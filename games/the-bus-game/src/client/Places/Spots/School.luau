@@ -97,14 +97,14 @@ function Spot.oak(s: Set)
 		Yard.clump(
 			b,
 			v3(q[1], q[2], q[3]),
-			v3(q[4], q[4] * 0.74, q[4]),
+			v3(q[4], q[4] * 0.66, q[4]) * 1.42,
 			LEAF:Lerp(if t > 0.6 then c(206, 104, 54) elseif t > 0.3 then c(214, 164, 70) else c(140, 142, 66), 0.55),
-			125,
+			190,
 			i * 5 + 3,
 			1
 		)
 	end
-	b:shade({ low = 0.62, high = 1.1, under = 0.42, grain = 0.08, tint = c(84, 74, 66) })
+	b:shade({ low = 0.62, high = 1.1, under = 0.3, grain = 0.08, tint = c(110, 84, 66) })
 	s:lay("leaf", b)
 	-- the hut in the fork
 	Block.new(s, cf(-23.6, 23.4, -9.4) * ang(0, 0.24, 0.03), {
@@ -405,7 +405,7 @@ function Spot.yard(s: Set)
 					v3(3.2, 0.3, 1.54),
 					0.05,
 					cf(x, -0.12 + near * t * 0.4, z) * ang((t - 0.5) * near * 0.3, 0, (hash(j, i) - 0.5) * near * 0.3),
-					vary(c(196, 160, 128), 0.84 + t * 0.2)
+					vary(c(222, 186, 150), 0.84 + t * 0.2)
 				)
 			end
 		end

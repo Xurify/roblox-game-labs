@@ -135,8 +135,8 @@ function Pane.lit(b: B, at: CFrame, w: number, h: number, o: Lit?)
 				at * v3(x, y, 0),
 				Color3.new(
 					math.min(warm.R * (0.34 + t * 0.66), 1),
-					math.min(warm.G * t * (0.62 + t * 0.38), 1),
-					math.min(warm.B * t * t, 1)
+					math.min(warm.G * (0.2 + 0.8 * t) * (0.72 + t * 0.28), 1),
+					math.min(warm.B * (0.06 + 0.94 * t * t), 1)
 				)
 			)
 		end
