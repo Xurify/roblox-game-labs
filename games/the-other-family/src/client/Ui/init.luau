@@ -95,6 +95,8 @@ local SIZE: { [string]: { number } } = {
 	stud = { 72, 72 },
 	cog = { 84, 84 },
 	sky = { 960, 436 },
+	sky1 = { 960, 436 },
+	sky2 = { 960, 436 },
 	rail = { 340, 40 },
 }
 -- a painted piece; scale = how much of its own size (default 1)

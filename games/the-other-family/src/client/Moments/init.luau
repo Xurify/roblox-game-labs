@@ -103,7 +103,7 @@ end
 
 local world: World.World
 local front: Front.Front
-local board: { show: (boolean) -> () }
+local board: { show: (boolean) -> (), fold: (number) -> () }
 local sky: Sky.Sky
 local small: Frame.Frame
 local gui = Ui.screen("End", 20)
@@ -118,7 +118,7 @@ end
 local function both(family: number, w: number)
 	world:merge(family, w)
 	Season.merge(family, w)
-	sky:show(w)
+	sky:show(w, family)
 end
 
 local TITLE = { at = V(43, 11, -84), yaw = pi, pitch = 0.105, fov = 38 }
@@ -247,7 +247,21 @@ function Moments.title(profile: any, play: () -> ())
 				task.wait()
 			end
 			Painted.slow()
-			Painted.want({ "frame", "plate", "wall", "top", "tag2", "smoke", "panel", "rail", "stud", "disc", "leaf" })
+			Painted.want({
+				"frame",
+				"plate",
+				"wall",
+				"top",
+				"tag2",
+				"smoke",
+				"panel",
+				"rail",
+				"stud",
+				"disc",
+				"leaf",
+				"sky1",
+				"sky2",
+			})
 			Watch.beat("painted", os.clock() - t)
 			Pane.wipe(function()
 				arrive(1.7)
@@ -269,7 +283,7 @@ function Moments.enter(d: any, apply: () -> (), done: () -> ())
 	local from = d.family
 	local titled = stands == "title"
 	stands = "in"
-	local wait = if titled then 0.35 else 0.05 -- the seasons go back to where they belong while the front is shut
+	local wait = if titled then 0.5 else 0.05 -- the seasons go back to where they belong while the front is shut
 	local y = eye.Y - World.Origin.Y
 	Cam.way({
 		{
@@ -309,6 +323,15 @@ function Moments.enter(d: any, apply: () -> (), done: () -> ())
 				wait + 2.3,
 				function()
 					board.show(false)
+					board.fold(0)
+				end,
+			},
+			{
+				0.52,
+				function()
+					if titled then
+						Sound.play("heap")
+					end
 				end,
 			},
 		},
@@ -316,6 +339,13 @@ function Moments.enter(d: any, apply: () -> (), done: () -> ())
 			if titled and not applied then
 				local w = 1 - span(t, 0, wait)
 				both(from, w)
+			end
+			if titled then -- the board folds down flat, or the front would swing into it
+				local a = math.min(1, t / 0.6) ^ 2.4
+				if t > 0.6 then
+					a -= 0.05 * math.abs(math.sin((t - 0.6) * 11)) * math.exp(-(t - 0.6) * 5)
+				end
+				board.fold(a)
 			end
 			front:open(span(t, wait + 0.02, wait + 1.25))
 		end,
@@ -940,6 +970,7 @@ function Moments.step(real: number)
 	-- whatever interrupts a way: the front of the house always ends up shut
 	local name = if now then (now :: Moment).name else ""
 	front:lamps(name ~= "" and name ~= "shut" or not inside, dt)
+	sky:up(front.glow)
 	if front.amount > 0 and not FRONT[name] then
 		front:open(math.max(0, front.amount - dt * 1.4))
 	end

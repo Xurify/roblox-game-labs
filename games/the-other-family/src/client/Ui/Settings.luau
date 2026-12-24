@@ -17,6 +17,14 @@ local ROWS = { { "sound", "Sound", 1 }, { "music", "Music", 1 }, { "look", "Mous
 function Settings.start(gui: ScreenGui, changed: (string, number) -> (), opened: (boolean) -> ())
 	local sign = Sign.new(gui, "panel", 560)
 	sign.body.Active = true
+	-- on a phone the whole board has to fit under the edge of the screen
+	local fit = Ui.make("UIScale", {}, sign.holder)
+	local cam = workspace.CurrentCamera
+	local function small()
+		fit.Scale = math.min(1, cam.ViewportSize.Y / (890 * Ui.scale(gui)))
+	end
+	cam:GetPropertyChangedSignal("ViewportSize"):Connect(small)
+	small()
 	local at = 1
 	local rows: { { set: (number) -> (), v: number, name: TextLabel } } = {}
 	local drag: number? = nil
@@ -26,8 +34,16 @@ function Settings.start(gui: ScreenGui, changed: (string, number) -> (), opened:
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.fromOffset(74, y),
 		})
-		local rail =
-			Ui.picture(sign.body, "rail", { Position = UDim2.fromOffset(394, y + 2) }, 0.94, "ImageButton") :: ImageButton
+		local rail = Ui.picture(sign.body, "rail", { Position = UDim2.fromOffset(394, y + 2) }, 0.94) :: ImageLabel
+		-- a thumb is thicker than the rail
+		local grip = Ui.make("TextButton", {
+			Name = r[2],
+			Text = "",
+			Size = UDim2.fromOffset(400, 104),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(394, y + 2),
+			ZIndex = 5,
+		}, sign.body) :: TextButton
 		local stud = Ui.picture(rail, "stud", { Position = UDim2.fromScale(0.5, 0.5) }) :: ImageLabel
 		local spring = Spring.new(r[3] :: number, function(v)
 			stud.Position = UDim2.new(0, 22 + v * 276, 0.5, 0)
@@ -44,7 +60,7 @@ function Settings.start(gui: ScreenGui, changed: (string, number) -> (), opened:
 			changed(r[1] :: string, v)
 		end
 		rows[i] = row
-		rail.InputBegan:Connect(function(input)
+		grip.InputBegan:Connect(function(input)
 			if
 				input.UserInputType == Enum.UserInputType.MouseButton1
 				or input.UserInputType == Enum.UserInputType.Touch
@@ -76,11 +92,11 @@ function Settings.start(gui: ScreenGui, changed: (string, number) -> (), opened:
 	local done = Ui.picture(
 		sign.body,
 		"plank",
-		{ Name = "Done", Position = UDim2.new(0.5, 0, 1, -88) },
-		0.66,
+		{ Name = "Done", Position = UDim2.new(0.5, 0, 1, -90) },
+		0.8,
 		"ImageButton"
 	) :: ImageButton
-	local word = Ui.text(done, "Done", 46, { TextColor3 = Ui.Ink, Position = UDim2.new(0.5, 0, 0.5, 2) })
+	local word = Ui.text(done, "Done", 58, { TextColor3 = Ui.Ink, Position = UDim2.new(0.5, 0, 0.5, 2) })
 	local stroke = word:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Transparency = 1
 	local size = Ui.make("UIScale", {}, done)

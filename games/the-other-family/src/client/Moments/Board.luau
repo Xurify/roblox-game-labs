@@ -172,9 +172,25 @@ function Board.new()
 			}),
 		}, top)
 	end
+	local parts: { BasePart }, home: { CFrame }, to: { CFrame } = {}, {}, {}
+	for _, d in folder:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+			table.insert(home, d.CFrame)
+		end
+	end
+	local foot = C(o + V(43, -1.3, Z + 0.9))
 	local self = {}
 	function self.show(on: boolean)
 		folder.Parent = if on then workspace else nil
+	end
+	-- like a page of a pop-up book: 0 stands, 1 lies flat in the garden, towards you
+	function self.fold(a: number)
+		local move = foot * A(-a * math.pi / 2, 0, 0) * foot:Inverse()
+		for i, h in home do
+			to[i] = move * h
+		end
+		workspace:BulkMoveTo(parts, to, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 	return self
 end

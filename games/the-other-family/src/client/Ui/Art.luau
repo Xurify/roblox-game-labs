@@ -858,15 +858,16 @@ end
 -- ---------------------------------------------------------------- the score: the house, sawn out of wood and painted
 --[[ Windows are where the light comes from: `Art.Windows` lists the middle of each one in pixels of this picture. ]]
 -- the sky over both seasons, seen from the garden: winter on the left, autumn on the right
-function Art.Pieces.sky(): Picture
-	local w, h = 768, 349 -- drawn as if it were 960 wide
+-- only = 0: winter alone, 1: autumn alone
+local function sky(w: number, h: number, only: number?): Picture
+	local big = 960 / w -- drawn as if it were 960 wide
 	local ground = 366 -- below this it is hidden behind the garden
 	return render(w, h, function(px0, py0)
-		local x, y = px0 * 1.25, py0 * 1.25
+		local x, y = px0 * big, py0 * big
 		local u, v = x / 960, clamp(y / ground, 0, 1)
 		-- clouds are drawn out sideways, and the two skies flow into each other along them
 		local drift = fbm(x / 260, y / 74, 11)
-		local side = edge(0.36, 0.66, u + drift * 0.2)
+		local side: number = only or edge(0.36, 0.66, u + drift * 0.2)
 		local v17 = v ^ 1.7
 		local r = mix(mix(0.045, 0.36, v17), mix(0.2, 0.98, v ^ 1.5), side)
 		local g = mix(mix(0.085, 0.56, v17), mix(0.07, 0.52, v * v), side)
@@ -884,18 +885,18 @@ function Art.Pieces.sky(): Picture
 		-- the moon and its ring of light
 		local mx, my = x - 262, y - 216
 		local md = sqrt(mx * mx + my * my)
-		local halo = exp(-md / 62) * 0.5 + exp(-((md - 62) / 16) ^ 2) * 0.05
+		local halo = (exp(-md / 62) * 0.5 + exp(-((md - 62) / 16) ^ 2) * 0.05) * (1 - side)
 		r += halo * 0.62
 		g += halo * 0.82
 		b += halo
-		local disc = edge(25.5, 23.5, md)
+		local disc = if only == 1 then 0 else edge(25.5, 23.5, md)
 		local face = 0.93 + 0.1 * fbm(x / 13, y / 13, 5)
 		r = mix(r, face, disc)
 		g = mix(g, face * 0.985, disc)
 		b = mix(b, face * 0.9, disc)
 		-- the sun has just gone down behind the hill
 		local sx, sy = (x - 742) / 1.7, y - 352
-		local sun = exp(-sqrt(sx * sx + sy * sy) / 82)
+		local sun = exp(-sqrt(sx * sx + sy * sy) / 82) * side
 		r += sun * 0.62
 		g += sun * 0.44
 		b += sun * 0.1
@@ -925,7 +926,7 @@ function Art.Pieces.sky(): Picture
 			local k = hash(n, i * 5)
 			local dx = (x - (n + 0.5) * step) / (step * 0.5)
 			local tall = if k > 0.2 then step * (1 + k * 1.1) else 0
-			local wood = edge(0.44, 0.54, u)
+			local wood: number = only or edge(0.44, 0.54, u)
 			local top = if wood > 0.5
 				then hill - tall * 0.42 * sqrt(max(0, 1 - dx * dx)) - (5 + 9 * abs(noise(x / 17, i * 3.7))) + noise(
 					x / 4,
@@ -944,6 +945,15 @@ function Art.Pieces.sky(): Picture
 		local cloth = fbm(x / 40, y / 5, 77) * 0.035
 		return clamp(r + cloth, 0, 1), clamp(g + cloth, 0, 1), clamp(b + cloth, 0, 1), 1, 0, 0
 	end, { relief = 0, shadow = 0 })
+end
+function Art.Pieces.sky(): Picture
+	return sky(768, 349)
+end
+function Art.Pieces.sky1(): Picture
+	return sky(576, 262, 1)
+end
+function Art.Pieces.sky2(): Picture
+	return sky(576, 262, 0)
 end
 
 Art.Windows = {} :: { { number } }
