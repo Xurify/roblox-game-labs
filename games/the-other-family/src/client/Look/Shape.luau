@@ -59,6 +59,8 @@ local KINDS: { [string]: Kind } = {
 	fluff = { material = M.SmoothPlastic, smooth = 75, double = true },
 	frost = { material = M.SmoothPlastic, smooth = 20, clear = 0.3, noShadow = true, double = true },
 	glow = { material = M.Neon, smooth = 60, noShadow = true },
+	-- a window: dark and almost clear, a pale pane lays a grey veil over the garden
+	pane = { material = M.SmoothPlastic, smooth = 60, clear = 0.88, noShadow = true },
 	glass = { material = M.Glass, smooth = 60, clear = 0.72, noShadow = true },
 }
 Shape.Kinds = KINDS
@@ -320,7 +322,7 @@ end
 -- soft shadow and light painted into everything drawn so far
 function Shape.shade(pens: Pens, o: Mesh.Shade?)
 	for kind, b in madeBy[pens] do
-		if kind ~= "glow" and kind ~= "glass" then
+		if kind ~= "glow" and kind ~= "glass" and kind ~= "pane" then
 			b:shade(o or { low = 0.68, high = 1.05, under = 0.3, grain = 0.03 })
 		end
 	end

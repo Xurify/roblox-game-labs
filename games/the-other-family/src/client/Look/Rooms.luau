@@ -432,7 +432,7 @@ local function window(f: Face, id: string, x: number, y: number, look: Look)
 		Shape.plank(wood, V(0.13, 2.6, 0.13), 0.03, mid * C(s * 1.1, 1.9, 0.55) * A(0, 0, s * -0.42), dim(color, 1.2))
 		Shape.plank(wood, V(2.3, 0.12, 0.13), 0.03, mid * C(s * 1.2, -1.2, 0.55), dim(color, 1.2))
 	end
-	p("glass"):box(V(4.7, 5.8, 0.06), 0.01, mid * C(0, 0, 0.6), hex("B9CFE0"))
+	p("pane"):box(V(4.7, 5.8, 0.06), 0.01, mid * C(0, 0, 0.6), hex("4E3E3C"))
 	-- curtains on a rod with round ends
 	local cloth = CLOTH[id]
 	local m = p("metal")
