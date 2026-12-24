@@ -112,7 +112,7 @@ local function sign(parent: Instance, first: boolean): Sign
 	icon.ZIndex = 3
 	local tin = Set.frame(f, "Word", 120, 46, 65, 150 + 98, 1)
 	local tinPlate = Set.nine(tin, "tin", 60, 24, 120, 48, 18, 1)
-	local word = Set.text(tin, "", 25, Look.INK, 60, 22, 100, 32, { z = 2, scaled = false })
+	local word = Set.text(tin, "", 29, Look.INK, 60, 22, 100, 34, { z = 2, scaled = false })
 	local rings: { ImageLabel } = {}
 	local cuts: { UIGradient } = {}
 	for i, name in { "ring_right", "ring_left" } do
@@ -192,7 +192,7 @@ local function lay(s: Sign)
 	end
 	s.word.Text = w
 	local before = if key then 30 else 0
-	local wide = math.max(70, (utf8.len(w) or #w) * 12.5, s.word.TextBounds.X) + 32 + before
+	local wide = math.max(70, (utf8.len(w) or #w) * 13.5, s.word.TextBounds.X) + 32 + before
 	s.tin.Size = UDim2.fromOffset(wide, 48)
 	s.tinPlate.Size = UDim2.fromOffset(wide, 48)
 	s.tinPlate.Position = UDim2.fromOffset(wide / 2, 24)
@@ -249,7 +249,7 @@ local function move(s: Sign, dt: number, on: boolean, cam: Camera, f: number)
 	local long = ((if s.first then 26 else 142) * math.clamp(k, 0, 1.3) + hit * 9) * f
 	local a = math.rad(turn * (if s.first then 1 else 0.5) + rest)
 	local hx, hy = x - math.sin(a) * long, y + math.cos(a) * long
-	local big = f * (if s.first then 0.92 else 0.72) * (if Set.small() then 1.25 else 1)
+	local big = f * (if s.first then 1 else 0.78) * (if Set.small() then 1.25 else 1)
 	s.size.Scale = math.max(0.01, big * (0.3 + 0.7 * k) * (1 - hit * 0.13))
 	s.frame.Position = UDim2.fromOffset(hx, hy)
 	s.frame.Rotation = turn

@@ -5,6 +5,7 @@
   Card.read(card?, trip)             the large one while you look at somebody
   Card.step(dt)
 card = TripTypes.Card. A line that is nonsense stands in the field it belongs to (docs/copy.md, "Mistakes on fake bus cards"). ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Town = require(ReplicatedStorage.Shared.Town)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
@@ -184,7 +185,17 @@ function Card.model(card: Card, trip: number): Model
 			Set.image(f, "buscard", 172, 112, 1)
 			Set.image(f, "buscard_edge", 172, 112, 2, 1, Set.colour(if info then info.home else nil))
 		end
-		g.Parent = p
+		-- the photograph only shows when the gui hangs in PlayerGui
+		local mine = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if face == Enum.NormalId.Front and mine then
+			g.Adornee, g.ResetOnSpawn = p, false
+			g.Parent = mine
+			p.Destroying:Once(function()
+				g:Destroy()
+			end)
+		else
+			g.Parent = p
+		end
 	end
 	p.Parent = m
 	m.PrimaryPart = p

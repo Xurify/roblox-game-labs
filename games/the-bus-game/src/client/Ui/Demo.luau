@@ -189,7 +189,11 @@ function Demo.play(kit: any)
 	end)
 	scene("board", function()
 		for _, name in { "pause", "settings", "leave", "lost" } do
-			s:board(name)
+			s:board(name, {
+				book = function()
+					s:book()
+				end,
+			})
 			task.wait(1.5)
 			kit.shot("board-" .. name)
 		end
@@ -228,6 +232,17 @@ function Demo.play(kit: any)
 		task.wait(6)
 		kit.shot("drawings")
 	end)
+	local slow: { string } = {}
+	for name in Goods.took do
+		table.insert(slow, name)
+	end
+	table.sort(slow, function(a, b)
+		return Goods.took[a] > Goods.took[b]
+	end)
+	for i = 1, math.min(16, #slow) do
+		slow[i] = string.format("%s %.1f", slow[i], Goods.took[slow[i]])
+	end
+	print("UI slowest", table.concat(slow, " ", 1, math.min(16, #slow)))
 	local took = 0
 	for _, t in Goods.took do
 		took += t

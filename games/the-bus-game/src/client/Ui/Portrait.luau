@@ -3,8 +3,9 @@
 made the painted face stands there.
   Portrait.folk = kit.folk                     set once
   Portrait.put(parent, who, x, y, w, h, o) -> { frame, wave(), talk(seconds), step(dt) }
-      who = { kind, look, home }     o = { z?, painted: GuiObject?, grey?, turn? }
-  Portrait.look(plan, kid) -> kind, look, home      how this kid looks today: the plan knows ]]
+      who = { kind, look, home }     o = { z?, painted: GuiObject?, grey?, turn?, near?, up? }
+  Portrait.look(plan, kid) -> kind, look, home      how this kid looks today: the plan knows
+A ViewportFrame shows nothing in a SurfaceGui that lies in the world: there the gui hangs in PlayerGui and is only stuck to its part. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Town = require(ReplicatedStorage.Shared.Town)
 
@@ -18,7 +19,7 @@ export type Shown = {
 	step: (number) -> (),
 	ready: () -> boolean,
 }
-type How = { z: number?, painted: GuiObject?, grey: boolean?, turn: number?, near: number? }
+type How = { z: number?, painted: GuiObject?, grey: boolean?, turn: number?, near: number?, up: number? }
 
 function Portrait.look(plan: any?, kid: string): Who
 	local info = Town.KIDS[kid] or { kind = "hare", home = "lantern" }
@@ -91,7 +92,7 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 				local at: Vector3 = head.Position
 				local near = (p.near or 1) * math.clamp(size.Y, 2, 5) * 1.62
 				local a = math.rad(p.turn or 14)
-				local to = Vector3.new(0, at.Y + (box.Position.Y - at.Y) * 0.1, at.Z)
+				local to = Vector3.new(0, at.Y + (box.Position.Y - at.Y) * 0.1 + (p.up or 0), at.Z)
 				cam.CFrame = CFrame.lookAt(to + Vector3.new(math.sin(a) * near, near * 0.05, -math.cos(a) * near), to)
 			end)
 			f.Visible = true

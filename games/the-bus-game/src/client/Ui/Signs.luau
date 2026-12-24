@@ -25,6 +25,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
+local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
 local Words = require(ReplicatedStorage.Shared.Words)
 local Act = require(script.Parent.Act)
 local Board = require(script.Parent.Board)
@@ -73,6 +74,7 @@ export type Signs = typeof(setmetatable(
 local layer: ScreenGui? = nil
 -- the cog for a finger. With keys P does it, on a gamepad the button beside the middle
 local tab: TextButton? = nil
+local known: { [string]: boolean }? = nil
 local function pause(self: any)
 	if Board.isOpen() then
 		if Board.sheet() == "pause" then
@@ -80,6 +82,11 @@ local function pause(self: any)
 		end
 	elseif not self:busy() and self.kit.me ~= nil then
 		Board.show("pause", {
+			book = if known and next(known)
+				then function()
+					self:book()
+				end
+				else nil,
 			leave = self.kit.leave or function()
 				Players.LocalPlayer:Kick(Words.get("leave_body"))
 			end,
@@ -224,7 +231,6 @@ end
 function Signs.jump(self: Signs, by: number, _: string?)
 	self.strip.lead(by)
 end
-local known: { [string]: boolean }? = nil
 -- the whole list each time. Who meets something new sees its page at the side
 function Signs.log(_: Signs, pages: { string }?)
 	if not pages then
@@ -403,6 +409,13 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 			and UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	end
 	self.strip.step(dt, if drive then drive.dist else nil, if drive then drive.lead else nil)
+	Over.patience = Tune.WAIT
+	if state then
+		local plan: any = self.kit.plan
+		local p: any = if plan then (plan :: any)() else nil
+		local leg = if p and p.legs then p.legs[state.leg or 0] else nil
+		Over.hold = state.phase ~= "road" or (leg ~= nil and leg.wave ~= nil)
+	end
 	Over.step(dt)
 	Card.step(dt)
 	Talk.step(dt)

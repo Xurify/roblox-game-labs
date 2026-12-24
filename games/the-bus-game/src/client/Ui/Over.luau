@@ -28,6 +28,7 @@ type Hung = {
 	seed: number,
 	ring: Ring.Ring?,
 	left_: number?, -- what the ring shows
+	waited: number,
 }
 local wishes: { [any]: Hung } = {}
 local doubts: { [any]: Hung } = {}
@@ -61,6 +62,7 @@ local function hang(by: any, kind: "wish" | "doubt", what: string, picture: stri
 		k = Move.spring(0, 15, 0.42),
 		turn = Move.spring(-40, 10, 0.3),
 		t = 0,
+		waited = 0,
 		what = what,
 		left = nil,
 		gave = false,
@@ -90,6 +92,9 @@ function Over.want(figure: any, want: string?, gave: boolean?)
 		Move.sound("signs_wish", 0.45)
 	end
 end
+-- how long somebody waits before he gives up, seconds (Tune.WAIT). Nil: no clocks of its own
+Over.patience = nil :: number?
+Over.hold = false -- in the storm wave nobody's clock runs, except for those who are afraid
 local rings: { [any]: number } = {}
 function Over.ring(figure: any, k: number?)
 	rings[figure] = k
@@ -167,6 +172,16 @@ function Over.step(dt: number)
 			follow(h)
 			h.t += dt
 			local k = h.left_
+			local all = Over.patience
+			if h.kind == "wish" and h.what ~= "asleep" and not k and all then
+				if Over.hold and h.what ~= "scared" then
+					h.waited -= dt
+				end
+				h.waited += dt
+				-- the clock only comes when it begins to matter
+				k = 1 - h.waited / all
+				k = if (k :: number) < 0.6 then k else nil
+			end
 			local r = h.ring
 			if k and not r then
 				r = Ring.new(h.body, 0)

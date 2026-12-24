@@ -2,7 +2,7 @@
 --[[ Board: the clipboard of the driver for everything around the game.
   Board.show(sheet?, hooks?)    "pause" "settings" "leave" "lost" "save". nil: it goes away
   Board.isOpen()
-hooks = { leave?, retry?, exit?, go?, sound(name, 0..1)? }     Board.values are the settings, Board.changed(values) tells them ]]
+hooks = { leave?, retry?, book?, exit?, go?, sound(name, 0..1)? }     Board.values are the settings, Board.changed(values) tells them ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -19,6 +19,7 @@ export type Hooks = {
 	retry: (() -> ())?,
 	exit: (() -> ())?,
 	closed: (() -> ())?,
+	book: (() -> ())?,
 	volume: ((string, number) -> ())?,
 }
 Board.values = { sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 1, radio = 1 } :: { [string]: number }
@@ -196,6 +197,17 @@ function PAGE.pause(_, b)
 	line(b, 442, Words.get("pause_leave"), function()
 		Board.show("leave")
 	end)
+	-- the log book lies on the sheet: no word, one looks into it
+	local book = hooks.book
+	if book then
+		local f = Set.frame(b, "Book", 270, 174, 400, 588, 5)
+		f.Rotation = 7
+		Set.image(f, "logbook", 135, 87, 1, 0.27)
+		Desk.touch(b, 400, 588, 250, 160, function()
+			close()
+			book()
+		end, f, { hover = 1.05 })
+	end
 end
 function PAGE.settings(d, b)
 	rail(b, 222, "sound", Words.get("set_sound"))
