@@ -433,7 +433,8 @@ end
 local SHADOW =
 	{ body = true, head = true, legL = true, wingL = true, wingR = true, blanket = true, shell = true, sheet = true }
 function Folk.add(self: any, part: BasePart, joint: string, off: CFrame?, hidden: boolean?): Piece
-	part.CastShadow = SHADOW[joint] == true
+	-- a brooch or an eyelash throws no shadow anybody can see, but costs as many triangles as a coat
+	part.CastShadow = SHADOW[joint] == true and part.Size.Magnitude > 0.8
 	local piece: Piece = {
 		part = part,
 		joint = joint,

@@ -93,9 +93,16 @@ function Shell.holes(s: Skin.Skin): { [string]: Skin.Hole }
 end
 
 local shellBatch: Batch.Collector? = nil
+-- what lies flat on a wall of the bus: its shadow falls into the shadow of the wall itself, so nobody can see it
+local FLAT: { [string]: boolean } = { Paintwork = true, Patches = true, Moon = true, Rims = true }
+local function unshadowed(part: MeshPart?)
+	if part then
+		part.CastShadow = false
+	end
+end
 local function addShell(b: Mesh.Builder, model: Model, o: Mesh.BuildOptions)
 	if shellBatch then
-		Batch.add(shellBatch, "ShellStatic", b, o)
+		Batch.add(shellBatch, if FLAT[o.name or ""] then "ShellFlat" else "ShellStatic", b, o)
 	else
 		Carve.set(b, model, CFrame.identity, o)
 	end
@@ -485,7 +492,7 @@ local function trim(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
 	end
 	-- one mesh cannot hold both: the engine stops at 20,000 triangles
 	t:shade({ low = 0.84, high = 1.04, under = 0.35, grain = 0.05 })
-	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Trim", reflectance = 0.03 })
+	unshadowed(Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Trim", reflectance = 0.03 }))
 	t = Mesh.new()
 	-- lines round the whole bus. from, to: how far around
 	local function belt(from: number, to: number, v: (number) -> number, u: number, thick: number, color: Color3)
@@ -513,7 +520,7 @@ local function trim(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
 		return -0.8
 	end, 0.24, 0.24, C.dark)
 	t:shade({ low = 0.9, high = 1.04, under = 0.35, grain = 0.05 })
-	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Belts", reflectance = 0.03 })
+	unshadowed(Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Belts", reflectance = 0.03 }))
 end
 
 -- ---------------------------------------------------------------- inside of the walls
@@ -1512,7 +1519,11 @@ function Shell.build(parent: Instance): Shell
 	local batch = shellBatch
 	shellBatch = nil
 	if batch then
-		Batch.flush(batch, model)
+		for _, part in Batch.flush(batch, model) do
+			if string.find(part.Name, "^ShellFlat") then
+				unshadowed(part)
+			end
+		end
 	end
 	return out
 end

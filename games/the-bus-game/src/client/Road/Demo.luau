@@ -6,14 +6,13 @@ local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local Road = require(script.Parent)
 local Look = require(script.Parent.Look)
+local Pace = require(script.Parent.Parent.Kit.Pace)
 
 local Demo = {}
 local v3 = Vector3.new
 
 function Demo.play(kit: any)
-	local slice = Road.slice
-	Road.slice = 0.1
-	(require(script.Parent.Heaven) :: any).budget = 0.05
+	Pace.fast = true
 	local shots = require(script.Parent.DemoShots) :: any
 	local road = Road.new(kit.parent)
 	local speed, dist, cost, frames, worst = 0, 0, 0, 0, 0
@@ -78,7 +77,7 @@ function Demo.play(kit: any)
 	local began = os.clock()
 	road:load(shots.LANDS)
 	print("DEMO carved in", os.clock() - began)
-	Road.slice = slice
+	Pace.fast = false
 	shots.play(stage)
 	print("DEMO sun", Lighting:GetSunDirection(), Lighting.ClockTime, Lighting.GeographicLatitude, Look.gloom)
 end

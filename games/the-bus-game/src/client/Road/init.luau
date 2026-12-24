@@ -49,7 +49,6 @@ road.kind, road.frame, road.count, road.sky (a colour for Bus.setSky). ]]
 local Path = require(script.Path)
 local Look = require(script.Look)
 local Heaven = require(script.Heaven)
-local Mesh = require(script.Kit.Mesh)
 local Weather = require(script.Weather)
 local Types = require(script.Types)
 local Quality = require(script.Parent.Quality)
@@ -528,6 +527,7 @@ local function put(
 		ground = opt.ground == true,
 		slope = opt.slope,
 		far = false,
+		layer = 0,
 		behind = (template:GetAttribute("Behind") :: number?) or 160,
 		lamp = opt.lamp,
 		lampColor = opt.lampColor,
@@ -647,6 +647,7 @@ local function stream(self: Road, scene: Scene, d: number, most: number): boolea
 					local item = put(self, scene, template, s, at, scale, tint, o)
 					if item then
 						item.far = layer.far == true
+						item.layer = index
 					end
 					return item
 				end,
@@ -667,7 +668,7 @@ local function stream(self: Road, scene: Scene, d: number, most: number): boolea
 	return done
 end
 
--- Finishes background detail meshes for a landscape and re-streams synchronously in one frame (zero missing road).
+-- Finishes background detail meshes for a landscape and puts them into the road that is there (zero missing road).
 local moreLoaded: { [string]: boolean } = {}
 function Road.loadMore(self: Road, kinds: { string }?)
 	for _, name in kinds or LANDS do
@@ -697,20 +698,21 @@ function Road.loadMore(self: Road, kinds: { string }?)
 				end
 			end
 			if self.scene and self.scene.land == land then
+				-- one layer in every frame, each taken away and put back at once: nothing is ever missing, and no frame stands still.
+				-- Every slot has a seed of its own, so all that was there already comes back in the same place
 				local scene = self.scene
-				for _, item in scene.items do
-					giveBack(self, item)
+				for index in scene.land.layers do
+					task.wait()
+					if self.scene ~= scene then
+						break -- the next road is made with the new pieces anyway
+					end
+					drop(self, scene, function(item)
+						return item.layer ~= index
+					end)
+					scene.from[index], scene.to[index] = 1, 0
+					stream(self, scene, self.from + self.distance, 10000)
+					self.moved = true
 				end
-				table.clear(scene.items)
-				table.clear(scene.parts)
-				table.clear(scene.frames)
-				table.clear(scene.lamps)
-				table.clear(scene.glows)
-				for i = 1, #scene.land.layers do
-					scene.from[i], scene.to[i] = 1, 0
-				end
-				stream(self, scene, self.from + self.distance, 10000)
-				self.moved = true
 			end
 		end
 	end
@@ -1688,16 +1690,6 @@ end
 
 function Road.destroy(self: Road)
 	self.folder:Destroy()
-end
-
--- the carving waits its turn, so that nothing stutters while somebody plays
-local clock = os.clock()
-Road.slice = 0.004
-Mesh.pace = function()
-	if os.clock() - clock > Road.slice then
-		task.wait()
-		clock = os.clock()
-	end
 end
 
 return Road

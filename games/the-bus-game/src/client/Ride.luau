@@ -3928,7 +3928,7 @@ function Ride.start(deps: any)
 	Ride.signs = signs
 	-- Folded benches show chalk drawings underneath; no masking-tape sign needed.
 	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand
-	local later: (() -> ()) -> () = D.later or function(f)
+	local later: (() -> (), boolean?) -> () = D.later or function(f)
 		task.spawn(f)
 	end
 	later(function()
@@ -3960,7 +3960,7 @@ function Ride.start(deps: any)
 		if shop.stream then
 			later(function()
 				call(shop, "stream")
-			end)
+			end, true)
 		end
 	end
 	local press = Hands.onUse

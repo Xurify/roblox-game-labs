@@ -43,8 +43,8 @@ function Demo.start(options: any?): any
 	folder.Parent = workspace
 	local Bus = require(script.Parent) :: any
 	local Road = require(script.Parent.Parent.Road) :: any
-	local Heaven = require(script.Parent.Parent.Road.Heaven) :: any
-	Road.slice, Heaven.budget = 0.03, 0.02
+	local Pace = require(script.Parent.Parent.Kit.Pace)
+	Pace.fast = true
 	local t = os.clock()
 	local bus = Bus.new(folder)
 	print(string.format("[Demo] bus built in %.1f s", os.clock() - t))
@@ -55,7 +55,7 @@ function Demo.start(options: any?): any
 	road:load({ kind })
 	print(string.format("[Demo] %s carved in %.1f s", kind, os.clock() - t))
 	road:setLeg(kind, o.seed or 7, length)
-	Road.slice, Heaven.budget = 0.004, 0.003
+	Pace.fast = false
 
 	local colors = {
 		Color3.fromRGB(236, 120, 90),

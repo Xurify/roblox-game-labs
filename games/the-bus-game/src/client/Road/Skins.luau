@@ -6,9 +6,9 @@ planks. Every picture repeats at its edges and lies on a mesh by its box project
   Skins.wear(part, name, tint)            puts it on
 The engine wants live pictures for these maps, so they count against the 80 MB of this client: small maps only. ]]
 local AssetService = game:GetService("AssetService")
+local Pace = require(script.Parent.Parent.Kit.Pace)
 
 local Skins = {}
-Skins.slice = 0.05 -- seconds of painting in one frame
 
 type Pixel = (x: number, y: number) -> (number, number, number, number, number) -- r g b, relief, roughness
 local floor, abs, max, min, sqrt, sin, clamp, noise =
@@ -41,13 +41,7 @@ local function bake(n: number, buf: buffer): Content
 	return Content.fromObject(img)
 end
 
-local clock = os.clock()
-local function rest()
-	if os.clock() - clock > Skins.slice then
-		task.wait()
-		clock = os.clock()
-	end
-end
+local rest = Pace.rest
 
 local function shrink(from: buffer, n: number, m: number): buffer
 	if n == m then
