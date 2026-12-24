@@ -62,7 +62,7 @@ They show what they need with their body and one small picture that you can read
 | fish kid is dry | fill up the bowl | submarine |
 
 **How often:** alone one new need every 10 s, with two players every 5.5, with three every 3, with four every 2.3. Only players who do something count. No new need while nobody is inside, and the old ones wait. None during a chase. So the kids never punish you for getting out.
-A happy kid pays more and is quiet. A kid you forget gives up and sulks; nothing worse happens to it.
+A happy kid pays more and is quiet. A kid you forget gives up and sulks; forgotten twice, it packs its bag and walks home by itself until you fetch it (`wear.md`, after round 1 is joined).
 
 ## The aliens
 Small, soft, a bit slimy, one big eye, very bad at being a kid. Never gruesome. **Always two in a trip:** one comes with a card, one jumps on in the storm, where nobody has time for cards.
@@ -82,6 +82,7 @@ Small, soft, a bit slimy, one big eye, very bad at being a kid. Never gruesome. 
 The aliens in the box are not enemies. Their own school bus broke down in the storm. In the end somebody has to bring them home, too.
 
 ## Trouble on the road
+The bus itself breaks as well, mostly from bad driving, and you decide when to stop and repair it: `wear.md`.
 The bus stops and the door opens. Go together and be quick, or leave somebody with the kids: that is the choice. Every trouble is one kind of work: **one alone needs 20 s, two together 10 s, a third is never needed.** Everything happens in the light of the headlamps, three seconds from the door.
 - First: **the fallen tree** (a long saw with two handles) and **mud** (one pushes, one steers; alone with planks).
 - With the boat: **geese** (lead them away with bread) and the **flat tyre** (the new wheel rolls away down the hill).
