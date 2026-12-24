@@ -38,6 +38,7 @@ local Jobs = require(script.Parent.Jobs)
 local Log = require(script.Parent.Log)
 local Machine = require(script.Parent.Machine)
 local Move = require(script.Parent.Move)
+local Noise = require(script.Parent.Noise)
 local Over = require(script.Parent.Over)
 local Pins = require(script.Parent.Pins)
 local Portrait = require(script.Parent.Portrait)
@@ -178,9 +179,13 @@ function Signs.new(kit: any): Signs
 	cog.Visible = false
 	local play: any = kit.sound
 	if play then
-		-- the pieces ask for "ui_..." and "signs_..."
 		Move.sound = function(name: string, volume: number?)
-			(play :: any)(name, nil, volume)
+			local is = Noise[name]
+			if is then
+				(play :: any)(is[1], nil, is[2])
+			else
+				(play :: any)(name, nil, volume)
+			end
 		end
 	end
 	Portrait.folk = kit.folk

@@ -9,16 +9,16 @@ local v3 = Vector3.new
 type Spot = { id: string, from: Vector3, to: Vector3, wide: number, roll: number }
 Pins.NOTES = {
 	{ id = "cocoa", from = v3(-3.1, 5.6, 16), to = v3(-3.1, 5.6, 25), wide = 2.6, roll = -2 },
-	{ id = "box", from = v3(5.2, 4.5, 16), to = v3(5.2, 4.5, 25), wide = 2.2, roll = 3 },
+	{ id = "box", from = v3(1, 1.1, 20.45), to = v3(6.8, 1.1, 20.45), wide = 2, roll = 2 },
 	{ id = "lever", from = v3(0.8, 3.4, -14), to = v3(0.8, 3.1, -22), wide = 2.4, roll = -3 },
-	{ id = "door", from = v3(3, 10.2, -16), to = v3(9.4, 10.3, -16), wide = 2.4, roll = -2 },
 } :: { Spot }
--- a small gallery on the back wall, beside the round window
+-- on the doors of the cupboards at the front, where the driver has them before his eyes. The back wall is no good: it looks
+-- flat to a ray, but what you see of it is round
 Pins.DRAWINGS = {
-	{ id = "a", from = v3(5.4, 7, 16), to = v3(5.4, 7, 25), wide = 1.5, roll = -4 },
-	{ id = "b", from = v3(7.1, 7.3, 16), to = v3(7.1, 7.3, 25), wide = 1.5, roll = 3 },
-	{ id = "c", from = v3(5.5, 9.1, 16), to = v3(5.5, 9.1, 25), wide = 1.5, roll = 5 },
-	{ id = "d", from = v3(7.2, 9.3, 16), to = v3(7.2, 9.3, 25), wide = 1.5, roll = -3 },
+	{ id = "a", from = v3(3.4, 2, -15), to = v3(3.4, 1.9, -22), wide = 1.5, roll = -4 },
+	{ id = "b", from = v3(5.3, 2, -15), to = v3(5.3, 1.8, -22), wide = 1.5, roll = 3 },
+	{ id = "c", from = v3(1.5, 2, -15), to = v3(1.5, 1.75, -22), wide = 1.5, roll = 5 },
+	{ id = "d", from = v3(7.1, 2, -15), to = v3(7.1, 1.95, -22), wide = 1.5, roll = -3 },
 } :: { Spot }
 
 local params = RaycastParams.new()

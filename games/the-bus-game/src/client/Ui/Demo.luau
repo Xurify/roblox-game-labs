@@ -261,6 +261,7 @@ function Demo.play(kit: any)
 		target = { icon = "card_stop", alt = "card_accept", at = v3(0, 5, -6) }
 		task.wait(2.5)
 		kit.shot("thumbs")
+		target = nil
 		gui:Destroy()
 	end)
 	scene("pins", function()
@@ -277,7 +278,7 @@ function Demo.play(kit: any)
 			print("UI drawing", spot.id, Pins.find(spot))
 			Pins.drawing(kit.parent, s:drawing(({ "goose", "toad", "bear", "goat" })[i], i, "blankets"))
 		end
-		kit.look(v3(5, 7.6, 15), v3(5.6, 7.4, 24))
+		kit.look(v3(1, 5.4, -11), v3(4, 2.4, -21))
 		task.wait(3)
 		kit.shot("gallery")
 	end)

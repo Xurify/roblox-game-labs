@@ -29,6 +29,7 @@ type Live = {
 	base: UDim2,
 	real: Portrait.Shown,
 	waved: boolean,
+	owed: number,
 }
 local live: { Live } = {}
 -- which field a nonsense line belongs to
@@ -88,6 +89,7 @@ local function photo(parent: Instance, card: Card, x: number, y: number, k: numb
 			base = kid.Position,
 			real = real,
 			waved = false,
+			owed = 0,
 		})
 	end
 	return f
@@ -268,7 +270,20 @@ function Card.step(dt: number)
 			table.remove(live, i)
 		else
 			l.t += dt
-			l.real.step(dt)
+			-- the one before my eyes moves with every frame. The small ones in the world: 20 times a second, and only near me
+			local gui = l.root:FindFirstAncestorOfClass("SurfaceGui")
+			local on = if gui then gui.Adornee else nil
+			l.owed += dt
+			if not on then
+				l.real.step(l.owed)
+				l.owed = 0
+			elseif l.owed > 0.05 then
+				local cam = workspace.CurrentCamera
+				if cam and ((on :: BasePart).Position - cam.CFrame.Position).Magnitude < 22 then
+					l.real.step(math.min(l.owed, 0.1))
+				end
+				l.owed = 0
+			end
 			if l.t > l.every then
 				l.waved = false
 				l.t -= l.every
