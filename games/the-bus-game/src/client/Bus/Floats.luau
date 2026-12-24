@@ -102,6 +102,7 @@ function Floats.build(s: Skin.Skin, model: Model): Floats
 			local part = template:Clone()
 			part.Color = if i % 4 < 2 then Color3.fromRGB(226, 74, 54) else Color3.fromRGB(250, 236, 206)
 			part.Reflectance = 0.04
+			part.Transparency = 1 -- on the road nobody sees that it can swim
 			part.Parent = folder
 			beads[#beads + 1] = {
 				part = part,
@@ -197,6 +198,7 @@ function Floats.set(self: Floats, k: number, time: number): number
 			pops += 1
 		end
 		bead.full = full
+		bead.part.Transparency = if k > 0.01 then 0 else 1
 		-- rolled up it is thin and nearly as long: a sausage under the skirt
 		local size = ROLL:Lerp(bead.size, t)
 		-- a boat is never quite still: a breath goes round the ring

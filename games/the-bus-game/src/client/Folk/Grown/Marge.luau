@@ -440,12 +440,8 @@ local function mug(): BasePart?
 	end
 	b:tube(handle, 0.028, 7, c)
 	Shape.grip(b, cf(-0.285, 0, 0) * ang(0, pi / 2, 0), 0.03, TAN:Lerp(CREAM, 0.35), 3, 0.042)
-	-- a paw print, a stripe, and the chip in the rim that she turns away from visitors
+	-- a stripe, and the chip in the rim that she turns away from visitors
 	Shape.ring(b, -0.1, 0.172, 0.172, 0.014, hex("D9604B"), 0, 0, 5)
-	b:blob(v3(0.1, 0.085, 0.02), 2, cf(0.02, 0.02, -0.176), hex("D9604B"))
-	for i = -1, 1 do
-		b:blob(v3(0.036, 0.045, 0.02), 1, cf(0.02 + i * 0.045, 0.085 - abs(i) * 0.012, -0.178), hex("D9604B"))
-	end
 	b:blob(v3(0.09, 0.07, 0.07), 1, cf(0.13, 0.185, -0.12), hex("B79C86"))
 	return Shape.shine(b, "Mug", 0.04)
 end

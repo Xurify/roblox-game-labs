@@ -143,19 +143,19 @@ function Puff.drops(at: Vector3, colour: Color3, count: number, fast: number?, s
 	end
 end
 
--- a small breath in the cold
+-- a visible breath cloud in the cold
 function Puff.breath(at: Vector3, to: Vector3, size: number?)
-	for i = 1, 2 do
-		add(Color3.fromHex("F4F7FF"), {
+	for i = 1, 3 do
+		add(Color3.fromHex("EDF6FF"), {
 			part = take("ball"),
-			p = at,
-			v = to * (0.7 + i * 0.5) + round() * 0.12,
+			p = at + round() * 0.06,
+			v = to * (0.65 + i * 0.48) + Vector3.new(0, 0.18, 0) + round() * 0.14,
 			t = 0,
-			life = 0.7 + i * 0.15,
-			size = (size or 0.16) * (0.7 + i * 0.25),
-			fall = -0.6,
+			life = 0.85 + i * 0.2,
+			size = (size or 0.22) * (0.85 + i * 0.28),
+			fall = -0.55,
 			spin = Vector3.zero,
-			grow = 1.5,
+			grow = 1.35,
 		})
 	end
 end

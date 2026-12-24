@@ -1,10 +1,10 @@
 --!strict
 --[[ Start: the title and the choice of a stage.
-  Start.title(done, reached, { stage?, coat?, set?, animal, stripe })   the destination roll winds to the name of the game; below
-                          it hang Drive and three small things. done() when Drive is pressed
+  Start.title(done, reached, { stage?, coat?, set?, animal, stripe })   the name of the game, Drive, and a short list on the left.
+                          done() when Drive is pressed
   Start.stages(reached, done)     postcards on a line. done(1 | 6 | 11 ...) or done(nil)
   Start.hide()   Start.isOpen()
-  Start.trip(n)           the roll comes down for 3 s and winds to the new trip ]]
+  Start.trip(n)           the number of the new trip, for 3 s ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Words = require(ReplicatedStorage.Shared.Words)
 local Desk = require(script.Parent.Desk)
@@ -33,131 +33,52 @@ function Start.isOpen(): boolean
 	return open ~= nil or cards ~= nil
 end
 
-local CREAM = Color3.fromHex("FFEFC9")
--- the box with the roll in it, 940 x 300. Gives back step(dt) and wind(lines)
-local function roll(frame: Frame, x: number, y: number, first: string): ((number) -> (), ({ string }, number) -> ())
-	local all = Set.frame(frame, "Roll", 940, 300, x, y, 3)
-	local TALL = 160
-	local glass = Set.frame(all, "Window", 784, 148, 466, 142, 1)
-	glass.ClipsDescendants = true
-	local back = Instance.new("Frame")
-	back.Size = UDim2.fromScale(1, 1)
-	back.BackgroundColor3 = Color3.fromHex("17131F")
-	back.BorderSizePixel = 0
-	back.Parent = glass
-	local pages: { Frame } = {}
-	local at = Move.spring(0, 5.2, 0.78)
-	local function page(i: number, text: string)
-		local f = Set.frame(glass, "Page", 784, TALL, 392, 74, 2)
-		local cloth = Goods.image(f, "rollcloth", 392, TALL / 2, Vector2.new(790, TALL))
-		cloth.ZIndex = 1
-		-- the glow of the lamp behind the letters, then the letters
-		for k = 1, 2 do
-			local l = Set.text(
-				f,
-				text,
-				146,
-				if k == 1 then Color3.fromHex("E07A1E") else CREAM,
-				392,
-				TALL / 2 + 3,
-				744,
-				156,
-				{
-					z = 1 + k,
-				}
-			)
-			if k == 1 then
-				l.TextTransparency = 1
-				local s = Instance.new("UIStroke")
-				s.Color = Color3.fromHex("F09A3A")
-				s.Thickness = 5
-				s.Transparency = 0.82
-				s.Parent = l
-			else
-				local g = Instance.new("UIGradient")
-				g.Rotation = 90
-				g.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromHex("E9BE7A")),
-					ColorSequenceKeypoint.new(0.45, Color3.new(1, 1, 1)),
-					ColorSequenceKeypoint.new(1, Color3.fromHex("DDA868")),
-				})
-				g.Parent = l
-			end
-		end
-		pages[i] = f
-	end
-	page(1, first)
-	Set.image(all, "rollglass", 466, 142, 4)
-	Set.image(all, "rollcase", 470, 150, 5)
-	-- small lamps around the case, they take turns
-	local lamps: { { on: ImageLabel, glow: ImageLabel, k: number } } = {}
-	local function lamp(lx: number, ly: number)
-		local glow = Set.image(all, "bokeh", lx, ly, 6, 0.95, Color3.fromHex("FFB347"))
-		Set.image(all, "bulb_off", lx, ly, 7, 1.15)
-		local on = Set.image(all, "bulb_on", lx, ly, 8, 1.15)
-		table.insert(lamps, { on = on, glow = glow, k = 1 })
-	end
-	for i = 0, 15 do
-		lamp(76 + i * 52, 36)
-	end
-	for i = 0, 15 do
-		lamp(856 - i * 52, 249)
-	end
-	local clock, last = 0, 0
-	local function step(dt: number)
-		clock += dt
-		local a = at:step(dt)
-		for i, f in pages do
-			local off = i - 1 - a
-			f.Position = UDim2.fromOffset(392, 74 + off * TALL)
-			f.Visible = math.abs(off) < 1.2
-		end
-		if math.floor(a + 0.5) ~= last then
-			last = math.floor(a + 0.5)
-			Move.sound("signs_roll", 0.5)
-		end
-		local calm = Move.calm()
-		local beat = math.floor(clock * 1.8)
-		for i, l in lamps do
-			local lit = calm or (i + beat) % 2 == 0
-			l.k += ((if lit then 1 else 0.12) - l.k) * math.min(1, dt * 12)
-			l.on.ImageTransparency = 1 - l.k
-			l.glow.ImageTransparency = 1 - l.k * 0.5
+-- Large letters with a dark edge. Roblox draws none above 100, so they are drawn at 100 and the frame around them is made larger
+local function large(f: Frame, text: string, k: number, x: number, y: number, colour: Color3)
+	local all = Set.frame(f, "Name", 900, 120, x + 450 * k, y, 3)
+	Move.scale(all, k)
+	for i = 1, 2 do
+		local l = Set.text(
+			all,
+			text,
+			100,
+			if i == 1 then Color3.fromHex("2A2145") else colour,
+			450,
+			60 + (if i == 1 then 5 else 0),
+			900,
+			120,
+			{ left = true, scaled = false, z = 3 + i }
+		)
+		if i == 1 then
+			local s = Instance.new("UIStroke")
+			s.Color, s.Thickness = Color3.fromHex("2A2145"), 6 * k
+			s.LineJoinMode = Enum.LineJoinMode.Round
+			s.Parent = l
 		end
 	end
-	local function wind(lines: { string }, wait_: number)
-		for i, text in lines do
-			page(i + 1, text)
-		end
-		at.x, at.v, at.to = 0, 0, 0
-		Move.delay(wait_, function()
-			at.speed, at.bounce = 4.6, 0.74
-			at.to = #lines
-		end)
-	end
-	return step, wind
 end
 
--- something that hangs from two chains and swings
-type Hanging = { frame: Frame, turn: Move.Spring, seed: number, calm: number }
-local function hang(frame: Frame, x: number, y: number, long: number, wide: number, w: number, h: number): Hanging
-	-- turns around the point it hangs from: the frame is twice as high
-	local tall = (long + h) * 2
-	local f = Set.frame(frame, "Hanging", w, tall, x, y, 1)
-	for _, s in if wide > 0 then { -1, 1 } else { 0 } do
-		local c = Goods.image(f, "chain", w / 2 + s * wide, tall / 2 + long / 2, Vector2.new(24, long))
-		c.ScaleType = Enum.ScaleType.Tile
-		c.TileSize = UDim2.fromOffset(24, 56)
-		c.ZIndex = 1
-	end
-	return { frame = f, turn = Move.spring(-7, 5.4, 0.24), seed = x * 0.013, calm = 1 }
-end
-
+-- The name of the game and a short list, on the left. The picture behind it is the game itself: the bus on the evening road
 function Start.title(done: () -> (), reached: number, o: Beside)
 	Start.hide()
 	local gone = false
-	local steps: { (number) -> () } = {}
 	local d: Desk.Desk
+	local shade = Instance.new("Frame")
+	shade.Name = "TitleShade"
+	-- also under the rounded edge of a phone, where the rest of the interface does not go
+	shade.Position = UDim2.fromOffset(-160, 0)
+	shade.Size = UDim2.new(0.62, 160, 1, 0)
+	shade.BackgroundColor3 = Color3.fromHex("231C3A")
+	shade.BorderSizePixel = 0
+	shade.ZIndex = 1
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.22),
+		NumberSequenceKeypoint.new(0.55, 0.62),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	g.Parent = shade
+	shade.Parent = parent
 	local function go()
 		if gone then
 			return
@@ -165,91 +86,76 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		gone = true
 		Move.sound("signs_drive", 0.9)
 		open = nil
-		d.close("above")
+		d.close("left")
 		done()
 	end
-	d = Desk.open(parent, {
+	local W, H = 620, 760
+	local plan: Desk.Plan = {
 		name = "Title",
-		w = 980,
-		h = 660,
-		x = 0.5,
-		y = 0.45,
-		from = "above",
+		w = W,
+		h = H,
+		x = 0.2,
+		y = if Set.small() then 0.57 else 0.52, -- below the buttons of Roblox
+		from = "left",
 		level = true,
-		least = 0.44,
+		least = 0.46,
 		speed = 7,
 		key = go,
-		step = function(dt)
-			for _, s in steps do
-				s(dt)
-			end
-		end,
-	})
-	open = d
-	local f = d.frame
-	-- the case hangs from two long chains
-	for _, x in { 190, 790 } do
-		local c = Goods.image(f, "chain", x, -230, Vector2.new(26, 520))
-		c.ScaleType = Enum.ScaleType.Tile
-		c.TileSize = UDim2.fromOffset(26, 60)
-		c.ZIndex = 1
+	}
+	-- always the same distance from the left edge, however wide the screen is
+	plan.step = function()
+		local v = Set.view()
+		plan.x = (W * 0.5 + math.min(96, v.X * 0.05)) * Set.fit(W, H, 0.46) / math.max(1, v.X)
 	end
-	local step, wind = roll(f, 490, 165, Words.get("plc_04"))
-	table.insert(steps, step)
-	wind({ Words.get("plc_01"), Words.get("plc_03"), Words.get("ui_title") }, 0.35)
-
-	local hung: { Hanging } = {}
-	local clock = 0
-	table.insert(steps, function(dt)
-		clock += dt
-		for _, h in hung do
-			local sway = if Move.calm() then 0 else math.sin(clock * 1.25 + h.seed) * 0.9
-			h.frame.Rotation = h.turn:step(dt) + sway
+	d = Desk.open(parent, plan)
+	open = d
+	Move.run(function(dt)
+		if not d.open then
+			shade.BackgroundTransparency += dt * 4
 		end
+		if shade.BackgroundTransparency >= 1 then
+			shade:Destroy()
+			return false
+		end
+		return true
 	end)
-	-- Drive
-	local LONG = 78
-	local main = hang(f, 490, 272, LONG, 118, 380, 112)
-	table.insert(hung, main)
-	local top = (LONG + 112)
-	local b = Desk.plate(main.frame, Words.get("ui_play"), 190, top + LONG + 50, 350, 108, go, "E")
+	local f = d.frame
+	-- "The" small, the rest as large as it goes
+	local first, rest = string.match(Words.get("ui_title"), "^(%S+)%s+(.+)$")
+	large(f, first or "", 0.95, 4, 88, Color3.fromHex("FFD98A"))
+	large(f, rest or Words.get("ui_title"), 1.72, 0, 208, Color3.fromHex("FFF6E2"))
+	local b = Desk.plate(f, Words.get("ui_play"), 170, 398, 340, 112, go, "E")
 	b.Name = "Go"
 	Desk.first(b)
-	-- the small things beside it
-	local function small(x: number, long: number, draw: (Frame, number) -> Frame, act: () -> ())
-		local h = hang(f, x, 272, long, 0, 130, 130)
-		table.insert(hung, h)
-		local y = (long + 130) + long + 48
-		local bodyOf = draw(h.frame, y)
-		Desk.touch(h.frame, 65, y, 116, 116, function()
-			h.turn.v += 60
-			act()
-		end, bodyOf, { hover = 1.08 })
+	-- the quiet ones below it
+	local y = 520
+	local function line(text: string, act: () -> (), face: ((Frame) -> ())?)
+		local r = Set.frame(f, "Line", 340, 76, 170, y, 4)
+		r.BackgroundTransparency, r.BackgroundColor3 = 0.3, Color3.fromHex("2A2145")
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.26, 0)
+		c.Parent = r
+		local left = 28
+		if face then
+			-- on the right, so that all the words begin on one line
+			local x = Set.frame(r, "Me", 120, 120, 298, 36, 3)
+			Move.scale(x, 0.5)
+			face(x)
+		end
+		Set.text(r, text, 34, Color3.fromHex("FFF1D2"), left + 125, 38, 250, 50, { left = true })
+		Desk.touch(f, 170, y, 340, 76, act, r, { hover = 1.03 })
+		y += 88
 	end
 	if o.coat then
-		small(238, 54, function(frame, y)
-			local x = Set.frame(frame, "Coat", 124, 124, 65, y, 3)
-			Set.image(x, "round", 62, 65, 1)
-			local face = Set.frame(x, "Me", 120, 120, 62, 58, 2)
-			Move.scale(face, 0.62)
-			Start.crew(face, o.animal, o.stripe)
-			return x
-		end, o.coat)
-	end
-	if o.set then
-		small(742, 54, function(frame, y)
-			local x = Set.frame(frame, "Cog", 124, 124, 65, y, 3)
-			Set.image(x, "cog", 62, 62, 1, 1.75)
-			return x
-		end, o.set)
+		line(Words.get("ui_crew_title"), o.coat, function(x)
+			Start.crew(x, o.animal, o.stripe)
+		end)
 	end
 	if o.stage and reached > 1 then
-		small(862, 92, function(frame, y)
-			local x = Set.frame(frame, "Stage", 124, 124, 65, y, 3)
-			local card = Set.image(x, "block" .. math.clamp((reached - 1) // 5 + 1, 1, 5), 62, 62, 1, 0.42)
-			card.Rotation = 4
-			return x
-		end, o.stage)
+		line(Words.get("ui_stage_btn"), o.stage)
+	end
+	if o.set then
+		line(Words.get("set_title"), o.set)
 	end
 end
 
@@ -394,34 +300,30 @@ function Start.trip(n: number)
 		return
 	end
 	if short then
-		short.close("above")
+		short.close("left")
 	end
-	local step: (number) -> ()
-	local d = Desk.open(parent, {
-		name = "TripRoll",
-		w = 940,
-		h = 300,
-		x = 0.25, -- beside the mirror, not over it
+	local plan: Desk.Plan = {
+		name = "TripSign",
+		w = 620,
+		h = 150,
+		x = 0.2,
 		y = 0.2,
-		from = "above",
+		from = "left",
 		level = true,
 		still = true,
 		speed = 9,
-		least = 0.4,
-		step = function(dt)
-			if step then
-				step(dt)
-			end
-		end,
-	})
+		least = 0.42,
+	}
+	plan.step = function()
+		local v = Set.view()
+		plan.x = (310 + math.min(96, v.X * 0.05)) * Set.fit(620, 150, 0.42) / math.max(1, v.X)
+	end
+	local d = Desk.open(parent, plan)
 	short = d
-	local size = Set.frame(d.frame, "Small", 940, 300, 470, 150)
-	Move.scale(size, 0.62)
-	local wind
-	step, wind = roll(size, 470, 150, Words.get("ui_trip_done", { n = math.max(1, n - 1) }))
-	wind({ Words.get("ui_trip_done", { n = n }) }, 0.7)
+	large(d.frame, Words.get("ui_trip_done", { n = n }), 1.25, 0, 75, Color3.fromHex("FFF6E2"))
+	Move.sound("signs_roll", 0.5)
 	Move.delay(3.6, function()
-		d.close("above")
+		d.close("left")
 		if short == d then
 			short = nil
 		end

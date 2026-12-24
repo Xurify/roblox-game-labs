@@ -221,9 +221,9 @@ local function small(model: Model)
 			C.honey
 		)
 	end
-	-- where the two real extinguishers belong: a brass ring on the floor
-	for i = 1, 2 do
-		local p = BusPlan.THINGS[i]
+	-- where the real extinguisher belongs: a brass ring on the floor
+	do
+		local p = BusPlan.THINGS[1]
 		b:lathe({ v2(0.62, 0), v2(0.64, 0.05), v2(0.54, 0.07), v2(0.52, 0.02) }, 18, cf(p), C.brass)
 		b:lathe({ v2(0.52, 0.02), v2(0, 0.025) }, 18, cf(p), C.coral)
 	end

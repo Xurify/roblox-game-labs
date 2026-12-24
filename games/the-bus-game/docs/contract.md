@@ -56,7 +56,7 @@ The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past 
 - **Seats** are numbers 1 to 26 (`BusPlan.SEATS`). Neighbours: 1 and 2, 3 and 4 and so on. 1 to 12 always, 13 to 18 with part `seats` (before that folded up against the wall), 19 to 26 upstairs with part `floor2`.
 - **Windows** 1 to 5 left, 6 to 10 right, front to back. **Lamps** 1 to 10: 1 and 2 above row 1, odd ones left. A danger puts out the one nearest to it; without a place they go out from the back, 10 first. A row is dark when both of its lamps are out, or the switch is off. Lights you switch off because a danger asks for it (`lanternfish`) cost no courage.
 - **Petrol (B):** `FILLER` is the cap on the right side of the bus, `PETROL` the foot of the pump in front of it.
-- **Things** stand on `BusPlan.THINGS`. The real extinguishers are 1 and 2.
+- **Things** stand on `BusPlan.THINGS`. The real extinguisher is 1 (id 101); any other is a fake.
 - `BusPlan.way(seat)` is the way on foot from the ground outside to a seat; figures, server and simulated crews all use it.
 
 **Outside.** Everybody steps on y = -1.5, always. A place lies in `BusPlan.STOP` (x 12 to 230, z -130 to 90) and is built where it stands when the bus is there; the glue rolls it in and out. The 6 studs around STEP_OUT stay empty and flat. Every place puts people on the same spots, so the server never asks a place anything: `CARD_SPOTS`, `LINE_FROM`, `FRONT_DOOR`.
@@ -223,12 +223,19 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `mode` | `to: Water, pull: "now" "done"` | `now` = somebody should pull the lever; `done` = it changes, 6 s |
 | `caught` | `on, need, done, left` | |
 | `horn` | `seconds` | |
+| `hurry` | `seconds` | the bus honks by itself in so many seconds |
 | `rope` | `user, from, how: "door" "back"` | flies in |
 | `wheel` | `user?` | |
 | `crew` | `list: { Member }` | somebody came, went, chose |
 | `point` | `user, at` | |
 | `doubt` | `id, by, on` | |
 | `say` | `line, by: id "radio" "family" "lou" "sign", words?` | ids from copy.md, never text |
+| `sit` | `user, n?` | a player sits down on seat `n`, without `n` gets up |
+| `gripe` | `id, list: { "cold" "hot" "scared" "fight" "dark" "mess" "ignored" }` | what this kid would tell at home. Empty: it is made up for |
+| `candy` | `id, by, left` | one candy from the jar: one thing is forgotten |
+| `complain` | `id, home, what` | at its front door, at once: the parent is angry |
+| `call` | `n, what?, home?, less?` | the parents called the school: `n` calls on the record. `less`: a trip without one took one off |
+| `fine` | `coins` | the third call: taken from the coins of the trip |
 | `ticket` | `trip, home: { {id, kid, happy, new?} }, missed: { kid }, lead, coins, photos: { {what, home?, by?} }, best, star: { user, what }, thanks: { [user as text]: what }, remark: { by: "marge" "boss" "nikita", id }` | shift report. `remark` = one line, about something that really happened. Driving into the workshop. `star` = who gets the kids' drawing, `what` = what for: `driver` `blankets` `cocoa` `catcher` `comfort` `fixer` `rescuer` `lamps` `friend` `song` `passenger` (design.md, "The break at Lou's"). There is always at least one photo |
 | `over` | `why: "storm" "courage", trip, kids, best, isBest, photos` | |
 | `shop` | `list: { {id, price, own, can} }, sheet: id` | in the workshop |

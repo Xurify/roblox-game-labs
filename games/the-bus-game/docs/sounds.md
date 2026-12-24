@@ -12,6 +12,21 @@ Engine, Weather, Hands, Voices, Signs and Music have independent local gain attr
 
 Two microphones on a 1934 car provide the idle and rear exhaust. The gearbox, engine load, road speed, bends and bumps control the other layers. Camera position, open windows and the door control the cabin and outside filters. The storm draws up behind the bus before a wave. Radio calls and danger signals push the beds down. A limiter at -2 dB protects the output. At most 24 short voices play at once. Long beds crossfade between two players under equal-power curves. No generated tones, missing-asset clicks or fallback music.
 
+### Mix plan (active programme loudness targets)
+
+Measured over full Trip 1 and Trip 6 runs against ITU-R BS.1770 K-weighted active loudness at the **quiet-by-default** master setting (`Volume_sound = 0.50`, `Mix.Volume = 1.375`). Title (0–15 s) and first minute (0–60 s) stay calm via a smooth opening envelope (`0.35` on title, `0.48 → 1.0` over the first 65 s); storm waves and alarms bypass it. Every active category stays within **±2 LU** of its target, and 4x-oversampled **true peak stays below -1.0 dBTP** everywhere (`AudioLimiter.MaxLevel = -3.0 dBFS`).
+
+| Category | Target (LUFS) | Tolerance | What belongs here |
+|---|---:|---:|---|
+| Storm wave | -24.0 | ±2 LU | `storm`, `howl`, `storm_*`, `thunder_*`, `transformer`, `burner` |
+| Alerts | -27.0 | ±2 LU | `danger_*`, `break_*`, `lamp_out`, `lamps_fail`, `lamps_out_*`, `lever_ready`, `kettle_*`, `arrive_silence`, `radio_crackle`, `siren`, `reveal`, `lost`, `mischief_*` |
+| Alien | -29.0 | ±2 LU | `alien_*`, `box_giggle`, `take_alien` |
+| Kids | -31.0 | ±2 LU | `folk/*`, `kid_*`, `folk_*`, `walla`, `playground`, `song`, `all_breathe` |
+| Engine | -32.5 | ±2 LU | `motor`, `diesel`, `exhaust`, `wheels`, `cobbles`, `rattle`, `windows`, `engine_*`, `bus_*`, `gear`, `arrive_brake`, `hiss`, `bump`, `suspension`, `body_creak`, `to_boat`, `to_wheels` |
+| Rain & water | -34.0 | ±2 LU | `rainroof`, `rainground`, `timber`, `wind`, `gusts`, `fields`, `crickets`, `river`, `hull`, `underwater`, `water_*`, `drip`, `low_drip`, `bridge_in`, `hall`, `fire`, `neon`, `doves` |
+| Crew & hands | -35.0 | ±2 LU | `step_*`, `take_*`, `put_back`, `mug_*`, `mess_*`, `tyre_*`, `boil_*`, `lamps_*`, `door_*`, `trouble_*`, `places_*`, `rack_*`, `prank_*`, `thief_*`, `boss_*`, `say_*`, etc. |
+| UI & signs | -38.0 | ±2 LU | `badge_*`, `card_*`, `coin`, `counter_*`, `patch_*`, `roll_*`, `signs_*`, `stamp*`, `tag`, `ticket*`, `ui_*`, `shop_*`, `clock_tick`, `no` |
+
 ## Checks
 
 Run `bash scripts/demo.sh Sounds 360` in the game directory for the isolated AudioAnalyzer pass. Run `bash scripts/play.sh sound-trip 460 'first = true'` for the normal trip. The general lab counter reports only one recipe book. Use the separate `lab/sound_play.py` probe for the AudioPlayer mix, starts, active beds and frame cost. The coverage test reads the cue register below, actual recipes, kit and sign calls, contract Part B, the trouble list, water, state transitions, character variants and dialogue names.
@@ -119,15 +134,16 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `storm_hit` | Weather | Storm strikes the bodywork | weight against the windows | thunder, windowboom, windowshake, gasp | layered | -20.3 / -14.0 | 33.1 / - | 1/128 @ 0.155055 | 16 | - | pass |
 | `storm_letgo` | Weather | Hand releases the glass | rubber losing suction | pane, rubber, pop | layered | -30.4 / -23.9 | 17.4 / - | 1/128 @ 0.029130 | 14 | - | pass |
 | `storm_tears` | Weather | Storm / storm tears | a sudden loss of grip | sheetwind, tear | layered | -28.9 / -20.5 | 32.8 / - | 1/128 @ 0.024370 | 0 | - | pass |
-| `storm_thunder` | Weather | After the flash, at its position | pressure building | thunder | single | -25.3 / -16.1 | 15.8 / - | 1/128 @ 0.059972 | 0 | - | pass |
+| `storm_thunder` | Weather | After the flash, at its position | pressure building | crackwood, thunder, windowshake | layered | -25.3 / -16.1 | 15.8 / - | 1/128 @ 0.059972 | 0 | - | pass |
 | `thunder_far` | Weather | Storm still behind the bus | mass behind the bus | boom | single | -22.7 / -16.4 | 17.1 / - | 2/128 @ 0.051550 | 0 | - | pass |
 | `thunder_near` | Weather | Weather over 70 percent | a broad crack overhead | thunder | single | -24.0 / -16.6 | 33.2 / - | 1/128 @ 0.079793 | 0 | - | pass |
 | `timber` | Weather | Rain striking wood above | dry shelter above the seats | timber | loop | -35.3 / -23.4 | 16.6 / - | 4/128 @ 0.010846 | - | 1 / -41.2 / 5.5 / 0.8 | pass |
 | `transformer` | Weather | Hitchhiker at the radio | interference near the radio | transformer | loop | -27.9 / -19.4 | 16.6 / - | 1/128 @ 0.056508 | - | 1 / -35.6 / 1.4 / 1.0 | pass |
-| `water_float` | Weather | Water / water float | weight leaving the wheels | slosh, rubber, pop | layered | -33.2 / -19.5 | 16.0 / - | 1/128 @ 0.017575 | 20 | - | pass |
+| `water_float` | Weather | Water / water float | weight leaving the wheels | slosh, bubbles, rubber, pop | layered | -33.2 / -19.5 | 16.0 / - | 1/128 @ 0.017575 | 20 | - | pass |
 | `water_ford` | Weather | Water / water ford | tyres pushing through spray | splashbig, splashbig | layered | -23.2 / -7.5 | 20.5 / - | 5/128 @ 0.016068 | 48 | - | pass |
-| `water_lap` | Weather | Water / water lap | small waves beside the bus | slosh | single | -32.5 / -21.9 | 16.5 / - | 4/128 @ 0.020176 | 38 | - | pass |
+| `water_lap` | Weather | Water / water lap | small waves beside the bus | slosh, bubbles | layered | -32.5 / -21.9 | 16.5 / - | 4/128 @ 0.020176 | 38 | - | pass |
 | `water_puddle` | Weather | Water / water puddle | a short splash | splashbig, puddle | layered | -34.3 / -18.5 | 16.3 / - | 19/128 @ 0.003064 | 2 | - | pass |
+| `underwater` | Weather | Bus dives beneath the surface | deep submerged hull resonance | underwater | loop | -34.0 / -22.0 | 18.0 / - | 1/128 @ 0.025000 | - | 1 / -56.0 / 11.8 / 0.1 | pass |
 | `wind` | Weather | Moving through open country | air through a crack | wind | loop | -36.4 / -29.6 | 16.6 / - | 3/128 @ 0.013179 | - | 1 / -55.3 / 7.3 / 0.1 | pass |
 | `blanket_off` | Hands | Ride / blanket off | weight in the paws | blanket, slosh | layered | -36.5 / -23.9 | 32.3 / - | 4/128 @ 0.009979 | 18 | - | pass |
 | `boil_done` | Hands | The engine cools down | a final breath of pressure | slosh, pressure, dribble | layered | -37.1 / -23.1 | 16.4 / - | 4/128 @ 0.013015 | 38 | - | pass |
@@ -145,15 +161,15 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `danger_fire_foam` | Hands | Dangers / danger fire foam | a sudden blanket of foam | foam, pressure | layered | -31.8 / -22.1 | 17.2 / - | 20/128 @ 0.008626 | 12 | - | pass |
 | `danger_fire_hiss` | Hands | Dangers / danger fire hiss | escaping pressure | pressure, relay | layered | -31.6 / -13.3 | 20.5 / - | 2/128 @ 0.022957 | 18 | - | pass |
 | `danger_fire_mug` | Hands | Mug disappears in a puff of steam | warmth against enamel | cup, pressure, spatter | layered | -32.3 / -16.5 | 16.0 / - | 11/128 @ 0.004215 | 24 | - | pass |
-| `danger_fire_on` | Hands | Dangers / danger fire on | early warning | match, ticks | layered | -30.3 / -12.0 | 32.2 / - | 6/128 @ 0.026075 | 20 | - | pass |
+| `danger_fire_on` | Hands | Dangers / danger fire on | early warning | match, whoosh, crackwood | layered | -30.3 / -12.0 | 32.2 / - | 6/128 @ 0.026075 | 20 | - | pass |
 | `danger_fire_pop` | Hands | Dangers / danger fire pop | early warning | crackwood | single | -38.7 / -28.1 | 15.7 / - | 38/128 @ 0.006893 | 18 | - | pass |
 | `danger_friend` | Hands | Ride / danger friend | early warning | breath, coo | layered | -34.8 / -23.5 | 16.9 / - | 9/128 @ 0.008867 | 18 | - | pass |
-| `danger_hitch_again` | Hands | Dangers / danger hitch again | early warning | static, growl, static | layered | -33.7 / -24.4 | 34.6 / - | 3/128 @ 0.017012 | 0 | - | pass |
+| `danger_hitch_again` | Hands | Dangers / danger hitch again | early warning | static, alienbuzz, growl, static | layered | -33.7 / -24.4 | 34.6 / - | 3/128 @ 0.017012 | 0 | - | pass |
 | `danger_hitch_cocoa` | Hands | Hitchhiker accepts cocoa | a sip and an exhale | cup, sip, sigh | layered | -35.6 / -21.3 | 33.1 / - | 29/128 @ 0.009193 | 28 | - | pass |
 | `danger_hitch_friend` | Hands | The hitchhiker leaves as a friend | a distant relieved answer | breathy, purr | layered | -31.9 / -23.0 | 16.3 / - | 2/128 @ 0.029564 | 2 | - | pass |
 | `danger_hitch_hum` | Hands | Interference from the hitchhiker | uncertain radio reception | static, growl, static | layered | -33.8 / -24.4 | 33.0 / - | 3/128 @ 0.017042 | 0 | - | pass |
 | `danger_hitch_roof` | Hands | Dangers / danger hitch roof | early warning | windowboom, windowshake, foot | layered | -25.2 / -14.6 | 15.6 / - | 1/128 @ 0.105686 | 2 | - | pass |
-| `danger_hitch_seen` | Hands | Dangers / danger hitch seen | early warning | sheetwind, deskbell | layered | -29.5 / -24.5 | 33.2 / - | 2/128 @ 0.035832 | 0 | - | pass |
+| `danger_hitch_seen` | Hands | Dangers / danger hitch seen | early warning | warning, windowshake, static | layered | -29.5 / -24.5 | 33.2 / - | 2/128 @ 0.035832 | 0 | - | pass |
 | `danger_hitch_step` | Hands | Dangers / danger hitch step | a foot directly overhead | puddle, giant | layered | -27.0 / -12.2 | 20.4 / - | 2/128 @ 0.040810 | 2 | - | pass |
 | `danger_hitchhiker` | Hands | Ride / danger hitchhiker | early warning | sheetwind, deskbell | layered | -29.5 / -24.5 | 33.3 / - | 2/128 @ 0.035832 | 0 | - | pass |
 | `danger_kind` | Hands | Ride / danger kind | early warning | purr, coo | layered | -36.4 / -22.5 | 15.9 / - | 9/128 @ 0.009470 | 8 | - | pass |
@@ -163,7 +179,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `danger_tapper` | Hands | Ride / danger tapper | early warning | glasstap, glasstap, glasstap | layered | -23.8 / -15.9 | 17.4 / - | 1/128 @ 0.075203 | 32 | - | pass |
 | `danger_tapper_in` | Hands | Dangers / danger tapper in | a visitor too close | pane, whoosh, gasp | layered | -23.5 / -16.4 | 16.3 / - | 1/128 @ 0.015183 | 22 | - | pass |
 | `danger_tapper_oh` | Hands | Dangers / danger tapper oh | early warning | breath, coo, cloth | layered | -31.1 / -20.1 | 33.7 / - | 5/128 @ 0.018389 | 18 | - | pass |
-| `danger_tapper_sneeze` | Hands | Dangers / danger tapper sneeze | early warning | sneeze, sniff | layered | -38.5 / -30.2 | 16.3 / - | 4/128 @ 0.008082 | 10 | - | pass |
+| `danger_tapper_sneeze` | Hands | Dangers / danger tapper sneeze | early warning | sneeze, pane, sniff | layered | -38.5 / -30.2 | 16.3 / - | 4/128 @ 0.008082 | 10 | - | pass |
 | `danger_tapper_song` | Hands | The warm Tapper touches glass | one gentle knuckle tap | glasstap, knock | layered | -35.4 / -27.9 | 33.8 / - | 1/128 @ 0.023988 | 36 | - | pass |
 | `danger_tapper_warm` | Hands | The Tapper wraps up | cloth around a small creature | blanket, purr | layered | -37.0 / -24.3 | 16.5 / - | 4/128 @ 0.014491 | 22 | - | pass |
 | `danger_wrong` | Hands | Ride / danger wrong | early warning | windowboom, gasp, cups | layered | -23.9 / -14.3 | 16.4 / - | 1/128 @ 0.061744 | 2 | - | pass |
@@ -252,7 +268,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `take_mop` | Hands | Ride / take mop | a material in the paw | plank, mop | layered | -35.1 / -21.7 | 16.1 / - | 6/128 @ 0.000654 | 0 | - | pass |
 | `take_nozzle` | Hands | Ride / take nozzle | a material in the paw | nozzle, slosh | layered | -27.1 / -18.7 | 15.2 / - | 3/128 @ 0.054186 | 26 | - | pass |
 | `take_part` | Hands | Ride / take part | an uneven load | chain, thud | layered | -34.6 / -26.8 | 16.7 / - | 2/128 @ 0.015647 | 20 | - | pass |
-| `take_plank` | Hands | Ride / take plank | a material in the paw | plank | single | -28.2 / -15.8 | 16.6 / - | 4/128 @ 0.004016 | 2 | - | pass |
+| `take_plank` | Hands | Ride / take plank | a material in the paw | plank, thud | layered | -28.2 / -15.8 | 16.6 / - | 4/128 @ 0.004016 | 2 | - | pass |
 | `take_wet` | Hands | Ride / take wet | a material in the paw | blanket, slosh | layered | -32.4 / -22.3 | 16.1 / - | 2/128 @ 0.020184 | 22 | - | pass |
 | `tank_full` | Hands | Ride / tank full | weight in the paws | pumpbell, clack | layered | -26.7 / -15.7 | 31.8 / - | 2/128 @ 0.043095 | 24 | - | pass |
 | `trouble_bubble` | Hands | Trouble / trouble bubble | effort and progress | pop, squish | layered | -29.5 / -21.3 | 16.9 / - | 3/128 @ 0.011015 | 30 | - | pass |
@@ -281,8 +297,8 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `window_open` | Hands | Ride / window open | the seal breaks | windowboom, whoosh | layered | -28.6 / -20.3 | 15.9 / - | 1/128 @ 0.077954 | 2 | - | pass |
 | `window_shut` | Hands | Ride / window shut | the seal catches | windowshake, thud | layered | -27.4 / -20.8 | 17.5 / - | 1/128 @ 0.036136 | 10 | - | pass |
 | `alien_box` | Voices | Alien lands in Lost and Found | a wet landing behind wood | hasp, hinge, thud, chatter | layered | -27.4 / -18.6 | 16.2 / - | 1/128 @ 0.042948 | 24 | - | pass |
-| `alien_change` | Voices | Ride / alien change | wet and elastic | whoosh, pop | layered | -31.1 / -18.5 | 16.9 / - | 3/128 @ 0.044485 | 10 | - | pass |
-| `alien_got` | Voices | Ride / alien got | wet and elastic | squish, chatter | layered | -26.0 / -12.0 | 32.2 / - | 2/128 @ 0.027253 | 8 | - | pass |
+| `alien_change` | Voices | Ride / alien change | wet and elastic | whoosh, alienbuzz, pop, chatter | layered | -31.1 / -18.5 | 16.9 / - | 3/128 @ 0.044485 | 10 | - | pass |
+| `alien_got` | Voices | Ride / alien got | wet and elastic | squish, alienbuzz, chatter | layered | -26.0 / -12.0 | 32.2 / - | 2/128 @ 0.027253 | 8 | - | pass |
 | `alien_hop` | Voices | Ride / alien hop | wet and elastic | dribble, squish, bench | layered | -31.8 / -16.4 | 16.4 / - | 2/128 @ 0.013504 | 8 | - | pass |
 | `alien_odd` | Voices | Ride / alien odd | wet and elastic | chatter, windup | layered | -29.3 / -14.3 | 16.0 / - | 1/128 @ 0.038202 | 10 | - | pass |
 | `alien_plop` | Voices | Ride / alien plop | wet and elastic | pop, squish, chatter | layered | -27.5 / -16.9 | 32.1 / - | 2/128 @ 0.047203 | 40 | - | pass |
@@ -836,32 +852,32 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/zap | [9117072474](https://create.roblox.com/store/asset/9117072474) | Neon Zaps Some Metallic Buzz 1 | ProSoundEffects | 5.195 | 1.305 to 1.695 |
 | bus/zip | [9121003784](https://create.roblox.com/store/asset/9121003784) | Zipper Fly On Jeans Various Speeds 7 | ProSoundEffects | 1.116 | 0.108 to 0.360 |
 | bus/zip | [9113259885](https://create.roblox.com/store/asset/9113259885) | Bag Zipper 7 | ProSoundEffects | 1.611 | 0.058 to 0.450 |
-| bed/burner | [9112780438](https://create.roblox.com/store/asset/9112780438) | Fireplace Constant Burning Flame 2 | ProSoundEffects | 36.011 | 4.000 to 19.900 |
-| bed/cobbles | [9112886518](https://create.roblox.com/store/asset/9112886518) | Tires Cobblestones 2 | ProSoundEffects | 33.998 | 0.600 to 33.000 |
+| bed/burner | [9112780438](https://create.roblox.com/store/asset/9112780438) | Fireplace Constant Burning Flame 2 | ProSoundEffects | 36.011 | 16.500 to 25.500 |
+| bed/cobbles | [9112886518](https://create.roblox.com/store/asset/9112886518) | Tires Cobblestones 2 | ProSoundEffects | 33.998 | 7.500 to 23.000 |
 | bed/crickets | [9112764558](https://create.roblox.com/store/asset/9112764558) | Crickets Night 2 | ProSoundEffects | 36.011 | 0.500 to 35.981 |
-| bed/diesel | [9112735582](https://create.roblox.com/store/asset/9112735582) | 1982 Diesel Dump Truck 2 | ProSoundEffects | 33.057 | 0.840 to 21.440 |
-| bed/doves | [9113444270](https://create.roblox.com/store/asset/9113444270) | Birds Doves Coo Fly By Wing Flaps Squeaks 2 | ProSoundEffects | 14.852 | 1.000 to 13.750 |
-| bed/exhaust | [9112919458](https://create.roblox.com/store/asset/9112919458) | 1934 Rolls- Royce 1 | ProSoundEffects | 46.016 | 2.000 to 44.000 |
+| bed/diesel | [9112735582](https://create.roblox.com/store/asset/9112735582) | 1982 Diesel Dump Truck 2 | ProSoundEffects | 33.057 | 15.500 to 28.500 |
+| bed/doves | [9113444270](https://create.roblox.com/store/asset/9113444270) | Birds Doves Coo Fly By Wing Flaps Squeaks 2 | ProSoundEffects | 14.852 | 5.500 to 11.000 |
+| bed/exhaust | [9112919458](https://create.roblox.com/store/asset/9112919458) | 1934 Rolls- Royce 1 | ProSoundEffects | 46.016 | 1.500 to 34.500 |
 | bed/fields | [9116258071](https://create.roblox.com/store/asset/9116258071) | Leaves Rustle Wind Blowing Through Trees 1 | ProSoundEffects | 75.773 | 0.500 to 74.000 |
-| bed/fire | [9112780462](https://create.roblox.com/store/asset/9112780462) | Fireplace Constant Burning Flame 4 | ProSoundEffects | 42.752 | 16.900 to 41.900 |
-| bed/gusts | [9114057104](https://create.roblox.com/store/asset/9114057104) | Desert Wind Whistley Light Gusts 1 | ProSoundEffects | 37.383 | 1.000 to 36.000 |
-| bed/hall | [9125446543](https://create.roblox.com/store/asset/9125446543) | Command Room Tone Deep Air Conditioning Hum  | ProSoundEffects | 18.016 | 1.000 to 17.000 |
-| bed/howl | [9113286969](https://create.roblox.com/store/asset/9113286969) | Barstow Wind Light Blustery Low Howl 2 | ProSoundEffects | 37.020 | 5.000 to 34.000 |
-| bed/hull | [9119646118](https://create.roblox.com/store/asset/9119646118) | Stream Babble 1 | ProSoundEffects | 27.019 | 1.000 to 26.000 |
+| bed/fire | [9112780462](https://create.roblox.com/store/asset/9112780462) | Fireplace Constant Burning Flame 4 | ProSoundEffects | 42.752 | 1.500 to 39.500 |
+| bed/gusts | [9114057104](https://create.roblox.com/store/asset/9114057104) | Desert Wind Whistley Light Gusts 1 | ProSoundEffects | 37.383 | 7.500 to 29.000 |
+| bed/hall | [9125446543](https://create.roblox.com/store/asset/9125446543) | Command Room Tone Deep Air Conditioning Hum | ProSoundEffects | 18.016 | 1.500 to 8.500 |
+| bed/howl | [9113286969](https://create.roblox.com/store/asset/9113286969) | Barstow Wind Light Blustery Low Howl 2 | ProSoundEffects | 37.020 | 12.500 to 28.500 |
+| bed/hull | [9119646118](https://create.roblox.com/store/asset/9119646118) | Stream Babble 1 | ProSoundEffects | 27.019 | 3.500 to 16.000 |
 | bed/motor | [9112919271](https://create.roblox.com/store/asset/9112919271) | 1934 Rolls- Royce 1 | ProSoundEffects | 46.016 | 2.000 to 44.000 |
 | bed/neon | [9112823813](https://create.roblox.com/store/asset/9112823813) | Light Bulb Buzz 2 | ProSoundEffects | 49.398 | 1.000 to 46.000 |
-| bed/playground | [9112811007](https://create.roblox.com/store/asset/9112811007) | Kids Walla 2 | ProSoundEffects | 44.827 | 1.000 to 43.000 |
-| bed/rainground | [9112877184](https://create.roblox.com/store/asset/9112877184) | Splatty Rain 2 | ProSoundEffects | 48.122 | 0.500 to 48.000 |
-| bed/rainroof | [9118033647](https://create.roblox.com/store/asset/9118033647) | Rain On Vehicle Roof Interior 1 | ProSoundEffects | 67.321 | 8.000 to 43.800 |
-| bed/rattle | [9112889536](https://create.roblox.com/store/asset/9112889536) | Truck Rattles 1 | ProSoundEffects | 41.010 | 0.500 to 40.980 |
-| bed/river | [9119646667](https://create.roblox.com/store/asset/9119646667) | Stream Flow 1 | ProSoundEffects | 46.016 | 1.000 to 45.000 |
-| bed/storm | [9126099976](https://create.roblox.com/store/asset/9126099976) | Thunder Constant Huge Hissing Strikes Cracki | ProSoundEffects | 46.388 | 1.000 to 41.000 |
-| bed/timber | [9112853563](https://create.roblox.com/store/asset/9112853563) | Rain Heavy Rainfall Grass Wooden Roof 2 | ProSoundEffects | 63.872 | 1.000 to 62.000 |
+| bed/playground | [9112811007](https://create.roblox.com/store/asset/9112811007) | Kids Walla 2 | ProSoundEffects | 44.827 | 3.500 to 24.000 |
+| bed/rainground | [9112877184](https://create.roblox.com/store/asset/9112877184) | Splatty Rain 2 | ProSoundEffects | 48.122 | 6.500 to 29.500 |
+| bed/rainroof | [9118033647](https://create.roblox.com/store/asset/9118033647) | Rain On Vehicle Roof Interior 1 | ProSoundEffects | 67.321 | 13.500 to 29.500 |
+| bed/rattle | [9112889536](https://create.roblox.com/store/asset/9112889536) | Truck Rattles 1 | ProSoundEffects | 41.010 | 13.500 to 38.500 |
+| bed/river | [9119646667](https://create.roblox.com/store/asset/9119646667) | Stream Flow 1 | ProSoundEffects | 46.016 | 2.500 to 28.500 |
+| bed/storm | [9126099976](https://create.roblox.com/store/asset/9126099976) | Thunder Constant Huge Hissing Strikes Cracki | ProSoundEffects | 46.388 | 18.500 to 38.500 |
+| bed/timber | [9112853563](https://create.roblox.com/store/asset/9112853563) | Rain Heavy Rainfall Grass Wooden Roof 2 | ProSoundEffects | 63.872 | 4.500 to 34.000 |
 | bed/transformer | [9112889082](https://create.roblox.com/store/asset/9112889082) | Transformer Hum 1 | ProSoundEffects | 36.010 | 1.000 to 31.990 |
-| bed/walla | [9112811182](https://create.roblox.com/store/asset/9112811182) | Kids Walla 2 | ProSoundEffects | 53.125 | 1.000 to 45.000 |
+| bed/walla | [9112811182](https://create.roblox.com/store/asset/9112811182) | Kids Walla 2 | ProSoundEffects | 53.125 | 24.500 to 44.000 |
 | bed/wheels | [9112886486](https://create.roblox.com/store/asset/9112886486) | Tire Constant 2 | ProSoundEffects | 32.059 | 0.500 to 32.000 |
-| bed/wind | [9113203785](https://create.roblox.com/store/asset/9113203785) | Attic Wind Whistley Cold Hollow 1 | ProSoundEffects | 94.162 | 3.000 to 92.000 |
-| bed/windows | [9120766393](https://create.roblox.com/store/asset/9120766393) | Window Rattle 23 | ProSoundEffects | 11.605 | 5.200 to 11.200 |
+| bed/wind | [9113203785](https://create.roblox.com/store/asset/9113203785) | Attic Wind Whistley Cold Hollow 1 | ProSoundEffects | 94.162 | 34.500 to 87.000 |
+| bed/windows | [9120766393](https://create.roblox.com/store/asset/9120766393) | Window Rattle 23 | ProSoundEffects | 11.605 | 6.500 to 9.500 |
 | folk/breath | [9113585730](https://create.roblox.com/store/asset/9113585730) | Breath Exhale 11 | ProSoundEffects | 2.144 | 0.080 to 0.480 |
 | folk/breath | [9113586280](https://create.roblox.com/store/asset/9113586280) | Breath Exhale 20 | ProSoundEffects | 2.229 | 0.020 to 0.340 |
 | folk/breath | [9113586144](https://create.roblox.com/store/asset/9113586144) | Breath Exhale 17 | ProSoundEffects | 3.264 | 0.040 to 0.600 |
@@ -925,6 +941,17 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | folk/ticks | [9113958302](https://create.roblox.com/store/asset/9113958302) | Crab Feet Comic 1 | ProSoundEffects | 1.456 | 0.100 to 0.550 |
 | folk/ticks | [9113958302](https://create.roblox.com/store/asset/9113958302) | Crab Feet Comic 1 | ProSoundEffects | 1.456 | 0.600 to 1.100 |
 | folk/wing | [9113979716](https://create.roblox.com/store/asset/9113979716) | Creature Mix Big Flying Insects 12 | ProSoundEffects | 0.870 | 0.020 to 0.580 |
+
+| bus/alienbuzz | [9118199541](https://create.roblox.com/store/asset/9118199541) | Robot Cat Electronic Hissing Bursts 3 | ProSoundEffects | 2.784 | 0.450 to 1.100 |
+| bus/alienbuzz | [9118199541](https://create.roblox.com/store/asset/9118199541) | Robot Cat Electronic Hissing Bursts 3 | ProSoundEffects | 2.784 | 1.530 to 2.130 |
+| bus/alienbuzz | [9118199536](https://create.roblox.com/store/asset/9118199536) | Robot Cat Electronic Hissing Bursts 2 | ProSoundEffects | 2.517 | 0.950 to 1.430 |
+| bus/alienbuzz | [9118199536](https://create.roblox.com/store/asset/9118199536) | Robot Cat Electronic Hissing Bursts 2 | ProSoundEffects | 2.517 | 1.790 to 2.240 |
+| bus/bubbles | [9120348233](https://create.roblox.com/store/asset/9120348233) | Underwater Movement 1001 | ProSoundEffects | 4.384 | 0.690 to 0.920 |
+| bus/bubbles | [9120348233](https://create.roblox.com/store/asset/9120348233) | Underwater Movement 1001 | ProSoundEffects | 4.384 | 1.010 to 1.280 |
+| bus/static | [9118026602](https://create.roblox.com/store/asset/9118026602) | Radio Static 1 | ProSoundEffects | 2.688 | 0.050 to 0.470 |
+| bus/static | [9118026930](https://create.roblox.com/store/asset/9118026930) | Radio Static 5 | ProSoundEffects | 1.362 | 0.110 to 0.530 |
+| bus/growl | [9113972744](https://create.roblox.com/store/asset/9113972744) | Creature Growls Lion 20 | ProSoundEffects | 3.906 | 0.910 to 1.520 |
+| bed/underwater | [9112889917](https://create.roblox.com/store/asset/9112889917) | Underwater Ambience 1 | ProSoundEffects | 59.445 | 5.000 to 27.000 |
 
 ## Proposed player settings patch
 

@@ -4,7 +4,7 @@ Sixteen playable Roblox prototypes and one set of mock-ups, all in `games/`. Eve
 
 | Game | In one line | Score |
 |---|---|---|
-| [The Bus Game](#the-bus-game) | Drive the school bus with friends, get every animal kid home before the storm, catch the aliens | in work |
+| [The Bus Game](#the-bus-game) | Drive the school bus with friends, get every animal kid home before the storm, catch the fakes | in work |
 | [The Way You Came](#the-way-you-came) | Carry somebody out of a dollhouse, past dolls that repeat your every step | new, not scored |
 | [Set the Alarm](games/five-more-minutes/README.md) | Whatever you hold in your dream when the alarm rings comes home with you | first version |
 | [The Other Family](games/the-other-family/README.md) | Two families in one house who cannot see each other scare each other out | first version |
@@ -30,7 +30,7 @@ Scores are out of 10, from independent AI testers on 2026-12-23. They are only a
 
 **Drive the school bus with your friends. Get every animal kid home before the storm, and catch the aliens with fake bus cards.**
 
-<img src="docs/pictures/the-bus-game/1-title.jpg" width="100%" alt="The title: a sign with lamps over the long carpet inside the bus.">
+<img src="docs/pictures/the-bus-game/1-title.jpg" width="100%" alt="The title: the bus on a village road in the evening, with its lights on.">
 
 <p>
 <img src="docs/pictures/the-bus-game/2-cards.jpg" width="32.6%" alt="Three kids hold up their bus cards. Let them on, or stop a fake card.">

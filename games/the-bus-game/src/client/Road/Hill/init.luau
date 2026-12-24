@@ -35,7 +35,6 @@ local WALK = -1.44 -- everybody steps on -1.5
 local LOW = -2.1
 local RAIL = Scenes.DECK
 local SUN = v3(-0.88, 0.27, -0.46).Unit
-local BIG = 1.3 -- the sleeper
 local MATT = Enum.Material.Concrete -- under a painted picture it only takes the shine away
 
 local kit: { [string]: MeshPart } = {}
@@ -52,16 +51,21 @@ local SOLID: { [string]: boolean } = {
 	cart = true,
 	scooter = true,
 	ladder = true,
+	lighter = true,
 	lime = true,
 	oak = true,
 	tree = true,
 	poplar = true,
+	bush = true,
 	border = true,
 	verge = true,
 	mill = true,
 	pond = true,
 }
 local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, behind: number?): MeshPart?
+	if #b.f == 0 then
+		return nil -- a hill where no window is lit
+	end
 	if #b.f // 3 > 19000 then
 		warn("[Road] too many triangles in " .. name .. ": " .. #b.f // 3)
 	end
@@ -351,16 +355,17 @@ end
 type Home = { wide: number, hinges: { House.Hinge } }
 local homes: { [string]: Home } = {}
 
--- What the road leads past, in this order, starting anywhere: something else every five seconds, and never two streets of
--- houses in a row. The number: how many houses it needs.
+-- What the road leads past, in this order, starting anywhere: the town, its edge, open country, and slowly back. One big thing
+-- at a time, with something quiet before and after it. The number: how many houses it needs.
 local PROGRAM: { { any } } = {
 	{ "row", 8 },
 	{ "square", 3 },
-	{ "avenue", 0 },
-	{ "homes", 4 },
-	{ "viaduct", 2 },
-	{ "orchard", 1 },
 	{ "row", 8 },
+	{ "homes", 4 },
+	{ "avenue", 0 },
+	{ "orchard", 1 },
+	{ "viaduct", 0 },
+	{ "avenue", 0 },
 	{ "mill", 2 },
 	{ "pond", 1 },
 	{ "homes", 4 },
@@ -377,6 +382,24 @@ end
 local function theme(i: number): (string, number)
 	local k = i % #PROGRAM + 1
 	return PROGRAM[k][1], COUNT[k] + (i // #PROGRAM) * COUNT[#PROGRAM + 1]
+end
+-- The bridge needs its whole length: no stop, no fork and no petrol station near it
+local function bridge(t: Types.Context, i: number): boolean
+	if theme(t.seed % #PROGRAM + i) ~= "viaduct" then
+		return false
+	end
+	local s = i * THEME
+	for _, p in t.path.pieces do
+		if math.abs(p.from - s) < 230 or math.abs(p.from + p.length - s) < 230 then
+			return false
+		end
+		for _, h in p.halts do
+			if math.abs(p.from + h - s) < 230 then
+				return false
+			end
+		end
+	end
+	return true
 end
 -- the n-th house of a road: every one of the twelve comes before one comes again
 local decks: { [number]: { number } } = {}
@@ -534,6 +557,9 @@ end
 
 local function program(t: Put)
 	local what, n = theme(t.seed % #PROGRAM + t.i)
+	if what == "viaduct" and not bridge(t, t.i) then
+		what = "orchard"
+	end
 	local rng = t.rng
 	local function trees(from: number, to: number, x: number)
 		for along = from, to, 27 do
@@ -606,35 +632,45 @@ local function program(t: Put)
 	elseif what == "viaduct" then
 		local o: Types.Options = { wide = 6 }
 		if t.put(kit.arch, cf(0, 0, 0), nil, nil, o) then
-			for i = 1, 11 do
+			-- from hill to hill: it comes out of one tunnel and goes into the other
+			for i = 1, 13 do
 				t.put(kit.span, cf(-4 - i * 34, 0, 0), nil, nil, o)
 			end
-			for i = 1, 3 do
+			for i = 1, 5 do
 				t.put(kit.span, cf(4 + i * 34, 0, 0), nil, nil, o)
 			end
-			-- it crosses while the bus comes near
+			t.put(kit.knoll4, cf(250, LOW - 1, 0), nil, nil, o)
+			t.put(kit.portal, cf(170, 0, 0), nil, nil, o)
+			t.put(kit.knoll4, cf(-560, Valley.FLOOR - 2, 0), 1.5, nil, o)
+			t.put(kit.portal, cf(-446, 0, 0) * ang(0, pi, 0), nil, nil, o)
+			-- It runs by the clock, not by the bus: whoever stands at a stop sees it come, cross and go. Between two
+			-- crossings it waits inside the hill
+			local began: number? = nil
+			local function where(ahead: number, time: number): number
+				if not began and ahead < 330 then
+					began = time
+				end
+				return if began then math.max(214 - (time - began) % 48 * 34, -570) else 214
+			end
 			for _, name in { "train", "trainLit" } do
 				t.put(kit[name], cf(0, RAIL + 0.4, 0) * ang(0, pi / 2, 0), 1.05, nil, {
 					wide = 6,
-					move = function(ahead: number, _: number): CFrame
-						return cf(0, 0, (ahead - 74) * 0.95)
+					move = function(ahead: number, time: number): CFrame
+						return cf(0, 0, where(ahead, time))
 					end,
 				})
 			end
-			for i = 0, 6 do
-				t.put(kit.puff, cf(0, RAIL + 20, 0) * ang(0, pi / 2, 0), 0.6 + i * 0.26, c(255, 238, 224), {
+			for i = 0, 4 do
+				t.put(kit.puff, cf(0, RAIL + 20, 0) * ang(0, pi / 2, 0), 0.5 + i * 0.2, c(255, 238, 224), {
 					wide = 6,
 					move = function(ahead: number, time: number): CFrame
-						return cf(sin(time + i) * 0.8, i * 2.6, (ahead - 74) * 0.95 - 10 + i * 9)
-							* ang(0, i + time * 0.3, 0)
+						local x = where(ahead, time) - 10 + i * 9
+						local gone = x > 158 or x < -436
+						return cf(sin(time + i) * 0.8, if gone then -500 else i * 2.6, x) * ang(0, i + time * 0.3, 0)
 					end,
 				})
 			end
 		end
-		home(t, n, -76, 30, 0.1)
-		home(t, n + 1, 74, 32, -0.1)
-		trees(-108, -40, 60)
-		trees(40, 108, 60)
 		plant(t, "poplar2", -30, 40)
 		plant(t, "poplar1", -34, 54, 0.9)
 	elseif what == "orchard" then
@@ -810,6 +846,8 @@ local KNOLLS: { Green.Knoll } = {
 	{ rx = 92, rz = 92, h = 62, seed = 3, homes = 9, trees = 16 },
 	{ rx = 84, rz = 78, h = 46, seed = 5, homes = 7, trees = 18 },
 	{ rx = 80, rz = 84, h = 54, seed = 8, homes = 10, trees = 22 },
+	-- the one the railway goes through
+	{ rx = 125, rz = 95, h = 96, seed = 11, homes = 0, trees = 26 },
 }
 
 local RIDGES: { Far.Ridge } = {
@@ -1026,6 +1064,7 @@ local land: Types.Land = {
 		job(function()
 			finish("shutter", House.shutter())
 			finish("arch", Scenes.arch(42, 17, 17, -9, 3), { smooth = 20 }, 420)
+			finish("portal", Scenes.portal(), { smooth = 20 }, 420)
 			finish("span", Scenes.arch(34, 14, 20, -110, 5), { smooth = 20 }, 420)
 			local l, g = Scenes.lighter()
 			finish("lighter", l, { smooth = 40 })
@@ -1236,6 +1275,13 @@ local land: Types.Land = {
 			ahead = 760,
 			behind = 300,
 			slot = function(t)
+				-- the railway has a hill of its own
+				local i = math.round(t.s / THEME)
+				for q = i - 1, i + 1 do
+					if math.abs(t.s - q * THEME) < 200 and bridge(t, q) then
+						return
+					end
+				end
 				local k = t.i % 3 + 1
 				local at = cf(154 + t.rng:NextNumber(-6, 18), LOW - 1, 0)
 				local o: Types.Options = { wide = 78 }
@@ -1271,15 +1317,15 @@ local land: Types.Land = {
 			slot = pavement,
 		},
 		{
-			-- a cat walks along the wall and keeps up with the bus for a while
+			-- a cat sits on the wall and watches the bus go by. It used to slide along beside it, sitting
 			every = 168,
 			ahead = 260,
 			behind = 110,
 			slot = function(t)
 				local k = t.rng:NextInteger(1, 3)
-				-- between two gates of the wall
-				local at, first = cf(-17.4, 1.42, 0), t.s + 18
-				-- where the bus stops, or a hall stands across the road, there is no wall to walk on
+				-- between two gates of the wall (Green.wall capstones sit at LOW + 2.915 = 0.815)
+				local at, first = cf(-17.4, 0.80, 0) * ang(0, -1.9 + t.rng:NextNumber(-0.3, 0.3), 0), t.s + 18
+				-- where the bus stops, or a hall stands across the road, there is no wall to sit on
 				for _, p in t.path.pieces do
 					for _, e in { p.from, p.from + p.length } do
 						if e > first - 60 and e < first + 160 then
@@ -1287,18 +1333,8 @@ local land: Types.Land = {
 						end
 					end
 				end
-				local function move(ahead: number, _: number): CFrame
-					local on = clamp(90 - ahead, 0, 130)
-					local bob = if on > 0 and on < 130 then math.abs(sin(on * 0.5)) * 0.16 else 0
-					-- asked anew every time: the road may have got its bends after the cat was put on the wall
-					return (t.path:pose(first) * at):Inverse()
-						* t.path:pose(first + on * 0.72)
-						* at
-						* cf(0, bob, 0)
-						* ang(0, if on >= 130 then -1.4 else 0, sin(on * 0.5) * 0.05)
-				end
-				if t.put(kit["cat" .. k], at, 0.72, nil, { move = move, wide = 1, along = 18, slope = true }) then
-					t.put(kit["cat" .. k .. "Lit"], at, 0.72, nil, { move = move, wide = 1, along = 18, slope = true })
+				if t.put(kit["cat" .. k], at, 0.72, nil, { wide = 1, along = 18, slope = true }) then
+					t.put(kit["cat" .. k .. "Lit"], at, 0.72, nil, { wide = 1, along = 18, slope = true })
 				end
 			end,
 		},
@@ -1308,16 +1344,6 @@ local land: Types.Land = {
 			behind = 420,
 			slot = function(t)
 				local phase = t.rng:NextNumber(0, 6)
-				local x, y = -t.rng:NextNumber(150, 210), t.rng:NextNumber(20, 46)
-				local function move(_: number, time: number): CFrame
-					-- when the storm comes they are clever enough to land
-					local down = -Look.gloom * 90
-					return cf(sin(time * 0.13 + phase) * 14, sin(time * 0.4 + phase) * 2.4 + down, 0)
-						* ang(sin(time * 0.7) * 0.03, phase, sin(time * 0.5 + 1) * 0.04)
-				end
-				local o: Types.Options = { ground = true, axis = true, move = move, along = 340 }
-				t.put(kit.balloon, cf(x, y, 0), 1.25, nil, o)
-				t.put(kit.balloonLit, cf(x, y, 0), 1.25, nil, o)
 				t.put(kit.birds, cf(-90, 58, 0), 0.8, nil, {
 					ground = true,
 					axis = true,
@@ -1426,67 +1452,6 @@ local land: Types.Land = {
 			end,
 		}
 	end,
-	moment = {
-		axis = true,
-		at = 0.5,
-		before = 420,
-		after = 230,
-		build = function()
-			local model = Instance.new("Model")
-			model.Name = "Sleeper"
-			local parts: { [string]: MeshPart } = {}
-			local jobs = {}
-			for name, b in Valley.sleeper() do
-				table.insert(jobs, function()
-					local p = b:build({ smooth = 60, name = name })
-					if p then
-						p.CastShadow = false
-						p.Size *= BIG
-						p.Parent = model
-						parts[name] = p
-					end
-				end)
-			end
-			Types.all(jobs)
-			return { model = model, parts = parts }
-		end,
-		step = function(big, p, at, time, _, past)
-			local parts = big.parts :: { [string]: MeshPart }
-			local function set(name: string, pose: CFrame)
-				local part = parts[name]
-				if part then
-					part.CFrame = pose * cf((part:GetAttribute("Offset") :: Vector3) * BIG)
-				end
-			end
-			local function ease(a: number, b: number): number
-				local t = clamp((p - a) / (b - a), 0, 1)
-				return t * t * (3 - 2 * t)
-			end
-			-- his feet lie ahead, his head looks back at the road: z of the bus is x of the bed
-			local bed = at * cf(-500, Valley.FLOOR - 2, 20) * ang(0, -pi / 2 + 0.18, 0)
-			local breath = sin(time * 0.9)
-			set("pillow", bed)
-			-- in the storm he pulls the blanket up to his nose
-			local hide = Look.gloom
-			set("quilt", bed * cf(hide * 34, breath * 2 + hide * 6, 0) * ang(0, 0, breath * 0.006))
-			set("hem", bed * cf(hide * 34, breath * 2.6 + hide * 7, 0))
-			local awake = ease(0.4, 0.46) * (1 - ease(0.84, 0.9)) * (1 - hide)
-			local follow = clamp(past / 260, -1, 1) * 0.16 * awake
-			local head = bed
-				* cf(136 * BIG, 66 * BIG + breath * 1.5, -8 * BIG)
-				* ang(-0.12 + awake * 0.06, follow, -0.36 + awake * 0.1 + breath * 0.008)
-			set("head", head)
-			set("cap", head * ang(0, 0, sin(time * 0.9 - 0.6) * 0.012))
-			-- one eye: the lid slides up behind the brow
-			set("lids", head)
-			set("eye", head * cf(0, 0, if awake > 0.35 then -4.6 else 14))
-			local wave = ease(0.5, 0.56) * (1 - ease(0.76, 0.84)) * (1 - hide)
-			local hand = bed
-				* cf(72 * BIG + hide * 30, 62 * BIG + breath * 2.6 + wave * 34 + hide * 10, -62 * BIG - wave * 10)
-				* ang(0, 0, wave * (0.5 + sin(time * 5) * 0.22))
-			set("paw", hand)
-		end,
-	},
 }
 
 return land

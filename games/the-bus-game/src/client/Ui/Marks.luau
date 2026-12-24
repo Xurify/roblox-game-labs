@@ -274,6 +274,14 @@ function D.relight(add)
 		add("a", pen({ cos(a) * 0.6, 0.02 + sin(a) * 0.6, cos(a) * 0.82, 0.02 + sin(a) * 0.82 }, 0.09))
 	end
 end
+function D.sun(add)
+	add("b", circle(0, 0, 0.4))
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		local x, y = math.sin(a), math.cos(a)
+		add("b", pen({ x * 0.58, y * 0.58, x * 0.86, y * 0.86 }, 0.13))
+	end
+end
 function D.window(add)
 	add("a", minus(box(0, 0, 0.72, 0.62, 0.12), box(0, 0, 0.56, 0.46, 0.05)))
 	add("a", pen({ -0.6, -0.02, 0.6, -0.02 }, 0.12))
@@ -378,6 +386,19 @@ function D.sit(add)
 		"b",
 		both(circle(0.12, -0.42, 0.16), circle(0.4, -0.42, 0.16), poly({ 0.0, -0.34, 0.52, -0.34, 0.26, -0.04 }, 0.03))
 	)
+end
+function D.phone(add)
+	-- a receiver lying on its side, and it rings
+	add("a", pen(bow(0, 0.62, 0.78, -152, -28), 0.24))
+	add("a", box(-0.62, 0.3, 0.24, 0.22, 0.09))
+	add("a", box(0.62, 0.3, 0.24, 0.22, 0.09))
+	add("b", pen(bow(0, 0.5, 1.12, -118, -62), 0.1))
+end
+function D.candy(add)
+	add("a", poly({ -0.34, 0, -0.84, -0.36, -0.84, 0.36 }, 0.06))
+	add("a", poly({ 0.34, 0, 0.84, -0.36, 0.84, 0.36 }, 0.06))
+	add("a", circle(0, 0, 0.46))
+	add("x", pen({ -0.16, 0.34, 0.16, -0.34 }, 0.1))
 end
 function D.bell(add)
 	add("a", within(circle(0, 0.36, 0.7), box(0, -0.04, 1, 0.4)))

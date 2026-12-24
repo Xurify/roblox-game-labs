@@ -1,5 +1,7 @@
 # Decisions: the interface
 
+> **24 December 2026:** the owner found the brass, bulbs and enamel cheap. Title, loading page, buttons and labels are flat now; see the last section of [decisions.md](decisions.md). The lines below about brass, enamel, the big sign and stitches are history.
+
 "Measured by us" means a number from one of our own runs in the hidden Studio. "Seen by us" means we compared our own pictures. Everything else is a guess until real people have played.
 
 ## The big ones

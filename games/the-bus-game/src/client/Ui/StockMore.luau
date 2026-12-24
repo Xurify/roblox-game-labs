@@ -134,7 +134,7 @@ function More.fill(patches: { [string]: any })
 		end)
 	end)
 	-- ---------------------------------------------------- wishes, with all their stitches
-	for _, want in { "cold", "thirsty", "fight", "asleep", "scared" } do
+	for _, want in { "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell" } do
 		local col = patches[want]
 		local function cloth(c: Canvas, sewn: boolean)
 			local s = rough(circle(80, 78, 70), 1.6, 9, 3)
@@ -172,96 +172,11 @@ function More.fill(patches: { [string]: any })
 		c:fill(s, hex("FBF1DA"))
 		c:cut(box(22, 0, 24, 3.4))
 	end)
-	paint("tape", 300, 70, 1.5, function(c)
-		-- the strip that comes out of the radio, with a row of small holes
-		local s = function(x: number, y: number): number
-			return math.abs(y - 31) - 25 + math.sin(x / 300 * math.pi * 6) * 0.3
-		end
-		Goods.shadow(c, s, 7, 0.45)
-		local cut = function(x: number, y: number): number
-			local dx, dy = x % 12 - 6, y - 50
-			return math.sqrt(dx * dx + dy * dy) - 1.7
-		end
-		c:fill(minus(s, cut), Goods.paper(s, hex("FBEFCB"), 6, 0.4))
-		c:fill(minus(within(s, box(150, 11.5, 150, 0.8)), cut), function()
-			return 0.82, 0.29, 0.22, 0.7
-		end)
-	end)
-	paint("tapeend", 40, 70, 1.5, function(c)
-		-- torn off
-		local s = function(x: number, y: number): number
-			local e = 22 + math.abs((y % 7) - 3.5) * 1.6 + noise(y * 0.3, 2, 1) * 3
-			return math.max(math.abs(y - 31) - 25, x - e, -x - 3)
-		end
-		Goods.shadow(c, s, 7, 0.45)
-		c:fill(s, Goods.paper(s, hex("FBEFCB"), 6, 0.4))
-		c:fill(within(s, box(10, 11.5, 40, 0.8)), function()
-			return 0.82, 0.29, 0.22, 0.7
-		end)
-	end)
-	paint("radio", 156, 132, 1.6, function(c)
-		-- a small radio of brown bakelite
-		local s = box(76, 66, 66, 52, 20)
-		Goods.shadow(c, s, 9, 0.55)
-		c:fill(s, function(x, y, d)
-			local k = 1.12 - (y - 14) / 104 * 0.4 + noise(x * 0.05, y * 0.05, 3) * 0.12
-			k += Goods.facing(s, x, y) * math.exp(-((d + 4) / 3.4) ^ 2) * 0.7
-			return 0.5 * k, 0.21 * k, 0.15 * k, 1
-		end)
-		local cloth = box(62, 66, 40, 38, 12)
-		c:fill(grow(cloth, 3.4), Goods.brass(grow(cloth, 3.4), 24, 108, 5, 2.4))
-		c:fill(cloth, function(x, y, d)
-			local w = (math.floor(x / 2.6) + math.floor(y / 2.6)) % 2
-			local k = 0.75 + w * 0.22 + noise(x * 0.1, y * 0.1, 3) * 0.2 - smooth(-8, 0, d) * 0.35
-			return 0.86 * k, 0.68 * k, 0.4 * k, 1
-		end)
-		for i = -1, 1 do
-			c:fill(
-				within(cloth, box(62, 66 + i * 19, 40, 2.4, 1)),
-				Goods.brass(box(62, 66 + i * 19, 40, 2.4, 1), 60 + i * 19, 72 + i * 19, 3, 1.4)
-			)
-		end
-		c:fill(circle(122, 92, 10), Goods.brass(circle(122, 92, 10), 80, 104, 6, 3))
-		c:fill(pen({ 122, 92, 127, 85 }, 2), hex("4A2F1E"))
-		c:fill(circle(122, 46, 8), Goods.brass(circle(122, 46, 8), 38, 54, 3, 2))
-	end)
-	paint("radioframe", 104, 104, 2, function(c)
-		-- a round window in the front of the radio: what is behind it only shows in the round
-		local hole = circle(52, 52, 36)
-		local front = minus(box(52, 52, 44, 42, 13), hole)
-		c:fill(front, function(x, y)
-			local k = 1.05 - (y - 10) / 84 * 0.3 + noise(x * 0.05, y * 0.05, 3) * 0.12
-			return 0.44 * k, 0.18 * k, 0.13 * k, 1
-		end)
-		c:fill(minus(hole, moved(hole, 0, 5)), function()
-			return 0.1, 0.05, 0.08, 0.4
-		end, nil, 5)
-		local rim = Canvas.ring(52, 52, 38, 7)
-		c:fill(grow(rim, 1.4), hex("2B1A20"))
-		c:fill(rim, Goods.brass(rim, 12, 92, 3.5, 2))
-		for i = 0, 3 do
-			local a = math.rad(45 + i * 90)
-			local x, y = 52 + math.cos(a) * 48, 52 + math.sin(a) * 48
-			c:fill(circle(x, y, 2.6), Goods.brass(circle(x, y, 2.6), y - 3, y + 3, 1.4, 1))
-		end
-	end)
-	paint("radiolamp", 40, 40, 1.8, function(c)
-		c:fill(circle(20, 20, 17), function()
-			return 1, 0.62, 0.2, 0.5
-		end, nil, 14)
-		c:fill(circle(20, 20, 5.4), hex("FFC04A"))
-		c:fill(circle(18.4, 18, 1.8), hex("FFF6D8"))
-	end)
-
-	-- ---------------------------------------------------- pointing
 	paint("pawmark", 128, 128, 1.6, function(c)
-		-- wet paint, white: the colour comes from the coat
+		-- an arrow that points down at the thing. White: the colour comes from the coat
+		local arrow = both(box(64, 42, 15, 26, 6), poly({ 22, 62, 106, 62, 64, 112 }, 6))
 		local function s(x: number, y: number): number
-			local d = both(oval(64, 82, 27, 22), circle(64, 89, 19))(x, y)
-			for _, p in { { 31, 57, -20 }, { 52, 34, -7 }, { 76, 34, 7 }, { 97, 57, 20 } } do
-				d = math.min(d, oval(p[1], p[2], 11, 15, p[3])(x, y))
-			end
-			return d + noise(x * 0.1, y * 0.1, 3) * 1.6
+			return arrow(x, y)
 		end
 		c:fill(function(x, y)
 			return s(x, y) - 5
@@ -399,7 +314,7 @@ function More.late(sky: Sky, dab: Dab)
 				return 0.36, 0.5, 0.62, smooth(0.9, 0.3, math.abs((y - 330) % 42 - 21)) * (if y > 330 then 0.3 else 0)
 			end)
 		end
-		-- a ring from a cup, a wet paw
+		-- a ring from a cup
 		c:fill(rough(ring(744, 466, 38, 4), 1.4, 9, 2), function()
 			return 0.45, 0.25, 0.12, 0.2
 		end)

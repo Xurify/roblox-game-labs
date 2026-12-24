@@ -104,7 +104,7 @@ function Demo.play(kit: any)
 		target = nil
 	end)
 	scene("wants", function()
-		for i, w in { "cold", "thirsty", "scared", "fight", "asleep" } do
+		for i, w in { "cold", "hot", "thirsty", "scared", "fight", "asleep" } do
 			if figures[i] then
 				s:want(figures[i], w)
 				if i <= 2 then
@@ -189,9 +189,14 @@ function Demo.play(kit: any)
 		task.wait(0.6)
 	end)
 	scene("over", function()
-		s:over({ why = "storm", trip = 4, kids = 23, best = 4, isBest = true, photos = {} }, function() end)
+		s:over({ why = "storm", trip = 4, kids = 23, coins = 96, best = 4, isBest = true, photos = {} }, function() end)
 		task.wait(2.6)
 		kit.shot("over")
+		s:hide("over")
+		task.wait(0.6)
+		s:over({ why = "storm", trip = 1, kids = 0, coins = 0, best = 0, isBest = false, photos = {} }, function() end)
+		task.wait(2.6)
+		kit.shot("over-first")
 		s:hide("over")
 		task.wait(0.6)
 	end)

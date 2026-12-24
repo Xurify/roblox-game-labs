@@ -185,6 +185,8 @@ export type Bench = {
 	folding: boolean,
 	row: number,
 	side: string,
+	note: Part?, -- tape on the underside: what you see of it while it is folded up
+	noteAt: CFrame,
 }
 
 function Benches.build(model: Model): { Bench }
@@ -240,6 +242,11 @@ function Benches.build(model: Model): { Bench }
 			placed.Name = "Seat" .. n
 			part = placed
 		end
+		-- a bench that is folded up looks broken: Lou's tape says what it is (Benches.tag)
+		local noteAt = CFrame.identity
+		if q and n > 6 then
+			noteAt = CFrame.lookAlong(v3(0, q.off.Y - q.size.Y / 2 - 0.03, -0.35), -Vector3.yAxis, -Vector3.zAxis)
+		end
 		list[n] = {
 			n = n,
 			at = at,
@@ -250,9 +257,20 @@ function Benches.build(model: Model): { Bench }
 			folding = n > 6,
 			row = s.row,
 			side = s.side,
+			noteAt = noteAt,
 		}
 	end
 	return list
+end
+
+-- make(cframe) sticks a note on the wall and gives it back
+function Benches.tag(list: { Bench }, make: (CFrame) -> Part)
+	for _, b in list do
+		if b.folding and not b.note then
+			b.note = make(b.at * b.noteAt)
+			b.k = if b.k == b.want then b.k + 0.01 else b.k -- the next step puts it where the bench is
+		end
+	end
 end
 
 function Benches.step(list: { Bench }, dt: number, now: boolean?)
@@ -262,7 +280,11 @@ function Benches.step(list: { Bench }, dt: number, now: boolean?)
 			local t = b.k * b.k * (3 - 2 * b.k)
 			-- a little bounce when it hits the floor
 			local up = (1 - t) * 1.5
-			b.seat.CFrame = b.at * cf(0, 0, -0.62 * (1 - t)) * HINGE * ang(up, 0, 0) * HINGE:Inverse() * b.off
+			local lies = b.at * cf(0, 0, -0.62 * (1 - t)) * HINGE * ang(up, 0, 0) * HINGE:Inverse()
+			b.seat.CFrame = lies * b.off
+			if b.note then
+				b.note.CFrame = lies * b.noteAt
+			end
 		end
 	end
 end

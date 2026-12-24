@@ -59,6 +59,12 @@ export type Machine = {
 	burn: number,
 	needle: Art.Loose?,
 	needleHome: CFrame,
+	sightLiquid: BasePart,
+	sightFoam: BasePart,
+	sightHome: CFrame,
+	sightWarn: BasePart,
+	charge: number,
+	chargeWant: number,
 	second: { Instance },
 }
 
@@ -219,7 +225,7 @@ function Galley.machine(model: Model): Machine
 	)
 	b:box(v3(0.12, 0.44, 0.06), 0.02, body * cf(-0.1, 0.72, -1.2), C.iron)
 	b:box(v3(0.12, 0.44, 0.06), 0.02, body * cf(0.1, 0.72, -1.2), C.iron)
-	-- the gauge
+	-- the gauge (left = red empty, right = green full, directly reflecting remaining cocoa charge)
 	b:lathe(
 		{ v2(0.34, 0), v2(0.36, 0.1), v2(0.3, 0.14), v2(0.28, 0.09), v2(0, 0.09) },
 		18,
@@ -227,8 +233,19 @@ function Galley.machine(model: Model): Machine
 		{ C.brass, C.brass, C.brass, C.cream, C.cream }
 	)
 	for i = 0, 6 do
-		local q = body * cf(0, 1.62, -1.22) * ang(0, 0, (i - 3) * 0.62)
-		b:box(v3(0.025, 0.07, 0.02), 0.005, q * cf(0, 0.2, 0), if i == 0 then C.coral else C.iron)
+		local q = body * cf(0, 1.62, -1.22) * ang(0, 0, (3 - i) * 0.52)
+		local tickCol = if i <= 1 then C.coral elseif i <= 3 then C.mustard else C.moss
+		b:box(v3(0.032, 0.085, 0.02), 0.006, q * cf(0, 0.2, 0), tickCol)
+	end
+	-- Physical vertical glass sight-tube on the front-left of the copper kettle showing actual cocoa level
+	local sightFrame = body * cf(-0.66, 1.52, -1.04) * ang(0, 0.44, 0)
+	for _, yEnd in { -0.78, 0.78 } do
+		b:lathe({ v2(0.18, -0.06), v2(0.2, 0), v2(0.18, 0.06), v2(0, 0.06) }, 16, sightFrame * cf(0, yEnd, 0), C.brass)
+		b:tube({ sightFrame * v3(0, yEnd, 0), sightFrame * v3(0, yEnd, 0.28) }, 0.07, 8, C.brass)
+	end
+	for i = 1, 5 do
+		local yTick = -0.74 + i * (1.48 / 6)
+		b:lathe({ v2(0.155, -0.015), v2(0.165, 0), v2(0.155, 0.015) }, 16, sightFrame * cf(0, yTick, 0), C.brass)
 	end
 	b:shade({ low = 0.72, high = 1.14, under = 0.25, grain = 0.05 })
 	Art.set(b, model, "CocoaMachine", { smooth = 55, material = METAL, reflectance = 0.14 })
@@ -315,6 +332,48 @@ function Galley.machine(model: Model): Machine
 	n:box(v3(0.04, 0.26, 0.02), 0.005, cf(0, 0.09, 0), C.coral)
 	local needleHome = body * cf(0, 1.62, -1.24)
 	local needle = Art.loose(n, model, "GaugeNeedle", { smooth = 20 })
+	-- Glass sight tube, liquid cocoa column, creamy meniscus foam cap, and low-charge brass collar glow
+	local sightHome = body * cf(-0.66, 1.52, -1.04) * ang(0, 0.44, 0)
+	local sightBack =
+		Carve.part(model, v3(1.48, 0.21, 0.21), sightHome * ang(0, 0, pi / 2), Color3.fromRGB(224, 214, 198))
+	sightBack.Shape = Enum.PartType.Cylinder
+	sightBack.Name, sightBack.CastShadow = "SightBack", false
+	local sightGlass = Carve.part(
+		model,
+		v3(1.5, 0.29, 0.29),
+		sightHome * ang(0, 0, pi / 2),
+		Color3.fromRGB(234, 246, 250),
+		Enum.Material.Glass
+	)
+	sightGlass.Shape = Enum.PartType.Cylinder
+	sightGlass.Transparency, sightGlass.Name, sightGlass.CastShadow = 0.66, "SightGlass", false
+	local sightLiquid = Carve.part(
+		model,
+		v3(1.44, 0.245, 0.245),
+		sightHome * ang(0, 0, pi / 2),
+		Color3.fromRGB(82, 38, 18),
+		Enum.Material.SmoothPlastic
+	)
+	sightLiquid.Shape = Enum.PartType.Cylinder
+	sightLiquid.Name, sightLiquid.CastShadow = "CocoaLevel", false
+	local sightFoam = Carve.part(
+		model,
+		v3(0.09, 0.25, 0.25),
+		sightHome * cf(0, 0.72, 0) * ang(0, 0, pi / 2),
+		Color3.fromRGB(252, 234, 198),
+		Enum.Material.Neon
+	)
+	sightFoam.Shape = Enum.PartType.Cylinder
+	sightFoam.Name, sightFoam.CastShadow = "CocoaFoam", false
+	local sightWarn = Carve.part(
+		model,
+		v3(0.09, 0.34, 0.34),
+		sightHome * cf(0, -0.78, 0) * ang(0, 0, pi / 2),
+		C.coral,
+		Enum.Material.Neon
+	)
+	sightWarn.Shape = Enum.PartType.Cylinder
+	sightWarn.Transparency, sightWarn.Name, sightWarn.CastShadow = 1, "CocoaWarn", false
 	vapour(dot(model, body * cf(0, 3.4, 0), "Steam"), 1.1, 5, C.cream)
 	-- the glow in the firebox, and the fire when it goes wrong
 	local ember = Carve.part(
@@ -365,9 +424,21 @@ function Galley.machine(model: Model): Machine
 		burn = 0,
 		needle = needle,
 		needleHome = needleHome,
+		sightLiquid = sightLiquid,
+		sightFoam = sightFoam,
+		sightHome = sightHome,
+		sightWarn = sightWarn,
+		charge = 1,
+		chargeWant = 1,
+		lastT = nil :: number?,
 		second = {},
 		base = body,
 	} :: any
+end
+
+-- Physical cocoa charge on the copper kettle (0..most cups)
+function Galley.setCharge(m: Machine, cups: number, most: number)
+	m.chargeWant = math.clamp(cups / math.max(most, 1), 0, 1)
 end
 
 -- k: nil or 0 = no mug, above 0 it stands there, 1 = full
@@ -401,12 +472,30 @@ function Galley.stepMachine(m: Machine, t: number)
 			s.stream.Size = v3(s.stream.Size.X, 0.09 + sin(t * 31) * 0.015, 0.09 + cos(t * 27) * 0.015)
 		end
 	end
+	local dt = if (m :: any).lastT then math.clamp(t - ((m :: any).lastT :: number), 0, 0.1) else 0.016
+	(m :: any).lastT = t
+	m.charge += (m.chargeWant - m.charge) * (1 - math.exp(-dt * 8))
+	local level = math.clamp(m.charge, 0, 1)
+	local fullH = 1.44
+	local h = math.max(0.03, fullH * level)
+	m.sightLiquid.Size = v3(h, 0.24, 0.24)
+	m.sightLiquid.CFrame = m.sightHome * cf(0, -fullH / 2 + h / 2, 0) * ang(0, 0, pi / 2)
+	m.sightLiquid.Transparency = if level < 0.02 then 1 else 0
+	local slosh = sin(t * 2.8) * 0.015 * (if busy then 2.2 else 1)
+	m.sightFoam.CFrame = m.sightHome * cf(0, -fullH / 2 + h + slosh, 0) * ang(0, 0, pi / 2)
+	m.sightFoam.Transparency = if level < 0.02 then 1 else 0
+	-- Low-charge warm red ring pulse when empty or down to 1 cup
+	if level < 0.22 then
+		m.sightWarn.Transparency = 0.2 + 0.55 * (0.5 + 0.5 * sin(t * 6))
+	else
+		m.sightWarn.Transparency = 1
+	end
 	if m.needle then
-		local a = -1.3
-			+ (if busy then 1.4 else 0.6)
-			+ m.burn * 1.6
-			+ sin(t * (5 + m.burn * 30)) * (0.05 + m.burn * 0.12)
-		m.needle.part.CFrame = m.needleHome * ang(0, 0, -a) * m.needle.off
+		-- Left (+1.56) = empty red, Right (-1.56) = full green; burning pushes needle erratically
+		local a = (1 - 2 * level) * 1.56
+			+ m.burn * 1.1
+			+ sin(t * (if busy then 14 else 4) + m.burn * 25) * (0.04 + m.burn * 0.14)
+		m.needle.part.CFrame = m.needleHome * ang(0, 0, a) * m.needle.off
 	end
 	m.fire.Brightness = 1 + math.noise(t * 5, 1) * 0.5 + m.burn * 3
 	if m.burn > 0 then
@@ -506,18 +595,18 @@ function Galley.rack(model: Model): Rack
 				end
 				f:tube(spiral, 0.035, 4, col[2])
 			else
-				-- folded on top, where BusPlan.BLANKETS points
-				p = at * cf(0, 3.22 + (i - 7) * 0.5, 0) * ang(0, (i - 8) * 0.07, 0)
-				Carve.cushion(f, v3(3.3 - (i - 7) * 0.2, 0.52, 1.6), p, col[1], 6.5, 22)
+				-- folded plump and fluffy on top, where BusPlan.BLANKETS points
+				p = at * cf(0, 3.28 + (i - 7) * 0.58, 0) * ang(0, (i - 8) * 0.07, 0)
+				Carve.cushion(f, v3(3.4 - (i - 7) * 0.2, 0.64, 1.7), p, col[1], 5.2, 22)
 				for s = -1, 1 do
-					f:box(v3(0.2, 0.53, 1.62), 0.03, p * cf(s * 0.95, 0.005, 0), col[2])
+					f:box(v3(0.22, 0.65, 1.72), 0.04, p * cf(s * 0.95, 0.005, 0), col[2])
 				end
 				for s = 0, 11 do
-					f:box(v3(0.05, 0.05, 0.13), 0.01, p * cf(-1.38 + s * 0.25, -0.1, -0.8), C.cream)
+					f:box(v3(0.05, 0.05, 0.14), 0.01, p * cf(-1.38 + s * 0.25, -0.1, -0.86), C.cream)
 				end
 			end
-			f:shade({ low = 0.8, high = 1.06, under = 0.3, grain = 0.12 })
-			local part = Art.set(f, model, "Blanket" .. i, { smooth = 55, uv = 1.5, dress = Art.weave() })
+			f:shade({ low = 0.86, high = 1.09, under = 0.22, grain = 0.12 })
+			local part = Art.set(f, model, "Blanket" .. i, { smooth = 60, uv = 1.5, dress = Art.weave() })
 			if part then
 				rolls[i] = part
 			end
@@ -527,6 +616,13 @@ function Galley.rack(model: Model): Rack
 	while left > 0 do
 		task.wait()
 	end
+	-- Soft warm glow over the dry blanket stack so it reads as dry and cozy beside the dripping rack
+	local warmGlow = Instance.new("PointLight")
+	warmGlow.Color = Color3.fromRGB(255, 224, 174)
+	warmGlow.Range = 5.5
+	warmGlow.Brightness = 0.65
+	warmGlow.Shadows = false
+	warmGlow.Parent = dot(model, at * cf(0, 4.6, -0.4), "BlanketWarmth")
 	return { rolls = rolls }
 end
 
@@ -541,6 +637,8 @@ function Galley.blankets(r: Rack, n: number)
 end
 
 -- ---------------------------------------------------------------- Lost and Found
+local OPEN = 1.42 -- how far the lid goes: it leans on nothing and stays clear of the wall behind it
+local VIOLET, DEEP = Color3.fromRGB(150, 92, 255), Color3.fromRGB(16, 8, 34)
 export type Box = {
 	lid: Art.Loose?,
 	home: CFrame,
@@ -550,6 +648,12 @@ export type Box = {
 	glow: BasePart,
 	light: PointLight,
 	at: CFrame,
+	seam: BasePart,
+	arms: { { part: BasePart, off: CFrame, way: number } },
+	dust: ParticleEmitter,
+	hungry: boolean,
+	gulp: number, -- seconds since it swallowed something
+	turn: number,
 }
 function Galley.box(model: Model): Box
 	local at = cf(BusPlan.LOST_BOX.Position) * ang(0, pi / 2, 0) -- opens toward the aisle (-X)
@@ -589,17 +693,24 @@ function Galley.box(model: Model): Box
 	for i = 0, 3 do
 		b:box(v3(0.07, 0.24, 0.05), 0.01, front * cf(-1.42 + i * 0.15, 0.55, -0.05), C.mustard)
 	end
-	-- a hand print and a star: somebody painted it
-	Art.star(b, front * cf(1.55, 0.75, -0.02) * ang(0, 0, 0.2), 0.26, 5, C.cream, 0.03)
-	b:lathe({ v2(0.24, 0), v2(0.24, 0.03), v2(0, 0.03) }, 12, front * cf(0.95, 1.65, -0.0) * Art.FACE, C.rose)
-	for i = -1, 1 do
-		b:lathe(
-			{ v2(0.1, 0), v2(0.1, 0.03), v2(0, 0.03) },
-			9,
-			front * cf(0.95 + i * 0.22, 1.98 - math.abs(i) * 0.08, 0) * Art.FACE,
-			C.rose
-		)
+	-- a green one-eyed fake emblem painted on both the aisle front and the end facing the driver so it reads from anywhere in the bus
+	local alienGreen = Color3.fromRGB(110, 198, 108)
+	local function paintEye(face: CFrame, ox: number, oy: number, s: number)
+		b:blob(v3(0.95 * s, 1.02 * s, 0.1), 2, face * cf(ox, oy, -0.05), alienGreen)
+		b:blob(v3(0.54 * s, 0.54 * s, 0.12), 2, face * cf(ox, oy + 0.1 * s, -0.09), C.cream)
+		b:blob(v3(0.25 * s, 0.31 * s, 0.14), 1, face * cf(ox, oy + 0.1 * s, -0.12), C.iron)
+		b:blob(v3(0.09 * s, 0.09 * s, 0.14), 1, face * cf(ox + 0.08 * s, oy + 0.19 * s, -0.14), C.cream)
+		for side = -1, 1, 2 do
+			b:tube({
+				face * v3(ox + side * 0.2 * s, oy + 0.43 * s, -0.06),
+				face * v3(ox + side * 0.34 * s, oy + 0.73 * s, -0.06),
+			}, 0.055 * s, 5, alienGreen)
+			b:blob(Vector3.one * (0.16 * s), 1, face * cf(ox + side * 0.34 * s, oy + 0.77 * s, -0.06), alienGreen)
+		end
 	end
+	paintEye(front, 0.95, 1.05, 1.05)
+	local aisleEnd = at * cf(W / 2, 0, 0) * ang(0, -pi / 2, 0)
+	paintEye(aisleEnd, 0, 1.08, 1.15)
 	-- the latch
 	b:box(v3(0.5, 0.36, 0.08), 0.04, front * cf(0, 2.02, -0.04), C.brass)
 	b:shade({ low = 0.7, high = 1.06, under = 0.3, grain = 0.1 })
@@ -609,60 +720,136 @@ function Galley.box(model: Model): Box
 	local arc = {}
 	for i = 0, 10 do
 		local a = i / 10 * pi
-		arc[i + 1] = v2(cos(a) * D / 2 * 1.03, sin(a) * 0.72)
+		arc[i + 1] = v2(cos(a) * D / 2 * 1.03, sin(a) * 0.5)
 	end
 	l:extrude(arc, W + 0.14, 0.05, cf(0, 0, -D / 2) * ang(0, pi / 2, 0), C.moss)
 	for _, x in { -W / 2 + 0.1, 0, W / 2 - 0.1 } do
 		local band = {}
 		for i = 0, 12 do
 			local a = i / 12 * pi
-			band[i + 1] = v3(x, 0.02 + sin(a) * 0.76, -D / 2 + cos(a) * D / 2 * 1.05)
+			band[i + 1] = v3(x, 0.02 + sin(a) * 0.54, -D / 2 + cos(a) * D / 2 * 1.05)
 		end
 		l:tube(band, 0.09, 5, C.brass)
 	end
 	l:box(v3(0.34, 0.5, 0.1), 0.04, cf(0, -0.08, -D - 0.06), C.brass)
-	Art.star(l, cf(-1.2, 0.35, -D + 0.12) * ang(0.7, 0, 0.3), 0.3, 5, C.mustard, 0.04)
-	Art.star(l, cf(1.3, 0.35, -D + 0.12) * ang(0.7, 0, -0.2), 0.24, 5, C.coral, 0.04)
+	-- matching one-eye badge on top of the lid so it reads from the aisle too
+	local lidEye = cf(0, 0.56, -D / 2)
+	l:blob(v3(0.92, 0.12, 0.92), 2, lidEye, alienGreen)
+	l:blob(v3(0.5, 0.15, 0.5), 2, lidEye * cf(0, 0.03, 0), C.cream)
+	l:blob(v3(0.24, 0.17, 0.24), 1, lidEye * cf(0, 0.05, 0), C.iron)
+	Art.star(l, cf(-1.2, 0.44, -D + 0.6) * ang(1.32, 0, 0.3), 0.3, 5, C.mustard, 0.04)
+	Art.star(l, cf(1.3, 0.44, -D + 0.6) * ang(1.32, 0, -0.2), 0.24, 5, C.coral, 0.04)
+	-- its inside, which is what you see while it stands open: a frame, a quilted lining, two straps
+	for s = -1, 1, 2 do
+		l:box(v3(W - 0.36, 0.14, 0.2), 0.03, cf(0, -0.05, -D / 2 + s * (D / 2 - 0.3)), C.oak)
+		l:box(v3(0.2, 0.14, D - 0.5), 0.03, cf(s * (W / 2 - 0.28), -0.05, -D / 2), C.oak)
+		l:box(v3(0.16, 0.05, D - 0.8), 0.02, cf(s * 0.75, -0.075, -D / 2), C.mustard)
+		-- hinges on the back edge
+		l:box(v3(0.5, 0.12, 0.3), 0.03, cf(s * 1.4, -0.02, -0.02), C.brass)
+	end
+	l:box(v3(W - 0.7, 0.07, D - 0.8), 0.03, cf(0, -0.04, -D / 2), C.plum)
 	l:shade({ low = 0.75, high = 1.08, under = 0.3, grain = 0.09 })
 	local lid = Art.loose(l, model, "LostLid", { smooth = 45, material = Enum.Material.Wood })
 	local home = at * cf(0, H + 0.12, D / 2)
 	if lid then
 		lid.part.CFrame = home * lid.off
 	end
-	-- something green looks out of it: a dim shine far down, not a lit plate
-	local glow = Carve.part(
-		model,
-		v3(W - 0.5, 0.05, D - 0.5),
-		at * cf(0, H - 0.8, 0),
-		Color3.fromRGB(26, 74, 38),
-		Enum.Material.Neon
-	)
+	-- there is no bottom in it. Two arms of light turn into the dark, and what falls in is gone
+	local eye = at * cf(0.25, H - 0.62, -0.1)
+	local glow = Carve.part(model, v3(W - 0.4, 0.05, D - 0.4), eye * cf(0, -0.36, 0), DEEP, Enum.Material.Neon)
 	glow.Name = "BoxGlow"
-	glow.Transparency = 1
 	glow.CastShadow = false
+	local arms = {}
+	for i, col in { Color3.fromRGB(150, 84, 255), Color3.fromRGB(84, 236, 190) } do
+		for q = 0, 1 do
+			local s = Mesh.new()
+			local line = {}
+			for k = 0, 26 do
+				local u = k / 26
+				local a = u * 5.4 + q * pi + (i - 1) * pi / 2
+				local r = 1.28 * (1 - u) ^ 1.15 + 0.05
+				line[k + 1] = v3(cos(a) * r, -0.26 * u, sin(a) * r)
+			end
+			s:tube(line, function(u)
+				return (if i == 1 then 0.12 else 0.065) * (1 - u * 0.75)
+			end, 5, col)
+			local p = s:build({ smooth = 60, material = Enum.Material.Neon, color = col, name = "BoxArm" })
+			if p then
+				p.CastShadow, p.CanCollide, p.CanQuery, p.Anchored = false, false, false, true
+				p.Parent = model
+				table.insert(
+					arms,
+					{ part = p, off = cf(p:GetAttribute("Offset") :: Vector3), way = if i == 1 then 1 else 1.7 }
+				)
+			end
+		end
+	end
+	-- light that comes out under the shut lid
+	local seam = Carve.part(model, v3(W + 0.04, 0.09, D + 0.04), at * cf(0, H + 0.05, 0), VIOLET, Enum.Material.Neon)
+	seam.Name, seam.CastShadow = "BoxSeam", false
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(140, 255, 150)
-	light.Range = 7
-	light.Brightness = 0
-	light.Parent = glow
-	return { lid = lid, home = home, k = 0, want = 0, n = 0, glow = glow, light = light, at = at }
+	light.Color = Color3.fromRGB(160, 120, 255)
+	light.Range = 9
+	light.Brightness = 0.5
+	light.Parent = seam
+	local dust = Instance.new("ParticleEmitter")
+	dust.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	dust.Color = ColorSequence.new(Color3.fromRGB(196, 160, 255), Color3.fromRGB(120, 255, 214))
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.04) })
+	dust.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, 0.2),
+		NumberSequenceKeypoint.new(1, 0.6),
+	})
+	dust.LightEmission, dust.LightInfluence = 0.8, 0
+	dust.Shape, dust.ShapeInOut = Enum.ParticleEmitterShape.Disc, Enum.ParticleEmitterShapeInOut.Inward
+	dust.EmissionDirection = Enum.NormalId.Top
+	dust.Lifetime, dust.Speed, dust.Rate = NumberRange.new(0.6, 1), NumberRange.new(1.2, 2), 22
+	dust.Enabled = false
+	dust.Parent = seam
+	return {
+		lid = lid,
+		home = home,
+		k = 0,
+		want = 0,
+		n = 0,
+		glow = glow,
+		light = light,
+		at = eye,
+		seam = seam,
+		arms = arms,
+		dust = dust,
+		hungry = false,
+		gulp = 9,
+		turn = 0,
+	}
 end
 
 function Galley.stepBox(b: Box, t: number, dt: number)
-	b.k += (b.want - b.k) * math.min(1, dt * 9)
+	local want = if b.hungry then math.max(b.want, 1) else b.want
+	-- it opens softly and it snaps shut
+	b.k += (want - b.k) * math.min(1, dt * (if want < b.k then 17 else 8))
+	b.gulp += dt
+	local hit = math.max(0, 1 - b.gulp / 0.7)
 	local open = b.k
-	if b.n > 0 then
-		-- they lift it now and then to look out
-		local peek = math.max(0, sin(t * 0.9) * sin(t * 0.37 + 1)) ^ 2
-		open = math.max(open, 0.06 + peek * 0.2 + (if peek > 0.3 then sin(t * 19) * 0.01 else 0))
+	if b.n > 0 and open < 0.05 then
+		-- now and then something knocks from inside
+		open += math.max(0, sin(t * 0.8) - 0.93) * (0.5 + 0.5 * sin(t * 31))
 	end
 	local lid = b.lid
 	if lid then
-		lid.part.CFrame = b.home * ang(open * 1.75, 0, 0) * lid.off
+		lid.part.CFrame = b.home * ang(open * OPEN, 0, 0) * lid.off
 	end
-	local g = if b.n > 0 then math.clamp(open * 4, 0, 1) else 0
-	b.glow.Transparency = 1 - g * (0.55 + 0.12 * sin(t * 2.3))
-	b.light.Brightness = g * 0.9
+	b.turn += dt * (1.6 + 2 * b.k + 16 * hit)
+	for _, a in b.arms do
+		a.part.CFrame = b.at * ang(0, b.turn * a.way, 0) * a.off
+	end
+	local beat = 0.5 + 0.5 * sin(t * 2.1)
+	b.seam.Transparency = math.clamp(open * 6, 0, 1)
+	b.seam.Color = VIOLET:Lerp(Color3.fromRGB(120, 232, 200), beat * 0.35)
+	b.glow.Color = DEEP:Lerp(Color3.fromRGB(120, 80, 220), hit * 0.8)
+	b.light.Brightness = 0.45 + beat * 0.2 + math.clamp(open, 0, 1) * 1.1 + hit * 3
+	b.dust.Enabled = open > 0.25
 end
 
 return Galley

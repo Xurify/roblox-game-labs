@@ -16,6 +16,7 @@ return function(Lab)
 		end
 	end
 	local trips, last, quiet = 0, os.clock(), 0
+	local lost = false
 	local QUIET = { moods = true, state = true, work = true, crew = true, courage = true, shop = true, mug = true }
 	tell.OnClientEvent:Connect(function(what, d)
 		if QUIET[what] then
@@ -38,6 +39,19 @@ return function(Lab)
 		if what == "ticket" then
 			trips += 1
 		end
+		-- the complaints of the private school: some kids get one on the way, so that all of it can be seen
+		if OPTIONS.gripes and what == "phase" and d.phase == "road" and d.leg and d.leg >= 2 then
+			for i, g in { "cold", "ignored", "dark" } do
+				task.delay(3 + i, function()
+					ask:FireServer("test", "gripe", g)
+				end)
+			end
+		end
+		for topic, wait_ in { gripe = 1, candy = 0.5, complain = 3.4, call = 1.6 } do
+			if what == topic then
+				task.delay(wait_, shot, topic .. (d.what or d.left or "") .. trips)
+			end
+		end
 		-- the boss has no job for me, so nobody looks at him: one look for the picture
 		if what == "boss" and d.step == "check" and typeof(d.to) == "Vector3" then
 			task.delay(1.5, function()
@@ -52,7 +66,16 @@ return function(Lab)
 		end
 		Lab.log("BEAT", string.format("%.1f", os.clock() - began), what, table.concat(s, " "))
 	end)
+	-- the page everybody sees while the game loads, early and late
+	local page = os.clock()
 	while not Lab.player:GetAttribute("Ready") do
+		local t = os.clock() - page
+		if t > 2 then
+			shot("load1")
+		end
+		if t > 11 then
+			shot("load2")
+		end
 		task.wait(0.1)
 	end
 	Lab.log("READY", os.clock() - began, "parts", Lab.player:GetAttribute("Parts"))
@@ -61,7 +84,7 @@ return function(Lab)
 	if OPTIONS.first then
 		ask:FireServer("test", "first")
 	end
-	task.wait(1.2)
+	task.wait(5) -- until the loading picture has slid away
 	Lab.shot("title")
 	task.wait(0.5)
 	local gui = Lab.player.PlayerGui
@@ -423,7 +446,7 @@ return function(Lab)
 				use(BusPlan.TEA.Position + Vector3.new(0, 2, 0), "exting", false, true)
 				shot("fire")
 			else
-				use(BusPlan.THINGS[2] + Vector3.new(0, 1.4, 0), "ext_take")
+				use(BusPlan.THINGS[1] + Vector3.new(0, 1.4, 0), "ext_take")
 			end
 			return true
 		end
@@ -585,7 +608,7 @@ return function(Lab)
 				Lab.shot(name)
 			end)
 		end
-		if mine(s) and mine(s).curled then
+		if s.phase ~= "over" and mine(s) and mine(s).curled then
 			-- a ball on the floor: hold the button until it stands again, like the sign says
 			local t = Hands.target
 			for _, k in { "W", "A", "S", "D", "G" } do
@@ -679,7 +702,27 @@ return function(Lab)
 			free()
 			task.wait(2)
 			Lab.shot("over")
-			break
+			if not OPTIONS.again or lost then
+				break
+			end
+			-- lose once, press the button like a player, and look where it leads
+			lost = true
+			for _ = 1, 12 do
+				local b = gui:FindFirstChild("Go", true)
+				if b then
+					Lab.click(b)
+				end
+				task.wait(0.8)
+				if Ride.now().state.phase ~= "over" then
+					break
+				end
+			end
+			task.wait(4)
+			Lab.shot("again")
+			local now = Ride.now().state
+			local shop = workspace:FindFirstChild("Place_workshop", true)
+			Lab.log("AGAIN phase", now.phase, "workshop", shop ~= nil, "riders", next(now.riders) ~= nil)
+			assert(now.phase ~= "over" and shop, "no workshop after a lost trip")
 		end
 	end
 	free()

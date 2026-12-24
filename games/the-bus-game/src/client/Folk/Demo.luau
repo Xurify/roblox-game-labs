@@ -324,10 +324,12 @@ function SHOW.grown()
 		shot("family-" .. i, 0.5)
 	end
 	for _, f in figures do
-		f:wave(4)
+		f:want("angry")
 	end
 	kit.look(v3(0, 44.4, -8.4), v3(0, 43, 0))
-	shot("grown-wave", 0.8)
+	shot("grown-angry", 0.8)
+	kit.look(v3(-2.8, 44.2, -5.6), v3(-2.8, 43.4, 0))
+	shot("grown-angry-near", 0.8)
 end
 
 -- home at last

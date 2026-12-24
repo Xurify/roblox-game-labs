@@ -769,7 +769,7 @@ return function(t)
 	)
 	-- ------------------------------------------------------------ the kid in the costume (docs/wear.md, part 3)
 	t.test("the kid in the costume: hold out a paw and the thing is back; nobody says a word and it is gone", function()
-		for _, what in { "lamp", "extinguisher", "mug", "blankets" } do
+		for _, what in { "lamp", "mug", "blankets" } do
 			for _, asked in { true, false } do
 				local trip, pass, log = go({ 1 }, { trip = 4 })
 				kids(trip)
@@ -835,15 +835,100 @@ return function(t)
 		local run = Run.new({ bus = BusPlan, sample = Plain.Sample.plan, seed = 3, now = 0 })
 		run:join(1, Profile.new())
 		run.number = 4
-		run.missing = { { what = "lamp", n = 7 }, { what = "mug", n = 2 }, { what = "extinguisher", n = 1 } }
+		run.missing = { { what = "lamp", n = 7 }, { what = "mug", n = 2 } }
 		run:prepare()
 		local s = run.trip:state()
 		t.eq(s.lamps[7], false)
 		t.eq(#s.things, 1)
-		t.eq(#s.missing, 3)
+		t.eq(#s.missing, 2)
 		run:begin(1)
 		t.eq(#run.trip:state().missing, 0)
 		t.eq(run.trip:state().lamps[7], true)
+	end)
+	t.test("a lost trip that begins again is told as a new one, also when everything else is the same", function()
+		local Run = require("../src/shared/Sim/Run")
+		local Profile = require("../src/shared/Sim/Profile")
+		local run = Run.new({ bus = BusPlan, sample = Plain.Sample.plan, seed = 3, now = 0 })
+		run:join(1, Profile.new())
+		local function last()
+			local found
+			for _, e in run:step(0.1) do
+				if e[1] == "state" then
+					found = e[2].state
+				end
+			end
+			return found
+		end
+		local before = last()
+		t.ok(before, "whoever joins is told everything")
+		run.trip:finish("storm")
+		for _ = 1, 12 do
+			run:step(0.1)
+		end
+		run:act(1, "again")
+		local after = last()
+		t.ok(after, "and so is whoever begins again")
+		t.eq(after.phase, "workshop")
+		t.ok(after.begun ~= before.begun, "the client could not tell the new trip from the lost one")
+		t.eq(next(after.riders), nil, "nobody of the lost trip is still on board")
+	end)
+	-- ------------------------------------------------------------ fresh air
+	t.test("a kid that is too hot is happy as soon as somebody opens the window of its row", function()
+		local trip, pass = go({ 1 })
+		trip:act(1, "wheel", false) -- whoever drives has no hand free
+		kids(trip, 0.5)
+		trip.chores = 0
+		for i = 1, 10 do
+			trip.windows[i].open = false
+		end
+		local id, r = next(trip.riders)
+		r.want, r.since = "hot", trip.t
+		local row = BusPlan.SEATS[r.seat].row
+		local other = row % 5 + 1
+		trip:place(1, vector.create(-4, 0, BusPlan.ROW_Z[other]))
+		trip:act(1, "use", "window:" .. other)
+		t.eq(trip.riders[id].want, "hot", "the wrong window does not help")
+		trip:place(1, vector.create(-4, 0, BusPlan.ROW_Z[row]))
+		trip:act(1, "use", "window:" .. row)
+		t.eq(trip.riders[id].want, nil)
+		t.ok(trip.riders[id].mood > 0.5)
+		-- pleasant for a while, then it is a draught
+		local mood = trip.riders[id].mood
+		pass(10)
+		t.near(trip.riders[id].mood, mood, 0.001)
+		pass(30)
+		t.ok(trip.riders[id].mood < mood, "a window that stays open costs nothing")
+	end)
+	t.test("no window is opened in the storm: shutting it again would be a job for nothing", function()
+		local trip = go({ 1 })
+		trip:act(1, "wheel", false)
+		trip.phase = "caught"
+		trip:place(1, vector.create(-4, 0, BusPlan.ROW_Z[3]))
+		trip:act(1, "use", "window:3")
+		t.eq(trip.windows[3].open, false)
+	end)
+	t.test("somebody of the crew sits down, and gets up for a kid that needs the last place", function()
+		local trip, pass = go({ 1, 2 })
+		trip:act(1, "wheel", false)
+		local at = BusPlan.SEATS[3].at.Position
+		trip:place(1, at)
+		trip:act(1, "use", "seat:15")
+		t.eq(trip.members[1].seat, nil, "that bench is still folded up")
+		trip:act(1, "use", "seat:3")
+		t.eq(trip.members[1].seat, 3)
+		trip:place(2, at)
+		trip:act(2, "use", "seat:3")
+		t.eq(trip.members[2].seat, nil, "one on each place")
+		trip.members[1].courage = 50
+		pass(2)
+		t.ok(trip.members[1].courage > 50.5, "sitting is a rest")
+		trip:act(1, "use", "stand")
+		t.eq(trip.members[1].seat, nil)
+		trip:act(1, "use", "seat:3")
+		trip:act(1, "wheel", false)
+		t.eq(trip.members[1].seat, 3)
+		trip:place(1, vector.create(0, 0, 15))
+		t.eq(trip.members[1].seat, nil, "whoever is somewhere else does not sit")
 	end)
 	-- ------------------------------------------------------------ harmless accidents (docs/what-connects.md, number 4)
 	t.test("foam, box and brake: a laugh, never courage, never twice within 10 s", function()

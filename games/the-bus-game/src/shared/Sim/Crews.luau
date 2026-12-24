@@ -139,7 +139,7 @@ local function evidence(self: Bot, at: any, most: number)
 	for _, th in trip.things do
 		table.insert(
 			near,
-			{ key = "t" .. th.id, d = flat(self.bus.THINGS[th.spot], at) + (if th.spot <= 2 then 3 else 0) }
+			{ key = "t" .. th.id, d = flat(self.bus.THINGS[th.spot], at) + (if th.spot == 1 then 3 else 0) }
 		)
 	end
 	table.sort(near, function(a: any, b: any)
@@ -733,7 +733,17 @@ function Bot.tasks(self: Bot): { Task }
 			if w == "cold" and dry < 1 and me.item ~= "blanket" then
 				continue -- nothing to give yet: hang the damp ones up
 			end
-			if w == "cold" or w == "thirsty" then
+			if w == "hot" and phase ~= "caught" then
+				local seat = bus.SEATS[r.seat]
+				local n = seat.row + (if seat.side == "L" then 0 else 5)
+				add("want" .. id, at, 6 + (trip.t - r.since) * 0.12, function()
+					Bot.go(self, bus.WINDOWS[n].at.Position)
+					sleep(self, 0.2)
+					if not trip.windows[n].open then
+						Bot.act(self, "use", "window:" .. n)
+					end
+				end)
+			elseif w == "cold" or w == "thirsty" then
 				add("want" .. id, at, if full and w == "thirsty" then 1 else 6 + (trip.t - r.since) * 0.12, function()
 					fetch(self, if w == "cold" then "blanket" else "cocoa")
 					Bot.go(self, at)
@@ -750,9 +760,26 @@ function Bot.tasks(self: Bot): { Task }
 			end
 		end
 	end
+	-- who gets off next and has something to tell at home
+	local leg = trip.plan.legs[trip.leg]
+	local more = trip :: any
+	if leg and (more.candy or 0) > 0 and (phase == "stop" or trip:length() - trip.dist < 700) then
+		for id, r in trip.riders do
+			if r.gripes and #r.gripes > 0 and not r.sweet and more.getsOff(r, leg.stop) then
+				local to = if r.up then self.at else bus.SEATS[r.seat].at.Position
+				add("candy" .. id, to, 8, function()
+					if not r.up then
+						Bot.go(self, to)
+					end
+					sleep(self, 0.2)
+					Bot.act(self, "use", "candy:" .. id)
+				end)
+			end
+		end
+	end
 	if phase ~= "stop" or trip.lead > 20 then
 		for n, win in trip.windows do
-			if win.open then
+			if win.open and trip.t - (win.air or -1e9) > trip.tune.AIR * 0.8 then
 				add("window" .. n, bus.WINDOWS[n].at.Position, if phase == "caught" then 13 else 5, function()
 					Bot.go(self, bus.WINDOWS[n].at.Position)
 					sleep(self, 0.2)
@@ -854,6 +881,30 @@ function Bot.tasks(self: Bot): { Task }
 			Bot.hold(self, "lever", 2, function()
 				return trip.pullTo ~= nil
 			end)
+		end)
+	end
+	for _, n in trip.leaks or {} do
+		if bus.LEAKS[n] then
+			add("leak" .. n, bus.LEAKS[n], 12, function()
+				Bot.go(self, bus.LEAKS[n])
+				Bot.hold(self, "leak:" .. n, 3.2, function()
+					return table.find(trip.leaks, n) ~= nil
+				end)
+			end)
+		end
+	end
+	if
+		rack
+		and #rack.hang > 0
+		and trip.t >= rack.asideTill
+		and not trip.parts.rackup
+		and trip.driver
+		and trip.driver ~= self.user
+	then
+		add("rack_aside", trip.rackAt, 5.5, function()
+			Bot.go(self, trip.rackAt)
+			sleep(self, 0.2)
+			Bot.act(self, "use", "rack")
 		end)
 	end
 	return list

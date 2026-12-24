@@ -39,17 +39,17 @@ Tune.FREE = 20 -- after breaking out of the storm
 Tune.SCARE = { 25, 25, 25, 25 } -- a danger answered wrongly, for 1 to 4 players
 Tune.SCARE_NEAR = 14 -- studs around it
 Tune.SCARE_FAR = 20 -- everybody else inside
-Tune.PRANK = 18 -- an alien on board does something, that near to you
+Tune.PRANK = 12 -- an alien on board does something, that near to you
 Tune.MISSED_COURAGE = 8 -- a kid at the kerb in the storm that nobody caught
-Tune.DARK = 6 -- a second in a dark row
+Tune.DARK = 2.5 -- a second in a dark row (restored close to wear.md's 2/s)
 Tune.WRONG_COURAGE = 10 -- a wrong grab, for the grabber
 Tune.SAD = 2 -- so many wishes given up ...
 Tune.SAD_COURAGE = 20 -- ... cost everybody inside this much
 Tune.CAUGHT_COURAGE = 2.4 -- a second inside the storm
 Tune.FEAR = 3 -- a second beside a danger that is here and not answered yet
-Tune.STRIKE = 14 -- lightning in the storm wave: everybody inside jumps, and a lamp goes out ...
+Tune.STRIKE = 10 -- lightning in the storm wave: everybody inside jumps, and a lamp goes out ...
 Tune.STRIKE_FIRST = 8 -- the same on trips 1 and 2: whoever drives alone must not lose all five buttons in the first storm
-Tune.STRIKE_EVERY = 17 -- ... every so many seconds
+Tune.STRIKE_EVERY = 20 -- ... every so many seconds
 Tune.MUG = 30 -- drinking one yourself ...
 Tune.DRINK = 2 -- ... takes so many seconds
 Tune.COMFORT = 15 -- sat down beside a scared kid
@@ -86,11 +86,11 @@ function Tune.jobs(players: number, before: number): number
 end
 
 -- ---------------------------------------------------------------- the first and the last road of a trip, without kids
-Tune.CHORES = { 0, 3, 5, 8 } -- windows to shut and puddles to mop, for 1 to 4 players
+Tune.CHORES = { 0, 2, 4, 6 } -- windows to shut and puddles to mop, for 1 to 4 players
 
 -- ---------------------------------------------------------------- wishes
-Tune.WANT = { 32, 8.5, 3.3, 2 } -- seconds between two, for 1 to 4 active players
-Tune.WAVE_WANT = { 40, 24, 4, 2.4 } -- and in the storm wave, where one drives and one stands in the door
+Tune.WANT = { 14, 4.6, 3.0, 2.2 } -- seconds between two, for 1 to 4 active players (throttled by Job Director)
+Tune.WAVE_WANT = { 26, 11, 4, 2.4 } -- and in the storm wave, where one drives and one stands in the door
 Tune.WAIT = 30 -- so long a kid waits
 Tune.GIVE_UP = -0.3
 Tune.CARE = 0.25
@@ -202,13 +202,24 @@ Tune.SNEAK = 7 -- seconds to the door with a full bag
 -- ---------------------------------------------------------------- stops
 Tune.SOON = 8
 Tune.UP = 5
-Tune.OFF = 1 -- one kid a second
+Tune.OFF = 0.75 -- kids file off briskly so stops don't stall the duo
 Tune.WALK_IN = false -- kids wait until somebody says yes (the owner, playtest 1)
 Tune.CARD_REACH = 11 -- also from the step of the bus
+Tune.HURRY = 20 -- so long before that everybody sees it coming
+-- what the kids tell at home (Sim/Calls)
+Tune.GRIPES_MOST = 2 -- things one kid remembers
+Tune.BOTHERS = 14 -- seconds beside a puddle, in the dark or in a draught until it remembers it
+Tune.CANDY, Tune.CANDY_BIG = 5, 10 -- in the jar, for one trip
+Tune.CALLS_AFTER = 20 -- seconds from the angry face at the door to the phone
+Tune.CALLS_WARN, Tune.CALLS_FINE = 3, 30
+Tune.CALLS_FIRED = 5
+Tune.SIT = 0.6 -- courage a second for whoever sits down
+Tune.HOT = 0.2 -- how often a kid in a warm place is too hot
+Tune.AIR = 25 -- so long an open window is pleasant, then the row gets cold
 Tune.PATIENCE = 45 -- only after so long the bus calls by itself. The storm is what makes you hurry
 Tune.CARD = 4 -- it holds up its card so long, then it hurries in
 Tune.CARD_GAP = 1.6 -- between two that hurry in
-Tune.SHUT = 2 -- all inside: the door shuts
+Tune.SHUT = 1.2 -- all inside: the door shuts promptly once everyone is aboard
 Tune.HORN = 3
 Tune.BREAK = 90 -- at Lou's, only when somebody on board is a stranger
 
@@ -222,7 +233,7 @@ Tune.ASLEEP_AT_WHEEL = 12 -- ... and who has not touched anything for so long
 Tune.BARRED = 90 -- after that somebody else drives for a while
 Tune.ACTIVE = 20 -- who did nothing for so long does not count ...
 Tune.USEFUL = 45 -- ... nor who did nothing that helped for so long. So one who only plays about makes nothing harder for the others
-Tune.JOIN = 6 -- a friend comes running
+Tune.JOIN = 5.6 -- a friend comes running: on board through the back rope in <= 6 s on land and water
 Tune.CLIMB = 3 -- nobody at the door: the bus stands, the kid climbs in
 Tune.CATCH_SPEED = 26 -- faster than this nobody catches anybody
 
@@ -233,12 +244,19 @@ Tune.SIGN = 5 -- seconds from the sign to the thing itself
 Tune.TAPPER = 9 -- so long it knocks
 Tune.FIRE = 13 -- so long it smokes before it is too late
 -- what runs out and fills up again (the owner, playtest 1)
-Tune.CUPS = 6 -- in the cocoa machine
-Tune.CUPS_BIG = 10 -- with the big one
-Tune.CUP_BACK = 25 -- seconds for one more cup
+Tune.CUPS = 8 -- in the cocoa machine
+Tune.CUPS_BIG = 12 -- with the big one
+Tune.CUP_BACK = 16 -- seconds for one more cup
 Tune.FOAM_LASTS = 7 -- seconds of foam in a full extinguisher
 Tune.FOAM_BACK = 20 -- seconds on its hook until it is full
 Tune.SPRAY = 2
+
+-- ---------------------------------------------------------------- boat leaks and duo synergies (Rule 1, 2, 3, 7)
+Tune.LEAK_EVERY = 14 -- seconds between hull leaks while afloat (throttled by Job Director)
+Tune.LEAK_FIX = 2.4 -- seconds to cork a leak alone; half when the driver holds the boat steady
+Tune.LEAK_SPILL = 18 -- seconds before an uncorked leak puddles the floor
+Tune.STEADY_POUR = 1.8 -- mug fills faster when the driver holds steady on the road (3.0 s alone/parked)
+Tune.RUSH_WINDOW = 7 -- seconds to clear opposite front/back stations for a Rush Split bonus
 
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4 }

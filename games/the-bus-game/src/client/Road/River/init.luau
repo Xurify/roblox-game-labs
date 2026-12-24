@@ -34,7 +34,7 @@ local kit: { [string]: MeshPart } = {}
 local giant: Content? = nil
 -- what people bump into where the bus stands beside it
 local SOLID: { [string]: boolean } =
-	{ kerb = true, post = true, lamp = true, tree = true, poplar = true, barrier = true, boat = true }
+	{ kerb = true, post = true, lamp = true, tree = true, poplar = true, bush = true, barrier = true, boat = true }
 local function finish(name: string, b: Carve.Builder?, o: Mesh.BuildOptions?, behind: number?): MeshPart?
 	if not b then
 		return nil

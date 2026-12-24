@@ -21,22 +21,6 @@ return function(H: any): any
 			local n = self.rng:pick(on)
 			return n, self.bus.LAMPS[n]
 		end,
-		extinguisher = function(self: any): (number?, any)
-			for i, th in self.things do
-				if th.id <= 102 and #self.things > 1 then
-					for _, m in self.members do
-						if m.itemId == th.id and m.item == "extinguisher" then
-							return nil
-						end
-					end
-					local other = self.things[if i == 1 then 2 else 1]
-					if other and other.id <= 102 then
-						return th.id - 100, self.bus.THINGS[th.spot]
-					end
-				end
-			end
-			return nil
-		end,
 		mug = function(self: any): (number?, any)
 			for n = 1, 2 do
 				if self.gone["mug1"] or self.gone["mug2"] then
@@ -62,7 +46,7 @@ return function(H: any): any
 		if #self.missing >= 3 then
 			return nil
 		end
-		local order = { "lamp", "extinguisher", "mug", "blankets" }
+		local order = { "lamp", "mug", "blankets" }
 		self.rng:shuffle(order)
 		if first then
 			table.insert(order, 1, first)
@@ -90,17 +74,6 @@ return function(H: any): any
 			self.gone["lamp" .. n] = away or nil
 			self.lamps[n] = not away
 			H.tell(self, "lamp", { n = n, on = not away, why = "taken" })
-		elseif what == "extinguisher" and n then
-			if away then
-				for i, th in self.things do
-					if th.id == 100 + n then
-						table.remove(self.things, i)
-						break
-					end
-				end
-			else
-				table.insert(self.things, n, { id = 100 + n, kind = "extinguisher", spot = n })
-			end
 		elseif what == "mug" and n then
 			self.gone["mug" .. n] = away or nil
 			self.mugs[n], self.filling[n] = 0, false

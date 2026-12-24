@@ -1,5 +1,5 @@
 --!strict
---[[ Client entry point: builds the bus and the depot behind a wet windscreen, then connects everything. ]]
+--[[ Client entry point: builds the bus and the depot behind a drawn page, then connects everything. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -37,7 +37,7 @@ pcall(function()
 	end
 end)
 
--- what everybody sees while the first things are built: the wet windscreen
+-- what everybody sees while the first things are built: a drawn evening with the bus on its way
 local Glass = nil :: any
 do
 	local moments = script.Parent:FindFirstChild("Moments")
@@ -99,7 +99,7 @@ local function reach(k: number)
 		pcall(Glass.reach, k)
 	end
 end
--- behind the rain nobody needs 60 pictures a second: more of every frame goes into building. Afterwards back to small bites
+-- behind that page nobody needs 60 pictures a second: more of every frame goes into building. Afterwards back to small bites
 local function hurry(on: boolean)
 	for _, b in
 		{
@@ -296,9 +296,20 @@ local function play()
 		return
 	end
 	Ride.playing = true
-	moment("enter")
-	Hands.away(false)
-	Hands.free(true)
+	local function enter(cut: boolean?)
+		moment("enter", { cut = cut })
+		Hands.away(false)
+		Hands.free(true)
+	end
+	if Ride.viewing and Glass then
+		Glass.dark(function()
+			Ride.view(false)
+			enter(true)
+		end)
+	else
+		Ride.view(false)
+		enter()
+	end
 end
 Ride.play = play
 local function title()
@@ -308,9 +319,20 @@ local function title()
 		play()
 	end
 end
+do -- the road is already there: a place on it stands behind the title
+	local from = os.clock()
+	while not (road :: any).scene and os.clock() - from < 8 do
+		task.wait()
+	end
+	local ok, why = pcall(Ride.view, true)
+	if not ok then
+		warn("view: " .. tostring(why))
+	end
+	task.wait(0.35)
+end
 if Glass then
 	pcall(Glass.wipe)
-	task.wait(0.4)
+	task.wait(0.75)
 end
 title()
 mark("title")

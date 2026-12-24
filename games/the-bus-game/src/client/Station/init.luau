@@ -289,7 +289,7 @@ function Station.new(kit: TripTypes.Kit): any
 		return l
 	end
 	lamp(Shapes.ROOF + v3(-1.5, Shapes.UNDER - 2.2, 0), 30, 1.5, nil, true)
-	lamp((P * cf(0, H, 2.6)).Position, 9, 0.7)
+	lamp((P * cf(0, H, 4)).Position, 9, 0.3)
 	self.looLight = lamp((L * cf(0, 6.6, 2.2)).Position, 13, 0.9)
 	lamp((Shapes.SNACK * cf(-0.3, 3.6, 2.4)).Position, 11, 0.7)
 	lamp((Shapes.SIGN * cf(0, 24, 5)).Position, 22, 0.8)

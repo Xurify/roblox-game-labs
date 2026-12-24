@@ -22,7 +22,7 @@ export type Hooks = {
 	book: (() -> ())?,
 	volume: ((string, number) -> ())?,
 }
-Board.values = { sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 1, radio = 1 } :: { [string]: number }
+Board.values = { sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 0, radio = 0 } :: { [string]: number }
 for _, group in { "engine", "weather", "hands", "signs" } do
 	Board.values[group] = 1
 end
@@ -230,7 +230,7 @@ function PAGE.audio(d, b)
 	end, "Q"))
 end
 local function say(b: Frame, id: string, y: number)
-	Set.text(b, Words.get(id), 33, Color3.fromHex("2A4BA0"), 308, y, 440, 150, { font = Look.HAND, line = 1 })
+	Set.text(b, Words.get(id), 31, Look.INK, 308, y, 440, 150, { font = Look.CALM, line = 1.05 })
 end
 function PAGE.leave(d, b)
 	say(b, "leave_body", 300)
@@ -306,7 +306,7 @@ function Board.show(name: string?, o: Hooks?)
 	open = d
 	local b = Set.frame(d.frame, "Sheet", 620, 700, 330, 356, 3)
 	Set.image(b, "board", 310, 350, 1)
-	Set.image(b, "repsheet", 316, 382, 2)
+	Set.sheet(b)
 	Set.image(b, "clip", 306, 50, 8)
 	Set.text(b, Words.get(TITLE[name]), 50, NAVY, 308, 134, 470, 58, { left = true })
 	local l = Instance.new("Frame")

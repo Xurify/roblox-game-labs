@@ -82,7 +82,7 @@ end
 local function board(f: Frame, x: number, y: number): Frame
 	local b = Set.frame(f, "Board", 620, 700, x, y, 3)
 	Set.image(b, "board", 310, 350, 1)
-	Set.image(b, "repsheet", 316, 382, 2)
+	Set.sheet(b)
 	Set.image(b, "clip", 306, 50, 8)
 	return b
 end
@@ -99,23 +99,25 @@ local function rule(f: Frame, y: number, thick: number, colour: Color3)
 	l.Parent = f
 end
 -- "Kids home ........ 4 of 4"
-local function row(f: Frame, y: number, text: string, w: number): TextLabel
-	local name =
-		Set.text(f, text, 25, Look.INK, 72 + 150, y, 300, 32, { font = Look.CALM, left = true, scaled = false })
-	local wide = math.max(name.TextBounds.X, 40)
+-- The dots start at one place in every row: how wide a word is, is only known once its letters are there.
+local function row(f: Frame, y: number, text: string, w: number, size: number?): TextLabel
+	local tall = size or 25
+	Set.text(f, text, tall, Look.INK, 72 + 150, y, 300, 40, { font = Look.CALM, left = true, scaled = false })
+	local from = 6.7 * tall
+	local room = w - from - 96
 	local dots = Set.text(
 		f,
-		string.rep(".", math.max(0, math.floor((w - 90 - wide) / 9.4))),
+		string.rep(".", math.max(0, math.floor(room / 3.9))),
 		25,
 		Color3.fromHex("A89880"),
-		72 + wide + 8 + 150,
+		72 + from + 150,
 		y,
 		300,
 		32,
 		{ font = Look.CALM, left = true, scaled = false }
 	)
 	dots.Name = "Dots"
-	return Set.text(f, "", 36, Look.INK, 72 + w - 60, y - 1, 120, 40, { right = true, scaled = false })
+	return Set.text(f, "", tall + 11, Look.INK, 72 + w - 60, y - 1, 120, 46, { right = true, scaled = false })
 end
 local function count(l: TextLabel, to: number, say: (number) -> string, seconds: number)
 	local t = 0
@@ -158,7 +160,10 @@ local function homeStamp(p: Frame, k: number): Frame
 	local h = Set.frame(p, "Stamp", 130, 54, 74, 142, 6)
 	Move.scale(h, k)
 	Set.image(h, "homestamp", 65, 27, 1)
-	Set.text(h, Words.get("ui_rep_home_stamp"), 30, GREEN, 65, 28, 100, 32, { z = 2 })
+	local label = Words.get("ui_rep_home_stamp")
+	if label ~= "" then
+		Set.text(h, label, 30, GREEN, 65, 28, 100, 32, { z = 2 })
+	end
 	h.Rotation = math.random(-9, 5)
 	h.Visible = false
 	return h
@@ -214,8 +219,27 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	open = d
 	local f = d.frame
 	local b = board(f, 310, 356)
-	Set.text(b, Words.get("ui_rep_title"), 54, Color3.fromHex("20345A"), 72 + 170, 132, 340, 60, { left = true })
-	Set.text(b, Words.get("ui_trip_done", { n = data.trip }), 34, Look.CORAL, 544 - 90, 138, 180, 40, { right = true })
+	local title = Words.get("ui_rep_title")
+	if title ~= "" then
+		Set.text(b, title, 54, Color3.fromHex("20345A"), 72 + 170, 132, 340, 60, { left = true })
+		Set.text(b, Words.get("ui_trip_done", { n = data.trip }), 34, Look.CORAL, 544 - 90, 138, 180, 40, {
+			right = true,
+		})
+	else
+		Set.text(
+			b,
+			Words.get("ui_trip_done", { n = data.trip }),
+			52,
+			Color3.fromHex("20345A"),
+			72 + 170,
+			132,
+			340,
+			60,
+			{
+				left = true,
+			}
+		)
+	end
 	rule(b, 168, 3.4, Color3.fromHex("20345A"))
 	-- the photographs: one row up to eight, then two
 	local rows = if #shots > 8 then 2 else 1
@@ -230,7 +254,11 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	end
 	local kids = row(b, 352, Words.get("ui_trip_home"), 276)
 	local box = row(b, 396, Words.get("ui_rep_aliens"), 276)
-	local coins = row(b, 440, Words.get("ui_trip_coins"), 276)
+	local coinLabel = Words.get("ui_trip_coins")
+	local coins = row(b, 440, coinLabel, 276)
+	if coinLabel == "" then
+		Set.image(b, "coin", 88, 440, 3, 0.72)
+	end
 	-- the word
 	local word = Set.frame(b, "Word", 212, 108, 458, 396, 6)
 	word.Rotation = -9
@@ -238,29 +266,11 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	Set.image(word, "stampframe", 106, 54, 1, 1.04, Look.CORAL)
 	local said = Trip.word(home, of, aliens, 2)
 	Set.text(word, Words.get(said), 50, Look.CORAL, 106, 54, 166, 60, { z = 2 }).TextTransparency = 0.06
-	rule(b, 480, 1.6, GREY)
-	-- one line by hand
-	local remark: TextLabel? = nil
-	local name: ImageLabel? = nil
-	if data.remark and Words.has(data.remark.id) then
-		Set.text(b, Words.get("ui_rep_from_" .. data.remark.by), 20, GREY, 72 + 150, 504, 300, 26, {
-			font = Look.CALM,
-			left = true,
-		})
-		local l = Set.text(b, Words.get(data.remark.id), 32, BLUE, 308, 556, 468, 74, { font = Look.HAND, line = 0.92 })
-		l.Rotation = -1.4
-		l.MaxVisibleGraphemes = 0
-		remark = l
-		local q = Set.image(b, "squiggle", 466, 622, 3)
-		q.Visible = false
-		name = q
-	end
-	-- the drawing waits behind the board
+	-- the drawing waits behind the board (no thin handwriting caption; the picture speaks for itself)
 	local paper: Frame? = nil
 	if star then
 		local who = me.crew[star.user] or { animal = me.animal, stripe = me.stripe }
-		local text = Words.get("thx_" .. star.what .. "_" .. (1 + (data.trip or 1) % 2))
-		local p = Drawing.put(f, who.animal, who.stripe, star.what, text, 430, 520, 1)
+		local p = Drawing.put(f, who.animal, who.stripe, star.what, "", 430, 520, 1)
 		Move.scale(p, 0.92)
 		p.Rotation = 2
 		paper = p
@@ -278,7 +288,7 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 			end
 			land(p, ((i * 37) % 9) - 4.5)
 			Move.sound("signs_photo", 0.6)
-			if shots[i].home then
+			if shots[i].home and Words.get("ui_rep_home_stamp") ~= "" then
 				Move.delay(gap * 0.55, function()
 					if still() then
 						stamp(homeStamp(p, 1.02), d, 3)
@@ -304,22 +314,6 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 		end
 		stamp(word, d, 13)
 		Move.wait(0.6)
-		local l, q = remark, name
-		if l and q then
-			local n = utf8.len(l.Text) or #l.Text
-			local t = 0
-			Move.sound("signs_pen", 0.5)
-			Move.run(function(dt)
-				t += dt
-				l.MaxVisibleGraphemes = math.floor(t * 34)
-				if t * 34 > n then
-					l.MaxVisibleGraphemes = -1
-					q.Visible = true
-				end
-				return l.Parent ~= nil and t * 34 <= n
-			end)
-			Move.wait(n / 34 + 0.35)
-		end
 		local p = paper
 		if p and still() then
 			-- slides out from below the board and stays a little crooked
@@ -353,8 +347,10 @@ function Trip.over(data: any, done: (string) -> ())
 	local now = run
 	local d: Desk.Desk
 	local gone = false
+	local born = os.clock()
 	local function go()
-		if gone or run ~= now then
+		-- whoever still held E when it ended has not read anything yet
+		if gone or run ~= now or os.clock() - born < 1.4 then
 			return
 		end
 		gone = true
@@ -375,33 +371,51 @@ function Trip.over(data: any, done: (string) -> ())
 	})
 	open = d
 	local b = board(d.frame, 330, 356)
-	Set.text(b, Words.get("ui_run_over"), 60, Color3.fromHex("20345A"), 308, 136, 470, 66, {})
-	rule(b, 176, 3.4, Color3.fromHex("20345A"))
 	Set.text(
 		b,
-		Words.get(if data.why == "storm" then "ui_lost_storm" else "ui_lost_courage"),
-		31,
-		BLUE,
+		Words.get(if data.why == "fired" then "ui_fired_title" else "ui_run_over"),
+		60,
+		Color3.fromHex("20345A"),
 		308,
-		222,
-		440,
-		70,
-		{ font = Look.HAND, line = 0.92 }
+		136,
+		470,
+		66,
+		{}
 	)
+	rule(b, 176, 3.4, Color3.fromHex("20345A"))
 	-- how far: the largest thing on the sheet
-	local n = Set.text(b, Words.get("ui_run_reached", { n = data.trip }), 104, Look.INK, 308, 350, 460, 120, {})
+	local n = Set.text(b, Words.get("ui_run_reached", { n = data.trip }), 116, Look.INK, 308, 254, 460, 130, {})
 	n.Visible = false
-	Set.text(b, Words.get("ui_run_kids", { n = data.kids }), 30, Look.INK, 308, 440, 460, 40, { font = Look.CALM })
-	rule(b, 484, 1.6, GREY)
-	local best = Set.frame(b, "Best", 300, 100, 308, 548, 6)
+	-- why it ended: printed, in the darkest ink there is
+	Set.text(
+		b,
+		Words.get(
+			if data.why == "storm"
+				then "ui_lost_storm"
+				elseif data.why == "fired" then "ui_fired_line"
+				else "ui_lost_courage"
+		),
+		32,
+		Look.INK,
+		308,
+		352,
+		430,
+		76,
+		{ font = Look.CALM, line = 1 }
+	)
+	rule(b, 408, 1.6, GREY)
+	local kids = row(b, 448, Words.get("ui_trip_home"), 472, 31)
+	local coins = row(b, 504, Words.get("ui_trip_coins"), 472, 31)
+	kids.Text, coins.Text = "0", "0"
+	local best = Set.frame(b, "Best", 300, 100, 308, 590, 6)
 	best.Rotation = -5
 	best.Visible = false
-	Set.nine(best, "stampframe", 150, 50, 300, 92, 24, 1).ImageColor3 = if data.isBest then Look.CORAL else GREY
+	Set.nine(best, "stampframe", 150, 50, 300, 92, 24, 1).ImageColor3 = if data.isBest then Look.CORAL else BLUE
 	Set.text(
 		best,
 		Words.get("ui_run_best", { n = data.best or data.trip }),
 		36,
-		if data.isBest then Look.CORAL else GREY,
+		if data.isBest then Look.CORAL else BLUE,
 		150,
 		50,
 		250,
@@ -417,9 +431,12 @@ function Trip.over(data: any, done: (string) -> ())
 			land(n, 0, 1.6)
 			d.jolt(-6)
 			Move.sound("signs_stamp", 0.7)
+			count(kids, data.kids or 0, tostring, 0.6)
+			count(coins, data.coins or 0, tostring, 0.6)
 		end
 		Move.wait(0.7)
-		if d.open then
+		-- nobody needs a stamp that says nought
+		if d.open and (data.best or 0) > 0 then
 			stamp(best, d, if data.isBest then 14 else 6)
 		end
 	end)

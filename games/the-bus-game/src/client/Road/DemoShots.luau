@@ -1,6 +1,8 @@
 --!strict
 --[[ DemoShots: which pictures the demo takes. The attribute `Only` of the workspace picks some of the sets by name, with commas
 between them; without it all of them are taken. Every set is a list of pictures: from the wheel, from a seat, from outside. ]]
+local Carve = require(script.Parent.Kit.Carve)
+local Homes = require(script.Parent.Kit.Homes)
 local v3 = Vector3.new
 local Shots = { LANDS = { "HILL", "LOW" } }
 
@@ -46,6 +48,80 @@ function sets.hill(s: any)
 	places(s, "HILL", 14, 2600, "hill", list)
 end
 
+-- the cats close up, then the first one that sits on a wall, as the driver sees it
+function sets.cat(s: any)
+	task.wait(1)
+	s.go("HILL", 14, 2600, 480)
+	local mine = {}
+	for i = 1, 3 do
+		local b, g = Homes.cat(i)
+		local at = CFrame.new(-6 + i * 3, 12, -40) * CFrame.Angles(0, math.pi + (i - 2) * 0.75, 0)
+		table.insert(mine, Carve.set(b, workspace, at, { smooth = 60 }))
+		table.insert(
+			mine,
+			Carve.set(g, workspace, at, { material = Enum.Material.Neon, color = Color3.fromRGB(140, 132, 74) })
+		)
+	end
+	task.wait(1)
+	outside(s, "cat1", v3(0, 14, -32.5), v3(0, 13.3, -40))
+	outside(s, "cat2", v3(-9, 13.5, -40), v3(0, 13.2, -40))
+	for _, x in mine do
+		x:Destroy()
+	end
+	for d = 100, 1100, 60 do
+		s.go("HILL", 14, 2600, d)
+		for _, x in workspace:GetDescendants() do
+			if x:IsA("MeshPart") and string.match(x.Name, "^cat%d$") and x.Position.Z < -12 and x.Position.Z > -75 then
+				s.look(s.eye, x.Position)
+				task.wait(0.6)
+				s.shot("cat3")
+				outside(s, "cat4", x.Position + v3(9, 3, 5), x.Position)
+				return
+			end
+		end
+	end
+end
+
+-- the Lost and Found box: shut, open, just when it swallows; then the same bus with its curtains drawn
+function sets.box(s: any)
+	task.wait(1)
+	s.go("HILL", 14, 2600, 480)
+	local inside = s.kit.bus.inside
+	local run = game:GetService("RunService").Heartbeat:Connect(function(dt: number)
+		s.kit.bus:step(dt)
+	end)
+	local function near(name: string)
+		outside(s, name, v3(1.4, 5.6, 17.4), v3(6.8, 1.9, 20.6))
+	end
+	near("box1")
+	inside:hungry(true)
+	task.wait(0.8)
+	near("box2")
+	outside(s, "box3", v3(4, 6.4, 19.4), v3(6.8, 1.6, 20.6))
+	inside:gulp()
+	inside:hungry(false)
+	task.wait(0.06)
+	s.shot("box4")
+	for n = 1, 10 do
+		inside:curtain(n, 0)
+	end
+	outside(s, "room1", v3(0, 6, 16), v3(0, 5.4, -12))
+	for n = 1, 10 do
+		inside:curtain(n, 1)
+	end
+	s.road:setRoom(1)
+	task.wait(0.8)
+	outside(s, "room2", v3(0, 6, 16), v3(0, 5.4, -12))
+	s.road:setRoom(0)
+	s.kit.bus:window(2, 1)
+	s.kit.bus:window(7, 1)
+	inside:curtain(2, 0)
+	inside:curtain(7, 0)
+	task.wait(1)
+	outside(s, "window1", v3(1, 6, 2), v3(-9, 6.4, -4))
+	run:Disconnect()
+end
+
 function sets.hillbus(s: any)
 	task.wait(1)
 	s.go("HILL", 14, 2600, 480)
@@ -57,6 +133,27 @@ function sets.hillbus(s: any)
 	s.look(v3(5, 5.4, 2), v3(-60, 7, -26), true)
 	task.wait(0.5)
 	s.shot("hb5")
+end
+
+-- which picture stands behind the name of the game
+function sets.title(s: any)
+	task.wait(1)
+	local cam = workspace.CurrentCamera :: Camera
+	local function long(name: string, from: Vector3, to: Vector3, fov: number)
+		s.look(from, to, true)
+		cam.FieldOfView = fov
+		task.wait(0.6)
+		cam.FieldOfView = fov
+		s.shot(name)
+	end
+	for i, d in { 0, 480, 1290 } do
+		s.go("HILL", 14, 2600, d)
+		s.road:setLight(if i == 2 then 0.35 else 0)
+		long("t" .. i .. "a", v3(22, 5, -66), v3(-7, 9, -8), 42)
+		long("t" .. i .. "b", v3(-20, 4, -64), v3(9, 9, -6), 42)
+		long("t" .. i .. "c", v3(34, 9, 2), v3(-10, 9, -12), 50)
+	end
+	s.road:setLight(0)
 end
 
 function sets.storm(s: any)
@@ -189,7 +286,22 @@ function Shots.play(s: any)
 		(light :: any)(s.kit.bus, 1)
 	end
 	for _, name in
-		{ "hill", "hillbus", "storm", "low", "lowbest", "lowbus", "lowstorm", "lowdrive", "up", "down", "hilldrive" }
+		{
+			"cat",
+			"box",
+			"hill",
+			"title",
+			"hillbus",
+			"storm",
+			"low",
+			"lowbest",
+			"lowbus",
+			"lowstorm",
+			"lowdrive",
+			"up",
+			"down",
+			"hilldrive",
+		}
 	do
 		if not wanted or wanted[name] then
 			sets[name](s)

@@ -40,6 +40,7 @@ export type Live = typeof(setmetatable(
 		figures: { any },
 		family: any,
 		father: any,
+		parents: { any },
 		small: any,
 		inside: Vector3,
 		steps: { (any, number) -> () },
@@ -80,6 +81,7 @@ function Live.new(
 		was = model:GetPivot().Position,
 		family = nil,
 		father = nil,
+		parents = {},
 		small = nil,
 		inside = (Live.FRAME * cf(0, 0, -6)).Position,
 		steps = {},
@@ -226,22 +228,43 @@ function Live.figure(self: Live, kind: string, look: number, o: { [string]: any 
 	return nil
 end
 -- who opens: a grown-up, and somebody small who also wants to see the bus
--- They are what their kids are (Town.family). Mother and father together: whoever is mixed can only be seen so
+-- They are what their kids are (Town.family). In Lantern House many families live together, so every species getting off
+-- gets a grown-up of its own kind at the door (no hedgehog kid coming home to only moles or foxes).
 function Live.people(self: Live)
 	local kinds = Town.familyAt(self.id, self.plan, self.stop)
-	-- a second kind gets off as well: then its mother comes too, instead of another one of the first kind
-	local kind = kinds[2] or kinds[1]
-	self.family = self:figure(kind, 1, { grown = true, home = self.id })
-	self.father = self:figure(kinds[1], 40, { grown = true, home = self.id })
+	self.parents = {}
+	if self.id == "lantern" then
+		for i, kind in kinds do
+			local who = self:figure(kind, 1 + (i - 1) * 19, { grown = true, home = self.id })
+			if who then
+				table.insert(self.parents, who)
+			end
+		end
+		if #self.parents == 1 then
+			local other = self:figure(kinds[1], 40, { grown = true, home = self.id })
+			if other then
+				table.insert(self.parents, other)
+			end
+		end
+		self.family = self.parents[1]
+		self.father = self.parents[2]
+	else
+		local kind = kinds[2] or kinds[1]
+		self.family = self:figure(kind, 1, { grown = true, home = self.id })
+		self.father = self:figure(kinds[1], 40, { grown = true, home = self.id })
+		if self.family then
+			table.insert(self.parents, self.family)
+		end
+		if self.father then
+			table.insert(self.parents, self.father)
+		end
+	end
 	self.small = self:figure(kinds[1], self.stop.seed + 11, { home = self.id })
 	self:hide()
 end
 function Live.hide(self: Live)
-	if self.family then
-		self:stand(self.family, cf(-1.6, 0, -5.4))
-	end
-	if self.father then
-		self:stand(self.father, cf(0.2, 0, -5.8))
+	for i, who in self.parents do
+		self:stand(who, cf(-1.6 + (i - 1) * 1.4, 0, -5.4 - (i % 2) * 0.4))
 	end
 	if self.small then
 		self:stand(self.small, cf(1.8, 0, -6))
@@ -311,14 +334,19 @@ function Live.greet(self: Live, kids: { string })
 			end)
 		end)
 	end
-	if f then
+	local n = #self.parents
+	if n > 0 then
+		for i, who in self.parents do
+			local spread = if n <= 2 then 2.4 else math.min(2.2, 6.6 / (n - 1))
+			local x = -1.1 + (i - (n + 1) / 2) * spread
+			local z = 0.4 + (if i % 2 == 1 then 0.5 else 0)
+			walk(who, x, z, 0.25 + (i - 1) * 0.22)
+		end
+	elseif f then
 		walk(f, -2.3, 0.9, 0.25)
 	end
-	if self.father then
-		walk(self.father, 0.1, 0.4, 0.5)
-	end
 	if k then
-		walk(k, 1.5, -1.2, 0.7)
+		walk(k, math.max(1.5, n * 0.7), -1.2, 0.7)
 	end
 	if self.onGreet then
 		self.onGreet(self, kids)

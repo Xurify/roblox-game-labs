@@ -19,7 +19,6 @@ type B = Carve.Builder
 Valley.TILE = 120
 Valley.FLOOR = -42
 local TILE, FLOOR = Valley.TILE, Valley.FLOOR
-local THREAD = c(255, 238, 200)
 local CLOTH = {
 	c(206, 176, 78),
 	c(136, 154, 72),
@@ -63,20 +62,13 @@ function Valley.quilt(seed: number, x0: number, x1: number, cols: number, houses
 					elseif look == 3 and (q + w) % 2 == 0 then
 						k *= 0.88
 					end
-					ids[q][w] = b:vert(v3(x, floor(x, z) + puff * 3, z), tone(col, k))
+					ids[q][w] = b:vert(v3(x, floor(x, z) + puff * 0.8, z), tone(col, 0.55 + 0.45 * k))
 				end
 			end
 			for q = 0, n - 1 do
 				for w = 0, n - 1 do
 					Carve.face(b, ids[q][w], ids[q][w + 1], ids[q + 1][w + 1], ids[q + 1][w], Vector3.yAxis)
 				end
-			end
-			-- thread along two of its sides
-			for s = 0, 5 do
-				local z = za + (zb - za) * (s + 0.5) / 6
-				b:box(v3(0.8, 0.7, 4), 0.03, cf(xa + 1.6, floor(xa, z) + 1.2, z), THREAD)
-				local x = xa + (xb - xa) * (s + 0.5) / 6
-				b:box(v3(4, 0.7, 0.8), 0.03, cf(x, floor(x, za) + 1.2, za + 1.6), THREAD)
 			end
 			-- haystacks, or a row of trees at the edge
 			local mx, mz = (xa + xb) / 2, (za + zb) / 2
@@ -96,11 +88,11 @@ function Valley.quilt(seed: number, x0: number, x1: number, cols: number, houses
 					local z = za + 5 + q * 7.5
 					local r = rng:NextNumber(2.4, 3.6)
 					b:blob(
-						v3(r * 2, r * 2.4, r * 2),
-						1,
+						v3(r * 2, r * 2.2, r * 2),
+						2,
 						cf(x, floor(x, z) + r + 1, z),
 						Green.LEAVES[(q + i) % 4 + 1],
-						Mesh.rough(0.12, 2, q)
+						Mesh.rough(0.06, 2, q)
 					)
 				end
 			end
@@ -108,7 +100,7 @@ function Valley.quilt(seed: number, x0: number, x1: number, cols: number, houses
 	end
 	for i = 1, houses do
 		local x, z = x0 + (x1 - x0) * rng:NextNumber(0.2, 0.9), rng:NextNumber(-46, 46)
-		Green.cottage(b, g, cf(x, floor(x, z) + 2.4, z) * ang(0, rng:NextNumber(0.4, 2.6), 0), 1.5, seed * 5 + i)
+		Green.cottage(b, g, cf(x, floor(x, z) + 0.8, z) * ang(0, rng:NextNumber(0.4, 2.6), 0), 1.5, seed * 5 + i)
 	end
 	return b, g
 end
@@ -363,11 +355,6 @@ function Valley.sleeper(): { [string]: B }
 				for w = 0, n - 1 do
 					Carve.face(quilt, ids[q][w], ids[q][w + 1], ids[q + 1][w + 1], ids[q + 1][w], v3(0, 1, 0))
 				end
-			end
-			for w = 0, 2 do
-				local x = -266 + (i + 0.06) / nx * 352
-				local z = ((j + (w + 0.5) / 3) / nz - 0.5) * 142
-				quilt:box(v3(1.1, 1.1, 4.4), 0.03, cf(x, top(x, z) + 1.6, z), THREAD)
 			end
 		end
 	end

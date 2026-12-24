@@ -338,34 +338,6 @@ function Hall.floor(s: Set)
 				end
 			end
 		end
-		-- paw prints of all who went before you: to the counter, to the parts, to the stove
-		for w, path in
-			{
-				{ v3(15.6, 0, -17.5), v3(20, 0, -24), v3(26.6, 0, -30) },
-				{ v3(15.8, 0, -15), v3(23, 0, -13.6), v3(31.6, 0, -11) },
-				{ v3(15.4, 0, -13), v3(20, 0, -5), v3(26, 0, -1.4) },
-			}
-		do
-			local line = Mesh.curve(path, 12)
-			for i = 1, #line - 1, 2 do
-				local dir = (line[i + 1] - line[i]).Unit
-				local e = if i % 4 == 1 then 0.62 else -0.62
-				local at = CFrame.lookAt(line[i], line[i] + dir)
-					* cf(e, F + 0.02, 0)
-					* ang(0, (hash(i, w) - 0.5) * 0.3, 0)
-				local col = vary(({ CREAM, GOLD, CORAL })[w], 0.84 + hash(w, i) * 0.12)
-				b:lathe({ v2(0.36, 0), v2(0.3, 0.02), v2(0, 0.02) }, 10, at * cf(0, 0, 0.12), col)
-				for k = 0, 3 do
-					local a = (k - 1.5) * 0.52
-					b:lathe(
-						{ v2(0.14, 0), v2(0.1, 0.02), v2(0, 0.02) },
-						7,
-						at * cf(sin(a) * 0.52, 0, 0.1 - cos(a) * 0.52),
-						col
-					)
-				end
-			end
-		end
 		-- where the bus stands: a frame, so that you see where to stop
 		for _, e in { -1, 1 } do
 			for i = 0, 8 do

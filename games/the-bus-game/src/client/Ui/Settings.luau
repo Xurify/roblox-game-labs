@@ -208,50 +208,39 @@ local function make(): Frame
 end
 
 -- the button of this game: coral enamel in brass with a cream word
-function Settings.plate(b: GuiButton, text: string, size: number)
-	local plate = Goods.image(b, "plate", 0, 0)
-	plate.Position = UDim2.new(0.5, 0, 0.5, 5)
-	plate.Size = UDim2.new(1, 28, 1, 26)
-	plate.ZIndex = 1
-	local clip = Instance.new("Frame")
-	clip.Name = "Glint"
-	clip.BackgroundTransparency = 1
-	clip.AnchorPoint = Vector2.new(0.5, 0.5)
-	clip.Position = UDim2.fromScale(0.5, 0.5)
-	clip.Size = UDim2.new(1, -22, 1, -14)
-	clip.ZIndex = 2
-	clip.Parent = b
-	-- it stays inside the plate: what is turned is not cut off by Roblox
-	local g = Goods.image(clip, "glint", 0, 0)
-	g.Size = UDim2.new(0, size * 1.5, 1, 0)
-	g.ImageTransparency = 1
-	for i, o in { { size * 0.055, "5A130E", 0.25 }, { 0, "FFF3D8", 0 } } :: { any } do
-		local l = Instance.new("TextLabel")
-		l.Name = if i == 2 then "Word" else "Edge"
-		l.BackgroundTransparency = 1
-		l.AnchorPoint = Vector2.new(0.5, 0.5)
-		l.Position = UDim2.new(0.5, 0, 0.5, o[1] + 1)
-		l.Size = UDim2.fromScale(0.8, 0.9)
-		l.FontFace = Look.BIG
-		l.TextSize = size
-		l.TextColor3 = Color3.fromHex(o[2])
-		l.TextTransparency = o[3]
-		l.Text = text
-		l.ZIndex = 2 + i
-		l.Parent = b
+-- One button for the whole game: a flat colour, round corners, a soft shadow, large letters. No brass, no shine
+function Settings.plate(b: GuiButton, text: string, size: number, colour: Color3?)
+	local function sheet(name: string, dy: number, z: number, c: Color3): Frame
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.new(0.5, 0, 0.5, dy)
+		f.Size = UDim2.fromScale(1, 1)
+		f.BackgroundColor3 = c
+		f.BorderSizePixel = 0
+		f.ZIndex = z
+		local r = Instance.new("UICorner")
+		r.CornerRadius = UDim.new(0.26, 0)
+		r.Parent = f
+		f.Parent = b
+		return f
 	end
-	-- the light goes over it when it comes, and again now and then
-	task.spawn(function()
-		task.wait(0.25)
-		while b.Parent do
-			g.Position = UDim2.fromScale(0.16, 0.5)
-			Move.to(g, 0.8, { Position = UDim2.fromScale(0.84, 0.5) }, Enum.EasingStyle.Sine)
-			Move.to(g, 0.35, { ImageTransparency = 0.15 })
-			task.wait(0.45)
-			Move.to(g, 0.35, { ImageTransparency = 1 })
-			task.wait(5)
-		end
-	end)
+	local c = colour or Look.CORAL
+	sheet("Shadow", size * 0.13, 1, Look.INK).BackgroundTransparency = 0.62
+	sheet("Edge", size * 0.08, 2, c:Lerp(Look.INK, 0.42))
+	sheet("Face", 0, 3, c)
+	local l = Instance.new("TextLabel")
+	l.Name = "Word"
+	l.BackgroundTransparency = 1
+	l.AnchorPoint = Vector2.new(0.5, 0.5)
+	l.Position = UDim2.fromScale(0.5, 0.5)
+	l.Size = UDim2.fromScale(0.9, 0.9)
+	l.FontFace = Look.BIG
+	l.TextSize = size
+	l.TextColor3 = Color3.fromHex("FFF6E2")
+	l.Text = text
+	l.ZIndex = 4
+	l.Parent = b
 end
 
 function Settings.isOpen(): boolean
@@ -276,7 +265,7 @@ function Settings.toggle(to: boolean?)
 		if not p or open ~= on then
 			return false
 		end
-		if on and not (Goods.has("card") and Goods.has("plate") and Goods.has("knob")) then
+		if on and not (Goods.has("card") and Goods.has("knob")) then
 			p.Visible = false
 			return true
 		end

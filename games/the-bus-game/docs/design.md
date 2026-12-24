@@ -99,7 +99,7 @@ Small, soft, a bit slimy, one big eye, very bad at being a kid. Never gruesome. 
 
 **The fake card:** the photo is alive. The real kid stands in the rain and waves at you. At first it is even another animal than the one who holds the card, and the card says things like ONE NORMAL HARE. Later only the wave is left, and it comes less often.
 **Stopping it at the door starts the hunt, it does not end it.** It pops into its own shape, throws you the card, jumps over your head into the bus and turns into something. You have the card early and saw where it ran. If nobody stops it, it sits down like everybody else and does mischief every 25 s: starts a fight, swaps bags, opens a window, honks.
-**It turns into a copy** of the kid next to it: two of the same hedgehog. **Or into a thing:** there were only two extinguishers before.
+**It turns into a copy** of the kid next to it: two of the same hedgehog. **Or into a thing:** there was only one extinguisher before.
 
 **How to tell, always honest:**
 - In the mirror its one eye glows green, larger than its head, for 2 s right after mischief and about every 12 s. Only the one at the wheel sees it. So it is "back left, I think", not the full answer.

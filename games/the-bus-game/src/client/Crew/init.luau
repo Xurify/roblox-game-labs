@@ -48,6 +48,14 @@ function Crew.item(kit: any, item: string): Model?
 	if item == "wet" then
 		return Rack.bundle()
 	end
+	if item == "plank" then
+		local m = Instance.new("Model")
+		local p = Instance.new("Part")
+		p.Size, p.Material, p.Color = v3(5, 0.34, 1.3), Enum.Material.Wood, Color3.fromRGB(196, 146, 92)
+		p.Parent = m
+		m.PrimaryPart = p
+		return m
+	end
 	local ok, m = pcall(kit.things, item)
 	return if ok then m else nil
 end
@@ -151,6 +159,24 @@ function Crew.point(self: any, at: Vector3)
 	if self.fig then
 		self.fig:point(at)
 	end
+end
+function Crew.action(self: any, kind: string, at: Vector3?)
+	if self.fig then
+		self.fig:action(kind, at)
+	end
+end
+function Crew.spray(self: any, on: boolean)
+	if self.fig then
+		self.fig:spray(on)
+	end
+end
+function Crew.charge(self: any, k: number)
+	if self.fig then
+		self.fig:charge(k)
+	end
+end
+function Crew.nozzleCFrame(self: any): CFrame?
+	return if self.fig then self.fig:nozzleCFrame() else nil
 end
 function Crew.sticky(self: any, seconds: number)
 	if self.fig then

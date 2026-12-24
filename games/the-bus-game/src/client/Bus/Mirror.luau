@@ -128,24 +128,16 @@ local function eyePicture(): Content?
 	end)
 end
 
--- A paw print, white with a dark edge; the colour comes from the stripe
+-- An arrow that points down, white with a dark edge; the colour comes from the stripe
 local function pawPicture(): Content?
 	return Art.once("mirrorPaw", function()
 		local n = 128
-		local pads = {
-			{ 0, 0.26, 0.36, 0.3 },
-			{ -0.5, -0.12, 0.15, 0.2 },
-			{ -0.18, -0.38, 0.16, 0.22 },
-			{ 0.18, -0.38, 0.16, 0.22 },
-			{ 0.5, -0.12, 0.15, 0.2 },
-		}
 		return Paint.image(n, n, function(px: number, py: number)
 			local x, y = (px - n / 2) / (n / 2), (py - n / 2) / (n / 2)
-			local d = 9
-			for _, p in pads do
-				local q = math.sqrt(((x - p[1]) / p[3]) ^ 2 + ((y - p[2]) / p[4]) ^ 2)
-				d = math.min(d, (q - 1) * math.min(p[3], p[4]))
-			end
+			-- a shaft and a head: the head gets narrower toward its tip
+			local shaft = math.max(math.abs(x) - 0.2, math.abs(y + 0.36) - 0.36)
+			local head = math.max(-0.02 - y, (math.abs(x) * 0.78 + (y - 0.72) * 0.62))
+			local d = math.min(shaft, head)
 			local a = Paint.smooth(0.13, 0.09, d)
 			local k = Paint.smooth(0.05, 0.01, d)
 			return 0.08 + 0.92 * k, 0.08 + 0.92 * k, 0.1 + 0.9 * k, a
@@ -327,6 +319,12 @@ function Mirror.new(parent: Instance, room: any?, _: any?): Mirror
 	local glass = Carve.part(parent, v3(WIDE, TALL, 0.06), home, Color3.fromRGB(30, 34, 52))
 	glass.Name = "MirrorGlass"
 	glass.CastShadow = false
+	-- from outside you see its back through the windscreen: a painted board, no black hole
+	local back =
+		Carve.part(parent, v3(WIDE - 0.08, TALL - 0.08, 0.08), home * cf(0, 0, 0.08), Color3.fromRGB(196, 98, 58))
+	back.Name = "MirrorBack"
+	back.CastShadow = false
+	back.Material = Enum.Material.Wood
 	task.spawn(frameOf, parent, home)
 
 	local gui = Instance.new("SurfaceGui")

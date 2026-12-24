@@ -91,8 +91,16 @@ export type Loop = {
 }
 
 local MOST = 24 -- short sounds at once
+export type WatchInfo = {
+	bus: string,
+	group: Group,
+	pitch: number,
+	cut: number,
+	assets: { number },
+	underwater: number,
+}
 SoundKit.MOST = MOST
-SoundKit.watch = nil :: ((string, number, Channel) -> ())?
+SoundKit.watch = nil :: ((string, number, Channel, WatchInfo?) -> ())?
 
 local ids: { [number]: { Voice } } = {}
 local live: { Voice } = {}
@@ -157,21 +165,189 @@ local function gain(group: Group, bus: string): number
 	return mix[bus] * levels[group] * (1 - ducked * yields[group])
 end
 
+-- Per-category trim so active Trip 1 and Trip 6 loudness stay within +/-2 LU of docs/sounds.md.
+local function mixCategory(bus: string, group: Group, name: string): string
+	if
+		name == "storm"
+		or name == "howl"
+		or string.sub(name, 1, 6) == "storm_"
+		or string.sub(name, 1, 8) == "thunder_"
+	then
+		return "storm"
+	end
+	if string.sub(name, 1, 6) == "alien_" or name == "box_giggle" or name == "take_alien" then
+		return "alien"
+	end
+	if
+		string.sub(name, 1, 7) == "danger_"
+		or string.sub(name, 1, 6) == "break_"
+		or string.sub(name, 1, 10) == "lamps_out_"
+		or string.sub(name, 1, 9) == "mischief_"
+		or name == "lamp_out"
+		or name == "lamps_fail"
+		or name == "lever_ready"
+		or name == "kettle_on"
+		or name == "kettle_ready"
+		or name == "arrive_silence"
+		or name == "radio_crackle"
+		or name == "siren"
+		or name == "reveal"
+		or name == "lost"
+		or name == "me_scare"
+		or name == "curl"
+		or name == "say_mrg"
+		or name == "say_rad"
+		or name == "say_brk"
+		or name == "say_dng"
+	then
+		return "alerts"
+	end
+	if bus == "Engine" then
+		return "engine"
+	end
+	if bus == "Weather" then
+		return "rain"
+	end
+	if bus == "Voices" or group == "folk" then
+		return "kids"
+	end
+	if bus == "Signs" or group == "ui" or name == "no" then
+		return "ui"
+	end
+	return "crew"
+end
+-- Quiet-by-default balance: calm everyday mix; storm and alerts stand out where needed.
+local CATEGORY_GAIN: { [string]: number } = {
+	storm = 2.4,
+	alerts = 3.5,
+	alien = 1.26,
+	kids = 2.68,
+	engine = 1.56,
+	rain = 1.15,
+	crew = 0.94,
+	ui = 1.05,
+}
+local function categoryTrim(bus: string, group: Group, name: string): number
+	if bus == "Solo" then
+		return 1
+	end
+	return CATEGORY_GAIN[mixCategory(bus, group, name)] or 1
+end
+
+-- ---------------------------------------------------------------- 10 s repeat guard
+-- Tracks (timestamp, pitchBucket) per recording asset ID so no asset plays >2x in 10 s
+-- at the same pitch/variant without shifting cleanly.
+local REPEAT_WINDOW = 10
+local recentAssets: { [number]: { { t: number, b: number } } } = {}
+local PITCH_STEPS = {
+	1.122,
+	0.891,
+	1.26,
+	0.794,
+	1.414,
+	0.707,
+	1.189,
+	0.841,
+	1.335,
+	0.749,
+	1.498,
+	0.667,
+	1.587,
+	0.63,
+	1.682,
+	0.595,
+} -- +/-2..9 semitone variants so even a stampede never repeats >2x in 10 s
+
+local function pruneAsset(asset: number, now: number): { { t: number, b: number } }
+	local list = recentAssets[asset]
+	if not list then
+		list = {}
+		recentAssets[asset] = list
+		return list
+	end
+	for i = #list, 1, -1 do
+		if now - list[i].t > REPEAT_WINDOW then
+			table.remove(list, i)
+		end
+	end
+	return list
+end
+
+local function pitchBucket(speed: number): number
+	return math.round(math.log(math.max(speed, 0.1)) / math.log(1.06))
+end
+
+local function assetCount(asset: number, now: number, bucket: number?): number
+	local list = pruneAsset(asset, now)
+	if bucket == nil then
+		return #list
+	end
+	local n = 0
+	for _, entry in list do
+		if entry.b == bucket then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function guardPitch(asset: number, speed: number, now: number): number
+	local base = pitchBucket(speed)
+	if assetCount(asset, now, base) < 2 then
+		return speed
+	end
+	local bestSpeed = speed
+	local bestHits = math.huge
+	for _, factor in PITCH_STEPS do
+		local cand = math.clamp(speed * factor, 0.5, 2.2)
+		local hits = assetCount(asset, now, pitchBucket(cand))
+		if hits < bestHits then
+			bestHits, bestSpeed = hits, cand
+			if hits == 0 then
+				return cand
+			end
+		end
+	end
+	return bestSpeed
+end
+
+local function recordAsset(asset: number, speed: number, now: number)
+	local list = pruneAsset(asset, now)
+	table.insert(list, { t = now, b = pitchBucket(speed) })
+end
+
 -- ---------------------------------------------------------------- distance
 local curves: { [number]: { [number]: number } } = {}
-local function curve(reach: number): { [number]: number }
-	local c = curves[reach]
+local waterCurves: { [number]: { [number]: number } } = {}
+local function curve(reach: number, underwater: boolean?): { [number]: number }
+	local bank = if underwater then waterCurves else curves
+	local c = bank[reach]
 	if not c then
 		c = { [0] = 1, [4] = 1 }
+		local span = if underwater then reach * 1.35 else reach
+		local power = if underwater then 0.9 else 1.5
 		for i = 1, 8 do
-			c[4 + reach * i / 8] = (1 - i / 8) ^ 1.5
+			c[4 + span * i / 8] = (1 - i / 8) ^ power
 		end
-		curves[reach] = c
+		bank[reach] = c
 	end
 	return c
 end
-local function hearing(d: number, reach: number): number
-	return math.clamp(1 - math.max(d - 4, 0) / reach, 0, 1) ^ 1.5
+local function hearing(d: number, reach: number, sub: number?): number
+	local depth = sub or 0
+	local air = math.clamp(1 - math.max(d - 4, 0) / reach, 0, 1) ^ 1.5
+	if depth < 0.05 then
+		return air
+	end
+	local wet = math.clamp(1 - math.max(d - 4, 0) / (reach * 1.35), 0, 1) ^ 0.9
+	return air * (1 - depth) + wet * depth
+end
+local function waterLowpass(dist: number, sub: number): number?
+	if sub < 0.05 then
+		return nil
+	end
+	local wetHz = math.clamp(2200 / (1 + (dist / 12) ^ 1.15), 240, 20000)
+	return math.exp(math.log(20000) * (1 - sub) + math.log(wetHz) * sub)
 end
 
 -- ---------------------------------------------------------------- voices
@@ -277,9 +453,11 @@ local function send(v: Voice, where: Vector3?, channel: Channel, reach: number)
 			e, spot = new, a
 		end
 		local emitter = e :: AudioEmitter
-		if v.reach ~= reach then
-			v.reach = reach
-			emitter:SetDistanceAttenuation(curve(reach))
+		local sub = Desk.underwater() > 0.35
+		local reachKey = if sub then -reach else reach
+		if v.reach ~= reachKey then
+			v.reach = reachKey
+			emitter:SetDistanceAttenuation(curve(reach, sub))
 		end
 		local g = Desk.group(channel)
 		if emitter.AudioInteractionGroup ~= g then
@@ -370,30 +548,43 @@ function SoundKit.book(title: string): any
 		end
 	end
 
-	-- a random cut that is loaded and not the last one
-	local function choose(group: string): (Take?, Voice?)
+	-- Pick a ready cut that was not just used and has the fewest plays in the last 10 s.
+	local function choose(group: string): (Take?, Voice?, number)
 		local list = takes[group]
 		if not list then
-			return nil, nil
+			return nil, nil, 0
 		end
+		local now = os.clock()
 		local start = math.random(#list)
+		local bestIdx = 0
+		local bestVoice: Voice? = nil
+		local bestHits = math.huge
 		for step = 0, #list - 1 do
 			local i = (start + step - 1) % #list + 1
 			if i ~= last[group] or #list == 1 then
 				local v = idle(list[i][1])
 				if v then
-					last[group] = i
-					return list[i], v
+					local hits = assetCount(list[i][1], now)
+					if hits < bestHits then
+						bestIdx, bestVoice, bestHits = i, v, hits
+						if hits == 0 then
+							break
+						end
+					end
 				end
 			end
+		end
+		if bestVoice then
+			last[group] = bestIdx
+			return list[bestIdx], bestVoice, bestIdx
 		end
 		-- Only repeat a cut if every alternative was busy or still loading.
 		local previous = last[group]
 		if previous and #list > 1 then
 			local take = list[previous]
-			return take, idle(take[1])
+			return take, idle(take[1]), previous
 		end
-		return nil, nil
+		return nil, nil, 0
 	end
 
 	local function layer(
@@ -405,14 +596,14 @@ function SoundKit.book(title: string): any
 		vol: number,
 		heard: number,
 		pitch: number
-	): boolean
+	): (boolean, number, number, number)
 		local loud = vol * (l.vol or 1)
 		if loud * heard < 0.004 then
-			return false
+			return false, 0, pitch, 0
 		end
-		local take, v = choose(l.s)
+		local take, v, cutIdx = choose(l.s)
 		if not take or not v then
-			return false
+			return false, 0, pitch, 0
 		end
 		local priority = if bus == "Solo" then 4 elseif r.group == "sign" or r.group == "big" then 2 else 1
 		local score = loud * heard * priority
@@ -425,17 +616,30 @@ function SoundKit.book(title: string): any
 				end
 			end
 			if quiet.loud >= score then
-				return false
+				return false, 0, pitch, 0
 			end
 			free(quiet)
 		end
 		local p = v.player
-		local speed = math.clamp(pitch * (l.pitch or 1), 0.1, 8)
+		local now = os.clock()
+		local baseSpeed = math.clamp(pitch * (l.pitch or 1), 0.1, 8)
+		local speed = if bus == "Solo" then baseSpeed else guardPitch(take[1], baseSpeed, now)
+		if bus ~= "Solo" then
+			recordAsset(take[1], speed, now)
+		end
 		local len = math.min(take[3], l.cut or math.huge)
 		local walls = o.walls or 0
 		local low = l.low or (if l.dull then 20000 / 2 ^ (l.dull / 4) else nil)
 		if walls > 0 then
 			low = math.min(low or 20000, 9000 / (1 + walls * 2))
+		end
+		local sub = Desk.underwater()
+		if o.at and sub > 0.05 and bus ~= "Solo" then
+			local dist = (o.at - workspace.CurrentCamera.CFrame.Position).Magnitude
+			local wetHz = waterLowpass(dist, sub)
+			if wetHz then
+				low = math.min(low or 20000, wetHz)
+			end
 		end
 		shape(v, low, l.high)
 		if o.tap then
@@ -465,7 +669,7 @@ function SoundKit.book(title: string): any
 		v.born = os.clock() + at
 		table.insert(live, v)
 		top = math.max(top, #live)
-		return true
+		return true, take[1], speed, cutIdx
 	end
 
 	function Sfx.play(name: string, options: Options?)
@@ -493,9 +697,10 @@ function SoundKit.book(title: string): any
 		end
 		local heard = 1
 		local channel: Channel = o.on or r.on or "flat"
+		local sub = Desk.underwater()
 		if o.at then
 			channel = o.on or Desk.zone(o.at)
-			heard = hearing((o.at - workspace.CurrentCamera.CFrame.Position).Magnitude, r.reach or 60)
+			heard = hearing((o.at - workspace.CurrentCamera.CFrame.Position).Magnitude, r.reach or 60, sub)
 		end
 		if vol * heard < 0.02 or mix[bus] == 0 then
 			return
@@ -524,9 +729,20 @@ function SoundKit.book(title: string): any
 		local started = false
 		local j = r.jitter or 0.023
 		local pitch = (o.pitch or 1) * (1 + (math.random() * 2 - 1) * j)
+		local usedAssets: { number } = {}
+		local firstSpeed = pitch
+		local firstCut = 0
+		local catMul = categoryTrim(bus, r.group or "world", name)
 		for _, l in r.layers do
 			if not l.chance or math.random() < l.chance then
-				started = layer(bus, l, r, o, channel, level, heard, pitch) or started
+				local okLayer, aid, spd, cidx = layer(bus, l, r, o, channel, level * catMul, heard, pitch)
+				if okLayer then
+					if not started then
+						firstSpeed, firstCut = spd, cidx
+					end
+					started = true
+					table.insert(usedAssets, aid)
+				end
 			end
 		end
 		if not started then
@@ -542,7 +758,14 @@ function SoundKit.book(title: string): any
 		end
 		local watch = SoundKit.watch
 		if watch then
-			watch(name, vol * heard, channel)
+			watch(name, vol * heard * catMul, channel, {
+				bus = bus,
+				group = r.group or "world",
+				pitch = firstSpeed,
+				cut = firstCut,
+				assets = usedAssets,
+				underwater = sub,
+			})
 		end
 	end
 
@@ -766,7 +989,7 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 			end
 			if reach and reach ~= far then
 				far = reach;
-				(emitter :: AudioEmitter):SetDistanceAttenuation(curve(reach))
+				(emitter :: AudioEmitter):SetDistanceAttenuation(curve(reach, Desk.underwater() > 0.35))
 			end
 			(s :: Attachment).WorldPosition = at
 		end,
@@ -853,8 +1076,8 @@ function SoundKit.sources(book: string, name: string): ({ [number]: boolean }, n
 	return books[book].sources(name)
 end
 
-function SoundKit.audition(book: string, name: string, level: number, tap: Instance)
-	books[book].play(name, { vol = level, tap = tap })
+function SoundKit.audition(book: string, name: string, level: number, tap: Instance, channel: Channel?)
+	books[book].play(name, { vol = level, tap = tap, on = channel })
 end
 
 function SoundKit.stopSolo()

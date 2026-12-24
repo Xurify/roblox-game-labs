@@ -104,22 +104,8 @@ local function field(): (B, B)
 	return b, g
 end
 local function lost(): B
-	-- what the mud has kept: a rubber boot with a daisy in it, a bicycle wheel, a hat
+	-- what the mud has kept: a bicycle wheel
 	local b = Mesh.new()
-	local boot = cf(MID + v3(-8.6, 0.1, 3.2)) * ang(0.2, 0.5, 0.22)
-	local red = c(214, 78, 62)
-	b:loft({
-		Mesh.ring(boot * cf(0, -0.4, 0) * ang(pi / 2, 0, 0), 1.3, 1.5, 12, 2.2),
-		Mesh.ring(boot * cf(0, 1.2, 0) * ang(pi / 2, 0, 0), 1.2, 1.4, 12, 2.2),
-		Mesh.ring(boot * cf(0, 2.1, 0) * ang(pi / 2, 0, 0), 1.45, 1.6, 12, 2.2),
-	}, red)
-	b:lathe({ v2(0.84, 1.95), v2(0.86, 2.25), v2(0.7, 2.25), v2(0.62, 1.8), v2(0, 1.8) }, 12, boot, c(250, 232, 200))
-	b:tube({ boot * v3(0, 1.7, 0), boot * v3(0.2, 3.4, 0.1) }, 0.07, 5, c(116, 150, 84))
-	for i = 0, 7 do
-		local a = i / 8 * 2 * pi
-		b:blob(v3(0.5, 0.12, 0.24), 0, boot * cf(0.2, 3.45, 0.1) * ang(0.3, a, 0) * cf(0.34, 0, 0), c(255, 250, 236))
-	end
-	b:blob(v3(0.4, 0.26, 0.4), 1, boot * cf(0.2, 3.5, 0.1), c(246, 196, 84))
 	local wheel = cf(MID + v3(9.4, 0.5, 5.6)) * ang(0.3, 0.7, 0.5)
 	local rim = {}
 	for i = 0, 20 do

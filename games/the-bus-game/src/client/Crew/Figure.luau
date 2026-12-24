@@ -14,6 +14,7 @@ It stands on `foot` (a frame on the ground that looks to -Z). Nothing here knows
 local client = script.Parent.Parent
 local Mesh = require(client.Kit.Mesh)
 local Art = require(client.Bus.Inside.Art)
+local Goods = require(client.Folk.Goods)
 local Animals = require(script.Parent.Animals)
 local Coat = require(script.Parent.Coat)
 
@@ -227,14 +228,18 @@ function Figure.new(parent: Instance, animal: string, stripe: number): any
 			fore = piece(coat.fore, THICK),
 			cuff = piece(coat.cuff, THICK, band),
 			paw = piece(if s > 0 then set.right else set.left, spec.paw * 0.96),
+			shut = piece(if s > 0 then set.rightShut else set.leftShut, spec.paw * 0.96),
 			boot = piece(coat.boot, 1, rubber),
 			at = v3(s * 1.2, 1.2, 0),
 			pole = v3(s, 0, 1),
 			turn = CFrame.identity,
 		}
 	end
+	self.extCharge = 1
+	self.spraying = false
+	self.act = nil :: { kind: string, at: Vector3?, t: number, dur: number }?
 	self.buttons = {}
-	for i = 1, 5 do
+	for i = 1, #Coat.BUTTONS do
 		self.buttons[i] = piece(coat.button)
 	end
 	self.ball = piece(coat.ball, 1.12)
@@ -270,8 +275,28 @@ function Figure.hold(self: any, model: Model?, how: string?, size: number?)
 		self.bulk = v3(math.min(box.X, box.Z) / 2, box.Y * 0.84, 0)
 		self.sip = nil
 		model.Parent = self.model
+		if self.item == "extinguisher" then
+			Goods.setCharge(model, self.extCharge or 1)
+		end
 		self.squash.v -= 1.2
 	end
+end
+function Figure.spray(self: any, on: boolean)
+	self.spraying = on
+end
+function Figure.charge(self: any, k: number)
+	self.extCharge = clamp(k, 0, 1)
+	if self.held and self.item == "extinguisher" then
+		Goods.setCharge(self.held, self.extCharge)
+	end
+end
+function Figure.action(self: any, kind: string, at: Vector3?)
+	local dur = if kind == "pour" or kind == "blind_shut" or kind == "blind_open" then 0.65 else 0.45
+	self.act = { kind = kind, at = at, t = 0, dur = dur }
+end
+function Figure.nozzleCFrame(self: any): CFrame?
+	local tip = self.held and self.held:FindFirstChild("NozzleTip")
+	return if tip and tip:IsA("BasePart") then tip.CFrame else nil
 end
 function Figure.pop(self: any)
 	self.popping = 0
@@ -333,14 +358,15 @@ function Figure.hat(self: any, on: boolean)
 		put(self, hatPart(), "hat", 0.94)
 	end
 end
--- five buttons, 20 each; one that stays dark until the workshop has no glow at all
-local LIT, DIM, DEAD = Color3.fromRGB(196, 124, 34), Color3.fromRGB(112, 70, 34), Color3.fromRGB(58, 46, 44)
+-- Calm flat matte buttons (no glowing neon bulbs)
+local LIT, DIM, DEAD = Color3.fromRGB(146, 98, 56), Color3.fromRGB(102, 72, 48), Color3.fromRGB(64, 52, 48)
 Figure.LIT, Figure.DIM, Figure.DEAD = LIT, DIM, DEAD
 function Figure.shine(b: BasePart, i: number, k: number, top: number, flicker: number)
-	local on = clamp((k - (i - 1) * 20) / 20, 0, 1)
-	local dead = i * 20 > top
+	local step = 100 / math.max(#Coat.BUTTONS, 1)
+	local on = clamp((k - (i - 1) * step) / step, 0, 1)
+	local dead = i * step > top + 0.01
 	b.Color = if dead then DEAD else DIM:Lerp(LIT, on * flicker)
-	b.Material = if on > 0.05 and not dead then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	b.Material = Enum.Material.SmoothPlastic
 end
 function Figure.glow(self: any, k: number, top: number)
 	self.brave, self.top = k, top
@@ -363,7 +389,19 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 	local walk, ph = self.walk, self.phase
 	local spec = self.spec
 	local wide = spec.coat.X
-	local o = { lean = 0, squat = 0, roll = 0, yaw = 0, look = 0, tilt = 0, mouth = 0, brow = 0, shut = false }
+	local o = {
+		lean = 0,
+		squat = 0,
+		roll = 0,
+		yaw = 0,
+		look = 0,
+		tilt = 0,
+		mouth = 0,
+		brow = 0,
+		shut = false,
+		gripL = false,
+		gripR = false,
+	}
 	-- hanging down, swinging against the legs
 	for i, h in hands do
 		local s = if i == 1 then -1 else 1
@@ -375,19 +413,22 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 	local L, R = hands[1], hands[2]
 	local how = if self.held then self.how elseif self.item == "alien" then "alien" else nil
 	if how == "mug" then
-		-- one paw round it, the other one under it: it is hot
-		R.at, R.pole = v3(0.36, 2.52, -1.62), v3(1, -0.5, 0.3)
-		L.at, L.pole = v3(-0.42, 2.36, -1.55), v3(-1, -0.5, 0.3)
+		-- Both cute paws cup the warm cocoa mug cleanly in front of the chest
+		R.at, R.pole = v3(0.42, 2.38, -1.52), v3(1, -0.5, 0.3)
+		L.at, L.pole = v3(-0.42, 2.38, -1.52), v3(-1, -0.5, 0.3)
+		o.gripL, o.gripR = true, true
 		o.look = -0.08 - walk * 0.1
 	elseif how == "hug" then
 		for i, h in hands do
 			h.at, h.pole = mirror(if i == 1 then -1 else 1, 0.66, 2.02, -1.66), v3(if i == 1 then -1 else 1, -0.4, 0.2)
 		end
+		o.gripL, o.gripR = true, true
 		o.lean = -0.06
 	elseif how == "kid" or how == "alien" then
 		-- one arm under the knees, one round the back
 		R.at, R.pole = v3(0.78, 2.0, -1.68), v3(1, -0.4, 0.2)
 		L.at, L.pole = v3(-0.78, 2.3, -1.62), v3(-1, -0.3, 0.2)
+		o.gripL, o.gripR = true, true
 		o.lean, o.look = -0.1, -0.22
 		if how == "alien" then
 			-- it does not want to be carried
@@ -397,11 +438,21 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 			L.at += v3(-0.1, cos(t * 11) * 0.1, -0.2)
 		end
 	elseif how == "gun" then
-		R.at, R.pole = v3(0.5, 2.5, -1.35), v3(1, 0, 0.4)
-		L.at, L.pole = v3(-0.2, 2.0, -1.62), v3(-1, -0.3, 0.2)
+		if self.spraying or self.job == "fire" then
+			local shake = sin(t * 38) * 0.04
+			R.at, R.pole = v3(0.28 + shake, 2.74, -1.56), v3(1, -0.1, 0.4)
+			L.at, L.pole = v3(-0.46 - shake, 1.88 + shake, -2.02), v3(-1, -0.3, 0.2)
+			o.gripL, o.gripR = true, true
+			o.lean, o.squat, o.brow = 0.08, 0.14, -0.4
+		else
+			R.at, R.pole = v3(0.62, 2.62, -1.28), v3(1, -0.2, 0.4)
+			L.at, L.pole = v3(-1.35 * wide, 1.56, -0.2), v3(-0.7, 0, 1)
+			o.gripR = true
+		end
 	elseif how == "pole" then
-		R.at, R.pole = v3(0.98, 2.72, -1.12), v3(1, 0, 0.6)
-		L.at, L.pole = v3(0.36, 1.9, -1.42), v3(-1, -0.6, 0.2)
+		R.at, R.pole = v3(0.84, 2.66, -1.18), v3(1, 0, 0.6)
+		L.at, L.pole = v3(0.26, 1.94, -1.42), v3(-1, -0.6, 0.2)
+		o.gripL, o.gripR = true, true
 	end
 	if self.gooey then
 		-- holds them far away from itself
@@ -455,25 +506,36 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 			L.at, L.pole = v3(-1.2, 2.3, -0.7), v3(-1, 0, 1)
 			o.look, o.lean, o.squat = 0.5, 0.05, -0.16 -- on its toes
 		elseif kind == "mess" then
-			local k = sin(t * 7)
-			o.lean, o.squat, o.yaw = -0.3, 0.2, k * 0.14
-			R.at, R.pole = v3(0.75 + k * 0.3, 2.5, -1.25), v3(1, 0, 0.6)
-			L.at, L.pole = v3(0.15 + k * 0.45, 1.66, -1.6), v3(-1, -0.4, 0.2)
-			o.look = -0.3
+			local k = sin(t * 7.2)
+			o.lean, o.squat, o.yaw = -0.3, 0.24, k * 0.14
+			if how == "pole" then
+				R.at, R.pole = v3(0.7 + k * 0.32, 2.48, -1.25), v3(1, 0, 0.6)
+				L.at, L.pole = v3(0.12 + k * 0.44, 1.66, -1.62), v3(-1, -0.4, 0.2)
+				o.gripL, o.gripR = true, true
+			else
+				-- Bare-handed puddle wipe: crouch down and scrub with right paw
+				R.at, R.pole = v3(0.3 + k * 0.42, 1.15, -1.45 + cos(t * 7.2) * 0.24), v3(1, -0.2, 0.5)
+				L.at, L.pole = v3(-0.9, 1.65, -0.9), v3(-1, -0.3, 0.5)
+				o.gripR = true
+				o.squat = 0.65
+			end
+			o.look = -0.35
 		elseif kind == "fire" then
 			local k = sin(t * 38) * 0.04
-			o.lean, o.squat = 0.1, 0.16
-			R.at, R.pole = v3(0.42 + k, 2.35, -1.5), v3(1, 0, 0.4)
-			L.at, L.pole = v3(-0.25 - k, 2.55 + k, -1.72), v3(-1, -0.2, 0.2)
+			o.lean, o.squat = 0.08, 0.14
+			R.at, R.pole = v3(0.38 + k, 2.52, -1.48), v3(1, -0.1, 0.4)
+			L.at, L.pole = v3(-0.34 - k, 2.28 + k, -1.78), v3(-1, -0.3, 0.2)
+			o.gripL, o.gripR = true, true
 			o.brow, o.mouth = -0.5, 0.2
 		elseif kind == "up" then
 			-- both ends of the string, and pull
-			local k = (sin(t * 4) + 1) / 2
+			local k = (sin(t * 4.6) + 1) / 2
 			o.lean, o.squat = -0.34 + k * 0.42, 0.42
 			for i, h in hands do
 				local s = if i == 1 then -1 else 1
-				h.at, h.pole = v3(s * (0.24 + k * 0.62), 1.72 + k * 0.62, -1.62 + k * 0.5), v3(s, 0, 0.6)
+				h.at, h.pole = v3(s * (0.34 + k * 0.56), 1.72 + k * 0.62, -1.62 + k * 0.5), v3(s, 0, 0.6)
 			end
+			o.gripL, o.gripR = true, true
 			o.brow, o.look = 0.3, -0.25
 		elseif kind == "drink" then
 			R.at, R.pole = v3(0.4, spec.neck.Y + spec.mouth.Y - 0.42, spec.mouth.Z - 0.5), v3(1, 0.2, 0.2)
@@ -512,6 +574,37 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 			o.lean = -0.16
 			R.at, R.pole = to + v3(0.35, 0.1 + sin(k) * 0.16, 0.45), v3(1, -0.2, 0.4)
 			L.at, L.pole = to + v3(-0.35, 0.1 - sin(k) * 0.16, 0.45), v3(-1, -0.2, 0.4)
+		end
+	end
+	if self.act then
+		local a = self.act
+		a.t += dt
+		local q = clamp(a.t / a.dur, 0, 1)
+		local env = if q < 0.25 then q / 0.25 elseif q < 0.72 then 1 else (1 - q) / 0.28
+		local holdQ = clamp((q - 0.25) / 0.47, 0, 1)
+		if a.kind == "pour" then
+			R.at = R.at:Lerp(v3(0.55, 3.25 - holdQ * 0.72, -1.75), env)
+			R.pole = v3(1, 0.1, 0.5)
+			o.gripR = q >= 0.2 and q <= 0.75
+			o.lean -= 0.12 * env
+		elseif a.kind == "blind_shut" or a.kind == "blind_open" then
+			local sweep = if a.kind == "blind_shut" then 1.0 - holdQ * 1.1 else -0.1 + holdQ * 1.1
+			R.at = R.at:Lerp(v3(sweep, 3.85, -1.55), env)
+			R.pole = v3(1, 0.2, 0.5)
+			o.gripR = q >= 0.2 and q <= 0.75
+			o.look += 0.25 * env
+		elseif a.kind == "grab" or a.kind == "reach" then
+			local pull = if a.kind == "grab" then holdQ * 0.45 else 0
+			R.at = R.at:Lerp(v3(0.6, 2.75, -1.95 + pull), env)
+			R.pole = v3(1, -0.1, 0.5)
+			o.gripR = a.kind == "grab" and q >= 0.25 and q <= 0.8
+			o.lean -= 0.1 * env
+		elseif a.kind == "give" then
+			R.at = R.at:Lerp(v3(0.5, 2.65, -1.85), env)
+			R.pole = v3(1, -0.2, 0.5)
+		end
+		if a.t >= a.dur then
+			self.act = nil
 		end
 	end
 	if self.pointing then
@@ -686,7 +779,7 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 	)
 	for i, p in self.buttons do
 		local y = Coat.BUTTONS[i]
-		local z = Coat.front(y) - 0.13
+		local z = Coat.front(y) - 0.1
 		local tilt = math.atan2(Coat.front(y + 0.1) - Coat.front(y - 0.1), 0.2)
 		place(p, body * cf(0, y * K.Y, z * K.Z) * ang(-tilt, 0, 0), nil, on)
 	end
@@ -823,7 +916,9 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 		place(q.fore, F, nil, on)
 		place(q.cuff, F, nil, on)
 		local P = F * cf(0, -b, 0) * h.turn
-		place(q.paw, P, nil, on)
+		local isShut = if s > 0 then o.gripR or self.atWheel == true else o.gripL or self.atWheel == true
+		place(q.paw, P, nil, on and not isShut)
+		place(q.shut, P, nil, on and isShut)
 		q.tip = P * v3(0, -0.45, 0)
 		grip += q.tip
 	end
@@ -849,7 +944,7 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 		local at = self.middle
 		local how = self.how
 		if how == "mug" then
-			at = body * cf((self.side[2].at + self.side[1].at) / 2) * cf(0.02, 0.02, -0.42)
+			at = body * cf((self.side[2].at + self.side[1].at) / 2) * cf(0, -0.16, -0.32)
 			if self.job == "drink" and on then
 				-- its rim is at the mouth, and it tips as it gets empty
 				local bulk: Vector3 = self.bulk
@@ -871,14 +966,21 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 			local mid = v3(-0.36, 2.44 + sin(t * 1.5) * 0.03, -1.6)
 			at = body * CFrame.fromMatrix(mid - long * 1.25, long:Cross(back), long, back)
 		elseif how == "gun" then
-			at = body * cf(self.side[2].at) * cf(-0.16, -1.1, -0.36)
+			if self.spraying or self.job == "fire" then
+				at = body * cf(0.08, 0.88, -1.78)
+			else
+				at = body * cf(0.54, 0.68, -1.42) * ang(0.08, 0.06, 0)
+			end
+			if self.item == "extinguisher" then
+				Goods.setCharge(held, self.extCharge or 1)
+			end
 		elseif how == "pole" then
 			-- through both paws
 			local a: Vector3, b: Vector3 = self.side[2].tip, self.side[1].tip
 			local y = (a - b).Unit
 			local z = body:VectorToWorldSpace(Vector3.zAxis)
 			local x = y:Cross(z).Unit
-			at = CFrame.fromMatrix(b, x, y, x:Cross(y)) * cf(0, -1.5, 0)
+			at = CFrame.fromMatrix(b, x, y, x:Cross(y)) * cf(0, -1.62, 0)
 		end
 		held:PivotTo(at)
 	end

@@ -131,3 +131,124 @@ Asked for by the owner. The details are in `wear.md`.
 | Every danger has a second, kinder answer that nobody tells you | About one in six of 760 top comments under Animal Hospital videos is a tip | counted with a word list, so roughly | more to build for each danger |
 | Friends can foam and box each other | Two of the replayed moments are friends' mistakes | the same | can annoy with strangers: 2 s, no loss, once in 10 s |
 | No AI pictures in the game | Animal Hospital's developer [had to apologise](https://www.gosugamers.net/entertainment/news/79296-roblox-s-animal-hospital-developer-apologises-for-using-ai-in-the-game-s-latest-update) | page read | our words are written with AI: the owner decides before release |
+
+### 2026-12-24: what the owner said while playing
+Every line here began with a sentence of the owner while the game was open in front of them. "How strong" is therefore about our answer, not about the wish.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Quiet by default: at the start only the room, everything else when it happens | "The sounds are a bit too much, no?" | the owner; nobody else has listened | a very quiet workshop |
+| The hills, houses, trees and gardens stand level and in rows, nothing flies or floats that has no reason to | "There are so many random elements" | pictures before and after, looked at by us | fewer surprises beside the road |
+| The storm is grey mist with lightning in it, no towers | They looked like snowmen | pictures | less of a shape to be afraid of |
+| The Lost and Found box is a small black hole, its lid shuts after it has swallowed something | The owner's idea | seen in pictures | |
+| On the screen it says "fake", never "alien" | "It's not a known thing": the player is meant to find it out | the owner | the first one may confuse |
+| Windows open, and a kid can get too hot | The owner's idea: it gives the windows a use and the blanket an opposite | played by the test players | one more wish to learn |
+| When the last kid is in, 45 s, then everybody outside is pulled in, with a countdown for the last 20 | One player can be busy outside while a friend waits at the wheel | guess | somebody may want to stay |
+| Closed curtains make the bus darker | The light comes from outside | the owner | dark scares kids, so it costs something |
+| Players can sit on every seat and give way to a kid | "Players should be able to sit in the seat as well" | tested | |
+| The bus is never full: there are never more kids on a trip than seats | Turning a kid away in a storm would be the wrong game | tested | no choice of whom to take |
+| Folded benches carry a note that says what to buy | They looked broken | the owner asked what they were | one more note |
+| One extinguisher, beside the cocoa machine | "We don't need two fire thingies". A second one is now always a fake, which is easier to read | alone 75 % of careful trips 6 to 10 get home, before 70 % with it at the other end | |
+| Paw prints only where a hand does something | "A bit too many dog paws everywhere. It feels a bit too odd and like AI slop" | the owner, who thought about a few on the bus again and decided against it | |
+| **The private school.** A kid remembers what bothered it for 14 s. At its door it tells, and the parent gets angry at once. About 20 s later Marge calls: one call for each stop, however many kids complained | The owner: the parents complain to the school, "which then will hurt me and my job". One call a stop keeps a bad stop from ending the game by itself | the simulated careful crews get 0.2 to 0.5 calls a trip and were never fired in 12 runs each; with people nobody knows | one more thing to watch |
+| 3 calls cost 30 coins, 5 end the job, a trip without one takes one off | You can always work your way back | guess | |
+| A jar with five candies: one candy, one complaint, once for each kid and trip | The owner's idea. A limited jar makes you choose | the test crews use 1 to 2 of the 5 a trip, so it may be too generous | candy instead of care: that is why it never makes a kid warm or brave |
+| Loading is a drawn page with the bus on its way, no wet windscreen | "I don't like this loading screen". The bus shows how much is built | seen in pictures | |
+| The title stands outdoors, with the bus on the evening road. No sign with bulbs, no brass | "The UI here just feels a bit too cheap". The best picture we have is the game itself, and it is there anyway | pictures from the lab, desktop and phone | whoever joins a trip that is under way sees the inside of the bus instead |
+| One flat button and one flat label in the whole game | The same sentence. It replaces "coral enamel in a brass frame" in `decisions-ui.md` | | less of a thing from the bus |
+| What has to be read is printed in dark ink. Handwriting only where a person wrote it | "It's kinda hard to read" | | |
+
+### 2026-12-24: the review with Gemini 4 Neon
+
+Gemini saw 20 pictures of real trips without knowing what we meant by them, and gave marks for ten things: from 4 (hands, "do I know what to do") to 8 (characters, the loop, co-op). Only what we both called a fault was changed.
+
+| What | Why |
+|---|---|
+| Prompts hang lower and are 20 % larger | they lay on the bus card, exactly where you have to read |
+| The radio is a flat panel with a face and the whole sentence at once | the paper strip pushed the words out one by one, and half of a sentence was often all you saw |
+| No cocoa prompt while the stove burns, no prompts through the wall of the bus | a prompt must never offer the wrong thing |
+| "Hand to parent" from 13 studs | from 9 you saw only "Set kid down", right in front of the parents |
+| The sign over a hot kid is a sun | the window with an arrow looked like "close the window" |
+| The floats of the boat do not show on the road | they looked like a flat tyre under the whole bus |
+| The end sheet takes no key in its first 1.4 seconds, and the game asks for the new trip until it begins | found by our own test player: whoever lost while holding E to get up was stuck for good |
+
+Kept against the review: a blanket on the head like a hat is a clue (a fake does not know how to wear one), "Wake up the sleeping kid" is right while the bus drives, and the mirror stays warm because the lamps in the bus are on.
+
+**Second and last round.** Marks out of ten, first round to second:
+
+| | Round 1 | Round 2 |
+|---|---|---|
+| First impression | 7 | 7 |
+| World | 7 | 8 |
+| Characters | 8 | 8 |
+| Hands | 4 | 4 |
+| Looks of the interface | 7 | 8 |
+| Easy to read | 5 | 7 |
+| Do I know what to do | 4 | 6 |
+| The loop | 8 | 8 |
+| Playing together | 8 | 8 |
+| Want to play again | 7 | 7 |
+
+Changed after it: a line is shown under the name of whoever says it, a player who carries a kid gets no candy prompt, and all words on the title screen begin on one line.
+
+Still open: the hands, the view when you arrive in the workshop (it faces the parts wall without prices), a clearer blanket clue, and one picture where the camera stood inside a wall.
+
+### 2026-12-24: first-person paws, wall-safe reach, and on-object charge
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Shared pure `Sim/Reach.luau` wall, floor, roof and door line-of-sight check on both client (`Hands`) and server (`Sim/Trip`) | Before, `Trip.near()` only checked distance (1,181 grab-throughs in a 500-position fuzz test) and `Hands.clear()` ignored closed doors, roofs, floors and across-bus rays (8 leaks). Sharing one pure module guarantees 0 grab-throughs and keeps client prompts aligned with server acceptance | measured: 1,181 -> 0 server grab-throughs and 8 -> 0 client leaks across 9,995 blocked trials in `tests/reach.spec.luau` | slightly tighter reach near the doorway edge when the door is closed (intended) |
+| Plump, claw-free storybook animal paws (`Animals.luau`) with snug rolled matte cuffs (`Coat.luau`) | Owner playtest A9 ("bad model") + fixed rule ("soft and cute, no rows of hard pointed shapes") + `model-check.md` (wrist meets sleeve with no gap, no flat shine). Removing sharp lathe claws and skinny celery toad toes makes close-up first-person paws warm and charming | verified in zoomed Studio close-ups across bear, toad, goose, badger, goat | slightly softer silhouette than pointed claws (intended) |
+| Parent-driven socket-locked first-person hand rig (`Crew/Paws.luau`) with 3-phase start/held/release timelines and low rest pose | Before, paws drifted off held items during movement, crossed into an X during wiping/helping up, vanished at rest or shot straight up in the air during curtain pulls. Locking wrists to exact unscaled model grip sockets eliminates finger clipping and floating items | verified in desktop 1600x900 and phone 844x390 Studio close-ups | item socket coordinates must stay aligned with `Folk/Goods.luau` |
+| Physical sight glass and brass pressure dials on the fire extinguisher (`Folk/Goods.luau`) and cocoa machine (`Bus/Inside/Galley.luau`), removing text charge notes from prompts | Owner request: charge must live on the object itself, not on a sign, with zero new on-screen text | visible in world, first-person, and third-person views | player reads level visually instead of digits |
+| Suppress background seat/curtain/empty-grab prompts while holding the fire extinguisher | Previously `spray:1` used `anywhere = true` and was shadowed by every bench, window and kid in the bus, making the extinguisher unusable almost everywhere (playtest A10) | measured in code and verified in Studio | put down the extinguisher to sit down or draw non-tapped curtains |
+| Third-person body (`Crew/Figure.luau`) uses closed gripping paws and mirrors `spray`, `pour`, `blind`, `grab`, bare-handed `wipe` and `up` | Friends must see the same actions on your third-person body, including foam shooting from the physical nozzle | verified in Studio third-person front and side shots | adds a `shut` paw mesh part per side |
+| Raincoat sleeves (`upper`, `fore`, `cuff`) use matte `Enum.Material.Fabric` and rounded elbow overlap | Round 1 close-up crops caught a flat bright specular stripe on `SmoothPlastic` sleeves and a visible elbow pinch when bent | verified in Round 2 zoomed desktop and phone shots | slightly softer fabric sheen instead of glossy vinyl |
+| Cuffs kept as zero-shine `SmoothPlastic` (`plain = true`) while sleeves stay `Fabric` | Round 2 crops showed Roblox's default `Fabric` overlay darkened unpainted stripe-colored cuffs into muddy maroon/charcoal | verified bright stripe-matched cuffs + matte sleeves in Round 3 shots | cuffs are slightly smoother than the woven yellow sleeves |
+| Extinguisher pressure dial mounted on upper tank shoulder (`y = 1.24`, below trigger) and sight-window rotated to `-0.18 rad` | Round 1 close-up showed the brass trigger poking through the dial face and the sight-window angled edge-on away from the player | verified unobstructed dial, moving needle, and player-facing charge bar in Round 2 close-ups | dial sits slightly lower on the tank collar |
+| Rest paws pronated (`thumb` inward-up, fuzzy backs up-outward), mop pitch flipped positive (`+0.46 rad`), rag sculpted as plush organic folded cloth, cocoa sight-tube interior lightened (`RGB 224,214,198`) | Round 1 crops showed rest paws curled palm-up like fists, mop head pointing backward toward the player, rag reading as a rigid white brick, and low empty-vs-full sight-tube contrast | verified in Round 2 desktop + iPhone XR crops | slightly higher triangle count on the folded rag |
+| Plain, calm raincoat sleeves & jacket (removed left-sleeve bead strap, dashed sleeve/coat stitches, brass cups, and 5 neon chest bulbs; kept 2 flat matte buttons) | Parent review of PR #13: sleeve bead row read as light bulbs ("flat, calm, no brass, bulbs, enamel, stitches") | verified in Round 4 desktop, iPhone XR, and third-person crew shots | first-person courage relies on the hood closing & heartbeat rather than glowing sleeve beads |
+| Lower-corner shoulder origin (`y = -1.56`), downward forearm clamp (`elbowDir.Y <= -0.18`), extinguisher held from behind/below in lower half, larger rag (`0.78 * NEAR`) placed visibly on the puddle with short bottom-right arm | Parent review of PR #13: right arm entered from top-right above mid-screen while spraying, and long yellow sleeve obscured the small wiping cloth | verified in Round 4 zoomed desktop + iPhone XR shots | extinguisher sits slightly lower in view (all gauges remain clearly visible) |
+
+### 2026-12-24: plain words, captions off, honest job signs
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Radio captions and speech bubbles start off in Settings | Owner rule ("captions off by default"). On Trip 1 they added 84 words of text clutter and overlapped the job sign on phone | measured in `base-desktop` (214 words total) and `base-phone` (text overlap flag) | players who want dialogue text have to flip the switches in Settings |
+| Cut all masking-tape wall notes (`note_*`) and folded-bench notes | 24 words of wall clutter on Trip 1; objects should show what they do | measured in `base-desktop`; green one-eye badge added to Lost & Found box aisle front, driver-facing end, and lid; smoke added to broken tyre/lamps/door; stronger shiver and cold breath on cold kids | new players do not get written tips on the bus walls |
+| Cut coat-button text popups (`Sense.why`) | Coat/hood feedback and sound already show courage gains and losses without popping extra words onto the screen | measured in `base-desktop` | less explicit text when courage changes |
+| Cut spooky after-trip radio/Lou lines (`aft_radio_*`, `aft_gate_*`, `aft_box_*`) | Owner flagged "Hold your mugs, something just leaned against my gate" as nonsense; cut-off `...` radio tropes read like AI writing. The knock, crackle, and giggling lid already play in the world | owner playtest (`playtest-1.md` A16) | quieter break after the report |
+| Rewrite Marge, boss, Nikita, and Lou lines into plain one-sentence speech; cut "warm oil" and "tomato tin" jokes | Owner flagged "Tell Lou to stop holding you for warm oil" as nonsense; every remaining radio or character line now says one clear thing a 10-year-old understands at first glance | owner playtest + line-by-line audit | less quirky banter |
+| Shorten prompts (`act_*`) and job signs (`job_*`) to 1-2 plain words; drop card field headers (`Name`, `Home`, `Stop`) and `"lead"` on the route slip; icon-only 5-phone calls bar and report coin row | Target is at most 25 words on screen across all of Trip 1 (excluding kid and place names); the warm highlight rim and world icons already name the target | measured against real Trip 1 route | prompts rely on the highlight rim to name the object |
+| Sync `exposed`, `waving`, `leaks`, and all client state transitions in `Sim/Follow.luau`; check loose fakes, storm waves, fights, and all 8 road troubles in `Ui/Guide.luau` | In `base-desktop` and `base-phone`, the job sign told the player "Get back inside the bus" and "Sit at the wheel to drive" while a fake was loose inside the bus. Full real-message replay in `tests/guide.spec.luau` now checks client state against server state on every beat | measured in `base-desktop`/`base-phone` and verified by Lune replay spec | |
+| Make the blanket clue readable at a glance in the world (`Rack.luau`, `Galley.luau`, `Folk/Puff.luau`, `Folk/Pose.luau`) | Review flagged the blanket clue as unclear. Cold kids blow brighter cold breath while shivering; wet blankets on the rack and kicked onto seats visibly drip blue water drops and steam over the heater; dry blankets behind the driver are plumper, warmer, and lit softly; a fake's blanket hovers stiffly above its cap | review feedback | slightly more particles near the drying rack |
+| Cut thin-handwriting captions from Shift Report remarks and kid crayon drawings (`Trip.luau`, `Drawing.luau`, `Signs.luau`) and drop redundant `"Report"` / `"HOME"` labels | Owner taste requires flat, calm panels with no thin handwriting; the crayon drawing, Polaroid color, stat rows, and grade stamp already tell the whole story and save 9 words on Trip 1 (plus fix `Sing again!` overlapping `Board.Paper`) | owner taste + real Trip 1 audit | no handwritten note under the report stats |
+| Add a larger green one-eye badge to the driver-facing end of the Lost & Found box (`Galley.luau`) | Zoomed crop of `false-thing.jpg` showed the original eye badges on the aisle side and lid top were hard to see when walking back from the front of the bus | visual inspection of cropped screenshot | |
+
+### 2026-12-24: solid world, keep-outs, ground continuity, and workshop arrival
+Every fix below followed a measured failure from `lab/solid_probe.py`, `lab/five_trips_probe.luau`, or `tests/family.spec.luau`.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| One grown-up per species at Lantern House (`Live.people`, `hide`, `greet`) | `tests/family.spec.luau` found 61 mismatches across trips 1–15 when 3–4 species got off at Lantern House and only 2 grown-ups spawned | Lune spec: 61 → 0 mismatches | up to 2–3 extra NPC figures at Lantern House only when 3+ species ride together |
+| Ground `Scenes.scooter()` to `y = 0` | Studio float probe measured `Road/scooter` floating `0.44` studs above the pavement (`WALK = -1.44`) | measured: 0.44 → 0 | none (0 parts, 0 triangles added) |
+| Lower `HILL` wall cat from `y = 1.42` to `y = 0.80` | `Green.wall` capstones sit at `LOW (-2.1) + 2.915 = 0.815`, so the cat floated `0.60` studs above the wall (`playtest-1.md` B6) | arithmetic + picture check (`hill_cat.jpg`) | none |
+| Stop speed/odo creep cleanly when parked (`Ride.travel`, `Bus.step`) | Studio probe caught all 4 wheels rotating at `stop_school` (`speed = 0.747`) and `workshop_return` due to exponential decay | measured: 4 → 0 spinning wheels | none |
+| `Solid.free(..., busOnly)` for workshop walls | `Shop.walls` called `Solid.free` with house-stop routes (`FRONT_DOOR`, `CARD_SPOTS`, `CREW_OUT`, `LINE_FROM`), cutting walkable holes through Lou's furniture/wall (`6` unblocked `Hall_*` meshes) | measured: 6 → 0 in workshop | none |
+| Activate place `Solid` boxes immediately when parked | `Solid.look` waited 2 consecutive `0.1` s ticks (`e.was ~= nil`), letting players walk into `Place_school` on arrival (`3` unblocked meshes on trip 1) | measured: 3 → 0 | none |
+| Keep bus aligned with open hall gate (`0 → 28` studs) and reset `gateX`/`gateS` on `Road.open`/`jump` | Driving straight at `x = 0` slammed the center post and gate leaves through the bus on `drive_HILL` (3 intrusions), and stale `gateX` shifted `LOW` and `HILL` by `-15.5` studs into the bus | measured: `drive_HILL` 3 → 0, `jump_LOW` 10 → 0 | none |
+| Cap hall-hold ground drop to `0.14` studs (`Shop.ground` passes `F - 0.12`) | `Road.fits()` pushed `street` tiles touching `Shop.BOX` down by `-0.25` studs, causing a `0.26`-stud cliff under the wheels at `d = 93`/`132` on trip 1 | measured: `ground_jump` 3 → 0 | road sits `0.12` below hall floor (still zero z-fighting) |
+| Shared `inKeepOut()` in both `Road.put()` and `Road.pose()`, plus non-depot keep-outs in `Road.arrive()` | Trip 6 had `16` `Road` props (`tree1`, `bush1`, `lighter`, `post`, `shutter`) standing inside `Place_shelter` because `Road.arrive()` ignored non-depot stops and `pose()` did not re-check keep-outs after path re-lays | measured: `stop_shelter` intrusions 16 → 0 | none (drops overlapping props) |
+| Add `lighter = true` and `bush = true` to `HILL`/`RIVER` `SOLID` tables | Players walked through the lamplighter ladder and bushes beside stops | measured: 0 unblocked stops | tiny client-only Solid boxes when stopped |
+| Turn workshop arrival (`Trip.luau:begins()` and `Shots.ENTER`) toward `(37, y, -24)` | Players spawned facing the bare side of the bus with their backs to the wall of parts and prices; now they first see the parts wall, Lou's counter, and the bus right beside them | inspected in `workshop_arrival.jpg` | |
+
+### 2026-12-24: Duo co-op job pacing, boat mode on trip 6, and zero-desync state sync
+Measured first on two real Studio clients (`scripts/duo.sh`, trips 1, 3, 6) and Lune (`scripts/duo/sim.luau`). Baseline showed Trip 1 spending 41% of the trip with <1 open job/player, Trip 3 spending 26.6% with >2 open jobs/player and dropping courage to 7, Trip 6 still running dry on wheels with a 12.1 s idle gap, and 5–7 client desyncs per trip from yielding mesh carves inside `Ride.hear.board` and `Ride.hear.soon`.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Total-Crew Job Director in `Sim/Trip` (`Trip.openJobs` + throttling routine wishes/leaks/mischief at `N+1` and accelerating below `N`, plus rain gusts on empty/quiet road legs) | Rule 2 (nobody waits; 1–2 open jobs per player ~90% of trip). Stops both empty 6–12 s droughts on Trip 1 and 6-job pileups on Trips 3 and 6 | measured in Lune (92–97% in 1–2 band, max gap <= 4 s) and verified on two real Studio clients | very fast duos see a brief rain-gust chore on empty leg 1 / return leg |
+| Boat mode enabled on Trip 6+ (`Sim/Plan` `legs[1].change = "boat"`, `water = "boat"`, `stop.level = "boat"`, return `"dry"`) with live hull leaks (`BusPlan.LEAKS`) | Trip 6 is the Boat stage; client water, floats, upstairs ledges and leak emitters were already built, only the simulation was dry. Corking a leak takes 2.4 s alone, 1.2 s when the driver holds the wheel steady (Rules 1, 2, 7) | measured in Lune and two real Studio clients | adds one more boat-only station job |
+| Bus-only duo moments: Steady Wheel Hot Pour (`1.8s` vs `3.0s`), Boat Steady Cork (`1.2s` vs `2.4s`), Rack Mirror Clear (instant eye flash), Mirror Callout & Brake Squeak Test, Fake-Kid Corner, Card Split, Sleeper Relay, Rush Split (front blanket + back cocoa within 7 s), Candy Calm (calming a complaining private-school kid before the stop while driver keeps smooth), Storm Wave Catch, Two-Paws Fix | Rules 1, 3, 7: gives every trip >= 4 genuine two-paws moments that only work on a moving bus, while every single one remains doable alone more slowly | measured (>= 4 per trip on Trips 1, 3, 6; solo 15/15 finishes) | small lead bonuses (+1–1.5 s) slightly help tight duos |
+| `Tune.JOIN = 5.6`, `Tune.DARK = 2.5` (restoring `wear.md`'s 2/s), `Tune.STRIKE = 10`, `Tune.PRANK = 12`, `Tune.CUPS = 8`, `Tune.OFF = 0.75`, `Tune.SHUT = 1.2` | Rule 6 (late join on board via back rope in <= 6 s on land and water), Rule 7 (solo courage low stays comfortably > 20 instead of dropping to 0–7), and brisker stops/cocoa | measured (solo min courage 68–100; join <= 5.82 s on land & water) | slightly gentler lightning/dark drain |
+| `Ride.hear.board` and `hear.change` update `state.riders` / clear old fake `things` before yielding in `newFigure`; guard `toSeat` after jump; `hear.soon` spawns `build` async; `Trip.state()` includes `charge` and `leaks`; `dangers("fire")` broadcasts zeroed `mugs`; `"alien"` preloaded in `everything()` | Eliminates 1–17 s client state desyncs on kid seats, cocoa level, fake-kid form, and broken parts | measured on two real Studio clients (0 desyncs) | waiting roadside figures appear as soon as house finishes carving |
+| `roadStep` updates `m.last = self.t` alongside `m.did = self.t` while driving forward (`not slow`) | Driving straight down a calm river for >20 s previously expired `Tune.ACTIVE`, dropping `Trip.active()` from 2 to 1 and starving the non-driver for 30 s (`duo-final-t3-r1`) while `Trip.lazy()` still uses `driverSince` to relieve AFK drivers (Rule 2) | verified in `coop.spec` and Trip 3 real-client runs | none (`driverSince` still handles AFK wheel relief) |

@@ -84,6 +84,8 @@ Stock.DO = {
 	"check",
 	"zzz",
 	"thunder",
+	"phone",
+	"candy",
 }
 
 -- the storm wind of an old print: brush strokes over a sky
@@ -332,6 +334,25 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		x = hex("F7EBCF"),
 		draw = "blanket" :: any,
 	},
+	hot = {
+		ground = hex("F9C46B"),
+		rim = hex("D9502E"),
+		a = hex("2F78A8"),
+		b = hex("C9432F"),
+		c = hex("F7EBCF"),
+		x = hex("F7EBCF"),
+		draw = "sun" :: any,
+	},
+	-- it will tell its parents
+	tell = {
+		ground = hex("F7EBCF"),
+		rim = hex("B8322A"),
+		a = hex("B8322A"),
+		b = hex("EDA52E"),
+		c = hex("2F78A8"),
+		x = hex("F7EBCF"),
+		draw = "phone" :: any,
+	},
 	thirsty = {
 		ground = hex("F3E2BE"),
 		rim = hex("C9432F"),
@@ -369,7 +390,7 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		draw = "thunder" :: any,
 	},
 }
-Stock.WISH = { "cold", "thirsty", "fight", "asleep", "scared" }
+Stock.WISH = { "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell" }
 
 -- a small print on enamel in cream, for marks on the colour of a family
 local function mark(c: Canvas, name: string, x: number, y: number, r: number)
