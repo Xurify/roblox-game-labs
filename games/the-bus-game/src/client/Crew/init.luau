@@ -160,6 +160,24 @@ function Crew.point(self: any, at: Vector3)
 		self.fig:point(at)
 	end
 end
+function Crew.action(self: any, kind: string, at: Vector3?)
+	if self.fig then
+		self.fig:action(kind, at)
+	end
+end
+function Crew.spray(self: any, on: boolean)
+	if self.fig then
+		self.fig:spray(on)
+	end
+end
+function Crew.charge(self: any, k: number)
+	if self.fig then
+		self.fig:charge(k)
+	end
+end
+function Crew.nozzleCFrame(self: any): CFrame?
+	return if self.fig then self.fig:nozzleCFrame() else nil
+end
 function Crew.sticky(self: any, seconds: number)
 	if self.fig then
 		self.fig:sticky(seconds)

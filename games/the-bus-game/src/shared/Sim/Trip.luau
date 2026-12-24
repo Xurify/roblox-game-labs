@@ -21,6 +21,7 @@ local Kind = require("./Kind") :: (any) -> any
 local Leaver = require("./Leaver") :: (any) -> any
 local Petrol = require("./Petrol") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
+local Reach = require("./Reach")
 local Rest = require("./Rest") :: (any) -> any
 local Thief = require("./Thief") :: (any) -> any
 local Tune = require("./Tune")
@@ -498,14 +499,17 @@ local function line(self: Trip, name: string, most: number): string
 end
 -- The button on the screen decides what is in reach. This is only the outer limit, and it must be the wider one:
 -- a button that is shown and then refused is worse than one shown a step too late
-local function near(_: Trip, m: Member, at: V, range: number): boolean
+local function near(self: Trip, m: Member, at: V, range: number): boolean
 	local p = m.at
 	if not p then
 		return false
 	end
 	local dy = (p.Y - at.Y) * 0.5
 	local d = flat(p, at)
-	return math.sqrt(d * d + dy * dy) <= range + 5
+	if math.sqrt(d * d + dy * dy) > range + 5 then
+		return false
+	end
+	return Reach.canReach(self.bus, p, at, self.door == true, self.parts.door == true)
 end
 local function seatAt(self: Trip, n: number): V
 	return self.bus.SEATS[n].at.Position
@@ -1355,7 +1359,7 @@ local function stormJob(self: Trip)
 end
 
 -- ---------------------------------------------------------------- windows, mess
-local function window(self: Trip, n: number, open: boolean?, curtain: boolean?)
+local function window(self: Trip, n: number, open: boolean?, curtain: boolean?, by: number?)
 	local w = self.windows[n]
 	if open ~= nil then
 		w.open, w.air = open, nil
@@ -1363,7 +1367,7 @@ local function window(self: Trip, n: number, open: boolean?, curtain: boolean?)
 	if curtain ~= nil then
 		w.curtain = curtain
 	end
-	tell(self, "window", { n = n, open = w.open, curtain = w.curtain })
+	tell(self, "window", { n = n, open = w.open, curtain = w.curtain, by = by })
 end
 local function spill(self: Trip, at: V)
 	if #self.mess >= 4 then
@@ -3242,6 +3246,7 @@ local function use(self: Trip, m: Member, job: string)
 			end
 			self.cups -= 1
 			self.filling[n] = true
+			tell(self, "mug", { n = n, full = 0.02, by = m.user })
 			charges(self)
 		end
 	elseif kind == "window" and n and self.windows[n] then
@@ -3254,13 +3259,13 @@ local function use(self: Trip, m: Member, job: string)
 			if not self.windows[n].air then
 				credit(self, m.user, "fixer", 0.5, "window") -- not for one that a player has opened
 			end
-			window(self, n, false)
+			window(self, n, false, nil, m.user)
 			stormJob(self)
 		elseif d and d.id == "tapper" and d.n == n then
-			window(self, n, true)
+			window(self, n, true, nil, m.user)
 		elseif self.phase ~= "caught" and not self.waving then
 			m.did = self.t
-			window(self, n, true)
+			window(self, n, true, nil, m.user)
 			self.windows[n].air = self.t
 			for _, r in list(self) do
 				if r.want == "hot" and bus.SEATS[r.seat].row == bus.WINDOWS[n].row then
@@ -3280,7 +3285,7 @@ local function use(self: Trip, m: Member, job: string)
 			credit(self, m.user, "fixer", 1, "curtain")
 		end
 		local to = not self.windows[n].curtain
-		window(self, n, nil, to)
+		window(self, n, nil, to, m.user)
 		if self.parts.curtains then
 			-- the good ones run along the whole side
 			for i, w in bus.WINDOWS do
@@ -3614,6 +3619,10 @@ function Trip.state(self: Trip): any
 			table.insert(exposed, { id = a.id, at = a.at, by = a.by })
 		end
 	end
+	local extCharge: { [string]: number } = {}
+	for id, k in self.charge do
+		extCharge[tostring(id)] = math.floor(k * 100 + 0.5)
+	end
 	local state = {
 		phase = self.phase,
 		since = self.since,
@@ -3629,6 +3638,7 @@ function Trip.state(self: Trip): any
 		riders = riders,
 		things = self.things,
 		mugs = self.mugs,
+		charge = { cups = math.floor(self.cups), most = Trip.cupsMost(self), ext = extCharge },
 		mess = self.mess,
 		rack = rackState(self),
 		leaveAt = if self.phase == "workshop" and not self.finished then self.leaveAt else nil,

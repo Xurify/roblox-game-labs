@@ -266,6 +266,9 @@ end
 function Inside.mug(self: Self, n: number, k: number)
 	Galley.setMug(self.machine, n, k)
 end
+function Inside.cocoaCharge(self: Self, cups: number, most: number)
+	Galley.setCharge(self.machine, cups, most)
+end
 function Inside.lever(self: Self, k: number)
 	self.cabin.leverWant = k
 end

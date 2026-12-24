@@ -281,20 +281,20 @@ end
 local function upper(): Mesh.Builder
 	local b = Mesh.new()
 	hanging(b, {
-		v2(0, 0.36),
-		v2(0.24, 0.3),
-		v2(0.4, 0.12),
-		v2(0.45, -0.12),
-		v2(0.42, -0.45),
-		v2(0.385, -0.8),
-		v2(0.37, -1.02),
-		v2(0.3, -1.22),
-		v2(0.12, -1.32),
-		v2(0, -1.34),
-	}, 18, YELLOW)
+		v2(0, 0.34),
+		v2(0.24, 0.28),
+		v2(0.38, 0.12),
+		v2(0.41, -0.1),
+		v2(0.385, -0.45),
+		v2(0.355, -0.78),
+		v2(0.33, -0.96),
+		v2(0.27, -1.1),
+		v2(0.14, -1.18),
+		v2(0, -1.2),
+	}, 20, YELLOW)
 	for i = 0, 15 do
 		local a = i / 16 * 2 * pi
-		b:box(v3(0.026, 0.026, 0.09), 0.008, cf(cos(a) * 0.45, -0.1, sin(a) * 0.45) * ang(0, -a, 0), THREAD)
+		b:box(v3(0.024, 0.024, 0.085), 0.008, cf(cos(a) * 0.405, -0.1, sin(a) * 0.405) * ang(0, -a, 0), THREAD)
 	end
 	return b
 end
@@ -302,30 +302,36 @@ end
 local function fore(): Mesh.Builder
 	local b = Mesh.new()
 	hanging(b, {
-		v2(0, 0.3),
-		v2(0.2, 0.26),
-		v2(0.34, 0.12),
-		v2(0.375, -0.1),
-		v2(0.385, -0.45),
-		v2(0.43, -0.82),
-		v2(0.38, -0.84),
-		v2(0.2, -0.6),
-		v2(0, -0.58),
-	}, 18, { YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, LINING, LINING, LINING })
+		v2(0, 0.36),
+		v2(0.24, 0.32),
+		v2(0.36, 0.18),
+		v2(0.38, -0.04),
+		v2(0.385, -0.4),
+		v2(0.39, -0.76),
+		v2(0.35, -0.82),
+		v2(0.22, -0.72),
+		v2(0, -0.66),
+	}, 20, { YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, LINING, LINING, LINING })
 	return b
 end
 
 local function cuff(): Mesh.Builder
 	local b = Mesh.new()
+	-- Cozy rolled raincoat cuff that hugs the plump paw wrist tightly with zero hollow gap.
 	hanging(b, {
-		v2(0.38, -0.5),
-		v2(0.455, -0.52),
-		v2(0.475, -0.6),
-		v2(0.495, -0.8),
-		v2(0.47, -0.9),
-		v2(0.4, -0.9),
-		v2(0.36, -0.74),
-	}, 18, { WHITE, WHITE, WHITE, WHITE, c(214, 214, 214), c(160, 150, 150), c(120, 110, 110) })
+		v2(0.375, -0.5),
+		v2(0.435, -0.53),
+		v2(0.455, -0.62),
+		v2(0.45, -0.78),
+		v2(0.415, -0.86),
+		v2(0.355, -0.87),
+		v2(0.315, -0.82),
+		v2(0.295, -0.72),
+	}, 20, { WHITE, WHITE, WHITE, WHITE, c(224, 220, 214), c(194, 188, 182), c(154, 146, 142), c(126, 118, 116) })
+	for i = 0, 15 do
+		local a = i / 16 * 2 * pi
+		b:box(v3(0.022, 0.022, 0.08), 0.008, cf(cos(a) * 0.448, -0.58, sin(a) * 0.448) * ang(0, -a, 0), THREAD)
+	end
 	return b
 end
 
@@ -666,12 +672,22 @@ function Coat.get(): Set
 	end
 	busy = true
 	local cloth = wax()
-	local function cut(name: string, make: () -> Mesh.Builder, o: { low: number?, shine: number?, plain: boolean? }?)
+	local function cut(
+		name: string,
+		make: () -> Mesh.Builder,
+		o: { low: number?, shine: number?, plain: boolean?, material: Enum.Material? }?
+	)
 		return function(): MeshPart?
 			local q = o or {} :: any
 			local b = make()
 			b:shade({ low = q.low or 0.86, high = 1.03, under = 0.25, grain = 0.05 })
-			local p = b:build({ smooth = 62, name = name, uv = 2.2, reflectance = q.shine or 0 })
+			local p = b:build({
+				smooth = 62,
+				name = name,
+				uv = 2.2,
+				reflectance = q.shine or 0,
+				material = q.material,
+			})
 			if not q.plain then
 				Carve.dress(p, cloth)
 			end
@@ -682,9 +698,9 @@ function Coat.get(): Set
 		jacket = cut("Jacket", jacket, { low = 0.8 }),
 		skirt = cut("Skirt", skirt, { low = 0.8 }),
 		strip = cut("Stripe", strip, { low = 0.92, plain = true }),
-		upper = cut("SleeveUp", upper, { low = 0.98 }),
-		fore = cut("SleeveLow", fore, { low = 0.96 }),
-		cuff = cut("Cuff", cuff, { low = 0.92, plain = true }),
+		upper = cut("SleeveUp", upper, { low = 0.9, shine = 0, material = Enum.Material.Fabric }),
+		fore = cut("SleeveLow", fore, { low = 0.89, shine = 0, material = Enum.Material.Fabric }),
+		cuff = cut("Cuff", cuff, { low = 0.9, shine = 0, plain = true }),
 		boot = cut("Boot", boot, { low = 0.8, shine = 0.08, plain = true }),
 		hood = cut("Hood", hood),
 		cap = cut("Cap", cap, { low = 0.9 }),

@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Town = require(ReplicatedStorage.Shared.Town)
 local Words = require(game:GetService("ReplicatedStorage").Shared.Words)
 local Follow = require(ReplicatedStorage.Shared.Sim.Follow)
+local Goods = require(script.Parent.Folk.Goods)
 local Hands = require(script.Parent.Hands)
 
 local Ride = {}
@@ -286,6 +287,30 @@ local function position(fig: Figure): Vector3
 	return if typeof(at) == "CFrame" then at.Position else fig.f.model:GetPivot().Position
 end
 
+local function syncCharge()
+	call(D.bus.inside, "cocoaCharge", charge.cups or 6, charge.most or 6)
+	local ext = charge.ext or {}
+	for id, m in things do
+		local pct = ext[tostring(id)]
+		if pct ~= nil then
+			Goods.setCharge(m, pct / 100)
+		end
+	end
+	if state then
+		for _, m in state.crew do
+			if m.item == "extinguisher" and m.thing then
+				local pct = ext[tostring(m.thing)]
+				local level = if pct ~= nil then pct / 100 else 1
+				if m.user == me.UserId then
+					plainCall(D.crew.paws, "charge", level)
+				else
+					call(crew[m.user] and crew[m.user].c, "charge", level)
+				end
+			end
+		end
+	end
+end
+
 local function thingModel(t: any)
 	local old = things[t.id]
 	if old then
@@ -295,6 +320,9 @@ local function thingModel(t: any)
 	m:PivotTo(cf(BusPlan.THINGS[t.spot]) * CFrame.Angles(0, t.spot * 1.3, 0))
 	m.Parent = D.parent
 	things[t.id] = m
+	if t.kind == "extinguisher" and charge.ext and charge.ext[tostring(t.id)] ~= nil then
+		Goods.setCharge(m, charge.ext[tostring(t.id)] / 100)
+	end
 end
 local function hideHeld()
 	local gone: { [number]: boolean } = {}
@@ -765,8 +793,12 @@ local function everything(d: any)
 	for _, t in state.things do
 		thingModel(t)
 	end
+	if state.charge then
+		charge = state.charge
+	end
 	dressBus()
 	syncCrew()
+	syncCharge()
 	workshop(state.phase == "workshop")
 	if shop and state.phase ~= "workshop" then
 		shop.model.Parent = nil
@@ -1504,6 +1536,11 @@ function hear.plop(d)
 	if d.card and not table.find(state.cards, d.card) then
 		table.insert(state.cards, d.card)
 	end
+	if d.by == me.UserId then
+		plainCall(D.crew.paws, "action", "grab", d.at)
+	elseif d.by then
+		call(crew[d.by] and crew[d.by].c, "action", "grab", d.at)
+	end
 	local fig = own(d.id, d.at)
 	D.kit.sound("alien_plop", d.at)
 	D.kit.moment("plop")
@@ -1522,6 +1559,11 @@ function hear.got(d)
 	local fig = own(d.id, BusPlan.IN)
 	fig.holder = d.by
 	call(fig.f, "carried", handOf(d.by))
+	if d.by == me.UserId then
+		plainCall(D.crew.paws, "action", "grab")
+	elseif d.by then
+		call(crew[d.by] and crew[d.by].c, "action", "grab")
+	end
 	D.kit.sound("alien_got")
 end
 -- the box swallows it: in a turn it goes down into the light, and the lid slams shut
@@ -1665,12 +1707,20 @@ function hear.carry(d)
 	hideHeld()
 	if d.user == me.UserId then
 		item = d.item
+		if d.item == "extinguisher" and d.thing and charge.ext and charge.ext[tostring(d.thing)] ~= nil then
+			plainCall(D.crew.paws, "charge", charge.ext[tostring(d.thing)] / 100)
+		end
 		plainCall(D.crew.paws, "item", d.item)
+		plainCall(D.crew.paws, "action", if d.item then "grab" else "give")
 	else
 		local c = crew[d.user]
 		if c then
 			c.item = d.item
+			if d.item == "extinguisher" and d.thing and charge.ext and charge.ext[tostring(d.thing)] ~= nil then
+				call(c.c, "charge", charge.ext[tostring(d.thing)] / 100)
+			end
 			call(c.c, "carry", d.item)
+			call(c.c, "action", if d.item then "grab" else "give")
 		end
 	end
 	if d.item ~= "alien" then
@@ -1686,11 +1736,20 @@ function hear.carry(d)
 end
 function hear.charge(d)
 	charge = d
+	syncCharge()
 end
--- foam out of the hose, as long as the button is down
+-- foam out of the physical nozzle cone, as long as the button is down
 local function foamAt(user: number): CFrame?
 	if user == me.UserId then
-		return workspace.CurrentCamera.CFrame * cf(0.42, -0.42, -1.7)
+		local nozzle = plainCall(D.crew.paws, "nozzleCFrame")
+		if typeof(nozzle) == "CFrame" then
+			return nozzle
+		end
+		return workspace.CurrentCamera.CFrame * cf(0.32, -0.32, -1.6)
+	end
+	local friendNozzle = call(crew[user] and crew[user].c, "nozzleCFrame")
+	if typeof(friendNozzle) == "CFrame" then
+		return friendNozzle
 	end
 	local p = playerOf(user)
 	local c = p and p.Character
@@ -1748,10 +1807,23 @@ local function stepFoam()
 end
 function hear.spray(d)
 	sprays[d.user] = if d.on then { at = os.clock() } else nil
+	if d.user == me.UserId then
+		plainCall(D.crew.paws, "spray", d.on == true)
+	else
+		call(crew[d.user] and crew[d.user].c, "spray", d.on == true)
+	end
 end
 function hear.mug(d)
 	state.mugs[d.n] = d.full
 	call(D.bus.inside, "mug", d.n, d.full)
+	if d.by then
+		local at = BusPlan.MUGS[d.n]
+		if d.by == me.UserId then
+			plainCall(D.crew.paws, "action", "pour", at)
+		else
+			call(crew[d.by] and crew[d.by].c, "action", "pour", at)
+		end
+	end
 end
 function hear.mess(d)
 	table.insert(state.mess, d)
@@ -1784,6 +1856,15 @@ function hear.window(d)
 	if w.curtain ~= d.curtain then
 		call(D.bus.inside, "curtain", d.n, if d.curtain then 1 else 0)
 		D.kit.sound("curtain", BusPlan.WINDOWS[d.n].at.Position)
+		if d.by then
+			local kind = if d.curtain then "blind_shut" else "blind_open"
+			local at = BusPlan.WINDOWS[d.n].at.Position
+			if d.by == me.UserId then
+				plainCall(D.crew.paws, "action", kind, at)
+			else
+				call(crew[d.by] and crew[d.by].c, "action", kind, at)
+			end
+		end
 	end
 	state.windows[d.n] = { open = d.open, curtain = d.curtain }
 end
@@ -2143,11 +2224,21 @@ function hear.work(d)
 		if working or (c.job == d.job and d.job ~= "drink") then
 			c.job = if working and active then d.job else nil
 			call(c.c, "work", c.job)
+			if d.job == "fire" then
+				local on = working ~= nil and active
+				sprays[user] = if on then (sprays[user] or { at = os.clock() }) else nil
+				call(c.c, "spray", on)
+			end
 		end
 	end
 	if mine or (myJob == d.job and d.job ~= "drink") then
 		myJob = if mine and active then d.job else nil
 		plainCall(D.crew.paws, "work", myJob)
+		if d.job == "fire" then
+			local on = mine ~= nil and active
+			sprays[me.UserId] = if on then (sprays[me.UserId] or { at = os.clock() }) else nil
+			plainCall(D.crew.paws, "spray", on)
+		end
 	end
 end
 function hear.danger(d)
@@ -2685,8 +2776,8 @@ local function offers(): { [string]: any }
 					near = if phase == "stop" then 0 else 0.07, -- at the stop the kid that has to be carried comes first
 					note = "×" .. state.candy .. "  " .. Words.get("grp_" .. what),
 				})
-			else
-				-- a kid who needs nothing: only for whoever thinks that it is none
+			elseif item ~= "extinguisher" then
+				-- a kid who needs nothing: only for whoever thinks that it is none (never steals target from extinguisher spray)
 				add("grab:" .. id, at, "", { alt = alt, rim = fig.f.model, act = function() end })
 			end
 		end
@@ -2731,10 +2822,9 @@ local function offers(): { [string]: any }
 				end,
 			})
 		end
-		local mine = self_ and self_.thing
+		-- Charge is shown physically on the extinguisher dial and sight glass (no text note).
 		add("spray:1", BusPlan.IN, "spray", {
 			anywhere = true,
-			note = (if charge.ext[tostring(mine)] then charge.ext[tostring(mine)] else 100) .. "%",
 			held = function(on: boolean)
 				ask("use", if on then "spray:1" else "spray:0")
 			end,
@@ -2787,9 +2877,8 @@ local function offers(): { [string]: any }
 			local k = state.mugs[n]
 			local burns = dangerInfo and dangerInfo.id == "fire"
 			if (k == 0 or k >= 1) and not lacks("mug", n) and not burns then
-				add("mug:" .. n, at + v3(0, 0.4, 0), if k >= 1 then "cocoa_take" else "cocoa_pour", {
-					note = if k >= 1 then nil else charge.cups .. "/" .. charge.most,
-				})
+				-- Cocoa charge is shown physically on the copper kettle sight tube & brass dial (no text note).
+				add("mug:" .. n, at + v3(0, 0.4, 0), if k >= 1 then "cocoa_take" else "cocoa_pour")
 			end
 		end
 	end
@@ -2807,11 +2896,11 @@ local function offers(): { [string]: any }
 			hot[BusPlan.SEATS[r.seat].row] = true
 		end
 	end
-	-- a place to sit. The weakest of all prompts: whatever else is near comes first
+	-- a place to sit. The weakest of all prompts: suppressed while carrying extinguisher so spray always works
 	local mine = member(me.UserId).seat
 	if mine then
 		add("stand", BusPlan.SEATS[mine].at.Position, "stand", { anywhere = true })
-	elseif phase ~= "caught" and member(me.UserId).inside then
+	elseif phase ~= "caught" and member(me.UserId).inside and item ~= "extinguisher" then
 		local used: { [number]: boolean } = {}
 		for _, r in state.riders do
 			used[r.seat] = true
@@ -2878,7 +2967,7 @@ local function offers(): { [string]: any }
 						end,
 					},
 				})
-			else
+			elseif item ~= "extinguisher" then
 				add("curtain:" .. n, at, cloth, {
 					range = 7,
 					near = -0.12,
@@ -3167,6 +3256,8 @@ function Ride.step(dt: number)
 	for _, c in crew do
 		call(c.c, "step", dt)
 	end
+	Hands.doorOpen = state.door == true
+	Hands.wideDoor = state.parts ~= nil and state.parts.door == true
 	plainCall(D.crew.paws, "wheel", Hands.steer(), Hands.slow())
 	plainCall(
 		D.crew.paws,
@@ -3363,7 +3454,18 @@ function Ride.start(deps: any)
 		press()
 		local t = Hands.target
 		if t and not t.spec.anywhere then
-			plainCall(D.crew.paws, "reach", t.at)
+			local icon = if type(t.spec.icon) == "function" then t.spec.icon() else t.spec.icon
+			if icon == "cocoa_pour" then
+				plainCall(D.crew.paws, "action", "pour", t.at)
+			elseif icon == "curtain_shut" then
+				plainCall(D.crew.paws, "action", "blind_shut", t.at)
+			elseif icon == "curtain_open" then
+				plainCall(D.crew.paws, "action", "blind_open", t.at)
+			elseif icon == "grab" or string.sub(icon, -5) == "_take" then
+				plainCall(D.crew.paws, "action", "grab", t.at)
+			else
+				plainCall(D.crew.paws, "reach", t.at)
+			end
 		end
 	end
 	Hands.onLeave = function()

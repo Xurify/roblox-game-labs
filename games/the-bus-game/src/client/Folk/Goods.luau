@@ -160,11 +160,13 @@ local MAKE: { [string]: () -> BasePart? } = {
 			6,
 			blue
 		)
-		-- a small hand-painted bus on the front
-		b:box(v3(0.17, 0.08, 0.02), 0.008, cf(0, 0, -0.2), hex("F2B632"))
-		b:box(v3(0.13, 0.03, 0.022), 0.008, cf(0, 0.018, -0.2), hex("DDF1F5"))
-		for s = -1, 1, 2 do
-			b:blob(v3(0.045, 0.045, 0.03), 1, cf(s * 0.05, -0.045, -0.2), Shape.INK)
+		-- a small hand-painted bus on both front (-Z) and holder-facing (+Z) sides
+		for side = -1, 1, 2 do
+			b:box(v3(0.17, 0.08, 0.02), 0.008, cf(0, 0, side * 0.2), hex("F2B632"))
+			b:box(v3(0.13, 0.03, 0.022), 0.008, cf(0, 0.018, side * 0.2), hex("DDF1F5"))
+			for s = -1, 1, 2 do
+				b:blob(v3(0.045, 0.045, 0.03), 1, cf(s * 0.05, -0.045, side * 0.2), Shape.INK)
+			end
 		end
 		return Shape.shine(b, "Mug", 0.05)
 	end,
@@ -220,7 +222,7 @@ local MAKE: { [string]: () -> BasePart? } = {
 	end,
 	extinguisher = function()
 		local b = Mesh.new()
-		local red, brass, black = hex("D83A2E"), hex("E9B95A"), hex("2A2630")
+		local red, brass, black, cream = hex("D83A2E"), hex("E9B95A"), hex("2A2630"), hex("FFF3D9")
 		b:lathe({
 			v2(0, 0),
 			v2(0.3, 0),
@@ -232,38 +234,101 @@ local MAKE: { [string]: () -> BasePart? } = {
 			v2(0.2, 1.24),
 			v2(0.12, 1.28),
 			v2(0.12, 1.34),
-		}, 22, nil, { black, black, black, black, red, red, red, red, red, red })
-		b:lathe({ v2(0.15, 1.3), v2(0.15, 1.42), v2(0.1, 1.46), v2(0, 1.46) }, 14, nil, brass)
-		-- the handle, a pin on a ring, the hose that hangs down in front of the bottle
-		b:box(v3(0.12, 0.07, 0.5), 0.03, cf(0, 1.56, -0.1) * ang(0.14, 0, 0), black)
-		b:box(v3(0.11, 0.06, 0.42), 0.025, cf(0, 1.45, -0.12) * ang(-0.12, 0, 0), brass)
+		}, 24, nil, { black, black, black, black, red, red, red, red, red, red })
+		b:lathe({ v2(0.15, 1.3), v2(0.15, 1.44), v2(0.1, 1.48), v2(0, 1.48) }, 16, nil, brass)
+		-- Carry handle & squeeze trigger mounted high and clear above the pressure dial
+		b:box(v3(0.1, 0.072, 0.44), 0.028, cf(0, 1.63, 0.08) * ang(-0.12, 0, 0), black)
+		b:box(v3(0.09, 0.052, 0.34), 0.022, cf(0, 1.52, 0.06) * ang(0.1, 0, 0), brass)
 		local pin = {}
 		for i = 0, 12 do
 			local a = i / 12 * 2 * pi
-			pin[i + 1] = v3(0.17, 1.44 + sin(a) * 0.07, cos(a) * 0.07)
+			pin[i + 1] = v3(0.17, 1.48 + sin(a) * 0.06, cos(a) * 0.06)
 		end
 		b:tube(pin, 0.014, 5, hex("F4EBD6"))
+		-- Hose sweeps smoothly out on -X and curves forward (-Z) so the nozzle aims ahead and left paw cradles it cleanly
 		b:tube(
-			Mesh.curve({ v3(-0.1, 1.38, 0), v3(-0.36, 1.36, -0.05), v3(-0.44, 0.95, -0.1), v3(-0.4, 0.55, -0.12) }, 5),
-			0.05,
-			7,
+			Mesh.curve({
+				v3(-0.1, 1.38, -0.02),
+				v3(-0.34, 1.34, -0.06),
+				v3(-0.44, 0.96, -0.14),
+				v3(-0.42, 0.72, -0.26),
+				v3(-0.4, 0.66, -0.44),
+			}, 6),
+			0.052,
+			8,
 			black
 		)
-		b:lathe({ v2(0.05, 0), v2(0.09, -0.26), v2(0.06, -0.26) }, 10, cf(-0.4, 0.58, -0.12), black)
-		-- the label: a cream field with a flame
+		-- Nozzle horn aimed cleanly forward along -Z
+		b:lathe(
+			{ v2(0.055, 0), v2(0.095, -0.24), v2(0.072, -0.24), v2(0.04, -0.04) },
+			12,
+			cf(-0.4, 0.66, -0.42) * ang(pi / 2, 0, 0),
+			black
+		)
+		-- Front cream label with warm flame
 		for i = 0, 6 do
 			local a = -0.55 + i / 6 * 1.1
-			b:box(v3(0.075, 0.42, 0.02), 0.008, ang(0, a, 0) * cf(0, 0.62, -0.328), hex("FFF3D9"))
+			b:box(v3(0.075, 0.42, 0.02), 0.008, ang(0, a, 0) * cf(0, 0.62, -0.328), cream)
 		end
 		b:blob(v3(0.2, 0.25, 0.04), 2, cf(0, 0.6, -0.338), hex("F0702C"), function(d)
 			return if d.Y > 0 then 1 - abs(d.X) * 0.5 else 1
 		end)
 		b:blob(v3(0.1, 0.13, 0.04), 2, cf(0, 0.555, -0.35), hex("FFD45E"))
+		-- Physical pressure dial mounted cleanly on the upper tank shoulder (0.28 studs below trigger — zero overlap!)
+		local dial = cf(0, 1.24, 0.28) * ang(-0.52, -0.14, 0)
+		b:tube({ v3(0, 1.24, 0.16), v3(0, 1.24, 0.27) }, 0.055, 10, brass)
+		b:lathe(
+			{ v2(0.16, -0.025), v2(0.172, 0.025), v2(0.146, 0.048), v2(0.134, 0.03), v2(0, 0.03) },
+			18,
+			dial * ang(pi / 2, 0, 0),
+			{ brass, brass, brass, cream, cream }
+		)
+		-- Red / amber / green pressure arc ticks on the dial face
+		for i = 0, 6 do
+			local angle = (i - 3) * 0.36
+			local tickCol = if i <= 1 then hex("E04A38") elseif i <= 3 then hex("EBB448") else hex("4CB572")
+			b:box(v3(0.024, 0.044, 0.012), 0.004, dial * ang(0, 0, -angle) * cf(0, 0.094, 0.036), tickCol)
+		end
+		-- Recessed brass sight-window frame angled slightly toward -X so it faces squarely toward the holder!
+		local sight = ang(0, -0.18, 0) * cf(0, 0.62, 0.328)
+		b:box(v3(0.17, 0.68, 0.045), 0.014, sight, brass)
+		b:box(v3(0.105, 0.6, 0.052), 0.008, sight * cf(0, 0, 0.006), hex("22262E"))
+		for i = 1, 3 do
+			local tickY = -0.3 + i * 0.15
+			b:box(v3(0.15, 0.016, 0.062), 0.004, sight * cf(0, tickY, 0.006), brass)
+		end
 		for _, y in { 0.24, 0.98 } do
 			Shape.ring(b, y, 0.327, 0.327, 0.02, hex("F6E7C6"), 0, 0, 5)
 		end
 		b:shade({ low = 0.86, high = 1.05, grain = 0.03, under = 0.2 })
-		return Shape.shine(b, "Extinguisher", 0.06)
+		return Shape.shine(b, "Extinguisher", 0.04)
+	end,
+	rag = function()
+		-- Plush folded organic bus wiping cloth with cozy coral/teal woven stripes (zero hard brick corners!)
+		local b = Mesh.new()
+		local cloth, coral, teal = hex("F6EAD0"), hex("D85A46"), hex("4F8C86")
+		-- Soft bottom fold + upper tucked fold with gentle organic ripple
+		b:blob(v3(0.76, 0.13, 0.7), 3, cf(0, 0.065, 0), cloth, function(d)
+			return 1 + 0.08 * sin(d.X * 6 + d.Z * 5) + 0.06 * cos(d.Z * 7)
+		end)
+		b:blob(v3(0.64, 0.11, 0.56), 3, cf(-0.02, 0.12, -0.02) * ang(0, 0.14, 0.04), cloth, function(d)
+			return 1 + 0.07 * cos(d.X * 5 - d.Z * 6)
+		end)
+		-- Woven coral & teal cloth stripes following the top surface
+		for _, stripe in { { z = -0.14, col = coral }, { z = 0.14, col = coral }, { z = 0.0, col = teal } } do
+			b:tube(
+				Mesh.curve({
+					v3(-0.28, 0.145, stripe.z - 0.01),
+					v3(0, 0.175, stripe.z + 0.01),
+					v3(0.28, 0.145, stripe.z - 0.01),
+				}, 4),
+				0.026,
+				6,
+				stripe.col
+			)
+		end
+		b:shade({ low = 0.86, high = 1.04, under = 0.18, grain = 0.09 })
+		return Shape.bake(b, { smooth = 72, material = Enum.Material.Fabric, name = "Rag" })
 	end,
 	mop = function()
 		local b = Mesh.new()
@@ -364,14 +429,110 @@ function Goods.wrapped(): (BasePart?, CFrame)
 	return Goods.part("wrapped")
 end
 function Goods.load()
-	for _, name in { "wrapped", "mug", "cocoa", "float", "beard", "extinguisher", "folded" } do
+	for _, name in { "wrapped", "mug", "cocoa", "float", "beard", "extinguisher", "folded", "rag" } do
 		template(name)
+	end
+end
+
+-- Live physical charge indicator for any fire extinguisher model (works at any ScaleTo size).
+local EXT_DIAL_LOCAL = cf(0, 1.24, 0.28) * ang(-0.52, -0.14, 0)
+local EXT_SIGHT_LOCAL = ang(0, -0.18, 0) * cf(0, 0.62, 0.355)
+local EXT_NOZZLE_LOCAL = cf(-0.4, 0.66, -0.66)
+
+local function buildExtinguisherExtras(model: Model, body: BasePart)
+	body:SetAttribute("BaseSizeY", body.Size.Y)
+	body:SetAttribute("BodyOff", body.CFrame.Position)
+
+	local fill = Instance.new("Part")
+	fill.Name = "ChargeFill"
+	fill.Material = Enum.Material.Neon
+	fill.Color = Color3.fromRGB(142, 232, 202)
+	fill.Size = v3(0.082, 0.58, 0.034)
+	fill.Anchored, fill.CanCollide, fill.CanTouch, fill.CanQuery, fill.CastShadow = true, false, false, false, false
+	fill.CFrame = EXT_SIGHT_LOCAL
+	fill.Parent = model
+
+	local glass = Instance.new("Part")
+	glass.Name = "ChargeGlass"
+	glass.Material = Enum.Material.Glass
+	glass.Color = Color3.fromRGB(224, 246, 250)
+	glass.Transparency = 0.62
+	glass.Size = v3(0.095, 0.6, 0.018)
+	glass.Anchored, glass.CanCollide, glass.CanTouch, glass.CanQuery, glass.CastShadow =
+		true, false, false, false, false
+	glass.CFrame = EXT_SIGHT_LOCAL * cf(0, 0, 0.022)
+	glass.Parent = model
+
+	local needle = Instance.new("Part")
+	needle.Name = "GaugeNeedle"
+	needle.Material = Enum.Material.SmoothPlastic
+	needle.Color = Color3.fromRGB(42, 34, 42)
+	needle.Size = v3(0.022, 0.11, 0.016)
+	needle.Anchored, needle.CanCollide, needle.CanTouch, needle.CanQuery, needle.CastShadow =
+		true, false, false, false, false
+	needle.CFrame = EXT_DIAL_LOCAL * ang(0, 0, -1.08) * cf(0, 0.04, 0.04)
+	needle.Parent = model
+
+	local nozzle = Instance.new("Part")
+	nozzle.Name = "NozzleTip"
+	nozzle.Transparency = 1
+	nozzle.Size = Vector3.one * 0.05
+	nozzle.Anchored, nozzle.CanCollide, nozzle.CanTouch, nozzle.CanQuery, nozzle.CastShadow =
+		true, false, false, false, false
+	nozzle.CFrame = EXT_NOZZLE_LOCAL
+	nozzle.Parent = model
+end
+
+function Goods.setCharge(model: Model?, level: number)
+	if not model then
+		return
+	end
+	local body = model:FindFirstChild("Extinguisher") :: BasePart?
+	if not body then
+		return
+	end
+	local baseY = (body:GetAttribute("BaseSizeY") :: number?) or body.Size.Y
+	local scale = if baseY > 1e-4 then body.Size.Y / baseY else 1
+	local bodyOff = (body:GetAttribute("BodyOff") :: Vector3?) or Vector3.zero
+	local rootCF = body.CFrame * cf(-bodyOff * scale)
+	local k = math.clamp(level, 0, 1)
+
+	local fill = model:FindFirstChild("ChargeFill") :: BasePart?
+	if fill then
+		local fullH = 0.58 * scale
+		local h = math.max(0.015 * scale, fullH * k)
+		fill.Size = v3(0.082 * scale, h, 0.034 * scale)
+		local sightCF = rootCF * cf(EXT_SIGHT_LOCAL.Position * scale) * EXT_SIGHT_LOCAL.Rotation
+		fill.CFrame = sightCF * cf(0, -fullH / 2 + h / 2, 0)
+		fill.Transparency = if k < 0.02 then 0.85 else 0
+		fill.Color = if k > 0.45
+			then Color3.fromRGB(142, 232, 202)
+			elseif k > 0.18 then Color3.fromRGB(246, 186, 68)
+			else Color3.fromRGB(232, 74, 58)
+	end
+	local glass = model:FindFirstChild("ChargeGlass") :: BasePart?
+	if glass then
+		local sightCF = rootCF * cf(EXT_SIGHT_LOCAL.Position * scale) * EXT_SIGHT_LOCAL.Rotation
+		glass.Size = v3(0.095 * scale, 0.6 * scale, 0.018 * scale)
+		glass.CFrame = sightCF * cf(0, 0, 0.022 * scale)
+	end
+	local needle = model:FindFirstChild("GaugeNeedle") :: BasePart?
+	if needle then
+		local dialCF = rootCF * cf(EXT_DIAL_LOCAL.Position * scale) * EXT_DIAL_LOCAL.Rotation
+		-- +1.08 = empty (left red), -1.08 = full (right green)
+		local angle = (1 - 2 * k) * 1.08
+		needle.Size = v3(0.022 * scale, 0.11 * scale, 0.016 * scale)
+		needle.CFrame = dialCF * ang(0, 0, angle) * cf(0, 0.04 * scale, 0.04 * scale)
+	end
+	local nozzle = model:FindFirstChild("NozzleTip") :: BasePart?
+	if nozzle then
+		nozzle.CFrame = rootCF * cf(EXT_NOZZLE_LOCAL.Position * scale)
 	end
 end
 
 -- a model of its own, foot at the pivot
 local OF: { [string]: { string } } =
-	{ blanket = { "folded" }, cocoa = { "mug", "cocoa" }, extinguisher = { "extinguisher" } }
+	{ blanket = { "folded" }, cocoa = { "mug", "cocoa" }, extinguisher = { "extinguisher" }, rag = { "rag" } }
 function Goods.thing(what: string): Model
 	local m = Instance.new("Model")
 	m.Name = what
@@ -382,6 +543,9 @@ function Goods.thing(what: string): Model
 			p.CastShadow = name ~= "cocoa"
 			p.Parent = m
 			m.PrimaryPart = m.PrimaryPart or p
+			if what == "extinguisher" and name == "extinguisher" then
+				buildExtinguisherExtras(m, p)
+			end
 		end
 	end
 	m.WorldPivot = CFrame.identity
