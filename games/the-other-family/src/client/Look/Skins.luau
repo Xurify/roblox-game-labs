@@ -869,7 +869,7 @@ local JOBS: { [string]: () -> SurfaceAppearance? } = {
 		local dyes = { c("C9632A"), c("E0963A"), c("A8402B"), c("8A5A2C"), c("D9B04A"), c("74432A") }
 		local k = canvas(512, function(u, v)
 			local n = loop(u * 12, v * 12, 12, 12, 3)
-			return 0.24 + n * 0.1, 0.17 + n * 0.09, 0.09 + n * 0.04, n * 0.2, 0.95, 0
+			return 0.24 + n * 0.1, 0.17 + n * 0.09, 0.09 + n * 0.04, n * 0.2, 0.95, 0.45 -- a little metal: against the low sun they shine gold and not grey
 		end)
 		for i = 1, 420 do
 			local col = mix(dyes[i % 6 + 1], c("3A2418"), hash(i, 9) * 0.45 * (1 - i / 420) + 0.05)
@@ -886,7 +886,7 @@ local JOBS: { [string]: () -> SurfaceAppearance? } = {
 			)
 			stamp(k, x, y, 0.09, mix(col, CREAM, 0.3), leaf(len * 0.9, 0.0018, turn))
 		end
-		return finish("leaves", k, 256, 16, 2.4)
+		return finish("leaves", k, 256, 16, 1.7)
 	end,
 	snow = function()
 		return finish(

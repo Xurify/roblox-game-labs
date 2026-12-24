@@ -669,19 +669,22 @@ local function trunk(p: Shape.Pens, tall: number, seed: number, arms: number): (
 		table.insert(boughs, { start:Lerp(mid, 0.35), mid, tip })
 		for q = -1, 1, 2 do -- twigs
 			local to = tip + V(cos(a + q * 0.8) * reach * 0.45, tall * 0.1, sin(a + q * 0.8) * reach * 0.45)
-			pipe(w, { mid:Lerp(tip, 0.6), to }, function(t: number): number
+			local out = mid:Lerp(tip, 0.6)
+			local bent = out:Lerp(to, 0.5) - V(0, tall * 0.03, 0)
+			pipe(w, { out, bent, to }, function(t: number): number
 				return tall * 0.013 * (1 - t * 0.7)
-			end, 5, bark)
+			end, 5, bark, 4)
 			table.insert(tips, to)
-			table.insert(boughs, { mid:Lerp(tip, 0.6), to })
+			table.insert(boughs, { out, bent, to })
 			for o = -1, 1, 2 do -- and the thin ones that only show in winter
-				local b = a + q * 0.8 + o * 0.7
-				local root = mid:Lerp(tip, 0.6):Lerp(to, 0.45)
+				local b = a + q * 0.8 + o * rng:NextNumber(0.5, 1.2)
+				local root = out:Lerp(to, if o < 0 then 0.35 else 0.7) - V(0, tall * 0.02, 0)
 				local ends = root + V(cos(b) * reach * 0.34, tall * rng:NextNumber(0.06, 0.13), sin(b) * reach * 0.34)
-				pipe(w, { root, ends }, function(t: number): number
+				local dip = root:Lerp(ends, 0.55) - V(0, tall * 0.02, 0)
+				pipe(w, { root, dip, ends }, function(t: number): number
 					return tall * 0.007 * (1 - t * 0.7)
-				end, 4, bark)
-				table.insert(boughs, { root, ends })
+				end, 4, bark, 3)
+				table.insert(boughs, { root, dip, ends })
 			end
 		end
 	end
@@ -720,7 +723,7 @@ local function treeSnow(i: number): (Shape.Pens) -> ()
 		local rng = Random.new(i * 9)
 		local b = p("snow")
 		for k, bough in treeBoughs[i] do
-			local thick = #bough == 3
+			local thick = (k - 1) % 7 == 0 -- a branch, then twice a twig with its two thin ones
 			local up = if thick then 0.36 else 0.13
 			local line = {}
 			for n, q in bough do
