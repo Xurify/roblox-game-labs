@@ -185,17 +185,21 @@ function Moth.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 			Carve.tuft(b, v3(s * x, y, z + 0.06), v3(s * 0.85, -0.5 - i * 0.1, -0.3), 0.25, 0.095, c.fur, c.pale)
 		end
 	end
-	-- wisps all around the cheeks, so that the outline is fur and not a ball
-	for i = 0, 17 do
-		local a = i / 18 * 2 * pi
-		local side, y = sin(a), cos(a)
-		if y < 0.55 then
+	-- the same hair round the sides and the back of the head, in rows like the tiles of a roof
+	for row = 0, 3 do
+		local y = 0.3 + row * 0.2 -- the lower ones first, the upper ones lie on them
+		local n = 8
+		for i = 0, n do
+			local a = math.rad(62 + (i + (row % 2) * 0.5) * (236 / (n + 0.5)))
+			local side, front = sin(a), -cos(a)
+			local h = (y - 0.58) / (k.size.Y / 2)
+			local r = math.sqrt(math.max(0.05, 1 - h * h))
 			Carve.tuft(
 				b,
-				v3(side * 0.62, 0.56 + y * 0.46, 0.06 + 0.1 * (1 - abs(side))),
-				v3(side, y * 0.8 - 0.15, 0.35),
-				0.2 + 0.05 * (i % 2),
-				0.085,
+				v3(side * r * k.size.X * 0.485, y, front * r * k.size.Z * 0.485),
+				v3(side * 0.62, -0.62, front * 0.62),
+				0.27 + 0.03 * (i % 2),
+				0.12,
 				c.fur,
 				c.pale
 			)

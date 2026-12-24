@@ -28,9 +28,9 @@ end
 do
 	local VELVET, PALE, PINK = hex("5E5262"), hex("A08C9A"), hex("F2A3A0")
 	local E: Shape.Eyes = {
-		x = 0.45,
-		y = 1.0,
-		z = -0.93,
+		x = 0.47,
+		y = 1.02,
+		z = -0.985,
 		size = v3(0.54, 0.58, 0.28),
 		turn = 0.34,
 		iris = 0.88,

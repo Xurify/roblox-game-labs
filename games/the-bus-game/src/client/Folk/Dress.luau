@@ -225,7 +225,7 @@ function Dress.body(b: Mesh.Builder, shape: { { number } }, o: Outfit): Slices
 			local a = -pi + u * 2 * pi -- starts and ends in front
 			local a2 = a + pi
 			local front = (1 + cos(a2)) / 2 -- 1 in front
-			local deep = 0.36 - 0.12 * sin(a2) ^ 2 + (if front > 0.93 then 0.06 else 0)
+			local deep = 0.36 - 0.22 * sin(a2) ^ 2 + (if front > 0.93 then 0.06 else 0)
 			local y = top - 0.02 - v * deep
 			local at = spot(y, a2, 0.055 + v * 0.045)
 			return at.Position

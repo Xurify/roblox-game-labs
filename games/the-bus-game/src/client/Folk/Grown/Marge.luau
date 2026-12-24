@@ -36,6 +36,7 @@ E.skull = SKULL
 
 -- ---------------------------------------------------------------- the figure: shoulders, a waist, hips, a narrow skirt
 local TOP = {
+	{ 2.34, 0.4, 0.4, 0.05 }, -- her neck goes on inside the head
 	{ 1.98, 0.44, 0.44, 0.02 },
 	{ 1.76, 0.5, 0.5, 0.01 },
 	{ 1.66, 0.86, 0.66 },
@@ -626,7 +627,7 @@ MOUTHS.smirk = function()
 end
 
 -- the mug seen from the paw that holds its handle; how it is turned; how far it tips when she drinks
-local MUG, TURN, TIP = v3(0.3, 0.0, 0), 0.55, 0.36
+local MUG, TURN, TIP = v3(0.3, 0.0, 0), 0.55, 0.26
 local marge = {
 	kind = "hound",
 	voice = "hound",
@@ -667,7 +668,7 @@ local marge = {
 		end
 		-- from the paw to the edge of the mug that is nearest to her
 		local edge = ang(TIP, 0, 0) * (ang(0, TURN, 0) * MUG + v3(0, 0.185, 0.15))
-		P.L = rest:Lerp(lips - edge, d)
+		P.L = rest:Lerp(lips - edge - v3(0, 0.085, 0.01), d) -- the edge lies under her lip
 		self.tip = d
 		P.drink = nil
 		local talking: number = self.talking or 0

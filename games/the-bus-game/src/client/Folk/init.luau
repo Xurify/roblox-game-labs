@@ -542,6 +542,17 @@ end
 -- the ground under it moves on: everything it remembers comes along
 function Folk.shift(self: any, by: Vector3)
 	self.root += by
+	for _, w in self.swings do
+		if w.last then
+			w.last += by -- ears and feelers have not moved, only the ground has
+		end
+	end
+	if self.lieFrom then
+		self.lieFrom += by
+	end
+	if self.lootAt then
+		self.lootAt.p += by
+	end
 	if self.seat then
 		self.seat += by
 	end
