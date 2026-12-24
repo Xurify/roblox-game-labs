@@ -36,8 +36,10 @@ local Log = require(script.Parent.Log)
 local Machine = require(script.Parent.Machine)
 local Move = require(script.Parent.Move)
 local Over = require(script.Parent.Over)
+local Portrait = require(script.Parent.Portrait)
 local Price = require(script.Parent.Price)
 local Route = require(script.Parent.Route)
+local Sense = require(script.Parent.Sense)
 local Shelf = require(script.Parent.Shelf)
 local Start = require(script.Parent.Start)
 local Stock = require(script.Parent.Stock)
@@ -51,7 +53,7 @@ Signs.PLAN = 2
 
 type Hanging = { icon: string, alt: string?, at: Vector3, rim: Instance? }
 export type Signs = typeof(setmetatable(
-	{} :: { kit: any, gui: ScreenGui, strip: any, trip: number, mean: Hanging?, one: string, two: string },
+	{} :: { kit: any, gui: ScreenGui, strip: any, trip: number, mean: Hanging?, one: string, two: string, since: number },
 	Signs
 ))
 
@@ -66,6 +68,15 @@ local function gui(): ScreenGui
 	Goods.lazy = true
 	Shelf.fill()
 	Goods.lazy = false
+	-- the title hangs there first, then the first things in the bus
+	local first =
+		{ "badge", "key", "eye", "tin", "label_job", "cog", "round", "bulb_on", "bulb_off", "bokeh", "glint", "chain" }
+	for _, name in first do
+		Goods.hurry(name)
+	end
+	for _, name in { "rollglass", "rollcloth", "plate", "rollcase" } do
+		Goods.hurry(name)
+	end
 	local g = Instance.new("ScreenGui")
 	g.Name = "Signs"
 	g.IgnoreGuiInset = true
@@ -77,6 +88,7 @@ local function gui(): ScreenGui
 	Move.fit()
 	-- the lowest first
 	Act.build(g)
+	Sense.build(g)
 	Talk.build(g)
 	Card.build(g)
 	Storm.build(g)
@@ -97,6 +109,7 @@ function Signs.new(kit: any): Signs
 		mean = nil :: Hanging?,
 		one = "E",
 		two = "Q",
+		since = 0,
 	}, Signs)
 	local play: any = kit.sound
 	if play then
@@ -105,6 +118,7 @@ function Signs.new(kit: any): Signs
 			(play :: any)(name, nil, volume)
 		end
 	end
+	Portrait.folk = kit.folk
 	s.strip = Route.new(kit.parent, BusPlan.ROUTE)
 	return s
 end
@@ -116,6 +130,7 @@ end
 function Signs.route(self: Signs, plan: TripTypes.Plan?, state: TripTypes.State)
 	if plan then
 		self.trip = plan.trip
+		Card.plan = plan
 	end
 	self.strip.set(plan, state)
 end
@@ -206,7 +221,7 @@ end
 local function people(self: Signs): Trip.Me
 	local state: any = now_(self)
 	local id = Players.LocalPlayer.UserId
-	local me: Trip.Me = { user = tostring(id), animal = "bear", stripe = 1, crew = {} }
+	local me: Trip.Me = { user = tostring(id), animal = "bear", stripe = 1, crew = {}, plan = Card.plan }
 	for _, m in (if state then state.crew else {}) :: { any } do
 		me.crew[m.user] = { animal = m.animal, stripe = m.stripe }
 		if m.user == id then
@@ -269,6 +284,14 @@ end
 function Signs.board(_: Signs, sheet: string?, o: Board.Hooks?)
 	Board.show(sheet, o)
 end
+-- why a button on my coat went out (by below 0) or came back. why = "danger" "wrong" "sad" "mug" "kid" "calm" "box" "song"
+function Signs.why(_: Signs, by: number, why: string)
+	Sense.why(by, why)
+end
+-- masking tape with handwriting on something in the bus or in the hall
+function Signs.note(self: Signs, at: CFrame, id: string): Part
+	return Sense.note(self.kit.parent, at, if string.sub(id, 1, 5) == "note_" then id else "note_" .. id)
+end
 -- a drawing to pin up: { animal, stripe, what, line? }
 function Signs.drawing(_: Signs, animal: string, stripe: number, what: string): Model
 	return Drawing.model(animal, stripe, what, Words.get("thx_" .. what .. "_1"))
@@ -303,7 +326,25 @@ end
 function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: number? }?)
 	Move.fit()
 	dt = math.min(dt, 0.1) / Move.slow
-	Act.step(dt, self.mean, self.one, self.two)
+	local busy = self:busy()
+	Act.step(dt, if busy then nil else self.mean, self.one, self.two)
+	local cam = workspace.CurrentCamera
+	local state: any = now_(self)
+	if state and cam then
+		self.since += dt
+		if self.since > 0.25 then
+			self.since = 0
+			local plan: any = self.kit.plan
+			local id = Players.LocalPlayer.UserId
+			local playing = not busy and self.kit.me ~= nil
+			if playing then
+				Sense.guide(state, if plan then (plan :: any)() else nil, id)
+				Sense.urgent(state, workspace:GetServerTimeNow())
+			end
+			Sense.purse(if state.phase == "workshop" and playing then state.coins else nil)
+		end
+		Sense.step(dt, cam, busy)
+	end
 	self.strip.step(dt, if drive then drive.dist else nil, if drive then drive.lead else nil)
 	Over.step(dt)
 	Card.step(dt)
@@ -315,6 +356,7 @@ function Signs.clear(_: Signs)
 	Card.read(nil, 1)
 	Storm.set(nil, 0, 0)
 	Talk.clear()
+	Sense.clear()
 end
 function Signs.destroy(self: Signs)
 	self:clear()

@@ -11,11 +11,17 @@ local Desk = require(script.Parent.Desk)
 local Drawing = require(script.Parent.Drawing)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
+local Portrait = require(script.Parent.Portrait)
 local Set = require(script.Parent.Set)
 
 local Trip = {}
-export type Me =
-	{ user: string, animal: string, stripe: number, crew: { [number]: { animal: string, stripe: number } } }
+export type Me = {
+	user: string,
+	animal: string,
+	stripe: number,
+	plan: any,
+	crew: { [number]: { animal: string, stripe: number } },
+}
 local parent: Instance
 local open: Desk.Desk? = nil
 local mine = false -- the open one wants the mouse
@@ -129,12 +135,13 @@ local function count(l: TextLabel, to: number, say: (number) -> string, seconds:
 	end)
 end
 
-type Shot = { kid: string, home: boolean }
+type Shot = { kid: string, home: boolean, who: Portrait.Who }
 local function polaroid(f: Frame, s: Shot, x: number, y: number, w: number): Frame
 	local p = Set.frame(f, "Photo", 150, 176, x, y, 4)
 	Move.scale(p, w / 134)
 	Set.image(p, "polaroid", 75, 88, 1)
 	local who = Set.kid(p, s.kid, 72, 78, 106, { z = 2 })
+	Portrait.put(p, s.who, 72, 72, 114, 114, { z = 2, painted = who, grey = not s.home })
 	Set.image(p, "polaglass", 75, 88, 3)
 	if not s.home then
 		-- still out there somewhere: grey
@@ -174,10 +181,11 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	-- the kids and the numbers
 	local shots: { Shot } = {}
 	for _, h in data.home or {} do
-		table.insert(shots, { kid = h.kid, home = true })
+		table.insert(shots, { kid = h.kid, home = true, who = Portrait.look(me.plan, h.kid) })
 	end
 	for _, m in data.missed or {} do
-		table.insert(shots, { kid = if type(m) == "table" then m.kid else m, home = false })
+		local kid = if type(m) == "table" then m.kid else m
+		table.insert(shots, { kid = kid, home = false, who = Portrait.look(me.plan, kid) })
 	end
 	local home, of = #(data.home or {}), #shots
 	local aliens = data.aliens or 0
@@ -193,7 +201,7 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	local d: Desk.Desk
 	d = Desk.open(parent, {
 		name = "Report",
-		w = if star then 850 else 640,
+		w = if star then 900 else 640,
 		h = 720,
 		x = if small then 0.3 else 0.27,
 		y = 0.5,
@@ -212,13 +220,13 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	-- the photographs: one row up to eight, then two
 	local rows = if #shots > 8 then 2 else 1
 	local per = math.max(1, math.ceil(#shots / rows))
-	local w = math.min(if rows == 2 then 66 else 114, 474 / per - 5)
+	local w = math.min(if rows == 2 then 60 else 114, 474 / per - 5)
 	local photos: { Frame } = {}
 	for i, s in shots do
 		local r, c = (i - 1) // per, (i - 1) % per
 		local inRow = math.min(per, #shots - r * per)
 		local x = 308 + (c - (inRow - 1) / 2) * math.min(w + 7, 474 / per)
-		photos[i] = polaroid(b, s, x + 2, if rows == 2 then 222 + r * 84 else 250, w)
+		photos[i] = polaroid(b, s, x + 2, if rows == 2 then 212 + r * 74 else 250, w)
 	end
 	local kids = row(b, 352, Words.get("ui_trip_home"), 276)
 	local box = row(b, 396, Words.get("ui_rep_aliens"), 276)
@@ -252,7 +260,7 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	if star then
 		local who = me.crew[star.user] or { animal = me.animal, stripe = me.stripe }
 		local text = Words.get("thx_" .. star.what .. "_" .. (1 + (data.trip or 1) % 2))
-		local p = Drawing.put(f, who.animal, who.stripe, star.what, text, 430, 500, 1)
+		local p = Drawing.put(f, who.animal, who.stripe, star.what, text, 430, 520, 1)
 		Move.scale(p, 0.92)
 		p.Rotation = 2
 		paper = p
@@ -323,7 +331,7 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 					return false
 				end
 				local x = k:step(dt)
-				p.Position = UDim2.fromOffset(430 + 268 * x, 500 - 8 * x)
+				p.Position = UDim2.fromOffset(430 + 322 * x, 520 - 10 * x)
 				p.Rotation = 2 + 5 * x
 				return not Move.rests(k)
 			end)

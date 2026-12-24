@@ -1,0 +1,114 @@
+--!strict
+--[[ Portrait: a photograph of the real one, not a drawing: the figure itself sits for it inside a ViewportFrame. Until it has been
+made the painted face stands there.
+  Portrait.folk = kit.folk                     set once
+  Portrait.put(parent, who, x, y, w, h, o) -> { frame, wave(), step(dt) }
+      who = { kind, look, home }     o = { z?, painted: GuiObject?, grey?, turn? }
+  Portrait.look(plan, kid) -> kind, look, home      how this kid looks today: the plan knows ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Town = require(ReplicatedStorage.Shared.Town)
+
+local Portrait = {}
+Portrait.folk = nil :: any
+export type Who = { kind: string, look: number, home: string? }
+export type Shown = { frame: ViewportFrame, wave: () -> (), step: (number) -> (), ready: () -> boolean }
+type How = { z: number?, painted: GuiObject?, grey: boolean?, turn: number?, near: number? }
+
+function Portrait.look(plan: any?, kid: string): Who
+	local info = Town.KIDS[kid] or { kind = "hare", home = "lantern" }
+	local look = 1
+	local function see(w: any)
+		if w.rider.kid == kid and w.rider.kind == info.kind then
+			look = w.rider.look
+		end
+	end
+	if plan then
+		for _, leg in plan.legs do
+			for _, w in leg.stop.waiting do
+				see(w)
+			end
+			if leg.wave then
+				for _, k in leg.wave.kids do
+					see(k.wait)
+				end
+			end
+		end
+	end
+	return { kind = info.kind, look = look, home = info.home }
+end
+
+function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: number, h: number, o: How?): Shown
+	local p = (o or {}) :: How
+	local f = Instance.new("ViewportFrame")
+	f.Name = "Portrait"
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromOffset(x, y)
+	f.Size = UDim2.fromOffset(w, h)
+	f.ZIndex = p.z or 2
+	f.Ambient = Color3.fromHex(if p.grey then "7A8496" else "B9A9A4")
+	f.LightColor = Color3.fromHex(if p.grey then "8A97AC" else "FFE9C8")
+	f.LightDirection = Vector3.new(0.5, -0.8, 0.9)
+	if p.grey then
+		f.ImageColor3 = Color3.fromHex("9AA6B8")
+	end
+	f.Visible = false
+	local world = Instance.new("WorldModel")
+	world.Parent = f
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 24
+	cam.Parent = f
+	f.CurrentCamera = cam
+	f.Parent = parent
+	local figure: any = nil
+	local folk: any = Portrait.folk
+	if folk then
+		task.spawn(function()
+			local ok, made = pcall(folk.new, world, who.kind, who.look, { home = who.home })
+			if not ok or not made then
+				return
+			end
+			if not f.Parent then
+				pcall(made.destroy, made)
+				return
+			end
+			figure = made
+			pcall(function()
+				made:place(CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1)))
+				for _ = 1, 4 do
+					made:step(0.05)
+				end
+				local head: CFrame = made:head()
+				local box: CFrame, size: Vector3 = made.model:GetBoundingBox()
+				local at: Vector3 = head.Position
+				local near = (p.near or 1) * math.clamp(size.Y, 2, 5) * 1.62
+				local a = math.rad(p.turn or 14)
+				local to = Vector3.new(0, at.Y + (box.Position.Y - at.Y) * 0.1, at.Z)
+				cam.CFrame = CFrame.lookAt(to + Vector3.new(math.sin(a) * near, near * 0.05, -math.cos(a) * near), to)
+			end)
+			f.Visible = true
+			if p.painted then
+				p.painted.Visible = false
+			end
+		end)
+	end
+	return {
+		frame = f,
+		ready = function()
+			return figure ~= nil
+		end,
+		wave = function()
+			if figure then
+				pcall(figure.wave, figure, 1.2)
+			end
+		end,
+		step = function(dt: number)
+			if figure then
+				pcall(figure.step, figure, dt)
+			end
+		end,
+	}
+end
+
+return Portrait

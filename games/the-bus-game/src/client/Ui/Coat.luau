@@ -73,7 +73,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			for i, r in ribbons do
 				r.s.to = if i == stripe then 1 else 0
 				local k = r.s:step(dt)
-				r.f.Position = UDim2.fromOffset(530 + (i - 3.5) * 92, 500 + k * 16)
+				r.f.Position = UDim2.fromOffset(530 + (i - 3.5) * 92, 488 + k * 20)
 				r.f.Rotation = k * 3
 			end
 		end,
@@ -130,9 +130,12 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 		end, p, { hover = 1.03 })
 	end
 	-- the ribbons
+	local bar = Set.nine(f, "tin", 530, 442, 600, 44, 18, 2)
+	bar.ImageColor3 = Color3.fromHex("9A6240")
 	for i, colour in Look.STRIPE do
-		local r = Set.frame(f, "Ribbon", 66, 92, 530 + (i - 3.5) * 92, 500, 3)
-		Set.image(r, "swatch", 33, 46, 1, 1, colour)
+		local r = Set.frame(f, "Ribbon", 66, 92, 530 + (i - 3.5) * 92, 488, 3)
+		Set.image(r, "swatch", 33, 46, 1, 1.16, colour)
+		Set.image(r, "pin", 33, 4, 2, 0.6)
 		ribbons[i] = { f = r, s = Move.spring(if i == stripe then 1 else 0, 16, 0.5) }
 		Desk.touch(f, 530 + (i - 3.5) * 92, 504, 88, 100, function()
 			if stripe ~= i then

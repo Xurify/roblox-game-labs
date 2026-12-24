@@ -15,11 +15,15 @@ function Demo.play(kit: any)
 	local state, plan = kit.state(), kit.plan()
 	state.reached = 11
 	local target: any = nil
+	local figures: { any } = {}
 	game:GetService("RunService").PreRender:Connect(function(dt)
 		if target then
 			s:badge(target, "E", "Q")
 		else
 			s:badge(nil, "E", "Q")
+		end
+		for _, f in figures do
+			f:step(dt)
 		end
 		s:step(dt)
 	end)
@@ -28,7 +32,6 @@ function Demo.play(kit: any)
 			fn()
 		end
 	end
-	local figures: { any } = {}
 	for _, x in state.riders do
 		local f = kit.folk.new(kit.parent, x.rider.kind, x.rider.look, { home = x.rider.home })
 		f:sit(BusPlan.SEATS[x.seat].at, true)
@@ -106,7 +109,7 @@ function Demo.play(kit: any)
 			s:bubble("thx_blankets_1", figures[1])
 		end
 		s:paw(v3(1, 1, -4), 2)
-		s:radio("rad_01")
+		s:radio("rad_t1_03")
 		task.wait(1.5)
 		kit.shot("wants")
 		kit.look(v3(-1, 5.6, -2), v3(-6, 4.6, -10))
@@ -137,7 +140,7 @@ function Demo.play(kit: any)
 			best = 4,
 			star = { user = me, what = "cocoa" },
 			thanks = {},
-			remark = { by = "marge", id = "rep_01" },
+			remark = { by = "marge", id = "rep_marge_all_home_1" },
 		}, function() end)
 		task.wait(1.9)
 		kit.shot("report-a")
@@ -158,7 +161,7 @@ function Demo.play(kit: any)
 			coins = 164,
 			photos = {},
 			star = { user = kit.me.UserId, what = "driver" },
-			remark = { by = "boss", id = "rep_02" },
+			remark = { by = "boss", id = "rep_boss_late_1" },
 		}, function() end)
 		task.wait(8)
 		kit.shot("report-many")

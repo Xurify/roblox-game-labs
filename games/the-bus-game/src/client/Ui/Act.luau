@@ -62,6 +62,7 @@ type Sign = {
 	tin: Frame,
 	tinPlate: ImageLabel,
 	word: TextLabel,
+	said: string,
 	ring: { ImageLabel },
 	cuts: { UIGradient },
 	k: Move.Spring,
@@ -127,8 +128,8 @@ local function sign(parent: Instance, first: boolean): Sign
 		r.Visible = false
 		rings[i], cuts[i] = r, g
 	end
-	local tag = Set.key(f, "E", 65 + 42, 150 + 66, 6)
-	Move.scale(tag, 1.12)
+	local tag = Set.key(f, "", 65, 150 + 98, 6)
+	Move.scale(tag, 1.05)
 	return {
 		frame = f,
 		size = size,
@@ -141,6 +142,7 @@ local function sign(parent: Instance, first: boolean): Sign
 		tin = tin,
 		tinPlate = tinPlate,
 		word = word,
+		said = "",
 		ring = rings,
 		cuts = cuts,
 		k = Move.spring(0, 19, 0.52),
@@ -178,23 +180,34 @@ function Act.build(parent: Instance)
 	glow.Parent = glowAt
 end
 
+-- the strip below the sign: the key in front, then the word. Without a word the key hangs alone below the sign
+local function lay(s: Sign)
+	local key = s.letter.Text ~= ""
+	local w = s.said
+	s.tag.Visible = key
+	s.tin.Visible = w ~= ""
+	if w == "" then
+		s.tag.Position = UDim2.fromOffset(65, 150 + 98)
+		return
+	end
+	s.word.Text = w
+	local before = if key then 30 else 0
+	local wide = math.max(70, (utf8.len(w) or #w) * 12.5, s.word.TextBounds.X) + 32 + before
+	s.tin.Size = UDim2.fromOffset(wide, 48)
+	s.tinPlate.Size = UDim2.fromOffset(wide, 48)
+	s.tinPlate.Position = UDim2.fromOffset(wide / 2, 24)
+	s.word.Position = UDim2.fromOffset((wide + before) / 2 - 2, 22)
+	s.word.Size = UDim2.fromOffset(wide - before - 12, 32)
+	s.tag.Position = UDim2.fromOffset(65 - wide / 2 + 18, 150 + 97)
+end
 -- the picture, the colour and the word of one sign
 local function dress(s: Sign, icon: string)
 	s.name = icon
 	local p = PICTURE[icon] or { icon }
 	Goods.show(s.plate, p[2] or "badge")
 	Goods.show(s.icon, if Goods.size["do_" .. p[1]] then "do_" .. p[1] else "do_take")
-	local w = Words.get("act_" .. icon)
-	s.tin.Visible = w ~= ""
-	if w ~= "" then
-		s.word.Text = w
-		local wide = math.max(66, (utf8.len(w) or #w) * 13.5 + 34, s.word.TextBounds.X + 34)
-		s.tin.Size = UDim2.fromOffset(wide, 48)
-		s.tinPlate.Size = UDim2.fromOffset(wide, 48)
-		s.tinPlate.Position = UDim2.fromOffset(wide / 2, 24)
-		s.word.Position = UDim2.fromOffset(wide / 2 - 0.5, 22)
-		s.word.Size = UDim2.fromOffset(wide - 14, 32)
-	end
+	s.said = Words.get("act_" .. icon)
+	lay(s)
 end
 
 local function move(s: Sign, dt: number, on: boolean, cam: Camera, f: number)
@@ -227,13 +240,13 @@ local function move(s: Sign, dt: number, on: boolean, cam: Camera, f: number)
 		s.turn.x, s.turn.v = 0, 0
 	end
 	s.x, s.y = x, y
-	local rest = if s.first then 0 else -46
+	local rest = if s.first then 0 else -52
 	local turn = math.clamp(s.turn:step(dt), -34, 34)
 	if not Move.calm() then
 		turn += math.sin(os.clock() * 1.7 + (if s.first then 0 else 1.4)) * 1.1
 	end
 	local hit = s.hit:step(dt)
-	local long = ((if s.first then 26 else 128) * math.clamp(k, 0, 1.3) + hit * 9) * f
+	local long = ((if s.first then 26 else 142) * math.clamp(k, 0, 1.3) + hit * 9) * f
 	local a = math.rad(turn * (if s.first then 1 else 0.5) + rest)
 	local hx, hy = x - math.sin(a) * long, y + math.cos(a) * long
 	local big = f * (if s.first then 0.92 else 0.72) * (if Set.small() then 1.25 else 1)
@@ -246,8 +259,7 @@ local function move(s: Sign, dt: number, on: boolean, cam: Camera, f: number)
 	s.hook.Position = UDim2.fromOffset(x, y)
 	s.hook.Size = UDim2.fromOffset(18 * f, 18 * f)
 	s.frame.Visible, s.string.Visible, s.hook.Visible = true, true, s.first
-	s.tag.Rotation = -turn * 0.55 + 7 + hit * 16
-	s.tag.Visible = s.letter.Text ~= ""
+	s.tag.Rotation = -turn * 0.55 - 5 + hit * 16
 	-- another thing to do with the same thing: the sign turns over
 	if s.next then
 		s.flip -= dt * 9
@@ -328,7 +340,11 @@ function Act.step(dt: number, t: Target?, one: string?, two: string?)
 			if icon ~= "" and s.name ~= icon and s.next ~= icon then
 				s.next = icon
 			end
-			s.letter.Text = (if i == 1 then one else two) or ""
+			local letter = (if i == 1 then one else two) or ""
+			if s.letter.Text ~= letter then
+				s.letter.Text = letter
+				lay(s)
+			end
 		end
 	end
 	for i, p in pairs_ do

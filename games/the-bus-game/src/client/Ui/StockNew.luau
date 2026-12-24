@@ -504,11 +504,13 @@ function New.fill()
 			Goods.stitch(c, list, hex("F3E4C2"), 2)
 		end)
 	end
-	paint("arrowedge", 90, 90, 1.6, function(c)
-		-- at the edge of the picture: the thing is over there
-		local s = both(poly({ 78, 44, 44, 16, 44, 72 }, 5), box(32, 44, 20, 9, 4))
-		Goods.shadow(c, s, 7, 0.6)
-		c:fill(s, Goods.enamel(s, hex("E9A52A"), 90, 4))
+	paint("arrowedge", 96, 96, 1.6, function(c)
+		-- at the edge of the picture: over there. A drop of blue enamel, its point outwards, a cream arrowhead in it
+		local s = both(circle(40, 46, 28), poly({ 86, 46, 56, 22, 56, 70 }, 4))
+		Goods.shadow(c, s, 8, 0.6)
+		c:fill(s, Goods.enamel(s, Look.BLUE, 96, 3.6))
+		Goods.gloss(c, circle(40, 46, 28), 40, 46, 44, 56, 0.8)
+		c:fill(rough(pen({ 34, 32, 50, 46, 34, 60 }, 8), 0.3, 6, 2), hex("FFF3DA"))
 	end)
 	paint("roadsign", 620, 170, 0.9, function(c)
 		-- the new trip: a road sign that shows for a moment. Stretched

@@ -12,11 +12,23 @@ local Words = require(ReplicatedStorage.Shared.Words)
 local Faces = require(script.Parent.Faces)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
+local Portrait = require(script.Parent.Portrait)
 local Set = require(script.Parent.Set)
 
 local Card = {}
+Card.plan = nil :: any -- the plan knows how each kid looks today
 type Card = TripTypes.Card
-type Live = { kid: Frame, hand: Frame, every: number, t: number, root: Instance, home: UDim2, base: UDim2 }
+type Live = {
+	kid: Frame,
+	hand: Frame,
+	every: number,
+	t: number,
+	root: Instance,
+	home: UDim2,
+	base: UDim2,
+	real: Portrait.Shown,
+	waved: boolean,
+}
 local live: { Live } = {}
 -- which field a nonsense line belongs to
 local FIELD = {
@@ -30,6 +42,15 @@ local FIELD = {
 
 local function wave(l: Live)
 	local t = l.t
+	if l.real.ready() then
+		-- the real one: it waves in the picture
+		l.hand.Visible = false
+		if not l.waved then
+			l.waved = true
+			l.real.wave()
+		end
+		return
+	end
 	-- up, three times to and fro, down again
 	local up = math.clamp(t / 0.16, 0, 1) * math.clamp((1.15 - t) / 0.2, 0, 1)
 	up = up * up * (3 - 2 * up)
@@ -46,6 +67,8 @@ local function photo(parent: Instance, card: Card, x: number, y: number, k: numb
 	Move.scale(f, k)
 	Set.image(f, "snap", 82, 95, 1)
 	local kid = Set.kid(f, card.kid, 80, 105, 116, { z = 2 })
+	local real =
+		Portrait.put(f, Portrait.look(Card.plan, card.kid), 80, 90, 124, 144, { z = 2, painted = kid, near = 1.02 })
 	Set.image(f, "snapglass", 82, 95, 3)
 	if card.alive then
 		local info = Town.KIDS[card.kid]
@@ -62,6 +85,8 @@ local function photo(parent: Instance, card: Card, x: number, y: number, k: numb
 			root = parent,
 			home = hand.Position,
 			base = kid.Position,
+			real = real,
+			waved = false,
 		})
 	end
 	return f
@@ -94,7 +119,7 @@ local function fill(f: Frame, card: Card, trip: number, far: boolean)
 	local grey = Color3.fromHex("8A6A50")
 	local function row(id: string, text: string, y: number, size: number, w: number)
 		Set.text(f, Words.get(id), 15, grey, 178 + 60, y, 120, 16, { font = Look.CALM, left = true, z = 3 })
-		Set.text(f, text, size, ink, 178 + w / 2, y + 8 + size * 0.55, w, size * 1.1, { left = true, z = 3 })
+		Set.text(f, text, size, ink, 178 + w / 2, y + 7 + size * 0.55, w, size * 1.1, { left = true, z = 3 })
 	end
 	row("ui_card_name", name, 32, 34, if field == "name" then 136 else 100)
 	Set.mark(f, info.home, 299, if field == "name" then 172 else 46, 46, 4)
@@ -232,7 +257,9 @@ function Card.step(dt: number)
 			table.remove(live, i)
 		else
 			l.t += dt
+			l.real.step(dt)
 			if l.t > l.every then
+				l.waved = false
 				l.t -= l.every
 				if l.t > 0.2 then
 					l.t = 0

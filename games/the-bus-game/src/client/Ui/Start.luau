@@ -56,12 +56,12 @@ local function roll(frame: Frame, x: number, y: number, first: string): ((number
 			local l = Set.text(
 				f,
 				text,
-				112,
+				146,
 				if k == 1 then Color3.fromHex("E07A1E") else CREAM,
 				392,
-				TALL / 2 + 2,
-				720,
-				130,
+				TALL / 2 + 3,
+				744,
+				156,
 				{
 					z = 1 + k,
 				}
@@ -150,7 +150,7 @@ local function hang(frame: Frame, x: number, y: number, long: number, wide: numb
 		c.TileSize = UDim2.fromOffset(24, 56)
 		c.ZIndex = 1
 	end
-	return { frame = f, turn = Move.spring(-9, 5, 0.12), seed = x * 0.013, calm = 1 }
+	return { frame = f, turn = Move.spring(-7, 5.4, 0.24), seed = x * 0.013, calm = 1 }
 end
 
 function Start.title(done: () -> (), reached: number, o: Beside)
@@ -324,8 +324,8 @@ function Start.stages(reached: number, done: (number?) -> ())
 		-- "Trip 1: Dry town": the number small, the name of the town large
 		local a, b = string.match(Words.get("ui_stg_" .. n), "^(.-):%s*(.*)$")
 		if have then
-			Set.text(body_, a or "", 21, Look.CORAL, 110, 290, 170, 24, { font = Look.CALM, z = 3 })
-			Set.text(body_, b or "", 32, Look.INK, 110, 318, 176, 34, { z = 3 })
+			Set.text(body_, a or "", 21, Look.CORAL, 108, 288, 150, 24, { font = Look.CALM, z = 3 })
+			Set.text(body_, b or "", 32, Look.INK, 108, 317, 152, 34, { z = 3 })
 			Desk.touch(body_, 115, 190, 216, 350, function()
 				away(n)
 			end, body_, { hover = 1.05 })
@@ -334,7 +334,7 @@ function Start.stages(reached: number, done: (number?) -> ())
 			Move.scale(lock, 0.86)
 			Set.image(lock, "badge", 52, 56, 1)
 			Set.image(lock, "do_lock", 52, 53, 2)
-			Set.text(body_, Words.get("ui_stg_lock", { n = n }), 25, Look.INK, 110, 306, 172, 40, { z = 3 })
+			Set.text(body_, Words.get("ui_stg_lock", { n = n }), 25, Look.INK, 108, 306, 150, 34, { z = 3 })
 		end
 		-- two wooden pegs
 		for _, s in { -1, 1 } do
@@ -351,7 +351,7 @@ function Start.stages(reached: number, done: (number?) -> ())
 			g.Parent = p
 			p.Parent = h
 		end
-		table.insert(swing, { f = h, s = Move.spring(if i % 2 == 0 then 8 else -8, 4.6, 0.16), k = i * 1.3 })
+		table.insert(swing, { f = h, s = Move.spring(if i % 2 == 0 then 5 else -5, 5, 0.26), k = i * 1.3 })
 	end
 end
 

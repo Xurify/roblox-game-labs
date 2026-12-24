@@ -276,6 +276,10 @@ local function stepRadio(dt: number)
 	s.body.Rotation = if talking and not Move.calm() then math.sin(os.clock() * 47) * 0.8 else 0
 end
 
+-- how far the radio is in the picture, 0 to 1: what hangs below it makes room
+function Talk.space(): number
+	return if set and set.frame.Visible then math.clamp(set.k.x, 0, 1) else 0
+end
 function Talk.on(what: "bubbles" | "radio", on: boolean)
 	allowed[what] = on
 end
