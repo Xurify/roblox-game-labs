@@ -6,7 +6,7 @@ A whole first trip (tree, storm wave with bridge, back to the workshop) was play
 
 | What | Why | How sure | Against it |
 |---|---|---|---|
-| My things ask the road for their own place (`road:at`) every frame, the models handed to Ride are empty | Ride rolls what it gets by its own rule, and that rule is off by one bus door with the real road (see the end) | see the last section | two parts know how a place rolls |
+| My things ask the road for their own place (`road:at`) every frame, the models handed to Ride are empty | Ride rolls what it gets by its own rule, and that rule is off by one bus door with the real road (see the end) | measured by us, see the last section | two parts know how a place rolls |
 | Trouble is built around the standing bus: the tree or the mud starts at the spot where the hands work (0, -37) | Whoever gets out finds the handle in the thing itself | measured by us in two real trips | |
 | Two trestles with lanterns that take turns, in front of every trouble | From the wheel mud was not to be seen at all | seen in a trip | |
 | Everything is carved while the bus is in the workshop or on its first leg, in the one queue of `Kit/Mesh` | No stall when the danger comes | guess, stalls were not counted | a player who drives off at once may see a trouble grow |
@@ -44,3 +44,15 @@ Hitchhiker and Tapper take the figures of `Folk`. The machine's own flames burn 
 ## Names of sounds this part asks for
 
 `trouble_saw_a`, `trouble_saw_b`, `trouble_tree_roll`, `trouble_plank_up`, `trouble_plank_down`, `trouble_bubble`, `danger_hitch_hum`, `danger_hitch_seen`, `danger_hitch_step`, `danger_hitch_roof`, `danger_hitch_again`, `danger_knock`, `danger_tapper_oh`, `danger_tapper_in`, `danger_tapper_sneeze`, `danger_fire_hiss`, `danger_fire_on`, `danger_fire_foam`, `danger_fire_breath`, `danger_fire_pop`, `danger_marshmallow`, `storm_closes`, `storm_tears`, `storm_bridge`, `storm_flash`, `storm_thunder`, `storm_drip`, `storm_caught_kid`, `lamps_fail`, `lamps_back`
+
+## Found in other parts
+
+| Where | What | How sure |
+|---|---|---|
+| `Ride.luau`, `away(at)` | With the real road, what Ride rolls stands 1.5 studs too high and 16 studs too far back. The road gives the place already on the ground and beside the bus, Ride takes the ground and the door off once more | measured by us: at arrival `road:at` gives (0, 0, -0.23), a thing rolled by Ride has moved by (0, 1.5, 15.77) |
+| `Ride.luau`, `setLight` | The light of the road changes in one frame when the wave comes and when it goes. The storm smooths only its own gloom | read in the code, seen in a trip |
+| `Ride.luau` | Never tells the road its bumps (`setBumps`). The storm does it for now | read in the code |
+| `Ride.luau`, interests | Mud says "push" (`mud_push`), but the work is laying planks (`plank`) | read in the code |
+| `Rules`, `Ride` | A danger can only end right or wrong. `kind(by)` is ready in all three, and nobody calls it | read in the code |
+| Mirror | The back windows are black when the storm is closer than 15 s | seen in a trip |
+| Sounds | None of the names above exists yet, so all of this is silent | read in the code |

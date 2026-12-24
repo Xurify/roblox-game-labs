@@ -625,18 +625,6 @@ function Storm.step(self: any, dt: number)
 		end
 	end
 	self.hush = hush
-	if state and state.phase == "stop" and self.toldLeg ~= state.leg then -- PROBE
-		self.toldLeg = state.leg
-		task.delay(3, function()
-			local list = {}
-			for _, m in kit.parent:GetChildren() do
-				if m:IsA("Model") and m.Name:find("^Place") then
-					table.insert(list, m.Name .. " " .. tostring(m.WorldPivot.Position))
-				end
-			end
-			print("PROBE stop", state.leg, "road", kit.road.distance, table.concat(list, " | "):sub(1, 900))
-		end)
-	end
 	clouds(self, dt)
 	wind(self, dt)
 	lightning(self, dt)
