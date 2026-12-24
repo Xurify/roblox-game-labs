@@ -329,13 +329,15 @@ function SoundKit.book(title: string): any
 			for name, original in allRecipes do
 				if string.sub(name, 1, 4) == "ask_" then
 					local call = table.clone(original)
-					call.gap, call.tire = 0.85, 0.58
+					-- Two passengers of one kind can ask on the same frame.
+					-- A nearer second call must not bypass the shared gap.
+					call.once, call.gap, call.tire = name, 0.85, 0.58
 					recipes[name] = call
 				end
 			end
 			local movements = require(script.Parent.Sounds.PassengerMix) :: { [string]: Layer }
 			for name, movement in movements do
-				local recipe = table.clone(allRecipes[name])
+				local recipe = table.clone(recipes[name])
 				recipe.layers = table.clone(recipe.layers)
 				table.insert(recipe.layers, 1, movement)
 				recipes[name] = recipe
