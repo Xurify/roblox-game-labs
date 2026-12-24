@@ -2,7 +2,7 @@
 
 The owner, 2026-12-24: "Use allthings.how as the primary source to research Animal Hospital and also take a look at YouTube walkthroughs to better understand the gameplay and how to make a game really connect well."
 
-**Read:** 16 pages of allthings.how (their list page refuses automatic readers, the single articles open), two news pages by GosuGamers, one by Tubefilter. **Watched and measured:** YouTube's own "most replayed" curve of eight playthroughs and what is said or seen there, and 640 of the most liked comments under eleven videos.
+**Read:** 18 pages of allthings.how (their list page refuses automatic readers, the single articles open), three news pages by GosuGamers, one by Tubefilter. **Measured:** YouTube's own "most replayed" curve of seven playthroughs together with what is said there (six) or seen there (one, the biggest), and 760 comments from the top of eleven videos.
 **What this cannot tell:** guides by fans contradict each other in numbers. A replayed moment is one that viewers like, which is not always what players like. Nobody of us has played it.
 
 ## What we found
@@ -15,7 +15,7 @@ The owner, 2026-12-24: "Use allthings.how as the primary source to research Anim
 | **A friend's mistake.** "You shot me again, Kat." "The medicine and antibiotics look very similar, and I gave him the wrong one." | [24:47](https://www.youtube.com/watch?v=v4cvctmcw50), [38:37](https://www.youtube.com/watch?v=EXvVY6LreGE) |
 | **The praise, and a second later the next trouble.** "Look at that. Best." "Oh no, shutters. Shutter! Shutter!" | [4:59](https://www.youtube.com/watch?v=79GJKkSfTh8) |
 
-**2. Players love to teach each other.** About one in six of the most liked comments is a tip. They speak of coffee (63 times), maple syrup (58), sanity (41) and Barney (40), of scary 6, funny 5, cute 3 times. A creature is remembered as **a thing you give it:** syrup for the one under the bed, coffee for the one who bangs his head. And the best tips are small tricks nobody told you: drink two sips, give away the third.
+**2. Players love to teach each other.** About one in six of the top comments is a tip (133 of 760, counted with a list of words, so roughly). They speak of coffee (67 times), maple syrup (63), sanity (48) and Barney (45), of scary 6, funny 6, cute 3 times. A creature is remembered as **a thing you give it:** syrup for the one under the bed, coffee for the one who bangs his head. And the best tips are small tricks nobody told you: drink two sips, give away the third.
 
 **3. The most talked-about person is the one you decided about.** Barney, not the most dangerous one. One wrong photograph [ends Liz's story for that run](https://allthings.how/animal-hospital-how-to-visit-liz-s-house/), and people are annoyed by that.
 
