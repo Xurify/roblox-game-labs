@@ -13,6 +13,8 @@ Reel.list = list
 
 -- A representative driving level for each solo loop, before distance and room attenuation.
 local levels: { [string]: number } = {
+	playground = 0.095,
+	doves = 0.085,
 	cobbles = 0.10,
 	timber = 0.085,
 	neon = 0.09,
@@ -30,10 +32,10 @@ local levels: { [string]: number } = {
 	howl = 0.09,
 	storm = 0.28,
 	river = 0.16,
-	hull = 0.12,
+	hull = 0.065,
 	hall = 0.07,
 	fields = 0.13,
-	crickets = 0.05,
+	crickets = 0.07,
 	fire = 0.13,
 	walla = 0.07,
 }

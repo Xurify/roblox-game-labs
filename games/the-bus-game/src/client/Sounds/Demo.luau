@@ -75,7 +75,8 @@ local function sampleLevel(s: Sample)
 	end
 end
 
-local function measure(batch: { Reel.Cue }, duration: number)
+local retest: { Reel.Cue } = {}
+local function measure(batch: { Reel.Cue }, duration: number, repeatTest: boolean?)
 	local active: { Sample } = {}
 	for _, cue in batch do
 		table.insert(active, open(cue))
@@ -99,15 +100,19 @@ local function measure(batch: { Reel.Cue }, duration: number)
 		end
 	until os.clock() - since >= duration
 	Kit.stopSolo()
-	for _, s in active do
+	for i, s in active do
 		local turns = 0
 		if s.bed then
 			s.bed.level(0, 0.04)
 			turns = s.bed.loops()
 		end
+		if not repeatTest and (s.first < 0 or s.first > 0.05 or s.bin == 0) then
+			table.insert(retest, batch[i])
+		end
 		print(
 			string.format(
-				"METER %s %.6f %.6f %.1f %d %d %.6f %.7f %d",
+				"%s %s %.6f %.6f %.1f %d %d %.6f %.7f %d",
+				if repeatTest then "RECHECK" else "METER",
 				s.name,
 				s.rms,
 				s.peak,
@@ -121,7 +126,9 @@ local function measure(batch: { Reel.Cue }, duration: number)
 		)
 		s.meter:Destroy()
 	end
-	table.clear(batch)
+	-- Let both halves of any bed stop before the next measurement.
+	Kit.step(0.08)
+	Kit.step(1 / 60)
 end
 
 function Demo.play(kit: any)
@@ -141,22 +148,39 @@ function Demo.play(kit: any)
 	end
 	local missing = Kit.missing()
 	print("DEMO loaded", #Reel.list, "missing", #missing, table.concat(missing, ","))
-	local shorts, beds = {}, {}
+	-- Sort by longest possible take. Never let two simultaneous cues fight over
+	-- an AudioPlayer or exceed the live voice budget. Let every tail finish.
+	type Entry = { cue: Reel.Cue, assets: { [number]: boolean }, length: number, voices: number }
+	type Batch = { cues: { Reel.Cue }, used: { [number]: boolean }, length: number, voices: number }
+	local entries: { Entry } = {}
+	local beds: { Reel.Cue } = {}
 	for _, cue in Reel.list do
-		table.insert(if cue.bed then beds else shorts, cue)
+		if cue.bed then
+			table.insert(beds, cue)
+			if #beds == 5 then
+				measure(beds, 5.8)
+				beds = {}
+			end
+		else
+			local assets, length, voices = Kit.sources(cue.book, cue.key)
+			table.insert(entries, { cue = cue, assets = assets, length = length, voices = voices })
+		end
 	end
-	measure(beds, 5.8)
-	-- A batch must never share a player, even when a random take changes.
-	local batches: { { cues: { Reel.Cue }, used: { [number]: boolean } } } = {}
-	for _, cue in shorts do
-		local assets = Kit.sources(cue.book, cue.key)
+	if #beds > 0 then
+		measure(beds, 5.8)
+	end
+	table.sort(entries, function(a: Entry, b: Entry)
+		return a.length > b.length
+	end)
+	local batches: { Batch } = {}
+	for _, entry in entries do
 		local index = #batches + 1
 		for j, batch in batches do
-			if #batch.cues == 5 then
+			if #batch.cues >= 5 or batch.voices + entry.voices > Kit.MOST then
 				continue
 			end
 			local free = true
-			for id in assets do
+			for id in entry.assets do
 				if batch.used[id] then
 					free = false
 					break
@@ -167,15 +191,21 @@ function Demo.play(kit: any)
 				break
 			end
 		end
-		local batch = batches[index] or { cues = {}, used = {} }
-		table.insert(batch.cues, cue)
-		for id in assets do
+		local batch: Batch = batches[index] or { cues = {}, used = {}, length = entry.length, voices = 0 }
+		table.insert(batch.cues, entry.cue)
+		batch.voices += entry.voices
+		for id in entry.assets do
 			batch.used[id] = true
 		end
 		batches[index] = batch
 	end
 	for _, batch in batches do
-		measure(batch.cues, 1.45)
+		measure(batch.cues, math.max(0.48, batch.length + 0.13))
+	end
+	-- Keep every first reading. Separately record one warm, isolated onset for
+	-- outliers, including any which still miss the target.
+	for _, cue in retest do
+		measure({ cue }, 0.6, true)
 	end
 	print("DEMO metered", #Reel.list)
 end

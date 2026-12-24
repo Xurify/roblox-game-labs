@@ -66,7 +66,7 @@ local Recipes: { [string]: Recipe } = {
 		once = "brake",
 		gap = 5,
 		layers = {
-			{ s = "brakesqueak", vol = 0.1, pitch = 0.86, low = 4200 },
+			{ s = "brakesqueak", vol = 0.14, pitch = 0.90, low = 4800 },
 			{ s = "bench", vol = 0.12, at = 0.5, pitch = 0.9 },
 			{ s = "brakesqueak", vol = 0.15, at = 1.35, pitch = 0.94, low = 5000 },
 			{ s = "windowshake", vol = 0.16, at = 1.7 },
@@ -95,8 +95,8 @@ local Recipes: { [string]: Recipe } = {
 		duck = 0.92,
 		duckFor = 1.1,
 		layers = {
-			{ s = "relay", vol = 0.05, pitch = 1.7 },
-			{ s = "relay", vol = 0.04, at = 0.37, pitch = 1.9 },
+			{ s = "relay", vol = 0.10, pitch = 1.58 },
+			{ s = "relay", vol = 0.075, at = 0.37, pitch = 1.72 },
 		},
 	},
 	dooropen = {
@@ -428,7 +428,7 @@ local Recipes: { [string]: Recipe } = {
 		layers = { { s = "paper", vol = 0.18 }, { s = "thud", vol = 0.1, at = 0.14, pitch = 1.3 } },
 	},
 	-- a finger goes over it: a fingernail on brass
-	badge_touch = { group = "ui", jitter = 0.08, gap = 0.04, layers = { { s = "knob", vol = 0.055, pitch = 1.6 } } },
+	badge_touch = { group = "ui", jitter = 0.08, gap = 0.04, layers = { { s = "knob", vol = 0.085, pitch = 1.36 } } },
 	-- one stitch; patch_sew is the whole seam
 	stitch = {
 		group = "ui",
@@ -575,7 +575,30 @@ local Recipes: { [string]: Recipe } = {
 			{ s = "bang", vol = 0.5, at = 3.3, pitch = 0.85 },
 		},
 	},
-	drip = { group = "amb", jitter = 0.1, reach = 80, layers = { { s = "drip", vol = 0.09, high = 500 } } },
+	storm_bridge = {
+		on = "out",
+		group = "amb",
+		gap = 3,
+		layers = {
+			{ s = "creak", vol = 0.16, pitch = 0.68, low = 1250 },
+			{ s = "drip", vol = 0.18, at = 0.72, pitch = 0.72 },
+		},
+	},
+	storm_drip = {
+		group = "amb",
+		reach = 160,
+		gap = 0.24,
+		jitter = 0.13,
+		layers = { { s = "drip", vol = 0.25, pitch = 0.88 }, { s = "drip", vol = 0.11, at = 0.16, pitch = 0.7 } },
+	},
+	low_drip = {
+		group = "amb",
+		reach = 130,
+		gap = 0.23,
+		jitter = 0.08,
+		layers = { { s = "drip", vol = 0.21, low = 4300 }, { s = "drip", vol = 0.075, at = 0.12, low = 1400 } },
+	},
+	drip = { group = "amb", jitter = 0.1, reach = 80, layers = { { s = "drip", vol = 0.15, high = 340 } } },
 	hall_bang = { group = "amb", jitter = 0.12, reach = 200, layers = { { s = "bang", vol = 0.16, fall = 0.3 } } },
 	paper_rise = {
 		group = "amb",
@@ -638,9 +661,7 @@ Recipes.fork.place = Vector3.new(0, 7, -50)
 
 -- names that mean the same: everybody may use the word that fits
 local SAME: { [string]: string } = {
-	storm_drip = "drip",
-	low_drip = "drip",
-	storm_bridge = "arrive_silence",
+
 	door_fold = "dooropen",
 	door_fold_shut = "doorshut",
 	engine_run = "engine_start",

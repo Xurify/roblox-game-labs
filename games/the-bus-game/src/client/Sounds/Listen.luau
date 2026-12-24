@@ -15,16 +15,24 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 	if gui:FindFirstChild("SoundList") then
 		return
 	end
+	-- Keep the tester modal active for the mouse and F2, out of the way of this list.
+	local previous = panel.Position
+	panel.Position = UDim2.fromOffset(-2000, 0)
 	local page = Instance.new("Frame")
 	page.Name, page.BackgroundColor3 = "SoundList", dark
 	page.Size, page.Position = UDim2.fromOffset(620, 360), UDim2.fromScale(0.5, 0.5)
 	page.AnchorPoint = Vector2.new(0.5, 0.5)
 	page.ZIndex = 5
 	page.BorderSizePixel = 0
+	page.Active = true
 	page.Parent = gui
 	local scale = Instance.new("UIScale")
-	scale.Scale = math.min(1, (gui.AbsoluteSize.X - 16) / 620, (gui.AbsoluteSize.Y - 12) / 360)
 	scale.Parent = page
+	local function resize()
+		scale.Scale = math.clamp(math.min((gui.AbsoluteSize.X - 16) / 620, (gui.AbsoluteSize.Y - 12) / 360), 0.1, 1)
+	end
+	local resized = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	resize()
 	local function button(
 		parent: Instance,
 		label: string,
@@ -83,6 +91,7 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 		selected = 0
 	end
 	local function close()
+		panel.Position = previous
 		stop()
 		page:Destroy()
 	end
@@ -92,16 +101,21 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 		end
 	end)
 	page.Destroying:Once(function()
+		if panel.Parent then
+			panel.Position = previous
+		end
 		autoClose:Disconnect()
+		resized:Disconnect()
 		stop()
 	end)
+	local previewLevel = 1
 	local function play(i: number)
 		stop()
 		selected = i
 		local cue = Reel.list[i]
 		status.Text = string.format("%d / %d     %s     %s", i, #Reel.list, cue.group, cue.name)
 		buttons[i].BackgroundColor3 = Color3.fromHex("307268")
-		playing = Reel.play(cue, Desk.solo(true))
+		playing = Reel.play(cue, Desk.solo(true, previewLevel))
 	end
 	local volume: TextButton
 	local function level(delta: number)
@@ -112,7 +126,11 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 		if delta ~= 0 then
 			owner:SetAttribute(key, nextLevel)
 		end
-		volume.Text = string.format("%d%%", math.round(nextLevel * 100))
+		previewLevel = nextLevel
+		if selected > 0 then
+			Desk.solo(true, previewLevel)
+		end
+		volume.Text = string.format("%s %d%%", group, math.round(nextLevel * 100))
 	end
 	local function showGroup(bus: string)
 		group = bus
@@ -147,7 +165,7 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 					play(i)
 					ticket = generation
 					list.CanvasPosition = Vector2.new(0, math.max(0, buttons[i].Position.Y.Offset - 60))
-					task.wait(if cue.bed then 1.65 elseif cue.group == "Signs" then 0.43 else 0.62)
+					task.wait(if cue.bed then 1.5 elseif cue.group == "Signs" then 0.43 else 0.58)
 				end
 			end
 			if ticket == generation then
@@ -178,7 +196,7 @@ function Listen.show(gui: ScreenGui, panel: ScrollingFrame)
 		end
 	end
 	button(page, "Close", 550, 10, 60, close)
-	button(page, "Group", 10, 294, 104, function()
+	button(page, "Play group", 10, 294, 104, function()
 		sequence(false)
 	end)
 	button(page, "Play all", 118, 294, 104, function()

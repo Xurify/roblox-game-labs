@@ -481,14 +481,16 @@ function SoundKit.book(title: string): any
 		end
 	end
 
-	function Sfx.sources(name: string): { [number]: boolean }
+	function Sfx.sources(name: string): ({ [number]: boolean }, number, number)
 		local result: { [number]: boolean } = {}
+		local length = 0
 		for _, l in recipes[name].layers do
 			for _, t in takes[l.s] do
 				result[t[1]] = true
+				length = math.max(length, (l.at or 0) + math.min(t[3], l.cut or math.huge) / (l.pitch or 1))
 			end
 		end
-		return result
+		return result, length, #recipes[name].layers
 	end
 
 	function Sfx.has(name: string): boolean
@@ -732,7 +734,7 @@ end
 
 -- Solo bus for the Studio listening desk and the analyzer demo. No distance,
 -- gameplay cooldowns, ducking, or changes to gameplay usage counters.
-function SoundKit.sources(book: string, name: string): { [number]: boolean }
+function SoundKit.sources(book: string, name: string): ({ [number]: boolean }, number, number)
 	return books[book].sources(name)
 end
 

@@ -51,8 +51,8 @@ ui_roll ui_rolled ui_rope ui_sold ui_stamp ui_stitch ui_tear ui_tick ui_touch ui
 } :: { [string]: string }
 Catalog.beds = {
 	Engine = "cobbles exhaust motor rattle wheels windows",
-	Weather = "burner crickets fields fire gusts hall howl hull neon rainground rainroof river storm timber transformer wind",
-	Voices = "walla",
+	Weather = "burner crickets doves fields fire gusts hall howl hull neon rainground rainroof river storm timber transformer wind",
+	Voices = "playground walla",
 } :: { [string]: string }
 
 return Catalog

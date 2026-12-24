@@ -154,21 +154,24 @@ function Desk.room(name: Channel, cabin: number, hall: number)
 end
 
 local monitor: AudioFader? = nil
-function Desk.solo(on: boolean): AudioFader
+local monitorLevel = 1
+function Desk.solo(on: boolean, level: number?): AudioFader
 	if not monitor then
 		local f = make("AudioFader", "Audition") :: AudioFader
-		f.Volume = mix.Volume * 0.75
 		Desk.wire(f, limit)
 		monitor = f
 	end
+	monitorLevel = level or 1
+	local fader = monitor :: AudioFader
+	fader.Volume = mix.Volume * 0.75 * monitorLevel
 	gameFeed.Volume = if on then 0 else 1
-	return monitor :: AudioFader
+	return fader
 end
 
 function Desk.level(volume: number)
 	mix.Volume = volume
 	if monitor then
-		monitor.Volume = volume * 0.75
+		monitor.Volume = volume * 0.75 * monitorLevel
 	end
 end
 

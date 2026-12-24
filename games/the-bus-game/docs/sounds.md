@@ -1,8 +1,20 @@
-# The Bus Game ? sound
+# The Bus Game audio
 
-Working terms: onset, transient, headroom, rolloff, occlusion, equal-power crossfade, pitch jitter, ducking, return, voice limit.
+## Listening in Studio
 
-Recorded effects only. The player hears an old engine from two ends of the bus, wheels on wet ground, weather outside and rain on the roof. Direction and distance come from the camera. Music omitted. Human listening pending.
+Play the game, press F2 or tap T, then choose **Sound / Listen**. Pick a group and a cue to replay it, or use **Play group**. **Play all** runs a short preview of every name in under five minutes at normal frame rates. Use the name in gold to report a problem. A single selection gives the full short effect or up to 12 seconds of a bed. The desk solos the recording before room effects and distance. Stop, Close and F2 restore the game. The minus and plus buttons change the selected group's local volume. Press the percentage to reset it to full.
+
+A person still needs to judge the weight of the engine, whether the tyre and roof feel like different surfaces, which voices get annoying, whether the thunder leaves room for Marge and whether seams or abrupt endings are audible. Compare a closed and open door, then step outside. Check built-in phone speakers as well as headphones.
+
+## Mix and scope
+
+Engine, Weather, Hands, Voices, Signs and Music have independent local gain attributes. Sound controls the master. Pause settings currently expose Sound, Music and Kid voices. See the proposed settings patch at the end for the four extra sliders. No music track ships. The singing action uses recorded, wordless crowd responses. The danger bed is weather and electrical hum. Homecoming is a short group exhale with the sound of a stamp.
+
+Two microphones on a 1934 car provide the idle and rear exhaust. The gearbox, engine load, road speed, bends and bumps control the other layers. Camera position, open windows and the door control the cabin and outside filters. The storm draws up behind the bus before a wave. Radio calls and danger signals push the beds down. A limiter at -2 dB protects the output. At most 24 short voices play at once. Long beds crossfade between two players under equal-power curves. No generated tones, missing-asset clicks or fallback music.
+
+## Checks
+
+Run `bash scripts/demo.sh Sounds 360` in the game directory for the isolated AudioAnalyzer pass. Run `bash scripts/play.sh sound-trip 460 'first = true'` for the normal trip. The general lab counter only sees legacy Sound instances. Use the separate `lab/sound_play.py` probe for the AudioPlayer mix, starts, active beds and frame cost. The coverage test reads the cue register below, actual recipes, kit and sign calls, contract Part B, the trouble list, water, state transitions, character variants and dialogue names.
 
 ## Cue register
 
@@ -32,7 +44,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `gear` | Engine | Drive / gear | a short mechanical catch | lever | single |
 | `hiss` | Engine | Drive / hiss | the bus settling | airbrake, bench | layered |
 | `kettle_off` | Engine | Ride / kettle off | mass and inertia | airbrake | single |
-| `kettle_on` | Engine | Ride / kettle on | mass and inertia | steam | single |
+| `kettle_on` | Engine | Ride / kettle on | mass and inertia | relay, steam | layered |
 | `kettle_ready` | Engine | Ride / kettle ready | mass and inertia | steam | single |
 | `lever_ready` | Engine | Ride / lever ready | mass and inertia | deskbell, deskbell | layered |
 | `motor` | Engine | Bed / motor | steady idle under load | motor | loop |
@@ -42,9 +54,10 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `to_wheels` | Engine | Moments / to wheels | mass and inertia | lever, airbrake, rubber, ratchet, splashbig, thud, bench | layered |
 | `wheels` | Engine | Bed / wheels | speed without a whine | wheels | loop |
 | `windows` | Engine | Bed / windows | glass held loosely | windows | loop |
-| `bridge_in` | Weather | Moments / bridge in | instant shelter | whoosh, windowboom, drip, drip, drip | layered |
+| `bridge_in` | Weather | Moments / bridge in | instant shelter | whoosh, windowboom, drip, drip | layered |
 | `burner` | Weather | Bed / burner | distance and shelter | burner | loop |
 | `crickets` | Weather | Bed / crickets | still evening | crickets | loop |
+| `doves` | Weather | Bed / doves | distance and shelter | doves | loop |
 | `drip` | Weather | Drive / drip | distance and shelter | drip | single |
 | `fields` | Weather | Bed / fields | leaves in a light breeze | fields | loop |
 | `fire` | Weather | Bed / fire | a warm stove | fire | loop |
@@ -55,7 +68,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `hull` | Weather | Bed / hull | water against pontoons | hull | loop |
 | `low_arch` | Weather | Road / low arch | passing in the mist | spring, bench, windowshake | layered |
 | `low_curtain` | Weather | Road / low curtain | passing in the mist | rings, cloth | layered |
-| `low_drip` | Weather | Road / low drip | passing in the mist | drip | single |
+| `low_drip` | Weather | Road / low drip | passing in the mist | drip, drip | layered |
 | `low_hat` | Weather | Road / low hat | passing in the mist | hat, pop, giggle | layered |
 | `low_lamp` | Weather | Road / low lamp | passing in the mist | screw, relay, cup | layered |
 | `low_phone` | Weather | Road / low phone | passing in the mist | telephone, telephone | layered |
@@ -67,11 +80,11 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `river` | Weather | Bed / river | a broad current | river | loop |
 | `siren` | Weather | Moments / siren | warning from far away | siren | single |
 | `storm` | Weather | Bed / storm | something gaining from behind | storm | loop |
-| `storm_bridge` | Weather | Storm / storm bridge | pressure building | relay, relay | layered |
+| `storm_bridge` | Weather | Storm / storm bridge | pressure building | creak, drip | layered |
 | `storm_carry` | Weather | Moments / storm carry | pressure building | whoosh, giggle | layered |
 | `storm_caught_kid` | Weather | Storm / storm caught kid | pressure building | cloth, splash, gasp | layered |
 | `storm_closes` | Weather | Storm / storm closes | pressure building | boom, windowshake | layered |
-| `storm_drip` | Weather | Storm / storm drip | pressure building | drip | single |
+| `storm_drip` | Weather | Storm / storm drip | pressure building | drip, drip | layered |
 | `storm_flash` | Weather | Storm / storm flash | a split in the sky | crackwood | single |
 | `storm_free` | Weather | Moments / storm free | a breath of relief | whoosh, airbrake, chorus | layered |
 | `storm_hand` | Weather | Moments / storm hand | sticky glass | pane, squish | layered |
@@ -153,7 +166,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `places_part_on` | Hands | Places / places part on | life beyond the bus | thud, ratchet | layered |
 | `places_school_bell` | Hands | Places / places school bell | life beyond the bus | handbell | single |
 | `point` | Hands | Ride / point | weight in the paws | pop, pat | layered |
-| `prank_box` | Hands | Ride / prank box | surprise without a scare | fall, thud, giggle | layered |
+| `prank_box` | Hands | Ride / prank box | surprise without a scare | hinge, thud, hasp, giggle | layered |
 | `prank_foam` | Hands | Ride / prank foam | surprise without a scare | foam, giggle | layered |
 | `prank_hat` | Hands | Ride / prank hat | surprise without a scare | hat, pop, giggle | layered |
 | `prank_sat` | Hands | Ride / prank sat | surprise without a scare | fall, bench, giggle | layered |
@@ -199,13 +212,13 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `trouble_tree_roll` | Hands | Trouble / trouble tree roll | effort and progress | crackwood, bough, giant | layered |
 | `window_open` | Hands | Ride / window open | the seal breaks | windowboom, whoosh | layered |
 | `window_shut` | Hands | Ride / window shut | the seal catches | windowshake, thud | layered |
-| `alien_box` | Voices | Ride / alien box | wet and elastic | thud, lid, chatter | layered |
+| `alien_box` | Voices | Ride / alien box | wet and elastic | hasp, hinge, thud, chatter | layered |
 | `alien_change` | Voices | Ride / alien change | wet and elastic | whoosh, pop | layered |
 | `alien_got` | Voices | Ride / alien got | wet and elastic | squish, chatter | layered |
 | `alien_hop` | Voices | Ride / alien hop | wet and elastic | squish, bench | layered |
 | `alien_odd` | Voices | Ride / alien odd | wet and elastic | chatter, windup | layered |
 | `alien_plop` | Voices | Ride / alien plop | wet and elastic | pop, squish, chatter | layered |
-| `alien_squeak` | Voices | Ride / alien squeak | wet and elastic | chatter | single |
+| `alien_squeak` | Voices | Ride / alien squeak | wet and elastic | chatter, squish | layered |
 | `all_breathe` | Voices | Moments / all breathe | warm and close | sigh, sigh | layered |
 | `boss_cross` | Voices | Ride / boss cross | dry and formal | crayon, crayon | layered |
 | `boss_on` | Voices | Ride / boss on | dry and formal | plank, plank, leather, clack | layered |
@@ -362,6 +375,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `marge_glass` | Voices | Folk / marge glass | warm and close | glasstap, glasstap | layered |
 | `me_scare` | Voices | Ride / me scare | warm and close | gasp, windowboom | layered |
 | `nikita_helps` | Voices | Ride / nikita helps | warm and close | clack, splash, chatter | layered |
+| `playground` | Voices | Bed / playground | warm and close | playground | loop |
 | `say_a` | Voices | Ride / say a | a wordless reply | chatter | single |
 | `say_acc` | Voices | Ride / say acc | a wordless reply | giggle | single |
 | `say_aft` | Voices | Ride / say aft | a wordless reply | coo, coo | layered |
@@ -503,7 +517,9 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/chain | [9113760225](https://create.roblox.com/store/asset/9113760225) | Chain Movement 3 | ProSoundEffects | 1.172 | 0.660 to 0.900 |
 | bus/chain | [9113760351](https://create.roblox.com/store/asset/9113760351) | Chain Movement 5 | ProSoundEffects | 1.657 | 0.020 to 0.370 |
 | bus/chain | [9113760343](https://create.roblox.com/store/asset/9113760343) | Chain Movement 6 | ProSoundEffects | 1.749 | 0.040 to 0.490 |
-| bus/chatter | [9125844517](https://create.roblox.com/store/asset/9125844517) | Robot Vocals Silly Chatter Synthy Rambling 3 | ProSoundEffects | 0.696 | 0.100 to 0.460 |
+| bus/chatter | [9125959246](https://create.roblox.com/store/asset/9125959246) | Slowed Bubbles Bursts Of Thick Liquid Moveme | ProSoundEffects | 5.749 | 0.050 to 0.440 |
+| bus/chatter | [9125959246](https://create.roblox.com/store/asset/9125959246) | Slowed Bubbles Bursts Of Thick Liquid Moveme | ProSoundEffects | 5.749 | 1.920 to 2.340 |
+| bus/chatter | [9125959246](https://create.roblox.com/store/asset/9125959246) | Slowed Bubbles Bursts Of Thick Liquid Moveme | ProSoundEffects | 5.749 | 3.610 to 4.070 |
 | bus/chorus | [9113785968](https://create.roblox.com/store/asset/9113785968) | Childrens Voices 4 | ProSoundEffects | 6.304 | 0.913 to 2.830 |
 | bus/chorus | [9113786019](https://create.roblox.com/store/asset/9113786019) | Childrens Voices 5 | ProSoundEffects | 4.395 | 1.198 to 2.600 |
 | bus/clack | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 3.253 | 0.660 to 0.960 |
@@ -518,11 +534,11 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/coin | [9113848943](https://create.roblox.com/store/asset/9113848943) | Coins Drop Wood Table Hits Brass Gear 4 | ProSoundEffects | 0.959 | 0.000 to 0.420 |
 | bus/coin | [9113848780](https://create.roblox.com/store/asset/9113848780) | Coins Drop Wood Table Hits Brass Gear 1 | ProSoundEffects | 0.887 | 0.000 to 0.380 |
 | bus/coin | [9113848878](https://create.roblox.com/store/asset/9113848878) | Coins Drop Wood Table Hits Brass Gear 2 | ProSoundEffects | 1.948 | 0.000 to 0.420 |
-| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 0.760 to 0.920 |
+| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 0.774 to 0.920 |
 | bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 2.180 to 2.420 |
 | bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 3.740 to 4.000 |
-| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 4.760 to 4.940 |
-| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 5.440 to 5.680 |
+| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 4.774 to 4.940 |
+| bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 5.450 to 5.680 |
 | bus/coo | [9113989459](https://create.roblox.com/store/asset/9113989459) | Creature Vocals 1 | ProSoundEffects | 20.181 | 6.360 to 6.640 |
 | bus/cough | [9125657802](https://create.roblox.com/store/asset/9125657802) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 3.232 | 0.308 to 1.130 |
 | bus/crackwood | [9120258937](https://create.roblox.com/store/asset/9120258937) | Tree Branches Breaking Snapping Cracking 2 | ProSoundEffects | 3.701 | 0.923 to 1.120 |
@@ -598,7 +614,11 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/growl | [9113907064](https://create.roblox.com/store/asset/9113907064) | Contrabass Clarinet Simulated Whale Sounds 3 | ProSoundEffects | 6.618 | 0.200 to 1.150 |
 | bus/halldoor | [9119208088](https://create.roblox.com/store/asset/9119208088) | Sliding Metal Door 1 | ProSoundEffects | 7.861 | 0.862 to 5.750 |
 | bus/handbell | [9113584318](https://create.roblox.com/store/asset/9113584318) | Brass Hand Bell 5 | ProSoundEffects | 11.264 | 0.000 to 2.600 |
+| bus/hasp | [9116725218](https://create.roblox.com/store/asset/9116725218) | Metal Latches 17 | ProSoundEffects | 2.005 | 0.018 to 0.648 |
+| bus/hasp | [9116728376](https://create.roblox.com/store/asset/9116728376) | Metal Latches 2 | ProSoundEffects | 1.395 | 0.000 to 0.550 |
 | bus/hat | [9114785340](https://create.roblox.com/store/asset/9114785340) | Hat Take Off 2 | ProSoundEffects | 1.870 | 0.353 to 0.520 |
+| bus/hinge | [9120881979](https://create.roblox.com/store/asset/9120881979) | Wood Groan Creak Opening Wood Chest Coffin 9 | ProSoundEffects | 0.821 | 0.109 to 0.740 |
+| bus/hinge | [9120881682](https://create.roblox.com/store/asset/9120881682) | Wood Groan Creak Opening Wood Chest Coffin 5 | ProSoundEffects | 1.070 | 0.063 to 0.621 |
 | bus/horn | [9114661361](https://create.roblox.com/store/asset/9114661361) | Greyhound Bus Horn Honks Short Long 2 | ProSoundEffects | 1.438 | 0.108 to 1.180 |
 | bus/horn | [9114661388](https://create.roblox.com/store/asset/9114661388) | Greyhound Bus Horn Honks Short Long 4 | ProSoundEffects | 1.835 | 0.040 to 1.190 |
 | bus/keys | [9116170262](https://create.roblox.com/store/asset/9116170262) | Keys Grab Set Down 3 | ProSoundEffects | 1.559 | 0.000 to 0.400 |
@@ -728,6 +748,7 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bed/burner | [9112780438](https://create.roblox.com/store/asset/9112780438) | Fireplace Constant Burning Flame 2 | ProSoundEffects | 36.011 | 4.000 to 19.900 |
 | bed/cobbles | [9112886518](https://create.roblox.com/store/asset/9112886518) | Tires Cobblestones 2 | ProSoundEffects | 33.998 | 0.600 to 33.000 |
 | bed/crickets | [9112764558](https://create.roblox.com/store/asset/9112764558) | Crickets Night 2 | ProSoundEffects | 36.011 | 0.500 to 35.981 |
+| bed/doves | [9113444270](https://create.roblox.com/store/asset/9113444270) | Birds Doves Coo Fly By Wing Flaps Squeaks 2 | ProSoundEffects | 14.852 | 1.000 to 13.750 |
 | bed/exhaust | [9112919458](https://create.roblox.com/store/asset/9112919458) | 1934 Rolls- Royce 1 | ProSoundEffects | 46.016 | 2.000 to 44.000 |
 | bed/fields | [9116258071](https://create.roblox.com/store/asset/9116258071) | Leaves Rustle Wind Blowing Through Trees 1 | ProSoundEffects | 75.773 | 0.500 to 74.000 |
 | bed/fire | [9112780462](https://create.roblox.com/store/asset/9112780462) | Fireplace Constant Burning Flame 4 | ProSoundEffects | 42.752 | 16.900 to 41.900 |
@@ -737,13 +758,14 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bed/hull | [9119646118](https://create.roblox.com/store/asset/9119646118) | Stream Babble 1 | ProSoundEffects | 27.019 | 1.000 to 26.000 |
 | bed/motor | [9112919271](https://create.roblox.com/store/asset/9112919271) | 1934 Rolls- Royce 1 | ProSoundEffects | 46.016 | 2.000 to 44.000 |
 | bed/neon | [9112823813](https://create.roblox.com/store/asset/9112823813) | Light Bulb Buzz 2 | ProSoundEffects | 49.398 | 1.000 to 46.000 |
+| bed/playground | [9112811007](https://create.roblox.com/store/asset/9112811007) | Kids Walla 2 | ProSoundEffects | 44.827 | 1.000 to 43.000 |
 | bed/rainground | [9112877184](https://create.roblox.com/store/asset/9112877184) | Splatty Rain 2 | ProSoundEffects | 48.122 | 0.500 to 48.000 |
 | bed/rainroof | [9118033647](https://create.roblox.com/store/asset/9118033647) | Rain On Vehicle Roof Interior 1 | ProSoundEffects | 67.321 | 2.000 to 24.000 |
 | bed/rattle | [9112889536](https://create.roblox.com/store/asset/9112889536) | Truck Rattles 1 | ProSoundEffects | 41.010 | 0.500 to 40.980 |
 | bed/river | [9119646667](https://create.roblox.com/store/asset/9119646667) | Stream Flow 1 | ProSoundEffects | 46.016 | 1.000 to 45.000 |
 | bed/storm | [9126099976](https://create.roblox.com/store/asset/9126099976) | Thunder Constant Huge Hissing Strikes Cracki | ProSoundEffects | 46.388 | 1.000 to 41.000 |
 | bed/timber | [9112853563](https://create.roblox.com/store/asset/9112853563) | Rain Heavy Rainfall Grass Wooden Roof 2 | ProSoundEffects | 63.872 | 1.000 to 62.000 |
-| bed/transformer | [9112889082](https://create.roblox.com/store/asset/9112889082) | Transformer Hum 1 | ProSoundEffects | 36.010 | 1.000 to 32.000 |
+| bed/transformer | [9112889082](https://create.roblox.com/store/asset/9112889082) | Transformer Hum 1 | ProSoundEffects | 36.010 | 1.000 to 31.990 |
 | bed/walla | [9112811182](https://create.roblox.com/store/asset/9112811182) | Kids Walla 2 | ProSoundEffects | 53.125 | 1.000 to 45.000 |
 | bed/wheels | [9112886486](https://create.roblox.com/store/asset/9112886486) | Tire Constant 2 | ProSoundEffects | 32.059 | 0.500 to 32.000 |
 | bed/wind | [9113203785](https://create.roblox.com/store/asset/9113203785) | Attic Wind Whistley Cold Hollow 1 | ProSoundEffects | 94.162 | 3.000 to 92.000 |
@@ -811,3 +833,60 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | folk/ticks | [9113958302](https://create.roblox.com/store/asset/9113958302) | Crab Feet Comic 1 | ProSoundEffects | 1.456 | 0.100 to 0.550 |
 | folk/ticks | [9113958302](https://create.roblox.com/store/asset/9113958302) | Crab Feet Comic 1 | ProSoundEffects | 1.456 | 0.600 to 1.100 |
 | folk/wing | [9113979716](https://create.roblox.com/store/asset/9113979716) | Creature Mix Big Flying Insects 12 | ProSoundEffects | 0.870 | 0.020 to 0.580 |
+
+## Proposed player settings patch
+
+Outside sound ownership. Apply from the repository root to expose all groups on a second sheet. This patch has only been checked for applicability.
+
+```diff
+--- a/games/the-bus-game/src/shared/Words.luau
++++ b/games/the-bus-game/src/shared/Words.luau
+@@ -192,4 +192,8 @@
+ 	set_title = "Settings",
+ 	set_sound = "Sound",
++	set_engine = "Engine",
++	set_weather = "Weather",
++	set_hands = "Hands",
++	set_signs = "Signs",
+ 	set_music = "Music",
+ 	set_voices = "Kid voices",
+--- a/games/the-bus-game/src/client/Ui/Board.luau
++++ b/games/the-bus-game/src/client/Ui/Board.luau
+@@ -24,4 +24,7 @@
+ }
+ Board.values = { sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 1, radio = 1 } :: { [string]: number }
++for _, group in { "engine", "weather", "hands", "signs" } do
++	Board.values[group] = 1
++end
+ Board.changed = function(_: { [string]: number }) end
+ local parent: Instance
+@@ -211,11 +214,19 @@
+ end
+ function PAGE.settings(d, b)
+-	rail(b, 222, "sound", Words.get("set_sound"))
+-	rail(b, 284, "music", Words.get("set_music"))
+-	rail(b, 346, "voices", Words.get("set_voices"))
++	line(b, 266, Words.get("set_sound"), function()
++		Board.show("audio")
++	end)
+ 	rail(b, 408, "look", Words.get("set_look"))
+ 	tick_(b, 476, "bubbles", Words.get("set_bubbles"))
+ 	tick_(b, 536, "radio", Words.get("set_radio_cap"))
+ 	Desk.first(Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, close, "Q"))
++end
++function PAGE.audio(d, b)
++	for i, group in { "sound", "engine", "weather", "hands", "voices", "signs", "music" } do
++		rail(b, 214 + (i - 1) * 62, group, Words.get("set_" .. group))
++	end
++	Desk.first(Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, function()
++		Board.show("settings")
++	end, "Q"))
+ end
+ local function say(b: Frame, id: string, y: number)
+@@ -261,4 +272,5 @@
+ local TITLE =
+ 	{ pause = "pause_title", settings = "set_title", leave = "leave_title", lost = "conn_title", save = "save_title" }
++TITLE.audio = "set_sound"
+ function Board.show(name: string?, o: Hooks?)
+ 	if o then
+```

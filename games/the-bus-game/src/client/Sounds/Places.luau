@@ -378,7 +378,10 @@ local Bus: { [string]: Recipe } = {
 		on = "cabin",
 		group = "sign",
 		gap = 4,
-		layers = { { s = "steam", vol = 0.12, pitch = 1.15, rise = 0.8, fall = 0.6 } },
+		layers = {
+			{ s = "relay", vol = 0.11, pitch = 0.95 },
+			{ s = "steam", vol = 0.15, pitch = 1.15, rise = 0.55, fall = 0.6 },
+		},
 	},
 	kettle_off = {
 		on = "cabin",
@@ -659,9 +662,9 @@ local Bus: { [string]: Recipe } = {
 		reach = 120,
 		duck = 0.3,
 		layers = {
-			{ s = "pop", vol = 0.55, pitch = 0.6 },
-			{ s = "squish", vol = 0.44, at = 0.05 },
-			{ s = "chatter", vol = 0.4, at = 0.3, pitch = 1.2 },
+			{ s = "pop", vol = 0.36, pitch = 0.68 },
+			{ s = "squish", vol = 0.34, at = 0.05 },
+			{ s = "chatter", vol = 0.29, at = 0.3, pitch = 1.2 },
 		},
 	},
 	alien_hop = {
@@ -678,7 +681,10 @@ local Bus: { [string]: Recipe } = {
 		gap = 0.6,
 		jitter = 0.08,
 		reach = 90,
-		layers = { { s = "chatter", vol = 0.5, pitch = 1.75 } },
+		layers = {
+			{ s = "chatter", vol = 0.36, pitch = 1.45, low = 4200 },
+			{ s = "squish", vol = 0.23, at = 0.11, pitch = 1.25, cut = 0.29 },
+		},
 	},
 	alien_odd = {
 		group = "sign",
@@ -701,8 +707,9 @@ local Bus: { [string]: Recipe } = {
 		group = "big",
 		gap = 0.6,
 		layers = {
-			{ s = "thud", vol = 0.5, pitch = 0.8 },
-			{ s = "lid", vol = 0.2, at = 0.03 },
+			{ s = "hasp", vol = 0.34, pitch = 0.88 },
+			{ s = "hinge", vol = 0.32, at = 0.09 },
+			{ s = "thud", vol = 0.42, pitch = 0.8, at = 0.34 },
 			{ s = "chatter", vol = 0.3, at = 0.4, pitch = 1.3, low = 1400 },
 		},
 	},
@@ -763,8 +770,9 @@ local Bus: { [string]: Recipe } = {
 		gap = 0.5,
 		reach = 80,
 		layers = {
-			{ s = "fall", vol = 0.4 },
-			{ s = "thud", vol = 0.5, at = 0.1, pitch = 0.75 },
+			{ s = "hinge", vol = 0.28, pitch = 1.3, cut = 0.37 },
+			{ s = "thud", vol = 0.5, at = 0.26, pitch = 0.75 },
+			{ s = "hasp", vol = 0.26, at = 0.3 },
 			{ s = "giggle", vol = 0.24, at = 0.4, pitch = 1.25 },
 		},
 	},
@@ -893,7 +901,7 @@ local Bus: { [string]: Recipe } = {
 		gap = 1.5,
 		reach = 400,
 		jitter = 0.08,
-		layers = { { s = "boom", vol = 0.5, low = 700 } },
+		layers = { { s = "boom", vol = 0.36, low = 700 } },
 	},
 	thunder_near = {
 		on = "out",
@@ -908,7 +916,7 @@ local Bus: { [string]: Recipe } = {
 		group = "big",
 		gap = 10,
 		reach = 500,
-		layers = { { s = "siren", vol = 0.34, rise = 1.6, fall = 2.5, low = 2200 } },
+		layers = { { s = "siren", vol = 0.34, rise = 0.38, fall = 2.5, low = 2200 } },
 	},
 	bridge_in = {
 		on = "cabin",
@@ -920,7 +928,6 @@ local Bus: { [string]: Recipe } = {
 			{ s = "whoosh", vol = 0.5, pitch = 0.45 },
 			{ s = "windowboom", vol = 0.3, at = 0.05, pitch = 0.7 },
 			{ s = "drip", vol = 0.2, at = 1 },
-			{ s = "drip", vol = 0.18, at = 1.7, pitch = 0.8 },
 			{ s = "drip", vol = 0.2, at = 2.6 },
 		},
 	},
@@ -935,8 +942,8 @@ local Bus: { [string]: Recipe } = {
 		group = "big",
 		gap = 2,
 		layers = {
-			{ s = "thunder", vol = 0.6, fall = 0.8 },
-			{ s = "windowboom", vol = 0.6, at = 0.05, pitch = 0.6 },
+			{ s = "thunder", vol = 0.48, fall = 0.8 },
+			{ s = "windowboom", vol = 0.36, at = 0.05, pitch = 0.6 },
 			{ s = "windowshake", vol = 0.5, at = 0.12 },
 			{ s = "gasp", vol = 0.3, at = 0.3, pitch = 1.2 },
 		},
@@ -1220,7 +1227,7 @@ local Bus: { [string]: Recipe } = {
 		group = "big",
 		gap = 1,
 		reach = 160,
-		layers = { { s = "bang", vol = 0.55, pitch = 0.8 }, { s = "thud", vol = 0.4, pitch = 0.6 } },
+		layers = { { s = "bang", vol = 0.39, pitch = 0.8 }, { s = "thud", vol = 0.29, at = 0.04, pitch = 0.6 } },
 	},
 	places_huh = { gap = 1, reach = 70, layers = { { s = "coo", vol = 0.3, pitch = 0.4 } } },
 	places_kettle = {
@@ -1417,7 +1424,7 @@ local Bus: { [string]: Recipe } = {
 	},
 	low_phone = {
 		gap = 5,
-		layers = { { s = "telephone", vol = 0.17, low = 2700 }, { s = "telephone", vol = 0.15, at = 1.67, low = 2200 } },
+		layers = { { s = "telephone", vol = 0.23, low = 3400 }, { s = "telephone", vol = 0.19, at = 1.67, low = 2850 } },
 	},
 	low_pickup = { gap = 3, layers = { { s = "clack", vol = 0.13 }, { s = "static", vol = 0.08, cut = 0.16 } } },
 	low_swing = { gap = 2, layers = { { s = "swing", vol = 0.13, pitch = 0.88 } } },

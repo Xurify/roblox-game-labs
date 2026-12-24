@@ -32,6 +32,8 @@ local DOOR = BusPlan.DOOR.Position + v3(0, 4, 0)
 local DRIVE: number = BusPlan.DRIVE
 
 -- ---------------------------------------------------------------- the beds
+local playground = Kit.stream(L.playground, { bus = "Voices", on = "out", high = 190, low = 2900 })
+local doves = Kit.stream(L.doves, { on = "out", high = 140, low = 4000 })
 local cobbles = Kit.stream(L.cobbles, { bus = "Engine", on = "out", low = 4200 })
 local timber = Kit.stream(L.timber, { on = "cabin", low = 3600 })
 local neon = Kit.stream(L.neon, { on = "out", low = 2800 })
@@ -56,6 +58,8 @@ local hallAir = Kit.stream(L.hall, { on = "out", low = 420 })
 local fire = Kit.stream(L.fire, { on = "out" })
 local walla = Kit.stream(L.walla, { bus = "Voices", group = "folk", on = "cabin", high = 260, low = 1500 })
 Trip.beds = {
+	playground = playground,
+	doves = doves,
 	cobbles = cobbles,
 	timber = timber,
 	neon = neon,
@@ -84,7 +88,7 @@ Trip.beds = {
 -- how a landscape sounds: rain, breeze, whistle at the seams, water, field, insects, and what the ground is
 type Land = { [string]: any }
 local LANDS: { [string]: Land } = {
-	HILL = { gusts = 0.05, wind = 0.4, fields = 0.13, crickets = 0.05, ground = "stone" },
+	HILL = { gusts = 0.05, wind = 0.4, fields = 0.13, crickets = 0.07, ground = "stone" },
 	LOW = { rain = 0.35, gusts = 0.06, wind = 0.5, ground = "wet", drips = 1 },
 	RIVER = { river = 0.16, gusts = 0.09, wind = 0.6, fields = 0.05, ground = "wet" },
 	BRIDGE = { ground = "wood", drips = 1.6 },
@@ -469,10 +473,20 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	transformer.move(BusPlan.RADIO.Position, 90)
 	burner.level(if here and now.danger.id == "fire" then 0.19 else 0, 0.28)
 	burner.move(BusPlan.TEA.Position + v3(0, 3, 0), 86)
+	-- Bring the yard in as the bus draws up. Footsteps and voices stay in front.
+	local stop = leg and leg.stop and leg.stop.kind
+	local near = if phase == "stop"
+		then 1
+		elseif phase == "road" and leg then clamp(1 - (leg.seconds * DRIVE - now.dist) / 80, 0, 1)
+		else 0
+	playground.level(if stop == "school" then 0.095 * near else 0, 1.6)
+	playground.move(DOOR + v3(16, 1, -6), 105)
+	doves.level(if stop == "lantern" then 0.085 * near else 0, 1.5)
+	doves.move(DOOR + v3(9, 9, -12), 105)
 	neon.level(if state.work and state.work.id == "petrol" then 0.09 else 0, 0.6)
 	neon.move(BusPlan.PETROL + v3(0, 10, 0), 60)
 	river.level(math.max(mix.river, 0.2 * boat) * outside, 1)
-	hull.level(0.12 * boat * (0.4 + 0.6 * visual), 1)
+	hull.level(0.065 * boat * (0.4 + 0.6 * visual), 1)
 	local evening = (1 - s) * math.max(0, 1 - rain)
 	fields.level(mix.fields * outside * evening, 1)
 	crickets.level(mix.crickets * outside * evening * (1 - 0.7 * visual), 1.5)

@@ -128,6 +128,41 @@ return function(t)
 			end
 		end
 		visit("src/client")
+		-- Internal calls have no kit.sound prefix. Include aliases which bypass the kit.
+		local trip = fs.readFile("src/client/Sounds/Night.luau")
+		for name in string.gmatch(trip, 'say%("([%w_]+)"') do
+			if not string.match(name, "_$") then
+				need(name)
+			end
+		end
+		local sound = fs.readFile("src/client/Sound.luau")
+		local special = string.match(sound, "local special = {(.-)}")
+		for name in string.gmatch(special, '= "([%w_]+)"') do
+			need(name)
+		end
+		-- Ride maps the first word of each dialogue id to say_<word>.
+		for _, file in fs.readDir("src/shared/Sim") do
+			if string.match(file, "%.luau$") then
+				local text = fs.readFile("src/shared/Sim/" .. file)
+				for line in string.gmatch(text, "[^\n]+") do
+					if string.find(line, "say(", 1, true) or string.match(line, "%f[%a]line%s*=") then
+						for voice in string.gmatch(line, '"([a-z]+)_[%w_]*"') do
+							need("say_" .. voice)
+						end
+					end
+				end
+			end
+		end
+		local contract = fs.readFile("docs/contract.md")
+		local part = string.match(contract, "## Part B, as built(.-)## Who owns")
+		for words in string.gmatch(part, "sounds? ([^\n|]+)") do
+			for name in string.gmatch(words, "`([%w_]+_[%w_]+)`") do
+				need(name)
+			end
+		end
+		for _, name in { "water_ford", "water_float", "water_lap", "water_puddle" } do
+			need(name)
+		end
 		local items =
 			string.match(fs.readFile("src/shared/TripTypes.luau"), "export type Item =(.-)export type ThingKind")
 		for item in string.gmatch(items, '"(%w+)"') do
