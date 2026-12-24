@@ -5,6 +5,8 @@
   Over.doubt(figure, on)              a tag with a question mark
   Over.paw(at, stripe)                4 seconds in the colour of a coat
   Over.step(dt)    Over.clear() ]]
+local Players = game:GetService("Players")
+
 local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
@@ -13,6 +15,8 @@ local Set = require(script.Parent.Set)
 
 local Over = {}
 type Hung = {
+	flat: Frame,
+	wide: UDim2,
 	gui: BillboardGui,
 	at: Attachment,
 	by: any,
@@ -33,8 +37,47 @@ type Hung = {
 local wishes: { [any]: Hung } = {}
 local doubts: { [any]: Hung } = {}
 local leaving: { Hung } = {}
-local paws: { { gui: BillboardGui, at: Attachment, size: UIScale, k: Move.Spring, ring: ImageLabel, img: ImageLabel, t: number } } =
+local paws: { { gui: Frame, at: Vector3, wide: UDim2, size: UIScale, k: Move.Spring, ring: ImageLabel, img: ImageLabel, t: number } } =
 	{}
+
+-- Glass draws only what is solid behind it and wipes out everything see-through in between: every patch before a window had a
+-- hole. So what hangs over a head is drawn flat on the screen while I am in the bus, at the size it has in the room. From
+-- outside it is a billboard again and stays behind the walls
+local flats: ScreenGui? = nil
+local function flat(): Frame
+	local g = flats
+	if not g then
+		local new = Instance.new("ScreenGui")
+		new.Name = "Patches"
+		new.IgnoreGuiInset = true
+		new.ResetOnSpawn = false
+		new.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		new.DisplayOrder = 2
+		new.Parent = Players.LocalPlayer:WaitForChild("PlayerGui", 20)
+		flats, g = new, new
+	end
+	local f = Instance.new("Frame")
+	f.Name = "Patch"
+	f.BackgroundTransparency = 1
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Visible = false
+	f.Parent = g
+	return f
+end
+local function lay(f: Frame, cam: Camera, at: Vector3, size: UDim2)
+	local p = cam:WorldToViewportPoint(at)
+	f.Visible = p.Z > 0.6
+	if f.Visible then
+		local stud = cam.ViewportSize.Y / (2 * math.tan(math.rad(cam.FieldOfView) / 2) * p.Z)
+		f.Position = UDim2.fromOffset(p.X, p.Y)
+		-- very near it would fill the picture
+		local most = cam.ViewportSize.Y * 0.2
+		local w, h = size.X.Scale * stud + size.X.Offset, size.Y.Scale * stud + size.Y.Offset
+		local k = math.min(1, most / h)
+		f.Size = UDim2.fromOffset(w * k, h * k)
+		f.ZIndex = math.max(1, 2000 - math.floor(p.Z * 10))
+	end
+end
 
 local function hang(by: any, kind: "wish" | "doubt", what: string, picture: string): Hung
 	-- 1.9 studs, and never smaller than the second number in pixels: readable from the other end of the bus
@@ -54,6 +97,8 @@ local function hang(by: any, kind: "wish" | "doubt", what: string, picture: stri
 	img.Position = UDim2.fromScale(0.5, 0.5)
 	img.Size = UDim2.fromScale(1, 1)
 	return {
+		flat = flat(),
+		wide = size,
 		gui = gui,
 		at = at,
 		by = by,
@@ -123,12 +168,8 @@ end
 
 function Over.paw(at: Vector3, stripe: number)
 	local small = Set.small()
-	local gui, anchor = Set.hang(
-		"Paw",
-		UDim2.new(1.5, if small then 24 else 34, 1.5, if small then 24 else 34),
-		{ top = true, far = 400 }
-	)
-	anchor.WorldPosition = at
+	local gui = flat()
+	local wide = UDim2.new(1.5, if small then 24 else 34, 1.5, if small then 24 else 34)
 	local ring = Goods.image(gui, "pawring", 0, 0)
 	ring.Position = UDim2.fromScale(0.5, 0.5)
 	ring.ImageColor3 = Look.STRIPE[stripe] or Look.CREAM
@@ -148,7 +189,10 @@ function Over.paw(at: Vector3, stripe: number)
 	-- it lands: large, then flat on the thing
 	local k = Move.spring(1.7, 22, 0.5)
 	k.to = 1
-	table.insert(paws, { gui = gui, at = anchor, size = Move.scale(body, 1.7), k = k, ring = ring, img = img, t = 0 })
+	table.insert(
+		paws,
+		{ gui = gui, at = at, wide = wide, size = Move.scale(body, 1.7), k = k, ring = ring, img = img, t = 0 }
+	)
 	Move.sound("signs_paw", 0.8)
 end
 
@@ -171,17 +215,24 @@ local function follow(h: Hung)
 end
 function Over.step(dt: number)
 	local calm = Move.calm()
-	-- Glass draws only what is solid behind it and wipes out everything see-through in between, so every patch before a window
-	-- had a hole. Inside the bus they lie on top of the picture; from outside they stay behind the walls
 	local eye = workspace.CurrentCamera
 	local mine = if eye then eye.CFrame.Position else Vector3.zero
-	local top = math.abs(mine.X) < 9 and math.abs(mine.Z) < 25 and mine.Y < 14
+	local inside = eye ~= nil and math.abs(mine.X) < 9 and math.abs(mine.Z) < 25 and mine.Y < 14
+	local function show(h: Hung)
+		if inside and eye then
+			if h.body.Parent ~= h.flat then
+				h.body.Parent = h.flat
+			end
+			lay(h.flat, eye, h.at.WorldPosition, h.wide)
+		elseif h.body.Parent ~= h.gui then
+			h.body.Parent = h.gui
+			h.flat.Visible = false
+		end
+	end
 	for _, map in { wishes, doubts } do
 		for _, h in map do
 			follow(h)
-			if h.gui.AlwaysOnTop ~= top then
-				h.gui.AlwaysOnTop = top
-			end
+			show(h)
 			h.t += dt
 			local k = h.left_
 			local all = Over.patience
@@ -222,6 +273,7 @@ function Over.step(dt: number)
 		local h = leaving[i]
 		local t = (h.left or 0) + dt
 		h.left = t
+		show(h)
 		if h.gave then
 			-- lets go and falls like a leaf
 			h.body.Position = UDim2.fromScale(0.5 + math.sin(t * 7) * 0.3 * t, 0.5 + t * t * 3)
@@ -235,6 +287,7 @@ function Over.step(dt: number)
 			h.body.Position = UDim2.fromScale(0.5, 0.5 - math.sin(math.min(1, t / 0.42) * math.pi / 2) * 0.55)
 		end
 		if t > 0.8 or h.size.Scale <= 0.02 then
+			h.flat:Destroy()
 			h.gui:Destroy()
 			h.at:Destroy()
 			table.remove(leaving, i)
@@ -243,6 +296,9 @@ function Over.step(dt: number)
 	for i = #paws, 1, -1 do
 		local p = paws[i]
 		p.t += dt
+		if eye then
+			lay(p.gui, eye, p.at, p.wide)
+		end
 		local out = math.clamp((p.t - 3.6) / 0.4, 0, 1)
 		p.size.Scale = p.k:step(dt) * (1 + (if calm then 0 else math.sin(p.t * 5) * 0.03)) * (1 - out * 0.3)
 		p.img.ImageTransparency = out
@@ -251,7 +307,6 @@ function Over.step(dt: number)
 		p.ring.ImageTransparency = 0.25 + r * 0.75
 		if out >= 1 then
 			p.gui:Destroy()
-			p.at:Destroy()
 			table.remove(paws, i)
 		end
 	end
@@ -260,6 +315,7 @@ function Over.clear()
 	for _, map in { wishes, doubts } :: { { [any]: Hung } } do
 		for f, h in map do
 			map[f] = nil
+			h.flat:Destroy()
 			h.gui:Destroy()
 			h.at:Destroy()
 		end
