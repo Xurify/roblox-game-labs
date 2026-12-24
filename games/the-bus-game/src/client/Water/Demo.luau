@@ -1,43 +1,128 @@
 --!strict
--- Shows the bus from outside and what the water does with it: bash scripts/demo.sh Water 120
-local Lighting = game:GetService("Lighting")
+--[[ Shows the bus from outside, its bolted-on things, and the whole ride over the river, there and back.
+  bash scripts/demo.sh Water 170
+workspace attribute WaterDemo = "bus" or "river": only that half ]]
+local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan) :: any
+local RunService = game:GetService("RunService")
 local Demo = {}
 
-local v3, cf = Vector3.new, CFrame.new
-local function ground(parent: Instance)
-	local function slab(size: Vector3, at: Vector3, color: Color3, material: Enum.Material)
-		local p = Instance.new("Part")
-		p.Anchored, p.CanCollide = true, false
-		p.Size, p.CFrame, p.Color, p.Material = size, cf(at), color, material
-		p.Parent = parent
-	end
-	slab(v3(600, 1, 600), v3(0, -2.2, 0), Color3.fromRGB(122, 146, 82), Enum.Material.Grass)
-	slab(v3(26, 1, 600), v3(0, -2, 0), Color3.fromRGB(96, 92, 104), Enum.Material.Cobblestone)
-	for _, x in { -14, 14 } do
-		slab(v3(2, 1.3, 600), v3(x, -2, 0), Color3.fromRGB(176, 164, 150), Enum.Material.Concrete)
-	end
-end
+local v3 = Vector3.new
 
 function Demo.play(kit: any)
-	ground(kit.parent)
 	local bus = kit.bus
+	local only = workspace:GetAttribute("WaterDemo")
+	local client = script.Parent.Parent
+	local Road = (require :: any)(client.Road)
+	local Water = (require :: any)(script.Parent)
+	-- the plain slab of light the kit hangs up is not part of the bus
+	for _, p in kit.parent:GetChildren() do
+		if p:IsA("BasePart") then
+			p:Destroy()
+		end
+	end
+	local road = Road.new(kit.parent)
+	local water = Water.new(kit, bus, road)
+	local d, speed, sway = 0, 0, 0
+	local dist, long = 0, 2300
+	RunService:BindToRenderStep("DemoRoad", Enum.RenderPriority.Camera.Value + 4, function(dt: number)
+		d = math.min(d + speed * dt, dist)
+		road:setTravel(d, speed)
+		road:setSway(sway)
+		water:step(dt)
+		road:step(dt)
+		bus:setSpeed(speed)
+		bus:lean(road.pull)
+	end)
 	local function shot(name: string, from: Vector3, to: Vector3, wait: number?)
 		kit.look(from, to)
-		task.wait(wait or 0.4)
+		task.wait(wait or 0.35)
 		kit.shot(name)
 	end
-	Lighting.ClockTime = 17.3
-	task.wait(1)
-	shot("1-front", v3(17, 4, -41), v3(2.5, 5, -14))
-	shot("2-side", v3(39, 6, 0), v3(0, 5.2, 0))
-	shot("3-face", v3(0, 3.6, -42), v3(0, 5.6, -20))
-	shot("4-back", v3(-17, 6, 43), v3(-1.5, 5.4, 12))
-	bus:setDoor(true)
-	bus:window(8, 1)
-	bus:window(9, 1)
-	shot("5-door", v3(23, 3.4, -24), v3(6, 4, -10), 1.2)
-	shot("6-inside", v3(0, 6, 19), v3(0, 5.5, -16))
-	shot("7-wheel", v3(-5.2, 5.9, -16.6), v3(-3, 5.6, -30))
+	local function go(kind: string, at: number, seed: number?)
+		dist = long
+		d = at
+		road:jump(kind, seed or 7, long, at)
+		task.wait(0.5)
+	end
+	local function change(to: string)
+		road:setSink((BusPlan.SINK :: any)[to], BusPlan.CHANGE)
+		water:set(to, BusPlan.CHANGE)
+		local since = os.clock()
+		task.spawn(function()
+			local k = 0
+			while k < 1 do
+				k = math.min(1, (os.clock() - since) / BusPlan.CHANGE)
+				bus:mode(to, k)
+				task.wait()
+			end
+		end)
+	end
+
+	if only ~= "river" then
+		go("HILL", 500)
+		shot("a1-front", v3(17, 4, -41), v3(2.5, 5, -14))
+		shot("a2-side", v3(40, 6, 2), v3(0, 5.2, 0))
+		shot("a3-face", v3(0, 3.6, -42), v3(0, 5.6, -20))
+		shot("a4-back", v3(-17, 6, 43), v3(-1.5, 5.4, 12))
+		bus:setDoor(true)
+		bus:window(8, 1)
+		bus:window(9, 1)
+		shot("a5-door", v3(23, 3.4, -24), v3(6, 4, -10), 1.2)
+		for _, id in { "spare", "horns", "lamps", "winch", "cocoa2", "door" } do
+			bus:part(id, 1)
+		end
+		shot("a6-parts", v3(19, 9, -40), v3(0, 6.5, -14))
+		shot("a7-roof", v3(24, 24, 34), v3(0, 9, 0))
+		shot("a8-spare", v3(12, 5, 42), v3(1.5, 5, 22))
+		shot("a9-wheel", v3(20, 1.4, -4), v3(9, 1, 8))
+		bus:setDoor(false)
+		bus:window(8, 0)
+		bus:window(9, 0)
+		shot("b1-hill-left", v3(-30, 5, -30), v3(0, 5, 0))
+		shot("b2-low", v3(-12, -0.6, -36), v3(0, 5, -14))
+	end
+	if only ~= "bus" then
+		local eye, ahead = v3(-5.2, 6.4, -17.4), v3(-4.6, 5.4, -40)
+		go("RIVER", 60)
+		speed = 0
+		shot("r01-hill", v3(-20, 14, 46), v3(-14, 2, -60), 1.2)
+		speed = 46
+		task.wait(3)
+		shot("r02-down", eye, ahead)
+		go("RIVER", 560)
+		shot("r03-bank", v3(-30, 9, 34), v3(-6, 0, -40))
+		d = 700
+		task.wait(0.4)
+		shot("r04-ford", v3(26, 2.5, -40), v3(0, 2, -8))
+		change("boat")
+		for i, t in { 1.4, 1.2, 1.2, 1.2 } do
+			shot("r05-change" .. i, v3(27, 5, -36), v3(1, 1, -6), t)
+		end
+		task.wait(1)
+		speed = 46
+		shot("r06-front", v3(17, 4, -46), v3(2, 3.5, -14))
+		shot("r07-side", v3(46, 9, 6), v3(0, 3, 0))
+		shot("r08-wheel", eye, ahead)
+		shot("r09-window", v3(-3, 5.6, 1), v3(-20, 4.6, -8))
+		shot("r10-right", v3(3, 5.6, 1), v3(20, 4.6, -10))
+		shot("r11-back", v3(-24, 12, 58), v3(0, 2, -10))
+		shot("r12-high", v3(60, 46, 70), v3(-10, 0, -50))
+		shot("r13-inside", v3(0, 6, 19), v3(0, 5.5, -16))
+		go("RIVER", 1660)
+		road:setSink(-12, 0)
+		task.wait(1.2)
+		shot("r14-stub", eye, v3(-14, 6, -50))
+		shot("r15-far", v3(18, 14, 40), v3(-14, 3, -60))
+		go("RIVER", 2040)
+		road:setSink(-12, 0)
+		task.wait(0.4)
+		change("dry")
+		for i, t in { 1.6, 1.6, 1.4 } do
+			shot("r16-back" .. i, v3(27, 6, -36), v3(1, 1, -6), t)
+		end
+		task.wait(1.5)
+		shot("r17-land", v3(-24, 8, 40), v3(0, 2, -30))
+	end
 end
 
 return Demo

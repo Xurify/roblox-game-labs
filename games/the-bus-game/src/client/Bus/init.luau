@@ -4,13 +4,13 @@ Client only, it decides nothing.
 
   local bus = Bus.new(parent)       builds it. Yields 2 to 4 seconds, so do it behind the title
   bus:step(dt)                      once per frame, after the camera moved
-  bus:setLamp(row, k)               0 dark, 1 lit; it flickers on its way down. row 1 to 5, 0 = the driver's lamp
+  bus:setLamp(row, k)               both lamps of a row, 0 dark to 1 lit
   bus:setDoor(open)                 true, false or 0 to 1
   bus:setSteer(x)                   -1 left to 1 right: the steering wheel
   bus:setLever(k)                   0 to 1: the lever beside the driver (the brake)
   bus:setSpeed(v)                   studs per second: wheels, dials, a little rattling
   bus:lean(x)                       sideways pull -1 to 1 (Road.pull): straps, bell and bunting swing
-  bus:ringCord()                    the bell swings
+  bus:ringCord()                    everything that hangs jumps
   bus:fogWindow(row, side, k)       breath on the glass beside a seat, 0 to 1. It grows over 2 seconds. side "L" or "R"
   bus:setMirror(models)             everybody who is in the bus: passengers, players, the wrong one
   bus:mirrorSeen(camera)            true while that camera can see the mirror
@@ -21,7 +21,7 @@ Client only, it decides nothing.
   bus:setPaint(color)               the lower half of the outside: a name of Paints.coats, a Color3 or "D9A441"; nil = sun
   bus:setPart(name, on)             shows or hides "curtains", "bunting", "plant", "luggage" (roof), for things that are earned
   bus:window(n, k)                  window 1 to 10 of BusPlan: 0 shut, 1 swung open. It swings by itself
-  bus:lamp(n, k)                    lamp 1 to 10: the glow of its window outside (and inside.lamp when Inside has it)
+  bus:lamp(n, k)                    lamp 1 to 10, the same as inside:lamp. Its window glows with it
   bus:hatch(k)                      the round door at the back, 0 shut, 1 open
   bus:part(id, k)                   something from the shop: 0 not there, 0 to 1 while it is bolted on, 1 tight.
                                     Outside: spare horns lamps winch cocoa2 door. Everything else goes on to inside:part
@@ -61,28 +61,20 @@ export type Bus = typeof(setmetatable(
 		hangers: { Attachment },
 		eye: CFrame,
 		roof: { CFrame },
-		lamp: { number }, -- what you see now, index row + 1
-		want: { number },
 		door: number,
 		doorWant: number,
 		steer: number,
 		steerWant: number,
-		lever: number,
-		leverWant: number,
 		speed: number,
 		roll: number, -- how far the wheels have turned
-		swing: number,
-		swingSpeed: number,
 		pull: number,
-		bell: number,
-		bellSpeed: number,
 		time: number,
 		heads: { any },
 		head: number,
-		still: boolean,
 		floats: Floats.Floats,
 		parts: { [string]: Parts.Part },
 		afloat: number, -- 0 on wheels, 1 on floats
+		pops: number, -- how many beads have swelled so far: Water listens to it
 		folded: number, -- the wheels
 		wide: number, -- the wide door
 		hatchNow: number,
@@ -184,7 +176,7 @@ function Bus.new(parent: Instance): Bus
 		left -= 1
 	end)
 	task.spawn(function()
-		inside = Inside.build(model)
+		inside = Inside.new(model)
 		left -= 1
 	end)
 	while left > 0 do
@@ -281,28 +273,20 @@ function Bus.new(parent: Instance): Bus
 			cf(-1.7, y, 8),
 			cf(2, y, 8.6),
 		},
-		lamp = { 1, 1, 1, 1, 1, 1 },
-		want = { 1, 1, 1, 1, 1, 1 },
 		door = 0,
 		doorWant = 0,
 		steer = 0,
 		steerWant = 0,
-		lever = 0,
-		leverWant = 0,
 		speed = 0,
 		roll = 0,
-		swing = 0,
-		swingSpeed = 0,
 		pull = 0,
-		bell = 0,
-		bellSpeed = 0,
 		time = 0,
 		heads = headlights(model, shell.eyes),
 		head = 1,
-		still = false,
 		floats = Floats.build(shell.outer, shell.model),
 		parts = Parts.build(shell),
 		afloat = 0,
+		pops = 0,
 		folded = 0,
 		wide = 0,
 		hatchNow = 0,
@@ -330,7 +314,8 @@ function Bus.new(parent: Instance): Bus
 end
 
 function Bus.setLamp(self: Bus, row: number, k: number)
-	self.want[row + 1] = math.clamp(k, 0, 1)
+	self:lamp(row * 2 - 1, k)
+	self:lamp(row * 2, k)
 end
 function Bus.setDoor(self: Bus, open: boolean | number)
 	self.doorWant = if typeof(open) == "number" then math.clamp(open, 0, 1) elseif open then 1 else 0
@@ -339,7 +324,7 @@ function Bus.setSteer(self: Bus, x: number)
 	self.steerWant = math.clamp(x, -1, 1)
 end
 function Bus.setLever(self: Bus, k: number)
-	self.leverWant = math.clamp(k, 0, 1)
+	(self.inside :: any):lever(k)
 end
 function Bus.setSpeed(self: Bus, v: number)
 	self.speed = v
@@ -348,7 +333,7 @@ function Bus.lean(self: Bus, x: number)
 	self.pull = math.clamp(x, -1.5, 1.5)
 end
 function Bus.ringCord(self: Bus)
-	self.bellSpeed += if self.bell >= 0 then 9 else -9
+	(self.inside :: any):hop(0.4)
 end
 function Bus.fogWindow(self: Bus, row: number, side: string, k: number)
 	local pane = self.shell.panes[row .. side]
@@ -455,12 +440,7 @@ local function shine(self: Bus)
 	self.sides[1].Brightness, self.sides[2].Brightness = 0.9 * left, 0.9 * right
 end
 function Bus.lamp(self: Bus, n: number, k: number)
-	self.glow[n] = math.clamp(k, 0, 1)
-	shine(self)
-	local inside = self.inside :: any
-	if inside.lamp then
-		(inside.lamp :: any)(inside, n, k)
-	end
+	(self.inside :: any):lamp(n, k)
 end
 function Bus.hatch(self: Bus, k: number)
 	self.hatchWant = math.clamp(k, 0, 1)
@@ -564,49 +544,34 @@ function Bus.mode(self: Bus, water: string, k: number): number
 		self.afloat = float
 		self.folded = fold
 		wheelsLook(self)
-		return self.floats:set(float, self.time)
+		local pops = self.floats:set(float, self.time)
+		self.pops += pops
+		return pops
 	end
 	return 0
-end
-
-local COLD = Color3.fromRGB(66, 70, 96)
-local function lampLook(self: Bus, i: number, k: number)
-	if i == 1 then
-		self.inside.cab.Brightness = 0.35 * k
-		return
-	end
-	local row = i - 1
-	local light = self.inside.lights[row]
-	if light then
-		light.Brightness = 0.5 * k
-		light.Enabled = k > 0.02
-	end
-	for _, l in self.inside.lamps[row] or {} do
-		l.glass.Color = COLD:Lerp(l.home, k)
-		l.glass.Material = if k > 0.05 then Enum.Material.Neon else Enum.Material.SmoothPlastic
-	end
-	self.mirror:lamp(row, k)
-	self.glow[row * 2 - 1], self.glow[row * 2] = k, k
-	shine(self)
 end
 
 function Bus.step(self: Bus, dt: number)
 	dt = math.min(dt, 0.1)
 	self.time += dt
 	local t = self.time
-	-- lamps: a dying one stutters
-	for i, want in self.want do
-		local now = self.lamp[i]
-		if now ~= want then
-			local gap = want - now
-			local next = if math.abs(gap) < 0.02 then want else now + math.sign(gap) * math.min(math.abs(gap), dt * 1.4)
-			self.lamp[i] = next
-			local show = next
-			if gap < 0 and next > 0.05 and next ~= want then -- the last word is never a stutter: it would stay like that
-				show = next * (if math.noise(t * 17, i * 3.1) > -0.05 then 1 else 0.15)
+	-- everything between the walls moves by itself; the windows show how bright it is in there
+	local inside = self.inside :: any
+	inside:drive(self.speed, self.steer, self.pull)
+	inside:step(dt)
+	local changed = false
+	for n = 1, 10 do
+		local k = inside:glow(n)
+		if math.abs(k - self.glow[n]) > 0.02 or (k ~= self.glow[n] and (k == 0 or k == 1)) then
+			self.glow[n] = k
+			changed = true
+			if n % 2 == 0 then
+				self.mirror:lamp(n // 2, (k + self.glow[n - 1]) / 2)
 			end
-			lampLook(self, i, show)
 		end
+	end
+	if changed then
+		shine(self)
 	end
 	-- the door folds: the first leaf swings out of the way, the second lies against it
 	if self.door ~= self.doorWant then
@@ -642,22 +607,7 @@ function Bus.step(self: Bus, dt: number)
 			lidLook(self, i)
 		end
 	end
-	-- steering wheel, lever, dials
-	local steer = self.steer + (self.steerWant - self.steer) * (1 - math.exp(-dt * 9))
-	local shiver = if self.speed > 1 then math.sin(t * 23) * 0.006 + math.sin(t * 31) * 0.004 else 0
-	self.steer = steer
-	if self.inside.wheel then
-		move(self.inside.wheel.part, self.inside.wheel.home * ang(0, 0, -steer * 1.9 + shiver * 2))
-	end
-	if self.lever ~= self.leverWant and self.inside.lever then
-		local gap = self.leverWant - self.lever
-		self.lever = if math.abs(gap) < 0.005 then self.leverWant else self.lever + gap * (1 - math.exp(-dt * 11))
-		move(self.inside.lever.part, self.inside.lever.home * ang(-self.lever * 0.75, 0, 0))
-	end
-	for i, n in self.inside.needles do
-		local k = if i == 1 then math.clamp(self.speed / 70, 0, 1) else 0.62
-		n.part.CFrame = n.home * ang(0, 0, 2 - k * 3.4 + shiver * 6) * cf(0, 0.2, 0)
-	end
+	self.steer += (self.steerWant - self.steer) * (1 - math.exp(-dt * 9))
 	-- wheels
 	if self.speed ~= 0 and self.folded < 1 then
 		self.roll = (self.roll + self.speed * dt / Shell.WHEEL) % (math.pi * 2)
@@ -691,28 +641,6 @@ function Bus.step(self: Bus, dt: number)
 			pane.part.CFrame = swing * cf(0, -(Shell.HEAD - Shell.SILL - 0.3) / 2, 0)
 		end
 	end
-	-- everything that hangs
-	local target = -self.pull * 0.42
-	self.swingSpeed += ((target - self.swing) * 34 - self.swingSpeed * 1.5) * dt
-	self.swing += self.swingSpeed * dt
-	local busy = self.speed > 1 or math.abs(self.swing) > 0.004 or math.abs(self.swingSpeed) > 0.01
-	if busy or not self.still then
-		self.still = not busy
-		local rattle = math.clamp(self.speed / 60, 0, 1) * 0.05
-		for _, s in self.inside.straps do
-			local wobble = math.sin(t * 2.1 + s.phase) * rattle
-			move(s.part, s.home * ang(math.sin(t * 1.7 + s.phase * 2) * rattle * 0.8, 0, self.swing + wobble))
-		end
-	end
-	if self.inside.bell and (self.bell ~= 0 or self.bellSpeed ~= 0) then
-		self.bellSpeed += (-self.bell * 130 - self.bellSpeed * 1.7) * dt
-		self.bell += self.bellSpeed * dt
-		if math.abs(self.bell) < 0.003 and math.abs(self.bellSpeed) < 0.03 then
-			self.bell, self.bellSpeed = 0, 0
-		end
-		move(self.inside.bell.part, self.inside.bell.home * ang(0, 0, self.bell))
-	end
-	self.inside.fire.Brightness = 1.3 + math.noise(t * 5, 1) * 0.5
 	local camera = workspace.CurrentCamera
 	if camera then
 		self.mirror:step(dt, camera)
