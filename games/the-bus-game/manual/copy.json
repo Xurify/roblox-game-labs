@@ -1,0 +1,395 @@
+{
+ "title": { "draft": "The Bus Game", "text": "The Bus Game", "purpose": "The name of the game. Do not change it.", "max_words": 3 },
+ "hero.players": { "draft": "For 1 to {players_most} friends", "text": "For 1 to {players_most} players", "purpose": "Under the title: how many can play", "max_words": 6 },
+
+ "do.1": { "draft": "Drive the school bus,", "text": "Drive the school bus,", "purpose": "The whole game in one sentence, part 1 of 4. A picture of the bus stands in the line after it", "max_words": 6 },
+ "do.2": { "draft": "pick up every kid", "text": "pick up every kid,", "purpose": "Part 2 of 4. A picture of a kid follows", "max_words": 6 },
+ "do.3": { "draft": "and bring them home", "text": "and bring them home", "purpose": "Part 3 of 4. A picture of a parent follows", "max_words": 6 },
+ "do.4": { "draft": "before the storm.", "text": "before the storm hits.", "purpose": "Part 4 of 4, end of the sentence", "max_words": 5 },
+
+ "story.title": { "draft": "The story", "text": "The story", "purpose": "Heading for the short story section", "max_words": 4 },
+ "story.lead": { "draft": "One small town, one big storm, and a bus full of kids to get home.", "text": "One small town, one big storm, and a bus full of kids to get home.", "purpose": "Intro line under the story heading", "max_words": 18 },
+ "story.crew.h": { "draft": "Who you are", "text": "Who you are", "purpose": "Story card 1 heading", "max_words": 4 },
+ "story.crew.p": { "draft": "You and up to three friends are big animals in yellow raincoats driving the town school bus tonight.", "text": "You and up to three friends are big animals in yellow raincoats driving the town school bus tonight.", "purpose": "Story card 1 body", "max_words": 22 },
+ "story.kids.h": { "draft": "Where the kids go", "text": "Where the kids go", "purpose": "Story card 2 heading", "max_words": 5 },
+ "story.kids.p": { "draft": "Pick up animal kids at Rain Shelter and Oak School. Drop them at their family homes, or at Lantern House on the hill where everyone has a bed.", "text": "Pick up animal kids at Rain Shelter and Oak School. Drop them at their family homes, or at Lantern House on the hill where everyone has a bed.", "purpose": "Story card 2 body", "max_words": 30 },
+ "story.storm.h": { "draft": "What the storm is", "text": "What the storm is", "purpose": "Story card 3 heading", "max_words": 5 },
+ "story.storm.p": { "draft": "A black wall of rain and lightning rolls behind you. It is your only clock. After every storm the water rises, until the streets flood on trip {boat_from} and your bus floats.", "text": "A black wall of rain and lightning rolls behind you. It is your only clock. After every storm the water rises, until the streets flood on trip {boat_from} and your bus floats.", "purpose": "Story card 3 body", "max_words": 34 },
+ "story.fakes.h": { "draft": "Who the fakes are", "text": "Who the fakes are", "purpose": "Story card 4 heading", "max_words": 5 },
+ "story.fakes.p": { "draft": "Small green one-eyed shapeshifters whose own school bus broke down in the storm. They sneak on with fake bus cards, hide as kids or things, and just want a seat.", "text": "Small green one-eyed shapeshifters whose own school bus broke down in the storm. They sneak on with fake bus cards, hide as kids or things, and just want a seat.", "purpose": "Story card 4 body", "max_words": 32 },
+ "story.town.h": { "draft": "Who you work with", "text": "Who you work with", "purpose": "Story card 5 heading", "max_words": 5 },
+ "story.town.p": { "draft": "Lou Carter fixes and upgrades your bus. Marge Novak guides you on the radio. Arthur Cole rides along to inspect your bus. Nikita is a fake who wants to drive, so he sneaks on in a spare coat.", "text": "Lou Carter fixes and upgrades your bus. Marge Novak guides you on the radio. Arthur Cole rides along to inspect your bus. Nikita is a fake who wants to drive, so he sneaks on in a spare coat.", "purpose": "Story card 5 body using he/him for Nikita", "max_words": 40 },
+
+ "crew.title": { "draft": "Pick your animal", "text": "Pick your animal", "purpose": "Heading over the five figures you can play", "max_words": 4 },
+ "crew.bear": { "draft": "Bear", "text": "Bear", "purpose": "Name, as in the game", "max_words": 1 },
+ "crew.goose": { "draft": "Goose", "text": "Goose", "purpose": "Name, as in the game", "max_words": 1 },
+ "crew.toad": { "draft": "Toad", "text": "Toad", "purpose": "Name, as in the game", "max_words": 1 },
+ "crew.badger": { "draft": "Badger", "text": "Badger", "purpose": "Name, as in the game", "max_words": 1 },
+ "crew.goat": { "draft": "Goat", "text": "Goat", "purpose": "Name, as in the game", "max_words": 1 },
+
+ "flow.title": { "draft": "How a trip goes", "text": "How a trip goes", "purpose": "Heading for the trip loop strip", "max_words": 5 },
+ "flow.lead": { "draft": "Every trip starts and ends at Lou's workshop, from the title screen to the Shift Review.", "text": "Every trip starts and ends at Lou's workshop, from the title screen to the Shift Review.", "purpose": "Subheading for the trip loop strip", "max_words": 18 },
+ "flow.1.h": { "draft": "1. Workshop and gate", "text": "1. Workshop and gate", "purpose": "Step 1 heading", "max_words": 5 },
+ "flow.1.p": { "draft": "Hit Play on the title screen. Pick your coat, buy parts from Lou, and sit at the wheel. The gate opens and you pick the Calm road or More coins.", "text": "Hit Play on the title screen. Pick your coat, buy parts from Lou, and sit at the wheel. The gate opens and you pick the Calm road or More coins.", "purpose": "Step 1 body", "max_words": 32 },
+ "flow.2.h": { "draft": "2. Stops and bus cards", "text": "2. Stops and bus cards", "purpose": "Step 2 heading", "max_words": 5 },
+ "flow.2.p": { "draft": "Kids line up three at a time with bus cards. Press Allow for real kids, or Stop for fakes. A refused kid walks off mad. A refused fake spits goo and drops a real kid's card. Drive off anytime to leave waiting kids behind safely.", "text": "Kids line up three at a time with bus cards. Press Allow for real kids, or Stop for fakes. A refused kid walks off mad. A refused fake spits goo and drops a real kid's card. Drive off anytime to leave waiting kids behind safely.", "purpose": "Step 2 body", "max_words": 48 },
+ "flow.3.h": { "draft": "3. Road, wishes and dangers", "text": "3. Road, wishes and dangers", "purpose": "Step 3 heading", "max_words": 5 },
+ "flow.3.p": { "draft": "Steer around bumps while friends warm cold kids, pour cocoa, open hot windows, stop fights, and answer road troubles or strange dangers.", "text": "Steer around bumps while friends warm cold kids, pour cocoa, open hot windows, stop fights, and answer road troubles or strange dangers.", "purpose": "Step 3 body", "max_words": 26 },
+ "flow.4.h": { "draft": "4. The storm wave", "text": "4. The storm wave", "purpose": "Step 4 heading", "max_words": 4 },
+ "flow.4.p": { "draft": "Sirens sound and the sky turns dark. Slow down along the right curb so a friend in the open door catches waiting kids, then rush into the covered bridge.", "text": "Sirens sound and the sky turns dark. Slow down along the right curb so a friend in the open door catches waiting kids, then rush into the covered bridge.", "purpose": "Step 4 body", "max_words": 32 },
+ "flow.5.h": { "draft": "5. Homes and Lantern House", "text": "5. Homes and Lantern House", "purpose": "Step 5 heading", "max_words": 5 },
+ "flow.5.p": { "draft": "Match each kid's cap mark to their house. Take a sleeping kid's hand to walk them to their parents' door. Everyone still on board sleeps at Lantern House.", "text": "Match each kid's cap mark to their house. Take a sleeping kid's hand to walk them to their parents' door. Everyone still on board sleeps at Lantern House.", "purpose": "Step 5 body", "max_words": 30 },
+ "flow.6.h": { "draft": "6. Shift Review, then again", "text": "6. Shift Review, then again", "purpose": "Step 6 heading", "max_words": 5 },
+ "flow.6.p": { "draft": "Back at Lou's, see Polaroids of every kid home, your coins, and a kid's crayon drawing of the best helper. Warm up by the stove, bolt on parts, and drive again.", "text": "Back at Lou's, see Polaroids of every kid home, your coins, and a kid's crayon drawing of the best helper. Warm up by the stove, bolt on parts, and drive again.", "purpose": "Step 6 body", "max_words": 34 },
+
+ "ctrl.title": { "draft": "What you can do", "text": "What you can do", "purpose": "Controls section heading", "max_words": 5 },
+ "ctrl.lead": { "draft": "Look at anything close by to see its prompt. On a phone, round thumb buttons appear for each action.", "text": "Look at anything close by to see its prompt. On a phone, round thumb buttons appear for each action.", "purpose": "Controls section subheading", "max_words": 22 },
+ "ctrl.drive.k": { "draft": "E, A/D, S, F", "text": "E, A/D, S, F", "purpose": "Keys for driving", "max_words": 6 },
+ "ctrl.drive.h": { "draft": "Drive and honk", "text": "Drive and honk", "purpose": "Control card heading", "max_words": 4 },
+ "ctrl.drive.p": { "draft": "Press E to sit or stand at the wheel. Steer with A and D (left/right thumb pads). Hold S (Slow) to brake or pull over. Press F (Horn) to pull friends outside back in on a rope.", "text": "Press E to sit or stand at the wheel. Steer with A and D (left/right thumb pads). Hold S (Slow) to brake or pull over. Press F (Horn) to pull friends outside back in on a rope.", "purpose": "Control card body", "max_words": 40 },
+ "ctrl.act.k": { "draft": "E or Click, Q", "text": "E or Click, Q", "purpose": "Keys for primary and alt actions", "max_words": 5 },
+ "ctrl.act.h": { "draft": "Use, allow and stop", "text": "Use, allow and stop", "purpose": "Control card heading", "max_words": 5 },
+ "ctrl.act.p": { "draft": "Press or hold E, Left Click, X, or the big thumb button for the main action. Press Q, Y, or the small thumb button for the second action, like Stop on a fake card.", "text": "Press or hold E, Left Click, X, or the big thumb button for the main action. Press Q, Y, or the small thumb button for the second action, like Stop on a fake card.", "purpose": "Control card body", "max_words": 36 },
+ "ctrl.point.k": { "draft": "R, Hold G", "text": "R, Hold G", "purpose": "Keys for point and sing", "max_words": 4 },
+ "ctrl.point.h": { "draft": "Point and sing", "text": "Point and sing", "purpose": "Control card heading", "max_words": 4 },
+ "ctrl.point.p": { "draft": "Press R (or the Paw button) to point a colored paw anywhere, even inside the mirror. Hold G (Music button) for 4 seconds to sing and give everyone inside +{song_courage} courage once per road.", "text": "Press R (or the Paw button) to point a colored paw anywhere, even inside the mirror. Hold G (Music button) for 4 seconds to sing and give everyone inside +{song_courage} courage once per road.", "purpose": "Control card body", "max_words": 38 },
+ "ctrl.hand.k": { "draft": "E Take hand", "text": "E Take hand", "purpose": "Prompt for taking a hand", "max_words": 3 },
+ "ctrl.hand.h": { "draft": "Take a kid's hand", "text": "Take a kid's hand", "purpose": "Control card heading", "max_words": 5 },
+ "ctrl.hand.p": { "draft": "Press E on a kid to take their hand and walk them to another seat, to the front heater if frozen, or to their parents' door (Let off). Do the same on a caught fake.", "text": "Press E on a kid to take their hand and walk them to another seat, to the front heater if frozen, or to their parents' door (Let off). Do the same on a caught fake.", "purpose": "Control card body", "max_words": 38 },
+ "ctrl.candy.k": { "draft": "E Candy / Give", "text": "E Candy / Give", "purpose": "Prompt for candy jar", "max_words": 4 },
+ "ctrl.candy.h": { "draft": "Candy from the jar", "text": "Candy from the jar", "purpose": "Control card heading", "max_words": 5 },
+ "ctrl.candy.p": { "draft": "Take a candy from the dashboard jar ({candy} per trip, refills every {candy_back}s) and give it to any kid to clear a complaint, calm a scared kid, or stop a fight.", "text": "Take a candy from the dashboard jar ({candy} per trip, refills every {candy_back}s) and give it to any kid to clear a complaint, calm a scared kid, or stop a fight.", "purpose": "Control card body", "max_words": 36 },
+ "ctrl.care.k": { "draft": "E Take / Give", "text": "E Take / Give", "purpose": "Prompt for blankets and cocoa", "max_words": 4 },
+ "ctrl.care.h": { "draft": "Blankets and cocoa", "text": "Blankets and cocoa", "purpose": "Control card heading", "max_words": 4 },
+ "ctrl.care.p": { "draft": "Take dry blankets behind the driver and hang wet ones on the heater rack. Pour hot cocoa at the back ({cups} cups, refills over time) or drink a mug yourself for +{mug_courage} courage.", "text": "Take dry blankets behind the driver and hang wet ones on the heater rack. Pour hot cocoa at the back ({cups} cups, refills over time) or drink a mug yourself for +{mug_courage} courage.", "purpose": "Control card body", "max_words": 38 },
+ "ctrl.box.k": { "draft": "E Box / Open", "text": "E Box / Open", "purpose": "Prompt for Lost and Found box", "max_words": 4 },
+ "ctrl.box.h": { "draft": "Lost and Found box", "text": "Lost and Found box", "purpose": "Control card heading", "max_words": 5 },
+ "ctrl.box.p": { "draft": "Walk a caught fake to the glowing back chest and press E (Box). You can Open and Close the lid anytime to peek, but shut it within {box_escape} seconds or a fake jumps back out.", "text": "Walk a caught fake to the glowing back chest and press E (Box). You can Open and Close the lid anytime to peek, but shut it within {box_escape} seconds or a fake jumps back out.", "purpose": "Control card body", "max_words": 38 },
+ "ctrl.mirror.k": { "draft": "Wheel / Hold E", "text": "Wheel / Hold E", "purpose": "Prompt for mirror and pull-up", "max_words": 4 },
+ "ctrl.mirror.h": { "draft": "Mirror and courage", "text": "Mirror and courage", "purpose": "Control card heading", "max_words": 4 },
+ "ctrl.mirror.p": { "draft": "At the wheel, a green eye flashes in the mirror for {eye_long} seconds over a fake. At 0 courage you curl into a ball. A friend holds E for {get_up} seconds to help you up.", "text": "At the wheel, a green eye flashes in the mirror for {eye_long} seconds over a fake. At 0 courage you curl into a ball. A friend holds E for {get_up} seconds to help you up.", "purpose": "Control card body", "max_words": 38 },
+ "ctrl.fix.k": { "draft": "Hold E Spray / Fix", "text": "Hold E Spray / Fix", "purpose": "Prompt for extinguisher and road fixes", "max_words": 5 },
+ "ctrl.fix.h": { "draft": "Extinguisher and road fixes", "text": "Extinguisher and road fixes", "purpose": "Control card heading", "max_words": 5 },
+ "ctrl.fix.p": { "draft": "Take the red extinguisher by the cocoa machine and hold E to spray fires. Outside the bus, hold E to saw trees, clear mud, swap wheels, cool the engine, unjam doors, or fix bulbs.", "text": "Take the red extinguisher by the cocoa machine and hold E to spray fires. Outside the bus, hold E to saw trees, clear mud, swap wheels, cool the engine, unjam doors, or fix bulbs.", "purpose": "Control card body", "max_words": 38 },
+ "ctrl.solo.h": { "draft": "Alone vs with friends", "text": "Alone vs with friends", "purpose": "Solo vs co-op callout heading", "max_words": 5 },
+ "ctrl.solo.p": { "draft": "Alone is the exact same game: same trips, rules, and dangers. Kids ask slower, the bus rolls on safely by itself while you leave the wheel, and you can pull yourself up once a trip. Friends can join anytime on a back rope, corner fakes from both sides, and fix road troubles twice as fast.", "text": "Alone is the exact same game: same trips, rules, and dangers. Kids ask slower, the bus rolls on safely by itself while you leave the wheel, and you can pull yourself up once a trip. Friends can join anytime on a back rope, corner fakes from both sides, and fix road troubles twice as fast.", "purpose": "Solo vs co-op callout body, true to code", "max_words": 58 },
+
+ "wish.title": { "draft": "Give them what they want", "text": "Give kids what they need", "purpose": "Heading: a picture over a kid's head shows its wish, and you help", "max_words": 6 },
+ "wish.cold": { "draft": "Cold? Blanket.", "text": "Cold? Blanket.", "purpose": "A kid is cold: give it a blanket", "max_words": 3 },
+ "wish.thirsty": { "draft": "Thirsty? Cocoa.", "text": "Thirsty? Cocoa.", "purpose": "A kid is thirsty: give it a mug of cocoa", "max_words": 3 },
+ "wish.scared": { "draft": "Scared? Sit down.", "text": "Scared? Sit close.", "purpose": "A kid is scared: sit down next to it", "max_words": 4 },
+ "wish.fight": { "draft": "Fighting? Step in.", "text": "Fighting? Step in.", "purpose": "Two kids fight: stand between them", "max_words": 4 },
+
+ "fake.title": { "draft": "Some kids are fake", "text": "Some kids are fake", "purpose": "Heading beside a very large fake kid. Always say fake, never alien", "max_words": 5 },
+ "fake.text": { "draft": "They get on with a fake bus card. Then they hide.", "text": "Check cards at the door. Stopped fakes spit goo. Inside, they hide.", "purpose": "What fakes do, leading to the two disguises below", "max_words": 14 },
+ "fake.copy": { "draft": "As a copy of a kid", "text": "As a copy of a kid", "purpose": "Under two hedgehogs that look the same", "max_words": 6 },
+ "fake.thing": { "draft": "As the fire extinguisher", "text": "As the fire extinguisher", "purpose": "Under a fire extinguisher with an eye", "max_words": 5 },
+
+ "mirror.title": { "draft": "Look in the mirror", "text": "Check the mirror", "purpose": "Heading over the driver's mirror, where a green eye shows the fake", "max_words": 5 },
+ "mirror.text": { "draft": "The driver sees a green eye where the fake sits. It shows for {eye_long} seconds.", "text": "Only the driver sees a green eye over a fake's seat. It flashes for {eye_long} seconds.", "purpose": "How the mirror works: only from the driver's seat, only for a moment", "max_words": 18 },
+
+ "catch.title": { "draft": "Take hand. Box it.", "text": "Take its hand. Box it.", "purpose": "Heading beside a badger leading a fake: take its hand and put it into the Lost and Found box", "max_words": 5 },
+ "catch.text": { "draft": "It hops away up to {hops} times. Then it goes into the Lost and Found box.", "text": "It hops away up to {hops} times. Take its hand to the Lost and Found box.", "purpose": "How the chase ends", "max_words": 17 },
+
+ "courage.title": { "draft": "No courage left?", "text": "Out of courage?", "purpose": "Heading: scary things cost courage, at none you curl up into a yellow ball", "max_words": 4 },
+ "courage.text": { "draft": "You curl up. A friend pulls you up in {get_up} seconds.", "text": "You curl into a ball. A friend helps you up in {get_up} seconds.", "purpose": "What happens and who helps. Alone you can get up by yourself once a trip", "max_words": 14 },
+
+ "trouble.title": { "draft": "Get out and fix it", "text": "Get out and fix it", "purpose": "Heading for the five troubles on the road", "max_words": 6 },
+ "trouble.text": { "draft": "Two are twice as fast.", "text": "Two friends fix it twice as fast.", "purpose": "Working together takes half the time", "max_words": 8 },
+ "trouble.tree": { "draft": "Fallen tree", "text": "Fallen tree", "purpose": "Label", "max_words": 2 },
+ "trouble.mud": { "draft": "Mud", "text": "Mud", "purpose": "Label", "max_words": 2 },
+ "trouble.tyre": { "draft": "Flat tyre", "text": "Flat tire", "purpose": "Label", "max_words": 2 },
+ "trouble.boil": { "draft": "Hot engine", "text": "Hot engine", "purpose": "Label", "max_words": 2 },
+ "trouble.petrol": { "draft": "Empty tank", "text": "Empty tank", "purpose": "Label at the petrol station", "max_words": 2 },
+
+ "storm.title": { "draft": "The storm is behind you", "text": "The storm is behind you", "purpose": "Heading on a picture of the storm. It is the only clock in the game", "max_words": 6 },
+ "storm.text": { "draft": "You start {lead} seconds ahead. Every stop costs time.", "text": "You start {lead} seconds ahead. Every stop lets it catch up.", "purpose": "How the storm works as a clock", "max_words": 12 },
+
+ "home.title": { "draft": "Bring them home happy", "text": "Bring them home happy", "purpose": "Heading beside a bear that carries a sleeping kid to its mother", "max_words": 5 },
+ "home.text": { "draft": "Unhappy kids tell their parents. {calls_fired} angry calls and you are fired.", "text": "Refused kids walk off mad. Unhappy kids tell parents. {calls_fired} calls get you fired.", "purpose": "Why happy matters", "max_words": 14 },
+
+ "shop.title": { "draft": "Make the bus better", "text": "Make the bus better", "purpose": "Heading of the workshop", "max_words": 5 },
+ "shop.text": { "draft": "Spend your coins at Lou's workshop after every trip.", "text": "Spend your coins at Lou's workshop after each trip.", "purpose": "Where and when you buy parts. Lou is the tortoise in the picture", "max_words": 12 },
+ "shop.lamps": { "draft": "Brighter lamps", "text": "Brighter lamps", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.horns": { "draft": "Horns", "text": "Horns", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.rack5": { "draft": "Bigger drying rack", "text": "Bigger drying rack", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.cocoa2": { "draft": "Two-tap cocoa", "text": "Two-tap cocoa", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.winch": { "draft": "Winch", "text": "Winch", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.seats": { "draft": "Extra seats", "text": "Extra seats", "purpose": "Name of a part, as in the game", "max_words": 3 },
+ "shop.coins": { "draft": "coins", "text": "coins", "purpose": "Stands after each price", "max_words": 1 },
+
+ "world.land": { "draft": "Drive", "text": "Drive", "purpose": "The bus on the road, trips 1 to 5", "max_words": 2 },
+ "world.land.text": { "draft": "Trips 1 to 5", "text": "Trips 1 to 5 (quick river float on trip {river_trip})", "purpose": "When the bus drives on wheels, noting the trip 3 river crossing", "max_words": 10 },
+ "world.water": { "draft": "Float", "text": "Float", "purpose": "The bus as a boat", "max_words": 2 },
+ "world.water.text": { "draft": "From trip {boat_from}", "text": "From trip {boat_from}, streets flood", "purpose": "When the bus becomes a boat", "max_words": 6 },
+
+ "people.title": { "draft": "People you will meet", "text": "People you will meet", "purpose": "Heading over three grown-ups", "max_words": 5 },
+ "people.marge": { "draft": "Marge", "text": "Marge", "purpose": "Name", "max_words": 2 },
+ "people.marge.text": { "draft": "talks to you on the radio", "text": "talks to you on the radio", "purpose": "What she does", "max_words": 7 },
+ "people.boss": { "draft": "Arthur Cole", "text": "Arthur Cole", "purpose": "Name", "max_words": 2 },
+ "people.boss.text": { "draft": "is the boss and checks your bus", "text": "is your boss and checks the bus", "purpose": "What he does", "max_words": 8 },
+ "people.nikita": { "draft": "Nikita", "text": "Nikita", "purpose": "Name", "max_words": 1 },
+ "people.nikita.text": { "draft": "is a fake who wants to drive", "text": "is a fake who wants to drive", "purpose": "Who Nikita is (he/him)", "max_words": 9 },
+
+ "together.title": { "draft": "Split the work", "text": "Split the work", "purpose": "Heading: with friends everybody takes a job", "max_words": 4 },
+ "together.drive": { "draft": "One drives", "text": "One drives", "purpose": "Label over the bus with the bear at the wheel", "max_words": 3 },
+ "together.care": { "draft": "One looks after the kids", "text": "One helps the kids", "purpose": "Label over the goose with blankets", "max_words": 5 },
+ "together.fix": { "draft": "One puts out fires", "text": "One puts out fires", "purpose": "Label over the toad with the fire extinguisher. The bus can really catch fire", "max_words": 5 },
+ "together.alone": { "draft": "Alone you do it all.", "text": "Play alone and you do it all.", "purpose": "The same game works for one player", "max_words": 7 },
+
+ "fg.title": { "draft": "Field guide", "text": "Field guide", "purpose": "Main heading of the full code-checked field guide", "max_words": 4 },
+ "fg.lead": { "draft": "Every kid, wish, stop, road event, fake, upgrade and person in the game.", "text": "Every kid, wish, stop, road event, fake, upgrade and person in the game.", "purpose": "Subtitle of the field guide", "max_words": 16 },
+ "fg.nav.bus": { "draft": "On the bus", "text": "On the bus", "purpose": "Chapter jump pill", "max_words": 3 },
+ "fg.nav.stops": { "draft": "At the stops", "text": "At the stops", "purpose": "Chapter jump pill", "max_words": 3 },
+ "fg.nav.road": { "draft": "On the road", "text": "On the road", "purpose": "Chapter jump pill", "max_words": 3 },
+ "fg.nav.storm": { "draft": "The storm", "text": "The storm", "purpose": "Chapter jump pill", "max_words": 3 },
+ "fg.nav.fakes": { "draft": "Fakes", "text": "Fakes", "purpose": "Chapter jump pill", "max_words": 2 },
+ "fg.nav.shop": { "draft": "The workshop", "text": "The workshop", "purpose": "Chapter jump pill", "max_words": 3 },
+ "fg.nav.people": { "draft": "People", "text": "People", "purpose": "Chapter jump pill", "max_words": 2 },
+
+ "fg.bus.h": { "draft": "On the bus", "text": "On the bus", "purpose": "Chapter 1 heading", "max_words": 4 },
+ "fg.bus.kids.h": { "draft": "The four kinds of kids", "text": "The four kinds of kids", "purpose": "Kids sub-label", "max_words": 6 },
+ "fg.kid.hare": { "draft": "Hare", "text": "Hare", "purpose": "Kid species name", "max_words": 2 },
+ "fg.kid.hare.d": { "draft": "Lives at Cedar Lane or Lantern House.", "text": "Lives at Cedar Lane or Lantern House.", "purpose": "Hare home", "max_words": 8 },
+ "fg.kid.fox": { "draft": "Snow fox", "text": "Snow fox", "purpose": "Kid species name", "max_words": 2 },
+ "fg.kid.fox.d": { "draft": "Waits at Rain Shelter for Lantern House.", "text": "Waits at Rain Shelter for Lantern House.", "purpose": "Snow fox home", "max_words": 8 },
+ "fg.kid.hedgehog": { "draft": "Hedgehog", "text": "Hedgehog", "purpose": "Kid species name", "max_words": 2 },
+ "fg.kid.hedgehog.d": { "draft": "Lives at Apple Hill or Lantern House.", "text": "Lives at Apple Hill or Lantern House.", "purpose": "Hedgehog home", "max_words": 8 },
+ "fg.kid.duckling": { "draft": "Duckling", "text": "Duckling", "purpose": "Kid species name", "max_words": 2 },
+ "fg.kid.duckling.d": { "draft": "Lives at Apple Hill or Lantern House.", "text": "Lives at Apple Hill or Lantern House.", "purpose": "Duckling home", "max_words": 8 },
+
+ "fg.c.cold.h": { "draft": "Cold kid", "text": "Cold kid", "purpose": "Card title", "max_words": 3 },
+ "fg.c.cold.w": { "draft": "Shivers in its seat. From trip {damp_from}, blankets turn damp after {damp_sec}s.", "text": "Shivers in its seat. From trip {damp_from}, blankets turn damp after {damp_sec}s.", "purpose": "What happens", "max_words": 16 },
+ "fg.c.cold.d": { "draft": "Give a dry blanket from behind the driver.", "text": "Give a dry blanket from behind the driver.", "purpose": "What to do", "max_words": 12 },
+
+ "fg.c.hot.h": { "draft": "Too hot", "text": "Too hot", "purpose": "Card title", "max_words": 3 },
+ "fg.c.hot.w": { "draft": "A kid sweats in a warm row.", "text": "A kid sweats in a warm row.", "purpose": "What happens", "max_words": 10 },
+ "fg.c.hot.d": { "draft": "Open their window, then shut it after {air_sec}s before the draft chills them.", "text": "Open their window, then shut it after {air_sec}s before the draft chills them.", "purpose": "What to do", "max_words": 16 },
+
+ "fg.c.thirsty.h": { "draft": "Thirsty kid", "text": "Thirsty kid", "purpose": "Card title", "max_words": 3 },
+ "fg.c.thirsty.w": { "draft": "Wants a warm drink on the ride.", "text": "Wants a warm drink on the ride.", "purpose": "What happens", "max_words": 10 },
+ "fg.c.thirsty.d": { "draft": "Pour cocoa at the back ({cups} cups, refills over time) and hand it over.", "text": "Pour cocoa at the back ({cups} cups, refills over time) and hand it over.", "purpose": "What to do", "max_words": 16 },
+
+ "fg.c.scared.h": { "draft": "Scared kid", "text": "Scared kid", "purpose": "Card title", "max_words": 3 },
+ "fg.c.scared.w": { "draft": "Frightened by thunder or a road danger.", "text": "Frightened by thunder or a road danger.", "purpose": "What happens", "max_words": 10 },
+ "fg.c.scared.d": { "draft": "Sit beside them for {sit_sec}s, or hand them a candy.", "text": "Sit beside them for {sit_sec}s, or hand them a candy.", "purpose": "What to do", "max_words": 14 },
+
+ "fg.c.fight.h": { "draft": "Fighting kids", "text": "Fighting kids", "purpose": "Card title", "max_words": 3 },
+ "fg.c.fight.w": { "draft": "Two neighbors argue on the bench.", "text": "Two neighbors argue on the bench.", "purpose": "What happens", "max_words": 10 },
+ "fg.c.fight.d": { "draft": "Step between them for {sit_sec}s, or give one a candy.", "text": "Step between them for {sit_sec}s, or give one a candy.", "purpose": "What to do", "max_words": 14 },
+
+ "fg.c.asleep.h": { "draft": "Asleep at their stop", "text": "Asleep at their stop", "purpose": "Card title", "max_words": 5 },
+ "fg.c.asleep.w": { "draft": "Fast asleep when you reach home or Lantern House.", "text": "Fast asleep when you reach home or Lantern House.", "purpose": "What happens", "max_words": 12 },
+ "fg.c.asleep.d": { "draft": "Press Take hand and walk them to their parents' door (Let off).", "text": "Press Take hand and walk them to their parents' door (Let off).", "purpose": "What to do", "max_words": 15 },
+
+ "fg.c.frozen.h": { "draft": "Frozen stiff (trip {frozen_from}+)", "text": "Frozen stiff (trip {frozen_from}+)", "purpose": "Card title", "max_words": 5 },
+ "fg.c.frozen.w": { "draft": "Freezes in the back during a storm wave. Too slow and they turn into an ice block.", "text": "Freezes in the back during a storm wave. Too slow and they turn into an ice block.", "purpose": "What happens", "max_words": 18 },
+ "fg.c.frozen.d": { "draft": "Take their hand to the front heater within {frozen_time}s, or toss an ice block out the door.", "text": "Take their hand to the front heater within {frozen_time}s, or toss an ice block out the door.", "purpose": "What to do", "max_words": 19 },
+
+ "fg.c.leaver.h": { "draft": "Packed bag (trip {leaver_from}+)", "text": "Packed bag (trip {leaver_from}+)", "purpose": "Card title", "max_words": 5 },
+ "fg.c.leaver.w": { "draft": "Ignored twice, a kid packs up at the door and walks off along the curb next road.", "text": "Ignored twice, a kid packs up at the door and walks off along the curb next road.", "purpose": "What happens", "max_words": 18 },
+ "fg.c.leaver.d": { "draft": "Hold Calm for {stay_sec}s (or give cocoa or candy), or slow by the right curb to pick them up.", "text": "Hold Calm for {stay_sec}s (or give cocoa or candy), or slow by the right curb to pick them up.", "purpose": "What to do", "max_words": 20 },
+
+ "fg.c.calls.h": { "draft": "Parent calls and candy", "text": "Parent calls and candy", "purpose": "Card title", "max_words": 5 },
+ "fg.c.calls.w": { "draft": "Dark lamps, puddles, drafts, refused kids, or ignored wishes cause calls ({calls_warn} = {calls_fine}-coin fine, {calls_fired} = fired).", "text": "Dark lamps, puddles, drafts, refused kids, or ignored wishes cause calls ({calls_warn} = {calls_fine}-coin fine, {calls_fired} = fired).", "purpose": "What happens", "max_words": 20 },
+ "fg.c.calls.d": { "draft": "Give candy from the jar ({candy} per trip) to clear a complaint. A clean trip removes 1 call.", "text": "Give candy from the jar ({candy} per trip) to clear a complaint. A clean trip removes 1 call.", "purpose": "What to do", "max_words": 20 },
+
+ "fg.c.rack.h": { "draft": "Drying rack (trip {damp_from}+)", "text": "Drying rack (trip {damp_from}+)", "purpose": "Card title", "max_words": 5 },
+ "fg.c.rack.w": { "draft": "Holds {rack_base} wet blankets over the heater ({dry_sec}s to dry) and hangs in the driver's mirror.", "text": "Holds {rack_base} wet blankets over the heater ({dry_sec}s to dry) and hangs in the driver's mirror.", "purpose": "What happens", "max_words": 18 },
+ "fg.c.rack.d": { "draft": "Pick up damp blankets to hang them up, and push them aside to clear the mirror.", "text": "Pick up damp blankets to hang them up, and push them aside to clear the mirror.", "purpose": "What to do", "max_words": 18 },
+
+ "fg.c.pranks.h": { "draft": "Friend pranks (co-op)", "text": "Friend pranks (co-op)", "purpose": "Card title", "max_words": 4 },
+ "fg.c.pranks.w": { "draft": "Extinguisher foam turns a friend white for {foam_sec}s, boxing gives them a tiny hat ({in_box_sec}s), and hard brakes sit everyone down.", "text": "Extinguisher foam turns a friend white for {foam_sec}s, boxing gives them a tiny hat ({in_box_sec}s), and hard brakes sit everyone down.", "purpose": "What happens", "max_words": 24 },
+ "fg.c.pranks.d": { "draft": "Harmless laughs that cost no courage and cheer up the kids.", "text": "Harmless laughs that cost no courage and cheer up the kids.", "purpose": "What to do", "max_words": 14 },
+
+ "fg.stops.h": { "draft": "At the stops", "text": "At the stops", "purpose": "Chapter 2 heading", "max_words": 4 },
+ "fg.s.shop.h": { "draft": "Lou's Workshop", "text": "Lou's Workshop", "purpose": "Card title", "max_words": 3 },
+ "fg.s.shop.w": { "draft": "Start and end of every trip. During the break, the radio crackles, someone knocks, or the box giggles.", "text": "Start and end of every trip. During the break, the radio crackles, someone knocks, or the box giggles.", "purpose": "What happens", "max_words": 20 },
+ "fg.s.shop.d": { "draft": "Warm up by the stove, buy parts, check the Shift Review, and sit at the wheel to leave.", "text": "Warm up by the stove, buy parts, check the Shift Review, and sit at the wheel to leave.", "purpose": "What to do", "max_words": 20 },
+
+ "fg.s.shelter.h": { "draft": "Rain Shelter", "text": "Rain Shelter", "purpose": "Card title", "max_words": 3 },
+ "fg.s.shelter.w": { "draft": "Small umbrella-roofed stop where kids bound for Lantern House wait in the rain.", "text": "Small umbrella-roofed stop where kids bound for Lantern House wait in the rain.", "purpose": "What happens", "max_words": 15 },
+ "fg.s.shelter.d": { "draft": "Check every card and press Allow for the real kids.", "text": "Check every card and press Allow for the real kids.", "purpose": "What to do", "max_words": 12 },
+
+ "fg.s.school.h": { "draft": "Oak School", "text": "Oak School", "purpose": "Card title", "max_words": 3 },
+ "fg.s.school.w": { "draft": "Main pickup stop. Kids line up three at a time showing bus cards, with at least one fake mixed in.", "text": "Main pickup stop. Kids line up three at a time showing bus cards, with at least one fake mixed in.", "purpose": "What happens", "max_words": 22 },
+ "fg.s.school.d": { "draft": "Press Allow (E) or Stop (Q), or drive off anytime to leave waiting kids behind safely.", "text": "Press Allow (E) or Stop (Q), or drive off anytime to leave waiting kids behind safely.", "purpose": "What to do", "max_words": 18 },
+
+ "fg.s.rescue.h": { "draft": "Rescue stop", "text": "Rescue stop", "purpose": "Card title", "max_words": 3 },
+ "fg.s.rescue.w": { "draft": "The real kid from a fake's card waits alone under a tree down the road.", "text": "The real kid from a fake's card waits alone under a tree down the road.", "purpose": "What happens", "max_words": 17 },
+ "fg.s.rescue.d": { "draft": "Stop a fake to get their card, then pick up the real kid for +{pay_rescue} coins and +{rescue_lead}s lead.", "text": "Stop a fake to get their card, then pick up the real kid for +{pay_rescue} coins and +{rescue_lead}s lead.", "purpose": "What to do", "max_words": 22 },
+
+ "fg.s.home.h": { "draft": "Family homes", "text": "Family homes", "purpose": "Card title", "max_words": 3 },
+ "fg.s.home.w": { "draft": "Cedar Lane and Apple Hill houses matched by cap mark. From trip {boat_from}, kids step out to upstairs windows.", "text": "Cedar Lane and Apple Hill houses matched by cap mark. From trip {boat_from}, kids step out to upstairs windows.", "purpose": "What happens", "max_words": 20 },
+ "fg.s.home.d": { "draft": "Let awake kids off and walk sleeping kids by the hand to their parents' door.", "text": "Let awake kids off and walk sleeping kids by the hand to their parents' door.", "purpose": "What to do", "max_words": 18 },
+
+ "fg.s.lantern.h": { "draft": "Lantern House", "text": "Lantern House", "purpose": "Card title", "max_words": 3 },
+ "fg.s.lantern.w": { "draft": "Always the last stop on the hill, glowing orange with a warm bed for every remaining kid.", "text": "Always the last stop on the hill, glowing orange with a warm bed for every remaining kid.", "purpose": "What happens", "max_words": 19 },
+ "fg.s.lantern.d": { "draft": "Walk any sleepy kid to the door. Albert Doyle comes out if you leave one behind.", "text": "Walk any sleepy kid to the door. Albert Doyle comes out if you leave one behind.", "purpose": "What to do", "max_words": 18 },
+
+ "fg.s.gas.h": { "draft": "Hillside Gas (trip {fuel_from}+)", "text": "Hillside Gas (trip {fuel_from}+)", "purpose": "Card title", "max_words": 5 },
+ "fg.s.gas.w": { "draft": "Two optional stations each trip with free fuel, a bright roof that restores courage, and a restroom for kids.", "text": "Two optional stations each trip with free fuel, a bright roof that restores courage, and a restroom for kids.", "purpose": "What happens", "max_words": 22 },
+ "fg.s.gas.d": { "draft": "Steer right when signed, put in the nozzle ({fill}s fill, pull it out before it spills), and knock on the restroom door to hurry a kid.", "text": "Steer right when signed, put in the nozzle ({fill}s fill, pull it out before it spills), and knock on the restroom door to hurry a kid.", "purpose": "What to do", "max_words": 28 },
+
+ "fg.road.h": { "draft": "On the road", "text": "On the road", "purpose": "Chapter 3 heading", "max_words": 4 },
+ "fg.r.tree.h": { "draft": "Fallen tree", "text": "Fallen tree", "purpose": "Card title", "max_words": 3 },
+ "fg.r.tree.w": { "draft": "A big tree with a squirrel living in it blocks the lane.", "text": "A big tree with a squirrel living in it blocks the lane.", "purpose": "What happens", "max_words": 14 },
+ "fg.r.tree.d": { "draft": "Get out and hold E to saw through it ({work_alone}s alone, half with two).", "text": "Get out and hold E to saw through it ({work_alone}s alone, half with two).", "purpose": "What to do", "max_words": 16 },
+
+ "fg.r.mud.h": { "draft": "Deep mud", "text": "Deep mud", "purpose": "Card title", "max_words": 3 },
+ "fg.r.mud.w": { "draft": "A muddy brook stops the bus across the road.", "text": "A muddy brook stops the bus across the road.", "purpose": "What happens", "max_words": 12 },
+ "fg.r.mud.d": { "draft": "Get out and hold E to push and lay planks ({work_alone}s alone, faster with two or a Winch).", "text": "Get out and hold E to push and lay planks ({work_alone}s alone, faster with two or a Winch).", "purpose": "What to do", "max_words": 20 },
+
+ "fg.r.tyre.h": { "draft": "Flat tire (trip 2+)", "text": "Flat tire (trip 2+)", "purpose": "Card title", "max_words": 5 },
+ "fg.r.tyre.w": { "draft": "Hitting {tyre_bumps} road bumps (or a nail on trip 2) flattens a wheel and slows the bus.", "text": "Hitting {tyre_bumps} road bumps (or a nail on trip 2) flattens a wheel and slows the bus.", "purpose": "What happens", "max_words": 19 },
+ "fg.r.tyre.d": { "draft": "Hold brake (S) to pull over, get out, and hold E to swap the wheel.", "text": "Hold brake (S) to pull over, get out, and hold E to swap the wheel.", "purpose": "What to do", "max_words": 17 },
+
+ "fg.r.boil.h": { "draft": "Hot engine (trip {boil_from}+)", "text": "Hot engine (trip {boil_from}+)", "purpose": "Card title", "max_words": 5 },
+ "fg.r.boil.w": { "draft": "Driving nonstop at top speed for {boil_sec}s boils the kettle under the hood and slows the bus.", "text": "Driving nonstop at top speed for {boil_sec}s boils the kettle under the hood and slows the bus.", "purpose": "What happens", "max_words": 19 },
+ "fg.r.boil.d": { "draft": "Hold brake (S) to pull over and pump water onto the hood.", "text": "Hold brake (S) to pull over and pump water onto the hood.", "purpose": "What to do", "max_words": 15 },
+
+ "fg.r.door.h": { "draft": "Jammed door (trip {jam_from}+)", "text": "Jammed door (trip {jam_from}+)", "purpose": "Card title", "max_words": 5 },
+ "fg.r.door.w": { "draft": "Catching {jam_knocks} kids at top speed jams the door open and chills kids inside.", "text": "Catching {jam_knocks} kids at top speed jams the door open and chills kids inside.", "purpose": "What happens", "max_words": 16 },
+ "fg.r.door.d": { "draft": "Hold brake (S) to pull over and unjam the door.", "text": "Hold brake (S) to pull over and unjam the door.", "purpose": "What to do", "max_words": 13 },
+
+ "fg.r.lamps.h": { "draft": "Dead headlights (trip {lamps_from}+)", "text": "Dead headlights (trip {lamps_from}+)", "purpose": "Card title", "max_words": 5 },
+ "fg.r.lamps.w": { "draft": "A branch knocks out the front bulbs, leaving the road dark.", "text": "A branch knocks out the front bulbs, leaving the road dark.", "purpose": "What happens", "max_words": 14 },
+ "fg.r.lamps.d": { "draft": "Hold brake (S) to pull over and swap both headlight bulbs.", "text": "Hold brake (S) to pull over and swap both headlight bulbs.", "purpose": "What to do", "max_words": 14 },
+
+ "fg.r.boat.h": { "draft": "River and boat leaks", "text": "River and boat leaks", "purpose": "Card title", "max_words": 5 },
+ "fg.r.boat.w": { "draft": "The bridge is gone on trip {river_trip}, and from trip {boat_from} the town floods with floor leaks.", "text": "The bridge is gone on trip {river_trip}, and from trip {boat_from} the town floods with floor leaks.", "purpose": "What happens", "max_words": 19 },
+ "fg.r.boat.d": { "draft": "Pull the boat lever to float, and plug floor leaks (twice as fast when the driver holds steady).", "text": "Pull the boat lever to float, and plug floor leaks (twice as fast when the driver holds steady).", "purpose": "What to do", "max_words": 20 },
+
+ "fg.r.hitch.h": { "draft": "The Hitchhiker (trip 2+)", "text": "The Hitchhiker (trip 2+)", "purpose": "Card title", "max_words": 5 },
+ "fg.r.hitch.w": { "draft": "The radio hums and a tall stranger waves a sign with a kid's name by the road.", "text": "The radio hums and a tall stranger waves a sign with a kid's name by the road.", "purpose": "What happens", "max_words": 19 },
+ "fg.r.hitch.d": { "draft": "Keep the door shut and drive past. Secret: toss hot cocoa to get road warnings all run.", "text": "Keep the door shut and drive past. Secret: toss hot cocoa to get road warnings all run.", "purpose": "What to do", "max_words": 20 },
+
+ "fg.r.thief.h": { "draft": "Kid in a costume (trip {thief_from}+)", "text": "Kid in a costume (trip {thief_from}+)", "purpose": "Card title", "max_words": 7 },
+ "fg.r.thief.w": { "draft": "A real kid in a costume sneaks a lamp, mug, or blankets into their bag and heads for the door.", "text": "A real kid in a costume sneaks a lamp, mug, or blankets into their bag and heads for the door.", "purpose": "What happens", "max_words": 22 },
+ "fg.r.thief.d": { "draft": "Watch for a bulging bag and press Take back before they leave, or it is gone all run.", "text": "Watch for a bulging bag and press Take back before they leave, or it is gone all run.", "purpose": "What to do", "max_words": 20 },
+
+ "fg.r.tapper.h": { "draft": "The Tapper (trip 4+)", "text": "The Tapper (trip 4+)", "purpose": "Card title", "max_words": 5 },
+ "fg.r.tapper.w": { "draft": "Three slow, polite knocks tap against a bus window.", "text": "Three slow, polite knocks tap against a bus window.", "purpose": "What happens", "max_words": 12 },
+ "fg.r.tapper.d": { "draft": "Pull that curtain shut and never open the window. Secret: hand out a warm blanket to make a friend.", "text": "Pull that curtain shut and never open the window. Secret: hand out a warm blanket to make a friend.", "purpose": "What to do", "max_words": 21 },
+
+ "fg.r.fire.h": { "draft": "Cocoa machine fire (trip 5+)", "text": "Cocoa machine fire (trip 5+)", "purpose": "Card title", "max_words": 6 },
+ "fg.r.fire.w": { "draft": "Smoke and flames burst out of the cocoa machine at the back.", "text": "Smoke and flames burst out of the cocoa machine at the back.", "purpose": "What happens", "max_words": 15 },
+ "fg.r.fire.d": { "draft": "Spray it with the real red extinguisher. Secret: pour a mug first for smoky cocoa kids love.", "text": "Spray it with the real red extinguisher. Secret: pour a mug first for smoky cocoa kids love.", "purpose": "What to do", "max_words": 19 },
+
+ "fg.storm.h": { "draft": "The storm", "text": "The storm", "purpose": "Chapter 4 heading", "max_words": 3 },
+ "fg.st.lead.h": { "draft": "Storm lead", "text": "Storm lead", "purpose": "Card title", "max_words": 3 },
+ "fg.st.lead.w": { "draft": "Starts at {lead}s (up to {lead_most}s) and carries into the next trip. Stops and bumps cost seconds.", "text": "Starts at {lead}s (up to {lead_most}s) and carries into the next trip. Stops and bumps cost seconds.", "purpose": "What happens", "max_words": 20 },
+ "fg.st.lead.d": { "draft": "Drive fast on clear stretches and keep stops snappy to build lead.", "text": "Drive fast on clear stretches and keep stops snappy to build lead.", "purpose": "What to do", "max_words": 15 },
+
+ "fg.st.wave.h": { "draft": "Storm wave", "text": "Storm wave", "purpose": "Card title", "max_words": 3 },
+ "fg.st.wave.w": { "draft": "Sirens wail, lightning knocks out ceiling lamps, and kids with lanterns wait on the right curb.", "text": "Sirens wail, lightning knocks out ceiling lamps, and kids with lanterns wait on the right curb.", "purpose": "What happens", "max_words": 18 },
+ "fg.st.wave.d": { "draft": "Slow close to the right curb so a friend in the door catches each kid, then hit the covered bridge.", "text": "Slow close to the right curb so a friend in the door catches each kid, then hit the covered bridge.", "purpose": "What to do", "max_words": 22 },
+
+ "fg.st.caught.h": { "draft": "Caught by the storm", "text": "Caught by the storm", "purpose": "Card title", "max_words": 5 },
+ "fg.st.caught.w": { "draft": "If lead hits 0, you have {caught}s in the dark while windows bang and lamps fail.", "text": "If lead hits 0, you have {caught}s in the dark while windows bang and lamps fail.", "purpose": "What happens", "max_words": 18 },
+ "fg.st.caught.d": { "draft": "Shut windows, relight lamps, and calm kids fast to break out with +{free_lead}s lead, or the run ends.", "text": "Shut windows, relight lamps, and calm kids fast to break out with +{free_lead}s lead, or the run ends.", "purpose": "What to do", "max_words": 20 },
+
+ "fg.fakes.h": { "draft": "Fakes", "text": "Fakes", "purpose": "Chapter 5 heading", "max_words": 2 },
+ "fg.f.card.h": { "draft": "Fake bus card", "text": "Fake bus card", "purpose": "Card title", "max_words": 4 },
+ "fg.f.card.w": { "draft": "The photo waves alive or the text is nonsense, like NORMAL HARE or TRIP 999.", "text": "The photo waves alive or the text is nonsense, like NORMAL HARE or TRIP 999.", "purpose": "What happens", "max_words": 17 },
+ "fg.f.card.d": { "draft": "Press Stop (Q). It spits green goo, drops the real kid's card, and leaves.", "text": "Press Stop (Q). It spits green goo, drops the real kid's card, and leaves.", "purpose": "What to do", "max_words": 16 },
+
+ "fg.f.copy.h": { "draft": "Copy and twins (trip {twins_from}+)", "text": "Copy and twins (trip {twins_from}+)", "purpose": "Card title", "max_words": 6 },
+ "fg.f.copy.w": { "draft": "Copies a real kid on board. From trip {twins_from}, two twins stand up at a home stop for {twins_sec}s.", "text": "Copies a real kid on board. From trip {twins_from}, two twins stand up at a home stop for {twins_sec}s.", "purpose": "What happens", "max_words": 21 },
+ "fg.f.copy.d": { "draft": "Check the mirror or test with a blanket or cocoa before both walk off.", "text": "Check the mirror or test with a blanket or cocoa before both walk off.", "purpose": "What to do", "max_words": 16 },
+
+ "fg.f.ext.h": { "draft": "Fake extinguisher", "text": "Fake extinguisher", "purpose": "Card title", "max_words": 3 },
+ "fg.f.ext.w": { "draft": "Hides as a second red tank. Only the one beside the cocoa machine is real.", "text": "Hides as a second red tank. Only the one beside the cocoa machine is real.", "purpose": "What happens", "max_words": 17 },
+ "fg.f.ext.d": { "draft": "Press Take hand on the extra tank to reveal it.", "text": "Press Take hand on the extra tank to reveal it.", "purpose": "What to do", "max_words": 12 },
+
+ "fg.f.clues.h": { "draft": "Mirror and honest clues", "text": "Mirror and honest clues", "purpose": "Card title", "max_words": 5 },
+ "fg.f.clues.w": { "draft": "A green eye flashes in the driver's mirror for {eye_long}s every {eye_every}s. Fake cocoa floats, blankets hover, and fakes squeak on hard brakes.", "text": "A green eye flashes in the driver's mirror for {eye_long}s every {eye_every}s. Fake cocoa floats, blankets hover, and fakes squeak on hard brakes.", "purpose": "What happens", "max_words": 26 },
+ "fg.f.clues.d": { "draft": "Point (R) in the mirror so friends know which seat to check.", "text": "Point (R) in the mirror so friends know which seat to check.", "purpose": "What to do", "max_words": 14 },
+
+ "fg.f.box.h": { "draft": "Chase and Lost and Found", "text": "Chase and Lost and Found", "purpose": "Card title", "max_words": 6 },
+ "fg.f.box.w": { "draft": "A caught fake pops green and hops up to {hops} times before tiring out.", "text": "A caught fake pops green and hops up to {hops} times before tiring out.", "purpose": "What happens", "max_words": 16 },
+ "fg.f.box.d": { "draft": "Corner it from both sides, press Take hand, walk it into the box, and shut the lid within {box_escape}s if you peek.", "text": "Corner it from both sides, press Take hand, walk it into the box, and shut the lid within {box_escape}s if you peek.", "purpose": "What to do", "max_words": 24 },
+
+ "fg.shop.h": { "draft": "The workshop and upgrades", "text": "The workshop and upgrades", "purpose": "Chapter 6 heading", "max_words": 5 },
+ "fg.shop.note": { "draft": "Small shelf items last for the next trip. Big parts stay on your bus forever, and your crew shares everyone's best parts.", "text": "Small shelf items last for the next trip. Big parts stay on your bus forever, and your crew shares everyone's best parts.", "purpose": "Chapter 6 intro", "max_words": 25 },
+
+ "fg.u.bell.h": { "draft": "Desk bell ({price_bell} coins)", "text": "Desk bell ({price_bell} coins)", "purpose": "Upgrade title", "max_words": 5 },
+ "fg.u.bell.w": { "draft": "Small shelf item for the next trip.", "text": "Small shelf item for the next trip.", "purpose": "What it is", "max_words": 9 },
+ "fg.u.bell.d": { "draft": "Ring it to wake sleeping kids fast.", "text": "Ring it to wake sleeping kids fast.", "purpose": "What to do", "max_words": 9 },
+
+ "fg.u.thermos.h": { "draft": "Thermos ({price_thermos} coins)", "text": "Thermos ({price_thermos} coins)", "purpose": "Upgrade title", "max_words": 4 },
+ "fg.u.thermos.w": { "draft": "Small shelf item for the next trip.", "text": "Small shelf item for the next trip.", "purpose": "What it is", "max_words": 9 },
+ "fg.u.thermos.d": { "draft": "Starts the trip with hot cocoa ready to boost courage.", "text": "Starts the trip with hot cocoa ready to boost courage.", "purpose": "What to do", "max_words": 12 },
+
+ "fg.u.paint.h": { "draft": "Paint ({price_paint} coins)", "text": "Paint ({price_paint} coins)", "purpose": "Upgrade title", "max_words": 4 },
+ "fg.u.paint.w": { "draft": "Fresh coat of paint for your bus.", "text": "Fresh coat of paint for your bus.", "purpose": "What it is", "max_words": 9 },
+ "fg.u.paint.d": { "draft": "Cycles through six colors: sun, mint, rose, sky, plum, and ember.", "text": "Cycles through six colors: sun, mint, rose, sky, plum, and ember.", "purpose": "What to do", "max_words": 13 },
+
+ "fg.u.rack5.h": { "draft": "Bigger drying rack ({price_rack5} coins)", "text": "Bigger drying rack ({price_rack5} coins)", "purpose": "Upgrade title", "max_words": 6 },
+ "fg.u.rack5.w": { "draft": "Expands the rack from {rack_base} hooks to {rack_big}.", "text": "Expands the rack from {rack_base} hooks to {rack_big}.", "purpose": "What it is", "max_words": 10 },
+ "fg.u.rack5.d": { "draft": "Hang more wet blankets at once during wet trips.", "text": "Hang more wet blankets at once during wet trips.", "purpose": "What to do", "max_words": 11 },
+
+ "fg.u.curtains.h": { "draft": "Curtains ({price_curtains} coins)", "text": "Curtains ({price_curtains} coins)", "purpose": "Upgrade title", "max_words": 4 },
+ "fg.u.curtains.w": { "draft": "Adds window curtains along both sides of the bus.", "text": "Adds window curtains along both sides of the bus.", "purpose": "What it is", "max_words": 11 },
+ "fg.u.curtains.d": { "draft": "Pull them shut whenever the Tapper knocks on the glass.", "text": "Pull them shut whenever the Tapper knocks on the glass.", "purpose": "What to do", "max_words": 12 },
+
+ "fg.u.horns.h": { "draft": "Horns ({price_horns} coins)", "text": "Horns ({price_horns} coins)", "purpose": "Upgrade title", "max_words": 4 },
+ "fg.u.horns.w": { "draft": "Big brass horns bolted onto the roof.", "text": "Big brass horns bolted onto the roof.", "purpose": "What it is", "max_words": 9 },
+ "fg.u.horns.d": { "draft": "Press F at the wheel for a louder call.", "text": "Press F at the wheel for a louder call.", "purpose": "What to do", "max_words": 11 },
+
+ "fg.u.rackfan.h": { "draft": "Heater fan ({price_rackfan} coins)", "text": "Heater fan ({price_rackfan} coins)", "purpose": "Upgrade title", "max_words": 5 },
+ "fg.u.rackfan.w": { "draft": "Blows warm air over the drying rack.", "text": "Blows warm air over the drying rack.", "purpose": "What it is", "max_words": 9 },
+ "fg.u.rackfan.d": { "draft": "Cuts blanket drying time in half, from {dry_sec}s to {dry_fan}s.", "text": "Cuts blanket drying time in half, from {dry_sec}s to {dry_fan}s.", "purpose": "What to do", "max_words": 13 },
+
+ "fg.u.lamps.h": { "draft": "Brighter lamps ({price_lamps} coins)", "text": "Brighter lamps ({price_lamps} coins)", "purpose": "Upgrade title", "max_words": 5 },
+ "fg.u.lamps.w": { "draft": "Brighter cabin bulbs. Lou also bolts this on free after trip 1.", "text": "Brighter cabin bulbs. Lou also bolts this on free after trip 1.", "purpose": "What it is", "max_words": 14 },
+ "fg.u.lamps.d": { "draft": "Helps keep everyone's courage steady in the storm.", "text": "Helps keep everyone's courage steady in the storm.", "purpose": "What to do", "max_words": 10 },
+
+ "fg.u.rackup.h": { "draft": "Ceiling rack ({price_rackup} coins)", "text": "Ceiling rack ({price_rackup} coins)", "purpose": "Upgrade title", "max_words": 5 },
+ "fg.u.rackup.w": { "draft": "Moves the drying rack up high on a pulley.", "text": "Moves the drying rack up high on a pulley.", "purpose": "What it is", "max_words": 11 },
+ "fg.u.rackup.d": { "draft": "Keeps hanging blankets out of the driver's mirror.", "text": "Keeps hanging blankets out of the driver's mirror.", "purpose": "What to do", "max_words": 10 },
+
+ "fg.u.cocoa2.h": { "draft": "Two-tap cocoa ({price_cocoa2} coins)", "text": "Two-tap cocoa ({price_cocoa2} coins)", "purpose": "Upgrade title", "max_words": 5 },
+ "fg.u.cocoa2.w": { "draft": "Second tap on the cocoa machine. Lou gifts this free after trip 2.", "text": "Second tap on the cocoa machine. Lou gifts this free after trip 2.", "purpose": "What it is", "max_words": 15 },
+ "fg.u.cocoa2.d": { "draft": "Pour two mugs at once during busy stretches.", "text": "Pour two mugs at once during busy stretches.", "purpose": "What to do", "max_words": 10 },
+
+ "fg.u.seats.h": { "draft": "Extra seats ({price_seats} coins)", "text": "Extra seats ({price_seats} coins)", "purpose": "Upgrade title", "max_words": 5 },
+ "fg.u.seats.w": { "draft": "Unfolds six extra wall benches, growing from {seats} seats to 18.", "text": "Unfolds six extra wall benches, growing from {seats} seats to 18.", "purpose": "What it is", "max_words": 13 },
+ "fg.u.seats.d": { "draft": "Carry more kids and earn more coins on later trips.", "text": "Carry more kids and earn more coins on later trips.", "purpose": "What to do", "max_words": 12 },
+
+ "fg.u.winch.h": { "draft": "Winch ({price_winch} coins)", "text": "Winch ({price_winch} coins)", "purpose": "Upgrade title", "max_words": 4 },
+ "fg.u.winch.w": { "draft": "Heavy front winch bolted to the nose of the bus.", "text": "Heavy front winch bolted to the nose of the bus.", "purpose": "What it is", "max_words": 12 },
+ "fg.u.winch.d": { "draft": "Pulls the bus out of deep mud much faster.", "text": "Pulls the bus out of deep mud much faster.", "purpose": "What to do", "max_words": 11 },
+
+ "fg.u.door.h": { "draft": "Wide door ({price_door} coins)", "text": "Wide door ({price_door} coins)", "purpose": "Upgrade title", "max_words": 5 },
+ "fg.u.door.w": { "draft": "Heavy frame that widens the doorway. Needs two players or the crane to bolt.", "text": "Heavy frame that widens the doorway. Needs two players or the crane to bolt.", "purpose": "What it is", "max_words": 16 },
+ "fg.u.door.d": { "draft": "Makes stops and storm-wave catches much easier.", "text": "Makes stops and storm-wave catches much easier.", "purpose": "What to do", "max_words": 10 },
+
+ "fg.people.h": { "draft": "People", "text": "People", "purpose": "Chapter 7 heading", "max_words": 2 },
+ "fg.p.lou.h": { "draft": "Lou Carter", "text": "Lou Carter", "purpose": "Person name", "max_words": 3 },
+ "fg.p.lou.w": { "draft": "Tortoise mechanic who runs the workshop, refills cocoa, and gifts your first two big upgrades.", "text": "Tortoise mechanic who runs the workshop, refills cocoa, and gifts your first two big upgrades.", "purpose": "Who Lou is", "max_words": 17 },
+ "fg.p.lou.d": { "draft": "Walk up to parts on his wall to buy and bolt them onto your bus.", "text": "Walk up to parts on his wall to buy and bolt them onto your bus.", "purpose": "What to do", "max_words": 16 },
+
+ "fg.p.marge.h": { "draft": "Marge Novak", "text": "Marge Novak", "purpose": "Person name", "max_words": 3 },
+ "fg.p.marge.w": { "draft": "Bloodhound dispatcher in the lit glass office who talks over the bus radio.", "text": "Bloodhound dispatcher in the lit glass office who talks over the bus radio.", "purpose": "Who Marge is", "max_words": 15 },
+ "fg.p.marge.d": { "draft": "Listen for her warnings on the storm, parent calls, low gas, and the boss.", "text": "Listen for her warnings on the storm, parent calls, low gas, and the boss.", "purpose": "What to do", "max_words": 16 },
+
+ "fg.p.boss.h": { "draft": "Arthur Cole (trip {boss_from}+)", "text": "Arthur Cole (trip {boss_from}+)", "purpose": "Person name", "max_words": 5 },
+ "fg.p.boss.w": { "draft": "Tall heron boss who rides along every 5th trip checking lamps, puddles, upset kids, and wet blankets.", "text": "Tall heron boss who rides along every 5th trip checking lamps, puddles, upset kids, and wet blankets.", "purpose": "Who Arthur is", "max_words": 19 },
+ "fg.p.boss.d": { "draft": "Tidy up when Marge warns you (+{boss_tick} coins per check, {ice_fine}-coin fine for ice). Give him cocoa to pause him {boss_cocoa}s, or stand near the rattling box.", "text": "Tidy up when Marge warns you (+{boss_tick} coins per check, {ice_fine}-coin fine for ice). Give him cocoa to pause him {boss_cocoa}s, or stand near the rattling box.", "purpose": "What to do", "max_words": 30 },
+
+ "fg.p.nikita.h": { "draft": "Nikita (trip {nikita_from}+)", "text": "Nikita (trip {nikita_from}+)", "purpose": "Person name", "max_words": 4 },
+ "fg.p.nikita.w": { "draft": "A fake in a cardboard cap and spare coat who wants to be a bus driver when Arthur Cole visits.", "text": "A fake in a cardboard cap and spare coat who wants to be a bus driver when Arthur Cole visits.", "purpose": "Who Nikita is (he/him)", "max_words": 21 },
+ "fg.p.nikita.d": { "draft": "Stay quiet or hand Arthur cocoa so Nikita joins your bus and fills cocoa mugs, or point at him so he becomes Arthur's assistant.", "text": "Stay quiet or hand Arthur cocoa so Nikita joins your bus and fills cocoa mugs, or point at him so he becomes Arthur's assistant.", "purpose": "What to do using he/him for Nikita", "max_words": 26 },
+
+ "fg.p.mole.h": { "draft": "Albert Doyle", "text": "Albert Doyle", "purpose": "Person name", "max_words": 3 },
+ "fg.p.mole.w": { "draft": "Old mole in slippers who runs Lantern House at the end of every route.", "text": "Old mole in slippers who runs Lantern House at the end of every route.", "purpose": "Who Albert is", "max_words": 15 },
+ "fg.p.mole.d": { "draft": "Walk sleeping kids to his door, or he comes onto the bus to fetch them himself.", "text": "Walk sleeping kids to his door, or he comes onto the bus to fetch them himself.", "purpose": "What to do", "max_words": 18 },
+
+ "fg.p.teacher.h": { "draft": "Mrs. Helen Park", "text": "Mrs. Helen Park", "purpose": "Person name", "max_words": 4 },
+ "fg.p.teacher.w": { "draft": "Owl teacher standing by the gate at Oak School.", "text": "Owl teacher standing by the gate at Oak School.", "purpose": "Who Mrs. Park is", "max_words": 11 },
+ "fg.p.teacher.d": { "draft": "Pull up to her gate to pick up the kids after school.", "text": "Pull up to her gate to pick up the kids after school.", "purpose": "What to do", "max_words": 13 },
+
+ "end.title": { "draft": "Then drive again", "text": "Then drive again", "purpose": "Last heading: trips never end and get harder", "max_words": 4 },
+ "end.text": { "draft": "Every trip is a little harder. It never ends.", "text": "Every trip gets harder, and the route never ends.", "purpose": "Last line", "max_words": 10 }
+}

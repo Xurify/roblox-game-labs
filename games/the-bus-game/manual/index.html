@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ff5d43">
+<title>The Bus Game</title>
+<link rel="icon" href="img/bus.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+
+<section class="hero">
+  <h1>The Bus Game</h1>
+  <p>For 1 to 4 players</p>
+  <img class="bus" src="img/bus.webp" alt="The school bus, with the bear at the wheel and kids on the benches">
+  <img class="p1" src="img/goat-point.webp" alt="The goat, waving">
+  <img class="p2" src="img/toad.webp" alt="The toad">
+  <img class="p3" src="img/goose.webp" alt="The goose">
+</section>
+
+<section class="do">
+  <p><span>Drive the school bus,</span><img src="img/bus-side.webp" alt=""></p>
+  <p><span>pick up every kid,</span><img src="img/hare-cheer.webp" alt=""><img class="more" src="img/duck-cheer.webp" alt=""><img class="more" src="img/fox-cheer.webp" alt=""></p>
+  <p><span>and bring them home</span><img src="img/mum-hare.webp" alt=""></p>
+  <p class="last"><span>before the storm hits.</span></p>
+</section>
+
+<section class="story">
+  <header>
+    <h2>The story</h2>
+    <p>One small town, one big storm, and a bus full of kids to get home.</p>
+  </header>
+  <div class="story-grid">
+    <article class="s-crew"><img src="img/bear.webp" alt="Bear in a yellow raincoat"><div><h3>Who you are</h3><p>You and up to three friends are big animals in yellow raincoats driving the town school bus tonight.</p></div></article>
+    <article class="s-kids"><img src="img/house-lantern.webp" alt="Lantern House glowing on the hill"><div><h3>Where the kids go</h3><p>Pick up animal kids at Rain Shelter and Oak School. Drop them at their family homes, or at Lantern House on the hill where everyone has a bed.</p></div></article>
+    <article class="s-storm"><img src="img/boat.webp" alt="The school bus floating as a boat"><div><h3>What the storm is</h3><p>A black wall of rain and lightning rolls behind you. It is your only clock. After every storm the water rises, until the streets flood on trip 6 and your bus floats.</p></div></article>
+    <article class="s-fakes"><img src="img/fake.webp" alt="A green one-eyed fake kid"><div><h3>Who the fakes are</h3><p>Small green one-eyed shapeshifters whose own school bus broke down in the storm. They sneak on with fake bus cards, hide as kids or things, and just want a seat.</p></div></article>
+    <article class="s-town wide"><img src="img/marge.webp" alt="Marge Novak with her headset"><img src="img/lou.webp" alt="Lou Carter with a wrench"><div><h3>Who you work with</h3><p>Lou Carter fixes and upgrades your bus. Marge Novak guides you on the radio. Arthur Cole rides along to inspect your bus. Nikita is a fake who wants to drive, so he sneaks on in a spare coat.</p></div></article>
+  </div>
+</section>
+
+<section class="crew">
+  <h2>Pick your animal</h2>
+  <ul>
+    <li class="bear"><img src="img/bear.webp" alt=""><b>Bear</b></li>
+    <li class="goose"><img src="img/goose.webp" alt=""><b>Goose</b></li>
+    <li class="toad"><img src="img/toad.webp" alt=""><b>Toad</b></li>
+    <li class="badger"><img src="img/badger.webp" alt=""><b>Badger</b></li>
+    <li class="goat"><img src="img/goat-point.webp" alt=""><b>Goat</b></li>
+  </ul>
+</section>
+
+<section class="flow">
+  <header>
+    <h2>How a trip goes</h2>
+    <p>Every trip starts and ends at Lou's workshop, from the title screen to the Shift Review.</p>
+  </header>
+  <ol class="flow-grid">
+    <li><figure><img class="cover" src="img/workshop.webp" alt="Inside Lou's workshop with parts on the wall and the double gate"></figure><h3>1. Workshop and gate</h3><p>Hit Play on the title screen. Pick your coat, buy parts from Lou, and sit at the wheel. The gate opens and you pick the Calm road or More coins.</p></li>
+    <li><figure><img class="cover" src="img/card-check.webp" alt="Checking a fake bus card with Allow and Stop prompts"></figure><h3>2. Stops and bus cards</h3><p>Kids line up three at a time with bus cards. Press Allow for real kids, or Stop for fakes. A refused kid walks off mad. A refused fake spits goo and drops a real kid's card. Drive off anytime to leave waiting kids behind safely.</p></li>
+    <li><figure><img src="img/bus-road.webp" alt="The school bus on the road"></figure><h3>3. Road, wishes and dangers</h3><p>Steer around bumps while friends warm cold kids, pour cocoa, open hot windows, stop fights, and answer road troubles or strange dangers.</p></li>
+    <li><figure><img class="cover" src="img/storm.webp" alt="The dark storm rolling behind the bus"></figure><h3>4. The storm wave</h3><p>Sirens sound and the sky turns dark. Slow down along the right curb so a friend in the open door catches waiting kids, then rush into the covered bridge.</p></li>
+    <li><figure><img src="img/house-lantern.webp" alt="Lantern House on the hill"></figure><h3>5. Homes and Lantern House</h3><p>Match each kid's cap mark to their house. Take a sleeping kid's hand to walk them to their parents' door. Everyone still on board sleeps at Lantern House.</p></li>
+    <li><figure><img class="cover left" src="img/shift-review.webp" alt="Shift Review clipboard with Polaroids, candy jar, and crayon drawing"></figure><h3>6. Shift Review, then again</h3><p>Back at Lou's, see Polaroids of every kid home, your coins, and a kid's crayon drawing of the best helper. Warm up by the stove, bolt on parts, and drive again.</p></li>
+  </ol>
+</section>
+
+<section class="ctrl">
+  <header>
+    <h2>What you can do</h2>
+    <p>Look at anything close by to see its prompt. On a phone, round thumb buttons appear for each action.</p>
+  </header>
+  <ul class="ctrl-grid">
+    <li><span class="keys">E, A/D, S, F</span><h3>Drive and honk</h3><p>Press E to sit or stand at the wheel. Steer with A and D (left/right thumb pads). Hold S (Slow) to brake or pull over. Press F (Horn) to pull friends outside back in on a rope.</p></li>
+    <li><span class="keys">E or Click, Q</span><h3>Use, allow and stop</h3><p>Press or hold E, Left Click, X, or the big thumb button for the main action. Press Q, Y, or the small thumb button for the second action, like Stop on a fake card.</p></li>
+    <li><span class="keys">R, Hold G</span><h3>Point and sing</h3><p>Press R (or the Paw button) to point a colored paw anywhere, even inside the mirror. Hold G (Music button) for 4 seconds to sing and give everyone inside +20 courage once per road.</p></li>
+    <li><span class="keys">E Take hand</span><h3>Take a kid's hand</h3><p>Press E on a kid to take their hand and walk them to another seat, to the front heater if frozen, or to their parents' door (Let off). Do the same on a caught fake.</p></li>
+    <li><span class="keys">E Candy / Give</span><h3>Candy from the jar</h3><p>Take a candy from the dashboard jar (5 per trip, refills every 60s) and give it to any kid to clear a complaint, calm a scared kid, or stop a fight.</p></li>
+    <li><span class="keys">E Take / Give</span><h3>Blankets and cocoa</h3><p>Take dry blankets behind the driver and hang wet ones on the heater rack. Pour hot cocoa at the back (8 cups, refills over time) or drink a mug yourself for +30 courage.</p></li>
+    <li><span class="keys">E Box / Open</span><h3>Lost and Found box</h3><p>Walk a caught fake to the glowing back chest and press E (Box). You can Open and Close the lid anytime to peek, but shut it within 4 seconds or a fake jumps back out.</p></li>
+    <li><span class="keys">Wheel / Hold E</span><h3>Mirror and courage</h3><p>At the wheel, a green eye flashes in the mirror for 2 seconds over a fake. At 0 courage you curl into a ball. A friend holds E for 3 seconds to help you up.</p></li>
+    <li><span class="keys">Hold E Spray / Fix</span><h3>Extinguisher and road fixes</h3><p>Take the red extinguisher by the cocoa machine and hold E to spray fires. Outside the bus, hold E to saw trees, clear mud, swap wheels, cool the engine, unjam doors, or fix bulbs.</p></li>
+  </ul>
+  <div class="solo-box">
+    <h3>Alone vs with friends</h3>
+    <p>Alone is the exact same game: same trips, rules, and dangers. Kids ask slower, the bus rolls on safely by itself while you leave the wheel, and you can pull yourself up once a trip. Friends can join anytime on a back rope, corner fakes from both sides, and fix road troubles twice as fast.</p>
+  </div>
+</section>
+
+<section class="wish">
+  <h2>Give kids what they need</h2>
+  <ul>
+    <li class="cold"><img class="patch" src="img/wish-cold.webp" alt=""><img class="kid" src="img/fox-cold.webp" alt="A shivering snow fox"><b>Cold? Blanket.</b></li>
+    <li class="thirsty"><img class="patch" src="img/wish-thirsty.webp" alt=""><img class="kid" src="img/hedgehog-thirsty.webp" alt="A thirsty hedgehog"><b>Thirsty? Cocoa.</b></li>
+    <li class="scared"><img class="patch" src="img/wish-scared.webp" alt=""><img class="kid" src="img/duck-scared.webp" alt="A scared duckling"><b>Scared? Sit close.</b></li>
+    <li class="fight"><img class="patch" src="img/wish-fight.webp" alt=""><img class="kid" src="img/fight.webp" alt="A hedgehog and a duckling fight"><b>Fighting? Step in.</b></li>
+  </ul>
+</section>
+
+<section class="fake">
+  <img class="big" src="img/fake.webp" alt="A fake kid: green, with one large eye and a school cap">
+  <h2>Some kids are fake</h2>
+  <p>Check cards at the door. Stopped fakes spit goo. Inside, they hide.</p>
+  <figure class="copy"><img src="img/hedgehog.webp" alt=""><img src="img/hedgehog.webp" alt=""><figcaption>As a copy of a kid</figcaption></figure>
+  <figure class="thing"><img src="img/fake-ext.webp" alt=""><figcaption>As the fire extinguisher</figcaption></figure>
+</section>
+
+<section class="mirror">
+  <h2>Check the mirror</h2>
+  <img src="img/mirror.webp" alt="The driver's mirror shows the kids on their benches, and a large green eye over one seat">
+  <p>Only the driver sees a green eye over a fake's seat. It flashes for 2 seconds.</p>
+</section>
+
+<section class="catch">
+  <img class="who" src="img/caught.webp" alt="The badger leads a caught fake">
+  <h2>Take its hand. Box it.</h2>
+  <p>It hops away up to 3 times. Take its hand to the Lost and Found box.</p>
+  <img class="box" src="img/box.webp" alt="The Lost and Found box">
+</section>
+
+<section class="courage">
+  <h2>Out of courage?</h2>
+  <img src="img/pullup.webp" alt="The goose pulls open the hood of a bear that has curled up into a yellow ball">
+  <p>You curl into a ball. A friend helps you up in 3 seconds.</p>
+</section>
+
+<section class="trouble">
+  <header><h2>Get out and fix it</h2><p>Two friends fix it twice as fast.</p></header>
+  <figure class="tree"><img src="img/tree.webp" alt="The bear saws a fallen tree. A squirrel lives in it"><figcaption>Fallen tree</figcaption></figure>
+  <figure class="tyre"><img src="img/tyre.webp" alt="The toad changes a wheel"><figcaption>Flat tire</figcaption></figure>
+  <figure class="boil"><img src="img/boil.webp" alt="The badger cools the engine"><figcaption>Hot engine</figcaption></figure>
+  <figure class="mud"><img src="img/mud.webp" alt="Bear and Goat pushing the bus out of deep brown mud"><figcaption>Mud</figcaption></figure>
+  <figure class="petrol"><img src="img/petrol.webp" alt="The goose at the petrol pump"><figcaption>Empty tank</figcaption></figure>
+</section>
+
+<section class="storm">
+  <div><h2>The storm is behind you</h2><p>You start 75 seconds ahead. Every stop lets it catch up.</p></div>
+</section>
+
+<section class="home">
+  <img class="house" src="img/house.webp" alt="">
+  <img class="carry" src="img/carry.webp" alt="The bear walks a sleeping hare">
+  <img class="mum" src="img/mum-hare.webp" alt="Its mother waits">
+  <h2>Bring them home happy</h2>
+  <p>Refused kids walk off mad. Unhappy kids tell parents. 5 calls get you fired.</p>
+</section>
+
+<section class="shop">
+  <img class="lou" src="img/lou.webp" alt="Lou, the tortoise, with a spanner">
+  <h2>Make the bus better</h2>
+  <p>Spend your coins at Lou's workshop after each trip.</p>
+  <ul>
+    <li><img src="img/part-horns.webp" alt=""><b>Horns</b><i>160 coins</i></li>
+    <li><img src="img/part-rack5.webp" alt=""><b>Bigger drying rack</b><i>120 coins</i></li>
+    <li><img src="img/part-cocoa2.webp" alt=""><b>Two-tap cocoa</b><i>280 coins</i></li>
+    <li><img src="img/part-lamps.webp" alt=""><b>Brighter lamps</b><i>240 coins</i></li>
+    <li><img src="img/part-seats.webp" alt=""><b>Extra seats</b><i>320 coins</i></li>
+    <li><img src="img/part-winch.webp" alt=""><b>Winch</b><i>320 coins</i></li>
+  </ul>
+</section>
+
+<section class="world">
+  <div class="land"><img src="img/bus-road.webp" alt="The bus on its wheels"><h2>Drive</h2><p>Trips 1 to 5 (quick river float on trip 3)</p></div>
+  <div class="water"><img src="img/boat.webp" alt="The bus as a boat, on red and white floats"><h2>Float</h2><p>From trip 6, streets flood</p></div>
+</section>
+
+<section class="people">
+  <h2>People you will meet</h2>
+  <ul>
+    <li class="marge"><img src="img/marge.webp" alt="Marge, a dog with a headset and a cup"><div><b>Marge</b>talks to you on the radio</div></li>
+    <li class="boss"><img src="img/boss.webp" alt="Arthur Cole, a tall heron with a clipboard"><div><b>Arthur Cole</b>is your boss and checks the bus</div></li>
+    <li class="nikita"><img src="img/nikita.webp" alt="Nikita, a fake in a cardboard cap with a paper-plate steering wheel"><div><b>Nikita</b>is a fake who wants to drive</div></li>
+  </ul>
+</section>
+
+<section class="together">
+  <h2>Split the work</h2>
+  <ul>
+    <li><b>One drives</b><img src="img/bus-front.webp" alt="The bear at the wheel, seen through the windscreen"></li>
+    <li><b>One helps the kids</b><img src="img/goose-blanket.webp" alt="The goose brings blankets"></li>
+    <li><b>One puts out fires</b><img src="img/toad-ext.webp" alt="The toad with the fire extinguisher"></li>
+  </ul>
+  <p>Play alone and you do it all.</p>
+</section>
+
+<section class="guide" id="field-guide">
+  <header class="fg-head">
+    <h2>Field guide</h2>
+    <p>Every kid, wish, stop, road event, fake, upgrade and person in the game.</p>
+    <nav class="fg-nav" aria-label="Field guide chapters">
+      <a href="#fg-bus">On the bus</a>
+      <a href="#fg-stops">At the stops</a>
+      <a href="#fg-road">On the road</a>
+      <a href="#fg-storm">The storm</a>
+      <a href="#fg-fakes">Fakes</a>
+      <a href="#fg-shop">The workshop</a>
+      <a href="#fg-people">People</a>
+    </nav>
+  </header>
+
+  <div class="fg-chap ch-bus" id="fg-bus">
+    <h3>On the bus</h3>
+    <p class="fg-sub">The four kinds of kids</p>
+    <ul class="kid-strip">
+      <li><img src="img/kid-hare.webp" alt="Hare kid"><b>Hare</b><span>Lives at Cedar Lane or Lantern House.</span></li>
+      <li><img src="img/kid-fox.webp" alt="Snow fox kid"><b>Snow fox</b><span>Waits at Rain Shelter for Lantern House.</span></li>
+      <li><img src="img/kid-hedgehog.webp" alt="Hedgehog kid"><b>Hedgehog</b><span>Lives at Apple Hill or Lantern House.</span></li>
+      <li><img src="img/kid-duckling.webp" alt="Duckling kid"><b>Duckling</b><span>Lives at Apple Hill or Lantern House.</span></li>
+    </ul>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img src="img/fox-cold.webp" alt="Shivering snow fox"></figure><h4>Cold kid</h4><p class="what">Shivers in its seat. From trip 3, blankets turn damp after 25s.</p><p class="act">Give a dry blanket from behind the driver.</p></article>
+      <article class="fg-card"><figure><img src="img/kid-hare.webp" alt="Hare kid by a window"></figure><h4>Too hot</h4><p class="what">A kid sweats in a warm row.</p><p class="act">Open their window, then shut it after 25s before the draft chills them.</p></article>
+      <article class="fg-card"><figure><img src="img/cocoa-station.webp" alt="Cocoa machine with steaming mug"></figure><h4>Thirsty kid</h4><p class="what">Wants a warm drink on the ride.</p><p class="act">Pour cocoa at the back (8 cups, refills over time) and hand it over.</p></article>
+      <article class="fg-card"><figure><img src="img/duck-scared.webp" alt="Scared duckling"></figure><h4>Scared kid</h4><p class="what">Frightened by thunder or a road danger.</p><p class="act">Sit beside them for 2s, or hand them a candy.</p></article>
+      <article class="fg-card"><figure><img src="img/fight.webp" alt="Hedgehog and duckling arguing"></figure><h4>Fighting kids</h4><p class="what">Two neighbors argue on the bench.</p><p class="act">Step between them for 2s, or give one a candy.</p></article>
+      <article class="fg-card"><figure><img src="img/kid-asleep.webp" alt="Sleeping snow fox"></figure><h4>Asleep at their stop</h4><p class="what">Fast asleep when you reach home or Lantern House.</p><p class="act">Press Take hand and walk them to their parents' door (Let off).</p></article>
+      <article class="fg-card"><figure><img src="img/kid-frozen.webp" alt="Frozen duckling with icicles"></figure><h4>Frozen stiff (trip 3+)</h4><p class="what">Freezes in the back during a storm wave. Too slow and they turn into an ice block.</p><p class="act">Take their hand to the front heater within 25s, or toss an ice block out the door.</p></article>
+      <article class="fg-card"><figure><img src="img/kid-packed.webp" alt="Snow fox with packed bag"></figure><h4>Packed bag (trip 2+)</h4><p class="what">Ignored twice, a kid packs up at the door and walks off along the curb next road.</p><p class="act">Hold Calm for 2s (or give cocoa or candy), or slow by the right curb to pick them up.</p></article>
+      <article class="fg-card"><figure><img src="img/jar.webp" alt="Glass candy jar from the dashboard"></figure><h4>Parent calls and candy</h4><p class="what">Dark lamps, puddles, drafts, refused kids, or ignored wishes cause calls (3 = 30-coin fine, 5 = fired).</p><p class="act">Give candy from the jar (5 per trip) to clear a complaint. A clean trip removes 1 call.</p></article>
+      <article class="fg-card"><figure><img src="img/rack.webp" alt="Drying rack over the bus heater"></figure><h4>Drying rack (trip 3+)</h4><p class="what">Holds 3 wet blankets over the heater (20s to dry) and hangs in the driver's mirror.</p><p class="act">Pick up damp blankets to hang them up, and push them aside to clear the mirror.</p></article>
+      <article class="fg-card"><figure><img src="img/badger-mop.webp" alt="Badger in a raincoat with mop"></figure><h4>Friend pranks (co-op)</h4><p class="what">Extinguisher foam turns a friend white for 6s, boxing gives them a tiny hat (2s), and hard brakes sit everyone down.</p><p class="act">Harmless laughs that cost no courage and cheer up the kids.</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-stops" id="fg-stops">
+    <h3>At the stops</h3>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img class="cover" src="img/workshop.webp" alt="Lou's workshop"></figure><h4>Lou's Workshop</h4><p class="what">Start and end of every trip. During the break, the radio crackles, someone knocks, or the box giggles.</p><p class="act">Warm up by the stove, buy parts, check the Shift Review, and sit at the wheel to leave.</p></article>
+      <article class="fg-card"><figure><img src="img/house-shelter.webp" alt="Rain Shelter with patched umbrella roof"></figure><h4>Rain Shelter</h4><p class="what">Small umbrella-roofed stop where kids bound for Lantern House wait in the rain.</p><p class="act">Check every card and press Allow for the real kids.</p></article>
+      <article class="fg-card"><figure><img src="img/house-school.webp" alt="Oak School with treehouse"></figure><h4>Oak School</h4><p class="what">Main pickup stop. Kids line up three at a time showing bus cards, with at least one fake mixed in.</p><p class="act">Press Allow (E) or Stop (Q), or drive off anytime to leave waiting kids behind safely.</p></article>
+      <article class="fg-card"><figure><img src="img/duck-cheer.webp" alt="Rescued duckling cheering"></figure><h4>Rescue stop</h4><p class="what">The real kid from a fake's card waits alone under a tree down the road.</p><p class="act">Stop a fake to get their card, then pick up the real kid for +25 coins and +8s lead.</p></article>
+      <article class="fg-card"><figure><img src="img/house.webp" alt="Family house on Cedar Lane"></figure><h4>Family homes</h4><p class="what">Cedar Lane and Apple Hill houses matched by cap mark. From trip 6, kids step out to upstairs windows.</p><p class="act">Let awake kids off and walk sleeping kids by the hand to their parents' door.</p></article>
+      <article class="fg-card"><figure><img src="img/house-lantern.webp" alt="Lantern House on the hill"></figure><h4>Lantern House</h4><p class="what">Always the last stop on the hill, glowing orange with a warm bed for every remaining kid.</p><p class="act">Walk any sleepy kid to the door. Albert Doyle comes out if you leave one behind.</p></article>
+      <article class="fg-card"><figure><img src="img/petrol.webp" alt="Hillside Gas pump"></figure><h4>Hillside Gas (trip 4+)</h4><p class="what">Two optional stations each trip with free fuel, a bright roof that restores courage, and a restroom for kids.</p><p class="act">Steer right when signed, put in the nozzle (10s fill, pull it out before it spills), and knock on the restroom door to hurry a kid.</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-road" id="fg-road">
+    <h3>On the road</h3>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img src="img/tree.webp" alt="Fallen tree across the road"></figure><h4>Fallen tree</h4><p class="what">A big tree with a squirrel living in it blocks the lane.</p><p class="act">Get out and hold E to saw through it (20s alone, half with two).</p></article>
+      <article class="fg-card"><figure><img src="img/mud.webp" alt="Bear and Goat pushing the bus out of mud"></figure><h4>Deep mud</h4><p class="what">A muddy brook stops the bus across the road.</p><p class="act">Get out and hold E to push and lay planks (20s alone, faster with two or a Winch).</p></article>
+      <article class="fg-card"><figure><img src="img/tyre.webp" alt="Toad changing a flat tire"></figure><h4>Flat tire (trip 2+)</h4><p class="what">Hitting 3 road bumps (or a nail on trip 2) flattens a wheel and slows the bus.</p><p class="act">Hold brake (S) to pull over, get out, and hold E to swap the wheel.</p></article>
+      <article class="fg-card"><figure><img src="img/boil.webp" alt="Badger cooling the hot engine"></figure><h4>Hot engine (trip 7+)</h4><p class="what">Driving nonstop at top speed for 60s boils the kettle under the hood and slows the bus.</p><p class="act">Hold brake (S) to pull over and pump water onto the hood.</p></article>
+      <article class="fg-card"><figure><img src="img/fix-door.webp" alt="Goose fixing the jammed door"></figure><h4>Jammed door (trip 8+)</h4><p class="what">Catching 3 kids at top speed jams the door open and chills kids inside.</p><p class="act">Hold brake (S) to pull over and unjam the door.</p></article>
+      <article class="fg-card"><figure><img src="img/fix-lamps.webp" alt="Bear changing broken headlight bulbs"></figure><h4>Dead headlights (trip 9+)</h4><p class="what">A branch knocks out the front bulbs, leaving the road dark.</p><p class="act">Hold brake (S) to pull over and swap both headlight bulbs.</p></article>
+      <article class="fg-card"><figure><img class="cover" src="img/river.webp" alt="Flooded river crossing"></figure><h4>River and boat leaks</h4><p class="what">The bridge is gone on trip 3, and from trip 6 the town floods with floor leaks.</p><p class="act">Pull the boat lever to float, and plug floor leaks (twice as fast when the driver holds steady).</p></article>
+      <article class="fg-card"><figure><img class="cover" src="img/dng-hitch.webp" alt="The Hitchhiker holding a sign and upside-down umbrella"></figure><h4>The Hitchhiker (trip 2+)</h4><p class="what">The radio hums and a tall stranger waves a sign with a kid's name by the road.</p><p class="act">Keep the door shut and drive past. Secret: toss hot cocoa to get road warnings all run.</p></article>
+      <article class="fg-card"><figure><img src="img/kid-ghost.webp" alt="Kid in a ghost costume with a lamp in a pumpkin bucket"></figure><h4>Kid in a costume (trip 3+)</h4><p class="what">A real kid in a costume sneaks a lamp, mug, or blankets into their bag and heads for the door.</p><p class="act">Watch for a bulging bag and press Take back before they leave, or it is gone all run.</p></article>
+      <article class="fg-card"><figure><img class="cover" src="img/dng-tapper.webp" alt="The Tapper knocking at a bus window"></figure><h4>The Tapper (trip 4+)</h4><p class="what">Three slow, polite knocks tap against a bus window.</p><p class="act">Pull that curtain shut and never open the window. Secret: hand out a warm blanket to make a friend.</p></article>
+      <article class="fg-card"><figure><img class="cover" src="img/dng-fire.webp" alt="Cocoa machine on fire at the back of the bus"></figure><h4>Cocoa machine fire (trip 5+)</h4><p class="what">Smoke and flames burst out of the cocoa machine at the back.</p><p class="act">Spray it with the real red extinguisher. Secret: pour a mug first for smoky cocoa kids love.</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-storm" id="fg-storm">
+    <h3>The storm</h3>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img class="cover" src="img/storm.webp" alt="Storm rolling behind the bus"></figure><h4>Storm lead</h4><p class="what">Starts at 75s (up to 120s) and carries into the next trip. Stops and bumps cost seconds.</p><p class="act">Drive fast on clear stretches and keep stops snappy to build lead.</p></article>
+      <article class="fg-card"><figure><img src="img/bus-side.webp" alt="School bus racing ahead of the wave"></figure><h4>Storm wave</h4><p class="what">Sirens wail, lightning knocks out ceiling lamps, and kids with lanterns wait on the right curb.</p><p class="act">Slow close to the right curb so a friend in the door catches each kid, then hit the covered bridge.</p></article>
+      <article class="fg-card"><figure><img src="img/ball.webp" alt="Bear curled into a yellow ball"></figure><h4>Caught by the storm</h4><p class="what">If lead hits 0, you have 60s in the dark while windows bang and lamps fail.</p><p class="act">Shut windows, relight lamps, and calm kids fast to break out with +20s lead, or the run ends.</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-fakes" id="fg-fakes">
+    <h3>Fakes</h3>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img class="cover" src="img/card-check.webp" alt="Fake bus card held at the door"></figure><h4>Fake bus card</h4><p class="what">The photo waves alive or the text is nonsense, like NORMAL HARE or TRIP 999.</p><p class="act">Press Stop (Q). It spits green goo, drops the real kid's card, and leaves.</p></article>
+      <article class="fg-card"><figure><img src="img/hedgehog.webp" alt="Hedgehog copy"></figure><h4>Copy and twins (trip 4+)</h4><p class="what">Copies a real kid on board. From trip 4, two twins stand up at a home stop for 8s.</p><p class="act">Check the mirror or test with a blanket or cocoa before both walk off.</p></article>
+      <article class="fg-card"><figure><img src="img/fake-ext.webp" alt="Fire extinguisher with one eye"></figure><h4>Fake extinguisher</h4><p class="what">Hides as a second red tank. Only the one beside the cocoa machine is real.</p><p class="act">Press Take hand on the extra tank to reveal it.</p></article>
+      <article class="fg-card"><figure><img class="cover right" src="img/mirror.webp" alt="Green eye glowing in the driver's mirror"></figure><h4>Mirror and honest clues</h4><p class="what">A green eye flashes in the driver's mirror for 2s every 12s. Fake cocoa floats, blankets hover, and fakes squeak on hard brakes.</p><p class="act">Point (R) in the mirror so friends know which seat to check.</p></article>
+      <article class="fg-card"><figure><img src="img/box.webp" alt="Glowing Lost and Found box"></figure><h4>Chase and Lost and Found</h4><p class="what">A caught fake pops green and hops up to 3 times before tiring out.</p><p class="act">Corner it from both sides, press Take hand, walk it into the box, and shut the lid within 4s if you peek.</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-shop" id="fg-shop">
+    <h3>The workshop and upgrades</h3>
+    <p class="fg-sub">Small shelf items last for the next trip. Big parts stay on your bus forever, and your crew shares everyone's best parts.</p>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img src="img/part-bell.webp" alt="Desk bell"></figure><h4>Desk bell (20 coins)</h4><p class="what">Small shelf item for the next trip.</p><p class="act">Ring it to wake sleeping kids fast.</p></article>
+      <article class="fg-card"><figure><img src="img/part-thermos.webp" alt="Thermos"></figure><h4>Thermos (25 coins)</h4><p class="what">Small shelf item for the next trip.</p><p class="act">Starts the trip with hot cocoa ready to boost courage.</p></article>
+      <article class="fg-card"><figure><img src="img/part-paint.webp" alt="Paint buckets"></figure><h4>Paint (80 coins)</h4><p class="what">Fresh coat of paint for your bus.</p><p class="act">Cycles through six colors: sun, mint, rose, sky, plum, and ember.</p></article>
+      <article class="fg-card"><figure><img src="img/part-rack5.webp" alt="Bigger drying rack"></figure><h4>Bigger drying rack (120 coins)</h4><p class="what">Expands the rack from 3 hooks to 5.</p><p class="act">Hang more wet blankets at once during wet trips.</p></article>
+      <article class="fg-card"><figure><img src="img/part-curtains.webp" alt="Bus curtains"></figure><h4>Curtains (160 coins)</h4><p class="what">Adds window curtains along both sides of the bus.</p><p class="act">Pull them shut whenever the Tapper knocks on the glass.</p></article>
+      <article class="fg-card"><figure><img src="img/part-horns.webp" alt="Brass horns"></figure><h4>Horns (160 coins)</h4><p class="what">Big brass horns bolted onto the roof.</p><p class="act">Press F at the wheel for a louder call.</p></article>
+      <article class="fg-card"><figure><img src="img/part-rackfan.webp" alt="Heater fan"></figure><h4>Heater fan (200 coins)</h4><p class="what">Blows warm air over the drying rack.</p><p class="act">Cuts blanket drying time in half, from 20s to 10s.</p></article>
+      <article class="fg-card"><figure><img src="img/part-lamps.webp" alt="Brighter lamps"></figure><h4>Brighter lamps (240 coins)</h4><p class="what">Brighter cabin bulbs. Lou also bolts this on free after trip 1.</p><p class="act">Helps keep everyone's courage steady in the storm.</p></article>
+      <article class="fg-card"><figure><img src="img/part-rackup.webp" alt="Ceiling rack"></figure><h4>Ceiling rack (260 coins)</h4><p class="what">Moves the drying rack up high on a pulley.</p><p class="act">Keeps hanging blankets out of the driver's mirror.</p></article>
+      <article class="fg-card"><figure><img src="img/part-cocoa2.webp" alt="Two-tap cocoa"></figure><h4>Two-tap cocoa (280 coins)</h4><p class="what">Second tap on the cocoa machine. Lou gifts this free after trip 2.</p><p class="act">Pour two mugs at once during busy stretches.</p></article>
+      <article class="fg-card"><figure><img src="img/part-seats.webp" alt="Extra seats"></figure><h4>Extra seats (320 coins)</h4><p class="what">Unfolds six extra wall benches, growing from 12 seats to 18.</p><p class="act">Carry more kids and earn more coins on later trips.</p></article>
+      <article class="fg-card"><figure><img src="img/part-winch.webp" alt="Front winch"></figure><h4>Winch (320 coins)</h4><p class="what">Heavy front winch bolted to the nose of the bus.</p><p class="act">Pulls the bus out of deep mud much faster.</p></article>
+      <article class="fg-card"><figure><img src="img/part-door.webp" alt="Wide door"></figure><h4>Wide door (360 coins)</h4><p class="what">Heavy frame that widens the doorway. Needs two players or the crane to bolt.</p><p class="act">Makes stops and storm-wave catches much easier.</p></article>
+    </div>
+  </div>
+
+  <div class="fg-chap ch-people" id="fg-people">
+    <h3>People</h3>
+    <div class="fg-grid">
+      <article class="fg-card"><figure><img src="img/lou.webp" alt="Lou Carter"></figure><h4>Lou Carter</h4><p class="what">Tortoise mechanic who runs the workshop, refills cocoa, and gifts your first two big upgrades.</p><p class="act">Walk up to parts on his wall to buy and bolt them onto your bus.</p></article>
+      <article class="fg-card"><figure><img src="img/marge.webp" alt="Marge Novak"></figure><h4>Marge Novak</h4><p class="what">Bloodhound dispatcher in the lit glass office who talks over the bus radio.</p><p class="act">Listen for her warnings on the storm, parent calls, low gas, and the boss.</p></article>
+      <article class="fg-card"><figure><img src="img/boss.webp" alt="Arthur Cole"></figure><h4>Arthur Cole (trip 5+)</h4><p class="what">Tall heron boss who rides along every 5th trip checking lamps, puddles, upset kids, and wet blankets.</p><p class="act">Tidy up when Marge warns you (+3 coins per check, 15-coin fine for ice). Give him cocoa to pause him 10s, or stand near the rattling box.</p></article>
+      <article class="fg-card"><figure><img src="img/nikita.webp" alt="Nikita in a cardboard cap with a paper-plate wheel"></figure><h4>Nikita (trip 10+)</h4><p class="what">A fake in a cardboard cap and spare coat who wants to be a bus driver when Arthur Cole visits.</p><p class="act">Stay quiet or hand Arthur cocoa so Nikita joins your bus and fills cocoa mugs, or point at him so he becomes Arthur's assistant.</p></article>
+      <article class="fg-card"><figure><img src="img/mole.webp" alt="Albert Doyle holding a lantern"></figure><h4>Albert Doyle</h4><p class="what">Old mole in slippers who runs Lantern House at the end of every route.</p><p class="act">Walk sleeping kids to his door, or he comes onto the bus to fetch them himself.</p></article>
+      <article class="fg-card"><figure><img src="img/teacher.webp" alt="Mrs. Helen Park"></figure><h4>Mrs. Helen Park</h4><p class="what">Owl teacher standing by the gate at Oak School.</p><p class="act">Pull up to her gate to pick up the kids after school.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="end">
+  <h2>Then drive again</h2>
+  <p>Every trip gets harder, and the route never ends.</p>
+  <img src="img/bus-back.webp" alt="The bus drives away">
+</section>
+
+</main>
+</body>
+</html>
