@@ -75,7 +75,8 @@ local function carve(stop: Stop): Shapes?
 		local made = s:build(id)
 		local pieces: { [string]: MeshPart } = {}
 		if spot.pieces then
-			for key, make in spot.pieces(colour, mark) :: { [string]: () -> MeshPart? } do
+			local list = (spot.pieces :: any)(colour, mark) :: { [string]: () -> MeshPart? }
+			for key, make in list do
 				local p = make()
 				if p then
 					pieces[key] = p

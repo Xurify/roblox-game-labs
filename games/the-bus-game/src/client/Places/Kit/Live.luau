@@ -171,7 +171,7 @@ function Live.stand(self: Live, f: any, at: CFrame)
 	local w = self:at(at)
 	-- a figure looks along -Z of what it gets, our frame looks along +Z
 	w *= ang(0, math.pi, 0)
-	local put = f.place or f.sit
+	local put: any = if f.place then f.place else f.sit
 	put(f, w, true)
 end
 function Live.figure(self: Live, kind: string, look: number, o: { [string]: any }?): any?
@@ -258,9 +258,8 @@ function Live.greet(self: Live, kids: { string })
 			end
 			who:walk({ self:at(cf(x, 0, z)).Position }, function()
 				self:stand(who, cf(x, 0, z))
-				local wave = who.wave
-				if wave then
-					wave(who, 4)
+				if who.wave then
+					(who.wave :: any)(who, 4)
 				end
 			end)
 		end)

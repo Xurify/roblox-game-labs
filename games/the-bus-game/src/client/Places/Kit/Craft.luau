@@ -38,7 +38,7 @@ local MATS: { [string]: Mesh.BuildOptions } = {
 	glass = { material = Mat.SmoothPlastic, smooth = 20, reflectance = 0.12 },
 	water = { material = Mat.SmoothPlastic, smooth = 60, reflectance = 0.25 },
 }
-local MOST = 15000 -- triangles in one mesh; the engine stops at 20,000
+local MOST = 14000 -- triangles in one mesh; the engine refused 17,000 ("Normal count above limit")
 
 -- ---------------------------------------------------------------- not too much in one frame
 Craft.slice = 0.004
@@ -63,12 +63,7 @@ function Craft.on(self: Set, key: string): B
 		self.list[key] = l
 		table.insert(self.order, key)
 	end
-	local b = l[#l]
-	if #b.f > MOST * 3 then
-		b = Mesh.new()
-		table.insert(l, b)
-	end
-	return b
+	return l[1]
 end
 
 function Craft.put(self: Set, key: string, make: (B) -> (), at: CFrame?, shade: Mesh.Shade?)
@@ -179,18 +174,45 @@ local function shine(b: B, lamps: { Lamp }, own: boolean)
 	end
 end
 
+-- cuts a builder that has too many triangles for one mesh
+local function split(b: B): { B }
+	if #b.f <= MOST * 3 then
+		return { b }
+	end
+	local out = {}
+	local n = math.ceil(#b.f / 3 / MOST)
+	local each = math.ceil(#b.f / 3 / n) * 3
+	for from = 1, #b.f, each do
+		local part = Mesh.new()
+		local map: { [number]: number } = {}
+		for i = from, math.min(from + each - 1, #b.f) do
+			local v = b.f[i]
+			local id = map[v]
+			if not id then
+				id = part:vert(b.p[v], b.c[v])
+				map[v] = id
+			end
+			table.insert(part.f, id)
+		end
+		table.insert(out, part)
+		Craft.rest()
+	end
+	return out
+end
+
 export type Made = { parts: { MeshPart }, triangles: number }
 function Craft.build(self: Set, name: string): Made
 	local out: Made = { parts = {}, triangles = 0 }
 	for _, key in self.order do
-		for i, b in self.list[key] do
+		local whole = self.list[key][1]
+		if key ~= "glow" and key ~= "glass" and key ~= "water" then
+			shine(whole, self.lamps, key == "inner")
+		end
+		Craft.rest()
+		for i, b in split(whole) do
 			if #b.f == 0 then
 				continue
 			end
-			if key ~= "glow" and key ~= "glass" and key ~= "water" then
-				shine(b, self.lamps, key == "inner")
-			end
-			Craft.rest()
 			local o = table.clone(MATS[key] or MATS.plain)
 			o.name = name .. "_" .. key .. i
 			local part = b:build(o)

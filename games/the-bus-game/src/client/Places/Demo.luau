@@ -8,11 +8,11 @@ local Places = require(script.Parent)
 
 local Demo = {}
 local v3 = Vector3.new
-local ONLY: { string } = {}
+local ONLY: { string } = { "hares" }
 
 local function evening()
 	-- low golden sun behind the bus on the left, clear warm air
-	Lighting.ClockTime, Lighting.GeographicLatitude = 15.6, -38
+	Lighting.ClockTime, Lighting.GeographicLatitude = 15.6, 38
 	Lighting.Brightness, Lighting.ExposureCompensation = 2.7, 0.08
 	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(112, 96, 118), Color3.fromRGB(142, 124, 140)
 	Lighting.ColorShift_Top = Color3.fromRGB(255, 196, 128)

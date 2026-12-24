@@ -57,6 +57,25 @@ local function spans(x0: number, x1: number, y0: number, y1: number, holes: { Ho
 	return out
 end
 
+-- a board on a wall without the sides nobody sees: front, lower edge and both ends
+function House.board(b: B, at: CFrame, w: number, h: number, d: number, col: Color3)
+	local x, y, z = w / 2, h / 2, d / 2
+	local p = {
+		b:vert(at * v3(-x, -y, z), vary(col, 0.94)),
+		b:vert(at * v3(x, -y, z), vary(col, 0.94)),
+		b:vert(at * v3(x, y, z), col),
+		b:vert(at * v3(-x, y, z), col),
+		b:vert(at * v3(-x, -y, -z), vary(col, 0.6)),
+		b:vert(at * v3(x, -y, -z), vary(col, 0.6)),
+		b:vert(at * v3(x, y, -z), vary(col, 0.6)),
+		b:vert(at * v3(-x, y, -z), vary(col, 0.6)),
+	}
+	b:quad(p[1], p[2], p[3], p[4])
+	b:quad(p[5], p[6], p[2], p[1])
+	b:quad(p[2], p[6], p[7], p[3])
+	b:quad(p[5], p[1], p[4], p[8])
+end
+
 -- weatherboards, each a little different. edge(y) = from which x to which x the wall goes at that height
 function House.clap(
 	b: B,
@@ -89,10 +108,12 @@ function House.clap(
 			for k = 1, #cuts - 1 do
 				local x, w = (cuts[k] + cuts[k + 1]) / 2, cuts[k + 1] - cuts[k]
 				local t = hash(i * 3.1 + k, x)
-				b:box(
-					v3(w - 0.05, h + 0.12, 0.3),
-					0.03,
+				House.board(
+					b,
 					at * cf(x, y + h / 2, 0) * ang(-0.13, 0, (t - 0.5) * 0.008),
+					w - 0.05,
+					h + 0.12,
+					0.3,
 					vary(col, 0.88 + t * 0.2)
 				)
 			end
@@ -120,17 +141,16 @@ function House.skin(
 		lo, hi = math.min(lo, a), math.max(hi, d)
 	end
 	local xs: { number } = { lo, hi }
+	local function cut(list: { number }, at_: number, from: number, to: number)
+		if at_ > from and at_ < to then
+			table.insert(list, at_)
+		end
+	end
 	for _, h in holes do
-		for _, x in { h[1], h[2] } do
-			if x > lo and x < hi then
-				table.insert(xs, x)
-			end
-		end
-		for _, y in { h[3], h[4] } do
-			if y > y0 and y < y1 then
-				table.insert(ys, y)
-			end
-		end
+		cut(xs, h[1], lo, hi)
+		cut(xs, h[2], lo, hi)
+		cut(ys, h[3], y0, y1)
+		cut(ys, h[4], y0, y1)
 	end
 	local function fine(list: { number }): { number }
 		table.sort(list)
@@ -230,20 +250,45 @@ function House.shingles(b: B, at: CFrame, line: { Vector2 }, x0: number, x1: num
 			end
 			local tilt = ang(-0.1 - h2 * 0.04, (h1 - 0.5) * 0.05, 0)
 			local deep = row * (1.25 + h2 * 0.14)
-			if q.round then
-				b:extrude({
-					v2(ww * 0.48, deep / 2),
-					v2(-ww * 0.48, deep / 2),
-					v2(-ww * 0.48, -deep * 0.24),
-					v2(-ww * 0.3, -deep * 0.44),
-					v2(0, -deep * 0.52),
-					v2(ww * 0.3, -deep * 0.44),
-					v2(ww * 0.48, -deep * 0.24),
-				}, thick, 0.05, frame * cf(x, thick * 0.4 + h1 * 0.05, 0) * tilt * ang(-pi / 2, 0, 0), col)
-			else
-				b:box(v3(ww - 0.06, thick, deep), 0.03, frame * cf(x, thick * 0.4 + h1 * 0.05, 0) * tilt, col)
-			end
+			House.tile(
+				b,
+				frame * cf(x, thick * 0.4 + h1 * 0.05, 0) * tilt,
+				ww - 0.06,
+				deep,
+				thick,
+				col,
+				q.round == true
+			)
 		end
+	end
+end
+
+-- one shingle: its top and the edges you can see. x along the eave, z down the slope
+function House.tile(b: B, at: CFrame, w: number, deep: number, thick: number, col: Color3, round: boolean)
+	local e: { Vector2 } = if round
+		then {
+			v2(-w / 2, -deep / 2),
+			v2(-w / 2, deep * 0.2),
+			v2(-w * 0.32, deep * 0.42),
+			v2(0, deep * 0.52),
+			v2(w * 0.32, deep * 0.42),
+			v2(w / 2, deep * 0.2),
+			v2(w / 2, -deep / 2),
+		}
+		else { v2(-w / 2, -deep / 2), v2(-w / 2, deep / 2), v2(w / 2, deep / 2), v2(w / 2, -deep / 2) }
+	local top, low = {}, {}
+	local dark = vary(col, 0.7)
+	for i, p in e do
+		top[i] = b:vert(at * v3(p.X, thick / 2, p.Y), if p.Y > 0 then col else vary(col, 0.82))
+		low[i] = b:vert(at * v3(p.X, -thick / 2, p.Y), dark)
+	end
+	local up = at.UpVector
+	for i = 2, #e - 1 do
+		Carve.tri(b, top[1], top[i], top[i + 1], up)
+	end
+	for i = 1, #e - 1 do
+		local m = (e[i] + e[i + 1]) / 2
+		Carve.face(b, top[i], top[i + 1], low[i + 1], low[i], at:VectorToWorldSpace(v3(m.X, 0, m.Y + deep * 0.1)))
 	end
 end
 
