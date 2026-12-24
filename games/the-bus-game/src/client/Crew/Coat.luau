@@ -150,7 +150,12 @@ local function jacket(): Mesh.Builder
 		x = math.sign(x) * abs(x) ^ (2 / ROUND) * (w / 2 + 0.085)
 		z = math.sign(z) * abs(z) ^ (2 / ROUND) * (d / 2 + 0.085)
 		if z > 0 or abs(x) > 0.36 then
-			b:box(v3(0.03, 0.03, 0.095), 0.008, CFrame.lookAt(v3(x, 3.04, z), v3(x - sin(a) * 0.1, 3.04, z + cos(a) * 0.1)), THREAD)
+			b:box(
+				v3(0.03, 0.03, 0.095),
+				0.008,
+				CFrame.lookAt(v3(x, 3.04, z), v3(x - sin(a) * 0.1, 3.04, z + cos(a) * 0.1)),
+				THREAD
+			)
 		end
 	end
 	-- the flap down the front that carries the buttons, and the dark rings they sit in
@@ -172,7 +177,12 @@ local function jacket(): Mesh.Builder
 		local a, z = s * 0.56, s * 1.08
 		sewn(b, math.min(a, z), math.max(a, z), 1.6, 2.06, 0.05, -1, YELLOW, THREAD, 0.24)
 		sewn(b, math.min(a, z) - 0.03, math.max(a, z) + 0.03, 2.0, 2.2, 0.1, -1, DEEP:Lerp(YELLOW, 0.5), nil, 0.1)
-		b:lathe({ v2(0.05, 0), v2(0.04, 0.03), v2(0, 0.035) }, 8, CFrame.lookAt(surf(s * 0.82, 2.08, 0.1, -1), surf(s * 0.82, 2.08, 1, -1)) * Art.FACE, C.brass)
+		b:lathe(
+			{ v2(0.05, 0), v2(0.04, 0.03), v2(0, 0.035) },
+			8,
+			CFrame.lookAt(surf(s * 0.82, 2.08, 0.1, -1), surf(s * 0.82, 2.08, 1, -1)) * Art.FACE,
+			C.brass
+		)
 	end
 	-- a patch on the back, sewn on by somebody who was in a hurry, and the vent
 	sewn(b, 0.25, 0.86, 1.86, 2.36, 0.04, 1, C.coral, C.cream)
@@ -184,7 +194,12 @@ local function jacket(): Mesh.Builder
 		local x = math.sign(cos(a)) * abs(cos(a)) ^ (2 / ROUND) * (w / 2 + 0.01)
 		local z = math.sign(sin(a)) * abs(sin(a)) ^ (2 / ROUND) * (d / 2 + 0.01)
 		if z > 0 or abs(x) > 0.36 then
-			b:box(v3(0.028, 0.028, 0.09), 0.008, CFrame.lookAt(v3(x, 1.56, z), v3(x - sin(a) * 0.1, 1.56, z + cos(a) * 0.1)), THREAD)
+			b:box(
+				v3(0.028, 0.028, 0.09),
+				0.008,
+				CFrame.lookAt(v3(x, 1.56, z), v3(x - sin(a) * 0.1, 1.56, z + cos(a) * 0.1)),
+				THREAD
+			)
 		end
 	end
 	return b
@@ -347,7 +362,8 @@ local function hood(): Mesh.Builder
 			if z < -0.3 then
 				r *= 1 - (abs(z) - 0.3) * 0.1
 			end
-			local ring = Mesh.ring(cf(mid + v3(0, (1 - t) * 0.12, z * rz * k)), r * rx * 2 * k, r * ry * 2 * k, 30, 2.15)
+			local ring =
+				Mesh.ring(cf(mid + v3(0, (1 - t) * 0.12, z * rz * k)), r * rx * 2 * k, r * ry * 2 * k, 30, 2.15)
 			rings[i + 1] = ring
 		end
 		if flip then
@@ -422,7 +438,7 @@ local function cap(): Mesh.Builder
 		local a = -pi / 2 - 1.12 + i / 14 * 2.24
 		local dx, dz = cos(a), sin(a)
 		ids[i] = {
-			b:vert(v3(dx * 0.5, 0.1, dz * 0.5), INK_ or c(36, 30, 42)),
+			b:vert(v3(dx * 0.5, 0.1, dz * 0.5), c(36, 30, 42)),
 			b:vert(v3(dx * 0.72, 0.05, dz * 0.76 - 0.02), c(48, 42, 58)),
 			b:vert(v3(dx * 0.82, -0.05, dz * 0.94 - 0.03), c(66, 60, 80)),
 			b:vert(v3(dx * 0.8, -0.09, dz * 0.92 - 0.03), c(30, 26, 36)),
@@ -431,7 +447,14 @@ local function cap(): Mesh.Builder
 	end
 	for i = 1, 14 do
 		for k = 1, 4 do
-			Carve.face(b, ids[i - 1][k], ids[i][k], ids[i][k + 1], ids[i - 1][k + 1], if k <= 2 then v3(0, 1, -0.4) else v3(0, -1, -0.3))
+			Carve.face(
+				b,
+				ids[i - 1][k],
+				ids[i][k],
+				ids[i][k + 1],
+				ids[i - 1][k + 1],
+				if k <= 2 then v3(0, 1, -0.4) else v3(0, -1, -0.3)
+			)
 		end
 	end
 	-- the badge
@@ -471,7 +494,13 @@ local function ball(): Mesh.Builder
 			local t = i / n * 2 * pi
 			-- the cloth is gathered around the hole
 			local near = math.clamp(1 - (a - HOLE) / 0.95, 0, 1) ^ 1.6
-			local r = R * (1 + sin(t * 13) * 0.045 * near - near * 0.02 + math.noise(sin(t) * 1.6, cos(t) * 1.6, a * 1.4) * 0.03)
+			local r = R
+				* (
+					1
+					+ sin(t * 13) * 0.045 * near
+					- near * 0.02
+					+ math.noise(sin(t) * 1.6, cos(t) * 1.6, a * 1.4) * 0.03
+				)
 			local fold = 0.5 + 0.5 * sin(t * 13)
 			local col = YELLOW:Lerp(DEEP, near * (1 - fold) * 0.9)
 			ids[j][i] = b:vert(v3(sin(a) * cos(t) * r, sin(a) * sin(t) * r * 0.97, -cos(a) * r), col)
@@ -488,8 +517,12 @@ local function ball(): Mesh.Builder
 	local dark, mid = {}, {}
 	for i = 1, n do
 		local t = i / n * 2 * pi
-		dark[i] = b:vert(v3(sin(HOLE) * cos(t) * R * 0.98, sin(HOLE) * sin(t) * R * 0.95, -cos(HOLE) * R * 0.98), LINING)
-		mid[i] = b:vert(v3(sin(HOLE) * cos(t) * R * 0.94, sin(HOLE) * sin(t) * R * 0.92, -cos(HOLE) * R + 0.62), c(70, 36, 30))
+		dark[i] =
+			b:vert(v3(sin(HOLE) * cos(t) * R * 0.98, sin(HOLE) * sin(t) * R * 0.95, -cos(HOLE) * R * 0.98), LINING)
+		mid[i] = b:vert(
+			v3(sin(HOLE) * cos(t) * R * 0.94, sin(HOLE) * sin(t) * R * 0.92, -cos(HOLE) * R + 0.62),
+			c(70, 36, 30)
+		)
 	end
 	local deep = b:vert(v3(0, 0, -cos(HOLE) * R + 0.86), c(36, 20, 24))
 	for i = 1, n do
@@ -515,12 +548,26 @@ local function ball(): Mesh.Builder
 	b:blob(v3(0.17, 0.15, 0.15), 1, cf(knot), C.cream)
 	for s = -1, 1, 2 do
 		b:tube(
-			Mesh.curve({ knot, knot + v3(s * 0.26, 0.09, -0.1), knot + v3(s * 0.4, -0.02, -0.08), knot + v3(s * 0.2, -0.08, -0.04), knot }, 5),
+			Mesh.curve(
+				{
+					knot,
+					knot + v3(s * 0.26, 0.09, -0.1),
+					knot + v3(s * 0.4, -0.02, -0.08),
+					knot + v3(s * 0.2, -0.08, -0.04),
+					knot,
+				},
+				5
+			),
 			0.036,
 			5,
 			C.cream
 		)
-		b:tube(Mesh.curve({ knot, knot + v3(s * 0.12, -0.2, 0.0), knot + v3(s * 0.2, -0.36, 0.14) }, 4), 0.034, 5, C.cream)
+		b:tube(
+			Mesh.curve({ knot, knot + v3(s * 0.12, -0.2, 0.0), knot + v3(s * 0.2, -0.36, 0.14) }, 4),
+			0.034,
+			5,
+			C.cream
+		)
 		b:blob(Vector3.one * 0.13, 1, cf(knot + v3(s * 0.2, -0.4, 0.16)), C.coral)
 	end
 	-- the patch from the back of the coat and two seams
