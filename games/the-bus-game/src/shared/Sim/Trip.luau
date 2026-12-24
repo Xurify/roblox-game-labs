@@ -17,6 +17,7 @@ local Boss = require("./Boss") :: (any) -> any
 local Breaks = require("./Breaks") :: (any) -> any
 local Frozen = require("./Frozen") :: (any) -> any
 local Kind = require("./Kind") :: (any) -> any
+local Leaver = require("./Leaver") :: (any) -> any
 local Petrol = require("./Petrol") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
 local Rest = require("./Rest") :: (any) -> any
@@ -38,6 +39,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "tyre", piece = Breaks(H) },
 	{ id = "rest", piece = Rest(H) },
 	{ id = "boss", piece = Boss(H) },
+	{ id = "leaver", piece = Leaver(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -235,6 +237,7 @@ export type Trip = {
 	shutAt: number?,
 	hornAt: number?,
 	ropeAt: number?,
+	lookAt: number?, -- is anybody left on the road?
 	greeted: boolean,
 	twins: Twins?,
 	leaveAt: number?, -- in the workshop: the clock over the gate, only when somebody on board is a stranger
@@ -393,6 +396,8 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		dropped = 0, -- ... put down in the rain
 		spilled = 0,
 		broken = 0,
+		packed = 0, -- stood at the door with its bag
+		walked = 0, -- ... and really went
 		frozen = 0,
 		warmed = 0, -- carried to the heater in time
 		kind = 0, -- kinder answers to a danger
@@ -1192,6 +1197,7 @@ local function wishes(self: Trip, dt: number)
 			r.mood = math.max(0, r.mood + self.tune.GIVE_UP)
 			local o = r.with and self.riders[r.with]
 			want(self, r, nil, nil, true)
+			pieces(self, "gaveUp", r)
 			if o then
 				want(self, o, nil, nil, true)
 			end
@@ -1605,6 +1611,7 @@ local function legStart(self: Trip, i: number)
 	self.quiet = self.t + self.tune.QUIET
 	pieces(self, "leg", l)
 	setDoor(self, false)
+	rope(self) -- whoever ran out again before the door was shut
 	phase(self, "road")
 	-- no kids on board, but something to do for everybody who does not drive: Lou has aired the bus and mopped it badly
 	if i == 1 then
@@ -2503,6 +2510,7 @@ local function troubleStep(self: Trip)
 			tell(self, "trouble", { id = job.id, on = false })
 			self.work = nil
 			setDoor(self, false)
+			rope(self)
 			phase(self, "road")
 		end
 		return
@@ -3211,6 +3219,11 @@ function Trip.step(self: Trip, dt: number): { Event }
 		elseif self.phase == "caught" then
 			self.speed += (34 - self.speed) * math.min(1, dt)
 			stormStep(self)
+		end
+		-- nobody is left on the road, however they got there
+		if (self.phase == "road" or self.phase == "caught") and self.t > (self.lookAt or 0) then
+			self.lookAt = self.t + 1
+			rope(self)
 		end
 		if self.phase == "stop" or self.phase == "trouble" then
 			local gas = self.work ~= nil and self.work.id == "petrol"

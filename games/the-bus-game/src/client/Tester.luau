@@ -46,6 +46,7 @@ Tester.LIST = {
 		{ "Asleep", "want", "asleep" },
 		{ "To a stop, one asleep", "sleeper" },
 		{ "One freezes", "frozen" },
+		{ "One has had enough", "packs" },
 	},
 	{
 		"Courage",

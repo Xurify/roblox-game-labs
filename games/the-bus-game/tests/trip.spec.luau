@@ -1011,4 +1011,60 @@ return function(t)
 			end
 		end
 	)
+	-- ------------------------------------------------------------ a kid who has had enough (docs/wear.md, part 5)
+	t.test(
+		"forgotten twice it stands at the door: a paw or a cocoa keeps it, otherwise it walks and comes back",
+		function()
+			for _, how in { "paw", "cocoa", "kerb", "past" } do
+				local trip, pass = go({ 1, 2 }, { trip = 4 })
+				kids(trip)
+				trip.troubleDone, trip.dangerDone, trip.stations, trip.nail = true, true, {}, nil
+				trip:test("packs")
+				local d = heard(pass(0.1), "packs")
+				t.ok(d and d.on, how)
+				local r = trip.riders[d.id]
+				trip:place(2, BusPlan.IN)
+				if how == "paw" then
+					for _ = 1, 26 do
+						trip:act(2, "hold", "stay:" .. d.id, true)
+						pass(0.1)
+					end
+				elseif how == "cocoa" then
+					trip.members[2].item = "cocoa"
+					trip:act(2, "use", "stay:" .. d.id)
+					pass(0.1)
+				else
+					trip:test("leaves")
+					t.ok(heard(pass(0.1), "walker"), "it walks")
+					local came
+					for _ = 1, 500 do
+						local ahead = trip.walker and trip.walker.at - trip.dist or -99
+						trip:feel(
+							1,
+							if how == "kerb" then 1 else -1,
+							how == "kerb" and ahead < 60 and ahead > -14,
+							false
+						)
+						for _, e in pass(0.05) do
+							if e[1] == "walker" and e[2].step ~= "off" then
+								came = came or e[2].step
+							end
+						end
+						if came then
+							break
+						end
+					end
+					t.eq(came, if how == "kerb" then "in" else "missed")
+					if how == "past" then
+						trip.dist = trip:length() - 60
+						t.ok(heard(pass(14), "walker", function(x)
+							return x.step == "waits"
+						end))
+					end
+				end
+				t.eq(r.arms, nil, how .. ": back on its seat")
+				t.ok(trip.riders[d.id] ~= nil, "nobody is lost")
+			end
+		end
+	)
 end

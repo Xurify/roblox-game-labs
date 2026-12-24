@@ -9,8 +9,8 @@ Tune.LEAD_MOST = 120
 Tune.GAIN = 0.35 -- a second at full speed
 -- how fast the storm itself comes, a second, whatever the bus does. A stage begins gently and ends in the big storm; the
 -- second one has more to do in it, so its numbers are smaller. From trip 11 on the second list again, a little faster each time
-Tune.PACE = { -0.06, -0.1, -0.17, -0.27, -0.18, -0.2, -0.165, -0.195, -0.165, -0.185 }
-Tune.PACE_CREW = { { 0.62, 1.03, 1.03, 1.08 }, { 0.5, 1, 1.03, 1.02 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
+Tune.PACE = { -0.06, -0.1, -0.17, -0.27, -0.18, -0.17, -0.11, -0.12, -0.1, -0.11 }
+Tune.PACE_CREW = { { 0.62, 1.05, 1, 0.93 }, { 0.3, 0.97, 0.94, 0.9 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
 Tune.PACE_MORE = 0.01 -- with every stage after the second ...
 Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
 Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others
@@ -133,6 +133,11 @@ Tune.PRANK_GAP = 10 -- never the same one twice within so many seconds
 Tune.FOAM = 6 -- white for so long
 Tune.IN_BOX = 2 -- then the lid opens
 Tune.SAT = 1.1 -- on the floor
+
+-- a kid who has had enough (docs/wear.md, part 5)
+Tune.LEAVER_FROM = 2
+Tune.STAY = 2 -- seconds you hold its paw
+Tune.WALKER_AT = 0.4 -- of the next leg: there it trudges along the curb
 
 -- the break at Lou's
 Tune.PRAISE = 7 -- seconds until the shift report has said its word (and 0.7 for every photograph), then something moves

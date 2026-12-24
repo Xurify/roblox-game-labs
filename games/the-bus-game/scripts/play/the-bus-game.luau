@@ -147,7 +147,7 @@ return function(Lab)
 	-- through the door when needed, and along the aisle, not across the benches
 	local function path(to, near)
 		local p = here()
-		local inside, goal = math.abs(p.X) < 8.4 and math.abs(p.Z) < 24, math.abs(to.X) < 8.4 and math.abs(to.Z) < 24
+		local inside, goal = math.abs(p.X) < 8.4 and math.abs(p.Z) < 24, math.abs(to.X) < 9.6 and math.abs(to.Z) < 24
 		if inside ~= goal then
 			if inside then
 				if math.abs(p.Z + 16) > 1.4 and p.X < 4 then

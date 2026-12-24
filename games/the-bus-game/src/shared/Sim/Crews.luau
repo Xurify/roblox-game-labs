@@ -85,6 +85,8 @@ export type Bot = {
 	shave: any,
 	good: boolean?,
 	station: any,
+	walker: any,
+	stopsFor: boolean?,
 	broken: string?,
 	fixes: boolean?,
 	turns: boolean?, -- it wants to go in there
@@ -677,6 +679,16 @@ function Bot.tasks(self: Bot): { Task }
 			end
 		end)
 	end
+	local packer = (trip :: any).packer
+	if packer and phase ~= "caught" then
+		add("stay", bus.IN, 9, function()
+			Bot.go(self, bus.IN, 3)
+			Bot.act(self, "use", "ext:0")
+			Bot.hold(self, "stay:" .. packer, 4, function()
+				return (trip :: any).packer == packer
+			end)
+		end)
+	end
 	-- the kids
 	for id, r in trip.riders do
 		local w = r.want
@@ -898,6 +910,17 @@ local function driving(self: Bot): (number, boolean)
 	local stops = broken and self.fixes and trip.lead > 25 and not trip.danger and length - trip.dist > 130
 	if not l.wave and (stops or ((trip :: any).heat or 0) > 0.8 and self.style.know > 0.7) then
 		slow = true
+	end
+	local walker = (trip :: any).walker
+	if walker and not walker.missed and walker.at - trip.dist < 110 then
+		if self.walker ~= walker then
+			self.walker = walker
+			self.stopsFor = self.rng:chance(self.style.know)
+		end
+		if self.stopsFor then
+			to = 0.8
+			slow = slow or walker.at - trip.dist < 40
+		end
 	end
 	local st = (trip :: any).station
 	if st and st.step == "sign" then

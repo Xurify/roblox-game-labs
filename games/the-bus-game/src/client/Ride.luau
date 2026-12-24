@@ -1536,6 +1536,62 @@ function hear.nikita(d)
 	end
 	D.kit.moment("nikita", d)
 end
+-- ---------------------------------------------------------------- a kid who has had enough
+local ATDOOR = BusPlan.IN + v3(-1.6, 0, 2)
+function hear.packs(d)
+	local fig = figures[d.id] :: any
+	if not fig then
+		return
+	end
+	if d.on then
+		fig.packed = true
+		state.packer = d.id
+		local way = BusPlan.way(fig.seat or 1)
+		local points = {}
+		for i = #way, 1, -1 do
+			table.insert(points, way[i])
+		end
+		table.insert(points, ATDOOR)
+		call(fig.f, "bag", "packed")
+		call(fig.f, "walk", points)
+		call(fig.f, "sulk")
+		D.kit.sound("kid_packs", position(fig))
+		D.kit.moment("packs", d)
+	else
+		fig.packed, fig.roll, fig.base = nil, nil, nil
+		state.packer = nil
+		call(fig.f, "bag", nil)
+		if d.how ~= "home" then
+			toSeat(fig, 1, d.how ~= "seat")
+		end
+		if d.by then
+			D.kit.sound("kid_care", position(fig))
+		end
+	end
+end
+function hear.walker(d)
+	local fig = figures[d.id] :: any
+	if not fig then
+		return
+	end
+	if d.step == "off" then
+		-- it trudges along the curb with its bag
+		fig.packed = nil
+		fig.base = cf(BusPlan.KERB_X + 4, BusPlan.GROUND, 0)
+		fig.roll = legStart + d.at
+		D.kit.moment("walker", d)
+	elseif d.step == "missed" then
+		D.kit.sound("kid_missed", position(fig))
+		fig.roll, fig.base = nil, nil
+		call(fig.f, "place", cf(0, -60, 0))
+	elseif d.step == "in" then
+		D.kit.sound("kid_in", BusPlan.IN)
+	end
+	if d.step == "in" or d.step == "waits" then
+		fig.roll, fig.base = nil, nil
+		call(fig.f, "place", BusPlan.STEP_OUT * OUTWARD)
+	end
+end
 -- the bus itself breaks. It limps until somebody gets out and repairs it
 function hear.broken(d)
 	state.broken = if d.on then d.id else nil
@@ -2042,7 +2098,7 @@ local function offers(): { [string]: any }
 			add("bag:" .. id, function()
 				return position(fig) + v3(0, 1.6, 0)
 			end, "giveback", { rim = fig.f.model, range = 9, near = if (fig :: any).bag then 0.15 else 0 })
-		elseif fig.arms or fig.out or (fig :: any).loo then
+		elseif fig.arms or fig.out or (fig :: any).loo or (fig :: any).packed or fig.roll then
 			continue
 		elseif fig.seat then
 			local function at(): Vector3
@@ -2205,6 +2261,15 @@ local function offers(): { [string]: any }
 	for n, on in state.lamps do
 		if not on and not lacks("lamp", n) then
 			add("lamp:" .. n, BusPlan.LAMPS[n], "relight", { range = 9 })
+		end
+	end
+	if state.packer and figures[state.packer] then
+		local id = state.packer
+		local fig = figures[id]
+		if item == "cocoa" then
+			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "cocoa_give", { hold = false, rim = fig.f.model, near = 0.12 })
+		elseif not item then
+			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "sit_comfort", { hold = true, rim = fig.f.model, near = 0.12 })
 		end
 	end
 	if visitors.boss and item == "cocoa" then
