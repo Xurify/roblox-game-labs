@@ -163,12 +163,13 @@ return function(Lab)
 			end
 			print(
 				string.format(
-					"LAB_PERF row|%s|%d|%.4f|%.4f|%.4f|%.4f|%.1f",
+					"LAB_PERF row|%s|%d|%.4f|%.4f|%.4f|%.4f|%.4f|%.1f",
 					name,
 					n,
 					at(0.5),
 					at(0.95),
 					at(0.99),
+					at(0.999),
 					r[n],
 					over / n * 100
 				)
