@@ -61,7 +61,7 @@ local JOBS = {
 			Shape.sculpt(b, size, 4, cf(0, 0.64, 0), {
 				Shape.bump(0.75, -0.5, -0.3, 0.1, 0.12),
 				Shape.bump(-0.75, -0.5, -0.3, 0.1, 0.12),
-				Shape.bump(0, -0.55, -0.9, 0.07, 0.08),
+				Shape.bump(0, 0, -1, -0.07, 0.14), -- the hollow the eye lies in
 				Shape.bump(-0.1, 1, 0, 0.12, 0.06),
 			}, function(_, p)
 				return jelly(p.Y + 0.64 + 1.0)
@@ -180,7 +180,7 @@ local JOBS = {
 	eyes = {
 		key = "alieneyes",
 		make = function()
-			return Shape.whites(EYE)
+			return Shape.whites(EYE, nil, hex("1E4F4A"))
 		end,
 	},
 	iris = {
@@ -192,7 +192,7 @@ local JOBS = {
 	lid = {
 		key = "alienlids",
 		make = function()
-			return Shape.lid(EYE, hex("8FDF86"))
+			return Shape.lid(EYE, hex("8FDF86"), hex("1E4F4A"))
 		end,
 	},
 	brow = {

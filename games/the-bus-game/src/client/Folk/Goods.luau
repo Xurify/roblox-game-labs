@@ -67,10 +67,12 @@ local function wrapped(): BasePart?
 	local nu, nv = 30, 12
 	local function skin(u: number, v: number, out: number): Vector3
 		-- u: from the left edge in front, around the back, to the right edge in front
-		local a = (0.09 + u * 0.82) * 2 * pi -- 0 = front
+		-- pulled together at the chin, a little open over the knees
+		local gap = 0.03 + 0.045 * v
+		local a = (gap + u * (1 - 2 * gap)) * 2 * pi -- 0 = front
 		local front = (1 + cos(a)) / 2
 		local r = 0.5 + 0.3 * smooth(0, 0.35, v) + 0.12 * v
-		local fold = sin(a * 7 + v * 1.5) * 0.035 * v
+		local fold = sin(a * 7 + v * 1.5) * 0.04 * v + sin(a * 3 - 1) * 0.02
 		local y = 0.86 - v * 1.02 - (if v < 0.12 then -(0.12 - v) * 0.4 else 0)
 		r += fold + out
 		local x, z = sin(a) * r * 1.02, -cos(a) * r * 0.96
@@ -85,7 +87,7 @@ local function wrapped(): BasePart?
 			ids[i] = {}
 			for j = 0, nv do
 				local id = b:vert(
-					skin(i / nu, j / nv, if side == 0 then 0.035 else -0.035),
+					skin(i / nu, j / nv, if side == 0 then 0.045 else -0.035),
 					if side == 0 then WHITE else hex("E9D8BC")
 				)
 				b.u[id] = if side == 0 then v2(i / nu * 1.5, j / nv * 0.62) else v2(0.21, 0.07)
@@ -96,9 +98,9 @@ local function wrapped(): BasePart?
 			for j = 0, nv - 1 do
 				local p, q, r, s = ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]
 				if side == 0 then
-					b:quad(p, s, r, q)
-				else
 					b:quad(p, q, r, s)
+				else
+					b:quad(p, s, r, q)
 				end
 			end
 		end
@@ -118,7 +120,7 @@ local function wrapped(): BasePart?
 		table.insert(edge, skin(0, j / nv, 0))
 	end
 	local from = #b.p
-	b:tube(edge, 0.05, 6, hex("D9604B"))
+	b:tube(edge, 0.058, 7, hex("D9604B"))
 	for i = from + 1, #b.p do
 		b.u[i] = v2(0.21, 0.07) -- a light spot
 	end
@@ -176,6 +178,38 @@ local MAKE: { [string]: () -> BasePart? } = {
 			b:box(v3(0.1, 0.08, 0.1), 0.03, cf(cos(a) * 0.08, 0.2, sin(a) * 0.08) * ang(0.3 * i, a, 0.2), hex("FFF4EC"))
 		end
 		return Shape.shine(b, "Cocoa", 0.05)
+	end,
+	float = function()
+		-- cocoa that has left its mug: a fat wobbly drop with a tail, marshmallows and small drops around it
+		local b = Mesh.new()
+		local brown = hex("7E4629")
+		b:blob(v3(0.5, 0.42, 0.5), 3, cf(0, 0.2, 0), brown, function(d)
+			local wave = 1 + 0.09 * sin(d.X * 5 + 1) * cos(d.Z * 4) + 0.07 * sin(d.Y * 6)
+			return wave * (if d.Y < -0.55 then 1 + (-0.55 - d.Y) * 1.3 else 1)
+		end)
+		for i, p in b.p do
+			b.c[i] = brown:Lerp(hex("B8794A"), math.clamp((p.Y - 0.2) * 1.8, 0, 0.6))
+		end
+		for _, d in
+			{
+				{ 0.1, -0.2, 0.05, 0.12 },
+				{ 0.34, 0.12, -0.1, 0.09 },
+				{ -0.33, 0.38, 0.08, 0.1 },
+				{ -0.12, -0.34, -0.03, 0.07 },
+			}
+		do
+			b:blob(Vector3.one * d[4], 2, cf(d[1], d[2], d[3]), brown)
+		end
+		for i = 0, 2 do
+			local a = i * 2.2
+			b:box(
+				v3(0.15, 0.12, 0.15),
+				0.045,
+				cf(cos(a) * 0.13, 0.42 - i * 0.02, sin(a) * 0.13) * ang(0.35 * i, a, 0.25),
+				hex("FFF4EC")
+			)
+		end
+		return Shape.shine(b, "Float", 0.12)
 	end,
 	beard = function() -- cocoa on the upper lip
 		local b = Mesh.new()
@@ -330,7 +364,7 @@ function Goods.wrapped(): (BasePart?, CFrame)
 	return Goods.part("wrapped")
 end
 function Goods.load()
-	for _, name in { "wrapped", "mug", "cocoa", "beard", "extinguisher", "folded" } do
+	for _, name in { "wrapped", "mug", "cocoa", "float", "beard", "extinguisher", "folded" } do
 		template(name)
 	end
 end

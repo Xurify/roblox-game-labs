@@ -159,7 +159,13 @@ return function(Folk: any)
 		P.browUp, P.frown = 0.5, -0.45
 		P.mouth, P.shut = "wavy", 0
 		P.droop = 0.55
-		P.gazeAt = if t % 7 < 2 then BusPlan.BLANKETS.Position else P.gazeAt
+		-- up at you with big eyes, now and then over to the blankets
+		P.pitch += 0.1
+		if (t + self.n) % 7 < 1.8 then
+			P.gazeAt = BusPlan.BLANKETS.Position
+		elseif (t + self.n) % 7 < 5 then
+			P.gazeCam = true
+		end
 		if t > self.nextNoise then
 			self.nextNoise = t + self.rng:NextNumber(2.6, 4.4)
 			self:say("cold")

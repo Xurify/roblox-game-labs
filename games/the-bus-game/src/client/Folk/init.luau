@@ -763,7 +763,7 @@ function Folk.receive(self: any, item: string, honest: boolean): number
 		return 2
 	end
 	for _, name in { "mug", "cocoa" } do
-		local part, off = Goods.part(name)
+		local part, off = Goods.part(if name == "cocoa" and not honest then "float" else name)
 		if part then
 			self:add(part, name, off)
 		end

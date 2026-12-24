@@ -15,8 +15,8 @@ local EYES: Shape.Eyes =
 	{ x = 0.37, y = 0.7, z = -0.5, size = v3(0.4, 0.51, 0.26), turn = 0.46, iris = 0.86, tip = 0.06 }
 Duckling.EYES = EYES
 local FUR = {
-	{ fur = hex("FFCB3D"), pale = hex("FFF1B0"), inner = hex("FF9D6B"), beak = hex("F58A2C"), eye = hex("3F6FA8") },
-	{ fur = hex("FFE07A"), pale = hex("FFF9DC"), inner = hex("FFA98C"), beak = hex("EE7B3C"), eye = hex("6B4A2E") },
+	{ fur = hex("EFC04E"), pale = hex("FFF0BE"), inner = hex("FF9D6B"), beak = hex("F58A2C"), eye = hex("3F6FA8") },
+	{ fur = hex("F3D98C"), pale = hex("FFF6DC"), inner = hex("FFA98C"), beak = hex("EE7B3C"), eye = hex("6B4A2E") },
 	{ fur = hex("D9A64F"), pale = hex("FFE9A8"), inner = hex("F2906B"), beak = hex("E9803A"), eye = hex("4F7A4A") },
 }
 Duckling.FUR = FUR

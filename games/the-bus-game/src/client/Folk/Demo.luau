@@ -80,12 +80,28 @@ local SHOW: { [string]: () -> () } = {}
 local function studio(wall: string?)
 	Lighting.ClockTime, Lighting.GeographicLatitude = 9.2, 20
 	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromHex("948890"), Color3.fromHex("B2A49C")
-	part(v3(60, 1, 60), cf(0, 39.5, 0), "B98A5E", Enum.Material.WoodPlanks)
-	part(v3(60, 30, 1), cf(0, 50, 9), wall or "7FA6A0")
+	part(v3(160, 1, 120), cf(0, 39.5, 0), "9C7A5C", Enum.Material.WoodPlanks)
+	part(v3(160, 60, 1), cf(0, 60, 11), wall or "7FA6A0")
+	part(v3(160, 1.1, 0.4), cf(0, 40.55, 10.4), "E9DCC0")
 end
 local function bench(z: number, long: number)
-	part(v3(long, BusPlan.SEAT_Y, 1.9), cf(0, 40 + BusPlan.SEAT_Y / 2, z + 0.35), "A8463C", Enum.Material.Fabric)
-	part(v3(long, 2.6, 0.5), cf(0, 40 + BusPlan.SEAT_Y + 1.1, z + 1.5), "A8463C", Enum.Material.Fabric)
+	-- a padded bench like the ones in the bus
+	local b = Mesh.new()
+	local n = math.floor(long / 2.8 + 0.5)
+	local w = long / n
+	b:box(v3(long + 0.3, 0.9, 1.7), 0.12, cf(0, 0.45, z + 0.4), Shape.hex("7A4A30"))
+	for i = 1, n do
+		local x = (i - (n + 1) / 2) * w
+		b:box(v3(w - 0.05, 0.85, 2.0), 0.3, cf(x, BusPlan.SEAT_Y - 0.42, z + 0.3), Shape.hex("C25B4B"))
+		b:box(v3(w - 0.05, 2.3, 0.62), 0.28, cf(x, BusPlan.SEAT_Y + 1.05, z + 1.5), Shape.hex("C25B4B"))
+		Shape.button(b, cf(x, BusPlan.SEAT_Y + 1.2, z + 1.18), 0.1, Shape.hex("EBBE62"))
+	end
+	b:shade({ low = 0.8, high = 1.05, grain = 0.02, under = 0.2 })
+	local p = Shape.wear(b, "Bench", "cord", 1.2)
+	if p then
+		p.CFrame = cf(0, 40, 0) * cf((p:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+		p.Parent = props
+	end
 end
 local function seat(x: number, z: number): CFrame
 	return cf(x, 40 + BusPlan.SEAT_Y, z)
