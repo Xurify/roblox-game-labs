@@ -84,11 +84,23 @@ tell.OnClientEvent:Connect(function(topic: string, data: any)
 	end
 end)
 
+local began = os.clock()
+local marks: { string } = {} -- how long each step took, for the ready line in Studio
+local marked = began
+local function mark(name: string)
+	local t = os.clock()
+	if t - marked > 0.15 then
+		table.insert(marks, string.format("%s %.1f", name, t - marked))
+	end
+	marked = t
+end
+
 --[[ Every part is the real one as soon as its folder is there, otherwise the stand-in from Plain. Two parts are older than the
 plan: they are only taken when they say that they fit (PLAN = 2, or the function a new one has). ]]
 local plain = script.Parent:WaitForChild("Plain", 10) :: Folder
 local real: { string } = {}
 local function pick(name: string, where: string?, fits: ((any) -> boolean)?): any
+	mark("before " .. name)
 	local m = script.Parent:FindFirstChild(where or name)
 	if m and where and where ~= name and not m:IsA("ModuleScript") then
 		m = m:FindFirstChild(name)
@@ -107,7 +119,6 @@ end
 local function planned(m: any): boolean
 	return m.PLAN == BusPlan.PLAN
 end
-local began = os.clock()
 local world = Instance.new("Folder")
 world.Name = "World"
 world.Parent = workspace
@@ -173,9 +184,13 @@ local function moment(name: string, data: any?): number
 	return if m then m(name, data) else 0
 end
 
+mark("modules")
 local road = Road.new(world)
+mark("road")
 local bus = Bus.new(world)
+mark("bus")
 Ride.start({
+	mark = mark,
 	parent = world,
 	bus = bus,
 	road = road,
@@ -198,6 +213,7 @@ Ride.start({
 		feel:FireServer(steer, slow, arms)
 	end,
 })
+mark("ride")
 -- what makes itself in the background may take its time
 for _, part in { { Folk, "load" }, { Crew, "load" }, { Places, "load" }, { road, "load" } } do
 	local f = part[1][part[2]]
@@ -225,10 +241,12 @@ RunService:BindToRenderStep("Ride", Enum.RenderPriority.Camera.Value + 1, functi
 	road:step(dt)
 	bus:step(dt)
 end)
+mark("load, tester")
 local since = os.clock()
 while (not Ride.begun or assembling) and os.clock() - since < 20 do
 	task.wait()
 end
+mark("first state")
 -- the title, then you stand in the bus
 UserInputService.MouseIconEnabled = true
 local function play()
@@ -253,6 +271,10 @@ if Glass then
 	task.wait(0.4)
 end
 title()
+mark("title")
+if RunService:IsStudio() then
+	print("start-up: " .. table.concat(marks, ", "))
+end
 me:SetAttribute("Ready", true)
 me:SetAttribute("Parts", table.concat(real, " "))
 print(

@@ -401,6 +401,7 @@ function Start.trip(n: number)
 		name = "TripRoll",
 		w = 940,
 		h = 300,
+		x = 0.25, -- beside the mirror, not over it
 		y = 0.2,
 		from = "above",
 		level = true,

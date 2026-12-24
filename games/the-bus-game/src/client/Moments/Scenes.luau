@@ -157,35 +157,12 @@ local function titleShot(t: number): { number }
 	)
 end
 
--- whoever presses `Drive` drives, when nobody sits there yet
-local function takeWheel(): boolean
-	local n = now()
-	local root = Hands.root()
-	if not n.state or n.state.phase ~= "workshop" or n.state.driver or not root then
-		return false
-	end
-	root.CFrame = CFrame.lookAt(v3(-2, root.Position.Y, -14.4), v3(-5.2, root.Position.Y, -17.1))
-	root.AssemblyLinearVelocity = Vector3.zero
-	task.spawn(function()
-		for i = 1, 8 do
-			task.wait(if i == 1 then 0.45 else 0.3)
-			local s = now().state
-			if s.driver or s.phase ~= "workshop" then
-				return
-			end
-			hook.deps.ask("wheel", true)
-		end
-	end)
-	return true
-end
-
 local moments: { [string]: (any) -> number? } = {}
 function moments.title()
 	return 0
 end
-function moments.enter()
-	waiting = false
-	local mine = takeWheel()
+-- somebody sits down at the wheel: the engine starts
+function moments.ignite()
 	local cold = trip and trip.state().engine == 0
 	if trip then
 		trip.start(cold)
@@ -207,12 +184,18 @@ function moments.enter()
 			end
 		end)
 	end
+	return 0
+end
+
+-- out through the door backwards: you stand beside the bus and see where to get on
+function moments.enter()
+	waiting = false
 	local shot = Shots.ENTER
 	Moments.play({
 		name = "enter",
 		length = shot.length,
-		big = mine,
-		track = Glide.track(if Rig.calm or not mine then shot.calm else shot.keys),
+		big = true,
+		track = Glide.track(if Rig.calm then shot.calm else shot.keys),
 		enter = shot.enter,
 		leave = shot.leave,
 	})

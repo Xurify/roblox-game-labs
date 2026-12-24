@@ -10,6 +10,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
+local Cap = require(script.Parent.Cap)
 local Move = require(script.Parent.Move)
 local Set = require(script.Parent.Set)
 local Settings = require(script.Parent.Settings)
@@ -228,15 +229,9 @@ function Desk.plate(
 	local n = utf8.len(text) or #text
 	Settings.plate(b, text, math.min(h * 0.62, w * 0.86 / math.max(1, n * 0.46)))
 	Move.button(b, { act = act, hover = 1.05, press = 0.94, lean = 0.8 })
-	local input = UserInputService.PreferredInput
-	if letter and input ~= Enum.PreferredInput.Touch then
-		Set.key(
-			b,
-			if input == Enum.PreferredInput.Gamepad then (if letter == "Q" then "B" else "A") else letter,
-			w - 6,
-			h - 4,
-			9
-		)
+	-- it is clicked, and E works too without a sign. Only a gamepad has to be told
+	if letter and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+		Cap.new(b, if letter == "Q" then "B" else "A", w - 30, h / 2, 36)
 	end
 	return b
 end

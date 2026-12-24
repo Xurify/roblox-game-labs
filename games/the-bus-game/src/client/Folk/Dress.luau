@@ -587,7 +587,7 @@ function Dress.glasses(b: Mesh.Builder, e: Shape.Eyes, c: Color3, wide: number?)
 	for s = -1, 1, 2 do
 		local at = cf(e.x * s, e.y, e.z) * ang(0, -s * e.turn, 0) * cf(0, 0, -e.size.Z * 0.5 - 0.045)
 		local function rim(a: number): Vector3 -- a = 0 is the outer side
-			return free(at * v3(s * cos(a) * e.size.X * 0.66 * m, sin(a) * e.size.Y * 0.6 * m, 0), 0.03)
+			return free(at * v3(s * cos(a) * e.size.X * 0.92 * m, sin(a) * e.size.Y * 0.8 * m, 0), 0.03)
 		end
 		local ring = {}
 		for i = 0, 26 do

@@ -56,6 +56,13 @@ return function(t)
 		local riders = { { rider = { id = 7 }, seat = 1, mood = 0.7 } }
 		t.eq(Guide.pick(state("stop", { riders = riders }), plan, 1, {}, P), "job_drive_off")
 	end)
+	t.test("a kid at the door with a card still waits, also when the queue is empty", function()
+		local plan = { legs = { { stop = { kind = "school", waiting = { { rider = { id = 7 } } } } } } }
+		local at = { waiting = {}, spots = { { id = 7, spot = 1 } } }
+		local id, where = Guide.pick(state("stop", at), plan, 1, {}, P)
+		t.eq(id, "job_let_on")
+		t.eq(where, P.CARD_SPOTS[1])
+	end)
 	t.test("every kind of trouble may come: a tree says where to work, nothing falls over", function()
 		for _, id in { "tree", "mud", "tyre", "geese", "hole", "steam", "door", "headlamps" } do
 			local step, at = Guide.pick(state("trouble", { work = { id = id, done = 0 } }), nil, 1, {}, P)

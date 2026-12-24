@@ -5,10 +5,7 @@
   Title.isOpen()
 The camera belongs to whoever shows it. ]]
 local ContextActionService = game:GetService("ContextActionService")
-local UserInputService = game:GetService("UserInputService")
 
-local Goods = require(script.Parent.Goods)
-local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 local Roll = require(script.Parent.Roll)
 local Settings = require(script.Parent.Settings)
@@ -45,31 +42,6 @@ function Title.show(parent: Instance, name: string, play: () -> ())
 	b.Modal = true
 	b.Parent = root
 	Settings.plate(b, "Play", 72)
-	local input = UserInputService.PreferredInput
-	if input ~= Enum.PreferredInput.Touch then
-		local tag = Instance.new("Frame")
-		tag.Name = "Key"
-		tag.AnchorPoint = Vector2.new(0.5, 0.5)
-		tag.Position = UDim2.fromOffset(330, 98)
-		tag.Size = UDim2.fromOffset(56, 60)
-		tag.Rotation = 8
-		tag.BackgroundTransparency = 1
-		tag.ZIndex = 8
-		tag.Parent = b
-		Goods.image(tag, "key", 28, 30).ZIndex = 1
-		local l = Instance.new("TextLabel")
-		l.Name = "Letter"
-		l.BackgroundTransparency = 1
-		l.AnchorPoint = Vector2.new(0.5, 0.5)
-		l.Position = UDim2.fromOffset(28, 33)
-		l.Size = UDim2.fromOffset(40, 30)
-		l.FontFace = Look.CALM
-		l.TextSize = 26
-		l.TextColor3 = Color3.fromHex("43240F")
-		l.Text = if input == Enum.PreferredInput.Gamepad then "A" else "E"
-		l.ZIndex = 2
-		l.Parent = tag
-	end
 	local y = Move.spring(1, 11, 0.5)
 	y.to = 1
 	local came = false

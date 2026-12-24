@@ -389,7 +389,9 @@ do
 			end,
 		},
 	}
-	for name, job in Big.face(E, "hitch", hex("E9B95A"), SKIN:Lerp(hex("8E7FC0"), 0.5), hex("5A3A4A"), 0.03) do
+	for name, job in
+		Big.face(E, "hitch", hex("E9B95A"), SKIN:Lerp(hex("8E7FC0"), 0.5), hex("5A3A4A"), 0.03, nil, hex("FFFCF5"))
+	do
 		if name ~= "joy" then
 			jobs[name] = job
 		end
@@ -708,7 +710,7 @@ do
 			end,
 		},
 	}
-	for name, job in Big.face(E, "tap", hex("7A6AA8"), SKIN:Lerp(hex("9A8FBE"), 0.45), HAIR, 0.035) do
+	for name, job in Big.face(E, "tap", hex("7A6AA8"), SKIN:Lerp(hex("9A8FBE"), 0.45), HAIR, 0.035, nil, hex("FFFCF5")) do
 		if name ~= "joy" then
 			jobs[name] = job
 		end
