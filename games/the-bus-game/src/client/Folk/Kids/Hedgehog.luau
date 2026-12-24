@@ -95,11 +95,23 @@ local LOOKS: { { any } } = {
 }
 Hedgehog.looks = #LOOKS
 
+local TRUNK = {
+	{ 0.77, 0.6, 0.56, 0.0 },
+	{ 0.67, 0.94, 0.86, 0.0 },
+	{ 0.42, 1.2, 1.12, -0.02 },
+	{ 0.14, 1.34, 1.26, -0.04 },
+	{ -0.06, 1.28, 1.2, -0.02 },
+	{ -0.2, 1.0, 0.92 },
+	{ -0.25, 0.5, 0.42 },
+}
 Hedgehog.rig = {
+	trunk = TRUNK,
 	hip = 0.44,
 	neck = v3(0, 0.7, -0.04),
 	shoulder = v3(0.5, 0.52, -0.05),
-	arm = 0.6,
+	arm = 0.32,
+	foreLong = 0.39,
+	soft = { 0.175, 0.15 }, -- how thick the arm is, above and below the elbow
 	leg = { x = 0.26, long = 0.44 },
 	sitUp = 0.17,
 	eyes = EYES,
@@ -251,15 +263,7 @@ function Hedgehog.jobs(look: number): { [string]: Shape.Job }
 			key = k .. "body",
 			make = function()
 				local b = Mesh.new()
-				Dress.body(b, {
-					{ 0.77, 0.6, 0.56, 0.0 },
-					{ 0.67, 0.94, 0.86, 0.0 },
-					{ 0.42, 1.2, 1.12, -0.02 },
-					{ 0.14, 1.34, 1.26, -0.04 },
-					{ -0.06, 1.28, 1.2, -0.02 },
-					{ -0.2, 1.0, 0.92 },
-					{ -0.25, 0.5, 0.42 },
-				}, o)
+				Dress.body(b, TRUNK, o)
 				b:shade({ low = 0.86, high = 1.05, grain = 0.03, under = 0.22 })
 				return Shape.wear(b, "Jumper", o.cloth, 1.1)
 			end,
@@ -268,11 +272,21 @@ function Hedgehog.jobs(look: number): { [string]: Shape.Job }
 			key = k .. "arm",
 			make = function()
 				local b = Mesh.new()
-				Shape.arm(b, 0.6, 0.175, 0.15, if o.front == "bib" then o.base else o.base, o.trim, c.fur, c.inner)
+				Shape.upper(b, 0.32, 0.175, 0.15, o.base)
 				b:shade({ low = 0.95, high = 1.03, grain = 0.03, under = 0.1 })
 				return Shape.wear(b, "Arm", o.cloth, 1.1)
 			end,
 		},
+		fore = {
+			key = k .. "fore",
+			make = function()
+				local b = Mesh.new()
+				Shape.fore(b, 0.39, 0.15, o.base, o.trim, c.fur, c.inner)
+				b:shade({ low = 0.95, high = 1.03, grain = 0.03, under = 0.1 })
+				return Shape.wear(b, "Fore", o.cloth, 1.1)
+			end,
+		},
+
 		leg = {
 			key = k .. "leg",
 			make = function()

@@ -143,6 +143,7 @@ end
 local function rig(kid: any, e: Shape.Eyes, more: { [string]: any }): any
 	local r = kid.rig
 	return Big.rig(Big.join({
+		trunks = { Big.SKIRT, Big.TALL }, -- the mother, the father
 		eyes = e,
 		mouth = r.mouth * K,
 		mouthTip = r.mouthTip,

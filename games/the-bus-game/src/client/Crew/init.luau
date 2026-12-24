@@ -112,9 +112,9 @@ function Crew.carry(self: any, item: string?, model: Model?)
 	end
 	f.item = item
 	f:hold(nil)
-	local how = item and HOLD[item]
+	local how = item and HOLD[item] or (if item == "kid" and model then { "kid", 1 } else nil)
 	if not item or not how then
-		return -- an alien is put there by the glue: it is a figure of its own
+		return -- an alien, or a kid led by the hand, is put there by the glue: it is a figure of its own
 	end
 	if model then
 		-- a kid is handed over standing upright, looking to -Z: its feet are where it is held by

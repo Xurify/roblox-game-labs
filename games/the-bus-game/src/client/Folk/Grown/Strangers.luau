@@ -414,6 +414,7 @@ do
 		voice = "hitchhiker",
 		looks = 1,
 		rig = Big.rig({
+			trunk = false, -- he stoops, his long arms hang far away from him
 			hip = 4.3,
 			neck = v3(-0.16, 3.95, -0.12),
 			shoulder = v3(0.8, 3.42, -0.05),
@@ -722,6 +723,7 @@ do
 		voice = "tapper",
 		looks = 1,
 		rig = Big.rig({
+			trunk = false,
 			hip = 4.2,
 			neck = v3(0, 3.12, -0.12),
 			shoulder = v3(0.92, 2.66, -0.06),

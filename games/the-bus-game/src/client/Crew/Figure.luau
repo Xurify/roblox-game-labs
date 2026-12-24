@@ -11,7 +11,9 @@ It stands on `foot` (a frame on the ground that looks to -Z). Nothing here knows
   f:hold(model?, how)       a model with its foot at the pivot: "mug" "hug" "pole" "kid" "gun"
   f:pop() f:bump() f:startle() f:point(at) f:sticky(s) f:foam(s) f:hat(on)
   f:grip() -> CFrame        the middle between its two paws ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local client = script.Parent.Parent
+local Arms = require(ReplicatedStorage.Shared.Sim.Arms)
 local Mesh = require(client.Kit.Mesh)
 local Art = require(client.Bus.Inside.Art)
 local Goods = require(client.Folk.Goods)
@@ -180,6 +182,7 @@ function Figure.new(parent: Instance, animal: string, stripe: number): any
 		hands = {},
 		clear = 0,
 		roll = CFrame.identity,
+		trunk = Arms.trunk(Coat.TRUNK, Coat.ROUND, spec.coat.X, spec.coat.Y, spec.coat.Z),
 	}, Figure)
 	local function piece(template: MeshPart?, k: number?, color: Color3?): Piece
 		local part: BasePart
@@ -417,7 +420,7 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 	for i, h in hands do
 		local s = if i == 1 then -1 else 1
 		local g = cos(ph + (if s > 0 then 0 else pi)) * walk
-		h.at = mirror(s, 1.62 * wide + 0.12, 1.46 + abs(g) * 0.3 + sin(t * 1.5) * 0.015, -0.16 + g * 0.72)
+		h.at = mirror(s, 1.62 * wide + 0.12, 1.38 + abs(g) * 0.3 + sin(t * 1.5) * 0.015, -0.16 + g * 0.72)
 		h.pole = v3(s * 0.7, 0, 1)
 		h.turn = CFrame.identity
 	end
@@ -435,6 +438,12 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 		end
 		o.gripL, o.gripR = true, true
 		o.lean = -0.06
+	elseif how == "kid" and self.held then
+		-- a sleeping kid lies on both arms, in front of the coat: one paw under its back, one under its knees
+		R.at, R.pole = v3(0.78, 1.74, -1.86), v3(1, -0.5, 0.2)
+		L.at, L.pole = v3(-0.78, 1.82, -1.8), v3(-1, -0.5, 0.2)
+		o.gripL, o.gripR = true, true
+		o.lean, o.look, o.tilt = 0.07, -0.12, -0.06
 	elseif how == "kid" or how == "alien" then
 		-- Holding hands: right paw reaches down and out to hold the kid or fake's paw while walking beside them
 		local swingY = sin(ph) * 0.08 * walk
@@ -460,7 +469,7 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 		end
 	elseif how == "pole" then
 		R.at, R.pole = v3(0.84, 2.66, -1.18), v3(1, 0, 0.6)
-		L.at, L.pole = v3(0.26, 1.94, -1.42), v3(-1, -0.6, 0.2)
+		L.at, L.pole = v3(-0.12, 1.94, -1.52), v3(-1, -0.6, 0.2)
 		o.gripL, o.gripR = true, true
 	end
 	if self.gooey then
@@ -511,7 +520,8 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 			o.brow = -0.4
 		elseif kind == "lamp" or kind == "window" or kind == "curtain" then
 			local to = at or v3(0.6, 5.6, -0.9)
-			R.at, R.pole = to + v3(0, -0.45, 0) + v3(sin(t * 12) * 0.07, 0, 0), v3(1, 0, 0.6)
+			-- up beside its head, not through it
+			R.at, R.pole = v3(math.max(to.X, 0.95) + sin(t * 12) * 0.07, to.Y - 0.45, to.Z), v3(1, 0, 0.6)
 			L.at, L.pole = v3(-1.2, 2.3, -0.7), v3(-1, 0, 1)
 			o.look, o.lean, o.squat = 0.5, 0.05, -0.16 -- on its toes
 		elseif kind == "mess" then
@@ -519,7 +529,7 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 			o.lean, o.squat, o.yaw = -0.3, 0.24, k * 0.14
 			if how == "pole" then
 				R.at, R.pole = v3(0.7 + k * 0.32, 2.48, -1.25), v3(1, 0, 0.6)
-				L.at, L.pole = v3(0.12 + k * 0.44, 1.66, -1.62), v3(-1, -0.4, 0.2)
+				L.at, L.pole = v3(-0.22 + k * 0.3, 1.66, -1.66), v3(-1, -0.4, 0.2)
 				o.gripL, o.gripR = true, true
 			else
 				-- Bare-handed puddle wipe: crouch down and scrub with right paw
@@ -620,8 +630,17 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 		local p = self.pointing
 		p.left -= dt
 		local to = body:PointToObjectSpace(p.at)
-		local from = v3(1 * wide, 3.1, 0)
-		R.at, R.pole = from + (to - from).Unit * 1.72, v3(1, -0.4, 0.4)
+		-- with the arm on that side: the other one would have to go through its own chest
+		if not p.side or abs(to.X) > 0.6 then
+			p.side = if to.X < 0 then -1 else 1
+		end
+		local s: number = p.side
+		local h = if s < 0 then L else R
+		local from = v3(s * wide, 3.1, 0)
+		h.at, h.pole = from + (to - from).Unit * 1.72, v3(s, -0.4, 0.4)
+		if s < 0 then
+			o.gripL = false
+		end
 		if p.left <= 0 then
 			self.pointing = nil
 		end
@@ -924,14 +943,20 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 		q.at = (q.at :: Vector3):Lerp(h.at, 1 - exp(-dt * 16))
 		q.pole = (q.pole :: Vector3):Lerp(h.pole, 1 - exp(-dt * 12))
 		local a, b = UP * spec.arm, FORE * spec.arm
-		local from = v3(s * 1.13 * K.X, 3.06 * K.Y, -0.04)
-		local e, w = elbow(from, q.at, a, b, q.pole)
+		local limb = self.limb
+		if not limb then
+			-- the cuff is the thickest part of the sleeve, the paw sits right behind it
+			limb = { a = a, b = b, ra = 0.35, rb = 0.36, paw = 0.42, slide = 0.5 }
+			self.limb = limb
+		end
+		local from, e, w = Arms.solve(self.trunk, limb, v3(s * 1.13 * K.X, 3.06 * K.Y, -0.04), q.at, q.pole)
 		local U = body * aim(from, e, (e - (from + w) / 2) + v3(0, 0, 0.01))
 		local F = body * aim(e, w, (e - (from + w) / 2) + v3(0, 0, 0.01))
 		place(q.upper, U, nil, on)
 		place(q.fore, F, nil, on)
 		place(q.cuff, F, nil, on)
 		local P = F * cf(0, -b, 0) * h.turn
+		q.U, q.F = U, F
 		local isShut = if s > 0 then o.gripR or self.atWheel == true else o.gripL or self.atWheel == true
 		place(q.paw, P, nil, on and not isShut)
 		place(q.shut, P, nil, on and isShut)
@@ -984,7 +1009,7 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 			local long = v3(0.93, 0.36, 0).Unit
 			local back = v3(0, -0.72, 0.62)
 			back = (back - long * back:Dot(long)).Unit
-			local mid = v3(-0.36, 2.44 + sin(t * 1.5) * 0.03, -1.6)
+			local mid = v3(-0.3, 2.28 + sin(t * 1.5) * 0.03, -2.16)
 			at = body * CFrame.fromMatrix(mid - long * 1.25, long:Cross(back), long, back)
 		elseif how == "gun" then
 			if self.spraying or self.job == "fire" then

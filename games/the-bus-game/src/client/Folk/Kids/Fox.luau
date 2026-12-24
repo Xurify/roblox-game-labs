@@ -73,11 +73,23 @@ local LOOKS: { { any } } = {
 }
 Fox.looks = #LOOKS
 
+local TRUNK = {
+	{ 0.76, 0.5, 0.48, 0.0 },
+	{ 0.66, 0.78, 0.72, 0.0 },
+	{ 0.42, 1.0, 0.94, -0.01 },
+	{ 0.14, 1.12, 1.06, -0.03 },
+	{ -0.06, 1.1, 1.02, -0.02 },
+	{ -0.18, 0.9, 0.8 },
+	{ -0.23, 0.46, 0.4 },
+}
 Fox.rig = {
+	trunk = TRUNK,
 	hip = 0.46,
 	neck = v3(0, 0.74, -0.03),
 	shoulder = v3(0.42, 0.5, -0.06),
-	arm = 0.62,
+	arm = 0.31,
+	foreLong = 0.38,
+	soft = { 0.155, 0.135 }, -- how thick the arm is, above and below the elbow
 	leg = { x = 0.2, long = 0.46 },
 	sitUp = 0.17,
 	eyes = EYES,
@@ -249,15 +261,7 @@ function Fox.jobs(look: number): { [string]: Shape.Job }
 			key = k .. "body",
 			make = function()
 				local b = Mesh.new()
-				local s = Dress.body(b, {
-					{ 0.76, 0.5, 0.48, 0.0 },
-					{ 0.66, 0.78, 0.72, 0.0 },
-					{ 0.42, 1.0, 0.94, -0.01 },
-					{ 0.14, 1.12, 1.06, -0.03 },
-					{ -0.06, 1.1, 1.02, -0.02 },
-					{ -0.18, 0.9, 0.8 },
-					{ -0.23, 0.46, 0.4 },
-				}, o)
+				local s = Dress.body(b, TRUNK, o)
 				-- the strap of the bag, from one shoulder across the belly to the other hip
 				Shape.strap(
 					b,
@@ -289,11 +293,21 @@ function Fox.jobs(look: number): { [string]: Shape.Job }
 			key = k .. "arm",
 			make = function()
 				local b = Mesh.new()
-				Shape.arm(b, 0.62, 0.155, 0.135, o.base, o.trim, c.fur, c.inner)
+				Shape.upper(b, 0.31, 0.155, 0.135, o.base)
 				b:shade({ low = 0.95, high = 1.03, grain = 0.03, under = 0.1 })
 				return Shape.wear(b, "Arm", o.cloth, 1.1)
 			end,
 		},
+		fore = {
+			key = k .. "fore",
+			make = function()
+				local b = Mesh.new()
+				Shape.fore(b, 0.38, 0.135, o.base, o.trim, c.fur, c.inner)
+				b:shade({ low = 0.95, high = 1.03, grain = 0.03, under = 0.1 })
+				return Shape.wear(b, "Fore", o.cloth, 1.1)
+			end,
+		},
+
 		leg = {
 			key = k .. "leg",
 			make = function()

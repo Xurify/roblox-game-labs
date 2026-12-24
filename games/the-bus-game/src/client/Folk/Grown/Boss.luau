@@ -86,6 +86,7 @@ local function bill(b: Mesh.Builder, up: number, from: Vector3, long: number)
 end
 
 local rig = Big.rig({
+	trunk = BODY,
 	hip = 3.05,
 	neck = v3(0, 4.35, -0.35),
 	shoulder = v3(0.68, 1.86, -0.02),

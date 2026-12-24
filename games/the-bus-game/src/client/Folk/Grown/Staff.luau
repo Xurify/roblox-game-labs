@@ -547,6 +547,7 @@ do
 		voice = "owl",
 		looks = 1,
 		rig = Big.rig({
+			trunk = Big.SKIRT,
 			eyes = E,
 			mouth = v3(0, 0.62, -0.86),
 			nose = v3(0, 0.72, -1.0),

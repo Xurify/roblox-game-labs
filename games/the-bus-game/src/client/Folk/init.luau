@@ -51,6 +51,7 @@
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
+local Arms = require(ReplicatedStorage.Shared.Sim.Arms)
 local Shape = require(script.Shape)
 local Dress = require(script.Dress)
 local Goods = require(script.Goods)
@@ -375,6 +376,9 @@ function Folk.dress(self: any, kind: string, look: number, o: Options?)
 	self.kind, self.look, self.home = kind, look, o and o.home
 	self.info, self.rig, self.voice = k, k.rig, k.voice
 	self.mouth, self.item, self.beard, self.beardPart = "", nil, 0, nil
+	-- where the arms must not go: the mother in her skirt is another shape than the father
+	local rows: any = if k.rig.trunks then k.rig.trunks[(look - 1) % #k.rig.trunks + 1] else k.rig.trunk
+	self.trunk = if rows then Arms.trunk(rows) else nil
 	for name, part in made do
 		local list = string.split(name, "_")
 		local joint = list[1]

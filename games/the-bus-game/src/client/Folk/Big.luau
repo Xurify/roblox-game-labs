@@ -63,6 +63,7 @@ Big.SKIRT = {
 
 function Big.rig(more: { [string]: any }): any
 	local rig: { [string]: any } = {
+		trunk = Big.TALL,
 		hip = 1.74,
 		neck = v3(0, 1.94, -0.04),
 		shoulder = v3(0.84, 1.56, -0.02),

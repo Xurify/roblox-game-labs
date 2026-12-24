@@ -36,6 +36,15 @@ local BODY: { { number } } = {
 	{ 3.72, 1.06, 1.04 },
 }
 local ROUND = 2.3 -- a little squarer than an ellipse
+-- where arms must not go, from the neck down: the cloth with its band and yoke, then the skirt
+Coat.ROUND = ROUND
+Coat.TRUNK = { { 0.9, 2.6, 2.3 }, { 0.96, 2.76, 2.46 }, { 1.28, 2.5, 2.24 }, { 1.41, 2.66, 2.4 } } :: { { number } }
+for _, q in BODY do
+	table.insert(Coat.TRUNK, { q[1], q[2] + 0.1, q[3] + 0.1 })
+end
+table.sort(Coat.TRUNK, function(a: { number }, b: { number }): boolean
+	return a[1] > b[1]
+end)
 Coat.BUTTONS = { 2.38, 2.94 }
 
 local function size(y: number): (number, number)
