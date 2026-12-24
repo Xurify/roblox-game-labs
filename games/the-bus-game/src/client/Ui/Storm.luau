@@ -8,6 +8,7 @@ local Move = require(script.Parent.Move)
 local Set = require(script.Parent.Set)
 
 local Storm = {}
+Storm.half, Storm.low = 0, 0 -- the room it takes at the top of the picture, in pixels to each side and down
 local root: Frame
 local size: UIScale
 local needle: Frame
@@ -123,6 +124,7 @@ function Storm.step(dt: number)
 	local k = y:step(dt)
 	if not on and k < -0.98 then
 		root.Visible = false
+		Storm.half, Storm.low = 0, 0
 		return
 	end
 	root.Visible = true
@@ -131,6 +133,7 @@ function Storm.step(dt: number)
 	local small = Set.small()
 	local f = Set.fit(620, 420, if small then 0.42 else 0) * (if small then 1 else 0.82)
 	size.Scale = f
+	Storm.half, Storm.low = 222 * f, (352 + k * 480) * f
 	root.Position = UDim2.new(0.5, 0, 0, (210 + 8 + k * 480) * f)
 	local calm = Move.calm()
 	root.Rotation = if calm then 0 else math.sin(clock * 1.7) * 1.4 + math.noise(clock * 5, 1.5, 0.5) * 1.2

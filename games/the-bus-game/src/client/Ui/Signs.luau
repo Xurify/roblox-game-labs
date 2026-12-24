@@ -516,6 +516,7 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 		local leg = if p and p.legs then p.legs[state.leg or 0] else nil
 		Over.hold = state.phase ~= "road" or (leg ~= nil and leg.wave ~= nil)
 	end
+	Over.half, Over.low = Storm.half, Storm.low
 	Over.step(dt)
 	Card.step(dt)
 	Talk.step(dt)

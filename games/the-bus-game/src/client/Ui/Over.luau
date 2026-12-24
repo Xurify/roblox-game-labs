@@ -64,17 +64,22 @@ local function flat(): Frame
 	f.Parent = g
 	return f
 end
+Over.half, Over.low = 0, 0 -- the clock of the storm hangs here: nothing may lie behind it
 local function lay(f: Frame, cam: Camera, at: Vector3, size: UDim2)
 	local p = cam:WorldToViewportPoint(at)
 	f.Visible = p.Z > 0.6
 	if f.Visible then
 		local stud = cam.ViewportSize.Y / (2 * math.tan(math.rad(cam.FieldOfView) / 2) * p.Z)
-		f.Position = UDim2.fromOffset(p.X, p.Y)
 		-- very near it would fill the picture
 		local most = cam.ViewportSize.Y * 0.2
 		local w, h = size.X.Scale * stud + size.X.Offset, size.Y.Scale * stud + size.Y.Offset
 		local k = math.min(1, most / h)
 		f.Size = UDim2.fromOffset(w * k, h * k)
+		local mid = cam.ViewportSize.X / 2
+		local side = if p.X < mid then -1 else 1
+		local aside = math.max(0, Over.half + w * k / 2 - math.abs(p.X - mid))
+		local under = math.clamp((Over.low + 24 - (p.Y - h * k / 2)) / 48, 0, 1)
+		f.Position = UDim2.fromOffset(p.X + side * aside * (if Over.half > 0 then under else 0), p.Y)
 		f.ZIndex = math.max(1, 2000 - math.floor(p.Z * 10))
 	end
 end

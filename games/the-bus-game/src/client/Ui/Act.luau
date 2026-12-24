@@ -271,7 +271,7 @@ local function move(s: Sign, dt: number, on: boolean, cam: Camera, f: number)
 	local long = ((if s.first then 26 else 142) * math.clamp(k, 0, 1.3) + hit * 9) * f
 	local a = math.rad(turn * (if s.first then 1 else 0.5) + rest)
 	local hx, hy = x - math.sin(a) * long, y + math.cos(a) * long
-	local big = f * (if s.first then 1 else 0.78) * (if Set.small() then 1.25 else 1)
+	local big = f * (if s.first then 1 else 0.86) * (if Set.small() then 1.25 else 1)
 	s.size.Scale = math.max(0.01, big * (0.3 + 0.7 * k) * (1 - hit * 0.13))
 	s.frame.Position = UDim2.fromOffset(hx, hy)
 	s.frame.Rotation = turn
