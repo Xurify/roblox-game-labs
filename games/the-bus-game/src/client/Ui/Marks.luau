@@ -1,7 +1,7 @@
 --!strict
 --!native
 --[[ Marks: small drawings of the new game, written like the ones in Picto (a square from -1 to 1, y down; a main, b and c accents,
-x cut out): the thirteen marks of the homes (Town.HOMES) as "mark_<name>", what you can do, what a kid wants, warnings. ]]
+x cut out): the marks of the homes (Town.HOMES) as "mark_<name>", what you can do, what a kid wants, warnings. ]]
 local Canvas = require(script.Parent.Canvas)
 
 type Shape = Canvas.Shape
@@ -131,6 +131,23 @@ function D.mark_clock(add)
 	add("x", ring(0, 0, 0.58, 0.06))
 	add("x", pen({ 0, 0.02, 0, -0.42 }, 0.12))
 	add("x", pen({ 0, 0.02, 0.28, 0.16 }, 0.12))
+end
+function D.mark_kite(add)
+	add("a", poly({ 0.1, -0.86, 0.66, -0.3, -0.12, 0.46, -0.5, -0.34 }, 0.04))
+	add("x", pen({ 0.1, -0.86, -0.12, 0.46 }, 0.06))
+	add("x", pen({ 0.66, -0.3, -0.5, -0.34 }, 0.06))
+	add("b", pen(curve({ -0.12, 0.46, 0.08, 0.62, -0.14, 0.76, 0.06, 0.92 }, 6), 0.1))
+end
+function D.mark_key(add)
+	add("a", ring(0, -0.48, 0.3, 0.2))
+	add("a", pen({ 0, -0.16, 0, 0.84 }, 0.2))
+	add("a", pen({ 0, 0.74, 0.4, 0.74 }, 0.18))
+	add("a", pen({ 0, 0.4, 0.32, 0.4 }, 0.16))
+end
+function D.mark_acorn(add)
+	add("a", round({ -0.5, -0.06, 0.5, -0.06, 0.44, 0.4, 0, 0.88, -0.44, 0.4 }, 0.03))
+	add("b", both(oval(0, -0.3, 0.64, 0.3), pen({ 0, -0.5, 0.1, -0.86 }, 0.14)))
+	add("x", pen({ -0.7, -0.03, 0.7, -0.03 }, 0.06))
 end
 function D.mark_lantern(add)
 	add("a", pen(bow(0, -0.6, 0.2, 180, 360), 0.09))

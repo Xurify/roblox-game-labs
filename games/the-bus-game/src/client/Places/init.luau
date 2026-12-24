@@ -32,8 +32,17 @@ for _, m in script.Spots:GetChildren() do
 		SPOTS[m.Name] = m
 	end
 end
-local HOMES: { [string]: string } =
-	{ fam_01 = "Hares", fam_02 = "Hedgehogs", fam_09 = "Ducks", lantern = "LanternHouse" }
+local HOMES: { [string]: string } = {
+	fam_01 = "Hares",
+	fam_02 = "Hedgehogs",
+	fam_06 = "Street",
+	fam_07 = "Street",
+	fam_09 = "Ducks",
+	fam_13 = "Street",
+	fam_14 = "Street",
+	fam_15 = "Street",
+	lantern = "LanternHouse",
+}
 local KINDS: { [string]: string } =
 	{ school = "School", shelter = "Shelter", rescue = "Rescue", lantern = "LanternHouse" }
 
