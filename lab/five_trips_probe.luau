@@ -208,7 +208,7 @@ return function(Lab)
 		local maxLeg = 0
 		local done = false
 		local totalLegs = 0
-		while os.clock() - tStart < 75 do
+		while os.clock() - tStart < 150 do
 			local now = Ride.now()
 			local st = now.state
 			if not st then
@@ -243,14 +243,16 @@ return function(Lab)
 				local rescue = stop and stop.kind == "rescue"
 				local spots = st.spots or {}
 				local waved = false
-				for spot = 1, 3 do
-					local c = spots[spot] or spots[tostring(spot)]
-					local id = if type(c) == "table" then (c.id or (c.w and c.w.rider and c.w.rider.id)) else nil
-					if id then
-						setPos(BusPlan.CARD_SPOTS[if rescue then 2 else spot] + v3(0, 3.2, 0))
-						task.wait(0.08)
-						ask:FireServer("use", "wave", id)
-						waved = true
+				for _, c in spots do
+					if type(c) == "table" and c.id and c.spot then
+						local at = BusPlan.CARD_SPOTS[if rescue then 2 else c.spot]
+						if at then
+							setPos(at + v3(0, 3.2, 0))
+							task.wait(0.1)
+							ask:FireServer("use", "wave", c.id)
+							waved = true
+							task.wait(0.12)
+						end
 					end
 				end
 				if not waved then
@@ -261,14 +263,14 @@ return function(Lab)
 						ask:FireServer("wheel", true)
 					end
 				end
-				task.wait(0.3)
+				task.wait(0.35)
 			elseif now.phase == "road" then
 				if st.driver ~= Lab.player.UserId then
 					setPos(v3(-1, 3.4, -16))
 					task.wait(0.1)
 					ask:FireServer("wheel", true)
 				end
-				if (now.dist or 0) > 120 then
+				if (now.dist or 0) > 60 then
 					ask:FireServer("test", "skip")
 				end
 				task.wait(0.2)
