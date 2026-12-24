@@ -31,3 +31,5 @@ round with the owner, each with a check that fails by itself:
 7. **Hidden Studio play tests and simulated crews**: how to run them, in `lab/`.
 
 The checks 1 and 2 belong into `kit/`, so that every game gets them.
+
+Where it ended up: [LESSONS.md](LESSONS.md). `CLAUDE.md` tells every session to read it, so there is nothing to install or to switch on.
