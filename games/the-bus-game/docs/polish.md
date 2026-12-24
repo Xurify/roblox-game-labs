@@ -56,7 +56,7 @@ Our pictures are already richer than theirs. What we lack is **clarity, rhythm a
 | 9b | **A real break, and a best worker:** "The break at Lou's" in `design.md`. Stove, bench, the bus gets ready while you rest, the kids' drawing for one player, the caught aliens at their table | SIGNS draws the drawing; RULES, PLACES, CREW, KIDS the rest | drawing now, the rest right after joining |
 | 10 | **Half a second of dark.** The lamps fail for a moment before something comes, sometimes for nothing. Never more than once in 90 s | TROUBLE | now |
 | 11 | **Losing in one sentence:** which thing it was, where the storm caught you, and straight on. Never sell a way out of it | SIGNS | now |
-| 12 | **A place to meet strangers.** A depot with several buses, each with its places in front. Until then friends join by the Roblox menu | later, own part | before release |
+| 12 | **A place to meet strangers.** A depot with several buses, each with its places in front. The owner, 2026-12-24: friends join through the Roblox menu; a depot is "a far far idea", not for release | far idea | not planned |
 
 **The rule for all of them:** whatever you do is answered three times within a tenth of a second: it moves, it makes a sound, and something you can read has changed.
 
