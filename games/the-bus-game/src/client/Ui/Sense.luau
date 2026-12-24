@@ -173,7 +173,7 @@ end
 function Sense.step(dt: number, cam: Camera, busy: boolean)
 	local v = cam.ViewportSize
 	local small = Set.small()
-	local f = if small then math.max(Move.fitted, 0.62) else Move.fitted
+	local f = if small then math.max(Move.fitted, 0.75) else Move.fitted
 	held += dt
 	-- the radio hangs up there too: make room
 	topY.to = math.max((if small then 34 else 46) * f, Talk.space() + 36 * f)

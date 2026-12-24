@@ -38,6 +38,8 @@ type Panel = {
 	fill: Frame,
 	boxes: { Frame },
 	row: Frame,
+	word: TextLabel,
+	wide: number,
 	x: Move.Spring,
 	y: Move.Spring,
 	k: Move.Spring,
@@ -118,7 +120,7 @@ function Dash.build(parent: Instance)
 			icon.Size = UDim2.fromOffset(icon.Size.X.Offset / most * 50, icon.Size.Y.Offset / most * 50)
 		end
 		local word = if kind.word ~= "" then Words.get(kind.word) else ""
-		Set.text(f, word, 25, CREAM, H + 14 + 70, 20, 140, 30, { left = true, z = 3 })
+		local said = Set.text(f, word, 25, CREAM, H + 14 + 70, 20, 140, 30, { left = true, z = 3 })
 		local big = id == "caught"
 		local number = Set.text(
 			f,
@@ -148,6 +150,8 @@ function Dash.build(parent: Instance)
 			fill = fill,
 			boxes = {},
 			row = row,
+			word = said,
+			wide = wide,
 			x = Move.spring(-1, 12, 0.8),
 			y = Move.spring(0, 13, 0.85),
 			k = Move.spring(1, 6, 1),
@@ -159,6 +163,46 @@ function Dash.build(parent: Instance)
 		}
 	end
 	key(parent)
+end
+-- On a phone the letters are at least 22 pixels high: a wider panel, larger words, the bar a little lower
+local shaped = false
+local function most(l: TextLabel, size: number)
+	l.TextSize = size
+	local c = l:FindFirstChildOfClass("UITextSizeConstraint")
+	if c then
+		c.MaxTextSize = size
+	end
+end
+local function shape(small: boolean)
+	if small == shaped then
+		return
+	end
+	shaped = small
+	W = if small then 318 else 270
+	for id, p in panels do
+		if id == "coins" then
+			continue
+		end
+		local big = id == "caught"
+		p.wide = W
+		p.frame.Size, p.back.Size = UDim2.fromOffset(W, p.high), UDim2.fromOffset(W, p.high)
+		p.word.Position = UDim2.fromOffset(H + (if small then 12 + 80 else 14 + 70), if small then 23 else 20)
+		p.word.Size = UDim2.fromOffset(if small then 160 else 140, if small then 38 else 30)
+		most(p.word, if small then 32 else 25)
+		most(p.number, if big then 62 elseif small then 34 else 29)
+		p.number.Position = UDim2.fromOffset(
+			W - (if big then 62 else 50) - (if small then 2 else 0),
+			if big then 40 elseif small then 23 else 20
+		)
+		p.number.Size = UDim2.fromOffset(if small and not big then 76 else 96, if big then 66 else 40)
+		p.bar.Position = UDim2.fromOffset(H + 14, if small then 47 else 42)
+		p.bar.Size = UDim2.fromOffset(W - H - 30, if small then 12 else 14)
+		p.row.Position = UDim2.fromOffset(if big then 16 else H + 14, if big then 92 elseif small then 47 else 42)
+		for _, b in p.boxes do
+			b:Destroy()
+		end
+		p.boxes = {}
+	end
 end
 function Dash.calls(n: number)
 	rung = n
@@ -291,7 +335,8 @@ function Dash.step(dt: number, state: any, kids: () -> number, user: number, on:
 	end
 	local v = Set.view()
 	local small = Set.small()
-	local f = if small then math.max(Move.fitted, 0.62) else Move.fitted
+	shape(small)
+	local f = if small then math.max(Move.fitted, 0.72) else Move.fitted
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local left = corner == "left"
 	-- below Roblox's own buttons; with a finger beside the cog
