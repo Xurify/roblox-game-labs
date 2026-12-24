@@ -76,6 +76,7 @@ export type Land = {
 	moon: { dir: Vector3, size: number, water: boolean? },
 	layers: { Layer },
 	load: () -> (),
+	loadMore: (() -> ())?, -- optional background detail pass run after the title is visible
 	statics: ((
 		parent: Instance
 	) -> { folder: Folder, step: (frame: CFrame, d: number, dt: number, time: number, axis: CFrame) -> () })?,

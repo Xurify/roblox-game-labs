@@ -54,6 +54,9 @@ RunService.Heartbeat:Connect(function()
 	frame += 1
 end)
 function Craft.rest()
+	if Mesh.fast then
+		return
+	end
 	if os.clock() - clock > Craft.slice then
 		local before = frame
 		task.wait()

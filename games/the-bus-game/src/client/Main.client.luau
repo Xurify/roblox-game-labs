@@ -20,6 +20,8 @@ if RunService:IsStudio() and type(demo) == "string" then
 	Players.LocalPlayer:SetAttribute("DemoDone", true)
 	return
 end
+local Quality = require(script.Parent:WaitForChild("Quality", 20) :: any) :: any
+Quality.start()
 local Hands = require(script.Parent:WaitForChild("Hands", 20) :: any) :: any
 local Ride = require(script.Parent:WaitForChild("Ride", 20) :: any) :: any
 local Tester = require(script.Parent:WaitForChild("Tester", 20) :: any) :: any
@@ -100,12 +102,15 @@ local function reach(k: number)
 	end
 end
 -- behind that page nobody needs 60 pictures a second: more of every frame goes into building. Afterwards back to small bites
+local MeshKit = (require :: any)(script.Parent.Kit.Mesh)
 local function hurry(on: boolean)
+	MeshKit.fast = on
+	MeshKit.priority = if on then 1 else 2
 	for _, b in
 		{
-			{ "Places/Kit/Craft", "slice", 0.014, 0.004 },
-			{ "Road/Heaven", "budget", 0.006, 0.003 },
-			{ "Road", "slice", 0.01, 0.004 },
+			{ "Places/Kit/Craft", "slice", 0.035, 0.004 },
+			{ "Road/Heaven", "budget", 0.04, 0.003 },
+			{ "Road", "slice", 0.025, 0.004 },
 		} :: { { any } }
 	do
 		local m: Instance? = script.Parent
@@ -321,20 +326,19 @@ local function title()
 end
 do -- the road is already there: a place on it stands behind the title
 	local from = os.clock()
-	while not (road :: any).scene and os.clock() - from < 8 do
+	while not (road :: any).scene and os.clock() - from < 15 do
 		task.wait()
 	end
 	local ok, why = pcall(Ride.view, true)
 	if not ok then
 		warn("view: " .. tostring(why))
 	end
-	task.wait(0.35)
 end
 if Glass then
 	pcall(Glass.wipe)
-	task.wait(0.75)
 end
 title()
+Quality.watch()
 mark("title")
 -- The first landscape comes before all of that. When it had to share, people drove out of the gate into a black nothing
 task.spawn(function()
@@ -343,8 +347,20 @@ task.spawn(function()
 		task.wait()
 	end
 	hurry(false)
+	MeshKit.priority = 3
 	me:SetAttribute("Outside", os.clock() - from)
 	print(string.format("outside is there %.1f s after the title", os.clock() - from))
+	if (bus :: any).stream then
+		task.spawn(function()
+			pcall((bus :: any).stream, bus)
+		end)
+	end
+	if (road :: any).loadMore then
+		task.spawn(function()
+			pcall((road :: any).loadMore, road, { "HILL" })
+			me:SetAttribute("OutsideFull", true)
+		end)
+	end
 	for _, f in later do
 		task.spawn(f)
 	end

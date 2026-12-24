@@ -3781,6 +3781,11 @@ function Ride.start(deps: any)
 				shop.home[x] = x.CFrame
 			end
 		end
+		if shop.stream then
+			later(function()
+				call(shop, "stream")
+			end)
+		end
 	end
 	local press = Hands.onUse
 	Hands.onUse = function()

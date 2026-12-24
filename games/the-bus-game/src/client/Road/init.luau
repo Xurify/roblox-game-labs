@@ -52,6 +52,7 @@ local Heaven = require(script.Heaven)
 local Mesh = require(script.Kit.Mesh)
 local Weather = require(script.Weather)
 local Types = require(script.Types)
+local Quality = require(script.Parent.Quality)
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Stations = require(Shared.Sim.Stations)
 local Tune = require(Shared.Sim.Tune)
@@ -199,7 +200,7 @@ function Road.new(parent: Instance): Road
 		local l = Instance.new("PointLight")
 		l.Range = 34
 		l.Brightness = 0
-		l.Shadows = i == 1
+		l.Shadows = i == 1 and Quality.current.passingShadows
 		l.Parent = p
 		lights[i] = { part = p, light = l }
 	end
@@ -269,6 +270,20 @@ function Road.new(parent: Instance): Road
 		press = 1,
 	}, Road)
 	Road.now = self
+	Quality.onChange(function(settings)
+		self.lights[1].light.Shadows = settings.passingShadows
+		local scene = self.scene
+		if scene then
+			for _, item in scene.items do
+				local far = item.template:GetAttribute("Behind")
+				local wantShadow = item.template.CastShadow
+					and not (typeof(far) == "number" and far >= settings.propShadowBehind)
+					and not (settings.propShadowBehind == 0 and item.part.Size.Magnitude < 20)
+				item.part.CastShadow = wantShadow
+			end
+		end
+		self.moved = true
+	end)
 	return self
 end
 
@@ -310,17 +325,22 @@ function Road.load(self: Road, kinds: { string }?)
 			task.spawn(function()
 				self.skies[kind] = Heaven.paint(land.sky)
 				left -= 1
-				if land.dark then
-					self.skies[kind .. "*"] = Heaven.paint(land.dark, 256)
-				end
-				if land.late then
-					self.skies[kind .. "+"] = Heaven.paint(land.late.sky, 384)
-				end
 			end)
 			while left > 0 do
 				task.wait()
 			end
 			self.lands[kind] = land
+			-- dark and late skies are only needed later during storm/dusk
+			if land.dark or land.late then
+				task.spawn(function()
+					if land.dark and not self.skies[kind .. "*"] then
+						self.skies[kind .. "*"] = Heaven.paint(land.dark, 256)
+					end
+					if land.late and not self.skies[kind .. "+"] then
+						self.skies[kind .. "+"] = Heaven.paint(land.late.sky, 384)
+					end
+				end)
+			end
 		end)
 		self.loading[kind] = nil
 		if not ok then
@@ -339,13 +359,16 @@ local function take(self: Road, template: MeshPart): BasePart
 	local p = table.remove(pool)
 	if not p then
 		p = template:Clone()
-		-- what stands far away throws its shadow where nobody can tell
-		local far = template:GetAttribute("Behind")
-		if typeof(far) == "number" and far >= 500 then
-			(p :: BasePart).CastShadow = false
-		end
 		p.Parent = self.folder
 		self.count += 1
+	end
+	local far = template:GetAttribute("Behind")
+	local q = Quality.current
+	local cast = template.CastShadow
+		and not (typeof(far) == "number" and far >= q.propShadowBehind)
+		and not (q.propShadowBehind == 0 and (p :: BasePart).Size.Magnitude < 20)
+	if (p :: BasePart).CastShadow ~= cast then
+		(p :: BasePart).CastShadow = cast
 	end
 	return p :: BasePart
 end
@@ -596,9 +619,13 @@ end
 local function stream(self: Road, scene: Scene, d: number, most: number): boolean
 	local left = most
 	local done = true
+	local farScale = Quality.current.farScale
 	for index, layer in scene.land.layers do
-		local first = math.ceil((d - layer.behind) / layer.every)
-		local last = math.floor(math.min(d + layer.ahead, if layer.far then math.huge else scene.limit) / layer.every)
+		local layerScale = if layer.far then 1 else farScale
+		local first = math.ceil((d - layer.behind * layerScale) / layer.every)
+		local last = math.floor(
+			math.min(d + layer.ahead * layerScale, if layer.far then math.huge else scene.limit) / layer.every
+		)
 		if scene.to[index] < scene.from[index] or scene.to[index] < first then
 			scene.from[index], scene.to[index] = first, first - 1
 		end
@@ -635,6 +662,55 @@ local function stream(self: Road, scene: Scene, d: number, most: number): boolea
 		scene.from[index] = math.max(scene.from[index], first)
 	end
 	return done
+end
+
+-- Finishes background detail meshes for a landscape and re-streams synchronously in one frame (zero missing road).
+local moreLoaded: { [string]: boolean } = {}
+function Road.loadMore(self: Road, kinds: { string }?)
+	for _, name in kinds or LANDS do
+		local kind = known(name)
+		if moreLoaded[kind] then
+			continue
+		end
+		local land = self.lands[kind]
+		if not land or not land.loadMore then
+			continue
+		end
+		moreLoaded[kind] = true
+		local ok, err = pcall(land.loadMore)
+		if not ok then
+			warn("[Road] " .. kind .. " more: " .. tostring(err))
+		else
+			if land.statics then
+				local old = self.stages[kind]
+				local rebuilt = land.statics(self.folder)
+				self.stages[kind] = rebuilt
+				if self.scene and self.scene.land == land then
+					rebuilt.folder.Parent = self.folder
+					self.scene.statics = rebuilt
+				end
+				if old and (old :: any).folder then
+					(old :: any).folder:Destroy()
+				end
+			end
+			if self.scene and self.scene.land == land then
+				local scene = self.scene
+				for _, item in scene.items do
+					giveBack(self, item)
+				end
+				table.clear(scene.items)
+				table.clear(scene.parts)
+				table.clear(scene.frames)
+				table.clear(scene.lamps)
+				table.clear(scene.glows)
+				for i = 1, #scene.land.layers do
+					scene.from[i], scene.to[i] = 1, 0
+				end
+				stream(self, scene, self.from + self.distance, 10000)
+				self.moved = true
+			end
+		end
+	end
 end
 
 -- The legs that follow this one in the same landscape: their bends are there before anybody sees them.
@@ -1285,7 +1361,8 @@ local function lamps(self: Road, scene: Scene, d: number, dt: number)
 			return a.far < b.far
 		end)
 		local taken: { [Item]: boolean } = {}
-		for i = 1, math.min(3, #near) do
+		local maxLights = Quality.current.passingLights
+		for i = 1, math.min(maxLights, #near) do
 			taken[near[i].item] = true
 		end
 		for _, l in self.lights do

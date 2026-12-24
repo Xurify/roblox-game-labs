@@ -74,6 +74,7 @@ export type Bus = typeof(setmetatable(
 		head: number,
 		floats: Floats.Floats,
 		parts: { [string]: Parts.Part },
+		pendingParts: { [string]: number },
 		afloat: number, -- 0 on wheels, 1 on floats
 		pops: number, -- how many beads have swelled so far: Water listens to it
 		folded: number, -- the wheels
@@ -315,8 +316,9 @@ function Bus.new(parent: Instance): Bus
 		time = 0,
 		heads = headlights(model, shell.eyes),
 		head = 1,
-		floats = Floats.build(shell.outer, shell.model),
-		parts = Parts.build(shell),
+		floats = nil :: any,
+		parts = {} :: any,
+		pendingParts = {} :: { [string]: number },
 		afloat = 0,
 		pops = 0,
 		within = false,
@@ -349,6 +351,39 @@ function Bus.new(parent: Instance): Bus
 	end
 	self:setMap(1, 1)
 	return self
+end
+
+-- Floats (boat mode) and shop upgrade Parts (all hidden on trip 1) build after the title is up
+function Bus.stream(self: Bus)
+	local shell = self.shell
+	if not self.floats then
+		task.spawn(function()
+			local built = Floats.build(shell.outer, shell.model)
+			self.floats = built
+			if self.afloat > 0 then
+				built:set(self.afloat, self.time)
+			end
+		end)
+	end
+	if next(self.parts) == nil then
+		task.spawn(function()
+			local built = Parts.build(shell)
+			self.parts = built
+			local pending = self.pendingParts
+			if pending then
+				for id, k in pending do
+					if built[id] then
+						built[id]:set(k)
+					end
+				end
+				table.clear(pending)
+			end
+		end)
+	end
+	local washing: any = self.inside and (self.inside :: any).washing
+	if washing and washing.stream then
+		(washing.stream :: () -> ())()
+	end
 end
 
 function Bus.setLamp(self: Bus, row: number, k: number)
@@ -550,6 +585,10 @@ function Bus.part(self: Bus, id: string, k: number)
 		self.wide = math.clamp(k, 0, 1)
 		doorLook(self)
 	else
+		local pending = (self :: any).pendingParts :: { [string]: number }?
+		if pending then
+			pending[id] = k
+		end
 		local inside = self.inside :: any
 		if inside.part then
 			(inside.part :: any)(inside, id, k)
@@ -601,9 +640,12 @@ function Bus.mode(self: Bus, water: string, k: number): number
 		self.afloat = float
 		self.folded = fold
 		wheelsLook(self)
-		local pops = self.floats:set(float, self.time)
-		self.pops += pops
-		return pops
+		if self.floats then
+			local pops = self.floats:set(float, self.time)
+			self.pops += pops
+			return pops
+		end
+		return 0
 	end
 	return 0
 end
@@ -712,7 +754,7 @@ function Bus.step(self: Bus, dt: number)
 		self.roll = (self.roll + self.speed * dt / Shell.WHEEL) % (math.pi * 2)
 		wheelsLook(self)
 	end
-	if self.afloat > 0 then
+	if self.afloat > 0 and self.floats then
 		self.floats:set(self.afloat, t)
 	end
 	for _, pane in self.shell.panes do

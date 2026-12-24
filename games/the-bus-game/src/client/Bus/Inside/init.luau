@@ -96,6 +96,7 @@ function Inside.new(parent: Instance): Self
 	model.Name = "Inside"
 	model.Parent = parent
 	Inside.last = nil
+	Art.beginBatch()
 	local got: { [string]: any } = {}
 	local jobs: { () -> () } = {
 		function()
@@ -159,6 +160,7 @@ function Inside.new(parent: Instance): Self
 	while left > 0 do
 		task.wait()
 	end
+	Art.flushBatch(model)
 	local lights: { PointLight } = {}
 	for row, z in BusPlan.ROW_Z do
 		local bulb = Carve.part(model, Vector3.one * 0.2, cf(0, 7.7, z), Color3.new(1, 1, 1))

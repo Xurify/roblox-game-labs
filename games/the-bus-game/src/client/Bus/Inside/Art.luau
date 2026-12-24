@@ -5,6 +5,7 @@ cushion, a curtain and a raincoat come from the same hands. ]]
 local client = script.Parent.Parent.Parent
 local Kit = client.Road.Kit
 local Mesh = require(client.Kit.Mesh)
+local Batch = require(client.Kit.Batch)
 local Carve = require(Kit.Carve)
 local Paint = require(Kit.Paint)
 
@@ -262,10 +263,45 @@ function Art.patch(b: Mesh.Builder, at: CFrame, w: number, h: number, color: Col
 	end
 end
 
+local activeBatch: Batch.Collector? = nil
+local BATCH_STATIC: { [string]: string } = {
+	Kept = "InsidePlastic",
+	ToolRack = "InsidePlastic",
+	Instruments = "InsidePlastic",
+	LeverStand = "InsidePlastic",
+	LogBook = "InsidePlastic",
+	Switch = "InsidePlastic",
+	DashThings = "InsidePlastic",
+	ToyToad = "InsidePlastic",
+	Cups = "InsidePlastic",
+	Nets = "InsidePlastic",
+	Dash = "InsideWood",
+	Counter = "InsideWood",
+	Rack = "InsideWood",
+	LostBox = "InsideWood",
+	Rods = "InsideMetal",
+	Rails = "InsideMetal",
+}
+function Art.beginBatch()
+	activeBatch = Batch.new()
+end
+function Art.flushBatch(parent: Instance?)
+	local batch = activeBatch
+	activeBatch = nil
+	if batch then
+		Batch.flush(batch, parent)
+	end
+end
+
 -- Builds and puts it where it was modelled, dressed in cloth when asked.
 function Art.set(b: Mesh.Builder, parent: Instance?, name: string, o: any?): MeshPart?
 	local q = o or {}
 	q.name = name
+	local batchKey = BATCH_STATIC[name]
+	if activeBatch and batchKey and not q.dress then
+		Batch.add(activeBatch, batchKey, b, q)
+		return nil
+	end
 	local part = Carve.set(b, parent, CFrame.identity, q)
 	if part and q.dress then
 		Carve.dress(part, q.dress)

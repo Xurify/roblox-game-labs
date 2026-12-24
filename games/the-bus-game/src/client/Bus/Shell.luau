@@ -9,6 +9,7 @@ local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChil
 
 local Road = script.Parent.Parent.Road
 local Mesh = require(Road.Kit.Mesh)
+local Batch = require(script.Parent.Parent.Kit.Batch)
 local Carve = require(Road.Kit.Carve)
 local Front = require(script.Parent.Front)
 local Skin = require(script.Parent.Skin)
@@ -89,6 +90,15 @@ function Shell.holes(s: Skin.Skin): { [string]: Skin.Hole }
 	out.back = { a0 = s:back(-3.7), a1 = s:back(3.7), y0 = 6.2, y1 = 9, r = 1.35 }
 	out.hatch = { a0 = s:back(-2), a1 = s:back(2), y0 = 0.05, y1 = 5.05, r = 1.96 }
 	return out
+end
+
+local shellBatch: Batch.Collector? = nil
+local function addShell(b: Mesh.Builder, model: Model, o: Mesh.BuildOptions)
+	if shellBatch then
+		Batch.add(shellBatch, "ShellStatic", b, o)
+	else
+		Carve.set(b, model, CFrame.identity, o)
+	end
 end
 
 local function list(holes: { [string]: Skin.Hole }): { Skin.Hole }
@@ -344,7 +354,7 @@ local function paintwork(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mo
 			round(a - 2.06 + cos(t) * 0.17, 2.72 + sin(t) * 0.17, 0.1)
 		end
 	end
-	Carve.set(b, model, CFrame.identity, { smooth = 60, name = "Paintwork" })
+	addShell(b, model, { smooth = 60, name = "Paintwork" })
 
 	-- things that were put over a hole: tin with screws, and a plaster over a dent
 	local t = Mesh.new()
@@ -436,7 +446,7 @@ local function paintwork(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mo
 			)
 		end
 	end
-	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Patches" })
+	addShell(t, model, { smooth = 40, name = "Patches" })
 end
 
 local function trim(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
@@ -961,7 +971,7 @@ local function wheels(model: Model): { Moving }
 		end
 	end
 	fender:shade({ low = 0.72, high = 1.12, under = 0.4, grain = 0.05 })
-	Carve.set(fender, model, CFrame.identity, { smooth = 55, name = "Fenders", reflectance = 0.04 })
+	addShell(fender, model, { smooth = 55, name = "Fenders", reflectance = 0.04 })
 	-- what carries it: a frame, axles, a box of tools. You see it when the wheels fold
 	local under = Mesh.new()
 	for _, x in { -4, 4 } do
@@ -972,7 +982,7 @@ local function wheels(model: Model): { Moving }
 		under:blob(v3(1.6, 1, 1.4), 1, cf(0, -1.1, z), C.iron)
 	end
 	under:shade({ low = 0.8, high = 1.2 })
-	Carve.set(under, model, CFrame.identity, { smooth = 45, name = "Frame" })
+	addShell(under, model, { smooth = 45, name = "Frame" })
 	return out
 end
 
@@ -1190,7 +1200,7 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 	local sign = cf(0, 11.25, -23.75) * ang(-0.16, 0, 0)
 	b:box(v3(6.4, 1.7, 0.9), 0.36, sign, C.teal)
 	b:shade({ low = 0.86, high = 1.05, under = 0.3, grain = 0.05 })
-	Carve.set(b, model, CFrame.identity, { smooth = 45, name = "Dressing", reflectance = 0.05 })
+	addShell(b, model, { smooth = 45, name = "Dressing", reflectance = 0.05 })
 
 	local plate = Carve.part(model, v3(5.6, 1.15, 0.1), sign * cf(0, 0, -0.44), Color3.fromRGB(150, 120, 86), Mat.Neon)
 	plate.Name = "Sign"
@@ -1216,7 +1226,7 @@ local function face(s: Skin.Skin, model: Model): ({ BasePart }, { CFrame }, { Mo
 		end
 		moon:extrude(star, 0.04, 0.01, front * cf(p.X, p.Y, 0), C.navy)
 	end
-	Carve.set(moon, model, CFrame.identity, { smooth = 0, name = "Moon" })
+	addShell(moon, model, { smooth = 0, name = "Moon" })
 	return lenses, eyes, lids
 end
 
@@ -1258,7 +1268,7 @@ local function lamps(s: Skin.Skin, model: Model): { BasePart }
 			ball("Marker", p + out * 0.12, 0.42, C.burn)
 		end
 	end
-	Carve.set(rims, model, CFrame.identity, { smooth = 40, name = "Rims", reflectance = 0.05 })
+	addShell(rims, model, { smooth = 40, name = "Rims", reflectance = 0.05 })
 	return tail
 end
 
@@ -1301,7 +1311,7 @@ local function roof(s: Skin.Skin, model: Model)
 	b:lathe({ v2(0.5, 0.2), v2(0.5, 0.5), v2(0.36, 0.56) }, 14, cf(x + 0.4, base + 0.45, z), C.brass)
 	b:lathe({ v2(0.75, 0), v2(0.7, 0.12), v2(0, 0.62) }, 14, cf(x + 0.2, base + 3.75, z), C.coral)
 	b:shade({ low = 0.84, high = 1.05, under = 0.3, grain = 0.08 })
-	Carve.set(b, model, CFrame.identity, { smooth = 45, name = "Rack" })
+	addShell(b, model, { smooth = 45, name = "Rack" })
 
 	-- what children leave on a bus. In pieces, so that each can be tied down a little crooked
 	local bags = Mesh.new()
@@ -1407,6 +1417,9 @@ local function floors(s: Skin.Skin, inner: Skin.Skin, model: Model)
 			end
 			tint(b, Color3.fromRGB(150, 92, 60))
 			local part = Carve.set(b, model, CFrame.identity, { name = "Floor" })
+			if part then
+				part.CastShadow = false
+			end
 			Carve.dress(part, Paints.boards())
 		else
 			for k = 1, 72 do
@@ -1415,6 +1428,7 @@ local function floors(s: Skin.Skin, inner: Skin.Skin, model: Model)
 			local part = Carve.set(b, model, CFrame.identity, { name = "Under" })
 			if part then
 				part.Color = C.iron
+				part.CastShadow = false
 			end
 		end
 	end
@@ -1442,6 +1456,7 @@ function Shell.build(parent: Instance): Shell
 		room = nil,
 	}
 	local outs, ins = Shell.holes(outer), Shell.holes(inner)
+	shellBatch = Batch.new()
 	local jobs: { () -> () } = {
 		function()
 			outside(outer, model)
@@ -1493,6 +1508,11 @@ function Shell.build(parent: Instance): Shell
 	end
 	while left > 0 do
 		task.wait()
+	end
+	local batch = shellBatch
+	shellBatch = nil
+	if batch then
+		Batch.flush(batch, model)
 	end
 	return out
 end

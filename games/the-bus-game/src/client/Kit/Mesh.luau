@@ -14,10 +14,43 @@ local AssetService = game:GetService("AssetService")
 local Mesh = {}
 Mesh.__index = Mesh
 Mesh.pace = nil :: (() -> ())? -- called while building; may yield, so that carving does not hold up a frame
+Mesh.fast = false -- true while behind the loading screen: skips per-40-tri pacing yields
+Mesh.priority = 2 -- default priority (1 = critical boot, 2 = normal, 3 = background)
 
 local WHITE = Color3.new(1, 1, 1)
-local cos, sin, pi = math.cos, math.sin, math.pi
+local cos, sin, pi, floor = math.cos, math.sin, math.pi, math.floor
 local live = 0
+local MAX_LIVE = 7
+type Waiter = { priority: number, thread: thread }
+local waiters: { Waiter } = {}
+local function acquire(priority: number)
+	if live < MAX_LIVE and #waiters == 0 then
+		live += 1
+		return
+	end
+	local co = coroutine.running()
+	local entry: Waiter = { priority = priority, thread = co }
+	local inserted = false
+	for i = 1, #waiters do
+		if priority < waiters[i].priority then
+			table.insert(waiters, i, entry)
+			inserted = true
+			break
+		end
+	end
+	if not inserted then
+		table.insert(waiters, entry)
+	end
+	coroutine.yield()
+end
+local function release()
+	if #waiters > 0 then
+		local nextWaiter = table.remove(waiters, 1) :: Waiter
+		task.defer(nextWaiter.thread)
+	else
+		live -= 1
+	end
+end
 -- what the building costs: how many pieces, triangles, seconds of our own work, seconds of waiting for the engine
 Mesh.spent = { pieces = 0, triangles = 0, work = 0, baking = 0 }
 
@@ -37,6 +70,7 @@ export type BuildOptions = {
 	name: string?,
 	uv: number?, -- studs per texture tile for box-projected UVs (default 4)
 	collision: Enum.CollisionFidelity?, -- default Box; decoration should stay CanCollide = false
+	priority: number?, -- 1 = critical boot, 2 = normal, 3 = background
 }
 
 -- u: a place in a picture for single vertices; the others are mapped by `uv`
@@ -451,20 +485,26 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	end
 	local mid = (lo + hi) / 2
 	-- Weld corners by position so separately built pieces still shade smoothly where they meet.
-	local keyOf: { Vector3 } = {}
-	local groups: { [Vector3]: { number } } = {}
+	local keyOf: { any } = table.create(#p)
+	local groups: { [any]: { number } } = {}
 	for i, v in p do
-		keyOf[i] = (v * 100 + Vector3.one * 0.5):Floor()
+		local qx, qy, qz = floor(v.X * 100 + 0.5), floor(v.Y * 100 + 0.5), floor(v.Z * 100 + 0.5)
+		if qx >= -65536 and qx < 65536 and qy >= -65536 and qy < 65536 and qz >= -65536 and qz < 65536 then
+			keyOf[i] = ((qx + 65536) * 131072 + (qy + 65536)) * 131072 + (qz + 65536)
+		else
+			keyOf[i] = (v * 100 + Vector3.one * 0.5):Floor()
+		end
 	end
-	local fn: { Vector3 } = {}
-	local units: { Vector3 | false } = {} -- the direction of each face, worked out once: every corner asks its neighbours
+	local fn: { Vector3 } = table.create(nf) :: any
+	local units: { Vector3 | false } = table.create(nf) :: any -- the direction of each face, worked out once: every corner asks its neighbours
 	for i = 1, nf do
-		local a, b, d = p[f[i * 3 - 2]], p[f[i * 3 - 1]], p[f[i * 3]]
+		local i3 = i * 3
+		local a, b, d = p[f[i3 - 2]], p[f[i3 - 1]], p[f[i3]]
 		local n = (b - a):Cross(d - a)
 		fn[i] = n
 		units[i] = if n.Magnitude > 1e-7 then n.Unit else false
 		for k = -2, 0 do
-			local key = keyOf[f[i * 3 + k]]
+			local key = keyOf[f[i3 + k]]
 			local g = groups[key]
 			if not g then
 				g = {}
@@ -475,11 +515,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	end
 	local limit = cos(math.rad(o.smooth or 35))
 	local tile = o.uv or 4
-	-- The engine allows only 8 live editable meshes, so builds queue here and each one is baked and freed.
-	while live >= 6 do
-		task.wait()
-	end
-	live += 1
+	local invTile = 1 / tile
+	-- The engine allows only 8 live editable meshes, so builds queue here by priority and each one is baked and freed.
+	acquire(o.priority or Mesh.priority)
 	local source: EditableMesh? = nil
 	local held = true
 	local function free()
@@ -489,30 +527,62 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		end
 		if held then
 			held = false
-			live -= 1
+			release()
 		end
 	end
 	local ok, result = pcall(function(): MeshPart
 		local made: EditableMesh? = AssetService:CreateEditableMesh()
-		for _ = 1, 6 do
+		for _ = 1, 12 do
 			if made then
 				break
 			end
-			task.wait(0.4) -- the memory for open meshes and pictures is used up for the moment
+			task.wait(0.06) -- the memory for open meshes and pictures is used up for the moment
 			made = AssetService:CreateEditableMesh()
 		end
 		assert(made, "engine returned no EditableMesh (memory budget, or Mesh APIs are off)")
 		source = made
 		local em = made
 		local from, worked = os.clock(), 0
-		local vid: { number } = {}
-		local cid: { number } = {}
+		local vid: { number } = table.create(#p) :: any
+		local cid: { number } = table.create(#p) :: any
+		local colorCache: { [number]: number } = {}
+		local normalCache: { [number]: number } = {}
+		local uvCache: { [any]: number } = {}
+		local customU = self.u
+		local function getUv(ux: number, uy: number, raw: Vector2?): number
+			local qx, qy = floor(ux * 512 + 0.5), floor(uy * 512 + 0.5)
+			local uk: any
+			if qx >= -131072 and qx < 131072 and qy >= -131072 and qy < 131072 then
+				uk = (qx + 131072) * 262144 + (qy + 131072)
+			else
+				uk = tostring(qx) .. "," .. tostring(qy)
+			end
+			local cachedU = uvCache[uk]
+			if not cachedU then
+				cachedU = em:AddUV(raw or Vector2.new(ux, uy))
+				uvCache[uk] = cachedU
+			end
+			return cachedU
+		end
 		for i, v in p do
 			vid[i] = em:AddVertex(v - mid)
-			cid[i] = em:AddColor(c[i], 1)
+			local col = c[i]
+			local ck = floor(col.R * 255 + 0.5) * 65536 + floor(col.G * 255 + 0.5) * 256 + floor(col.B * 255 + 0.5)
+			local cachedC = colorCache[ck]
+			if not cachedC then
+				cachedC = em:AddColor(col, 1)
+				colorCache[ck] = cachedC
+			end
+			cid[i] = cachedC
 		end
+		local rest = if Mesh.fast then nil else Mesh.pace
+		local ns = { 0, 0, 0 }
+		local uvs = { 0, 0, 0 }
+		local cs = { 0, 0, 0 }
+		local v1, v2, v3
+		local isFullySmooth = (o.smooth or 35) >= 179
+		local smoothNorm: { [any]: number }? = if isFullySmooth then {} else nil
 		for i = 1, nf do
-			local rest = Mesh.pace
 			if rest and i % 40 == 0 then
 				worked += os.clock() - from
 				rest()
@@ -520,27 +590,50 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 			end
 			local u = units[i]
 			if u then
-				local ids = { f[i * 3 - 2], f[i * 3 - 1], f[i * 3] }
-				local face = em:AddTriangle(vid[ids[1]], vid[ids[2]], vid[ids[3]])
-				local ns, uvs, cs = {}, {}, {}
+				local i3 = i * 3
+				v1, v2, v3 = f[i3 - 2], f[i3 - 1], f[i3]
+				local face = em:AddTriangle(vid[v1], vid[v2], vid[v3])
 				local ax, ay, az = math.abs(u.X), math.abs(u.Y), math.abs(u.Z)
-				for k, v in ids do
-					local sum = Vector3.zero
-					for _, g in groups[keyOf[v]] do
-						local m = units[g]
-						if m and m:Dot(u) >= limit then
-							sum += fn[g]
+				local axis = if ay >= ax and ay >= az then 1 elseif ax >= az then 2 else 3
+				for k = 1, 3 do
+					local v = if k == 1 then v1 elseif k == 2 then v2 else v3
+					local vk = keyOf[v]
+					local nId: number? = nil
+					if smoothNorm then
+						nId = smoothNorm[vk]
+					end
+					if not nId then
+						local sum = Vector3.zero
+						for _, g in groups[vk] do
+							local m = units[g]
+							if m and (isFullySmooth or m:Dot(u) >= limit) then
+								sum += fn[g]
+							end
+						end
+						local nVec = if sum.Magnitude > 1e-7 then sum.Unit else u
+						local nk = (floor(nVec.X * 255 + 0.5) + 256) * 262144
+							+ (floor(nVec.Y * 255 + 0.5) + 256) * 512
+							+ (floor(nVec.Z * 255 + 0.5) + 256)
+						local cachedN = normalCache[nk]
+						if not cachedN then
+							cachedN = em:AddNormal(nVec)
+							normalCache[nk] = cachedN
+						end
+						nId = cachedN
+						if smoothNorm then
+							smoothNorm[vk] = cachedN
 						end
 					end
-					ns[k] = em:AddNormal(if sum.Magnitude > 1e-7 then sum.Unit else u)
-					local q = p[v] / tile
-					uvs[k] = em:AddUV(
-						if self.u[v]
-							then self.u[v]
-							elseif ay >= ax and ay >= az then Vector2.new(q.X, q.Z)
-							elseif ax >= az then Vector2.new(q.Z, -q.Y)
-							else Vector2.new(q.X, -q.Y)
-					)
+					ns[k] = nId
+					local customUv = customU[v]
+					if customUv then
+						uvs[k] = getUv(customUv.X, customUv.Y, customUv)
+					else
+						local q = p[v]
+						local ux = if axis == 2 then q.Z * invTile else q.X * invTile
+						local uy = if axis == 1 then q.Z * invTile else -q.Y * invTile
+						uvs[k] = getUv(ux, uy, nil)
+					end
 					cs[k] = cid[v]
 				end
 				em:SetFaceNormals(face, ns)

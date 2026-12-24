@@ -405,6 +405,11 @@ end
 
 local WARM = Color3.fromRGB(255, 128, 52)
 local FAR = cf(0, -300, 0)
+local function show(l: { part: BasePart }?, on: boolean)
+	if l then
+		l.part.Transparency = if on then 0 else 1
+	end
+end
 function Rack.build(model: Model): Rack
 	local hung = Instance.new("Model")
 	hung.Name = "Drying"
@@ -441,9 +446,6 @@ function Rack.build(model: Model): Rack
 			) :: any
 		end,
 		function()
-			r.big = Art.loose(frame(RUNGS, -12.5, -6.1), hung, "RackBig", { smooth = 40 }) :: any
-		end,
-		function()
 			local b, hot = heater()
 			Carve.set(b, model, cf(HEAT), { smooth = 50, name = "Heater", reflectance = 0.06 })
 			r.rods = Carve.set(hot, model, cf(HEAT), {
@@ -453,11 +455,21 @@ function Rack.build(model: Model): Rack
 				color = Color3.fromRGB(196, 74, 26),
 			})
 		end,
+	}
+	local laterJobs: { () -> () } = {
+		function()
+			r.big = Art.loose(frame(RUNGS, -12.5, -6.1), hung, "RackBig", { smooth = 40 }) :: any
+			show(r.big, r.five)
+		end,
 		function()
 			local b, w = fan()
 			r.guard =
 				Carve.set(b, model, cf(-7.7, 5.6, -11.9) * ang(-0.12, pi + 0.16, 0), { smooth = 50, name = "Fan" })
 			r.fan = Art.loose(w, model, "FanBlades", { smooth = 50 }) :: any
+			show(r.fan, r.windy)
+			if r.guard then
+				r.guard.Transparency = if r.windy then 0 else 1
+			end
 		end,
 		function()
 			heapPart()
@@ -476,7 +488,7 @@ function Rack.build(model: Model): Rack
 			seed = i * 1.9,
 		}
 		for n = 1, 3 do
-			table.insert(jobs, function()
+			table.insert(laterJobs, function()
 				local l = Art.loose(sheet(i, n), hung, "Hung" .. i, { smooth = 70 })
 				if l then
 					(l.part :: any).DoubleSided = true
@@ -498,6 +510,22 @@ function Rack.build(model: Model): Rack
 	end
 	while left > 0 do
 		task.wait()
+	end
+	-- optional upgrades and hanging wet blankets are unused on trip 1; build them when Bus.stream() runs
+	local streamed = false
+	(r :: any).stream = function()
+		if streamed then
+			return
+		end
+		streamed = true
+		for _, job in laterJobs do
+			task.spawn(function()
+				local ok, err = pcall(job)
+				if not ok then
+					warn("[Inside] rack later: " .. tostring(err))
+				end
+			end)
+		end
 	end
 	-- warm light from below
 	local lamp = Carve.part(model, Vector3.one * 0.1, cf(HEAT + v3(0.9, 0.7, 0)), Color3.new(1, 1, 1))
@@ -547,11 +575,6 @@ function Rack.build(model: Model): Rack
 	return r
 end
 
-local function show(l: { part: BasePart }?, on: boolean)
-	if l then
-		l.part.Transparency = if on then 0 else 1
-	end
-end
 function Rack.set(r: Rack, hang: { number }, damp: { number }, level: any, aside: boolean?)
 	r.five, r.windy = level.five == true, level.fan == true
 	show(r.small, not r.five)

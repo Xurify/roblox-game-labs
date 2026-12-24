@@ -6,6 +6,7 @@
 -- Or paint anything per pixel: Paint.image(128, 128, function(x, y) return r, g, b, a end)  (all 0..1)
 -- Painting yields (roughly 0.1 s for 360x200). Identical plates are cached. Client only.
 local AssetService = game:GetService("AssetService")
+local Mesh = require(script.Parent.Parent.Parent.Kit.Mesh)
 
 local Paint = {}
 
@@ -74,7 +75,7 @@ function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number
 			buffer.writeu8(buf, i + 2, clamp(b, 0, 1) * 255)
 			buffer.writeu8(buf, i + 3, clamp(a, 0, 1) * 255)
 		end
-		if os.clock() - clock > 0.008 then
+		if os.clock() - clock > (if Mesh.fast then 0.035 else 0.008) then
 			task.wait()
 			clock = os.clock()
 		end
