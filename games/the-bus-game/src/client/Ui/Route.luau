@@ -221,7 +221,7 @@ function Route.new(parent: Instance, at: CFrame): any
 			local card = if i > 0 then plan.legs[i].stop.card else nil
 			local mine = card ~= nil and table.find(state.cards, card) ~= nil
 			if mine and not s.kid then
-				s.kid = Set.kid(s.frame, card :: string, 78, 84, 62, { z = 5 })
+				s.kid = Set.kid(s.frame, card :: string, 78, 84, 62, { z = 5, today = true })
 				s.shake.v += 10
 				Move.sound("signs_rescue", 0.7)
 			elseif not mine and s.kid then

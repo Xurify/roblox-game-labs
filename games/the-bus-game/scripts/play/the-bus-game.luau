@@ -195,6 +195,24 @@ return function(Lab)
 		task.wait(0.6)
 	end
 	local cam = workspace.CurrentCamera
+	-- every picture on the workshop door, seen from the wheel: boards = { "cake", "cake+dark" }
+	if OPTIONS.boards then
+		local eye, to = Vector3.zero, Vector3.zero
+		game:GetService("RunService"):BindToRenderStep("Boards", 5000, function()
+			cam.CFrame = CFrame.lookAt(eye, to)
+		end)
+		for _, id in OPTIONS.boards do
+			ask:FireServer("test", "twist", id)
+			local name = "board-" .. (string.gsub(id, "+", "-"))
+			eye, to = BusPlan.DRIVER.Position + Vector3.new(0.3, 3.4, 0), Vector3.new(-6, 9, -55)
+			task.wait(2)
+			Lab.shot(name)
+			eye, to = Vector3.new(-8.5, 11, -36), Vector3.new(-8.5, 12, -55)
+			task.wait(0.4)
+			Lab.shot(name .. "-near")
+		end
+		game:GetService("RunService"):UnbindFromRenderStep("Boards")
+	end
 	local down = {}
 	local function hold(k, on)
 		if (down[k] or false) ~= on then
@@ -511,6 +529,67 @@ return function(Lab)
 		end
 		return true
 	end
+	-- the jobs of a twist (docs/contract.md): the cake, the mirror, the bags, the lamps
+	local function wrongLap(s)
+		local tw = s.state.twist
+		local home = {}
+		for _, r in s.state.riders do
+			home[r.rider.id] = r.rider.home
+		end
+		local mine = tw.hands[tostring(me)]
+		local first
+		for _, r in s.state.riders do
+			local id = r.rider.id
+			local owner = tw.laps[tostring(id)]
+			local still = r.seat and not r.up and not r.arms and not r.rider.costume
+			if still and mine and home[mine] == home[id] and not (owner and home[owner] == home[id]) then
+				return r, true
+			elseif still and not mine and owner and home[owner] ~= home[id] and not first then
+				first = r
+			end
+		end
+		return first, false
+	end
+	local function twistJob(s)
+		local tw = s.state.twist
+		if not tw or s.phase == "caught" then
+			return false
+		end
+		if tw.cake and not tw.cake.done and tw.cake.left > 0 and tw.cake.tilt > 0.3 and not s.item then
+			use(BusPlan.CAKE + Vector3.new(0, 3.65, 0), "cake_fix", false, true)
+			shot("cake-fix" .. tw.cake.left)
+			return true
+		end
+		if tw.mist and not s.item then
+			shot("mist")
+			use(BusPlan.MIRROR.Position, "wipe", false, true)
+			return true
+		end
+		if tw.laps and (not s.item or s.item == "bag") then
+			local r, give = wrongLap(s)
+			if r then
+				if use(BusPlan.SEATS[r.seat].at * Vector3.new(0, 1, -1), give and "lap_give" or "lap_take") then
+					shot(give and "bag-give" or "bag-take")
+					task.delay(0.8, shot, give and "bag-given" or "bag-in-paws")
+				end
+				return true
+			end
+		end
+		if table.find(tw.ids, "dark") and not s.item then
+			local lit = 0
+			for _, on in s.state.lamps do
+				lit += on and 1 or 0
+			end
+			for n, on in s.state.lamps do
+				if not on and lit < 4 then
+					use(BusPlan.LAMPS[n], "relight", false, true)
+					shot("relight" .. lit)
+					return true
+				end
+			end
+		end
+		return false
+	end
 	local function inside(s)
 		-- one is stiff with cold: that comes before everything else
 		for _, f in s.figures do
@@ -674,7 +753,7 @@ return function(Lab)
 			return true
 		end
 		-- two of the same: the one with the higher number is the copy
-		if OPTIONS.hunt ~= false then
+		if OPTIONS.hunt ~= false and not (s.state.twist and table.find(s.state.twist.ids, "class")) then
 			local by = {}
 			for id, f in s.figures do
 				if f.seat and not f.up then
@@ -701,6 +780,9 @@ return function(Lab)
 					return true
 				end
 			end
+		end
+		if twistJob(s) then
+			return true
 		end
 		if s.item == "wet" then
 			if #s.state.rack.hang < 3 then
@@ -995,6 +1077,14 @@ return function(Lab)
 				end
 				local rack = s.state.rack
 				need = need or rack ~= nil and rack.dry < 2 and #rack.damp > 0 and #rack.hang < 3 or s.item == "wet"
+				local tw = s.state.twist
+				need = need
+					or tw ~= nil and tw.cake ~= nil and not tw.cake.done and tw.cake.left > 0 and tw.cake.tilt > 0.5
+					or tw ~= nil and tw.mist
+					or tw ~= nil and tw.laps ~= nil and wrongLap(s) ~= nil
+					or tw ~= nil
+						and table.find(tw.ids, "dark") ~= nil
+						and not (s.state.lamps[1] and s.state.lamps[2])
 				need = need
 					or s.pull ~= nil
 					or s.item == "alien"

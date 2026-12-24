@@ -571,6 +571,43 @@ function Dress.cap(home: string?): BasePart?
 	return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = "Cap" }, Dress.marks())
 end
 
+-- a school bag that stands by itself, with the mark of its house on the flap. Its foot is at the origin, its front looks to -Z
+function Dress.satchel(home: string?): BasePart?
+	local h = home and Town.HOMES[home]
+	local col = if h then hex(h.colour) else hex("B9AFA0")
+	local b = Mesh.new()
+	Dress.bag(b, col, col:Lerp(WHITE, 0.14))
+	for i = 1, #b.p do
+		b.u[i] = PLAIN
+	end
+	local cell = (if h then CELL[h.mark] else nil) or 16
+	local cx, cy = ((cell - 1) % 4 + 0.5) / 4, ((cell - 1) // 4 + 0.5) / 4
+	local rows = {}
+	for k = 0, 2 do
+		local row = {}
+		for i = 0, 21 do
+			local a = i / 22 * 2 * pi
+			local r = k / 2
+			local p = v3(cos(a) * r, sin(a) * r, 0)
+			local id = b:vert(v3(0, 0.07, 0.485) + p * 0.25, WHITE)
+			b.u[id] = v2(cx + p.X * 0.118, cy - p.Y * 0.118)
+			row[i + 1] = id
+		end
+		rows[k + 1] = row
+	end
+	for k = 1, 2 do
+		for i = 1, 22 do
+			local j = i % 22 + 1
+			b:quad(rows[k][i], rows[k + 1][i], rows[k + 1][j], rows[k][j])
+		end
+	end
+	local turn = cf(0, 0.36, 0.17) * ang(0, pi, 0)
+	for i, p in b.p do
+		b.p[i] = turn * p
+	end
+	return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = "Satchel" }, Dress.marks())
+end
+
 -- ---------------------------------------------------------------- small things on a face
 -- Two rings, a bridge from ring to ring over the nose, two arms that run back along the head to the ears. Nothing sinks in:
 -- the skull says where the skin is

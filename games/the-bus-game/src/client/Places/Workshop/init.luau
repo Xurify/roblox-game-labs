@@ -32,6 +32,7 @@ local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
 local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 local Hall = require(script.Hall)
 local Front = require(script.Front)
+local Board = require(script.Board)
 local Gates = require(script.Gates)
 local Nook = require(script.Nook)
 local Office = require(script.Office)
@@ -319,6 +320,8 @@ function Shop.new(kit: TripTypes.Kit): any
 		t = 0,
 		items = {} :: { [string]: Item },
 		gates = {} :: { Gate },
+		boards = {} :: { { part: MeshPart, at: Vector3 } },
+		twists = "", -- what hangs on the door
 		open = { easy = true, pay = true },
 		tags = {},
 		bench = Nook.BENCH,
@@ -618,6 +621,48 @@ function Shop.gate(self: any, k: number)
 		local a = if on then smooth(k) * 1.72 else 0
 		g.part.CFrame = base * cf(g.hinge) * ang(0, a * g.turn, 0) * off(g.part)
 	end
+	-- today's twists hang on the door this trip drives out of: the first on the leaf in front of the wheel, the second beside it
+	for i, b in self.boards do
+		for _, g in self.gates :: { Gate } do
+			if g.pay == self.open.pay and g.turn == (if g.pay == (i == 1) then 1 else -1) then
+				b.part.CFrame = base
+					* cf(g.hinge)
+					* ang(0, smooth(k) * 1.72 * g.turn, 0)
+					* cf(b.at.X * g.turn, b.at.Y, b.at.Z)
+					* off(b.part)
+			end
+		end
+	end
+end
+-- the pictures of today's twists: { "cake" }, { "cake", "dark" }, or none
+Shop.pictures = {} :: { [string]: MeshPart }
+function Shop.twist(self: any, ids: { string }?)
+	local list = ids or {}
+	local key = table.concat(list, " ")
+	if key == self.twists then
+		return
+	end
+	self.twists = key
+	for _, b in self.boards do
+		b.part:Destroy()
+	end
+	self.boards = {}
+	if #list == 0 then
+		return
+	end
+	task.spawn(function()
+		local places = Board.places(#list)
+		for i, id in list do
+			local t = Shop.pictures[id] or Board.make(id)
+			if self.twists ~= key then
+				return
+			elseif t then
+				Shop.pictures[id] = t
+				table.insert(self.boards, { part = Mesh.place(t, CFrame.identity, self.model), at = places[i] })
+				self:gate(self.k)
+			end
+		end
+	end)
 end
 function Shop.behind(self: any, k: number)
 	self.shut = k
@@ -786,6 +831,7 @@ function Shop.ground(self: any, dt: number)
 	if plan ~= nil and plan ~= self.planned then
 		self.planned = plan
 		road:plan(plan)
+		self:twist(plan.twists)
 	end
 	local dist: number? = nil
 	if self.model.Parent then

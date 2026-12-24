@@ -16,13 +16,13 @@ Twist.TUNE = {
 	JOLT_EVERY = 6, -- seconds between two jolts that count for the kids
 	LAYERS = 3,
 	LAYER_PAY = 10, -- coins for each layer that arrives
-	LEAN = 0.055, -- of the cake, a second with the wheel turned all the way
+	LEAN = 0.045, -- of the cake, a second with the wheel turned all the way
 	CREEP = 0.007, -- ... and by itself
 	LEAN_BUMP = 0.3,
 	LEAN_BRAKE = 0.2,
 	STRAIGHTEN = 1.6, -- seconds
-	BURNS = 45, -- a lamp, once it is lit
-	AFRAID = 16, -- so often a kid in a dark row gets scared
+	BURNS = 60, -- a lamp, once it is lit
+	AFRAID = 20, -- so often a kid in a dark row gets scared
 	NODS = 5, -- seconds in its seat, then it sleeps
 	AWAKE = 25, -- so long a kid stays awake after a bump
 	CARRIED = 2, -- so many are still asleep at a house, one more at Lantern House
@@ -172,6 +172,11 @@ function Twist.piece(H: any): any
 	end
 
 	-- ------------------------------------------------------------ bags
+	-- a bag wears the mark of a house, so brothers and sisters may have each other's: nobody could tell them apart
+	local function fits(self: any, id: number, owner: number?): boolean
+		return owner ~= nil and (owner == id or self.bagHome[owner] == self.bagHome[id])
+	end
+	Piece.fits = fits
 	local function empty(self: any): any
 		return H.list(self, function(r: any)
 			return not r.alien and not r.rider.costume and self.laps[r.rider.id] == nil
@@ -181,12 +186,29 @@ function Twist.piece(H: any): any
 		local kids = H.list(self, function(r: any)
 			return not r.alien and not r.rider.costume
 		end)
-		self.laps = {}
-		if #kids > 1 then
-			self.rng:shuffle(kids)
-			for i, r in kids do
-				self.laps[r.rider.id] = kids[i % #kids + 1].rider.id
+		self.laps, self.bagHome = {}, {}
+		-- one house after the other, then everybody gets the bag from as many places on as the largest family has kids
+		self.rng:shuffle(kids)
+		local homes: { [string]: { any } } = {}
+		local order: { { any } } = {}
+		local most = 0
+		for _, r in kids do
+			local h = homes[r.rider.home]
+			if not h then
+				h = {}
+				homes[r.rider.home] = h
+				table.insert(order, h)
 			end
+			table.insert(h, r)
+			most = math.max(most, #h)
+			self.bagHome[r.rider.id] = r.rider.home
+		end
+		local line: { any } = {}
+		for _, h in order do
+			table.move(h, 1, #h, #line + 1, line)
+		end
+		for i, r in line do
+			self.laps[r.rider.id] = line[(i + most - 1) % #line + 1].rider.id
 		end
 		-- a fake brought its own: a lap without a bag would give it away at once
 		for _, r in H.list(self) do
@@ -207,10 +229,10 @@ function Twist.piece(H: any): any
 				-- off the bus. At the door it takes its own bag from whoever has it, and leaves that one the wrong one
 				self.laps[id] = nil
 				changed = true
-				if owner ~= id and self.riders[owner] then
+				if not fits(self, id, owner) and self.riders[owner] then
 					local who: number? = nil
 					for other, has_ in self.laps do
-						who = if has_ == id then other else who
+						who = if fits(self, id, has_) and not fits(self, other, has_) then other else who
 					end
 					local free = empty(self)
 					who = who or (if free then free.rider.id else nil)
@@ -218,7 +240,7 @@ function Twist.piece(H: any): any
 						self.laps[who] = owner
 					end
 				end
-			elseif owner ~= id and self.riders[owner] then
+			elseif not fits(self, id, owner) and self.riders[owner] then
 				r.mood = math.min(r.mood, T.WRONG_BAG)
 			end
 		end
@@ -269,7 +291,7 @@ function Twist.piece(H: any): any
 			or r.rider.costume
 			or r.alien
 			or m.item and not mine
-			or there == id
+			or fits(self, id, there)
 			or not mine and not there
 			or not H.near(self, m, H.seatAt(self, r.seat), 5)
 		then
@@ -278,16 +300,17 @@ function Twist.piece(H: any): any
 		end
 		m.did = self.t
 		self.laps[id], self.bagIn[m.user] = mine, there
-		if (there ~= nil) ~= (mine ~= nil) then
+		-- first whose bag it is, then that it is in the paw
+		told(self)
+		if there ~= mine then
 			H.carry(self, m, if there then "bag" else nil)
 		end
-		if mine == id then
+		if fits(self, id, mine) then
 			r.mood = math.min(1, r.mood + T.OWN_BAG)
 			self.stats.bags = (self.stats.bags or 0) + 1
 			H.credit(self, m.user, "comfort", 1, "bag")
 			H.tell(self, "care", { id = id, item = "bag", by = m.user })
 		end
-		told(self)
 	end
 
 	-- ------------------------------------------------------------ every step
@@ -353,8 +376,8 @@ function Twist.piece(H: any): any
 			self.woken = self.leg
 			local n = 0
 			for _, r in
-				calm(self, function(r)
-					return r.want == "asleep" and H.getsOff(r, stop)
+				calm(self, function(o)
+					return o.want == "asleep" and H.getsOff(o, stop)
 				end)
 			do
 				n += 1
@@ -364,8 +387,8 @@ function Twist.piece(H: any): any
 			end
 		end
 		for _, r in
-			calm(self, function(r)
-				return r.want == nil and self.t > r.busy + T.NODS and self.t > (r.awake or 0)
+			calm(self, function(o)
+				return o.want == nil and self.t > o.busy + T.NODS and self.t > (o.awake or 0)
 			end)
 		do
 			if not (soon and H.getsOff(r, stop)) and self.phase == "road" then
@@ -375,14 +398,14 @@ function Twist.piece(H: any): any
 	end
 	function STEP.class(self: any)
 		for _, r in
-			calm(self, function(r)
-				return (r.want == "cold" or r.want == "thirsty" or r.want == "scared") and r.twinAt ~= r.since
+			calm(self, function(k)
+				return (k.want == "cold" or k.want == "thirsty" or k.want == "scared") and k.twinAt ~= k.since
 			end)
 		do
 			r.twinAt = r.since
 			for _, o in
-				calm(self, function(o)
-					return o ~= r and o.want == nil and o.rider.kid == r.rider.kid
+				calm(self, function(k)
+					return k ~= r and k.want == nil and k.rider.kid == r.rider.kid
 				end)
 			do
 				H.want(self, o, r.want)
@@ -469,8 +492,8 @@ function Twist.piece(H: any): any
 	function Piece.use(self: any, m: any, kind: string, n: number?): boolean?
 		if kind == "horn" and has(self, "asleep") and self.driver == m.user then
 			for _, r in
-				H.list(self, function(r: any)
-					return r.want == "asleep" and not r.arms and not r.frozen
+				H.list(self, function(o: any)
+					return o.want == "asleep" and not o.arms and not o.frozen
 				end)
 			do
 				r.mood = math.max(0, r.mood - 0.2)
@@ -519,7 +542,7 @@ function Twist.piece(H: any): any
 		n += if self.cake and not self.cake.done and self.cake.left > 0 and self.cake.tilt > 0.5 then 1 else 0
 		n += if self.misty then 1 else 0
 		for id, owner in self.laps or {} do
-			if owner ~= id and self.riders[owner] then
+			if not fits(self, id, owner) and self.riders[owner] then
 				n += 1
 				break
 			end

@@ -102,12 +102,22 @@ function Town.houses(kinds: { [string]: boolean }): { [string]: { string } }
 	return out
 end
 
+-- on a trip where every kid is the same animal (the twist "hedgehogs"): Ride sets it from the plan, only for the pictures
+Town.all = nil :: string?
+function Town.kind(kid: string): string?
+	local k = Town.KIDS[kid]
+	return if k then Town.all or k.kind else nil
+end
+
 -- Who opens the door for these kids: grown-ups are always what their kids are. In the Lantern House many families live side by
 -- side, so there the parents of whoever gets off come down. The first one is for the first kid. A friend who shares a house with
 -- a family of another kind finds its own grown-up beside theirs
 function Town.family(home: string, kids: { any }): { string }
 	local h = Town.HOMES[home]
 	local out: { string } = {}
+	if Town.all then
+		return { Town.all }
+	end
 	if home ~= "lantern" then
 		table.insert(out, if h then h.kind else "hare")
 	end

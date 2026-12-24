@@ -872,11 +872,14 @@ function Bot.tasks(self: Bot): { Task }
 	if laps and phase ~= "caught" and (not me.item or me.item == "bag") then
 		local mine = me.item == "bag" and today.bagIn[self.user]
 		local to: number? = nil
+		local function fits(id: number, owner: number): boolean
+			return trip.riders[owner].rider.home == trip.riders[id].rider.home
+		end
 		if mine and trip.riders[mine] then
 			to = mine
 		elseif not mine then
 			for id, owner in laps do
-				if owner ~= id and trip.riders[owner] and trip.riders[id] and (not to or id < to) then
+				if trip.riders[owner] and trip.riders[id] and not fits(id, owner) and (not to or id < to) then
 					to = id
 				end
 			end
