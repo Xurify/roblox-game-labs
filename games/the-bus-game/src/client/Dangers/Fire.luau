@@ -59,9 +59,9 @@ function Fire.load()
 		v2(0.4, 0.84),
 		v2(0.38, 0.72),
 		v2(0, 0.74),
-	}, 24, nil, { soot, soot, soot, soot:Lerp(tin, 0.45), tin, rim, rim, rim, burnt, burnt })
+	}, 24, nil, { soot, soot, soot, soot:Lerp(tin, 0.2), tin:Lerp(soot, 0.25), rim, rim, rim, burnt, burnt })
 	m:tube(Mesh.curve({ v3(0.4, 0.62, 0), v3(0.68, 0.62, 0), v3(0.7, 0.3, 0), v3(0.42, 0.2, 0) }, 5), 0.06, 7, rim)
-	for i, p in { v3(-0.1, 0.52, -0.42), v3(-0.22, 0.6, -0.36), v3(0.16, 0.6, -0.4) } do
+	for i, p in { v3(-0.2, 0.55, -0.37), v3(-0.1, 0.63, -0.41), v3(0.02, 0.67, -0.42) } do
 		-- what has run over
 		m:blob(v3(0.12, 0.34 - i * 0.04, 0.07), 1, cf(p), burnt)
 	end
