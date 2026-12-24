@@ -276,13 +276,9 @@ function Shape.cloth(what: string): Content?
 		-- all of them repeat without a seam: only whole numbers of waves
 		local warm = 0
 		if what == "fur" then
-			-- short soft hairs, hardly there; the dips are warm, so that nobody looks dirty
-			local a, c = u * 2 * pi, v * 2 * pi
-			local bend = sin(a * 2 + sin(c) * 1.4) * 3 + sin(c * 3) * 1.5
-			local hair = noise(sin(a) * 9 + cos(a) * 9 + bend, v * 6 + sin(c) * 2, 3) * 0.6
-				+ noise(px * 0.55 + bend, py * 0.12 + sin(c) * 2, 9) * 0.4
-			k = 0.985 + clamp(hair, -0.5, 0.5) * 0.1
-			warm = (1 - k) * 1.2
+			-- soft plush: fine even nap. Long bent hairs looked like the grain of wood on a pale face
+			k = 0.99 + noise(px * 0.83, py * 0.83, 9) * 0.03
+			warm = (1 - k) * 0.8
 		elseif what == "knit" then
 			local col = (u * 16) % 1
 			local side = abs(col - 0.5) * 2 -- 0 in the middle of a rib

@@ -304,7 +304,18 @@ end
 title()
 mark("title")
 if RunService:IsStudio() then
-	print("start-up: " .. table.concat(marks, ", "))
+	local spent = (require :: any)(script.Parent.Kit.Mesh).spent
+	print(
+		"start-up: "
+			.. table.concat(marks, ", ")
+			.. string.format(
+				" | shapes: %d pieces, %d triangles, %.1f s of work, %.1f s of waiting for the engine (added up)",
+				spent.pieces,
+				spent.triangles,
+				spent.work,
+				spent.baking
+			)
+	)
 end
 me:SetAttribute("Ready", true)
 me:SetAttribute("Parts", table.concat(real, " "))

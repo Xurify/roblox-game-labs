@@ -18,6 +18,8 @@ Mesh.pace = nil :: (() -> ())? -- called while building; may yield, so that carv
 local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi = math.cos, math.sin, math.pi
 local live = 0
+-- what the building costs: how many pieces, triangles, seconds of our own work, seconds of waiting for the engine
+Mesh.spent = { pieces = 0, triangles = 0, work = 0, baking = 0 }
 
 export type Shade = {
 	low: number?, -- brightness at the bottom of the mesh (default 0.6)
@@ -491,6 +493,7 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		assert(made, "engine returned no EditableMesh (memory budget, or Mesh APIs are off)")
 		source = made
 		local em = made
+		local from, worked = os.clock(), 0
 		local vid: { number } = {}
 		local cid: { number } = {}
 		for i, v in p do
@@ -500,7 +503,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		for i = 1, nf do
 			local rest = Mesh.pace
 			if rest and i % 40 == 0 then
+				worked += os.clock() - from
 				rest()
+				from = os.clock()
 			end
 			local u = units[i]
 			if u then
@@ -532,12 +537,19 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 				em:SetFaceColors(face, cs)
 			end
 		end
+		local spent = Mesh.spent
+		spent.pieces += 1
+		spent.triangles += nf
+		spent.work += worked + os.clock() - from
+		from = os.clock()
 		local status, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(em))
 		assert(typeof(baked) == "Content", "bake failed: " .. tostring(status))
-		return AssetService:CreateMeshPartAsync(baked, {
+		local part = AssetService:CreateMeshPartAsync(baked, {
 			CollisionFidelity = o.collision or Enum.CollisionFidelity.Box,
 			RenderFidelity = Enum.RenderFidelity.Precise,
 		})
+		spent.baking += os.clock() - from
+		return part
 	end)
 	if source then
 		(source :: EditableMesh):Destroy()

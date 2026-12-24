@@ -1,6 +1,6 @@
 --!strict
 --!native
--- Moth: a powder puff with enormous dark eyes, feathers for feelers and wings it wears like a coat. Hums, and flutters
+-- Moth: a powder puff with enormous dark eyes, pompoms on its feelers and wings it wears like a coat. Hums, and flutters
 -- instead of walking when it is in a hurry.
 local Folk = script.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
@@ -155,56 +155,8 @@ function Moth.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	local b = Mesh.new()
 	local k: Shape.Skull = Moth.SKULL
 	Shape.sculpt(b, k.size, 4, k.at, k.bumps, Moth.paint(c))
-	local fluff = Mesh.rough(0.012, 5, 2)
-	for i = 1, #b.p do
-		local p = b.p[i] - v3(0, 0.58, 0)
-		b.p[i] = v3(0, 0.58, 0) + p * fluff(p.Unit)
-	end
-	-- fur all over: a thick fringe on the forehead and long hair on the cheeks. Nobody takes this one for a hare
-	for row = 0, 2 do
-		for i = -4, 4 do
-			local x = (i + (row % 2) * 0.5) * 0.105
-			local y = 1.0 + row * 0.07 - 0.9 * x * x
-			local z = Shape.front(k, x, y)
-			Carve.tuft(
-				b,
-				v3(x, y, z + 0.05),
-				v3(x * 1.5, -0.55 + row * 0.3, -0.75),
-				0.24 - 0.02 * row,
-				0.1,
-				c.fur:Lerp(c.dark, 0.25),
-				c.pale
-			)
-		end
-	end
-	for s = -1, 1, 2 do
-		for i = 0, 5 do
-			local y = 0.5 - i * 0.075
-			local x = 0.57 - i * i * 0.012
-			local z = Shape.front(k, x, y)
-			Carve.tuft(b, v3(s * x, y, z + 0.06), v3(s * 0.85, -0.5 - i * 0.1, -0.3), 0.25, 0.095, c.fur, c.pale)
-		end
-	end
-	-- the same hair round the sides and the back of the head, in rows like the tiles of a roof
-	for row = 0, 3 do
-		local y = 0.3 + row * 0.2 -- the lower ones first, the upper ones lie on them
-		local n = 8
-		for i = 0, n do
-			local a = math.rad(62 + (i + (row % 2) * 0.5) * (236 / (n + 0.5)))
-			local side, front = sin(a), -cos(a)
-			local h = (y - 0.58) / (k.size.Y / 2)
-			local r = math.sqrt(math.max(0.05, 1 - h * h))
-			Carve.tuft(
-				b,
-				v3(side * r * k.size.X * 0.485, y, front * r * k.size.Z * 0.485),
-				v3(side * 0.62, -0.62, front * 0.62),
-				0.27 + 0.03 * (i % 2),
-				0.12,
-				c.fur,
-				c.pale
-			)
-		end
-	end
+	-- one soft plush rim around the face, like the hood of a snowsuit. Never rows of points: those look like teeth
+	Moth.rim(b, 0.665, 0.545, v3(0, 0.6, -0.2), 0.115, 0.03, 9, c.pale:Lerp(c.fur, 0.35))
 	-- a nose no bigger than a crumb
 	b:blob(v3(0.09, 0.062, 0.06), 2, Shape.spot(k, 0, 0.4, 0.004), hex("6B4350"))
 	Shape.fur(b, c.fur:Lerp(c.inner, 0.4), 0.3)
@@ -218,26 +170,41 @@ function Moth.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	return b
 end
 
+-- a closed soft roll with `lobes` gentle waves. flat: lies like a collar instead of standing like a hood
+function Moth.rim(
+	b: any,
+	w: number,
+	h: number,
+	at: Vector3,
+	thick: number,
+	wave: number,
+	lobes: number,
+	col: Color3,
+	flat: boolean?
+)
+	local path: { Vector3 } = {}
+	local n = lobes * 8
+	for i = 0, n do
+		local a = i / n * 2 * pi
+		path[i + 1] = at
+			+ (if flat then v3(sin(a) * w, 0, cos(a) * h) else v3(sin(a) * w, cos(a) * h, 0.1 * sin(a) ^ 2))
+	end
+	b:tube(path, function(t: number): number
+		return thick + wave * (abs(sin(t * lobes * pi)) :: number) ^ 0.7
+	end, 14, col)
+end
+
+-- a thin curl with a pompom at its end
 function Moth.feather(c: any, s: number): Mesh.Builder
 	local b = Mesh.new()
 	local path = Mesh.curve(
-		{ v3(0, -0.06, 0), v3(s * 0.07, 0.24, -0.09), v3(s * 0.24, 0.48, -0.13), v3(s * 0.52, 0.6, -0.08) },
-		9
+		{ v3(0, -0.06, 0), v3(s * 0.04, 0.22, -0.05), v3(s * 0.17, 0.42, -0.1), v3(s * 0.36, 0.46, -0.12) },
+		8
 	)
 	b:tube(path, function(t)
-		return 0.028 - 0.016 * t
-	end, 6, c.dark)
-	for i = 3, #path - 1 do
-		local t = i / #path
-		local along = (path[i + 1] - path[i - 1]).Unit
-		local long = 0.23 * sin(math.min(1, t * 1.02) * pi) ^ 0.55 * (if i % 2 == 0 then 1 else 0.86)
-		for side = -1, 1, 2 do
-			local out = (along:Cross(Vector3.zAxis) * side + along * 0.55).Unit
-			b:tube({ path[i], path[i] + out * long * 0.6, path[i] + out * long + v3(0, -0.02, -0.03) }, function(k)
-				return 0.026 - 0.012 * k
-			end, 4, c.dark:Lerp(c.fur, 0.45))
-		end
-	end
+		return 0.036 - 0.008 * t
+	end, 10, c.dark)
+	b:blob(v3(0.25, 0.25, 0.25), 3, cf(s * 0.42, 0.45, -0.12), c.pale:Lerp(c.inner, 0.35))
 	return b
 end
 
@@ -257,20 +224,14 @@ function Moth.pattern(c: any): Content?
 		if e < 0.075 then
 			col = col:Lerp(c.fur, 0.9)
 		end
-		-- an eye on every wing, like a big button
+		-- one big soft dot on every wing. Never a ring with a shine in it: that is an eye that looks at you
 		local dx, dy = (u - 0.42) * 1.7, (v - 0.47) * 2.1
 		local d = math.sqrt(dx * dx + dy * dy) + wild * 0.02
 		if d < 0.36 then
 			col = c.fur
 		end
-		if d < 0.29 then
-			col = c.band
-		end
-		if d < 0.22 then
-			col = c.spot
-		end
-		if (dx + 0.08) ^ 2 + (dy + 0.08) ^ 2 < 0.004 then
-			col = c.pale
+		if d < 0.27 then
+			col = c.inner
 		end
 		local k = 1 + wild * 0.16 + sin(u * 130) * 0.025
 		return Color3.new(math.min(col.R * k, 1), math.min(col.G * k, 1), math.min(col.B * k, 1))
@@ -381,22 +342,9 @@ function Moth.jobs(look: number): { [string]: Shape.Job }
 					BAGS[l[2]]
 				)
 				b:shade({ low = 0.88, high = 1.05, grain = 0.03, under = 0.2 })
-				-- the collar is its own: two rings of soft wool
+				-- the collar is its own: one roll of soft wool
 				local wool = #b.p
-				for r = 0, 2 do
-					Carve.ruff(
-						b,
-						0.6 + r * 0.07,
-						0.33 - r * 0.04,
-						0.32 - r * 0.04,
-						24 - r * 2,
-						0.27 + 0.02 * r,
-						0.94 - r * 0.1,
-						c.fur,
-						c.pale,
-						r * 0.5
-					)
-				end
+				Moth.rim(b, 0.3, 0.29, v3(0, 0.66, 0), 0.12, 0.03, 8, c.pale:Lerp(c.fur, 0.35), true)
 				Shape.plain(b, wool)
 				return Shape.wear(b, "Jumper", o.cloth, 1.1)
 			end,
@@ -417,7 +365,6 @@ function Moth.jobs(look: number): { [string]: Shape.Job }
 				-- fluffy slippers: its own feet
 				Carve.limb(b, 0.28, 0.17, 0.155, 0.14, o.trousers or c.fur)
 				b:blob(v3(0.33, 0.24, 0.46), 3, cf(0, -0.35, -0.08), c.fur, Mesh.rough(0.05, 5, 3))
-				Carve.ruff(b, -0.27, 0.1, 0.1, 8, 0.15, 0.95, c.fur, c.pale, 0)
 				b:shade({ low = 0.95, high = 1.03, grain = 0.03, under = 0.05 })
 				return Shape.felt(b, "Leg")
 			end,

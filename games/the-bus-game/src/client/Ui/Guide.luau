@@ -15,6 +15,7 @@ local ALWAYS: { [string]: boolean } = {
 	job_get_in = true,
 	job_board = true,
 	job_box_alien = true,
+	job_carry = true,
 }
 
 type Step = { id: string, at: any }
@@ -45,6 +46,15 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		add("job_box_alien", P.LOST_BOX.Position)
 	elseif me.item == "wet" then
 		add("job_hang_blanket", P.BLANKETS.Position)
+	end
+	if state.phase == "stop" then
+		-- a kid that sleeps at its own stop is carried to its door
+		for _, r in state.riders do
+			if r.up and r.want == "asleep" and (not r.arms or r.arms == user) then
+				add("job_carry", if r.arms then P.FRONT_DOOR.Position else P.SEATS[r.seat].at.Position)
+				break
+			end
+		end
 	end
 	if state.phase == "workshop" then
 		if not driving then

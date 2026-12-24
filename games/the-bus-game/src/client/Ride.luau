@@ -474,7 +474,8 @@ local function build(i: number, remaining: { [number]: boolean }?)
 	end
 	-- and who opens the door
 	local home = stop.home or (stop.kind == "lantern" and "lantern")
-	if home then
+	-- (a place that brings its own family already has somebody in the door)
+	if home and not (place :: any).family then
 		local f = D.folk.new(D.parent, Town.HOMES[home].kind, 40, { grown = true, home = home })
 		call(f, "wave", 12)
 		table.insert(extra, { f = f, base = BusPlan.FRONT_DOOR, at = at })
@@ -2214,7 +2215,13 @@ function hear.say(d)
 		local fig = figures[by]
 		by = fig and fig.f
 	elseif by == "family" then
-		by = extra[1] and extra[1].f
+		by = nil
+		for _, p in places do
+			if p.leg == state.leg and p.place then
+				by = p.place.family
+			end
+		end
+		by = by or extra[1] and extra[1].f
 	end
 	D.kit.say(d.line, by, d.words)
 end
