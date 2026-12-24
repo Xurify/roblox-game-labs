@@ -168,7 +168,7 @@ end
 function Shop.walls(s: Craft.Set): { { number } }
 	local g = Walls.new({ Hall.X0 - 3, Hall.Z0 - 3, Hall.X1 + 3, Hall.Z1 + 3 })
 	s:solid(g, F, Solid.KNEE, Solid.HEAD)
-	Solid.free(g, CFrame.identity)
+	Solid.free(g, CFrame.identity, nil, true)
 	g:block(Hall.X0 - 3, Hall.Z0 - 3, Hall.X1 + 3, Hall.Z0 + 0.6)
 	g:block(Hall.X0 - 3, Hall.Z1 - 0.6, Hall.X1 + 3, Hall.Z1 + 3)
 	local cloth = Nook.SHEET
@@ -766,7 +766,7 @@ function Shop.ground(self: any)
 			dist = road.length
 		end
 	end
-	(road :: any):hold("hall", dist, Shop.BOX, F - 0.2)
+	(road :: any):hold("hall", dist, Shop.BOX, F - 0.12)
 	local home = dist ~= nil and state.phase ~= "workshop" and state.leg > 1
 	if home and self.shut > 0 and not self.drop then
 		self:behind(0)

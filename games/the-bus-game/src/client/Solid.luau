@@ -63,14 +63,19 @@ end
 local function flat(p: Vector3): Vector3
 	return v3(p.X, 0, p.Z)
 end
+Solid.BUS_WAYS = {} :: { { Vector3 } }
 Solid.WAYS = {} :: { { Vector3 } }
 do
 	local out = flat(BusPlan.STEP_OUT.Position)
+	local bus = Solid.BUS_WAYS
+	table.insert(bus, { v3(9, 0, -16), out })
+	table.insert(bus, { out, v3(13.4, 0, -30), v3(5, 0, -29), v3(-6, 0, -29) }) -- round the nose
+	table.insert(bus, { v3(13.4, 0, -30), v3(9, 0, -37), v3(-6, 0, -37) })
+	table.insert(bus, { out, v3(12.6, 0, -8), v3(12.6, 0, 24) }) -- along the right side
 	local ways = Solid.WAYS
-	table.insert(ways, { v3(9, 0, -16), out })
-	table.insert(ways, { out, v3(13.4, 0, -30), v3(5, 0, -29), v3(-6, 0, -29) }) -- round the nose
-	table.insert(ways, { v3(13.4, 0, -30), v3(9, 0, -37), v3(-6, 0, -37) })
-	table.insert(ways, { out, v3(12.6, 0, -8), v3(12.6, 0, 24) }) -- along the right side
+	for _, w in bus do
+		table.insert(ways, w)
+	end
 	table.insert(ways, { out, flat(BusPlan.FRONT_DOOR.Position) - v3(1.2, 0, 0) })
 	for _, list in { BusPlan.CARD_SPOTS, BusPlan.CREW_OUT, { BusPlan.LINE_FROM } } do
 		for _, p in list do
@@ -84,8 +89,8 @@ Solid.STATION = {
 }
 
 -- frame: where the floor of the squares lies in the world
-function Solid.free(g: Walls.Walls, frame: CFrame, more: { { Vector3 } }?)
-	for _, list in { Solid.WAYS, more or {} } do
+function Solid.free(g: Walls.Walls, frame: CFrame, more: { { Vector3 } }?, busOnly: boolean?)
+	for _, list in { if busOnly then Solid.BUS_WAYS else Solid.WAYS, more or {} } do
 		for _, way in list do
 			for i = 1, #way - 1 do
 				local a, b = frame:PointToObjectSpace(way[i]), frame:PointToObjectSpace(way[i + 1])
@@ -303,7 +308,7 @@ local function look(dt: number)
 		end
 		local at = e.at()
 		local p = if at then at.Position else v3(0, -999, 0)
-		local still = e.was ~= nil and (p - e.was).Magnitude < 0.05 and p.Magnitude < 1.2
+		local still = p.Magnitude < 1.2 and (e.was == nil or (p - e.was).Magnitude < 0.05)
 		e.was = p
 		if still and not e.folder then
 			local f = Instance.new("Folder")
