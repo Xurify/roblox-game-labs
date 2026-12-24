@@ -701,7 +701,7 @@ WEAR[4] = {
 		local keep: { number } = {}
 		for i = 1, #b.f, 3 do
 			local d = ((b.p[b.f[i]] + b.p[b.f[i + 1]] + b.p[b.f[i + 2]]) / 3 - mid) / (size / 2)
-			if d.Z > -0.36 and d.Y > -0.8 then
+			if d.Z > -0.36 and d.Y > -0.95 then
 				table.insert(keep, b.f[i])
 				table.insert(keep, b.f[i + 1])
 				table.insert(keep, b.f[i + 2])
@@ -898,7 +898,10 @@ local Nikita = {
 		if self.bit == "salute" then
 			-- as straight as jelly can stand
 			local k = clamp(min(self.bitT * 5, (self.bitLong - self.bitT) * 5), 0, 1)
-			P.R = P.R:Lerp(v3(0.5, 1.28, -0.5), k)
+			P.R = P.R:Lerp(v3(0.64, 1.14, -0.62), k)
+			if self.look == 5 then
+				P.L = v3(-0.3, 0.42, -0.72)
+			end
 			P.rise += 0.06 * k
 			P.pitch += 0.12 * k
 			P.browUp, P.mouth, P.gazeCam = 0.6, "grin", true

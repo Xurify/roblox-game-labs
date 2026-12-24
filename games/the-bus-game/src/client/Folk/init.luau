@@ -124,7 +124,7 @@ end
 local function jobsOf(kind: string, look: number, o: Options?): { [string]: Shape.Job }
 	local k = kindOf(kind, o)
 	local n = (look - 1) % k.looks + 1
-	local list: { [string]: Shape.Job } = k.jobs(n, o)
+	local list: { [string]: Shape.Job } = table.clone((k.jobs(n, o))) -- some kinds hand out the same table every time
 	if k.rig.cap then
 		local home = (o and o.home) or ""
 		list.cap = {
