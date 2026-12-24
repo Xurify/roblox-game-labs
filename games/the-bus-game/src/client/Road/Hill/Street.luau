@@ -651,7 +651,7 @@ local function twins(): H
 		)
 		House.window(h, cf(x, tall + 2.6, 6.8), 1.8, 2.4, { glow = "on" })
 		-- they lean towards each other
-		local lean = if i == 1 then 0.1 else -0.12
+		local lean = if i == 1 then 0.03 else -0.035
 		local function tip(p: Vector3): Vector3
 			return p + v3(p.Y * lean * (0.5 + p.Y / 60) + (if i == 1 then -1.4 else 1.6), 0, 0)
 		end

@@ -31,7 +31,7 @@ end
 -- one heap that stands out of the skin: light from the evening on top, night below
 local function heap(b: B, at: Vector3, size: number, dark: Color3, light: Color3, seed: number)
 	local from = #b.p + 1
-	b:blob(v3(size * 2.1, size * 1.7, size * 1.9), 2, CFrame.new(at), WHITE, Mesh.rough(0.1, 1.7, seed))
+	b:blob(v3(size * 2.1, size * 1.7, size * 1.9), 2, CFrame.new(at), WHITE, Mesh.rough(0.05, 1.5, seed))
 	for i = from, #b.p do
 		local d = (b.p[i] - at) / size
 		local k = clamp(0.34 + d.Y * 0.62 - d.Z * 0.16, 0, 1)
@@ -58,13 +58,13 @@ function Clouds.wall(seed: number, rest: (() -> ())?): B
 	}, 9)
 	local COLS, WIDE = 64, 340
 	-- below hangs the rain, a light curtain; above it the belly, which is the darkest; the top still has the sun
-	local rain, belly, crest = c(104, 114, 150), c(50, 52, 92), c(112, 100, 146)
-	local low, middle, top = c(122, 132, 164), c(146, 150, 188), c(255, 230, 208)
+	local rain, belly, crest = c(112, 118, 138), c(66, 68, 88), c(112, 106, 130)
+	local low, middle, top = c(124, 130, 150), c(146, 148, 170), c(206, 184, 190)
 	local function dark(t: number): Color3
 		return if t < 0.22
 			then rain:Lerp(belly, t / 0.22)
-			elseif t < 0.6 then belly:Lerp(c(66, 62, 110), (t - 0.22) / 0.38)
-			else c(66, 62, 110):Lerp(crest, (t - 0.6) / 0.4)
+			elseif t < 0.6 then belly:Lerp(c(82, 80, 104), (t - 0.22) / 0.38)
+			else c(82, 80, 104):Lerp(crest, (t - 0.6) / 0.4)
 	end
 	local function light(t: number): Color3
 		return if t < 0.5 then low:Lerp(middle, t * 2) else middle:Lerp(top, (t * 2 - 1) ^ 0.8)
@@ -111,7 +111,7 @@ function Clouds.wall(seed: number, rest: (() -> ())?): B
 			b,
 			v3(x, 326 + rng:NextNumber(-14, 22), -58 + rng:NextNumber(-26, 14) + 84 * math.abs(x / WIDE * 2) ^ 4),
 			size,
-			c(112, 100, 146),
+			c(112, 106, 130),
 			top,
 			seed + i
 		)
@@ -122,7 +122,7 @@ function Clouds.wall(seed: number, rest: (() -> ())?): B
 		local p = back[math.floor(t * (#back - 1)) + 1]
 		heap(b, v3(x, p.Y, p.Z - rng:NextNumber(34, 52)), rng:NextNumber(20, 34), dark(t), light(t + 0.12), seed - i)
 	end
-	b:shade({ low = 0.96, high = 1.04, under = 0.34, grain = 0, tint = c(52, 46, 100) })
+	b:shade({ low = 0.96, high = 1.04, under = 0.34, grain = 0, tint = c(58, 56, 80) })
 	return b
 end
 
@@ -131,12 +131,12 @@ end
 function Clouds.tower(seed: number): B
 	local b = Mesh.new()
 	local rng = Random.new(seed)
-	local belly, shade, top = c(62, 64, 112), c(132, 124, 172), c(255, 232, 210)
+	local belly, shade, top = c(76, 78, 100), c(124, 118, 146), c(206, 184, 190)
 	local function dark(t: number): Color3
 		return belly:Lerp(shade, clamp(t, 0, 1))
 	end
 	local function light(t: number): Color3
-		return c(138, 146, 186):Lerp(top, clamp(t * 1.25 - 0.1, 0, 1))
+		return c(136, 142, 164):Lerp(top, clamp(t * 1.25 - 0.1, 0, 1))
 	end
 	-- the rain: a smooth veil from the belly down into the ground
 	local rows: { { number } } = {}
@@ -149,7 +149,7 @@ function Clouds.tower(seed: number): B
 			local p = v3(u * 172 + (1 - i / 8) * 26, y, 40 + 70 * math.abs(u) ^ 4 + noise(u * 3, seed) * 14)
 			rows[i][j] = b:vert(
 				p,
-				c(150, 146, 184):Lerp(c(74, 76, 122), k ^ 1.4):Lerp(WHITE, noise(u * 9, seed * 2) * 0.07 * (1 - k))
+				c(146, 146, 168):Lerp(c(84, 86, 110), k ^ 1.4):Lerp(WHITE, noise(u * 9, seed * 2) * 0.07 * (1 - k))
 			)
 		end
 	end
@@ -161,7 +161,7 @@ function Clouds.tower(seed: number): B
 	for i = 0, 3 do
 		-- the belly, wide and low
 		local x = (i - 1.5) * 88 + rng:NextNumber(-12, 12)
-		heap(b, v3(x, 98 + rng:NextNumber(-7, 7), 26), rng:NextNumber(52, 62), dark(0), c(92, 96, 142), seed + i)
+		heap(b, v3(x, 98 + rng:NextNumber(-7, 7), 26), rng:NextNumber(52, 62), dark(0), c(98, 102, 126), seed + i)
 	end
 	for n = 0, 2 do
 		local x = (n - 1) * 112 + rng:NextNumber(-14, 14)
@@ -181,7 +181,7 @@ function Clouds.tower(seed: number): B
 			end
 		end
 	end
-	b:shade({ low = 1, high = 1, under = 0.3, grain = 0, tint = c(58, 54, 108) })
+	b:shade({ low = 1, high = 1, under = 0.3, grain = 0, tint = c(62, 60, 84) })
 	return b
 end
 
@@ -218,11 +218,11 @@ function Clouds.lid(): B
 			local k = clamp(p * 0.9 + noise(x * 0.02, z * 0.02, 3) * 0.3, 0, 1)
 			-- the last light of the evening comes in low from the front and warms its lip from below
 			-- it shines by itself, so these are the colours one sees: nothing in here may be brighter than the strip of evening
-			local dark = c(96, 52, 66):Lerp(c(34, 34, 54), clamp(t * 6, 0, 1)):Lerp(c(20, 22, 38), t)
-			local light = c(226, 138, 84)
-				:Lerp(c(168, 88, 86), clamp(t * 11, 0, 1))
-				:Lerp(c(82, 72, 100), clamp(t * 5 - 0.35, 0, 1))
-				:Lerp(c(44, 48, 68), clamp(t * 1.7 - 0.3, 0, 1))
+			local dark = c(78, 72, 96):Lerp(c(52, 52, 72), clamp(t * 6, 0, 1)):Lerp(c(34, 36, 52), t)
+			local light = c(150, 130, 142)
+				:Lerp(c(120, 108, 130), clamp(t * 11, 0, 1))
+				:Lerp(c(88, 84, 108), clamp(t * 5 - 0.35, 0, 1))
+				:Lerp(c(58, 60, 80), clamp(t * 1.7 - 0.3, 0, 1))
 			rows[i][j] = b:vert(v3(x, y, z), dark:Lerp(light, k))
 		end
 	end

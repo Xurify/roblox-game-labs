@@ -377,12 +377,13 @@ function House.timber(b: Carve.Builder, at: CFrame, w: number, tall: number, col
 	end
 end
 
--- Nothing here is straight: the same bend for every skin and every hinge. Then the ground takes away some light
+-- A little out of true, as old houses are, but nothing that looks as if it falls over. Then the ground takes away some light
 function House.finish(h: House, tall: number, lean: number, dark: number?)
 	local seed = h.rng:NextNumber(0, 9)
 	local function crooked(p: Vector3): Vector3
 		local t = clamp(p.Y / tall, 0, 1.4)
-		return p + v3(p.Y * lean + sin(p.Y * 0.17 + seed) * 0.4 * t, sin(p.X * 0.32 + seed) * 0.24 * t, t * t * 1.1)
+		return p
+			+ v3(p.Y * lean * 0.3 + sin(p.Y * 0.17 + seed) * 0.14 * t, sin(p.X * 0.32 + seed) * 0.1 * t, t * t * 0.4)
 	end
 	for _, b in { h.b, h.lit, h.dusk } do
 		Carve.warp(b, crooked)

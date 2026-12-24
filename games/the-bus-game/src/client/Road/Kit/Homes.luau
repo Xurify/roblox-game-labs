@@ -259,17 +259,17 @@ function Homes.house(o: Plan): (Carve.Builder, Carve.Builder)
 			c(196, 116, 84)
 		)
 	end
-	-- nothing here is straight
-	local lean = rng:NextNumber(-0.05, 0.05)
+	-- a little out of true, but never falling over
+	local lean = rng:NextNumber(-0.012, 0.012)
 	local all = y + rise
 	local function crooked(p: Vector3): Vector3
 		local t = clamp(p.Y / all, 0, 1.2)
 		return p
 			+ v3(
-				p.Y * lean + sin(p.Y * 0.16 + o.seed) * 0.45 * t,
+				p.Y * lean + sin(p.Y * 0.16 + o.seed) * 0.15 * t,
 				-cos(p.X / o.w * pi) * 0.9 * clamp((p.Y - y) / rise, 0, 1) * (if o.gable then 0 else 1)
-					+ sin(p.X * 0.3 + o.seed) * 0.3 * t,
-				t * t * 1.4
+					+ sin(p.X * 0.3 + o.seed) * 0.12 * t,
+				t * t * 0.5
 			)
 	end
 	Carve.warp(b, crooked)
@@ -382,14 +382,29 @@ end
 function Homes.cat(seed: number): (Carve.Builder, Carve.Builder)
 	local b, g = Mesh.new(), Mesh.new()
 	local col = ({ c(46, 44, 74), c(214, 138, 84), c(214, 206, 214) })[seed]
-	b:lathe({ v2(0.8, 0), v2(0.86, 0.5), v2(0.6, 1.4), v2(0.34, 2), v2(0, 2.1) }, 12, cf(0, 0, 0.1), col)
-	b:blob(v3(1.15, 0.95, 1), 2, cf(0, 2.35, -0.15), col)
+	local light = col:Lerp(WHITE, 0.45)
+	-- sits: the weight behind on the haunches, the chest up and a little forward, both front legs straight under it
+	b:blob(v3(1.5, 1.25, 1.6), 2, cf(0, 0.6, 0.3), col)
+	b:blob(v3(1.02, 1.95, 1), 2, cf(0, 1.2, -0.1) * ang(-0.24, 0, 0), col)
+	b:blob(v3(0.62, 0.95, 0.4), 2, cf(0, 1.3, -0.5) * ang(-0.1, 0, 0), light)
+	b:blob(v3(0.98, 0.84, 0.88), 2, cf(0, 2.26, -0.42), col)
+	b:blob(v3(0.46, 0.3, 0.3), 2, cf(0, 2.1, -0.82), light)
+	b:blob(v3(0.13, 0.09, 0.08), 1, cf(0, 2.18, -0.97), c(196, 112, 116))
 	for _, s in { -1, 1 } do
-		b:lathe({ v2(0.26, 0), v2(0, 0.55) }, 5, cf(s * 0.34, 2.66, -0.1) * ang(0, 0, -s * 0.2), col)
-		b:tube({ v3(s * 0.24, 1.4, -0.5), v3(s * 0.24, 0.1, -0.72) }, 0.17, 6, col)
-		g:blob(v3(0.2, 0.26, 0.12), 1, cf(s * 0.24, 2.42, -0.62), WHITE)
+		b:blob(v3(0.55, 0.95, 1.2), 2, cf(s * 0.6, 0.48, 0.12) * ang(0.2, 0, 0), col)
+		b:blob(v3(0.34, 0.22, 0.56), 1, cf(s * 0.62, 0.11, -0.46), light)
+		b:tube({ v3(s * 0.22, 1.25, -0.42), v3(s * 0.21, 0.12, -0.66) }, 0.15, 7, col)
+		b:blob(v3(0.33, 0.22, 0.42), 1, cf(s * 0.21, 0.11, -0.76), light)
+		b:lathe({ v2(0.25, 0), v2(0.16, 0.26), v2(0, 0.5) }, 6, cf(s * 0.29, 2.52, -0.38) * ang(0, 0, -s * 0.24), col)
+		g:blob(v3(0.15, 0.19, 0.1), 1, cf(s * 0.21, 2.31, -0.83), WHITE)
 	end
-	b:tube(Mesh.curve({ v3(0.3, 0.2, 0.7), v3(1.2, 0.15, 0.9), v3(1.5, 0.2, 0), v3(1.1, 0.4, -0.7) }, 5), 0.17, 6, col)
+	-- the tail lies around the paws
+	b:tube(
+		Mesh.curve({ v3(0.15, 0.18, 1), v3(0.95, 0.14, 0.75), v3(1.05, 0.14, -0.15), v3(0.62, 0.16, -0.85) }, 6),
+		0.14,
+		7,
+		col
+	)
 	b:shade({ low = 0.7, high = 1.1 })
 	return b, g
 end

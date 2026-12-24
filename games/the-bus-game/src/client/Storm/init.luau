@@ -30,10 +30,6 @@ local LEAF = { c(214, 142, 58), c(196, 100, 48), c(150, 146, 64), c(228, 174, 78
 local function load(self: any)
 	-- they stand against the evening light: lit by the shade alone they were black holes in the sky over a bright meadow
 	local matt: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.Neon }
-	local far: { MeshPart? } = {}
-	for i = 1, 2 do
-		far[i] = Clouds.tower(i * 4):build(matt)
-	end
 	for i = 1, 2 do
 		self.templates[i] = Clouds.wall(i * 5, task.wait :: any):build(matt)
 	end
@@ -46,11 +42,6 @@ local function load(self: any)
 			p.Name = "Wall"
 			p.Parent = self.box
 			local w: any = { part = p, off = cf(t:GetAttribute("Offset") :: Vector3) }
-			local other = far[(i - 1) % 2 + 1]
-			if other then
-				w.far, w.farOff = other:Clone(), cf(other:GetAttribute("Offset") :: Vector3)
-				w.far.CastShadow, w.far.CFrame, w.far.Parent = false, AWAY, self.box
-			end
 			self.walls[i] = w
 		end
 	end
@@ -309,7 +300,7 @@ local function clouds(self: any, dt: number)
 	R += (168 - R) * self.ring
 	self.turn += dt * 0.16 * self.ring
 	local turn = self.turn * clamp(self.ring * 1.3, 0, 1)
-	-- from far away towers, from near the skin; one comes through the other. Back to towers only slowly, when they are far
+	-- from far away the front is low at its ends, from near it stands all around. Back only slowly, when they are far
 	-- again: from close by, round heaps look like boulders
 	local close = clamp(math.max(near * 2, (21 - self.shown) / 8), 0, 1)
 	if self.close then
@@ -322,8 +313,6 @@ local function clouds(self: any, dt: number)
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	local t: number = self.t
 	self.close = close
-	-- never half gone: see-through heaps look like glass. The new ones rise behind the hills first, then the old ones sink
-	local up, down = 1 - clamp(close * 2, 0, 1), clamp(close * 2 - 1, 0, 1)
 	for i, w in self.walls do
 		local a = (i - 3.5) * step + turn + sin(t * 0.21 + i) * 0.02
 		local r = R + (i % 2) * 46 * (1 - self.ring) + sin(t * 0.5 + i * 2.1) * 9
@@ -333,11 +322,7 @@ local function clouds(self: any, dt: number)
 		local at = v3(sin(a) * r, -26 - out * 150 + sin(t * 0.33 + i * 1.3) * 7, cos(a) * r)
 		local place = CFrame.lookAt(at, v3(0, at.Y, 0)) * ang(sin(t * 0.4 + i) * 0.025, 0, sin(t * 0.27 + i * 2) * 0.03)
 		table.insert(parts, w.part)
-		table.insert(frames, if close > 0 or not w.far then cf(0, -up * up * 340, 0) * place * w.off else AWAY)
-		if w.far then
-			table.insert(parts, w.far)
-			table.insert(frames, if close < 1 then cf(0, -down * down * 340, 0) * place * w.farOff else AWAY)
-		end
+		table.insert(frames, place * w.off)
 	end
 	local tint = c(150, 150, 160):Lerp(c(206, 214, 222), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
 	tint = tint:Lerp(c(150, 158, 184), self.ring)
@@ -345,9 +330,6 @@ local function clouds(self: any, dt: number)
 		self.tint = tint
 		for _, w in self.walls do
 			w.part.Color = tint
-			if w.far then
-				w.far.Color = tint
-			end
 		end
 	end
 	for i, q in self.sheets do

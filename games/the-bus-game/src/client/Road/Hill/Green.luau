@@ -20,7 +20,6 @@ local GRASS, STRAW = Green.GRASS, Green.STRAW
 local BARK = c(112, 76, 64)
 local STONE = c(204, 180, 160)
 Green.LEAVES = { c(226, 138, 52), c(238, 184, 70), c(204, 84, 56), c(142, 156, 62) }
-local THREAD = c(250, 232, 190)
 
 -- single leaves that stand out of a crown, so that its edge is never a smooth ball. at: a place on it, out: away from it
 function Green.sprig(b: B, at: Vector3, out: Vector3, long: number, col: Color3, rng: Random)
@@ -43,21 +42,21 @@ local function crown(b: B, at: Vector3, r: Vector3, n: number, col: Color3, rng:
 		local y = 1 - (i - 0.5) / n * 1.75
 		local flat = math.sqrt(math.max(0, 1 - y * y))
 		local a = i * 2.39996 + rng:NextNumber(-0.2, 0.2)
-		local p = at + v3(cos(a) * flat * r.X, y * r.Y, sin(a) * flat * r.Z) * 0.82
-		local size = (r.X + r.Y) * 0.5 * rng:NextNumber(0.5, 0.72)
+		local p = at + v3(cos(a) * flat * r.X, y * r.Y, sin(a) * flat * r.Z) * 0.62
+		local size = (r.X + r.Y) * 0.5 * rng:NextNumber(0.86, 1.04)
 		b:blob(
 			v3(size, size * 0.86, size),
-			1,
+			2,
 			cf(p) * ang(rng:NextNumber(0, 3), a, 0),
-			tone(col, 0.72 + 0.32 * (y + 1) / 2 + rng:NextNumber(-0.07, 0.09))
+			tone(col, 0.78 + 0.26 * (y + 1) / 2 + rng:NextNumber(-0.03, 0.04))
 		)
-		for _ = 1, 7 do
+		for _ = 1, 4 do
 			local way = (v3(rng:NextNumber(-1, 1), rng:NextNumber(-0.5, 1), rng:NextNumber(-1, 1)) + (p - at).Unit).Unit
 			Green.sprig(
 				b,
-				p + way * size * 0.42,
+				p + way * size * 0.46,
 				way,
-				rng:NextNumber(0.5, 0.95),
+				rng:NextNumber(0.35, 0.6),
 				tone(col, 0.8 + 0.3 * (y + 1) / 2 + rng:NextNumber(-0.1, 0.12)),
 				rng
 			)
@@ -416,54 +415,100 @@ function Green.cottage(b: B, g: B, at: CFrame, k: number, seed: number)
 	end
 end
 
--- A round hill sewn from pieces of cloth. o.h(x, z) = its height. Everything on it is one mesh.
+-- A round green hill with fields on it. Everything on it is one mesh. Every house stands on a level garden cut into the
+-- slope: they used to stand on puffed steps and looked as if they were sliding down
 export type Knoll = { rx: number, rz: number, h: number, seed: number, homes: number, trees: number, kind: string? }
+local MEADOW = { c(146, 158, 78), c(166, 168, 84), c(130, 150, 74), c(188, 174, 88), c(154, 164, 82), c(138, 154, 88) }
+local HEDGE = c(92, 112, 58)
+local YARD, SOFT = 11, 15 -- how far the garden is level, and how far it takes to become slope again
 function Green.knoll(o: Knoll): (B, B)
 	local b, g = Mesh.new(), Mesh.new()
 	local rng = Random.new(o.seed)
-	local function height(x: number, z: number): number
+	local function round(x: number, z: number): number
 		local r = math.sqrt((x / o.rx) ^ 2 + (z / o.rz) ^ 2)
 		if r >= 1 then
 			return -3
 		end
-		local k = cos(r * pi / 2) ^ 1.15
-		local y = k * o.h * (1 + noise(x * 0.018 + o.seed, z * 0.018, 2) * 0.35)
-		-- steps in the slope, like the terraces of a garden
-		local step = 8
-		local f = y / step % 1
-		y = (y // step + clamp((f - 0.5) * 2.6 + 0.5, 0, 1)) * step * 0.6 + y * 0.4
-		return y - 2.4 * (1 - k)
+		local k = (cos(r * pi) + 1) / 2
+		k = k * 0.7 + (1 - r * r) * 0.3
+		return k * o.h * (1 + noise(x * 0.012 + o.seed, z * 0.012, 2) * 0.22) - 2.4 * (1 - k)
 	end
-	local cloth =
-		{ c(152, 160, 70), c(196, 176, 76), c(120, 146, 72), c(214, 150, 66), c(172, 178, 88), c(186, 118, 74) }
-	local RINGS, SEGS = 5, 13
+	local taken: { Vector3 } = {}
+	local yards: { Vector3 } = {}
+	local function spot(near: number, far: number, gap: number): Vector3?
+		for _ = 1, 40 do
+			local a, r = rng:NextNumber(0, pi * 2), rng:NextNumber(near, far)
+			local x, z = cos(a) * r * o.rx, sin(a) * r * o.rz
+			local free = true
+			for _, t in taken do
+				free = free and (t - v3(x, 0, z)).Magnitude > gap
+			end
+			if free then
+				table.insert(taken, v3(x, 0, z))
+				return v3(x, round(x, z), z)
+			end
+		end
+		return nil
+	end
+	if o.kind then
+		table.insert(taken, Vector3.zero)
+	end
+	for _ = 1, o.homes do
+		local p = spot(0.2, 0.74, 31)
+		if p then
+			table.insert(yards, p)
+		end
+	end
+	local function height(x: number, z: number): number
+		local y = round(x, z)
+		for _, p in yards do
+			local d = math.sqrt((x - p.X) ^ 2 + (z - p.Z) ^ 2)
+			if d < YARD + SOFT then
+				local k = clamp((YARD + SOFT - d) / SOFT, 0, 1)
+				y += (p.Y - y) * k * k * (3 - 2 * k)
+			end
+		end
+		return y
+	end
+	local RINGS, SEGS, FINE = 5, 11, 6
 	for i = 0, RINGS - 1 do
 		for j = 0, SEGS - 1 do
-			local col = cloth[(i * 5 + j * 3 + o.seed + (if noise(i * 3.3, j * 1.7, o.seed) > 0 then 1 else 0)) % 6 + 1]
-			local n = 4
+			local col = MEADOW[(i * 5 + j * 3 + o.seed) % 6 + 1]
 			local rows: { { number } } = {}
-			for q = 0, n do
+			for q = 0, FINE do
 				rows[q] = {}
-				for w = 0, n do
-					local r = (i + q / n) / RINGS
-					local a = (j + w / n + (i % 2) * 0.4) / SEGS * pi * 2
+				for w = 0, FINE do
+					local r = (i + q / FINE) / RINGS
+					local a = (j + w / FINE) / SEGS * pi * 2
 					local x, z = cos(a) * r * o.rx, sin(a) * r * o.rz
-					local puff = (sin(q / n * pi) * sin(w / n * pi)) ^ 0.6
-					local stripe = if (i + j) % 3 == 0 and w % 2 == 0 then 0.86 else 1
-					rows[q][w] = b:vert(v3(x, height(x, z) + puff * 1.5, z), tone(col, (0.66 + 0.4 * puff) * stripe))
+					-- mown in stripes, some of them
+					local stripe = if (i + j) % 3 == 0 and w % 2 == 0 then 0.94 else 1
+					rows[q][w] =
+						b:vert(v3(x, height(x, z), z), tone(col, stripe * (1 + noise(x * 0.05, z * 0.05, 7) * 0.12)))
 				end
 			end
-			for q = 0, n - 1 do
-				for w = 0, n - 1 do
+			for q = 0, FINE - 1 do
+				for w = 0, FINE - 1 do
 					Carve.face(b, rows[q][w], rows[q][w + 1], rows[q + 1][w + 1], rows[q + 1][w], Vector3.yAxis)
 				end
 			end
-			-- the seam below this piece, in thread
-			for w = 0, 2 do
-				local r, a = (i + 1) / RINGS - 0.012, (j + (w + 0.5) / 3 + (i % 2) * 0.4) / SEGS * pi * 2
-				local x, z = cos(a) * r * o.rx, sin(a) * r * o.rz
-				if r < 0.95 then
-					b:box(v3(0.5, 0.5, 4.4), 0.03, cf(x, height(x, z) + 0.7, z) * ang(0, -a, 0), THREAD)
+			-- a hedge along some of the fields, never through a garden
+			if i > 0 and i < RINGS - 1 and (i * 2 + j + o.seed) % 3 == 0 then
+				local line: { Vector3 } = {}
+				for w = 0, FINE do
+					local r, a = (i + 1) / RINGS, (j + w / FINE) / SEGS * pi * 2
+					local x, z = cos(a) * r * o.rx, sin(a) * r * o.rz
+					local free = true
+					for _, p in yards do
+						free = free and (v3(p.X, 0, p.Z) - v3(x, 0, z)).Magnitude > YARD + 3
+					end
+					if not free then
+						break
+					end
+					table.insert(line, v3(x, height(x, z) + 0.7, z))
+				end
+				if #line > 2 then
+					b:tube(line, 1.1, 6, HEDGE)
 				end
 			end
 		end
@@ -483,40 +528,19 @@ function Green.knoll(o: Knoll): (B, B)
 			Carve.face(b, skirt[i][k], skirt[i + 1][k], skirt[i + 1][k + 1], skirt[i][k + 1], v3(at.X, 10, at.Z))
 		end
 	end
-	local taken: { Vector3 } = {}
-	local function spot(near: number, far: number, gap: number): Vector3?
-		for _ = 1, 24 do
-			local a, r = rng:NextNumber(0, pi * 2), rng:NextNumber(near, far)
-			local x, z = cos(a) * r * o.rx, sin(a) * r * o.rz
-			local free = true
-			for _, t in taken do
-				free = free and (t - v3(x, 0, z)).Magnitude > gap
-			end
-			if free then
-				table.insert(taken, v3(x, 0, z))
-				return v3(x, height(x, z), z)
-			end
-		end
-		return nil
-	end
-	if o.kind then
-		table.insert(taken, Vector3.zero)
-	end
-	for i = 1, o.homes do
-		local p = spot(0.25, 0.8, 15)
-		if p then
-			-- the doors look down to the road, which is towards -x
-			Green.cottage(b, g, cf(p) * ang(0, -pi / 2 + rng:NextNumber(-0.5, 0.5), 0), 1.35, i * 3 + o.seed)
-		end
+	for i, p in yards do
+		-- the doors look down to the road, which is towards -x
+		Green.cottage(b, g, cf(p) * ang(0, -pi / 2 + rng:NextNumber(-0.35, 0.35), 0), 1.35, i * 3 + o.seed)
 	end
 	for i = 1, o.trees do
-		local p = spot(0.15, 0.9, 9)
+		local p = spot(0.15, 0.9, 13)
 		if p then
 			local r = rng:NextNumber(2.6, 4.2)
 			local col = Green.LEAVES[(i + o.seed) % 4 + 1]
-			b:tube({ p - v3(0, 1, 0), p + v3(0, 4, 0) }, 0.6, 5, BARK)
-			b:blob(v3(r * 2, r * 2.1, r * 2), 1, cf(p + v3(0, 3 + r, 0)), col, Mesh.rough(0.12, 2, i))
-			b:blob(v3(r * 1.3, r * 1.2, r * 1.3), 1, cf(p + v3(r * 0.5, 4.4 + r * 1.7, 0.4)), tone(col, 1.12))
+			local at = v3(p.X, height(p.X, p.Z), p.Z)
+			b:tube({ at - v3(0, 1, 0), at + v3(0, 4, 0) }, 0.6, 5, BARK)
+			b:blob(v3(r * 2, r * 1.8, r * 2), 2, cf(at + v3(0, 2.6 + r, 0)), tone(col, 0.86), Mesh.rough(0.06, 2, i))
+			b:blob(v3(r * 1.35, r * 1.2, r * 1.35), 2, cf(at + v3(r * 0.25, 3.2 + r * 1.6, 0.3)), col)
 		end
 	end
 	local top = v3(0, height(0, 0), 0)

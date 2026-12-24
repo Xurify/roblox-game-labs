@@ -158,9 +158,9 @@ end
 -- ---------------------------------------------------------------- what grows
 -- a clump of leaves: a dark rough ball that is covered with single leaves, like scales, each a little lifted
 function Yard.clump(b: B, at: Vector3, size: Vector3, col: Color3, leaves: number, seed: number, detail: number?)
-	b:blob(size * 0.94, detail or 2, cf(at) * ang(0, seed, 0), vary(col, 0.74), Mesh.rough(0.16, 1.9, seed))
+	b:blob(size * 0.94, detail or 2, cf(at) * ang(0, seed, 0), vary(col, 0.86), Mesh.rough(0.08, 1.9, seed))
 	local r0 = (size.X + size.Y + size.Z) / 6
-	local long = math.clamp(4.1 * r0 / math.sqrt(math.max(leaves, 1)), 0.4, 1.5)
+	local long = math.clamp(4.1 * r0 / math.sqrt(math.max(leaves, 1)), 0.32, 0.72)
 	for i = 1, leaves do
 		-- evenly over the ball, a little shaken
 		local u = 1 - (i - 0.5) / leaves * 1.94 + (hash(i, seed) - 0.5) * 0.08
@@ -178,7 +178,7 @@ function Yard.clump(b: B, at: Vector3, size: Vector3, col: Color3, leaves: numbe
 		local wide = out:Cross(d).Unit
 		local p = at + d * size / 2 * (0.93 + hash(i, 8) * 0.12)
 		local l = long * (0.8 + hash(i, 5) * 0.5)
-		local k = vary(col, 0.8 + hash(i, 6) * 0.3 + d.Y * 0.16)
+		local k = vary(col, 0.9 + hash(i, 6) * 0.14 + d.Y * 0.14)
 		local a = b:vert(p - out * l * 0.5, vary(k, 0.8))
 		local m1 = b:vert(p + wide * l * 0.36 + d * 0.03, k)
 		local m2 = b:vert(p - wide * l * 0.36 + d * 0.03, k)
@@ -246,7 +246,7 @@ function Yard.tree(s: Set, at: Vector3, o: Tree?)
 			vary(col, 0.9 + hash(i, seed + 2) * 0.2),
 			q.leaves or 110,
 			seed * 7 + i,
-			1
+			2
 		)
 	end
 	b:shade({ low = 0.58, high = 1.12, under = 0.3, grain = 0.08, tint = c(60, 84, 60) })
@@ -602,13 +602,13 @@ function Yard.hills(s: Set, land: (x: number, z: number) -> number, o: Hills?)
 				)
 			end
 		else
-			b:blob(v3(k * 1.7, k * 1.5, k * 1.7), 1, cf(x, y + k * 1.4, z), col, Mesh.rough(0.16, 2, i))
+			b:blob(v3(k * 1.7, k * 1.5, k * 1.7), 2, cf(x, y + k * 1.4, z), col, Mesh.rough(0.07, 2, i))
 			b:blob(
 				v3(k * 1.1, k, k * 1.1),
-				1,
+				2,
 				cf(x + k * 0.5, y + k * 1.1, z + k * 0.3),
 				vary(col, 1.1),
-				Mesh.rough(0.16, 2, i + 3)
+				Mesh.rough(0.07, 2, i + 3)
 			)
 		end
 	end
@@ -620,7 +620,10 @@ function Yard.hills(s: Set, land: (x: number, z: number) -> number, o: Hills?)
 		local z = -84 - hash(seed + 9, i) * 62
 		local y = land(x, z)
 		local w, h, d = 7 + hash(i, 1) * 4, 6 + hash(i, 2) * 5, 7
-		local at = cf(x, y - 1, z) * ang(0, (hash(i, 3) - 0.5) * 0.9, 0)
+		-- a stone foot that goes down into the slope, so that no corner hangs in the air
+		y = math.max(land(x - 4, z), land(x + 4, z), land(x, z - 4), land(x, z + 4), y)
+		local at = cf(x, y - 0.2, z) * ang(0, (hash(i, 3) - 0.5) * 0.9, 0)
+		b:box(v3(w + 0.8, 7, d + 0.8), 0.05, at * cf(0, -3.2, 0), c(150, 138, 132))
 		local wall = ({ c(236, 206, 156), c(214, 150, 112), c(180, 190, 170), c(240, 224, 190) })[1 + i % 4]
 		local roof = ({ c(166, 82, 70), c(110, 84, 110), c(84, 116, 118) })[1 + i % 3]
 		b:box(v3(w, h, d), 0.05, at * cf(0, h / 2, 0), wall)

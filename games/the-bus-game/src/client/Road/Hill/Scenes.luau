@@ -18,8 +18,35 @@ local WHITE = Color3.new(1, 1, 1)
 local tone, CREAM, WOOD, IRON, STONE = House.tone, House.CREAM, House.WOOD, House.IRON, House.STONE
 type B = Carve.Builder
 
--- One arch of the viaduct, `wide` from the middle of one pier to the next, the foot at y = low. The road goes along z.
 Scenes.DECK = 40
+-- Where the railway goes into the hill: two walls, a lintel, and the dark. The hill lies toward +x
+function Scenes.portal(): B
+	local b = Mesh.new()
+	local col = c(206, 154, 128)
+	for _, s in { -1, 1 } do
+		for i = 0, 5 do
+			b:box(
+				v3(20, 5.6, 5.4 - i % 2 * 0.5),
+				0.3,
+				cf(2, Scenes.DECK - 5 + i * 5.7, s * 9.6),
+				tone(col, 0.86 + (i % 3) * 0.09)
+			)
+		end
+	end
+	for i = -2, 2 do
+		b:box(
+			v3(20.6, if i == 0 then 7.4 else 6.2, 5),
+			0.3,
+			cf(2, Scenes.DECK + 28.6 - math.abs(i) * 0.8, i * 5.1) * ang(i * 0.09, 0, 0),
+			tone(col, 0.9 + (i % 2) * 0.12)
+		)
+	end
+	b:box(v3(1, 30, 16), 0.02, cf(4, Scenes.DECK + 12, 0), c(24, 18, 30))
+	b:shade({ low = 0.8, high = 1.05, grain = 0.05 })
+	return b
+end
+
+-- One arch of the viaduct, `wide` from the middle of one pier to the next, the foot at y = low. The road goes along z.
 function Scenes.arch(wide: number, r: number, spring: number, low: number, seed: number): B
 	local b = Mesh.new()
 	local rng = Random.new(seed)
