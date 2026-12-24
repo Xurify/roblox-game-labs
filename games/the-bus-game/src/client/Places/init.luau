@@ -105,8 +105,9 @@ local function carve(stop: Stop): Shapes?
 	return shapes[id]
 end
 
-function Places.load(list: { Stop })
-	for _, stop in list do
+-- the list comes with the plan of a trip; without one there is nothing to make yet
+function Places.load(list: { Stop }?)
+	for _, stop in list or {} do
 		if stop.kind ~= "workshop" then
 			carve(stop)
 		end

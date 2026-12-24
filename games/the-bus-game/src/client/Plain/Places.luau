@@ -98,11 +98,11 @@ function Places.workshop(_kit: any): any
 	local gate = Make.part(m, v3(28, 26, 0.8), cf(0, G + 13, -55), "B4473F", { Material = Enum.Material.CorrodedMetal })
 	m.WorldPivot = CFrame.identity
 	local shop: any = { model = m, spots = {} }
-	function shop.gate(k: number)
+	function shop:gate(k: number)
 		gate.CFrame = cf(0, G + 13 + 25 * k, -55)
 	end
 	local shown: { Instance } = {}
-	function shop.parts(list: { any })
+	function shop:parts(list: { any })
 		for _, x in shown do
 			x:Destroy()
 		end
@@ -120,11 +120,11 @@ function Places.workshop(_kit: any): any
 			table.insert(shown, box)
 		end
 	end
-	function shop.sheet(_: string) end
-	function shop.outline(_: string?) end
-	function shop.carry(_: string, _: any) end
-	function shop.bolt(_: string, _: number) end
-	function shop.step(_: number) end
+	function shop:sheet(_: string) end
+	function shop:outline(_: string?) end
+	function shop:carry(_: string, _: any) end
+	function shop:bolt(_: string, _: number) end
+	function shop:step(_: number) end
 	return shop
 end
 
