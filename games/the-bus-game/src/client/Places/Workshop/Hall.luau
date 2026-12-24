@@ -10,26 +10,27 @@ local Mesh = require(Client.Kit.Mesh)
 local Carve = require(Client.Road.Kit.Carve)
 local Craft = require(Places.Kit.Craft)
 local House = require(Places.Kit.House)
-local Pane = require(Places.Kit.Pane)
 
 local Hall = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
-local pi, sin, cos, noise = math.pi, math.sin, math.cos, math.noise
+local pi, sin, cos = math.pi, math.sin, math.cos
 local c = Color3.fromRGB
 local vary, hash = Craft.vary, House.hash
 type Set = Craft.Set
 type B = Craft.B
 
 local F = -1.5 -- the floor
-Hall.X0, Hall.X1, Hall.Z0, Hall.Z1 = -34, 42, -66, 44
+Hall.X0, Hall.X1, Hall.Z0, Hall.Z1 = -34, 42, -55, 44
 Hall.EAVE, Hall.RIDGE, Hall.MID = 25.5, 44, 4
 Hall.GATE_WIDE, Hall.GATE_HIGH = 28, 26
 -- the middle of the ways out (the calm one is left) and of the way in
-Hall.EASY, Hall.PAY, Hall.IN = v3(-15.5, F, Hall.Z0), v3(15.5, F, Hall.Z0), v3(0, F, Hall.Z1)
+Hall.EASY = v3(-15.5, F, Hall.Z0)
+Hall.PAY = v3(15.5, F, Hall.Z0)
+Hall.IN = v3(0, F, Hall.Z1)
 local X0, X1, Z0, Z1 = Hall.X0, Hall.X1, Hall.Z0, Hall.Z1
 
 local PINE, RIB, CREAM, TEAL = c(208, 162, 116), c(146, 98, 70), c(232, 212, 176), c(78, 126, 126)
-local CORAL, BRASS, IRON, GOLD = c(200, 88, 66), c(226, 168, 84), c(58, 66, 74), c(226, 166, 70)
+local CORAL, BRASS, IRON, GOLD = c(204, 84, 62), c(226, 168, 84), c(58, 66, 74), c(226, 166, 70)
 Hall.COLOURS =
 	{ pine = PINE, rib = RIB, cream = CREAM, teal = TEAL, coral = CORAL, brass = BRASS, iron = IRON, gold = GOLD }
 
@@ -52,7 +53,7 @@ end
 
 function Hall.roof(s: Set)
 	local ribs = {}
-	for i = 0, 10 do
+	for i = 0, 9 do
 		ribs[i + 1] = Z0 + i * 11
 	end
 	local N = 13
@@ -196,7 +197,7 @@ function Hall.walls(s: Set)
 	local left = cf(X0, F, (Z0 + Z1) / 2) * ang(0, pi / 2, 0)
 	local right = cf(X1, F, (Z0 + Z1) / 2) * ang(0, -pi / 2, 0)
 	local lights: { House.Hole }, high: { House.Hole } = {}, {}
-	for i = 0, 9 do
+	for i = 0, 8 do
 		local x = -long / 2 + 5.5 + i * 11
 		table.insert(lights, { x - 4, x + 4, 5.4, 22.4 })
 		table.insert(high, { x - 3.6, x + 3.6, 17.4, 23.4 })
@@ -206,7 +207,7 @@ function Hall.walls(s: Set)
 	end
 	boards(s, left, Hall.EAVE - F, full, lights, CREAM, TEAL)
 	boards(s, right, Hall.EAVE - F, full, high, CREAM, TEAL)
-	for i = 0, 9 do
+	for i = 0, 8 do
 		local x = -long / 2 + 5.5 + i * 11
 		window(s, left * cf(x, 13.9, 0), 8, 17, 3, 5)
 		window(s, right * cf(x, 20.4, 0), 7.2, 6, 3, 2)
@@ -214,11 +215,11 @@ function Hall.walls(s: Set)
 	-- a band of teal boards along the foot of the walls, with a rail
 	s:put("wood", function(b)
 		for _, w in { left, right } do
-			for i = 0, 54 do
+			for i = 0, 48 do
 				b:box(
-					v3(1.94, 4.4, 0.24),
+					v3(1.98, 4.4, 0.24),
 					0.04,
-					w * cf(-long / 2 + 1 + i * 2, 2.2, 0.4),
+					w * cf(-long / 2 + 1 + i * 2.02, 2.2, 0.4),
 					vary(TEAL, 0.84 + hash(i, w.X) * 0.24)
 				)
 			end
@@ -271,8 +272,8 @@ end
 function Hall.floor(s: Set)
 	s:put("boards", function(b)
 		-- wide planks across the hall, each with its own tone
-		for j = 0, 54 do
-			local z = Z0 + 1 + j * 2
+		for j = 0, 49 do
+			local z = Z0 + 0.5 + j * 2
 			local x = X0
 			local k = 0
 			while x < X1 do
@@ -300,11 +301,11 @@ function Hall.floor(s: Set)
 					end
 					local function at(t: number): Vector3
 						local w = t * t * (3 - 2 * t)
-						return v3(to * w + e, F + 0.03, -25 - 41 * t)
+						return v3(to * w + e, F + 0.03, -25 - 30 * t)
 					end
 					local a, d = at(i / n), at((i + 1) / n)
 					-- where the two inner lines cross each other there is only one
-					if math.abs(a.X) < 9 and a.Z > -52 and (a.X - e) * e < 0 then
+					if math.abs(a.X) < 9 and a.Z > -44 and (a.X - e) * e < 0 then
 						continue
 					end
 					b:box(
@@ -350,59 +351,115 @@ local function tyre(b: B, at: CFrame, r: number, wide: number)
 end
 Hall.tyre = tyre
 
-function Hall.things(s: Set)
-	-- ------------------------------------------------ left: the long bench under the windows, a boat on trestles
+-- a frame on the right wall: x to the right as you look at it, z into the hall
+function Hall.right(y: number, z: number, off: number?): CFrame
+	return CFrame.fromMatrix(v3(X1 - (off or 0.9), y, z), Vector3.zAxis, Vector3.yAxis, -Vector3.xAxis)
+end
+
+-- a tyre, its axle along the y axis of `at`
+function Hall.tyre(b: B, at: CFrame, r: number, wide: number)
+	b:lathe({
+		v2(r * 0.6, -wide / 2),
+		v2(r * 0.93, -wide / 2),
+		v2(r, -wide * 0.3),
+		v2(r, wide * 0.3),
+		v2(r * 0.93, wide / 2),
+		v2(r * 0.6, wide / 2),
+		v2(r * 0.54, 0),
+		v2(r * 0.6, -wide / 2),
+	}, 22, at, c(74, 68, 78))
+	for i = 0, 15 do
+		local a = i / 16 * 2 * pi
+		b:box(v3(0.12, wide * 0.82, r * 0.17), 0.02, at * ang(0, -a, 0) * cf(r, 0, 0), c(58, 54, 64))
+	end
+end
+
+-- a lamp with an enamel shade on a bent arm; at = where it is screwed to the wall, z out of the wall
+function Hall.gooseneck(s: Set, at: CFrame, reach: number, col: Color3, r: number?)
+	local R = r or 1.5
+	s:put("metal", function(b)
+		b:lathe({ v2(0.5, 0), v2(0.5, 0.16), v2(0, 0.24) }, 12, at * ang(pi / 2, 0, 0), BRASS)
+		b:tube(
+			Mesh.curve({
+				at * v3(0, 0, 0),
+				at * v3(0, 1.1, reach * 0.3),
+				at * v3(0, 1.2, reach * 0.75),
+				at * v3(0, 0.2, reach),
+			}, 5),
+			0.13,
+			6,
+			BRASS
+		)
+		b:lathe({
+			v2(R * 0.94, -1.02 * R),
+			v2(R, -0.98 * R),
+			v2(R * 0.72, -0.46 * R),
+			v2(R * 0.26, -0.12 * R),
+			v2(R * 0.2, 0.06),
+			v2(0, 0.1),
+		}, 18, at * cf(0, 0.2, reach), { CREAM, col, col, vary(col, 0.9), BRASS, BRASS })
+	end)
+	s:put("glow", function(b)
+		b:blob(v3(R * 0.8, R * 0.7, R * 0.8), 1, at * cf(0, 0.2 - R * 0.72, reach), c(255, 214, 146))
+	end, nil, { low = 1, high = 1, under = 0, grain = 0 })
+	s:lamp((at * cf(0, 0.2 - R * 1.1, reach)).Position, 13 * R / 1.5, House.WARM, 0.8)
+end
+
+-- left of the bus: the long bench under the evening windows, and the boat that Lou has been building for years
+function Hall.left(s: Set)
+	local z0, z1 = -44, -4
+	local mid, long = (z0 + z1) / 2, z1 - z0
 	s:put("wood", function(b)
-		b:box(v3(5, 0.5, 46), 0.12, cf(X0 + 4, F + 3.6, -22), c(190, 136, 90))
+		b:box(v3(5.2, 0.55, long), 0.12, cf(X0 + 4.2, F + 3.7, mid), c(196, 142, 94))
+		b:box(v3(4.4, 0.3, long - 2), 0.06, cf(X0 + 4.2, F + 1, mid), vary(RIB, 1.2))
 		for i = 0, 6 do
-			for _, x in { 2, 6 } do
-				b:box(v3(0.6, 3.5, 0.6), 0.1, cf(X0 + x, F + 1.75, -43 + i * 7), RIB)
+			for _, x in { 2, 6.4 } do
+				b:box(v3(0.6, 3.5, 0.6), 0.1, cf(X0 + x, F + 1.75, z0 + 0.8 + i * (long - 1.6) / 6), RIB)
 			end
 		end
-		b:box(v3(4.2, 0.3, 44), 0.06, cf(X0 + 4, F + 1, -22), vary(RIB, 1.2))
-		for i = 0, 10 do
-			-- drawers and boxes below
-			local w = 2.4 + hash(i, 2) * 1.2
+		for i = 0, 9 do
+			local w = 2.4 + hash(i, 2) * 1.1
 			b:box(
-				v3(3.4, 1.6 + hash(i, 3) * 0.6, w),
+				v3(3.4, 1.5 + hash(i, 3) * 0.7, w),
 				0.12,
-				cf(X0 + 4, F + 2.1, -42 + i * 4),
-				vary(({ CORAL, TEAL, GOLD, c(150, 160, 110) })[1 + i % 4], 0.8)
+				cf(X0 + 4.4, F + 2.05, z0 + 2.4 + i * 3.9),
+				vary(({ CORAL, TEAL, GOLD, c(150, 160, 110) })[1 + i % 4], 0.86)
 			)
 		end
+		-- the vice, and a plank that is being planed
+		b:box(v3(1.1, 0.5, 11), 0.05, cf(X0 + 5.4, F + 4.3, -15), PINE)
+		b:box(v3(0.8, 0.7, 1.9), 0.12, cf(X0 + 5.4, F + 4.9, -17), CORAL)
 		-- trestles
 		for _, z in { 9, 25 } do
 			for _, e in { -1, 1 } do
 				for _, k in { -1, 1 } do
 					b:box(
-						v3(0.4, 4.4, 0.4),
+						v3(0.45, 4.5, 0.45),
 						0.06,
-						cf(-23 + e * 2.4, F + 2, z + k * 0.9) * ang(k * 0.2, 0, e * 0.2),
+						cf(-23 + e * 2.4, F + 2.1, z + k * 0.9) * ang(k * 0.2, 0, e * 0.2),
 						RIB
 					)
 				end
 			end
-			b:box(v3(6.6, 0.6, 0.6), 0.1, cf(-23, F + 4.1, z), RIB)
+			b:box(v3(6.6, 0.6, 0.6), 0.1, cf(-23, F + 4.2, z), RIB)
 		end
-	end)
-	-- the boat: half of it is painted already
-	s:put("wood", function(b)
+		-- the boat. Half of it is painted already
 		local rows: { { number } }, inner: { { number } } = {}, {}
-		local n, m = 14, 10
+		local n, m = 18, 12
 		for j = 0, n do
 			local t = j / n * 2 - 1
-			local w = 3.7 * (1 - math.abs(t) ^ 2.6) + 0.12
-			local rise = 1.1 * t * t
+			local w = 3.8 * (1 - math.abs(t) ^ 2.6) + 0.12
+			local rise = 1.3 * t * t
 			rows[j], inner[j] = {}, {}
 			for i = 0, m do
 				local a = pi + i / m * pi
-				local p = v3(-23 + cos(a) * w, F + 7.4 + rise + sin(a) * 2.9 * (1 - t * t * 0.3), 17 + t * 12)
-				local wet = p.Z < 15 + sin(p.Y * 3) * 0.5
+				local p = v3(-23 + cos(a) * w, F + 7.6 + rise + sin(a) * 3 * (1 - t * t * 0.3), 17 + t * 12)
+				local wet = p.Z < 15 + sin(p.Y * 3) * 0.6
 				rows[j][i] = b:vert(
 					p,
 					vary(
-						if i == 0 or i == m then CREAM elseif wet then CORAL else c(206, 168, 126),
-						0.92 + hash(i, 3) * 0.12
+						if i == 0 or i == m then CREAM elseif wet then CORAL else c(214, 176, 132),
+						0.9 + hash(i, 3) * 0.14
 					)
 				)
 				inner[j][i] = b:vert(p + v3(-cos(a) * 0.2, 0.2, 0), vary(PINE, 0.8))
@@ -417,25 +474,30 @@ function Hall.things(s: Set)
 			end
 		end
 		for _, z in { 11, 17, 23 } do
-			b:box(v3(5.6, 0.3, 1.2), 0.06, cf(-23, F + 6.9, z), PINE)
+			b:box(v3(5.8, 0.3, 1.2), 0.06, cf(-23, F + 7.1, z), PINE)
+		end
+		-- two oars lean on the wall
+		for i, z in { 3.4, 4.8 } do
+			local at = cf(X0 + 2.6, F + 6.6, z) * ang(0, 0, 0.16) * ang(0.05 * i, 0, 0)
+			b:box(v3(0.32, 11, 0.32), 0.08, at, PINE)
+			b:box(v3(0.2, 3.6, 1.2), 0.08, at * cf(0, 6.6, 0), if i == 1 then CORAL else CREAM)
 		end
 	end)
-	-- tools on the wall between the windows, tins on the bench, plants on the sills
+	-- tins, brushes and pots on the bench
 	s:put("plain", function(b)
-		for i = 0, 21 do
-			local z = -43.5 + i * 2.05
+		for i = 0, 18 do
+			local z = z0 + 1.4 + i * 2.1
 			local t = hash(i, 8)
 			local col = ({ CORAL, GOLD, TEAL, CREAM, c(150, 160, 110), c(120, 100, 140) })[1 + i % 6]
 			local r, h = 0.5 + t * 0.3, 1 + hash(i, 9) * 0.8
-			local at = cf(X0 + 3 + hash(i, 1) * 2.4, F + 3.85, z)
+			local at = cf(X0 + 2.8 + hash(i, 1) * 1.6, F + 3.95, z)
 			if i % 4 == 3 then
-				-- a pot with a plant that hangs over the edge
 				b:lathe({ v2(0.5, 0), v2(0.75, 1), v2(0.85, 1), v2(0.85, 1.25), v2(0, 1.25) }, 11, at, c(206, 120, 82))
 			else
 				b:lathe({ v2(r, 0), v2(r, h), v2(r * 1.06, h), v2(r * 1.06, h + 0.12), v2(0, h + 0.12) }, 12, at, col)
 				if i % 4 == 1 then
 					for k = -1, 1 do
-						b:tube({ at * v3(k * 0.1, h, 0), at * v3(k * 0.5, h + 1.8, k * 0.2) }, 0.07, 4, c(190, 136, 90))
+						b:tube({ at * v3(k * 0.1, h, 0), at * v3(k * 0.5, h + 1.8, k * 0.2) }, 0.07, 4, PINE)
 						b:box(
 							v3(0.36, 0.7, 0.16),
 							0.04,
@@ -446,266 +508,59 @@ function Hall.things(s: Set)
 				end
 			end
 		end
+		-- paint tins under the boat, one of them has run over
+		for i, q in { { -20.4, 5.6, CORAL }, { -18.9, 7.2, CREAM } } do
+			local at = cf(q[1] :: number, F, q[2] :: number)
+			b:lathe({ v2(0.8, 0), v2(0.8, 1.7), v2(0.86, 1.8), v2(0.74, 1.8), v2(0.74, 1.6), v2(0, 1.6) }, 14, at, {
+				IRON,
+				IRON,
+				c(190, 190, 186),
+				c(190, 190, 186),
+				q[3] :: Color3,
+				q[3] :: Color3,
+			})
+			if i == 1 then
+				b:lathe({ v2(1.7, 0.02), v2(1.5, 0.08), v2(0, 0.1) }, 12, at * cf(0.7, 0, 0.5), CORAL)
+			end
+		end
+		-- ring buoys on the ribs
+		for i, z in { -44, -22, 0 } do
+			local at = cf(X0 + 1.7, 14, z) * ang(0, 0, pi / 2)
+			local ring = {}
+			for k = 0, 24 do
+				local a = k / 24 * 2 * pi
+				ring[k + 1] = at * v3(cos(a) * 1.5, 0, sin(a) * 1.5)
+			end
+			for q = 0, 3 do
+				local part = {}
+				for k = 0, 6 do
+					part[k + 1] = ring[q * 6 + k + 1]
+				end
+				b:tube(part, 0.44, 8, if (q + i) % 2 == 0 then CORAL else CREAM)
+			end
+		end
 	end)
 	s:put("leaf", function(b)
-		for i = 0, 21 do
+		for i = 0, 18 do
 			if i % 4 == 3 then
-				local at = cf(X0 + 3 + hash(i, 1) * 2.4, F + 5.4, -43.5 + i * 2.05)
+				local at = cf(X0 + 2.8 + hash(i, 1) * 1.6, F + 5.6, z0 + 1.4 + i * 2.1)
 				b:blob(v3(2.4, 2, 2.4), 1, at, vary(c(110, 146, 84), 0.9 + hash(i, 2) * 0.2), Mesh.rough(0.3, 2.4, i))
 			end
 		end
-		-- baskets of green that hang between the ribs on the right
-		for i, z in { -22, 0, 22 } do
-			local at = cf(X1 - 2.4, F + 16, z)
-			b:blob(v3(3.4, 2.4, 3.4), 2, at, c(110, 146, 84), Mesh.rough(0.24, 2.4, i))
-			for k = 0, 6 do
-				local a = k / 7 * 2 * pi
-				local o = v3(cos(a) * 1.4, 0, sin(a) * 1.4)
-				b:tube(
-					Mesh.curve(
-						{ at * o, at * (o * 1.3 - v3(0, 1.8, 0)), at * (o * 1.1 - v3(0, 3.4 + hash(k, i) * 2, 0)) },
-						3
-					),
-					0.17,
-					4,
-					vary(c(132, 160, 92), 0.8 + hash(k, 3) * 0.3)
-				)
-			end
-		end
 	end)
-	-- ------------------------------------------------ right: rails where the parts hang
-	s:put("wood", function(b)
-		for i = 0, 5 do
-			local z = -27.5 + i * 11
-			-- a panel of pale boards in each bay, so that a part stands out
-			for k = 0, 4 do
-				b:box(
-					v3(0.3, 11.4, 1.86),
-					0.05,
-					cf(X1 - 0.8, F + 10.4, z - 3.8 + k * 1.9),
-					vary(c(214, 176, 128), 0.88 + hash(i, k) * 0.18)
-				)
-			end
-			b:box(v3(0.7, 0.6, 10), 0.12, cf(X1 - 0.95, F + 16.2, z), RIB)
-			b:box(v3(0.7, 0.6, 10), 0.12, cf(X1 - 0.95, F + 4.8, z), RIB)
-		end
-	end)
-	s:put("metal", function(b)
-		for i = 0, 5 do
-			local z = -27.5 + i * 11
-			-- a lamp on a bent arm over each bay
-			b:tube(
-				Mesh.curve({ v3(X1 - 1, F + 16.6, z), v3(X1 - 2.6, F + 17.6, z), v3(X1 - 4.4, F + 16.4, z) }, 4),
-				0.13,
-				5,
-				BRASS
-			)
-			b:lathe(
-				{ v2(1.2, -1), v2(0.7, -0.3), v2(0.3, 0), v2(0, 0.1) },
-				12,
-				cf(X1 - 4.5, F + 16.3, z) * ang(0, 0, -0.34),
-				TEAL
-			)
-		end
-	end)
-	s:put("glow", function(b)
-		for i = 0, 5 do
-			b:blob(v3(1.5, 0.5, 1.5), 1, cf(X1 - 4.8, F + 15.3, -27.5 + i * 11), c(255, 214, 146))
-		end
-	end, nil, { low = 1, high = 1, under = 0, grain = 0 })
-	for i = 0, 5 do
-		s:lamp(v3(X1 - 5, F + 14.4, -27.5 + i * 11), 13, House.WARM, 0.75)
+	for _, z in { -36, -14 } do
+		Hall.gooseneck(s, cf(X0 + 1.4, 15.4, z) * ang(0, pi / 2, 0), 3.6, TEAL)
 	end
-	-- ------------------------------------------------ Lou's counter: one long board, drawers, a till
-	s:put("wood", function(b)
-		b:box(v3(3.6, 0.5, 14), 0.16, cf(30, F + 3.7, -39), c(200, 146, 96))
-		b:box(v3(2.6, 3.4, 13), 0.14, cf(30.2, F + 1.8, -39), vary(TEAL, 1.05))
-		for i = 0, 3 do
-			b:box(v3(0.24, 2.5, 2.7), 0.08, cf(28.8, F + 1.8, -44 + i * 3.3), vary(TEAL, 0.86))
-			b:blob(Vector3.one * 0.34, 1, cf(28.6, F + 2.4, -44 + i * 3.3), BRASS)
-		end
-		-- a small roof with a striped cloth over it
-		for _, z in { -45.6, -32.4 } do
-			b:box(v3(0.44, 9.4, 0.44), 0.1, cf(28.8, F + 4.7, z), CREAM)
-			b:box(v3(0.44, 11, 0.44), 0.1, cf(33.6, F + 5.5, z), CREAM)
-		end
-	end)
-	s:put("soft", function(b)
-		for i = 0, 11 do
-			local z = -45.7 + (i + 0.5) * 13.4 / 12
-			local col = if i % 2 == 0 then CORAL else CREAM
-			b:box(v3(6.6, 0.18, 13.4 / 12), 0.03, cf(31, F + 10.4, z) * ang(0, 0, 0.3), col)
-			b:lathe({ v2(0.56, 0), v2(0.56, 0.12), v2(0, 0.12) }, 10, cf(27.86, F + 9, z) * ang(0, 0, pi / 2), col)
-		end
-	end)
-	-- shelves behind him, full of jars and boxes
-	s:put("wood", function(b)
-		for j = 0, 3 do
-			b:box(v3(1.9, 0.3, 16), 0.06, cf(X1 - 1.8, F + 4.6 + j * 2.9, -39), c(180, 126, 86))
-		end
-		for _, z in { -47, -39, -31 } do
-			b:box(v3(1.9, 12, 0.4), 0.06, cf(X1 - 1.8, F + 9, z), vary(RIB, 1.1))
-		end
-	end)
-	s:put("plain", function(b)
-		for j = 0, 3 do
-			local z = -46.2
-			local k = 0
-			while z < -32 do
-				k += 1
-				local t = hash(k, j)
-				local col = ({ CORAL, GOLD, TEAL, CREAM, c(150, 160, 110), c(120, 100, 140), c(206, 150, 120) })[1 + math.floor(
-					t * 6.99
-				)]
-				local at = cf(X1 - 1.9, F + 4.75 + j * 2.9, z)
-				if k % 3 == 0 then
-					b:box(v3(1.3, 0.9 + t * 0.8, 1.3), 0.08, at * cf(0, 0.45 + t * 0.4, 0), vary(col, 0.9))
-					z += 1.7
-				else
-					b:lathe({
-						v2(0.42, 0),
-						v2(0.46, 0.9 + t * 0.6),
-						v2(0.3, 1.1 + t * 0.6),
-						v2(0.34, 1.3 + t * 0.6),
-						v2(0, 1.3 + t * 0.6),
-					}, 9, at, col)
-					z += 1.05
-				end
-			end
-		end
-	end)
-	-- ------------------------------------------------ the warm corner: stove, two old chairs, a rug, a kettle
-	local W = v3(24, F, 21)
-	s:put("soft", function(b)
-		for i, r in { 7.4, 6.6, 5.2, 4.2, 2.4 } do
-			b:lathe(
-				{ v2(r, 0), v2(r, 0.05 + i * 0.03), v2(0, 0.05 + i * 0.03) },
-				30,
-				cf(W),
-				({ CORAL, CREAM, TEAL, GOLD, CREAM })[i]
-			)
-		end
-		for i, q in { { -3.6, 1.6, -0.7, c(150, 98, 118) }, { 1.6, -4.4, 0.5, c(104, 138, 108) } } do
-			local at = cf(W + v3(q[1] :: number, 0, q[2] :: number))
-				* ang(0, (q[3] :: number) + (if i == 1 then -pi / 2 else pi), 0)
-			local col = q[4] :: Color3
-			Carve.cushion(b, v3(4, 1.3, 3.6), at * cf(0, 1.6, 0), col, 4, 16)
-			Carve.cushion(b, v3(4.2, 4.6, 1.2), at * cf(0, 3.4, -1.6) * ang(-0.16, 0, 0), vary(col, 0.94), 4, 16)
-			for _, e in { -1, 1 } do
-				Carve.cushion(b, v3(1, 2.4, 3.6), at * cf(e * 2.1, 2, 0), vary(col, 1.06), 4, 14)
-			end
-			Carve.cushion(
-				b,
-				v3(2, 1.8, 0.7),
-				at * cf(0.4, 3.1, -0.8) * ang(-0.3, 0, 0.2),
-				if i == 1 then GOLD else CORAL,
-				4,
-				14
-			)
-		end
-	end)
-	s:put("metal", function(b)
-		local at = cf(W + v3(4.6, 0, 3.6))
-		b:lathe({
-			v2(1.5, 0.9),
-			v2(1.8, 1),
-			v2(1.9, 1.4),
-			v2(1.7, 2),
-			v2(1.7, 4.4),
-			v2(1.95, 4.7),
-			v2(1.95, 5),
-			v2(0.9, 5.4),
-			v2(0.55, 5.5),
-			v2(0.55, 24),
-			v2(0, 24),
-		}, 16, at, IRON)
-		for i = 0, 2 do
-			local a = i / 3 * 2 * pi
-			b:tube({ at * v3(cos(a) * 1.4, 1.1, sin(a) * 1.4), at * v3(cos(a) * 1.8, 0, sin(a) * 1.8) }, 0.2, 5, IRON)
-		end
-		for _, y in { 9, 15 } do
-			b:lathe({ v2(0.7, y), v2(0.7, y + 0.4) }, 12, at, BRASS)
-		end
-	end)
-	s:put("glow", function(b)
-		-- the fire behind the little door
-		local at = cf(W + v3(4.6, 0, 3.6)) * ang(0, -2.5, 0)
-		Pane.lit(b, at * cf(0, 3, 1.76), 1.7, 1.5, { warm = c(255, 170, 80) })
-	end, nil, { low = 1, high = 1, under = 0, grain = 0 })
-	s:put("wood", function(b)
-		local t = cf(W + v3(-0.4, 0, -1))
-		b:lathe({ v2(1.7, 1.9), v2(1.8, 2), v2(1.8, 2.2), v2(0, 2.2) }, 18, t, c(196, 140, 92))
-		b:lathe({ v2(0.9, 0), v2(0.4, 0.3), v2(0.3, 1.9) }, 10, t, RIB)
-	end)
-	s:put("plain", function(b)
-		-- mugs, a plate with something that was a cake
-		for i, q in { { -0.8, 0.3 }, { 0.5, 0.8 }, { 0.6, -0.7 } } do
-			local at = cf(W + v3(-0.4 + q[1], 2.2, -1 + q[2]))
-			b:lathe(
-				{ v2(0.24, 0), v2(0.28, 0.5), v2(0.22, 0.5), v2(0.2, 0.36), v2(0, 0.36) },
-				10,
-				at,
-				({ CORAL, CREAM, TEAL })[i]
-			)
-		end
-		b:lathe({ v2(0.4, 0), v2(0.6, 0.08), v2(0, 0.06) }, 14, cf(W + v3(-0.9, 2.2, -1.7)), CREAM)
-		b:blob(v3(0.5, 0.4, 0.4), 1, cf(W + v3(-0.9, 2.4, -1.7)), c(190, 122, 72))
-	end)
-	s:lamp(W + v3(3, 3, 2), 13, c(255, 120, 50), 0.8)
-	-- ------------------------------------------------ tyres with room for a cat, a ladder, barrels, a clock
-	s:put("plain", function(b)
-		for i = 0, 2 do
-			tyre(b, cf(20 + hash(i, 1) * 0.5, F + 0.8 + i * 1.6, 37 + hash(i, 2) * 0.5), 3, 1.6)
-		end
-		tyre(b, cf(25, F + 3, 40.6) * ang(1.32, 0, 0), 3, 1.6)
-		for i, q in { { 15.4, 40.4, CORAL }, { 15.8, 36.8, TEAL } } do
-			b:lathe({
-				v2(1.4, 0),
-				v2(1.6, 0.4),
-				v2(1.6, 1.4),
-				v2(1.5, 1.5),
-				v2(1.6, 1.6),
-				v2(1.6, 3),
-				v2(1.4, 3.6),
-				v2(0, 3.6),
-			}, 16, cf(q[1] :: number, F, q[2] :: number), vary(q[3] :: Color3, 0.86 + i * 0.04))
-		end
-	end)
-	-- the clock on the front wall, right of the gates
-	local C = cf(36, F + 19.5, Z0 + 0.6)
-	s:put("wood", function(b)
-		b:lathe({ v2(3.2, 0), v2(3.4, 0.4), v2(3, 0.8), v2(2.8, 0.5), v2(0, 0.5) }, 30, C * ang(pi / 2, 0, 0), {
-			RIB,
-			RIB,
-			BRASS,
-			c(248, 234, 204),
-			c(248, 234, 204),
-		})
-		for i = 0, 11 do
-			local a = i / 12 * 2 * pi
-			b:box(
-				v3(0.18, if i % 3 == 0 then 0.6 else 0.34, 0.1),
-				0.02,
-				C * cf(sin(a) * 2.35, cos(a) * 2.35, 0.55) * ang(0, 0, -a),
-				IRON
-			)
-		end
-		-- a cork board below it: here hang the photographs
-		b:box(v3(10.4, 8, 0.4), 0.12, cf(36, F + 10.4, Z0 + 0.7), CREAM)
-		b:box(v3(9.6, 7.2, 0.3), 0.06, cf(36, F + 10.4, Z0 + 0.86), c(190, 140, 96))
-	end)
-	-- ------------------------------------------------ the round stand for the thing under the sheet
-	s:put("wood", function(b)
-		b:lathe({ v2(4.8, 0), v2(4.8, 0.8), v2(4.4, 1), v2(0, 1) }, 26, cf(35, F, -56), c(150, 104, 76))
-		b:lathe({ v2(4.9, 0.3), v2(4.9, 0.6) }, 26, cf(35, F, -56), BRASS)
-	end)
-	-- strings of flags from rib to rib
+end
+
+-- a row of flags from rib to rib
+function Hall.flags(s: Set)
 	s:put("soft", function(b)
 		for k, z in { -44, -11, 22 } do
-			local a, d = v3(X0 + 1.4, 21, z), v3(X1 - 1.4, 21, z)
-			local n = 30
+			local a, d = v3(X0 + 1.4, 22, z), v3(X1 - 1.4, 22, z)
+			local n = 34
 			local function at(t: number): Vector3
-				return a:Lerp(d, t) + v3(0, -5.4 * 4 * t * (1 - t) + 5.4, 0)
+				return a:Lerp(d, t) + v3(0, 5 * (1 - 4 * t * (1 - t)), 0)
 			end
 			local path = {}
 			for i = 0, 24 do
@@ -714,8 +569,8 @@ function Hall.things(s: Set)
 			b:tube(path, 0.06, 4, CREAM)
 			for i = 0, n - 1 do
 				local p, q = at((i + 0.1) / n), at((i + 0.9) / n)
-				local tip = (p + q) / 2 - v3(0, 2, 0) + v3(0, 0, (hash(i, k) - 0.5) * 0.5)
-				local col = ({ CORAL, CREAM, TEAL, GOLD })[1 + (i + k) % 4]
+				local tip = (p + q) / 2 + v3(0, -2, (hash(i, k) - 0.5) * 0.5)
+				local col = vary(({ CORAL, CREAM, TEAL, GOLD })[1 + (i + k) % 4], 0.9 + hash(k, i) * 0.16)
 				local i1, i2, i3 = b:vert(p, col), b:vert(q, col), b:vert(tip, vary(col, 0.9))
 				b:tri(i1, i2, i3)
 				b:tri(i1, i3, i2)
@@ -739,127 +594,24 @@ function Hall.outside(s: Set)
 	end
 end
 
+-- lamps that hang from the ribs: their light is painted on floor, bench and ribs
+Hall.LAMPS = { v3(-20, 17, -30), v3(-20, 17, 0), v3(-20, 17, 30), v3(22, 18, -28), v3(22, 18, 2), v3(22, 18, 32) }
+
 function Hall.carve(s: Set)
 	Hall.floor(s)
 	Hall.walls(s)
 	Hall.roof(s)
-	Hall.things(s)
+	Hall.left(s)
+	Hall.flags(s)
 	Hall.outside(s)
-	-- the lamps in the middle of the hall: their light is painted on floor, bench and ribs
+	-- over the two gates
+	for _, x in { Hall.EASY.X, Hall.PAY.X } do
+		for _, e in { -7, 7 } do
+			Hall.gooseneck(s, cf(x + e, F + 29.6, Z0 + 0.9), 4.4, CORAL, 1.8)
+		end
+	end
 	for _, q in Hall.LAMPS do
-		s:lamp(q - v3(0, 3, 0), 26, House.WARM, 0.55)
-	end
-end
-Hall.LAMPS = { v3(-21, 17, -38), v3(-21, 17, -6), v3(-21, 17, 26), v3(25, 18, -22), v3(25, 18, 6), v3(24, 18, 32) }
-
--- one half of a gate: hinge at the origin, 13.9 wide along +x, 25.8 high
-function Hall.leaf(b: B, col: Color3, right: boolean)
-	local w, h = Hall.GATE_WIDE / 2 - 0.1, Hall.GATE_HIGH - 0.2
-	local sash = { x0 = 2, x1 = w - 1.6, y0 = 13, y1 = 22.6 }
-	for i = 0, 8 do
-		local x = (i + 0.5) * w / 9
-		if x > sash.x0 and x < sash.x1 then
-			b:box(v3(w / 9 - 0.05, sash.y0, 0.4), 0.05, cf(x, sash.y0 / 2, 0), vary(col, 0.88 + hash(i, 1) * 0.2))
-			b:box(
-				v3(w / 9 - 0.05, h - sash.y1, 0.4),
-				0.05,
-				cf(x, (h + sash.y1) / 2, 0),
-				vary(col, 0.88 + hash(i, 1) * 0.2)
-			)
-		else
-			b:box(v3(w / 9 - 0.05, h, 0.4), 0.05, cf(x, h / 2, 0), vary(col, 0.88 + hash(i, 2) * 0.2))
-		end
-	end
-	for _, side in { -1, 1 } do
-		local z = side * 0.36
-		for _, y in { 0.9, 12.4, 23.2, h - 0.6 } do
-			b:box(v3(w - 0.2, 1.1, 0.34), 0.1, cf(w / 2, y, z), CREAM)
-		end
-		for _, x in { 0.6, w - 0.6 } do
-			b:box(v3(1.1, h - 0.2, 0.34), 0.1, cf(x, h / 2, z), CREAM)
-		end
-		local a, d = v3(if right then 1 else w - 1, 1.4, z), v3(if right then w - 1 else 1, 11.9, z)
-		b:box(v3(0.9, 0.3, (a - d).Magnitude), 0.08, CFrame.lookAt((a + d) / 2, d) * ang(0, 0, pi / 2 * 0), CREAM)
-	end
-	-- the window: four by three
-	for i = 0, 4 do
-		b:box(v3(0.3, 10, 0.44), 0.05, cf(sash.x0 + (sash.x1 - sash.x0) * i / 4, 17.8, 0), CREAM)
-	end
-	for j = 1, 2 do
-		b:box(v3(sash.x1 - sash.x0, 0.3, 0.44), 0.05, cf((sash.x0 + sash.x1) / 2, 13 + j * 3.2, 0), CREAM)
-	end
-	-- iron hinges
-	for _, y in { 3, 21 } do
-		for _, side in { -1, 1 } do
-			b:box(v3(5, 0.5, 0.12), 0.04, cf(2.6, y, side * 0.58), IRON)
-			b:blob(v3(0.9, 0.9, 0.3), 1, cf(5.2, y, side * 0.56), IRON)
-		end
-	end
-end
-
--- the pictures over the two ways out: calm hills with a sun; crooked houses in the rain and coins
-function Hall.picture(b: B, pay: boolean)
-	local at = CFrame.identity
-	b:lathe({ v2(5.6, 0), v2(5.8, 0.3), v2(5.4, 0.7), v2(5, 0.4), v2(0, 0.4) }, 34, at * ang(pi / 2, 0, 0), {
-		BRASS,
-		BRASS,
-		BRASS,
-		if pay then c(84, 92, 130) else c(240, 190, 120),
-		if pay then c(104, 112, 150) else c(246, 206, 138),
-	})
-	local function z(i: number): CFrame
-		return at * cf(0, 0, 0.42 + i * 0.05)
-	end
-	if not pay then
-		b:blob(v3(2.6, 2.6, 0.4), 2, z(1) * cf(1.4, 1.2, 0), c(250, 226, 150))
-		for i, q in { { -1.6, -3.4, 4, 3.4, c(150, 160, 84) }, { 2.4, -4, 3.4, 3, c(118, 142, 78) } } do
-			Pane.oval(
-				b,
-				q[1] :: number,
-				q[2] :: number,
-				q[3] :: number,
-				q[4] :: number,
-				z(2 + i),
-				q[5] :: Color3,
-				0,
-				24
-			)
-		end
-		-- the road, and a little house
-		b:tube(
-			Mesh.curve(
-				{ z(6) * v3(-0.6, -4.6, 0), z(6) * v3(0.6, -3, 0), z(6) * v3(-0.8, -1.4, 0), z(6) * v3(-0.2, -0.3, 0) },
-				4
-			),
-			function(t)
-				return 0.5 - t * 0.36
-			end,
-			6,
-			CREAM
-		)
-		b:box(v3(1.2, 1, 0.3), 0.05, z(6) * cf(-2.6, 0.2, 0), CREAM)
-		b:extrude({ v2(-0.9, 0), v2(0.9, 0), v2(0, 0.9) }, 0.4, 0.04, z(6) * cf(-2.6, 0.7, 0), CORAL)
-	else
-		for i, q in { { -2.6, 2.2, 4.6, -0.12 }, { 0, 1.8, 5.6, 0.06 }, { 2.4, 2, 4, 0.16 } } do
-			local p = z(1 + i) * cf(q[1], -1.6, 0) * ang(0, 0, q[4])
-			b:box(v3(q[2], q[3], 0.3), 0.05, p, vary(c(66, 70, 104), 0.9 + i * 0.1))
-			b:extrude(
-				{ v2(-q[2] * 0.62, 0), v2(q[2] * 0.62, 0), v2(0, 1.7) },
-				0.34,
-				0.04,
-				p * cf(0, q[3] / 2, 0),
-				c(56, 56, 84)
-			)
-			b:box(v3(0.46, 0.7, 0.2), 0.03, p * cf(0, q[3] * 0.2, 0.14), GOLD)
-		end
-		for i, q in { { -3, -3.4 }, { -1.8, -4 }, { 2.6, -3.6 }, { 1.2, -4.2 }, { 0, -3.4 } } do
-			b:lathe(
-				{ v2(0.7, 0), v2(0.7, 0.2), v2(0.5, 0.24), v2(0, 0.24) },
-				14,
-				z(7 + i) * cf(q[1], q[2], 0) * ang(pi / 2, 0, 0),
-				BRASS
-			)
-		end
+		s:lamp(q - v3(0, 3, 0), 28, House.WARM, 0.6)
 	end
 end
 

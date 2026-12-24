@@ -12,7 +12,7 @@ local Places = require(script.Parent)
 local Demo = {}
 local v3 = Vector3.new
 local c, cf = Color3.fromRGB, CFrame.new
-local ONLY: { string } = { "hares", "hedgehogs", "ducks", "lantern", "school", "shelter" }
+local ONLY: { string } = { "workshop" }
 
 -- the light and the sky of the landscape HILL (Road/Hill of WORLDS): what players will see these places in
 local GOLD: Heaven.Look = {
@@ -149,7 +149,7 @@ local CASES: { Case } = {
 }
 
 local LIGHTS: { string } = { "gold", "storm" }
-local VIEWS: { string } = { "1wheel", "2door", "4wide", "5back" } -- names of pictures, empty = all
+local VIEWS: { string } = {} -- names of pictures, empty = all
 
 function Demo.play(kit: any)
 	light(false)
@@ -167,6 +167,11 @@ function Demo.play(kit: any)
 		kit.look(from, to)
 		task.wait(0.35)
 		kit.shot(name .. "-" .. view)
+	end
+	if #ONLY == 0 or table.find(ONLY, "workshop") then
+		Demo.workshop(kit, shot, function(p: any)
+			now = p
+		end)
 	end
 	for _, q in CASES do
 		if #ONLY > 0 and not table.find(ONLY, q.name) then
@@ -214,6 +219,48 @@ function Demo.play(kit: any)
 		now = nil
 		place:destroy()
 	end
+end
+
+-- the workshop as you see it: from the wheel, from the door, from the bench, from its corners
+function Demo.workshop(kit: any, shot: (string, string, Vector3, Vector3) -> (), set: (any) -> ())
+	local since = os.clock()
+	local Workshop = (require :: any)(script.Parent.Workshop)
+	local s = Workshop.load()
+	print(string.format("DEMO workshop: %.1f s", os.clock() - since))
+	if s then
+		local more = 0
+		for _, m in s.stock do
+			more += #m:GetChildren()
+		end
+		print(string.format("DEMO workshop %d triangles, %d meshes, %d of stock", s.triangles, #s.parts, more))
+		print("DEMO workshop " .. s.count)
+	end
+	local shop = Places.workshop(kit)
+	set(shop)
+	shop:behind(1)
+	local list = {}
+	for id in shop.items do
+		table.insert(list, { id = id })
+	end
+	shop:parts(list)
+	shop:aliens(3)
+	shop:ready(0.8)
+	for _, key in LIGHTS do
+		light(key == "storm")
+		task.wait(0.8)
+		local n = "shop-" .. key
+		shot(n, "1wheel", v3(-5.2, 5.9, -16.6), v3(3, 8, -50))
+		shot(n, "2door", v3(9.8, 5, -16), v3(40, 5.4, -15))
+		shot(n, "3stove", v3(27, 4.6, 5.5), v3(38, 4.6, 5.8))
+		shot(n, "4wide", v3(-26, 13, -46), v3(24, 5, 6))
+		shot(n, "5office", v3(24, 5, -30), v3(37, 6.2, -50))
+		shot(n, "6walk", v3(17, 4.6, -14), v3(33, 5, 6))
+		shot(n, "7parts", v3(24, 5, -11), v3(42, 8.6, -11))
+		shot(n, "8back", v3(20, 5, 2), v3(33, 5, 28))
+		shot(n, "9left", v3(16, 9, 36), v3(-20, 9, -26))
+	end
+	set(nil)
+	shop:destroy()
 end
 
 return Demo
