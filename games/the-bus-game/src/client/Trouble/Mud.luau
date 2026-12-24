@@ -199,7 +199,7 @@ local function pond(): B
 		end
 	end
 	-- the umbrella floats on its back, and somebody has tied a paper boat's flag to its handle
-	local boat = cf(MID + v3(-9.6, 0.9, 1.6)) * ang(0.1, 0.4, 0.14)
+	local boat = cf(MID + v3(-9.6, 1.3, 1.6)) * ang(0.1, 0.4, 0.14)
 	local last: { number }? = nil
 	for q = 0, 5 do
 		local t = q / 5
@@ -440,7 +440,8 @@ function Mud.open(self: any)
 	self.k = 1
 	self.opened = true
 end
-local SEAT = v3(-6.4, GROUND + 0.4, -35)
+-- never where somebody works: its feathers filled half of the picture there
+local SEAT = v3(-0.6, GROUND + 0.4, -34)
 function Mud.step(self: any, dt: number, frame: CFrame)
 	self.t += dt
 	local t: number = self.t
@@ -503,7 +504,7 @@ function Mud.step(self: any, dt: number, frame: CFrame)
 	if self.frog then
 		-- on the pile's side first; then always on the newest plank, in the way
 		local seat = if self.laid > 0
-			then (lies(self.laid) * cf(-5 + (self.laid % 3) * 1.6, 0.22, 0)).Position
+			then (lies(self.laid) * cf(-1.2 + (self.laid % 3) * 1.4, 0.22, 0)).Position
 			else SEAT
 		if self.opened then
 			seat = v3(-16, GROUND + 0.5, -30)
