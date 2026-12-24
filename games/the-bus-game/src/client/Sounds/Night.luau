@@ -512,9 +512,9 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	-- Quiet distant rain on the title screen; steady calm blanket once driving.
 	local rainBed = if Trip.title then 0.08 else rain
 	-- in Lou's hall it rains on a roof far above
-	rainRoof.level((0.54 * rainBed * (1 - 0.3 * carried) + (if Trip.title then 0.03 else 0) * ear.hall) * air, 0.8)
-	rainGround.level(0.60 * rainBed * air, 0.8)
-	timber.level(0.19 * rainBed * (1 - 0.35 * carried) * air, 0.75)
+	rainRoof.level((0.72 * rainBed * (1 - 0.3 * carried) + (if Trip.title then 0.03 else 0) * ear.hall) * air, 0.8)
+	rainGround.level(0.8 * rainBed * air, 0.8)
+	timber.level(0.25 * rainBed * (1 - 0.35 * carried) * air, 0.75)
 	local here = now.danger and now.danger.step == "here"
 	local radio = now.danger and now.danger.id == "hitchhiker"
 	transformer.level(if radio then 0.14 else 0, 0.5)
@@ -535,10 +535,10 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	underwater.level(0.065 * sub, 0.9)
 	underwater.low(520 + 240 * visual)
 	local evening = (1 - s) * math.max(0, 1 - rain) * air
-	fields.level(2.55 * mix.fields * outside * evening, 1)
-	crickets.level(2.7 * mix.crickets * outside * evening * (1 - 0.6 * visual), 1.5)
-	gusts.level((mix.gusts * (0.88 + 1.75 * visual) + 0.22 * visual * r + 0.24 * s) * outside * air, 0.8)
-	wind.level(mix.wind * (0.088 * visual + 0.095 * math.abs(lean)) * outside * air, 0.8)
+	fields.level(3.4 * mix.fields * outside * evening, 1)
+	crickets.level(3.6 * mix.crickets * outside * evening * (1 - 0.6 * visual), 1.5)
+	gusts.level((mix.gusts * (1.15 + 2.25 * visual) + 0.28 * visual * r + 0.24 * s) * outside * air, 0.8)
+	wind.level(mix.wind * (0.115 * visual + 0.125 * math.abs(lean)) * outside * air, 0.8)
 	wind.pitch(0.8 + 0.22 * visual)
 
 	-- ------------------------------------------------ Lou's hall

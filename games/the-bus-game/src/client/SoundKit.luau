@@ -218,7 +218,7 @@ local CATEGORY_GAIN: { [string]: number } = {
 	kids = 2.68,
 	engine = 1.56,
 	rain = 1.15,
-	crew = 1.28,
+	crew = 0.9,
 	ui = 0.92,
 }
 local function categoryTrim(bus: string, group: Group, name: string): number
