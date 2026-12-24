@@ -26,11 +26,11 @@ local MOODS: { Mood } = {
 		outdoor = rgb(120, 82, 74),
 		clock = 16.1,
 		bright = 2.6,
-		shift = rgb(120, 50, 0),
+		shift = rgb(70, 26, 0),
 		fogColor = rgb(222, 140, 84),
 		density = 0.2,
-		tint = rgb(255, 246, 234),
-		saturation = 0.1,
+		tint = rgb(255, 250, 244),
+		saturation = -0.06,
 		contrast = 0.1,
 		exposure = -0.1,
 	},
@@ -43,7 +43,7 @@ local MOODS: { Mood } = {
 		fogColor = rgb(120, 156, 206),
 		density = 0.22,
 		tint = rgb(236, 244, 255),
-		saturation = 0.06,
+		saturation = 0,
 		contrast = 0.1,
 		exposure = 0,
 	},
@@ -56,12 +56,14 @@ local MOODS: { Mood } = {
 		fogColor = rgb(176, 150, 164),
 		density = 0.16,
 		tint = rgb(255, 250, 248),
-		saturation = 0.14,
+		saturation = 0,
 		contrast = 0.1,
 		exposure = 0.05,
 	},
 }
 Lighting.GeographicLatitude = -30
+Lighting.EnvironmentSpecularScale = 1
+Lighting.EnvironmentDiffuseScale = 0.25
 
 local air = Instance.new("Atmosphere")
 air.Haze = 0
@@ -75,9 +77,9 @@ shock.Name = "Fright"
 shock.Enabled = false
 shock.Parent = Lighting
 local bloom = Instance.new("BloomEffect")
-bloom.Intensity = 0.35
-bloom.Size = 26
-bloom.Threshold = 1.4
+bloom.Intensity = 0.5
+bloom.Size = 30
+bloom.Threshold = 1.7
 bloom.Parent = Lighting
 -- from the garden the house looks like the small thing it is: only a narrow depth is sharp
 local lens = Instance.new("DepthOfFieldEffect")

@@ -240,8 +240,8 @@ local function surface(
 	local xs, ys = cuts(f.a0, f.a1, 2.4, cols), cuts(y0, y1, 2.4, rows)
 	local function shade(a: number, y: number): Color3
 		local k = 1
-			- 0.42 * exp(-(floorY + TALL - y) / 1.1)
-			- 0.25 * exp(-(y - floorY) / 0.9)
+			- 0.42 * exp(-max(floorY + TALL - y, 0) / 1.1)
+			- 0.25 * exp(-max(y - floorY, 0) / 0.9)
 			- 0.34 * exp(-min(a - f.a0, f.a1 - a) / 0.8)
 		return dim(color, k)
 	end

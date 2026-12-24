@@ -32,7 +32,7 @@ local Paint = {
 	Roof = c("6B4048"),
 	-- the two seasons
 	Flame = { c("FFB25A"), c("9CC8FF") },
-	Glow = { c("FFC27A"), c("A9CDFF") },
+	Glow = { c("FFCE94"), c("B4D2FF") },
 	Ground = { c("9A6B35"), c("DDE8F4") },
 	Tree = { c("D9762B"), c("E8F1FA") },
 	Shed = { c("E58A32"), c("F2F8FF") }, -- what falls off a thing the other family moves

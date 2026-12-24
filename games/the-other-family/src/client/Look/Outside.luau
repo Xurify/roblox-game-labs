@@ -485,8 +485,8 @@ local function gables(p: Shape.Pens)
 	for _, q in { { 43, 43.4, 1.9 }, { 21.4, 29.6, 1.25 }, { 64.6, 29.6, 1.25 } } do
 		local at = C(q[1], q[2], -1.05) * A(-pi / 2, 0, 0)
 		local r = q[3]
-		turn(w, { r, -0.1, r + 0.42, 0, r + 0.42, 0.24, r, 0.3 }, 26, at, dim(BEAM, 1.4))
-		turn(p("glow"), { r, 0.05, 0, 0.06 }, 26, at, hex("8A5524"))
+		Shape.ring(w, r + 0.2, 0.27, 26, at, dim(BEAM, 1.4))
+		turn(p("glow"), { 0, 0.02, r, 0.03, r, 0.05, 0, 0.06 }, 26, at, hex("A8622A"))
 		plank(w, V(0.16, r * 2, 0.2), 0.04, C(q[1], q[2], -1.25), BEAM)
 		plank(w, V(r * 2, 0.16, 0.2), 0.04, C(q[1], q[2], -1.25), BEAM)
 	end
@@ -531,6 +531,27 @@ local function gables(p: Shape.Pens)
 	for i = 0, 2 do
 		m:blob(V(0.5, 1.6, 0.2), 1, C(42.2, 60.4, -1.5) * A(0, 0, 0.5 + i * 0.35) * C(0, 0.6, 0), BRASS)
 		m:blob(V(0.2, 0.4, 0.2), 1, C(44.1 + i * 0.18, 61.4, -1.5), RED)
+	end
+end
+
+-- the edges of walls and floors that one sees when the house stands open, like the painted edges of a doll's house
+local function edges(p: Shape.Pens)
+	local w = p("wood")
+	local c, gold = hex("6E3A2A"), hex("D9A24E")
+	local function bar(size: Vector3, at: Vector3)
+		plank(w, size, 0.12, C(at), c)
+		local along = if size.X > size.Y then V(size.X, 0.1, 0.1) else V(0.1, size.Y, 0.1)
+		p("metal"):box(along, 0.04, C(at - V(0, 0, 0.32)), gold)
+	end
+	for _, y in { -0.35, 12.5, 25.5 } do
+		bar(V(89.4, 1.05, 0.5), V(43, y, -0.22))
+	end
+	bar(V(32.6, 1.7, 0.5), V(43, 38.7, -0.22))
+	for _, x in { -0.75, 28.5, 57.5, 86.75 } do
+		bar(V(1.1, 26.6, 0.48), V(x, 12.6, -0.24))
+	end
+	for _, x in { 28.2, 57.8 } do
+		bar(V(1.9, 13, 0.48), V(x, 32.2, -0.24))
 	end
 end
 
@@ -727,8 +748,8 @@ local function hills(b: Mesh.Builder, far: number, high: number, seed: number, l
 	end
 end
 local SKY = {
-	{ hex("F2A25C"), hex("D9704A"), hex("9A4458"), hex("4A2A56"), hex("241A40") },
-	{ hex("A9C6E6"), hex("6C93C9"), hex("3A5C9E"), hex("213A74"), hex("12204A") },
+	{ hex("C98A50"), hex("A9623F"), hex("74414A"), hex("452C44"), hex("281D36") },
+	{ hex("8FAAC6"), hex("587AA2"), hex("35527E"), hex("213560"), hex("141F40") },
 }
 local function skyColor(season: number, t: number): Color3
 	local list = SKY[season]
@@ -774,13 +795,13 @@ end
 -- a moon with a sleeping face
 local function moon(p: Shape.Pens)
 	local at = CFrame.lookAt(V(168, 150, 330), V(43, 20, -84))
-	p("glow"):blob(V(62, 62, 6), 3, at, hex("DCE6F2"))
+	p("glow"):blob(V(62, 62, 6), 3, at, hex("A9B8CA"))
 	for i, q in { { 12, 10, 9 }, { -16, 14, 6 }, { 8, -16, 7 }, { -8, -20, 4 }, { 20, -4, 4 } } do
 		p("glow"):blob(
 			V(q[3], q[3] * 0.9, 1),
 			2,
 			at * C(q[1], q[2], -3.2),
-			hex(if i % 2 == 0 then "C2D0E4" else "CBD8EA")
+			hex(if i % 2 == 0 then "8C9DB4" else "98A9BE")
 		)
 	end
 end
@@ -875,7 +896,7 @@ local function garden(p: Shape.Pens)
 			at,
 			IRON
 		)
-		turn(p("glow"), { 0.42, 7.7, 0.62, 8.8, 0, 8.9 }, 6, at, hex("FFC070"))
+		turn(p("glow"), { 0.42, 7.7, 0.62, 8.8, 0, 8.9 }, 6, at, hex("E88A3C"))
 		turn(p("metal"), { 0.8, 8.85, 0.2, 9.6, 0.08, 9.8, 0.1, 10.1, 0, 10.2 }, 6, at, IRON)
 	end
 	plank(w, V(0.4, 3.6, 0.4), 0.1, C(34.6, 0.1, -34) * A(0, 0, 0.08), BEAM)
@@ -1006,6 +1027,67 @@ local function icicles(p: Shape.Pens)
 		end
 	end
 end
+local PILES = {
+	{ -4, -3.5, 5 },
+	{ 20, -3, 4.5 },
+	{ 30, -4, 3.4 },
+	{ 58, -3.6, 4 },
+	{ 74, -3, 5 },
+	{ 90, -2.4, 6 },
+	{ 70, -32, 5 },
+	{ 100, -36, 7 },
+	{ -10, -34, 6 },
+}
+-- the seasons blow through the open house at the end and lie there: which = 1 leaves, 2 snow
+local function drifts(which: number, x0: number, x1: number): (Shape.Pens) -> ()
+	return function(p)
+		local rng = Random.new(x0 * 3 + which)
+		local kind = if which == 1 then "leaves" else "snow"
+		for _, id in House.rooms do
+			local k = House.cells[id]
+			local a, b = math.max(k.x0, x0), math.min(k.x1, x1)
+			if b - a > 4 then
+				for i = 0, math.floor((b - a) / 3.4) do -- along the back wall and along the open front
+					local x = math.min(a + 1.4 + i * 3.4 + rng:NextNumber(-0.8, 0.8), b - 1)
+					local back = i % 2 == 0
+					local r = rng:NextNumber(1.1, 2.3)
+					p(kind):blob(
+						V(r * 2, rng:NextNumber(0.5, 1.3), r * 1.1),
+						2,
+						C(x, k.y, if back then k.z1 - 0.7 else rng:NextNumber(0.8, 3)),
+						WHITE,
+						Mesh.rough(0.12, 2.2, x + k.y)
+					)
+				end
+				for _ = 1, 26 do -- and loose on the floor
+					local q = V(rng:NextNumber(a + 0.5, b - 0.5), k.y + 0.1, rng:NextNumber(0.4, k.z1 - 0.8))
+					local s = rng:NextNumber(0.25, 0.5)
+					p("fluff"):blob(
+						if which == 1 then V(s, 0.06, s * 0.8) else V(s * 1.4, 0.1, s * 1.2),
+						0,
+						C(q) * A(0, rng:NextNumber(0, 6), 0),
+						if which == 2 then WHITE elseif rng:NextNumber() < 0.5 then hex("D9762B") else hex("B8452E")
+					)
+				end
+			end
+		end
+	end
+end
+local function piles(from: number, to: number): (Shape.Pens) -> ()
+	return function(p)
+		for _, q in PILES do
+			if q[1] >= from and q[1] < to then
+				p("snow"):blob(
+					V(q[3] * 2.4, q[3] * 0.62, q[3] * 1.3),
+					3,
+					C(q[1], ground(q[1], q[2]), q[2]),
+					WHITE,
+					Mesh.rough(0.08, 1.6, q[1])
+				)
+			end
+		end
+	end
+end
 local function winterThings(p: Shape.Pens)
 	-- a snowman with one red scarf, a sledge, drifts, tracks
 	local at = C(62, ground(62, -21), -21) * A(0, 0.25, 0.03)
@@ -1055,30 +1137,9 @@ local function winterThings(p: Shape.Pens)
 	for i = 0, 5 do
 		plank(p("wood"), V(2, 0.12, 0.44), 0.05, C(76, -0.42, -20 + i * 0.62), hex("C08A52"))
 	end
-	for _, q in
-		{
-			{ -4, -3.5, 5 },
-			{ 20, -3, 4.5 },
-			{ 30, -4, 3.4 },
-			{ 58, -3.6, 4 },
-			{ 74, -3, 5 },
-			{ 90, -2.4, 6 },
-			{ 70, -32, 5 },
-			{ 100, -36, 7 },
-			{ -10, -34, 6 },
-		}
-	do
-		p("snow"):blob(
-			V(q[3] * 2.4, q[3] * 0.62, q[3] * 1.3),
-			3,
-			C(q[1], ground(q[1], q[2]), q[2]),
-			WHITE,
-			Mesh.rough(0.08, 1.6, q[1])
-		)
-	end
 	-- white caps on the fence
 	for i = -26, 26 do
-		if math.abs(i) > 2 then
+		if i > 2 then
 			local x, z = 43 + i * 2.1, -33 + 2 * sin(i * 0.4)
 			p("snow"):blob(V(1.15, 0.55, 0.6), 1, C(x, ground(x, z) + 3.65, z), WHITE)
 		end
@@ -1134,6 +1195,7 @@ function Outside.build(still: Instance, origin: Vector3, tick: () -> ()): { Chan
 				end, 0, false)
 			end
 			gables(p)
+			edges(p)
 			chimney(p, 15, 17, 30, 44, 0.7)
 			chimney(p, 72, 21, 30, 42, -0.6)
 			for _, s in { { -0.9, 1 }, { 86.9, -1 } } do
@@ -1172,7 +1234,7 @@ function Outside.build(still: Instance, origin: Vector3, tick: () -> ()): { Chan
 			end)
 			season(
 				make(function(p)
-					strip(p("snow"), x0, x0 + 20, 0.24, 0.42, function(x: number, z: number): Color3
+					strip(p("snow"), x0, x0 + 20, 0.2, 0.62, function(x: number, z: number): Color3
 						local out = math.max(math.max(-1 - x, x - 87), math.max(-z - 1, z - 30))
 						return dim(WHITE, 1 - 0.3 * exp(-math.max(out, 0) / 3))
 					end)
@@ -1180,7 +1242,7 @@ function Outside.build(still: Instance, origin: Vector3, tick: () -> ()): { Chan
 				2,
 				x0 + 10,
 				"rise",
-				3
+				0.86
 			)
 		end)
 	end
@@ -1194,8 +1256,18 @@ function Outside.build(still: Instance, origin: Vector3, tick: () -> ()): { Chan
 		season(make(icicles), 2, 60, "fade")
 	end)
 	job(function()
-		season(make(winterThings), 2, 66, "rise", 9)
+		season(make(winterThings), 2, 74, "rise", 9)
 	end)
+	for _, q in { { -20, 25, 2 }, { 25, 50, 36 }, { 50, 120, 72 } } do
+		job(function()
+			season(make(piles(q[1], q[2])), 2, q[3], "rise", 3)
+		end)
+	end
+	for _, q in { { 6, -1, 28.4, 12 }, { 6, 28.6, 43, 34 }, { 7, 43, 57.4, 52 }, { 7, 57.6, 87, 74 } } do
+		job(function()
+			season(make(drifts(q[1] - 5, q[2], q[3])), q[1], q[4], "rise", 1.6)
+		end)
+	end
 	-- trees
 	local spots = plan()
 	for kind = 1, TREES + 1 do

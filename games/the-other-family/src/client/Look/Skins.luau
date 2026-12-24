@@ -789,7 +789,7 @@ local JOBS: { [string]: () -> SurfaceAppearance? } = {
 				local n = loop(u * 7, v * 7, 7, 7, 9)
 				local s = loop(u * 90, v * 4, 90, 4, 2)
 				local k = 0.95 + n * 0.16
-				return k, k, k, s * 0.14 + n * 0.3, 0.3 + n * 0.22 + s * 0.06, 0.9
+				return k, k, k, s * 0.14 + n * 0.3, 0.24 + n * 0.26 + s * 0.08, 1
 			end),
 			128,
 			128,

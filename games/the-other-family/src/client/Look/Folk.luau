@@ -1,9 +1,12 @@
 --!strict
---[[ People: your relatives during the round, both families at the end. Plain dolls out of blocks that walk properly.
+--[[ People: your relatives during the round, both families at the end. Look/Doll draws them, this file moves them.
 
-  local p = Folk.new(name, family, parent)
+  local p = Folk.new(name, family, parent)        never yields: the doll appears as soon as it is drawn
   p:place(position of the feet, yaw, speed, dt)   call it every frame
-  p:light(on)  p:jump()  p:fade(0 to 1)  p:look(yaw offset of the head)  p.hand -> where the lantern hangs ]]
+  p:light(on)  p:jump()  p:fade(0 to 1)  p:destroy()
+  p:look(yaw, pitch)  turns the head, seen from the body; p:look() = where it likes      p:wave(on)  lifts the left hand
+  Folk.load()                                     draws everybody ahead of time, yields ]]
+local Doll = require(script.Parent.Doll)
 local Lantern = require(script.Parent.Lantern)
 local Make = require(script.Parent.Make)
 local Paint = require(script.Parent.Paint)
@@ -12,162 +15,207 @@ local Folk = {}
 Folk.__index = Folk
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
-local M = Enum.Material
-local BALL, ROD = Enum.PartType.Ball, Enum.PartType.Cylinder
-
-type Look = {
-	size: number,
-	wide: number,
-	coat: string,
-	hair: string,
-	skin: string,
-	skirt: boolean?,
-	hat: string?,
-	beard: boolean?,
-	bun: boolean?,
-}
-local LOOKS: { [string]: Look } = {
-	["Ada"] = { size = 0.95, wide = 0.95, coat = "C4553B", hair = "3B2620", skin = "E8B48E", skirt = true, bun = true },
-	["Uncle Bo"] = { size = 1.08, wide = 1.25, coat = "4F7A5B", hair = "7A4A2B", skin = "E3A981", beard = true },
-	["Grandma"] = {
-		size = 0.84,
-		wide = 1.12,
-		coat = "8A5E8C",
-		hair = "E8E4DE",
-		skin = "F0C6A6",
-		skirt = true,
-		bun = true,
-	},
-	["Theo"] = { size = 1.02, wide = 0.9, coat = "D9A441", hair = "20181A", skin = "9A6242" },
-	["Mr. Frost"] = { size = 1.12, wide = 0.95, coat = "3E5C86", hair = "D9DEE6", skin = "EBC5AC", hat = "top" },
-	["Olga"] = { size = 0.98, wide = 1.05, coat = "7FA6C9", hair = "E3C878", skin = "F2CDB4", skirt = true, bun = true },
-	["Old Nils"] = {
-		size = 0.92,
-		wide = 1.1,
-		coat = "6B7486",
-		hair = "F1F3F5",
-		skin = "E6B79A",
-		beard = true,
-		hat = "cap",
-	},
-	["Freya"] = { size = 0.96, wide = 0.9, coat = "B7D3E6", hair = "A5512E", skin = "F0C3A2", skirt = true },
-}
-local YOU: Look = { size = 1, wide = 1, coat = "E3E0D6", hair = "5B3A26", skin = "E8B48E" }
+local sin, cos, clamp, pi = math.sin, math.cos, math.clamp, math.pi
 
 export type Person = typeof(setmetatable(
 	{} :: {
 		rig: Make.Rig,
+		who: Doll.Look,
 		size: number,
 		phase: number,
-		sway: number,
+		seed: number,
 		t: number,
 		hop: number,
-		head: number,
+		walk: number,
+		reach: number,
+		want: number,
+		wish: Vector2?,
+		head: Vector2,
+		blink: number,
+		up: number,
+		waving: boolean,
+		clear: number,
+		drawn: boolean,
 		lantern: Lantern.Lantern,
 		pos: Vector3,
 		yaw: number,
-		reach: number,
 	},
 	Folk
 ))
 
+function Folk.load()
+	Doll.load()
+end
+
 function Folk.new(name: string, family: number, parent: Instance): Person
-	local look = LOOKS[name] or YOU
-	local s, w = look.size, look.wide
-	local coat, hair, skin = Make.hex(look.coat), Make.hex(look.hair), Make.hex(look.skin)
+	local who = Doll.of(name, family)
 	local rig = Make.rig(name, C(0, -500, 0), parent)
-	rig.joint("body", C(0, 2 * s, 0))
-	rig.joint("legL", C(-0.45 * w * s, 2 * s, 0))
-	rig.joint("legR", C(0.45 * w * s, 2 * s, 0))
-	rig.joint("armL", C(-0.95 * w * s, 3.7 * s, 0))
-	rig.joint("armR", C(0.95 * w * s, 3.7 * s, 0))
-	rig.joint("head", C(0, 4.1 * s, 0))
-	for _, g in { "legL", "legR" } do
-		local x = (if g == "legL" then -0.45 else 0.45) * w * s
-		rig.add(g, V(0.55, 2, 0.6) * s, C(x, 1 * s, 0), Paint.Ink, M.Fabric)
-		rig.add(g, V(0.65, 0.4, 1) * s, C(x, 0.2 * s, -0.18 * s), Paint.WoodDark, M.Leather)
+	for _, g in { "thighL", "thighR", "shinL", "shinR", "armL", "armR", "head", "lids", "hat" } do
+		rig.joint(g, CFrame.identity)
 	end
-	rig.add("body", V(1.75 * w, 2.1, 1.05) * s, C(0, 3 * s, 0), coat, M.Fabric)
-	rig.add(
-		"body",
-		V(1.85 * w, if look.skirt then 1.7 else 0.7, 1.2) * s,
-		C(0, (if look.skirt then 1.6 else 2) * s, 0),
-		coat:Lerp(Paint.Ink, 0.12),
-		M.Fabric
-	)
-	rig.add("body", V(1.5 * w, 0.4, 1.2) * s, C(0, 4 * s, 0), Paint.Cream:Lerp(coat, 0.4), M.Fabric)
-	for i = 0, 2 do
-		rig.add("body", V(0.16, 0.16, 0.1) * s, C(0, (2.5 + i * 0.5) * s, -0.55 * s), Paint.Brass, M.Metal, BALL)
-	end
-	for _, g in { "armL", "armR" } do
-		local x = if g == "armL" then -0.95 else 0.95
-		rig.add(g, V(0.5, 1.7, 0.55) * s, C(x * w * s, 3 * s, 0), coat:Lerp(Paint.Ink, 0.08), M.Fabric)
-		rig.add(g, V(0.45, 0.45, 0.45) * s, C(x * w * s, 2 * s, 0), skin, nil, BALL)
-	end
-	rig.add("head", V(1.35, 1.35, 1.3) * s, C(0, 4.85 * s, 0), skin, nil, BALL)
-	rig.add("head", V(1.45, 0.9, 1.45) * s, C(0, 5.25 * s, 0.12 * s), hair, M.Fabric, BALL)
-	rig.add("head", V(0.16, 0.22, 0.1) * s, C(-0.25 * s, 4.9 * s, -0.62 * s), Paint.Ink, nil, BALL)
-	rig.add("head", V(0.16, 0.22, 0.1) * s, C(0.25 * s, 4.9 * s, -0.62 * s), Paint.Ink, nil, BALL)
-	rig.add("head", V(0.22, 0.22, 0.22) * s, C(0, 4.72 * s, -0.68 * s), skin:Lerp(Paint.Red, 0.25), nil, BALL)
-	if look.beard then
-		rig.add("head", V(1.05, 0.9, 0.7) * s, C(0, 4.35 * s, -0.4 * s), hair, M.Fabric, BALL)
-	end
-	if look.bun then
-		rig.add("head", V(0.7, 0.7, 0.7) * s, C(0, 5.75 * s, 0.3 * s), hair, M.Fabric, BALL)
-	end
-	if look.hat == "top" then
-		rig.add("head", V(0.15, 1.7, 1.7) * s, C(0, 5.55 * s, 0) * A(0, 0, math.pi / 2), Paint.Ink, M.Fabric, ROD)
-		rig.add("head", V(1.2, 1.15, 1.15) * s, C(0, 6.1 * s, 0) * A(0, 0, math.pi / 2), Paint.Ink, M.Fabric, ROD)
-	elseif look.hat == "cap" then
-		rig.add("head", V(1.45, 0.5, 1.6) * s, C(0, 5.6 * s, -0.1 * s), Paint.WoodDark, M.Fabric)
-	end
-	return setmetatable({
+	-- name tags hang on this one
+	local core = rig.add("body", V(0.2, 0.2, 0.2), C(0, 3 * who.size, 0), Paint.Ink)
+	core.Transparency = 1
+	core.CastShadow = false
+	core.Name = "Core"
+	local self = setmetatable({
 		rig = rig,
-		size = s,
-		phase = 0,
-		sway = math.random() * 6,
+		who = who,
+		size = who.size,
+		phase = math.random() * 6,
+		seed = math.random() * 60,
 		t = 0,
 		hop = 9,
-		head = 0,
+		walk = 0,
+		reach = 1,
+		want = 1,
+		wish = nil,
+		head = Vector2.zero,
+		blink = math.random() * 4,
+		up = 0,
+		waving = false,
+		clear = 0,
+		drawn = false,
 		lantern = Lantern.new(family, parent),
 		pos = V(0, -500, 0),
 		yaw = 0,
-		reach = 1,
 	}, Folk) :: Person
+	task.spawn(function()
+		local parts = Doll.parts(who)
+		if not rig.model.Parent then
+			return
+		end
+		local k = who.size
+		rig.mesh("body", parts.body, nil, k)
+		for _, side in { "L", "R" } do
+			rig.mesh("thigh" .. side, parts.thigh, nil, k)
+			rig.mesh("shin" .. side, parts.shin, nil, k)
+		end
+		rig.mesh("armL", parts.armL, nil, k)
+		rig.mesh("armR", parts.armR, nil, k)
+		rig.mesh("head", parts.head, nil, k)
+		rig.mesh("lids", parts.lids, nil, k)
+		if parts.hat then
+			rig.mesh("hat", parts.hat, nil, k)
+		end
+		self.drawn = true
+		if self.clear > 0 then
+			self:fade(1 - self.clear)
+		end
+	end)
+	return self
+end
+
+local function around(p: Vector3, turn: CFrame): CFrame
+	return C(p) * turn * C(-p)
 end
 
 function Folk.place(self: Person, pos: Vector3, yaw: number, speed: number, dt: number)
 	self.t += dt
 	self.hop += dt
-	local s = self.size
-	local walk = math.clamp(speed / 9, 0, 1.2)
-	self.phase += dt * speed * 0.62
-	local swing = math.sin(self.phase) * 0.75 * walk
-	local bob = math.abs(math.cos(self.phase)) * 0.16 * walk
-	local up = 0
-	if self.hop < 0.55 then
-		up = math.sin(self.hop / 0.55 * math.pi) * 1.1
-	end
-	local shake = if self.hop < 1.6 then math.sin(self.hop * 46) * 0.05 * (1.6 - self.hop) else 0
+	local s, gait, t = self.size, self.who.gait, self.t
+	self.walk += (clamp(speed / 8, 0, 1.25) - self.walk) * math.min(1, dt * 9)
+	self.reach += (self.want - self.reach) * math.min(1, dt * 7)
+	local walk = self.walk
+	self.phase += dt * speed * 0.66 / (gait.stride * s)
+	local ph = self.phase
 	self.pos, self.yaw = pos, yaw
-	local breath = math.sin(self.t * 1.8 + self.sway) * 0.02
-	local r = self.rig
-	r.base = C(pos + V(shake, bob + up, 0)) * A(0, yaw, 0)
-	r.turn("legL", A(swing, 0, 0))
-	r.turn("legR", A(-swing, 0, 0))
-	r.turn("body", A(-0.05 * walk + breath, 0, math.sin(self.phase) * 0.03 * walk))
-	local scared = math.clamp(1 - self.hop / 1.2, 0, 1)
-	r.turn("armL", A(-swing * 0.7 + 2.7 * scared, 0, -0.08 - 0.25 * scared))
-	r.turn("armR", A((1.25 + swing * 0.12) * self.reach + 1.4 * scared, 0, 0.08))
-	r.turn("head", A(-0.06, self.head + math.sin(self.t * 0.7 + self.sway) * 0.12, 0))
-	if self.lantern.lit then
-		self.lantern:place(r.base * C(0.95 * s, 2.7 * s, -1.75 * s))
+
+	-- weight: the body sinks as a foot lands, leans over the foot it stands on and turns against the shoulders
+	local step = sin(ph)
+	local sink = -0.15 * walk * gait.bob * (0.5 + 0.5 * cos(ph * 2 - 0.7))
+	local roll = 0.075 * walk * gait.roll * cos(ph) + 0.018 * sin(t * 0.55 + self.seed) * (1 - math.min(walk, 1))
+	local twist = 0.13 * walk * step
+	local breath = sin(t * 1.7 + self.seed) * 0.014
+	local up, scared = 0, clamp(1 - (self.hop - 0.5) / 0.9, 0, 1)
+	if self.hop < 0.5 then
+		up = 1.15 * sin(self.hop / 0.5 * pi)
+	elseif self.hop < 0.75 then
+		sink -= 0.22 * sin((self.hop - 0.5) / 0.25 * pi) -- the landing
 	end
+	local shiver = if self.hop < 2 then sin(self.hop * 52) * 0.035 * (2 - self.hop) else 0
+
+	local r = self.rig
+	r.base = C(pos + V(0, up, 0)) * A(0, yaw, 0)
+	local hips = V(0, 2.1 * s, 0)
+	local trunk = C(shiver - roll * 1.2 * s, sink * s, 0)
+		* around(hips, A(-0.07 * walk + breath - 0.12 * scared, twist * 0.6, roll))
+	r.turn("body", trunk)
+
+	-- legs: they swing from the hip, the knee bends while the foot is in the air
+	for i, side in { "L", "R" } do
+		local e = if i == 1 then 1 else -1
+		local swing = sin(ph) * e
+		local lift = math.max(0, cos(ph) * e)
+		local x = (if i == 1 then -0.34 else 0.34) * self.who.wide * s
+		local hip, knee = V(x, 2.1 * s, 0), V(x, 1.1 * s, 0)
+		local thigh = C(-roll * 0.5 * s, sink * 0.55 * s, 0)
+			* around(hip, A(swing * 0.62 * walk + lift * 0.3 * walk + 0.4 * up, 0, -0.05 * (if i == 1 then 1 else -1)))
+		r.turn("thigh" .. side, thigh * C(x, 0, 0))
+		r.turn("shin" .. side, thigh * around(knee, A(-lift * 0.95 * walk - 0.7 * up, 0, 0)) * C(x, 0, 0))
+	end
+
+	-- the left arm swings, the right one carries the lantern
+	self.up += ((if self.waving then 1 else 0) - self.up) * math.min(1, dt * 6)
+	local wide = self.who.wide * 0.64 * s
+	local shoulderL, shoulderR = V(-wide, 3.68 * s, 0), V(wide, 3.68 * s, 0)
+	local free = trunk
+		* C(shoulderL)
+		* A(-step * 0.6 * walk + 2.5 * scared + 0.05, 0, -0.14 - 0.5 * scared - self.up * (2.5 + 0.22 * sin(t * 7)))
+	r.turn("armL", free)
+	local carry = trunk
+		* C(shoulderR)
+		* A(1.5 * self.reach + step * (0.06 + 0.5 * (1 - self.reach)) * walk + 0.9 * scared, 0, 0.12 - 0.1 * self.reach)
+	r.turn("armR", carry)
+
+	-- the head stays level while the body rolls; it looks where it was told or wanders
+	local wander = Vector2.new(
+		(math.noise(t * 0.33, self.seed) * 1.3) * (1 - 0.5 * walk),
+		math.noise(t * 0.4, self.seed + 9) * 0.3 - 0.03
+	)
+	local goal = self.wish or wander
+	self.head = self.head:Lerp(goal, math.min(1, dt * (if self.wish then 3.4 else 5)))
+	local neck = V(0, 4.12 * s, 0)
+	local head = trunk
+		* C(neck)
+		* A(0, self.head.X - twist * 0.6, 0)
+		* A(self.head.Y + 0.05 * walk + 0.25 * scared, 0, -roll * 0.75 + self.head.X * 0.08)
+		* C(0, (0.74 + 0.1 * scared) * s, 0)
+	r.turn("head", head)
+
+	-- eyelids: they rest as low as the person is sleepy, blink, and fly open in a fright
+	self.blink -= dt
+	if self.blink < 0 then
+		self.blink = 1.6 + math.random() * 3.8
+	end
+	local shut = if self.blink < 0.16 then sin(self.blink / 0.16 * pi) else 0
+	local low = clamp(self.who.lid + shut, 0, 1) * (1 - scared)
+	r.turn("lids", head * C(V(0, Doll.eye.Y, Doll.eye.Z) * s) * A(0.95 - low * 1.25, 0, 0))
+
+	-- the hat has its own mind
+	if self.who.hat then
+		local fly = if self.hop < 0.85 then sin(self.hop / 0.85 * pi) * 0.8 else 0
+		local tip = 0.05 * walk * sin(ph * 2 + 0.8)
+		r.turn("hat", head * C(0, (Doll.brim[self.who.hat] + fly) * s, 0.02 * s) * A(tip + fly * 0.3, 0, fly * 0.2))
+	end
+
+	if self.lantern.lit then
+		local hand = (r.base * carry * C(0, -1.84 * s, -0.12 * s)).Position
+		self.lantern:place(C(hand - V(0, 1.38, 0)) * A(-0.06, yaw, 0))
+	end
+end
+
+function Folk.look(self: Person, yaw: number?, pitch: number?)
+	self.wish = if yaw then Vector2.new(clamp(yaw, -1.25, 1.25), pitch or 0) else nil
+end
+
+function Folk.wave(self: Person, on: boolean)
+	self.waving = on
 end
 
 function Folk.light(self: Person, on: boolean)
 	self.lantern:on(on)
-	self.reach = if on then 1 else 0.12
+	self.want = if on then 1 else 0
 	if not on then
 		self.lantern:place(C(0, -500, 0))
 	end
@@ -178,8 +226,9 @@ function Folk.jump(self: Person)
 end
 
 function Folk.fade(self: Person, alpha: number)
+	self.clear = 1 - alpha
 	for _, d in self.rig.model:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") and d.Name ~= "Core" then
 			d.Transparency = 1 - alpha
 		end
 	end

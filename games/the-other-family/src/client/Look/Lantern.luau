@@ -25,7 +25,7 @@ export type Lantern = typeof(setmetatable(
 		glow: PointLight,
 		flame: BasePart,
 		flames: { BasePart },
-		beam: Beam?,
+		beams: { Beam },
 		lit: boolean,
 		mine: boolean,
 		cf: CFrame,
@@ -92,7 +92,7 @@ local function body(p: Shape.Pens)
 		)
 		Shape.ball(m, 0.05, rib(0.42, -0.44), COPPER)
 	end)
-	Shape.turn(m, { 0.44, -0.03, 0.47, -0.02, 0.47, 0.02, 0.44, 0.03 }, 20, nil, COPPER)
+	Shape.ring(m, 0.45, 0.03, 22, nil, COPPER)
 	-- the bow it hangs from
 	Shape.pipe(m, {
 		V(-0.4, 0.33, 0),
@@ -135,19 +135,19 @@ end
 Lantern.flame = flameShape
 -- a knitted sleeve and a mitten round the grip
 local function hand(p: Shape.Pens)
-	local wool, skin = hex("9C3A33"), hex("D9A070")
+	local wool, skin = hex("7E3A34"), hex("E0A97C")
 	local cuff = p("cloth")
 	Shape.pipe(
 		cuff,
-		{ V(0.1, 1.17, 0.1), V(0.22, 1.02, 0.55), V(0.4, 0.72, 1.3), V(0.62, 0.3, 2.3) },
+		{ V(0.12, 1.14, 0.12), V(0.36, 0.86, 0.36), V(0.74, 0.3, 0.72), V(1.25, -0.7, 1.2) },
 		function(t: number): number
-			return 0.24 + 0.16 * t + 0.012 * sin(t * 60)
+			return 0.19 + 0.1 * t + 0.01 * sin(t * 60)
 		end,
 		14,
 		wool,
 		8
 	)
-	Shape.pipe(cuff, { V(0.13, 1.14, 0.2), V(0.2, 1.05, 0.44) }, 0.3, 14, hex("E9D6AE"))
+	Shape.pipe(cuff, { V(0.14, 1.12, 0.14), V(0.27, 0.97, 0.27) }, 0.23, 14, hex("E9D6AE"))
 	local f = p("plain")
 	f:blob(V(0.42, 0.34, 0.4), 2, C(0.03, 1.22, 0.02), skin)
 	for i = 0, 3 do
@@ -198,37 +198,40 @@ function Lantern.new(season: number, parent: Instance, mine: boolean?): Lantern
 	aim.CastShadow = false
 	local spot = Instance.new("SpotLight")
 	spot.Face = Enum.NormalId.Front
-	spot.Angle = if mine then 84 else 62
-	spot.Range = 46
-	spot.Brightness = if mine then 2.4 else 3
+	spot.Angle = if mine then 92 else 62
+	spot.Range = 42
+	spot.Brightness = if mine then 1.7 else 2.6
 	spot.Color = Paint.Glow[season]
 	spot.Shadows = true
 	spot.Parent = aim
 	local glow = Instance.new("PointLight")
 	glow.Range = if mine then 11 else 13
-	glow.Brightness = if mine then 0.7 else 1
+	glow.Brightness = if mine then 0.45 else 0.9
 	glow.Color = Paint.Glow[season]
 	glow.Parent = aim
-	local beam: Beam? = nil
+	-- the light in the air: a few thin veils in each other, so that it has no edge
+	local beams: { Beam } = {}
 	if not mine then
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-		b.Position = V(0, -0.8, -13)
+		b.Position = V(0, -0.8, -11)
 		a.Parent, b.Parent = aim, aim
-		local n = Instance.new("Beam")
-		n.Attachment0, n.Attachment1 = a, b
-		n.Width0, n.Width1 = 0.5, 11
-		n.FaceCamera = true
-		n.LightEmission = 1
-		n.LightInfluence = 0
-		n.Segments = 1
-		n.Color = ColorSequence.new(Paint.Flame[season])
-		n.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.62),
-			NumberSequenceKeypoint.new(0.35, 0.84),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		n.Parent = aim
-		beam = n
+		for i = 1, 5 do
+			local n = Instance.new("Beam")
+			n.Attachment0, n.Attachment1 = a, b
+			n.Width0, n.Width1 = 0.1 + i * 0.06, 1 + i * 1.5
+			n.FaceCamera = true
+			n.LightEmission = 1
+			n.LightInfluence = 0
+			n.Segments = 1
+			n.Color = ColorSequence.new(Paint.Glow[season])
+			n.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.9),
+				NumberSequenceKeypoint.new(0.4, 0.955),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			n.Parent = aim
+			table.insert(beams, n)
+		end
 	end
 	return setmetatable({
 		rig = rig,
@@ -237,7 +240,7 @@ function Lantern.new(season: number, parent: Instance, mine: boolean?): Lantern
 		glow = glow,
 		flame = flame,
 		flames = { flame, inner } :: { BasePart },
-		beam = beam,
+		beams = beams,
 		lit = true,
 		mine = mine == true,
 		cf = C(0, -500, 0),
@@ -258,8 +261,8 @@ function Lantern.on(self: Lantern, on: boolean)
 	for _, f in self.flames do
 		f.Transparency = if on then 0 else 1
 	end
-	if self.beam then
-		self.beam.Enabled = on
+	for _, n in self.beams do
+		n.Enabled = on
 	end
 end
 
@@ -286,7 +289,7 @@ function Lantern.place(self: Lantern, cf: CFrame)
 	local top = V(0, 1.2 * k, 0)
 	local upright = C(cf.Position) * A(0, yaw, 0)
 	if self.mine then
-		upright = cf * A(0.05, 0, 0)
+		upright = cf * C(0.14, -0.14, -0.05) * A(0.05, 0, 0)
 	end
 	self.rig.base = upright * C(top) * A(sw.X, 0, sw.Y) * C(-top)
 	self.rig.turn("body", CFrame.identity)
@@ -299,7 +302,7 @@ function Lantern.place(self: Lantern, cf: CFrame)
 	self.rig.turn("flame", A(lean * 0.5 - sw.X, 0, math.noise(n * 0.8, 8.2) * 0.5 - sw.Y))
 	if self.lit then
 		local live = 1 + math.noise(n, 0.4) * 0.22 + math.noise(n * 2.7, 5.4) * 0.12
-		self.spot.Brightness = (if self.mine then 2.4 else 3) * live
+		self.spot.Brightness = (if self.mine then 1.7 else 2.6) * live
 	end
 end
 
@@ -307,8 +310,8 @@ end
 function Lantern.fall(self: Lantern, floor: number, done: () -> ())
 	local start = self.cf
 	self.spot.Enabled = false
-	if self.beam then
-		self.beam.Enabled = false
+	for _, n in self.beams do
+		n.Enabled = false
 	end
 	if self.mine then
 		self.rig.turn("hand", C(0, -60, 0))

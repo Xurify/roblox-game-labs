@@ -229,6 +229,26 @@ function Shape.turn(b: Builder, profile: { number }, sides: number, cf: CFrame?,
 	b:lathe(pts, sides, cf, color)
 end
 
+-- a ring round the y axis; r = how thick it is
+function Shape.ring(b: Builder, wide: number, r: number, sides: number, cf: CFrame?, color: Color3?)
+	local at = cf or CFrame.identity
+	local base = #b.p
+	for i = 0, sides - 1 do
+		local a = i / sides * 2 * pi
+		for k = 0, 7 do
+			local e = k / 8 * 2 * pi
+			local w = wide + cos(e) * r
+			b:vert(at * V(cos(a) * w, sin(e) * r, sin(a) * w), color)
+		end
+	end
+	for i = 0, sides - 1 do
+		for k = 0, 7 do
+			local j, m = (i + 1) % sides, (k + 1) % 8
+			b:quad(base + i * 8 + k + 1, base + i * 8 + m + 1, base + j * 8 + m + 1, base + j * 8 + k + 1)
+		end
+	end
+end
+
 function Shape.ball(b: Builder, r: number, at: Vector3, color: Color3?, detail: number?)
 	b:blob(Vector3.one * r * 2, detail or 1, C(at), color)
 end

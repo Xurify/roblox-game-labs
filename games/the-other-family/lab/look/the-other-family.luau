@@ -27,6 +27,13 @@ return function(Lab)
 		title = { cam = { Vector3.new(41, 9, -78), Vector3.new(43, 6, 21), 38 } },
 		front = { cam = { Vector3.new(20, 8, -46), Vector3.new(44, 20, 0), 60 } },
 		open = { cam = { Vector3.new(43, 24, -84), Vector3.new(43, 21, 10), 40 }, front = 1, all = true },
+		folk1 = { cam = { Vector3.new(36, 4.6, 3), Vector3.new(36, 3.1, 14), 52 }, folk = true },
+		folk2 = { cam = { Vector3.new(50, 4.6, 3), Vector3.new(50, 3.1, 14), 52 }, folk = true },
+		face1 = { cam = { Vector3.new(34, 4.9, 9.4), Vector3.new(34, 4.5, 14), 50 }, folk = true },
+		face2 = { cam = { Vector3.new(39, 4.7, 9.4), Vector3.new(39, 4.3, 14), 50 }, folk = true },
+		face3 = { cam = { Vector3.new(47, 5, 9.4), Vector3.new(47, 4.6, 14), 50 }, folk = true },
+		face4 = { cam = { Vector3.new(52, 4.7, 9.4), Vector3.new(52, 4.3, 14), 50 }, folk = true },
+		walk = { cam = { Vector3.new(43, 4, 2), Vector3.new(43, 2.9, 14), 50 }, walk = true },
 		both = { cam = { Vector3.new(43, 24, -84), Vector3.new(43, 21, 10), 40 }, front = 1, all = true, merge = true },
 	}
 	local want = string.split("%SPOTS%", " ")
@@ -53,6 +60,7 @@ return function(Lab)
 			cam.CFrame = CFrame.lookAt(o + now.cam[1], o + now.cam[2])
 		end
 	end)
+	local dolls = nil
 	local function round(playing)
 		for _, name in want do
 			local cold = string.sub(name, -1) == "w" -- hall1w = the same place in the snow
@@ -74,6 +82,35 @@ return function(Lab)
 						Watch.world:merge(1, i / 40)
 						task.wait()
 					end
+				end
+				if p.folk and not dolls then
+					dolls = {}
+					local Folk = require(client.Look.Folk)
+					for i, n in { "Ada", "Uncle Bo", "Grandma", "Theo", "Mr. Frost", "Olga", "Old Nils", "Freya" } do
+						local d = Folk.new(n, if i > 4 then 2 else 1, workspace)
+						local x = 32.4 + (i - 1) * 2.7 + (if i > 4 then 2.6 else 0)
+						table.insert(dolls, d)
+						RunService.RenderStepped:Connect(function(dt)
+							d:place(Watch.world:at(x, 14, 0), 0, 0, dt)
+						end)
+					end
+					task.wait(8)
+				end
+				if p.walk then
+					local Folk = require(client.Look.Folk)
+					local d = Folk.new("Uncle Bo", 1, workspace)
+					local e = Folk.new("Grandma", 1, workspace)
+					task.wait(5)
+					for i = 1, 12 do
+						for _ = 1, 4 do
+							d:place(Watch.world:at(37 + i * 0.9, 12, 0), -math.pi / 2, 8, 1 / 60)
+							e:place(Watch.world:at(34 + i * 0.5, 9, 0), -math.pi / 2, 4.5, 1 / 60)
+						end
+						task.wait(0.15)
+						Lab.shot(string.format("walk%02d", i))
+						task.wait(0.25)
+					end
+					continue
 				end
 				task.wait(1.2)
 				Lab.shot(name)

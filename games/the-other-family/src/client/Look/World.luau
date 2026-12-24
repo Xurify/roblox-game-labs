@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local House = require(game:GetService("ReplicatedStorage").Shared.Sim.House)
 local Decor = require(script.Parent.Decor)
 local Fall = require(script.Parent.Fall)
+local Folk = require(script.Parent.Folk)
 local Lantern = require(script.Parent.Lantern)
 local Make = require(script.Parent.Make)
 local Outside = require(script.Parent.Outside)
@@ -216,6 +217,7 @@ function World.new(season: number): World
 	end)
 	self.fall:season(season)
 	World.loaded = 1
+	task.spawn(Folk.load) -- the people while the title stands
 	folder.Parent = workspace
 	return self
 end
