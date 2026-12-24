@@ -168,11 +168,17 @@ function Demo.play(kit: any)
 	type Batch = { cues: { Reel.Cue }, used: { [number]: boolean }, length: number, voices: number }
 	local entries: { Entry } = {}
 	local beds: { Reel.Cue } = {}
-	-- SHOW=_fox bash scripts/demo.sh Sounds 90 measures only the names with that in them
+	-- SHOW=_fox bash scripts/demo.sh Sounds 90 measures only the names with that in them (more with commas)
 	local only = workspace:GetAttribute("FolkShow")
 	for _, cue in Reel.list do
-		if type(only) == "string" and not string.find(cue.name, only, 1, true) then
-			continue
+		if type(only) == "string" then
+			local wanted = false
+			for _, name in string.split(only, ",") do
+				wanted = wanted or string.find(cue.name, name, 1, true) ~= nil
+			end
+			if not wanted then
+				continue
+			end
 		end
 		if cue.bed then
 			table.insert(beds, cue)

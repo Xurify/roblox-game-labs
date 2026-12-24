@@ -149,6 +149,8 @@ export type Road = typeof(setmetatable(
 		sinkT: number,
 		sinkFor: number,
 		black: boolean,
+		sunk: boolean, -- the sky under water hangs
+		deepSky: Sky?, -- painted when a trip dives (Road.deep)
 		hidden: boolean, -- see swap
 		gateX: number, -- see side, and where on the path that was
 		gateS: number,
@@ -260,6 +262,8 @@ function Road.new(parent: Instance): Road
 		sinkT = 1,
 		sinkFor = 1,
 		black = false,
+		sunk = false,
+		deepSky = nil,
 		hidden = false,
 		gateX = 0,
 		gateS = -1e9,
@@ -807,7 +811,7 @@ local function open(self: Road, kind: string, seed: number, length: number, halt
 	end
 	local sky = self.skies[scene.sky]
 	if sky then
-		Heaven.hang(sky)
+		Heaven.hang(if Look.wet > 0.2 and self.deepSky then self.deepSky else sky)
 		self.black = false
 		self.yaw = 999
 		self.swept = -1e9
@@ -1219,6 +1223,24 @@ end
 function Road.setRoom(_: Road, k: number)
 	Look.room(k)
 end
+-- the sky as it is seen from under the water. Yields; once is enough
+function Road.deep(self: Road)
+	if not self.deepSky then
+		self.deepSky = Heaven.paint({
+			zenith = Color3.fromRGB(92, 186, 188),
+			mid = Color3.fromRGB(72, 168, 182),
+			horizon = Color3.fromRGB(80, 182, 196),
+			ground = Color3.fromRGB(78, 178, 192),
+			stars = 0,
+			clouds = 0,
+			cloudLight = Color3.fromRGB(92, 186, 188),
+			cloudDark = Color3.fromRGB(72, 168, 182),
+			glowAt = Vector3.new(0.2, 1, -0.2),
+			glow = Color3.fromRGB(168, 232, 222),
+			seed = 5,
+		}, 256)
+	end
+end
 function Road.setLight(_: Road, k: number)
 	Look.storm(k)
 end
@@ -1406,7 +1428,7 @@ local function glows(self: Road, scene: Scene, d: number, dt: number)
 		return
 	end
 	self.glowClock = 0.1
-	local lit = math.max(Look.gloom, Look.late)
+	local lit = math.max(Look.gloom, Look.late, Look.wet)
 	for _, item in scene.glows do
 		local g = item.glow :: Types.Glow
 		if g.by then
@@ -1608,7 +1630,7 @@ function Road.step(self: Road, dt: number)
 			self.gate = nil
 		end
 	end
-	self.weather:cover(roof)
+	self.weather:cover(roof or Look.wet > 0.3)
 
 	-- the place of the next (or last) stop, and everything else that comes along
 	local place = self.place
@@ -1640,9 +1662,10 @@ function Road.step(self: Road, dt: number)
 
 	-- the painted sky of the storm takes over when hardly any of the evening is left
 	local black = self.skies[self.kind .. "*"] ~= nil and Look.gloom > (if self.black then 0.55 else 0.68)
-	if black ~= self.black then
-		self.black = black
-		Heaven.hang(self.skies[if black then self.kind .. "*" else scene.sky])
+	local sunk = Look.wet > 0.2 and self.deepSky ~= nil
+	if black ~= self.black or sunk ~= self.sunk then
+		self.black, self.sunk = black, sunk
+		Heaven.hang(if sunk then self.deepSky :: Sky else self.skies[if black then self.kind .. "*" else scene.sky])
 		self.yaw = 999
 	end
 

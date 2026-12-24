@@ -293,6 +293,7 @@ function on.broken(state, d)
 	state.broken = if d.on then d.id else nil
 end
 function on.mode(state, d)
+	state.dives = d.pull == "now" and d.to == "dive" or nil
 	if d.pull == "done" then
 		state.water = d.to
 		state.mode = if d.to == "dry" then "wheels" elseif d.to == "dive" then "dive" else "boat"

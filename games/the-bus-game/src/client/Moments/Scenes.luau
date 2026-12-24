@@ -314,13 +314,27 @@ end
 
 -- ---------------------------------------------------------------- wheels, floats
 function moments.boat(d: any)
-	hear(if d.to == "dry" then "to_wheels" else "to_boat")
+	hear(
+		if d.to == "dive"
+			then "to_dive"
+			elseif d.from == "dive" then (if d.to == "dry" then "to_wheels" else "to_surface")
+			elseif d.to == "dry" then "to_wheels"
+			else "to_boat"
+	)
+	if d.to == "dive" or d.from == "dive" then
+		-- the nose goes down into it, or up out of it
+		local down = if d.to == "dive" then 1 else -1
+		Rig.nod(0.5 * down)
+		later(1.6, function()
+			Rig.nod(0.32 * down)
+		end)
+	end
 	Rig.nod(0.3)
 	later(0.9, function()
 		Rig.nod(-0.16)
 	end)
 	local shot = Shots.BOAT
-	if d.to == "boat" and not Rig.calm and Rig.resting() then
+	if d.to == "boat" and d.from ~= "dive" and not Rig.calm and Rig.resting() then
 		Moments.play({
 			name = "boat",
 			length = shot.length,
@@ -545,7 +559,11 @@ function Scenes.step(dt: number)
 	local t = os.clock()
 	local side = (n.x or 0) * 0.5 * clamp(n.speed / BusPlan.DRIVE, 0, 1)
 	local push = clamp(a, -70, 40)
-	if n.state.mode == "boat" then
+	if n.state.mode == "dive" then
+		-- slower than on top: the swell goes through everything, and more when the storm is above
+		side += sin(t * 0.52) * 0.34
+		push += sin(t * 0.41) * 6
+	elseif n.state.mode == "boat" then
 		side += sin(t * 1.3) * 0.5
 		push += sin(t * 0.9) * 9
 	end

@@ -634,9 +634,28 @@ return function(Lab)
 				return true
 			end
 		end
+		if s.danger and s.danger.id == "lanternfish" and s.state.lit and s.danger.step ~= "done" then
+			shot("lantern-lit")
+			use(BusPlan.LIGHT_SWITCH.Position, "lights_off", false, true)
+			shot("lantern-dark")
+			return true
+		end
+		if s.pull == "dive" or s.state.water == "dive" then
+			for n, w in s.state.windows do
+				if w.open then
+					shot("last-look")
+					use(BusPlan.WINDOWS[n].at.Position, "window_shut")
+					return true
+				end
+			end
+		end
 		if s.pull then
-			use(BusPlan.LEVER.Position, s.pull == "dry" and "lever_wheels" or "lever_boat", false, true)
-			shot("lever")
+			local icon = s.pull == "dry" and "lever_wheels"
+				or s.pull == "dive" and "lever_sub"
+				or s.state.water == "dive" and "lever_up"
+				or "lever_boat"
+			use(BusPlan.LEVER.Position, icon, false, true)
+			shot("lever-" .. s.pull)
 			return true
 		end
 		-- two of the same: the one with the higher number is the copy
@@ -927,6 +946,7 @@ return function(Lab)
 					or (OPTIONS.handAndBox and (s.state.boxed or 0) > 0 and not chestTested)
 					or (OPTIONS.handAndBox and chestTested and s.state.boxOpen)
 					or (s.danger ~= nil and s.danger.id ~= "hitchhiker" and s.danger.step == "here")
+					or (s.danger ~= nil and s.danger.id == "lanternfish" and s.state.lit)
 				if OPTIONS.candy and candyStep == 0 and s.phase == "road" and s.speed > 28 then
 					for _, f in s.figures do
 						if f.seat and not f.up and not f.arms and not f.alien then

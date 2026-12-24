@@ -270,6 +270,8 @@ Guide.SECONDS = {
 	urg_friend_down = 11,
 	urg_alien_loose = 15,
 	urg_leak = 30,
+	urg_windows = 14,
+	urg_lights = 15,
 	urg_kid_leaving = 20,
 	urg_frozen = 25,
 	urg_complain = 14,
@@ -320,6 +322,17 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		end
 		if loose then
 			add("urg_alien_loose", "loose", nil)
+		end
+		if state.water == "dive" or state.dives then
+			for n, w in state.windows do
+				if w.open then
+					add("urg_windows", "windows", P.WINDOWS[n].at.Position)
+					break
+				end
+			end
+		end
+		if state.danger and state.danger.id == "lanternfish" and state.lit then
+			add("urg_lights", "lights", P.LIGHT_SWITCH.Position, state.danger.at)
 		end
 		if #state.leaks > 0 then
 			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])

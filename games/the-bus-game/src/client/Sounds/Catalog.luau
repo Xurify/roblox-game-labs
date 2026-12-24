@@ -6,7 +6,7 @@ Catalog.events = {
 	Engine = [[
 arrive_brake arrive_silence body_creak break_boil break_door break_lamps break_tyre bump bus_dip bus_door_open
 bus_door_shut bus_down bus_horn engine_cough engine_off engine_rev engine_start gear hiss kettle_off kettle_on
-kettle_ready lever_ready suspension to_boat to_wheels
+kettle_ready lever_ready suspension sub_creak to_boat to_dive to_surface to_wheels
 ]],
 	Weather = [[
 bridge_in drip hall_bang low_arch low_curtain low_drip low_hat low_lamp low_phone low_pickup low_swing siren
@@ -17,7 +17,7 @@ storm_letgo storm_tears storm_thunder thunder_far thunder_near water_float water
 blanket_off boil_done boil_hiss boil_open boil_pump boil_ring boil_shut clink coffee curl curtain danger_fire
 danger_fire_breath danger_fire_foam danger_fire_hiss danger_fire_mug danger_fire_on danger_fire_pop
 danger_friend danger_hitch_again danger_hitch_cocoa danger_hitch_friend danger_hitch_hum danger_hitch_roof
-danger_hitch_seen danger_hitch_step danger_hitchhiker danger_kind danger_knock danger_marshmallow danger_right
+danger_hitch_seen danger_hitch_step danger_hitchhiker danger_kind danger_knock danger_lantern danger_lantern_by danger_lantern_gulp danger_lantern_near danger_marshmallow danger_right
 danger_tapper danger_tapper_in danger_tapper_oh danger_tapper_sneeze danger_tapper_song danger_tapper_warm
 danger_wrong door_creak door_land door_pop door_squeak door_swish gate_knock getup knock lamp_on lamp_out
 lamps_back lamps_branch lamps_done lamps_fail lamps_flicker lamps_kite lamps_new lamps_open lamps_out

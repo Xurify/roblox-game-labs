@@ -22,7 +22,7 @@ Measured over full Trip 1 and Trip 6 runs against ITU-R BS.1770 K-weighted activ
 | Alerts | -27.0 | ±2 LU | `danger_*`, `break_*`, `lamp_out`, `lamps_fail`, `lamps_out_*`, `lever_ready`, `kettle_*`, `arrive_silence`, `radio_crackle`, `siren`, `reveal`, `lost`, `mischief_*` |
 | Alien | -29.0 | ±2 LU | `alien_*`, `box_giggle`, `take_alien` |
 | Kids | -31.0 | ±2 LU | `folk/*`, `kid_*`, `folk_*`, `walla`, `playground`, `song`, `all_breathe` |
-| Engine | -32.5 | ±2 LU | `motor`, `diesel`, `exhaust`, `wheels`, `cobbles`, `rattle`, `windows`, `engine_*`, `bus_*`, `gear`, `arrive_brake`, `hiss`, `bump`, `suspension`, `body_creak`, `to_boat`, `to_wheels` |
+| Engine | -32.5 | ±2 LU | `motor`, `diesel`, `exhaust`, `wheels`, `cobbles`, `rattle`, `windows`, `engine_*`, `bus_*`, `gear`, `arrive_brake`, `hiss`, `bump`, `suspension`, `body_creak`, `to_boat`, `to_wheels`, `to_dive`, `to_surface`, `sub_creak` |
 | Rain & water | -34.0 | ±2 LU | `rainroof`, `rainground`, `timber`, `wind`, `gusts`, `fields`, `crickets`, `river`, `hull`, `underwater`, `water_*`, `drip`, `low_drip`, `bridge_in`, `hall`, `fire`, `neon`, `doves` |
 | Crew & hands | -35.0 | ±2 LU | `step_*`, `take_*`, `put_back`, `mug_*`, `mess_*`, `tyre_*`, `boil_*`, `lamps_*`, `door_*`, `trouble_*`, `places_*`, `rack_*`, `prank_*`, `thief_*`, `boss_*`, `say_*`, etc. |
 | UI & signs | -38.0 | ±2 LU | `badge_*`, `card_*`, `coin`, `counter_*`, `patch_*`, `roll_*`, `signs_*`, `stamp*`, `tag`, `ticket*`, `ui_*`, `shop_*`, `clock_tick`, `no` |
@@ -60,6 +60,8 @@ The standard first-trip command above exited 0. It returned to the workshop in 2
 
 ## Cue register
 
+The seven cues of the dive (`to_dive`, `to_surface`, `sub_creak`, `danger_lantern*`) were measured alone on 2026-12-24 with `SHOW=danger_lantern,sub_creak,to_dive,to_surface bash scripts/demo.sh Sounds 60`. Their attack column is an upper bound, taken from the rows above that use the same recordings.
+
 One row per cue. Includes sign names and dispatch targets, dynamic item and dialogue names, automatic beds and passenger variants. The folk/ prefix distinguishes the separate passenger book. The 497 rows include 326 bus events, 38 UI aliases, 107 passenger variants and 26 continuous loops. Of the 471 short cues, 395 combine multiple cuts and 76 use one cut. No cue is synthesized or left silent. Names may share a mix. Actor requests such as a scared hare resolve to a voice variation before playback. Future dangers outside the current trip rotation do not count as calls.
 
 | Cue | Group | When | Intended feel | Recordings in order | State | RMS / peak | Start / retry ms | Spectrum | Attack ms | Join | Check |
@@ -95,6 +97,9 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `suspension` | Engine | After a strong shake or bend | springs settling | tyredrop, spring, windowshake | layered | -33.6 / -25.9 | 17.3 / - | 1/128 @ 0.025765 | 16 | - | pass |
 | `to_boat` | Engine | Moments / to boat | mass and inertia | lever, splashbig, rubber, airbrake, rubber, ratchet, rubber, pop, steam, chorus | layered | -22.4 / -8.8 | 16.3 / - | 3/128 @ 0.048927 | 4 | - | pass |
 | `to_wheels` | Engine | Moments / to wheels | mass and inertia | lever, airbrake, rubber, ratchet, splashbig, thud, bench | layered | -24.4 / -8.2 | 33.5 / - | 2/128 @ 0.022139 | 4 | - | pass |
+| `to_dive` | Engine | Moments / to dive | the lake closes over the roof | lever, airbrake, bubbles, splashbig, bubbles, creak, bubbles | layered | -26.9 / -13.3 | 8.9 / - | 3/128 @ 0.021964 | 20 | - | pass |
+| `to_surface` | Engine | Moments / to surface | the first air again | lever, airbrake, bubbles, rubber, splashbig, slosh | layered | -27.8 / -12.4 | 16.9 / - | 10/128 @ 0.016253 | 20 | - | pass |
+| `sub_creak` | Engine | Night / under water | the lake leans on the hull | creak, bench | layered | -35.0 / -22.3 | 17.4 / - | 4/128 @ 0.016444 | 2 | - | pass |
 | `wheels` | Engine | Road speed with the wheels down | speed without a whine | wheels | loop | -26.5 / -16.8 | 14.1 / - | 1/128 @ 0.075308 | - | 1 / -33.4 / 1.9 / 0.5 | pass |
 | `windows` | Engine | Loose glass at speed and in storms | glass held loosely | windows | loop | -31.7 / -22.1 | 14.1 / - | 2/128 @ 0.018119 | - | 1 / -62.8 / 25.4 / 0.1 | pass |
 | `bridge_in` | Weather | Entering cover | instant shelter | whoosh, windowboom, drip, drip | layered | -24.4 / -16.8 | 32.4 / - | 2/128 @ 0.044973 | 12 | - | pass |
@@ -174,6 +179,10 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `danger_hitchhiker` | Hands | Ride / danger hitchhiker | early warning | sheetwind, deskbell | layered | -29.5 / -24.5 | 33.3 / - | 2/128 @ 0.035832 | 0 | - | pass |
 | `danger_kind` | Hands | Ride / danger kind | early warning | purr, coo | layered | -36.4 / -22.5 | 15.9 / - | 9/128 @ 0.009470 | 8 | - | pass |
 | `danger_knock` | Hands | Finger meets the glass | a finger outside the window | glasstap, knock, pane | layered | -26.2 / -19.7 | 15.2 / - | 2/128 @ 0.060357 | 34 | - | pass |
+| `danger_lantern` | Hands | Lantern Fish / sign | something very big, far away | boom, creak | layered | -24.7 / -19.2 | 16.7 / - | 1/128 @ 0.093627 | 0 | - | pass |
+| `danger_lantern_near` | Hands | Lantern Fish / here | it comes to look | bubbles, boom | layered | -27.5 / -21.5 | 17.5 / - | 1/128 @ 0.036440 | 20 | - | pass |
+| `danger_lantern_by` | Hands | Lantern Fish / dark | it passes | bubbles, slosh | layered | -31.2 / -21.5 | 23.9 / - | 3/128 @ 0.022178 | 20 | - | pass |
+| `danger_lantern_gulp` | Hands | Lantern Fish / takes a lamp | soft and round, no bite | thud, pop, bubbles | layered | -23.3 / -16.6 | 16.7 / - | 2/128 @ 0.051285 | 20 | - | pass |
 | `danger_marshmallow` | Hands | Dangers / danger marshmallow | early warning | pop, squish | layered | -29.3 / -18.2 | 17.2 / - | 1/128 @ 0.014059 | 24 | - | pass |
 | `danger_right` | Hands | Ride / danger right | early warning | sigh | single | -34.2 / -24.0 | 15.8 / - | 1/128 @ 0.029848 | 0 | - | pass |
 | `danger_tapper` | Hands | Ride / danger tapper | early warning | glasstap, glasstap, glasstap | layered | -23.8 / -15.9 | 17.4 / - | 1/128 @ 0.075203 | 32 | - | pass |
