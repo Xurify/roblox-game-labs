@@ -65,7 +65,7 @@ function Crew.carry(self: any, item: string?)
 		self.held:Destroy()
 	end
 	self.held = nil
-	if item and item ~= "alien" then
+	if item and item ~= "alien" and item ~= "kid" then -- both are figures, Ride moves them
 		self.held = self.kit.things(item)
 		self.held.Parent = self.model
 	end
@@ -213,7 +213,7 @@ Crew.paws = {
 			held = nil
 		end
 		local kit: any = Crew.paws.kit
-		if item and item ~= "alien" and kit then
+		if item and item ~= "alien" and item ~= "kid" and kit then
 			local m: Model = kit.things(item)
 			m.Parent = kit.parent
 			held = m
