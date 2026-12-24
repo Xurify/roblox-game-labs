@@ -59,6 +59,12 @@ export type Machine = {
 	burn: number,
 	needle: Art.Loose?,
 	needleHome: CFrame,
+	sightLiquid: BasePart,
+	sightFoam: BasePart,
+	sightHome: CFrame,
+	sightWarn: BasePart,
+	charge: number,
+	chargeWant: number,
 	second: { Instance },
 }
 
@@ -219,7 +225,7 @@ function Galley.machine(model: Model): Machine
 	)
 	b:box(v3(0.12, 0.44, 0.06), 0.02, body * cf(-0.1, 0.72, -1.2), C.iron)
 	b:box(v3(0.12, 0.44, 0.06), 0.02, body * cf(0.1, 0.72, -1.2), C.iron)
-	-- the gauge
+	-- the gauge (left = red empty, right = green full, directly reflecting remaining cocoa charge)
 	b:lathe(
 		{ v2(0.34, 0), v2(0.36, 0.1), v2(0.3, 0.14), v2(0.28, 0.09), v2(0, 0.09) },
 		18,
@@ -227,8 +233,19 @@ function Galley.machine(model: Model): Machine
 		{ C.brass, C.brass, C.brass, C.cream, C.cream }
 	)
 	for i = 0, 6 do
-		local q = body * cf(0, 1.62, -1.22) * ang(0, 0, (i - 3) * 0.62)
-		b:box(v3(0.025, 0.07, 0.02), 0.005, q * cf(0, 0.2, 0), if i == 0 then C.coral else C.iron)
+		local q = body * cf(0, 1.62, -1.22) * ang(0, 0, (3 - i) * 0.52)
+		local tickCol = if i <= 1 then C.coral elseif i <= 3 then C.mustard else C.moss
+		b:box(v3(0.032, 0.085, 0.02), 0.006, q * cf(0, 0.2, 0), tickCol)
+	end
+	-- Physical vertical glass sight-tube on the front-left of the copper kettle showing actual cocoa level
+	local sightFrame = body * cf(-0.66, 1.52, -1.04) * ang(0, 0.44, 0)
+	for _, yEnd in { -0.78, 0.78 } do
+		b:lathe({ v2(0.18, -0.06), v2(0.2, 0), v2(0.18, 0.06), v2(0, 0.06) }, 16, sightFrame * cf(0, yEnd, 0), C.brass)
+		b:tube({ sightFrame * v3(0, yEnd, 0), sightFrame * v3(0, yEnd, 0.28) }, 0.07, 8, C.brass)
+	end
+	for i = 1, 5 do
+		local yTick = -0.74 + i * (1.48 / 6)
+		b:lathe({ v2(0.155, -0.015), v2(0.165, 0), v2(0.155, 0.015) }, 16, sightFrame * cf(0, yTick, 0), C.brass)
 	end
 	b:shade({ low = 0.72, high = 1.14, under = 0.25, grain = 0.05 })
 	Art.set(b, model, "CocoaMachine", { smooth = 55, material = METAL, reflectance = 0.14 })
@@ -315,6 +332,48 @@ function Galley.machine(model: Model): Machine
 	n:box(v3(0.04, 0.26, 0.02), 0.005, cf(0, 0.09, 0), C.coral)
 	local needleHome = body * cf(0, 1.62, -1.24)
 	local needle = Art.loose(n, model, "GaugeNeedle", { smooth = 20 })
+	-- Glass sight tube, liquid cocoa column, creamy meniscus foam cap, and low-charge brass collar glow
+	local sightHome = body * cf(-0.66, 1.52, -1.04) * ang(0, 0.44, 0)
+	local sightBack =
+		Carve.part(model, v3(1.48, 0.21, 0.21), sightHome * ang(0, 0, pi / 2), Color3.fromRGB(224, 214, 198))
+	sightBack.Shape = Enum.PartType.Cylinder
+	sightBack.Name, sightBack.CastShadow = "SightBack", false
+	local sightGlass = Carve.part(
+		model,
+		v3(1.5, 0.29, 0.29),
+		sightHome * ang(0, 0, pi / 2),
+		Color3.fromRGB(234, 246, 250),
+		Enum.Material.Glass
+	)
+	sightGlass.Shape = Enum.PartType.Cylinder
+	sightGlass.Transparency, sightGlass.Name, sightGlass.CastShadow = 0.66, "SightGlass", false
+	local sightLiquid = Carve.part(
+		model,
+		v3(1.44, 0.245, 0.245),
+		sightHome * ang(0, 0, pi / 2),
+		Color3.fromRGB(82, 38, 18),
+		Enum.Material.SmoothPlastic
+	)
+	sightLiquid.Shape = Enum.PartType.Cylinder
+	sightLiquid.Name, sightLiquid.CastShadow = "CocoaLevel", false
+	local sightFoam = Carve.part(
+		model,
+		v3(0.09, 0.25, 0.25),
+		sightHome * cf(0, 0.72, 0) * ang(0, 0, pi / 2),
+		Color3.fromRGB(252, 234, 198),
+		Enum.Material.Neon
+	)
+	sightFoam.Shape = Enum.PartType.Cylinder
+	sightFoam.Name, sightFoam.CastShadow = "CocoaFoam", false
+	local sightWarn = Carve.part(
+		model,
+		v3(0.09, 0.34, 0.34),
+		sightHome * cf(0, -0.78, 0) * ang(0, 0, pi / 2),
+		C.coral,
+		Enum.Material.Neon
+	)
+	sightWarn.Shape = Enum.PartType.Cylinder
+	sightWarn.Transparency, sightWarn.Name, sightWarn.CastShadow = 1, "CocoaWarn", false
 	vapour(dot(model, body * cf(0, 3.4, 0), "Steam"), 1.1, 5, C.cream)
 	-- the glow in the firebox, and the fire when it goes wrong
 	local ember = Carve.part(
@@ -365,9 +424,21 @@ function Galley.machine(model: Model): Machine
 		burn = 0,
 		needle = needle,
 		needleHome = needleHome,
+		sightLiquid = sightLiquid,
+		sightFoam = sightFoam,
+		sightHome = sightHome,
+		sightWarn = sightWarn,
+		charge = 1,
+		chargeWant = 1,
+		lastT = nil :: number?,
 		second = {},
 		base = body,
 	} :: any
+end
+
+-- Physical cocoa charge on the copper kettle (0..most cups)
+function Galley.setCharge(m: Machine, cups: number, most: number)
+	m.chargeWant = math.clamp(cups / math.max(most, 1), 0, 1)
 end
 
 -- k: nil or 0 = no mug, above 0 it stands there, 1 = full
@@ -401,12 +472,30 @@ function Galley.stepMachine(m: Machine, t: number)
 			s.stream.Size = v3(s.stream.Size.X, 0.09 + sin(t * 31) * 0.015, 0.09 + cos(t * 27) * 0.015)
 		end
 	end
+	local dt = if (m :: any).lastT then math.clamp(t - ((m :: any).lastT :: number), 0, 0.1) else 0.016
+	(m :: any).lastT = t
+	m.charge += (m.chargeWant - m.charge) * (1 - math.exp(-dt * 8))
+	local level = math.clamp(m.charge, 0, 1)
+	local fullH = 1.44
+	local h = math.max(0.03, fullH * level)
+	m.sightLiquid.Size = v3(h, 0.24, 0.24)
+	m.sightLiquid.CFrame = m.sightHome * cf(0, -fullH / 2 + h / 2, 0) * ang(0, 0, pi / 2)
+	m.sightLiquid.Transparency = if level < 0.02 then 1 else 0
+	local slosh = sin(t * 2.8) * 0.015 * (if busy then 2.2 else 1)
+	m.sightFoam.CFrame = m.sightHome * cf(0, -fullH / 2 + h + slosh, 0) * ang(0, 0, pi / 2)
+	m.sightFoam.Transparency = if level < 0.02 then 1 else 0
+	-- Low-charge warm red ring pulse when empty or down to 1 cup
+	if level < 0.22 then
+		m.sightWarn.Transparency = 0.2 + 0.55 * (0.5 + 0.5 * sin(t * 6))
+	else
+		m.sightWarn.Transparency = 1
+	end
 	if m.needle then
-		local a = -1.3
-			+ (if busy then 1.4 else 0.6)
-			+ m.burn * 1.6
-			+ sin(t * (5 + m.burn * 30)) * (0.05 + m.burn * 0.12)
-		m.needle.part.CFrame = m.needleHome * ang(0, 0, -a) * m.needle.off
+		-- Left (+1.56) = empty red, Right (-1.56) = full green; burning pushes needle erratically
+		local a = (1 - 2 * level) * 1.56
+			+ m.burn * 1.1
+			+ sin(t * (if busy then 14 else 4) + m.burn * 25) * (0.04 + m.burn * 0.14)
+		m.needle.part.CFrame = m.needleHome * ang(0, 0, a) * m.needle.off
 	end
 	m.fire.Brightness = 1 + math.noise(t * 5, 1) * 0.5 + m.burn * 3
 	if m.burn > 0 then
