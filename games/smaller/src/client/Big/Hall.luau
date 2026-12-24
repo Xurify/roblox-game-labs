@@ -173,7 +173,7 @@ function H.shoe(c: Color3, high: number): (Pen) -> ()
 		for i = 0, 3 do
 			local x = 0.4 + i * 0.95
 			local y = 0.9 + high - (high - 2.4) * math.min(1, math.max(0, (x / 12.8 + 0.05)) / 0.3) ^ 0.8
-			p("cloth"):tube({ v3(x, y - 0.2, -1), v3(x + 0.5, y + 0.1, 0), v3(x, y - 0.2, 1) }, 0.18, 5, CREAM)
+			p("paint"):tube({ v3(x, y - 0.2, -1), v3(x + 0.5, y + 0.1, 0), v3(x, y - 0.2, 1) }, 0.18, 5, CREAM)
 		end
 		p("fur"):lathe(
 			{ v2(1.7, 0), v2(2.2, 0.1), v2(2.2, 0.8), v2(1.7, 0.9) },

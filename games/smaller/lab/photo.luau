@@ -91,6 +91,18 @@ return function(Lab)
 		end
 	end
 	for _, word in PLAN do
+		if word == "stuff" then -- how light the engine's own surfaces are, all in the same colour
+			for i, m in { "SmoothPlastic", "Fabric", "Carpet", "Rubber", "Leather", "Cardboard", "Plaster", "Wood" } do
+				local p = Instance.new("Part")
+				p.Anchored, p.Size = true, V(4, 4, 4)
+				p.Color, p.Material = Color3.fromRGB(228, 164, 62), (Enum.Material :: any)[m]
+				p.Position = V(84 + i * 5, 3, 70)
+				p.Parent = workspace
+			end
+			at, fov = CFrame.lookAt(V(106, 9, 98), V(106, 3, 70)), 70
+			task.wait(1.5)
+			Lab.shot("stuff")
+		end
 		if word == "cat" then
 			local Air = require(client:WaitForChild("Air"))
 			Air.test = 2
@@ -150,6 +162,19 @@ return function(Lab)
 			Air.from = v[2] + (v[3] - v[2]).Unit * (size or 6) * 4.6 * (if size == 50 then 0.25 else 1)
 			task.wait(1.6)
 			Lab.shot(word:gsub(":", "") .. "-" .. v[1])
+			local ok, cost = pcall(function()
+				local st = game:GetService("Stats") :: any
+				return string.format(
+					"%d draws, %d thousand triangles, shadows %d draws %d thousand, gpu %.1f ms, render %.1f ms",
+					st.SceneDrawcallCount,
+					st.SceneTriangleCount // 1000,
+					st.ShadowsDrawcallCount,
+					st.ShadowsTriangleCount // 1000,
+					st.RenderGPUFrameTime * 1000,
+					st.RenderCPUFrameTime * 1000
+				)
+			end)
+			Lab.log("COST", word, v[1], cost, if ok then "" else "?")
 			task.wait(0.4)
 		end
 	end

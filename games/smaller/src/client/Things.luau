@@ -37,7 +37,7 @@ draw.lamp = function(p: Pen): ()
 	for i = 0, 17 do -- ribs of the shade
 		local a = i / 18 * 2 * pi
 		local d = v3(cos(a), 0, sin(a))
-		p("cloth"):tube(
+		p("paint"):tube(
 			{ d * 4.66 + v3(0, 7.4, 0), d * 4.36 + v3(0, 8.4, 0), d * 3.46 + v3(0, 11, 0), d * 2.56 + v3(0, 13, 0) },
 			0.11,
 			5,
@@ -54,7 +54,7 @@ draw.lamp = function(p: Pen): ()
 	end
 	for i = 0, 35 do
 		local a = i / 36 * 2 * pi
-		p("cloth"):tube({ v3(cos(a) * 4.7, 7.3, sin(a) * 4.7), v3(cos(a) * 4.7, 6.5, sin(a) * 4.7) }, 0.1, 4, GOLD)
+		p("paint"):tube({ v3(cos(a) * 4.7, 7.3, sin(a) * 4.7), v3(cos(a) * 4.7, 6.5, sin(a) * 4.7) }, 0.1, 4, GOLD)
 	end
 	p("brass"):lathe({ v2(0.3, 13), v2(0.5, 13.3), v2(0.2, 13.6), v2(0.4, 13.9), v2(0.0005, 14.2) }, 12)
 end
@@ -498,7 +498,7 @@ draw.drum = function(p: Pen): ()
 	p("paper"):lathe({ v2(5.3, 7), v2(5, 7.3), v2(0, 7.4) }, 36, nil, CREAM)
 	for i = 0, 11 do
 		local a, b, c = i / 12 * 2 * pi, (i + 0.5) / 12 * 2 * pi, (i + 1) / 12 * 2 * pi
-		p("cloth"):tube({
+		p("paint"):tube({
 			v3(cos(a) * 5.6, 6.2, sin(a) * 5.6),
 			v3(cos(b) * 5.5, 1.2, sin(b) * 5.5),
 			v3(cos(c) * 5.6, 6.2, sin(c) * 5.6),

@@ -170,7 +170,7 @@ function Walls.curtain(w: number, h: number, s: number, c: Color3): (Pen) -> ()
 			)
 		end
 		p("brass"):tube(tie, 0.36, 8, rgb(255, 255, 255))
-		p("cloth"):tube({ v3(s * w * 0.3, -h * 0.63, -3.4), v3(s * w * 0.3, -h * 0.76, -3.2) }, function(t: number)
+		p("paint"):tube({ v3(s * w * 0.3, -h * 0.63, -3.4), v3(s * w * 0.3, -h * 0.76, -3.2) }, function(t: number)
 			return 0.3 + t * 0.6
 		end, 8, rgb(226, 162, 58))
 	end
@@ -322,7 +322,7 @@ function Walls.stocking(c: Color3, top: Color3): (Pen) -> ()
 			top
 		)
 		p("bigknit#top"):blob(v3(2.4, 2.4, 2.6), 2, cf(0, -9.2, 4), top)
-		p("cloth"):tube({ v3(0, -0.6, 1.6), v3(0, 0.4, 1), v3(0, 0.1, 0.4) }, 0.16, 5, top)
+		p("paint"):tube({ v3(0, -0.6, 1.6), v3(0, 0.4, 1), v3(0, 0.1, 0.4) }, 0.16, 5, top)
 	end
 end
 -- a garland of fir with bulbs, hung between two points
