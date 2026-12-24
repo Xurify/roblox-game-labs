@@ -29,7 +29,8 @@ local POND = {
 	dark = c(62, 74, 70),
 	wet = c(92, 104, 88),
 	light = c(150, 146, 108),
-	water = c(88, 132, 124),
+	water = c(58, 118, 116),
+	mirror = 0.16,
 	wood = { c(70, 146, 146), c(232, 216, 182), c(212, 104, 78) },
 	pond = true,
 }
@@ -91,13 +92,13 @@ local function field(): (B, B)
 	for i, p in { v3(-7, 0, 6), v3(6, 0, -5), v3(-3, 0, -8) } do
 		local r = (2.2 + i * 0.5) * (if look.pond then 1.5 else 1)
 		local ids = { g:vert(MID + p + v3(0, 0.46, 0), Color3.new(1, 1, 1)) }
-		for k = 0, 35 do
-			local a = k / 36 * 2 * pi
+		for k = 0, 79 do
+			local a = k / 80 * 2 * pi
 			local w = r * (1 + noise(cos(a) * 1.4 + i * 4, sin(a) * 1.4, 2) * 0.7)
 			ids[k + 2] = g:vert(MID + p + v3(cos(a) * w * 1.5, 0.44, sin(a) * w), Color3.new(1, 1, 1))
 		end
-		for k = 0, 35 do
-			Carve.tri(g, ids[1], ids[k + 2], ids[(k + 1) % 36 + 2], Vector3.yAxis)
+		for k = 0, 79 do
+			Carve.tri(g, ids[1], ids[k + 2], ids[(k + 1) % 80 + 2], Vector3.yAxis)
 		end
 	end
 	return b, g
@@ -358,7 +359,7 @@ function Mud.load(which: number?)
 		smooth = 70,
 		name = "Puddle",
 		color = look.water,
-		reflectance = 0.35,
+		reflectance = look.mirror or 0.35,
 		material = Enum.Material.SmoothPlastic,
 	}) :: any
 	kit.lost = (if look.pond then pond() else lost()):build({ smooth = 50, name = "Lost" }) :: any

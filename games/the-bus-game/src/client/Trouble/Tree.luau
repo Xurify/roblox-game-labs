@@ -38,7 +38,7 @@ local PAINT = {
 		bark = c(244, 234, 216),
 		valley = c(204, 182, 170),
 		moss = c(172, 176, 104),
-		leaf = { c(248, 206, 84), c(236, 172, 62), c(252, 224, 128), c(196, 184, 84) },
+		leaf = { c(255, 216, 92), c(252, 190, 70), c(255, 234, 144), c(246, 204, 82) },
 		birch = true,
 	},
 }
@@ -324,7 +324,13 @@ local function crownHalf(): (B, { Vector3 })
 end
 -- the same leaves as the trees of the hill: a dark body, tufts on it, single leaves that stand out
 local function clump(b: B, at: Vector3, r: number, col: Color3, n: number, rng: Random)
-	b:blob(v3(r * 1.7, r * 1.45, r * 1.7), 2, cf(at), Homes.tone(col, 0.56), Mesh.rough(0.08, 2, at.X))
+	b:blob(
+		v3(r * 1.7, r * 1.45, r * 1.7),
+		2,
+		cf(at),
+		Homes.tone(col, if birch then 0.72 else 0.56),
+		Mesh.rough(0.08, 2, at.X)
+	)
 	for i = 1, n do
 		local y = 1 - (i - 0.5) / n * 1.8
 		local flat = math.sqrt(math.max(0, 1 - y * y))
@@ -338,7 +344,7 @@ local function clump(b: B, at: Vector3, r: number, col: Color3, n: number, rng: 
 			v3(size, size * 0.86, size),
 			1,
 			cf(p) * ang(a, i, 0),
-			Homes.tone(col, 0.74 + 0.34 * (y + 1) / 2 + rng:NextNumber(-0.07, 0.09))
+			Homes.tone(col, (if birch then 0.86 else 0.74) + 0.34 * (y + 1) / 2 + rng:NextNumber(-0.07, 0.09))
 		)
 		for _ = 1, 6 do
 			local way = (rng:NextUnitVector() + (p - at).Unit + v3(0, 0.3, 0)).Unit
@@ -367,7 +373,11 @@ local function leaves(tips: { Vector3 }): { B }
 	end
 	clump(list[#list], CUT + DIR * 18 + v3(0, 1, 0), 4.6, LEAF[2], 14, rng)
 	for _, b in list do
-		b:shade({ low = 0.72, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
+		b:shade(
+			if birch
+				then { low = 0.86, high = 1.2, under = 0.16, grain = 0.05, tint = c(226, 150, 84) }
+				else { low = 0.72, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) }
+		)
 	end
 	return list
 end

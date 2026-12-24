@@ -3,7 +3,7 @@
 local Stage = require(script.Parent.Stage)
 local Demo = {}
 local v3 = Vector3.new
-local SHOW = { "tree", "mud" } -- all: tyre boil lamps door tree mud
+local SHOW = { "tyre", "boil", "tree", "mud", "tree" } -- all: tyre boil lamps door tree mud
 
 function Demo.play(kit: any)
 	local Trouble = (require :: any)(script.Parent)
@@ -154,10 +154,12 @@ function Demo.play(kit: any)
 		s.dist = at
 		s.wait(0.6)
 		kit.shot(id .. "-wheel")
-		kit.look(v3(9, 3.6, -29), v3(-3, 0, -39))
+		-- the birch lies the other way round
+		local m = if seed % 2 == 1 and string.sub(id, 1, 4) == "tree" then v3(-1, 1, 1) else Vector3.one
+		kit.look(v3(9, 3.6, -29) * m, v3(-3, 0, -39) * m)
 		s.wait(0.6)
 		kit.shot(id .. "-0")
-		kit.look(v3(6.4, 3.4, -36.4), v3(-2, 0.2, -38))
+		kit.look(v3(6.4, 3.4, -36.4) * m, v3(-2, 0.2, -38) * m)
 		for i = 1, 40 do
 			it:work(i / 40, if i < 20 then { 1 } else { 1, 2 })
 			task.wait(0.1)
@@ -165,7 +167,7 @@ function Demo.play(kit: any)
 				kit.shot(id .. "-work" .. i)
 			end
 			if i == 18 then
-				kit.look(v3(-15, 8, -24), v3(0, 0, -42))
+				kit.look(v3(-15, 8, -24) * m, v3(0, 0, -42))
 			end
 		end
 		kit.shot(id .. "-over")

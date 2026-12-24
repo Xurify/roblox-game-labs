@@ -82,7 +82,7 @@ function Fire.sign(self: any)
 end
 function Fire.here(self: any)
 	self.mode, self.t = "burn", 0
-	mug(self)
+	task.spawn(mug, self)
 	self.kit.sound("danger_fire_on", TOP)
 	Fx.fling(self.box, {
 		n = 12,

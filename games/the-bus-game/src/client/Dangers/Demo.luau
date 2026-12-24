@@ -45,7 +45,6 @@ function Demo.play(kit: any)
 		s.wait(2.6)
 		film("fire-" .. how .. "-sign", 2, 1.4)
 		d:here()
-		kit.bus.inside:fire(1)
 		s.wait(1)
 		film("fire-" .. how .. "-burn", 2, 3)
 		if how == "kind" then
@@ -58,10 +57,8 @@ function Demo.play(kit: any)
 			d:gone()
 			s.wait(3)
 			d:destroy()
-			kit.bus.inside:fire(0)
 			return
 		end
-		kit.bus.inside:fire(0)
 		if how == "right" then
 			d:right()
 			d:gone()
