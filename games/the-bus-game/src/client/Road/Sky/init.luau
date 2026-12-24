@@ -89,6 +89,19 @@ local function at(path: any, s: number): (string?, number)
 	return nil, 0
 end
 
+-- the part of the street at Lou's where the bus has its wings out: no lamps and trees that they would hit
+local function winged(path: any, s: number): boolean
+	for _, p in path.pieces do
+		local on = s - p.from
+		for _, q in wayOf(p) do
+			if q.shut and on >= q.from and on <= q.to and (on < q.shut[1] - 20 or on > q.shut[2] + 20) then
+				return on > -300 and on < p.length + 60
+			end
+		end
+	end
+	return false
+end
+
 local function bobbing(rng: Random, high: number, slow: number): (number, number) -> CFrame
 	local phase = rng:NextNumber(0, 6)
 	return function(_: number, time: number): CFrame
@@ -417,12 +430,13 @@ land = {
 					return
 				end
 				local rng = t.rng
+				local wide = winged(t.path, t.s)
 				for _, s in { -1, 1 } do
-					if (t.i + (if s > 0 then 1 else 0)) % 3 == 0 then
+					if not wide and (t.i + (if s > 0 then 1 else 0)) % 3 == 0 then
 						local place = cf(s * 16.8, LAWN, 0) * ang(0, if s > 0 then pi else 0, 0)
 						t.put(kit.lamp, place, 1.1)
 						t.put(kit.lampLit, place, 1.1, nil, { lamp = v3(2.9, 10.6, 0), lampColor = c(255, 196, 120) })
-					elseif rng:NextNumber() < 0.62 then
+					elseif not wide and rng:NextNumber() < 0.62 then
 						local x = s * rng:NextNumber(24, 28)
 						t.put(
 							kit["tree" .. rng:NextInteger(1, 3)],
@@ -460,8 +474,11 @@ land = {
 						continue
 					end
 					local m = rng:NextInteger(1, 4)
-					local place = cf(s * rng:NextNumber(37, 42), LAWN - 0.1, 0)
-						* ang(0, -s * pi / 2 + rng:NextNumber(-0.08, 0.08), 0)
+					local place = cf(
+						s * (rng:NextNumber(37, 42) + (if winged(t.path, t.s) then 9 else 0)),
+						LAWN - 0.1,
+						0
+					) * ang(0, -s * pi / 2 + rng:NextNumber(-0.08, 0.08), 0)
 					local o: Types.Options = { wide = 11 }
 					t.put(kit["alone" .. m], place, 1.12, nil, o)
 					t.put(kit["alone" .. m .. "Lit"], place, 1.12, nil, o)
