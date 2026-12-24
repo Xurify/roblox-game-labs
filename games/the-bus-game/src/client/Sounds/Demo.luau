@@ -81,6 +81,11 @@ local function measure(batch: { Reel.Cue }, duration: number, repeatTest: boolea
 	for _, cue in batch do
 		table.insert(active, open(cue))
 	end
+	-- The test seeks near the join instead of the random position already
+	-- prepared in the game. Allow the same silent standby before dispatch.
+	if batch[1].bed then
+		task.wait(0.32)
+	end
 	RunService.Heartbeat:Wait()
 	for i, s in active do
 		local cue = batch[i]

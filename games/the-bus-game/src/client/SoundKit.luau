@@ -622,6 +622,20 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 	local v, aim, rate, speed = 0, 0, 2, 1
 	local running, again = false, 0
 	local set = { -1, -1 }
+	-- Long takes still have a decoder seek after IsReady. Hold one silent,
+	-- stationary cursor per bed. Arm the second only just before a join.
+	local parked = { false, false }
+	local function prepare(i: number, at: number?)
+		local p = both[i]
+		if parked[i] or not p.IsReady then
+			return
+		end
+		p.Volume, set[i] = 0, 0
+		p.TimePosition = at or (from + math.random() * math.max(math.min(to, p.TimeLength) - from - over - 4, 0))
+		p.PlaybackSpeed = 0
+		p:Play()
+		parked[i] = true
+	end
 	local spot: Attachment? = nil
 	local emitter: AudioEmitter? = nil
 	local far = 0
@@ -641,8 +655,11 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 				for i, p in both do
 					p:Stop()
 					p.Volume = 0
-					set[i] = 0
+					set[i], parked[i] = 0, false
 				end
+			end
+			if not parked[turn] then
+				prepare(turn, start)
 			end
 			return
 		end
@@ -652,25 +669,22 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 			if not p.IsReady then
 				return
 			end
-			running = true
-			local long = math.min(to, p.TimeLength)
-			p.TimePosition = start or (from + math.random() * math.max(long - from - over - 4, 0))
+			prepare(turn, start)
+			running, parked[turn] = true, false
 			p.PlaybackSpeed = speed
 			volume(turn, 1)
-			p:Play()
 			return
 		end
 		if over > 0 then
 			local other = 3 - turn
 			local long = math.min(to, p.TimeLength)
 			local rest = (long - p.TimePosition) / speed
-			if mixing == 0 and rest < over / speed then
-				local q = both[other]
-				q.Volume = 0
-				set[other] = 0
-				q.TimePosition = from
-				q.PlaybackSpeed = speed
-				q:Play()
+			if mixing == 0 and rest < over / speed + 0.32 then
+				prepare(other, from)
+			end
+			if mixing == 0 and rest < over / speed and parked[other] then
+				parked[other] = false
+				both[other].PlaybackSpeed = speed
 				mixing = 0.0001
 				again += 1
 			end
@@ -703,8 +717,11 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 		pitch = function(k: number)
 			if math.abs(k - speed) > 0.002 then
 				speed = math.clamp(k, 0.1, 4)
-				for _, p in both do
-					p.PlaybackSpeed = speed
+				if running then
+					both[turn].PlaybackSpeed = speed
+					if mixing > 0 then
+						both[3 - turn].PlaybackSpeed = speed
+					end
 				end
 			end
 		end,
@@ -763,6 +780,11 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 		probe = function(target: Instance, at: number)
 			out.TargetInstance = target
 			start = at
+			if parked[turn] then
+				both[turn]:Stop()
+				parked[turn] = false
+			end
+			prepare(turn, at)
 		end,
 		loops = function()
 			return again

@@ -26,9 +26,12 @@ return function(t)
 		local recipes = read("Sounds/Recipes", parent, function(name)
 			return if name == "Places" then places else {}
 		end)
-		local folk, takes
-		read("Folk/Sounds", { Kit = {} }, function()
+		local folk, takes, heard
+		local actors = read("Folk/Sounds", { Kit = {} }, function()
 			return {
+				play = function(name)
+					heard = name
+				end,
 				setup = function(a, b)
 					takes, folk = a, b
 				end,
@@ -142,15 +145,23 @@ return function(t)
 			need(route[1])
 		end
 		-- Include conditional branches, button defaults, the Low road relay and scene calls.
+		local calls = {}
 		local function visit(dir)
 			for _, file in fs.readDir(dir) do
 				local path = dir .. "/" .. file
 				if fs.isDir(path) then
-					if file ~= "Sounds" and file ~= "Folk" and file ~= "Plain" then
+					if file ~= "Sounds" then
 						visit(path)
 					end
 				elseif file ~= "Demo.luau" and string.match(file, "%.luau$") then
 					for line in string.gmatch(fs.readFile(path), "[^\n]+") do
+						if string.find(path, "/Folk/", 1, true) and not string.match(line, "^%s*%-%-") then
+							local action = string.match(line, ':say%("([%w_]+)"')
+								or string.match(line, '^%s*noise%("([%w_]+)"')
+							if action then
+								calls[action] = true
+							end
+						end
 						local head = string.match(line, "%.sound%(([^,]+)") or string.match(line, 'sound = ("[%w_]+")')
 						if string.find(path, "/Moments/", 1, true) then
 							head = head
@@ -184,6 +195,25 @@ return function(t)
 		local special = string.match(sound, "local special = {(.-)}")
 		for name in string.gmatch(special, '= "([%w_]+)"') do
 			need(name)
+		end
+		-- Test both direct actor requests and aliases which resolve inside Folk.
+		local types = fs.readFile("src/shared/TripTypes.luau")
+		for want in string.gmatch(string.match(types, "export type Want =(.-)export type"), '"([%w_]+)"') do
+			calls[want] = true
+		end
+		for action in calls do
+			if not string.match(special, "%s" .. action .. " = ") then
+				heard = nil
+				actors.kid(action, "hare", vector.create(0, 0, 0))
+				t.ok(heard, "unmapped passenger action " .. action)
+				need("folk/" .. heard)
+			end
+		end
+		-- Only dangers currently in the trip rotation can reach the stand-in.
+		local plan = fs.readFile("src/shared/Sim/Plan.luau")
+		local rotation = string.match(plan, "local NEW:.- = {(.-)\n}")
+		for id in string.gmatch(rotation, 'id = "([%w_]+)"') do
+			need("danger_" .. id)
 		end
 		-- Ride maps the first word of each dialogue id to say_<word>.
 		for _, file in fs.readDir("src/shared/Sim") do
