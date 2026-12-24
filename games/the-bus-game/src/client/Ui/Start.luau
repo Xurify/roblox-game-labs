@@ -145,7 +145,9 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 	local d: Desk.Desk
 	local shade = Instance.new("Frame")
 	shade.Name = "TitleShade"
-	shade.Size = UDim2.fromScale(0.62, 1)
+	-- also under the rounded edge of a phone, where the rest of the interface does not go
+	shade.Position = UDim2.fromOffset(-160, 0)
+	shade.Size = UDim2.new(0.62, 160, 1, 0)
 	shade.BackgroundColor3 = Color3.fromHex("231C3A")
 	shade.BorderSizePixel = 0
 	shade.ZIndex = 1
@@ -173,7 +175,7 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		w = W,
 		h = H,
 		x = 0.2,
-		y = 0.5,
+		y = if Set.small() then 0.57 else 0.52, -- below the buttons of Roblox
 		from = "left",
 		level = true,
 		least = 0.46,

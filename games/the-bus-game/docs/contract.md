@@ -230,6 +230,12 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `point` | `user, at` | |
 | `doubt` | `id, by, on` | |
 | `say` | `line, by: id "radio" "family" "lou" "sign", words?` | ids from copy.md, never text |
+| `sit` | `user, n?` | a player sits down on seat `n`, without `n` gets up |
+| `gripe` | `id, list: { "cold" "hot" "scared" "fight" "dark" "mess" "ignored" }` | what this kid would tell at home. Empty: it is made up for |
+| `candy` | `id, by, left` | one candy from the jar: one thing is forgotten |
+| `complain` | `id, home, what` | at its front door, at once: the parent is angry |
+| `call` | `n, what?, home?, less?` | the parents called the school: `n` calls on the record. `less`: a trip without one took one off |
+| `fine` | `coins` | the third call: taken from the coins of the trip |
 | `ticket` | `trip, home: { {id, kid, happy, new?} }, missed: { kid }, lead, coins, photos: { {what, home?, by?} }, best, star: { user, what }, thanks: { [user as text]: what }, remark: { by: "marge" "boss" "nikita", id }` | shift report. `remark` = one line, about something that really happened. Driving into the workshop. `star` = who gets the kids' drawing, `what` = what for: `driver` `blankets` `cocoa` `catcher` `comfort` `fixer` `rescuer` `lamps` `friend` `song` `passenger` (design.md, "The break at Lou's"). There is always at least one photo |
 | `over` | `why: "storm" "courage", trip, kids, best, isBest, photos` | |
 | `shop` | `list: { {id, price, own, can} }, sheet: id` | in the workshop |

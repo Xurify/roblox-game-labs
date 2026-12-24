@@ -39,6 +39,19 @@ return function(Lab)
 		if what == "ticket" then
 			trips += 1
 		end
+		-- the complaints of the private school: some kids get one on the way, so that all of it can be seen
+		if OPTIONS.gripes and what == "phase" and d.phase == "road" and d.leg and d.leg >= 2 then
+			for i, g in { "cold", "ignored", "dark" } do
+				task.delay(3 + i, function()
+					ask:FireServer("test", "gripe", g)
+				end)
+			end
+		end
+		for topic, wait_ in { gripe = 1, candy = 0.5, complain = 3.4, call = 1.6 } do
+			if what == topic then
+				task.delay(wait_, shot, topic .. (d.what or d.left or "") .. trips)
+			end
+		end
 		-- the boss has no job for me, so nobody looks at him: one look for the picture
 		if what == "boss" and d.step == "check" and typeof(d.to) == "Vector3" then
 			task.delay(1.5, function()
