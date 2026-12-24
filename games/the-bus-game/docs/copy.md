@@ -1210,7 +1210,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_end_04 | Marge Novak | run ends, 0 courage | All coat buttons went dark. Rest till morning. |
 | rad_end_05 | Marge Novak | run ends, 0 courage | Out of courage. Warm up back at the workshop. |
 
-### Twists from story.md (7)
+### Twists from story.md (9)
 
 | id | who | when | line |
 |---|---|---|---|
