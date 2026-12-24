@@ -129,6 +129,7 @@ Bus in the workshop, engine on, one button. Ten seconds later a **small shelter 
 First job within 10 s, first kid on board within 30 s, the first alien boxed by 1:30 in 80 % of first trips.
 
 ## Look
+Every part of town, its light, its landmark and its sketchy side: [`worlds.md`](worlds.md).
 A handmade storybook. A small, warm, lit bus in a big world. It begins in golden evening light and the storm eats the colour. Yellow raincoats are the colour of the game. Round shapes, worn edges, stitched and painted surfaces. On screen: almost nothing. Signs use only the words in `copy.md`.
 
 ## What comes first
