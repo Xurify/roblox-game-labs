@@ -14,6 +14,8 @@ keys, sticks and thumb buttons are InputActions (Roblox's Input Action System): 
   Hands.step(dt)                 once per frame, before the picture ]]
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local BusPlan =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared", 20):WaitForChild("BusPlan", 20) :: any) :: any
 
 local Hands = {}
 Hands.FOV = 70
@@ -31,6 +33,7 @@ Hands.shown = function(_: CFrame) end -- Moments tells where the picture is
 Hands.shake = 0
 Hands.look = nil :: Vector3? -- turns my head there, whatever I want
 Hands.pad = 0
+Hands.working = false -- a button is held on something
 
 export type Spec = {
 	at: Vector3 | () -> Vector3?,
@@ -43,12 +46,15 @@ export type Spec = {
 	rim: (Instance | () -> Instance?)?,
 	near: number?, -- counts as so much closer to where you look: what matters more wins
 	goes: string?, -- a kind of work that goes on by itself as long as the key stays down, also when the tool or the handle changes
+	curled: boolean?, -- also while I am a ball on the floor
+	note: string?, -- stands behind the words: a price, how much is left
 	anywhere: boolean?, -- needs no place (drink, sing): only when there is nothing else in front of you
 }
-export type Usable = { on: (boolean) -> (), move: (Vector3) -> (), remove: () -> () }
+export type Usable = { on: (boolean) -> (), move: (Vector3) -> (), note: (string?) -> (), remove: () -> () }
 export type Entry = { spec: Spec, on: boolean, at: Vector3 }
 
 local entries: { [Entry]: boolean } = {}
+local clear: (Vector3, Vector3) -> boolean
 Hands.target = nil :: Entry?
 
 local player = Players.LocalPlayer
@@ -76,6 +82,9 @@ function Hands.add(spec: Spec): Usable
 		move = function(at)
 			e.at = at
 			spec.at = at
+		end,
+		note = function(text)
+			spec.note = text
 		end,
 		remove = function()
 			entries[e] = nil
@@ -154,7 +163,7 @@ local function action(name: string, keys: { Enum.KeyCode }, kind: Enum.InputActi
 end
 local K = Enum.KeyCode
 local actions = {
-	use = action("Use", { K.E, K.ButtonX }),
+	use = action("Use", { K.E, K.ButtonX, K.MouseLeftButton }),
 	alt = action("Alt", { K.Q, K.ButtonY }),
 	horn = action("Horn", { K.F, K.ButtonB }),
 	point = action("Point", { K.R, K.ButtonR3, K.MouseMiddleButton }),
@@ -174,7 +183,12 @@ end
 
 local lastUse = 0
 function Hands.use()
-	if not free or gone or Hands.curled or os.clock() - lastUse < 0.18 then
+	local aim = Hands.target
+	if not free or gone or os.clock() - lastUse < 0.18 or Hands.curled and not (aim and aim.spec.curled) then
+		return
+	end
+	-- the mouse button never gets you up from the wheel
+	if Hands.driving and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
 		return
 	end
 	lastUse = os.clock()
@@ -342,6 +356,24 @@ end
 Hands.pads = pads
 
 -- ---------------------------------------------------------------- every frame
+-- nobody reaches through the wall of the bus: from outside to inside only through the open door
+local HALF, LONG = BusPlan.WIDTH / 2, BusPlan.LENGTH / 2
+local function inside(p: Vector3): boolean
+	return math.abs(p.X) < HALF and math.abs(p.Z) < LONG and p.Y > -1 and p.Y < BusPlan.HEIGHT
+end
+function clear(from: Vector3, to: Vector3): boolean
+	if inside(from) == inside(to) then
+		return true
+	end
+	local d = to - from
+	if math.abs(d.X) < 1e-3 then
+		return false
+	end
+	local t = (HALF - from.X) / d.X
+	local at = from + d * t
+	return t > 0 and t < 1 and math.abs(at.Z - BusPlan.DOOR.Position.Z) < BusPlan.DOOR_WIDTH / 2 + 0.3 and at.Y < 9
+end
+Hands.clear = clear
 local turning = 0
 local lastAt: Vector3? = nil
 local walkT = 0
@@ -395,10 +427,10 @@ function Hands.step(dt: number)
 	local score = 0.72 -- about 41 degrees
 	local eye, look = cam.CFrame.Position, cam.CFrame.LookVector
 	local feet = root.Position
-	local canUse = free and not gone and not Hands.driving and not Hands.curled
+	local canUse = free and not gone and not Hands.driving
 	local anywhere: Entry? = nil
 	for e in entries do
-		if e.on and canUse and (not e.spec.ok or e.spec.ok()) then
+		if e.on and canUse and (not Hands.curled or e.spec.curled) and (not e.spec.ok or e.spec.ok()) then
 			if e.spec.anywhere then
 				anywhere = e
 				e.at = eye + look * 3
@@ -409,7 +441,7 @@ function Hands.step(dt: number)
 			if p then
 				e.at = p
 				local d = p - eye
-				if ((p - feet) * Vector3.new(1, 0.4, 1)).Magnitude < e.spec.range then
+				if ((p - feet) * Vector3.new(1, 0.4, 1)).Magnitude < e.spec.range and clear(eye, p) then
 					local s2 = d.Unit:Dot(look) + (if d.Magnitude < 3 then 0.15 else 0)
 					if s2 > 0.72 then
 						s2 += (e.spec.near or 0) + (if e == Hands.target then 0.01 else 0)
@@ -426,6 +458,7 @@ function Hands.step(dt: number)
 		best = anywhere
 	end
 	Hands.target = best
+	Hands.working = holding ~= nil
 	if holding and holding ~= best then
 		letGo()
 	end

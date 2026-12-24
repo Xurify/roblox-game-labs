@@ -26,12 +26,16 @@ return function(t)
 		end
 		return s
 	end
-	t.test("in the workshop: sit down and drive", function()
-		t.eq(Guide.pick(state("workshop"), nil, 1, {}, P), "job_drive")
+	t.test("in the workshop: get on the bus, then sit down and drive", function()
+		t.eq(Guide.pick(state("workshop"), nil, 1, {}, P), "job_drive_off")
+		local out = { { user = 1, inside = false, curled = false } }
+		t.eq(Guide.pick(state("workshop", { crew = out }), nil, 1, {}, P), "job_board")
 		t.eq(Guide.pick(state("workshop", { driver = 1 }), nil, 1, {}, P), nil)
 	end)
-	t.test("after two times it is known", function()
-		t.eq(Guide.pick(state("workshop"), nil, 1, { job_drive = 2 }, P), nil)
+	t.test("after two times it is known, but what holds up the whole trip is always said", function()
+		local lamps = { lamps = { true, false }, driver = 2 }
+		t.eq(Guide.pick(state("road", lamps), nil, 1, { job_relight = 2 }, P), nil)
+		t.eq(Guide.pick(state("workshop"), nil, 1, { job_drive_off = 9 }, P), "job_drive_off")
 	end)
 	t.test("nothing is said during a danger or to somebody who is curled up", function()
 		t.eq(Guide.pick(state("road", { danger = { id = "tapper" } }), nil, 1, {}, P), nil)
@@ -48,9 +52,9 @@ return function(t)
 	end)
 	t.test("at a stop: the cards, and when all are in, on we go", function()
 		local plan = { legs = { { stop = { kind = "school", waiting = { { rider = { id = 7 } } } } } } }
-		t.eq(Guide.pick(state("stop"), plan, 1, {}, P), "job_check_card")
+		t.eq(Guide.pick(state("stop"), plan, 1, {}, P), "job_let_on")
 		local riders = { { rider = { id = 7 }, seat = 1, mood = 0.7 } }
-		t.eq(Guide.pick(state("stop", { riders = riders }), plan, 1, {}, P), "job_drive")
+		t.eq(Guide.pick(state("stop", { riders = riders }), plan, 1, {}, P), "job_drive_off")
 	end)
 	t.test("every kind of trouble may come: a tree says where to work, nothing falls over", function()
 		for _, id in { "tree", "mud", "tyre", "geese", "hole", "steam", "door", "headlamps" } do
@@ -108,7 +112,7 @@ return function(t)
 				end,
 			})
 		end
-		for _, id in { "job_drive", "job_check_card", "job_clear_tree", "job_cocoa", "job_blanket" } do
+		for _, id in { "job_let_on", "job_clear_tree", "job_cocoa", "job_blanket" } do
 			t.ok(told[id], id .. " was never said")
 		end
 		Guide.urgent(state("workshop"), 5, P)

@@ -58,7 +58,7 @@ local Signs = {}
 Signs.__index = Signs
 Signs.PLAN = 2
 
-type Hanging = { icon: string, alt: string?, at: Vector3, rim: Instance? }
+type Hanging = Act.Target
 export type Signs = typeof(setmetatable(
 	{} :: {
 		kit: any,

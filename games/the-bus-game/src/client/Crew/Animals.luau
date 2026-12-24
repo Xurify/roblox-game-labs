@@ -44,6 +44,8 @@ export type Set = {
 	mouth: MeshPart?,
 	right: MeshPart?,
 	left: MeshPart?,
+	rightShut: MeshPart?, -- the same paws around something
+	leftShut: MeshPart?,
 	tail: MeshPart?,
 }
 
@@ -461,71 +463,97 @@ function EYE.goat()
 	return b
 end
 
--- a right paw; the left one is its mirror image. Thumb to -Z, palm to -X
-local PAW: { [string]: Maker } = {}
-local function mitten(col: Color3, pad: Color3, claw: Color3?): Mesh.Builder
-	local b = Mesh.new()
-	b:blob(v3(0.56, 0.78, 0.68), 2, cf(0, -0.26, 0), col)
-	for i = -1, 1 do
-		local at = cf(-0.02, -0.6 + abs(i) * 0.05, i * 0.2)
-		b:blob(v3(0.3, 0.34, 0.25), 2, at, col)
-		if claw then
-			b:lathe({ v2(0.05, 0), v2(0.035, -0.09), v2(0, -0.16) }, 6, at * cf(0.03, -0.13, 0) * ang(0, 0, -0.2), claw)
-		end
-		b:blob(v3(0.08, 0.14, 0.13), 1, at * cf(-0.13, 0, 0), pad)
+-- a right paw; the left one is its mirror image. Thumb to -Z, palm to -X. `shut` is 0 for an open paw and 1 for one that holds
+-- something: then the fingers lie around a bar that runs along Z through Animals.HOLD
+Animals.HOLD = v3(-0.3, -0.52, 0)
+local PAW: { [string]: (number) -> Mesh.Builder } = {}
+type Finger = { from: Vector3, spread: number, long: number, thick: number }
+local function finger(b: Mesh.Builder, f: Finger, shut: number, col: Color3, tip: Color3?): (Vector3, CFrame)
+	local one, two = 0.16 + shut * 0.95, 0.5 + shut * 1.95
+	local turn = ang(f.spread * (1 - shut * 0.7), 0, 0)
+	local function way(a: number): Vector3
+		return turn * v3(-sin(a), -cos(a), 0)
 	end
-	b:blob(v3(0.28, 0.44, 0.26), 2, cf(-0.06, -0.28, -0.36) * ang(-0.55, 0, 0), col)
-	b:blob(v3(0.1, 0.3, 0.34), 2, cf(-0.25, -0.26, 0.02), pad)
+	local a = f.from + way(one) * f.long
+	local e = a + way(two) * f.long * 0.8
+	local r = f.thick
+	b:tube(Mesh.curve({ f.from, a, e }, 4), r, 9, col)
+	b:blob(v3(r * 2.12, r * 2.12, r * 2.12), 2, cf(a), col)
+	b:blob(v3(r * 2.2, r * 2.2, r * 2.15), 2, cf(e), tip or col)
+	return e, turn * ang(0, 0, -two)
+end
+local function thumb(b: Mesh.Builder, shut: number, r: number, col: Color3, tip: Color3?)
+	local from = v3(-0.05, -0.2, -0.24)
+	local a = from + (v3(-0.06, -0.2, -0.2)):Lerp(v3(-0.24, -0.16, -0.12), shut)
+	local e = a + (v3(-0.08, -0.2, -0.04)):Lerp(v3(-0.16, -0.12, 0.14), shut)
+	b:tube(Mesh.curve({ from, a, e }, 4), r, 9, col)
+	b:blob(v3(r * 2.15, r * 2.15, r * 2.15), 2, cf(e), tip or col)
+end
+local function paw(b: Mesh.Builder, shut: number, col: Color3, o: any)
+	b:blob(o.palm or v3(0.44, 0.66, 0.68), 2, cf(0, -0.2, 0), col)
+	for i = -1, 1 do
+		local e, turn = finger(b, {
+			from = v3(-0.02, -0.42 + abs(i) * 0.05, i * 0.205),
+			spread = i * -(o.spread or 0.12),
+			long = (o.long or 0.24) * (if i == 0 then 1.08 else 0.97),
+			thick = o.thick or 0.118,
+		}, shut, col, o.tip)
+		if o.claw then
+			b:lathe(
+				{ v2(0.05, 0), v2(0.034, -0.08), v2(0, -0.14) },
+				6,
+				cf(e) * turn * cf(0.02, -(o.thick or 0.118) * 0.75, 0),
+				o.claw
+			)
+		end
+	end
+	thumb(b, shut, (o.thick or 0.118) * 1.04, col, o.tip)
+	if o.pad then
+		b:blob(v3(0.1, 0.32, 0.4), 2, cf(-0.2, -0.22, 0.03), o.pad)
+	end
+end
+function PAW.bear(shut)
+	local b = Mesh.new()
+	paw(b, shut, Animals.SPEC.bear.fur, { pad = ROSE, claw = c(240, 222, 190), thick = 0.126 })
 	return b
 end
-function PAW.bear()
-	return mitten(Animals.SPEC.bear.fur, ROSE, c(240, 222, 190))
+function PAW.badger(shut)
+	local b = Mesh.new()
+	paw(b, shut, c(66, 58, 66), { pad = c(196, 150, 140), claw = c(246, 234, 210) })
+	return b
 end
-function PAW.badger()
-	return mitten(c(66, 58, 66), c(196, 150, 140), c(246, 234, 210))
-end
-function PAW.goose()
+function PAW.goose(shut)
 	-- three broad feathers and one as a thumb
 	local b = Mesh.new()
-	local white, grey = Animals.SPEC.goose.fur, c(196, 202, 212)
-	b:blob(v3(0.42, 0.6, 0.66), 2, cf(0, -0.18, 0), white)
-	for i = -1, 1 do
-		b:blob(
-			v3(0.2, 0.72, 0.28),
-			2,
-			cf(0, -0.52 + abs(i) * 0.06, i * 0.2) * ang(i * -0.24, 0, 0),
-			if i == 0 then white else white:Lerp(grey, 0.35)
-		)
-	end
-	b:blob(v3(0.18, 0.48, 0.22), 2, cf(-0.02, -0.26, -0.36) * ang(-0.7, 0, 0), white)
+	local white, grey = Animals.SPEC.goose.fur, c(206, 210, 220)
+	paw(b, shut, white, { tip = white:Lerp(grey, 0.7), spread = 0.16, long = 0.27, thick = 0.112 })
 	return b
 end
-function PAW.toad()
+function PAW.toad(shut)
+	-- round fingertips, a little lighter than the rest
 	local b = Mesh.new()
-	local skin, pad = Animals.SPEC.toad.fur, c(232, 220, 150)
-	b:blob(v3(0.4, 0.56, 0.58), 2, cf(0, -0.16, 0), skin)
-	for i = 0, 3 do
-		local a = (i - 1.2) * 0.42
-		local tip = v3(-0.03, -0.2 - cos(a) * 0.52, sin(a) * 0.56)
-		b:tube({ v3(0, -0.24, sin(a) * 0.2), tip }, 0.085, 7, skin)
-		b:blob(v3(0.2, 0.24, 0.24), 2, cf(tip), pad:Lerp(skin, 0.35))
-	end
+	local skin = Animals.SPEC.toad.fur
+	paw(b, shut, skin, { tip = c(232, 220, 150):Lerp(skin, 0.45), spread = 0.2, long = 0.25, thick = 0.106 })
 	return b
 end
-function PAW.goat()
+function PAW.goat(shut)
+	-- two halves of a hoof that close like a pair of tongs
 	local b = Mesh.new()
 	local coat, hoof = Animals.SPEC.goat.fur, c(86, 62, 56)
-	b:blob(v3(0.46, 0.5, 0.52), 2, cf(0, -0.12, 0), coat)
+	b:blob(v3(0.46, 0.54, 0.54), 2, cf(0, -0.14, 0), coat)
 	for i = 0, 6 do
 		local a = i / 7 * 2 * pi
 		b:blob(v3(0.18, 0.3, 0.18), 1, cf(cos(a) * 0.17, -0.3, sin(a) * 0.19), coat)
 	end
-	both(function(s)
-		b:blob(v3(0.4, 0.56, 0.27), 2, cf(-0.02, -0.52, s * 0.15) * ang(s * -0.12, 0, 0), hoof, function(d)
-			return if d.Y < -0.55 then 0.86 else 1
-		end)
-	end)
-	b:blob(v3(0.24, 0.36, 0.22), 2, cf(-0.04, -0.3, -0.34) * ang(-0.6, 0, 0), hoof)
+	for _, k in { -1, 1 } do
+		finger(b, {
+			from = v3(0, -0.36, k * 0.15),
+			spread = k * -0.1,
+			long = 0.25,
+			thick = 0.145,
+		}, shut, hoof, nil)
+	end
+	thumb(b, shut, 0.125, hoof, nil)
 	return b
 end
 
@@ -585,6 +613,21 @@ function Animals.get(name: string): Set
 		end
 		return Carve.dress(p, hair)
 	end
+	local function hand(side: number, shut: number): MeshPart?
+		local b = PAW[name](shut)
+		if side < 0 then
+			local one = b
+			b = Mesh.new()
+			for i, p in one.p do
+				b:vert(v3(-p.X, p.Y, p.Z), one.c[i])
+			end
+			for i = 1, #one.f, 3 do
+				b:tri(one.f[i], one.f[i + 2], one.f[i + 1])
+			end
+		end
+		b:shade({ low = 0.84, high = 1.02, under = 0.12, grain = 0.05 })
+		return dressed(b:build({ smooth = 70, name = "Paw", uv = 1.1 }))
+	end
 	local jobs: { [string]: () -> MeshPart? } = {
 		head = function()
 			local b = HEAD[name]()
@@ -607,20 +650,16 @@ function Animals.get(name: string): Set
 			return b:build({ smooth = 80, name = "Mouth" })
 		end,
 		right = function()
-			local b = PAW[name]()
-			b:shade({ low = 0.84, high = 1.02, under = 0.12, grain = 0.05 })
-			return dressed(b:build({ smooth = 70, name = "PawR", uv = 1.1 }))
+			return hand(1, 0)
 		end,
 		left = function()
-			local one, b = PAW[name](), Mesh.new()
-			for i, p in one.p do
-				b:vert(v3(-p.X, p.Y, p.Z), one.c[i])
-			end
-			for i = 1, #one.f, 3 do
-				b:tri(one.f[i], one.f[i + 2], one.f[i + 1])
-			end
-			b:shade({ low = 0.84, high = 1.02, under = 0.12, grain = 0.05 })
-			return dressed(b:build({ smooth = 70, name = "PawL", uv = 1.1 }))
+			return hand(-1, 0)
+		end,
+		rightShut = function()
+			return hand(1, 1)
+		end,
+		leftShut = function()
+			return hand(-1, 1)
 		end,
 	}
 	if TAIL[name] then
@@ -638,6 +677,8 @@ function Animals.get(name: string): Set
 		mouth = got.mouth,
 		right = got.right,
 		left = got.left,
+		rightShut = got.rightShut,
+		leftShut = got.leftShut,
 		tail = got.tail,
 	}
 	return made[name]

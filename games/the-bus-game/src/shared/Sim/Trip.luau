@@ -2243,7 +2243,13 @@ function Trip.finish(self: Trip, why: string)
 	if #self.photos == 0 then
 		photo(self, "crew")
 	end
-	say(self, if why == "storm" then line(self, "rad_end", 3) else "rad_end_0" .. self.rng:int(4, 5), "radio")
+	say(
+		self,
+		if why == "storm"
+			then (if self.rng:int(1, 2) == 1 then "rad_end_01" else "rad_end_03")
+			else "rad_end_0" .. self.rng:int(4, 5),
+		"radio"
+	)
 	tell(self, "over", { why = why, trip = self.plan.trip, kids = #self.home, photos = self.photos })
 end
 function Trip.arrive(self: Trip)
@@ -3413,7 +3419,7 @@ function Trip.step(self: Trip, dt: number): { Event }
 			end
 			if self.lead < 15 and not self.low then
 				self.low = true
-				say(self, line(self, "rad_low", 5), "radio")
+				say(self, line(self, "rad_low", 4), "radio")
 			elseif self.lead > 25 then
 				self.low = false
 			end

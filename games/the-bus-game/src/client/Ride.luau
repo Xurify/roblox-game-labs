@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Town = require(ReplicatedStorage.Shared.Town)
+local Words = require(game:GetService("ReplicatedStorage").Shared.Words)
 local Hands = require(script.Parent.Hands)
 
 local Ride = {}
@@ -76,6 +77,8 @@ local wave = false
 local pull: string? = nil
 local sticky = 0
 local item: string? = nil
+local charge: any = { cups = 6, most = 6, ext = {} } -- what is left in the cocoa machine and the extinguishers
+local sprays: { [number]: any } = {} -- who lets foam out just now
 local myJob: string? = nil
 local sung = 0 -- the leg in which we sang
 
@@ -483,22 +486,10 @@ local function here(): any
 end
 
 -- ---------------------------------------------------------------- the workshop
+-- no tags in the air: name and price stand in the prompt of the thing you look at
 local function priceTags()
-	for _, t in tags do
-		plainCall(t, "remove")
-	end
-	tags = {}
 	if state.phase == "workshop" and shop then
 		call(shop, "parts", shopList)
-		for _, p in shopList do
-			local at = if shop.spots then shop.spots[p.id] else nil
-			if at then
-				local tag = call(signs, "price", p, cf(at + v3(-1.5, 2.6, 0)))
-				if type(tag) == "table" then
-					table.insert(tags, tag)
-				end
-			end
-		end
 	end
 end
 local function workshop(on: boolean)
@@ -1458,6 +1449,71 @@ function hear.carry(d)
 	end
 	D.kit.sound(if d.item then "take_" .. d.item else "put_back")
 end
+function hear.charge(d)
+	charge = d
+end
+-- foam out of the hose, as long as the button is down
+local function foamAt(user: number): CFrame?
+	if user == me.UserId then
+		return workspace.CurrentCamera.CFrame * cf(0.42, -0.42, -1.7)
+	end
+	local p = playerOf(user)
+	local c = p and p.Character
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	return if root then root.CFrame * cf(0.6, 0.4, -1.8) else nil
+end
+local function hose(): any
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.Transparency = "Foam", Vector3.one * 0.1, 1
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromHex("FFFFFF"), Color3.fromHex("E9F2F6"))
+	e.LightInfluence = 0.7
+	e.Lifetime = NumberRange.new(0.55, 0.85)
+	e.Rate = 110
+	e.Speed = NumberRange.new(13, 17)
+	e.SpreadAngle = Vector2.new(7, 7)
+	e.Drag = 2.2
+	e.Acceleration = v3(0, -7, 0)
+	e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-60, 60)
+	e.EmissionDirection = Enum.NormalId.Front
+	e.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(0.4, 1.1),
+		NumberSequenceKeypoint.new(1, 2.3),
+	})
+	e.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(0.6, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	e.Parent = p
+	p.Parent = D.parent
+	return p
+end
+local hoses: { [number]: any } = {}
+local function stepFoam()
+	for user, s in sprays do
+		if os.clock() >= s.at then
+			s.at = os.clock() + 0.8
+			local at = foamAt(user)
+			D.kit.sound("danger_fire_foam", at and at.Position)
+		end
+		hoses[user] = hoses[user] or hose()
+	end
+	for user, p in hoses do
+		local at = foamAt(user)
+		local e = p:FindFirstChildOfClass("ParticleEmitter")
+		e.Enabled = sprays[user] ~= nil and at ~= nil
+		if at then
+			p.CFrame = at
+		end
+	end
+end
+function hear.spray(d)
+	sprays[d.user] = if d.on then { at = os.clock() } else nil
+end
 function hear.mug(d)
 	state.mugs[d.n] = d.full
 	call(D.bus.inside, "mug", d.n, d.full)
@@ -2185,13 +2241,15 @@ local function offers(): { [string]: any }
 			icon = icon,
 			near = opt.near,
 			anywhere = opt.anywhere,
+			curled = opt.curled,
+			note = opt.note,
 			rim = opt.rim,
 			alt = opt.alt,
 			goes = if long then kind else nil,
 			act = opt.act or function()
 				ask("use", job)
 			end,
-			hold = if long
+			hold = opt.held or if long
 				then function(on: boolean)
 					ask("hold", job, on)
 				end
@@ -2200,7 +2258,14 @@ local function offers(): { [string]: any }
 	end
 	local phase = state.phase
 	local self_ = member(me.UserId)
-	if phase == "over" or (self_ and self_.curled) then
+	if phase == "over" then
+		return list
+	end
+	if self_ and self_.curled then
+		if #state.crew == 1 then
+			-- nobody is there to help: hold the button and get up yourself, once a trip
+			add("up:" .. me.UserId, BusPlan.IN, "getup_self", { anywhere = true, curled = true })
+		end
 		return list
 	end
 	-- a friend on the floor comes before everything else
@@ -2258,6 +2323,7 @@ local function offers(): { [string]: any }
 			elseif at and p.can and not step then
 				add("buy:" .. p.id, at, "buy", {
 					range = 10,
+					note = Words.get("shop_" .. p.id) .. "  " .. p.price,
 					act = function()
 						ask("buy", p.id)
 					end,
@@ -2273,13 +2339,15 @@ local function offers(): { [string]: any }
 	for id, spot in cards do
 		local fig = figures[id]
 		if fig and plan.legs[state.leg].stop.kind ~= "rescue" then
-			add("stop:" .. id, BusPlan.CARD_SPOTS[spot] + v3(0, 1.8, 0), "card_stop", {
+			-- nobody gets on without a yes: first the yes, then the no
+			add("wave:" .. id, BusPlan.CARD_SPOTS[spot] + v3(0, 1.8, 0), "card_accept", {
 				range = 12,
+				near = 0.1,
 				rim = fig.f.model,
 				alt = {
-					icon = "card_accept",
+					icon = "card_stop",
 					act = function()
-						ask("use", "wave:" .. id)
+						ask("use", "stop:" .. id)
 					end,
 				},
 			})
@@ -2325,13 +2393,8 @@ local function offers(): { [string]: any }
 				local icon = if want == "scared" then "sit_comfort" elseif want == "fight" then "break_fight" else "wake"
 				add("kid:" .. id, at, icon, { alt = alt, rim = fig.f.model, near = 0.06 })
 			else
-				add("doubt:" .. id, at, "suspect", {
-					alt = alt,
-					rim = fig.f.model,
-					act = function()
-						ask("doubt", id)
-					end,
-				})
+				-- a kid who needs nothing: only for whoever thinks that it is none
+				add("grab:" .. id, at, "", { alt = alt, rim = fig.f.model, act = function() end })
 			end
 		end
 	end
@@ -2367,8 +2430,22 @@ local function offers(): { [string]: any }
 			end
 		end
 	end
-	if item == "extinguisher" and not (dangerInfo and dangerInfo.id == "fire") then
-		add("ext:0", BusPlan.THINGS[2] + v3(0, 1.4, 0), "put_back")
+	if item == "extinguisher" then
+		for spot = 1, 2 do
+			add("ext:" .. spot, BusPlan.THINGS[spot] + v3(0, 1.4, 0), "put_back", {
+				act = function()
+					ask("use", "ext:0")
+				end,
+			})
+		end
+		local mine = self_ and self_.thing
+		add("spray:1", BusPlan.IN, "spray", {
+			anywhere = true,
+			note = (if charge.ext[tostring(mine)] then charge.ext[tostring(mine)] else 100) .. "%",
+			held = function(on: boolean)
+				ask("use", if on then "spray:1" else "spray:0")
+			end,
+		})
 	end
 	if phase ~= "workshop" and self_ then
 		-- without a place: only when nothing else is in front of you
@@ -2416,16 +2493,18 @@ local function offers(): { [string]: any }
 		for n, at in BusPlan.MUGS do
 			local k = state.mugs[n]
 			if (k == 0 or k >= 1) and not lacks("mug", n) then
-				add("mug:" .. n, at + v3(0, 0.4, 0), if k >= 1 then "cocoa_take" else "cocoa_pour")
+				add("mug:" .. n, at + v3(0, 0.4, 0), if k >= 1 then "cocoa_take" else "cocoa_pour", {
+					note = if k >= 1 then nil else charge.cups .. "/" .. charge.most,
+				})
 			end
 		end
 	end
 	if #state.mess > 0 or item == "mop" then
-		add("mop", BusPlan.BROOM.Position, if item == "mop" then "put_back" else "mop")
+		add("mop", BusPlan.BROOM.Position, if item == "mop" then "put_back" else "mop_take")
 	end
-	if item == "mop" then
+	if not item or item == "mop" then
 		for _, x in state.mess do
-			add("mess:" .. x.id, v3(x.at.X, 0.3, x.at.Z), "mop")
+			add("mess:" .. x.id, v3(x.at.X, 0.3, x.at.Z), "mop", { near = 0.05 })
 		end
 	end
 	for n, w in state.windows do
@@ -2443,14 +2522,14 @@ local function offers(): { [string]: any }
 				near = 0.2,
 				range = 9,
 				alt = {
-					icon = "curtain",
+					icon = "curtain_shut",
 					act = function()
 						ask("use", "curtain:" .. n)
 					end,
 				},
 			})
 		elseif tapped then
-			add("curtain:" .. n, at, "curtain", {
+			add("curtain:" .. n, at, "curtain_shut", {
 				near = 0.2,
 				range = 9,
 				alt = {
@@ -2460,8 +2539,9 @@ local function offers(): { [string]: any }
 					end,
 				},
 			})
-		elseif w.curtain then
-			add("curtain:" .. n, at, "curtain", { range = 6 })
+		else
+			-- the blinds at any time; whatever else is there comes first
+			add("curtain:" .. n, at, if w.curtain then "curtain_open" else "curtain_shut", { range = 7, near = -0.12 })
 		end
 	end
 	for n, on in state.lamps do
@@ -2548,6 +2628,8 @@ local function sync()
 	for key, spec in list do
 		if not shown[key] then
 			shown[key] = Hands.add(spec)
+		else
+			shown[key].note(spec.note)
 		end
 	end
 end
@@ -2695,7 +2777,13 @@ function Ride.step(dt: number)
 		call(c.c, "step", dt)
 	end
 	plainCall(D.crew.paws, "wheel", Hands.steer(), Hands.slow())
+	plainCall(
+		D.crew.paws,
+		"workAt",
+		if Hands.working and Hands.target and not Hands.target.spec.anywhere then Hands.target.at else nil
+	)
 	plainCall(D.crew.paws, "step", workspace.CurrentCamera, dt)
+	stepFoam()
 	call(storm, "step", dt)
 	call(water, "step", dt)
 	if Ride.caught then
@@ -2714,6 +2802,7 @@ function Ride.step(dt: number)
 		if target and Ride.playing
 			then {
 				icon = target.spec.icon,
+				note = target.spec.note,
 				alt = target.spec.alt and target.spec.alt.icon,
 				at = target.at,
 				rim = target.spec.rim,
@@ -2829,6 +2918,14 @@ function Ride.start(deps: any)
 			if x:IsA("BasePart") then
 				shop.home[x] = x.CFrame
 			end
+		end
+	end
+	local press = Hands.onUse
+	Hands.onUse = function()
+		press()
+		local t = Hands.target
+		if t and not t.spec.anywhere then
+			plainCall(D.crew.paws, "reach", t.at)
 		end
 	end
 	Hands.onLeave = function()

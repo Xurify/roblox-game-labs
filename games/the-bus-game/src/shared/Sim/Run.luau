@@ -649,7 +649,7 @@ function Run.step(self: Run, dt: number): { any }
 		else
 			tell(self, "say", { line = string.format("mch_hi_%02d", (self.seed + self.number) % 10 + 1), by = "lou" })
 		end
-		if (self.number - 1) % 5 == 0 and self.number <= 21 then
+		if (self.number - 1) % 5 == 0 and self.number > 1 and self.number <= 21 then
 			tell(self, "say", { line = string.format("rad_stg_%02d", (self.number - 1) // 5), by = "radio" })
 		end
 		all(self)
@@ -660,12 +660,12 @@ function Run.step(self: Run, dt: number): { any }
 end
 
 -- what Marge says when the gate opens. In round 1 the later trips are dry too, so only lines that are true
-Run.TRUE_LATER = { 1, 3, 7, 8, 9, 10, 11, 12 }
+Run.TRUE_LATER = { 1, 3, 5, 10, 11, 12 }
+Run.FIRST = { 2, 1, 3 } -- how many lines the first trips have
 function Run.opening(self: Run): string
 	local n = self.number
-	local v = (self.seed + n) % 3 + 1
 	if n <= 3 then
-		return string.format("rad_t%d_%02d", n, v)
+		return string.format("rad_t%d_%02d", n, (self.seed + n) % Run.FIRST[n] + 1)
 	end
 	return string.format("rad_lat_%02d", Run.TRUE_LATER[(self.seed + n) % #Run.TRUE_LATER + 1])
 end

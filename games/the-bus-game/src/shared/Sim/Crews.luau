@@ -998,7 +998,7 @@ function Bot.step(self: Bot, dt: number)
 					if
 						t.key ~= "drive"
 						and t.key ~= "relieve"
-						and t.value > (if trip.waving then 14 elseif trip.lead < 30 then 8 else 6.4)
+						and t.value > (if trip.waving then 14 elseif trip.lead < 30 then 8 else 7.2)
 					then
 						need = true
 					end

@@ -89,7 +89,7 @@ end
 Tune.CHORES = { 0, 3, 5, 8 } -- windows to shut and puddles to mop, for 1 to 4 players
 
 -- ---------------------------------------------------------------- wishes
-Tune.WANT = { 20, 8.5, 3.3, 2 } -- seconds between two, for 1 to 4 active players
+Tune.WANT = { 32, 8.5, 3.3, 2 } -- seconds between two, for 1 to 4 active players
 Tune.WAVE_WANT = { 40, 24, 4, 2.4 } -- and in the storm wave, where one drives and one stands in the door
 Tune.WAIT = 30 -- so long a kid waits
 Tune.GIVE_UP = -0.3

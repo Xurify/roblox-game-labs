@@ -6,6 +6,16 @@ seen[id] = how often this step was taken. After two times it is not shown again.
 user = me: that I lie on the floor myself is no news. loose: an alien is being chased through the bus ]]
 local Guide = {}
 Guide.TIMES = 2
+-- where the trip stands still until somebody does it: always said
+local ALWAYS: { [string]: boolean } = {
+	job_drive = true,
+	job_drive_off = true,
+	job_nobody_drives = true,
+	job_let_on = true,
+	job_get_in = true,
+	job_board = true,
+	job_box_alien = true,
+}
 
 type Step = { id: string, at: any }
 function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: number }, P: any): (string?, any)
@@ -20,7 +30,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 	end
 	local list: { Step } = {}
 	local function add(id: string, at: any)
-		if (seen[id] or 0) < Guide.TIMES then
+		if ALWAYS[id] or (seen[id] or 0) < Guide.TIMES then
 			table.insert(list, { id = id, at = at })
 		end
 	end
@@ -38,33 +48,45 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 	end
 	if state.phase == "workshop" then
 		if not driving then
-			add(if me.inside then "job_drive" else "job_sit_bus", P.DRIVER.Position)
+			add(
+				if me.inside then "job_drive_off" else "job_board",
+				if me.inside then P.DRIVER.Position else P.STEP_OUT.Position
+			)
 		end
 	elseif state.phase == "trouble" then
 		if state.work and state.work.id == "tree" and not driving then
 			add("job_clear_tree", P.HANDLES[1])
 		end
+		if state.work and state.work.done >= 1 and not state.driver then
+			add(
+				if me.inside then "job_drive_off" else "job_get_in",
+				if me.inside then P.DRIVER.Position else P.STEP_OUT.Position
+			)
+		end
 	elseif state.phase == "stop" then
 		local leg = plan and plan.legs[state.leg]
 		local kind = leg and leg.stop.kind
-		if kind == "school" or kind == "shelter" then
-			-- everybody who wants in is in: on we go
-			local left = #leg.stop.waiting
-			for _, w in leg.stop.waiting do
-				for _, r in state.riders do
-					if r.rider.id == w.rider.id then
-						left -= 1
-						break
-					end
+		-- everybody who wants in is in: on we go
+		local left = if leg and kind ~= "rescue" then #leg.stop.waiting else 0
+		for _, w in if leg then leg.stop.waiting else {} do
+			for _, r in state.riders do
+				if r.rider.id == w.rider.id and left > 0 then
+					left -= 1
+					break
 				end
 			end
-			if left > 0 then
-				add("job_check_card", P.CARD_SPOTS[1])
-			elseif not state.driver then
-				add("job_drive", P.DRIVER.Position)
+		end
+		if state.waiting ~= nil then
+			left = if type(state.waiting) == "table" then #state.waiting else state.waiting
+		end
+		if left > 0 then
+			add("job_let_on", P.CARD_SPOTS[2])
+		elseif not state.driver then
+			if me.inside then
+				add("job_drive_off", P.DRIVER.Position)
+			else
+				add("job_get_in", P.STEP_OUT.Position)
 			end
-		elseif not state.driver and me.inside then
-			add("job_drive", P.DRIVER.Position)
 		end
 	elseif state.phase == "road" and not driving then
 		for _, r in state.riders do
@@ -86,7 +108,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			end
 		end
 		if not state.driver and #list == 0 then
-			add("job_drive", P.DRIVER.Position)
+			add("job_nobody_drives", P.DRIVER.Position)
 		end
 	end
 	local first = list[1]
