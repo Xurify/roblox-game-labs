@@ -127,6 +127,8 @@ export type R = {
 	helped: boolean?, -- each kid does it once in a trip
 	arms: number?, -- holds the hand of this one
 	woke: boolean?, -- was woken at its own stop: sleepy and cross, somebody has to take its hand
+	had: string?, -- what it asked for last
+	cared: number?, -- when its last wish was over
 	bag: string?, -- the kid in the costume: what is in its bag ...
 	bagN: number?,
 	leaves: number?, -- ... and when it is out of the door with it
@@ -2330,9 +2332,9 @@ local function stopStep(self: Trip)
 		if t > self.hornAt and not self.twins then
 			leaveBehind(self)
 			lastOff(self, stop)
-			local all = allInside(self)
-			rope(self)
-			self.ropeAt = t + (if all then 0.2 else 1.2)
+			-- the door shuts in front of whoever is late. legStart lets them run after the bus
+			setDoor(self, false)
+			self.ropeAt = t + 0.4
 		end
 		return
 	end
