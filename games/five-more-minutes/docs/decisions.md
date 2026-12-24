@@ -44,6 +44,8 @@
 | She stands 3.6 studs behind the point the rules move | Her hands are where the danger is, so the hands are on that point. The rules did not change | Checked against the catching distance in `Config` |
 | 21 studs tall instead of 15, blanket held out in front | "As tall as a house, its hands are what frightens you" | Seen in our pictures, nobody has said whether it frightens |
 | Everybody wears a night shirt, a cap and red slippers. Shirt and trousers of the avatar are not shown | Dark avatars were a black hole in the middle of every picture | Guess. Against it: players like to see their own clothes |
+| The shirt ends above the knee, the slippers are closed | Longer it hid the feet and you seemed to glide; from behind an open slipper is a bare heel | Seen in our pictures |
+| The last sheets rise a little at the horizon | The engine draws a dark line there under every painted sky | Seen in our pictures |
 | One of her steps can be heard | You hear where she is before you see her | Guess, nobody has listened |
 
 ## The bus game has the same idea as a one-minute stop

@@ -79,6 +79,8 @@ What I am not sure about:
 ## 7. Not tested
 - By a person: fun, fear, mouse feel, how loud or harsh the sounds are. Nobody has listened to a sound.
 - Gamepad: built, never pressed.
+- The new look with friends: the script played it with two, but windows of a two-player test cannot be photographed. Nobody has seen two night shirts in one room.
 - Four players: the rules are tested with simulated ones, windows only with two.
 - Saving on Roblox: an unpublished place has no store, it falls back to memory. "Leave and come back" in the tester list goes through the same save code.
-- Three sounds never came up in the plays: a blanket going flat, a friend pulled out, the train.
+- Sounds that never came up in the plays with one player: a blanket going flat, a friend pulled out, the train.
+- The night shirt on other people's avatars: tried only on the one of the test window. Shoes, hats and layered clothes of others may look different.

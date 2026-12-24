@@ -28,7 +28,7 @@ return function(Lab)
 			task.wait(0.4)
 		end
 	end
-	reach("dream", 14)
+	reach("dream", 45)
 	task.wait(3.5)
 	ask:FireServer("test", "caught")
 	local t0 = os.clock()

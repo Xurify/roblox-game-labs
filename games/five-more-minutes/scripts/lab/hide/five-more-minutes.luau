@@ -32,7 +32,7 @@ return function(Lab)
 		end
 	end
 	Lab.key("E", 0.08)
-	reach("dream", 14)
+	reach("dream", 45)
 	ask:FireServer("test", "hold", "teapot")
 	task.wait(0.5)
 	local goal
