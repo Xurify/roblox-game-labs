@@ -275,14 +275,18 @@ local function clouds(self: any, dt: number)
 	R += (168 - R) * self.ring
 	self.turn += dt * 0.16 * self.ring
 	local turn = self.turn * clamp(self.ring * 1.3, 0, 1)
-	-- how much of the horizon one piece covers from the middle
-	-- in front it stays open: the last strip of evening over the road is where everybody wants to go
-	local step = math.min(0.8, 2 * math.atan(160 / R) * 0.8)
+	-- from far away towers, from near the skin; one comes through the other. Back to towers only slowly, when they are far
+	-- again: from close by, round heaps look like boulders
+	local close = clamp(math.max(near * 2, (21 - self.shown) / 8), 0, 1)
+	if self.close then
+		close = math.max(close, self.close - dt * 0.3)
+	end
+	-- how much of the horizon one piece covers from the middle. Far away the front stays behind the bus, near it reaches
+	-- round it; in front it is always open: the last strip of evening over the road is where everybody wants to go
+	local step = math.min(0.55 + 0.25 * close, 2 * math.atan(160 / R) * 0.8)
 	step += (pi / 3 - step) * self.ring
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	local t: number = self.t
-	-- from far away towers, from near the skin; one comes through the other
-	local close = clamp(math.max(near * 2, (21 - self.shown) / 8), 0, 1)
 	if close ~= self.close then
 		self.close = close
 		for _, w in self.walls do
