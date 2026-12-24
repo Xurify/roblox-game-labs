@@ -240,6 +240,19 @@ end
 local function look(self: any, cam: Camera, hide: boolean)
 	local best: TripTypes.Card? = nil
 	local most = 0.982
+	-- whoever can be stopped or let on now: that one, wherever its card is
+	local mean: Hanging? = self.mean
+	local asked = if mean and mean.icon == "card_stop" and not hide then mean.at else nil
+	if asked then
+		local near = 7
+		for m, card in papers do
+			local p = m.PrimaryPart
+			local far = if p then (p.Position - asked).Magnitude else 99
+			if far < near then
+				best, near, most = card, far, 2
+			end
+		end
+	end
 	for m, card in papers do
 		local p = m.PrimaryPart
 		if not p then

@@ -273,6 +273,24 @@ function Start.crew(f: Frame, animal: string, stripe: number)
 end
 
 local FIRST = { 1, 6, 11, 16, 21 }
+-- where the bus is on the card of each stage, and how it moves: it rolls, floats, dives, flies, dreams
+type Place = {
+	x: number,
+	y: number,
+	k: number,
+	turn: number,
+	fast: number,
+	up: number,
+	far: number,
+	tint: Color3?,
+}
+local BUS: { Place } = {
+	{ x = 104, y = 216, k = 0.6, turn = 0, fast = 7, up = 0.6, far = 8 },
+	{ x = 124, y = 164, k = 0.6, turn = 0, fast = 1.7, up = 3, far = 5 },
+	{ x = 106, y = 158, k = 0.62, turn = 5, fast = 1.1, up = 4, far = 8, tint = Color3.fromHex("9FD3D6") },
+	{ x = 110, y = 168, k = 0.6, turn = -7, fast = 1.3, up = 5, far = 7 },
+	{ x = 112, y = 212, k = 0.58, turn = -14, fast = 0.9, up = 6, far = 6 },
+}
 function Start.stages(reached: number, done: (number?) -> ())
 	if cards then
 		return
@@ -287,6 +305,7 @@ function Start.stages(reached: number, done: (number?) -> ())
 	end
 	local swing: { { f: Frame, s: Move.Spring, k: number } } = {}
 	local clock = 0
+	local buses: { { l: ImageLabel, on: Place, k: number } } = {}
 	d = Desk.open(parent, {
 		name = "Stages",
 		w = 1240,
@@ -304,6 +323,14 @@ function Start.stages(reached: number, done: (number?) -> ())
 			clock += dt
 			for _, x in swing do
 				x.f.Rotation = x.s:step(dt) + (if Move.calm() then 0 else math.sin(clock * 1.1 + x.k) * 1.1)
+			end
+			if not Move.calm() then
+				for _, b in buses do
+					local t = clock * b.on.fast + b.k
+					b.l.Position =
+						UDim2.fromOffset(b.on.x + math.sin(t * 0.6) * b.on.far, b.on.y + math.sin(t) * b.on.up)
+					b.l.Rotation = b.on.turn + math.cos(t) * b.on.up * 0.8
+				end
 			end
 		end,
 	})
@@ -324,6 +351,13 @@ function Start.stages(reached: number, done: (number?) -> ())
 		-- "Trip 1: Dry town": the number small, the name of the town large
 		local a, b = string.match(Words.get("ui_stg_" .. n), "^(.-):%s*(.*)$")
 		if have then
+			-- the bus is already there, and it moves
+			local on = BUS[i]
+			local bus = Set.image(body_, "b_bus", on.x, on.y, 2, on.k, on.tint)
+			table.insert(buses, { l = bus, on = on, k = i * 1.7 })
+			if i == 2 or i == 4 then
+				Set.image(body_, "blockfront" .. i, 118, 186, 3, 1.05)
+			end
 			Set.text(body_, a or "", 21, Look.CORAL, 108, 288, 150, 24, { font = Look.CALM, z = 3 })
 			Set.text(body_, b or "", 32, Look.INK, 108, 317, 152, 34, { z = 3 })
 			Desk.touch(body_, 115, 190, 216, 350, function()

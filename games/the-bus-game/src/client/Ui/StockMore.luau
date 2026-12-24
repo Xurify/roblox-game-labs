@@ -702,10 +702,70 @@ function More.late(sky: Sky, dab: Dab)
 		function(c, p)
 			c:fill(p, sky(hex("8FC0C4"), hex("FBE0A6"), 20, 170, 2))
 			c:fill(within(p, rough(both(oval(50, 226, 90, 74), oval(170, 232, 90, 66)), 2, 12, 3)), hex("7FAA6A"))
-			dab(c, within(p, oval(66, 208, 32, 7)), hex("7FB0BE"), { y0 = 200, y1 = 216, line = 1 })
+			-- three houses on the hill, somebody is at home in each
+			for _, h in
+				{
+					{ 44, 150, 13, "D9705A", "7A3B4A" },
+					{ 82, 156, 11, "EFD29A", "B4502E" },
+					{ 152, 154, 15, "7FA6B8", "4A4268" },
+				} :: { { any } }
+			do
+				local x, y, w = h[1], h[2], h[3]
+				dab(
+					c,
+					box(x + w * 0.45, y - w * 1.5, w * 0.16, w * 0.5),
+					hex(h[5]),
+					{ y0 = y - w * 2, y1 = y, line = 1.2 }
+				)
+				dab(c, box(x, y, w * 0.82, w * 0.9, 1), hex(h[4]), { y0 = y - w, y1 = y + w, line = 1.4 })
+				dab(c, poly({ x - w * 1.1, y - w * 0.8, x, y - w * 1.9, x + w * 1.1, y - w * 0.8 }, 1), hex(h[5]), {
+					y0 = y - w * 2,
+					y1 = y - w * 0.6,
+					line = 1.4,
+				})
+				c:fill(circle(x, y - w * 0.05, w * 0.7), function()
+					return 1, 0.8, 0.36, 0.3
+				end, nil, 6)
+				c:fill(box(x, y - w * 0.05, w * 0.28, w * 0.34, 1), hex("FFE08A"))
+			end
+			-- the road, and one puddle that does no harm yet
+			c:fill(within(p, box(100, 220, 90, 15)), function(x, y)
+				local k = 1 + noise(x * 0.09, y * 0.2, 3) * 0.2 - (y - 206) / 30 * 0.2
+				return 0.74 * k, 0.64 * k, 0.54 * k, 1
+			end)
+			c:fill(within(p, box(100, 205.4, 90, 1.2)), INK)
+			dab(c, within(p, oval(150, 224, 18, 4)), hex("7FB0BE"), { y0 = 218, y1 = 230, line = 1 })
 		end,
 		function(c, p)
 			c:fill(p, sky(hex("7E93B4"), hex("EFC39A"), 20, 150, 5))
+			c:fill(within(p, circle(142, 118, 26)), function()
+				return 1, 0.86, 0.6, 0.35
+			end, nil, 12)
+			c:fill(within(p, circle(142, 118, 13)), hex("FFE9B0"))
+			-- a lighthouse on its rock
+			dab(
+				c,
+				within(p, poly({ 26, 152, 34, 138, 58, 138, 68, 152 }, 2)),
+				hex("6A5A68"),
+				{ y0 = 136, y1 = 152, line = 1.2 }
+			)
+			for k = 0, 3 do
+				c:fill(
+					within(
+						p,
+						poly(
+							{ 39 + k, 138 - k * 11, 53 - k, 138 - k * 11, 52 - k, 127 - k * 11, 40 + k, 127 - k * 11 },
+							0
+						)
+					),
+					hex(if k % 2 == 0 then "F4E8D0" else "D34A38")
+				)
+			end
+			c:fill(circle(46, 88, 11), function()
+				return 1, 0.84, 0.4, 0.4
+			end, nil, 7)
+			dab(c, box(46, 89, 4.4, 5, 1), hex("FFE08A"), { y0 = 84, y1 = 94, line = 1.2 })
+			dab(c, poly({ 40, 84, 46, 77, 52, 84 }, 1), hex("4A4268"), { y0 = 77, y1 = 84, line = 1.2 })
 			c:fill(
 				within(p, function(x, y)
 					return 150 + math.sin(x * 0.14) * 4 - y
@@ -788,6 +848,27 @@ function More.late(sky: Sky, dab: Dab)
 			end
 		end)
 	end
+	-- what lies before the bus on them
+	paint("blockfront2", 206, 330, 1.05, function(c)
+		local p = box(100, 128, 78, 108, 3)
+		local sea = within(p, function(x, y)
+			return 168 + math.sin(x * 0.12 + 1) * 4 - y
+		end)
+		c:fill(sea, function(x, y, d)
+			local k = 1.05 + noise(x * 0.05, y * 0.25, 9) * 0.3 - (y - 168) / 70 * 0.4
+			local foam = smooth(-4.5, -1, d) * smooth(178, 170, y)
+			return 0.2 * k + foam * 0.7, 0.46 * k + foam * 0.45, 0.56 * k + foam * 0.35, 1
+		end)
+	end)
+	paint("blockfront4", 206, 330, 1.05, function(c)
+		local p = box(100, 128, 78, 108, 3)
+		for _, q in { { 30, 214, 22 }, { 62, 224, 26 }, { 104, 218, 23 }, { 142, 226, 27 }, { 174, 212, 20 } } do
+			c:fill(within(p, circle(q[1], q[2], q[3])), function(_, y)
+				local k = 1.02 - (y - q[2]) / q[3] * 0.12
+				return k, 0.94 * k, 0.9 * k, 1
+			end)
+		end
+	end)
 	paint("blocklock", 206, 330, 1.05, function(c)
 		-- not reached: bare grey card, the picture only a pencil line
 		local s = minus(box(100, 158, 92, 148, 5), both(circle(8, 252, 7), circle(192, 252, 7)))
