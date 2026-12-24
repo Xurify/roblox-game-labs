@@ -328,6 +328,7 @@ return function(Lab)
 	end
 	-- goes there, looks at it and does it. what = the sign that has to be there
 	local heldAt, heldFrom, letGo = Vector3.zero, 0, 0
+	local corks = false
 	local function use(at, what, alt, long)
 		-- the walls are solid now: the seat behind the wheel cannot be reached any closer
 		if not path(at, what == "drive" and 4.9 or 4) then
@@ -337,6 +338,12 @@ return function(Lab)
 		face(at)
 		local t = Hands.target
 		local icon = t and (alt and t.spec.alt and t.spec.alt.icon or t.spec.icon)
+		-- a leak beside it has the button: plug that first
+		if t and t.spec.icon == "cork" or corks then
+			corks = t ~= nil and t.spec.icon == "cork"
+			hold("E", corks)
+			return false
+		end
 		if icon ~= what then
 			return false
 		end
