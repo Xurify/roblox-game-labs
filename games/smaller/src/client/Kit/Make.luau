@@ -90,10 +90,10 @@ local function count()
 	Make.progress = math.min(0.99, 0.4 * painted / #SKINS + 0.6 * built / MESHES)
 end
 -- the loading picture has to keep moving: never more than so long at a time
-Weave.slice = 0.06
+Weave.slice = 0.1
 local since = os.clock()
 Mesh.pace = function()
-	if os.clock() - since > 0.06 then
+	if os.clock() - since > 0.1 then
 		task.wait()
 		since = os.clock()
 	end

@@ -33,7 +33,7 @@ draw.lamp = function(p: Pen): ()
 	}, 26)
 	local shade = p("glow")
 	local prof = { v2(4.6, 7.4), v2(4.3, 8.4), v2(3.4, 11), v2(2.5, 13) }
-	shade:lathe(prof, 36, nil, { rgb(226, 118, 60), rgb(232, 130, 72), rgb(218, 104, 56), rgb(176, 70, 42) })
+	shade:lathe(prof, 36, nil, { rgb(204, 84, 40), rgb(212, 94, 50), rgb(196, 76, 40), rgb(156, 54, 34) })
 	for i = 0, 17 do -- ribs of the shade
 		local a = i / 18 * 2 * pi
 		local d = v3(cos(a), 0, sin(a))
@@ -215,6 +215,15 @@ draw.music = function(p: Pen): ()
 		p("brass"):blob(v3(0.4, 1.2, 1.3), 1, cf(6.9, 2.6, s * 0.7))
 	end
 end
+-- a line around something round (a lathe would close it with a lid)
+local function hoop(b: Make.B, r: number, y: number, thick: number, c: Color3)
+	local ring = {}
+	for i = 0, 36 do
+		local a = i / 36 * 2 * pi
+		ring[i + 1] = v3(cos(a) * r, y, sin(a) * r)
+	end
+	b:tube(ring, thick, 7, c)
+end
 draw.teacup = function(p: Pen): ()
 	local white, blue = rgb(244, 242, 236), rgb(46, 92, 160)
 	local c = p("china")
@@ -224,7 +233,7 @@ draw.teacup = function(p: Pen): ()
 		nil,
 		white
 	)
-	c:lathe({ v2(6.2, 1.26), v2(6.38, 1.34), v2(6.2, 1.44) }, 36, nil, blue)
+	hoop(c, 6.24, 1.36, 0.13, blue)
 	c:lathe({
 		v2(1.9, 0.8),
 		v2(2, 1.2),
@@ -237,7 +246,7 @@ draw.teacup = function(p: Pen): ()
 		v2(4.2, 6.8),
 		v2(0, 6.7),
 	}, 36, nil, white)
-	c:lathe({ v2(4.62, 7.35), v2(4.86, 7.6), v2(4.6, 7.78) }, 36, nil, blue)
+	hoop(c, 4.68, 7.66, 0.15, blue)
 	p("ink"):lathe({ v2(4.36, 6.86), v2(0, 6.9) }, 30, nil, rgb(164, 84, 34))
 	c:tube(
 		Make.Mesh.curve({ v3(4.3, 6.6, 0), v3(6.4, 7, 0), v3(6.7, 4.6, 0), v3(5, 3.2, 0), v3(3.9, 3.4, 0) }, 6),
@@ -304,7 +313,7 @@ draw.candle = function(p: Pen): ()
 		{ v2(0.0005, 10.1), v2(0.6, 10.7), v2(0.76, 11.4), v2(0.5, 12.6), v2(0.0005, 14.4) },
 		14,
 		nil,
-		{ rgb(200, 60, 24), rgb(232, 100, 36), rgb(240, 128, 56), rgb(240, 140, 66), rgb(236, 116, 44) }
+		{ rgb(190, 50, 20), rgb(224, 80, 30), rgb(236, 104, 48), rgb(236, 112, 56), rgb(226, 88, 36) }
 	)
 end
 -- a cuckoo clock that stands: roof with shingles, face, bells

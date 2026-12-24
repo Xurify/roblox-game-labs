@@ -316,7 +316,7 @@ function F.shelves(p: Pen)
 	end
 	-- a row of lights under the upper board
 	for i = -4, 4 do
-		p("glow"):blob(v3(0.9, 0.9, 0.9), 1, cf(i * 6, 51.4, -3.6), rgb(255, 212, 140))
+		p("glow"):blob(v3(0.9, 0.9, 0.9), 1, cf(i * 6, 51.4, -3.6), rgb(244, 160, 92))
 	end
 end
 -- standing books, from x = 0 to about `wide`, against the wall at z = +
@@ -619,8 +619,8 @@ end
 -- a ball of wool with needles, radius 4
 function F.yarn(c: Color3): (Pen) -> ()
 	return function(p: Pen)
-		p("linen#in"):blob(v3(7.4, 7.2, 7.4), 2, cf(0, 3.6, 0), dim(c, 0.6))
-		for i = 0, 13 do
+		p("linen#in"):blob(v3(7.4, 7.2, 7.4), 2, cf(0, 3.6, 0), dim(c, 0.84))
+		for i = 0, 21 do
 			local ring = {}
 			local at = cf(0, 3.65, 0) * ang(i * 0.9, i * 1.7, i * 0.5)
 			local off = ((i * 5) % 7 - 3) * 0.5
@@ -674,7 +674,7 @@ function F.floorlamp(p: Pen)
 		{ v2(8, 43), v2(7.4, 46), v2(5.2, 53), v2(4, 56) },
 		30,
 		nil,
-		{ rgb(222, 112, 58), rgb(230, 128, 74), rgb(214, 98, 54), rgb(170, 66, 42) }
+		{ rgb(206, 88, 44), rgb(216, 100, 56), rgb(198, 80, 44), rgb(158, 56, 36) }
 	)
 	for i = 0, 15 do
 		local a = i / 16 * 2 * pi

@@ -361,7 +361,7 @@ local function skull(p: Pen)
 	local ring = {}
 	for i = 0, 26 do
 		local a = i / 26 * 2 * pi
-		ring[i + 1] = cf(0, -1.7, 1.2) * ang(0.7, 0, 0) * v3(cos(a) * 2.35, 0, sin(a) * 2.2)
+		ring[i + 1] = cf(0, -1.7, 1.2) * ang(-0.62, 0, 0) * v3(cos(a) * 2.35, 0, sin(a) * 2.2)
 	end
 	p("velvet"):tube(ring, 0.42, 8, rgb(52, 112, 176))
 end
@@ -465,7 +465,7 @@ function Toys.cat(parent: Instance)
 		end)
 		local l = r.piece("lid", function(p: Pen)
 			p("fur"):lathe(
-				{ v2(0.95, 0), v2(0.93, 0.3), v2(0.74, 0.62), v2(0.4, 0.86), v2(0.0005, 0.94) },
+				{ v2(0.91, 0), v2(0.88, 0.3), v2(0.7, 0.6), v2(0.38, 0.82), v2(0.0005, 0.9) },
 				18,
 				nil,
 				GINGER
@@ -588,7 +588,7 @@ function Toys.cat(parent: Instance)
 		r.set(neck, root * CFrame.lookAt(mid, nape + v3(0, 0.6, -0.4)))
 		r.set(
 			bell,
-			at * cf(0, -2.9, -0.7) * ang(-now.nod + sin(time * 7) * 0.12 * walks, 0, sin(phase * 2) * 0.3 * walks)
+			at * cf(0, -2.9, -0.75) * ang(-now.nod + sin(time * 7) * 0.12 * walks, 0, sin(phase * 2) * 0.3 * walks)
 		)
 
 		-- ears lie flat when it hunts, and twitch when it listens
@@ -620,7 +620,7 @@ function Toys.cat(parent: Instance)
 			r.set(slits[i], e)
 			r.set(wides[i], e)
 			r.set(shines[i], e)
-			r.set(lids[i], e * cf(0, 0, 0.08) * ang(0, 0, s * (0.1 - hunt * 0.42)) * ang(-1.5 + open * 2.2, 0, 0))
+			r.set(lids[i], e * cf(0, 0, 0.08) * ang(0, 0, s * (hunt * 0.44 - 0.06)) * ang(-1.5 + open * 2.2, 0, 0))
 			local shine = hunt > 0.5
 			local want2 = if shine then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			if iris[i] and iris[i].Material ~= want2 then

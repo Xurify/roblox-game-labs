@@ -397,11 +397,11 @@ function House.new(parent: Instance): House
 		for i = 0, math.floor(d / 1.1) do
 			local z = -d / 2 + 0.5 + i * 1.1
 			for _, s in { -1, 1 } do
-				p("cloth"):tube({
+				p("linen"):tube({
 					v3(s * w / 2, 0.2, z),
 					v3(s * (w / 2 + 2), 0.14, z + sin(i * 2) * 0.3),
 					v3(s * (w / 2 + 3.4), 0.12, z + sin(i * 2 + 1) * 0.6),
-				}, 0.24, 4, rgb(250, 232, 200))
+				}, 0.24, 6, rgb(250, 226, 188))
 			end
 		end
 	end, cf(144, 0, 64))
@@ -696,7 +696,7 @@ function House.new(parent: Instance): House
 	put("hframe2", Walls.picture(8, 12, 12), cf(276, 48, 50) * ang(0, pi, 0))
 	put("hframe3", Walls.picture(10, 11, 13), cf(248, 56, 104) * ang(0, -pi / 2, 0))
 	for _, x in { 315, 371 } do
-		spot(v3(x, 72, 178), v3(x - 6, 0, 118), MOON, 4.4, 62, true)
+		spot(v3(x, 72, 178), v3(x - 6, 0, 118), MOON, 2.4, 62, true)
 		light(v3(x - 6, 12, 124), MOON, 0.5, 50)
 		ray(v3(x, 60, 179), v3(x - 8, 0, 116), 26, 40, rgb(110, 144, 230), 0.93)
 	end
@@ -738,7 +738,7 @@ function House.new(parent: Instance): House
 			)
 			p("paint"):tube({ v3(0, 0.4, 0), v3(0, 0.9, 0) }, 0.05, 4, rgb(34, 60, 52))
 		end, cf(at))
-		light(at - v3(0, 0.6, 0), rgb(255, 170, 90), 1.3, 18, i % 2 == 1)
+		light(at - v3(0, 0.8, 0), rgb(255, 176, 104), 1.7, 26, i % 2 == 1)
 	end
 
 	for i, q in
@@ -753,12 +753,12 @@ function House.new(parent: Instance): House
 	-- lights along the coat shelf: the high way
 	for i, q in { { 258, 300 }, { 304, 346 }, { 350.4, 392 }, { 396, 441 } } do
 		put("shelflights" .. i, Walls.garland(v3(q[1], 25, 171.6), v3(q[2], 25, 171.6), 2.4, 30), CFrame.identity)
-		light(v3((q[1] + q[2]) / 2, 21, 166), rgb(255, 170, 96), 0.75, 40)
+		light(v3((q[1] + q[2]) / 2, 30, 165), rgb(255, 170, 96), 0.8, 44)
 	end
 	-- somebody left the light on upstairs, and the street lamp comes in through the coloured glass
 	light(v3(300, 60, 64), rgb(255, 176, 104), 0.9, 60)
 	for i, q in { { 214, 62, 50 }, { 255, 176, 72 }, { 70, 150, 230 }, { 80, 190, 130 } } do
-		spot(v3(444, 50, 72 + i * 2.6), v3(414 - i % 2 * 8, 0, 64 + i * 12), rgb(q[1], q[2], q[3]), 1.7, 22)
+		spot(v3(444, 50, 72 + i * 2.6), v3(414 - i % 2 * 8, 0, 64 + i * 12), rgb(q[1], q[2], q[3]), 3, 22)
 	end
 
 	-- ---------------------------------------------------------- draughts: streaks of snow dust, a moment before they push

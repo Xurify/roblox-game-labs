@@ -54,8 +54,7 @@ end
 
 -- ------------------------------------------------------------ the world
 local root = Instance.new("Folder")
-root.Name = "World"
-root.Parent = Workspace
+root.Name = "World" -- comes into the workspace when all of it stands: nobody has to draw it before
 local loose = Instance.new("Folder")
 loose.Name = "Loose"
 loose.Parent = root
@@ -72,6 +71,7 @@ local circle = Toys.circle(root)
 local trail = Trail.new(root)
 local air = Air.new(root)
 Eye.see({ home.folder, village.folder })
+root.Parent = Workspace
 local cup = Things.make("cup", loose)
 cup:PivotTo(cf(Room.Cup.x, Room.Cup.y, Room.Cup.z))
 

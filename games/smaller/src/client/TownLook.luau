@@ -561,7 +561,7 @@ function TownLook.show(self: TownLook, data: any, except: string?)
 		end
 	end
 	-- every little bulb you ever picked up hangs here, up to 48: along the edge of the second step
-	local hues = { rgb(255, 206, 110), rgb(255, 112, 92), rgb(120, 190, 255), rgb(140, 230, 150) }
+	local hues = { rgb(232, 104, 46), rgb(214, 50, 40), rgb(56, 104, 180), rgb(60, 146, 76) }
 	for i = 1, math.min(48, data.bulbs or 0) do
 		local k = (i * 7 - 1) % 48
 		local at = along(20 + k / 47 * (total(35) - 40), 35) * cf(0, 9 + 2.6 - 0.7 * sin(k * pi / 4) ^ 2, 0)
