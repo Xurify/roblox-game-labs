@@ -6,6 +6,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Mesh = require(script.Parent.Kit.Mesh)
+local Shape = require(script.Parent.Shape)
 local Folk = require(script.Parent) :: any
 
 local Demo = {}
@@ -74,11 +76,11 @@ local function seat(x: number, z: number): CFrame
 end
 -- four on a bench, one of each kind
 local function four(look: number, still: boolean?): { any }
-	bench(0, 9.6)
+	bench(0, 11.4)
 	local list = {}
 	for i, kind in KIDS do
 		local f = put(kind, look, cf(), { home = HOMES[i] }, still)
-		f:sit(seat(5.75 - i * 2.3, 0), true)
+		f:sit(seat(7 - i * 2.8, 0), true)
 		list[i] = f
 	end
 	return list
@@ -181,7 +183,7 @@ function SHOW.change()
 	local a = put("hare", 1, cf(), { home = "lantern" }, true)
 	list[2]:destroy()
 	table.remove(figures, 2)
-	a:sit(seat(1.15, 0), true)
+	a:sit(seat(1.4, 0), true)
 	shot("change-twins", 1)
 	a:become("hedgehog", 1, "fam_02")
 	film("become", 8, 0.12)
@@ -218,16 +220,74 @@ function SHOW.box()
 end
 
 -- a big animal has lost its courage; a duckling gets it up
+-- somebody big in a yellow raincoat, curled up; a stand-in, only for this picture
+local function curled(at: CFrame): (BasePart, BasePart, BasePart)
+	local hex = Shape.hex
+	local yellow, deep, brown = hex("F2B632"), hex("C98A1E"), hex("8A5F3F")
+	local function add(make: (b: any) -> (), name: string, clear: number): BasePart
+		local b = Mesh.new()
+		make(b)
+		local p = assert(Shape.felt(b, name))
+		p.CFrame = at * cf((p:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+		p.Transparency, p.Parent = clear, props
+		return p
+	end
+	add(function(b)
+		Shape.sculpt(b, v3(3.1, 2.5, 2.9), 4, cf(0, 1.15, 0.1), {}, function(d: Vector3)
+			local seam = math.abs(math.sin(math.atan2(d.X, d.Z) * 3)) < 0.07
+			return if d.Y < -0.72 then deep elseif seam then yellow:Lerp(deep, 0.6) else yellow
+		end)
+		for s = -1, 1, 2 do -- arms around the knees, the paws in front
+			b:tube({ v3(s * 1.3, 1.5, -0.3), v3(s * 1.35, 0.8, -1.0), v3(s * 0.4, 0.55, -1.5) }, 0.36, 10, yellow)
+			b:blob(v3(0.62, 0.5, 0.5), 3, cf(s * 0.24, 0.52, -1.56), brown)
+			b:blob(v3(0.8, 0.5, 1.0), 3, cf(s * 0.6, 0.24, -1.2), hex("D9483A"))
+		end
+	end, "Coat", 0)
+	local function hood(b: any, back: number)
+		Shape.sculpt(b, v3(2.3, 2.0, 2.1), 4, cf(0, 2.25, -0.35 + back), {}, function(d: Vector3)
+			local hole = (d - v3(0, -0.1, -1).Unit).Magnitude
+			return if back == 0 and hole < 0.3 then hex("3A2A30") elseif back == 0 and hole < 0.42 then deep else yellow
+		end)
+		for s = -1, 1, 2 do
+			b:blob(v3(0.62, 0.62, 0.36), 3, cf(s * 0.78, 3.05, -0.2 + back), yellow)
+			if back == 0 then
+				b:blob(v3(0.13, 0.17, 0.06), 2, cf(s * 0.13, 2.17, -1.41), hex("FFF6E2"))
+			end
+		end
+	end
+	local shut = add(function(b)
+		hood(b, 0)
+	end, "HoodShut", 0)
+	local open = add(function(b)
+		hood(b, 0.75)
+	end, "HoodOpen", 1)
+	local face = add(function(b)
+		Shape.sculpt(b, v3(2.1, 1.8, 1.8), 4, cf(0, 2.35, -0.45), {}, function(d: Vector3)
+			return if (d - v3(0, -0.35, -1).Unit).Magnitude < 0.45 then hex("E8CBA0") else brown
+		end)
+		b:blob(v3(0.36, 0.26, 0.2), 3, cf(0, 2.3, -1.38), hex("3A2A30"))
+		for s = -1, 1, 2 do
+			b:blob(v3(0.6, 0.6, 0.3), 3, cf(s * 0.75, 3.15, -0.45), brown)
+			b:blob(v3(0.24, 0.32, 0.1), 3, cf(s * 0.4, 2.55, -1.24) * ang(0, -s * 0.35, 0), Shape.INK)
+			b:blob(v3(0.08, 0.1, 0.05), 2, cf(s * 0.4 + 0.05, 2.62, -1.3), hex("FFFFFF"))
+		end
+	end, "Bear", 1)
+	return shut, open, face
+end
+
 function SHOW.help()
 	studio()
-	kit.look(v3(4.6, 42.6, -6.2), v3(0.2, 41.4, -1.2))
+	kit.look(v3(-2.6, 42.2, -7.2), v3(-1.7, 41.75, -2.6))
 	local list = four(1)
-	local ball = part(v3(3, 2.8, 3), cf(-1.2, 41.4, -3), "F2B632")
-	ball.Shape = Enum.PartType.Ball
+	local at = cf(-0.6, 40, -3) * ang(0, 0.35, 0)
+	local shut, open, face = curled(at)
 	task.wait(1)
 	local from = list[4].root.Position
-	list[4]:help({ v3(from.X, 40, -2.4), v3(0.4, 40, -3) }, nil, v3(-1.2, 41.4, -3))
-	film("help", 16, 0.34)
+	list[4]:help({ v3(from.X, 40, -2.9), v3(-0.6, 40, -3) }, function()
+		shut.Transparency = 1
+		open.Transparency, face.Transparency = 0, 0
+	end)
+	film("help", 30, 0.23)
 end
 
 function SHOW.grown()
@@ -314,6 +374,10 @@ function SHOW.tricks()
 	part(v3(12, 4, 0.4), cf(0, 52, 0), "8A5A4A")
 	part(v3(3.5, 5, 0.4), cf(-4.25, 47.3, 0), "8A5A4A")
 	part(v3(3.5, 5, 0.4), cf(4.25, 47.3, 0), "8A5A4A")
+	local inside = part(v3(0.5, 0.5, 0.5), cf(1, 48.6, -1.6), "FFD9A0", Enum.Material.Neon)
+	local warm = Instance.new("PointLight")
+	warm.Color, warm.Range, warm.Brightness = Color3.fromHex("FFD39A"), 22, 1.5
+	warm.Parent = inside
 	local tapper = put("tapper", 1, cf(0, 40, 2.6))
 	kit.look(v3(0.6, 46.6, -7), v3(0, 46.9, 0))
 	film("tapper", 6, 0.7)

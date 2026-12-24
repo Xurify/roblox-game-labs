@@ -113,12 +113,12 @@ function Shape.felt(b: Mesh.Builder, name: string, uv: number?): BasePart?
 end
 -- soft light painted into fur: never grey, always towards a warmer, deeper version of its own colour
 function Shape.fur(b: Mesh.Builder, deep: Color3, k: number?)
-	local lo, hi = math.huge, -math.huge
+	local lo: number, hi: number = math.huge, -math.huge
 	for _, p in b.p do
-		lo, hi = min(lo, p.Y), math.max(hi, p.Y)
+		lo, hi = math.min(lo, p.Y), math.max(hi, p.Y)
 	end
 	for i, p in b.p do
-		local t = (p.Y - lo) / math.max(1e-3, hi - lo)
+		local t = (p.Y - lo) / math.max(1e-3, (hi :: number) - lo)
 		local low = clamp(1 - t * 2.2, 0, 1) ^ 1.5
 		b.c[i] = b.c[i]:Lerp(deep, low * (k or 0.3))
 	end

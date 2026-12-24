@@ -16,7 +16,6 @@ return function(Folk: any)
 	local T = Folk.tools
 	local push, chase, ease, hill, limb, bones = T.push, T.chase, T.ease, T.hill, T.limb, T.bones
 	local living: { any } = Folk.living
-	local TUG: (self: any, P: any, u: number, dt: number, sh: Vector3) -> ()
 
 	-- small things they do when nothing is the matter, and how long each takes
 	Folk.LONG = {
@@ -501,7 +500,7 @@ return function(Folk: any)
 
 	-- ------------------------------------------------------------ pulling a friend's hood open, 3 seconds
 	-- takes hold, pulls, slips, lands on its bottom, shakes itself, takes hold again, and up it goes
-	TUG = function(self: any, P: any, u: number, dt: number, sh: Vector3)
+	local function TUG(self: any, P: any, u: number, dt: number, sh: Vector3)
 		local before = u - dt
 		local ball: Vector3 = self.ball or self.root * v3(0, 1.4, -1.6)
 		local at = self.root:PointToObjectSpace(ball) - v3(0, self.rig.hip, 0)
@@ -585,7 +584,7 @@ return function(Folk: any)
 		P.legL, P.legR, P.together, P.toes = sitLeg * s, sitLeg * s, 0, 0
 		P.shut, P.browUp, P.frown, P.mouth, P.open, P.joy = 0, 0, 0, rig.rest or "smile", 0, false
 		P.droop, P.bristle, P.flap, P.wrap = 0, 0, 0, 0
-		P.quick, P.breath, P.still, P.bubble, P.jolt = 110, 1, false, nil, false
+		P.quick, P.breath, P.still, P.bubble, P.jolt, P.poleR = 110, 1, false, nil, false, nil
 		P.gazeAt, P.gazeYaw, P.gazePitch, P.gazeCam, P.yawBias = nil, nil, nil, false, 0
 
 		-- paws: hanging, or on the knees
@@ -970,7 +969,11 @@ return function(Folk: any)
 			local from = body * v3(i * sh.X, sh.Y, sh.Z)
 			local hand = body * (if i < 0 then self.handL else self.handR).p
 			if rig.foreLong then
-				local a, b = bones(from, hand, rig.arm, rig.foreLong, right * i * 0.8 + down * 0.7 - front * 0.4, front)
+				local pole = right * i * 0.8 + down * 0.7 - front * 0.4
+				if i > 0 and P.poleR then
+					pole = body:VectorToWorldSpace(P.poleR)
+				end
+				local a, b = bones(from, hand, rig.arm, rig.foreLong, pole, front)
 				J["arm" .. n], J["fore" .. n] = a, b
 			else
 				-- a short arm: the shoulder comes along when it reaches

@@ -171,16 +171,11 @@ do
 				Shape.ring(b, -1.36, 0.2, 0.2, 0.06, GLOVE, 0, 0.03, 6)
 				b:blob(v3(0.36, 0.5, 0.42), 3, cf(0, -1.66, 0), GLOVE)
 				for i = -1, 2 do
-					b:tube(
-						{
-							v3(0.05, -1.8, i * 0.1 - 0.05),
-							v3(0.2, -1.86, i * 0.11 - 0.05),
-							v3(0.24, -1.7, i * 0.1 - 0.05),
-						},
-						0.05,
-						6,
-						GLOVE
-					)
+					b:tube({
+						v3(0.05, -1.8, i * 0.1 - 0.05),
+						v3(0.2, -1.86, i * 0.11 - 0.05),
+						v3(0.24, -1.7, i * 0.1 - 0.05),
+					}, 0.05, 6, GLOVE)
 				end
 				Shape.plain(b, from)
 				return Shape.wear(b, "Hand", "cord", 1.6)
@@ -317,7 +312,7 @@ do
 					local row = {}
 					for i = 0, 31 do
 						local a = -i / 32 * 2 * pi
-						local r = 1.75 * sin(t * pi / 2)
+						local r = 1.5 * sin(t * pi / 2)
 						-- between two ribs the cloth hangs
 						local sag = abs(sin(a * 4)) * 0.16 * t
 						row[i + 1] = v3(
@@ -340,7 +335,7 @@ do
 				b:loft(inside, red:Lerp(BLACK, 0.25), false, false)
 				for i = 0, 7 do
 					local a = i / 8 * 2 * pi
-					b:blob(Vector3.one * 0.09, 1, cf(cos(a) * 1.75, 0.97, sin(a) * 1.75), hex("F0C668"))
+					b:blob(Vector3.one * 0.09, 1, cf(cos(a) * 1.5, 0.97, sin(a) * 1.5), hex("F0C668"))
 				end
 				return Shape.felt(b, "Umbrella")
 			end,
@@ -349,14 +344,14 @@ do
 			key = "hitchpond",
 			make = function()
 				local b = Mesh.new()
-				b:lathe({ v2(0, 0.66), v2(1.36, 0.66), v2(1.36, 0.62) }, 26, nil, hex("8FC4DA"))
+				b:lathe({ v2(0, 0.66), v2(1.16, 0.66), v2(1.16, 0.62) }, 26, nil, hex("8FC4DA"))
 				-- the duck
 				local y = 0.78
-				b:blob(v3(0.42, 0.3, 0.5), 3, cf(-0.6, y, -0.62), hex("FFD23F"))
-				b:blob(Vector3.one * 0.3, 3, cf(-0.6, y + 0.24, -0.76), hex("FFD23F"))
-				b:blob(v3(0.16, 0.06, 0.16), 2, cf(-0.6, y + 0.22, -0.93), hex("F07A2C"))
+				b:blob(v3(0.42, 0.3, 0.5), 3, cf(-0.5, y, -0.62), hex("FFD23F"))
+				b:blob(Vector3.one * 0.3, 3, cf(-0.5, y + 0.24, -0.76), hex("FFD23F"))
+				b:blob(v3(0.16, 0.06, 0.16), 2, cf(-0.5, y + 0.22, -0.93), hex("F07A2C"))
 				for s = -1, 1, 2 do
-					b:blob(Vector3.one * 0.05, 1, cf(-0.6 + s * 0.08, y + 0.3, -0.88), Shape.INK)
+					b:blob(Vector3.one * 0.05, 1, cf(-0.5 + s * 0.08, y + 0.3, -0.88), Shape.INK)
 				end
 				return Shape.shine(b, "Pond", 0.12)
 			end,
@@ -395,7 +390,7 @@ do
 		},
 	}
 	for name, job in Big.face(E, "hitch", hex("E9B95A"), SKIN:Lerp(hex("8E7FC0"), 0.5), hex("5A3A4A"), 0.03) do
-		if name ~= "joy" and name ~= "nap" then
+		if name ~= "joy" then
 			jobs[name] = job
 		end
 	end
@@ -454,7 +449,7 @@ do
 			P.roll += 0.16 + 0.07 * sin(t * 0.43)
 			P.gazeCam = true
 			P.browUp = 0.4
-			P.L = v3(-1.45, 4.35 + 0.06 * sin(t * 1.1), -0.75)
+			P.L = v3(-2.3, 4.5 + 0.06 * sin(t * 1.1), -0.35)
 			if self.waving > 0 then
 				P.R = v3(1.5 + 0.34 * sin(t * 4), 5.6, -0.7)
 				P.quick = 60
@@ -468,7 +463,7 @@ do
 			if self.drip < 0 and self.J.umbrella then
 				self.drip = 0.28
 				local a = self.rng:NextNumber(0, 2 * pi)
-				Puff.drops(self.J.umbrella * v3(cos(a) * 1.75, 0.95, sin(a) * 1.75), hex("BFE0EE"), 1, 0.8, 0.13)
+				Puff.drops(self.J.umbrella * v3(cos(a) * 1.5, 0.95, sin(a) * 1.5), hex("BFE0EE"), 1, 0.8, 0.13)
 			end
 		end,
 		after = function(self: any)
@@ -477,7 +472,7 @@ do
 			J.hat = J.head * cf(0.02, 1.7, 0.02) * ang(-0.05, 0, -0.12)
 			J.scarf = J.body * cf(-0.15, 3.86, -0.06)
 			local yaw = self.root.Rotation
-			J.umbrella = cf(J.foreL * v3(0.1, -1.72, 0)) * yaw * ang(0.05 * sin(t * 1.1), 0, 0.1 + 0.05 * sin(t * 0.9))
+			J.umbrella = cf(J.foreL * v3(0.1, -1.72, 0)) * yaw * ang(0.05 * sin(t * 1.1), 0, 0.16 + 0.05 * sin(t * 0.9))
 			J.pond = J.umbrella * ang(0.02 * sin(t * 2.3), 0.12 * sin(t * 0.8), 0)
 			J.purse = cf(J.foreL.Position) * yaw * ang(0.06 * sin(t * 1.7), 0, 0.12 * sin(t * 1.3))
 			J.board = J.body * self.rig.cardAt * cf(0, 0, 0.06)
@@ -561,26 +556,29 @@ do
 				return Shape.wear(b, "Sleeve", "cord", 1.8)
 			end,
 		},
-		-- one finger too long, and one knuckle too many. Or two
 		foreR = {
-			key = "tapfinger",
+			key = "tapcuff",
 			make = function()
 				local b = Mesh.new()
 				sleeve(b, 1.2, 0.18, 0.15, SUIT)
 				local from = #b.p
 				b:lathe({ v2(0.17, -1.16), v2(0.2, -1.2), v2(0.19, -1.4), v2(0.14, -1.42) }, 14, nil, SHIRT)
+				Shape.plain(b, from)
+				return Shape.wear(b, "Cuff", "cord", 1.8)
+			end,
+		},
+		-- one finger too long, and one knuckle too many. Or two. Its origin is the wrist
+		finger = {
+			key = "tapfinger",
+			make = function()
+				local b = Mesh.new()
 				b:blob(v3(0.42, 0.5, 0.26), 3, cf(0, -1.6, 0), SKIN)
 				for i = -1, 1 do
-					b:tube(
-						{
-							v3(i * 0.13 - 0.06, -1.76, 0),
-							v3(i * 0.13 - 0.06, -1.9, 0.12),
-							v3(i * 0.13 - 0.06, -1.74, 0.2),
-						},
-						0.065,
-						6,
-						SKIN
-					)
+					b:tube({
+						v3(i * 0.13 - 0.06, -1.76, 0),
+						v3(i * 0.13 - 0.06, -1.9, 0.12),
+						v3(i * 0.13 - 0.06, -1.74, 0.2),
+					}, 0.065, 6, SKIN)
 				end
 				local finger = {}
 				for i = 0, 36 do
@@ -591,8 +589,10 @@ do
 					return 0.052 + 0.03 * (0.5 + 0.5 * cos(t * 6 * 2 * pi)) ^ 2
 				end, 9, SKIN)
 				b:blob(v3(0.1, 0.17, 0.06), 2, cf(0.12, -2.7, -0.045), SKIN:Lerp(hex("B4A0C8"), 0.4))
-				Shape.plain(b, from)
-				return Shape.wear(b, "Hand", "cord", 1.8)
+				for i, p in b.p do
+					b.p[i] = p + v3(0, 1.4, 0)
+				end
+				return Shape.felt(b, "Finger")
 			end,
 		},
 		foreL = {
@@ -604,16 +604,11 @@ do
 				b:lathe({ v2(0.17, -1.16), v2(0.2, -1.2), v2(0.19, -1.4), v2(0.14, -1.42) }, 14, nil, SHIRT)
 				b:blob(v3(0.42, 0.5, 0.28), 3, cf(0, -1.6, 0), SHIRT)
 				for i = -1, 2 do
-					b:tube(
-						{
-							v3(i * 0.12 - 0.06, -1.76, 0),
-							v3(i * 0.13 - 0.06, -2.0, -0.04),
-							v3(i * 0.13 - 0.06, -2.1, -0.14),
-						},
-						0.062,
-						6,
-						SHIRT
-					)
+					b:tube({
+						v3(i * 0.12 - 0.06, -1.76, 0),
+						v3(i * 0.13 - 0.06, -2.0, -0.04),
+						v3(i * 0.13 - 0.06, -2.1, -0.14),
+					}, 0.062, 6, SHIRT)
 				end
 				Shape.plain(b, from)
 				return Shape.wear(b, "Hand", "cord", 1.8)
@@ -674,15 +669,12 @@ do
 				end, 8, SKIN:Lerp(hex("C99AB4"), 0.25))
 				-- a moustache like two commas
 				for s = -1, 1, 2 do
-					local m = Mesh.curve(
-						{
-							v3(s * 0.03, 0.72, -0.84),
-							v3(s * 0.2, 0.68, -0.82),
-							v3(s * 0.4, 0.72, -0.7),
-							v3(s * 0.46, 0.84, -0.64),
-						},
-						4
-					)
+					local m = Mesh.curve({
+						v3(s * 0.03, 0.72, -0.84),
+						v3(s * 0.2, 0.68, -0.82),
+						v3(s * 0.4, 0.72, -0.7),
+						v3(s * 0.46, 0.84, -0.64),
+					}, 4)
 					b:tube(m, function(t)
 						return 0.055 * (1 - t) + 0.012
 					end, 6, HAIR)
@@ -717,7 +709,7 @@ do
 		},
 	}
 	for name, job in Big.face(E, "tap", hex("7A6AA8"), SKIN:Lerp(hex("9A8FBE"), 0.45), HAIR, 0.035) do
-		if name ~= "joy" and name ~= "nap" then
+		if name ~= "joy" then
 			jobs[name] = job
 		end
 	end
@@ -770,18 +762,23 @@ do
 			P.browUp, P.mouth = 0.7, "smile"
 			P.L = v3(-1.05, 0.5, -0.5)
 			P.quick = 90
-			local hand = v3(0.62, 3.35, -(glass - 1.55))
+			-- the elbow hangs down, the wrist is before his chest, and only the finger knocks
+			local wrist = v3(1.0, 3.35, -(glass - 1.42))
+			P.poleR = v3(0.45, -1, 0.1)
+			local aim = -0.5 -- how the finger points: 0 straight at the pane, 1 up
 			if self.knocking and u < 4 then
 				P.gazeCam = u > 1
-				P.R = hand + v3(0, 0, 0.5)
+				P.R = wrist
+				aim = 0.35
 				for _, at in KNOCK do
 					if u > at - 0.45 and u < at then
-						P.R = hand + v3(0, 0.12, 0.75) -- draws back
-					elseif u >= at and u < at + 0.22 then
-						P.R, P.quick = hand, 1400
+						aim = 0.35 + 0.75 * ease((u - at + 0.45) / 0.3) -- draws back
+					elseif u >= at and u < at + 0.2 then
+						aim = 0
 						if before < at then
 							self:say("knock")
 							self.pitch.v -= 1.2
+							self.aim = 0
 						end
 					end
 				end
@@ -803,10 +800,16 @@ do
 			if u >= 6 or u < 4 then
 				self.lift = 0
 			end
+			self.aim = (self.aim or aim) + (aim - (self.aim or aim)) * min(1, dt * 14)
 		end,
 		after = function(self: any)
 			local J = self.J
 			local k: number = self.lift or 0
+			local a: number = self.aim or 0
+			local to = self.root:VectorToWorldSpace(v3(-0.12, sin(a), -cos(a))).Unit
+			local side = self.root.RightVector
+			local back = side:Cross(-to).Unit
+			J.finger = CFrame.fromMatrix((J.foreR * cf(0, -1.4, 0)).Position, (-to):Cross(back), -to, back)
 			local on = J.head * cf(0, 1.92, 0.04) * ang(-0.06, 0, 0)
 			J.hat = on:Lerp(
 				cf((J.foreL * cf(0, -1.9, 0)).Position + v3(0.55, 0.05, 0)) * self.root.Rotation * ang(-0.15, 0, 0.45),

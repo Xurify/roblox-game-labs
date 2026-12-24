@@ -10,9 +10,9 @@ Peek.__index = Peek
 -- where each one stands: x, z, how much it turns, how high it gets
 local SPOT = {
 	{ { 0, 0, 0, 0 } },
-	{ { -0.62, 0.06, 0.1, 0 }, { 0.62, 0, -0.1, -0.12 } },
-	{ { -0.72, 0, 0.12, -0.05 }, { 0.72, 0, -0.12, -0.12 }, { 0, 0.55, 0, 0.34 } },
-	{ { -0.74, 0, 0.12, -0.08 }, { 0.74, 0, -0.12, -0.14 }, { -0.4, 0.6, 0.05, 0.36 }, { 0.44, 0.62, -0.05, 0.28 } },
+	{ { -0.6, 0.04, 0.1, 0 }, { 0.6, 0, -0.1, -0.12 } },
+	{ { -0.74, 0, 0.12, -0.12 }, { 0.74, 0, -0.12, -0.2 }, { 0, 0.55, 0, 0.72 } },
+	{ { -0.74, 0, 0.12, -0.12 }, { 0.74, 0, -0.12, -0.2 }, { -0.1, 0.55, 0, 0.72 }, { 0.12, 0.6, 0, 0.72 } },
 }
 local HOMES = { "fam_09", "fam_02", "lantern", "fam_01" }
 local DEEP = 1.7 -- from the opening to the ground
@@ -67,6 +67,10 @@ function Peek.step(self: any, dt: number)
 			if f.rng:NextNumber() < 0.4 then
 				f:giggle()
 			end
+		end
+		if i > 2 and #self.list > 3 and (i == 3) ~= (self.t % 9 < 4.5) then
+			-- four are too many for one edge: the last two take turns
+			w.wait = math.max(w.wait, 0.1)
 		end
 		w.wait -= dt
 		local want = 1

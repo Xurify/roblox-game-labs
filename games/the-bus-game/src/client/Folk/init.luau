@@ -665,9 +665,9 @@ function Folk.wave(self: any, seconds: number?)
 	self.waving = seconds or 1.8
 	self:say("hello")
 end
--- (B) for the kid in the costume. Nothing is drawn yet
-function Folk.bagged(self: any, what: string?)
-	self.bag = what
+-- (B) what the kid in the costume has in its bag. Nothing is drawn yet
+function Folk.bag(self: any, what: string?)
+	self.loot = what
 end
 function Folk.giggle(self: any)
 	self:start("giggle")
@@ -1002,7 +1002,7 @@ function Folk.act(self: any, dt: number)
 		end
 	elseif kind == "tug" then
 		local ball: any = step.ball
-		local at: Vector3 = if type(ball) == "function" then ball() else ball
+		local at: Vector3 = if type(ball) == "function" then (ball :: () -> Vector3)() else ball
 		self.ball = at
 		local dir = at - self.root.Position
 		local now = yawOf(self.root)

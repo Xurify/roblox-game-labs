@@ -28,7 +28,7 @@ end
 do
 	local VELVET, PALE, PINK = hex("5E5262"), hex("A08C9A"), hex("F2A3A0")
 	local E: Shape.Eyes =
-		{ x = 0.4, y = 0.98, z = -0.74, size = v3(0.34, 0.38, 0.24), turn = 0.36, iris = 0.86, tip = 0.02 }
+		{ x = 0.44, y = 1.0, z = -0.78, size = v3(0.52, 0.56, 0.28), turn = 0.4, iris = 0.88, tip = 0.02 }
 	local gown: Dress.Outfit = {
 		cloth = "plaid",
 		base = hex("A8453F"),
@@ -48,14 +48,18 @@ do
 			mouth = v3(0, 0.44, -1.0),
 			mouthTip = 0.3,
 			nose = v3(0, 0.72, -1.4),
-			brow = v3(0.4, 1.36, -0.78),
+			brow = v3(0.44, 1.4, -0.92),
 			face = 0.9,
 			dangle = {
 				curl = { parent = "head", at = cf(0.06, 1.6, 0.1), stiff = 26, damp = 3.4, gain = 1.6, side = 1 },
 			},
 			shoulder = v3(0.9, 1.5, -0.04),
 		}),
-		after = held("lantern", "L", cf(0, -0.98, 0)),
+		after = function(self: any)
+			-- it hangs straight down, whatever the arm does
+			local swing = ang(0.09 * sin(self.t * 1.9), 0, 0.07 * sin(self.t * 1.5))
+			self.J.lantern = cf(self.J.foreL * v3(0, -0.9, -0.1)) * self.root.Rotation * swing
+		end,
 		extra = function(self: any, P: any)
 			-- he holds his lantern up to see who is there
 			local sh: Vector3 = self.rig.shoulder
@@ -231,7 +235,7 @@ end
 do
 	local SKIN, PALE = hex("A3AD6B"), hex("E3DCAE")
 	local E: Shape.Eyes =
-		{ x = 0.42, y = 1.12, z = -0.5, size = v3(0.42, 0.44, 0.28), turn = 0.5, iris = 0.8, tip = 0.02 }
+		{ x = 0.43, y = 0.98, z = -0.7, size = v3(0.52, 0.56, 0.28), turn = 0.46, iris = 0.84, tip = 0.02 }
 	local overall: Dress.Outfit = {
 		cloth = "cord",
 		base = hex("E8D9B4"),
@@ -252,7 +256,7 @@ do
 			mouth = v3(0, 0.5, -0.98),
 			mouthTip = 0.25,
 			nose = v3(0, 0.8, -1.2),
-			brow = v3(0.4, 1.5, -0.56),
+			brow = v3(0.42, 1.4, -0.8),
 			face = 1,
 			shoulder = v3(0.92, 1.5, -0.1),
 			slow = true,
@@ -262,7 +266,7 @@ do
 		after = held("wrench", "R", cf(0, -0.86, -0.06) * ang(-1.2, 0, 0)),
 		extra = function(self: any, P: any)
 			-- never in a hurry: heavy lids, head pushed forward, now and then it all goes in for a moment
-			P.shut = max(P.shut, 0.3)
+			P.shut = max(P.shut, 0.12)
 			local u = self.t % 17
 			if u < 1.6 and self.pace < 0.1 then
 				local k = math.sin(u / 1.6 * pi)
@@ -362,7 +366,7 @@ do
 								return if d.Y < 0 then 0.96 + d.Y * 0.3 else 1
 							end)
 							Shape.ring(b, 1.44, 0.76, 0.76, 0.07, dark, 0.02, 0, 7)
-							b:blob(v3(1.16, 0.13, 0.76), 3, cf(0, 1.42, -0.86) * ang(0.2, 0, 0), dark)
+							b:blob(v3(1.16, 0.13, 0.76), 3, cf(0, 1.5, -0.86) * ang(0.06, 0, 0), dark)
 							b:blob(v3(0.16, 0.08, 0.16), 2, cf(0, 1.83, 0.02), dark)
 							b:tube({ v3(0.86, 1.18, -0.4), v3(0.9, 1.3, 0.44) }, 0.045, 6, hex("F0B33C"))
 							b:tube({ v3(0.86, 1.18, -0.4), v3(0.852, 1.162, -0.52) }, 0.03, 6, hex("F6E0B8"))
