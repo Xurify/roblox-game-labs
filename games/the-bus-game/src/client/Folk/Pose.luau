@@ -239,6 +239,34 @@ return function(Folk: any)
 			P.gazeAt = BusPlan.TEA.Position + v3(0, 1, 0)
 		end
 	end
+	-- in the sky: it has no weight any more. It hangs over its seat under the luggage rack and swims, and finds it very funny
+	function STATE.aloft(self, P, t, dt, sh)
+		self.loft = min(1, (self.loft or 0) + dt / 1.9)
+		local k = ease(self.loft)
+		P.rise += 2.7 * k + sin(t * 1.7 + self.n) * 0.16 * k
+		P.side += sin(t * 0.9 + self.n * 2) * 0.22 * k
+		P.tilt += sin(t * 0.7 + self.n) * 0.16 * k
+		P.bow -= 0.34 * k
+		P.pitch += 0.3 * k
+		P.turn += sin(t * 0.43 + self.n) * 0.5 * k
+		-- it swims like a dog
+		local swim = t * 5.2
+		P.L = P.L:Lerp(v3(-sh.X - 0.34, sh.Y + 0.1 + sin(swim) * 0.2, -0.42 + cos(swim) * 0.2), k)
+		P.R = P.R:Lerp(v3(sh.X + 0.34, sh.Y + 0.1 - sin(swim) * 0.2, -0.42 - cos(swim) * 0.2), k)
+		P.legL, P.legR =
+			P.legL * (1 - k) + (sin(swim) * 0.5 - 0.25) * k, P.legR * (1 - k) + (-sin(swim) * 0.5 - 0.25) * k
+		P.flap = max(P.flap, 0.8 * k)
+		P.droop = -0.5 * k
+		P.browUp, P.shut = 0.8, 0
+		P.mouth, P.open = if self.loft < 0.6 then "o" else "laugh", 0.7
+		if (t + self.n) % 5 < 3 then
+			P.gazeCam = true
+		end
+		if t > self.nextNoise then
+			self.nextNoise = t + self.rng:NextNumber(3.5, 5.5)
+			self:say(if self.rng:NextNumber() < 0.6 then "giggle" else "aloft")
+		end
+	end
 	function STATE.scared(self, P, t, _, sh)
 		local style = self.rig.fear or "ears"
 		local shake = sin(t * 41) * 0.022

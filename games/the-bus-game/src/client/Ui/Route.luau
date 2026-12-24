@@ -143,6 +143,9 @@ function Route.new(parent: Instance, at: CFrame): any
 				Set.mark(f, s.home or "lantern", 60, 66, 40, 3)
 			elseif s.kind == "rescue" then
 				Set.image(f, "b_tree", 60, 60, 1)
+			elseif s.kind == "wreck" then
+				-- the little bus of the fakes: ours, smaller and in their green
+				Set.image(f, "b_bus", 60, 66, 1, 0.62, Color3.fromHex("9BD88A"))
 			else
 				Set.image(f, "b_" .. s.kind, 60, 60, 1)
 				if s.kind == "lantern" then

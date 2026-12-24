@@ -21,6 +21,8 @@ Tester.LIST = {
 		{ "11 dive", "trip", 11 },
 		{ "13 all deep", "trip", 13 },
 		{ "15 storm", "trip", 15 },
+		{ "16 wings", "trip", 16 },
+		{ "20 broken bus", "trip", 20 },
 		{ "First time", "first" },
 	},
 	{
@@ -52,6 +54,7 @@ Tester.LIST = {
 		{ "Asleep", "want", "asleep" },
 		{ "To a stop, one asleep", "sleeper" },
 		{ "One freezes", "frozen" },
+		{ "One floats", "aloft" },
 		{ "One has had enough", "packs" },
 	},
 	{

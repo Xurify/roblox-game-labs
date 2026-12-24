@@ -115,6 +115,7 @@ return function(H: any): any
 			end
 		elseif w.step == "flies" and self.t - w.since > self.tune.WRECK_FLIES then
 			w.step = "gone"
+			H.tell(self, "wreck", { step = "gone" })
 		end
 	end
 	-- nobody drives off before the little bus is up
