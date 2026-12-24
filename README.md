@@ -37,6 +37,16 @@ Scores are out of 10, from independent AI testers on 2026-12-23. They are only a
 <img src="docs/pictures/the-bus-game/3-eye.jpg" width="32.6%" alt="A green eye in the mirror shows where a fake sits.">
 <img src="docs/pictures/the-bus-game/7-hand.jpg" width="32.6%" alt="You walk a kid by the hand to its parents at the front door.">
 </p>
+<p>
+<img src="docs/pictures/the-bus-game/9-wake.jpg" width="32.6%" alt="A kid fell asleep before its stop. Wake it up.">
+<img src="docs/pictures/the-bus-game/8-siblings.jpg" width="32.6%" alt="Two hedgehog siblings get off together at their house.">
+<img src="docs/pictures/the-bus-game/10-inside.jpg" width="32.6%" alt="Inside the bus: benches with seatbelts, lamps and the long red rug.">
+</p>
+<p>
+<img src="docs/pictures/the-bus-game/4-tree.jpg" width="32.6%" alt="A tree lies on the road, and somebody has to get out and saw it.">
+<img src="docs/pictures/the-bus-game/5-storm.jpg" width="32.6%" alt="A narrow street in the cold blue mist of the storm.">
+<img src="docs/pictures/the-bus-game/12-review.jpg" width="32.6%" alt="The Shift Review back at the workshop: the kids you got home, coins and a drawing.">
+</p>
 
 One to four players share one bus. Somebody drives, somebody pours cocoa and dries blankets, and somebody has to get out when a tree lies on the road. It never ends: every trip is a little harder than the one before.
 
