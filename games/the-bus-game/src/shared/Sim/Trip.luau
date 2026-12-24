@@ -856,7 +856,12 @@ function Trip.place(self: Trip, user: number, at: V)
 		m.last = self.t
 	end
 	m.at = at
-	m.inside = math.abs(at.X) < self.bus.WIDTH / 2 + 0.6 and math.abs(at.Z) < self.bus.LENGTH / 2 + 1 and at.Y > -1.4
+	-- between the walls and on the floor. The strip in front of the nose is outside: whoever walks back from a tree there
+	-- was once taken for inside and left standing on the road
+	m.inside = math.abs(at.X) < self.bus.WIDTH / 2 + 0.2
+		and at.Z > 1.2 - self.bus.LENGTH / 2
+		and at.Z < self.bus.LENGTH / 2 + 0.4
+		and at.Y > -0.7
 end
 
 function Trip.feel(self: Trip, user: number, steer: any, slow: any, arms: any)
