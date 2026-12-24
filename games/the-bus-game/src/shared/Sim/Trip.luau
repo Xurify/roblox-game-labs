@@ -345,7 +345,7 @@ function Trip.wheel(self: Trip, user: number?)
 end
 local function carry(self: Trip, m: Member, item: string?, id: number?)
 	m.item, m.itemId = item, id
-	tell(self, "carry", { user = m.user, item = item })
+	tell(self, "carry", { user = m.user, item = item, thing = if item == "extinguisher" then id else nil })
 end
 -- the world moves again: whoever is outside flies in
 local function rope(self: Trip)
@@ -2187,7 +2187,7 @@ function Trip.step(self: Trip, dt: number): { Event }
 end
 
 function Trip.drive(self: Trip): any
-	return { dist = self.dist, speed = self.speed, x = self.x, lead = self.lead }
+	return { leg = self.leg, dist = self.dist, speed = self.speed, x = self.x, lead = self.lead }
 end
 
 function Trip.state(self: Trip): any
