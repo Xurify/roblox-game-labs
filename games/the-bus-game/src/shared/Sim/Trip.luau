@@ -2279,6 +2279,9 @@ local function waveStep(self: Trip, l: any, length: number, dt: number)
 			end
 			say(self, line(self, "k_stm", 8), r.rider.id)
 		end
+		if how == "jump" then
+			pieces(self, "landed")
+		end
 		if how == "jump" and catcher then
 			catcher.did = self.t
 			credit(self, catcher.user, "rescuer", 1, "arms")
@@ -3443,6 +3446,12 @@ function Trip.test(self: Trip, what: string, value: any): boolean
 		return false
 	end
 	return true
+end
+
+-- for the tests: each piece by its name
+Trip.PIECES = {} :: { [string]: any }
+for _, p in PIECES do
+	Trip.PIECES[p.id] = p.piece
 end
 
 return Trip

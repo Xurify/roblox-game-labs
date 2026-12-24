@@ -74,6 +74,7 @@ Tester.LIST = {
 		{ "Flat tire", "break", "tyre" },
 		{ "Engine boils", "break", "boil" },
 		{ "Headlamps", "break", "lamps" },
+		{ "The door jams", "break", "door" },
 	},
 	{
 		"Gas",

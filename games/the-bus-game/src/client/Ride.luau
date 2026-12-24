@@ -1225,6 +1225,7 @@ function hear.inbox(d)
 	if d.user == me.UserId then
 		D.kit.moment("inbox", d)
 		plainCall(D.crew.paws, "box", true)
+		Hands.sink(1.6, d.seconds)
 	else
 		call(crew[d.user] and crew[d.user].c, "fly", box + v3(-4, 0, -1), box, 0.35)
 	end
@@ -1254,6 +1255,8 @@ function hear.sat(d)
 	for _, user in d.users do
 		if user == me.UserId then
 			plainCall(D.crew.paws, "bump")
+			Hands.sink(2, d.seconds)
+			Hands.shake = 1
 			D.kit.moment("sat", d)
 		else
 			call(crew[user] and crew[user].c, "bump")
@@ -2325,10 +2328,19 @@ local function offers(): { [string]: any }
 			elseif job.id == "tyre" then (if job.done < 0.4 then "jack" else "wheel")
 			elseif job.id == "boil" then "water_bonnet"
 			elseif job.id == "lamps" then "bulb"
+			elseif job.id == "door" then "unjam"
 			else "mud_push"
 		for n, at in fix or BusPlan.HANDLES do
 			-- the hands reach towards the bus, or towards the tree
-			local to = if not fix then v3(0, 2.6, -1.4) elseif job.id == "tyre" then v3(-2.4, 1.6, 0) else v3(0, 3, 2.4)
+			local to = if not fix
+				then v3(0, 2.6, -1.4)
+				elseif job.id == "tyre" then v3(-2.4, 1.6, 0)
+				elseif job.id == "door" then v3(
+					if n == 1 then -2.6 else 2.4,
+					if n == 1 then 4 else 2.6,
+					if n == 1 then 0 else -1.4
+				)
+				else v3(0, 3, 2.4)
 			add("work:" .. n, at + to, icon, { range = 8 })
 		end
 	end

@@ -21,6 +21,7 @@ Hands.EYE = 0.45 -- so far above Roblox's own eyes: your animal looks from 4.9 s
 Hands.driving = false
 Hands.curled = false
 Hands.onCord = function() end
+Hands.sunk = { depth = 0, till = 0, now = 0 } -- how far my eyes are down: on the floor after a brake, in the Lost and Found box
 Hands.onLeave = function() end
 Hands.onHorn = function() end
 Hands.onPoint = function(_: Vector3) end
@@ -124,6 +125,9 @@ end
 function Hands.away(on: boolean)
 	gone = on
 	apply()
+end
+function Hands.sink(depth: number, seconds: number)
+	Hands.sunk.depth, Hands.sunk.till = depth, os.clock() + seconds
 end
 function Hands.root(): BasePart?
 	local c = player.Character
@@ -355,11 +359,16 @@ function Hands.step(dt: number)
 	local k = math.clamp(moved / math.max(dt, 1e-3) / 14, 0, 1)
 	Hands.shake = math.max(0, Hands.shake - dt * 2.5)
 	local s = Hands.shake
+	-- down fast, up again slowly
+	local sunk = Hands.sunk
+	local deep = if os.clock() < sunk.till then sunk.depth else 0
+	sunk.now += (deep - sunk.now) * (1 - math.exp(-dt * (if deep > 0 then 16 else 6)))
 	hum.CameraOffset = Vector3.new(
 		math.cos(walkT) * 0.05 * k,
 		(if Hands.curled then -2.7 else Hands.EYE)
 			+ math.abs(math.sin(walkT)) * 0.12 * k
-			+ math.sin(os.clock() * 38) * 0.22 * s,
+			+ math.sin(os.clock() * 38) * 0.22 * s
+			- sunk.now,
 		0
 	)
 	cam.FieldOfView = Hands.FOV

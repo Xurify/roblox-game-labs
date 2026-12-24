@@ -184,6 +184,7 @@ BusPlan.FIX = {
 	tyre = { v3(12, -1.5, -8.5), v3(12, -1.5, -3.5) },
 	boil = { v3(-3, -1.5, -28), v3(3, -1.5, -28) },
 	lamps = { v3(-5, -1.5, -28), v3(5, -1.5, -28) },
+	door = { v3(12.4, -1.5, -16), v3(5.4, 0, -14.6) }, -- one pushes outside, one pulls inside
 } :: { [string]: { Vector3 } }
 BusPlan.LOO = v3(27, -1.5, -5) -- in front of the door of the little house at a petrol station
 BusPlan.PETROL = v3(16, -1.5, 7.25) -- the foot of the pump at a petrol station

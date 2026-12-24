@@ -336,8 +336,9 @@ Not built: two come out of the little house, the station that is not one, the ga
 | `tyre` | 2 | always a nail on trip 2; later the third bump with somebody at the wheel | 60 % speed |
 | `boil` | 7 | 60 s at full speed; at 75 % the kettle sings (`kettle {on}`, `inside:kettle(on)`), ease off and it never comes | 60 % speed |
 | `lamps` | 9 | a branch, one trip in three | full speed, but dark |
-Message `broken {id, on}`: `bus:broken(id, on)` (what `Bus.new` gives back) and `inside:broken(id, on)`; `state.broken`. The driver holds the pedal for 1.2 s and the bus stands: phase `trouble`, `work.id` = the same id, `Trouble.new(kit, {id})` lies beside it. Handles: `BusPlan.FIX[id]`. Jobs `hold work:1`, `work:2`: 20 s alone, 10 s for two. Icons: `jack`, from 0.4 on `wheel`; `water_bonnet`; `bulb`. Lou repairs whatever is left.
-Not built: the jammed door, leaks, the wheel that rolls away or is an alien.
+| `door` | 8 | three kids pulled in at more than three quarters of full speed | full speed, the door hangs half open, every 9 s another kid is cold |
+Message `broken {id, on}`: `bus:broken(id, on)` (what `Bus.new` gives back) and `inside:broken(id, on)`; `state.broken`. The driver holds the pedal for 1.2 s and the bus stands: phase `trouble`, `work.id` = the same id, `Trouble.new(kit, {id})` lies beside it. Handles: `BusPlan.FIX[id]`. Jobs `hold work:1`, `work:2`: 20 s alone, 10 s for two. Icons: `jack`, from 0.4 on `wheel`; `water_bonnet`; `bulb`; `unjam` (one outside, one inside). Lou repairs whatever is left.
+Not built: leaks, the wheel that rolls away or is an alien.
 
 ### The break at Lou's (`rest`, `Sim/Rest`)
 1.5 s Marge says hello (`mrg_hi_*`), except when Lou has a present. About 7 s + 0.7 s for every photograph: `moves {what = "radio" | "gate" | "box"}`, another one after every trip: `shop:moves(what)`, sounds `radio_crackle`, `gate_knock`, `box_giggle`. 18 s: `ready {}`, `shop:ready()`, the kettle whistles.

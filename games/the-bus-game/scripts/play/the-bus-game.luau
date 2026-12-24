@@ -593,7 +593,7 @@ return function(Lab)
 									0
 								) or Vector3.new(0, 3, 2.4))
 							or BusPlan.HANDLES[1] + Vector3.new(0, 2.6, -1.4),
-						({ tree = "saw", boil = "water_bonnet", lamps = "bulb" })[s.state.work.id]
+						({ tree = "saw", boil = "water_bonnet", lamps = "bulb", door = "unjam" })[s.state.work.id]
 							or s.state.work.id == "tyre" and (s.state.work.done < 0.4 and "jack" or "wheel")
 							or "mud_push",
 						false,

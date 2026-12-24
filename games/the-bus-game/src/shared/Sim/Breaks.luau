@@ -1,11 +1,11 @@
 --!strict
 --[[ Breaks: the bus itself breaks, mostly because of how it is driven (docs/wear.md, part 4). It never stops by itself, it limps:
 the driver holds the pedal down for a moment and it stands at the roadside. Flat tire from trip 2, boiling engine from 7, headlamps
-from 9. Lou repairs whatever is left. A piece of Sim/Trip (switch "tyre"): H is what Trip lends it. ]]
+from 9, and the door jams from trip 8 when too many kids were pulled in at full speed. Lou repairs whatever is left. A piece of Sim/Trip (switch "tyre"): H is what Trip lends it. ]]
 
 return function(H: any): any
 	local Breaks = {}
-	local WORDS = { tyre = "brk_tyr", boil = "brk_bol", lamps = "brk_lmp" }
+	local WORDS = { tyre = "brk_tyr", boil = "brk_bol", lamps = "brk_lmp", door = "brk_dor" }
 
 	function Breaks.new(self: any)
 		self.shaken, self.heat, self.broken, self.nail, self.pulled = 0, 0, nil, nil, 0
@@ -41,6 +41,17 @@ return function(H: any): any
 		self.shaken += 1
 		if not self.broken and self.plan.trip >= 2 and self.shaken >= self.tune.TYRE_BUMPS and not self.danger then
 			breaks(self, "tyre")
+		end
+	end
+	-- a kid from the curb is in, and the door has taken a knock
+	function Breaks.landed(self: any)
+		if self.plan.trip < self.tune.JAM_FROM or self.speed < self.bus.DRIVE * 0.75 then
+			return
+		end
+		self.knocks = (self.knocks or 0) + 1
+		if self.knocks >= self.tune.JAM_KNOCKS and not self.broken then
+			self.knocks = 0
+			breaks(self, "door")
 		end
 	end
 	function Breaks.top(self: any): number?
@@ -91,6 +102,16 @@ return function(H: any): any
 			end)
 			if #kids > 0 then
 				H.say(self, (WORDS :: any)[self.broken] .. "_k" .. self.rng:int(1, 2), self.rng:pick(kids).rider.id)
+			end
+		end
+		-- the wind comes in through half a door
+		if self.broken == "door" and self.t > (self.windAt or 0) then
+			self.windAt = self.t + self.tune.JAM_WIND
+			local cold = H.list(self, function(r: any)
+				return not r.alien and not r.want and not r.up and not r.arms and not r.blanket
+			end)
+			if #cold > 0 then
+				H.want(self, self.rng:pick(cold), "cold")
 			end
 		end
 		-- the pedal all the way down: it stands at the roadside. Not in the wave and not in the middle of something else

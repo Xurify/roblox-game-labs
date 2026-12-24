@@ -160,6 +160,9 @@ Tune.PULL_OVER = 1.2 -- seconds on the pedal, and it stands at the roadside
 Tune.FIX_TIME = 20 -- 20 s alone, 10 s for two, like every trouble
 Tune.BOIL_FROM = 7
 Tune.BOIL = 60 -- seconds at full speed
+Tune.JAM_FROM = 8
+Tune.JAM_KNOCKS = 3 -- kids pulled in at full speed
+Tune.JAM_WIND = 9 -- seconds, then the next kid is cold
 Tune.LAMPS_FROM = 9
 Tune.LAMPS_BREAK = 0.35
 

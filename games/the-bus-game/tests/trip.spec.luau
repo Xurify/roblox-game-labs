@@ -1067,4 +1067,40 @@ return function(t)
 			end
 		end
 	)
+	t.test("three kids pulled in at full speed jam the door; pushed and pulled it shuts again", function()
+		local trip, pass = go({ 1, 2 }, { trip = 9 })
+		kids(trip)
+		trip.troubleDone, trip.dangerDone, trip.stations, trip.nail = true, true, {}, nil
+		trip.dist, trip.speed = 60, BusPlan.DRIVE
+		for _ = 1, Tune.JAM_KNOCKS do
+			require("../src/shared/Sim/Trip").PIECES.tyre.landed(trip)
+		end
+		t.eq(trip.broken, "door")
+		t.ok(
+			heard(pass(6), "want", function(d)
+				return d.want == "cold"
+			end),
+			"the wind comes in"
+		)
+		for _ = 1, 40 do
+			trip:feel(1, 0, true, false)
+			pass(0.05)
+			if trip.phase == "trouble" then
+				break
+			end
+		end
+		for _ = 1, 230 do
+			trip:place(1, BusPlan.FIX.door[1])
+			trip:act(1, "hold", "work:1", true)
+			pass(0.1)
+			if trip.work == nil or trip.work.done >= 1 then
+				break
+			end
+		end
+		trip:place(1, AISLE)
+		trip:place(2, AISLE)
+		pass(3)
+		t.eq(trip.broken, nil, "one alone can do it")
+		t.eq(trip.phase, "road")
+	end)
 end
