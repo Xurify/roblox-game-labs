@@ -66,6 +66,13 @@ How it is drawn, from the paint to the picture:
 - **Everything directly in the folder `Front` swings with the front**, in two halves: `world.leaves`. Hang new things for the front in there with `pens(x, y)` in `Outside.front`.
 - **The end picture is made of the same house**, seen from 84 studs in front of it: roof, garden and all seven rooms at once.
 
+### Joining this world with the interface branch
+Tried on a copy on 2026-12-23: code merges without a conflict and passes `check.sh`; only NOTES, README, REPORT and `docs/decisions.md` clash. Four things stand double and need one owner:
+- **The front.** `Moments/Front` swings every part in `world.open` by itself and adds a door of plain parts and two lanterns. The house now has a drawn door and two hinged halves. Let `Front.open` call `world:front(amount)`, let `Front.door` call `world:door(amount)` and `world:door(nil)` when it is over, and drop the cutting and the plain door. Otherwise two hands move the same parts, because `World:step` opens the door for a camera close to it.
+- **The sky.** `Moments/Sky` hangs a cloth at z 68. The hills, clouds, sun and moon in `Look/Outside` are the sky now, `world:merge` paints both seasons.
+- **Leaves and snow at the end.** `world:merge` already blows them through the rooms and leaves drifts. `Moments/Drift.pour` would add a second storm.
+- **Loading.** `World.new` yields. The loading picture can follow `World.loaded`.
+
 ### Do not break
 - A thing you can use stands out in its room, also from the door.
 - The lanterns of the others are the brightest cold (or warm) spots on your side. They are how you play.
