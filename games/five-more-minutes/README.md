@@ -1,6 +1,6 @@
 # Set the Alarm
 
-You set the alarm, fall asleep, and whatever you hold when it rings comes home with you. One to four players. The whole round is playable; the world has its finished look, the new interface and transitions are made in a second worktree and are not in yet. [REPORT.md](REPORT.md) says what works, [docs/design.md](docs/design.md) has the rules, [NOTES.md](NOTES.md) is for whoever builds on.
+You set the alarm, fall asleep, and whatever you hold when it rings comes home with you. One to four players. The whole round is playable, with its finished look, interface and transitions. [REPORT.md](REPORT.md) says what works, [docs/design.md](docs/design.md) has the rules, [NOTES.md](NOTES.md) is for whoever builds on.
 
 Roblox prototype. This folder is the source of truth (a Rojo project); the place file is built from it.
 
