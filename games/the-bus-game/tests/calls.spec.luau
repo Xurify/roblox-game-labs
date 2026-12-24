@@ -24,15 +24,22 @@ local function trip(calls)
 			return 99
 		end,
 		credit = function() end,
+		carry = function(_, member, item)
+			member.item = item
+		end,
+		drop = function(_, member)
+			member.item = nil
+		end,
 	})
 	local over = nil
 	local self = {
 		tune = Tune,
 		parts = {},
 		riders = {},
+		members = {},
 		mess = {},
 		windows = {},
-		bus = { SEATS = { { row = 1 } }, WINDOWS = {} },
+		bus = { SEATS = { { row = 1 } }, WINDOWS = {}, CANDY_JAR = { Position = vector.zero } },
 		stats = {},
 		t = 0,
 		phase = "road",
@@ -50,6 +57,10 @@ local function trip(calls)
 		end,
 	}
 	Calls.new(self, nil, { calls = calls })
+	local function takeAndGive(member, id)
+		Calls.use(self, member, "jar")
+		Calls.use(self, member, "candy", id)
+	end
 	local function kid(id)
 		self.riders[id] = { rider = { id = id }, seat = 1, mood = 0.5, busy = 0 }
 		return self.riders[id]
@@ -73,6 +84,7 @@ local function trip(calls)
 			kid = kid,
 			pass = pass,
 			count = count,
+			takeAndGive = takeAndGive,
 			told = told,
 			said = said,
 			why = function()
@@ -100,29 +112,32 @@ return function(t)
 		C.gaveUp(s, a, "cold")
 		C.gaveUp(s, b, "scared")
 		C.cared(s, a)
-		C.use(s, { user = 1 }, "candy", 2)
+		x.takeAndGive({ user = 1 }, 2)
 		C.homeward(s, a, "fox")
 		C.homeward(s, b, "fox")
 		t.eq(x.count("complain"), 0)
 		t.eq(s.candy, Tune.CANDY - 1)
 	end)
-	t.test("one candy for each kid, and none for a kid with nothing to complain about", function()
+	t.test("candy forgives at most one complaint per kid, and still lifts a happy kid's mood", function()
 		local C, s, x = trip()
 		local a = x.kid(1)
-		x.kid(2)
+		local b = x.kid(2)
 		C.gaveUp(s, a, "cold")
 		C.gaveUp(s, a, "scared")
-		C.use(s, { user = 1 }, "candy", 1)
-		C.use(s, { user = 1 }, "candy", 1)
-		C.use(s, { user = 1 }, "candy", 2)
-		t.eq(s.candy, Tune.CANDY - 1)
+		local m = { user = 1 }
+		x.takeAndGive(m, 1)
+		x.takeAndGive(m, 1)
+		x.takeAndGive(m, 2)
+		t.eq(s.candy, Tune.CANDY - 3)
 		t.eq(#a.gripes, 1)
+		t.ok(b.mood > 0.5, "happy kid got a mood lift")
 	end)
 	t.test("the jar runs out", function()
 		local C, s, x = trip()
+		local m = { user = 1 }
 		for id = 1, Tune.CANDY + 1 do
 			C.gaveUp(s, x.kid(id), "cold")
-			C.use(s, { user = 1 }, "candy", id)
+			x.takeAndGive(m, id)
 		end
 		t.eq(s.candy, 0)
 		t.eq(#s.riders[Tune.CANDY + 1].gripes, 1)

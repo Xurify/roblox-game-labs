@@ -1036,6 +1036,7 @@ local Bus: { [string]: Recipe } = {
 	},
 	take_kid = { gap = 0.2, layers = { { s = "blanket", vol = 0.2, pitch = 0.9 } } },
 	take_bread = { gap = 0.2, layers = { { s = "paper", vol = 0.2 } } },
+	take_candy = { gap = 0.2, jitter = 0.06, layers = { { s = "paper", vol = 0.16, pitch = 1.25 } } },
 	take_plank = {
 		gap = 0.2,
 		layers = { { s = "plank", vol = 0.78, pitch = 0.9 }, { s = "thud", vol = 0.42, at = 0.03, pitch = 1.25 } },

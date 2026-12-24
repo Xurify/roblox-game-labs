@@ -1123,12 +1123,19 @@ function hear.gripe(d)
 	end
 end
 function hear.candy(d)
-	local fig = figures[d.id]
+	local fig = d.id and figures[d.id]
 	if fig then
-		call(fig.f, "giggle")
-		D.kit.sound("kid_give", position(fig))
+		if d.fake then
+			call(fig.f, "receive", "candy", false)
+			D.kit.sound("alien_odd", position(fig), 0.7)
+		else
+			call(fig.f, "receive", "candy", true)
+			D.kit.sound("kid_give", position(fig))
+		end
 	end
-	call(D.bus.inside, "candy", d.left)
+	if d.left ~= nil then
+		call(D.bus.inside, "candy", d.left)
+	end
 end
 -- it tells at home how the ride was: the face in the door changes at once, the telephone rings later
 function hear.complain(_)
@@ -2786,6 +2793,15 @@ local function offers(): { [string]: any }
 			})
 		end
 	end
+	if ON.calls and item == "candy" and phase == "stop" then
+		for id, fig in figures do
+			if not fig.seat and not fig.alien and not fig.out and not fig.arms and not fig.roll then
+				add("candy:" .. id, function()
+					return position(fig) + v3(0, 1.6, 0)
+				end, "candy", { hold = false, range = 8, near = 0.22, rim = fig.f.model })
+			end
+		end
+	end
 	for id, fig in figures do
 		if fig.alien and fig.holder then
 			continue
@@ -2818,6 +2834,14 @@ local function offers(): { [string]: any }
 					item .. "_give",
 					{ hold = false, alt = alt, rim = fig.f.model, near = if wants then 0.08 else 0 }
 				)
+			elseif item == "candy" and ON.calls then
+				local wants = want == "scared" or want == "fight" or (gripes(fig) ~= nil and not sweet(id))
+				add("candy:" .. id, at, "candy", {
+					hold = false,
+					alt = alt,
+					rim = fig.f.model,
+					near = if wants then 0.14 else 0.06,
+				})
 			elseif fig.frozen then
 				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = 0.25, range = 9 })
 			elseif want == "asleep" and ON.carry then
@@ -2825,13 +2849,6 @@ local function offers(): { [string]: any }
 			elseif want == "scared" or want == "fight" or want == "asleep" then
 				local icon = if want == "scared" then "sit_comfort" elseif want == "fight" then "break_fight" else "wake"
 				add("kid:" .. id, at, icon, { alt = alt, rim = fig.f.model, near = 0.06 })
-			elseif ON.calls and gripes(fig) and (state.candy or 0) > 0 and not sweet(id) then
-				add("candy:" .. id, at, "candy", {
-					alt = alt,
-					rim = fig.f.model,
-					near = if phase == "stop" then 0 else 0.07, -- at the stop the kid that has to be carried comes first
-					note = "×" .. state.candy,
-				})
 			elseif item ~= "extinguisher" then
 				-- a kid who needs nothing: only for whoever thinks that it is none (never steals target from extinguisher spray)
 				add("grab:" .. id, at, "", { alt = alt, rim = fig.f.model, act = function() end })
@@ -2904,6 +2921,21 @@ local function offers(): { [string]: any }
 			and math.abs(workspace.CurrentCamera.CFrame.Position.X) < BusPlan.INNER_X
 		then
 			add("sing", BusPlan.IN, "sing", { anywhere = true })
+		end
+	end
+	if ON.calls and phase ~= "over" then
+		local jarModel = D.bus and D.bus.inside and D.bus.inside.jar and D.bus.inside.jar.model
+		if item == "candy" then
+			add("jar", BusPlan.CANDY_JAR.Position + v3(0, 0.7, 0), "put_back", {
+				range = 7,
+				rim = jarModel,
+			})
+		elseif (state.candy or 0) > 0 then
+			add("jar", BusPlan.CANDY_JAR.Position + v3(0, 0.7, 0), "candy_take", {
+				range = 7,
+				rim = jarModel,
+				near = 0.04,
+			})
 		end
 	end
 	if phase ~= "workshop" then
@@ -3047,6 +3079,8 @@ local function offers(): { [string]: any }
 		local fig = figures[id]
 		if item == "cocoa" then
 			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "cocoa_give", { hold = false, rim = fig.f.model, near = 0.12 })
+		elseif item == "candy" and ON.calls then
+			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "candy", { hold = false, rim = fig.f.model, near = 0.14 })
 		else
 			-- also with a blanket or a mop in one paw: nobody should have to guess that the paws must be empty
 			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "sit_comfort", { hold = true, rim = fig.f.model, near = 0.12 })
@@ -3120,7 +3154,12 @@ end
 local function tells()
 	local was = state.tells
 	state.tells = nil
-	if not ON.calls or state.phase ~= "road" or (state.candy or 0) < 1 or legStart + length(state.leg) - odo > 620 then
+	if
+		not ON.calls
+		or state.phase ~= "road"
+		or ((state.candy or 0) < 1 and item ~= "candy")
+		or legStart + length(state.leg) - odo > 620
+	then
 		return
 	end
 	local stop = plan.legs[state.leg] and plan.legs[state.leg].stop

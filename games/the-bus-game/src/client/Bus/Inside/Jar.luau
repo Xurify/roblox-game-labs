@@ -2,6 +2,8 @@
 --[[ Jar: candy for kids who have something to complain about (Sim/Calls). A glass jar on the board under the windscreen; what is
 given away is missing in it.
   local jar = Jar.build(model)    Jar.set(jar, left, most) ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local client = script.Parent.Parent.Parent
 local Mesh = require(client.Kit.Mesh)
 local Art = require(script.Parent.Art)
@@ -9,12 +11,15 @@ local Art = require(script.Parent.Art)
 local Jar = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local C = Art.colour
-Jar.AT = cf(2.8, 3.23, -22.25) * ang(0, math.rad(-8), 0)
+Jar.AT = BusPlan.CANDY_JAR * ang(0, math.rad(-8), 0)
 Jar.MOST = 10
 local COLOURS = { C.coral, C.mustard, C.teal, C.rose, C.plum }
-export type Jar = { sweets: { MeshPart }, homes: { CFrame }, left: number }
+export type Jar = { model: Model, sweets: { MeshPart }, homes: { CFrame }, left: number }
 
 function Jar.build(model: Model): Jar
+	local group = Instance.new("Model")
+	group.Name = "CandyJar"
+	group.Parent = model
 	-- the foot, the rim and the lid are solid, the belly is glass
 	local b = Mesh.new()
 	b:lathe({ v2(0.5, 0), v2(0.52, 0.06), v2(0.44, 0.1), v2(0, 0.1) }, 20, Jar.AT, C.brass)
@@ -26,7 +31,7 @@ function Jar.build(model: Model): Jar
 	)
 	b:blob(Vector3.one * 0.18, 1, Jar.AT * cf(0, 1.34, 0), C.brass)
 	b:shade({ low = 0.85, high = 1.06, under = 0.2, grain = 0.05 })
-	Art.set(b, model, "JarLid", { smooth = 40 })
+	Art.set(b, group, "JarLid", { smooth = 40 })
 	local g = Mesh.new()
 	g:lathe(
 		{ v2(0.44, 0.08), v2(0.54, 0.2), v2(0.56, 0.6), v2(0.52, 0.9), v2(0.43, 1.04) },
@@ -38,9 +43,9 @@ function Jar.build(model: Model): Jar
 	if glass then
 		glass.Color, glass.Transparency, glass.CastShadow = Color3.fromRGB(226, 244, 240), 0.68, false
 		glass.Anchored, glass.CanCollide, glass.CanTouch = true, false, false
-		Mesh.place(glass, CFrame.identity, model)
+		Mesh.place(glass, CFrame.identity, group)
 	end
-	local jar: Jar = { sweets = {}, homes = {}, left = Jar.MOST }
+	local jar: Jar = { model = group, sweets = {}, homes = {}, left = Jar.MOST }
 	for i = 1, Jar.MOST do
 		-- a round candy in paper that is twisted at both ends
 		local s = Mesh.new()
@@ -61,7 +66,7 @@ function Jar.build(model: Model): Jar
 				* cf(math.cos(a) * 0.24, 0.24 + layer * 0.25, math.sin(a) * 0.24)
 				* ang(0.4 * math.sin(i * 3), a, 0.5 * math.cos(i * 5))
 			p.CastShadow = false
-			table.insert(jar.sweets, Mesh.place(p, home, model))
+			table.insert(jar.sweets, Mesh.place(p, home, group))
 			table.insert(jar.homes, home)
 		end
 	end

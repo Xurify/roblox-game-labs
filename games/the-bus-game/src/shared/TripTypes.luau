@@ -25,6 +25,7 @@ export type Item =
 	"blanket"
 	| "wet" -- a damp blanket on its way to the rack
 	| "cocoa"
+	| "candy"
 	| "mop"
 	| "extinguisher"
 	| "broom"

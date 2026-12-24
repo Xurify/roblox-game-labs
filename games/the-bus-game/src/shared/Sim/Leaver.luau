@@ -63,9 +63,17 @@ return function(H: any): any
 		if kind ~= "stay" then
 			return nil
 		end
-		if n == self.packer and n and m.item == "cocoa" and H.near(self, m, self.bus.IN, 6) then
+		if n == self.packer and n and (m.item == "cocoa" or m.item == "candy") and H.near(self, m, self.bus.IN, 6) then
+			local usedCandy = m.item == "candy"
 			H.carry(self, m, nil)
 			calmed(self, m.user)
+			if usedCandy then
+				local r = self.riders[n]
+				if r then
+					r.hadCandy = true
+				end
+				H.tell(self, "candy", { id = n, by = m.user, left = self.candy, fake = false, matched = true })
+			end
 		else
 			H.tell(self, "no", { job = "stay" }, m.user)
 		end
