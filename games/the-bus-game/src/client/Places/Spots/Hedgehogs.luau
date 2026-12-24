@@ -453,7 +453,7 @@ function Spot.live(l: Live.Live)
 	l:light(v3(0, 6.2, 3.4), 14, 1.1)
 	Bits.arm(l, cf(6.8, 11.2, 8.2))
 	l:smoke(v3(-7.3, 42.6, -12), 1)
-	l:people("hedgehog", "hedgehog")
+	l:people()
 end
 
 return Spot

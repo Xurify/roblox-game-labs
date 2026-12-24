@@ -422,7 +422,7 @@ function HEAD.goat()
 	return b
 end
 
--- one eye, looking to -Z, its middle at 0,0,0
+-- one eye, looking to -Z, its middle at 0,0,0. All of them dark buttons with two lights: yellow ones looked eerie
 local EYE: { [string]: Maker } = {}
 local function bead(b: Mesh.Builder, w: number, h: number)
 	b:blob(v3(w, h, 0.2), 2, nil, INK)
@@ -445,21 +445,15 @@ function EYE.badger()
 	bead(b, 0.27, 0.33)
 	return b
 end
-local function gold(b: Mesh.Builder, size: number)
-	b:blob(v3(size, size, size * 0.62), 2, nil, c(244, 190, 66))
-	-- big pupils: it likes what it sees
-	b:blob(v3(size * 0.72, size * 0.56, 0.12), 2, cf(0, 0, -size * 0.26), INK)
-	b:blob(v3(size * 0.2, size * 0.18, 0.05), 1, cf(-size * 0.15, size * 0.13, -size * 0.36), Color3.new(1, 1, 1))
-	b:blob(v3(size * 0.09, size * 0.08, 0.04), 0, cf(size * 0.17, -size * 0.1, -size * 0.355), c(220, 206, 214))
-end
 function EYE.toad()
 	local b = Mesh.new()
-	gold(b, 0.56)
+	b:blob(v3(0.52, 0.52, 0.34), 2, cf(0, 0, 0.06), INK)
+	bead(b, 0.46, 0.5)
 	return b
 end
 function EYE.goat()
 	local b = Mesh.new()
-	gold(b, 0.36)
+	bead(b, 0.32, 0.38)
 	return b
 end
 

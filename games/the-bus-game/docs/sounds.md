@@ -304,7 +304,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/afraid_hedgehog` | Voices | Hedgehog is frightened | a sudden intake of breath | pig, pig, rub | layered | -37.0 / -26.8 | 17.5 / - | 12/128 @ 0.014647 | 2 | - | pass |
 | `folk/afraid_lantern` | Voices | Lantern is frightened | a sudden intake of breath | say, say, squeak | layered | -37.3 / -23.3 | 33.5 / - | 9/128 @ 0.008124 | 32 | - | pass |
 | `folk/afraid_matchbox` | Voices | Matchbox is frightened | a sudden intake of breath | mouse, mouse, ticks | layered | -36.2 / -26.0 | 16.5 / - | 13/128 @ 0.011707 | 4 | - | pass |
-| `folk/afraid_moth` | Voices | Moth is frightened | a sudden intake of breath | say, say, wing | layered | -35.6 / -21.0 | 16.3 / - | 12/128 @ 0.008339 | 16 | - | pass |
+| `folk/afraid_fox` | Voices | Snow fox is frightened | a sudden intake of breath | say, say, rub | layered | -36.8 / -24.6 | 33.1 / - | 11/128 @ 0.009005 | 26 | - | pass |
 | `folk/afraid_paper` | Voices | Paper is frightened | a sudden intake of breath | say, say, paper | layered | -35.0 / -22.2 | 17.5 / - | 15/128 @ 0.007087 | 24 | - | pass |
 | `folk/afraid_snowman` | Voices | Snowman is frightened | a sudden intake of breath | say, say, snow | layered | -34.6 / -23.4 | 33.5 / - | 6/128 @ 0.014055 | 34 | - | pass |
 | `folk/ahh_alien` | Voices | Alien relaxes | small sigh of relief | breath, say | layered | -35.3 / -23.5 | 16.3 / - | 9/128 @ 0.008904 | 16 | - | pass |
@@ -313,7 +313,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/ahh_hedgehog` | Voices | Hedgehog relaxes | small sigh of relief | breath, pig | layered | -33.4 / -23.4 | 16.5 / - | 8/128 @ 0.015594 | 18 | - | pass |
 | `folk/ahh_lantern` | Voices | Lantern relaxes | small sigh of relief | breath, say | layered | -33.7 / -23.1 | 34.2 / - | 5/128 @ 0.015646 | 22 | - | pass |
 | `folk/ahh_matchbox` | Voices | Matchbox relaxes | small sigh of relief | breath, mouse | layered | -32.5 / -22.0 | 32.2 / - | 6/128 @ 0.021145 | 26 | - | pass |
-| `folk/ahh_moth` | Voices | Moth relaxes | small sigh of relief | breath, say | layered | -33.1 / -22.7 | 16.2 / - | 1/128 @ 0.015200 | 22 | - | pass |
+| `folk/ahh_fox` | Voices | Snow fox relaxes | small sigh of relief | breath, say | layered | -31.8 / -22.0 | 33.6 / - | 5/128 @ 0.018245 | 16 | - | pass |
 | `folk/ahh_paper` | Voices | Paper relaxes | small sigh of relief | breath, say | layered | -33.8 / -23.1 | 17.0 / - | 8/128 @ 0.009773 | 16 | - | pass |
 | `folk/ahh_snowman` | Voices | Snowman relaxes | small sigh of relief | breath, say | layered | -33.3 / -23.1 | 16.4 / - | 5/128 @ 0.020915 | 32 | - | pass |
 | `folk/ask_alien` | Voices | Alien asks for help | persistent without shouting | say, say, snow | layered | -35.8 / -23.8 | 15.9 / - | 1/128 @ 0.010939 | 16 | - | pass |
@@ -322,7 +322,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/ask_hedgehog` | Voices | Hedgehog asks for help | persistent without shouting | pig, pig, rub | layered | -34.6 / -26.9 | 17.3 / - | 14/128 @ 0.018002 | 6 | - | pass |
 | `folk/ask_lantern` | Voices | Lantern asks for help | persistent without shouting | say, say, squeak | layered | -34.5 / -23.6 | 15.4 / - | 12/128 @ 0.013478 | 28 | - | pass |
 | `folk/ask_matchbox` | Voices | Matchbox asks for help | persistent without shouting | mouse, mouse, ticks | layered | -32.4 / -21.9 | 16.4 / - | 18/128 @ 0.002393 | 4 | - | pass |
-| `folk/ask_moth` | Voices | Moth asks for help | persistent without shouting | say, say, wing | layered | -34.1 / -19.7 | 16.5 / - | 11/128 @ 0.011969 | 16 | - | pass |
+| `folk/ask_fox` | Voices | Snow fox asks for help | persistent without shouting | say, say, rub | layered | -35.3 / -23.0 | 17.6 / - | 20/128 @ 0.007554 | 24 | - | pass |
 | `folk/ask_paper` | Voices | Paper asks for help | persistent without shouting | say, say, paper | layered | -35.6 / -23.0 | 17.5 / - | 28/128 @ 0.006949 | 20 | - | pass |
 | `folk/ask_snowman` | Voices | Snowman asks for help | persistent without shouting | say, say, snow | layered | -33.4 / -21.4 | 16.7 / - | 6/128 @ 0.011437 | 34 | - | pass |
 | `folk/blanket` | Voices | A blanket covers a passenger | cloth settling over shoulders | cloth, rub | layered | -34.7 / -23.8 | 16.4 / - | 3/128 @ 0.014865 | 18 | - | pass |
@@ -332,7 +332,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/bye_hedgehog` | Voices | Hedgehog says goodbye | an affectionate farewell | pig, pig, pig, rub | layered | -35.5 / -27.8 | 16.2 / - | 19/128 @ 0.014377 | 0 | - | pass |
 | `folk/bye_lantern` | Voices | Lantern says goodbye | an affectionate farewell | say, say, say, squeak | layered | -35.4 / -23.4 | 31.8 / - | 12/128 @ 0.010691 | 26 | - | pass |
 | `folk/bye_matchbox` | Voices | Matchbox says goodbye | an affectionate farewell | mouse, mouse, mouse, ticks | layered | -32.8 / -22.2 | 33.4 / - | 17/128 @ 0.014529 | 4 | - | pass |
-| `folk/bye_moth` | Voices | Moth says goodbye | an affectionate farewell | say, say, say, wing | layered | -35.2 / -17.8 | 17.3 / - | 17/128 @ 0.010724 | 16 | - | pass |
+| `folk/bye_fox` | Voices | Snow fox says goodbye | an affectionate farewell | say, say, say, rub | layered | -33.9 / -21.4 | 16.9 / - | 16/128 @ 0.009388 | 20 | - | pass |
 | `folk/bye_paper` | Voices | Paper says goodbye | an affectionate farewell | say, say, say, paper | layered | -37.3 / -22.7 | 15.8 / - | 22/128 @ 0.007176 | 18 | - | pass |
 | `folk/bye_snowman` | Voices | Snowman says goodbye | an affectionate farewell | say, say, say, snow | layered | -33.4 / -21.5 | 17.0 / - | 8/128 @ 0.013573 | 34 | - | pass |
 | `folk/cold_alien` | Voices | Alien shivers | breath catching in the cold | breath, say, say, say, say, say, snow | layered | -32.5 / -23.4 | 17.3 / - | 5/128 @ 0.018909 | 14 | - | pass |
@@ -341,7 +341,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/cold_hedgehog` | Voices | Hedgehog shivers | breath catching in the cold | breath, pig, pig, pig, pig, pig, rub | layered | -34.2 / -24.2 | 16.4 / - | 6/128 @ 0.016307 | 10 | - | pass |
 | `folk/cold_lantern` | Voices | Lantern shivers | breath catching in the cold | breath, say, say, say, say, say, squeak | layered | -32.7 / -22.4 | 16.6 / - | 5/128 @ 0.018320 | 20 | - | pass |
 | `folk/cold_matchbox` | Voices | Matchbox shivers | breath catching in the cold | breath, mouse, mouse, mouse, mouse, mouse, ticks | layered | -33.8 / -23.9 | 33.7 / - | 18/128 @ 0.020108 | 4 | - | pass |
-| `folk/cold_moth` | Voices | Moth shivers | breath catching in the cold | breath, say, say, say, say, say, wing | layered | -34.5 / -19.2 | 33.5 / - | 14/128 @ 0.008895 | 16 | - | pass |
+| `folk/cold_fox` | Voices | Snow fox shivers | breath catching in the cold | breath, say, say, say, say, say, rub | layered | -33.5 / -21.2 | 32.3 / - | 6/128 @ 0.016322 | 18 | - | pass |
 | `folk/cold_paper` | Voices | Paper shivers | breath catching in the cold | breath, say, say, say, say, say, paper | layered | -32.6 / -18.7 | 16.4 / - | 5/128 @ 0.018645 | 16 | - | pass |
 | `folk/cold_snowman` | Voices | Snowman shivers | breath catching in the cold | breath, say, say, say, say, say, snow | layered | -32.3 / -20.9 | 15.8 / - | 5/128 @ 0.020213 | 18 | - | pass |
 | `folk/cough_alien` | Voices | Alien coughs | a short interruption | cough, snow | layered | -34.4 / -22.1 | 17.4 / - | 5/128 @ 0.024455 | 14 | - | pass |
@@ -350,7 +350,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/cough_hedgehog` | Voices | Hedgehog coughs | a short interruption | cough, rub | layered | -30.0 / -22.7 | 16.3 / - | 4/128 @ 0.020483 | 16 | - | pass |
 | `folk/cough_lantern` | Voices | Lantern coughs | a short interruption | cough, squeak | layered | -29.4 / -22.7 | 17.0 / - | 5/128 @ 0.038180 | 18 | - | pass |
 | `folk/cough_matchbox` | Voices | Matchbox coughs | a short interruption | cough, ticks | layered | -33.5 / -22.0 | 16.4 / - | 4/128 @ 0.025992 | 6 | - | pass |
-| `folk/cough_moth` | Voices | Moth coughs | a short interruption | cough, wing | layered | -29.4 / -22.5 | 16.0 / - | 1/128 @ 0.049953 | 16 | - | pass |
+| `folk/cough_fox` | Voices | Snow fox coughs | a short interruption | cough, rub | layered | -34.3 / -22.1 | 17.5 / - | 5/128 @ 0.023894 | 16 | - | pass |
 | `folk/cough_paper` | Voices | Paper coughs | a short interruption | cough, paper | layered | -34.6 / -25.1 | 31.6 / - | 5/128 @ 0.018284 | 14 | - | pass |
 | `folk/cough_snowman` | Voices | Snowman coughs | a short interruption | cough, snow | layered | -33.4 / -24.9 | 16.6 / - | 4/128 @ 0.019552 | 18 | - | pass |
 | `folk/glass` | Voices | Glass contact | a tap beside the seat | glass, glass | layered | -35.3 / -21.1 | 17.0 / - | 4/128 @ 0.028797 | 36 | - | pass |
@@ -360,7 +360,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/hum_hedgehog` | Voices | Hedgehog hums | contented company | pig, pig, pig | layered | -41.7 / -35.0 | 16.8 / - | 15/128 @ 0.008920 | 18 | - | pass |
 | `folk/hum_lantern` | Voices | Lantern hums | contented company | squeak, say, say, say | layered | -40.4 / -26.5 | 15.4 / - | 9/128 @ 0.005824 | 30 | - | pass |
 | `folk/hum_matchbox` | Voices | Matchbox hums | contented company | mouse, mouse, mouse | layered | -40.0 / -29.4 | 16.5 / - | 23/128 @ 0.011568 | 22 | - | pass |
-| `folk/hum_moth` | Voices | Moth hums | contented company | wing, say, say, say | layered | -40.3 / -25.2 | 17.0 / - | 12/128 @ 0.005718 | 18 | - | pass |
+| `folk/hum_fox` | Voices | Snow fox hums | contented company | cloth, say, say, say | layered | -42.5 / -32.1 | 25.2 / - | 1/128 @ 0.008338 | 28 | - | pass |
 | `folk/hum_paper` | Voices | Paper hums | contented company | paper, say, say, say | layered | -38.4 / -25.8 | 16.7 / - | 31/128 @ 0.003063 | 22 | - | pass |
 | `folk/hum_snowman` | Voices | Snowman hums | contented company | snow, say, say, say | layered | -37.9 / -25.4 | 16.7 / - | 1/128 @ 0.011512 | 40 | - | pass |
 | `folk/lamp` | Voices | A lamp comes on | a small catch engages | switch, bulb | layered | -35.6 / -16.2 | 32.3 / - | 25/128 @ 0.013797 | 38 | - | pass |
@@ -373,7 +373,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/sit_hedgehog` | Voices | Hedgehog sits down | a small weight on the seat | cloth, rub | layered | -33.7 / -25.9 | 16.3 / - | 1/128 @ 0.018723 | 18 | - | pass |
 | `folk/sit_lantern` | Voices | Lantern sits down | a small weight on the seat | cloth, squeak | layered | -34.8 / -28.4 | 16.0 / - | 2/128 @ 0.006645 | 18 | - | pass |
 | `folk/sit_matchbox` | Voices | Matchbox sits down | a small weight on the seat | cloth, ticks | layered | -35.7 / -24.9 | 15.6 / - | 11/128 @ 0.017893 | 18 | - | pass |
-| `folk/sit_moth` | Voices | Moth sits down | a small weight on the seat | cloth, wing | layered | -33.3 / -17.7 | 17.4 / - | 1/128 @ 0.018613 | 18 | - | pass |
+| `folk/sit_fox` | Voices | Snow fox sits down | a small weight on the seat | cloth, rub | layered | -37.0 / -25.7 | 33.8 / - | 3/128 @ 0.010221 | 18 | - | pass |
 | `folk/sit_paper` | Voices | Paper sits down | a small weight on the seat | cloth, paper | layered | -34.8 / -16.6 | 33.7 / - | 2/128 @ 0.006645 | 18 | - | pass |
 | `folk/sit_snowman` | Voices | Snowman sits down | a small weight on the seat | cloth, snow | layered | -36.5 / -26.1 | 31.4 / - | 1/128 @ 0.026329 | 18 | - | pass |
 | `folk/sleep_alien` | Voices | Alien dozes | quiet slow breathing | breath | single | -31.8 / -21.5 | 17.1 / - | 7/128 @ 0.024994 | 20 | - | pass |
@@ -382,7 +382,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/sleep_hedgehog` | Voices | Hedgehog dozes | quiet slow breathing | breath | single | -31.2 / -21.9 | 16.3 / - | 1/128 @ 0.016936 | 22 | - | pass |
 | `folk/sleep_lantern` | Voices | Lantern dozes | quiet slow breathing | breath | single | -31.0 / -21.5 | 17.6 / - | 4/128 @ 0.029038 | 28 | - | pass |
 | `folk/sleep_matchbox` | Voices | Matchbox dozes | quiet slow breathing | breath | single | -29.3 / -20.4 | 17.5 / - | 4/128 @ 0.035793 | 22 | - | pass |
-| `folk/sleep_moth` | Voices | Moth dozes | quiet slow breathing | breath | single | -30.5 / -20.4 | 16.1 / - | 4/128 @ 0.023749 | 30 | - | pass |
+| `folk/sleep_fox` | Voices | Snow fox dozes | quiet slow breathing | breath | single | -29.7 / -20.4 | 25.0 / - | 5/128 @ 0.031534 | 26 | - | pass |
 | `folk/sleep_paper` | Voices | Paper dozes | quiet slow breathing | breath | single | -31.5 / -21.9 | 16.5 / - | 7/128 @ 0.027191 | 20 | - | pass |
 | `folk/sleep_snowman` | Voices | Snowman dozes | quiet slow breathing | breath | single | -29.3 / -20.4 | 15.4 / - | 3/128 @ 0.037478 | 46 | - | pass |
 | `folk/stand` | Voices | A passenger gets up | cloth sliding off a seat | floor, stretch | layered | -32.5 / -21.3 | 34.5 / - | 5/128 @ 0.021611 | 28 | - | pass |
@@ -392,7 +392,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/step_hedgehog` | Voices | Hedgehog takes a step | a light tread beside the crew | rub | single | -45.1 / -32.2 | 33.9 / - | 6/128 @ 0.003784 | 0 | - | pass |
 | `folk/step_lantern` | Voices | Lantern takes a step | a light tread beside the crew | squeak | single | -42.4 / -32.4 | 16.6 / - | 10/128 @ 0.004691 | 24 | - | pass |
 | `folk/step_matchbox` | Voices | Matchbox takes a step | a light tread beside the crew | ticks | single | -43.0 / -30.1 | 33.7 / - | 15/128 @ 0.004425 | 4 | - | pass |
-| `folk/step_moth` | Voices | Moth takes a step | a light tread beside the crew | wing | single | -43.4 / -24.6 | 16.3 / - | 27/128 @ 0.002999 | 16 | - | pass |
+| `folk/step_fox` | Voices | Snow fox takes a step | a light tread beside the crew | rub | single | -41.2 / -32.5 | 32.4 / - | 2/128 @ 0.006597 | 0 | - | pass |
 | `folk/step_paper` | Voices | Paper takes a step | a light tread beside the crew | paper | single | -41.5 / -20.2 | 33.7 / - | 6/128 @ 0.005800 | 32 | - | pass |
 | `folk/step_snowman` | Voices | Snowman takes a step | a light tread beside the crew | snow | single | -37.5 / -27.0 | 33.7 / - | 1/128 @ 0.009772 | 34 | - | pass |
 | `folk/thanks_alien` | Voices | Alien receives help | a grateful answer | say, say, snow | layered | -38.6 / -22.7 | 16.4 / - | 1/128 @ 0.013108 | 14 | - | pass |
@@ -401,7 +401,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk/thanks_hedgehog` | Voices | Hedgehog receives help | a grateful answer | pig, pig, rub | layered | -36.0 / -26.5 | 17.1 / - | 18/128 @ 0.013606 | 0 | - | pass |
 | `folk/thanks_lantern` | Voices | Lantern receives help | a grateful answer | say, say, squeak | layered | -35.0 / -22.6 | 15.8 / - | 10/128 @ 0.013777 | 26 | - | pass |
 | `folk/thanks_matchbox` | Voices | Matchbox receives help | a grateful answer | mouse, mouse, ticks | layered | -35.2 / -23.0 | 15.9 / - | 25/128 @ 0.002076 | 4 | - | pass |
-| `folk/thanks_moth` | Voices | Moth receives help | a grateful answer | say, say, wing | layered | -35.7 / -18.3 | 33.3 / - | 14/128 @ 0.009001 | 16 | - | pass |
+| `folk/thanks_fox` | Voices | Snow fox receives help | a grateful answer | say, say, rub | layered | -36.5 / -22.0 | 16.2 / - | 15/128 @ 0.011185 | 20 | - | pass |
 | `folk/thanks_paper` | Voices | Paper receives help | a grateful answer | say, say, paper | layered | -35.1 / -22.6 | 16.6 / - | 20/128 @ 0.011161 | 16 | - | pass |
 | `folk/thanks_snowman` | Voices | Snowman receives help | a grateful answer | say, say, snow | layered | -34.5 / -22.3 | 16.7 / - | 9/128 @ 0.012719 | 34 | - | pass |
 | `folk/unfold` | Voices | A fold opens | a soft paper edge | joint, stretch | layered | -29.2 / -14.3 | 17.2 / - | 4/128 @ 0.038294 | 36 | - | pass |

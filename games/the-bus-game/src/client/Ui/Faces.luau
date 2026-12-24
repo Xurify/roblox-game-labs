@@ -132,53 +132,28 @@ function draw.hare(c, how)
 	dab(c, oval(60, 81, 4.6, 3.3), pink, { y0 = 77, y1 = 85, line = 1 })
 	c:fill(pen({ 60, 84, 60, 88 }, 1.4), INK)
 	mouth(c, 60, 88, 7)
-	dab(c, box(60, 93, 4, 3.6, 1.4), hex("FFF8E8"), { line = 1, flat = true })
-	c:fill(pen({ 60, 90, 60, 96 }, 0.9), INK)
 	for _, s in { -1, 1 } do
 		c:fill(pen({ 60 + s * 21, 85, 60 + s * 36, 81 }, 0.9), hex("7A4A34"))
 		c:fill(pen({ 60 + s * 21, 88, 60 + s * 36, 89 }, 0.9), hex("7A4A34"))
 	end
 end
-function draw.moth(c, how)
-	local fur, wing = hex("EBDDBB"), hex("B98A5E")
+function draw.fox(c, how)
+	local fur, dark, pink = hex("F4EFE8"), hex("8C93A8"), hex("F0A5A0")
+	-- the tail looks out behind one shoulder
+	dab(c, both(oval(22, 96, 13, 24, 14), circle(20, 76, 9)), fur, { y0 = 64, y1 = 122, seed = 5 })
+	c:fill(circle(19, 72, 7), dark)
 	for _, s in { -1, 1 } do
-		-- wings folded behind the shoulders
-		local w = oval(60 + s * 38, 104, 24, 30, s * 24)
-		dab(c, w, wing, { y0 = 72, y1 = 124, seed = 5 })
-		c:fill(minus(grow(w, -6), grow(w, -9)), function()
-			return 0.95, 0.86, 0.68, 0.7
-		end)
-		local spot = circle(60 + s * 42, 98, 7)
-		dab(c, spot, hex("E8963C"), { line = 1.2 })
-		c:fill(circle(60 + s * 42, 98, 3.2), hex("3A2230"))
-		-- feelers like feathers
-		local p = curve({ 60 + s * 10, 50, 60 + s * 22, 30, 60 + s * 40, 16 }, 6)
-		c:fill(pen(p, 4), INK)
-		c:fill(pen(p, 1.8), wing)
-		for i = 3, #p / 2 - 1 do
-			local x, y = p[i * 2 - 1], p[i * 2]
-			local l = 11 * (1 - math.abs(i - 7) / 9)
-			c:fill(pen({ x, y, x + s * l * 0.1 - 1, y - l }, 1.9), wing)
-			c:fill(pen({ x, y, x + s * l * 0.9, y + l * 0.5 }, 1.9), wing)
-		end
+		dab(c, pen(curve({ 60 + s * 17, 56, 60 + s * 23, 42, 60 + s * 27, 31 }, 6), 15), fur, { y0 = 20, y1 = 60 })
+		c:fill(circle(60 + s * 27.5, 28, 6.2), dark)
+		c:fill(pen(curve({ 60 + s * 18, 52, 60 + s * 22, 43, 60 + s * 24.5, 37 }, 6), 6), pink)
 	end
-	-- a thick collar of fluff
-	local points = {}
-	for i = 0, 47 do
-		local a = i / 48 * math.pi * 2
-		local r = if i % 2 == 0 then 1 else 0.86
-		table.insert(points, 60 + cos(a) * 33 * r)
-		table.insert(points, 112 + sin(a) * 19 * r)
-	end
-	dab(c, poly(points, 1), hex("F6EDD6"), { y0 = 94, y1 = 126 })
-	local head = rough(oval(60, 73, 27, 25), 1.1, 3, 6)
-	dab(c, head, fur, { y0 = 46, y1 = 102 })
-	eyes(c, how, 60, 73, 13.5, 8.4)
-	blush(c, 60, 87, 19)
-	mouth(c, 60, 88, 4.5, 2.2)
-	for i = -2, 2 do
-		c:fill(pen({ 60 + i * 5, 52, 60 + i * 6.4, 45 - (2 - math.abs(i)) * 1.5 }, 2.4), hex("D9C294"))
-	end
+	jumper(c, hex("5F84BC"), 36)
+	local head = rough(both(oval(60, 71, 29, 26), oval(60, 82, 32, 19)), 0.6, 4, 2)
+	dab(c, head, fur, { y0 = 42, y1 = 104 })
+	eyes(c, how, 60, 72, 15, 7.4)
+	blush(c, 60, 86, 22)
+	dab(c, oval(60, 82, 5, 3.6), hex("4A3A48"), { y0 = 77, y1 = 86, line = 1 })
+	mouth(c, 60, 88, 6)
 end
 function draw.hedgehog(c, how)
 	local spike, face = hex("7A4E3A"), hex("EFD2A6")
@@ -381,7 +356,7 @@ end
 -- ---------------------------------------------------------------- what they wear
 Faces.CAP = {
 	hare = { 60, 48, -6 },
-	moth = { 60, 50, 5 },
+	fox = { 60, 48, 5 },
 	hedgehog = { 60, 34, -5 },
 	duckling = { 60, 43, 6 },
 	mole = { 60, 42, 0 },
@@ -429,7 +404,7 @@ end
 -- one paw that waves, 40 x 56, turns around its lower end
 Faces.FUR = {
 	hare = hex("C48A5A"),
-	moth = hex("EBDDBB"),
+	fox = hex("F4EFE8"),
 	hedgehog = hex("C08E66"),
 	duckling = hex("F7CB45"),
 	mole = hex("8A7480"),

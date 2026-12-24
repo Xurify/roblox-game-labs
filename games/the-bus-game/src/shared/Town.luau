@@ -32,7 +32,7 @@ Town.HOMES = {
 	fam_03 = { place = "plc_06", kind = "cat", colour = "D98BB0", mark = "bell" },
 	fam_04 = { place = "plc_07", kind = "mouse", colour = "E8DCC0", mark = "cheese" },
 	fam_05 = { place = "plc_05", kind = "owl", colour = "7A5BA8", mark = "moon" },
-	fam_06 = { place = "plc_07", kind = "moth", colour = "8C6A4F", mark = "candle" },
+	fam_06 = { place = "plc_07", kind = "fox", colour = "8C6A4F", mark = "candle" },
 	fam_07 = { place = "plc_14", kind = "duckling", colour = "3E8FB0", mark = "anchor" },
 	fam_08 = { place = "plc_13", kind = "frog", colour = "2F7F6B", mark = "leaf" },
 	fam_09 = { place = "plc_08", kind = "duckling", colour = "F08A3C", mark = "star" },
@@ -46,13 +46,13 @@ export type Kid = { kind: string, home: string }
 Town.KIDS = {} :: { [string]: Kid }
 do
 	local list = {
-		{ "lantern", { "hare", "moth", "hedgehog", "mouse", "owl", "cat", "frog", "duckling" } },
+		{ "lantern", { "hare", "fox", "hedgehog", "mouse", "owl", "cat", "frog", "duckling" } },
 		{ "fam_01", { "hare", "hare", "hare" } },
 		{ "fam_02", { "hedgehog", "hedgehog", "hedgehog" } },
 		{ "fam_03", { "cat", "cat", "cat" } },
 		{ "fam_04", { "mouse", "mouse", "mouse" } },
 		{ "fam_05", { "owl", "owl" } },
-		{ "fam_06", { "moth", "moth", "moth" } },
+		{ "fam_06", { "fox", "fox", "fox" } },
 		{ "fam_07", { "duckling", "duckling", "duckling" } },
 		{ "fam_08", { "frog", "frog", "frog" } },
 		{ "fam_09", { "duckling", "duckling" } },
@@ -71,9 +71,42 @@ end
 
 -- figures: which kinds exist from which round of building on (docs/contract.md, "Rounds")
 Town.ROUND = {
-	{ "hare", "moth", "hedgehog", "duckling" },
+	{ "hare", "fox", "hedgehog", "duckling" },
 	{ "mouse", "frog", "cat", "owl" },
 	{ "goldfish", "pufferfish", "seahorse" },
 }
+
+-- Who opens the door for these kids: grown-ups are always what their kids are. In the Lantern House many families live side by
+-- side, so there the parents of whoever gets off come down. The first one is for the first kid
+function Town.family(home: string, kids: { any }): { string }
+	local h = Town.HOMES[home]
+	local out: { string } = {}
+	if home ~= "lantern" then
+		return { if h then h.kind else "hare" }
+	end
+	for _, r in kids do
+		if r.home == home and not table.find(out, r.kind) then
+			table.insert(out, r.kind)
+		end
+	end
+	if #out == 0 then
+		table.insert(out, "hedgehog")
+	end
+	return out
+end
+
+-- the same for a stop of a trip: whoever got on before it
+function Town.familyAt(home: string, plan: any, stop: any): { string }
+	local kids = {}
+	for _, leg in if plan then plan.legs else {} do
+		if leg.stop.place == stop.place and leg.stop.seed == stop.seed then
+			break
+		end
+		for _, w in leg.stop.waiting do
+			table.insert(kids, w.rider)
+		end
+	end
+	return Town.family(home, kids)
+end
 
 return Town

@@ -75,7 +75,7 @@ local function film(name: string, n: number, gap: number)
 end
 
 local HOMES = { "lantern", "fam_01", "fam_02", "fam_09", "fam_06", "fam_07" }
-local KIDS = { "hare", "moth", "hedgehog", "duckling" }
+local KIDS = { "hare", "fox", "hedgehog", "duckling" }
 local SHOW: { [string]: () -> () } = {}
 
 -- a small room at y 40: warm boards, a wall, a low sun behind the camera and a lamp
@@ -308,18 +308,18 @@ end
 
 function SHOW.grown()
 	studio()
-	local list = { { "hare", "fam_01" }, { "hedgehog", "fam_02" }, { "duckling", "fam_09" } }
+	local list = { { "hare", "fam_01" }, { "hedgehog", "fam_02" }, { "duckling", "fam_09" }, { "fox", "fam_06" } }
 	for i, w in list do
-		local x = -8.4 + i * 4.6 - 0.45
+		local x = -11.4 + i * 4.8 - 0.45
 		for n = 1, 2 do
 			put(w[1], n, cf(x - 3.15 + n * 2.1, 40, 0), { grown = true, home = w[2] }, true)
 		end
 		put(w[1], i + 1, cf(x, 40, -1.5), { home = w[2] }, true)
 	end
-	kit.look(v3(0, 44.4, -10), v3(0, 42.8, 0))
+	kit.look(v3(0, 44.4, -12), v3(0, 42.8, 0))
 	shot("grown-front", 1.5)
-	for i = 1, 3 do
-		local x = -8.4 + i * 4.6 - 0.45
+	for i = 1, 4 do
+		local x = -11.4 + i * 4.8 - 0.45
 		kit.look(v3(x, 44.2, -5.6), v3(x, 43.4, 0))
 		shot("family-" .. i, 0.5)
 	end
@@ -634,7 +634,7 @@ function SHOW.gate()
 	lamps()
 	workspace.CurrentCamera.FieldOfView = 50
 	part(v3(60, 1, 60), cf(16, -2, -16), "8A8478")
-	local kinds = { "duckling", "moth", "hare", "hedgehog", "hare" }
+	local kinds = { "duckling", "fox", "hare", "hedgehog", "hare" }
 	local spots =
 		{ BusPlan.CARD_SPOTS[1], BusPlan.CARD_SPOTS[2], BusPlan.CARD_SPOTS[3], v3(12.5, -1.5, -16), v3(24, -1.5, -16) }
 	for i, p in spots do

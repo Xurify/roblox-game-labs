@@ -1005,10 +1005,14 @@ function Trip.place(self: Trip, user: number, at: V)
 	m.at = at
 	-- between the walls and on the floor. The strip in front of the nose is outside: whoever walks back from a tree there
 	-- was once taken for inside and left standing on the road
+	local was = m.inside
 	m.inside = math.abs(at.X) < self.bus.WIDTH / 2 + 0.2
 		and at.Z > 1.2 - self.bus.LENGTH / 2
 		and at.Z < self.bus.LENGTH / 2 + 0.4
 		and at.Y > -0.7
+	if m.inside ~= was then
+		Trip.crew(self) -- the sign with the next step asks where you are
+	end
 end
 
 function Trip.feel(self: Trip, user: number, steer: any, slow: any, arms: any)
@@ -1760,7 +1764,7 @@ local function doze(self: Trip, stop: any)
 	else
 		-- on the first trip it is the smallest one: Tessa
 		for i, r in tired do
-			if r.rider.kind == "moth" then
+			if r.rider.kind == "fox" then
 				table.insert(tired, 1, table.remove(tired, i) :: R)
 				break
 			end
@@ -1829,7 +1833,7 @@ local function cardSpots(self: Trip): { any }
 	return l
 end
 local function cards(self: Trip)
-	tell(self, "cards", { spots = cardSpots(self) })
+	tell(self, "cards", { spots = cardSpots(self), waiting = table.clone(self.queue or {}) })
 end
 local function comeIn(self: Trip, spot: number, how: string)
 	local c = self.spots[spot]
@@ -2955,9 +2959,11 @@ local function use(self: Trip, m: Member, job: string)
 		end
 		for spot = 1, 3 do
 			local c = self.spots[spot]
-			if c and c.w.rider.id == n and near(self, m, bus.CARD_SPOTS[spot], self.tune.CARD_REACH) then
+			local rescue = self.plan.legs[self.leg].stop.kind == "rescue"
+			local at = bus.CARD_SPOTS[if rescue then 2 else spot]
+			if c and c.w.rider.id == n and near(self, m, at, self.tune.CARD_REACH) then
 				m.did = self.t
-				credit(self, m.user, if self.plan.legs[self.leg].stop.kind == "rescue" then "rescuer" else nil, 2, kind)
+				credit(self, m.user, if rescue then "rescuer" else nil, 2, kind)
 				if kind == "wave" then
 					comeIn(self, spot, "wave")
 					return

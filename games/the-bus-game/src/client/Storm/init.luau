@@ -28,7 +28,8 @@ local LEAF = { c(214, 142, 58), c(196, 100, 48), c(150, 146, 64), c(228, 174, 78
 
 -- quick jobs that wait for nothing: one after the other, while the bus stands in the workshop
 local function load(self: any)
-	local matt: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.Concrete }
+	-- they stand against the evening light: lit by the shade alone they were black holes in the sky over a bright meadow
+	local matt: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.Neon }
 	local far: { MeshPart? } = {}
 	for i = 1, 2 do
 		far[i] = Clouds.tower(i * 4):build(matt)
@@ -80,23 +81,32 @@ local function load(self: any)
 		end
 	end
 	do
-		local p = Fx.part(self.box, Vector3.one, AWAY, Color3.new(1, 1, 1))
-		p.Transparency = 1
-		local g = Instance.new("BillboardGui")
-		g.Size, g.LightInfluence, g.MaxDistance, g.Adornee = UDim2.fromScale(2900, 560), 0, 3000, p
-		-- the picture is graded grey and green in the wave: it has to shine to stay gold
-		g.Brightness = 3.4
-		local image = Instance.new("ImageLabel")
-		image.BackgroundTransparency, image.ImageTransparency, image.Size = 1, 1, UDim2.fromScale(1, 1)
+		-- two panels side by side that stand still at the end of the world. A picture that turns to the camera stood right before
+		-- your eyes as soon as you looked to the side: at every stop near the storm the houses were washed out in yellow
 		local picture = Clouds.evening()
-		if picture then
-			image.ImageContent = picture
-		else
-			image.Visible = false
+		local halves = {}
+		for i = 0, 1 do
+			local p = Fx.part(self.box, v3(1450, 560, 1), AWAY, Color3.new(1, 1, 1))
+			p.Transparency, p.CastShadow = 1, false
+			local g = Instance.new("SurfaceGui")
+			g.Face, g.LightInfluence, g.MaxDistance = Enum.NormalId.Back, 0, 3000
+			g.SizingMode, g.CanvasSize, g.ClipsDescendants =
+				Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(725, 280), true
+			-- the picture is graded grey and green in the wave: it has to shine to stay gold
+			g.Brightness = 3.4
+			local image = Instance.new("ImageLabel")
+			image.BackgroundTransparency, image.ImageTransparency = 1, 1
+			image.Size, image.Position = UDim2.fromScale(2, 1), UDim2.fromScale(-i, 0)
+			if picture then
+				image.ImageContent = picture
+			else
+				image.Visible = false
+			end
+			image.Parent = g
+			g.Parent = p
+			halves[i + 1] = { part = p, image = image, x = -725 + i * 1450 }
 		end
-		image.Parent = g
-		g.Parent = p
-		self.evening = { part = p, image = image, k = 0 }
+		self.evening = { halves = halves, k = 0 }
 	end
 	-- from below no lamp reaches it: lit like everything else it was one flat dark board over the windscreen
 	local lid = Clouds.lid():build({ smooth = 70, material = Enum.Material.Neon, name = "Lid" })
@@ -311,16 +321,9 @@ local function clouds(self: any, dt: number)
 	step += (pi / 3 - step) * self.ring
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	local t: number = self.t
-	if close ~= self.close then
-		self.close = close
-		for _, w in self.walls do
-			if w.far then
-				-- never both half gone: first the new one is there, then the old one goes
-				w.part.Transparency = 1 - clamp(close * 2, 0, 1)
-				w.far.Transparency = clamp(close * 2 - 1, 0, 1)
-			end
-		end
-	end
+	self.close = close
+	-- never half gone: see-through heaps look like glass. The new ones rise behind the hills first, then the old ones sink
+	local up, down = 1 - clamp(close * 2, 0, 1), clamp(close * 2 - 1, 0, 1)
 	for i, w in self.walls do
 		local a = (i - 3.5) * step + turn + sin(t * 0.21 + i) * 0.02
 		local r = R + (i % 2) * 46 * (1 - self.ring) + sin(t * 0.5 + i * 2.1) * 9
@@ -330,14 +333,14 @@ local function clouds(self: any, dt: number)
 		local at = v3(sin(a) * r, -26 - out * 150 + sin(t * 0.33 + i * 1.3) * 7, cos(a) * r)
 		local place = CFrame.lookAt(at, v3(0, at.Y, 0)) * ang(sin(t * 0.4 + i) * 0.025, 0, sin(t * 0.27 + i * 2) * 0.03)
 		table.insert(parts, w.part)
-		table.insert(frames, if close > 0 or not w.far then place * w.off else AWAY)
+		table.insert(frames, if close > 0 or not w.far then cf(0, -up * up * 340, 0) * place * w.off else AWAY)
 		if w.far then
 			table.insert(parts, w.far)
-			table.insert(frames, if close < 1 then place * w.farOff else AWAY)
+			table.insert(frames, if close < 1 then cf(0, -down * down * 340, 0) * place * w.farOff else AWAY)
 		end
 	end
-	local tint = Color3.new(1, 1, 1):Lerp(c(128, 140, 160), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
-	tint = tint:Lerp(c(206, 214, 240), self.ring)
+	local tint = c(150, 150, 160):Lerp(c(206, 214, 222), math.max(near, clamp((26 - self.shown) / 26, 0, 1) * 0.6))
+	tint = tint:Lerp(c(150, 158, 184), self.ring)
 	if not self.tint or math.abs(tint.R - self.tint.R) > 0.006 then
 		self.tint = tint
 		for _, w in self.walls do
@@ -391,10 +394,14 @@ local function clouds(self: any, dt: number)
 		local k = clamp(math.max(near, (24 - self.shown) / 24), 0, 1) * (1 - self.ring)
 		if k ~= evening.k then
 			evening.k = k
-			evening.image.ImageTransparency = 1 - k
+			for _, h in evening.halves do
+				h.image.ImageTransparency = 1 - k
+			end
 		end
-		table.insert(parts, evening.part)
-		table.insert(frames, if k > 0.01 then cf(0, 226, -960) else AWAY)
+		for _, h in evening.halves do
+			table.insert(parts, h.part)
+			table.insert(frames, if k > 0.01 then cf(h.x, 226, -960) else AWAY)
+		end
 	end
 	if self.lid then
 		-- its edge: behind the wall while the storm is far, high above the road ahead of the bus in the wave

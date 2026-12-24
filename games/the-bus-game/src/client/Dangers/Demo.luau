@@ -16,7 +16,7 @@ function Demo.play(kit: any)
 	Dangers.load()
 	local kids = {}
 	for i, seat in { 1, 3, 4, 6, 7, 10 } do
-		local f = kit.folk.new(kit.parent, ({ "hare", "moth", "duckling" })[i % 3 + 1], i, {})
+		local f = kit.folk.new(kit.parent, ({ "hare", "fox", "duckling" })[i % 3 + 1], i, {})
 		f:sit(BusPlan.SEATS[seat].at, true)
 		table.insert(kids, f)
 	end

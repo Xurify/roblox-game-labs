@@ -29,7 +29,7 @@ All parts build round 1 completely, prove it, commit, and only then go on. Never
 
 | | 1: dry town, trips 1 to 5 | 2: boat, trips 6 to 10 | 3: submarine, trips 11 to 15 |
 |---|---|---|---|
-| Kids | hare, moth, hedgehog, duckling | mouse, frog, cat, owl | goldfish, pufferfish, seahorse |
+| Kids | hare, snow fox, hedgehog, duckling | mouse, frog, cat, owl | goldfish, pufferfish, seahorse |
 | Aliens | copy, false extinguisher | bag, lunchbox, umbrella, bell | starfish |
 | Needs | cold, thirsty, fight, asleep, scared (storm only), toilet (B) | sick | dry |
 | Trouble | tree, mud, tyre (B) | geese, steam, door, headlamps | hole |
@@ -94,7 +94,7 @@ The server runs `Sim/Trip`, a pure state machine: `step(dt)` and `act(player, to
 **A stop, second by second.** 8 s before: `soon`, clients build the place. 5 s before: kids who live there stand up and walk to the door (`up`); who sleeps has to be woken. 0: bus stands, `phase`, door opens in 0.6 s. The kids get off one per second, the family waves. Waiting kids: three on the card spots, each hurries in after 4 s or when waved in, the next one moves up. Nothing left to do: with everybody inside the door shuts after 2 s. The driver may press the horn at any time: 3 s, then `rope` for whoever is outside. By itself the horn comes 3 s before `stop.seconds` are over.
 **Kids left over** on the pavement run in when the horn sounds. Nobody is ever left at the school. **Kids whose street is not on the route today** sleep at Lantern House; that counts as home.
 
-**First trip of somebody new:** `Sample.plan()`, about 3:00, without tree and storm wave: shelter, a duckling pulled in, school, Lantern House where the moth has to be carried to its door. One alien. `Sample.show()` is the older, longer one with one of everything, for demos and tests.
+**First trip of somebody new:** `Sample.plan()`, about 3:00, without tree and storm wave: shelter, a duckling pulled in, school, Lantern House where the snow fox has to be carried to its door. One alien. `Sample.show()` is the older, longer one with one of everything, for demos and tests.
 **Every other trip** comes out of `Sim/Plan`: a shuffled deck of five orders of stops for each stage, so no two trips of a stage have the same one, and never two stretches of the same kind in a row (measured over 30 trips x 40 seeds, `tests/plan.spec.luau`). Trip 2 begins with the tree and has the first wave. **Trip 3:** one leg has `change = boat` at 0.3 and back to dry at 0.95. Legs never grow above 35 s (the wave leg 60, with a big wave 75). About 5 minutes.
 **Lou's presents:** after trip 1 a brighter lamp, after trip 2 the second mug holder: `part {id, step = "on", gift = true}` and `say mch_gift_1/2`.
 
@@ -275,7 +275,7 @@ Everything here is played by the rules, told by the server, and has a plain stan
 **Holding the key** (`Hands`): every job of the kind `hold` begins as soon as you are close enough while the key is down, also after a "no" from the server, and goes on with the next one of its kind (jack, then wheel; one scared kid, then the next). A sign that shows progress must follow `work {job, done}`, not the key.
 
 ### Carry them home (`carry`, in `Trip`)
-Some kids sleep at their stop: the moth at the end of trip 1, one in trip 2, later 20 % at homes and 14 % at Lantern House, at most two. Nobody wakes them: `take:<id>` at the seat, walk (12 instead of 16 studs a second), `give` at the front door. The stop lasts 12 s longer for each. After 16 s the grown-up comes and fetches it. +4 coins, +10 courage, drawing `sleep`.
+Some kids sleep at their stop: the snow fox at the end of trip 1, one in trip 2, later 20 % at homes and 14 % at Lantern House, at most two. Nobody wakes them: `take:<id>` at the seat, walk (12 instead of 16 studs a second), `give` at the front door. The stop lasts 12 s longer for each. After 16 s the grown-up comes and fetches it. +4 coins, +10 courage, drawing `sleep`.
 | Message | Data | Draw |
 |---|---|---|
 | `lift` | `id, by` | figure `carried(() -> CFrame)`: the middle of both arms; sound `kid_lift`, moment `lift` |
@@ -487,7 +487,7 @@ The owner wants 240 frames a second and never less beauty for it. Lines marked *
 | Lights with shadows | 3 in all: two in the bus, one outside. No light in a figure except the glow of a lantern |
 | Open EditableMeshes | 6 in the whole game, in one queue: always `src/client/Kit/Mesh`, never a copy. `build` may return nil: show the stand-in |
 | New pictures (EditableImage) | 256 x 256 as a rule, 12 for each part *, closed after use |
-| Ready to play | bus, workshop, first shelter, hare, moth and duckling. The rest is made on the first roads |
+| Ready to play | bus, workshop, first shelter, hare, snow fox and duckling. The rest is made on the first roads |
 
 Same kind, same mesh: clone templates, colour with the vertex colours or `Color`. Things that never move are one mesh, not twenty parts.
 

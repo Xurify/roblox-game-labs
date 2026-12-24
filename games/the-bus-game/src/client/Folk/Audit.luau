@@ -32,7 +32,7 @@ local PEOPLE: { Who } = {
 	{ name = "mrs-park", kind = "teacher" },
 	{ name = "alien", kind = "alien", o = { home = "lantern" }, aim = Vector3.new(0, -0.45, 0) },
 	{ name = "hare-kid", kind = "hare", o = { home = "fam_01" } },
-	{ name = "moth-kid", kind = "moth", o = { home = "fam_02" } },
+	{ name = "fox-kid", kind = "fox", o = { home = "fam_02" } },
 	{ name = "hedgehog-kid", kind = "hedgehog", o = { home = "fam_09" } },
 	{ name = "duckling-kid", kind = "duckling", o = { home = "lantern" } },
 	{ name = "hare-father", kind = "hare", look = 2, o = { grown = true, home = "fam_01" } },

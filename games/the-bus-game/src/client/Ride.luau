@@ -474,7 +474,8 @@ local function build(i: number, remaining: { [number]: boolean }?)
 	end
 	-- and who opens the door
 	local home = stop.home or (stop.kind == "lantern" and "lantern")
-	if home then
+	-- (a place that brings its own family already has somebody in the door)
+	if home and not (place :: any).family then
 		local f = D.folk.new(D.parent, Town.HOMES[home].kind, 40, { grown = true, home = home })
 		call(f, "wave", 12)
 		table.insert(extra, { f = f, base = BusPlan.FRONT_DOOR, at = at })
@@ -753,13 +754,20 @@ local function everything(d: any)
 	Ride.begun = true
 	-- Loading a landscape can yield. Never let an old snapshot overwrite newer crew or riders.
 	-- Replaying the current road makes a bank of transition mist only for the rejoining friend.
-	if not sameRoad and state.leg > 0 and D.road.jump then
-		call(D.road, "jump", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, state.dist)
-	elseif not sameRoad then
-		call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+	local function lay()
+		if not sameRoad and state.leg > 0 and D.road.jump then
+			call(D.road, "jump", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, state.dist)
+		elseif not sameRoad then
+			call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
+		end
+		if state == d.state and plan.legs[math.max(state.leg, 1)] == leg then
+			call(D.road, "setBumps", leg.bumps)
+		end
 	end
-	if state == d.state and plan.legs[math.max(state.leg, 1)] == leg then
-		call(D.road, "setBumps", leg.bumps)
+	if state.phase == "workshop" then
+		task.spawn(lay) -- the gate is shut: nobody waits at the wet windscreen for hills that cannot be seen
+	else
+		lay()
 	end
 end
 
@@ -772,6 +780,13 @@ function hear.phase(d)
 	local before, previous = state.phase, state.leg
 	state.phase, state.leg, state.since = d.phase, d.leg, d.since
 	if d.phase == "road" and d.leg ~= previous then
+		-- whoever has a seat is not left behind, whatever held it up on its way in
+		for _, fig in figures do
+			local loose = fig.arms or fig.out or fig.alien or (fig :: any).loo
+			if fig.seat and not loose and math.abs(position(fig).X) > BusPlan.INNER_X + 1.5 then
+				call(fig.f, "sit", BusPlan.SEATS[fig.seat].at, true)
+			end
+		end
 		-- a new leg begins where the last one ended
 		legStart = if previous > 0 then legStart + length(previous) else odo
 		roadStart = legStart
@@ -793,6 +808,7 @@ function hear.phase(d)
 		end
 	end
 	if d.phase == "stop" then
+		state.waiting, state.spots = nil, {} -- until the first cards are told, the plan counts
 		told = { dist = length(d.leg), speed = 0, x = 0, t = os.clock() }
 		D.kit.moment("arrive", { stop = plan.legs[d.leg].stop })
 		build(d.leg)
@@ -823,6 +839,8 @@ function hear.door(d)
 end
 function hear.cards(d)
 	cards = {}
+	state.spots = d.spots
+	state.waiting = d.waiting or state.waiting
 	local stop = plan.legs[state.leg].stop
 	local onSpot: { [number]: boolean } = {}
 	for _, c in d.spots do
@@ -843,7 +861,10 @@ function hear.cards(d)
 			fig.roll = nil
 			if (position(fig) - at).Magnitude > 0.6 then
 				call(fig.f, "walk", { at }, function()
-					call(fig.f, "place", cf(at) * OUTWARD)
+					-- let on while it still walked up: `place` would wipe its way to the seat, and it would stay on the kerb
+					if not fig.seat then
+						call(fig.f, "place", cf(at) * OUTWARD)
+					end
 				end, 7)
 			end
 			if spot and not (fig :: any).card then
@@ -2214,7 +2235,13 @@ function hear.say(d)
 		local fig = figures[by]
 		by = fig and fig.f
 	elseif by == "family" then
-		by = extra[1] and extra[1].f
+		by = nil
+		for _, p in places do
+			if p.leg == state.leg and p.place then
+				by = p.place.family
+			end
+		end
+		by = by or extra[1] and extra[1].f
 	end
 	D.kit.say(d.line, by, d.words)
 end
@@ -2425,9 +2452,10 @@ local function offers(): { [string]: any }
 	end
 	for id, spot in cards do
 		local fig = figures[id]
-		if fig and plan.legs[state.leg].stop.kind ~= "rescue" then
-			-- nobody gets on without a yes: first the yes, then the no
-			add("wave:" .. id, BusPlan.CARD_SPOTS[spot] + v3(0, 1.8, 0), "card_accept", {
+		if fig then
+			-- nobody gets on without a yes: first the yes, then the no. At a shelter in the storm all of them stand in the middle
+			local at = BusPlan.CARD_SPOTS[if plan.legs[state.leg].stop.kind == "rescue" then 2 else spot]
+			add("wave:" .. id, at + v3(0, 1.8, 0), "card_accept", {
 				range = 12,
 				near = 0.1,
 				rim = fig.f.model,
@@ -2641,7 +2669,8 @@ local function offers(): { [string]: any }
 		local fig = figures[id]
 		if item == "cocoa" then
 			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "cocoa_give", { hold = false, rim = fig.f.model, near = 0.12 })
-		elseif not item then
+		else
+			-- also with a blanket or a mop in one paw: nobody should have to guess that the paws must be empty
 			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "sit_comfort", { hold = true, rim = fig.f.model, near = 0.12 })
 		end
 	end
@@ -3002,10 +3031,27 @@ function Ride.start(deps: any)
 	signs = plainCall(D.signs, "new", kit)
 	mark("signs")
 	Ride.signs = signs
-	storm = plainCall(D.storm, "new", kit)
-	mark("storm")
-	water = plainCall(D.water, "new", kit, D.bus, D.road)
-	mark("water")
+	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand
+	local later: (() -> ()) -> () = D.later or function(f)
+		task.spawn(f)
+	end
+	later(function()
+		local made = plainCall(D.storm, "new", kit)
+		storm = made
+		if state then
+			call(made, "lead", state.lead)
+			call(made, "wave", if wave then 1 else 0)
+			call(made, "caught", if state.phase == "caught" then 1 else 0)
+		end
+	end)
+	later(function()
+		local made = plainCall(D.water, "new", kit, D.bus, D.road)
+		water = made
+		if state and plan then
+			call(made, "flood", plan.flood)
+			call(made, "set", if state.mode == "boat" then "boat" else "dry", 0)
+		end
+	end)
 	shop = plainCall(D.places, "workshop", kit)
 	mark("workshop")
 	if shop then

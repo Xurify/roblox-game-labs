@@ -9,9 +9,9 @@ part="$1" seconds="${2:-90}" device="${3:-}"
 out="../../lab/out/demo-$part"
 rm -rf "$out"
 mkdir -p "$out"
-sed "s|\"Workspace\": {|\"Workspace\": { \"\$attributes\": { \"Demo\": \"$part\"${SHOW:+, \"FolkShow\": \"$SHOW\"} },|" default.project.json >demo.project.json
-rojo build demo.project.json -o "$out/the-bus-game.rbxl" >/dev/null || { rm -f demo.project.json; exit 1; }
-rm -f demo.project.json
+sed "s|\"Workspace\": {|\"Workspace\": { \"\$attributes\": { \"Demo\": \"$part\"${SHOW:+, \"FolkShow\": \"$SHOW\"} },|" default.project.json >demo-$part.project.json
+rojo build demo-$part.project.json -o "$out/the-bus-game.rbxl" >/dev/null || { rm -f demo-$part.project.json; exit 1; }
+rm -f demo-$part.project.json
 cd ../.. || exit 1
 python lab/playtest.py the-bus-game --builds "$PWD/lab/out/demo-$part" --routes lab/routes-extra/the-bus-game-demo \
 	--seconds "$seconds" --out "lab/out/demo-$part" ${device:+--device "$device"}

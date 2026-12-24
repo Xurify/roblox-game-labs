@@ -59,11 +59,11 @@ local EARS: { [string]: (b: B, at: CFrame, col: Color3) -> () } = {
 		Pane.oval(b, -0.24, 2.35, 0.15, 0.62, at, col, 0.12)
 		Pane.oval(b, 0.3, 2.2, 0.15, 0.62, at, col, -0.5)
 	end,
-	moth = function(b, at, col)
+	fox = function(b, at, col)
 		for _, e in { -1, 1 } do
-			Pane.oval(b, e * 0.42, 2.2, 0.1, 0.5, at, col, -e * 0.6)
-			Pane.oval(b, e * 0.72, 0.7, 0.55, 0.75, at, col, e * 0.3)
+			Pane.oval(b, e * 0.4, 2.14, 0.2, 0.34, at, col, -e * 0.3)
 		end
+		Pane.oval(b, 0.82, 0.8, 0.26, 0.62, at, col, -0.3)
 	end,
 	hedgehog = function(b, at, col)
 		local pts = {}

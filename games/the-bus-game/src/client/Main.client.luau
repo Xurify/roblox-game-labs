@@ -94,6 +94,31 @@ local function mark(name: string)
 	end
 	marked = t
 end
+local function reach(k: number)
+	if Glass then
+		pcall(Glass.reach, k)
+	end
+end
+-- behind the rain nobody needs 60 pictures a second: more of every frame goes into building. Afterwards back to small bites
+local function hurry(on: boolean)
+	for _, b in
+		{
+			{ "Places/Kit/Craft", "slice", 0.014, 0.004 },
+			{ "Road/Heaven", "budget", 0.006, 0.003 },
+			{ "Road", "slice", 0.01, 0.004 },
+		} :: { { any } }
+	do
+		local m: Instance? = script.Parent
+		for name in string.gmatch(b[1], "%a+") do
+			m = m and m:FindFirstChild(name)
+		end
+		if m then
+			pcall(function()
+				(require :: any)(m)[b[2]] = if on then b[3] else b[4]
+			end)
+		end
+	end
+end
 
 --[[ Every part is the real one as soon as its folder is there, otherwise the stand-in from Plain. Two parts are older than the
 plan: they are only taken when they say that they fit (PLAN = 2, or the function a new one has). ]]
@@ -185,12 +210,20 @@ local function moment(name: string, data: any?): number
 end
 
 mark("modules")
+hurry(true)
+reach(0.12)
 local road = Road.new(world)
 mark("road")
 local bus = Bus.new(world)
 mark("bus")
+reach(0.3)
+-- what nobody sees before the first drive waits here until the title is up
+local later: { () -> () } = {}
 Ride.start({
 	mark = mark,
+	later = function(f: () -> ())
+		table.insert(later, f)
+	end,
 	parent = world,
 	bus = bus,
 	road = road,
@@ -214,12 +247,14 @@ Ride.start({
 	end,
 })
 mark("ride")
+reach(0.75)
 -- what makes itself in the background may take its time
 for _, part in { { Folk, "load" }, { Crew, "load" }, { Places, "load" }, { road, "load" } } do
 	local f = part[1][part[2]]
 	if f then
-		task.spawn(function()
-			local ok, why = pcall(f, if part[1] == road then road else nil)
+		table.insert(later, function()
+			-- Folk without a list would carve the old kinds, which no trip uses any more
+			local ok, why = pcall(f, if part[1] == road then road elseif part[1] == Folk then {} else nil)
 			if not ok then
 				warn("load: " .. tostring(why))
 			end
@@ -247,6 +282,8 @@ while (not Ride.begun or assembling) and os.clock() - since < 20 do
 	task.wait()
 end
 mark("first state")
+reach(1)
+hurry(false)
 -- the title, then you stand in the bus
 UserInputService.MouseIconEnabled = true
 local function play()
@@ -272,8 +309,22 @@ if Glass then
 end
 title()
 mark("title")
+for _, f in later do
+	task.spawn(f)
+end
 if RunService:IsStudio() then
-	print("start-up: " .. table.concat(marks, ", "))
+	local spent = (require :: any)(script.Parent.Kit.Mesh).spent
+	print(
+		"start-up: "
+			.. table.concat(marks, ", ")
+			.. string.format(
+				" | shapes: %d pieces, %d triangles, %.1f s of work, %.1f s of waiting for the engine (added up)",
+				spent.pieces,
+				spent.triangles,
+				spent.work,
+				spent.baking
+			)
+	)
 end
 me:SetAttribute("Ready", true)
 me:SetAttribute("Parts", table.concat(real, " "))

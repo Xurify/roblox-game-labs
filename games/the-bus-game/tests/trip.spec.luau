@@ -4,6 +4,7 @@ local Trip = require("../src/shared/Sim/Trip")
 local Tune = require("../src/shared/Sim/Tune")
 local Plan = require("../src/shared/Sim/Plan")
 local Star = require("../src/shared/Sim/Star")
+local Guide = require("../src/client/Ui/Guide")
 local BusPlan = Plain.BusPlan
 
 local AISLE = vector.create(0, 0, -2.5)
@@ -102,6 +103,49 @@ return function(t)
 		pass(3)
 		t.near(trip.dist, at, 0.1)
 		t.near(trip.lead, lead + 3 * (Tune.pace(1, 1, 0) + Tune.PARKED), 0.1)
+	end)
+
+	t.test("the sign with the next step follows what the server tells, not only the first snapshot", function()
+		local trip, pass, log = go({ 1 })
+		trip.wantAt = math.huge
+		local seen = trip:state() -- what a screen knows: one snapshot, then only news
+		local read = 0
+		local function sign()
+			while read < #log do
+				read += 1
+				local e = log[read]
+				if e[1] == "phase" then
+					for k, v in e[2] do
+						seen[k] = v
+					end
+				elseif e[1] == "crew" then
+					seen.crew = e[2].list
+				elseif e[1] == "cards" then
+					seen.spots, seen.waiting = e[2].spots, e[2].waiting
+				elseif e[1] == "wheel" then
+					seen.driver = e[2].user
+				end
+			end
+			return (Guide.pick(seen, trip.plan, 1, {}, BusPlan))
+		end
+		for _ = 1, 900 do
+			pass(0.1)
+			if trip.phase == "stop" then
+				break
+			end
+		end
+		t.eq(trip.phase, "stop")
+		trip:act(1, "wheel", false)
+		pass(3)
+		t.eq(sign(), "job_let_on")
+		trip:place(1, vector.create(-12, -1.5, 0))
+		pass(0.2)
+		t.eq(sign(), "job_let_on", "outside, beside the kids")
+		t.eq(seen.crew[1].inside, false)
+		trip:place(1, AISLE)
+		pass(0.2)
+		sign()
+		t.eq(seen.crew[1].inside, true, "back inside")
 	end)
 
 	-- ------------------------------------------------------------ the owner's first playtest (docs/playtest-1.md)

@@ -15,6 +15,7 @@ local ALWAYS: { [string]: boolean } = {
 	job_get_in = true,
 	job_board = true,
 	job_box_alien = true,
+	job_carry = true,
 }
 
 type Step = { id: string, at: any }
@@ -46,6 +47,15 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 	elseif me.item == "wet" then
 		add("job_hang_blanket", P.BLANKETS.Position)
 	end
+	if state.phase == "stop" then
+		-- a kid that sleeps at its own stop is carried to its door
+		for _, r in state.riders do
+			if r.up and r.want == "asleep" and (not r.arms or r.arms == user) then
+				add("job_carry", if r.arms then P.FRONT_DOOR.Position else P.SEATS[r.seat].at.Position)
+				break
+			end
+		end
+	end
 	if state.phase == "workshop" then
 		if not driving then
 			add(
@@ -54,7 +64,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			)
 		end
 	elseif state.phase == "trouble" then
-		if state.work and state.work.id == "tree" and not driving then
+		if state.work and state.work.id == "tree" and state.work.done < 1 and not driving then
 			add("job_clear_tree", P.HANDLES[1])
 		end
 		if state.work and state.work.done >= 1 and not state.driver then
@@ -83,7 +93,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		local first = 2
 		for n, c in state.spots or {} do
 			left += 1
-			first = if n == 1 then c.spot or first else first
+			first = if n == 1 and kind ~= "rescue" then c.spot or first else first
 		end
 		if left > 0 then
 			add("job_let_on", P.CARD_SPOTS[first])

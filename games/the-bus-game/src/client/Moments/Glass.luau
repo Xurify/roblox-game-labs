@@ -4,6 +4,7 @@
 blurred behind it. One stroke of a wiper takes it all away and there is the depot.
   Glass.show()                         at once, before anything else is loaded
   Glass.lamps({ {x, y, size} ... })    two warm lights grow behind the glass, places from 0 to 1 on the screen
+  Glass.reach(k)                       how much is built, 0 to 1: the lit line at the bottom grows to there
   Glass.wipe(started?, done?)          the stroke, about 0.8 s
   Glass.on()                           true while it covers the picture ]]
 local AssetService = game:GetService("AssetService")
@@ -34,6 +35,8 @@ local clock = 0
 local onDone: (() -> ())? = nil
 local step: RBXScriptConnection? = nil
 local wet = false
+local line: Frame? = nil -- how much is built already
+local goal, shown = 0.04, 0
 
 -- the wiper turns around a point below the screen. In heights of the screen, x from the middle
 local PIVOT_Y = 1.16
@@ -323,6 +326,13 @@ local function frame(dt: number)
 		r.label.Position = UDim2.fromScale(x, r.y)
 		r.label.Size = UDim2.fromOffset(r.size * v.Y, r.size * v.Y * (1.25 + r.v * 2.6))
 	end
+	local l = line
+	if l then
+		-- always a little on the way, so that nobody takes it for a frozen picture
+		goal = math.min(goal + dt * 0.006, 0.97)
+		shown += (goal - shown) * (1 - exp(-dt * 1.6))
+		l.Size = UDim2.fromScale(shown, 1)
+	end
 	for _, o in glows do
 		o.k = math.min(1, o.k + dt / 0.5)
 		local k = o.k * o.k * (3 - 2 * o.k)
@@ -459,7 +469,18 @@ function Glass.show()
 			})
 		end
 	end)
+	local track = bar(g, "Track", Color3.fromRGB(70, 82, 120), 5)
+	track.Position, track.Size = UDim2.fromScale(0.5, 0.9), UDim2.new(0.26, 0, 0, 6)
+	track.BackgroundTransparency, track.Visible = 0.45, true
+	local fill = bar(track, "Fill", Color3.fromRGB(255, 196, 92), 6)
+	fill.AnchorPoint, fill.Position, fill.Size = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5), UDim2.fromScale(0, 1)
+	fill.Visible = true
+	line = fill
 	step = RunService.RenderStepped:Connect(frame)
+end
+
+function Glass.reach(k: number)
+	goal = math.max(goal, k)
 end
 
 function Glass.lamps(list: { { number } })
@@ -492,6 +513,11 @@ function Glass.wipe(finished: (() -> ())?)
 	end
 	onDone = finished
 	done, spin = 0, 0
+	local l = line
+	if l and l.Parent then
+		(l.Parent :: Frame).Visible = false
+	end
+	line = nil
 end
 
 function Glass.on(): boolean

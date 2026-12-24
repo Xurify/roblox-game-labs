@@ -16,6 +16,7 @@ local Green = require(script.Parent.Hill.Green)
 local Far = require(script.Parent.Hill.Far)
 local Shore = require(script.Shore)
 local Things = require(script.Things)
+local Solid = require(script.Parent.Parent.Solid)
 local Pictures = require(script.Parent.Parent.Water.Pictures)
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
@@ -31,6 +32,9 @@ local SUN = v3(0.34, 0.5, -0.8).Unit
 
 local kit: { [string]: MeshPart } = {}
 local giant: Content? = nil
+-- what people bump into where the bus stands beside it
+local SOLID: { [string]: boolean } =
+	{ kerb = true, post = true, lamp = true, tree = true, poplar = true, barrier = true, boat = true }
 local function finish(name: string, b: Carve.Builder?, o: Mesh.BuildOptions?, behind: number?): MeshPart?
 	if not b then
 		return nil
@@ -41,6 +45,9 @@ local function finish(name: string, b: Carve.Builder?, o: Mesh.BuildOptions?, be
 	if part then
 		part.Name = name
 		part:SetAttribute("Behind", behind)
+		if SOLID[string.match(name, "^%a+") or name] and not string.find(name, "Lit") then
+			Solid.mark(part, b)
+		end
 		kit[name] = part
 	end
 	return part

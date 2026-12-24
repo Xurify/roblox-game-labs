@@ -8,7 +8,10 @@ get finished parts. Nothing here knows the game.
   s:warp(fn)                    makes what has been carved so far crooked
   s:build("Name") -> { [surface]: MeshPart }  slowly, a few thousandths of a second in each frame
 The surface "inner" is for rooms behind windows: it shines by itself, so a room looks warm in any weather. ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Client = script.Parent.Parent.Parent
+local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 local Mesh = require(Client.Kit.Mesh)
 local Carve = require(Client.Road.Kit.Carve)
 local Green = require(Client.Stops.ShelterGreen)
@@ -42,15 +45,23 @@ local MATS: { [string]: Mesh.BuildOptions } = {
 	water = { material = Mat.SmoothPlastic, smooth = 60, reflectance = 0.25 },
 }
 local MOST = 14000 -- triangles in one mesh; the engine refused 17,000 ("Normal count above limit")
+local LEAVES = 9000 -- every corner of a leaf looks its own way: 14,000 of them were refused, and all green was missing
 
 -- ---------------------------------------------------------------- not too much in one frame
 Craft.slice = 0.004
-local clock, frame = os.clock(), 0
+local clock, frame, shared = os.clock(), 0, -1
+RunService.Heartbeat:Connect(function()
+	frame += 1
+end)
 function Craft.rest()
 	if os.clock() - clock > Craft.slice then
+		local before = frame
 		task.wait()
-		clock = os.clock()
-		frame += 1
+		-- many builders at once share one slice: only the first of a new frame starts the clock again
+		if frame ~= before and shared ~= frame then
+			shared = frame
+			clock = os.clock()
+		end
 	end
 end
 
@@ -190,12 +201,12 @@ local function shine(b: B, lamps: { Lamp }, own: boolean)
 end
 
 -- cuts a builder that has too many triangles for one mesh
-local function split(b: B): { B }
-	if #b.f <= MOST * 3 then
+local function split(b: B, most: number): { B }
+	if #b.f <= most * 3 then
 		return { b }
 	end
 	local out = {}
-	local n = math.ceil(#b.f / 3 / MOST)
+	local n = math.ceil(#b.f / 3 / most)
 	local each = math.ceil(#b.f / 3 / n) * 3
 	for from = 1, #b.f, each do
 		local part = Mesh.new()
@@ -233,9 +244,24 @@ local function tone(b: B)
 	end
 end
 
+-- what people walk through without noticing: the ground, grass, light and air
+local AIR = { turf = true, glow = true, glass = true, inner = true, water = true }
+-- marks on a floor of squares where the carved things stand, between knee and head
+function Craft.solid(self: Set, g: Walls.Walls, floor: number, knee: number, head: number)
+	for key, l in self.list do
+		if not AIR[key] then
+			-- grass is painted with the leaves: only what reaches the hip is a bush
+			g:mark(l[1].p, l[1].f, floor + (if key == "leaf" then 1.9 else knee), floor + head, Craft.rest)
+		end
+	end
+end
+
 export type Made = { parts: { MeshPart }, triangles: number, count: string, posts: { Vector3 } }
 function Craft.build(self: Set, name: string): Made
 	local out: Made = { parts = {}, triangles = 0, count = "", posts = self.posts }
+	local jobs: { () -> () } = {}
+	local made: { [number]: MeshPart } = {}
+	local slots = 0
 	for _, key in self.order do
 		local whole = self.list[key][1]
 		out.count ..= string.format("%s %.1fk  ", key, #whole.f / 3000)
@@ -246,14 +272,19 @@ function Craft.build(self: Set, name: string): Made
 			shine(whole, self.lamps, key == "inner")
 		end
 		Craft.rest()
-		for i, b in split(whole) do
+		for i, b in split(whole, if key == "leaf" then LEAVES else MOST) do
 			if #b.f == 0 then
 				continue
 			end
-			local o = table.clone(MATS[key] or MATS.plain)
-			o.name = name .. "_" .. key .. i
-			local part = b:build(o)
-			if part then
+			slots += 1
+			local slot = slots
+			table.insert(jobs, function()
+				local o = table.clone(MATS[key] or MATS.plain)
+				o.name = name .. "_" .. key .. i
+				local part = b:build(o)
+				if not part then
+					return
+				end
 				part.CFrame = CFrame.new(part:GetAttribute("Offset") :: Vector3)
 				out.triangles += #b.f / 3
 				if key == "turf" then
@@ -268,12 +299,39 @@ function Craft.build(self: Set, name: string): Made
 					part.CastShadow = false
 					part:SetAttribute("Glow", true)
 				end
-				table.insert(out.parts, part)
-			end
+				made[slot] = part
+			end)
 			Craft.rest()
 		end
 	end
+	Craft.together(jobs)
+	for i = 1, slots do
+		if made[i] then
+			table.insert(out.parts, made[i])
+		end
+	end
 	return out
+end
+
+-- Several at once: while the engine bakes one piece, the next is already being made. Comes back when all are done
+function Craft.together(jobs: { () -> () })
+	local left = #jobs
+	local wrong: string? = nil
+	for _, job in jobs do
+		task.spawn(function()
+			local ok, why = pcall(job)
+			if not ok then
+				wrong = tostring(why)
+			end
+			left -= 1
+		end)
+	end
+	while left > 0 do
+		task.wait()
+	end
+	if wrong then
+		error(wrong, 0)
+	end
 end
 
 -- a single thing that moves by itself: its origin is its hinge

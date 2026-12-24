@@ -11,6 +11,7 @@ local Big = require(Folk.Big)
 local Hare = require(Folk.Kids.Hare) :: any
 local Hedgehog = require(Folk.Kids.Hedgehog) :: any
 local Duckling = require(Folk.Kids.Duckling) :: any
+local Fox = require(Folk.Kids.Fox) :: any
 local hex, cf = Shape.hex, CFrame.new
 local K = Big.K
 
@@ -50,6 +51,16 @@ local MUM: { [string]: Dress.Outfit } = {
 		trousers = hex("F0A03C"),
 		boot = hex("F0902F"),
 	},
+	fox = {
+		cloth = "knit",
+		base = hex("C9788A"),
+		second = hex("FFF0CF"),
+		trim = hex("8C6A4F"),
+		collar = "scarf",
+		front = "none",
+		trousers = hex("7A5A6E"),
+		boot = hex("6B4350"),
+	},
 }
 local DAD: { [string]: Dress.Outfit } = {
 	hare = {
@@ -84,8 +95,19 @@ local DAD: { [string]: Dress.Outfit } = {
 		trousers = hex("F0A03C"),
 		boot = hex("F0902F"),
 	},
+	fox = {
+		cloth = "cord",
+		base = hex("56683A"),
+		second = hex("E9B95A"),
+		trim = hex("8C6A4F"),
+		collar = "scarf",
+		front = "buttons",
+		button = hex("F3D9A2"),
+		trousers = hex("6B5A45"),
+		boot = hex("4A3A34"),
+	},
 }
-local APRON = { hare = hex("FFF3D9"), hedgehog = hex("F4E2B8"), duckling = hex("FFF6E6") }
+local APRON = { hare = hex("FFF3D9"), hedgehog = hex("F4E2B8"), duckling = hex("FFF6E6"), fox = hex("F6E6C8") }
 
 -- an adult duck is not yellow: the mother is white, the father has the green head
 local DUCKS = {
@@ -321,6 +343,53 @@ do
 		end,
 		mouths = mouths(Duckling),
 		mouthKey = "bigduck",
+	})
+end
+do
+	local e = Big.eyes(Fox.EYES, K, 0.84)
+	local hang = bigger(Fox.rig.dangle, { "earL", "earR", "brush" })
+	hang.brush.at = cf(0, 0.1, 0.5)
+	table.insert(list, {
+		kind = "fox",
+		parent = true,
+		voice = "fox",
+		looks = 2,
+		rig = rig(Fox, e, { dangle = hang }),
+		jobs = function(n: number, o: any)
+			local dad = n == 2
+			local c = Fox.FUR[n]
+			local key = "bigfox" .. n
+			local function ear(s: number): Shape.Job
+				return {
+					key = key .. "ear" .. s,
+					make = function()
+						return Shape.felt(Big.scale(Fox.ear(c, s, 0.42), K), "Ear")
+					end,
+				}
+			end
+			return Big.join(
+				clothes("fox", dad, o, c.fur, c.inner),
+				Big.face(e, key, c.eye, c.fur:Lerp(c.dark, 0.25), c.dark, if dad then 0.08 else nil, Fox.paint(c)),
+				{
+					head = {
+						key = key .. "head",
+						make = function()
+							return head(Fox.head(c, if dad then "glasses" else "bow", Big.small(Fox.EYES, 0.84)))
+						end,
+					},
+					earL = ear(-1),
+					earR = ear(1),
+					brush = {
+						key = key .. "brush",
+						make = function()
+							return Shape.felt(Big.scale(Fox.brush(c), 1.5), "Brush")
+						end,
+					},
+				}
+			)
+		end,
+		mouths = mouths(Fox),
+		mouthKey = "bigfox",
 	})
 end
 

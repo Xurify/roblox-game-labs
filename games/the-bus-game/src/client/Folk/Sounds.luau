@@ -76,7 +76,7 @@ local TAKES: { [string]: { Sfx.Take } } = {
 -- voice: takes and pitch; own: what the body itself sounds like
 type Voice = { s: string, pitch: number, own: string, loud: number }
 local VOICES: { [string]: Voice } = {
-	moth = { s = "say", pitch = 0.95, own = "wing", loud = 1 },
+	fox = { s = "say", pitch = 1.05, own = "rub", loud = 1 },
 	hare = { s = "pig", pitch = 0.95, own = "rub", loud = 1 },
 	lantern = { s = "say", pitch = 0.72, own = "squeak", loud = 1 },
 	paper = { s = "say", pitch = 1.38, own = "paper", loud = 1 },
@@ -227,7 +227,7 @@ local NEAR: { [string]: string } = {
 }
 function Sounds.kid(what: string, voice: string, where: Vector3, volume: number?)
 	local name = NEAR[what] or what
-	for _, full in { name, name .. "_" .. voice, name .. "_moth" } do
+	for _, full in { name, name .. "_" .. voice, name .. "_fox" } do
 		if recipes[full] then
 			Sfx.play(full, { at = where, vol = volume })
 			return

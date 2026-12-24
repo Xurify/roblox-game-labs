@@ -189,7 +189,8 @@ return function(Lab)
 	end
 	-- goes there, looks at it and does it. what = the sign that has to be there
 	local function use(at, what, alt, long)
-		if not path(at, 3.4) then
+		-- the walls are solid now: the seat behind the wheel cannot be reached any closer
+		if not path(at, what == "drive" and 4.9 or 4) then
 			hold("E", false)
 			return false
 		end
@@ -249,6 +250,24 @@ return function(Lab)
 			shot(string.format("t%03d", math.floor((os.clock() - began) / 20) * 20))
 		end
 	end)
+	-- a kid that is nowhere near its seat for ten seconds is lost: nobody can help it any more
+	task.spawn(function()
+		local off = {}
+		while true do
+			task.wait(1)
+			local s = Ride.now()
+			for id, f in s.figures do
+				local at = f.seat and f.f and f.f.model and f.f.model:GetPivot().Position
+				local free_ = at and not (f.up and f.want ~= "asleep") and not f.arms and not f.out and not f.alien
+				local far = free_ and (at - BusPlan.SEATS[f.seat].at.Position).Magnitude or 0
+				off[id] = far > 6 and (off[id] or 0) + 1 or 0
+				if off[id] == 10 then
+					Lab.log("LOST kid", id, "seat", f.seat, "is at", tostring(at), "want", tostring(f.want))
+					shot("lost-" .. id)
+				end
+			end
+		end
+	end)
 	local seen = {}
 	local RACK = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
 	local function board()
@@ -258,7 +277,7 @@ return function(Lab)
 		for _, w in stop.waiting do
 			local spot = s.cards[w.rider.id]
 			if spot and not (s.figures[w.rider.id] and s.figures[w.rider.id].seat) then
-				local at = BusPlan.CARD_SPOTS[spot] + Vector3.new(0, 1.8, 0)
+				local at = BusPlan.CARD_SPOTS[stop.kind == "rescue" and 2 or spot] + Vector3.new(0, 1.8, 0)
 				if (w.card.alive or w.card.line) and stop.kind ~= "rescue" then
 					if use(at, "card_stop", true) then
 						seen[w.rider.id] = true
@@ -421,9 +440,15 @@ return function(Lab)
 					local o = by[f.rider.kid]
 					if o and f.f.cf then
 						local a = o.id > f.id and o or f
-						shot("two-alike")
-						use(BusPlan.SEATS[a.seat].at.Position + Vector3.new(0, 1.6, 0), "grab", true)
-						return true
+						-- two real kids can be alike too: grabbed twice and still there, then it is one
+						if (seen[a] or 0) < 2 then
+							shot("two-alike")
+							if use(BusPlan.SEATS[a.seat].at.Position + Vector3.new(0, 1.6, 0), "grab", true) then
+								seen[a] = (seen[a] or 0) + 1
+								Lab.log("GRABS", a.id, "beside", a == f and o.id or f.id)
+							end
+							return true
+						end
 					end
 					by[f.rider.kid] = f
 				end
@@ -554,7 +579,12 @@ return function(Lab)
 			end)
 		end
 		if mine(s) and mine(s).curled then
-			free()
+			-- a ball on the floor: hold the button until it stands again, like the sign says
+			local t = Hands.target
+			for _, k in { "W", "A", "S", "D", "G" } do
+				hold(k, false)
+			end
+			hold("E", t ~= nil and t.spec.icon == "getup_self")
 			shot("curled")
 		elseif s.phase == "workshop" then
 			drive(s)
@@ -634,7 +664,9 @@ return function(Lab)
 				end
 			else
 				hold("E", false)
-				path(Vector3.new(0, 0, -14), 2)
+				if path(Vector3.new(0, 0, -14), 2) or math.abs(here().X) < 5 then
+					drive(s)
+				end
 			end
 		elseif s.phase == "over" then
 			free()
