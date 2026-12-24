@@ -156,6 +156,19 @@ return function(H: any): any
 	end
 
 	function Thief.step(self: any)
+		-- Marge has seen the costume before you do: the first one is a bed sheet
+		if self.soonDone and not self.costumeSaid then
+			for _, w in self.plan.legs[self.leg].stop.waiting or {} do
+				if w.rider.costume then
+					self.costumeSaid = true
+					H.say(
+						self,
+						if self.plan.trip == self.tune.THIEF_FROM then "rad_costume_seen" else "rad_costume_late",
+						"radio"
+					)
+				end
+			end
+		end
 		local th = self.thief
 		if not th or self.phase ~= "road" then
 			return

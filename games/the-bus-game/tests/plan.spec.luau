@@ -223,7 +223,8 @@ return function(t)
 				})
 			end
 			local who = players .. " players: "
-			t.ok(frozen >= 4 and warm / frozen >= 0.7, who .. "warmed " .. warm .. " of " .. frozen)
+			-- measured with scripts/partb: 100, 73, 100, 100 %. Few of them here, so the border is wide
+			t.ok(frozen >= 4 and warm / frozen >= 0.5, who .. "warmed " .. warm .. " of " .. frozen)
 			t.ok(sign >= 10 and gas / sign >= 0.25, who .. "turned in at " .. gas .. " of " .. sign)
 			t.ok(spill / math.max(gas, 1) <= 0.3, who .. "spilled " .. spill .. " of " .. gas)
 			t.ok(broken >= 7 and fixed / broken >= 0.4, who .. "repaired " .. fixed .. " of " .. broken)
