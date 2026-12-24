@@ -87,7 +87,7 @@ end
 function Walls.window(w: number, h: number): (Pen) -> ()
 	return function(p: Pen)
 		local c = rgb(236, 226, 206)
-		p("glow"):box(v3(w, h, 0.2), 0, cf(0, h / 2, 0.9), rgb(24, 40, 96))
+		p("glow"):box(v3(w, h, 0.2), 0, cf(0, h / 2, 0.9), rgb(22, 40, 78))
 		-- hills and a moon outside
 		p("glow"):lathe(
 			{ v2(0, 0.1), v2(w * 0.09, 0) },

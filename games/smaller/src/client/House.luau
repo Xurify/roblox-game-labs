@@ -105,8 +105,21 @@ function House.new(parent: Instance): House
 	end
 	local function spot(from: Vector3, to: Vector3, c: Color3, bright: number, angle: number, shadows: boolean?)
 		local l = Instance.new("SpotLight")
-		l.Color, l.Brightness, l.Range, l.Angle, l.Shadows = c, bright, 60, angle, shadows == true
+		l.Color, l.Brightness, l.Range, l.Angle, l.Shadows = c, bright, 120, angle, shadows == true
 		l.Parent = Look.part(folder, "box", v3(0.2, 0.2, 0.2), CFrame.lookAt(from, to), c, nil, 1)
+	end
+	local function ray(from: Vector3, to: Vector3, w0: number, w1: number, c: Color3, clear: number)
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		local base = Look.part(folder, "box", v3(0.2, 0.2, 0.2), cf(from), c, nil, 1)
+		a0.Parent, a1.Parent = base, base
+		a1.WorldPosition = to
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1, b.Width0, b.Width1 = a0, a1, w0, w1
+		b.FaceCamera, b.Segments = true, 1
+		b.LightEmission, b.LightInfluence = 1, 0
+		b.Color = ColorSequence.new(c)
+		b.Transparency = NumberSequence.new(clear, 0.5 + clear / 2 + 0.02)
+		b.Parent = base
 	end
 	local function add(shape: string, size: Vector3, at: CFrame, c: Color3, m: Enum.Material?, clear: number?): Part
 		return Look.part(folder, shape, size, at, c, m, clear)
@@ -362,7 +375,7 @@ function House.new(parent: Instance): House
 				{ Vector2.new(0.0005, 8.6), Vector2.new(0.46, 9.4), Vector2.new(0.34, 10.2), Vector2.new(0.0005, 11.6) },
 				10,
 				nil,
-				rgb(255, 160, 60)
+				rgb(236, 112, 46)
 			)
 		end, cf(q[1], 42.6, 8))
 	end
@@ -439,7 +452,7 @@ function House.new(parent: Instance): House
 		end
 		for k = 0, 11 - i do
 			local a = k / (12 - i) * pi * 2 + i * 1.3
-			local c = ({ rgb(255, 160, 60), rgb(255, 150, 54), rgb(236, 64, 44), rgb(255, 160, 60) })[(k + i) % 4 + 1]
+			local c = ({ rgb(232, 100, 42), rgb(232, 108, 52), rgb(214, 44, 32), rgb(232, 100, 42) })[(k + i) % 4 + 1]
 			local b = add(
 				"egg",
 				v3(1.1, 1.7, 1.1),
@@ -549,7 +562,7 @@ function House.new(parent: Instance): House
 	sparks.SpreadAngle, sparks.LightEmission = Vector2.new(22, 22), 1
 	sparks.Acceleration = v3(0, 3, 2)
 	sparks.Parent = add("box", v3(16, 0.2, 4), cf(120, 5, 8), FIRE, nil, 1)
-	for i, q in { { v3(120, 11, 19), 1.5, 60 }, { v3(120, 20, 46), 0.8, 60 }, { v3(150, 9, 40), 0.5, 50 } } do
+	for i, q in { { v3(120, 11, 19), 1.5, 80 }, { v3(120, 20, 46), 0.8, 60 }, { v3(150, 9, 40), 0.5, 50 } } do
 		table.insert(self.fires, light(q[1] :: any, FIRE, q[2] :: any, q[3] :: any, i == 1))
 	end
 
@@ -628,6 +641,9 @@ function House.new(parent: Instance): House
 	light(v3(200, 40, 60), rgb(255, 190, 140), 0.35, 60)
 	spot(v3(123, 74, 178), v3(112, 0, 112), MOON, 3.4, 78, true) -- moon through the window
 	light(v3(232, 38, 108), rgb(255, 190, 120), 0.5, 26)
+	for i = -1, 1 do -- and its light in the air
+		ray(v3(123 + i * 11, 62, 178), v3(114 + i * 14, 0, 122 + i * 4), 9, 17, rgb(110, 136, 226), 0.93)
+	end
 	-- one ray under the sofa
 	spot(v3(206, 7, 34), v3(232, 0, 22), rgb(255, 190, 120), 1.6, 40)
 
@@ -676,18 +692,7 @@ function House.new(parent: Instance): House
 	for _, x in { 315, 371 } do
 		spot(v3(x, 72, 178), v3(x - 6, 0, 118), MOON, 4.4, 62, true)
 		light(v3(x - 6, 12, 124), MOON, 0.5, 50)
-		-- the beam in the air
-		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-		local base = add("box", v3(0.2, 0.2, 0.2), cf(x, 60, 179), MOON, nil, 1)
-		a0.Parent, a1.Parent = base, base
-		a1.WorldPosition = v3(x - 8, 0, 116)
-		local b = Instance.new("Beam")
-		b.Attachment0, b.Attachment1, b.Width0, b.Width1 = a0, a1, 26, 40
-		b.FaceCamera, b.Segments = true, 1
-		b.LightEmission, b.LightInfluence = 1, 0
-		b.Color = ColorSequence.new(rgb(110, 144, 230))
-		b.Transparency = NumberSequence.new(0.93, 0.985)
-		b.Parent = base
+		ray(v3(x, 60, 179), v3(x - 8, 0, 116), 26, 40, rgb(110, 144, 230), 0.93)
 	end
 	light(v3(290, 46, 104), rgb(96, 124, 230), 0.6, 60)
 	light(v3(400, 46, 90), rgb(96, 124, 230), 0.6, 60)
@@ -728,6 +733,26 @@ function House.new(parent: Instance): House
 			p("paint"):tube({ v3(0, 0.4, 0), v3(0, 0.9, 0) }, 0.05, 4, rgb(34, 60, 52))
 		end, cf(at))
 		light(at - v3(0, 0.6, 0), rgb(255, 170, 90), 1.3, 18, i % 2 == 1)
+	end
+
+	for i, q in
+		{ { 258, 21.34, pi }, { 276, 26.66, 0 }, { 296, 21.34, pi }, { 314, 26.66, 0 }, { 334, 21.34, pi } } :: { { number } }
+	do
+		put("alley" .. i % 3 + 1, Hall.alley(i % 3 + 1), cf(q[1], 0, q[2]) * ang(0, q[3], 0))
+	end
+	put("alley2", Hall.alley(2), cf(353.7, 0, 42) * ang(0, pi / 2, 0))
+	put("ribbonA", Hall.ribbon(100), cf(299, 0, 24))
+	put("ribbonB", Hall.ribbon(26), cf(351, 0, 37) * ang(0, pi / 2, 0))
+	put("ribbonC", Hall.ribbon(24), cf(462, 0, 150))
+	-- lights along the coat shelf: the high way
+	for i, q in { { 258, 300 }, { 304, 346 }, { 350.4, 392 }, { 396, 441 } } do
+		put("shelflights" .. i, Walls.garland(v3(q[1], 25, 171.6), v3(q[2], 25, 171.6), 2.4, 30), CFrame.identity)
+		light(v3((q[1] + q[2]) / 2, 21, 166), rgb(255, 170, 96), 0.75, 40)
+	end
+	-- somebody left the light on upstairs, and the street lamp comes in through the coloured glass
+	light(v3(300, 60, 64), rgb(255, 176, 104), 0.9, 60)
+	for i, q in { { 214, 62, 50 }, { 255, 176, 72 }, { 70, 150, 230 }, { 80, 190, 130 } } do
+		spot(v3(444, 50, 72 + i * 2.6), v3(414 - i % 2 * 8, 0, 64 + i * 12), rgb(q[1], q[2], q[3]), 5, 22)
 	end
 
 	-- ---------------------------------------------------------- draughts: streaks of snow dust, a moment before they push

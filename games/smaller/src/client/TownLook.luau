@@ -260,7 +260,7 @@ function TownLook.new(parent: Instance): TownLook
 
 	-- ---------------------------------------------------------- square and street
 	job(function()
-		local cream, red = rgb(196, 176, 142), rgb(168, 56, 50)
+		local cream, red = rgb(180, 154, 118), rgb(164, 50, 48)
 		local list = { cream, red, rgb(70, 112, 128), rgb(196, 138, 62), rgb(120, 80, 62), rgb(150, 126, 140) }
 		local spots: { { number } } = {}
 		for _ = 1, 2600 do
@@ -317,7 +317,7 @@ function TownLook.new(parent: Instance): TownLook
 			local m = Make.put("lamp", Street.lamp, at, folder)
 			local glow = m:FindFirstChild("glow")
 			if glow then
-				Look.light(glow, WARM, 0.5, 22)
+				Look.light(glow, WARM, 0.42, 22)
 			end
 		end)
 	end
@@ -390,7 +390,7 @@ function TownLook.new(parent: Instance): TownLook
 	job(function()
 		local wires: { { Vector3 } } = {}
 		local bulbs: { { any } } = {}
-		local hues = { rgb(246, 132, 44), rgb(246, 144, 56), rgb(230, 60, 40), rgb(246, 132, 44), rgb(70, 140, 170) }
+		local hues = { rgb(232, 96, 40), rgb(232, 110, 56), rgb(220, 44, 32), rgb(232, 96, 40), rgb(50, 120, 150) }
 		local ends = {
 			{ v3(484, 25, 96), v3(520, 30, 204), 9 },
 			{ v3(520, 30, 204), v3(540, 31, 94), 9 },
@@ -425,7 +425,7 @@ function TownLook.new(parent: Instance): TownLook
 		Look.light(
 			Look.part(folder, "box", v3(0.2, 0.2, 0.2), cf(at), WARM, nil, 1),
 			rgb(255, 178, 104),
-			if i == 1 then 1.7 else 1,
+			if i == 1 then 1.15 else 0.7,
 			60,
 			i == 1
 		)
@@ -488,7 +488,7 @@ function TownLook.new(parent: Instance): TownLook
 	for _, at in
 		{ v3(592, 62, 112), v3(592, 62, 188), v3(550, 60, 206), v3(550, 60, 94), v3(504, 56, 206), v3(504, 56, 94) }
 	do
-		Look.light(Look.part(folder, "box", v3(0.2, 0.2, 0.2), cf(at), WARM, nil, 1), rgb(104, 122, 255), 1.5, 60)
+		Look.light(Look.part(folder, "box", v3(0.2, 0.2, 0.2), cf(at), WARM, nil, 1), rgb(116, 106, 216), 1.3, 60)
 	end
 
 	-- moonlight through a crack, high up

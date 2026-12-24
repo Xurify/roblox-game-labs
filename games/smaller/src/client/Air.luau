@@ -27,11 +27,11 @@ type Mood = {
 }
 local MOODS: { [string]: Mood } = {
 	living = {
-		ambient = rgb(74, 66, 92),
-		small = rgb(70, 72, 112),
-		fog = rgb(64, 70, 122),
-		near = 14,
-		far = 250,
+		ambient = rgb(90, 78, 104),
+		small = rgb(82, 78, 112),
+		fog = rgb(44, 44, 88),
+		near = 50,
+		far = 640,
 		light = 0.1,
 		bright = 0.01,
 		contrast = 0.1,
@@ -41,10 +41,10 @@ local MOODS: { [string]: Mood } = {
 	},
 	hall = {
 		ambient = rgb(56, 66, 108),
-		small = rgb(56, 70, 122),
-		fog = rgb(66, 88, 150),
-		near = 16,
-		far = 260,
+		small = rgb(62, 76, 126),
+		fog = rgb(36, 52, 108),
+		near = 40,
+		far = 560,
 		light = 0.1,
 		bright = 0.01,
 		contrast = 0.1,
@@ -53,14 +53,14 @@ local MOODS: { [string]: Mood } = {
 		dust = rgb(190, 210, 255),
 	},
 	town = {
-		ambient = rgb(84, 78, 134),
-		small = rgb(84, 78, 134),
-		fog = rgb(66, 62, 138),
+		ambient = rgb(92, 78, 124),
+		small = rgb(92, 78, 124),
+		fog = rgb(54, 40, 92),
 		near = 40,
 		far = 300,
-		light = 0.12,
-		bright = 0.01,
-		contrast = 0.12,
+		light = -0.06,
+		bright = 0,
+		contrast = 0.16,
 		full = 0.1,
 		tint = rgb(255, 248, 242),
 		dust = rgb(255, 214, 150),
@@ -143,7 +143,7 @@ function Air.new(parent: Instance)
 			local dist = (workspace.CurrentCamera.CFrame.Position - focus).Magnitude
 			if math.abs(lens.FocusDistance - dist) > dist * 0.04 then
 				lens.FocusDistance = dist
-				lens.InFocusRadius = dist * 0.8 + 6
+				lens.InFocusRadius = dist * 1.4 + 12
 			end
 			if still and math.abs(down - wasDown) < 0.004 and wasSight == Air.sight then
 				return
@@ -161,8 +161,8 @@ function Air.new(parent: Instance)
 			Lighting.ExposureCompensation = a.light
 			colour.Brightness, colour.Contrast, colour.Saturation, colour.TintColor =
 				a.bright, a.contrast, a.full, a.tint
-			lens.FarIntensity = 0.06 + 0.2 * down
-			lens.NearIntensity = 0.1 + 0.25 * down
+			lens.FarIntensity = 0.04 + 0.1 * down
+			lens.NearIntensity = 0.03 + 0.09 * down
 		end,
 	}
 end

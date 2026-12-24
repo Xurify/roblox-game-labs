@@ -674,7 +674,7 @@ function F.floorlamp(p: Pen)
 		{ v2(8, 43), v2(7.4, 46), v2(5.2, 53), v2(4, 56) },
 		30,
 		nil,
-		{ rgb(255, 178, 96), rgb(255, 196, 122), rgb(250, 160, 90), rgb(220, 110, 66) }
+		{ rgb(222, 112, 58), rgb(230, 128, 74), rgb(214, 98, 54), rgb(170, 66, 42) }
 	)
 	for i = 0, 15 do
 		local a = i / 16 * 2 * pi
@@ -702,8 +702,8 @@ end
 -- one ring of boughs: `n` of them, `r` long. They hang, and curl up at the tip
 function F.boughs(r: number, n: number, seed: number): (Pen) -> ()
 	return function(p: Pen)
-		local b = p("leaf")
 		for i = 0, n - 1 do
+			local b = p(if i % 2 == 0 then "leaf" else "leaf#2")
 			local a = i / n * 2 * pi + seed
 			local d = v3(cos(a), 0, sin(a))
 			local s = v3(-sin(a), 0, cos(a))
@@ -770,9 +770,9 @@ function F.star(p: Pen)
 	for i = 0, 7 do
 		local a = i / 8 * 2 * pi
 		local long = if i % 2 == 0 then 6 else 3.4
-		p("glow"):lathe({ v2(1.3, 0), v2(0.0005, long) }, 4, ang(0, 0, a) * cf(0, 0.4, 0), rgb(255, 210, 110))
+		p("glow"):lathe({ v2(1.3, 0), v2(0.0005, long) }, 4, ang(0, 0, a) * cf(0, 0.4, 0), rgb(236, 140, 66))
 	end
-	p("glow"):blob(v3(3, 3, 2.4), 1, nil, rgb(255, 232, 170))
+	p("glow"):blob(v3(3, 3, 2.4), 1, nil, rgb(240, 160, 90))
 end
 function F.pot(p: Pen) -- radius 6, 8 high
 	p("bigknit"):lathe(

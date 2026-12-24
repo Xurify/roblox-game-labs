@@ -390,4 +390,106 @@ function H.planks(long: number, h: number, d: number): (Pen) -> ()
 	end
 end
 
+-- what the tiny ones have put up along the way through the wall: 15 long, flat on the wall, facing -z
+function H.alley(kind: number): (Pen) -> ()
+	return function(p: Pen)
+		local glow = rgb(228, 104, 42)
+		local function stamp(x: number, y: number, cell: number, turn: number)
+			local at = cf(x, y, -0.06) * ang(0, 0, turn)
+			p("paper"):box(v3(1.1, 1.3, 0.05), 0.01, at, rgb(240, 226, 196))
+			Make.card(p("print"), cell, 0.9, 1.1, at * cf(0, 0, -0.04))
+			p("ink"):blob(v3(0.16, 0.16, 0.16), 1, at * cf(0, 0.55, -0.06), RED)
+		end
+		local function window(x: number, y: number)
+			p("glow"):box(v3(1.1, 0.9, 0.06), 0.01, cf(x, y, -0.04), glow)
+			for _, q in
+				{
+					{ 0, 0.5, 1.4, 0.14 },
+					{ 0, -0.5, 1.5, 0.2 },
+					{ -0.6, 0, 0.14, 1.1 },
+					{ 0.6, 0, 0.14, 1.1 },
+					{ 0, 0, 0.08, 1 },
+				}
+			do
+				p("wood"):box(v3(q[3], q[4], 0.18), 0.03, cf(x + q[1], y + q[2], -0.1), rgb(226, 196, 150))
+			end
+			for i = -1, 1 do -- a box of green under it
+				p("leaf"):blob(v3(0.46, 0.36, 0.26), 1, cf(x + i * 0.4, y - 0.56, -0.24), rgb(62, 122, 80))
+				p("ink"):blob(
+					v3(0.14, 0.14, 0.14),
+					0,
+					cf(x + i * 0.4 + 0.08, y - 0.42, -0.32),
+					if i == 0 then GOLD else RED
+				)
+			end
+		end
+		local function door(x: number, c: Color3)
+			p("wood"):box(v3(1.3, 2.1, 0.12), 0.04, cf(x, 1.05, -0.06), c)
+			for _, s in { -1, 1 } do
+				p("wood"):box(v3(0.18, 2.3, 0.22), 0.04, cf(x + s * 0.72, 1.15, -0.1), rgb(226, 196, 150))
+			end
+			p("wood"):box(v3(1.8, 0.22, 0.26), 0.05, cf(x, 2.3, -0.12), rgb(226, 196, 150))
+			p("glow"):lathe({ v2(0, 0.05), v2(0.26, 0) }, 12, cf(x, 1.6, -0.14) * ang(-pi / 2, 0, 0), glow)
+			p("brass"):blob(v3(0.16, 0.16, 0.16), 1, cf(x + 0.46, 1.02, -0.18), W)
+			p("cloth"):box(v3(1.4, 0.05, 0.6), 0.02, cf(x, 0.03, -0.42), RED)
+		end
+		if kind == 1 then
+			door(-4.6, rgb(52, 112, 120))
+			window(-2.3, 1.7)
+			stamp(0.6, 1.9, 1, 0.06)
+			stamp(2, 1.7, 5, -0.05)
+			-- a reel for a barrel, with needles in it
+			p("paint"):lathe({
+				v2(0.36, 0),
+				v2(0.36, 0.12),
+				v2(0.28, 0.16),
+				v2(0.28, 0.8),
+				v2(0.36, 0.84),
+				v2(0.36, 0.96),
+				v2(0, 0.96),
+			}, 14, cf(4.6, 0, -0.42), GOLD)
+			for i = -1, 1 do
+				p("silver"):tube({ v3(4.6 + i * 0.1, 0.9, -0.42), v3(4.6 + i * 0.4, 2.3, -0.34) }, 0.035, 4, W)
+			end
+		elseif kind == 2 then
+			window(-4.4, 1.6)
+			window(-1.6, 1.6)
+			door(0.8, rgb(178, 62, 52))
+			stamp(3.2, 1.8, 7, 0.04)
+			stamp(5, 2, 8, -0.08)
+		else
+			stamp(-5, 1.9, 3, -0.04)
+			-- pins for coats: a leaf, a scarf of wool
+			p("wood"):box(v3(4, 0.22, 0.14), 0.04, cf(-1.6, 2.2, -0.07), OAK)
+			for i = 0, 3 do
+				p("brass"):tube({ v3(-3.1 + i, 2.2, -0.1), v3(-3.1 + i, 2.24, -0.34) }, 0.04, 5, W)
+			end
+			p("bigknit"):box(v3(0.4, 1.3, 0.1), 0.05, cf(-3.1, 1.5, -0.26), rgb(214, 148, 62))
+			p("cloth"):box(v3(0.7, 1, 0.12), 0.06, cf(-1.1, 1.66, -0.26), rgb(62, 100, 146))
+			door(2.6, rgb(214, 148, 62))
+			window(5, 1.7)
+		end
+		-- a string of the smallest lights under the ceiling
+		local line = Make.hang(v3(-7.4, 3.3, -0.14), v3(7.4, 3.3, -0.14), 0.5, 20)
+		p("paint"):tube(line, 0.03, 4, rgb(34, 60, 52))
+		for i = 2, 20, 2 do
+			p("glow"):blob(
+				v3(0.18, 0.28, 0.18),
+				1,
+				cf(line[i] - v3(0, 0.16, 0)),
+				if i % 6 == 0 then rgb(206, 44, 34) else rgb(232, 110, 50)
+			)
+		end
+	end
+end
+-- a ribbon laid down as a carpet, along x
+function H.ribbon(long: number): (Pen) -> ()
+	return function(p: Pen)
+		p("velvet"):box(v3(long, 0.06, 2.4), 0.02, cf(0, 0.05, 0), rgb(168, 44, 50))
+		for _, s in { -1, 1 } do
+			p("cloth"):box(v3(long, 0.08, 0.16), 0.02, cf(0, 0.05, s * 1.1), GOLD)
+		end
+	end
+end
+
 return H

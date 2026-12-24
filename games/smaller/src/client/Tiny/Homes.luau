@@ -13,7 +13,7 @@ local pi, sin, cos = math.pi, math.sin, math.cos
 local CREAM, INK, OAK, PINE = rgb(246, 232, 202), rgb(48, 38, 46), rgb(134, 84, 50), rgb(222, 178, 118)
 local RED, GREEN, BLUE = rgb(190, 58, 48), rgb(66, 122, 92), rgb(52, 98, 140)
 local MUSTARD, ROSE, PETROL = rgb(226, 162, 58), rgb(222, 132, 116), rgb(34, 92, 98)
-local WARM = rgb(240, 122, 40)
+local WARM = rgb(228, 104, 42)
 Homes.WARM = WARM
 
 -- a lit window with bars and a sill. at: the middle on the wall, looking outwards (-z)
