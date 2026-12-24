@@ -13,7 +13,7 @@ local pi, sin, cos = math.pi, math.sin, math.cos
 local CREAM, INK, OAK, PINE = rgb(246, 232, 202), rgb(48, 38, 46), rgb(134, 84, 50), rgb(222, 178, 118)
 local RED, GREEN, BLUE = rgb(190, 58, 48), rgb(66, 122, 92), rgb(52, 98, 140)
 local MUSTARD, ROSE, PETROL = rgb(226, 162, 58), rgb(222, 132, 116), rgb(34, 92, 98)
-local WARM = rgb(255, 186, 92)
+local WARM = rgb(228, 104, 42)
 Homes.WARM = WARM
 
 -- a lit window with bars and a sill. at: the middle on the wall, looking outwards (-z)
@@ -203,25 +203,15 @@ local COVERS = { RED, PETROL, MUSTARD, rgb(112, 66, 92), GREEN, BLUE, rgb(150, 7
 Homes.COVERS = COVERS
 -- a book lying down: its back to -z
 local function book(p: Pen, w: number, h: number, d: number, at: CFrame, c: Color3)
-	p("paper"):box(v3(w - 0.5, h - 0.5, d - 0.6), 0.05, at * cf(0, h / 2, 0.05), rgb(236, 220, 184))
+	p("paper"):box(v3(w - 0.4, h - 0.5, d - 0.6), 0.05, at * cf(0, h / 2, 0.1), rgb(236, 220, 184))
 	for _, y in { 0.16, h - 0.16 } do
-		p("cloth"):box(v3(w, 0.32, d), 0.1, at * cf(0, y, 0), c)
+		p("hide"):box(v3(w, 0.32, d), 0.1, at * cf(0, y, 0), c)
 	end
-	local round = {}
-	for i = 0, 6 do
-		local a = i / 6 * pi
-		table.insert(round, v2(-cos(a) * h / 2, sin(a) * 0.5))
+	p("hide"):box(v3(w, h, 0.9), 0.42, at * cf(0, h / 2, -d / 2 + 0.1), c)
+	for _, k in { -0.4, -0.32, 0.32, 0.4 } do
+		p("brass"):box(v3(0.16, h * 0.9, 0.12), 0.05, at * cf(k * w, h / 2, -d / 2 - 0.36))
 	end
-	p("cloth"):extrude(
-		round,
-		w,
-		0.05,
-		at * cf(0, h / 2, -d / 2 + 0.05) * ang(0, pi / 2, 0) * ang(0, 0, 0) * ang(0, 0, pi / 2),
-		c
-	)
-	for _, k in { -0.4, -0.3, 0.3, 0.4 } do
-		p("brass"):box(v3(0.16, h * 0.96, 0.1), 0.03, at * cf(k * w, h / 2, -d / 2 - 0.42))
-	end
+	p("brass"):box(v3(w * 0.36, h * 0.12, 0.08), 0.03, at * cf(0, h / 2, -d / 2 - 0.37))
 end
 Homes.book = book
 local function books(a: number, roof: Color3, print1: number): (Pen) -> ()
@@ -242,7 +232,7 @@ local function books(a: number, roof: Color3, print1: number): (Pen) -> ()
 			local half, rise = 3.6, 3.3
 			local long = math.sqrt(half * half + rise * rise)
 			local at = up * cf(0, 2.3 + rise / 2, s * half / 2) * ang(s * math.atan2(rise, half), 0, 0)
-			p("cloth"):box(v3(9.4, 0.26, long + 0.3), 0.08, at * cf(0, 0.5, 0), roof)
+			p("hide"):box(v3(9.4, 0.26, long + 0.3), 0.08, at * cf(0, 0.5, 0), roof)
 			p("paper"):box(v3(8.9, 0.6, long), 0.08, at * cf(0, 0.1, 0), rgb(238, 224, 190))
 			for i = -3, 3 do
 				p("paper"):box(v3(9, 0.03, long - 0.02), 0.01, at * cf(0, i * 0.08 + 0.1, 0.03), rgb(200, 182, 146))
@@ -267,7 +257,7 @@ local function reel(p: Pen, r: number, h: number, at: CFrame, c: Color3)
 		local belly = r * 0.8 + sin(t * pi) * 0.22
 		table.insert(prof, v2(belly + (i % 2) * 0.09, 0.7 + t * (h - 1.4)))
 	end
-	p("cloth"):lathe(prof, 24, at, c)
+	p("paint"):lathe(prof, 24, at, c)
 	p("wood"):lathe(
 		{ v2(r * 0.8, h - 0.8), v2(r - 0.1, h - 0.66), v2(r + 0.1, h - 0.5), v2(r + 0.1, h - 0.12), v2(r, h), v2(0, h) },
 		24,

@@ -38,6 +38,7 @@ local Tester = require(script.Parent.Tester)
 local Things = require(script.Parent.Things)
 local TownLook = require(script.Parent.TownLook)
 local Toys = require(script.Parent.Toys)
+local Hum = require(script.Parent.Hum)
 local Trail = require(script.Parent.Trail)
 local Watch = require(script.Parent.Watch)
 local Weave = require(script.Parent.Kit.Weave)
@@ -1035,6 +1036,9 @@ local function frame(dt: number)
 	local lies = catState == "sleep" or catState == "nap" or catState == "purr"
 	Sound.tune("purr", catAt, if lies then 1 else 0)
 	Sound.tune("fire", v3(120, 6, 14), 1)
+	local small = if p then Size.down(p.h) else 0
+	local late = if r then math.clamp(1 - (r.close - r.t) / 60, 0, 1) else 0
+	Hum.step(dt, Workspace.CurrentCamera.CFrame.Position, small, catAt, catV, lies, late)
 	local vac = Vacuum.pose(t, if r then r.vacStart else 0)
 	vacuum.step(vac, dt)
 	Sound.tune("vacuum", v3(vac.x, 2, vac.z), if p and p.h < 12 then 1 else 0.35)

@@ -34,6 +34,11 @@ The smaller you are, the deeper the world sounds (down to 0.76 of its speed) and
 | the toy train (loop) | 9120228355 | Toy Wood Wagon Short Rolling 2 |
 | the train leaves | 9120223157 | Toy Train Whistle 11 |
 | the flap swings | 9120851071 | Wood Drop 20 |
+| the tall clock, one beat a second | 9120089728 | Toggle Switches Moviola Editing Machine 17, a little over half as fast |
+| a board creaks somewhere | 9125563505, 9114493567, 9114493461 | Floor Creaks Wood Floorboard Cu Many Version, Floor Creaks 6, 4 |
+| the cat's paws, only when you are small | 9120880067, 9120880314 | Wood Grab Muted Thuds 15, 17 |
+| the cat breathes in her sleep | 9120033274, 9120037707 | Tiger Breathing 2, 5 |
+| the fish tank (loop) | 9112752575 | Bubbles Dribble Small Bloops 3 |
 | the fire (loop) | 9112780193 | Fireplace Constant Burning Flame 1 |
 | the draught (loop) | 9114057104 | Desert Wind Whistley Light Gusts 1 |
 | the town comes running | 9112810987 | Kids Walla 1 |

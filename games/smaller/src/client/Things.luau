@@ -10,7 +10,7 @@ type Pen = Make.Pen
 local rgb, v2, v3, cf, ang = Color3.fromRGB, Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos = math.pi, math.sin, math.cos
 local dim = Make.dim
-local WARM = rgb(255, 196, 112)
+local WARM = rgb(255, 180, 92)
 local CREAM, RED, OAK, PINE = rgb(246, 234, 208), rgb(192, 54, 48), rgb(128, 76, 46), rgb(214, 162, 100)
 local BLUE, GREEN, GOLD = rgb(54, 100, 156), rgb(62, 124, 82), rgb(232, 172, 72)
 

@@ -44,6 +44,8 @@ return function(Lab)
 			{ "chair", V(100, 36, 100), V(190, 20, 160), 60 },
 		},
 		small = {
+			{ "cat", V(48, 2.6, 34), V(24, 7, 14), 70 },
+			{ "train", V(140, 2.6, 112), V(150, 4, 104), 70 },
 			{ "rug", V(92, 2.6, 92), V(150, 8, 60), 76 },
 			{ "floor", V(84, 2.6, 118), V(46, 20, 140), 76 },
 			{ "sofa", V(196, 2.4, 60), V(226, 3, 20), 76 },
@@ -55,6 +57,11 @@ return function(Lab)
 			{ "entry", V(424, 2.6, 142), V(449, 2, 150), 76 },
 		},
 	}
+	do
+		local l = Instance.new("SpotLight")
+		l.Range = 200
+		Lab.log("LIGHT reaches", l.Range)
+	end
 	local at, fov = nil, 70
 	Run:BindToRenderStep("LabPhoto", Enum.RenderPriority.Camera.Value + 5, function()
 		if at then
@@ -62,7 +69,62 @@ return function(Lab)
 			workspace.CurrentCamera.FieldOfView = fov
 		end
 	end)
+	local cat, train, vacuum
+	local function pose(state: string, yaw: number, v: number, n: number, dt: number)
+		local Toys = require(client:WaitForChild("Toys"))
+		if not cat then
+			cat = Toys.cat(workspace)
+			train = Toys.train(workspace)
+			vacuum = Toys.vacuum(workspace)
+		end
+		for _ = 1, n do
+			cat.step(96, 0.4, 66, yaw, state, 1, v, dt)
+			train.step(
+				{ x = 120, z = 74, dx = 0.5, dz = 0.86, v = 5 },
+				{ x = 114.6, z = 64.8, dx = 0.5, dz = 0.86, v = 5 },
+				dt
+			)
+			vacuum.step({ x = 128, z = 92, dx = 0.3, dz = 0.95, v = 5 }, dt)
+		end
+	end
 	for _, word in PLAN do
+		if word == "cat" then
+			local Air = require(client:WaitForChild("Air"))
+			Air.test = 2
+			for _, o in gui:GetChildren() do
+				if o:IsA("ScreenGui") then
+					o.Enabled = false
+				end
+			end
+			for i, q in
+				{
+					{ "stand", 0.9, 0 },
+					{ "sit", 0.7, 0 },
+					{ "crouch", 0.9, 0 },
+					{ "run", 1.9, 40 },
+					{ "leap", 1.6, 60 },
+					{ "sleep", 0.6, 0 },
+				}
+			do
+				pose(q[1], q[2], q[3], 90, 0.034)
+				at, fov = CFrame.lookAt(V(118, 5, 92), V(96, 6, 66)), 50
+				Air.from = V(100, 3, 72)
+				task.wait(1.5)
+				Lab.shot("cat-" .. i .. q[1])
+			end
+			at, fov = CFrame.lookAt(V(133, 3, 92), V(119, 3, 72)), 50
+			task.wait(1)
+			Lab.shot("toy-train")
+			at, fov = CFrame.lookAt(V(136, 6, 112), V(127, 1.6, 92)), 46
+			task.wait(1)
+			Lab.shot("toy-vacuum")
+			for f = 1, 12 do -- one step of a walk, from the side
+				pose("walk", 0, 12, 1, 0.1)
+				at, fov = CFrame.lookAt(V(96, 6, 100), V(96, 5, 66)), 40
+				task.wait(0.25)
+				Lab.shot("walk-" .. string.format("%02d", f))
+			end
+		end
 		local name, count = string.match(word, "^(%a+):?(%d*)$")
 		local size = if name == "small" then 2 elseif name == "big" then 50 else nil
 		if size then

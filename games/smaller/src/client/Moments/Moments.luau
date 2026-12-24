@@ -304,7 +304,7 @@ function Moments.arrive(what: string?, k: number, from: CFrame, scale: number, b
 	spotClock = 0
 	dark()
 	dim.x, dim.goal = math.max(dim.x, 0), 1
-	C.sound("creak")
+	C.sound("hinge")
 	handsNow = from
 	boxAt = math.huge
 	if what then
@@ -334,7 +334,7 @@ function Moments.take(at: Vector3)
 	glowAt.Position = at
 	glowLight.Brightness = 6
 	sparks:Emit(34)
-	C.sound("breath")
+	C.sound("gasp")
 end
 -- the moment after taking: no other sign on top of it
 function Moments.quiet(): boolean
