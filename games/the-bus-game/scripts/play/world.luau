@@ -36,7 +36,15 @@ return function(Lab)
 			Lab.player.Character:PivotTo(CFrame.new(BusPlan.STEP_OUT.Position + v3(0, 3.4, 0)))
 		end
 		task.wait(0.1)
-	until os.clock() - since0 > 1.5
+		-- a slow start puts the player into the bus late, and the trip has begun: once more
+		if Ride.now().phase ~= "workshop" and os.clock() - since0 > 1 then
+			ask:FireServer("test", "trip", OPTIONS.trip or 1)
+			since0 = os.clock()
+			task.wait(1)
+		elseif not r or r.Position.X < 11 then
+			since0 = os.clock()
+		end
+	until os.clock() - since0 > 3 or os.clock() - began > 60
 	local cam = workspace.CurrentCamera
 	local gui = Lab.player.PlayerGui
 	local view = nil
