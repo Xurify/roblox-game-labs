@@ -527,6 +527,27 @@ function Folk.place(self: any, floor: CFrame)
 	self.at, self.index, self.air, self.holder = 0, 1, 0, nil
 	self.fresh = true
 end
+-- the ground under it moves on: everything it remembers comes along
+function Folk.shift(self: any, by: Vector3)
+	self.root += by
+	if self.seat then
+		self.seat += by
+	end
+	for _, step in self.todo do
+		if step.points then
+			local points = {}
+			for i, p in step.points do
+				points[i] = p + by
+			end
+			step.points = points
+		end
+		for _, key in { "from", "to", "seat" } do
+			if step[key] then
+				step[key] += by
+			end
+		end
+	end
+end
 function Folk.queue(self: any, step: any)
 	table.insert(self.todo, step)
 end

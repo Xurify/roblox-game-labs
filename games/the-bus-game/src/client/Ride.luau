@@ -162,7 +162,7 @@ local function roll(r: any)
 		r.again = os.clock() + 1
 		for _, x in r.model:GetDescendants() do
 			if x:IsA("BasePart") and not r.off[x] then
-				r.off[x] = x.CFrame
+				r.off[x] = x.CFrame - r.model:GetPivot().Position
 				table.insert(r.parts, x)
 			end
 		end
@@ -172,6 +172,8 @@ local function roll(r: any)
 		list[i] = r.off[x] + d
 	end
 	workspace:BulkMoveTo(r.parts, list, Enum.BulkMoveMode.FireCFrameChanged)
+	-- a place asks its pivot where it stands: doors, lanterns and families move by themselves and would stay behind otherwise
+	r.model.WorldPivot = CFrame.new(d)
 end
 
 -- ---------------------------------------------------------------- figures
@@ -344,7 +346,7 @@ local function build(i: number)
 		if shop then
 			shop.roll = roller(shop.model, at)
 			shop.model.Parent = D.parent
-			plainCall(shop, "gate", 1)
+			call(shop, "gate", 1)
 			table.insert(places, { leg = i, roll = shop.roll, shop = true, at = at })
 		end
 		return
@@ -416,7 +418,7 @@ local function priceTags()
 	end
 	tags = {}
 	if state.phase == "workshop" and shop then
-		plainCall(shop, "parts", shopList)
+		call(shop, "parts", shopList)
 		for _, p in shopList do
 			local at = if shop.spots then shop.spots[p.id] else nil
 			if at then
@@ -436,10 +438,11 @@ local function workshop(on: boolean)
 		shop.model.Parent = D.parent
 		shop.roll = roller(shop.model, odo)
 		-- built where it stands: forget where it was rolled to
+		shop.model.WorldPivot = CFrame.identity
 		for x, at in shop.home do
 			x.CFrame = at
 		end
-		plainCall(shop, "gate", 0)
+		call(shop, "gate", 0)
 	end
 end
 
@@ -590,7 +593,7 @@ function hear.phase(d)
 		call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
 		if before == "workshop" then
 			D.kit.moment("leave")
-			plainCall(shop, "gate", 1)
+			call(shop, "gate", 1)
 			table.insert(places, { leg = 0, roll = shop and shop.roll, shop = true, at = legStart })
 			for _, t in tags do
 				plainCall(t, "remove")
@@ -899,7 +902,9 @@ function hear.boxed(d)
 	for _, p in peeks do
 		p:destroy()
 	end
-	peeks = plainCall(D.folk, "peek", D.parent, BusPlan.LOST_BOX, d.n) or {}
+	local made = plainCall(D.folk, "peek", D.parent, BusPlan.LOST_BOX, d.n)
+	-- the real figures come as one thing, the stand-ins as a list
+	peeks = if made and made.step then { made } else made or {}
 	call(D.bus.inside, "lid", 1, d.n)
 	D.kit.sound("alien_box", BusPlan.LOST_BOX.Position)
 	task.delay(1.4, function()
@@ -1054,7 +1059,7 @@ function hear.work(d)
 		end
 		call(trouble, "work", d.done, d.by)
 	elseif string.sub(d.job, 1, 5) == "part:" then
-		plainCall(shop, "bolt", string.sub(d.job, 6), d.done)
+		call(shop, "bolt", string.sub(d.job, 6), d.done)
 	elseif d.job == "lever" then
 		call(D.bus.inside, "lever", d.done)
 	end
@@ -1291,7 +1296,7 @@ function hear.over(d)
 end
 function hear.shop(d)
 	shopList = d.list
-	plainCall(shop, "sheet", d.sheet)
+	call(shop, "sheet", d.sheet)
 	if state then
 		priceTags()
 	end
@@ -1301,7 +1306,7 @@ function hear.part(d)
 	if d.step == "bought" then
 		D.kit.sound("shop_buy")
 	elseif d.step == "carried" then
-		plainCall(shop, "carry", d.id, d.by)
+		call(shop, "carry", d.id, d.by)
 	elseif d.step == "on" then
 		state.parts[d.id] = true
 		D.kit.moment("bolt", d)
@@ -1662,7 +1667,7 @@ function Ride.step(dt: number)
 			table.remove(places, i)
 		end
 	end
-	plainCall(shop, "step", dt)
+	call(shop, "step", dt)
 	if troubleRoll then
 		roll(troubleRoll)
 		call(trouble, "step", dt)
