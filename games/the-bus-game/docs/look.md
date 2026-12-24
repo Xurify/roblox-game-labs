@@ -73,3 +73,6 @@ Pictures from real play, not from arranged corners. Transitions as a sheet of 12
 - `C:\Users\Stream\Projects\roblox-game-labs\docs\pictures\doppel-agents\1-title.jpg`, `dodgeblitz-arena\5-result.jpg`, `cloudwright\4-shipyard.jpg` (interface that belongs to its world)
 
 A piece is good when it holds up beside them.
+
+## Before a model is finished
+[`model-check.md`](model-check.md): close up, from all sides and in movement. No piece hovers, none pokes through, a shine is light and not a sticker.
