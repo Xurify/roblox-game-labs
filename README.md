@@ -28,19 +28,19 @@ Scores are out of 10, from independent AI testers on 2026-12-23. They are only a
 
 ## The Bus Game
 
-**Drive the school bus with your friends. Get every animal kid home before the storm, and catch the aliens with fake bus cards.**
+**Drive the school bus with your friends. Get every animal kid home before the storm, and catch the fakes with fake bus cards.**
 
 <img src="docs/pictures/the-bus-game/1-title.jpg" width="100%" alt="The title: the bus on a village road in the evening, with its lights on.">
 
 <p>
-<img src="docs/pictures/the-bus-game/2-cards.jpg" width="32.6%" alt="Three kids hold up their bus cards. Let them on, or stop a fake card.">
-<img src="docs/pictures/the-bus-game/3-eye.jpg" width="32.6%" alt="A green eye in the mirror shows where an alien sits.">
-<img src="docs/pictures/the-bus-game/6-home.jpg" width="32.6%" alt="A sleeping kid is carried to its parents at the door.">
+<img src="docs/pictures/the-bus-game/2-cards.jpg" width="32.6%" alt="A kid waits at the stop with a bus card. Allow it on, or stop a fake.">
+<img src="docs/pictures/the-bus-game/3-eye.jpg" width="32.6%" alt="A green eye in the mirror shows where a fake sits.">
+<img src="docs/pictures/the-bus-game/7-hand.jpg" width="32.6%" alt="You walk a kid by the hand to its parents at the front door.">
 </p>
 
 One to four players share one bus. Somebody drives, somebody pours cocoa and dries blankets, and somebody has to get out when a tree lies on the road. It never ends: every trip is a little harder than the one before.
 
-**What makes it its own:** only the player at the wheel sees the green eye in the mirror, and only for a moment. They have to call out where the alien sits, and a friend has to grab it.
+**What makes it its own:** only the player at the wheel sees the green eye in the mirror, and only for a moment. They have to call out where the fake sits, and a friend has to take it by the hand to the Lost and Found box.
 
 **Next:** two real friends in the same bus. After that, the bus becomes a boat.
 
