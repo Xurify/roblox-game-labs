@@ -144,7 +144,14 @@ return function(Lab)
 				table.concat(names, " | ")
 			)
 			hold("W", false)
-			task.wait(0.1)
+			-- keys come late when many Studios run, so it can end up behind a counter: a step back, then a step aside
+			local side = if math.random() < 0.5 then "A" else "D"
+			hold("S", true)
+			task.wait(0.5 + math.random())
+			hold("S", false)
+			hold(side, true)
+			task.wait(0.4 + math.random())
+			hold(side, false)
 			stoodAt = os.clock()
 		end
 		local d = Vector3.new(to.X - p.X, 0, to.Z - p.Z)
