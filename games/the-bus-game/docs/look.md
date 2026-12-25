@@ -16,6 +16,13 @@ The owner's words on 2026-12-23: the bus game gets the most work; "the graphics 
 
 Decoration has a reason: a school, a kid or the crew would really put it there. Not wanted: party flags, hanging flower lamps, brass, bulbs, paws everywhere, floating things, loud sounds that repeat. **Where the older text below asks for brass, enamel or bulbs, this section wins.**
 
+**Every drawing shows who drew it** (the owner, 2026-12-25: "The drawings can have a bit different styles as well in the sense that a different kid drew it"). This holds for the drawings that hang in the bus, for those that kids leave behind, and for the picture of a player after a trip. Each kid has its own hand and keeps it, so that after some trips one knows whose it is without a name:
+- the line: thick wobbly crayon, thin careful pencil, wide paint with drips, felt pen that runs over the edge;
+- the skill: a small kid draws a round head with legs, an older one draws the bus with all its windows;
+- the page: tiny in one corner, or so big that it does not fit; two favourite colours, not all; tidy or full of corrections;
+- what it loves: its house, its family, the bus, the storm, you. The way it draws a player is its own, too.
+Built from code out of a few such settings for each kid, still soft and cute, never the same picture twice next to each other. Nothing made with AI pictures.
+
 **Test for every change:** would you like to sit in this bus for ten minutes while it rains outside?
 
 ## What is good already: this is the bar
