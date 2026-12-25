@@ -272,7 +272,7 @@ do
 			{ what = "cushion", at = CFrame.new(x, BusPlan.SEAT_Y, BusPlan.ROW_Z[s.row] + 0.58) }
 		)
 	end
-	for _, q in { { 1, 0.75 }, { -1, 0.75 }, { 1, 13.75 } } do
+	for _, q in { { 1, 0.75 }, { -1, 0.75 }, { -1, 13.75 } } do
 		wall("plant", q[1], BusPlan.RIB, 4.95, q[2])
 	end
 	for _, q in { { -1, 7.25 }, { 1, 7.25 } } do

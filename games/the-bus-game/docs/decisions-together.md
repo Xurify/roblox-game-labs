@@ -46,3 +46,13 @@ The branch with the cards said "every fake has a mistake on its card", the branc
 | Nobody is told | "The game goes easy on you" spoils it | we | |
 | On trip 20 the crew comes out of the storm with 50 seconds of lead instead of 20 | The second bus takes its time. With a second storm that trip lasted up to 9:50 min | measured | |
 | The storm is a little faster for one alone on trips 6 to 10 and a little slower on trips 11 to 15 | Both were outside of what was asked for: 65 % and 35 % finished | measured | |
+
+## Things that clashed without a conflict
+| Found | Solved | How strong |
+|---|---|---|
+| One of the plants a kid leaves behind hung inside the medicine box on the post behind row 4 | The plant moved to the other side of the bus, `BusPlan.KEEPS`; a spec keeps presents out of everything one uses | tested |
+| Drawings used the house colors from before the cards came. The door said wine red, the drawing said coral | Every drawing has the color of the house, a spec compares them | tested, pictures |
+| Cows and sharks had no hand of their own, no head on a drawing, no favorite present; six kinds hummed like the fox | All thirteen kinds have all of it. The voices are the four recordings there are | tested, pictures |
+| Muddy paw prints had a light rim and stood out of the floor | One thin dull layer through which the runner shows | **Owner**, picture |
+| `Tune.SIT` was set twice, 2 s and 0.6 s, and the second also counted as courage | 0.6 s to sit down, as it was played, and `SIT_COURAGE` for the courage | **Owner** |
+| The radio said to carry sleepy kids to their doors | "walk them to their doors" | **Owner** |
