@@ -237,6 +237,7 @@ function Road.new(parent: Instance): Road
 		frame = CFrame.identity,
 		moved = true,
 		veil = 0,
+		mist = nil,
 		place = nil,
 		dropped = {},
 		moon = nil,
@@ -304,6 +305,14 @@ end
 local function known(name: string): string
 	local kind = string.upper(name)
 	return if find(kind) then kind else "HILL"
+end
+
+-- On the road before the first landscape is carved (a friend with a quicker computer drove off): mist in its light, not a black nothing.
+function Road.wait(self: Road, name: string)
+	local module = find(known(name))
+	if not self.scene and module and module:IsA("ModuleScript") then
+		self.mist = ((require(module) :: any) :: Land).light
+	end
 end
 
 -- Every carved thing of a landscape and its painted sky.
@@ -1496,6 +1505,10 @@ end
 function Road.step(self: Road, dt: number)
 	dt = math.min(dt, 0.1)
 	self.time += dt
+	if self.mist and not self.scene then
+		Look.apply(self.mist, 1)
+		Look.sheet(self.folder)
+	end
 	Look.step(dt)
 	self.weather:step(dt, self.speed)
 	-- run on between two messages and slide towards the truth

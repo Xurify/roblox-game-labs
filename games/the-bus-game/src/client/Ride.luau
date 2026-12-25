@@ -1227,6 +1227,7 @@ local function everything(d: any)
 	if state.phase == "workshop" then
 		task.spawn(lay) -- the gate is shut: nobody waits at the wet windscreen for hills that cannot be seen
 	else
+		call(D.road, "wait", leg.land)
 		lay()
 	end
 end
@@ -1267,6 +1268,7 @@ function hear.phase(d)
 		roadStart = legStart
 		told = { dist = 0, speed = told.speed, x = told.x, t = os.clock() }
 		local leg = plan.legs[d.leg]
+		call(D.road, "wait", leg.land)
 		call(D.road, "leave")
 		skyAhead()
 		if before ~= "workshop" or d.leg ~= 1 then
