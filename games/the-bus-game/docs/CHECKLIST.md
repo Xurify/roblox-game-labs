@@ -1,6 +1,6 @@
 # Checklist
 
-Checked line by line on 2026-12-25 against the code of `feat/bus-story-badges`, which contains `feat/bus-more-dangers`. None of it is in `main` yet.
+Checked line by line on 2026-12-25 against the code of `feat/bus-story-badges`, and once more after all branches were joined on `test/bus-all-together`. None of it is in `main` yet.
 - [x] built, and a spec holds its rule. The names after the line are the proof: `trip` = `tests/trip.spec.luau`. It does not say that somebody has seen it in Studio or likes it
 - [ ] not built, or built without a proof. The line says which
 
@@ -107,7 +107,7 @@ All words of the stories are written (`copy.md`, section 10).
 - [x] The five ideas of 2026-12-25 (sections 3, 4 and 5). `check`, `bold`, `clash`, `drawing`, `ail`
 
 ## 9. Before it goes public
-- [ ] One branch with everything together, to test before anything is merged: `test/bus-all-together`, PR #66. **It does not have the later dangers, the false boss and the badges before this branch is joined.** What to try: [`try-everything.md`](try-everything.md)
+- [ ] One branch with everything together, to test before anything is merged: `test/bus-all-together`, PR #66. **All branches are joined there; nobody has played it to the end in Studio.** What to try: [`try-everything.md`](try-everything.md)
 - [ ] Pictures from Studio of that branch. **Not complete.** Still missing: the driver's seat, the rows, the school yard
 - [x] Settings, keyboard, mouse, touch, gamepad, a calmer camera. `ready`, `lean`, `dash`
 - [ ] The owner plays trips 1 to 20 once and says what is wrong
