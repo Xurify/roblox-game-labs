@@ -26,7 +26,7 @@ type Member = {
 	saves: boolean, -- false: the save could not be read yet, so it is not written over
 	ready: boolean,
 	shown: boolean, -- has a character
-	town: boolean?, -- its computer has built the town outside
+	town: boolean?, -- its computer has built what lies outside on this trip
 	dirty: boolean,
 }
 
@@ -618,7 +618,7 @@ function Trip.act(player: Player, topic: any, a: any, b: any)
 		return
 	end
 	if topic == "town" then
-		m.town = true
+		m.town = a ~= false
 		return
 	end
 	if topic == "point" and typeof(a) ~= "Vector3" then

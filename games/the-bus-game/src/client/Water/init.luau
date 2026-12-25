@@ -30,7 +30,7 @@ local clamp, sin, cos = math.clamp, math.sin, math.cos
 local DOWN = -40 -- where it waits while everything is dry
 local TILE = 128 -- the waves repeat after so many studs
 local NEAR = 512
-local DEEP, STORM = c(30, 62, 80), c(28, 46, 50)
+local DEEP, STORM = c(30, 64, 114), c(28, 46, 50)
 local LACE = 74
 
 export type Water = any

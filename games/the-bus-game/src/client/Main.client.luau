@@ -605,11 +605,19 @@ end
 Quality.watch()
 mark("title")
 task.spawn(function()
-	-- until then the bus waits behind the gate (Sim/Trip, `unbuilt`)
-	while not (road :: any).lands or not (road :: any).lands.HILL do
-		task.wait(0.1)
+	-- until what lies outside is built the bus waits behind the gate (Sim/Trip, `unbuilt`). Water, sky and town are built one
+	-- after the other: each trip asks again
+	local said = false
+	while true do
+		local r = road :: any
+		local next = r.waiting
+		local there = r.scene ~= nil and (not next or r.lands[next.kind] ~= nil)
+		if there ~= said then
+			said = there
+			ask:FireServer("town", there)
+		end
+		task.wait(0.2)
 	end
-	ask:FireServer("town")
 end)
 task.spawn(function()
 	-- the road was asked for with the first state

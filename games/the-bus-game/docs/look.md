@@ -117,7 +117,11 @@ Rule: a new place is not finished before its picture lies beside its mock-up, fr
 
 Now: `Road/Hill` density 0.19, haze 0.55, and the hour after the low streets 0.22 and 0.7; `Road/Sky` 0.19 and 0.75. `Moments/Mood` takes no colour back any more, because that faded the land behind the windows too. Low keeps its fog, the fog is its character.
 
-Submarine and blimp still have no fair pair: photograph the submarine under water, and the blimp from outside.
+**A roughness map does not make it less like plastic here** (25 December 2026). The guide https://craftpbr.com/guides/roblox-texture names the missing roughness map as the main reason for a plastic look, and `Technology = Future`, bloom, sun rays and colour grading as the rest. What we checked: Future light, bloom and grading are on already, and stone slabs, tiles and wood have painted maps for colour, relief and gloss (`Road/Skins`). Tried on 656 shapes without a map of their own, the same moment with and without a rough map of 0.88 (`SurfaceAppearance` with nothing else in it): hard white spots appeared on the frog, the door and the pole. So it stays as it is. A whole set of maps per surface would work, but pictures from outside have to be uploaded by the owner first.
+
+**Water by day was brown** beside `docs/pictures/scenes/boat-school.jpg`: the evening light took the blue out of it. `Water.DEEP` went from 30, 62, 80 to 30, 64, 114.
+
+The sky stage has been photographed from outside and from the seat (`photos/blimp.luau`), the drowned town from above (`photos/dive.luau`). Still without a fair pair: the submarine under water and the balloon in the air.
 
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:

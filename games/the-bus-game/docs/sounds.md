@@ -208,6 +208,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `danger_otherbus` | Hands | Other Bus / sign | a low horn, then air brakes | oldhorn, airbrake | layered | -32.6 / -23.0 | 23.3 / - | 4/128 @ 0.020727 | 30 | - | pass |
 | `danger_substitute` | Hands | Substitute / sign | a key turns, a door, chatter | turnkey, doorclunk, chatter | layered | -29.4 / -21.0 | 60.5 / - | 6/128 @ 0.029062 | 30 | - | late |
 | `danger_boots` | Hands | Wet prints / sign | two heavy wet steps, a creak | foot, puddle, foot, creak | layered | -26.3 / -15.4 | 23.4 / - | 2/128 @ 0.025357 | 30 | - | pass |
+| `wipers` | Engine | Panel / wipers | one stroke over the wet glass and back | wiper, cloth | layered | -21.5 / -17.2 | 75.0 / - | 1/128 @ 0.137034 | 30 | - | late |
 | `danger_lantern` | Hands | Lantern Fish / sign | something very big, far away | boom, creak | layered | -24.7 / -19.2 | 16.7 / - | 1/128 @ 0.093627 | 0 | - | pass |
 | `danger_lantern_near` | Hands | Lantern Fish / here | it comes to look | bubbles, boom | layered | -27.5 / -21.5 | 17.5 / - | 1/128 @ 0.036440 | 20 | - | pass |
 | `danger_lantern_by` | Hands | Lantern Fish / dark | it passes | bubbles, slosh | layered | -31.2 / -21.5 | 23.9 / - | 3/128 @ 0.022178 | 20 | - | pass |
