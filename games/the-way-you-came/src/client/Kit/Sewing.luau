@@ -9,7 +9,7 @@
 --                                              back door sound eye look caption ring thimble locket x)
 --   Sewing.button(parent, size)                the gold button you collect
 --   Sewing.star(parent, size, won)             felt star, or its dashed outline
---   Sewing.face(parent, name, colour, size)    Nell, Otis, June, Pip, "" = the player's own head shot
+--   Sewing.face(parent, name, colour, size)    Leah, Noah, Maya, Liam, "" = the player's own head shot
 --   Sewing.bead(parent, size) / Sewing.dashes(parent, size)   a doll's head on the thread, and the empty place for one
 --   Sewing.thread(parent) / Sewing.measure(parent, w, h)      the red thread, the yellow tape measure
 --   Sewing.text(parent, text, size, colour, outline?)
@@ -36,10 +36,10 @@ Sewing.navy, Sewing.dish, Sewing.navyLow, Sewing.night = hex("26306A"), hex("1C2
 Sewing.outline = hex("0B1030")
 Sewing.font = Font.new("rbxasset://fonts/families/DenkOne.json")
 Sewing.people = {
-	Nell = hex("7FD6C2"),
-	Otis = hex("B79BE8"),
-	June = hex("F2EEE2"),
-	Pip = hex("7FB6F2"),
+	Leah = hex("7FD6C2"),
+	Noah = hex("B79BE8"),
+	Maya = hex("F2EEE2"),
+	Liam = hex("7FB6F2"),
 } :: { [string]: Color3 }
 
 local clamp, abs, max, min, sqrt, floor = math.clamp, math.abs, math.max, math.min, math.sqrt, math.floor
@@ -435,16 +435,16 @@ for name in ICONS do
 end
 
 local SKIN: { [string]: Color3 } = {
-	Nell = hex("F3C9A0"),
-	Otis = hex("9A6644"),
-	June = hex("F0C19A"),
-	Pip = hex("FAD7B4"),
+	Leah = hex("F3C9A0"),
+	Noah = hex("9A6644"),
+	Maya = hex("F0C19A"),
+	Liam = hex("FAD7B4"),
 }
 local HAIR: { [string]: Color3 } = {
-	Nell = hex("6A3B22"),
-	Otis = hex("2A1B1A"),
-	June = hex("23202E"),
-	Pip = hex("D9783A"),
+	Leah = hex("6A3B22"),
+	Noah = hex("2A1B1A"),
+	Maya = hex("23202E"),
+	Liam = hex("D9783A"),
 }
 Sewing.skin, Sewing.hair = SKIN, HAIR
 
@@ -468,13 +468,13 @@ local function faceLayers(name: string, colour: Color3): { Layer }
 	local function add(d: Shape, c: Colour, a: number?)
 		table.insert(l, { d = d, c = c, a = a })
 	end
-	if name == "Otis" then
+	if name == "Noah" then
 		add(oval(17, 35, 3, 5), skin)
 		add(oval(47, 35, 3, 5), skin)
 		add(oval(32, 30, 17, 14), hair)
-	elseif name == "June" then
+	elseif name == "Maya" then
 		add(box(13.5, 20, 37, 32, 12), hair)
-	elseif name == "Pip" then
+	elseif name == "Liam" then
 		for _, p in { { 16, 30 }, { 14.5, 36 }, { 48, 30 }, { 49.5, 36 }, { 20, 24 }, { 44, 24 } } do
 			add(disc(p[1], p[2], 5), hair)
 		end
@@ -483,12 +483,12 @@ local function faceLayers(name: string, colour: Color3): { Layer }
 		add(oval(47.5, 43, 4.6, 11), hair)
 	end
 	add(oval(32, 34.5, 16, 15.5), skin)
-	if name == "Otis" then
+	if name == "Noah" then
 		-- a bowler
 		add(box(20.5, 6, 23, 19, 10), colour)
 		add(box(20.5, 18.5, 23, 5, 0.5), dark)
 		add(oval(32, 24.4, 20.5, 3.4), colour)
-	elseif name == "June" then
+	elseif name == "Maya" then
 		-- a fringe and a white hood
 		local f = {}
 		curve(f, 16.5, 31, 18, 18, 46, 18, 47.5, 31)
@@ -496,7 +496,7 @@ local function faceLayers(name: string, colour: Color3): { Layer }
 		add(poly(f), hair)
 		add(line(arc(32, 31, 18.6, -PI - 0.35, 0.35), 6.4), colour)
 		add(line(arc(32, 31, 15.4, -PI - 0.3, 0.3), 1.4), dark, 0.45)
-	elseif name == "Pip" then
+	elseif name == "Liam" then
 		-- a folded paper boat
 		add(poly({ 13.5, 25.5, 20, 13, 44, 13, 50.5, 25.5 }, 1), colour)
 		add(poly({ 23, 14, 32, 2.5, 41, 14 }, 1), colour)

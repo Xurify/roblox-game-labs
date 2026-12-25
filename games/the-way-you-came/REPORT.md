@@ -17,11 +17,11 @@ New since then, too: **the house fills up.** Where two dolls broke, the hole sta
 1. **0 s.** The house at night. Press Play.
 2. **2 s.** You stand on the porch in front of the open door. Walk in and follow the mint yarn.
 3. **15 s after the doorstep.** Knock, the door opens, your first doll comes in. The bead at the top is full.
-4. **20 s.** Nell sits under the lamp. Walk into her. Her mittens are round your neck.
+4. **20 s.** Leah sits under the lamp. Walk into her. Her mittens are round your neck.
 5. **On the way back.** Your own white footprints turn red just before the doll comes. Step aside. "Close!"
 6. **At the front door.** It is shut, the number on it counts down. Wait beside your footprints, let the doll in, then slip out. It stays open for about four seconds.
-7. **Outside.** Nell jumps off your back, waves and runs to the fire. The house goes dark, a ball of yarn in another colour rolls in and waits, and you hear your dolls in there. "One more" sends you back in for Sam, with more dolls. "Stop" pours your buttons into the jar, shows you in Nell's scarf, and then the whole night from above with the people you got out.
-8. **On the second trip.** Red light from a crack in the floor: stay away and watch, two of your dolls break each other there. After that the hole stays, your red footprints lead round it, and so do the dolls. Get caught now and the jar on the result falls over: tonight's buttons are gone, Nell stays saved.
+7. **Outside.** Leah jumps off your back, waves and runs to the fire. The house goes dark, a ball of yarn in another colour rolls in and waits, and you hear your dolls in there. "One more" sends you back in for Owen, with more dolls. "Stop" pours your buttons into the jar, shows you in Leah's scarf, and then the whole night from above with the people you got out.
+8. **On the second trip.** Red light from a crack in the floor: stay away and watch, two of your dolls break each other there. After that the hole stays, your red footprints lead round it, and so do the dolls. Get caught now and the jar on the result falls over: tonight's buttons are gone, Leah stays saved.
 
 To be caught on purpose: stand still on your own footprints.
 
@@ -49,10 +49,10 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 
 | What | Result |
 |---|---|
-| Night 1, from the doorstep to outside | 47 s, first try, 18 buttons, three stars, Nell's scarf, one crash |
-| Night 2 | 62 s, first try, 21 buttons, two stars, Otis's hat, one doll broken by the trap |
-| Night 3, with lever and gate | 62 s, first try, 21 buttons, two stars, June's lantern, one crash |
-| Night 4, dark | 92 s, first try, 35 buttons, one star, Pip's wings, one doll broken by a trap |
+| Night 1, from the doorstep to outside | 47 s, first try, 18 buttons, three stars, Leah's scarf, one crash |
+| Night 2 | 62 s, first try, 21 buttons, two stars, Noah's hat, one doll broken by the trap |
+| Night 3, with lever and gate | 62 s, first try, 21 buttons, two stars, Maya's lantern, one crash |
+| Night 4, dark | 92 s, first try, 35 buttons, one star, Liam's wings, one doll broken by a trap |
 | Night 5 | 122 s, first try, 37 buttons, one star, wooden hands, two dolls broken by traps and two by a crash |
 | Falls and script errors in all five | 0 and 0 |
 | Caught, back on the porch | 2.2 s |
@@ -68,10 +68,10 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 
 | What | Result |
 |---|---|
-| Night 1, two people | Nell and Sam out in 92 to 107 s of night time with 33 to 36 buttons, four times in four runs |
-| Night 2, three people | Otis, Ada and Tom out in 182 s with 97 buttons, in one of two runs. The result says "3 out", "Best 3" and shows an empty place with a 4. In the other run a doll got the scripted player on the third trip: 54 buttons gone, Otis and Ada stay saved |
-| Night 3, two people | June and Max out in 122 s, 49 buttons, first try |
-| Night 2, caught on the second trip | Otis stays saved, 26 buttons gone. The result came 2.4 s after the touch (3.7 s in the run above), the jar falls over and the number runs from 26 to 0 |
+| Night 1, two people | Leah and Owen out in 92 to 107 s of night time with 33 to 36 buttons, four times in four runs |
+| Night 2, three people | Noah, Ada and Ethan out in 182 s with 97 buttons, in one of two runs. The result says "3 out", "Best 3" and shows an empty place with a 4. In the other run a doll got the scripted player on the third trip: 54 buttons gone, Noah and Ada stay saved |
+| Night 3, two people | Maya and Lucas out in 122 s, 49 buttons, first try |
+| Night 2, caught on the second trip | Noah stays saved, 26 buttons gone. The result came 2.4 s after the touch (3.7 s in the run above), the jar falls over and the number runs from 26 to 0 |
 | Phone screen (iPhone 14 size) | Night 1 with two people, 33 buttons. No words overlap, "One more" is 224 x 74 px and "Stop" 132 x 58 |
 | Two players | Both see the choice with both heads on it. Both said yes: second trip. Then one said nothing: the night stopped after 10 s, both got the 46 buttons and both were in night 2 after "Next" (logs only) |
 | Character reset while the question is open | New body on the porch, held until the answer, then it can walk in |
@@ -109,7 +109,7 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 | Eight people out in one night, careful player | Night 4 20%, night 8 20%, night 12 60%. Before: 30%, 90%, 100% |
 | Dolls that break at an old hole all the same | 0 to 0.2 a night: two that walk the same way in the same second. Never two that meet face to face (has a test) |
 | Night 1 and night 2 with three people each, real keys | Both first try, 72 and 100 buttons, 181 and 182 s. No fall, no script error |
-| Night 6 with three people, twice | First: Ada, Bo and Tom out in 227 s with 120 buttons. Second: caught on trip 3, 96 buttons gone |
+| Night 6 with three people, twice | First: Ada, Eli and Ethan out in 227 s with 120 buttons. Second: caught on trip 3, 96 buttons gone |
 | How often you see it yourself | In these two runs of night 6 the player saw a doll at a hole four times, each time a single one, from 8 to 28 studs away |
 | Dolls that pass each other, in pictures | Nights 1, 2 and 6, four times each, frame by frame: `docs/pictures/14-past.jpg`, `15-doorway.jpg` |
 | Nights 13 to 25, 40 runs each, only simulated | Second person out in 87 to 100% of the runs, third in 67 to 100%. Dolls on trip 2 3.6 to 6.1, on trip 3 5.3 to 7.4. 86 to 140 buttons. Night 21 is too easy on trip 3 (100%). Night 17: in 0.7 of the nights a pair breaks at an old hole all the same |

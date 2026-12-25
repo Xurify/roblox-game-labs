@@ -1,7 +1,7 @@
 --!strict
 -- One more? The door stays free in the middle of the picture. Left, above the real jar: what you have and "Stop". Right:
 -- "One more", who is next, what they pay and what is at risk.
---   Choice.open(o)      o = { d = the server's "choose", text = "Nell is out!" or "", face, colour, ids = who is here,
+--   Choice.open(o)      o = { d = the server's "choose", text = "Leah is out!" or "", face, colour, ids = who is here,
 --                             act = fn("more" | "stop") }   act is called once
 --   Choice.vote(id, more)     with friends: who has pressed
 --   Choice.change(till, ids)  a friend came or left while you are asked: until when (nil = no hurry), and who is here now

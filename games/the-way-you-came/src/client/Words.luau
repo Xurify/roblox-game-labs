@@ -1,9 +1,9 @@
 --!strict
 -- Every word a night needs, from its plan. No sentences.
 --   Words.who(name)            "" is the player: their own display name
---   Words.find(name)           "Find Nell"
---   Words.carry(name)          "Get Nell out"
---   Words.out(name)            "Nell is out!"
+--   Words.find(name)           "Find Leah"
+--   Words.carry(name)          "Get Leah out"
+--   Words.out(name)            "Leah is out!"
 --   Words.more, Words.stop, Words.lose(18)    the porch: "One more", "Stop", "Caught: lose 18"
 --   Words.count(2), Words.best(3)              the number of the night: "2 out", "Best 3"
 --   Words.goals(night, name, goal): { string }    the three stars

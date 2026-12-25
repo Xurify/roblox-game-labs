@@ -2,7 +2,7 @@
 -- The lost people: small, knitted, glad to see you. The one of night 5 is you.
 --   Person.load()                              carve (yields)
 --   local p = Person.new(parent, at, who)      at: CFrame on the floor, they look towards -z
---       who = { name = "Nell", colour = "#7FD6C2" }  or  { name = "", owner = userId } for the player's own avatar
+--       who = { name = "Leah", colour = "#7FD6C2" }  or  { name = "", owner = userId } for the player's own avatar
 --     p:sit() / p:stand()                      sitting is how they wait and how they sit at the fire
 --     p:step(now, me)                          me = where you are in the world: closer than 26 studs they wave
 --     p:place(at) / p:hide(on) / p:destroy()
@@ -26,15 +26,15 @@ local WHITE, CUFF, INK = Color3.new(1, 1, 1), rgb(246, 238, 218), rgb(52, 40, 52
 export type Who = { name: string, colour: string?, owner: number? }
 export type Look = { wool: Color3, hair: Color3, skin: Color3 }
 local LOOKS: { [string]: { hair: Color3, skin: Color3 } } = {
-	Nell = { hair = rgb(168, 78, 44), skin = rgb(246, 208, 176) },
-	Otis = { hair = rgb(62, 44, 42), skin = rgb(178, 122, 84) },
-	June = { hair = rgb(44, 42, 60), skin = rgb(240, 196, 160) },
-	Pip = { hair = rgb(222, 176, 96), skin = rgb(250, 218, 190) },
+	Leah = { hair = rgb(168, 78, 44), skin = rgb(246, 208, 176) },
+	Noah = { hair = rgb(62, 44, 42), skin = rgb(178, 122, 84) },
+	Maya = { hair = rgb(44, 42, 60), skin = rgb(240, 196, 160) },
+	Liam = { hair = rgb(222, 176, 96), skin = rgb(250, 218, 190) },
 }
-local ORDER = { "Nell", "Otis", "June", "Pip" }
+local ORDER = { "Leah", "Noah", "Maya", "Liam" }
 function Person.look(name: string, colour: string?): Look
 	local l = LOOKS[name] or LOOKS[ORDER[#name % 4 + 1]]
-	local wool = Wear.wool[name] or Wear.wool.Nell
+	local wool = Wear.wool[name] or Wear.wool.Leah
 	if colour then
 		local ok, c = pcall(Color3.fromHex, colour)
 		wool = if ok then c else wool
@@ -424,7 +424,7 @@ function Person.ride(who: Who): Ride
 		id = "Ride" .. rides,
 		off = nil :: number?,
 	}, Ride) :: any
-	local look = Person.look(if who.name == "" then "Pip" else who.name, who.colour)
+	local look = Person.look(if who.name == "" then "Liam" else who.name, who.colour)
 	local cloth, hand = look.wool, look.wool
 	if who.name == "" and who.owner then
 		-- yourself: your own sleeves and your own skin

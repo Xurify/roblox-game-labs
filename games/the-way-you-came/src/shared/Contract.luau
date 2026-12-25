@@ -23,7 +23,7 @@ export type Treasure = { id: number, room: number, x: number, z: number, what: s
 export type Night = {
 	night: number,
 	seed: number,
-	name: string, -- "Nell"; "" = the player themself
+	name: string, -- "Leah"; "" = the player themself
 	colour: string, -- hex of the person's yarn
 	mood: string,
 	papers: { string },
@@ -148,7 +148,7 @@ THE PORCH, in the order it comes. Nobody can move by themselves from "wait" to "
   "saved"    { by, night, name, colour, out, pay, have, stars, seconds, gift: string?, profile }
                                                   the first moment outside. The person is safe for good, the night is won and
                                                   written down. pay = buttons for this person (0 for the first), have = all
-                                                  buttons that hang on tonight, gift = something new to wear. "Nell is out!"
+                                                  buttons that hang on tonight, gift = something new to wear. "Leah is out!"
   "wait"     { ask }                              everybody stands on the porch now, looking in, and the front door stays open.
                                                   "choose" comes at server time `ask`, 1.2 s from now. Also comes alone, without
                                                   "saved": you stepped out without the person on trip 2 or later

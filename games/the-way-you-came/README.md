@@ -9,7 +9,7 @@ The dolls are you. They wear your clothes and walk your exact steps. How hard a 
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/1-title.jpg" alt=""><br>The house at night, and the most people you ever got out in one night.</td>
-<td width="50%" valign="top"><img src="docs/pictures/2-find.jpg" alt=""><br>Follow the yarn to the person. This is Nell.</td>
+<td width="50%" valign="top"><img src="docs/pictures/2-find.jpg" alt=""><br>Follow the yarn to the person. This is Leah.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/3-doll.jpg" alt=""><br>Your first doll comes in, 15 seconds after you.</td>

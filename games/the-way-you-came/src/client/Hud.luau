@@ -2,7 +2,7 @@
 -- The few things you see while you walk: the goal tape, the thread with one bead per doll, what you carry, and one
 -- gold button on the thing you can use. Pictures and sizes come from Kit/Sewing.
 --   Hud.show(on)                       everything below, or nothing (menus and views from above turn it off)
---   Hud.goal(face, text, colour?)      face: "Nell" ... or "" for the player. A new text turns the tape over
+--   Hud.goal(face, text, colour?)      face: "Leah" ... or "" for the player. A new text turns the tape over
 --   Hud.beads(list, fill)              one id per doll in the house, in the order they came in; fill 0 to 1 is the
 --                                      clock of the next one. Call it every frame if you like
 --   Hud.smash(a, b?)                   those dolls broke: their beads run into each other and burst. One alone just bursts

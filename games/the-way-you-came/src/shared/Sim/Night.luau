@@ -116,9 +116,9 @@ local seeds: { [number]: { number } } = {
 Night.seeds = seeds
 Night.lastScore = 0 -- for scripts/seeds.luau
 
-local names = { "Nell", "Otis", "June", "Pip", "" }
+local names = { "Leah", "Noah", "Maya", "Liam", "" }
 local colours = { "#7FD6C2", "#B79BE8", "#F2EEE2", "#7FB6F2", "#E79AB5" }
-local more = { "Ada", "Tom", "Ivy", "Max", "Wren", "Sam", "Rose", "Bo" }
+local more = { "Ada", "Ethan", "Zoe", "Lucas", "Chloe", "Owen", "Emma", "Eli" }
 -- one each, never red, gold or cream: those mean something in the house
 local moreColours = { "#A3CF7C", "#5B74DB", "#D77CC0", "#5DBB7E", "#93A7BC", "#C4CCFF", "#8C62CE", "#3E9CB8" }
 -- Everybody who can be lost, with the colour of their yarn. Night 6 and later, and "One more" in every night (Sim/Trips).

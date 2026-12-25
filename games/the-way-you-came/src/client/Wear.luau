@@ -15,10 +15,10 @@ local v2, v3, cf = Vector2.new, Vector3.new, CFrame.new
 local ang, pi = CFrame.Angles, math.pi
 local WHITE = Color3.new(1, 1, 1)
 Wear.wool = {
-	Nell = Color3.fromHex("#7FD6C2"),
-	Otis = Color3.fromHex("#B79BE8"),
-	June = Color3.fromHex("#F2EEE2"),
-	Pip = Color3.fromHex("#7FB6F2"),
+	Leah = Color3.fromHex("#7FD6C2"),
+	Noah = Color3.fromHex("#B79BE8"),
+	Maya = Color3.fromHex("#F2EEE2"),
+	Liam = Color3.fromHex("#7FB6F2"),
 } :: { [string]: Color3 }
 Wear.cream = Color3.fromRGB(246, 238, 218)
 local BRASS, INK, GLOW = Color3.fromRGB(226, 172, 70), Color3.fromRGB(40, 40, 62), Color3.fromRGB(255, 206, 120)
@@ -212,7 +212,7 @@ function Wear.put(model: Model, gifts: { string }, lights: boolean?)
 	local wide = if chest:FindFirstChild("Chest") then 0.45 else chest.Size.Z / 2
 	for _, g in gifts do
 		if g == "scarf" then
-			weld(made.scarf, chest, cf(0, top + 0.02, 0), k, Wear.wool.Nell)
+			weld(made.scarf, chest, cf(0, top + 0.02, 0), k, Wear.wool.Leah)
 		elseif g == "hat" then
 			-- on top of whatever hair there is
 			local s = head.Size.Y / 1.2
@@ -227,7 +227,7 @@ function Wear.put(model: Model, gifts: { string }, lights: boolean?)
 			end
 			local at = cf(0, up * s, 0.05 * s) * ang(0.12, 0, -0.1)
 			local size = s * (if up > 0.4 then 1.22 else 1)
-			weld(made.hat, head, at, size, Wear.wool.Otis)
+			weld(made.hat, head, at, size, Wear.wool.Noah)
 			weld(made.hatTrim, head, at, size, Wear.cream)
 		elseif g == "lantern" then
 			local p = weld(made.lantern, hips, cf(0.72 * k, -0.28 * k, -0.2) * ang(0, 0, 0.06), k * 0.95, WHITE)

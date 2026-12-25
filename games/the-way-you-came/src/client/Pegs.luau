@@ -193,9 +193,9 @@ function Pegs.new(parent: Instance, kind: string, colour: Color3, tall: number):
 		add("shirt", colour)
 	else
 		add("coat", colour)
-		add(if made["head" .. kind] then "head" .. kind else "headNell")
-		add(if kind == "Otis" then "bowler" elseif kind == "Pip" then "boat" else "cap", colour)
-		if kind ~= "Otis" and kind ~= "Pip" then
+		add(if made["head" .. kind] then "head" .. kind else "headLeah")
+		add(if kind == "Noah" then "bowler" elseif kind == "Liam" then "boat" else "cap", colour)
+		if kind ~= "Noah" and kind ~= "Liam" then
 			add("trim")
 		end
 	end
