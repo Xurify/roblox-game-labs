@@ -6,18 +6,31 @@ Not built yet. It comes after the owner's first test.
 
 **Decided by the owner, 25 December 2026:** "I think we should completely revamp the storm." Shown a creature (1) and plain weather (2) as scenes: first "Both of these ideas make sense btw", then "Let's do with 1".
 
-So the storm is a huge sleepy bear made of cloud, and it is the storm on every trip.
+Then, about weather first and the bear on the big trips: "Wait, this is kinda a good idea, no? What is the story? Anything to revamp?" So the storm is the bear, and it shows itself bit by bit.
 
-**Our proposal for the rest:**
+**Our proposal, waiting for the owner's yes:**
 
-| When | What you see |
-|---|---|
-| Far behind | Its ears and two warm lantern eyes over the roofs. In the mirror, too |
-| Close | It leans over the street. Leaves, umbrellas and washing fly round it: the wind and the rain are its breath |
-| It has caught you | You are inside it: calm, bright, floating houses and all the things it has collected. You look for the way out |
-| Every fifth trip, the big one | It is bigger and nearer, and reaches for the bus with a paw |
+| Trips | What you see | What it tells |
+|---|---|---|
+| 1 to 4 | Weather: rain, wind, leaves, umbrellas and washing in the air. In the mirror two warm lights, once | "Just a storm" |
+| 5 | The cloud lifts its head: ears, two lantern eyes | It was looking at our headlights |
+| 6 to 19 | Usually weather with the lights in it. On 10 and 15 the bear, nearer each time | It takes what stands alone in the rain, and never breaks any of it |
+| 20 | Inside it: calm, bright, floating houses and everything it has collected. The second bus is there | It kept the bus safe for a year |
+| 21 and on | Weather, and the bear on every fifth trip | It knows you |
 
-- It is not evil. It likes the warm lights of the bus.
-- No mouth, no teeth, no claws: ears, two lantern eyes and big soft paws.
-- It would also explain where the fakes come from: they fall out of it. **Open**, because it changes the story.
-- How long one stays inside, and what one does there, are **guesses** until somebody has played it. Today: small jobs for 60 s.
+**Its story.** It is the storm of a year ago and it is afraid of the dark. It picks up whatever has a light or was left behind: lamps, houses with a lit window, the second bus. That is why it follows us, the brightest thing on the road. At trip 20 the crew leaves it a lamp of its own.
+
+**How it fits `kyuti-story.md`:**
+- The second bus already lies in the eye of the storm, and the houses of trips 16 to 20 already hang in the air. Now there is somebody who holds them.
+- The aliens took the kids in, the bear took the bus. It never had the kids.
+- The town says "bad weather", as it says "weather balloon". Greta has drawn its ears.
+- Taken back: that the fakes fall out of it. The aliens bring them, that is decided.
+
+**To simplify in the story, also a proposal:**
+- "The alien with the worst disguise" (`story.md`) becomes Benno. They are the same idea twice.
+- "The fish kid who has never seen land" is dropped there: Lana has taken that place.
+- One thread at a time: Lana until about trip 10, Elfi and the walkie-talkie from then to 19, everything together at 20.
+
+**Rules**
+- It is not evil. No mouth, no teeth, no claws: ears, two lantern eyes and big soft paws.
+- Being caught before trip 20: today's small jobs for 60 s stay, in its fog. How it plays inside is a **guess** until somebody has played it.
