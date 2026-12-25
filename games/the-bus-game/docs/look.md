@@ -23,7 +23,7 @@ Decoration has a reason: a school, a kid or the crew would really put it there. 
 - what it loves: its house, its family, the bus, the storm, you. The way it draws a player is its own, too.
 **How many:** 15 hands, one for each family in `Town.luau` (brothers and sisters: the same colours, but the younger one draws simpler), and 10 things to draw: my house, my family, the bus, the storm, you, my favourite thing, the sea, the whale, my friend on the seat beside me, something nobody believed. That makes 150, and small differences in each, so no two are alike. Quality first: if time is short, all 15 hands and fewer things to draw. Today there are 4 pictures, all in one style.
 
-**Mock-up of the 15 hands:** [picture](pictures/drawings/styles.png), made by [this page](pictures/drawings/styles.html), whose table `H` holds the settings of each family. Take its styles; the owner has asked for it and not yet said what he would change.
+**Mock-up of the 15 hands:** [picture](pictures/drawings/styles.png), made by [this page](pictures/drawings/styles.html), whose table `H` holds the settings of each family. The owner loves them and approved all 15 (2026-12-25): build exactly these. Sato was made a bit bigger at his wish: small in a corner, but readable on the wall of the bus.
 
 Built from code out of a few such settings for each kid, still soft and cute, never the same picture twice next to each other. Nothing made with AI pictures.
 
