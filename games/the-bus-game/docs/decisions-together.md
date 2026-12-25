@@ -57,3 +57,15 @@ The branch with the cards said "every fake has a mistake on its card", the branc
 | `Tune.SIT` was set twice, 2 s and 0.6 s, and the second also counted as courage | 0.6 s to sit down, as it was played, and `SIT_COURAGE` for the courage | **Owner** |
 | The radio said to carry sleepy kids to their doors | "walk them to their doors" | **Owner** |
 | One player alone could have three problems with a clock at once: three fish bowls, or a fire while two kids want something | The third one waits: a wish is not made, a bowl sinks later, a danger comes up to 6 s later (`Tune.CLOCKS`). With friends nothing changes | **Owner**, tested; `scripts/clocks` measures it |
+
+## Measured on this branch
+| What | `main` | here | Limit in `contract.md` (a guess there) |
+|---|---|---|---|
+| The bus inside and outside | 222 parts, 256,000 triangles | 279 parts, 291,000, with every gift of the stories and four kinds of dirt in it | 180,000 |
+| One kid | 28,000 to 30,000 | 22,000 (frog) to 50,000 (goldfish with its bowl) in 15 to 23 parts | 10,000 |
+| The heaviest twelve kids that any of 1,800 plans puts on one bus | about 350,000 | 498,000, on average 368,000 | 120,000 |
+| Bus, twelve kids, four of the crew | about 710,000 | about 900,000 | 1.2 million for the whole picture |
+
+Both rows for the bus and the kids were above the guess on `main` already. Nothing was made plainer for it: visible quality is never traded, so whoever measures the frame time in Studio has to say whether it matters. The mirror draws the kids a second time.
+
+Moments with nothing to do (`scripts/bored`, a careful pair, quiet stretch left out): everybody but the driver has something to do on 97 % of the road and more. For the driver the longest stretch without anything to steer round is 24 to 34 s, except on the road to the river of trip 3: 54 s, the same as on `main`, because the river has no holes to steer round.

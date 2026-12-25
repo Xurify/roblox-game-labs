@@ -279,8 +279,9 @@ do
 			{ what = "cushion", at = CFrame.new(x, BusPlan.SEAT_Y, BusPlan.ROW_Z[s.row] + 0.58) }
 		)
 	end
-	for _, q in { { 1, 0.75 }, { -1, 0.75 }, { -1, 13.75 } } do
-		wall("plant", q[1], BusPlan.RIB, 4.95, q[2])
+	-- the last one hangs lower: over it is the hook with the paper fish (Bus/Inside/Clutter)
+	for _, q in { { 1, 0.75, 4.95 }, { -1, 0.75, 4.95 }, { -1, 13.75, 4.35 } } do
+		wall("plant", q[1], BusPlan.RIB, q[3], q[2])
 	end
 	for _, q in { { -1, 7.25 }, { 1, 7.25 } } do
 		wall("scarf", q[1], BusPlan.RIB, 6.5, q[2])

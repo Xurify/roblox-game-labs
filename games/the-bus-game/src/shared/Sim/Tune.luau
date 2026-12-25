@@ -12,9 +12,9 @@ Tune.GAIN = 0.35 -- a second at full speed
 Tune.PACE = { -0.06, -0.1, -0.3, -0.42, -0.38, -0.27, -0.23, -0.24, -0.23, -0.24 }
 -- what makes 1, 2, 3 and 4 players equal, a row for each stage of five trips, the last one for all that follow
 Tune.PACE_CREW = {
-	{ 0.7, 1.02, 1.2, 1.25 },
-	{ 0.66, 1.19, 1.5, 1.74 },
-	{ 0.5, 1.13, 1.4, 1.6 },
+	{ 0.72, 1.05, 1.23, 1.3 },
+	{ 0.64, 1.19, 1.5, 1.74 },
+	{ 0.48, 1.1, 1.4, 1.6 },
 	{ 0.44, 0.83, 1.05, 1.1 },
 	{ 0.35, 1, 1.33, 1.5 },
 }
@@ -43,7 +43,7 @@ Tune.CLEAN = 0.5 -- a puddle mopped up
 Tune.DINNER = -6 -- an alien sat down at somebody's table
 Tune.FREE = 20 -- after breaking out of the storm
 Tune.FREE_LAST = 50 -- on trip 20: the second bus takes its time, and a second storm would make that trip ten minutes long
-Tune.FREE_LEARNS = 60 -- the same for a crew that learns, see JOBS_LEARNS
+Tune.FREE_LEARNS = 68 -- the same for a crew that learns, see JOBS_LEARNS
 
 -- ---------------------------------------------------------------- courage, one for each player: 0 to 100 (docs/wear.md)
 Tune.SCARE = { 25, 25, 25, 25 } -- a danger answered wrongly, for 1 to 4 players
@@ -93,7 +93,7 @@ Tune.JOBS = { { 10, 15, 19 }, { 20, 33, 39 }, { 31, 50, 62 }, { 45, 69, 85 } }
 -- A crew that needed longer than LEARNS seconds for its first way out is still learning. On trips 1 to 5 the storm asks it for little
 -- more than the first time. Whoever is quick notices nothing of this
 Tune.LEARNS = 40
-Tune.JOBS_LEARNS = { { 10, 11, 12 }, { 20, 24, 26 }, { 31, 38, 41 }, { 45, 52, 55 } }
+Tune.JOBS_LEARNS = { { 10, 13, 14 }, { 20, 24, 26 }, { 31, 38, 41 }, { 45, 52, 55 } }
 function Tune.jobs(players: number, before: number, learns: boolean?): number
 	local list = (if learns then Tune.JOBS_LEARNS else Tune.JOBS)[math.clamp(players, 1, 4)]
 	return (list[before + 1] or list[3]) + 2 * math.max(0, before - 2)

@@ -383,28 +383,43 @@ function Homes.cat(seed: number): (Carve.Builder, Carve.Builder)
 	local b, g = Mesh.new(), Mesh.new()
 	local col = ({ c(46, 44, 74), c(214, 138, 84), c(214, 206, 214) })[seed]
 	local light = col:Lerp(WHITE, 0.45)
-	-- sits: the weight behind on the haunches, the chest up and a little forward, both front legs straight under it
-	b:blob(v3(1.5, 1.25, 1.6), 2, cf(0, 0.6, 0.3), col)
-	b:blob(v3(1.02, 1.95, 1), 2, cf(0, 1.2, -0.1) * ang(-0.24, 0, 0), col)
-	b:blob(v3(0.62, 0.95, 0.4), 2, cf(0, 1.3, -0.5) * ang(-0.1, 0, 0), light)
-	b:blob(v3(0.98, 0.84, 0.88), 2, cf(0, 2.26, -0.42), col)
-	b:blob(v3(0.46, 0.3, 0.3), 2, cf(0, 2.1, -0.82), light)
-	b:blob(v3(0.13, 0.09, 0.08), 1, cf(0, 2.18, -0.97), c(196, 112, 116))
+	-- sits like a pear: one smooth body, wide below, and a large round head right on top of it, as our kids have. No neck
+	b:lathe({
+		v2(0.7, 0),
+		v2(0.94, 0.14),
+		v2(1.02, 0.42),
+		v2(0.98, 0.74),
+		v2(0.86, 1.08),
+		v2(0.73, 1.36),
+		v2(0.6, 1.58),
+		v2(0.42, 1.74),
+		v2(0, 1.86),
+	}, 22, cf(0, 0, 0.06), col)
+	b:blob(v3(1.04, 1.2, 0.5), 2, cf(0, 0.86, -0.62) * ang(-0.24, 0, 0), light)
+	b:blob(v3(1.74, 1.38, 1.4), 2, cf(0, 2.16, -0.1), col)
+	-- the muzzle, one soft cushion
+	b:blob(v3(0.74, 0.44, 0.4), 2, cf(0, 1.93, -0.66), light)
+	b:blob(v3(0.16, 0.11, 0.1), 1, cf(0, 2.06, -0.845), c(206, 122, 122))
 	for _, s in { -1, 1 } do
-		b:blob(v3(0.55, 0.95, 1.2), 2, cf(s * 0.6, 0.48, 0.12) * ang(0.2, 0, 0), col)
-		b:blob(v3(0.34, 0.22, 0.56), 1, cf(s * 0.62, 0.11, -0.46), light)
-		b:tube({ v3(s * 0.22, 1.25, -0.42), v3(s * 0.21, 0.12, -0.66) }, 0.15, 7, col)
-		b:blob(v3(0.33, 0.22, 0.42), 1, cf(s * 0.21, 0.11, -0.76), light)
-		b:lathe({ v2(0.25, 0), v2(0.16, 0.26), v2(0, 0.5) }, 6, cf(s * 0.29, 2.52, -0.38) * ang(0, 0, -s * 0.24), col)
-		g:blob(v3(0.15, 0.19, 0.1), 1, cf(s * 0.21, 2.31, -0.83), WHITE)
+		b:blob(v3(0.4, 0.28, 0.5), 2, cf(s * 0.26, 0.14, -0.94), light)
+		-- soft ears, the light inside lies flat in them
+		local ear = cf(s * 0.5, 2.6, -0.08) * ang(-0.12, -s * 0.2, -s * 0.34)
+		b:blob(v3(0.62, 0.98, 0.34), 2, ear, col)
+		b:blob(v3(0.36, 0.64, 0.12), 2, ear * cf(0, 0.09, -0.135), light)
+		-- dark round eyes that lie in the face. What glows is a thin rim round them
+		local eye = cf(s * 0.385, 2.24, -0.69) * ang(0.06, -s * 0.5, 0)
+		g:blob(v3(0.29, 0.35, 0.1), 1, eye * cf(0, 0, 0.012), WHITE)
+		b:blob(v3(0.25, 0.31, 0.12), 2, eye * cf(0, 0, -0.004), c(38, 30, 46))
+		b:blob(v3(0.08, 0.09, 0.05), 1, eye * cf(0.04, 0.07, -0.055), c(255, 250, 240))
 	end
-	-- the tail lies around the paws
+	-- the tail lies round the side, to its light tip
 	b:tube(
-		Mesh.curve({ v3(0.15, 0.18, 1), v3(0.95, 0.14, 0.75), v3(1.05, 0.14, -0.15), v3(0.62, 0.16, -0.85) }, 6),
-		0.14,
-		7,
+		Mesh.curve({ v3(0.3, 0.2, 0.9), v3(1.02, 0.19, 0.74), v3(1.24, 0.18, -0.1), v3(0.86, 0.18, -0.78) }, 6),
+		0.17,
+		8,
 		col
 	)
+	b:blob(v3(0.38, 0.36, 0.44), 2, cf(0.84, 0.18, -0.82) * ang(0, 0.7, 0), light)
 	b:shade({ low = 0.7, high = 1.1 })
 	return b, g
 end
