@@ -42,6 +42,7 @@ local HOLD: { [string]: { any } } = {
 	cork = { "mug", 1 },
 	case = { "hug", 1.15 },
 	pencil = { "mug", 1.6 },
+	card = { "hug", 0.9 }, -- only the copycat has one
 	picture = { "hug", 1.2 },
 	bread = { "mug", 1 },
 	nozzle = { "gun", 1 },

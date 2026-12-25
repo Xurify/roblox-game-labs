@@ -5,6 +5,7 @@ Only says which trip is what; Plan, Trip and the depot ask here. Whoever calls g
 
   Course.big(trip) -> "storm" | "wreck" | "ways" | "marge" | "nine" | "boss" | nil
   Course.quiet(trip) -> boolean
+  Course.copycat(trip) -> boolean                a fake comes as one of the crew (Sim/Copycat)
   Course.boss(trip, tune) -> boolean             Arthur Cole rides along
   Course.steps(trip, tune) -> { Step }           what is harder by now, the newest last
   Course.over(trip, tune) -> tune                the numbers of this trip
@@ -29,6 +30,12 @@ function Course.big(trip: number): string?
 end
 function Course.quiet(trip: number): boolean
 	return trip >= Course.QUIET_FROM and trip % Course.EVERY == 3
+end
+-- From trip 11 on, but the first ones after that all have something new (tests/news.spec): it is met on 17. Later every fifth trip, the
+-- one after the quiet one, where nothing is ever new
+Course.COPY_FIRST = 17
+function Course.copycat(trip: number): boolean
+	return trip == Course.COPY_FIRST or trip > 20 and trip % Course.EVERY == 4
 end
 function Course.boss(trip: number, tune: any): boolean
 	if trip < tune.BOSS_FROM or (trip - tune.BOSS_FROM) % tune.BOSS_EVERY ~= 0 then

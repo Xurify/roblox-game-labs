@@ -5,6 +5,7 @@ moment later. Used by the tests, by scripts/fair and, as friends, by the tester 
   Crews.bot(run, user, style, seed) -> bot      styles: sharp, careful, careless, random (grabs anybody), idle, spoiler
   bot:hear(topic, data), bot:step(dt); bot.at, bot.face
   Crews.play(o) -> result                       a whole run, see there ]]
+local CrewLater = require("./CrewLater")
 local CrewShelf = require("./CrewShelf")
 local Keepsakes = require("./Keepsakes")
 local Mess = require("./Mess")
@@ -213,6 +214,7 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	local crew, trip = self.crew, self.run.trip
 	local style = self.style
 	local sharp = style.see < 100
+	CrewLater.hear(crew, topic, d, trip.t)
 	if topic == "take" or topic == "sneak" then
 		-- the bag rustles, and there is a clean patch where the thing was
 		-- whoever drives sees it in the mirror at best, and nobody sees the other end of the bus
@@ -587,6 +589,7 @@ local function empty(self: Bot): boolean
 	end
 	return Bot.me(self).item == nil
 end
+local LATER = { go = Bot.go, act = Bot.act, sleep = sleep, me = Bot.me, empty = empty, hold = Bot.hold }
 -- Goes to a kid, looks at its card as long as a person needs, compares it with what sits there, and decides
 local function look(self: Bot, id: number)
 	local trip, crew, style, key = self.run.trip :: any, self.crew, self.style, tostring(id)
@@ -1078,6 +1081,7 @@ function Bot.tasks(self: Bot): { Task }
 		end
 	end
 
+	CrewLater.tasks(self, trip, add, LATER)
 	if phase == "stop" then
 		if #trip.queue > 0 or trip.spots[1] or trip.spots[2] or trip.spots[3] then
 			add("cards", bus.CARD_SPOTS[2], 12, function()

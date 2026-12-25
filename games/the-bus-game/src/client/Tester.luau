@@ -114,6 +114,7 @@ Tester.LIST = {
 		{ "Wrong number", "fault", "number" },
 		{ "Right card, still a fake", "fault", "none" },
 	},
+	{ "One of us", { "A fake copies you", "copycat" }, { "Trip 17", "trip", 17 } },
 	{
 		"Danger",
 		{ "Hitchhiker", "danger", "hitchhiker" },

@@ -1546,7 +1546,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | qui_radio_4 | Marge Novak | quiet trip starts, doesn't trust it | Everybody's hanging laundry outside. Enjoy it while it lasts. |
 | qui_end_1 | Marge Novak | end of quiet trip, storm returns | There it is. Green clouds rolling back over the hill. |
 | qui_end_2 | Marge Novak | end of quiet trip, storm returns | Sun's gone and the wind's back. Break's over, crew. |
-| cpy_radio_1 | Marge Novak | Trip 11+, alien copied a crew member | My count's off by one raincoat on your bus. |
+| cpy_radio_1 | Marge Novak | Trip 11+, alien copied a crew member | There's one raincoat too many on your bus. |
 | aft_radio_1 | Marge Novak | after shift report, cut off by crackle | Wait, something just walked past the workshop with... |
 | aft_radio_2 | Marge Novak | after shift report, cut off by crackle | Hold on, why's the gate light blinking on my... |
 | aft_radio_3 | Marge Novak | after shift report, cut off by crackle | Crew, did anybody leave a spare bus outside my... |

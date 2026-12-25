@@ -134,6 +134,9 @@ local function dangers(trip: number, seed: number, road: string): { string }
 	-- one strange thing on a trip of the first stage, two later or on the road that pays more
 	local most = if trip == 1 then 0 elseif trip % 5 == 3 then 0 else 1
 	most += if trip > 5 or (road == "pay" and trip >= 3) then 1 else 0
+	if trip == Course.COPY_FIRST then
+		most -= 1 -- somebody strange rides along already
+	end
 	for i = 1, #known do
 		if #list < most then
 			table.insert(list, known[(trip + seed + i) % #known + 1])

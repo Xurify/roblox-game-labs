@@ -440,6 +440,18 @@ Tune.TELLS = {
 	{ till = 6, signs = { { id = "feeler", every = 16, seconds = 4 } } },
 	{ till = 11, signs = { { id = "patch", every = 20, seconds = 3 }, { id = "tail", every = 20, seconds = 3 } } },
 } :: { { till: number, signs: { { id: string, every: number, seconds: number } } } }
+-- a fake in the coat of one of the crew (Sim/Copycat)
+Tune.COPY = {
+	LATE = 10, -- seconds behind whoever it copies
+	EVERY = 0.2, -- seconds between two notes of what somebody does ...
+	MOST = 75, -- ... and so many are kept: LATE and PATIENCE, no more
+	PATIENCE = 4, -- so much later it gets when somebody stands in its way. Then it waits where it is
+	ROOM = 2.4, -- studs it leaves around everybody
+	WALK = 17, -- studs a second
+	LOOK = 12, -- seconds it holds up its card
+	FIRST = 5, -- seconds after it got on somebody says something ...
+	TALK = 14, -- ... and again after so many
+}
 -- better fakes: some have found a card without a mistake (Sim/Papers). They still play pranks, look at the driver, make a blanket
 -- hover and draw a wrong house
 Tune.CLEVER_FROM = 12 -- trip

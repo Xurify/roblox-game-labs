@@ -442,6 +442,17 @@ From trip 11 (`AIL_FROM`) on 4 of 10 kids that shiver are not `cold` but `sick`.
 
 Seat heating is a third way for a cold one. It does nothing for a sick one, so a kid that still shivers in a warm row is sick.
 
+### A fake that copies one of the crew (`copycat`, `Sim/Copycat`, `client/Later/Copycat`)
+On trip 17, then on every fifth trip from 24 on (`Course.copycat`). It does what somebody of the crew did ten seconds ago and has no effect on anything. Its id is 900. Found, it becomes a fake like the others (`plop`, `hop`, `got`, `boxed`).
+| `copycat` | Data | Draw |
+|---|---|---|
+| `on` | `id, who, animal, stripe, at` | gets on behind the last one, in the coat of `who`: a figure of `Crew` |
+| `at` | `at, job?, item?, seat?, sorry?, wave?` | at most 5 a second: where it is and what it does there |
+| `check` | `by, on, card?` | it stands still and holds up a card |
+| `none` | `user, by` | a real friend was asked: empty paws |
+| `off` | `found?` | gets off and waves; `found`: `plop` follows |
+Jobs (`use`): `check:900`, `grab:900`, `leave:900`, and `check:m<user>` for somebody of the crew. State: `copycat { id, who, animal, stripe, at, job, item, seat, looks: { user }, card? }`. `say` has `by = "copycat"`.
+
 ### Two problems that want opposite things (`clash`, `Sim/Clash`)
 From trip 10 (`CLASH_FROM`) on 7 of 10 Tappers and fires bring a wish of a kid with them, together with their sign. No message of its own: it is a `danger` and a `want`.
 | Danger | Wish | Why not both the plain way | The clever answer |
