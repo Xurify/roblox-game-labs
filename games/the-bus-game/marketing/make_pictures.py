@@ -6,9 +6,9 @@ S = "games/the-bus-game/docs/pictures/scenes/"
 PICS = [
     ("thumb-1", (1920, 1080), "lab/out/film-town/town-still-first-run.jpg", 0, .55, 1.6, "Bring the kids home.", 90, 970, 165),
     ("thumb-2", (1920, 1080), S + "cards.jpg", .5, .5, 1.0, "Some are\nfake.", 90, 800, 170),
-    ("thumb-3", (1920, 1080), "lab/out/dive/divestop1-a.jpg", .5, .5, 1.0, "Road gone? Sail.", 90, 975, 170),
+    ("thumb-3", (1920, 1080), "lab/out/dive/divestop1-a.jpg", .5, .5, 1.0, "Sail flooded streets.", 90, 975, 170),
     ("thumb-4", (1920, 1080), "games/the-bus-game/marketing/source/fly-frame.png", .45, .45, 1.08, "Fly.", 1400, 890, 220),
-    ("thumb-5", (1920, 1080), "games/the-bus-game/marketing/source/bear-frame.png", .5, .5, 1.0, "The storm is awake.", 90, 975, 165),
+    ("thumb-5", (1920, 1080), "games/the-bus-game/marketing/source/bear-frame.png", .5, .5, 1.0, "Outrun the storm.", 90, 975, 165),
     ("wide", (1500, 500), "lab/out/dock/school-a.jpg", .5, .55, 1.0, "TITLE", 70, 150, 170),
     ("icon", (512, 512), "lab/out/dock/school-a.jpg", .785, .58, 1.6, "", 0, 0, 0),
 ]
