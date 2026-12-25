@@ -1,0 +1,129 @@
+# Checklist
+
+What is in the game, checked against the code of `main` on 2026-12-25. Tick a line only when it is merged.
+- [x] in the game. This says that it is built, not that the owner has seen it and likes it
+- [ ] not in the game yet. *cloud* = somebody is building it now, *planned* = agreed, nobody has started
+
+## 1. A trip, start to end
+- [x] Title, five crew animals, start again from trip 1, 6, 11, 16 or 21
+- [x] Let kids on: card with photo, Allow or Stop
+- [x] Drive: wheel, horn, lanes, petrol, two roads to choose from after a trip
+- [x] Bring kids to their door, wake the ones who sleep and lead them by the hand, families at the door
+- [x] The storm behind you as the clock, the storm minute when it catches you
+- [x] Shift review, kids' drawings of you, break at Lou's, shop, next trip
+- [x] Save: coins, parts, log book, drawings, highest trip
+- [x] 1 to 4 players with the same rules, joining in the middle, leaving
+- [ ] School yard: open, with the kids in a line up the path. *cloud*
+- [ ] Seats in rows that face forward, like a real bus. *cloud*
+- [ ] House number and house colour on card, cap, door and mailbox; no more symbols on caps. *cloud*
+
+## 2. The trips
+- [x] 1 to 5: road, first float at 3, big storm at 5
+- [x] 6 to 10: boat, leaks, fog
+- [x] 11 to 15: boat and submarine
+- [x] 16 to 20: wings, floating kids, the fakes' broken bus at 20
+- [x] 21 and on: nine twists, two at once from 30
+- [ ] The quiet trip once per run: sun, puddles to splash in. Its lines are written. *planned*
+
+## 3. What the kids need
+- [x] Cold, hot, thirsty, scared, fighting, asleep, sick from bends, toilet, blankets that need drying
+- [x] The frozen kid with 25 s on the clock
+- [x] Candy jar, complaints, calls from parents, fines, being fired
+- [x] The kid in the costume who steals
+- [ ] Fish kids with bowls that need water. *cloud*
+- [ ] A clean bus: mess stays until somebody cleans it, cleaning up at the end of a shift, a messy bus hurts a little; nobody ever sits on a thing (`feat/bus-clean`, `docs/briefs/clean-bus.md`). *cloud*
+- [ ] Kids want to draw: paper, colored pencils, a missing color, bumps that show in the picture (`feat/bus-drawing-time`). *cloud*
+  - The idea as a picture: `docs/pictures/drawing-time/idea.jpg` (our models, not Studio)
+- [ ] Shivering means cold or sick: look before you help. *planned*
+
+## 4. Fakes
+- [x] False cards, copies of kids on board, things that give them away, hunt, Lost and Found box
+- [ ] "Check card" on the bus, then Grab or Leave. *cloud*
+- [ ] The longer a fake rides, the worse it gets: lamps, scared kids, the wheel. *planned*
+- [ ] Better fakes on later trips. *planned*
+- [ ] A fake that copies one of the crew, from trip 11. Its lines are written. *planned*
+
+## 5. Dangers
+- [x] Hitchhiker, Tapper, fire in the cocoa machine, Lantern Fish, arms around the hull
+- [x] A kinder second answer for the Hitchhiker, the Tapper and the fire
+- [ ] Two problems that want opposite things, such as heat and the Tapper at one window. *planned*
+- [ ] The Substitute, a teacher who wants silence. *planned*
+- [ ] The Other Bus. *planned*
+- [ ] Wet footprints with nobody in them. *planned*
+- [ ] The petrol station that is none. *planned*
+- [ ] The Big Eye. *planned*
+- [ ] The lighthouse that is not one. *planned*
+
+## 6. The bus and repairs
+- [x] Tree, mud, tyre, steam, jammed things, leaks, lamps, puddles, one extinguisher with a charge
+- [x] Parts that change the bus, paints, the drying rack, second floor
+- [x] Harmless accidents between friends: foam, hats, sitting down when somebody brakes
+
+- [ ] Control panel beside the wheel: heating for each row of seats (rows A to E), all windows shut with one button. *cloud, next*
+- [ ] The view leans in to the panel instead of opening a separate screen; road, kids and friends stay in sight. *cloud, next*
+- [ ] Power for three things at once; a fourth blows the fuse, and the fuse box is at the back. A fourth place in the shop. *cloud, next*
+- [ ] The red button without a label. *cloud, next*
+- [ ] A frozen kid is thawed on its seat with heating and a blanket, not led to a heater. *cloud, next*
+- [ ] Lock the wheel for ten seconds on a straight road and run back to help. *cloud, next*
+- [ ] Things that roll down the aisle when somebody drives wildly. *cloud, next*
+- [ ] A bored kid who walks to the front to press the red button. *cloud, next*
+- [ ] Lead two kids at once, or one kid between two friends. *cloud, next*
+- [ ] Every longer job works alone and goes about twice as fast with two. *cloud, next*
+- [ ] A plain ceiling: flat round lights, no flags, wooden shelves over the windows. Built, waits to be merged (PR #46)
+- [ ] The shelves are used: things go up, come down, fall in wild driving. Today they are decoration. *cloud*
+- [ ] Lights, wipers, door lock and radio on the panel. *planned*
+- [ ] Loose things on the roof, jobs that need two. *planned*
+
+## 7. People and story
+- [x] Marge, Lou, June, Arthur Cole the boss who rides along
+- [x] Nikita in the spare raincoat: cover for him or point at him, and what follows
+- [ ] Nikita's visits before that (story 1), so that the decision means something. *cloud*
+- [ ] Ira and Tessa from Lantern House (story 2). *cloud*
+- [ ] Mrs. Park, who forgets something every time (story 3). *cloud*
+- [ ] Rory, who has never seen land (story 4). Comes with the fish kids
+- [x] Seated kids no longer stick in their coats, no two kids look alike (`feat/bus-kid-models`, #49)
+- [ ] The Kyuti family: Nika, Tavi and Bo are sharks, their sister Lana is a hare (`feat/bus-keller-family`; it contains `feat/bus-shark-kids` and `feat/bus-kid-models`). *cloud*
+- [ ] **The story of the game: Nika's family and the kids nobody came for (`docs/kyuti-story.md`). The owner said yes on 2026-12-25.** *cloud*
+  - [ ] Elfi, Josie and Benno Buckley, cows, and their parents (`feat/bus-elfi`)
+  - [ ] The dock, Lana's five favors, Nika, Elfi and the walkie-talkie with the crew's advice, the aliens only the crew believes in, Greta's notebook, the new trip 20 (`feat/bus-kyuti-story`)
+- [ ] Cats, mice, owls and frogs have no model: 15 of 56 kids never ride (`docs/cast.md`). Being built in `feat/bus-more-kids`. *cloud*
+- [x] Who is who, with pictures (`docs/cast/index.html`)
+- [ ] The guide for players, after the game is polished. *later*
+- [ ] Trip 20: the crew decides whether the fakes go home or stay. Today they always fly home. *cloud*
+- [ ] The false boss. Its lines are written. *planned*
+
+All words of the four stories are written (`copy.md`, section 10). None of the four is told in the game yet.
+
+## 7b. A nice feeling (the owner, 2026-12-25: yes to all four)
+- [ ] When every kid is content they hum together, tails and feet move, the light gets a little warmer. *cloud*
+- [ ] Kids you bring home leave something small in the bus, and it stays. *cloud*
+- [ ] One quiet stretch on every trip. *cloud*
+- [ ] The goodbye: the kid turns round at the door and waves, a window lights up. *cloud*
+
+## 8. How hard it is
+- [ ] Trips 4 and 5 can be lost again. Built, waits to be merged (PR #43)
+- [ ] Nobody has nothing to do for longer than 15 s from trip 3 on, measured with two simulated players. *cloud, next*
+- [ ] The five ideas of 2026-12-25 (sections 3, 4 and 5). *cloud*
+
+## 9. Before it goes public
+- [ ] One branch with everything together, to test before anything is merged. *planned, when all parts are done*
+- [ ] Pictures from Studio of that branch: the driver's seat, the rows, the school yard
+- [x] Settings, keyboard, mouse, touch, gamepad, a calmer camera
+- [ ] The owner plays trips 1 to 20 once and says what is wrong
+- [ ] Four real players on one real server
+- [ ] Badges at trips 10, 25, 50 and 100
+- [ ] Icon, pictures, age questions, name: the owner
+- [ ] Decide whether to say that AI helped with the words: the owner
+- [ ] The illustrated manual
+
+## For whoever joins the branches
+- **Nobody sits on a thing.** Whatever can lie on a seat (big things, the drawing box, bags, blankets, a forgotten mug) answers `blocks` in `openSeats`. If somebody needs the place beside a drawing kid, the kid takes the box onto its lap by itself.
+- Fins and ears stay inside every bowl: `tests/bowl.spec.luau` of `feat/bus-kid-models` has to run over all kinds. The cap has no gap above its band (same branch).
+- Rolling things begin on trip 10 and the bored kid on trip 11 (`feat/bus-control-panel`, read 2026-12-25). Check that shelves, the teddy, drawing and mess do not begin on the same trips: one new thing per trip.
+- Sisters sit together: `SISTER` in `Sim/Trip` is on `feat/bus-keller-family` (Nika, Lana) and on `feat/bus-elfi` (Elfi, Josie). Keep one table with both pairs.
+- The lost pencil of `feat/bus-drawing-time` uses `Sim/Loose` of `feat/bus-control-panel`; the bored kid that nobody gave the drawing case is the one that walks to the red button.
+- With `feat/bus-card-check` the Buckley farm gets `number = 52`, and drawn houses show their numbers.
+- Careless crews finish trips 1 to 5 in 0 % of the runs on `feat/bus-control-panel`. The goal is 10 to 25 %, with careful crews at 75 to 90 %.
+- Mess and loose things are two systems on purpose: loose things belong to somebody and go back, mess is wiped away.
+- The family is called Kyuti everywhere, never Keller.
+- Lana's folded ears have room in her bowl since 2026-12-25 (`feat/bus-keller-family`, 52393f77), measured by `tests/bowl.spec.luau`. Keep that test when joining.
