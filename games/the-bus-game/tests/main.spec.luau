@@ -105,6 +105,7 @@ local function client(o)
 			E.onPress(what)
 		end
 	end
+	w.whole = true -- the bus has all its parts
 	local road = { scene = nil, step = function() end, loadMore = function() end }
 	local Ride = {
 		begun = false,
@@ -215,7 +216,12 @@ local function client(o)
 		["Client.Bus"] = {
 			PLAN = 2,
 			new = function()
-				return { step = function() end }
+				return {
+					step = function() end,
+					whole = function()
+						return w.whole
+					end,
+				}
 			end,
 		},
 		["Client.Moments.Glass"] = {
@@ -390,6 +396,25 @@ return function(t)
 		t.eq(w.free, true, "and one can walk")
 		w.clean()
 	end)
+
+	t.test(
+		"the gate is told of the town only when the bus has its balloon too, and again when the next trip needs more",
+		function()
+			local w = client({ slow = 1, road = 2 })
+			w.whole = false
+			w.go()
+			w.me()
+			w.answer(8)
+			t.eq(w.wished("town", true), 0, "a town, but no balloon")
+			w.whole = true
+			w.wait(0.5)
+			t.eq(w.wished("town", true), 1, "now it may leave")
+			w.whole = false
+			w.wait(0.5)
+			t.eq(w.wished("town", false), 1, "the next trip needs parts that are still being built")
+			w.clean()
+		end
+	)
 
 	t.test("Drive before the bus is ready: something to see, then straight in", function()
 		local w = client({ slow = 5, road = 8 })
