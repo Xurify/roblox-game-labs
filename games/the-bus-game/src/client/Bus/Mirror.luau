@@ -401,7 +401,7 @@ function Mirror.new(parent: Instance, room: any?, _: any?): Mirror
 	if model then
 		for n = 1, 9 do
 			local row = BusPlan.SEATS[n * 2].row
-			for _, name in { "Bench", "Seat" } do
+			for _, name in { "Bench", "Seat", "Grab" } do
 				local p = model:FindFirstChild(name .. n)
 				if p and p:IsA("BasePart") then
 					local q = p:Clone()

@@ -7,7 +7,7 @@ local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 
 local Body = {}
 
-export type Body = { folder: Folder, door: Part, ground: Part, seat: Seat }
+export type Body = { folder: Folder, door: Part, ground: Part, seat: Seat, folded: (boolean) -> () }
 
 function Body.new(): Body
 	local folder = Instance.new("Folder")
@@ -40,12 +40,23 @@ function Body.new(): Body
 	box("Nose", 3.25, H / 2, -22.2, 11, H, 2.4) -- nobody stands between the driver and the road
 	local box1 = BusPlan.LOST_BOX.Position
 	box("LostBox", box1.X, 1.5, box1.Z, 3.2, 3, 3.6)
-	-- the benches. What is folded up is flat against the wall
-	for n = 1, 17, 2 do
-		local s = BusPlan.SEATS[n]
-		local x = s.at.X
-		box("Bench", x + math.sign(x) * 0.1, BusPlan.SEAT_Y / 2, BusPlan.ROW_Z[s.row], 2.8, BusPlan.SEAT_Y, 5.6)
+	-- the benches. The cushions of 7 to 9 are up against their backs until somebody has bought them
+	local fold: { { part: Part, solid: BusPlan.Solid } } = {}
+	for _, b in BusPlan.benches() do
+		local x, z, wide, deep = (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.z1 - b.z0
+		local p = box("Bench", x, b.high / 2, z, wide, b.high, deep)
+		if b.bench > 6 and b.high < BusPlan.BENCH.TOP then
+			table.insert(fold, { part = p, solid = b })
+		end
 	end
+	local function folded(up: boolean)
+		for _, f in fold do
+			local z0, z1 = if up then f.solid.z1 - 0.6 else f.solid.z0, f.solid.z1
+			f.part.Size = Vector3.new(f.part.Size.X, f.part.Size.Y, z1 - z0)
+			f.part.Position = Vector3.new(f.part.Position.X, f.part.Position.Y, (z0 + z1) / 2)
+		end
+	end
+	folded(true)
 	-- the roof, with a low rail nobody falls over. Stairs and the second floor open it: docs/contract.md, WATER
 	local R = BusPlan.ROOF_Y
 	box("Roof", 0, R - 0.5, 0, W, 1, L)
@@ -78,7 +89,7 @@ function Body.new(): Body
 	seat.CFrame = BusPlan.DRIVER * CFrame.new(0, -0.5, 0)
 	seat.Parent = folder
 	folder.Parent = workspace
-	return { folder = folder, door = door, ground = ground, seat = seat }
+	return { folder = folder, door = door, ground = ground, seat = seat, folded = folded }
 end
 
 return Body

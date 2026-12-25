@@ -1184,6 +1184,10 @@ local function board(self: Trip, w: any, how: string, seat: number?): R?
 			end
 		end
 	end
+	-- an empty bench fills up from the window: nobody has to climb over somebody's knees
+	if not seat and n % 2 == 0 and not seatOf(self, n) and table.find(free, n - 1) then
+		n -= 1
+	end
 	local r: R = {
 		rider = w.rider,
 		seat = n,
@@ -1564,6 +1568,7 @@ local function spill(self: Trip, at: V)
 		return
 	end
 	self.messId += 1
+	at = self.bus.stand(at) -- nobody can wipe under a bench: it runs into the aisle
 	local m = { id = self.messId, at = at }
 	table.insert(self.mess, m)
 	tell(self, "mess", { id = m.id, at = at })
@@ -1928,7 +1933,7 @@ local function chore(self: Trip, row: number, left: boolean)
 		end
 		window(self, n, true)
 	else
-		local x = (if left then -1 else 1) * (2 + self.rng:next() * 2)
+		local x = (if left then -1 else 1) * (0.4 + self.rng:next() * 1.8)
 		spill(self, self.right * x + self.behind * self.bus.ROW_Z[row])
 	end
 end

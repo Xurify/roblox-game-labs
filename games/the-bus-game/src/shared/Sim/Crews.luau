@@ -121,8 +121,7 @@ local function floor(self: Bot, at: any): any
 	if math.abs(at.X) > bus.WIDTH / 2 then
 		return at
 	end
-	local x = math.clamp(at.X, -3.9, 3.9)
-	return at + self.unit * (x - at.X)
+	return at + self.unit * (bus.stand(at).X - at.X)
 end
 
 -- ---------------------------------------------------------------- what it sees and hears

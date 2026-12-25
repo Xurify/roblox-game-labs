@@ -260,11 +260,12 @@ local function sit(user: number, n: number?)
 		end
 		old:Destroy()
 		if m and not n and run.trip.driver ~= user then
-			-- in front of the bench, looking into the bus. Not when something else has moved them meanwhile
+			-- between the rows, looking at the aisle. Not when something else has moved them meanwhile
 			local at = old.CFrame
 			local r = root(m.player)
 			if r and (r.Position - at.Position).Magnitude < 5 then
-				put(m.player, CFrame.new(at.X * 0.62, 0, at.Z) * at.Rotation)
+				local to = Vector3.new(at.X, 0, at.Z + BusPlan.WAY_IN)
+				put(m.player, CFrame.lookAt(to, Vector3.new(0, 0, to.Z)))
 			end
 		end
 	end
@@ -284,6 +285,9 @@ end
 
 -- ---------------------------------------------------------------- what the rules say
 local function hear(topic: string, data: any)
+	if topic == "phase" or topic == "part" then
+		body.folded(run.trip.parts.seats ~= true)
+	end
 	if topic == "door" then
 		body.door.CanCollide = not data.open
 		if not data.open then
