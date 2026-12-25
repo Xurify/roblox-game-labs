@@ -426,6 +426,13 @@ function on.wreck(state, d)
 	end
 end
 -- a step of a small story, and the fakes who have stayed
+function on.marge(state, d)
+	if d.step == "off" then
+		state.marge = nil
+	elseif d.step == "cocoa" and state.marge then
+		state.marge.cocoa = true
+	end
+end
 function on.story(state, d)
 	state.stories = state.stories or {}
 	if d.step == "on" then

@@ -485,6 +485,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `say_a` | Voices | Ride / say a | a wordless reply | chatter | single | -28.7 / -18.7 | 32.3 / - | 3/128 @ 0.026589 | 0 | - | pass |
 | `say_acc` | Voices | Ride / say acc | a wordless reply | giggle | single | -35.8 / -27.3 | 15.2 / - | 9/128 @ 0.012333 | 12 | - | pass |
 | `say_aft` | Voices | Ride / say aft | a wordless reply | breathy, coo, coo | layered | -35.0 / -23.8 | 16.7 / - | 9/128 @ 0.010053 | 4 | - | pass |
+| `say_hnd` | Voices | Ride / say hnd | a wordless reply | breathy, coo, coo | layered | -35.0 / -23.8 | 16.7 / - | 9/128 @ 0.010053 | 4 | - | pass |
 | `say_boss` | Voices | Ride / say boss | a wordless reply | paper, coo, crayon | layered | -36.2 / -23.6 | 17.2 / - | 14/128 @ 0.009045 | 18 | - | pass |
 | `say_brk` | Voices | Ride / say brk | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
 | `say_dng` | Voices | Ride / say dng | a wordless reply | static, coo, coo, coo, static | layered | -37.2 / -26.4 | 14.9 / - | 7/128 @ 0.009526 | 28 | - | pass |

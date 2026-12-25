@@ -10,6 +10,7 @@ some have a card without one (fault "none"): those are only told by how they beh
   Papers.public(plan) -> plan        what the clients get: without the cards nobody has shown yet
 The same seed deals the same cards. A generator of its own: the rest of a trip stays as it was. ]]
 local Rng = require("./Rng")
+local Course = require("./Course")
 local Tune = require("./Tune")
 local Town = require("../Town")
 
@@ -123,7 +124,7 @@ function Papers.forge(plan: any, rng: any, rider: any, fault: string): (any, str
 end
 
 local function clever(plan: any, rng: any): boolean
-	return plan.trip >= Tune.CLEVER_FROM and rng:chance(Tune.CLEVER)
+	return plan.trip >= Tune.CLEVER_FROM and rng:chance(Course.over(plan.trip, Tune).CLEVER)
 end
 
 function Papers.copy(plan: any, id: number, turn: number, rider: any, last: string?): (any, string)

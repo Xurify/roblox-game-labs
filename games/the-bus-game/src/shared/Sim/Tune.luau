@@ -20,6 +20,24 @@ Tune.PACE_CREW = {
 }
 Tune.PACE_MORE = 0.01 -- with every stage after the second ...
 Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
+-- From trip 21 on, after every big trip one thing gets harder, so that a crew can tell what it is: less time, two things at once, more
+-- to see through. After the last step nothing more comes (docs/decisions-endless.md, measured with scripts/endless)
+Tune.LATE = {
+	{ from = 26, kind = "time", line = "rad_step_time", set = { PACE_LATE = -0.05, STORM_LATE = 0.3 } },
+	{ from = 31, kind = "both", line = "rad_step_both", set = { CLASH = 1 } }, -- and two twists on a trip
+	{ from = 36, kind = "time", line = "rad_step_time", set = { PACE_LATE = -0.1, STORM_LATE = 0.55 } },
+	{ from = 41, kind = "see", line = "rad_step_see", set = { CLEVER = 0.7, BOLD_EVERY = 9, MISCHIEF = 20 } },
+	{ from = 46, kind = "time", line = "rad_step_time", set = { PACE_LATE = -0.13, STORM_LATE = 0.8 } },
+	{ from = 51, kind = "both", line = "rad_step_both", set = { FROZEN = 1 } }, -- a kid stiff with cold in every storm
+	{ from = 56, kind = "time", line = "rad_step_time", set = { PACE_LATE = -0.15, STORM_LATE = 1 } },
+} :: { { from: number, kind: string, line: string, set: { [string]: number } } }
+Tune.LATE_CREW = { 0.85, 1.05, 1.2, 1.3 } -- of PACE_LATE, for 1 to 4 players
+Tune.STORM_CREW = { 0.45, 0.5, 0.53, 0.56 } -- of STORM_LATE: so much more to do in the storm minute
+Tune.CHECK_PACE = -0.1 -- on the trip of the inspection: nothing lies on the road, so the storm is closer behind
+Tune.PACE_LAST = -0.15 -- PACE_LATE of the last step
+Tune.WAY_LATE = { ["air+dive"] = 0.05 } :: { [string]: number } -- added to it, in full on the last step: by far the hardest pair
+Tune.QUIET_PACE = 0.5 -- the storm on a quiet trip after trip 20
+Tune.NINE_LEAD, Tune.NINE_PAY = 3, 12 -- for each kid of bus nine, instead of RESCUE and PAY.rescue for the only one
 Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others
 function Tune.pace(trip: number, players: number, carried: number): number
 	local late = math.max(0, (trip - 6) // 5)

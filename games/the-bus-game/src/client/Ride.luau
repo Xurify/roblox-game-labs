@@ -99,6 +99,7 @@ local hatch: any = nil -- the round door at the back, and who comes after the bu
 local behind: Figure? = nil -- ... its figure, until it is on board
 local signs: any = nil
 local tale: any = nil -- the small stories
+local GROWN: { [string]: string } = { st5 = "mch", st6 = "mrg", st7 = "boss" } -- Lou, Marge and Arthur Cole tell these three
 local twist: any = nil -- cake, bags, misty mirror, wind
 local clues: any = nil -- how a fake gives itself away and gets bolder
 local shelf: any = nil -- the kids' own things, and what lies on the shelves
@@ -966,6 +967,7 @@ local function everything(d: any)
 		and state.begun == d.state.begun
 	local previous = sameTrip and state.leg == d.state.leg and plan.legs[math.max(1, state.leg)]
 	plan, state, you = d.plan, d.state, d.you
+	call(D.bus, "best", if you.record then you.record.bus else 0)
 	Town.all, Town.guests = plan.all, Town.visits(plan)
 	wet = Town.wet(plan)
 	if twist then
@@ -1014,6 +1016,7 @@ local function everything(d: any)
 		priceTags()
 		call(tale, "sync", state)
 		call(tale, "shop", shop)
+		call(tale, "handed", you.hand)
 		return
 	end
 	for id in figures do
@@ -1193,6 +1196,7 @@ local function everything(d: any)
 	end
 	call(tale, "sync", state)
 	call(tale, "shop", shop)
+	call(tale, "handed", you.hand)
 	call(signs, "route", plan, state)
 	priceTags()
 	brave()
@@ -2999,6 +3003,13 @@ function hear.nikita(d)
 	end
 	call(tale, "decided")
 	D.kit.moment("nikita", d)
+end
+function hear.marge(d)
+	call(tale, "marge", d)
+end
+function hear.hand(d)
+	you.hand = d.id
+	call(tale, "handed", d.id, d.took)
 end
 function hear.story(d)
 	call(tale, "hear", d)
@@ -4914,8 +4925,10 @@ function Ride.start(deps: any)
 			end
 			local kind = string.match(line, "^%a+") :: string
 			-- the stories have the voice of the kids, the fakes of trip 20 their own
-			local voice = if kind == "st" or kind == "ky"
-				then "k"
+			local grown = GROWN[string.sub(line, 1, 3)]
+			local voice = if grown
+				then grown
+				elseif kind == "st" or kind == "ky" then "k"
 				elseif kind == "jun" then "fam"
 				elseif kind == "t" then "a"
 				else kind

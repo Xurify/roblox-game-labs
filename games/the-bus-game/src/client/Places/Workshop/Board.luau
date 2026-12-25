@@ -3,6 +3,7 @@
 --[[ Board: today's twist as one picture on a wooden board, nailed to the workshop door you drive out of. From trip 30 there are two
 of them, one on each leaf. No words: you see it from the wheel before you leave, and it swings away with the door.
   Board.make(id) -> MeshPart?     the middle of the board is the origin, the picture looks along +z
+  Board.DRAW, Board.PEN           the pictures and what they are drawn with, for the board of the next five trips (Ahead)
   Board.places(n) -> { Vector3 }  where n boards hang, each on its own leaf: from the hinge, x towards the free edge ]]
 local Craft = require(script.Parent.Parent.Kit.Craft)
 local Gates = require(script.Parent.Gates)
@@ -219,6 +220,9 @@ local DRAW: { [string]: (Brush) -> () } = {
 		disc(q, -0.2, 3.4, 0.4, c(206, 118, 58), nil, 0.6)
 	end,
 }
+
+Board.DRAW = DRAW
+Board.PEN = { line = line, curve = curve, sky = sky, eye = eye }
 
 function Board.make(id: string): MeshPart?
 	local draw = DRAW[id]

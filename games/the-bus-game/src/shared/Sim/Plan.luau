@@ -3,6 +3,7 @@
 plan. Trip 1 of a crew in which somebody is new is written by hand in Sample. No Roblox globals.
   Plan.make({ seed, trip, players, parts, road, twist? }) -> plan, secret ]]
 local Config = require("../Config")
+local Course = require("./Course")
 local Papers = require("./Papers")
 local Rng = require("./Rng")
 local Tells = require("./Tells") :: any
@@ -29,6 +30,7 @@ Plan.STAGE = 5 -- trips
 
 local SCHOOL = { 5, 6, 8, 9 }
 local WAVE = { 3, 4, 5, 6 }
+local NINE = { 2, 3, 4, 5 } -- kids of the second bus, beside the one who always waits there
 local NEW: { [number]: { id: string, from: number } } = {
 	{ id = "hitchhiker", from = 2 },
 	{ id = "tapper", from = 4 },
@@ -43,7 +45,7 @@ local DEEP_DANGERS = { "lanternfish", "fire" }
 function Plan.deep(trip: number): boolean
 	local ways = SkyWay.ways(trip)
 	-- up there the bus is dry again
-	return trip >= Plan.DEEP and not SkyWay.covers(trip) and (not ways or ways[2] == "dive")
+	return trip >= Plan.DEEP and not SkyWay.covers(trip) and (not ways or ways[#ways] == "dive")
 end
 
 -- Seconds of a road at full speed, by what happens on it
@@ -98,6 +100,9 @@ end
 -- the dangers of a trip: the one that is new, then those that were not there last time
 local function dangers(trip: number, seed: number, road: string): { string }
 	local list = {}
+	if Course.quiet(trip) then
+		return list
+	end
 	if Plan.deep(trip) then
 		local first = if trip % 2 == 1 then 1 else 2
 		return if road == "pay" then { DEEP_DANGERS[first], DEEP_DANGERS[3 - first] } else { DEEP_DANGERS[first] }
@@ -127,7 +132,7 @@ end
 -- How deep the town stands at every stop of a deep trip. Trip 11: one long dive, before the storm or after it. Trip 12: every house, only
 -- school and Lantern House stand on their hills. From 13 on everything. From 21 on three vehicles in one trip (SkyWay.ways): wheels to the school, the boat for
 -- two stops, so that an ordinary road lies between the two levers, then down. Or in the air from Lou's on, then two stops on wheels,
--- and then the boat or down. It never lands in the storm
+-- and then the boat or down. The big trip that has every vehicle lands behind the school and has both. It never lands in the storm
 local function levels(trip: number, shape: { string }): { string }
 	local out, storm = {}, table.find(shape, "wave") :: number
 	local first = 0
@@ -135,6 +140,17 @@ local function levels(trip: number, shape: { string }): { string }
 		first += if k < storm and (what == "rescue" or HOUSE[what]) then 1 else 0
 	end
 	local ways = SkyWay.ways(trip)
+	local school = table.find(shape, "school") :: number
+	if ways and #ways == 3 then
+		for k in shape do
+			out[k] = if k <= school
+				then "air"
+				elseif k <= school + 2 then "dry"
+				elseif k <= school + 4 then ways[2]
+				else ways[3]
+		end
+		return out
+	end
 	if ways and ways[1] == "air" then
 		local land = if storm == 3 then 4 else 3
 		for k in shape do
@@ -143,7 +159,6 @@ local function levels(trip: number, shape: { string }): { string }
 		return out
 	end
 	if ways then
-		local school = table.find(shape, "school") :: number
 		for k in shape do
 			out[k] = if k <= school then "dry" elseif k <= school + 2 then "boat" else "dive"
 		end
@@ -173,13 +188,15 @@ local function flood(legs: { any }, level: { string })
 			SkyWay.road(l, now, to)
 		elseif l.wave then
 			-- up into the storm, and at its end down under it again
-			l.seconds = 75
+			-- on a quiet trip it is shorter, but the dive after it needs its time
+			local short = l.seconds < 60
+			l.seconds = if short then 66 else 75
 			l.change = if now ~= "roofs" then { at = 0.02, to = "roofs" } else nil
-			l.turn = { at = 0.77, to = to }
-			l.wave.from, l.wave.to = 0.17, 0.75
+			l.turn = { at = if short then 0.73 else 0.77, to = to }
+			l.wave.from, l.wave.to = if short then 0.19 else 0.17, if short then 0.71 else 0.75
 			local n = #l.wave.kids
 			for i, kid in l.wave.kids do
-				kid.at = math.floor((0.22 + (i - 0.5) / n * 0.52) * 1000) / 1000
+				kid.at = math.floor((0.22 + (i - 0.5) / n * (if short then 0.48 else 0.52)) * 1000) / 1000
 			end
 		elseif to ~= now then
 			if to == "dive" and now == "boat" then
@@ -212,7 +229,8 @@ function Plan.make(o: Order): (any, any)
 	local layered = deep or mixed -- the stops of this trip do not all stand equally deep
 	local boatTrip = trip >= 6 and not layered
 	local river = trip % 5 == 3 and trip < 6 -- the bridge is gone (dry town)
-	local big = trip % 5 == 0 -- the big storm of a stage
+	local turn, quiet = Course.big(trip), Course.quiet(trip)
+	local big = turn ~= nil -- the big storm of a stage
 	local id = 0
 
 	-- who can ride: the kinds that are drawn
@@ -563,7 +581,9 @@ function Plan.make(o: Order): (any, any)
 	-- What happens on which road. Two in a row are never of the same kind, and two empty ones never follow each other
 	local level = if layered then levels(trip, shape) else {}
 	local events: { string } = {}
-	for _ = 1, 1 + (if trip >= 7 then 1 else 0) + (if road == "pay" and trip < 7 then 1 else 0) do
+	-- (nothing lies on the road when he inspects the bus: he needs two roads for himself)
+	local lies = if turn == "boss" then 0 elseif trip >= 7 and not quiet then 2 else 1
+	for _ = 1, lies + (if road == "pay" and trip < 7 then 1 else 0) do
 		table.insert(events, "trouble")
 	end
 	local strange = dangers(trip, o.seed, road)
@@ -680,11 +700,22 @@ function Plan.make(o: Order): (any, any)
 		elseif what == "rescue" then
 			l.stop = stop("rescue", Town.HOMES[Town.KIDS[real].home].place, 12, { honest(real) })
 			l.stop.card = real
+			if turn == "nine" then
+				-- bus nine has broken down here, and everybody on it comes over to us
+				l.stop.nine, l.stop.seconds = true, 30
+				local houses = ahead(k)
+				for _ = 1, NINE[players] do
+					local kid = anybody(houses)
+					if kid then
+						table.insert(l.stop.waiting, honest(kid))
+					end
+				end
+			end
 		elseif what == "lantern" then
 			l.stop = stop("lantern", "plc_03", 22)
 		else
 			h += 1
-			l.seconds = if big then 75 else 60
+			l.seconds = if big then 75 elseif quiet and trip > 20 then 45 else 60
 			l.stop = house(today[h])
 			-- the storm wave. There is always a free seat left, also for the kid of the rescue, before or after
 			local onboard = #shelter + #school + 1
@@ -693,7 +724,10 @@ function Plan.make(o: Order): (any, any)
 					onboard -= 1
 				end
 			end
-			local want = math.min(WAVE[players] + more + (if big then 1 else 0), seats - 1 - onboard)
+			local want = math.min(
+				WAVE[players] + more + (if big then 1 elseif quiet and trip > 20 then -1 else 0),
+				seats - 1 - onboard
+			)
 			local kids = {}
 			for i = 1, math.max(want, 2) - 1 do
 				local kid = (if i <= 2 then send(today[h], Plan.MOST) else nil) or anybody(storm)
@@ -762,11 +796,16 @@ function Plan.make(o: Order): (any, any)
 		trip = trip,
 		players = players,
 		flood = (trip - 1) % 5 / 4,
+		big = turn,
+		quiet = quiet or nil,
 		road = road,
 		legs = legs,
 	}
 	if SkyWay.covers(trip) then
 		SkyWay.lift(made)
+	end
+	if turn == "nine" then
+		Twists.fit(made, seats)
 	end
 	local plan, secret = Twists.apply(
 		made,

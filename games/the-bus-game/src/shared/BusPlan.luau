@@ -304,6 +304,9 @@ BusPlan.LANE = 3.5 -- so far the world shifts when the driver steers all the way
 BusPlan.STOP = { x0 = 12, x1 = 230, z0 = -130, z1 = 90, y0 = -60, y1 = 140 }
 BusPlan.CLEAR = 6 -- studs around STEP_OUT that stay flat and empty: here everybody gets on and off
 
+-- in Lou's hall: here somebody stands and holds something out (Sim/Hand). In view from where everybody begins, clear of the step
+BusPlan.HAND = v3(20, -1.5, -13)
+
 -- Every place but the school puts its people here, so that the server never has to ask a place anything
 BusPlan.CARD_SPOTS = { v3(18, -1.5, -19.5), v3(19, -1.5, -16), v3(18, -1.5, -12.5) } -- three hold up their cards, facing the bus
 BusPlan.LINE_FROM = v3(24, -1.5, -16) -- the others stand behind, 2.4 studs apart along +X

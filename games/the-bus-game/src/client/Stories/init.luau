@@ -10,6 +10,7 @@ Ride tells it everything; `state` is Ride's own and is already true to the news 
   tale:busy(line) -> boolean       a story is being told: what the kids say in passing waits
   tale:offers(add, item)           prompts, as Ride.offers makes them
   tale:shop(shop)                  the photographs at Lou's
+  tale:marge(d)                    topic "marge"        tale:handed(id?, took?)   who stands there with something for me
   tale:takes(kid, f, way, done) -> boolean   a kid gets off, and a story needs it outside for a moment (Stories/Kyuti)
   tale:step(dt, speed) ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +19,7 @@ local Rules = require(ReplicatedStorage.Shared.Sim.Stories)
 local Words = require(ReplicatedStorage.Shared.Words)
 local Things = require(script.Things)
 local Kyuti = require(script.Kyuti)
+local Lends = require(script.Small)
 
 local Stories = {}
 Stories.__index = Stories
@@ -75,6 +77,8 @@ local HOME: { [string]: CFrame } = {
 	-- on the wall between the round window and the log book
 	-- what the kids have drawn: high on the wall behind the driver, beside the round window
 	family = cf(-BusPlan.INNER_X + 0.1, 10.3, -13.9) * ang(0, -pi / 2, 0.03),
+	-- pinned over the door from inside: everybody who gets off goes under it
+	ticket = cf(BusPlan.INNER_X - 0.12, 10.4, BusPlan.DOOR.Position.Z) * ang(0, pi / 2, 0.06),
 	ship = cf(-BusPlan.INNER_X + 0.1, 10.2, -16.5) * ang(0, -pi / 2, -0.04),
 	-- the box at the back: a small round window with a curtain, and a blanket. They are kids
 	boxwindow = cf(BusPlan.LOST_BOX.Position + v3(-1.66, 1.3, 0.35)) * ang(0, pi / 2, 0),
@@ -134,6 +138,7 @@ local function enter(
 		local state = self.state
 		local wanted = state.story ~= nil
 			or name == "nikita" and state.aboard ~= nil
+			or name == "marge" and state.marge ~= nil
 			or string.sub(name, 1, 5) == "guest"
 		if run ~= self.run or self.people[name] or not wanted then
 			f:destroy() -- it took so long to make that the step is over
@@ -475,6 +480,16 @@ function DID.left(self)
 	self.kit.sound("signs_rescue")
 end
 
+local U: any =
+	{ call = call, enter = enter, walk = walk, remove = remove, leaves = leaves, scene = scene, BEGIN = BEGIN }
+local Small = Lends(U)
+for id, begin in Small.BEGIN do
+	BEGIN[id] = begin
+end
+for how, did in Small.DID do
+	DID[how] = did
+end
+
 local function ends(self: any)
 	local s = self.scene
 	if s and s.park then
@@ -505,6 +520,7 @@ local function ends(self: any)
 	if p and p.out and not p.gone then
 		leaves(self, "nikita")
 	end
+	Small.ends(self)
 end
 
 -- ---------------------------------------------------------------- what stays in the bus
@@ -628,6 +644,7 @@ function Stories.sync(self: any, state: any)
 	guests(self, state.guests or 0, true)
 	local s = state.story
 	Kyuti.sync(self)
+	Small.sync(self)
 	if state.aboard then
 		enter(self, "nikita", "nikita", state.aboard, nil, NIKITA.aboard, false)
 	elseif s and BEGIN[s.id] then
@@ -648,6 +665,7 @@ function Stories.hear(self: any, d: any)
 		DID[d.how](self, d)
 	elseif d.step == "done" then
 		keeps(self)
+		Small.hall(self)
 		if d.id == "ira" and d.n == 4 or d.id == "park" and d.n < 5 then
 			self.kit.sound("signs_tape", JAR)
 		end
@@ -669,6 +687,17 @@ function Stories.decided(self: any)
 		keeps(self)
 	end
 end
+-- Marge rides along (Sim/Turns), and somebody holds something out to me (Sim/Hand)
+function Stories.marge(self: any, d: any)
+	if self.state then
+		Small.marge(self, d)
+	end
+end
+function Stories.handed(self: any, id: string?, took: string?)
+	if self.state then
+		Small.handed(self, id, took)
+	end
+end
 function Stories.wreck(self: any, d: any)
 	Kyuti.wreck(self, d)
 	if d.step == "choose" then
@@ -682,6 +711,13 @@ end
 function Stories.who(self: any, by: any): any
 	if type(by) ~= "string" then
 		return by
+	end
+	local small = Small.who(self, by)
+	if small then
+		if type(small) == "table" then
+			call(small, "talk", 3)
+		end
+		return small
 	end
 	local name = if by == "guest" then "guest1" else by
 	local p = self.people[name]
@@ -739,6 +775,7 @@ function Stories.offers(self: any, add: (string, any, string, any?) -> (), item:
 		return
 	end
 	Kyuti.offers(self, add, item)
+	Small.offers(self, add, item)
 	local w = state.wreck
 	if state.phase == "stop" and w and w.step == "choose" then
 		-- alone nobody has to wait for anybody
@@ -903,6 +940,7 @@ function Stories.step(self: any, dt: number, speed: number)
 		end
 	end
 	Kyuti.step(self, dt, speed)
+	Small.step(self, dt)
 	hang(self, dt)
 end
 

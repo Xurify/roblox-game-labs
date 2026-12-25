@@ -139,6 +139,18 @@ return function(t)
 		})
 	end
 	modules.Kyuti = kyuti()
+	modules.Hand = require("../src/shared/Sim/Hand")
+	modules.Small = load("src/client/Stories/Small.luau", {
+		game = {
+			GetService = function()
+				return path("ReplicatedStorage")
+			end,
+		},
+		script = path("Small"),
+		require = function(p)
+			return modules[p.name]
+		end,
+	})
 	local Screen = load("src/client/Stories/init.luau", {
 		game = {
 			GetService = function()
@@ -229,6 +241,9 @@ return function(t)
 		local tale = Screen.new({
 			parent = {},
 			ask = function() end,
+			say = function(line)
+				assert(Words.has(line), line)
+			end,
 			sound = function(name)
 				table.insert(sounds, name)
 			end,
@@ -326,7 +341,10 @@ return function(t)
 				for _, joins in { false, true } do
 					local name = id .. " " .. n
 					local tale, state = new()
-					state.phase = if step.at == "road" or step.at == "boat" then "road" else "stop"
+					state.phase = if step.at == "hall"
+						then "workshop"
+						elseif step.at == "road" or step.at == "boat" then "road"
+						else "stop"
 					state.lit = true
 					ride(state)
 					local others = alive
@@ -487,6 +505,69 @@ return function(t)
 			calm(how)
 		end
 	end)
+	t.test("each new thing is held out by one person, who leaves when it is taken or the bus drives off", function()
+		for _, g in modules.Hand.LIST do
+			local tale, state = new()
+			state.phase = "workshop"
+			tale:sync(state)
+			local others = alive
+			tale:handed(g.id)
+			run(tale, 3)
+			t.eq(alive, others + 1, g.id .. ": who holds it")
+			t.eq(table.concat(offers(tale), " "), "hand:take", g.id)
+			tale:handed(g.id) -- told again
+			run(tale, 0.5)
+			t.eq(alive, others + 1, g.id .. ": twice")
+			if g.trip % 2 == 0 then
+				tale:handed(nil, g.id)
+				t.eq(#offers(tale), 0, g.id .. ": taken")
+				run(tale, 6)
+			else
+				state.phase = "road"
+				run(tale, 0.2)
+			end
+			t.eq(alive, others, g.id .. ": still there")
+			calm(g.id)
+		end
+		-- two on one evening: the second steps up when the first is taken
+		local tale, state = new()
+		state.phase = "workshop"
+		tale:sync(state)
+		local others = alive
+		tale:handed("pump")
+		run(tale, 1)
+		tale:handed("pencils", "pump")
+		run(tale, 6)
+		t.eq(alive, others + 1)
+		t.eq(tale.giver.id, "pencils")
+	end)
+	t.test("Marge rides along: one of her, a prompt for whoever has a cocoa, gone when the trip is over", function()
+		local tale, state = new()
+		state.phase, state.marge = "road", { cocoa = false }
+		local others = alive
+		tale:sync(state)
+		run(tale, 1)
+		t.eq(alive, others + 1)
+		local function jobs(item)
+			local list = {}
+			tale:offers(function(job, at)
+				assert(typeof(at) == "Vector3")
+				table.insert(list, job)
+			end, item)
+			return table.concat(list, " ")
+		end
+		t.eq(jobs("cocoa"), "marge")
+		t.eq(jobs(nil), "")
+		t.eq(type(tale:who("marge")), "table")
+		local d = { step = "cocoa", by = 1 }
+		Follow.replay(state, "marge", d)
+		tale:marge(d)
+		t.eq(jobs("cocoa"), "", "one is enough")
+		Follow.replay(state, "marge", { step = "off" })
+		tale:marge({ step = "off" })
+		t.eq(alive, others)
+		calm("marge")
+	end)
 	t.test("everything the scenes show has a shape", function()
 		local shapes = fs.readFile("src/client/Stories/Things.luau")
 		local text = fs.readFile("src/client/Stories/Kyuti.luau")
@@ -504,8 +585,24 @@ return function(t)
 			n += 1
 			there(what)
 		end
+		local gifts = fs.readFile("src/client/Stories/Gifts.luau")
+		shapes ..= gifts
+		local small = fs.readFile("src/client/Stories/Small.luau")
+		for _, find in
+			{ 'thing%(self, s, "([%a_]+)"', 'holds%(self, "%a+", f, "([%a_]+)"%)', 'park%(self, now, "([%a_]+)"' }
+		do
+			for what in string.gmatch(small, find) do
+				n += 1
+				t.ok(string.find(shapes, "\n\t" .. what .. " = "), what)
+			end
+		end
+		for _, g in modules.Hand.LIST do
+			t.ok(string.find(shapes, "\n\t" .. g.id .. " = "), g.id)
+		end
 		for name in Screen.HOME do
-			there(name)
+			if not string.find(gifts, "\n\t" .. name .. " = one(", 1, true) then
+				there(name)
+			end
 		end
 		t.ok(n >= 12)
 	end)

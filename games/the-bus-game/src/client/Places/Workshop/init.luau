@@ -31,6 +31,7 @@ local Live = require(Places.Kit.Live)
 local Solid = require(Client.Solid)
 local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
 local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
+local Ahead = require(script.Ahead)
 local Hall = require(script.Hall)
 local Front = require(script.Front)
 local Board = require(script.Board)
@@ -674,6 +675,68 @@ function Shop.twist(self: any, ids: { string }?)
 		end
 	end)
 end
+-- the board over the counter: the next five trips (Ahead). It hangs in the hall, so it rolls away with it
+function Shop.ahead(self: any, signs: { Ahead.Sign }?)
+	local list = signs or {}
+	local key = ""
+	for _, sign in list do
+		key ..= sign.trip .. ":" .. table.concat(sign.signs, "+") .. " "
+	end
+	if key == self.aheadKey then
+		return
+	end
+	self.aheadKey = key
+	task.spawn(function()
+		local new: { { part: MeshPart, at: CFrame } } = {}
+		local function hang(make: () -> MeshPart?, at: CFrame, k: number)
+			local t = make()
+			for _ = 1, 8 do
+				if t or self.aheadKey ~= key then
+					break
+				end
+				task.wait(1) -- no room for another open mesh just now
+				t = make()
+			end
+			if t and self.aheadKey == key then
+				local p = Mesh.place(t, at, nil, k)
+				table.insert(new, { part = p, at = p.CFrame })
+			end
+		end
+		if #list > 0 then
+			hang(function()
+				return Ahead.rack(list)
+			end, Ahead.AT, 1)
+			for _, q in Ahead.places(list) do
+				hang(function()
+					return Ahead.sign(q.id)
+				end, Ahead.AT * q.at, q.k)
+			end
+		end
+		if self.aheadKey ~= key then
+			for _, q in new do
+				q.part:Destroy()
+			end
+			return
+		end
+		-- the old one hangs until the new one is whole
+		for _, p in self.aheads or {} do
+			if self.home then
+				self.home[p] = nil
+			end
+			p:Destroy()
+		end
+		self.aheads = {}
+		local base = self.model:GetPivot()
+		for _, q in new do
+			q.part.CFrame = base * q.at
+			q.part.Parent = self.model
+			if self.home then
+				self.home[q.part] = q.at
+			end
+			table.insert(self.aheads, q.part)
+		end
+	end)
+end
 function Shop.behind(self: any, k: number)
 	self.shut = k
 	local p = self.hatch :: MeshPart?
@@ -842,6 +905,7 @@ function Shop.ground(self: any, dt: number)
 		self.planned = plan
 		road:plan(plan)
 		self:twist(plan.twists)
+		self:ahead(plan.ahead)
 	end
 	local dist: number? = nil
 	if self.model.Parent then

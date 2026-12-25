@@ -5,6 +5,7 @@ local Follow = require("../src/shared/Sim/Follow")
 local Plan = require("../src/shared/Sim/Plan")
 local Profile = require("../src/shared/Sim/Profile")
 local Run = require("../src/shared/Sim/Run")
+local Small = require("../src/shared/Sim/Small")
 local Stories = require("../src/shared/Sim/Stories")
 local Trip = require("../src/shared/Sim/Trip")
 local Tune = require("../src/shared/Sim/Tune")
@@ -37,7 +38,10 @@ return function(t, ctx)
 		x.troubleDone, x.dangerDone, x.danger, x.quiet = true, true, nil, math.huge
 		x.bumpNext, x.waveNext, x.changeStep, x.slowFree = 99, 1, 0, 0
 		local step = x.tale.step
-		if STOPS[step.at] then
+		if step.at == "hall" then
+			x.phase = "workshop"
+			return
+		elseif STOPS[step.at] then
 			x.phase = "stop"
 		else
 			x.phase = "road"
@@ -64,7 +68,10 @@ return function(t, ctx)
 				x:act(i, "point", BusPlan.IN) -- nobody is asleep in front of the screen
 			end
 			if x.phase == "road" then
-				x.dist, x.lead = 20, 60 -- it drives, and never gets there
+				-- it drives, and never gets there. After trip 20 most roads have a lever first: then it is past that
+				local l = x.plan.legs[x.leg]
+				x.dist = if x.plan.trip > 20 and (l.change or l.turn) then x:length() - 11 * BusPlan.DRIVE else 20
+				x.pullTo, x.lead = nil, 60
 			end
 			for _, e in x:step(0.1) do
 				table.insert(all, e)
@@ -188,6 +195,10 @@ return function(t, ctx)
 						continue
 					end
 					some += 1
+					if x.tale.leg == 0 then
+						t.eq(Stories.LIST[x.tale.id][x.tale.n].at, "hall")
+						continue -- before the bus leaves nothing can happen
+					end
 					local l, i = x.plan.legs[x.tale.leg], x.tale.leg
 					local at = Stories.LIST[x.tale.id][x.tale.n].at
 					t.ok(not l.wave and x.bossLeg ~= i and number ~= 20, "the storm, the boss or trip 20")
@@ -232,7 +243,7 @@ return function(t, ctx)
 					local x = with(id, n, players)
 					goTo(x, x.tale.leg)
 					local began, ended
-					local events = pass(x, 17, function()
+					local events = pass(x, 20, function()
 						answer(x)
 						if x.tale and x.tale.more and x.phase == "road" then
 							goTo(x, x.tale.leg) -- she gives it back at the farm
@@ -419,7 +430,8 @@ return function(t, ctx)
 					} :: any)
 				end
 				for id, n in Profile.STORIES do
-					if id ~= "rory" then
+					-- (the three of Sim/Small begin after trip 20: tests/endless.spec)
+					if id ~= "rory" and not Small.LIST[id] then
 						t.eq(data.stories[id], n, id)
 					end
 				end

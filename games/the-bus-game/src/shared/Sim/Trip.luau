@@ -14,6 +14,7 @@ server and the simulated crews (Sim/Crews) both play it. What is told with which
 local Ail = require("./Ail") :: (any) -> any
 local Air = require("./Air") :: (any) -> any
 local Config = require("../Config")
+local Course = require("./Course") :: any
 local Rng = require("./Rng")
 local Blimp = require("./Blimp") :: (any) -> any
 local Bold = require("./Bold") :: (any) -> any
@@ -52,6 +53,7 @@ local Tells = require("./Tells") :: any
 local Thief = require("./Thief") :: (any) -> any
 local Town = require("../Town")
 local Tune = require("./Tune")
+local Turns = require("./Turns") :: (any) -> any
 local Twist = require("./Twist") :: any
 
 local Trip = {}
@@ -70,6 +72,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "tyre", piece = Breaks(H) },
 	{ id = "rest", piece = Rest(H) },
 	{ id = "boss", piece = Boss(H) },
+	{ id = "turns", piece = Turns(H) },
 	{ id = "leaver", piece = Leaver(H) },
 	{ id = "calls", piece = Calls(H) },
 	{ id = "air", piece = Air(H) },
@@ -428,7 +431,7 @@ end
 
 function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	local bus = env.bus
-	local tune = env.tune or Tune
+	local tune: typeof(Tune) = Course.over(plan.trip, env.tune or Tune)
 	local self: Trip = setmetatable({}, Trip) :: any
 	self.on, self.extra = env.on or Config.PART_B, 0
 	self.plan, self.bus, self.tune = plan, bus, tune
@@ -644,6 +647,7 @@ local function layDown(self: Trip, item: string, at: V?)
 end
 local function say(self: Trip, line: string, by: any, words: any?)
 	self.saidAt = self.t
+	by = if by == "radio" and (self :: any).marge then "marge" else by -- today she says it herself
 	tell(self, "say", { line = line, by = by, words = words })
 end
 -- one of the lines k_cold_01 to k_cold_08
@@ -3409,7 +3413,7 @@ local function waveStep(self: Trip, l: any, length: number, dt: number)
 	local on = self.dist > w.from * length and self.dist < w.to * length
 	if on ~= self.waving then
 		self.waving = on
-		self.strikeAt = self.t + 6
+		self.strikeAt = if self.plan.quiet and self.plan.trip > 20 then math.huge else self.t + 6
 		tell(self, "wave", { on = on })
 	end
 	if on and self.t > self.strikeAt then
@@ -4698,6 +4702,7 @@ for name, f in
 		byId = byId,
 		dangerEnd = dangerEnd,
 		length = Trip.length,
+		pull = Trip.pull,
 		openJobs = Trip.openJobs,
 		active = Trip.active,
 		stand = stand,

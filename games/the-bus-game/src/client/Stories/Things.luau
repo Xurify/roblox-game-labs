@@ -5,6 +5,7 @@
   Things.photo(id, words) -> Model?     a photograph with its caption, 2 wide, its back at the pivot, looks along +Z ]]
 local Keeps = require(script.Parent.Parent.Cosy.Keeps)
 local Craft = require(script.Parent.Parent.Places.Kit.Craft)
+local Gifts = require(script.Parent.Gifts)
 local DarkHouse = require(script.Parent.Parent.Places.Kit.DarkHouse)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 
@@ -747,6 +748,11 @@ local SCENE: { [string]: { any } } = {
 	},
 }
 
+-- what is handed over at Lou's, and what belongs to the stories after trip 20
+for name, pieces in Gifts.MAKE do
+	MAKE[name] = pieces
+end
+
 -- ----------------------------------------------------------------
 local made: { [string]: { MeshPart } } = {}
 local busy: { [string]: boolean } = {}
@@ -783,14 +789,14 @@ local function carve(name: string, pieces: { Piece }): { MeshPart }
 	end
 	return list
 end
-local function assemble(name: string, list: { MeshPart }): Model?
+local function assemble(name: string, list: { MeshPart }, at: CFrame?): Model?
 	if #list == 0 then
 		return nil
 	end
 	local m = Instance.new("Model")
 	m.Name = name
 	for _, t in list do
-		local p = Mesh.place(t, CFrame.identity, m)
+		local p = Mesh.place(t, at or CFrame.identity, m)
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 	end
 	m.WorldPivot = CFrame.identity
@@ -801,13 +807,14 @@ local PAGES: { [string]: { any } } = {
 	family = { "kid_56", "table", 2.5 },
 	ship = { "kid_51", "ship", 2.1 },
 }
-function Things.get(name: string): Model?
+-- at: where it lies beside its pivot, for somebody who holds it in front of a round belly
+function Things.get(name: string, at: CFrame?): Model?
 	local page = PAGES[name]
 	if page then
 		return Keeps.story(page[1], page[2], page[3])
 	end
 	local pieces = MAKE[name]
-	return if pieces then assemble(name, carve(name, pieces)) else nil
+	return if pieces then assemble(name, carve(name, pieces), at) else nil
 end
 -- the pieces of one thing where it belongs, for the pictures outside Studio
 function Things.build(name: string, at: CFrame, parent: Instance)

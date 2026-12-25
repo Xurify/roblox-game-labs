@@ -62,6 +62,9 @@ local function which(stop: Stop): (string, string)
 		end
 		return HOMES[home] or "Hares", home
 	end
+	if (stop :: any).nine then
+		return "Nine", "nine" -- where the second bus has broken down (Sim/Course)
+	end
 	return KINDS[stop.kind] or "Shelter", if stop.kind == "lantern" then "lantern" else stop.kind
 end
 

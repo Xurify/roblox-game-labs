@@ -207,6 +207,8 @@ return function(H: any): any
 			and not self.fiddler
 			and not self.rover
 			and not self.story
+			-- a quiet trip has so little on its roads that the quiet stretch would begin before the story on them
+			and not (self.plan.quiet and self.tale and self.tale.leg == self.leg)
 			and not self.broken
 			and not (self.station and self.station.step == "sign")
 			and not H.chase(self)

@@ -3,6 +3,7 @@
 are really there (docs/people.md). A check is worth a few coins, a cross costs nothing. On his second visit Nikita sits there in the
 spare raincoat, and the crew decides: say nothing or give the boss a cocoa, and Nikita stays and helps, badly; point at him, and he
 comes back as the assistant. A piece of Sim/Trip: H is what Trip lends it. ]]
+local Course = require("./Course")
 local Stories = require("./Stories") :: any
 type V = Vector3
 
@@ -15,8 +16,10 @@ return function(H: any): any
 		self.boss, self.bossLeg, self.bossSaid = nil, nil, nil
 		self.nikita = env.nikita -- nil, "driver" or "boss"
 		self.helpAt = self.t + 60
-		local trip = self.plan.trip
-		if trip >= self.tune.BOSS_FROM and (trip - self.tune.BOSS_FROM) % self.tune.BOSS_EVERY == 0 then
+		-- on the big trips after 20 he comes only when it is his turn, and then he looks twice
+		local big = self.plan.big
+		self.again = big == "boss"
+		if if self.plan.trip > 20 then self.again else Course.boss(self.plan.trip, self.tune) then
 			Boss.plan(self)
 		end
 	end
@@ -32,6 +35,8 @@ return function(H: any): any
 				and not l.trouble
 			then
 				local k = (if l.danger then 0 else 4) + (if self.plan.legs[i - 1].stop.kind == "school" then 1 else 0)
+				-- when he comes twice, the first time is early
+				k += if self.again then (#self.plan.legs - i) / 2 else 0
 				if l.seconds >= 18 and k > most then
 					best, most = i, k
 				end
@@ -216,6 +221,10 @@ return function(H: any): any
 			end
 			self.boss = nil
 			self.bossSaid = if b.first then (REPORT :: any)[b.first] else "clean"
+			if self.again then
+				self.again, self.warned = false, nil
+				Boss.plan(self)
+			end
 			H.tell(self, "boss", { step = "off", ticks = b.ticks, crosses = b.crosses })
 			H.say(
 				self,

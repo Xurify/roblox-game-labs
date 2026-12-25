@@ -3,7 +3,7 @@
 flies in between and where its balloon has room. No Roblox globals. The plan, the landscape and the bus all ask here, so the bus is
 never in the air where somebody gets off.
   SkyWay.covers(trip) -> boolean            the whole trip is in the air
-  SkyWay.ways(trip) -> { Water }?           from trip 21 on: the two vehicles after the wheels, in their order
+  SkyWay.ways(trip) -> { Water }?           from trip 21 on: the vehicles after the wheels, in their order
   SkyWay.lift(plan)                          turns a finished plan into one that flies
   SkyWay.streets(leg, stations?) -> { Street }  in studs of the leg, sorted. solid = whole cobbles, else loose stones
   SkyWay.raise(streets, s) -> { Street }?, Street?   with one more under a bus that breaks down at s, unless it stands on one
@@ -30,7 +30,12 @@ end
 -- all four. The first of them is the one the lever at the start of the trip is for
 SkyWay.MIXED = 21
 local ROUND = { { "boat", "dive" }, { "air", "boat" }, { "air", "dive" } }
+-- the big trip "ways" of Sim/Course: 25, 45, 65 ... tests/endless.spec holds the two together
+SkyWay.ALL_FROM, SkyWay.ALL_EVERY = 25, 20
 function SkyWay.ways(trip: number): { string }?
+	if trip >= SkyWay.ALL_FROM and (trip - SkyWay.ALL_FROM) % SkyWay.ALL_EVERY == 0 then
+		return { "air", "boat", "dive" }
+	end
 	return if trip >= SkyWay.MIXED then ROUND[(trip - SkyWay.MIXED) % #ROUND + 1] else nil
 end
 -- does this trip fly at all? For whoever has to build the balloon and the town in the sky before it starts

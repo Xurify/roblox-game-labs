@@ -122,6 +122,8 @@ local function riding(kids, fake)
 	local tr = run.trip
 	assert(tr.phase == "road")
 	table.clear(tr.riders)
+	-- the riders are put there by hand, so today's story has nobody to tell it
+	tr.tale, tr.actors, tr.beside = nil, nil, nil
 	local out = {}
 	for i, kid in kids do
 		local info = Town.KIDS[kid]

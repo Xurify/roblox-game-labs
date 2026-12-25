@@ -111,7 +111,7 @@ return function(t)
 	end)
 	t.test("trips 1 to 15, and every third from 21 on, know nothing of the air", function()
 		for seed = 1, 20 do
-			for _, trip in { 1, 3, 5, 6, 10, 11, 15, 21, 24, 30 } do
+			for _, trip in { 1, 3, 5, 6, 10, 11, 15, 21, 24, 27, 30 } do
 				for _, l in Plan.make({ seed = seed, trip = trip, players = 2, parts = {} }).legs do
 					t.ok(l.land ~= "SKY" and l.water ~= "air" and l.stop.level ~= "air" and l.stop.kind ~= "wreck")
 				end
@@ -171,7 +171,7 @@ return function(t)
 			function()
 				local up, down, trips, quiet = 0, 0, 0, 0
 				local long: { number } = {}
-				for seed = 1, 6 do
+				for seed = 1, 12 do
 					local last = 0
 					local r = play(table.create(players, "careful"), seed * 61 + players, 5, 16, function(e, run)
 						-- something went well, or something new began

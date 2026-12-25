@@ -2241,6 +2241,7 @@ local SAME: { [string]: string } = {
 	say_slp = "kid_hum",
 	say_acc = "folk_giggle",
 	say_aft = "say_lou",
+	say_hnd = "say_lou",
 	low_hat = "prank_hat",
 	low_curtain = "curtain",
 	low_lamp = "lamp_on",

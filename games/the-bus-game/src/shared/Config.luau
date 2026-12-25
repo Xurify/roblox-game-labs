@@ -16,6 +16,7 @@ return {
 		tyre = true, -- the bus itself breaks
 		rest = true, -- the break at Lou's
 		boss = true, -- Arthur Cole and Nikita
+		turns = true, -- what the big trips after trip 20 bring: Marge on board, the kids of bus nine
 		calls = true, -- what the kids tell at home
 		leaver = true, -- a kid who has had enough
 		air = true, -- kids who float up, and the broken bus of the fakes (trips 16 to 20)

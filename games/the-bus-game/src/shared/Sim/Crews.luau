@@ -2,7 +2,7 @@
 --[[ Crews: simulated players. They only use what a real one can see and hear (wishes, cards, lamps, two of the same kid, what the
 mirror tells the driver), walk as fast as a player, take time to notice, and make mistakes. They talk: what one knows, all know a
 moment later. Used by the tests, by scripts/fair and, as friends, by the tester panel.
-  Crews.bot(run, user, style, seed) -> bot      styles: careful, careless, random (grabs anybody), idle, spoiler
+  Crews.bot(run, user, style, seed) -> bot      styles: sharp, careful, careless, random (grabs anybody), idle, spoiler
   bot:hear(topic, data), bot:step(dt); bot.at, bot.face
   Crews.play(o) -> result                       a whole run, see there ]]
 local CrewShelf = require("./CrewShelf")
@@ -52,6 +52,18 @@ Crews.STYLES = {
 		glance = 0,
 		tidy = 0.35,
 		brave = 25,
+	},
+	-- plays every evening: notices at once, reads every card, knows every rule
+	sharp = {
+		see = 0.45,
+		card = 0.95,
+		hit = 0.98,
+		watch = 0.6,
+		sure = 1,
+		know = 1,
+		glance = 0.012,
+		tidy = 1,
+		brave = 60,
 	},
 	random = { see = 0.9, card = 0, hit = 0.9, watch = 0, sure = 0, know = 0.92, glance = 0, tidy = 0.35, brave = 55 },
 	idle = { see = 1e9, card = 0, hit = 0, watch = 0, sure = 1, know = 0, glance = 0, tidy = 0, brave = 0 },

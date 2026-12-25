@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage.Shared
 local BusPlan = require(Shared.BusPlan)
 local Config = require(Shared.Config)
 local Crews = require(Shared.Sim.Crews)
+local Hand = require(Shared.Sim.Hand)
 local Profile = require(Shared.Sim.Profile)
 local Run = require(Shared.Sim.Run)
 local Sample = require(Shared.Sample)
@@ -622,6 +623,18 @@ function Trip.testing(player: Player, what: any, value: any)
 		run:begin((value - 1) // 5 * 5 + 1)
 		run.number = value
 		again()
+	elseif what == "hand" and Hand.find(value) then
+		-- to the trip before which it is handed over, as if only this one were still missing
+		local g = Hand.find(value) :: Hand.Gift
+		m.data.trips = math.max(1, m.data.trips)
+		Hand.all(g.trip, m.data.given)
+		m.data.given[g.id] = nil
+		run:begin((g.trip - 1) // 5 * 5 + 1)
+		run.number = g.trip
+		again()
+	elseif what == "best" and type(value) == "number" then
+		m.data.best = value
+		again()
 	elseif what == "kyutis" then
 		-- a deep trip that stops at their door, with Nika and Lana on it
 		m.data.trips = math.max(1, m.data.trips)
@@ -720,6 +733,15 @@ function Trip.testing(player: Player, what: any, value: any)
 		run:begin(1)
 	elseif what == "keeps" and type(value) == "string" then
 		run:testKeeps(player.UserId, value)
+	elseif what == "told" then
+		-- every story is at its end: what stays can be seen, and Marge has other things to say
+		for _, o in run.list do
+			o.data.stories = table.clone(Profile.STORIES)
+			o.data.stories.rory = nil
+			o.data.nikita, o.data.fakes, o.data.choice = "driver", "back", "back"
+			run.changed(o.user, o.data)
+		end
+		again()
 	elseif what == "untell" then
 		for _, o in run.list do
 			o.data.stories, o.data.nikita, o.data.fakes = {}, nil, nil
