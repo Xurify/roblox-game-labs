@@ -564,7 +564,7 @@ Tune.ROOF = {
 	TIE = 8, -- seconds for one. Two need half
 	TIME = 22, -- seconds of driving until it falls, while nobody holds it
 	BACK = 2, -- seconds the bus stands before somebody hands it back
-	GAIN = { 5, 4, 4, 4 }, -- of the lead, for 1 to 4 players: nothing rattles any more, the bus pulls again
+	GAIN = { 5, 8, 4, 4 }, -- of the lead, for 1 to 4 players: nothing rattles any more, the bus pulls again. Of two one drives, so the other is missed most
 	SAD = 0.1, -- so much of its mood misses whoever owns it, until it is back
 }
 Tune.CLOTH_TILL = 3 -- trip 3 brings the water for the first time

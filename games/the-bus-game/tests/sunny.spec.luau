@@ -194,16 +194,18 @@ return function(t)
 		end
 	end)
 	t.test("the big story rests on that day, only the calm small ones may have a moment", function()
-		-- whoever has seen the big story to its end, so that the small ones have their turn
-		local LEFT = { lana = 5, nika = 5, greta = 2, sky = 5, ira = 2 }
+		-- a crew that has seen nothing yet, and one that has seen the big story to its end
+		local LEFT = { lana = 5, nika = 6, greta = 3, sky = 5, benno = 1, ira = 3 }
 		local seen = 0
-		for seed = 1, 40 do
-			local plan, secret = Sunny.plan({ seed = seed * 13, trip = 13, players = 2, parts = {} })
-			local crew = { { user = 1, animal = "bear", stripe = 1, at = vector.create(0, 0, 0) } }
-			local trip = Trip.new(plan, secret, crew, { bus = BusPlan, now = 0, seed = 5, stories = LEFT })
-			if trip.tale then
-				seen += 1
-				t.ok(table.find({ "ira", "park", "rory" }, trip.tale.id), "today: " .. trip.tale.id)
+		for _, case in { { 13, {} }, { 23, LEFT } } do
+			for seed = 1, 40 do
+				local plan, secret = Sunny.plan({ seed = seed * 13, trip = case[1], players = 2, parts = {} })
+				local crew = { { user = 1, animal = "bear", stripe = 1, at = vector.create(0, 0, 0) } }
+				local trip = Trip.new(plan, secret, crew, { bus = BusPlan, now = 0, seed = 5, stories = case[2] })
+				if trip.tale then
+					seen += if case[1] == 23 then 1 else 0
+					t.ok(table.find({ "ira", "park", "rory" }, trip.tale.id), "today: " .. trip.tale.id)
+				end
 			end
 		end
 		t.ok(seen > 5, "hardly ever: " .. seen)
