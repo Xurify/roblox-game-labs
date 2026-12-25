@@ -31,6 +31,7 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [x] Candy jar, complaints, calls from parents, fines, being fired
 - [x] The kid in the costume who steals
 - [ ] Fish kids with bowls that need water. *cloud*
+- [ ] A clean bus: mess stays until somebody cleans it, cleaning up at the end of a shift, a messy bus hurts a little; nobody ever sits on a thing (`feat/bus-clean`, `docs/briefs/clean-bus.md`). *cloud*
 - [ ] Kids want to draw: paper, colored pencils, a missing color, bumps that show in the picture (`feat/bus-drawing-time`). *cloud*
   - The idea as a picture: `docs/pictures/drawing-time/idea.jpg` (our models, not Studio)
 - [ ] Shivering means cold or sick: look before you help. *planned*
@@ -114,3 +115,10 @@ All words of the four stories are written (`copy.md`, section 10). None of the f
 - [ ] Icon, pictures, age questions, name: the owner
 - [ ] Decide whether to say that AI helped with the words: the owner
 - [ ] The illustrated manual
+
+## For whoever joins the branches
+- **Nobody sits on a thing.** Whatever can lie on a seat (big things, the drawing box, bags, blankets, a forgotten mug) answers `blocks` in `openSeats`. If somebody needs the place beside a drawing kid, the kid takes the box onto its lap by itself.
+- Fins and ears stay inside every bowl: `tests/bowl.spec.luau` of `feat/bus-kid-models` has to run over all kinds. The cap has no gap above its band (same branch).
+- Rolling lunch boxes and the curious kid of `feat/bus-control-panel` begin on trips 7 and 8, as the shelves and the teddy do. Spread them out.
+- Mess and loose things are two systems on purpose: loose things belong to somebody and go back, mess is wiped away.
+- The family is called Kyuti everywhere, never Keller.
