@@ -1425,16 +1425,16 @@ return function(Folk: any)
 					self.flung, self.air = false, 0
 				end
 				-- a paw goes up towards the hand that holds it: the left one, when its leader walks on the left
-				local function reaches(s: number, hand: Vector3): Vector3
+				local function reaches(paw: number, hand: Vector3): Vector3
 					local localHand = self.root:PointToObjectSpace(hand) - v3(0, rig.hip + self.air, 0)
-					local from = v3(s * sh.X, sh.Y, sh.Z)
+					local from = v3(paw * sh.X, sh.Y, sh.Z)
 					local reach = arm * 1.25
 					local delta = localHand - from
 					return from
 						+ (
 							if delta.Magnitude > 1e-3
 								then delta.Unit * min(delta.Magnitude, reach)
-								else v3(s * 0.3, 0.5, -0.3)
+								else v3(paw * 0.3, 0.5, -0.3)
 						)
 				end
 				if info.mirror then

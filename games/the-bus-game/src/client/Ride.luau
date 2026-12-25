@@ -3703,11 +3703,11 @@ local function offers(): { [string]: any }
 		end
 	end
 	-- there is only one extinguisher. While a friend sprays with it, two more paws at the hose help
-	local hose = false
+	local sprayed = false
 	for _, c in crew do
-		hose = hose or (c.job == "fire" and c.item == "extinguisher")
+		sprayed = sprayed or (c.job == "fire" and c.item == "extinguisher")
 	end
-	local aims = item == "extinguisher" or hose
+	local aims = item == "extinguisher" or sprayed
 	if dangerInfo and dangerInfo.id == "fire" and dangerInfo.step == "here" and aims then
 		add("fire", BusPlan.TEA.Position + v3(0, 2, 0), "exting", { range = 10, near = 0.2 })
 	end
