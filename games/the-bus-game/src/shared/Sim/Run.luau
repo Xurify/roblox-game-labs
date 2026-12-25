@@ -13,6 +13,7 @@ local Profile = require("./Profile")
 local Star = require("./Star")
 local Trip = require("./Trip")
 local Tune = require("./Tune")
+local Twists = require("./Twists")
 
 local Run = {}
 Run.__index = Run
@@ -50,6 +51,7 @@ export type Run = {
 	nikita: string?, -- what this crew decided about him: "driver" or "boss"
 	fuel: number?, -- the tank, from trip to trip
 	friends: { [string]: boolean }, -- the dangers that got a kind answer in this run
+	twist: string?, -- the tester panel wants this one ("" = none)
 	gift: number?, -- the trip after which Lou has just bolted something on for nothing
 
 	join: (Run, number, Profile.Data, any?) -> (),
@@ -133,6 +135,7 @@ function Run.prepare(self: Run)
 			players = math.max(people, 1),
 			parts = all,
 			road = self.road,
+			twist = self.twist,
 			on = self.env.on,
 		})
 	end
@@ -228,6 +231,7 @@ function Run.hello(self: Run, user: number)
 			trips = o.data.trips,
 			done = o.data.done,
 			album = o.data.album,
+			set = o.data.set,
 		},
 	}, user)
 	if self.trip.phase == "workshop" then
@@ -296,6 +300,24 @@ function Run.join(self: Run, user: number, data: Profile.Data, o: any?)
 			at = self.bus.BACK_LOCK.Position,
 		})
 	end
+end
+
+-- The save of this one could be read at last. In the workshop the bus gets its parts at once, on the road at the next stop there
+function Run.found(self: Run, user: number, saved: any)
+	local o = Run.one(self, user)
+	if not o then
+		return
+	end
+	local all_ = Profile.merge(saved, o.data)
+	table.clear(o.data :: any)
+	for k, v in all_ :: any do
+		(o.data :: any)[k] = v
+	end
+	if waits(self) then
+		Run.prepare(self)
+		all(self)
+	end
+	tell(self, "set", o.data.set, user)
 end
 
 function Run.leave(self: Run, user: number)
@@ -470,6 +492,10 @@ function Run.act(self: Run, user: number, topic: any, a: any, b: any)
 				m.animal, m.stripe = o.animal, o.stripe
 			end
 			trip:crew()
+			self.changed(user, o.data)
+		end
+	elseif topic == "set" then
+		if Profile.choose(o.data, a) then
 			self.changed(user, o.data)
 		end
 	elseif topic == "begin" then
@@ -673,6 +699,10 @@ Run.TRUE_LATER = { 1, 3, 5, 10, 11, 12 }
 Run.FIRST = { 2, 1, 3 } -- how many lines the first trips have
 function Run.opening(self: Run): string
 	local n = self.number
+	local twist = Twists.find(self.trip.plan.twists and self.trip.plan.twists[1])
+	if twist then
+		return twist.line
+	end
 	if n <= 3 then
 		return string.format("rad_t%d_%02d", n, (self.seed + n) % Run.FIRST[n] + 1)
 	end

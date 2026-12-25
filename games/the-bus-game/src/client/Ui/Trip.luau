@@ -40,6 +40,10 @@ end
 function Trip.isOpen(): boolean
 	return open ~= nil and mine
 end
+-- on a phone the report lies over the whole picture: nothing small stands behind it or looks out above it
+function Trip.covers(): boolean
+	return open ~= nil and Set.small()
+end
 function Trip.hide(way: string?)
 	run += 1
 	local d = open

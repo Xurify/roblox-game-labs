@@ -90,6 +90,8 @@ return function(Lab)
 	end
 	local legNow = 0
 	local trips, last, quiet = 0, os.clock(), 0
+	local leakNow, leakSince = nil, 0
+	local leakIcon: string? = nil
 	local lost = false
 	local QUIET = { moods = true, state = true, work = true, crew = true, courage = true, shop = true, mug = true }
 	tell.OnClientEvent:Connect(function(what, d)
@@ -184,6 +186,21 @@ return function(Lab)
 		end
 	end
 	Lab.log("PLAYING", Ride.playing, "free", Hands.isFree())
+	-- the clock of the first minute: from the click on Play
+	local clicked = os.clock()
+	Lab.player:GetAttributeChangedSignal("Funnel"):Connect(function()
+		Lab.log("FUNNEL", string.format("%.1f s after Play:", os.clock() - clicked), Lab.player:GetAttribute("Funnel"))
+	end)
+	task.spawn(function()
+		while not Lab.root() do
+			task.wait()
+		end
+		local from = Lab.root().Position
+		while Lab.root() and (Lab.root().Position - from).Magnitude < 1 do
+			task.wait()
+		end
+		Lab.log("MOVED", string.format("%.1f s after Play", os.clock() - clicked))
+	end)
 	if OPTIONS.trip then
 		ask:FireServer("test", "trip", OPTIONS.trip)
 		task.wait(1)
@@ -193,6 +210,24 @@ return function(Lab)
 		task.wait(0.6)
 	end
 	local cam = workspace.CurrentCamera
+	-- every picture on the workshop door, seen from the wheel: boards = { "cake", "cake+dark" }
+	if OPTIONS.boards then
+		local eye, to = Vector3.zero, Vector3.zero
+		game:GetService("RunService"):BindToRenderStep("Boards", 5000, function()
+			cam.CFrame = CFrame.lookAt(eye, to)
+		end)
+		for _, id in OPTIONS.boards do
+			ask:FireServer("test", "twist", id)
+			local name = "board-" .. (string.gsub(id, "+", "-"))
+			eye, to = BusPlan.DRIVER.Position + Vector3.new(0.3, 3.4, 0), Vector3.new(-6, 9, -55)
+			task.wait(2)
+			Lab.shot(name)
+			eye, to = Vector3.new(-8.5, 11, -36), Vector3.new(-8.5, 12, -55)
+			task.wait(0.4)
+			Lab.shot(name .. "-near")
+		end
+		game:GetService("RunService"):UnbindFromRenderStep("Boards")
+	end
 	local down = {}
 	local function hold(k, on)
 		if (down[k] or false) ~= on then
@@ -291,6 +326,10 @@ return function(Lab)
 			end
 			return go(Vector3.new(2, 0, -16), 1) and false
 		end
+		-- to the front lamps or the bonnet: along the side first and round the nose, else it walks into the side of the bus for ever
+		if not inside and to.X < 11 and to.Z < -21 and p.X > 9 and p.Z > -25 then
+			return go(Vector3.new(14, 0, if p.X < 11.5 then p.Z else -27), 1.4) and false
+		end
 		if not inside and p.X < 11.5 and math.abs(p.Z + 16) < 3 then
 			return go(Vector3.new(14, 0, -16), 1.4) and false -- off the steps first, not into the edge of the door
 		end
@@ -303,6 +342,8 @@ return function(Lab)
 		return go(to, near)
 	end
 	-- goes there, looks at it and does it. what = the sign that has to be there
+	local heldAt, heldFrom, letGo = Vector3.zero, 0, 0
+	local corks = false
 	local function use(at, what, alt, long)
 		-- the walls are solid now: the seat behind the wheel cannot be reached any closer
 		if not path(at, what == "drive" and 4.9 or 4) then
@@ -312,10 +353,27 @@ return function(Lab)
 		face(at)
 		local t = Hands.target
 		local icon = t and (alt and t.spec.alt and t.spec.alt.icon or t.spec.icon)
+		-- a leak beside it has the button: plug that first
+		if t and t.spec.icon == "cork" or corks then
+			corks = t ~= nil and t.spec.icon == "cork"
+			hold("E", corks)
+			return false
+		end
 		if icon ~= what then
 			return false
 		end
 		if long then
+			-- every job wants its own press: let go when it is another one, or when this one takes too long
+			if down.E and ((at - heldAt).Magnitude > 1.5 or os.clock() - heldFrom > 7) then
+				hold("E", false)
+				letGo = os.clock() + 0.2
+			end
+			if os.clock() < letGo then
+				return true
+			end
+			if not down.E then
+				heldAt, heldFrom = at, os.clock()
+			end
 			hold("E", true)
 			return true
 		end
@@ -363,6 +421,94 @@ return function(Lab)
 				table.concat(wants, " ")
 			)
 			shot(string.format("t%03d", math.floor((os.clock() - began) / 20) * 20))
+		end
+	end)
+	-- letters below 22 pixels, buttons that are too small or off the screen, and two boxes on top of each other
+	task.spawn(function()
+		local function scale(o)
+			local k = 1
+			while o and o ~= gui do
+				local u = o:FindFirstChildOfClass("UIScale")
+				k *= if u then u.Scale else 1
+				o = o.Parent
+			end
+			return k
+		end
+		local seen = {}
+		local function once(kind, what, detail)
+			if not seen[kind .. what] then
+				seen[kind .. what] = true
+				Lab.log("SCREEN", kind, what, detail)
+				shot("screen-" .. kind .. "-" .. string.gsub(what, "%W", ""):sub(1, 24))
+			end
+		end
+		local samples = 0
+		while true do
+			task.wait(1)
+			local view = workspace.CurrentCamera.ViewportSize
+			samples += 1
+			if samples % 30 == 0 then
+				Lab.log("SCREEN samples", samples, view)
+			end
+			local boxes = {}
+			for _, g in { gui:FindFirstChild("Signs"), gui:FindFirstChild("Thumbs") } do
+				local inset = if g.IgnoreGuiInset then Vector2.zero else game:GetService("GuiService"):GetGuiInset()
+				for _, o in if g.Enabled then g:GetChildren() else {} do
+					if o:IsA("GuiObject") and o.Visible then
+						-- what one piece really covers: its words, pictures and buttons, not the empty frame round it
+						local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+						local all = o:GetDescendants()
+						table.insert(all, o)
+						for _, d in all do
+							if d:IsA("GuiObject") and Lab.shown(d) then
+								local text = d:IsA("TextLabel") and d.Text ~= "" and d.TextTransparency < 0.5
+								local seenHere = text
+									or d:IsA("ImageLabel") and d.ImageTransparency < 0.5 and d.Image ~= ""
+									or d.BackgroundTransparency < 0.5
+								if seenHere and d.AbsoluteSize.X > 7 then
+									local p, z = d.AbsolutePosition + inset, d.AbsoluteSize
+									if text then
+										local b = d.TextBounds
+										p, z = p + (z - b) / 2, b
+										local px = if d.TextScaled then b.Y else d.TextSize * scale(d)
+										if px < 21.5 then
+											once("letters", d.Text, string.format("%.0f px", px))
+										end
+									end
+									x0, y0 = math.min(x0, p.X), math.min(y0, p.Y)
+									x1, y1 = math.max(x1, p.X + z.X), math.max(y1, p.Y + z.Y)
+								end
+							end
+							if d:IsA("GuiButton") and Lab.shown(d) and g.Name == "Thumbs" then
+								local z = d.AbsoluteSize
+								if math.min(z.X, z.Y) < 56 then
+									once("button", d.Name, string.format("%.0f x %.0f", z.X, z.Y))
+								end
+							end
+						end
+						if x1 > x0 and o.Name ~= "Dot" then
+							table.insert(boxes, { n = o.Name, x0 = x0, y0 = y0, x1 = x1, y1 = y1 })
+						end
+					end
+				end
+			end
+			for i, a in boxes do
+				if a.x0 < -2 or a.y0 < -2 or a.x1 > view.X + 2 or a.y1 > view.Y + 2 then
+					a.out = true -- on its way in or out
+				end
+				for j = i + 1, #boxes do
+					local b = boxes[j]
+					local w = math.min(a.x1, b.x1) - math.max(a.x0, b.x0)
+					local h = math.min(a.y1, b.y1) - math.max(a.y0, b.y0)
+					if w > 3 and h > 3 then
+						once(
+							"overlap",
+							a.n .. "+" .. b.n,
+							string.format("%.0f x %.0f at %.0f %.0f", w, h, math.max(a.x0, b.x0), math.max(a.y0, b.y0))
+						)
+					end
+				end
+			end
 		end
 	end)
 	-- a kid that is nowhere near its seat for ten seconds is lost: nobody can help it any more
@@ -509,6 +655,73 @@ return function(Lab)
 		end
 		return true
 	end
+	-- the jobs of a twist (docs/contract.md): the cake, the mirror, the bags, the lamps
+	local function wrongLap(s)
+		local tw = s.state.twist
+		local home = {}
+		for _, r in s.state.riders do
+			home[r.rider.id] = r.rider.home
+		end
+		local mine = tw.hands[tostring(me)]
+		local first
+		for _, r in s.state.riders do
+			local id = r.rider.id
+			local owner = tw.laps[tostring(id)]
+			local still = r.seat and not r.up and not r.arms and not r.rider.costume
+			if still and mine and home[mine] == home[id] and not (owner and home[owner] == home[id]) then
+				return r, true
+			elseif still and not mine and owner and home[owner] ~= home[id] and not first then
+				first = r
+			end
+		end
+		return first, false
+	end
+	-- rows with both lamps out, the one behind the wheel first
+	local function darkRows(s)
+		local rows = {}
+		for row = 1, 5 do
+			if not (s.state.lamps[row * 2 - 1] or s.state.lamps[row * 2]) then
+				table.insert(rows, row)
+			end
+		end
+		return rows
+	end
+	local function twistJob(s)
+		local tw = s.state.twist
+		if not tw or s.phase == "caught" then
+			return false
+		end
+		if tw.cake and not tw.cake.done and tw.cake.left > 0 and tw.cake.tilt > 0.3 and not s.item then
+			use(BusPlan.CAKE + Vector3.new(0, 3.65, 0), "cake_fix", false, true)
+			shot("cake-fix" .. tw.cake.left)
+			return true
+		end
+		if tw.mist and not s.item then
+			shot("mist")
+			use(BusPlan.MIRROR.Position, "wipe", false, true)
+			return true
+		end
+		if tw.laps and (not s.item or s.item == "bag") then
+			local r, give = wrongLap(s)
+			if r then
+				if use(BusPlan.SEATS[r.seat].at * Vector3.new(0, 1, -1), give and "lap_give" or "lap_take") then
+					shot(give and "bag-give" or "bag-take")
+					task.delay(0.8, shot, give and "bag-given" or "bag-in-paws")
+				end
+				return true
+			end
+		end
+		if table.find(tw.ids, "dark") and not s.item then
+			-- one lamp is enough for a row
+			local dark = darkRows(s)
+			if #dark > 0 then
+				use(BusPlan.LAMPS[dark[1] * 2 - 1], "relight", false, true)
+				shot("relight" .. 5 - #dark)
+				return true
+			end
+		end
+		return false
+	end
 	local function inside(s)
 		-- one is stiff with cold: that comes before everything else
 		for _, f in s.figures do
@@ -608,6 +821,18 @@ return function(Lab)
 			use(BusPlan.LOST_BOX.Position + Vector3.new(0, 2.4, 0), "lid_close")
 			return true
 		end
+		-- a kid floats under the roof: by its feet
+		for _, f in s.figures do
+			if f.want == "aloft" and f.seat then
+				local at = f.f.model:GetPivot().Position
+				if math.abs(at.X) < 9 then
+					if use(Vector3.new(at.X, at.Y + 1.5, at.Z), "aloft", false, true) then
+						shot("aloft" .. s.state.leg)
+					end
+					return true
+				end
+			end
+		end
 		for _, f in s.figures do
 			if f.alien then
 				local at = f.f.model:GetPivot().Position + Vector3.new(0, 1.4, 0)
@@ -634,13 +859,33 @@ return function(Lab)
 				return true
 			end
 		end
+		if s.danger and s.danger.id == "lanternfish" and s.state.lit and s.danger.step ~= "done" then
+			shot("lantern-lit")
+			use(BusPlan.LIGHT_SWITCH.Position, "lights_off", false, true)
+			shot("lantern-dark")
+			return true
+		end
+		if s.pull == "dive" or s.state.water == "dive" then
+			for n, w in s.state.windows do
+				if w.open then
+					shot("last-look")
+					use(BusPlan.WINDOWS[n].at.Position, "window_shut")
+					return true
+				end
+			end
+		end
 		if s.pull then
-			use(BusPlan.LEVER.Position, s.pull == "dry" and "lever_wheels" or "lever_boat", false, true)
-			shot("lever")
+			local icon = s.pull == "dry" and "lever_wheels"
+				or s.pull == "air" and "lever_wings"
+				or s.pull == "dive" and "lever_sub"
+				or s.state.water == "dive" and "lever_up"
+				or "lever_boat"
+			use(BusPlan.LEVER.Position, icon, false, true)
+			shot("lever-" .. s.pull)
 			return true
 		end
 		-- two of the same: the one with the higher number is the copy
-		if OPTIONS.hunt ~= false then
+		if OPTIONS.hunt ~= false and not (s.state.twist and table.find(s.state.twist.ids, "class")) then
 			local by = {}
 			for id, f in s.figures do
 				if f.seat and not f.up then
@@ -667,6 +912,9 @@ return function(Lab)
 					return true
 				end
 			end
+		end
+		if twistJob(s) then
+			return true
 		end
 		if s.item == "wet" then
 			if #s.state.rack.hang < 3 then
@@ -766,6 +1014,32 @@ return function(Lab)
 			use(BusPlan.SEATS[rack.damp[1]].at.Position + Vector3.new(0, 0.9, 0), "damp_take")
 			return true
 		end
+		local leak = s.state.leaks and s.state.leaks[1]
+		if leak ~= leakNow then
+			leakNow, leakSince = leak, os.clock()
+		end
+		if leak and (os.clock() - leakSince) % 20 < 12 then
+			-- from the aisle, like a person: on the seat in front of it one only bobs up and down
+			local at = BusPlan.LEAKS[leak]
+			local t = Hands.target
+			local icon = t and t.spec.icon
+			if icon ~= leakIcon then
+				leakIcon = icon
+				hold("E", false) -- its puddle can lie in front of it: a new sign needs a new press
+			elseif icon == "cork" or icon == "mop" and path(Vector3.new(math.sign(at.X) * 2, 3, at.Z), 3) then
+				-- the sign is there: stand still and hold, a step more would only lose it again
+				hold("W", false)
+				face(at)
+				hold("E", true)
+				shot("leak")
+			elseif path(Vector3.new(math.sign(at.X) * 2, 3, at.Z), 3) then
+				face(at)
+			end
+			return true
+		elseif leakIcon then
+			leakIcon = nil
+			hold("E", false)
+		end
 		for n, w in s.state.windows do
 			if w.open then
 				use(BusPlan.WINDOWS[n].at.Position, "window_shut")
@@ -780,11 +1054,18 @@ return function(Lab)
 		end
 		return false
 	end
+	-- both headlamps and both sides of the bonnet do: the nearer one. The others are done from their first place
+	local function fixAt(id)
+		local one, two = BusPlan.FIX[id][1], BusPlan.FIX[id][2]
+		local near = (id == "lamps" or id == "boil") and (two - here()).Magnitude < (one - here()).Magnitude
+		return near and two or one
+	end
 	local function drive(s)
 		if not Hands.driving then
 			hold("S", false)
 			hold("A", false)
 			hold("D", false)
+			hold("E", false)
 			use(BusPlan.DRIVER.Position + Vector3.new(0, 1.2, -1.4), "drive")
 			return
 		end
@@ -819,6 +1100,10 @@ return function(Lab)
 				end
 			end
 		end
+		-- the stop from a distance: where it hangs, stands or lies
+		if leg and s.phase == "road" and leg.seconds * 46 - s.dist < 260 then
+			shot("near" .. s.state.leg)
+		end
 		local gas = s.state.station
 		if gas and gas.step == "sign" and s.phase == "road" and gas.at - s.dist < 190 then
 			to, slow = 0.95, false
@@ -833,14 +1118,14 @@ return function(Lab)
 		hold("D", d > 0.12)
 		hold("A", d < -0.12)
 	end
-	-- later = { { "road", 6, "break", "tyre" } }: 6 s after the bus drives (or stands: "stop") that tester button is pressed
+	-- later = { { "road", 6, "break", "tyre" } }: 6 s after the bus drives (or stands: "stop") that tester button is pressed. A fifth one says on which road
 	for _, l in OPTIONS.later or {} do
 		task.spawn(function()
 			local since
 			while true do
 				task.wait(0.2)
 				local s = Ride.now()
-				since = s.phase == l[1] and (since or os.clock()) or nil
+				since = s.phase == l[1] and (not l[5] or s.state.leg == l[5]) and (since or os.clock()) or nil
 				if since and os.clock() - since > l[2] then
 					ask:FireServer("test", l[3], l[4])
 					Lab.log("TEST", l[3], l[4])
@@ -851,6 +1136,16 @@ return function(Lab)
 			end
 		end)
 	end
+	-- the wings going out, and what the driver sees up there
+	tell.OnClientEvent:Connect(function(what, d)
+		if what == "mode" and d.pull == "done" then
+			for i = 1, 4 do
+				task.delay(i * 1.2, Lab.shot, "mode-" .. tostring(d.to) .. i)
+			end
+		elseif what == "phase" and d.phase == "road" then
+			task.delay(9, Lab.shot, "drive" .. tostring(d.leg))
+		end
+	end)
 	local lastPhase
 	-- how each stop comes nearer: pictures at the same distances every time
 	if OPTIONS.ahead then
@@ -898,6 +1193,12 @@ return function(Lab)
 				Lab.shot(name)
 			end)
 		end
+		if not Hands.driving then
+			-- up from the wheel with the key for the bend still down: it would walk sideways for ever
+			for _, k in { "A", "S", "D" } do
+				hold(k, false)
+			end
+		end
 		if s.phase ~= "over" and mine(s) and mine(s).curled then
 			-- a ball on the floor: hold the button until it stands again, like the sign says
 			local t = Hands.target
@@ -917,16 +1218,32 @@ return function(Lab)
 				-- gets up when somebody needs something and the road allows it
 				local need = false
 				for _, f in s.figures do
-					need = need or f.want ~= nil or f.alien or f.bag ~= nil
+					-- a kid asleep needs nobody before its stop
+					need = need or f.want ~= nil and f.want ~= "asleep" or f.alien or f.bag ~= nil
 				end
 				local rack = s.state.rack
 				need = need or rack ~= nil and rack.dry < 2 and #rack.damp > 0 and #rack.hang < 3 or s.item == "wet"
+				local tw = s.state.twist
+				need = need
+					or tw ~= nil and tw.cake ~= nil and not tw.cake.done and tw.cake.left > 0 and tw.cake.tilt > 0.5
+					or tw ~= nil and tw.mist
+					or tw ~= nil and tw.laps ~= nil and wrongLap(s) ~= nil
+					or tw ~= nil
+						and table.find(tw.ids, "dark") ~= nil
+						-- not for every single one: when half of the bus is dark, and then all of it
+						and #darkRows(s) >= 3
 				need = need
 					or s.pull ~= nil
 					or s.item == "alien"
 					or (OPTIONS.handAndBox and (s.state.boxed or 0) > 0 and not chestTested)
 					or (OPTIONS.handAndBox and chestTested and s.state.boxOpen)
 					or (s.danger ~= nil and s.danger.id ~= "hitchhiker" and s.danger.step == "here")
+					or (s.danger ~= nil and s.danger.id == "lanternfish" and s.state.lit)
+					or (
+						s.state.leaks ~= nil
+						and #s.state.leaks > 0
+						and (s.state.leaks[1] ~= leakNow or os.clock() - leakSince < 12)
+					)
 				if OPTIONS.candy and candyStep == 0 and s.phase == "road" and s.speed > 28 then
 					for _, f in s.figures do
 						if f.seat and not f.up and not f.arms and not f.alien then
@@ -944,6 +1261,33 @@ return function(Lab)
 				end
 			elseif (s.wave and s.item ~= "kid" and s.item ~= "alien") or not inside(s) then
 				drive(s)
+			end
+		elseif s.phase == "stop" and s.state.wreck and s.state.wreck.step ~= "gone" then
+			-- trip 20: the bus of the fakes. Three things to hold, then look after it
+			local w = s.state.wreck
+			shot("wreck-" .. w.step)
+			local todo
+			for n, at in BusPlan.MEND do
+				if w.step == "broken" and w.done[n] < 1 then
+					todo = { n = n, at = at }
+					break
+				end
+			end
+			if todo then
+				if use(todo.at + Vector3.new(4, 3.6, 0), "mend", false, true) then
+					task.delay(0.8, shot, "mend" .. todo.n)
+				end
+			else
+				hold("E", false)
+				if go(Vector3.new(16, 0, -5), 1.5) then
+					face(Vector3.new(32, 5, -20))
+				end
+			end
+			if w.step == "flies" and not shots["wreck-up"] then
+				shots["wreck-up"] = true
+				for i = 1, 4 do
+					task.delay(i * 1.3, Lab.shot, "wreck-up" .. i)
+				end
 			end
 		elseif s.phase == "stop" then
 			if not board() and not inside(s) then
@@ -974,15 +1318,11 @@ return function(Lab)
 				if
 					use(
 						BusPlan.FIX[s.state.work.id]
-								and BusPlan.FIX[s.state.work.id][1] + (s.state.work.id == "tyre" and Vector3.new(
-									-2.4,
-									1.6,
+								and fixAt(s.state.work.id) + (s.state.work.id == "tyre" and Vector3.new(-2.4, 1.6, 0) or s.state.work.id == "door" and Vector3.new(
+									-2.6,
+									4,
 									0
-								) or s.state.work.id == "door" and Vector3.new(-2.6, 4, 0) or Vector3.new(
-									0,
-									3,
-									2.4
-								))
+								) or Vector3.new(0, 3, 2.4))
 							or BusPlan.HANDLES[1] + Vector3.new(0, 2.6, -1.4),
 						({ tree = "saw", boil = "water_bonnet", lamps = "bulb", door = "unjam" })[s.state.work.id]
 							or s.state.work.id == "tyre" and (s.state.work.done < 0.4 and "jack" or "wheel")

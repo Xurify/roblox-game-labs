@@ -10,6 +10,8 @@ Pace.fast = false -- behind the loading page nobody needs 60 pictures a second: 
 Pace.FAST = 0.025
 Pace.SHARE = 0.3 -- of a frame: 1.25 ms at 240 pictures a second, 5 ms at 60
 Pace.LEAST, Pace.MOST = 0.00125, 0.005
+Pace.hurry = false -- something on the way is not ready yet: a bigger slice, so that nobody drives into haze
+Pace.HURRY = 0.009
 -- for measuring: seconds of work, turns, the longest turn
 Pace.spent = { work = 0, turns = 0, longest = 0, late = 0 }
 
@@ -38,7 +40,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		return
 	end
 	local now = clock()
-	till = now + math.clamp(dt * Pace.SHARE, Pace.LEAST, Pace.MOST)
+	till = now + (if Pace.hurry then Pace.HURRY else math.clamp(dt * Pace.SHARE, Pace.LEAST, Pace.MOST))
 	local spent = Pace.spent
 	-- who asks again in this frame comes after `stop` and waits for the next one
 	local stop = last

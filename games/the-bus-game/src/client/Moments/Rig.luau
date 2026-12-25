@@ -26,6 +26,7 @@ Rig.head = CFrame.new(0, 5, -10)
 Rig.shown = Rig.head
 Rig.calm = false -- somebody asked for less movement
 Rig.slow = 0 -- how much of the picture is not the head yet, 0 to 1
+Rig.outside = false -- the picture is not what anybody sees: my paws and the button signs do not belong into it
 
 local follow = Glide.follow(7, { [4] = true, [5] = true, [6] = true })
 local source: Source? = nil
@@ -73,7 +74,7 @@ function Rig.push(a: number, side: number)
 	pushA, pushSide = a, side
 end
 function Rig.nod(k: number)
-	nodV += k * (if Rig.calm then 0.3 else 1)
+	nodV += k * (if Rig.calm then 0.1 else 1)
 end
 
 -- around something that stands in between, like the back of the driver's seat
@@ -207,7 +208,7 @@ function Rig.after(dt: number)
 	local v = follow:show(now, dt, speed)
 
 	-- a body in a bus: damped less than critical, so that it comes back once after the brake
-	local soft = if Rig.calm then 0.25 else 1
+	local soft = if Rig.calm then 0.1 else 1
 	local goal = clamp(pushA / 60, -1, 1) * rad(2.1) * soft
 	local n = math.max(1, math.ceil(dt / 0.02))
 	for _ = 1, n do
@@ -220,6 +221,8 @@ function Rig.after(dt: number)
 	local inBus = if s then 0 else 1
 	Rig.slow += (inBus - Rig.slow) * (1 - exp(-dt * 4))
 	local k = Rig.slow
+	local out = if s and Rig.outside then 1 else 0
+	Hands.outside += (out - Hands.outside) * (1 - exp(-dt * (if out == 1 then 9 else 4)))
 
 	local shown = CFrame.new(v[1], v[2], v[3]) * CFrame.fromOrientation(v[4], v[5], v[6])
 	if abs(nod) > 1e-5 or abs(roll) > 1e-5 then
@@ -252,6 +255,10 @@ function Rig.speed(): number
 end
 function Rig.resting(): boolean
 	return not follow.rest and source == nil
+end
+-- no other moment has the picture. My own view may still be on its way: a moment takes over from there, at that speed
+function Rig.free(): boolean
+	return source == nil
 end
 
 return Rig

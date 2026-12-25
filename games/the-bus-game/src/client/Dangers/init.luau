@@ -5,7 +5,12 @@
 The server says "wrong" and "gone" in one breath, but the scene takes a few seconds. So a danger plays its end by itself, also
 when nobody steps it any more; destroy() after gone() only means: when you are ready. ]]
 local Fx = require(script.Parent.Trouble.Fx)
-local KINDS: { [string]: ModuleScript } = { hitchhiker = script.Hitchhiker, tapper = script.Tapper, fire = script.Fire }
+local KINDS: { [string]: ModuleScript } = {
+	hitchhiker = script.Hitchhiker,
+	tapper = script.Tapper,
+	fire = script.Fire,
+	lanternfish = script.LanternFish,
+}
 
 local Dangers = {}
 Dangers.__index = Dangers

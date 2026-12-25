@@ -11,6 +11,7 @@ server and the simulated crews (Sim/Crews) both play it. What is told with which
   trip:join(member), trip:leave(user)
   trip:state(user) -> State
   trip.finished / trip.over                         it stands in the workshop again / the run has ended ]]
+local Air = require("./Air") :: (any) -> any
 local Config = require("../Config")
 local Rng = require("./Rng")
 local Boss = require("./Boss") :: (any) -> any
@@ -25,6 +26,7 @@ local Reach = require("./Reach")
 local Rest = require("./Rest") :: (any) -> any
 local Thief = require("./Thief") :: (any) -> any
 local Tune = require("./Tune")
+local Twist = require("./Twist") :: any
 
 local Trip = {}
 Trip.__index = Trip
@@ -43,6 +45,8 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "boss", piece = Boss(H) },
 	{ id = "leaver", piece = Leaver(H) },
 	{ id = "calls", piece = Calls(H) },
+	{ id = "air", piece = Air(H) },
+	{ id = "twists", piece = Twist.piece(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -211,6 +215,7 @@ export type Trip = {
 	leaks: { number },
 	leakAt: number,
 	leakSince: { [number]: number },
+	gushAt: number, -- when the open windows let the next water in
 	steadyMug: { boolean },
 	duoLog: { [string]: boolean },
 	eyeAt: number,
@@ -370,6 +375,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	self.leaks = {}
 	self.leakAt = self.t + tune.LEAK_EVERY * 0.7
 	self.leakSince = {}
+	self.gushAt = 0
 	self.duoLog = {}
 	self.eyeAt, self.squeakAt = -99, -99
 	self.frontAt, self.backAt, self.rushLeg = -99, -99, 0
@@ -1052,7 +1058,7 @@ local function courage(self: Trip, dt: number)
 	end
 	curled(self, dt)
 	-- the light goes on again by itself, so nobody can leave the others in the dark
-	if self.litAt and self.t > self.litAt then
+	if self.litAt and self.t > self.litAt and not (self.danger and self.danger.id == "lanternfish") then
 		self.litAt, self.lit = nil, true
 		tell(self, "light", { on = true })
 	end
@@ -1312,7 +1318,8 @@ local function newWish(self: Trip)
 		open = open or (win.row == row and own.open and self.t - (own.air or -math.huge) > self.tune.AIR)
 	end
 	-- too hot: wrapped in a blanket, or in the first and the last row, beside the heater and the stove
-	local shut = not self.windows[row].open and not self.windows[row + 5].open
+	-- ... but not under water, where no window can help
+	local shut = not self.windows[row].open and not self.windows[row + 5].open and not Trip.under(self)
 	local warm = shut and not storm and (r.blanket or row == 1 or row == self.bus.ROWS)
 	local what = if self.waving or storm and self.rng:chance(0.5)
 		then "scared"
@@ -1421,6 +1428,7 @@ function Trip.openJobs(self: Trip): number
 		n += 1
 	end
 	n += #self.leaks
+	n += pieces(self, "jobs") or 0
 	for _, w in self.windows do
 		if w.open and (not w.air or self.t - w.air > self.tune.AIR * 0.8) then
 			n += 1
@@ -1430,6 +1438,7 @@ function Trip.openJobs(self: Trip): number
 	if #self.mess > 0 then
 		n += 1
 	end
+	n += pieces(self, "jobs") or 0
 	if p == "caught" or self.t > self.relit + self.tune.RELIGHT then
 		for i = 1, 10 do
 			if not self.lamps[i] and not self.gone["lamp" .. i] then
@@ -1838,7 +1847,7 @@ local function aliens(self: Trip)
 			end
 			if self.t > a.eye then
 				a.eye = self.t + self.tune.EYE
-				if self.driver and self.phase == "road" then
+				if self.driver and self.phase == "road" and not pieces(self, "blind") then
 					self.eyeAt = self.t
 					tell(self, "eye", { at = a.at, seconds = self.tune.EYE_LONG }, self.driver)
 				end
@@ -2315,7 +2324,7 @@ local function stopStep(self: Trip)
 			comeIn(self, old, "walk")
 		end
 	end
-	local busy = waitsOff > 0 or self.twins ~= nil or t < self.boardAt + 1.2
+	local busy = waitsOff > 0 or self.twins ~= nil or t < self.boardAt + 1.2 or pieces(self, "stays") == true
 	-- the horn
 	local since = t - self.since
 	local most = stop.seconds + self.extra + self.tune.PATIENCE
@@ -2432,6 +2441,9 @@ local function dangerStart(self: Trip, d: any)
 		now.n, now.at = n, self.bus.WINDOWS[n].at.Position
 	elseif d.id == "fire" then
 		now.at = self.bus.TEA.Position
+	elseif d.id == "lanternfish" then
+		now.at = self.bus.DRIVER.Position
+		say(self, "dng_lan_r1", "radio")
 	end
 	dangerStep(self, now, "sign")
 end
@@ -2482,6 +2494,15 @@ local function dangers(self: Trip, dt: number)
 			dangerEnd(self, d, true, d.by)
 		elseif self.windows[d.n].open or self.t - d.since > self.tune.TAPPER then
 			window(self, d.n, true)
+			dangerEnd(self, d, false)
+		end
+	elseif d.id == "lanternfish" then
+		-- every light off, until it has gone by
+		d.slow = if self.lit then 0 else d.slow + dt
+		if d.slow >= self.tune.LANTERN_DARK then
+			dangerEnd(self, d, true, d.by)
+			self.litAt = self.t + 1.5
+		elseif self.t - d.since > self.tune.LANTERN and self.lit then
 			dangerEnd(self, d, false)
 		end
 	elseif d.id == "fire" then
@@ -2663,6 +2684,12 @@ end
 local function drives(self: Trip): boolean
 	-- no card, no stop: the kid under the tree only waves
 	local s = self.plan.legs[self.leg].stop
+	for _, w in s.waiting do
+		-- a twist lets three of them wait under one tree: any of their cards will do
+		if table.find(self.cards, w.card.kid) then
+			return false
+		end
+	end
 	return s.kind == "rescue" and not table.find(self.cards, s.card)
 end
 function Trip.passes(self: Trip): boolean
@@ -2769,21 +2796,73 @@ local function waveStep(self: Trip, l: any, length: number, dt: number)
 	end
 end
 
+local FLOATS = { boat = true, roofs = true }
+function Trip.under(self: Trip): boolean
+	return self.mode == "dive" or self.pullTo == "dive"
+end
+-- the dive is near: everybody wants to look out once more, and now those windows have to be shut
+local function lastLook(self: Trip)
+	local shut = {}
+	for n, w in self.windows do
+		w.air = nil
+		if not w.open then
+			table.insert(shut, n)
+		end
+	end
+	self.rng:shuffle(shut)
+	local want_ = self.tune.SEALS[math.clamp(Trip.active(self), 1, 4)] - (10 - #shut)
+	for i = 1, math.min(want_, #shut) do
+		window(self, shut[i], true)
+	end
+	for _, r in list(self) do
+		if r.want == "hot" then
+			want(self, r, nil) -- no fresh air down there, but it is cool
+		end
+	end
+	say(self, "rad_sub_01", "radio")
+end
+-- a window that is still open lets the lake in
+local function gush(self: Trip)
+	if self.mode ~= "dive" or self.t < self.gushAt then
+		return
+	end
+	for n, w in self.windows do
+		if w.open then
+			self.gushAt = self.t + self.tune.GUSH
+			local at = self.bus.WINDOWS[n].at.Position
+			spill(self, self.right * (if at.X < 0 then -5 else 5) + self.behind * at.Z)
+			setLead(self, self.tune.GUSH_LEAD, "window")
+			return
+		end
+	end
+end
 local function water(self: Trip, l: any, length: number)
 	local c = l.change
 	local at = self.dist / length
 	-- 1 = pull to the boat, 2 = it changes, 3 = back: pull, 4 = done
 	local function begin(to: string, step: number)
 		self.changeStep = step
-		self.pullTill = self.t + 5
+		self.pullTill = self.t + (if to == "dive" then self.tune.DIVE_LEVER else self.tune.LEVER)
 		self.pullTo = to
+		if FLOATS[to] and FLOATS[self.water] then
+			-- the boat only floats higher or lower: nothing to do for anybody
+			Trip.pull(self)
+			return
+		end
+		if to == "dive" then
+			lastLook(self)
+		end
 		tell(self, "mode", { to = to, pull = "now" })
 	end
+	local turn = l.turn
 	if self.changeStep == 0 and c and at > c.at then
 		begin(c.to, 1)
-	elseif self.changeStep == 2 and l.stop.level ~= self.water and at > 0.88 then
+	elseif self.changeStep == (if c then 2 else 0) and turn and at > turn.at and turn.to ~= self.water then
+		begin(turn.to, 3)
+	elseif self.changeStep == 2 and not turn and l.stop.level ~= self.water and at > 0.88 then
 		begin(l.stop.level, 3)
 	end
+	gush(self)
 	if self.pullTo and self.t > self.pullTill then
 		Trip.pull(self)
 	end
@@ -2794,7 +2873,26 @@ function Trip.pull(self: Trip)
 		return
 	end
 	self.water, self.pullTo = to, nil
-	self.mode = if self.water == "dry" then "wheels" else "boat"
+	self.mode = if self.water == "dry"
+		then "wheels"
+		elseif self.water == "dive" or self.water == "air" then self.water
+		else "boat"
+	if self.mode == "dive" then
+		self.gushAt = self.t + 2
+		local loud = nil
+		for id, r in self.riders do
+			if r.want ~= "asleep" and not r.alien and (loud == nil or id < loud) then
+				loud = id
+			end
+		end
+		if loud then
+			local wet = false
+			for _, w in self.windows do
+				wet = wet or w.open
+			end
+			say(self, "k_sub_0" .. (if wet then 1 else self.rng:int(3, 7)), loud)
+		end
+	end
 	if self.mode == "wheels" then
 		for _, n in table.clone(self.leaks) do
 			tell(self, "leak", { n = n, open = false })
@@ -3417,7 +3515,7 @@ local function use(self: Trip, m: Member, job: string)
 		for spot = 1, 3 do
 			local c = self.spots[spot]
 			local rescue = self.plan.legs[self.leg].stop.kind == "rescue"
-			local at = bus.CARD_SPOTS[if rescue then 2 else spot]
+			local at = bus.cardSpot(self.plan.legs[self.leg].stop, spot)
 			if c and c.w.rider.id == n and near(self, m, at, self.tune.CARD_REACH) then
 				m.did = self.t
 				self.stopWaveBy[m.user] = true
@@ -3581,7 +3679,7 @@ local function use(self: Trip, m: Member, job: string)
 			carry(self, m, nil)
 		elseif not m.item then
 			k.asideTill = self.t + self.tune.ASIDE
-			if self.driver and self.driver ~= m.user then
+			if self.driver and self.driver ~= m.user and not pieces(self, "blind") then
 				duo(self, "rack_mirror_clear")
 				-- Clearing the rack reveals a hiding alien in the driver's mirror immediately!
 				for _, a in self.aliens do
@@ -3665,6 +3763,9 @@ local function use(self: Trip, m: Member, job: string)
 			return no()
 		end
 		local d = self.danger
+		if not self.windows[n].open and Trip.under(self) then
+			return no() -- nobody opens a window under water
+		end
 		if self.windows[n].open then
 			m.did = self.t
 			if not self.windows[n].air then
@@ -3710,6 +3811,11 @@ local function use(self: Trip, m: Member, job: string)
 			self.lit = not self.lit
 			self.litAt = if self.lit then nil else self.t + self.tune.LIGHT_BACK
 			tell(self, "light", { on = self.lit })
+			local fish = self.danger
+			if fish and fish.id == "lanternfish" and not self.lit then
+				fish.by, m.did = m.user, self.t
+				credit(self, m.user, "fixer", 1, "lights")
+			end
 		end
 	elseif kind == "bell" then
 		if (self.small.bell or 0) > 0 and near(self, m, bus.DRIVER.Position, 7) then
@@ -3805,6 +3911,7 @@ for name, f in
 		byId = byId,
 		dangerEnd = dangerEnd,
 		length = Trip.length,
+		openJobs = Trip.openJobs,
 		active = Trip.active,
 		stand = stand,
 		-- a place inside the bus: x to the right, z to the back
@@ -3817,7 +3924,7 @@ do
 	H[name] = f
 end
 
-function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
+local function obey(self: Trip, user: number, topic: any, a: any, b: any)
 	local m = self.members[user]
 	if not m or m.late or type(topic) ~= "string" then
 		return
@@ -3830,7 +3937,11 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 	if topic == "wheel" then
 		if a == true then
 			local d = self.driver
-			if d == user or m.item == "alien" or m.item == "kid" or not near(self, m, self.bus.DRIVER.Position, 7) then
+			if d == user or m.item == "alien" or m.item == "kid" then
+				return
+			end
+			if not near(self, m, self.bus.DRIVER.Position, 7) then
+				tell(self, "no", { job = "wheel" }, user)
 				return
 			end
 			if (d and not Trip.lazy(self)) or (self.t < (m.barred or 0) and #self.order > 1 and counts(self)) then
@@ -3898,6 +4009,29 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 		tell(self, "doubt", { id = a, by = user, on = self.doubts[a] ~= nil })
 	end
 end
+-- Whoever asks for something always gets an answer. What was dropped without a word comes back as a quiet no: the player
+-- hears nothing, but it stands in the log of every test, with the place where the server saw the feet
+function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
+	local said = #self.out
+	obey(self, user, topic, a, b)
+	local m = self.members[user]
+	if not m or #self.out > said then
+		return
+	end
+	local job: string
+	if topic == "wheel" and a == true then
+		job = "wheel"
+	elseif (topic == "use" or topic == "hold" and b == true) and type(a) == "string" and #a < 32 then
+		local h = self.holds[if a == "drink" then user else a]
+		if topic == "hold" and h and h.by[user] then
+			return -- it has begun
+		end
+		job = a
+	else
+		return
+	end
+	tell(self, "no", { job = job, quiet = true, feet = tostring(m.at) }, user)
+end
 
 -- ---------------------------------------------------------------- the clock
 function Trip.step(self: Trip, dt: number): { Event }
@@ -3941,8 +4075,13 @@ function Trip.step(self: Trip, dt: number): { Event }
 			wishes(self, dt)
 			drying(self, dt)
 			courage(self, dt)
-			-- Boat hull leaks (Trip 3 river & Trip 6+ boat), throttled by Job Director
-			if self.mode == "boat" and self.phase == "road" and not self.danger and not self.waving then
+			-- Hull leaks (Trip 3 river, Trip 6+ boat, Trip 11+ under water), throttled by Job Director
+			if
+				(self.mode == "boat" or self.mode == "dive")
+				and self.phase == "road"
+				and not self.danger
+				and not self.waving
+			then
 				local openNow, peopleNow = Trip.openJobs(self), Trip.active(self)
 				local maxLeaks = if peopleNow >= 3 then 2 else 1
 				local leakCeil = peopleNow + 1
@@ -4115,6 +4254,7 @@ function Trip.state(self: Trip): any
 		leg = if self.finished then 0 else self.leg,
 		dist = self.dist,
 		mode = self.mode,
+		water = self.water,
 		lead = self.lead,
 		lamps = table.clone(self.lamps),
 		fuel = 100,

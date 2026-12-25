@@ -23,7 +23,7 @@ local K = Hall.COLOURS
 local OUT = Vector3.zAxis
 
 -- a painter for one leaf: everything outside x0 to x1 is cut off, every layer lies a hair in front of the one before
-type Brush = { b: B, x0: number, x1: number, layer: number }
+export type Brush = { b: B, x0: number, x1: number, layer: number }
 local function deep(q: Brush): number
 	q.layer += 1
 	return 0.24 + q.layer * 0.005
@@ -413,6 +413,9 @@ local function pays(q: Brush)
 		end
 	end
 end
+
+-- the same brush for whoever paints something flat: Board
+Gates.brush = { shape = shape, disc = disc, quad = quad, house = house }
 
 function Gates.leaf(pay: boolean, right: boolean): MeshPart?
 	return Craft.piece("Leaf", "wood", function(b)

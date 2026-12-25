@@ -717,6 +717,16 @@ function Bot.tasks(self: Bot): { Task }
 			end
 			continue
 		end
+		if w == "aloft" then
+			local at = bus.SEATS[r.seat].at.Position
+			add("aloft" .. id, at, 12, function()
+				Bot.go(self, at)
+				Bot.hold(self, "tug:" .. id, 2, function()
+					return r.want == "aloft"
+				end)
+			end)
+			continue
+		end
 		if (w == "asleep" or r.woke) and trip.on.carry then
 			if r.up and not r.arms and phase == "stop" then
 				local at = bus.SEATS[r.seat].at.Position
@@ -796,14 +806,19 @@ function Bot.tasks(self: Bot): { Task }
 	if phase ~= "stop" or trip.lead > 20 then
 		for n, win in trip.windows do
 			if win.open and trip.t - (win.air or -1e9) > trip.tune.AIR * 0.8 then
-				add("window" .. n, bus.WINDOWS[n].at.Position, if phase == "caught" then 13 else 5, function()
-					Bot.go(self, bus.WINDOWS[n].at.Position)
-					sleep(self, 0.2)
-					Bot.act(self, "use", "window:" .. n)
-				end)
+				add(
+					"window" .. n,
+					bus.WINDOWS[n].at.Position,
+					if phase == "caught" or (trip :: any):under() then 14 else 5,
+					function()
+						Bot.go(self, bus.WINDOWS[n].at.Position)
+						sleep(self, 0.2)
+						Bot.act(self, "use", "window:" .. n)
+					end
+				)
 			end
 		end
-		if phase == "caught" or trip.t > trip.relit + self.run.tune.RELIGHT then
+		if phase == "caught" or trip.t > trip.relit + trip.tune.RELIGHT then
 			for n = 1, 10 do
 				if not trip.lamps[n] and not trip.gone["lamp" .. n] then
 					local both = not trip.lamps[if n % 2 == 1 then n + 1 else n - 1] -- a dark row costs courage
@@ -832,6 +847,63 @@ function Bot.tasks(self: Bot): { Task }
 					end
 				end)
 			end
+		end
+	end
+	-- what today's twist asks for
+	local today = trip :: any
+	local cake = today.cake
+	if cake and not cake.done and cake.left > 0 and cake.tilt > 0.4 and phase == "road" then
+		add("cake", bus.CAKE, 5 + cake.tilt * 6, function()
+			Bot.go(self, bus.CAKE)
+			Bot.hold(self, "cake", 3, function()
+				return cake.tilt > 0.05
+			end)
+		end)
+	end
+	if today.misty and phase == "road" then
+		add("wipe", bus.LEVER.Position, 5, function()
+			Bot.go(self, bus.LEVER.Position)
+			Bot.hold(self, "wipe", 3, function()
+				return today.misty
+			end)
+		end)
+	end
+	local laps = today.laps
+	if laps and phase ~= "caught" and (not me.item or me.item == "bag") then
+		local mine = me.item == "bag" and today.bagIn[self.user]
+		local to: number? = nil
+		local function fits(id: number, owner: number): boolean
+			return trip.riders[owner].rider.home == trip.riders[id].rider.home
+		end
+		if mine and trip.riders[mine] then
+			-- brothers and sisters have the same mark on their bags: whoever still has a wrong one
+			for id, r in trip.riders do
+				local has = laps[id]
+				if
+					not r.alien
+					and not r.rider.costume
+					and fits(id, mine)
+					and not (has and trip.riders[has] and fits(id, has))
+					and (not to or id < to)
+				then
+					to = id
+				end
+			end
+		elseif not mine then
+			for id, owner in laps do
+				if trip.riders[owner] and trip.riders[id] and not fits(id, owner) and (not to or id < to) then
+					to = id
+				end
+			end
+		end
+		local r = to and trip.riders[to]
+		if to and r and not r.arms and not r.up then
+			local at = bus.SEATS[r.seat].at.Position
+			add(if mine then "bag" .. to else "bags", at, if mine then 12 else 6, function()
+				Bot.go(self, at)
+				sleep(self, 0.3)
+				Bot.act(self, "use", "lap:" .. to)
+			end)
 		end
 	end
 	for _, x in trip.mess do
@@ -865,6 +937,14 @@ function Bot.tasks(self: Bot): { Task }
 					Bot.act(self, "use", "curtain:" .. n)
 				end
 			end)
+		elseif d.id == "lanternfish" and trip.lit then
+			add("lights", bus.LIGHT_SWITCH.Position, 16, function()
+				Bot.go(self, bus.LIGHT_SWITCH.Position)
+				sleep(self, 0.2)
+				if trip.lit and trip.danger == d then
+					Bot.act(self, "use", "switch")
+				end
+			end)
 		elseif d.id == "fire" then
 			add("fire", bus.TEA.Position, 16, function()
 				-- the nearest one that is not suspect
@@ -891,13 +971,31 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		end
 	end
-	if trip.pullTo then
+	local wide = false
+	for _, w in trip.windows do
+		wide = wide or w.open
+	end
+	if trip.pullTo and not (trip.pullTo == "dive" and wide and trip.t < trip.pullTill - 2) then
 		add("lever", bus.LEVER.Position, 15, function()
 			Bot.go(self, bus.LEVER.Position)
 			Bot.hold(self, "lever", 2, function()
 				return trip.pullTo ~= nil
 			end)
 		end)
+	end
+	-- trip 20: the broken bus of the fakes
+	local wreck = (trip :: any).wreck
+	if wreck and wreck.step == "broken" and phase == "stop" then
+		for n, k in wreck.done do
+			if k < 1 then
+				add("mend" .. n, bus.MEND[n], 14, function()
+					Bot.go(self, bus.MEND[n])
+					Bot.hold(self, "mend:" .. n, trip.tune.MEND + 2, function()
+						return wreck.done[n] < 1
+					end)
+				end)
+			end
+		end
 	end
 	for _, n in trip.leaks or {} do
 		if bus.LEAKS[n] then

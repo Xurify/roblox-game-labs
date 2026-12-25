@@ -331,6 +331,89 @@ The owner, about the field guide: "Some of the animals arms in the guide look me
 | The animals and the wish kids stand smaller in the manual, each as wide as it needs | With their arms outside they are wider: neighbours covered each other's arms, and the page edge cut the elbow of the goat | pictures of the page at 1280 and 390 pixels | figures are up to a quarter smaller on the page |
 
 Measured last: 18 of 288 poses over 5% (194 before), none deeper than 0.05 studs (146 before).
+### 2026-12-24: trips 16 to 20, the bus flies
+The story already had wings and the fakes' broken bus for this stage ([`story.md`](story.md)); this is how they were built. The rules are in `Sim/SkyWay` and `Sim/Air`, so that the plans of trips 1 to 15 are never touched: a finished plan is lifted into the air, or left alone.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| The wings are two of Lou's ladders with raincoats, a tablecloth and a shop awning sewn on, umbrella ribs, door hinges, bicycle wheels as propellers and a stable door as rudder | The brief: they must look built by Lou from things in his workshop, not magic | the lead's words | many small parts; they are baked once and stay hidden before trip 16 |
+| The bus never steers up and down. It climbs by itself between two streets and comes down before the next one. The driver only does what they did on every trip | "More to do, never harder single jobs" (shared rules). A third axis would make the one job everybody shares harder | rule of the owner | less of a flying game |
+| Every stop, breakdown, gas station and hitchhiker has its own piece of street under it, `SkyWay.STAND` = 78 studs to both sides | People walk there. All jobs outside work as they did on the ground, without falling | spec: height is 0 wherever the bus can stand | the bus is in the air for a bit more than a third of the way, not all of it |
+| The kid that was left behind waits on the roof of the big store, and so do the kids at the Rain Shelter | The brief asks for stops on porches and on roofs. The rescue is on every one of these trips, so every trip lands on a roof once | the lead's words; 1,000 simulated plans: one rescue in each | a roof garden with an apple tree is odd, on purpose |
+| Nobody can fall. The edges are closed | Falling out of the sky would be a new punishment, and nobody is left behind | **Guess** | no fear of heights |
+| The job that exists only up here: a kid gets light, floats out of its seat to the roof and laughs. Hold its feet for a moment and it sits again | Quick, seen from far away, funny, and it needs hands and no tool. It is not a danger: a kid that floats too long drops into its seat, frightened (`ALOFT_LONG`) | **Guess** | none yet |
+| One kid floats every 28 s alone, 15 s with two, 11 s with three and with four | Simulated trips: at the same rate for everybody one player alone was too busy, and a crew of four had nothing to do. It was 9 s for four until the real drop-offs made trips longer: then 15 kids floated up on one trip, more than the limit of 14 | simulation in `tests/sky.spec.luau` | not judged by people yet |
+| The longest stretch without anything nice may be 50 s in the sky. The repo's own rule, no dead stretch over 45 s, holds as before for crews of 1 to 4 | A stricter count than the rule: only what went well or began new, also a danger that is over. At most 50 s alone in 15 simulated trips | simulation | |
+| The camera leans less in the air than on the river, slowly, and a quarter as much with the calm setting | Repeated up-and-down or sideways movement should be avoided or have a way to turn it off: [Xbox Accessibility Guideline 117](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117) | page read | |
+| Lilac, rose and gold, never grey | [`worlds.md`](worlds.md) 7, from the making of BioShock Infinite, linked there | read by the author of that page | |
+| Trip 20: three things to hold on the little bus (lamp, wing, hole), all the fakes from the Lost & Found box get on, and it flies home. The door stays open for a slow crew: the fakes mend one part themselves after a while | "You help the fakes get home." The three jobs can be shared, and nobody can be stuck | the lead's words; spec | |
+| No leaks and no windows to shut in the air, and none of the dangers from under water. These trips keep the people of the road: the hitchhiker and the others | The rules of trips 11 to 15 would go on otherwise. Up here nothing is wet, and the kids that float are the job of this stage | the story: a stage has its own trouble | |
+| Whoever pulls the lever sees the wings open from outside, also while their own view is still moving | A playtest: alone you have only just got up from the wheel and sit down again at once, and the picture was left out | seen in a playtest of trip 16 | |
+| While the bus is seen from outside (wings, boat, the fakes' bus going home), my paws, what I hold, the button signs and the thumbs sink out of the picture | A playtest: two paws, a pile of blankets and "Drop" hung in front of the bus while the wings opened. They belong to my own eyes | seen in a playtest of trip 16 | |
+| When the bus itself breaks down between two streets, a short street comes up from the clouds and the bus sets down on it | A playtest of trip 20: the headlamps went out, the bus stopped above nothing, and the cones and the driver stood on air. The driver decides when to stop ([`wear.md`](wear.md)), so the street has to come to the bus | seen in a playtest; spec | |
+| The town in the sky is carved before everything that can wait | A playtest of trip 20: whoever drove off within a minute saw haze instead of the wings. It was waiting behind things nobody needed yet | seen in a playtest | |
+| Only "send them home" is built. The other lever in [`copy.md`](copy.md) 11, "let them stay", is not | The brief says they go home. A choice needs passengers with real cards on all later trips | the lead's words | the story had a choice there |
+
+
+### 2026-12-24: Pictures for the front page
+The owner: "Create screenshots of really cool scenes as well" and "We need more pictures".
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| A camera of its own beside a trip that three simulated friends play (`scripts/photos.sh`) | The test player looks at its work, so its pictures show hands, feet and prompts. Nothing is placed for a picture: only the moment and the camera are chosen, and some troubles are started with the test commands | seen in over 500 pictures | the friends never sit by the stove, so that picture is empty of people |
+| Nearly all without the signs of the game; the title, one door, the wheel and the Shift Review as the player sees them | Roblox asks that thumbnails are ["representative of the actual in-game visuals"](https://create.roblox.com/docs/production/promotion/thumbnails), and signs of the game are allowed in them | owner's words for the clean ones | who wants to see the prompts finds only four pictures |
+| 1600 x 900, JPEG at 85% | GitHub shows a page about 1000 pixels wide; all 40 together are about 10 MB | measured | not sharp enough for a poster |
+
+### 2026-12-24: twists, trip 21 and on
+
+What `story.md` promises for trip 21: a twist on every trip, two from trip 30, one picture on the workshop door. Nine twists. Each one is a rule, not a costume, and each one can be handled alone.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| At most two twists at once, and pairs that ask for the same paws at the same time never meet (`APART` in `Sim/Twists.luau`) | [Deep Rock Galactic](https://deeprockgalactic.wiki.gg/wiki/Mutators) also stops at two mutators on a mission | page read; the pairs are our guess | fewer combinations: 30 of 36 |
+| A shuffled deck: all nine before one comes back | It is how [Tetris deals its pieces](https://tetris.wiki/Random_Generator): the seven in random order, then a new bag. Pure chance gives the same twist two trips in a row | page read; `tests/twists.spec.luau` | after eight trips you can guess the ninth |
+| The seed of the run decides, no calendar | [Left 4 Dead 2](https://left4dead.fandom.com/wiki/Mutations) gave each Mutation one week, and in 2012 made all of them playable at any time. The owner wants no once-a-day content | page read; the owner's rule | nothing brings you back on a certain day |
+| Every twist moves the work to another place | The kitchens of [Overcooked](https://en.wikipedia.org/wiki/Overcooked) change with every level, and that is what makes the same cooking hard again | page read | |
+| The picture hangs low on the door you drive out of, a second one on the leaf beside it | Higher up the mirror hides it from the wheel | seen in our own pictures | it covers part of the painted road |
+| Hedgehogs: a bump or a hard brake scares two kids | Everybody looks alike, so you read the card and the cap, and you drive gently | guess, simulated | |
+| Cake: three layers, 10 coins for each that arrives. It leans when you steer | The driver and somebody in the back need each other. Alone you let go of the wheel at a quiet moment | simulated, 12 trips alone: 1.2 of 3 layers arrive on average | losing it costs only the bonus |
+| Power cut: a lamp burns 120, 90, 75 or 60 s for 1 to 4 players, then you light it again. Kids get scared in the dark, but they do not complain about it at home | Lamps are your lives in the storm, so now you choose which rows stay lit. With the normal rule, 14 s in a dark row was a complaint and five calls ended the trip at the last stop | simulated, 120 trips alone: 109 finished before, 120 after, 653 s against 643 s without a twist | lots of small jobs for one player |
+| Asleep: kids nod off, a bump or the horn wakes them. At most two are carried at a stop, three at Lantern House | Carrying takes both paws. More than that was only walking | simulated | |
+| Class trip: real twins, who want the same thing at the same moment | Two alike was always a sign of a fake. Today it is not | guess | |
+| Bags: a bag has the mark of a house, brothers and sisters may have each other's | Two bags that look the same must count as the same, or the game says no and nobody knows why | our own rule, spec | |
+| Fakes: more fake cards, and three kids under the tree instead of one | More looking at the door. The three pay 12 coins each, not 25 | simulated | |
+| From trip 21 on: wheels to the school, the boat for two stops, then under water | `story.md`: "changes in the middle of the trip, all of them". Between the two levers lies an ordinary road, so no two roads in a row are alike | simulated, all nine twists | the submarine stage said "from 13 on everything is deep"; that now ends at 20 |
+| Fog: the mirror mists up after 30 s. Wipe it, or leave a window open | An open window makes kids cold, so both ways cost something | simulated | |
+| Wind: gusts push the bus and open windows. Under water it is a current: it pushes and opens nothing. An open window takes the blankets of its row | The wheel is stronger than the wind (1.3 against 0.5 lanes a second), so you can always hold it | simulated | |
+
+**Not taken:** "the aliens drive for a minute" from `story.md`. It takes the wheel out of your paws, and the player starts everything. Its line `rad_tw_07` is gone.
+
+
+### 2026-12-24: Nikita's badge is a bus
+The lead: the steering wheel on his raincoat looks like the Mercedes star.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| The badge on all five disguises is a small red bus in crayon, on the same taped card | A circle with three even spokes is the mark of a car maker: DMG ["registered both a three-pointed and a four-pointed star as trademarks"](https://en.wikipedia.org/wiki/Mercedes-Benz) in 1909. A bus also says sooner what he wants to be | seen in close-ups | |
+| His paper-plate wheel and the wheel on the drawing for the best driver have six spokes and a red hub | The same three even spokes were in both. Six read as a wagon wheel | seen in close-ups | the wheel of the bus itself has four |
+| The small "drive" sign keeps its two arms and one post | It is a T, not three even spokes, and it has a wide hub | looked at in the code | |
+
+### 2026-12-24: ready to be published
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Saving never gives up while the server lives; the player hears of it after two failures, in one sentence at the bottom, and once more when it works | Somebody who knows can wait before leaving. A window with buttons would ask for a decision nobody can make | measured with the store off (`scripts/ready.sh`) | if the server itself shuts down during an outage, what was earned since the last save is lost |
+| A save that could not be read at the start is not overwritten: what is earned is added when it can be read | The old way would have replaced a rich player's save by an empty one | measured, 530 of 530 coins; `tests/vault.spec.luau` | |
+| "Less camera movement" takes away the bobbing and shaking and leaves a tenth of the leaning | At three tenths the lean only fell from 1.2 to 0.7 degrees, which is not calm. Without any lean curves feel broken | measured; the last tenth is a guess | |
+| On a phone settings, sound and pause are one plain wide sheet, not the upright clipboard | The clipboard had letters of 12 px. The brief asks for 22 | measured in the lab at 844 x 390 | looks different from desktop |
+| The log book lies on plain paper until its picture is painted | The words stood on the road for some seconds, on desktop and phone | seen in our own pictures | |
+| The title goes away while the stage cards hang there; on a phone the trip number stands on the picture | Cards and title covered each other, and two lines of 22 px do not fit under the picture | seen in our own pictures | |
+| What a screen knows follows the order of the news, not the end of the drawing (`Follow.show`) | A friend joined late, and the host's screen fell back from the road to the last stop for 37 s: the kids of that stop took 2.9 s to build, and then "stands" was written over "drives on". Anybody with a slow device could get it, alone too | seen with two clients; `tests/order.spec.luau` | |
+| Kids and grown-ups are built before scenery far away, but not before the first landscape (`Mesh.ahead`) | After the title everything went to the back of one queue, the kids of the first stop behind shop goods and hills. Two screens showed them up to 2.4 s apart | gap 1.7 and 2.4 s before, 0.44 s after, with two clients | the hills far away are complete a little later |
+| The numbers at the upper left, the horn key and the labels at the upper right fade in where they stand, and move only inside the room between them and the edge | They slid in from outside the screen. For a moment half a word stood at the edge, each time: "Kids home" 2 s in one play, 4.5 s in a long one. The action words already faded, so all small help now comes the same way | measured in every frame, `scripts/ready.sh <name> <device> edges`: 5.6 s for "Drive" and 0.2 s for "Kids home" before, 0 after | the blind with the name of the trip still rolls down from the upper edge: a blind does that |
+| Feet up to one stud below the floor count as standing on it (`Reach`), and a wheel that is too far away answers "no" | The server took legs that give way after a jump (0.3 deep) for somebody under the bus, and refused everything without a word, while the button was on the screen | seen with two clients: refused at 0.38 below, taken at 0; `tests/coop.spec.luau`. Under the bus (ground 1.5 below) is still refused: `tests/reach.spec.luau` | |
+| 19 funnel steps for trips 1 to 3 with fixed numbers, sent only by the server, each once per visit | Roblox's onboarding funnel wants steady step numbers: Roblox's own skill `rbx-instrument-analytics`, read in Studio | Roblox's guide; not yet seen with real players | adding a step later means a new funnel |
+| Jumps are 3 studs high, as the rules always said, and there is no jump with a kid on the arm or curled up (`CharacterUseJumpPower` off) | Roblox starts in its older mode, where ["JumpPower is used"](https://create.roblox.com/docs/reference/engine/classes/Humanoid) and the height is ignored. People jumped 10 to 14 studs and landed on top of the workshop shelves, 17 studs up | measured with the real space bar, before and after; `tests/place.spec.luau` | whoever liked the high jump loses it |
 
 ### 2026-12-24: a steady picture: no stutter, fewer triangles, no memory warnings
 The owner wants 240 pictures a second and a world that is as pretty as before. Looks came first: a saving that could be seen was not taken. Draws and triangles are counts and do not depend on how busy the PC is; times do.

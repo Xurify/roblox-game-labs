@@ -121,6 +121,10 @@ Word rules used throughout:
 | act_break_fight | prompt | two fighting kids | Break up fight |
 | act_move_seat | prompt | empty seat while holding kid | Sit here |
 | act_wake | prompt | sleeping kid at their stop | Wake kid up |
+| act_cake_fix | prompt | cake on its table leans | Straighten |
+| act_wipe | prompt | misty mirror | Wipe |
+| act_lap_take | prompt | kid with another kid's bag | Take bag |
+| act_lap_give | prompt | holding a bag by a kid | Give bag |
 | act_bowl_fill | prompt | dry fish kid | Fill bowl |
 | act_kid_off | prompt | at kid's home stop | Let off |
 | act_horn | prompt | horn button on wheel | no text |
@@ -146,7 +150,10 @@ Word rules used throughout:
 | act_window_shut | prompt | open window | Close window |
 | act_lever_boat | prompt | boat lever | Switch to boat |
 | act_lever_sub | prompt | submarine lever | Dive |
+| act_lever_up | prompt | submarine lever, back to the top | Surface |
 | act_lever_wings | prompt | wings lever | Wings |
+| act_aloft | prompt | kid floating under the ceiling | Pull down |
+| act_mend | prompt | broken school bus of the fakes | Fix |
 | act_cork | prompt | leak in boat or sub | no text |
 | act_pump | prompt | water pump in sub | Pump |
 | act_periscope | prompt | periscope in sub | no text |
@@ -300,6 +307,7 @@ Word rules used throughout:
 | set_signs | slider | sounds of signs and paper | Signs |
 | set_bubbles | toggle | ON state | Show speech bubbles |
 | set_radio_cap | toggle | ON state | Show radio captions |
+| set_still | toggle | ON state | Less camera movement |
 | set_look | slider | camera turn speed | Look speed |
 | set_close | button | close settings | Close |
 | pause_title | screen | pause menu | Paused |
@@ -318,6 +326,9 @@ Word rules used throughout:
 | save_body | dialog | save request failed | Check your connection and try again. Your bus parts are safe. |
 | save_retry | button | retry saving | Try again |
 | save_continue | button | keep playing without save | Keep driving |
+| save_wait | sentence at the bottom | saving failed twice, once per outage | Could not save yet. Still trying. |
+| save_ok | sentence at the bottom | saving works again | Saved. |
+| conn_wait | sentence at the bottom | nothing from the server for 5 s | Connection lost. Waiting for it to come back. |
 
 ### Next step (enamel plate top right, first two times ever, at most 5 words, verb-first)
 
@@ -347,6 +358,7 @@ Word rules used throughout:
 | job_push_rack | plate | hanging blankets blocking mirror | Push blankets out of mirror |
 | job_carry | plate | kid woken at their stop | Carry sleeping kid to door |
 | job_frozen | plate | kid stiff with cold in storm | Carry frozen kid to heater |
+| job_mend | plate | trip 20, broken bus of the fakes | Fix their bus |
 | job_mud | plate | bus stuck in mud | Lay planks over the mud |
 | job_tyre | plate | flat tire on bus | Lift bus and swap wheel |
 | job_geese | plate | geese blocking the road | Toss bread off the road |
@@ -432,6 +444,9 @@ Word rules used throughout:
 | urg_stop_wait | urgent | last 20 s before the bus honks at a stop, kids still outside | Kids board without card check |
 | urg_leaving | urgent | horn at a stop, whoever is still outside | Bus is leaving |
 | urg_leak | urgent | leak in boat or submarine | Water leak |
+| urg_windows | urgent | windows open before or under water | Shut windows |
+| urg_lights | urgent | the Lantern Fish is looking for light | Lights off |
+| urg_aloft | urgent | kid floating under the ceiling | Pull kid down |
 | urg_frozen | urgent | kid stiff with cold | Frozen kid |
 
 ### Shift report rating words, loss sentences, and break clock
@@ -517,6 +532,7 @@ Word rules used throughout:
 | plc_13 | stop | low stone arch at town edge | North Gate |
 | plc_14 | stop | wooden dock where road meets water | West Pier |
 | plc_15 | stop | roadside pumps, jetty, or air bubble | Hillside Gas |
+| plc_16 | stop | trip 20, where the broken bus lies | Eye of the storm |
 
 ### 12 families
 
@@ -1134,8 +1150,8 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_t6_02 | Marge Novak | Trip 6 start (variant 2) | Keep corks handy down in the flooded streets. |
 | rad_t11_01 | Marge Novak | Trip 11 start (variant 1) | Shut every window before you dive to the front doors. |
 | rad_t11_02 | Marge Novak | Trip 11 start (variant 2) | Fish families moved into the dry kitchens down there. |
-| rad_t16_01 | Marge Novak | Trip 16 start (variant 1) | Storm pulled half the houses right off their yards. |
-| rad_t16_02 | Marge Novak | Trip 16 start (variant 2) | Water's jumping up and down mid-trip now. |
+| rad_t16_01 | Marge Novak | Trip 16 start (variant 1) | The storm lifted the houses into the sky, so pull the wings lever. |
+| rad_t16_02 | Marge Novak | Trip 16 start (variant 2) | Kids float up in the air, so pull them back down. |
 | rad_t21_01 | Marge Novak | Trip 21 start (variant 1) | Routes mix now. Check the workshop sign first. |
 | rad_t21_02 | Marge Novak | Trip 21 start (variant 2) | Check the sign above the workshop exit. |
 
@@ -1198,17 +1214,19 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_end_04 | Marge Novak | run ends, 0 courage | All coat buttons went dark. Rest till morning. |
 | rad_end_05 | Marge Novak | run ends, 0 courage | Out of courage. Warm up back at the workshop. |
 
-### Twists from story.md (7)
+### Twists from story.md (9)
 
 | id | who | when | line |
 |---|---|---|---|
-| rad_tw_01 | Marge Novak | twist: all hedgehogs | Watch your paws around all these hedgehogs today. |
-| rad_tw_02 | Marge Novak | twist: birthday cake | Keep that birthday cake upright on corners. |
-| rad_tw_03 | Marge Novak | twist: power cut | Power cut in town left your dash dim. |
-| rad_tw_04 | Marge Novak | twist: all kids asleep | Whole bus fell asleep before pickup. |
-| rad_tw_05 | Marge Novak | twist: class trip (2x kids) | Class trip today with twice the kids waiting. |
-| rad_tw_06 | Marge Novak | twist: wrong bags | Every kid grabbed the wrong school bag. |
-| rad_tw_07 | Marge Novak | twist: aliens drive for 1 min | Well. The green ones took the wheel. |
+| rad_tw_01 | Marge Novak | twist: all hedgehogs | Every kid is a hedgehog today. Don't brake hard, it scares them. |
+| rad_tw_02 | Marge Novak | twist: birthday cake | Drive smoothly so the birthday cake doesn't tip over. |
+| rad_tw_03 | Marge Novak | twist: power cut | The town power is out and lamps burn down. Keep lighting them. |
+| rad_tw_04 | Marge Novak | twist: all kids asleep | All the kids are sleepy today, so carry them to their doors. |
+| rad_tw_05 | Marge Novak | twist: class trip with twins | It's a class trip with twins. Twins always want the same thing. |
+| rad_tw_06 | Marge Novak | twist: wrong bags | Every kid has the wrong bag. Swap them until the marks match. |
+| rad_tw_08 | Marge Novak | twist: more fakes | Careful at the doors today, there are more fakes than usual. |
+| rad_tw_09 | Marge Novak | twist: fog | It's foggy and the mirror mists up. Wipe it or open a window. |
+| rad_tw_10 | Marge Novak | twist: wind | Strong wind today. Hold the wheel and keep the windows shut. |
 
 ### Kid left behind and mode changes
 
@@ -2025,7 +2043,7 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 | id | who | when | line |
 |---|---|---|---|
 | t20_rad_01 | Marge Novak | spotting alien bus on Trip 20 | Hold on. Another yellow bus is down ahead. |
-| t20_rad_02 | Marge Novak | spotting alien bus (line 2) | Small seats, no wheels. Your call, crew. |
+| t20_rad_02 | Marge Novak | spotting alien bus (line 2) | That's the fakes' school bus. Help them fix it. |
 | t20_aln_01 | alien | Lost and Found opens | Hey, that is our bus over there! |
 | t20_aln_02 | alien | looking at broken bus | Our driver is going to be mad. |
 | t20_aln_03 | alien | holding crumpled card | Sorry we borrowed the dry paper cards. |

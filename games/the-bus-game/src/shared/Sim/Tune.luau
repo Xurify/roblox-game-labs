@@ -219,6 +219,7 @@ Tune.CANDY_BACK = 90 -- seconds for one candy to refill while below cap (between
 Tune.CANDY_MOOD = 0.12 -- small mood lift for a kid without a matching wish
 Tune.CANDY_CALM_MOOD = 0.18 -- mood lift when soothing a complaint
 Tune.CANDY_REPEAT_MOOD = 0.05 -- smaller lift if the same kid already had candy this trip
+Tune.DARK_BOTHERS = true -- a kid tells at home that it sat in the dark
 Tune.CALLS_AFTER = 20 -- seconds from the angry face at the door to the phone
 Tune.CALLS_WARN, Tune.CALLS_FINE = 3, 30
 Tune.CALLS_FIRED = 5
@@ -274,8 +275,28 @@ Tune.LEAK_SPILL = 18 -- seconds before an uncorked leak puddles the floor
 Tune.STEADY_POUR = 1.8 -- mug fills faster when the driver holds steady on the road (3.0 s alone/parked)
 Tune.RUSH_WINDOW = 7 -- seconds to clear opposite front/back stations for a Rush Split bonus
 
+-- ---------------------------------------------------------------- under water (trips 11 and on)
+Tune.LEVER = 5 -- so long the lever waits before it goes by itself
+Tune.DIVE_LEVER = 9 -- the same before a dive: there are windows to shut first
+Tune.SEALS = { 2, 3, 3, 4 } -- windows that kids have pulled open for a last look, by who is awake
+Tune.GUSH = 5 -- a window that is open under water puts a puddle on the floor every so many seconds
+Tune.GUSH_LEAD = -1.5 -- ... and the water makes the bus heavy: seconds of the lead
+Tune.LANTERN_DARK = 3 -- so long it has to stay dark until the Lantern Fish has passed
+Tune.LANTERN = 10 -- so long it looks for the light, then it takes a lamp
+
+-- ---------------------------------------------------------------- the air (trips 16 to 20, Sim/Air)
+Tune.ALOFT_FIRST = 5 -- seconds on a road through the air until the first kid floats up
+Tune.ALOFT_EVERY = { 28, 15, 11, 11 } -- and until the next one, for 1 to 4 active players: alone you have to let go of the wheel
+Tune.ALOFT_LONG = 14 -- so long it hangs under the ceiling, then it drops into its seat, frightened
+Tune.ALOFT_MOOD = 0.01 -- a second
+Tune.TUG = 0.9 -- one short hold and it sits again
+Tune.MEND = 5 -- seconds for one of the three things on the broken bus
+Tune.MEND_SELF = 15 -- the fakes fix one by themselves in this time
+Tune.WRECK_BOARDS = 5
+Tune.WRECK_FLIES = 9
+
 -- ---------------------------------------------------------------- pay
-Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4 }
+Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }
 Tune.PAY_ROAD = 1.4
 
 return Tune

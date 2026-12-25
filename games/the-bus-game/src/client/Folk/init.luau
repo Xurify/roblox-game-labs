@@ -21,7 +21,7 @@
   f:place(floor)           stands here now, looks where `floor` looks
   f:walk(points, done?, speed?)        f:sit(seat, now?)       f:up(done?)      climbs down in front of its seat
   f:jump(from, to, seconds, done?)     into somebody's arms, or up into the door
-  f:want(what?)            only the body: "cold" "thirsty" "scared" "asleep" "fight"
+  f:want(what?)            only the body: "cold" "thirsty" "scared" "asleep" "fight" "aloft"
   f:fight(other?)  f:asleep(on)  f:sulk(on?)  f:mood(0 to 1)  f:wave(seconds?)  f:giggle()  f:proud()  f:offended()
   f:receive(item, honest)  "blanket", "cocoa". honest = false: it hovers, it floats.   f:clear(what?)
   f:card(model?)           holds it in front of its chest
@@ -52,6 +52,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
 local Arms = require(ReplicatedStorage.Shared.Sim.Arms)
+local MeshKit = require(script.Kit.Mesh)
 local Shape = require(script.Shape)
 local Dress = require(script.Dress)
 local Goods = require(script.Goods)
@@ -114,6 +115,8 @@ local function make(job: Shape.Job)
 	end
 	asked[job.key] = true
 	task.spawn(function()
+		-- the kids of the next stop are needed before the goods in the shop and the hills far away
+		MeshKit.ahead()
 		local ok, part = pcall(job.make)
 		if not ok then
 			warn("[Folk] " .. job.key .. ": " .. tostring(part))
@@ -910,6 +913,7 @@ function Folk.want(self: any, what: string?)
 		return
 	end
 	self.wish = what
+	self.loft = nil
 	self.bit = nil
 	self.sulking = false
 	if what ~= "fight" then

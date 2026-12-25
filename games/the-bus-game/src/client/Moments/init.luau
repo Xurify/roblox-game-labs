@@ -33,6 +33,7 @@ export type Moment = {
 	name: string,
 	length: number,
 	big: boolean?, -- the player cannot walk, and any key skips it
+	outside: boolean?, -- the bus is seen from outside: without my paws and the button signs
 	track: Glide.Track?, -- x y z of the camera, x y z of what it looks at, and the field of view, over time
 	from: number?, -- the track begins at this time of the moment
 	enter: number?, -- seconds until the picture is on the track
@@ -95,6 +96,7 @@ end
 function Moments.play(m: Moment)
 	finish(true)
 	now, t, cue, home, onTrack = m, 0, 1, false, false
+	Rig.outside = m.outside == true
 	if m.cues then
 		table.sort(m.cues, function(a: Cue, b: Cue)
 			return a[1] < b[1]
@@ -157,6 +159,7 @@ end
 function Moments.step(dt: number)
 	dt = math.min(dt, 0.1)
 	Rig.calm = GuiService.ReducedMotionEnabled or calm()
+	Hands.calm = Rig.calm
 	local m = now
 	if m then
 		t += dt

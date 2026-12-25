@@ -191,6 +191,10 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 	elseif state.phase == "stop" then
 		local leg = plan and plan.legs[state.leg]
 		local kind = leg and leg.stop.kind
+		-- one kid under the tree. With a twist there can be three of them, then it is a stop like any other
+		if leg and kind == "rescue" and #leg.stop.waiting > 1 then
+			kind = "home"
+		end
 		-- everybody who wants in is in: on we go
 		local rescued = kind == "rescue"
 			and leg
@@ -219,6 +223,14 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			add("job_grab_alien", loose.at or P.IN)
 		elseif left > 0 then
 			add("job_let_on", P.CARD_SPOTS[first])
+		elseif kind == "wreck" and (not state.wreck or state.wreck.step ~= "gone") then
+			-- nobody drives off before the little bus has flown
+			for n, k in if state.wreck and state.wreck.step == "broken" then state.wreck.done else {} do
+				if k < 1 then
+					add("job_mend", P.MEND[n])
+					break
+				end
+			end
 		elseif not state.driver then
 			if me.inside then
 				add("job_drive_off", P.DRIVER.Position)
@@ -270,10 +282,13 @@ Guide.SECONDS = {
 	urg_friend_down = 11,
 	urg_alien_loose = 15,
 	urg_leak = 30,
+	urg_windows = 14,
+	urg_lights = 15,
 	urg_kid_leaving = 20,
 	urg_frozen = 25,
 	urg_complain = 14,
 	urg_leaving = 3,
+	urg_aloft = 14,
 }
 local since: { [string]: number } = {}
 function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boolean?): { Alarm }
@@ -320,6 +335,24 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		end
 		if loose then
 			add("urg_alien_loose", "loose", nil)
+		end
+		if state.water == "dive" or state.dives then
+			for n, w in state.windows do
+				if w.open then
+					add("urg_windows", "windows", P.WINDOWS[n].at.Position)
+					break
+				end
+			end
+		end
+		if state.danger and state.danger.id == "lanternfish" and state.lit then
+			add("urg_lights", "lights", P.LIGHT_SWITCH.Position, state.danger.at)
+		end
+		-- one of them is enough to say what to do; the others are seen from there
+		for _, r in state.riders do
+			if r.want == "aloft" then
+				add("urg_aloft", "aloft" .. r.rider.id, P.SEATS[r.seat].at.Position)
+				break
+			end
 		end
 		if #state.leaks > 0 then
 			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])

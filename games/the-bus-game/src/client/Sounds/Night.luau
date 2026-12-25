@@ -99,6 +99,8 @@ local LANDS: { [string]: Land } = {
 }
 LANDS.TOWN = { rain = 0.8, gusts = 0.05, wind = 0.35, ground = "wet" }
 LANDS.LAKE = LANDS.RIVER
+-- above the clouds: no field, no insects, only air at the seams
+LANDS.SKY = { gusts = 0.1, wind = 0.7, ground = "stone" }
 local NONE: Land = { ground = "stone" }
 
 local GROUND: { [Enum.Material]: string } = {
@@ -129,12 +131,14 @@ local runClock = 0 -- seconds since leaving the title, for the calm first-minute
 local opening = 0.35
 local nextSpring = 0
 local nextCreak, nextDrip, nextKid, nextThunder = 3, 1, 9, 6
+local nextGroan = 4
 local hallAway = 400 -- studs to Lou's hall: it stays behind when the bus leaves
 local danger = 0 -- engine ducks when a danger approaches
 local weather = 0 -- the storm: 0 far away, 1 it is here
 local covered = 0 -- until then the bus is under a roof
 local carried = 0 -- the storm carries the bus home: engine off, only air
 local boat = 0
+local aloft = 0 -- 1 when the wheels have left the street
 local arriving = false
 Trip.quiet = false -- somebody asks for silence: engine at idle, no beds
 Trip.title = true -- nobody has pressed yet: the engine is off
@@ -368,7 +372,10 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	local alive = 1 - 0.75 * carried
 
 	local subDepth = clamp(
-		if now.waterLevel == "dive" then 1 elseif (now.waterY or -40) > at.Y - 1 then (now.waterY - at.Y + 1) / 8 else 0,
+		if now.waterLevel == "dive" and (now.waterY or -40) > 20
+			then 1
+			elseif (now.waterY or -40) > at.Y - 1 then (now.waterY - at.Y + 1) / 8
+			else 0,
 		0,
 		1
 	)
@@ -430,8 +437,10 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	exhaust.level(runs * (0.162 + 0.186 * box.load + 0.046 * visual) * hush, 0.25)
 	exhaust.pitch(box.turn * 0.97)
 	exhaust.move(v3(3, -1.2, 26), 130)
-	boat = toward(boat, if state.mode == "boat" then 1 else 0, dt, 2)
-	local rolling = visual ^ 1.4 * hush * (1 - boat) * alive
+	boat = toward(boat, if state.mode == "boat" or state.mode == "dive" then 1 else 0, dt, 2)
+	-- wheels that hang in the air make no sound on a street
+	aloft = clamp(((now.high or 0) - 0.4) / 2.5, 0, 1)
+	local rolling = visual ^ 1.4 * hush * (1 - boat) * (1 - aloft) * alive
 	local rough = if leg and leg.land == "HILL" then 0.22 + 0.15 * math.noise(now.dist / 56, 3.3) else 0
 	wheels.level(0.336 * rolling * (1 - rough), 0.3)
 	cobbles.level(0.42 * rolling * rough, 0.48)
@@ -449,6 +458,12 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	end
 	rattle.level(0.09 * shake * hush, 0.3)
 	windows.level(math.min(0.1 * shake + 0.03 * weather, 0.12) * hush, 0.3)
+	-- the lake leans on the hull: now and then something gives way by a hair
+	nextGroan -= dt * sub
+	if nextGroan < 0 then
+		nextGroan = 6 + math.random() * 9
+		say("sub_creak", v3(if math.random() < 0.5 then -8 else 8, 3 + math.random() * 7, math.random() * 40 - 20), 0.8)
+	end
 	nextCreak -= dt * (work * 0.6 + boat * 0.25) * (if visual > 0.1 then 1 else 0)
 	if nextCreak < 0 then
 		nextCreak = 0.7 + math.random() * 1.3
@@ -537,7 +552,8 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	local evening = (1 - s) * math.max(0, 1 - rain) * air
 	fields.level(2.4 * mix.fields * outside * evening, 1)
 	crickets.level(2.5 * mix.crickets * outside * evening * (1 - 0.6 * visual), 1.5)
-	gusts.level((mix.gusts * (1.15 + 2.25 * visual) + 0.28 * visual * r + 0.24 * s) * outside * air, 0.8)
+	local gust = if state.twist and state.twist.gust then 0.34 else 0 -- the twist "wind"
+	gusts.level((mix.gusts * (1.15 + 2.25 * visual) + gust + 0.28 * visual * r + 0.24 * s) * outside * air, 0.8)
 	wind.level(mix.wind * (0.115 * visual + 0.125 * math.abs(lean)) * outside * air, 0.8)
 	wind.pitch(0.8 + 0.22 * visual)
 

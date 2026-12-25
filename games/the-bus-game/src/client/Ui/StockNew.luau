@@ -132,10 +132,11 @@ end
 local prop: { [string]: (Canvas) -> () } = {}
 function prop.driver(c)
 	draw(c, minus(circle(252, 152, 34), circle(252, 152, 25)), hex("5A3A6A"), 3)
-	for i = 0, 2 do
-		local a = math.rad(90 + i * 120)
-		stroke(c, { 252, 152, 252 + math.cos(a) * 28, 152 + math.sin(a) * 28 }, 6, hex("5A3A6A"), i + 2)
+	for i = 0, 5 do
+		local a = math.rad(30 + i * 60)
+		stroke(c, { 252, 152, 252 + math.cos(a) * 28, 152 + math.sin(a) * 28 }, 4, hex("5A3A6A"), i + 2)
 	end
+	draw(c, circle(252, 152, 9), hex("D3402F"), 4)
 end
 function prop.blankets(c)
 	for i, col in { "D3402F", "3F7FC0", "E58AA0" } do

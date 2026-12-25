@@ -7,6 +7,7 @@ local Paint = require(script.Parent.Kit.Paint)
 local Carve = require(script.Parent.Carve)
 local Shape = require(script.Parent.Shape)
 local Dress = require(script.Parent.Dress)
+local Town = require(game:GetService("ReplicatedStorage").Shared.Town)
 
 local Goods = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -425,6 +426,13 @@ local MAKE: { [string]: () -> BasePart? } = {
 		return Shape.felt(b, "Parcel")
 	end,
 }
+
+-- "bag_fam_01": the school bag of a kid from that house
+for home in Town.HOMES do
+	MAKE["bag_" .. home] = function()
+		return Dress.satchel(home)
+	end
+end
 
 local function template(name: string): BasePart?
 	while busy[name] do

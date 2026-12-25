@@ -94,6 +94,39 @@ local function crossed(l: Light): Light
 end
 local gloom, flash = 0, 0
 Look.late = 0 -- 1 on the hill when you come out of the low streets: every lamp is on
+-- Under water every landscape has the same light: it comes from above, and blue eats the distance. In trips 11 and on
+local DEEP: { [string]: any } = {
+	sun = Vector3.new(0.22, 1, -0.24).Unit,
+	moon = 1.25,
+	moonColor = Color3.fromRGB(122, 186, 206),
+	ambient = Color3.fromRGB(70, 92, 112),
+	outdoor = Color3.fromRGB(70, 112, 134),
+	exposure = 0.2,
+	density = 0.56,
+	haze = 2.4,
+	air = Color3.fromRGB(74, 172, 184),
+	decay = Color3.fromRGB(70, 164, 180),
+	mist = Color3.fromRGB(74, 172, 184),
+	contrast = 0.08,
+	saturation = -0.06,
+	tint = Color3.fromRGB(240, 250, 252),
+	bloom = 0.42,
+	shine = 0.3,
+}
+-- the same while the Lantern Fish is near: ink
+local INK: { [string]: any } = {
+	moon = 0.12,
+	ambient = Color3.fromRGB(20, 26, 42),
+	outdoor = Color3.fromRGB(12, 24, 40),
+	density = 0.56,
+	air = Color3.fromRGB(8, 20, 34),
+	decay = Color3.fromRGB(4, 10, 22),
+	mist = Color3.fromRGB(8, 22, 36),
+	saturation = -0.06,
+}
+Look.wet = 0 -- read it: how far the camera is under water
+Look.black = 0 -- read it: how black the water is
+Look.surge = 0 -- a wave of the big storm goes through the street under water: 0 to 1 (Water/Deep)
 local yaw = 0 -- how far the bus has turned, degrees
 Look.gloom = 0 -- read it: 0 golden evening, 1 the storm has eaten all colour
 local function mixed(l: Light): Light
@@ -109,6 +142,27 @@ local function mixed(l: Light): Light
 			end
 		end
 		l = out :: any
+	end
+	if Look.wet > 0 then
+		local out = table.clone(l :: any)
+		for _, layer in { { DEEP, Look.wet }, { INK, Look.black * Look.wet } } do
+			local k = layer[2] :: number
+			for name, there in if k > 0 then layer[1] :: any else {} do
+				local here = out[name]
+				if here == nil then
+					here = if name == "tint" then Color3.new(1, 1, 1) elseif name == "bloom" then 0.32 else 0.35
+				end
+				out[name] = if name == "sun"
+					then (if k > 0.5 then there else out.sun)
+					elseif
+						typeof(there) == "Color3"
+					then here:Lerp(there, math.min(1, k * 20)) -- the mist is never pink
+					else here + (there - here) * k
+			end
+		end
+		-- the storm is still up there
+		out.moon *= 1 - 0.5 * gloom * Look.wet
+		l = out
 	end
 	if hall <= 0 then
 		return l
@@ -173,6 +227,18 @@ function Look.storm(k: number)
 	end
 	gloom = k
 	Look.gloom = k
+	if last then
+		Look.apply(last, lastVeil)
+	end
+end
+-- under water: k = 0 to 1, black = 0 to 1 (Water, Dangers/LanternFish)
+function Look.under(k: number, black: number?)
+	k = math.clamp(k, 0, 1)
+	local b = math.clamp(black or Look.black, 0, 1)
+	if math.abs(k - Look.wet) < 0.002 and math.abs(b - Look.black) < 0.002 and (k == Look.wet or k > 0 and k < 1) then
+		return
+	end
+	Look.wet, Look.black = k, b
 	if last then
 		Look.apply(last, lastVeil)
 	end

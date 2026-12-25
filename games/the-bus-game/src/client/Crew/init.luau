@@ -7,6 +7,7 @@ Crew.rack: the coats on the hooks in the workshop (Hooks); Cabin hangs them up t
 Nothing here waits: a figure whose pieces are still being made shows up a moment later. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Town = require(ReplicatedStorage.Shared.Town)
 local Art = require(script.Parent.Bus.Inside.Art)
 local Figure = require(script.Figure)
 local Paws = require(script.Paws)
@@ -39,6 +40,9 @@ local HOLD: { [string]: { any } } = {
 	nozzle = { "gun", 1 },
 	can = { "gun", 0.9 },
 }
+for home in Town.HOMES do
+	HOLD["bag_" .. home] = { "hug", 1.2 }
+end
 
 function Crew.load()
 	Figure.load()

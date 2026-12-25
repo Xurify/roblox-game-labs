@@ -18,7 +18,32 @@ Tester.LIST = {
 		{ "4", "trip", 4 },
 		{ "5 storm", "trip", 5 },
 		{ "7", "trip", 7 },
+		{ "11 dive", "trip", 11 },
+		{ "13 all deep", "trip", 13 },
+		{ "15 storm", "trip", 15 },
+		{ "16 wings", "trip", 16 },
+		{ "20 broken bus", "trip", 20 },
+		{ "21", "trip", 21 },
+		{ "30", "trip", 30 },
 		{ "First time", "first" },
+	},
+	{
+		"Twist",
+		{ "Hedgehogs", "twist", "hedgehogs" },
+		{ "Cake", "twist", "cake" },
+		{ "Power cut", "twist", "dark" },
+		{ "Asleep", "twist", "asleep" },
+		{ "Twins", "twist", "class" },
+	},
+	{
+		"",
+		{ "Bags", "twist", "bags" },
+		{ "Fakes", "twist", "fakes" },
+		{ "Fog", "twist", "fog" },
+		{ "Wind", "twist", "wind" },
+		{ "Two: cake, fog", "twist", "cake+fog" },
+		{ "None", "twist", "" },
+		{ "From the seed", "twist", "seed" },
 	},
 	{
 		"Clock",
@@ -35,6 +60,7 @@ Tester.LIST = {
 		{ "Hitchhiker", "danger", "hitchhiker" },
 		{ "Tapper", "danger", "tapper" },
 		{ "Fire", "danger", "fire" },
+		{ "Lantern Fish", "danger", "lanternfish" },
 		{ "Tapper is a friend", "befriend", "tapper" },
 		{ "Hitchhiker is a friend", "befriend", "hitchhiker" },
 		{ "Lamp out", "lamp" },
@@ -48,6 +74,7 @@ Tester.LIST = {
 		{ "Asleep", "want", "asleep" },
 		{ "To a stop, one asleep", "sleeper" },
 		{ "One freezes", "frozen" },
+		{ "One floats", "aloft" },
 		{ "One has had enough", "packs" },
 	},
 	{
@@ -101,6 +128,13 @@ Tester.LIST = {
 	{ "Trouble", { "Tree", "trouble", "tree" }, { "Mud", "trouble", "mud" }, { "Storm wave", "wave" } },
 	{ "Crew", { "Add bot", "bot" }, { "Remove bot", "nobot" }, { "Leave and join", "late" } },
 	{ "Save", { "+500 coins", "coins", 500 }, { "-500", "coins", -500 }, { "Forget all", "forget" } },
+	{
+		"Store",
+		{ "Off", "store", "off" },
+		{ "On", "store", "on" },
+		{ "Not read", "unread" },
+		{ "No connection 9 s", "silence", 9 },
+	},
 } :: { { any } }
 
 function Tester.open(send: (string, any?) -> ())

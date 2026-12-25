@@ -326,6 +326,10 @@ local function clouds(self: any, dt: number)
 	end
 	local tint = c(84, 86, 106):Lerp(c(206, 214, 222), math.max(near, clamp((16 - self.shown) / 16, 0, 1) * 0.6))
 	tint = tint:Lerp(c(150, 158, 184), self.ring)
+	if self.kit.road.kind == "SKY" then
+		-- above the clouds the sun shines straight on it. Without this it would be a white wall
+		tint = tint:Lerp(c(58, 54, 90), 0.45)
+	end
 	if not self.tint or math.abs(tint.R - self.tint.R) > 0.006 then
 		self.tint = tint
 		for _, w in self.walls do
@@ -534,6 +538,12 @@ end
 local function furnish(self: any, leg: any, length: number)
 	local road: any = self.kit.road
 	self.ready = true
+	if leg.change and leg.change.to == "roofs" and leg.turn then
+		-- between the roofs the town is so low that the viaduct and the crowns over the road would come in at the windows.
+		-- The end counts as the middle of the free stretch: near the middle the road thinks there is a roof, and there is one
+		local last = leg.turn.at * length + 100
+		road:clear(last, -24, 24, 0, last)
+	end
 	if leg.bridge and leg.wave then
 		-- the storm ends where the roof begins
 		local at = leg.wave.to * length + 34 + Bridge.LONG / 2
@@ -547,7 +557,8 @@ local function furnish(self: any, leg: any, length: number)
 			end
 			road:clear(at, -40, 40, -Bridge.LONG / 2 - 14, Bridge.LONG / 2 + 14)
 			model.Parent = self.box
-			self.house = { model = model, at = at, carry = road:carry(model, at, 170) }
+			-- it floats: between the roofs its beams would hang at the height of the seats
+			self.house = { model = model, at = at, carry = road:carry(model, at, 170, BusPlan.SINK.boat) }
 		end)
 	end
 end

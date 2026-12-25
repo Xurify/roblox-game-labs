@@ -143,6 +143,9 @@ function Route.new(parent: Instance, at: CFrame): any
 				Set.mark(f, s.home or "lantern", 60, 66, 40, 3)
 			elseif s.kind == "rescue" then
 				Set.image(f, "b_tree", 60, 60, 1)
+			elseif s.kind == "wreck" then
+				-- the little bus of the fakes: ours, smaller and in their green
+				Set.image(f, "b_bus", 60, 66, 1, 0.62, Color3.fromHex("9BD88A"))
 			else
 				Set.image(f, "b_" .. s.kind, 60, 60, 1)
 				if s.kind == "lantern" then
@@ -218,7 +221,7 @@ function Route.new(parent: Instance, at: CFrame): any
 			local card = if i > 0 then plan.legs[i].stop.card else nil
 			local mine = card ~= nil and table.find(state.cards, card) ~= nil
 			if mine and not s.kid then
-				s.kid = Set.kid(s.frame, card :: string, 78, 84, 62, { z = 5 })
+				s.kid = Set.kid(s.frame, card :: string, 78, 84, 62, { z = 5, today = true })
 				s.shake.v += 10
 				Move.sound("signs_rescue", 0.7)
 			elseif not mine and s.kid then

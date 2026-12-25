@@ -6,7 +6,7 @@ Catalog.events = {
 	Engine = [[
 arrive_brake arrive_silence body_creak break_boil break_door break_lamps break_tyre bump bus_dip bus_door_open
 bus_door_shut bus_down bus_horn engine_cough engine_off engine_rev engine_start gear hiss kettle_off kettle_on
-kettle_ready lever_ready suspension to_boat to_wheels
+from_wings kettle_ready lever_ready suspension sub_creak to_boat to_dive to_surface to_wheels to_wings
 ]],
 	Weather = [[
 bridge_in drip hall_bang low_arch low_curtain low_drip low_hat low_lamp low_phone low_pickup low_swing siren
@@ -17,7 +17,7 @@ storm_letgo storm_tears storm_thunder thunder_far thunder_near water_float water
 blanket_off boil_done boil_hiss boil_open boil_pump boil_ring boil_shut clink coffee curl curtain danger_fire
 danger_fire_breath danger_fire_foam danger_fire_hiss danger_fire_mug danger_fire_on danger_fire_pop
 danger_friend danger_hitch_again danger_hitch_cocoa danger_hitch_friend danger_hitch_hum danger_hitch_roof
-danger_hitch_seen danger_hitch_step danger_hitchhiker danger_kind danger_knock danger_marshmallow danger_right
+danger_hitch_seen danger_hitch_step danger_hitchhiker danger_kind danger_knock danger_lantern danger_lantern_by danger_lantern_gulp danger_lantern_near danger_marshmallow danger_right
 danger_tapper danger_tapper_in danger_tapper_oh danger_tapper_sneeze danger_tapper_song danger_tapper_warm
 danger_wrong door_creak door_land door_pop door_squeak door_swish gate_knock getup knock lamp_on lamp_out
 lamps_back lamps_branch lamps_done lamps_fail lamps_flicker lamps_kite lamps_new lamps_open lamps_out
@@ -27,11 +27,11 @@ places_crane_off places_crane_on places_door_open places_door_shut places_gate_o
 places_glass_tap places_hatch_chain places_hatch_thud places_huh places_kettle places_part_lift places_part_on
 places_school_bell point prank_box prank_foam prank_hat prank_sat put_back rack_aside rack_dry rack_hang
 radio_crackle ratchet rope station_in station_out station_spill step_dirt step_grass step_in step_out
-step_stone step_tin step_wet step_wood take_alien take_blanket take_bread take_broom take_can take_candy take_cocoa
+step_stone step_tin step_wet step_wood take_alien take_bag take_blanket take_bread take_broom take_can take_candy take_cocoa
 take_cork take_extinguisher take_kid take_mop take_nozzle take_part take_plank take_wet tank_full
 trouble_bubble trouble_done trouble_plank_down trouble_plank_up trouble_saw_a trouble_saw_b trouble_tree_roll
 tyre_away tyre_cap_land tyre_cap_off tyre_cap_up tyre_done tyre_flop tyre_hop tyre_jack tyre_nail tyre_nut_in
-tyre_nut_off tyre_nut_on tyre_nut_up tyre_on tyre_pump tyre_ring window_open window_shut
+tyre_nut_off tyre_nut_on tyre_nut_up tyre_on tyre_pump tyre_ring window_open window_shut wreck_flies
 ]],
 	Voices = [[
 alien_box alien_change alien_got alien_hop alien_odd alien_plop alien_squeak all_breathe boss_cross boss_on

@@ -2,29 +2,13 @@
 
 **Drive the school bus with your friends. Get every animal kid home before the storm, and catch the fakes with fake bus cards.**
 
-<img src="docs/pictures/play/1-title.jpg" width="100%" alt="The title: the bus on a village road in the evening, with its lights on.">
+<img src="docs/pictures/scenes/title.jpg" width="100%" alt="The title: the bus on a village road in the evening.">
 
-<p>
-<img src="docs/pictures/play/2-cards.jpg" width="32.6%" alt="A kid waits at the stop with a bus card. Allow it on, or stop a fake.">
-<img src="docs/pictures/play/3-eye.jpg" width="32.6%" alt="At the wheel in the evening. A green eye in the mirror shows where a fake sits.">
-<img src="docs/pictures/play/4-tree.jpg" width="32.6%" alt="A tree lies on the road, and somebody has to get out and saw it.">
-</p>
-<p>
-<img src="docs/pictures/play/9-wake.jpg" width="32.6%" alt="A kid fell asleep before its stop. Wake it up.">
-<img src="docs/pictures/play/7-hand.jpg" width="32.6%" alt="You walk the kid by the hand to its parents at the front door.">
-<img src="docs/pictures/play/8-siblings.jpg" width="32.6%" alt="Two hedgehog siblings get off together at their house.">
-</p>
-<p>
-<img src="docs/pictures/play/10-inside.jpg" width="32.6%" alt="Inside the bus: benches with seatbelts, lamps and the long red rug.">
-<img src="docs/pictures/play/5-storm.jpg" width="32.6%" alt="A narrow street in the cold blue mist of the storm.">
-<img src="docs/pictures/play/12-review.jpg" width="32.6%" alt="The Shift Review back at the workshop: the kids you got home, coins and a drawing.">
-</p>
-
-Every picture comes from a real trip.
+[See the pictures](#pictures)
 
 1 to 4 players. Playing alone is the same game with the same rules.
 
-> **Status, 24 December 2026.** Trips 1 to 10 can be played from start to finish, alone or with friends: the dry town, then the flooded town by boat. The submarine (trips 11 to 15), the sky (16 to 20) and twists for every trip after that are being built.
+> **Status, 24 December 2026.** Trips 1 to 20 can be played from start to finish, alone or with friends: the dry town, the flooded town by boat, the same town under water, then the sky. So far only our test player has played trips 11 to 20. Twists for every trip after that are being built.
 
 ## How it plays
 
@@ -39,6 +23,110 @@ Every picture comes from a real trip.
 Fear takes your courage. When it is gone you curl up on the floor, and a friend has to pull you up. Alone you can get up by yourself, once a trip.
 
 It never ends. Every trip is a little harder than the one before.
+
+## Pictures
+
+All pictures were taken in the running game. Nothing was painted in.
+
+### The town
+
+<p>
+<img src="docs/pictures/scenes/viaduct.jpg" width="32.6%" alt="The bus drives home past sheep, and a train crosses the viaduct.">
+<img src="docs/pictures/scenes/school.jpg" width="32.6%" alt="The school with the tree house. Kids and a teacher wait at the gate.">
+<img src="docs/pictures/scenes/shelter.jpg" width="32.6%" alt="A bus shelter under a big umbrella, with a snail on top.">
+</p>
+<p>
+<img src="docs/pictures/scenes/village.jpg" width="49.2%" alt="The village on its hill in the evening.">
+<img src="docs/pictures/scenes/lantern-house.jpg" width="49.2%" alt="Lantern House, the last stop, lights up as the sky turns dark.">
+</p>
+
+### At the stops
+
+<p>
+<img src="docs/pictures/scenes/cards.jpg" width="49.2%" alt="Kids hold up their bus cards at the school gate.">
+<img src="docs/pictures/scenes/fake.jpg" width="49.2%" alt="A fake is stopped and pops out of its costume.">
+</p>
+<p>
+<img src="docs/pictures/scenes/home-together.jpg" width="49.2%" alt="A hedgehog kid and a duckling at the door with their parents.">
+<img src="docs/pictures/scenes/walk-home.jpg" width="49.2%" alt="You walk a kid who fell asleep to its parents at the door.">
+</p>
+
+### On the bus
+
+<p>
+<img src="docs/pictures/scenes/benches.jpg" width="32.6%" alt="Kids on the benches with their seatbelts on.">
+<img src="docs/pictures/scenes/cocoa.jpg" width="32.6%" alt="A hedgehog drinks its cocoa.">
+<img src="docs/pictures/scenes/blankets.jpg" width="32.6%" alt="Two cold kids under blankets, one still with snow on its head.">
+</p>
+<p>
+<img src="docs/pictures/scenes/candy-jar.jpg" width="32.6%" alt="The candy jar on the dashboard at night.">
+<img src="docs/pictures/scenes/lost-and-found.jpg" width="32.6%" alt="The Lost and Found box. Fakes go in here.">
+<img src="docs/pictures/scenes/green-eye.jpg" width="32.6%" alt="At the wheel. A green eye in the mirror shows where a fake sits.">
+</p>
+
+### On the road
+
+<p>
+<img src="docs/pictures/scenes/tree.jpg" width="32.6%" alt="A fallen tree blocks the road, and the crew gets out.">
+<img src="docs/pictures/scenes/tyre.jpg" width="32.6%" alt="Two of the crew change a flat tyre.">
+<img src="docs/pictures/scenes/mud.jpg" width="32.6%" alt="Two of the crew lay planks over the mud.">
+</p>
+<p>
+<img src="docs/pictures/scenes/engine.jpg" width="49.2%" alt="The engine is too hot and steams.">
+<img src="docs/pictures/scenes/fire.jpg" width="49.2%" alt="The stove on the bus is on fire.">
+</p>
+
+### The storm
+
+<p>
+<img src="docs/pictures/scenes/storm-behind.jpg" width="49.2%" alt="The storm fills the sky behind the bus.">
+<img src="docs/pictures/scenes/storm-village.jpg" width="49.2%" alt="The bus drives through the village as the storm comes in.">
+</p>
+<p>
+<img src="docs/pictures/scenes/last-kid.jpg" width="49.2%" alt="A kid waits at the roadside in the storm.">
+<img src="docs/pictures/scenes/covered-bridge.jpg" width="49.2%" alt="The red covered bridge under a dark sky.">
+</p>
+
+### The flood
+
+<p>
+<img src="docs/pictures/scenes/boat-school.jpg" width="49.2%" alt="From trip 6 on the bus is a boat. Here it lies at the school.">
+<img src="docs/pictures/scenes/boat-home.jpg" width="49.2%" alt="The bus at a house by the water, with the family outside.">
+</p>
+<p>
+<img src="docs/pictures/scenes/boat-arch.jpg" width="49.2%" alt="The bus floats under a stone arch in the dark.">
+<img src="docs/pictures/scenes/boat-lantern.jpg" width="49.2%" alt="Lantern House at night, seen from the water.">
+</p>
+
+### The workshop
+
+<p>
+<img src="docs/pictures/scenes/workshop-gate.jpg" width="49.2%" alt="The bus rolls through the lit gate of the workshop.">
+<img src="docs/pictures/scenes/workshop-hall.jpg" width="49.2%" alt="The bus in the workshop hall in the evening.">
+</p>
+<p>
+<img src="docs/pictures/scenes/stove.jpg" width="49.2%" alt="The bench by the stove, where the crew takes its break.">
+<img src="docs/pictures/scenes/shift-review.jpg" width="49.2%" alt="The Shift Review: who got home, the fakes and the coins.">
+</p>
+
+### People
+
+<p>
+<img src="docs/pictures/scenes/marge.jpg" width="49.2%" alt="Marge at her radio, with a cup of coffee.">
+<img src="docs/pictures/scenes/lou.jpg" width="49.2%" alt="Lou at the workshop counter with a wrench.">
+</p>
+<p>
+<img src="docs/pictures/scenes/arthur-cole.jpg" width="49.2%" alt="Arthur Cole, the boss, checks the bus.">
+<img src="docs/pictures/scenes/nikita.jpg" width="49.2%" alt="Nikita in his yellow raincoat, with the crew and the boss behind him.">
+</p>
+
+### Playing together
+
+<p>
+<img src="docs/pictures/scenes/crew-inside.jpg" width="32.6%" alt="One of the crew sits with the kids, another works at the back.">
+<img src="docs/pictures/scenes/crew-planks.jpg" width="32.6%" alt="Two of the crew lay planks side by side.">
+<img src="docs/pictures/scenes/crew-tyre.jpg" width="32.6%" alt="The old tyre is off and the new one goes on.">
+</p>
 
 ## What is in it
 
@@ -55,7 +143,7 @@ It never ends. Every trip is a little harder than the one before.
 |---|---|
 | 6 to 10 | the bus is a boat |
 | 11 to 15 | the bus is a submarine, and the kids are half fish |
-| 16 and on | houses in the air, and the fakes' own broken school bus |
+| 16 to 20 | playable: the bus unfolds wings, houses hang in the air, and on trip 20 you mend the fakes' own school bus |
 
 ## Open it
 

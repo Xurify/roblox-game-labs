@@ -206,6 +206,7 @@ end
 -- The new figures say more than there are recordings for: until somebody makes their own, the nearest of these is played.
 local NEAR: { [string]: string } = {
 	scared = "afraid",
+	aloft = "ahh",
 	giggle = "bye",
 	hello = "bye",
 	thirsty = "cough",

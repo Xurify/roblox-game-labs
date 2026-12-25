@@ -129,7 +129,7 @@ function Signs.card(_: any, card: any): Model
 	photo.BackgroundColor3 = Color3.fromHex("9CC4D6")
 	local face = paper(photo, UDim2.fromScale(0.6, 0.5), UDim2.fromScale(0.5, 0.6))
 	face.BackgroundColor3 = Color3.fromHex("8A6B52")
-	local name = label(photo, town.kind, UDim2.fromScale(1, 0.3), UDim2.new(), 13)
+	local name = label(photo, Town.kind(card.kid) or town.kind, UDim2.fromScale(1, 0.3), UDim2.new(), 13)
 	name.TextColor3 = INK
 	if card.alive then
 		task.spawn(function()

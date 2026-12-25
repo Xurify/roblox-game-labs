@@ -16,6 +16,7 @@ local Glide = require(ReplicatedStorage.Shared.Sim.Glide)
 local Shots = require(ReplicatedStorage.Shared.Sim.Shots)
 local Client = script.Parent.Parent
 local Hands = require(Client.Hands)
+local Look = require(Client.Road.Look)
 local Moments = require(script.Parent)
 local Carry = require(script.Parent.Carry)
 local Chase = require(Client.Crew.Chase)
@@ -314,15 +315,64 @@ end
 
 -- ---------------------------------------------------------------- wheels, floats
 function moments.boat(d: any)
-	hear(if d.to == "dry" then "to_wheels" else "to_boat")
+	local n = now()
+	local leg = n.plan and n.state and n.plan.legs[n.state.leg]
+	local fromAir = d.to == "dry" and leg ~= nil and leg.land == "SKY"
+	hear(
+		if d.to == "dive"
+			then "to_dive"
+			elseif d.from == "dive" then (if d.to == "dry" then "to_wheels" else "to_surface")
+			elseif d.to == "air" then "to_wings"
+			elseif fromAir then "from_wings"
+			elseif d.to == "dry" then "to_wheels"
+			else "to_boat"
+	)
+	if d.to == "dive" or d.from == "dive" then
+		-- the nose goes down into it, or up out of it
+		local down = if d.to == "dive" then 1 else -1
+		Rig.nod(0.5 * down)
+		later(1.6, function()
+			Rig.nod(0.32 * down)
+		end)
+	end
 	Rig.nod(0.3)
 	later(0.9, function()
 		Rig.nod(-0.16)
 	end)
-	local shot = Shots.BOAT
-	if d.to == "boat" and not Rig.calm and Rig.resting() then
+	local shot = if d.to == "air" then Shots.WINGS else Shots.BOAT
+	if not (d.to == "boat" or d.to == "air") or d.from == "dive" or Rig.calm then
+		return 0
+	end
+	local function play()
 		Moments.play({
-			name = "boat",
+			name = if d.to == "air" then "wings" else "boat",
+			outside = true,
+			length = shot.length,
+			track = Glide.track(shot.keys),
+			enter = shot.enter,
+			leave = shot.leave,
+		})
+	end
+	-- alone you have only just got up from the wheel, and sit down again at once. The wings do not wait for a view that is still
+	if Rig.resting() or d.to == "air" and Rig.free() then
+		play()
+		return shot.length
+	end
+	return 0
+end
+
+-- trip 20: the little bus of the fakes goes home. Whoever stands outside looks after it
+function moments.wreck()
+	shine(rgb(214, 240, 170), 2, 2.4)
+	Mood.kick("bright", 0.05)
+	Mood.to({ bright = 0 }, 1.5)
+	local shot = Shots.WRECK
+	local p = Rig.shown.Position
+	local outside = math.abs(p.X) > BusPlan.WIDTH / 2 or math.abs(p.Z) > BusPlan.LENGTH / 2
+	if outside and not Rig.calm and Rig.resting() then
+		Moments.play({
+			name = "wreck",
+			outside = true,
 			length = shot.length,
 			track = Glide.track(shot.keys),
 			enter = shot.enter,
@@ -545,9 +595,19 @@ function Scenes.step(dt: number)
 	local t = os.clock()
 	local side = (n.x or 0) * 0.5 * clamp(n.speed / BusPlan.DRIVE, 0, 1)
 	local push = clamp(a, -70, 40)
-	if n.state.mode == "boat" then
+	if n.state.mode == "dive" then
+		-- slower than on top: the swell goes through everything, and more when the storm is above
+		side += sin(t * 0.52) * 0.34 + Look.surge * 1.5
+		push += sin(t * 0.41) * 6 + Look.surge * 16
+	elseif n.state.mode == "boat" then
 		side += sin(t * 1.3) * 0.5
 		push += sin(t * 0.9) * 9
+	end
+	if (n.high or 0) > 0.5 then
+		-- on its wings it lies softer than on the river, and leans into the wind
+		local k = clamp(n.high / 8, 0, 1)
+		side += (sin(t * 0.61) * 0.35 + (n.bank or 0) * 0.8) * k
+		push += sin(t * 0.9 + 1) * 6 * k
 	end
 	if caught then
 		side += sin(t * 2.1) * 0.7 + math.noise(t * 1.7) * 1.2

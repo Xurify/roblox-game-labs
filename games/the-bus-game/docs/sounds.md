@@ -22,7 +22,7 @@ Measured over full Trip 1 and Trip 6 runs against ITU-R BS.1770 K-weighted activ
 | Alerts | -27.0 | ±2 LU | `danger_*`, `break_*`, `lamp_out`, `lamps_fail`, `lamps_out_*`, `lever_ready`, `kettle_*`, `arrive_silence`, `radio_crackle`, `siren`, `reveal`, `lost`, `mischief_*` |
 | Alien | -29.0 | ±2 LU | `alien_*`, `box_giggle`, `take_alien` |
 | Kids | -31.0 | ±2 LU | `folk/*`, `kid_*`, `folk_*`, `walla`, `playground`, `song`, `all_breathe` |
-| Engine | -32.5 | ±2 LU | `motor`, `diesel`, `exhaust`, `wheels`, `cobbles`, `rattle`, `windows`, `engine_*`, `bus_*`, `gear`, `arrive_brake`, `hiss`, `bump`, `suspension`, `body_creak`, `to_boat`, `to_wheels` |
+| Engine | -32.5 | ±2 LU | `motor`, `diesel`, `exhaust`, `wheels`, `cobbles`, `rattle`, `windows`, `engine_*`, `bus_*`, `gear`, `arrive_brake`, `hiss`, `bump`, `suspension`, `body_creak`, `to_boat`, `to_wheels`, `to_dive`, `to_surface`, `sub_creak`, `to_wings`, `from_wings` |
 | Rain & water | -34.0 | ±2 LU | `rainroof`, `rainground`, `timber`, `wind`, `gusts`, `fields`, `crickets`, `river`, `hull`, `underwater`, `water_*`, `drip`, `low_drip`, `bridge_in`, `hall`, `fire`, `neon`, `doves` |
 | Crew & hands | -35.0 | ±2 LU | `step_*`, `take_*`, `put_back`, `mug_*`, `mess_*`, `tyre_*`, `boil_*`, `lamps_*`, `door_*`, `trouble_*`, `places_*`, `rack_*`, `prank_*`, `thief_*`, `boss_*`, `say_*`, etc. |
 | UI & signs | -38.0 | ±2 LU | `badge_*`, `card_*`, `coin`, `counter_*`, `patch_*`, `roll_*`, `signs_*`, `stamp*`, `tag`, `ticket*`, `ui_*`, `shop_*`, `clock_tick`, `no` |
@@ -43,6 +43,8 @@ The hidden Studio loaded all 276 distinct recordings. The current list uses 275 
 
 For a loop the join column gives live crossfades, lowest observed live RMS in dBFS after 350 ms, largest 100 ms level change in dB across the offline join, and the sample jump ratio. The lab compares the largest sample jump near the join with the recording's 99.9th percentile and flags a ratio over 2, or a level outside the source range by more than 1.5 dB. For Studio I prepared the silent cursor 650 ms before the overlap, allowed 320 ms for decoding with volume and speed at zero, then timed dispatch. In normal play each idle loop keeps one player at rest on a random cut. Its second player prepares only in the 320 ms before the crossfade. Starting before assets load can still delay or drop sound. The offline check uses the full source cut. One live pass samples one variation per name, without attempting every random combination.
 
+The three cues of the flying bus, `to_wings`, `from_wings` and `wreck_flies`, were added and measured the same way on 24 December 2026. They use only recordings that were already in the list. The totals above are from the pass before them.
+
 ### Driving and listening checks
 
 In a hidden Studio run on the build before the new repair contacts, trip two returned to the workshop after 376 seconds. It included the Hitchhiker, a wave and a covered bridge. The probe logged 1,515 short starts across 168 distinct names. It observed up to 17 active beds and 24 short players. No recording failed to load. No playing loop stalled across four consecutive quarter-second samples. The highest sampled output peak was -3.8 dBFS with the limiter set to -2 dB. Sound.step took 0.307 ms on average and 4.160 ms at most across 300 frames. This measures Luau work, excluding the native mixer. The hidden renderer was slow and the run does not establish device performance.
@@ -59,6 +61,8 @@ The standard first-trip command above exited 0. It returned to the workshop in 2
 
 
 ## Cue register
+
+The seven cues of the dive (`to_dive`, `to_surface`, `sub_creak`, `danger_lantern*`) were measured alone on 2026-12-24 with `SHOW=danger_lantern,sub_creak,to_dive,to_surface bash scripts/demo.sh Sounds 60`. Their attack column is an upper bound, taken from the rows above that use the same recordings.
 
 One row per cue. Includes sign names and dispatch targets, dynamic item and dialogue names, automatic beds and passenger variants. The folk/ prefix distinguishes the separate passenger book. The 497 rows include 326 bus events, 38 UI aliases, 107 passenger variants and 26 continuous loops. Of the 471 short cues, 395 combine multiple cuts and 76 use one cut. No cue is synthesized or left silent. Names may share a mix. Actor requests such as a scared hare resolve to a voice variation before playback. Future dangers outside the current trip rotation do not count as calls.
 
@@ -95,6 +99,11 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `suspension` | Engine | After a strong shake or bend | springs settling | tyredrop, spring, windowshake | layered | -33.6 / -25.9 | 17.3 / - | 1/128 @ 0.025765 | 16 | - | pass |
 | `to_boat` | Engine | Moments / to boat | mass and inertia | lever, splashbig, rubber, airbrake, rubber, ratchet, rubber, pop, steam, chorus | layered | -22.4 / -8.8 | 16.3 / - | 3/128 @ 0.048927 | 4 | - | pass |
 | `to_wheels` | Engine | Moments / to wheels | mass and inertia | lever, airbrake, rubber, ratchet, splashbig, thud, bench | layered | -24.4 / -8.2 | 33.5 / - | 2/128 @ 0.022139 | 4 | - | pass |
+| `to_dive` | Engine | Moments / to dive | the lake closes over the roof | lever, airbrake, bubbles, splashbig, bubbles, creak, bubbles | layered | -26.9 / -13.3 | 8.9 / - | 3/128 @ 0.021964 | 20 | - | pass |
+| `to_surface` | Engine | Moments / to surface | the first air again | lever, airbrake, bubbles, rubber, splashbig, slosh | layered | -27.8 / -12.4 | 16.9 / - | 10/128 @ 0.016253 | 20 | - | pass |
+| `sub_creak` | Engine | Night / under water | the lake leans on the hull | creak, bench | layered | -35.0 / -22.3 | 17.4 / - | 4/128 @ 0.016444 | 2 | - | pass |
+| `from_wings` | Engine | Moments / from wings | mass and inertia | lever, cloth, ratchet, hinge, airbrake, thud, bench | layered | -27.1 / -10.4 | 16.7 / - | 2/128 @ 0.024554 | 4 | - | pass |
+| `to_wings` | Engine | Moments / to wings | mass and inertia | lever, ratchet, hinge, cloth, sheetwind, ratchet, creak, whoosh, chorus | layered | -27.2 / -13.4 | 14.4 / - | 2/128 @ 0.040862 | 4 | - | pass |
 | `wheels` | Engine | Road speed with the wheels down | speed without a whine | wheels | loop | -26.5 / -16.8 | 14.1 / - | 1/128 @ 0.075308 | - | 1 / -33.4 / 1.9 / 0.5 | pass |
 | `windows` | Engine | Loose glass at speed and in storms | glass held loosely | windows | loop | -31.7 / -22.1 | 14.1 / - | 2/128 @ 0.018119 | - | 1 / -62.8 / 25.4 / 0.1 | pass |
 | `bridge_in` | Weather | Entering cover | instant shelter | whoosh, windowboom, drip, drip | layered | -24.4 / -16.8 | 32.4 / - | 2/128 @ 0.044973 | 12 | - | pass |
@@ -174,6 +183,10 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `danger_hitchhiker` | Hands | Ride / danger hitchhiker | early warning | sheetwind, deskbell | layered | -29.5 / -24.5 | 33.3 / - | 2/128 @ 0.035832 | 0 | - | pass |
 | `danger_kind` | Hands | Ride / danger kind | early warning | purr, coo | layered | -36.4 / -22.5 | 15.9 / - | 9/128 @ 0.009470 | 8 | - | pass |
 | `danger_knock` | Hands | Finger meets the glass | a finger outside the window | glasstap, knock, pane | layered | -26.2 / -19.7 | 15.2 / - | 2/128 @ 0.060357 | 34 | - | pass |
+| `danger_lantern` | Hands | Lantern Fish / sign | something very big, far away | boom, creak | layered | -24.7 / -19.2 | 16.7 / - | 1/128 @ 0.093627 | 0 | - | pass |
+| `danger_lantern_near` | Hands | Lantern Fish / here | it comes to look | bubbles, boom | layered | -27.5 / -21.5 | 17.5 / - | 1/128 @ 0.036440 | 20 | - | pass |
+| `danger_lantern_by` | Hands | Lantern Fish / dark | it passes | bubbles, slosh | layered | -31.2 / -21.5 | 23.9 / - | 3/128 @ 0.022178 | 20 | - | pass |
+| `danger_lantern_gulp` | Hands | Lantern Fish / takes a lamp | soft and round, no bite | thud, pop, bubbles | layered | -23.3 / -16.6 | 16.7 / - | 2/128 @ 0.051285 | 20 | - | pass |
 | `danger_marshmallow` | Hands | Dangers / danger marshmallow | early warning | pop, squish | layered | -29.3 / -18.2 | 17.2 / - | 1/128 @ 0.014059 | 24 | - | pass |
 | `danger_right` | Hands | Ride / danger right | early warning | sigh | single | -34.2 / -24.0 | 15.8 / - | 1/128 @ 0.029848 | 0 | - | pass |
 | `danger_tapper` | Hands | Ride / danger tapper | early warning | glasstap, glasstap, glasstap | layered | -23.8 / -15.9 | 17.4 / - | 1/128 @ 0.075203 | 32 | - | pass |
@@ -257,6 +270,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `step_wet` | Hands | A boot lands on stone after rain | rubber sole on the surface | foot, puddle | layered | -39.2 / -24.4 | 34.0 / - | 2/128 @ 0.006533 | 2 | - | pass |
 | `step_wood` | Hands | A boot lands inside on planks | rubber sole on the surface | foot, plank, creak | layered | -35.8 / -22.4 | 16.9 / - | 1/128 @ 0.006562 | 2 | - | pass |
 | `take_alien` | Hands | Ride / take alien | a material in the paw | squish, chatter | layered | -29.2 / -14.0 | 16.3 / - | 2/128 @ 0.030864 | 6 | - | pass |
+| `take_bag` | Hands | Ride / take bag, same cue as take_blanket | a soft bundle | blanket, cloth | layered | -31.9 / -27.1 | 15.5 / - | 1/128 @ 0.035266 | 18 | - | pass |
 | `take_blanket` | Hands | Crew / take blanket | a soft bundle | blanket, cloth | layered | -31.9 / -27.1 | 15.5 / - | 1/128 @ 0.035266 | 18 | - | pass |
 | `take_bread` | Hands | Ride / take bread | a material in the paw | paper | single | -36.3 / -17.6 | 33.4 / - | 9/128 @ 0.006473 | 14 | - | pass |
 | `take_broom` | Hands | Ride / take broom | a wooden shaft and bristles | plank, swing | layered | -33.3 / -18.6 | 16.5 / - | 4/128 @ 0.002105 | 0 | - | pass |
@@ -297,6 +311,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `tyre_ring` | Hands | Old tyre spins around a post | rubber under sideways load | tyredrop, rubber, leather | layered | -33.1 / -19.0 | 16.5 / - | 3/128 @ 0.004841 | 18 | - | pass |
 | `window_open` | Hands | Ride / window open | the seal breaks | windowboom, whoosh | layered | -28.6 / -20.3 | 15.9 / - | 1/128 @ 0.077954 | 2 | - | pass |
 | `window_shut` | Hands | Ride / window shut | the seal catches | windowshake, thud | layered | -27.4 / -20.8 | 17.5 / - | 1/128 @ 0.036136 | 10 | - | pass |
+| `wreck_flies` | Hands | Places / wreck flies | life beyond the bus | cough, bubbles, windup, whoosh, chorus, oldhorn | layered | -26.3 / -14.8 | 11.6 / - | 2/128 @ 0.029086 | 8 | - | pass |
 | `alien_box` | Voices | Alien lands in Lost and Found | a wet landing behind wood | hasp, hinge, thud, chatter | layered | -27.4 / -18.6 | 16.2 / - | 1/128 @ 0.042948 | 24 | - | pass |
 | `alien_change` | Voices | Ride / alien change | wet and elastic | whoosh, alienbuzz, pop, chatter | layered | -31.1 / -18.5 | 16.9 / - | 3/128 @ 0.044485 | 10 | - | pass |
 | `alien_got` | Voices | Ride / alien got | wet and elastic | squish, alienbuzz, chatter | layered | -26.0 / -12.0 | 32.2 / - | 2/128 @ 0.027253 | 8 | - | pass |

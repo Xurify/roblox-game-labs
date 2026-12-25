@@ -29,6 +29,7 @@ local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
 local Art = require(client.Bus.Inside.Art)
 local Paint = require(client.Road.Kit.Paint)
 local Goods = require(client.Folk.Goods)
+local Town = require(game:GetService("ReplicatedStorage").Shared.Town)
 local Animals = require(script.Parent.Animals)
 local Coat = require(script.Parent.Coat)
 local Figure = require(script.Parent.Figure)
@@ -224,6 +225,23 @@ local HOLD: { [string]: HoldSpec } = {
 HOLD.broom = HOLD.mop
 HOLD.cork = HOLD.bread
 HOLD.nozzle = HOLD.can
+for home in Town.HOMES do
+	HOLD["bag_" .. home] = {
+		x = 0.0,
+		y = -0.49,
+		z = -1.3,
+		k = 0.55,
+		turn = ang(0.1, 0, 0),
+		two = true,
+		weight = 1.4,
+		rightGrip = v3(0.46, 0.3, 0.04),
+		rightFinger = v3(-0.26, -0.08, -0.96),
+		rightThumb = v3(-0.34, 0.92, -0.16),
+		leftGrip = v3(-0.46, 0.3, 0.04),
+		leftFinger = v3(0.26, -0.08, -0.96),
+		leftThumb = v3(0.34, 0.92, -0.16),
+	}
+end
 
 type TimedAction = {
 	kind: string, -- "reach" | "grab" | "pour" | "blind_shut" | "blind_open" | "give"
@@ -240,7 +258,7 @@ local arms: { Arm }? = nil
 local model: Model? = nil
 local worn: string? = nil
 local making = false
-local me = { k = 100, top = 100, shown = 100, round = false, drive = 0, steer = 0, open = false }
+local me = { k = 100, top = 100, shown = 100, round = false, drive = 0, steer = 0, open = false, outside = 0 }
 local item: string? = nil
 local how: HoldSpec? = nil
 local held: Model? = nil
@@ -647,6 +665,10 @@ end
 function Paws.wheel(steer: number, _: boolean?)
 	me.steer = steer
 end
+-- 0 to 1: the picture is somewhere outside. They sink out of it, with what they hold
+function Paws.outside(k: number)
+	me.outside = k
+end
 function Paws.arms(on: boolean)
 	me.open = on
 end
@@ -794,7 +816,7 @@ function Paws.step(camera: Camera, dt: number)
 	local shake = if me.k < 40 then 0.01 * (1 - me.k / 60) else 0
 	local g = NEAR + (1 - NEAR) * me.drive
 	local function world(atCF: CFrame): CFrame
-		return cam * (atCF.Rotation + atCF.Position * g)
+		return cam * (atCF.Rotation + atCF.Position * g + v3(0, -6 * me.outside, 0))
 	end
 	local function spot(x: number, y: number, far: number): Vector3
 		return v3(x * wide * far, y * tall * far, -far)

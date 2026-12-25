@@ -207,6 +207,14 @@ function D.thunder(add)
 	add("c", pen({ 0.52, 0.24, 0.44, 0.44 }, 0.09))
 end
 
+-- light as a balloon
+function D.balloon(add)
+	add("c", pen(curve({ 0, 0.4, 0.14, 0.56, -0.12, 0.74, 0.04, 0.94 }, 6), 0.08))
+	add("a", oval(0, -0.24, 0.52, 0.6))
+	add("a", poly({ 0, 0.28, 0.15, 0.48, -0.15, 0.48 }, 0.04))
+	add("b", pen(bow(0, -0.24, 0.34, 190, 245), 0.11))
+end
+
 -- ---------------------------------------------------------------- what you can do
 local function paw(add: Add, x: number, y: number, k: number, kind: string)
 	add(kind, both(oval(x, y + 0.24 * k, 0.44 * k, 0.36 * k), circle(x, y + 0.36 * k, 0.32 * k)))

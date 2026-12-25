@@ -3,6 +3,7 @@
 Ride calls Follow.hear before drawing and Follow.after afterwards. Pure: tests replay real trips via Follow.replay.
   Follow.hear(state, topic, data)
   Follow.after(state, topic, data)
+  Follow.show(state, topic, data, draw, spawn)   both, around the drawing of it
   Follow.replay(state, topic, data) ]]
 local Follow = {}
 
@@ -116,7 +117,7 @@ function on.phase(state, d)
 	end
 	if d.phase == "workshop" then
 		state.danger, state.packer, state.walker, state.station = nil, nil, nil, nil
-		state.exposed, state.leaks, state.broken, state.work = {}, {}, nil, nil
+		state.exposed, state.leaks, state.broken, state.work, state.wreck = {}, {}, nil, nil, nil
 		state.boxOpen = false
 	end
 end
@@ -289,12 +290,26 @@ function on.leak(state, d)
 		table.remove(state.leaks, idx)
 	end
 end
+-- trip 20: the broken bus of the fakes
+function on.wreck(state, d)
+	if d.step == "broken" then
+		state.wreck = { step = d.step, done = { 0, 0, 0 }, box = d.box }
+		state.boxed = 0
+	elseif state.wreck then
+		state.wreck.step = if d.step == "mended" then state.wreck.step else d.step
+		if d.n then
+			state.wreck.done[d.n] = 1
+		end
+	end
+end
 function on.broken(state, d)
 	state.broken = if d.on then d.id else nil
 end
 function on.mode(state, d)
+	state.dives = d.pull == "now" and d.to == "dive" or nil
 	if d.pull == "done" then
-		state.mode = if d.to == "dry" then "wheels" else "boat"
+		state.water = d.to
+		state.mode = if d.to == "dry" then "wheels" elseif d.to == "dive" or d.to == "air" then d.to else "boat"
 	end
 end
 
@@ -423,6 +438,28 @@ function Follow.after(state: any, topic: string, data: any)
 	if f and state then
 		f(state, data)
 	end
+end
+
+-- One piece of news: draw() shows it and may take seconds, because a kid still has to be built. The state follows as
+-- soon as draw() waits for the first time: otherwise "the bus stands" is written over "the bus drives on", which came
+-- in the meantime. Returns when all is drawn; the second value is the mistake, if there was one
+function Follow.show(state: any, topic: string, data: any, draw: (any) -> (), spawn: (thread) -> ()): (boolean, any)
+	Follow.hear(state, topic, data)
+	local ok, why, drawn = true, nil :: any, false
+	local waits: thread? = nil
+	spawn(coroutine.create(function()
+		ok, why = pcall(draw, data)
+		drawn = true
+		if waits then
+			spawn(waits)
+		end
+	end))
+	Follow.after(state, topic, data)
+	if not drawn then
+		waits = coroutine.running()
+		coroutine.yield()
+	end
+	return ok, why
 end
 
 function Follow.replay(state: any, topic: string, data: any)

@@ -385,7 +385,8 @@ function Craft.together(jobs: { () -> () })
 end
 
 -- a single thing that moves by itself: its origin is its hinge
-function Craft.piece(name: string, key: string, make: (B) -> (), shade: Mesh.Shade?): MeshPart?
+-- first: before all that waits in the queue, because somebody is looking at the place where it belongs
+function Craft.piece(name: string, key: string, make: (B) -> (), shade: Mesh.Shade?, first: boolean?): MeshPart?
 	Craft.rest()
 	local b = Craft.new()
 	make(b)
@@ -395,6 +396,7 @@ function Craft.piece(name: string, key: string, make: (B) -> (), shade: Mesh.Sha
 	end
 	local o = table.clone(MATS[key] or MATS.plain)
 	o.name = name
+	o.priority = if first then 1 else nil
 	local part = b:build(o)
 	if part and key == "glow" then
 		part.CastShadow = false
