@@ -91,7 +91,7 @@ return function(Lab)
 		)
 		task.wait(0.1)
 		go = try[2]
-		task.wait(1.4)
+		task.wait(0.9)
 		worst[try[3]] = math.max(worst[try[3]] or -math.huge, far)
 		if i == 5 or i == 13 then
 			Lab.shot("hall-gate-" .. i)
