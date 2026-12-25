@@ -603,7 +603,7 @@ function Rack.set(r: Rack, hang: { number }, damp: { number }, level: any, aside
 			if m then
 				local at: CFrame = BusPlan.SEATS[n].at
 				-- over the front edge of the seat, as the kid kicked it off
-				m:PivotTo(at * cf((n % 2) * 0.2 - 0.1, 0.02, -0.62) * ang(0, (n % 3 - 1) * 0.16, 0))
+				m:PivotTo(at * cf((n % 2) * 0.2 - 0.1, 0.02, -0.86) * ang(0, (n % 3 - 1) * 0.16, 0))
 				m.Parent = r.model
 				r.damp[n] = m
 			end

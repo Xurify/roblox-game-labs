@@ -48,16 +48,18 @@ The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past 
  z -17.1        DRIVER (x -5.2)                      z -16  DOOR (x 9), step to the ground at x 14
  z -14.7        light switch, log book               z -12.6 broom and mop
  z -13.2        BLANKETS (x -6.4)
- z -9 ... 17    five rows: a window and a bench for two on each side, two lamps above
+ z -9 ... 17    five rows: a window and a bench for two on each side of the aisle, all look ahead (-Z), two lamps above
  z 13 to 23     STAIRS on the right (row 5 right has no bench), LOST_BOX under them
  z 21.8         cocoa machine (x -6.4), two mugs
  z 23.7         BACK_LOCK, round hatch in the middle
 ```
-- **Seats** are numbers 1 to 26 (`BusPlan.SEATS`). Neighbours: 1 and 2, 3 and 4 and so on. 1 to 12 always, 13 to 18 with part `seats` (before that folded up against the wall), 19 to 26 upstairs with part `floor2`.
+- **Seats** are numbers 1 to 26 (`BusPlan.SEATS`). Neighbours: 1 and 2, 3 and 4 and so on. 1 to 12 always, 13 to 18 with part `seats` (before that the cushion is folded up against its back), 19 to 26 upstairs with part `floor2`: those still stand along the walls and face the aisle. **The odd number is the window place, the even one the aisle place,** and an empty bench fills up from the window.
+- **A bench** is `BusPlan.BENCH`: middle at x ±5.9, 5.2 wide, from 1.35 before to 1.62 behind `ROW_Z`, the back up to `TOP` = 3.35. Do not make a back higher: it would hide kids (`tests/rows.spec.luau`). `BusPlan.benches()` gives the solid boxes for the server and the tests. The aisle is 6.6 wide (`AISLE_X` 3.3), between two rows 3.5 studs are free.
+- `BusPlan.stand(at)` is where one stands in the aisle to reach something there. Whatever is spilt between the rows also runs to that place.
 - **Windows** 1 to 5 left, 6 to 10 right, front to back. **Lamps** 1 to 10: 1 and 2 above row 1, odd ones left. A danger puts out the one nearest to it; without a place they go out from the back, 10 first. A row is dark when both of its lamps are out, or the switch is off. Lights you switch off because a danger asks for it (`lanternfish`) cost no courage.
 - **Petrol (B):** `FILLER` is the cap on the right side of the bus, `PETROL` the foot of the pump in front of it.
 - **Things** stand on `BusPlan.THINGS`. The real extinguisher is 1 (id 101); any other is a fake.
-- `BusPlan.way(seat)` is the way on foot from the ground outside to a seat; figures, server and simulated crews all use it.
+- `BusPlan.way(seat)` is the way on foot from the ground outside to a seat; figures, server and simulated crews all use it. The last but one corner is in the aisle beside the row, the last one is between the rows in front of the place (`WAY_IN`), so somebody on the way to the window passes the knees of a neighbour and never goes through a bench.
 
 **Outside.** Everybody steps on y = -1.5, always. A place lies in `BusPlan.STOP` (x 12 to 230, z -130 to 90) and is built where it stands when the bus is there; the glue rolls it in and out. The 6 studs around STEP_OUT stay empty and flat. Every place puts people on the same spots, so the server never asks a place anything: `CARD_SPOTS`, `LINE_FROM`, `FRONT_DOOR`.
 **A home:** its front wall is the plane x = 28, the way in lies on z = -16. A tree or phone box for the rescue stands at `CARD_SPOTS[2]`.

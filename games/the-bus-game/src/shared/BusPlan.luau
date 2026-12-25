@@ -77,6 +77,7 @@ end
 
 -- the ten lamps, 1 and 2 over row 1, 9 and 10 over row 5, odd ones on the left. They go out from the back: 10 first.
 -- They hang so low that a crew animal reaches them
+-- where one lights a lamp, for the rules. The glass sits flat on the ceiling at 12.4, and what is shown on screen goes there
 BusPlan.LAMPS = {} :: { Vector3 }
 for i = 1, 10 do
 	BusPlan.LAMPS[i] = v3(if i % 2 == 1 then -3.4 else 3.4, 8.6, BusPlan.ROW_Z[(i + 1) // 2])

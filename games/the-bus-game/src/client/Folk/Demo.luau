@@ -527,7 +527,7 @@ function SHOW.belts()
 	end
 	for _, n in { 3, 1, 5 } do
 		local at = BusPlan.SEATS[n].at
-		local mid = (at * cf(if n == 3 then 1.4 else -1.4, 0, 0)).Position
+		local mid = (at * cf(-math.sign(at.X) * BusPlan.SEAT_GAP, 0, 0)).Position
 		kit.look(mid + at.LookVector * 5.6 + v3(0, 2.2, 0.6), mid + v3(0, 0.6, 0))
 		shot("belt-" .. n, 0.6)
 	end

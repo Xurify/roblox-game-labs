@@ -1,6 +1,6 @@
 --!strict
 --!native
---[[ Fittings: what hangs and what is laid. Ten lamps on brass rods, curtains, luggage nets, straps, bunting, the runner. ]]
+--[[ Fittings: what hangs and what is laid. Ten round ceiling lights, curtains, luggage shelves, straps, the runner. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 
@@ -17,7 +17,7 @@ local CEILING = 12.4
 
 -- ---------------------------------------------------------------- lamps
 export type Lamp = {
-	home: CFrame, -- where the rod is screwed to the ceiling
+	home: CFrame, -- where it is screwed to the ceiling
 	metal: BasePart?,
 	metalOff: CFrame,
 	glass: BasePart?,
@@ -30,34 +30,19 @@ export type Lamp = {
 	stutter: number,
 }
 
--- a glass flower with eight petals. Amber at the neck and in the folds, bright at the rim, because light takes no shadows
-local function flower(): Mesh.Builder
+-- a round frosted light, flat against the ceiling, as in a real school bus: nothing hangs over the aisle.
+-- Brightest in the middle and warmer at the rim, because light takes no shadows
+local function dome(): Mesh.Builder
 	local b = Mesh.new()
-	local rows = {
-		{ 0.2, 0.62, 0.5 },
-		{ 0.42, 0.5, 0.58 },
-		{ 0.62, 0.22, 0.74 },
-		{ 0.64, -0.1, 0.88 },
-		{ 0.86, -0.42, 1 },
-		{ 0.8, -0.41, 0.92 },
-		{ 0.52, -0.06, 0.84 },
-		{ 0.03, 0.12, 0.94 },
-	}
+	local rows =
+		{ { 0.9, -0.12, 0.78 }, { 0.86, -0.27, 0.86 }, { 0.68, -0.4, 0.93 }, { 0.4, -0.48, 0.98 }, { 0, -0.5, 1 } }
 	local rings: { { number } } = {}
-	local n = 32
+	local n = 28
 	for i, q in rows do
-		local wide = math.clamp((i - 1) / 4, 0, 1) * (if i > 6 then 0 else 1)
 		local ring = {}
 		for k = 1, n do
 			local a = k / n * 2 * pi
-			local petal = math.abs(cos(a * 4))
-			local r = q[1] * (1 + (petal - 0.6) * 0.2 * wide)
-			local y = q[2] - (petal - 0.6) * 0.2 * wide
-			local light = q[3] * (1 - (1 - petal) ^ 2 * 0.32 * (if i > 5 then 0.8 else 1))
-			ring[k] = b:vert(
-				v3(cos(a) * r, y, sin(a) * r),
-				Color3.new(math.min(1, light), math.min(1, light ^ 1.35), math.min(1, light ^ 1.9))
-			)
+			ring[k] = b:vert(v3(cos(a) * q[1], q[2], sin(a) * q[1]), Color3.new(q[3], q[3] ^ 1.35, q[3] ^ 1.9))
 		end
 		rings[i] = ring
 	end
@@ -67,52 +52,23 @@ local function flower(): Mesh.Builder
 			b:quad(rings[i][k], rings[i][m], rings[i + 1][m], rings[i + 1][k])
 		end
 	end
-	-- the bulb: from below a lamp is a flower with something small and bright in it, never one yellow blot
-	b:blob(v3(0.34, 0.4, 0.34), 2, cf(0, -0.02, 0), Color3.new(1, 0.96, 0.84))
 	return b
 end
 
-local function rod(): Mesh.Builder
-	-- origin where it is screwed to the ceiling
+-- the painted ring that holds it
+local function collar(): Mesh.Builder
 	local b = Mesh.new()
-	b:lathe({ v2(0.5, 0), v2(0.46, -0.1), v2(0.3, -0.16), v2(0.1, -0.3), v2(0, -0.31) }, 14, nil, C.brass)
-	b:tube({ v3(0, -0.2, 0), v3(0, -3.0, 0) }, 0.055, 7, C.brass)
-	for _, y in { -1.1, -2.3 } do
-		b:lathe({ v2(0.05, -0.1), v2(0.12, -0.04), v2(0.12, 0.04), v2(0.05, 0.1) }, 9, cf(0, y, 0), C.brass)
-	end
-	-- the cap that holds the glass, with three little arms
-	b:lathe(
-		{ v2(0.08, 0.24), v2(0.16, 0.18), v2(0.3, 0.06), v2(0.33, -0.1), v2(0.27, -0.12) },
-		14,
-		cf(0, -3.08, 0),
-		C.brass
-	)
-	for i = 0, 2 do
-		local a = i / 3 * 2 * pi
-		b:tube(
-			Mesh.curve({
-				v3(cos(a) * 0.1, -2.66, sin(a) * 0.1),
-				v3(cos(a) * 0.42, -2.72, sin(a) * 0.42),
-				v3(cos(a) * 0.34, -3.06, sin(a) * 0.34),
-			}, 4),
-			0.03,
-			5,
-			C.old
-		)
-	end
-	-- a pull chain with a wooden bead
-	b:tube({ v3(0.36, -3.1, 0), v3(0.62, -3.7, 0), v3(0.62, -4.35, 0) }, 0.014, 4, C.brass)
-	b:blob(Vector3.one * 0.15, 1, cf(0.62, -4.4, 0), C.coral)
-	b:shade({ low = 0.88, high = 1.06, under = 0.1, grain = 0.05 })
+	b:lathe({ v2(1.2, 0.1), v2(1.2, -0.08), v2(1.12, -0.2), v2(0.98, -0.22), v2(0.88, -0.12) }, 28, nil, C.cream)
+	b:shade({ low = 0.9, high = 1.04, under = 0.1, grain = 0.03 })
 	return b
 end
 
 function Fittings.lamps(model: Model): { Lamp }
-	local metal = rod():build({ smooth = 60, name = "LampRod", material = Enum.Material.Metal, reflectance = 0.1 })
-	local glass = flower():build({ smooth = 60, name = "LampGlass", material = Enum.Material.Neon })
+	local metal = collar():build({ smooth = 60, name = "LampRing" })
+	local glass = dome():build({ smooth = 60, name = "LampGlass", material = Enum.Material.Neon })
 	local list: { Lamp } = {}
 	for n, p in BusPlan.LAMPS do
-		local home = cf(p.X, CEILING, p.Z) * ang(0, n * 1.1, 0)
+		local home = cf(p.X, CEILING - 0.06, p.Z)
 		local a = if metal then Mesh.place(metal, home, model) else nil
 		local g = if glass then Mesh.place(glass, home, model) else nil
 		if g then
@@ -125,8 +81,7 @@ function Fittings.lamps(model: Model): { Lamp }
 			metal = a,
 			metalOff = if metal then cf(metal:GetAttribute("Offset") :: Vector3) else CFrame.identity,
 			glass = g,
-			glassOff = cf(0, p.Y - CEILING, 0)
-				* (if glass then cf(glass:GetAttribute("Offset") :: Vector3) else CFrame.identity),
+			glassOff = if glass then cf(glass:GetAttribute("Offset") :: Vector3) else CFrame.identity,
 			shine = nil,
 			want = 1,
 			k = 1,
@@ -232,7 +187,7 @@ function Fittings.stepCurtains(list: { Curtain }, dt: number)
 	end
 end
 
--- ---------------------------------------------------------------- rails, nets, straps
+-- ---------------------------------------------------------------- rails, shelves, straps
 export type Hang = { part: BasePart, home: CFrame, off: CFrame, phase: number, loose: number }
 
 function Fittings.rails(model: Model)
@@ -250,19 +205,18 @@ function Fittings.rails(model: Model)
 			}, 5),
 			0.1,
 			8,
-			C.brass
+			C.teal
 		)
 		for _, z in { -5.75, 0.75, 7.25, 13.75 } do
-			b:tube({ v3(x, 10, z), v3(x, 12.4, z) }, 0.06, 6, C.brass)
-			b:lathe({ v2(0.1, -0.14), v2(0.17, -0.07), v2(0.17, 0.07), v2(0.1, 0.14) }, 8, cf(x, 10, z), C.old)
+			b:tube({ v3(x, 10, z), v3(x, 12.4, z) }, 0.07, 6, C.teal)
 		end
 	end
 	-- posts to hold on to: by the door and at the end of the driver's board, twisted like a barber's pole
 	for _, p in { v3(5.3, 0, -13), v3(-2.3, 0, -14.7) } do
-		b:tube({ p, p + v3(0, CEILING, 0) }, 0.13, 9, C.brass)
+		b:tube({ p, p + v3(0, CEILING, 0) }, 0.13, 9, C.teal)
 		for _, y in { 0, CEILING } do
 			local up = if y == 0 then CFrame.identity else ang(pi, 0, 0)
-			b:lathe({ v2(0.36, 0), v2(0.3, 0.1), v2(0.14, 0.24) }, 12, cf(p + v3(0, y, 0)) * up, C.brass)
+			b:lathe({ v2(0.36, 0), v2(0.3, 0.1), v2(0.14, 0.24) }, 12, cf(p + v3(0, y, 0)) * up, C.teal)
 		end
 		local wrap = {}
 		for i = 0, 40 do
@@ -272,7 +226,7 @@ function Fittings.rails(model: Model)
 		b:tube(wrap, 0.05, 5, C.coral)
 	end
 	b:shade({ low = 0.86, high = 1.05, under = 0.15, grain = 0.05 })
-	Art.set(b, model, "Rails", { smooth = 60, material = Enum.Material.Metal, reflectance = 0.1 })
+	Art.set(b, model, "Rails", { smooth = 60 })
 end
 
 function Fittings.straps(model: Model): { Hang }
@@ -306,42 +260,8 @@ function Fittings.straps(model: Model): { Hang }
 	return list
 end
 
--- Bunting across the bus, cut from old clothes. It sways as one piece.
-function Fittings.bunting(model: Model): { Hang }
-	local list: { Hang } = {}
-	local colors = { C.coral, C.mustard, C.cream, C.teal, C.petrol, C.rose }
-	for line, z in { -12.2, 0.75, 13.75 } do
-		local b = Mesh.new()
-		local pts = {}
-		for i = 0, 16 do
-			local t = i / 16
-			pts[i + 1] = v3((t - 0.5) * 16.6, -sin(t * pi) * 0.95 - math.abs(sin(t * pi * 2)) * 0.12, 0)
-		end
-		b:tube(pts, 0.03, 4, C.cream)
-		for i = 1, 15 do
-			local at = cf(pts[i + 1]) * ang(0.12 * sin(i * 2.3), 0.25 * cos(i * 3), 0)
-			local col = colors[(i * (line + 1)) % 6 + 1]
-			b:extrude({ v2(-0.36, 0), v2(0, -0.86), v2(0.36, 0) }, 0.04, 0.01, at, col)
-			if i % 3 == 0 then
-				Art.star(b, at * cf(0, -0.3, -0.03), 0.15, 5, C.cream, 0.02)
-			end
-		end
-		local q = b:build({ smooth = 20, name = "Bunting", uv = 1.4 })
-		if q then
-			Carve.dress(q, Art.weave())
-			local home = cf(0, 12.2, z)
-			local off = cf(q:GetAttribute("Offset") :: Vector3)
-			q.CFrame = home * off
-			q.CastShadow = false
-			q.Parent = model
-			table.insert(list, { part = q, home = home, off = off, phase = line * 2, loose = 0.35 })
-		end
-	end
-	return list
-end
-
--- Luggage nets over the windows, and what was forgotten in them.
-function Fittings.nets(model: Model)
+-- Luggage shelves over the windows, and what was forgotten on them.
+function Fittings.shelves(model: Model)
 	local b, soft = Mesh.new(), Mesh.new()
 	for n, w in BusPlan.WINDOWS do
 		if n == 10 then
@@ -352,25 +272,14 @@ function Fittings.nets(model: Model)
 		local function at(x: number, y: number, dz: number): Vector3
 			return v3(s * x, y, z + dz)
 		end
-		b:tube({ at(8.5, 9.95, -2.6), at(8.5, 9.95, 2.6) }, 0.05, 6, C.brass)
-		b:tube({ at(7.1, 10.2, -2.6), at(7.1, 10.2, 2.6) }, 0.08, 7, C.brass)
-		for _, dz in { -2.6, 2.6 } do
-			b:tube(
-				Mesh.curve({ at(8.55, 9.3, dz), at(8.0, 9.6, dz), at(7.1, 10.2, dz), at(7.0, 10.6, dz) }, 4),
-				0.07,
-				6,
-				C.brass
-			)
-			b:tube({ at(8.5, 9.95, dz), at(7.1, 10.2, dz) }, 0.05, 5, C.brass)
-			b:blob(Vector3.one * 0.2, 1, cf(at(7.0, 10.65, dz)), C.brass)
+		-- four slats, a lip so that nothing slides out, two brackets
+		for i = 0, 3 do
+			b:box(v3(0.28, 0.1, 5.3), 0.03, cf(at(7.25 + i * 0.4, 9.88, 0)), C.honey)
 		end
-		-- the net itself: crossing strings that sag
-		for i = 0, 10 do
-			local dz = -2.5 + i * 0.5
-			for _, slant in { -0.9, 0.9 } do
-				local to = math.clamp(dz + slant, -2.55, 2.55)
-				b:tube({ at(8.45, 9.95, dz), at(7.8, 9.82, (dz + to) / 2), at(7.12, 10.2, to) }, 0.022, 3, C.cream)
-			end
+		b:tube({ at(7.06, 10.36, -2.6), at(7.06, 10.36, 2.6) }, 0.08, 8, C.teal)
+		for _, dz in { -2.5, 2.5 } do
+			b:box(v3(1.6, 0.14, 0.18), 0.04, cf(at(7.85, 9.77, dz)), C.oak)
+			b:tube({ at(7.06, 9.75, dz), at(7.06, 10.36, dz) }, 0.08, 8, C.teal)
 		end
 		-- left behind
 		local base = cf(at(7.75, 9.95, 0)) * ang(0, s * pi / 2, 0) -- looks into the aisle, for either side
@@ -470,7 +379,8 @@ function Fittings.nets(model: Model)
 			soft:box(v3(0.07, 1.5, 0.07), 0.02, p * cf(0, 0.15, -0.05), C.honey)
 		end
 	end
-	Art.set(b, model, "Nets", { smooth = 60 })
+	b:shade({ low = 0.88, high = 1.05, under = 0.2, grain = 0.08 })
+	Art.set(b, model, "Shelves", { smooth = 40 })
 	soft:shade({ low = 0.8, high = 1.06, under = 0.3, grain = 0.1 })
 	Art.set(soft, model, "LeftBehind", { smooth = 50, uv = 1.4, dress = Art.weave() })
 end

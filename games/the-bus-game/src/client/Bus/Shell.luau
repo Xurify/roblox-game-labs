@@ -597,10 +597,12 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 	for _, z in ROWS do
 		table.insert(ribs, z + 3.25)
 	end
+	local arch, RIB = Mesh.new(), Color3.fromRGB(236, 206, 154)
 	local vs = { 0, 1.5, 3, 4, 5.5, 7, 8.5, 9.7 }
 	for i = 2, #ROOF do
 		table.insert(vs, Skin.WALL + ROOF[i])
 	end
+	-- wood up to the shelves, over the ceiling the same rib in its paint: dark hoops made it a dining car
 	for _, z in ribs do
 		local path = {}
 		for _, v in vs do
@@ -611,8 +613,22 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 			local p, out = s:at(s:L(z), vs[i])
 			table.insert(path, { p = v3(p.X, p.Y, z), u = v3(0, 0, 1), v = v3(out.X, out.Y, 0).Unit })
 		end
-		Carve.sweep(t, path, Carve.bar(-0.27, 0.27, -0.24, 0.05, 0.08), C.wood)
+		local up = 8 -- the first eight points of a side are wall
+		Carve.sweep(t, table.move(path, 1, up, 1, {}) :: any, Carve.bar(-0.27, 0.27, -0.24, 0.05, 0.08), C.wood)
+		Carve.sweep(
+			t,
+			table.move(path, #path - up + 1, #path, 1, {}) :: any,
+			Carve.bar(-0.27, 0.27, -0.24, 0.05, 0.08),
+			C.wood
+		)
+		Carve.sweep(
+			arch,
+			table.move(path, up, #path - up + 1, 1, {}) :: any,
+			Carve.bar(-0.2, 0.2, -0.14, 0.05, 0.06),
+			RIB
+		)
 	end
+	Carve.set(arch, model, CFrame.identity, { smooth = 50, name = "Arches" })
 	-- a rail along the wall under the windows, and a skirting board
 	for _, r in { { 3.98, 0.17, C.honey }, { 0.18, 0.18, C.wood } } :: { { any } } do
 		for _, side in { "R", "L" } do

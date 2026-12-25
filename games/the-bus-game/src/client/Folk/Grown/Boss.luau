@@ -4,8 +4,6 @@
 clipboard. Everything of him hops when the bus hops, except his head: the head has a place of its own in space, and the neck
 only reaches from the coat to wherever that is. It goes round a corner first and ducks under every lamp.
 f:start("write", 2.4) makes a tick. f.honest = false: an alien in his coat, and its head hops along. ]]
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
 local Folk = script.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Carve = require(Folk.Carve)
@@ -416,16 +414,6 @@ return {
 					end
 				end
 			end
-			-- under a lamp he has to bend
-			local over = root * want
-			local duck = 0
-			for _, lamp in BusPlan.LAMPS do
-				local far = ((lamp - over) * v3(1, 0, 1)).Magnitude
-				if abs(lamp.Y - over.Y) < 4 then
-					duck = max(duck, 1 - clamp((far - 2.4) / 1.8, 0, 1))
-				end
-			end
-			want += v3(0, -1.5, -0.55) * duck * duck * (3 - 2 * duck)
 			local spot = self.spot
 			if not spot or self.fresh then
 				spot = { p = want, v = Vector3.zero, yaw = 0 }

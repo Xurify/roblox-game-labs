@@ -34,7 +34,7 @@ Parts.TAGS = TAGS
 local PAINT: { [string]: string } = { red = "B4473F", green = "4F7A5B", plum = "6A4A7C", gold = "D9A441" }
 
 -- parts the real bus has itself, by its own names
-local BUILT_IN: { [string]: string } = { curtains = "curtains", plants = "plant", flags = "bunting" }
+local BUILT_IN: { [string]: string } = { curtains = "curtains", plants = "plant", flags = "bunting" } -- no flags in a school bus any more: the bus does not know "bunting", so nothing appears
 local BUILD: { [string]: (Model) -> () } = {}
 function BUILD.stove(m)
 	local at = cf(4.4, 0, -20.4)
