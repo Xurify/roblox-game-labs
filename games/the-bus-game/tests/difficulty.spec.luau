@@ -42,12 +42,12 @@ return function(t)
 	end
 	t.test("a careless pair gets over the first two trips, but not through the whole stage", function()
 		local done = 0
-		for seed = 1, 8 do
+		for seed = 1, 32 do
 			local r = play({ "careless", "careless" }, seed * 59, 1, 5)
 			t.ok(r.trips >= 2, "lost on trip " .. r.trips + 1 .. ", seed " .. seed)
 			done += if r.trips == 5 then 1 else 0
 		end
-		t.ok(done <= 3, done .. " of 8 careless pairs finished")
+		t.ok(done <= 12, done .. " of 32 careless pairs finished") -- about one in four does
 	end)
 	t.test("alone on the boat the leaks leave time to drive", function()
 		local n = 0
