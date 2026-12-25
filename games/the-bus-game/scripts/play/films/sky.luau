@@ -11,7 +11,7 @@ play = function(P)
 	task.wait(5)
 	for i = 1, 2 do
 		P.film("sky-front" .. i, 5, function(k)
-			return v3(-46 + 16 * k, 10 + 8 * k, -76 + 8 * k), v3(0, 15, 0), 56
+			return v3(40 - 10 * k, 40 - 6 * k, -70 + 6 * k), v3(-2, 14, 4), 54
 		end)
 		P.film("sky-back" .. i, 5, function(k)
 			return v3(44 - 10 * k, 30 - 6 * k, 62 - 6 * k), v3(-4, 13, -30), 56

@@ -145,11 +145,24 @@ return function(Lab)
 		at(0)
 		task.wait(0.5)
 		filming = true
-		print(string.format("LAB_CMD film %s %.1f", name, seconds))
+		-- Roblox records it itself: smooth, and without anything of Studio in the picture
+		local CS: any, ready = game:GetService("CaptureService"), false
+		local ok, how = pcall(CS.StartVideoCaptureAsync, CS, function(v)
+			print("LAB_CMD video " .. name .. " " .. tostring(v) .. " " .. tostring((pcall(function()
+				return v.TimeLength
+			end))))
+			ready = true
+		end, {})
+		print("LAB film", name, ok, how)
 		local since = os.clock()
-		while os.clock() - since < seconds + 1.2 do
-			at(math.clamp((os.clock() - since) / (seconds + 1.2), 0, 1))
+		while os.clock() - since < seconds do
+			at(math.clamp((os.clock() - since) / seconds, 0, 1))
 			RunService.RenderStepped:Wait()
+		end
+		CS:StopVideoCapture()
+		since = os.clock()
+		while not ready and os.clock() - since < 6 do
+			task.wait(0.1)
 		end
 		filming = false
 	end
