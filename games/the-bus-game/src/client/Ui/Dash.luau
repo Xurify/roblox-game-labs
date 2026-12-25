@@ -112,8 +112,8 @@ function Dash.build(parent: Instance)
 		round(tile, 14)
 		if id == "kids" then
 			-- a school cap: that is what a kid looks like from far away
-			Set.image(tile, "cap", H / 2, H / 2 + 1, 3, 0.86)
-			Set.image(tile, "capband", H / 2, H / 2 + 1, 4, 0.86, hex("F2B63A"))
+			Set.image(tile, "cap", H / 2, H / 2 + 1, 3, 0.86, hex("3E569A"))
+			Set.image(tile, "capband", H / 2, H / 2 + 1, 4, 0.86, hex("FFF3DA"))
 		else
 			local icon = Set.image(tile, kind.icon, H / 2, H / 2, 3)
 			local most = math.max(icon.Size.X.Offset, icon.Size.Y.Offset, 1)

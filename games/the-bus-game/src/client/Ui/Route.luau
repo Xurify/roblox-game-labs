@@ -140,7 +140,7 @@ function Route.new(parent: Instance, at: CFrame): any
 			if s.kind == "home" then
 				Set.image(f, "b_walls", 60, 60, 1, 1, Set.colour(s.home))
 				Set.image(f, "b_home", 60, 60, 2)
-				Set.mark(f, s.home or "lantern", 60, 66, 40, 3)
+				Set.number(f, s.home, 60, 78, 66, 54, 3)
 			elseif s.kind == "rescue" then
 				Set.image(f, "b_tree", 60, 60, 1)
 			elseif s.kind == "wreck" then
@@ -149,7 +149,7 @@ function Route.new(parent: Instance, at: CFrame): any
 			else
 				Set.image(f, "b_" .. s.kind, 60, 60, 1)
 				if s.kind == "lantern" then
-					Set.mark(f, "lantern", 60, 50, 38, 3)
+					Set.number(f, "lantern", 60, 76, 56, 50, 3)
 				end
 			end
 			local list = kids[i]

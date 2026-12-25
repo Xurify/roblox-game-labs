@@ -1,17 +1,17 @@
 --!strict
 --!native
---[[ Dress: clothes, school bags and the cap with the ribbon of home. A body's origin is between the hips, -Z is the belly. ]]
+--[[ Dress: clothes, school bags and the cap in the colour of home. A body's origin is between the hips, -Z is the belly. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Town = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("Town", 10) :: any) :: any
+local Digits = require(script.Parent.Parent.Kit.Digits)
 local Mesh = require(script.Parent.Kit.Mesh)
-local Paint = require(script.Parent.Kit.Paint)
 local Carve = require(script.Parent.Carve)
 local Shape = require(script.Parent.Shape)
 
 local Dress = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
-local sin, cos, pi, abs, clamp, sqrt = math.sin, math.cos, math.pi, math.abs, math.clamp, math.sqrt
-local hex, smooth = Shape.hex, Paint.smooth
+local sin, cos, pi, abs, clamp = math.sin, math.cos, math.pi, math.abs, math.clamp
+local hex = Shape.hex
 local WHITE, BLACK = Shape.WHITE, Shape.BLACK
 
 export type Outfit = {
@@ -384,115 +384,11 @@ function Dress.bag(b: Mesh.Builder, c: Color3, flap: Color3)
 	b:shade({ low = 0.82, high = 1.05, grain = 0.05, under = 0.2 })
 end
 
--- ---------------------------------------------------------------- the marks of the homes, all in one picture of 4 x 4
-local CELL: { [string]: number } = { lantern = 1, carrot = 2, apple = 3, star = 4, candle = 5, anchor = 6 }
-local cream = hex("FFF6E0")
-local function seg(x: number, y: number, ax: number, ay: number, bx: number, by: number): number
-	local vx, vy = bx - ax, by - ay
-	local t = clamp(((x - ax) * vx + (y - ay) * vy) / math.max(1e-6, vx * vx + vy * vy), 0, 1)
-	return sqrt((x - ax - vx * t) ^ 2 + (y - ay - vy * t) ^ 2)
-end
-local INK = Shape.INK
--- x, y from -1 to 1, y up. Every one is a bold shape with a dark line around it
-local DRAW: { [number]: (x: number, y: number) -> (number, Color3) } = {
-	function(x, y) -- lantern
-		local glass = Paint.roundBox(x, y + 0.08, 0.36, 0.38, 0.1)
-		local lid =
-			math.min(Paint.roundBox(x, y - 0.36, 0.46, 0.09, 0.05), Paint.roundBox(x, y + 0.54, 0.46, 0.09, 0.05))
-		local ring = abs(sqrt(x * x + (y - 0.5) ^ 2) - 0.24) - 0.055
-		if y < 0.42 then
-			ring = 1
-		end
-		if lid < glass and lid < ring then
-			return lid, hex("8A4B2A")
-		elseif ring < glass then
-			return ring, hex("8A4B2A")
-		end
-		return glass, if (x * 1.7) ^ 2 + (y + 0.1) ^ 2 < 0.07 then hex("FFFBE0") else hex("F6B93B")
-	end,
-	function(x, y) -- carrot
-		local t = clamp((0.3 - y) / 1.1, 0, 1)
-		local root = abs(x) - (0.36 * (1 - t) ^ 0.75)
-		root = math.max(root * 0.85, y - 0.32, -0.8 - y)
-		local leaf = math.min(seg(x, y, 0, 0.3, 0, 0.82), seg(x, y, 0, 0.3, 0.32, 0.7), seg(x, y, 0, 0.3, -0.32, 0.7))
-			- 0.1
-		if leaf < root then
-			return leaf, hex("5DA04A")
-		end
-		return root,
-			if (abs(y + 0.05) < 0.03 and x > 0) or (abs(y + 0.3) < 0.03 and x < 0) then hex("C95F1D") else hex("F2802B")
-	end,
-	function(x, y) -- apple
-		local r = math.min(sqrt((x - 0.2) ^ 2 + (y + 0.12) ^ 2 * 0.9), sqrt((x + 0.2) ^ 2 + (y + 0.12) ^ 2 * 0.9))
-			- 0.46
-		local stem = seg(x, y, 0, 0.25, 0.06, 0.62) - 0.05
-		local leaf = sqrt(((x - 0.28) * 1 + (y - 0.58) * 0.5) ^ 2 * 1.2 + ((y - 0.58) - (x - 0.28) * 0.5) ^ 2 * 4)
-			- 0.24
-		if leaf < r and leaf < stem then
-			return leaf, hex("63A24B")
-		elseif stem < r then
-			return stem, hex("6B432A")
-		end
-		return r, if (x + 0.3) ^ 2 + (y - 0.08) ^ 2 < 0.018 then hex("FFD9CC") else hex("D8402F")
-	end,
-	function(x, y) -- star
-		local a = math.atan2(x, y)
-		local r = sqrt(x * x + (y - 0.02) ^ 2)
-		local m = (a / (2 * pi / 5) + 0.5) % 1 - 0.5
-		return r - (0.44 + 0.34 * (1 - abs(m) * 2) ^ 1.25), hex("F6A12F")
-	end,
-	function(x, y) -- candle
-		local wax = Paint.roundBox(x, y + 0.32, 0.22, 0.42, 0.06)
-		local f = sqrt((x * (1.9 + (y - 0.4) * 1.3)) ^ 2 + (y - 0.42) ^ 2) - 0.34
-		if f < wax then
-			return f, if (x * 3) ^ 2 + (y - 0.32) ^ 2 < 0.03 then hex("FFF7D0") else hex("F49B2E")
-		end
-		return wax, hex("C9A27C")
-	end,
-	function(x, y) -- anchor
-		local d = math.min(
-			seg(x, y, 0, 0.42, 0, -0.66),
-			seg(x, y, -0.3, 0.2, 0.3, 0.2),
-			abs(sqrt(x * x + (y - 0.56) ^ 2) - 0.15),
-			if y < -0.12 then abs(sqrt(x * x + (y + 0.12) ^ 2) - 0.56) else 1
-		) - 0.095
-		return d, hex("2F6F92")
-	end,
-}
-local atlas: Content? = nil
-local drawing = false
-function Dress.marks(): Content?
-	while drawing do
-		task.wait()
-	end
-	if atlas then
-		return atlas
-	end
-	drawing = true
-	atlas = Paint.image(256, 256, function(px, py)
-		local i, j = math.floor(px / 64), math.floor(py / 64)
-		local n = j * 4 + i + 1
-		local draw = DRAW[n]
-		if not draw then
-			return 1, 1, 1, 1
-		end
-		local x, y = ((px % 64) / 32 - 1) * 1.12, (1 - (py % 64) / 32) * 1.12
-		local d, c = draw(x, y)
-		local out = cream
-		out = out:Lerp(INK, smooth(0.12, 0.08, d))
-		out = out:Lerp(c, smooth(0.02, -0.02, d))
-		return out.R, out.G, out.B, 1
-	end)
-	drawing = false
-	return atlas
-end
-local PLAIN = v2(0.9, 0.9)
-
-local CLOTH = hex("2F3B63")
--- the school cap. Origin: the middle of the head under the band. wide = across the band
+-- ---------------------------------------------------------------- the colour of the home
+local LIGHT = hex("FFF3DC") -- ribbon and ball
+-- The school cap, all of it in the colour of the house. Origin: the middle of the head under the band. wide = across the band
 function Dress.cap(home: string?): BasePart?
-	local h = home and Town.HOMES[home]
-	local ribbon = if h then hex(h.colour) else hex("B9AFA0")
+	local cloth, ribbon = hex(Town.sign(home).colour), LIGHT
 	local b = Mesh.new()
 	-- a soft crown that falls a little over the band
 	b:lathe({
@@ -504,18 +400,18 @@ function Dress.cap(home: string?): BasePart?
 		v2(0.46, 0.405),
 		v2(0.2, 0.42),
 		v2(0, 0.415),
-	}, 26, nil, CLOTH)
-	-- in front it stands up and makes room for the badge, behind it hangs down
+	}, 26, nil, cloth)
+	-- in front it stands up, behind it hangs down
 	for i, p in b.p do
 		if p.Y > 0.15 then
 			local front = clamp(-p.Z / 0.6, -1, 1)
 			b.p[i] = v3(p.X, p.Y + front * 0.055, if p.Z < 0 then p.Z * 0.84 else p.Z * 1.06)
 		end
 	end
-	-- the ribbon around it, with the light edge of real ribbon
+	-- the ribbon around it, sewn on along both edges
 	b:lathe({ v2(0.485, -0.045), v2(0.512, -0.03), v2(0.515, 0.13), v2(0.49, 0.145) }, 26, nil, ribbon)
-	Shape.ring(b, -0.02, 0.512, 0.512, 0.014, ribbon:Lerp(WHITE, 0.55), 0, 0, 4)
-	Shape.ring(b, 0.12, 0.512, 0.512, 0.014, ribbon:Lerp(WHITE, 0.55), 0, 0, 4)
+	Shape.ring(b, -0.02, 0.512, 0.512, 0.014, cloth:Lerp(BLACK, 0.18), 0, 0, 4)
+	Shape.ring(b, 0.12, 0.512, 0.512, 0.014, cloth:Lerp(BLACK, 0.18), 0, 0, 4)
 	b:blob(Vector3.one * 0.2, 2, cf(0, 0.47, 0), ribbon)
 	-- its two ends behind
 	for s = -1, 1, 2 do
@@ -530,89 +426,26 @@ function Dress.cap(home: string?): BasePart?
 	end
 	b:blob(v3(0.17, 0.15, 0.09), 2, cf(0, 0.06, 0.53), ribbon:Lerp(BLACK, 0.12))
 	b:shade({ low = 0.86, high = 1.08, grain = 0.04, under = 0.25 })
-	for i = 1, #b.p do
-		b.u[i] = PLAIN
-	end
-	-- the badge
-	local at = cf(0, 0.15, -0.575) * ang(0.1, 0, 0)
-	local rim = {}
-	for i = 0, 22 do
-		local a = i / 22 * 2 * pi
-		rim[i + 1] = at * v3(cos(a) * 0.235, sin(a) * 0.235, -0.02)
-	end
-	local before = #b.p
-	b:tube(rim, 0.03, 6, hex("F3C766"))
-	b:lathe({ v2(0.2, 0), v2(0.235, -0.02), v2(0.2, -0.13) }, 20, at * ang(pi / 2, 0, 0), hex("C9963F"))
-	for i = before + 1, #b.p do
-		b.u[i] = PLAIN
-	end
-	local cell = (if h then CELL[h.mark] else nil) or 16
-	local cx, cy = ((cell - 1) % 4 + 0.5) / 4, ((cell - 1) // 4 + 0.5) / 4
-	local rows = {}
-	for k = 0, 2 do
-		local row = {}
-		for i = 0, 21 do
-			local a = i / 22 * 2 * pi
-			local r = k / 2
-			local p = v3(cos(a) * r, sin(a) * r, 0)
-			local id = b:vert(at * (p * 0.235 + v3(0, 0, -0.045 + r * r * 0.02)), WHITE)
-			-- seen from the front, +X is on the left
-			b.u[id] = v2(cx - p.X * 0.118, cy - p.Y * 0.118)
-			row[i + 1] = id
-		end
-		rows[k + 1] = row
-	end
-	for k = 1, 2 do
-		for i = 1, 22 do
-			local j = i % 22 + 1
-			b:quad(rows[k][i], rows[k][j], rows[k + 1][j], rows[k + 1][i])
-		end
-	end
-	return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = "Cap" }, Dress.marks())
+	return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = "Cap" })
 end
 
--- a school bag that stands by itself, with the mark of its house on the flap. Its foot is at the origin, its front looks to -Z
+-- A school bag that stands by itself, in the colour of its house with the number on it. Its foot is at the origin, its front
+-- looks to -Z
 function Dress.satchel(home: string?): BasePart?
-	local h = home and Town.HOMES[home]
-	local col = if h then hex(h.colour) else hex("B9AFA0")
+	local sign = Town.sign(home)
+	local col = hex(sign.colour)
 	local b = Mesh.new()
 	Dress.bag(b, col, col:Lerp(WHITE, 0.14))
-	for i = 1, #b.p do
-		b.u[i] = PLAIN
-	end
-	local cell = (if h then CELL[h.mark] else nil) or 16
-	local cx, cy = ((cell - 1) % 4 + 0.5) / 4, ((cell - 1) // 4 + 0.5) / 4
 	-- on both sides: whoever carries it sees the back
-	for _, side in { cf(0, 0.07, 0.485), cf(0, 0, -0.03) * ang(0, pi, 0) } do
-		local rows = {}
-		for k = 0, 2 do
-			local row = {}
-			for i = 0, 21 do
-				local a = i / 22 * 2 * pi
-				local r = k / 2
-				local p = v3(cos(a) * r, sin(a) * r, 0)
-				local id = b:vert(side * (p * 0.26), WHITE)
-				b.u[id] = v2(cx + p.X * 0.118, cy - p.Y * 0.118)
-				row[i + 1] = id
-			end
-			rows[k + 1] = row
-		end
-		for k = 1, 2 do
-			for i = 1, 22 do
-				local j = i % 22 + 1
-				b:quad(rows[k][i], rows[k + 1][i], rows[k + 1][j], rows[k][j])
-			end
-		end
+	for _, side in { cf(0, 0.07, 0.455), cf(0, 0, -0.005) * ang(0, pi, 0) } do
+		b:lathe({ v2(0.31, -0.03), v2(0.31, 0.015), v2(0.28, 0.03), v2(0, 0.03) }, 24, side * ang(pi / 2, 0, 0), LIGHT)
+		Digits.draw(b, sign.text, side * cf(0, 0, 0.032), 0.36, Shape.INK, 0.2)
 	end
 	local turn = cf(0, 0.36, 0.17) * ang(0, pi, 0)
 	for i, p in b.p do
 		b.p[i] = turn * p
 	end
-	return Shape.bake(
-		b,
-		{ smooth = 60, material = Enum.Material.Fabric, name = "Satchel", priority = 1 },
-		Dress.marks()
-	)
+	return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = "Satchel", priority = 1 })
 end
 
 -- ---------------------------------------------------------------- small things on a face

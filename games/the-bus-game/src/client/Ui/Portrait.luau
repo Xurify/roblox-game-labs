@@ -47,7 +47,7 @@ function Portrait.look(plan: any?, kid: string): Who
 			end
 		end
 	end
-	return { kind = kind, look = look, home = info.home }
+	return { kind = kind, look = look, home = Town.homeOf(kid) or info.home }
 end
 
 -- one of us, dressed as somebody of the Folk part: the same few functions

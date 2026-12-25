@@ -895,7 +895,19 @@ return function(Lab)
 						-- two real kids can be alike too: grabbed twice and still there, then it is one
 						if (seen[a] or 0) < 2 then
 							shot("two-alike")
-							if use(BusPlan.SEATS[a.seat].at.Position + Vector3.new(0, 1.6, 0), "grab", true) then
+							local spot = BusPlan.SEATS[a.seat].at.Position + Vector3.new(0, 1.6, 0)
+							local looks = false
+							for _, c in s.state.checks or {} do
+								looks = looks or c.by == me
+							end
+							if not looks then
+								if not use(spot, "check_card") then
+									use(spot, "check_card", true)
+								end
+								return true
+							end
+							shot("check-card")
+							if use(spot, "grab_kid") then
 								seen[a] = (seen[a] or 0) + 1
 								Lab.log("GRABS", a.id, "beside", a == f and o.id or f.id)
 							end

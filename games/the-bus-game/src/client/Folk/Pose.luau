@@ -1286,7 +1286,26 @@ return function(Folk: any)
 			TUG(self, P, self.tug, dt, sh)
 		end
 		local card = self.cardModel
-		if card and not rig.cardAt then
+		local side: number? = self.cardSide
+		if card and side then
+			-- up beside its face, one paw at the lower corner, turned to whoever wants to see it
+			self.cardK = min(1, self.cardK + dt * 3.5)
+			local k = ease(self.cardK)
+			local paw = v3(side * 0.93, sh.Y + 0.2 + 0.03 * sin(t * 2.2 + self.n), -0.5)
+			if side > 0 then
+				P.R = P.R:Lerp(paw, k)
+			else
+				P.L = P.L:Lerp(paw, k)
+			end
+			local to: any = self.cardTo
+			local spot: Vector3? = if to ~= nil then (to :: any)() else nil
+			P.gazeYaw, P.gazePitch, P.gazeCam, P.gazeAt = nil, nil, spot == nil, spot
+			if spot then
+				local d = self.root:PointToObjectSpace(spot)
+				P.turn = clamp(math.atan2(-d.X, -d.Z), -1, 1) * 0.6 * k
+			end
+			P.browUp, P.shut = max(P.browUp, 0.3), min(P.shut, 0.1)
+		elseif card and not rig.cardAt then
 			self.cardK = min(1, self.cardK + dt * 3.5)
 			local k = ease(self.cardK)
 			local lift = 0.05 * sin(t * 2.2 + self.n)
@@ -1652,7 +1671,12 @@ return function(Folk: any)
 
 		self:dangle(P, dt, lung)
 
-		if card then
+		if card and side then
+			local k = ease(self.cardK)
+			J.card = body
+				* cf(side * (0.7 + 0.84 * k), sh.Y - 0.5 + 1.12 * k + 0.03 * sin(t * 2.2 + self.n), -0.62)
+				* ang(0.1, side * 0.12, 0)
+		elseif card then
 			J.card = body * (rig.cardAt or (cf(0, sh.Y - 0.27 + 0.05 * sin(t * 2.2 + self.n), -0.86) * ang(0.2, 0, 0)))
 		end
 		local after: any = self.info.after

@@ -331,7 +331,7 @@ function Twist.set(self: any, now: any?)
 		self.kit.sound("body_creak")
 	end
 end
--- the mark on every bag: whose kid, which house
+-- the number on every bag: whose kid, which house
 function Twist.know(self: any, riders: { any })
 	for _, r in riders do
 		self.homes[r.rider.id] = r.rider.home

@@ -130,6 +130,31 @@ function Town.kind(kid: string): string?
 	return if k then Town.all or k.kind else nil
 end
 
+-- who lives with friends today, kid -> home. Ride sets it from the plan, so that every picture of a kid has the right cap
+Town.guests = {} :: { [string]: string }
+function Town.homeOf(kid: string): string?
+	local k = Town.KIDS[kid]
+	return Town.guests[kid] or (if k then k.home else nil)
+end
+function Town.visits(plan: any): { [string]: string }
+	local out: { [string]: string } = {}
+	local function see(r: any)
+		local k = Town.KIDS[r.kid]
+		if k and k.home ~= r.home then
+			out[r.kid] = r.home
+		end
+	end
+	for _, l in plan.legs do
+		for _, w in l.stop.waiting do
+			see(w.rider)
+		end
+		for _, kid in if l.wave then l.wave.kids else {} do
+			see(kid.wait.rider)
+		end
+	end
+	return out
+end
+
 -- Who opens the door for these kids: grown-ups are always what their kids are. In the Lantern House many families live side by
 -- side, so there the parents of whoever gets off come down. The first one is for the first kid. A friend who shares a house with
 -- a family of another kind finds its own grown-up beside theirs

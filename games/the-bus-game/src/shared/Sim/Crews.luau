@@ -935,7 +935,7 @@ function Bot.tasks(self: Bot): { Task }
 			return trip.riders[owner].rider.home == trip.riders[id].rider.home
 		end
 		if mine and trip.riders[mine] then
-			-- brothers and sisters have the same mark on their bags: whoever still has a wrong one
+			-- brothers and sisters have the same number on their bags: whoever still has a wrong one
 			for id, r in trip.riders do
 				local has = laps[id]
 				if

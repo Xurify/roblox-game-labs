@@ -6,7 +6,9 @@ local Client = script.Parent.Parent.Parent
 local Mesh = require(Client.Kit.Mesh)
 local Carve = require(Client.Road.Kit.Carve)
 local Craft = require(script.Parent.Craft)
+local Digits = require(Client.Kit.Digits)
 local House = require(script.Parent.House)
+local Marks = require(script.Parent.Marks)
 
 local Yard = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
@@ -414,19 +416,24 @@ function Yard.post(s: Set, at: Vector3, tall: number?, col: Color3?)
 end
 
 -- a letter box on a post, in the colour of the home
-function Yard.mailbox(s: Set, at: CFrame, col: Color3)
+-- in the colour of the house, its number on the end that looks to the street. mark = the name of the house (Marks)
+function Yard.mailbox(s: Set, at: CFrame, col: Color3, mark: string?)
 	s:put("plain", function(b)
 		b:box(v3(0.4, 3.2, 0.4), 0.08, cf(0, 1.6, 0), c(140, 98, 70))
 		local rings = {}
-		for i, z in { -0.95, 0.95 } do
+		for i, z in { -1.1, 1.1 } do
 			local ring = {}
-			for k, q in Carve.rounded(-0.62, 0.62, 3.2, 4.4, 0.55, 4) do
+			for k, q in Carve.rounded(-0.95, 0.95, 3.1, 4.75, 0.6, 4) do
 				ring[k] = v3(q.X, q.Y, z)
 			end
 			rings[i] = ring
 		end
 		b:loft(rings, col)
-		b:box(v3(0.12, 0.9, 0.3), 0.03, cf(0.7, 4.1, 0.2), c(248, 214, 110))
+		b:box(v3(0.12, 0.9, 0.3), 0.03, cf(1.03, 4.3, 0.2), c(248, 214, 110))
+		if mark then
+			b:box(v3(1.62, 1.18, 0.1), 0.045, cf(0, 3.92, 1.1), c(250, 238, 212))
+			Digits.draw(b, Marks.text(mark), cf(0, 3.92, 1.15), 0.96, Marks.INK, 0.2)
+		end
 	end, at)
 end
 

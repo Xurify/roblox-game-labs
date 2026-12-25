@@ -24,7 +24,8 @@
   f:want(what?)            only the body: "cold" "thirsty" "scared" "asleep" "fight" "aloft"
   f:fight(other?)  f:asleep(on)  f:sulk(on?)  f:mood(0 to 1)  f:wave(seconds?)  f:giggle()  f:proud()  f:offended()
   f:receive(item, honest)  "blanket", "cocoa". honest = false: it hovers, it floats.   f:clear(what?)
-  f:card(model?)           holds it in front of its chest
+  f:card(model?, side?, to?)   holds it in front of its chest. side = -1 left or 1 right: up beside its face, turned to the place
+                           that `to` gives, best from its seat
   f:lean(x)  f:brake(k)    the bus
   f:become(kind, look, home?, done?)   a puff, and it is somebody or something else
   f:plop(done?)            out of the disguise: from now on it is the alien
@@ -334,6 +335,8 @@ function Folk.new(parent: Instance, kind: string, look: number, options: any?): 
 		cardModel = nil :: Model?,
 		cardParts = nil :: any,
 		cardK = 0,
+		cardSide = nil :: number?,
+		cardTo = nil :: (() -> Vector3?)?,
 		bend = 0,
 		stop = 0,
 		mouth = "",
@@ -1113,11 +1116,12 @@ function Folk.receive(self: any, item: string, honest: boolean): number
 	return 5
 end
 
-function Folk.card(self: any, model: Model?)
+function Folk.card(self: any, model: Model?, side: number?, to: (() -> Vector3?)?)
 	if self.cardModel and self.cardModel ~= model then
 		self.cardModel:Destroy()
 	end
 	self.cardModel, self.cardParts = model, nil
+	self.cardSide, self.cardTo = side, to
 	if model then
 		local list: { BasePart }, offs: { CFrame } = {}, {}
 		local pivot = model:GetPivot()

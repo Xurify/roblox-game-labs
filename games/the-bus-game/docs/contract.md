@@ -6,7 +6,7 @@ Seven people build at the same time in seven worktrees. This page and four small
 |---|---|
 | [`src/shared/BusPlan.luau`](../src/shared/BusPlan.luau) | every place and every speed |
 | [`src/shared/TripTypes.luau`](../src/shared/TripTypes.luau) | the shape of the plan, the state and the kit, with a comment on every field |
-| [`src/shared/Town.luau`](../src/shared/Town.luau) | kids, homes, streets, colours, marks |
+| [`src/shared/Town.luau`](../src/shared/Town.luau) | kids, homes, streets, house colours and numbers |
 | [`src/shared/Sample.luau`](../src/shared/Sample.luau) | the first trip written by hand, to build and test with |
 
 `design.md` says what the game is. For numbers, names and messages **this page wins**, and where it and a `.luau` file differ, the file wins. `messages.md`, `stops.md` and `stop-interface.md` describe the old night game and go away with it.
@@ -232,6 +232,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `crew` | `list: { Member }` | somebody came, went, chose |
 | `point` | `user, at` | |
 | `doubt` | `id, by, on` | |
+| `check` | `id, by, on, card?` | somebody looks at the card of this kid, or has stopped. The card comes only with it; `state.checks` has all of them |
 | `say` | `line, by: id "radio" "family" "lou" "sign", words?` | ids from copy.md, never text |
 | `sit` | `user, n?` | a player sits down on seat `n`, without `n` gets up |
 | `gripe` | `id, list: { "cold" "hot" "scared" "fight" "dark" "mess" "ignored" }` | what this kid would tell at home. Empty: it is made up for |
@@ -252,7 +253,9 @@ Place and rule belong to the server; the client only shows a badge at the same p
 |---|---|---|
 | `wave:<id>`, `stop:<id>` | use | a kid on a card spot, 8 |
 | `kid:<id>` | use with blanket or cocoa in hand; hold 2 s scared or fight, 1 s asleep | 5 |
-| `grab:<id>`, `grab:t<thing id>` | use | 7 |
+| `check:<id>` | use with empty paws: a kid in its seat holds up its card (`Sim/Check`) | 7 |
+| `leave:<id>` | use: stop looking at it | |
+| `grab:<id>`, `grab:t<thing id>` | use. A kid in its seat only while you look at its card, or for 4 s right where mischief happened | 7 |
 | `box` | use, with the alien in hand | 5 |
 | `blanket`, `mop`, `broom`, `cork`, `bread`, `plank` | use: take, or put back | 5 |
 | `damp:<seat>` | use: pick up the damp blanket from that seat | 5 |
@@ -444,7 +447,7 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
 - `Places.new(kit, stop, plan) -> place`: `model`, `arrived()`, `greet(kids: { kid })` (door opens, family waves), `twins(on)`, `leaving()`, `step(dt)`, `destroy()`. Built for `stop.level`: front door, window or roof hatch, with ledge. `Places.load(list: { Stop })`.
 - `Places.workshop(kit) -> shop`: `model`, `gate(k)`, `parts(list)`, `sheet(id)`, `outline(id?)`, `carry(id, by)`, `bolt(id, k)`, `crane(id?)`, `roads(easy, pay)`, `lou`: his figure, `office`: Marge's lit glass office up five steps with a place for her figure at the window (`people.md`). The hall of today's depot is the start. Gates and arch at least 28 wide and 26 high.
 - **Petrol station (B):** a lit roof over `PETROL`, one pump, a little toilet house with a door that opens, a bench. The same place dry, on a jetty, and in a bubble of air. Its sign is by SIGNS.
-- House colour and mark from Town on the door, 2 studs wide, seen from the wheel.
+- House number and colour from Town on door and mailbox, 1.7 and 1 stud high, to be read from the door of the bus.
 - Not yours: cards, price tags (SIGNS), the kids who wait (glue puts them on the card spots).
 - **Stand-in:** a flat piece of ground, a wall with a door in the home's colour.
 - **Proof:** `scripts/demo.sh Places`: every place as it is seen from the wheel, from the door, and from the ground looking back at the bus; one house at all four levels.
@@ -468,7 +471,7 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
 
 ### 7 SIGNS
 - `Words.get(id, words?) -> string`: made from `copy.md` by `scripts/words.py`, never typed by hand. Run it again whenever copy.md changes; `check.sh` fails when they differ.
-- `Signs.new(kit) -> s`: `card(card) -> Model` (1.6 x 1, photo of the kid, colour, mark; `alive` waves), `read(card?)` large while you look at it, `route(plan, state)` on the strip: houses with colour and mark, one dot for each kid that is filled when it is home, the cloud; `want(figure, want?)` at 5.5 studs above the floor; `bubble(line, by, words)`; `radio(line)`; `paw(at, stripe)`, `doubt(figure, on)`; `price(item, at)`; `log(pages)`; `caught(left, need, done)`; `ticket(data, done)`; `over(data, done)`; `title(done)`, `stages(reached, done)`; `step(dt)`.
+- `Signs.new(kit) -> s`: `card(card) -> Model` (1.6 x 1, photo of the kid, name, number on the colour of its house; `alive` waves), `read(card?)` large while you look at it, `route(plan, state)` on the strip: houses with colour and number, one dot for each kid that is filled when it is home, the cloud; `want(figure, want?)` at 5.5 studs above the floor; `bubble(line, by, words)`; `radio(line)`; `paw(at, stripe)`, `doubt(figure, on)`; `price(item, at)`; `log(pages)`; `caught(left, need, done)`; `ticket(data, done)`; `over(data, done)`; `title(done)`, `stages(reached, done)`; `step(dt)`.
 - **New, from `polish.md`:**
   - `guide(state, you)`: works out by itself, from the state alone, what this player should do next (`Ui/Guide.pick(state, you) -> (id, at: Vector3)?`, a pure function with a test), shows it on one enamel plate top right (`job_<what>` in copy.md, at most five words), gives the thing a warm breathing rim, and an arrow at the edge of the picture while it is out of view. Each kind of job only the first two times ever; `you.log` says what somebody has done. Never two at once, never during a chase or a danger.
   - `note(at: CFrame, id)`: masking tape with handwriting, `note_<what>`, in the bus and the workshop.

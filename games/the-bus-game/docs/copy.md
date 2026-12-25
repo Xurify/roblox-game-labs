@@ -107,6 +107,9 @@ Word rules used throughout:
 | act_point | prompt | pointing at object or kid | Point here |
 | act_suspect | prompt | placing question mark | Mark as suspect |
 | act_grab | prompt | grabbing a suspect | Catch fake |
+| act_check_card | prompt | a kid in its seat: it holds up its card | Check card |
+| act_grab_kid | prompt | while you look at its card | Grab |
+| act_leave | prompt | while you look at its card: it is fine | Leave |
 | act_box | prompt | holding caught alien by box | Put fake in box |
 | act_sorry | prompt | wrongly accused kid | Say sorry |
 | act_blanket_take | prompt | blanket shelf | Take blanket |
@@ -1223,7 +1226,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_tw_03 | Marge Novak | twist: power cut | The town power is out and lamps burn down. Keep lighting them. |
 | rad_tw_04 | Marge Novak | twist: all kids asleep | All the kids are sleepy today, so carry them to their doors. |
 | rad_tw_05 | Marge Novak | twist: class trip with twins | It's a class trip with twins. Twins always want the same thing. |
-| rad_tw_06 | Marge Novak | twist: wrong bags | Every kid has the wrong bag. Swap them until the marks match. |
+| rad_tw_06 | Marge Novak | twist: wrong bags | Every kid has the wrong bag. Swap them until the numbers match. |
 | rad_tw_08 | Marge Novak | twist: more fakes | Careful at the doors today, there are more fakes than usual. |
 | rad_tw_09 | Marge Novak | twist: fog | It's foggy and the mirror mists up. Wipe it or open a window. |
 | rad_tw_10 | Marge Novak | twist: wind | Strong wind today. Hold the wheel and keep the windows shut. |

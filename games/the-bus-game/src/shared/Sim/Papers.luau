@@ -56,7 +56,8 @@ function Papers.wrong(rider: any, card: any, route: { string }): { [string]: boo
 	end
 	local here = false
 	for _, home in route do
-		here = here or Town.HOMES[home].number == Papers.number(card)
+		local h = Town.HOMES[home]
+		here = here or h ~= nil and h.number == Papers.number(card)
 	end
 	if not here then
 		out.number = true

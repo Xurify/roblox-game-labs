@@ -49,3 +49,31 @@ Title 9, card 9, act signs 8, wishes 8, radio 9, shift report 9, run over 8, pau
 ## Played
 01:26 to 01:32, this branch joined for one run with rules, crew, folk, trouble and water: `play.sh` trip 1, 377 s, one trip finished, exit code 0, no error of ours. Before that five trips on this branch alone. None counted as finished: time ran out in the workshop once, then the simulated driver got stuck in the door frame three times, then it ran out of courage at the last stop. The first had an error in Bus, the fourth the one of the help below, the fifth none.
 Found only by playing: the help fell over at every fallen tree and froze all signs until the trouble was gone (now tested with twelve simulated trips); the last word of every radio line lay under the radio; a sign that moves with you started small again at every step.
+
+## 2026-12-25: house numbers instead of symbols, and Check card
+The owner did not understand the small symbols on the caps. Number, colour and `Check card` were agreed with the owner step by step and tried in a playable mock-up. What stands under "we" was decided while building, nobody was there to ask.
+
+| What | Why | Based on | Against it |
+|---|---|---|---|
+| Every home has one number (1 or 2 digits, none twice, not in the order of the trip) and one colour. The whole cap has the colour, ribbon and ball stay light. Door, mailbox, card, school bag and route strip show number and colour | A number needs no legend. The symbols had to be learned | **Owner** | |
+| The sixteen colours were searched by a program: two houses that can meet in one trip are at least 0.09 apart in OKLab, also for eyes without one kind of cone (Machado 2009, full strength) | Colour is a quick sign for everybody, the number is always there as well | **Measured**, `tests/houses.spec.luau` | Some houses lost their old colour: the hares are wine red, not red. Whether they look soft and like a storybook is decided in Studio |
+| Houses of the same kind of animal may be closer in colour (24 and 77, 8 and 50, 58 and 84, 35 and 12) | They are never in one trip | we, spec | |
+| The number on the door is 1.7 studs high, on the mailbox 1. Lantern House got a mailbox and a door in its colour | To be read from the door of the bus. Seen in pictures made outside Studio | we | The mailbox is a third larger than before |
+| The things around a house (carrots, apples, the star over the ducks' door) stay | They are scenery and no sign for a home any more | we | the star was the old symbol of that house |
+| The card shows photo, name, one line (the family) and the number. Stop, trip stamp and symbol are gone | Photo, name, number is what you compare. The one line stays because the nonsense of a fake card needs a place in which an honest card has something, too | **Owner**, the line: we | |
+| Every fake in a seat has a mistake on its card: photo, colour or number, by the seed. One trip never has only one kind. Honest cards never have a mistake | So a right card always means a real kid, and a look is never for nothing | **Owner** for the kinds, we for "every" | Whoever checks everybody finds everybody. It costs time instead of luck |
+| The fake with the stolen card keeps it, with the waving photo and the nonsense. The house on it is by the seed the one of its cap, another one, or none | Its card leads to the kid under the tree, so the photo has to be that kid | we | |
+| "No house has this number": a number that is nowhere in town, on the colour of the cap | If the colour were wrong as well it would be two mistakes | we | |
+| A fake that changes into a copy later has a new card with another mistake | Of two alike, a look at both cards says which one | we | |
+| `Check card` is the first key on a kid that wants nothing, `Lead` the second. A wish comes first, then `Check card` is the second | Looking is what you do most | **Owner** | `Lead` moved from the first key to the second |
+| Grab works only 0.7 s after the card came up | The same key begins to look and grabs. Pressing twice must not hurt a real kid | we, spec | |
+| A look is not possible while the kid sleeps, floats, is frozen, stands at its door or wears the costume | It has no paw free, or is not in its seat | we | |
+| Right where mischief has just happened (that seat and the one beside it) everybody can be grabbed at once for 4 s, honest or not | "Making mischief" is to be grabbed directly, and offering it only on the fake would tell who it was | **Owner** for the rule, we for the way | Between two neighbours it is a guess |
+| The clients get the card of a kid from the storm only when somebody looks at it | It used to be in the plan of the trip, where a changed client could read it | we, spec | the cards at the doors are still in the plan, they are held up for all to see |
+| The photo and the painted faces wear the cap of the house where the kid stays today | A friend for the night had the cap of its own family on the photo: an honest kid with a mistake | we, found while building | |
+| Bots look before they grab instead of trying a blanket. A careful one also looks now and then without a reason | They have to, a grab needs a look now | **Measured**: 20 runs each, before and after | |
+
+Where a symbol stood for a home, all found with `rg`: the caps (`Folk/Dress`), school bags (`Folk/Dress`, twist "bags"), doors and hanging signs (`Places/Kit/Marks`), bus card near and far (`Ui/Card`), route strip (`Ui/Route`), the enamel button `Set.mark`, its pictures (`Ui/Marks`, `Ui/Stock`), the picture of the twist on the workshop door (`Places/Workshop/Board`), the plain stand-ins (`Plain/Signs`, `Plain/Folk`), one radio line (`rad_tw_06`), two texts of the manual. The ticket, the review and the "kids" gauge had only the ribbon on a painted cap: the whole cap has the colour now. Seats, price tags, tutorial, guide, jobs, settings and log book had none.
+`Town.HOMES[...].mark` is still there, but only as the name of the way a house is built. Nobody sees it.
+
+Not seen in Studio yet: the pose of the kid with its card, the card on the screen, the strip, light and cloth.

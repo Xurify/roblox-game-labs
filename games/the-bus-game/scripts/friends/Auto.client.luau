@@ -312,6 +312,8 @@ local function help(s: any)
 	if hunt then
 		local f = s.figures[hunt]
 		if f and f.seat then
+			use(seat(f), "check:" .. hunt)
+			task.wait(1)
 			use(seat(f), "grab:" .. hunt)
 			return
 		end
