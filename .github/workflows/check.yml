@@ -1,0 +1,81 @@
+name: check
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      game: { description: "folder in games/", default: the-bus-game }
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    outputs:
+      games: ${{ steps.find.outputs.games }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: find
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          GAME: ${{ inputs.game }}
+        run: |
+          if [ -n "$BASE" ]; then
+            list=$(git diff --name-only "$BASE...HEAD" | sed -nE 's#^games/([^/]+)/.*#\1#p' | sort -u)
+            # the tools themselves changed: prove them on the biggest game
+            git diff --name-only "$BASE...HEAD" | grep -qE '^(\.github|lab/types|lab/crews|scripts/cloud)' && list="$list"$'\n'the-bus-game
+          else
+            list="$GAME"
+          fi
+          games=$(echo "$list" | sort -u | while read -r g; do [ -n "$g" ] && [ -f "games/$g/scripts/check.sh" ] && echo "$g"; done | jq -Rnc '[inputs]')
+          echo "games=$games" | tee -a "$GITHUB_OUTPUT"
+  check:
+    needs: changed
+    if: needs.changed.outputs.games != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ${{ fromJSON(needs.changed.outputs.games) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.rokit
+          key: rokit-${{ hashFiles(format('games/{0}/rokit.toml', matrix.game)) }}
+      - run: bash scripts/cloud-setup.sh "$GAME"
+        env: { GAME: "${{ matrix.game }}" }
+      - run: bash "games/$GAME/scripts/check.sh"
+        env: { GAME: "${{ matrix.game }}" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.game }}
+          path: games/${{ matrix.game }}/build/*.rbxl
+          retention-days: 14
+  crews:
+    needs: changed
+    if: contains(fromJSON(needs.changed.outputs.games), 'the-bus-game')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.rokit
+          key: rokit-${{ hashFiles('games/the-bus-game/rokit.toml') }}
+      - run: bash scripts/cloud-setup.sh the-bus-game
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -o pipefail
+          export PATH="$HOME/.rokit/bin:$PATH"
+          before=()
+          if [ -n "$BASE" ]; then
+            git worktree add -q ../before "$BASE"
+            before=(../before/games/the-bus-game)
+          fi
+          python3 lab/crews.py 60 games/the-bus-game "${before[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
