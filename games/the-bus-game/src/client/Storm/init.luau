@@ -5,6 +5,7 @@ leaves a strip of evening light in front; wind with things out of other people's
 where kids wait at the kerb; and the covered bridge in which it all falls silent. docs/contract.md, part 5.
   Storm.new(kit) -> s
   s:lead(seconds)  s:wave(k)  s:caught(k)  s:bridge(dist?)  s:strike(at?)  s:step(dt)
+  s.look   what the bear in it shows right now (Sim/Bear), also for the mirror
 Once caught, the same six pieces of wall close to a ring that turns round the bus. ]]
 local Client = script.Parent
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
@@ -14,6 +15,8 @@ local Clouds = require(script.Clouds)
 local Things = require(script.Things)
 local Bridge = require(script.Bridge)
 local Kerb = require(script.Kerb) :: any
+local Drawn = require(script.Bear)
+local Bear = require(game:GetService("ReplicatedStorage").Shared.Sim.Bear)
 local Look: any = (require :: any)(Client.Road.Look)
 
 local Storm = {}
@@ -22,6 +25,7 @@ local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
 local pi, sin, cos, clamp, exp = math.pi, math.sin, math.cos, math.clamp, math.exp
 local AWAY = cf(0, -900, 0)
+local ME = game:GetService("Players").LocalPlayer :: Player
 
 local PIECES = 6
 local LEAF = { c(214, 142, 58), c(196, 100, 48), c(150, 146, 64), c(228, 174, 78), c(168, 84, 62) }
@@ -47,29 +51,22 @@ local function load(self: any)
 	end
 	-- far away there is weather inside it: a light behind the heaps, without a sound
 	local soft = Clouds.glow()
-	for i = 1, 4 do
+	for i = 1, 3 do
 		local p = Fx.part(self.box, Vector3.one, AWAY, Color3.new(1, 1, 1))
 		p.Transparency = 1
 		local g = Instance.new("BillboardGui")
-		g.Size = if i == 4 then UDim2.fromScale(68, 51) else UDim2.fromScale(190, 150)
+		g.Size = UDim2.fromScale(190, 150)
 		g.LightInfluence, g.MaxDistance, g.Adornee = 0, 1500, p
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency, image.ImageTransparency, image.Size = 1, 1, UDim2.fromScale(1, 1)
-		-- the fourth is no light. It looks into the bus once when it has caught you, for a blink
-		local picture = if i == 4 then Clouds.face() else soft
-		if picture then
-			image.ImageContent = picture
+		if soft then
+			image.ImageContent = soft
 		else
 			image.Visible = false
 		end
 		image.Parent = g
 		g.Parent = p
-		local sheet = { part = p, image = image, wait = i * 1.7, age = 9, ring = false }
-		if i == 4 then
-			self.face = sheet
-		else
-			self.sheets[i] = sheet
-		end
+		self.sheets[i] = { part = p, image = image, wait = i * 1.7, age = 9, ring = false }
 	end
 	do
 		-- two panels side by side that stand still at the end of the world. A picture that turns to the camera stood right before
@@ -194,6 +191,8 @@ function Storm.new(kit: any): any
 	for i = 1, 5 do
 		self.curls[i] = curl(self, i)
 	end
+	self.bear = Drawn.new(kit, self.box)
+	Storm.last = self -- for the test runs
 	task.spawn(load, self)
 	return self
 end
@@ -362,18 +361,7 @@ local function clouds(self: any, dt: number)
 		end
 		q.image.ImageTransparency = 1 - k * 0.75
 	end
-	local face = self.face
-	if face then
-		if self.ring > 0.9 and not face.seen and self.flash > 0.5 then
-			face.seen, face.age = true, 0
-			face.part.CFrame = cf(-39, 31, -125)
-			face.image.ImageColor3 = c(196, 226, 226)
-		elseif self.inside == 0 then
-			face.seen = false
-		end
-		face.age += dt
-		face.image.ImageTransparency = 1 - clamp(math.min(face.age * 9, (0.75 - face.age) * 3), 0, 1) * 0.8
-	end
+	self.reach = R
 	-- over the road ahead there is always a strip of evening left, until the ring has closed
 	local evening = self.evening
 	if evening then
@@ -402,11 +390,68 @@ local function clouds(self: any, dt: number)
 	end
 end
 
+-- ---------------------------------------------------------------- the bear in it
+-- its cloud in the light of the land it stands over: lit side and shade
+local COATS: { [string]: { Color3 } } = {
+	evening = { c(212, 146, 160), c(66, 57, 114) },
+	near = { c(150, 128, 166), c(42, 42, 88) },
+	sky = { c(220, 156, 172), c(84, 70, 134) },
+	deep = { c(128, 160, 186), c(30, 62, 102) },
+}
+local function bear(self: any, dt: number, state: any, plan: any, leg: any)
+	if not plan or not state then
+		return
+	end
+	if self.bearOf ~= plan then
+		self.bearOf, self.mind = plan, Bear.new(plan.trip)
+		self.bear.side = if plan.trip % 10 == 0 then -1 else 1
+	end
+	local lit = false
+	for _, on in state.lamps or {} do
+		lit = lit or on
+	end
+	local deep = state.water == "dive"
+	local road = state.phase == "road"
+	local part = if leg and road then Fx.dist(self.kit) / (leg.seconds * BusPlan.DRIVE) else 0
+	local look = Bear.step(self.mind, dt, {
+		lead = self.shown,
+		wave = self.want > 0,
+		caught = self.inside > 0,
+		still = state.phase == "stop",
+		calm = road and leg ~= nil and not leg.wave and not state.danger and part > 0.2 and part < 0.7,
+		dark = not lit,
+		land = if deep
+			then "DEEP"
+			elseif self.kit.road.kind == "SKY" then "SKY"
+			elseif state.water ~= "dry" and state.water then "RIVER"
+			else "HILL",
+	})
+	self.look = look
+	if look.body > 0.9 and not self.known then
+		self.known = true
+		ME:SetAttribute("BearSeen", true)
+	end
+	if look.event == "reveal" then
+		self.kit.sound("storm_closes", v3(0, 30, 120), 0.35)
+	end
+	local coat = if deep then COATS.deep elseif self.kit.road.kind == "SKY" then COATS.sky else COATS.evening
+	local k = if deep then 0 else clamp(math.max(self.k, (16 - self.shown) / 16), 0, 1)
+	Drawn.step(self.bear, dt, {
+		look = look,
+		far = self.reach or 200,
+		lit = coat[1]:Lerp(COATS.near[1], k),
+		dark = coat[2]:Lerp(COATS.near[2], k),
+		flash = self.flash,
+	})
+end
+
 -- ---------------------------------------------------------------- wind
 local function wind(self: any, dt: number)
 	local force = math.max(self.k, self.ring) * (1 - self.hush)
 	-- a little of it already when the storm is close
 	force = math.max(force, clamp((22 - self.shown) / 22, 0, 1) * 0.5 * (1 - self.hush))
+	-- when it lifts its head the wind holds its breath
+	force *= 1 - (if self.look then self.look.hush else 0)
 	local rng: Random = self.rng
 	local speed = Fx.speed(self.kit)
 	local t: number = self.t
@@ -689,6 +734,7 @@ function Storm.step(self: any, dt: number)
 	end
 	self.hush = hush
 	clouds(self, dt)
+	bear(self, dt, state, plan, leg)
 	wind(self, dt)
 	lightning(self, dt)
 end

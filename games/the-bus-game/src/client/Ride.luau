@@ -4750,6 +4750,9 @@ function Ride.step(dt: number)
 	plainCall(D.crew.paws, "step", workspace.CurrentCamera, dt)
 	stepFoam()
 	call(storm, "step", dt)
+	if storm and storm.look then
+		call(D.bus.mirror, "storm", storm.look)
+	end
 	call(water, "step", dt)
 	if state.water == "dive" then
 		-- a repair on the road needs air to breathe, and nobody walks out of it

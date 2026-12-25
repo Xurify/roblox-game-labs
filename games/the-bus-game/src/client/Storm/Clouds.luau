@@ -9,7 +9,7 @@ local Paint = require(Road.Kit.Paint)
 local Clouds = {}
 local v3 = Vector3.new
 local c = Color3.fromRGB
-local pi, sin, cos, clamp, noise = math.pi, math.sin, math.cos, math.clamp, math.noise
+local sin, cos, clamp, noise = math.sin, math.cos, math.clamp, math.noise
 local WHITE = Color3.new(1, 1, 1)
 type B = Carve.Builder
 
@@ -270,27 +270,6 @@ function Clouds.bolt(seed: number): B
 	end
 	run(v3(rng:NextNumber(-20, 20), 260, 0), v3(0, -1, 0), 262, 1.5, 0)
 	return b
-end
-
--- What you see in it for a blink: two whirls and a wide mouth. Nobody will believe you
-function Clouds.face(): Content?
-	return Paint.image(256, 192, function(px: number, py: number)
-		local x, y = px / 128 - 1, py / 96 - 1
-		local a = 0
-		for _, s in { -1, 1 } do
-			local ex, ey = (x - s * 0.45) / 0.34, (y + 0.28) / 0.44
-			local d = math.sqrt(ex * ex + ey * ey)
-			local t = math.atan2(ey, ex * s)
-			local arm = math.abs(((t / (2 * pi) + d * 1.7) % 1) - 0.5) * 2
-			local on = clamp((arm - 0.46) * 5, 0, 1) * clamp((1 - d) * 5, 0, 1)
-			a = math.max(a, on, clamp((0.17 - d) * 12, 0, 1))
-		end
-		-- the mouth: a long crooked smile
-		local bend = 0.42 + 0.2 * (1 - (x / 0.8) ^ 2) + 0.05 * sin(x * 16)
-		local thick = 0.085 * math.sqrt(math.max(0, 1 - (x / 0.8) ^ 2))
-		a = math.max(a, clamp((thick - math.abs(y - bend)) * 16, 0, 1))
-		return 0.92, 0.96, 1, a * 0.95
-	end)
 end
 
 function Clouds.soft(): Content?

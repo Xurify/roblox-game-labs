@@ -13,6 +13,7 @@ have the same distance on the glass. So the ten places (five rows, two sides) ca
   mirror:lamp(row, k)            how bright that row is
   mirror:benches(open)           as Inside
   mirror:sky(color), mirror:dark(k)   behind the windows; dark 1 = the storm is right behind
+  mirror:storm(look)             its two lights in the back window, and its head once it shows itself (Sim/Bear)
   mirror:seen(camera), mirror:step(dt, camera) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -604,6 +605,59 @@ end
 function Mirror.dark(self: Mirror, k: number)
 	self.night.ImageTransparency = k * 0.94
 	self.night.BackgroundColor3 = Color3.fromRGB(70, 86, 128):Lerp(Color3.fromRGB(6, 8, 14), k)
+end
+
+-- In the window at the back: two lamps far away, higher from trip to trip, and in the end ears round them
+function Mirror.storm(self: Mirror, look: any)
+	local me: any = self
+	local z = FAR[5] + 7.3
+	local b = me.bear
+	if not b then
+		local function ball(name: string, size: number, color: Color3, neon: boolean): BasePart
+			local p = Carve.part(me.world, Vector3.one * size, cf(0, 8, z), color)
+			p.Shape, p.Name, p.Transparency = Enum.PartType.Ball, name, 1
+			p.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			return p :: BasePart
+		end
+		local fur = Color3.fromRGB(150, 118, 160)
+		b = {
+			eyes = {
+				ball("StormEye", 0.42, Color3.fromRGB(255, 206, 120), true),
+				ball("StormEye", 0.42, Color3.fromRGB(255, 206, 120), true),
+			},
+			head = {
+				ball("StormHead", 2.1, fur, false),
+				ball("StormEar", 0.8, fur, false),
+				ball("StormEar", 0.8, fur, false),
+			},
+			key = "",
+		}
+		me.bear = b
+	end
+	-- a new picture only when something in it has changed
+	local function r(x: number): number
+		return math.floor(x * 24 + 0.5) / 24
+	end
+	local eyes, open, up, body = r(look.eyes), r(look.open), r(look.up), r(look.body)
+	local key = eyes .. " " .. open .. " " .. up .. " " .. body
+	if key == b.key then
+		return
+	end
+	b.key = key
+	local y = 7.35 + up * 0.75
+	for i, p in b.eyes do
+		local s = if i == 1 then -1 else 1
+		p.Size = v3(0.42, math.max(0.42 * open, 0.05), 0.3)
+		p.CFrame = cf(s * (0.3 + 0.16 * body), y, z - 0.5 - body * 0.9)
+		p.Transparency = 1 - eyes
+	end
+	for i, p in b.head do
+		p.CFrame = if i == 1
+			then cf(0, y - 0.35 - (1 - body) * 1.4, z)
+			else cf((i * 2 - 5) * 0.72, y + 0.62 - (1 - body) * 1.6, z)
+		p.Transparency = if body > 0.02 then 0 else 1
+	end
+	self.dirty = true
 end
 
 -- the old bus calls this for things that are bought; here it only asks for a new picture
