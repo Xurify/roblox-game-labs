@@ -107,6 +107,31 @@ return function(t: any)
 			t.ok(said, "a no for whoever asked")
 		end
 	end)
+	t.test("every request gets an answer, a dropped one a quiet no", function()
+		local function answer(tr: any, ...): any
+			tr.out = {}
+			tr:act(-2, ...)
+			t.eq(#tr.out, 1)
+			local e = tr.out[1]
+			t.eq(e[1], "no")
+			t.eq(e[3], -2, "only for whoever asked")
+			return e[2]
+		end
+		local tr = road()
+		t.ok(answer(tr, "use", "wave:1").quiet, "nobody waits on the road")
+		tr.members[-2].curled = true
+		for _, ask in { { "wheel", true }, { "use", "blanket" }, { "hold", "up:-1", true } } do
+			t.ok(answer(tr, table.unpack(ask)).quiet, "curled: " .. ask[1])
+		end
+		-- letting go is no request, and a hold that begins needs no no
+		tr.members[-2].curled = false
+		tr.out = {}
+		tr:act(-2, "hold", "sing", true)
+		tr:act(-2, "hold", "nothing", false)
+		for _, e in tr.out do
+			t.ok(e[1] ~= "no", "no refusal")
+		end
+	end)
 	t.test("the wheel becomes available to a friend when the driver goes idle", function()
 		local tr = road()
 		tr:act(-2, "wheel", true)

@@ -3060,6 +3060,9 @@ function hear.part(d)
 	end
 end
 function hear.no(d)
+	if type(d) == "table" and d.quiet then
+		return -- only for the log
+	end
 	local kind = type(d) == "table" and type(d.job) == "string" and string.match(d.job, "^%a+") or nil
 	if not Hands.refused(kind) then -- else the key is still down, and it begins as soon as you are close enough
 		D.kit.sound("no")
