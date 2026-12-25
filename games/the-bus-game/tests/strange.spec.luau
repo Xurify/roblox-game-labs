@@ -128,7 +128,7 @@ return function(t)
 		end
 		t.eq(ends(log), "right")
 		local _, pass2, log2 = ride(12, "eye")
-		pass2(Tune.SIGN + Tune.EYE + 2)
+		pass2(Tune.SIGN + Tune.EYE_LOOK + 2)
 		t.eq(ends(log2), "wrong")
 	end)
 	t.test("the station that is none pulls, and whoever steers left is past it", function()

@@ -63,10 +63,10 @@ return function(H: any): any
 				end
 			end
 		elseif d.id == "substitute" then
-			d.at = H.vec(self, 0, self.tune.SUB_FROM)
+			d.at = H.vec(self, 0, self.tune.SUB_START)
 			d.stood = {}
 		elseif d.id == "boots" then
-			d.at = H.vec(self, 0, self.tune.SUB_FROM)
+			d.at = H.vec(self, 0, self.tune.SUB_START)
 			d.steps, d.nextStep = 0, 0
 		elseif d.id == "otherbus" then
 			d.honks = 0
@@ -118,7 +118,7 @@ return function(H: any): any
 		end
 		if d.id == "substitute" then
 			local k = Strange.walked(self, d)
-			d.at = H.vec(self, 0, tune.SUB_FROM + (tune.SUB_TO - tune.SUB_FROM) * k)
+			d.at = H.vec(self, 0, tune.SUB_START + (tune.SUB_END - tune.SUB_START) * k)
 			for _, u in self.order do
 				local m = self.members[u]
 				-- whoever drives has to move, and so do bots who are on their way to something burning
@@ -165,7 +165,7 @@ return function(H: any): any
 					over(self, d, false)
 					return true
 				end
-				local z = tune.SUB_FROM + d.steps * tune.BOOTS_STEP
+				local z = tune.SUB_START + d.steps * tune.BOOTS_STEP
 				local spot = H.pieces(self, "lay", "boots", H.vec(self, if d.steps % 2 == 0 then 0.8 else -0.8, z))
 				if spot then
 					d.last, d.at = spot.id, spot.at
@@ -178,7 +178,7 @@ return function(H: any): any
 			end
 			if shut then
 				over(self, d, true, d.by)
-			elseif since > tune.EYE then
+			elseif since > tune.EYE_LOOK then
 				over(self, d, false)
 			end
 		elseif self.dist < d.dist then

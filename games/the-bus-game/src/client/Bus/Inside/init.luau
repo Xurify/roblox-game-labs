@@ -107,8 +107,8 @@ type Self = typeof(setmetatable(
 	Inside
 ))
 
-local WARM = Color3.fromRGB(255, 190, 118)
-local HONEY = Color3.fromRGB(255, 174, 92)
+local WARM = Color3.fromRGB(255, 212, 158)
+local HONEY = Color3.fromRGB(255, 200, 138)
 local SNUG = Color3.fromRGB(176, 104, 44) -- the same on a glowing surface, which comes out brighter than its colour
 
 function Inside.new(parent: Instance): Self
@@ -192,7 +192,7 @@ function Inside.new(parent: Instance): Self
 	Art.flushBatch(model)
 	local lights: { PointLight } = {}
 	for row, z in BusPlan.ROW_Z do
-		local bulb = Carve.part(model, Vector3.one * 0.2, cf(0, 7.7, z), Color3.new(1, 1, 1))
+		local bulb = Carve.part(model, Vector3.one * 0.2, cf(0, 6.8, z), Color3.new(1, 1, 1))
 		bulb.Transparency = 1
 		bulb.Name = "RowLight"
 		local l = Instance.new("PointLight")
@@ -489,11 +489,11 @@ function Inside.step(self: Self, dt: number)
 	for row, light in self.lights do
 		local a, b = self:glow(row * 2 - 1), self:glow(row * 2)
 		local k = (a + b) / 2
-		light.Brightness = 0.72 * k * self.bright * (1 + 0.14 * self.snug)
+		light.Brightness = 0.54 * k * self.bright * (1 + 0.14 * self.snug)
 		light.Color = WARM:Lerp(HONEY, self.snug)
 		light.Enabled = k > 0.02
 		-- the light leans to the side that still burns
-		(light.Parent :: BasePart).Position = v3((b - a) * 3, 7.7, BusPlan.ROW_Z[row])
+		(light.Parent :: BasePart).Position = v3((b - a) * 3, 6.8, BusPlan.ROW_Z[row])
 	end
 	self.cab.Brightness = if self.lit then 0.5 else 0.12
 	local fun = self.fun

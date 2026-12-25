@@ -30,7 +30,7 @@ float bank(vec3 p){float d=1e3,seed=part*7.3;
   q=9.+h(vec3(k,seed,7.))*11.;d=smin(d,ell(p-vec3(x+h(vec3(k,seed,8.))*24.,y+17.,9.),vec3(q*1.2,q,q)),4.);}
  d=smin(d,max(p.y-46.,abs(p.z-14.)-10.),10.);
  return d-(puff(p*.045+seed)-.46)*13.;}
-float map(vec3 p){if(part>2.5)return bank(p);float amp;float d=part>1.5?paw(p,amp):bear(p,amp);return d-(puff(p*.075)-.46)*12.*amp;}
+float map(vec3 p){if(part>2.5)return bank(p+vec3(0.,58.*pow(smoothstep(.4,1.,abs(p.x)/92.),1.4),0.));float amp;float d=part>1.5?paw(p,amp):bear(p,amp);return d-(puff(p*.075)-.46)*12.*amp;}
 void main(){vec2 u=(gl_FragCoord.xy/size*2.-1.);vec3 eye,rd;
  if(part<.5){vec3 o=vec3(0.,37.,-190.);eye=o;rd=normalize(vec3(u.x*54.,u.y*48.,190.));}
  else if(part<1.5){ // the head from below, looking down at us

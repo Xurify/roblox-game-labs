@@ -605,6 +605,9 @@ function Trip.feel(player: Player, steer: any, slow: any, arms: any)
 end
 
 -- ---------------------------------------------------------------- the tester panel, only in Studio
+-- which trip shows each of them best
+local MEET: { [any]: number } =
+	{ substitute = 7, otherbus = 9, falsestation = 10, eye = 14, light = 14, boots = 7, lanternfish = 14 }
 function Trip.testing(player: Player, what: any, value: any)
 	local m = byUser[player.UserId]
 	if not m or type(what) ~= "string" then
@@ -622,6 +625,11 @@ function Trip.testing(player: Player, what: any, value: any)
 		end
 		run:begin((value - 1) // 5 * 5 + 1)
 		run.number = value
+		again()
+	elseif what == "meet" and MEET[value] then
+		m.data.trips = math.max(1, m.data.trips)
+		run:begin((MEET[value] - 1) // 5 * 5 + 1)
+		run.number, run.meet = MEET[value], value
 		again()
 	elseif what == "hand" and Hand.find(value) then
 		-- to the trip before which it is handed over, as if only this one were still missing

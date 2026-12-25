@@ -13,6 +13,7 @@ local Fittings = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos = math.pi, math.sin, math.cos
 local C = Art.colour
+local RAIL = Color3.fromRGB(40, 104, 78) -- the green of the seats and sashes
 local CEILING = 12.4
 
 -- ---------------------------------------------------------------- lamps
@@ -205,18 +206,18 @@ function Fittings.rails(model: Model)
 			}, 5),
 			0.1,
 			8,
-			C.teal
+			RAIL
 		)
 		for _, z in { -5.75, 0.75, 7.25, 13.75 } do
-			b:tube({ v3(x, 10, z), v3(x, 12.4, z) }, 0.07, 6, C.teal)
+			b:tube({ v3(x, 10, z), v3(x, 12.4, z) }, 0.07, 6, RAIL)
 		end
 	end
 	-- posts to hold on to: by the door and at the end of the driver's board, twisted like a barber's pole
 	for _, p in { v3(5.3, 0, -13), v3(-2.3, 0, -14.7) } do
-		b:tube({ p, p + v3(0, CEILING, 0) }, 0.13, 9, C.teal)
+		b:tube({ p, p + v3(0, CEILING, 0) }, 0.13, 9, RAIL)
 		for _, y in { 0, CEILING } do
 			local up = if y == 0 then CFrame.identity else ang(pi, 0, 0)
-			b:lathe({ v2(0.36, 0), v2(0.3, 0.1), v2(0.14, 0.24) }, 12, cf(p + v3(0, y, 0)) * up, C.teal)
+			b:lathe({ v2(0.36, 0), v2(0.3, 0.1), v2(0.14, 0.24) }, 12, cf(p + v3(0, y, 0)) * up, RAIL)
 		end
 		local wrap = {}
 		for i = 0, 40 do
@@ -276,10 +277,10 @@ function Fittings.shelves(model: Model)
 		for i = 0, 3 do
 			b:box(v3(0.28, 0.1, 5.3), 0.03, cf(at(7.25 + i * 0.4, 9.88, 0)), C.honey)
 		end
-		b:tube({ at(7.06, 10.36, -2.6), at(7.06, 10.36, 2.6) }, 0.08, 8, C.teal)
+		b:tube({ at(7.06, 10.36, -2.6), at(7.06, 10.36, 2.6) }, 0.08, 8, RAIL)
 		for _, dz in { -2.5, 2.5 } do
 			b:box(v3(1.6, 0.14, 0.18), 0.04, cf(at(7.85, 9.77, dz)), C.oak)
-			b:tube({ at(7.06, 9.75, dz), at(7.06, 10.36, dz) }, 0.08, 8, C.teal)
+			b:tube({ at(7.06, 9.75, dz), at(7.06, 10.36, dz) }, 0.08, 8, RAIL)
 		end
 	end
 	b:shade({ low = 0.88, high = 1.05, under = 0.2, grain = 0.08 })

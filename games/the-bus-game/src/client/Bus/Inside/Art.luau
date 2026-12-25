@@ -36,7 +36,7 @@ Art.colour = {
 	rose = c(226, 142, 128),
 	coat = c(250, 196, 44), -- the yellow of the game
 	coatDeep = c(222, 150, 28),
-	burn = c(154, 112, 70), -- a lit lamp as Neon, which comes out far brighter than its colour
+	burn = c(172, 156, 126), -- a lit lamp as Neon, which comes out far brighter than its colour
 	out = c(62, 60, 78), -- a lamp that is out
 }
 local C = Art.colour

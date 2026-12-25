@@ -1713,7 +1713,7 @@ function Bot.tasks(self: Bot): { Task }
 		local n = if wreck.hands[2] > 0 and wreck.hands[1] == 0 then 2 else 1
 		add("fakes" .. n, bus.ROUTE.Position, 40, function()
 			Bot.go(self, floor(self, bus.LEVER.Position))
-			Bot.hold(self, "fakes:" .. n, 5, function()
+			Bot.hold(self, "fakes:" .. n, 14, function()
 				return wreck.step == "choose"
 			end)
 		end, 4)

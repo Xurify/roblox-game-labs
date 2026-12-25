@@ -10,6 +10,12 @@ local KINDS: { [string]: ModuleScript } = {
 	tapper = script.Tapper,
 	fire = script.Fire,
 	lanternfish = script.LanternFish,
+	substitute = script.Substitute,
+	otherbus = script.OtherBus,
+	boots = script.Boots,
+	falsestation = script.FalseStation,
+	eye = script.Eye,
+	light = script.Light,
 }
 
 local Dangers = {}

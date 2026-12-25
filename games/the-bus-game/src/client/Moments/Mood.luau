@@ -92,11 +92,12 @@ function Mood.step(dt: number)
 		local c = IN:Lerp(OUT, math.clamp(o, 0, 1))
 		effect.TintColor = Color3.new(c.R * t, c.G * t, c.B * t)
 		effect.Brightness = all.bright.x
-		effect.Saturation = all.saturation.x + 0.05 - 0.07 * o
-		effect.Contrast = all.contrast.x + 0.04 * o
+		effect.Saturation = all.saturation.x - 0.1 + 0.08 * o
+		effect.Contrast = all.contrast.x + 0.06 - 0.02 * o
 	end
 end
 effect.TintColor = IN
-effect.Saturation = 0.05
+effect.Saturation = -0.1
+effect.Contrast = 0.06
 
 return Mood

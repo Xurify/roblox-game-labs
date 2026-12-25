@@ -56,6 +56,7 @@ export type Run = {
 	held: string?,
 	star: Star.Drawing?, -- whose drawing hangs in the bus and who wears the golden button
 	strange: boolean, -- not everybody on board is somebody's friend
+	meet: string?, -- the tester wants this danger on the first road
 	leaveAt: number?, -- so the break has an end
 	seenWater: boolean?, -- somebody of this crew knows the lever already: no cloth lies over it (Sim/Cloth)
 	missing: { any }, -- what the kid in the costume took with it, until the run ends
@@ -287,6 +288,20 @@ function Run.prepare(self: Run)
 			twist = self.twist,
 			on = self.env.on,
 		})
+	end
+	if self.meet then
+		-- the tester would like to meet somebody right away: the first road is long enough for it
+		local l = plan.legs[1]
+		local k = l.seconds / 64
+		l.seconds, l.trouble, l.bumps = 64, nil, {}
+		if l.change then
+			l.change.at *= k
+		end
+		if l.turn then
+			l.turn.at *= k
+		end
+		l.danger = { id = self.meet, at = 0.5, seed = 7 }
+		self.meet = nil
 	end
 	plan.ahead = Twists.ahead(Rng, self.seed + self.stage * 13, self.number)
 	local told = Stories.crew(self.list)

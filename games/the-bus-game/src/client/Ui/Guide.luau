@@ -327,6 +327,12 @@ Guide.SECONDS = {
 	urg_late = 18,
 	urg_windows = 14,
 	urg_lights = 15,
+	urg_curtains = 14,
+	urg_honk = 11,
+	urg_still = 11,
+	urg_prints = 16,
+	urg_left = 12,
+	urg_blink = 12,
 	urg_kid_leaving = 20,
 	urg_frozen = 25,
 	urg_complain = 14,
@@ -394,6 +400,34 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		end
 		if state.danger and state.danger.id == "lanternfish" and state.lit then
 			add("urg_lights", "lights", P.LIGHT_SWITCH.Position, state.danger.at)
+		end
+		local d = state.danger
+		if d then
+			-- each for whoever can do it. Whoever is alone does everything
+			local drives = state.driver == user
+			local free = not drives or #state.crew == 1
+			if d.id == "eye" and d.side and d.step == "here" and free then
+				for n, w in P.WINDOWS do
+					if w.row <= 3 and (w.side == "L") == (d.side < 0) and not state.windows[n].curtain then
+						add("urg_curtains", "curtains", w.at.Position)
+						break
+					end
+				end
+			elseif d.id == "otherbus" and drives and d.step == "here" then
+				add("urg_honk", "honk", nil)
+			elseif d.id == "substitute" and not drives then
+				add("urg_still", "still", nil)
+			elseif d.id == "boots" and d.step == "here" and free then
+				local last: any = nil
+				for _, m in state.mess do
+					last = if m.what == "boots" and (not last or m.id > last.id) then m else last
+				end
+				if last then
+					add("urg_prints", "prints", last.at)
+				end
+			elseif (d.id == "falsestation" or d.id == "light") and drives then
+				add(if d.id == "light" then "urg_blink" else "urg_left", "steer", nil)
+			end
 		end
 		-- one of them is enough to say what to do; the others are seen from there
 		for _, r in state.riders do

@@ -118,6 +118,19 @@ local YARD = { box = Rect.new(9.5, -52, 58, 34), floor = -1.3 }
 -- the same where the bus stands in the middle of a leg: planks and crowns lie on the pavement, a petrol station needs its yard
 local KERB = Rect.new(9.5, -64, 24, 26)
 local PUMPS = Rect.new(9.5, -52, 64, 48)
+local LANE = Rect.new(-38, -90, -12, 90) -- where the Other Bus drives beside us
+local WIDE = Rect.new(9.5, -52, 64, 230) -- the wrong one has to be seen from afar
+local LEFT = Rect.new(-34, -90, -9.5, 90) -- two lights, one on each side: nothing may stand before them
+local RIGHT = Rect.new(9.5, -90, 34, 90)
+-- how much room somebody who stands there needs: true = a petrol station, "both" = both sides
+local function room(kind: any): { Rect }
+	return if kind == "both"
+		then { LEFT, RIGHT }
+		elseif kind == "far" then { WIDE }
+		elseif kind == "left" then { LANE }
+		elseif kind then { PUMPS }
+		else { KERB }
+end
 export type Road = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
@@ -173,7 +186,7 @@ export type Road = typeof(setmetatable(
 		zones: { Zone },
 		nextZone: Zone?,
 		holds: { [string]: Hold },
-		pumps: { [number]: boolean }, -- the halts that are petrol stations
+		pumps: { [number]: any }, -- the halts that need more room (room)
 		yaw: number,
 		swept: number,
 		count: number,
@@ -451,8 +464,10 @@ local function inKeepOut(self: Road, scene: Scene, item: Item): boolean
 	for i, p in scene.path.pieces do
 		local e = p.from + p.length
 		for _, h in p.halts do
-			if over(scene.path, item, p.from + h, if self.pumps[h] then PUMPS else KERB, YARD.floor) then
-				return true
+			for _, box in room(self.pumps[h]) do
+				if over(scene.path, item, p.from + h, box, YARD.floor) then
+					return true
+				end
 			end
 		end
 		if
@@ -908,6 +923,21 @@ function Road.plan(self: Road, plan: any)
 			Types.streets[leg.seed] = SkyWay.streets(leg, stations[i])
 			Types.stops[leg.seed] = leg.stop.kind
 		end
+		if leg.danger and (leg.danger.id == "falsestation" or leg.danger.id == "light") then
+			-- what pretends to be a petrol station needs as much room, and two lights have to be seen from far away
+			table.insert(halts, leg.danger.at * length + Tune.STRANGE_FAR)
+			self.pumps[leg.danger.at * length + Tune.STRANGE_FAR] = if leg.danger.id == "light" then "both" else "far"
+		end
+		if leg.danger and leg.danger.id == "otherbus" then
+			-- it drives beside us for some seconds: no tree may stand in its way
+			for k = 180, 860, 170 do
+				local at = leg.danger.at * length + k
+				if at < length - 80 then
+					table.insert(halts, at)
+					self.pumps[at] = "left"
+				end
+			end
+		end
 		table.insert(self.legs, { land = known(leg.land), seed = leg.seed, length = length, halts = halts })
 	end
 	-- the first leg may have been announced already: then its bends and those of the next ones are laid now
@@ -949,7 +979,8 @@ function Road.raise(self: Road, dist: number?)
 		self.moved = true
 	end
 end
-function Road.halt(self: Road, dist: number)
+-- wide: more room than the kerb (room)
+function Road.halt(self: Road, dist: number, wide: any)
 	local scene = self.scene
 	if not scene or self.waiting then
 		return
@@ -961,9 +992,17 @@ function Road.halt(self: Road, dist: number)
 		end
 	end
 	table.insert(p.halts, dist)
+	if wide then
+		self.pumps[dist] = wide
+	end
 	p.soft, self.press = 0, 0
 	drop(self, scene, function(item)
-		return item.ground or over(scene.path, item, p.from + dist, KERB, YARD.floor) == nil
+		for _, box in if item.ground then {} else room(wide) do
+			if over(scene.path, item, p.from + dist, box, YARD.floor) then
+				return false
+			end
+		end
+		return true
 	end)
 end
 

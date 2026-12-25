@@ -125,6 +125,22 @@ local MAKE: { [string]: { any } } = {
 		0,
 		0.16, -- the floor shows through
 	},
+	boots = {
+		-- one wet print of a boot, a sole and a heel, with a few drops. Always the left one
+		function(b: Mesh.Builder)
+			flat(b, 0.02, 0.2, 0.36, 0.52, 0.12, 0.05, 26, WATER_EDGE, WATER)
+			flat(b, 0.06, -0.62, 0.27, 0.26, 0, 0.04, 20, WATER_EDGE, WATER)
+			for i = 0, 2 do
+				b:box(v3(0.44, 0.02, 0.07), 0.01, cf(0.03, 0.075, 0.02 + i * 0.2), WATER_EDGE)
+			end
+			for i = 1, 5 do
+				local a = i * 2.2
+				b:blob(v3(0.12, 0.06, 0.12), 2, cf(cos(a) * 0.62, 0.03, sin(a) * 0.9), WATER_EDGE)
+			end
+		end,
+		0.12,
+		0.12,
+	},
 	crumbs = {
 		function(b: Mesh.Builder)
 			-- a corner of the cake, and what fell off it

@@ -39,6 +39,8 @@ local MATS: { [string]: Mesh.BuildOptions } = {
 	boards = { material = Mat.WoodPlanks, uv = 7, smooth = 32 },
 	plain = { material = Mat.SmoothPlastic, smooth = 38 },
 	soft = { material = Mat.SmoothPlastic, smooth = 80 },
+	-- wool and feathers: takes no shine. Plastic made a scarf look like a balloon
+	felt = { material = Mat.Fabric, uv = 3, smooth = 80 },
 	stone = { material = Mat.Slate, uv = 9, smooth = 34 },
 	cobble = { material = Mat.Cobblestone, uv = 8, smooth = 40 },
 	brick = { material = Mat.Brick, uv = 9, smooth = 30 },

@@ -752,6 +752,80 @@ local Bus: { [string]: Recipe } = {
 			{ s = "bench", vol = 0.08, at = 0.3, chance = 0.5, pitch = 0.6, low = 1100 },
 		},
 	},
+	danger_sub_in = {
+		reach = 90,
+		layers = { { s = "whoosh", vol = 0.14, pitch = 0.7 }, { s = "deskbell", vol = 0.2, at = 0.1, pitch = 0.8 } },
+	},
+	danger_sub_step = { reach = 60, layers = { { s = "foot", vol = 0.2, pitch = 0.8 } } },
+	danger_sub_nod = {
+		reach = 90,
+		layers = { { s = "coo", vol = 0.26, pitch = 0.7 }, { s = "paper", vol = 0.14, at = 0.5 } },
+	},
+	danger_sub_turn = {
+		reach = 90,
+		layers = { { s = "creak", vol = 0.2, pitch = 1.2 }, { s = "coo", vol = 0.26, at = 0.7, pitch = 0.5 } },
+	},
+	danger_sub_out = { reach = 90, layers = { { s = "whoosh", vol = 0.16, pitch = 0.8 } } },
+	danger_other_on = { reach = 200, layers = { { s = "giant", vol = 0.3, pitch = 0.6, low = 600 } } },
+	danger_other_off = {
+		reach = 200,
+		layers = { { s = "relay", vol = 0.3, pitch = 0.7 }, { s = "whoosh", vol = 0.2, at = 0.8, pitch = 0.5 } },
+	},
+	danger_boots_step = {
+		reach = 70,
+		layers = { { s = "puddle", vol = 0.24, pitch = 1.1 }, { s = "squish", vol = 0.12, at = 0.05 } },
+	},
+	danger_boots_off = {
+		reach = 90,
+		layers = { { s = "pop", vol = 0.2, pitch = 0.8 }, { s = "doorclunk", vol = 0.16, at = 2, pitch = 1.1 } },
+	},
+	danger_boots_sit = {
+		reach = 90,
+		layers = { { s = "leather", vol = 0.3, pitch = 0.8 }, { s = "sheetwind", vol = 0.14, at = 0.2 } },
+	},
+	danger_station = {
+		reach = 220,
+		layers = {
+			{ s = "pumpbell", vol = 0.22, pitch = 0.6 },
+			{ s = "relay", vol = 0.16, at = 0.2, pitch = 0.8, cut = 1.4 },
+		},
+	},
+	danger_station_off = {
+		reach = 200,
+		layers = {
+			{ s = "relay", vol = 0.3 },
+			{ s = "relay", vol = 0.26, at = 0.4, pitch = 0.9 },
+			{ s = "relay", vol = 0.24, at = 0.8, pitch = 0.8 },
+		},
+	},
+	danger_station_lick = {
+		reach = 120,
+		layers = { { s = "squish", vol = 0.34, pitch = 0.6 }, { s = "windowshake", vol = 0.12, at = 0.4 } },
+	},
+	danger_eye = {
+		reach = 220,
+		layers = {
+			{ s = "giant", vol = 0.24, pitch = 0.42, low = 420 },
+			{ s = "bubbles", vol = 0.12, at = 0.9, pitch = 0.5, low = 900 },
+		},
+	},
+	danger_eye_look = {
+		reach = 200,
+		layers = {
+			{ s = "creak", vol = 0.12, pitch = 0.4, low = 900 },
+			{ s = "boom", vol = 0.18, at = 0.4, pitch = 0.6, low = 380 },
+		},
+	},
+	danger_eye_off = { reach = 200, layers = { { s = "slosh", vol = 0.24, at = 0.1, pitch = 0.5, low = 900 } } },
+	danger_light = { reach = 260, layers = { { s = "siren", vol = 0.3, pitch = 0.4, low = 700, cut = 2 } } },
+	danger_light_right = {
+		reach = 240,
+		layers = { { s = "handbell", vol = 0.3, pitch = 0.7 }, { s = "handbell", vol = 0.26, at = 0.6, pitch = 0.7 } },
+	},
+	danger_light_scrape = {
+		reach = 120,
+		layers = { { s = "chain", vol = 0.2, pitch = 0.5, low = 1200 }, { s = "thud", vol = 0.34, pitch = 0.6 } },
+	},
 	danger_lantern = {
 		reach = 200,
 		layers = {

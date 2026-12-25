@@ -407,7 +407,9 @@ function on.loo(state, d)
 	end
 end
 function on.danger(state, d)
-	state.danger = if d.step == "gone" then nil else { id = d.id, step = d.step, kind = d.kind, kid = d.kid, n = d.n }
+	state.danger = if d.step == "gone"
+		then nil
+		else { id = d.id, step = d.step, kind = d.kind, kid = d.kid, n = d.n, side = d.side, at = d.at }
 end
 -- trip 20: the broken bus of the fakes
 function on.wreck(state, d)

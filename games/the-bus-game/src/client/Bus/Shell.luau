@@ -20,6 +20,7 @@ local Shell = {}
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
 local pi, cos, sin = math.pi, math.cos, math.sin
 local C = Paints.colour
+local SASH = Color3.fromRGB(40, 104, 78) -- the green of the seats
 local WHITE = Color3.new(1, 1, 1)
 local TINT = Color3.fromRGB(196, 218, 250)
 local Mat = Enum.Material
@@ -527,10 +528,12 @@ end
 
 -- ---------------------------------------------------------------- inside of the walls
 local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model): MeshPart?
-	-- three sheets that meet point by point: boards up to the belt, painted wall, ceiling
+	-- three sheets that meet point by point: boards up to the belt, painted wall, ceiling. Wall and ceiling are smooth cream
+	-- paint: stretched boards up there looked like stains (docs/look.md, "Mock-up and game")
 	local all = list(holes)
-	local boards, brush = Paints.boards(), Paints.brush()
+	local boards = Paints.boards()
 	local room: MeshPart? = nil
+	local WOOD, RAIL = Color3.fromRGB(112, 60, 40), Color3.fromRGB(150, 90, 54)
 	local LOW = { 0, 0.05, 0.5, 1.2, 2.2, 3.2, 4 }
 	local HIGH = { 4, 4.1, 4.4, 4.9, 5.05, 5.6, 6.2, 7, 8, 9, 9.35, 9.7 }
 	local TOP = {}
@@ -539,8 +542,8 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 	end
 	local jobs = {
 		{ "Room", LOW, Color3.fromRGB(186, 112, 66), boards, 1 },
-		{ "Wall", HIGH, Color3.fromRGB(246, 226, 184), brush, 2 },
-		{ "Ceiling", TOP, Color3.fromRGB(250, 226, 178), boards, 3 },
+		{ "Wall", HIGH, Color3.fromRGB(216, 202, 170), false, 2 },
+		{ "Ceiling", TOP, Color3.fromRGB(214, 199, 164), false, 3 },
 	} :: { { any } }
 	for _, j in jobs do
 		local b = Mesh.new()
@@ -573,7 +576,9 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 		tint(b, j[3])
 		local part = Carve.set(b, nil, CFrame.identity, { smooth = 60, name = j[1] })
 		if part then
-			Carve.dress(part, j[4])
+			if j[4] then
+				Carve.dress(part, j[4])
+			end
 			part.Parent = model
 			if j[5] == 1 then
 				room = part
@@ -586,7 +591,7 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 		if name == "hatch" then
 			Carve.sweep(t, s:edge(h, 8), Carve.bar(-0.36, 0.1, -0.24, 0.3, 0.06), C.brass, true)
 		else
-			Carve.sweep(t, s:edge(h), Carve.bar(-0.3, 0.14, -0.2, 0.34, 0.06), C.wood, true)
+			Carve.sweep(t, s:edge(h), Carve.bar(-0.3, 0.14, -0.2, 0.34, 0.06), WOOD, true)
 		end
 		if name == "front" then
 			local path = {}
@@ -594,7 +599,7 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 				local p, out = s:at(s:front(0), h.y0 + (h.y1 - h.y0) * i / 6)
 				path[i + 1] = { p = p + out * 0.14, u = v3(1, 0, 0), v = out }
 			end
-			Carve.sweep(t, path, Carve.bar(-0.1, 0.1, -0.14, 0.14, 0.04), C.wood)
+			Carve.sweep(t, path, Carve.bar(-0.1, 0.1, -0.14, 0.14, 0.04), WOOD)
 		end
 	end
 	-- ribs from the floor over the ceiling and down again, one between every two windows
@@ -619,12 +624,12 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 			table.insert(path, { p = v3(p.X, p.Y, z), u = v3(0, 0, 1), v = v3(out.X, out.Y, 0).Unit })
 		end
 		local up = 8 -- the first eight points of a side are wall
-		Carve.sweep(t, table.move(path, 1, up, 1, {}) :: any, Carve.bar(-0.27, 0.27, -0.24, 0.05, 0.08), C.wood)
+		Carve.sweep(t, table.move(path, 1, up, 1, {}) :: any, Carve.bar(-0.27, 0.27, -0.24, 0.05, 0.08), WOOD)
 		Carve.sweep(
 			t,
 			table.move(path, #path - up + 1, #path, 1, {}) :: any,
 			Carve.bar(-0.27, 0.27, -0.24, 0.05, 0.08),
-			C.wood
+			WOOD
 		)
 		Carve.sweep(
 			arch,
@@ -635,7 +640,7 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 	end
 	Carve.set(arch, model, CFrame.identity, { smooth = 50, name = "Arches" })
 	-- a rail along the wall under the windows, and a skirting board
-	for _, r in { { 3.98, 0.17, C.honey }, { 0.18, 0.18, C.wood } } :: { { any } } do
+	for _, r in { { 3.98, 0.17, RAIL }, { 0.18, 0.18, WOOD } } :: { { any } } do
 		for _, side in { "R", "L" } do
 			local zs = if side == "R" then { -12.4, 20 } else { -19, 20 }
 			local path = {}
@@ -648,7 +653,7 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 		end
 	end
 	t:shade({ low = 0.72, high = 1.04, under = 0.25, grain = 0.1 })
-	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Wood", material = Mat.Wood })
+	Carve.set(t, model, CFrame.identity, { smooth = 40, name = "Wood" })
 	return room
 end
 
@@ -665,8 +670,8 @@ local function glass(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
 		local d = (after - before).Unit
 		path[i] = { p = v3(0, q.Y, q.X), u = v3(0, d.X, -d.Y), v = v3(1, 0, 0) }
 	end
-	Carve.sweep(b, path, Carve.bar(-0.04, 0.3, -0.13, 0.13, 0.05), C.teal, true)
-	b:box(v3(0.14, 0.13, wide - 0.3), 0.03, cf(0, -1.3, 0), C.teal)
+	Carve.sweep(b, path, Carve.bar(-0.04, 0.3, -0.13, 0.13, 0.05), SASH, true)
+	b:box(v3(0.14, 0.13, wide - 0.3), 0.03, cf(0, -1.3, 0), SASH)
 	-- the catch, in reach of a paw
 	b:box(v3(0.14, 0.5, 0.26), 0.05, cf(-0.16, -high + 0.24, 0), C.brass)
 	b:tube({ v3(-0.24, -high + 0.3, 0), v3(-0.42, -high + 0.34, 0), v3(-0.42, -high + 0.66, 0) }, 0.07, 7, C.brass)

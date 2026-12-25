@@ -379,9 +379,9 @@ Tune.SEALS = { 2, 3, 3, 4 } -- windows that kids have pulled open for a last loo
 Tune.GUSH = 5 -- a window that is open under water puts a puddle on the floor every so many seconds
 Tune.GUSH_LEAD = -1.5 -- ... and the water makes the bus heavy: seconds of the lead
 -- the dangers after the first four (Sim/Strange)
-Tune.STRANGE_FAR = 420 -- so many studs ahead are the wrong station and the two lights when their sign begins
+Tune.STRANGE_FAR = 600 -- so many studs ahead are the wrong station and the two lights when their sign begins
 Tune.STRANGE_PULL = 0.32 -- the station would like us to come: so fast the bus drifts to it
-Tune.SUB_FROM, Tune.SUB_TO = -13, 19 -- the teacher walks from here to there ...
+Tune.SUB_START, Tune.SUB_END = -13, 19 -- the teacher walks from here to there ...
 Tune.SUB_WALK = 11 -- ... in so many seconds
 Tune.SUB_NEAR = 9 -- whoever is that near to her stands still ...
 Tune.SUB_STILL = 1.1 -- ... and has moved when it was more than this
@@ -389,7 +389,7 @@ Tune.OTHER = 11 -- so long the other bus drives beside us
 Tune.BOOTS = 6 -- so many prints until they have reached a seat
 Tune.BOOTS_EVERY = 2.6
 Tune.BOOTS_STEP = 3
-Tune.EYE = 14 -- so long it looks in. Three curtains, alone one needs about nine seconds
+Tune.EYE_LOOK = 14 -- so long it looks in. Three curtains, alone one needs about nine seconds
 Tune.LANTERN_DARK = 3 -- so long it has to stay dark until the Lantern Fish has passed
 Tune.LANTERN = 10 -- so long it looks for the light, then it takes a lamp
 

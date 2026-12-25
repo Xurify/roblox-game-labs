@@ -345,6 +345,113 @@ function More.late(sky: Sky, dab: Dab)
 		end
 		c:fill(rough(pen({ 10, 206, 230, 204 }, 4), 1.6, 9, 3), ink)
 	end)
+	sketch("substitute", function(c)
+		local ink = crayon(hex("2B2440"), 2)
+		c:fill(rough(poly({ 96, 118, 136, 118, 156, 206, 80, 206 }, 6), 2, 7, 3), crayon(hex("8A4F78"), 4))
+		c:fill(rough(pen(curve({ 116, 122, 112, 70, 124, 34, 152, 40 }, 7), 15), 1.2, 6, 2), crayon(hex("7A93B0"), 3))
+		c:fill(rough(oval(156, 46, 20, 16), 1.2, 6, 5), crayon(hex("7A93B0"), 5))
+		c:fill(rough(pen({ 172, 50, 210, 62 }, 9), 1, 5, 2), crayon(hex("E0963E"), 2))
+		c:fill(minus(circle(162, 43, 9), circle(162, 43, 6)), ink)
+		c:fill(circle(162, 43, 3), ink)
+		c:fill(rough(box(118, 150, 17, 13, 2, 6), 1, 5, 2), crayon(hex("3E7F70"), 3))
+		c:fill(rough(pen({ 10, 206, 230, 204 }, 4), 1.6, 9, 3), ink)
+		-- chalk on a board
+		c:fill(pen(curve({ 22, 60, 40, 48, 48, 66, 62, 54 }, 5), 4), ink)
+		c:fill(pen({ 22, 82, 62, 78 }, 4), ink)
+	end)
+	sketch("otherbus", function(c)
+		local ink, gold = crayon(hex("2B2440"), 2), crayon(hex("F0B23E"), 4)
+		c:fill(rough(box(122, 112, 96, 52, 16), 1.8, 9, 3), crayon(hex("4A4268"), 3))
+		c:fill(minus(box(122, 112, 98, 54, 17), box(122, 112, 93, 49, 14)), ink)
+		for i = 0, 3 do
+			local x = 54 + i * 44
+			c:fill(rough(box(x, 98, 16, 18, 4), 1, 5, i), gold)
+			c:fill(both(circle(x, 106, 8), both(oval(x - 5, 95, 3, 7), oval(x + 5, 95, 3, 7))), ink)
+			c:fill(pen({ x + 8, 108, x + 14, 92 }, 4), ink)
+		end
+		for _, x in { 66, 178 } do
+			c:fill(rough(circle(x, 166, 18), 1.2, 6, x), ink)
+			c:fill(circle(x, 166, 7), crayon(hex("8D86A8"), 3))
+		end
+		c:fill(rough(pen({ 10, 188, 230, 186 }, 4), 1.6, 9, 3), ink)
+	end)
+	sketch("boots", function(c)
+		local ink, blue = crayon(hex("2B2440"), 2), crayon(hex("5D9DBB"), 4)
+		for i = 0, 3 do
+			local x, y = 46 + i * 46 + (i % 2) * 6, 176 - i * 38
+			c:fill(rough(oval(x, y - 10, 12, 18), 1.4, 6, i), blue)
+			c:fill(rough(oval(x - 1, y + 16, 9, 8), 1.2, 5, i + 3), blue)
+			c:fill(pen({ x - 7, y - 14, x + 7, y - 15 }, 2.4), ink)
+			c:fill(pen({ x - 7, y - 6, x + 7, y - 7 }, 2.4), ink)
+			c:fill(circle(x + 18, y + 6, 3), blue)
+		end
+	end)
+	sketch("falsestation", function(c)
+		local ink = crayon(hex("2B2440"), 2)
+		c:fill(rough(box(76, 134, 32, 66, 12), 1.6, 8, 3), crayon(hex("C8503E"), 4))
+		c:fill(rough(circle(76, 104, 21), 1.2, 6, 3), crayon(hex("F3E4C2"), 2))
+		c:fill(both(circle(69, 99, 3), circle(83, 99, 3)), ink)
+		c:fill(pen(curve({ 65, 111, 76, 117, 88, 110 }, 5), 3), ink)
+		-- the hose is a tongue
+		c:fill(rough(pen(curve({ 106, 140, 136, 176, 158, 120, 196, 150 }, 7), 8), 1.2, 6, 2), ink)
+		c:fill(rough(oval(202, 154, 15, 10), 1.2, 5, 2), crayon(hex("E07C7C"), 3))
+		-- the price: a sock
+		c:fill(pen({ 176, 204, 176, 100 }, 5), ink)
+		c:fill(rough(box(176, 62, 40, 36, 5), 1.4, 7, 2), crayon(hex("F0C860"), 4))
+		c:fill(rough(pen(curve({ 168, 42, 169, 68, 190, 78 }, 6), 15), 1, 5, 2), crayon(hex("3E7F70"), 3))
+		c:fill(rough(pen({ 10, 206, 230, 204 }, 4), 1.6, 9, 3), ink)
+	end)
+	sketch("eye", function(c)
+		local ink = crayon(hex("2B2440"), 2)
+		c:fill(rough(box(120, 110, 104, 92, 22), 1.8, 9, 3), crayon(hex("3F7F92"), 4))
+		c:fill(minus(box(120, 110, 106, 94, 24), box(120, 110, 100, 88, 20)), ink)
+		c:fill(rough(circle(120, 116, 58), 1.6, 8, 2), crayon(hex("EBA94A"), 3))
+		c:fill(circle(120, 118, 30), ink)
+		c:cut(circle(108, 104, 8))
+		c:fill(rough(within(circle(120, 116, 64), box(120, 68, 70, 24)), 1.4, 8, 5), crayon(hex("2F6274"), 5))
+		-- the curtains
+		for _, e in { -1, 1 } do
+			for i = 0, 2 do
+				local x = 120 + e * (98 - i * 13)
+				c:fill(rough(pen({ x, 22, x, 196 }, 11), 1.2, 8, i), crayon(hex("EADBB8"), i + 2))
+				c:fill(pen({ x - e * 6, 24, x - e * 6, 194 }, 2), ink)
+			end
+		end
+	end)
+	sketch("light", function(c)
+		local ink, gold = crayon(hex("2B2440"), 2), crayon(hex("F0B23E"), 4)
+		for i, x in { 62, 178 } do
+			c:fill(
+				rough(poly({ x - 12, 84, x + 12, 84, x + 22, 204, x - 22, 204 }, 3), 1.6, 8, i),
+				crayon(hex("F3E4C2"), 3)
+			)
+			for k = 0, 1 do
+				c:fill(
+					rough(box(x, 118 + k * 46, 16 + k * 3, 10, 2), 1, 5, k),
+					crayon(hex(if i == 1 then "C8503E" else "8D7FA8"), 4)
+				)
+			end
+			c:fill(rough(box(x, 70, 13, 13, 2), 1, 5, i), gold)
+			c:fill(rough(poly({ x - 19, 56, x + 19, 56, x, 34 }, 2), 1, 5, i), ink)
+		end
+		-- this one goes on and off
+		for i = 0, 4 do
+			local a = math.pi * (1.1 + i * 0.2)
+			c:fill(
+				pen({
+					62 + math.cos(a) * 34,
+					66 + math.sin(a) * 34,
+					62 + math.cos(a) * 52,
+					66 + math.sin(a) * 52,
+				}, 4),
+				gold
+			)
+		end
+		-- and this one has eyes
+		c:fill(pen(curve({ 166, 98, 171, 103, 176, 98 }, 4), 3), ink)
+		c:fill(pen(curve({ 181, 98, 186, 103, 191, 98 }, 4), 3), ink)
+		c:fill(rough(pen({ 10, 206, 230, 204 }, 4), 1.6, 9, 3), ink)
+	end)
 	sketch("tapper", function(c)
 		local ink = crayon(hex("2B2440"), 2)
 		c:fill(rough(box(112, 104, 92, 88, 14), 1.4, 9, 3), crayon(hex("7FA6B4"), 4))
