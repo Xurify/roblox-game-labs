@@ -201,7 +201,7 @@ end
 table.sort(Sounds.names)
 
 -- fish speak with the voices there are: the same ones their figures name (Folk/Kids)
-local LIKE: { [string]: string } = { goldfish = "duckling", pufferfish = "hedgehog", seahorse = "hare" }
+local LIKE: { [string]: string } = { goldfish = "duckling", pufferfish = "hedgehog", seahorse = "hare", shark = "fox" }
 function Sounds.at(name: string, kind: string, where: Vector3, volume: number?)
 	Sfx.play(if recipes[name] then name else name .. "_" .. (LIKE[kind] or kind), { at = where, vol = volume })
 end
@@ -223,6 +223,7 @@ local NEAR: { [string]: string } = {
 	whisper = "hum",
 	jump = "thanks",
 	hop = "sit",
+	hiccup = "sit",
 	strain = "ask",
 	squeak = "ask",
 	pant = "sleep",

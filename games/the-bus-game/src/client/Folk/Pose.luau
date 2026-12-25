@@ -113,8 +113,7 @@ return function(Folk: any)
 		end
 		local r = rng:NextNumber()
 		local own: any = self.info.idle
-		if own ~= nil then
-			(own :: any)(self, r)
+		if own ~= nil and (own :: any)(self, r) ~= false then
 			return
 		end
 		if self.s > 0.9 then
@@ -294,7 +293,7 @@ return function(Folk: any)
 			self:say(if self.rng:NextNumber() < 0.6 then "giggle" else "aloft")
 		end
 	end
-	function STATE.scared(self, P, t, _, sh)
+	function STATE.scared(self, P, t, dt, sh)
 		local style = self.rig.fear or "ears"
 		local shake = sin(t * 41) * 0.022
 		P.side += shake
@@ -331,6 +330,18 @@ return function(Folk: any)
 			P.shut = if peek > 0.4 then 0 else 1
 		end
 		P.gazeYaw, P.gazePitch = sin(t * 5) * 0.4 * peek, 0
+		local held: any = self.held
+		if held and held.k > 0 then
+			-- somebody on the same bench has its paw (Kids/Shark). It is still scared: that is for the crew
+			local paw = v3(held.side * 1.15, sh.Y - 0.22, -0.42)
+			P.side += held.side * 0.22 * held.k
+			if held.side > 0 then
+				P.R = P.R:Lerp(paw, held.k)
+			else
+				P.L = P.L:Lerp(paw, held.k)
+			end
+			held.k -= dt * 2.5
+		end
 		if t > self.nextNoise then
 			self.nextNoise = t + self.rng:NextNumber(2.4, 4)
 			self:say("scared")

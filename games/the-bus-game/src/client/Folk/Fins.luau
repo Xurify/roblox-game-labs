@@ -162,13 +162,15 @@ export type Kind = {
 	wide: number, -- the mouth
 	colours: { { [string]: Color3 } }, -- fur pale inner fin tip deep eye
 	paint: (c: any, d: Vector3, col: Color3) -> Color3,
-	head: (b: Mesh.Builder, c: any, k: Shape.Skull) -> (),
+	head: (b: Mesh.Builder, c: any, k: Shape.Skull, extra: string, grown: boolean) -> (),
+	extras: { string }?, -- one small thing per look: "glasses", "bow", or something the kind draws itself in `head`
 	fin: (b: Mesh.Builder, c: any) -> (), -- the right ear; the left one is its mirror
 	finAt: Vector3,
 	tail: (c: any) -> Mesh.Builder,
 	coats: { Dress.Outfit },
 	scarves: { Color3 },
 	voice: string,
+	lids: number?, -- how pale closed eyes are, 0 like the skin
 }
 
 function Fins.kid(o: Kind): any
@@ -231,11 +233,12 @@ function Fins.kid(o: Kind): any
 	function K.head(c: any, extra: string?, small: Shape.Eyes?): Mesh.Builder
 		local b = Mesh.new()
 		Shape.sculpt(b, skull.size, 4, skull.at, skull.bumps, paint(c))
-		o.head(b, c, skull)
+		local with = extra or ""
+		o.head(b, c, skull, with, small ~= nil)
 		Shape.fur(b, c.deep, 0.35)
-		if extra == "glasses" then
+		if with == "glasses" then
 			Dress.glasses(b, small or eyes, hex("4A2F2A"))
-		elseif extra == "bow" then
+		elseif with == "bow" then
 			Dress.bow(b, Shape.spot(skull, -0.34, skull.at.Position.Y + skull.size.Y * 0.36, 0.05), hex("E8674F"), 1.1)
 		end
 		return b
@@ -267,8 +270,9 @@ function Fins.kid(o: Kind): any
 		local function job(name: string, key: string, make: () -> BasePart?)
 			jobs[name] = { key = key .. name, make = make }
 		end
-		job("head", f, function()
-			return Shape.felt(K.head(c), "Head")
+		local extra = if o.extras then o.extras[(look - 1) % #o.extras + 1] else ""
+		job("head", f .. extra, function()
+			return Shape.felt(K.head(c, extra), "Head")
 		end)
 		for _, s in { -1, 1 } do
 			job(if s < 0 then "finL" else "finR", f, function()
@@ -340,10 +344,10 @@ function Fins.kid(o: Kind): any
 			return Shape.lid(eyes, c.fur:Lerp(c.pale, 0.3))
 		end)
 		job("joy", f, function()
-			return Shape.joy(eyes, c.fur:Lerp(c.pale, 0.5), false, paint(c))
+			return Shape.joy(eyes, c.fur:Lerp(c.pale, o.lids or 0.5), false, paint(c))
 		end)
 		job("nap", f, function()
-			return Shape.joy(eyes, c.fur:Lerp(c.pale, 0.5), true, paint(c))
+			return Shape.joy(eyes, c.fur:Lerp(c.pale, o.lids or 0.5), true, paint(c))
 		end)
 		job("brow", f, function()
 			return Shape.brow(0.13, 0.026, c.deep:Lerp(Shape.BLACK, 0.3))

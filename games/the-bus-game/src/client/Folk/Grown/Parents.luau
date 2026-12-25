@@ -15,6 +15,7 @@ local Fox = require(Folk.Kids.Fox) :: any
 local Goldfish = require(Folk.Kids.Goldfish) :: any
 local Pufferfish = require(Folk.Kids.Pufferfish) :: any
 local Seahorse = require(Folk.Kids.Seahorse) :: any
+local Shark = require(Folk.Kids.Shark) :: any
 local hex, cf = Shape.hex, CFrame.new
 local K = Big.K
 
@@ -94,6 +95,16 @@ local MUM: { [string]: Dress.Outfit } = {
 		trousers = hex("7C5B45"),
 		boot = hex("4F8C86"),
 	},
+	shark = {
+		cloth = "knit",
+		base = hex("D98672"),
+		second = hex("FFF3D6"),
+		trim = hex("9C3F63"),
+		collar = "scarf",
+		front = "none",
+		trousers = hex("5A6E92"),
+		boot = hex("4F7F78"),
+	},
 }
 local DAD: { [string]: Dress.Outfit } = {
 	hare = {
@@ -171,6 +182,17 @@ local DAD: { [string]: Dress.Outfit } = {
 		trousers = hex("4B5D86"),
 		boot = hex("6B4350"),
 	},
+	shark = {
+		cloth = "plaid",
+		base = hex("6F9A86"),
+		second = hex("FFF0CF"),
+		trim = hex("9C3F63"),
+		collar = "scarf",
+		front = "buttons",
+		button = hex("FFF3D6"),
+		trousers = hex("6B5A45"),
+		boot = hex("7A4A2E"),
+	},
 }
 local APRON = {
 	hare = hex("FFF3D9"),
@@ -180,6 +202,7 @@ local APRON = {
 	goldfish = hex("FFF3D6"),
 	pufferfish = hex("F4F8E6"),
 	seahorse = hex("FFF0E6"),
+	shark = hex("FFF6E0"),
 }
 
 -- an adult duck is not yellow: the mother is white, the father has the green head
@@ -468,7 +491,7 @@ do
 end
 
 -- The families behind the flooded doors. They stand in the water, so they need no bowl
-for _, kid in { Goldfish, Pufferfish, Seahorse } do
+for _, kid in { Goldfish, Pufferfish, Seahorse, Shark } do
 	local kind: string = kid.kind
 	local e = Big.eyes(kid.EYES, K, 0.82)
 	local hang = bigger(kid.rig.dangle, { "finL", "finR", "tail" })
