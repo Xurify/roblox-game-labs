@@ -67,7 +67,7 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [ ] Lead two kids at once, or one kid between two friends. *cloud, next*
 - [ ] Every longer job works alone and goes about twice as fast with two. *cloud, next*
 - [ ] A plain ceiling: flat round lights, no flags, wooden shelves over the windows. Built, waits to be merged (PR #46)
-- [ ] The shelves are used: things go up, come down, fall in wild driving. Today they are decoration. *planned, the owner decides on the details*
+- [ ] The shelves are used: things go up, come down, fall in wild driving. Today they are decoration. *cloud*
 - [ ] Lights, wipers, door lock and radio on the panel. *planned*
 - [ ] Loose things on the roof, jobs that need two. *planned*
 
