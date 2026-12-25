@@ -1,5 +1,5 @@
 --!strict
---[[ Air: what there is to do only in the air (trips 16 to 20). A piece of Sim/Trip: H is what Trip lends it.
+--[[ Air: what the kids do in the air (trips 16 to 20, and some from 21 on; the balloon itself is Sim/Blimp). A piece of Sim/Trip: H is what Trip lends it.
 Kids float up. Whoever sits quietly rises out of the seat and hangs under the ceiling until somebody pulls it down by its foot, one
 short hold. Nobody comes: after a while it bumps its head and drops into its seat, frightened. A fake never floats.
 Trip 20: the second bus, a year in the rain. Three things to fix, one hold each. The fakes work on it too, slowly, so it is always
@@ -52,6 +52,7 @@ return function(H: any): any
 				and not r.arms
 				and not r.helps
 				and not r.bag
+				and not r.water -- a full bowl is heavy
 				and self.t > r.busy
 		end)
 		if #kids == 0 then

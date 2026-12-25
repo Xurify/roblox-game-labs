@@ -22,7 +22,7 @@ Rule of the owner: at most one new thing a trip, trips 1 and 2 calm, and the fiv
 | 13 | everything under water | *story*. From here on a fish or shark may be a fake: the end of a protection, nothing to learn | 13 |
 | 14 | | **things roll down the aisle and fall from the shelves** | 10 and 12 |
 | 15 | big storm | **the red button and the bored kid who walks to it** | 8 and 11 |
-| 16 | the wings | **a kid stiff with cold** | 3 |
+| 16 | the blimp | **a kid stiff with cold** | 3 |
 | 17 | | *story* | |
 | 18 | | **the fuse, and a fake at the switches who blows it** | 5 and 12 |
 | 19 | | **the wheel lock** | 9 |

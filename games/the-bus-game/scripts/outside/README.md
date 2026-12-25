@@ -13,3 +13,10 @@ Other models (benches, places) need their own few lines at the bottom of `export
     lune run scripts/outside/bus "$PWD/src" bus.js    # shell, everything inside, seats from BusPlan: 258,000 triangles in some seconds
 
 Copy `bus.html` beside `bus.js`, replace the word DATA in it with `bus.js`, open it in a headless browser, wait for `window.ready`, call `shot([x, y, z], [look at x, y, z], angle)` and take a screenshot. Carpet, floor and curtain colours are copied by hand from `Inside/Art.luau`, because pictures cannot be painted outside Roblox. New things on the bus appear by themselves if `Inside.new` or `Shell.build` builds them.
+
+## The bus under its balloon
+
+    lune run scripts/outside/blimp "$PWD/src" blimp.js 1 1 1 0 0 8 0 0
+    node scripts/outside/blimp.mjs blimp.js <folder with three.min.js> <folder for the pictures> full x '{"front":[[-46,16,-52],[0,17,2],50]}'
+
+The numbers: how far it is filled, room (0 ducks, 1 upright), fire, a hole (1), sacks still to throw, sacks left, patches sewn, steering. Instead of `x`: `clear` draws the space every road keeps free, `inside` leaves the clouds out.
