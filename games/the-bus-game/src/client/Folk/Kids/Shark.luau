@@ -213,6 +213,9 @@ local K = Fins.kid({
 })
 -- the cap sits straight, with the fin where its ball would be
 K.rig.cap = cf(0, 0.66, -0.02) * ang(-0.04, 0, 0) * cf(0, 0.83, 0)
+K.rig.fin = 0.34
+-- the head is lower than that of the other fish: brows on the skin, not beside it
+K.rig.brow = Shape.spot(K.SKULL, 0.3, 0.95, 0.015).Position
 
 -- ---------------------------------------------------------------- one wobbly milk tooth, only for look 2
 local LIP: { [string]: number } =
@@ -249,8 +252,28 @@ end
 local function hill(u: number, edge: number): number
 	return ease(math.min(u, 1 - u) / edge)
 end
+-- small things she drops at once when somebody needs her
+local SMALL: { [string]: boolean } = {
+	hum = true,
+	tooth = true,
+	swing = true,
+	boots = true,
+	scratch = true,
+	nose = true,
+	yawn = true,
+	whisper = true,
+	listen = true,
+	giggle = true,
+}
 local function free(self: any): boolean
-	return not (self.wish or self.bit or self.item or self.sulking or self.todo[1] or self.cardModel)
+	return not (
+			self.wish
+			or (self.bit and not SMALL[self.bit])
+			or self.item
+			or self.sulking
+			or self.todo[1]
+			or self.cardModel
+		)
 		and not (self.holder or self.leader or self.groggy or self.hugging or self.costume)
 		and self.waving <= 0
 		and (self.ice or 0) == 0
@@ -378,7 +401,12 @@ function K.extra(self: any, _: any, dt: number, eye: CFrame)
 	end
 	local living: { any } = self.living
 	for _, f in living do
-		if f ~= self and f.wish == "scared" and (f.root.Position - self.root.Position).Magnitude < 9 then
+		if
+			f ~= self
+			and self.bit ~= "hum"
+			and f.wish == "scared"
+			and (f.root.Position - self.root.Position).Magnitude < 9
+		then
 			self:start("hum")
 			self:say("hum", 0.7)
 			return

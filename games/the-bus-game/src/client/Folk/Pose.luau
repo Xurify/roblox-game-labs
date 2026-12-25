@@ -1233,7 +1233,8 @@ return function(Folk: any)
 				local top: number = kr.hip + kr.neck.Y + (if kr.cap then kr.cap.Y else 1.1) + 0.3
 				local mine = self.root:PointToObjectSpace(small.Position)
 				local side = if mine.X >= 0 then 1 else -1
-				local to = mine + v3(0, top + 0.04 * abs(sin(pat.t * 5)) - rig.hip, 0)
+				-- beside the fin of a shark, not through it
+				local to = mine + v3(-side * (kr.fin or 0), top + 0.04 * abs(sin(pat.t * 5)) - rig.hip, 0)
 				if side > 0 then
 					P.R = P.R:Lerp(to, k)
 				else
