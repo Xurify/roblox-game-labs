@@ -97,6 +97,21 @@ return function(t)
 		pass(3)
 		t.eq(trip.phase, "road")
 	end)
+	t.test("the gate waits for a computer that still builds the town, but never for ever", function()
+		local trip, pass = new({ 1 })
+		trip.unbuilt = true
+		drive(trip, 1)
+		pass(10)
+		t.eq(trip.phase, "workshop", "nobody drives into nothing")
+		trip.unbuilt = false
+		pass(1)
+		t.eq(trip.phase, "road")
+		trip, pass = new({ 1 })
+		trip.unbuilt = true
+		drive(trip, 1)
+		pass(Tune.TOWN_WAIT + 4)
+		t.eq(trip.phase, "road", "stuck in the hall")
+	end)
 	t.test("a button that is shown is never refused: windows and curtains from every place in the aisle", function()
 		local trip = new({ 1 })
 		local places = 0

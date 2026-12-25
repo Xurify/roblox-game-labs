@@ -106,18 +106,18 @@ The owner on 2026-12-25: the mock-ups looked better than the game. Measured at t
 
 Rule: a new place is not finished before its picture lies beside its mock-up, from the same spot.
 
-**Still open: the land seen from the seat is too pale** (25 December 2026, not fixed yet). The owner wants the game almost level with the pictures. Measured in the windscreen of the game against `pictures/scenes`, which are photos of the game itself from 24 December. The spots and the camera differ, so the numbers show the direction only.
+**The land was too pale** (25 December 2026). The same moment was photographed in four lights from outside, from the seat and in the aisle (`scripts/play/photos/light.luau`).
 
-| Place | Strength of colour, picture and game | Darkest parts, picture and game (0 to 255) |
-|---|---|---|
-| School | 0.60 and 0.50 | 29 and 72 |
-| Street | 0.60 and 0.51 (green 24 % and 0 %) | 34 and 44 |
-| Boat | 0.54 and 0.58 | 28 and 23 |
+| Light | What one sees |
+|---|---|
+| as it was | haze over the hills, hardly a shadow |
+| only more colour | nearly the same |
+| **clear air, 15 % less light from the sky: chosen** | rich greens, real shadows, lit windows stand out, the inside stays warm and readable |
+| even deeper | the inside of the bus is nearly black |
 
-- A likely cause: `Moments/Mood` takes colour back over the whole picture while you are inside (saturation +0.05 became -0.1 in 0be4b64d), so the land behind the glass fades too. The photos were taken from outside.
-- To try: saturation in `Mood` near 0, the calm of the inside kept in its lamps and paint, and less haze in the evening light of Hill and Low (`Road/Look`).
-- Judge it by photos from the same outside spots as `pictures/scenes`, then from the seat. The inside must stay as calm as its mock-up (blown out parts near 1.2 %).
-- Submarine and blimp have no fair pair yet: photograph the submarine under water, and the blimp from outside.
+Now: `Road/Hill` density 0.19, haze 0.55, and the hour after the low streets 0.22 and 0.7; `Road/Sky` 0.19 and 0.75. `Moments/Mood` takes no colour back any more, because that faded the land behind the windows too. Low keeps its fog, the fog is its character.
+
+Submarine and blimp still have no fair pair: photograph the submarine under water, and the blimp from outside.
 
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:

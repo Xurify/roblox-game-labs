@@ -605,6 +605,13 @@ end
 Quality.watch()
 mark("title")
 task.spawn(function()
+	-- until then the bus waits behind the gate (Sim/Trip, `unbuilt`)
+	while not (road :: any).lands or not (road :: any).lands.HILL do
+		task.wait(0.1)
+	end
+	ask:FireServer("town")
+end)
+task.spawn(function()
 	-- the road was asked for with the first state
 	local from = os.clock()
 	while not (road :: any).scene and os.clock() - from < 30 do

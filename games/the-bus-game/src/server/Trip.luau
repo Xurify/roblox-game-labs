@@ -26,6 +26,7 @@ type Member = {
 	saves: boolean, -- false: the save could not be read yet, so it is not written over
 	ready: boolean,
 	shown: boolean, -- has a character
+	town: boolean?, -- its computer has built the town outside
 	dirty: boolean,
 }
 
@@ -438,6 +439,11 @@ function Trip.step()
 	if body.door.CanCollide ~= solid then
 		body.door.CanCollide = solid
 	end
+	local unbuilt = false
+	for _, m in members do
+		unbuilt = unbuilt or m.ready and not m.town
+	end
+	run.trip.unbuilt = unbuilt
 	-- after a stall in small steps, so that nothing jumps over a rule
 	while dt > 1e-4 do
 		local d = math.min(dt, 0.1)
@@ -609,6 +615,10 @@ function Trip.act(player: Player, topic: any, a: any, b: any)
 		if Save.fails(player.UserId) then
 			tellOne(player, "save", { ok = false })
 		end
+		return
+	end
+	if topic == "town" then
+		m.town = true
 		return
 	end
 	if topic == "point" and typeof(a) ~= "Vector3" then

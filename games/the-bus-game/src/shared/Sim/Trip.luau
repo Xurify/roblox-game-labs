@@ -3864,7 +3864,9 @@ local function workshopStep(self: Trip)
 	end
 	pieces(self, "rest")
 	if self.ropeAt then
-		if self.t > self.ropeAt then
+		-- the gate stays down until everybody has a town to drive into, but nobody waits for ever (`unbuilt`: server/Trip)
+		local wait = if (self :: any).unbuilt then self.tune.TOWN_WAIT else 0
+		if self.t > self.ropeAt + wait then
 			self.ropeAt = nil
 			legStart(self, 1)
 		end
