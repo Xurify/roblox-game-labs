@@ -42,6 +42,7 @@ local view: Dash.View = Dash.view(1920, 1080)
 local wasDriving = false
 local since, walked = 0, 0
 local faced: CFrame? = nil
+local pointer = Vector2.zero -- where the mouse was
 local pushed = false -- the stick has to come back to the middle before it moves on
 
 local function touch(): boolean
@@ -270,11 +271,10 @@ function Lean.step(dt: number)
 	end
 	if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
 		local at = UserInputService:GetMouseLocation()
-		local delta = UserInputService:GetMouseDelta()
-		-- the arrow keys may have chosen one: the mouse takes over when it moves
+		-- the arrow keys may have chosen one: the mouse takes over when it moves. (GetMouseDelta says 0 while the mouse is free)
 		local id = under(through(at.X, at.Y))
-		if delta.Magnitude > 0 or Lean.chosen == nil or id == Lean.chosen then
-			Lean.chosen = id
+		if at ~= pointer or Lean.chosen == nil then
+			Lean.chosen, pointer = id, at
 		end
 	end
 end

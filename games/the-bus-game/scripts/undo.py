@@ -71,6 +71,7 @@ RULES = [
     ("a tap beside it", LEAN, "elseif not onBoard(ray) then", "elseif false then", "lean", "640 x 360, Touch"),
     ("pressed where it is seen", LEAN, "local inset = GuiService:GetGuiInset()", "local inset = Vector2.zero", "lean", "1920 x 1080"),
     ("clear of the thumbs", LEAN, "if touch() and Hands.driving then THUMB else 0", "0", "lean", "640 x 360, driving"),
+    ("the mouse moves on", LEAN, "if at ~= pointer or Lean.chosen == nil then", "if Lean.chosen == nil then", "lean", "the mouse shows"),
     ("dark switches", PANEL, "if not p or p.out then", "if not p then", "lean", "a dark panel"),
     ("state for late friends", "Panel", "state.panel = show(self)", "", "panel", "joins late"),
 ]

@@ -356,7 +356,7 @@ function Inside.silly(self: Self, what: string?, seconds: number?)
 	self.fun = if what then { what = what, t = 0, left = seconds or 3 } else nil
 	if was and was.what == "colours" and what ~= "colours" then
 		for _, l in self.tulips do
-			l.k = -1 -- the next step gives every lamp its own colour back
+			l.k = math.max(0, l.k - 0.02) -- a small change, and the next step gives the lamp its own colour back
 		end
 		for _, light in self.lights do
 			light.Color = WARM

@@ -27,7 +27,7 @@ end
 
 -- one player in front of the panel, on a screen of so many pixels
 local function world(o)
-	local w = { asked = {}, sounds = {}, pressed = {}, mouse = { X = 0, Y = 0 }, delta = 0, bound = nil }
+	local w = { asked = {}, sounds = {}, pressed = {}, mouse = R.Vector2.new(0, 0), bound = nil }
 	local real = { CFrame = cf(-5.2, 5.7, -17.1), ViewportSize = { X = o.wide, Y = o.high }, FieldOfView = 70 }
 	real.CameraType = "Custom"
 	w.cam = real
@@ -37,9 +37,6 @@ local function world(o)
 		MouseIconEnabled = false,
 		GetMouseLocation = function()
 			return w.mouse
-		end,
-		GetMouseDelta = function()
-			return { Magnitude = w.delta }
 		end,
 	}
 	w.input = input
@@ -242,9 +239,9 @@ local function world(o)
 		end
 	end
 	-- where the middle of a switch is on the screen just now, by the picture that is shown
-	function w.pixel(id, dx, out)
+	function w.pixel(id, dx, out, dy)
 		local s = Dash.BY[id]
-		local at = load("shared/BusPlan").PANEL * v3(s.x + (dx or 0), s.y, out or 0.12)
+		local at = load("shared/BusPlan").PANEL * v3(s.x + (dx or 0), s.y + (dy or 0), out or 0.12)
 		local p = w.rig.shown:PointToObjectSpace(at)
 		local k = o.high / (2 * math.tan(math.rad(w.rig.fov) / 2)) / -p.Z
 		return o.wide / 2 + p.X * k, o.high / 2 - p.Y * k
@@ -306,12 +303,14 @@ return function(t)
 			t.ok(w.hands.leaning and w.glass(), "the mouse is free")
 			t.eq(table.concat(w.asked, ","), "use lean:1", "friends are told")
 			for _, s in Dash.SWITCHES do
-				table.clear(w.asked)
-				local px, py = w.pixel(s.id, 0.15)
-				w.tap(px, py)
-				local want = if s.job == nil or s.job == "lock" and not o.driving then "" else "use " .. s.job
-				t.eq(table.concat(w.asked, ","), want, s.id)
-				t.ok(w.lean.on, "a press does not end it")
+				-- in two corners of it
+				for _, d in { 0.15, -0.15 } do
+					table.clear(w.asked)
+					w.tap(w.pixel(s.id, d, nil, d))
+					local want = if s.job == nil or s.job == "lock" and not o.driving then "" else "use " .. s.job
+					t.eq(table.concat(w.asked, ","), want, s.id)
+					t.ok(w.lean.on, "a press does not end it")
+				end
 			end
 			table.clear(w.asked)
 			w.tap(o.wide * 0.02, o.high * 0.05)
@@ -452,6 +451,28 @@ return function(t)
 		t.eq(badge.icon, "heat_on_5")
 		w.lean.leave()
 		t.eq(w.bound, nil, "afterwards the keys are free again")
+	end)
+	t.test("the mouse shows what the switch under it does, and the arrow keys may take over until it moves", function()
+		local w = world({ wide = 1600, high = 900 })
+		w.lean.enter()
+		w.pass(0.6)
+		local function over(id)
+			w.mouse = R.Vector2.new(w.pixel(id))
+			w.pass(0.05)
+			t.eq(w.lean.chosen, id)
+		end
+		over("B")
+		t.eq(w.panel.badge().icon, "heat_off_2")
+		over("windows")
+		local badge, first, second = w.panel.badge()
+		t.eq(badge.icon, "shut_all")
+		t.eq(badge.alt, "panel_back")
+		t.eq(first, "", "a click needs no key")
+		t.eq(second, "E")
+		w.bound("", "Begin", { KeyCode = "KeyLeft", Position = v3(0, 0, 0) })
+		w.pass(0.1)
+		t.eq(w.lean.chosen, "E", "the mouse rests")
+		over("C")
 	end)
 	t.test("a dark panel and a switch that is not there yet take no press", function()
 		local w = world({ wide = 1600, high = 900 })
