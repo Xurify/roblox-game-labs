@@ -669,7 +669,7 @@ function Shop.twist(self: any, ids: { string }?)
 				return
 			elseif t then
 				local part = Mesh.place(t, CFrame.identity, self.model)
-				Painting.put(part, id)
+				Painting.put(part, id, 0.25)
 				table.insert(self.boards, { part = part, at = places[i] })
 				self:gate(self.k)
 			end
