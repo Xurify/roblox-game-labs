@@ -80,3 +80,41 @@ Rules in `Sim/Lull`, `Sim/Hum` and `Sim/Keepsakes`, numbers in the block "cosy b
 - **Who gets the wave:** whoever holds the kid's hand, else whoever stands nearest the door. Nothing waits for it.
 - **Found on the way and put right:** a fake that was caught stayed in the client's list of riders, with its wish (`Follow`).
 - **Balance** (Measured, 60 runs of each crew, two of them again with more): careful crews finish stage 1 in 100 % before and after; that was above the goal of 75 to 90 % already, and making the game harder is not part of this. A careless pair: 74 % before, 73 % after (400 runs). One careful player in trips 6 to 10 shows 64 % before and 76 % after, but nobody loses there: the simulation stops after an hour, five such trips take 58 minutes, and each is now 10 s shorter. With 90 minutes all 80 of 80 finish, before and after.
+
+## 2026-12-25: a clean bus, and seats with things on them
+**Owner:** "One thing I worry about is if a kid can sit on a seat that has something already on it? Like the pencil box?" and "at the end of a shift we should clean up messes that were left behind [...] a messy bus in general should hurt us". The brief is `docs/briefs/clean-bus.md`. Rules in `Sim/Mess`, numbers in `Tune.MESS`, switch `Config.PART_B.mess`. Labels: **Owner**, **Brief**, **Measured**, **Guess**.
+
+| Decision | Why | How strong | What speaks against it |
+|---|---|---|---|
+| **One question for every seat: `Trip.lies`.** It asks every piece through `blocks`, and `openSeats` uses it | Whatever is built next only has to answer `blocks`; a spec puts such a made-up thing on every seat | Owner, tested | |
+| **A damp blanket now counts as a thing on a seat**, and a kid no longer kicks it off onto the seat it sits on. It goes to a free seat of that bench, else into the aisle beside it | It used to lie under the kid that had just kicked it off. That was the one case the owner feared which really existed | found in the code | one more place to look for blankets |
+| With every seat taken, the last kid gets the blocked place, stands beside it and looks at the thing and at you in turn | The rule for big things (`Shelf.standing`) already did this. It now holds for everything | Brief | it stands while the bus drives |
+| **On trips 1 and 2 there are only puddles, as before**, and Lou takes them away | The first trips stay as calm as they were | Brief | |
+| Spots come only from something that happened: a candy (paper, sometimes the lollipop on the seat), a kid that sneezes, a backpack that falls, cake, tipped cocoa, a window or leak, the crew or a kid coming in from the rain, the mud | One can say whose it is | Brief | |
+| "In the rain" = the storm is less than 45 s away, or the second half of the trip; under water always, over the clouds never | The same rule as the pictures of `feat/bus-drawing-time` | reasoned | the rules do not know what the sky on the screen looks like |
+| **Old spots are nobody's emergency.** Only a puddle of this trip wets boots, counts as an open job and holds up the quiet stretch, as before | Else a dirty bus would fill the list of jobs, and the job director would send fewer wishes: a filthy bus would be the easier one | reasoned, tested | |
+| **Marge's word about the floor is no call for the record**, and wet boots alone are never the last call | It must never end a run by itself. Before, five puddle calls could | Brief, tested | puddles are a little less dangerous than before |
+| The cut is 15 % of the coins times the part of the kids who got on a filthy bus, rounded down | Whoever cleans in the middle of a trip gets something for it at once | Brief for the 15 % | it is not shown: Marge says it |
+| **After a lost trip the bus is clean** | Failing is soft (`look.md`), and one more try should not begin with a mop | **Guess** | one could lose on purpose to save 20 s of mopping |
+| The save keeps the bus one rode in last, for everybody who was on it. A crew that comes back finds it as soon as it begins at stage 6 or later; with trip 1 Lou has cleaned | A run itself is not saved, only who has reached what | reasoned | two friends with two dirty buses: the one who joins brings none |
+| What has dried takes four times as long as a fresh puddle | With one second for each spot a crew was done before Lou had said anything | **Measured** | |
+| The bus does not leave while somebody is wiping. The clock among strangers and the horn still win | Nobody should be driven off with the cloth in the paw | reasoned | |
+
+**The drawing box, for whoever joins `feat/bus-drawing-time`:**
+- `trip:boxPlace(r)` says where the box of the kid `r` lies now: the number of the seat beside it, or nil = on its lap. Ask every time it is told or shown and keep nothing: the place is never reserved, so whoever needs it sits down, and the next answer is "on the lap".
+- When no kid draws and the case still lies on a seat (`sketch.case.at == "seat"`), it is a thing like any other: `function Drawing.blocks(self, taken) if self.sketch.case.at == "seat" and not inUse(self) and not sits(self, self.sketch.case.seat) then taken[self.sketch.case.seat] = "case" end end` (`sits` = some rider has that seat; then the case is on its lap).
+- `Drawing.use("case")` can take it from there with the same button. In `Offers.taken` add the same seat, so that no "Sit" is shown.
+- In `tests/clean.spec.luau` add the case to `KINDS`.
+
+**Simulated crews** (Measured, `scripts/clean 40 6 4`, trips 6 to 9, 160 trips each, before and after with the same seeds):
+
+| Crew | Coins a trip, before | after | of it lost to mess | Runs lost | Happy kids | Filthy at the start | Cleaning takes |
+|---|---|---|---|---|---|---|---|
+| 1 careful | 158.0 | 159.7 | 0.1 | 0 % / 0 % | 97 % / 97 % | 0 % | 17 s, 2.8 spots |
+| 2 careful | 179.5 | 180.9 | 0 | 0 % / 0 % | 95 % / 96 % | 0 % | 13 s, 3.4 spots |
+| 4 careful | 197.0 | 196.8 | 0.1 | 0 % / 0 % | 100 % / 100 % | 0 % | 9 s, 3.7 spots |
+| 1 careless | 140.1 | 130.2 | 7.6 | 5 % / 2.5 % | 87 % / 88 % | 34 % | 40 s, 5.4 spots |
+| 2 careless | 158.7 | 149.2 | 10.7 | 0 % / 0 % | 92 % / 91 % | 39 % | 21 s, 5.1 spots |
+| 4 careless | 174.6 | 158.0 | 16.1 | 0 % / 0 % | 100 % / 99 % | 49 % | 11 s, 2.5 spots |
+
+Careful crews clean every time, careless ones before about every third trip. **The brief wants about 20 s for a careful pair and 40 s for one alone; simulated ones need 13 and 17.** They know where every spot is and never look for one, so people will need longer. Measure it with people before turning `Tune.MESS.DRIED`.

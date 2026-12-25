@@ -46,7 +46,7 @@ The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past 
  z -24  front   windscreen, ROUTE strip above it (y 10.9), MIRROR (y 8.6)
  z -19.4        LEVER (x -1.6), radio left of the wheel
  z -17.1        DRIVER (x -5.2)                      z -16  DOOR (x 9), step to the ground at x 14
- z -14.7        light switch, log book               z -12.6 broom and mop
+ z -14.7        light switch, log book               z -12.6 broom, cloth and mop
  z -13.2        BLANKETS (x -6.4)
  z -9 ... 17    five rows: a window and a bench for two on each side of the aisle, all look ahead (-Z), two lamps above
  z 13 to 23     STAIRS on the right (row 5 right has no bench), LOST_BOX under them
@@ -141,7 +141,7 @@ At 0 the storm has you: `caught`, 60 s. The crew needs 3 + 2 x players + 2 x ear
 A new one every 10, 5.5, 3, 2.3 s for 1, 2, 3, 4 active players (did something in the last 20 s). A kid waits 30 s, then gives up. None starts while nobody is inside, during a chase, or for a kid on its way out; waiting ones stand still while the bus is empty. Fights only when no other big job runs (fight, chase, trouble, danger).
 
 ### Blankets, start values
-3, 4, 5, 6 of them for 1, 2, 3, 4 active players at the start of a trip, all dry. Taken with `blanket`, only when `rack.dry` is above 0. On a kid for 25 s, or when it gets off: the blanket lies damp on that seat. `damp:<seat>` picks it up (item `wet`), `rack` hangs it up: three places, five with `rack5`. Dry after 20 s, 10 with `rackfan`, and back on the pile by itself. A damp one given to a kid does nothing. Trips 1 and 2: never damp. Nobody may ever wait for a blanket longer than 20 s with the rack in use: then the numbers are wrong, not the player. `Loot` `blankets` takes half of them.
+3, 4, 5, 6 of them for 1, 2, 3, 4 active players at the start of a trip, all dry. Taken with `blanket`, only when `rack.dry` is above 0. On a kid for 25 s, or when it gets off: the blanket lies damp on the nearest free seat, else (numbers from 101 on, `BusPlan.damp`) in the aisle beside the bench. Never on anybody. `damp:<seat>` picks it up (item `wet`), `rack` hangs it up: three places, five with `rack5`. Dry after 20 s, 10 with `rackfan`, and back on the pile by itself. A damp one given to a kid does nothing. Trips 1 and 2: never damp. Nobody may ever wait for a blanket longer than 20 s with the rack in use: then the numbers are wrong, not the player. `Loot` `blankets` takes half of them.
 What hangs on the rack hides at most a third of the mirror and never the middle; `rackup` hides nothing. Pushing it aside: `rack` with empty paws, for 10 s.
 
 ### Pay, start values
@@ -200,7 +200,9 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `twins` | `a, b, seconds` | |
 | `carry` | `user, item?` | |
 | `mug` | `n, full: 0..1` | |
-| `mess`, `clean` | `id, at?` | |
+| `mess` | `id, at, what, seat?` | something lies about now: `water` `cocoa` `paws` `crumbs` `wrapper` `tissue` `sticky` (`Sim/Mess`). `seat`: on that seat. In `state.mess`, with `old` = from an earlier trip |
+| `clean` | `id, by, at, last?` | wiped. `last`: that was the last spot |
+| `kicked` | `id` | the blanket of this kid is wet through, it has kicked it off |
 | `lamp` | `n, on, why: "danger" "hand" "taken"` | |
 | `courage` (A) | `{ [user as text]: 0..100 }` | twice a second while somebody's changes |
 | `scare` (A) | `user, by: -25, why: "danger" "wrong" "sad"` | a jump down, for face, sound and buttons |
@@ -267,8 +269,8 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `leave:<id>` | use: stop looking at it | |
 | `grab:<id>`, `grab:t<thing id>` | use. A kid in its seat only while you look at its card, or for 4 s right where mischief happened | 7 |
 | `box` | use, with the alien in hand | 5 |
-| `blanket`, `mop`, `broom`, `cork`, `bread`, `plank` | use: take, or put back | 5 |
-| `damp:<seat>` | use: pick up the damp blanket from that seat | 5 |
+| `blanket`, `mop`, `broom`, `rag`, `cork`, `bread`, `plank` | use: take, or put back | 5 |
+| `damp:<seat>` | use: pick up the damp blanket from there (`BusPlan.damp`) | 5 |
 | `cake` | hold 1.6 s: put the birthday cake straight (twist) | 6 |
 | `wipe` | hold 1.2 s: the misty mirror (twist) | 6 |
 | `pane:<n>` | hold 1.2 s: a foggy window in the quiet stretch. Pays nothing | 6 |
@@ -280,7 +282,7 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `ext:<thing id>` | use: take, or put back. The false one wriggles: counts as a right grab | 5 |
 | `mug:<n>` | use: put under the tap (3 s by itself), take when full | 5 |
 | `fire` | hold 2 s with an extinguisher | 7 |
-| `lamp:<n>` 3 s, `mess:<id>` 1.5 s with mop, `leak:<n>` 1 s with cork | hold | 5 |
+| `lamp:<n>` 3 s, `mess:<id>` 1 s with the right one of mop, broom and cloth, else 2.2 s, four times that for what is no fresh puddle; also in the workshop, `leak:<n>` 1 s with cork | hold | 5 |
 | `window:<n>`, `curtain:<n>`, `switch`, `bell` | use | 5 |
 | `lever` | hold 1 s | 5 |
 | `horn` | use, at the wheel, in every phase | once every 0.8 s |
