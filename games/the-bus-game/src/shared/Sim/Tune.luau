@@ -117,7 +117,7 @@ Tune.SHORT = 15 -- a road shorter than this only leads to the next street: no pe
 Tune.CARRY_TIME = 14 -- so many seconds longer the bus waits for each of them: nudge, take its hand, walk to the door
 Tune.CARRY_COURAGE = 10 -- it held your ear all the way
 Tune.FETCH = 16 -- nobody walked it out: so long after the stop Albert Doyle comes for it himself
-Tune.SIT = 2 -- hold: scared, fight
+Tune.SIT = 0.6 -- hold: sit down beside a scared kid, step between two who fight
 Tune.WAKE = 1 -- hold: nudge a sleeper at its own stop
 Tune.WOKEN = 0.1 -- it is a little cross about that, until it is at its door
 -- a friend at the other paw, two kids at once, the packed bag (Sim/Paws)
@@ -294,7 +294,7 @@ Tune.DARK_BOTHERS = true -- a kid tells at home that it sat in the dark
 Tune.CALLS_AFTER = 20 -- seconds from the angry face at the door to the phone
 Tune.CALLS_WARN, Tune.CALLS_FINE = 3, 30
 Tune.CALLS_FIRED = 5
-Tune.SIT = 0.6 -- courage a second for whoever sits down
+Tune.SIT_COURAGE = 0.6 -- a second, for whoever sits down
 Tune.REST = 25 -- a kid that just got something lets the others ask first
 Tune.HOT = 0.2 -- how often a kid in a warm place is too hot
 Tune.AIR = 25 -- so long an open window is pleasant, then the row gets cold

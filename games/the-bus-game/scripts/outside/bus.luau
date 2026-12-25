@@ -395,6 +395,16 @@ try("gifts", function()
 		T.build(name, at, model)
 	end
 end)
+try("mess", function()
+	-- a few of the things that lie about: prints from the door, a puddle, a paper
+	room:mess(1, R.Vector3.new(0.3, 0, -9), "paws")
+	room:mess(2, R.Vector3.new(0.3, 0, -5.5), "paws")
+	room:mess(3, R.Vector3.new(-0.6, 0, 1), "cocoa")
+	room:mess(4, R.Vector3.new(0.9, 0, -2.4), "wrapper")
+	for _ = 1, 40 do
+		room:step(0.1)
+	end
+end)
 local out, tris = {}, 0
 for _, q in parts do
 	if q.gone or not q.Parent or (q.Transparency or 0) >= 1 then

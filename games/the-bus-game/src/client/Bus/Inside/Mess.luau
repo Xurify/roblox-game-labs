@@ -30,7 +30,7 @@ Mess.GLEAM = 1.5 -- seconds
 
 local COCOA, COCOA_EDGE = rgb(88, 45, 23), rgb(126, 72, 40)
 local WATER, WATER_EDGE = rgb(92, 150, 178), rgb(164, 208, 220)
-local MUD, MUD_EDGE = rgb(92, 62, 46), rgb(168, 128, 94)
+local MUD, MUD_THIN = rgb(96, 78, 62), rgb(118, 99, 81) -- dull, and the last steps have less of it
 local CREAM, CORAL, GOLD = rgb(246, 230, 194), rgb(218, 82, 60), rgb(222, 166, 88)
 
 -- a soft flat shape on the floor. `deep` = the colour of its middle
@@ -60,6 +60,26 @@ local function flat(
 		end
 		b:extrude(out, 0.05, 0.04, lie * cf(0, 0, 0.026), deep)
 	end
+end
+-- mud that has been stepped flat: no thickness anybody could see, only enough to lie clear of the floor
+local PRINT = 0.012
+local function stain(
+	b: Mesh.Builder,
+	x: number,
+	z: number,
+	rx: number,
+	rz: number,
+	wild: number,
+	n: number,
+	color: Color3
+)
+	local out = {}
+	for i = 0, n - 1 do
+		local a = i / n * 2 * pi
+		local r = 1 + wild * (sin(a * 3 + x * 9) * 0.6 + sin(a * 5 + z * 7) * 0.5)
+		out[i + 1] = v2(cos(a) * rx * r, sin(a) * rz * r)
+	end
+	b:extrude(out, PRINT, 0.002, cf(x, PRINT / 2, z) * ang(-pi / 2, 0, 0), color)
 end
 local function puddle(b: Mesh.Builder, edge: Color3, deep: Color3)
 	flat(b, 0, 0, 1.1, 0.8, 0.3, 0.17, 40, edge, deep)
@@ -94,14 +114,16 @@ local MAKE: { [string]: { any } } = {
 				local side = if i % 2 == 0 then -1 else 1
 				local x, z = side * 0.46, -1.2 + i * 0.8
 				local k = 1.3 - i * 0.08 -- the first one has most of it
-				flat(b, x, z, 0.23 * k, 0.2 * k, side * 0.2, 0.06, 18, MUD_EDGE, MUD)
+				local color = MUD:Lerp(MUD_THIN, i / 3)
+				stain(b, x, z, 0.22 * k, 0.18 * k, 0.09, 20, color)
 				for toe = -1, 1 do
-					local dz = 0.27 - math.abs(toe) * 0.07
-					flat(b, x + toe * 0.17 * k, z + dz * k, 0.085 * k, 0.1 * k, 0, 0, 10, MUD)
+					local dz = 0.34 - math.abs(toe) * 0.08
+					stain(b, x + toe * 0.19 * k, z + dz * k, 0.08 * k, 0.1 * k, 0.07, 12, color)
 				end
 			end
 		end,
 		0,
+		0.16, -- the floor shows through
 	},
 	crumbs = {
 		function(b: Mesh.Builder)
@@ -224,7 +246,10 @@ local function piece(what: string): MeshPart?
 			smooth = 60,
 			name = if what == "gleam" then "Gleam" else "Mess",
 			reflectance = spec[2],
-			material = if what == "gleam" then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+			material = if what == "gleam"
+				then Enum.Material.Neon
+				elseif what == "paws" then Enum.Material.Sand
+				else Enum.Material.SmoothPlastic,
 		})
 	end)
 	if ok and part then

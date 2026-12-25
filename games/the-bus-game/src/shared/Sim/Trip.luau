@@ -1128,7 +1128,7 @@ local function courage(self: Trip, dt: number)
 			end
 			if m.seat and self.phase ~= "caught" and not self.waving and not (d and d.step == "here") then
 				-- a moment off your feet
-				m.courage = math.min(m.top, m.courage + self.tune.SIT * dt)
+				m.courage = math.min(m.top, m.courage + self.tune.SIT_COURAGE * dt)
 			end
 			if Trip.dark(self, m.at) then
 				sink(self, m, self.tune.DARK * dt * (if self.parts.lamps then 0.5 else 1), "dark")
