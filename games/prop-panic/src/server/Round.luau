@@ -404,6 +404,21 @@ end
 local asked: { [Player]: boolean } = {} -- who saw "Your turn on the stairs?" this time
 local saidYes: { [Player]: boolean } = {}
 local pressed: { [Player]: boolean } = {} -- ready for the next round
+local curtainRaised: { [Player]: boolean } = {} -- players who dismissed the title curtain
+
+function Round.curtainUp(player: Player)
+	curtainRaised[player] = true
+end
+
+local function readyHumanCount(): number
+	local count = 0
+	for _, player in Arrival.list() do
+		if curtainRaised[player] then
+			count += 1
+		end
+	end
+	return count
+end
 
 local function seats(humans: { Player }): { any }
 	local list = {}
@@ -817,7 +832,7 @@ function Round.hurry()
 end
 
 function Round.left(player: Player)
-	asked[player], saidYes[player], pressed[player] = nil, nil, nil
+	asked[player], saidYes[player], pressed[player], curtainRaised[player] = nil, nil, nil, nil
 	task.defer(Round.hurry)
 end
 
@@ -1117,7 +1132,8 @@ function Round.boo(a: Actor)
 	end
 	Round.scare(a, h)
 	if a.player then
-		Payout.give(a.player, Config.Boo.Coins, Config.Boo.Xp, "Boo!")
+		local choice = Boo.passChoice(Config, "boo", a.closeCalls)
+		Payout.give(a.player, choice.coins, choice.xp, "Boo!")
 		for _, player in Players:GetPlayers() do
 			if player ~= a.player then
 				Net.Notify:FireClient(player, "feed", { text = a.name .. " made the Collector jump" })
@@ -1126,6 +1142,37 @@ function Round.boo(a: Actor)
 	end
 	Round.clock = math.max(1, Round.clock - Config.Boo.ClockCut)
 	Round.sync()
+end
+
+-- Second pass choice: slyly shift out of lock with a brief speed burst while the Collector's back is turned.
+function Round.shift(a: Actor)
+	local pos = Actors.position(a)
+	if Round.phase ~= "Hunt" or a.role ~= "prop" or a.state ~= "free" or not pos then
+		return
+	end
+	local h, d = hunterNear(pos)
+	if not h or not Boo.allowed(Config, rt(), a.booUntil, d) then
+		return
+	end
+	a.booUntil = 0
+	a.info:SetAttribute("BooUntil", 0)
+	Actors.setLocked(a, false)
+	local choice = Boo.passChoice(Config, "shift", a.closeCalls)
+	local char = a.player and a.player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum and choice.speedBoost > 1 then
+		local baseSpeed = hum.WalkSpeed
+		hum.WalkSpeed = baseSpeed * choice.speedBoost
+		task.delay(2.2, function()
+			if hum.Parent and math.abs(hum.WalkSpeed - baseSpeed * choice.speedBoost) < 1 then
+				hum.WalkSpeed = baseSpeed
+			end
+		end)
+	end
+	if a.player then
+		Payout.give(a.player, choice.coins, choice.xp, "Sly shift!")
+		Payout.toast(a.player, "Sly shift! Move to a bolder shelf", Color3.fromRGB(140, 235, 195))
+	end
 end
 
 -- The Collector's dust: hold still beside him and your nose starts to itch.
@@ -1188,7 +1235,8 @@ function Round.step(dt: number)
 	updateFeaturedPedestal()
 
 	if Round.phase == "Lobby" then
-		if #Arrival.list() > 0 then -- nobody is hunted behind a pre-roll ad
+		-- Hide clock waits until at least one arrived human has lowered the title curtains.
+		if Boo.canStartHide(#Arrival.list(), readyHumanCount()) then
 			if Round.phaseEndsAt == 0 then
 				Round.phaseEndsAt = now + Config.Round.IntermissionSeconds
 			elseif now >= Round.phaseEndsAt then

@@ -264,7 +264,7 @@ local function decide(): Todo?
 			if him and away < Config.Boo.Reach then
 				return {
 					act = "boo",
-					text = "Say boo!",
+					text = "Say boo! (E) · Sly shift (X)",
 					icon = "megaphone",
 					at = him.at.Position + Vector3.new(0, 11, 0),
 				}
@@ -471,6 +471,8 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 		actions.ability()
 	elseif kc == Enum.KeyCode.R then
 		send(if mine.state == "boxed" then "rattle" else "interact")
+	elseif kc == Enum.KeyCode.X or kc == Enum.KeyCode.ButtonL1 then
+		send("shift")
 	elseif kc == Enum.KeyCode.T or kc == Enum.KeyCode.DPadUp or kc == Enum.KeyCode.ButtonR1 then
 		Felt.tapKey("T")
 		actions.taunt()

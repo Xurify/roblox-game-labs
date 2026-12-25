@@ -111,6 +111,7 @@ Net.Intent.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 	local data = if type(payload) == "table" then payload else {}
 
 	if action == "curtain" then
+		Round.curtainUp(player)
 		local w = welcomes[player]
 		welcomes[player] = nil
 		if w then
@@ -132,6 +133,8 @@ Net.Intent.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 		Round.pinch(a)
 	elseif action == "boo" then
 		Round.boo(a)
+	elseif action == "shift" then
+		Round.shift(a)
 	elseif action == "rattle" then
 		Round.rattle(a)
 	elseif action == "ready" then
