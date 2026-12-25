@@ -171,6 +171,8 @@ The holes:
 
 ![The signs](pictures/endless/signs.jpg)
 
+These flat signs were replaced by paintings the same day, see the end of this page. The order and the meaning are the same.
+
 The board hangs over Lou's counter, turned to the door of the bus. Signs, first row: wheels, boat, submarine, blimp, a normal day, quiet, storm. Second: broken bus, every vehicle, Marge, bus nine, inspection, and then the surprises that were there. A sign always tells the truth: the board asks the same rule as the plan (spec).
 
 ## Harder in steps
@@ -287,6 +289,7 @@ The boat, the pigeon and the ticket are new and written completely, four steps e
 ![Marge on board](pictures/endless/marge-on-board.jpg)
 
 ## Tests that were changed, and why
+- `tests/run`: `endless`, `sky` and `difficulty` are shared out test by test, because all long specs had landed in one of the six parts (11 minutes). `stories` must not be: it shares out its own seeds, and both together would play only a sixth of them.
 - `sky.spec`, `plan.spec`, `difficulty.spec`: more seeds for the same limits (12 for 6, for two players 18 for 12, 32 for 8). Each small sample had an unlucky draw. On larger ones the branch before and this one are alike: 6 trips of 139 over the time limit and 4 of 137; 72 frozen kids and 74; 24 of 96 careless pairs through the first stage and 25 of 96.
 - `plan.spec`: on a quiet trip two calm roads may follow each other. `deep.spec`: no fish on the quiet trip 13. `twists.spec`: trip 25 has every vehicle.
 - Each new rule has a case in `endless.spec` or `stories_screen.spec` that was seen to fail without it (25 on a copy, by a script, and those for the pair of vehicles by hand). What is only drawn has none.
