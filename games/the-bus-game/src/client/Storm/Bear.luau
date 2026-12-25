@@ -158,10 +158,11 @@ function Bear.step(self: any, dt: number, o: any)
 	low += (15 - low) * l.round
 	low += (2 - low) * math.min(1, enter * 2)
 	local at = v3(sin(turn) * r, low * size + rise + sin(t * 0.4) * 1.6 * size, cos(turn) * r)
-	-- under water it leans over us from above, a little ahead
+	-- under water it dips its head in, a little ahead
 	if dip then
-		at = v3(52 * self.side, 66 - rise + sin(t * 0.4) * 2, -150)
-		size = 1.7
+		-- the surface is 34 high, and above it nobody sees anything: its ears stay up there
+		at = v3(36 * self.side, 19 + (1 - l.body) * 50 + sin(t * 0.4) * 1.5, -92)
+		size = 0.8
 	end
 	local lit: Color3, dark: Color3 = o.lit, o.dark
 	if o.flash > 0.02 then

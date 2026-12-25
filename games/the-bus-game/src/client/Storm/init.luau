@@ -354,7 +354,7 @@ local function clouds(self: any, dt: number)
 		local at = v3(sin(a) * r, y, cos(a) * r)
 		local place = CFrame.lookAt(at, v3(0, at.Y, 0)) * ang(0, 0, sin(t * 0.27 + i * 2) * 0.02)
 		table.insert(parts, w.part)
-		table.insert(frames, place)
+		table.insert(frames, if self.deep then AWAY else place) -- it does not reach under water
 	end
 	-- the colours of the land, a little darker than the bear: it has to stand out from its own weather
 	local coat: { Color3 } = self.coat
@@ -468,6 +468,7 @@ local function bear(self: any, dt: number, state: any, plan: any, leg: any)
 		lit = lit or on
 	end
 	local deep = state.water == "dive"
+	self.deep = deep
 	local road = state.phase == "road"
 	local part = if leg and road then Fx.dist(self.kit) / (leg.seconds * BusPlan.DRIVE) else 0
 	local test = ME:GetAttribute("BearTest")
