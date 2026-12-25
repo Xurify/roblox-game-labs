@@ -122,3 +122,4 @@ All words of the four stories are written (`copy.md`, section 10). None of the f
 - Rolling lunch boxes and the curious kid of `feat/bus-control-panel` begin on trips 7 and 8, as the shelves and the teddy do. Spread them out.
 - Mess and loose things are two systems on purpose: loose things belong to somebody and go back, mess is wiped away.
 - The family is called Kyuti everywhere, never Keller.
+- Lana's folded ears touch the glass of her bowl on `feat/bus-keller-family` (seen 2026-12-25): give them at least 0.05 of room and let `tests/bowl.spec.luau` measure her, too.
