@@ -33,6 +33,7 @@ local INK = hex("3A2230")
 
 Stock.KIDS = { "hare", "fox", "duckling", "hedgehog", "mole", "alien" }
 Stock.ODD = { "hare", "duckling", "hedgehog", "fox", "mole" }
+Stock.MORE = { "cat", "mouse", "owl", "frog" } -- not the first faces anybody sees: painted late, or when a card asks for one
 Stock.WET = { "goldfish", "pufferfish", "seahorse" } -- from trip 11 on: painted last, or when a card asks for one
 Stock.CREW = { "bear", "goose", "toad", "badger", "goat" }
 Stock.MARKS = {
@@ -548,7 +549,7 @@ function Stock.fill()
 			Faces.draw[kind](c, "one")
 		end)
 	end
-	for _, kind in Stock.WET do
+	for _, kind in table.move(Stock.WET, 1, #Stock.WET, #Stock.MORE + 1, table.clone(Stock.MORE)) do
 		paint("face_" .. kind, 120, 120, 1.8, function(c)
 			Faces.draw[kind](c, "two")
 		end)
