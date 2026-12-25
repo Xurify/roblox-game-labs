@@ -362,7 +362,7 @@ function Fox.jobs(look: number): { [string]: Shape.Job }
 		eyes = {
 			key = "foxeyes",
 			make = function()
-				return Shape.whites(EYES, hex("2E2338"))
+				return Shape.whites(EYES)
 			end,
 		},
 		iris = {

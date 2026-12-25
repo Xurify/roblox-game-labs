@@ -651,14 +651,6 @@ do
 					},
 				}
 			)
-			if kid.lash and not dad then
-				jobs.eyes_lash = {
-					key = key .. "lash",
-					make = function()
-						return kid.lash(e)
-					end,
-				}
-			end
 			for name, make in kid.pieces do
 				local more = if name == "brush" or name == "tail" then 1.5 else K
 				jobs[name] = {

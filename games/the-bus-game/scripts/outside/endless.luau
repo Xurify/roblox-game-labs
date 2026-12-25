@@ -109,7 +109,7 @@ local function ahead(trip)
 	local m = { Name = "Ahead" }
 	Mesh.place(Ahead.rack(signs), Ahead.AT, m)
 	for _, q in Ahead.places(signs) do
-		Mesh.place(Ahead.sign(q.id), Ahead.AT * q.at, m, q.k)
+		Mesh.place(Ahead.sign(), Ahead.AT * q.at, m, q.k)
 	end
 	model(m, "board")
 end
@@ -117,19 +117,6 @@ function SCENE.hall()
 	hall()
 	shell()
 	ahead(22)
-end
--- every picture there is, side by side
-function SCENE.signs()
-	local Ahead, Mesh = client("Places/Workshop/Ahead"), client("Kit/Mesh")
-	local list = { "wheels", "boat", "dive", "sky", "all", "quiet", "storm", "wreck", "ways", "marge", "nine", "boss" }
-	for _, x in shared("Sim/Twists").LIST do
-		table.insert(list, x.id)
-	end
-	local m = { Name = "Signs" }
-	for i, id in list do
-		Mesh.place(Ahead.sign(id), cf(((i - 1) % 7 - 3) * 2.3, 2.4 - (i - 1) // 7 * 2.3, 0), m)
-	end
-	model(m, "board")
 end
 -- everything that is handed over, in two rows, seen from the front
 function SCENE.gifts()
@@ -164,6 +151,40 @@ function SCENE.people()
 		person(q[1], q[2], cf((i - 4) * 3.4, 0, 0) * ang(0, math.pi, 0), { grown = true, home = q[5] }, 1.6, function(f)
 			f:card(Things.get(q[3], Small.BELLY[q[4]] or cf(0, 0, -0.12)))
 			Small.puts(q[4], f, true)
+		end)
+	end
+end
+-- everybody who is painted on the small pictures of the trips (paintings/README.md), each a group of its own
+function SCENE.posters()
+	local Things, Small = client("Stories/Things"), client("Stories/Small")({})
+	local function one(name, make)
+		local from = #out
+		make()
+		for i = from + 1, #out do
+			out[i].group = name
+		end
+	end
+	for _, q in { { "marge", "hound", 37, "list" }, { "boss", "heron", 1, "stamp" } } do
+		one(q[1], function()
+			person(q[2], q[3], cf(), { grown = true }, 1.6, function(f)
+				f:card(Things.get(q[4], Small.BELLY[q[1]] or cf(0, 0, -0.12)))
+				Small.puts(q[1], f, true)
+			end)
+		end)
+	end
+	for _, q in
+		{
+			{ "hare", "hare", 10, 1 },
+			{ "fox", "fox", 17, 2 },
+			{ "duckling", "duckling", 24, 3 },
+			{ "duck2", "duckling", 24, 3 },
+			{ "hedgehog", "hedgehog", 31, 4 },
+			{ "cat", "cat", 3, 11 },
+			{ "cow", "cow", 2, 5 },
+		}
+	do
+		one(q[1], function()
+			person(q[2], q[3], cf(), { home = string.format("fam_%02d", q[4]) })
 		end)
 	end
 end

@@ -135,3 +135,13 @@ Pictures of the real shapes: `docs/pictures/start/yard-*.jpg` (three.js, not Stu
 - Built: a steering wheel, two people, a coat, a map pin and a gear. The icons stand in one column and all words begin on one line; before, two words were in the middle and three on the left.
 - They are made of plain round pieces (`src/shared/TitleIcons.luau`), so they are already there in the very first picture and cost no loading time.
 - On a phone the three small buttons lie side by side. There the face on "Coat" is left out, because it covered the word.
+
+### 2026-12-25: where the time of a frame goes (trip 4, measured twice)
+
+The hidden Studio never shows more than 60 pictures a second, so only the milliseconds of work count, not its frame rate.
+
+- For about 55 s after the game is ready it still builds in the background: 5 ms a frame for `Kit/Pace` and up to about 4 ms for the interface painters on other cores. Both take a share of the frame (30 % and 20 %), so they shrink when the frame rate rises.
+- When all is built the heartbeat drops from about 9 ms to 0.2 ms.
+- Built: `scripts/bench_speed/timeline.luau` now also prints how many builders wait, whether they hurry, and their longest turn.
+- Not changed (my proposal): a smaller share would give more pictures a second in the first minute, but things would appear later. Looks come first; decide after the first test.
+- Open: single frames of 60 to 130 ms in the first 30 s. The builders' longest turn was 5 to 20 ms, so it is not them alone. Another Studio was open on the same PC.

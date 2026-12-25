@@ -39,7 +39,7 @@ do
 	local COAT, EDGE, SKIN = hex("4A3A5C"), hex("8D6F9E"), hex("CFC3D8")
 	local GLOVE, LIP, SCARF = hex("F2E8D8"), hex("C8415C"), hex("D9A13C")
 	local E: Shape.Eyes =
-		{ x = 0.31, y = 1.16, z = -0.5, size = v3(0.36, 0.38, 0.22), turn = 0.36, iris = 0.5, tip = 0.03 }
+		{ x = 0.31, y = 1.16, z = -0.5, size = v3(0.36, 0.38, 0.22), turn = 0.36, iris = 0.5, tip = 0.03, full = true }
 	local BODY = {
 		{ 3.95, 0.66, 0.62 },
 		{ 3.82, 1.16, 0.92 },
@@ -487,7 +487,7 @@ end
 do
 	local SUIT, SHIRT, SKIN, HAIR = hex("4B4766"), hex("F4EEE2"), hex("D8D2E2"), hex("2B2436")
 	local E: Shape.Eyes =
-		{ x = 0.38, y = 1.28, z = -0.52, size = v3(0.4, 0.42, 0.24), turn = 0.34, iris = 0.62, tip = 0.02 }
+		{ x = 0.38, y = 1.28, z = -0.52, size = v3(0.4, 0.42, 0.24), turn = 0.34, iris = 0.62, tip = 0.02, full = true }
 	local jobs: { [string]: Shape.Job } = {
 		body = {
 			key = "tapbody",

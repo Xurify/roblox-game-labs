@@ -35,6 +35,7 @@ local Ahead = require(script.Ahead)
 local Hall = require(script.Hall)
 local Front = require(script.Front)
 local Board = require(script.Board)
+local Painting = require(script.Painting)
 local Gates = require(script.Gates)
 local Nook = require(script.Nook)
 local Office = require(script.Office)
@@ -638,7 +639,6 @@ function Shop.gate(self: any, k: number)
 	end
 end
 -- the pictures of today's twists: { "cake" }, { "cake", "dark" }, or none
-Shop.pictures = {} :: { [string]: MeshPart }
 function Shop.twist(self: any, ids: { string }?)
 	local list = ids or {}
 	local key = table.concat(list, " ")
@@ -657,19 +657,20 @@ function Shop.twist(self: any, ids: { string }?)
 		local places = Board.places(#list)
 		for i, id in list do
 			-- the engine has room for a few open meshes only and says no when it is busy: ask again
-			local t = Shop.pictures[id] or Board.make(id)
+			local t = Board.make()
 			for _ = 1, 8 do
 				if t or self.twists ~= key then
 					break
 				end
 				task.wait(1)
-				t = Board.make(id)
+				t = Board.make()
 			end
 			if self.twists ~= key then
 				return
 			elseif t then
-				Shop.pictures[id] = t
-				table.insert(self.boards, { part = Mesh.place(t, CFrame.identity, self.model), at = places[i] })
+				local part = Mesh.place(t, CFrame.identity, self.model)
+				Painting.put(part, id, 0.25)
+				table.insert(self.boards, { part = part, at = places[i] })
 				self:gate(self.k)
 			end
 		end
@@ -688,7 +689,7 @@ function Shop.ahead(self: any, signs: { Ahead.Sign }?)
 	self.aheadKey = key
 	task.spawn(function()
 		local new: { { part: MeshPart, at: CFrame } } = {}
-		local function hang(make: () -> MeshPart?, at: CFrame, k: number)
+		local function hang(make: () -> MeshPart?, at: CFrame, k: number, id: string?)
 			local t = make()
 			for _ = 1, 8 do
 				if t or self.aheadKey ~= key then
@@ -699,6 +700,9 @@ function Shop.ahead(self: any, signs: { Ahead.Sign }?)
 			end
 			if t and self.aheadKey == key then
 				local p = Mesh.place(t, at, nil, k)
+				if id then
+					Painting.put(p, id)
+				end
 				table.insert(new, { part = p, at = p.CFrame })
 			end
 		end
@@ -707,9 +711,7 @@ function Shop.ahead(self: any, signs: { Ahead.Sign }?)
 				return Ahead.rack(list)
 			end, Ahead.AT, 1)
 			for _, q in Ahead.places(list) do
-				hang(function()
-					return Ahead.sign(q.id)
-				end, Ahead.AT * q.at, q.k)
+				hang(Ahead.sign, Ahead.AT * q.at, q.k, q.id)
 			end
 		end
 		if self.aheadKey ~= key then

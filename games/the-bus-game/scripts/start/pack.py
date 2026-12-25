@@ -55,7 +55,17 @@ def write(path, text):
 
 # size of each kind: wide and phone fill the open panel, slim a narrow one
 KINDS = {"wide": (624, 768, 85), "slim": (208, 864, 85), "phone": (544, 512, 80)}
-if __name__ == "__main__":
+def trips():
+    """the small paintings of the trips (scripts/outside/paintings): python scripts/start/pack.py trips"""
+    for f in sorted((root / "docs/pictures/paintings").glob("*.jpg")):
+        if f.stem == "sheet":
+            continue
+        write(root / "src/shared/Pictures" / f"trip_{f.stem}.txt", pack(Image.open(f), 320, 320, 70))
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["trips"]:
+    trips()
+elif __name__ == "__main__":
     out, total = root / "src/shared/Pictures", 0
     out.mkdir(exist_ok=True)
     for stage in range(5):
