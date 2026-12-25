@@ -19,6 +19,7 @@ Fit.BELT = {
 	goldfish = { w = 0.63, d = 0.61, z = -0.03, y = 0.24 },
 	pufferfish = { w = 0.63, d = 0.61, z = -0.03, y = 0.24 },
 	seahorse = { w = 0.63, d = 0.61, z = -0.03, y = 0.24 },
+	shark = { w = 0.63, d = 0.61, z = -0.03, y = 0.24 },
 } :: { [string]: Belt }
 
 function Fit.ROOT(side: number): Vector3

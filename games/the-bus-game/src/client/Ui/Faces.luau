@@ -399,6 +399,29 @@ function draw.seahorse(c, how)
 	end)
 	scarf(c, hex("D46A80"))
 end
+function draw.shark(c, how)
+	local fur, light, fin = hex("A497C6"), hex("FFF8F6"), hex("8D7FB4") -- Nika: where the photo is not there yet
+	jumper(c, hex("F3E3C4"), 36)
+	bowl(c, function()
+		for _, s in { -1, 1 } do
+			dab(c, oval(60 + s * 32, 80, 9, 5, s * 24), fin, { y0 = 72, y1 = 90, line = 1 })
+		end
+		-- between the head and the cap, as on the model
+		dab(c, poly(curve({ 48, 56, 53, 42, 60, 30, 70, 26, 70, 40, 75, 56 }, 5), 1), fin, { y0 = 24, y1 = 60 })
+		local head = rough(both(oval(60, 72, 28, 24), oval(60, 82, 30, 17)), 0.6, 4, 2)
+		dab(c, head, fur, { y0 = 44, y1 = 102 })
+		c:fill(within(grow(head, -0.6), oval(60, 97, 30, 17)), Goods.felt(oval(60, 97, 30, 17), light, 3))
+		for _, s in { -1, 1 } do
+			for i = 0, 2 do
+				c:fill(pen({ 60 + s * (26.5 - i * 2.6), 76, 60 + s * (26 - i * 2.6), 81 }, 0.8), hex("6E6299"))
+			end
+		end
+		eyes(c, how, 60, 72, 14.5, 7)
+		blush(c, 60, 86, 20)
+		mouth(c, 60, 86, 9)
+	end)
+	scarf(c, hex("F0B94A"))
+end
 function draw.mole(c, how)
 	local fur = hex("6C5A66")
 	dab(c, oval(60, 128, 42, 32), hex("A8603C"), { y0 = 96, y1 = 126 })
@@ -556,6 +579,7 @@ Faces.CAP = {
 	goldfish = { 62, 27, 6 },
 	pufferfish = { 59, 27, -5 },
 	seahorse = { 62, 27, 7 },
+	shark = { 60, 27, 0 },
 	mole = { 60, 42, 0 },
 	alien = { 60, 44, 14 },
 } :: { [string]: { number } }
@@ -612,6 +636,7 @@ Faces.FUR = {
 	goldfish = hex("F2914A"),
 	pufferfish = hex("EBC66C"),
 	seahorse = hex("B79BDC"),
+	shark = hex("A497C6"),
 	mole = hex("8A7480"),
 	alien = hex("7FC46A"),
 	bear = hex("8A5A3C"),

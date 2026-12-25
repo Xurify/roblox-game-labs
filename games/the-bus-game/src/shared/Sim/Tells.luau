@@ -4,6 +4,7 @@ that comes up out of its cap; on the next five two small ones in turn, a flap of
 but how it behaves. A kid never shows any of them. Everybody inside can see every sign, so it goes to everybody.
 A piece of Sim/Trip: H is what Trip lends it. ]]
 local Rng = require("./Rng")
+local Town = require("../Town")
 local Tune = require("./Tune")
 
 -- which signs a trip has
@@ -16,8 +17,10 @@ local function of(trip: number): { any }
 	return {}
 end
 -- Some kinds are honest on their first trips, so that everybody can learn what is normal for them: the fish, whose bowl sinks
-local function mayBeFake(kind: string, trip: number): boolean
-	return trip >= (Tune.FAKES_FROM[kind] or 1)
+-- (and whoever lives with them: Lana, a hare with a bowl)
+local function mayBeFake(kind: string, trip: number, home: string?): boolean
+	local h = home and Town.HOMES[home]
+	return trip >= math.max(Tune.FAKES_FROM[kind] or 1, if h and h.wet then Tune.FAKES_FROM[h.kind] or 1 else 1)
 end
 
 local function piece(H: any): any

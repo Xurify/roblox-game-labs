@@ -206,7 +206,8 @@ function Plan.make(o: Order): (any, any)
 	local free: { [string]: { string } } = {} -- home -> kids that are not used yet
 	for _, kid in sorted(Town.KIDS) do
 		local k = Town.KIDS[kid]
-		if kinds[k.kind] then
+		-- (a house under water is asked further down, whatever animal lives there)
+		if kinds[k.kind] and not Town.HOMES[k.home].wet then
 			free[k.home] = free[k.home] or {}
 			table.insert(free[k.home], kid)
 		end
@@ -262,12 +263,13 @@ function Plan.make(o: Order): (any, any)
 	if Plan.deep(trip) then
 		local wet, doors = {}, {}
 		for house, home in Town.HOMES do
-			if home.wet then
+			if home.wet and not home.swap then
 				table.insert(wet, house)
 				kinds[home.kind] = true
 			end
 		end
 		table.sort(wet)
+		local others = #wet
 		local depth, h = levels(trip, shape), 0
 		for i, what in shape do
 			if HOUSE[what] then
@@ -294,6 +296,37 @@ function Plan.make(o: Order): (any, any)
 			if free[home] then
 				tide:shuffle(free[home])
 			end
+		end
+		-- The Kyutis take the place of one of these houses, as often as every fish family rides, and send no more kids than would
+		-- have ridden from there. So no trip has more fish than without them, and the rest of the trip stays as it was
+		local swap = Rng.new(o.seed * 41 + trip * 173)
+		local here = {}
+		for door, home in today do
+			if Town.HOMES[home].wet then
+				table.insert(here, door)
+			end
+		end
+		if #here > 0 and swap:chance(#here / (others + 1)) then
+			local door = swap:pick(here)
+			local new, kids = "fam_16", {}
+			-- Nika and Lana come as two. `take` begins at the end, so Nika is asked before Lana: Lana never rides without her,
+			-- and there is always a fish on board
+			local others_ = swap:shuffle({ "kid_54", "kid_55" })
+			local places = #free[today[door]]
+			if places >= 3 then
+				kids = { "kid_56", "kid_53" }
+				table.insert(kids, if swap:chance(0.5) then 1 else 3, others_[1])
+			elseif places == 2 and swap:chance(0.5) then
+				kids = { "kid_56", "kid_53" }
+			else
+				kids = { others_[1], others_[2] }
+				while #kids > places do
+					table.remove(kids)
+				end
+			end
+			free[today[door]], free[new] = nil, kids
+			kinds[Town.HOMES[new].kind] = true
+			today[door] = new
 		end
 	end
 	-- what still lies ahead when the bus has left the stop number k
@@ -449,8 +482,8 @@ function Plan.make(o: Order): (any, any)
 	end
 	-- nobody of a kind that is honest today, also when the dice above never found another one
 	local function plain(r: any): any
-		for _, w in if Tells.mayBeFake(r.kind, trip) then {} else school do
-			if Tells.mayBeFake(w.rider.kind, trip) and not w.rider.costume then
+		for _, w in if Tells.mayBeFake(r.kind, trip, r.home) then {} else school do
+			if Tells.mayBeFake(w.rider.kind, trip, w.rider.home) and not w.rider.costume then
 				return w.rider
 			end
 		end
@@ -460,7 +493,11 @@ function Plan.make(o: Order): (any, any)
 	local aliens = {}
 	local mask = rng:pick(school).rider
 	for _ = 1, 9 do
-		if not mask.costume and mask.home == Town.KIDS[mask.kid].home and Tells.mayBeFake(mask.kind, trip) then
+		if
+			not mask.costume
+			and mask.home == Town.KIDS[mask.kid].home
+			and Tells.mayBeFake(mask.kind, trip, mask.home)
+		then
 			break
 		end
 		mask = rng:pick(school).rider
@@ -650,7 +687,7 @@ function Plan.make(o: Order): (any, any)
 			for _ = 1, 10 do
 				local gone = table.find(today, copy.home) and not table.find(ahead(k - 1), copy.home)
 				local lives = copy.home == Town.KIDS[copy.kid].home
-				local may = Tells.mayBeFake(copy.kind, trip)
+				local may = Tells.mayBeFake(copy.kind, trip, copy.home)
 				if not gone and lives and may and not copy.costume and copy.id ~= aliens[1].rider then
 					break
 				end

@@ -497,6 +497,7 @@ local KIND_PAW: { [string]: Color3 } = {
 	goldfish = Color3.fromRGB(242, 145, 74),
 	pufferfish = Color3.fromRGB(235, 198, 108),
 	seahorse = Color3.fromRGB(183, 155, 220),
+	shark = Color3.fromRGB(164, 151, 198),
 	alien = Color3.fromRGB(142, 224, 126),
 }
 local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean, left: boolean?): Model
@@ -545,13 +546,13 @@ local function dropLeft()
 	end
 	rightFree = false
 end
--- whose paw is in my right one, and whose in my left one
-function Paws.handSides(right: string?, left: string?)
+-- whose paw is in my right one, and whose in my left one, each with its own fur
+function Paws.handSides(right: string?, left: string?, rightFur: Color3?, leftFur: Color3?)
 	dropLeft()
-	Paws.handHold(right)
+	Paws.handHold(right, rightFur)
 	rightFree = right == nil and left ~= nil
 	if left and Paws.kit then
-		leftPaw = buildSmallPaw(Paws.kit.parent, KIND_PAW[left] or KIND_PAW.hare, false, true)
+		leftPaw = buildSmallPaw(Paws.kit.parent, leftFur or KIND_PAW[left] or KIND_PAW.hare, false, true)
 	end
 end
 function Paws.handHold(kind: string?, color: Color3?)

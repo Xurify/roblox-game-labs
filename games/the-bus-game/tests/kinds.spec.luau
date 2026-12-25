@@ -87,7 +87,7 @@ return function(t: any)
 			t.ok(fs.isFile("src/client/" .. file(kid.kind) .. ".luau"), `{id}: no model for a {kid.kind}`)
 			t.ok(rode[id], `{id}, a {kid.kind}, never rides`)
 		end
-		t.eq(n, 52)
+		t.eq(n, 56)
 	end)
 	t.test("a kind that rides is in every list of kinds", function()
 		local lists = {

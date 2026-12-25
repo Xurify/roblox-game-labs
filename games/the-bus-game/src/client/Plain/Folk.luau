@@ -22,6 +22,7 @@ local LOOKS: { [string]: { any } } = {
 	goldfish = { "F2914A", { 0.7, 1.95, 0.4, 0.3 } },
 	pufferfish = { "EBC66C", { 0.7, 1.9, 0.3, 0.3 } },
 	seahorse = { "B79BDC", { 0, 2.6, 0.3, 0.4 } },
+	shark = { "A497C6", { 0, 2.7, 0.2, 0.6 } },
 	alien = { "7FC96B", { 0, 2.3, 0.14, 0.6 } },
 	mole = { "5F5160", { 0.55, 1.8, 0.3, 0.3 } },
 	tortoise = { "7E9A5B", { 0, 0.9, 2, 1.4 } },
@@ -38,7 +39,7 @@ local function body(self: Folk, kind: string, look: number, home: string?)
 	for _, p in self.parts do
 		p.part:Destroy()
 	end
-	self.parts, self.water = {}, nil
+	self.parts, self.water, self.airbowl = {}, nil, nil
 	self.kind = kind
 	local L = LOOKS[kind] or { "B9A7D6", { 0.4, 2.2, 0.3, 0.4 } }
 	local k = self.k
@@ -149,6 +150,24 @@ function Folk.fill(self: Folk, level: number)
 	local p: Part? = self.water
 	if p then
 		p.Size = Vector3.one * (0.6 + 0.4 * level)
+	end
+end
+-- a bowl of air for a kid that is no fish
+function Folk.bowl(self: Folk, on: boolean)
+	if self.airbowl and not on then
+		for i, p in self.parts do
+			if p.part == self.airbowl then
+				table.remove(self.parts, i)
+				break
+			end
+		end
+		self.airbowl:Destroy()
+		self.airbowl = nil
+	elseif on and not self.airbowl then
+		local glass = Make.ball(self.model, v3(1.9, 1.9, 1.9), cf(), "CFF1F8")
+		glass.Transparency, glass.CastShadow = 0.8, false
+		table.insert(self.parts, { part = glass, at = cf(0, 1.95, 0) })
+		self.airbowl = glass
 	end
 end
 function Folk.fight(self: Folk, other: any?)

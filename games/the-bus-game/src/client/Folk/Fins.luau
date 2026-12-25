@@ -13,6 +13,8 @@ local sin, cos, pi, clamp, abs, sqrt = math.sin, math.cos, math.pi, math.clamp, 
 local Fins = {}
 -- the bowl, in the frame of the head: 1.84 wide, a bench has 2.8 for everybody
 local R, MID = 0.92, v3(0, 0.66, -0.02)
+Fins.MID = MID
+Fins.CAP, Fins.CAP_SIZE = cf(MID) * ang(-0.03, 0, -0.07) * cf(0, 0.8, 0), 0.88 -- on top of the glass
 local FLOOR = 0.17 - R -- where the scarf closes it
 -- how high the water stands, from the middle of the bowl: nearly gone, half, full
 Fins.LEVELS = { -0.44, 0.02, 0.62 }
@@ -69,7 +71,7 @@ local function clear(part: BasePart?, name: string, k: number): BasePart?
 	end
 	return part
 end
-local function bowl(): { [string]: Shape.Job }
+local function bowl(air: boolean?): { [string]: Shape.Job }
 	local jobs: { [string]: Shape.Job } = {
 		head_bowl = {
 			key = "fishbowl",
@@ -102,7 +104,7 @@ local function bowl(): { [string]: Shape.Job }
 			end,
 		},
 	}
-	for i, y in Fins.LEVELS do
+	for i, y in if air then {} else Fins.LEVELS do
 		-- in front of the face the water is hardly there, or orange cheeks turn green
 		jobs["head_water" .. i] = {
 			key = "fishwater" .. i,
@@ -135,6 +137,35 @@ local function bowl(): { [string]: Shape.Job }
 	end
 	return jobs
 end
+-- The same bowl without water. Then nothing would show that there is glass, only a cap in the air: so its far side is a little
+-- milky and it has a second light
+function Fins.glass(): { [string]: Shape.Job }
+	local jobs = bowl(true)
+	jobs.head_air = {
+		key = "airbowlback",
+		make = function()
+			local b = Mesh.new()
+			ball(b, R - 0.02, R * 0.98, FLOOR + 0.01, hex("DDF6FB"))
+			for k = 1, #b.f, 3 do
+				b.f[k], b.f[k + 1] = b.f[k + 1], b.f[k]
+			end
+			return clear(Shape.shine(b, "Back", 0), "Back", 0.62)
+		end,
+	}
+	return jobs
+end
+-- The bowl is in the way: paws that want to the face stop at the glass
+function Fins.hold(neck: Vector3): (any, any) -> ()
+	local mid = neck + MID
+	return function(_: any, P: any)
+		for _, n in { "L", "R" } do
+			local d: Vector3 = P[n] - mid
+			if d.Magnitude < R + 0.06 then
+				P[n] = mid + (if d.Magnitude > 0.05 then d.Unit else -Vector3.zAxis) * (R + 0.06)
+			end
+		end
+	end
+end
 -- shows the water at level 1 to 3
 function Fins.fill(figure: any, level: number)
 	for _, p in figure.pieces do
@@ -164,13 +195,15 @@ export type Kind = {
 	wide: number, -- the mouth
 	colours: { { [string]: Color3 } }, -- fur pale inner fin tip deep eye
 	paint: (c: any, d: Vector3, col: Color3) -> Color3,
-	head: (b: Mesh.Builder, c: any, k: Shape.Skull) -> (),
+	head: (b: Mesh.Builder, c: any, k: Shape.Skull, extra: string, grown: boolean) -> (),
+	extras: { string }?, -- one small thing per look: "glasses", "bow", or something the kind draws itself in `head`
 	fin: (b: Mesh.Builder, c: any) -> (), -- the right ear; the left one is its mirror
 	finAt: Vector3,
 	tail: (c: any) -> Mesh.Builder,
 	coats: { Dress.Outfit },
 	scarves: { Color3 },
 	voice: string,
+	lids: number?, -- how pale closed eyes are, 0 like the skin
 }
 
 function Fins.kid(o: Kind): any
@@ -194,8 +227,8 @@ function Fins.kid(o: Kind): any
 		nose = o.mouth + v3(0.03, 0.1, -0.05),
 		tip = { at = Shape.spot(skull, 0, o.mouth.Y + 0.1, 0.004), size = v3(0.05, 0.03, 0.03), drip = 0.02 },
 		brow = v3(eyes.x * 0.92, eyes.y + 0.34, -0.42),
-		cap = cf(MID) * ang(-0.03, 0, -0.07) * cf(0, 0.8, 0),
-		capSize = 0.88,
+		cap = Fins.CAP,
+		capSize = Fins.CAP_SIZE,
 		capBall = { R / 0.88, 0.83 / 0.88 },
 		bag = cf(0, 0.3, 0.56),
 		gait = "waddle",
@@ -233,11 +266,12 @@ function Fins.kid(o: Kind): any
 	function K.head(c: any, extra: string?, small: Shape.Eyes?): Mesh.Builder
 		local b = Mesh.new()
 		Shape.sculpt(b, skull.size, 4, skull.at, skull.bumps, paint(c))
-		o.head(b, c, skull)
+		local with = extra or ""
+		o.head(b, c, skull, with, small ~= nil)
 		Shape.fur(b, c.deep, 0.35)
-		if extra == "glasses" then
+		if with == "glasses" then
 			Dress.glasses(b, small or eyes, hex("4A2F2A"))
-		elseif extra == "bow" then
+		elseif with == "bow" then
 			Dress.bow(b, Shape.spot(skull, -0.34, skull.at.Position.Y + skull.size.Y * 0.36, 0.05), hex("E8674F"), 1.1)
 		end
 		return b
@@ -269,8 +303,9 @@ function Fins.kid(o: Kind): any
 		local function job(name: string, key: string, make: () -> BasePart?)
 			jobs[name] = { key = key .. name, make = make }
 		end
-		job("head", f, function()
-			return Shape.felt(K.head(c), "Head")
+		local extra = if o.extras then o.extras[(look - 1) % #o.extras + 1] else ""
+		job("head", f .. extra, function()
+			return Shape.felt(K.head(c, extra), "Head")
 		end)
 		for _, s in { -1, 1 } do
 			job(if s < 0 then "finL" else "finR", f, function()
@@ -342,10 +377,10 @@ function Fins.kid(o: Kind): any
 			return Shape.lid(eyes, c.fur:Lerp(c.pale, 0.3))
 		end)
 		job("joy", f, function()
-			return Shape.joy(eyes, c.fur:Lerp(c.pale, 0.5), false, paint(c))
+			return Shape.joy(eyes, c.fur:Lerp(c.pale, o.lids or 0.5), false, paint(c))
 		end)
 		job("nap", f, function()
-			return Shape.joy(eyes, c.fur:Lerp(c.pale, 0.5), true, paint(c))
+			return Shape.joy(eyes, c.fur:Lerp(c.pale, o.lids or 0.5), true, paint(c))
 		end)
 		job("brow", f, function()
 			return Shape.brow(0.13, 0.026, c.deep:Lerp(Shape.BLACK, 0.3))
@@ -361,16 +396,7 @@ function Fins.kid(o: Kind): any
 	end
 	K.mouths = Shape.mouths(o.wide, false, nil, nil, { skull = skull, at = o.mouth, high = 0.6, proud = 0.015 })
 	K.fill = Fins.fill
-	-- The bowl is in the way: paws that want to the face stop at the glass
-	local mid: Vector3 = K.rig.neck + MID
-	function K.hold(_: any, P: any)
-		for _, n in { "L", "R" } do
-			local d: Vector3 = P[n] - mid
-			if d.Magnitude < R + 0.06 then
-				P[n] = mid + (if d.Magnitude > 0.05 then d.Unit else -Vector3.zAxis) * (R + 0.06)
-			end
-		end
-	end
+	K.hold = Fins.hold(K.rig.neck)
 	function K.setup(figure: any)
 		for _, p in figure.pieces do
 			if p.part.Name == "Head" then

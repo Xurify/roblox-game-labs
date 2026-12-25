@@ -759,8 +759,8 @@ STYLE.leaf = {
 	end,
 }
 
--- The fish moved into somebody's house, so they have none of their own: the bakery, a boat house, a tower. The mark on the door is theirs
-local LIKE: { [string]: string } = { bread = "acorn", shell = "anchor", clock = "key" }
+-- The fish moved into somebody's house, so they have none of their own: the bakery, a boat house, a tower, a narrow house with a cellar. The mark on the door is theirs
+local LIKE: { [string]: string } = { bread = "acorn", shell = "anchor", clock = "key", mitten = "candle" }
 local function shapeOf(mark: string): string
 	return LIKE[mark] or mark
 end

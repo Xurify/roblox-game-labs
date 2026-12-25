@@ -270,6 +270,7 @@ Tune.SNEAK = 7 -- seconds to the door with a full bag
 
 -- ---------------------------------------------------------------- stops
 Tune.SOON = 8
+Tune.BOWL_ON = 14 -- seconds before a door under water that a kid who is no fish puts on its bowl of air: 3.2 to put it on, the rest to be seen
 Tune.UP = 0 -- seconds before the stop that kids get up. 0: belts stay shut until the bus stands
 Tune.OFF = 0.75 -- kids file off briskly so stops don't stall the duo
 Tune.WALK_IN = false -- kids wait until somebody says yes (the owner, playtest 1)
@@ -392,7 +393,7 @@ Tune.CLASH = 0.7 -- of the Tappers and the fires after that
 Tune.CLASH_LEAD = 5 -- seconds on the storm for whoever gets both right
 Tune.CLASH_FOAM = 10 -- seconds without cocoa after the foam
 -- before this trip nobody of these kinds is a copy, so that you learn what is normal for them
-Tune.FAKES_FROM = { goldfish = 13, pufferfish = 13, seahorse = 13 } :: { [string]: number }
+Tune.FAKES_FROM = { goldfish = 13, pufferfish = 13, seahorse = 13, shark = 13 } :: { [string]: number }
 -- ---------------------------------------------------------------- the kids' own things and the shelves (Sim/Shelf)
 Tune.SHELF = {
 	-- One new thing on each of these trips, and none of them on a trip that brings something else for sure (docs/decisions-rules.md)

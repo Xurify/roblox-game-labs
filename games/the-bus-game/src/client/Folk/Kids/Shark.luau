@@ -1,11 +1,15 @@
 --!strict
--- Shark: the kindest one in the water. A soft fin on the head, blue-grey above and white below, a wide smile and no teeth.
+-- Shark: the kindest one in the water. A soft fin on the head, dark above and white below, a wide smile and no teeth.
+-- Below: how Nika, Tavi and Bo Kyuti differ from each other. Whoever copies one of them does the same
 local Folk = script.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Shape = require(Folk.Shape)
 local Carve = require(Folk.Carve)
 local Fins = require(Folk.Fins)
+local Bowl = require(Folk.Bowl)
+local Puff = require(Folk.Puff)
 local hex, v3, cf, ang = Shape.hex, Vector3.new, CFrame.new, CFrame.Angles
+local sin, pi, clamp = math.sin, math.pi, math.clamp
 
 local bumps: { Shape.Bump } = {}
 Shape.pair(bumps, 0.74, -0.4, -0.5, 0.12, 0.13) -- full cheeks
@@ -13,12 +17,24 @@ Shape.pair(bumps, 0.48, 0.06, -0.85, -0.05, 0.06) -- where the eyes lie
 table.insert(bumps, Shape.bump(0, -0.12, -1, 0.17, 0.13)) -- a broad blunt snout
 
 -- a rounded fin that leans back: height, thick, long, how far back
-local function sail(b: Mesh.Builder, at: CFrame, h: number, l: number, lean: number, c: Color3, tip: Color3)
+-- round: 0 = slim at its end, 1 = as thick as a thumb there (a grown-up has no cap over it, and nobody should wear a thorn)
+local function sail(
+	b: Mesh.Builder,
+	at: CFrame,
+	h: number,
+	l: number,
+	lean: number,
+	c: Color3,
+	tip: Color3,
+	round: number?
+)
+	local fat = round or 0
 	local rows = {}
 	for i = 0, 10 do
 		local t = 1 - i / 10
 		local s = math.sqrt(math.max(0.004, 1 - t ^ 2.6))
-		rows[i + 1] = { t * h, 0.05 + 0.13 * (1 - t) * s, l * s * (1 - 0.42 * t), lean * t ^ 1.7 }
+		local thick = 0.05 + 0.13 * (1 - t) * s
+		rows[i + 1] = { t * h, thick + fat * (0.2 * s - thick), l * s * (1 - 0.42 * t), lean * t ^ 1.7 }
 	end
 	table.insert(rows, { -0.08, 0.16, l * 0.96, 0 })
 	local from = #b.p
@@ -31,7 +47,7 @@ end
 
 local Shark = Fins.kid({
 	kind = "shark",
-	voice = "duckling",
+	voice = "fox",
 	size = v3(1.26, 1.02, 1.06),
 	bumps = bumps,
 	eyes = { x = 0.36, y = 0.66, z = -0.42, size = v3(0.27, 0.33, 0.18), turn = 0.46, iris = 0.92, tip = 0.05 },
@@ -71,9 +87,13 @@ local Shark = Fins.kid({
 		local line = -0.16 + 0.1 * math.abs(d.X) - 0.05 * math.max(0, d.Z)
 		return col:Lerp(c.pale, math.clamp((line - d.Y) * 9 + 0.5, 0, 1))
 	end,
-	head = function(b, c, k)
-		-- small enough to stay inside the glass, below the cap
-		sail(b, cf(0, 1.07, 0.1) * ang(-0.08, 0, 0), 0.25, 0.42, 0.13, c.fin, c.tip)
+	head = function(b, c, k, _, grown)
+		if grown then
+			sail(b, cf(0, 1.04, 0.08) * ang(-0.08, 0, 0), 0.36, 0.66, 0.24, c.fin, c.tip, 1)
+		else
+			-- small enough to stay inside the glass, below the cap
+			sail(b, cf(0, 1.07, 0.1) * ang(-0.08, 0, 0), 0.25, 0.42, 0.13, c.fin, c.tip)
+		end
 		for s = -1, 1, 2 do
 			b:blob(v3(0.035, 0.022, 0.03), 1, Shape.spot(k, s * 0.07, 0.585, 0.004), c.fin:Lerp(Shape.BLACK, 0.35)) -- nostrils
 			for i = 0, 2 do -- gills
@@ -148,6 +168,11 @@ local Shark = Fins.kid({
 	scarves = { hex("E0655F"), hex("F0B94A"), hex("FFF0CF") },
 })
 
+-- the head is lower than that of the other fish: brows on the skin, not in the water beside it
+Shark.rig.brow = Shape.spot(Shark.SKULL, 0.31, 0.93, 0.012).Position
+-- the mother is as purple as Nika, the father as blue as Tavi
+Shark.grown = { 2, 3 }
+
 -- wider than the other smiles; no teeth, the owner decided
 local at = Shark.rig.mouth
 function Shark.mouths.smile(): BasePart?
@@ -163,4 +188,175 @@ function Shark.mouths.smile(): BasePart?
 	Shape.lay(b, { skull = Shark.SKULL, at = at, proud = 0.012 })
 	return Shape.shine(b, "Mouth", 0)
 end
+-- ---------------------------------------------------------------- who they are, in small movements
+local NIKA, TAVI, BO = 2, 3, 1 -- their looks: the number of a kid decides it (Sim/Plan)
+local function who(self: any): number
+	return (self.look - 1) % Shark.looks + 1
+end
+local function ease(k: number): number
+	k = clamp(k, 0, 1)
+	return k * k * (3 - 2 * k)
+end
+local function hill(u: number, edge: number): number
+	return ease(math.min(u, 1 - u) / edge)
+end
+-- small things she drops at once when somebody needs her
+local SMALL: { [string]: boolean } = {
+	hum = true,
+	swing = true,
+	boots = true,
+	scratch = true,
+	nose = true,
+	yawn = true,
+	whisper = true,
+	listen = true,
+	giggle = true,
+}
+local function free(self: any): boolean
+	return not (
+			self.wish
+			or (self.bit and not SMALL[self.bit])
+			or self.item
+			or self.sulking
+			or self.todo[1]
+			or self.cardModel
+		)
+		and not (self.holder or self.leader or self.groggy or self.hugging or self.costume)
+		and self.waving <= 0
+		and (self.ice or 0) == 0
+end
+
+Shark.long = { comfort = 6, hide = 4.5, hiccup = 1.6, doze = 6.5, airbowlhelp = Bowl.LONG }
+-- false: nothing of its own just now, one of the small things everybody does
+function Shark.idle(self: any, r: number): boolean
+	if self.costume then
+		return false
+	end
+	local n = who(self)
+	local what = if n == NIKA and r < 0.3
+		then "hum"
+		elseif n == TAVI and r < 0.4 then "hide"
+		elseif n == BO and r < 0.4 then "hiccup"
+		elseif n == BO and r < 0.8 and self.s > 0.9 then "doze"
+		else nil
+	if not what then
+		return false
+	end
+	self:start(what)
+	if what == "hum" then
+		self:say("hum", 0.7)
+	end
+	return true
+end
+
+Shark.bits = { airbowlhelp = Bowl.bits.airbowlhelp }
+-- Nika takes the paw of whoever is scared beside her and hums. It stays scared: to calm it is for the crew
+function Shark.bits.comfort(self: any, P: any, u: number, t: number, before: number, sh: Vector3)
+	local k = hill(u, 0.12)
+	P.roll += sin(t * 2.2) * 0.1 * k
+	P.mouth, P.open = if (t * 1.05) % 1 < 0.6 then "o" else "smile", 0.25
+	P.browUp = 0.4 * k
+	if before == 0 or u * 3 // 1 ~= before * 3 // 1 then
+		self:say("hum", 0.6)
+	end
+	local other, side = self:neighbour()
+	if other and other.wish == "scared" then
+		local paw = v3(side * 1.15, sh.Y - 0.22, -0.42)
+		P.side += side * 0.24 * k
+		P.tilt -= side * 0.08 * k
+		P.gazeYaw, P.gazePitch = -side * 0.95, 0
+		if side > 0 then
+			P.R = P.R:Lerp(paw, k)
+		else
+			P.L = P.L:Lerp(paw, k)
+		end
+		other.held = { side = -side, k = k }
+	end
+end
+-- Tavi swings his bag round to the front and looks over it
+function Shark.bits.hide(self: any, P: any, u: number, t: number, _: number, sh: Vector3)
+	local k = hill(u, 0.14)
+	self.tuck = k
+	P.L, P.R = P.L:Lerp(v3(-0.5, sh.Y - 0.12, -0.74), k), P.R:Lerp(v3(0.5, sh.Y - 0.12, -0.74), k)
+	P.pitch -= 0.14 * k
+	P.down += 0.07 * k
+	P.browUp, P.frown, P.mouth = 0.8 * k, -0.4 * k, "small"
+	if u > 0.4 and u < 0.8 then
+		P.gazeCam = true
+	else
+		P.gazeYaw, P.gazePitch = 0.7 * (if sin(t * 0.7 + self.n) > 0 then 1 else -1), -0.2
+	end
+end
+function Shark.bits.hiccup(self: any, P: any, u: number, _: number, before: number)
+	P.browUp, P.mouth = 0.8, "small"
+	for _, when in { 0.12, 0.6 } do
+		if u > when and u < when + 0.16 then
+			P.mouth, P.open = "o", 0.5
+		end
+		if before < when and u >= when then
+			self.rise.v += 2.6
+			self.sq.v += 3
+			self:say("hiccup", 0.5)
+			Puff.bubbles(self:head() * (Shark.rig.mouth + v3(0, 0.05, -0.1)), 3)
+		end
+	end
+end
+-- Bo nods off whenever nobody needs him. No bubble at his nose: that one belongs to kids who have to be carried
+function Shark.bits.doze(self: any, P: any, u: number, t: number)
+	local k = hill(u, 0.1)
+	local drop = ease((t * 0.32 + self.n * 0.37) % 1 / 0.8)
+	P.pitch -= (0.1 + 0.32 * drop) * k
+	P.bow -= 0.12 * drop * k
+	P.roll += 0.14 * k
+	P.shut, P.mouth = math.max(P.shut, k), "small"
+	P.droop, P.breath, P.still = 0.6 * k, 2.2, k > 0.5
+end
+
+function Shark.extra(self: any, _: any, dt: number, eye: CFrame)
+	if self.bit ~= "hide" and (self.tuck or 0) > 0 then
+		self.tuck = math.max(0, self.tuck - dt * 5)
+	end
+	if self.t < (self.careAt or 0) then
+		return
+	end
+	self.careAt = self.t + 0.4
+	local n = who(self)
+	if n ~= NIKA and n ~= TAVI or not free(self) then
+		return
+	end
+	if n == TAVI then
+		-- somebody big stands right in front of him
+		if (eye.Position - self:head().Position).Magnitude < 4.6 then
+			self.careAt = self.t + 16
+			self:start("hide")
+		end
+		return
+	end
+	local other = self:neighbour()
+	if other and other.wish == "scared" then
+		self:start("comfort")
+		return
+	end
+	local living: { any } = self.living
+	for _, f in living do
+		if
+			f ~= self
+			and self.bit ~= "hum"
+			and f.wish == "scared"
+			and (f.root.Position - self.root.Position).Magnitude < 9
+		then
+			self:start("hum")
+			self:say("hum", 0.7)
+			return
+		end
+	end
+end
+function Shark.after(self: any)
+	local J = self.J
+	local k: number = self.tuck or 0
+	if k > 0 and Shark.rig.bag and J.bag then
+		J.bag = J.body * ang(0, pi * k, 0) * cf(0, 0.08 * k, 0.08 * k) * Shark.rig.bag
+	end
+end
+
 return Shark

@@ -99,6 +99,12 @@ local EARS: { [string]: (b: B, at: CFrame, col: Color3) -> () } = {
 		end
 		Pane.oval(b, 0.66, 1.3, 0.24, 0.12, at, col)
 	end,
+	shark = function(b, at, col)
+		Pane.oval(b, 0.06, 2.16, 0.24, 0.42, at, col, 0.3)
+		for _, e in { -1, 1 } do
+			Pane.oval(b, e * 0.74, 1.34, 0.22, 0.12, at, col, -e * 0.35)
+		end
+	end,
 	mouse = function(b, at, col)
 		Pane.oval(b, -0.52, 1.98, 0.36, 0.36, at, col)
 		Pane.oval(b, 0.52, 1.98, 0.36, 0.36, at, col)

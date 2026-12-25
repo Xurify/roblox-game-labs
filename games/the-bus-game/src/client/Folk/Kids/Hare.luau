@@ -113,7 +113,7 @@ Hare.rig = {
 	mouthTip = 0.12,
 	nose = v3(0.03, 0.46, -0.86),
 	tip = { at = Shape.spot(Hare.SKULL, 0, 0.485, 0.012), size = v3(0.215, 0.14, 0.13), drip = 0.05 },
-	brow = v3(0.35, 0.89, -0.6),
+	brow = v3(0.35, 0.89, -0.5),
 	cap = cf(0, 1.17, -0.06) * ang(-0.06, 0, 0.05),
 	capSize = 0.86,
 	bag = cf(0, 0.32, 0.5),
@@ -153,6 +153,51 @@ function Hare.ear(c: any, s: number, bent: boolean): Mesh.Builder
 	Shape.lining(b, path, 0.1, 0.9, function(t)
 		return broad(t) * 0.6
 	end, 0.085, 0.062, c.inner)
+	b:shade({ low = 0.96, high = 1.03, grain = 0.04, under = 0.08 })
+	return b
+end
+
+-- The same ear folded back and down between the head and a glass bowl (Bowl). Directions from the middle of the skull; the tip
+-- of the bent one comes forward to the cheek
+function Hare.lop(look: number, s: number): Mesh.Builder
+	local l = LOOKS[(look - 1) % #LOOKS + 1]
+	local c, k = FUR[l[1]], Hare.SKULL
+	local ways = if l[4] == s
+		then { v3(0.42, 0.9, 0.2), v3(0.8, 0.62, 0.2), v3(1, 0.12, 0.12), v3(0.95, -0.2, -0.12), v3(0.86, -0.38, -0.34) }
+		else {
+			v3(0.42, 0.9, 0.2),
+			v3(0.76, 0.66, 0.34),
+			v3(0.95, 0.16, 0.42),
+			v3(0.9, -0.24, 0.46),
+			v3(0.8, -0.56, 0.48),
+		}
+	local spine = {}
+	for i, d in ways do
+		local u = v3(d.X * s, d.Y, d.Z).Unit
+		spine[i] = k.at.Position + u * k.size / 2 * (if i == 1 then 0.96 else 1.03)
+	end
+	local path = Mesh.curve(spine, 8)
+	local b = Mesh.new()
+	-- twice: the fur, then the pink on it, narrower and a little further out
+	for layer = 1, 2 do
+		local rows = {}
+		for i, p in path do
+			local t = (i - 1) / (#path - 1)
+			local tip = math.clamp((t - 0.8) / 0.2, 0, 1)
+			local w = 0.4 * math.sin(math.pi * (0.2 + 0.58 * t)) ^ 0.75 * math.sqrt(math.max(0.03, 1 - tip * tip))
+			local out = (p - k.at.Position).Unit
+			local d = (path[math.min(i + 1, #path)] - path[math.max(i - 1, 1)]).Unit
+			if layer == 2 then
+				rows[i] = Mesh.ring(CFrame.lookAt(p + out * 0.022, p + out * 0.022 + d, out), w * 0.55, 0.07, 12)
+			else
+				rows[i] = Mesh.ring(CFrame.lookAt(p, p + d, out), w, 0.1 * (1 - 0.5 * tip ^ 3), 14)
+			end
+		end
+		if layer == 2 then
+			rows = table.move(rows, 5, #rows - 3, 1, {})
+		end
+		b:loft(rows, if layer == 1 then c.fur else c.inner)
+	end
 	b:shade({ low = 0.96, high = 1.03, grain = 0.04, under = 0.08 })
 	return b
 end

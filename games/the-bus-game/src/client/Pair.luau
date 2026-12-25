@@ -25,6 +25,7 @@ export type Api = {
 	holder: (number) -> (left: boolean?) -> Holder,
 	friend: (number) -> any, -- the drawn animal of a friend
 	paws: () -> any, -- my own two, Crew.paws
+	fur: (any) -> Color3?, -- of this kid
 	me: number,
 	item: () -> string?,
 }
@@ -130,13 +131,19 @@ function Pair.seen(fig: any, s: any)
 end
 
 -- ---------------------------------------------------------------- whose paws are full
-type Full = { left: string?, right: string? }
+type Full = { left: string?, right: string?, who: string }
 local full: { [number]: string } = {}
 function Pair.step()
 	local now: { [number]: Full } = {}
-	local function has(user: number, paw: string?, kind: string)
-		local h: Full = now[user] or { left = nil, right = nil }
+	local furs: { [string]: Color3? } = {}
+	local function has(user: number, paw: string?, fig: any)
+		local kind = fig.rider.kind
+		if user == A.me then
+			furs[if paw == "left" then "left" else "right"] = A.fur(fig)
+		end
+		local h: Full = now[user] or { left = nil, right = nil, who = "" }
 		now[user] = h
+		h.who ..= tostring(paw) .. tostring(fig.rider.kid) -- two hares have two furs
 		if paw == "left" then
 			h.left = kind
 		else
@@ -145,21 +152,21 @@ function Pair.step()
 	end
 	for _, fig in A.figures do
 		if fig.arms and fig.arms ~= AWAY and not fig.alien then
-			has(fig.arms, fig.leadPaw, fig.rider.kind)
+			has(fig.arms, fig.leadPaw, fig)
 			if fig.friend then
-				has(fig.friend, fig.friendPaw, fig.rider.kind)
+				has(fig.friend, fig.friendPaw, fig)
 			end
 		end
 	end
 	for user, h in now do
-		local key = (h.left or "") .. "|" .. (h.right or "")
+		local key = (h.left or "") .. "|" .. (h.right or "") .. "|" .. h.who
 		if full[user] ~= key then
 			full[user] = key
 			if user == A.me then
 				local paws: any = A.paws()
 				local sides: any = paws and paws.handSides
 				if type(sides) == "function" then
-					(sides :: any)(h.right, h.left)
+					(sides :: any)(h.right, h.left, furs.right, furs.left)
 				end
 			else
 				A.call(

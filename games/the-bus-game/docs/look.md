@@ -28,6 +28,8 @@ Decoration has a reason: a school, a kid or the crew would really put it there. 
 Built from code out of a few such settings for each kid, still soft and cute, never the same picture twice next to each other. Nothing made with AI pictures.
 
 **Test for every change:** would you like to sit in this bus for ten minutes while it rains outside?
+**The 16th drawing hand** (2026-12-25; belongs to "Every drawing shows who drew it" on `feat/bus-seat-rows`, which has the other 15. Nothing is built here):
+- **Kyuti** (`fam_16`, sharks): soft grey and coral charcoal, rubbed with a paw, no hard edge anywhere. Everybody in the picture holds hands and smiles very wide, also the bus, the storm and you. The line is thick and smudged, the page is full from side to side because one more always has to fit in. Nika (8) draws whole people with coats and gives everybody the same wide smile. Tavi (6) draws himself half hidden behind somebody. Bo (4) draws round heads with legs, and the line runs off where he fell asleep.
 
 ## What is good already: this is the bar
 - The paper moon behind the bus, the whale under the causeway, the wading creature, the crooked town.

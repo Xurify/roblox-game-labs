@@ -135,6 +135,13 @@ Tester.LIST = {
 		{ "A fake copies one", "alien", "copy" },
 	},
 	{
+		"Kyutis",
+		{ "Nika gets on", "nika" },
+		{ "Nika and Lana on the bus", "sisters" },
+		{ "Lana's bowl on or off", "airbowl" },
+		{ "Trip to the Kyutis", "kyutis" },
+	},
+	{
 		"Courage",
 		{ "Fright", "scare", 25 },
 		{ "Curl up", "scare", 100 },

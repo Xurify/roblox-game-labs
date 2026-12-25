@@ -198,6 +198,56 @@ function SHOW.fish()
 	shot("fish-parents-back", 0.5)
 end
 
+-- the Kyutis: beside a goldfish, from behind, what each of them does, and their parents
+function SHOW.sharks()
+	studio("E9D9BF")
+	local o = { home = "fam_16" }
+	put("goldfish", 1, cf(3.6, 40, 0), { home = "fam_10" }, true)
+	for i, look in { 374, 381, 388 } do
+		put("shark", look, cf(3.6 - i * 2.2, 40, 0), o, true)
+	end
+	kit.look(v3(0.3, 42, -5.4), v3(0.3, 41.6, 0))
+	shot("sharks-front", 2.5)
+	kit.look(v3(1.6, 42.8, 5), v3(0.2, 41.5, 0))
+	shot("sharks-back", 0.5)
+	wipe()
+	studio("E9D9BF")
+	bench(0, 11.4)
+	local row: { any } = {}
+	for i, look in { 374, 381, 388 } do
+		row[i] = put("shark", look, cf(4.2 - (i - 1) * 2.8, 40, 0), o)
+		row[i]:sit(seat(4.2 - (i - 1) * 2.8, 0), true)
+	end
+	row[2]:want("scared")
+	row[3]:start("hiccup")
+	kit.look(v3(1.4, 44.4, -7), v3(1.4, 43, 0))
+	film("sharks-paw", 8, 0.5)
+	row[2]:want(nil)
+	row[1]:start("hum")
+	row[2]:start("hide")
+	row[3]:start("doze")
+	film("sharks-own", 8, 0.45)
+	wipe()
+	-- Lana puts on her bowl of air, Nika helps
+	studio("E9D9BF")
+	bench(0, 11.4)
+	local nika = put("shark", 374, cf(-1.3, 40, 0), o)
+	local lana = put("hare", 395, cf(1.3, 40, 0), { home = "fam_16", bowl = true })
+	nika:sit(seat(-1.3, 0), true)
+	lana:sit(seat(1.3, 0), true)
+	kit.look(v3(0, 44.4, -7), v3(0, 43, 0))
+	shot("sisters", 1.5)
+	lana:bowl(true, nika)
+	film("sisters-bowl", 8, 0.45)
+	wipe()
+	studio("E9D9BF")
+	for n = 1, 2 do
+		put("shark", n, cf(3 - n * 2.1, 40, 0), { grown = true, home = "fam_16" }, true)
+	end
+	kit.look(v3(0, 44, -9), v3(0, 42.8, 0))
+	shot("sharks-parents", 2)
+end
+
 -- all looks of one kind side by side
 function SHOW.looks()
 	studio()

@@ -150,9 +150,12 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 				if not who.crew then -- what one of us does not wear just now waits far below the ground
 					box, size = made.model:GetBoundingBox()
 				end
-				local near = (p.near or 1) * math.clamp(size.Y, 2, 5) * 1.62
+				-- the cap of a fish sits on its bowl: from as near as the others one would neither see it nor its ribbon
+				local bowl = not who.crew and made.rig ~= nil and made.rig.capBall ~= nil
+				local near = (p.near or 1) * math.clamp(size.Y, 2, 5) * (if bowl then 1.98 else 1.62)
 				local a = math.rad(p.turn or 14)
-				local to = Vector3.new(0, at.Y + (box.Position.Y - at.Y) * 0.1 + (p.up or 0), at.Z)
+				local to =
+					Vector3.new(0, at.Y + (box.Position.Y - at.Y) * 0.1 + (p.up or 0) + (if bowl then 0.5 else 0), at.Z)
 				cam.CFrame = CFrame.lookAt(to + Vector3.new(math.sin(a) * near, near * 0.05, -math.cos(a) * near), to)
 			end)
 			f.Visible = true

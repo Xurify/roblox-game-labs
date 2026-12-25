@@ -209,6 +209,7 @@ local LIKE: { [string]: string } = {
 	goldfish = "duckling",
 	pufferfish = "hedgehog",
 	seahorse = "hare",
+	shark = "fox",
 }
 function Sounds.at(name: string, kind: string, where: Vector3, volume: number?)
 	Sfx.play(if recipes[name] then name else name .. "_" .. (LIKE[kind] or kind), { at = where, vol = volume })
@@ -233,6 +234,7 @@ local NEAR: { [string]: string } = {
 	whisper = "hum",
 	jump = "thanks",
 	hop = "sit",
+	hiccup = "sit",
 	strain = "ask",
 	squeak = "ask",
 	pant = "sleep",

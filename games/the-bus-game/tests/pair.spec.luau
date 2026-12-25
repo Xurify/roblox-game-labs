@@ -50,10 +50,13 @@ local function new()
 		friend = function(user)
 			return "friend" .. user
 		end,
+		fur = function(fig)
+			return "fur of " .. fig.id
+		end,
 		paws = function()
 			return {
-				handSides = function(right, left)
-					w.sides = { right = right, left = left }
+				handSides = function(right, left, rightFur, leftFur)
+					w.sides = { right = right, left = left, rightFur = rightFur, leftFur = leftFur }
 				end,
 			}
 		end,
@@ -99,6 +102,8 @@ return function(t)
 			w.pair.step()
 			t.eq(w.sides.right, "kind1")
 			t.eq(w.sides.left, "kind2")
+			t.eq(w.sides.rightFur, "fur of 1", "each paw has its own fur")
+			t.eq(w.sides.leftFur, "fur of 2")
 		end
 	)
 	t.test("a friend has the other paw: it walks between the two, and swings only then", function()

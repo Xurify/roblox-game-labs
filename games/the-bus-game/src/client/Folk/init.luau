@@ -5,7 +5,7 @@
   Folk.PLAN = 2
   Folk.load(list?)         makes figures beforehand, may take seconds. list = { { kind, look, home?, grown? } }, or Riders.
                            Without a list: the passengers of the old night game
-  Folk.new(parent, kind, look, { grown?, home?, costume? }?) -> f        waits when that figure has not been made yet
+  Folk.new(parent, kind, look, { grown?, home?, costume?, bowl? }?) -> f        waits when that figure has not been made yet
        kinds: hare fox hedgehog duckling cat mouse owl frog (grown = true: their parents), alien, tortoise, mole, teacher, hound (= marge), hitchhiker, tapper,
        and every thing an alien can be ("extinguisher")
        heron = Arthur Cole, the boss: start("write", 2.4) makes a tick; f.honest = false: an alien in his coat, its head hops along
@@ -25,6 +25,7 @@
   f:fight(other?)  f:asleep(on)  f:sulk(on?)  f:mood(0 to 1)  f:wave(seconds?)  f:giggle()  f:proud()  f:offended()
   f:receive(item, honest)  "blanket", "cocoa", "water". honest = false: it hovers, it floats.   f:clear(what?)
   f:fill(level)            only fish: how full the bowl is, 3 full, 2 half, 1 nearly empty
+  f:bowl(on, by?, now?)    only a kid that lives under water and is no fish (new with bowl = true): its bowl of air. by = who helps
   f:card(model?, side?, to?)   holds it in front of its chest. side = -1 left or 1 right: up beside its face, turned to the place
                            that `to` gives, best from its seat
   f:lean(x)  f:brake(k)    the bus
@@ -63,6 +64,8 @@ local Puff = require(script.Puff)
 local Sounds = require(script.Sounds)
 local Frost = require(script.Frost)
 local Costume = require(script.Costume)
+local Bowl = require(script.Bowl)
+local Town = require(ReplicatedStorage.Shared.Town)
 
 local Folk = {}
 Folk.__index = Folk
@@ -130,7 +133,10 @@ end
 
 local function kindOf(kind: string, o: Options?): any
 	local k = (if o and o.grown then GROWN[kind] else nil) or Folk.KINDS[kind]
-	return if o and o.costume and k.coat then Costume.wrap(k) else k
+	if o and o.costume and k.coat then
+		return Costume.wrap(k)
+	end
+	return if o and o.bowl and not o.grown and Bowl.fits(k) then Bowl.wrap(k) else k
 end
 
 local function jobsOf(kind: string, look: number, o: Options?): { [string]: Shape.Job }
@@ -187,7 +193,16 @@ function Folk.load(list: { any }?)
 	for _, w in list do
 		local kind, look = w.kind or w[1], w.look or w[2] or 1
 		if Folk.KINDS[kind] or GROWN[kind] then
-			ready(kind, look, { home = w.home, grown = w.grown, costume = w.costume } :: any)
+			ready(
+				kind,
+				look,
+				{
+					home = w.home,
+					grown = w.grown,
+					costume = w.costume,
+					bowl = Town.airy(w),
+				} :: any
+			)
 		end
 	end
 	Goods.load()
@@ -431,6 +446,7 @@ function Folk.dress(self: any, kind: string, look: number, o: Options?)
 			self.model.PrimaryPart = p.part
 		end
 	end
+	self.airy = nil
 	local setup: any = k.setup
 	if setup ~= nil then
 		(setup :: any)(self)
@@ -1175,6 +1191,10 @@ function Folk.fill(self: any, level: number)
 	if fill ~= nil then
 		(fill :: any)(self, level)
 	end
+end
+
+function Folk.bowl(self: any, on: boolean, by: any?, now: boolean?)
+	Bowl.set(self, on, by, now)
 end
 
 function Folk.card(self: any, model: Model?, side: number?, to: (() -> Vector3?)?)

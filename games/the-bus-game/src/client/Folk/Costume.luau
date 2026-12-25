@@ -53,6 +53,10 @@ local PUSH: { [string]: (list: { Shape.Bump }) -> () } = {
 	frog = function(list)
 		Shape.pair(list, 0.5, 0.8, -0.3, 0.2, 0.03)
 	end,
+	shark = function(list)
+		table.insert(list, Shape.bump(0, 1, 0.06, 0.24, 0.02)) -- the fin
+		Shape.pair(list, 0.96, -0.12, 0.1, 0.06, 0.03)
+	end,
 	duckling = function(list)
 		table.insert(list, Shape.bump(0, -0.16, -1, 0.24, 0.045))
 		table.insert(list, Shape.bump(0.06, 1, -0.1, 0.13, 0.012))

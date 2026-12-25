@@ -70,6 +70,16 @@ local function load(n)
 			CFrame = R.CFrame,
 			Color3 = R.Color3,
 			Enum = R.Enum,
+			Random = {
+				new = function()
+					return any
+				end,
+			},
+			NumberRange = R.NumberRange,
+			NumberSequence = R.NumberSequence,
+			NumberSequenceKeypoint = R.NumberSequenceKeypoint,
+			ColorSequence = R.ColorSequence,
+			ColorSequenceKeypoint = R.ColorSequenceKeypoint,
 			tick = os.clock,
 		},
 	})()
@@ -105,4 +115,18 @@ return function(t: any)
 			end)
 		end
 	end
+	-- Lana, the only animal of the land with a bowl, full of air (Folk/Bowl). Only her whiskers may come near the glass
+	t.test("Lana's folded ears stay inside her bowl and below the cap", function()
+		local Hare = load(node(SRC .. "/client/Folk/Kids/Hare"))
+		local far, top = {}, 0
+		for _, side in { -1, 1 } do
+			local mesh, most = Hare.lop(56 * 7 + 3, side), 0
+			for _, p in mesh.p do
+				most, top = math.max(most, (p - MIDDLE).Magnitude), math.max(top, p.Y)
+			end
+			table.insert(far, most)
+		end
+		local free = math.max(far[1], far[2]) <= GLASS - ROOM and top <= CAP - ROOM
+		t.eq(if free then "" else string.format("ears reach %.3f and %.3f, top %.2f", far[1], far[2], top), "")
+	end)
 end
