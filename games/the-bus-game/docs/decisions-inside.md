@@ -39,3 +39,7 @@ Pictures of our own models, drawn outside Studio: [`pictures/inside`](pictures/i
 
 ### Dropped
 A chase on trips from 21 on (every trip there dives); a kid on top of the plan (it needs a seat nobody has); a place of its own for the panel beside the chest.
+
+## Seen in Studio for the first time (2026-12-25)
+- The wood was made for the light of our drawings. Under the real warm lamps it was bright orange, so panels, frames and benches are much darker in the code now, and dark brown on the screen as in the drawing the owner liked.
+- A closed belt comes out of the cushion beside the hip. Kids sit in front so that their legs hang down, and the belt used to cross the gap from the back in the air. It looked like a sword.

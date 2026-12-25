@@ -23,8 +23,10 @@ Fit.BELT = {
 	shark = { w = 0.63, d = 0.61, z = -0.03, y = 0.24 },
 } :: { [string]: Belt }
 
+-- Where a closed belt comes out of the cushion: beside the hip. Kids sit far in front so that their legs hang down, and from the
+-- crease at the back it would stand out into the air like a blade
 function Fit.ROOT(side: number): Vector3
-	return v3(side * 0.8, 0.02, 0.5)
+	return v3(side * 0.74, -0.04, -0.5)
 end
 -- lying on the cushion, beside whoever sits there
 function Fit.flat(side: number, u: number): (Vector3, Vector3)
