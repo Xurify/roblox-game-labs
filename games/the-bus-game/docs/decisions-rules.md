@@ -159,6 +159,90 @@ In this table one player and four are above the 90 % asked for, both at 93 %. Wi
 - On trip 3 there are still whole roads on which the driver only drives: the longest was 50 s, the same as before.
 - Heating is so near that a driver could do all of it alone. The limits are the three lamps, the sweating and the sick ones. Watch whether friends still run with blankets.
 
+## 25 December 2026: holding paws, and "alone works, together is fast"
+The owner: "holding a paw is better" than carrying, and about helping each other: "I love this mindset. We should use this throughout." The rule itself stands at the top of `what-connects.md`. Where no source is named it is that or a measurement here; the rest is marked **Guess**.
+
+**What existed already.** Kids and fakes have been led by the paw since 241fc3a5, also a sleepy one to its door; the bored kid that walks to the front, since the control panel. Every job that is held counted two players from the beginning (`holds` in `Trip`), the workshop, too (`Run`). All of that was used as it is.
+
+**Paws** (`Sim/Paws`, on the screen `client/Pair` and `Sim/Beside`, switch `paws`)
+- **The packed bag** was the one case without a paw: you held it for 2 s, then the kid walked back alone. Now it goes back on your paw. The 2 s are the same, and letting go costs nothing, so nobody is slower than before. With a mop or a blanket in your paws it goes alone: nobody should have to drop something for it. Against it: one press more for whoever does not want to walk along.
+- **Two kids, one on each side,** only at a stop where both get off. With one paw full you can still nudge the second one. You walk as fast as with one. **Guess** that this is not too easy: there are never more than two or three sleepers.
+- **A friend at the other paw:** 15 studs a second instead of 12, the crew walks 16. Within 5 studs to take it, more than 9 apart and it slips out: closer would make it fiddly, further would look like a rubber arm. **Guess**, both.
+- **Courage:** +5 for both after 8 studs together, once for each kid, so that nobody walks in circles for it; both get the +10 at the door that one got before.
+- **It swings** after the first 3 studs on the pavement and then every 14. From the step to a door it is only 14, so mostly once. Not in the aisle: three do not fit side by side there. **Guess**, nobody has seen it in Studio.
+- **Whoever leads the kid lets go, falls or leaves: the friend leads on.** A kid that stands in the rain although somebody holds its paw would be a mistake of the game, not of the crew. The storm, the horn and the end of the run let go of every paw.
+- **Fakes:** never. They pull; two at their paws would be an arrest, not a walk.
+- No new word: "Take hand", "Wake", "Let off", "Let go" were there.
+
+**Together** (`Sim/Both`). Every job that takes longer than about 2 s:
+
+| Job | One alone | What a second one does | Two together |
+|---|---|---|---|
+| Tree, mud; flat tire, steam, headlamps, jammed door | 20 s | the other handle | 10 s, as before |
+| Broken bus of the fakes (trip 20), each part | 5 s | the same part | 2.5 s, as before |
+| Workshop: fetch a part, then bolt it on | 0.4 s, then 5 s | the same part | half, as before |
+| Leak | 2.4 s | cork it, too, or hold the wheel steady | 1.2 s, as before (0.6 s with all three: the one place where three helps count. It was like that and stays) |
+| Friend on the floor | 3 s (oneself 4.5 s, once a trip) | pull, too | 1.5 s, as before |
+| Lamp | 3 s | reach up, too | 1.5 s, as before |
+| Fuse | 3 s | the same box | 1.5 s, as before |
+| Packed bag at the door | 2 s | the other paw | 1 s, as before |
+| Song | 4 s | sing along | 2 s, as before |
+| Crooked cake, misty mirror (from trip 21) | 1.6 s, 1.2 s | the same | half, as before |
+| Kid stiff with cold | 10 s (a block of ice 20 s) | a different help: one the heating, one a blanket or cocoa | 5 s (10 s), as before |
+| Cold kid | 8 s in a warm row | a different help: a blanket | at once, as before |
+| Cocoa | 3 s | a different help: a steady wheel | 1.8 s, as before |
+| Kid in the little house | 9 s | knock | 5 s, as before |
+| **Puddle** | 2.2 s with a paw, 1 s with the mop | wipe, too | 1.1 s with two paws. **Mop and paw 0.7 s;** before, the slower one could set the pace: 1.1 s, slower than the mop alone |
+| **Fire** | 2 s with the extinguisher | nothing until now, there is only one. **Now: hold the hose** | **1.05 s** |
+| **Sleepy kid to its door** | 12 studs a second | nothing until now. **Now: the other paw** | **15 studs a second.** Not twice as fast: the crew itself only walks 16 |
+| **Two sleepers at one stop** | two trips to the door until now, **now one trip with both** | one each | one trip, as before |
+
+Left out on purpose:
+- **Refuelling (10 s) and the drying rack (20 s)** run by themselves, nobody stands there. Under the roof of the gas station everybody gets courage back, so faster would be less.
+- **Drinking a mug (2 s):** two do not drink from one mug.
+- **The window motor (4 s):** it is a machine. A friend can shut windows by hand meanwhile, that already counts.
+- **Shorter than 2 s alone:** a scared kid or a fight (0.6 s), a nudge (1 s), the lever (1 s), a floating kid (0.9 s). Two paws count there, too, but nobody would see it.
+- **The hose:** a friend who helps does not turn white with foam, although everybody else near the machine does. A friend without the extinguisher does nothing alone; that is the "one more pair of paws" of the rule, and it keeps the search for the real extinguisher as it is.
+
+**The bots** take the other paw, take two sleepers at once, hold the hose and lend a second pair of paws, always with the time it takes to walk and to look. Whoever only lends a paw drops it for the first job nobody does.
+
+**Before and after.** Before = the control panel branch at 9e4178b. 60 runs each, same seeds; every share can be about 6 points off.
+
+| crew | finished | lost to storm | lost to courage | caught a run | wrong box a trip | min a trip | coins a trip |
+|---|---|---|---|---|---|---|---|
+| careful x1, 1 to 5 | 93% → **95%** | 7% → **5%** | 0% | 2.20 → **2.12** | 0.01 | 6.2 | 129 |
+| careful x2, 1 to 5 | 85% → **78%** | 15% → **22%** | 0% | 2.52 → **2.60** | 0.01 | 5.0 → **4.9** | 147 → **148** |
+| careful x3, 1 to 5 | 82% → **88%** | 17% → **12%** | 2% → **0%** | 3.10 → **3.13** | 0.00 | 5.1 → **5.2** | 163 |
+| careful x4, 1 to 5 | 93% | 7% → **5%** | 0% → **2%** | 3.48 → **3.55** | 0.00 | 5.3 | 169 → **167** |
+| careless x1, 1 to 5 | 0% | 100% | 0% | 1.98 | 0.07 | 4.6 | 99 → **100** |
+| careless x2, 1 to 5 | 0% | 93% → **92%** | 7% → **8%** | 2.00 → **2.02** | 0.05 → **0.06** | 3.6 | 105 → **104** |
+| careless x3, 1 to 5 | 0% | 97% | 3% | 2.00 | 0.03 | 3.7 | 118 |
+| careless x4, 1 to 5 | 0% | 95% → **98%** | 5% → **2%** | 2.02 → **1.98** | 0.00 | 3.6 → **3.7** | 124 → **121** |
+| careful x1, 6 to 10 | 48% → **52%** | 52% → **48%** | 0% | 3.38 → **3.37** | 0.02 | 8.0 → **8.1** | 148 → **149** |
+| careful x2, 6 to 10 | 75% → **63%** | 25% → **37%** | 0% | 3.75 → **3.83** | 0.04 | 6.4 → **6.2** | 177 → **174** |
+| careful x3, 6 to 10 | 87% → **70%** | 13% → **30%** | 0% | 3.35 → **3.65** | 0.00 | 6.4 → **6.2** | 187 → **184** |
+| careful x4, 6 to 10 | 75% → **73%** | 23% → **27%** | 2% → **0%** | 4.03 → **4.27** | 0.00 | 6.3 → **6.4** | 195 → **191** |
+| random x2, 1 to 5 | 60% → **47%** | 40% → **53%** | 0% | 3.50 → **3.52** | 1.21 → **1.29** | 4.8 → **4.6** | 136 → **137** |
+| careful x2 + idle | 100% | 0% | 0% | 1.77 → **1.73** | 0.01 → **0.00** | 5.2 | 164 → **163** |
+| careful x2 + spoiler | 70% → **72%** | 30% → **28%** | 0% | 5.22 → **5.25** | 1.36 → **1.48** | 5.4 | 159 → **162** |
+| solo trip 3 | 100% | 0% | 0% | 0.00 | 0.00 | 6.5 | 134 |
+| solo trip 5 | 100% | 0% | 0% | 0.03 → **0.02** | 0.00 | 7.2 | 152 → **153** |
+
+Bold: different from the version before.
+
+- **With 120 other seeds,** the same ones with `paws` off and on: trips 1 to 5 two players 85 → 88 %, three 89 → 88, four 80 → 84. Trips 6 to 10 two players 50 → 49, three 76 → 75. So it does not change how hard the game is, the jumps in the table above are the seeds, and no number of the storm was touched.
+- One player alone (95 %) and four (93 %) are above the 90 asked for in the table, as before (93 and 93). One alone must not get worse, so that stays.
+- With `paws` off every run is the same as before, second for second.
+- **One spec still stands on the edge:** `sky.spec`, "careful crews", allows no trip over 560 s (see also `decisions-trouble.md`). Trip 20 takes about 500 s on average. With 48 other seeds for each crew of 2 to 4, 11 of 113 trips 20 were longer than that before, 7 of 107 with paws. So it passes or fails by its seeds. It was not changed; of equally good numbers for how gladly a bot takes the other paw (3 to 5) one was taken with which its own seeds pass (5).
+
+**Found and not changed**
+- `Tune.SIT` stands there twice: 2 s for sitting down beside a scared kid, and further below 0.6 courage a second for whoever sits. The second one wins, so comforting a kid takes 0.6 s and not 2. Putting it right would make the job slower for one alone. The owner decides.
+- `rad_tw_04` on the radio still says "carry them to their doors", and `scripts/words.py --check` says that `copy.md` and `Words.luau` differ, as it did before this.
+
+**Weak**
+- Nobody has seen any of it in Studio: how the paws meet, the swing, the left paw in first person.
+- Bots rarely take the other paw, because there is nearly always something else to do. Watch whether people do.
+
 ## What is weak
 - Simulated crews are not people. They never laugh, so nobody knows yet whether the pranks are funny.
 - `toilet`, foam and the box have no words in `copy.md`; they are pictures only.

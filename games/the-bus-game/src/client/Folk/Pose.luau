@@ -5,7 +5,9 @@ into P, then springs take the body there, so everything can change half way with
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
-local Beside = require(ReplicatedStorage.Shared.Sim.Beside)
+local Beside = require(
+	ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("Sim", 10):WaitForChild("Beside", 10) :: any
+) :: any
 local Shape = require(script.Parent.Shape)
 local Puff = require(script.Parent.Puff)
 local Goods = require(script.Parent.Goods)

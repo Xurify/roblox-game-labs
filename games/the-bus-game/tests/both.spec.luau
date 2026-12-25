@@ -96,6 +96,8 @@ local JOBS = {
 	{ "mud", Tune.WORK, trouble("mud") },
 	{ "tyre", Tune.FIX_TIME, trouble("tyre") },
 	{ "steam", Tune.FIX_TIME, trouble("boil") },
+	{ "headlamps", Tune.FIX_TIME, trouble("lamps") },
+	{ "jammed door", Tune.FIX_TIME, trouble("door") },
 	{
 		"lamp",
 		3,
