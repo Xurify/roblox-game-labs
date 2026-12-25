@@ -24,12 +24,12 @@ BusPlan.CLEAR_HIGH = 26
 BusPlan.DRIVER = CFrame.new(-5.2, 2.9, -17.1)
 BusPlan.MIRROR = CFrame.new(-2.8, 8.6, -21.5) -- looks back along the bus
 BusPlan.LEVER = CFrame.new(-1.6, 3.4, -19.4) -- wheels, floats, dive. In reach from the wheel and from the aisle
-BusPlan.CHEST = { x0 = -2.17, x1 = -0.43, z0 = -21.55, z1 = -18.55, high = 1.2 } -- the low chest it stands in, with the toys
+BusPlan.CHEST = { x0 = -2.17, x1 = -0.43, z0 = -21.55, z1 = -18.85, high = 1.2 } -- the low chest it stands in, with the toys
 -- The control panel stands on the dashboard between the wheel and the lever and leans back a little. Its middle; +Z looks at
 -- whoever uses it. What sits where on it: Sim/Dash
 BusPlan.PANEL_LEAN = -0.3
 BusPlan.PANEL = CFrame.new(-2.8, 4.1, -21.62) * CFrame.Angles(BusPlan.PANEL_LEAN, 0, 0)
-BusPlan.PANEL_STAND = v3(0.5, 0, -19.6) -- here one stands beside the driver and reaches every switch
+BusPlan.PANEL_STAND = v3(-0.9, 0, -18.4) -- here one stands beside the driver and reaches every switch
 BusPlan.CANDY_JAR = CFrame.new(2.8, 3.23, -22.25) -- glass candy jar on the dashboard under the windscreen
 BusPlan.ROUTE = CFrame.new(1.8, 10.9, -21.6) -- middle of the route strip over the windscreen
 BusPlan.ROUTE_SIZE = Vector2.new(10, 1.5)

@@ -181,6 +181,17 @@ return function(H: any): any
 		H.say(self, "k_late_0" .. self.hatchRng:int(1, 4), x.w.rider.id)
 	end
 
+	-- the last row downstairs that has seats: the two at the back are folded up until somebody has bought them
+	local function lastRow(self: any): number
+		local row = 1
+		for _, n in self.bus.open(self.parts) do
+			local s = self.bus.SEATS[n]
+			if not s.upper then
+				row = math.max(row, s.row)
+			end
+		end
+		return row
+	end
 	-- wind and rain. Only the last row feels it, and only while the bus drives
 	local function weather(self: any)
 		local tune = self.tune.HATCH
@@ -193,8 +204,9 @@ return function(H: any): any
 		end
 		if self.t > self.hatchCold then
 			self.hatchCold = self.t + tune.COLD
+			local last = lastRow(self)
 			local kids = H.list(self, function(r: any)
-				return self.bus.SEATS[r.seat].row == self.bus.ROWS
+				return self.bus.SEATS[r.seat].row == last
 					and not self.bus.SEATS[r.seat].upper
 					and not r.alien
 					and self.t > r.busy
@@ -319,13 +331,13 @@ return function(H: any): any
 	function Hatch.jobs(self: any): number?
 		return if comes(self) then 1 else nil
 	end
-	-- a fake in the last rows, instead of its window
+	-- a fake in the last row or behind it, instead of its window
 	function Hatch.fiddle(self: any, a: any): boolean?
 		local tune = self.tune.HATCH
 		if
 			self.plan.trip < tune.FAKE_FROM
 			or self.hatch
-			or a.at.Z < self.bus.ROW_Z[4] - 1
+			or a.at.Z < self.bus.ROW_Z[lastRow(self)] - 1
 			or not Hatch.may(self)
 			or self.late and self.late.leg == self.leg
 			or not self.hatchRng:chance(tune.FAKE)

@@ -128,7 +128,7 @@ return function(t)
 	)
 	t.test("it is a kid of the plan: nobody comes on top, and it can still get home from where it waits", function()
 		local seen = 0
-		for seed = 1, 60 do
+		for seed = 1, 160 do
 			for trip = 4, 10 do
 				local run = begin(seed, trip)
 				local plan, x = run.trip.plan, run.trip.late
@@ -150,6 +150,8 @@ return function(t)
 						home = home or s.home == x.w.rider.home or s.kind == "lantern"
 					end
 					t.ok(home, "its door comes later")
+					local kid = x.w.rider.kid
+					t.ok(kid ~= "kid_57" and kid ~= "kid_59", "Elfi and Josie come together")
 				end
 			end
 		end
@@ -254,12 +256,22 @@ return function(t)
 		t.ok(took[2] > took[1] * 1.7, took[2] .. " s")
 	end)
 	t.test("left open the last row gets cold and it rains in. Shut in time nothing happens", function()
-		for _, open in { true, false } do
+		for _, case in
+			{
+				{ true, 9, {} },
+				{ false, 9, {} },
+				{ true, 17, { seats = true } },
+				{ true, 5, {} },
+				{ true, 9, { seats = true } },
+			}
+		do
+			local open, seat, parts = case[1], case[2], case[3]
 			local run, trip, x = late(2)
 			x.step = "in" -- only the hatch
 			trip.dist = 0
 			trip.plan.legs[trip.leg].seconds = 90
-			local seat = 17
+			trip.parts = parts
+			local cold = open and P.SEATS[seat].row == (if parts.seats then P.ROWS else 3)
 			trip.riders = {
 				[901] = {
 					rider = { id = 901, kid = "kid_05", kind = "hare", look = 1, home = "lantern" },
@@ -270,7 +282,6 @@ return function(t)
 				},
 			}
 			trip.mess, trip.wantAt, trip.emptyChoreAt = {}, 1e9, 1e9
-			t.eq(P.SEATS[seat].row, P.ROWS)
 			local colder = nil
 			turn(run, 2)
 			run:act(2, "hold", "hatch", false)
@@ -290,7 +301,7 @@ return function(t)
 					colder = "cold"
 				end
 			end
-			t.eq(colder, if open then "cold" else nil)
+			t.eq(colder, if cold then "cold" else nil, "seat " .. seat)
 			t.eq(#trip.mess > 0, open, "a puddle")
 		end
 	end)
@@ -305,8 +316,8 @@ return function(t)
 		run:act(2, "hold", "hatch", true)
 		t.eq(find(go(run, 2), "hatch"), nil, "not even for a moment")
 	end)
-	t.test("a fake in the last rows may open it, one in front does not", function()
-		for _, seat in { 17, 1 } do
+	t.test("a fake in the last row may open it, one in front does not", function()
+		for _, seat in { 9, 1 } do
 			local run, trip, x = late(2)
 			x.leg = 99
 			local fake = { id = 5, mode = "kid", at = P.SEATS[seat].at.Position }
@@ -314,8 +325,8 @@ return function(t)
 			for _ = 1, 80 do
 				opened = opened or trip.PIECES.hatch.fiddle(trip, fake) == true
 			end
-			t.eq(opened, seat == 17)
-			t.eq(trip.hatch, seat == 17)
+			t.eq(opened, seat == 9)
+			t.eq(trip.hatch, seat == 9)
 		end
 	end)
 	t.test("the lock at the back is only for whoever lives behind a door of fish, and only under water", function()

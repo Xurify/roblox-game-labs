@@ -74,7 +74,7 @@ local LONG: number, TOP: number = BOX.z1 - BOX.z0, BOX.high
 local MID = v3((BOX.x0 + BOX.x1) / 2, 0.9, (BOX.z0 + BOX.z1) / 2)
 local PIVOT = v3(GRIP.X, 0.9, MID.Z)
 local SHELF_X = PIVOT.X + 0.6 -- the row of plates, on the side of the aisle
-local REACH = 0.95 -- half the way from the first plate to the last
+local REACH = 0.86 -- half the way from the first plate to the last
 
 -- so far from the middle stands plate i of n: the first one is the nearest to the aisle
 function Toys.place(i: number, n: number): number
@@ -91,7 +91,7 @@ function Toys.index(water: string): number?
 end
 -- how far the lever leans then
 function Toys.lean(i: number?): number
-	return if i then Toys.place(i, #Toys.LIST) / REACH * 0.5 else 0
+	return if i then Toys.place(i, #Toys.LIST) / REACH * 0.42 else 0
 end
 
 local function cloth(): Mesh.Builder
@@ -161,7 +161,7 @@ function Toys.build(model: Model): Chest
 	s:box(v3(1.74, 0.14, LONG + 0.04), 0.06, cf(MID.X, TOP - 0.07, MID.Z), C.honey)
 	-- a handle for whoever wants to look inside, and the slot
 	s:box(v3(0.7, 0.1, 0.1), 0.04, cf(MID.X, 0.78, MID.Z + LONG / 2 - 0.03), C.honey)
-	s:box(v3(0.24, 0.04, 1.7), 0.015, cf(PIVOT.X, TOP + 0.005, PIVOT.Z), C.bark)
+	s:box(v3(0.24, 0.04, 1.4), 0.015, cf(PIVOT.X, TOP + 0.005, PIVOT.Z), C.bark)
 	local n = #Toys.LIST
 	-- as many as there are: with four they stand closer and are a little smaller
 	local size = math.min(1, REACH * 2 / math.max(n - 1, 1) / 0.86)

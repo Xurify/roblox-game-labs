@@ -463,8 +463,8 @@ Tune.HATCH = {
 	MOOD = 0.05,
 	WET = 10, -- and it rains in: the first puddle, and the next ones
 	RAIN = 18,
-	FAKE_FROM = 7, -- from here on fakes get bolder anyway
-	FAKE = 0.18, -- of the mischief in the last two rows
+	FAKE_FROM = 5, -- trip
+	FAKE = 0.4, -- so often a fake in the last row opens it instead of another prank
 }
 Tune.CLOTH_TILL = 3 -- trip 3 brings the water for the first time
 -- ---------------------------------------------------------------- the cosy bus (Sim/Lull, Sim/Hum, Sim/Keepsakes)
