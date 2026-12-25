@@ -139,7 +139,7 @@ Word rules used throughout:
 | act_point | prompt | pointing at object or kid | Point here |
 | act_suspect | prompt | placing question mark | Mark as suspect |
 | act_grab | prompt | grabbing a suspect | Catch fake |
-| act_caller_yes | prompt | somebody in the coat of the boss at the school: do what he says | Okay |
+| act_caller_yes | prompt | somebody in the coat of the boss at the school: do what he says | Do it |
 | act_caller_no | prompt | the same: say that it is not him | Not the boss |
 | act_check_card | prompt | a kid in its seat: it holds up its card | Check card |
 | act_grab_kid | prompt | while you look at its card | Grab |
@@ -578,14 +578,14 @@ Word rules used throughout:
 | urg_curtains | urgent | the Big Eye looks in | Shut the curtains |
 | urg_honk | urgent | the Other Bus drives beside us | Honk twice |
 | urg_still | urgent | the Substitute walks through the bus | Stand still |
-| urg_prints | urgent | wet prints come up the aisle | Wipe the wet prints |
+| urg_prints | urgent | wet prints come up the aisle | Mop wet prints |
 | urg_left | urgent | the station that is none | Stay left |
-| urg_blink | urgent | two lights in the mist | Steer to the blinking light |
+| urg_blink | urgent | two lights in the mist | Follow blinking light |
 | urg_aloft | urgent | kid floating under the ceiling | Pull kid down |
 | urg_burner | urgent | the fire under the balloon is low | Feed the fire |
 | urg_sew | urgent | a seam of the balloon is open | Patch the blimp |
 | urg_sack | urgent | a gust pushes the bus down | Drop some sand |
-| urg_strap | urgent | something knocks on the roof | Something's loose on the roof |
+| urg_strap | urgent | something knocks on the roof | Loose on roof |
 | urg_fuse | urgent | the fuse of the panel is out | Reset the fuse |
 | urg_lock | urgent | the locked wheel lets go in 3 s, nobody drives | Take the wheel |
 | urg_bolt | urgent | the bus stands at a stop and its door is locked | Unlock the door |
@@ -1194,9 +1194,9 @@ Word rules used throughout:
 | cpy_kid_5 | kid | Trip 11+, two identical crew members | You're standing in two rows at once. |
 | roof_kid_1 | kid | something knocks on the roof | Something up there wants to come in. |
 | roof_kid_2 | kid | something knocks on the roof | Is that knocking for us? |
-| roof_kid_3 | kid | my own thing knocks on the roof | That's my stuff dancing up there. |
-| roof_ok_1 | kid | its thing is tied down again | Stay. Good luggage. |
-| roof_fell_1 | kid | it fell off the roof | Something just waved at us from the road. |
+| roof_kid_3 | kid | my own thing knocks on the roof | That's my stuff bouncing up there. |
+| roof_ok_1 | kid | its thing is tied down again | Stay put this time. |
+| roof_fell_1 | kid | it fell off the roof | Hey, something flew off our roof! |
 
 ---
 
@@ -1572,7 +1572,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | wth_clear | Marge Novak | weather when the radio goes on (Trip 28+) | Nothing but road ahead. |
 | bolt_run_1 | Marge Novak | a fake runs after the bus (Trip 27+) | Somebody green is running after your bus. |
 | cpy_radio_1 | Marge Novak | Trip 11+, alien copied a crew member | There's one raincoat too many on your bus. |
-| roof_back_3 | Marge Novak | fell off the bus's roof, found on the road | Somebody found your luggage. It wants an apology. |
+| roof_back_3 | Marge Novak | fell off the bus's roof, found on the road | Somebody found a bag from your roof. |
 | aft_radio_1 | Marge Novak | after shift report, cut off by crackle | Wait, something just walked past the workshop with... |
 | aft_radio_2 | Marge Novak | after shift report, cut off by crackle | Hold on, why's the gate light blinking on my... |
 | aft_radio_3 | Marge Novak | after shift report, cut off by crackle | Crew, did anybody leave a spare bus outside my... |
@@ -1724,8 +1724,8 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 
 | id | who | when | line |
 |---|---|---|---|
-| roof_back_1 | parent | fell off the bus's roof, found on the road | This fell on our step. It isn't talking to you. |
-| roof_back_2 | parent | fell off the bus's roof, found on the road | Is this yours? It's wet, and a bit hurt. |
+| roof_back_1 | parent | fell off the bus's roof, found on the road | This fell on our step. Yours? |
+| roof_back_2 | parent | fell off the bus's roof, found on the road | Is this yours? It's soaked through. |
 | fam_late_01 | parent | bus arrives late | Oh good, the stew's boiled down twice. |
 | fam_late_02 | parent | bus arrives late | I've got your plate in the oven. |
 | fam_late_03 | parent | bus arrives late | Tree down again? Come warm your ears. |
@@ -1840,11 +1840,11 @@ Rules: `Sim/Caller`. The false one never contracts. What he asks for is what no 
 
 | id | who | when | line |
 |---|---|---|---|
-| boss_false_1 | false boss | hello | Hello, I am the boss checking your boat wheels. |
+| boss_false_1 | false boss | hello | I am the boss checking your boat wheels. |
 | boss_false_2 | false boss | his wish: a lamp | Please turn off one lamp. Dark is best. |
 | boss_false_3 | false boss | his wish: the floor | Please keep the floor nice and wet. |
-| boss_false_4 | false boss | not used | I am the real boss, look at my clipboard. |
-| boss_false_5 | false boss | not used | No need to open that box in the back. |
+| boss_false_4 | false boss | not used | I am the boss. Look at my clipboard. |
+| boss_false_5 | false boss | not used | No need to open that back box. |
 | boss_false_6 | false boss | somebody has done it, he goes | This bus has a great number of ceilings. |
 | boss_real_1 | Arthur Cole, on the radio | a moment after that | I'm at my desk. Who told you that? |
 | boss_real_2 | Arthur Cole, on the radio | somebody has noticed: thanks, and 6 coins | Good eyes. That wasn't me. |
@@ -1854,7 +1854,7 @@ Rules: `Sim/Caller`. The false one never contracts. What he asks for is what no 
 
 | id | who | when | line |
 |---|---|---|---|
-| bear_kid_3 | a kid | the two lights in the mirror have blinked | That car is very big. |
+| bear_kid_3 | a kid | the two lights in the mirror have blinked | That car's really big. |
 
 ### Shift report remarks: Arthur Cole and Benno (42, handwritten/crayon, at most 8 words)
 
@@ -2088,7 +2088,7 @@ Every danger from `dangers.md` with an improved name where helpful, 2 radio hint
 | dng_eye_r1 | Marge Novak | radio hint (accurate, sign only) | Everything went dead quiet and it followed route one home. |
 | dng_eye_r2 | Marge Novak | radio hint (harmlessly wrong) | Big round eye at the glass? Just a curious whale. |
 | dng_eye_k1 | kid | underwater goes silent | Hey, where'd all the fish go? |
-| dng_eye_k2 | kid | Big Eye appears | It's looking in here! Shut the curtain! |
+| dng_eye_k2 | kid | Big Eye appears | It's looking in here! Shut the curtains! |
 | dng_eye_k3 | kid | ducking under seats | Is it blinking or is that me? |
 | dng_eye_e1 | kid | Big Eye swims away | It's gone. Can we open them again? |
 | dng_eye_e2 | kid | Big Eye swims away | I found a crayon under the seat. |
@@ -2175,23 +2175,23 @@ On trip 20 he is with the others, and on trip 21 or later he walks to his own do
 | id | who | when | line |
 |---|---|---|---|
 | st1_01 | Benno | step 1, boots on head at door | Hi. These are my real ears. |
-| st1_02 | Benno | step 1, if let on | I am sitting very still like a normal kid. |
+| st1_02 | Benno | step 1, if let on | I am sitting still like a normal kid. |
 | st1_03 | Benno | step 1, if grabbed | Wait, my left ear boot slipped! |
 | st1_04 | Benno | step 2, shopping-bag coat at door | Hi, I am the new bus driver. |
 | st1_05 | Benno | step 2, checking a kid's card | Your card looks fine, go sit down. |
 | st1_06 | Benno | step 2, if grabbed | You cannot box a fellow driver! |
-| st1_07 | Benno | step 3, stack of lunchboxes at door | I am just three normal lunchboxes getting on the bus. |
-| st1_08 | Benno | step 3, if let on | Don't open this lunchbox, it's only apples. |
+| st1_07 | Benno | step 3, stack of lunchboxes at door | I am three normal lunchboxes getting on. |
+| st1_08 | Benno | step 3, if let on | Do not open me. Only apples inside. |
 | st1_09 | Benno | step 3, if grabbed | Okay, you caught me. |
 | st1_10 | Benno | step 4, in spare coat as boss boards | Hello boss, I am a totally normal driver. |
 | st1_11 | Benno | step 4, while boss counts crew twice | Please do not point at my boots. |
-| st1_12 | Arthur Cole | step 4, crew covers for Benno | Fine, I'll add one more driver to my list. |
-| st1_13 | Benno | step 4, covered for, saluting | Thank you for hiding me. I will help now. |
-| st1_14 | Arthur Cole | step 4, crew points at Benno | You're not on my list, so come with me. |
+| st1_12 | Arthur Cole | step 4, crew covers for Benno | Fine, I'll add one driver to my list. |
+| st1_13 | Benno | step 4, covered for, saluting | Thanks for hiding me. I will help. |
+| st1_14 | Arthur Cole | step 4, crew points at Benno | You're not on my list. Come with me. |
 | st1_15 | Benno | step 4, leaving with boss, waving | Bye. I am getting a clipboard! |
 | st1_16 | Benno | step 5A, bad help pouring cocoa | I poured a mug of cocoa for you. |
 | st1_17 | Benno | step 5A, hanging blanket over mirror | I hung up a dry blanket for you. |
-| st1_18 | Benno | step 5A, saluting at stop | Good job at that stop, everyone is on board. |
+| st1_18 | Benno | step 5A, saluting at stop | Good job. Everyone is on board. |
 | st1_19 | Benno | step 5A, proud of messy help | I tried to help. Sorry about the spill. |
 | st1_20 | Benno | step 5B, returns as boss's assistant | Hi again, I work for the boss now! |
 | st1_21 | Benno | step 5B, inspecting aisle with clipboard | Good wheels on this bus today. |
@@ -2334,7 +2334,7 @@ She asks somebody who has seen it, too.
 | ky_sky_02 | Arthur Cole | 3, the ship over the road | Weather balloon. Keep driving. |
 | ky_sky_03 | a kid | 4, the face at the window | What? Where? |
 | ky_sky_04 | Marge Novak | 5, counts at the school | Seven, eight, nine... nine? |
-| ky_tell_m1 | Marge Novak | told of the 1st | Sure you did, hon. |
+| ky_tell_m1 | Marge Novak | told of the 1st | Sure you did. |
 | ky_tell_m2 | Marge Novak | told of the 2nd | Mm-hm. Get some sleep. |
 | ky_tell_m3 | Marge Novak | told of the 3rd | It blinked at you. Okay. |
 | ky_tell_m4 | Marge Novak | told of the 4th | What kind of cap? |
@@ -2388,7 +2388,7 @@ Decided on 2026-12-25, see `decisions-endless.md`. What Marge says when a trip b
 | mrg_odd_2 | Marge Novak | on board, a fake sits there too | I counted twice. There's one extra. |
 | mrg_odd_3 | Marge Novak | on board, a fake sits there too | One too many back there. Look again. |
 | mrg_even_1 | Marge Novak | on board, the number is right | All there. Good. |
-| mrg_cocoa_1 | Marge Novak | on board, somebody gave her a cocoa | Thanks, hon. That's better than Lou's. |
+| mrg_cocoa_1 | Marge Novak | on board, somebody gave her a cocoa | Thanks. That's better than Lou's. |
 
 ### Handing over a new thing (19)
 
@@ -2423,7 +2423,7 @@ In the first break after the trip, in the hall, before anything else is handed o
 | hnd_badge_10 | Lou Carter | after trip 10, the boat | Ten trips. That goes on your sleeve. |
 | hnd_badge_25 | Marge | after trip 25, the blimp | Twenty-five. I sewed it myself. |
 | hnd_badge_50 | Arthur Cole | after trip 50, the submarine | Fifty trips. Wear it straight. |
-| hnd_badge_100 | Marge | after trip 100, the bear | A hundred. The storm looks like that, hon. |
+| hnd_badge_100 | Marge | after trip 100, the bear | A hundred. The storm looks like that. |
 
 ### Lou and his boat (10)
 
