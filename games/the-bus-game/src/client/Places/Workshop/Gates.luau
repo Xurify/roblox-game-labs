@@ -414,9 +414,6 @@ local function pays(q: Brush)
 	end
 end
 
--- the same brush for whoever paints something flat: Board
-Gates.brush = { shape = shape, disc = disc, quad = quad, house = house }
-
 function Gates.leaf(pay: boolean, right: boolean): MeshPart?
 	return Craft.piece("Leaf", "wood", function(b)
 		local x0, x1 = if right then 0.06 else -HALF + 0.1, if right then HALF - 0.1 else -0.06

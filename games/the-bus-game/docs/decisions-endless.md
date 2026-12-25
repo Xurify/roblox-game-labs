@@ -298,3 +298,12 @@ The boat, the pigeon and the ticket are new and written completely, four steps e
 - The hand-over uses sounds that were there. No new recordings.
 - `scripts/words.py` was **not** run. `copy.md` and `Words.luau` had grown apart in 576 lines before this work, and running it would throw newer words away. The new lines were put into both by hand.
 - `selene` cannot load its list in the cloud, so lint did not run there.
+
+## The pictures on the board are paintings now (25 December)
+| Decided | Why | How strong | Against it |
+|---|---|---|---|
+| Every trip has a small painting on paper instead of a sign cut from flat shapes, on the board over the counter and on the workshop door | "Let's make these paintings or whatever look better" | **Owner** asked, the style is our proposal | 21 packed pictures travel with the game; each is unpacked only when it hangs there |
+| They are painted from the real bus, town and animals (`scripts/outside/paintings`) | the flat bus was not quite ours, and the whole looked like app icons | seen in pictures | whoever changes a model or the eyes has to paint again |
+| One clear thing in each: four small views for "every vehicle", a pale blue bus for bus nine, a grey one in the bushes for the broken bus | they hang two studs wide across a hall | seen small, not tested with players | |
+
+![The paintings](pictures/paintings/sheet.jpg)
