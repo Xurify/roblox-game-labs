@@ -388,6 +388,13 @@ end)
 try("step", function()
 	room:step(0.001)
 end)
+try("gifts", function()
+	-- what the small stories leave in the bus, all of it at once
+	local T, S_ = req(node(SRC .. "/client/Stories/Things")), req(node(SRC .. "/client/Stories"))
+	for name, at in S_.HOME do
+		T.build(name, at, model)
+	end
+end)
 local out, tris = {}, 0
 for _, q in parts do
 	if q.gone or not q.Parent or (q.Transparency or 0) >= 1 then

@@ -169,6 +169,9 @@ Word rules used throughout:
 | act_lever_sub | prompt | submarine lever | Dive |
 | act_lever_up | prompt | submarine lever, back to the top | Surface |
 | act_lever_wings | prompt | wings lever | Wings |
+| act_lever_home | prompt | trip 20, the lever on the left | Send them home |
+| act_lever_stay | prompt | trip 20, the lever on the right | Let them stay |
+| act_story_give | prompt | a battery for Ira, the buttons for Mrs. Park | Give |
 | act_aloft | prompt | kid floating under the ceiling | Pull down |
 | act_mend | prompt | broken school bus of the fakes | Fix |
 | act_cork | prompt | leak in boat or sub | no text |

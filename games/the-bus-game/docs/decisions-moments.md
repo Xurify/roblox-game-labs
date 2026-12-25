@@ -58,3 +58,32 @@ The owner said yes to four things: the kids hum, the bus remembers, one quiet st
 | At the door: turn round, wave 1.3 s, 0.9 s more with a gift, then in. 0.9 s after the bus leaves one dark window of the house goes on | It says "I am in my room" without a word | guess | the driver looks at the road and rarely sees it. The others do. Homes without a fitting window at the front have none |
 
 **Dropped:** a new "happy" sign over the bus (the owner wants no signs); a tune from a synthesiser (Roblox has no tone of its own that sounds like a throat); kids humming at the stop (they need their mouths for saying goodbye).
+## 2026-12-25: the small stories, and the lever on trip 20
+
+Nobody has seen any of this in Studio yet: it was built without one. "Tested" means by a spec or by simulated crews.
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| A step counts only when it was told to the end or answered. Whatever interrupts it (danger, repair, storm, boss, the bus leaves) ends it, and it comes again | "Nothing is ever lost" (`story.md`) | tested | somebody who always ignores Nikita at the door meets him with the same words again |
+| One trip in five has no step, and trip 20 and the trip on which the boss asks have only their own decision | A story on every trip becomes a duty | the share is a guess; tested that 25 trips are enough for all steps, for 120 seeds and in real simulated trips with one and with two | |
+| The boss asks about Nikita only after three visits, at the latest on trip 20 | Before, he asked on trip 10 about somebody nobody had met | tested | who starts at trip 6 decides later than before |
+| A crew is as far in a story as the one of them who is furthest, and what is told is saved for all of them at once | It belongs to the crew, and a lost run takes nothing away | tested | a new friend can come in at step 4 |
+| The decision about Nikita is loaded from the save. Until now it was saved but never read, so he was forgotten with every new server | Fault found while building | tested | |
+| Who has already decided about Nikita with another crew keeps that | Your own choice should not change because you rode along once | guess | |
+| The people of the stories are no passengers. They stand in the free floor in front or beside the last row, like the boss | No seat, no card and no rider number, so a story can never tell who is a fake, and the simulated crews drive exactly as before | tested | kids who stand while others sit |
+| On a trip with Ira and Tessa every passenger of that name is another kid of the same kind | Two Iras would look like a fake. The alternative, no story on such trips, would have left about one trip in five | tested | |
+| Nikita is let on or caught with the same two buttons as every card, at the door. Caught, he walks into the box himself; he does not count there | Choices are things you do. A caught Nikita that pays coins would make catching the right answer | guess | the number on the box does not go up |
+| Ira and Tessa tell their steps on the short calm road to the next street, not on a long one | From trip 6 on every long road has something on it | measured with 150 plans a trip | about 12 s for all of it |
+| At Lantern House a step may come although the road before it had a danger or a repair | It is over when the bus stands. Else step 4 would hardly ever come after trip 3 | tested | |
+| The driver may give Ira the battery from the wheel | Alone the bus would have to stop for it | guess | |
+| While a line of a story is on the screen, "I'm on" lines of whoever gets on are left out for 2.6 s, for real kids and fakes alike | Only one bubble fits, and the last one wins | guess | |
+| Mrs. Park is the figure that stands at the school gate anyway: she comes to the door and goes back | Two of her would be a riddle | guess | |
+| Her measuring tape, buttons and knitting make room for the finished scarf and the umbrella | They were for the scarf | guess | |
+| Photographs hang on the cork board at Lou's, with the captions of `copy.md` | It is the only place in the game made for them | guess | small, and only there |
+| Trip 20: everybody holds the same lever for 3 s. Not waited for: who has done nothing for 25 s. After 45 s the lever with more paws counts, with none they fly home | One who is away must not hold up three others | tested | two against two ends as flying home |
+| Both ends pay the same coins, the same lead and the same courage | "Both are good, neither pays more" | tested | |
+| Simulated friends pull along with whoever has a paw on a lever, else they send them home | They must not decide for a person | tested | |
+| Fakes who stayed ride on every second trip, in their own green shape, holding their real card, never dressed up as a kid | A fake that hunts you is always somebody else or on the run. Whoever stands still and shows a card is a friend | guess | on trips with the cake or with stairs there is no room, so they stay away |
+
+Dropped: story kids as real passengers (it changed who gets a seat, and the names gave a fake away); a story step on the last road home (a third of it is the lever); a carried battery (one more thing in the paw for two seconds).
+Not built: Nikita and his blanket in front of the mirror (`st1_17`), his salute at every stop as a line (`st1_18`), him among the fakes at trip 20, the photographs that go by before trip 21, and that he comes back with the boss only two visits later instead of on the next one. Rory has his place in `Stories.LIST` and in the save, without steps.

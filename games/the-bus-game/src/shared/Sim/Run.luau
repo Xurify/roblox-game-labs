@@ -15,6 +15,7 @@ local Plan = require("./Plan")
 local Profile = require("./Profile")
 local Rng = require("./Rng")
 local Star = require("./Star")
+local Stories = require("./Stories")
 local Trip = require("./Trip")
 local Town = require("../Town")
 local Tune = require("./Tune")
@@ -278,6 +279,8 @@ function Run.prepare(self: Run)
 			on = self.env.on,
 		})
 	end
+	local told = Stories.crew(self.list)
+	self.nikita = told.nikita
 	local crew = {}
 	for _, o in self.list do
 		local m = old and old.members[o.user]
@@ -307,7 +310,9 @@ function Run.prepare(self: Run)
 		friends = self.friends,
 		calls = self.calls,
 		fuel = self.fuel,
-		nikita = self.nikita,
+		nikita = told.nikita,
+		stories = told.steps,
+		fakes = told.fakes,
 		gift = self.gift,
 		keep = keeps(self),
 		dirt = dirtHere(self, all),
@@ -763,6 +768,7 @@ function Run.step(self: Run, dt: number): { any }
 	local before = trip.phase
 	local events = trip:step(dt)
 	for _, e in events do
+		Stories.keep(self.list, e, self.changed)
 		if e[1] == "kind" and e[2].id ~= "burnt" then
 			-- the empty half of its page in the log book
 			for _, o in self.list do
@@ -831,14 +837,6 @@ function Run.step(self: Run, dt: number): { any }
 		self.lead = math.clamp(trip.lead, 20, self.tune.LEAD_MOST)
 		self.caught = trip.caughtBefore
 		self.fuel = if trip.plan.trip >= self.tune.FUEL_FROM then (trip :: any).fuel else nil
-		local nikita = (trip :: any).nikita
-		if nikita and nikita ~= self.nikita then
-			self.nikita = nikita
-			for _, o in self.list do
-				o.data.nikita = nikita
-				self.changed(o.user, o.data)
-			end
-		end
 		self.friends = (trip :: any).friends or {}
 		self.calls = (trip :: any).calls or 0
 		self.missing = {}

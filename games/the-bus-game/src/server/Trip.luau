@@ -658,6 +658,22 @@ function Trip.testing(player: Player, what: any, value: any)
 		run:begin(1)
 	elseif what == "keeps" and type(value) == "string" then
 		run:testKeeps(player.UserId, value)
+	elseif what == "untell" then
+		for _, o in run.list do
+			o.data.stories, o.data.nikita, o.data.fakes = {}, nil, nil
+			run.changed(o.user, o.data)
+		end
+		again()
+	elseif what == "story" or what == "fakes" then
+		m.data.trips = math.max(1, m.data.trips)
+		if what == "fakes" and run.trip.plan.trip ~= 20 then
+			run:begin(16)
+			run.number = 20
+			again()
+		end
+		-- three visits are told: next is the decision with the boss
+		local met = value == "nikita" and (run.trip.stories.nikita or 0) >= 3 and not run.trip.nikita
+		run.trip:test(if met then "boss" else what, value)
 	elseif what == "end" then
 		run.trip:finish(if value == "courage" then "courage" else "storm")
 	elseif what == "scare" and type(value) == "number" then

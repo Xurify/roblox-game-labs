@@ -269,6 +269,9 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 					break
 				end
 			end
+			if state.wreck and state.wreck.step == "choose" then
+				add("job_lever", P.ROUTE.Position)
+			end
 		elseif not state.driver then
 			if me.inside then
 				add("job_drive_off", P.DRIVER.Position)

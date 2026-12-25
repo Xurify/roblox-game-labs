@@ -20,6 +20,8 @@ export type Data = {
 	home: { [string]: number }, -- kid -> how often it came home with you
 	log: { [string]: boolean }, -- dangers you know
 	nikita: string?, -- "driver" or "boss": what your crew decided
+	stories: { [string]: number }, -- so many steps of each small story, Sim/Stories
+	fakes: string?, -- "home" or "stay": what your crew decided on trip 20
 	kinds: { [string]: boolean }, -- ... and those whose kinder answer you found: the second half of the page
 	best: number, -- the highest trip that was finished
 	reached: number, -- 1, 6, 11 ...
@@ -33,6 +35,7 @@ export type Data = {
 }
 
 Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
+Profile.STORIES = { nikita = 3, ira = 5, park = 5, rory = 5 } :: { [string]: number } -- how many steps each one has
 Profile.PAINTS = { "sun", "mint", "rose", "sky", "plum", "ember" }
 
 -- ---------------------------------------------------------------- the shop. round: exists from this round of building on
@@ -186,6 +189,7 @@ function Profile.new(): Data
 		home = {},
 		log = {},
 		kinds = {},
+		stories = {},
 		best = 0,
 		reached = 1,
 		trips = 0,
@@ -284,6 +288,13 @@ function Profile.read(raw: any): Data
 			d.kept[k] = v
 		end
 	end)
+	d.fakes = if raw.fakes == "home" or raw.fakes == "stay" then raw.fakes else nil
+	each(raw.stories, function(k, v)
+		local most = Profile.STORIES[k]
+		if most then
+			d.stories[k] = whole(v, 0, most)
+		end
+	end)
 	each(raw.kinds, function(k, v)
 		if v == true then
 			d.kinds[k] = true
@@ -340,6 +351,10 @@ function Profile.merge(saved: any, session: Data): Data
 		d.dirt = s.dirt
 	end
 	d.nikita = s.nikita or d.nikita
+	d.fakes = s.fakes or d.fakes
+	for id, n in s.stories do
+		d.stories[id] = math.max(d.stories[id] or 0, n)
+	end
 	return Profile.read(d) -- the limits again
 end
 

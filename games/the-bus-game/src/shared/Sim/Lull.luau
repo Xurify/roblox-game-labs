@@ -206,6 +206,7 @@ return function(H: any): any
 			and not self.plot -- a fake is up to something (Bold), or sneaks to the switches (Panel)
 			and not self.fiddler
 			and not self.rover
+			and not self.story
 			and not self.broken
 			and not (self.station and self.station.step == "sign")
 			and not H.chase(self)

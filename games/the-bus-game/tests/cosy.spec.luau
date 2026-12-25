@@ -121,6 +121,12 @@ return function(t)
 			return d.step == "go"
 		end,
 		roll = true,
+		draw = function(d)
+			return d.step == "asks"
+		end,
+		story = function(d)
+			return d.step == "on"
+		end,
 		frozen = true,
 		mess = true,
 		mischief = true,

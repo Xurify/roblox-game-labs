@@ -24,6 +24,7 @@ return {
 		lock = true, -- the wheel can be locked on a straight stretch
 		loose = true, -- lunch boxes, bags and mugs roll into the aisle
 		rover = true, -- a bored kid wants to press the red button
+		stories = true, -- the small stories, and who decides about Nikita
 		twists = true, -- from trip 21 on something is different on every trip
 		bold = true, -- a fake nobody finds gets bolder: a lamp, a fright, the wheel or the door
 		clash = true, -- two problems at once that want opposite things

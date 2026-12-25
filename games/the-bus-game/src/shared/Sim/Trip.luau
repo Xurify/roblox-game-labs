@@ -43,6 +43,7 @@ local Rest = require("./Rest") :: (any) -> any
 local Rover = require("./Rover") :: (any) -> any
 local Shelf = require("./Shelf") :: (any) -> any
 local Silly = require("./Silly") :: (any) -> any
+local Stories = require("./Stories") :: any
 local Tells = require("./Tells") :: any
 local Thief = require("./Thief") :: (any) -> any
 local Town = require("../Town")
@@ -82,6 +83,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "clash", piece = Clash(H) },
 	{ id = "mess", piece = MESS },
 	{ id = "draw", piece = Drawing.piece(H) }, -- before keeps: a kid with a picture of its own leaves nothing else
+	{ id = "stories", piece = Stories.piece(H) },
 	{ id = "keeps", piece = Keepsakes.piece(H) },
 	{ id = "lull", piece = Lull(H) }, -- after everybody who plans something on a road
 	{ id = "hum", piece = Hum.piece(H) },
@@ -4671,7 +4673,8 @@ local function obey(self: Trip, user: number, topic: any, a: any, b: any)
 			Trip.wheel(self, nil)
 		end
 	elseif topic == "use" and type(a) == "string" and #a < 32 then
-		if self.phase ~= "over" and (self.driver ~= user or AT_WHEEL[(split(a))]) then
+		local mine = AT_WHEEL[(split(a))] or split(a) == "story"
+		if self.phase ~= "over" and (self.driver ~= user or mine) then
 			use(self, m, a)
 		end
 	elseif topic == "hold" and type(a) == "string" and #a < 32 then
@@ -4685,7 +4688,7 @@ local function obey(self: Trip, user: number, topic: any, a: any, b: any)
 			local seconds, at, range = holdOf(self, m, a)
 			if
 				m.item == "kid" and not pieces(self, "nudges", m, a)
-				or self.driver == user and a ~= "lever" and a ~= "sing"
+				or self.driver == user and a ~= "lever" and a ~= "sing" and split(a) ~= "fakes"
 				or not at
 				or seconds <= 0
 				or not near(self, m, at, range)

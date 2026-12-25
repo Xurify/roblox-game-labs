@@ -3,6 +3,7 @@
 are really there (docs/people.md). A check is worth a few coins, a cross costs nothing. On his second visit Nikita sits there in the
 spare raincoat, and the crew decides: say nothing or give the boss a cocoa, and Nikita stays and helps, badly; point at him, and he
 comes back as the assistant. A piece of Sim/Trip: H is what Trip lends it. ]]
+local Stories = require("./Stories") :: any
 type V = Vector3
 
 return function(H: any): any
@@ -54,15 +55,32 @@ return function(H: any): any
 		self.boss = {
 			step = "on",
 			since = self.t,
+			came = self.t,
 			at = H.vec(self, 0, -14),
 			hold = 0,
 			next = 1,
 			ticks = 0,
 			crosses = 0,
-			asks = self.nikita == nil and self.plan.trip >= self.tune.NIKITA_FROM,
+			asks = Stories.asks(self),
 		}
 		H.tell(self, "boss", { step = "on", at = self.boss.at, nikita = self.boss.asks })
 		H.say(self, "boss_on_" .. self.rng:int(1, 3), "boss")
+		self.boss.says = if self.boss.asks
+			then { { 1.8, "st1_10", "nikita" }, { 5.6, "st1_11", "nikita" } }
+			elseif self.nikita == "boss" then {
+				{ 2, "st1_20", "nikita" },
+				{ 11, "st1_21", "nikita" },
+				{ 20, "st1_22", "boss" },
+			}
+			else {}
+	end
+	-- what is written for Nikita and him, one after the other
+	local function speaks(self: any, b: any)
+		local line = b.says and b.says[1]
+		if line and self.t - b.came > line[1] then
+			table.remove(b.says, 1)
+			H.say(self, line[2], line[3])
+		end
 	end
 	-- what he looks at, and is it in order?
 	local function look(self: any, what: string): (boolean, V?)
@@ -92,6 +110,11 @@ return function(H: any): any
 		b.asks, b.who, b.told = false, nil, nil
 		self.nikita = how
 		H.tell(self, "nikita", { step = how, by = by })
+		local at, driver = self.t - b.came, how == "driver"
+		b.says = {
+			{ at + 0.2, if driver then "st1_12" else "st1_14", "boss" },
+			{ at + 3, if driver then "st1_13" else "st1_15", "nikita" },
+		}
 	end
 	local function ride(self: any, dt: number)
 		local b, tune = self.boss, self.tune
@@ -186,6 +209,7 @@ return function(H: any): any
 		local b = self.boss
 		if b and self.phase == "road" then
 			ride(self, dt)
+			speaks(self, b)
 		elseif b and (self.phase == "stop" or self.phase == "caught") then
 			if b.asks then
 				decided(self, "driver", nil)
@@ -207,6 +231,10 @@ return function(H: any): any
 					self.mugs[n] = 1
 					H.tell(self, "mug", { n = n, full = 1 })
 					H.tell(self, "nikita", { step = "helps", n = n })
+					if not self.helped then
+						self.helped = true -- once a trip is enough
+						H.say(self, if self.plan.trip % 2 == 0 then "st1_16" else "st1_19", "nikita")
+					end
 					break
 				end
 			end
@@ -247,6 +275,8 @@ return function(H: any): any
 		elseif what == "boss" then
 			if value == "nikita" then
 				self.nikita = nil
+				self.stories = self.stories or {}
+				self.stories.nikita = Stories.VISITS
 				self.plan.trip = math.max(self.plan.trip, self.tune.NIKITA_FROM)
 			end
 			Boss.plan(self)

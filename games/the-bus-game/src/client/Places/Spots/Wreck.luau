@@ -360,6 +360,14 @@ function Spot.live(l: Live.Live)
 					m.at = 0.5 + i * 0.9
 					m.going = true
 				end
+			elseif now == "stays" then
+				-- into our bus, with cards of their own. The little one is left standing
+				for i, m in crew do
+					m.f:walk({ BusPlan.STEP_OUT.Position + v3(1, 0, i - 2), BusPlan.IN }, function()
+						m.gone = true
+						m.f:place(cf(0, -400, 0))
+					end, 9)
+				end
 			elseif now == "flies" then
 				kit.sound("wreck_flies", STANDS.Position)
 			end
@@ -373,7 +381,7 @@ function Spot.live(l: Live.Live)
 		if step ~= "broken" then
 			up = math.min(1, up + dt / 2.6)
 		end
-		if step == "flies" or step == "gone" then
+		if step == "flies" or step == "gone" and not (w and w.how == "stay") then
 			fly += dt
 		end
 		-- lies on its side, stands up, hovers, goes home
