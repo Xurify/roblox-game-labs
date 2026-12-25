@@ -262,12 +262,14 @@ function Live.people(self: Live)
 		end
 	end
 	local own = Town.little(self.id, self.plan, self.stop.seed)
-	self.small = if own
-		then self:figure(own.kind, own.look, { home = self.id, bowl = Town.airy(own) })
-		else self:figure(kinds[1], self.stop.seed + 11, { home = self.id })
-	local bowl: any = if own and self.small then self.small.bowl else nil
-	if bowl ~= nil then
-		(bowl :: any)(self.small, true, nil, true)
+	if own ~= false then
+		self.small = if own
+			then self:figure(own.kind, own.look, { home = self.id, bowl = Town.airy(own) })
+			else self:figure(kinds[1], self.stop.seed + 11, { home = self.id })
+		local bowl: any = if own and self.small then self.small.bowl else nil
+		if bowl ~= nil then
+			(bowl :: any)(self.small, true, nil, true)
+		end
 	end
 	self:hide()
 end

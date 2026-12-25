@@ -97,6 +97,9 @@ local special = {
 	splat = "folk_splat",
 	giggle = "folk_giggle",
 } :: { [string]: string }
+Voices.radio = function(at: Vector3, volume: number)
+	say("radio_crackle", at, volume)
+end
 Folk.hear = function(name: string, at: Vector3?, volume: number?)
 	local what = string.sub(name, 6)
 	local voice, action = string.match(what, "^(%w*)_(.+)$")

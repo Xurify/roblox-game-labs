@@ -78,6 +78,20 @@ Tester.LIST = {
 		{ "One has had enough", "packs" },
 	},
 	{
+		"Seat all",
+		{ "Cats", "class", "cat" },
+		{ "Mice", "class", "mouse" },
+		{ "Owls", "class", "owl" },
+		{ "Frogs", "class", "frog" },
+		{ "Cows", "class", "cow" },
+	},
+	{
+		"Buckleys",
+		{ "Elfi and Josie", "buckleys" },
+		{ "Walkie-talkie: next hold", "walkie" },
+		{ "Trip with the farm", "farm" },
+	},
+	{
 		"Fish",
 		{ "Trip 11", "trip", 11 },
 		{ "All bowls sink", "bowl" },

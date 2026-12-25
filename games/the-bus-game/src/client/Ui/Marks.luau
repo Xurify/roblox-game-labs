@@ -102,6 +102,13 @@ function D.mark_leaf(add)
 	end
 	add("a", pen({ -0.56, 0.58, -0.76, 0.78 }, 0.12))
 end
+function D.mark_daisy(add)
+	for i = 0, 7 do
+		local a = i / 8 * 2 * math.pi
+		add("a", oval(math.cos(a) * 0.54, math.sin(a) * 0.54, 0.33, 0.17, math.deg(a)))
+	end
+	add("b", circle(0, 0, 0.27))
+end
 function D.mark_star(add)
 	add("a", Canvas.grow(star(0, 0.05, 0.78, 0.38, 5), 0.06))
 end

@@ -26,6 +26,12 @@ local function fish(plan)
 				table.insert(list, w)
 			end
 		end
+		-- a fish family at the end of the storm may have all its kids out there
+		for _, k in l.wave and l.wave.kids or {} do
+			if Town.FISH[k.wait.rider.kind] then
+				table.insert(list, k.wait)
+			end
+		end
 	end
 	return list
 end

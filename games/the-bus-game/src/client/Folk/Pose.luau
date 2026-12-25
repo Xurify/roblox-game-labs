@@ -8,6 +8,7 @@ local Shape = require(script.Parent.Shape)
 local Puff = require(script.Parent.Puff)
 local Goods = require(script.Parent.Goods)
 local Fit = require(script.Parent.Fit)
+local Walkie = require(script.Parent.Walkie)
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, pi, abs, exp, clamp, min, max =
@@ -1334,6 +1335,9 @@ return function(Folk: any)
 			P.gazeCam = P.gazeCam or (t + self.n) % 5 < 3
 			P.bow += 0.06 * k
 		end
+		if self.radio then
+			Walkie.hold(self, P, dt, sh)
+		end
 		-- stiff with cold: arms away from the body, knees locked, one small shiver after the other
 		local ice: number = self.ice or 0
 		if ice > 0.01 then
@@ -1693,6 +1697,9 @@ return function(Folk: any)
 
 		if card then
 			J.card = body * (rig.cardAt or (cf(0, sh.Y - 0.27 + 0.05 * sin(t * 2.2 + self.n), -0.86) * ang(0.2, 0, 0)))
+		end
+		if self.radio then
+			Walkie.place(self)
 		end
 		local after: any = self.info.after
 		if after ~= nil then

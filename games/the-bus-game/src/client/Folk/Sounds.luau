@@ -200,11 +200,32 @@ for n in recipes do
 end
 table.sort(Sounds.names)
 
--- fish speak with the voices there are: the same ones their figures name (Folk/Kids)
-local LIKE: { [string]: string } = { goldfish = "duckling", pufferfish = "hedgehog", seahorse = "hare", shark = "fox" }
+-- these speak with the voices there are: every recording in the game is measured (docs/sounds.md), theirs would not be
+local LIKE: { [string]: string } = {
+	cat = "fox",
+	mouse = "matchbox",
+	owl = "duckling",
+	frog = "hare",
+	cow = "hare",
+	goldfish = "duckling",
+	pufferfish = "hedgehog",
+	seahorse = "hare",
+	shark = "fox",
+}
+local DEEP: { [string]: number } = { cow = 0.8 } -- the same recordings, lower: a cow must not sound like a hare
 function Sounds.at(name: string, kind: string, where: Vector3, volume: number?)
-	Sfx.play(if recipes[name] then name else name .. "_" .. (LIKE[kind] or kind), { at = where, vol = volume })
+	Sfx.play(if recipes[name] then name else name .. "_" .. (LIKE[kind] or kind), {
+		at = where,
+		vol = volume,
+		pitch = DEEP[kind],
+	})
 end
+-- through a small speaker: a wall in between takes the top off
+function Sounds.through(voice: string, where: Vector3, pitch: number)
+	Sfx.play("hum_" .. (LIKE[voice] or voice), { at = where, vol = 1.5, pitch = pitch * (DEEP[voice] or 1), walls = 1 })
+end
+-- Sound.luau sets it: the crackle is a recording of the bus, not of the passengers
+Sounds.radio = function(_: Vector3, _: number) end
 -- The new figures say more than there are recordings for: until somebody makes their own, the nearest of these is played.
 local NEAR: { [string]: string } = {
 	scared = "afraid",
@@ -236,7 +257,7 @@ function Sounds.kid(what: string, voice: string, where: Vector3, volume: number?
 	local name = NEAR[what] or what
 	for _, full in { name, name .. "_" .. (LIKE[voice] or voice), name .. "_fox" } do
 		if recipes[full] then
-			Sfx.play(full, { at = where, vol = volume })
+			Sfx.play(full, { at = where, vol = volume, pitch = DEEP[voice] })
 			return
 		end
 	end

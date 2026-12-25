@@ -3,7 +3,9 @@
 local fs = require("@lune/fs")
 local Town = require("../src/shared/Town")
 return function(t: any)
-	for _, kind in { "Hare", "Fox", "Duckling", "Hedgehog" } do
+	-- so few of these ride that no two share a fur or a coat either
+	local APART: { [string]: boolean } = { Cat = true, Mouse = true, Owl = true, Frog = true, Cow = true }
+	for _, kind in { "Hare", "Fox", "Duckling", "Hedgehog", "Cat", "Mouse", "Owl", "Frog", "Cow" } do
 		t.test(`every {string.lower(kind)} looks different`, function()
 			local text = fs.readFile("src/client/Folk/Kids/" .. kind .. ".luau")
 			local block = string.match(text, "local LOOKS.-= {(.-)\r?\n}")
@@ -17,9 +19,10 @@ return function(t: any)
 				if kid.kind == string.lower(kind) then
 					local look = (tonumber(string.sub(id, 5)) :: number) * 7 + 3 -- as in Sim/Plan
 					local fur, coat = string.match(rows[(look - 1) % #rows + 1], "^(%d), (%d)")
-					local wears = `{fur}/{coat}`
-					t.eq(if seen[wears] then `{id} looks like {seen[wears]}` else "", "")
-					seen[wears] = id
+					for _, wears in if APART[kind] then { `fur {fur}`, `coat {coat}` } else { `{fur}/{coat}` } do
+						t.eq(if seen[wears] then `{id} looks like {seen[wears]}` else "", "")
+						seen[wears] = id
+					end
 				end
 			end
 		end)

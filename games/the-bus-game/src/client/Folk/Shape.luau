@@ -653,7 +653,8 @@ function Shape.lashes(e: Eyes, s: number, n: number, long: number): BasePart?
 end
 
 -- Closed eyes, instead of the open ones: "joy" two little hills, "nap" two little bowls with lashes
-function Shape.joy(e: Eyes, c: Color3, nap: boolean?, fur: ((d: Vector3, p: Vector3) -> Color3)?): BasePart?
+-- c: the lid. Without it the lid has the fur around it, for somebody whose eyes lie in two colours
+function Shape.joy(e: Eyes, c: Color3?, nap: boolean?, fur: ((d: Vector3, p: Vector3) -> Color3)?): BasePart?
 	local b = Mesh.new()
 	for s = (if e.one then 1 else -1), 1, 2 do
 		local at = eyeAt(e, s)
@@ -679,10 +680,10 @@ function Shape.joy(e: Eyes, c: Color3, nap: boolean?, fur: ((d: Vector3, p: Vect
 			for j = 0, m - 1 do
 				local t = j / m * 2 * pi
 				local p = skin(k * rx * cos(t), k * ry * sin(t))
-				local tone = c
+				local tone: Color3 = c or WHITE
 				if fur and e.skull then
 					local d = (e.skull.at:PointToObjectSpace(p + v3(0, e.y, e.z)) / e.skull.size).Unit
-					tone = fur(d, p):Lerp(c, 0.55 * clamp((1 - k) * 2.2, 0, 1))
+					tone = fur(d, p):Lerp(tone, (if c then 0.55 else 0.12) * clamp((1 - k) * 2.2, 0, 1))
 				end
 				row[j + 1] = b:vert(p, tone:Lerp(Shape.RIM, 0.1 * max(0, sin(t)) * k * (1 - k) * 4))
 			end

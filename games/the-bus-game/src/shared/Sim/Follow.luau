@@ -63,6 +63,12 @@ function on.bowl(state, d)
 		r.bowl = d.on or nil
 	end
 end
+function on.walkie(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.walkie = d.how
+	end
+end
 function on.moods(state, d)
 	for id, k in d do
 		local r = rider(state, tonumber(id))

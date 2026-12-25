@@ -6,7 +6,7 @@
   Folk.load(list?)         makes figures beforehand, may take seconds. list = { { kind, look, home?, grown? } }, or Riders.
                            Without a list: the passengers of the old night game
   Folk.new(parent, kind, look, { grown?, home?, costume?, bowl? }?) -> f        waits when that figure has not been made yet
-       kinds: hare fox hedgehog duckling (grown = true: their parents), alien, tortoise, mole, teacher, hound (= marge), hitchhiker, tapper,
+       kinds: hare fox hedgehog duckling cat mouse owl frog cow (grown = true: their parents), alien, tortoise, mole, teacher, hound (= marge), hitchhiker, tapper,
        and every thing an alien can be ("extinguisher")
        heron = Arthur Cole, the boss: start("write", 2.4) makes a tick; f.honest = false: an alien in his coat, its head hops along
        nikita, look 1 boots for ears, 2 on duty, 3 lunch boxes, 4 spare raincoat, 5 the boss's assistant: start("salute", 1.6)
@@ -27,6 +27,7 @@
   f:fill(level)            only fish: how full the bowl is, 3 full, 2 half, 1 nearly empty
   f:bowl(on, by?, now?)    only a kid that lives under water and is no fish (new with bowl = true): its bowl of air. by = who helps
   f:card(model?)           holds it in front of its chest
+  f:walkie(how?, nika?)    a toy walkie-talkie: "carry", "hands", "ear"; nil: away.  f:crackle()  f:hums(voice)   (Folk/Walkie)
   f:lean(x)  f:brake(k)    the bus
   f:become(kind, look, home?, done?)   a puff, and it is somebody or something else
   f:plop(done?)            out of the disguise: from now on it is the alien
@@ -64,6 +65,7 @@ local Frost = require(script.Frost)
 local Costume = require(script.Costume)
 local Bowl = require(script.Bowl)
 local Town = require(ReplicatedStorage.Shared.Town)
+local Walkie = require(script.Walkie)
 
 local Folk = {}
 Folk.__index = Folk
@@ -399,6 +401,7 @@ function Folk.dress(self: any, kind: string, look: number, o: Options?)
 	self.kind, self.look, self.home = kind, look, o and o.home
 	self.info, self.rig, self.voice = k, k.rig, k.voice
 	self.mouth, self.item, self.beard, self.beardPart = "", nil, 0, nil
+	self.radio = nil
 	-- where the arms must not go: the mother in her skirt is another shape than the father
 	local rows: any = if k.rig.trunks then k.rig.trunks[(look - 1) % #k.rig.trunks + 1] else k.rig.trunk
 	self.trunk = if rows then Arms.trunk(rows) else nil
@@ -1182,6 +1185,41 @@ function Folk.card(self: any, model: Model?)
 		model.Parent = self.model
 		self.cardParts = { list = list, offs = offs, at = table.create(#list, CFrame.identity) }
 		self.cardK = 0
+	end
+end
+
+function Folk.walkie(self: any, how: string?, nika: boolean?)
+	local r = self.radio
+	if not how or r and r.nika ~= (nika == true) then
+		self:drop("walkie")
+		self.radio = nil
+	end
+	if not how then
+		return
+	elseif self.radio then
+		self.radio.how = how
+		return
+	end
+	self.radio = { how = how, nika = nika == true, noise = 0 }
+	local part, off = Goods.part(if nika then "walkie_nika" else "walkie")
+	if part and self.radio and not self.gone then
+		self:drop("walkie") -- asked twice while it was being carved
+		self:add(part, "walkie", off)
+	end
+end
+function Folk.crackle(self: any)
+	if self.radio then
+		self.radio.noise = 0.8
+		Walkie.crackle((self.J.walkie or self.root).Position)
+	end
+end
+-- somebody at the other end hums: voice = what animal that is
+function Folk.hums(self: any, voice: string)
+	if self.radio then
+		self.radio.noise = Walkie.BAR + 0.9
+		Walkie.song(function(): Vector3?
+			return if self.radio and not self.gone then (self.J.walkie or self.root).Position else nil
+		end, voice)
 	end
 end
 

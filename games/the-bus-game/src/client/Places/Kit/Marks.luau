@@ -133,6 +133,73 @@ local DRAW: { [string]: (b: B, at: CFrame) -> () } = {
 		b:tube({ at * v3(-0.12, 0.6, 0), at * v3(-0.24, 0.96, 0) }, 0.08, 6, INK)
 		b:blob(v3(0.66, 0.3, 0.12), 2, at * cf(0.26, 0.8, 0.06) * ang(0, 0, 0.3), GREEN)
 	end,
+	bell = function(b, at)
+		b:lathe({
+			v2(0, -0.6),
+			v2(0.7, -0.6),
+			v2(0.78, -0.5),
+			v2(0.56, -0.24),
+			v2(0.48, 0.24),
+			v2(0.36, 0.56),
+			v2(0, 0.68),
+		}, 20, at, c(240, 176, 62))
+		b:lathe({ v2(0.74, -0.46), v2(0.8, -0.42), v2(0.66, -0.3) }, 20, at, c(204, 128, 44))
+		b:blob(v3(0.36, 0.36, 0.36), 2, at * cf(0, -0.68, 0), c(176, 92, 52))
+		local ring = {}
+		for i = 0, 12 do
+			local a = i / 12 * 2 * pi
+			ring[i + 1] = at * v3(cos(a) * 0.17, 0.8 + sin(a) * 0.17, 0)
+		end
+		b:tube(ring, 0.06, 6, c(204, 128, 44))
+	end,
+	cheese = function(b, at)
+		b:extrude({ v2(-0.9, -0.62), v2(0.9, -0.62), v2(0.9, 0.62), v2(-0.9, -0.02) }, 0.5, 0.08, at, c(246, 196, 82))
+		for _, h in { { -0.4, -0.3, 0.3 }, { 0.2, -0.16, 0.36 }, { 0.6, -0.42, 0.22 }, { 0.62, 0.26, 0.24 } } do
+			b:blob(v3(h[3], h[3], 0.1), 2, at * cf(h[1], h[2], 0.24), c(214, 148, 50))
+		end
+	end,
+	moon = function(b, at)
+		-- fat in the middle, round at both ends
+		local arc = {}
+		for i = 0, 18 do
+			local a = pi * (0.36 + i / 18 * 1.28)
+			arc[i + 1] = at * v3(0.24 + cos(a) * 0.72, sin(a) * 0.76, 0)
+		end
+		b:tube(arc, function(t)
+			return 0.07 + 0.22 * sin(t * pi)
+		end, 12, c(248, 208, 100))
+		local pts = {}
+		for i = 0, 9 do
+			local a = pi / 2 + i / 10 * 2 * pi
+			local r = if i % 2 == 0 then 0.3 else 0.15
+			pts[i + 1] = v2(cos(a) * r, sin(a) * r)
+		end
+		b:extrude(pts, 0.2, 0.06, at * cf(0.44, 0.1, 0), c(255, 236, 170))
+	end,
+	leaf = function(b, at)
+		local up = at * ang(0, 0, -0.6)
+		b:blob(v3(1.16, 1.8, 0.3), 3, up * cf(0, 0.1, 0), GREEN, function(d)
+			return 1 - 0.24 * math.abs(d.Y) ^ 3
+		end)
+		b:tube(
+			{ up * v3(0, -1.1, 0), up * v3(0, -0.6, 0.12), up * v3(0, 0.2, 0.17), up * v3(0, 0.8, 0.1) },
+			0.05,
+			6,
+			c(212, 230, 160)
+		)
+		for _, y in { -0.3, 0.05, 0.38 } do
+			for _, e in { -1, 1 } do
+				b:tube({ up * v3(0, y, 0.17), up * v3(e * 0.34, y + 0.24, 0.12) }, 0.035, 5, c(212, 230, 160))
+			end
+		end
+	end,
+	daisy = function(b, at)
+		for i = 0, 8 do
+			local out = at * ang(0, 0, i / 9 * 2 * pi)
+			b:blob(v3(0.42, 0.68, 0.2), 2, out * cf(0, 0.58, 0) * ang(0.12, 0, 0), c(255, 246, 232))
+		end
+		b:blob(v3(0.62, 0.62, 0.34), 3, at * cf(0, 0, 0.1), c(242, 184, 66))
+	end,
 	bread = function(b, at)
 		b:blob(v3(1.8, 1.0, 0.5), 3, at * cf(0, -0.1, 0), c(214, 146, 74), function(d)
 			return 1 + math.max(0, d.Y) * 0.1 * sin(d.X * 9 + 1.5)

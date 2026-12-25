@@ -156,6 +156,6 @@ return function(t)
 				before = now
 			end
 		end
-		t.eq(n, 8, "houses in the town")
+		t.eq(n, 13, "houses in the town")
 	end)
 end

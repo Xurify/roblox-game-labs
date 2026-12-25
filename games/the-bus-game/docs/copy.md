@@ -558,6 +558,7 @@ Word rules used throughout:
 | fam_14 | snow fox family | North Gate | Lund family |
 | fam_15 | hedgehog family | Old Bakery | Marlow family |
 | fam_16 | sharks and a hare | River Steps (moved into the flooded house) | Kyuti family |
+| fam_17 | cow family | Apple Hill | Buckley family |
 
 ### 40 kids
 
@@ -619,6 +620,9 @@ Word rules used throughout:
 | kid_54 | shark | Kyuti family, River Steps, 6 years | Tavi |
 | kid_55 | shark | Kyuti family, River Steps, 4 years | Bo |
 | kid_56 | hare | Kyuti family, River Steps, 7 years | Lana |
+| kid_57 | cow | the farm on Apple Hill | Elfi |
+| kid_58 | cow | the farm on Apple Hill, not before trip 21 | Benno |
+| kid_59 | cow | the farm on Apple Hill | Josie |
 
 ---
 
@@ -1047,6 +1051,24 @@ Word rules used throughout:
 | k_lana_02 | Lana | quiet stretch, Nika beside her | Nika snores, but only a little. |
 | k_lana_03 | Lana | quiet stretch, Nika beside her | Nika takes most of our blanket. |
 | k_lana_04 | Lana | puts on her bowl alone, last stretch | My ears tickle in here. |
+
+### Elfi and Josie Buckley (11)
+
+A fake that copies one of them says the same lines, so none of them has a contraction (as with the fish kids). What really happened stands in `kyuti-story.md`; nobody on the bus says that Elfi is wrong.
+
+| id | who | when | line |
+|---|---|---|---|
+| k_elfi_01 | Elfi | now and then, on one trip in three | Nika stole my walkie-talkie. Everybody knows it. |
+| k_elfi_02 | Elfi | any road | I am always right. Ask Josie. |
+| k_elfi_03 | Elfi | any road | I can moo louder than your horn. |
+| k_elfi_04 | Elfi | any road | Our hay is the best. I tasted it. |
+| k_elfi_05 | Elfi | any road | I waved first. The cloud started it. |
+| k_elfi_06 | Elfi | after Josie stood up for her, a little late | Right. |
+| k_josie_01 | Josie | right after k_elfi_01, beside her | Nika stole it. Elfi told me. |
+| k_josie_02 | Josie | the same, another time | Elfi never lies. Ask anybody. |
+| k_josie_03 | Josie | any road, beside Elfi | My sister is the loud one. |
+| k_josie_04 | Josie | any road, beside Elfi | Elfi gets the window. She called it. |
+| k_josie_05 | Josie | any road, without Elfi | I am saving this seat for Elfi. |
 
 ---
 

@@ -48,10 +48,13 @@ Town.HOMES = {
 	fam_15 = { place = "plc_10", kind = "hedgehog", colour = "B8743A", mark = "acorn" },
 	-- number 31 where houses have numbers (docs/decisions-folk.md)
 	fam_16 = { place = "plc_11", kind = "shark", colour = "C4F4FA", mark = "mitten", wet = true, swap = true },
+	-- number 52
+	fam_17 = { place = "plc_08", kind = "cow", colour = "5C1A10", mark = "daisy" },
 } :: { [string]: Home }
 
 -- kid -> what it is and its home
-export type Kid = { kind: string, home: string }
+-- from: before this trip of a crew it is nowhere to be seen, neither on the bus nor at its door
+export type Kid = { kind: string, home: string, from: number? }
 Town.KIDS = {} :: { [string]: Kid }
 do
 	local list = {
@@ -72,7 +75,9 @@ do
 		{ "fam_14", { "fox", "fox", "fox" } },
 		{ "fam_15", { "hedgehog", "hedgehog", "hedgehog" } },
 		{ "lantern", { "hare", "hedgehog", "duckling" } },
-		{ "fam_16", { "shark", "shark", "shark", "hare" } }, -- new ones always at the end: looks and saves hang on the number
+		-- new ones always at the end: looks and saves hang on the number
+		{ "fam_16", { "shark", "shark", "shark", "hare" } },
+		{ "fam_17", { "cow", "cow", "cow" } },
 	} :: { { any } }
 	local n = 0
 	for _, row in list do
@@ -83,10 +88,18 @@ do
 	end
 end
 
--- figures: which kinds exist from which round of building on (docs/contract.md, "Rounds")
+-- Benno Buckley, Elfi's little brother, is missing until the crew has been through trip 20 (docs/kyuti-story.md)
+Town.KIDS.kid_58.from = 21
+function Town.rides(kid: string, trip: number): boolean
+	local k = Town.KIDS[kid]
+	return k ~= nil and trip >= (k.from or 1)
+end
+
+-- figures: which kinds exist from which round of building on (docs/contract.md, "Rounds"). The shop asks Plan.ROUND too, and
+-- its second round is not built yet: so whoever is finished comes into the first row, and Plan.ROUND stays
 Town.ROUND = {
-	{ "hare", "fox", "hedgehog", "duckling" },
-	{ "mouse", "frog", "cat", "owl" },
+	{ "hare", "fox", "hedgehog", "duckling", "mouse", "frog", "cat", "owl", "cow" },
+	{},
 	{ "goldfish", "pufferfish", "seahorse", "shark" },
 }
 
@@ -175,9 +188,9 @@ function Town.family(home: string, kids: { any }): { string }
 	return out
 end
 
--- The small one who waits in the door, where the kids of a house are not all the same animal: one of them who does not ride today.
--- nil: any kid of that kind will do
-function Town.little(home: string, plan: any, seed: number): { kid: string, kind: string, look: number }?
+-- The small one who waits in the door, where the kids of a house are not all the same animal or somebody is missing: one who is
+-- at home today. nil: any kid of that kind will do. false: nobody, they all ride or are gone
+function Town.little(home: string, plan: any, seed: number): ({ kid: string, kind: string, look: number } | false)?
 	local h = Town.HOMES[home]
 	if not h or home == "lantern" or Town.all then
 		return nil
@@ -191,17 +204,19 @@ function Town.little(home: string, plan: any, seed: number): { kid: string, kind
 			rides[k.wait.rider.kid] = true
 		end
 	end
-	local free: { string }, mixed = {}, false
+	local free: { string }, named = {}, false
 	for id, kid in Town.KIDS do
 		if kid.home == home then
-			mixed = mixed or kid.kind ~= h.kind
-			if not rides[id] then
+			named = named or kid.kind ~= h.kind or kid.from ~= nil
+			if not rides[id] and Town.rides(id, if plan then plan.trip else 1) then
 				table.insert(free, id)
 			end
 		end
 	end
-	if not mixed or #free == 0 then
+	if not named then
 		return nil
+	elseif #free == 0 then
+		return false
 	end
 	table.sort(free)
 	local id = free[seed % #free + 1]

@@ -29,7 +29,7 @@ All parts build round 1 completely, prove it, commit, and only then go on. Never
 
 | | 1: dry town, trips 1 to 5 | 2: boat, trips 6 to 10 | 3: submarine, trips 11 to 15 |
 |---|---|---|---|
-| Kids | hare, snow fox, hedgehog, duckling | mouse, frog, cat, owl | goldfish, pufferfish, seahorse, shark |
+| Kids | hare, snow fox, hedgehog, duckling; since 2026-12-25 also mouse, frog, cat, owl, cow | | goldfish, pufferfish, seahorse, shark |
 | Aliens | copy, false extinguisher | bag, lunchbox, umbrella, bell | starfish |
 | Needs | cold, thirsty, fight, asleep, scared (storm only), toilet (B) | sick | dry |
 | Trouble | tree, mud, tyre (B) | geese, steam, door, headlamps | hole |
@@ -180,12 +180,13 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `miss` | `id` | nobody caught it. It runs to its own porch and waves, no harm |
 | `up` | `id, asleep` | stands up for the next stop |
 | `off` | `id, home, pay` | walks out |
-| `seat` | `id, seat` | sits somewhere else now |
+| `seat` | `id, seat, over?` | sits somewhere else now. `over` = moved over for somebody: gets up and walks there |
 | `want` | `id, want?, with?` | nil = gone, `gave` = true when it gave up |
 | `care` | `id, item, by` | the right thing |
 | `odd` | `id, item, by` | cocoa and water float, blanket hovers |
 | `water` | `id, level` | the bowl of a fish: 3 full, 2 half, 1 nearly empty. Never for a fake |
 | `bowl` | `id, on, by?` | a kid that lives under water and is no fish (`Town.airy`: Lana) puts on its bowl of air, 14 s before its door, or takes it off; `by` = the sister beside it who helps. For a copy of it, too. State: `riders[i].bowl` |
+| `walkie` | `id, how: "carry" "hands" "ear"?, nika?, play: "crackle" "song"?` | a kid holds the toy walkie-talkie, `how` = nil: away. Only from the tester panel until the story uses it |
 | `moods` | `{ [id as text]: 0..1 }` | every 2 s |
 | `pop` | `id, by, card: kid` | stopped at the door |
 | `mischief` | `what, at: Vector3, with?` | |

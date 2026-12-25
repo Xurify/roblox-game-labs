@@ -271,7 +271,9 @@ local function rename(self: any): boolean
 		if used[old] then
 			local list = {}
 			for kid, k in Town.KIDS do
-				if k.kind == Town.KIDS[old].kind and not used[kid] and kid ~= IRA and kid ~= TESSA then
+				-- (Lana is a hare too, but she is nobody's stand-in)
+				local anybody = not Town.HOMES[k.home].wet and Town.rides(kid, self.plan.trip)
+				if k.kind == Town.KIDS[old].kind and anybody and not used[kid] and kid ~= IRA and kid ~= TESSA then
 					table.insert(list, kid)
 				end
 			end

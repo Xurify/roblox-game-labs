@@ -43,7 +43,7 @@ Title 9, card 9, act signs 8, wishes 8, radio 9, shift report 9, run over 8, pau
 - Only a fallen tree has a next step in words. Mud, tyre, geese, hole, steam, door and headlamps have no `job_` line in copy.md.
 - Settings are forgotten when you leave: nobody saves them.
 - "Lost connection" exists, but Roblox shows its own window first.
-- Frog, owl, cat and mouse have no figure and no painted face yet. No trip uses them in this round (`Town.ROUND`); when they come, `Faces.draw` needs them too.
+- Frog, owl, cat and mouse have their painted faces since 25 December 2026 (`Faces.draw`). The frog's cap is half as big, so that it fits between the eyes (fourth number in `Faces.CAP`).
 - "Leave bus" ends the visit with `Kick`, because Roblox has no other way out. `kit.leave` replaces it.
 
 ## Played
