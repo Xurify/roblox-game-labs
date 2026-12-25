@@ -293,7 +293,7 @@ return Cub.new({
 		b:blob(v3(0.33, 0.25, 0.5), 3, cf(0, -0.355, -0.1), if c.mark == "patch" then c.fur else c.pale)
 		b:blob(v3(0.18, 0.05, 0.17), 2, cf(0, -0.456, -0.05), c.inner)
 		for i = -1, 1 do
-			b:blob(v3(0.075, 0.045, 0.08), 2, cf(i * 0.085, -0.446, -0.21 + abs(i) * 0.03), c.inner)
+			b:blob(v3(0.075, 0.045, 0.08), 2, cf(i * 0.085, -0.458 + abs(i) * 0.012, -0.21 + abs(i) * 0.03), c.inner)
 		end
 	end,
 	rig = {

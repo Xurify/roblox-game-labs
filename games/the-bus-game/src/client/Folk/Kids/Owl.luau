@@ -8,7 +8,7 @@ local Cub = require(Folk.Cub)
 local Dress = require(Folk.Dress)
 local Shape = require(Folk.Shape)
 local hex, v2, v3, cf, ang = Shape.hex, Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
-local sin, cos, pi, clamp, abs, max, sqrt = math.sin, math.cos, math.pi, math.clamp, math.abs, math.max, math.sqrt
+local sin, clamp, abs, max, sqrt = math.sin, math.clamp, math.abs, math.max, math.sqrt
 
 local EYES: Shape.Eyes =
 	{ x = 0.35, y = 0.62, z = -0.54, size = v3(0.3, 0.355, 0.2), turn = 0.36, iris = 0.9, tip = 0.03 }

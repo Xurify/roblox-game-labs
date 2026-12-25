@@ -496,6 +496,7 @@ for _, scene in serde.decode("json", fs.readFile(SCENES)) do
 	for _ = 1, math.round((scene.seconds or 1.2) * 60) do
 		for i, f in made do
 			f.nextBlink = math.huge
+			f.gaze = if scene.who[i].look_at_camera == false then { yaw = 0, pitch = 0 } else { cam = true }
 			f:step(1 / 60)
 		end
 		task.wait()

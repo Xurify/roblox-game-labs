@@ -147,7 +147,7 @@ return Cub.new({
 	pieces = {},
 	mouths = mouths,
 	frame = hex("7A3F5E"),
-	bow = { at = v2(0.0, 0.8), colour = hex("D9604B"), size = 0.8 },
+	bow = { at = v2(0.62, 0.74), colour = hex("D9604B"), size = 0.8 },
 	plaster = v2(-0.42, 0.6),
 	fore = function(b, c, o)
 		Carve.skin(
@@ -191,7 +191,7 @@ return Cub.new({
 		nose = v3(0.08, 0.54, -0.66),
 		tip = { at = Shape.spot(SKULL, 0, 0.55, 0.0), size = v3(0.2, 0.09, 0.07), drip = 0.03 },
 		brow = v3(0.5, 1.16, -0.38),
-		cap = cf(0, 1.05, 0.06) * ang(0.02, 0, 0),
+		cap = cf(0, 1.015, 0.03) * ang(0.19, 0, 0),
 		capSize = 0.5,
 		bag = cf(0, 0.32, 0.52),
 		gait = "hop",
