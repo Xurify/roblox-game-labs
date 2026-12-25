@@ -271,6 +271,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `step_wood` | Hands | A boot lands inside on planks | rubber sole on the surface | foot, plank, creak | layered | -35.8 / -22.4 | 16.9 / - | 1/128 @ 0.006562 | 2 | - | pass |
 | `take_alien` | Hands | Ride / take alien | a material in the paw | squish, chatter | layered | -29.2 / -14.0 | 16.3 / - | 2/128 @ 0.030864 | 6 | - | pass |
 | `take_bag` | Hands | Ride / take bag, same cue as take_blanket | a soft bundle | blanket, cloth | layered | -31.9 / -27.1 | 15.5 / - | 1/128 @ 0.035266 | 18 | - | pass |
+| `take_thing` | Hands | Ride / take a kid's thing, same cue as take_blanket | a soft bundle | blanket, cloth | layered | -31.9 / -27.1 | 15.5 / - | 1/128 @ 0.035266 | 18 | - | pass |
 | `take_blanket` | Hands | Crew / take blanket | a soft bundle | blanket, cloth | layered | -31.9 / -27.1 | 15.5 / - | 1/128 @ 0.035266 | 18 | - | pass |
 | `take_bread` | Hands | Ride / take bread | a material in the paw | paper | single | -36.3 / -17.6 | 33.4 / - | 9/128 @ 0.006473 | 14 | - | pass |
 | `take_broom` | Hands | Ride / take broom | a wooden shaft and bristles | plank, swing | layered | -33.3 / -18.6 | 16.5 / - | 4/128 @ 0.002105 | 0 | - | pass |

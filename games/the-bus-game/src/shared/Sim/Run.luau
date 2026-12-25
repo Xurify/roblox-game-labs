@@ -115,6 +115,20 @@ local function parts(self: Run): ({ [string]: boolean }, { [string]: number }, s
 	return all, small, paint, reached
 end
 
+-- what kids have forgotten on this bus, everybody's together: one thing for each kid
+local function kept(self: Run): { any }
+	local list, seen = {}, {} :: { [string]: boolean }
+	for _, o in self.list do
+		for kid, what in o.data.kept do
+			if not seen[kid] then
+				seen[kid] = true
+				table.insert(list, { kid = kid, what = what, user = o.user })
+			end
+		end
+	end
+	return list
+end
+
 -- the bus stands in the workshop, the next trip is written on the door
 function Run.prepare(self: Run)
 	local all, small, paint, reached = parts(self)
@@ -165,6 +179,7 @@ function Run.prepare(self: Run)
 		tune = self.env.tune,
 		leaveAt = self.leaveAt,
 		missing = self.missing,
+		kept = kept(self),
 		friends = self.friends,
 		calls = self.calls,
 		fuel = self.fuel,
@@ -618,6 +633,16 @@ function Run.step(self: Run, dt: number): { any }
 			for _, o in self.list do
 				if not o.data.kinds[e[2].id] then
 					o.data.kinds[e[2].id] = true
+					self.changed(o.user, o.data)
+				end
+			end
+		end
+		if e[1] == "forgot" or e[1] == "thanks" then
+			-- one of us keeps it, so that it never exists twice. Back is back for everybody who is here
+			for _, o in self.list do
+				local mine = if e[1] == "forgot" and o.user == e[2].keeper then e[2].what else nil
+				if mine or e[1] == "thanks" and o.data.kept[e[2].kid] then
+					o.data.kept[e[2].kid] = mine :: any
 					self.changed(o.user, o.data)
 				end
 			end

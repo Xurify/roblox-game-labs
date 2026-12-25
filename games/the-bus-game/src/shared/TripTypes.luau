@@ -32,6 +32,8 @@ export type Want =
 	| "dry"
 	| "toilet"
 	| "aloft"
+	| "shelf" -- put my big thing up, please (Sim/Shelf)
+	| "mine" -- that thing is mine
 export type Item =
 	"blanket"
 	| "wet" -- a damp blanket on its way to the rack
@@ -49,6 +51,7 @@ export type Item =
 	| "nozzle"
 	| "can"
 	| "bag" -- a school bag from the wrong lap (Sim/Twist)
+	| "thing" -- something that belongs to a kid (Sim/Shelf)
 export type ThingKind = "extinguisher" | "bag" | "lunchbox" | "umbrella" | "bell"
 -- what the kid in the costume may put into its bag. Never the last thing a rule needs
 export type Loot = "lamp" | "extinguisher" | "mug" | "blankets" | "can" | "thermos" | "bread" | "bell" | "spare"
@@ -139,7 +142,25 @@ export type Seated = {
 	frozen: number?, -- stiff with cold: seconds left to get it to the heater
 	sneezes: boolean?, -- too late: it sneezes until it gets off
 }
-export type Thing = { id: number, kind: ThingKind, spot: number } -- BusPlan.THINGS. Honest and false ones look the same here
+-- What belongs to a kid, or a tool that is parked on a shelf. where: "seat" (n = seat), "lap" (n = rider), "shelf" (n = shelf),
+-- "floor" (at) or "paw" (by = user). kept = it was forgotten; shaky = it falls down in a moment
+export type Own = {
+	id: number,
+	what: string, -- "kite" "ring" "pack" "teddy" "satchel" "blanket" "extinguisher"
+	home: string?,
+	kid: string?,
+	big: boolean?,
+	where: string,
+	n: number?,
+	at: Vector3?,
+	by: number?,
+	owner: number?, -- the rider who misses it or has it
+	kept: boolean?,
+	tool: boolean?,
+	ext: number?, -- which extinguisher
+	shaky: boolean?,
+}
+export type Thing = { id: number, kind: ThingKind, spot: number, at: Vector3? } -- BusPlan.THINGS. Honest and false ones look the same here
 export type Member = {
 	user: number,
 	animal: string,
@@ -176,6 +197,7 @@ export type State = {
 	home: { number }, -- ids of kids who are home already
 	crew: { Member },
 	driver: number?,
+	shelf: { list: { Own }, stands: { number } }?, -- stands = kids who wait beside a place that is blocked
 	checks: { { id: number, by: number, card: Card } }?, -- who looks at whose card just now
 	missing: { { what: Loot, n: number?, id: number? } }, -- not in its place. id = still in the bag of this kid, nil = gone until the run ends
 	-- the blankets: how many are dry on the pile, how dry each one on the rack is (0 to 1), seats with a damp one,

@@ -26,6 +26,7 @@ local Petrol = require("./Petrol") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
 local Reach = require("./Reach")
 local Rest = require("./Rest") :: (any) -> any
+local Shelf = require("./Shelf") :: (any) -> any
 local Thief = require("./Thief") :: (any) -> any
 local Tune = require("./Tune")
 local Twist = require("./Twist") :: any
@@ -50,6 +51,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "air", piece = Air(H) },
 	{ id = "twists", piece = Twist.piece(H) },
 	{ id = "check", piece = Check(H) },
+	{ id = "shelf", piece = Shelf(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -821,6 +823,7 @@ function Trip.leave(self: Trip, user: number)
 	self.past[user] = { courage = math.max(m.courage, math.min(m.top, self.tune.UP_FRIEND)), top = m.top }
 	self.members[user] = nil
 	table.remove(self.order, table.find(self.order, user) or 0)
+	pieces(self, "left", user)
 	Trip.crew(self)
 end
 function Trip.crewList(self: Trip): { any }
@@ -832,7 +835,7 @@ function Trip.crewList(self: Trip): { any }
 			animal = m.animal,
 			stripe = m.stripe,
 			item = m.item,
-			thing = if m.item == "extinguisher" then m.itemId else nil,
+			thing = if m.item == "extinguisher" or m.item == "thing" then m.itemId else nil,
 			inside = m.inside,
 			active = self.t - m.last < self.tune.ACTIVE,
 			courage = math.floor(m.courage + 0.5),
@@ -867,7 +870,8 @@ function Trip.wheel(self: Trip, user: number?)
 end
 local function carry(self: Trip, m: Member, item: string?, id: number?)
 	m.item, m.itemId, m.burnt = item, id, nil
-	tell(self, "carry", { user = m.user, item = item, thing = if item == "extinguisher" then id else nil })
+	local seen = item == "extinguisher" or item == "thing"
+	tell(self, "carry", { user = m.user, item = item, thing = if seen then id else nil })
 end
 
 -- ---------------------------------------------------------------- courage
@@ -1147,6 +1151,7 @@ local function openSeats(self: Trip): { number }
 			mine[m.seat] = true
 		end
 	end
+	pieces(self, "blocks", taken)
 	local l = {}
 	for _, n in self.bus.open(self.parts) do
 		if not taken[n] and not mine[n] then
@@ -1179,8 +1184,12 @@ local function board(self: Trip, w: any, how: string, seat: number?): R?
 	end
 	local free = openSeats(self)
 	if #free == 0 then
+		free = pieces(self, "behind") or free
+	end
+	if #free == 0 then
 		return nil
 	end
+	seat = seat or pieces(self, "seatFor", w.rider, free)
 	local n = seat or self.rng:pick(free)
 	-- half of them like company
 	if not seat and self.rng:chance(0.5) then
@@ -1224,6 +1233,7 @@ local function board(self: Trip, w: any, how: string, seat: number?): R?
 			end
 		end
 	end
+	pieces(self, "boarded", r)
 	return r
 end
 -- it goes, and nobody fights with it any more
@@ -1237,6 +1247,7 @@ local function kickOff(self: Trip, r: R)
 end
 local function out(self: Trip, r: R)
 	self.riders[r.rider.id] = nil
+	pieces(self, "out", r)
 	kickOff(self, r)
 	for _, o in self.riders do
 		if o.with == r.rider.id then
@@ -1314,6 +1325,9 @@ local function newWish(self: Trip)
 		end
 	end
 	local r = self.rng:pick(if #rested > 0 then rested else ready)
+	if self.waving and pieces(self, "hugs", r) then
+		return
+	end
 	if self.plan.trip >= 2 and not self.waving and not bigJob(self) and self.rng:chance(0.2) then
 		local o = seatOf(self, neighbour(r.seat))
 		if o and not o.want and not o.up and not o.rider.costume and self.t > o.busy + 1 then
@@ -1451,6 +1465,7 @@ function Trip.openJobs(self: Trip): number
 		n += 1
 	end
 	n += pieces(self, "jobs") or 0
+	n += pieces(self, "atDoor") or 0
 	if p == "caught" or self.t > self.relit + self.tune.RELIGHT then
 		for i = 1, 10 do
 			if not self.lamps[i] and not self.gone["lamp" .. i] then
@@ -1470,6 +1485,8 @@ function Trip.openJobs(self: Trip): number
 	return n
 end
 
+-- wishes that nobody gives up for good: they sleep, or they wait for their own thing (Shelf)
+local PATIENT: { [string]: boolean } = { asleep = true, shelf = true, mine = true }
 local function wishes(self: Trip, dt: number)
 	if not anyInside(self) or chase(self) then
 		-- the old ones wait, no new ones
@@ -1503,7 +1520,7 @@ local function wishes(self: Trip, dt: number)
 		newWish(self)
 	end
 	for _, r in list(self) do
-		if r.want and r.want ~= "asleep" and not r.frozen and not r.up and self.t - r.since > self.tune.WAIT then
+		if r.want and not PATIENT[r.want] and not r.frozen and not r.up and self.t - r.since > self.tune.WAIT then
 			self.stats.gave += 1
 			r.mood = math.max(0, r.mood + self.tune.GIVE_UP)
 			local o = r.with and self.riders[r.with]
@@ -1984,6 +2001,7 @@ local function dinner(self: Trip, a: Alien, home: string)
 end
 local function goHome(self: Trip, r: R, home: string)
 	local id = r.rider.id
+	pieces(self, "leaves", r)
 	if r.alien then
 		tell(self, "off", { id = id, home = home, pay = self.tune.PAY.kid })
 		say(self, line(self, "fam_aln", 6), "family")
@@ -2410,7 +2428,7 @@ local function dangerEnd(self: Trip, d: Danger, right: boolean, by: number?)
 	end)
 	self.rng:shuffle(kids)
 	for i = 1, math.min(2, #kids) do
-		want(self, kids[i], "scared")
+		H.want(self, kids[i], "scared")
 	end
 	local at = d.at or self.bus.IN
 	Trip.loseLamp(self, "danger", at)
@@ -2643,6 +2661,7 @@ function Trip.finish(self: Trip, why: string)
 	end
 	self.over = why
 	self.speed = 0
+	pieces(self, "ends")
 	rope(self)
 	phase(self, "over")
 	if #self.photos == 0 then
@@ -3393,7 +3412,7 @@ end
 
 -- ---------------------------------------------------------------- taking a kid by the hand (off the bus, to parents, to a seat)
 local FULL_ARMS: { [string]: boolean } =
-	{ give = true, down = true, wave = true, stop = true, heat = true, toss = true, seat = true }
+	{ give = true, down = true, wave = true, stop = true, heat = true, toss = true, seat = true, own = true }
 local function take(self: Trip, m: Member, id: number)
 	local r = self.riders[id]
 	local canLeadAwake = r ~= nil and not r.alien and not r.want and not r.helps and self.t > r.busy
@@ -3906,7 +3925,12 @@ for name, f in
 		credit = credit,
 		braver = braver,
 		scare = scare,
-		want = want,
+		want = function(self: Trip, r: R, what: string?, with: R?, gave: boolean?)
+			if what ~= "scared" or not pieces(self, "hugs", r) then
+				want(self, r, what, with, gave)
+			end
+		end,
+		stormJob = stormJob,
 		carry = carry,
 		drop = drop,
 		release = release,

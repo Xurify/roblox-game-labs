@@ -301,6 +301,42 @@ Tune.MEND_SELF = 15 -- the fakes fix one by themselves in this time
 Tune.WRECK_BOARDS = 5
 Tune.WRECK_FLIES = 9
 
+-- ---------------------------------------------------------------- the kids' own things and the shelves (Sim/Shelf)
+Tune.SHELF = {
+	-- One new thing on each of these trips, and none of them on a trip that brings something else for sure (docs/decisions-rules.md)
+	BIG_FROM = 7, -- one kid with one big thing
+	OWN_FROM = 8, -- some hug a teddy or their bag
+	FALL_FROM = 12, -- wild driving shakes things down
+	PARK_FROM = 14, -- a blanket or the extinguisher goes up, too
+	TRICK_FROM = 17, -- a fake says that something is his
+	KEPT_FROM = 3, -- what was forgotten lies there again. Trips 1 and 2 stay calm
+	BIG = 0.8, -- of the later trips have a big thing at all
+	BIG_MOST = { 1, 2, 3, 3 }, -- on one trip, for 1 to 4 players
+	OWN_MOST = 2,
+	KEPT_MOST = 3, -- forgotten things on the shelves at the start of a trip ...
+	KEPT_IDLE = 2, -- ... and so many of them when nobody they belong to rides along today
+	ASK = 40, -- seconds a kid asks for it to be put up, then it stops ...
+	ASK_AGAIN = 30, -- ... and begins again
+	ASK_MOOD = -0.1,
+	UP_MOOD = 0.12, -- it is up
+	OFF_WAIT = 12, -- so long a kid waits for its thing at its stop, twice as long when somebody has it in the paws
+	FORGOT = -0.15,
+	HUG = 0.5, -- so many frights do nothing to a kid that hugs its favourite thing
+	TAKEN = -0.05, -- somebody took it off its lap
+	THANKS = 5, -- coins for something forgotten that is back
+	THANKS_COURAGE = 10,
+	EVERY = 0.25, -- seconds between two of these jobs of one player
+	-- wild driving: from FAST to SLOW within BRAKE seconds, or so many lanes across in one go
+	FAST = 40,
+	SLOW = 24,
+	BRAKE = 0.6,
+	TURN = 1.3,
+	WOBBLE = 1.4, -- seconds everybody can see it coming
+	SHAKE_GAP = 8, -- between two that fall
+	CLAIM_AFTER = 8, -- the fake has sat for so long
+	CLAIM = 25,
+}
+
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }
 Tune.PAY_ROAD = 1.4

@@ -67,6 +67,13 @@ for i = 1, 10 do
 		{ at = CFrame.lookAt(v3(x, 6.7, BusPlan.ROW_Z[row]), v3(0, 6.7, BusPlan.ROW_Z[row])), row = row, side = side }
 end
 
+-- the shelves over the windows 1 to 9: the middle of the board things stand on. Window 10 has none, the stairs come there
+BusPlan.SHELVES = {} :: { Vector3 }
+BusPlan.SHELF = { X0 = 7.1, X1 = 8.5, LONG = 5.2 }
+for n = 1, 9 do
+	BusPlan.SHELVES[n] = v3(if n <= 5 then -7.8 else 7.8, 9.95, BusPlan.ROW_Z[(n - 1) % 5 + 1])
+end
+
 -- the ten lamps, 1 and 2 over row 1, 9 and 10 over row 5, odd ones on the left. They go out from the back: 10 first.
 -- They hang so low that a crew animal reaches them
 -- where one lights a lamp, for the rules. The glass sits flat on the ceiling at 12.4, and what is shown on screen goes there
@@ -150,6 +157,12 @@ function BusPlan.stand(at: Vector3): Vector3
 	local rows = at.Z > BusPlan.ROW_Z[1] + BusPlan.BENCH.FRONT and at.Z < BusPlan.ROW_Z[5] + BusPlan.BENCH.END
 	local most = if rows then BusPlan.AISLE_X - 1.1 else 3.9
 	return v3(math.clamp(at.X, -most, most), 0, at.Z)
+end
+
+-- the shelf over this seat. The last row on the right has none: the one in front of it
+function BusPlan.shelf(n: number): number
+	local s = BusPlan.SEATS[n]
+	return math.min(#BusPlan.SHELVES, s.row + (if s.side == "L" then 0 else 5))
 end
 
 -- which seats can be used with these parts

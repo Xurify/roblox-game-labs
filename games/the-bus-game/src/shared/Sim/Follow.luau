@@ -231,6 +231,10 @@ function on.check(state, d)
 	end
 	state.checks = list
 end
+-- the kids' own things and what lies on the shelves: always all of it
+function on.shelf(state, d)
+	state.shelf = d
+end
 -- in somebody's arms and out of them again
 function on.lift(state, d)
 	local r = rider(state, d.id)

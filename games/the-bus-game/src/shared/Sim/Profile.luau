@@ -1,6 +1,7 @@
 --!strict
 --[[ Profile: what stays when you leave: coins, parts, how often you brought which kid home, the log book. And the shop.
 No Roblox globals. Everything a loaded save says is checked, so an old or broken one never stops the game. ]]
+local Own = require("./Own")
 local Town = require("../Town")
 
 local Profile = {}
@@ -23,6 +24,7 @@ export type Data = {
 	done: { [string]: number }, -- how often you have done which job, up to three: after that nobody explains it any more
 	album: { string }, -- the kids' drawings of you, "badger:3:cocoa:12" = animal, stripe, what for, trip. The newest last
 	set: { [string]: number }, -- the settings, 0 to 1 each. Only what was changed
+	kept: { [string]: string }, -- kid -> what it forgot on the bus while you were there. Only one of the crew keeps it
 }
 
 Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
@@ -184,6 +186,7 @@ function Profile.new(): Data
 		done = {},
 		album = {},
 		set = {},
+		kept = {},
 	}
 end
 
@@ -266,6 +269,11 @@ function Profile.read(raw: any): Data
 	end
 	Profile.choose(d, raw.set)
 	d.nikita = if raw.nikita == "driver" or raw.nikita == "boss" then raw.nikita else nil
+	each(raw.kept, function(k, v)
+		if Town.KIDS[k] and type(v) == "string" and Own.IS[v] then
+			d.kept[k] = v
+		end
+	end)
 	each(raw.kinds, function(k, v)
 		if v == true then
 			d.kinds[k] = true
@@ -299,6 +307,9 @@ function Profile.merge(saved: any, session: Data): Data
 	end
 	for id, n in s.small do
 		d.small[id] = math.min(3, (d.small[id] or 0) + n)
+	end
+	for kid, what in s.kept do
+		d.kept[kid] = what
 	end
 	for kid, n in s.home do
 		d.home[kid] = (d.home[kid] or 0) + n
