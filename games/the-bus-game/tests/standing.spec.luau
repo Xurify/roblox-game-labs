@@ -1,0 +1,32 @@
+-- A bus that breaks down in the air gets a street, also for who joins before the road is there; and the prompt is about work first
+local Standing = require("../src/shared/Sim/Standing")
+local SkyWay = require("../src/shared/Sim/SkyWay")
+local Aim = require("../src/shared/Sim/Aim")
+return function(t)
+	t.test("a breakdown before the road is there is kept until it opens", function()
+		local s = Standing.new()
+		t.eq(s:ask(500, false), nil, "nothing to lay it into yet")
+		t.eq(s:opened(), 500, "the new landscape gets it")
+		local way = SkyWay.raise({}, 500)
+		t.ok(way and way[1].from < 460 and way[1].to > 540, "a street under the whole bus")
+	end)
+	t.test("a road that is there gets the street at once", function()
+		t.eq(Standing.new():ask(500, true), 500)
+	end)
+	t.test("no street stays behind after the repair or on the next leg", function()
+		local s = Standing.new()
+		s:ask(500, true)
+		s:ask(nil, true)
+		t.eq(s:opened(), nil, "it drives again")
+		s:ask(500, false)
+		s:left()
+		t.eq(s:opened(), nil, "a new leg")
+	end)
+	t.test("work that waits wins over a kid who needs nothing, unless you look straight at the kid", function()
+		local work = { dot = 0.93, dist = 5, near = 0, idle = false }
+		local kid = { dot = 0.9, dist = 2, near = 0, idle = true }
+		t.eq(Aim.pick({ kid, work }), work)
+		kid.dot = 0.99
+		t.eq(Aim.pick({ kid, work }), kid)
+	end)
+end

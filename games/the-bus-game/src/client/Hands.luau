@@ -17,6 +17,8 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared", 20)
 local BusPlan = require(Shared:WaitForChild("BusPlan", 20) :: any) :: any
 local Reach = require(Shared:WaitForChild("Sim", 20):WaitForChild("Reach", 20) :: any) :: any
+local Aim = require(Shared.Sim:WaitForChild("Aim", 20) :: any) :: any
+local Thumbs = require(Shared.Sim:WaitForChild("Thumbs", 20) :: any) :: any
 
 local Hands = {}
 Hands.FOV = 70
@@ -50,13 +52,15 @@ export type Spec = {
 	ok: (() -> boolean)?,
 	rim: (Instance | () -> Instance?)?,
 	near: number?, -- counts as so much closer to where you look: what matters more wins
+	idle: boolean?, -- can always be done and nobody needs it now: work that waits wins unless you look straight at this
+	body: (() -> Vector3?)?, -- the head of somebody the prompt is about: only while you can see them
 	goes: string?, -- a kind of work that goes on by itself as long as the key stays down, also when the tool or the handle changes
 	curled: boolean?, -- also while I am a ball on the floor
 	note: string?, -- stands behind the words: a price, how much is left
 	anywhere: boolean?, -- needs no place (drink, sing): only when there is nothing else in front of you
 }
 export type Usable = { on: (boolean) -> (), move: (Vector3) -> (), note: (string?) -> (), remove: () -> () }
-export type Entry = { spec: Spec, on: boolean, at: Vector3 }
+export type Entry = { spec: Spec, on: boolean, at: Vector3, dot: number, dist: number, near: number, idle: boolean }
 
 local entries: { [Entry]: boolean } = {}
 local clear: (Vector3, Vector3) -> boolean
@@ -79,7 +83,15 @@ end
 Hands.letGo = letGo
 
 function Hands.add(spec: Spec): Usable
-	local e: Entry = { spec = spec, on = true, at = if typeof(spec.at) == "Vector3" then spec.at else Vector3.zero }
+	local e: Entry = {
+		spec = spec,
+		on = true,
+		at = if typeof(spec.at) == "Vector3" then spec.at else Vector3.zero,
+		dot = 0,
+		dist = 0,
+		near = spec.near or 0,
+		idle = spec.idle == true,
+	}
 	entries[e] = true
 	return {
 		on = function(on)
@@ -288,18 +300,6 @@ end
 -- thumbs: only there while somebody plays with a finger, at least 64 pixels
 local pads: { [string]: TextButton } = {}
 local padGui: ScreenGui? = nil
-local PADS: { { any } } = {
-	-- name, sign, from the right (or left when negative), from the bottom, size, when
-	{ "use", "act", -118, 190, 84, "walk" },
-	{ "alt", "alt", -214, 150, 64, "alt" },
-	{ "point", "pt", -44, 250, 60, "always" },
-	{ "left", "<", 66, 90, 84, "drive" },
-	{ "right", ">", 170, 90, 84, "drive" },
-	{ "slow", "S", -80, 100, 96, "drive" },
-	{ "horn", "!", -190, 90, 72, "drive" },
-	{ "leave", "x", -80, 215, 60, "drive" },
-	{ "sing", "la", -44, 320, 60, "always" },
-}
 local function thumbs()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Thumbs"
@@ -307,7 +307,7 @@ local function thumbs()
 	gui.DisplayOrder = 3
 	gui.Parent = player:WaitForChild("PlayerGui")
 	padGui = gui
-	for _, p in PADS do
+	for _, p in Thumbs.PADS do
 		local b = Instance.new("TextButton")
 		b.Name = p[1]
 		b.Text = p[2]
@@ -351,14 +351,14 @@ local function showThumbs()
 	gui.Enabled = touch
 	local target = Hands.target
 	if touch then
-		for _, p in PADS do
-			local b = pads[p[1]]
-			local when = p[6]
-			b.Visible = if when == "drive"
-				then Hands.driving
-				elseif when == "walk" then not Hands.driving and Hands.target ~= nil
-				elseif when == "alt" then not Hands.driving and target ~= nil and target.spec.alt ~= nil
-				else true
+		local now = {
+			driving = Hands.driving,
+			target = target ~= nil,
+			alt = target ~= nil and target.spec.alt ~= nil,
+			down = down ~= nil,
+		}
+		for _, p in Thumbs.PADS do
+			pads[p[1]].Visible = Thumbs.shown(p[6], now)
 		end
 	end
 end
@@ -370,6 +370,20 @@ function clear(from: Vector3, to: Vector3): boolean
 	return Reach.clear(BusPlan, from, to, Hands.doorOpen, Hands.wideDoor)
 end
 Hands.clear = clear
+-- the head or the chest is in the picture, and no wall of the bus stands before it
+local function seen(cam: Camera, head: Vector3): boolean
+	local at, size = cam.CFrame, cam.ViewportSize
+	for _, p in { head, head - Vector3.new(0, 1.4, 0) } do
+		if
+			Aim.shows(at.Position, at.LookVector, cam.FieldOfView, size.X / math.max(size.Y, 1), p)
+			and clear(at.Position, p)
+		then
+			return true
+		end
+	end
+	return false
+end
+local around: { Entry } = {}
 local turning = 0
 local lastAt: Vector3? = nil
 local walkT = 0
@@ -422,8 +436,7 @@ function Hands.step(dt: number)
 	cam.FieldOfView = Hands.FOV
 
 	-- what do I look at
-	local best: Entry? = nil
-	local score = 0.72 -- about 41 degrees
+	table.clear(around)
 	local eye, look = cam.CFrame.Position, cam.CFrame.LookVector
 	local feet = root.Position
 	local canUse = free and not gone and not Hands.driving
@@ -446,17 +459,17 @@ function Hands.step(dt: number)
 					and clear(eye, p)
 					and Reach.canReach(BusPlan, bodyFeet, p, Hands.doorOpen, Hands.wideDoor)
 				then
-					local s2 = d.Unit:Dot(look) + (if d.Magnitude < 3 then 0.15 else 0)
-					if s2 > 0.72 then
-						s2 += (e.spec.near or 0) + (if e == Hands.target then 0.01 else 0)
-						if s2 > score then
-							best, score = e, s2
-						end
+					local body = e.spec.body
+					local head = if body then body() else nil
+					if not body or head and seen(cam, head) then
+						e.dot, e.dist = d.Unit:Dot(look), d.Magnitude
+						table.insert(around, e)
 					end
 				end
 			end
 		end
 	end
+	local best: Entry? = Aim.pick(around, Hands.target)
 	-- what you began to do goes on while you look about, as long as you hold it
 	if anywhere and (not best or holding == anywhere) then
 		best = anywhere
