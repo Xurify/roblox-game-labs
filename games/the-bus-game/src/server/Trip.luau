@@ -17,6 +17,7 @@ local Count = require(script.Parent.Count)
 local Save = require(script.Parent.Save)
 
 local Trip = {}
+Trip.arrived = false -- a server of its own: everybody here comes from the yard and wants to drive
 
 type Member = {
 	player: Player,
@@ -552,6 +553,7 @@ function Trip.greet(player: Player)
 			stripe = one.stripe,
 			phase = run.trip.phase,
 			number = run.number,
+			arrived = Trip.arrived,
 		})
 	end
 end
