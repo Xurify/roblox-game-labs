@@ -39,3 +39,21 @@ The kid in the costume, 156 takes: a careful pair gets back 81 %, a careless one
 - `toilet`, foam and the box have no words in `copy.md`; they are pictures only.
 - With one alone at a slow PC trip 5 (boss, two stations) took more than 7 minutes in real play. Watch it.
 - Trips 4 and later are full: a wave, a station, a sleeper, perhaps a flat tire. Watch whether that is lively or too much, and turn off a switch before turning a number.
+
+## Fish kids (2026-12-25)
+From trip 11 on, wherever the bus dives. Rules in `Sim/Plan`, `Sim/Trip` (`fillBowl`, `bowls`, `chat`), numbers in the fish block of `Tune`, tests in `tests/fish.spec.luau`.
+
+- **A bowl sinks in two steps of 38 to 60 s, then the kid asks.** Half a bowl is something to see, not a job. In a storm, during a chase, with nobody inside or in somebody's arms it waits. **Guess**, nobody has played it.
+- **The bowl of a fake never sinks.** That is the clue. A copy of a kid with half a bowl stands there with a full one. The server sends nothing else that differs: no extra field, no extra message (spec).
+- **A full bowl takes the jug and runs over.** A quiet "no" would have told honest kids from fakes for free. Honest: the kid is pleased, and there is a puddle to mop. Fake: the water floats over its cap, as cocoa does. The puddle is the price of finding out, as the other test costs a cup.
+- **The jug is always full and there are as many as somebody needs,** three of them to be seen. Blankets are scarce already; a second scarce thing would only be the same job again. The pump and the jugs are there only when fish ride.
+- **Fish are never cold, hot or thirsty,** only frightened in a storm. Against it: they have fewer different wishes than the others.
+- **A fish in the costume has no bowl to fill:** nobody sees it under the sheet.
+- **Small talk is the same for honest fish and fakes,** from lines without a contraction, because a fake never uses one. Getting on, "Finally, my bowl's light again." and asking for water stay with the honest ones, as the lines of the other kids do today. `f_land_*` is only heard from trip 21 on: on trips 11 to 15 no fish is on board while the bus is on dry land.
+- **The button at the pump says "Pump"** (`act_pump`, in copy.md for exactly this), over a bowl "Fill". No new words.
+- **Filling a bowl counts as comfort** for the kids' drawing, not as cocoa.
+- **The families live in the houses of their streets** (bakery, boat house, tower), not in the one with hare ears. The small brother or sister at the door keeps its bowl: the cap sits on the glass.
+- **Clear water in front of the face, the colour behind the head.** Before, orange cheeks came out green.
+- **Not built: Rory's story.** None of the four stories has any code yet, so there is no way "the other stories work" to follow.
+
+Simulated, 20 runs of five trips, careful crews: trips 1 to 10 are the same to the last digit. Trips 11 to 15, before and after: two, three and four players finish 20 of 20 both times, 6.9, 6.9 and 6.8 minutes a trip both times. One alone needs 14.2 instead of 13.6 minutes a trip; no solo run gets through five trips within the simulated hour, before or after. Bots fill 82 to 96 % of the bowls that ask. From trip 21 on, solo runs that get through five trips within the hour go from 7 to 3 of 20.

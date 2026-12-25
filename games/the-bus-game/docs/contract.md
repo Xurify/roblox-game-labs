@@ -183,7 +183,8 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `seat` | `id, seat` | sits somewhere else now |
 | `want` | `id, want?, with?` | nil = gone, `gave` = true when it gave up |
 | `care` | `id, item, by` | the right thing |
-| `odd` | `id, item, by` | cocoa floats, blanket hovers |
+| `odd` | `id, item, by` | cocoa and water float, blanket hovers |
+| `water` | `id, level` | the bowl of a fish: 3 full, 2 half, 1 nearly empty. Never for a fake |
 | `moods` | `{ [id as text]: 0..1 }` | every 2 s |
 | `pop` | `id, by, card: kid` | stopped at the door |
 | `mischief` | `what, at: Vector3, with?` | |
@@ -251,10 +252,11 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | Job | How | Where, within |
 |---|---|---|
 | `wave:<id>`, `stop:<id>` | use | a kid on a card spot, 8 |
-| `kid:<id>` | use with blanket or cocoa in hand; hold 2 s scared or fight, 1 s asleep | 5 |
+| `kid:<id>` | use with blanket, cocoa or (fish only) the jug in hand; hold 2 s scared or fight, 1 s asleep | 5 |
 | `grab:<id>`, `grab:t<thing id>` | use | 7 |
 | `box` | use, with the alien in hand | 5 |
 | `blanket`, `mop`, `broom`, `cork`, `bread`, `plank` | use: take, or put back | 5 |
+| `jug` | use: take the jug at `PUMP`, or put it back. Only on trips with fish (`Town.wet`) | 5 |
 | `damp:<seat>` | use: pick up the damp blanket from that seat | 5 |
 | `cake` | hold 1.6 s: put the birthday cake straight (twist) | 6 |
 | `wipe` | hold 1.2 s: the misty mirror (twist) | 6 |
