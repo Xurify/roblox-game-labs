@@ -9,7 +9,7 @@ local Hands = require(script.Parent.Hands)
 local Tester = {}
 -- what is written on the button, what the server is asked, with which value
 Tester.LIST = {
-	{ "Sound", { "Listen", "listen" } },
+	{ "Sound", { "Listen", "listen" }, { "Portraits: next ten", "portraits" } },
 	{
 		"Trip",
 		{ "1", "trip", 1 },
@@ -336,6 +336,8 @@ function Tester.open(send: (string, any?) -> ())
 			button(panel, b[1], 68 + (k - 2) * (w + 4), y, w, function()
 				if b[2] == "listen" then
 					require(script.Parent.Sounds.Listen).show(gui, panel)
+				elseif b[2] == "portraits" then
+					require(script.Parent.Ui.Portraits).show(gui)
 				else
 					send(b[2], b[3])
 				end

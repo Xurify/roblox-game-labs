@@ -66,6 +66,15 @@ return function(t: any)
 			A.pass({ f }, 1, look)
 			f:want("scared")
 			A.pass({ f }, 1.5, look)
+			-- thrown about as hard as a bump can
+			for _, way in { -1, 1 } do
+				for _, w in f.swings do
+					if w.d.parent == "head" and not lana then
+						w.vx, w.vz = way * 14, way * 14
+					end
+				end
+				A.pass({ f }, 0.4, look)
+			end
 			t.ok(far > 0.5, id .. ": nothing measured")
 			t.ok(far < 0.905, string.format("%s: %s is %.3f from the middle of a glass of 0.92", id, what, far))
 			f:destroy()
@@ -187,6 +196,39 @@ return function(t: any)
 			f:destroy()
 		end
 		A.camera.CFrame = cf(0, 3, -30)
+	end)
+
+	t.test("the walkie-talkie stays out of Nika's bowl and scarf, close to her or held out", function()
+		for _, q in { { 0, 0 }, { 1, -1 }, { 1, 1 }, { -1, 0 } } do
+			local f = kid("kid_53")
+			f:sit(cf(0, BusPlan.SEAT_Y, 0), true)
+			A.pass({ f }, 0.5)
+			f:walkie("hands", true, q[1], q[2])
+			A.pass({ f }, 1.5)
+			local glass, scarf, n = math.huge, math.huge, 0
+			A.pass({ f }, 1.5, function()
+				local mid = f.J.head * Fins.MID
+				A.points(f, function(p)
+					n += 1
+					glass = math.min(glass, (p - mid).Magnitude)
+					local b = f.J.body:PointToObjectSpace(p)
+					local ring = (math.sqrt((b.X / 0.5) ^ 2 + ((b.Z + 0.03) / 0.49) ^ 2) - 1) * 0.5
+					scarf = math.min(scarf, math.sqrt(ring ^ 2 + (b.Y - 0.71) ^ 2))
+				end, { walkie = true })
+			end)
+			t.ok(n > 0, "she holds nothing")
+			t.ok(glass > 0.93, string.format("lean %d: %.2f from the middle of the glass", q[1], glass))
+			t.ok(scarf > 0.15, string.format("lean %d: %.2f from the middle of the wool", q[1], scarf))
+			f:destroy()
+		end
+	end)
+
+	t.test("every kid has a bag, also with a coat that came later", function()
+		for _, id in ids do
+			local kind = Town.KIDS[id].kind
+			local model = A.req("client/Folk/Kids/" .. string.upper(string.sub(kind, 1, 1)) .. string.sub(kind, 2))
+			t.ok(model.jobs(Town.look(id), {}).bag.make(), id)
+		end
 	end)
 
 	t.test("no two kids look alike: another fur or another coat, seen at a glance", function()

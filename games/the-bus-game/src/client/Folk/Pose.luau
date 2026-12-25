@@ -1935,9 +1935,7 @@ return function(Folk: any)
 				w.x = clamp(w.x + w.vx * h, -1.5, 1.5)
 				w.z = clamp(w.z + w.vz * h, -2, 2)
 			end
-			-- in a bowl there is only so much room (tests/bowl.spec.luau)
-			local most: number = d.most or 9
-			J[name] = at * ang(clamp(w.x, -most, most), 0, clamp(w.z, -most, most))
+			J[name] = at * ang(w.x, 0, w.z)
 		end
 	end
 

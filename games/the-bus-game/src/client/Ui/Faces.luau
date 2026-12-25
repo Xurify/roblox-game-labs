@@ -142,7 +142,7 @@ local function jumper(c: Canvas, plain: string, wide: number, w: Wear?)
 	local s = oval(60, 128, wide, 30)
 	dab(c, s, colour, { y0 = 98, y1 = 126, seed = 6 })
 	if coat and coat.front == "bands" then
-		c:fill(within(grow(s, -0.6), box(60, 115, 60, 2.6)), Goods.felt(s, coat.second, 6))
+		c:fill(within(grow(s, -0.6), box(60, 119, 60, 2.2)), Goods.felt(s, coat.second, 6))
 	elseif coat and coat.front == "bib" then
 		c:fill(within(grow(s, -0.6), box(60, 124, 60, 6)), Goods.felt(s, coat.second, 6))
 		dab(c, within(grow(s, -0.6), box(60, 118, 14, 10, 2)), coat.second, { y0 = 104, y1 = 126, line = 0.9 })

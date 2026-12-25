@@ -16,7 +16,6 @@ local R, MID = 0.92, v3(0, 0.66, -0.02)
 Fins.MID = MID
 Fins.CAP, Fins.CAP_SIZE = cf(MID) * ang(-0.03, 0, -0.07) * cf(0, 0.8, 0), 0.88 -- on top of the glass
 local FLOOR = 0.17 - R -- where the scarf closes it
-Fins.SWING = 0.25 -- so far the fins of a head may swing before they touch the glass
 -- how high the water stands, from the middle of the bowl: nearly gone, half, full
 Fins.LEVELS = { -0.44, 0.02, 0.62 }
 
@@ -244,7 +243,6 @@ function Fins.kid(o: Kind): any
 				gain = 1.3,
 				droop = 0.3,
 				side = -1,
-				most = Fins.SWING,
 			},
 			finR = {
 				parent = "head",
@@ -254,7 +252,6 @@ function Fins.kid(o: Kind): any
 				gain = 1.3,
 				droop = 0.3,
 				side = 1,
-				most = Fins.SWING,
 			},
 			tail = { parent = "body", at = cf(0, 0.0, 0.46), stiff = 50, damp = 5, wag = 0.4 },
 		},

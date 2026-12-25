@@ -268,6 +268,8 @@ function Town.little(home: string, plan: any, seed: number): ({ kid: string, kin
 		return nil
 	end
 	local rides: { [string]: boolean } = {}
+	-- whom the crew is bringing home as a guest, or still has to: he cannot open the door as well
+	local away: string? = if plan and plan.town then plan.town.away else nil
 	for _, leg in if plan then plan.legs else {} do
 		for _, w in leg.stop.waiting do
 			rides[w.rider.kid] = true
@@ -281,7 +283,7 @@ function Town.little(home: string, plan: any, seed: number): ({ kid: string, kin
 		if kid.home == home then
 			mixed = mixed or kid.kind ~= h.kind
 			gaps = gaps or kid.from ~= nil
-			if not rides[id] and Town.rides(id, if plan then plan.trip else 1) then
+			if not rides[id] and id ~= away and Town.rides(id, if plan then plan.trip else 1) then
 				table.insert(free, id)
 			end
 		end

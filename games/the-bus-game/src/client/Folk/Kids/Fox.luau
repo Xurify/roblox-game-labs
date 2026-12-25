@@ -91,7 +91,7 @@ local COATS: { Dress.Outfit } = {
 		trousers = hex("4A4A5E"),
 	},
 }
-local BAGS = { hex("C2573F"), hex("4B6A8E"), hex("6E8C4A"), hex("C98B3C") }
+local BAGS = { hex("C2573F"), hex("4B6A8E"), hex("6E8C4A"), hex("C98B3C"), hex("B4543A"), hex("D99A3E") } -- one for every coat
 -- A kid is look number * 7 + 3, so with this many rows no two kids of the class wear the same (tests/looks.spec.luau)
 local LOOKS: { { any } } = {
 	{ 1, 6, "plaster" },

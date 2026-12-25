@@ -91,6 +91,19 @@ return function(t)
 		t.ok(sisters > 1000, "his sisters ride all along: " .. sisters)
 		t.ok(not Town.rides(BENNO, 20) and Town.rides(BENNO, 21) and Town.rides(ELFI, 1), "the flag")
 	end)
+	t.test("while the crew brings him home he does not open the door as well", function()
+		local home = 0
+		for seed = 1, 200 do
+			local plan = make(seed, 21)
+			plan.town = { sill = 1, away = BENNO }
+			local who = Town.little("fam_17", plan, seed)
+			t.ok(not who or who.kid ~= BENNO, `seed {seed}: two of him`)
+			plan.town = { sill = 1 }
+			who = Town.little("fam_17", plan, seed)
+			home += if who and who.kid == BENNO then 1 else 0
+		end
+		t.ok(home > 20, "and later he does: " .. home)
+	end)
 	t.test("nor does he stand in the door at home before that", function()
 		local seen, nobody = {}, 0
 		for seed = 1, 300 do
