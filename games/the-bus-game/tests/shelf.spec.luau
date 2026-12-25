@@ -147,7 +147,10 @@ return function(t: any)
 		t.eq(trip.members[2].item, nil)
 		t.eq(r.want, nil, "it is happy")
 		t.ok(has(got, "care"), "and says so")
-		use(trip, pass, 2, "seat:" .. (if r.seat % 2 == 1 then r.seat + 1 else r.seat - 1))
+		local n = if r.seat % 2 == 1 then r.seat + 1 else r.seat - 1
+		beside(trip, 2, P.SEATS[n].at.Position)
+		use(trip, pass, 2, "seat:" .. n)
+		t.eq(trip.members[2].seat, n, "and the place is free")
 	end)
 	t.test("nobody listens: the wish stops for a while, comes back, and costs nobody any courage", function()
 		local trip, pass = road({ deal = { [1] = "ring" } })
@@ -247,7 +250,6 @@ return function(t: any)
 			local trip, pass = road({ deal = { [1] = "teddy" } })
 			up(trip, pass, 2, thing(trip, "teddy"), 4)
 			t.eq(thing(trip, "teddy").where, "shelf")
-			trip:test("want", "none")
 			trip.riders[1].want, trip.riders[1].since = "scared", trip.t
 			trip.members[2].courage = 50
 			if way == "teddy" then
@@ -323,6 +325,7 @@ return function(t: any)
 	end)
 	t.test("careful driving never drops anything: a short pedal, around every bump, slowly to a stand", function()
 		local trip, pass, th = shelved()
+		local slowest = 99
 		for i = 1, 12 do
 			trip.dist = 0
 			trip:feel(1, if i % 2 == 0 then 1 else -1, false, false)
@@ -330,14 +333,16 @@ return function(t: any)
 			trip:feel(1, 0, false, false)
 			pass(0.3)
 			-- easing off: down to walking pace in more than one go
-			for _ = 1, 4 do
+			for _ = 1, 9 do
 				trip:feel(1, 0, true, false)
-				pass(0.2)
+				pass(0.25)
+				slowest = math.min(slowest, trip.speed)
 				trip:feel(1, 0, false, false)
-				pass(0.3)
+				pass(0.2)
 			end
 			pass(1.5)
 		end
+		t.ok(slowest < S.SLOW, "as slow as with a hard brake, only later")
 		t.eq(th.where, "shelf")
 		t.eq(trip.stats.fell, nil)
 	end)
@@ -621,6 +626,13 @@ return function(t: any)
 			for _, a in secret.aliens do
 				fakes[a.rider] = true
 			end
+			for _, l in plan.legs do
+				for _, w in l.stop.waiting do
+					if deal[w.rider.id] then
+						t.eq(w.rider.home, Town.KIDS[w.rider.kid].home, "not while it lives with friends")
+					end
+				end
+			end
 			for id, what in deal do
 				t.eq(again[id], what, "the same seed")
 				t.ok(not fakes[id], "a fake brings nothing")
@@ -641,6 +653,36 @@ return function(t: any)
 		end
 		t.eq(most[1], 1, "alone")
 		t.ok(most[2] == 2 and most[4] == 3, "with friends")
+	end)
+
+	t.test("never more big things on the bus than allowed, together with the forgotten ones", function()
+		local full = 0
+		for seed = 1, 120 do
+			local players = seed % 4 + 1
+			local plan, secret = Plan.make({ seed = seed * 13, trip = 17 + seed % 3, players = players, parts = {} })
+			local kept = {}
+			for i, kid in { "kid_01", "kid_02", "kid_03", "kid_04" } do
+				if i <= seed % 5 then
+					kept[i] = { kid = kid, what = Own.BIG[i % 3 + 1], user = 1 }
+				end
+			end
+			local trip: any = Trip.new(
+				plan,
+				secret,
+				{ { user = 1, inside = true, at = AISLE } },
+				{ bus = P, seed = seed, kept = kept }
+			)
+			local big = 0
+			for _, what in trip.deal do
+				big += if Own.IS[what] == "big" then 1 else 0
+			end
+			for _, th in trip.own do
+				big += if th.big then 1 else 0
+			end
+			t.ok(big <= S.BIG_MOST[players], big .. " for " .. players)
+			full += if big == S.BIG_MOST[players] then 1 else 0
+		end
+		t.ok(full > 40, "they do come")
 	end)
 
 	-- ------------------------------------------------------------ nothing lost, nothing doubled
@@ -664,7 +706,6 @@ return function(t: any)
 		end
 		for _, m in trip.members do
 			t.ok(m.item ~= "thing" or ids[m.itemId], "a thing in the paw that does not exist")
-			t.ok(not m.seat or not seats[m.seat] or true)
 		end
 		for _, r in trip.riders do
 			t.ok(not seats[r.seat] or r.stands or r.up or r.arms or trip.t - (r.busy or 0) < 1, "sits on it")

@@ -210,12 +210,27 @@ return function(H: any): any
 		-- at the back first, where nobody needs a shelf
 		local at = { 5, 9, 4 }
 		local S = self.tune.SHELF
-		for i, k in list do
-			if i <= math.min(S.KEPT_MOST, #at) and (i <= S.KEPT_IDLE or rank(k) < 2) then
+		-- big things count together with the ones that are brought today
+		local most, lies = S.BIG_MOST[math.clamp(self.plan.players, 1, 4)], 0
+		for _, k in list do
+			local big = Own.IS[k.what] == "big"
+			if lies < math.min(S.KEPT_MOST, #at) and (lies < S.KEPT_IDLE or rank(k) < 2) and (not big or most > 0) then
+				lies += 1
+				most -= if big then 1 else 0
 				local th = add(self, k.what, k.kid, Town.KIDS[k.kid].home)
 				th.kept, th.keeper = true, k.user
-				put(self, th, "shelf", at[i])
+				put(self, th, "shelf", at[lies])
 			end
+		end
+		local ids = {}
+		for id, what in self.deal do
+			if Own.IS[what] == "big" then
+				table.insert(ids, id)
+			end
+		end
+		table.sort(ids)
+		while #ids > most do
+			self.deal[table.remove(ids) :: number] = nil
 		end
 	end
 	-- a place is taken as long as something lies on it
