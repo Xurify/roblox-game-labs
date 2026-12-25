@@ -242,7 +242,11 @@ return function(t)
 	end)
 	t.test("simulated friends lend a paw", function()
 		local two, hose = 0, 0
-		for seed = 1, 5 do
+		-- about every second run has two at the hose
+		for seed = 1, 20 do
+			if two > 0 and hose > 0 then
+				break
+			end
 			local at = -1
 			Crews.play({
 				bus = P,

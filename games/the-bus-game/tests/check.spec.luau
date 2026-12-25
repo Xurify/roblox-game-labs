@@ -300,6 +300,74 @@ return function(t: any)
 		t.near(m.courage, courage - Tune.WRONG_COURAGE, 0.5)
 		t.eq(next(trip.checks), nil)
 	end)
+	t.test(
+		"every kid can be asked: stiff with cold, in a costume, packed at the door, on its way to the red button",
+		function()
+			local trip, pass = road()
+			trip:wheel(nil)
+			local r = trip.riders[1]
+			local function shown(why: string)
+				pass(Tune.CHECK_EVERY + 0.1)
+				trip:act(1, "use", "check:1")
+				t.ok(trip.checks[1] and trip.checks[1].id == 1, why)
+				t.eq(
+					next(Papers.wrong(r.rider, trip.checks[1].r.card, Papers.route(trip.plan))),
+					nil,
+					why .. ": it is right"
+				)
+				pass(0.3)
+				t.ok(trip.checks[1], why .. ": it stays up")
+				trip:act(1, "use", "leave:1")
+			end
+			beside(trip, 1, 1)
+			r.frozen, r.froze, r.want = 25, trip.t, "frozen"
+			shown("stiff with cold")
+			r.frozen, r.want, r.iced = nil, nil, nil
+			r.rider = table.clone(r.rider)
+			r.rider.costume = true
+			shown("in a costume")
+			r.rider.costume = nil
+			r.arms, r.packed, trip.packer = -1, true, 1
+			trip:place(1, P.IN)
+			shown("packed at the door")
+			r.arms, r.packed, trip.packer = nil, nil, nil
+			r.mood, r.busy, trip.riders[2].mood = 0.1, 0, 0.9
+			trip.plan.legs[trip.leg].seconds = 300
+			trip.dist, trip.danger, trip.soonDone = 0, nil, false
+			trip:test("rover")
+			t.ok(trip.rover and trip.rover.id == 1, "the bored kid is on its way")
+			pass(1)
+			trip:place(1, trip.rover.at)
+			trip.checkedAt[1] = nil
+			trip:act(1, "use", "check:1")
+			t.ok(trip.checks[1], "on its way to the red button")
+			pass(0.1)
+			local at, left = trip.rover.at, trip.rover.till - trip.t
+			pass(2)
+			t.eq(trip.rover.at, at, "it stands still as long as somebody looks")
+			trip:act(1, "use", "leave:1")
+			pass(0.05)
+			t.near(trip.rover.till - trip.t, left, 0.1, "and then goes on")
+		end
+	)
+	t.test("a fake at the wheel or at the switches is grabbed without a look at its card", function()
+		for _, how in { "bold", "fiddler" } do
+			local trip, pass = road()
+			trip:wheel(nil)
+			local a = trip.riders[3].alien
+			if how == "bold" then
+				trip:test("bold", "wheel")
+				t.ok(trip.plot and trip.plot.step == "front")
+			else
+				trip:test("fiddle")
+				t.ok(trip.fiddler)
+			end
+			pass(1)
+			trip:place(1, a.at)
+			trip:act(1, "use", "grab:3")
+			t.ok(a.mode ~= "kid", how .. ": still not caught")
+		end
+	end)
 	t.test("refused: too far, full paws, a kid by the hand, asleep, too often, the driver", function()
 		local trip, pass = road()
 		trip:wheel(nil)

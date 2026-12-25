@@ -180,6 +180,8 @@ return function(t)
 		t.ok(trip:test("bold", "lamp"))
 		pass(2)
 		trip:place(2, BusPlan.SEATS[5].at.Position + vector.create(3, 0, 0))
+		trip:act(2, "use", "check:" .. a.id) -- it sits there: first its card
+		pass(0.8)
 		trip:act(2, "use", "grab:" .. a.id)
 		local log = pass(5)
 		t.ok(

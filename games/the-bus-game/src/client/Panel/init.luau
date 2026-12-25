@@ -11,6 +11,7 @@ nothing: the rules are in Sim/Panel, Silly, Lock, Loose, Rover.
   Panel.step(dt) ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Dash = require(ReplicatedStorage.Shared.Sim.Dash)
 local Hands = require(script.Parent.Hands)
 local Lean = require(script.Lean)
@@ -244,7 +245,14 @@ function hear.rover(d)
 	if not fig or not fig.seat then
 		return
 	end
-	if d.step == "go" then
+	if d.step == "wait" then
+		-- it holds up its card
+		A.call(fig.f, "eager", false)
+		A.call(fig.f, "place", cf(d.at) * CFrame.Angles(0, math.pi, 0))
+	elseif d.step == "go" and d.at then
+		A.call(fig.f, "eager", true)
+		A.call(fig.f, "walk", { BusPlan.PANEL_STAND }, nil, BusPlan.KID_WALK)
+	elseif d.step == "go" then
 		-- upright, slowly, one paw out for the button all the way, and it hums
 		A.call(fig.f, "eager", true)
 		A.kit.sound("kid_hum", A.position(fig))
@@ -366,9 +374,26 @@ function Panel.offers(add: Add, seen: { [number]: boolean })
 		seen[rover.id] = true
 		local fig = A.figures[rover.id]
 		if fig and (rover.step == "go" or rover.step == "reach") and item ~= "kid" and item ~= "alien" then
-			add("paw:" .. rover.id, function()
-				return A.position(fig) + v3(0, 1.6, 0)
-			end, "paw", { near = 0.2, range = 8, rim = fig.f.model })
+			add(
+				"paw:" .. rover.id,
+				function()
+					return A.position(fig) + v3(0, 1.6, 0)
+				end,
+				"paw",
+				{
+					near = 0.2,
+					range = 8,
+					rim = fig.f.model,
+					alt = if Config.PART_B.check and not item
+						then {
+							icon = "check_card",
+							act = function()
+								A.kit.ask("use", "check:" .. rover.id)
+							end,
+						}
+						else nil,
+				}
+			)
 		end
 	end
 end

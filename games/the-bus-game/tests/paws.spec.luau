@@ -431,8 +431,12 @@ return function(t)
 
 	t.test("careful crews use all of it, and no paw is ever left over", function()
 		local seen = { left = 0, friend = 0 }
-		-- three of them, and one alone: that one has to take two kids at once
-		for seed = 1, 6 do
+		-- four of them, and one alone: that one has to take two kids at once. Only about every fourth run of four has a
+		-- friend at the other paw
+		for seed = 1, 30 do
+			if seed > 6 and seen.left > 0 and seen.friend > 0 then
+				break
+			end
 			local at = -1
 			Crews.play({
 				bus = P,

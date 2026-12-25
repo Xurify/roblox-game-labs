@@ -1268,6 +1268,9 @@ function hear.check(d)
 	local paper = call(signs, "card", card)
 	if not paper or not fig.seat then
 		return
+	elseif fig.frozen or fig.rider.costume then
+		paper:Destroy() -- no paw free to hold it up: the big one on the screen is enough
+		return
 	end
 	paper:ScaleTo(0.9)
 	-- on the side where nobody sits beside it
@@ -3432,6 +3435,16 @@ local function offers(): { [string]: any }
 	local walks: { [number]: boolean } = {}
 	Panel.offers(add, walks)
 	Pair.offers(add)
+	local function looksAt(id: number): any
+		return if ON.check and not item
+			then {
+				icon = "check_card",
+				act = function()
+					ask("use", "check:" .. id)
+				end,
+			}
+			else nil
+	end
 	for id, fig in figures do
 		if fig.alien and fig.holder or walks[id] then
 			continue
@@ -3441,9 +3454,19 @@ local function offers(): { [string]: any }
 				return position(fig) + v3(0, 1.4, 0)
 			end, "grab", { range = 9.5, near = 0.25, rim = fig.f.model })
 		elseif fig.rider.costume and ON.thief and (fig.seat or (fig :: any).sneaks) then
-			add("bag:" .. id, function()
-				return position(fig) + v3(0, 1.6, 0)
-			end, "giveback", { rim = fig.f.model, range = 9, near = if (fig :: any).bag then 0.15 else 0 })
+			add(
+				"bag:" .. id,
+				function()
+					return position(fig) + v3(0, 1.6, 0)
+				end,
+				"giveback",
+				{
+					rim = fig.f.model,
+					range = 9,
+					near = if (fig :: any).bag then 0.15 else 0,
+					alt = if fig.seat then looksAt(id) else nil,
+				}
+			)
 		elseif fig.arms or fig.out or (fig :: any).loo or (fig :: any).packed or fig.roll then
 			continue
 		elseif fig.seat then
@@ -3463,13 +3486,7 @@ local function offers(): { [string]: any }
 						ask("use", "grab:" .. id)
 					end,
 				}
-				elseif not item then {
-					icon = "check_card",
-					act = function()
-						ask("use", "check:" .. id)
-					end,
-				}
-				else nil
+				else looksAt(id)
 			local want = fig.want
 			if want == "aloft" then
 				-- by its feet, whatever is in the other hand
@@ -3825,7 +3842,12 @@ local function offers(): { [string]: any }
 			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "candy", { hold = false, rim = fig.f.model, near = 0.14 })
 		else
 			-- also with a blanket or a mop in one paw: nobody should have to guess that the paws must be empty
-			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "sit_comfort", { hold = true, rim = fig.f.model, near = 0.12 })
+			add("stay:" .. id, ATDOOR + v3(0, 1.8, 0), "sit_comfort", {
+				hold = true,
+				rim = fig.f.model,
+				near = 0.12,
+				alt = looksAt(id),
+			})
 		end
 	end
 	if visitors.boss and item == "cocoa" then

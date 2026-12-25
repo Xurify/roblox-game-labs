@@ -29,8 +29,8 @@ return function(H: any): any
 		end
 		return H.seatAt(self, r.seat)
 	end
-	-- Every kid inside can be asked, also one that is stiff with cold, asleep or on its way to the front. Not while somebody
-	-- has it by the paw, and not at its door, where it is grabbed as it is
+	-- Every kid inside can be asked, also one that is stiff with cold, in a costume or on its way to the front. Who sleeps or
+	-- floats is woken or pulled down first. Not while somebody has it by the paw, and not at its door: there it is grabbed as it is
 	local function can(self: any, r: any): boolean
 		local roves = self.rover ~= nil and self.rover.r == r
 		return (roves or self.t > r.busy)
@@ -38,6 +38,8 @@ return function(H: any): any
 			and (not r.arms or self.packer == r.rider.id)
 			and not r.helps
 			and not r.leaves
+			and r.want ~= "asleep"
+			and r.want ~= "aloft"
 	end
 	-- it stands at its door or walks about as only a fake does (Bold, Panel), or something has just happened right here
 	local function direct(self: any, r: any): boolean
@@ -47,7 +49,7 @@ return function(H: any): any
 			or self.fiddler ~= nil and self.fiddler.id == id
 			or p ~= nil and self.t < p.till and H.flat(H.seatAt(self, r.seat), p.at) < self.tune.PRANK_NEAR
 	end
-	Check.at = at
+	H.whereIs = at
 
 	function Check.new(self: any, _: any, _: any)
 		self.checks = {} :: { [number]: any }

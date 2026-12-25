@@ -1961,7 +1961,8 @@ local function grab(self: Trip, m: Member, id: number?, thing: number?)
 		end
 	end
 	local r = id and self.riders[id]
-	if r and near(self, m, seatAt(self, r.seat), 7) and self.t > r.busy then
+	local roves = r and (self :: any).rover ~= nil and (self :: any).rover.r == r -- on its way to the red button
+	if r and near(self, m, H.whereIs(self, r), 7) and (roves or self.t > r.busy) then
 		r.mood = math.max(0, r.mood - 0.3)
 		m.sticky = self.t + self.tune.STICKY
 		self.stats.wrong += 1

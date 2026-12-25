@@ -1,11 +1,11 @@
 --!strict
 --[[ Rover: a bored kid gets up, walks to the front and wants to press the red button. Take it by the paw and it walks back to its
-seat with you. If nobody comes it presses and goes back by itself. It costs nothing either way.
+seat with you. If nobody comes it presses and goes back by itself. It costs nothing either way. Whoever wants to see its card makes it stand still.
 It walks upright, slowly and in the middle of the aisle, with a paw out for the button. A fake (Panel, "fiddle") runs bent over.
 A piece of Sim/Trip: H is what Trip lends it.
 
   job: use "paw:<rider>"
-  tell "rover" { id, step = "go" "reach" "press" "back" "led" "home", seconds? } ]]
+  tell "rover" { id, step = "go" "reach" "wait" "press" "back" "led" "home", seconds?, at? } ]]
 
 return function(H: any): any
 	local Rover = {}
@@ -80,7 +80,15 @@ return function(H: any): any
 	local function alarm(self: any): boolean
 		return self.phase ~= "road" or self.danger ~= nil or self.waving or self.soonDone or self.pullTo ~= nil
 	end
-	function Rover.step(self: any)
+	local function asked(self: any, x: any): boolean
+		for _, c in self.checks or {} do
+			if c.id == x.id then
+				return true
+			end
+		end
+		return false
+	end
+	function Rover.step(self: any, dt: number)
 		if self.roverAt and self.t > self.roverAt then
 			self.roverAt = nil
 			if not alarm(self) and H.length(self) - self.dist > 600 then
@@ -114,6 +122,20 @@ return function(H: any): any
 			return
 		end
 		local n = #x.way
+		if (x.step == "go" or x.step == "reach") and not alarm(self) then
+			if asked(self, x) then
+				x.since += dt
+				x.till += dt
+				if not x.waits then
+					x.waits = true
+					H.tell(self, "rover", { id = x.id, step = "wait", at = x.at })
+				end
+				return
+			elseif x.waits then
+				x.waits = nil
+				H.tell(self, "rover", { id = x.id, step = x.step, at = x.at, seconds = x.till - self.t })
+			end
+		end
 		if x.step == "go" then
 			x.k = math.clamp((self.t - x.since) / x.walk, 0, 1)
 			x.at = if x.k < 1 then H.along(x.way, n, 3, x.k) else self.bus.PANEL_STAND
