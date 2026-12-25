@@ -142,7 +142,7 @@ local function dot(self: Live, at: Vector3): Part
 end
 function Live.light(self: Live, at: Vector3, range: number, power: number, shadows: boolean?, col: Color3?): PointLight
 	local l = Instance.new("PointLight")
-	l.Color = col or WARM
+	power, l.Color = Surface.lamp(power, col or WARM)
 	l.Range = range
 	l.Brightness = power
 	l.Shadows = shadows == true

@@ -39,17 +39,22 @@ end
 
 local function dash(model: Model)
 	local b = Mesh.new()
-	-- one long cupboard under the windscreen, a rounded shelf on it, a deeper bay for the driver
-	b:box(v3(16.6, 2.9, 1.7), 0.1, cf(0, 1.5, -22.7), C.bottle)
+	-- one long mahogany cupboard under the windscreen, a rounded shelf on it, a deeper bay for the driver
+	b:box(v3(16.6, 2.9, 1.7), 0.1, cf(0, 1.5, -22.7), C.mahogany)
+	b:box(v3(16.6, 0.34, 0.1), 0.03, cf(0, 0.2, -21.84), C.bark)
 	for i = 0, 6 do
 		local x = -7.1 + i * 2.32
 		if i > 1 then
-			b:box(v3(2.0, 1.9, 0.12), 0.05, cf(x, 1.5, -21.83), C.cream)
-			b:box(v3(1.6, 1.5, 0.1), 0.04, cf(x, 1.5, -21.76), C.cream:Lerp(C.bottle, 0.12))
+			b:box(v3(2.02, 1.84, 0.1), 0.03, cf(x, 1.52, -21.83), C.oak)
+			-- a thin frame, a step lighter, runs round the door
+			for s = -1, 1, 2 do
+				b:box(v3(1.72, 0.12, 0.07), 0.03, cf(x, 1.52 + s * 0.74, -21.77), C.caramel)
+				b:box(v3(0.12, 1.36, 0.07), 0.03, cf(x + s * 0.8, 1.52, -21.77), C.caramel)
+			end
 			b:lathe(
-				{ v2(0.12, 0), v2(0.15, 0.1), v2(0, 0.17) },
-				9,
-				cf(x + 0.62, 1.6, -21.72) * ang(pi / 2, 0, 0),
+				{ v2(0.07, 0), v2(0.06, 0.07), v2(0.13, 0.11), v2(0.13, 0.17), v2(0.07, 0.23), v2(0, 0.24) },
+				12,
+				cf(x + 0.52, 1.56, -21.78) * ang(pi / 2, 0, 0),
 				C.brass
 			)
 		end
@@ -65,7 +70,7 @@ local function dash(model: Model)
 		b,
 		edge,
 		{ v2(-0.12, -1.9), v2(-0.12, 0.05), v2(-0.02, 0.18), v2(0.12, 0.18), v2(0.2, 0.05), v2(0.2, -1.9) },
-		C.bottle
+		C.caramel
 	)
 	b:shade({ low = 0.7, high = 1.05, under = 0.25, grain = 0.03 })
 	Art.set(b, model, "Dash", { smooth = 45 })

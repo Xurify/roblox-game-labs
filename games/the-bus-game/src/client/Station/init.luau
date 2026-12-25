@@ -277,7 +277,7 @@ function Station.new(kit: TripTypes.Kit): any
 		d.CFrame = GROUND * cf(at)
 		d.Parent = m
 		local l = Instance.new("PointLight")
-		l.Color = col or WARM
+		power, l.Color = Surface.lamp(power, col or WARM)
 		l.Range, l.Brightness, l.Shadows = range, power, shadows == true
 		l.Parent = d
 		table.insert(self.lamps, { l, power })

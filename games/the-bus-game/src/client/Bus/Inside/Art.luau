@@ -18,8 +18,10 @@ local pi, sin, cos, floor, noise, abs = math.pi, math.sin, math.cos, math.floor,
 local smooth, fbm = Paint.smooth, Paint.fbm
 
 Art.colour = {
-	oak = c(146, 88, 50), -- frames, boxes
-	honey = c(206, 142, 80), -- the light wood hands have polished
+	oak = c(148, 91, 54), -- frames, boxes
+	mahogany = c(124, 68, 43), -- cupboards and long fronts
+	caramel = c(172, 108, 62), -- tops and thin frames
+	honey = c(188, 124, 70), -- the light wood hands have polished. No grain takes light away any more, so it is a step darker
 	bark = c(92, 54, 36),
 	brass = c(232, 176, 82),
 	old = c(176, 122, 58), -- brass nobody polishes

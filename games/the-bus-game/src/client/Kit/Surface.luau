@@ -8,11 +8,13 @@
   Surface.bare(world)             the inside of a ViewportFrame: whatever comes into it loses its skin, because painted colours
                                   are not sure to come through one there
   Surface.woven()                 whether cloth has a knit drawn into it
+  Surface.lamp(power, colour)     how strong a lamp of a place shines and in which colour
   Surface.version, Surface.light  "A" to "D", "soft" or "old". In Studio the attributes SurfaceVersion and LightVersion of
                                   ReplicatedStorage change them, also while the game runs ]]
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoftLight = require(ReplicatedStorage.Shared.Sim.SoftLight)
 local Surfaces = require(ReplicatedStorage.Shared.Sim.Surfaces)
 
 local Surface = {}
@@ -23,6 +25,7 @@ local KEY = "Surface" -- the attribute with the kind: copies keep it, so a new v
 local skins: { [string]: SurfaceAppearance } = {}
 local kept: { EditableImage } = {} -- let go and they turn white
 local N = 16
+local CREAM = Color3.fromRGB(255, 236, 208)
 local started, ready = false, false
 local listeners: { () -> () } = {}
 
@@ -131,6 +134,15 @@ end
 
 function Surface.woven(): boolean
 	return Surfaces.woven(Surface.version)
+end
+
+-- a lamp of a place: weaker and cream instead of orange, so that nothing under it burns out. Cold lamps keep their colour
+function Surface.lamp(power: number, color: Color3): (number, Color3)
+	if Surface.light ~= "soft" then
+		return power, color
+	end
+	local warm = color.R >= color.G and color.G >= color.B
+	return power * SoftLight.LAMPS, if warm then color:Lerp(CREAM, 0.35) else color
 end
 
 -- hears of a new version or a new light

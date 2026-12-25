@@ -19,6 +19,8 @@ local Heaven = require(script.Parent.Heaven)
 local Pools = require(script.Parent.Pools)
 local Things = require(script.Parent.DepotThings)
 
+local Surface = require(script.Parent.Parent.Kit.Surface)
+
 local Life = {}
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
@@ -67,6 +69,7 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 		p.Transparency = 1
 		p.Name = "HallLight"
 		local l = Instance.new(class :: any) :: any
+		power, color = Surface.lamp(power, color)
 		l.Color, l.Range, l.Brightness = color, range, power
 		l.Shadows = false
 		for k, v in o or {} do

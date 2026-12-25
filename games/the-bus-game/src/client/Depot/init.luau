@@ -118,7 +118,8 @@ local function light(parent: Instance, at: CFrame, range: number, power: number)
 	p.Transparency = 1
 	p.CastShadow = false
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness, l.Shadows = WARM, range, power, false
+	l.Brightness, l.Color = Surface.lamp(power, WARM)
+	l.Range, l.Shadows = range, false
 	l.Parent = p
 end
 local function put(parent: Instance, pair: Shapes.Pair, at: CFrame)
