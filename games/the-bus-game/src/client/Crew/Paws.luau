@@ -29,6 +29,7 @@ local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
 local Art = require(client.Bus.Inside.Art)
 local Paint = require(client.Road.Kit.Paint)
 local Goods = require(client.Folk.Goods)
+local Town = require(game:GetService("ReplicatedStorage").Shared.Town)
 local Animals = require(script.Parent.Animals)
 local Coat = require(script.Parent.Coat)
 local Figure = require(script.Parent.Figure)
@@ -224,6 +225,23 @@ local HOLD: { [string]: HoldSpec } = {
 HOLD.broom = HOLD.mop
 HOLD.cork = HOLD.bread
 HOLD.nozzle = HOLD.can
+for home in Town.HOMES do
+	HOLD["bag_" .. home] = {
+		x = 0.0,
+		y = -0.49,
+		z = -1.3,
+		k = 0.55,
+		turn = ang(0.1, 0, 0),
+		two = true,
+		weight = 1.4,
+		rightGrip = v3(0.46, 0.3, 0.04),
+		rightFinger = v3(-0.26, -0.08, -0.96),
+		rightThumb = v3(-0.34, 0.92, -0.16),
+		leftGrip = v3(-0.46, 0.3, 0.04),
+		leftFinger = v3(0.26, -0.08, -0.96),
+		leftThumb = v3(0.34, 0.92, -0.16),
+	}
+end
 
 type TimedAction = {
 	kind: string, -- "reach" | "grab" | "pour" | "blind_shut" | "blind_open" | "give"

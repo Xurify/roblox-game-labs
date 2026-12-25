@@ -68,7 +68,7 @@ local function photo(parent: Instance, card: Card, x: number, y: number, k: numb
 	local f = Set.frame(parent, "Photo", 164, 190, x, y, z)
 	Move.scale(f, k)
 	Set.image(f, "snap", 82, 95, 1)
-	local kid = Set.kid(f, card.kid, 80, 105, 116, { z = 2 })
+	local kid = Set.kid(f, card.kid, 80, 105, 116, { z = 2, today = true })
 	local real = Portrait.put(
 		f,
 		Portrait.look(Card.plan, card.kid),
@@ -81,7 +81,8 @@ local function photo(parent: Instance, card: Card, x: number, y: number, k: numb
 	Set.image(f, "snapglass", 82, 95, 3)
 	if card.alive then
 		local info = Town.KIDS[card.kid]
-		local kind = if info and Faces.draw[info.kind] then info.kind else "hare"
+		local is = Town.kind(card.kid)
+		local kind = if info and is and Faces.draw[is] then is else "hare"
 		-- in front of the glass: it reaches out of the picture. Turns around the wrist
 		local hand = Set.frame(f, "Hand", 56, 116, 134, 146, 4)
 		Set.image(hand, "hand_" .. kind, 28, 29, 1, 1.12)

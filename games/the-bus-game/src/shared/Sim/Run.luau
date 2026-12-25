@@ -13,6 +13,7 @@ local Profile = require("./Profile")
 local Star = require("./Star")
 local Trip = require("./Trip")
 local Tune = require("./Tune")
+local Twists = require("./Twists")
 
 local Run = {}
 Run.__index = Run
@@ -50,6 +51,7 @@ export type Run = {
 	nikita: string?, -- what this crew decided about him: "driver" or "boss"
 	fuel: number?, -- the tank, from trip to trip
 	friends: { [string]: boolean }, -- the dangers that got a kind answer in this run
+	twist: string?, -- the tester panel wants this one ("" = none)
 	gift: number?, -- the trip after which Lou has just bolted something on for nothing
 
 	join: (Run, number, Profile.Data, any?) -> (),
@@ -133,6 +135,7 @@ function Run.prepare(self: Run)
 			players = math.max(people, 1),
 			parts = all,
 			road = self.road,
+			twist = self.twist,
 			on = self.env.on,
 		})
 	end
@@ -673,6 +676,10 @@ Run.TRUE_LATER = { 1, 3, 5, 10, 11, 12 }
 Run.FIRST = { 2, 1, 3 } -- how many lines the first trips have
 function Run.opening(self: Run): string
 	local n = self.number
+	local twist = Twists.find(self.trip.plan.twists and self.trip.plan.twists[1])
+	if twist then
+		return twist.line
+	end
 	if n <= 3 then
 		return string.format("rad_t%d_%02d", n, (self.seed + n) % Run.FIRST[n] + 1)
 	end

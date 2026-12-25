@@ -552,7 +552,8 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	local evening = (1 - s) * math.max(0, 1 - rain) * air
 	fields.level(2.4 * mix.fields * outside * evening, 1)
 	crickets.level(2.5 * mix.crickets * outside * evening * (1 - 0.6 * visual), 1.5)
-	gusts.level((mix.gusts * (1.15 + 2.25 * visual) + 0.28 * visual * r + 0.24 * s) * outside * air, 0.8)
+	local gust = if state.twist and state.twist.gust then 0.34 else 0 -- the twist "wind"
+	gusts.level((mix.gusts * (1.15 + 2.25 * visual) + gust + 0.28 * visual * r + 0.24 * s) * outside * air, 0.8)
 	wind.level(mix.wind * (0.115 * visual + 0.125 * math.abs(lean)) * outside * air, 0.8)
 	wind.pitch(0.8 + 0.22 * visual)
 

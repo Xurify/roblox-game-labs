@@ -191,6 +191,10 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 	elseif state.phase == "stop" then
 		local leg = plan and plan.legs[state.leg]
 		local kind = leg and leg.stop.kind
+		-- one kid under the tree. With a twist there can be three of them, then it is a stop like any other
+		if leg and kind == "rescue" and #leg.stop.waiting > 1 then
+			kind = "home"
+		end
 		-- everybody who wants in is in: on we go
 		local rescued = kind == "rescue"
 			and leg

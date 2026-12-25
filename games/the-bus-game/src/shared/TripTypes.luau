@@ -48,6 +48,7 @@ export type Item =
 	| "part"
 	| "nozzle"
 	| "can"
+	| "bag" -- a school bag from the wrong lap (Sim/Twist)
 export type ThingKind = "extinguisher" | "bag" | "lunchbox" | "umbrella" | "bell"
 -- what the kid in the costume may put into its bag. Never the last thing a rule needs
 export type Loot = "lamp" | "extinguisher" | "mug" | "blankets" | "can" | "thermos" | "bread" | "bell" | "spare"
@@ -103,7 +104,8 @@ export type Plan = {
 	trip: number, -- 1, 2, 3 ...
 	players: number,
 	flood: number, -- 0 to 1: how far the water has come within this stage. For puddles, lines on walls, what still sticks out
-	twist: string?, -- "hedgehogs" "cake" "dark" "asleep" "class" "bags" "aliens"
+	twists: { string }?, -- what is different today, one or two of Sim/Twists. nil before trip 21
+	all: string?, -- every kid is of this kind today
 	road: "easy" | "pay",
 	legs: { Leg }, -- legs[1] leaves the workshop, the last one comes back to it
 }

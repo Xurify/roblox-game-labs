@@ -5,6 +5,7 @@ local Crews = require("../src/shared/Sim/Crews")
 local Plan = require("../src/shared/Sim/Plan")
 local Profile = require("../src/shared/Sim/Profile")
 local Run = require("../src/shared/Sim/Run")
+local SkyWay = require("../src/shared/Sim/SkyWay")
 local Stations = require("../src/shared/Sim/Stations")
 local Tune = require("../src/shared/Sim/Tune")
 
@@ -50,48 +51,60 @@ return function(t)
 			end
 		end)
 	end)
-	t.test("trips 11 to 15: every road begins where the last one ended, and every change has its time", function()
-		plans(11, 15, function(plan, trip)
-			local level, roofs, dives = "dry", 0, 0
-			for i, l in plan.legs do
-				t.eq(l.water, level, "trip " .. trip .. " leg " .. i)
-				local last = 0
-				for _, x in { l.change or false, l.turn or false } do
-					if x then
-						t.ok(x.at > last and x.at < 1)
-						last = x.at
-						if x.to ~= level then
-							dives += if x.to == "dive" then 1 else 0
-							roofs += if x.to == "roofs" then 1 else 0
-							-- the lever goes by itself at the latest, and then the bus has to be down before the stop
-							local quiet = level ~= "dry" and level ~= "dive" and x.to ~= "dry" and x.to ~= "dive"
-							local wait_ = if quiet then 0 elseif x.to == "dive" then Tune.DIVE_LEVER else Tune.LEVER
-							local long = if x.to == "dive" or level == "dive" then DIVE else P.CHANGE
-							local left = (1 - x.at) * l.seconds
-							t.ok(left >= wait_ + long, x.to .. " on trip " .. trip .. " has only " .. left .. " s")
-							if x == l.change and l.turn then
-								t.ok((l.turn.at - x.at) * l.seconds >= wait_ + long, "the second change comes too soon")
+	t.test(
+		"trips 11 to 15 and 21 to 30: every road begins where the last one ended, and every change has its time",
+		function()
+			plans(11, 30, function(plan, trip)
+				if SkyWay.covers(trip) then
+					return -- sky.spec
+				end
+				local level, roofs, dives = "dry", 0, 0
+				for i, l in plan.legs do
+					t.eq(l.water, level, "trip " .. trip .. " leg " .. i)
+					local last = 0
+					for _, x in { l.change or false, l.turn or false } do
+						if x then
+							t.ok(x.at > last and x.at < 1)
+							last = x.at
+							if x.to ~= level then
+								dives += if x.to == "dive" then 1 else 0
+								roofs += if x.to == "roofs" then 1 else 0
+								-- the lever goes by itself at the latest, and then the bus has to be down before the stop
+								local quiet = level ~= "dry" and level ~= "dive" and x.to ~= "dry" and x.to ~= "dive"
+								local wait_ = if quiet then 0 elseif x.to == "dive" then Tune.DIVE_LEVER else Tune.LEVER
+								local long = if x.to == "dive" or level == "dive" then DIVE else P.CHANGE
+								local left = (1 - x.at) * l.seconds
+								t.ok(left >= wait_ + long, x.to .. " on trip " .. trip .. " has only " .. left .. " s")
+								if x == l.change and l.turn then
+									t.ok(
+										(l.turn.at - x.at) * l.seconds >= wait_ + long,
+										"the second change comes too soon"
+									)
+								end
 							end
+							level = x.to
+							t.ok(not l.trouble and not l.danger, "nothing else on a road with a lever")
 						end
-						level = x.to
-						t.ok(not l.trouble and not l.danger, "nothing else on a road with a lever")
+					end
+					t.eq(level, l.stop.level, "trip " .. trip .. " stop " .. i)
+					if l.danger then
+						t.ok(l.danger.id == "lanternfish" or l.danger.id == "fire", l.danger.id .. " under water")
+						t.eq(l.water, "dive")
+					end
+					if l.wave then
+						t.ok((l.wave.from - 0.02) * l.seconds >= Tune.LEVER + 6, "the storm begins when the bus is up")
+						t.ok(l.turn.at >= l.wave.to, "it dives after the storm")
 					end
 				end
-				t.eq(level, l.stop.level, "trip " .. trip .. " stop " .. i)
-				if l.danger then
-					t.ok(l.danger.id == "lanternfish" or l.danger.id == "fire", l.danger.id .. " under water")
-					t.eq(l.water, "dive")
-				end
-				if l.wave then
-					t.ok((l.wave.from - 0.02) * l.seconds >= Tune.LEVER + 6, "the storm begins when the bus is up")
-					t.ok(l.turn.at >= l.wave.to, "it dives after the storm")
-				end
-			end
-			t.eq(level, "dry", "home to Lou on wheels")
-			t.ok(roofs >= 1, "roofs on every trip")
-			t.ok(if trip < 12 then dives == 1 else dives >= 2, "trip " .. trip .. " dives " .. dives .. " times")
-		end)
-	end)
+				t.eq(level, "dry", "home to Lou on wheels")
+				t.ok(roofs >= 1, "roofs on every trip")
+				t.ok(
+					if trip < 12 then dives == 1 elseif trip < 21 then dives >= 2 else dives >= 1,
+					"trip " .. trip .. " dives " .. dives .. " times"
+				)
+			end)
+		end
+	)
 	t.test("11 is one dive, from 13 on every stop is under water, and the fish comes on 11, 13 and 15", function()
 		plans(11, 15, function(plan, trip, road)
 			local fish = false

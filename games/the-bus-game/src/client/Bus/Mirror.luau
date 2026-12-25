@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 
 local client = script.Parent.Parent
+local TweenService = game:GetService("TweenService")
 local Mesh = require(client.Kit.Mesh)
 local Carve = require(client.Road.Kit.Carve)
 local Paint = require(client.Road.Kit.Paint)
@@ -434,6 +435,70 @@ function Mirror.new(parent: Instance, room: any?, _: any?): Mirror
 end
 
 -- Who is in the bus right now. Give it every model that stands or sits in there; it copies new ones and forgets the rest.
+-- breath and fog on the glass: a pale sheet with drops that have run down. Off: a paw goes over it from left to right
+local fogged: Content? = nil
+function Mirror.mist(self: any, on: boolean)
+	local pane = self.pane
+	if not pane then
+		if not on then
+			return
+		end
+		pane = Instance.new("ImageLabel")
+		pane.Name = "Mist"
+		pane.Size = UDim2.fromScale(1, 1)
+		pane.BackgroundTransparency = 1
+		pane.BorderSizePixel = 0
+		pane.ScaleType = Enum.ScaleType.Stretch
+		pane.ZIndex = 9
+		pane.ImageTransparency = 1
+		local wipe = Instance.new("UIGradient")
+		wipe.Name = "Wipe"
+		wipe.Parent = pane
+		pane.Parent = self.gui
+		self.pane = pane
+		task.spawn(function()
+			fogged = fogged
+				or Paint.image(208, 74, function(x, y)
+					local k = 0.9 + math.noise(x * 0.03, y * 0.05, 4) * 0.16
+					-- a few drops ran down and left a clear line behind
+					for i = 1, 6 do
+						local at = 14 + i * 29 + math.noise(i * 3.7, y * 0.05) * 5
+						local from, to = 6 + i * 7 % 23, 34 + i * 17 % 34
+						if y > from and y < to and math.abs(x - at) < 1.7 then
+							k *= 0.35
+						end
+					end
+					local c = 0.86 + math.noise(x * 0.05, y * 0.05, 9) * 0.06
+					return c * 0.95, c * 0.99, c, math.clamp(k, 0, 0.97)
+				end)
+			pane.ImageContent = fogged
+		end)
+	end
+	local wipe = pane:FindFirstChild("Wipe") :: UIGradient
+	if on then
+		wipe.Transparency = NumberSequence.new(0)
+		wipe.Offset = Vector2.zero
+		TweenService:Create(pane, TweenInfo.new(2.5), { ImageTransparency = 0 }):Play()
+	else
+		pane.ImageTransparency = 0
+		wipe.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.49, 1),
+			NumberSequenceKeypoint.new(0.51, 0),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		wipe.Offset = Vector2.new(-0.55, 0)
+		local t =
+			TweenService:Create(wipe, TweenInfo.new(0.5, Enum.EasingStyle.Sine), { Offset = Vector2.new(0.55, 0) })
+		t.Completed:Once(function(how)
+			if how == Enum.PlaybackState.Completed then
+				pane.ImageTransparency = 1
+			end
+		end)
+		t:Play()
+	end
+end
+
 function Mirror.show(self: Mirror, models: { Model })
 	local keep: { [Model]: boolean } = {}
 	for _, m in models do

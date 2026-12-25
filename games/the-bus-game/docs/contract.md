@@ -37,7 +37,7 @@ All parts build round 1 completely, prove it, commit, and only then go on. Never
 | Places | shelter, school, Lantern House, fam_01, fam_02, fam_09, workshop, petrol station (B) | the other land families, upstairs windows | fam_10 to 12, roofs, front doors under water |
 | Bus | wide bus, 30 s on floats | leaks, stairs, second floor | windows to shut, dive, back lock for fish kids |
 
-Wings, twists, trip 20 and the four stories come after that and are not in this contract.
+Twists are in `Sim/Twists` (which ones) and `Sim/Twist` (what they do). Wings, trip 20 and the four stories come after that and are not in this contract.
 
 ## Where things are
 The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past it and never tilts or lifts the bus.** Leaning, waves and hops are only drawn (camera, hanging things, loose things). All numbers: `BusPlan`. The important ones:
@@ -213,6 +213,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `light` | `on` | the switch |
 | `window` | `n, open, curtain` | |
 | `leak` | `n, open` | |
+| `twist` | `ids, cake = { left, tilt, side, done }?, laps = { [rider id as text] = owner id }?, hands = { [user as text] = owner id }, mist, gust = { side, till }?` | the whole state of today's twists, also in `state.twist`. Laps and hands say whose bag it is |
 | `lead` | `by, why` | a jump in the lead, not the slow change |
 | `bump` | `k` | hit one |
 | `wave` | `on` | the storm wave begins, ends |
@@ -255,6 +256,9 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `box` | use, with the alien in hand | 5 |
 | `blanket`, `mop`, `broom`, `cork`, `bread`, `plank` | use: take, or put back | 5 |
 | `damp:<seat>` | use: pick up the damp blanket from that seat | 5 |
+| `cake` | hold 1.6 s: put the birthday cake straight (twist) | 6 |
+| `wipe` | hold 1.2 s: the misty mirror (twist) | 6 |
+| `lap:<rider>` | use: take the wrong bag from this lap, or swap it for the one you hold (twist) | 5 |
 | `rack` | use with a damp blanket: hang it up; with empty paws: push the blankets out of the mirror for 10 s | 5 |
 | `ext:<thing id>` | use: take, or put back. The false one wriggles: counts as a right grab | 5 |
 | `mug:<n>` | use: put under the tap (3 s by itself), take when full | 5 |

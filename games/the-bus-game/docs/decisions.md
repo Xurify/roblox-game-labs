@@ -363,3 +363,27 @@ The owner: "Create screenshots of really cool scenes as well" and "We need more 
 | A camera of its own beside a trip that three simulated friends play (`scripts/photos.sh`) | The test player looks at its work, so its pictures show hands, feet and prompts. Nothing is placed for a picture: only the moment and the camera are chosen, and some troubles are started with the test commands | seen in over 500 pictures | the friends never sit by the stove, so that picture is empty of people |
 | Nearly all without the signs of the game; the title, one door, the wheel and the Shift Review as the player sees them | Roblox asks that thumbnails are ["representative of the actual in-game visuals"](https://create.roblox.com/docs/production/promotion/thumbnails), and signs of the game are allowed in them | owner's words for the clean ones | who wants to see the prompts finds only four pictures |
 | 1600 x 900, JPEG at 85% | GitHub shows a page about 1000 pixels wide; all 40 together are about 10 MB | measured | not sharp enough for a poster |
+
+### 2026-12-24: twists, trip 21 and on
+
+What `story.md` promises for trip 21: a twist on every trip, two from trip 30, one picture on the workshop door. Nine twists. Each one is a rule, not a costume, and each one can be handled alone.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| At most two twists at once, and pairs that ask for the same paws at the same time never meet (`APART` in `Sim/Twists.luau`) | [Deep Rock Galactic](https://deeprockgalactic.wiki.gg/wiki/Mutators) also stops at two mutators on a mission | page read; the pairs are our guess | fewer combinations: 30 of 36 |
+| A shuffled deck: all nine before one comes back | It is how [Tetris deals its pieces](https://tetris.wiki/Random_Generator): the seven in random order, then a new bag. Pure chance gives the same twist two trips in a row | page read; `tests/twists.spec.luau` | after eight trips you can guess the ninth |
+| The seed of the run decides, no calendar | [Left 4 Dead 2](https://left4dead.fandom.com/wiki/Mutations) gave each Mutation one week, and in 2012 made all of them playable at any time. The owner wants no once-a-day content | page read; the owner's rule | nothing brings you back on a certain day |
+| Every twist moves the work to another place | The kitchens of [Overcooked](https://en.wikipedia.org/wiki/Overcooked) change with every level, and that is what makes the same cooking hard again | page read | |
+| The picture hangs low on the door you drive out of, a second one on the leaf beside it | Higher up the mirror hides it from the wheel | seen in our own pictures | it covers part of the painted road |
+| Hedgehogs: a bump or a hard brake scares two kids | Everybody looks alike, so you read the card and the cap, and you drive gently | guess, simulated | |
+| Cake: three layers, 10 coins for each that arrives. It leans when you steer | The driver and somebody in the back need each other. Alone you let go of the wheel at a quiet moment | simulated, 12 trips alone: 1.2 of 3 layers arrive on average | losing it costs only the bonus |
+| Power cut: a lamp burns 120, 90, 75 or 60 s for 1 to 4 players, then you light it again. Kids get scared in the dark, but they do not complain about it at home | Lamps are your lives in the storm, so now you choose which rows stay lit. With the normal rule, 14 s in a dark row was a complaint and five calls ended the trip at the last stop | simulated, 120 trips alone: 109 finished before, 120 after, 653 s against 643 s without a twist | lots of small jobs for one player |
+| Asleep: kids nod off, a bump or the horn wakes them. At most two are carried at a stop, three at Lantern House | Carrying takes both paws. More than that was only walking | simulated | |
+| Class trip: real twins, who want the same thing at the same moment | Two alike was always a sign of a fake. Today it is not | guess | |
+| Bags: a bag has the mark of a house, brothers and sisters may have each other's | Two bags that look the same must count as the same, or the game says no and nobody knows why | our own rule, spec | |
+| Fakes: more fake cards, and three kids under the tree instead of one | More looking at the door. The three pay 12 coins each, not 25 | simulated | |
+| From trip 21 on: wheels to the school, the boat for two stops, then under water | `story.md`: "changes in the middle of the trip, all of them". Between the two levers lies an ordinary road, so no two roads in a row are alike | simulated, all nine twists | the submarine stage said "from 13 on everything is deep"; that now ends at 20 |
+| Fog: the mirror mists up after 30 s. Wipe it, or leave a window open | An open window makes kids cold, so both ways cost something | simulated | |
+| Wind: gusts push the bus and open windows. Under water it is a current: it pushes and opens nothing. An open window takes the blankets of its row | The wheel is stronger than the wind (1.3 against 0.5 lanes a second), so you can always hold it | simulated | |
+
+**Not taken:** "the aliens drive for a minute" from `story.md`. It takes the wheel out of your paws, and the player starts everything. Its line `rad_tw_07` is gone.

@@ -200,11 +200,12 @@ function Set.mark(parent: Instance, home: string, x: number, y: number, size: nu
 	return f
 end
 
-export type Kid = { odd: boolean?, bare: boolean?, home: string?, z: number? }
+-- today: what it is on this trip, a twist can change that
+export type Kid = { odd: boolean?, bare: boolean?, home: string?, z: number?, today: boolean? }
 function Set.kid(parent: Instance, who: string, x: number, y: number, size: number, o: Kid?): Frame
 	local p = (o or {}) :: Kid
 	local kid = Town.KIDS[who]
-	local kind = if kid then kid.kind else who
+	local kind = if kid then (if p.today then Town.kind(who) :: string else kid.kind) else who
 	if not Faces.draw[kind] then
 		kind = "hare" -- rounds 2 and 3 bring their own faces
 	end

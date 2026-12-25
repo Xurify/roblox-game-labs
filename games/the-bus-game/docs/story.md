@@ -21,7 +21,7 @@ The owner, 2026-12-23: "I feel like the progression is way too fast". So a stage
 What comes on which trip, for trips 1 to 10, one danger or visitor and one thing on the road each: the table in `wear.md`. It wins over this one.
 
 **Harder** means: more kids, better disguises, less lead on the storm. Never: more health for something, or less than about 20 s for a job. Growth stops where a careful pair still has a chance; from there only twists get wilder.
-**Twists**, one picture on the workshop door before you leave: everybody on board is a hedgehog; it is somebody's birthday and the cake has to arrive in one piece; power cut; all kids are asleep; the class trip with twice as many; every kid's bag is on the wrong lap; the aliens drive for a minute.
+**Twists**, one picture on the workshop door before you leave: everybody on board is a hedgehog; it is somebody's birthday and the cake has to arrive in one piece; power cut; all kids are asleep; the class trip with twins; every kid's bag is on the wrong lap; more fakes than ever; fog in the mirror; strong wind. Which one comes is decided by the seed of the run, never by the calendar (`Sim/Twists.luau`).
 **What every stage looks like,** from the golden hill to the town in the sky: [`worlds.md`](worlds.md).
 **Two roads:** after each trip the crew takes one of two ways out of the workshop, each with its picture: the easier one, or the one that pays more. Decided at the wheel, loudly.
 

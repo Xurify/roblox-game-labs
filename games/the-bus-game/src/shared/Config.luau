@@ -19,5 +19,6 @@ return {
 		calls = true, -- what the kids tell at home
 		leaver = true, -- a kid who has had enough
 		air = true, -- kids who float up, and the broken bus of the fakes (trips 16 to 20)
+		twists = true, -- from trip 21 on something is different on every trip
 	} :: { [string]: boolean },
 }

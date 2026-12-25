@@ -2216,6 +2216,7 @@ local Bus: { [string]: Recipe } = {
 -- names with the same sound
 local SAME: { [string]: string } = {
 	lamps_back = "lamp_on",
+	take_bag = "take_blanket",
 	take_nozzle = "nozzle_in",
 	say_k = "kid_ask",
 	say_a = "say_box",

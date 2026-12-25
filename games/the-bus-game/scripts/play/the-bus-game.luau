@@ -195,6 +195,24 @@ return function(Lab)
 		task.wait(0.6)
 	end
 	local cam = workspace.CurrentCamera
+	-- every picture on the workshop door, seen from the wheel: boards = { "cake", "cake+dark" }
+	if OPTIONS.boards then
+		local eye, to = Vector3.zero, Vector3.zero
+		game:GetService("RunService"):BindToRenderStep("Boards", 5000, function()
+			cam.CFrame = CFrame.lookAt(eye, to)
+		end)
+		for _, id in OPTIONS.boards do
+			ask:FireServer("test", "twist", id)
+			local name = "board-" .. (string.gsub(id, "+", "-"))
+			eye, to = BusPlan.DRIVER.Position + Vector3.new(0.3, 3.4, 0), Vector3.new(-6, 9, -55)
+			task.wait(2)
+			Lab.shot(name)
+			eye, to = Vector3.new(-8.5, 11, -36), Vector3.new(-8.5, 12, -55)
+			task.wait(0.4)
+			Lab.shot(name .. "-near")
+		end
+		game:GetService("RunService"):UnbindFromRenderStep("Boards")
+	end
 	local down = {}
 	local function hold(k, on)
 		if (down[k] or false) ~= on then
@@ -293,6 +311,10 @@ return function(Lab)
 			end
 			return go(Vector3.new(2, 0, -16), 1) and false
 		end
+		-- to the front lamps or the bonnet: along the side first and round the nose, else it walks into the side of the bus for ever
+		if not inside and to.X < 11 and to.Z < -21 and p.X > 9 and p.Z > -25 then
+			return go(Vector3.new(14, 0, if p.X < 11.5 then p.Z else -27), 1.4) and false
+		end
 		if not inside and p.X < 11.5 and math.abs(p.Z + 16) < 3 then
 			return go(Vector3.new(14, 0, -16), 1.4) and false -- off the steps first, not into the edge of the door
 		end
@@ -305,6 +327,8 @@ return function(Lab)
 		return go(to, near)
 	end
 	-- goes there, looks at it and does it. what = the sign that has to be there
+	local heldAt, heldFrom, letGo = Vector3.zero, 0, 0
+	local corks = false
 	local function use(at, what, alt, long)
 		-- the walls are solid now: the seat behind the wheel cannot be reached any closer
 		if not path(at, what == "drive" and 4.9 or 4) then
@@ -314,10 +338,27 @@ return function(Lab)
 		face(at)
 		local t = Hands.target
 		local icon = t and (alt and t.spec.alt and t.spec.alt.icon or t.spec.icon)
+		-- a leak beside it has the button: plug that first
+		if t and t.spec.icon == "cork" or corks then
+			corks = t ~= nil and t.spec.icon == "cork"
+			hold("E", corks)
+			return false
+		end
 		if icon ~= what then
 			return false
 		end
 		if long then
+			-- every job wants its own press: let go when it is another one, or when this one takes too long
+			if down.E and ((at - heldAt).Magnitude > 1.5 or os.clock() - heldFrom > 7) then
+				hold("E", false)
+				letGo = os.clock() + 0.2
+			end
+			if os.clock() < letGo then
+				return true
+			end
+			if not down.E then
+				heldAt, heldFrom = at, os.clock()
+			end
 			hold("E", true)
 			return true
 		end
@@ -511,6 +552,73 @@ return function(Lab)
 		end
 		return true
 	end
+	-- the jobs of a twist (docs/contract.md): the cake, the mirror, the bags, the lamps
+	local function wrongLap(s)
+		local tw = s.state.twist
+		local home = {}
+		for _, r in s.state.riders do
+			home[r.rider.id] = r.rider.home
+		end
+		local mine = tw.hands[tostring(me)]
+		local first
+		for _, r in s.state.riders do
+			local id = r.rider.id
+			local owner = tw.laps[tostring(id)]
+			local still = r.seat and not r.up and not r.arms and not r.rider.costume
+			if still and mine and home[mine] == home[id] and not (owner and home[owner] == home[id]) then
+				return r, true
+			elseif still and not mine and owner and home[owner] ~= home[id] and not first then
+				first = r
+			end
+		end
+		return first, false
+	end
+	-- rows with both lamps out, the one behind the wheel first
+	local function darkRows(s)
+		local rows = {}
+		for row = 1, 5 do
+			if not (s.state.lamps[row * 2 - 1] or s.state.lamps[row * 2]) then
+				table.insert(rows, row)
+			end
+		end
+		return rows
+	end
+	local function twistJob(s)
+		local tw = s.state.twist
+		if not tw or s.phase == "caught" then
+			return false
+		end
+		if tw.cake and not tw.cake.done and tw.cake.left > 0 and tw.cake.tilt > 0.3 and not s.item then
+			use(BusPlan.CAKE + Vector3.new(0, 3.65, 0), "cake_fix", false, true)
+			shot("cake-fix" .. tw.cake.left)
+			return true
+		end
+		if tw.mist and not s.item then
+			shot("mist")
+			use(BusPlan.MIRROR.Position, "wipe", false, true)
+			return true
+		end
+		if tw.laps and (not s.item or s.item == "bag") then
+			local r, give = wrongLap(s)
+			if r then
+				if use(BusPlan.SEATS[r.seat].at * Vector3.new(0, 1, -1), give and "lap_give" or "lap_take") then
+					shot(give and "bag-give" or "bag-take")
+					task.delay(0.8, shot, give and "bag-given" or "bag-in-paws")
+				end
+				return true
+			end
+		end
+		if table.find(tw.ids, "dark") and not s.item then
+			-- one lamp is enough for a row
+			local dark = darkRows(s)
+			if #dark > 0 then
+				use(BusPlan.LAMPS[dark[1] * 2 - 1], "relight", false, true)
+				shot("relight" .. 5 - #dark)
+				return true
+			end
+		end
+		return false
+	end
 	local function inside(s)
 		-- one is stiff with cold: that comes before everything else
 		for _, f in s.figures do
@@ -674,7 +782,7 @@ return function(Lab)
 			return true
 		end
 		-- two of the same: the one with the higher number is the copy
-		if OPTIONS.hunt ~= false then
+		if OPTIONS.hunt ~= false and not (s.state.twist and table.find(s.state.twist.ids, "class")) then
 			local by = {}
 			for id, f in s.figures do
 				if f.seat and not f.up then
@@ -701,6 +809,9 @@ return function(Lab)
 					return true
 				end
 			end
+		end
+		if twistJob(s) then
+			return true
 		end
 		if s.item == "wet" then
 			if #s.state.rack.hang < 3 then
@@ -840,11 +951,18 @@ return function(Lab)
 		end
 		return false
 	end
+	-- both headlamps and both sides of the bonnet do: the nearer one. The others are done from their first place
+	local function fixAt(id)
+		local one, two = BusPlan.FIX[id][1], BusPlan.FIX[id][2]
+		local near = (id == "lamps" or id == "boil") and (two - here()).Magnitude < (one - here()).Magnitude
+		return near and two or one
+	end
 	local function drive(s)
 		if not Hands.driving then
 			hold("S", false)
 			hold("A", false)
 			hold("D", false)
+			hold("E", false)
 			use(BusPlan.DRIVER.Position + Vector3.new(0, 1.2, -1.4), "drive")
 			return
 		end
@@ -972,6 +1090,12 @@ return function(Lab)
 				Lab.shot(name)
 			end)
 		end
+		if not Hands.driving then
+			-- up from the wheel with the key for the bend still down: it would walk sideways for ever
+			for _, k in { "A", "S", "D" } do
+				hold(k, false)
+			end
+		end
 		if s.phase ~= "over" and mine(s) and mine(s).curled then
 			-- a ball on the floor: hold the button until it stands again, like the sign says
 			local t = Hands.target
@@ -991,10 +1115,20 @@ return function(Lab)
 				-- gets up when somebody needs something and the road allows it
 				local need = false
 				for _, f in s.figures do
-					need = need or f.want ~= nil or f.alien or f.bag ~= nil
+					-- a kid asleep needs nobody before its stop
+					need = need or f.want ~= nil and f.want ~= "asleep" or f.alien or f.bag ~= nil
 				end
 				local rack = s.state.rack
 				need = need or rack ~= nil and rack.dry < 2 and #rack.damp > 0 and #rack.hang < 3 or s.item == "wet"
+				local tw = s.state.twist
+				need = need
+					or tw ~= nil and tw.cake ~= nil and not tw.cake.done and tw.cake.left > 0 and tw.cake.tilt > 0.5
+					or tw ~= nil and tw.mist
+					or tw ~= nil and tw.laps ~= nil and wrongLap(s) ~= nil
+					or tw ~= nil
+						and table.find(tw.ids, "dark") ~= nil
+						-- not for every single one: when half of the bus is dark, and then all of it
+						and #darkRows(s) >= 3
 				need = need
 					or s.pull ~= nil
 					or s.item == "alien"
@@ -1081,15 +1215,11 @@ return function(Lab)
 				if
 					use(
 						BusPlan.FIX[s.state.work.id]
-								and BusPlan.FIX[s.state.work.id][1] + (s.state.work.id == "tyre" and Vector3.new(
-									-2.4,
-									1.6,
+								and fixAt(s.state.work.id) + (s.state.work.id == "tyre" and Vector3.new(-2.4, 1.6, 0) or s.state.work.id == "door" and Vector3.new(
+									-2.6,
+									4,
 									0
-								) or s.state.work.id == "door" and Vector3.new(-2.6, 4, 0) or Vector3.new(
-									0,
-									3,
-									2.4
-								))
+								) or Vector3.new(0, 3, 2.4))
 							or BusPlan.HANDLES[1] + Vector3.new(0, 2.6, -1.4),
 						({ tree = "saw", boil = "water_bonnet", lamps = "bulb", door = "unjam" })[s.state.work.id]
 							or s.state.work.id == "tyre" and (s.state.work.done < 0.4 and "jack" or "wheel")

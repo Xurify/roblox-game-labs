@@ -83,7 +83,8 @@ return function(H: any): any
 	-- what a kid has to sit through: longer than BOTHERS seconds, and it remembers it
 	local function around(self: any, r: any): string?
 		local at = H.seatAt(self, r.seat)
-		if self:dark(at) then
+		local dark = self:dark(at)
+		if dark and self.tune.DARK_BOTHERS then
 			return "dark"
 		end
 		for _, m in self.mess do
@@ -192,11 +193,13 @@ return function(H: any): any
 			return nil, nil
 		end
 		local leg = self.plan.legs[self.leg]
-		local rescue = leg and leg.stop and leg.stop.kind == "rescue"
+		if not leg then
+			return nil, nil
+		end
 		for spot = 1, 3 do
 			local entry = self.spots and self.spots[spot]
 			if entry and entry.w and entry.w.rider and entry.w.rider.id == id then
-				return entry.w, self.bus.CARD_SPOTS[if rescue then 2 else spot]
+				return entry.w, self.bus.cardSpot(leg.stop, spot)
 			end
 		end
 		for index, waiting in self.queue or {} do

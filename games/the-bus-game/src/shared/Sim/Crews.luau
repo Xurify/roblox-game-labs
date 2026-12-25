@@ -818,7 +818,7 @@ function Bot.tasks(self: Bot): { Task }
 				)
 			end
 		end
-		if phase == "caught" or trip.t > trip.relit + self.run.tune.RELIGHT then
+		if phase == "caught" or trip.t > trip.relit + trip.tune.RELIGHT then
 			for n = 1, 10 do
 				if not trip.lamps[n] and not trip.gone["lamp" .. n] then
 					local both = not trip.lamps[if n % 2 == 1 then n + 1 else n - 1] -- a dark row costs courage
@@ -847,6 +847,63 @@ function Bot.tasks(self: Bot): { Task }
 					end
 				end)
 			end
+		end
+	end
+	-- what today's twist asks for
+	local today = trip :: any
+	local cake = today.cake
+	if cake and not cake.done and cake.left > 0 and cake.tilt > 0.4 and phase == "road" then
+		add("cake", bus.CAKE, 5 + cake.tilt * 6, function()
+			Bot.go(self, bus.CAKE)
+			Bot.hold(self, "cake", 3, function()
+				return cake.tilt > 0.05
+			end)
+		end)
+	end
+	if today.misty and phase == "road" then
+		add("wipe", bus.LEVER.Position, 5, function()
+			Bot.go(self, bus.LEVER.Position)
+			Bot.hold(self, "wipe", 3, function()
+				return today.misty
+			end)
+		end)
+	end
+	local laps = today.laps
+	if laps and phase ~= "caught" and (not me.item or me.item == "bag") then
+		local mine = me.item == "bag" and today.bagIn[self.user]
+		local to: number? = nil
+		local function fits(id: number, owner: number): boolean
+			return trip.riders[owner].rider.home == trip.riders[id].rider.home
+		end
+		if mine and trip.riders[mine] then
+			-- brothers and sisters have the same mark on their bags: whoever still has a wrong one
+			for id, r in trip.riders do
+				local has = laps[id]
+				if
+					not r.alien
+					and not r.rider.costume
+					and fits(id, mine)
+					and not (has and trip.riders[has] and fits(id, has))
+					and (not to or id < to)
+				then
+					to = id
+				end
+			end
+		elseif not mine then
+			for id, owner in laps do
+				if trip.riders[owner] and trip.riders[id] and not fits(id, owner) and (not to or id < to) then
+					to = id
+				end
+			end
+		end
+		local r = to and trip.riders[to]
+		if to and r and not r.arms and not r.up then
+			local at = bus.SEATS[r.seat].at.Position
+			add(if mine then "bag" .. to else "bags", at, if mine then 12 else 6, function()
+				Bot.go(self, at)
+				sleep(self, 0.3)
+				Bot.act(self, "use", "lap:" .. to)
+			end)
 		end
 	end
 	for _, x in trip.mess do

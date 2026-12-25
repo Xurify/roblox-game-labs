@@ -121,6 +121,10 @@ Word rules used throughout:
 | act_break_fight | prompt | two fighting kids | Break up fight |
 | act_move_seat | prompt | empty seat while holding kid | Sit here |
 | act_wake | prompt | sleeping kid at their stop | Wake kid up |
+| act_cake_fix | prompt | cake on its table leans | Straighten |
+| act_wipe | prompt | misty mirror | Wipe |
+| act_lap_take | prompt | kid with another kid's bag | Take bag |
+| act_lap_give | prompt | holding a bag by a kid | Give bag |
 | act_bowl_fill | prompt | dry fish kid | Fill bowl |
 | act_kid_off | prompt | at kid's home stop | Let off |
 | act_horn | prompt | horn button on wheel | no text |
@@ -1206,17 +1210,19 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_end_04 | Marge Novak | run ends, 0 courage | All coat buttons went dark. Rest till morning. |
 | rad_end_05 | Marge Novak | run ends, 0 courage | Out of courage. Warm up back at the workshop. |
 
-### Twists from story.md (7)
+### Twists from story.md (9)
 
 | id | who | when | line |
 |---|---|---|---|
-| rad_tw_01 | Marge Novak | twist: all hedgehogs | Watch your paws around all these hedgehogs today. |
-| rad_tw_02 | Marge Novak | twist: birthday cake | Keep that birthday cake upright on corners. |
-| rad_tw_03 | Marge Novak | twist: power cut | Power cut in town left your dash dim. |
-| rad_tw_04 | Marge Novak | twist: all kids asleep | Whole bus fell asleep before pickup. |
-| rad_tw_05 | Marge Novak | twist: class trip (2x kids) | Class trip today with twice the kids waiting. |
-| rad_tw_06 | Marge Novak | twist: wrong bags | Every kid grabbed the wrong school bag. |
-| rad_tw_07 | Marge Novak | twist: aliens drive for 1 min | Well. The green ones took the wheel. |
+| rad_tw_01 | Marge Novak | twist: all hedgehogs | Every kid is a hedgehog today. Don't brake hard, it scares them. |
+| rad_tw_02 | Marge Novak | twist: birthday cake | Drive smoothly so the birthday cake doesn't tip over. |
+| rad_tw_03 | Marge Novak | twist: power cut | The town power is out and lamps burn down. Keep lighting them. |
+| rad_tw_04 | Marge Novak | twist: all kids asleep | All the kids are sleepy today, so carry them to their doors. |
+| rad_tw_05 | Marge Novak | twist: class trip with twins | It's a class trip with twins. Twins always want the same thing. |
+| rad_tw_06 | Marge Novak | twist: wrong bags | Every kid has the wrong bag. Swap them until the marks match. |
+| rad_tw_08 | Marge Novak | twist: more fakes | Careful at the doors today, there are more fakes than usual. |
+| rad_tw_09 | Marge Novak | twist: fog | It's foggy and the mirror mists up. Wipe it or open a window. |
+| rad_tw_10 | Marge Novak | twist: wind | Strong wind today. Hold the wheel and keep the windows shut. |
 
 ### Kid left behind and mode changes
 
