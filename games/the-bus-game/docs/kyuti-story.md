@@ -17,6 +17,7 @@
 | **Josie always believes Elfi, nearly without exception** | "Josie should for the most part always fully believe Elfi because Elfi is her younger sister and she is looking out for her" |
 | The crew can talk Nika into it or out of it | "maybe you talk to Nika and she realizes how this is a bad idea ... because of X or Y" |
 | Nika is purple and has no teeth. Lana is her sister and a bunny (`kid_56`). The family is called Kyuti | |
+| **Lana is the only land animal in the game who lives in the water and wears a bowl of air.** Nobody else, not in a costume, a story or a later family | "Lana is the only land animal that lives in the water and has a bowl like this" |
 | The bus stops at the dock; the five favors for Lana | "this makes sense I think" |
 
 Everything below fills this in. It is **our** work, to be built, and the owner may change any of it: Tavi, Bo, Benno, Josie, the walkie-talkie, what Elfi did, why the aliens took the kids, the reasons, the name Buckley.
