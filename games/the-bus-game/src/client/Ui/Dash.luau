@@ -57,9 +57,6 @@ local rung = 0
 local storm: { left: number, need: number, done: number }? = nil
 local corner = "left"
 
-local hint: Frame? = nil
-local hintText: TextLabel? = nil
-
 local function round(o: GuiObject, by: number)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, by)
@@ -86,16 +83,58 @@ local function flat(
 	return f
 end
 
-local function key(parent: Instance)
-	local h = Set.frame(parent, "HornKey", 164, 58, 0, 0, 4)
-	h.AnchorPoint = Vector2.zero
-	h.Visible = false
-	Move.scale(h, 1)
-	round(flat(h, "Back", 0, 0, 164, 58, NAVY, 1), 14)
-	round(flat(h, "Key", 9, 9, 40, 40, hex("F2B63A"), 2), 9)
-	hintText = Set.text(h, "F", 27, Look.INK, 29, 28, 40, 34, { z = 3 })
-	Set.text(h, Words.get("hud_horn"), 29, CREAM, 62 + 46, 28, 92, 36, { left = true, z = 3 })
-	hint = h
+-- What each key does at the wheel. A row goes as soon as you have used it
+local KEYS = {
+	{ id = "steer", word = "ctl_steer", keys = "A D", pad = "LS" },
+	{ id = "brake", word = "ctl_brake", keys = "S", pad = "LT" },
+	{ id = "horn", word = "hud_horn", keys = "F", pad = "B" },
+	{ id = "leave", word = "ctl_leave", keys = "E", pad = "X" },
+}
+type Hint = { id: string, frame: Frame, letter: TextLabel, keys: string, pad: string, k: Move.Spring, y: Move.Spring }
+local hints: { Hint } = {}
+local used: { [string]: boolean } = {}
+local drives = false
+local K = Enum.KeyCode
+local PRESS: { [Enum.KeyCode]: string } = {
+	[K.A] = "steer",
+	[K.D] = "steer",
+	[K.S] = "brake",
+	[K.ButtonL2] = "brake",
+	[K.F] = "horn",
+	[K.ButtonB] = "horn",
+}
+local ROW_W, ROW_H = 262, 54
+local function keys(parent: Instance)
+	for _, at in KEYS do
+		local h = Set.frame(parent, "Key_" .. at.id, ROW_W, ROW_H, 0, 0, 4)
+		h.AnchorPoint = Vector2.zero
+		h.Visible = false
+		Move.scale(h, 1)
+		round(flat(h, "Back", 0, 0, ROW_W, ROW_H, NAVY, 1), 14)
+		round(flat(h, "Key", 8, 8, 70, 38, hex("F2B63A"), 2), 9)
+		local letter = Set.text(h, at.keys, 26, Look.INK, 43, 27, 64, 34, { z = 3 })
+		Set.text(h, Words.get(at.word), 28, CREAM, 90 + 82, 27, 164, 36, { left = true, z = 3 })
+		table.insert(hints, {
+			id = at.id,
+			frame = h,
+			letter = letter,
+			keys = at.keys,
+			pad = at.pad,
+			k = Move.spring(0, 11, 0.8),
+			y = Move.spring(0, 13, 0.85),
+		})
+	end
+	UserInputService.InputBegan:Connect(function(i)
+		local id = PRESS[i.KeyCode]
+		if drives and id then
+			used[id] = true
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(i)
+		if drives and i.KeyCode == K.Thumbstick1 and math.abs(i.Position.X) > 0.5 then
+			used.steer = true
+		end
+	end)
 end
 function Dash.build(parent: Instance)
 	for _, id in ORDER do
@@ -162,7 +201,7 @@ function Dash.build(parent: Instance)
 			tense = false,
 		}
 	end
-	key(parent)
+	keys(parent)
 end
 -- On a phone the letters are at least 22 pixels high: a wider panel, larger words, the bar a little lower
 local shaped = false
@@ -273,30 +312,42 @@ local function tell(p: Panel, row: Gauge.Row)
 	end
 end
 
--- the one key nobody finds by looking around: shown while you drive your first legs, until you have pressed it
-local hintK = Move.spring(0, 11, 0.8)
+-- the keys nobody finds by looking around
 local drove = 0
 function Dash.honked()
-	drove = 99
+	used.horn = true
 end
-local function horn(dt: number, on: boolean, f: number, v: Vector2)
-	local h = hint
-	if not h then
-		return
-	end
+local function wheel(dt: number, on: boolean, f: number, v: Vector2)
+	drives = on
 	if on then
 		drove += dt
 	end
-	hintK.to = if on and drove > 2 and drove < 16 then 1 else 0
-	local k = hintK:step(dt)
-	Set.fade(h, k)
-	h.Position = UDim2.fromOffset(22 * f - Set.slip(k, 22 * f), v.Y - (22 + 58) * f)
-	local s = h:FindFirstChildOfClass("UIScale")
-	if s then
-		s.Scale = f
-	end
-	if hintText then
-		hintText.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "B" else "F"
+	local pad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	local y = v.Y - 22 * f
+	for i = #hints, 1, -1 do
+		local h = hints[i]
+		-- how to get up is said for a moment only: nobody should do it while driving
+		local gone = used[h.id] or drove > (if h.id == "leave" then 20 else 60)
+		h.k.to = if on and drove > 1 and not gone then 1 else 0
+		local k = h.k:step(dt)
+		Set.fade(h.frame, k)
+		if h.k.to > 0 then
+			y -= ROW_H * f
+			h.y.to = y
+			y -= 7 * f
+		end
+		if k < 0.05 then
+			h.y.x, h.y.v = h.y.to, 0
+		end
+		h.frame.Position = UDim2.fromOffset(22 * f - Set.slip(k, 22 * f), h.y:step(dt))
+		local s = h.frame:FindFirstChildOfClass("UIScale")
+		if s then
+			s.Scale = f
+		end
+		local text = if pad then h.pad else h.keys
+		if h.letter.Text ~= text then
+			h.letter.Text = text
+		end
 	end
 end
 
@@ -342,7 +393,7 @@ function Dash.step(dt: number, state: any, kids: () -> number, user: number, on:
 	-- below Roblox's own buttons; with a finger beside the cog
 	local x0 = if left then (if touch then 92 else 22 * f) else 26 * f
 	local y = if left then (if touch then 66 else math.max(66, 116 * f)) else v.Y - 24 * f
-	horn(dt, on and not touch and state ~= nil and state.phase == "road" and state.driver == user, f, v)
+	wheel(dt, on and not touch and state ~= nil and state.phase == "road" and state.driver == user, f, v)
 	for i = 1, #ORDER do
 		local id = ORDER[if left then i else #ORDER + 1 - i]
 		local p, row = panels[id], now[id]

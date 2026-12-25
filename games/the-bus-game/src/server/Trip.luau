@@ -251,6 +251,7 @@ end
 
 -- a place on a bench for one of the crew
 local chairs: { [number]: Seat } = {}
+local satAt: { [number]: number } = {}
 local function sit(user: number, n: number?)
 	local old = chairs[user]
 	chairs[user] = nil
@@ -281,7 +282,7 @@ local function sit(user: number, n: number?)
 		seat.Size = Vector3.new(1.6, 1, 1.6)
 		seat.CFrame = BusPlan.SEATS[n].at * CFrame.new(0, -0.5, 0)
 		seat.Parent = body.folder
-		chairs[user] = seat
+		chairs[user], satAt[user] = seat, os.clock()
 		seat:Sit(h)
 	end
 end
@@ -389,12 +390,24 @@ local function where()
 	for _, m in members do
 		local r = root(m.player)
 		if r then
-			run:place(m.player.UserId, r.Position - Vector3.new(0, legs(m.player), 0))
+			local feet = r.Position - Vector3.new(0, legs(m.player), 0)
+			if chairs[m.player.UserId] or run.trip.driver == m.player.UserId then
+				feet = Vector3.new(feet.X, math.max(feet.Y, 0), feet.Z) -- sitting, a tall body has its feet under the floor
+			end
+			run:place(m.player.UserId, feet)
 			-- Jumping out of the physical seat must also release the server's wheel.
 			if run.trip.driver == m.player.UserId and run.now - run.trip.driverAt > 0.5 then
 				local h = r.Parent and r.Parent:FindFirstChildOfClass("Humanoid")
 				if not h or h.SeatPart ~= body.seat then
 					run.trip:wheel(nil)
+				end
+			end
+			-- the same for a bench: who jumps up stands inside the cushion, and would be pushed out of it anywhere
+			local chair = chairs[m.player.UserId]
+			if chair and os.clock() - satAt[m.player.UserId] > 0.7 then
+				local h = r.Parent and r.Parent:FindFirstChildOfClass("Humanoid")
+				if not h or h.SeatPart ~= chair then
+					run:act(m.player.UserId, "use", "stand")
 				end
 			end
 			if r.Position.Y < -40 then

@@ -1203,10 +1203,13 @@ function Trip.place(self: Trip, user: number, at: V)
 	-- between the walls and on the floor. The strip in front of the nose is outside: whoever walks back from a tree there
 	-- was once taken for inside and left standing on the road
 	local was = m.inside
-	m.inside = math.abs(at.X) < self.bus.WIDTH / 2 + 0.2
-		and at.Z > 1.2 - self.bus.LENGTH / 2
-		and at.Z < self.bus.LENGTH / 2 + 0.4
-		and at.Y > -0.7
+	-- A body on a seat hangs lower than one that stands, a tall one with its feet under the floor: once it was taken for outside
+	-- and pulled in through the round door at the back
+	m.inside = m.seat ~= nil
+		or math.abs(at.X) < self.bus.WIDTH / 2 + 0.2
+			and at.Z > 1.2 - self.bus.LENGTH / 2
+			and at.Z < self.bus.LENGTH / 2 + 0.4
+			and at.Y > -0.7
 	if m.inside ~= was then
 		Trip.crew(self) -- the sign with the next step asks where you are
 	end

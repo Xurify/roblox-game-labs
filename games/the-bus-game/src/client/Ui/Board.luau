@@ -1,6 +1,6 @@
 --!strict
 --[[ Board: the clipboard of the driver for everything around the game.
-  Board.show(sheet?, hooks?)    "pause" "settings" "leave" "lost" "save". nil: it goes away
+  Board.show(sheet?, hooks?)    "pause" "keys" "settings" "leave" "lost" "save". nil: it goes away
   Board.isOpen()
 hooks = { leave?, retry?, book?, exit?, go?, sound(name, 0..1)? }     Board.values are the settings, Board.changed(name, value) tells them,
 Board.load(values) puts in those of the save ]]
@@ -252,18 +252,21 @@ local function two(d: Desk.Desk, a: string, act: () -> (), letter: string, b: st
 	Desk.plate(d.frame, Words.get(b), 460 + x, y, 250, 88, other)
 end
 function PAGE.pause(_, b)
-	local y, by = if phone then 170 else 262, if phone then 98 else 90
+	local y, by = if phone then 160 else 230, if phone then 84 else 82
 	Desk.first(line(b, y, Words.get("pause_resume"), close))
-	line(b, y + by, Words.get("pause_settings"), function()
+	line(b, y + by, Words.get("ctl_title"), function()
+		Board.show("keys")
+	end)
+	line(b, y + by * 2, Words.get("pause_settings"), function()
 		Board.show("settings")
 	end)
-	line(b, y + by * 2, Words.get("pause_leave"), function()
+	line(b, y + by * 3, Words.get("pause_leave"), function()
 		Board.show("leave")
 	end)
 	-- the log book lies on the sheet: no word, one looks into it
 	local book = hooks.book
 	if book then
-		local bx, at = if phone then 790 else 400, if phone then 270 else 588
+		local bx, at = if phone then 790 else 400, if phone then 270 else 604
 		local f = Set.frame(b, "Book", 270, 174, bx, at, 5)
 		f.Rotation = 7
 		Set.image(f, "logbook", 135, 87, 1, 0.27)
@@ -272,6 +275,51 @@ function PAGE.pause(_, b)
 			book()
 		end, f, { hover = 1.05 })
 	end
+end
+-- { word, keyboard, gamepad, picture of the button for a finger }. The last four are for whoever drives
+local KEYS: { { string } } = {
+	{ "ctl_walk", "W A S D", "LS", "" },
+	{ "ctl_use", "E", "X", "do_take" },
+	{ "ctl_other", "Q", "Y", "" },
+	{ "ctl_point", "R", "RS", "do_paw" },
+	{ "ctl_sing", "G", "Up", "do_music" },
+	{ "ctl_menu", "P", "Select", "cog" },
+	{ "ctl_steer", "A D", "LS", "do_right" },
+	{ "ctl_brake", "S", "LT", "do_slow" },
+	{ "hud_horn", "F", "B", "do_horn" },
+	{ "ctl_leave", "E", "X", "do_off" },
+}
+function PAGE.keys(d, b)
+	local input = UserInputService.PreferredInput
+	local touch = input == Enum.PreferredInput.Touch
+	local pad = input == Enum.PreferredInput.Gamepad
+	local right = if phone then Set.frame(b, "Right", 520, WIDE.h, 800, WIDE.h / 2, 3) else b
+	local n = 0
+	for i, k in KEYS do
+		if touch and k[4] == "" then
+			continue
+		end
+		n += 1
+		local wheel = i > 6
+		local f = if phone and wheel then right else b
+		local y = if phone
+			then 156 + (if wheel then i - 7 else n - 1) * 54
+			else 200 + (n - 1) * 46 + (if wheel then 16 else 0)
+		if touch then
+			local icon = Set.image(f, k[4], 128, y, 4)
+			local most = math.max(icon.Size.X.Offset, icon.Size.Y.Offset, 1)
+			icon.Size = UDim2.fromOffset(icon.Size.X.Offset / most * 40, icon.Size.Y.Offset / most * 40)
+		else
+			local cap = Set.frame(f, "Key", 124, 38, 132, y, 4)
+			cap.BackgroundTransparency, cap.BackgroundColor3 = 0, Color3.fromHex("F2B63A")
+			Instance.new("UICorner", cap).CornerRadius = UDim.new(0, 9)
+			Set.text(cap, if pad then k[3] else k[2], 25, Look.INK, 62, 19, 112, 32, { z = 5 })
+		end
+		Set.text(f, Words.get(k[1]), letters() + 2, Look.INK, 360, y, 290, 42, { font = Look.CALM, left = true })
+	end
+	done(d, function()
+		Board.show("pause")
+	end)
 end
 function PAGE.settings(d, b)
 	local function audio()
@@ -359,6 +407,7 @@ end
 local TITLE =
 	{ pause = "pause_title", settings = "set_title", leave = "leave_title", lost = "conn_title", save = "save_title" }
 TITLE.audio = "set_sound"
+TITLE.keys = "ctl_title"
 function Board.show(name: string?, o: Hooks?)
 	if o then
 		hooks = o

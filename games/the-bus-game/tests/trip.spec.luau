@@ -1032,6 +1032,32 @@ return function(t)
 		trip:place(1, vector.create(0, 0, 15))
 		t.eq(trip.members[1].seat, nil, "whoever is somewhere else does not sit")
 	end)
+	t.test("a tall body on a seat hangs below the floor and is still on the bus", function()
+		local trip, pass = go({ 1 })
+		kids(trip)
+		t.eq(trip.phase, "road")
+		trip:act(1, "wheel", false)
+		local n = 12
+		local used = {}
+		for _, r in trip.riders do
+			used[r.seat] = true
+		end
+		while used[n] do
+			n -= 1
+		end
+		local at = BusPlan.SEATS[n].at.Position
+		trip:place(1, vector.create(at.X, 0, at.Z))
+		trip:act(1, "use", "seat:" .. n)
+		t.eq(trip.members[1].seat, n)
+		trip:place(1, vector.create(at.X, -1.4, at.Z))
+		t.ok(trip.members[1].inside)
+		t.ok(not heard(pass(3), "rope"), "nobody pulls in who sits on the bus")
+		t.eq(trip.members[1].seat, n)
+		trip:act(1, "use", "stand")
+		trip:place(1, vector.create(14, -1.5, 0))
+		t.ok(not trip.members[1].inside, "beside the bus is outside")
+		t.ok(heard(pass(2), "rope"), "who is left on the road is still fetched")
+	end)
 	-- ------------------------------------------------------------ harmless accidents (docs/what-connects.md, number 4)
 	t.test("foam, box and brake: a laugh, never courage, never twice within 10 s", function()
 		local trip, pass = go({ 1, 2, 3 }, { trip = 4 })

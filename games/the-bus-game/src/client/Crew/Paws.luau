@@ -22,7 +22,7 @@ Built around a spring-damped contact rig:
   Paws.arms(on)             open arms in the doorway
   Paws.courage(k, top)      five glowing buttons on the left sleeve + hood edges
   Paws.curl(on)             curled into the hood ball
-  Paws.sticky(seconds)      sticky alien goo
+  Paws.sticky(seconds)      both paws up after grabbing a real kid. Clean ones: slime is for fakes
   Paws.point()              quick point gesture
   Paws.horn()               the right paw on the red button of the wheel
   Paws.nozzleCFrame()       world CFrame of the held extinguisher nozzle tip (for foam stream)
@@ -64,7 +64,6 @@ type Arm = {
 	paw: Bit,
 	shut: Bit,
 	closed: number,
-	goo: Bit?,
 	at: Vector3, -- wrist in camera space
 	vel: Vector3,
 	from: Vector3, -- elbow in camera space
@@ -414,7 +413,7 @@ local spraying = false
 local extCharge = 1.0
 local extSputter = 0
 local seen = 0
-local gooey = 0
+local sorry = 0
 local flinch = 0
 local pointing = 0
 local workAt: Vector3? = nil
@@ -486,7 +485,6 @@ local function dress()
 					paw = bit(if s > 0 then set.right else set.left, m, Animals.SPEC[name].paw),
 					shut = bit(if s > 0 then set.rightShut else set.leftShut, m, Animals.SPEC[name].paw),
 					closed = 0,
-					goo = nil,
 					at = v3(s * 0.6, -1.1, -1.0),
 					vel = Vector3.zero,
 					from = v3(s * 0.9, -1.5, -0.5),
@@ -861,7 +859,7 @@ function Paws.curl(on: boolean)
 	openV = if on then -14 else 12
 end
 function Paws.sticky(a: any, b: any?)
-	gooey = tonumber(if a == Paws then b else a) or 0
+	sorry = tonumber(if a == Paws then b else a) or 0
 end
 function Paws.reach(at: Vector3, _: number?)
 	Paws.action("reach", at, 1)
@@ -969,7 +967,7 @@ function Paws.step(camera: Camera, dt: number)
 	flinch = math.max(0, flinch - dt * 1.6)
 	pointing = math.max(0, pointing - dt)
 	seen = math.max(0, seen - dt)
-	gooey = math.max(0, gooey - dt)
+	sorry = math.max(0, sorry - dt)
 	extSputter = math.max(0, extSputter - dt)
 
 	-- Advance timed 3-phase action
@@ -1282,9 +1280,9 @@ function Paws.step(camera: Camera, dt: number)
 			wantsShut = false
 		end
 
-		-- 6. STICKY GOO (disgusted wiggling paws held out)
-		if gooey > 0 and not thingCF then
-			targetWrist = spot(s * 0.42, -0.46 + sin(time * 10 + s * 1.8) * 0.022, 1.18)
+		-- 6. SORRY (both paws up and still: that was a real kid)
+		if sorry > 0 and not thingCF then
+			targetWrist = spot(s * 0.42, -0.4 + sin(time * 2.2) * 0.008, 1.18)
 			targetRot = pawMatrix(v3(-s * 0.22, 0.24, -0.94), v3(-s * 0.4, 0.9, 0))
 			targetElbow = targetWrist + v3(s * 0.34, -0.44, 0.46)
 			wantsShut = false
@@ -1552,15 +1550,6 @@ function Paws.step(camera: Camera, dt: number)
 			end
 		end
 
-		if gooey > 0 then
-			if not a.goo then
-				a.goo = bit(Figure.goo(), m, 1.05)
-			end
-			place(a.goo :: Bit, pawCF * cf(0, -0.04 * k, 0), k)
-		elseif a.goo then
-			a.goo.part:Destroy()
-			a.goo = nil
-		end
 		if s < 0 then
 			me.shown += (me.k - me.shown) * (1 - exp(-dt * 5))
 		end

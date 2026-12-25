@@ -118,7 +118,7 @@ Word rules used throughout:
 | hud_calls | gauge | after a parent rings, and from 3 on | Angry calls |
 | hud_seconds | gauge | storm | {n} s |
 | hud_of | gauge | kids and calls | {n}/{m} |
-| hud_horn | key hint | first drives, until the horn was used | Horn |
+| hud_horn | key hint | at the wheel until used, and on the controls page | Horn |
 | hud_break_out | timer | 60-second escape window | Break out: {n}s |
 | hud_broke_free | banner | escaped storm cloud (sky clears + radio) | no text |
 | road_title | sign | two exits out of workshop | Pick a road |
@@ -405,6 +405,16 @@ Word rules used throughout:
 | pause_title | screen | pause menu | Paused |
 | pause_resume | button | return to bus | Resume |
 | pause_settings | button | open settings | Settings |
+| ctl_title | screen | what every key does | Controls |
+| ctl_walk | label | controls page | Walk |
+| ctl_use | label | controls page | Use, grab |
+| ctl_other | label | controls page | Second choice |
+| ctl_point | label | controls page | Point |
+| ctl_sing | label | controls page | Hold to sing |
+| ctl_menu | label | controls page | Menu |
+| ctl_steer | key hint | at the wheel, until used | Steer |
+| ctl_brake | key hint | at the wheel, until used | Brake |
+| ctl_leave | key hint | at the wheel, for a moment | Leave wheel |
 | pause_leave | button | leave current run | Leave bus |
 | leave_title | dialog | confirm leaving run | Leave this run? |
 | leave_body | dialog | confirm leaving run | Your coins and progress stay safe. The bus keeps going without you. |

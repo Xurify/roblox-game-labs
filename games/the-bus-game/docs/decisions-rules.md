@@ -354,3 +354,6 @@ From trip 11 on, wherever the bus dives. Rules in `Sim/Plan`, `Sim/Trip` (`fillB
 - **Not built: Rory's story.** None of the four stories has any code yet, so there is no way "the other stories work" to follow.
 
 Simulated, 20 runs of five trips, careful crews: trips 1 to 10 are the same to the last digit. Trips 11 to 15, before and after: two, three and four players finish 20 of 20 both times, 6.9, 6.9 and 6.8 minutes a trip both times. One alone needs 14.2 instead of 13.6 minutes a trip; no solo run gets through five trips within the simulated hour, before or after. Bots fill 82 to 96 % of the bowls that ask. From trip 21 on, solo runs that get through five trips within the hour go from 7 to 3 of 20.
+
+## A wrong grab leaves no slime (2026-12-25)
+The owner grabbed a real kid, had slime on both paws and asked why. It said the opposite of what is true: slime belongs to fakes. Now the kid complains and sulks, you hold up clean paws and can do nothing for 3 s instead of 8. The lead, the courage and the mood it costs are as before, so grabbing everybody still does not pay.

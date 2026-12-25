@@ -112,7 +112,7 @@ Two in every trip. The first has a card and gets on at the shelter or school; it
 3. `eye` for 2 s after each mischief and otherwise every 12 s, to the one at the wheel only. When the driver gets up, the alien stays as it is for 8 s.
 4. Honest tests: cocoa or blanket given to it: `odd` (floats, hovers). `brake`: when the driver goes from full speed to the pedal, or over a bump: `squeak` with its place, for those inside.
 5. `grab` right: `plop`, then up to 3 `hop`s of 0.6 s, each followed by 1.2 s of panting in which it can be grabbed within 7 studs. It hops away from the nearest crew member; with somebody on both sides within 9 studs it cannot hop. After the third it sits still. Caught: item `alien` in the hand, `box` at the box. Put down nowhere else; after 20 s it wriggles free.
-6. `grab` wrong: that kid's mood -0.3, the grabber cannot use anything for 8 s (`sticky`). Nothing else.
+6. `grab` wrong: that kid's mood -0.3, the grabber holds both paws up and cannot use anything for 3 s (`sticky`). No slime: slime is only ever the sign of a fake.
 7. A copy at the home of the one it copies: `twins`, 8 s, both stand at the door. Grabbed right: as above without hops. Time over: both get off and the ticket has the photograph.
 
 ### Lead, courage and lamps, start values

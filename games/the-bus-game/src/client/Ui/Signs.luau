@@ -80,8 +80,10 @@ export type Signs = typeof(setmetatable(
 ))
 
 local layer: ScreenGui? = nil
--- the cog for a finger. With keys P does it, on a gamepad the button beside the middle
+-- the cog: for a finger below Roblox's own buttons, with keys beside them and with its letter, because a hidden mouse cannot
+-- press it. On a gamepad the button beside the middle
 local tab: TextButton? = nil
+local tabKey: Frame? = nil
 local papers: { [Model]: TripTypes.Card } = {}
 local reading: TripTypes.Card? = nil
 local known: { [string]: boolean }? = nil
@@ -180,6 +182,11 @@ function Signs.new(kit: any): Signs
 		pause(s)
 	end, cog)
 	cog.Visible = false
+	local letter = Set.frame(cog, "Key", 40, 40, 84, 32, 3)
+	letter.BackgroundTransparency, letter.BackgroundColor3 = 0, Color3.fromHex("F2B63A")
+	Instance.new("UICorner", letter).CornerRadius = UDim.new(0, 9)
+	Set.text(letter, "P", 27, Color3.fromHex("2A2145"), 20, 20, 34, 34, { z = 4 })
+	tabKey = letter
 	local play: any = kit.sound
 	if play then
 		Move.sound = function(name: string, volume: number?)
@@ -562,9 +569,17 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 		end
 	end
 	if tab then
-		(tab.Parent :: Frame).Visible = not busy
-			and self.kit.me ~= nil
-			and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		local input = UserInputService.PreferredInput
+		local cog = tab.Parent :: Frame
+		cog.Visible = not busy and self.kit.me ~= nil and input ~= Enum.PreferredInput.Gamepad
+		local finger = input == Enum.PreferredInput.Touch
+		if tabKey then
+			tabKey.Visible = not finger
+		end
+		local free = GuiService.TopbarInset
+		cog.Position = if finger
+			then UDim2.fromOffset(46, 108)
+			else UDim2.fromOffset(free.Min.X + 40, math.max(32, (free.Min.Y + free.Max.Y) / 2))
 	end
 	self.strip.step(dt, if drive then drive.dist else nil, if drive then drive.lead else nil)
 	Over.patience = Tune.WAIT
