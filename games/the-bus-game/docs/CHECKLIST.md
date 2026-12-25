@@ -56,6 +56,16 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [x] Parts that change the bus, paints, the drying rack, second floor
 - [x] Harmless accidents between friends: foam, hats, sitting down when somebody brakes
 
+- [ ] Control panel beside the wheel: heating for each row of seats (rows A to E), all windows shut with one button. *cloud, next*
+- [ ] Power for three things at once; a fourth blows the fuse, and the fuse box is at the back. A fourth place in the shop. *cloud, next*
+- [ ] The red button without a label. *cloud, next*
+- [ ] A frozen kid is thawed on its seat with heating and a blanket, not carried. *cloud, next*
+- [ ] Lock the wheel for ten seconds on a straight road and run back to help. *cloud, next*
+- [ ] Things that roll down the aisle when somebody drives wildly. *cloud, next*
+- [ ] A bored kid who walks to the front to press the red button. *cloud, next*
+- [ ] Lights, wipers, door lock and radio on the panel. *planned*
+- [ ] Loose things on the roof, jobs that need two. *planned*
+
 ## 7. People and story
 - [x] Marge, Lou, June, Arthur Cole the boss who rides along
 - [x] Nikita in the spare raincoat: cover for him or point at him, and what follows
@@ -69,10 +79,13 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 All words of the four stories are written (`copy.md`, section 10). None of the four is told in the game yet.
 
 ## 8. How hard it is
-- [ ] Trips 4 and 5 can be lost again. *cloud*
-- [ ] The five ideas of 2026-12-25 (sections 3, 4 and 5). *planned, right after that*
+- [ ] Trips 4 and 5 can be lost again. Built, waits to be merged (PR #43)
+- [ ] Nobody has nothing to do for longer than 15 s from trip 3 on, measured with two simulated players. *cloud, next*
+- [ ] The five ideas of 2026-12-25 (sections 3, 4 and 5). *cloud*
 
 ## 9. Before it goes public
+- [ ] One branch with everything together, to test before anything is merged. *planned, when all parts are done*
+- [ ] Pictures from Studio of that branch: the driver's seat, the rows, the school yard
 - [x] Settings, keyboard, mouse, touch, gamepad, a calmer camera
 - [ ] The owner plays trips 1 to 20 once and says what is wrong
 - [ ] Four real players on one real server
