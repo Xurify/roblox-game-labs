@@ -34,7 +34,10 @@ local function stand(at: Vector3)
 	local r = root()
 	if r and not r.Anchored and not Hands.driving then
 		local y = if math.abs(at.X) > 9 or math.abs(at.Z) > 24 then P.GROUND else 0
-		r.CFrame = CFrame.new(at.X, y + 3, at.Z)
+		-- on the floor, not in it: the server takes whoever hangs below it for somebody outside
+		local h = (r.Parent :: Instance):FindFirstChildOfClass("Humanoid")
+		local legs = if h then h.HipHeight + r.Size.Y / 2 else 3
+		r.CFrame = CFrame.new(at.X, y + legs, at.Z)
 		r.AssemblyLinearVelocity = Vector3.zero
 	end
 	task.wait(0.35)

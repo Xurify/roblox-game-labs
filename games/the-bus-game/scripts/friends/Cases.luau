@@ -62,21 +62,13 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		send("use", what)
 	end
 	local wheel = P.DRIVER.Position + Vector3.new(3, 0, 1)
-	-- like a person: whoever did not get the wheel steps up to it and presses again
+	-- one press has to be enough: a second one would hide a server that does not answer
 	local function drive(name: string)
-		for try = 1, 12 do
-			stand(wheel)
-			send("wheel", true)
-			local limit = os.clock() + 1.2
-			while os.clock() < limit do
-				if Ride.now().state.driver == me.UserId then
-					say("CASE", name, "try", try)
-					return
-				end
-				task.wait(0.1)
-			end
-		end
-		error("No wheel for " .. name)
+		stand(wheel)
+		send("wheel", true)
+		waitFor("wheel " .. name, function(s)
+			return s.state.driver == me.UserId
+		end)
 	end
 	local function resume()
 		waitFor("friend gone", function(s)

@@ -3937,7 +3937,11 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 	if topic == "wheel" then
 		if a == true then
 			local d = self.driver
-			if d == user or m.item == "alien" or m.item == "kid" or not near(self, m, self.bus.DRIVER.Position, 7) then
+			if d == user or m.item == "alien" or m.item == "kid" then
+				return
+			end
+			if not near(self, m, self.bus.DRIVER.Position, 7) then
+				tell(self, "no", { job = "wheel" }, user)
 				return
 			end
 			if (d and not Trip.lazy(self)) or (self.t < (m.barred or 0) and #self.order > 1 and counts(self)) then

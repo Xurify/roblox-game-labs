@@ -82,6 +82,31 @@ return function(t: any)
 		t.eq(run.bolting.lamps.carrier, nil)
 		t.eq(run.list[1].data.coins, 60)
 	end)
+	t.test("the wheel can be taken while the legs still give way after a jump", function()
+		for _, y in { 0, -0.3, -0.38, -0.9 } do
+			local tr = road()
+			tr:act(-1, "wheel", false)
+			t.eq(tr.driver, nil)
+			tr:place(-2, vector.create(P.DRIVER.Position.X + 3, y, P.DRIVER.Position.Z + 1))
+			tr:act(-2, "wheel", true)
+			t.eq(tr.driver, -2, "feet at " .. y)
+		end
+	end)
+	t.test("too far from the wheel the server says no instead of nothing", function()
+		local tr = road()
+		tr:act(-1, "wheel", false)
+		for _, at in { vector.create(0, 0, 20), vector.create(-2, P.GROUND, -16) } do
+			tr:place(-2, at)
+			tr.out = {}
+			tr:act(-2, "wheel", true)
+			t.eq(tr.driver, nil)
+			local said = false
+			for _, e in tr.out do
+				said = said or (e[1] == "no" and e[2].job == "wheel" and e[3] == -2)
+			end
+			t.ok(said, "a no for whoever asked")
+		end
+	end)
 	t.test("the wheel becomes available to a friend when the driver goes idle", function()
 		local tr = road()
 		tr:act(-2, "wheel", true)
