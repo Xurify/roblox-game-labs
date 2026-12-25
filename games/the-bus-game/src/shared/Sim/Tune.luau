@@ -358,7 +358,7 @@ Tune.HORN_AGAIN = 0.8 -- seconds between two blasts
 Tune.HORN_REACH = 6 -- studs from the wheel, while nobody drives
 -- home: the bus stops so far before its place in the hall. The gate swings out 26 studs, the nose of the bus is 24 before its middle
 Tune.GATE = 96
-Tune.TOWN_WAIT = 25 -- so long the bus waits in the hall for a slow computer that still builds the town
+Tune.TOWN_WAIT = 90 -- so long the bus waits in the hall for a slow computer that still builds the town
 Tune.GATE_OPENS = 1.7
 Tune.GATE_SPEED = 26
 Tune.BREAK = 90 -- at Lou's, only when somebody on board is a stranger
