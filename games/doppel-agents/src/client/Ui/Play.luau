@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Looks = require(ReplicatedStorage.Shared.Sim.Looks)
+local Suspicion = require(ReplicatedStorage.Shared.Sim.Suspicion)
 local Kit = script.Parent.Parent.Kit
 local Icons = require(Kit.Icons)
 local Motion = require(Kit.Motion)
@@ -410,6 +411,10 @@ function Play.create(cb: Callbacks): any
 		c.root.Visible = i <= 2
 		cards[id] = c
 	end
+	local accuse = card(8, "ACCUSE", "eye", "Q", P.burgundy, function()
+		cb.onGadget("accuse")
+	end, 8)
+	accuse.root.Visible = true
 	local pistol = card(9, "PISTOL", "crosshairs", "F", P.red, cb.onLoud, 9)
 	pistol.root.Visible = false
 
@@ -964,7 +969,12 @@ function Play.create(cb: Callbacks): any
 			)
 		elseif kind == "vault" and string.find(text, "open") then
 			Sfx.play("vault")
-			band("VAULT OPEN", "Bring two pages of intel", P.burgundy, { P.ivory, P.ochre }, 2.2)
+			local inChase = state ~= nil and (state.exposed > 0 or state.chase)
+			if not Suspicion.bannerAllowedDuringChase("vault", inChase) then
+				wire("Vault open. Bring two pages of intel", "lock-open", P.burgundy)
+			else
+				band("VAULT OPEN", "Bring two pages of intel", P.burgundy, { P.ivory, P.ochre }, 2.2)
+			end
 		elseif kind == "extract" then
 			Sfx.play("reward")
 			if string.find(text, Players.LocalPlayer.DisplayName, 1, true) == 1 then
@@ -978,7 +988,11 @@ function Play.create(cb: Callbacks): any
 			task.spawn(function()
 				-- Good news waits until nobody is after you.
 				local till = os.clock() + 25
-				while state and (state.exposed > 0 or state.chase) and os.clock() < till do
+				while
+					state
+					and not Suspicion.bannerAllowedDuringChase("rankup", state.exposed > 0 or state.chase)
+					and os.clock() < till
+				do
 					task.wait(0.4)
 				end
 				band(parts[1], "New for you: " .. (parts[2] or ""), P.ivory, { P.burgundy, P.teal, P.ink }, 2.8)
