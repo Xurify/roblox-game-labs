@@ -2193,8 +2193,8 @@ function hear.carry(d)
 			plainCall(D.crew.paws, "handHold", nil)
 		end
 	end
-	local own = d.item and string.sub(d.item, 1, 4) == "own_"
-	D.kit.sound(if own then "take_bag" elseif d.item then "take_" .. d.item else "put_back")
+	local theirs = d.item and string.sub(d.item, 1, 4) == "own_"
+	D.kit.sound(if theirs then "take_bag" elseif d.item then "take_" .. d.item else "put_back")
 end
 function hear.charge(d)
 	charge = d

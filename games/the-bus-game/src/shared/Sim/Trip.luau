@@ -3995,9 +3995,6 @@ for name, f in
 		end,
 		sly = Trip.sly,
 		cooled = Trip.cooled,
-		cared = function(self: Trip, r: R)
-			pieces(self, "cared", r)
-		end,
 		copyNow = Trip.copyNow,
 		wheel = Trip.wheel,
 	} :: { [string]: any }
