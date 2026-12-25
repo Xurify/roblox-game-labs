@@ -1890,11 +1890,7 @@ function hear.bold(d)
 			end
 		elseif d.on then
 			fig.front = true
-			call(
-				fig.f,
-				"place",
-				cf(d.at) * (if d.what == "wheel" then cf() else OUTWARD * CFrame.Angles(0, math.pi, 0))
-			)
+			call(fig.f, "place", cf(d.at) * (if d.what == "wheel" then cf() else OUTWARD))
 			call(clues, "front", fig.f, d.what)
 		else
 			-- up from its seat and to the front, for everybody to see
@@ -3294,7 +3290,11 @@ local function offers(): { [string]: any }
 	end
 	-- nobody drives out of the gate before there is a road behind it
 	local free = not state.driver or (state.driver ~= me.UserId and state.relieve == state.driver)
-	if free and not (state.bold and state.bold.what == "wheel") and (phase ~= "workshop" or D.road.scene ~= nil) then
+	if
+		free
+		and not (state.bold and state.bold.on and state.bold.what == "wheel")
+		and (phase ~= "workshop" or D.road.scene ~= nil)
+	then
 		add("wheel", BusPlan.DRIVER.Position + v3(0, 1.2, -1.4), "drive", {
 			range = 7,
 			act = function()

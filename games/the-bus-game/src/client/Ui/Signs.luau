@@ -218,7 +218,11 @@ end
 function Signs.lead(self: Signs, by: number)
 	self.strip.lead(by)
 end
-function Signs.want(_: Signs, figure: any, want: string?, gave: boolean?)
+function Signs.want(self: Signs, figure: any, want: string?, gave: boolean?)
+	local rings = (self :: any).rings
+	if rings and want ~= "frozen" then
+		rings[figure] = nil -- it may also come home, or be carried off, before the clock is over
+	end
 	Over.want(figure, want, gave)
 end
 function Signs.doubt(_: Signs, figure: any, on: boolean)

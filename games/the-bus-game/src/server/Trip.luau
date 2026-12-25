@@ -616,7 +616,8 @@ function Trip.testing(player: Player, what: any, value: any)
 		end
 	else
 		run.trip:test(what, value)
-		if what == "clock" or what == "trouble" or what == "wave" or what == "steal" then
+		local planned = what == "clock" or what == "trouble" or what == "wave" or what == "steal"
+		if planned or what == "ail" or what == "clash" then
 			-- the plan itself has changed: everybody builds what they see again
 			for _, o in run.list do
 				run:hello(o.user)
