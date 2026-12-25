@@ -408,12 +408,13 @@ return function(t)
 			local x = with(step[1], step[2], 2)
 			local first = x:state()
 			goTo(x, x.tale.leg)
-			for _, seconds in { 0.6, 2, 3, 2, 12 } do
-				for _, e in pass(x, seconds, answer) do
+			for i, seconds in { 0.6, 2, 3, 2, 12 } do
+				-- first they only look, so that the question is open for a while
+				for _, e in pass(x, seconds, if i > 3 then answer else nil) do
 					Follow.replay(first, e[1], e[2])
 				end
 				local now = x:state()
-				tested += if now.story then 1 else 0
+				tested += if now.story and now.story.ask then 1 else 0
 				t.eq(now.story and now.story.id, first.story and first.story.id)
 				t.eq(now.story and now.story.ask, first.story and first.story.ask)
 				t.eq(now.story and now.story.how, first.story and first.story.how)
@@ -424,7 +425,7 @@ return function(t)
 				end
 			end
 		end
-		t.ok(tested >= 5)
+		t.ok(tested >= 3, "the question was open " .. tested .. " times")
 	end)
 
 	t.test("what hangs in the bus and at Lou's follows from what was told", function()

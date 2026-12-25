@@ -23,7 +23,7 @@ local function band(b: B, path: { Vector3 }, wide: Vector3, thick: number)
 	for i = 1, #line - 1 do
 		local a, z = line[i], line[i + 1]
 		if (z - a).Magnitude > 1e-3 then
-			local look = CFrame.fromMatrix((a + z) / 2, wide.Unit, wide.Unit:Cross((a - z).Unit), (a - z).Unit)
+			local look = CFrame.fromMatrix((a + z) / 2, wide.Unit, (a - z).Unit:Cross(wide.Unit), (a - z).Unit)
 			b:box(
 				v3(wide.Magnitude, thick, (z - a).Magnitude * 1.16),
 				thick * 0.42,
@@ -65,7 +65,7 @@ local MAKE: { [string]: { Piece } } = {
 				)
 				b:lathe({ v2(0.12, 0.22), v2(0.13, 0.27), v2(0, 0.28) }, 12, nil, CORAL)
 				b:box(v3(1, 0.03, 0.2), 0.012, cf(0.7, 0.03, 0.22), WOOL)
-				for i = 0, 6 do
+				for i = 0, 3 do
 					b:box(
 						v3(0.03, 0.012, if i % 2 == 0 then 0.14 else 0.08),
 						0.004,
@@ -171,8 +171,8 @@ local MAKE: { [string]: { Piece } } = {
 			key = "soft",
 			make = function(b)
 				b:tube({ v3(0, 0, 0), v3(0, -1.05, 0) }, 0.025, 5, CREAM)
-				b:lathe({ v2(0, -1.02), v2(0.24, -1.05), v2(0.28, -1.14), v2(0.24, -1.18) }, 8, nil, CORAL)
-				b:lathe({ v2(0.24, -2.02), v2(0.28, -2.06), v2(0.24, -2.14), v2(0, -2.16) }, 8, nil, CORAL)
+				b:lathe({ v2(0.24, -1.18), v2(0.28, -1.14), v2(0.24, -1.05), v2(0, -1.02) }, 8, nil, CORAL)
+				b:lathe({ v2(0, -2.16), v2(0.24, -2.14), v2(0.28, -2.06), v2(0.24, -2.02) }, 8, nil, CORAL)
 				for i = 0, 7 do
 					local a = i / 8 * 2 * pi
 					local d = v3(cos(a), 0, sin(a))
