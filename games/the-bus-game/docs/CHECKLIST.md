@@ -182,3 +182,16 @@ Four jobs at the same time, briefs in `docs/briefs/`: `inside-revamp`, `blimp`, 
 
 **Already there:** no last trip, one new thing a trip, big storm on every fifth trip, surprises from 21.
 **Not taken over:** only more and denser trouble for ever, and starting from the first shift again each time (we have stages).
+
+## Robux, after the first test (2026-12-25)
+**Decided by the owner:** a plan now, building later. All four looks go on the list. "Nobody can pay to get up again" no longer holds; Animal Hospital sells it too. It should tie in with the endless trips. Whole plan with prices: [`robux.md`](robux.md).
+
+- [ ] Coats and caps, for good or for one evening
+- [ ] Bus looks: paint, horn, dashboard toys
+- [ ] Private yard for friends
+- [ ] Supporter pass
+
+**My proposal, waiting for the first test:**
+- [ ] Up again, help a friend up, everybody up. The free ways stay
+- [ ] Keep going, when the storm has caught the bus. Best trip counts only without it
+- [ ] Some looks can only be earned, one every ten trips
