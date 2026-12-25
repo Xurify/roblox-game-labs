@@ -541,6 +541,12 @@ Word rules used throughout:
 | urg_late | urgent | a kid runs after the bus | Kid behind us |
 | urg_windows | urgent | windows open before or under water | Shut windows |
 | urg_lights | urgent | the Lantern Fish is looking for light | Lights off |
+| urg_curtains | urgent | the Big Eye looks in | Shut the curtains |
+| urg_honk | urgent | the Other Bus drives beside us | Honk twice |
+| urg_still | urgent | the Substitute walks through the bus | Stand still |
+| urg_prints | urgent | wet prints come up the aisle | Wipe the wet prints |
+| urg_left | urgent | the station that is none | Stay left |
+| urg_blink | urgent | two lights in the mist | Steer to the blinking light |
 | urg_aloft | urgent | kid floating under the ceiling | Pull kid down |
 | urg_burner | urgent | the fire under the balloon is low | Feed the fire |
 | urg_sew | urgent | a seam of the balloon is open | Patch the blimp |
@@ -2025,9 +2031,9 @@ Every danger from `dangers.md` with an improved name where helpful, 2 radio hint
 | dng_eye_r1 | Marge Novak | radio hint (accurate, sign only) | Everything went dead quiet and it followed route one home. |
 | dng_eye_r2 | Marge Novak | radio hint (harmlessly wrong) | Big round eye at the glass? Just a curious whale. |
 | dng_eye_k1 | kid | underwater goes silent | Hey, where'd all the fish go? |
-| dng_eye_k2 | kid | Big Eye appears | Get down, it's looking in here! |
+| dng_eye_k2 | kid | Big Eye appears | It's looking in here! Shut the curtain! |
 | dng_eye_k3 | kid | ducking under seats | Is it blinking or is that me? |
-| dng_eye_e1 | kid | Big Eye swims away | It's gone. Ow, my knees hurt. |
+| dng_eye_e1 | kid | Big Eye swims away | It's gone. Can we open them again? |
 | dng_eye_e2 | kid | Big Eye swims away | I found a crayon under the seat. |
 | dng_eye_log | log book | scribbled driver rule | Dead quiet underwater: draw the curtains on that side. |
 
@@ -2059,6 +2065,7 @@ Every danger from `dangers.md` with an improved name where helpful, 2 radio hint
 | dng_stn_k3 | kid | approaching wrong station | Nobody's in the booth, why's it open? |
 | dng_stn_e1 | kid | passed wrong station safely | All its lights went out when we passed. |
 | dng_stn_e2 | kid | passed wrong station safely | I saw the sign turn around to watch. |
+| dng_stn_price | sign | on the board of the wrong station | GAS FOR SOCKS |
 | dng_stn_log | log book | scribbled driver rule | Nonsense price sign, moving hose: stay left, never pull in. |
 
 ### 9.13 The Kid in the Costume (from Trip 3, log book)

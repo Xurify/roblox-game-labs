@@ -64,6 +64,8 @@ The standard first-trip command above exited 0. It returned to the workshop in 2
 
 The seven cues of the dive (`to_dive`, `to_surface`, `sub_creak`, `danger_lantern*`) were measured alone on 2026-12-24 with `SHOW=danger_lantern,sub_creak,to_dive,to_surface bash scripts/demo.sh Sounds 60`. Their attack column is an upper bound, taken from the rows above that use the same recordings.
 
+The cues of the six later dangers (`danger_sub_*`, `danger_other_*`, `danger_boots_*`, `danger_station*`, `danger_eye*`, `danger_light*`) were measured the same way on 2026-12-25, with the same upper bound for the attack.
+
 One row per cue. Includes sign names and dispatch targets, dynamic item and dialogue names, automatic beds and passenger variants. The folk/ prefix distinguishes the separate passenger book. The 497 rows include 326 bus events, 38 UI aliases, 107 passenger variants and 26 continuous loops. Of the 471 short cues, 395 combine multiple cuts and 76 use one cut. No cue is synthesized or left silent. Names may share a mix. Actor requests such as a scared hare resolve to a voice variation before playback. Future dangers outside the current trip rotation do not count as calls.
 
 | Cue | Group | When | Intended feel | Recordings in order | State | RMS / peak | Start / retry ms | Spectrum | Attack ms | Join | Check |
@@ -184,6 +186,25 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `danger_hitchhiker` | Hands | Ride / danger hitchhiker | early warning | sheetwind, deskbell | layered | -29.5 / -24.5 | 33.3 / - | 2/128 @ 0.035832 | 0 | - | pass |
 | `danger_kind` | Hands | Ride / danger kind | early warning | purr, coo | layered | -36.4 / -22.5 | 15.9 / - | 9/128 @ 0.009470 | 8 | - | pass |
 | `danger_knock` | Hands | Finger meets the glass | a finger outside the window | glasstap, knock, pane | layered | -26.2 / -19.7 | 15.2 / - | 2/128 @ 0.060357 | 34 | - | pass |
+| `danger_sub_in` | Hands | Substitute / here | a puff of chalk, a small bell: class | whoosh, deskbell | layered | -36.8 / -25.9 | 9.6 / - | 1/128 @ 0.012807 | 30 | - | pass |
+| `danger_sub_step` | Hands | Substitute / walks | sensible shoes, slowly | foot | single | -28.0 / -16.3 | 16.5 / - | 3/128 @ 0.008461 | 30 | - | pass |
+| `danger_sub_nod` | Hands | Substitute / right | content, turns a page | coo, paper | layered | -37.9 / -23.7 | 100.2 / - | 10/128 @ 0.008966 | 30 | - | pass |
+| `danger_sub_turn` | Hands | Substitute / wrong | the neck turns round | creak, coo | layered | -31.4 / -14.9 | 17.1 / - | 2/128 @ 0.010296 | 30 | - | pass |
+| `danger_sub_out` | Hands | Substitute / leaves | a cloud of chalk | whoosh | single | -34.7 / -33.6 | 16.9 / - | 1/128 @ 0.022729 | 30 | - | pass |
+| `danger_other_on` | Hands | Other Bus / wrong | it stays | giant | single | -23.0 / -17.5 | 15.9 / - | 1/128 @ 0.134197 | 30 | - | pass |
+| `danger_other_off` | Hands | Other Bus / right | its lights go on, it turns away | relay, whoosh | layered | -30.2 / -16.7 | 15.8 / - | 13/128 @ 0.005199 | 30 | - | pass |
+| `danger_boots_step` | Hands | Wet prints / one more | one wet step | puddle, squish | layered | -31.2 / -15.2 | 16.5 / - | 2/128 @ 0.004581 | 30 | - | pass |
+| `danger_boots_off` | Hands | Wet prints / right | it hops off and is out | pop, doorclunk | layered | -31.9 / -22.6 | 15.8 / - | 3/128 @ 0.027584 | 30 | - | pass |
+| `danger_boots_sit` | Hands | Wet prints / wrong | a cushion sinks, a cold draught | leather, sheetwind | layered | -30.5 / -20.2 | 15.6 / - | 2/128 @ 0.031716 | 30 | - | pass |
+| `danger_station` | Hands | Wrong station / sign | its bell, too low | pumpbell, transformer | layered | -35.6 / -21.1 | 17.3 / - | 40/128 @ 0.008118 | 30 | - | pass |
+| `danger_station_off` | Hands | Wrong station / right | one lamp after the other | relay, relay, relay | layered | -31.7 / -14.2 | 16.7 / - | 1/128 @ 0.003739 | 30 | - | pass |
+| `danger_station_lick` | Hands | Wrong station / wrong | once across the glass | squish, windowshake | layered | -27.7 / -15.4 | 101.1 / - | 1/128 @ 0.071544 | 30 | - | pass |
+| `danger_eye` | Hands | Big Eye / sign | very large, very calm | giant, bubbles | layered | -26.8 / -22.4 | 9.7 / - | 1/128 @ 0.080168 | 30 | - | pass |
+| `danger_eye_look` | Hands | Big Eye / wrong | it leans against the glass | creak, boom | layered | -28.4 / -22.4 | 9.8 / - | 1/128 @ 0.057441 | 30 | - | pass |
+| `danger_eye_off` | Hands | Big Eye / right | it sinks away | slosh | single | -31.0 / -21.5 | 100.7 / - | 4/128 @ 0.028164 | 30 | - | pass |
+| `danger_light` | Hands | Two lights / sign | a foghorn, far off | siren | single | -43.5 / -37.5 | 209.8 / - | 3/128 @ 0.005801 | 30 | - | pass |
+| `danger_light_right` | Hands | Two lights / right | the real one greets | handbell, handbell | layered | -27.0 / -17.8 | 10.1 / - | 35/128 @ 0.038412 | 30 | - | pass |
+| `danger_light_scrape` | Hands | Two lights / wrong | stone along the hull | chain, thud | layered | -29.8 / -26.3 | 17.1 / - | 1/128 @ 0.039020 | 30 | - | pass |
 | `danger_lantern` | Hands | Lantern Fish / sign | something very big, far away | boom, creak | layered | -24.7 / -19.2 | 16.7 / - | 1/128 @ 0.093627 | 0 | - | pass |
 | `danger_lantern_near` | Hands | Lantern Fish / here | it comes to look | bubbles, boom | layered | -27.5 / -21.5 | 17.5 / - | 1/128 @ 0.036440 | 20 | - | pass |
 | `danger_lantern_by` | Hands | Lantern Fish / dark | it passes | bubbles, slosh | layered | -31.2 / -21.5 | 23.9 / - | 3/128 @ 0.022178 | 20 | - | pass |

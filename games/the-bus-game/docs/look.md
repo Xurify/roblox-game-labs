@@ -93,6 +93,19 @@ One family of letters with character for big words, one calm one for small text.
 | Home * | The hall doors, warm light slides through the bus from front to back, everybody gets their bags |
 | Ticket to next night | The stub tears, the paper falls out of the picture, the engine is already running |
 
+## Mock-up and game
+The owner on 2026-12-25: the mock-ups looked better than the game. Measured at the same place in the aisle: the models were the same, the paint and the light were not. 11.6 % of the picture of the game was blown out, 1.2 % of the mock-up.
+
+| What spoiled it | What it is now |
+|---|---|
+| Boards stretched over ceiling and walls looked like stains | Smooth cream paint, a little darker than it should look, because the lamps lift it |
+| Lamps as flat orange discs, orange light on everything | Nearly white lamps, light of 255, 212, 158, a quarter weaker |
+| Wood grain on frames, posts and ribs | Smooth mahogany. Grain only where a hand would feel it: floor, wheel, galley |
+| Turquoise sashes and rails beside green leather | One green for leather, sashes and rails |
+| Colours pushed up twice, by the landscape and by the inside | Inside the colours are taken back (`Moments/Mood`) |
+
+Rule: a new place is not finished before its picture lies beside its mock-up, from the same spot.
+
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:
 - `E:\t3-worktrees\roblox-game-labs\carpet-mockups\games\dont-touch-the-carpet\mockups\1-title.jpg` and `5-bell.jpg` (light, one strong idea)
