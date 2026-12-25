@@ -22,7 +22,7 @@ function Same.key(
 		local col = c[i]
 		tint += (col.R * 5.3 + col.G * 11.9 + col.B * 2.3) * k
 	end
-	for i, n in f do
+	for _, n in f do
 		face = (face * 31 + n) % 2147483647
 	end
 	for i, v in u do
