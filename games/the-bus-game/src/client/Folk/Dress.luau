@@ -511,9 +511,11 @@ function Dress.cap(home: string?, ball: { number }?): BasePart?
 	}, 36, nil, CLOTH)
 	-- in front it stands up and makes room for the badge, behind it hangs down
 	for i, p in b.p do
-		if p.Y > 0.15 then
+		-- little by little from the band upwards, or a gap opens in front that everybody sees who looks down at a kid
+		local up = clamp((p.Y - 0.14) / 0.13, 0, 1)
+		if up > 0 then
 			local front = clamp(-p.Z / 0.6, -1, 1)
-			b.p[i] = v3(p.X, p.Y + front * 0.055, if p.Z < 0 then p.Z * 0.84 else p.Z * 1.06)
+			b.p[i] = v3(p.X, p.Y + front * 0.055 * up, p.Z * (1 + (if p.Z < 0 then -0.16 else 0.06) * up))
 		end
 	end
 	-- the ribbon around it, with the light edge of real ribbon

@@ -174,7 +174,7 @@ function Hare.lop(look: number, s: number): Mesh.Builder
 	local spine = {}
 	for i, d in ways do
 		local u = v3(d.X * s, d.Y, d.Z).Unit
-		spine[i] = k.at.Position + u * k.size / 2 * (if i == 1 then 0.96 else 1.06) + u * 0.02
+		spine[i] = k.at.Position + u * k.size / 2 * (if i == 1 then 0.96 else 1.03)
 	end
 	local path = Mesh.curve(spine, 8)
 	local b = Mesh.new()
@@ -188,9 +188,9 @@ function Hare.lop(look: number, s: number): Mesh.Builder
 			local out = (p - k.at.Position).Unit
 			local d = (path[math.min(i + 1, #path)] - path[math.max(i - 1, 1)]).Unit
 			if layer == 2 then
-				rows[i] = Mesh.ring(CFrame.lookAt(p + out * 0.03, p + out * 0.03 + d, out), w * 0.55, 0.075, 12)
+				rows[i] = Mesh.ring(CFrame.lookAt(p + out * 0.022, p + out * 0.022 + d, out), w * 0.55, 0.07, 12)
 			else
-				rows[i] = Mesh.ring(CFrame.lookAt(p, p + d, out), w, 0.12 * (1 - 0.5 * tip ^ 3), 14)
+				rows[i] = Mesh.ring(CFrame.lookAt(p, p + d, out), w, 0.1 * (1 - 0.5 * tip ^ 3), 14)
 			end
 		end
 		if layer == 2 then

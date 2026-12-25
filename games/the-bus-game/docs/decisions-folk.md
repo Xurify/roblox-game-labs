@@ -124,3 +124,8 @@ Tried and dropped: the bowl over the head from above (paws end at her cheeks), c
 - **Lana is Nika's sister and a hare.** Cream fur, blue dungarees, one bent ear: the owner picked this look, so `kid_56` has it for good and Dean got a new one. The game does not explain it.
 
 ![Nika, Tavi, Bo and Lana Kyuti](pictures/cast/kyuti.jpg)
+
+## 2026-12-25: fins are small and stay inside the bowl
+**Decided by the owner:** "The fin should be a small fin and contained within the fish bowl (same should apply for all other creatures like this)." It holds for every kid with a bowl, also for Lana's ears in her bowl of air, and it replaces the tall fin through the cap of `feat/bus-shark-kids`.
+The shark's top fin is 0.25 high (was 0.4) and its side fins 0.24 (were 0.34, through the glass). The crest of the goldfish and the crown of the seahorse sit a little lower. `tests/bowl.spec.luau` measures every kid made with `Fins.kid`: at least 0.05 free to the glass and to the cap, also while the fins swing.
+![The four fish kids from all sides](pictures/cast/bowls.jpg)

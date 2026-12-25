@@ -91,7 +91,8 @@ local Shark = Fins.kid({
 		if grown then
 			sail(b, cf(0, 1.04, 0.08) * ang(-0.08, 0, 0), 0.36, 0.66, 0.24, c.fin, c.tip, 1)
 		else
-			sail(b, cf(0, 1.06, 0.06) * ang(-0.08, 0, 0), 0.4, 0.62, 0.24, c.fin, c.tip)
+			-- small enough to stay inside the glass, below the cap
+			sail(b, cf(0, 1.07, 0.1) * ang(-0.08, 0, 0), 0.25, 0.42, 0.13, c.fin, c.tip)
 		end
 		for s = -1, 1, 2 do
 			b:blob(v3(0.035, 0.022, 0.03), 1, Shape.spot(k, s * 0.07, 0.585, 0.004), c.fin:Lerp(Shape.BLACK, 0.35)) -- nostrils
@@ -110,9 +111,9 @@ local Shark = Fins.kid({
 			end
 		end
 	end,
-	finAt = v3(0.56, 0.42, 0.12),
+	finAt = v3(0.54, 0.48, 0.1),
 	fin = function(b, c)
-		sail(b, ang(0, 0, -2.0) * ang(0, math.pi / 2, 0) * ang(0, 0.5, 0), 0.34, 0.3, 0.1, c.fin, c.tip)
+		sail(b, ang(0, 0, -2.0) * ang(0, math.pi / 2, 0) * ang(0, 0.5, 0), 0.24, 0.24, 0.07, c.fin, c.tip)
 	end,
 	tail = function(c)
 		local b = Mesh.new()
@@ -288,11 +289,11 @@ function Shark.bits.hide(self: any, P: any, u: number, t: number, _: number, sh:
 end
 function Shark.bits.hiccup(self: any, P: any, u: number, _: number, before: number)
 	P.browUp, P.mouth = 0.8, "small"
-	for _, at in { 0.12, 0.6 } do
-		if u > at and u < at + 0.16 then
+	for _, when in { 0.12, 0.6 } do
+		if u > when and u < when + 0.16 then
 			P.mouth, P.open = "o", 0.5
 		end
-		if before < at and u >= at then
+		if before < when and u >= when then
 			self.rise.v += 2.6
 			self.sq.v += 3
 			self:say("hiccup", 0.5)
