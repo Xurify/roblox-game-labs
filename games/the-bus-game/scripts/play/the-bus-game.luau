@@ -897,14 +897,14 @@ return function(Lab)
 		hold("D", d > 0.12)
 		hold("A", d < -0.12)
 	end
-	-- later = { { "road", 6, "break", "tyre" } }: 6 s after the bus drives (or stands: "stop") that tester button is pressed
+	-- later = { { "road", 6, "break", "tyre" } }: 6 s after the bus drives (or stands: "stop") that tester button is pressed. A fifth one says on which road
 	for _, l in OPTIONS.later or {} do
 		task.spawn(function()
 			local since
 			while true do
 				task.wait(0.2)
 				local s = Ride.now()
-				since = s.phase == l[1] and (since or os.clock()) or nil
+				since = s.phase == l[1] and (not l[5] or s.state.leg == l[5]) and (since or os.clock()) or nil
 				if since and os.clock() - since > l[2] then
 					ask:FireServer("test", l[3], l[4])
 					Lab.log("TEST", l[3], l[4])
