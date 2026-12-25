@@ -260,9 +260,12 @@ function Demo.play(kit: any)
 		near("f9-eye", v3(12, 4, -26), v3(7, 1, -16))
 		near("f9-fin", v3(30, 4, 14), v3(8, -3, 4), true)
 		shot("f7-bus", v3(-20, 16, -48), v3(-14, 5, 0))
+		-- the bus stands where no kelp grows before the camera
+		speed, d = 0, 1542
+		task.wait(0.3)
 		fish:right()
 		task.wait(0.8)
-		near("f8-yawn", v3(8, 2, -34), v3(0, 0, 0))
+		near("f8-yawn", v3(4, 1, -34), v3(0, -1, 0))
 		speed = 0
 	end
 	if only == "houses" then

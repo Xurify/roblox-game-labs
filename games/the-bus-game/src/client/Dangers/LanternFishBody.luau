@@ -466,16 +466,21 @@ local function trunk(list: { [string]: MeshPart })
 		local inside = deep[row] + (deep[row + 1] - deep[row]) * fy
 		local up = sin(u * 2 * pi - pi / 2)
 		if inside > 0 then
-			local wet = c(176, 96, 100):Lerp(c(104, 44, 64), smooth(inside / 4))
+			local wet = c(190, 104, 106):Lerp(c(150, 70, 84), smooth(inside / 5))
 			if up < 0 then
 				wet = wet:Lerp(c(228, 128, 128), hump(p.X, 1.8) * smooth((inside - 0.8) / 2) * smooth((9 - inside) / 3))
 			end
-			local k = 0.35 + 0.65 * shade
-			return Color3.new(wet.R * k, wet.G * k, wet.B * k), felt(p) * 0.3, 0.05 + 0.05 * shade, 1
+			local k = 0.55 + 0.45 * shade
+			-- the lamp does not reach the roof of the mouth: a little light of its own, so that its corners are not black
+			local roof = 0.07 + 0.2 * smooth(up * 2 + 0.7) * (1 - 0.6 * smooth((inside - 2) / 6))
+			return Color3.new(wet.R * k, wet.G * k, wet.B * k), felt(p) * 0.3, roof, 1
 		end
 		local col = skinAt(p)
 		local fur = felt(p)
-		local high, glow = fur * 0.55, 0
+		-- the rim of the slit opens with the yawn and turns away from the lamp: it glows like the roof behind it
+		local rim = 1 - smooth((s - 0.004) / 0.022)
+		shade = max(shade, rim * 0.8)
+		local high, glow = fur * 0.55, rim * 0.16
 		-- the face: pale muzzle, warm cheeks, rosy lips
 		if p.Z < -4 then
 			local muzzle = 1

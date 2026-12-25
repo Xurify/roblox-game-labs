@@ -147,7 +147,7 @@ function It.step(self: any, dt: number): boolean
 	elseif mode == "right" then
 		-- nothing here. It yawns and goes
 		to = if t < 1.6 then v3(-46, 8.5, -4) else v3(-52, 26, 150)
-		dark, shut = 1 - smooth((t - 2) / 3), if t < 2.4 then 0.45 + 0.55 * smooth(t / 0.9) else 0.5
+		dark, shut = 1 - smooth((t - 2) / 3), if t < 2.4 then 0.45 + 0.7 * smooth(t / 0.8) else 0.5
 		turn = if t < 1.6 then -1.4 else -2.9
 	elseif mode == "wrong" then
 		to = if t < 1.5 then v3(-37, 7, -4) else v3(-60, 28, 150)
@@ -195,7 +195,7 @@ function It.step(self: any, dt: number): boolean
 		elseif key == "Stalk" then
 			at = nod
 		elseif string.sub(key, 1, 3) == "Lid" then
-			at *= ang(math.max(-0.88, 0.78 - 1.72 * self.shut), 0, 0)
+			at *= ang(math.max(-0.88, 0.95 - 1.85 * self.shut), 0, 0)
 		elseif string.sub(key, 1, 5) == "Under" then
 			at *= ang(-0.86, 0, 0) * ang(0, 0, math.pi)
 		elseif string.sub(key, 1, 7) == "SideFin" then
