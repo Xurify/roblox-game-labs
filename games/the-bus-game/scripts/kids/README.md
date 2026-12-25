@@ -8,6 +8,6 @@
     python3 scripts/kids/sheet.py sheet.jpg 4 480 <pictures>/*.png
 
 A scene: `[{ "name": "cats", "who": [{ "kid": "kid_17", "x": 1.2, "do": "asleep" }], "shots": [{ "yaw": 0 }, { "face": 0, "yaw": 90 }] }]`.
-`do`: sit, asleep, belt, wave, card, blanket, cocoa, frozen, cold, led, held, hum, want (with `what`). Also `grown`, `costume`, `face`, `joy`, `shut`; a family house: `"house": "fam_03"`. The number behind each figure is its triangles.
+`do`: walkie (with `how`, `nika`), sit, asleep, belt, wave, card, blanket, cocoa, frozen, cold, led, held, hum, want (with `what`). Also `grown`, `costume`, `face`, `joy`, `shut`; a family house: `"house": "fam_03"`; things by themselves: `"things": [["walkie_nika", 0, 0, 20]]` (x, y, degrees); `"lean": 0.8`: the bus takes a curve. The number behind each figure is its triangles.
 
 Missing: light and materials of Roblox, particles, the real belt (a row of small blocks stands for it). Whether it looks good in the bus is still decided in Studio.

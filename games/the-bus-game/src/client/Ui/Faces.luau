@@ -332,7 +332,7 @@ function draw.cow(c, how)
 	for _, s in { -1, 1 } do
 		c:fill(oval(60 + s * 6.5, 84, 2.1, 1.5, s * 20), hex("C0735F"))
 	end
-	mouth(c, 60, 90, 9, 3.4)
+	c:fill(pen(curve({ 51, 89, 55, 92.4, 60, 93.4, 65, 92.4, 69, 89 }, 5), 1.6), INK)
 end
 -- A fish kid: the glass bowl of water is over the head, so it is drawn in three layers: water, face, glass
 local function bowl(c: Canvas, face: () -> ())

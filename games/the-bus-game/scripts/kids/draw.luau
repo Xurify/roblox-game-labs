@@ -135,7 +135,8 @@ local function built(b, o)
 		lo, hi = lo:Min(v), hi:Max(v)
 	end
 	local P = obj("MeshPart")
-	P.geo = { p = b.p, c = b.c, f = b.f, u = b.u, mid = (lo + hi) / 2, full = hi - lo, smooth = o.smooth, uv = o.uv or 4 }
+	P.geo =
+		{ p = b.p, c = b.c, f = b.f, u = b.u, mid = (lo + hi) / 2, full = hi - lo, smooth = o.smooth, uv = o.uv or 4 }
 	P.Size, P.CFrame, P.Name = hi - lo, R.CFrame.new(), o.name or "Mesh"
 	P.shiny = o.material ~= R.Enum.Material.Fabric
 	P.neon = o.material == R.Enum.Material.Neon
@@ -522,6 +523,9 @@ for _, scene in serde.decode("json", fs.readFile(SCENES)) do
 		for i, f in made do
 			f.nextBlink = math.huge
 			f.gaze = if scene.who[i].look_at_camera == false then { yaw = 0, pitch = 0 } else { cam = true }
+			if scene.lean then
+				f:lean(scene.lean)
+			end
 			f:step(1 / 60)
 		end
 		task.wait()
@@ -555,7 +559,18 @@ for _, scene in serde.decode("json", fs.readFile(SCENES)) do
 		local head = f.J.head
 		scene.who[i].head = { head.X, head.Y, head.Z }
 	end
-	table.insert(out, { name = scene.name, parts = list, shots = scene.shots, wide = scene.wide, high = scene.high, who = scene.who, tris = tris })
+	table.insert(
+		out,
+		{
+			name = scene.name,
+			parts = list,
+			shots = scene.shots,
+			wide = scene.wide,
+			high = scene.high,
+			who = scene.who,
+			tris = tris,
+		}
+	)
 	print(scene.name, #list .. " parts", table.concat(tris, " "))
 	for _, f in made do
 		f:destroy()

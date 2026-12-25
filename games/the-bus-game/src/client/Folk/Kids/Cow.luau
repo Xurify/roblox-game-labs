@@ -1,6 +1,7 @@
 --!strict
 --!native
 -- Cow: a broad pale muzzle, a big patch over one eye, soft ears that hang to the sides, two round buds for horns, a tail with a tuft.
+local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
 local Folk = script.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Cub = require(Folk.Cub)
@@ -258,7 +259,7 @@ mouths.smile = Cub.line(on, 0.34, 0.021, function(t)
 	return 0.075 * t * t - 0.055
 end)
 
-return Cub.new({
+local Cow = Cub.new({
 	kind = "cow",
 	key = "cow",
 	fur = FUR,
@@ -281,7 +282,7 @@ return Cub.new({
 	},
 	mouths = mouths,
 	frame = hex("B4483A"),
-	bow = { on = cf(0.5, 0.96, -0.2) * ang(0.1, -0.42, -0.32), colour = hex("E04436"), size = 1.02 }, -- tied to the horn,
+	bow = { on = cf(0.6, 0.93, -0.3) * ang(0.2, -0.72, -0.3), colour = hex("E04436"), size = 0.86 }, -- tied to the horn,
 	plaster = v2(-0.42, 0.36),
 	rig = {
 		trunk = TRUNK,
@@ -297,7 +298,7 @@ return Cub.new({
 		mouthTip = 0.06,
 		nose = v3(0.12, 0.42, -0.78),
 		tip = { at = Shape.spot(SKULL, 0, 0.42, 0.004), size = v3(0.34, 0.15, 0.05), drip = 0.04 },
-		brow = v3(0.35, 0.98, -0.44),
+		brow = v3(0.33, 0.96, -0.41),
 		cap = cf(0, 1.16, -0.04) * ang(-0.05, 0, 0.03),
 		capSize = 0.74,
 		bag = cf(0, 0.32, 0.5),
@@ -328,3 +329,51 @@ return Cub.new({
 		},
 	},
 })
+
+-- In every curve Elfi reaches for Josie's paw, and Josie's is there already
+local ELFI, JOSIE = 57 * 7 + 3, 59 * 7 + 3 -- looks, as in Sim/Plan
+local MATE: { [number]: number } = { [ELFI] = JOSIE, [JOSIE] = ELFI }
+function Cow.extra(self: any, P: any, dt: number)
+	local mate = MATE[self.look]
+	if not mate then
+		return
+	end
+	local other, side = nil, 0
+	if self.s > 0.9 and not (self.wish or self.item or self.radio or self.holder or self.cardModel or self.sulking) then
+		other, side = self.neighbour(self)
+	end
+	local near = other ~= nil
+		and other.kind == "cow"
+		and other.look == mate
+		and not (other.wish or other.item or other.radio)
+	local grip: any = self.grip or { k = 0, side = 1, till = 0 }
+	self.grip = grip
+	if near then
+		grip.side = side
+		if math.abs(self.bend) > 0.3 then
+			grip.till = self.t + 1.4 -- not let go at once
+		end
+	end
+	local on = near and self.t < grip.till
+	grip.k = clamp(grip.k + (if on then dt * 3.5 else -dt * 2.5), 0, 1)
+	if grip.k > 0 then
+		local k = grip.k * grip.k * (3 - 2 * grip.k)
+		local n = if grip.side > 0 then "R" else "L"
+		if other and self.J.body then
+			-- the same place for both, half way between the two seats, Josie's paw from below
+			local mid = self.root.Position:Lerp(other.root.Position, 0.5)
+				+ v3(0, BusPlan.SEAT_Y + (if self.look == JOSIE then 0.4 else 0.52), 0)
+				+ self.root.LookVector * 0.42
+			grip.at = self.J.body:PointToObjectSpace(mid)
+		end
+		P[n] = P[n]:Lerp(grip.at or P[n], k)
+		P.side += grip.side * 0.34 * k
+		P.tilt *= 1 - 0.7 * k
+		if self.look == ELFI then
+			P.gazeAt = P.gazeAt or (other and other:head().Position)
+			P.browUp = math.max(P.browUp, 0.5 * k)
+		end
+	end
+end
+
+return Cow
