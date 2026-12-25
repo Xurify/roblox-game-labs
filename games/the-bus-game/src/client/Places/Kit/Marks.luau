@@ -193,6 +193,13 @@ local DRAW: { [string]: (b: B, at: CFrame) -> () } = {
 			end
 		end
 	end,
+	daisy = function(b, at)
+		for i = 0, 8 do
+			local out = at * ang(0, 0, i / 9 * 2 * pi)
+			b:blob(v3(0.42, 0.68, 0.2), 2, out * cf(0, 0.58, 0) * ang(0.12, 0, 0), c(255, 246, 232))
+		end
+		b:blob(v3(0.62, 0.62, 0.34), 3, at * cf(0, 0, 0.1), c(242, 184, 66))
+	end,
 	bread = function(b, at)
 		b:blob(v3(1.8, 1.0, 0.5), 3, at * cf(0, -0.1, 0), c(214, 146, 74), function(d)
 			return 1 + math.max(0, d.Y) * 0.1 * sin(d.X * 9 + 1.5)

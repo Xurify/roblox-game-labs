@@ -47,6 +47,7 @@ local HOMES: { [string]: string } = {
 	fam_13 = "Street",
 	fam_14 = "Street",
 	fam_15 = "Street",
+	fam_17 = "Street",
 	lantern = "LanternHouse",
 }
 local KINDS: { [string]: string } =

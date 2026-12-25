@@ -113,6 +113,12 @@ local EARS: { [string]: (b: B, at: CFrame, col: Color3) -> () } = {
 			Pane.flat(b, { v2(e * 0.7, 1.7), v2(e * 0.76, 2.24), v2(e * 0.2, 2) }, at, col)
 		end
 	end,
+	cow = function(b, at, col)
+		for _, e in { -1, 1 } do
+			Pane.oval(b, e * 0.78, 1.5, 0.3, 0.16, at, col, -e * 0.5)
+			Pane.oval(b, e * 0.36, 2.02, 0.1, 0.13, at, col)
+		end
+	end,
 	frog = function(b, at, col)
 		Pane.oval(b, -0.36, 2.02, 0.25, 0.25, at, col)
 		Pane.oval(b, 0.36, 2.02, 0.25, 0.25, at, col)

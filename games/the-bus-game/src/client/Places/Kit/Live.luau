@@ -261,7 +261,14 @@ function Live.people(self: Live)
 			table.insert(self.parents, self.father)
 		end
 	end
-	self.small = self:figure(kinds[1], self.stop.seed + 11, { home = self.id })
+	local own = Town.little(self.id, self.plan, self.stop.seed)
+	if own ~= false then
+		self.small = self:figure(
+			if own then own.kind else kinds[1],
+			if own then own.look else self.stop.seed + 11,
+			{ home = self.id }
+		)
+	end
 	self:hide()
 end
 function Live.hide(self: Live)

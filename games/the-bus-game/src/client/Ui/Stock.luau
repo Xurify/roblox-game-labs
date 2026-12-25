@@ -33,7 +33,7 @@ local INK = hex("3A2230")
 
 Stock.KIDS = { "hare", "fox", "duckling", "hedgehog", "mole", "alien" }
 Stock.ODD = { "hare", "duckling", "hedgehog", "fox", "mole" }
-Stock.MORE = { "cat", "mouse", "owl", "frog" } -- not the first faces anybody sees: painted late, or when a card asks for one
+Stock.MORE = { "cat", "mouse", "owl", "frog", "cow" } -- not the first faces anybody sees: painted late, or when a card asks for one
 Stock.WET = { "goldfish", "pufferfish", "seahorse" } -- from trip 11 on: painted last, or when a card asks for one
 Stock.CREW = { "bear", "goose", "toad", "badger", "goat" }
 Stock.MARKS = {
@@ -47,6 +47,7 @@ Stock.MARKS = {
 	"candle",
 	"anchor",
 	"leaf",
+	"daisy",
 	"bread",
 	"shell",
 	"clock",
