@@ -22,17 +22,16 @@
 | Found in the real trip: nobody handed the kids to the mirror, so the driver saw an empty bus | The patch lies in `lab/out/patches-folk` (Ride, Mirror) and was seen working in a trip | measured by us (picture before and after) | the files belong to other parts, so it is not in this branch |
 | Costumes `pumpkin`, `robot` and `bus` are drawn as the ghost for now | The ghost is the one on trip 3 that everybody meets | | three more to build |
 
-## 2026-12-25: the Kellers, a family of sharks
+## 2026-12-25: the Kyutis, a family of sharks
+
+The name was Keller for some hours; the pictures in `pictures/sharks` show the first model, which the owner's own has replaced (next section).
 
 "Owner" means the owner asked for it. Everything else was decided while building; nobody was there to ask. "Seen" means pictures made outside Studio (`scripts/outside`), never the game itself. Pictures: [the family](pictures/sharks/family.jpg), [from all sides](pictures/sharks/sides.jpg), [six looks](pictures/sharks/looks.jpg), [faces](pictures/sharks/faces.jpg), [parents](pictures/sharks/parents.jpg), [what each does](pictures/sharks/who.jpg), [from far away](pictures/sharks/far.jpg), [painted portraits](pictures/sharks/cards.jpg), [the house](pictures/sharks/house.jpg).
 
 | What | Why | How sure | Against it |
 |---|---|---|---|
-| Shark kids, one called Nika. Round soft head, bowl, cap, scarf, button eyes, one milk tooth at most, no rows of teeth, nothing pointed | The owner's rules, and `LESSONS.md`: teeth and rows of small points were hated before | **Owner** | |
-| The fin goes up through the glass and through a gap in the cap, where the ball of the cap is on others | Standing behind the cap it looked like the ear of a rabbit from behind, and from the front one saw only a stalk. Through the cap it is a shark from every side, and still at 30 studs | seen, third try | half a stud taller than the other kids; the cap sits straight, on others it is tilted |
-| Three skins (lilac grey, slate blue, warm grey), six sets of clothes, plaster, bow, round glasses. Nika is slate blue with a bow and the tooth, Tavi warm grey with glasses, Bo lilac with a plaster | Brothers and sisters must be told apart on a card | seen | only three of the six looks ride today, the others wait for more kids |
+| Shark kids, one called Nika. Round soft head, bowl, cap, scarf, button eyes, no teeth | The owner's rules, and `LESSONS.md`: teeth and rows of small points were hated before | **Owner** | |
 | All three have the same size, although Bo is 4 | Belts, benches and the paw you lead by are built for one size of kid | we | "the smallest" shows only in what he does |
-| 27,000 to 30,000 triangles, a goldfish has 49,000 | The contract says 10,000 for a kid, and no kid keeps to that (`model-check.md`). Fewer than every other fish kid | counted, outside Studio | still three times the contract |
 | Nika takes the paw of a scared kid on her bench and hums; for one further away she only hums. The kid stays scared until the crew comes | Calm and brave, but the job stays the player's | **Owner**; the rest: spec | two on a bench holding paws may look as if it were done. The wish stays over the head |
 | In a storm somebody else is scared before Nika. If there is nobody else, she is | Otherwise the brave one would be scared as often as all others. No wish is lost | we, spec | |
 | Tavi swings his bag round and looks over it, by himself now and then and when somebody stands right in front of him | Shy without a word | **Owner**; the distance (4.6 studs) is a guess | |
@@ -40,13 +39,42 @@
 | A fake that copies one of the three does and says all of this too | Nobody may be given away by a movement or a line | the rule of the other fish, spec | |
 | Five lines for the kids, two for the door, no contraction in the kids' lines | As many as each other fish family has on average. A fake never uses a contraction | copy.md, spec | |
 | fam_16, kid_53 to kid_55, at the end of the lists | Looks and saves hang on the number | **Owner**, spec | |
-| They live at River Steps beside the Mercers, in a narrow house, "Keller" is a cellar in German | The lane by the water | we | it is the house of the Gomez family in other colours, as every fish family lives in somebody's house |
+| They live at River Steps beside the Mercers, in a narrow house | The lane by the water | we | it is the house of the Gomez family in other colours, as every fish family lives in somebody's house |
 | They take the place of another fish house on some trips, with no more kids than would have come from there. Everything else on the trip stays as it was | So no trip has more fish than before, and every family rides equally often | spec: 1,800 trips compared with and without them | the other three ride a quarter less often |
 | Mark: a mitten. Colour `C4F4FA`, and number 31 for the branch with house numbers | Colour searched by a program: at least 0.11 apart from all sixteen new colours for every kind of eye (the rule there is 0.09), 0.07 from the old ones | measured | pale, like the Satos: signs on it need dark ink |
 | The photo on a bus card stands further back for everybody with a bowl | Outside Studio one saw that the picture ended below the cap: neither cap nor ribbon nor fin was on any card of a fish | seen, before and after | fish are a bit smaller on their cards |
 | They speak with the recordings of the fox | The three other fish use the other voices | guess, nobody has listened | |
 
-Tried and dropped: a fin behind the cap (a rabbit), side fins that end thin (thorns), a tooth painted on the head (it stayed behind when the mouth opened), pale closed lids as on the other fish (goggles on grey skin).
+Tried and dropped: a fin behind the cap (a rabbit), a fin through the cap (the owner's model has it under the cap).
+
+## 2026-12-25: Lana, and the Kyutis as one family
+
+"Owner", "seen" and "spec" as above. Pictures: [Lana](pictures/keller/lana.jpg), [with her bowl](pictures/keller/bowl.jpg), [beside Nika](pictures/keller/sisters.jpg), [how she puts it on](pictures/keller/putting-on.jpg), [the parents](pictures/keller/parents.jpg), [at the door](pictures/keller/home.jpg), [painted faces](pictures/keller/faces.jpg).
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| The family is called Kyuti everywhere. Only the branch and the folder of the pictures still say keller | Decided by the owner in the notes of `feat/bus-kid-models` and in `kyuti-story.md`, later than the task for this branch | **Owner** | |
+| The shark model of `feat/bus-kid-models`, no teeth, Nika purple, Tavi slate blue, Bo grey | Seen and liked by the owner. The small movements, sounds, places and lines of the first sharks stay. Showing the wobbly tooth is gone, Nika hums a little more instead | **Owner**; spec | the three have no bow, plaster or glasses any more: they differ in colour and clothes |
+| Mother purple, father blue, and their fin is as thick as a thumb at its end | Under a kid's cap the thin end does not show; without a cap it was a thorn | seen, second try | |
+| Brows of the sharks and of all hares lie on the skin | From the side they floated in front of the face | measured: hares were 0.12 off | the other kinds float, too (0.08 to 0.24); not touched here |
+| Lana (`kid_56`), 7, a hare, Nika's sister. Nobody explains it, no line mentions it | | **Owner** | |
+| She sits in the place of one fish of that house, and never without Nika | So there is no trip with more fish, no trip with more kids, everybody else on it stays the same, and at least one fish is there | spec: 1,800 trips compared | Tavi and Bo ride less often than the two |
+| Nika and Lana sit side by side if there is room. The first one takes an empty bench, others leave the place beside her free as long as there is another | "Whenever two seats are free" | **Owner**; spec | |
+| Calmer beside each other: they want something half as often (somebody else does instead), never quarrel, and are the last to be scared | No wish is lost, so the crew has as much to do as before | "calmer": **Owner**; how: we, spec | |
+| The bowl comes 14 s before the door and takes 3.2 s | Long enough to be seen by somebody who looks up, short enough that she rides without it | guess | |
+| She slips it over from the front, cap already on it; Nika keeps a paw on the glass and pats the cap | Short arms do not reach over a head with ears | seen, eight moments | the opening is narrower than her head, as with every fish. One does not see it |
+| The far side of the glass is a little milky | Without water one saw no glass at all, only a cap in the air | seen, second try | |
+| Her ears lie back and down inside the glass, pink outside; the bent one comes forward to the cheek | They must fit between head and glass and still be ears | seen | |
+| The closing scarf is yellow like Nika's | One sees whose sister she is | we | |
+| A fake Lana, and a copy that turns up at the door, put on the bowl too and say the same lines | A bowl or a missing bowl must not give anybody away | spec | |
+| If a sleeping Lana is not carried out, the bowl comes off when the bus drives on. At Lantern House she needs none | On the bus she has no bowl | **Owner**; spec | |
+| Invited to a dry house as a friend she has no bowl, invited to another fish family she has | The door decides, not the kid | we | |
+| Sharks open the door for her, no hare. Behind them stands one of the family who does not ride today, sometimes Lana | "Parents are the same animal as their kids" was meant against mix-ups; here it is one family | we, spec | the check in `family.spec` now names her as the only one |
+| The paw you lead a kid by has the fur of that kid | It had one colour for each kind, and the Kyutis have four | we | |
+| House number 31, colour `C4F4FA`, mitten: those of the family | Placeholders in the notes say 66 and red. Red is already the color of the Nolans | measured (section above) | |
+| The page for new players says "Most live at Cedar Lane or Mill Bend" about hares | A hare at another door is not a fake | we | |
+
+Tried and dropped: the bowl over the head from above (paws end at her cheeks), clear glass (a floating cap).
 
 ## The first passengers (before the bus game)
 
@@ -92,7 +120,7 @@ Tried and dropped: a fin behind the cap (a rabbit), side fins that end thin (tho
 - **Seated kids put their feet in front of the coat.** Their legs are shorter than their tummies are round, so feet and boots stuck in the coat. Found by the owner on the first picture of the whole class. `Pose` moves the legs 0.3 forward while seated (`rig.sitOut` to change it for one kind).
 - **No two kids look the same.** There were three furs and three coats per kind and rows that repeated, so brothers and sisters were twins and two families shared one duck. Now four and four, and `tests/looks.spec.luau` watches it.
 - Bows sit below the cap, glasses follow the head, soles are round, a duck's smile stays at its beak, the cap has a round edge. A fish wears its cap on a lip of thick glass; before, it seemed to hang in the air.
-- **The sharks are the Kyuti family** (the owner's name for them; earlier notes say Keller, which is no longer used anywhere): Nika is purple, Tavi blue, Bo grey. Nika and Lana are girls. **No teeth at all**, the owner decided. `Kids/Shark.luau` is the model the owner has seen. It is not in the game yet: the family's own branch connects it.
+- **The sharks are the Kyuti family** (the owner's name for them; earlier notes say Keller, which is no longer used anywhere): Nika is purple, Tavi blue, Bo grey. Nika and Lana are girls. **No teeth at all**, the owner decided. `Kids/Shark.luau` is the model the owner has seen. `feat/bus-keller-family` connects it with the game.
 - **Lana is Nika's sister and a hare.** Cream fur, blue dungarees, one bent ear: the owner picked this look, so `kid_56` has it for good and Dean got a new one. The game does not explain it.
 
 ![Nika, Tavi, Bo and Lana Kyuti](pictures/cast/kyuti.jpg)

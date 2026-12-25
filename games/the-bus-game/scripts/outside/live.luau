@@ -355,13 +355,60 @@ local function pass(figures, seconds, each)
 end
 local PARENT = { Name = "World" }
 local function seated(kind, look, x, home)
-	local f = Folk.new(PARENT, kind, look, { home = home })
+	local f = Folk.new(PARENT, kind, look, { home = home, bowl = home == "fam_16" and kind == "hare" })
 	f:sit(cf(x, 1.7, 0.8), true)
 	return f
 end
 
 -- ---------------------------------------------------------------- SCENES
-local NIKA, TAVI, BO = 374, 381, 388
+local NIKA, TAVI, BO, LANA = 374, 381, 388, 395
+-- one by one, to be turned round: Lana, Lana with her bowl, Nika, their parents
+for _, who in
+	{
+		{ "hare", LANA },
+		{ "hare", LANA, true },
+		{ "shark", NIKA },
+		{ "shark", 1, nil, true },
+		{ "shark", 2, nil, true },
+	}
+do
+	local f = Folk.new(PARENT, who[1], who[2], { home = "fam_16", bowl = who[3], grown = who[4] })
+	if who[3] then
+		f:bowl(true, nil, true)
+	end
+	f:place(cf())
+	pass({ f }, 1.6)
+	f.bit, f.nextBit, f.nextBlink = nil, math.huge, math.huge -- a quiet face for the picture
+	pass({ f }, 0.6)
+	moment("stand", { f })
+	f:destroy()
+end
+-- on the last stretch Lana puts on her bowl of air. Nika helps, then once more alone
+do
+	local a, b = seated("shark", NIKA, -1.3, "fam_16"), seated("hare", LANA, 1.3, "fam_16")
+	pass({ a, b }, 1.5)
+	moment("sisters", { a, b }, true)
+	b:bowl(true, a)
+	assert(b.bit == "airbowl" and a.bit == "airbowlhelp", "nobody does anything")
+	for i, s in { 0.7, 0.65, 0.4, 0.3, 0.5 } do
+		pass({ a, b }, s)
+		moment("bowl" .. i, { a, b }, true)
+	end
+	pass({ a, b }, 1.5)
+	assert(b.airy.worn and b.airy.u == 1, "the bowl is not on")
+	moment("bowlon", { a, b }, true)
+	b:bowl(false)
+	assert(not b.airy.worn, "the bowl is still on")
+	pass({ a, b }, 1)
+	-- something comes in between: it sits all the same
+	b:bowl(true)
+	pass({ b }, 0.5)
+	b:want("scared")
+	pass({ b }, 0.1)
+	assert(b.airy.worn and b.airy.u == 1, "scared without a bowl")
+	a:destroy()
+	b:destroy()
+end
 -- Nika beside a goldfish that is scared, and nobody comes to help
 do
 	local a, b = seated("shark", NIKA, -1.3, "fam_16"), seated("goldfish", 241, 1.3, "fam_10")
@@ -376,7 +423,7 @@ do
 	b:destroy()
 end
 -- each of them with what is its own
-for name, row in { tooth = { NIKA, 1.3 }, hide = { TAVI, 2.4 }, hiccup = { BO, 0.35 }, doze = { BO, 4 } } do
+for name, row in { hide = { TAVI, 2.4 }, hiccup = { BO, 0.35 }, doze = { BO, 4 } } do
 	local f = seated("shark", row[1], 0, "fam_16")
 	pass({ f }, 1)
 	f:start(name)
@@ -386,8 +433,14 @@ for name, row in { tooth = { NIKA, 1.3 }, hide = { TAVI, 2.4 }, hiccup = { BO, 0
 	f:destroy()
 end
 -- everything a kid can be told, one after the other, and a minute of nothing: does anything fail?
-for _, look in { NIKA, TAVI, BO, 1, 5, 6 } do
-	local f, g = seated("shark", look, -1.3, "fam_16"), seated("pufferfish", 1, 1.3, "fam_11")
+for _, look in if process.args[3] == "pictures" then {} else { NIKA, TAVI, BO, LANA, -LANA } do
+	-- LANA without her bowl, -LANA with it
+	local lana = math.abs(look) == LANA
+	local f, g =
+		seated(if lana then "hare" else "shark", math.abs(look), -1.3, "fam_16"), seated("pufferfish", 1, 1.3, "fam_11")
+	if look < 0 then
+		f:bowl(true, nil, true)
+	end
 	local bits = {}
 	pass({ f, g }, 60, function()
 		if f.bit then
@@ -434,6 +487,12 @@ for _, look in { NIKA, TAVI, BO, 1, 5, 6 } do
 		f:lead(nil)
 		moment("led", { f })
 	end
+	if look < 0 then
+		assert(f.airy.worn, "lost the bowl")
+		f:lead(nil)
+		f:become("alien", 1)
+		pass({ f, g }, 2)
+	end
 	local names = {}
 	for n in bits do
 		table.insert(names, n)
@@ -447,8 +506,11 @@ end
 do
 	local f = seated("shark", TAVI, 0, "fam_16")
 	CAMERA.CFrame = cf(0, 4, -4)
-	pass({ f }, 1)
-	assert(f.bit == "hide", "Tavi is not shy")
+	local hid = false
+	pass({ f }, 4, function() -- a sneeze may come first
+		hid = hid or f.bit == "hide"
+	end)
+	assert(hid, "Tavi is not shy")
 	CAMERA.CFrame = cf(0, 3, -30)
 	f:destroy()
 end
@@ -458,15 +520,18 @@ do
 	local mum = Folk.new(PARENT, "shark", 1, { grown = true, home = "fam_16" })
 	local dad = Folk.new(PARENT, "shark", 2, { grown = true, home = "fam_16" })
 	local kid = Folk.new(PARENT, "shark", BO, { home = "fam_16" })
+	local lana = Folk.new(PARENT, "hare", LANA, { home = "fam_16", bowl = true })
+	lana:bowl(true, nil, true)
+	lana:place(cf(0, 0, -1.6))
 	mum:place(cf(-1.6, 0, 0))
 	dad:place(cf(1.6, 0, 0))
 	kid:place(cf(-3.4, 0, -1.2))
 	f:place(cf(4.4, 0, -1))
-	pass({ f, mum, dad, kid }, 2)
+	pass({ f, mum, dad, kid, lana }, 2)
 	mum:pat(kid, 3)
 	dad:greet(3)
-	pass({ f, mum, dad, kid }, 1.6)
-	moment("home", { f, mum, dad, kid })
+	pass({ f, mum, dad, kid, lana }, 1.6)
+	moment("home", { f, mum, dad, kid, lana })
 end
 local names = {}
 for n in heard do

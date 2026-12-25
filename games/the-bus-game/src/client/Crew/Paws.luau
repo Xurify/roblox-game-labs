@@ -387,7 +387,7 @@ local KIND_PAW: { [string]: Color3 } = {
 	goldfish = Color3.fromRGB(242, 145, 74),
 	pufferfish = Color3.fromRGB(235, 198, 108),
 	seahorse = Color3.fromRGB(183, 155, 220),
-	shark = Color3.fromRGB(127, 157, 187),
+	shark = Color3.fromRGB(164, 151, 198),
 	alien = Color3.fromRGB(142, 224, 126),
 }
 local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): Model

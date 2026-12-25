@@ -17,12 +17,24 @@ Shape.pair(bumps, 0.48, 0.06, -0.85, -0.05, 0.06) -- where the eyes lie
 table.insert(bumps, Shape.bump(0, -0.12, -1, 0.17, 0.13)) -- a broad blunt snout
 
 -- a rounded fin that leans back: height, thick, long, how far back
-local function sail(b: Mesh.Builder, at: CFrame, h: number, l: number, lean: number, c: Color3, tip: Color3)
+-- round: 0 = slim at its end, 1 = as thick as a thumb there (a grown-up has no cap over it, and nobody should wear a thorn)
+local function sail(
+	b: Mesh.Builder,
+	at: CFrame,
+	h: number,
+	l: number,
+	lean: number,
+	c: Color3,
+	tip: Color3,
+	round: number?
+)
+	local fat = round or 0
 	local rows = {}
 	for i = 0, 10 do
 		local t = 1 - i / 10
 		local s = math.sqrt(math.max(0.004, 1 - t ^ 2.6))
-		rows[i + 1] = { t * h, 0.05 + 0.13 * (1 - t) * s, l * s * (1 - 0.42 * t), lean * t ^ 1.7 }
+		local thick = 0.05 + 0.13 * (1 - t) * s
+		rows[i + 1] = { t * h, thick + fat * (0.2 * s - thick), l * s * (1 - 0.42 * t), lean * t ^ 1.7 }
 	end
 	table.insert(rows, { -0.08, 0.16, l * 0.96, 0 })
 	local from = #b.p
@@ -75,8 +87,12 @@ local Shark = Fins.kid({
 		local line = -0.16 + 0.1 * math.abs(d.X) - 0.05 * math.max(0, d.Z)
 		return col:Lerp(c.pale, math.clamp((line - d.Y) * 9 + 0.5, 0, 1))
 	end,
-	head = function(b, c, k)
-		sail(b, cf(0, 1.06, 0.06) * ang(-0.08, 0, 0), 0.4, 0.62, 0.24, c.fin, c.tip)
+	head = function(b, c, k, _, grown)
+		if grown then
+			sail(b, cf(0, 1.04, 0.08) * ang(-0.08, 0, 0), 0.36, 0.66, 0.24, c.fin, c.tip, 1)
+		else
+			sail(b, cf(0, 1.06, 0.06) * ang(-0.08, 0, 0), 0.4, 0.62, 0.24, c.fin, c.tip)
+		end
 		for s = -1, 1, 2 do
 			b:blob(v3(0.035, 0.022, 0.03), 1, Shape.spot(k, s * 0.07, 0.585, 0.004), c.fin:Lerp(Shape.BLACK, 0.35)) -- nostrils
 			for i = 0, 2 do -- gills
@@ -150,6 +166,11 @@ local Shark = Fins.kid({
 	},
 	scarves = { hex("E0655F"), hex("F0B94A"), hex("FFF0CF") },
 })
+
+-- the head is lower than that of the other fish: brows on the skin, not in the water beside it
+Shark.rig.brow = Shape.spot(Shark.SKULL, 0.31, 0.93, 0.012).Position
+-- the mother is as purple as Nika, the father as blue as Tavi
+Shark.grown = { 2, 3 }
 
 -- wider than the other smiles; no teeth, the owner decided
 local at = Shark.rig.mouth

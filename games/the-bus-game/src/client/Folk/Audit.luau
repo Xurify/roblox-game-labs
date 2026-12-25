@@ -47,6 +47,7 @@ local PEOPLE: { Who } = {
 	{ name = "shark-nika", kind = "shark", look = 374, o = { home = "fam_16" } },
 	{ name = "shark-tavi", kind = "shark", look = 381, o = { home = "fam_16" } },
 	{ name = "shark-bo", kind = "shark", look = 388, o = { home = "fam_16" } },
+	{ name = "hare-lana", kind = "hare", look = 395, o = { home = "fam_16" } },
 	{ name = "shark-mother", kind = "shark", look = 1, o = { grown = true, home = "fam_16" } },
 	{ name = "shark-father", kind = "shark", look = 2, o = { grown = true, home = "fam_16" } },
 	{ name = "goldfish-mother", kind = "goldfish", look = 1, o = { grown = true, home = "fam_10" } },

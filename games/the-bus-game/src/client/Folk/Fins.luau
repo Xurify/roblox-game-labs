@@ -71,7 +71,7 @@ local function clear(part: BasePart?, name: string, k: number): BasePart?
 	end
 	return part
 end
-local function bowl(): { [string]: Shape.Job }
+local function bowl(air: boolean?): { [string]: Shape.Job }
 	local jobs: { [string]: Shape.Job } = {
 		head_bowl = {
 			key = "fishbowl",
@@ -104,7 +104,7 @@ local function bowl(): { [string]: Shape.Job }
 			end,
 		},
 	}
-	for i, y in Fins.LEVELS do
+	for i, y in if air then {} else Fins.LEVELS do
 		-- in front of the face the water is hardly there, or orange cheeks turn green
 		jobs["head_water" .. i] = {
 			key = "fishwater" .. i,
@@ -137,7 +137,23 @@ local function bowl(): { [string]: Shape.Job }
 	end
 	return jobs
 end
-Fins.glass = bowl -- Bowl takes the glass and its light, without the water
+-- The same bowl without water. Then nothing would show that there is glass, only a cap in the air: so its far side is a little
+-- milky and it has a second light
+function Fins.glass(): { [string]: Shape.Job }
+	local jobs = bowl(true)
+	jobs.head_air = {
+		key = "airbowlback",
+		make = function()
+			local b = Mesh.new()
+			ball(b, R - 0.02, R * 0.98, FLOOR + 0.01, hex("DDF6FB"))
+			for k = 1, #b.f, 3 do
+				b.f[k], b.f[k + 1] = b.f[k + 1], b.f[k]
+			end
+			return clear(Shape.shine(b, "Back", 0), "Back", 0.62)
+		end,
+	}
+	return jobs
+end
 -- The bowl is in the way: paws that want to the face stop at the glass
 function Fins.hold(neck: Vector3): (any, any) -> ()
 	local mid = neck + MID

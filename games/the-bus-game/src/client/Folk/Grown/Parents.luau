@@ -504,7 +504,7 @@ for _, kid in { Goldfish, Pufferfish, Seahorse, Shark } do
 		rig = rig(kid, e, { dangle = hang }),
 		jobs = function(n: number, o: any)
 			local dad = n == 2
-			local c = kid.FUR[(n - 1) % #kid.FUR + 1]
+			local c = kid.FUR[if kid.grown then kid.grown[n] else (n - 1) % #kid.FUR + 1]
 			local key = "big" .. kind .. n
 			local function fin(s: number): Shape.Job
 				return {
@@ -516,7 +516,15 @@ for _, kid in { Goldfish, Pufferfish, Seahorse, Shark } do
 			end
 			return Big.join(
 				clothes(kind, dad, o, c.fur, c.tip),
-				Big.face(e, key, c.eye, c.fur:Lerp(c.pale, 0.3), c.deep, if dad then 0.08 else nil, kid.paint(c)),
+				Big.face(
+					e,
+					key,
+					c.eye,
+					c.fur:Lerp(c.pale, 0.3),
+					if kid.grown then c.fin:Lerp(Shape.BLACK, 0.45) else c.deep,
+					if dad then 0.08 else nil,
+					kid.paint(c)
+				),
 				{
 					head = {
 						key = key .. "head",

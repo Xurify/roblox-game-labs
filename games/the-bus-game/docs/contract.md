@@ -185,6 +185,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `care` | `id, item, by` | the right thing |
 | `odd` | `id, item, by` | cocoa and water float, blanket hovers |
 | `water` | `id, level` | the bowl of a fish: 3 full, 2 half, 1 nearly empty. Never for a fake |
+| `bowl` | `id, on, by?` | a kid that lives under water and is no fish (`Town.airy`: Lana) puts on its bowl of air, 14 s before its door, or takes it off; `by` = the sister beside it who helps. For a copy of it, too. State: `riders[i].bowl` |
 | `moods` | `{ [id as text]: 0..1 }` | every 2 s |
 | `pop` | `id, by, card: kid` | stopped at the door |
 | `mischief` | `what, at: Vector3, with?` | |
@@ -425,6 +426,7 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
 - `Folk.new(parent, kind, look, o: { grown: boolean?, home: string?, bowl: boolean? }?)`. The cap has the ribbon of `home`. **Kids are 2.6 high and 1.7 wide; sitting, the head ends about 3.9 above the floor. Grown-ups 5.6.** Set `Folk.PLAN = 2` when that is so; until then the demo kit shows stand-ins. Extra kinds: `alien`, `mole`, `tortoise`, `hound`, `teacher`, `hitchhiker`, `tapper`, `substitute`.
 - `f:walk(points, done, speed?)`; `f:sit(at: CFrame, now?)`: faces where `at` looks. `f:up()`; `f:jump(from, to, seconds, done)` into somebody's arms.
 - `f:want(want?)`: only the body language. The picture above is by SIGNS. `f:fight(other)`, `f:asleep(on)`, `f:sulk()`.
+- `f:bowl(on, by?, now?)`: only a kid made with `bowl = true`. The bowl of a fish, but full of air: ears inside, cap on top. `by` = the figure beside it that helps, `now` = without the movement.
 - `f:receive(item, honest)`: honest false = floats, hovers.
 - `f:card(model?)`: holds what SIGNS drew in front of the chest, readable from 8 studs.
 - `f:become(kind, look, home?)` with a small puff; `f:plop(done)` out of a disguise; `f:hop(to, seconds)`, `f:pant()`, `f:carried(by: () -> CFrame)`, `f:squeak()`.

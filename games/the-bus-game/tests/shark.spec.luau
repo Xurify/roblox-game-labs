@@ -200,6 +200,17 @@ return function(t)
 			t.ok(not looks[look], kid .. " looks like its brother or sister")
 			looks[look] = true
 		end
+		-- the client files cannot run here, so the colours are read as text: Nika purple, Tavi slate blue, Bo grey
+		local text = fs.readFile("src/client/Folk/Kids/Shark.luau")
+		local furs: { string } = {}
+		for fur in string.gmatch(string.match(text, "colours = {(.-)\n\t},") :: string, 'fur = hex%("(%x+)"%)') do
+			table.insert(furs, fur)
+		end
+		for kid, colour in { [NIKA] = "A497C6", [TAVI] = "7F9DB8", [BO] = "A3A3AE" } do
+			t.eq(furs[(tonumber(string.sub(kid, 5)) * 7 + 3 - 1) % #furs + 1], colour, Words.get(kid))
+		end
+		t.eq(#furs, 3)
+		t.eq(string.find(string.gsub(text, "no teeth", ""), "[Tt]ooth") or string.find(text, "FFFEF8"), nil, "no tooth")
 		t.eq(Words.get(NIKA) .. Words.get(TAVI) .. Words.get(BO), "NikaTaviBo")
 		t.eq(Words.get(HOME), "Kyuti family")
 		t.eq(table.concat(Town.family(HOME, {}), " "), "shark", "who opens the door")

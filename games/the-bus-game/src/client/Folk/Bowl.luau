@@ -111,7 +111,7 @@ bits[ALONE] = function(self: any, P: any, u: number, _: number, before: number)
 		P.mouth = "smile"
 		P.roll += sin((u - SITS) * 30) * 0.06 * (1 - u) / (1 - SITS)
 	else
-		P.shut = math.max(P.shut, 0.9 * hill(clamp((u - FACE) / (SITS - FACE), 0, 1), 0.3))
+		P.shut = math.max(P.shut, hill(clamp((u - FACE) / (SITS - FACE), 0, 1), 0.3))
 		P.mouth = "small"
 	end
 end
@@ -180,7 +180,7 @@ function Bowl.wrap(kid: any): any
 		local list = table.clone((kid.jobs(look, o)))
 		local made = Fins.glass()
 		local home: string? = o and o.home
-		list.bowl_glass, list.bowl_light = made.head_bowl, made.head_light
+		list.bowl_glass, list.bowl_light, list.bowl_back = made.head_bowl, made.head_light, made.head_air
 		list.bowlcap = {
 			key = "cap" .. (home or "") .. "ball",
 			make = function()

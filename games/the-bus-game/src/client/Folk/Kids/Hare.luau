@@ -113,7 +113,7 @@ Hare.rig = {
 	mouthTip = 0.12,
 	nose = v3(0.03, 0.46, -0.86),
 	tip = { at = Shape.spot(Hare.SKULL, 0, 0.485, 0.012), size = v3(0.215, 0.14, 0.13), drip = 0.05 },
-	brow = v3(0.35, 0.89, -0.6),
+	brow = v3(0.35, 0.89, -0.5),
 	cap = cf(0, 1.17, -0.06) * ang(-0.06, 0, 0.05),
 	capSize = 0.86,
 	bag = cf(0, 0.32, 0.5),
