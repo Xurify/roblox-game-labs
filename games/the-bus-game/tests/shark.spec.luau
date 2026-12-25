@@ -114,7 +114,7 @@ local function riding(kids, fake)
 		run:join(-n, data)
 		run:place(-n, P.DRIVER.Position)
 	end
-	run:begin(13)
+	run:begin(14) -- 13 is the sunny day
 	run:act(-1, "wheel", true)
 	for _ = 1, 20 do
 		run:step(0.1)
@@ -764,7 +764,7 @@ return function(t)
 			data.trips, data.reached = 12, 11
 			run:join(-1, data)
 			run:begin(11)
-			run.number = 13
+			run.number = 14
 			local tries = 0
 			repeat
 				tries += 1
@@ -778,7 +778,7 @@ return function(t)
 				end
 			until lana and table.find(doors(run.trip.plan), HOME) or tries == 120 -- as in server/Trip
 			t.ok(tries < 120, "not found")
-			t.eq(run.trip.plan.trip, 13)
+			t.eq(run.trip.plan.trip, 14)
 		end
 	end)
 	t.test("the tester panel puts Nika on the bus, once, with a full bowl and the jug at the pump", function()

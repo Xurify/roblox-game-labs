@@ -171,6 +171,7 @@ function Sunny.over(tune: any): any
 		HUM_PAUSE = S.HUM_PAUSE,
 		HUM_MOST = S.HUM_MOST,
 		HUM_LEAD = 0,
+		LOOSE_FROM = math.huge,
 		FUEL_TRIP = 0,
 		GAIN = 0,
 		SLOW = 0,
@@ -182,8 +183,7 @@ function Sunny.over(tune: any): any
 		end,
 	}, { __index = tune })
 end
-local OFF =
-	{ "thief", "tyre", "boss", "leaver", "hatch", "blimp", "air", "strange", "frozen", "loose", "rover", "copycat" }
+local OFF = { "thief", "tyre", "boss", "leaver", "hatch", "blimp", "air", "strange", "frozen", "rover", "copycat" }
 function Sunny.on(on: { [string]: boolean }): { [string]: boolean }
 	local out = table.clone(on)
 	for _, id in OFF do

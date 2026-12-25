@@ -357,7 +357,7 @@ return function(t)
 					seed = seed * 41,
 					styles = { "careful", "careful" },
 					trips = 1,
-					from = 13,
+					from = 14, -- 13 is the sunny day
 					hear = function(e, run)
 						local d = e[2]
 						if e[1] == "board" then
