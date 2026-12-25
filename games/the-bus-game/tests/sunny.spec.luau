@@ -147,7 +147,7 @@ return function(t)
 					topic == "danger"
 					or topic == "trouble"
 					or topic == "mischief"
-					or topic == "scare"
+					or topic == "scare" and d.why ~= "wrong" -- pointing at an honest kid is the crew's own doing
 					or topic == "station"
 					or topic == "broken" and d.on
 					or topic == "leak"
