@@ -50,10 +50,10 @@ We take: people you know come back, the wish is optional, and you find out more 
 Six at the table: two parents, Nika, Tavi, Bo, Lana.
 
 ## The whole game around this family (the owner's question, 2026-12-25; our answer is a proposal)
-The owner asked: "What if the lore of the game was actually based around Nika's family?" We think yes, because it answers what the game never answered: **why do the fakes want to get on the bus?**
+The owner asked: "What if the lore of the game was actually based around Nika's family?" We think yes. `story.md` already says that the fakes' own school bus lies broken in the storm (trip 20). It does not say why they try to get home with **ours**. This family is the missing piece:
 
-- One stormy night a door opened for a kid who did not belong there. Somebody out in the storm saw it.
-- Since then the fakes dress up as school kids and try to be brought to a door. They do not want to hurt anybody. They want what Lana got.
+- It was the same storm. On the night the Kyutis took Lana in, the fakes' school bus broke down. They are school kids too, and nobody came for them.
+- They saw a door open for a kid who did not belong there. Since then they dress up as our kids and hope that a door opens for them. They want what Lana got.
 - Nikita, who wants to belong to the crew, is the same wish. Trip 20, "send them home or let them stay", becomes the question the Kyutis already answered.
 - Players will ask whether Lana was a fake herself. **The game never answers that**, and nobody in it asks.
 
