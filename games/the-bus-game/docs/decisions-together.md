@@ -69,3 +69,36 @@ The branch with the cards said "every fake has a mistake on its card", the branc
 Both rows for the bus and the kids were above the guess on `main` already. Nothing was made plainer for it: visible quality is never traded, so whoever measures the frame time in Studio has to say whether it matters. The mirror draws the kids a second time.
 
 Moments with nothing to do (`scripts/bored`, a careful pair, quiet stretch left out): everybody but the driver has something to do on 97 % of the road and more. For the driver the longest stretch without anything to steer round is 24 to 34 s, except on the road to the river of trip 3: 54 s, the same as on `main`, because the river has no holes to steer round.
+
+## Balance
+60 runs of each crew with `python3 lab/crews.py 60 games/the-bus-game <main>`, 2026-12-25. Close results were run again with other seeds and stayed within 13 points.
+
+| Crew, trips | finished on `main` | joined, before tuning (20 runs) | **now** | lost to the storm now | minutes a trip, `main` → now | coins a trip now |
+|---|---|---|---|---|---|---|
+| careful x1, 1 to 5 | 100% | 85% | **77%** | 23% | 6.5 → 5.9 | 127 |
+| careful x2, 1 to 5 | 100% | 85% | **88%** | 8% | 4.9 → 5.2 | 145 |
+| careful x3, 1 to 5 | 100% | 95% | **87%** | 13% | 4.9 → 5.2 | 161 |
+| careful x4, 1 to 5 | 100% | 100% | **87%** | 13% | 5.0 → 5.3 | 166 |
+| careless x1, 1 to 5 | 100% | 0% | **23%** | 77% | 7.0 → 5.3 | 104 |
+| careless x2, 1 to 5 | 65% | 0% | **20%** | 62% | 5.0 → 4.3 | 121 |
+| careless x3, 1 to 5 | 100% | 0% | **13%** | 78% | 5.4 → 4.2 | 133 |
+| careless x4, 1 to 5 | 98% | 0% | **20%** | 78% | 5.4 → 4.4 | 143 |
+| careful x1, 6 to 10 | 60% | 45% | **42%** | 58% | 11.6 → 7.8 | 145 |
+| careful x2, 6 to 10 | 100% | 50% | **58%** | 42% | 6.3 → 6.2 | 171 |
+| careful x3, 6 to 10 | 100% | 70% | **50%** | 50% | 6.3 → 6.1 | 177 |
+| careful x4, 6 to 10 | 100% | 70% | **42%** | 58% | 6.2 → 5.9 | 181 |
+| random x2, 1 to 5 | 100% | 50% | **52%** | 48% | 4.9 → 4.7 | 131 |
+| careful x2 + idle | 100% | 100% | **95%** | 5% | 5.0 → 5.2 | 160 |
+| careful x2 + spoiler | 100% | 50% | **47%** | 53% | 5.1 → 4.9 | 154 |
+| solo trip 3 | 100% | 100% | **100%** | 0% | 7.2 → 6.5 | 130 |
+| solo trip 5 | 100% | 100% | **98%** | 2% | 7.5 → 7.1 | 149 |
+| careful x1, 11 to 15 | 0% | 45% | **65%** | 35% | 14.1 → 9.6 | 174 |
+| careful x2, 11 to 15 | 100% | 30% | **57%** | 42% | 6.9 → 6.7 | 178 |
+| careful x3, 11 to 15 | 100% | 50% | **65%** | 35% | 6.9 → 6.9 | 186 |
+| careful x4, 11 to 15 | 100% | 70% | **82%** | 18% | 6.9 → 7.1 | 198 |
+| careful x1, 16 to 20 | 100% | 75% | **50%** | 45% | 10.7 → 9.3 | 181 |
+| careful x2, 16 to 20 | 100% | 75% | **72%** | 28% | 6.9 → 6.9 | 198 |
+| careful x3, 16 to 20 | 100% | 55% | **67%** | 33% | 6.8 → 6.8 | 201 |
+| careful x4, 16 to 20 | 100% | 80% | **83%** | 15% | 6.8 → 7.0 | 212 |
+
+Asked for: careful 75 to 90 % on trips 1 to 5, careless 10 to 25 %, careful 40 to 60 % on trips 6 to 10, at least 35 % later. On `main` a trip 11 to 15 took one player alone over 14 minutes, and none finished the stage.
