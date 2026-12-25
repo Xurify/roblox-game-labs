@@ -91,6 +91,7 @@ export type Bus = typeof(setmetatable(
 		wet: number, -- 1 = the lake is above the roof
 		balloon: Blimp.Blimp?,
 		flies: boolean,
+		swims: boolean, -- this trip needs the floats
 		fire: { any }, -- what the rules said last: Sim/Blimp, and the sacks
 		air: number, -- 0 to 1: how far the lever has filled the balloon
 		room: number,
@@ -338,6 +339,7 @@ function Bus.new(parent: Instance): Bus
 		floats = nil :: any,
 		balloon = nil :: Blimp.Blimp?,
 		flies = false,
+		swims = false,
 		fire = {},
 		air = 0,
 		room = 1,
@@ -709,6 +711,11 @@ function Bus.blimp(self: Bus, on: boolean)
 			end
 		end)
 	end
+end
+-- Is everything there that this trip hangs, floats or dives with? Until then the gate stays down (Main: "town"). On a slow
+-- computer the bus once flew without a balloon
+function Bus.whole(self: Bus): boolean
+	return not (self.flies and not self.balloon or self.swims and not self.floats or self.subbing and not self.sub)
 end
 function Bus.fly(self: Bus, room: number, high: number)
 	self.room, self.high = room, high

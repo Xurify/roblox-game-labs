@@ -611,7 +611,7 @@ task.spawn(function()
 	while true do
 		local r = road :: any
 		local next = r.waiting
-		local there = r.scene ~= nil and (not next or r.lands[next.kind] ~= nil)
+		local there = r.scene ~= nil and (not next or r.lands[next.kind] ~= nil) and (bus :: any):whole()
 		if there ~= said then
 			said = there
 			ask:FireServer("town", there)

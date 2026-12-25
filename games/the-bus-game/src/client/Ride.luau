@@ -1079,6 +1079,12 @@ local function everything(d: any)
 	end
 	call(D.road, "setSink", (BusPlan.SINK :: any)[state.water or "dry"], 0)
 	call(D.bus, "blimp", SkyWay.visits(plan.trip))
+	local swims = false
+	for _, l in plan.legs do
+		local to = if l.change then l.change.to else l.water
+		swims = swims or to == "boat" or to == "roofs" or l.water == "boat" or l.water == "roofs"
+	end
+	D.bus.swims = swims
 	call(D.bus, "aloft", state.blimp, state.sacks)
 	call(hatch, "clear")
 	behind = nil
