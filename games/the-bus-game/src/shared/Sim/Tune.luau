@@ -9,15 +9,23 @@ Tune.LEAD_MOST = 120
 Tune.GAIN = 0.35 -- a second at full speed
 -- how fast the storm itself comes, a second, whatever the bus does. A stage begins gently and ends in the big storm; the
 -- second one has more to do in it, so its numbers are smaller. From trip 11 on the second list again, a little faster each time
-Tune.PACE = { -0.06, -0.1, -0.16, -0.22, -0.18, -0.17, -0.11, -0.12, -0.1, -0.11 }
-Tune.PACE_CREW = { { 0.3, 0.95, 0.75, 0.85 }, { 0.15, 0.9, 0.65, 0.7 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
+Tune.PACE = { -0.06, -0.1, -0.3, -0.42, -0.38, -0.27, -0.23, -0.24, -0.23, -0.24 }
+-- what makes 1, 2, 3 and 4 players equal, a row for each stage of five trips, the last one for all that follow
+Tune.PACE_CREW = {
+	{ 0.7, 1, 1.17, 1.19 },
+	{ 0.63, 1.2, 1.47, 1.7 },
+	{ 0.53, 1.15, 1.43, 1.62 },
+	{ 0.44, 0.83, 1.05, 1.1 },
+	{ 0.35, 1, 1.33, 1.5 },
+}
 Tune.PACE_MORE = 0.01 -- with every stage after the second ...
 Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
 Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others
 function Tune.pace(trip: number, players: number, carried: number): number
 	local late = math.max(0, (trip - 6) // 5)
 	local base = Tune.PACE[if trip <= 10 then trip else (trip - 6) % 5 + 6]
-	return base * Tune.PACE_CREW[if trip <= 5 then 1 else 2][math.clamp(players, 1, 4)] * Tune.CARRIED ^ carried
+	local row = Tune.PACE_CREW[math.min((trip - 1) // 5 + 1, #Tune.PACE_CREW)]
+	return base * row[math.clamp(players, 1, 4)] * Tune.CARRIED ^ carried
 		- math.min(Tune.PACE_MOST, late * Tune.PACE_MORE)
 end
 Tune.SLOW = -0.6 -- a second with the pedal held
@@ -79,7 +87,7 @@ Tune.LIGHT_BACK = 8 -- switched off: it goes on again by itself
 -- ---------------------------------------------------------------- the storm has you
 Tune.CAUGHT = 60
 -- small jobs until the bus is out again: the first time in a run, the second, the third. From then on two more each time
-Tune.JOBS = { { 10, 15, 18 }, { 20, 33, 35 }, { 31, 50, 54 }, { 45, 69, 75 } }
+Tune.JOBS = { { 10, 15, 19 }, { 20, 33, 39 }, { 31, 50, 62 }, { 45, 69, 85 } }
 function Tune.jobs(players: number, before: number): number
 	local list = Tune.JOBS[math.clamp(players, 1, 4)]
 	return (list[before + 1] or list[3]) + 2 * math.max(0, before - 2)
@@ -89,7 +97,7 @@ end
 Tune.CHORES = { 0, 2, 4, 6 } -- windows to shut and puddles to mop, for 1 to 4 players
 
 -- ---------------------------------------------------------------- wishes
-Tune.WANT = { 14, 4.6, 3.0, 2.2 } -- seconds between two, for 1 to 4 active players (throttled by Job Director)
+Tune.WANT = { 22, 4.6, 3.0, 2.2 } -- seconds between two, for 1 to 4 active players (throttled by Job Director)
 Tune.WAVE_WANT = { 26, 11, 4, 2.4 } -- and in the storm wave, where one drives and one stands in the door
 Tune.WAIT = 30 -- so long a kid waits
 Tune.GIVE_UP = -0.3
@@ -269,7 +277,7 @@ Tune.FOAM_BACK = 20 -- seconds on its hook until it is full
 Tune.SPRAY = 2
 
 -- ---------------------------------------------------------------- boat leaks and duo synergies (Rule 1, 2, 3, 7)
-Tune.LEAK_EVERY = 14 -- seconds between hull leaks while afloat (throttled by Job Director)
+Tune.LEAK_EVERY = { 60, 14, 14, 14 } -- seconds between hull leaks while afloat, for 1 to 4 players: alone the bus stands for each one
 Tune.LEAK_FIX = 2.4 -- seconds to cork a leak alone; half when the driver holds the boat steady
 Tune.LEAK_SPILL = 18 -- seconds before an uncorked leak puddles the floor
 Tune.STEADY_POUR = 1.8 -- mug fills faster when the driver holds steady on the road (3.0 s alone/parked)

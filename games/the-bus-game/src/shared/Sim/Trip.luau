@@ -373,7 +373,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	self.mess = {}
 	self.messId = 0
 	self.leaks = {}
-	self.leakAt = self.t + tune.LEAK_EVERY * 0.7
+	self.leakAt = self.t + tune.LEAK_EVERY[math.clamp(#crew, 1, 4)] * 0.7
 	self.leakSince = {}
 	self.gushAt = 0
 	self.duoLog = {}
@@ -2899,7 +2899,7 @@ function Trip.pull(self: Trip)
 		end
 		self.leaks, self.leakSince = {}, {}
 	else
-		self.leakAt = self.t + self.tune.LEAK_EVERY * 0.45
+		self.leakAt = self.t + self.tune.LEAK_EVERY[math.min(Trip.active(self), 4)] * 0.45
 	end
 	self.changeStep += 1
 	tell(self, "mode", { to = self.water, pull = "done" })
@@ -4089,7 +4089,7 @@ function Trip.step(self: Trip, dt: number): { Event }
 					self.leakAt = math.min(self.leakAt - dt, self.t + 1.8)
 				end
 				if self.t > self.leakAt and #self.leaks < maxLeaks and openNow < leakCeil then
-					self.leakAt = self.t + self.tune.LEAK_EVERY * (0.8 + self.rng:next() * 0.4)
+					self.leakAt = self.t + self.tune.LEAK_EVERY[math.min(peopleNow, 4)] * (0.8 + self.rng:next() * 0.4)
 					local pool = {}
 					for i = 1, #self.bus.LEAKS do
 						if not table.find(self.leaks, i) then
