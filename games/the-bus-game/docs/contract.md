@@ -237,8 +237,9 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `lull` | `step: "road" "on" "off"`, `leg, bumps, trouble?`, `seconds, panes: { n }` | the quiet stretch (`Sim/Lull`). `road`: said before that leg begins, these are its bumps now. `on`: it begins, these windows are foggy. In `state.lull` |
 | `pane` | `n, by` | a foggy window was wiped |
 | `hum` | `on, tune, at, who: { {id, beat, late, off} }` | the tune of a happy bus (`Sim/Hum`): `at` in server time, `beat` = when this kid comes in, `late` in seconds, `off` in half tones. In `state.hum` |
-| `bye` | `id, kid, by?, gift?: { what, look }` | just before `off`: whom it waves to, what it gives (`Sim/Keepsakes`) |
-| `keeps` | `list: { "place:what:kid:look" }` | what hangs in the bus, places are `BusPlan.KEEPS`. In `state.keeps` |
+| `bye` | `id, kid, by?, gift?: { what, look }, picture?: { look, art }` | just before `off`: whom it waves to, what it gives (`Sim/Keepsakes`). `picture` = what it drew on this trip and gives to the grown-up in the door |
+| `draw` | `step, id?, place?, kid?, look?, art?, by?, from?, all` | a kid wants to draw (`Sim/Drawing`). `all` is always the whole state, also in `state.draw`: `case { at: "home" "hand" "seat", user?, seat? }`, `gap` = the pencil that is missing, `pencil { at }` on the floor, `lights { seat }`, `pages { id, kid, seat, step, hush?, n, of, look, art, need?, join?, by? }`. `step`: `asks` `waits` `bored` `case` `starts` `line` `jerk` `need` `solved` `goes` `pencil` `shows` `taken` `back` `hung` `gone` |
+| `keeps` | `list: { "place:what:kid:look" }`, a drawing of a trip has `:art` behind it (`Sim/Picture`) | what hangs in the bus, places are `BusPlan.KEEPS`. In `state.keeps` |
 | `say` | `line, by: id "radio" "family" "lou" "sign", words?` | ids from copy.md, never text |
 | `sit` | `user, n?` | a player sits down on seat `n`, without `n` gets up |
 | `gripe` | `id, list: { "cold" "hot" "scared" "fight" "dark" "mess" "ignored" }` | what this kid would tell at home. Empty: it is made up for |
@@ -266,6 +267,13 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `cake` | hold 1.6 s: put the birthday cake straight (twist) | 6 |
 | `wipe` | hold 1.2 s: the misty mirror (twist) | 6 |
 | `pane:<n>` | hold 1.2 s: a foggy window in the quiet stretch. Pays nothing | 6 |
+| `case` | use: take the case with the pencils, from its shelf (`BusPlan.CASE`) or a bench; at the shelf put it back | 5 |
+| `draw:<rider>` | use: with the case, or empty when it asks to join: it begins to draw. With the lost pencil: give it back. When it is done: take the picture; with that picture in your paws: give it back | 5 |
+| `pencil` | use: pick up the one that rolled away | 4 |
+| `sharpen:<rider>` | hold 1.6 s | 5 |
+| `reading:<rider>` | use: the small lamp beside its seat | 5 |
+| `hang:<place>` | use, with a picture: a free drawing place of `BusPlan.KEEPS`, or that of the oldest when all are taken | 5 |
+| `letgo` | use: case, pencil or picture out of your paws, anywhere. Everything finds its way back | |
 | `lap:<rider>` | use: take the wrong bag from this lap, or swap it for the one you hold (twist) | 5 |
 | `rack` | use with a damp blanket: hang it up; with empty paws: push the blankets out of the mirror for 10 s | 5 |
 | `ext:<thing id>` | use: take, or put back. The false one wriggles: counts as a right grab | 5 |
