@@ -12,6 +12,9 @@ local Hare = require(Folk.Kids.Hare) :: any
 local Hedgehog = require(Folk.Kids.Hedgehog) :: any
 local Duckling = require(Folk.Kids.Duckling) :: any
 local Fox = require(Folk.Kids.Fox) :: any
+local Goldfish = require(Folk.Kids.Goldfish) :: any
+local Pufferfish = require(Folk.Kids.Pufferfish) :: any
+local Seahorse = require(Folk.Kids.Seahorse) :: any
 local hex, cf = Shape.hex, CFrame.new
 local K = Big.K
 
@@ -61,6 +64,36 @@ local MUM: { [string]: Dress.Outfit } = {
 		trousers = hex("7A5A6E"),
 		boot = hex("6B4350"),
 	},
+	goldfish = {
+		cloth = "stripe",
+		base = hex("4E9A90"),
+		second = hex("FFF3D6"),
+		trim = hex("F2B632"),
+		collar = "scarf",
+		front = "none",
+		trousers = hex("3F6E86"),
+		boot = hex("B4543A"),
+	},
+	pufferfish = {
+		cloth = "plaid",
+		base = hex("E88C7A"),
+		second = hex("FFF0CF"),
+		trim = hex("4FC0B5"),
+		collar = "scarf",
+		front = "none",
+		trousers = hex("7A5A6E"),
+		boot = hex("4F8C5E"),
+	},
+	seahorse = {
+		cloth = "knit",
+		base = hex("E3A43E"),
+		second = hex("FFF3D6"),
+		trim = hex("5470C6"),
+		collar = "scarf",
+		front = "none",
+		trousers = hex("7C5B45"),
+		boot = hex("4F8C86"),
+	},
 }
 local DAD: { [string]: Dress.Outfit } = {
 	hare = {
@@ -106,8 +139,48 @@ local DAD: { [string]: Dress.Outfit } = {
 		trousers = hex("6B5A45"),
 		boot = hex("4A3A34"),
 	},
+	goldfish = {
+		cloth = "knit",
+		base = hex("5C86B8"),
+		second = hex("FFF6E2"),
+		trim = hex("F2B632"),
+		collar = "scarf",
+		front = "buttons",
+		button = hex("F3D9A2"),
+		trousers = hex("5A6E92"),
+		boot = hex("7A4A2E"),
+	},
+	pufferfish = {
+		cloth = "cord",
+		base = hex("8C5A46"),
+		second = hex("FFE3A0"),
+		trim = hex("4FC0B5"),
+		collar = "scarf",
+		front = "toggles",
+		trousers = hex("4B5D86"),
+		boot = hex("4A3A34"),
+	},
+	seahorse = {
+		cloth = "cord",
+		base = hex("6C8FC4"),
+		second = hex("FFE3A0"),
+		trim = hex("5470C6"),
+		collar = "scarf",
+		front = "buttons",
+		button = hex("FFF3D6"),
+		trousers = hex("4B5D86"),
+		boot = hex("6B4350"),
+	},
 }
-local APRON = { hare = hex("FFF3D9"), hedgehog = hex("F4E2B8"), duckling = hex("FFF6E6"), fox = hex("F6E6C8") }
+local APRON = {
+	hare = hex("FFF3D9"),
+	hedgehog = hex("F4E2B8"),
+	duckling = hex("FFF6E6"),
+	fox = hex("F6E6C8"),
+	goldfish = hex("FFF3D6"),
+	pufferfish = hex("F4F8E6"),
+	seahorse = hex("FFF0E6"),
+}
 
 -- an adult duck is not yellow: the mother is white, the father has the green head
 local DUCKS = {
@@ -391,6 +464,56 @@ do
 		end,
 		mouths = mouths(Fox),
 		mouthKey = "bigfox",
+	})
+end
+
+-- The families behind the flooded doors. They stand in the water, so they need no bowl
+for _, kid in { Goldfish, Pufferfish, Seahorse } do
+	local kind: string = kid.kind
+	local e = Big.eyes(kid.EYES, K, 0.82)
+	local hang = bigger(kid.rig.dangle, { "finL", "finR", "tail" })
+	hang.tail.at = cf(0, 0.1, 0.86)
+	table.insert(list, {
+		kind = kind,
+		parent = true,
+		voice = kid.voice,
+		looks = 2,
+		rig = rig(kid, e, { dangle = hang }),
+		jobs = function(n: number, o: any)
+			local dad = n == 2
+			local c = kid.FUR[(n - 1) % #kid.FUR + 1]
+			local key = "big" .. kind .. n
+			local function fin(s: number): Shape.Job
+				return {
+					key = key .. "fin" .. s,
+					make = function()
+						return Shape.felt(Big.scale(kid.fin(c, s), K), "Fin")
+					end,
+				}
+			end
+			return Big.join(
+				clothes(kind, dad, o, c.fur, c.tip),
+				Big.face(e, key, c.eye, c.fur:Lerp(c.pale, 0.3), c.deep, if dad then 0.08 else nil, kid.paint(c)),
+				{
+					head = {
+						key = key .. "head",
+						make = function()
+							return head(kid.head(c, if dad then "glasses" else "bow", Big.small(kid.EYES, 0.82)))
+						end,
+					},
+					finL = fin(-1),
+					finR = fin(1),
+					tail = {
+						key = key .. "tail",
+						make = function()
+							return Shape.felt(Big.scale(kid.tail(c), 1.5), "Tail")
+						end,
+					},
+				}
+			)
+		end,
+		mouths = mouths(kid),
+		mouthKey = "big" .. kind,
 	})
 end
 

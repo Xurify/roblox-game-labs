@@ -33,6 +33,7 @@ local INK = hex("3A2230")
 
 Stock.KIDS = { "hare", "fox", "duckling", "hedgehog", "mole", "alien" }
 Stock.ODD = { "hare", "duckling", "hedgehog", "fox", "mole" }
+Stock.WET = { "goldfish", "pufferfish", "seahorse" } -- from trip 11 on: painted last, or when a card asks for one
 Stock.CREW = { "bear", "goose", "toad", "badger", "goat" }
 Stock.MARKS = {
 	"lantern",
@@ -545,6 +546,17 @@ function Stock.fill()
 	for _, kind in Stock.ODD do
 		paint("odd_" .. kind, 120, 120, 1.7, function(c)
 			Faces.draw[kind](c, "one")
+		end)
+	end
+	for _, kind in Stock.WET do
+		paint("face_" .. kind, 120, 120, 1.8, function(c)
+			Faces.draw[kind](c, "two")
+		end)
+		paint("odd_" .. kind, 120, 120, 1.7, function(c)
+			Faces.draw[kind](c, "one")
+		end)
+		paint("hand_" .. kind, 40, 58, 1.8, function(c)
+			Faces.paw(c, kind)
 		end)
 	end
 	StockMore.late(sky, dab)

@@ -421,11 +421,18 @@ STYLE.acorn = {
 	end,
 }
 
+-- The fish moved into somebody's house, so they have none of their own: the bakery, a boat house, a tower. The mark on the door is theirs
+local LIKE: { [string]: string } = { bread = "acorn", shell = "anchor", clock = "key" }
+local function shapeOf(mark: string): string
+	return LIKE[mark] or mark
+end
+
 function Street.land(): (x: number, z: number) -> number
 	return Yard.land(40, 3, 2)
 end
 
-function Street.carve(s: Set, colour: Color3, mark: string)
+function Street.carve(s: Set, colour: Color3, name: string)
+	local mark = shapeOf(name)
 	local q = STYLE[mark] or STYLE.candle
 	local lean = q.lean or 0
 	local eave, top = q.line[1].X, q.line[#q.line].X
@@ -629,7 +636,7 @@ end
 
 -- ---------------------------------------------------------------- what moves
 function Street.pieces(colour: Color3, mark: string): { [string]: () -> MeshPart? }
-	local q = STYLE[mark] or STYLE.candle
+	local q = STYLE[shapeOf(mark)] or STYLE.candle
 	local list: { [string]: () -> MeshPart? } = {
 		Door = function()
 			return House.leaf(colour, q.trim, Marks.of(mark))
@@ -664,7 +671,7 @@ function Street.pieces(colour: Color3, mark: string): { [string]: () -> MeshPart
 end
 
 function Street.live(l: Live.Live)
-	local mark = if l.home then l.home.mark else "candle"
+	local mark = if l.home then shapeOf(l.home.mark) else "candle"
 	l:leaf(cf(-2.3, 0.05, -0.1))
 	l:hang("Lantern", cf(3.9, 7.4, 1.1), { amp = 0.12 })
 	l:light(v3(3.9, 6.2, 1.6), 17, 0.8)

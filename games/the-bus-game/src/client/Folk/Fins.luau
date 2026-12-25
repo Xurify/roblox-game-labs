@@ -213,6 +213,34 @@ function Fins.kid(o: Kind): any
 		return o.colours[(look - 1) % #o.colours + 1]
 	end
 	K.paint = paint
+	-- the pieces of a head one by one: a kid and its parents are cut from the same cloth (Grown/Parents)
+	K.FUR = o.colours
+	function K.head(c: any, extra: string?, small: Shape.Eyes?): Mesh.Builder
+		local b = Mesh.new()
+		Shape.sculpt(b, skull.size, 4, skull.at, skull.bumps, paint(c))
+		o.head(b, c, skull)
+		Shape.fur(b, c.deep, 0.35)
+		if extra == "glasses" then
+			Dress.glasses(b, small or eyes, hex("4A2F2A"))
+		elseif extra == "bow" then
+			Dress.bow(b, Shape.spot(skull, -0.34, skull.at.Position.Y + skull.size.Y * 0.36, 0.05), hex("E8674F"), 1.1)
+		end
+		return b
+	end
+	function K.fin(c: any, s: number): Mesh.Builder
+		local b = Mesh.new()
+		o.fin(b, c)
+		if s < 0 then
+			for i, p in b.p do
+				b.p[i] = v3(-p.X, p.Y, p.Z)
+			end
+			for i = 1, #b.f, 3 do -- a mirror turns every triangle inside out
+				b.f[i], b.f[i + 1] = b.f[i + 1], b.f[i]
+			end
+		end
+		return b
+	end
+	K.tail = o.tail
 	local cached: { [number]: { [string]: Shape.Job } } = {}
 	function K.jobs(look: number): { [string]: Shape.Job }
 		if cached[look] then
@@ -227,25 +255,11 @@ function Fins.kid(o: Kind): any
 			jobs[name] = { key = key .. name, make = make }
 		end
 		job("head", f, function()
-			local b = Mesh.new()
-			Shape.sculpt(b, skull.size, 4, skull.at, skull.bumps, paint(c))
-			o.head(b, c, skull)
-			Shape.fur(b, c.deep, 0.35)
-			return Shape.felt(b, "Head")
+			return Shape.felt(K.head(c), "Head")
 		end)
 		for _, s in { -1, 1 } do
 			job(if s < 0 then "finL" else "finR", f, function()
-				local b = Mesh.new()
-				o.fin(b, c)
-				if s < 0 then
-					for i, p in b.p do
-						b.p[i] = v3(-p.X, p.Y, p.Z)
-					end
-					for i = 1, #b.f, 3 do -- a mirror turns every triangle inside out
-						b.f[i], b.f[i + 1] = b.f[i + 1], b.f[i]
-					end
-				end
-				return Shape.felt(b, "Fin")
+				return Shape.felt(K.fin(c, s), "Fin")
 			end)
 		end
 		job("tail", f, function()

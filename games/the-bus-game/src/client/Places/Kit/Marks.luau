@@ -133,6 +133,38 @@ local DRAW: { [string]: (b: B, at: CFrame) -> () } = {
 		b:tube({ at * v3(-0.12, 0.6, 0), at * v3(-0.24, 0.96, 0) }, 0.08, 6, INK)
 		b:blob(v3(0.66, 0.3, 0.12), 2, at * cf(0.26, 0.8, 0.06) * ang(0, 0, 0.3), GREEN)
 	end,
+	bread = function(b, at)
+		b:blob(v3(1.8, 1.0, 0.5), 3, at * cf(0, -0.1, 0), c(214, 146, 74), function(d)
+			return 1 + math.max(0, d.Y) * 0.1 * sin(d.X * 9 + 1.5)
+		end)
+		for i = -1, 1 do
+			b:tube(
+				{ at * v3(i * 0.46 - 0.12, 0.24, 0.17), at * v3(i * 0.46 + 0.12, -0.04, 0.25) },
+				0.06,
+				6,
+				c(250, 214, 150)
+			)
+		end
+	end,
+	shell = function(b, at)
+		for i = -2, 2 do
+			local ray = at * cf(0, -0.7, 0) * ang(0, 0, -i * 0.38)
+			b:blob(
+				v3(0.44, 1.5 - math.abs(i) * 0.12, 0.34),
+				2,
+				ray * cf(0, 0.72, 0),
+				if i % 2 == 0 then c(250, 190, 168) else c(238, 158, 140)
+			)
+		end
+		b:box(v3(0.7, 0.26, 0.3), 0.08, at * cf(0, -0.72, 0), c(238, 158, 140))
+	end,
+	clock = function(b, at)
+		local face = at * ang(pi / 2, 0, 0)
+		b:lathe({ v2(0, -0.14), v2(0.9, -0.14), v2(0.94, 0), v2(0.86, 0.16), v2(0.76, 0.1) }, 24, face, c(214, 156, 70))
+		b:lathe({ v2(0.76, 0.09), v2(0, 0.1) }, 24, face, c(255, 246, 224))
+		b:box(v3(0.1, 0.56, 0.06), 0.02, at * cf(0, 0.24, 0.13), INK)
+		b:box(v3(0.4, 0.1, 0.06), 0.02, at * cf(0.16, 0, 0.15), INK)
+	end,
 	lantern = function(b, at)
 		b:box(v3(0.9, 0.18, 0.4), 0.06, at * cf(0, -0.78, 0), INK)
 		b:lathe({ v2(0.3, -0.7), v2(0.46, -0.3), v2(0.46, 0.1), v2(0.3, 0.42) }, 12, at, c(255, 208, 110))
