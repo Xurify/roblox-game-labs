@@ -193,6 +193,11 @@ local function client(o)
 		["Client.Ui.Signs"] = Signs,
 		["Client.Ui.Goods"] = {},
 		["Client.Kit.Mesh"] = Mesh,
+		["Client.Kit.Surface"] = {
+			start = function()
+				note("surface")
+			end,
+		},
 		["Client.Kit.Pace"] = {
 			waiting = function()
 				return 0

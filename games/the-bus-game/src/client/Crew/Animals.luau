@@ -667,7 +667,7 @@ function Animals.get(name: string): Set
 			smooth = 70,
 			name = "Paw",
 			uv = 1.1,
-			material = if name == "toad" then nil else Enum.Material.Fabric,
+			of = if name == "toad" then nil else "wool",
 		}))
 	end
 	local jobs: { [string]: () -> MeshPart? } = {

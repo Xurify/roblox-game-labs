@@ -35,23 +35,23 @@ export type Set = typeof(setmetatable(
 
 local Mat = Enum.Material
 local MATS: { [string]: Mesh.BuildOptions } = {
-	wood = { material = Mat.Wood, uv = 6, smooth = 32 },
-	boards = { material = Mat.WoodPlanks, uv = 7, smooth = 32 },
-	plain = { material = Mat.SmoothPlastic, smooth = 38 },
-	soft = { material = Mat.SmoothPlastic, smooth = 80 },
+	wood = { of = "wood", uv = 6, smooth = 32 },
+	boards = { of = "boards", uv = 7, smooth = 32 },
+	plain = { of = "plain", smooth = 38 },
+	soft = { of = "plain", smooth = 80 },
 	-- wool and feathers: takes no shine. Plastic made a scarf look like a balloon
-	felt = { material = Mat.Fabric, uv = 3, smooth = 80 },
-	stone = { material = Mat.Slate, uv = 9, smooth = 34 },
-	cobble = { material = Mat.Cobblestone, uv = 8, smooth = 40 },
-	brick = { material = Mat.Brick, uv = 9, smooth = 30 },
-	plaster = { material = Mat.Concrete, uv = 10, smooth = 34 },
-	metal = { material = Mat.Metal, uv = 6, smooth = 40 },
-	leaf = { material = Mat.SmoothPlastic, smooth = 70 },
-	turf = { material = Mat.SmoothPlastic, smooth = 70, uv = 15 },
+	felt = { of = "wool", uv = 3, smooth = 80 },
+	stone = { of = "stone", uv = 9, smooth = 34 },
+	cobble = { of = "cobble", uv = 8, smooth = 40 },
+	brick = { of = "brick", uv = 9, smooth = 30 },
+	plaster = { of = "matt", uv = 10, smooth = 34 },
+	metal = { of = "metal", uv = 6, smooth = 40 },
+	leaf = { of = "leaf", smooth = 70 },
+	turf = { of = "leaf", smooth = 70, uv = 15 },
 	glow = { material = Mat.Neon, smooth = 40 },
 	inner = { material = Mat.Neon, smooth = 40 },
-	glass = { material = Mat.SmoothPlastic, smooth = 20, reflectance = 0.12 },
-	water = { material = Mat.SmoothPlastic, smooth = 60, reflectance = 0.25 },
+	glass = { of = "sweet", smooth = 20, reflectance = 0.12 },
+	water = { of = "sweet", smooth = 60, reflectance = 0.25 },
 }
 local MOST = 14000 -- triangles in one mesh; the engine refused 17,000 ("Normal count above limit")
 local LEAVES = 9000 -- every corner of a leaf looks its own way: 14,000 of them were refused, and all green was missing

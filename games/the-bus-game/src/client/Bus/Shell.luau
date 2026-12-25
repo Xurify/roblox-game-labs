@@ -163,7 +163,6 @@ local function sheet(s: Skin.Skin, name: string, color: Color3): MeshPart?
 	local part = Carve.set(b, nil, CFrame.identity, { smooth = 70, name = name })
 	if part then
 		Carve.dress(part, Paints.brush())
-		part.Reflectance = 0.03
 	end
 	return part
 end

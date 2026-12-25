@@ -32,6 +32,7 @@ if RunService:IsStudio() and type(demo) == "string" then
 	local part = if demo == "Plain" then plain else script.Parent:WaitForChild(demo, 20)
 	local FakeKit = (require :: any)(plain:WaitForChild("FakeKit", 20))
 	Players.LocalPlayer:SetAttribute("Ready", true);
+	(require :: any)(script.Parent.Kit.Surface).start();
 	(require :: any)((part :: Instance):WaitForChild("Demo", 20)).play(FakeKit.new())
 	Players.LocalPlayer:SetAttribute("DemoDone", true)
 	return
@@ -202,6 +203,10 @@ if Evening then
 	Evening.onPress = pressed
 end
 hurry(true)
+-- the title waits for nothing, the first shape that is baked waits for this
+task.spawn(function()
+	(require :: any)(script.Parent.Kit.Surface).start()
+end)
 do
 	local ok, why = pcall(function()
 		early = (require :: any)((script.Parent :: any).Ui.Signs).early({

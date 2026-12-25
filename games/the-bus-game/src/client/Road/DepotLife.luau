@@ -256,8 +256,7 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 		p.Shape = Enum.PartType.Cylinder
 		signal[i] = p
 	end
-	local box =
-		Carve.part(model, v3(2.4, 4.8, 0.8), cf(14.6, 6.6, Hall.FRONT + 1.1), c(40, 44, 62), Enum.Material.Metal)
+	local box = Carve.part(model, v3(2.4, 4.8, 0.8), cf(14.6, 6.6, Hall.FRONT + 1.1), c(40, 44, 62), "metal")
 	box.Name = "Signal"
 	local G = Hall.GATE
 	for i = 0, 18 do

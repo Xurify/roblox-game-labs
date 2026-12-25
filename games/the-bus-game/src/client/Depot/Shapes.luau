@@ -10,6 +10,7 @@ local Homes = require(Client.Road.Kit.Homes)
 local Weave = require(Client.Road.Kit.Weave)
 local Mesh = require(Client.Kit.Mesh)
 local DepotPlan = require(ReplicatedStorage.Shared.DepotPlan)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Shapes = {}
 export type Pair = { body: MeshPart?, glow: MeshPart? }
@@ -206,10 +207,10 @@ function Shapes.build(): { house: { Pair }, lamp: Pair, yard: Pair, green: Pair,
 	left += 1
 	task.spawn(function()
 		local tree = Green.tree(2, Green.LEAVES[2], false)
-			:build({ name = "YardTree", smooth = 60, material = Enum.Material.Concrete, uv = 8 })
+			:build({ name = "YardTree", smooth = 60, of = "leaf", uv = 8 })
 		local leaves = Weave.leaves()
-		if tree and leaves then
-			(tree :: any).TextureContent = leaves
+		if tree then
+			Surface.picture(tree, leaves)
 		end
 		out.tree.body = tree
 		left -= 1

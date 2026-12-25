@@ -31,6 +31,7 @@ local Offers = require(script.Parent.Shelf.Offers)
 local Twist = require(script.Parent.Twist)
 local Clues = require(script.Parent.Clues)
 local Stories = require(script.Parent.Stories)
+local Surface = require(script.Parent.Kit.Surface)
 
 local Ride = {}
 Ride.begun = false
@@ -2120,7 +2121,8 @@ local function spitBlob(from: Vector3, toFn: () -> Vector3, onHit: () -> ())
 	local p = Instance.new("Part")
 	p.Name, p.Shape = "SpitGoo", Enum.PartType.Ball
 	p.Size = v3(0.55, 0.55, 0.72)
-	p.Color, p.Material = Color3.fromHex("9BE888"), Enum.Material.SmoothPlastic
+	p.Color = Color3.fromHex("9BE888")
+	Surface.put(p, "plain")
 	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 	p.CFrame = cf(from)
 	p.Parent = D.parent

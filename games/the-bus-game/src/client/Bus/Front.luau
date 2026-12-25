@@ -166,7 +166,7 @@ local function board(model: Model)
 	end
 	Art.star(b, at * cf(0, h / 2 + 0.2, -0.02), 0.34, 10, C.brass, 0.1, 0.7)
 	b:shade({ low = 0.84, high = 1.06, under = 0.2, grain = 0.08 })
-	Art.set(b, model, "RouteBoard", { smooth = 45, material = Enum.Material.Wood })
+	Art.set(b, model, "RouteBoard", { smooth = 45, of = "wood" })
 end
 
 -- a padded flap over the windscreen, tilted up out of the way

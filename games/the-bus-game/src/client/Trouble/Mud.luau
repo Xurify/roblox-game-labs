@@ -340,13 +340,13 @@ function Mud.load(which: number?)
 	local kit: { [string]: MeshPart } = {}
 	local b, g = field()
 	b:shade({ low = 0.82, high = 1.05, grain = 0.05 })
-	kit.field = b:build({ smooth = 70, name = "Mud", material = Enum.Material.Concrete }) :: any
+	kit.field = b:build({ smooth = 70, name = "Mud", of = "mud" }) :: any
 	kit.puddle = g:build({
 		smooth = 70,
 		name = "Puddle",
 		color = look.water,
 		reflectance = look.mirror or 0.35,
-		material = Enum.Material.SmoothPlastic,
+		of = "plain",
 	}) :: any
 	kit.lost = (if look.pond then pond() else lost()):build({ smooth = 50, name = "Lost" }) :: any
 	for i = 1, 3 do

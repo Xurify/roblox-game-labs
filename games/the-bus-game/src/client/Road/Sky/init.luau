@@ -17,12 +17,12 @@ local Far = require(script.Parent.Hill.Far)
 local Things = require(script.Things)
 local Solid = require(script.Parent.Parent.Solid)
 local SkyWay = require(game:GetService("ReplicatedStorage").Shared.Sim.SkyWay)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
 local pi, sin, cos, clamp = math.pi, math.sin, math.cos, math.clamp
 local ease, TILE = Things.ease, Things.TILE
-local MATT = Enum.Material.Concrete
 local GLOW = c(168, 116, 62)
 local SEA = -128 -- the clouds below the streets
 local SIDE = 11 -- tiles of clouds along each side of the sea
@@ -49,8 +49,8 @@ local function finish(name: string, b: Carve.Builder?, o: Mesh.BuildOptions?, be
 	return part
 end
 local NEON: Mesh.BuildOptions = { material = Enum.Material.Neon, color = GLOW }
-local LEAF: Mesh.BuildOptions = { smooth = 60, material = MATT, uv = 8 }
-local SOFT: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.Plaster }
+local LEAF: Mesh.BuildOptions = { smooth = 60, of = "leaf", uv = 8 }
+local SOFT: Mesh.BuildOptions = { smooth = 180, of = "paint" }
 
 -- the same cobbles as in the town. Closed at the sides: one sees them from beside and below
 local ROAD: { { any } } = {
@@ -181,13 +181,13 @@ land = {
 				poses[i + 1] = cf(0, 0, (0.5 - i / 3) * (TILE + 0.4))
 			end
 			Carve.ribbon(b, poses, ROAD, 0.08)
-			Carve.dress(finish("street", b, { smooth = 80, uv = TILE, material = MATT, reflectance = 0.03 }), cobbles)
+			Carve.dress(finish("street", b, { smooth = 80, uv = TILE, of = "matt", reflectance = 0.03 }), cobbles)
 		end)
 		for i = 1, 3 do
 			job(function()
-				Carve.dress(finish("under" .. i, Things.under(i), { smooth = 50, material = MATT, uv = 10 }), felt)
-				finish("loose" .. i, Things.loose(i * 7, 0.16), { smooth = 30, material = MATT })
-				finish("torn" .. i, Things.torn(i * 5), { smooth = 30, material = MATT })
+				Carve.dress(finish("under" .. i, Things.under(i), { smooth = 50, of = "matt", uv = 10 }), felt)
+				finish("loose" .. i, Things.loose(i * 7, 0.16), { smooth = 30, of = "matt" })
+				finish("torn" .. i, Things.torn(i * 5), { smooth = 30, of = "matt" })
 			end)
 		end
 		for i = 1, 2 do
@@ -217,7 +217,7 @@ land = {
 					finish(
 						"ground" .. i,
 						Things.island({ rx = 88, rz = 92, deep = 74, seed = i * 4 + 1, flat = 0.82 }),
-						{ smooth = 60, material = MATT, uv = 22 },
+						{ smooth = 60, of = "matt", uv = 22 },
 						200
 					),
 					felt
@@ -226,23 +226,20 @@ land = {
 		end
 		job(function()
 			local b, g = Things.store()
-			finish("store", b, { smooth = 30, material = MATT }, 260)
+			finish("store", b, { smooth = 30, of = "matt" }, 260)
 			finish("storeLit", g, NEON, 260)
 		end)
 		for i = 1, 4 do
 			job(function()
 				local b, g = Things.quarter(i * 11, ({ 3, 4, 2, 5 })[i], ({ 34, 40, 27, 46 })[i])
-				Carve.dress(finish("quarter" .. i, b, { smooth = 45, material = MATT, uv = 16 }, 220), felt)
+				Carve.dress(finish("quarter" .. i, b, { smooth = 45, of = "matt", uv = 16 }, 220), felt)
 				finish("quarter" .. i .. "Lit", g, NEON, 220)
 			end)
 			job(function()
 				local b, g = Things.alone(i * 3 + 1)
 				finish("alone" .. i, b, { smooth = 40 }, 160)
 				finish("alone" .. i .. "Lit", g, NEON, 160)
-				Carve.dress(
-					finish("root" .. i, Things.root(i * 3), { smooth = 45, material = MATT, uv = 12 }, 160),
-					felt
-				)
+				Carve.dress(finish("root" .. i, Things.root(i * 3), { smooth = 45, of = "matt", uv = 12 }, 160), felt)
 			end)
 		end
 		for i = 1, 3 do
@@ -295,7 +292,7 @@ land = {
 			finish(
 				"bellUnder",
 				Things.island({ rx = 262, rz = 262, deep = 230, seed = 3.3, flat = 0.9 }),
-				{ smooth = 60, material = MATT }
+				{ smooth = 60, of = "matt" }
 			)
 		end)
 		job(function()
@@ -681,7 +678,7 @@ land = {
 			eye.Anchored, eye.CanCollide, eye.CanQuery, eye.CanTouch, eye.CastShadow = true, false, false, false, false
 			eye.Size = Vector3.one * 5
 			eye.Color = c(54, 40, 72)
-			eye.Material = Enum.Material.SmoothPlastic
+			Surface.put(eye, "sweet")
 			eye.Reflectance = 0.06
 			eye.Parent = model
 			local shine = eye:Clone()

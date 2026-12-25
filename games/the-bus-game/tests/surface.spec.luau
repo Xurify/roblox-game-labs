@@ -1,0 +1,346 @@
+--!nocheck
+-- One place says what a thing is made of: every name has an answer in every version, and nobody goes past it.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local R = require("@lune/roblox")
+local Surfaces = require("../src/shared/Sim/Surfaces")
+
+-- the stand-ins of the game are built only when a real part is missing, and the steps listen to what the engine calls the floor
+local FREE =
+	{ ["src/client/Plain/"] = true, ["src/client/Sounds/Night.luau"] = true, ["src/client/Kit/Surface.luau"] = true }
+local function files(dir, fn)
+	for _, name in fs.readDir(dir) do
+		local path = dir .. "/" .. name
+		if FREE[path] or FREE[path .. "/"] then
+			continue
+		elseif fs.isDir(path) then
+			files(path, fn)
+		elseif string.match(name, "%.luau$") then
+			fn(path, fs.readFile(path))
+		end
+	end
+end
+
+-- the real Kit/Surface. o: { refuse = the engine gives no picture, never = it never answers, attributes = of ReplicatedStorage }
+local function engine(o)
+	local w = { now = 0, warned = {}, images = {}, sleeping = {}, skins = 0, changed = {} }
+	local attributes = o.attributes or {}
+	local function part(class)
+		local p = { Material = nil, at = {}, kids = {} }
+		function p:IsA(c)
+			return c == class or c == "BasePart"
+		end
+		function p:SetAttribute(k, v)
+			self.at[k] = v
+		end
+		function p:GetAttribute(k)
+			return self.at[k]
+		end
+		function p:FindFirstChildOfClass(c)
+			for kid in self.kids do
+				if kid.ClassName == c then
+					return kid
+				end
+			end
+			return nil
+		end
+		return p
+	end
+	local function skin(maps)
+		local s = { ClassName = "SurfaceAppearance", maps = maps }
+		function s:Clone()
+			local q = skin(self.maps)
+			q.Name, q.AlphaMode = self.Name, self.AlphaMode
+			return setmetatable({}, {
+				__index = q,
+				__newindex = function(t, k, v)
+					if k == "Parent" then
+						v.kids[t] = true
+						q.on = v
+					else
+						q[k] = v
+					end
+				end,
+			})
+		end
+		function s:Destroy()
+			for kid in self.on.kids do
+				self.on.kids[kid] = nil
+			end
+		end
+		return s
+	end
+	local assets = {
+		CreateEditableImage = function(_, spec)
+			if o.refuse then
+				return nil
+			end
+			local image = { size = spec.Size }
+			function image:WritePixelsBuffer(_, _, b)
+				self.pixels = b
+			end
+			table.insert(w.images, image)
+			return image
+		end,
+		CreateSurfaceAppearanceAsync = function(_, maps)
+			if o.never then
+				w.task.wait(60)
+			end
+			w.skins += 1
+			return skin(maps)
+		end,
+	}
+	local store = {
+		Shared = { Sim = { Surfaces = Surfaces } },
+		GetAttribute = function(_, k)
+			return attributes[k]
+		end,
+		GetAttributeChangedSignal = function(_, k)
+			return {
+				Connect = function(_, fn)
+					w.changed[k] = fn
+				end,
+			}
+		end,
+		GetDescendants = function()
+			return {}
+		end,
+	}
+	local function resume(co, ...)
+		local ok, why = coroutine.resume(co, ...)
+		assert(ok, why)
+	end
+	w.task = {
+		wait = function(n)
+			table.insert(w.sleeping, { at = w.now + (n or 0), co = coroutine.running() })
+			coroutine.yield()
+		end,
+		spawn = function(f, ...)
+			resume(coroutine.create(f), ...)
+		end,
+	}
+	w.task.defer = w.task.spawn
+	local world = {
+		GetDescendants = function()
+			return w.world or {}
+		end,
+	}
+	w.Surface = luau.load(fs.readFile("src/client/Kit/Surface.luau"), {
+		debugName = "Surface",
+		environment = {
+			game = {
+				GetService = function(_, name)
+					return if name == "AssetService"
+						then assets
+						elseif name == "ReplicatedStorage" then store
+						else {
+							IsStudio = function()
+								return not o.live
+							end,
+						}
+				end,
+			},
+			require = function(x)
+				return x
+			end,
+			Enum = R.Enum,
+			Vector2 = R.Vector2,
+			Content = {
+				fromObject = function(x)
+					return x
+				end,
+			},
+			workspace = world,
+			os = {
+				clock = function()
+					return w.now
+				end,
+			},
+			task = w.task,
+			warn = function(x)
+				table.insert(w.warned, x)
+			end,
+		},
+	})()
+	function w.go(seconds)
+		w.task.spawn(w.Surface.start)
+		local till = w.now + seconds
+		while w.now < till do
+			w.now += 0.1
+			local due = w.sleeping
+			w.sleeping = {}
+			for _, s in due do
+				if s.at <= w.now then
+					resume(s.co)
+				else
+					table.insert(w.sleeping, s)
+				end
+			end
+		end
+	end
+	w.part, w.attributes = part, attributes
+	return w
+end
+local function worn(p)
+	return p:FindFirstChildOfClass("SurfaceAppearance")
+end
+
+return function(t)
+	t.test("every kind of thing has an answer in every version", function()
+		local n = 0
+		for kind, answers in Surfaces.KINDS do
+			for _, version in Surfaces.VERSIONS do
+				local made = answers[version]
+				t.ok(made, `{kind} has no answer in {version}`)
+				t.ok(
+					pcall(function()
+						return R.Enum.Material[made.material]
+					end),
+					`{kind} in {version}: the engine has no material {made.material}`
+				)
+				t.ok(not made.skin or Surfaces.SKINS[made.skin], `{kind} in {version}: no skin {made.skin}`)
+				n += 1
+			end
+		end
+		t.ok(n >= 80, "hardly any kinds")
+	end)
+
+	t.test("what the owner did not like is never the default, nor what comes after it", function()
+		t.ok(Surfaces.DEFAULT ~= "A" and Surfaces.FALLBACK ~= "A", "the plaster is back")
+		t.eq(Surfaces.LIGHT, "soft", "the old light is back")
+		for kind, answers in Surfaces.KINDS do
+			t.ok(not answers[Surfaces.FALLBACK].skin, `{kind} needs a picture where there may be none`)
+		end
+		for _, kind in { "paint", "wood", "cloth", "wool", "leaf", "leather" } do
+			for _, version in { "B", "C", "D" } do
+				local m = Surfaces.of(kind, version).material
+				t.ok(m ~= "Plaster" and m ~= "Fabric" and m ~= "Wood", `{kind} in {version} has a pattern: {m}`)
+			end
+		end
+		t.eq(Surfaces.of("floorboards", "C").material, "WoodPlanks", "the floor lost its boards")
+	end)
+
+	t.test("nobody outside Kit/Surface names a material with a pattern", function()
+		local seen = 0
+		files("src/client", function(path, text)
+			for name in string.gmatch(text, "Material%.(%a+)") do
+				seen += 1
+				for _, no in
+					{ "Plaster", "Fabric", "Wood", "WoodPlanks", "SmoothPlastic", "Leather", "Metal", "Cardboard" }
+				do
+					t.ok(name ~= no, `{path} names {no}`)
+				end
+			end
+		end)
+		t.ok(seen > 50, "the search finds nothing")
+	end)
+
+	t.test("every name that is asked for exists", function()
+		local seen = 0
+		files("src/client", function(path, text)
+			for _, pattern in
+				{
+					'%f[%w]of = "(%a+)"',
+					'Surface%.put%([^\n]-, "(%a+)"%)',
+					'then "(glow)" else',
+					'"glow" else "(%a+)"%)',
+				}
+			do
+				for kind in string.gmatch(text, pattern) do
+					seen += 1
+					t.ok(Surfaces.KINDS[kind], `{path} asks for {kind}`)
+				end
+			end
+		end)
+		t.ok(seen > 150, "the search finds nothing")
+	end)
+
+	t.test("the skin lets the painted colours through: see-through, level, rough", function()
+		local w = engine({})
+		w.go(1)
+		t.eq(#w.warned, 0, "it warned")
+		local p = w.part("MeshPart")
+		w.Surface.put(p, "paint")
+		local skin = worn(p)
+		t.ok(skin, "no skin")
+		t.eq(skin.AlphaMode, R.Enum.AlphaMode.Overlay)
+		local function pixel(image)
+			return buffer.readu32(image.pixels, 4)
+		end
+		t.eq(pixel(skin.maps.ColorMap) // 0x1000000, 0, "the colour picture covers the paint")
+		t.eq(pixel(skin.maps.NormalMap), 0xFFFF7F7F, "the relief is not level")
+		t.eq(pixel(skin.maps.RoughnessMap), 0xFFFFFFFF, "not quite matte")
+		local q = w.part("MeshPart")
+		w.Surface.put(q, "wood")
+		t.eq(worn(q).maps, skin.maps, "each part has pictures of its own")
+		t.eq(#w.images, 4, "more pictures than needed")
+	end)
+
+	t.test("a lamp that goes on loses its skin and gets it back", function()
+		local w = engine({})
+		w.go(1)
+		local p = w.part("MeshPart")
+		w.Surface.put(p, "plain")
+		t.ok(worn(p), "no skin before")
+		w.Surface.put(p, "glow")
+		t.eq(p.Material, R.Enum.Material.Neon)
+		t.eq(worn(p), nil, "it cannot glow under a skin")
+		w.Surface.put(p, "plain")
+		t.ok(worn(p), "no skin afterwards")
+	end)
+
+	t.test("a picture is not covered by a skin, and cobbles stay stone under theirs", function()
+		local w = engine({})
+		w.go(1)
+		local p, road = w.part("MeshPart"), w.part("MeshPart")
+		w.Surface.put(p, "cloth")
+		w.Surface.picture(p, "quilt")
+		t.eq(worn(p), nil, "the picture is covered")
+		t.eq(p.TextureContent, "quilt")
+		w.Surface.put(road, "stone")
+		w.Surface.picture(road, "cobbles")
+		t.eq(road.Material, R.Enum.Material.Slate)
+	end)
+
+	t.test("no memory for a picture: everything is made of the calm materials", function()
+		local w = engine({ refuse = true })
+		w.go(1)
+		t.eq(#w.warned, 1, "nobody hears of it")
+		local p = w.part("MeshPart")
+		w.Surface.put(p, "paint")
+		t.eq(worn(p), nil)
+		t.eq(p.Material.Name, Surfaces.of("paint", "B").material)
+	end)
+
+	t.test("an engine that never answers holds nobody up, and what comes too late is not worn", function()
+		local w = engine({ never = true })
+		w.go(5)
+		local through = false
+		w.task.spawn(function()
+			w.Surface.start()
+			through = true
+		end)
+		t.ok(through, "the second one still waits")
+		w.go(400)
+		t.ok(w.skins > 0, "it never came at all")
+		local p = w.part("MeshPart")
+		w.Surface.put(p, "paint")
+		t.eq(worn(p), nil, "half of the game would wear it")
+	end)
+
+	t.test("the switch works while the game runs, but only in Studio", function()
+		local w = engine({ attributes = { SurfaceVersion = "B" } })
+		w.go(1)
+		t.eq(w.Surface.version, "B")
+		local p = w.part("MeshPart")
+		w.Surface.put(p, "metal")
+		t.eq(p.Material.Name, "Rubber")
+		w.world = { p }
+		w.attributes.SurfaceVersion = "D"
+		w.changed.SurfaceVersion()
+		t.eq(p.Material.Name, "SmoothPlastic", "what stands there did not change")
+		local live = engine({ live = true, attributes = { SurfaceVersion = "A" } })
+		live.go(1)
+		t.eq(live.Surface.version, Surfaces.DEFAULT, "a player got another version")
+	end)
+end

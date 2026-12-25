@@ -8,10 +8,11 @@
 --   b:lathe({ Vector2.new(0, 0), Vector2.new(2, 0.5), Vector2.new(1.4, 4) }, 24, nil, bronze)
 --   b:box(Vector3.new(4, 1, 2), 0.15, CFrame.new(0, 4, 0), wood)
 --   b:shade({ low = 0.55, high = 1.1, grain = 0.06 })     -- baked light: dark at the base, lit on top
---   local template = b:build({ smooth = 40, material = Enum.Material.SmoothPlastic })
+--   local template = b:build({ smooth = 40, of = "wood" })      -- what it is made of: Kit/Surface
 local AssetService = game:GetService("AssetService")
 local Pace = require(script.Parent.Pace)
 local Same = require(script.Parent.Same)
+local Surface = require(script.Parent.Surface)
 
 local Mesh = {}
 Mesh.__index = Mesh
@@ -72,7 +73,8 @@ export type Shade = {
 }
 export type BuildOptions = {
 	smooth: number?, -- faces meeting at less than this angle share normals. 0 = faceted, 180 = fully smooth
-	material: Enum.Material?,
+	of: string?, -- what it is made of, a name of Kit/Surface: "wood", "cloth", "metal"... Without one it is "paint"
+	material: Enum.Material?, -- only for light and glass: goes before `of`
 	color: Color3?, -- multiplies the vertex colours
 	reflectance: number?,
 	name: string?,
@@ -494,10 +496,17 @@ function Mesh.shade(self: Builder, o: Shade?)
 	end
 end
 
--- Smooth plastic makes a hard white spot under every lamp, plaster keeps the painted colours and looks like clay (docs/look.md,
--- "Plaster, not plastic"). Only what is meant to shine keeps its shine: eyes, slime, sweets
-local function matte(o: any): Enum.Material
-	return if (o.reflectance or 0) > 0 then Enum.Material.SmoothPlastic else Enum.Material.Plaster
+-- what is meant to shine keeps its shine: eyes, slime, sweets
+local function kind(o: BuildOptions): string
+	return o.of or if (o.reflectance or 0) > 0 then "sweet" else "paint"
+end
+
+local function dress(part: MeshPart, o: BuildOptions)
+	if o.material then
+		Surface.raw(part, o.material)
+	else
+		Surface.put(part, kind(o))
+	end
 end
 
 local function bake(self: Builder, options: BuildOptions?): MeshPart?
@@ -547,6 +556,7 @@ local function bake(self: Builder, options: BuildOptions?): MeshPart?
 	local limit = cos(math.rad(o.smooth or 35))
 	local tile = o.uv or 4
 	local invTile = 1 / tile
+	Surface.start()
 	-- Only a few meshes may be open (MAX_LIVE), so builds queue here by priority and each one is baked and freed.
 	acquire(o.priority or if ahead[coroutine.running()] then math.min(2, Mesh.priority) else Mesh.priority)
 	local source: EditableMesh? = nil
@@ -720,7 +730,7 @@ local function bake(self: Builder, options: BuildOptions?): MeshPart?
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
-	part.Material = o.material or matte(o)
+	dress(part, o)
 	part.Color = o.color or WHITE
 	part.Reflectance = o.reflectance or 0
 	part:SetAttribute("Offset", mid)
@@ -772,7 +782,7 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	Mesh.spent.same += 1
 	local part = first:Clone()
 	part.Name = o.name or "Sculpt"
-	part.Material = o.material or matte(o)
+	dress(part, o)
 	part.Color = o.color or WHITE
 	part.Reflectance = o.reflectance or 0
 	return part

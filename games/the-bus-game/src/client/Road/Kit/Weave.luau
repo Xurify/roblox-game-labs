@@ -3,6 +3,7 @@
 -- Weave: painted cloth and felt, almost white, so that the colour of the mesh shows. With them large surfaces do not shine and
 -- are never empty: from near you see threads, from far a soft unevenness.
 local Paint = require(script.Parent.Paint)
+local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
 
 local Weave = {}
 
@@ -40,6 +41,9 @@ end
 
 -- a crown of leaves: small pointed leaves thrown over each other in all directions, bright, each with its own shade
 function Weave.leaves(): Content?
+	if not Surface.woven() then
+		return nil -- streaks and threads belong to the old look (docs/look.md)
+	end
 	local n, cells = 256, 11
 	local rng = Random.new(4)
 	type Leaf = { x: number, y: number, c: number, s: number, long: number, k: number, warm: number, z: number }

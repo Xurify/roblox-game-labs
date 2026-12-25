@@ -5,6 +5,7 @@ Everything faces -Z, sizes in studs, a head's origin is where the neck ends. ]]
 local Mesh = require(script.Parent.Kit.Mesh)
 local Paint = require(script.Parent.Kit.Paint)
 local Carve = require(script.Parent.Carve)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Shape = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -179,7 +180,7 @@ function Shape.bake(b: Mesh.Builder, o: Mesh.BuildOptions, picture: Content?): B
 	local part = b:build(o)
 	if part then
 		if picture then
-			part.TextureContent = picture
+			Surface.picture(part, picture)
 			part:SetAttribute("Dressed", true)
 		end
 		Carve.dress(part)
@@ -207,7 +208,6 @@ function Shape.bake(b: Mesh.Builder, o: Mesh.BuildOptions, picture: Content?): B
 	return ball
 end
 
-local FELT = Enum.Material.Fabric
 -- The light lining of an ear or a feeler, along the middle of `path` from t = from to t = to. Both ends are half circles
 -- that sink into the fur, never a straight cut. broad(t) = its width, high = its thickness, up = how far it lies before the middle
 function Shape.lining(
@@ -243,7 +243,7 @@ function Shape.lining(
 	b:loft(rings, col)
 end
 function Shape.felt(b: Mesh.Builder, name: string, uv: number?): BasePart?
-	return Shape.bake(b, { smooth = 75, material = FELT, name = name, uv = uv or 1.1 }, Shape.cloth("fur"))
+	return Shape.bake(b, { smooth = 75, of = "wool", name = name, uv = uv or 1.1 }, Shape.cloth("fur"))
 end
 -- soft light painted into fur: never grey, always towards a warmer, deeper version of its own colour
 function Shape.fur(b: Mesh.Builder, deep: Color3, k: number?)
@@ -286,7 +286,7 @@ end
 function Shape.shine(b: Mesh.Builder, name: string, reflect: number?): BasePart?
 	return Shape.bake(b, {
 		smooth = 70,
-		material = Enum.Material.SmoothPlastic,
+		of = "sweet",
 		reflectance = reflect or 0.03,
 		name = name,
 	})
@@ -296,6 +296,9 @@ end
 local pictures: { [string]: Content } = {}
 local painting: { [string]: boolean } = {}
 function Shape.cloth(what: string): Content?
+	if not Surface.woven() then
+		return nil -- streaks and threads belong to the old look (docs/look.md)
+	end
 	while painting[what] do
 		task.wait()
 	end
@@ -356,7 +359,7 @@ function Shape.plain(b: Mesh.Builder, from: number, to: number?)
 	end
 end
 function Shape.wear(b: Mesh.Builder, name: string, cloth: string, uv: number?): BasePart?
-	return Shape.bake(b, { smooth = 75, material = FELT, name = name, uv = uv or 1.4 }, Shape.cloth(cloth))
+	return Shape.bake(b, { smooth = 75, of = "wool", name = name, uv = uv or 1.4 }, Shape.cloth(cloth))
 end
 
 -- ---------------------------------------------------------------- small parts of a costume

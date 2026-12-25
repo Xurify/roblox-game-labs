@@ -82,7 +82,6 @@ local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, beh
 	return part
 end
 local NEON: Mesh.BuildOptions = { material = Enum.Material.Neon, color = GLOW }
-local MATT = Enum.Material.Concrete
 
 local PATH, KERB = c(108, 108, 140), c(150, 152, 186)
 local ROAD = {
@@ -760,7 +759,7 @@ local land: Types.Land = {
 		local function job(f: () -> ())
 			table.insert(jobs, f)
 		end
-		local BRICK: Mesh.BuildOptions = { smooth = 30, material = MATT, uv = 9 }
+		local BRICK: Mesh.BuildOptions = { smooth = 30, of = "matt", uv = 9 }
 		local function build(name: string, h: Houses.Tall)
 			wide[name], tall[name] = h.wide, h
 			local wall = finish(name, h.wall, BRICK)
@@ -768,7 +767,7 @@ local land: Types.Land = {
 				Solid.mark(wall, h.wall)
 			end
 			Carve.dress(wall, brick)
-			finish(name .. "Trim", h.b, { smooth = 30, material = MATT })
+			finish(name .. "Trim", h.b, { smooth = 30, of = "matt" })
 			if #h.lit.f > 0 then
 				finish(name .. "Lit", h.lit, NEON)
 			end
@@ -776,10 +775,7 @@ local land: Types.Land = {
 		job(function()
 			local b = Mesh.new()
 			Carve.ribbon(b, straight(TILE + 1.6, 4), table.move(ROAD, 4, #ROAD - 3, 1, {}), 0.09)
-			Carve.dress(
-				finish("street", b, { smooth = 80, uv = TILE, reflectance = 0.1, material = Enum.Material.Slate }),
-				cobbles
-			)
+			Carve.dress(finish("street", b, { smooth = 80, uv = TILE, reflectance = 0.1, of = "stone" }), cobbles)
 			finish("walk1", walk(3))
 			finish("walk2", walk(8))
 			for i = 1, 3 do
@@ -796,7 +792,7 @@ local land: Types.Land = {
 				{ 60, LOW, c(62, 64, 98) },
 				{ 300, LOW - 1, c(70, 72, 108) },
 			}, 0.12)
-			finish("yard", yard, { smooth = 60, material = MATT }, 160)
+			finish("yard", yard, { smooth = 60, of = "matt" }, 160)
 			-- the side street at the crossing
 			local side = Mesh.new()
 			Carve.ribbon(side, {
@@ -845,20 +841,20 @@ local land: Types.Land = {
 		for i = 1, 3 do
 			job(function()
 				local b, g = Houses.back(i * 7, ({ 46, 58, 52 })[i])
-				finish("back" .. i, b, { smooth = 20, material = MATT }, 220)
+				finish("back" .. i, b, { smooth = 20, of = "matt" }, 220)
 				finish("back" .. i .. "Lit", g, NEON, 220)
 			end)
 		end
 		job(function()
-			finish("wall", Things.wall(), { smooth = 40, material = MATT })
-			finish("tree", Things.tree(), { smooth = 60, material = MATT })
-			finish("arch", Things.arch(), { smooth = 40, material = MATT }, 200)
+			finish("wall", Things.wall(), { smooth = 40, of = "matt" })
+			finish("tree", Things.tree(), { smooth = 60, of = "matt" })
+			finish("arch", Things.arch(), { smooth = 40, of = "matt" }, 200)
 		end)
 		job(function()
 			local b, lit, head, eye = Things.kiln()
-			finish("kiln", b, { smooth = 40, material = MATT }, 200)
+			finish("kiln", b, { smooth = 40, of = "matt" }, 200)
 			finish("kilnLit", lit, NEON, 200)
-			finish("head", head, { smooth = 40, material = MATT }, 200)
+			finish("head", head, { smooth = 40, of = "matt" }, 200)
 			finish("eye", eye, { material = Enum.Material.Neon, color = c(204, 140, 72) }, 200)
 		end)
 		job(function()

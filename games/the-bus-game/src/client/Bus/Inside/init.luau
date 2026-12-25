@@ -30,6 +30,7 @@ Places: inside.wheel.home (CFrame of the wheel), inside.boxAt, inside.model. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local client = script.Parent.Parent
 local Carve = require(client.Road.Kit.Carve)
@@ -482,7 +483,7 @@ function Inside.step(self: Self, dt: number)
 		if k ~= l.k and l.glass then
 			local col = C.out:Lerp(C.burn, k)
 			l.glass.Color = if self.bright > 1 then col:Lerp(Color3.fromRGB(186, 142, 92), k * 0.7) else col
-			l.glass.Material = if k > 0.06 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			Surface.put(l.glass, if k > 0.06 then "glow" else "plain")
 		end
 		l.k = k
 	end
@@ -524,7 +525,8 @@ function Inside.step(self: Self, dt: number)
 		if l and l.glass then
 			local col = l.glass.Color:Lerp(SNUG, 0.6 * self.snug * l.k)
 			if e.Color ~= col then
-				e.Color, e.Material = col, l.glass.Material
+				e.Color = col
+				Surface.put(e, if l.k > 0.06 then "glow" else "plain")
 			end
 		end
 	end

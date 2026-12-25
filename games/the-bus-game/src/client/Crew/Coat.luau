@@ -609,7 +609,7 @@ function Coat.get(): Set
 	local function cut(
 		name: string,
 		make: () -> Mesh.Builder,
-		o: { low: number?, shine: number?, plain: boolean?, material: Enum.Material? }?
+		o: { low: number?, shine: number?, plain: boolean?, of: string? }?
 	)
 		return function(): MeshPart?
 			local q = o or {} :: any
@@ -620,7 +620,7 @@ function Coat.get(): Set
 				name = name,
 				uv = 2.2,
 				reflectance = q.shine or 0,
-				material = q.material,
+				of = q.of,
 			})
 			if not q.plain then
 				Carve.dress(p, cloth)
@@ -632,8 +632,8 @@ function Coat.get(): Set
 		jacket = cut("Jacket", jacket, { low = 0.8 }),
 		skirt = cut("Skirt", skirt, { low = 0.8 }),
 		strip = cut("Stripe", strip, { low = 0.92, plain = true }),
-		upper = cut("SleeveUp", upper, { low = 0.9, shine = 0, material = Enum.Material.Fabric }),
-		fore = cut("SleeveLow", fore, { low = 0.89, shine = 0, material = Enum.Material.Fabric }),
+		upper = cut("SleeveUp", upper, { low = 0.9, shine = 0, of = "cloth" }),
+		fore = cut("SleeveLow", fore, { low = 0.89, shine = 0, of = "cloth" }),
 		cuff = cut("Cuff", cuff, { low = 0.9, shine = 0, plain = true }),
 		boot = cut("Boot", boot, { low = 0.8, plain = true }),
 		hood = cut("Hood", hood),

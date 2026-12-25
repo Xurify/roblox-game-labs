@@ -32,11 +32,11 @@ local function circle(r: number, y: number): { Vector3 }
 end
 local function cloth(b: Mesh.Builder, name: string): BasePart?
 	b:shade({ low = 0.84, high = 1.05, under = 0.2, grain = 0.06 })
-	return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = name, uv = 1.4 }, Shape.cloth("fur"))
+	return Shape.bake(b, { smooth = 60, of = "cloth", name = name, uv = 1.4 }, Shape.cloth("fur"))
 end
 local function rest(b: Mesh.Builder, name: string): BasePart?
 	b:shade({ low = 0.86, high = 1.04, under = 0.2, grain = 0.05 })
-	return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = name })
+	return Shape.bake(b, { smooth = 60, of = "cloth", name = name })
 end
 
 -- against the clock, or its cloth is inside out
@@ -177,7 +177,7 @@ for home in Town.HOMES do
 		local b = Mesh.new()
 		b:lathe({ v2(0.3, -0.02), v2(0.3, 0.02), v2(0.27, 0.035), v2(0, 0.035) }, 24, ang(-pi / 2, 0, 0), CREAM)
 		Digits.draw(b, Town.sign(home).text, cf(0, 0, -0.037) * ang(0, pi, 0), 0.35, Shape.INK, 0.2)
-		return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = "Tag" })
+		return Shape.bake(b, { smooth = 60, of = "cloth", name = "Tag" })
 	end
 end
 

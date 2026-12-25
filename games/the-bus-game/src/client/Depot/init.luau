@@ -163,7 +163,7 @@ function Depot.build(self: Depot)
 			v3(X * 2 + 60, 2, Z1 - Z0 + 60),
 			ground * cf(0, -1, (Z0 + Z1) / 2),
 			Color3.fromRGB(150, 124, 128),
-			Enum.Material.Concrete
+			"matt"
 		)
 		floor.CastShadow = false
 		Carve.tiles(floor, Enum.NormalId.Top, Stones.street(), 16, Color3.fromRGB(240, 222, 222))

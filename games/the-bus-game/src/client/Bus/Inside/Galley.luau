@@ -15,7 +15,6 @@ local Galley = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos = math.pi, math.sin, math.cos
 local C = Art.colour
-local METAL = Enum.Material.Metal
 
 -- a mug that stands on `at`: enamel, dented, a coloured rim
 function Galley.mug(b: Mesh.Builder, at: CFrame, color: Color3, k: number?)
@@ -148,7 +147,7 @@ function Galley.machine(model: Model): Machine
 		)
 	end
 	wood:shade({ low = 0.66, high = 1.06, under = 0.3, grain = 0.09 })
-	Art.set(wood, model, "Counter", { smooth = 35, material = Enum.Material.Wood })
+	Art.set(wood, model, "Counter", { smooth = 35, of = "wood" })
 
 	local b = Mesh.new()
 	-- the machine: a fat copper kettle on a stove, brass bands, a chimney, a gauge
@@ -249,7 +248,7 @@ function Galley.machine(model: Model): Machine
 		b:lathe({ v2(0.155, -0.015), v2(0.165, 0), v2(0.155, 0.015) }, 16, sightFrame * cf(0, yTick, 0), C.brass)
 	end
 	b:shade({ low = 0.72, high = 1.14, under = 0.25, grain = 0.05 })
-	Art.set(b, model, "CocoaMachine", { smooth = 55, material = METAL, reflectance = 0.14 })
+	Art.set(b, model, "CocoaMachine", { smooth = 55, of = "metal", reflectance = 0.14 })
 
 	-- shelf and hooks
 	local s = Mesh.new()
@@ -348,13 +347,8 @@ function Galley.machine(model: Model): Machine
 	)
 	sightGlass.Shape = Enum.PartType.Cylinder
 	sightGlass.Transparency, sightGlass.Name, sightGlass.CastShadow = 0.66, "SightGlass", false
-	local sightLiquid = Carve.part(
-		model,
-		v3(1.44, 0.245, 0.245),
-		sightHome * ang(0, 0, pi / 2),
-		Color3.fromRGB(82, 38, 18),
-		Enum.Material.SmoothPlastic
-	)
+	local sightLiquid =
+		Carve.part(model, v3(1.44, 0.245, 0.245), sightHome * ang(0, 0, pi / 2), Color3.fromRGB(82, 38, 18), "plain")
 	sightLiquid.Shape = Enum.PartType.Cylinder
 	sightLiquid.Name, sightLiquid.CastShadow = "CocoaLevel", false
 	local sightFoam = Carve.part(
@@ -558,7 +552,7 @@ function Galley.rack(model: Model): Rack
 		)
 	end
 	b:shade({ low = 0.66, high = 1.05, under = 0.35, grain = 0.09 })
-	Art.set(b, model, "Rack", { smooth = 35, material = Enum.Material.Wood })
+	Art.set(b, model, "Rack", { smooth = 35, of = "wood" })
 
 	local rolls: { BasePart } = {}
 	local cloths = {
@@ -660,7 +654,7 @@ function Galley.basin(model: Model): Basin
 		w:extrude({ v2(0, 0), v2(0.8, 0), v2(0, -0.8) }, 0.12, 0.03, at * cf(x, 1.57, -0.04) * ang(0, pi / 2, 0), C.oak)
 	end
 	w:shade({ low = 0.72, high = 1.06, under = 0.3, grain = 0.09 })
-	Art.set(w, group, "BasinShelf", { smooth = 35, material = Enum.Material.Wood })
+	Art.set(w, group, "BasinShelf", { smooth = 35, of = "wood" })
 
 	local b = Mesh.new()
 	local pump = at * cf(0, 2.9, -0.38)
@@ -817,7 +811,7 @@ function Galley.box(model: Model): Box
 	-- the latch
 	b:box(v3(0.5, 0.36, 0.08), 0.04, front * cf(0, 2.02, -0.04), C.brass)
 	b:shade({ low = 0.7, high = 1.06, under = 0.3, grain = 0.1 })
-	Art.set(b, model, "LostBox", { smooth = 35, material = Enum.Material.Wood })
+	Art.set(b, model, "LostBox", { smooth = 35, of = "wood" })
 	-- the lid: hinge at the back, rounded like a treasure chest
 	local l = Mesh.new()
 	local arc = {}
@@ -852,7 +846,7 @@ function Galley.box(model: Model): Box
 	end
 	l:box(v3(W - 0.7, 0.07, D - 0.8), 0.03, cf(0, -0.04, -D / 2), C.plum)
 	l:shade({ low = 0.75, high = 1.08, under = 0.3, grain = 0.09 })
-	local lid = Art.loose(l, model, "LostLid", { smooth = 45, material = Enum.Material.Wood })
+	local lid = Art.loose(l, model, "LostLid", { smooth = 45, of = "wood" })
 	local home = at * cf(0, H + 0.12, D / 2)
 	if lid then
 		lid.part.CFrame = home * lid.off

@@ -127,7 +127,7 @@ local function ear(c: any, s: number, bent: boolean): MeshPart?
 	b:loft(rows, c.fur)
 	b:loft(inside, c.inner)
 	b:shade({ low = 0.95, high = 1.02, grain = 0.05, under = 0.1 })
-	return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Ear", uv = 1.5 })
+	return b:build({ smooth = 70, of = "cloth", name = "Ear", uv = 1.5 })
 end
 
 function Hare.jobs(c: any): { [string]: () -> MeshPart? }
@@ -166,10 +166,7 @@ function Hare.jobs(c: any): { [string]: () -> MeshPart? }
 				Color3.new(1, 1, 1)
 			)
 			b:shade({ low = 0.8, high = 1.05, grain = 0.02 })
-			return Carve.wear(
-				b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Raincoat" }),
-				Carve.cloth(coat)
-			)
+			return Carve.wear(b:build({ smooth = 70, of = "cloth", name = "Raincoat" }), Carve.cloth(coat))
 		end,
 		torso_scarf = function()
 			local b = Mesh.new()
@@ -186,7 +183,7 @@ function Hare.jobs(c: any): { [string]: () -> MeshPart? }
 				b:tube(ring, 0.15, 8, if k == 0 then c.scarf else c.scarf:Lerp(c.scarf2, 0.16))
 			end
 			b:shade({ low = 0.75, high = 1.08, grain = 0.04 })
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Scarf", uv = 1 })
+			return b:build({ smooth = 70, of = "cloth", name = "Scarf", uv = 1 })
 		end,
 		tail = function()
 			local b = Mesh.new()
@@ -198,7 +195,7 @@ function Hare.jobs(c: any): { [string]: () -> MeshPart? }
 				)
 			end)
 			return Carve.wear(
-				b:build({ smooth = 80, material = Enum.Material.Fabric, name = "ScarfEnd" }),
+				b:build({ smooth = 80, of = "cloth", name = "ScarfEnd" }),
 				Carve.cloth({
 					base = c.scarf,
 					second = c.scarf2,
@@ -250,7 +247,7 @@ function Hare.jobs(c: any): { [string]: () -> MeshPart? }
 				)
 			end
 			b:shade({ low = 0.82, high = 1.05, grain = 0.05, under = 0.25 })
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Head", uv = 1.5 })
+			return b:build({ smooth = 70, of = "cloth", name = "Head", uv = 1.5 })
 		end,
 		eyes = function()
 			return Carve.eyes(0.36, EYE, hex(if c.stars then "F7D983" else "1B1220"), 0.5)
@@ -267,19 +264,19 @@ function Hare.jobs(c: any): { [string]: () -> MeshPart? }
 		armA = function()
 			local b = Mesh.new()
 			Carve.limb(b, 0.78, 0.21, 0.2, 0.18, c.coat)
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Arm", uv = 1.5 })
+			return b:build({ smooth = 70, of = "cloth", name = "Arm", uv = 1.5 })
 		end,
 		armB = function()
 			local b = Mesh.new()
 			Carve.limb(b, 0.52, 0.18, 0.21, 0.25, c.coat)
 			Carve.limb(b, 0.5, 0.12, 0.12, 0.13, c.fur, cf(0, -0.05, 0))
 			Carve.mitt(b, -0.56, 0.14, c.fur)
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Hand", uv = 1.5 })
+			return b:build({ smooth = 70, of = "cloth", name = "Hand", uv = 1.5 })
 		end,
 		legA = function()
 			local b = Mesh.new()
 			Carve.limb(b, 0.82, 0.27, 0.23, 0.2, c.legs)
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Leg", uv = 1.5 })
+			return b:build({ smooth = 70, of = "cloth", name = "Leg", uv = 1.5 })
 		end,
 		legB = function()
 			local b = Mesh.new()
@@ -287,7 +284,7 @@ function Hare.jobs(c: any): { [string]: () -> MeshPart? }
 			Carve.limb(b, 0.55, 0.12, 0.11, 0.11, c.fur)
 			b:blob(v3(0.36, 0.26, 1.02), 3, cf(0, -0.62, -0.24), c.fur)
 			b:blob(v3(0.33, 0.16, 0.5), 2, cf(0, -0.67, -0.52), c.pale)
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Foot", uv = 1.5 })
+			return b:build({ smooth = 70, of = "cloth", name = "Foot", uv = 1.5 })
 		end,
 		bag = function() -- a suitcase with corners and labels
 			local b = Mesh.new()
@@ -331,7 +328,7 @@ function Hare.jobs(c: any): { [string]: () -> MeshPart? }
 			b:shade({ low = 0.8, high = 1.05, grain = 0.02 })
 			local dark = c.bag:Lerp(Color3.new(), 0.45)
 			return Carve.wear(
-				b:build({ smooth = 35, material = Enum.Material.Leather, name = "Suitcase" }),
+				b:build({ smooth = 35, of = "leather", name = "Suitcase" }),
 				Carve.picture(160, function(u, v)
 					if v > 0.86 then
 						return hex("E0B457")

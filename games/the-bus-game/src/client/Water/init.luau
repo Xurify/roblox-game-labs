@@ -12,6 +12,7 @@
 A landscape that has its own water (Road/River) says with land.surface(road) where it stands and how much the bus swims. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
+local Surface = require(script.Parent.Kit.Surface)
 local Road = script.Parent.Road
 local Carve = require(Road.Kit.Carve)
 local Look = require(Road.Look)
@@ -247,7 +248,7 @@ function Water.under(self: any, dt: number, y: number, look: Vector3, here: Vect
 			local p: Part = q.part
 			local show = up and (i < 5 or y > BusPlan.HEIGHT + 1.4)
 			p.Transparency = if not show then 1 elseif k > 0.5 then 0.12 else 0.04
-			p.Material = if k > 0.5 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			Surface.put(p, if k > 0.5 then "glow" else "plain")
 			p.Reflectance = if k > 0.5 then 0 else 0.3
 			p.Color = tone
 			p.CFrame = cf(q.at + v3(0, y + swell, 0))

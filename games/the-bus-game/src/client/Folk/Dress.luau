@@ -434,7 +434,7 @@ function Dress.cap(home: string?, ball: { number }?): BasePart?
 		b:blob(v3(0.17, 0.15, 0.09), 2, cf(0, 0.06, 0.53), ribbon:Lerp(BLACK, 0.12))
 	end
 	b:shade({ low = 0.86, high = 1.08, grain = 0.04, under = 0.25 })
-	return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = "Cap" })
+	return Shape.bake(b, { smooth = 60, of = "cloth", name = "Cap" })
 end
 
 -- A school bag that stands by itself, in the colour of its house with the number on it. Its foot is at the origin, its front
@@ -453,7 +453,7 @@ function Dress.satchel(home: string?): BasePart?
 	for i, p in b.p do
 		b.p[i] = turn * p
 	end
-	return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = "Satchel", priority = 1 })
+	return Shape.bake(b, { smooth = 60, of = "cloth", name = "Satchel", priority = 1 })
 end
 
 -- ---------------------------------------------------------------- small things on a face

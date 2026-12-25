@@ -5,6 +5,7 @@
 local Fx = require(script.Parent.Parent.Trouble.Fx)
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
 local Pieces = require(script.Parent.Pieces)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local It = {}
 It.__index = It
@@ -45,7 +46,8 @@ local function twin(self: any): boolean
 			q.Anchored, q.CanCollide, q.CanTouch, q.CanQuery = true, false, false, false
 			q.LocalTransparencyModifier = 0
 			if lamp then
-				q.Material, q.Color = Enum.Material.SmoothPlastic, GLASS
+				q.Color = GLASS
+				Surface.put(q, "plain")
 				table.insert(self.bulbs, q)
 			elseif not glass then
 				q.Color = c(p.Color.R * DARK.R * 255, p.Color.G * DARK.G * 255, p.Color.B * DARK.B * 255)
@@ -153,11 +155,11 @@ function It.step(self: any, dt: number): boolean?
 	end
 	for _, b in self.panes do
 		b.Color = GLASS:Lerp(WARM, self.lit)
-		b.Material = if self.lit > 0.05 then Enum.Material.Neon else Enum.Material.Plaster
+		Surface.put(b, if self.lit > 0.05 then "glow" else "paint")
 	end
 	for _, b in self.bulbs do
 		b.Color = GLASS:Lerp(c(255, 232, 176), self.lit)
-		b.Material = if self.lit > 0.05 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		Surface.put(b, if self.lit > 0.05 then "glow" else "plain")
 	end
 	self.lamp.CFrame = base * cf(SIDE + 4, 7, -4)
 	self.light.Brightness = 1.6 * self.lit

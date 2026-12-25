@@ -9,6 +9,7 @@ local Batch = require(client.Kit.Batch)
 local Carve = require(Kit.Carve)
 local Paint = require(Kit.Paint)
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
+local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
 
 local Art = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -70,6 +71,9 @@ Art.once = once
 
 -- Thick woven cloth, nearly white: the colours of the mesh show through it.
 function Art.weave(): Content?
+	if not Surface.woven() then
+		return nil -- streaks and threads belong to the old look (docs/look.md)
+	end
 	return once("weave", function()
 		local n = 192
 		return Paint.image(n, n, function(px: number, py: number)

@@ -37,6 +37,7 @@ local Animals = require(script.Parent.Animals)
 local Badge = require(script.Parent.Badge)
 local Coat = require(script.Parent.Coat)
 local Figure = require(script.Parent.Figure)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos, abs, exp = math.pi, math.sin, math.cos, math.abs, math.exp
@@ -542,7 +543,7 @@ local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean, l
 	local function addPart(name: string, shape: Enum.PartType, size: Vector3, col: Color3, offset: CFrame): Part
 		local p = Instance.new("Part")
 		p.Name, p.Shape, p.Size, p.Color = name, shape, size, col
-		p.Material = Enum.Material.SmoothPlastic
+		Surface.put(p, "plain")
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 		p.CFrame = offset
 		p.Parent = m

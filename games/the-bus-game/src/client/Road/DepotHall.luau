@@ -15,7 +15,6 @@ local TINT: { [string]: Color3 } = { WallTiles = Color3.fromRGB(58, 132, 132) }
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
 local pi, cos, sin = math.pi, math.cos, math.sin
 local c = Color3.fromRGB
-local Mat = Enum.Material
 
 Hall.HALF = 44 -- the walls stand at x = -44 and 44
 Hall.FRONT, Hall.BACK = -62, 58
@@ -361,44 +360,44 @@ function Hall.build(model: Model, pools: { { number } }): { [string]: { BasePart
 		end
 	end
 	Types.all({
-		job("Rib", rib, { smooth = 40, material = Mat.Metal }),
+		job("Rib", rib, { smooth = 40, of = "metal" }),
 		split({ "RoofWood", "RoofBars", "Panes" }, function()
 			return roof(3)
 		end, {
-			{ smooth = 30, material = Mat.WoodPlanks, uv = 7 },
-			{ smooth = 30, material = Mat.Metal },
-			{ smooth = 20, material = Mat.SmoothPlastic },
+			{ smooth = 30, of = "boards", uv = 7 },
+			{ smooth = 30, of = "metal" },
+			{ smooth = 20, of = "plain" },
 		}),
 		split({ "Wall", "WallTrim", "WallTiles" }, wall, {
-			{ smooth = 30, material = Mat.Brick, uv = 9 },
-			{ smooth = 40, material = Mat.Wood, uv = 6 },
-			{ smooth = 30, material = Mat.SmoothPlastic, uv = 8 },
+			{ smooth = 30, of = "brick", uv = 9 },
+			{ smooth = 40, of = "wood", uv = 6 },
+			{ smooth = 30, of = "plain", uv = 8 },
 		}, { "", "", "glaze" }),
 		split({ "Gable", "GableTrim" }, function()
 			return gable(false)
-		end, { { smooth = 30, material = Mat.Brick, uv = 9 }, { smooth = 35, material = Mat.Metal } }),
+		end, { { smooth = 30, of = "brick", uv = 9 }, { smooth = 35, of = "metal" } }),
 		split({ "Gable2", "GableTrim2" }, function()
 			return gable(true)
-		end, { { smooth = 30, material = Mat.Brick, uv = 9 }, { smooth = 35, material = Mat.Metal } }),
+		end, { { smooth = 30, of = "brick", uv = 9 }, { smooth = 35, of = "metal" } }),
 		job("Slat", function()
 			return slat(false)
-		end, { smooth = 30, material = Mat.Metal }),
+		end, { smooth = 30, of = "metal" }),
 		job("SlatOpen", function()
 			return slat(true)
-		end, { smooth = 30, material = Mat.Metal }),
+		end, { smooth = 30, of = "metal" }),
 		split({ "Floor", "Water", "Damp" }, function()
 			return Pools.floor({ x0 = -HALF, x1 = HALF, z0 = FRONT, z1 = BACK }, FLOOR, pools)
 		end, {
-			{ smooth = 60, material = Mat.Slate, uv = 22 },
-			{ smooth = 60, material = Mat.SmoothPlastic },
-			{ smooth = 60, material = Mat.SmoothPlastic, color = c(10, 10, 20) },
+			{ smooth = 60, of = "stone", uv = 22 },
+			{ smooth = 60, of = "plain" },
+			{ smooth = 60, of = "plain", color = c(10, 10, 20) },
 		}, { "slabs", "", "" }),
 		job("Apron", function()
 			-- the yard before each gate, over the place where the road is taken away
 			local b = Mesh.new()
 			b:box(v3(46, 3, 27), 0.3, cf(0, FLOOR - 1.52, 0), c(150, 150, 176))
 			return b
-		end, { smooth = 30, material = Mat.Cobblestone, uv = 8 }),
+		end, { smooth = 30, of = "cobble", uv = 8 }),
 	})
 	local out: { [string]: { BasePart } } = { front = {}, back = {} }
 	local panes: { [Instance]: boolean } = {}

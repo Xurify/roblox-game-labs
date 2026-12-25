@@ -262,10 +262,7 @@ local function piece(what: string): MeshPart?
 			smooth = 60,
 			name = if what == "gleam" then "Gleam" else "Mess",
 			reflectance = spec[2],
-			material = if what == "gleam"
-				then Enum.Material.Neon
-				elseif what == "paws" then Enum.Material.Sand
-				else Enum.Material.SmoothPlastic,
+			of = if what == "gleam" then "glow" elseif what == "paws" then "sand" else "sweet",
 		})
 	end)
 	if ok and part then

@@ -8,6 +8,7 @@
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Goods = require(script.Parent.Goods)
 local Move = require(script.Parent.Move)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Held = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
@@ -76,7 +77,7 @@ local function fist(s: number, r: number, d: Vector3, long: number): MeshPart?
 	end
 	arm(b, wrist, d, long)
 	b:shade({ low = 0.88, high = 1.08, under = 0.16, grain = 0.02 })
-	return b:build({ smooth = 60, name = "Glove", material = Enum.Material.Plaster, uv = KNIT })
+	return b:build({ smooth = 60, name = "Glove", of = "paint", uv = KNIT })
 end
 -- A hand under the near edge of something flat: the thumb on top, the fingers below
 local function pinch(s: number, thick: number, d: Vector3, long: number): MeshPart?
@@ -103,7 +104,7 @@ local function pinch(s: number, thick: number, d: Vector3, long: number): MeshPa
 	end
 	arm(b, wrist, d, long)
 	b:shade({ low = 0.88, high = 1.08, under = 0.16, grain = 0.02 })
-	return b:build({ smooth = 60, name = "Glove", material = Enum.Material.Plaster, uv = KNIT })
+	return b:build({ smooth = 60, name = "Glove", of = "paint", uv = KNIT })
 end
 
 -- a folded patchwork blanket: three soft layers, the folds towards me, patches on top
@@ -148,7 +149,7 @@ local function blanket(): MeshPart?
 		b:box(v3(0.08, 0.05, 0.018), 0.006, cf((i - 5) * 0.15, 0.2, 0.152) * ang(0, 0, 0.12), CREAM)
 	end
 	b:shade({ low = 0.86, high = 1.06, under = 0.16, grain = 0.03 })
-	return b:build({ smooth = 46, name = "Blanket", material = Enum.Material.Plaster, uv = 0.5 })
+	return b:build({ smooth = 46, name = "Blanket", of = "paint", uv = 0.5 })
 end
 
 -- where the arm goes from each grip, seen in front of the eyes
@@ -164,9 +165,9 @@ local loading = false
 local function keep(name: string, p: MeshPart?)
 	if p then
 		-- our own wool: the engine's cloth turns into dark spots when it is this small
-		local wool = Goods.wait("knit")
+		local wool = Surface.woven() and Goods.wait("knit")
 		if wool then
-			p.TextureContent = wool
+			Surface.picture(p, wool)
 		end
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 		templates[name] = { part = p, off = cf((p:GetAttribute("Offset") :: Vector3?) or Vector3.zero) }
@@ -242,7 +243,7 @@ function Held.set(item: string?, make: (string) -> Model, spilt: boolean?)
 			d.CastShadow = false
 			-- close to the eye nothing may glow like a lamp itself
 			if item == "tea" and d.Material == Enum.Material.Neon then
-				d.Material = Enum.Material.SmoothPlastic
+				Surface.put(d, "plain")
 				d.Color = Color3.fromHex("C2601C")
 			end
 		elseif d:IsA("PointLight") then

@@ -18,6 +18,7 @@ have the same distance on the glass. So the ten places (five rows, two sides) ca
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local client = script.Parent.Parent
 local TweenService = game:GetService("TweenService")
@@ -326,7 +327,7 @@ function Mirror.new(parent: Instance, room: any?, _: any?): Mirror
 		Carve.part(parent, v3(WIDE - 0.08, TALL - 0.08, 0.08), home * cf(0, 0, 0.08), Color3.fromRGB(196, 98, 58))
 	back.Name = "MirrorBack"
 	back.CastShadow = false
-	back.Material = Enum.Material.Wood
+	Surface.put(back, "wood")
 	task.spawn(frameOf, parent, home)
 
 	local gui = Instance.new("SurfaceGui")
@@ -385,6 +386,7 @@ function Mirror.new(parent: Instance, room: any?, _: any?): Mirror
 		Art.glow()
 	end)
 	local world = Instance.new("WorldModel")
+	Surface.bare(world)
 	world.Parent = view
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = FOV
@@ -616,7 +618,7 @@ function Mirror.storm(self: Mirror, look: any)
 		local function ball(name: string, size: number, color: Color3, neon: boolean): BasePart
 			local p = Carve.part(me.world, Vector3.one * size, cf(0, 8, z), color)
 			p.Shape, p.Name, p.Transparency = Enum.PartType.Ball, name, 1
-			p.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			Surface.put(p, if neon then "glow" else "plain")
 			return p :: BasePart
 		end
 		local fur = Color3.fromRGB(150, 118, 160)

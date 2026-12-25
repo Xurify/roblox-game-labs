@@ -3,6 +3,7 @@
 -- Carve: the shapes that Mesh.luau does not have. Frames swept along a path, skins with holes, stitches, and small
 -- helpers for parts. Everything ends up in as few MeshParts as possible, because each one is drawn on its own.
 local Mesh = require(script.Parent.Mesh)
+local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
 
 local Carve = {}
 
@@ -211,7 +212,13 @@ function Carve.ribbon(b: Builder, poses: { CFrame }, profile: { { any } }, vary:
 end
 
 -- ---------------------------------------------------------------- parts
-function Carve.part(parent: Instance?, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
+function Carve.part(
+	parent: Instance?,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: (Enum.Material | string)?
+): Part
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
@@ -219,7 +226,11 @@ function Carve.part(parent: Instance?, size: Vector3, cf: CFrame, color: Color3,
 	p.CanQuery = false
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Material = material or Enum.Material.SmoothPlastic
+	if typeof(material) == "EnumItem" then
+		p.Material = material
+	else
+		Surface.put(p, (material :: string?) or "plain")
+	end
 	p.Size = size
 	p.CFrame = cf
 	p.Color = color
@@ -266,8 +277,8 @@ end
 
 -- Paints a mesh that has its own places in a picture (b.u).
 function Carve.dress(part: MeshPart?, image: Content?): MeshPart?
-	if part and image then
-		(part :: any).TextureContent = image
+	if part then
+		Surface.picture(part, image)
 	end
 	return part
 end

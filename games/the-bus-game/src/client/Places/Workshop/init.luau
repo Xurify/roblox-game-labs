@@ -40,6 +40,7 @@ local Gates = require(script.Gates)
 local Nook = require(script.Nook)
 local Office = require(script.Office)
 local Stock = require(script.Stock)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Shop = {}
 Shop.__index = Shop
@@ -390,7 +391,8 @@ function Shop.new(kit: TripTypes.Kit): any
 	self.rope = Instance.new("Part")
 	self.rope.Name = "Rope"
 	self.rope.Size = v3(0.14, 1, 0.14)
-	self.rope.Color, self.rope.Material = c(150, 126, 96), Enum.Material.Fabric
+	self.rope.Color = c(150, 126, 96)
+	Surface.put(self.rope, "cloth")
 	self.rope.Anchored, self.rope.CanCollide, self.rope.CanQuery, self.rope.CanTouch = true, false, false, false
 	self.rope.CastShadow = false
 	self.rope.Parent = model

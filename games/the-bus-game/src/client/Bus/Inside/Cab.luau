@@ -15,7 +15,6 @@ local Cab = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos = math.pi, math.sin, math.cos
 local C = Art.colour
-local METAL, WOOD = Enum.Material.Metal, Enum.Material.Wood
 local D: Vector3 = BusPlan.DRIVER.Position
 
 export type Cab = {
@@ -206,7 +205,7 @@ local function wheel(model: Model): any
 	)
 	w:shade({ low = 0.86, high = 1.06, under = 0.1 })
 	return with(
-		Art.loose(w, model, "SteeringWheel", { smooth = 60, material = WOOD }),
+		Art.loose(w, model, "SteeringWheel", { smooth = 60, of = "wood" }),
 		cf(D.X, 4.05, -20.05) * ang(-0.6, 0, 0)
 	)
 end
@@ -250,7 +249,7 @@ local function radio(model: Model): (BasePart, PointLight)
 	b:extrude({ v2(0, 0), v2(0.5, -0.12), v2(0, -0.3) }, 0.03, 0.005, at * cf(0.8, 2.6, 0.2), C.coral)
 	b:shade({ low = 0.75, high = 1.06, under = 0.3, grain = 0.08 })
 	local small, foot = 0.66, at * v3(0, -1.36, 0)
-	Art.scale(Art.set(b, model, "Radio", { smooth = 40, material = WOOD }), foot, small)
+	Art.scale(Art.set(b, model, "Radio", { smooth = 40, of = "wood" }), foot, small)
 	local dial = Carve.part(
 		model,
 		v3(0.86, 0.26, 0.05) * small,
@@ -329,10 +328,7 @@ local function switch(model: Model): any
 	Art.set(b, model, "Switch", { smooth = 40 })
 	local n = Mesh.new()
 	n:lathe({ v2(0.04, 0), v2(0.045, 0.14), v2(0.07, 0.22), v2(0, 0.27) }, 9, Art.FACE, C.brass)
-	return with(
-		Art.loose(n, model, "SwitchNib", { smooth = 60, material = METAL }),
-		at * cf(0, 0, -0.14) * ang(0.5, 0, 0)
-	)
+	return with(Art.loose(n, model, "SwitchNib", { smooth = 60, of = "metal" }), at * cf(0, 0, -0.14) * ang(0.5, 0, 0))
 end
 
 local function bits(model: Model): { any }

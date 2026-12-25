@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Words = require(ReplicatedStorage.Shared.Words)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Sign = {}
 export type Sign = { set: (n: number, most: number, shut: boolean, text: string?) -> (), part: Part }
@@ -17,7 +18,7 @@ function Sign.new(parent: Instance, frame: CFrame): Sign
 	local p = Instance.new("Part")
 	p.Name = "Seats"
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-	p.Material = Enum.Material.SmoothPlastic
+	Surface.put(p, "plain")
 	p.Color = Color3.fromHex("FFF1D2")
 	p.Size, p.CFrame = Sign.SIZE, frame * Sign.AT
 	p.Parent = parent

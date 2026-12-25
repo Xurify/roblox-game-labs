@@ -335,7 +335,7 @@ function Benches.build(model: Model): { Bench }
 			job(function()
 				local b = seat(folding)
 				b:shade({ low = 0.74, high = 1.08, under = 0.3, grain = 0.03 })
-				local q = b:build({ smooth = 60, name = "Seat", uv = 2.4, material = Enum.Material.Leather })
+				local q = b:build({ smooth = 60, name = "Seat", uv = 2.4, of = "leather" })
 				if q then
 					seats[key] = { part = q, off = cf(q:GetAttribute("Offset") :: Vector3), size = q.Size }
 				end
@@ -343,7 +343,7 @@ function Benches.build(model: Model): { Bench }
 			job(function()
 				local b = back(kind, folding)
 				b:shade({ low = 0.72, high = 1.08, under = 0.3, grain = 0.03 })
-				backs[key] = b:build({ smooth = 55, name = "Bench", uv = 2.4, material = Enum.Material.Leather }) -- smooth, no weave: it is leather
+				backs[key] = b:build({ smooth = 55, name = "Bench", uv = 2.4, of = "leather" }) -- smooth, no weave: it is leather
 			end)
 		end
 	end

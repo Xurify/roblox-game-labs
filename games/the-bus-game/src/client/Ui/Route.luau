@@ -14,6 +14,7 @@ local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 local Set = require(script.Parent.Set)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Route = {}
 local W, H = 904, 122 -- the glass, units
@@ -67,7 +68,7 @@ function Route.new(parent: Instance, at: CFrame): any
 	-- towards the passengers, bent down to the one at the wheel
 	part.CFrame = CFrame.lookAt(at.Position, at.Position + Vector3.new(0, -0.22, 1))
 	part.Color = Color3.fromHex("5A2E22")
-	part.Material = Enum.Material.Wood
+	Surface.put(part, "wood")
 	part.Transparency = 1
 	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
 	local gui = Instance.new("SurfaceGui")

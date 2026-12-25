@@ -22,6 +22,7 @@ local Solid = require(Client.Solid)
 local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 local Rope = require(script.Rope)
 local Shapes = require(script.Shapes)
+local Surface = require(script.Parent.Kit.Surface)
 
 local Station = {}
 Station.__index = Station
@@ -162,7 +163,7 @@ function Station.new(kit: TripTypes.Kit): any
 	end
 	local paving = piece("Paving", CFrame.identity)
 	if paving then
-		paving.part.Material = Enum.Material.Slate
+		Surface.put(paving.part, "stone")
 	end
 	-- the water under the holes
 	for _, q in Shapes.plates() do
@@ -172,7 +173,7 @@ function Station.new(kit: TripTypes.Kit): any
 		p.CastShadow = false
 		p.Size = v3(q.Y, 0.05, q.Y)
 		p.CFrame = GROUND * cf(q.X, PLATE - 0.025, q.Z)
-		p.Material = Enum.Material.SmoothPlastic
+		Surface.put(p, "plain")
 		p.Color = c(38, 38, 52)
 		p.Reflectance = 0.22
 		p.Parent = m
@@ -199,7 +200,7 @@ function Station.new(kit: TripTypes.Kit): any
 		still(b)
 		b.CastShadow = false
 		b.Size = Vector3.one * 0.15
-		b.Material = Enum.Material.SmoothPlastic
+		Surface.put(b, "plain")
 		b.Color = c(112, 66, 60)
 		b.CFrame = GROUND * self.face * cf(0, 0.2, 0.14) * cf(Shapes.smile(i / 10, 1.04))
 		b.Parent = m
@@ -554,7 +555,7 @@ function Station.step(self: any, dt: number)
 		local lit = self.shown >= (i - 1) / 10 - 0.02
 		if lit ~= b.lit then
 			b.lit = lit
-			b.part.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			Surface.put(b.part, if lit then "glow" else "plain")
 			b.part.Color = if lit then c(255, 164, 84) else c(112, 66, 60)
 		end
 	end

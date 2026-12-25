@@ -10,6 +10,7 @@ local Dress = require(script.Parent.Dress)
 local Own = require(script.Parent.Own)
 local Walkie = require(script.Parent.Walkie)
 local Town = require(game:GetService("ReplicatedStorage").Shared.Town)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Goods = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -127,7 +128,7 @@ local function wrapped(): BasePart?
 	for i = from + 1, #b.p do
 		b.u[i] = v2(0.21, 0.07) -- a light spot
 	end
-	return Shape.bake(b, { smooth = 70, material = Enum.Material.Fabric, name = "Blanket" }, Goods.quilt())
+	return Shape.bake(b, { smooth = 70, of = "cloth", name = "Blanket" }, Goods.quilt())
 end
 
 local MUG = hex("F7EFDC")
@@ -144,7 +145,7 @@ local MAKE: { [string]: () -> BasePart? } = {
 				b.u[k] = v2((p.X + 0.6) * 0.42 + i * 0.13, (p.Z + 0.4 + p.Y * 0.8) * 0.42)
 			end
 		end
-		return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = "Folded" }, Goods.quilt())
+		return Shape.bake(b, { smooth = 60, of = "cloth", name = "Folded" }, Goods.quilt())
 	end,
 	mug = function()
 		-- enamel with a blue rim. Origin: the middle of the mug
@@ -435,7 +436,7 @@ local MAKE: { [string]: () -> BasePart? } = {
 			)
 		end
 		b:shade({ low = 0.86, high = 1.04, under = 0.18, grain = 0.09 })
-		return Shape.bake(b, { smooth = 72, material = Enum.Material.Fabric, name = "Rag" })
+		return Shape.bake(b, { smooth = 72, of = "cloth", name = "Rag" })
 	end,
 	mop = function()
 		local b = Mesh.new()
@@ -629,7 +630,7 @@ local function buildExtinguisherExtras(model: Model, body: BasePart)
 
 	local needle = Instance.new("Part")
 	needle.Name = "GaugeNeedle"
-	needle.Material = Enum.Material.SmoothPlastic
+	Surface.put(needle, "plain")
 	needle.Color = Color3.fromRGB(42, 34, 42)
 	needle.Size = v3(0.022, 0.11, 0.016)
 	needle.Anchored, needle.CanCollide, needle.CanTouch, needle.CanQuery, needle.CastShadow =

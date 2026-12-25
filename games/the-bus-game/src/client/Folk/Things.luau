@@ -208,10 +208,7 @@ local function blanket(honest: boolean, picture: Content?): MeshPart?
 		return v3(x * 0.5, p.Y, p.Z)
 	end)
 	b:shade({ low = 0.8, high = 1.06, grain = 0.02, under = 0.15 })
-	return Carve.wear(
-		b:build({ smooth = if honest then 80 else 25, material = Enum.Material.Fabric, name = "Blanket" }),
-		picture
-	)
+	return Carve.wear(b:build({ smooth = if honest then 80 else 25, of = "cloth", name = "Blanket" }), picture)
 end
 
 function Things.load()
@@ -299,7 +296,7 @@ function Things.load()
 				BRASS
 			)
 			b:shade({ low = 0.85, high = 1.1, grain = 0.06 })
-			return b:build({ smooth = 40, material = Enum.Material.Metal, name = "HandLamp" })
+			return b:build({ smooth = 40, of = "metal", name = "HandLamp" })
 		end,
 		bulb = function()
 			local b = Mesh.new()
@@ -353,7 +350,7 @@ function Things.load()
 			while not pictures.sky do
 				pictures.sky = sky()
 			end
-			return Carve.wear(b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Long" }), pictures.sky)
+			return Carve.wear(b:build({ smooth = 70, of = "cloth", name = "Long" }), pictures.sky)
 		end
 	end
 	jobs.long = long(3.5, 0.13)
@@ -383,12 +380,12 @@ function Things.load()
 		b:paint(function()
 			return hex("1B2256")
 		end)
-		return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "LongHand", uv = 1 })
+		return b:build({ smooth = 70, of = "cloth", name = "LongHand", uv = 1 })
 	end
 	jobs.foot = function()
 		local b = Mesh.new()
 		b:blob(v3(0.3, 0.24, 1.25), 2, cf(0, 0.05, -0.36), hex("1B2256"))
-		return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "LongFoot", uv = 1 })
+		return b:build({ smooth = 70, of = "cloth", name = "LongFoot", uv = 1 })
 	end
 	jobs.pale = function()
 		local b = Mesh.new()
