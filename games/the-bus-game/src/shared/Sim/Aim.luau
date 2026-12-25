@@ -1,7 +1,7 @@
 --!strict
 --[[ Aim: which of the things around you the one prompt is about. Pure, so that a test can stand in every place and look at
 everything; Hands asks it in every frame.
-  Aim.pick(list, current?) -> Thing?   each with dot (1 = you look straight at it), dist, near (counts as so much closer) and
+  Aim.pick(list, current?) -> one of them or nil   each a Thing, with dot (1 = you look straight at it), dist, near (counts as so much closer) and
                                        idle: it can always be done and nobody needs it now, like taking a kid by the hand
   Aim.shows(eye, look, fov, wide, p) -> boolean   is this point inside the picture? fov = its height in degrees, wide = width
                                        through height ]]
@@ -12,8 +12,8 @@ Aim.STAY = 0.01 -- two things side by side do not flicker
 
 export type Thing = { dot: number, dist: number, near: number, idle: boolean }
 
-function Aim.pick<T>(list: { T & Thing }, current: any?): (T & Thing)?
-	local job: (T & Thing)?, idle: (T & Thing)? = nil, nil
+function Aim.pick(list: { any }, current: any?): any
+	local job: any, idle: any = nil, nil
 	local jobScore, idleScore = Aim.CONE, Aim.CONE
 	for _, e in list do
 		local s = e.dot + (if e.dist < Aim.CLOSE then Aim.CLOSER else 0)
