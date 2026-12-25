@@ -207,7 +207,7 @@ function Plan.make(o: Order): (any, any)
 	for _, kid in sorted(Town.KIDS) do
 		local k = Town.KIDS[kid]
 		-- (a house under water is asked further down, whatever animal lives there)
-		if kinds[k.kind] and not Town.HOMES[k.home].wet then
+		if kinds[k.kind] and Town.rides(kid, trip) and not Town.HOMES[k.home].wet then
 			free[k.home] = free[k.home] or {}
 			table.insert(free[k.home], kid)
 		end

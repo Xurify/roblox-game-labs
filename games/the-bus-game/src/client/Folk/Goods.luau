@@ -8,6 +8,7 @@ local Carve = require(script.Parent.Carve)
 local Shape = require(script.Parent.Shape)
 local Dress = require(script.Parent.Dress)
 local Own = require(script.Parent.Own)
+local Walkie = require(script.Parent.Walkie)
 local Town = require(game:GetService("ReplicatedStorage").Shared.Town)
 
 local Goods = {}
@@ -545,6 +546,12 @@ MAKE.kidmug = function()
 		hex("8FC9D6")
 	)
 	return Shape.felt(b, "KidMug")
+end
+function MAKE.walkie()
+	return Walkie.part(false)
+end
+function MAKE.walkie_nika()
+	return Walkie.part(true)
 end
 
 -- "bag_fam_01": the school bag of a kid from that house

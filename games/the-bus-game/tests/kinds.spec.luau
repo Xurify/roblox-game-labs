@@ -75,8 +75,9 @@ return function(t: any)
 	t.test("every kid of the class has a model file and gets a ride", function()
 		local rode: { [string]: boolean } = {}
 		for seed = 1, 40 do
-			for trip = 1, 16 do
+			for trip = 1, 24 do
 				each(Plan.make({ seed = seed * 13, trip = trip, players = seed % 4 + 1, parts = {} }), function(r)
+					t.ok(Town.rides(r.kid, trip), `{r.kid} rides on trip {trip}`)
 					rode[r.kid] = true
 				end)
 			end
@@ -87,7 +88,7 @@ return function(t: any)
 			t.ok(fs.isFile("src/client/" .. file(kid.kind) .. ".luau"), `{id}: no model for a {kid.kind}`)
 			t.ok(rode[id], `{id}, a {kid.kind}, never rides`)
 		end
-		t.eq(n, 56)
+		t.eq(n, 59)
 	end)
 	t.test("a kind that rides is in every list of kinds", function()
 		local lists = {
@@ -113,7 +114,7 @@ return function(t: any)
 			local _, n = string.gsub(parents, "\n\t" .. kind .. " = {", "")
 			t.eq(n, 2, kind .. ": clothes of the grown-ups")
 		end
-		for _, kind in { "cat", "mouse", "owl", "frog" } do
+		for _, kind in { "cat", "mouse", "owl", "frog", "cow" } do
 			for _, id in Town.houses({ [kind] = true })[kind] do
 				local mark = Town.HOMES[id].mark
 				t.ok(Town.HOMES[id].number, id .. " has no number")
@@ -219,7 +220,7 @@ return function(t: any)
 		)
 	end)
 	t.test("tester panel: one button seats all kids of a kind", function()
-		for _, kind in { "cat", "mouse", "owl", "frog" } do
+		for _, kind in { "cat", "mouse", "owl", "frog", "cow" } do
 			t.ok(string.find(read("Tester"), `"class", "{kind}"`, 1, true), "no button for " .. kind)
 			local run = Run.new({ bus = Plain.BusPlan, sample = Plain.Sample.plan, seed = 5, now = 0 })
 			run:join(1, Profile.new())

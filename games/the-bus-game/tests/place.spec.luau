@@ -50,7 +50,7 @@ return function(t, ctx)
 				t.ok(spot and fs.isFile("src/client/Places/Spots/" .. spot .. ".luau"), "no house for " .. home)
 			end
 		end
-		t.eq(count, 12, "houses the plan can choose from")
+		t.eq(count, 13, "houses the plan can choose from")
 		for kind in kinds do
 			t.ok(string.find(fit, "\t" .. kind .. " = {", 1, true), "no belt for " .. kind)
 		end

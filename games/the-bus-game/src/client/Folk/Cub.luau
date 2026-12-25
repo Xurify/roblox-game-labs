@@ -1,7 +1,8 @@
 --!strict
 --!native
---[[ Cub: what cat, mouse, owl and frog share: which jobs make a kid, and which of its pieces its parents wear bigger. What makes
+--[[ Cub: what cat, mouse, owl, frog and cow share: which jobs make a kid, and which of its pieces its parents wear bigger. What makes
 an animal that animal stands in its own file in Kids. ]]
+local Arms = require(game:GetService("ReplicatedStorage").Shared.Sim.Arms)
 local Mesh = require(script.Parent.Kit.Mesh)
 local Shape = require(script.Parent.Shape)
 local Dress = require(script.Parent.Dress)
@@ -16,8 +17,10 @@ export type Spec = {
 	key: string, -- begins the names of its meshes; no other figure may use it
 	fur: { Fur },
 	coats: { Dress.Outfit },
-	looks: { { any } }, -- fur, coat, extra: "", "glasses", "bow", "plaster"
+	looks: { { any } }, -- fur, coat, extra: "", "glasses", "bow", "plaster"; true at the end = one of the tall ones
+	tall: number?, -- how much taller those are. Only above the belt, so seat, belt, boots and sheet stay as they are
 	eyes: Shape.Eyes,
+	lash: ((b: Mesh.Builder, e: Shape.Eyes) -> ())?, -- painted above the open eyes, gone while they are closed
 	rig: { [string]: any },
 	paint: Paint,
 	face: (b: Mesh.Builder, c: Fur) -> (), -- nose, whiskers, beak: everything that is sewn onto the head
@@ -25,7 +28,7 @@ export type Spec = {
 	mouths: { [string]: () -> BasePart? },
 	lid: number?, -- how pale a closed eye is, 0 to 1
 	frame: Color3, -- glasses
-	bow: { at: Vector2, colour: Color3, size: number? },
+	bow: { at: Vector2?, on: CFrame?, colour: Color3, size: number? }, -- at: on the skin; on: anywhere
 	plaster: Vector2,
 	more: ((b: Mesh.Builder, s: Dress.Slices, c: Fur) -> ())?, -- on the coat
 	upper: ((b: Mesh.Builder, c: Fur, o: Dress.Outfit) -> ())?, -- another arm than a sleeve with a paw
@@ -50,7 +53,33 @@ function Cub.new(o: Spec): any
 		mouthKey = o.key,
 		pale = o.lid or 0.45,
 	}
+	if o.lash then
+		function K.lash(e: Shape.Eyes): BasePart?
+			local b = Mesh.new()
+			o.lash(b, e)
+			for i, p in b.p do
+				b.p[i] = p - v3(0, e.y, e.z) -- as the eyes: around the joint between them
+			end
+			return Shape.shine(b, "Lash", 0)
+		end
+	end
 	rig.eyes = eyes
+	local big = rig
+	if o.tall then
+		local up = v3(0, o.tall, 0)
+		big = table.clone(rig)
+		big.trunk = {}
+		for i, q in rig.trunk do
+			local k = math.clamp((q[1] - 0.38) / (rig.trunk[1][1] - 0.38), 0, 1)
+			big.trunk[i] = { q[1] + o.tall * k, q[2], q[3], q[4] }
+		end
+		big.neck, big.shoulder, big.bag = rig.neck + up, rig.shoulder + up * 0.8, rig.bag + up * 0.6
+		K.setup = function(self: any)
+			if o.looks[(self.look - 1) % #o.looks + 1][4] then
+				self.rig, self.trunk = big, Arms.trunk(big.trunk)
+			end
+		end
+	end
 	local function row(look: number): { any }
 		return o.looks[(look - 1) % #o.looks + 1]
 	end
@@ -65,7 +94,8 @@ function Cub.new(o: Spec): any
 		if extra == "glasses" then
 			Dress.glasses(b, e, o.frame)
 		elseif extra == "bow" then
-			local at = Shape.spot(skull, o.bow.at.X, o.bow.at.Y, 0.05)
+			local on = o.bow.at or Vector2.zero
+			local at = o.bow.on or Shape.spot(skull, on.X, on.Y, 0.05)
 			Dress.bow(b, at * ang(0, 0, 0.12), o.bow.colour, o.bow.size or 1.05)
 		elseif extra == "plaster" then
 			Dress.plaster(b, Shape.spot(skull, o.plaster.X, o.plaster.Y, 0.006))
@@ -75,7 +105,7 @@ function Cub.new(o: Spec): any
 	function K.jobs(look: number): { [string]: Shape.Job }
 		local l = row(look)
 		local c: Fur, coat: Dress.Outfit = o.fur[l[1]], o.coats[l[2]]
-		local f, k = o.key .. l[1], o.key .. l[1] .. l[2]
+		local f, k = o.key .. l[1], o.key .. l[1] .. l[2] .. (if l[4] then "tall" else "")
 		local jobs: { [string]: Shape.Job } = {}
 		local function job(name: string, key: string, make: () -> BasePart?)
 			jobs[name] = { key = key .. name, make = make }
@@ -90,7 +120,7 @@ function Cub.new(o: Spec): any
 		end
 		job("body", k, function()
 			local b = Mesh.new()
-			local s = Dress.body(b, rig.trunk, coat)
+			local s = Dress.body(b, (if l[4] then big else rig).trunk, coat)
 			b:shade({ low = 0.86, high = 1.05, grain = 0.03, under = 0.22 })
 			if o.more then
 				local from = #b.p
@@ -141,6 +171,11 @@ function Cub.new(o: Spec): any
 		job("eyes", o.key, function()
 			return Shape.whites(eyes)
 		end)
+		if o.lash then
+			job("eyes_lash", o.key, function()
+				return K.lash(eyes)
+			end)
+		end
 		job("iris", f, function()
 			return Shape.iris(eyes, c.eye)
 		end)
@@ -149,10 +184,10 @@ function Cub.new(o: Spec): any
 			return Shape.lid(eyes, lid)
 		end)
 		job("joy", f, function()
-			return Shape.joy(eyes, lid, false, o.paint(c))
+			return Shape.joy(eyes, if c.patch then nil else lid, false, o.paint(c))
 		end)
 		job("nap", f, function()
-			return Shape.joy(eyes, lid, true, o.paint(c))
+			return Shape.joy(eyes, if c.patch then nil else lid, true, o.paint(c))
 		end)
 		job("brow", f, function()
 			return Shape.brow(0.15, 0.029, c.deep)

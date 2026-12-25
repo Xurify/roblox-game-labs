@@ -153,6 +153,7 @@ export type Seated = {
 	iced: boolean?, -- too late: a block of ice
 	water: number?, -- fish: 3 = the bowl is full, 2 = half, 1 = the last inch
 	bowl: boolean?, -- no fish, but at home under water: wears its bowl of air (Town.airy)
+	walkie: ("carry" | "hands" | "ear")?, -- how it holds the toy walkie-talkie (Folk/Walkie)
 	sneezes: boolean?, -- too late: it sneezes until it gets off
 }
 -- What belongs to a kid, or a tool that is parked on a shelf. where: "seat" (n = seat), "lap" (n = rider), "shelf" (n = shelf),

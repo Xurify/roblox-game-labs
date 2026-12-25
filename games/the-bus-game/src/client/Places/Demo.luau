@@ -126,6 +126,7 @@ local CASES: { Case } = {
 	{ name = "cheese", stop = home("fam_04", "plc_07") },
 	{ name = "moon", stop = home("fam_05", "plc_05") },
 	{ name = "leaf", stop = home("fam_08", "plc_13") },
+	{ name = "daisy", stop = home("fam_17", "plc_08") },
 	{ name = "candle", stop = home("fam_06", "plc_07") },
 	{ name = "anchor", stop = home("fam_07", "plc_14") },
 	{ name = "kite", stop = home("fam_13", "plc_06") },

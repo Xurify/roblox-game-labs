@@ -582,6 +582,28 @@ function Trip.testing(player: Player, what: any, value: any)
 		for _, o in run.list do
 			run:hello(o.user)
 		end
+	elseif what == "farm" then
+		-- a trip that stops at the Buckleys' door, with both sisters on it
+		m.data.trips = math.max(1, m.data.trips)
+		run:begin(1)
+		run.number = 4
+		for _ = 1, 200 do
+			run.seed += 977
+			run:prepare()
+			local door, sisters = false, 0
+			for _, l in run.trip.plan.legs do
+				door = door or l.stop.home == "fam_17"
+				for _, w in l.stop.waiting do
+					sisters += if w.rider.kid == "kid_57" or w.rider.kid == "kid_59" then 1 else 0
+				end
+			end
+			if door and sisters >= 2 then
+				break
+			end
+		end
+		for _, o in run.list do
+			run:hello(o.user)
+		end
 	elseif what == "twist" and type(value) == "string" then
 		-- this twist on the trip that comes next, or none; "seed" = what the seed says again
 		m.data.trips = math.max(1, m.data.trips)

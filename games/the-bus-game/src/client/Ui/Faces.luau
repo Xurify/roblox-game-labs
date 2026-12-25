@@ -305,6 +305,35 @@ function draw.frog(c, how)
 	c:fill(circle(63, 77, 0.9), hex("4F7A3C"))
 	c:fill(pen(curve({ 42, 85, 50, 90, 60, 91.5, 70, 90, 78, 85 }, 6), 1.8), INK)
 end
+function draw.cow(c, how)
+	local fur, light, patch, pink = hex("B9794F"), hex("FBE3D2"), hex("FFF3DF"), hex("EFA596")
+	whisk(c, { 92, 118, 105, 104, 110, 98 }, 4.5, fur)
+	dab(c, oval(111, 101, 5.4, 7), hex("7E4A30"), { y0 = 92, y1 = 110, line = 1.1 })
+	for _, s in { -1, 1 } do
+		-- the ears hang to the sides, below the cap
+		local leaf = poly(
+			curve(
+				{ 60 + s * 26, 55, 60 + s * 42, 54, 60 + s * 52, 66, 60 + s * 49, 76, 60 + s * 37, 70, 60 + s * 26, 63 },
+				5
+			),
+			1
+		)
+		dab(c, leaf, if s < 0 then patch else fur, { y0 = 50, y1 = 78 })
+		c:fill(pen(curve({ 60 + s * 33, 60, 60 + s * 41, 62, 60 + s * 46, 69 }, 5), 6), pink)
+		dab(c, oval(60 + s * 27, 46, 5, 6.4, s * 28), hex("F3DDB4"), { y0 = 38, y1 = 54, line = 1.1 })
+	end
+	jumper(c, hex("5E86AE"), 37)
+	local head = rough(both(oval(60, 70, 30, 26), oval(60, 83, 32, 20)), 0.6, 4, 2)
+	dab(c, head, fur, { y0 = 42, y1 = 104 })
+	c:fill(within(grow(head, -0.8), rough(oval(43, 62, 17, 18), 1.4, 5, 4)), Goods.felt(oval(43, 62, 17, 18), patch, 3))
+	c:fill(within(grow(head, -0.8), oval(60, 91, 27, 14)), Goods.felt(oval(60, 91, 27, 14), light, 3))
+	eyes(c, how, 60, 70, 15.5, 6.9)
+	blush(c, 60, 82, 25)
+	for _, s in { -1, 1 } do
+		c:fill(oval(60 + s * 6.5, 84, 2.1, 1.5, s * 20), hex("C0735F"))
+	end
+	c:fill(pen(curve({ 51, 89, 55, 92.4, 60, 93.4, 65, 92.4, 69, 89 }, 5), 1.6), INK)
+end
 -- A fish kid: the glass bowl of water is over the head, so it is drawn in three layers: water, face, glass
 local function bowl(c: Canvas, face: () -> ())
 	local glass = circle(60, 68, 45)
@@ -575,6 +604,7 @@ Faces.CAP = {
 	mouse = { 60, 49, -4, 0.86 },
 	owl = { 60, 43, -5 },
 	frog = { 60, 48, 3, 0.52 }, -- between the eyes
+	cow = { 60, 43, 3, 0.92 },
 	-- on top of the glass
 	goldfish = { 62, 27, 6 },
 	pufferfish = { 59, 27, -5 },
@@ -633,6 +663,7 @@ Faces.FUR = {
 	mouse = hex("B9AFB2"),
 	owl = hex("9C91B0"),
 	frog = hex("93BF6E"),
+	cow = hex("B9794F"),
 	goldfish = hex("F2914A"),
 	pufferfish = hex("EBC66C"),
 	seahorse = hex("B79BDC"),

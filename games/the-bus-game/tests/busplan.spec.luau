@@ -113,7 +113,7 @@ return function(t)
 				id .. " looks like its family"
 			)
 		end
-		t.eq(n, 56)
+		t.eq(n, 59)
 		for id, home in Town.HOMES do
 			t.ok(Town.PLACES[home.place], id .. " stands somewhere")
 			t.ok(not marks[home.mark], "house used twice: " .. home.mark)

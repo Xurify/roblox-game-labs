@@ -81,7 +81,7 @@ return function(t: any)
 			t.ok(not table.find(Papers.STRAY, h.number), "a house has the number that no house has: " .. h.number)
 			numbers[h.number], colours[h.colour] = true, true
 		end
-		t.eq(n, 17)
+		t.eq(n, 18)
 	end)
 	t.test("two houses are never the same colour for weak eyes, and those of one trip are far apart", function()
 		for a, x in Town.HOMES do

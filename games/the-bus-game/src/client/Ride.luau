@@ -1059,6 +1059,9 @@ local function everything(d: any)
 		if s.bowl then
 			call(fig.f, "bowl", true, nil, true)
 		end
+		if s.walkie then
+			call(fig.f, "walkie", s.walkie)
+		end
 		if s.want or s.gripes and #s.gripes > 0 then
 			setWant(fig, s.want, s.with)
 		end
@@ -1853,9 +1856,12 @@ function hear.seat(d)
 	local fig = figures[d.id]
 	if fig then
 		fig.seat = d.seat
-		if shelf and shelf.stands[d.id] then
+		-- gets up, so that two sisters can sit side by side, or because its place is free of what lay there
+		if d.over or shelf and shelf.stands[d.id] then
 			toSeat(fig, #BusPlan.way(d.seat) - 1, false)
-			shelf.stands[d.id] = nil
+			if shelf then
+				shelf.stands[d.id] = nil
+			end
 			return
 		end
 		call(fig.f, "sit", BusPlan.SEATS[d.seat].at)
@@ -1913,6 +1919,19 @@ function hear.bowl(d)
 		if d.on then
 			D.kit.sound("clink", position(fig))
 		end
+	end
+end
+-- the toy walkie-talkie: in one paw, on both open paws, at an ear, or away. The one who hums is Benno
+function hear.walkie(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	call(fig.f, "walkie", d.how, d.nika)
+	if d.play == "song" then
+		call(fig.f, "hums", "cow")
+	elseif d.play then
+		call(fig.f, "crackle")
 	end
 end
 function hear.rack(d)
