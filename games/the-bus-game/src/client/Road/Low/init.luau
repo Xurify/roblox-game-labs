@@ -760,8 +760,20 @@ local land: Types.Land = {
 			table.insert(jobs, f)
 		end
 		local BRICK: Mesh.BuildOptions = { smooth = 30, of = "matt", uv = 9 }
+		-- doors and bricks were painted so dark that they were black in the fog: the darkest keep a plum or a brown now
+		local function readable(_: Vector3, col: Color3): Color3
+			local deep = math.clamp(1 - (col.R * 0.3 + col.G * 0.59 + col.B * 0.11) / 0.34, 0, 1)
+			local k = 1 + 0.7 * deep
+			return Color3.new(
+				math.min(col.R * k + 0.035 * deep, 1),
+				math.min(col.G * k + 0.025 * deep, 1),
+				math.min(col.B * k + 0.04 * deep, 1)
+			)
+		end
 		local function build(name: string, h: Houses.Tall)
 			wide[name], tall[name] = h.wide, h
+			h.wall:paint(readable)
+			h.b:paint(readable)
 			local wall = finish(name, h.wall, BRICK)
 			if wall then
 				Solid.mark(wall, h.wall)

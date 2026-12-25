@@ -17,7 +17,7 @@ end
 
 function Leaf.tone(col: Color3, k: number): Color3
 	local down, up = smooth(0.1, -0.7, k), smooth(0.15, 0.8, k)
-	return times(col, 1 - 0.24 * down + 0.06 * up):Lerp(SHADE, 0.16 * down):Lerp(SUN, 0.16 * up)
+	return times(col, 1 - 0.18 * down + 0.06 * up):Lerp(SHADE, 0.16 * down):Lerp(SUN, 0.16 * up)
 end
 
 function Leaf.paint(b: any, from: number, at: Vector3, high: number)

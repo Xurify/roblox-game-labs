@@ -166,6 +166,8 @@ end
 -- a clump of leaves: a dark rough ball that is covered with single leaves, like scales, each a little lifted
 function Yard.clump(b: B, at: Vector3, size: Vector3, col: Color3, leaves: number, seed: number, detail: number?)
 	local from = #b.p + 1
+	-- from the road one looks at the shadow side of a crown: its colour has to carry through that
+	col = vary(col, 1.16)
 	b:blob(size * 0.94, detail or 2, cf(at) * ang(0, seed, 0), vary(col, 0.95), Mesh.rough(0.08, 1.9, seed))
 	local r0 = (size.X + size.Y + size.Z) / 6
 	local long = math.clamp(4.1 * r0 / math.sqrt(math.max(leaves, 1)), 0.32, 0.72)
