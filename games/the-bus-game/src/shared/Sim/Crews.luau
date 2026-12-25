@@ -540,6 +540,7 @@ end
 -- a second pair of paws on these is worth it, for whoever has nothing better to do (Sim/Both). A puddle is wiped up before the
 -- second one has walked there
 local PAIR: { [string]: boolean } = {
+	strap = true,
 	up = true,
 	lamp = true,
 	fuse = true,

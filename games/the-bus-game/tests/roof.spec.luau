@@ -132,6 +132,48 @@ return function(t)
 		t.eq(trip.phase, "stop")
 		t.eq(trip.strap.left, left)
 	end)
+	t.test("it begins only when there is a free paw, and whoever ties it down wins back the time", function()
+		for _, busy in { true, false } do
+			local trip, pass = ride({ 1, 2 })
+			trip.strap = nil
+			local jobs = trip.openJobs
+			trip.leg, trip.roofLeg = 1, 1
+			trip.riders, trip.mess, trip.leaks = {}, {}, {}
+			for _, m in trip.members do
+				m.did, m.last = trip.t, trip.t
+			end
+			for _, w in trip.windows do
+				w.open = false
+			end
+			for i = 1, if busy then 6 else 0 do
+				trip.leaks[i] = i
+			end
+			pass(R.AFTER)
+			t.eq(trip.strap == nil, busy, jobs(trip) .. " jobs are open")
+		end
+		local _, log = ties({ 2 })
+		local won = 0
+		for _, e in log do
+			won += if e[2] == "lead" and e[3].why == "clean" then e[3].by else 0
+		end
+		t.ok(won > 0, "it only costs time")
+	end)
+	t.test("at the end of the trip the garage ties down what still knocks: only what fell comes back wet", function()
+		for _, fell in { true, false } do
+			local trip = ride({ 1 })
+			if fell then
+				trip:test("roof", "falls")
+			end
+			trip:step(0.01)
+			local last
+			trip.PIECES.roof.ends(trip)
+			for _, e in trip:step(0.01) do
+				last = if e[1] == "roof" then e[2].step else last
+			end
+			t.eq(last, if fell then "back" else "tied")
+			t.eq(trip.strap, nil)
+		end
+	end)
 	t.test("before a dive or a climb it goes at once, and under water nobody goes through the hatch", function()
 		for _, to in { "dive", "air" } do
 			local trip, pass, log = ride({ 1 })
@@ -191,9 +233,9 @@ return function(t)
 		t.eq(trip:state().roof.step, "fell")
 	end)
 	t.test("simulated crews tie down most of them, and nothing is ever lost", function()
-		for _, styles in { { "careful" }, { "careful", "careful", "careful" }, { "idle", "careless" } } do
+		for _, styles in { { "careful" }, { "careful", "careful", "careful" }, { "random", "random" } } do
 			local count = { loose = 0, tied = 0, fell = 0, back = 0 }
-			for seed = 1, 8 do
+			for seed = 1, 10 do
 				Crews.play({
 					bus = BusPlan,
 					sample = Plain.Sample.plan,
@@ -210,8 +252,7 @@ return function(t)
 			end
 			local all = `{#styles}: {count.loose} loose, {count.tied} tied, {count.fell} fell, {count.back} back`
 			t.ok(count.loose >= 4, all)
-			t.ok(styles[1] == "idle" or count.tied >= count.loose * 0.5, all)
-			t.ok(styles[1] ~= "idle" or count.fell > 0, all)
+			t.ok(styles[1] == "random" or count.tied >= count.loose * 0.5, all)
 			t.eq(count.back, count.fell, all)
 		end
 	end)

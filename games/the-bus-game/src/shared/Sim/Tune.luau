@@ -557,13 +557,14 @@ Tune.HATCH = {
 -- ---------------------------------------------------------------- loose things on the roof (Sim/Roof)
 Tune.ROOF = {
 	FROM = 7, -- trip. As rare as a danger, so it is not in the table of one new thing a trip
-	CHANCE = 0.6, -- of the trips that have a road for it
+	CHANCE = 0.75, -- of the trips that have a road for it. Often everybody is busy then, and it stays quiet
 	ROAD = 15, -- seconds a road has to be long
 	AFTER = 3, -- seconds after the bus has left one hears it knock
 	LEAST = 11, -- with less road than this left it does not begin
 	TIE = 8, -- seconds for one. Two need half
 	TIME = 22, -- seconds of driving until it falls, while nobody holds it
 	BACK = 2, -- seconds the bus stands before somebody hands it back
+	GAIN = { 5, 4, 4, 4 }, -- of the lead, for 1 to 4 players: nothing rattles any more, the bus pulls again
 	SAD = 0.1, -- so much of its mood misses whoever owns it, until it is back
 }
 Tune.CLOTH_TILL = 3 -- trip 3 brings the water for the first time

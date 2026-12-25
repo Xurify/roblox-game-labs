@@ -131,6 +131,7 @@ return function(H: any): any
 			and not self.boss
 			and not self.walker
 			and not H.chase(self)
+			and H.openJobs(self) <= H.active(self) -- never one thing more than there are paws
 	end
 
 	function Roof.step(self: any, dt: number)
@@ -176,6 +177,7 @@ return function(H: any): any
 		if x and x.step == "loose" then
 			self.stats.roofTied = (self.stats.roofTied or 0) + 1
 			H.credit(self, by, "fixer", 1, "strap")
+			H.setLead(self, self.tune.ROOF.GAIN[math.clamp(H.active(self), 1, 4)], "clean")
 			tell(self, "tied", by)
 			local r = self.riders[x.owner or 0]
 			if r and r.want ~= "asleep" then
@@ -185,13 +187,14 @@ return function(H: any): any
 		end
 		return true
 	end
-	function Roof.jobs(self: any): number?
-		return if self.strap and self.strap.step == "loose" then 1 else nil
-	end
+	-- no Roof.jobs: it is not urgent. Counted as open work it held up everything else, and crews lost more often (measured)
 	function Roof.ends(self: any)
-		if self.strap then
+		if self.strap and self.strap.step == "fell" then
 			-- the garage has everything that was found on the road
 			back(self, nil)
+		elseif self.strap then
+			tell(self, "tied") -- somebody in the garage does it
+			self.strap = nil
 		end
 	end
 	function Roof.state(self: any, state: any)
