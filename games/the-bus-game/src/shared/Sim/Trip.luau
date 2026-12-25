@@ -252,6 +252,8 @@ export type Trip = {
 	coins: number,
 	wantAt: number,
 	speech: number,
+	chatAt: number, -- not before then does a fish remark on something again
+	chatted: { [string]: boolean }, -- what was remarked on this trip already
 	moodAt: number,
 	-- the crew
 	members: { [number]: Member },
@@ -434,6 +436,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	self.answered, self.pointed, self.doubts = {}, {}, {}
 	self.changeStep, self.strikeAt, self.wrongAt = 0, 0, -99
 	self.moodAt, self.speech = 0, 0
+	self.chatAt, self.chatted = self.t + 12, {}
 	self.stats = {
 		grabs = 0,
 		right = 0,
@@ -1327,6 +1330,43 @@ local function bowls(self: Trip, dt: number)
 		end
 	end
 end
+-- What a fish says when there is nothing else to say. Honest ones and fakes pick from the same lines, and none of these has a
+-- contraction, which a fake never uses: so nobody is given away by talking or by keeping quiet
+local LAND = { "f_land_02", "f_land_03", "f_land_04", "f_land_05" }
+local function chat(self: Trip)
+	if self.phase ~= "road" or self.waving or self.danger or self.t < self.chatAt or self.t < self.speech then
+		return
+	end
+	self.chatAt = self.t + 3
+	local ready = list(self, function(r: R)
+		return r.water ~= nil and not r.want and not r.up and not r.arms and not r.frozen and self.t > r.busy
+	end)
+	if #ready == 0 then
+		return
+	end
+	local r = self.rng:pick(ready)
+	local can = {}
+	local beside = seatOf(self, neighbour(r.seat))
+	if beside and beside.rider.kind == "hedgehog" and not beside.rider.costume then
+		table.insert(can, "f_ride_02")
+	end
+	if self.water == "dive" then
+		table.insert(can, "f_ride_04")
+	elseif self.water == "dry" and self.mode == "wheels" then
+		table.move(LAND, 1, #LAND, #can + 1, can)
+	end
+	for i = #can, 1, -1 do
+		if self.chatted[can[i]] then
+			table.remove(can, i)
+		end
+	end
+	if #can > 0 then
+		local what = self.rng:pick(can)
+		self.chatted[what] = true
+		self.speech, self.chatAt = self.t + 5, self.t + 16 + self.rng:next() * 14
+		say(self, what, r.rider.id)
+	end
+end
 local function newWish(self: Trip)
 	local storm = self.waving or self.phase == "caught"
 	local ready = list(self, function(r: R)
@@ -1524,6 +1564,9 @@ local function wishes(self: Trip, dt: number)
 		end
 	end
 	bowls(self, dt)
+	if self.jug then
+		chat(self)
+	end
 	-- Total-Crew Job Director (Rule 2: nobody waits; target 1 to 2 open jobs per player).
 	-- Keep routine jobs at <= N+1 (<=3 for duo) and <= N during waves so bursts land cleanly at <= 2*N.
 	local open, people = Trip.openJobs(self), Trip.active(self)
@@ -2053,6 +2096,10 @@ local function standUp(self: Trip, r: R)
 	end
 	r.up = true
 	tell(self, "up", { id = r.rider.id, asleep = r.want == "asleep" })
+	if r.water and self.water == "dive" and r.want ~= "asleep" and not self.chatted.f_ride_05 then
+		self.chatted.f_ride_05 = true
+		say(self, "f_ride_05", r.rider.id)
+	end
 end
 local function getsOff(r: R, stop: any): boolean
 	if (r :: any).iced then
@@ -2199,6 +2246,9 @@ local function comeIn(self: Trip, spot: number, how: string)
 			if r.alien
 				then line(self, "a_door", 15)
 				elseif r.rider.costume then line(self, "k_cos", 2)
+				elseif r.water and self.rng:chance(0.6) then (if self.water == "dry" and self.rng:chance(0.5)
+					then "f_land_01"
+					else "f_ride_01")
 				else line(self, "k_on", 8),
 			r.rider.id
 		)
@@ -2313,9 +2363,13 @@ local function stopStep(self: Trip)
 			self.offAt = t + self.tune.OFF
 			if not self.greeted and not r.alien then
 				self.greeted = true
+				local late = self.lead < 25
+				local fish = not late and not self.plan.all and Town.HOMES[home] ~= nil and Town.HOMES[home].wet == true
 				say(
 					self,
-					line(self, if self.lead < 25 then "fam_late" else "fam_ok", if self.lead < 25 then 6 else 12),
+					if fish
+						then line(self, "fam_fsh", 6)
+						else line(self, if late then "fam_late" else "fam_ok", if late then 6 else 12),
 					"family"
 				)
 			end
@@ -2940,7 +2994,8 @@ function Trip.pull(self: Trip)
 			for _, w in self.windows do
 				wet = wet or w.open
 			end
-			say(self, "k_sub_0" .. (if wet then 1 else self.rng:int(3, 7)), loud)
+			local fish = self.riders[loud].water ~= nil and not wet
+			say(self, if fish then "f_ride_03" else "k_sub_0" .. (if wet then 1 else self.rng:int(3, 7)), loud)
 		end
 	end
 	if self.mode == "wheels" then

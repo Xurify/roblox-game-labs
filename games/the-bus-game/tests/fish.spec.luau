@@ -10,6 +10,7 @@ local Run = require("../src/shared/Sim/Run")
 local SkyWay = require("../src/shared/Sim/SkyWay")
 local Town = require("../src/shared/Town")
 local Tune = require("../src/shared/Sim/Tune")
+local Words = require("../src/shared/Words")
 
 local P = Plain.BusPlan
 local t_ -- the test runner, for the fixture
@@ -304,6 +305,86 @@ return function(t)
 				for _, d in heard(tr, "want", 250) do
 					t.ok(d.id ~= 900 or d.want ~= "cold" and d.want ~= "thirsty" and d.want ~= "hot", d.want)
 				end
+			end
+		end
+	end)
+	t.test(
+		"what fish say: land only on dry land, spikes only beside a hedgehog, the kitchen only behind a flooded door",
+		function()
+			local seen = {}
+			local function hear(tr, e)
+				local id = e[1] == "say" and e[2].line
+				if not id or not (string.find(id, "^f_") or string.find(id, "^fam_fsh")) then
+					return
+				end
+				t.ok(Words.has(id), id .. " is not in Words")
+				local kind = string.match(id, "^(f_%a+)") or "fam_fsh"
+				seen[kind] = (seen[kind] or 0) + 1
+				seen[id] = true
+				if kind == "f_land" then
+					t.eq(tr.water, "dry", id)
+				elseif id == "f_ride_02" then
+					local me = tr.riders[e[2].by]
+					local beside = false
+					for _, r in tr.riders do
+						beside = beside or (r.seat - 1) // 2 == (me.seat - 1) // 2 and r.rider.kind == "hedgehog"
+					end
+					t.ok(beside, "no hedgehog beside it")
+				elseif id == "f_ride_03" or id == "f_ride_04" or id == "f_ride_05" then
+					t.eq(tr.water, "dive", id)
+				elseif kind == "fam_fsh" then
+					t.ok(Town.HOMES[tr.plan.legs[tr.leg].stop.home].wet, "a kitchen of fish")
+				end
+				if type(e[2].by) == "number" then
+					local r = tr.riders[e[2].by]
+					t.ok(not r or Town.FISH[r.rider.kind], id .. " by a " .. (r and r.rider.kind or "?"))
+				end
+			end
+			for seed = 1, 6 do
+				local run
+				Crews.play({
+					bus = P,
+					sample = Plain.Sample.plan,
+					styles = { "careful", "careful" },
+					trips = 2,
+					seed = seed * 13,
+					from = if seed % 2 == 0 then 21 else 13,
+					new = false,
+					each = function(now)
+						run = now
+					end,
+					hear = function(e)
+						if run then
+							hear(run.trip, e)
+						end
+					end,
+				})
+			end
+			for _, kind in { "f_dry", "f_land", "f_ride", "fam_fsh" } do
+				t.ok((seen[kind] or 0) > 0, "nobody ever said " .. kind)
+			end
+		end
+	)
+	t.test("an honest fish and a fake say the same small things", function()
+		local said = {}
+		for i, fake in { false, true } do
+			said[i] = {}
+			for seed = 1, 40 do
+				local _, tr, r = riding(fake)
+				tr.rng, tr.water, tr.mode = Rng.new(seed), if seed % 2 == 0 then "dry" else "dive", "wheels"
+				r.sinks, tr.chatAt, tr.wantAt = if fake then nil else math.huge, tr.t, math.huge
+				for _, d in heard(tr, "say", 10) do
+					if d.by == 900 then
+						said[i][d.line] = true
+					end
+				end
+			end
+		end
+		t.ok(next(said[1]) ~= nil, "nothing was said")
+		for i = 1, 2 do
+			for id in said[i] do
+				t.ok(said[3 - i][id], id .. " is only said by " .. (if i == 1 then "honest ones" else "fakes"))
+				t.ok(not string.find(Words.get(id), "'", 1, true), id .. ": a fake never says it's")
 			end
 		end
 	end)
