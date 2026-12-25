@@ -167,7 +167,8 @@ function Shop.walls(s: Craft.Set): { { number } }
 	s:solid(g, F, Solid.KNEE, Solid.HEAD)
 	Solid.free(g, CFrame.identity, nil, true)
 	g:block(Hall.X0 - 3, Hall.Z0 - 3, Hall.X1 + 3, Hall.Z0 + 0.6)
-	g:block(Hall.X0 - 3, Hall.Z1 - 0.6, Hall.X1 + 3, Hall.Z1 + 3)
+	-- half a stud more than in front: jumping at this wall the eye came through it for a moment
+	g:block(Hall.X0 - 3, Hall.Z1 - 1.1, Hall.X1 + 3, Hall.Z1 + 3)
 	local cloth = Nook.SHEET
 	g:block(cloth.X - 5.5, cloth.Z - 5.5, cloth.X + 5.5, cloth.Z + 5.5)
 	local o, st = Office.BOX, Office.STEPS
