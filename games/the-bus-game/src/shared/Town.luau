@@ -34,21 +34,21 @@ Town.PLACES = {
 export type Home = { place: string, kind: string, colour: string, number: number, mark: string, wet: boolean? }
 Town.HOMES = {
 	lantern = { place = "plc_03", kind = "mole", colour = "E58D1A", number = 3, mark = "lantern" },
-	fam_01 = { place = "plc_05", kind = "hare", colour = "984D67", number = 24, mark = "carrot" },
-	fam_02 = { place = "plc_08", kind = "hedgehog", colour = "4CB57C", number = 58, mark = "apple" },
-	fam_03 = { place = "plc_06", kind = "cat", colour = "D894B6", number = 41, mark = "bell" },
-	fam_04 = { place = "plc_07", kind = "mouse", colour = "B0B5EA", number = 90, mark = "cheese" },
-	fam_05 = { place = "plc_05", kind = "owl", colour = "416396", number = 17, mark = "moon" },
-	fam_06 = { place = "plc_07", kind = "fox", colour = "694E1C", number = 8, mark = "candle" },
-	fam_07 = { place = "plc_14", kind = "duckling", colour = "988FE4", number = 35, mark = "anchor" },
-	fam_08 = { place = "plc_13", kind = "frog", colour = "498D5A", number = 63, mark = "leaf" },
-	fam_09 = { place = "plc_08", kind = "duckling", colour = "C55C10", number = 12, mark = "star" },
-	fam_10 = { place = "plc_10", kind = "goldfish", colour = "E0C755", number = 46, mark = "bread", wet = true },
-	fam_11 = { place = "plc_11", kind = "pufferfish", colour = "83D8BE", number = 72, mark = "shell", wet = true },
-	fam_12 = { place = "plc_12", kind = "seahorse", colour = "6F5EC3", number = 29, mark = "clock", wet = true },
-	fam_13 = { place = "plc_06", kind = "hare", colour = "881D5F", number = 77, mark = "kite" },
-	fam_14 = { place = "plc_13", kind = "fox", colour = "254398", number = 50, mark = "key" },
-	fam_15 = { place = "plc_10", kind = "hedgehog", colour = "B57C8D", number = 84, mark = "acorn" },
+	fam_01 = { place = "plc_05", kind = "hare", colour = "934A5D", number = 24, mark = "carrot" },
+	fam_02 = { place = "plc_08", kind = "hedgehog", colour = "46B67A", number = 58, mark = "apple" },
+	fam_03 = { place = "plc_06", kind = "cat", colour = "C994C4", number = 41, mark = "bell" },
+	fam_04 = { place = "plc_07", kind = "mouse", colour = "BFBCFB", number = 90, mark = "cheese" },
+	fam_05 = { place = "plc_05", kind = "owl", colour = "336599", number = 17, mark = "moon" },
+	fam_06 = { place = "plc_07", kind = "fox", colour = "654E14", number = 8, mark = "candle" },
+	fam_07 = { place = "plc_14", kind = "duckling", colour = "9B87F0", number = 35, mark = "anchor" },
+	fam_08 = { place = "plc_13", kind = "frog", colour = "3A9568", number = 63, mark = "leaf" },
+	fam_09 = { place = "plc_08", kind = "duckling", colour = "C75C07", number = 12, mark = "star" },
+	fam_10 = { place = "plc_10", kind = "goldfish", colour = "EBC12A", number = 46, mark = "bread", wet = true },
+	fam_11 = { place = "plc_11", kind = "pufferfish", colour = "7DD9BB", number = 72, mark = "shell", wet = true },
+	fam_12 = { place = "plc_12", kind = "seahorse", colour = "7C5CD3", number = 29, mark = "clock", wet = true },
+	fam_13 = { place = "plc_06", kind = "hare", colour = "89185D", number = 77, mark = "kite" },
+	fam_14 = { place = "plc_13", kind = "fox", colour = "374093", number = 50, mark = "key" },
+	fam_15 = { place = "plc_10", kind = "hedgehog", colour = "A977B0", number = 84, mark = "acorn" },
 } :: { [string]: Home }
 
 -- what stands on the sign of a home and in which colours. A home nobody knows gives an empty grey sign, never an error
@@ -101,10 +101,11 @@ do
 	end
 end
 
--- figures: which kinds exist from which round of building on (docs/contract.md, "Rounds")
+-- figures: which kinds exist from which round of building on (docs/contract.md, "Rounds"). The shop asks Plan.ROUND too, and
+-- its second round is not built yet: so whoever is finished comes into the first row, and Plan.ROUND stays
 Town.ROUND = {
-	{ "hare", "fox", "hedgehog", "duckling" },
-	{ "mouse", "frog", "cat", "owl" },
+	{ "hare", "fox", "hedgehog", "duckling", "mouse", "frog", "cat", "owl" },
+	{},
 	{ "goldfish", "pufferfish", "seahorse" },
 }
 

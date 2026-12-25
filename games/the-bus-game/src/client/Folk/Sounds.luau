@@ -200,8 +200,16 @@ for n in recipes do
 end
 table.sort(Sounds.names)
 
--- fish speak with the voices there are: the same ones their figures name (Folk/Kids)
-local LIKE: { [string]: string } = { goldfish = "duckling", pufferfish = "hedgehog", seahorse = "hare" }
+-- these speak with the voices there are: every recording in the game is measured (docs/sounds.md), theirs would not be
+local LIKE: { [string]: string } = {
+	cat = "fox",
+	mouse = "matchbox",
+	owl = "duckling",
+	frog = "hare",
+	goldfish = "duckling",
+	pufferfish = "hedgehog",
+	seahorse = "hare",
+}
 function Sounds.at(name: string, kind: string, where: Vector3, volume: number?)
 	Sfx.play(if recipes[name] then name else name .. "_" .. (LIKE[kind] or kind), { at = where, vol = volume })
 end

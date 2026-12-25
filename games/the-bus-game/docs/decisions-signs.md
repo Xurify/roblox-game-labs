@@ -43,7 +43,7 @@ Title 9, card 9, act signs 8, wishes 8, radio 9, shift report 9, run over 8, pau
 - Only a fallen tree has a next step in words. Mud, tyre, geese, hole, steam, door and headlamps have no `job_` line in copy.md.
 - Settings are forgotten when you leave: nobody saves them.
 - "Lost connection" exists, but Roblox shows its own window first.
-- Frog, owl, cat and mouse have no figure and no painted face yet. No trip uses them in this round (`Town.ROUND`); when they come, `Faces.draw` needs them too.
+- Frog, owl, cat and mouse have their painted faces since 25 December 2026 (`Faces.draw`). The frog's cap is half as big, so that it fits between the eyes (fourth number in `Faces.CAP`).
 - "Leave bus" ends the visit with `Kick`, because Roblox has no other way out. `kit.leave` replaces it.
 
 ## Played
@@ -78,3 +78,7 @@ Where a symbol stood for a home, all found with `rg`: the caps (`Folk/Dress`), s
 
 Pictures made outside Studio: [houses from the bus door](pictures/numbers/houses.jpg), [caps and bags](pictures/numbers/caps.jpg).
 Not seen in Studio yet: the pose of the kid with its card, the card on the screen, the strip, light and cloth.
+
+## 2026-12-25: colours of the houses, now that all of them ride
+
+With cats, mice, owls and frogs (and the Kyutis and the Buckleys after them) every pair of houses can meet on one trip. Sixteen pairs were closer than the 0.09 that `tests/houses.spec.luau` asks for the worst kind of eye, for example fam_01 and fam_05 with 0.076. **What:** fifteen colours moved a little (most by less than 0.035 in OKLab, about two shades), found by a program that keeps every pair of two different kinds of animals at 0.092 or more, the ink readable, and everything else as near as possible to where it was. Orange of Lantern House, the pale blue of the Kyutis and the dark red of the Buckleys did not move. **Why, strong:** measured by the spec. **Against it:** two caps are violet and two are pink-violet now; in pictures they are still told apart by lightness.

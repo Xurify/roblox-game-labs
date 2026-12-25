@@ -29,7 +29,7 @@ All parts build round 1 completely, prove it, commit, and only then go on. Never
 
 | | 1: dry town, trips 1 to 5 | 2: boat, trips 6 to 10 | 3: submarine, trips 11 to 15 |
 |---|---|---|---|
-| Kids | hare, snow fox, hedgehog, duckling | mouse, frog, cat, owl | goldfish, pufferfish, seahorse |
+| Kids | hare, snow fox, hedgehog, duckling; since 2026-12-25 also mouse, frog, cat, owl | | goldfish, pufferfish, seahorse |
 | Aliens | copy, false extinguisher | bag, lunchbox, umbrella, bell | starfish |
 | Needs | cold, thirsty, fight, asleep, scared (storm only), toilet (B) | sick | dry |
 | Trouble | tree, mud, tyre (B) | geese, steam, door, headlamps | hole |

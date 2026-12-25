@@ -1068,6 +1068,7 @@ return function(t)
 		t.ok(heard(pass(Tune.IN_BOX), "outbox"))
 		t.eq(trip.members[3].hat, true)
 		-- the brake: the driver and whoever stands in the door stay on their feet
+		trip.dist = 100 -- a short road would end while they wait
 		pass(11)
 		trip:feel(2, 0, false, true)
 		trip:act(3, "point", AISLE)

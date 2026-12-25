@@ -224,6 +224,7 @@ return function(t)
 						for _, m in run.trip.members do
 							taken = taken or m.seat == d.seat - 1
 						end
+						taken = taken or run.trip:lies()[d.seat - 1] ~= nil -- something lies there
 						t.ok(taken, "somebody sits at the aisle and the window is free: " .. d.seat)
 						alone += 1
 					elseif e[1] == "mess" and not d.seat then

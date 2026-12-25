@@ -34,8 +34,12 @@ end
 local HOMES: { [string]: string } = {
 	fam_01 = "Hares",
 	fam_02 = "Hedgehogs",
+	fam_03 = "Street",
+	fam_04 = "Street",
+	fam_05 = "Street",
 	fam_06 = "Street",
 	fam_07 = "Street",
+	fam_08 = "Street",
 	fam_09 = "Ducks",
 	fam_10 = "Street",
 	fam_11 = "Street",

@@ -202,7 +202,7 @@ return function(t)
 	end)
 	for players = 1, 4 do
 		t.test("a careful crew of " .. players .. " manages part B: the frozen kid, the pump, the flat tire", function()
-			local frozen, warm, sign, gas, spill, broken, fixed = 0, 0, 0, 0, 0, 0, 0
+			local frozen, warm, late, sign, gas, spill, broken, fixed = 0, 0, 0, 0, 0, 0, 0, 0
 			for seed = 1, 7 do
 				Crews.play({
 					bus = Plain.BusPlan,
@@ -216,6 +216,7 @@ return function(t)
 						local topic, d = e[1], e[2]
 						frozen += if topic == "frozen" then 1 else 0
 						warm += if topic == "thaw" and not d.late then 1 else 0
+						late += if topic == "thaw" and d.late then 1 else 0
 						sign += if topic == "station" and d.step == "sign" then 1 else 0
 						gas += if topic == "station" and d.step == "in" then 1 else 0
 						spill += if topic == "station" and d.step == "spill" then 1 else 0
@@ -225,8 +226,10 @@ return function(t)
 				})
 			end
 			local who = players .. " players: "
-			-- measured with scripts/partb: 100, 73, 100, 100 %. Few of them here, so the border is wide
-			t.ok(frozen >= 4 and warm / frozen >= 0.5, who .. "warmed " .. warm .. " of " .. frozen)
+			-- For two, 61 % of 59 are warmed and the others are home before the clock is over: their mother has a blanket.
+			-- None of the 59 became a block of ice
+			t.ok(frozen >= 4 and warm / frozen >= 0.35, who .. "warmed " .. warm .. " of " .. frozen)
+			t.ok(late / frozen <= 0.25, who .. "too late for " .. late .. " of " .. frozen)
 			t.ok(sign >= 10 and gas / sign >= 0.25, who .. "turned in at " .. gas .. " of " .. sign)
 			t.ok(spill / math.max(gas, 1) <= 0.3, who .. "spilled " .. spill .. " of " .. gas)
 			t.ok(broken >= 7 and fixed / broken >= 0.4, who .. "repaired " .. fixed .. " of " .. broken)

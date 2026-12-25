@@ -3,7 +3,7 @@
 --[[ Faces: painted portraits, 120 x 120 units, for bus cards, the ticket, photographs, the coat picker and the speech bubble.
   Faces.draw[kind](canvas, eyes)       eyes "two" or "one" (somebody who is not what it says)
   Faces.cap / band / coat / stripe     things to wear, painted on layers of their own (cap, band and stripe white, to be coloured)
-  Faces.CAP[kind]                      where the cap sits: x, y, degrees
+  Faces.CAP[kind]                      where the cap sits: x, y, degrees, and how big it is when it is not 1
 A storybook drawing: brown line, gouache with brush strokes, light from above left. ]]
 local Canvas = require(script.Parent.Canvas)
 local Goods = require(script.Parent.Goods)
@@ -209,6 +209,101 @@ function draw.duckling(c, how)
 	c:fill(circle(56, 77, 1.1), INK)
 	c:fill(circle(64, 77, 1.1), INK)
 	c:fill(pen(curve({ 45, 81, 52, 85, 60, 84, 68, 85, 75, 81 }, 5), 1.3), INK)
+end
+-- beside the head, behind it: what is left of a tail
+local function whisk(c: Canvas, list: { number }, w: number, colour: Color3)
+	dab(c, pen(curve(list, 6), w), colour, { y0 = 50, y1 = 120, line = 1.2 })
+end
+function draw.cat(c, how)
+	local fur, light, dark, pink = hex("E9B777"), hex("FFF1D8"), hex("BE7C42"), hex("F0A08C")
+	whisk(c, { 92, 118, 104, 96, 101, 78, 109, 70, 114, 77 }, 7, fur)
+	for _, s in { -1, 1 } do
+		dab(c, pen(curve({ 60 + s * 19, 56, 60 + s * 23, 46, 60 + s * 25, 40 }, 5), 16), fur, { y0 = 26, y1 = 60 })
+		c:fill(pen(curve({ 60 + s * 20, 54, 60 + s * 23, 47, 60 + s * 24.5, 42 }, 5), 7), pink)
+	end
+	jumper(c, hex("6FA58E"), 36)
+	local head = rough(both(oval(60, 71, 30, 26), oval(60, 81, 32, 19)), 0.6, 4, 2)
+	dab(c, head, fur, { y0 = 42, y1 = 104 })
+	c:fill(rough(oval(60, 87, 16, 12), 1, 4, 3), Goods.felt(oval(60, 87, 16, 12), light, 3))
+	for i = -1, 1 do
+		local x = 60 + i * 7
+		c:fill(pen(curve({ x, 47, x + i, 53, x + i * 0.6, 58 }, 4), 3), dark)
+	end
+	for _, s in { -1, 1 } do
+		c:fill(pen({ 60 + s * 30, 72, 60 + s * 24, 73.5 }, 3), dark)
+		c:fill(pen({ 60 + s * 31, 80, 60 + s * 26, 80 }, 3), dark)
+	end
+	eyes(c, how, 60, 71, 15, 6.8)
+	blush(c, 60, 85, 22)
+	dab(c, oval(60, 81, 4.2, 2.8), hex("DB7B80"), { y0 = 77, y1 = 85, line = 0.9 })
+	c:fill(pen({ 60, 83, 60, 87 }, 1.3), INK)
+	c:fill(pen(curve({ 51, 86, 53, 90, 57, 90.5, 60, 87, 63, 90.5, 67, 90, 69, 86 }, 5), 1.5), INK)
+	for _, s in { -1, 1 } do
+		c:fill(pen({ 60 + s * 20, 84, 60 + s * 38, 80 }, 0.9), hex("7A4A34"))
+		c:fill(pen({ 60 + s * 20, 87, 60 + s * 38, 88 }, 0.9), hex("7A4A34"))
+	end
+end
+function draw.mouse(c, how)
+	local fur, light, pink = hex("B9AFB2"), hex("F7EDE6"), hex("F0A9A8")
+	whisk(c, { 28, 118, 15, 104, 18, 90, 10, 80 }, 3.6, hex("E8A9A6"))
+	for _, s in { -1, 1 } do
+		dab(c, circle(60 + s * 32, 50, 17.5), fur, { y0 = 30, y1 = 72 })
+		c:fill(circle(60 + s * 32.5, 51, 11), pink)
+	end
+	jumper(c, hex("5F8FB0"), 33)
+	local head = rough(both(oval(60, 74, 26, 24), oval(60, 84, 25, 17)), 0.6, 4, 2)
+	dab(c, head, fur, { y0 = 46, y1 = 104 })
+	c:fill(rough(oval(60, 90, 13, 10), 1, 4, 3), Goods.felt(oval(60, 90, 13, 10), light, 3))
+	eyes(c, how, 60, 74, 13, 6.4)
+	blush(c, 60, 87, 19)
+	dab(c, circle(60, 84.5, 3.4), hex("E58A90"), { y0 = 80, y1 = 89, line = 0.9 })
+	c:fill(pen({ 60, 87, 60, 91 }, 1.2), INK)
+	mouth(c, 60, 91, 5)
+	for _, s in { -1, 1 } do
+		c:fill(pen({ 60 + s * 15, 87, 60 + s * 29, 84 }, 0.8), hex("6E5A62"))
+		c:fill(pen({ 60 + s * 15, 90, 60 + s * 29, 91 }, 0.8), hex("6E5A62"))
+	end
+end
+function draw.owl(c, how)
+	local fur, dark, light = hex("9C91B0"), hex("6C6288"), hex("FBF4F2")
+	for _, s in { -1, 1 } do
+		for i = 0, 2 do
+			local x, y = 60 + s * (22 + i * 5), 38 + i * 6
+			dab(c, oval(x, y, 4, 9, s * (18 + i * 20)), if i == 0 then dark else fur, { y0 = 26, y1 = 60, line = 1.2 })
+		end
+	end
+	jumper(c, hex("D9A03F"), 37)
+	local head = rough(both(oval(60, 71, 32, 27), oval(60, 80, 32, 21)), 0.7, 4, 4)
+	dab(c, head, fur, { y0 = 40, y1 = 104 })
+	-- the heart of pale feathers
+	local heart = both(
+		circle(47, 69, 16),
+		circle(73, 69, 16),
+		poly(curve({ 33, 75, 60, 62, 87, 75, 72, 92, 60, 101, 48, 92 }, 5), 1)
+	)
+	c:fill(grow(heart, 1.6), dark)
+	c:fill(heart, Goods.felt(heart, light, 4))
+	eyes(c, how, 60, 70, 14, 7.2)
+	blush(c, 60, 85, 21)
+	dab(c, poly(curve({ 60, 75, 65, 79, 60, 88, 55, 79, 60, 75 }, 5), 1), hex("F0A63E"), { y0 = 72, y1 = 92, line = 1 })
+	mouth(c, 60, 92, 5)
+end
+function draw.frog(c, how)
+	local skin, light = hex("93BF6E"), hex("F3F0CC")
+	jumper(c, hex("E2A23C"), 36)
+	local head = rough(both(circle(37, 56, 14), circle(83, 56, 14), oval(60, 78, 36, 24)), 0.5, 5, 2)
+	dab(c, head, skin, { y0 = 42, y1 = 104 })
+	c:fill(within(grow(head, -0.8), oval(60, 101, 34, 15)), Goods.felt(oval(60, 101, 34, 15), light, 3))
+	if how == "one" then
+		big(c, 60, 66, 14)
+	else
+		eye(c, 37, 56, 7.6)
+		eye(c, 83, 56, 7.6)
+	end
+	blush(c, 60, 82, 27)
+	c:fill(circle(57, 77, 0.9), hex("4F7A3C"))
+	c:fill(circle(63, 77, 0.9), hex("4F7A3C"))
+	c:fill(pen(curve({ 42, 85, 50, 90, 60, 91.5, 70, 90, 78, 85 }, 6), 1.8), INK)
 end
 -- A fish kid: the glass bowl of water is over the head, so it is drawn in three layers: water, face, glass
 local function bowl(c: Canvas, face: () -> ())
@@ -453,6 +548,10 @@ Faces.CAP = {
 	fox = { 60, 48, 5 },
 	hedgehog = { 60, 34, -5 },
 	duckling = { 60, 43, 6 },
+	cat = { 60, 45, 4 },
+	mouse = { 60, 49, -4, 0.86 },
+	owl = { 60, 43, -5 },
+	frog = { 60, 48, 3, 0.52 }, -- between the eyes
 	-- on top of the glass
 	goldfish = { 62, 27, 6 },
 	pufferfish = { 59, 27, -5 },
@@ -506,6 +605,10 @@ Faces.FUR = {
 	fox = hex("F4EFE8"),
 	hedgehog = hex("C08E66"),
 	duckling = hex("F7CB45"),
+	cat = hex("E9B777"),
+	mouse = hex("B9AFB2"),
+	owl = hex("9C91B0"),
+	frog = hex("93BF6E"),
 	goldfish = hex("F2914A"),
 	pufferfish = hex("EBC66C"),
 	seahorse = hex("B79BDC"),

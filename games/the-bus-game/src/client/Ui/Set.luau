@@ -279,6 +279,9 @@ function Set.kid(parent: Instance, who: string, x: number, y: number, size: numb
 	if at and not p.bare then
 		local cap = Set.frame(f, "Cap", 60, 40, at[1], at[2] - 4, 2)
 		cap.Rotation = at[3]
+		if at[4] then
+			Move.scale(cap, at[4])
+		end
 		Set.image(cap, "cap", 30, 20, 1, 1, Set.colour(p.home or Town.homeOf(who)))
 		Set.image(cap, "capband", 30, 20, 2, 1, Color3.fromHex("FFF3DA"))
 	end

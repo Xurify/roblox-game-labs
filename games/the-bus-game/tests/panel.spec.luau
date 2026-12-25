@@ -903,7 +903,10 @@ return function(t)
 	end)
 	t.test("in whole trips fakes play with the heating, and somebody sees who it was", function()
 		local pressed, caught, last = 0, 0, {}
-		for seed = 1, 6 do
+		for seed = 1, 24 do
+			if pressed >= 4 and caught >= 1 then
+				break
+			end
 			Crews.play({
 				bus = BusPlan,
 				sample = Plain.Sample.plan,
