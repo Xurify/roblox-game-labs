@@ -337,7 +337,8 @@ function Mess.piece(H: any): any
 			end
 		end
 		for _, r in H.list(self) do
-			if r.wrapAt and self.t > r.wrapAt then
+			-- not in the quiet stretch (Sim/Lull): the paper falls when it is over
+			if r.wrapAt and self.t > r.wrapAt and not self.lull then
 				r.wrapAt, r.sucks = nil, true
 				lay(self, "wrapper", H.seatAt(self, r.seat))
 			end
