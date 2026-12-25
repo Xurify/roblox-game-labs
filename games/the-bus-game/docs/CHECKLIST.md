@@ -32,6 +32,7 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [x] The kid in the costume who steals
 - [ ] Fish kids with bowls that need water. *cloud*
 - [ ] Kids want to draw: paper, colored pencils, a missing color, bumps that show in the picture (`feat/bus-drawing-time`). *cloud*
+  - The idea as a picture: `docs/pictures/drawing-time/idea.jpg` (our models, not Studio)
 - [ ] Shivering means cold or sick: look before you help. *planned*
 
 ## 4. Fakes
