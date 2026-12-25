@@ -307,3 +307,7 @@ The boat, the pigeon and the ticket are new and written completely, four steps e
 | One clear thing in each: four small views for "every vehicle", a pale blue bus for bus nine, a grey one in the bushes for the broken bus | they hang two studs wide across a hall | seen small, not tested with players | |
 
 ![The paintings](pictures/paintings/sheet.jpg)
+
+**Size of the paintings (built, 25 December).** 21 of them at 384 pixels were 904,000 characters, which every player loads before the
+start. At 320 pixels and stronger compression they are 505,000, and side by side at the size of the board I see no difference. They have
+a limit of their own in `tests/stages.spec.luau` (600,000); the five stage pictures keep theirs (1,500,000).
