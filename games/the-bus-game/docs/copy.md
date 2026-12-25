@@ -226,7 +226,26 @@ Word rules used throughout:
 | act_lever_wheels | screen | prompt | Switch to wheels |
 | act_buy | screen | prompt | Buy part |
 | act_getup_self | screen | prompt | Get back up |
-| act_kid_out | screen | prompt | Throw ice out |
+| act_panel | screen | prompt, control panel | Use the panel |
+| act_panel_back | screen | prompt, control panel | Lean back |
+| act_heat_on_1 | screen | prompt, control panel | Heat row A |
+| act_heat_on_2 | screen | prompt, control panel | Heat row B |
+| act_heat_on_3 | screen | prompt, control panel | Heat row C |
+| act_heat_on_4 | screen | prompt, control panel | Heat row D |
+| act_heat_on_5 | screen | prompt, control panel | Heat row E |
+| act_heat_off_1 | screen | prompt, control panel | Row A off |
+| act_heat_off_2 | screen | prompt, control panel | Row B off |
+| act_heat_off_3 | screen | prompt, control panel | Row C off |
+| act_heat_off_4 | screen | prompt, control panel | Row D off |
+| act_heat_off_5 | screen | prompt, control panel | Row E off |
+| act_shut_all | screen | prompt, control panel | Close all windows |
+| act_lock | screen | prompt, control panel | Lock the wheel |
+| act_unlock | screen | prompt, control panel | Unlock the wheel |
+| act_red | screen | prompt, control panel | Press it |
+| act_fuse | screen | prompt, control panel | Reset the fuse |
+| act_pick | screen | prompt, control panel | Pick up |
+| act_return | screen | prompt, control panel | Give back |
+| act_paw | screen | prompt, control panel | Take its paw |
 
 ### Gas station signs
 
@@ -284,6 +303,7 @@ Word rules used throughout:
 | shop_curtains | item | big part, permanent | Curtains |
 | shop_horns | item | big part, permanent | Horns |
 | shop_rack5 | item | big part, permanent (five blanket spots) | Bigger drying rack |
+| shop_fuse4 | item | big part, permanent (a fourth thing at once on the panel) | Fourth power lamp |
 | shop_rackfan | item | big part, permanent (dries blankets in 10s) | Heater fan |
 | shop_rackup | item | big part, permanent (pulley rack, clears mirror) | Ceiling rack |
 | shop_stairs | item | big part, piece 1 of upper deck | Stairs |
@@ -357,7 +377,7 @@ Word rules used throughout:
 | job_hang_blanket | plate | holding a damp blanket | Hang blanket on the rack |
 | job_push_rack | plate | hanging blankets blocking mirror | Push blankets out of mirror |
 | job_carry | plate | kid woken at their stop | Carry sleeping kid to door |
-| job_frozen | plate | kid stiff with cold in storm | Carry frozen kid to heater |
+| job_frozen | plate | kid stiff with cold in storm | Heat its row or bring something warm |
 | job_mend | plate | trip 20, broken bus of the fakes | Fix their bus |
 | job_mud | plate | bus stuck in mud | Lay planks over the mud |
 | job_tyre | plate | flat tire on bus | Lift bus and swap wheel |
@@ -373,7 +393,7 @@ Word rules used throughout:
 | job_stay | plate | kid with packed bag at door | Ask the kid to stay |
 | job_steer_curb | plate | kid walking beside the road | Slow down beside the kid |
 | job_pull_over | plate | the bus broke down while you drive | Hold brake to pull over |
-| job_ice | plate | frozen kid nobody warmed in time | Throw the ice block out |
+| job_ice | plate | frozen kid nobody warmed in time | Thaw the block of ice |
 | job_lid | plate | boss near rattling Lost and Found | Hold the box lid shut |
 | job_boss_cocoa | plate | boss is annoyed | Give the boss hot cocoa |
 | want_toilet | plate | wish above kid needing restroom | Restroom |
@@ -447,6 +467,8 @@ Word rules used throughout:
 | urg_windows | urgent | windows open before or under water | Shut windows |
 | urg_lights | urgent | the Lantern Fish is looking for light | Lights off |
 | urg_aloft | urgent | kid floating under the ceiling | Pull kid down |
+| urg_fuse | urgent | the fuse of the panel is out | Reset the fuse |
+| urg_lock | urgent | the locked wheel lets go in 3 s, nobody drives | Take the wheel |
 | urg_frozen | urgent | kid stiff with cold | Frozen kid |
 
 ### Shift report rating words, loss sentences, and break clock
@@ -941,21 +963,21 @@ Word rules used throughout:
 |---|---|---|---|
 | frz_kid_1 | kid | sitting beside frozen kid | Hey, they stopped blinking, they're frozen. |
 | frz_kid_2 | kid | sitting beside frozen kid | Their coat's stiff like a board. |
-| frz_kid_3 | kid | sitting beside frozen kid | Carry them up to the heater, quick! |
+| frz_kid_3 | kid | sitting beside frozen kid | Heat their seat, quick! |
 | frz_kid_4 | kid | sitting beside frozen kid | I poked their hat and it clinked. |
 | frz_kid_5 | kid | sitting beside frozen kid | They're shivering so hard the bench shakes. |
 | frz_self_1 | frozen kid | chattering teeth, stiff with cold | M-my toes can't feel my shoes. |
 | frz_self_2 | frozen kid | chattering teeth, stiff with cold | C-can't bend my knees at all. |
-| frz_self_3 | frozen kid | chattering teeth, stiff with cold | T-too cold, p-pick me up. |
-| frz_warm_1 | kid | warmed up at heater in time | Whoa, my fingers work again. |
-| frz_warm_2 | kid | warmed up at heater in time | That heater smells like toasted socks. |
-| frz_warm_3 | kid | warmed up at heater in time | I'm not stiff anymore, thanks. |
-| frz_warm_4 | kid | warmed up at heater in time | My ears are finally thawing out. |
-| frz_warm_5 | kid | warmed up at heater in time | Can I just sit here till home? |
+| frz_self_3 | frozen kid | chattering teeth, stiff with cold | T-too cold, a b-blanket, please. |
+| frz_warm_1 | kid | thawed in time | Whoa, my fingers work again. |
+| frz_warm_2 | kid | thawed in time | My seat smells like toasted socks. |
+| frz_warm_3 | kid | thawed in time | I'm not stiff anymore, thanks. |
+| frz_warm_4 | kid | thawed in time | My ears are finally thawing out. |
+| frz_warm_5 | kid | thawed in time | Can I just sit here till home? |
 | frz_late_1 | kid | sitting beside kid who just froze into ice | Whoa, they turned into a whole ice cube. |
 | frz_late_2 | kid | sitting beside kid who just froze into ice | Hey, I'm getting cold sitting next to them. |
 | frz_late_3 | kid | sitting beside kid who just froze into ice | Their eyes are still blinking inside the ice. |
-| frz_late_4 | kid | sitting beside kid who just froze into ice | Move the block, my seat's freezing over here! |
+| frz_late_4 | kid | sitting beside kid who just froze into ice | Warm that block up, my seat's freezing over here! |
 
 ### Accidents between friends: kids watching (15)
 
@@ -1387,6 +1409,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | mch_buy_11 | Lou Carter | bought Curtains | Heavy cloth slides shut fast for rain and knockers. |
 | mch_buy_12 | Lou Carter | bought Horns | Two blasts on that brass horn wake the whole hill. |
 | mch_buy_rack5 | Lou Carter | bought Bigger drying rack | Five hooks on that bar, won't run short now. |
+| mch_buy_fuse4 | Lou Carter | bought Fourth power lamp | A fourth lamp on the panel, so four things run at once. |
 | mch_buy_rackfan | Lou Carter | bought Heater fan | Heater fan's wired in, dries wool twice as fast. |
 | mch_buy_rackup | Lou Carter | bought Ceiling rack | Pulley's rigged up so wet wool won't block your mirror. |
 | mch_buy_13 | Lou Carter | bought Stairs | Use my crane if those oak steps get heavy. |

@@ -19,6 +19,11 @@ return {
 		calls = true, -- what the kids tell at home
 		leaver = true, -- a kid who has had enough
 		air = true, -- kids who float up, and the broken bus of the fakes (trips 16 to 20)
+		panel = true, -- the control panel: seat heating, window motor, fuse, and fakes that play with it
+		silly = true, -- its red button
+		lock = true, -- the wheel can be locked on a straight stretch
+		loose = true, -- lunch boxes, bags and mugs roll into the aisle
+		rover = true, -- a bored kid wants to press the red button
 		twists = true, -- from trip 21 on something is different on every trip
 	} :: { [string]: boolean },
 }

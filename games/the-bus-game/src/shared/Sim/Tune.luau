@@ -15,7 +15,7 @@ Tune.PACE_CREW = {
 	{ 0.7, 1, 1.17, 1.19 },
 	{ 0.63, 1.2, 1.47, 1.7 },
 	{ 0.53, 1.15, 1.43, 1.62 },
-	{ 0.44, 0.83, 1.05, 1.1 },
+	{ 0.44, 0.8, 1, 1.05 },
 	{ 0.35, 1, 1.33, 1.5 },
 }
 Tune.PACE_MORE = 0.01 -- with every stage after the second ...
@@ -202,8 +202,47 @@ Tune.FROZEN_FROM = 3 -- from this trip on one kid may get stiff with cold in the
 Tune.FROZEN = 0.5 -- ... in so many waves
 Tune.ICE_CHILL = 0.008 -- how fast the mood sinks beside a block of ice, per second
 Tune.ICE_FINE = 15 -- coins, when the boss sees one
-Tune.FROZEN_TIME = 25 -- seconds to the heater
+Tune.FROZEN_TIME = 25 -- seconds on the clock over its head
+Tune.THAW = 10 -- seconds with one warm thing (its row, or a blanket or cocoa), half of it with both
+Tune.THAW_ICE = 2 -- so much longer for a block of ice
 Tune.TAP_SONG = 9 -- a Tapper who is a friend taps the song for so long
+
+-- ---------------------------------------------------------------- the control panel (Sim/Panel, Silly, Lock, Loose, Rover)
+-- one new thing a trip. Trips 1 and 2 stay calm: the heating of trip 2 can neither get too hot nor blow a fuse
+Tune.HEAT_FROM = 2
+Tune.MOTOR_FROM = 3
+Tune.FUSE_FROM = 4 -- before that a fourth switch only clicks and stays off
+Tune.RED_FROM = 5
+Tune.LOCK_FROM = 6
+Tune.LOOSE_FROM = 7
+Tune.ROVER_FROM = 8
+Tune.FIDDLE_FROM = 9
+Tune.PRESS_GAP = 0.2 -- seconds between two presses of one player
+Tune.POWER, Tune.POWER_MORE = 3, 4 -- lamps, without and with the part "fuse4"
+Tune.HEAT_UP, Tune.HEAT_DOWN = 3, 10 -- seconds until a row is warm, and cold again
+Tune.HEAT_CARE = 8 -- seconds a cold kid needs in a warm row. A blanket helps at once
+Tune.HEAT_NEED = 20 -- so long a warm row that nobody needs is pleasant, then its kids begin to sweat ...
+Tune.HEAT_SWEAT = 8 -- ... one every so many seconds
+Tune.HEAT_COOL = 7 -- seconds after switching off until a sweating kid is fine again. An open window helps at once
+Tune.MOTOR = 4 -- seconds the window motor runs and takes power
+Tune.MOTOR_REST = 40 -- then it has to cool down: until then by hand
+Tune.FUSE_FIX = 3 -- seconds at the fuse box, half for two
+Tune.SILLY = { bounce = 2.6, tune = 3.2, colours = 5, sneeze = 3 } -- what the red button does, and for how long
+Tune.SILLY_AFTER_LEVER = 8 -- not so long after the lever
+Tune.FIDDLE = 0.6 -- how often a fake goes to the panel instead of doing something else
+Tune.LOCK = 10 -- seconds the locked wheel holds the bus straight ...
+Tune.LOCK_LEAST = 7 -- ... and it only locks when at least so many are clear ahead
+Tune.LOCK_WARN = 3
+Tune.LOCK_AGAIN = 15 -- seconds of rest after it
+Tune.LOOSE_MOST = 3
+Tune.LOOSE_GAP = 16 -- seconds between two things that roll into the aisle
+Tune.LOOSE_NEAR = 1.2 -- studs: whoever steps on it stumbles ...
+Tune.LOOSE_TRIP = 0.9 -- ... for so long
+Tune.LOOSE_MOOD = 0.1
+Tune.SWERVE = 0.8 -- lanes across within a moment: that is steering hard
+Tune.ROVER = 0.6 -- how often a kid gets up on a road that has time for it
+Tune.ROVER_WAIT = 6 -- seconds it looks at the red button before it presses
+Tune.ROVER_MOOD = 0.12
 
 -- ---------------------------------------------------------------- the kid in the costume
 Tune.THIEF_FROM = 3 -- on trip 3 always ...
@@ -294,7 +333,7 @@ Tune.LANTERN = 10 -- so long it looks for the light, then it takes a lamp
 
 -- ---------------------------------------------------------------- the air (trips 16 to 20, Sim/Air)
 Tune.ALOFT_FIRST = 5 -- seconds on a road through the air until the first kid floats up
-Tune.ALOFT_EVERY = { 28, 15, 11, 11 } -- and until the next one, for 1 to 4 active players: alone you have to let go of the wheel
+Tune.ALOFT_EVERY = { 28, 15, 12, 13 } -- and until the next one, for 1 to 4 active players: alone you have to let go of the wheel
 Tune.ALOFT_LONG = 14 -- so long it hangs under the ceiling, then it drops into its seat, frightened
 Tune.ALOFT_MOOD = 0.01 -- a second
 Tune.TUG = 0.9 -- one short hold and it sits again

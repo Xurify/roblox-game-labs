@@ -247,6 +247,51 @@ function on.thaw(state, d)
 		r.want = if r.iced then r.want else nil
 	end
 end
+-- the control panel, and what else came with it
+function on.panel(state, d)
+	state.panel = d
+end
+function on.lean(state, d)
+	state.leans = state.leans or {}
+	local i = table.find(state.leans, d.user)
+	if d.on and not i then
+		table.insert(state.leans, d.user)
+	elseif not d.on and i then
+		table.remove(state.leans, i)
+	end
+end
+function on.silly(state, d)
+	state.silly = if d.what then { what = d.what, seconds = d.seconds } else nil
+end
+function on.lock(state, d)
+	if d.left then
+		state.lock = { seconds = d.left, by = state.lock and state.lock.by, soon = true }
+	else
+		state.lock = if d.seconds > 0 then { seconds = d.seconds, by = d.by } else nil
+	end
+end
+function on.rolled(state, d)
+	for i, x in state.loose or {} do
+		if x.id == d.id then
+			table.remove(state.loose, i)
+			break
+		end
+	end
+end
+function on.roll(state, d)
+	state.loose = state.loose or {}
+	on.rolled(state, d)
+	table.insert(state.loose, { id = d.id, what = d.what, owner = d.owner, at = d.at })
+end
+function on.rover(state, d)
+	state.rover = if d.step == "home" then nil else { id = d.id, step = d.step }
+end
+function on.thawing(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.thaw = d.k
+	end
+end
 -- a kid that packs its bag, and one that walks beside the road
 function on.packs(state, d)
 	state.packer = if d.on then d.id else nil
@@ -269,7 +314,6 @@ function on.off(state, d)
 		state.loo = nil
 	end
 end
-on.toss = on.off
 -- the little house at the gas station
 function on.loo(state, d)
 	if d.back then

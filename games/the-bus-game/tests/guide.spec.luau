@@ -7,6 +7,15 @@ local Guide = require("../src/client/Ui/Guide")
 local Plain = require("./plain")
 local Crews = require("../src/shared/Sim/Crews")
 
+-- what the lamps of the panel say, as text
+local function rowsOf(p: any): { string }
+	local l = { tostring(p.out), tostring(p.motor), tostring(p.power) }
+	for _, on in p.rows do
+		table.insert(l, tostring(on))
+	end
+	return l
+end
+
 return function(t)
 	local P = luau.load(fs.readFile("src/shared/BusPlan.luau"), {
 		debugName = "BusPlan",
@@ -201,17 +210,39 @@ return function(t)
 		s.loo = nil
 		t.eq(Guide.pick(s, nil, 1, {}, P), "job_drive_off")
 	end)
-	t.test("a frozen kid: to the heater, and once it is ice out of the door", function()
+	-- Changed on 25 December 2026: the kid is no longer carried to the heater under the drying rack, and the block of ice is no
+	-- longer thrown out (the owner). It stays in its seat; its row is heated or somebody brings something warm. So the way
+	-- leads to the blankets, then to the kid, and for whoever drives to the panel
+	t.test("a frozen kid: something warm for it, also when it is ice, and the panel for the driver", function()
 		local kid: any = { rider = { id = 4 }, seat = 5, mood = 0.6, want = "frozen" }
 		local s = state("road", { riders = { kid }, driver = 2 })
-		t.eq(Guide.pick(s, nil, 1, {}, P), "job_frozen")
-		t.eq(Guide.urgent(s, 5, P, 1)[1].id, "urg_frozen")
-		kid.arms = 1
-		local _, at = Guide.pick(s, nil, 1, {}, P)
+		local id, at = Guide.pick(s, nil, 1, {}, P)
+		t.eq(id, "job_frozen")
 		t.eq(at, P.BLANKETS.Position)
+		t.eq(Guide.urgent(s, 5, P, 1)[1].id, "urg_frozen")
+		s.crew[1].item = "blanket"
+		id, at = Guide.pick(s, nil, 1, {}, P)
+		t.eq(at, P.SEATS[5].at.Position)
+		s.crew[1].item, s.driver = nil, 1
+		id, at = Guide.pick(s, nil, 1, {}, P)
+		t.eq(id, "job_frozen", "alone at the wheel")
+		t.eq(at, P.PANEL.Position)
 		Follow.hear(s, "thaw", { id = 4, late = true })
 		t.eq(Guide.pick(s, nil, 1, {}, P), "job_ice")
 		t.eq(#Guide.urgent(s, 6, P, 1), 0)
+	end)
+	t.test("the fuse is said to everybody, and the locked wheel only in its last seconds", function()
+		local s = state("road", { panel = { out = true } })
+		t.eq(Guide.urgent(s, 5, P, 1)[1].id, "urg_fuse")
+		s.panel.out = false
+		Follow.hear(s, "lock", { seconds = 10, by = 1 })
+		t.eq(Guide.pick(s, nil, 1, {}, P), nil, "the bus holds its way alone: nobody is sent to the wheel")
+		t.eq(#Guide.urgent(s, 6, P, 1), 0)
+		Follow.hear(s, "lock", { left = 3 })
+		t.eq(Guide.pick(s, nil, 1, {}, P), "job_nobody_drives")
+		t.eq(Guide.urgent(s, 7, P, 1)[1].id, "urg_lock")
+		Follow.hear(s, "lock", { seconds = 0 })
+		t.eq(s.lock, nil)
 	end)
 	t.test("what a screen knows of the kids stays what the server knows, through whole trips", function()
 		local wishes, told = 0, {} :: { [string]: boolean }
@@ -260,6 +291,14 @@ return function(t)
 						wrong = "danger " .. tostring(seen.danger and seen.danger.id)
 					elseif seen.packer ~= s.packer then
 						wrong = "packer"
+					elseif seen.panel and table.concat(rowsOf(seen.panel)) ~= table.concat(rowsOf(s.panel)) then
+						wrong = "panel"
+					elseif #(seen.loose or {}) ~= #s.loose then
+						wrong = "things in the aisle"
+					elseif (seen.rover and seen.rover.id) ~= (s.rover and s.rover.id) then
+						wrong = "the kid that walks about"
+					elseif (seen.lock ~= nil) ~= (s.lock ~= nil) then
+						wrong = "the locked wheel"
 					end
 					waits = if wrong then waits + 1 else 0
 					t.ok(waits < 10, tostring(wrong) .. " in trip " .. trip.plan.trip)

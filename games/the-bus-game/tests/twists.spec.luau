@@ -231,19 +231,38 @@ return function(t)
 		end
 	end)
 
+	-- Changed on 25 December 2026: it counted every window that was open when a gust began, also one a kid had just opened for
+	-- its last look before the dive, so it depended on when the bot got round to that one. Now the bus is held in both states
+	-- through many gusts, with every window shut before each of them, and what is open right after it was the gust
 	t.test("wind: under water it pushes the bus and opens no window", function()
-		local opened = 0
-		play("wind", 97, 1, function(run)
-			local now = run.trip
-			if now.gust and now.gust.till > now.t + Twist.TUNE.GUST - 0.06 and now:under() and now.phase == "road" then
-				local n = 0
-				for _, w in now.windows do
-					n += w.open and 1 or 0
+		local gusts, opened, pushed = { [true] = 0, [false] = 0 }, { [true] = 0, [false] = 0 }, 0
+		for _, below in { true, false } do
+			play("wind", 97, 1, function(run)
+				local now = run.trip
+				if now.phase ~= "road" or now.waving or now.plan.trip ~= 21 then
+					return
 				end
-				opened = math.max(opened, n)
-			end
-		end)
-		t.eq(opened, 0, "windows open under water when a gust begins")
+				now.mode, now.pullTo = if below then "dive" else "wheels", nil
+				if now.gust and now.gust ~= now.seenGust then
+					now.seenGust = now.gust
+					gusts[below] += 1
+					for _, w in now.windows do
+						opened[below] += w.open and 1 or 0
+					end
+				end
+				if now.gust and now.lastX and math.abs(now.x - now.lastX) > 0.01 then
+					pushed += 1
+				end
+				now.lastX = now.x
+				for _, w in now.windows do
+					w.open = false
+				end
+			end)
+		end
+		t.ok(gusts[true] >= 5, "gusts under water: " .. gusts[true])
+		t.eq(opened[true], 0, "windows the gusts opened under water")
+		t.ok(opened[false] >= gusts[false] * 0.5, "above it they do: " .. opened[false] .. " of " .. gusts[false])
+		t.ok(pushed > 10, "it pushes")
 	end)
 
 	t.test("hedgehogs: every kid and every fake is one, and the cards say the same as the kids", function()

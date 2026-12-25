@@ -102,16 +102,16 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			add("job_hang_blanket", P.BLANKETS.Position)
 		end
 	end
-	-- a kid stiff with cold: to the heater. Too late: out with the block of ice
+	-- a kid stiff with cold, or a block of ice already: a blanket or a cocoa for it. The driver has the switch of its row
 	if state.phase ~= "workshop" and (not driving or #state.crew == 1) then
 		for _, r in state.riders do
-			if (r.iced or r.want == "frozen") and (not r.arms or r.arms == user) then
-				local seat = P.SEATS[r.seat].at.Position
-				if r.iced then
-					add("job_ice", if r.arms then P.DOOR.Position else seat)
-				else
-					add("job_frozen", if r.arms then P.BLANKETS.Position else seat)
-				end
+			if r.iced or r.want == "frozen" then
+				local warm = me.item == "blanket" or me.item == "cocoa"
+				local at = if warm
+					then P.SEATS[r.seat].at.Position
+					elseif driving then P.PANEL.Position
+					else P.BLANKETS.Position
+				add(if r.iced then "job_ice" else "job_frozen", at)
 				break
 			end
 		end
@@ -264,7 +264,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		else
 			addRiderWishes()
 		end
-		if not state.driver and #list == 0 then
+		if not state.driver and #list == 0 and (not state.lock or state.lock.soon) then
 			add("job_nobody_drives", P.DRIVER.Position)
 		end
 	end
@@ -289,6 +289,8 @@ Guide.SECONDS = {
 	urg_complain = 14,
 	urg_leaving = 3,
 	urg_aloft = 14,
+	urg_fuse = 20,
+	urg_lock = 3,
 }
 local since: { [string]: number } = {}
 function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boolean?): { Alarm }
@@ -353,6 +355,12 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 				add("urg_aloft", "aloft" .. r.rider.id, P.SEATS[r.seat].at.Position)
 				break
 			end
+		end
+		if state.panel and state.panel.out then
+			add("urg_fuse", "fuse", P.FUSE.Position)
+		end
+		if state.lock and state.lock.soon and not state.driver then
+			add("urg_lock", "lock", P.DRIVER.Position)
 		end
 		if #state.leaks > 0 then
 			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])

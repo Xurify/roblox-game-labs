@@ -24,6 +24,11 @@ BusPlan.CLEAR_HIGH = 26
 BusPlan.DRIVER = CFrame.new(-5.2, 2.9, -17.1)
 BusPlan.MIRROR = CFrame.new(-2.8, 8.6, -21.5) -- looks back along the bus
 BusPlan.LEVER = CFrame.new(-1.6, 3.4, -19.4) -- wheels, floats, dive. In reach from the wheel and from the aisle
+-- The control panel stands on the dashboard between the wheel and the lever and leans back a little. Its middle; +Z looks at
+-- whoever uses it. What sits where on it: Sim/Dash
+BusPlan.PANEL_LEAN = -0.3
+BusPlan.PANEL = CFrame.new(-2.8, 4.1, -21.62) * CFrame.Angles(BusPlan.PANEL_LEAN, 0, 0)
+BusPlan.PANEL_STAND = v3(-0.9, 0, -18.4) -- here one stands beside the driver and reaches every switch
 BusPlan.CANDY_JAR = CFrame.new(2.8, 3.23, -22.25) -- glass candy jar on the dashboard under the windscreen
 BusPlan.ROUTE = CFrame.new(1.8, 10.9, -21.6) -- middle of the route strip over the windscreen
 BusPlan.ROUTE_SIZE = Vector2.new(10, 1.5)
@@ -40,6 +45,7 @@ BusPlan.MUGS = { v3(-5.4, 3.1, 21), v3(-7.4, 3.1, 21) } -- the two places where 
 BusPlan.LOST_BOX = CFrame.new(6.45, 0, 20.6) -- Lost and Found, under the stairs, opens toward the aisle
 BusPlan.BACK_LOCK = CFrame.new(0, 0, 23.7) -- round hatch, 4 wide and 5 high. Fish kids leave here, late friends come in here
 BusPlan.PUMP = CFrame.new(3.4, 2, 22.6)
+BusPlan.FUSE = CFrame.new(3.1, 4.6, 23.2) -- the fuse box, on the back wall beside the round hatch: as far from the panel as it gets
 BusPlan.CORKS = CFrame.new(-8.1, 2.4, 19.6)
 
 -- ---------------------------------------------------------------- the door
@@ -53,6 +59,8 @@ BusPlan.STEP_OUT = CFrame.new(14, -1.5, -16) -- the ground in front of the door
 BusPlan.ROWS = 5 -- row 1 is right behind the driver, row 5 is at the back
 BusPlan.ROW_Z = { -9, -2.5, 4, 10.5, 17 }
 export type Side = "L" | "R"
+
+BusPlan.ROW_NAME = { "A", "B", "C", "D", "E" } -- letters, because the houses have numbers
 
 -- windows 1 to 5 on the left from front to back, 6 to 10 on the right. Each has a pane that opens and a curtain
 export type Window = { at: CFrame, row: number, side: Side }

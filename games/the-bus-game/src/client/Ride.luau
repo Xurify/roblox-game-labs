@@ -53,8 +53,6 @@ type Figure = {
 local ON = Config.PART_B
 -- the drying rack hangs over the first bench on the left. BusPlan has no place for it yet
 local RACK: Vector3 = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(-0.3, 4.4, 0)
--- between the board behind the driver and the first bench: here one stands close to the heater under the window
-local WARM: Vector3 = v3(-6.9, 0, BusPlan.ROW_Z[1] + BusPlan.WAY_IN)
 local D: any -- what Main gives
 local state: any = nil
 local plan: any = nil
@@ -114,7 +112,7 @@ local function call(part: any, name: string, ...: any): any
 	end
 	return if ok then back else nil
 end
--- one block of ice, with the kid inside. The block follows the figure wherever it is carried or thrown
+-- one block of ice, with the kid inside. The block follows the figure
 local function iced(fig: any)
 	fig.frozen, fig.iced, fig.want = math.huge, true, nil
 	call(fig.f, "frozen", 1)
@@ -1377,7 +1375,7 @@ function hear.lift(d)
 		D.kit.moment("lift", d)
 	end
 end
--- lets go of a kid's hand. how: "door" to their parent, "seat" back on a bench, "rain" outside, "heater"
+-- lets go of a kid's hand. how: "door" to their parent, "seat" back on a bench, "rain" outside
 function hear.lay(d)
 	local fig = figures[d.id]
 	if not fig then
@@ -1434,15 +1432,6 @@ function hear.lay(d)
 		else
 			toSeat(fig, 1, true)
 		end
-	elseif d.how == "heater" then
-		-- walks right up to the warm grille, then goes back to its seat
-		call(fig.f, "place", cf(WARM) * CFrame.Angles(0, math.pi / 2, 0))
-		D.kit.sound("kid_lay", d.at)
-		task.delay(3.5, function()
-			if figures[d.id] == fig and not fig.up and not fig.arms then
-				toSeat(fig, #BusPlan.way(fig.seat or 1) - 1, false)
-			end
-		end)
 	else
 		fig.seat = d.seat or fig.seat
 		toSeat(fig, #BusPlan.way(fig.seat or 1) - 1, false)
@@ -1477,56 +1466,13 @@ local function stepIce(fig: any)
 	local _, yaw = fig.f.model:GetPivot():ToOrientation()
 	fig.ice.CFrame = cf(at) * CFrame.Angles(0, yaw, 0) * cf(0, 1.75, 0)
 end
--- thrown out of the door: it flies, lands on its side, slides away and is gone behind the rain
-local tossed: { any } = {}
-function hear.toss(d)
+-- something warm: the frost goes little by little
+function hear.thawing(d)
 	local fig = figures[d.id]
-	for i, s in state.riders do
-		if s.rider.id == d.id then
-			table.remove(state.riders, i)
-			break
-		end
-	end
-	call(signs, "route", plan, state)
-	if not fig then
-		return
-	end
-	figures[d.id] = nil
-	call(signs, "ring", fig.f, nil)
-	call(fig.f, "lead", nil)
-	call(fig.f, "carried", nil)
-	if fig.arms == me.UserId then
-		plainCall(D.crew.paws, "handHold", nil)
-	end
-	fig.arms = nil
-	local from = if d.inside then BusPlan.DOOR.Position + v3(1, 2.6, 0) else d.at + v3(0, 2.6, 0)
-	table.insert(tossed, { fig = fig, at = from, v = v3(26, 13, 3), turn = 0, t = 0 })
-	D.kit.sound("take_kid", from)
-end
-local function stepTossed(dt: number)
-	for i = #tossed, 1, -1 do
-		local x = tossed[i]
-		x.t += dt
-		x.v += v3(0, -46 * dt, 0)
-		x.at += (x.v + v3(0, 0, state.phase == "road" and speed or 0)) * dt
-		if x.at.Y < BusPlan.GROUND + 1.2 then
-			if x.v.Y < -6 then
-				D.kit.sound("danger_fire_pop", x.at)
-			end
-			x.at = v3(x.at.X, BusPlan.GROUND + 1.2, x.at.Z)
-			x.v = v3(x.v.X * (1 - math.min(1, dt * 1.1)), if x.v.Y < -6 then -x.v.Y * 0.3 else 0, x.v.Z)
-		end
-		x.turn += dt * x.v.X * 0.2
-		local pose = cf(x.at) * CFrame.Angles(0, x.turn, math.min(1, x.t * 3) * -math.pi / 2)
-		call(x.fig.f, "place", pose * cf(0, -1.6, 0))
-		call(x.fig.f, "step", dt)
-		if x.fig.ice then
-			x.fig.ice.CFrame = pose
-		end
-		if x.t > 4 then
-			x.fig.f:destroy()
-			table.remove(tossed, i)
-		end
+	if fig and fig.ice then
+		fig.ice.Transparency = 0.42 + 0.4 * d.k
+	elseif fig then
+		call(fig.f, "frozen", 1 - 0.6 * d.k)
 	end
 end
 function hear.thaw(d)
@@ -1540,10 +1486,13 @@ function hear.thaw(d)
 			call(figures[id] and figures[id].f, "sniffle", true)
 		end
 	else
-		fig.frozen = nil
-		-- beside the heater the ice goes slowly
+		fig.frozen, fig.iced = nil, nil
+		if fig.ice then
+			fig.ice:Destroy()
+			fig.ice = nil
+		end
 		call(fig.f, "frozen", 0.4)
-		task.delay(2.2, function()
+		task.delay(1.2, function()
 			call(fig.f, "frozen", 0)
 		end)
 	end
@@ -3099,6 +3048,7 @@ local HOLDS = {
 	work = true,
 	part = true,
 	up = true,
+	fuse = true,
 	drink = true,
 	sing = true,
 	tug = true,
@@ -3182,22 +3132,6 @@ local function offers(): { [string]: any }
 		local at = BusPlan.FRONT_DOOR.Position + v3(-1.2, 3, 0)
 		local mine = false
 		for _, fig in figures do
-			if fig.arms == me.UserId and (fig :: any).iced then
-				add(
-					"toss",
-					if member(me.UserId).inside
-						then BusPlan.DOOR.Position + v3(0, 3, 0)
-						else BusPlan.STEP_OUT.Position + v3(0, 3, 0),
-					"kid_out",
-					{ range = 9, near = 0.3, alt = alt }
-				)
-				add("down", BusPlan.IN, "putdown", { anywhere = true })
-				return list
-			end
-			if fig.arms == me.UserId and fig.frozen then
-				add("heat", RACK - v3(0, 3.6, 0), "putdown", { range = 10, near = 0.3 })
-				return list
-			end
 			mine = mine or (fig.arms == me.UserId and fig.up == true)
 		end
 		if phase == "stop" and mine then
@@ -3320,7 +3254,9 @@ local function offers(): { [string]: any }
 					return position(fig) + v3(0, 3.4, 0)
 				end, "aloft", { rim = fig.f.model, near = 0.3, range = 9.5 })
 			elseif item == "blanket" or item == "cocoa" then
-				local wants = (want == "cold" and item == "blanket") or (want == "thirsty" and item == "cocoa")
+				local wants = (want == "cold" and item == "blanket")
+					or (want == "thirsty" and item == "cocoa")
+					or fig.frozen ~= nil
 				add(
 					"kid:" .. id,
 					at,
@@ -3336,7 +3272,7 @@ local function offers(): { [string]: any }
 					near = if wants then 0.14 else 0.06,
 				})
 			elseif fig.frozen then
-				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = 0.25, range = 9 })
+				continue -- it needs something warm, or the heating of its row
 			elseif woken(id) then
 				-- first a nudge, then a hand
 				add("take:" .. id, at, "carry", { rim = fig.f.model, near = 0.4 })
@@ -3894,7 +3830,6 @@ function Ride.step(dt: number)
 		end
 	end
 	call(belts, "step", sitting)
-	stepTossed(dt)
 	if twist then
 		twist:step(dt, figures, function(id)
 			local fig = figures[id]

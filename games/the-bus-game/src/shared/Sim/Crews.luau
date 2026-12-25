@@ -91,7 +91,12 @@ export type Bot = {
 	fixes: boolean?,
 	turns: boolean?, -- it wants to go in there
 	stops: boolean?,
+	press: { job: string, at: number }?, -- its paw is on the way to a switch of the panel
+	look: number, -- when it looks at the panel again
+	counts: number, -- until then it is sure that it has counted the lamps
+	idles: boolean?, -- at the wheel with nothing to steer round and nothing to press
 
+	switch: (Bot) -> (string?, boolean?),
 	hear: (Bot, string, any) -> (),
 	step: (Bot, number) -> (),
 	stop: (Bot) -> (),
@@ -109,6 +114,7 @@ function Crews.bot(run: any, user: number, style: string, seed: number): Bot
 	self.face = self.unit * -1
 	self.path = {}
 	self.think, self.idle, self.arms = 0, 0, false
+	self.look, self.counts = 0, 0
 	return self
 end
 
@@ -201,6 +207,12 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	elseif topic == "eye" then
 		if self.rng:chance(style.card) then
 			evidence(self, d.at, 0.6)
+			crew.alert = trip.t
+		end
+	elseif topic == "fiddle" and d.step == "go" and sharp then
+		-- somebody runs to the panel, bent over: whoever looks that way knows enough. The driver sees it in the mirror
+		if self.rng:chance(style.card * (if trip.driver == self.user then 0.6 else 0.45)) then
+			crew.hint[tostring(d.id)] = (crew.hint[tostring(d.id)] or 0) + 1.2
 			crew.alert = trip.t
 		end
 	elseif topic == "mischief" and sharp and self.at.X < 9 and self.rng:chance(0.5) then
@@ -316,6 +328,100 @@ local function fetch(self: Bot, item: string)
 	end
 end
 
+-- which switch it would press now, as somebody who looks at the kids and at the lamps of the panel
+function Bot.switch(self: Bot): (string?, boolean?)
+	local trip = self.run.trip :: any
+	local tune, style, now = trip.tune, self.style, trip.plan.trip
+	local phase = trip.phase
+	if
+		not trip.on.panel
+		or trip.fuse
+		or now < tune.HEAT_FROM
+		or phase ~= "road" and phase ~= "stop" and phase ~= "caught" and phase ~= "trouble"
+	then
+		return nil, nil
+	end
+	local rows: { { cold: boolean, ice: boolean, sweat: boolean } } = {}
+	local used = if trip.motor then 1 else 0
+	for n, h in trip.seatHeat do
+		rows[n] = { cold = false, ice = false, sweat = false }
+		used += if h.on then 1 else 0
+	end
+	for _, r in trip.riders do
+		local s = self.bus.SEATS[r.seat]
+		if s.upper then
+			continue
+		end
+		local x = rows[s.row]
+		x.ice = x.ice or r.frozen ~= nil and trip.t - (r.froze or 0) > 1
+		x.cold = x.cold or r.want == "cold" and trip.t - r.since > 2.5
+		x.sweat = x.sweat or r.sweats == true
+	end
+	local waste: number? = nil -- a row that is on and does nobody any good
+	for n, h in trip.seatHeat do
+		if h.on and not rows[n].cold and not rows[n].ice then
+			if rows[n].sweat or h.idle > 13 / math.max(style.know, 0.1) then
+				return "row:" .. n, nil
+			end
+			waste = waste or n
+		end
+	end
+	local full = used >= (if trip.parts.fuse4 then tune.POWER_MORE else tune.POWER)
+	if full and trip.t > self.counts then
+		-- nobody counts lamps every time
+		self.counts = trip.t + 12
+		if self.rng:chance((1 - style.know) * 0.5) then
+			full = false
+		end
+	end
+	local function more(job: string, hurry: boolean?): (string?, boolean?)
+		if not full then
+			return job, hurry
+		elseif waste then
+			return "row:" .. waste, hurry
+		end
+		return nil, nil
+	end
+	for n, x in rows do
+		if x.ice and not trip.seatHeat[n].on then
+			return more("row:" .. n, true)
+		end
+	end
+	local open = 0
+	for _, w in trip.windows do
+		open += if w.open and trip.t - (w.air or -1e9) > tune.AIR * 0.8 then 1 else 0
+	end
+	local wet = phase == "caught" or trip.waving or trip:under()
+	if now >= tune.MOTOR_FROM and open >= (if wet then 1 else 2) and not trip.motor and trip.t >= trip.motorAt then
+		return more("shut", wet)
+	end
+	for n, x in rows do
+		if x.cold and not trip.seatHeat[n].on then
+			return more("row:" .. n)
+		end
+	end
+	if
+		phase == "road"
+		and now >= tune.RED_FROM
+		and not trip.silly
+		and not trip.danger
+		and not trip.pullTo
+		and self.rng:chance(0.008)
+	then
+		return "red", nil
+	end
+	return nil, nil
+end
+-- the wheel holds by itself for so many seconds more
+local function held(self: Bot): number
+	local x = (self.run.trip :: any).lock
+	return if x then x.till - self.run.trip.t else 0
+end
+local function mayLock(self: Bot): boolean
+	local trip = self.run.trip :: any
+	return trip.on.lock and trip.PIECES.lock.may(trip)
+end
+
 local function grabbing(self: Bot, key: string)
 	local trip, bus, crew = self.run.trip, self.bus, self.crew
 	local function where(): any
@@ -383,6 +489,9 @@ function Bot.tasks(self: Bot): { Task }
 		if (self.away or 0) > self.run.now then
 			value = 0.5 -- it has only just got up, because somebody needs it
 		end
+		if held(self) > 3.2 then
+			value = 0.5 -- the wheel is locked: no hurry before the sign
+		end
 		-- a friend who only stands on the pedal is relieved
 		local lazy = trip.driver ~= self.user and trip:lazy() and trip.pedal > 0
 		if (trip.t < (me.barred or 0)) and people > 1 then
@@ -406,17 +515,12 @@ function Bot.tasks(self: Bot): { Task }
 			add("sleep" .. id, bus.FRONT_DOOR.Position, 100, function()
 				toDoor(self, trip)
 			end)
-		elseif r and r.frozen then
-			if (r :: any).iced then
-				add("ice" .. id, bus.IN, 100, function()
-					Bot.go(self, bus.IN, 3)
-					Bot.act(self, "use", "toss")
-				end)
-				return list
-			end
-			add("frozen" .. id, trip.rackAt, 100, function()
-				Bot.go(self, trip.rackAt, 4)
-				Bot.act(self, "use", "heat")
+		elseif r and (r :: any).rove then
+			-- back to its seat, paw in paw
+			add("home" .. id, bus.SEATS[r.seat].at.Position, 100, function()
+				Bot.go(self, bus.SEATS[r.seat].at.Position)
+				sleep(self, 0.5)
+				Bot.act(self, "use", "down")
 			end)
 		elseif phase ~= "stop" then
 			-- still in the arms, but the bus has left: back on its seat
@@ -704,14 +808,18 @@ function Bot.tasks(self: Bot): { Task }
 	for id, r in trip.riders do
 		local w = r.want
 		if r.frozen then
-			if not r.arms and phase ~= "caught" and trip.t - (r :: any).froze > 1 then
+			-- something warm for it, whatever is nearer. The heating of its row is a switch (Bot.switch)
+			if not (r :: any).wrapped and phase ~= "caught" and trip.t - (r :: any).froze > 1 then
 				local at = bus.SEATS[r.seat].at.Position
+				local what = if me.item == "cocoa" or me.item == "blanket"
+					then me.item
+					elseif dry < 1 or self.at.Z > 10 and (trip.mugs[1] >= 1 or trip.mugs[2] >= 1) then "cocoa"
+					else "blanket"
 				add("frozen" .. id, at, 13, function()
+					fetch(self, what)
 					Bot.go(self, at)
-					sleep(self, 0.3)
-					Bot.act(self, "use", "take:" .. id)
-					Bot.go(self, trip.rackAt, 4)
-					Bot.act(self, "use", "heat")
+					sleep(self, 0.2)
+					Bot.act(self, "use", "kid:" .. id)
 				end)
 			end
 			continue
@@ -746,6 +854,9 @@ function Bot.tasks(self: Bot): { Task }
 			local at = bus.SEATS[r.seat].at.Position
 			if w == "cold" and dry < 1 and me.item ~= "blanket" then
 				continue -- nothing to give yet: hang the damp ones up
+			end
+			if w == "hot" and (r :: any).sweats and (trip.driver or (trip :: any):under()) then
+				continue -- its row is too warm: the switch is nearer, and under water no window helps
 			end
 			if w == "hot" and phase ~= "caught" then
 				local seat = bus.SEATS[r.seat]
@@ -850,6 +961,62 @@ function Bot.tasks(self: Bot): { Task }
 	end
 	-- what today's twist asks for
 	local today = trip :: any
+	-- the panel, when nobody sits beside it
+	if not trip.driver and self.run.now > self.look then
+		self.look = self.run.now + 0.5
+		local job, hurry = Bot.switch(self)
+		if job then
+			add("panel", bus.PANEL_STAND, if hurry then 14 else 7, function()
+				Bot.go(self, bus.PANEL_STAND)
+				sleep(self, 0.6) -- it leans in and looks for the switch
+				Bot.act(self, "use", job)
+				self.look = 0
+			end)
+		end
+	end
+	if today.fuse then
+		local ice = false
+		for _, r in trip.riders do
+			ice = ice or r.frozen ~= nil
+		end
+		add("fuse", bus.FUSE.Position, if ice then 14 else 8, function()
+			Bot.go(self, bus.FUSE.Position)
+			Bot.hold(self, "fuse", 4, function()
+				return today.fuse ~= nil
+			end)
+		end, if ice then 2 else 1)
+	end
+	local own = today.owns and today.owns[self.user]
+	if own and trip.riders[own.owner] then
+		local at = bus.SEATS[trip.riders[own.owner].seat].at.Position
+		add("own" .. own.owner, at, 10, function()
+			Bot.go(self, at)
+			sleep(self, 0.2)
+			Bot.act(self, "use", "own:" .. own.owner)
+		end)
+	elseif today.loose and (not me.item or me.item == "mop") and phase ~= "caught" then
+		for _, x in today.loose do
+			add("pick" .. x.id, x.at, 4, function()
+				Bot.go(self, x.at, 2)
+				sleep(self, 0.3)
+				Bot.act(self, "use", "pick:" .. x.id)
+			end)
+		end
+	end
+	local rover = today.rover
+	if rover and (rover.step == "go" or rover.step == "reach") and phase == "road" then
+		add("paw", rover.at, 5.5, function()
+			while today.rover == rover and rover.step ~= "led" and rover.step ~= "back" do
+				if flat(self.at, rover.at) < 4 then
+					sleep(self, 0.3)
+					Bot.act(self, "use", "paw:" .. rover.id)
+					return
+				end
+				self.path = { floor(self, rover.at) }
+				coroutine.yield()
+			end
+		end)
+	end
 	local cake = today.cake
 	if cake and not cake.done and cake.left > 0 and cake.tilt > 0.4 and phase == "road" then
 		add("cake", bus.CAKE, 5 + cake.tilt * 6, function()
@@ -1081,7 +1248,9 @@ local function driving(self: Bot): (number, boolean)
 		self.broken = broken
 		self.fixes = broken ~= nil and self.rng:chance(self.style.know)
 	end
-	local stops = broken and self.fixes and trip.lead > 25 and not trip.danger and length - trip.dist > 130
+	-- limping on is slower than the storm. Two repair it in ten seconds, one alone needs twice as long
+	local spare = if #trip.order > 1 then 14 else 25
+	local stops = broken and self.fixes and trip.lead > spare and not trip.danger and length - trip.dist > 130
 	if not l.wave and (stops or ((trip :: any).heat or 0) > 0.8 and self.style.know > 0.7) then
 		slow = true
 	end
@@ -1104,7 +1273,9 @@ local function driving(self: Bot): (number, boolean)
 			for _, r in trip.riders do
 				toilet = toilet or r.want == "toilet"
 			end
-			self.turns = (trip :: any).fuel < 45 and self.rng:chance(math.max(0.5, self.style.know))
+			-- everybody on board sees the sign and the needle: with friends it is not only up to the driver
+			local sees = 1 - (1 - math.max(0.5, self.style.know)) ^ #trip.order
+			self.turns = (trip :: any).fuel < 45 and self.rng:chance(sees)
 				or toilet and trip.lead > 45 and self.rng:chance(self.style.know)
 		end
 		if self.turns and st.at - trip.dist < 170 then
@@ -1156,6 +1327,44 @@ function Bot.step(self: Bot, dt: number)
 			-- inside the storm the bus finds its way alone, and every paw is needed
 			Bot.act(self, "wheel", false)
 		end
+		-- the switches beside the wheel: it notices, leans in, finds the right one. The bus goes on meanwhile
+		self.idles = steer == 0 and not slow and not self.press and not trip.waving
+		local press = self.press
+		if press then
+			if run.now > press.at then
+				self.press, self.look = nil, run.now + 0.6
+				Bot.act(self, "use", press.job)
+			end
+		elseif run.now > self.look and self.style.see < 100 then
+			self.look = run.now + 0.5
+			local job = Bot.switch(self)
+			if job then
+				self.press = { job = job, at = run.now + self.style.see * (0.4 + self.rng:next() * 0.8) + 0.8 }
+			end
+		end
+		-- with friends: when there is more to do than they can manage, lock the wheel and lend a paw
+		if #trip.order > 1 and trip.phase == "road" and self.style.know > 0.7 then
+			self.think -= dt
+			if self.think < 0 then
+				self.think = 0.8
+				if mayLock(self) then
+					local open = 0
+					for _, t in Bot.tasks(self) do
+						local c = self.crew.claims[t.key]
+						if t.value >= 6 and not (c and next(c)) and t.key ~= "arms" and t.key ~= "stay" then
+							open += 1
+						end
+					end
+					if open >= 2 then
+						Bot.act(self, "use", "lock")
+						if held(self) > 0 then
+							Bot.act(self, "wheel", false)
+							self.away = run.now + held(self) - 2.6
+						end
+					end
+				end
+			end
+		end
 		-- alone: get up when a job needs you
 		if #trip.order == 1 and trip.phase == "road" then
 			self.think -= dt
@@ -1172,8 +1381,11 @@ function Bot.step(self: Bot, dt: number)
 					end
 				end
 				if need and not (trip.danger and trip.danger.id == "hitchhiker") then
+					if mayLock(self) then
+						Bot.act(self, "use", "lock")
+					end
 					Bot.act(self, "wheel", false)
-					self.away = self.run.now + 7
+					self.away = self.run.now + (if held(self) > 0 then held(self) - 1.5 else 7)
 				end
 			end
 		end
@@ -1183,6 +1395,7 @@ function Bot.step(self: Bot, dt: number)
 		self.idle = 0
 		return
 	end
+	self.press, self.idles = nil, false
 	if self.co then
 		local ok, why = coroutine.resume(self.co)
 		if not ok then

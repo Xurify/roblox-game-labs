@@ -20,10 +20,15 @@ local Calls = require("./Calls") :: (any) -> any
 local Frozen = require("./Frozen") :: (any) -> any
 local Kind = require("./Kind") :: (any) -> any
 local Leaver = require("./Leaver") :: (any) -> any
+local Lock = require("./Lock") :: (any) -> any
+local Loose = require("./Loose") :: (any) -> any
+local Panel = require("./Panel") :: (any) -> any
 local Petrol = require("./Petrol") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
 local Reach = require("./Reach")
 local Rest = require("./Rest") :: (any) -> any
+local Rover = require("./Rover") :: (any) -> any
+local Silly = require("./Silly") :: (any) -> any
 local Thief = require("./Thief") :: (any) -> any
 local Tune = require("./Tune")
 local Twist = require("./Twist") :: any
@@ -47,7 +52,17 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "calls", piece = Calls(H) },
 	{ id = "air", piece = Air(H) },
 	{ id = "twists", piece = Twist.piece(H) },
+	{ id = "panel", piece = Panel(H) },
+	{ id = "silly", piece = Silly(H) },
+	{ id = "lock", piece = Lock(H) },
+	{ id = "loose", piece = Loose(H) },
+	{ id = "rover", piece = Rover(H) },
 }
+for _, p in PIECES do
+	if p.id == "panel" or p.id == "silly" then
+		H[p.id] = p.piece -- the others ask these two
+	end
+end
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
 		local f = p.piece[name]
@@ -142,7 +157,7 @@ export type R = {
 	sweet: boolean?, -- has had its candy complaint forgiven
 	hadCandy: boolean?, -- has been handed a candy this trip
 	loo: number?, -- in the little house at the petrol station until then
-	frozen: number?, -- stiff with cold: seconds left to the heater
+	frozen: number?, -- stiff with cold: seconds left on its clock
 }
 type Hold = { done: number, by: { [number]: boolean }, told: number }
 type Danger = {
@@ -459,7 +474,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		packed = 0, -- stood at the door with its bag
 		walked = 0, -- ... and really went
 		frozen = 0,
-		warmed = 0, -- carried to the heater in time
+		warmed = 0, -- thawed
 		kind = 0, -- kinder answers to a danger
 		pranks = 0, -- foam, box, braking
 		taken = 0, -- by the kid in the costume
@@ -715,12 +730,6 @@ local function setDown(self: Trip, m: Member)
 	r.arms = nil
 	if m.inside then
 		tell(self, "lay", { id = r.rider.id, by = m.user, how = "seat", seat = r.seat })
-		return
-	end
-	if (r :: any).iced then
-		Trip.out(self, r)
-		table.insert(self.missed, r.rider.kid)
-		tell(self, "toss", { id = r.rider.id, by = m.user, at = m.at, inside = false })
 		return
 	end
 	self.stats.dropped += 1
@@ -1321,10 +1330,10 @@ local function newWish(self: Trip)
 		local own = self.windows[n]
 		open = open or (win.row == row and own.open and self.t - (own.air or -math.huge) > self.tune.AIR)
 	end
-	-- too hot: wrapped in a blanket, or in the first and the last row, beside the heater and the stove
+	-- too hot: wrapped in a blanket, or in the last row beside the stove. The heater in front only dries blankets
 	-- ... but not under water, where no window can help
 	local shut = not self.windows[row].open and not self.windows[row + 5].open and not Trip.under(self)
-	local warm = shut and not storm and (r.blanket or row == 1 or row == self.bus.ROWS)
+	local warm = shut and not storm and (r.blanket or row == self.bus.ROWS)
 	local what = if self.waving or storm and self.rng:chance(0.5)
 		then "scared"
 		elseif warm and self.rng:chance(self.tune.HOT) then "hot"
@@ -1339,6 +1348,7 @@ local function newWish(self: Trip)
 	if what == "cold" and (r.blanket and not open or self.rack and self.rack.dry < 1) then
 		what = "thirsty"
 	end
+	what = pieces(self, "wish", r, what) or what
 	-- two mugs, so never more than two who want one: the others are cold, and that is at the other end of the bus
 	if what == "thirsty" then
 		local n = 0
@@ -1483,7 +1493,7 @@ local function wishes(self: Trip, dt: number)
 	-- Keep routine jobs at <= N+1 (<=3 for duo) and <= N during waves so bursts land cleanly at <= 2*N.
 	local open, people = Trip.openJobs(self), Trip.active(self)
 	local ceiling = if self.waving then people else people + 1
-	local parked = self.phase == "road" and not self.driver and not self.waving
+	local parked = self.phase == "road" and not self.driver and not self.waving and not (self :: any).lock
 	if open >= ceiling or parked then
 		self.wantAt += dt
 	elseif open < people then
@@ -1746,6 +1756,9 @@ end
 
 local MISCHIEF = { "window", "spill", "bags", "honk", "fight" }
 local function mischief(self: Trip, a: Alien)
+	if pieces(self, "fiddle", a) then
+		return
+	end
 	local what = self.rng:pick(MISCHIEF)
 	local at = a.at
 	local with: number? = nil
@@ -2977,7 +2990,7 @@ local function roadStep(self: Trip, dt: number)
 		if l.stop.kind == "workshop" and length - self.dist < tune.GATE * 1.6 then
 			self.x += (0 - self.x) * math.min(1, dt * 5)
 		end
-	else
+	elseif not (self :: any).lock then
 		self.x += (0 - self.x) * math.min(1, dt)
 	end
 	self.dist = math.min(self.dist + self.speed * dt, target)
@@ -2991,7 +3004,7 @@ local function roadStep(self: Trip, dt: number)
 		end
 	elseif self.climb then
 		self.lead += tune.STAND[math.min(Trip.active(self), 4)] * dt * 0.5
-	elseif m and self.speed > 30 then
+	elseif (m or (self :: any).lock) and self.speed > 30 then
 		self.lead += tune.GAIN * dt
 	elseif not m and self.speed < 6 and not self.climb and not gate then
 		-- nobody drives: the bus stands and the storm does not wait
@@ -3377,15 +3390,14 @@ local function holds(self: Trip, dt: number)
 end
 
 -- ---------------------------------------------------------------- taking a kid by the hand (off the bus, to parents, to a seat)
-local FULL_ARMS: { [string]: boolean } =
-	{ give = true, down = true, wave = true, stop = true, heat = true, toss = true, seat = true }
+local FULL_ARMS: { [string]: boolean } = { give = true, down = true, wave = true, stop = true, seat = true }
 local function take(self: Trip, m: Member, id: number)
 	local r = self.riders[id]
 	local canLeadAwake = r ~= nil and not r.alien and not r.want and not r.helps and self.t > r.busy
 	if
 		not r
 		or not self.on.carry
-		or (not r.frozen and not canLeadAwake)
+		or not canLeadAwake
 		or r.arms
 		or m.item == "alien"
 		or not near(self, m, seatAt(self, r.seat), 5)
@@ -3909,6 +3921,10 @@ for name, f in
 		photo = photo,
 		counts = counts,
 		chase = chase,
+		stormJob = stormJob,
+		cared = function(self: Trip, r: R)
+			pieces(self, "cared", r)
+		end,
 		getsOff = getsOff,
 		legStart = legStart,
 		allInside = allInside,
@@ -3929,6 +3945,9 @@ do
 	H[name] = f
 end
 
+-- what the driver reaches without getting up
+local AT_WHEEL: { [string]: boolean } =
+	{ horn = true, bell = true, row = true, shut = true, red = true, lock = true, lean = true }
 local function obey(self: Trip, user: number, topic: any, a: any, b: any)
 	local m = self.members[user]
 	if not m or m.late or type(topic) ~= "string" then
@@ -3965,7 +3984,7 @@ local function obey(self: Trip, user: number, topic: any, a: any, b: any)
 			Trip.wheel(self, nil)
 		end
 	elseif topic == "use" and type(a) == "string" and #a < 32 then
-		if self.phase ~= "over" and (self.driver ~= user or a == "horn" or a == "bell") then
+		if self.phase ~= "over" and (self.driver ~= user or AT_WHEEL[(split(a))]) then
 			use(self, m, a)
 		end
 	elseif topic == "hold" and type(a) == "string" and #a < 32 then

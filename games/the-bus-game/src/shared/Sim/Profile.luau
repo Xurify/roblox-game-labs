@@ -40,6 +40,7 @@ Profile.PARTS = {
 	{ id = "curtains", price = 160, round = 1 },
 	{ id = "horns", price = 160, round = 1 },
 	{ id = "rackfan", price = 200, round = 1 },
+	{ id = "fuse4", price = 220, round = 1 },
 	{ id = "lamps", price = 240, round = 1 },
 	{ id = "rackup", price = 260, round = 1 },
 	{ id = "cocoa2", price = 280, round = 1 },
