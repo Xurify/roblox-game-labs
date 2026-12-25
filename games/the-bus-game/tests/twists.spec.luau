@@ -4,6 +4,7 @@ local Crews = require("../src/shared/Sim/Crews")
 local Plan = require("../src/shared/Sim/Plan")
 local Rng = require("../src/shared/Sim/Rng")
 local Town = require("../src/shared/Town")
+local Tune = require("../src/shared/Sim/Tune")
 local Twist = require("../src/shared/Sim/Twist")
 local Twists = require("../src/shared/Sim/Twists")
 local Words = require("../src/shared/Words")
@@ -25,7 +26,7 @@ local function make(seed, trip, players, twist)
 	return Plan.make({ seed = seed, trip = trip, players = players or 1, parts = {}, twist = twist })
 end
 -- one trip of one careful player with this twist
-local function play(id, seed, players, each)
+local function play(id, seed, players, each, tune)
 	local last
 	local r = Crews.play({
 		bus = BusPlan,
@@ -34,6 +35,7 @@ local function play(id, seed, players, each)
 		trips = 1,
 		seed = seed,
 		from = 21,
+		tune = tune,
 		each = function(run)
 			if run.twist ~= id then
 				run.twist = id
@@ -143,8 +145,10 @@ return function(t)
 			t.ok(burns[n] < burns[n - 1], n .. " players light more often than " .. n - 1)
 		end
 		-- on these seeds five parents called because their kids had sat in the dark, and the trip was lost at the last stop
+		-- the storm is far away, so nothing but those calls can end the trip
+		local far = setmetatable({ LEAD = 500, LEAD_MOST = 500 }, { __index = Tune })
 		for _, i in { 20, 24, 26, 39, 50, 51, 61, 91 } do
-			t.eq(play("dark", i * 97).trips, 1, "lost, seed " .. i)
+			t.eq(play("dark", i * 97, 1, nil, far).trips, 1, "lost, seed " .. i)
 		end
 	end)
 

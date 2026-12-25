@@ -133,10 +133,10 @@ They live in one file, `Sim/Tune.luau`. RULES changes them until the targets in 
 **Lamps (10)** are light: danger answered wrongly -1 (the nearest), relit by hand 3 s, one every 20 s for the whole crew. Never more than two go out in 10 s. No number of dark lamps ends a run.
 **Fuel (B):** 100 = 600 s at full speed (27,600 studs), by distance. Counts from trip 4, which begins with 35; a run started at a later stage begins with 60. The rest goes with you into the next trip. Below 25 it blinks. At 0: SLOW is the fastest. Filling: 10 s by itself, +10 a second. `can`: +30.
 
-At 0 the storm has you: `caught`, 60 s. The crew needs 3 + 2 x players + 2 x earlier catches small jobs done (lamps, windows, frightened kids, bumps missed count one each); then 20 s of lead. Otherwise `over`.
+At 0 the storm has you: `caught`, 60 s. The crew needs so many small jobs done, for 1, 2, 3, 4 players: 10, 20, 31, 45 the first time in a run, 15, 33, 50, 69 the second, 19, 39, 62, 85 the third, then 2 more each time (lamps, windows, frightened kids, bumps missed count one each); then 20 s of lead. Otherwise `over`.
 
 ### Needs
-A new one every 10, 5.5, 3, 2.3 s for 1, 2, 3, 4 active players (did something in the last 20 s). A kid waits 30 s, then gives up. None starts while nobody is inside, during a chase, or for a kid on its way out; waiting ones stand still while the bus is empty. Fights only when no other big job runs (fight, chase, trouble, danger).
+A new one every 22, 4.6, 3, 2.2 s for 1, 2, 3, 4 active players (did something in the last 20 s). A kid waits 30 s, then gives up. None starts while nobody is inside, during a chase, or for a kid on its way out; waiting ones stand still while the bus is empty. Fights only when no other big job runs (fight, chase, trouble, danger).
 
 ### Blankets, start values
 3, 4, 5, 6 of them for 1, 2, 3, 4 active players at the start of a trip, all dry. Taken with `blanket`, only when `rack.dry` is above 0. On a kid for 25 s, or when it gets off: the blanket lies damp on that seat. `damp:<seat>` picks it up (item `wet`), `rack` hangs it up: three places, five with `rack5`. Dry after 20 s, 10 with `rackfan`, and back on the pile by itself. A damp one given to a kid does nothing. Trips 1 and 2: never damp. Nobody may ever wait for a blanket longer than 20 s with the rack in use: then the numbers are wrong, not the player. `Loot` `blankets` takes half of them.

@@ -1345,7 +1345,9 @@ function Crews.play(o: Order): any
 		end
 		table.insert(r.hunted, trip.stats.hunts > 0)
 	end
-	while run.now < 3600 do
+	-- one alone needs over 11 minutes for some trips: a shorter evening would count a crew that is fine as lost
+	local evening = o.trips * 1200
+	while run.now < evening do
 		local trip = run.trip
 		for i, b in bots do
 			b:step(DT)
@@ -1466,6 +1468,7 @@ function Crews.play(o: Order): any
 			break
 		end
 	end
+	r.over = r.over or if r.trips < o.trips then "time" else nil
 	r.at = run.now
 	return r
 end
