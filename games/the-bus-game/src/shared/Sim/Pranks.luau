@@ -77,7 +77,8 @@ return function(H: any): any
 	function Pranks.sprayed(self: any, by: number)
 		for _, u in self.order do
 			local o = self.members[u]
-			if u ~= by and o.at and may(self, o) and H.flat(o.at, self.bus.TEA.Position) < 5 then
+			local helps = self.t - (o.hoseAt or -9) < 0.5 -- whoever holds the hose stands behind it
+			if u ~= by and o.at and not helps and may(self, o) and H.flat(o.at, self.bus.TEA.Position) < 5 then
 				foam(self, o, by)
 			end
 		end

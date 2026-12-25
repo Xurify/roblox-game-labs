@@ -1415,6 +1415,9 @@ return function(t)
 						trip:act(2, "hold", "stay:" .. d.id, true)
 						pass(0.1)
 					end
+					t.eq(r.arms, 2, "talked round, it walks back on that paw")
+					trip:place(2, BusPlan.SEATS[r.seat].at.Position)
+					pass(0.1)
 				elseif how == "cocoa" then
 					trip.members[2].item = "cocoa"
 					trip:act(2, "use", "stay:" .. d.id)

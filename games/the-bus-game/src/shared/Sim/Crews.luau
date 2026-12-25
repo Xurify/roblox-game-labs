@@ -59,7 +59,7 @@ local function flat(a: any, b: any): number
 	return math.sqrt(x * x + z * z)
 end
 
-type Task = { key: string, at: any, value: number, most: number?, run: (Bot) -> () }
+type Task = { key: string, at: any, value: number, most: number?, pair: boolean?, run: (Bot) -> () }
 local Bot = {}
 Bot.__index = Bot
 export type Bot = {
@@ -471,6 +471,37 @@ local function mayLock(self: Bot): boolean
 	return trip.on.lock and trip.PIECES.lock.may(trip)
 end
 
+-- a second pair of paws on these is worth it, for whoever has nothing better to do (Sim/Both)
+local PAIR: { [string]: boolean } = {
+	up = true,
+	lamp = true,
+	fuse = true,
+	mend = true,
+	leak = true,
+	stay = true,
+	cake = true,
+	wipe = true,
+	mess = true,
+}
+local LEND = 2.4 -- worth so much to the second one: less than anything that nobody does yet
+
+-- with a friend's kid at the other paw, wherever the friend goes
+local function besides(self: Bot, id: number)
+	local trip = self.run.trip
+	while Bot.me(self).item == "kid" do
+		local r = trip.riders[id]
+		local lead = r and r.friend == self.user and trip.members[r.arms or 0]
+		if not lead or not lead.at then
+			return
+		end
+		if flat(self.at, lead.at) > 3 then
+			self.path = { lead.at }
+		else
+			self.path = {}
+		end
+		coroutine.yield()
+	end
+end
 local function grabbing(self: Bot, key: string)
 	local trip, bus, crew = self.run.trip, self.bus, self.crew
 	local function where(): any
@@ -518,6 +549,25 @@ local function grabbing(self: Bot, key: string)
 	sleep(self, 0.3)
 end
 
+-- the other paw is free, and somebody else sleeps here, too: wake it and take it along
+local function second(self: Bot, trip: any)
+	for id, r in trip.riders do
+		local claims = self.crew.claims["sleep" .. id]
+		local theirs = claims ~= nil and next(claims) ~= nil
+		if r.up and (r.want == "asleep" or r.woke) and not r.arms and not r.alien and not theirs then
+			Bot.go(self, self.bus.SEATS[r.seat].at.Position)
+			sleep(self, 0.3)
+			if r.want == "asleep" then
+				Bot.hold(self, "kid:" .. id, 4, function()
+					return r.want == "asleep"
+				end)
+			end
+			sleep(self, 0.2)
+			Bot.act(self, "use", "take:" .. id)
+			return
+		end
+	end
+end
 -- with a sleepy kid by the hand to its front door
 local function toDoor(self: Bot, trip: any)
 	for _ = 1, 9 do
@@ -569,11 +619,15 @@ function Bot.tasks(self: Bot): { Task }
 	if me and me.item == "kid" then
 		local id = me.itemId
 		local r = trip.riders[id]
-		if phase == "stop" and r and r.up then
+		if r and r.friend == self.user then
+			add("along" .. id, self.at, 100, function()
+				besides(self, id)
+			end)
+		elseif phase == "stop" and r and r.up then
 			add("sleep" .. id, bus.FRONT_DOOR.Position, 100, function()
 				toDoor(self, trip)
 			end)
-		elseif r and (r :: any).rove then
+		elseif r and ((r :: any).rove or (r :: any).homeward and people > 1) then
 			-- back to its seat, paw in paw
 			add("home" .. id, bus.SEATS[r.seat].at.Position, 100, function()
 				Bot.go(self, bus.SEATS[r.seat].at.Position)
@@ -865,6 +919,26 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		end)
 	end
+	-- a friend has a kid by the paw: take the other one
+	if trip.on.paws and not me.item then
+		for id, r in trip.riders do
+			local lead = r.arms and trip.members[r.arms]
+			if lead and lead.item == "kid" and lead.at and not r.friend and lead.user ~= self.user then
+				local called = trip.t < ((trip :: any).pawCall or 0)
+				add("paw" .. id, lead.at, if called then 60 else LEND, function()
+					while not r.friend and r.arms == lead.user do
+						if flat(self.at, lead.at) < 4 then
+							sleep(self, 0.3)
+							Bot.act(self, "use", "take:" .. id)
+							return
+						end
+						self.path = { lead.at }
+						coroutine.yield()
+					end
+				end)
+			end
+		end
+	end
 	-- the kids
 	for id, r in trip.riders do
 		local w = r.want
@@ -906,6 +980,9 @@ function Bot.tasks(self: Bot): { Task }
 						return r.want == "asleep"
 					end)
 					Bot.act(self, "use", "take:" .. id)
+					if trip.on.paws and Bot.me(self).item == "kid" then
+						second(self, trip)
+					end
 					toDoor(self, trip)
 				end)
 			end
@@ -1231,6 +1308,23 @@ function Bot.tasks(self: Bot): { Task }
 				end
 			end)
 		elseif d.id == "fire" then
+			-- somebody runs for the extinguisher: a friend with free paws is there for the hose
+			local brings = false
+			for u, m in trip.members do
+				brings = brings or u ~= self.user and m.item == "extinguisher"
+			end
+			if brings and trip.on.paws and me.item ~= "extinguisher" then
+				add("hose", bus.TEA.Position, LEND, function()
+					Bot.go(self, bus.TEA.Position, 5)
+					while trip.danger == d and not trip.holds.fire do
+						coroutine.yield()
+					end
+					sleep(self, 0.3)
+					Bot.hold(self, "fire", 3, function()
+						return trip.danger == d
+					end)
+				end)
+			end
 			add("fire", bus.TEA.Position, 16, function()
 				-- the nearest one that is not suspect
 				local best, far = nil, math.huge
@@ -1305,6 +1399,9 @@ function Bot.tasks(self: Bot): { Task }
 			sleep(self, 0.2)
 			Bot.act(self, "use", "rack")
 		end)
+	end
+	for _, t in list do
+		t.pair = trip.on.paws and not t.most and PAIR[string.match(t.key, "^%a+") or ""]
 	end
 	return list
 end
@@ -1420,7 +1517,7 @@ function Bot.step(self: Bot, dt: number)
 		return -- on the floor for a second
 	end
 	-- walk
-	local go = (if me.item == "kid" then run.tune.CARRY_WALK else self.bus.WALK) * 0.92 * dt
+	local go = (if me.item == "kid" then trip:pace(me) else self.bus.WALK) * 0.92 * dt
 	while go > 0 and #self.path > 0 do
 		local to = self.path[1]
 		local d = to - self.at
@@ -1551,8 +1648,8 @@ function Bot.step(self: Bot, dt: number)
 				end
 			end
 		end
-		if n < (t.most or 1) and t.key ~= self.task then
-			local v = t.value - flat(self.at, t.at) / 14
+		if n < (if t.pair then 2 else t.most or 1) and t.key ~= self.task then
+			local v = (if t.pair and n == 1 then LEND else t.value) - flat(self.at, t.at) / 14
 			if v > top then
 				best, top = t, v
 			end

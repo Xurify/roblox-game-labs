@@ -106,7 +106,7 @@ Tune.HAPPY = 0.6 -- from this mood on it pays more and is quiet
 Tune.ASLEEP = 0.2 -- so many are asleep when their stop comes
 Tune.ASLEEP_LAST = 0.14 -- ... and at Lantern House
 Tune.ASLEEP_MOST = 2 -- never more at one stop: two sleepers, two helpers
-Tune.CARRY_WALK = 12 -- studs a second with a kid in your arms
+Tune.CARRY_WALK = 12 -- studs a second with a kid by the paw. With a friend at the other paw: Tune.PAWS.WALK
 Tune.SHORT = 15 -- a road shorter than this only leads to the next street: no petrol station, nothing breaks there
 Tune.CARRY_TIME = 14 -- so many seconds longer the bus waits for each of them: nudge, take its hand, walk to the door
 Tune.CARRY_COURAGE = 10 -- it held your ear all the way
@@ -114,6 +114,23 @@ Tune.FETCH = 16 -- nobody carried it: so long after the stop Albert Doyle comes 
 Tune.SIT = 2 -- hold: scared, fight
 Tune.WAKE = 1 -- hold: nudge a sleeper at its own stop
 Tune.WOKEN = 0.1 -- it is a little cross about that, until it is at its door
+-- a friend at the other paw, two kids at once, the packed bag (Sim/Paws)
+Tune.PAWS = {
+	WALK = 15, -- studs a second with a friend at the other paw. The crew walks 16
+	REACH = 5, -- studs from whoever leads it to whoever wants the other paw
+	FAR = 9, -- further apart than this the friend's paw slips out
+	GAP = 0.3, -- seconds between two paws one player takes
+	BRAVE = 5, -- for both, once for each kid ...
+	BRAVE_AFTER = 8, -- ... after so many studs together
+	SWING_FIRST = 3, -- studs together on the pavement: it is only 14 from the step to a door ...
+	SWING = 14, -- ... and then again
+	SWING_LONG = 1.1, -- seconds
+	HOME_MOOD = 0.1, -- the one with the bag, walked back to its seat
+}
+-- each help works alone, both together are fast (Sim/Both)
+Tune.BOTH = {
+	HOSE = 2.2, -- seconds a friend at the hose would need. With SPRAY together about half
+}
 
 -- ---------------------------------------------------------------- the few blankets and the drying rack
 Tune.DAMP_FROM = 3 -- trip. Before that the pile is always dry and never empty

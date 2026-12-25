@@ -7,7 +7,7 @@ return {
 	-- One switch for each piece that came after the first round (docs/contract.md, "Part B, as built"). false = the game is as it
 	-- was before that piece, and nothing else changes
 	PART_B = {
-		carry = true, -- a kid asleep at its stop is carried to its door
+		carry = true, -- a kid asleep at its stop is walked to its door by the paw
 		thief = true, -- the kid in the costume
 		pranks = true, -- foam, the Lost and Found box, braking
 		kind = true, -- the kinder answers to the dangers
@@ -28,6 +28,7 @@ return {
 		bold = true, -- a fake nobody finds gets bolder: a lamp, a fright, the wheel or the door
 		clash = true, -- two problems at once that want opposite things
 		ail = true, -- a kid that shivers is cold or sick
+		paws = true, -- two kids at two paws, a friend at the other paw, the packed bag
 		tells = true, -- the signs of a fake, fewer with every stage
 	} :: { [string]: boolean },
 }

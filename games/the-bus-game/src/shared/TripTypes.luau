@@ -45,7 +45,7 @@ export type Item =
 	| "plank"
 	| "cork"
 	| "alien"
-	| "kid" -- asleep, in both arms
+	| "kid" -- by the paw
 	| "part"
 	| "nozzle"
 	| "can"
@@ -134,6 +134,8 @@ export type Seated = {
 	up: boolean?, -- this is its stop: it gets off here. With want "asleep" somebody has to wake it
 	woke: boolean?, -- was woken at its stop: sleepy, cross, gets off only on somebody's hand
 	arms: number?, -- holds the hand of this user
+	friend: number?, -- and this user has its other paw
+	side: string?, -- "left": the second kid of whoever leads it, on the left
 	frozen: number?, -- stiff with cold: seconds left on its clock
 	thaw: number?, -- 0 to 1: how far it is warm again
 	iced: boolean?, -- too late: a block of ice

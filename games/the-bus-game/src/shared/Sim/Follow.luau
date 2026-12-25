@@ -225,17 +225,24 @@ function on.bold(state, d)
 		state.bold = if d.off then nil else { step = "front", id = d.id, what = d.what, at = d.at, on = d.on }
 	end
 end
--- in somebody's arms and out of them again
+-- by somebody's paw, and let go again
 function on.lift(state, d)
 	local r = rider(state, d.id)
 	if r then
-		r.arms = d.by
+		r.arms, r.friend, r.side = d.by, nil, d.side
+	end
+end
+-- a friend has its other paw, or lets go of it
+function on.paw(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.friend = d.by
 	end
 end
 function on.lay(state, d)
 	local r = rider(state, d.id)
 	if r then
-		r.arms = nil
+		r.arms, r.friend, r.side = nil, nil, nil
 		if d.how ~= "seat" then
 			r.want, r.woke = nil, nil
 		end

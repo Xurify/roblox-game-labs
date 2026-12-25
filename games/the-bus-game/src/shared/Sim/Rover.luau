@@ -100,9 +100,8 @@ return function(H: any): any
 			if not m then
 				home(self, x) -- let go of on the way: it finds its seat alone
 			elseif m.at and H.flat(m.at, H.seatAt(self, r.seat)) < 5 then
-				r.arms = nil
+				H.paws.letGo(self, r)
 				m.did = self.t
-				H.carry(self, m, nil)
 				r.mood = math.min(1, r.mood + self.tune.ROVER_MOOD)
 				self.stats.led = (self.stats.led or 0) + 1
 				H.credit(self, m.user, "comfort", 1, "paw")

@@ -1,6 +1,6 @@
 --!strict
 --[[ Leaver: a kid who has been forgotten twice packs its bag and stands at the door (docs/wear.md, part 5). Hold its paw for two
-seconds or give it a cocoa, and it sits down again. Nobody does: at the next stop it gets off and trudges along the curb. Steer to
+seconds and walk it back to its seat (Sim/Paws), or give it a cocoa, and it sits down again. Nobody does: at the next stop it gets off and trudges along the curb. Steer to
 the curb and go slowly, and it hops in; drive past, and it stands offended at the next stop. Nobody is ever lost.
 A piece of Sim/Trip: H is what Trip lends it. ]]
 
@@ -54,7 +54,9 @@ return function(H: any): any
 	end
 	function Leaver.done(self: any, kind: string, _: number?, by: number): boolean?
 		if kind == "stay" and self.packer then
+			local r = self.riders[self.packer]
 			calmed(self, by)
+			H.paws.walkBack(self, r, by)
 			return true
 		end
 		return nil
