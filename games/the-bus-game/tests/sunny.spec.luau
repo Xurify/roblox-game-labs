@@ -208,6 +208,23 @@ return function(t)
 		end
 		t.ok(seen > 5, "hardly ever: " .. seen)
 	end)
+	t.test("whoever gets on brings no wet paws, on every other trip some do", function()
+		for _, sunny in { true, false } do
+			local paws = 0
+			for seed = 1, 20 do
+				local plan, secret = Sunny.plan({ seed = seed, trip = 13, players = 1, parts = {} })
+				plan.sunny = sunny or nil
+				local crew = { { user = 1, animal = "bear", stripe = 1, at = vector.create(0, 0, 0) } }
+				local trip = Trip.new(plan, secret, crew, { bus = BusPlan, now = 0, seed = 5 })
+				trip.phase, trip.leg, trip.mess = "stop", #plan.legs - 1, {}
+				trip.PIECES.mess.boarded(trip, { rider = plan.legs[1].stop.waiting[1].rider, seat = 1, mood = 0.7 })
+				for _, m in trip.mess do
+					paws += if m.what == "paws" then 1 else 0
+				end
+			end
+			t.eq(paws > 0, not sunny, paws .. " times")
+		end
+	end)
 	t.test("every other trip is made as before", function()
 		local a = Plan.make({ seed = 9, trip = 13, players = 2, parts = {} })
 		t.eq(a.sunny, nil)
