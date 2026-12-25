@@ -4,8 +4,9 @@ friends = 3,
 play = function(P)
 	P.drive()
 	P.till(function() return P.phase() == "road" and P.now().speed > 20 end, 60)
-	task.wait(4)
 	local client = game:GetService("Players").LocalPlayer.PlayerScripts.Client
+	P.till(function() return (require(client.Road) :: any).now.scene ~= nil end, 60)
+	task.wait(3)
 	local s = (require(client.Storm) :: any).last
 	local sim = require(game.ReplicatedStorage.Shared.Sim.Bear) :: any
 	local step, force = sim.step, {} :: any

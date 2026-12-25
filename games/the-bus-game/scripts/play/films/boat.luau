@@ -3,7 +3,9 @@ trip = 6,
 friends = 3,
 play = function(P)
 	P.drive()
-	P.till(function() return P.now().state.mode == "boat" end, 45)
+	P.till(function() return P.now().state.mode == "boat" end, 100)
+	local road = require(game:GetService("Players").LocalPlayer.PlayerScripts.Client.Road) :: any
+	P.till(function() return road.now.scene ~= nil end, 60)
 	P.film("boat-change", 5, function(k)
 		return v3(24 - 4 * k, 6 + k, -48), v3(0, 3, -6), 50
 	end)
