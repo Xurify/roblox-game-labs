@@ -57,6 +57,12 @@ function on.moods(state, d)
 		end
 	end
 end
+function on.kicked(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.blanket = nil
+	end
+end
 -- what it will tell at home
 function on.gripe(state, d)
 	local r = rider(state, d.id)

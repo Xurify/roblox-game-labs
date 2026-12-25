@@ -46,11 +46,6 @@ return function(H: any): any
 			return th.where == "paw" and th.by == user
 		end)
 	end
-	local function blocked(self: any, seat: number): boolean
-		return find(self, function(th)
-			return th.where == "seat" and th.n == seat
-		end) ~= nil
-	end
 	-- it has it: on its lap, or on the seat beside it
 	local function has(th: any, r: any): boolean
 		local id = r.rider.id
@@ -239,20 +234,21 @@ return function(H: any): any
 	function Shelf.blocks(self: any, taken: { [number]: any })
 		for _, th in self.own do
 			if th.where == "seat" then
-				taken[th.n] = true
+				taken[th.n] = "own"
 			end
 		end
 	end
-	-- everything is full: the places under something big. Whoever gets one stands beside it for now
+	-- everything is full: the places under something that lies there. Whoever gets one stands beside it for now
 	function Shelf.behind(self: any): { number }?
 		local list = {}
-		for _, th in self.own do
-			local used = false
+		local open = self.bus.open(self.parts)
+		for n in H.lies(self) do
+			local used = table.find(open, n) == nil
 			for _, r in self.riders do
-				used = used or r.seat == th.n
+				used = used or r.seat == n
 			end
-			if th.where == "seat" and not used then
-				table.insert(list, th.n)
+			if not used then
+				table.insert(list, n)
 			end
 		end
 		table.sort(list)
@@ -693,6 +689,7 @@ return function(H: any): any
 			if th.falls and self.t >= th.falls then
 				self.stats.fell = (self.stats.fell or 0) + 1
 				drops(self, th, self.bus.SHELVES[th.n])
+				H.pieces(self, "fell", th)
 				th.askAt = self.t + 2
 				changed = true
 			end
@@ -704,8 +701,9 @@ return function(H: any): any
 	-- whoever has got a place under something big stands beside it. It sits down as soon as there is room
 	local function standing(self: any): boolean
 		local changed = false
+		local under = H.lies(self)
 		for _, r in H.list(self) do
-			local stands = blocked(self, r.seat) and not r.up and not r.arms
+			local stands = under[r.seat] ~= nil and not r.up and not r.arms
 			if stands then
 				for _, n in H.openSeats(self) do
 					local mine = false

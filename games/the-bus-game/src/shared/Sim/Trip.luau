@@ -25,6 +25,7 @@ local Kind = require("./Kind") :: (any) -> any
 local Leaver = require("./Leaver") :: (any) -> any
 local Papers = require("./Papers")
 local Lull = require("./Lull") :: (any) -> any
+local Mess = require("./Mess") :: any
 local Petrol = require("./Petrol") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
 local Reach = require("./Reach")
@@ -40,6 +41,7 @@ Trip.__index = Trip
 -- The pieces of part B, each in a file of its own. H is what they may use from here. A piece that is switched off in
 -- Config.PART_B is never asked
 local H = {} :: any
+local MESS = Mess.piece(H)
 local PIECES: { { id: string, piece: any } } = {
 	{ id = "thief", piece = Thief(H) },
 	{ id = "pranks", piece = Pranks(H) },
@@ -55,6 +57,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "twists", piece = Twist.piece(H) },
 	{ id = "check", piece = Check(H) },
 	{ id = "shelf", piece = Shelf(H) },
+	{ id = "mess", piece = MESS },
 	{ id = "keeps", piece = Keepsakes.piece(H) },
 	{ id = "lull", piece = Lull(H) }, -- after everybody who plans something on a road
 	{ id = "hum", piece = Hum.piece(H) },
@@ -345,6 +348,10 @@ export type Trip = {
 	lazy: (Trip) -> boolean,
 	active: (Trip) -> number,
 	finish: (Trip, string) -> (),
+	dampPlace: (Trip, V) -> number,
+	openSeats: (Trip) -> { number },
+	boxPlace: (Trip, R) -> number?,
+	lies: (Trip) -> { [number]: any },
 	test: (Trip, string, any) -> boolean,
 }
 
@@ -562,15 +569,7 @@ local function layDown(self: Trip, item: string, at: V?)
 	if item == "blanket" then
 		k.dry += 1
 	else
-		local best, far = 1, math.huge
-		for n = 1, 12 do
-			local d = self.bus.SEATS[n].at.Position - (at or self.bus.IN)
-			local q = d.X * d.X + d.Z * d.Z
-			if q < far then
-				best, far = n, q
-			end
-		end
-		table.insert(k.damp, best)
+		table.insert(k.damp, Trip.dampPlace(self, at or self.bus.IN))
 	end
 	rackTold(self)
 end
@@ -1151,8 +1150,19 @@ function Trip.feel(self: Trip, user: number, steer: any, slow: any, arms: any)
 end
 
 -- ---------------------------------------------------------------- who sits where
+-- What lies on which seat. One rule for everything, now and later: a place counts as taken as long as something lies there, for
+-- kids, for the crew and for the next thing. A piece that puts something on a seat says so in `blocks(self, taken)`
+local function lies(self: Trip): { [number]: any }
+	local taken = {}
+	for _, n in if self.rack then self.rack.damp else {} do
+		taken[n] = "damp"
+	end
+	pieces(self, "blocks", taken)
+	return taken
+end
+Trip.lies = lies
 local function openSeats(self: Trip): { number }
-	local taken, mine = {}, {} :: { [number]: boolean }
+	local taken: { [number]: any }, mine: { [number]: boolean } = lies(self), {}
 	for _, r in self.riders do
 		taken[r.seat] = true
 	end
@@ -1161,7 +1171,6 @@ local function openSeats(self: Trip): { number }
 			mine[m.seat] = true
 		end
 	end
-	pieces(self, "blocks", taken)
 	local l = {}
 	for _, n in self.bus.open(self.parts) do
 		if not taken[n] and not mine[n] then
@@ -1177,6 +1186,7 @@ local function openSeats(self: Trip): { number }
 	end
 	return l
 end
+Trip.openSeats = openSeats
 local function neighbour(n: number): number
 	return if n % 2 == 1 then n + 1 else n - 1
 end
@@ -1246,12 +1256,51 @@ local function board(self: Trip, w: any, how: string, seat: number?): R?
 	pieces(self, "boarded", r)
 	return r
 end
+-- Where a damp blanket lies: the nearest seat within a bench that is free, else in the aisle beside it (BusPlan.damp). Never on
+-- anybody, and never two in one place
+function Trip.dampPlace(self: Trip, at: V): number
+	local k = self.rack :: Rack
+	local taken = lies(self)
+	for _, r in self.riders do
+		taken[r.seat] = true
+	end
+	for _, m in self.members do
+		taken[m.seat or 0] = true
+	end
+	local seats, floor, far, off = nil :: number?, 101, 3, math.huge
+	for n = 1, 12 do
+		local d = flat(seatAt(self, n), at)
+		if not taken[n] and d < far then
+			seats, far = n, d
+		end
+		if d < off and not table.find(k.damp, 100 + n) then
+			floor, off = 100 + n, d
+		end
+	end
+	return seats or floor
+end
+Trip.board = board
+-- For the drawing box (feat/bus-drawing-time) and whatever else a kid keeps beside itself: the seat beside it, or nil = on its
+-- lap. Ask anew every time it is shown: nothing is reserved, so whoever needs the place gets it, and the box is on the lap then
+function Trip.boxPlace(self: Trip, r: R): number?
+	local n = neighbour(r.seat)
+	if table.find(self.bus.open(self.parts), n) == nil or lies(self)[n] or seatOf(self, n) then
+		return nil
+	end
+	for _, m in self.members do
+		if m.seat == n then
+			return nil
+		end
+	end
+	return n
+end
 -- it goes, and nobody fights with it any more
 local function kickOff(self: Trip, r: R)
 	local real = r.blanket and not r.copied
 	r.blanket, r.dampAt, r.copied = nil, nil, nil
 	if real and self.rack then
-		table.insert(self.rack.damp, r.seat)
+		tell(self, "kicked", { id = r.rider.id })
+		table.insert(self.rack.damp, Trip.dampPlace(self, seatAt(self, r.seat)))
 		rackTold(self)
 	end
 end
@@ -1471,7 +1520,7 @@ function Trip.openJobs(self: Trip): number
 			break
 		end
 	end
-	if #self.mess > 0 then
+	if Mess.puddles(self.mess) > 0 then
 		n += 1
 	end
 	n += pieces(self, "jobs") or 0
@@ -1600,15 +1649,8 @@ local function window(self: Trip, n: number, open: boolean?, curtain: boolean?, 
 	end
 	tell(self, "window", { n = n, open = w.open, curtain = w.curtain, by = by })
 end
-local function spill(self: Trip, at: V)
-	if #self.mess >= 4 then
-		return
-	end
-	self.messId += 1
-	at = self.bus.stand(at) -- nobody can wipe under a bench: it runs into the aisle
-	local m = { id = self.messId, at = at }
-	table.insert(self.mess, m)
-	tell(self, "mess", { id = m.id, at = at })
+local function spill(self: Trip, at: V, what: string?)
+	MESS.lay(self, what or "water", at) -- nobody can wipe under a bench: it runs into the aisle
 end
 
 -- ---------------------------------------------------------------- aliens
@@ -1829,7 +1871,7 @@ local function mischief(self: Trip, a: Alien)
 		window(self, best, true)
 	elseif what == "spill" then
 		local side = if at.X < 0 then 3 else -3
-		spill(self, at + self.right * side)
+		spill(self, at + self.right * side, "cocoa")
 	end
 	tell(self, "mischief", { what = what, at = at, with = with })
 	pieces(self, "prank", at)
@@ -3059,7 +3101,7 @@ local function roadStep(self: Trip, dt: number)
 				if full >= 1 then
 					self.mugs[i], self.filling[i] = 0, false
 					tell(self, "mug", { n = i, full = 0 })
-					spill(self, bus.MUGS[i] + self.right * 3)
+					spill(self, bus.MUGS[i] + self.right * 3, "cocoa")
 				end
 			end
 		end
@@ -3141,6 +3183,9 @@ local function troubleStep(self: Trip)
 			self.work = nil
 			setDoor(self, false)
 			rope(self)
+			if job.id == "mud" then
+				pieces(self, "muddied")
+			end
 			phase(self, "road")
 		end
 		return
@@ -3184,7 +3229,11 @@ local function workshopStep(self: Trip)
 	-- With a stranger there is a clock, and when it is over the bus leaves, also with nobody at the wheel
 	local all = allInside(self)
 	local late = self.leaveAt ~= nil and self.t > self.leaveAt
-	if self.driver and all and self.t - self.driverAt > 1.2 or self.hornAt and self.t > self.hornAt or late then
+	if
+		self.driver and all and not next(self.holds) and self.t - self.driverAt > 1.2
+		or self.hornAt and self.t > self.hornAt
+		or late
+	then
 		self.hornAt = nil
 		setDoor(self, false)
 		self.ropeAt = self.t + (if all then 0.3 else 0.5)
@@ -3224,10 +3273,10 @@ local function holdOf(self: Trip, m: Member?, job: string): (number, V?, number)
 		if self.phase == "caught" or self.t > self.relit + self.tune.RELIGHT then
 			return if self.parts.lamps then 2 else 3, self.bus.LAMPS[n], 5
 		end
-	elseif kind == "mess" and n and (not m or not m.item or m.item == "mop") then
+	elseif kind == "mess" and n and (not m or not m.item or Mess.TOOLS[m.item]) then
 		for _, x in self.mess do
 			if x.id == n then
-				return if m and m.item == "mop" then 1 else 2.2, x.at, 5
+				return Mess.seconds(x, m and m.item, self.tune), x.at, 5
 			end
 		end
 	elseif kind == "lever" and self.pullTo then
@@ -3330,9 +3379,11 @@ local function finished(self: Trip, job: string, by: number)
 		for i, x in self.mess do
 			if x.id == n then
 				table.remove(self.mess, i)
-				tell(self, "clean", { id = n })
-				credit(self, by, "fixer", 0.5, "mess")
-				setLead(self, self.tune.CLEAN, "clean")
+				credit(self, by, if counts(self) then "fixer" else nil, 0.5, "mess")
+				if counts(self) then
+					setLead(self, self.tune.CLEAN, "clean")
+				end
+				MESS.wiped(self, x, by)
 				break
 			end
 		end
@@ -3682,7 +3733,7 @@ local function use(self: Trip, m: Member, job: string)
 			self.boxEscapeAt = nil
 		end
 		tell(self, "lid", { open = self.boxOpen, by = m.user, boxed = self.boxed })
-	elseif kind == "blanket" or kind == "mop" or kind == "broom" then
+	elseif kind == "blanket" or Mess.TOOLS[kind] then
 		local at = if kind == "blanket" then bus.BLANKETS.Position else bus.BROOM.Position
 		if not near(self, m, at, 5) then
 			return no()
@@ -3706,7 +3757,7 @@ local function use(self: Trip, m: Member, job: string)
 	elseif kind == "damp" and n and self.rack then
 		local k = self.rack :: Rack
 		local i = table.find(k.damp, n)
-		if not i or m.item == "alien" or not near(self, m, seatAt(self, n), 5) then
+		if not i or m.item == "alien" or not near(self, m, bus.damp(n), 5) then
 			return no()
 		end
 		drop(self, m)
@@ -3964,6 +4015,7 @@ for name, f in
 		legStart = legStart,
 		allInside = allInside,
 		openSeats = openSeats,
+		lies = lies,
 		byId = byId,
 		dangerEnd = dangerEnd,
 		length = Trip.length,
@@ -4103,6 +4155,9 @@ function Trip.step(self: Trip, dt: number): { Event }
 	end
 	local p = self.phase
 	if p == "workshop" then
+		if not self.finished then
+			holds(self, dt) -- the bus is cleaned here
+		end
 		workshopStep(self)
 	elseif p ~= "over" and #self.order > 0 then
 		holds(self, dt)

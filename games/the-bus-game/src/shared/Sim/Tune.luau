@@ -360,6 +360,30 @@ Tune.KEEP_FIRST = 0.5 -- the first thing comes on trip 1 so often, else on trip 
 Tune.KEEP = 0.88 -- later so many trips bring one
 Tune.KEEP_MOOD = 0.5 -- whoever had a bad ride leaves nothing
 
+-- ---------------------------------------------------------------- what is left behind in the bus (Sim/Mess)
+Tune.MESS = {
+	FROM = 3, -- before this trip there are only puddles, and Lou takes them away
+	MOST = 8, -- spots in the whole bus
+	PUDDLES = 4, -- wet ones that a trip makes
+	APART = 2.3, -- studs between two of them
+	TOOL = 1, -- seconds with the right one of mop, broom and cloth ...
+	PAWS_ONLY = 2.2, -- ... and with empty paws or another one
+	DRIED = 4, -- so many times as long for what is no fresh puddle (scripts/clean measures how long a crew needs)
+	MESSY = 2, -- so many spots: kids step round them and say so
+	FILTHY = 5,
+	CLEAN_MOOD = 0.04, -- a kid gets on a clean bus
+	FILTHY_MOOD = -0.08,
+	HUM_AFTER = 3, -- instead of HUM_AFTER, on a clean bus
+	SAYS = 2, -- so many kids say something about it, on one trip
+	COMPLAIN = 0.35, -- so many of the kids who got on a filthy bus tell their parents
+	COINS = 0.15, -- the most of the pay of a trip that a filthy bus costs
+	RAIN = 45, -- with the storm that close it rains at the stops
+	PAWS = 0.9, -- so many of the stops in the rain leave prints
+	WRAPPER = 0.8, -- so many candies leave their paper
+	STICKY = 0.3, -- ... and so many of the kids that had one leave something on the seat
+	LOU = 7, -- seconds after the bus has come in
+}
+
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }
 Tune.PAY_ROAD = 1.4

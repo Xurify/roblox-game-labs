@@ -42,6 +42,7 @@ export type Item =
 	| "mop"
 	| "extinguisher"
 	| "broom"
+	| "rag" -- the cloth for sticky seats
 	| "bread"
 	| "plank"
 	| "cork"
@@ -194,7 +195,8 @@ export type State = {
 	riders: { Seated },
 	things: { Thing },
 	mugs: { number }, -- 0 empty to 1 full, two (four with "cocoa2")
-	mess: { { id: number, at: Vector3 } },
+	-- what lies about until somebody cleans it (Sim/Mess). seat = on this seat, old = from an earlier trip
+	mess: { { id: number, at: Vector3, what: string, seat: number?, old: boolean? } },
 	leaks: { number }, -- open ones, places in BusPlan.LEAKS
 	boxed: number, -- aliens in the Lost and Found box
 	cards: { string }, -- kids whose card the crew holds
@@ -204,7 +206,7 @@ export type State = {
 	shelf: { list: { Own }, stands: { number } }?, -- stands = kids who wait beside a place that is blocked
 	checks: { { id: number, by: number, card: Card } }?, -- who looks at whose card just now
 	missing: { { what: Loot, n: number?, id: number? } }, -- not in its place. id = still in the bag of this kid, nil = gone until the run ends
-	-- the blankets: how many are dry on the pile, how dry each one on the rack is (0 to 1), seats with a damp one,
+	-- the blankets: how many are dry on the pile, how dry each one on the rack is (0 to 1), where the damp ones lie (BusPlan.damp),
 	-- pushed out of the mirror. nil = as many as you like
 	rack: { dry: number, hang: { number }, damp: { number }, aside: boolean }?,
 	parts: { [string]: boolean }, -- what the bus has now, from everybody on board

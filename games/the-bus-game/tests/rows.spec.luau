@@ -225,7 +225,7 @@ return function(t)
 						end
 						t.ok(taken, "somebody sits at the aisle and the window is free: " .. d.seat)
 						alone += 1
-					elseif e[1] == "mess" then
+					elseif e[1] == "mess" and not d.seat then
 						t.ok(math.abs(d.at.X) <= 3.91, "a puddle at x " .. d.at.X)
 						if d.at.Z > P.ROW_Z[1] and d.at.Z < P.ROW_Z[5] then
 							t.ok(math.abs(d.at.X) + 1.05 <= P.AISLE_X, "a puddle under a bench: x " .. d.at.X)

@@ -32,6 +32,7 @@ BusPlan.LOG_BOOK = CFrame.new(-8.3, 5.2, -15.6) * CFrame.Angles(0, -math.pi / 2,
 BusPlan.LIGHT_SWITCH = CFrame.new(-2.3, 5.4, -14.7) -- on the end of the board behind the driver
 BusPlan.BLANKETS = CFrame.new(-6.4, 3, -13.2) -- behind the driver
 BusPlan.BROOM = CFrame.new(8.2, 3, -12.6) -- broom and mop, beside the door
+BusPlan.CLOTH = CFrame.new(8.2, 4.7, -12.6) -- the cloth for sticky seats, between the two
 BusPlan.PERISCOPE = CFrame.new(1.8, 8, -18)
 
 -- ---------------------------------------------------------------- back
@@ -157,6 +158,16 @@ function BusPlan.stand(at: Vector3): Vector3
 	local rows = at.Z > BusPlan.ROW_Z[1] + BusPlan.BENCH.FRONT and at.Z < BusPlan.ROW_Z[5] + BusPlan.BENCH.END
 	local most = if rows then BusPlan.AISLE_X - 1.1 else 3.9
 	return v3(math.clamp(at.X, -most, most), 0, at.Z)
+end
+
+-- where a damp blanket lies: 1 to 26 on that seat, from 101 on in the aisle beside seat n - 100, when somebody or something is there
+function BusPlan.damp(n: number): Vector3
+	if n <= 100 then
+		return BusPlan.SEATS[n].at.Position
+	end
+	local s = BusPlan.SEATS[math.clamp(n - 100, 1, #BusPlan.SEATS)]
+	-- the two of one bench beside each other, clear of the middle where everybody walks
+	return v3(if s.side == "L" then -2.5 else 2.5, 0, BusPlan.ROW_Z[s.row] + (if n % 2 == 0 then 1 else -1))
 end
 
 -- the shelf over this seat. The last row on the right has none: the one in front of it

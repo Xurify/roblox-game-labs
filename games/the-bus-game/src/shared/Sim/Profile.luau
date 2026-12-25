@@ -3,7 +3,9 @@
 No Roblox globals. Everything a loaded save says is checked, so an old or broken one never stops the game. ]]
 local Own = require("./Own")
 local Keepsakes = require("./Keepsakes")
+local Mess = require("./Mess")
 local Town = require("../Town")
+local Tune = require("./Tune")
 
 local Profile = {}
 
@@ -27,6 +29,7 @@ export type Data = {
 	set: { [string]: number }, -- the settings, 0 to 1 each. Only what was changed
 	kept: { [string]: string }, -- kid -> what it forgot on the bus while you were there. Only one of the crew keeps it
 	keeps: { string }, -- what kids have left in your bus, the oldest first: Sim/Keepsakes. Never more than there are places
+	dirt: { string }, -- what lies about in the bus you rode in last: Sim/Mess
 }
 
 Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
@@ -190,6 +193,7 @@ function Profile.new(): Data
 		set = {},
 		kept = {},
 		keeps = {},
+		dirt = {},
 	}
 end
 
@@ -272,6 +276,7 @@ function Profile.read(raw: any): Data
 	end
 	Profile.choose(d, raw.set)
 	d.keeps = Keepsakes.read(raw.keeps)
+	d.dirt = Mess.read(raw.dirt, Tune.MESS.MOST)
 	d.nikita = if raw.nikita == "driver" or raw.nikita == "boss" then raw.nikita else nil
 	each(raw.kept, function(k, v)
 		if Town.KIDS[k] and type(v) == "string" and Own.IS[v] then
@@ -328,6 +333,10 @@ function Profile.merge(saved: any, session: Data): Data
 		if k then
 			Keepsakes.add(d.keeps, k.what, k.kid, k.look)
 		end
+	end
+	-- the bus of this session is the newer one, if it has been anywhere
+	if s.trips > 0 or #s.dirt > 0 then
+		d.dirt = s.dirt
 	end
 	d.nikita = s.nikita or d.nikita
 	return Profile.read(d) -- the limits again

@@ -99,6 +99,7 @@ return function(H: any): any
 			elseif r.sneezes and not r.up and self.t > r.sneezeAt then
 				r.sneezeAt = self.t + 9 + self.rng:next() * 7
 				H.tell(self, "sneeze", { id = id })
+				H.pieces(self, "sneezed", r)
 			end
 		end
 	end

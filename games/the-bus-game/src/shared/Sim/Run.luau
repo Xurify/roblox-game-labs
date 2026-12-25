@@ -8,6 +8,7 @@ book, ends and begins runs. Everything else goes to Sim/Trip. No Roblox globals:
   run:act(user, topic, a, b), run:feel(...), run:place(user, at)
   run:step(dt) -> events        as Trip.step
   run.changed(user, data)       set it: this profile has to be saved ]]
+local Mess = require("./Mess")
 local Papers = require("./Papers")
 local Keepsakes = require("./Keepsakes")
 local Plan = require("./Plan")
@@ -56,7 +57,9 @@ export type Run = {
 	fuel: number?, -- the tank, from trip to trip
 	friends: { [string]: boolean }, -- the dangers that got a kind answer in this run
 	twist: string?, -- the tester panel wants this one ("" = none)
+	dirt: { Mess.Spot }, -- what lies about in the bus. It stays until somebody cleans it
 	keeps: { string }, -- what hangs in the bus on this trip, from everybody on board. New things come with the next one
+	lou: string?, -- what he says about the floor, once
 	gift: number?, -- the trip after which Lou has just bolted something on for nothing
 
 	join: (Run, number, Profile.Data, any?) -> (),
@@ -85,7 +88,7 @@ function Run.new(env: any): Run
 	self.begun = 0 -- a trip that begins again has the same number as the lost one: this tells them apart
 	self.lead, self.road, self.kids = self.tune.LEAD, "easy", 0
 	self.bolting, self.missing, self.friends = {}, {}, {}
-	self.strange, self.keeps = false, {}
+	self.strange, self.keeps, self.dirt = false, {}, {}
 	Run.prepare(self)
 	return self
 end
@@ -129,6 +132,51 @@ local function kept(self: Run): { any }
 				seen[kid] = true
 				table.insert(list, { kid = kid, what = what, user = o.user })
 			end
+		end
+	end
+	return list
+end
+
+-- ---------------------------------------------------------------- what lies about
+-- Trips 1 and 2 are cleaned by Lou, so there is nothing to keep
+local function dirtStays(self: Run): boolean
+	return self.number >= self.tune.MESS.FROM and self.trip.on.mess == true
+end
+local function saveDirt(self: Run)
+	local list = {}
+	for _, m in self.dirt do
+		table.insert(list, Mess.pack(m))
+	end
+	for _, o in self.list do
+		o.data.dirt = table.clone(list)
+		self.changed(o.user, o.data)
+	end
+end
+local function sweep(self: Run)
+	self.dirt = {}
+	saveDirt(self)
+end
+-- the bus as this one has left it
+local function oldDirt(self: Run, data: Profile.Data)
+	self.dirt = {}
+	local one: any = (self.bus.HANDLES[2] - self.bus.HANDLES[1]) / 12
+	local back: any = (self.bus.CREW_OUT[1] - self.bus.CREW_OUT[2]) / 12
+	for i, raw in data.dirt do
+		local m = Mess.unpack(raw, self.bus, function(x: number, z: number)
+			return one * x + back * z
+		end)
+		if m and #self.dirt < self.tune.MESS.MOST then
+			m.id = i
+			table.insert(self.dirt, m)
+		end
+	end
+end
+-- what can be reached with these parts: no seat that is folded up
+local function dirtHere(self: Run, parts_: { [string]: boolean }): { Mess.Spot }
+	local open, list = self.bus.open(parts_), {}
+	for _, m in self.dirt do
+		if not m.seat or table.find(open, m.seat) then
+			table.insert(list, m)
 		end
 	end
 	return list
@@ -249,11 +297,14 @@ function Run.prepare(self: Run)
 		nikita = self.nikita,
 		gift = self.gift,
 		keep = keeps(self),
+		dirt = dirtHere(self, all),
+		lou = self.lou,
 		after = old and old.finished and old.plan.trip or nil,
 		homes = if old and old.finished then #old.home else 0,
 		on = self.env.on,
 	})
 	self.trip = trip
+	self.lou = nil
 	trip.warm = warm
 	-- whoever sits at the wheel stays there
 	if old and old.driver and trip.members[old.driver] then
@@ -367,6 +418,9 @@ function Run.join(self: Run, user: number, data: Profile.Data, o: any?)
 		stripe = if data.animal == "" then (#self.list % 6) + 1 else data.stripe,
 		bot = o and o.bot,
 	}
+	if #self.list == 0 and waits(self) then
+		oldDirt(self, data)
+	end
 	table.insert(self.list, one)
 	if waits(self) then
 		-- the plan is for as many as sit in the bus when the gate opens
@@ -395,6 +449,9 @@ function Run.found(self: Run, user: number, saved: any)
 		(o.data :: any)[k] = v
 	end
 	if waits(self) then
+		if #self.list == 1 and #self.dirt == 0 then
+			oldDirt(self, o.data)
+		end
 		Run.prepare(self)
 		all(self)
 	end
@@ -429,7 +486,7 @@ function Run.leave(self: Run, user: number)
 		-- the last one is gone: the next one finds a new bus
 		self.star, self.strange, self.leaveAt = nil, false, nil
 		self.stage, self.number, self.caught, self.kids = 1, 1, 0, 0
-		self.missing, self.friends, self.fuel = {}, {}, nil
+		self.missing, self.friends, self.fuel, self.dirt = {}, {}, nil, {}
 		self.lead, self.road = self.tune.LEAD, "easy"
 		Run.prepare(self)
 	elseif waits(self) then
@@ -480,7 +537,7 @@ local function remark(trip: any): any
 		elseif trip.did_foam then "acc:1"
 		elseif s.boxed > 1 then "aliens"
 		elseif s.bumps > 3 then "bumpy"
-		elseif #trip.mess > 1 then "cocoa"
+		elseif Mess.puddles(trip.mess) > 1 then "cocoa"
 		elseif dark > 2 then "lamp"
 		elseif trip.rack and #trip.rack.damp > 1 then "damp"
 		elseif s.gave == 0 and s.wrong == 0 and s.dangersWrong == 0 and #trip.missed == 0 then "clean"
@@ -712,6 +769,10 @@ function Run.step(self: Run, dt: number): { any }
 				end
 			end
 		end
+		if (e[1] == "mess" or e[1] == "clean") and dirtStays(self) then
+			self.dirt = table.clone(trip.mess)
+			saveDirt(self)
+		end
 		if e[1] == "bye" and e[2].gift then
 			give(self, e[2].kid, e[2].gift)
 		end
@@ -729,6 +790,7 @@ function Run.step(self: Run, dt: number): { any }
 				tell(self, "log", { id = e[2].id, by = e[2].by })
 			end
 		elseif e[1] == "over" then
+			sweep(self) -- Lou has fetched the bus and gone over it: whoever has lost a trip begins with a clean one
 			credit(self, true)
 			local base = e[2]
 			for _, o in self.list do
@@ -744,6 +806,9 @@ function Run.step(self: Run, dt: number): { any }
 		end
 	end
 	if before == "workshop" and trip.phase == "road" then
+		if not dirtStays(self) and #self.dirt > 0 then
+			sweep(self) -- an old one, and a crew that begins with trip 1 again
+		end
 		tell(self, "say", { line = Run.opening(self), by = "radio" })
 	end
 	if trip.finished then
@@ -764,6 +829,10 @@ function Run.step(self: Run, dt: number): { any }
 		self.missing = {}
 		for _, x in trip.missing do
 			table.insert(self.missing, { what = x.what, n = x.n })
+		end
+		if not dirtStays(self) then
+			sweep(self)
+			self.lou = "mch_mop_" .. math.min(trip.plan.trip, 2)
 		end
 		self.number += 1
 		self.road = "easy"

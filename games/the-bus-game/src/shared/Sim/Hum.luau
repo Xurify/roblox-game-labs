@@ -148,8 +148,11 @@ function Hum.piece(H: any): any
 			self.humSince = self.t
 			return
 		end
+		-- on a clean bus it begins sooner
+		local clean = self.on.mess and self.plan.trip >= self.tune.MESS.FROM and #self.mess < self.tune.MESS.MESSY
+		local after = if clean then self.tune.MESS.HUM_AFTER else self.tune.HUM_AFTER
 		local soon = if self.lull then math.min(self.humAt, self.humEnd + self.tune.HUM_LULL) else self.humAt
-		if self.t < soon or self.t - self.humSince < self.tune.HUM_AFTER or self.stats.hums >= self.humMost then
+		if self.t < soon or self.t - self.humSince < after or self.stats.hums >= self.humMost then
 			return
 		end
 		local list = singers(self)

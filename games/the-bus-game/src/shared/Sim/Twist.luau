@@ -153,7 +153,7 @@ function Twist.piece(H: any): any
 			c.left -= 1
 			c.tilt = 0
 			c.side = -c.side
-			H.spill(self, self.bus.CAKE + H.vec(self, -2.4, 0))
+			H.spill(self, self.bus.CAKE + H.vec(self, -2.4, 0), if self.on.mess then "crumbs" else nil)
 			c.told = self.t
 			told(self)
 		end

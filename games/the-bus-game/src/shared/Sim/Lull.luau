@@ -4,6 +4,7 @@ wish, trouble, danger or call. A trip never gets longer by it: a tree further do
 From the stop before it nobody wishes for anything new, so that what is open can be finished; while something is open it waits,
 and when it can not begin at all, the next road that fits is asked. Two or three windows are foggy, whoever likes wipes them.
 A piece of Sim/Trip: H is what Trip lends it. Everything that begins something by itself looks at `self.hushed`. ]]
+local Mess = require("./Mess")
 local Rng = require("./Rng")
 
 return function(H: any): any
@@ -185,7 +186,7 @@ return function(H: any): any
 				return true
 			end
 		end
-		return #self.mess > 0 or #self.leaks > 0 or (H.pieces(self, "jobs") or 0) > 0
+		return Mess.puddles(self.mess) > 0 or #self.leaks > 0 or (H.pieces(self, "jobs") or 0) > 0
 	end
 	local function calm(self: any): boolean
 		return self.phase == "road"
