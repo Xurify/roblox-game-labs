@@ -56,4 +56,26 @@ function Clear.pick(boxes: { Rect }, keep: { Keep }, now: number?): (number, num
 	return best, least
 end
 
+-- Tracer width, lifetime and transparency: your own shots read bold, while other machines'
+-- tracers stay thin and fade further when crossing close to the lens.
+function Clear.tracerStyle(
+	baseWidth: number,
+	baseLife: number,
+	mine: boolean,
+	camDist: number
+): (number, number, number)
+	if mine then
+		return baseWidth, baseLife, 0.05
+	end
+	local far = math.clamp((camDist - 12) / 40, 0, 1)
+	local width = baseWidth * (0.12 + 0.34 * far)
+	local life = baseLife * 0.65
+	local transparency = 0.68 - 0.38 * far
+	return width, life, transparency
+end
+
+function Clear.allowTracerSmoke(mine: boolean, camDist: number): boolean
+	return mine or camDist > 36
+end
+
 return Clear

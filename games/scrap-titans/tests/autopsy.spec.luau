@@ -224,4 +224,19 @@ return function(t)
 		t.eq(#list, 3)
 		t.eq(list[1].pilot, "D")
 	end)
+
+	t.test("rival returns wearing the arm you tore off", function()
+		local bp = BotBuilds.starter("Scrapper", cpuOf)
+		local out, side = Autopsy.wearTornArm(bp, "rail", "ember", kindOf)
+		t.ok(out ~= nil, "trophy arm applied")
+		t.ok(side == "armL" or side == "armR", "placed on an arm socket")
+		local foundTrophy = false
+		for _, block in (out :: any).blocks do
+			if block.id == "rail" and block.paint == "ember" then
+				foundTrophy = true
+				break
+			end
+		end
+		t.ok(foundTrophy, "rival blueprint now wears the torn-off rail arm")
+	end)
 end

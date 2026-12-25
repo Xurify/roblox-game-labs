@@ -343,7 +343,11 @@ function Matches.join(player: Player, now: number?, rival: Story.Foe?): boolean
 	Session.sendMode(st, { tier = tier, team = 1, rival = if rival then rival.pilot else nil })
 	-- The cockpit coaches a first fight by itself.
 	if rival then
-		Net.notify(player, "big", `Rematch against {rival.pilot}`)
+		if rival.trophy then
+			Net.notify(player, "big", `{rival.pilot} bolted back the {rival.trophy} you tore off!`)
+		else
+			Net.notify(player, "big", `Rematch against {rival.pilot}`)
+		end
 	elseif not firstMatch then
 		Net.notify(player, "info", `First to {killTarget} kills wins`)
 	end
@@ -417,6 +421,25 @@ function Matches.onShear(attacker: Mechs.Mech, victim: Mechs.Mech, size: number)
 	local h = if match and attacker.owner then match.humans[attacker.owner] else nil
 	if h and victim.team ~= h.team then
 		h.book.limb = math.max(h.book.limb, size)
+		-- Record the sheared arm weapon/part so the rival can return in the rematch wearing it.
+		local bestId: string? = nil
+		local bestPaint: string? = nil
+		for key, block in victim.blocks do
+			if victim.lostAt[key] then
+				local def = Defs.get(block.id)
+				if def and def.kind == "weapon" then
+					bestId = block.id
+					bestPaint = block.paint
+					break
+				elseif bestId == nil and math.abs(block.x) >= 2 then
+					bestId = block.id
+					bestPaint = block.paint
+				end
+			end
+		end
+		if bestId then
+			Story.tornArm(h.book, victim.pilot, bestId, bestPaint)
+		end
 	end
 end
 

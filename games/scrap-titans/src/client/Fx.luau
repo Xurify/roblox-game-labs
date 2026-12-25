@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Clear = require(ReplicatedStorage.Shared.Sim.Clear)
 local Weight = require(ReplicatedStorage.Shared.Sim.Weight)
 local Art = require(script.Parent.Art)
 local CameraDrive = require(script.Parent.CameraDrive)
@@ -660,7 +661,19 @@ local function blast(pos: Vector3, radius: number, silent: boolean?, mine: boole
 	Fx.Heat = math.min(1, Fx.Heat + 0.12)
 end
 
+local function camDistToSegment(from: Vector3, to: Vector3): number
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return 60
+	end
+	local lens, path = cam.CFrame.Position, to - from
+	local along = math.clamp((lens - from):Dot(path) / math.max(1, path:Dot(path)), 0, 1)
+	return (from + path * along - lens).Magnitude
+end
+
 local function zap(from: Vector3, to: Vector3, mine: boolean)
+	local gap = camDistToSegment(from, to)
+	local width, life, clear = Clear.tracerStyle(0.85, 0.16, mine, gap)
 	local last = from
 	local n = 5
 	for i = 1, n do
@@ -668,7 +681,7 @@ local function zap(from: Vector3, to: Vector3, mine: boolean)
 		if i < n then
 			p += around(1.7)
 		end
-		streak(last, p, rgb(176, 120, 255), 0.85, 0.16)
+		streak(last, p, rgb(176, 120, 255), width, life, nil, clear)
 		last = p
 	end
 	impact(to, rgb(170, 120, 255), 0.8)
@@ -706,20 +719,9 @@ local function tracer(item: { any })
 	if r and r.side == "foe" and weapon ~= "rail" then
 		color = rgb(255, 96, 60)
 	end
-	if mine then
-		streak(from, hit, color, look.width, look.life)
-	else
-		-- Other machines' shots stay thin, and thinner still where they cross right in front of the lens.
-		local cam = workspace.CurrentCamera
-		local gap = 60
-		if cam then
-			local lens, path = cam.CFrame.Position, hit - from
-			local along = math.clamp((lens - from):Dot(path) / math.max(1, path:Dot(path)), 0, 1)
-			gap = (from + path * along - lens).Magnitude
-		end
-		local far = math.clamp((gap - 12) / 40, 0, 1)
-		streak(from, hit, color, look.width * (0.14 + 0.4 * far), look.life * 0.7, nil, 0.6 - 0.4 * far)
-	end
+	local gap = camDistToSegment(from, hit)
+	local width, life, clear = Clear.tracerStyle(look.width, look.life, mine, gap)
+	streak(from, hit, color, width, life, nil, clear)
 	local dir = (hit - from)
 	if dir.Magnitude > 1 then
 		dir = dir.Unit
@@ -730,7 +732,7 @@ local function tracer(item: { any })
 			{ size = flash * 1.3, to = flash * 2, c0 = rgb(255, 244, 210), c1 = color, life = 0.08, fade = 0.4 }
 		)
 		glow(from, color, 5, 14)
-		if weapon == "rail" or weapon == "boss_cannon" then
+		if (weapon == "rail" or weapon == "boss_cannon") and Clear.allowTracerSmoke(mine, gap) then
 			local len = (hit - from).Magnitude
 			for i = 1, math.min(10, math.floor(len / 9)) do
 				bit("puff", from + dir * (i * 9), {

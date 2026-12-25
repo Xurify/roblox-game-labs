@@ -637,7 +637,10 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 				leave("battle")
 			end
 		elseif rival then
-			big(`REMATCH {string.upper(rival.pilot)}`, `You {rival.you} - {rival.them} {rival.pilot}`, "red")
+			local sub = if type(rival.trophy) == "string"
+				then `Bolted back the {rival.trophy} · You {rival.you} - {rival.them}`
+				else `You {rival.you} - {rival.them} {rival.pilot}`
+			big(`REMATCH {string.upper(rival.pilot)}`, sub, "red")
 			press = function()
 				leave("rematch")
 			end
