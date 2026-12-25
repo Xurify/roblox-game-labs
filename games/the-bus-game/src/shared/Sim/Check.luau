@@ -56,8 +56,8 @@ return function(H: any): any
 		self.checkedAt = {} :: { [number]: number }
 		self.prankAt = nil
 	end
-	function Check.prank(self: any, at: any)
-		self.prankAt = { at = at, till = self.t + self.tune.PRANK_OPEN }
+	function Check.prank(self: any, spot: any)
+		self.prankAt = { at = spot, till = self.t + self.tune.PRANK_OPEN }
 	end
 	function Check.use(self: any, m: any, kind: string, n: number?): boolean?
 		if kind == "leave" then
