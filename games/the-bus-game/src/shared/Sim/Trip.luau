@@ -24,6 +24,7 @@ local Petrol = require("./Petrol") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
 local Reach = require("./Reach")
 local Rest = require("./Rest") :: (any) -> any
+local Stories = require("./Stories") :: any
 local Thief = require("./Thief") :: (any) -> any
 local Tune = require("./Tune")
 local Twist = require("./Twist") :: any
@@ -47,6 +48,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "calls", piece = Calls(H) },
 	{ id = "air", piece = Air(H) },
 	{ id = "twists", piece = Twist.piece(H) },
+	{ id = "stories", piece = Stories.piece(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -3960,7 +3962,7 @@ local function obey(self: Trip, user: number, topic: any, a: any, b: any)
 			Trip.wheel(self, nil)
 		end
 	elseif topic == "use" and type(a) == "string" and #a < 32 then
-		if self.phase ~= "over" and (self.driver ~= user or a == "horn" or a == "bell") then
+		if self.phase ~= "over" and (self.driver ~= user or a == "horn" or a == "bell" or split(a) == "story") then
 			use(self, m, a)
 		end
 	elseif topic == "hold" and type(a) == "string" and #a < 32 then
@@ -3974,7 +3976,7 @@ local function obey(self: Trip, user: number, topic: any, a: any, b: any)
 			local seconds, at, range = holdOf(self, m, a)
 			if
 				m.item == "kid"
-				or self.driver == user and a ~= "lever" and a ~= "sing"
+				or self.driver == user and a ~= "lever" and a ~= "sing" and split(a) ~= "fakes"
 				or not at
 				or seconds <= 0
 				or not near(self, m, at, range)

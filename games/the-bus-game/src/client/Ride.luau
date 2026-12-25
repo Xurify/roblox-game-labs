@@ -21,6 +21,7 @@ local Goods = require(script.Parent.Folk.Goods)
 local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
 local Twist = require(script.Parent.Twist)
+local Stories = require(script.Parent.Stories)
 
 local Ride = {}
 Ride.begun = false
@@ -83,6 +84,7 @@ local waterLevel: string = "dry"
 local standsAt = false
 local flight: any = nil
 local signs: any = nil
+local tale: any = nil -- the small stories
 local twist: any = nil -- cake, bags, misty mirror, wind
 local peeks: { any } = {}
 local boxPeek: any = nil -- fakes peeking out when the Lost & Found chest is opened
@@ -883,6 +885,8 @@ local function everything(d: any)
 		syncCrew()
 		call(signs, "route", plan, state)
 		priceTags()
+		call(tale, "sync", state)
+		call(tale, "shop", shop)
 		return
 	end
 	for id in figures do
@@ -1031,6 +1035,8 @@ local function everything(d: any)
 		end
 	end
 	Ride.hear("aliens", state)
+	call(tale, "sync", state)
+	call(tale, "shop", shop)
 	call(signs, "route", plan, state)
 	priceTags()
 	brave()
@@ -2517,7 +2523,11 @@ function hear.nikita(d)
 		end
 		D.kit.sound("nikita_helps", BusPlan.MUGS[d.n])
 	end
+	call(tale, "decided")
 	D.kit.moment("nikita", d)
+end
+function hear.story(d)
+	call(tale, "hear", d)
 end
 -- ---------------------------------------------------------------- a kid who has had enough
 local ATDOOR = BusPlan.IN + v3(-1.6, 0, 2)
@@ -2645,6 +2655,9 @@ function hear.trouble(d)
 	end
 end
 function hear.work(d)
+	if string.sub(d.job, 1, 6) == "fakes:" then
+		return -- two levers, one bar: hear.wreck knows how far it is
+	end
 	if d.job == "work" then
 		if state.work then
 			state.work.done = d.done
@@ -2806,7 +2819,12 @@ function hear.wreck(d)
 	end
 	if d.step == "flies" then
 		D.kit.moment("wreck", d)
+	elseif d.step == "lever" then
+		call(signs, "work", "fakes", d.k, {})
+	elseif d.step == "chosen" then
+		call(signs, "work", "fakes", 0, {})
 	end
+	call(tale, "wreck", d)
 end
 function hear.caught(d)
 	call(storm, "caught", if d.on then 1 else 0)
@@ -2994,7 +3012,10 @@ function hear.doubt(d)
 	end
 end
 function hear.say(d)
-	local by: any = d.by
+	if call(tale, "busy", d.line) then
+		return
+	end
+	local by: any = call(tale, "who", d.by) or d.by
 	if type(by) == "number" then
 		local fig = figures[by]
 		by = fig and fig.f
@@ -3100,6 +3121,7 @@ local HOLDS = {
 	sing = true,
 	tug = true,
 	mend = true,
+	fakes = true,
 	cake = true,
 	wipe = true,
 }
@@ -3667,6 +3689,7 @@ local function offers(): { [string]: any }
 	if dangerInfo and dangerInfo.id == "lanternfish" and state.lit then
 		add("switch", BusPlan.LIGHT_SWITCH.Position, "lights_off", { range = 9, near = 0.24 })
 	end
+	call(tale, "offers", add, item)
 	local broken = state.wreck
 	if phase == "stop" and broken and broken.step == "broken" then
 		for n, at in BusPlan.MEND do
@@ -3901,6 +3924,7 @@ function Ride.step(dt: number)
 				and (position(fig) - BusPlan.SEATS[fig.seat].at.Position).Magnitude < 2.2
 		end)
 	end
+	call(tale, "step", dt, speed)
 	for name, v in visitors do
 		call(v, "step", dt)
 		if name == "nikita" and not visitors.boss and state.nikita ~= "driver" then
@@ -4114,7 +4138,10 @@ function Ride.start(deps: any)
 			else
 				call(signs, "bubble", line, by, words)
 			end
-			D.sound("say_" .. string.match(line, "^%a+") :: string)
+			local kind = string.match(line, "^%a+") :: string
+			-- the stories have the voice of the kids, the fakes of trip 20 their own
+			local voice = if kind == "st" then "k" elseif kind == "t" then "a" else kind
+			D.sound("say_" .. voice)
 		end,
 		folk = D.folk,
 		things = D.things,
@@ -4131,6 +4158,29 @@ function Ride.start(deps: any)
 	mark("signs")
 	twist = Twist.new(kit)
 	Ride.twist = twist
+	tale = Stories.new(kit, {
+		here = here,
+		away = away,
+		odo = function(): number
+			return odo
+		end,
+		start = function(): number
+			return legStart
+		end,
+		-- the first two of this name who waited here
+		rider = function(kid: string): any
+			for _, w in if plan and state and state.leg > 0 then plan.legs[state.leg].stop.waiting else {} do
+				if w.rider.kid == kid then
+					local fig = figures[w.rider.id]
+					return fig and fig.f
+				end
+			end
+			return nil
+		end,
+		visitor = function(name: string): any
+			return visitors[name]
+		end,
+	})
 	Ride.signs = signs
 	-- Folded benches show chalk drawings underneath; no masking-tape sign needed.
 	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand

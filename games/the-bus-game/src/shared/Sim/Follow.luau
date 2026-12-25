@@ -295,11 +295,35 @@ function on.wreck(state, d)
 	if d.step == "broken" then
 		state.wreck = { step = d.step, done = { 0, 0, 0 }, box = d.box }
 		state.boxed = 0
+	elseif state.wreck and (d.step == "lever" or d.step == "chosen") then
+		state.wreck.lever = if d.step == "lever" then d else nil
+		state.wreck.how = d.how
+		state.fakes = d.how or state.fakes
 	elseif state.wreck then
 		state.wreck.step = if d.step == "mended" then state.wreck.step else d.step
 		if d.n then
 			state.wreck.done[d.n] = 1
 		end
+	end
+end
+-- a step of a small story, and the fakes who have stayed
+function on.story(state, d)
+	state.stories = state.stories or {}
+	if d.step == "on" then
+		state.story = { id = d.id, n = d.n }
+	elseif d.step == "ask" and state.story then
+		state.story.ask = d.what
+	elseif d.step == "did" and state.story then
+		state.story.ask, state.story.how = nil, d.how
+		state.aboard = if d.id == "nikita" and d.how == "ride" then d.n else state.aboard
+	elseif d.step == "done" then
+		state.stories[d.id] = math.max(state.stories[d.id] or 0, d.n)
+	elseif d.step == "off" then
+		state.story = nil
+	elseif d.step == "leaves" then
+		state.aboard = nil
+	elseif d.step == "guests" then
+		state.guests = d.n
 	end
 end
 function on.broken(state, d)

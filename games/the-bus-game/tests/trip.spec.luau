@@ -1320,6 +1320,7 @@ return function(t)
 			for _, how in { "dark", "cocoa", "point", "nothing" } do
 				local trip, pass = go({ 1, 2 }, { trip = if how == "dark" then 5 else 10 })
 				kids(trip)
+				trip.stories.nikita = 3 -- the boss only asks about somebody they have met
 				trip.troubleDone, trip.dangerDone, trip.stations, trip.nail = true, true, {}, nil
 				trip.bossLeg = trip.leg
 				trip.plan.legs[trip.leg].wave = nil

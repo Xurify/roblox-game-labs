@@ -985,6 +985,16 @@ function Bot.tasks(self: Bot): { Task }
 	end
 	-- trip 20: the broken bus of the fakes
 	local wreck = (trip :: any).wreck
+	if wreck and wreck.step == "choose" and phase == "stop" then
+		-- they pull along with whoever has a paw on a lever already
+		local n = if wreck.hands[2] > 0 and wreck.hands[1] == 0 then 2 else 1
+		add("fakes" .. n, bus.ROUTE.Position, 40, function()
+			Bot.go(self, floor(self, bus.LEVER.Position))
+			Bot.hold(self, "fakes:" .. n, 5, function()
+				return wreck.step == "choose"
+			end)
+		end, 4)
+	end
 	if wreck and wreck.step == "broken" and phase == "stop" then
 		for n, k in wreck.done do
 			if k < 1 then

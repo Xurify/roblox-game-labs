@@ -221,7 +221,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `work` | `job, done: 0..1, by: { user }` | 5 a second while somebody works |
 | `danger` | `id, step: "sign" "here" "right" "wrong" "gone", at?, by?` | |
 | `log` | `id, by` | a new page in the log book |
-| `wreck` | `step: "broken" "mended" "boards" "flies" "gone"`, `n`, `by`, `box` | trip 20, the bus of the fakes: `mend:<n>` is held at `BusPlan.MEND[n]`; `box` = how many come out of the Lost & Found box. Nobody drives on before `gone` |
+| `wreck` | `step: "broken" "mended" "choose" "lever" "chosen" "boards" "flies" "stays" "gone"`, `n`, `by`, `box`, `which`, `k`, `hands`, `need`, `how` | trip 20, the bus of the fakes: `mend:<n>` is held at `BusPlan.MEND[n]`; then everybody holds `fakes:1` (home) or `fakes:2` (stay) for 3 s, `how` = `"home"` or `"stay"`; `box` = how many come out of the Lost & Found box. Nobody drives on before `gone` |
 | `mode` | `to: Water, pull: "now" "done"` | `now` = somebody should pull the lever; `done` = it changes, 6 s |
 | `caught` | `on, need, done, left` | |
 | `horn` | `seconds, by` | 0: only the sound. Above 0: the bus leaves in so many seconds and somebody is still outside |
@@ -325,6 +325,18 @@ Nobody tells you, only a picture without a word appears. The Tapper and the Hitc
 | a cocoa out of the front door while you pass | `kind:hitchhiker` | next time his sign warns of what lies ahead: `danger.warn = dng_hit_kind_<1-6>` |
 | empty paws under the burning machine | `kind:fire` | a burnt cocoa (`carry cocoa`). Any kid loves it: message `kind {id = "burnt", kid}`. The fire still has to be put out |
 Message `kind {id, by, n?, at?, kid?}`; `danger` now also has `kind = true` (he is a friend) and `warn`. Danger models: `d:kind(warn?)` is called when he gets something and when he comes back as a friend.
+
+### The small stories (`stories`, `Sim/Stories`, `client/Stories`)
+At most one step a trip. The people of a story are no passengers: no seat, no card, no rider id, and no message about them names a passenger.
+| Message | Data | Draw |
+|---|---|---|
+| `story` | `step = "on"`, `id = "nikita" "ira" "park"`, `n` | the step begins: figures come |
+| | `step = "ask"`, `what = "visit" "battery" "buttons" "left"` or nil | what can be done now, nil: no longer |
+| | `step = "did"`, `how`, `by?` | `ride` `grab` `battery` `buttons` `left` |
+| | `step = "done"` | told, saved for everybody on board at once; what stays in the bus is there (`Stories.things`) |
+| | `step = "off"`, `done` | the end. `done = false`: it comes again on a later trip |
+| | `step = "leaves"`, `step = "guests"` with `n` | Nikita gets off; so many of the fakes who stayed ride along |
+Jobs (`use`): `story:ride`, `story:grab`, `story:battery`, `story:buttons`. Lines come as `say` with `by = "nikita" "ira" "tessa" "park" "albert" "line" "guest"`. State: `stories = { [id] = steps }`, `story`, `aboard`, `guests`, `fakes`, `nikita`, and `tale` = the step still to come, so that it can be carved. Places: `Stories.spots(BusPlan)`.
 
 ### Stiff with cold (`frozen`, `Sim/Frozen`)
 From trip 3 in half of the storm waves; with one or two players only after the last kid at the curb. `take:<id>`, then `heat` within 7 of the heater under the drying rack. 25 s.

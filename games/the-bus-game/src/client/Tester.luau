@@ -99,6 +99,15 @@ Tester.LIST = {
 		{ "Lou: the radio", "moves", "radio" },
 	},
 	{
+		"Stories",
+		{ "Nikita, next step", "story", "nikita" },
+		{ "Ira and Tessa, next", "story", "ira" },
+		{ "Mrs. Park, next", "story", "park" },
+		{ "Forget stories", "untell" },
+		{ "Trip 20: home", "fakes", "home" },
+		{ "Trip 20: stay", "fakes", "stay" },
+	},
+	{
 		"The bus breaks",
 		{ "Flat tire", "break", "tyre" },
 		{ "Engine boils", "break", "boil" },
