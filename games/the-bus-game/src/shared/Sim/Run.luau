@@ -8,6 +8,7 @@ book, ends and begins runs. Everything else goes to Sim/Trip. No Roblox globals:
   run:act(user, topic, a, b), run:feel(...), run:place(user, at)
   run:step(dt) -> events        as Trip.step
   run.changed(user, data)       set it: this profile has to be saved ]]
+local Papers = require("./Papers")
 local Plan = require("./Plan")
 local Profile = require("./Profile")
 local Star = require("./Star")
@@ -216,7 +217,7 @@ function Run.hello(self: Run, user: number)
 		table.insert(log, id)
 	end
 	tell(self, "state", {
-		plan = self.trip.plan,
+		plan = Papers.public(self.trip.plan),
 		state = state,
 		you = {
 			coins = o.data.coins,

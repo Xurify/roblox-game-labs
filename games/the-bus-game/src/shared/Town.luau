@@ -26,27 +26,48 @@ Town.PLACES = {
 	plc_16 = { kind = "wreck", high = true }, -- the still eye of the storm
 } :: { [string]: Place }
 
--- A house is known by one colour and one mark. The same two are on its door, on the ribbon of the kid's cap, on the edge of
--- the bus card and on the route strip. No two houses share a mark, so nobody needs to see colours.
-export type Home = { place: string, kind: string, colour: string, mark: string, wet: boolean? }
+-- A house is known by one number and one colour. Both are on its door, its mailbox, the bus card and the route strip, and the
+-- whole cap of a kid has the colour of its house. No two numbers are alike and they are not in the order of the trip, so nobody
+-- needs to see colours. The colours were searched by a program: two houses of one trip stay apart for people with weak colour
+-- sight as well (docs/decisions-signs.md, tests/houses.spec.luau).
+-- mark: only which house stands there (Places/Spots/Street). Nobody ever sees it
+export type Home = { place: string, kind: string, colour: string, number: number, mark: string, wet: boolean? }
 Town.HOMES = {
-	lantern = { place = "plc_03", kind = "mole", colour = "E9B44C", mark = "lantern" },
-	fam_01 = { place = "plc_05", kind = "hare", colour = "D65A4A", mark = "carrot" },
-	fam_02 = { place = "plc_08", kind = "hedgehog", colour = "6FA05A", mark = "apple" },
-	fam_03 = { place = "plc_06", kind = "cat", colour = "D98BB0", mark = "bell" },
-	fam_04 = { place = "plc_07", kind = "mouse", colour = "E8DCC0", mark = "cheese" },
-	fam_05 = { place = "plc_05", kind = "owl", colour = "7A5BA8", mark = "moon" },
-	fam_06 = { place = "plc_07", kind = "fox", colour = "8C6A4F", mark = "candle" },
-	fam_07 = { place = "plc_14", kind = "duckling", colour = "3E8FB0", mark = "anchor" },
-	fam_08 = { place = "plc_13", kind = "frog", colour = "2F7F6B", mark = "leaf" },
-	fam_09 = { place = "plc_08", kind = "duckling", colour = "F08A3C", mark = "star" },
-	fam_10 = { place = "plc_10", kind = "goldfish", colour = "F2B632", mark = "bread", wet = true },
-	fam_11 = { place = "plc_11", kind = "pufferfish", colour = "4FC0B5", mark = "shell", wet = true },
-	fam_12 = { place = "plc_12", kind = "seahorse", colour = "5470C6", mark = "clock", wet = true },
-	fam_13 = { place = "plc_06", kind = "hare", colour = "9A4F8E", mark = "kite" },
-	fam_14 = { place = "plc_13", kind = "fox", colour = "4F7FA8", mark = "key" },
-	fam_15 = { place = "plc_10", kind = "hedgehog", colour = "B8743A", mark = "acorn" },
+	lantern = { place = "plc_03", kind = "mole", colour = "E58D1A", number = 3, mark = "lantern" },
+	fam_01 = { place = "plc_05", kind = "hare", colour = "984D67", number = 24, mark = "carrot" },
+	fam_02 = { place = "plc_08", kind = "hedgehog", colour = "4CB57C", number = 58, mark = "apple" },
+	fam_03 = { place = "plc_06", kind = "cat", colour = "D894B6", number = 41, mark = "bell" },
+	fam_04 = { place = "plc_07", kind = "mouse", colour = "B0B5EA", number = 90, mark = "cheese" },
+	fam_05 = { place = "plc_05", kind = "owl", colour = "416396", number = 17, mark = "moon" },
+	fam_06 = { place = "plc_07", kind = "fox", colour = "694E1C", number = 8, mark = "candle" },
+	fam_07 = { place = "plc_14", kind = "duckling", colour = "988FE4", number = 35, mark = "anchor" },
+	fam_08 = { place = "plc_13", kind = "frog", colour = "498D5A", number = 63, mark = "leaf" },
+	fam_09 = { place = "plc_08", kind = "duckling", colour = "C55C10", number = 12, mark = "star" },
+	fam_10 = { place = "plc_10", kind = "goldfish", colour = "E0C755", number = 46, mark = "bread", wet = true },
+	fam_11 = { place = "plc_11", kind = "pufferfish", colour = "83D8BE", number = 72, mark = "shell", wet = true },
+	fam_12 = { place = "plc_12", kind = "seahorse", colour = "6F5EC3", number = 29, mark = "clock", wet = true },
+	fam_13 = { place = "plc_06", kind = "hare", colour = "881D5F", number = 77, mark = "kite" },
+	fam_14 = { place = "plc_13", kind = "fox", colour = "254398", number = 50, mark = "key" },
+	fam_15 = { place = "plc_10", kind = "hedgehog", colour = "B57C8D", number = 84, mark = "acorn" },
 } :: { [string]: Home }
+
+-- what stands on the sign of a home and in which colours. A home nobody knows gives an empty grey sign, never an error
+local CREAM, DARK = "FFF6E0", "2B1D22"
+local function light(hex: string): number
+	local function part(i: number): number
+		local c = (tonumber(string.sub(hex, i, i + 1), 16) or 0) / 255
+		return if c <= 0.04045 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
+	end
+	return 0.2126 * part(1) + 0.7152 * part(3) + 0.0722 * part(5)
+end
+export type Sign = { text: string, colour: string, ink: string }
+function Town.sign(home: string?): Sign
+	local h = Town.HOMES[home or ""]
+	local colour = if h then h.colour else "8A7B8E"
+	local k = light(colour)
+	local pale = (light(CREAM) + 0.05) / (k + 0.05) > (k + 0.05) / (light(DARK) + 0.05)
+	return { text = if h then tostring(h.number) else "", colour = colour, ink = if pale then CREAM else DARK }
+end
 
 -- kid -> what it is and its home
 export type Kid = { kind: string, home: string }
