@@ -3558,7 +3558,7 @@ local function offers(): { [string]: any }
 		end
 	end
 	for _, t in state.things do
-		if things[t.id] and things[t.id].Parent then
+		if things[t.id] and things[t.id].Parent and not Offers.parked(state, t.id) then
 			add("ext:" .. t.id, BusPlan.THINGS[t.spot] + v3(0, 1.4, 0), "ext_take", {
 				alt = {
 					icon = "grab",
@@ -4116,10 +4116,10 @@ function Ride.step(dt: number)
 			if not fig then
 				return nil
 			end
-			local at = fig.f.root
-			at = if typeof(at) == "CFrame" then at else fig.f.model:GetPivot()
+			local root = fig.f.root
+			local at = if typeof(root) == "CFrame" then root else fig.f.model:GetPivot()
 			local _, turn = at:ToOrientation()
-			return cf(position(fig)) * CFrame.Angles(0, turn, 0)
+			return cf(at.Position) * CFrame.Angles(0, turn, 0)
 		end, function(id: number): number?
 			local fig = figures[id]
 			local n = fig and not (fig.arms or fig.up or fig.out) and fig.seat

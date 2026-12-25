@@ -21,11 +21,12 @@ local CREAM, WOOD, CORD = hex("FFF3DC"), hex("C08A54"), hex("F1E6CF")
 
 export type Piece = { name: string, at: CFrame, home: boolean?, size: number? }
 
-local function circle(r: number, at: CFrame, turn: CFrame?): { Vector3 }
+-- all the way round and a little further, so that the two ends lie in each other
+local function circle(r: number, y: number): { Vector3 }
 	local out = {}
-	for i = 0, 28 do
-		local a = i / 28 * 2 * pi
-		out[i + 1] = at * ((turn or CFrame.identity) * v3(cos(a) * r, sin(a) * r, 0))
+	for i = 0, 34 do
+		local a = i / 32 * 2 * pi
+		out[i + 1] = v3(cos(a) * r, y + sin(a) * r, 0)
 	end
 	return out
 end
@@ -38,7 +39,8 @@ local function rest(b: Mesh.Builder, name: string): BasePart?
 	return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = name })
 end
 
-local KITE = { v2(0, 2.2), v2(0.86, 1.34), v2(0, 0.06), v2(-0.86, 1.34) }
+-- against the clock, or its cloth is inside out
+local KITE = { v2(0, 2.2), v2(-0.86, 1.34), v2(0, 0.06), v2(0.86, 1.34) }
 local LIGHT = Color3.new(0.86, 0.86, 0.86)
 Own.MAKE = {
 	-- it stands on its tip and leans back a little
@@ -84,7 +86,7 @@ Own.MAKE = {
 	-- it stands, like on the wall of a swimming pool
 	own_ring = function()
 		local b = Mesh.new()
-		b:tube(circle(0.74, cf(0, 1.06, 0)), 0.31, 14, WHITE)
+		b:tube(circle(0.74, 1.06), 0.31, 14, WHITE)
 		return cloth(b, "Ring")
 	end,
 	own_ring_rest = function()
@@ -109,12 +111,12 @@ Own.MAKE = {
 	-- far too much in it
 	own_pack = function()
 		local b = Mesh.new()
-		b:blob(v3(1.66, 1.86, 1.12), 3, cf(0, 0.92, 0), WHITE, function(d)
+		b:blob(v3(1.66, 1.86, 0.96), 3, cf(0, 0.92, 0), WHITE, function(d)
 			-- a stuffed box more than a ball
 			local m = math.max(math.abs(d.X), math.abs(d.Y), math.abs(d.Z))
 			return 1 + (1 - m) * 0.46
 		end)
-		b:blob(v3(1.12, 0.8, 0.4), 3, cf(0, 0.56, -0.56), LIGHT, function(d)
+		b:blob(v3(1.12, 0.8, 0.36), 3, cf(0, 0.56, -0.44), LIGHT, function(d)
 			local m = math.max(math.abs(d.X), math.abs(d.Y), math.abs(d.Z))
 			return 1 + (1 - m) * 0.4
 		end)
@@ -134,10 +136,10 @@ Own.MAKE = {
 			b:lathe({ v2(0.25, -0.06), v2(0.27, 0), v2(0.25, 0.06) }, 16, roll * cf(0, s * 0.46, 0), WOOD)
 			b:tube(
 				Mesh.curve({
-					v3(s * 0.46, 1.74, 0.36),
-					v3(s * 0.52, 1.5, 0.66),
-					v3(s * 0.5, 0.9, 0.74),
-					v3(s * 0.46, 0.34, 0.5),
+					v3(s * 0.46, 1.74, 0.32),
+					v3(s * 0.52, 1.5, 0.53),
+					v3(s * 0.5, 0.9, 0.55),
+					v3(s * 0.46, 0.34, 0.4),
 				}, 5),
 				0.075,
 				7,
@@ -183,8 +185,8 @@ end
 local TAGS: { [string]: { CFrame } } = {
 	kite = { cf(0, 1.34, -0.045), cf(0, 1.34, 0.14) * ang(0, pi, 0) },
 	ring = { cf(0, 1.8, -0.315), cf(0, 1.8, 0.315) * ang(0, pi, 0) },
-	pack = { cf(0, 1.3, -0.545) * ang(0.2, 0, 0), cf(0, 1.1, 0.575) * ang(0, pi, 0) },
-	teddy = { cf(0, 0.44, -0.285), cf(0, 0.44, 0.285) * ang(0, pi, 0) },
+	pack = { cf(0, 1.3, -0.468) * ang(0.18, 0, 0), cf(0, 1.1, 0.49) * ang(0, pi, 0) },
+	teddy = { cf(0, 0.42, -0.272), cf(0, 0.42, 0.272) * ang(0, pi, 0) },
 }
 function Own.pieces(name: string): { Piece }?
 	local what, home = string.match(name, "^(%a+)_([%w_]+)$")

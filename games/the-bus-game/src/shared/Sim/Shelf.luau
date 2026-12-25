@@ -4,8 +4,8 @@ of the crew lifts that onto a shelf over a window. At its stop it wants it back.
 brings what: Own. The numbers: Tune.SHELF. The places: BusPlan.SHELVES.
 A piece of Sim/Trip: H is what Trip lends it. Nothing in here ends a trip.
 
-A thing is in one place at a time: where = "seat" (n = seat), "lap" (n = rider), "shelf" (n = shelf), "floor" (at), "paw" (by =
-user), or "away" (it has left the bus with its kid, who comes back; nobody is told). owner = the rider on board who wants it.
+A thing is in one place at a time: where = "seat" (n = seat), "lap" (n = rider), "shelf" (n = shelf, by = who put it
+up), "floor" (at), "paw" (by = user), or "away" (it has left the bus with its kid, who comes back; nobody is told). owner = the rider on board who wants it.
 A blanket or an extinguisher on a shelf is in the same list, with tool = true.
 
   jobs, all of them `use`: "own:<thing>" take it, "shelf:<n>" put up what is in the paws, "back:<rider>" give it back
@@ -493,7 +493,7 @@ return function(H: any): any
 			if not th then
 				return false
 			end
-			put(self, th, "shelf", n)
+			put(self, th, "shelf", n, nil, m.user)
 			th.askAt = self.t + 4
 			told(self)
 			H.carry(self, m, nil)
@@ -515,7 +515,7 @@ return function(H: any): any
 		end
 		local th = add(self, m.item)
 		th.tool, th.ext = true, if m.item == "extinguisher" then m.itemId else nil
-		put(self, th, "shelf", n)
+		put(self, th, "shelf", n, nil, m.user)
 		told(self)
 		H.carry(self, m, nil)
 		return true

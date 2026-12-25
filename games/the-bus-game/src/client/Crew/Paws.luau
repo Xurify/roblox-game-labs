@@ -243,20 +243,20 @@ for home in Town.HOMES do
 	}
 end
 
--- the kids' own things: like a school bag, each as big as it may be without hiding the bus. Wide and high in its own size
+-- the kids' own things: like a school bag, low enough that the shelf and the kid stay in sight. x, y: where a paw holds it
 for what, o in
 	{
-		kite = { k = 0.32, x = 0.5, y = 0.9 },
-		ring = { k = 0.31, x = 0.98, y = 0.9 },
-		pack = { k = 0.32, x = 0.8, y = 0.7 },
-		teddy = { k = 0.44, x = 0.36, y = 0.42 },
-		satchel = { k = 0.55, x = 0.46, y = 0.3 },
-	} :: { [string]: { k: number, x: number, y: number } }
+		kite = { k = 0.24, x = 0.5, y = 0.9, low = -0.75 },
+		ring = { k = 0.24, x = 0.98, y = 0.9, low = -0.75 },
+		pack = { k = 0.23, x = 0.8, y = 0.7, low = -0.75 },
+		teddy = { k = 0.36, x = 0.36, y = 0.42, low = -0.62 },
+		satchel = { k = 0.55, x = 0.46, y = 0.3, low = -0.49 },
+	} :: { [string]: { k: number, x: number, y: number, low: number } }
 do
 	for home in Town.HOMES do
 		local spec = table.clone(HOLD["bag_" .. home])
 		spec.k = o.k
-		spec.y = -0.52
+		spec.y = o.low
 		spec.weight = if what == "pack" then 2 else 1.4
 		spec.rightGrip, spec.leftGrip = v3(o.x, o.y, 0.04), v3(-o.x, o.y, 0.04)
 		HOLD[what .. "_" .. home] = spec

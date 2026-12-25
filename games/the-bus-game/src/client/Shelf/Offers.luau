@@ -4,6 +4,7 @@ gives its own `add` (job, at, icon, options). Nothing here says whose a thing is
   Offers.add(add, o)           o = { state, me, item, within, trip, stand, view }
   Offers.leading(add, o)       with a kid by the paw: its own thing
   Offers.asks(state, id) -> boolean      this one waits for something, so E beside it means "Give back"
+  Offers.parked(state, id) -> boolean    this extinguisher is not at its hook
   Offers.taken(state, used)              seats on which something lies ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
@@ -11,6 +12,7 @@ local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
 
 local Offers = {}
 local v3 = Vector3.new
+local PROMPT = Tune.SHELF.PROMPT
 type Add = (job: string, at: any, icon: string, o: any?) -> ()
 
 local function rider(state: any, id: number?): any
@@ -27,6 +29,15 @@ function Offers.taken(state: any, used: { [number]: boolean })
 			used[th.n] = true
 		end
 	end
+end
+-- the extinguisher is not at its hook: somebody has put it up, or it has fallen down
+function Offers.parked(state: any, id: number): boolean
+	for _, th in if state.shelf then state.shelf.list else {} do
+		if th.ext == id then
+			return true
+		end
+	end
+	return false
 end
 function Offers.asks(state: any, id: number): boolean
 	local r = rider(state, id)
@@ -45,7 +56,7 @@ end
 -- where the paw goes: the middle of the thing
 local function spot(state: any, th: any): Vector3?
 	if th.where == "shelf" then
-		return BusPlan.SHELVES[th.n] + v3(0, 0.7, 0)
+		return BusPlan.SHELVES[th.n] + v3(0, PROMPT.HIGH, 0)
 	elseif th.where == "seat" then
 		return BusPlan.SEATS[th.n].at.Position + v3(0, 0.9, 0)
 	elseif th.where == "floor" then
@@ -82,8 +93,8 @@ function Offers.add(add: Add, o: any)
 		local at = spot(state, th)
 		if at and not item then
 			-- the window right below comes first when somebody looks at it, and the kid before what lies on its lap
-			local near = if th.where == "shelf" or th.where == "lap" then -0.1 else 0.08
-			add("own:" .. th.id, at, "own_take", { range = 9, near = near, rim = o.view:model(th) })
+			local near = if th.where == "shelf" then PROMPT.NEAR elseif th.where == "lap" then -0.1 else 0.08
+			add("own:" .. th.id, at, "own_take", { range = PROMPT.RANGE, near = near, rim = o.view:model(th) })
 		end
 	end
 	local tool = (item == "blanket" or item == "extinguisher") and o.trip >= Tune.SHELF.PARK_FROM
@@ -94,14 +105,14 @@ function Offers.add(add: Add, o: any)
 		if full[n] then
 			continue
 		end
-		local at = place + v3(0, 0.5, 0)
+		local at = place + v3(0, PROMPT.HIGH, 0)
 		if item == "extinguisher" then
 			-- only for whoever looks up at it: the foam must come at once everywhere else
 			add("shelf:" .. n, function(): Vector3?
 				return if workspace.CurrentCamera.CFrame.LookVector.Y > 0.3 then at else nil
-			end, "shelf_put", { range = 9, near = -0.05 })
+			end, "shelf_put", { range = PROMPT.RANGE, near = PROMPT.NEAR })
 		else
-			add("shelf:" .. n, at, "shelf_put", { range = 9, near = if tool then -0.12 else -0.04 })
+			add("shelf:" .. n, at, "shelf_put", { range = PROMPT.RANGE, near = PROMPT.NEAR })
 		end
 	end
 end

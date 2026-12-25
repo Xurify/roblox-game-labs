@@ -326,6 +326,9 @@ Tune.SHELF = {
 	THANKS = 5, -- coins for something forgotten that is back
 	THANKS_COURAGE = 10,
 	EVERY = 0.25, -- seconds between two of these jobs of one player
+	-- The prompt at a shelf: its height over the board, how far it reaches, and its weight against the window right below it.
+	-- Whoever looks at the window means the window (tests/shelf.spec.luau)
+	PROMPT = { HIGH = 1, RANGE = 8.5, NEAR = -0.02 },
 	-- wild driving: from FAST to SLOW within BRAKE seconds, or so many lanes across in one go
 	FAST = 40,
 	SLOW = 24,

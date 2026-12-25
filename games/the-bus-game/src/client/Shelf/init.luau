@@ -40,6 +40,7 @@ type Rec = {
 	model: Model?,
 	tool: number?,
 	making: boolean?,
+	drawn: Model?,
 	at: CFrame?, -- where it is drawn now
 	fall: number?, -- how fast it falls
 	rock: number,
@@ -86,7 +87,7 @@ function Shelf.set(self: any, now: any?)
 		if not r then
 			self.list[th.id] = { th = th, tool = th.ext, rock = 0 }
 			if th.where == "shelf" then
-				table.insert(self.moved, { what = th.what, tool = th.tool, id = th.id, at = BusPlan.SHELVES[th.n] })
+				table.insert(self.moved, { user = th.by, what = th.what, id = th.id, at = BusPlan.SHELVES[th.n] })
 			end
 			continue
 		end
@@ -116,7 +117,7 @@ function Shelf.set(self: any, now: any?)
 		if not seen[id] and not r.goes then
 			local th = r.th
 			if th.where == "shelf" and th.tool then
-				table.insert(self.moved, { what = th.what, tool = true, at = BusPlan.SHELVES[th.n] })
+				table.insert(self.moved, { what = th.what, till = os.clock() + 0.3, at = BusPlan.SHELVES[th.n] })
 			end
 			if (th.where == "lap" or th.where == "seat") and th.owner and not r.tool then
 				r.goes = if th.where == "lap" then th.n else th.owner
@@ -138,8 +139,8 @@ function Shelf.reach(self: any, user: number, item: string?, thing: number?): Ve
 	for _, m in self.moved do
 		if m.user == user and (item == nil or item == "thing" and m.id == thing) then
 			return m.at
-		elseif m.tool and (item == nil or item == m.what) then
-			return m.at
+		elseif m.till and os.clock() < m.till and item == m.what then
+			return m.at -- a tool that was up there a moment ago
 		end
 	end
 	return nil
@@ -165,7 +166,8 @@ local function target(r: Rec, stand: (number) -> CFrame?, seated: (number) -> nu
 		local at = stand(r.goes)
 		return at and at * look.arms, true
 	elseif th.where == "shelf" then
-		return onShelf(th.n), false
+		-- the flat kite leans against the wall
+		return onShelf(th.n) * (if th.what == "kite" then cf(0, 0, 0.3) * ang(0.12, 0, 0) else CFrame.identity), false
 	elseif th.where == "floor" then
 		return cf(th.at) * ang(0, th.id * 1.9, 0) * look.floor, false
 	elseif th.where == "lap" then
@@ -251,7 +253,11 @@ function Shelf.step(
 			at = to
 		else
 			at = at:Lerp(to, 1 - math.exp(-dt * 13))
-			still = r.at ~= nil and (at.Position - to.Position).Magnitude < 0.004 and not r.th.shaky and r.rock < 0.01
+			still = r.at ~= nil
+				and r.drawn == m
+				and (at.Position - to.Position).Magnitude < 0.004
+				and not r.th.shaky
+				and r.rock < 0.01
 		end
 		r.rock += ((if r.th.shaky then 1 else 0) - r.rock) * (1 - math.exp(-dt * 6))
 		if not still or not m.Parent then
@@ -259,7 +265,7 @@ function Shelf.step(
 			local t = os.clock()
 			m:PivotTo(at * cf(0, 0, -0.45 * r.rock) * ang(sin(t * 9) * 0.1 * r.rock, 0, sin(t * 13) * 0.17 * r.rock))
 		end
-		r.at = at
+		r.at, r.drawn = at, m
 		if not r.tool and m.Parent ~= self.kit.parent then
 			m.Parent = self.kit.parent
 		end

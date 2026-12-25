@@ -897,6 +897,49 @@ return function(t: any)
 		end
 		t.ok(checks > 1000 and (done.care or 0) > 5, "they did it")
 	end)
+	t.test("the shelf and the window below it never answer for each other", function()
+		-- how Hands chooses: the direction of the look, and the weight of the prompt
+		local function score(eye: any, look: any, at: any, near: number): number
+			return vector.dot(vector.normalize(at - eye), look) + near
+		end
+		local tried = 0
+		for n, shelf in P.SHELVES do
+			local up = shelf + vector.create(0, S.PROMPT.HIGH, 0)
+			local window = P.WINDOWS[n].at.Position
+			local side = if shelf.X < 0 then -1 else 1
+			for x = -1, 3, 0.5 do
+				for z = -2.5, 2.5, 0.5 do
+					local eye = vector.create(side * x, 5.4, shelf.Z + z)
+					local feet = vector.create(side * x, 3, shelf.Z + z)
+					local far = vector.magnitude((up - feet) * vector.create(1, 0.4, 1))
+					if far > S.PROMPT.RANGE then
+						continue
+					end
+					tried += 1
+					local toShelf, toWindow = vector.normalize(up - eye), vector.normalize(window - eye)
+					-- the open one asks loudest (0.08), the curtain and the pane are the quietest prompt of all (-0.12)
+					for _, near in { 0.08, -0.12 } do
+						t.ok(
+							score(eye, toShelf, up, S.PROMPT.NEAR) > score(eye, toShelf, window, near),
+							"I mean the shelf"
+						)
+						t.ok(
+							score(eye, toWindow, window, near) > score(eye, toWindow, up, S.PROMPT.NEAR),
+							"I mean the window"
+						)
+					end
+				end
+			end
+		end
+		t.ok(tried > 400, "from " .. tried .. " places")
+		-- from the middle of its own row everybody reaches it, with the server's measure as well
+		for n, shelf in P.SHELVES do
+			local stand = P.stand(shelf)
+			local far =
+				vector.magnitude((shelf + vector.create(0, S.PROMPT.HIGH - 3, 0) - stand) * vector.create(1, 0.4, 1))
+			t.ok(far < S.PROMPT.RANGE - 1, "shelf " .. n)
+		end
+	end)
 	t.test("the tester panel has all five", function()
 		for value, ok in
 			{
