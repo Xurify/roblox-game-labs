@@ -31,6 +31,7 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [x] Candy jar, complaints, calls from parents, fines, being fired
 - [x] The kid in the costume who steals
 - [ ] Fish kids with bowls that need water. *cloud*
+- [ ] Kids want to draw: paper, colored pencils, a missing color, bumps that show in the picture (`feat/bus-drawing-time`). *cloud*
 - [ ] Shivering means cold or sick: look before you help. *planned*
 
 ## 4. Fakes
@@ -78,6 +79,11 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [ ] Ira and Tessa from Lantern House (story 2). *cloud*
 - [ ] Mrs. Park, who forgets something every time (story 3). *cloud*
 - [ ] Rory, who has never seen land (story 4). Comes with the fish kids
+- [x] Seated kids no longer stick in their coats, no two kids look alike (`feat/bus-kid-models`, #49)
+- [ ] The Kyuti family: Nika, Tavi and Bo are sharks, their sister Lana is a hare (`feat/bus-keller-family`; it contains `feat/bus-shark-kids` and `feat/bus-kid-models`). *cloud*
+- [ ] Cats, mice, owls and frogs have no model: 15 of 56 kids never ride (`docs/cast.md`). *open*
+- [x] Who is who, with pictures (`docs/cast/index.html`)
+- [ ] The guide for players, after the game is polished. *later*
 - [ ] Trip 20: the crew decides whether the fakes go home or stay. Today they always fly home. *cloud*
 - [ ] The false boss. Its lines are written. *planned*
 
