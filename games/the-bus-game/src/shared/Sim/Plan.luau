@@ -35,13 +35,18 @@ local NEW: { [number]: { id: string, from: number } } = {
 	{ id = "hitchhiker", from = 2 },
 	{ id = "tapper", from = 4 },
 	{ id = "fire", from = 5 },
+	{ id = "substitute", from = 7 },
+	{ id = "otherbus", from = 9 },
+	{ id = "falsestation", from = 10 },
+	{ id = "boots", from = 21 },
 }
 -- Under water from trip 11 on (docs/story.md). The people of the road stay up there: the fish and the fire take turns, and
 -- the road that pays more has both
 Plan.DEEP = 11
 Plan.ALL_DEEP = 13 -- from this trip on only the storm is met on top of the water
 Plan.MIXED = SkyWay.MIXED -- from this trip on the way changes in the middle of the trip
-local DEEP_DANGERS = { "lanternfish", "fire" }
+-- in the order they are met: 11, 12, 14, 15 (13 is a quiet one) and 21. After that they take turns
+local DEEP_DANGERS = { "lanternfish", "eye", "light", "fire", "boots" }
 function Plan.deep(trip: number): boolean
 	local ways = SkyWay.ways(trip)
 	-- up there the bus is dry again
@@ -104,8 +109,16 @@ local function dangers(trip: number, seed: number, road: string): { string }
 		return list
 	end
 	if Plan.deep(trip) then
-		local first = if trip % 2 == 1 then 1 else 2
-		return if road == "pay" then { DEEP_DANGERS[first], DEEP_DANGERS[3 - first] } else { DEEP_DANGERS[first] }
+		local nth = 0 -- the how manyeth trip under water with a danger
+		for n = Plan.DEEP, trip do
+			nth += if Plan.deep(n) and not Course.quiet(n) then 1 else 0
+		end
+		local all = #DEEP_DANGERS
+		-- the second one has been met before
+		local second = if nth == 1 then "fire" else DEEP_DANGERS[(math.max(nth, 3) - 3) % all + 1]
+		return if road == "pay"
+			then { DEEP_DANGERS[(nth - 1) % all + 1], second }
+			else { DEEP_DANGERS[(nth - 1) % all + 1] }
 	end
 	for _, d in NEW do
 		if d.from == trip then

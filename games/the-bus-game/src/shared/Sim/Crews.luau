@@ -1586,6 +1586,24 @@ function Bot.tasks(self: Bot): { Task }
 					Bot.act(self, "use", "curtain:" .. n)
 				end
 			end)
+		elseif d.id == "eye" and d.side then
+			for i, w in bus.WINDOWS do
+				if (w.side == "L") == (d.side < 0) and w.row <= 3 and not trip.windows[i].curtain then
+					add("curtain" .. i, w.at.Position, 15, function()
+						Bot.go(self, w.at.Position)
+						if trip.danger == d and not trip.windows[i].curtain then
+							Bot.act(self, "use", "curtain:" .. i)
+						end
+					end)
+				end
+			end
+		elseif d.id == "substitute" and d.at and flat(me.at, d.at) < 14 and trip.driver ~= self.user then
+			-- stands still until she has gone by
+			add("still", me.at, 60, function()
+				while trip.danger == d do
+					coroutine.yield()
+				end
+			end)
 		elseif d.id == "lanternfish" and trip.lit then
 			add("lights", bus.LIGHT_SWITCH.Position, 16, function()
 				Bot.go(self, bus.LIGHT_SWITCH.Position)
@@ -1855,6 +1873,19 @@ local function driving(self: Bot): (number, boolean)
 	elseif d and d.id == "hitchhiker" then
 		slow = false
 	end
+	-- the station that is none, and the two lights: a side to steer to
+	if
+		d
+		and (d.id == "falsestation" or d.id == "light")
+		and d.dist
+		and d.dist - trip.dist < 170
+		and d.dist > trip.dist
+	then
+		if d.told == nil then
+			d.told = self.rng:chance(math.max(self.style.know, if self.crew.knows[d.id] then 0.97 else 0))
+		end
+		to = if not d.told then to elseif d.id == "light" then 0.6 * (d.side or 1) else -0.6
+	end
 	-- a careful one stops right away when the bus is broken, a careless one limps on more often; and lets go when the kettle sings
 	local broken = (trip :: any).broken
 	if broken ~= self.broken then
@@ -1958,7 +1989,12 @@ function Bot.step(self: Bot, dt: number)
 			end
 		elseif run.now > self.look and self.style.see < 100 then
 			self.look = run.now + 0.5
-			local job = Bot.switch(self)
+			local d = trip.danger
+			if d and d.id == "otherbus" and d.told == nil then
+				d.told = self.rng:chance(math.max(self.style.know, if self.crew.knows[d.id] then 0.97 else 0))
+			end
+			local honk = d and d.id == "otherbus" and d.told and d.step == "here"
+			local job = if honk then "horn" else Bot.switch(self)
 			if job then
 				self.press = { job = job, at = run.now + self.style.see * (0.4 + self.rng:next() * 0.8) + 0.8 }
 			end

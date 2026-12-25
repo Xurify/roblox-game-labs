@@ -2029,7 +2029,7 @@ Every danger from `dangers.md` with an improved name where helpful, 2 radio hint
 | dng_eye_k3 | kid | ducking under seats | Is it blinking or is that me? |
 | dng_eye_e1 | kid | Big Eye swims away | It's gone. Ow, my knees hurt. |
 | dng_eye_e2 | kid | Big Eye swims away | I found a crayon under the seat. |
-| dng_eye_log | log book | scribbled driver rule | Dead quiet underwater: duck below the windows. |
+| dng_eye_log | log book | scribbled driver rule | Dead quiet underwater: draw the curtains on that side. |
 
 ### 9.11 The Still Light (from Trip 14)
 

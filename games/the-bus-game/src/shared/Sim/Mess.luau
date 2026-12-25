@@ -10,6 +10,7 @@ From trip FROM on; before that there are only puddles, and Lou takes them away.
   crumbs     the cake, a backpack that fell from its shelf           broom
   wrapper    a candy                                                 broom
   tissue     a kid that sneezes                                      broom
+  boots      somebody nobody sees (Sim/Strange)                      mop
   sticky     a candy that was forgotten on a seat (seat = which)     cloth ("rag")
 
 A spot = { id, what, at, seat?, old? }, old = it was there when the trip began. All of them lie in trip.mess.
@@ -29,10 +30,11 @@ Mess.TOOL = {
 	wrapper = "broom",
 	tissue = "broom",
 	sticky = "rag",
+	boots = "mop",
 } :: { [string]: string }
 Mess.TOOLS = { mop = true, broom = true, rag = true } :: { [string]: boolean }
 -- a puddle of this trip is urgent: it wets the boots of whoever sits there (Calls), and the crew's list of jobs counts it
-local PUDDLE = { water = true, cocoa = true }
+local PUDDLE = { water = true, cocoa = true, boots = true }
 function Mess.puddle(m: any): boolean
 	return not m.old and (m.what == nil or PUDDLE[m.what] == true)
 end
@@ -171,11 +173,11 @@ function Mess.piece(H: any): any
 	-- one more. Not into another one, not under a bench, and never the ninth
 	function Piece.lay(self: any, what: string, at: any, seat: number?): any
 		local M = self.tune.MESS
-		if #self.mess >= (if begun(self) then M.MOST else M.PUDDLES) then
+		if what ~= "boots" and #self.mess >= (if begun(self) then M.MOST else M.PUDDLES) then
 			return nil
 		end
 		if PUDDLE[what] then
-			if Mess.puddles(self.mess) >= M.PUDDLES then
+			if what ~= "boots" and Mess.puddles(self.mess) >= M.PUDDLES then
 				return nil
 			end
 		elseif not begun(self) then

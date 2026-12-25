@@ -29,6 +29,7 @@ local Cloth = require("./Cloth") :: (any) -> any
 local Drawing = require("./Drawing") :: any
 local Frozen = require("./Frozen") :: (any) -> any
 local Hatch = require("./Hatch") :: (any) -> any
+local Strange = require("./Strange") :: (any) -> any
 local Hum = require("./Hum") :: any
 local Keepsakes = require("./Keepsakes") :: any
 local Kind = require("./Kind") :: (any) -> any
@@ -89,6 +90,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "tells", piece = Tells.piece(H) },
 	{ id = "ail", piece = Ail(H) },
 	{ id = "clash", piece = Clash(H) },
+	{ id = "strange", piece = Strange(H) },
 	{ id = "mess", piece = MESS },
 	{ id = "draw", piece = Drawing.piece(H) }, -- before keeps: a kid with a picture of its own leaves nothing else
 	{ id = "stories", piece = Stories.piece(H) },
@@ -233,6 +235,7 @@ type Danger = {
 	by: number?,
 	told: boolean?, -- for simulated crews
 	kind: boolean?, -- a friend by now: it does nothing bad
+	side: number?, -- -1 left, 1 right (Sim/Strange)
 	warn: string?, -- the words on the Hitchhiker's sign, when he is a friend
 }
 type Spot = { w: any, since: number, stopped: boolean }
@@ -3054,6 +3057,7 @@ local function dangerStep(self: Trip, d: Danger, step: string, by: number?)
 		by = by,
 		dist = d.dist,
 		n = d.n,
+		side = d.side,
 		kid = d.kid,
 		kind = d.kind,
 		warn = d.warn,
@@ -3129,6 +3133,8 @@ local function dangerStart(self: Trip, d: any)
 	elseif d.id == "lanternfish" then
 		now.at = self.bus.DRIVER.Position
 		say(self, "dng_lan_r1", "radio")
+	else
+		pieces(self, "strange", now)
 	end
 	dangerStep(self, now, "sign")
 	pieces(self, "clash", now)
@@ -3163,7 +3169,7 @@ local function dangers(self: Trip, dt: number)
 				end
 			end
 		end
-	elseif pieces(self, "danger", d) then
+	elseif pieces(self, "danger", d, dt) then
 		return
 	elseif d.id == "hitchhiker" then
 		if self.speed < 23 then
@@ -4009,6 +4015,7 @@ local function finished(self: Trip, job: string, by: number)
 					setLead(self, self.tune.CLEAN, "clean")
 				end
 				MESS.wiped(self, x, by)
+				pieces(self, "scrubbed", x, by)
 				break
 			end
 		end
@@ -4577,6 +4584,7 @@ local function use(self: Trip, m: Member, job: string)
 		end
 		local to = not self.windows[n].curtain
 		window(self, n, nil, to, m.user)
+		pieces(self, "curtained", m)
 		if self.parts.curtains then
 			-- the good ones run along the whole side
 			for i, w in bus.WINDOWS do
@@ -4613,6 +4621,7 @@ local function use(self: Trip, m: Member, job: string)
 			return
 		end
 		self.hornTold = self.t
+		pieces(self, "honked", m)
 		local seconds = if self.parts.horns then 1.5 else self.tune.HORN
 		if
 			(self.phase == "stop" or self.phase == "trouble" or self.phase == "workshop" and not self.finished)

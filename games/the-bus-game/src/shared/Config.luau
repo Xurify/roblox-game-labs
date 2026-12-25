@@ -29,6 +29,7 @@ return {
 		stories = true, -- the small stories, and who decides about Nikita
 		twists = true, -- from trip 21 on something is different on every trip
 		bold = true, -- a fake nobody finds gets bolder: a lamp, a fright, the wheel or the door
+		strange = true, -- the dangers after the first four
 		clash = true, -- two problems at once that want opposite things
 		ail = true, -- a kid that shivers is cold or sick
 		paws = true, -- two kids at two paws, a friend at the other paw, the packed bag
