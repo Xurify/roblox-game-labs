@@ -63,6 +63,8 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [ ] Lock the wheel for ten seconds on a straight road and run back to help. *cloud, next*
 - [ ] Things that roll down the aisle when somebody drives wildly. *cloud, next*
 - [ ] A bored kid who walks to the front to press the red button. *cloud, next*
+- [ ] Hold a kid's paw instead of always carrying it; one player can lead two kids, two friends can take one kid between them. *cloud, next*
+- [ ] Every longer job works alone and goes about twice as fast with two. *cloud, next*
 - [ ] Lights, wipers, door lock and radio on the panel. *planned*
 - [ ] Loose things on the roof, jobs that need two. *planned*
 
