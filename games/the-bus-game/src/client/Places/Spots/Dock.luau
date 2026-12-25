@@ -20,12 +20,14 @@ local vary, hash = Craft.vary, House.hash
 type Set = Craft.Set
 
 Spot.flat = true -- no ledge at an upstairs window: there is no house
-Spot.WATER = -1.05
+-- A hand under the boards, and above the meadow of the road: that one lies 0.56 under the bus stop and goes on below every
+-- place. The lake once lay deeper than it, and one saw a yellow field instead of water
+Spot.WATER = -0.38
 Spot.EDGE = v3(-0.6, 0, -12.4)
 Spot.JUMP = v3(-0.9, -4.6, -16.4)
 Spot.HAND = cf(1.6, 0, 0.7) -- who is led to the door by the hand is given to her here
 local MOTHER = cf(6.3, 0, -1.4) * ang(0, -0.62, 0)
-local DEEP, HIGH = -7.4, -4.25 -- she comes up when the bus is there
+local DEEP, HIGH = -7.4, -3.6 -- she comes up when the bus is there
 local MID, WIDE, LONG = v3(4, 0, -36), 66, 43 -- the lake
 local BOARD, POST, ROPE = c(186, 132, 92), c(122, 84, 66), c(232, 208, 158)
 
@@ -44,10 +46,17 @@ function Spot.land(): (number, number) -> number
 	end
 end
 
+-- You walk on the boards and nowhere else: nobody walks on water (Places/init)
+function Spot.shut(g: any)
+	g:block(-62, -26, -3.9, 7.5)
+	g:block(3.9, -26, 62, 7.5)
+	g:block(-4, -26, 4, -12.6)
+end
+
 local function water(s: Set)
 	-- the glow of their windows comes up through it
 	local lit = { { 8, -21, 6 }, { 15, -25, 5 }, { 1, -27, 5 }, { 9, -31, 4.4 } }
-	s:put("water", function(b: Mesh.Builder)
+	s:put("lake", function(b: Mesh.Builder)
 		local ids: { { number } } = {}
 		local x0, x1, z0, z1 = MID.X - WIDE - 6, MID.X + WIDE + 6, MID.Z - LONG - 6, 10
 		local n, m = 56, 44
@@ -97,10 +106,10 @@ local function walkway(s: Set)
 				b:lathe(
 					{
 						v2(0.42, -6),
-						v2(0.42, -1),
-						v2(0.45, -0.9),
-						v2(0.45, -0.4),
-						v2(0.4, -0.3),
+						v2(0.42, -0.4),
+						v2(0.45, -0.3),
+						v2(0.45, 0.02),
+						v2(0.4, 0.12),
 						v2(0.38, high),
 						v2(0.24, high + 0.16),
 						v2(0, high + 0.2),
@@ -325,7 +334,7 @@ local function reeds(s: Set)
 			b:blob(
 				v3(k * 1.5, k, k * 1.2),
 				2,
-				cf(x, -0.5, 6.6 - math.abs(x) * 0.2 - hash(i, 13)) * ang(0, i, 0),
+				cf(x, -0.1, 6.6 - math.abs(x) * 0.2 - hash(i, 13)) * ang(0, i, 0),
 				vary(c(190, 178, 172), 0.82 + hash(i, 14) * 0.3)
 			)
 		end
@@ -367,7 +376,7 @@ function Spot.carve(s: Set, colour: Color3, _: string)
 	reeds(s)
 	local box = cf(5.4, 0, 8.2)
 	Yard.mailbox(s, box, colour)
-	number(s, box * cf(0, 3.8, 0.98))
+	number(s, box * cf(0, 3.8, 1.14)) -- on the front of it, not in it
 	Yard.post(s, v3(-20, 0, 10))
 	Yard.tree(s, v3(30, 0, 3), { col = c(214, 150, 66), tall = 13, wide = 11, seed = 5 })
 	Yard.tree(s, v3(-30, 0, 4), { col = c(140, 160, 72), tall = 12, wide = 10, seed = 8 })

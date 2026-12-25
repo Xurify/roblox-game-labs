@@ -362,4 +362,8 @@ The owner grabbed a real kid, had slime on both paws and asked why. It said the 
 - **Tab opens the menu, P still does.** The owner never found P, and it lies far from the hand that walks. Roblox's own list of players, which used Tab, is switched off in this game.
 - **A curtain can be drawn with a scared kid beside it.** The kid's prompt always won. Looking straight at the window (14 degrees) now means the window.
 - **The storm has soft paws, not bony hands.** It is a sleepy bear of cloud; the hands were older than that story.
+- **The door you see and the door you bump into are one.** After a trip that ended with a shut door the next one began with an open door that nobody could walk through.
+- **Windows and curtains are in reach from the aisle beside them, not from two rows away** (7.6 studs instead of 9; the rules allow 8 instead of 10).
+- **The dock has its lake.** The meadow of the road lay half a stud above the water, so the owner saw a yellow field with a boat in it. The water is higher now, a hand under the boards, and nothing shows through it. One walks on the boards and nowhere else.
+- **The Kyutis introduce themselves on trip 1.** Their mother calls "Nika! Lana! Soup's ready." and then tells the crew "The last driver never waited at the door." That is the first hint at the night a year ago. The owner had stood at that dock and asked where the family was.
 - **The pictures over the kids say what they mean the first three times each.** The owner asked what the red phone and the cloud were.

@@ -365,7 +365,19 @@ return function(t)
 	end)
 	t.test("five lines for the kids and two for the door, and no fake is given away by one", function()
 		local n = 0
-		for _, id in { "f_nika_01", "f_nika_02", "f_tavi_01", "f_tavi_02", "f_bo_01", "fam_shk_01", "fam_shk_02" } do
+		for _, id in
+			{
+				"f_nika_01",
+				"f_nika_02",
+				"f_tavi_01",
+				"f_tavi_02",
+				"f_bo_01",
+				"fam_shk_01",
+				"fam_shk_02",
+				"fam_shk_03",
+				"fam_shk_04",
+			}
+		do
 			t.ok(Words.has(id), id)
 			local text = Words.get(id)
 			local _, words = string.gsub(text, "%S+", "")

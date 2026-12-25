@@ -2,6 +2,8 @@
 -- Faults one can see (docs/briefs/picture-faults.md), measured on the real figures while they move. alive.luau runs them
 local alive = require("./alive")
 local likeness = require("./likeness")
+local fs = require("@lune/fs")
+local Walls = require("../src/shared/Sim/Walls")
 
 return function(t: any)
 	local A = alive("src")
@@ -303,6 +305,20 @@ return function(t: any)
 		end
 		Yard.mailbox = real
 		t.eq(n, 6)
+	end)
+
+	t.test("the lake at the dock lies over the meadow of the road, and one walks on the boards only", function()
+		local Dock = A.req("client/Places/Spots/Dock")
+		local hill = fs.readFile("src/client/Road/Hill/init.luau")
+		local low = tonumber(string.match(hill, "local LOW = (%-[%d%.]+)")) :: number
+		-- (every second piece of the bank lies 0.04 higher)
+		t.ok(Dock.WATER + BusPlan.GROUND > low + 0.04 + 0.1, "the meadow covers the water")
+		t.ok(Dock.WATER < -0.25, "the water covers the boards")
+		local g = Walls.new({ -62, -26, 62, 15 })
+		Dock.shut(g)
+		t.ok(g:reach(0, 10, 0, -11, 1.5), "nobody gets to the end of the walkway")
+		t.ok(not g:reach(0, 10, 12, 0, 1), "somebody walks on the water")
+		t.ok(not g:reach(0, 10, 0, -18, 1), "somebody walks off the end")
 	end)
 
 	t.test("every kid has a bag, also with a coat that came later", function()

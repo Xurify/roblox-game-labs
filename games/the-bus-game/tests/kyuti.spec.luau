@@ -285,6 +285,28 @@ return function(t, ctx)
 		end
 		t.ok(first[Kyuti.LAKE], "on the first evening")
 	end)
+	t.test("trip 1: their mother calls both by name, then she says something to the crew", function()
+		for seed = 1, 4 do
+			local names, hint = nil, nil
+			local n = 0
+			Crews.play({
+				bus = BusPlan,
+				sample = Plain.Sample.plan,
+				styles = { "careful", "careful" },
+				trips = 1,
+				seed = seed * 43,
+				hear = function(e)
+					n += 1
+					if e[1] == "say" and e[2].line == "fam_shk_03" then
+						names = n
+					elseif e[1] == "say" and e[2].line == "fam_shk_04" then
+						hint = n
+					end
+				end,
+			})
+			t.ok(names and hint and names < hint, `seed {seed}: {names}, {hint}`)
+		end
+	end)
 	t.test(
 		"above the water Nika is a kid like the others: she wishes what they wish, and her bowl never sinks",
 		function()

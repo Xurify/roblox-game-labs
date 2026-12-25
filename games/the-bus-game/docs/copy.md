@@ -1018,6 +1018,8 @@ Word rules used throughout:
 | fam_fsh_06 | fish parent | flooded front door, Trips 11-15 | In you swim, I've got warm clams. |
 | fam_shk_01 | shark parent | the Kyutis' front door | In you come, I left the lamp on. |
 | fam_shk_02 | shark parent | the Kyutis' front door | Thanks for bringing them. Soup's warm. |
+| fam_shk_03 | Nika's mother | the dock on trip 1, the first kid gets off | Nika! Lana! Soup's ready. |
+| fam_shk_04 | Nika's mother | the dock on trip 1, four seconds later, to the crew | The last driver never waited at the door. |
 
 ### Happy kid pulling you back up (6)
 

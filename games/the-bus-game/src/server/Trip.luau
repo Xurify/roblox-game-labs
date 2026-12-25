@@ -432,6 +432,12 @@ function Trip.step()
 		local face = b.bot.face
 		b.model:PivotTo(CFrame.lookAt(at + Vector3.new(0, 3, 0), at + Vector3.new(0, 3, 0) + face))
 	end
+	-- the solid door follows the rules at all times. A new trip begins with an open one and says nothing about it: whoever had shut
+	-- the door before stood behind a wall nobody could see
+	local solid = run.trip.door ~= true
+	if body.door.CanCollide ~= solid then
+		body.door.CanCollide = solid
+	end
 	-- after a stall in small steps, so that nothing jumps over a rule
 	while dt > 1e-4 do
 		local d = math.min(dt, 0.1)

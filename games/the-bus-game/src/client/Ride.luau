@@ -3709,6 +3709,7 @@ local function lacks(what: string, n: number): boolean
 	end
 	return false
 end
+local WINDOW_REACH = 7.6 -- from the middle of the aisle to either side, not from the next row but one
 local function offers(): { [string]: any }
 	local list: { [string]: any } = {}
 	if not state or not Ride.playing or os.clock() < sticky then
@@ -4225,14 +4226,14 @@ local function offers(): { [string]: any }
 			and dangerInfo.n == n
 		if w.curtain and not tapped and hot[BusPlan.WINDOWS[n].row] then
 			-- no air comes through a shut curtain: that first
-			add("curtain:" .. n, at, "curtain_open", { range = 9, near = 0.11 })
+			add("curtain:" .. n, at, "curtain_open", { range = WINDOW_REACH, near = 0.11 })
 		elseif w.open then
-			add("window:" .. n, at, "window_shut", { range = 9, near = 0.08 })
+			add("window:" .. n, at, "window_shut", { range = WINDOW_REACH, near = 0.08 })
 		elseif tapped and ON.kind and item == "blanket" then
 			-- only the picture of a blanket: nobody tells you what it does
 			add("kind:tapper", at, "blanket_take", {
 				near = 0.2,
-				range = 9,
+				range = WINDOW_REACH,
 				alt = {
 					icon = "curtain_shut",
 					act = function()
@@ -4243,7 +4244,7 @@ local function offers(): { [string]: any }
 		elseif tapped then
 			add("curtain:" .. n, at, "curtain_shut", {
 				near = 0.2,
-				range = 9,
+				range = WINDOW_REACH,
 				alt = {
 					icon = "window_open",
 					act = function()
@@ -4256,10 +4257,10 @@ local function offers(): { [string]: any }
 			local cloth = if w.curtain then "curtain_open" else "curtain_shut"
 			local warm = hot[BusPlan.WINDOWS[n].row]
 			if state.phase == "caught" or wave then
-				add("curtain:" .. n, at, cloth, { range = 9, near = -0.12, straight = true })
+				add("curtain:" .. n, at, cloth, { range = WINDOW_REACH, near = -0.12, straight = true })
 			elseif warm then
 				add("window:" .. n, at, "window_open", {
-					range = 9,
+					range = WINDOW_REACH,
 					near = 0.1,
 					alt = {
 						icon = cloth,
@@ -4270,7 +4271,7 @@ local function offers(): { [string]: any }
 				})
 			elseif item ~= "extinguisher" then
 				add("curtain:" .. n, at, cloth, {
-					range = 9,
+					range = WINDOW_REACH,
 					near = -0.12,
 					straight = true,
 					alt = {
@@ -4286,7 +4287,7 @@ local function offers(): { [string]: any }
 	Offers.add(add, { state = state, item = item, within = within, trip = plan.trip, view = shelf })
 	if within and not item and cosy and phase == "road" then
 		for n in cosy.panes do
-			add("pane:" .. n, BusPlan.WINDOWS[n].at.Position, "wipe", { range = 9, near = 0.04 })
+			add("pane:" .. n, BusPlan.WINDOWS[n].at.Position, "wipe", { range = WINDOW_REACH, near = 0.04 })
 		end
 	end
 	if within and phase ~= "workshop" and cosy and cosy.sketch then
