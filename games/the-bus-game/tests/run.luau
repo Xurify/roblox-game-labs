@@ -21,7 +21,6 @@ local SPLIT = {
 	["faults.spec.luau"] = true,
 	["endless.spec.luau"] = true,
 	["sky.spec.luau"] = true,
-	["stories.spec.luau"] = true,
 	["difficulty.spec.luau"] = true,
 }
 local nth = 0
