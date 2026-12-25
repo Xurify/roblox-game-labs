@@ -5,8 +5,19 @@ local process = require("@lune/process")
 local Draw = require("../src/client/Cosy/Draw")
 local Town = require("../src/shared/Town")
 local W, H, GAP = 160, 128, 8
-local kids =
-	{ "kid_09", "kid_12", "kid_23", "kid_26", "kid_33", "kid_42", "kid_45", "kid_48", "kid_01", "kid_02", "kid_08" }
+-- one kid of each of the 15 families
+local kids, seen = {}, { lantern = true }
+for n = 1, 99 do
+	local id = string.format("kid_%02d", n)
+	local k = Town.KIDS[id]
+	if k and not seen[k.home] then
+		seen[k.home] = true
+		table.insert(kids, id)
+	end
+end
+table.sort(kids, function(a, b)
+	return Town.KIDS[a].home < Town.KIDS[b].home
+end)
 local cols = 7
 local wide, high = cols * (W + GAP) + GAP, #kids * (H + GAP) + GAP
 local out = buffer.create(wide * high * 3)
