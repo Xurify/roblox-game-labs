@@ -28,8 +28,8 @@ local LEATHER = Color3.fromRGB(46, 112, 92)
 local DARK = LEATHER:Lerp(Color3.new(), 0.2)
 local PIPING = Color3.fromRGB(236, 218, 182)
 local THREAD = Color3.fromRGB(226, 184, 104)
-local WALNUT = Color3.fromRGB(128, 78, 50)
-local RAIL = Color3.fromRGB(156, 98, 62)
+local WALNUT = Color3.fromRGB(82, 54, 42)
+local RAIL = Color3.fromRGB(108, 70, 50)
 local DEEP = Color3.fromRGB(44, 30, 28)
 local HUMP = 1.15 -- the highest point of each place, from the middle
 

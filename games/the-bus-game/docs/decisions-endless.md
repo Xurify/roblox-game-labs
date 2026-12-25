@@ -216,7 +216,7 @@ The level part, very good four, ordinary trips, 24 each:
 - Blimp with submarine was won by only 13 % after the merge with the blimp. `Tune.WAY_LATE` gives that pair a little time back.
 - On the inspection nothing lies on the road, so trip 60 was easier than 57 (80 % to 50 %). `Tune.CHECK_PACE` repairs that.
 - **What speaks against it:** a normal crew hardly gets past 60, a careless one hardly past 40. Before, both went on for ever. The brief asks for the middle of a very good crew, so this follows from it. If it feels too hard, make `PACE_LATE` in the last two lines of `Tune.LATE` smaller.
-- Trips 1 to 20 were compared on the same seeds with the branch before: careless pair, first stage: 15 of 60 runs finished now, 16 of 60 before. Careful pair on 16 to 20: the usual trip lasts 430 s now, 441 s before. No difference beyond luck.
+- Trips 1 to 20 were compared on the same seeds with the branch before: careless pair, first stage: 25 of 96 runs finished now, 24 of 96 before. Careful pair on 16 to 20: the usual trip lasts 430 s now, 441 s before. No difference beyond luck.
 
 ## Somebody hands it over
 ![In the hall](pictures/endless/handing-over.jpg)
@@ -287,7 +287,7 @@ The boat, the pigeon and the ticket are new and written completely, four steps e
 ![Marge on board](pictures/endless/marge-on-board.jpg)
 
 ## Tests that were changed, and why
-- `sky.spec`, `plan.spec`: more seeds for the same limits (12 for 6, for two players 18 for 12). Their small samples had one unlucky seed. On 32 to 48 seeds the branch before and this one are alike: 6 trips of 139 over the limit and 4 of 137; 72 frozen kids and 74.
+- `sky.spec`, `plan.spec`, `difficulty.spec`: more seeds for the same limits (12 for 6, for two players 18 for 12, 32 for 8). Each small sample had an unlucky draw. On larger ones the branch before and this one are alike: 6 trips of 139 over the time limit and 4 of 137; 72 frozen kids and 74; 24 of 96 careless pairs through the first stage and 25 of 96.
 - `plan.spec`: on a quiet trip two calm roads may follow each other. `deep.spec`: no fish on the quiet trip 13. `twists.spec`: trip 25 has every vehicle.
 - Each new rule has a case in `endless.spec` or `stories_screen.spec` that was seen to fail without it (25 on a copy, by a script, and those for the pair of vehicles by hand). What is only drawn has none.
 
