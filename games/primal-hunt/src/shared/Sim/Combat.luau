@@ -15,6 +15,9 @@ export type Fighter = {
 	stage: number,
 	evo: number,
 	evolvingUntil: number,
+	cocoonHp: number,
+	cocoonMax: number,
+	hadCocoon: boolean,
 	reduce: number,
 	reduceUntil: number,
 	invulnUntil: number,
@@ -42,6 +45,7 @@ export type DamageResult = {
 	toArmor: number,
 	toHp: number,
 	crystalBroken: boolean,
+	cocoonBroken: boolean,
 	downed: boolean,
 	killed: boolean,
 }
@@ -61,6 +65,9 @@ local function blank(id: string, side: string, role: string): Fighter
 		stage = 1,
 		evo = 0,
 		evolvingUntil = -1,
+		cocoonHp = 0,
+		cocoonMax = 0,
+		hadCocoon = false,
 		reduce = 0,
 		reduceUntil = -1,
 		invulnUntil = -1,
@@ -192,10 +199,18 @@ function Combat.applyDamage(
 	amount: number,
 	now: number,
 	crystal: number?,
-	floor: number? -- share of its health it cannot lose yet
+	floor: number?, -- share of its health it cannot lose yet
+	canBreakCocoon: boolean? -- false on the first rookie cocoon so the first hunt guarantees growth
 ): DamageResult
-	local result: DamageResult =
-		{ dealt = 0, toArmor = 0, toHp = 0, crystalBroken = false, downed = false, killed = false }
+	local result: DamageResult = {
+		dealt = 0,
+		toArmor = 0,
+		toHp = 0,
+		crystalBroken = false,
+		cocoonBroken = false,
+		downed = false,
+		killed = false,
+	}
 	if f.state ~= "up" or amount <= 0 or now < f.invulnUntil then
 		return result
 	end
@@ -208,6 +223,17 @@ function Combat.applyDamage(
 	end
 	if f.side == "monster" and now < f.evolvingUntil then
 		dmg *= 1.25 -- cocoon is a burst window
+		if canBreakCocoon ~= false and f.cocoonHp > 0 then
+			f.cocoonHp -= dmg
+			if f.cocoonHp <= 0 then
+				f.cocoonHp = 0
+				f.evolvingUntil = -1
+				f.staggerUntil = math.max(f.staggerUntil, now + (cfg.Monster.CocoonStagger or 3.5))
+				f.armor = 0
+				f.evo = math.floor(Combat.evoNeeded(cfg, f) * 0.45)
+				result.cocoonBroken = true
+			end
+		end
 	end
 	f.lastHitAt = now
 	result.dealt = dmg
@@ -322,6 +348,17 @@ end
 -- Starts the evolve cocoon; finishEvolve applies the stage-up.
 function Combat.startEvolve(cfg: any, f: Fighter, now: number)
 	f.evolvingUntil = now + cfg.Monster.EvolveSeconds
+	f.cocoonMax = math.max(1, math.floor(f.maxHp * (cfg.Monster.CocoonBreakShare or 0.42)))
+	f.cocoonHp = f.cocoonMax
+	f.hadCocoon = true
+end
+
+-- Distant silhouette readability past 25 m so the beast never reads as a dark blob between trunks.
+function Combat.distantGlow(distance: number, hitFlash: number): (number, number)
+	local far = math.clamp((distance - 15) / 25, 0, 1)
+	local fillTransparency = 1 - math.max(hitFlash * 0.5, far * 0.38)
+	local outlineTransparency = math.max(0.02, 0.3 - hitFlash * 0.3 - far * 0.28)
+	return fillTransparency, outlineTransparency
 end
 
 function Combat.finishEvolve(cfg: any, f: Fighter, perk: string?)

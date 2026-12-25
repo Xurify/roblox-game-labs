@@ -169,4 +169,26 @@ return function(t, _ctx)
 		end
 		t.ok(m3.coil == nil and widest <= 10.01, "the leap stops at the cage")
 	end)
+
+	t.test("Breaking the cocoon in time halts evolution, strips armor and staggers the beast", function()
+		local f = Combat.newMonster(Config, "m1", "Thornmaw", 1, 1)
+		Combat.startEvolve(Config, f, 10)
+		t.ok(f.evolvingUntil > 10 and f.cocoonHp > 0 and f.hadCocoon, "cocoon active with breakable shell")
+		-- Protected first rookie cocoon (canBreakCocoon = false) never stalls growth under burst fire.
+		local rookieHit = Combat.applyDamage(Config, f, f.cocoonMax * 2, 11, nil, Config.Evo.RookieFloor, false)
+		t.ok(not rookieHit.cocoonBroken and f.evolvingUntil > 10, "first rookie cocoon completes cleanly")
+		-- Standard / stage 2+ cocoon breaks under coordinated pack burst.
+		local r = Combat.applyDamage(Config, f, f.cocoonMax, 11.5, nil, nil, true)
+		t.ok(r.cocoonBroken, "coordinated burst breaks the cocoon")
+		t.eq(f.evolvingUntil, -1, "evolution halted")
+		t.eq(f.armor, 0, "armor stripped on shatter")
+		t.ok(f.staggerUntil > 11 + 2, "beast staggered after cocoon shatter")
+	end)
+
+	t.test("Distant glow lifts the beast out of dark trunks past 25 m", function()
+		local nearFill, nearOut = Combat.distantGlow(10, 0)
+		local farFill, farOut = Combat.distantGlow(35, 0)
+		t.ok(farFill < nearFill - 0.25, "distant beast fill glow increases past 25 m")
+		t.ok(farOut < nearOut - 0.15, "distant beast outline brightens past 25 m")
+	end)
 end

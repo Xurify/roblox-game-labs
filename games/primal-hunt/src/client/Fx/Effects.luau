@@ -325,6 +325,12 @@ local function cocoon(ev: any)
 		if not pods[ev.id] or pods[ev.id].part ~= part then
 			return
 		end
+		if State.place == "results" then
+			pods[ev.id] = nil
+			part:Destroy()
+			stop()
+			return
+		end
 		beat += dt * (1.1 + time * 0.55)
 		local pulse = math.max(0, math.sin(beat * math.pi * 2)) ^ 3
 		local grow = 1 - (1 - math.min(1, time / 1.2)) ^ 3
@@ -557,6 +563,26 @@ Effects.prints = prints
 local on = State.on
 
 on("fx:evolveStart", cocoon)
+on("fx:cocoonBroken", function(ev: any)
+	local p = pods[ev.id]
+	if p then
+		pods[ev.id] = nil
+		p.part:Destroy()
+		p.stop()
+	end
+	local pos = at(ev.pos, 5)
+	Sfx.play("crack", { at = pos, range = 340 } :: any)
+	Spark.ring(pos + v3(0, 1, 0), 3, 28, 0.7, Look.Glow)
+	Spark.puff("glow", pos, 45, 4)
+	Spark.puff("ember", pos, 35, 4)
+	Effects.number(pos + v3(0, 5, 0), "Cocoon broken!", Look.Glow, 52)
+	rumble(pos, 0.7, 160)
+	local rig = Cast.beast(ev.id)
+	if rig then
+		rig:act("knock")
+		rig:flash(1.4)
+	end
+end)
 on("fx:evolved", shatter)
 on("fx:trail", track)
 on("fx:flock", function(ev: any)
