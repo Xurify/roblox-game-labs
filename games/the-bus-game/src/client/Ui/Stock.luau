@@ -33,7 +33,7 @@ local INK = hex("3A2230")
 
 Stock.KIDS = { "hare", "fox", "duckling", "hedgehog", "mole", "alien" }
 Stock.ODD = { "hare", "duckling", "hedgehog", "fox", "mole" }
-Stock.WET = { "goldfish", "pufferfish", "seahorse" } -- from trip 11 on: painted last, or when a card asks for one
+Stock.WET = { "goldfish", "pufferfish", "seahorse", "shark" } -- from trip 11 on: painted last, or when a card asks for one
 Stock.CREW = { "bear", "goose", "toad", "badger", "goat" }
 Stock.MARKS = {
 	"lantern",
@@ -49,6 +49,7 @@ Stock.MARKS = {
 	"bread",
 	"shell",
 	"clock",
+	"mitten",
 }
 Stock.DO = {
 	"wave",

@@ -304,6 +304,34 @@ function draw.seahorse(c, how)
 	end)
 	scarf(c, hex("D46A80"))
 end
+function draw.shark(c, how)
+	local fur, light, fin = hex("7F9DBB"), hex("FBF6EA"), hex("7392B2")
+	jumper(c, hex("E2705E"), 36)
+	bowl(c, function()
+		for _, s in { -1, 1 } do
+			dab(c, oval(60 + s * 32, 80, 9, 5, s * 24), fin, { y0 = 72, y1 = 90, line = 1 })
+		end
+		-- up through the glass and out beside the cap: one knows it by this at the size of a card
+		dab(
+			c,
+			poly(curve({ 52, 54, 62, 26, 76, 7, 92, 3, 99, 9, 91, 20, 84, 36, 78, 54 }, 5), 1),
+			fin,
+			{ y0 = 0, y1 = 60 }
+		)
+		local head = rough(both(oval(60, 72, 28, 24), oval(60, 82, 30, 17)), 0.6, 4, 2)
+		dab(c, head, fur, { y0 = 44, y1 = 102 })
+		c:fill(within(grow(head, -0.6), oval(60, 97, 30, 17)), Goods.felt(oval(60, 97, 30, 17), light, 3))
+		for _, s in { -1, 1 } do
+			for i = 0, 2 do
+				c:fill(pen({ 60 + s * (26.5 - i * 2.6), 76, 60 + s * (26 - i * 2.6), 81 }, 0.8), hex("5C7896"))
+			end
+		end
+		eyes(c, how, 60, 72, 14.5, 7)
+		blush(c, 60, 86, 20)
+		mouth(c, 60, 87, 7)
+	end)
+	scarf(c, hex("FFE3A6"))
+end
 function draw.mole(c, how)
 	local fur = hex("6C5A66")
 	dab(c, oval(60, 128, 42, 32), hex("A8603C"), { y0 = 96, y1 = 126 })
@@ -457,6 +485,7 @@ Faces.CAP = {
 	goldfish = { 62, 27, 6 },
 	pufferfish = { 59, 27, -5 },
 	seahorse = { 62, 27, 7 },
+	shark = { 60, 27, 0 },
 	mole = { 60, 42, 0 },
 	alien = { 60, 44, 14 },
 } :: { [string]: { number } }
@@ -508,6 +537,7 @@ Faces.FUR = {
 	goldfish = hex("F2914A"),
 	pufferfish = hex("EBC66C"),
 	seahorse = hex("B79BDC"),
+	shark = hex("7F9DBB"),
 	mole = hex("8A7480"),
 	alien = hex("7FC46A"),
 	bear = hex("8A5A3C"),

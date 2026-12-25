@@ -132,6 +132,11 @@ function D.mark_clock(add)
 	add("x", pen({ 0, 0.02, 0, -0.42 }, 0.12))
 	add("x", pen({ 0, 0.02, 0.28, 0.16 }, 0.12))
 end
+function D.mark_mitten(add)
+	add("a", both(oval(0.1, -0.22, 0.46, 0.6), box(0.1, 0.16, 0.44, 0.26, 0.1)))
+	add("a", pen({ -0.24, 0.16, -0.6, -0.2 }, 0.3))
+	add("b", box(0.1, 0.66, 0.5, 0.17, 0.08))
+end
 function D.mark_kite(add)
 	add("a", poly({ 0.1, -0.86, 0.66, -0.3, -0.12, 0.46, -0.5, -0.34 }, 0.04))
 	add("x", pen({ 0.1, -0.86, -0.12, 0.46 }, 0.06))
