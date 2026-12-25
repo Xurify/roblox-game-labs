@@ -272,6 +272,14 @@ local function hide(self: any, c: Model)
 	self.watch = c.DescendantAdded:Connect(off)
 end
 
+-- My own body too: Roblox's camera hides it only while it is near enough, and on the way up from the wheel legs came into the picture.
+local mine: any = {}
+function Crew.ghost(c: Model?)
+	if c then
+		hide(mine, c)
+	end
+end
+
 function Crew.step(self: any, dt: number)
 	local c = self.player.Character
 	local root = c and c:FindFirstChild("HumanoidRootPart")
