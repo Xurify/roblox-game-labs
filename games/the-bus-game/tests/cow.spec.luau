@@ -244,6 +244,7 @@ return function(t)
 			for seed = 1, 24 do
 				local run = road(seed, 4)
 				local trip = run.trip
+				trip.plan.trip = 10 -- before that Elfi has nothing to tell
 				table.clear(trip.riders)
 				t.ok(trip:test("buckleys"))
 				local said = {}

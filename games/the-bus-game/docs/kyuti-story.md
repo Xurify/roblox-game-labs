@@ -65,7 +65,7 @@ A wooden walkway from the road out over the lake, on posts, with a rope at the s
 - So the family is in the game from the first evening, without the bus having to dive.
 
 ## The boy who is looked for: Benno
-Among the fakes one is always a little clumsier than the rest. When the walkie-talkie crackles he stops and hums into his paw. That is Benno. Nobody says so. A player may notice.
+Among the fakes one is always a little clumsier than the rest: he comes back in one bad disguise after the other and says he is a driver (`people.md`, "Benno in disguise"). When the walkie-talkie crackles he hums into his paw. That is Benno. Nobody says so. A player may notice.
 
 ## People who come back with a small request
 At most one per trip, together with the story steps below; never needed, never timed, a missed one comes back. Each gives a small thing that stays in the bus and one more piece of what happened.
@@ -74,7 +74,7 @@ At most one per trip, together with the story steps below; never needed, never t
 | **Lana** | The five favors (below) | Who took her in |
 | **Nika** | Whether she should give the walkie-talkie back (below) | What really happened between her and Elfi |
 | **Greta** (Lantern House, the hedgehog with glasses) knows that the aliens are real and keeps a notebook. Everybody laughs at her. You do not | One thing a fake lost: a button, a cap with the wrong color, a card with nobody on it. Later: turn off all lights for five seconds; the ship answers by blinking. Later: a drawing of what you both saw | The aliens bring kids back, they do not take them. Her last page is a class photo from a year ago. Some faces you know from the back box |
-| Nikita, Ira and Tessa, Mrs. Park, Rory | as they are (`feat/bus-stories`) | Nikita remembers one word of the old school song |
+| Ira and Tessa, Mrs. Park | as they are, after trip 20 | |
 
 Greta is our answer to Liz: somebody who wants proof. Not a camera and photographs, that is Liz's. She shows her proof at school; the boss says "nice button".
 
@@ -82,10 +82,10 @@ Greta is our answer to Liz: somebody who wants proof. Not a camera and photograp
 | Step | From trip | What happens | What the crew can do |
 |---|---|---|---|
 | 1. The label | 2 | At the dock Lana puts on her bowl. It says "Nika" | Look, or close the clasp for her |
-| 2. The dark house | 4 | She asks to drive slowly past a house without light | Slow down, or shine the headlights on it. Or drive on |
-| 3. The crack | 7 | A bump cracks her bowl. She cannot go home without it | Tape it while Nika holds it |
-| 4. The picture | 11 | The Kyutis' drawing: six at one table, one with long ears, one empty chair | Hang it up |
-| 5. The lamp | 14 | One stop at the dark house. She hangs a lamp on its door, for the next kid | Hold the lamp |
+| 2. The dark house | 3 | She asks to drive slowly past a house without light | Slow down, or shine the headlights on it. Or drive on |
+| 3. The crack | 5 | A bump cracks her bowl. She cannot go home without it | Tape it while Nika holds it |
+| 4. The picture | 7 | The Kyutis' drawing: six at one table, one with long ears, one empty chair | Hang it up |
+| 5. The lamp | 8 | One stop at the dark house. She hangs a lamp on its door, for the next kid | Hold the lamp |
 
 **What stays:** that house is lit on every later trip of this crew.
 
@@ -101,7 +101,7 @@ Greta is our answer to Liz: somebody who wants proof. Not a camera and photograp
 - No grown-up words for it on screen. Her parents are tired and polite, and shut the door a bit fast when a Kyuti is on the bus. That is all they do.
 
 ### The decision
-Elfi wants it back, loudly, in front of everybody. Three short talks on three trips (about 8, 10 and 12), when Nika rides and it is quiet. **Sit down next to her.** She has it in her open paws. No screen, no box: two things to do, on her two paws.
+Elfi wants it back, loudly, in front of everybody. Three short talks on three trips (about 10, 11 and 12), when Nika rides and it is quiet. **Sit down next to her.** She has it in her open paws. No screen, no box: two things to do, on her two paws.
 - **"Give it back"** or **"Keep it".** Nika answers with a reason, thinks about it, and leans one way: you see it in how she holds it, out to you or against her scarf.
 - Her reasons for: she does not want to fight any more. Maybe Elfi only wants to talk and does not know how. Elfi's own sits silent every evening.
 - Her reasons against: **it was a present. If she gives it back, everybody will think she stole it.** Elfi will say "See?", and Josie will tell the whole school. And it is the last thing she has from when they were friends.
@@ -167,8 +167,7 @@ Seen in our own drawings and in simulated crews. **Nobody has seen it in Studio,
 - Marge's rule, *Nobody stays at a dark door*, does not hang on her wall yet.
 - No new sounds. The song, the crackle and the ship use sounds we have.
 - The hum from the box is only there while a fake is in it.
-- The steps come when the trip allows it, so later than "from trip": in 60 simulated careers the talks came on about trips 8, 10 to 12 and 13 to 14, the fork about 16, the song about 22, the end about 25, and all steps were told by about trip 45.
+- One thread at a time (2026-12-25). In 100 simulated careers half of the crews heard Lana's last step by trip 9 and nine of ten her fourth; Nika's talks came on 11, 12 and 13, the fork on 14, the song on 16 and the end on 17, on 19 at the latest. Lana's last steps come after trip 20 for those who missed them, then Greta (trips 24 to 28), then the small stories.
 - Not every trip has room for the Kyutis' own stop. Then the kids of a road step sleep over at a friend's house, and their cards say so.
-- Nikita, Ira and Tessa and Mrs. Park come later than before. The boss asks about Nikita on trip 40 at the latest (was 20).
-- Nikita does not remember a word of the school song yet.
+- Ira and Tessa and Mrs. Park come after trip 20. The boss asks about Benno on trip 10 or 15.
 - The farm, the fifth sighting and the kids going up into the ship are drawn and tested only outside Studio.

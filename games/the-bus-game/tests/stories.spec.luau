@@ -140,7 +140,7 @@ return function(t, ctx)
 
 	t.test("the lists agree, and every line of a story is written", function()
 		for id, n in Profile.STORIES do
-			t.eq(#Stories.LIST[id], if id == "rory" then 0 else n, id)
+			t.eq(#Stories.LIST[id], n, id)
 		end
 		for id, list in Stories.LIST do
 			for _, step in list do
@@ -182,7 +182,7 @@ return function(t, ctx)
 			for seed = ctx.part + 1, 60, ctx.parts do
 				for number = 2, 26 do
 					local stories = {
-						nikita = seed % 4,
+						trainee = seed % 4,
 						ira = seed % 5,
 						park = seed % 5,
 						nika = seed % 7,
@@ -295,8 +295,8 @@ return function(t, ctx)
 		function()
 			local seen = 0
 			for seed = 1, 60 do
-				local x = trip(3, seed * 53, 2, { stories = upTo("ira", 2) })
-				local plain = Plan.make({ seed = seed * 53, trip = 3, players = 2, parts = {} })
+				local x = trip(22, seed * 53, 2, { stories = upTo("ira", 2) })
+				local plain = Plan.make({ seed = seed * 53, trip = 22, players = 2, parts = {} })
 				if not x.tale then
 					continue
 				end
@@ -353,23 +353,23 @@ return function(t, ctx)
 	-- the plans of a whole career: who answers everything hears everything
 	-- (since the story of Nika's family there is more to tell than 25 trips can hold: how fast it goes is in scripts/stories.luau)
 	t.test(
-		"a crew that plays 25 trips and answers hears every step of the four small stories, whatever the seed",
+		"a crew that plays 50 trips and answers hears every step of Ira's and Mrs. Park's stories, whatever the seed",
 		function()
 			local late = 0
 			for seed = 1, 120 do
-				local kept: any =
-					{ nikita = nil, stories = { ira = 1, lana = 5, nika = 6, greta = 3, sky = 5, benno = 1 } } -- the first trip tells one
-				for number = 2, 25 do
+				local kept: any = { trainee = nil, stories = upTo("ira", 2) } -- the first trip tells one
+				kept.stories.park, kept.stories.trainee = 0, 0
+				for number = 2, 50 do
 					local plan_ = seed * 7 + (number - 1) // 5 * 5 * 13
-					local x = trip(number, plan_, 1 + seed % 4, { stories = kept.stories, nikita = kept.nikita })
+					local x = trip(number, plan_, 1 + seed % 4, { stories = kept.stories, trainee = kept.trainee })
 					if x.bossLeg and Stories.asks(x) then
 						t.eq(x.tale, nil, "the decision is the step of this trip")
-						kept.nikita = "driver"
+						kept.trainee = "driver"
 					elseif x.tale then
 						kept.stories[x.tale.id] = x.tale.n
 					end
 					if number == 20 then
-						t.ok(kept.nikita, "the boss has asked by trip 20")
+						t.ok(kept.trainee, "the boss has asked before trip 20")
 					end
 				end
 				for _, id in { "ira", "park" } do
@@ -383,15 +383,16 @@ return function(t, ctx)
 	-- the same with simulated crews in real trips: is there time for the words, and does the bus wait for nobody?
 	for _, players in { 1, 2 } do
 		t.test(
-			"25 real trips, "
+			"30 real trips, "
 				.. players
-				.. " on board: every step of the small stories gets told, and Nikita's fate is decided",
+				.. " on board: every step of the small stories gets told, and Benno's fate is decided",
 			function()
 				local data = Profile.new()
-				data.trips = 0
-				-- Nika's family has its own career in kyuti.spec
-				data.stories = { lana = 5, nika = 6, greta = 3, sky = 5, benno = 1 }
-				for stage = 1, 21, 5 do
+				data.trips = 5
+				-- Nika's family has its own career in kyuti.spec, the three of Sim/Small in endless.spec
+				data.stories = upTo("ira", 2)
+				data.stories.park, data.stories.trainee = 0, 0
+				for stage = 11, 36, 5 do
 					local ready = false
 					Crews.play({
 						bus = BusPlan,
@@ -400,12 +401,13 @@ return function(t, ctx)
 						trips = 5,
 						seed = 40 + stage + players,
 						from = stage,
-						new = stage == 1,
+						new = false,
 						each = function(run: any)
 							if not ready then
 								ready = true
 								for _, o in run.list do
-									o.data.stories, o.data.nikita, o.data.fakes = data.stories, data.nikita, data.fakes
+									o.data.stories, o.data.trainee, o.data.fakes =
+										data.stories, data.trainee, data.fakes
 								end
 								run:prepare()
 							end
@@ -425,42 +427,162 @@ return function(t, ctx)
 								x:feel(x.driver, -1, false, false)
 							end
 							local one = run.list[1].data
-							data.nikita, data.fakes = one.nikita, one.fakes
+							data.trainee, data.fakes = one.trainee, one.fakes
 						end,
 					} :: any)
 				end
 				for id, n in Profile.STORIES do
 					-- (the three of Sim/Small begin after trip 20: tests/endless.spec)
-					if id ~= "rory" and not Small.LIST[id] then
+					if (id == "ira" or id == "park") and not Small.LIST[id] then
 						t.eq(data.stories[id], n, id)
 					end
 				end
-				t.ok(data.nikita and data.fakes, "both decisions")
+				t.ok(data.trainee and data.fakes, "both decisions")
 			end
 		)
 	end
 
-	-- (it was trip 20 until the story of Nika's family took some of the evenings; trip 20 has a decision of its own)
-	t.test("the boss asks about Nikita after three visits, at the latest on trip 40", function()
-		for number = 5, 40, 5 do
-			for visits = 0, 3 do
-				local x = trip(number, 77, 1, { stories = { nikita = visits } })
-				t.eq(
-					Stories.asks(x),
-					number == 40 or number >= Tune.NIKITA_FROM and visits == 3,
-					number .. ", " .. visits
-				)
+	t.test(
+		"the boss asks about Benno on trip 10 when he has been met, on trip 15 in any case, never from 20 on",
+		function()
+			for number = 5, 40, 5 do
+				for visits = 0, 3 do
+					local x = trip(number, 77, 1, { stories = { trainee = visits } })
+					t.eq(Stories.asks(x), number == 15 or number == 10 and visits >= 1, number .. ", " .. visits)
+				end
+				t.eq(Stories.asks(trip(number, 77, 1, { trainee = "boss", stories = { trainee = 3 } })), false)
 			end
-			t.eq(Stories.asks(trip(number, 77, 1, { nikita = "boss", stories = { nikita = 3 } })), false)
 		end
+	)
+
+	-- ------------------------------------------------------------ Benno in disguise (docs/kyuti-story.md)
+	local function names(x: any): { [string]: boolean }
+		local here = {}
+		for _, l in x.plan.legs do
+			for _, w in l.stop.waiting do
+				here[w.rider.kid] = true
+			end
+			for _, k in if l.wave then l.wave.kids else {} do
+				here[k.wait.rider.kid] = true
+			end
+		end
+		return here
+	end
+	t.test("in disguise he never meets his sisters: not at the door, not beside the boss, not as a helper", function()
+		local seen, helped, asked, plain = 0, 0, 0, 0
+		for number = 2, 19 do
+			for seed = 1, 40 do
+				local told = { lana = 5, nika = 6, sky = 5, greta = 3 }
+				for _, how in { "none", "driver", "boss" } do
+					local x =
+						trip(number, seed * 31, 2, { stories = told, trainee = if how == "none" then nil else how })
+					local here = names(x)
+					local sisters = here.kid_57 or here.kid_59 or false
+					plain += if sisters then 1 else 0
+					local tale = x.tale ~= nil and x.tale.id == "trainee"
+					local asks = x.bossLeg ~= nil and Stories.asks(x)
+					seen += if tale then 1 else 0
+					asked += if asks then 1 else 0
+					helped += if x.helper then 1 else 0
+					t.ok(
+						not (sisters and (tale or asks or x.helper)),
+						`trip {number}, seed {seed}, {how}: he meets a sister`
+					)
+				end
+			end
+		end
+		t.ok(
+			seen > 50 and asked > 20 and helped > 200,
+			`{seen} at the door, {asked} times asked, {helped} times helping`
+		)
+		t.ok(plain > 50, "on other trips they do ride")
 	end)
+	t.test("on trip 20 he is with the others, then he is brought home, and only then he helps again", function()
+		local after = 0
+		for seed = 1, 40 do
+			t.eq(trip(20, seed * 7, 1, { trainee = "driver", stories = { benno = 0 } }).helper, false)
+			t.eq(trip(23, seed * 7, 1, { trainee = "driver", stories = { benno = 0 } }).helper, false)
+			local x = trip(23, seed * 7, 1, { trainee = "driver", stories = { benno = 1 } })
+			after += if x.helper then 1 else 0
+			t.ok(not (x.helper and names(x).kid_58), "there are two of him")
+		end
+		t.ok(after > 20, "he helps again")
+	end)
+	t.test("a save that knew him as Nikita keeps what was decided", function()
+		local d = Profile.read({ v = 2, nikita = "boss", stories = { nikita = 2, rory = 1 } })
+		t.eq(d.trainee, "boss")
+		t.eq(d.stories.trainee, 2)
+		t.eq((d.stories :: any).nikita, nil)
+		t.eq((d.stories :: any).rory, nil)
+		t.eq(Profile.read(d).trainee, "boss", "and again")
+		t.eq(Profile.read({ v = 2, nikita = "king" }).trainee, nil)
+	end)
+	t.test(
+		"one thread at a time: Lana to about trip 10, Elfi from then on, and what was missed after trip 20",
+		function()
+			local function many(id: string): number
+				return #Stories.LIST[id]
+			end
+			for number = 2, 45 do
+				for seed = 1, 25 do
+					-- everything is still open, so every story would like to come
+					local x = trip(
+						number,
+						seed * 53,
+						1 + seed % 4,
+						{ stories = { ira = 1, lana = seed % 5, nika = seed % 4 } }
+					)
+					local id = x.tale and x.tale.id
+					if id and not Small.BESIDE[id] then
+						local want = if number < 10 or number > 20 and number % 2 == 0 then "lana" else "nika"
+						t.eq(id, want, "trip " .. number)
+					end
+				end
+			end
+			t.eq(Small.thread(9, { lana = 5 }, many), nil, "Elfi waits for trip 10")
+			t.eq(Small.thread(15, { nika = 6, lana = 2 }, many), "lana")
+			t.eq(Small.thread(15, { nika = 6, lana = 5 }, many), nil, "Greta and the small ones wait for trip 21")
+			t.eq(Small.thread(25, { nika = 6, lana = 5 }, many), "greta")
+			-- a crew that never does Lana's last step still hears the rest
+			t.eq(Small.thread(25, { nika = 6, lana = 4 }, many), "lana")
+			t.eq(Small.thread(26, { nika = 6, lana = 4 }, many), "greta")
+			t.eq(Small.thread(26, { nika = 6, lana = 4, greta = 3 }, many), "boat")
+			t.eq(Small.thread(25, { nika = 6, lana = 5, greta = 3 }, many), "boat")
+		end
+	)
+	t.test(
+		"Elfi's thread is told by trip 19: when a step has no room, another trip of the same number is drawn",
+		function()
+			for seed = 1, 12 do
+				local run = Run.new({ bus = BusPlan, sample = Plain.Sample.plan, seed = seed * 17, now = 0 })
+				local data = Profile.new()
+				data.trips, data.trainee = 9, "driver"
+				data.stories = { lana = 5, ira = 1 }
+				run:join(1, data)
+				for number = 10, 19 do
+					run.stage, run.number = (number - 1) // 5 * 5 + 1, number
+					run:prepare()
+					local x = run.trip
+					t.eq(x.plan.trip, number)
+					if x.tale then
+						data.stories[x.tale.id] = x.tale.n
+						x.lastly, x.finished = x.tale.id, true
+						data.choice = if x.tale.id == "nika" and x.tale.n == 4 then "keep" else data.choice
+					else
+						x.lastly, x.finished = nil, true
+					end
+				end
+				t.eq(data.stories.nika, 6, "seed " .. seed)
+			end
+		end
+	)
 
 	t.test("a save from before the stories loads, a broken one stops nobody, and nothing of it gets lost", function()
 		local old = Profile.new() :: any
-		old.stories, old.fakes, old.nikita, old.coins = nil, nil, "driver", 41
+		old.stories, old.fakes, old.trainee, old.coins = nil, nil, "driver", 41
 		local d = Profile.read(old)
 		t.eq(d.coins, 41)
-		t.eq(d.nikita, "driver")
+		t.eq(d.trainee, "driver")
 		t.eq(next(d.stories), nil)
 		t.eq(d.v, 2)
 		local bad = Profile.read({ v = 2, stories = { ira = 99, park = "x", nobody = 3, [2] = 1 }, fakes = "eaten" })
@@ -469,12 +591,12 @@ return function(t, ctx)
 		t.eq(bad.stories.nobody, nil)
 		t.eq(bad.fakes, nil)
 		local a, b = Profile.new(), Profile.new()
-		a.stories, b.stories = { ira = 3, park = 1 }, { ira = 1, nikita = 2 }
+		a.stories, b.stories = { ira = 3, park = 1 }, { ira = 1, trainee = 2 }
 		b.fakes = "stay"
 		local both = Profile.merge(a, b)
 		t.eq(both.stories.ira, 3)
 		t.eq(both.stories.park, 1)
-		t.eq(both.stories.nikita, 2)
+		t.eq(both.stories.trainee, 2)
 		t.eq(both.fakes, "stay")
 		t.eq(Profile.read(both).stories.ira, 3, "saved and loaded")
 	end)
@@ -491,24 +613,24 @@ return function(t, ctx)
 			saved[user] = true
 		end
 		table.insert(run.trip.out, { "story", { step = "done", id = "park", n = 3 } })
-		table.insert(run.trip.out, { "nikita", { step = "boss" } })
+		table.insert(run.trip.out, { "trainee", { step = "boss" } })
 		table.insert(run.trip.out, { "wreck", { step = "chosen", how = "stay" } })
 		run:step(0.05)
 		for user, d in { one, two } do
 			t.eq(d.stories.park, 3)
-			t.eq(d.nikita, "boss")
+			t.eq(d.trainee, "boss")
 			t.eq(d.fakes, "stay")
 			t.ok(saved[user], "to be saved")
 		end
 		run:begin(1)
 		t.eq(run.trip.stories.park, 3)
-		t.eq(run.trip.nikita, "boss")
+		t.eq(run.trip.trainee, "boss")
 	end)
 
 	t.test("whoever joins in the middle of a step sees what the others see", function()
 		local tested = 0
 		for _, step in
-			{ { "nikita", 1 }, { "ira", 2 }, { "park", 2 }, { "nika", 1 }, { "nika", 4 }, { "lana", 3 }, { "sky", 3 } }
+			{ { "trainee", 1 }, { "ira", 2 }, { "park", 2 }, { "nika", 1 }, { "nika", 4 }, { "lana", 3 }, { "sky", 3 } }
 		do
 			local x = with(step[1], step[2], 2)
 			local first = x:state()

@@ -133,12 +133,12 @@ return function(t)
 		local plain = 0
 		local runs = 4
 		for i = 1, runs do
-			plain += play("", i * 97).coins / runs
+			plain += play("", (i + 2) * 97).coins / runs
 		end
 		for _, x in Twists.LIST do
 			local coins = 0
 			for i = 1, runs do
-				local r = play(x.id, i * 97)
+				local r = play(x.id, (i + 2) * 97)
 				t.eq(r.trips, 1, x.id .. " was not finished, seed " .. i)
 				coins += r.coins / runs
 			end

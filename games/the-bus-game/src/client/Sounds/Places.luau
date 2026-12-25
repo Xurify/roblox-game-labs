@@ -1784,7 +1784,7 @@ local Bus: { [string]: Recipe } = {
 		reach = 100,
 		layers = { { s = "pullchain", vol = 0.26 }, { s = "relay", vol = 0.26, at = 0.4 } },
 	},
-	-- ------------------------------------------------------------ the boss, Nikita
+	-- ------------------------------------------------------------ the boss, Benno
 	boss_on = {
 		group = "sign",
 		gap = 2,
@@ -1808,7 +1808,7 @@ local Bus: { [string]: Recipe } = {
 		reach = 60,
 		layers = { { s = "crayon", vol = 0.3, pitch = 0.9 }, { s = "crayon", vol = 0.3, at = 0.16, pitch = 0.85 } },
 	},
-	nikita_helps = {
+	trainee_helps = {
 		gap = 1,
 		reach = 60,
 		layers = {

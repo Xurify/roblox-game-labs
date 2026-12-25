@@ -647,7 +647,7 @@ end
 -- caught, so it gives nobody away
 local function hums(self: any)
 	local state = self.state
-	if (state.boxed or 0) > 0 and (state.stories.benno or 0) == 0 then
+	if (state.boxed or 0) > 0 and (state.stories.benno or 0) == 0 and not state.helper and not state.aboard then
 		local folk = self.kit.folk
 		local at = BusPlan.LOST_BOX.Position + v3(0, 1.4, 0)
 		task.delay(1.4, function()

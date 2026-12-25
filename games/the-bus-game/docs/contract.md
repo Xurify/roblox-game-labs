@@ -22,7 +22,7 @@ The seven were stopped after about 20 minutes, so this goes straight into their 
 - **Now, in round 1: three things the owner chose on 2026-12-23, late.** (1) What a player sees after a trip is the **shift report** on a clipboard, `pictures/new/shift-report.png`; in code it is still called `ticket`. SIGNS. (2) **The drying rack,** `design.md`: CREW builds it, RULES makes blankets few and damp from trip 3 on, SIGNS nothing new. (3) **Marge is a woman and has a body,** `people.md`: KIDS AND ALIENS builds her beside Lou, PLACES her glass office in the hall, SIGNS her round photograph on the radio.
 - **Now, everybody who makes a figure or a thing one can come close to:** [`model-check.md`](model-check.md). The owner found pieces that hover and poke through. Nothing counts as finished before it has passed that list, close up and in movement.
 - **Now, small, from [`what-connects.md`](what-connects.md):** CREW: poses for being white with foam, sitting in the Lost and Found box with a hat on, sitting down with a bump when the bus brakes. SIGNS: what is urgent has its ring over its own head (`clock(figure, k?)`), readable from both ends of the bus. **Its other points are (B).**
-- **Right after joining (B): the boss and Nikita,** `people.md`. Now only: KIDS AND ALIENS may build the heron when everything else of round 1 is at 8 or better.
+- **Right after joining (B): the boss and Benno,** `people.md`. Now only: KIDS AND ALIENS may build the heron when everything else of round 1 is at 8 or better.
 
 ## Rounds
 All parts build round 1 completely, prove it, commit, and only then go on. Never start round 2 with something ugly left in round 1.
@@ -263,7 +263,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `complain` | `id, home, what` | at its front door, at once: the parent is angry |
 | `call` | `n, what?, home?, less?` | the parents called the school: `n` calls on the record. `less`: a trip without one took one off |
 | `fine` | `coins` | the third call: taken from the coins of the trip |
-| `ticket` | `trip, home: { {id, kid, happy, new?} }, missed: { kid }, lead, coins, photos: { {what, home?, by?} }, best, star: { user, what }, thanks: { [user as text]: what }, remark: { by: "marge" "boss" "nikita", id }` | shift report. `remark` = one line, about something that really happened. Driving into the workshop. `star` = who gets the kids' drawing, `what` = what for: `driver` `blankets` `cocoa` `catcher` `comfort` `fixer` `rescuer` `lamps` `friend` `song` `passenger` (design.md, "The break at Lou's"). There is always at least one photo |
+| `ticket` | `trip, home: { {id, kid, happy, new?} }, missed: { kid }, lead, coins, photos: { {what, home?, by?} }, best, star: { user, what }, thanks: { [user as text]: what }, remark: { by: "marge" "boss" "trainee", id }` | shift report. `remark` = one line, about something that really happened. Driving into the workshop. `star` = who gets the kids' drawing, `what` = what for: `driver` `blankets` `cocoa` `catcher` `comfort` `fixer` `rescuer` `lamps` `friend` `song` `passenger` (design.md, "The break at Lou's"). There is always at least one photo |
 | `over` | `why: "storm" "courage", trip, kids, best, isBest, photos` | |
 | `shop` | `list: { {id, price, own, can} }, sheet: id` | in the workshop |
 | `part` | `id, step: "bought" "carried" "held" "on", by` | |
@@ -377,13 +377,13 @@ Message `kind {id, by, n?, at?, kid?}`; `danger` now also has `kind = true` (he 
 At most one step a trip. The people of a story are no passengers: no seat, no card, no rider id, and no message about them names a passenger.
 | Message | Data | Draw |
 |---|---|---|
-| `story` | `step = "on"`, `id = "nikita" "ira" "park"`, `n` | the step begins: figures come |
+| `story` | `step = "on"`, `id = "trainee" "ira" "park"`, `n` | the step begins: figures come |
 | | `step = "ask"`, `what = "visit" "battery" "buttons" "left"` or nil | what can be done now, nil: no longer |
 | | `step = "did"`, `how`, `by?` | `ride` `grab` `battery` `buttons` `left` |
 | | `step = "done"` | told, saved for everybody on board at once; what stays in the bus is there (`Stories.things`) |
 | | `step = "off"`, `done` | the end. `done = false`: it comes again on a later trip |
-| | `step = "leaves"`, `step = "guests"` with `n` | Nikita gets off; so many of the fakes who stayed ride along |
-Jobs (`use`): `story:ride`, `story:grab`, `story:battery`, `story:buttons`. Lines come as `say` with `by = "nikita" "ira" "tessa" "park" "albert" "line" "guest"`. State: `stories = { [id] = steps }`, `story`, `aboard`, `guests`, `fakes`, `nikita`, and `tale` = the step still to come, so that it can be carved. Places: `Stories.spots(BusPlan)`.
+| | `step = "leaves"`, `step = "guests"` with `n` | Benno gets off; so many of the fakes who stayed ride along |
+Jobs (`use`): `story:ride`, `story:grab`, `story:battery`, `story:buttons`. Lines come as `say` with `by = "trainee" "ira" "tessa" "park" "albert" "line" "guest"`. State: `stories = { [id] = steps }`, `story`, `aboard`, `guests`, `fakes`, `trainee`, and `tale` = the step still to come, so that it can be carved. Places: `Stories.spots(BusPlan)`.
 
 ### Trips without an end (`Sim/Course`, `Sim/Turns`, `Sim/Hand`, `Sim/Small`, `Sim/Record`; `client/Stories/Small`, `Workshop/Ahead`, `Spots/Nine`, `Bus/Best`)
 Why and how: [decisions-endless.md](decisions-endless.md).
@@ -530,20 +530,20 @@ Not built: leaks, the wheel that rolls away or is an alien.
 ### The break at Lou's (`rest`, `Sim/Rest`)
 1.5 s Marge says hello (`mrg_hi_*`), except when Lou has a present. About 7 s + 0.7 s for every photograph: `moves {what = "radio" | "gate" | "box"}`, another one after every trip: `shop:moves(what)`, sounds `radio_crackle`, `gate_knock`, `box_giggle`. 18 s: `ready {}`, `shop:ready()`, the kettle whistles.
 
-### Arthur Cole and Nikita (`boss`, `Sim/Boss`)
-Trip 5 and every fifth one after it, on a stretch without wave, trouble, danger or station. Figures `heron` (grown) and `nikita`.
+### Arthur Cole and Benno (`boss`, `Sim/Boss`)
+Trip 5 and every fifth one after it, on a stretch without wave, trouble, danger or station. Figures `heron` (grown) and `trainee`.
 | Message | Data | Draw |
 |---|---|---|
 | `boss` | `step = "warn"` | Marge, 15 s before |
-| | `"on", at, nikita` | he gets on. `nikita = true`: Nikita stands there in the spare raincoat |
+| | `"on", at, trainee` | he gets on. `trainee = true`: Benno stands there in the spare raincoat |
 | | `"check", what, ok, at?, to` | he walks to `to`, looks at `at`: `what` = `lamp pud sulk damp`. A tick (+3 coins) or a cross (costs nothing); sounds `boss_tick`, `boss_cross` |
 | | `"rattle"`, then `"lid"` or `"open"` | the box rattles; somebody within 6 of it holds the lid, or he looks in and shuts it |
 | | `"cocoa", by, seconds = 10` | everything waits |
 | | `"who", seconds = 10` | he asks who this is |
 | | `"off", ticks, crosses` | |
-| `nikita` | `"told", by, seconds = 5` | somebody pointed at him; a cocoa for the boss still stops it |
+| `trainee` | `"told", by, seconds = 5` | somebody pointed at him; a cocoa for the boss still stops it |
 | | `"driver"` / `"boss"` | decided, once for this crew, saved. `driver`: he fills a mug every 45 s (`"helps", n`). `boss`: his line in crayon |
-Jobs (`use`): `boss` with a cocoa within 7, `nikita` = point at him. `ticket.remark` after his visit: `{ by = "boss", id = "rep_boss_*", crayon? = "rep_nikita_*" }`.
+Jobs (`use`): `boss` with a cocoa within 7, `trainee` = point at him. `ticket.remark` after his visit: `{ by = "boss", id = "rep_boss_*", crayon? = "rep_trainee_*" }`.
 Not built: two bosses, grabbing him, aliens that get out of the box when he opens it.
 
 ### A kid who has had enough (`leaver`, `Sim/Leaver`)

@@ -167,6 +167,10 @@ end
 for _, k in req(node(SRC .. "/client/Folk/Grown/Parents")) do
 	GROWN[k.kind] = k
 end
+-- Benno in disguise: trainee:1 to trainee:5
+for _, k in req(node(SRC .. "/client/Folk/Grown/Trainee")) do
+	KIDS[k.kind] = k
+end
 for n = 3, #process.args do
 	local a = string.split(process.args[n], ":")
 	local kind, look, home = a[1], tonumber(a[2]) or 1, a[3] or ""
@@ -174,6 +178,7 @@ for n = 3, #process.args do
 	local K = if grown then GROWN[kind] else KIDS[kind]
 	look = (look - 1) % K.looks + 1
 	home = if home == "" then nil else home
+	local before = kind == "trainee" and (look == 2 or look == 5) -- both paws in front, with something in them
 	local jobs, rig, list = K.jobs(look, { home = home, grown = grown }), K.rig, {}
 	local body = cf(0, rig.hip, 0)
 	local head = body * cf(rig.neck)
@@ -203,9 +208,21 @@ for n = 3, #process.args do
 			end
 		elseif j == "arm" or j == "fore" then
 			for s = -1, 1, 2 do
-				local at = body * cf(rig.shoulder.X * s, rig.shoulder.Y, rig.shoulder.Z) * ang(0.12, 0, s * 0.42)
-				put(list, part, if j == "arm" then at else at * cf(0, -rig.arm, 0) * ang(0.5, 0, -s * 0.15), j)
+				local at = body * cf(rig.shoulder.X * s, rig.shoulder.Y, rig.shoulder.Z)
+					* (if before then ang(0.75, 0, s * 0.12) else ang(0.12, 0, s * 0.42))
+				put(
+					list,
+					part,
+					if j == "arm" then at else at * cf(0, -rig.arm, 0) * ang(if before then 0.95 else 0.5, 0, -s * 0.15),
+					j
+				)
 			end
+		elseif j == "wheel" then
+			put(list, part, body * cf(0, 0.42, -0.8) * ang(-0.25, 0, 0), j)
+		elseif j == "board" then
+			put(list, part, body * cf(-0.32, 0.42, -0.66) * ang(-0.6, -0.15, 0) * ang(0, math.pi, 0), j)
+		elseif j == "crayon" then
+			put(list, part, body * cf(0.34, 0.4, -0.66) * ang(0.7, 0, 0.4), j)
 		elseif j == "leg" or j == "shin" then
 			for s = -1, 1, 2 do
 				put(list, part, body * cf(rig.leg.x * s, if j == "shin" then -rig.leg.long else 0, 0), j)

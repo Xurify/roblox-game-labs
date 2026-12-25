@@ -27,3 +27,32 @@
 | The empty chair stays in the family picture | It is the point of the scene | story |
 
 [Before and after](pictures/faults/wall.jpg)
+
+## 2026-12-25: the story clean-up
+
+Decided by the owner in [`decisions-storm.md`](decisions-storm.md): Benno takes the place of the alien with the worst disguise, the fish kid's story goes, one thread at a time, the storm is a bear and brings nobody.
+
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| Benno is a calf under every disguise, with his own patch and plaster (`Folk/Grown/Trainee`). He was a green jelly before | "The alien with the worst disguise becomes Benno" | **Owner**; the look: measured by us ([picture](pictures/badges/benno-disguises.jpg)) | the other fakes are still green under theirs, so he is the odd one out |
+| Nobody says his name before trip 20. The report calls him "Trainee" | nothing explains the story to the player | **Owner** | some will only see it on a second run |
+| He is never on the bus with Elfi or Josie, nor on a trip to the farm | they would know him. And whoever notices has found something out | Guess | on some trips the helper is missing |
+| On trip 20 he is with the others, then he is brought home, then he helps again, but never while he sits on a seat | there is only one of him | tested | |
+| The boss asks on trip 10, or on 15 when nobody has met him. It was trip 40 at the latest | after trip 20 there is nothing left to ask | tested | with one visit before it instead of three |
+| Lana's five steps begin on trips 2, 3, 5, 7 and 8; Elfi's talks on 10, 11, 12, the fork on 13. Elfi says nothing about the walkie-talkie before trip 10 | one thread at a time, both in time | **Owner** for the order, simulated careers for the numbers | half of the crews hear Lana's last step before 10, the others after Elfi's |
+| When Elfi's next step has no room on a trip, up to five other trips of the same number are drawn (`Run.DRAWS`) | without it half of the crews heard the end after trip 20, when Benno is at home already | measured by us: 100 of 100 careers by trip 19 | the roads of these trips are picked a little: kids who get off together after school |
+| After trip 20: what was missed, then Greta, then the small stories. Every other trip belongs to the next in line | a crew that cannot do one step would wait for ever: found with a simulated crew of one | tested | |
+| Greta's three requests come after trip 20 | she would be a third thread before it. Her class photo now shows kids the crew has met | Guess | she no longer prepares trip 20 |
+| Old saves keep what was decided about "Nikita" | nobody loses anything | tested | |
+
+**Where the old version was told, and what stands there now**
+
+| Place | Before | Now |
+|---|---|---|
+| `Words`, `copy.md` | "Hi, I am Nikita ...", "From Nikita", 9 lines of the fish kid, his photo | no name, "Trainee"; the 9 lines, the photo and both names are gone. Rory is still a kid of the Varga family |
+| `Folk/Grown/Alien` | the jelly in five disguises, with paper teeth and white paper eyes | `Folk/Grown/Trainee`: Benno, no teeth, buttons for eyes |
+| `Sim/Stories`, `Small`, `Boss`, `Tune`, `Profile`, `Run`, `Ride`, sounds, Tester | `nikita`, an empty place for `rory` | `trainee`, no place |
+| Photo at Lou's | green head | Benno's fur and ears |
+| `story.md`, `people.md`, `design.md`, `worlds.md`, `kyuti-story.md`, `what-connects.md`, `decisions-endless.md`, `try-everything.md`, `README.md` | the aliens' own broken bus, Nikita, the fish kid | the second bus, Benno, three small stories |
+| `manual/` | "whose own school bus broke down in the storm", Nikita with his picture | that half sentence is gone; "The trainee" with a new picture |
+| Radio, notebook, posters | searched: nothing about fakes from the storm | unchanged |

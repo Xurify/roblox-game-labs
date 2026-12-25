@@ -9,7 +9,7 @@
        kinds: hare fox hedgehog duckling cat mouse owl frog cow (grown = true: their parents), alien, tortoise, mole, teacher, hound (= marge), hitchhiker, tapper,
        and every thing an alien can be ("extinguisher")
        heron = Arthur Cole, the boss: start("write", 2.4) makes a tick; f.honest = false: an alien in his coat, its head hops along
-       nikita, look 1 boots for ears, 2 on duty, 3 lunch boxes, 4 spare raincoat, 5 the boss's assistant: start("salute", 1.6)
+       trainee, look 1 boots for ears, 2 on duty, 3 lunch boxes, 4 spare raincoat, 5 the boss's assistant: start("salute", 1.6)
        costume = "ghost" on a kid (the other costumes are drawn as the ghost for now)
   Folk.thing(what) -> Model            things you hold or that stand around, foot at the pivot. A false one is the same model
   Folk.peek(box, n, size?) -> peek   the ones in the Lost and Found box; box = the middle of its opening, looks to the aisle.

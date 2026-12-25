@@ -774,14 +774,13 @@ function Trip.testing(player: Player, what: any, value: any)
 		-- every story is at its end: what stays can be seen, and Marge has other things to say
 		for _, o in run.list do
 			o.data.stories = table.clone(Profile.STORIES)
-			o.data.stories.rory = nil
-			o.data.nikita, o.data.fakes, o.data.choice = "driver", "back", "back"
+			o.data.trainee, o.data.fakes, o.data.choice = "driver", "back", "back"
 			run.changed(o.user, o.data)
 		end
 		again()
 	elseif what == "untell" then
 		for _, o in run.list do
-			o.data.stories, o.data.nikita, o.data.fakes = {}, nil, nil
+			o.data.stories, o.data.trainee, o.data.fakes = {}, nil, nil
 			o.data.lean, o.data.choice = 0, nil
 			run.changed(o.user, o.data)
 		end
@@ -801,8 +800,10 @@ function Trip.testing(player: Player, what: any, value: any)
 			run.number = 20
 			again()
 		end
-		-- three visits are told: next is the decision with the boss
-		local met = value == "nikita" and (run.trip.stories.nikita or 0) >= 3 and not run.trip.nikita
+		-- the visits are told: next is the decision with the boss
+		local met = value == "trainee"
+			and (run.trip.stories.trainee or 0) >= Profile.STORIES.trainee
+			and not run.trip.trainee
 		run.trip:test(if met then "boss" else what, value)
 	elseif what == "end" then
 		run.trip:finish(if value == "courage" then "courage" else "storm")

@@ -9,20 +9,27 @@ local Small = {}
 export type When = { id: string, from: number, till: number, who: string, last: string, stays: string }
 Small.WHEN = {
 	{ id = "sky", from = 3, till = 20, who = "everybody on board", last = "nine in line", stays = "nothing" },
-	{ id = "nika", from = 8, till = 16, who = "Nika, Elfi, Josie", last = "Josie is told", stays = "photo at Lou's" },
-	{ id = "lana", from = 2, till = 24, who = "Lana", last = "a lamp on the dark door", stays = "drawing in the bus" },
-	{ id = "greta", from = 5, till = 26, who = "Greta", last = "last year's class", stays = "drawing in the bus" },
+	{ id = "nika", from = 10, till = 19, who = "Nika, Elfi, Josie", last = "Josie is told", stays = "photo at Lou's" },
+	{ id = "lana", from = 2, till = 10, who = "Lana", last = "a lamp on the dark door", stays = "drawing in the bus" },
+	{ id = "greta", from = 21, till = 26, who = "Greta", last = "last year's class", stays = "drawing in the bus" },
 	{ id = "benno", from = 21, till = 21, who = "Benno", last = "his own door", stays = "he rides again" },
-	{ id = "nikita", from = 2, till = 40, who = "Nikita", last = "the boss asks, trip 40", stays = "cap or pencil" },
+	{
+		id = "trainee",
+		from = 2,
+		till = 19,
+		who = "Benno",
+		last = "the boss asks, trip 10 or 15",
+		stays = "cap or pencil",
+	},
 	{ id = "boat", from = 22, till = 30, who = "Lou, Mrs. Park, Albert", last = "once round the lake", stays = "sign" },
 	{ id = "pigeon", from = 22, till = 36, who = "Marge, Mrs. Park", last = "three on the shelf", stays = "nest" },
 	{ id = "ira", from = 1, till = 42, who = "Ira, Tessa", last = "under one blanket", stays = "paper lantern" },
 	{ id = "ticket", from = 22, till = 48, who = "Arthur Cole, Albert", last = "home for soup", stays = "ticket" },
 	{ id = "park", from = 1, till = 54, who = "Mrs. Park", last = "she forgets nothing", stays = "scarf, umbrella" },
 } :: { When }
--- Nikita keeps coming beside the others: his end belongs to the inspection on trip 40
-Small.ASIDE = { nikita = true } :: { [string]: boolean }
 Small.FAMILY = { sky = true, nika = true, lana = true, greta = true, benno = true } :: { [string]: boolean }
+-- What only happens and has to be followed by nobody: the ship, the kid in the bad disguise, and his way home. It comes beside a thread
+Small.BESIDE = { sky = true, trainee = true, benno = true } :: { [string]: boolean }
 
 Small.LIST = {
 	boat = {
@@ -133,7 +140,7 @@ function Small.now(trip: number, steps: { [string]: number }, many: (string) -> 
 	local first: string? = nil
 	for _, w in Small.WHEN do
 		local n = steps[w.id] or 0
-		if not Small.FAMILY[w.id] and not Small.ASIDE[w.id] and n < many(w.id) and trip >= w.from then
+		if not Small.FAMILY[w.id] and not Small.BESIDE[w.id] and n < many(w.id) and trip >= w.from then
 			if n > 1 or n == 1 and w.id ~= "ira" then
 				return w.id -- it has begun, so it goes on. (Ira's first step belongs to the very first trip)
 			end
@@ -141,6 +148,30 @@ function Small.now(trip: number, steps: { [string]: number }, many: (string) -> 
 		end
 	end
 	return first
+end
+-- One thread at a time (docs/decisions-storm.md): Lana to about trip 10, Elfi and the walkie-talkie to 19, everything together at 20.
+-- After that comes what a crew has missed, then the small stories. There every other trip belongs to the next in line: somebody who
+-- cannot or does not want to do one step shall not wait for all the others
+function Small.thread(trip: number, steps: { [string]: number }, many: (string) -> number): string?
+	local function open(id: string): boolean
+		return (steps[id] or 0) < many(id)
+	end
+	if trip < 10 then
+		return if open("lana") then "lana" else nil
+	elseif trip <= 20 then
+		return if open("nika") then "nika" elseif open("lana") then "lana" else nil
+	end
+	local list: { string } = {}
+	for _, id in { "nika", "lana", "greta" } do
+		if open(id) then
+			table.insert(list, id)
+		end
+	end
+	local small = Small.now(trip, steps, many)
+	if small then
+		table.insert(list, small)
+	end
+	return if trip % 2 == 0 and list[2] then list[2] else list[1]
 end
 
 return Small

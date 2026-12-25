@@ -833,26 +833,26 @@ function SHOW.gate()
 	workspace.CurrentCamera.FieldOfView = 70
 end
 
--- Nikita, five times
-function SHOW.nikita()
+-- Benno, five times
+function SHOW.trainee()
 	studio()
 	workspace.CurrentCamera.FieldOfView = 40
 	local list = {}
 	for i = 1, 5 do
-		list[i] = put("nikita", i, cf(7 - i * 2.3, 40, 0), nil, true)
+		list[i] = put("trainee", i, cf(7 - i * 2.3, 40, 0), nil, true)
 	end
 	kit.look(v3(0, 42.4, -14), v3(0, 41.3, 0))
-	shot("nikitas", 2)
+	shot("trainees", 2)
 	for i = 1, 5 do
 		local x = 7 - i * 2.3
 		kit.look(v3(x - 1.2, 42.0, -4.8), v3(x, 41.25, 0))
-		shot("nikita-" .. i, 0.4)
+		shot("trainee-" .. i, 0.4)
 	end
 	for _, f in list do
 		f:start("salute", 3)
 	end
 	kit.look(v3(0, 42.4, -14), v3(0, 41.3, 0))
-	shot("nikitas-salute", 0.8)
+	shot("trainees-salute", 0.8)
 	workspace.CurrentCamera.FieldOfView = 70
 end
 
@@ -862,7 +862,7 @@ function SHOW.boss()
 	workspace.CurrentCamera.FieldOfView = 40
 	local a = put("heron", 1, cf(0, 40, 0), nil, true)
 	put("marge", 1, cf(-3.6, 40, 0.6), nil, true)
-	put("nikita", 5, cf(2.6, 40, -0.6), nil, true)
+	put("trainee", 5, cf(2.6, 40, -0.6), nil, true)
 	kit.look(v3(-1.5, 45.4, -17), v3(-0.4, 44.2, 0))
 	shot("boss", 2)
 	kit.look(v3(-2.2, 47.6, -6.6), v3(0, 47.3, 0))

@@ -135,7 +135,7 @@ return function(t)
 	t.test("at most two kids a trip draw, never on trip 1, in the first minute or while a danger runs", function()
 		local asked, drawn, hung = 0, 0, 0
 		for _, case in { { 1, 1, 3 }, { 2, 2, 4 }, { 2, 11, 3 }, { 3, 6, 3 } } do
-			for seed = 1, 4 do
+			for seed = 1, 6 do
 				local trip, kids, since = nil, {}, nil
 				Crews.play({
 					bus = BusPlan,

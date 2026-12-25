@@ -60,7 +60,7 @@ export type Run = {
 	leaveAt: number?, -- so the break has an end
 	seenWater: boolean?, -- somebody of this crew knows the lever already: no cloth lies over it (Sim/Cloth)
 	missing: { any }, -- what the kid in the costume took with it, until the run ends
-	nikita: string?, -- what this crew decided about him: "driver" or "boss"
+	trainee: string?, -- what this crew decided about him: "driver" or "boss"
 	fuel: number?, -- the tank, from trip to trip
 	friends: { [string]: boolean }, -- the dangers that got a kind answer in this run
 	twist: string?, -- the tester panel wants this one ("" = none)
@@ -264,8 +264,8 @@ function Run.testKeeps(self: Run, user: number, how: string)
 	tell(self, "keeps", { list = self.keeps })
 end
 
--- the bus stands in the workshop, the next trip is written on the door
-function Run.prepare(self: Run)
+-- the bus stands in the workshop, the next trip is written on the door. dice: another trip of the same number, just as hard
+local function plan_(self: Run, dice: number)
 	local all, small, paint, reached = parts(self)
 	local people = 0
 	local new = #self.list == 0
@@ -280,7 +280,7 @@ function Run.prepare(self: Run)
 		plan.players = math.max(people, 1)
 	else
 		plan, secret = Plan.make({
-			seed = self.seed + self.stage * 13,
+			seed = self.seed + self.stage * 13 + dice * 7907,
 			trip = self.number,
 			players = math.max(people, 1),
 			parts = all,
@@ -305,7 +305,7 @@ function Run.prepare(self: Run)
 	end
 	plan.ahead = Twists.ahead(Rng, self.seed + self.stage * 13, self.number)
 	local told = Stories.crew(self.list)
-	self.nikita = told.nikita
+	self.trainee = told.trainee
 	self.seenWater = self.seenWater or old ~= nil and (old :: any).cloth == false
 	for _, o in self.list do
 		self.seenWater = self.seenWater or o.data.best >= (self.env.tune or Tune).CLOTH_TILL
@@ -340,7 +340,7 @@ function Run.prepare(self: Run)
 		friends = self.friends,
 		calls = self.calls,
 		fuel = self.fuel,
-		nikita = told.nikita,
+		trainee = told.trainee,
 		stories = told.steps,
 		fakes = told.fakes,
 		force = self.force,
@@ -360,7 +360,6 @@ function Run.prepare(self: Run)
 		seenWater = self.seenWater,
 	})
 	self.trip = trip
-	self.lou = nil
 	trip.warm = warm
 	-- whoever sits at the wheel stays there
 	if old and old.driver and trip.members[old.driver] then
@@ -383,6 +382,19 @@ function Run.prepare(self: Run)
 			trip.rack = old.rack or trip.rack
 		end
 	end
+end
+-- Elfi's thread has nine trips to end before trip 20. When her next step has no room on this trip, others are drawn
+Run.DRAWS = 5
+function Run.prepare(self: Run)
+	local old = self.trip
+	for dice = 0, Run.DRAWS do
+		self.trip = old
+		plan_(self, dice)
+		if self.force or not Stories.waits(self.trip) then
+			break
+		end
+	end
+	self.lou = nil
 end
 
 local function waits(self: Run): boolean
@@ -663,11 +675,11 @@ local function remark(trip: any): any
 		return { by = "marge", id = "rep_acc_" .. string.sub(what, 5) }
 	end
 	if trip.bossSaid then
-		-- he rode along: his line, and Nikita's in crayon under it when he is the assistant
+		-- he rode along: his line, and Benno's in crayon under it when he is the assistant
 		return {
 			by = "boss",
 			id = string.format("rep_boss_%s_%d", trip.bossSaid, trip.rng:int(1, 3)),
-			crayon = if trip.nikita == "boss" then "rep_nikita_" .. trip.rng:int(1, 4) else nil,
+			crayon = if trip.trainee == "boss" and trip.helper then "rep_trainee_" .. trip.rng:int(1, 4) else nil,
 		}
 	end
 	return { by = "marge", id = string.format("rep_marge_%s_%d", what, trip.rng:int(1, 3)) }

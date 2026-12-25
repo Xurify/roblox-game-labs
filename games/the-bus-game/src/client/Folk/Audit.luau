@@ -97,8 +97,8 @@ local PEOPLE: { Who } = {
 		},
 	},
 	{
-		name = "nikita-assistant",
-		kind = "nikita",
+		name = "trainee-assistant",
+		kind = "trainee",
 		look = 5,
 		also = {
 			salute = function(f)
@@ -106,10 +106,10 @@ local PEOPLE: { Who } = {
 			end,
 		},
 	},
-	{ name = "nikita-driver", kind = "nikita", look = 2 },
-	{ name = "nikita-boots", kind = "nikita", look = 1, only = { front = true, side = true, back = true } },
-	{ name = "nikita-lunchboxes", kind = "nikita", look = 3, only = { front = true, side = true, back = true } },
-	{ name = "nikita-raincoat", kind = "nikita", look = 4, only = { front = true, side = true, back = true } },
+	{ name = "trainee-driver", kind = "trainee", look = 2 },
+	{ name = "trainee-boots", kind = "trainee", look = 1, only = { front = true, side = true, back = true } },
+	{ name = "trainee-lunchboxes", kind = "trainee", look = 3, only = { front = true, side = true, back = true } },
+	{ name = "trainee-raincoat", kind = "trainee", look = 4, only = { front = true, side = true, back = true } },
 }
 Audit.PEOPLE = PEOPLE
 
