@@ -92,10 +92,10 @@ Greta is our answer to Liz: somebody who wants proof. Not a camera and photograp
 
 **Elfi Buckley**, 8, a cow, from the farm on Apple Hill. Loud, proud, funny, always right. On the bus she tells everybody that **Nika stole it** and that it is Nika's fault Benno is gone. Neither is true. She gave it to Nika as a present, and she sent Benno to the other bus herself. She cannot bear that, so she has told it the other way round until she believes it.
 
-**Josie Buckley**, 7, her sister, believes every word. The two look out for each other. Josie says it to anybody who asks and to some who do not: "Nika stole it. Elfi told me." If somebody doubts Elfi, Josie stands up for her. She never catches Elfi out, and she is never made to look silly for trusting her.
-- **That is what makes it hard for Elfi.** A lie one tells oneself is quiet. This one comes back out of Josie's mouth, a little bigger every trip: first "she stole it", then "she steals things", then "that is why Benno is gone". Each time Elfi looks out of the window a little longer before she says "Right."
+**Josie Buckley**, 10, her big sister, believes every word. Elfi is her little sister, and she looks out for her: since Benno is gone, more than ever. Josie says it to anybody who asks and to some who do not: "Nika stole it. Elfi told me." If somebody doubts Elfi, Josie stands up for her. She never catches Elfi out, and she is never made to look silly for trusting her.
+- **That is what makes it hard for Elfi.** Her big sister fights for her, for something that is not true. A lie one tells oneself is quiet. This one comes back out of Josie's mouth, a little bigger every trip: first "she stole it", then "she steals things", then "that is why Benno is gone". Each time Elfi looks out of the window a little longer before she says "Right."
 - The player can tell from what is seen: under the tape on Nika's walkie-talkie is a little label, "for Nika", in Elfi's writing.
-- Elfi is not a villain. She holds Josie's paw in every curve. She is a scared kid who said one mean thing on the worst day.
+- Elfi is not a villain. In every curve she reaches for Josie's paw. She is a scared kid who said one mean thing on the worst day.
 - No grown-up words for it on screen. Her parents are tired and polite, and shut the door a bit fast when a Kyuti is on the bus. That is all they do.
 
 ### The decision
@@ -110,12 +110,12 @@ Elfi wants it back, loudly, in front of everybody. Three short talks on three tr
 
 | | Nika gives it back | Nika keeps it |
 |---|---|---|
-| That day | At the farm Elfi holds it up: "See? She had it." Josie, proud of her: "I knew it. You never lie." Elfi says nothing and shuts the door. Her thumb is on the label | On the bus Nika says it, quietly, for the first time: "You gave it to me." Elfi gets loud. Josie gets louder, for her: "Elfi never lies." Elfi stops in the middle of a word |
+| That day | At the farm Elfi holds it up: "See? She had it." Josie puts an arm round her: "I knew it. You never lie." Elfi says nothing and shuts the door. Her thumb is on the label | On the bus Nika says it, quietly, for the first time: "You gave it to me." Elfi gets loud. Josie gets louder, for her: "Elfi never lies." Elfi stops in the middle of a word |
 | Later, in a storm | Both walkie-talkies stand on Elfi's window sill. One hums the school song. It is Benno | Nika's hums the school song in her paws. She walks up the aisle and holds it to Elfi's ear |
 | Then | Elfi gets on, sits down next to Nika and puts one in her lap. "I gave it to you." Then, to Josie: "I told you wrong." | Elfi does not say anything for a whole stop. Then, to Josie: "I told you wrong. I sent him to the other bus." |
 | Trip 20 | Elfi calls him on it | Nika and Elfi call him together |
 
-**Both are right.** Neither pays more, neither is told off. In both Elfi has to say it herself, nobody says it for her and nobody makes her. Josie takes her paw and still sits beside her: that is all the answer there is. Both end with Benno at his door. What differs is how, and players will tell each other. Saved for the crew. In a new run it can be decided the other way.
+**Both are right.** Neither pays more, neither is told off. In both Elfi has to say it herself, nobody says it for her and nobody makes her. Josie takes her paw and stays beside her, as a big sister does: that is all the answer there is. Both end with Benno at his door. What differs is how, and players will tell each other. Saved for the crew. In a new run it can be decided the other way.
 
 ## Trip 20: the bus in the storm
 Until now it was "the fakes' own school bus". It is **the second bus**: one of ours, the same model, a year in the rain, our old number on it. Inside hang caps in the right colors and real cards with the faces that Greta's notebook showed.
