@@ -8,7 +8,7 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [x] Title, five crew animals, start again from trip 1, 6, 11, 16 or 21
 - [x] Let kids on: card with photo, Allow or Stop
 - [x] Drive: wheel, horn, lanes, petrol, two roads to choose from after a trip
-- [x] Bring kids to their door, carry the ones who sleep, families at the door
+- [x] Bring kids to their door, wake the ones who sleep and lead them by the hand, families at the door
 - [x] The storm behind you as the clock, the storm minute when it catches you
 - [x] Shift review, kids' drawings of you, break at Lou's, shop, next trip
 - [x] Save: coins, parts, log book, drawings, highest trip
@@ -60,11 +60,11 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [ ] The view leans in to the panel instead of opening a separate screen; road, kids and friends stay in sight. *cloud, next*
 - [ ] Power for three things at once; a fourth blows the fuse, and the fuse box is at the back. A fourth place in the shop. *cloud, next*
 - [ ] The red button without a label. *cloud, next*
-- [ ] A frozen kid is thawed on its seat with heating and a blanket, not carried. *cloud, next*
+- [ ] A frozen kid is thawed on its seat with heating and a blanket, not led to a heater. *cloud, next*
 - [ ] Lock the wheel for ten seconds on a straight road and run back to help. *cloud, next*
 - [ ] Things that roll down the aisle when somebody drives wildly. *cloud, next*
 - [ ] A bored kid who walks to the front to press the red button. *cloud, next*
-- [ ] Hold a kid's paw instead of always carrying it; one player can lead two kids, two friends can take one kid between them. *cloud, next*
+- [ ] Lead two kids at once, or one kid between two friends. *cloud, next*
 - [ ] Every longer job works alone and goes about twice as fast with two. *cloud, next*
 - [ ] Lights, wipers, door lock and radio on the panel. *planned*
 - [ ] Loose things on the roof, jobs that need two. *planned*
