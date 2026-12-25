@@ -387,3 +387,13 @@ What `story.md` promises for trip 21: a twist on every trip, two from trip 30, o
 | Wind: gusts push the bus and open windows. Under water it is a current: it pushes and opens nothing. An open window takes the blankets of its row | The wheel is stronger than the wind (1.3 against 0.5 lanes a second), so you can always hold it | simulated | |
 
 **Not taken:** "the aliens drive for a minute" from `story.md`. It takes the wheel out of your paws, and the player starts everything. Its line `rad_tw_07` is gone.
+
+
+### 2026-12-24: Nikita's badge is a bus
+The lead: the steering wheel on his raincoat looks like the Mercedes star.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| The badge on all five disguises is a small red bus in crayon, on the same taped card | A circle with three even spokes is the mark of a car maker: DMG ["registered both a three-pointed and a four-pointed star as trademarks"](https://en.wikipedia.org/wiki/Mercedes-Benz) in 1909. A bus also says sooner what he wants to be | seen in close-ups | |
+| His paper-plate wheel and the wheel on the drawing for the best driver have six spokes and a red hub | The same three even spokes were in both. Six read as a wagon wheel | seen in close-ups | the wheel of the bus itself has four |
+| The small "drive" sign keeps its two arms and one post | It is a T, not three even spokes, and it has a wide hub | looked at in the code | |
