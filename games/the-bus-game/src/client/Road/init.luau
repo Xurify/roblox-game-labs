@@ -58,6 +58,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Stations = require(Shared.Sim.Stations)
 local Tune = require(Shared.Sim.Tune)
 local SkyWay = require(Shared.Sim.SkyWay)
+local Standing = require(Shared.Sim.Standing)
 
 local Road = {}
 Road.__index = Road
@@ -126,6 +127,7 @@ export type Road = typeof(setmetatable(
 		pools: { [MeshPart]: { BasePart } },
 		scene: Scene?,
 		waiting: { kind: string, seed: number, length: number, halts: { number }? }?,
+		standing: Standing.Standing,
 		from: number, -- where the leg begins on the path
 		length: number,
 		raw: number, -- what setTravel said last, and what it said when the leg began
@@ -217,6 +219,7 @@ function Road.new(parent: Instance): Road
 		pools = {},
 		scene = nil,
 		waiting = nil,
+		standing = Standing.new(),
 		from = 0,
 		length = 1,
 		raw = 0,
@@ -782,6 +785,11 @@ local function open(self: Road, kind: string, seed: number, length: number, halt
 	if not land then
 		return
 	end
+	-- the bus broke down before this landscape was there: it is laid with the street already under it
+	local stands, streets = self.standing:opened(), Types.streets[seed]
+	if stands and streets then
+		Types.streets[seed] = SkyWay.raise(streets, stands) or streets
+	end
 	local scene: Scene = {
 		land = land,
 		path = Path.new(seed, length, if land.style then land.style(self.before) else nil, halts),
@@ -915,16 +923,17 @@ function Road.plan(self: Road, plan: any)
 	end
 end
 
--- the bus stands at dist and did not plan to: a landscape without ground brings some
-function Road.raise(self: Road, dist: number)
+-- the bus stands at dist and did not plan to: a landscape without ground brings some. nil = it drives again
+function Road.raise(self: Road, dist: number?)
 	local scene = self.scene
-	if not scene or self.waiting then
+	local now = self.standing:ask(dist, scene ~= nil and not self.waiting)
+	if not scene or not now then
 		return
 	end
 	local raise = (scene.land :: any).raise :: ((any, any, number, any) -> ())?
 	if raise ~= nil then
 		local p = scene.path.pieces[scene.piece]
-		raise(self, p, dist, function(template: MeshPart?, s: number, at: CFrame, scale: any, o: Types.Options)
+		raise(self, p, now, function(template: MeshPart?, s: number, at: CFrame, scale: any, o: Types.Options)
 			put(self, scene, template, p.from + s, at, scale, nil, o)
 		end)
 		self.moved = true
@@ -951,6 +960,7 @@ end
 function Road.setLeg(self: Road, name: string, seed: number, length: number)
 	local kind = known(name)
 	local scene = self.scene
+	self.standing:left()
 	self.moment = nil
 	self.base = nil
 	local halts = lookUp(self, kind, seed, length)
@@ -1020,6 +1030,7 @@ function Road.setLeg(self: Road, name: string, seed: number, length: number)
 end
 
 function Road.jump(self: Road, name: string, seed: number, length: number, distance: number)
+	self.standing:left()
 	self.waiting = nil
 	if self.gate then
 		self.gate:close()
