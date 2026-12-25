@@ -1719,7 +1719,7 @@ function Bot.tasks(self: Bot): { Task }
 	local caller = (trip :: any).caller
 	if caller and caller.open and phase == "stop" then
 		local at = Stories.spots(bus).door
-		add("caller", at, 6, function()
+		add("caller", at, 12.5, function() -- he stands beside the line: before the next card
 			Bot.go(self, at, 5)
 			local fake = caller.look > 1 and self.rng:chance(self.style.know)
 			Bot.act(self, "use", if fake then "caller:no" else "caller:yes")
