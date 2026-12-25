@@ -555,7 +555,30 @@ Tune.HATCH = {
 	FAKE_FROM = 5, -- trip
 	FAKE = 0.4, -- so often a fake in the last row opens it instead of another prank
 }
+-- ---------------------------------------------------------------- loose things on the roof (Sim/Roof)
+Tune.ROOF = {
+	FROM = 7, -- trip. As rare as a danger, so it is not in the table of one new thing a trip
+	CHANCE = 0.6, -- of the trips that have a road for it
+	ROAD = 15, -- seconds a road has to be long
+	AFTER = 3, -- seconds after the bus has left one hears it knock
+	LEAST = 11, -- with less road than this left it does not begin
+	TIE = 8, -- seconds for one. Two need half
+	TIME = 22, -- seconds of driving until it falls, while nobody holds it
+	BACK = 2, -- seconds the bus stands before somebody hands it back
+	SAD = 0.1, -- so much of its mood misses whoever owns it, until it is back
+}
 Tune.CLOTH_TILL = 3 -- trip 3 brings the water for the first time
+-- ---------------------------------------------------------------- the quiet trip, once in a run (Sim/Sunny)
+Tune.SUNNY = {
+	WANT = { 34, 12, 8, 6 }, -- seconds between two wishes, for 1 to 4 players: about half as many as else
+	WIDE = 0.55, -- lanes beside the middle of a puddle, and it still splashes
+	FAST = 20, -- studs a second: slower it only gurgles
+	CHEER = 0.03, -- of the mood, for each splash
+	TALK = 9, -- seconds between two who say something
+	HUM_FIRST = 14,
+	HUM_PAUSE = 30,
+	HUM_MOST = 8,
+}
 -- ---------------------------------------------------------------- the cosy bus (Sim/Lull, Sim/Hum, Sim/Keepsakes)
 Tune.LULL = 20 -- seconds: the quiet stretch, once in a trip
 Tune.LULL_LEAST = 12 -- shorter than this it does not begin

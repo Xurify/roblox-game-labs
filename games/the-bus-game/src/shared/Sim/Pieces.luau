@@ -30,6 +30,7 @@ local Lull = require("./Lull") :: (any) -> any
 local Petrol = require("./Petrol") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
 local Rest = require("./Rest") :: (any) -> any
+local Roof = require("./Roof") :: (any) -> any
 local Rover = require("./Rover") :: (any) -> any
 local Shelf = require("./Shelf") :: (any) -> any
 local Silly = require("./Silly") :: (any) -> any
@@ -39,6 +40,7 @@ local Thief = require("./Thief") :: (any) -> any
 local Turns = require("./Turns") :: (any) -> any
 local Twist = require("./Twist") :: any
 local Mess = require("./Mess") :: any
+local Sunny = require("./Sunny") :: any
 
 return function(H: any): { { id: string, piece: any } }
 	return {
@@ -48,6 +50,7 @@ return function(H: any): { { id: string, piece: any } }
 		{ id = "frozen", piece = Frozen(H) },
 		{ id = "petrol", piece = Petrol(H) },
 		{ id = "tyre", piece = Breaks(H) },
+		{ id = "sunny", piece = Sunny.piece(H) },
 		{ id = "rest", piece = Rest(H) },
 		{ id = "boss", piece = Boss(H) },
 		{ id = "turns", piece = Turns(H) },
@@ -76,6 +79,7 @@ return function(H: any): { { id: string, piece: any } }
 		{ id = "keeps", piece = Keepsakes.piece(H) },
 		{ id = "lull", piece = Lull(H) }, -- after everybody who plans something on a road
 		{ id = "hatch", piece = Hatch(H) }, -- after lull and stories: it takes a road that nobody else wants
+		{ id = "roof", piece = Roof(H) }, -- after hatch, for the same reason
 		{ id = "cloth", piece = Cloth(H) },
 		{ id = "hum", piece = Hum.piece(H) },
 		{ id = "paws", piece = Paws(H) }, -- after the others: whoever let go in this step has let go

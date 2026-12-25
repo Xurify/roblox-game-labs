@@ -23,7 +23,7 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [x] 11 to 15: boat and submarine
 - [x] 16 to 20: wings, floating kids, the fakes' broken bus at 20
 - [x] 21 and on: nine twists, two at once from 30
-- [ ] The quiet trip once per run: sun, puddles to splash in. Its lines are written. *planned*
+- [x] The day in the sun once per run, trip 13: puddles to splash in, nothing that goes wrong (`tests/sunny.spec`). Not seen in Studio. *built*
 
 ## 3. What the kids need
 - [x] Cold, hot, thirsty, scared, fighting, asleep, sick from bends, toilet, blankets that need drying
@@ -71,8 +71,8 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [ ] Every longer job works alone and goes about twice as fast with two. *built, waits to be merged*
 - [ ] A plain ceiling: flat round lights, no flags, wooden shelves over the windows. *built, waits to be merged* (PR #46)
 - [ ] The shelves are used: things go up, come down, fall in wild driving. Today they are decoration. *built, waits to be merged*
-- [ ] Lights, wipers, door lock and radio on the panel. *planned*
-- [ ] Loose things on the roof, jobs that need two. *planned*
+- [x] Lights, wipers, door lock and radio on the panel, trips 21, 24, 27, 28 (`tests/cockpit.spec`). Not seen in Studio. *built*
+- [x] Loose things on the roof, from trip 7: one alone ties them down, two in half the time (`tests/roof.spec`). Not seen in Studio. *built*
 
 ## 7. People and story
 - [x] Marge, Lou, June, Arthur Cole the boss who rides along

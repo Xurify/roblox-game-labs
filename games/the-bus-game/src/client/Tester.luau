@@ -37,8 +37,8 @@ Tester.LIST = {
 		{ "10", "trip", 10 },
 		{ "11 dive", "trip", 11 },
 		{ "12", "trip", 12 },
-		{ "13 all deep", "trip", 13 },
-		{ "14 rolling", "trip", 14 },
+		{ "13 in the sun", "trip", 13 },
+		{ "14 deep, rolling", "trip", 14 },
 		{ "15 red button", "trip", 15 },
 		{ "16 blimp", "trip", 16 },
 		{ "17 hole", "trip", 17 },
@@ -49,6 +49,11 @@ Tester.LIST = {
 		{ "22 blimp, boat", "trip", 22 },
 		{ "23 blimp, dive", "trip", 23 },
 		{ "First time", "first" },
+	},
+	{
+		"Quiet trip",
+		{ "Trip 13: sun", "trip", 13 },
+		{ "Splash now", "splash_now" },
 	},
 	{
 		"No end",
@@ -113,6 +118,13 @@ Tester.LIST = {
 		{ "Wrong color", "fault", "colour" },
 		{ "Wrong number", "fault", "number" },
 		{ "Right card, still a fake", "fault", "none" },
+	},
+	{
+		"On the roof",
+		{ "Suitcase loose", "roof", "case" },
+		{ "Parcel loose", "roof", "parcel" },
+		{ "Ladder loose", "roof", "ladder" },
+		{ "It falls off", "roof", "falls" },
 	},
 	{ "One of us", { "A fake copies you", "copycat" }, { "Trip 17", "trip", 17 } },
 	{

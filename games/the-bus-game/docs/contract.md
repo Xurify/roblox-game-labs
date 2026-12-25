@@ -458,6 +458,23 @@ Headlights 21, wipers 24, door lock 27, radio 28. `panel.more` = `{ head, wipers
 | `runner` | `step = "runs" "in" "out", id = 901, seconds?, shut?` | a fake beside the bus. `in`: `hop` follows, it can be caught at once |
 State: `dim`, `screen`, `runner`.
 
+### Loose things on the roof (`roof`, `Sim/Roof`, `client/Later/Roof`)
+| `roof` | Data | Draw |
+|---|---|---|
+| `step = "loose"` | `what = "case" "parcel" "ladder", side = -1 or 1, left = seconds, owner?` | it knocks, the hatch in the ceiling opens |
+| `"tied"` | `by` | quiet again |
+| `"fell"` | | over the edge |
+| `"back"` | | wet beside the door until the bus leaves |
+Job (`hold`): `strap` at `BusPlan.HATCH`, two are twice as fast. State: `roof { step = "loose" or "fell", what, side, left, owner }`. `Tester`: `roof` with `case`, `parcel`, `ladder`, `falls`.
+
+### The day in the sun (`Sim/Sunny`, `client/Later/Sun`)
+`plan.sunny = true` (trip 13, or 23 for a run that began later). `leg.puddles` = `{ { at = 0 to 1 of the road, x = lanes } }`.
+| Message | Data | Draw |
+|---|---|---|
+| `splash` | `n, k, x, by?` | the bus went through puddle `n`; `k` 0 to 1, how well it was hit |
+| `clouds` | `on = true` | the last road: the light goes, the storm is drawn again |
+State: `sunny` = true until the clouds come. `Tester`: `splash_now`.
+
 ### A fake that copies one of the crew (`copycat`, `Sim/Copycat`, `client/Later/Copycat`)
 On trip 17, then on every fifth trip from 29 on (`Course.copycat`). It does what somebody of the crew did ten seconds ago and has no effect on anything. Its id is 900. Found, it becomes a fake like the others (`plop`, `hop`, `got`, `boxed`).
 | `copycat` | Data | Draw |

@@ -836,6 +836,7 @@ function Ride.view(on: boolean): boolean
 	local leg = plan.legs[math.max(state.leg, 1)]
 	call(D.road, "jump", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, 0)
 	call(D.road, "setBumps", leg.bumps)
+	Later.road(leg)
 	return false
 end
 
@@ -1225,6 +1226,7 @@ local function everything(d: any)
 		end
 		if state == d.state and plan.legs[math.max(state.leg, 1)] == leg then
 			call(D.road, "setBumps", leg.bumps)
+			Later.road(leg)
 		end
 	end
 	if state.phase == "workshop" then
@@ -1278,6 +1280,7 @@ function hear.phase(d)
 			call(D.road, "setLeg", leg.land, leg.seed, leg.seconds * BusPlan.DRIVE, leg)
 			dives(d.leg)
 			call(D.road, "setBumps", leg.bumps)
+			Later.road(leg)
 		end
 		if before == "workshop" then
 			call(signs, "hide", "ticket") -- the report is put away when the bus drives out, not before
@@ -3702,6 +3705,7 @@ local HOLDS = {
 	burner = true,
 	sew = true,
 	sack = true,
+	strap = true,
 	mend = true,
 	fakes = true,
 	cake = true,
@@ -4439,6 +4443,9 @@ local function offers(): { [string]: any }
 			})
 		end
 	end
+	if state.roof and state.roof.step == "loose" then
+		add("strap", BusPlan.HATCH, "strap", { range = 8, near = 0.2 })
+	end
 	local fire = state.blimp
 	if fire then
 		if fire.heat < Tune.BLIMP.FEED_BELOW then
@@ -4578,6 +4585,7 @@ function Ride.step(dt: number)
 	call(D.bus, "setSpeed", speed)
 	-- golden evening, then the storm eats the colour
 	local late = if #plan.legs > 0 then math.clamp((state.leg - 1) / #plan.legs, 0, 1) * 0.35 else 0
+	late = if state.sunny then 0 elseif plan.sunny and state.phase ~= "workshop" then 0.62 else late
 	local light = if state.phase == "caught" or wave
 		then 1
 		else math.max(
@@ -5009,6 +5017,7 @@ function Ride.start(deps: any)
 		act = if hasAct then act else nil,
 	})
 	Later.start({
+		laugh = laugh,
 		kit = kit,
 		crew = D.crew,
 		bus = D.bus,

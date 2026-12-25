@@ -125,12 +125,15 @@ for _, p in kit.parts do
 end
 local before = #kit.parts
 local scenes = {}
-local function shot(name, from, at, fov)
+local function shot(name, from, at, fov, more)
 	local list = {}
 	for i = before + 1, #kit.parts do
 		put(list, kit.parts[i])
 	end
 	scenes[name] = { from = { from.X, from.Y, from.Z }, at = { at.X, at.Y, at.Z }, fov = fov or 55, parts = list }
+	for k, v in more or {} do
+		scenes[name][k] = v
+	end
 end
 
 local SCENES = {}

@@ -1855,6 +1855,7 @@ local function driving(self: Bot): (number, boolean)
 			to = trip.x
 		end
 	end
+	to = CrewLater.steers(self, trip, to)
 	if l.wave then
 		local k = l.wave.kids[trip.waveNext]
 		if k then

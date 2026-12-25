@@ -73,6 +73,7 @@ export type Land = {
 	dark: Heaven.Look?, -- its sky when the storm is here
 	light: Look.Light,
 	late: { after: { [string]: boolean }, sky: Heaven.Look, light: Look.Light }?, -- how it is when you come from one of these
+	day: { sky: Heaven.Look, light: Look.Light }?, -- how it is on the quiet trip, when the sun is out
 	style: ((before: string) -> Path.Style)?, -- how its road bends and climbs
 	lampLight: number?, -- strength of the three real lights that hop along the lamps
 	rain: Color3?, -- it rains when the storm has come

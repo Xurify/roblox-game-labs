@@ -676,7 +676,7 @@ function Trip.testing(player: Player, what: any, value: any)
 		-- a deep trip that stops at their door, with Nika and Lana on it
 		m.data.trips = math.max(1, m.data.trips)
 		run:begin(11)
-		run.number = 13
+		run.number = 14
 		for _ = 1, 120 do
 			run.seed += 977
 			run:prepare()

@@ -539,8 +539,10 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	burner.move(BusPlan.TEA.Position + v3(0, 3, 0), 86)
 	playground.level(if stop == "school" then 0.095 * near * air else 0, 1.6)
 	playground.move(DOOR + v3(16, 1, -6), 105)
-	doves.level(if stop == "lantern" then 0.085 * near * air else 0, 1.5)
-	doves.move(DOOR + v3(9, 9, -12), 105)
+	-- on the quiet trip one hears birds all the way, and no crickets: it is day
+	local day = if state.sunny then 1 else 0
+	doves.level(math.max(if stop == "lantern" then 0.085 * near else 0, 0.06 * day * outside) * air, 1.5)
+	doves.move(DOOR + v3(9, 9, -12), if day > 0 then 220 else 105)
 	neon.level(if state.work and state.work.id == "petrol" then 0.09 else 0, 0.6)
 	neon.move(BusPlan.PETROL + v3(0, 10, 0), 60)
 	river.level(math.max(mix.river, 0.2 * boat, 0.08 * sub) * (if sub > 0.1 then 1 else outside), 1)
@@ -552,7 +554,7 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	underwater.low(520 + 240 * visual)
 	local evening = (1 - s) * math.max(0, 1 - rain) * air
 	fields.level(2.4 * mix.fields * outside * evening, 1)
-	crickets.level(2.5 * mix.crickets * outside * evening * (1 - 0.6 * visual), 1.5)
+	crickets.level(2.5 * mix.crickets * outside * evening * (1 - 0.6 * visual) * (1 - day), 1.5)
 	local gust = if state.twist and state.twist.gust then 0.34 else 0 -- the twist "wind"
 	gusts.level((mix.gusts * (1.15 + 2.25 * visual) + gust + 0.28 * visual * r + 0.24 * s) * outside * air, 0.8)
 	wind.level(mix.wind * (0.115 * visual + 0.125 * math.abs(lean)) * outside * air, 0.8)

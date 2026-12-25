@@ -1,10 +1,11 @@
 --!strict
 --[[ CrewLater: what simulated players do about the things that came last: the copycat (Sim/Copycat), the last four switches
-(Sim/Cockpit). As in Crews they only use what a real one can see and hear, take time to notice, and miss things.
+(Sim/Cockpit), loose things on the roof (Sim/Roof). As in Crews they only use what a real one can see and hear, take time to notice, and miss things.
   CrewLater.hear(crew, topic, data, now)
   CrewLater.switch(bot, trip) -> job?         which of the last four switches it would press now
   CrewLater.hits(bot, trip) -> number         how much worse it steers behind a dirty windscreen: 1 = as always
-  CrewLater.tasks(bot, trip, add, moves)      moves = go, act, sleep, me, empty of Crews ]]
+  CrewLater.steers(bot, trip, to) -> to       into the puddles of the quiet trip
+  CrewLater.tasks(bot, trip, add, moves)      moves = go, act, hold, sleep, me, empty of Crews ]]
 local CrewLater = {}
 
 function CrewLater.hear(crew: any, topic: string, d: any, now: number)
@@ -16,14 +17,21 @@ function CrewLater.hear(crew: any, topic: string, d: any, now: number)
 		end
 	elseif topic == "runner" then
 		crew.runner = if d.step == "runs" then { since = now } else nil
+	elseif topic == "roof" then
+		crew.roof = if d.step == "loose" then { since = now } else nil
 	elseif topic == "state" and d.state.phase == "workshop" then
-		crew.copy, crew.runner = nil, nil
+		crew.copy, crew.runner, crew.roof = nil, nil, nil
 	end
 end
 
 function CrewLater.hits(_: any, trip: any): number
 	local c = trip.cockpit
 	return if c and c.dirt > 0.3 then 1 - 0.35 * c.dirt else 1
+end
+function CrewLater.steers(_: any, trip: any, to: number): number
+	local s, l = trip.sun, trip.plan.legs[trip.leg]
+	local p = s and l.puddles and l.puddles[s.next]
+	return if p and p.at * trip:length() - trip.dist < 90 then p.x else to
 end
 function CrewLater.switch(self: any, trip: any): string?
 	local c = trip.cockpit
@@ -109,8 +117,30 @@ local function copycat(self: any, trip: any, add: any, moves: any)
 	end)
 end
 
+local function roof(self: any, trip: any, add: any, moves: any)
+	local knock, x = self.crew.roof, trip.strap
+	if not knock or not x or x.step ~= "loose" or self.name == "idle" or self.name == "spoiler" then
+		return
+	end
+	-- a knock is easy to miss. Whoever has heard it once does not forget it
+	if self.heard ~= knock then
+		local since = trip.t - knock.since
+		if since < 1.5 or not self.rng:chance(if self.name == "random" then 0.05 else self.style.watch * 0.12) then
+			return
+		end
+		self.heard = knock
+	end
+	add("strap", trip.bus.HATCH, 10, function()
+		moves.go(self, trip.bus.HATCH)
+		moves.hold(self, "strap", trip.tune.ROOF.TIE + 1, function()
+			return trip.strap == x and x.step == "loose"
+		end)
+	end)
+end
+
 function CrewLater.tasks(self: any, trip: any, add: any, moves: any)
 	copycat(self, trip, add, moves)
+	roof(self, trip, add, moves)
 end
 
 return CrewLater

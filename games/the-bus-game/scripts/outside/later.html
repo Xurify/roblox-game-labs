@@ -1,7 +1,8 @@
 <!doctype html><body style="margin:0;background:#000"><script src="three.min.js"></script><script src="DATA"></script><script>
 const W=innerWidth,H=innerHeight,R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;document.body.append(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color(window.SKY||'#a9bccb').convertSRGBToLinear();
-S.add(new THREE.HemisphereLight('#fff1df','#8d7763',.72));
+const hemi=new THREE.HemisphereLight('#fff1df','#8d7763',.72);S.add(hemi);
+const sky=(a)=>{const c=document.createElement('canvas');c.width=4;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);a.forEach((v,i)=>g.addColorStop(i/(a.length-1)*.62,v));x.fillStyle=g;x.fillRect(0,0,4,512);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t};const plain=S.background;
 const sun=new THREE.DirectionalLight('#ffe2b8',.75);sun.position.set(-24,34,-12);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:110});sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;S.add(sun);
 for(const z of[-14,-6,2,10,17]){const l=new THREE.PointLight('#ffd49e',.42,18,1.4);l.position.set(0,8.4,z);S.add(l)}
 const lin=(r,g,b)=>new THREE.Color(r,g,b).convertSRGBToLinear();
@@ -20,5 +21,5 @@ m=new THREE.Mesh(g,neon?new THREE.MeshBasicMaterial(o):new THREE.MeshStandardMat
 m.castShadow=m.receiveShadow=!(e.t>0.05)&&!neon;m.name=e.name;to.add(m)}
 const bus=new THREE.Group();S.add(bus);STILL.forEach(e=>add(e,bus));
 let mine;const cam=new THREE.PerspectiveCamera(60,W/H,.15,1500);
-window.shot=n=>{const s=SCENES[n];if(mine)S.remove(mine);mine=new THREE.Group();s.parts.forEach(e=>add(e,mine));S.add(mine);bus.visible=!s.alone;
+window.shot=n=>{const s=SCENES[n];if(mine)S.remove(mine);mine=new THREE.Group();s.parts.forEach(e=>add(e,mine));S.add(mine);bus.visible=!s.alone;S.background=s.sky?sky(s.sky):plain;hemi.intensity=s.day?.9:.72;sun.intensity=s.day?1.05:.75;sun.color.set(s.day?'#fff3da':'#ffe2b8');sun.position.set(...(s.day?[-30,46,-20]:[-24,34,-12]));Object.assign(sun.shadow.camera,s.day?{left:-70,right:70,top:70,bottom:-70,far:200}:{left:-34,right:34,top:34,bottom:-34,far:110});sun.shadow.camera.updateProjectionMatrix();
 cam.fov=s.fov;cam.updateProjectionMatrix();cam.position.set(...s.from);cam.lookAt(...s.at);R.render(S,cam)};window.ready=1</script>

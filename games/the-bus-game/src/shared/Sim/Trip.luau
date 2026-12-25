@@ -22,6 +22,7 @@ local Mess = require("./Mess") :: any
 local Pieces = require("./Pieces") :: (any) -> any
 local Reach = require("./Reach")
 local Stories = require("./Stories") :: any
+local Sunny = require("./Sunny") :: any
 local Tells = require("./Tells") :: any
 local Town = require("../Town")
 local Tune = require("./Tune")
@@ -371,8 +372,10 @@ end
 function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	local bus = env.bus
 	local tune: typeof(Tune) = Course.over(plan.trip, env.tune or Tune)
+	tune = if plan.sunny then Sunny.over(tune) else tune
 	local self: Trip = setmetatable({}, Trip) :: any
 	self.on, self.extra = env.on or Config.PART_B, 0
+	self.on = if plan.sunny then Sunny.on(self.on) else self.on
 	self.plan, self.bus, self.tune = plan, bus, tune
 	self.jug = Town.wet(plan)
 	self.rng = Rng.new(env.seed or plan.seed)
@@ -1778,7 +1781,13 @@ local function newWish(self: Trip)
 	if self.waving and pieces(self, "hugs", r) then
 		return
 	end
-	if self.plan.trip >= 2 and not self.waving and not bigJob(self) and self.rng:chance(0.2) then
+	if
+		self.plan.trip >= 2
+		and not self.plan.sunny
+		and not self.waving
+		and not bigJob(self)
+		and self.rng:chance(0.2)
+	then
 		local o = seatOf(self, neighbour(r.seat))
 		local free = o and not o.want and not o.page and not o.up and not o.rider.costume and self.t > o.busy + 1
 		if o and free and not together(self, r) then
@@ -1820,7 +1829,7 @@ local function newWish(self: Trip)
 			n += if o.want == "thirsty" then 1 else 0
 		end
 		if n >= #self.mugs then
-			if r.blanket then
+			if r.blanket or self.plan.sunny then
 				return
 			end
 			what = "cold"
@@ -2900,11 +2909,12 @@ local function stopStep(self: Trip)
 				local fish = not late and not self.plan.all and Town.HOMES[home] ~= nil and Town.HOMES[home].wet == true
 				say(
 					self,
-					if fish
-						then (if Town.HOMES[home].kind == "shark"
-							then line(self, "fam_shk", 2)
-							else line(self, "fam_fsh", 6))
-						else line(self, if late then "fam_late" else "fam_ok", if late then 6 else 12),
+					pieces(self, "greets")
+						or if fish
+							then (if Town.HOMES[home].kind == "shark"
+								then line(self, "fam_shk", 2)
+								else line(self, "fam_fsh", 6))
+							else line(self, if late then "fam_late" else "fam_ok", if late then 6 else 12),
 					"family"
 				)
 			end

@@ -37,3 +37,30 @@ Built on 2026-12-25 on Linux, from [`briefs/cloud-copycat.md`](briefs/cloud-copy
 | Nothing the switches do is work that somebody does by hand in the bus | "The panel never replaces running around in the bus" | **Owner** | |
 
 **Bots** put on lights and wipers when they need them, forget now and then which switch it was, and lock the door when somebody runs.
+
+## A day in the sun, once in a run (`Sim/Sunny`, `client/Later/Sun`)
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| It is trip 13 for whoever began a run on 13 or before, else trip 23 | The owner: once, from trip 6 on, with nothing new. 13 is the first such trip, and the depot board already called it a calm one | **Owner** for the rule, spec | the first trip that is deep all the way is now 14, and what trip 13 used to tell comes on 14, too |
+| Sun, dry streets, houses, all windows open, doves. The storm is not drawn at all | "One sees it on leaving the garage": the sky is blue before the first stop | **Owner**, picture | |
+| Large puddles, now left, now right, one every six seconds. They splash if one steers into them faster than 20 studs a second | There has to be something to do at the wheel, and it can only be won | the brief for the puddles, spec | |
+| The splash is one thin sheet of water beside each wheel and a few drops | Drops alone looked like soap bubbles | picture, three tries | |
+| No fake, danger, breakdown, wrong card, cold, fear or quarrel. Kids are only thirsty, want their thing, or hum | "It has to feel like a present" | **Owner**, spec | who likes it hard has three quiet minutes |
+| Two thirds as long: four houses instead of six, shorter roads | The owner's number | **Owner**, measured: 57 % for one player, 66 % for two | |
+| The lead over the storm is afterwards what it was before | A present must not turn into a loan, nor make the next trips easier | spec | |
+| No gas is used and no gas station comes | A tank that runs dry would be a danger | we, spec | |
+| At first the kids do not trust it, on the way to the garage the clouds come back | The joke in `copy.md`, and the next trip begins as always | copy.md | |
+
+**Bots** steer into every puddle they can reach.
+
+## Loose things on the roof (`Sim/Roof`, `client/Later/Roof`)
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| A suitcase, a parcel or the ladder. From trip 7 on, on 6 of 10 trips that have a road for it | The owner: "loose things on the roof, jobs for two". Rare like a danger, so it stands beside the table of one new thing a trip, as the round hatch does | **Owner** for the thing, a Guess for the numbers | trips 16 to 20 never have it, and many deep ones neither |
+| Never on a trip with the balloon, before a dive, on the sunny day, or on a road with a danger, a storm, a lever or a story | The rolled-up balloon lies where the hatch opens. Everything else would be two things at once | **Owner**, spec | |
+| 8 seconds for one, 4 for two, a third does not help | "Alone it takes twice as long", and `Sim/Both` as everywhere | **Owner**, spec | |
+| It falls after 22 seconds of driving. While somebody holds it or the bus stands it does not slide | Enough for one player who first has to leave the wheel | measured: simulated crews get there almost always | maybe too easy |
+| It comes back at the next stop, wet, beside the door, with a line from whoever found it | "Somebody gets it back, wet and a little offended; nothing is lost" | **Owner**, spec | |
+| Until then its owner misses 0.1 of its mood | A reason to go up. It gets all of it back | Guess, spec | |
+| One hears it knock twice, more often towards the end. A strap swings past the window of row 4, through the hatch one sees it lean over the hole | The owner: "one hears it, sees it through the hatch or a window" | **Owner**, picture, three rounds | the knock is an old cue (`gate_knock`), in Studio it may sound like somebody at the door |
+| Others see you climb the ladder until your head is outside. Your own eyes stay below | Moving the camera through the ceiling could let go of the job one is holding, and that cannot be tried here | we | going up yourself would be nicer |
