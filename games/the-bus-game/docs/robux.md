@@ -7,7 +7,7 @@ Asked for by the owner on 2026-12-25: "We don't have to implement Robux now, but
 - Four ideas go on the list for after the first test: coats and caps; bus looks; a private yard for friends; a supporter pass.
 
 ## What Animal Hospital sells
-Read from Roblox's public list of its one-time purchases on 2026-12-25 ([list](https://apis.roblox.com/developer-products/v2/universes/10148749921/developerproducts?limit=100)). The list has no descriptions and also holds old holiday offers, so it shows prices, not what is on sale today. That day the game had about 16,800 players at once and 2.6 billion visits. **What it earns, and which of these people buy, is not public.**
+Prices from Roblox's public list of its one-time purchases on 2026-12-25 ([list](https://apis.roblox.com/developer-products/v2/universes/10148749921/developerproducts?limit=100)). The list has no descriptions and also holds old holiday offers, so it shows prices, not what is on sale today. That day the game had about 16,800 players at once and 2.6 billion visits. **What it earns, and which of these people buy, is not public.**
 
 | When it is offered | What, in Robux |
 |---|---|
@@ -25,6 +25,13 @@ What we can learn from it (our reading, not proven):
 3. **The second time costs more,** so nobody buys their way through a whole run by habit.
 4. **Trying is cheaper than owning:** a skin for this evening for 7.
 5. It also sells power (guns, jobs, levels). We leave that out.
+
+From the 68 guides of [All Things How](https://allthings.how/tag/animal-hospital/), read on 2026-12-25 (a fan site, its prices differ from page to page):
+
+6. **Most small helpers cost Robux or play money, whichever you like.** Chocolate is [29 Robux or $120](https://allthings.how/animal-hospital-class-and-item-tier-list-roblox/), the gun 99 or $410. Paying saves time, it opens nothing that others cannot have.
+7. **A friend can be brought back with play money:** [a teddy bear for $750](https://allthings.how/every-animal-hospital-item-in-roblox-and-what-it-does/), which does not work on yourself. So friends are the free way, and Robux is for whoever is alone or in a hurry.
+8. **What power for Robux does:** the class with the gun ["effectively breaks the game"](https://allthings.how/animal-hospital-classes-ranked-for-coins-and-robux-roblox/), say the guides that recommend it. A warning for us.
+9. **Its weak spot is where our endless trips begin.** It has an ending at about shift 17 to 20 and [is at its hardest from about 16; after that the same shifts repeat](https://allthings.how/animal-hospital-shift-100-what-actually-happens-at-high-shifts-roblox/), with nothing new at 30, 50 or 100. Players still try to reach 100. Ours has a big trip every five for ever, new small stories, and looks that can only be earned.
 
 ## Our plan
 Prices are first guesses near theirs. None is tested.
@@ -56,7 +63,7 @@ This is where Robux and endless trips fit best: on trip 38 a crew has something 
 | Supporter pass | 399 once | one coat, one paint, a name plate at the wheel |
 | Private yard | Roblox's own private servers, free or cheap | friends who play together stay together |
 
-Some looks can only be earned: one every ten trips. If everything nice can be bought, reaching trip 40 is worth less.
+Looks have two prices, coins or Robux, wherever that is possible, as in point 6. Some can only be earned: one every ten trips, with a special one for trip 100. If everything nice can be bought, reaching trip 40 is worth less.
 
 ### Not sold
 - Checking cards for you (their "find the fake" for 9). Finding fakes is the game itself.
