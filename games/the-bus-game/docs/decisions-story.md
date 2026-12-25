@@ -68,3 +68,17 @@ Decided by the owner in [`decisions-storm.md`](decisions-storm.md): Benno takes 
 | Saying yes to the false one costs a wet floor or a lamp; saying no brings 6 coins from the real one | "loses a little time", "a small thank-you" | **Owner**; the 6 is a Guess | |
 | Saying no to the real one costs nothing but his dignity | nobody is punished for looking closely | Guess | |
 | Never on a big trip, nor on 14, 16, 18, 19 and 22 | those bring something new of their own | tested | |
+
+## 2026-12-25: is it harder now?
+
+No. Careful crews of 1 to 4 players, 100 runs for each size and stage, same seeds. "Now" is the story, the false boss and the badges alone, without the other branches.
+
+| Trips | Finished before | Finished now | Minutes a trip before | Now |
+|---|---|---|---|---|
+| 6 to 10 | 61.3 % | 62.0 % | 7.02 | 7.03 |
+| 11 to 15 | 75.8 % | 74.8 % | 7.89 | 7.84 |
+| 16 to 20 | 82.0 % | 81.5 % | 8.08 | 8.02 |
+| all | 73.0 % | 72.8 % | 7.67 | 7.64 |
+
+40 runs for each size said 76 % and 69 % for the same trips. That was luck: a difference below 10 points needs more than 40 runs.
+Trips 1 to 5 have only those 40 runs: careful crews 82 to 88 % before and 82 to 90 % now, careless ones 12 to 20 % and 22 to 30 %. All four careless crews moved up; nobody has measured whether that is luck, too.
