@@ -96,7 +96,7 @@ return function(H: any): any
 		end
 		local step = STEPS[(a.bold or 0) + 1]
 		local left = (H.length(self) - self.dist) / math.max(self.speed, 25)
-		if self.plot or self.fiddler or self.danger or self.waving or left < tune.BOLD_LEFT then
+		if self.plot or self.fiddler or self.danger or self.waving or left < tune.BOLD_LEFT or H.clocksFull(self) then
 			a.mischief = self.t + 4
 			return true
 		end

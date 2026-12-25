@@ -71,7 +71,7 @@ local function trouble(id)
 end
 -- name, seconds for one alone (from Tune), how it is set up
 local JOBS = {
-	{ "scared kid", Tune.SIT == 0.6 and 0.6 or Tune.SIT, wants("scared") },
+	{ "scared kid", Tune.SIT, wants("scared") },
 	{
 		"puddle",
 		2.2,
@@ -80,6 +80,24 @@ local JOBS = {
 			return trip.mess[1].at, "mess:1", function(x)
 				return #x.mess == 0
 			end
+		end,
+	},
+	{
+		"dirt from the last trip",
+		Tune.MESS.PAWS_ONLY * Tune.MESS.DRIED,
+		function(trip)
+			local at = P.stand(P.SEATS[6].at.Position)
+			trip.mess = { { id = 500, at = at, what = "crumbs", old = true } }
+			return at,
+				"mess:500",
+				function(x)
+					for _, m in x.mess do
+						if m.id == 500 then
+							return false
+						end
+					end
+					return true
+				end
 		end,
 	},
 	{

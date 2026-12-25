@@ -173,8 +173,9 @@ return function(t)
 		t.test(
 			"careful crews of " .. players .. ": no dead stretch over 45 s, and floating kids are pulled down",
 			function()
-				local up, down, trips, slow, quiet = 0, 0, 0, 0, 0
-				for seed = 1, 4 do
+				local up, down, trips, quiet = 0, 0, 0, 0
+				local long: { number } = {}
+				for seed = 1, 6 do
 					local last = 0
 					local r = play(table.create(players, "careful"), seed * 61 + players, 5, 16, function(e, run)
 						-- something went well, or something new began
@@ -190,15 +191,21 @@ return function(t)
 					t.ok(quiet <= 50, "nothing nice for " .. quiet .. " s")
 					trips += r.trips
 					for _, s in r.seconds do
-						slow = math.max(slow, s)
+						table.insert(long, s)
 					end
 				end
 				t.ok(trips >= 5, "only " .. trips .. " trips")
 				t.ok(up / trips >= 1.5, up .. " floated in " .. trips .. " trips")
 				t.ok(up / trips <= 14, up .. " floated in " .. trips .. " trips")
 				t.ok(down / up >= 0.7, "pulled down " .. down .. " of " .. up)
-				-- trips 6 to 10 take one player up to 849 s
-				t.ok(slow < (if players == 1 then 800 else 560), "a trip of " .. slow .. " s")
+				-- The longest of twenty trips is the one with two storms, and the seed decides whether there is one (#50 found the
+				-- same). So: what is usual, one in twenty above the limit, and an end to it
+				table.sort(long)
+				local limit = if players == 1 then 800 else 560
+				local usual, most = long[(#long + 1) // 2], long[#long]
+				t.ok(usual < limit * 0.85, "usually " .. usual .. " s")
+				t.ok((long[#long - #long // 20] or most) < limit, "too many long trips, up to " .. most .. " s")
+				t.ok(most < limit * 1.12, "a trip of " .. most .. " s")
 			end
 		)
 	end

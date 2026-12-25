@@ -1,6 +1,8 @@
 -- What stays when you leave, and the shop.
 local Claim = require("../src/shared/Sim/Claim")
 local Profile = require("../src/shared/Sim/Profile")
+local Plain = require("./plain")
+local Run = require("../src/shared/Sim/Run")
 
 return function(t)
 	t.test("a trip pays, counts the kids and opens the next stage after the fifth", function()
@@ -71,6 +73,45 @@ return function(t)
 			t.eq(d.reached % 5, 1)
 		end
 		t.eq(Profile.read(nil).trips, 0)
+	end)
+	t.test("a save of the game before all of this loads, loses nothing and plays on", function()
+		-- written by the version of main of 2026-12-25 after seven trips of a simulated player
+		local old = {
+			v = 2,
+			trips = 7,
+			best = 7,
+			reached = 6,
+			coins = 944,
+			animal = "",
+			stripe = 1,
+			paint = "sun",
+			album = { "bear:1:driver:1", "bear:1:fixer:2", "bear:1:sleep:3" },
+			done = { asleep = 3, bag = 2, blanket = 3, curtain = 1, scared = 2, window = 3 },
+			home = { kid_01 = 3, kid_12 = 3, kid_32 = 4, kid_52 = 1 },
+			log = { fire = true, hitchhiker = true, tapper = true },
+			parts = { cocoa2 = true, lamps = true },
+			kinds = {},
+			set = {},
+			small = {},
+		}
+		local data: any = Profile.read(old)
+		for k, x in old :: any do
+			t.ok(data[k] ~= nil, k .. " is lost")
+			if type(x) == "table" then
+				for i, y in x do
+					t.eq(data[k][i], y, k .. "." .. tostring(i))
+				end
+			else
+				t.eq(data[k], x, k)
+			end
+		end
+		local r: any = Run.new({ bus = Plain.BusPlan, sample = Plain.Sample.plan, seed = 5, now = 0 })
+		r:join(1, data)
+		for _ = 1, 300 do
+			r:step(0.1)
+		end
+		t.eq(data.coins, 944)
+		t.ok(r.trip ~= nil and r.trip:state() ~= nil)
 	end)
 	t.test("a save belongs to one server at a time: leaving and joining at once loses nothing", function()
 		local store: any = nil

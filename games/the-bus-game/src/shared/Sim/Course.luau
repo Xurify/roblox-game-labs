@@ -65,8 +65,8 @@ function Course.over(trip: number, tune: any): any
 	end
 	-- the minute in the storm: so much more to do until the bus is out again
 	local more = over.STORM_LATE or 0
-	over.jobs = function(players: number, before: number): number
-		return math.ceil(tune.jobs(players, before) * (1 + more * tune.STORM_CREW[math.clamp(players, 1, 4)]))
+	over.jobs = function(players: number, before: number, learns: boolean?): number
+		return math.ceil(tune.jobs(players, before, learns) * (1 + more * tune.STORM_CREW[math.clamp(players, 1, 4)]))
 	end
 	return setmetatable(over, { __index = tune })
 end

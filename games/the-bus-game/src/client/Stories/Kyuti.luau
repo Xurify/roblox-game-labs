@@ -443,11 +443,11 @@ SCENE.greta2 = {
 	begin = function(self: any, s: any)
 		s.ship = shipHere(self, cf(-26, 44, -170), 1.4)
 	end,
-	step = function(self: any, s: any, t: number)
+	step = function(self: any, s: any, _: number, dt: number)
 		local dark = self.state.lit == false or s.answered
 		if s.ship then
 			-- it comes nearer as soon as it is dark, and waits
-			s.near = (s.near or 0) + ((if dark then 1 else 0) - (s.near or 0)) * 0.03
+			s.near = (s.near or 0) + ((if dark then 1 else 0) - (s.near or 0)) * (1 - math.exp(-dt * 1.8))
 			local k = ease(s.near)
 			s.ship:place(cf(v3(-26, 38, -170):Lerp(v3(-6, 6.4, -88), k)) * ang(0, pi, 0))
 		end
@@ -512,7 +512,7 @@ SCENE.sky3 = {
 		s.way = if now then -140 else -PATH
 		s.ship = shipHere(self, cf(-2, 9, s.way), 2.3)
 	end,
-	step = function(self: any, s: any, t: number, dt: number, speed: number)
+	step = function(self: any, s: any, _: number, dt: number, speed: number)
 		s.way += speed * dt * (if s.way < -230 then 1 elseif s.way < -90 then 0.6 else 1)
 		if s.ship then
 			-- low enough to be seen through the windscreen; then it lifts itself, so that the bus can pass

@@ -114,10 +114,10 @@ local function carve(stop: Stop): Shapes?
 		local pieces: { [string]: MeshPart } = {}
 		if spot.pieces then
 			local list = (spot.pieces :: any)(colour, mark) :: { [string]: () -> MeshPart? }
-			for key, make in list do
+			for piece, make in list do
 				local p = make()
 				if p then
-					pieces[key] = p
+					pieces[piece] = p
 				end
 			end
 		end
