@@ -48,9 +48,9 @@ every player sees the same road without a single message about it. Client only, 
 Read: road.pull (sideways pull for Bus.lean), road.distance, road.moment (0..1 while the big quiet thing is there, or nil),
 road.kind, road.frame, road.count, road.sky (a colour for Bus.setSky). ]]
 local Path = require(script.Path)
+local Pace = require(script.Parent.Kit.Pace)
 local Look = require(script.Look)
 local Heaven = require(script.Heaven)
-local Mesh = require(script.Kit.Mesh)
 local Weather = require(script.Weather)
 local Types = require(script.Types)
 local Quality = require(script.Parent.Quality)
@@ -67,7 +67,6 @@ Road.MIST = 90 -- studs after which the landscapes change places
 Road.portal = nil :: ((any, string) -> any)? -- what the bus drives through meanwhile (Moments/Portal)
 local AWAY = CFrame.new(0, 9000, 0)
 local LANDS = { "HILL" }
-local overdue = false -- the bus is on its way into a landscape that is not carved yet: a bigger slice of every frame
 -- these come with a tunnel or an arch of their own (Moments/Portal), the others change in a bank of mist
 local GATES = { SEA = true, PAPER = true, WIRES = true, TOWN = true }
 local STOP = { x0 = 10, x1 = 230, z0 = -130, z1 = 90 } -- free ground beside a standing bus, as in BusPlan
@@ -540,6 +539,7 @@ local function put(
 		ground = opt.ground == true,
 		slope = opt.slope,
 		far = false,
+		layer = 0,
 		behind = (template:GetAttribute("Behind") :: number?) or 160,
 		lamp = opt.lamp,
 		lampColor = opt.lampColor,
@@ -659,6 +659,7 @@ local function stream(self: Road, scene: Scene, d: number, most: number): boolea
 					local item = put(self, scene, template, s, at, scale, tint, o)
 					if item then
 						item.far = layer.far == true
+						item.layer = index
 					end
 					return item
 				end,
@@ -679,7 +680,7 @@ local function stream(self: Road, scene: Scene, d: number, most: number): boolea
 	return done
 end
 
--- Finishes background detail meshes for a landscape and re-streams synchronously in one frame (zero missing road).
+-- Finishes background detail meshes for a landscape and puts them into the road that is there (zero missing road).
 local moreLoaded: { [string]: boolean } = {}
 function Road.loadMore(self: Road, kinds: { string }?)
 	for _, name in kinds or LANDS do
@@ -709,20 +710,21 @@ function Road.loadMore(self: Road, kinds: { string }?)
 				end
 			end
 			if self.scene and self.scene.land == land then
+				-- one layer in every frame, each taken away and put back at once: nothing is ever missing, and no frame stands still.
+				-- Every slot has a seed of its own, so all that was there already comes back in the same place
 				local scene = self.scene
-				for _, item in scene.items do
-					giveBack(self, item)
+				for index in scene.land.layers do
+					task.wait()
+					if self.scene ~= scene then
+						break -- the next road is made with the new pieces anyway
+					end
+					drop(self, scene, function(item)
+						return item.layer ~= index
+					end)
+					scene.from[index], scene.to[index] = 1, 0
+					stream(self, scene, self.from + self.distance, 10000)
+					self.moved = true
 				end
-				table.clear(scene.items)
-				table.clear(scene.parts)
-				table.clear(scene.frames)
-				table.clear(scene.lamps)
-				table.clear(scene.glows)
-				for i = 1, #scene.land.layers do
-					scene.from[i], scene.to[i] = 1, 0
-				end
-				stream(self, scene, self.from + self.distance, 10000)
-				self.moved = true
 			end
 		end
 	end
@@ -1500,7 +1502,8 @@ function Road.step(self: Road, dt: number)
 	end
 	local waiting = self.waiting
 	local gate = self.gate
-	overdue = waiting ~= nil and not self.lands[waiting.kind]
+	-- the bus is on its way into a landscape that is not carved yet
+	Pace.hurry = waiting ~= nil and not self.lands[waiting.kind]
 	if waiting and gate and self.distance > gate.swap and not (self.lands[waiting.kind] and gate.made) then
 		gate:wait(self.distance)
 	end
@@ -1743,17 +1746,8 @@ function Road.step(self: Road, dt: number)
 end
 
 function Road.destroy(self: Road)
+	Pace.hurry = false
 	self.folder:Destroy()
-end
-
--- the carving waits its turn, so that nothing stutters while somebody plays
-local clock = os.clock()
-Road.slice = 0.004
-Mesh.pace = function()
-	if os.clock() - clock > (if overdue then math.max(Road.slice, 0.009) else Road.slice) then
-		task.wait()
-		clock = os.clock()
-	end
 end
 
 return Road

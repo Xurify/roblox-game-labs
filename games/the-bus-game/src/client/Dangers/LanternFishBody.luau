@@ -8,6 +8,7 @@ Everything is painted for the place it has on the fish, matte like felt. Lantern
   Body.eyeAt(side), Body.fins, Body.ROOT, Body.HANG: where the pieces belong ]]
 local AssetService = game:GetService("AssetService")
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Pace = require(script.Parent.Parent.Kit.Pace)
 local Paint = require(script.Parent.Parent.Road.Kit.Paint)
 
 local Body = {}
@@ -29,13 +30,7 @@ end
 local function hump(x: number, wide: number): number
 	return exp(-(x / wide) ^ 2)
 end
-local clock = 0
-local function rest()
-	if os.clock() - clock > (if Mesh.fast then 0.035 else 0.007) then
-		task.wait()
-		clock = os.clock()
-	end
-end
+local rest = Pace.rest
 
 -- ---------------------------------------------------------------- the shape
 local function ball(p: Vector3, at: Vector3, r: Vector3): number
@@ -847,7 +842,6 @@ function Body.load(): { [string]: MeshPart }
 		return made
 	end
 	busy = true
-	clock = os.clock()
 	placeEyes()
 	local list: { [string]: MeshPart } = {}
 	for _, job in { trunk, eyes, fins, stalk } :: { any } do

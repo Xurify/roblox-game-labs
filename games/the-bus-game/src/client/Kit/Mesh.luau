@@ -10,17 +10,24 @@
 --   b:shade({ low = 0.55, high = 1.1, grain = 0.06 })     -- baked light: dark at the base, lit on top
 --   local template = b:build({ smooth = 40, material = Enum.Material.SmoothPlastic })
 local AssetService = game:GetService("AssetService")
+local Pace = require(script.Parent.Pace)
 
 local Mesh = {}
 Mesh.__index = Mesh
-Mesh.pace = nil :: (() -> ())? -- called while building; may yield, so that carving does not hold up a frame
-Mesh.fast = false -- true while behind the loading screen: skips per-40-tri pacing yields
 Mesh.priority = 2 -- default priority (1 = critical boot, 2 = normal, 3 = background)
+
+-- what this thread builds never waits behind the background, whatever Mesh.priority says by then
+local ahead: { [thread]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+function Mesh.ahead()
+	ahead[coroutine.running()] = true
+end
 
 local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi, floor = math.cos, math.sin, math.pi, math.floor
 local live = 0
-local MAX_LIVE = 7
+-- The engine has memory for 8 and needs some for its own copies while it bakes: with 7 of ours open it warned about its memory
+-- budget 13 to 41 times a run, with 4 never. All builders share one slice of time, so more open ones are not faster.
+local MAX_LIVE = 4
 type Waiter = { priority: number, thread: thread }
 local waiters: { Waiter } = {}
 local function acquire(priority: number)
@@ -457,6 +464,9 @@ function Mesh.shade(self: Builder, o: Shade?)
 	local down = table.create(#self.p, 0)
 	local count = table.create(#self.p, 0)
 	for i = 1, #self.f, 3 do
+		if i % 900 == 1 then
+			Pace.rest()
+		end
 		local a, b, c = self.f[i], self.f[i + 1], self.f[i + 2]
 		local n = (self.p[b] - self.p[a]):Cross(self.p[c] - self.p[a])
 		local ny = if n.Magnitude > 1e-6 then n.Unit.Y else 0
@@ -466,6 +476,9 @@ function Mesh.shade(self: Builder, o: Shade?)
 		end
 	end
 	for i, p in self.p do
+		if i % 300 == 0 then
+			Pace.rest()
+		end
 		local t = if y1 > y0 then (p.Y - y0) / (y1 - y0) else 1
 		local k = low + (high - low) * t
 		local ny = if count[i] > 0 then down[i] / count[i] else 0
@@ -496,6 +509,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	local keyOf: { any } = table.create(#p)
 	local groups: { [any]: { number } } = {}
 	for i, v in p do
+		if i % 400 == 0 then
+			Pace.rest()
+		end
 		local qx, qy, qz = floor(v.X * 100 + 0.5), floor(v.Y * 100 + 0.5), floor(v.Z * 100 + 0.5)
 		if qx >= -65536 and qx < 65536 and qy >= -65536 and qy < 65536 and qz >= -65536 and qz < 65536 then
 			keyOf[i] = ((qx + 65536) * 131072 + (qy + 65536)) * 131072 + (qz + 65536)
@@ -506,6 +522,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	local fn: { Vector3 } = table.create(nf) :: any
 	local units: { Vector3 | false } = table.create(nf) :: any -- the direction of each face, worked out once: every corner asks its neighbours
 	for i = 1, nf do
+		if i % 200 == 0 then
+			Pace.rest()
+		end
 		local i3 = i * 3
 		local a, b, d = p[f[i3 - 2]], p[f[i3 - 1]], p[f[i3]]
 		local n = (b - a):Cross(d - a)
@@ -524,8 +543,8 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	local limit = cos(math.rad(o.smooth or 35))
 	local tile = o.uv or 4
 	local invTile = 1 / tile
-	-- The engine allows only 8 live editable meshes, so builds queue here by priority and each one is baked and freed.
-	acquire(o.priority or Mesh.priority)
+	-- Only a few meshes may be open (MAX_LIVE), so builds queue here by priority and each one is baked and freed.
+	acquire(o.priority or if ahead[coroutine.running()] then math.min(2, Mesh.priority) else Mesh.priority)
 	local source: EditableMesh? = nil
 	local held = true
 	local function free()
@@ -573,6 +592,11 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 			return cachedU
 		end
 		for i, v in p do
+			if i % 200 == 0 and not Pace.fast then
+				worked += os.clock() - from
+				Pace.rest()
+				from = os.clock()
+			end
 			vid[i] = em:AddVertex(v - mid)
 			local col = c[i]
 			local ck = floor(col.R * 255 + 0.5) * 65536 + floor(col.G * 255 + 0.5) * 256 + floor(col.B * 255 + 0.5)
@@ -600,7 +624,6 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 				em:SetVertexBoneWeights(vid[i], pull)
 			end
 		end
-		local rest = if Mesh.fast then nil else Mesh.pace
 		local ns = { 0, 0, 0 }
 		local uvs = { 0, 0, 0 }
 		local cs = { 0, 0, 0 }
@@ -608,9 +631,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		local isFullySmooth = (o.smooth or 35) >= 179
 		local smoothNorm: { [any]: number }? = if isFullySmooth then {} else nil
 		for i = 1, nf do
-			if rest and i % 40 == 0 then
+			if i % 40 == 0 and not Pace.fast then
 				worked += os.clock() - from
-				rest()
+				Pace.rest()
 				from = os.clock()
 			end
 			local u = units[i]
@@ -676,7 +699,8 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		free() -- the next one may start while the engine turns this one into a part: that takes two or three frames
 		local part = AssetService:CreateMeshPartAsync(baked, {
 			CollisionFidelity = o.collision or Enum.CollisionFidelity.Box,
-			RenderFidelity = Enum.RenderFidelity.Precise,
+			-- the engine makes simpler copies and shows them far away; near by it is the full shape
+			RenderFidelity = Enum.RenderFidelity.Automatic,
 		})
 		spent.baking += os.clock() - from
 		return part

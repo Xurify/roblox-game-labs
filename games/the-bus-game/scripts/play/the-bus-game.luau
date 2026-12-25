@@ -186,6 +186,21 @@ return function(Lab)
 		end
 	end
 	Lab.log("PLAYING", Ride.playing, "free", Hands.isFree())
+	-- the clock of the first minute: from the click on Play
+	local clicked = os.clock()
+	Lab.player:GetAttributeChangedSignal("Funnel"):Connect(function()
+		Lab.log("FUNNEL", string.format("%.1f s after Play:", os.clock() - clicked), Lab.player:GetAttribute("Funnel"))
+	end)
+	task.spawn(function()
+		while not Lab.root() do
+			task.wait()
+		end
+		local from = Lab.root().Position
+		while Lab.root() and (Lab.root().Position - from).Magnitude < 1 do
+			task.wait()
+		end
+		Lab.log("MOVED", string.format("%.1f s after Play", os.clock() - clicked))
+	end)
 	if OPTIONS.trip then
 		ask:FireServer("test", "trip", OPTIONS.trip)
 		task.wait(1)
@@ -406,6 +421,94 @@ return function(Lab)
 				table.concat(wants, " ")
 			)
 			shot(string.format("t%03d", math.floor((os.clock() - began) / 20) * 20))
+		end
+	end)
+	-- letters below 22 pixels, buttons that are too small or off the screen, and two boxes on top of each other
+	task.spawn(function()
+		local function scale(o)
+			local k = 1
+			while o and o ~= gui do
+				local u = o:FindFirstChildOfClass("UIScale")
+				k *= if u then u.Scale else 1
+				o = o.Parent
+			end
+			return k
+		end
+		local seen = {}
+		local function once(kind, what, detail)
+			if not seen[kind .. what] then
+				seen[kind .. what] = true
+				Lab.log("SCREEN", kind, what, detail)
+				shot("screen-" .. kind .. "-" .. string.gsub(what, "%W", ""):sub(1, 24))
+			end
+		end
+		local samples = 0
+		while true do
+			task.wait(1)
+			local view = workspace.CurrentCamera.ViewportSize
+			samples += 1
+			if samples % 30 == 0 then
+				Lab.log("SCREEN samples", samples, view)
+			end
+			local boxes = {}
+			for _, g in { gui:FindFirstChild("Signs"), gui:FindFirstChild("Thumbs") } do
+				local inset = if g.IgnoreGuiInset then Vector2.zero else game:GetService("GuiService"):GetGuiInset()
+				for _, o in if g.Enabled then g:GetChildren() else {} do
+					if o:IsA("GuiObject") and o.Visible then
+						-- what one piece really covers: its words, pictures and buttons, not the empty frame round it
+						local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+						local all = o:GetDescendants()
+						table.insert(all, o)
+						for _, d in all do
+							if d:IsA("GuiObject") and Lab.shown(d) then
+								local text = d:IsA("TextLabel") and d.Text ~= "" and d.TextTransparency < 0.5
+								local seenHere = text
+									or d:IsA("ImageLabel") and d.ImageTransparency < 0.5 and d.Image ~= ""
+									or d.BackgroundTransparency < 0.5
+								if seenHere and d.AbsoluteSize.X > 7 then
+									local p, z = d.AbsolutePosition + inset, d.AbsoluteSize
+									if text then
+										local b = d.TextBounds
+										p, z = p + (z - b) / 2, b
+										local px = if d.TextScaled then b.Y else d.TextSize * scale(d)
+										if px < 21.5 then
+											once("letters", d.Text, string.format("%.0f px", px))
+										end
+									end
+									x0, y0 = math.min(x0, p.X), math.min(y0, p.Y)
+									x1, y1 = math.max(x1, p.X + z.X), math.max(y1, p.Y + z.Y)
+								end
+							end
+							if d:IsA("GuiButton") and Lab.shown(d) and g.Name == "Thumbs" then
+								local z = d.AbsoluteSize
+								if math.min(z.X, z.Y) < 56 then
+									once("button", d.Name, string.format("%.0f x %.0f", z.X, z.Y))
+								end
+							end
+						end
+						if x1 > x0 and o.Name ~= "Dot" then
+							table.insert(boxes, { n = o.Name, x0 = x0, y0 = y0, x1 = x1, y1 = y1 })
+						end
+					end
+				end
+			end
+			for i, a in boxes do
+				if a.x0 < -2 or a.y0 < -2 or a.x1 > view.X + 2 or a.y1 > view.Y + 2 then
+					a.out = true -- on its way in or out
+				end
+				for j = i + 1, #boxes do
+					local b = boxes[j]
+					local w = math.min(a.x1, b.x1) - math.max(a.x0, b.x0)
+					local h = math.min(a.y1, b.y1) - math.max(a.y0, b.y0)
+					if w > 3 and h > 3 then
+						once(
+							"overlap",
+							a.n .. "+" .. b.n,
+							string.format("%.0f x %.0f at %.0f %.0f", w, h, math.max(a.x0, b.x0), math.max(a.y0, b.y0))
+						)
+					end
+				end
+			end
 		end
 	end)
 	-- a kid that is nowhere near its seat for ten seconds is lost: nobody can help it any more

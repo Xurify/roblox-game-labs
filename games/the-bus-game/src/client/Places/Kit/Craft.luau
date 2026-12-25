@@ -9,10 +9,10 @@ get finished parts. Nothing here knows the game.
   s:build("Name") -> { [surface]: MeshPart }  slowly, a few thousandths of a second in each frame
 The surface "inner" is for rooms behind windows: it shines by itself, so a room looks warm in any weather. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local Client = script.Parent.Parent.Parent
 local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 local Mesh = require(Client.Kit.Mesh)
+local Pace = require(Client.Kit.Pace)
 local Carve = require(Client.Road.Kit.Carve)
 local Green = require(Client.Stops.ShelterGreen)
 
@@ -22,7 +22,13 @@ Craft.__index = Craft
 export type B = Mesh.Builder
 type Lamp = { at: Vector3, r: number, col: Color3, k: number }
 export type Set = typeof(setmetatable(
-	{} :: { list: { [string]: { B } }, lamps: { Lamp }, order: { string }, posts: { Vector3 } },
+	{} :: {
+		list: { [string]: { B } },
+		lamps: { Lamp },
+		order: { string },
+		posts: { Vector3 },
+		near: { Vector3 }?, -- the box that lamps with shadows reach: what is in it gets its own meshes
+	},
 	Craft
 ))
 
@@ -48,25 +54,7 @@ local MOST = 14000 -- triangles in one mesh; the engine refused 17,000 ("Normal 
 local LEAVES = 9000 -- every corner of a leaf looks its own way: 14,000 of them were refused, and all green was missing
 
 -- ---------------------------------------------------------------- not too much in one frame
-Craft.slice = 0.004
-local clock, frame, shared = os.clock(), 0, -1
-RunService.Heartbeat:Connect(function()
-	frame += 1
-end)
-function Craft.rest()
-	if Mesh.fast then
-		return
-	end
-	if os.clock() - clock > Craft.slice then
-		local before = frame
-		task.wait()
-		-- many builders at once share one slice: only the first of a new frame starts the clock again
-		if frame ~= before and shared ~= frame then
-			shared = frame
-			clock = os.clock()
-		end
-	end
-end
+Craft.rest = Pace.rest
 
 -- A builder that does not waste triangles: an edge you cannot see (thin bars, slats, pickets) is not rounded
 local BOX = Mesh.box
@@ -229,6 +217,59 @@ local function split(b: B, most: number): { B }
 	return out
 end
 
+--[[ A lamp with shadows draws every mesh that reaches into its light six times, all of it, also the far end of the hall.
+So what stands within reach (lo to hi) becomes meshes of its own. Cut only between whole boards and boxes: no seam anywhere. ]]
+local function reach(b: B, lo: Vector3, hi: Vector3): { B }
+	local n = #b.p
+	local up = table.create(n, 0) -- the board each corner belongs to
+	for i = 1, n do
+		up[i] = i
+	end
+	local function root(i: number): number
+		while up[i] ~= i do
+			up[i] = up[up[i]]
+			i = up[i]
+		end
+		return i
+	end
+	for i = 1, #b.f, 3 do
+		local x = root(b.f[i])
+		up[root(b.f[i + 1])] = x
+		up[root(b.f[i + 2])] = x
+		if i % 900 == 1 then
+			Craft.rest()
+		end
+	end
+	local from: { [number]: Vector3 }, to: { [number]: Vector3 } = {}, {}
+	for i, p in b.p do
+		local r = root(i)
+		from[r] = if from[r] then from[r]:Min(p) else p
+		to[r] = if to[r] then to[r]:Max(p) else p
+		if i % 900 == 0 then
+			Craft.rest()
+		end
+	end
+	local out = { Mesh.new(), Mesh.new() }
+	local map: { [number]: number } = {}
+	for i = 1, #b.f do
+		local v = b.f[i]
+		local r = root(v)
+		local a, z = from[r], to[r]
+		local near = a.X < hi.X and z.X > lo.X and a.Y < hi.Y and z.Y > lo.Y and a.Z < hi.Z and z.Z > lo.Z
+		local part = out[if near then 1 else 2]
+		local id = map[v]
+		if not id then
+			id = part:vert(b.p[v], b.c[v])
+			map[v] = id
+		end
+		table.insert(part.f, id)
+		if i % 900 == 0 then
+			Craft.rest()
+		end
+	end
+	return out
+end
+
 --[[ The evening sun shines straight at every house. Pale paint would burn out and look like yellow light everywhere, so no
 colour here is lighter than CEIL: the light is a guest, not the paint. ]]
 Craft.TONE, Craft.CEIL = 0.88, 0.7
@@ -275,7 +316,13 @@ function Craft.build(self: Set, name: string): Made
 			shine(whole, self.lamps, key == "inner")
 		end
 		Craft.rest()
-		for i, b in split(whole, if key == "leaf" then LEAVES else MOST) do
+		local pieces: { B } = {}
+		for _, half in if self.near then reach(whole, self.near[1], self.near[2]) else { whole } do
+			for _, b in split(half, if key == "leaf" then LEAVES else MOST) do
+				table.insert(pieces, b)
+			end
+		end
+		for i, b in pieces do
 			if #b.f == 0 then
 				continue
 			end

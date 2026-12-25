@@ -76,7 +76,7 @@ def measure(slug, a):
             continue
         k, f = m.group(1), m.group(2).split("|")
         if k == "row":
-            d["rows"][f[0]] = dict(zip(("n", "p50", "p95", "p99", "max", "over"), map(float, f[1:])))
+            d["rows"][f[0]] = dict(zip(("n", "p50", "p95", "p99", "p999", "max", "over"), map(float, f[1:])))
         elif k == "second":
             d["seconds"].append([int(f[0]), int(f[1]), int(f[2]), float(f[3])])
         elif k == "long":
@@ -107,7 +107,7 @@ def card(d):
     L.append("  240 FPS: " + "; ".join(f"{k} p95 {d['rows'][k]['p95']:.2f} ms {'OVER' if k in over(d) else 'ok'}" for k in PARTS if k in d["rows"])
              + f"; stalls: {sum(o for s, n, o, w in d['seconds'])} frames over 25 ms")
     for k, v in d["rows"].items():
-        L.append(f"  {k:22} median {v['p50']:10.2f}  p95 {v['p95']:10.2f}  p99 {v['p99']:10.2f}  worst {v['max']:10.2f}  n {v['n']:.0f}")
+        L.append(f"  {k:22} median {v['p50']:10.2f}  p95 {v['p95']:10.2f}  p99 {v['p99']:10.2f}  p99.9 {v['p999']:10.2f}  worst {v['max']:10.2f}  n {v['n']:.0f}")
     L.append("  worst seconds (at s: longest frame in ms): " + ", ".join(f"{s}s: {w:.0f}" for s, n, o, w in d["seconds"]))
     if d.get("long"):
         L.append("  longest frames (at s: ms = scripts before drawing + scripts and physics after + heartbeat; the engine's drawing work beside them)")

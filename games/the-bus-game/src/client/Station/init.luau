@@ -17,7 +17,6 @@ local Client = script.Parent
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Words = require(ReplicatedStorage.Shared.Words)
-local Mesh = require(Client.Kit.Mesh)
 local Craft = require(Client.Places.Kit.Craft)
 local Solid = require(Client.Solid)
 local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
@@ -52,8 +51,6 @@ local function carve(): Kept?
 	end
 	busy = true
 	local since = os.clock()
-	local pace = Mesh.pace
-	Mesh.pace = pace or Craft.rest
 	local ok, err = pcall(function()
 		local s = Craft.set()
 		Shapes.carve(s)
@@ -91,9 +88,6 @@ local function carve(): Kept?
 			solid = g:boxes(),
 		}
 	end)
-	if Mesh.pace == Craft.rest then
-		Mesh.pace = pace
-	end
 	busy = false
 	if not ok then
 		warn("[Station] " .. tostring(err))

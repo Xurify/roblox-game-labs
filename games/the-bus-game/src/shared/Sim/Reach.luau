@@ -6,6 +6,9 @@ local Reach = {}
 
 local EPS = 1e-5
 local FLOOR_TOL = -0.25
+-- Feet this far below the floor still stand on it: legs give way for a moment after a jump, and the server hears of it late.
+-- The ground is at -1.5, and nobody fits between it and the floor.
+local SUNK = -1
 local TOP_TOL = 0.25
 local DOOR_TOP = 9.0
 
@@ -24,7 +27,7 @@ Reach.inside = insideCabin
 local function reachOrigin(bus: any, feet: any): any
 	local halfWidth = bus.WIDTH / 2
 	local halfLength = bus.LENGTH / 2
-	if math.abs(feet.X) < halfWidth and math.abs(feet.Z) < halfLength and feet.Y < FLOOR_TOL then
+	if math.abs(feet.X) < halfWidth and math.abs(feet.Z) < halfLength and feet.Y < SUNK then
 		return feet
 	end
 	return feet + vector.create(0, 2.6, 0)
@@ -126,7 +129,7 @@ function Reach.canReach(bus: any, feet: any, target: any, doorOpen: boolean, wid
 	-- If the feet themselves are strictly under the floor inside the bus footprint, never allow reaching inside.
 	local halfWidth = bus.WIDTH / 2
 	local halfLength = bus.LENGTH / 2
-	if math.abs(feet.X) < halfWidth and math.abs(feet.Z) < halfLength and feet.Y < FLOOR_TOL then
+	if math.abs(feet.X) < halfWidth and math.abs(feet.Z) < halfLength and feet.Y < SUNK then
 		return Reach.clear(bus, feet, target, doorOpen, wideDoor)
 	end
 	local origin = reachOrigin(bus, feet)

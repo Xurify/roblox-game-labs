@@ -42,7 +42,7 @@ local waiting: { [string]: { any } } = {}
 local wants: { [any]: string } = setmetatable({} :: any, { __mode = "k" }) :: any -- what a label shows or waits for
 Goods.size = {} :: { [string]: Vector2 }
 Goods.took = {} :: { [string]: number }
-Goods.slice = 0.05 -- seconds of a frame for painting. 0 = while somebody plays: a small share of the frame
+Goods.slice = 0.05 -- seconds of a frame for painting. 0 = from the title on: a small share of the frame
 Goods.lazy = false -- true: a new picture is only written down, and painted when somebody wants to see it
 Goods.keep = false -- a Painter only knows the pictures and waits to be told
 
@@ -129,7 +129,7 @@ local function work()
 				a:SendMessage(
 					"paint",
 					job.name,
-					if Goods.slice > 0 then Goods.slice else math.clamp(frame * 0.22, 0.0018, 0.012)
+					if Goods.slice > 0 then Goods.slice else math.clamp(frame * 0.2, 0.001, 0.012)
 				)
 			elseif busy == 0 and os.clock() - since > 6 then
 				-- nobody came

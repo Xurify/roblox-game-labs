@@ -2311,6 +2311,8 @@ function hear.twist(d)
 end
 function hear.leak(d)
 	call(water, "leak", d.n, d.open)
+	-- water comes in, or the cork is in its place
+	D.kit.sound(if d.open then "mess_spill" else "take_cork", BusPlan.LEAKS[d.n])
 end
 function hear.lead(d)
 	call(signs, "jump", d.by, d.why)
@@ -3058,6 +3060,9 @@ function hear.part(d)
 	end
 end
 function hear.no(d)
+	if type(d) == "table" and d.quiet then
+		return -- only for the log
+	end
 	local kind = type(d) == "table" and type(d.job) == "string" and string.match(d.job, "^%a+") or nil
 	if not Hands.refused(kind) then -- else the key is still down, and it begins as soon as you are close enough
 		D.kit.sound("no")
@@ -3069,12 +3074,12 @@ function hear.duo() end
 function Ride.hear(topic: string, data: any)
 	local f = hear[topic]
 	if f and (state or topic == "state") then
-		Follow.hear(state, topic, data)
-		local ok, why = pcall(f, data)
+		local ok, why = Follow.show(state, topic, data, f, function(co)
+			task.spawn(co)
+		end)
 		if not ok then
 			warn(topic .. ": " .. tostring(why))
 		end
-		Follow.after(state, topic, data)
 	end
 end
 
@@ -4129,7 +4134,7 @@ function Ride.start(deps: any)
 	Ride.signs = signs
 	-- Folded benches show chalk drawings underneath; no masking-tape sign needed.
 	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand
-	local later: (() -> ()) -> () = D.later or function(f)
+	local later: (() -> (), boolean?) -> () = D.later or function(f)
 		task.spawn(f)
 	end
 	later(function()
@@ -4163,7 +4168,7 @@ function Ride.start(deps: any)
 		if shop.stream then
 			later(function()
 				call(shop, "stream")
-			end)
+			end, true)
 		end
 	end
 	local press = Hands.onUse

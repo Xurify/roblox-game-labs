@@ -243,7 +243,7 @@ function Hare.jobs(look: number): { [string]: Shape.Job }
 			end,
 		},
 		arm = {
-			key = k .. "arm",
+			key = "harearm" .. l[2], -- a sleeve and nothing else: everybody in this coat has the same one
 			make = function()
 				local b = Mesh.new()
 				Shape.upper(b, 0.33, 0.17, 0.145, o.base)

@@ -13,6 +13,7 @@ local Run = require(Shared.Sim.Run)
 local Sample = require(Shared.Sample)
 local Tune = require(Shared.Sim.Tune)
 local Body = require(script.Parent.Body)
+local Count = require(script.Parent.Count)
 local Save = require(script.Parent.Save)
 
 local Trip = {}
@@ -20,7 +21,7 @@ local Trip = {}
 type Member = {
 	player: Player,
 	data: Profile.Data,
-	saves: boolean, -- false: the save could not be read, so it is never written over
+	saves: boolean, -- false: the save could not be read yet, so it is not written over
 	ready: boolean,
 	shown: boolean, -- has a character
 	dirty: boolean,
@@ -37,6 +38,7 @@ local tellOne: (Player, string, any) -> ()
 local driveAll: (any) -> ()
 local last = 0
 local wait_ = 0
+local mute = 0 -- a test in Studio: until then nobody hears where the bus is
 
 -- ---------------------------------------------------------------- people
 local function root(p: Player): BasePart?
@@ -201,8 +203,21 @@ end
 local function keep(m: Member, leaves: boolean?)
 	if m.saves then
 		Save.store(m.player.UserId, m.data, leaves)
+	elseif leaves then
+		Save.owe(m.player.UserId, m.data)
 	end
 	m.dirty = false
+end
+-- The save could not be read. They play all the same, and it is asked for until it comes
+local function chase(m: Member)
+	local id = m.player.UserId
+	Save.again(id, function(): boolean
+		return byUser[id] == m and not m.saves
+	end, function(saved: any)
+		run:found(id, saved)
+		m.saves = true
+		keep(m)
+	end)
 end
 
 local function wheel(user: number?)
@@ -344,8 +359,13 @@ local function flush(events: { any })
 			end
 		end
 		for _, m in members do
-			if m.ready and (not to or to == m.player.UserId) then
-				tellOne(m.player, topic, data)
+			if not to or to == m.player.UserId then
+				if m.saves then
+					Count.hear(m.player, m.data.trips, topic, data)
+				end
+				if m.ready then
+					tellOne(m.player, topic, data)
+				end
 			end
 		end
 	end
@@ -394,7 +414,7 @@ function Trip.step()
 	-- the clock of the rules is the one everybody has
 	run.now, run.trip.t = now, now
 	wait_ += 1
-	if wait_ % 2 == 0 then
+	if wait_ % 2 == 0 and now > mute then
 		driveAll(run.trip:drive())
 	end
 end
@@ -448,6 +468,11 @@ function Trip.join(player: Player)
 	table.insert(members, m)
 	byUser[player.UserId] = m
 	run:join(player.UserId, data)
+	if saves then
+		Count.joined(player, data.trips)
+	else
+		chase(m)
+	end
 	strangers()
 	local me = run.trip.members[player.UserId]
 	if me and not me.late then
@@ -470,6 +495,7 @@ function Trip.leave(player: Player)
 	table.remove(members, table.find(members, m) or 0)
 	run:leave(player.UserId)
 	keep(m, true)
+	Count.left(player)
 	strangers()
 end
 
@@ -487,6 +513,9 @@ function Trip.act(player: Player, topic: any, a: any, b: any)
 			run:act(player.UserId, "crew", a, b)
 		end
 		run:hello(player.UserId)
+		if Save.fails(player.UserId) then
+			tellOne(player, "save", { ok = false })
+		end
 		return
 	end
 	if topic == "point" and typeof(a) ~= "Vector3" then
@@ -541,13 +570,28 @@ function Trip.testing(player: Player, what: any, value: any)
 		dropBot()
 	elseif what == "late" then
 		-- leaves the bus and comes back: save, load, the rope at the back
-		keep(m)
+		keep(m, true)
 		run:leave(player.UserId)
-		local data = Save.load(player.UserId)
-		m.data = data
+		local data, saves = Save.load(player.UserId)
+		m.data, m.saves = data, saves
 		run:join(player.UserId, data)
 		run:hello(player.UserId)
 		back(player.UserId)
+		if not saves then
+			chase(m)
+		end
+	elseif what == "unread" then
+		-- as if the store had not answered when they joined
+		m.data, m.saves = Profile.new(), false
+		run:leave(player.UserId)
+		run:join(player.UserId, m.data)
+		run:hello(player.UserId)
+		chase(m)
+	elseif what == "silence" and type(value) == "number" then
+		mute = workspace:GetServerTimeNow() + value
+	elseif what == "store" then
+		Save.test(value ~= "off")
+		m.dirty = true
 	elseif what == "forget" then
 		Save.forget(player.UserId)
 		m.data = Profile.new()
@@ -583,6 +627,12 @@ end
 
 function Trip.start(one: (Player, string, any) -> (), drive: (any) -> ())
 	tellOne, driveAll = one, drive
+	Save.told = function(id: number, ok: boolean)
+		local m = byUser[id]
+		if m and m.ready then
+			tellOne(m.player, "save", { ok = ok })
+		end
+	end
 	body = Body.new()
 	last = workspace:GetServerTimeNow()
 	run = Run.new({ bus = BusPlan, sample = Sample.plan, seed = math.random(1, 1e6), now = last })

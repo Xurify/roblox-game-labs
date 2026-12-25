@@ -15,7 +15,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end
 	gate:FireServer("ready")
 	local function waitFor(name: string, condition: (any) -> any)
-		local limit = os.clock() + (if name == "start" then 100 else 55)
+		local limit = os.clock() + (if name == "start" or name == "road" then 100 else 55) -- a stop where nobody does anything lasts 73 s
 		while not condition(Ride.now()) do
 			assert(os.clock() < limit, "Timeout waiting for " .. name)
 			task.wait(0.1)
@@ -62,18 +62,25 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		send("use", what)
 	end
 	local wheel = P.DRIVER.Position + Vector3.new(3, 0, 1)
+	-- one press has to be enough: a second one would hide a server that does not answer
+	local function drive(name: string)
+		stand(wheel)
+		send("wheel", true)
+		waitFor("wheel " .. name, function(s)
+			return s.state.driver == me.UserId
+		end)
+	end
 	local function resume()
 		waitFor("friend gone", function(s)
 			return #s.state.crew == 1 and Players:GetPlayerByUserId(other) == nil
 		end)
-		stand(wheel)
-		send("wheel", true)
-		waitFor("alone driving", function(s)
-			return s.phase == "road" and s.state.driver == me.UserId
-		end)
-		local from = Ride.now().dist
+		drive("alone driving")
+		local from, leg = Ride.now().dist, Ride.now().state.leg
 		waitFor("moving", function(s)
-			return s.dist > from + 10 and s.state.driver == me.UserId
+			-- every road counts from 0 again
+			return s.dist > (if s.state.leg == leg then from else 0) + 10
+				and s.phase == "road"
+				and s.state.driver == me.UserId
 		end)
 		shot("alone")
 		say("DROP_DONE", mode)
@@ -115,11 +122,9 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	together(box, 19, "put:" .. other)
 	at(20)
 	shot("box")
-	at(22)
-	stand(wheel)
 	at(23)
 	if first then
-		send("wheel", true)
+		drive("to the stop")
 	end
 	waitFor("stop", function(s)
 		return s.phase == "stop" and next(s.cards)
@@ -138,6 +143,19 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 				send("use", "window:" .. n)
 			end
 		end
+	end
+	-- nobody gets on by himself: one lets the kids in and sends the fake ones away
+	while first and Ride.now().phase == "stop" do
+		local now = Ride.now()
+		for _, w in now.plan.legs[now.state.leg].stop.waiting do
+			local spot = now.cards[w.rider.id]
+			if spot then
+				stand(P.CARD_SPOTS[spot] - Vector3.new(3, 0, 0))
+				send("use", (if w.card.alive or w.card.line then "stop:" else "wave:") .. w.rider.id)
+				break
+			end
+		end
+		task.wait(0.4)
 	end
 	waitFor("road", function(s)
 		return s.phase == "road" and s.state.leg >= 2
@@ -220,9 +238,12 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	at(19)
 	stand(Vector3.new(0, 0, -4))
 	at(20)
-	send("test", "scare", 110)
+	-- only a friend gets you up (Tune.KIDS_HELP), so never both at once: that ends the trip after three seconds
+	if not first then
+		send("test", "scare", 110)
+	end
 	at(22)
-	shot("both")
+	shot("down")
 	at(34)
 	for _, m in Ride.now().state.crew do
 		if m.user == other and m.curled then
@@ -234,14 +255,14 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	at(39)
 	shot("recovered")
 	for _, m in Ride.now().state.crew do
-		assert(not m.curled, "failed double curl recovery")
+		assert(not m.curled, "a friend did not get up again")
 	end
 	if first then
 		send("test", "sleeper")
 	end
 	waitFor("sleeper", function(s)
 		for _, f in s.figures do
-			if f.want == "asleep" and f.seat and f.up then
+			if f.want == "asleep" and f.seat then
 				return true
 			end
 		end
@@ -249,14 +270,21 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end)
 	local id, where
 	for i, f in Ride.now().figures do
-		if f.want == "asleep" and f.seat and f.up and (not id or i < id) then
+		if f.want == "asleep" and f.seat and (not id or i < id) then
 			id, where = i, P.SEATS[f.seat].at.Position * Vector3.new(0.5, 0, 1)
 		end
 	end
-	stand(where)
+	if first then
+		drive("home")
+	else
+		stand(where)
+	end
 	waitFor("home", function(s)
 		return s.phase == "stop"
 	end)
+	if first and mode ~= "drop-sleeper" then
+		stand(where)
+	end
 	base = Ride.now().state.since
 	at(0.2)
 	if mode ~= "drop-sleeper" or not first then
@@ -273,6 +301,12 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end
 	if Ride.now().item == "kid" then
 		rejoin()
+	end
+	at(3)
+	-- a kid whose carrier has left sits on a bench again
+	local kid = Ride.now().figures[id]
+	if mode == "drop-sleeper" and kid and kid.seat then
+		stand(P.SEATS[kid.seat].at.Position * Vector3.new(0.5, 0, 1))
 	end
 	at(3.5)
 	send("use", "take:" .. tostring(id))

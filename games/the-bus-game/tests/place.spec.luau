@@ -24,6 +24,13 @@ return function(t, ctx)
 		end
 	end)
 
+	t.test("a jump is as high as the number says, and 0 means no jump", function()
+		-- in Roblox's older mode JumpHeight is ignored: people jumped 10 studs instead of 3, also with a kid on the arm
+		local start = roblox.deserializePlace(fs.readFile(ctx.place)):GetService("StarterPlayer") :: any
+		t.eq(start.CharacterUseJumpPower, false, "StarterPlayer.CharacterUseJumpPower")
+		t.eq(start.CharacterJumpHeight, 3, "StarterPlayer.CharacterJumpHeight")
+	end)
+
 	t.test("every house the bus can stop at is carved, and a belt fits every kid", function()
 		local Town = require("../src/shared/Town")
 		local places = fs.readFile("src/client/Places/init.luau")

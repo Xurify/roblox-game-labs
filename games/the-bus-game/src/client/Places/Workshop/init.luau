@@ -23,6 +23,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Places = script.Parent
 local Client = Places.Parent
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Mesh = require(Client.Kit.Mesh)
 local Craft = require(Places.Kit.Craft)
@@ -69,10 +70,13 @@ local function carve(): Kept?
 		return kept
 	end
 	busy = true
-	local pace = Mesh.pace
-	Mesh.pace = pace or Craft.rest
 	local ok, err = pcall(function()
 		local s = Craft.set()
+		-- as far as the two lamps in the bus that throw shadows (rows 2 and 4, 15 studs)
+		s.near = {
+			Vector3.new(-15, -8, math.min(BusPlan.ROW_Z[2], BusPlan.ROW_Z[4]) - 15),
+			Vector3.new(15, 22.7, math.max(BusPlan.ROW_Z[2], BusPlan.ROW_Z[4]) + 15),
+		}
 		Hall.carve(s)
 		Nook.carve(s)
 		Office.carve(s)
@@ -152,9 +156,6 @@ local function carve(): Kept?
 			solid = solid,
 		}
 	end)
-	if Mesh.pace == Craft.rest then
-		Mesh.pace = pace
-	end
 	busy = false
 	if not ok then
 		warn("[Places] workshop: " .. tostring(err))
@@ -167,7 +168,8 @@ function Shop.walls(s: Craft.Set): { { number } }
 	s:solid(g, F, Solid.KNEE, Solid.HEAD)
 	Solid.free(g, CFrame.identity, nil, true)
 	g:block(Hall.X0 - 3, Hall.Z0 - 3, Hall.X1 + 3, Hall.Z0 + 0.6)
-	g:block(Hall.X0 - 3, Hall.Z1 - 0.6, Hall.X1 + 3, Hall.Z1 + 3)
+	-- half a stud more than in front: jumping at this wall the eye came through it for a moment
+	g:block(Hall.X0 - 3, Hall.Z1 - 1.1, Hall.X1 + 3, Hall.Z1 + 3)
 	local cloth = Nook.SHEET
 	g:block(cloth.X - 5.5, cloth.Z - 5.5, cloth.X + 5.5, cloth.Z + 5.5)
 	local o, st = Office.BOX, Office.STEPS

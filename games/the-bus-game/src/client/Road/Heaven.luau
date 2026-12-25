@@ -5,6 +5,7 @@ stands at morning and the engine's sun plays the moon. Painting is cut into smal
 local AssetService = game:GetService("AssetService")
 local Lighting = game:GetService("Lighting")
 local Paint = require(script.Parent.Kit.Paint)
+local Pace = require(script.Parent.Parent.Kit.Pace)
 local Quality = require(script.Parent.Parent.Quality)
 
 local Heaven = {}
@@ -28,14 +29,7 @@ export type Look = {
 	seed: number,
 }
 
-Heaven.budget = 0.003 -- seconds of painting per frame; the title screen may raise it
-local clock = 0
-local function rest()
-	if os.clock() - clock > Heaven.budget then
-		task.wait()
-		clock = os.clock()
-	end
-end
+local rest = Pace.rest
 
 local FACES: { { any } } = {
 	{ "SkyboxFrontContent", Vector3.new(1, 0, 0), Vector3.yAxis, Vector3.new(0, 0, -1) },
@@ -225,7 +219,6 @@ function Heaven.paint(look: Look, size: number?): Sky
 	sky.CelestialBodiesShown = false
 	sky.StarCount = 0
 	local stars = scatter(look)
-	clock = os.clock()
 	for _, f in FACES do
 		local ok, err = pcall(function()
 			local buf = face(look, f, n, stars)

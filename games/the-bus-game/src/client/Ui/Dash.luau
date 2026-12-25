@@ -127,7 +127,7 @@ function Dash.build(parent: Instance)
 			"",
 			if big then 62 elseif id == "coins" then 38 else 29,
 			CREAM,
-			if big then W - 62 elseif id == "coins" then H + 48 else W - 50,
+			if big then W - 62 elseif id == "coins" then H + 48 else W - 64, -- ends where the bar ends
 			if big then 40 elseif id == "coins" then H / 2 - 1 else 20,
 			if id == "coins" then 86 else 96,
 			if big then 66 else 40,
@@ -191,7 +191,7 @@ local function shape(small: boolean)
 		most(p.word, if small then 32 else 25)
 		most(p.number, if big then 62 elseif small then 34 else 29)
 		p.number.Position = UDim2.fromOffset(
-			W - (if big then 62 else 50) - (if small then 2 else 0),
+			W - (if big then 62 elseif small then 52 else 64),
 			if big then 40 elseif small then 23 else 20
 		)
 		p.number.Size = UDim2.fromOffset(if small and not big then 76 else 96, if big then 66 else 40)
@@ -289,8 +289,8 @@ local function horn(dt: number, on: boolean, f: number, v: Vector2)
 	end
 	hintK.to = if on and drove > 2 and drove < 16 then 1 else 0
 	local k = hintK:step(dt)
-	h.Visible = k > 0.02
-	h.Position = UDim2.fromOffset(22 * f - (1 - k) * 220 * f, v.Y - (22 + 58) * f)
+	Set.fade(h, k)
+	h.Position = UDim2.fromOffset(22 * f - Set.slip(k, 22 * f), v.Y - (22 + 58) * f)
 	local s = h:FindFirstChildOfClass("UIScale")
 	if s then
 		s.Scale = f
@@ -357,7 +357,7 @@ function Dash.step(dt: number, state: any, kids: () -> number, user: number, on:
 		end
 		p.x.to = if row then 0 else -1
 		local k = p.x:step(dt)
-		p.frame.Visible = k > -0.98
+		Set.fade(p.frame, 1 + k)
 		if row then
 			if left then
 				p.y.to = y
@@ -374,7 +374,7 @@ function Dash.step(dt: number, state: any, kids: () -> number, user: number, on:
 		local pop = p.pop:step(dt)
 		p.size.Scale = f * (1 + (if Move.calm() then 0 else pop * 0.25))
 		local wide = p.frame.Size.X.Offset * f
-		local off = k * (wide + x0 + 20)
+		local off = -Set.slip(1 + k, x0)
 		p.frame.Position = UDim2.fromOffset(if left then x0 + off else v.X - x0 - wide - off, p.y:step(dt))
 		p.fill.Size = UDim2.fromOffset(math.max(14, (W - H - 30) * math.clamp(p.k:step(dt), 0, 1)), 14)
 	end

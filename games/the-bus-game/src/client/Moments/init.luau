@@ -159,6 +159,7 @@ end
 function Moments.step(dt: number)
 	dt = math.min(dt, 0.1)
 	Rig.calm = GuiService.ReducedMotionEnabled or calm()
+	Hands.calm = Rig.calm
 	local m = now
 	if m then
 		t += dt

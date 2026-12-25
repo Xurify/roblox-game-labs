@@ -12,7 +12,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Town = require(ReplicatedStorage.Shared.Town)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
-local Mesh = require(script.Parent.Kit.Mesh)
 local Craft = require(script.Kit.Craft)
 local Live = require(script.Kit.Live)
 local Solid = require(script.Parent.Solid)
@@ -76,8 +75,6 @@ local function carve(stop: Stop): Shapes?
 		return shapes[id]
 	end
 	busy[id] = true
-	local pace = Mesh.pace
-	Mesh.pace = pace or Craft.rest
 	local since = os.clock()
 	local ok, err = pcall(function()
 		local spot = (require :: any)(SPOTS[name])
@@ -115,9 +112,6 @@ local function carve(stop: Stop): Shapes?
 			solid = g:boxes(),
 		}
 	end)
-	if Mesh.pace == Craft.rest then
-		Mesh.pace = pace
-	end
 	busy[id] = nil
 	if not ok then
 		warn("[Places] " .. id .. ": " .. tostring(err))

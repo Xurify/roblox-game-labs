@@ -23,6 +23,7 @@
 			},
 			"$properties": {
 				"CameraMode": "LockFirstPerson",
+				"CharacterUseJumpPower": false,
 				"CharacterJumpHeight": 3,
 				"AutoJumpEnabled": false,
 				"CharacterWalkSpeed": 14,
