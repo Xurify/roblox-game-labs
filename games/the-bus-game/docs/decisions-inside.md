@@ -27,7 +27,7 @@ Pictures of our own models, drawn outside Studio: [`pictures/inside`](pictures/i
 | A copy of a fish takes the lock, too | Else the way out would tell them apart | rule of the game | |
 | The lock has room for two and works in about three seconds; when the bus drives off, whoever is left is out at once | The rules do not wait for a picture | guess | with a very quick driver the last one is not seen swimming |
 | The lever leans to the toy that is on. The old one went to the end for the boat as well as for the dive | It never showed the right one | read in the code | |
-| Trips 16 to 20 have no toy yet: the lever stands upright, no lamp | The blimp brings its own. One entry in `Toys.LIST` in `Bus/Inside/Toys.luau`; plates, lamps and lean move together (tried with a fourth) | | |
+| A fourth toy, the blimp: a small bus under a patched balloon | It came with the merge of `feat/bus-blimp`. One entry in `Toys.LIST` in `Bus/Inside/Toys.luau`; plates, lamps and lean move together | seen in our pictures | four toys are a third smaller than three |
 | Whoever takes the lever for the first time pulls the cloth off with the same hold. If nobody does, it slides down when the lever goes by itself | No extra step while the river comes closer | guess | |
 | The chest ends 0.45 studs before the place where one stands at the panel | Moving that place changed every simulated walk and tipped three tests that hang on luck | measured | |
 

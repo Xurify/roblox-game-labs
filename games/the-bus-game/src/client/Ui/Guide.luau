@@ -6,6 +6,7 @@ seen[id] = how often this step was taken. After two times it is not shown again.
 user = me: that I lie on the floor myself is no news. loose: an alien is being chased through the bus ]]
 local Guide = {}
 Guide.VAGUE_FROM = 11 -- Tune.AIL_FROM: from this trip on nobody says why a kid shivers
+Guide.FIRE_LOW = 0.35 -- Tune.BLIMP.LOW
 Guide.TIMES = 2
 -- where the trip stands still until somebody does it: always said
 local ALWAYS: { [string]: boolean } = {
@@ -331,6 +332,9 @@ Guide.SECONDS = {
 	urg_complain = 14,
 	urg_leaving = 3,
 	urg_aloft = 14,
+	urg_burner = 30,
+	urg_sew = 30,
+	urg_sack = 22,
 	urg_fuse = 20,
 	urg_lock = 3,
 }
@@ -406,6 +410,15 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		end
 		if state.late then
 			add("urg_late", "late", P.BACK_LOCK.Position)
+		end
+		local fire = state.blimp
+		if fire and fire.heat < Guide.FIRE_LOW then
+			add("urg_burner", "burner", P.BURNER)
+		end
+		if fire and fire.hole then
+			add("urg_sew", "sew", P.HATCH)
+		elseif fire and fire.heavy > 0 then
+			add("urg_sack", "sack", P.HATCH)
 		end
 		if #state.leaks > 0 then
 			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])

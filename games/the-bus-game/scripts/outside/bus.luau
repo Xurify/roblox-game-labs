@@ -395,11 +395,11 @@ try("gifts", function()
 		T.build(name, at, model)
 	end
 end)
--- a third word: cloth, dry, boat, dive (the lever); rope, tub, open, lock, swim (the round door at the back)
+-- a third word: cloth, dry, boat, dive, air (the lever); rope, tub, open, lock, swim (the round door at the back)
 local mode, stand = process.args[3], {}
 if mode == "cloth" then
 	room:cover(true)
-elseif mode == "dry" or mode == "boat" or mode == "dive" then
+elseif mode == "dry" or mode == "boat" or mode == "dive" or mode == "air" then
 	room:lever(mode)
 	for _ = 1, 60 do
 		room:step(0.05)

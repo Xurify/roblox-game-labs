@@ -65,6 +65,23 @@ Toys.LIST = {
 			s:box(v3(0.4, 0.05, 0.12), 0.02, cf(0, 0.22, 0.38), C.coral)
 		end,
 	},
+	{
+		id = "blimp",
+		modes = { air = true },
+		carve = function(s)
+			-- the bus hangs small under a patched balloon
+			s:box(v3(0.2, 0.17, 0.38), 0.05, cf(0, 0.12, 0), C.coat)
+			s:box(v3(0.21, 0.06, 0.3), 0.02, cf(0, 0.15, 0), C.navy)
+			for _, z in { -0.14, 0.14 } do
+				s:tube({ v3(-0.08, 0.18, z), v3(-0.16, 0.46, z * 1.3) }, 0.016, 5, C.oak)
+				s:tube({ v3(0.08, 0.18, z), v3(0.16, 0.46, z * 1.3) }, 0.016, 5, C.oak)
+			end
+			s:blob(v3(0.52, 0.5, 0.94), 2, cf(0, 0.62, 0), C.cream)
+			s:blob(v3(0.535, 0.515, 0.3), 2, cf(0, 0.62, 0), C.coral)
+			s:box(v3(0.05, 0.42, 0.18), 0.02, cf(0, 0.64, 0.44), C.teal)
+			s:box(v3(0.46, 0.05, 0.18), 0.02, cf(0, 0.62, 0.44), C.teal)
+		end,
+	},
 } :: { Toy }
 
 -- the chest: its middle, how long it is. The lever stands in its slot at PIVOT

@@ -12,6 +12,8 @@ Pace.SHARE = 0.3 -- of a frame: 1.25 ms at 240 pictures a second, 5 ms at 60
 Pace.LEAST, Pace.MOST = 0.00125, 0.005
 Pace.hurry = false -- something on the way is not ready yet: a bigger slice, so that nobody drives into haze
 Pace.HURRY = 0.009
+Pace.start = false -- the title is up and its buttons work, behind it the bus is made: most of a frame, but never a whole one
+Pace.START = 0.017
 -- for measuring: seconds of work, turns, the longest turn
 Pace.spent = { work = 0, turns = 0, longest = 0, late = 0 }
 
@@ -40,7 +42,13 @@ RunService.Heartbeat:Connect(function(dt: number)
 		return
 	end
 	local now = clock()
-	till = now + (if Pace.hurry then Pace.HURRY else math.clamp(dt * Pace.SHARE, Pace.LEAST, Pace.MOST))
+	till = now
+		+ (
+			if Pace.start
+				then Pace.START
+				elseif Pace.hurry then Pace.HURRY
+				else math.clamp(dt * Pace.SHARE, Pace.LEAST, Pace.MOST)
+		)
 	local spent = Pace.spent
 	-- who asks again in this frame comes after `stop` and waits for the next one
 	local stop = last

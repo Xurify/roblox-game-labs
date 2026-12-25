@@ -464,6 +464,10 @@ end
 function on.broken(state, d)
 	state.broken = if d.on then d.id else nil
 end
+function on.blimp(state, d)
+	state.sacks = d.sacks
+	state.blimp = if d.on then { heat = d.heat, hole = d.hole, heavy = d.heavy } else nil
+end
 function on.mode(state, d)
 	state.dives = d.pull == "now" and d.to == "dive" or nil
 	if d.pull == "done" then

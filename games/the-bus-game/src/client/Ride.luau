@@ -35,6 +35,8 @@ local Ride = {}
 Ride.begun = false
 Ride.caught = nil :: any
 Ride.playing = false -- the title is gone
+Ride.heardState = function() end -- set by Main
+Ride.yard = false -- in the yard of the depot: walking and using things, but no trip
 Ride.kit = nil :: any
 
 local me = Players.LocalPlayer
@@ -921,7 +923,7 @@ end
 -- the town in the sky takes a while to carve: begin while the trip before it is still on the road
 local function skyAhead()
 	local near = state.leg >= #plan.legs - 2
-	if SkyWay.covers(plan.trip) or near and SkyWay.covers(plan.trip + 1) then
+	if SkyWay.visits(plan.trip) or near and SkyWay.visits(plan.trip + 1) then
 		task.spawn(call, D.road, "load", { "SKY" })
 	end
 end
@@ -1066,7 +1068,8 @@ local function everything(d: any)
 		charge = state.charge
 	end
 	call(D.road, "setSink", (BusPlan.SINK :: any)[state.water or "dry"], 0)
-	call(D.bus, "wings", SkyWay.covers(plan.trip))
+	call(D.bus, "blimp", SkyWay.visits(plan.trip))
+	call(D.bus, "aloft", state.blimp, state.sacks)
 	call(back, "clear")
 	behind = nil
 	call(back, "open", state.hatch == true)
@@ -3318,6 +3321,35 @@ function hear.mode(d)
 		end)
 	end
 end
+-- Sim/Blimp. Everything it sounds like is short and soft: this is the quiet way to travel
+local BLIMP_SOUNDS: { [string]: { any } } = {
+	fed = { "danger_fire_breath", "BURNER", 0.5 },
+	hole = { "storm_tears", "HATCH", 0.4 },
+	sewn = { "blanket_off", "HATCH", 0.8 },
+	heavy = { "low_curtain", "HATCH", 0.8 },
+	sack = { "take_bag", "HATCH", 1 },
+	light = { "take_bag", "HATCH", 1 },
+}
+local whistle = 0 -- which hole it is
+function hear.blimp(d)
+	call(D.bus, "aloft", state.blimp, d.sacks, d.what, d.n)
+	local s = d.what and BLIMP_SOUNDS[d.what]
+	if s then
+		D.kit.sound(s[1], (BusPlan :: any)[s[2]], s[3])
+	end
+	if d.what == "hole" then
+		-- it whistles softly now and then until somebody has sewn it, never all the time
+		whistle += 1
+		local mine = whistle
+		task.spawn(function()
+			task.wait(1.2)
+			while whistle == mine and state and state.blimp and state.blimp.hole do
+				D.kit.sound("kettle_on", BusPlan.HATCH, 0.5)
+				task.wait(7)
+			end
+		end)
+	end
+end
 -- trip 20: the broken bus of the fakes
 function hear.wreck(d)
 	if d.step == "broken" then
@@ -3645,6 +3677,9 @@ local HOLDS = {
 	drink = true,
 	sing = true,
 	tug = true,
+	burner = true,
+	sew = true,
+	sack = true,
 	mend = true,
 	fakes = true,
 	cake = true,
@@ -4339,7 +4374,7 @@ local function offers(): { [string]: any }
 	if pull then
 		local icon = if pull == "dry"
 			then "lever_wheels"
-			elseif pull == "air" then "lever_wings"
+			elseif pull == "air" then "lever_blimp"
 			elseif pull == "dive" then "lever_sub"
 			elseif state.mode == "dive" then "lever_up"
 			else "lever_boat"
@@ -4375,6 +4410,22 @@ local function offers(): { [string]: any }
 				near = if late then 0.3 elseif state.hatch then 0.12 else 0,
 				idle = not late and not state.hatch, -- nobody needs it now: the cocoa machine beside it goes first
 			})
+		end
+	end
+	local fire = state.blimp
+	if fire then
+		if fire.heat < Tune.BLIMP.FEED_BELOW then
+			add(
+				"burner",
+				BusPlan.BURNER,
+				"burner",
+				{ range = 8, near = if fire.heat < Tune.BLIMP.LOW then 0.2 else 0.04 }
+			)
+		end
+		if fire.hole then
+			add("sew", BusPlan.HATCH, "sew", { range = 8, near = 0.2 })
+		elseif fire.heavy > 0 then
+			add("sack", BusPlan.HATCH, "sack", { range = 8, near = 0.2 })
 		end
 	end
 	for _, n in state.leaks or {} do
@@ -4702,7 +4753,8 @@ function Ride.step(dt: number)
 			end
 		end
 	end
-	call(flight, "step", dt)
+	call(flight, "step", dt, state and state.blimp)
+	call(flight, "rest", figures, os.clock())
 	call(back, "step", dt, speed, water)
 	if Ride.caught then
 		call(signs, "caught", math.max(0, Ride.caught.till - os.clock()), Ride.caught.need, Ride.caught.done)
@@ -4732,7 +4784,7 @@ function Ride.step(dt: number)
 		"badge",
 		if switch
 			then switch
-			elseif target and Ride.playing then {
+			elseif target and (Ride.playing or Ride.yard) then {
 				icon = target.spec.icon,
 				note = target.spec.note,
 				alt = target.spec.alt and target.spec.alt.icon,
@@ -5007,6 +5059,12 @@ function Ride.start(deps: any)
 	end)
 	flight = Flight.new(D.bus, D.road)
 	back = Hatch.new(kit, D.bus)
+	flight.off = function()
+		-- the wheels leave the ground
+		D.kit.moment("liftoff")
+		D.kit.sound("suspension", v3(0, 0, 0))
+		laugh()
+	end
 	shop = plainCall(D.places, "workshop", kit)
 	mark("workshop")
 	if shop then

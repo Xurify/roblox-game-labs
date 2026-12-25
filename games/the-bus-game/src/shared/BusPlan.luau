@@ -51,6 +51,13 @@ BusPlan.PUMP = CFrame.new(3.4, 2, 22.6)
 BusPlan.FUSE = CFrame.new(-3.1, 5.1, 23.2) -- the fuse box, on the back wall between the round hatch and the cocoa machine: as far from the panel as it gets. The pump of the fish has the other side
 BusPlan.CORKS = CFrame.new(-8.1, 2.4, 19.6)
 
+-- ---------------------------------------------------------------- under the balloon (trips in the air, client Bus/Blimp)
+-- The stove hangs under a hole in the roof over the aisle of row D, behind the rack; one pulls its cord. The roof hatch with its
+-- ladder is over row E. Where the paws are
+BusPlan.BURNER = v3(0, 6.6, 11.6)
+BusPlan.HATCH = v3(0, 6.8, 17.5)
+BusPlan.SACKS = 8 -- sacks of sand along the roof rack, as many as Tune.BLIMP.SACKS
+
 -- ---------------------------------------------------------------- the door
 BusPlan.DOOR = CFrame.new(9, 0, -16) -- middle of the doorway, floor height, on the right side
 BusPlan.DOOR_WIDTH = 5

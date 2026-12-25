@@ -12,6 +12,20 @@ local IN_LINE = 5
 Tester.LIST = {
 	{ "Sound", { "Listen", "listen" } },
 	{
+		"Stages",
+		{ "Only the bus", "stages", 1 },
+		{ "Boat open", "stages", 6 },
+		{ "All open", "stages", 21 },
+	},
+	{
+		"Yard",
+		{ "To the yard", "depot", "enter" },
+		{ "Three strangers", "depot", "strangers" },
+		{ "Fill my bus", "depot", "full" },
+		{ "Next way out fails", "depot", "refuse" },
+		{ "Strangers go", "depot", "clear" },
+	},
+	{
 		"Trip",
 		{ "1", "trip", 1 },
 		{ "2", "trip", 2 },
@@ -26,12 +40,14 @@ Tester.LIST = {
 		{ "13 all deep", "trip", 13 },
 		{ "14 rolling", "trip", 14 },
 		{ "15 red button", "trip", 15 },
-		{ "16 wings", "trip", 16 },
-		{ "18 fuse", "trip", 18 },
+		{ "16 blimp", "trip", 16 },
+		{ "17 hole", "trip", 17 },
+		{ "18 fuse, sand", "trip", 18 },
 		{ "19 lock", "trip", 19 },
 		{ "20 broken bus", "trip", 20 },
-		{ "21", "trip", 21 },
-		{ "22", "trip", 22 },
+		{ "21 boat, dive", "trip", 21 },
+		{ "22 blimp, boat", "trip", 22 },
+		{ "23 blimp, dive", "trip", 23 },
 		{ "30", "trip", 30 },
 		{ "First time", "first" },
 	},
@@ -105,6 +121,13 @@ Tester.LIST = {
 		{ "Shivers: sick", "ail", "sick" },
 		{ "One floats", "aloft" },
 		{ "One has had enough", "packs" },
+	},
+	{
+		"Blimp",
+		{ "Fire is low", "blimp", "low" },
+		{ "A hole", "blimp", "hole" },
+		{ "Too heavy", "blimp", "heavy" },
+		{ "All well", "blimp", "full" },
 	},
 	{
 		"Paws",
@@ -358,6 +381,19 @@ function Tester.open(send: (string, any?) -> ())
 			button(panel, b[1], 68 + column * (w + 4), y + line * 40, w, function()
 				if b[2] == "listen" then
 					require(script.Parent.Sounds.Listen).show(gui, panel)
+				elseif b[2] == "stages" then
+					panel.Visible = false
+					require(script.Parent.Ui.Stages).show({
+						reached = b[3],
+						best = if b[3] > 1 then b[3] + 2 else 0,
+						drive = function(trip)
+							Hands.hold(false)
+							send("trip", trip)
+						end,
+						back = function()
+							Hands.hold(false)
+						end,
+					})
 				else
 					send(b[2], b[3])
 				end
