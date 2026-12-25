@@ -387,6 +387,7 @@ local KIND_PAW: { [string]: Color3 } = {
 	cat = Color3.fromRGB(233, 183, 119),
 	mouse = Color3.fromRGB(189, 180, 182),
 	owl = Color3.fromRGB(154, 144, 174),
+	cow = Color3.fromRGB(185, 121, 79),
 	frog = Color3.fromRGB(147, 191, 110),
 	goldfish = Color3.fromRGB(242, 145, 74),
 	pufferfish = Color3.fromRGB(235, 198, 108),

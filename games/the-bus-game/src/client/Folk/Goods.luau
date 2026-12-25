@@ -7,6 +7,7 @@ local Paint = require(script.Parent.Kit.Paint)
 local Carve = require(script.Parent.Carve)
 local Shape = require(script.Parent.Shape)
 local Dress = require(script.Parent.Dress)
+local Walkie = require(script.Parent.Walkie)
 local Town = require(game:GetService("ReplicatedStorage").Shared.Town)
 
 local Goods = {}
@@ -484,6 +485,13 @@ local MAKE: { [string]: () -> BasePart? } = {
 		return Shape.felt(b, "Parcel")
 	end,
 }
+
+function MAKE.walkie()
+	return Walkie.part(false)
+end
+function MAKE.walkie_nika()
+	return Walkie.part(true)
+end
 
 -- "bag_fam_01": the school bag of a kid from that house
 for home in Town.HOMES do

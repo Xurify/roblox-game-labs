@@ -16,6 +16,7 @@ local Cat = require(Folk.Kids.Cat) :: any
 local Mouse = require(Folk.Kids.Mouse) :: any
 local Owl = require(Folk.Kids.Owl) :: any
 local Frog = require(Folk.Kids.Frog) :: any
+local Cow = require(Folk.Kids.Cow) :: any
 local Goldfish = require(Folk.Kids.Goldfish) :: any
 local Pufferfish = require(Folk.Kids.Pufferfish) :: any
 local Seahorse = require(Folk.Kids.Seahorse) :: any
@@ -107,6 +108,16 @@ local MUM: { [string]: Dress.Outfit } = {
 		front = "none",
 		trousers = hex("5E7A54"),
 		boot = hex("4F8C5E"),
+	},
+	cow = {
+		cloth = "plaid",
+		base = hex("C9604A"),
+		second = hex("FFF0CF"),
+		trim = hex("FFF3D6"),
+		collar = "scarf",
+		front = "none",
+		trousers = hex("54657F"),
+		boot = hex("6E9C6A"),
 	},
 	goldfish = {
 		cloth = "stripe",
@@ -226,6 +237,17 @@ local DAD: { [string]: Dress.Outfit } = {
 		trousers = hex("6B5A45"),
 		boot = hex("3F5A4A"),
 	},
+	cow = {
+		cloth = "cord",
+		base = hex("5E7FA0"),
+		second = hex("E9B95A"),
+		trim = hex("FFF3D6"),
+		collar = "scarf",
+		front = "buttons",
+		button = hex("F3D9A2"),
+		trousers = hex("6B5A45"),
+		boot = hex("4A3A34"),
+	},
 	goldfish = {
 		cloth = "knit",
 		base = hex("5C86B8"),
@@ -268,6 +290,7 @@ local APRON = {
 	mouse = hex("F4EBDD"),
 	owl = hex("FFF3D9"),
 	frog = hex("F6F3DC"),
+	cow = hex("FFF6E4"),
 	goldfish = hex("FFF3D6"),
 	pufferfish = hex("F4F8E6"),
 	seahorse = hex("FFF0E6"),
@@ -558,7 +581,7 @@ do
 	})
 end
 
--- Cats, mice, owls and frogs (Cub): the head and what hangs from it bigger, the tail where a tall body has it.
+-- Cats, mice, owls, frogs and cows (Cub): the head and what hangs from it bigger, the tail where a tall body has it.
 -- glasses: who wears them, 1 the mother, 2 the father
 for _, q in
 	{
@@ -566,6 +589,7 @@ for _, q in
 		{ kid = Mouse, fur = { 2, 1 }, glasses = 2 },
 		{ kid = Owl, fur = { 4, 3 }, glasses = 1 },
 		{ kid = Frog, fur = { 2, 1 }, glasses = 0 },
+		{ kid = Cow, fur = { 3, 1 }, glasses = 0 },
 	}
 do
 	local kid = q.kid
@@ -604,6 +628,14 @@ do
 					},
 				}
 			)
+			if kid.lash and not dad then
+				jobs.eyes_lash = {
+					key = key .. "lash",
+					make = function()
+						return kid.lash(e)
+					end,
+				}
+			end
 			for name, make in kid.pieces do
 				local more = if name == "brush" or name == "tail" then 1.5 else K
 				jobs[name] = {

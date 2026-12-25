@@ -396,6 +396,7 @@ local CELL: { [string]: number } = {
 	cheese = 8,
 	moon = 9,
 	leaf = 10,
+	daisy = 11,
 }
 local cream = hex("FFF6E0")
 local function seg(x: number, y: number, ax: number, ay: number, bx: number, by: number): number
@@ -502,6 +503,16 @@ local DRAW: { [number]: (x: number, y: number) -> (number, Color3) } = {
 			return stem, hex("3F7A3C")
 		end
 		return blade, if abs(w) < 0.04 then hex("3F7A3C") else hex("6DB357")
+	end,
+	function(x, y) -- daisy
+		local far = sqrt(x * x + y * y)
+		local a = (math.atan2(y, x) / (2 * pi) * 8 + 0.5) % 1 - 0.5
+		local petal = sqrt(((far - 0.5) / 1.5) ^ 2 + (a * far * 0.785) ^ 2) - 0.19
+		if far < 0.25 then
+			return far - 0.25, hex("F2B53C")
+		end
+		return math.min(petal, far - 0.3),
+			if far < 0.3 then hex("C98A2B") else hex("FFFFFF"):Lerp(hex("E7D9E6"), clamp(abs(a) * 2.2 - 0.5, 0, 1))
 	end,
 }
 local atlas: Content? = nil

@@ -432,6 +432,12 @@ end
 function DO.walk(f, q)
 	f:walk({ v3(q.x or 0, 0, (q.z or 0) - 30) })
 end
+function DO.walkie(f, q)
+	if q.seat then
+		DO.sit(f, q)
+	end
+	f:walkie(q.how, q.nika)
+end
 function DO.proud(f)
 	f:mood(1)
 end
@@ -449,16 +455,35 @@ local function house(scene)
 		part.CFrame = part.CFrame or cf()
 		write(list, part)
 	end
-	for _, name in { "Door", "Shield" } do
-		local part = Street.pieces(colour, home.mark)[name]()
-		part.CFrame = cf(part:GetAttribute("Offset")) + (if name == "Door" then v3(-2.3, 0.05, -0.1) else v3(6.4, 9, 6.7))
-		write(list, part)
+	for name, at in { Door = cf(-2.3, 0.05, -0.1), Shield = cf(6.4, 9, 6.7), Walkie = Street.SILL } do
+		local make = Street.pieces(colour, home.mark)[name]
+		if make then
+			local part = make()
+			part.CFrame = at * cf(part:GetAttribute("Offset"))
+			write(list, part)
+		end
 	end
 	print(scene.name, made.triangles, "triangles", made.count)
 	return list
 end
 
+-- things by themselves: { name, things = { { what, x, y, turn } } }
+local function things(scene)
+	local list = {}
+	for _, q in scene.things do
+		local part, off = Goods.part(q[1])
+		part.CFrame = cf(q[2] or 0, q[3] or 0, 0) * R.CFrame.Angles(0, math.rad(q[4] or 0), 0) * off
+		print(q[1], #part.geo.f // 3, "triangles")
+		write(list, part)
+	end
+	return list
+end
+
 for _, scene in serde.decode("json", fs.readFile(SCENES)) do
+	if scene.things then
+		table.insert(out, { name = scene.name, parts = things(scene), shots = scene.shots, who = {} })
+		continue
+	end
 	if scene.house then
 		table.insert(out, { name = scene.name, parts = house(scene), shots = scene.shots, who = {} })
 		continue
