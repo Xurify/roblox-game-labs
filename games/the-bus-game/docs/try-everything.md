@@ -23,8 +23,8 @@ This is `test/bus-all-together`, all parts of the bus in one version. Nobody has
 ## 3. The switches (3 minutes)
 | Do this | You should see |
 |---|---|
-| *Trip* **18 fuse**, sit at the wheel, look at the panel on the left | The view leans in; the road stays in sight |
-| Turn on the heating of three rows, then one more | The seats glow. The fourth blows the fuse and it is dark. The fuse box is on the back wall, left of the round hatch |
+| *Trip* **18 fuse**, sit at the wheel, look at the panel beside it | The view leans in; the road stays in sight |
+| Turn on the heating of three rows, then one more | The seats glow. The fourth blows the fuse and it is dark. The fuse box is on the back wall, between the round hatch and the cocoa machine |
 | *Panel* **Fake at the panel** | A fake runs to the switches, bent over |
 | *Red button* **Seats**, **Horn**, **Colors**, **Sneeze** | Four silly things |
 | *Red button* **Bored kid** | A kid walks to the front and presses the button. Take its paw on the way |
@@ -33,7 +33,7 @@ This is `test/bus-all-together`, all parts of the bus in one version. Nobody has
 ## 4. Things and dirt (3 minutes)
 | Do this | You should see |
 |---|---|
-| *Shelf* **Kid with a big thing** | A kid with a cello or a kite. Put it on a shelf. At its stop it wants it back; the house number is on it |
+| *Shelf* **Kid with a big thing** | A kid with a kite, a swim ring or a stuffed backpack. Put it on a shelf. At its stop it wants it back; the house number is on it |
 | *Shelf* **A shelf drops its thing**, *Red button* **Something rolls** | Never two for one jolt. Whoever steps on it stumbles |
 | *Clean bus* **Filthy bus** | Prints, crumbs, papers. Mop, broom and cloth hang beside the door. **The muddy prints should look like dirt, flat and dull** |
 | *Clean bus* **Thing on every seat**, then let kids on | Nobody sits down on a thing |
@@ -77,8 +77,8 @@ Pictures made outside Studio have no knitwear, no game lighting and no movement,
 - [ ] The muddy prints on the runner, in daylight and with the lamps on
 - [ ] A drawing kid with the case beside it, at the armrest of the new seats
 - [ ] The card beside a kid with a bowl, and beside one in the last row
-- [ ] The sixteen house colors at evening light: can you still tell them apart?
-- [ ] The fuse box between the round hatch and the cocoa machine, and the plant on the left post of row D
+- [ ] The house colors at evening light: can you still tell them apart?
+- [ ] The fuse box between the round hatch and the cocoa machine, and the plant on the post opposite the medicine
 - [ ] The Tester panel: its lines are new, five buttons each
 - [ ] Frames a second with twelve kids on trip 13. The bus and twelve kids have about 790,000 triangles
 
