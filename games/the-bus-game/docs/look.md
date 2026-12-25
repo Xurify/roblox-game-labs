@@ -4,6 +4,20 @@
 
 The owner's words on 2026-12-23: the bus game gets the most work; "the graphics and the UI especially need to be really really nice", "as well as the transitions". Players leave when it does not look beautiful.
 
+## How it should feel: this comes first (the owner, 2026-12-25)
+"The feeling inside the bus (and game overall I guess) should give us a nice feeling so that people want to continue and stay playing and they enjoy their experience."
+
+**The bus is the safe, warm place, and outside is the storm.** A school bus without party decoration is not an empty or cold bus. When something is taken out, the warmth stays:
+- warm light, wood, soft seats in many colours, patches, plants, cocoa that steams, drawings by the kids, their own things on the shelves;
+- the kids are alive and glad to see you: they look, hum, nap, wave from the door;
+- a problem that is solved gives the calm back at once: the light, the faces and the sounds show it;
+- between two problems there is a moment to look around. Never fill it with another alarm;
+- failing is soft: nobody is scolded, one more try is one press away.
+
+Decoration has a reason: a school, a kid or the crew would really put it there. Not wanted: party flags, hanging flower lamps, brass, bulbs, paws everywhere, floating things, loud sounds that repeat. **Where the older text below asks for brass, enamel or bulbs, this section wins.**
+
+**Test for every change:** would you like to sit in this bus for ten minutes while it rains outside?
+
 ## What is good already: this is the bar
 - The paper moon behind the bus, the whale under the causeway, the wading creature, the crooked town.
 - The passengers.
