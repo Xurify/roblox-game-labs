@@ -253,3 +253,14 @@ The list is the picture review of the same day. Every point was drawn again from
   stood out of the face, and the owner does not like lashes that stick out.
 - **Not changed:** the fake's one big eye, the two strangers with white eyes, and the eyes behind the holes of the costume.
 - **Also changed:** the flat faces in the interface (`Ui/Faces.luau`) and the eight trip paintings with a figure in them.
+
+## 2026-12-25: Mrs. Park, the owl teacher
+
+- **Owner:** "The Owl's face and hair looks a bit weird. Fix it up", with the feathers on her ears and below her chin marked.
+- **Built:** the row of pointed feathers below her chin is gone (rows of points were disliked before, see `LESSONS.md`). Two round
+  feathers on each side instead of four sharp ones. A calm pale heart around the eyes, as the owl kids have, instead of the speckles.
+  Dark hair combed back into a smooth bun with a band and her pencil.
+- **Found on the way and repaired:** from the side one eyebrow hung in front of her head, and the chain of her glasses ended in the
+  air. It now runs around behind her neck.
+
+![Mrs. Park from three sides](pictures/cast/mrs-park.jpg)
