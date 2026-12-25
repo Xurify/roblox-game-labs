@@ -55,6 +55,7 @@ Stock.DO = {
 	"switch",
 	"horn",
 	"lever",
+	"hatch",
 	"broom",
 	"bolt",
 	"carry",

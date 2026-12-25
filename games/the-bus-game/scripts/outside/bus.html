@@ -1,6 +1,6 @@
 <!doctype html><body style="margin:0;background:#000"><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="DATA"></script><script>
 const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(1280,760);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;document.body.append(R.domElement);
-const S=new THREE.Scene();S.background=new THREE.Color('#e9c48e');
+const S=new THREE.Scene();S.background=new THREE.Color(window.SKY||'#e9c48e');
 S.add(new THREE.HemisphereLight('#ffe9cc','#8a6a52',1.5));
 const sun=new THREE.DirectionalLight('#ffd9a0',2.2);sun.position.set(-30,26,14);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:90});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;S.add(sun);
 for(const z of[-9,-2.5,4,10.5,17]){const l=new THREE.PointLight('#ffbe76',26,17,1.6);l.position.set(0,7.7,z);S.add(l)}
@@ -17,9 +17,10 @@ const pic=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height
 const run=pic(256,256,(px,y)=>{const x=Math.abs(px-128),red=[172,56,46],deep=[134,40,42],cream=[216,188,142],navy=[40,58,96],gold=[208,146,60];if(x>121)return deep;if(x>104){const u=y%32-16,q=x-112.5;return(Math.abs(u)<6&&q>-2&&q<5)||(q<=-2&&q>-7&&Math.abs(u)<(q+7)*1.7)?cream:navy}if(x>100)return cream;const u=x/100,v=(y/128)%1*2-1,d=u+Math.abs(v);if(d<.95&&d>.86)return cream;if((d<.78&&d>.7)||(d>1.2&&d<1.27))return gold;if(d<=.7){const r=Math.hypot(u*100,v*64);let a=Math.atan2(u*100,v*64)/(2*Math.PI)*8%1;if(a<0)a+=1;return r<12+20*Math.abs(a-.5)*2?(r<9?navy:cream):deep}return d>1.5?navy:red});
 const wood=pic(256,256,(x,y)=>{const b=Math.floor(x/32),k=(x%32<1?.55:1)*(.86+((b*37)%7)/28)*(1+.05*Math.sin(y*.05+b*9+Math.sin(x*.8)*2));return[165*k,104*k,68*k]});
 S.traverse(m=>{if(m.name=='Runner'){const a=m.geometry.attributes.position,u=new Float32Array(a.count*2);for(let i=0;i<a.count;i++){u[i*2]=a.getX(i)/5.2+.5;u[i*2+1]=(a.getZ(i)+13.6)/5.2;m.geometry.attributes.normal.setXYZ(i,0,1,0)}m.geometry.setAttribute('uv',new THREE.BufferAttribute(u,2));m.material=new THREE.MeshStandardMaterial({map:run,roughness:.9,side:THREE.DoubleSide})}
-if(m.name=='Floor'||m.name=='Under')m.visible=false;if(/^Curtain/.test(m.name))m.material.color.set('#e08a64')});
+if(m.name=='Floor'||m.name=='Under')m.visible=false;if(/^Curtain/.test(m.name))m.material.color.set('#f0e2c2')});
 {wood.repeat.set(3,8);const fl=new THREE.Mesh(new THREE.PlaneGeometry(17.2,46.6).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:wood,roughness:.9}));fl.receiveShadow=true;S.add(fl)}
 const K={};for(const k in BUS.kids){const g=new THREE.Group();for(const e of BUS.kids[k].parts){const m=new THREE.Mesh(geo(e),mat(e,1));m.castShadow=m.receiveShadow=true;g.add(m)}K[k]=g}
 const put=(k,i)=>{const a=BUS.seats[i-1],g=K[k].clone(),o=new THREE.Group();o.add(g);g.position.y=-BUS.kids[k].hip+.62;o.matrixAutoUpdate=false;o.matrix.set(a[3],a[4],a[5],a[0],a[6],a[7],a[8],a[1],a[9],a[10],a[11],a[2],0,0,0,1);S.add(o)};
 [['Hare',1],['Fox',3],['Hedgehog',5],['Duckling',6],['Fox',7],['Hare',8],['Hedgehog',9],['Duckling',11]].forEach(x=>put(...x));
+Object.values(BUS.stand||{}).forEach(a=>{const g=K.Hare.clone(),o=new THREE.Group();o.add(g);g.position.y=.1;o.matrixAutoUpdate=false;o.matrix.set(a[3],a[4],a[5],a[0],a[6],a[7],a[8],a[1],a[9],a[10],a[11],a[2],0,0,0,1);S.add(o)});
 const cam=new THREE.PerspectiveCamera(70,1280/760,.1,300);window.shot=(a,b,f)=>{cam.fov=f||70;cam.updateProjectionMatrix();cam.position.set(...a);cam.lookAt(...b);R.render(S,cam)};window.ready=1</script>

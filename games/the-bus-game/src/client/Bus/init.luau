@@ -7,7 +7,6 @@ Client only, it decides nothing.
   bus:setLamp(row, k)               both lamps of a row, 0 dark to 1 lit
   bus:setDoor(open)                 true, false or 0 to 1
   bus:setSteer(x)                   -1 left to 1 right: the steering wheel
-  bus:setLever(k)                   0 to 1: the lever beside the driver (the brake)
   bus:setSpeed(v)                   studs per second: wheels, dials, a little rattling
   bus:lean(x)                       sideways pull -1 to 1 (Road.pull): straps and bell swing
   bus:ringCord()                    everything that hangs jumps
@@ -23,6 +22,7 @@ Client only, it decides nothing.
   bus:window(n, k)                  window 1 to 10 of BusPlan: 0 shut, 1 swung open. It swings by itself
   bus:lamp(n, k)                    lamp 1 to 10, the same as inside:lamp. Its window glows with it
   bus:hatch(k)                      the round door at the back, 0 shut, 1 open
+  bus:hatchTurn(k)                  somebody turns its wheel, 0 to 1
   bus:part(id, k)                   something from the shop: 0 not there, 0 to 1 while it is bolted on, 1 tight.
                                     Outside: spare horns lamps winch cocoa2 door. Everything else goes on to inside:part
   bus:mode(water, k)                k = how far the change to "dry" "boat" "roofs" "dive" is. Gives back how many floats
@@ -101,6 +101,8 @@ export type Bus = typeof(setmetatable(
 		doorSpeed: number,
 		hatchNow: number,
 		hatchWant: number,
+		hatchTurned: number,
+		hatchTurns: number,
 		lids: { number }, -- now, one for each eye. 0 open, 1 shut
 		lidsWant: { number },
 		blinkAt: number,
@@ -355,6 +357,8 @@ function Bus.new(parent: Instance): Bus
 		doorSpeed = 0,
 		hatchNow = 0,
 		hatchWant = 0,
+		hatchTurned = 0,
+		hatchTurns = 0,
 		lids = { 0, 0 },
 		lidsWant = { 0, 0 },
 		blinkAt = 5,
@@ -420,9 +424,6 @@ function Bus.setDoor(self: Bus, open: boolean | number)
 end
 function Bus.setSteer(self: Bus, x: number)
 	self.steerWant = math.clamp(x, -1, 1)
-end
-function Bus.setLever(self: Bus, k: number)
-	(self.inside :: any):lever(k)
 end
 function Bus.setSpeed(self: Bus, v: number)
 	self.speed = v
@@ -549,6 +550,9 @@ function Bus.lamp(self: Bus, n: number, k: number)
 end
 function Bus.hatch(self: Bus, k: number)
 	self.hatchWant = math.clamp(k, 0, 1)
+end
+function Bus.hatchTurn(self: Bus, k: number)
+	self.hatchTurns = math.clamp(k, 0, 1)
 end
 function Bus.blink(self: Bus, which: string?)
 	if which ~= "R" then
@@ -826,13 +830,21 @@ function Bus.step(self: Bus, dt: number)
 		part:set(math.min(now, 1), if now > 1 then math.max(0, 2 - now) else 0)
 		self.bolts[id] = if now < 2 then now else nil
 	end
-	if self.hatchNow ~= self.hatchWant then
+	local wheel = self.shell.hatchWheel
+	if self.hatchNow ~= self.hatchWant or self.hatchTurned ~= self.hatchTurns then
+		local left = self.hatchTurns - self.hatchTurned
+		self.hatchTurned = if math.abs(left) < 0.004
+			then self.hatchTurns
+			else self.hatchTurned + left * (1 - math.exp(-dt * 9))
 		local gap = self.hatchWant - self.hatchNow
 		self.hatchNow = if math.abs(gap) < 0.004 then self.hatchWant else self.hatchNow + gap * (1 - math.exp(-dt * 7))
 		local h = self.shell.hatch
 		if h then
 			local swing = h.home * ang(0, self.hatchNow * 1.9, 0)
 			move(h.part, swing)
+			if wheel then
+				move(wheel.part, swing * wheel.home * ang(0, 0, self.hatchTurned * 4.7))
+			end
 			local pane = h.part:FindFirstChild("Pane")
 			if pane and pane:IsA("BasePart") then
 				pane.CFrame = swing * cf(-2, 0, 0) * ang(0, math.pi / 2, 0)

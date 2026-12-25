@@ -24,6 +24,7 @@ BusPlan.CLEAR_HIGH = 26
 BusPlan.DRIVER = CFrame.new(-5.2, 2.9, -17.1)
 BusPlan.MIRROR = CFrame.new(-2.8, 8.6, -21.5) -- looks back along the bus
 BusPlan.LEVER = CFrame.new(-1.6, 3.4, -19.4) -- wheels, floats, dive. In reach from the wheel and from the aisle
+BusPlan.CHEST = { x0 = -2.17, x1 = -0.43, z0 = -21.55, z1 = -18.85, high = 1.2 } -- the low chest it stands in, with the toys
 -- The control panel stands on the dashboard between the wheel and the lever and leans back a little. Its middle; +Z looks at
 -- whoever uses it. What sits where on it: Sim/Dash
 BusPlan.PANEL_LEAN = -0.3
@@ -45,6 +46,7 @@ BusPlan.TEA = CFrame.new(-6.4, 3, 21.8) -- the cocoa machine (the old game made 
 BusPlan.MUGS = { v3(-5.4, 3.1, 21), v3(-7.4, 3.1, 21) } -- the two places where a mug fills
 BusPlan.LOST_BOX = CFrame.new(6.45, 0, 20.6) -- Lost and Found, under the stairs, opens toward the aisle
 BusPlan.BACK_LOCK = CFrame.new(0, 0, 23.7) -- round hatch, 4 wide and 5 high. Fish kids leave here, late friends come in here
+BusPlan.ROPE = v3(3, 5.05, 23.6) -- the coil on the back wall beside it, for whoever has missed the bus
 BusPlan.PUMP = CFrame.new(3.4, 2, 22.6)
 BusPlan.FUSE = CFrame.new(-3.1, 5.1, 23.2) -- the fuse box, on the back wall between the round hatch and the cocoa machine: as far from the panel as it gets. The pump of the fish has the other side
 BusPlan.CORKS = CFrame.new(-8.1, 2.4, 19.6)

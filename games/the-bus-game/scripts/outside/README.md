@@ -12,6 +12,8 @@ Other models (benches, places) need their own few lines at the bottom of `export
 
     lune run scripts/outside/bus "$PWD/src" bus.js    # shell, everything inside, seats from BusPlan: 258,000 triangles in some seconds
 
+A third word shows one thing more: `cloth`, `dry`, `boat`, `dive` (the lever), `rope`, `tub`, `open`, `lock`, `swim` (the round door at the back).
+
 Copy `bus.html` beside `bus.js`, replace the word DATA in it with `bus.js`, open it in a headless browser, wait for `window.ready`, call `shot([x, y, z], [look at x, y, z], angle)` and take a screenshot. Carpet, floor and curtain colours are copied by hand from `Inside/Art.luau`, because pictures cannot be painted outside Roblox. New things on the bus appear by themselves if `Inside.new` or `Shell.build` builds them.
 
 ## The bus under its balloon

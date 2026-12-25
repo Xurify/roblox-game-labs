@@ -39,5 +39,7 @@ return {
 		keeps = true, -- what kids leave behind in the bus, and their goodbye at the door
 		lull = true, -- one quiet stretch in every trip
 		hum = true, -- a happy bus hums
+		hatch = true, -- the round door at the back: a kid that missed the bus, and the way out for the fish
+		cloth = true, -- a cloth over the lever until the water comes
 	} :: { [string]: boolean },
 }

@@ -463,6 +463,31 @@ Tune.SHELF = {
 	CLAIM_AFTER = 8, -- the fake has sat for so long
 	CLAIM = 25,
 }
+-- ---------------------------------------------------------------- the round hatch at the back (Sim/Hatch)
+Tune.HATCH = {
+	FROM = 4, -- trip (the owner). It is an event as rare as a danger, so it is not in the table of one new thing a trip
+	DEEP = 11, -- from this trip on every trip is under water or in the air for a while, and nobody can run after it
+	CHANCE = 0.75, -- of the trips that have a road for it: that makes about one in three or four
+	LINE = 4, -- so many wait at the school at least, or nobody would miss one
+	ROAD = 14, -- seconds a road has to be long
+	AFTER = 1.5, -- seconds after the bus has left one hears it knock
+	LEAST = 11, -- with less road than this left it does not begin
+	TIME = 22, -- seconds its legs last ...
+	SLOW = 0.4, -- ... and how fast they pass while the bus is no faster than EASY
+	EASY = 20,
+	TURN = 1.2, -- the wheel, for one
+	PULL = 6, -- the rope, for one. Two need half
+	SAD = 0.45, -- its mood when it had to wait at the next stop. The others get on with 0.7
+	GLAD = 0.85,
+	AIR = 8, -- seconds the open hatch is only fresh air
+	COLD = 12, -- then the last row gets colder, so often
+	MOOD = 0.05,
+	WET = 10, -- and it rains in: the first puddle, and the next ones
+	RAIN = 18,
+	FAKE_FROM = 5, -- trip
+	FAKE = 0.4, -- so often a fake in the last row opens it instead of another prank
+}
+Tune.CLOTH_TILL = 3 -- trip 3 brings the water for the first time
 -- ---------------------------------------------------------------- the cosy bus (Sim/Lull, Sim/Hum, Sim/Keepsakes)
 Tune.LULL = 20 -- seconds: the quiet stretch, once in a trip
 Tune.LULL_LEAST = 12 -- shorter than this it does not begin

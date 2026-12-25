@@ -24,8 +24,10 @@ local Buttons = require("./Buttons") :: (any, any) -> any
 local Calls = require("./Calls") :: (any) -> any
 local Check = require("./Check") :: (any) -> any
 local Clash = require("./Clash") :: (any) -> any
+local Cloth = require("./Cloth") :: (any) -> any
 local Drawing = require("./Drawing") :: any
 local Frozen = require("./Frozen") :: (any) -> any
+local Hatch = require("./Hatch") :: (any) -> any
 local Hum = require("./Hum") :: any
 local Keepsakes = require("./Keepsakes") :: any
 local Kind = require("./Kind") :: (any) -> any
@@ -89,11 +91,20 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "stories", piece = Stories.piece(H) },
 	{ id = "keeps", piece = Keepsakes.piece(H) },
 	{ id = "lull", piece = Lull(H) }, -- after everybody who plans something on a road
+	{ id = "hatch", piece = Hatch(H) }, -- after lull and stories: it takes a road that nobody else wants
+	{ id = "cloth", piece = Cloth(H) },
 	{ id = "hum", piece = Hum.piece(H) },
 	{ id = "paws", piece = Paws(H) }, -- after the others: whoever let go in this step has let go
 }
 for _, p in PIECES do
-	if p.id == "panel" or p.id == "silly" or p.id == "paws" or p.id == "loose" or p.id == "shelf" then
+	if
+		p.id == "panel"
+		or p.id == "silly"
+		or p.id == "paws"
+		or p.id == "loose"
+		or p.id == "shelf"
+		or p.id == "hatch"
+	then
 		H[p.id] = p.piece -- the others ask these
 	end
 end
@@ -2558,11 +2569,13 @@ local function dinner(self: Trip, a: Alien, home: string)
 	photo(self, "dinner", home)
 	setLead(self, self.tune.DINNER, "dinner")
 end
-local function goHome(self: Trip, r: R, home: string)
+local function goHome(self: Trip, r: R, home: string, walks: boolean?)
 	local id = r.rider.id
+	-- walks: it gets off by itself. Whoever lives among fish swims out at the back then, and so does a copy of it
+	local how = if walks and self.on.hatch and H.hatch.lock(self, r.rider, home) then "lock" else nil
 	pieces(self, "leaves", r)
 	if r.alien then
-		tell(self, "off", { id = id, home = home, pay = self.tune.PAY.kid })
+		tell(self, "off", { id = id, home = home, pay = self.tune.PAY.kid, how = how })
 		say(self, line(self, "fam_aln", 6), "family")
 		dinner(self, r.alien, home)
 		return
@@ -2580,7 +2593,7 @@ local function goHome(self: Trip, r: R, home: string)
 	pieces(self, "homeward", r, home)
 	out(self, r)
 	table.insert(self.home, { id = id, kid = r.rider.kid, happy = happy })
-	tell(self, "off", { id = id, home = home, pay = pay })
+	tell(self, "off", { id = id, home = home, pay = pay, how = how })
 	setLead(self, self.tune.KID, "home")
 end
 -- it does not get off here after all. Woken and left alone it falls asleep again
@@ -2921,7 +2934,7 @@ local function stopStep(self: Trip)
 				continue
 			end
 			local home = stop.home or "lantern"
-			goHome(self, r, home)
+			goHome(self, r, home, true)
 			self.offAt = t + self.tune.OFF
 			if not self.greeted and not r.alien then
 				self.greeted = true
@@ -2951,7 +2964,7 @@ local function stopStep(self: Trip)
 		for _, id in { tw.a, tw.b } do
 			local r = self.riders[id]
 			if r then
-				goHome(self, r, stop.home or "lantern")
+				goHome(self, r, stop.home or "lantern", true)
 			end
 		end
 	end
@@ -4693,6 +4706,7 @@ for name, f in
 			return self.right * x + self.behind * z
 		end,
 		sly = Trip.sly,
+		sister = sisterOf,
 		cooled = Trip.cooled,
 		copyNow = Trip.copyNow,
 		wheel = Trip.wheel,

@@ -1,6 +1,7 @@
 -- Nika's family, the aliens and Greta (docs/kyuti-story.md): Sim/Kyuti told by Sim/Stories, with the names from Sim/Cast.
 local Plain = require("./plain")
 local Cast = require("../src/shared/Sim/Cast")
+local Config = require("../src/shared/Config")
 local Crews = require("../src/shared/Sim/Crews")
 local Kyuti = require("../src/shared/Sim/Kyuti")
 local Plan = require("../src/shared/Sim/Plan")
@@ -31,6 +32,9 @@ local function make(number: number, seed: number, players: number, env: any): (a
 	end
 	local o = table.clone(env)
 	o.bus, o.now, o.seed = BusPlan, 0, seed
+	-- a kid that misses the bus changes the lines as well (tests/hatch.spec): here only the story does
+	o.on = table.clone(Config.PART_B)
+	o.on.hatch = false
 	local before, was = Plan.make(order)
 	return Trip.new(plan, secret, crew, o), before, was
 end
