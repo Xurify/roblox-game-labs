@@ -626,7 +626,7 @@ local function nameplate(model: Model, root: BasePart, scale: number): Plate
 	local g = Instance.new("BillboardGui")
 	g.Name = "Plate"
 	g.Adornee = root
-	g.StudsOffsetWorldSpace = V3(0, 4.8 * scale, 0)
+	g.StudsOffsetWorldSpace = V3(0, 5.8 * scale, 0)
 	g.LightInfluence = 0
 	g.MaxDistance = 130
 	g.ResetOnSpawn = false
@@ -1129,7 +1129,7 @@ local function sortPlates(eye: Vector3, dt: number)
 	for _, rig in rigs do
 		local p = rig.plate
 		if p and rig.shown and (p.want > 0 or p.seen > 0.01) then
-			local at, on = cam:WorldToViewportPoint(rig.pos + V3(0, 4.8 * rig.scale, 0))
+			local at, on = cam:WorldToViewportPoint(rig.pos + V3(0, 5.8 * rig.scale, 0))
 			table.insert(list, { p = p, away = if p.full then 0 else (rig.pos - eye).Magnitude, at = at, on = on })
 		elseif p then
 			p.gui.Enabled = false
@@ -1143,8 +1143,8 @@ local function sortPlates(eye: Vector3, dt: number)
 		local p = e.p
 		local w = if p.full then 104 else (#p.name * 6.5 + 10) * p.scale.Scale
 		local h = if p.full then 34 else 16
-		-- The flasks own the bottom of the screen.
-		local free = e.on and p.want > 0 and e.at.Y < cam.ViewportSize.Y * 0.66
+		-- The flasks own the bottom of the screen; keep nameplates well above fighters' legs.
+		local free = e.on and p.want > 0 and e.at.Y < cam.ViewportSize.Y * 0.60
 		if free then
 			for _, o in taken do
 				if math.abs(o.x - e.at.X) < o.w + w and math.abs(o.y - e.at.Y) < o.h + h then

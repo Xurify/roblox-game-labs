@@ -32,6 +32,8 @@ export type Brain = {
 	rookie: boolean,
 	poseUntil: number, -- until then, stands facing poseAt (rivals sparring over the urns)
 	poseAt: Vector3?,
+	lastCounterAura: string?,
+	evadeUntil: number,
 }
 
 export type SpawnOptions = {
@@ -137,6 +139,8 @@ function Bots.newBrain(height: number, team: number): Brain
 		height = height,
 		homeTeam = team,
 		rookie = false,
+		lastCounterAura = nil,
+		evadeUntil = 0,
 	}
 end
 
@@ -318,18 +322,42 @@ local function think(c: Combatant, now: number)
 		end
 	end
 	local element = c.elements[1]
+	if c.aura == nil then
+		b.lastCounterAura = nil
+	end
+	local canCounter = not b.rookie
+		and not b.raidFocus
+		and target.kind ~= "boss"
+		and dist <= 32
+		and c.aura ~= nil
+		and c.aura ~= b.lastCounterAura
+	local chainDefense = if canCounter
+		then BotBrain.counterChain(c.aura, target.aura, ready, Combat.engine :: any)
+		else { evade = false, counterElement = nil }
+	if chainDefense.evade then
+		-- One bait/evade burst and at most one counter-cast per applied aura.
+		b.lastCounterAura = c.aura
+		b.evadeUntil = now + 1.2
+		if chainDefense.counterElement then
+			b.nextCast = math.min(b.nextCast, now + 0.35)
+		end
+	end
 	if #ready > 0 then
-		local under = World.tileAt(arena, tp)
-		local choice = BotBrain.choose(
-			Combat.engine :: any,
-			ready,
-			target.aura,
-			if under then under.surface else "None",
-			allyElements(c),
-			b.raidFocus or target.kind == "boss",
-			b.setupBias
-		)
-		element = choice.element
+		if chainDefense.counterElement then
+			element = chainDefense.counterElement
+		else
+			local under = World.tileAt(arena, tp)
+			local choice = BotBrain.choose(
+				Combat.engine :: any,
+				ready,
+				target.aura,
+				if under then under.surface else "None",
+				allyElements(c),
+				b.raidFocus or target.kind == "boss",
+				b.setupBias
+			)
+			element = choice.element
+		end
 	end
 	local g = Config.Gauntlets[element]
 	local range = g.range
@@ -338,7 +366,11 @@ local function think(c: Combatant, now: number)
 		want = math.max(want, 12)
 	end
 	local move: Vector3
-	if dist > want + 4 then
+	if now < b.evadeUntil and dist <= 36 then
+		-- Primed rival baits and breaks your follow-up chain by darting laterally and back.
+		local evade = -dir * 0.65 + Vector3.new(-dir.Z, 0, dir.X) * b.strafe * 0.95
+		move = if evade.Magnitude > 0.01 then evade.Unit else -dir
+	elseif dist > want + 4 then
 		move = dir
 	elseif dist < want * 0.5 then
 		move = -dir * 0.8

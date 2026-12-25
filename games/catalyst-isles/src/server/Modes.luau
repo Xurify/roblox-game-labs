@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Progression = require(ReplicatedStorage.Shared.Sim.Progression)
+local BotBrain = require(ReplicatedStorage.Shared.Sim.BotBrain)
 local Matchmaking = require(ReplicatedStorage.Shared.Sim.Matchmaking)
 local Schedule = require(ReplicatedStorage.Shared.Sim.Schedule)
 local Raid = require(ReplicatedStorage.Shared.Sim.Raid)
@@ -85,7 +86,7 @@ local bossCounter = 0
 local nextZoneCheck = 0
 local nextMatchSync = 0
 local ffaBots: { Combatant } = {}
-local rookieFor: { [Player]: Combatant } = {}
+local rookieFor: { [Player]: { Combatant } } = {}
 type Lesson = { step: number, untilT: number, told: boolean, rookieAt: number, kills: number }
 local lessons: { [Player]: Lesson } = {}
 local openedAt = -math.huge -- when a newcomer last finished the calm start
@@ -474,28 +475,40 @@ local function fillBattle(now: number)
 		else (if firstVisit then Config.Bots.FirstVisitRivals else math.max(3, Config.Bots.FillFfaTo - #humans))
 			+ Modes.extraBots
 	want = math.clamp(want, 0, 14)
-	-- Rookie duelists: one weak, slow-casting bot per newcomer, and the next one a moment after it falls.
-	for player, rb in rookieFor do
+	-- Rookie duelists: a pair of contrasting-element rookies per newcomer so reactions happen immediately.
+	for player, pair in rookieFor do
 		local l = lessons[player]
-		if not Combat.all[rb.id] then
-			rookieFor[player] = nil
-		elseif not player.Parent or not Combat.byPlayer[player] then
-			Bots.despawn(rb)
-			rookieFor[player] = nil
-		elseif not rb.alive then
-			if now >= rb.respawnAt - 0.6 then
+		if not player.Parent or not Combat.byPlayer[player] then
+			for _, rb in pair do
 				Bots.despawn(rb)
+			end
+			rookieFor[player] = nil
+		elseif not learning(player) then
+			-- Graduation: surviving rookies stay on as ordinary rivals.
+			for _, rb in pair do
+				if Combat.all[rb.id] then
+					rb.brain.focus = nil
+					rb.brain.rookie = false
+					table.insert(ffaBots, rb)
+				end
+			end
+			rookieFor[player] = nil
+		else
+			for index = #pair, 1, -1 do
+				local rb = pair[index]
+				if not Combat.all[rb.id] then
+					table.remove(pair, index)
+				elseif not rb.alive and now >= rb.respawnAt - 0.6 then
+					Bots.despawn(rb)
+					table.remove(pair, index)
+				end
+			end
+			if #pair == 0 then
 				rookieFor[player] = nil
 				if l then
 					l.rookieAt = now + 1.5
 				end
 			end
-		elseif not learning(player) then
-			-- Graduation: the last rookie stays on as an ordinary rival.
-			rb.brain.focus = nil
-			rb.brain.rookie = false
-			rookieFor[player] = nil
-			table.insert(ffaBots, rb)
 		end
 	end
 	for _, c in humans do
@@ -503,25 +516,34 @@ local function fillBattle(now: number)
 		local l = if player then lessons[player] else nil
 		if player and l and l.step < 5 and not rookieFor[player] and now >= l.rookieAt then
 			local scene = l.step == 1
-			local rb = Bots.spawn({
-				name = "Rookie " .. Bots.nextName(),
-				arena = battle(),
-				mode = "battle",
-				team = 0,
-				elements = { "Frost", "Fire" },
-				health = Config.Bots.RookieHealth,
-				castInterval = Config.Bots.RookieCastInterval,
-				aggression = 0.3,
-				rookie = true,
-				focus = c.id,
-				pos = if scene then World.Kettle + KETTLE_SEATS[1] else duelSpot(c),
-			}, now)
-			rb.damageScale = 0.5
-			if scene then
-				rb.brain.poseUntil = now + LESSON_SECONDS
-				rb.brain.poseAt = World.Kettle
+			local pairElements = BotBrain.rookiePair(l.step)
+			local basePos: Vector3? = if scene then World.Kettle + KETTLE_SEATS[1] else duelSpot(c)
+			local spawned: { Combatant } = {}
+			for idx, elems in pairElements do
+				local side = if idx == 1 then -1 else 1
+				local offset = Vector3.new(side * 6.5, 0, if idx == 2 then 4 else 0)
+				local spawnPos = if basePos then basePos + offset else nil
+				local rb = Bots.spawn({
+					name = "Rookie " .. Bots.nextName(),
+					arena = battle(),
+					mode = "battle",
+					team = 0,
+					elements = elems,
+					health = Config.Bots.RookieHealth,
+					castInterval = Config.Bots.RookieCastInterval + (if idx == 2 then 0.5 else 0),
+					aggression = 0.28,
+					rookie = true,
+					focus = c.id,
+					pos = spawnPos,
+				}, now)
+				rb.damageScale = 0.45
+				if scene then
+					rb.brain.poseUntil = now + LESSON_SECONDS
+					rb.brain.poseAt = World.Kettle
+				end
+				table.insert(spawned, rb)
 			end
-			rookieFor[player] = rb
+			rookieFor[player] = spawned
 		end
 	end
 	local alive = #ffaBots
@@ -1519,9 +1541,11 @@ end
 
 function Modes.forget(player: Player)
 	Modes.dequeue(player)
-	local rb = rookieFor[player]
-	if rb then
-		Bots.despawn(rb)
+	local pair = rookieFor[player]
+	if pair then
+		for _, rb in pair do
+			Bots.despawn(rb)
+		end
 		rookieFor[player] = nil
 	end
 	lastShrineBank[player] = nil

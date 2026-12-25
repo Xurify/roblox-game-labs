@@ -51,4 +51,78 @@ function BotBrain.choose(
 	return best
 end
 
+local ROOKIE_PAIRS: { { { string } } } = {
+	{ { "Fire", "Wind" }, { "Frost", "Water" } },
+	{ { "Storm", "Water" }, { "Stone", "Fire" } },
+	{ { "Toxic", "Frost" }, { "Fire", "Wind" } },
+}
+
+-- Returns two rookie loadouts with contrasting elements so newcomers immediately encounter reactions.
+function BotBrain.rookiePair(step: number): { { string } }
+	local idx = ((math.max(1, step) - 1) % #ROOKIE_PAIRS) + 1
+	return ROOKIE_PAIRS[idx]
+end
+
+-- Computes blast cloud transparency veil so explosions never hide either the player or a rival fighter.
+function BotBrain.blastVeil(
+	eyeX: number,
+	eyeY: number,
+	eyeZ: number,
+	atX: number,
+	atY: number,
+	atZ: number,
+	radius: number,
+	fighters: { { x: number, y: number, z: number } }
+): number
+	local maxVeil = 0
+	for _, fighter in fighters do
+		local lx = fighter.x - eyeX
+		local ly = fighter.y - eyeY
+		local lz = fighter.z - eyeZ
+		local lenSq = lx * lx + ly * ly + lz * lz
+		if lenSq > 1 then
+			local along = math.clamp(((atX - eyeX) * lx + (atY - eyeY) * ly + (atZ - eyeZ) * lz) / lenSq, 0, 1)
+			local px = eyeX + lx * along - atX
+			local py = eyeY + ly * along - atY
+			local pz = eyeZ + lz * along - atZ
+			local off = math.sqrt(px * px + py * py + pz * pz)
+			local veil = 0.78 * math.clamp(1 - (off - radius) / 6, 0, 1)
+			if veil > maxVeil then
+				maxVeil = veil
+			end
+		end
+	end
+	return maxVeil
+end
+
+-- Rivals bait and break chains: when primed with an aura, they evade the follow-up and look for a counter-cast.
+function BotBrain.counterChain(
+	selfAura: string?,
+	targetAura: string?,
+	ready: { string },
+	engine: Engine
+): { evade: boolean, counterElement: string? }
+	if selfAura == nil then
+		return { evade = false, counterElement = nil }
+	end
+	local counter: string? = nil
+	if targetAura then
+		for _, element in ready do
+			if engine:lookupAura(element, targetAura) then
+				counter = element
+				break
+			end
+		end
+	end
+	if counter == nil then
+		for _, element in ready do
+			if element == "Wind" or element == "Water" or element == "Frost" then
+				counter = element
+				break
+			end
+		end
+	end
+	return { evade = true, counterElement = counter }
+end
+
 return BotBrain
