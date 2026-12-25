@@ -58,6 +58,10 @@ export type Loop = {
 	exits: { { x: number, z: number } },
 	x: number,
 	z: number,
+	x0: number, -- the room between its walls
+	x1: number,
+	z0: number,
+	z1: number,
 	entry: Passage,
 	from: Passage,
 	gate: number?,
@@ -147,6 +151,8 @@ Tell(topic, data)
                                                   before it. wrong = how many wrong ones they took. on = false: they are back in
                                                   the house at x, z (or "saved" follows: they are out). Their line jumps too. walk = they walked
                                                   through a passage: their client has moved them already
+  "trick"    nights 4 and later: how the room stands (Sim/Tricks), whenever it changes. Everybody who is in there gets
+                                                  the same. Who is in there and through which door: "loop"
   "gate"     { till: number }                     open until then
   "door"     { till: number }                     front door: open until then for friends who still come in. Besides that it is
                                                   open while nobody is inside, and from 1 s before to 4 s after every doll:

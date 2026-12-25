@@ -297,8 +297,8 @@ return function(t)
 		end
 	)
 
-	t.test("night 5 ends with you: nothing is asked", function()
-		local w = porch(5)
+	t.test("the last night ends with you: nothing is asked", function()
+		local w = porch(10)
 		w.go(1, 0, 3)
 		t.eq(w.find("choose"), nil)
 		t.eq(w.find("out").data.how, "home")
@@ -449,7 +449,7 @@ return function(t)
 	for from = 1, 25, 5 do
 		t.big(`where the next one sits: nights {from} to {from + 4}, trips 2 to 8`, function()
 			for n = from, from + 4 do
-				if n == 5 then
+				if n == 10 then
 					continue
 				end
 				local night = Night.make(n)
@@ -459,7 +459,7 @@ return function(t)
 					local p = Trips.next(night, trip, used)
 					local at = `night {n}, trip {trip}`
 					t.ok(p.room ~= used[#used], at .. ": never the room just used")
-					if trip <= 3 then
+					if trip <= 3 and Trips.pinned[n] then
 						t.eq(p.room, Trips.pinned[n][trip - 1], at .. ": the room the test picked")
 					end
 					local room = House.roomAt(night, p.x, p.z)

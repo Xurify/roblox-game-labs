@@ -2,6 +2,7 @@
 -- Looking, walking and the one button. Roblox's own controls move you, so touch and gamepad work the way players know.
 --   Hands.free(on)      you may walk and look, or not. Hands.isFree()
 --   Hands.onUse         set once: E, X, or the thumb button
+--   Hands.onDance       set once: Q, or Y on a gamepad
 --   Hands.speed         look speed, 1 = Roblox's own
 --   Hands.face(eye, to) looks from one place to another, in first person again
 --   Hands.step(dt, walked)   once per frame before the picture: look speed, arrow keys, the head's small movement
@@ -19,6 +20,7 @@ local Doll = require(script.Parent.Doll)
 local Hands = {}
 Hands.speed = 1
 Hands.onUse = function() end
+Hands.onDance = function() end
 Hands.FOV = 66
 
 local player = Players.LocalPlayer
@@ -62,6 +64,14 @@ ContextActionService:BindAction("Use", function(_, state)
 	end
 	return Enum.ContextActionResult.Pass
 end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonA)
+-- a key of its own: on Roblox E means "use this"
+ContextActionService:BindAction("Dance", function(_, state)
+	if state == Enum.UserInputState.Begin and free then
+		Hands.onDance()
+		return Enum.ContextActionResult.Sink
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
 
 function Hands.root(): BasePart?
 	local c = player.Character

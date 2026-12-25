@@ -3,9 +3,9 @@
 
 Lies.little(plan) -> { x, z }?      where the little house stands in the entrance hall: you are in it, and somebody looks in
 Lies.rooms(plan) -> { number }      rooms that are another room when you look back
-Lies.arrange(plan) -> plan          puts the lie of nights 1 to 3 into the plan. Server only, once, after Night.make
+Lies.arrange(plan) -> plan          puts the lie of the night into the plan. Server only, once, after Night.make
     night 1: plan.block, a crate in the first doorway. The little house has it too, and there you can lift it
-    night 2: plan.loop "doors", night 3: plan.loop "mirrors": one more room, far away. Whoever goes home with the person
+    later: plan.loop, kind = Lies.kinds: one more room, far away. Whoever goes home with the person
     stands in it instead, and only one way out of it is right
 Lies.at(loop, x, z) -> number?      which exit of that room you stand in
 Lies.into(passage, x, z) -> number?      how far you are in one
@@ -18,6 +18,31 @@ local Lies = {}
 Lies.Half = 3.2 -- the table of the little house, from its middle to its edge
 Lies.Deep = 9.5 -- a passage: a short hallway with a door at each end, the same before and behind the jump
 Lies.Late = 1.5 -- seconds the one in the open mirror is behind you
+
+-- night by night
+Lies.kinds = {
+	[2] = "doors",
+	[3] = "mirrors",
+	[4] = "train",
+	[5] = "kids",
+	[6] = "dark",
+	[7] = "walls",
+	[8] = "follow",
+	[9] = "backwards",
+	[10] = "swap",
+} :: { [number]: string }
+-- cells wide and deep, how many ways out and how far apart
+local SIZES: { [string]: { w: number, d: number, exits: number, gap: number, aside: number?, tall: number? } } = {
+	doors = { w = 5, d = 5, exits = 4, gap = 11 },
+	mirrors = { w = 5, d = 5, exits = 5, gap = 9 },
+	train = { w = 8, d = 8, exits = 1, gap = 0, aside = -24, tall = 34 },
+	kids = { w = 5, d = 5, exits = 1, gap = 0 },
+	dark = { w = 7, d = 6, exits = 5, gap = 13 },
+	walls = { w = 12, d = 5, exits = 1, gap = 0, aside = 15 },
+	follow = { w = 7, d = 8, exits = 5, gap = 13 },
+	backwards = { w = 6, d = 5, exits = 4, gap = 13 },
+	swap = { w = 5, d = 6, exits = 2, gap = 22 },
+}
 
 local ROOMS: { [number]: number } = { [1] = 2 } -- how many rooms change
 
@@ -102,8 +127,10 @@ function Lies.arrange(plan: Contract.Night): Contract.Night
 			local k = if d.a == 1 then -1.9 else 1.9 -- on this side of the wall, so that it can go up
 			plan.block = { door = d.id, x = d.x + d.nx * k, z = d.z + d.nz * k, nx = d.nx, nz = d.nz, little = little }
 		end
-	elseif plan.night == 2 or plan.night == 3 then
-		local doors = plan.night == 2
+	elseif plan.night > 1 then
+		-- after the ten nights they come round again, never the same twice in a row
+		local kind = Lies.kinds[plan.night] or Lies.kinds[(plan.night - 11) * 4 % 9 + 2]
+		local size = SIZES[kind]
 		local east = 0
 		for _, r in plan.rooms do
 			east = math.max(east, r.x + r.w)
@@ -114,37 +141,46 @@ function Lies.arrange(plan: Contract.Night): Contract.Night
 			kind = "entry",
 			x = east + 60,
 			z = 3,
-			w = 5,
-			d = 5, -- the passages take a cell at the south end, and in night 2 one at the north end
+			w = size.w,
+			d = size.d, -- the passages take a cell at the south end, and one at the north end behind the doors
 			doors = {},
 			items = {},
 			far = true,
+			bare = kind == "walls",
+			tall = size.tall,
 		}
 		table.insert(plan.rooms, room)
-		local mid, z0, z1 = room.x * 10 + 25, room.z * 10, (room.z + room.d) * 10 - 10
-		if doors then
-			z0 += 10
-		end
+		local mirrors = kind == "mirrors"
+		local x0, x1 = room.x * 10, (room.x + room.w) * 10
+		local z0, z1 = room.z * 10 + (if mirrors then 0 else 10), (room.z + room.d) * 10 - 10
+		local mid = if kind == "walls" then x0 + 15 else (x0 + x1) / 2
 		local d = first(plan)
 		local exits = {}
-		for i = 1, if doors then 4 else 5 do
-			exits[i] = if doors then { x = mid + (i - 2.5) * 11, z = z0 } else { x = mid + (i - 3) * 9, z = z0 + 11 }
+		for i = 1, size.exits do
+			local x = (x0 + x1) / 2 + (i - (size.exits + 1) / 2) * size.gap
+			exits[i] = { x = x + (size.aside or 0), z = z0 + (if mirrors then 11 else 0) }
 		end
-		-- night 2: on the wall between the doors. Night 3: on the other walls, so that the glass stays dark
-		local at = if doors
-			then {
-				{ mid - 11, z0 + 0.7, 0 },
-				{ mid, z0 + 0.7, 0 },
-				{ mid + 11, z0 + 0.7, 0 },
-				{ mid - 12, z1 - 0.7, 2 },
-				{ mid + 12, z1 - 0.7, 2 },
-			}
-			else {
-				{ mid - 24.3, z1 - 12, 1 },
-				{ mid + 24.3, z1 - 12, 3 },
-				{ mid - 12, z1 - 0.7, 2 },
-				{ mid + 12, z1 - 0.7, 2 },
-			}
+		-- on the wall between the doors. Mirrors: on the other walls, so that the glass stays dark
+		local at: { { number } } = {}
+		if mirrors then
+			at = { { x0 + 0.7, z1 - 12, 1 }, { x1 - 0.7, z1 - 12, 3 } }
+		elseif kind ~= "dark" and kind ~= "walls" then
+			for i = 1, size.exits do
+				if i < size.exits then
+					table.insert(at, { (exits[i].x + exits[i + 1].x) / 2, z0 + 0.7, 0 })
+				elseif size.exits == 1 then
+					table.insert(at, { exits[1].x + 7, z0 + 0.7, 0 })
+				end
+			end
+			if room.d > 5 then
+				table.insert(at, { x0 + 0.7, (z0 + z1) / 2, 1 })
+				table.insert(at, { x1 - 0.7, (z0 + z1) / 2, 3 })
+			end
+		end
+		if kind ~= "dark" and kind ~= "walls" then
+			table.insert(at, { mid - 12, z1 - 0.7, 2 })
+			table.insert(at, { mid + 12, z1 - 0.7, 2 })
+		end
 		for _, l in at do
 			table.insert(plan.lamps, {
 				id = #plan.lamps + 1,
@@ -156,22 +192,27 @@ function Lies.arrange(plan: Contract.Night): Contract.Night
 				face = l[3],
 			})
 		end
+		local front = kind == "doors" or not d
 		plan.loop = {
-			kind = if doors then "doors" else "mirrors",
+			kind = kind,
 			room = id,
 			exits = exits,
 			x = mid,
 			z = z1 - 5,
+			x0 = x0,
+			x1 = x1,
+			z0 = z0,
+			z1 = z1,
 			entry = { x = mid, z = z1 + Lies.Deep, nx = 0, nz = -1 },
-			from = if doors or not d
+			from = if front
 				then { x = plan.start.x, z = 0, nx = 0, nz = -1 }
 				else {
-					x = d.x,
-					z = d.z,
-					nx = if d.a == 1 then -d.nx else d.nx,
-					nz = if d.a == 1 then -d.nz else d.nz,
+					x = (d :: any).x,
+					z = (d :: any).z,
+					nx = if (d :: any).a == 1 then -(d :: any).nx else (d :: any).nx,
+					nz = if (d :: any).a == 1 then -(d :: any).nz else (d :: any).nz,
 				},
-			gate = if doors or not d then nil else d.id,
+			gate = if front then nil else (d :: any).id,
 		}
 	end
 	return plan

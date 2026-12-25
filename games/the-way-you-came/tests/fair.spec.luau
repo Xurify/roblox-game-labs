@@ -9,7 +9,7 @@ local Bots = require("../src/shared/Sim/Bots")
 local RUNS = 16
 
 return function(t)
-	for _, n in { 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12 } do
+	for _, n in { 1, 2, 3, 4, 6, 7, 8, 9, 11, 12 } do
 		t.big(`night {n}: a second and a third person, and more dolls every time`, function()
 			local h = Night.make(n)
 			local lane = Bots.lane(h)

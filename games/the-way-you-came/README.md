@@ -64,7 +64,8 @@ Every person you save gives you something to wear. Your dolls wear it too.
 |---|---|---|---|
 | Walk | WASD | Left stick | Left thumb |
 | Look | Mouse, or left and right arrow | Right stick | Drag on the right |
-| Set the trap, pull the lever, dance | E | X or A | The round button |
+| Set the trap, pull the lever | E | X or A | The round button |
+| Dance | Q | Y | The round button |
 | One more, Stop | E, Q | A on the button | The buttons |
 | Pause and settings | Tab or P | Select | The pause button |
 

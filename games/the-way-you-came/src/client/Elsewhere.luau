@@ -19,6 +19,7 @@ local Make = require(script.Parent.House.Make)
 local Moods = require(script.Parent.House.Moods)
 local Patterns = require(script.Parent.House.Patterns)
 local Prints = require(script.Parent.Prints)
+local Rooms = require(script.Parent.Rooms)
 
 local Elsewhere = {}
 Elsewhere.__index = Elsewhere
@@ -31,7 +32,7 @@ Elsewhere.Hint, Elsewhere.HintFriend = 25, 45 -- seconds until the clue glows
 type Row = { t: number, x: number, z: number, yaw: number, phase: number, go: number, dance: number }
 type Pane = { at: Vector3, figure: Figure.Figure?, frame: { BasePart }, light: PointLight, hit: number }
 type Leaf = { model: Model, hinge: CFrame, angle: number }
-type Pass = { model: Model, at: CFrame, first: Leaf?, last: Leaf? }
+type Pass = { stop: BasePart, model: Model, at: CFrame, first: Leaf?, last: Leaf? }
 export type Elsewhere = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
@@ -56,6 +57,10 @@ export type Elsewhere = typeof(setmetatable(
 		lanterns: { Light }, -- on the porch
 		shown_: boolean,
 		warped: number,
+		dim: boolean, -- you carry a lantern tonight
+		room: Rooms.Rooms?, -- nights 4 and later
+		leaving: boolean, -- through the right door: the passage in the house leads on into the entrance hall
+		stops: { BasePart }, -- in front of doors that are locked
 		silver: number, -- 0 to 1: how much of what you see is the open mirror
 		warp: (CFrame, CFrame) -> (), -- takes you and your eyes from one place to the same place elsewhere
 		rows: { Row },
@@ -141,11 +146,11 @@ local function passage(
 	local bulb = put(Vector3.one * 0.6, 0, tall - 0.2, -deep / 2, rgb(255, 214, 150), Mat.Neon)
 	local light = Instance.new("PointLight")
 	light.Range = 13
-	light.Brightness = 1.7 -- stronger than what comes in from around it, so that all of them look alike
+	light.Brightness = if self.dim then 0.8 else 1.7 -- stronger than what comes in from around it, so that all of them look alike
 	light.Color = rgb(255, 206, 150)
 	light.Parent = bulb
 	into.Parent = self.folder
-	return { model = into, at = at, first = first, last = last }
+	return { stop = stop, model = into, at = at, first = first, last = last }
 end
 
 local function facing(self: Elsewhere, p: any): CFrame
@@ -157,6 +162,11 @@ local function doors(self: Elsewhere, front: any, m: Moods.Mood)
 	for i, e in self.loop.exits do
 		local at = cf(self.origin + v3(e.x, 0, e.z))
 		self.ways[i] = passage(self, at, front, m, {})
+		local stop = part(self.folder, v3(4.6, 8, 0.4), at * cf(0, 4, 0.3), rgb(0, 0, 0), nil, true)
+		stop.Transparency = 1
+		stop.CanQuery = false
+		stop.CastShadow = false
+		self.stops[i] = stop
 		local leaf = front.leaf:Clone()
 		leaf.Parent = self.folder
 		local hinge = at * cf(-front.hand * 2.15, 0, 0.3)
@@ -268,6 +278,10 @@ function Elsewhere.new(
 		shown_ = false,
 		lanterns = {},
 		warped = 0,
+		dim = plan.dark == true,
+		room = nil :: Rooms.Rooms?,
+		leaving = false,
+		stops = {},
 		silver = 0,
 		warp = function() end,
 		rows = {},
@@ -309,10 +323,26 @@ function Elsewhere.new(
 			end
 		end
 	end
-	if plan.loop.kind == "doors" then
-		doors(self, front, m)
-	else
+	if plan.loop.kind == "mirrors" then
 		task.spawn(mirrors, self, m, me)
+	else
+		doors(self, front, m)
+	end
+	if plan.loop.kind ~= "mirrors" and plan.loop.kind ~= "doors" then
+		local room = Rooms.new({
+			folder = folder,
+			origin = origin,
+			plan = plan,
+			loop = plan.loop,
+			mood = m,
+			me = me,
+			prints = prints,
+			front = front,
+		})
+		room.on = function(what, at)
+			self.on(what, at)
+		end
+		self.room = room
 	end
 	return self
 end
@@ -322,6 +352,10 @@ function Elsewhere.hear(self: Elsewhere, d: any)
 	if d.who == self.me then
 		self.inside = d.on
 		self.freed = not d.on
+		self.leaving = not d.on and d.walk == true
+		if not d.on and self.room then
+			self.room:leave()
+		end
 		self.since = 0
 		self.glow = false
 		self.rows = {}
@@ -333,7 +367,17 @@ function Elsewhere.hear(self: Elsewhere, d: any)
 	self.shown = "" -- the trails have to be laid again
 end
 
+function Elsewhere.trick(self: Elsewhere, d: any)
+	if self.room then
+		self.room:hear(d)
+	end
+end
+
 function Elsewhere.clear(self: Elsewhere)
+	self.leaving = false
+	if self.room then
+		self.room:leave()
+	end
 	self.where = {}
 	self.inside, self.freed, self.glow = false, false, false
 	self.shown = ""
@@ -394,10 +438,20 @@ function Elsewhere.step(self: Elsewhere, now: number, dt: number, o: any)
 	clue(self)
 	local pos_: Vector3? = o.me
 	-- the passage in the house stands there while you carry somebody. It comes and goes only while you are not near
-	local there: boolean = o.carried == true and not self.freed and not self.inside
+	if self.leaving and pos_ then
+		local far = self.from.at:PointToObjectSpace(self.origin + pos_)
+		if far.Z < -Lies.Deep - 5 or math.abs(far.X) > 9 or far.Z > 6 then
+			self.leaving = false
+		end
+	end
+	local there: boolean = self.leaving or o.carried == true and not self.freed and not self.inside
 	if there ~= self.shown_ then
 		local f = self.loop.from
-		local near = pos_ and (pos_ - v3(f.x, pos_.Y, f.z)):Dot(v3(f.nx, 0, f.nz)) > -1.5 and not self.inside and there
+		local near = pos_
+			and (pos_ - v3(f.x, pos_.Y, f.z)):Dot(v3(f.nx, 0, f.nz)) > -1.5
+			and not self.inside
+			and there
+			and not self.leaving
 		if not near or not self.fromLeaf then
 			self.shown_ = there
 			self.from.model.Parent = if there then self.folder else nil
@@ -413,25 +467,35 @@ function Elsewhere.step(self: Elsewhere, now: number, dt: number, o: any)
 				l.model:PivotTo(l.hinge * ang(0, self.hand * l.angle, 0))
 			end
 		end
-		local function warpIn(way: Pass)
+		local function warpIn(way: Pass, to: CFrame?)
 			local p = way.at:PointToObjectSpace(self.origin + pos_)
 			if math.abs(p.X) < 2.7 and p.Z < -4 and p.Z > -Lies.Deep then
 				self.warped = now
-				self.warp(way.at, self.entry.at)
+				self.warp(way.at, to or self.entry.at)
 				return true
 			end
 			return false
 		end
 		if self.shown_ then
-			swing(self.fromLeaf, (self.origin + pos_ - self.from.at.Position).Magnitude < 9, 1.6)
+			swing(self.from.last, self.leaving, 1.6)
+			self.from.stop.CanCollide = not self.leaving
+			swing(self.fromLeaf, not self.leaving and (self.origin + pos_ - self.from.at.Position).Magnitude < 9, 1.6)
 		end
 		if now - self.warped > 1 then
-			if self.shown_ and not self.inside then
+			if self.shown_ and not self.inside and not self.leaving then
 				warpIn(self.from)
 			elseif self.inside then
 				local d = self.where[self.me]
+				local room = self.room
+				local all_ = room and room.state and room.state.right
 				for i, way in self.ways do
-					if d and i ~= d.right and warpIn(way) then
+					local right = d and i == (all_ or d.right)
+					if d and not right and warpIn(way) then
+						break
+					elseif room and right and warpIn(way, self.from.at) then
+						-- out: the passage in the house has to stand there this very moment
+						self.leaving, self.shown_ = true, true
+						self.from.model.Parent = self.folder
 						break
 					end
 				end
@@ -447,6 +511,17 @@ function Elsewhere.step(self: Elsewhere, now: number, dt: number, o: any)
 		swing(self.entry.last, near, 1.6)
 	end
 	self.silver = 0
+	local room = self.room
+	if room then
+		local ids = {}
+		for who in self.where do
+			table.insert(ids, who)
+		end
+		table.sort(ids)
+		o.friends, o.rank = ids, (table.find(ids, self.me) or 1) - 1
+		o.inside, o.where, o.glow = self.inside, self.where, self.glow
+		room:step(now, dt, o)
+	end
 	if not self.inside or not o.me then
 		for _, p in self.panes do
 			if p.figure then
@@ -468,7 +543,11 @@ function Elsewhere.step(self: Elsewhere, now: number, dt: number, o: any)
 	for i, l in self.leaves do
 		local e = self.loop.exits[i]
 		local far = math.sqrt((pos.X - e.x) ^ 2 + (pos.Z - e.z) ^ 2)
-		local want = math.clamp((6.2 - far) / 3, 0, 1) * 1.5
+		local may = self.room == nil or self.room:allow(i, pos, o.look)
+		if self.stops[i] then
+			self.stops[i].CanCollide = not may
+		end
+		local want = if may then math.clamp((6.2 - far) / 3, 0, 1) * 1.5 else 0
 		l.angle += (want - l.angle) * math.min(1, dt * 14)
 		l.model:PivotTo(l.hinge * ang(0, self.hand * l.angle, 0))
 	end
@@ -548,6 +627,9 @@ end
 
 function Elsewhere.destroy(self: Elsewhere)
 	self.gone = true
+	if self.room then
+		self.room:destroy()
+	end
 	for _, p in self.trails do
 		p:Destroy()
 	end

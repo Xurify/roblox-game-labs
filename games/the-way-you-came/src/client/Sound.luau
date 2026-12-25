@@ -545,6 +545,18 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 	},
 	blink = { layers = { { s = "gust", vol = 0.8 }, { s = "clunk", vol = 0.6, pitch = 0.7 } } },
 	glass = { layers = { { s = "knock", vol = 0.6, pitch = 1.3 }, { s = "crack", vol = 0.7, pitch = 1.5, at = 0.04 } } },
+	-- nights 4 to 10
+	train = {
+		reach = 150,
+		layers = {
+			{ s = "bell", vol = 0.6 },
+			{ s = "ratchet", vol = 0.5, at = 0.3 },
+			{ s = "whirr", vol = 0.5, at = 0.5 },
+		},
+	},
+	turn = { layers = { { s = "timber", vol = 0.7, pitch = 0.6 }, { s = "gust", vol = 0.6, at = 0.1 } } },
+	yes = { layers = { { s = "noteE5", vol = 0.45 } } },
+	no = { layers = { { s = "clunk", vol = 0.6, pitch = 0.7 }, { s = "strings", vol = 0.3, pitch = 0.7 } } },
 	hint = { layers = { { s = "noteE5", vol = 0.5 }, { s = "noteB5", vol = 0.45, at = 0.18 } } },
 
 	caught = {

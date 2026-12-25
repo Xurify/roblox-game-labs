@@ -21,7 +21,9 @@ export type Room = {
 	d: number,
 	doors: { number },
 	closed: boolean?, -- you cannot walk through it (courtyard)
-	far: boolean?, -- not part of the house: the room of nights 2 and 3 (Sim/Lies)
+	far: boolean?, -- not part of the house: the room of nights 2 and later (Sim/Lies)
+	bare: boolean?, -- and it builds itself
+	tall: number?,
 	narrow: boolean?, -- a hall squeezed by tall furniture: one body wide
 	island: Walk.Box?,
 	islandWhat: string?,

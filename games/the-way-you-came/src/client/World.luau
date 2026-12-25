@@ -765,6 +765,10 @@ function World.hear(self: World, topic: string, d: any)
 			self.crate:lift(if self.little then self.little.giant else nil)
 		end
 		self.on("press", nil)
+	elseif topic == "trick" then
+		if self.elsewhere then
+			self.elsewhere:trick(d)
+		end
 	elseif topic == "loop" then
 		if self.elsewhere then
 			self.elsewhere:hear(d)
@@ -1295,9 +1299,10 @@ function World.step(self: World, now: number, dt: number)
 	end
 	local else_ = self.elsewhere
 	if else_ then
-		local walking = {}
-		for _, l in self.lines do
-			for _, d in l.dolls do
+		local walking, walkers = {}, {}
+		for owner, l in self.lines do
+			for k, d in l.dolls do
+				table.insert(walkers, { owner = owner, k = k, at = self.origin + d.pos, yaw = (d :: any).yaw })
 				table.insert(walking, self.origin + d.pos)
 			end
 		end
@@ -1327,6 +1332,7 @@ function World.step(self: World, now: number, dt: number)
 			dancing = if mine and began then Dance.at(mine.dances, now - began) else 0,
 			carried = self.carrying,
 			dolls = walking,
+			walkers = walkers,
 		})
 	end
 	self.loot:step(now)

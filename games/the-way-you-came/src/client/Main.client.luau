@@ -147,6 +147,10 @@ local HEARD: { [string]: string } = {
 	grab = "grab",
 	glass = "glass",
 	hint = "hint",
+	train = "train",
+	turn = "turn",
+	yes = "yes",
+	no = "no",
 	press = "press",
 }
 
@@ -947,14 +951,20 @@ tell.OnClientEvent:Connect(function(topic: string, data: any)
 end)
 
 -- ---------------------------------------------------------------- the one button
-Hands.onUse = function()
-	if Watch.target and Watch.state == "in" then
-		ask:FireServer("use", Watch.target)
-		Watch.log("use", Watch.target)
+local function use(what: string?)
+	if what and Watch.state == "in" then
+		ask:FireServer("use", what)
+		Watch.log("use", what)
 	end
 end
+Hands.onUse = function()
+	use(if Watch.target ~= "dance" then Watch.target else nil)
+end
+Hands.onDance = function()
+	use(if Watch.lifted and Watch.began then "dance" else nil)
+end
 Hud.onUse = function()
-	Hands.onUse()
+	use(Watch.target) -- the thumb button does what it shows
 end
 
 local function aim(w: World.World, p: Vector3)
@@ -982,6 +992,11 @@ local function aim(w: World.World, p: Vector3)
 		what = "dance"
 		if little and little.near and Watch.danced == 0 then
 			at = little.at + v3(0, 1.1, 0)
+		end
+		-- night 10: here the one in front of you danced
+		local room = w.elsewhere and w.elsewhere.room
+		if room and room.prompt then
+			at = room.prompt
 		end
 	end
 	Watch.target = what
@@ -1034,6 +1049,14 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	if w and (Watch.state ~= "caught" or t > stillTill) then
 		w:step(now(), dt)
 		local e = w.elsewhere
+		local ride = e and e.inside and e.room and e.room.put
+		if ride then
+			-- on the toy train: it takes the body, the eyes stay free
+			if r then
+				r.CFrame = CFrame.new(ride.X, r.Position.Y, ride.Z) * r.CFrame.Rotation
+				r.AssemblyLinearVelocity = Vector3.zero
+			end
+		end
 		if e and e.inside and e.silver > 0 then
 			Hud.silver(e.silver)
 			silvered = true

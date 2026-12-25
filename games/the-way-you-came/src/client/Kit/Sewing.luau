@@ -61,8 +61,11 @@ end
 function Sewing.pad(): boolean
 	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 end
--- What the use key is called right now; "" on touch.
-function Sewing.key(): string
+-- What the key is called right now, to use something or to dance; "" on touch.
+function Sewing.key(what: string?): string
+	if what == "dance" then
+		return if Sewing.touch() then "" elseif Sewing.pad() then "Y" else "Q"
+	end
 	return if Sewing.touch() then "" elseif Sewing.pad() then "X" else "E"
 end
 -- With a gamepad something has to be chosen before A does anything.

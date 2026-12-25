@@ -52,18 +52,17 @@ One mechanism for all: every trick is a **far room**, like nights 2 and 3. Whoev
 - Stuck for 25 s (45 s with a friend): the clue glows, in all of them.
 - The story ends on night 10 (`Config.Last`): the night-5 house and its ending move there, night 5 gets its own kid.
 
-### Where to start (state on 2026-12-25: nights 1 to 3 built, nothing of 4 to 10 yet)
-Branch `feat/the-way-you-came-lying-house`, PR #72. Build in this order, one night at a time, each played in a hidden Studio before the next.
-1. **Several rooms**: `plan.loop` becomes `plan.loops`; "loop" messages get `n` (which one). Touch: `Lies.arrange`, `Contract`, `Run.away` (everything east of the first far room), `Group.stray/found/lies` (m.loop gets `n` and a queue of what follows), `World` (makes `Elsewhere`), `Main` handler `loop`, `Build` (doorways of "doors"). Nights 2 and 3 must still pass `lies.spec` and `lab/routes/lies1/run.sh`.
-2. **Trigger**: new kinds start like "mirrors", stepping from another room into room 1 with the kid. "doors" starts at the front door, so in endless it can only be the last of a chain.
-3. **`Sim/Tricks.luau`** and `tests/tricks.spec.luau`: for every kind a test that solves it alone (with a doll 15 s behind) and one with two people, and one that the wrong answer only costs time.
-4. **Rooms that build themselves**: a flag `bare` on the far room, so that `Build` leaves it to the client module (train and walls need 30 studs of height). They need their own solid floor and walls. `Check.step` only needs the room on the plan.
-5. **train**: the rider's own client moves them along the rails at 10 studs/s (under the 12 the server allows); the exit counts only while riding.
-6. **walls**: the walking floor stays flat and invisible. One face = 30 x 30 studs, four side by side; the client folds everything on the neighbouring faces round the shared edge, dolls and prints too (one function that turns a flat position into a folded CFrame).
-7. **backwards**: `yaw` against the direction of the step, more than 120 degrees. Dolls do it by themselves, they repeat the yaw.
-8. **Story end**: `Config.Last = 10`; house, seed and empty name of night 5 move to night 10; night 5 gets a kid with a name and colour of its own. Tests that say 5: endless, lies, night, profile, run, trips.
-9. Tester button "Into the lie" for all nights; new client modules into `tests/place.spec.luau`.
-Known: `fair.spec` fails for nights 4 and 11 (a doll in sight too seldom), from before this branch. Night 4 gets a new house rhythm anyway: look at it again there.
+### State on 2026-12-25: all ten nights are built
+- Rules `Sim/Tricks.luau` (tests `tricks.spec`), rooms `client/Rooms.luau`, plan `Lies.arrange` (`plan.loop.kind`), server `Group.trick`. Every way out is a door with a passage: the right one leads through the passage in the house into the entrance hall, a wrong one back into the room.
+- The story ends on night 10 (`Config.Last`); night 5 has Sofia. After it the nine rooms come round again, one a night, in houses made at random.
+- Q (Y on a gamepad) dances, E uses. In night 10 the key shows where the one in front of you danced.
+- Play them: `bash lab/routes/nights/run.sh "4 5 6"` (alone, side by side), `bash lab/routes/nights-friends/run.sh "4, 5, 7" 130` (two players).
+
+**Smaller than the plan says, still open**
+- Night 7 with a friend: both walk on the floor and take turns on the plate; nobody starts on the ceiling. It has no "One more" twist.
+- Night 8: you follow a doll of yourself, but you are as tall as always, and with a friend you do not carry each other or swap.
+- Night 9: one wall with four doors, no twist.
+- Endless: one trick a night, "One more" makes that one harder; it does not add a second trick yet.
 
 ## Transitions (owner, 2026-12-25: "the transition is so freaking bad, throughout"). Never a black screen
 - **Into a far room: a passage** (`plan.loop.from` in the house, `plan.loop.entry` far away; `Elsewhere.passage`). A short hallway with a shut door at its end, built twice and lit alike. Half way in, your own client moves body, speed and eyes to the same spot in the other one; the server sees you there, checks that you were in the first (`Lies.into`) and starts the lie. The door ahead opens once the server has said what is behind it. For nights 4 to 10 this is the way in: `from` = the doorway of the entrance hall that the yarn goes through. The passage stands there only while somebody is carried.

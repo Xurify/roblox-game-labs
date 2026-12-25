@@ -30,6 +30,7 @@ return function(t, ctx)
 				"Dance",
 				"Dollhouse",
 				"Elsewhere",
+				"Rooms",
 				"LittleHouse",
 				"Shift",
 				"Hands",

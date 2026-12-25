@@ -2,7 +2,7 @@
 -- Every number of the rules. Shared by server, client and Lune sims. No Roblox globals in here.
 local Config = {
 	Title = "The Way You Came",
-	Build = "lies3",
+	Build = "ten",
 	-- The one rule. Never vary these by night, setting or player: people learn them by feel.
 	Delay = 15, -- doll k is k x 15 s behind you
 	Walk = 12,
@@ -30,7 +30,7 @@ local Config = {
 	BreakPaid = 3, -- a trip, both kinds together
 	TreasurePay = 5,
 	-- one more
-	Last = 5, -- the night that ends the story has no "One more"
+	Last = 10, -- the night that ends the story has no "One more"
 	TripPay = { 0, 10, 20, 40 }, -- for person 1, 2, 3, 4 of a night; every later one like the last
 	TripDolls = 2, -- so many more at once on every trip
 	MostDolls = 8,

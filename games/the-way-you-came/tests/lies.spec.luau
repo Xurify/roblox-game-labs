@@ -91,15 +91,16 @@ return function(t)
 		Run.again(run, clock(1))
 		t.eq(run.block, false, "it stays away when you try again")
 	end)
-	t.test("nights 2 and 3: the room lies far from everything, and nobody sits in it", function()
-		for i = 2, 3 do
+	t.test("nights 2 to 10: the room lies far from everything, and nobody sits in it", function()
+		for i = 2, 10 do
 			local n = Lies.arrange(Night.make(i))
+			t.eq(n.loop.kind, Lies.kinds[i])
 			local r = n.rooms[n.loop.room]
 			t.eq(r.far, true)
 			t.eq(House.roomAt(n, n.loop.x, n.loop.z).id, r.id, "you come in inside it")
 			t.eq(Lies.at(n.loop, n.loop.x, n.loop.z), nil, "not in an exit")
 			for e, at in n.loop.exits do
-				t.eq(Lies.at(n.loop, at.x, at.z + (if i == 2 then -4.5 else 1.2)), e, "exit")
+				t.eq(Lies.at(n.loop, at.x, at.z + (if i ~= 3 then -4.5 else 1.2)), e, "exit")
 			end
 			-- the two passages: as deep as each other, and the far one ends in the room
 			local a, b = n.loop.from, n.loop.entry
@@ -107,14 +108,13 @@ return function(t)
 			t.near(Lies.into(b, b.x + b.nx * 4, b.z + b.nz * 4), 4, 1e-6)
 			t.eq(Lies.into(a, a.x + a.nz * 4 + a.nx * 4, a.z + a.nx * 4 + a.nz * 4), nil, "beside it")
 			t.eq(House.roomAt(n, b.x + b.nx * 4, b.z + b.nz * 4).id, r.id, "you walk in inside the room")
-			if i == 3 then
+			if i > 2 then
 				t.eq(House.roomAt(n, a.x + a.nx * 4, a.z + a.nz * 4).id, 1, "it leads to the entrance hall")
 			end
 			for trip = 2, 12 do
 				t.ok(Trips.next(n, trip, { n.person.room }).room ~= r.id, "nobody waits in there")
 			end
 		end
-		t.eq(Lies.arrange(Night.make(4)).loop, nil, "night 4 has none")
 	end)
 	t.test("a wrong exit always leads to another right one, and all of them come up", function()
 		for count = 4, 5 do

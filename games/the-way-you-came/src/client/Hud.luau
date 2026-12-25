@@ -909,7 +909,7 @@ function Hud.snap(pay: number)
 end
 
 local function marked(u: any)
-	local key = Sewing.key()
+	local key = Sewing.key(markIcon)
 	Sewing.setCoat(u.marker, if key ~= "" then key else markIcon, true)
 end
 function Hud.marker(at: Vector3?, icon: string?, held: boolean?)
