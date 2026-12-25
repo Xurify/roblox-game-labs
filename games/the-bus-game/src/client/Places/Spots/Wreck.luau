@@ -30,7 +30,7 @@ local LONG, WIDE, HIGH, LOW = 37, 14.6, 13.4, 1.5 -- a little smaller than ours:
 -- where it stands, in the world while our bus stands: beside the street, its nose where ours is. It leans on the wheel it lacks
 local LIES = cf(34.2, -1.9, -19.6) * ang(-0.035, 0.03, 0.06)
 local STANDS = cf(34.2, -1.5, -19.6)
-local UNDER = v3(9, -1.5, -46) -- under the ship, beside the road
+local UNDER = v3(5, -1.5, -76) -- under the ship, beside the road
 
 local function soft(x: number): number
 	x = clamp(x, 0, 1)

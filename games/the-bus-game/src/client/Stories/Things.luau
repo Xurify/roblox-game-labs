@@ -4,6 +4,7 @@
   Things.get(name) -> Model?     may wait until it is carved. Its foot (or the point it hangs from) is its pivot
   Things.photo(id, words) -> Model?     a photograph with its caption, 2 wide, its back at the pivot, looks along +Z ]]
 local Craft = require(script.Parent.Parent.Places.Kit.Craft)
+local DarkHouse = require(script.Parent.Parent.Places.Kit.DarkHouse)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 
 local Things = {}
@@ -429,6 +430,13 @@ local MAKE: { [string]: { Piece } } = {
 			end,
 		},
 	},
+	-- the house where nobody opened, to drive past. The middle of its door is the pivot, it looks along +Z
+	darkhouse = { { key = "wood", make = DarkHouse.shape } },
+	-- Lana's lamp, in her paws
+	doorlamp = {
+		{ key = "soft", make = DarkHouse.iron },
+		{ key = "glow", make = DarkHouse.flame, light = lampLight(Vector3.zero, c(255, 206, 130), 16, 1.4) },
+	},
 	-- a big button with five holes
 	proof = {
 		{
@@ -714,17 +722,27 @@ local function bus(b: B, at: CFrame, k: number)
 		b:box(v3(0.16, 0.13, 0.1) * k, 0.02 * k, at * cf(i * 0.23 * k, 0.06 * k, 0), c(120, 170, 190))
 	end
 end
-MAKE.lever1 = lever(c(112, 172, 206), function(b)
-	bus(b, cf(0, 1.1, 0.24), 0.9)
-	for i = -1, 1, 2 do
-		b:blob(v3(0.5, 0.2, 0.08), 2, cf(i * 0.44, 1.38, 0.24) * ang(0, 0, i * 0.5), MINT)
+-- the aliens' ship, as Greta draws it
+local function saucer(b: B, at: CFrame, k: number)
+	b:blob(v3(0.62, 0.52, 0.06) * k, 2, at * cf(0, 0.14 * k, -0.01), c(206, 232, 236))
+	b:blob(v3(0.2, 0.22, 0.06) * k, 2, at * cf(0, 0.16 * k, 0.03), c(186, 160, 222))
+	b:blob(v3(1.1, 0.34, 0.08) * k, 2, at * cf(0, -0.08 * k, 0.02), c(110, 164, 178))
+	for i = -1, 1 do
+		b:blob(v3(0.11, 0.11, 0.06) * k, 1, at * cf(i * 0.3 * k, -0.1 * k, 0.07 * k), WOOL)
 	end
+end
+-- lever 1: a door with a light on. Lever 2: the ship
+MAKE.lever1 = lever(GREEN, function(b)
+	b:box(v3(0.8, 0.5, 0.06), 0.02, cf(-0.12, 1, 0.23), CORAL)
+	for i = -1, 1, 2 do
+		b:box(v3(0.6, 0.1, 0.08), 0.02, cf(-0.12 + i * 0.22, 1.36, 0.24) * ang(0, 0, -i * 0.55), WOOD)
+	end
+	b:box(v3(0.24, 0.38, 0.08), 0.02, cf(-0.12, 0.94, 0.25), WOOL)
+	b:blob(v3(0.2, 0.22, 0.08), 1, cf(0.48, 0.98, 0.25), GREEN)
+	b:box(v3(0.2, 0.16, 0.06), 0.015, cf(0.48, 0.82, 0.27), c(255, 250, 236))
 end)
-MAKE.lever2 = lever(GREEN, function(b)
-	b:box(v3(1, 0.66, 0.06), 0.025, cf(0, 1.15, 0.22), TEAL)
-	b:box(v3(0.9, 0.56, 0.06), 0.02, cf(0, 1.15, 0.235), c(255, 248, 230))
-	b:blob(v3(0.34, 0.36, 0.08), 2, cf(-0.2, 1.13, 0.27), GREEN)
-	b:lathe({ v2(0.12, 0), v2(0.12, 0.03), v2(0, 0.04) }, 14, cf(0.24, 1.12, 0.26) * ang(pi / 2, 0, 0), BRASS)
+MAKE.lever2 = lever(c(150, 126, 200), function(b)
+	saucer(b, cf(0, 1.14, 0.24), 1.15)
 end)
 
 -- ---------------------------------------------------------------- photographs: a white border, a simple scene, 2 x 1.5
@@ -778,6 +796,34 @@ local SCENE: { [string]: { any } } = {
 			for i = -1, 1, 2 do
 				b:blob(v3(0.44, 0.17, 0.08), 2, cf(0.05 + i * 0.36, 0.36 + i * 0.06, 0.08) * ang(0, 0, i * 0.5), MINT)
 			end
+		end,
+	},
+	-- the ship, and those who wave from below
+	cap_run_31 = {
+		c(120, 122, 176),
+		c(120, 140, 92),
+		function(b: B)
+			saucer(b, cf(0.12, 0.34, 0.08), 0.95)
+			for i = -1, 1 do
+				b:blob(v3(0.2, 0.32, 0.08), 2, cf(-0.5 + i * 0.24, -0.34, 0.08), if i == 0 then GREEN else MINT)
+				b:tube({ v3(-0.46 + i * 0.24, -0.26, 0.1), v3(-0.38 + i * 0.24, -0.08, 0.1) }, 0.03, 6, MINT)
+			end
+		end,
+	},
+	-- Benno in front of his door, and two more in the bus behind him
+	cap_run_32 = {
+		c(244, 208, 150),
+		c(140, 150, 92),
+		function(b: B)
+			bus(b, cf(0.4, -0.02, 0.07), 1.1)
+			b:blob(v3(0.42, 0.4, 0.12), 2, cf(-0.4, -0.08, 0.1), c(250, 240, 226))
+			b:blob(v3(0.2, 0.2, 0.06), 1, cf(-0.28, 0, 0.15), c(150, 92, 70))
+			b:blob(v3(0.24, 0.16, 0.08), 1, cf(-0.4, -0.18, 0.15), c(244, 176, 170))
+			for k = -1, 1, 2 do
+				b:blob(v3(0.06, 0.08, 0.05), 1, cf(-0.4 + k * 0.09, -0.04, 0.17), INK)
+			end
+			b:box(v3(0.44, 0.1, 0.1), 0.04, cf(-0.4, 0.13, 0.12), CORAL)
+			b:blob(v3(0.4, 0.4, 0.1), 2, cf(-0.4, -0.42, 0.08), TEAL)
 		end,
 	},
 	cap_run_12 = {

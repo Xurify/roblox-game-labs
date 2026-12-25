@@ -26,6 +26,7 @@ local function push(list, part, frame, group)
 		end
 	end
 	local glow = part.Material == R.Enum.Material.Neon
+	-- (a part without paint of its own has one colour)
 	table.insert(list, { group = if glow then "glow" else group, name = part.Name, smooth = part.smooth, t = part.Transparency or 0, p = pos, c = col, f = g.f })
 end
 -- models and figures together, seen from `eye`: the camera of the page stands where +Z of this frame is
@@ -36,7 +37,11 @@ function scene(id, eye, models, figures)
 		want[m] = true
 	end
 	for _, p in parts do
-		if p.geo and p.Parent and want[p.Parent] and not p.gone then
+		local up = p.Parent
+		while type(up) == "table" and not want[up] and up.Parent and not up.gone do
+			up = up.Parent
+		end
+		if p.geo and up and want[up] and not p.gone and (p.Transparency or 0) < 1 then
 			push(list, p, to * p.CFrame, "place")
 		end
 	end
@@ -49,7 +54,6 @@ function scene(id, eye, models, figures)
 	end
 	table.insert(result, { id = id, parts = list })
 end
-KYUTI = { pass = pass, KIT = KIT, PARENT = PARENT, Folk = Folk, req = req, node = node, SRC = SRC, scene = scene, R = R, result = result, OUT = OUT, WANTS = WANTS, serde = serde, fs = fs, task = task }
 ]==]
 local env = { WANTS = wants }
 luau.load(head .. "\n" .. scenes .. "\n" .. fs.readFile(here .. "kyuti_scenes.luau"), {

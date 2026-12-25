@@ -73,14 +73,17 @@ local HOME: { [string]: CFrame } = {
 	-- from the ceiling, beside the mirror and higher than its frame
 	lantern = cf(BusPlan.MIRROR.Position.X - 2.3, BusPlan.HEIGHT - 0.62, BusPlan.MIRROR.Position.Z + 0.6),
 	-- on the wall between the round window and the log book
-	-- what the kids have drawn: on the wall behind the driver, over the log book
-	family = cf(-BusPlan.INNER_X + 0.06, BusPlan.LOG_BOOK.Position.Y + 2.5, BusPlan.LOG_BOOK.Position.Z - 2.7)
-		* ang(0, -pi / 2, 0),
-	ship = cf(-BusPlan.INNER_X + 0.06, BusPlan.LOG_BOOK.Position.Y + 0.4, BusPlan.LOG_BOOK.Position.Z - 2.7)
-		* ang(0, -pi / 2, 0),
+	-- what the kids have drawn: high on the wall behind the driver, beside the round window
+	family = cf(-BusPlan.INNER_X + 0.1, 10.3, -13.9) * ang(0, -pi / 2, 0.03),
+	ship = cf(-BusPlan.INNER_X + 0.1, 10.2, -16.5) * ang(0, -pi / 2, -0.04),
+	-- the box at the back: a small round window with a curtain, and a blanket. They are kids
+	boxwindow = cf(BusPlan.LOST_BOX.Position + v3(-1.66, 1.3, 0.35)) * ang(0, pi / 2, 0),
+	boxblanket = cf(BusPlan.LOST_BOX.Position + v3(-2.35, 0, 2.7)) * ang(0, 0.3, 0),
 	cap = cf(-BusPlan.INNER_X, BusPlan.LOG_BOOK.Position.Y + 2.9, BusPlan.LOG_BOOK.Position.Z + 0.2)
 		* ang(0, -pi / 2, 0),
 }
+
+Stories.HOME = HOME
 
 function Stories.new(kit: any, o: any): any
 	local self = setmetatable({
@@ -504,7 +507,10 @@ end
 -- ---------------------------------------------------------------- what stays in the bus
 local function keeps(self: any)
 	local want: { [string]: boolean } = {}
-	for _, name in Rules.things(self.state.stories or {}, self.state.nikita) do
+	local list = Rules.things(self.state.stories or {}, self.state.nikita)
+	table.insert(list, "boxwindow")
+	table.insert(list, "boxblanket")
+	for _, name in list do
 		want[name] = true
 		if not self.kept[name] then
 			self.kept[name] = true

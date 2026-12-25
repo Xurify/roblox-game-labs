@@ -233,7 +233,18 @@ function load_(p)
 	end
 	local env = {
 		script = node(p),
-		require = req,
+		-- the rules of the game (Shared/Sim) name each other by path
+		require = function(n)
+			if type(n) == "string" then
+				local dir = string.match(p, "^(.*)/[^/]+$")
+				local rest = n
+				while string.sub(rest, 1, 3) == "../" do
+					dir, rest = string.match(dir, "^(.*)/[^/]+$"), string.sub(rest, 4)
+				end
+				return req(node(dir .. "/" .. string.gsub(rest, "^%./", "")))
+			end
+			return req(n)
+		end,
 		game = game_,
 		Vector3 = R.Vector3,
 		vector = {

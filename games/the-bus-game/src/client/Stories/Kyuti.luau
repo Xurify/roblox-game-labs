@@ -25,7 +25,7 @@ local WHO: { [string]: string } = Names.WHO
 local JAR = BusPlan.CANDY_JAR.Position
 -- the walkie-talkie on the board under the windscreen, through which somebody calls on trip 20
 local CALL = JAR + v3(-1.4, 0, 0.1)
-local HOVER = v3(9, 21, -46) -- where the ship waits on trip 20: beside the road, over the spot where they go up (Places/Spots/Wreck)
+local HOVER = v3(5, 10, -76) -- where the ship waits on trip 20: beside the road, over the spot where they go up (Places/Spots/Wreck)
 local PATH = 330 -- studs in front of the bus where something that stands on the road comes into sight
 
 local warned: { [string]: boolean } = {}
@@ -138,7 +138,13 @@ end
 local function holds(self: any)
 	local state = self.state
 	local lean: number = math.clamp((state.lean or 0) / 2, -1, 1)
-	call(rider(self, "nika"), "walkie", "hands", true, lean)
+	local n = seat(self, "nika")
+	local side = 0
+	if n then
+		local beside = BusPlan.SEATS[if n % 2 == 1 then n + 1 else n - 1].at.Position
+		side = math.sign(BusPlan.SEATS[n].at:PointToObjectSpace(beside).X)
+	end
+	call(rider(self, "nika"), "walkie", "hands", true, lean, side)
 end
 
 -- ---------------------------------------------------------------- the scenes. Each gets the time since it began, dt and the speed
@@ -161,9 +167,9 @@ SCENE.nika4 = {
 		if s.part == "on" then
 			return
 		end
-		s.way = if now then -120 else -240
+		s.way = if now then -110 else -190
 		show(self, "sign", "farmsign", function()
-			return cf(-17, BusPlan.GROUND, s.way) * ang(0, 0.12, 0)
+			return cf(-16, BusPlan.GROUND, s.way) * ang(0, 0.12, 0)
 		end)
 		holds(self)
 	end,
@@ -443,7 +449,7 @@ SCENE.greta2 = {
 			-- it comes nearer as soon as it is dark, and waits
 			s.near = (s.near or 0) + ((if dark then 1 else 0) - (s.near or 0)) * 0.03
 			local k = ease(s.near)
-			s.ship:place(cf(v3(-26, 44, -170):Lerp(v3(-7, 21, -74), k)) * ang(0, pi, 0))
+			s.ship:place(cf(v3(-26, 38, -170):Lerp(v3(-6, 6.4, -88), k)) * ang(0, pi, 0))
 		end
 	end,
 	ends = function(self: any)
@@ -460,12 +466,12 @@ SCENE.greta3 = {
 SCENE.sky1 = {
 	begin = function(self: any, s: any, now: boolean)
 		s.began = now
-		show(self, "moon", "moon", cf(62, 92, -300))
+		show(self, "moon", "moon", cf(34, 62, -300))
 		show(self, "light", "moon", function()
 			local t = s.t or 0
 			local k = ease(t / 1.6)
 			-- comes out behind the cloud, keeps up with the bus, and is gone in the end
-			local at = v3(-46, 60 + 14 * k, -240) + v3(sin(t * 0.8) * 5, sin(t * 1.3) * 3, 0)
+			local at = v3(-34, 34 + 10 * k, -215) + v3(sin(t * 0.8) * 5, sin(t * 1.3) * 3, 0)
 			if t > 6.6 then
 				local fast = (t - 6.6) * 1.9
 				at += v3(-120 * fast ^ 3, 90 * fast ^ 2, -160 * fast ^ 2)
@@ -482,11 +488,11 @@ SCENE.sky1 = {
 }
 SCENE.sky2 = {
 	begin = function(self: any, s: any)
-		s.ship = shipHere(self, cf(-60, 62, -190), 2.1)
+		s.ship = shipHere(self, cf(-34, 22, -118), 1.35)
 		show(self, "bale", "bale", function()
 			local t = s.t or 0
 			local up = ease((t - 0.8) / 2) * (1 - ease((t - 5.4) / 1.8))
-			return cf(-58 + t * 1.2, 6 + 26 * up, -190 + t * 9)
+			return cf(-34 + t * 0.5, 3.4 + 9 * up, -118 + t * 3)
 				* ang(0, 0.5 + t * 1.5 * math.min(1, up * 3), sin(t * 2) * 0.1 * up)
 		end)
 	end,
@@ -494,9 +500,9 @@ SCENE.sky2 = {
 		if s.ship then
 			local away = math.max(0, t - 8)
 			s.ship:place(
-				cf(-58 + t * 1.2 - away * 30, 60 + away * away * 40, -190 + t * 9 - away * 60) * ang(0, pi - 0.5, 0)
+				cf(-34 + t * 0.5 - away * 30, 21.5 + away * away * 40, -118 + t * 3 - away * 60) * ang(0, pi - 0.3, 0)
 			)
-			s.ship:beam(if t > 0.5 and t < 7.4 then 30 else nil)
+			s.ship:beam(if t > 0.5 and t < 7.4 then 20 else nil)
 		end
 	end,
 }
@@ -504,13 +510,14 @@ SCENE.sky2 = {
 SCENE.sky3 = {
 	begin = function(self: any, s: any, now: boolean)
 		s.way = if now then -140 else -PATH
-		s.ship = shipHere(self, cf(0, 26, s.way), 1.7)
+		s.ship = shipHere(self, cf(-2, 9, s.way), 2.3)
 	end,
 	step = function(self: any, s: any, t: number, dt: number, speed: number)
-		s.way += speed * dt * (if s.way < -130 then 1 else 0.86)
+		s.way += speed * dt * (if s.way < -230 then 1 elseif s.way < -90 then 0.6 else 1)
 		if s.ship then
-			s.ship:place(cf(0, 25 + 5 * ease((s.way + 80) / 70), s.way) * ang(0, pi, 0))
-			if not s.blinks and s.way > -95 then
+			-- low enough to be seen through the windscreen; then it lifts itself, so that the bus can pass
+			s.ship:place(cf(-2, 9 + 20 * ease((s.way + 130) / 85), s.way) * ang(0, pi, 0))
+			if not s.blinks and s.way > -215 then
 				s.blinks = true
 				s.ship:blink(3)
 				self.kit.sound("lamp_on", v3(0, 20, -40))
@@ -528,7 +535,7 @@ SCENE.sky4 = {
 		end
 		local k = ease(t / 2.2)
 		local away = math.max(0, t - 7.4)
-		local at = v3(-60, 40, -120):Lerp(v3(-13, 8.4, -46), k) + v3(-away * 26, away * away * 34, -away * 40)
+		local at = v3(-60, 40, -120):Lerp(v3(-10, 3.6, -54), k) + v3(-away * 26, away * away * 34, -away * 40)
 		-- it looks at the bus
 		s.ship:place(CFrame.lookAt(at, v3(BusPlan.DRIVER.Position.X, at.Y, BusPlan.DRIVER.Position.Z)))
 		if not s.waves and t > 2.4 then
@@ -782,7 +789,7 @@ function Kyuti.wreck(self: any, d: any)
 		-- it comes down over the road, in full view, and waits
 		ky.lands = { t = 0 }
 		task.spawn(function()
-			shipHere(self, cf(-30, 90, -160), 2)
+			shipHere(self, cf(-30, 90, -160), 1.5)
 		end)
 		self.kit.sound("lamp_on", v3(0, 20, -60))
 	elseif d.step == "chosen" and ky.lands then
@@ -922,7 +929,7 @@ function Kyuti.step(self: any, dt: number, speed: number)
 		local at = v3(-30, 90, -160):Lerp(HOVER, k) + v3(-off * 8, off * off * 5, -off * off * 8)
 		if ky.ship then
 			ky.ship:place(cf(at) * ang(0, pi, 0))
-			ky.ship:beam(if lands.how == Rules.SHIP and off == 0 then 21 else nil)
+			ky.ship:beam(if lands.how == Rules.SHIP and off == 0 then 11.5 else nil)
 		end
 		if off > 7 or state.phase ~= "stop" and state.phase ~= "over" then
 			ky.lands = nil
@@ -931,6 +938,19 @@ function Kyuti.step(self: any, dt: number, speed: number)
 	end
 	if ky.ship then
 		ky.ship:step(dt)
+	end
+	-- the morning after trip 20: a round burned ring in the grass. "Kids," says the boss
+	if self.o.trip() == Rules.LAST + 1 and state.leg == 1 and state.phase == "road" then
+		if not ky.ring then
+			ky.ring = { way = -190 }
+			show(self, "burned", "burned", function()
+				return cf(34, BusPlan.GROUND + 0.1, ky.ring.way)
+			end)
+		end
+		ky.ring.way += speed * dt
+	elseif ky.ring then
+		ky.ring = nil
+		drop(self, "burned")
 	end
 	-- whoever was borrowed and is not needed after all goes in
 	for name, x in table.clone(ky.taken) :: { [string]: any } do

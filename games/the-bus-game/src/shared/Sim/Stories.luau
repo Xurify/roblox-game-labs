@@ -287,7 +287,9 @@ function Stories.photos(steps: { [string]: number }, nikita: string?, fakes: str
 		table.insert(list, "cap_run_09")
 	end
 	if fakes then
-		table.insert(list, if fakes == "home" or fakes == Stories.SHIP then "cap_run_11" else "cap_run_12")
+		local PHOTO: { [string]: string } =
+			{ home = "cap_run_11", stay = "cap_run_12", ship = "cap_run_31", back = "cap_run_32" }
+		table.insert(list, PHOTO[fakes] or "cap_run_32")
 	end
 	return list
 end

@@ -1188,8 +1188,8 @@ function Folk.card(self: any, model: Model?)
 	end
 end
 
--- lean, only for "hands": -1 close to its own scarf, 1 held out to somebody
-function Folk.walkie(self: any, how: string?, nika: boolean?, lean: number?)
+-- lean, only for "hands": -1 close to its own scarf, 1 held out to somebody on that side (-1 left, 1 right)
+function Folk.walkie(self: any, how: string?, nika: boolean?, lean: number?, side: number?)
 	local r = self.radio
 	if not how or r and r.nika ~= (nika == true) then
 		self:drop("walkie")
@@ -1198,10 +1198,10 @@ function Folk.walkie(self: any, how: string?, nika: boolean?, lean: number?)
 	if not how then
 		return
 	elseif self.radio then
-		self.radio.how, self.radio.lean = how, lean
+		self.radio.how, self.radio.lean, self.radio.side = how, lean, side
 		return
 	end
-	self.radio = { how = how, nika = nika == true, noise = 0, lean = lean }
+	self.radio = { how = how, nika = nika == true, noise = 0, lean = lean, side = side }
 	local part, off = Goods.part(if nika then "walkie_nika" else "walkie")
 	if part and self.radio and not self.gone then
 		self:drop("walkie") -- asked twice while it was being carved

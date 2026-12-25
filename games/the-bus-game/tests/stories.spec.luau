@@ -152,7 +152,18 @@ return function(t, ctx)
 				end
 			end
 		end
-		for _, line in { "cap_run_07", "cap_run_08", "cap_run_09", "cap_run_11", "cap_run_12", "t20_rad_next" } do
+		for _, line in
+			{
+				"cap_run_07",
+				"cap_run_08",
+				"cap_run_09",
+				"cap_run_11",
+				"cap_run_12",
+				"cap_run_31",
+				"cap_run_32",
+				"t20_rad_next",
+			}
+		do
 			t.ok(Words.has(line), line)
 		end
 	end)
@@ -524,6 +535,9 @@ return function(t, ctx)
 		t.eq(list(Stories.things({}, "boss")), "pencil")
 		t.eq(list(Stories.photos({ park = 5, ira = 5 }, "boss", "stay")), "cap_run_07 cap_run_08 cap_run_09 cap_run_12")
 		t.eq(list(Stories.photos({ park = 4, ira = 4 }, nil, "home")), "cap_run_11")
+		t.eq(list(Stories.photos({}, nil, "ship")), "cap_run_31")
+		t.eq(list(Stories.photos({}, nil, "back")), "cap_run_32")
+		t.eq(list(Stories.things({ lana = 4, greta = 3 }, nil)), "family ship")
 	end)
 
 	-- ------------------------------------------------------------ trip 20

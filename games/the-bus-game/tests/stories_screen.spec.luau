@@ -481,9 +481,24 @@ return function(t)
 			tale:sync(state)
 			tale:shop(shop)
 			t.eq(next(tale.photos), nil)
-			t.eq(next(tale.kept), nil)
+			for name in tale.kept do
+				t.ok(name == "boxwindow" or name == "boxblanket", name .. " is still there") -- the box at the back always has them
+			end
 			calm(how)
 		end
+	end)
+	t.test("everything the scenes show has a shape", function()
+		local shapes = fs.readFile("src/client/Stories/Things.luau")
+		local text = fs.readFile("src/client/Stories/Kyuti.luau")
+		local n = 0
+		for what in string.gmatch(text, 'show%(self, "%a+", "([%a_]+)"') do
+			n += 1
+			t.ok(string.find(shapes, "\n\t" .. what .. " = {"), what)
+		end
+		for name in Screen.HOME do
+			t.ok(string.find(shapes, "\n\t" .. name .. " = {"), name)
+		end
+		t.ok(n >= 12)
 	end)
 	t.test("the levers end in the ceiling, and a paw reaches them", function()
 		for _, at in Rules.spots(BusPlan).levers do
