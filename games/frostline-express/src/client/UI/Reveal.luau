@@ -1,6 +1,7 @@
 --!strict
 -- Reveal: the conductor deals you a ticket. It lands face down, flips to your job, then the punch tells you
 -- which side you are on. It ends up in the corner of the screen as the ticket you play with.
+local Players = game:GetService("Players")
 local Kit = script.Parent.Parent.Kit
 local Motion = require(Kit.Motion)
 local Sfx = require(Kit.Sfx)
@@ -65,6 +66,7 @@ function Reveal.play(me: any, crew: any, line: string, after: () -> ())
 		Rotation = -14,
 	})
 	local scale = Instance.new("UIScale")
+	scale.Scale = 0.78
 	scale.Parent = rig
 	local card = Look.plate(rig, "ticket", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -91,9 +93,23 @@ function Reveal.play(me: any, crew: any, line: string, after: () -> ())
 	centred(back, "Frostline Express", 40, P.LacquerDark, 150, Look.Display)
 	centred(back, "Keep this ticket hidden", 23, Color3.fromRGB(120, 78, 58), 206)
 
+	local function waitOrMove(seconds: number)
+		local till = os.clock() + seconds
+		while os.clock() < till do
+			local lp = Players.LocalPlayer
+			local char = lp and lp.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if hum and hum.MoveDirection.Magnitude > 0.15 then
+				return
+			end
+			task.wait(0.05)
+		end
+	end
+
 	Sfx.play("slip")
-	Motion.spring(rig, { Position = UDim2.fromScale(0.5, 0.44), Rotation = -3 }, 2.4, 0.62)
-	task.wait(0.85)
+	-- Keep the ticket high above the first job so it never covers the firebox or prompt.
+	Motion.spring(rig, { Position = UDim2.fromScale(0.5, 0.24), Rotation = -2 }, 2.8, 0.65)
+	waitOrMove(0.45)
 
 	-- flip
 	Sfx.play("page")
@@ -142,7 +158,7 @@ function Reveal.play(me: any, crew: any, line: string, after: () -> ())
 	})
 	Motion.spring(card, { Size = UDim2.fromScale(1, 1) }, 3.4, 0.55)
 	Motion.spring(rig, { Rotation = 2 }, 2.6, 0.5)
-	task.wait(0.95)
+	waitOrMove(0.55)
 
 	-- the punch: a hole goes through, a paper disc drops out, and the stamp says whose side you are on
 	Sfx.play("stamp")
@@ -201,7 +217,7 @@ function Reveal.play(me: any, crew: any, line: string, after: () -> ())
 	press.Parent = stamp
 	Motion.spring(press, { Scale = 1 }, 7, 0.7)
 	Sfx.play(if traitor then "sideDark" else "sideLight")
-	task.wait(if traitor then 2.4 else 1.7)
+	waitOrMove(if traitor then 1.4 else 0.95)
 
 	Sfx.play("slip")
 	Motion.tween(

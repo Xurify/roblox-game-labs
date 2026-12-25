@@ -95,17 +95,17 @@ local function prompt(
 	return pp
 end
 
--- seconds of work, tuned so a job is one satisfying burst rather than a wait
+-- Input variety across jobs: 0 = instant tap / rapid-tap burst, >0 = steady hold or two-person coop job.
 local HOLD: { [string]: number } = {
-	Shovel = 0.9,
-	Repair = 4,
-	Cook = 2,
-	Stoke = 1.6,
-	FixBrakes = 2.6,
-	GatherCoal = 1.8,
-	GatherMeat = 1.8,
-	Search = 1.8,
-	ThrowSwitch = 1.6,
+	Shovel = 0,
+	Repair = 3.2,
+	Cook = 1.6,
+	Stoke = 0,
+	FixBrakes = 2.4,
+	GatherCoal = 0,
+	GatherMeat = 0,
+	Search = 1.6,
+	ThrowSwitch = 0,
 }
 
 local function job(kind: string, parent: Instance, action: string, object: string): Part

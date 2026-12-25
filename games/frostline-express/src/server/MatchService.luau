@@ -503,6 +503,41 @@ local function updateWorldVisuals(state: State)
 		GatherMeat = stop,
 		Search = stop,
 	})
+	-- Keep two-person heavy job durations live on each tick so crewmates standing nearby speed them up.
+	for _, coopKind in { "Repair", "FixBrakes" } do
+		local pp = World.prompts[coopKind]
+		local host = pp and pp.Parent
+		if pp and pp.Enabled and host and host:IsA("BasePart") then
+			local helpers = 0
+			for id, model in botModels do
+				local botMember = state.byId[id]
+				local hrp = model:FindFirstChild("HumanoidRootPart")
+				if
+					botMember
+					and botMember.status == "Active"
+					and hrp
+					and hrp:IsA("BasePart")
+					and (hrp.Position - host.Position).Magnitude <= 14
+				then
+					helpers += 1
+				end
+			end
+			local humanCount = 0
+			for _, p in Players:GetPlayers() do
+				local char = p.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				if hrp and hrp:IsA("BasePart") and (hrp.Position - host.Position).Magnitude <= 14 then
+					humanCount += 1
+				end
+			end
+			helpers += math.max(0, humanCount - 1)
+			local spec = Match.jobSpec(coopKind)
+			local wantHold = Match.coopHold(spec.hold, helpers)
+			if math.abs(pp.HoldDuration - wantHold) > 0.05 then
+				pp.HoldDuration = wantHold
+			end
+		end
+	end
 	local fireGlow = World.fireGlow
 	if fireGlow then
 		fireGlow.Brightness = if running then 0.8 + (state.firebox / 100) * 1.3 else 0.15
@@ -1102,6 +1137,36 @@ end
 
 -- ---------------------------------------------------------------- client intents
 
+local burstProgress: { [Player]: { kind: string, count: number, at: number } } = {}
+local tapCooldown: { [Player]: number } = {}
+
+local function nearbyCrewHelpers(state: State, player: Player, stationPos: Vector3): number
+	local helpers = 0
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			local char = other.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") and (hrp.Position - stationPos).Magnitude <= 14 then
+				helpers += 1
+			end
+		end
+	end
+	for id, model in botModels do
+		local botMember = state.byId[id]
+		local hrp = model:FindFirstChild("HumanoidRootPart")
+		if
+			botMember
+			and botMember.status == "Active"
+			and hrp
+			and hrp:IsA("BasePart")
+			and (hrp.Position - stationPos).Magnitude <= 14
+		then
+			helpers += 1
+		end
+	end
+	return helpers
+end
+
 local function handlePromptTriggered(pp: ProximityPrompt, player: Player)
 	local state = MatchService.state
 	if not state then
@@ -1143,6 +1208,39 @@ local function handlePromptTriggered(pp: ProximityPrompt, player: Player)
 		return
 	end
 
+	local spec = Match.jobSpec(kind)
+	if spec.mode == "tap" then
+		local nowClock = os.clock()
+		if nowClock < (tapCooldown[player] or 0) then
+			return
+		end
+		tapCooldown[player] = nowClock + 1.2
+	elseif spec.mode == "burst" and spec.taps > 1 then
+		local nowClock = os.clock()
+		local kindName: string = kind
+		local prog = burstProgress[player]
+		if not prog or prog.kind ~= kindName or nowClock - prog.at > 4 then
+			local fresh = { kind = kindName, count = 0, at = nowClock }
+			burstProgress[player] = fresh
+			prog = fresh
+		end
+		local active = prog :: { kind: string, count: number, at: number }
+		active.count += 1
+		active.at = nowClock
+		if active.count < spec.taps then
+			Notice:FireClient(
+				player,
+				"Job",
+				string.format("%s (%d/%d)", Net.JobLabels[kindName] or kindName, active.count, spec.taps),
+				{ kind = kindName }
+			)
+			return
+		end
+		burstProgress[player] = nil
+	end
+
+	local helpers = if spec.mode == "coop" then nearbyCrewHelpers(state, player, parent.Position) else 0
+
 	local ok, msg = Match.doTask(state, member.id, kind, nil, MatchService.rng, BotBrain)
 	if not ok then
 		Notice:FireClient(player, "Toast", msg)
@@ -1164,9 +1262,14 @@ local function handlePromptTriggered(pp: ProximityPrompt, player: Player)
 	local count = (humanXpJobs[member.id] or 0) + 1
 	humanXpJobs[member.id] = count
 	if count <= Config.Meta.XpJobCap then
-		MetaService.grantXp(player, Config.Meta.XpJob, Net.JobLabels[kind] or kind)
+		local xpGain = if spec.mode == "coop" then Match.coopBonusXp(Config.Meta.XpJob, helpers) else Config.Meta.XpJob
+		MetaService.grantXp(player, xpGain, Net.JobLabels[kind] or kind)
 	end
-	Notice:FireClient(player, "Job", Net.JobLabels[kind] or kind, { kind = kind })
+	local label = Net.JobLabels[kind] or kind
+	if spec.mode == "coop" and helpers >= 1 then
+		label = label .. " (Two-person assist!)"
+	end
+	Notice:FireClient(player, "Job", label, { kind = kind })
 end
 
 local function handleAction(player: Player, kind: any, argA: any, argB: any)

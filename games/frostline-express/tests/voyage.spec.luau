@@ -221,4 +221,19 @@ return function(t, _ctx)
 		state.leg += 1
 		t.ok((Match.hangLamp(state, out.id, state.members[3].id)), "a new leg, a new lamp")
 	end)
+
+	t.test("jobs have real input variety beyond hold-E and two-person jobs speed up with a helper", function()
+		local modes: { [string]: boolean } = {}
+		for _, kind in { "ThrowSwitch", "Shovel", "Stoke", "Cook", "Repair", "FixBrakes" } do
+			local spec = Match.jobSpec(kind)
+			modes[spec.mode] = true
+		end
+		t.ok(modes.tap and modes.burst and modes.hold and modes.coop, "all four job modes represented")
+		t.eq(Match.jobSpec("ThrowSwitch").hold, 0, "switch is instant tap")
+		t.eq(Match.jobSpec("Stoke").taps, 3, "stoke is rapid 3-tap bellows")
+		local solo = Match.coopHold(3.2, 0)
+		local duo = Match.coopHold(3.2, 1)
+		t.ok(duo < solo * 0.6, "two-person assist cuts hold time in half")
+		t.ok(Match.coopBonusXp(20, 1) > Match.coopBonusXp(20, 0), "two-person job pays bonus XP")
+	end)
 end

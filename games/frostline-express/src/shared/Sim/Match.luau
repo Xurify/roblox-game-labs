@@ -845,6 +845,44 @@ local function jobMult(m: Member, state: State): number
 	return if m.traitor then state.cfg.TaskEffects.TraitorJobMult else 1
 end
 
+export type JobSpec = {
+	mode: "tap" | "burst" | "hold" | "coop",
+	hold: number,
+	taps: number,
+}
+
+local JOB_SPECS: { [string]: JobSpec } = {
+	ThrowSwitch = { mode = "tap", hold = 0, taps = 1 },
+	GatherCoal = { mode = "tap", hold = 0, taps = 1 },
+	GatherMeat = { mode = "tap", hold = 0, taps = 1 },
+	Shovel = { mode = "burst", hold = 0, taps = 2 },
+	Stoke = { mode = "burst", hold = 0, taps = 3 },
+	Cook = { mode = "hold", hold = 1.6, taps = 1 },
+	Search = { mode = "hold", hold = 1.6, taps = 1 },
+	Repair = { mode = "coop", hold = 3.2, taps = 1 },
+	FixBrakes = { mode = "coop", hold = 2.4, taps = 1 },
+}
+
+-- Job input variety: instant taps, multi-tap bursts, steady holds, and two-person coop jobs.
+function Match.jobSpec(kind: string): JobSpec
+	return JOB_SPECS[kind] or { mode = "hold", hold = 1.6, taps = 1 }
+end
+
+-- Two-person heavy jobs run twice as fast and award +50% XP when a crewmate helps nearby.
+function Match.coopHold(baseHold: number, helpers: number): number
+	if helpers >= 1 then
+		return baseHold * 0.5
+	end
+	return baseHold
+end
+
+function Match.coopBonusXp(baseXp: number, helpers: number): number
+	if helpers >= 1 then
+		return math.floor(baseXp * 1.5 + 0.5)
+	end
+	return baseXp
+end
+
 -- Apply a completed job (humans call this after a ProximityPrompt hold).
 function Match.doTask(state: State, id: string, kind: string, arg: string?, rng: Rng, brain: Brain?): (boolean, string)
 	local m = state.byId[id]
