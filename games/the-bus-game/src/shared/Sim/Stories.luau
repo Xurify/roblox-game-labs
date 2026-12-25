@@ -636,7 +636,7 @@ local function pick(self: any): any
 	-- Nika's story shall end by about trip 20, so it knows no pauses at the end
 	local told = kept.nika or 0
 	local hurry = trip >= Stories.HURRY and told > 0 and told < many("nika")
-	if trip > 1 and (trip + plan.seed) % 5 == 0 and not self.force and not hurry and not plan.sunny then
+	if trip > 1 and (trip + plan.seed) % 5 == 0 and not self.force and not hurry then
 		return nil -- now and then nobody has anything to tell
 	end
 	local dice = Rng.new(plan.seed * 193 + trip * 71)
