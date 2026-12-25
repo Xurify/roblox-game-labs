@@ -228,18 +228,22 @@ return function(t)
 	end)
 
 	t.test("wind: under water it pushes the bus and opens no window", function()
-		local opened = 0
+		-- a window may still stand open from before the dive: what counts is whether the gust opens another one
+		local opened, gusts, last = 0, 0, 0
 		play("wind", 97, 1, function(run)
 			local now = run.trip
-			if now.gust and now.gust.till > now.t + Twist.TUNE.GUST - 0.06 and now:under() and now.phase == "road" then
-				local n = 0
-				for _, w in now.windows do
-					n += w.open and 1 or 0
-				end
-				opened = math.max(opened, n)
+			local n = 0
+			for _, w in now.windows do
+				n += w.open and 1 or 0
 			end
+			if now.gust and now.gust.till > now.t + Twist.TUNE.GUST - 0.06 and now:under() and now.phase == "road" then
+				gusts += 1
+				opened = math.max(opened, n - last)
+			end
+			last = n
 		end)
-		t.eq(opened, 0, "windows open under water when a gust begins")
+		t.ok(gusts > 0, "a gust under water")
+		t.eq(opened, 0, "windows a gust opened under water")
 	end)
 
 	t.test("hedgehogs: every kid and every fake is one, and the cards say the same as the kids", function()

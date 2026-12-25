@@ -212,7 +212,10 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	elseif topic == "odd" then
 		crew.hint[tostring(d.id)] = 5
 		crew.alert = trip.t
-	elseif topic == "care" and (d.item == "cocoa" or d.item == "blanket") or topic == "wrong" and d.id then
+	elseif
+		topic == "care" and (d.item == "cocoa" or d.item == "blanket" or d.item == "water")
+		or topic == "wrong" and d.id
+	then
 		crew.honest[tostring(d.id)] = true
 		crew.hint[tostring(d.id)] = nil
 	elseif topic == "plop" then

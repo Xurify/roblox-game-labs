@@ -208,6 +208,7 @@ export type Trip = {
 	windows: { { open: boolean, curtain: boolean, air: number? } }, -- air: since when a player lets fresh air in
 	hurried: number?, -- the stop is told once that its time runs out
 	things: { any },
+	jug: boolean, -- somebody with a bowl rides today, so the jug stands at the pump
 	mugs: { number },
 	warm: boolean?, -- the workshop already used a thermos for this trip
 	filling: { boolean },
@@ -345,6 +346,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	local self: Trip = setmetatable({}, Trip) :: any
 	self.on, self.extra = env.on or Config.PART_B, 0
 	self.plan, self.bus, self.tune = plan, bus, tune
+	self.jug = Town.wet(plan)
 	self.rng = Rng.new(env.seed or plan.seed)
 	self.t = env.now or 0
 	self.out = {} :: { Event }
@@ -1507,6 +1509,7 @@ local function wishes(self: Trip, dt: number)
 		-- the old ones wait, no new ones
 		for _, r in self.riders do
 			r.since += dt
+			r.sinks = if r.sinks then r.sinks + dt else nil
 		end
 		self.wantAt += dt
 		return
@@ -3617,8 +3620,8 @@ local function use(self: Trip, m: Member, job: string)
 			return no()
 		end
 		local item = m.item :: string
-		if item == "water" and (not r.water or r.water == 3 and not r.alien) then
-			return no() -- no bowl, or a full one
+		if item == "water" and not r.water then
+			return no() -- no bowl. A full one takes it and runs over: a no would tell the honest ones from the fakes for nothing
 		end
 		if item == "blanket" and r.blanket and not r.copied and self.rack then
 			return no() -- it has one, and there are only a few
@@ -3633,6 +3636,11 @@ local function use(self: Trip, m: Member, job: string)
 			tell(self, "care", { id = n, item = item, by = m.user })
 		end
 		if item == "water" and not r.alien then
+			if r.water == 3 then
+				-- it runs over: to find out for sure costs a puddle, as the other test costs a cup of cocoa
+				local at = seatAt(self, r.seat)
+				spill(self, at + self.right * (if at.X < 0 then 3 else -3))
+			end
 			fillBowl(self, r)
 			tell(self, "water", { id = n, level = 3 })
 		end
@@ -3645,7 +3653,8 @@ local function use(self: Trip, m: Member, job: string)
 			or (r.want == "thirsty" and item == "cocoa")
 			or (r.want == "dry" and item == "water")
 		then
-			credit(self, m.user, if item == "blanket" then "blankets" else "cocoa", 1, item)
+			local thanks = if item == "blanket" then "blankets" elseif item == "water" then "comfort" else "cocoa"
+			credit(self, m.user, thanks, 1, item)
 			zoneWork(self, if item == "blanket" then -13 else 21)
 			r.mood = math.min(1, r.mood + self.tune.CARE)
 			want(self, r, nil)
@@ -3715,7 +3724,7 @@ local function use(self: Trip, m: Member, job: string)
 		end
 	elseif kind == "jug" then
 		-- the jug hangs at the pump, always full: there is enough water outside
-		if not near(self, m, bus.PUMP.Position, 5) or m.item == "alien" then
+		if not self.jug or not near(self, m, bus.PUMP.Position, 5) or m.item == "alien" then
 			return no()
 		end
 		local had = m.item
@@ -4399,9 +4408,18 @@ function Trip.test(self: Trip, what: string, value: any): boolean
 		self.quiet = 0
 	elseif what == "danger" and self.phase == "road" and not self.danger then
 		dangerStart(self, { id = value, kid = "kid_03" })
+	elseif what == "bowl" then
+		-- every honest bowl goes down by one, at once
+		for _, r in list(self) do
+			r.sinks = if r.sinks then self.t else nil
+		end
 	elseif what == "want" then
 		for _, r in list(self) do
-			if not r.want then
+			if not r.want and (value ~= "dry" or r.water and not r.alien) then
+				if value == "dry" then
+					r.water, r.sinks = 1, self.t + self.tune.BOWL_AGAIN
+					tell(self, "water", { id = r.rider.id, level = 1 })
+				end
 				want(self, r, value)
 				break
 			end

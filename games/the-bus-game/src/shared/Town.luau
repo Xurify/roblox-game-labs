@@ -89,6 +89,26 @@ Town.ROUND = {
 
 -- who carries its own water about, in a bowl over the head
 Town.FISH = { goldfish = true, pufferfish = true, seahorse = true } :: { [string]: boolean }
+-- does anybody ride today who needs the jug? Server and screens ask the same plan, so the jug is there for both or for none.
+-- Fakes count like everybody: who they are must not show in this either
+function Town.wet(plan: any): boolean
+	if not plan or plan.all then
+		return false
+	end
+	for _, l in plan.legs do
+		for _, w in l.stop and l.stop.waiting or {} do
+			if Town.FISH[w.rider.kind] then
+				return true
+			end
+		end
+		for _, k in l.wave and l.wave.kids or {} do
+			if Town.FISH[k.wait.rider.kind] then
+				return true
+			end
+		end
+	end
+	return false
+end
 
 -- The houses a bus on wheels can stop at, by the kind of the family: kind -> homes, in a fixed order
 function Town.houses(kinds: { [string]: boolean }): { [string]: { string } }
