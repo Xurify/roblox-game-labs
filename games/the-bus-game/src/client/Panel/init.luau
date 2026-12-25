@@ -68,6 +68,19 @@ local function meaning(id: string): string?
 	elseif id == "red" then
 		return if p.red then "red" else nil
 	end
+	local m = p.more
+	if not m then
+		return nil
+	elseif id == "head" then
+		return if m.has.head then (if m.head then "head_off" else "head_on") else nil
+	elseif id == "wipers" then
+		return if m.has.wipers and not m.wipers then "wipe_glass" else nil
+	elseif id == "door" then
+		-- in front of kids who are getting off nobody shuts it
+		return if not m.has.bolt then nil elseif m.bolt then "bolt_off" elseif s.phase == "road" then "bolt_on" else nil
+	elseif id == "radio" then
+		return if not m.has.radio or m.tired and not m.radio then nil elseif m.radio then "radio_off" else "radio_on"
+	end
 	return nil
 end
 local function press(id: string)
@@ -101,6 +114,14 @@ function hear.panel(d)
 				-- a breath of warm air from under the benches
 				A.kit.sound("rack_dry", v3(0, 1, BusPlan.ROW_Z[row]))
 			end
+		end
+	end
+	if d.more and old.more then
+		if d.more.head ~= old.more.head then
+			A.kit.sound(if d.more.head then "lamp_on" else "lamp_out", AT)
+		end
+		if d.more.bolt ~= old.more.bolt then
+			A.kit.sound("places_bolt", BusPlan.DOOR.Position)
 		end
 	end
 	if d.motor and not old.motor then

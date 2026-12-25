@@ -258,6 +258,31 @@ Tune.LOCK_FROM = 19
 Tune.LOOSE_FROM = 14
 Tune.ROVER_FROM = 15
 Tune.FIDDLE_FROM = 18
+Tune.HEAD_FROM = 21 -- headlights: the first of the last four switches (Sim/Cockpit) ...
+Tune.WIPERS_FROM = 24
+Tune.BOLT_FROM = 27 -- the door
+Tune.RADIO_FROM = 28 -- ... and the last one, on a quiet trip
+Tune.COCKPIT = {
+	DIM_ROAD = 16, -- seconds a road has to be long to get dark
+	DIMS = 2, -- so many dark stretches a trip ...
+	DIM = 11, -- ... each so many seconds long
+	BLIND = 0.85, -- of the speed, without lights in the dark
+	SCARED = 5, -- so long without lights, and one kid is scared
+	RAIN_LEAD = 40, -- with the storm that close it rains on the windscreen
+	RAIN = 50, -- seconds of rain until it is as dirty as rain makes it
+	DIRT_RAIN = 0.7,
+	SPLASH = 0.45, -- a puddle on the road
+	DIRT = 1,
+	WIPE = 6, -- seconds the wipers run and take power
+	CLEARS = 2.5, -- ... and need for a windscreen that is all dirty
+	RUNS = 7, -- seconds a fake runs after the bus before it jumps on
+	RUNNER = 0.6, -- so many of the later trips have one
+	BOLT_WAIT = 8, -- so long a locked door waits at a stop, then it springs open
+	RADIO = 30, -- seconds of music ...
+	RADIO_REST = 45, -- ... and of rest
+	RADIO_CHEER = 0.006, -- of the mood, a second ...
+	RADIO_MOOD = 0.75, -- ... up to here
+}
 Tune.PRESS_GAP = 0.2 -- seconds between two presses of one player
 Tune.POWER, Tune.POWER_MORE = 3, 4 -- lamps, without and with the part "fuse4"
 Tune.HEAT_UP, Tune.HEAT_DOWN = 3, 10 -- seconds until a row is warm, and cold again
@@ -441,6 +466,18 @@ Tune.TELLS = {
 	{ till = 6, signs = { { id = "feeler", every = 16, seconds = 4 } } },
 	{ till = 11, signs = { { id = "patch", every = 20, seconds = 3 }, { id = "tail", every = 20, seconds = 3 } } },
 } :: { { till: number, signs: { { id: string, every: number, seconds: number } } } }
+-- a fake in the coat of one of the crew (Sim/Copycat)
+Tune.COPY = {
+	LATE = 10, -- seconds behind whoever it copies
+	EVERY = 0.2, -- seconds between two notes of what somebody does ...
+	MOST = 75, -- ... and so many are kept: LATE and PATIENCE, no more
+	PATIENCE = 4, -- so much later it gets when somebody stands in its way. Then it waits where it is
+	ROOM = 2.4, -- studs it leaves around everybody
+	WALK = 17, -- studs a second
+	LOOK = 12, -- seconds it holds up its card
+	FIRST = 5, -- seconds after it got on somebody says something ...
+	TALK = 14, -- ... and again after so many
+}
 -- better fakes: some have found a card without a mistake (Sim/Papers). They still play pranks, look at the driver, make a blanket
 -- hover and draw a wrong house
 Tune.CLEVER_FROM = 12 -- trip

@@ -114,6 +114,7 @@ Tester.LIST = {
 		{ "Wrong number", "fault", "number" },
 		{ "Right card, still a fake", "fault", "none" },
 	},
+	{ "One of us", { "A fake copies you", "copycat" }, { "Trip 17", "trip", 17 } },
 	{
 		"Danger",
 		{ "Hitchhiker", "danger", "hitchhiker" },
@@ -358,6 +359,14 @@ Tester.LIST = {
 		{ "Fuse in", "mend" },
 		{ "Lock wheel", "lock" },
 		{ "Fake at the panel", "fiddle" },
+	},
+	{
+		"New switches",
+		{ "All four, now", "switches" },
+		{ "Dark stretch", "dim" },
+		{ "Splash on the glass", "splash" },
+		{ "A fake runs after us", "runner" },
+		{ "Trip 29", "trip", 29 },
 	},
 	{
 		"Red button",

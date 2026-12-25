@@ -1,0 +1,39 @@
+# Decisions: a copy of us, four more switches, a day in the sun, loose things on the roof
+
+Built on 2026-12-25 on Linux, from [`briefs/cloud-copycat.md`](briefs/cloud-copycat.md). **Nobody has seen any of this in Studio.** "Spec" = a rule that a test holds. "Measured" = simulated crews. "Picture" = our real models drawn outside Studio (`scripts/outside/later`). Labels as in [`docs/DECISIONS.md`](../../../docs/DECISIONS.md).
+
+## A fake that copies one of the crew (`Sim/Copycat`, `client/Later/Copycat`)
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| It comes on trip 17 for the first time, then on 29, 34, 39 and so on | The owner: from trip 11, never together with another new thing. In the table of `decisions-together.md` trips 11, 12, 14, 15, 16, 18 and 19 each bring something, 13 is the day in the sun | **Owner** for the rule, we for the number, spec | Whoever stops at trip 15 never meets it. To see it earlier something else has to move |
+| On trip 17 it takes the place of one of the two dangers | It is met alone, and the trip does not get fuller | spec | |
+| It gets on last, when the bus drives off, on a road after the school without a danger | At the stop everybody is busy. So it stands there when somebody turns round | Guess | |
+| Exactly ten seconds late, up to four more when somebody stands in its way | The owner's number. It waits instead of pushing: nobody is ever blocked by it | **Owner**, spec | who stands still for long sees it stand still, too |
+| It copies ways, the thing in the paws, jobs, presses, a wave, sitting down, and both paws up after a wrong grab | "It copies a mistake as well" | **Owner**, spec | what the friend looked at is not kept, so it looks where it walks |
+| It holds the mop the wrong way up | A line in `copy.md` says so, and it is a small thing to notice | copy.md, picture | only for mop and broom |
+| "Check card" stands on every friend while it is on board, not only on the copy | A prompt that is only on the copy would give the answer away. A real friend turns up empty paws | we, spec for the rule | one prompt more on friends, but behind every other one |
+| It never takes a seat, the wheel or a thing, and does no mischief | The owner: useful, funny, never in the way | **Owner**, spec | who does not care about it loses nothing. That is meant |
+| Nobody finds it: it waves and gets off at Lantern House. No loss | It meant well | Guess | |
+| Grabbed, it is a fake like all others: hops, box, +5 s, +8 coins | One way to catch, nothing to learn | we | |
+| Only places and gestures, at most 75 notes of one player on the server, thrown away when it gets off | The owner's limit | **Owner**, spec | |
+
+**Bots** notice it like a person who looks up from the work (sharp ones soon, careless ones late or never), look at its card and grab it.
+
+## Lights, wipers, door and radio on the panel (`Sim/Cockpit`, `client/Later/Cockpit`)
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| Headlights on trip 21, wipers 24, door lock 27, radio 28 | One new thing a trip, and up to 20 every trip has one. After 20 there was hardly anything new to learn | **Owner** for the rule, spec (`news.spec`) | few players get there. The Tester shows all four on any trip |
+| Before its trip a switch is there, pale | The brief. Until now the four places held a gauge and a loudspeaker | **Owner**, picture | |
+| The gauge is smaller and stands before the lamps, the loudspeaker is gone | The row was needed. The gauge says the same as the lamps | we, picture | |
+| Headlights and wipers take power like a heated row, lock and radio do not | With three lamps, lights and wipers leave one warm row: a choice | the brief for the lights, a Guess for the rest | |
+| Without lights in the dark: 85 % of the speed and one scared kid. Never a crash | One feels it, nothing is lost | Guess, spec | |
+| Wipers stop by themselves after 6 s | They would be left on, and that is no fun, only a lamp less | Guess | a real wiper stays on |
+| The drops leave the place before the wheel free, even at the worst | The owner: "sees less, never nothing" | **Owner**, picture | on a phone in portrait not looked at |
+| A fake runs beside the bus for 7 s, on 6 of 10 trips. Locked: it knocks, waves and stays. Open: it hops in and can be caught at once | Else a lock would have nothing to keep out | Guess for the numbers, spec | one fake more for whoever does not look at the door |
+| At a stop the lock springs open after 8 s | A forgotten lock must never end a trip | we, spec | |
+| Nobody can lock the door at a stop | Else somebody could tease the kids | we, spec | |
+| The radio says one true thing about this road or the next, in a line of Marge's | A hint, no list. It names nothing | the brief, spec for "true" | |
+| Its music is the kids' own tune on the smallest voice there is | No new recording, and it fits with their humming: the same five notes | Guess | must be heard in Studio first |
+| Nothing the switches do is work that somebody does by hand in the bus | "The panel never replaces running around in the bus" | **Owner** | |
+
+**Bots** put on lights and wipers when they need them, forget now and then which switch it was, and lock the door when somebody runs.

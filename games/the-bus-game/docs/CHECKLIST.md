@@ -41,7 +41,7 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [ ] "Check card" on the bus, then Grab or Leave. *built, waits to be merged*
 - [ ] The longer a fake rides, the worse it gets: lamps, scared kids, the wheel. *built, waits to be merged*
 - [ ] Better fakes on later trips. *built, waits to be merged*
-- [ ] A fake that copies one of the crew, from trip 11. Its lines are written. *planned*
+- [x] A fake that copies one of the crew, from trip 17 (`tests/copycat.spec`). Not seen in Studio. *built*
 
 ## 5. Dangers
 - [x] Hitchhiker, Tapper, fire in the cocoa machine, Lantern Fish, arms around the hull

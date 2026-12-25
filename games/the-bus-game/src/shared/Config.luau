@@ -22,6 +22,7 @@ return {
 		air = true, -- kids who float up, and the broken bus of the fakes (trips 16 to 20)
 		blimp = true, -- its fire, a hole in it, and the sand it throws off
 		panel = true, -- the control panel: seat heating, window motor, fuse, and fakes that play with it
+		cockpit = true, -- its last four switches: headlights, wipers, door lock, radio
 		silly = true, -- its red button
 		lock = true, -- the wheel can be locked on a straight stretch
 		loose = true, -- lunch boxes, bags and mugs roll into the aisle
@@ -30,6 +31,7 @@ return {
 		twists = true, -- from trip 21 on something is different on every trip
 		bold = true, -- a fake nobody finds gets bolder: a lamp, a fright, the wheel or the door
 		strange = true, -- the dangers after the first four
+		copycat = true, -- a fake in the coat of one of the crew, ten seconds late
 		clash = true, -- two problems at once that want opposite things
 		ail = true, -- a kid that shivers is cold or sick
 		paws = true, -- two kids at two paws, a friend at the other paw, the packed bag

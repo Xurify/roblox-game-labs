@@ -21,7 +21,7 @@ return function(H: any): any
 		for _, h in self.seatHeat do
 			n += if h.on then 1 else 0
 		end
-		return n
+		return n + (H.pieces(self, "draws") or 0)
 	end
 	function Panel.warm(self: any, row: number): boolean
 		local h = self.seatHeat[row]
@@ -37,6 +37,7 @@ return function(H: any): any
 		return row and self.seatHeat[row]
 	end
 	local function show(self: any): any
+		local more = H.pieces(self, "switches") -- the last four switches (Cockpit)
 		local rows = {}
 		for i, h in self.seatHeat do
 			rows[i] = h.on
@@ -52,12 +53,14 @@ return function(H: any): any
 			windows = Panel.has(self, "motor"),
 			red = self.on.silly == true and Panel.has(self, "red"),
 			lock = self.on.lock == true and Panel.has(self, "lock"),
+			more = more,
 		}
 	end
 	Panel.show = show
 	local function told(self: any)
 		H.tell(self, "panel", show(self))
 	end
+	Panel.told = told
 
 	function Panel.new(self: any)
 		self.seatHeat = {}
@@ -81,7 +84,7 @@ return function(H: any): any
 		if self.motor then
 			self.motor, self.motorAt = nil, self.t + self.tune.MOTOR_REST
 		end
-		self.fuse = { rows = rows }
+		self.fuse = { rows = rows, head = H.pieces(self, "blown") }
 		self.stats.fuses = (self.stats.fuses or 0) + 1
 		H.tell(self, "fuse", { out = true, by = by })
 		told(self)
@@ -96,6 +99,7 @@ return function(H: any): any
 		end
 		return false
 	end
+	Panel.takes = takes
 	local function turn(self: any, row: number, by: number?)
 		local h = self.seatHeat[row]
 		if h.on then
@@ -179,6 +183,9 @@ return function(H: any): any
 		if self.fuse then
 			for _, row in self.fuse.rows do
 				self.seatHeat[row].on, self.seatHeat[row].idle = true, 0
+			end
+			if self.fuse.head then
+				self.cockpit.head = true
 			end
 		end
 		self.fuse = nil

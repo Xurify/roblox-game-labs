@@ -27,7 +27,12 @@ Rule of the owner: at most one new thing a trip, trips 1 and 2 calm, and the fiv
 | 18 | | **the fuse, and a fake at the switches who blows it** | 5 and 12 |
 | 19 | | **the wheel lock** | 9 |
 | 20 | the second bus | *story* | |
+| 17 | the copycat (`decisions-later.md`), then on 29, 34 and so on | | |
+| 21 | wet prints | **headlights** | |
 | 22 | twists, from 21 on | **a fake says that something is his** | 17 |
+| 24 | | **wipers** | |
+| 27 | | **the door lock, and who runs after the bus** | |
+| 28 | | **the radio** | |
 
 | Decision | Why | How strong | What speaks against it |
 |---|---|---|---|

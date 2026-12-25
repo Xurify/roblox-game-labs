@@ -442,6 +442,33 @@ From trip 11 (`AIL_FROM`) on 4 of 10 kids that shiver are not `cold` but `sick`.
 
 Seat heating is a third way for a cold one. It does nothing for a sick one, so a kid that still shivers in a warm row is sick.
 
+### The last four switches (`cockpit`, `Sim/Cockpit`, `client/Later/Cockpit`)
+Headlights 21, wipers 24, door lock 27, radio 28. `panel.more` = `{ head, wipers, bolt, radio, tired, has = { head, wipers, bolt, radio } }`.
+| Job (`use`, PANEL, 4) | Power | What |
+|---|---|---|
+| `head` | 1 | on or off. Up to two dark, foggy stretches of 11 s a trip: without lights 85 % of the speed, and after 5 s one kid is scared |
+| `wipers` | 1, for 6 s | clean the windscreen, then stop by themselves |
+| `bolt` | - | the door. Not at a stop, only to open it there. Whoever runs after the bus stays out. At a stop nobody gets on or off until it is open; after 8 s it springs open |
+| `radio` | - | one line of weather that is true (`wth_*`), then 30 s of music (moods up to 0.75), then 45 s of rest |
+
+| Message | Data | Draw |
+|---|---|---|
+| `dim` | `on` | fog and dusk (`Look.murk`), less of it with lights |
+| `screen` | `k = 0..1, splash?` | drops on the windscreen, never in the middle before the wheel |
+| `runner` | `step = "runs" "in" "out", id = 901, seconds?, shut?` | a fake beside the bus. `in`: `hop` follows, it can be caught at once |
+State: `dim`, `screen`, `runner`.
+
+### A fake that copies one of the crew (`copycat`, `Sim/Copycat`, `client/Later/Copycat`)
+On trip 17, then on every fifth trip from 29 on (`Course.copycat`). It does what somebody of the crew did ten seconds ago and has no effect on anything. Its id is 900. Found, it becomes a fake like the others (`plop`, `hop`, `got`, `boxed`).
+| `copycat` | Data | Draw |
+|---|---|---|
+| `on` | `id, who, animal, stripe, at` | gets on behind the last one, in the coat of `who`: a figure of `Crew` |
+| `at` | `at, job?, item?, seat?, sorry?, wave?` | at most 5 a second: where it is and what it does there |
+| `check` | `by, on, card?` | it stands still and holds up a card |
+| `none` | `user, by` | a real friend was asked: empty paws |
+| `off` | `found?` | gets off and waves; `found`: `plop` follows |
+Jobs (`use`): `check:900`, `grab:900`, `leave:900`, and `check:m<user>` for somebody of the crew. State: `copycat { id, who, animal, stripe, at, job, item, seat, looks: { user }, card? }`. `say` has `by = "copycat"`.
+
 ### Two problems that want opposite things (`clash`, `Sim/Clash`)
 From trip 10 (`CLASH_FROM`) on 7 of 10 Tappers and fires bring a wish of a kid with them, together with their sign. No message of its own: it is a `danger` and a `want`.
 | Danger | Wish | Why not both the plain way | The clever answer |
@@ -451,7 +478,7 @@ From trip 10 (`CLASH_FROM`) on 7 of 10 Tappers and fires bring a wish of a kid w
 The danger ends 14 s (Tapper) or 18 s (fire) after its sign, the kid gives up after 30 s.
 
 ### The control panel (`panel` `silly` `lock` `loose` `rover`, in `Sim/Panel` and so on)
-New things come one a trip (`Tune.*_FROM`); the table for all of them is in `decisions-together.md`, and `tests/news.spec` holds it: heating and window motor 4, things that roll 14, red button and bored kid 15, fuse and a fake at the switches 18, wheel lock 19. `Sim/Dash` is the layout of the switches and the camera of leaning in; the model (`Inside/Switches`) and the specs both read it. Four covers on it are free for headlights, wipers, door and radio.
+New things come one a trip (`Tune.*_FROM`); the table for all of them is in `decisions-together.md`, and `tests/news.spec` holds it: heating and window motor 4, things that roll 14, red button and bored kid 15, fuse and a fake at the switches 18, wheel lock 19. `Sim/Dash` is the layout of the switches and the camera of leaning in; the model (`Inside/Switches`) and the specs both read it. The last row has headlights, wipers, door lock and radio, see below.
 
 | Job | How | Where, within |
 |---|---|---|

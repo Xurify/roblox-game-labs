@@ -125,10 +125,9 @@ local function slab(b: Mesh.Builder, at: CFrame, wide: number, high: number, dee
 end
 
 -- ---------------------------------------------------------------- the panel
-local GAUGE = cf(-0.42, 0.3 - 2 * Dash.CELL, 0.03) -- the two places on the left of the last row
+local GAUGE = cf(-0.72, Dash.LAMP_Y, 0.03) -- before the lamps: both say how much power is in use
+local SMALL = 0.62 -- of the size it is drawn in
 local SWING = 1.15 -- how far the needle goes to each side
-local FLASH =
-	{ v2(0.03, 0.1), v2(-0.065, -0.015), v2(-0.01, -0.015), v2(-0.03, -0.11), v2(0.065, 0.022), v2(0.01, 0.022) }
 local function board(model: Model)
 	local b = Mesh.new()
 	-- a slanted metal desk on a broad foot, so that it stands on the shelf and does not hover over it
@@ -150,8 +149,8 @@ local function board(model: Model)
 			C.cream:Lerp(C.navy, 0.45)
 		)
 	end
-	-- a strip of its own for the lamps, with the sign for power before it
-	slab(f, P * cf(0.11, Dash.LAMP_Y, 0.02), 1.4, 0.24, 0.025, 0.11, C.navy)
+	-- a strip of its own for the lamps, with the gauge before it
+	slab(f, P * cf(0.14, Dash.LAMP_Y, 0.02), 1.34, 0.24, 0.025, 0.11, C.navy)
 	for i, x in Dash.LAMP_X do
 		local r = if i == 4 then 0.075 else 0.1
 		f:lathe(
@@ -161,35 +160,28 @@ local function board(model: Model)
 			C.navy:Lerp(C.cream, 0.25)
 		)
 	end
-	f:extrude(FLASH, 0.03, 0.006, P * cf(-0.7, Dash.LAMP_Y, 0.04), C.coral)
 	-- how much power is in use: green, yellow, red
 	local g = P * GAUGE
-	f:lathe({ v2(0.215, 0), v2(0.22, 0.045), v2(0.19, 0.06), v2(0.185, 0.03), v2(0, 0.03) }, 28, g * UP, {
-		C.navy,
-		C.navy,
-		C.navy,
-		C.cream:Lerp(Color3.new(1, 1, 1), 0.5),
-		C.cream:Lerp(Color3.new(1, 1, 1), 0.5),
-	})
+	local small = SMALL
+	f:lathe(
+		{ v2(0.215 * small, 0), v2(0.22 * small, 0.045), v2(0.19 * small, 0.06), v2(0.185 * small, 0.03), v2(0, 0.03) },
+		28,
+		g * UP,
+		{
+			C.navy,
+			C.navy,
+			C.navy,
+			C.cream:Lerp(Color3.new(1, 1, 1), 0.5),
+			C.cream:Lerp(Color3.new(1, 1, 1), 0.5),
+		}
+	)
 	for k, color in { C.moss, C.mustard, C.coral } do
 		local path = {}
 		for i = 0, 6 do
 			local a = SWING * (1 - 2 * (k - 1 + 0.06 + i / 6 * 0.88) / 3)
-			path[i + 1] = g * v3(-sin(a) * 0.14, cos(a) * 0.14, 0.036)
+			path[i + 1] = g * v3(-sin(a) * 0.14 * small, cos(a) * 0.14 * small, 0.036)
 		end
-		f:tube(path, 0.018, 6, color)
-	end
-	-- the holes of the loudspeaker
-	slab(f, P * cf(0.42, GAUGE.Y, 0.022), 0.74, 0.38, 0.02, 0.12, C.teal)
-	for row = -1, 1 do
-		for i = -3, 3 do
-			f:lathe(
-				{ v2(0.032, 0), v2(0, 0.004) },
-				10,
-				P * cf(0.42 + i * 0.09, GAUGE.Y + row * 0.095, 0.045) * UP,
-				C.navy
-			)
-		end
+		f:tube(path, 0.018 * small, 6, color)
 	end
 	for _, s in Dash.SWITCHES do
 		local at = P * cf(s.x, s.y, 0.022)
@@ -264,6 +256,58 @@ local function capShape(id: string, pale: boolean): Mesh.Builder
 			end
 			b:tube(path, 0.009, 5, ink(C.mustard))
 		end
+	elseif id == "head" then
+		-- a head lamp from the side, and its light
+		local round = {}
+		for i = 0, 10 do
+			local a = pi / 2 + i / 10 * pi
+			round[i + 1] = v2(cos(a) * 0.07 + 0.005, sin(a) * 0.08)
+		end
+		b:extrude(round, 0.02, 0.006, face * cf(-0.01, 0, 0.004), cream)
+		for i = -1, 1 do
+			b:tube({ face * v3(0.03, i * 0.05, 0), face * v3(0.115, i * 0.05 - 0.02, 0) }, 0.012, 5, ink(C.mustard))
+		end
+	elseif id == "wipers" then
+		-- the glass, and what the blade has wiped
+		local rim = {}
+		for i = 0, 10 do
+			local a = pi * (0.16 + i / 10 * 0.68)
+			rim[i + 1] = face * v3(cos(a) * 0.135, sin(a) * 0.135 - 0.07, 0)
+		end
+		table.insert(rim, face * v3(-0.045, -0.022, 0))
+		table.insert(rim, face * v3(0.045, -0.022, 0))
+		table.insert(rim, rim[1])
+		b:tube(rim, 0.012, 5, cream)
+		b:tube({ face * v3(-0.005, -0.07, 0.008), face * v3(0.062, 0.045, 0.008) }, 0.014, 5, ink(C.mustard))
+		b:lathe({ v2(0.022, 0), v2(0, 0.012) }, 10, face * cf(-0.005, -0.07, 0) * UP, ink(C.mustard))
+	elseif id == "door" then
+		-- a padlock
+		b:tube({
+			face * v3(-0.05, 0, 0),
+			face * v3(-0.05, 0.05, 0),
+			face * v3(-0.028, 0.085, 0),
+			face * v3(0.028, 0.085, 0),
+			face * v3(0.05, 0.05, 0),
+			face * v3(0.05, 0, 0),
+		}, 0.014, 6, cream)
+		slab(b, face * cf(0, -0.04, -0.004), 0.16, 0.115, 0.02, 0.022, ink(C.mustard))
+		b:lathe({ v2(0.018, 0), v2(0, 0.004) }, 10, face * cf(0, -0.03, 0.016) * UP, navy)
+		b:tube({ face * v3(0, -0.035, 0.016), face * v3(0, -0.068, 0.016) }, 0.008, 5, navy)
+	elseif id == "radio" then
+		-- two notes that hold hands
+		for x = -1, 1, 2 do
+			b:lathe(
+				{ v2(0.03, 0), v2(0.026, 0.012), v2(0, 0.016) },
+				12,
+				face * cf(x * 0.05 - 0.02, -0.07 + (x + 1) * 0.01, 0) * UP,
+				cream
+			)
+			b:tube({
+				face * v3(x * 0.05 + 0.006, -0.07 + (x + 1) * 0.01, 0.004),
+				face * v3(x * 0.05 + 0.006, 0.065 + (x + 1) * 0.01, 0.004),
+			}, 0.01, 5, cream)
+		end
+		b:tube({ face * v3(-0.044, 0.066, 0.004), face * v3(0.056, 0.086, 0.004) }, 0.017, 5, cream)
 	else
 		-- a window with its pane on the way up
 		b:box(v3(0.18, 0.18, 0.012), 0.004, face * cf(0, 0, 0.002), navy)
@@ -461,12 +505,12 @@ function Switches.build(model: Model): Board
 		out.lamps[i] = l
 	end
 	local n = Mesh.new()
-	n:tube({ v3(0, -0.03, 0), v3(0, 0.125, 0) }, 0.012, 6, C.navy)
-	n:lathe({ v2(0.034, -0.01), v2(0.03, 0.016), v2(0, 0.02) }, 12, UP, C.navy)
+	n:tube({ v3(0, -0.03 * SMALL, 0), v3(0, 0.125 * SMALL, 0) }, 0.01, 6, C.navy)
+	n:lathe({ v2(0.024, -0.01), v2(0.021, 0.016), v2(0, 0.02) }, 12, UP, C.navy)
 	local needle = Art.loose(n, model, "PowerNeedle", { smooth = 45 })
 	if needle then
 		needle.part.CastShadow = false
-		needle.part.CFrame = P * GAUGE * cf(0, -0.02, 0.05) * ang(0, 0, SWING) * needle.off
+		needle.part.CFrame = P * GAUGE * cf(0, -0.012, 0.05) * ang(0, 0, SWING) * needle.off
 		out.needle = { part = needle.part, off = needle.off, k = 0, want = 0 }
 	end
 	local plug = Mesh.new()
@@ -503,7 +547,16 @@ function Switches.set(b: Board, panel: any, open: { [number]: boolean })
 			light(c, panel.rows[row] == true)
 		end
 	end
-	local later: { [string]: boolean } = { windows = panel.windows, lock = panel.lock, red = panel.red }
+	local more = panel.more or { has = {} }
+	local later: { [string]: boolean } = {
+		windows = panel.windows,
+		lock = panel.lock,
+		red = panel.red,
+		head = more.has.head == true,
+		wipers = more.has.wipers == true,
+		door = more.has.bolt == true,
+		radio = more.has.radio == true,
+	}
 	for id, has in later do
 		if b.caps[id] then
 			there(b.caps[id], has)
@@ -511,6 +564,11 @@ function Switches.set(b: Board, panel: any, open: { [number]: boolean })
 	end
 	if b.caps.windows then
 		light(b.caps.windows, panel.motor)
+	end
+	for id, on in { head = more.head, wipers = more.wipers, door = more.bolt, radio = more.radio } :: { [string]: any } do
+		if b.caps[id] then
+			light(b.caps[id], on == true)
+		end
 	end
 	for i, p in b.lamps do
 		lamp(p, not panel.out and i <= panel.used, ON)
@@ -565,7 +623,7 @@ function Switches.step(b: Board, dt: number, t: number)
 		if math.abs(n.want - n.k) < 0.004 then
 			n.k = n.want
 		end
-		n.part.CFrame = P * GAUGE * cf(0, -0.02, 0.05) * ang(0, 0, SWING * (1 - 2 * n.k)) * n.off
+		n.part.CFrame = P * GAUGE * cf(0, -0.012, 0.05) * ang(0, 0, SWING * (1 - 2 * n.k)) * n.off
 	end
 	for _, g in b.glows do
 		if g.k ~= g.want then

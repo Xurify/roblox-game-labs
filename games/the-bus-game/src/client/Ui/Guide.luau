@@ -343,6 +343,9 @@ Guide.SECONDS = {
 	urg_sack = 22,
 	urg_fuse = 20,
 	urg_lock = 3,
+	urg_bolt = 3,
+	urg_dark = 2,
+	urg_run = 3,
 }
 local since: { [string]: number } = {}
 function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boolean?): { Alarm }
@@ -441,6 +444,15 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		end
 		if state.lock and state.lock.soon and not state.driver then
 			add("urg_lock", "lock", P.DRIVER.Position)
+		end
+		local more = state.panel and state.panel.more
+		if more and more.bolt and state.phase == "stop" then
+			add("urg_bolt", "bolt", P.PANEL.Position)
+		elseif state.runner and more and more.has.bolt and not more.bolt then
+			add("urg_run", "run", P.PANEL.Position)
+		end
+		if more and state.dim and more.has.head and not more.head and not state.panel.out then
+			add("urg_dark", "dark", P.PANEL.Position)
 		end
 		if state.late then
 			add("urg_late", "late", P.BACK_LOCK.Position)
