@@ -1,0 +1,40 @@
+# Decisions: everything on one branch
+
+What had to be decided when all branches of the bus came together on `test/bus-all-together` (2026-12-25). Labels as in [`docs/DECISIONS.md`](../../../docs/DECISIONS.md).
+
+## Which trip brings what
+Rule of the owner: at most one new thing a trip, trips 1 and 2 calm, and the five sightings of the story and trip 20 stay where they are. The branches together had three new things on trips 3, 8, 11 and 12. The danger, the visitor and the road of a trip come from [`wear.md`](wear.md) and [`story.md`](story.md); they were there before and stay. "New" is what the branches added. `tests/news.spec.luau` holds this table and `Tune` together.
+
+| Trip | Danger, visitor, road (as before) | New from the branches | was on trip |
+|---|---|---|---|
+| 1 | first fake, fallen tree | nothing | |
+| 2 | the Hitchhiker, flat tire | **drawing** | 2 |
+| 3 | kid in the costume, the bridge is gone, damp blankets | *story: first thing in the sky* | |
+| 4 | the Tapper, gas station, copies | **the switches: seat heating and window motor** | 2 and 4 |
+| 5 | fire in the cocoa machine, the boss, big storm | **dirt stays, and so do forgotten things** | 3 |
+| 6 | the boat, leaks | *story* | |
+| 7 | the engine boils | **bolder fakes, smaller signs on them** | 3 and 6 |
+| 8 | the door jams | **the kids' own things and the shelves** | 7, 8 and 14 |
+| 9 | headlamps out | *story* | |
+| 10 | Nikita, big storm | **two problems that want opposite things** | 7 |
+| 11 | the first dive, fish kids | **cold or sick** | 6 |
+| 12 | | **fakes without any sign, some with a right card, some that draw** | 11 |
+| 13 | everything under water | *story*. From here on a fish or shark may be a fake: the end of a protection, nothing to learn | 13 |
+| 14 | | **things roll down the aisle and fall from the shelves** | 10 and 12 |
+| 15 | big storm | **the red button and the bored kid who walks to it** | 8 and 11 |
+| 16 | the wings | **a kid stiff with cold** | 3 |
+| 17 | | *story* | |
+| 18 | | **the fuse, and a fake at the switches who blows it** | 5 and 12 |
+| 19 | | **the wheel lock** | 9 |
+| 20 | the second bus | *story* | |
+| 22 | twists, from 21 on | **a fake says that something is his** | 17 |
+
+| Decision | Why | How strong | What speaks against it |
+|---|---|---|---|
+| Things that belong together count as one: heating and window motor are both switches, the bored kid walks to the red button, a fake at the switches blows the fuse | There are twenty new things for thirteen free trips. Each pair is one story for whoever plays | we | trip 8 has the most to understand: big things, a teddy on a lap, the shelf |
+| Drawing is the new thing of trip 2, the heating moves to 4 | Drawing has no clock and no loss, so trip 2 stays calm | **Owner** for "calm", we for which one | |
+| Problems moved later, not away: frozen kids to 16, cold or sick to 11, the fuse to 18, the lock to 19 | High up in the cold fits a kid that is stiff with cold. Endless trips need something new after trip 10 | Guess | Many players never get that far. If one of these should be seen early, swap it with the shelves or the dirt |
+| The Tester panel starts any of them on any trip | the owner has to see them without playing 19 trips | we | |
+
+## Fakes with a right card
+The branch with the cards said "every fake has a mistake on its card", the branch with the bolder fakes "from trip 11 on only the behavior tells". Both hold now: up to trip 11 every card of a fake has a mistake. From trip 12 on 4 of 10 have none, never more than one gets on with it a trip, and never twice in a row for the same one. Each of them still plays pranks, looks at the driver, gets bolder, makes a blanket hover and draws a wrong house (**Owner**; the 4 of 10 is a Guess). Specs in `tests/check.spec.luau`.

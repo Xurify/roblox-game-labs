@@ -1,6 +1,7 @@
 --!strict
 --[[ Papers: the bus cards. What stands on one, what is wrong with it, and which fake gets which mistake. An honest card is always
-right, and every fake that sits there as a kid has a card with at least one mistake, so a card that is right means a real kid.
+right. At first every fake that sits there as a kid has a card with at least one mistake. From Tune.CLEVER_FROM on
+some have a card without one (fault "none"): those are only told by how they behave or by what they draw.
 
   Papers.deal(plan, secret)          the last step of Plan.make: a mistake for every fake, never the same kind for all of a trip
   Papers.copy(plan, id, turn, rider, last?) -> card, fault    for a fake that changes into somebody on the way
@@ -9,11 +10,13 @@ right, and every fake that sits there as a kid has a card with at least one mist
   Papers.public(plan) -> plan        what the clients get: without the cards nobody has shown yet
 The same seed deals the same cards. A generator of its own: the rest of a trip stays as it was. ]]
 local Rng = require("./Rng")
+local Tune = require("./Tune")
 local Town = require("../Town")
 
 local Papers = {}
 
 Papers.FAULTS = { "photo", "colour", "number" }
+Papers.NONE = "none"
 -- numbers no house of the town has
 Papers.STRAY = { 2, 6, 19, 26, 33, 38, 44, 55, 61, 67, 75, 88, 93, 99 }
 
@@ -93,6 +96,9 @@ end
 -- the card of this rider with one mistake of this kind. When that kind cannot be made today it is another one
 function Papers.forge(plan: any, rng: any, rider: any, fault: string): (any, string)
 	local card = Papers.honest(rider)
+	if fault == Papers.NONE then
+		return card, fault
+	end
 	if fault == "photo" then
 		local kid = stranger(plan, rng, rider)
 		if kid then
@@ -116,6 +122,10 @@ function Papers.forge(plan: any, rng: any, rider: any, fault: string): (any, str
 	return card, "number"
 end
 
+local function clever(plan: any, rng: any): boolean
+	return plan.trip >= Tune.CLEVER_FROM and rng:chance(Tune.CLEVER)
+end
+
 function Papers.copy(plan: any, id: number, turn: number, rider: any, last: string?): (any, string)
 	local rng = Rng.new(plan.seed * 263 + plan.trip * 4481 + id * 59 + turn * 7)
 	local can = {}
@@ -124,7 +134,11 @@ function Papers.copy(plan: any, id: number, turn: number, rider: any, last: stri
 			table.insert(can, fault)
 		end
 	end
-	return Papers.forge(plan, rng, rider, rng:pick(can))
+	local fault = rng:pick(can)
+	if last ~= Papers.NONE and clever(plan, rng) then
+		fault = Papers.NONE
+	end
+	return Papers.forge(plan, rng, rider, fault)
 end
 
 function Papers.deal(plan: any, secret: any)
@@ -135,7 +149,7 @@ function Papers.deal(plan: any, secret: any)
 	end
 	local kinds, last = 0, nil :: string?
 	local deck = rng:shuffle(table.clone(Papers.FAULTS))
-	local n = 0
+	local n, sly = 0, false
 	everybody(plan, function(w)
 		local a = fakes[w.rider.id]
 		if not a then
@@ -159,17 +173,20 @@ function Papers.deal(plan: any, secret: any)
 			end
 			a.fault = fault
 		else
+			if not sly and clever(plan, rng) then
+				sly, fault = true, Papers.NONE -- one of them a trip is enough
+			end
 			w.card, a.fault = Papers.forge(plan, rng, w.rider, fault)
 		end
-		if a.fault ~= last then
+		if a.fault ~= last and a.fault ~= Papers.NONE then
 			kinds, last = kinds + 1, a.fault
 		end
 	end)
 	-- when a kind could not be made two may have got the same one
-	if kinds == 1 and n > 1 then
+	if kinds == 1 and n > (if sly then 2 else 1) then
 		everybody(plan, function(w)
 			local a = fakes[w.rider.id]
-			if a and not a.real then
+			if a and not a.real and a.fault ~= Papers.NONE then
 				w.card, a.fault = Papers.forge(plan, rng, w.rider, if last == "number" then "colour" else "number")
 			end
 		end)

@@ -394,7 +394,7 @@ The same `story` messages, `id = "lana" "nika" "greta" "sky" "benno"`. Here the 
 Jobs: `story:clasp tape hang lamp proof drawing give keep tell`. State: `lean`, `choice = "back" "keep"`, `saw`, `benno`, `tale.leg`; `plan.town = { sill, lamp }` for what hangs in the town. `fakes` is now `back` or `ship`; `home` and `stay` are old saves.
 
 ### Stiff with cold (`frozen`, `Sim/Frozen`)
-From trip 3 in half of the storm waves; with one or two players only after the last kid at the curb. **It stays in its seat** (since 2026-12-25; before that somebody carried it to the heater, and the heater at the drying rack now only dries blankets). 25 s on the clock. The heating of its row thaws it in 10 s, a blanket or a cocoa (`kid:<id>`) in 10 s, both together in 5. Too late: a block of ice in its seat, which the same warm things thaw in twice the time. Nobody tosses it out any more.
+From trip 16 (`FROZEN_FROM`) in half of the storm waves; with one or two players only after the last kid at the curb. **It stays in its seat** (since 2026-12-25; before that somebody carried it to the heater, and the heater at the drying rack now only dries blankets). 25 s on the clock. The heating of its row thaws it in 10 s, a blanket or a cocoa (`kid:<id>`) in 10 s, both together in 5. Too late: a block of ice in its seat, which the same warm things thaw in twice the time. Nobody tosses it out any more.
 | Message | Data | Draw |
 |---|---|---|
 | `frozen` | `id, seconds` | figure `frozen(1)`; `signs:ring(figure, seconds)` = a ring over its head that runs out, 2.3 studs and never below 38 px (until 2026-12-25 only the stand-in signs had it), `ring(figure, nil)` = away; want `frozen` = the patch with the snowflake; moment `frozen` |
@@ -404,7 +404,7 @@ From trip 3 in half of the storm waves; with one or two players only after the l
 In `state.riders`: `frozen`, `iced`, `thaw`.
 
 ### A fake that nobody finds (`bold`, `Sim/Bold`), and what gives it away (`tells`, `Sim/Tells`)
-From trip 3 on a fake climbs one step with each mischief, about every 12 s: a lamp, the kid beside it, the front. In a quarter of the cases it is one of the old pranks instead, and trips 1 and 2 only have those. A thing turns into a kid before it walks. In the storm (`caught`) it goes back to its seat.
+From trip 7 (`BOLD_FROM`) on a fake climbs one step with each mischief, about every 12 s: a lamp, the kid beside it, the front. In a quarter of the cases it is one of the old pranks instead, and trips 1 to 6 only have those. A thing turns into a kid before it walks. In the storm (`caught`) it goes back to its seat.
 | Message | Data | Draw |
 |---|---|---|
 | `bold` | `step = "lamp", n, seconds` | this lamp stutters; then the usual `lamp`. With `off`: somebody caught it, the lamp stays on |
@@ -416,7 +416,7 @@ From trip 3 on a fake climbs one step with each mischief, about every 12 s: a la
 Job: `grab:<id>` as always, within 7 of where it stands. `mischief` has two more words, `lamp` and `scare`.
 
 ### Cold or sick (`ail`, `Sim/Ail`)
-From trip 6 on 4 of 10 kids that shiver are not `cold` but `sick`. Over both hangs the patch `shiver`; in the sentence they say half of them only shiver. In a draught it is always cold. Jobs: `medicine` (take, or put back) within 5 of `BusPlan.MEDICINE`, then `kid:<id>`.
+From trip 11 (`AIL_FROM`) on 4 of 10 kids that shiver are not `cold` but `sick`. Over both hangs the patch `shiver`; in the sentence they say half of them only shiver. In a draught it is always cold. Jobs: `medicine` (take, or put back) within 5 of `BusPlan.MEDICINE`, then `kid:<id>`.
 | | You see | Helps |
 |---|---|---|
 | `cold` | blue nose with a frozen drop, clouds of breath, rubs its arms | blanket |
@@ -429,7 +429,7 @@ From trip 6 on 4 of 10 kids that shiver are not `cold` but `sick`. Over both han
 Seat heating is a third way for a cold one. It does nothing for a sick one, so a kid that still shivers in a warm row is sick.
 
 ### Two problems that want opposite things (`clash`, `Sim/Clash`)
-From trip 7 on 7 of 10 Tappers and fires bring a wish of a kid with them, together with their sign. No message of its own: it is a `danger` and a `want`.
+From trip 10 (`CLASH_FROM`) on 7 of 10 Tappers and fires bring a wish of a kid with them, together with their sign. No message of its own: it is a `danger` and a `want`.
 | Danger | Wish | Why not both the plain way | The clever answer |
 |---|---|---|---|
 | Tapper | the kid beside his window is `hot` | he goes when the curtain is shut, and behind a shut curtain a window cools nobody (true on every trip) | the window across the aisle |
@@ -437,7 +437,7 @@ From trip 7 on 7 of 10 Tappers and fires bring a wish of a kid with them, togeth
 The danger ends 14 s (Tapper) or 18 s (fire) after its sign, the kid gives up after 30 s.
 
 ### The control panel (`panel` `silly` `lock` `loose` `rover`, in `Sim/Panel` and so on)
-New things come one a trip (`Tune.*_FROM`): heating 2, window motor 4, fuse 5, red button 8, wheel lock 9, things that roll 10, the bored kid 11, a fake at the switches 12. They skip 3, 6 and 7, where `bold`, `ail` and `clash` begin. `Sim/Dash` is the layout of the switches and the camera of leaning in; the model (`Inside/Switches`) and the specs both read it. Four covers on it are free for headlights, wipers, door and radio.
+New things come one a trip (`Tune.*_FROM`); the table for all of them is in `decisions-together.md`, and `tests/news.spec` holds it: heating and window motor 4, things that roll 14, red button and bored kid 15, fuse and a fake at the switches 18, wheel lock 19. `Sim/Dash` is the layout of the switches and the camera of leaning in; the model (`Inside/Switches`) and the specs both read it. Four covers on it are free for headlights, wipers, door and radio.
 
 | Job | How | Where, within |
 |---|---|---|

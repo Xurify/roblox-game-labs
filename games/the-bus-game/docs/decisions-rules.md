@@ -1,5 +1,7 @@
 # Decisions: rules (2026-12-24, by night)
 
+**The trips on which things begin are out of date here:** the table that counts is in [`decisions-together.md`](decisions-together.md).
+
 Short, with the reason and the number. What the owner said comes from `design.md`, `people.md`, `wear.md`, `what-connects.md`.
 
 ## Round 1

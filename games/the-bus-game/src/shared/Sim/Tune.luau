@@ -215,7 +215,7 @@ Tune.ROOF_COURAGE = 5 -- a second under the roof
 Tune.TOILET = 0.4 -- one kid needs the little house, so often a station comes
 Tune.LOO = 9
 
-Tune.FROZEN_FROM = 3 -- from this trip on one kid may get stiff with cold in the wave
+Tune.FROZEN_FROM = 16 -- from this trip on one kid may get stiff with cold in the wave
 Tune.FROZEN = 0.5 -- ... in so many waves
 Tune.ICE_CHILL = 0.008 -- how fast the mood sinks beside a block of ice, per second
 Tune.ICE_FINE = 15 -- coins, when the boss sees one
@@ -225,15 +225,15 @@ Tune.THAW_ICE = 2 -- so much longer for a block of ice
 Tune.TAP_SONG = 9 -- a Tapper who is a friend taps the song for so long
 
 -- ---------------------------------------------------------------- the control panel (Sim/Panel, Silly, Lock, Loose, Rover)
--- one new thing a trip. Trips 1 and 2 stay calm: the heating of trip 2 can neither get too hot nor blow a fuse
-Tune.HEAT_FROM = 2
+-- one new thing a trip (docs/decisions-together.md, tests/news.spec). On its first trip the heating never gets too hot
+Tune.HEAT_FROM = 4
 Tune.MOTOR_FROM = 4
-Tune.FUSE_FROM = 5 -- before that a fourth switch only clicks and stays off
-Tune.RED_FROM = 8
-Tune.LOCK_FROM = 9
-Tune.LOOSE_FROM = 10
-Tune.ROVER_FROM = 11
-Tune.FIDDLE_FROM = 12
+Tune.FUSE_FROM = 18 -- before that a fourth switch only clicks and stays off
+Tune.RED_FROM = 15
+Tune.LOCK_FROM = 19
+Tune.LOOSE_FROM = 14
+Tune.ROVER_FROM = 15
+Tune.FIDDLE_FROM = 18
 Tune.PRESS_GAP = 0.2 -- seconds between two presses of one player
 Tune.POWER, Tune.POWER_MORE = 3, 4 -- lamps, without and with the part "fuse4"
 Tune.HEAT_UP, Tune.HEAT_DOWN = 3, 10 -- seconds until a row is warm, and cold again
@@ -368,7 +368,7 @@ Tune.WRECK_FLIES = 9
 
 -- ---------------------------------------------------------------- harder in a fun way (docs/decisions-trouble.md, 2026-12-25)
 -- a fake nobody finds gets bolder with every mischief (Sim/Bold)
-Tune.BOLD_FROM = 3 -- trip
+Tune.BOLD_FROM = 7 -- trip
 Tune.BOLD_PRANK = 0.25 -- so often it is one of the old pranks instead, and the next step comes after half the time
 Tune.BOLD_EVERY = 12 -- seconds from one step to the next. What it had dared stays dared when it gets away and hides again
 Tune.BOLD_SIGN = 5 -- the lamp flickers, or it whispers to its neighbour, so long before it happens
@@ -378,17 +378,21 @@ Tune.BOLD_LEFT = 9 -- not when the next stop is nearer than this, in seconds
 -- what gives it away while it sits there (Sim/Tells): plain at first, then small, then nothing
 Tune.TELL_FIRST = 7 -- seconds after it has sat down
 Tune.TELLS = {
-	{ till = 5, signs = { { id = "feeler", every = 16, seconds = 4 } } },
-	{ till = 10, signs = { { id = "patch", every = 20, seconds = 3 }, { id = "tail", every = 20, seconds = 3 } } },
+	{ till = 6, signs = { { id = "feeler", every = 16, seconds = 4 } } },
+	{ till = 11, signs = { { id = "patch", every = 20, seconds = 3 }, { id = "tail", every = 20, seconds = 3 } } },
 } :: { { till: number, signs: { { id: string, every: number, seconds: number } } } }
+-- better fakes: some have found a card without a mistake (Sim/Papers). They still play pranks, look at the driver, make a blanket
+-- hover and draw a wrong house
+Tune.CLEVER_FROM = 12 -- trip
+Tune.CLEVER = 0.4 -- the chance for each. One at most gets on with it, and nobody has it twice in a row
 -- cold or sick (Sim/Ail)
-Tune.AIL_FROM = 6 -- trip
+Tune.AIL_FROM = 11 -- trip
 Tune.SICK = 0.4 -- of the kids that shiver
 Tune.WORSE = 5 -- seconds after the wrong thing in which nothing helps
 Tune.WORSE_MOOD = 0.12
 Tune.WORSE_LEFT = 14 -- ... and at least so long until it gives up
 -- two problems that want opposite things (Sim/Clash)
-Tune.CLASH_FROM = 7 -- trip. By then everybody has met the Tapper and the fire alone
+Tune.CLASH_FROM = 10 -- trip. By then everybody has met the Tapper and the fire alone
 Tune.CLASH = 0.7 -- of the Tappers and the fires after that
 Tune.CLASH_LEAD = 5 -- seconds on the storm for whoever gets both right
 Tune.CLASH_FOAM = 10 -- seconds without cocoa after the foam
@@ -396,13 +400,13 @@ Tune.CLASH_FOAM = 10 -- seconds without cocoa after the foam
 Tune.FAKES_FROM = { goldfish = 13, pufferfish = 13, seahorse = 13, shark = 13 } :: { [string]: number }
 -- ---------------------------------------------------------------- the kids' own things and the shelves (Sim/Shelf)
 Tune.SHELF = {
-	-- One new thing on each of these trips, and none of them on a trip that brings something else for sure (docs/decisions-rules.md)
-	BIG_FROM = 7, -- one kid with one big thing
+	-- which trip has what: docs/decisions-together.md
+	BIG_FROM = 8, -- one kid with one big thing
 	OWN_FROM = 8, -- some hug a teddy or their bag
-	FALL_FROM = 12, -- wild driving shakes things down
-	PARK_FROM = 14, -- a blanket or the extinguisher goes up, too
-	TRICK_FROM = 17, -- a fake says that something is his
-	KEPT_FROM = 3, -- what was forgotten lies there again. Trips 1 and 2 stay calm
+	FALL_FROM = 14, -- wild driving shakes things down
+	PARK_FROM = 8, -- a blanket or the extinguisher goes up, too
+	TRICK_FROM = 22, -- a fake says that something is his
+	KEPT_FROM = 5, -- what was forgotten lies there again. Trips 1 and 2 stay calm
 	BIG = { 0.5, 0.8, 0.8, 0.8 }, -- so many of the later trips have a big thing at all: alone everything takes longer
 	BIG_MOST = { 1, 2, 3, 3 }, -- on one trip, for 1 to 4 players
 	OWN_MOST = 2,
@@ -455,7 +459,7 @@ Tune.KEEP_MOOD = 0.5 -- whoever had a bad ride leaves nothing
 
 -- ---------------------------------------------------------------- what is left behind in the bus (Sim/Mess)
 Tune.MESS = {
-	FROM = 3, -- before this trip there are only puddles, and Lou takes them away
+	FROM = 5, -- before this trip there are only puddles, and Lou takes them away
 	MOST = 8, -- spots in the whole bus
 	PUDDLES = 4, -- wet ones that a trip makes
 	APART = 2.3, -- studs between two of them
@@ -494,7 +498,7 @@ Tune.DRAW_NEED = 16 -- seconds, then it finds another way
 Tune.DRAW_SHARPEN = 1.6
 Tune.DRAW_POSE = 3
 Tune.DRAW_GAP = 30 -- until somebody else wants to
-Tune.DRAW_FAKES = 11 -- trip. From here on a fake shows itself only by what it does
+Tune.DRAW_FAKES = 12 -- trip. From here on a fake shows itself only by what it does
 -- ---------------------------------------------------------------- fish kids (trips 11 to 15)
 Tune.FISH_FROM = 11 -- one house of fish on this trip, two on the ones after it
 Tune.BOWL = { 38, 60 } -- seconds until a bowl has sunk by one step, at random between these. Two steps, then it asks

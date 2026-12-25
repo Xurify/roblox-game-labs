@@ -25,7 +25,7 @@ end
 -- on the road, nobody on board, and nothing happens by itself
 local function road(o: any): (any, (number) -> { any })
 	local plan, secret = Plain.Sample.plan()
-	plan.trip = o.trip or 4
+	plan.trip = o.trip or 5
 	secret.aliens = {}
 	local crew = {}
 	for _, user in o.users or { 1, 2 } do
@@ -209,7 +209,7 @@ return function(t: any)
 
 	-- ------------------------------------------------------------ 2. it stays
 	t.test("what lies about is there on the next trip, with the same number, and in the save", function()
-		local r, data = run(4)
+		local r, data = run(Tune.MESS.FROM)
 		local trip = r.trip
 		trip.phase = "road"
 		trip.PIECES.mess.lay(trip, "cocoa", vector.create(1, 0, 3))
@@ -218,21 +218,21 @@ return function(t: any)
 		r:step(0.05)
 		t.eq(#data.dirt, 2, "saved at once")
 		home(r)
-		t.eq(r.number, 5)
+		t.eq(r.number, Tune.MESS.FROM + 1)
 		t.ok(r.trip ~= trip, "a new trip")
 		t.eq(#r.trip.mess, 2)
 		t.eq(r.trip.mess[1].id, trip.mess[1].id)
 		t.eq(r.trip.mess[2].seat, 5)
 		t.eq(r.trip:state().mess[1].what, "cocoa")
 		-- they leave, and come back into another bus
-		local later = run(4, Profile.read(data).dirt)
+		local later = run(Tune.MESS.FROM, Profile.read(data).dirt)
 		t.eq(#later.trip.mess, 2)
 		t.eq(later.trip.mess[1].what, "cocoa")
 		t.near(later.trip.mess[1].at.Z, 3, 0.06)
 		t.eq(later.trip.mess[2].seat, 5)
 	end)
 	t.test("the road is changed or a friend comes: the same spots, the same numbers", function()
-		local r = run(4, { "paws:10:-110", "sticky:3" })
+		local r = run(Tune.MESS.FROM, { "paws:10:-110", "sticky:3" })
 		local ids = { r.trip.mess[1].id, r.trip.mess[2].id }
 		r:join(2, Profile.new())
 		t.eq(#r.trip.mess, 2)

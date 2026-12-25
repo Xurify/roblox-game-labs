@@ -1,5 +1,7 @@
 # Decisions: trouble, dangers and storm
 
+**The trips on which things begin are out of date here:** the table that counts is in [`decisions-together.md`](decisions-together.md).
+
 Real trips by the test player in the night of 2026-12-24, all trip 1, alone, in the hidden test Studio at about 7 to 15 frames a second. Five trips: dark lamps, a boiling kettle, twice a flat tyre, a jammed door. **The last one went to its end: door freed, pond crossed on planks, storm wave with the evening in front, back in the workshop, exit code 0, no script error.** To get there the test button put courage back several times, and two lines of the play script had to be corrected on this computer (see the end). The four before did not get to the end: once the time ran out, once the driver ran out of courage (my own test button had taken it), twice I stopped the trip myself. In them tyre, kettle and lamps were repaired without a script error. The Hitchhiker was met in an earlier trip the same night. The Tapper, the fire, all kind answers, the birch and breaking out of the storm have run in the demo scenes only. "Measured by us" means: seen in a picture or a log line of those runs. No person has played it yet, no sound of this part exists yet, and the frame rate on a normal computer or a phone was not measured.
 
 ## How it works

@@ -122,7 +122,7 @@ return function(H: any): any
 	end
 	-- the tester panel: a fake with this mistake on its card sits in the bus
 	function Check.test(self: any, what: string, fault: any): boolean?
-		if what ~= "fault" or not table.find(Papers.FAULTS, fault) then
+		if what ~= "fault" or fault ~= Papers.NONE and not table.find(Papers.FAULTS, fault) then
 			return nil
 		end
 		for _, a in self.aliens do

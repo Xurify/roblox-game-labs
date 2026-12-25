@@ -1,6 +1,6 @@
 --!strict
---[[ Tells: what gives a fake away while it sits there as a kid (the owner, 2026-12-25). On the first five trips one plain sign, a feeler
-that comes up out of its cap; on the next five two small ones in turn, a flap of paper that hangs from its cheek, and a tail; from trip 11 on nothing
+--[[ Tells: what gives a fake away while it sits there as a kid (the owner, 2026-12-25). On the first six trips one plain sign, a feeler
+that comes up out of its cap; on the next five two small ones in turn, a flap of paper that hangs from its cheek, and a tail; from trip 12 on nothing
 but how it behaves. A kid never shows any of them. Everybody inside can see every sign, so it goes to everybody.
 A piece of Sim/Trip: H is what Trip lends it. ]]
 local Rng = require("./Rng")

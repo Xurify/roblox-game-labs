@@ -13,6 +13,7 @@ local Profile = require("./Profile")
 local Rng = require("./Rng")
 local Kyuti = require("./Kyuti")
 local Run = require("./Run")
+local Tune = require("./Tune")
 local Stories = require("./Stories") :: any
 
 local Crews = {}
@@ -62,6 +63,7 @@ type Crew = {
 	claims: { [string]: { [number]: boolean } },
 	chase: { id: number, at: any, t: number }?,
 	hint: { [string]: number }, -- evidence: "12" a passenger, "t140" a thing
+	right: { [string]: boolean }, -- its card was right, which says little from trip 11 on: only what it does counts now
 	honest: { [string]: boolean },
 	alert: number, -- somebody is on board who does not belong
 	seen: { [number]: boolean },
@@ -76,11 +78,13 @@ local function crewOf(run: any): Crew
 	if old then
 		return old
 	end
-	local c: Crew = { claims = {}, hint = {}, honest = {}, alert = 0, seen = {}, knows = {}, twins = nil, looks = {} }
+	local c: Crew =
+		{ claims = {}, hint = {}, right = {}, honest = {}, alert = 0, seen = {}, knows = {}, twins = nil, looks = {} }
 	crews[run] = c
 	return c
 end
 
+local RIGHT = 2 -- so much has a kid with a right card to have done before a bot takes it for a fake
 local function flat(a: any, b: any): number
 	local x, z = a.X - b.X, a.Z - b.Z
 	return math.sqrt(x * x + z * z)
@@ -212,7 +216,7 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	elseif topic == "state" then
 		if d.state.phase == "workshop" and d.state.boxed == 0 and #d.state.riders == 0 then
 			crew.hint, crew.honest, crew.alert, crew.chase, crew.seen, crew.twins = {}, {}, 0, nil, {}, nil
-			crew.looks = {}
+			crew.looks, crew.right = {}, {}
 		end
 		Bot.stop(self)
 	elseif topic == "phase" then
@@ -234,7 +238,7 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	elseif topic == "change" and sharp then
 		crew.alert = trip.t
 		local key = if d.thing then "t" .. d.thing.id else tostring(d.id)
-		crew.hint[key], crew.honest[key] = 0, nil
+		crew.hint[key], crew.honest[key], crew.right[key] = 0, nil, nil
 		if self.at.X < 9 and self.rng:chance(style.watch) then
 			crew.hint[key] = 1.5
 		end
@@ -598,10 +602,20 @@ local function look(self: Bot, id: number)
 		-- side by side it is easier than at the door, and who has seen it change does not need the card
 		grab = self.rng:chance((1 + style.card) / 2) or (crew.hint[key] or 0) >= 2
 	else
+		local seen = crew.hint[key] or 0
 		grab = self.rng:chance((1 - style.card) * 0.15)
-		crew.honest[key] = not grab or nil
+		if trip.plan.trip >= Tune.CLEVER_FROM then
+			-- a right card does not clear it: what it has done stays in mind
+			grab = grab or seen >= RIGHT
+			crew.right[key] = true
+			crew.hint[key] = if grab then nil else seen
+		else
+			crew.honest[key] = not grab or nil
+		end
 	end
-	crew.hint[key] = nil
+	if not crew.right[key] then
+		crew.hint[key] = nil
+	end
 	Bot.act(self, "use", (if grab then "grab:" else "leave:") .. key)
 	sleep(self, 0.3)
 end
@@ -1007,7 +1021,7 @@ function Bot.tasks(self: Bot): { Task }
 	if not chase then
 		local best, top = nil :: string?, style.sure
 		for key, k in crew.hint do
-			if k >= top and k > 0 then
+			if k >= (if crew.right[key] then math.max(top, RIGHT) else top) and k > 0 then
 				best, top = key, k
 			end
 		end
@@ -1033,7 +1047,12 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		elseif phase == "road" and not me.item and self.rng:chance(style.glance) then
 			for id, r in trip.riders do
-				if not crew.honest[tostring(id)] and not r.want and trip.t > r.busy then
+				if
+					not crew.honest[tostring(id)]
+					and not crew.right[tostring(id)]
+					and not r.want
+					and trip.t > r.busy
+				then
 					add("glance", bus.SEATS[r.seat].at.Position, 2.2, function()
 						look(self, id)
 					end)

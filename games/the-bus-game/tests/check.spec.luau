@@ -79,73 +79,118 @@ local function beside(trip: any, user: number, id: number)
 end
 
 return function(t: any)
-	t.test("500 plans: the card of an honest kid is always right, the card of a fake never is", function()
-		local honest, kinds, waves = 0, { photo = 0, colour = 0, number = 0 }, 0
-		for seed = 1, 500 do
-			local plan, secret = make(seed)
-			local route, fakes, seen = Papers.route(plan), {}, {}
-			for _, a in secret.aliens do
-				fakes[a.rider] = a
-			end
-			everybody(plan, function(w, wave)
-				t.eq(w.card.id, w.rider.id)
-				local wrong = Papers.wrong(w.rider, w.card, route)
-				local a = fakes[w.rider.id]
-				if not a then
-					honest += 1
-					t.eq(next(wrong), nil, `seed {seed}, {w.rider.kid}: an honest card has a fault`)
-					t.eq(w.card.number, nil)
-					return
+	t.test(
+		"500 plans: the card of an honest kid is always right, up to trip 11 the card of a fake never is",
+		function()
+			local honest, kinds, waves = 0, { photo = 0, colour = 0, number = 0 }, 0
+			local sly = 0
+			for seed = 1, 500 do
+				local plan, secret = make(seed)
+				local route, fakes, seen, mine = Papers.route(plan), {}, {}, 0
+				for _, a in secret.aliens do
+					fakes[a.rider] = a
 				end
-				t.ok(wrong[a.fault], `seed {seed}: the fault {a.fault} is to be seen`)
-				if a.real then
-					t.eq(w.card.kid, a.real, "it still has the card of the kid under the tree")
-				else
-					waves += 1
-					local n = 0
-					for _ in wrong do
-						n += 1
+				everybody(plan, function(w, wave)
+					t.eq(w.card.id, w.rider.id)
+					local wrong = Papers.wrong(w.rider, w.card, route)
+					local a = fakes[w.rider.id]
+					if not a then
+						honest += 1
+						t.eq(next(wrong), nil, `seed {seed}, {w.rider.kid}: an honest card has a fault`)
+						t.eq(w.card.number, nil)
+						return
 					end
-					-- a photo of somebody else has no other mistake: the house on it is the one of the cap
-					t.eq(n, 1, "one mistake is enough")
+					if a.fault == Papers.NONE then
+						t.ok(
+							plan.trip >= Tune.CLEVER_FROM and not a.real,
+							`seed {seed}: a right card on trip {plan.trip}`
+						)
+						t.eq(next(wrong), nil, "nothing to be seen")
+						sly += 1
+						mine += 1
+						t.ok(mine < 2, "one a trip is enough")
+						return
+					end
+					t.ok(wrong[a.fault], `seed {seed}: the fault {a.fault} is to be seen`)
+					if a.real then
+						t.eq(w.card.kid, a.real, "it still has the card of the kid under the tree")
+					else
+						waves += 1
+						local n = 0
+						for _ in wrong do
+							n += 1
+						end
+						-- a photo of somebody else has no other mistake: the house on it is the one of the cap
+						t.eq(n, 1, "one mistake is enough")
+					end
+					t.ok(wave ~= (a.real ~= nil), "those with a stolen card stand at the door")
+					kinds[a.fault] += 1
+					for k in wrong do
+						seen[k] = true
+					end
+				end)
+				local n = 0
+				for _ in seen do
+					n += 1
 				end
-				t.ok(wave ~= (a.real ~= nil), "those with a stolen card stand at the door")
-				kinds[a.fault] += 1
-				for k in wrong do
-					seen[k] = true
-				end
-			end)
-			local n = 0
-			for _ in seen do
-				n += 1
+				t.ok(#secret.aliens - mine < 2 or n >= 2, `seed {seed}: only one kind of tell`)
 			end
-			t.ok(#secret.aliens < 2 or n >= 2, `seed {seed}: only one kind of tell`)
-		end
-		t.ok(honest > 3000 and waves > 300, "enough of them")
-		for k, n in kinds do
-			t.ok(n > 100, k .. " only " .. n .. " times")
-		end
-	end)
-	t.test("a fake that changes on the way has a wrong card as well, and not the same mistake as before", function()
-		for seed = 1, 60 do
-			local plan = make(seed)
-			local rider: any
-			everybody(plan, function(w)
-				rider = rider or table.clone(w.rider)
-			end)
-			rider.id = 99
-			for turn = 1, 3 do
-				for _, last in Papers.FAULTS do
-					local card, fault = Papers.copy(plan, 99, turn, rider, last)
-					t.ok(Papers.wrong(rider, card, Papers.route(plan))[fault], fault)
-					local again = Papers.copy(plan, 99, turn, rider, last)
-					t.eq(
-						again.kid .. tostring(again.home) .. tostring(again.number),
-						card.kid .. tostring(card.home) .. tostring(card.number)
-					)
-				end
+			t.ok(honest > 3000 and waves > 300, "enough of them")
+			t.ok(sly > 40, "later fakes with a right card: " .. sly)
+			for k, n in kinds do
+				t.ok(n > 100, k .. " only " .. n .. " times")
 			end
 		end
+	)
+	t.test(
+		"a fake that changes on the way has a wrong card or, on later trips, a right one, never the same twice",
+		function()
+			local sly = 0
+			for seed = 1, 60 do
+				local plan = make(seed)
+				local rider: any
+				everybody(plan, function(w)
+					rider = rider or table.clone(w.rider)
+				end)
+				rider.id = 99
+				for turn = 1, 3 do
+					for _, last in Papers.FAULTS do
+						local card, fault = Papers.copy(plan, 99, turn, rider, last)
+						if fault == Papers.NONE then
+							t.ok(plan.trip >= Tune.CLEVER_FROM, "too early for a right card")
+							t.eq(next(Papers.wrong(rider, card, Papers.route(plan))), nil)
+							local _, after = Papers.copy(plan, 99, turn + 1, rider, fault)
+							t.ok(after ~= Papers.NONE, "not twice in a row")
+							sly += 1
+							continue
+						end
+						t.ok(Papers.wrong(rider, card, Papers.route(plan))[fault], fault)
+						local again = Papers.copy(plan, 99, turn, rider, last)
+						t.eq(
+							again.kid .. tostring(again.home) .. tostring(again.number),
+							card.kid .. tostring(card.home) .. tostring(card.number)
+						)
+					end
+				end
+			end
+			t.ok(sly > 10, "right ones: " .. sly)
+		end
+	)
+	t.test("a fake with a right card still gives itself away: it plays a prank and looks at the driver", function()
+		local trip, pass = road()
+		trip:test("fault", Papers.NONE)
+		local r = trip.riders[3]
+		t.eq(trip.aliens[1].fault, Papers.NONE)
+		t.eq(next(Papers.wrong(r.rider, r.card, Papers.route(trip.plan))), nil)
+		local a = trip.aliens[1]
+		trip.quiet = 0
+		a.mischief, a.eye = trip.t + 2, trip.t + 6
+		local pranks, eyes = 0, 0
+		for _, e in pass(40) do
+			pranks += if e[1] == "mischief" then 1 else 0
+			eyes += if e[1] == "eye" then 1 else 0
+		end
+		t.ok(pranks > 0 and eyes > 0, `{pranks} pranks, {eyes} looks`)
 	end)
 	t.test("the clients get no card before somebody has shown it", function()
 		local cards, kids = 0, 0

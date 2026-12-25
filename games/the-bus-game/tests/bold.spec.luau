@@ -11,7 +11,7 @@ local AISLE = vector.create(0, 0, 18)
 -- on a long road without anything on it. Two kids in the row of the fake, which sits on seat 5
 local function ride(users, number, o)
 	o = o or {}
-	local plan, secret = Plan.make({ seed = o.seed or 3, trip = number, players = #users, parts = {} })
+	local plan, secret = Plan.make({ seed = o.seed or 2, trip = number, players = #users, parts = {} })
 	local crew = {}
 	for _, u in users do
 		table.insert(crew, { user = u, animal = "bear", stripe = 1, at = AISLE })
@@ -56,6 +56,7 @@ local function ride(users, number, o)
 		end
 	end
 	trip.quiet, trip.mess = 0, {} -- Lou's puddles and windows are work of their own
+	trip.lullDone = true -- the quiet stretch is not on this road
 	for _, w in trip.windows do
 		w.open = false
 	end
@@ -76,7 +77,7 @@ return function(t)
 	t.test(
 		"nobody finds it: a lamp, then the kid beside it, then the wheel or the door, each with its sign 4 s before",
 		function()
-			local trip, pass, a = ride({ 1, 2 }, 4, { tune = steps })
+			local trip, pass, a = ride({ 1, 2 }, Tune.BOLD_FROM, { tune = steps })
 			local log = pass(75)
 			local sign, at = find(log, "bold", function(d)
 				return d.step == "lamp"
@@ -118,7 +119,7 @@ return function(t)
 		end
 	end)
 	t.test("at the wheel nobody can drive until somebody grabs it, then the wheel is free at once", function()
-		local trip, pass, a = ride({ 1, 2 }, 4)
+		local trip, pass, a = ride({ 1, 2 }, Tune.BOLD_FROM)
 		trip:act(1, "wheel", false)
 		trip:place(1, AISLE)
 		a.mischief = math.huge
@@ -136,7 +137,7 @@ return function(t)
 		t.eq(trip.driver, 1, "the wheel is not free")
 	end)
 	t.test("somebody sits down at the wheel while it walks there: then it takes the door", function()
-		local trip, pass = ride({ 1 }, 4)
+		local trip, pass = ride({ 1 }, Tune.BOLD_FROM)
 		trip:act(1, "wheel", false)
 		t.ok(trip:test("bold", "wheel"))
 		pass(1)
@@ -148,7 +149,7 @@ return function(t)
 	t.test(
 		"with a fake at the door a stop does not begin; grab it, the door opens and everybody gets off and on",
 		function()
-			local trip, pass, a = ride({ 1, 2 }, 4)
+			local trip, pass, a = ride({ 1, 2 }, Tune.BOLD_FROM)
 			a.mischief = math.huge
 			t.ok(trip:test("bold", "door"))
 			pass(9)
@@ -175,7 +176,7 @@ return function(t)
 		end
 	)
 	t.test("grabbed while the lamp flickers: the lamp stays on. The storm: it lets go of the door", function()
-		local trip, pass, a = ride({ 1, 2 }, 4)
+		local trip, pass, a = ride({ 1, 2 }, Tune.BOLD_FROM)
 		a.mischief = math.huge
 		t.ok(trip:test("bold", "lamp"))
 		pass(2)
@@ -194,19 +195,19 @@ return function(t)
 			return not d.on
 		end), "it went out all the same")
 
-		local other, go, b = ride({ 1, 2 }, 4)
+		local other, go, b = ride({ 1, 2 }, Tune.BOLD_FROM)
 		b.mischief = math.huge
 		t.ok(other:test("bold", "door"))
 		go(9)
 		t.ok(other.plot.on)
-		other.lead = 0
+		other.lead = -5
 		go(1)
 		t.eq(other.phase, "caught")
 		t.eq(other.plot, nil)
 		t.eq(other.riders[b.id].arms, nil, "it is still nowhere")
 	end)
 	t.test("an extinguisher goes back to being a kid before it walks", function()
-		local trip, pass, a = ride({ 1, 2 }, 4, { tune = steps })
+		local trip, pass, a = ride({ 1, 2 }, Tune.BOLD_FROM, { tune = steps })
 		trip.riders[a.id] = nil
 		a.thing = { id = 100 + a.id * 10 + 1, kind = "extinguisher", spot = 7 }
 		a.mode, a.at, a.bold, a.mischief = "thing", BusPlan.THINGS[7], 2, trip.t
@@ -221,12 +222,12 @@ return function(t)
 		t.eq(a.mode, "kid")
 		t.eq(a.bold, 2, "it forgot how bold it was")
 	end)
-	t.test("one plain sign on trips 1 to 5, two small ones on 6 to 10, none from 11 on, and never on a kid", function()
+	t.test("one plain sign on trips 1 to 6, two small ones on 7 to 11, none from 12 on, and never on a kid", function()
 		t.eq(#Tells.of(1), 1)
-		t.eq(#Tells.of(5), 1)
-		t.eq(#Tells.of(6), 2)
-		t.eq(#Tells.of(10), 2)
-		t.eq(#Tells.of(11), 0)
+		t.eq(#Tells.of(6), 1)
+		t.eq(#Tells.of(7), 2)
+		t.eq(#Tells.of(11), 2)
+		t.eq(#Tells.of(12), 0)
 		for number, want in { [2] = 1, [7] = 2, [12] = 0 } do
 			local trip, pass, a = ride({ 1, 2 }, number)
 			a.mischief = math.huge

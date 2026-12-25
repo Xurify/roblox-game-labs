@@ -70,6 +70,7 @@ Tester.LIST = {
 		{ "Wrong photo", "fault", "photo" },
 		{ "Wrong color", "fault", "colour" },
 		{ "Wrong number", "fault", "number" },
+		{ "Right card, still a fake", "fault", "none" },
 	},
 	{
 		"Danger",

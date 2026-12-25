@@ -229,7 +229,8 @@ return function(t, ctx)
 				local route = Papers.route(x.plan)
 				for _, w in all do
 					local wrong = Papers.wrong(w.rider, w.card, route)
-					t.eq(next(wrong) ~= nil, fakes[w.rider.id] ~= nil, `{name}: the card of {w.rider.kid}`)
+					local a = fakes[w.rider.id]
+					t.eq(next(wrong) ~= nil, a ~= nil and a.fault ~= "none", `{name}: the card of {w.rider.kid}`)
 				end
 				-- the kids of the story are real
 				for _, a in x.aliens do

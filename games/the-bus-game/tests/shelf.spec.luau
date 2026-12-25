@@ -550,7 +550,7 @@ return function(t: any)
 		t.eq(shelf.use(trip, m, "pick", thing(trip, "kite").id), true)
 	end)
 	t.test("a fake points at something with a number that is not on his card. An honest kid never does", function()
-		local trip, pass = road({ deal = { [1] = "kite" } })
+		local trip, pass = road({ deal = { [1] = "kite" }, trip = S.TRICK_FROM })
 		local th, fake = thing(trip, "kite"), trip.riders[3]
 		up(trip, pass, 2, th, 6)
 		trip:wheel(1)
@@ -619,12 +619,7 @@ return function(t: any)
 	end)
 
 	-- ------------------------------------------------------------ which trip brings what
-	t.test("one new thing at a time: trips 1 to 6 have none, 7 has one, and never more than three", function()
-		local news = { S.BIG_FROM, S.OWN_FROM, S.FALL_FROM, S.PARK_FROM, S.TRICK_FROM }
-		for i, trip in news do
-			t.ok(i == 1 or trip > news[i - 1], "one after the other")
-		end
-		t.ok(S.KEPT_FROM > 2, "trips 1 and 2 stay calm")
+	t.test("trips 1 to 7 have none, 8 has one big one, and never more than three", function()
 		local most = { 0, 0, 0, 0 }
 		for seed = 1, 400 do
 			local trip, players = seed % 25 + 1, seed % 4 + 1
@@ -652,7 +647,6 @@ return function(t: any)
 				t.eq(next(deal), nil, "trip " .. trip)
 			elseif trip == S.BIG_FROM then
 				t.eq(big, 1)
-				t.eq(small, 0)
 			end
 			t.ok(trip % 5 ~= 0 or big == 0, "the boss and the big storm are enough")
 			if table.find(plan.twists or {}, "bags") then

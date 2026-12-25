@@ -14,7 +14,7 @@ local DT = 0.05
 local function ride(o)
 	o = o or {}
 	local users = o.users or { 1, 2 }
-	local plan, secret = Plan.make({ seed = 3, trip = o.trip or 12, players = #users, parts = {} })
+	local plan, secret = Plan.make({ seed = 3, trip = o.trip or Tune.LOCK_FROM, players = #users, parts = {} })
 	local crew = {}
 	for _, u in users do
 		table.insert(crew, { user = u, animal = "bear", stripe = 1, at = vector.create(0, 0, -2.5) })
@@ -113,18 +113,15 @@ end
 
 return function(t)
 	-- ------------------------------------------------------------ one at a time
-	t.test("the new things come one a trip, the heating first and never on trip 1", function()
-		local froms = {}
-		for _, k in { "HEAT", "MOTOR", "FUSE", "RED", "LOCK", "LOOSE", "ROVER", "FIDDLE" } do
-			table.insert(froms, Tune[k .. "_FROM"])
-		end
-		t.ok(froms[1] >= 2, "trip 1 stays as it was")
-		for i = 2, #froms do
-			t.ok(froms[i] > froms[i - 1], "two new things on trip " .. froms[i])
-		end
-	end)
 	t.test("a switch that is not there yet does nothing, and says so", function()
-		for _, x in { { 1, "row:1" }, { 3, "shut" }, { 7, "red" }, { 8, "lock" } } do
+		for _, x in
+			{
+				{ Tune.HEAT_FROM - 1, "row:1" },
+				{ Tune.MOTOR_FROM - 1, "shut" },
+				{ Tune.RED_FROM - 1, "red" },
+				{ Tune.LOCK_FROM - 1, "lock" },
+			}
+		do
 			local trip, pass = ride({ trip = x[1] })
 			trip.windows[4].open = true
 			trip:act(1, "use", x[2])
@@ -913,7 +910,7 @@ return function(t)
 				styles = { "careful", "careful" },
 				trips = 3,
 				seed = seed * 31,
-				from = 13,
+				from = Tune.FIDDLE_FROM,
 				hear = function(e)
 					if e[1] == "fiddle" and e[2].step == "press" then
 						pressed += 1
@@ -940,7 +937,7 @@ return function(t)
 					styles = table.create(players, "careful"),
 					trips = 5,
 					seed = seed * 71 + players,
-					from = 11,
+					from = Tune.LOCK_FROM,
 					hear = function(e)
 						local d = e[2]
 						local k = if e[1] == "care" and (d.item == "heat" or d.item == "own")

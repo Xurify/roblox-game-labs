@@ -190,8 +190,8 @@ return function(t)
 			)
 		end
 	end)
-	t.test("not before trip 7, then often", function()
-		for number, some in { [5] = false, [6] = false, [7] = true } do
+	t.test("not before trip " .. Tune.CLASH_FROM .. ", then often", function()
+		for number, some in { [Tune.CLASH_FROM - 1] = false, [Tune.CLASH_FROM] = true } do
 			local n = 0
 			for _ = 1, 12 do
 				local trip, pass = ride(number)

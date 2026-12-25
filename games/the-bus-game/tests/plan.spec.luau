@@ -2,6 +2,7 @@
 -- word that is said exists. Measured over 30 trips of many runs
 local Plain = require("./plain")
 local Crews = require("../src/shared/Sim/Crews")
+local Tune = require("../src/shared/Sim/Tune")
 local Plan = require("../src/shared/Sim/Plan")
 local Town = require("../src/shared/Town")
 local Words = require("../src/shared/Words")
@@ -203,15 +204,16 @@ return function(t)
 	for players = 1, 4 do
 		t.test("a careful crew of " .. players .. " manages part B: the frozen kid, the pump, the flat tire", function()
 			local frozen, warm, late, sign, gas, spill, broken, fixed = 0, 0, 0, 0, 0, 0, 0, 0
-			for seed = 1, 7 do
+			-- the pump and the tire on the first trips, the frozen kid from its own first trip on
+			for seed = 1, 12 do
 				Crews.play({
 					bus = Plain.BusPlan,
 					sample = Plain.Sample.plan,
 					styles = table.create(players, "careful"),
-					trips = 5,
+					trips = if seed <= 7 then 5 else 3,
 					seed = seed * 53 + players * 7,
-					from = 1,
-					new = true,
+					from = if seed <= 7 then 1 else Tune.FROZEN_FROM,
+					new = seed <= 7,
 					hear = function(e, run)
 						local topic, d = e[1], e[2]
 						frozen += if topic == "frozen" then 1 else 0

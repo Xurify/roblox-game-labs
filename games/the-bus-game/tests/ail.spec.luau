@@ -68,7 +68,7 @@ return function(t)
 		t.test(
 			ill .. ": " .. right .. " helps, " .. wrong .. " makes it worse for a while, then the right one still helps",
 			function()
-				local trip, pass, r, id = ride(6)
+				local trip, pass, r, id = ride(Tune.AIL_FROM)
 				t.ok(trip:test("ail", ill))
 				pass(0.1)
 				t.eq(r.want, ill)
@@ -97,7 +97,7 @@ return function(t)
 		"before trip " .. Tune.AIL_FROM .. " a kid that shivers is cold, later both come, a draught is always cold",
 		function()
 			local n = { cold = 0, sick = 0 }
-			for number, all in { [5] = false, [6] = true } do
+			for number, all in { [Tune.AIL_FROM - 1] = false, [Tune.AIL_FROM] = true } do
 				local trip = ride(number)
 				for _ = 1, 200 do
 					local what = Trip.PIECES.ail.ails(trip, "cold", false) or "cold"
@@ -117,7 +117,7 @@ return function(t)
 				sample = Plain.Sample.plan,
 				styles = { "careful", "careful" },
 				trips = 2,
-				from = 6,
+				from = Tune.AIL_FROM,
 				seed = seed * 43,
 				hear = function(e)
 					sick += if e[1] == "want" and e[2].want == "sick" then 1 else 0
@@ -131,7 +131,7 @@ return function(t)
 		t.ok(wrong < sick, "wrong " .. wrong .. " times")
 	end)
 	t.test("nothing but the kid itself says which it is: no plate, and half of the words fit both", function()
-		local trip, pass, r = ride(6)
+		local trip, pass, r = ride(Tune.AIL_FROM)
 		for _, ill in { "cold", "sick" } do
 			r.want = nil
 			trip:test("ail", ill)
@@ -146,14 +146,14 @@ return function(t)
 		t.ok(both > 25 and both < 75, both .. " of 100 only shiver")
 	end)
 	t.test("a fake that asks for medicine gives itself away, like with a blanket", function()
-		local trip, pass, r, id = ride(6)
+		local trip, pass, r, id = ride(Tune.AIL_FROM)
 		local a = trip.aliens[1]
 		r.alien, a.mode, a.at, a.mischief, r.want = a, "kid", BusPlan.SEATS[5].at.Position, math.huge, "sick"
 		give(trip, 2, "medicine", id)
 		t.eq(heard(pass(0.1), "odd").item, "medicine")
 	end)
 	t.test("frozen: everybody hears of the clock, and being late ends nothing", function()
-		local trip, pass, r, id = ride(6)
+		local trip, pass, r, id = ride(Tune.AIL_FROM)
 		r.seat = 9
 		t.ok(trip:test("frozen"))
 		local log = pass(0.1)

@@ -5,7 +5,7 @@ seen[id] = how often this step was taken. After two times it is not shown again.
   Guide.urgent(state, now, Places, user?, loose?) -> { { id, at, k } }           at most three, the shortest time first; k = 1 to 0.
 user = me: that I lie on the floor myself is no news. loose: an alien is being chased through the bus ]]
 local Guide = {}
-Guide.VAGUE_FROM = 6 -- Tune.AIL_FROM: from this trip on nobody says why a kid shivers
+Guide.VAGUE_FROM = 11 -- Tune.AIL_FROM: from this trip on nobody says why a kid shivers
 Guide.TIMES = 2
 -- where the trip stands still until somebody does it: always said
 local ALWAYS: { [string]: boolean } = {
