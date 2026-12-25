@@ -8,7 +8,7 @@ Not built yet. It comes after the owner's first test.
 
 Then, about weather first and the bear on the big trips: "Wait, this is kinda a good idea, no? What is the story? Anything to revamp?" So the storm is the bear, and it shows itself bit by bit.
 
-**Our proposal, waiting for the owner's yes:**
+**Decided by the owner, 25 December 2026:** "Yes, go with this story and the reveal". That covers everything below: the stages, the bear in every vehicle, the reveal, its story and what is simplified. Seconds and trip numbers stay open to change after a test.
 
 | Trips | What you see | What it tells |
 |---|---|---|
@@ -18,7 +18,7 @@ Then, about weather first and the bear on the big trips: "Wait, this is kinda a 
 | 20 | Inside it: calm, bright, floating houses and everything it has collected. The second bus is there | It kept the bus safe for a year |
 | 21 and on | Weather, and the bear on every fifth trip | It knows you |
 
-**In every vehicle** (the owner asked: "Will the monster be there when we are underwater in the submarine or in the sky (blimp)?"). Yes, our proposal. Each big trip falls into another vehicle, so each meeting is a different one:
+**In every vehicle** (the owner asked: "Will the monster be there when we are underwater in the submarine or in the sky (blimp)?"). Yes. Each big trip falls into another vehicle, so each meeting is a different one:
 
 | Trip | Vehicle | The bear |
 |---|---|---|
@@ -53,11 +53,12 @@ Everybody in the crew sees it at the same moment, also who stands at the back. W
 - The town says "bad weather", as it says "weather balloon". Greta has drawn its ears.
 - Taken back: that the fakes fall out of it. The aliens bring them, that is decided.
 
-**To simplify in the story, also a proposal:**
+**Simplified in the story:**
 - "The alien with the worst disguise" (`story.md`) becomes Benno. They are the same idea twice.
 - "The fish kid who has never seen land" is dropped there: Lana has taken that place.
 - One thread at a time: Lana until about trip 10, Elfi and the walkie-talkie from then to 19, everything together at 20.
 
 **Rules**
+- Its eyelids are round and sleepy. In the blimp picture they are straight and look angry: not like that.
 - It is not evil. No mouth, no teeth, no claws: ears, two lantern eyes and big soft paws.
 - Being caught before trip 20: today's small jobs for 60 s stay, in its fog. How it plays inside is a **guess** until somebody has played it.

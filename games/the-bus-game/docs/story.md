@@ -46,6 +46,8 @@ The first time a crew gets to trip 20 they find **the second bus** in the eye of
 - Everything important is also visible. Somebody who reads nothing can play everything.
 
 ## Small stories
+> **2026-12-25, decided by the owner:** story 1 becomes Benno's, story 4 is dropped because Lana has its place, and the storm is a bear made of cloud: [`decisions-storm.md`](decisions-storm.md).
+
 The story of the game is `kyuti-story.md`: Nika's family, the ship, Greta. It goes first; these four fill the trips in between and use the same rules.
 Four of them, four or five steps each, one step on some trips, saved across runs. They start by themselves, take less than 15 s a step, can be ignored, and belong to the whole crew. If you miss a step, it comes again on a later trip. Finished ones make room for new ones, so more can be added with updates. Each ends with something you keep in the bus and a photograph.
 1. **The alien with the worst disguise.** It comes back again and again, each time in a new one. Grab it as always, or let it ride.

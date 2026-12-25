@@ -28,6 +28,7 @@ Everything below fills this in. It is **our** work, to be built, and the owner m
 3. A storm, the worst until then. Two school buses were out. Elfi's little brother **Benno** wanted to ride with Nika. Elfi snapped at him: "Then take the other bus." He took the other bus.
 4. On our bus sat Lana. Her house was dark and nobody opened. **Her driver did not leave her there.** The last stop was the dock, where Nika's mother picks Nika up. Nika held out her spare bowl, empty, so that Lana could breathe down there. Lana stayed for dinner. Then she stayed.
 5. **The other driver left the kids at their stops and drove off.** Nobody came for them. Somebody else did: a ship stopped, and the aliens took them in out of the rain. They meant well.
+   The other bus was left in the rain. The storm took it along and kept it: [`decisions-storm.md`](decisions-storm.md), decided by the owner.
 6. Every school day since, the aliens try to bring them back. They set them down at the school door, dressed the way they think school kids look: a cap that is almost right, a card with a mistake. **The fakes are those kids.** They have been away for a year and do not know any more which door is theirs. That is why they try ours.
 7. The town says they moved away, or ran off. "Aliens" gets a laugh, the loudest from the boss.
 
