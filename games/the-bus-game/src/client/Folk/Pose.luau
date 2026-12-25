@@ -1376,7 +1376,7 @@ return function(Folk: any)
 		elseif card and not rig.cardAt then
 			self.cardK = min(1, self.cardK + dt * 3.5)
 			local k = ease(self.cardK)
-			local lift = 0.05 * sin(t * 2.2 + self.n)
+			local lift = 0.05 * sin(t * 2.2 + self.n) + (self.cardUp or 0)
 			P.L = P.L:Lerp(v3(-0.62, sh.Y - 0.3 + lift, -0.56), k)
 			P.R = P.R:Lerp(v3(0.62, sh.Y - 0.3 + lift, -0.56), k)
 			P.gazeCam = P.gazeCam or (t + self.n) % 5 < 3
@@ -1786,7 +1786,11 @@ return function(Folk: any)
 				* cf(side * (0.7 + 0.84 * k), sh.Y - 0.5 + 1.12 * k + 0.03 * sin(t * 2.2 + self.n), -0.62)
 				* ang(0.1, side * 0.12, 0)
 		elseif card then
-			J.card = body * (rig.cardAt or (cf(0, sh.Y - 0.27 + 0.05 * sin(t * 2.2 + self.n), -0.86) * ang(0.2, 0, 0)))
+			J.card = body
+				* (
+					rig.cardAt
+					or (cf(0, sh.Y - 0.27 + (self.cardUp or 0) + 0.05 * sin(t * 2.2 + self.n), -0.86) * ang(0.2, 0, 0))
+				)
 		end
 		local after: any = self.info.after
 		if after ~= nil then

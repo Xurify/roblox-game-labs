@@ -935,7 +935,7 @@ return function(t: any)
 					end
 					checks += 1
 					lag = if text(trip:state()) == text(seen) then 0 else lag + 1
-					t.ok(lag <= 2, "another picture than the server has")
+					t.ok(lag <= 2, "another picture than the server has: " .. text(trip:state()) .. " / " .. text(seen))
 				end,
 				hear = function(e, run)
 					if seen and run.trip == trip and not e[3] then

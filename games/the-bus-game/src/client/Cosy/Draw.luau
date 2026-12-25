@@ -5,6 +5,8 @@ settings are those of docs/pictures/drawings/styles.html), so after some trips o
 is only numbers, scripts/draw_sheet.luau makes a sheet of them without Studio.
 
   Draw.make({ kid, home, kind, look }, w, h, rest?) -> (x, y) -> r, g, b      rest() is called often, so that it can wait
+      more in the first table, all may be missing (Sim/Picture says what is on a picture of this trip):
+      art = Picture.read(word), colour, number = of the house on it, of = in how many steps it grows, upto = how many are done
   Draw.badge(kind, colour, w, rest?) -> (x, y) -> r, g, b, a                  the round sticker: a head on the colour of the house ]]
 local Draw = {}
 
@@ -215,6 +217,14 @@ local FUR: { [string]: string } = {
 	pufferfish = "EBC45A",
 	seahorse = "E58FA0",
 }
+-- the crew, in the colours of their fur
+local CREW: { [string]: string } = {
+	bear = "A6683E",
+	goose = "FAF6EC",
+	toad = "86AC52",
+	badger = "6E6A74",
+	goat = "ECDCC2",
+}
 Draw.HANDS, Draw.FUR = HANDS, FUR
 Draw.TOPICS = { "bus", "house", "family", "storm", "you", "whale" }
 
@@ -258,6 +268,9 @@ function Page.new(hand: Hand, w: number, h: number, seed: number, rest: () -> ()
 		r = table.create(n, paper[1]),
 		g = table.create(n, paper[2]),
 		b = table.create(n, paper[3]),
+		n = 0, -- lines and surfaces so far ...
+		most = math.huge, -- ... and up to where they are on the paper already
+		jerks = {} :: { any },
 	}, Page)
 	for i = 0, n - 1 do
 		local k = 0.985 + 0.03 * grain(i % w, i // w, 1)
@@ -268,6 +281,20 @@ function Page.new(hand: Hand, w: number, h: number, seed: number, rest: () -> ()
 	return self
 end
 type Page = any
+
+-- One more line or surface. false = the kid has not got that far. What it makes of a jerk comes in between, some lines later
+function Page.next(self: Page): boolean
+	if self.free then
+		return true
+	end
+	self.n += 1
+	for _, j in self.jerks do
+		if j.tip and not j.done and self.n > j.later and self.n <= self.most then
+			self:makes(j)
+		end
+	end
+	return self.n <= self.most
+end
 
 -- from the page to the pixels, the way this kid holds it
 function Page.put(self: Page, p: P): P
@@ -317,8 +344,41 @@ function Page.shaky(self: Page, points: { P }, closed: boolean?): { P }
 	table.insert(out, if closed and out[1] then out[1] else src[#src])
 	return out
 end
+-- the bus shook: this very line shoots off and comes back
+function Page.jolt(self: Page, list: { P }): { P }
+	if self.free then
+		return list
+	end
+	for _, j in self.jerks do
+		if not j.tip and self.n > j.at and #list > 1 then
+			local far = (if j.hard > 1 then 27 else 17) * self.T
+			local at = #list // 2 + 1
+			local p = list[at]
+			local a = (j.way + 0.5) / 8 * 2 * pi
+			-- never off the page: then nobody would see it
+			local x, y = p[1] + cos(a) * far, p[2] + sin(a) * far
+			if x < 4 or x > self.w - 4 then
+				x = p[1] - cos(a) * far
+			end
+			if y < 4 or y > self.h - 4 then
+				y = p[2] - sin(a) * far
+			end
+			j.tip = { x, y }
+			local out = table.move(list, 1, at, 1, {})
+			local side = far * 0.12
+			table.insert(out, { (p[1] + x) / 2 - sin(a) * side, (p[2] + y) / 2 + cos(a) * side })
+			table.insert(out, { x, y })
+			table.insert(out, { (p[1] + x) / 2 + sin(a) * side, (p[2] + y) / 2 - cos(a) * side })
+			return table.move(list, at, #list, #out + 1, out)
+		end
+	end
+	return list
+end
 
 function Page.line(self: Page, points: { P }, col: Col?, closed: boolean?, k: number?)
+	if not self:next() then
+		return
+	end
 	self.rest()
 	local h: Hand = self.hand
 	local tool, T = h.tool, self.T
@@ -329,7 +389,7 @@ function Page.line(self: Page, points: { P }, col: Col?, closed: boolean?, k: nu
 	elseif tool == "cut" then
 		w *= 0.6
 	end
-	local list = self:shaky(points, closed)
+	local list = self:jolt(self:shaky(points, closed))
 	if tool == "dots" then
 		local d, last = 99, list[1]
 		for _, p in list do
@@ -375,6 +435,9 @@ function Page.line(self: Page, points: { P }, col: Col?, closed: boolean?, k: nu
 	end
 end
 function Page.spot(self: Page, cx: number, cy: number, r: number, col: Col, k: number)
+	if self.n > self.most then
+		return
+	end
 	for y = floor(cy - r), floor(cy + r) do
 		for x = floor(cx - r), floor(cx + r) do
 			local d = sqrt((x + 0.5 - cx) ^ 2 + (y + 0.5 - cy) ^ 2)
@@ -396,6 +459,9 @@ local function inside(list: { P }, x: number, y: number): boolean
 	return k
 end
 function Page.fill(self: Page, points: { P }, col: Col)
+	if not self:next() then
+		return
+	end
 	self.rest()
 	local h: Hand = self.hand
 	local tool = h.tool
@@ -551,8 +617,173 @@ function Page.curl(self: Page, x: number, y: number, r: number, col: Col?)
 	self:line(list, col, false, 0.8)
 end
 
+-- one of the crew: big round head, the ears of its kind, a small mouth
+function Page.beast(self: Page, x: number, y: number, r: number, animal: string?)
+	local fur = hex(CREW[animal or ""] or CREW.bear)
+	local light = hex("FFF6E0")
+	if animal == "goat" then
+		for _, s in { -1, 1 } do
+			self:line({
+				{ x + s * r * 0.4, y - r * 0.8 },
+				{ x + s * r * 0.6, y - r * 1.4 },
+				{ x + s * r * 1.05, y - r * 1.55 },
+			}, hex("8A6A4A"), false, 1)
+		end
+	elseif animal == "toad" then
+		for _, s in { -1, 1 } do
+			self:shape(ell(x + s * r * 0.55, y - r * 0.85, r * 0.36, r * 0.36, 12), fur, nil, 0.7)
+		end
+	elseif animal ~= "goose" then
+		for _, s in { -1, 1 } do
+			self:shape(ell(x + s * r * 0.72, y - r * 0.8, r * 0.34, r * 0.34, 12), fur, nil, 0.7)
+		end
+	end
+	self:shape(ell(x, y, r, r * 0.93, 22), fur, nil, 0.8)
+	if animal == "badger" then
+		self:fill(ell(x, y - r * 0.25, r * 0.2, r * 0.62, 12), light)
+	elseif animal == "goat" then
+		self:shape(
+			{ { x - r * 0.25, y + r * 0.8 }, { x + r * 0.25, y + r * 0.8 }, { x, y + r * 1.4 } },
+			light,
+			nil,
+			0.6
+		)
+	end
+	for _, s in { -1, 1 } do
+		local e = if animal == "toad" then { x + s * r * 0.55, y - r * 0.85 } else { x + s * r * 0.4, y - r * 0.12 }
+		local q = self:put(e)
+		if animal == "badger" then
+			self:spot(q[1], q[2], max(r * self.T * self.hand.at[3] * 0.22, 1.4), light, 1)
+		end
+		self:spot(q[1], q[2], max(r * self.T * self.hand.at[3] * 0.13, 0.9), DARK, 1)
+	end
+	if animal == "goose" then
+		self:fill({ { x - r * 0.4, y + r * 0.2 }, { x + r * 0.4, y + r * 0.2 }, { x, y + r * 0.72 } }, hex("EE8A2C"))
+	else
+		self:line(
+			{ { x - r * 0.36, y + r * 0.34 }, { x, y + r * 0.52 }, { x + r * 0.36, y + r * 0.34 } },
+			DARK,
+			false,
+			0.6
+		)
+	end
+end
+-- what the kid makes of a line that shot off
+function Page.makes(self: Page, j: any)
+	j.done = true
+	if j.made < 1 then
+		return
+	end
+	local h: Hand = self.hand
+	-- from the pixels back to the page, where everything else is said
+	local s, t = h.at[3], -h.at[4]
+	local X, Y = j.tip[1] / self.T - 50 * s - h.at[1], j.tip[2] / self.T - 40 * s - h.at[2]
+	local x = (X * cos(t) - Y * sin(t)) / s / (h.sx or 1) + 50
+	local y = (X * sin(t) + Y * cos(t)) / s / (h.sy or 1) + 40
+	local k = 1 / max(s, 0.6)
+	self.free = true
+	if j.made == 1 then
+		for i = 0, 4 do
+			local a = i / 5 * 2 * pi
+			self:fill(ell(x + cos(a) * 3.6 * k, y + sin(a) * 3.6 * k, 2.7 * k, 2.7 * k, 10), hex("E77FA6"))
+		end
+		self:fill(ell(x, y, 2.2 * k, 2.2 * k, 10), hex("F6CF3E"))
+	elseif j.made == 2 then
+		self:line({
+			{ x - 7 * k, y - 4 * k },
+			{ x - 3 * k, y - 5 * k },
+			{ x, y },
+			{ x + 3 * k, y - 5 * k },
+			{ x + 7 * k, y - 4 * k },
+		}, hex("3E6FA8"), false, 0.8)
+	elseif j.made == 3 then
+		self:line({ { x - 8 * k, y + 4 * k }, { x + 7 * k, y + 4 * k }, { x + 9 * k, y - k } }, hex("B98A5E"), false, 1)
+		self:curl(x, y, 5 * k, hex("A85C3A"))
+	else
+		local star = {}
+		for i = 0, 9 do
+			local a, r = i / 10 * 2 * pi, (if i % 2 == 0 then 6 else 2.6) * k
+			star[i + 1] = { x + sin(a) * r, y - cos(a) * r }
+		end
+		self:shape(star, hex("F6CF3E"), nil, 0.5)
+	end
+	self.free = false
+end
+
+local DIGIT: { [string]: { { P } } } = {
+	["0"] = { { { 0.5, 0 }, { 0, 0.3 }, { 0, 0.7 }, { 0.5, 1 }, { 1, 0.7 }, { 1, 0.3 }, { 0.5, 0 } } },
+	["1"] = { { { 0.2, 0.25 }, { 0.6, 0 }, { 0.6, 1 } } },
+	["2"] = { { { 0, 0.2 }, { 0.5, 0 }, { 1, 0.25 }, { 0.1, 1 }, { 1, 1 } } },
+	["3"] = { { { 0, 0.05 }, { 0.9, 0.1 }, { 0.4, 0.45 }, { 1, 0.7 }, { 0.6, 1 }, { 0, 0.92 } } },
+	["4"] = { { { 0.7, 1 }, { 0.7, 0 }, { 0, 0.65 }, { 1, 0.65 } } },
+	["5"] = { { { 0.95, 0 }, { 0.1, 0 }, { 0.05, 0.45 }, { 0.7, 0.4 }, { 1, 0.72 }, { 0.6, 1 }, { 0, 0.92 } } },
+	["6"] = { { { 0.85, 0 }, { 0.15, 0.45 }, { 0.05, 0.8 }, { 0.5, 1 }, { 0.95, 0.75 }, { 0.5, 0.5 }, { 0.1, 0.7 } } },
+	["7"] = { { { 0, 0 }, { 1, 0 }, { 0.35, 1 } } },
+	["8"] = {
+		{ { 0.5, 0.48 }, { 0.1, 0.25 }, { 0.5, 0 }, { 0.9, 0.25 }, { 0.5, 0.48 } },
+		{ { 0.5, 0.48 }, { 0, 0.75 }, { 0.5, 1 }, { 1, 0.75 }, { 0.5, 0.48 } },
+	},
+	["9"] = { { { 0.95, 0.25 }, { 0.5, 0 }, { 0.05, 0.25 }, { 0.5, 0.5 }, { 0.95, 0.25 }, { 0.8, 1 } } },
+}
+-- a number, its middle at x, y. A thick crayon must not close the holes in it, so the line is as thin as the digits need
+function Page.number(self: Page, text: string, x: number, y: number, high: number, col: Col)
+	local wide = high * 0.55
+	local step = wide * 1.5
+	local left = x - (#text * step - (step - wide)) / 2
+	local hand: Hand = self.hand
+	local calm = table.clone(hand)
+	calm.w, calm.wob = min(hand.w, 4), min(hand.wob, 1)
+	if calm.tool == "dots" then
+		calm.tool = "felt"
+	end
+	self.hand = calm
+	for i = 1, #text do
+		for _, stroke in DIGIT[string.sub(text, i, i)] or {} do
+			local list = {}
+			for n, p in stroke do
+				list[n] = { left + (i - 1) * step + p[1] * wide, y + (p[2] - 0.5) * high }
+			end
+			self:line(list, col, false, 1)
+		end
+	end
+	self.hand = hand
+end
+
 local TOPIC: { [string]: (Page, any, Col, Col) -> () } = {}
+local WATER = "6FA9C9"
+-- what was around the bus, in place of the sun
+local function weather(p: Page, what: string)
+	if what == "rain" or what == "boat" then
+		p:shape(ell(17, 9, 13, 6, 16), hex("8E8BA6"), hex("6E6A8C"), 0.6)
+		for i = 0, 5 do
+			p:line({ { 9 + i * 11, 13 + i % 2 * 4 }, { 6 + i * 11, 20 + i % 2 * 4 } }, hex("5E8FC0"), false, 0.7)
+		end
+	elseif what == "dive" then
+		for _, q in { { 88, 9 }, { 12, 12 } } do
+			p:shape(ell(q[1], q[2], 6, 3.6, 14), hex("F2A23A"), nil, 0.5)
+			p:shape({ { q[1] - 5, q[2] }, { q[1] - 10, q[2] - 3 }, { q[1] - 10, q[2] + 3 } }, hex("F2A23A"), nil, 0.5)
+		end
+		for i = 0, 3 do
+			p:line(ell(40 + i * 9, 13 - i * 2, 1.8, 1.8, 10), hex("5E8FC0"), true, 0.5)
+		end
+	elseif what == "air" then
+		for _, q in { { 18, 72, 15 }, { 52, 74, 19 }, { 86, 72, 14 } } do
+			p:shape(ell(q[1], q[2], q[3], 5.5, 18), hex("DCE6F2"), hex("9DB4CE"), 0.6)
+		end
+	end
+	if what == "boat" or what == "dive" then
+		for row = 0, 1 do
+			local wave = {}
+			for i = 0, 24 do
+				wave[i + 1] = { i * 100 / 24, 62 + row * 8 + sin(i * 1.3 + row) * 2 }
+			end
+			p:line(wave, hex(WATER), false, 1.2)
+		end
+	end
+end
 function TOPIC.bus(p, o, a, b)
+	local art = o.art
+	local sky = if art and art.weather then art.weather else "dry"
 	if p.hand.skill == 0 then
 		-- the bus has a face and legs
 		p:shape(ell(50, 38, 36, 21, 24), a)
@@ -564,7 +795,14 @@ function TOPIC.bus(p, o, a, b)
 			p:spot(q[1], q[2], 2.6 * p.T, DARK, 1)
 		end
 		p:line({ { 40, 43 }, { 46, 48 }, { 55, 48 }, { 60, 43 } }, DARK, false, 0.6)
-		p:sun(88, 11, 6, b)
+		if art and art.animals[1] then
+			p:beast(74, 14, 9, art.animals[1])
+		end
+		if sky == "dry" then
+			p:sun(if art then 14 else 88, 11, 6, b)
+		else
+			weather(p, sky)
+		end
 		return
 	end
 	p:shape(p:box(8, 20, 72, 38), a)
@@ -581,6 +819,10 @@ function TOPIC.bus(p, o, a, b)
 			p:head(x + wide / 2 - 2, 33.5, 4.6, kinds[(i + o.look - 2) % #kinds + 1])
 		end
 	end
+	if art and art.animals[1] then
+		-- whoever drives looks out of the roof: in a window nobody would know the animal
+		p:beast(76, 13, 8.5, art.animals[1])
+	end
 	for _, x in { 24, 72 } do
 		p:shape(ell(x, 59, 8, 8, 18), hex("4A3F48"))
 		p:shape(ell(x, 59, 2.8, 2.8, 10), b, nil, 0.4)
@@ -588,15 +830,27 @@ function TOPIC.bus(p, o, a, b)
 	if p.hand.skill >= 2 then
 		p:line({ { 9, 46 }, { 79, 46 } }, b, false, 1.1)
 	end
-	p:line({ { 0, 69 }, { 50, 68 }, { 100, 69 } }, b, false, 0.8)
-	p:sun(88, 11, 6, b)
+	if sky == "dry" or sky == "rain" then
+		p:line({ { 0, 69 }, { 50, 68 }, { 100, 69 } }, b, false, 0.8)
+	end
+	if sky == "dry" then
+		p:sun(if art then 14 else 88, 11, 6, b)
+	else
+		weather(p, sky)
+	end
 end
 function TOPIC.house(p, o, a, b)
-	p:shape(p:box(28, 36, 40, 32), a)
+	-- the house has the colour it has, whatever pencils this kid likes. A ballpoint can not fill, so its outline says it
+	local wall = if o.colour then hex(o.colour) else a
+	p:shape(p:box(28, 36, 40, 32), wall, if o.colour and p.hand.tool == "pen" then wall else nil)
 	p:shape(if p.hand.round then ell(48, 28, 28, 13) else { { 22, 37 }, { 48, 12 }, { 74, 37 } }, b)
 	p:shape(p:box(43, 50, 11, 18), hex("7A4B32"), nil, 0.7)
 	for _, x in { 32, 58 } do
 		p:shape(p:box(x, 42, 8, 8), hex("FFE08A"), nil, 0.6)
+	end
+	if o.number then
+		p:shape(p:box(37, 20, 22, 14), hex("FFF6DC"), nil, 0.6)
+		p:number(tostring(o.number), 48, 27, 10, DARK)
 	end
 	p:line({ { 62, 22 }, { 62, 10 }, { 67, 10 }, { 67, 26 } })
 	p:curl(74, 6, 4)
@@ -649,14 +903,18 @@ end
 -- whoever drives the bus: big, in a yellow coat, holding a small paw
 function TOPIC.you(p, o, a, b)
 	p:shape({ { 34, 36 }, { 58, 36 }, { 64, 68 }, { 28, 68 } }, hex("F6C22E"))
-	p:shape(ell(46, 25, 14, 13, 22), a)
-	p:shape(ell(36, 13, 4.5, 4.5, 12), a, nil, 0.8)
-	p:shape(ell(56, 13, 4.5, 4.5, 12), a, nil, 0.8)
-	for _, x in { 41, 51 } do
-		local s = p:put({ x, 24 })
-		p:spot(s[1], s[2], 1.7 * p.T, DARK, 1)
+	if o.art and o.art.animals[1] then
+		p:beast(46, 24, 14, o.art.animals[1])
+	else
+		p:shape(ell(46, 25, 14, 13, 22), a)
+		p:shape(ell(36, 13, 4.5, 4.5, 12), a, nil, 0.8)
+		p:shape(ell(56, 13, 4.5, 4.5, 12), a, nil, 0.8)
+		for _, x in { 41, 51 } do
+			local s = p:put({ x, 24 })
+			p:spot(s[1], s[2], 1.7 * p.T, DARK, 1)
+		end
+		p:line({ { 40, 30 }, { 46, 33 }, { 52, 30 } }, DARK, false, 0.6)
 	end
-	p:line({ { 40, 30 }, { 46, 33 }, { 52, 30 } }, DARK, false, 0.6)
 	p:line({ { 60, 44 }, { 70, 54 } })
 	p:line({ { 71, 54 }, { 78, 58 } })
 	p:shape({ { 79, 57 }, { 87, 57 }, { 89, 69 }, { 77, 69 } }, b)
@@ -684,6 +942,60 @@ function TOPIC.whale(p, o, a, b)
 		wave[i + 1] = { i * 100 / 24, 69 + sin(i * 1.3) * 2 }
 	end
 	p:line(wave, b)
+end
+
+-- the two of them on their bench, paw in paw
+function TOPIC.friend(p, o, a, b)
+	p:shape(p:box(12, 40, 76, 26), hex("B8743A"), nil, 0.8)
+	for i, q in { { 32, o.kind, a }, { 67, if o.art then o.art.kind else "fox", b } } :: { any } do
+		local x: number = q[1]
+		p:shape({ { x - 8, 42 }, { x + 8, 42 }, { x + 11, 62 }, { x - 11, 62 } }, q[3])
+		p:head(x, 31, if i == 1 then 11 else 11.5, q[2])
+		p:line({ { x - 5, 62 }, { x - 5, 70 } })
+		p:line({ { x + 5, 62 }, { x + 5, 70 } })
+	end
+	p:line({ { 41, 50 }, { 49, 55 }, { 58, 50 } })
+	p:line({ { 0, 72 }, { 100, 72 } }, b, false, 0.8)
+end
+-- the tree that lay on the road, and who sawed it
+function TOPIC.tree(p, o, a, b)
+	p:shape(p:box(4, 50, 92, 15), hex("9A6A3E"))
+	p:shape(ell(96, 57.5, 4, 7.5, 14), hex("E3BE86"), nil, 0.7)
+	for _, q in { { 14, 50, 8, 38 }, { 86, 50, 93, 37 } } do
+		p:line({ { q[1], q[2] }, { q[3], q[4] } }, hex("9A6A3E"), false, 1.2)
+		p:shape(ell(q[3], q[4] - 4, 7, 5, 14), hex("7E9B4B"), nil, 0.6)
+	end
+	local who = if o.art then o.art.animals else {}
+	for i, x in { 32, 68 } do
+		if who[i] or i == 1 then
+			p:shape({ { x - 7, 34 }, { x + 7, 34 }, { x + 9, 50 }, { x - 9, 50 } }, hex("F6C22E"))
+			p:beast(x, 24, 10, who[i])
+		end
+	end
+	p:line({ { 38, 44 }, { 62, 44 } }, a, false, 1.3)
+	for i = 0, 5 do
+		p:line({ { 40 + i * 4, 45 }, { 42 + i * 4, 48 } }, a, false, 0.6)
+	end
+	p:line({ { 0, 70 }, { 100, 70 } }, b, false, 0.8)
+end
+-- something nobody believed: a small green one looks out of the box
+function TOPIC.believed(p, o, a, b)
+	local green = hex("7FD07A")
+	for _, s in { -1, 1 } do
+		p:line({ { 50 + s * 6, 24 }, { 50 + s * 10, 12 } }, hex("4C9A6A"), false, 0.8)
+		p:shape(ell(50 + s * 10.5, 10, 2.6, 2.6, 10), hex("E4FFB4"), nil, 0.6)
+	end
+	p:shape(ell(50, 33, 16, 13, 22), green, hex("4C9A6A"))
+	for _, x in { 43, 57 } do
+		local s = p:put({ x, 32 })
+		p:spot(s[1], s[2], max(2.4 * p.T * p.hand.at[3], 1.2), DARK, 1)
+	end
+	p:line({ { 45, 38 }, { 50, 41 }, { 55, 38 } }, DARK, false, 0.6)
+	p:shape(p:box(24, 43, 52, 25), a)
+	p:shape(p:box(20, 40, 60, 6), b)
+	p:head(88, 56, 6, o.kind)
+	p:line({ { 88, 62 }, { 88, 70 } })
+	p:line({ { 0, 71 }, { 100, 71 } }, hex("7E9B4B"), false, 0.8)
 end
 
 function Draw.hand(o: any): Hand
@@ -715,12 +1027,56 @@ end
 
 function Draw.make(o: any, w: number, h: number, rest: (() -> ())?): (number, number) -> (number, number, number)
 	local hand = Draw.hand(o)
+	local art = o.art
+	if art and art.neat then
+		-- somebody who never had to learn it: every line is where it belongs
+		hand = table.clone(hand)
+		hand.wob, hand.w, hand.skill = 0, min(hand.w, 4), max(hand.skill, 2)
+		hand.at = { 7, 7, 0.86, 0 }
+	end
 	local wait_ = rest or function() end
 	local p: Page = Page.new(hand, w, h, o.look * 17 + (tonumber(string.sub(o.kid, 5)) or 0) * 5, wait_)
 	local a, b = hex(hand.a), hex(hand.b)
-	local topic = Draw.TOPICS[(o.look - 1) % #Draw.TOPICS + 1]
+	if art and art.lacks then
+		a = b
+	end
+	local topic = if art and TOPIC[art.topic] then art.topic else Draw.TOPICS[(o.look - 1) % #Draw.TOPICS + 1]
+	local seed = p.seed
+	if art or o.upto then
+		-- once through without touching the paper: how many lines will it be?
+		p.most = -1
+		Draw.lines(p, o, topic, a, b)
+		local all, of = p.n, o.of or 6
+		p.n, p.seed = 0, seed
+		p.most = if o.upto and o.upto < of then floor(all * o.upto / of) else math.huge
+		for _, j in if art then art.jerks else {} do
+			table.insert(p.jerks, {
+				at = floor(all * j.step / of),
+				later = floor(all * min(j.step + 1, of) / of),
+				way = j.way,
+				hard = j.hard,
+				made = j.made,
+			})
+		end
+	end
+	Draw.lines(p, o, topic, a, b)
+	if p.most == math.huge then
+		for _, j in p.jerks do
+			if j.tip and not j.done then
+				p:makes(j)
+			end
+		end
+	end
+	local r, g, bl = p.r, p.g, p.b
+	return function(x: number, y: number): (number, number, number)
+		local i = min(h - 1, max(0, floor(y))) * w + min(w - 1, max(0, floor(x))) + 1
+		return r[i], g[i], bl[i]
+	end
+end
+-- everything that is on it, in the order in which a kid draws it
+function Draw.lines(p: Page, o: any, topic: string, a: Col, b: Col)
 	TOPIC[topic](p, o, a, b)
-	local extra = hand.extra
+	local extra = p.hand.extra
 	if extra == "hearts" or extra == "curls" then
 		for i = 0, 2 do
 			if extra == "curls" then
@@ -765,11 +1121,6 @@ function Draw.make(o: any, w: number, h: number, rest: (() -> ())?): (number, nu
 		for i = 0, 3 do
 			p:line({ { 4, 5 + i * 4 }, { 20, 8 + i * 3 } }, nil, false, 0.8)
 		end
-	end
-	local r, g, bl = p.r, p.g, p.b
-	return function(x: number, y: number): (number, number, number)
-		local i = min(h - 1, max(0, floor(y))) * w + min(w - 1, max(0, floor(x))) + 1
-		return r[i], g[i], bl[i]
 	end
 end
 

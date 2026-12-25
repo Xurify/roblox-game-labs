@@ -6,6 +6,7 @@ moment later. Used by the tests, by scripts/fair and, as friends, by the tester 
   bot:hear(topic, data), bot:step(dt); bot.at, bot.face
   Crews.play(o) -> result                       a whole run, see there ]]
 local CrewShelf = require("./CrewShelf")
+local Keepsakes = require("./Keepsakes")
 local Mess = require("./Mess")
 local Papers = require("./Papers")
 local Profile = require("./Profile")
@@ -114,6 +115,7 @@ export type Bot = {
 	walker: any,
 	stopsFor: boolean?,
 	tidies: { [any]: boolean }, -- does it clean before this trip?
+	plain: boolean?, -- leaves every kid that wants to draw alone
 	broken: string?,
 	fixes: boolean?,
 	turns: boolean?, -- it wants to go in there
@@ -538,7 +540,9 @@ end
 -- a card is looked at with empty paws: what it holds goes back to its place
 local function empty(self: Bot): boolean
 	local bus, item = self.bus, Bot.me(self).item
-	if item == "blanket" or item and Mess.TOOLS[item] then
+	if item == "case" or item == "pencil" or item == "picture" then
+		Bot.act(self, "use", "letgo")
+	elseif item and (item == "blanket" or item == "medicine" or Mess.TOOLS[item]) then
 		Bot.go(self, home(bus, item))
 		Bot.act(self, "use", item)
 	elseif item == "cocoa" then
@@ -652,6 +656,110 @@ local function second(self: Bot, trip: any)
 		end
 	end
 end
+-- A kid wants to draw, or is at it. Nothing here is urgent: it is what one does when nobody needs anything
+local function drawing(self: Bot, add: (string, any, number, (Bot) -> (), number?) -> ())
+	local trip, bus = self.run.trip :: any, self.bus
+	local s, me = trip.sketch, Bot.me(self)
+	if self.plain or not s or not trip.on.draw or trip.phase ~= "road" and trip.phase ~= "stop" then
+		return
+	end
+	if trip.waving or trip.danger or trip.lead < 14 then
+		return
+	end
+	local function seat(id: number): any
+		local r = trip.riders[id]
+		return r and bus.SEATS[r.seat].at.Position
+	end
+	local idle = true
+	for _, p in s.pages do
+		local id, at, key = p.id, seat(p.id), "draw" .. p.id
+		idle = idle and p.step ~= "asks" and p.step ~= "draws"
+		if p.step == "taken" and p.by == self.user or p.step == "shows" and at and (p.id + trip.plan.seed) % 3 > 0 then
+			-- two of three are hung up, the third one is for the family
+			add(key, at or self.at, 3.4, function()
+				if p.step == "shows" then
+					Bot.go(self, seat(id) or self.at)
+					sleep(self, 0.8)
+					Bot.act(self, "use", "draw:" .. id)
+				end
+				local walls = Keepsakes.walls(trip.keepHave)
+				local place = walls[1 + id % #walls]
+				if Bot.me(self).item == "picture" then
+					Bot.go(self, bus.KEEPS[place].at.Position)
+					sleep(self, 0.4)
+					Bot.act(self, "use", "hang:" .. place)
+				end
+			end)
+		elseif not at or p.hush then
+			continue
+		elseif p.step == "asks" and p.join then
+			add(key, at, 4, function()
+				Bot.go(self, seat(id) or self.at)
+				sleep(self, 0.4)
+				Bot.act(self, "use", "draw:" .. id)
+			end)
+		elseif p.step == "asks" and (s.case.at ~= "hand" or s.case.user == self.user) then
+			add(key, at, 5.2, function()
+				if Bot.me(self).item ~= "case" then
+					local from = if s.case.at == "seat" then bus.SEATS[s.case.seat].at.Position else bus.CASE.Position
+					Bot.go(self, from)
+					sleep(self, 0.3)
+					Bot.act(self, "use", "case")
+				end
+				Bot.go(self, seat(id) or self.at)
+				sleep(self, 0.3)
+				Bot.act(self, "use", "draw:" .. id)
+			end)
+		elseif p.need == "color" and (s.pencil or me.item == "pencil") then
+			add(key, at, 3.8, function()
+				if Bot.me(self).item ~= "pencil" and s.pencil then
+					Bot.go(self, s.pencil.at)
+					sleep(self, 0.5)
+					Bot.act(self, "use", "pencil")
+				end
+				Bot.go(self, seat(id) or self.at)
+				sleep(self, 0.3)
+				Bot.act(self, "use", "draw:" .. id)
+			end)
+		elseif p.need == "sharp" then
+			add(key, at, 3.8, function()
+				Bot.go(self, seat(id) or self.at)
+				Bot.hold(self, "sharpen:" .. id, 3, function()
+					return p.need == "sharp"
+				end)
+			end)
+		elseif p.need == "light" then
+			add(key, at, 3.8, function()
+				Bot.go(self, seat(id) or self.at)
+				sleep(self, 0.3)
+				Bot.act(self, "use", "reading:" .. id)
+			end)
+		elseif p.need == "pose" then
+			add(key, at, 3.6, function()
+				Bot.go(self, seat(id) or self.at, 4)
+				sleep(self, trip.tune.DRAW_POSE + 0.4)
+			end)
+		end
+	end
+	if idle and (me.item == "case" or s.case.at == "seat") then
+		-- somebody stands because the case lies on the last free place
+		local stands = false
+		for _, r in trip.riders do
+			stands = stands or r.stands == true and r.seat == s.case.seat
+		end
+		add("drawcase", bus.CASE.Position, if stands then 9 else 2, function()
+			if s.case.at == "seat" then
+				Bot.go(self, bus.SEATS[s.case.seat].at.Position)
+				Bot.act(self, "use", "case")
+			end
+			Bot.go(self, bus.CASE.Position)
+			if Bot.me(self).item == "case" then
+				Bot.act(self, "use", "case")
+			end
+		end)
+	end
+end
+
 -- with a sleepy kid by the hand to its front door
 local function toDoor(self: Bot, trip: any)
 	for _ = 1, 9 do
@@ -1003,6 +1111,10 @@ function Bot.tasks(self: Bot): { Task }
 		drive(if people == 1 then (if trip.lead < 40 or trip.waving then 11 else 6.5) else 16)
 		if (trip.waving or (trip.plan.legs[trip.leg].wave and trip.waveNext == 1)) and people > 1 then
 			add("arms", bus.IN, 13, function()
+				local paws = Bot.me(self).item
+				if paws == "case" or paws == "pencil" or paws == "picture" then
+					Bot.act(self, "use", "letgo") -- open arms need empty paws
+				end
 				Bot.go(self, bus.IN - self.unit * 0.5)
 				while
 					trip.phase == "road"
@@ -1063,6 +1175,7 @@ function Bot.tasks(self: Bot): { Task }
 			end
 		end
 	end
+	drawing(self, add)
 	-- the kids
 	for id, r in trip.riders do
 		local w = r.want
@@ -1821,6 +1934,7 @@ export type Order = {
 	tune: any?,
 	each: ((run: any, dt: number, bots: any) -> ())?, -- for tests: called every step
 	coins: number?,
+	plain: boolean?, -- nobody ever touches the case with the pencils
 	hear: ((event: any, run: any) -> ())?,
 	on: { [string]: boolean }?, -- instead of Config.PART_B
 	gaps: ((run: any, user: number, seconds: number) -> ())?, -- somebody had nothing to do for so long
@@ -1835,6 +1949,7 @@ function Crews.play(o: Order): any
 		data.reached = o.from or 1
 		run:join(i, data)
 		bots[i] = Crews.bot(run, i, style, o.seed * 13 + i * 977)
+		bots[i].plain = o.plain
 	end
 	if o.from and o.from > 1 then
 		run:begin(o.from)
@@ -1969,6 +2084,7 @@ function Crews.play(o: Order): any
 					-- what can wait does not press: a full pile of mugs, one's own cocoa above 40. All puddles are one job for one mop
 					local key = if string.sub(t.key, 1, 4) == "mess" then "mess" else t.key
 					local later = string.sub(key, 1, 4) == "pour"
+						or string.sub(key, 1, 4) == "draw"
 						or key == "rack" and trip.rack ~= nil and trip.rack.dry > 1
 						or string.sub(key, 1, 4) == "lamp" and t.value < 6
 						or (key == "sing" or string.sub(key, 1, 5) == "drink") and mine ~= nil and mine.courage > 40

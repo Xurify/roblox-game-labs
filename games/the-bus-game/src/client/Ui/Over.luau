@@ -245,7 +245,7 @@ function Over.step(dt: number)
 			h.t += dt
 			local k = h.left_
 			local all = Over.patience
-			if h.kind == "wish" and h.what ~= "asleep" and not k and all then
+			if h.kind == "wish" and h.what ~= "asleep" and h.what ~= "draw" and not k and all then
 				if Over.hold and h.what ~= "scared" then
 					h.waited -= dt
 				end

@@ -95,6 +95,12 @@ end
 
 -- every kind of thing that can lie on a seat. The last one stands for whatever is built next: it only says `blocks`
 local KINDS: { [string]: (any, number) -> () -> () } = {
+	case = function(trip, n)
+		trip.sketch.case = { at = "seat", seat = n }
+		return function()
+			trip.sketch.case = { at = "home" }
+		end
+	end,
 	own = function(trip, n)
 		local th = { id = 1900, what = "kite", big = true, where = "seat", n = n, askAt = math.huge, owner = 1 }
 		table.insert(trip.own, th)
@@ -162,7 +168,7 @@ return function(t: any)
 					tried += 1
 				end
 			end
-			t.eq(tried, 4 * 18)
+			t.eq(tried, 5 * 18)
 		end
 	)
 	t.test("a damp blanket never lands on a kid, on one of the crew, or on something else", function()

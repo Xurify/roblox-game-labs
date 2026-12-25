@@ -22,7 +22,7 @@ return function(H: any): any
 	end
 	local function find(self: any, id: number?): (any, number?)
 		for i, x in self.loose do
-			if x.id == id then
+			if x.id == id and not x.thing then
 				return x, i
 			end
 		end
@@ -36,10 +36,11 @@ return function(H: any): any
 	end
 	-- beside the middle of the aisle and away from the others: one can always walk past
 	local function room(self: any, x: any, z: number): any
+		local rng = x.thing and x.thing.rng or self.rng
+		local out = if x.small then 2.6 + rng:next() * 0.8 else 1.5 + rng:next() * 0.5
 		for try = 0, 7 do
 			local side = if (try + x.id) % 2 == 0 then 1 else -1
-			local at =
-				H.vec(self, side * (1.5 + self.rng:next() * 0.5), math.clamp(z + (try // 2) * 2.6 * side, -10, 18))
+			local at = H.vec(self, side * out, math.clamp(z + (try // 2) * 2.6 * side, -10, 18))
 			local free = true
 			for _, o in self.loose do
 				free = free and (o == x or H.flat(o.at, at) >= 3)
@@ -63,10 +64,12 @@ return function(H: any): any
 		H.tell(self, "roll", { id = x.id, what = x.what, owner = x.owner, at = at, from = from })
 		return true
 	end
-	-- a thing of a shelf lies in the aisle now: where. And it does not any more
+	-- A thing of somebody else lies in the aisle now: from a shelf, or the lost pencil (Sim/Drawing). Where, and that it does not any
+	-- more. th.small: at the edge under the benches, where nobody steps on it
 	function Loose.lies(self: any, th: any, z: number): any
+		self.loose = self.loose or {}
 		Loose.gone(self, th)
-		local x = { id = th.id, owner = th.owner, thing = th }
+		local x = { id = th.id, owner = th.owner, thing = th, small = th.small }
 		local at = room(self, x, z) or H.vec(self, if th.id % 2 == 0 then 1.7 else -1.7, math.clamp(z, -10, 18));
 		(x :: any).at = at
 		table.insert(self.loose, x)
@@ -82,7 +85,10 @@ return function(H: any): any
 	end
 	function Loose.roll(self: any, sure: boolean?): boolean
 		local tune = self.tune
-		local out = #self.loose
+		local out = 0
+		for _, x in self.loose do
+			out += if x.small then 0 else 1
+		end
 		for _ in self.owns do
 			out += 1
 		end
@@ -188,7 +194,7 @@ return function(H: any): any
 				continue
 			end
 			for _, x in self.loose do
-				if H.flat(m.at, x.at) < self.tune.LOOSE_NEAR then
+				if not x.small and H.flat(m.at, x.at) < self.tune.LOOSE_NEAR then
 					self.safe[u] = self.t + 4
 					m.satTill = self.t + self.tune.LOOSE_TRIP
 					self.stats.stumbled = (self.stats.stumbled or 0) + 1

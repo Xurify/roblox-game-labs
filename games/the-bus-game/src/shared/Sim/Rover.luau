@@ -31,6 +31,7 @@ return function(H: any): any
 				and not r.up
 				and not r.arms
 				and not r.helps
+				and not r.page -- it draws
 				and not r.rider.costume
 				and not self.bus.SEATS[r.seat].upper
 				and self.t > r.busy + 1
@@ -39,8 +40,11 @@ return function(H: any): any
 		if #kids == 0 or self.rover then
 			return false
 		end
-		-- the one with the longest face
+		-- the one that nobody brought the drawing case, then the one with the longest face
 		table.sort(kids, function(a: any, b: any)
+			if (a.bored == true) ~= (b.bored == true) then
+				return a.bored == true
+			end
 			return if a.mood == b.mood then a.rider.id < b.rider.id else a.mood < b.mood
 		end)
 		local r = kids[1]

@@ -42,7 +42,7 @@ function More.guilloche(c: Canvas, s: Shape, colour: Color3, k: number, gap: num
 	end)
 end
 
-function More.fill(patches: { [string]: any })
+function More.fill(patches: { [string]: any }, wishes: { string })
 	-- the paper that rolls behind the glass of the strip: evening hills and a road, repeats every 400
 	paint("strip", 400, 240, 1.2, function(c)
 		local all = box(200, 120, 220, 140)
@@ -134,8 +134,6 @@ function More.fill(patches: { [string]: any })
 		end)
 	end)
 	-- ---------------------------------------------------- wishes, with all their stitches
-	local wishes =
-		{ "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell", "aloft", "frozen", "shiver", "shelf", "mine" }
 	for _, want in wishes do
 		local col = patches[want]
 		local function cloth(c: Canvas, sewn: boolean)

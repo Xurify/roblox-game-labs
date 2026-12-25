@@ -234,6 +234,49 @@ local HOLD: { [string]: HoldSpec } = {
 		rightThumb = v3(0, 1, 0),
 	},
 }
+-- open, so that one sees the twelve pencils; the lid with the pad stands towards the road
+HOLD.case = {
+	x = 0.0,
+	y = -0.72,
+	z = -1.34,
+	k = 0.56,
+	turn = ang(0.42, pi, 0),
+	two = true,
+	weight = 1.3,
+	rightGrip = v3(-0.63, 0.08, 0.05),
+	rightFinger = v3(0.26, -0.08, 0.96),
+	rightThumb = v3(0.34, 0.92, 0.16),
+	leftGrip = v3(0.63, 0.08, 0.05),
+	leftFinger = v3(-0.26, -0.08, 0.96),
+	leftThumb = v3(-0.34, 0.92, 0.16),
+}
+HOLD.pencil = {
+	x = 0.34,
+	y = -0.5,
+	z = -1.12,
+	k = 0.62,
+	turn = ang(0.1, 0.3, 0.1),
+	two = false,
+	weight = 0.6,
+	rightGrip = v3(0.05, 0.3, 0.16),
+	rightFinger = v3(-0.42, -0.14, -0.9),
+	rightThumb = v3(-0.26, 0.94, -0.22),
+}
+HOLD.picture = {
+	x = 0.0,
+	y = -0.5,
+	z = -1.3,
+	k = 0.72,
+	turn = ang(-0.5, pi, 0),
+	two = true,
+	weight = 0.6,
+	rightGrip = v3(-0.42, -0.2, 0.02),
+	rightFinger = v3(0.26, 0.2, 0.94),
+	rightThumb = v3(0.3, 0.92, -0.2),
+	leftGrip = v3(0.42, -0.2, 0.02),
+	leftFinger = v3(-0.26, 0.2, 0.94),
+	leftThumb = v3(-0.3, 0.92, -0.2),
+}
 HOLD.broom = HOLD.mop
 HOLD.kidmug = {
 	x = 0.38,
@@ -265,6 +308,7 @@ HOLD.lunchbox = {
 HOLD.cork = HOLD.bread
 HOLD.rag = table.clone(HOLD.bread)
 HOLD.nozzle = HOLD.can
+Paws.HOLD = HOLD -- for a look at it without Studio (scripts/outside/drawing)
 for home in Town.HOMES do
 	HOLD["bag_" .. home] = {
 		x = 0.0,
@@ -635,7 +679,7 @@ function Paws.item(new: string?)
 		local col = if new == "alien" then KIND_PAW.alien else (smallPawColor or KIND_PAW[kind] or KIND_PAW.hare)
 		smallPaw = buildSmallPaw(Paws.kit.parent, col, new == "alien")
 	end
-	how = if new then HOLD[new] else nil
+	how = if new then HOLD[new] or HOLD[string.match(new, "^%l+") or ""] else nil
 
 	if new and not previous then
 		-- Weighty landing kick when an item lands in the paw!

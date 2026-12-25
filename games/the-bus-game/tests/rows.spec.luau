@@ -24,6 +24,7 @@ local function floor()
 	g:block(-10, -26, 10, -21)
 	g:block(P.TEA.X - 2.1, 20.9, P.TEA.X + 2.1, 23.5)
 	g:block(P.BLANKETS.X - 2.1, -14.1, P.BLANKETS.X + 2.1, -12.7)
+	g:block(P.CASE.X - 0.75, -14.55, P.CASE.X + 0.75, -13.49)
 	g:block(P.LOST_BOX.X - 1.6, 18.8, P.LOST_BOX.X + 1.6, 22.4)
 	return g
 end

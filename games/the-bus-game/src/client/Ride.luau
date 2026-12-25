@@ -57,6 +57,7 @@ type Figure = {
 	out: boolean?, -- it is outside the bus already
 	iced: boolean?, -- one block of ice
 	ice: Part?,
+	asks: boolean?, -- it wants to draw, or needs something for it (Cosy/Sketch)
 }
 local ON = Config.PART_B
 -- the drying rack hangs over the first bench on the left. BusPlan has no place for it yet
@@ -320,7 +321,12 @@ local function setWant(fig: Figure, want: string?, with: number?)
 	-- why it shivers is for you to see: the sign is the same
 	local shivers = (want == "cold" or want == "sick") and ON.ail and plan ~= nil and plan.trip >= Tune.AIL_FROM
 	call(clues, "ail", fig.f, if shivers then want else nil)
-	call(signs, "want", fig.f, if shivers then "shiver" else want or if gripes(fig) then "tell" else nil)
+	call(
+		signs,
+		"want",
+		fig.f,
+		if shivers then "shiver" else want or if fig.asks then "draw" elseif gripes(fig) then "tell" else nil
+	)
 end
 -- nudged awake at its stop and not asleep again
 local function woken(id: number): boolean
@@ -422,6 +428,9 @@ local function seen(user: number, what: string?): string?
 			m = if x.user == user then x else m
 		end
 		return Panel.look(own, m and m.thing)
+	end
+	if what and cosy and cosy.sketch then
+		what = cosy.sketch:seen(user, what)
 	end
 	return if what == "bag" and home then "bag_" .. home else what
 end
@@ -888,6 +897,23 @@ local function skyAhead()
 		task.spawn(call, D.road, "load", { "SKY" })
 	end
 end
+-- Sim/Drawing: the case, the pencils and every picture under way
+local function sketched(d: any)
+	local sketch = cosy and cosy.sketch
+	if not sketch then
+		return
+	end
+	call(sketch, "set", state.draw, d.step, d)
+	for id, fig in figures do
+		local asks = sketch:wish(id)
+		if asks ~= (fig.asks == true) then
+			fig.asks = asks
+			if not fig.want then
+				call(signs, "want", fig.f, if asks then "draw" elseif gripes(fig) then "tell" else nil)
+			end
+		end
+	end
+end
 local function everything(d: any)
 	local sameTrip = plan ~= nil
 		and plan.trip == d.plan.trip
@@ -1097,6 +1123,9 @@ local function everything(d: any)
 	end
 	Ride.hear("aliens", state)
 	call(cosy, "everything", state)
+	if state.draw then
+		sketched({ all = state.draw })
+	end
 	call(signs, "route", plan, state)
 	priceTags()
 	brave()
@@ -1459,6 +1488,9 @@ function hear.lull(d)
 		return
 	end
 	call(cosy, "lull", d)
+end
+function hear.draw(d)
+	sketched(d)
 end
 function hear.pane(d)
 	call(cosy, "pane", d)
@@ -3381,6 +3413,7 @@ local HOLDS = {
 	cake = true,
 	wipe = true,
 	pane = true,
+	sharpen = true,
 }
 -- the kid in the costume has it
 local function lacks(what: string, n: number): boolean
@@ -3947,6 +3980,9 @@ local function offers(): { [string]: any }
 		for n in cosy.panes do
 			add("pane:" .. n, BusPlan.WINDOWS[n].at.Position, "wipe", { range = 9, near = 0.04 })
 		end
+	end
+	if within and phase ~= "workshop" and cosy and cosy.sketch then
+		cosy.sketch:offers(add, item, me.UserId, figures, state.keeps)
 	end
 	local today = state.twist
 	if today and within then
@@ -4608,7 +4644,7 @@ function Ride.start(deps: any)
 	clues = Clues.new(kit)
 	Ride.twist = twist
 	shelf = Shelf.new(kit)
-	cosy = Cosy.new({ kit = kit, bus = D.bus, road = D.road, playerOf = playerOf })
+	cosy = Cosy.new({ kit = kit, bus = D.bus, road = D.road, playerOf = playerOf, sketch = ON.draw })
 	Ride.signs = signs
 	-- Folded benches show chalk drawings underneath; no masking-tape sign needed.
 	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand

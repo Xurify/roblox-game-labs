@@ -209,6 +209,19 @@ local function give(self: Run, kid: string, gift: any)
 		end
 	end
 end
+-- somebody has hung up a picture with their own paws: it stays there from now on, for everybody who was on board
+local function hung(self: Run, d: any)
+	Keepsakes.hang(self.keeps, d.place, d.kid, d.look, d.art)
+	for _, o in self.list do
+		-- in a bus of one's own something else may hang in this place
+		local walls = Keepsakes.walls(o.data.keeps)
+		local place = if table.find(walls, d.place) then d.place else walls[1]
+		if place and Keepsakes.hang(o.data.keeps, place, d.kid, d.look, d.art) then
+			self.changed(o.user, o.data)
+		end
+	end
+	tell(self, "keeps", { list = self.keeps })
+end
 -- only for the tester panel: "one" more, "all" places, "none". Seen at once
 function Run.testKeeps(self: Run, user: number, how: string)
 	local o = Run.one(self, user)
@@ -775,6 +788,8 @@ function Run.step(self: Run, dt: number): { any }
 		end
 		if e[1] == "bye" and e[2].gift then
 			give(self, e[2].kid, e[2].gift)
+		elseif e[1] == "draw" and e[2].step == "hung" then
+			hung(self, e[2])
 		end
 		if e[1] == "danger" and e[2].step == "right" then
 			local new = false

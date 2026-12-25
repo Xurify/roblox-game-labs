@@ -7,13 +7,16 @@
   cosy:bye(d, fig)                  this kid is about to leave: whom it waves to, what it gives
   cosy:leaves(d, fig, points, done) -> boolean    walks it to its door with a wave on the way
   cosy.panes                        foggy windows that can be wiped now
+  cosy.sketch                       the case with the pencils and everything about it (Sketch)
   cosy:step(dt, figures, state) ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Move = require(script.Parent.Ui.Move)
+local Offers = require(script.Parent.Shelf.Offers)
 local Night = require(script.Parent.Sounds.Night)
 local Hum = require(script.Hum)
 local Keeps = require(script.Keeps)
+local Sketch = require(script.Sketch)
 
 local Cosy = {}
 Cosy.__index = Cosy
@@ -30,6 +33,7 @@ function Cosy.new(o: any): Cosy
 	return setmetatable({
 		o = o,
 		tune = Hum.new(),
+		sketch = if o.sketch then Sketch.new(o) else nil,
 		things = if inside and inside.model then Keeps.new(inside.model) else nil,
 		panes = {} :: { [number]: boolean },
 		quiet = false,
@@ -94,14 +98,17 @@ function Cosy.everything(self: Cosy, state: any)
 end
 
 -- ---------------------------------------------------------------- the goodbye
-local function where(self: Cosy, user: number?): Vector3
+local function where(self: Cosy, user: (number | string)?): Vector3
+	if type(user) == "string" then
+		return BusPlan.FRONT_DOOR.Position + v3(0.4, 3.4, 0) -- the grown-up in the door
+	end
 	local p = user and self.o.playerOf(user)
 	local c = p and p.Character
 	local root = c and c:FindFirstChild("HumanoidRootPart")
 	return if root and root:IsA("BasePart") then root.Position else BusPlan.DOOR.Position + v3(0, 3, 0)
 end
 -- out of its paw into the paws of whoever brought it, and gone: it hangs in the bus on the next trip
-local function flies(self: Cosy, f: any, model: Model, user: number?)
+local function flies(self: Cosy, f: any, model: Model, user: (number | string)?)
 	local from: CFrame = f.J and f.J.card or f:head()
 	local copy = model:Clone()
 	copy.WorldPivot = from -- its parts were moved one by one: they are there already
@@ -112,12 +119,15 @@ local function flies(self: Cosy, f: any, model: Model, user: number?)
 end
 function Cosy.bye(self: Cosy, d: any, fig: any)
 	self.byes[d.id] = d
-	local gift = d.gift
+	-- a picture goes to whoever opens the door, a gift to the crew
+	local own = d.picture
+	local gift = d.gift or own and { what = "drawing", look = own.look, art = own.art, home = true }
 	if not gift or not fig then
 		return
 	end
+	d.gift = gift
 	task.spawn(function()
-		local model = Keeps.held(gift.what, d.kid, gift.look)
+		local model = Keeps.held(gift.what, d.kid, gift.look, gift.art)
 		if not model or fig.f.gone then
 			if model then
 				model:Destroy()
@@ -130,7 +140,7 @@ function Cosy.bye(self: Cosy, d: any, fig: any)
 			-- somebody has walked it to its door by the hand: it gives it there
 			task.wait(2.2)
 			if not fig.f.gone and fig.f.cardModel == model then
-				flies(self, fig.f, model, d.by)
+				flies(self, fig.f, model, if gift.home then "home" else d.by)
 			end
 		end
 	end)
@@ -160,7 +170,7 @@ function Cosy.leaves(self: Cosy, d: any, fig: any, points: { Vector3 }, done: ()
 				kind = "call",
 				call = function()
 					if not f.gone and b.model and f.cardModel == b.model then
-						flies(self, f, b.model, b.by)
+						flies(self, f, b.model, if b.gift.home then "home" else b.by)
 					end
 					f:wave(Cosy.WAVE)
 				end,
@@ -177,6 +187,10 @@ end
 -- ---------------------------------------------------------------- how they sit
 -- hums: sways on the beat, ears, tail and feet go along. Beside one of the crew: leans on them
 local function sits(f: any, P: any, t: number)
+	if f.sketch then
+		Sketch.pose(f, P, t)
+		return
+	end
 	local q = f.snug
 	if not q or f.s < 0.9 then
 		return
@@ -206,6 +220,18 @@ end
 
 function Cosy.step(self: Cosy, dt: number, figures: { [number]: any }, state: any)
 	self.tune:step(figures)
+	if self.sketch then
+		local used: { [number]: boolean } = {}
+		if state then
+			Offers.taken(state, used)
+			for _, m in state.crew do
+				if m.seat then
+					used[m.seat] = true
+				end
+			end
+		end
+		self.sketch:step(dt, figures, used)
+	end
 	local taken: { [number]: boolean } = {}
 	for _, m in state.crew or {} do
 		if m.seat then

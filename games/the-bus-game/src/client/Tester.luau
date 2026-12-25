@@ -196,6 +196,13 @@ Tester.LIST = {
 		{ "Fill all places", "keeps", "all" },
 		{ "Empty them", "keeps", "none" },
 	},
+	{
+		"Drawing",
+		{ "A kid wants to draw", "draw", "ask" },
+		{ "Finish the drawing", "draw", "done" },
+		{ "Bump", "draw", "bump" },
+		{ "A fake draws", "draw", "fake" },
+	},
 	{ "Trouble", { "Tree", "trouble", "tree" }, { "Mud", "trouble", "mud" }, { "Storm wave", "wave" } },
 	{ "Crew", { "Add bot", "bot" }, { "Remove bot", "nobot" }, { "Leave and join", "late" } },
 	{ "Save", { "+500 coins", "coins", 500 }, { "-500", "coins", -500 }, { "Forget all", "forget" } },

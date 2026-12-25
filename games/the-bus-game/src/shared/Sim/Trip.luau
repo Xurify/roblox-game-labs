@@ -22,6 +22,7 @@ local Breaks = require("./Breaks") :: (any) -> any
 local Calls = require("./Calls") :: (any) -> any
 local Check = require("./Check") :: (any) -> any
 local Clash = require("./Clash") :: (any) -> any
+local Drawing = require("./Drawing") :: any
 local Frozen = require("./Frozen") :: (any) -> any
 local Hum = require("./Hum") :: any
 local Keepsakes = require("./Keepsakes") :: any
@@ -78,6 +79,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "ail", piece = Ail(H) },
 	{ id = "clash", piece = Clash(H) },
 	{ id = "mess", piece = MESS },
+	{ id = "draw", piece = Drawing.piece(H) }, -- before keeps: a kid with a picture of its own leaves nothing else
 	{ id = "keeps", piece = Keepsakes.piece(H) },
 	{ id = "lull", piece = Lull(H) }, -- after everybody who plans something on a road
 	{ id = "hum", piece = Hum.piece(H) },
@@ -189,6 +191,8 @@ export type R = {
 	hadCandy: boolean?, -- has been handed a candy this trip
 	loo: number?, -- in the little house at the petrol station until then
 	frozen: number?, -- stiff with cold: seconds left on its clock
+	page: boolean?, -- it draws (Sim/Drawing)
+	picture: any?, -- and this is what it made
 }
 type Hold = { done: number, by: { [number]: boolean }, told: number }
 type Danger = {
@@ -1353,6 +1357,9 @@ Trip.out = out
 
 -- ---------------------------------------------------------------- wishes
 local function want(self: Trip, r: R, what: string?, with: R?, gave: boolean?)
+	if what and r.page and pieces(self, "spares", r, what) then
+		return -- it draws and hears nothing
+	end
 	if r.want and not what then
 		r.cared = self.t
 	end
@@ -1404,7 +1411,7 @@ local LINES = { cold = "k_cold", thirsty = "k_thirst", scared = "k_scare", hot =
 local function newWish(self: Trip)
 	local storm = self.waving or self.phase == "caught"
 	local ready = list(self, function(r: R)
-		return not r.want and not r.up and not r.helps and not r.rider.costume and self.t > r.busy + 1
+		return not r.want and not r.page and not r.up and not r.helps and not r.rider.costume and self.t > r.busy + 1
 	end)
 	if #ready == 0 then
 		return
@@ -1422,7 +1429,7 @@ local function newWish(self: Trip)
 	end
 	if self.plan.trip >= 2 and not self.waving and not bigJob(self) and self.rng:chance(0.2) then
 		local o = seatOf(self, neighbour(r.seat))
-		if o and not o.want and not o.up and not o.rider.costume and self.t > o.busy + 1 then
+		if o and not o.want and not o.page and not o.up and not o.rider.costume and self.t > o.busy + 1 then
 			fight(self, r, o)
 			return
 		end
@@ -1896,6 +1903,8 @@ local function mischief(self: Trip, a: Alien)
 				o
 				and not r.want
 				and not o.want
+				and not r.page
+				and not o.page
 				and not r.up
 				and not o.up
 				and not r.alien
@@ -2187,6 +2196,7 @@ local function doze(self: Trip, stop: any)
 		return getsOff(r, stop)
 			and not r.alien
 			and (not r.want or sure and not r.with)
+			and not r.page
 			and not r.helps
 			and not copied[r.rider.id]
 			and not r.rider.costume
@@ -2561,7 +2571,7 @@ local function dangerEnd(self: Trip, d: Danger, right: boolean, by: number?)
 	self.stats.dangersWrong += 1
 	-- two frightened kids, a lamp, and whoever is near it
 	local kids = list(self, function(r: R)
-		return not r.want and not r.up and not r.helps
+		return not r.want and not r.page and not r.up and not r.helps
 	end)
 	self.rng:shuffle(kids)
 	for i = 1, math.min(2, #kids) do
@@ -2769,7 +2779,7 @@ local function stormStep(self: Trip)
 		self.stormAt = self.t + 60 / self.need * 0.55
 		if stormOpen(self) < #self.order * 2 + 1 then
 			local kids = list(self, function(r: R)
-				return r.want ~= "scared" and self.t > r.busy
+				return r.want ~= "scared" and not r.page and self.t > r.busy
 			end)
 			local what = self.rng:next()
 			if #kids > 0 and what < 0.4 then
@@ -2824,6 +2834,7 @@ function Trip.arrive(self: Trip)
 	end
 	self.finished = true
 	H.paws.allGo(self)
+	pieces(self, "ends")
 	self.leg = #self.plan.legs
 	if #self.photos == 0 then
 		photo(self, "home", "lantern")
@@ -4416,7 +4427,7 @@ function Trip.step(self: Trip, dt: number): { Event }
 					end
 				end
 			end
-			if self.lead < 15 and not self.low then
+			if self.lead < 15 and not self.low and not self.hushed then
 				self.low = true
 				say(self, line(self, "rad_low", 4), "radio")
 			elseif self.lead > 25 then

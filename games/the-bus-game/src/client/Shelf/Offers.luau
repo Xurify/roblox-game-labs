@@ -39,6 +39,17 @@ function Offers.taken(state: any, used: { [number]: boolean })
 	for _, n in if state.rack then state.rack.damp else {} do
 		used[n] = true
 	end
+	-- the drawing case, when whoever drew with it has left it there
+	local case = state.draw and state.draw.case
+	if case and case.at == "seat" then
+		local sits = false
+		for _, r in state.riders or {} do
+			sits = sits or r.seat == case.seat and r.rider.id == case.owner
+		end
+		if not sits then
+			used[case.seat] = true
+		end
+	end
 end
 -- the right tool is offered as long as there is something for it
 local WIPE: { [string]: { any } } = {

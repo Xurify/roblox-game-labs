@@ -33,6 +33,7 @@ return {
 		shelf = true, -- the kids' own things, and the shelves over the windows
 		check = true, -- look at the card of a kid in its seat before you grab it
 		mess = true, -- what is left behind stays until somebody cleans it
+		draw = true, -- kids want to draw: the case, the picture of this trip, and where it hangs
 		keeps = true, -- what kids leave behind in the bus, and their goodbye at the door
 		lull = true, -- one quiet stretch in every trip
 		hum = true, -- a happy bus hums

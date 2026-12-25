@@ -74,6 +74,7 @@ Stock.DO = {
 	"candy",
 	"bottle",
 	"shelfup",
+	"pencil",
 }
 
 -- the storm wind of an old print: brush strokes over a sky
@@ -427,9 +428,32 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		x = hex("DCE9D0"),
 		draw = "shelfdown" :: any,
 	},
+	-- wants to draw
+	draw = {
+		ground = hex("DCE9C4"),
+		rim = hex("4F8C6A"),
+		a = hex("D9483B"),
+		b = hex("F3D7A4"),
+		c = hex("3A3440"),
+		x = hex("DCE9C4"),
+		draw = "pencil" :: any,
+	},
 }
-Stock.WISH =
-	{ "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell", "aloft", "frozen", "shiver", "shelf", "mine" }
+Stock.WISH = {
+	"cold",
+	"hot",
+	"thirsty",
+	"fight",
+	"asleep",
+	"scared",
+	"tell",
+	"aloft",
+	"frozen",
+	"shiver",
+	"shelf",
+	"mine",
+	"draw",
+}
 
 function Stock.fill()
 	StockNew.first()
@@ -516,7 +540,7 @@ function Stock.fill()
 		dab(c, circle(12, 12, 8), hex("FFD257"), { y0 = 2, y1 = 26, line = 1.6 })
 		c:fill(circle(9.6, 9.2, 2.2), hex("FFF8DC"))
 	end)
-	StockMore.fill(PATCH)
+	StockMore.fill(PATCH, Stock.WISH)
 	-- ---------------------------------------------------- what you can do
 	for _, name in Stock.DO do
 		paint("do_" .. name, 64, 64, 1.7, function(c)
