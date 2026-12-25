@@ -1,11 +1,13 @@
 --!strict
 --!native
 --[[ Shapes: what is carved for the yard of the depot: three houses, a lamp, and in one piece the walls, Lou's workshop, the
-board and the benches; trees and tubs. Eleven bakes, everything else is a copy. In the frame of the yard: y = 0 is the ground.
-  Shapes.build() -> { house = { { body, glow } }, lamp = { body, glow }, yard = { body, glow }, green = { body } }      yields ]]
+board and the benches; rings and tubs; and a tree from beside the road. Twelve bakes, everything else is a copy. In the frame of the yard: y = 0 is the ground.
+  Shapes.build() -> { house = { { body, glow } }, lamp = { body, glow }, yard = { body, glow }, green = { body }, tree = { body } }      yields ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Client = script.Parent.Parent
+local Green = require(Client.Road.Hill.Green)
 local Homes = require(Client.Road.Kit.Homes)
+local Weave = require(Client.Road.Kit.Weave)
 local Mesh = require(Client.Kit.Mesh)
 local DepotPlan = require(ReplicatedStorage.Shared.DepotPlan)
 
@@ -19,7 +21,6 @@ local STONE, CAP = c(172, 148, 136), c(226, 204, 176)
 local WOOD, DARK, IRON = c(158, 98, 62), c(98, 62, 48), c(66, 58, 78)
 local GREEN, CREAM = c(38, 108, 92), c(246, 230, 200)
 local WARM = c(255, 214, 140)
-local LEAF = c(198, 118, 58)
 
 -- where a thing of the yard stands, in the frame of the yard with the ground at 0
 local function at(frame: CFrame): CFrame
@@ -133,29 +134,10 @@ local function bench(b: Mesh.Builder, f: CFrame)
 	end
 end
 
--- autumn trees in a ring of stones, tubs with flowers, and what Lou has put down beside his door
+-- rings of stones for the trees, tubs with flowers, and what Lou has put down beside his door
 local function green(b: Mesh.Builder)
-	local rng = Random.new(9)
 	for _, q in DepotPlan.TREES do
 		b:lathe({ v2(3.4, 0), v2(3.4, 0.9), v2(3, 1.1), v2(2.6, 0.9), v2(2.6, 0.5), v2(0, 0.6) }, 18, cf(q), CAP)
-		b:lathe({ v2(0.75, 0.4), v2(0.5, 3), v2(0.62, 6.5), v2(0, 7) }, 9, cf(q), DARK)
-		for i = 1, 7 do
-			local turn, k = i * 2.4, rng:NextNumber(0.9, 1.12)
-			local out = if i == 7 then 0 else 2.1
-			b:blob(
-				v3(5.6, 4.8, 5.6) * k,
-				2,
-				cf(
-					q
-						+ v3(
-							math.cos(turn) * out,
-							8.4 + (i % 3) * 1.3 + (if i == 7 then 2.2 else 0),
-							math.sin(turn) * out
-						)
-				),
-				Color3.new(LEAF.R * k, LEAF.G * k, LEAF.B * k)
-			)
-		end
 	end
 	for i, q in { v3(-8, 0, -49), v3(14, 0, -49), v3(63, 0, -8), v3(-62, 0, -44) } do
 		b:lathe({ v2(1.5, 0), v2(1.8, 1.7), v2(1.6, 1.8), v2(1.5, 1.4), v2(0, 1.5) }, 14, cf(q), WOOD)
@@ -180,8 +162,8 @@ local function green(b: Mesh.Builder)
 	end
 end
 
-function Shapes.build(): { house: { Pair }, lamp: Pair, yard: Pair, green: Pair }
-	local out = { house = {} :: { Pair }, lamp = {} :: Pair, yard = {} :: Pair, green = {} :: Pair }
+function Shapes.build(): { house: { Pair }, lamp: Pair, yard: Pair, green: Pair, tree: Pair }
+	local out = { house = {} :: { Pair }, lamp = {} :: Pair, yard = {} :: Pair, green = {} :: Pair, tree = {} :: Pair }
 	local left = 0
 	local function pair(into: Pair, name: string, b: Mesh.Builder, g: Mesh.Builder)
 		left += 2
@@ -220,6 +202,18 @@ function Shapes.build(): { house: { Pair }, lamp: Pair, yard: Pair, green: Pair 
 	green(trees)
 	trees:shade({ low = 0.72, high = 1.08, under = 0.3, grain = 0.05 })
 	pair(out.green, "YardGreen", trees, Mesh.new())
+	-- the same tree as on the hill road, with the same leaves
+	left += 1
+	task.spawn(function()
+		local tree = Green.tree(2, Green.LEAVES[2], false)
+			:build({ name = "YardTree", smooth = 60, material = Enum.Material.Concrete, uv = 8 })
+		local leaves = Weave.leaves()
+		if tree and leaves then
+			(tree :: any).TextureContent = leaves
+		end
+		out.tree.body = tree
+		left -= 1
+	end)
 	while left > 0 do
 		task.wait()
 	end

@@ -146,6 +146,9 @@ function Depot.build(self: Depot)
 		local ground = DepotPlan.ORIGIN * cf(0, DepotPlan.GROUND, 0)
 		put(folder, made.yard, ground)
 		put(folder, made.green, ground)
+		for i, q in DepotPlan.TREES do
+			put(folder, made.tree, ground * cf(q + v3(0, 0.5, 0)) * CFrame.Angles(0, i * 2.3, 0))
+		end
 		for _, h in Shapes.HOUSES do
 			put(folder, made.house[h.n], ground * h.at)
 		end

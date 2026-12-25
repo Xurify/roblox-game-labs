@@ -765,28 +765,37 @@ local function carve(name: string, pieces: { Piece }): { MeshPart }
 		return have
 	end
 	busy[name] = true
-	local list = {}
-	local ok, why = pcall(function()
-		for i, q in pieces do
-			local p = Craft.piece("Story_" .. name .. i, q.key, q.make)
-			if p then
-				if q.key == "glass" then
-					p.Transparency, p.CastShadow = 0.7, false
+	local list: { MeshPart } = {}
+	-- a shape can fail when the memory for meshes is full, as it is while the game loads: then once more, for half a minute
+	for try = 1, 60 do
+		list = {}
+		local ok, why = pcall(function()
+			for i, q in pieces do
+				-- before the landscape: somebody stands there with empty paws and waits for it
+				local p = Craft.piece("Story_" .. name .. i, q.key, q.make, nil, true)
+				if p then
+					if q.key == "glass" then
+						p.Transparency, p.CastShadow = 0.7, false
+					end
+					if q.light then
+						q.light(p)
+					end
+					table.insert(list, p)
 				end
-				if q.light then
-					q.light(p)
-				end
-				table.insert(list, p)
 			end
+		end)
+		if not ok then
+			warn("[Stories] " .. name .. ": " .. tostring(why))
+			break
+		elseif #list == #pieces then
+			made[name] = list
+			break
+		elseif try == 60 then
+			warn("[Stories] " .. name .. " could not be built")
 		end
-	end)
+		task.wait(0.5)
+	end
 	busy[name] = nil
-	if not ok then
-		warn("[Stories] " .. name .. ": " .. tostring(why))
-	end
-	if #list == #pieces then
-		made[name] = list -- a shape can fail when the memory for meshes is full: then it is tried again next time
-	end
 	return list
 end
 local function assemble(name: string, list: { MeshPart }, at: CFrame?): Model?

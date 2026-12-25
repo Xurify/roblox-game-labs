@@ -145,3 +145,10 @@ The hidden Studio never shows more than 60 pictures a second, so only the millis
 - Built: `scripts/bench_speed/timeline.luau` now also prints how many builders wait, whether they hurry, and their longest turn.
 - Not changed (my proposal): a smaller share would give more pictures a second in the first minute, but things would appear later. Looks come first; decide after the first test.
 - Open: single frames of 60 to 130 ms in the first 30 s. The builders' longest turn was 5 to 20 ms, so it is not them alone. Another Studio was open on the same PC.
+
+## 25 December: two faults found in the last test runs
+
+- **Hands stayed empty.** In 3 of 8 measured hand-overs (Lou's key and can, June's lamp) nothing was held out for the 8 seconds measured.
+  Small things of the stories waited behind the whole landscape, and a shape that failed while the game was loading was never tried again.
+  They are built first now, and tried again for half a minute (`Stories/Things.luau`, `carve`). It holds for everything the stories use.
+- **The trees in the yard** were brown balls. They are the leafy trees of the hill road now (`Depot/Shapes.luau`).

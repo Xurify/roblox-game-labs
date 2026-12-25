@@ -75,6 +75,7 @@ return function(U: any): any
 		end
 	end
 	local function holds(name: string, f: any, what: string?)
+		f.holding = what
 		if not what then
 			call(f, "card", nil)
 			puts(name, f, false)
@@ -82,7 +83,7 @@ return function(U: any): any
 		end
 		task.spawn(function()
 			local m = Things.get(what, BELLY[name] or cf(0, 0, -0.12))
-			if m and f.model and f.model.Parent then
+			if m and f.holding == what and f.model and f.model.Parent then
 				call(f, "card", m)
 				puts(name, f, true)
 			elseif m then
