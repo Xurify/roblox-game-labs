@@ -334,7 +334,10 @@ return function(Lab)
 			return go(Vector3.new(14, 0, -16), 1.4) and false -- off the steps first, not into the edge of the door
 		end
 		if inside then
-			to = Vector3.new(math.clamp(to.X, -4, 4), 0, math.clamp(to.Z, -19, 19))
+			to = BusPlan.stand(Vector3.new(to.X, 0, math.clamp(to.Z, -19, 19)))
+			if math.abs(p.X) > BusPlan.AISLE_X and BusPlan.stand(p).X ~= p.X and math.abs(p.Z) < 18 then
+				return go(Vector3.new(0, 0, p.Z), 1.5) and false -- got up from a bench: out from between the rows first
+			end
 			if math.abs(p.Z - to.Z) > 4 and math.abs(p.X) > 2.4 then
 				return go(Vector3.new(0, 0, p.Z + (to.Z > p.Z and 2 or -2)), 1) and false
 			end
@@ -558,7 +561,7 @@ return function(Lab)
 	local handoverPause = 0
 	local watchUntil = 0
 	local watchPos: Vector3? = nil
-	local RACK = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
+	local RACK = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(-0.3, 4.4, 0)
 	local function board()
 		-- the door: whoever shows a strange card is stopped
 		local s = Ride.now()

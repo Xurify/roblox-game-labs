@@ -27,7 +27,7 @@ local lastActionAt = 0
 local currentTask = "init"
 local duoMarks: { [string]: boolean } = {}
 local shotDone: { [string]: boolean } = {}
-local RACK = (P.SEATS[1].at.Position + P.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
+local RACK = (P.SEATS[1].at.Position + P.SEATS[2].at.Position) / 2 + Vector3.new(-0.3, 4.4, 0)
 
 local function shot(label: string)
 	if shotDone[label] then
@@ -526,7 +526,7 @@ local function shouldDrive(s: any): boolean
 end
 
 local function seatPos(f: any): Vector3
-	return P.SEATS[f.seat].at.Position * Vector3.new(0.52, 0, 1)
+	return P.stand(P.SEATS[f.seat].at.Position)
 end
 
 local function drive(s: any)
@@ -611,7 +611,7 @@ local function help(s: any): boolean
 		if steadyHelper then
 			markDuo("boat_leak_cork")
 		end
-		use(P.LEAKS[n] * Vector3.new(0.55, 0, 1), "leak:" .. n, if steadyHelper then 1.5 else 2.7)
+		use(P.stand(P.LEAKS[n]), "leak:" .. n, if steadyHelper then 1.5 else 2.7)
 		return true
 	end
 	-- 4. Carrying alien or kid
@@ -734,7 +734,7 @@ local function help(s: any): boolean
 		elseif s.danger.id == "tapper" then
 			local n = s.danger.n
 			if n and not st.windows[n].curtain then
-				use(P.WINDOWS[n].at.Position * Vector3.new(0.55, 0, 1), "curtain:" .. n)
+				use(P.stand(P.WINDOWS[n].at.Position), "curtain:" .. n)
 				return true
 			end
 		end
@@ -748,7 +748,7 @@ local function help(s: any): boolean
 		if (f :: any).bag then
 			local p = f.f.model:GetPivot().Position
 			if math.abs(p.X) < 9 then
-				use(p * Vector3.new(0.55, 0, 1), "bag:" .. id)
+				use(P.stand(p), "bag:" .. id)
 				return true
 			end
 		end
@@ -832,7 +832,7 @@ local function help(s: any): boolean
 			elseif f.want == "hot" then
 				local seat = P.SEATS[f.seat]
 				local n = seat.row + (if seat.side == "L" then 0 else 5)
-				use(P.WINDOWS[n].at.Position * Vector3.new(0.55, 0, 1), "window:" .. n)
+				use(P.stand(P.WINDOWS[n].at.Position), "window:" .. n)
 				return true
 			elseif f.want == "fight" or f.want == "scared" then
 				use(seatPos(f), "kid:" .. id, 2.2)
@@ -844,7 +844,7 @@ local function help(s: any): boolean
 	if st.rack then
 		if #st.rack.damp > 0 and #st.rack.hang < (if st.parts.rack5 then 5 else 3) then
 			local seatN = st.rack.damp[1]
-			use(P.SEATS[seatN].at.Position * Vector3.new(0.52, 0, 1), "damp:" .. seatN)
+			use(P.stand(P.SEATS[seatN].at.Position), "damp:" .. seatN)
 			return true
 		end
 		if #st.rack.hang > 0 and not st.rack.aside and not st.parts.rackup then
@@ -866,7 +866,7 @@ local function help(s: any): boolean
 				if s.item ~= "candy" then
 					use(P.CANDY_JAR.Position + Vector3.new(0, 0, 3.2), "jar")
 				else
-					use(P.SEATS[r.seat].at.Position * Vector3.new(0.52, 0, 1), "candy:" .. r.rider.id)
+					use(P.stand(P.SEATS[r.seat].at.Position), "candy:" .. r.rider.id)
 				end
 				return true
 			end
@@ -875,7 +875,7 @@ local function help(s: any): boolean
 	-- 15. Open windows, mess, dead lamps
 	for n, w in st.windows do
 		if w.open then
-			use(P.WINDOWS[n].at.Position * Vector3.new(0.55, 0, 1), "window:" .. n)
+			use(P.stand(P.WINDOWS[n].at.Position), "window:" .. n)
 			return true
 		end
 	end
