@@ -38,7 +38,7 @@
  "flow.4.h": { "draft": "4. The storm wave", "text": "4. The storm wave", "purpose": "Step 4 heading", "max_words": 4 },
  "flow.4.p": { "draft": "Sirens sound and the sky turns dark. Slow down along the right curb so a friend in the open door catches waiting kids, then rush into the covered bridge.", "text": "Sirens sound and the sky turns dark. Slow down along the right curb so a friend in the open door catches waiting kids, then rush into the covered bridge.", "purpose": "Step 4 body", "max_words": 32 },
  "flow.5.h": { "draft": "5. Homes and Lantern House", "text": "5. Homes and Lantern House", "purpose": "Step 5 heading", "max_words": 5 },
- "flow.5.p": { "draft": "Match each kid's cap mark to their house. Take a sleeping kid's hand to walk them to their parents' door. Everyone still on board sleeps at Lantern House.", "text": "Match each kid's cap mark to their house. Siblings and friends get off together. Wake a sleeping kid and walk them to the door. The rest sleep at Lantern House.", "purpose": "Step 5 body", "max_words": 30 },
+ "flow.5.p": { "draft": "Match each kid's cap mark to their house. Take a sleeping kid's hand to walk them to their parents' door. Everyone still on board sleeps at Lantern House.", "text": "A cap has the color of its house, the door has the number. Wake a sleeping kid and walk them to the door. The rest sleep at Lantern House.", "purpose": "Step 5 body", "max_words": 30 },
  "flow.6.h": { "draft": "6. Shift Review, then again", "text": "6. Shift Review, then again", "purpose": "Step 6 heading", "max_words": 5 },
  "flow.6.p": { "draft": "Back at Lou's, see Polaroids of every kid home, your coins, and a kid's crayon drawing of the best helper. Warm up by the stove, bolt on parts, and drive again.", "text": "Stop at Lou's gate and roll in when it opens. The review shows each kid's photo, your coins, and a drawing of the best helper. Press Close, buy parts, and drive again.", "purpose": "Step 6 body", "max_words": 34 },
 
@@ -53,9 +53,9 @@
  "ctrl.point.k": { "draft": "R, Hold G", "text": "R, Hold G", "purpose": "Keys for point and sing", "max_words": 4 },
  "ctrl.point.h": { "draft": "Point and sing", "text": "Point and sing", "purpose": "Control card heading", "max_words": 4 },
  "ctrl.point.p": { "draft": "Press R (or the Paw button) to point a colored paw anywhere, even inside the mirror. Hold G (Music button) for 4 seconds to sing and give everyone inside +{song_courage} courage once per road.", "text": "Press R (or the Paw button) to point a colored paw anywhere, even inside the mirror. Hold G (Music button) for 4 seconds to sing and give everyone inside +{song_courage} courage once per road.", "purpose": "Control card body", "max_words": 38 },
- "ctrl.hand.k": { "draft": "E Take hand", "text": "E Take hand", "purpose": "Prompt for taking a hand", "max_words": 3 },
+ "ctrl.hand.k": { "draft": "E Take hand", "text": "Q Take hand", "purpose": "Prompt for taking a hand", "max_words": 3 },
  "ctrl.hand.h": { "draft": "Take a kid's hand", "text": "Take a kid's hand", "purpose": "Control card heading", "max_words": 5 },
- "ctrl.hand.p": { "draft": "Press E on a kid to take their hand and walk them to another seat, to the front heater if frozen, or to their parents' door (Let off). Do the same on a caught fake.", "text": "Press E on a kid to take their hand and walk them to another seat, to the front heater if frozen, or to their parents' door (Let off). Press Q (Catch fake) on a fake.", "purpose": "Control card body", "max_words": 38 },
+ "ctrl.hand.p": { "draft": "Press E on a kid to take their hand and walk them to another seat, to the front heater if frozen, or to their parents' door (Let off). Do the same on a caught fake.", "text": "Press E (Check card) on a kid in its seat, then Grab or Leave. Press Q to take their hand and walk them to a seat, to the heater if frozen, or to their parents' door.", "purpose": "Control card body", "max_words": 38 },
  "ctrl.candy.k": { "draft": "E Candy / Give", "text": "E Candy / Give", "purpose": "Prompt for candy jar", "max_words": 4 },
  "ctrl.candy.h": { "draft": "Candy from the jar", "text": "Candy from the jar", "purpose": "Control card heading", "max_words": 5 },
  "ctrl.candy.p": { "draft": "Take a candy from the dashboard jar ({candy} per trip, refills every {candy_back}s) and give it to any kid to clear a complaint, calm a scared kid, or stop a fight.", "text": "Take a candy from the dashboard jar ({candy} per trip, refills every {candy_back}s) and give it to any kid to clear a complaint, calm a scared kid, or stop a fight.", "purpose": "Control card body", "max_words": 36 },
@@ -220,7 +220,7 @@
  "fg.s.rescue.d": { "draft": "Stop a fake to get their card, then pick up the real kid for +{pay_rescue} coins and +{rescue_lead}s lead.", "text": "Stop a fake to get their card, then pick up the real kid for +{pay_rescue} coins and +{rescue_lead}s lead.", "purpose": "What to do", "max_words": 22 },
 
  "fg.s.home.h": { "draft": "Family homes", "text": "Family homes", "purpose": "Card title", "max_words": 3 },
- "fg.s.home.w": { "draft": "Cedar Lane and Apple Hill houses matched by cap mark. From trip {boat_from}, kids step out to upstairs windows.", "text": "Eight houses, three or four each trip, matched by cap mark. From trip {boat_from}, kids step out to upstairs windows.", "purpose": "What happens", "max_words": 20 },
+ "fg.s.home.w": { "draft": "Cedar Lane and Apple Hill houses matched by cap mark. From trip {boat_from}, kids step out to upstairs windows.", "text": "Eight houses, three or four each trip, matched by number. From trip {boat_from}, kids step out to upstairs windows.", "purpose": "What happens", "max_words": 20 },
  "fg.s.home.d": { "draft": "Let awake kids off and walk sleeping kids by the hand to their parents' door.", "text": "Awake kids get off alone. Wake sleeping kids and walk them to their parents' door.", "purpose": "What to do", "max_words": 18 },
 
  "fg.s.lantern.h": { "draft": "Lantern House", "text": "Lantern House", "purpose": "Card title", "max_words": 3 },
@@ -296,7 +296,7 @@
 
  "fg.f.copy.h": { "draft": "Copy and twins (trip {twins_from}+)", "text": "Copy and twins (trip {twins_from}+)", "purpose": "Card title", "max_words": 6 },
  "fg.f.copy.w": { "draft": "Copies a real kid on board. From trip {twins_from}, two twins stand up at a home stop for {twins_sec}s.", "text": "Copies a real kid on board. From trip {twins_from}, two twins stand up at a home stop for {twins_sec}s.", "purpose": "What happens", "max_words": 21 },
- "fg.f.copy.d": { "draft": "Check the mirror or test with a blanket or cocoa before both walk off.", "text": "Check the mirror or test with a blanket or cocoa before both walk off.", "purpose": "What to do", "max_words": 16 },
+ "fg.f.copy.d": { "draft": "Check the mirror or test with a blanket or cocoa before both walk off.", "text": "Check both cards. The fake's photo, number or cap color is wrong.", "purpose": "What to do", "max_words": 16 },
 
  "fg.f.ext.h": { "draft": "Fake extinguisher", "text": "Fake extinguisher", "purpose": "Card title", "max_words": 3 },
  "fg.f.ext.w": { "draft": "Hides as a second red tank. Only the one beside the cocoa machine is real.", "text": "Hides as a second red tank. Only the one beside the cocoa machine is real.", "purpose": "What happens", "max_words": 17 },

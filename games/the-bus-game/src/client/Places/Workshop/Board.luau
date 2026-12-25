@@ -6,6 +6,8 @@ of them, one on each leaf. No words: you see it from the wheel before you leave,
   Board.places(n) -> { Vector3 }  where n boards hang, each on its own leaf: from the hinge, x towards the free edge ]]
 local Craft = require(script.Parent.Parent.Kit.Craft)
 local Gates = require(script.Parent.Gates)
+local Digits = require(script.Parent.Parent.Parent.Kit.Digits)
+local Town = require(game:GetService("ReplicatedStorage").Shared.Town)
 
 local Board = {}
 local v3, v2, cf = Vector3.new, Vector2.new, CFrame.new
@@ -41,12 +43,18 @@ local function eye(q: Brush, x: number, y: number, r: number)
 	disc(q, x, y, r, INK)
 	disc(q, x + r * 0.3, y + r * 0.35, r * 0.32, WHITE)
 end
-local function bag(q: Brush, x: number, y: number, col: Color3, mark: (number, number) -> ())
+local function bag(q: Brush, x: number, y: number, home: string)
+	local sign = Town.sign(home)
+	local col = Color3.fromHex(sign.colour)
 	curve(q, x, y + 1.25, 0.5, 0, 180, 0.24, INK)
 	quad(q, x, y - 1.3, 3, 2.5, col:Lerp(INK, 0.22), 0, col)
 	quad(q, x, y - 0.1, 3.2, 1.4, col:Lerp(WHITE, 0.16))
 	disc(q, x, y + 0.1, 0.78, CREAM)
-	mark(x, y + 0.1)
+	for _, l in Digits.lines(sign.text, 0.86) do
+		for i = 2, #l do
+			line(q, x + l[i - 1].X, y + 0.1 + l[i - 1].Y, x + l[i].X, y + 0.1 + l[i].Y, 0.17, INK)
+		end
+	end
 end
 local function duck(q: Brush, x: number, y: number)
 	disc(q, x, y - 2.1, 1.35, c(70, 108, 140), c(84, 126, 160), 1.1)
@@ -142,14 +150,8 @@ local DRAW: { [string]: (Brush) -> () } = {
 	end,
 	bags = function(q)
 		sky(q, c(224, 190, 128), c(246, 222, 168))
-		bag(q, -2.1, -0.2, c(206, 84, 70), function(x, y)
-			shape(q, { v2(x - 0.3, y + 0.2), v2(x, y - 0.55), v2(x + 0.3, y + 0.2) }, c(240, 128, 44))
-			line(q, x, y + 0.25, x, y + 0.5, 0.18, c(93, 160, 74))
-		end)
-		bag(q, 2.1, -0.2, c(74, 134, 160), function(x, y)
-			disc(q, x, y - 0.05, 0.42, c(210, 64, 48))
-			line(q, x, y + 0.3, x + 0.1, y + 0.55, 0.14, c(108, 68, 44))
-		end)
+		bag(q, -2.1, -0.2, "fam_09")
+		bag(q, 2.1, -0.2, "fam_14")
 		-- the two have changed places
 		for _, s in { -1, 1 } do
 			curve(q, 0, s * 0.4 - 0.1, 2.75, if s > 0 then 48 else 228, if s > 0 then 128 else 308, 0.34, INK)

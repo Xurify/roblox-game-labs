@@ -102,7 +102,7 @@ return function(t)
 		end
 		t.ok(#Sample.state().riders <= #P.open({}), "seats for everybody")
 	end)
-	t.test("every kid has a home, every home its own mark", function()
+	t.test("every kid has a home, every home its own house", function()
 		local n, marks = 0, {}
 		for id, kid in Town.KIDS do
 			n += 1
@@ -112,7 +112,7 @@ return function(t)
 		t.eq(n, 52)
 		for id, home in Town.HOMES do
 			t.ok(Town.PLACES[home.place], id .. " stands somewhere")
-			t.ok(not marks[home.mark], "mark used twice: " .. home.mark)
+			t.ok(not marks[home.mark], "house used twice: " .. home.mark)
 			marks[home.mark] = true
 		end
 		t.eq(Town.KIDS.kid_40.kind, "seahorse")

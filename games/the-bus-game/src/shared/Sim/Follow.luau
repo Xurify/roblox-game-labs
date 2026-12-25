@@ -218,6 +218,19 @@ function on.carry(state, d)
 		end
 	end
 end
+-- who looks at whose card
+function on.check(state, d)
+	local list = {}
+	for _, c in state.checks or {} do
+		if c.by ~= d.by then
+			table.insert(list, c)
+		end
+	end
+	if d.on then
+		table.insert(list, { id = d.id, by = d.by, card = d.card })
+	end
+	state.checks = list
+end
 -- in somebody's arms and out of them again
 function on.lift(state, d)
 	local r = rider(state, d.id)

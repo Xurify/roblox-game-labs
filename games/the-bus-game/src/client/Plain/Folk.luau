@@ -65,8 +65,8 @@ local function body(self: Folk, kind: string, look: number, home: string?)
 		end
 		local town = home and Town.HOMES[home]
 		if town then
-			add(Make.ball(model, v3(1.25, 0.5, 1.25), cf(), "F1E4C4", cloth), cf(0, 2.52, 0.05))
-			add(Make.ball(model, v3(1.32, 0.26, 1.32), cf(), town.colour, cloth), cf(0, 2.42, 0.05))
+			add(Make.ball(model, v3(1.25, 0.5, 1.25), cf(), town.colour, cloth), cf(0, 2.52, 0.05))
+			add(Make.ball(model, v3(1.32, 0.26, 1.32), cf(), "F1E4C4", cloth), cf(0, 2.42, 0.05))
 			add(Make.part(model, v3(0.95, 1, 0.45), cf(), town.colour, cloth), cf(0, 0.95, 0.85))
 		end
 	end

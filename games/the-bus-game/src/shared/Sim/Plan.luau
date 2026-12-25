@@ -3,6 +3,7 @@
 plan. Trip 1 of a crew in which somebody is new is written by hand in Sample. No Roblox globals.
   Plan.make({ seed, trip, players, parts, road, twist? }) -> plan, secret ]]
 local Config = require("../Config")
+local Papers = require("./Papers")
 local Rng = require("./Rng")
 local SkyWay = require("./SkyWay")
 local Town = require("../Town")
@@ -646,12 +647,14 @@ function Plan.make(o: Order): (any, any)
 	if SkyWay.covers(trip) then
 		SkyWay.lift(made)
 	end
-	return Twists.apply(
+	local plan, secret = Twists.apply(
 		made,
 		{ aliens = aliens, thief = thief },
 		o,
 		{ Rng = Rng, seats = seats, off = on.twists == false }
 	)
+	Papers.deal(plan, secret)
+	return plan, secret
 end
 
 return Plan

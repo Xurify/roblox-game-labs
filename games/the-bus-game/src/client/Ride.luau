@@ -377,7 +377,7 @@ local function hideHeld()
 	end
 end
 
--- what is seen in a paw: a school bag wears the mark of the kid it belongs to
+-- what is seen in a paw: a school bag wears the number of the house it belongs to
 local function seen(user: number, what: string?): string?
 	local t = state and state.twist
 	local owner = t and t.hands and t.hands[tostring(user)]
@@ -637,7 +637,12 @@ local function build(i: number, remaining: { [number]: boolean }?, where: number
 	local home = stop.home or (stop.kind == "lantern" and "lantern")
 	-- (a place that brings its own family already has somebody in the door)
 	if home and not (place :: any).family then
-		local f = D.folk.new(D.parent, Town.all or Town.HOMES[home].kind, 40, { grown = true, home = home })
+		local f = D.folk.new(
+			D.parent,
+			Town.all or (Town.HOMES[home] or Town.HOMES.lantern).kind,
+			40,
+			{ grown = true, home = home }
+		)
 		call(f, "wave", 20)
 		table.insert(extra, { f = f, base = BusPlan.FRONT_DOOR, at = at })
 	end
@@ -841,7 +846,7 @@ local function everything(d: any)
 		and state.begun == d.state.begun
 	local previous = sameTrip and state.leg == d.state.leg and plan.legs[math.max(1, state.leg)]
 	plan, state, you = d.plan, d.state, d.you
-	Town.all = plan.all
+	Town.all, Town.guests = plan.all, Town.visits(plan)
 	if twist then
 		twist:know(state.riders)
 		call(twist, "set", state.twist)
@@ -977,6 +982,9 @@ local function everything(d: any)
 				call(signs, "ring", fig.f, s.frozen)
 			end
 		end
+	end
+	for _, c in table.clone(state.checks or {}) do
+		Ride.hear("check", { id = c.id, by = c.by, on = true, card = c.card })
 	end
 	for _, t in state.things do
 		thingModel(t)
@@ -1188,6 +1196,68 @@ function hear.cards(d)
 			end
 		end
 	end
+end
+-- where somebody looks from: my own eyes, or the head of a friend
+local function eyesOf(user: number): Vector3?
+	if user == me.UserId then
+		return workspace.CurrentCamera.CFrame.Position
+	end
+	local p = playerOf(user)
+	local c = p and p.Character
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	return if root then root.Position + v3(0, 1.8, 0) else nil
+end
+-- whose card I look at: since when, and when I last had that kid in front of me
+local looking = { from = 0, seen = 0 }
+-- somebody wants to see the card of a kid in its seat. It is up as long as anybody looks
+function hear.check(d)
+	if d.on and d.by == me.UserId then
+		looking.from, looking.seen = os.clock(), os.clock()
+	end
+	local fig: any = figures[d.id]
+	if not fig then
+		return
+	end
+	local by: number?, card = nil, nil
+	for _, c in state.checks or {} do
+		if c.id == d.id then
+			-- it looks at whoever came first, at me before the others
+			if not by or c.by == me.UserId then
+				by, card = c.by, c.card
+			end
+		end
+	end
+	if not by or not card then
+		fig.shows = nil
+		call(fig.f, "card", nil)
+		return
+	end
+	local new = not fig.shows
+	fig.shows = by
+	if not new then
+		return
+	end
+	local paper = call(signs, "card", card)
+	if not paper or not fig.seat then
+		return
+	end
+	paper:ScaleTo(0.9)
+	-- on the side where nobody sits beside it
+	local seat = BusPlan.SEATS[fig.seat].at
+	local mate = BusPlan.SEATS[if fig.seat % 2 == 1 then fig.seat + 1 else fig.seat - 1]
+	local left = mate ~= nil and seat:PointToObjectSpace(mate.at.Position).X > 0
+	call(fig.f, "card", paper, if left then -1 else 1, function(): Vector3?
+		return if fig.shows then eyesOf(fig.shows) else nil
+	end)
+end
+-- the one whose card I look at just now
+local function myLook(): any
+	for _, c in if state then state.checks or {} else {} do
+		if c.by == me.UserId then
+			return c
+		end
+	end
+	return nil
 end
 function hear.board(d)
 	for _, seated in state.riders do
@@ -1844,7 +1914,9 @@ function hear.refuse(d)
 		end)
 	end
 end
+local prank: any = nil -- where mischief has just happened, and until when
 function hear.mischief(d)
+	prank = { at = d.at, till = os.clock() + Tune.PRANK_OPEN }
 	D.kit.sound("mischief_" .. d.what, d.at)
 end
 function hear.eye(d)
@@ -3227,6 +3299,36 @@ local function offers(): { [string]: any }
 		add("down", BusPlan.IN, "putdown", { anywhere = true })
 		return list
 	end
+	local looks = if ON.check then myLook() else nil
+	local shows = looks and figures[looks.id]
+	if shows then
+		-- nothing else while it holds up its card. The same key began to look: a second press must not grab
+		local id = looks.id
+		add(
+			"grab:" .. id,
+			function()
+				return position(shows) + v3(0, 1.8, 0)
+			end,
+			"grab_kid",
+			{
+				range = 11,
+				near = 0.5,
+				rim = shows.f.model,
+				act = function()
+					if os.clock() - looking.from > Tune.CHECK_LOOK then
+						ask("use", "grab:" .. id)
+					end
+				end,
+				alt = {
+					icon = "leave",
+					act = function()
+						ask("use", "leave:" .. id)
+					end,
+				},
+			}
+		)
+		return list
+	end
 	if item == "alien" then
 		add("box", BusPlan.LOST_BOX.Position + v3(0, 3, 0), "box", { range = 9, near = 0.3 })
 		return list
@@ -3307,12 +3409,26 @@ local function offers(): { [string]: any }
 			local function at(): Vector3
 				return position(fig) + v3(0, 1.6, 0)
 			end
-			local alt = {
-				icon = "grab",
-				act = function()
-					ask("use", "grab:" .. id)
-				end,
-			}
+			-- a kid in its seat is not grabbed before somebody has seen its card, except where something has just happened
+			local open = not ON.check
+				or fig.up
+				or prank ~= nil
+					and os.clock() < prank.till
+					and (BusPlan.SEATS[fig.seat].at.Position - prank.at).Magnitude < Tune.PRANK_NEAR
+			local alt: any = if open
+				then {
+					icon = "grab",
+					act = function()
+						ask("use", "grab:" .. id)
+					end,
+				}
+				elseif not item then {
+					icon = "check_card",
+					act = function()
+						ask("use", "check:" .. id)
+					end,
+				}
+				else nil
 			local want = fig.want
 			if want == "aloft" then
 				-- by its feet, whatever is in the other hand
@@ -3336,7 +3452,12 @@ local function offers(): { [string]: any }
 					near = if wants then 0.14 else 0.06,
 				})
 			elseif fig.frozen then
-				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = 0.25, range = 9 })
+				add(
+					"take:" .. id,
+					at,
+					"carry",
+					{ alt = if open then alt else nil, rim = fig.f.model, near = 0.25, range = 9 }
+				)
 			elseif woken(id) then
 				-- first a nudge, then a hand
 				add("take:" .. id, at, "carry", { rim = fig.f.model, near = 0.4 })
@@ -3347,8 +3468,19 @@ local function offers(): { [string]: any }
 			elseif want == "scared" or want == "fight" or want == "asleep" then
 				local icon = if want == "scared" then "sit_comfort" elseif want == "fight" then "break_fight" else "wake"
 				add("kid:" .. id, at, icon, { alt = alt, rim = fig.f.model, near = 0.06 })
+			elseif not item and not open then
+				-- awake and nothing to give it: E looks at its card, Q takes its hand to walk it
+				add("check:" .. id, at, "check_card", {
+					alt = {
+						icon = "lead_kid",
+						act = function()
+							ask("use", "take:" .. id)
+						end,
+					},
+					rim = fig.f.model,
+					near = -0.05,
+				})
 			elseif item ~= "extinguisher" then
-				-- awake kid who needs nothing: E takes their hand to walk them, Q suspects a fake
 				add("take:" .. id, at, "lead_kid", { alt = alt, rim = fig.f.model, near = -0.05 })
 			end
 		end
@@ -3984,6 +4116,15 @@ function Ride.step(dt: number)
 		sync()
 	end
 	local target = Hands.target
+	local looks = if ON.check then myLook() else nil
+	if looks then
+		if target and target.spec.icon == "grab_kid" then
+			looking.seen = os.clock()
+		elseif os.clock() - looking.seen > Tune.CHECK_AWAY then
+			looking.seen = os.clock() -- asked again if the server did not hear it
+			D.kit.ask("use", "leave:" .. looks.id)
+		end
+	end
 	local one, two = Hands.key()
 	call(
 		signs,

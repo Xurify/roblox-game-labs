@@ -5,6 +5,7 @@ moment later. Used by the tests, by scripts/fair and, as friends, by the tester 
   Crews.bot(run, user, style, seed) -> bot      styles: careful, careless, random (grabs anybody), idle, spoiler
   bot:hear(topic, data), bot:step(dt); bot.at, bot.face
   Crews.play(o) -> result                       a whole run, see there ]]
+local Papers = require("./Papers")
 local Profile = require("./Profile")
 local Rng = require("./Rng")
 local Run = require("./Run")
@@ -18,15 +19,15 @@ type Style = {
 	watch: number, -- sees into what an alien changes
 	sure: number, -- grabs with so much evidence
 	know: number, -- knows the rule of a danger
-	test: number, -- tries it out with a blanket or cocoa first
+	glance: number, -- looks at the card of a kid without a reason, each time it thinks about what to do
 	brave: number, -- drinks a mug itself or sings when its courage is below this
 }
 Crews.STYLES = {
-	careful = { see = 0.9, card = 0.8, hit = 0.9, watch = 0.35, sure = 1, know = 0.92, test = 0.6, brave = 55 },
-	careless = { see = 2.6, card = 0.35, hit = 0.55, watch = 0.15, sure = 0.7, know = 0.5, test = 0.1, brave = 25 },
-	random = { see = 0.9, card = 0, hit = 0.9, watch = 0, sure = 0, know = 0.92, test = 0, brave = 55 },
-	idle = { see = 1e9, card = 0, hit = 0, watch = 0, sure = 1, know = 0, test = 0, brave = 0 },
-	spoiler = { see = 1, card = 0, hit = 0, watch = 0, sure = 0, know = 0, test = 0, brave = 0 },
+	careful = { see = 0.9, card = 0.8, hit = 0.9, watch = 0.35, sure = 1, know = 0.92, glance = 0.006, brave = 55 },
+	careless = { see = 2.6, card = 0.35, hit = 0.55, watch = 0.15, sure = 0.7, know = 0.5, glance = 0, brave = 25 },
+	random = { see = 0.9, card = 0, hit = 0.9, watch = 0, sure = 0, know = 0.92, glance = 0, brave = 55 },
+	idle = { see = 1e9, card = 0, hit = 0, watch = 0, sure = 1, know = 0, glance = 0, brave = 0 },
+	spoiler = { see = 1, card = 0, hit = 0, watch = 0, sure = 0, know = 0, glance = 0, brave = 0 },
 } :: { [string]: Style }
 
 -- what the crew knows together. One for every run
@@ -316,6 +317,63 @@ local function fetch(self: Bot, item: string)
 	end
 end
 
+-- a card is looked at with empty paws: what it holds goes back to its place
+local function empty(self: Bot): boolean
+	local bus, item = self.bus, Bot.me(self).item
+	if item == "blanket" or item == "mop" then
+		Bot.go(self, if item == "blanket" then bus.BLANKETS.Position else bus.BROOM.Position)
+		Bot.act(self, "use", item)
+	elseif item == "cocoa" then
+		Bot.hold(self, "drink", 3, function()
+			return Bot.me(self).item == "cocoa"
+		end)
+	elseif item == "extinguisher" then
+		Bot.act(self, "use", "ext:0")
+	elseif item == "candy" then
+		Bot.go(self, bus.CANDY_JAR.Position)
+		Bot.act(self, "use", "jar")
+	end
+	return Bot.me(self).item == nil
+end
+-- Goes to a kid, looks at its card as long as a person needs, compares it with what sits there, and decides
+local function look(self: Bot, id: number)
+	local trip, crew, style, key = self.run.trip :: any, self.crew, self.style, tostring(id)
+	local free = empty(self)
+	local r = trip.riders[id]
+	if not free or not r then
+		crew.hint[key] = nil
+		return
+	end
+	Bot.go(self, self.bus.SEATS[r.seat].at.Position, 4)
+	sleep(self, 0.25)
+	if crew.chase then
+		return
+	end
+	Bot.act(self, "use", "check:" .. key)
+	local c = trip.checks[self.user]
+	if not c or c.id ~= id then
+		crew.hint[key] = nil -- it sleeps, or somebody has it by the hand
+		return
+	end
+	sleep(self, 0.7 + style.see * 0.35) -- as long as at the door, and a moment until the card is up
+	if trip.checks[self.user] ~= c then
+		return
+	end
+	local grab
+	if self.name == "random" or self.name == "spoiler" then
+		grab = true
+	elseif next(Papers.wrong(r.rider, r.card, Papers.route(trip.plan))) then
+		-- side by side it is easier than at the door, and who has seen it change does not need the card
+		grab = self.rng:chance((1 + style.card) / 2) or (crew.hint[key] or 0) >= 2
+	else
+		grab = self.rng:chance((1 - style.card) * 0.15)
+		crew.honest[key] = not grab or nil
+	end
+	crew.hint[key] = nil
+	Bot.act(self, "use", (if grab then "grab:" else "leave:") .. key)
+	sleep(self, 0.3)
+end
+
 local function grabbing(self: Bot, key: string)
 	local trip, bus, crew = self.run.trip, self.bus, self.crew
 	local function where(): any
@@ -335,19 +393,11 @@ local function grabbing(self: Bot, key: string)
 		crew.hint[key] = nil
 		return
 	end
-	if string.sub(key, 1, 1) ~= "t" and (crew.hint[key] or 0) < 2 and self.rng:chance(self.style.test) then
-		-- try it out: does the blanket hover?
-		fetch(self, "blanket")
-		at = where()
-		if at then
-			Bot.go(self, at)
-			sleep(self, 0.3)
-			Bot.act(self, "use", "kid:" .. key)
-			sleep(self, 0.8)
-		end
-		if crew.honest[key] or not where() then
-			return
-		end
+	local id = tonumber(key)
+	local r = id and trip.riders[id]
+	if id and r and not r.up then
+		look(self, id)
+		return
 	end
 	Bot.go(self, at, 5)
 	sleep(self, 0.25)
@@ -579,6 +629,15 @@ function Bot.tasks(self: Bot): { Task }
 			add("hunt", if string.sub(key, 1, 1) == "t" then bus.IN else bus.IN, 9, function()
 				grabbing(self, key)
 			end)
+		elseif phase == "road" and not me.item and self.rng:chance(style.glance) then
+			for id, r in trip.riders do
+				if not crew.honest[tostring(id)] and not r.want and trip.t > r.busy then
+					add("glance", bus.SEATS[r.seat].at.Position, 2.2, function()
+						look(self, id)
+					end)
+					break
+				end
+			end
 		end
 	end
 
@@ -875,7 +934,7 @@ function Bot.tasks(self: Bot): { Task }
 			return trip.riders[owner].rider.home == trip.riders[id].rider.home
 		end
 		if mine and trip.riders[mine] then
-			-- brothers and sisters have the same mark on their bags: whoever still has a wrong one
+			-- brothers and sisters have the same number on their bags: whoever still has a wrong one
 			for id, r in trip.riders do
 				local has = laps[id]
 				if

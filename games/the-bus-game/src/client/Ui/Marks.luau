@@ -1,7 +1,7 @@
 --!strict
 --!native
 --[[ Marks: small drawings of the new game, written like the ones in Picto (a square from -1 to 1, y down; a main, b and c accents,
-x cut out): the marks of the homes (Town.HOMES) as "mark_<name>", what you can do, what a kid wants, warnings. ]]
+x cut out): what you can do, what a kid wants, warnings. ]]
 local Canvas = require(script.Parent.Canvas)
 
 type Shape = Canvas.Shape
@@ -37,75 +37,7 @@ end
 
 local D: { [string]: (Add) -> () } = {}
 
--- ---------------------------------------------------------------- the marks of the homes: big simple shapes
-function D.mark_carrot(add)
-	add("b", pen(curve({ -0.02, -0.38, -0.2, -0.62, -0.34, -0.8 }, 5), 0.15))
-	add("b", pen(curve({ 0.02, -0.4, 0.04, -0.68, 0.02, -0.92 }, 5), 0.15))
-	add("b", pen(curve({ 0.06, -0.38, 0.24, -0.6, 0.42, -0.72 }, 5), 0.15))
-	add("a", poly({ -0.26, -0.24, 0.26, -0.24, 0.04, 0.82, -0.04, 0.82 }, 0.14))
-	add("x", pen({ -0.36, -0.06, -0.06, -0.03 }, 0.06))
-	add("x", pen({ 0.32, 0.12, 0.04, 0.16 }, 0.06))
-	add("x", pen({ -0.22, 0.34, -0.04, 0.36 }, 0.055))
-end
-function D.mark_apple(add)
-	add("a", both(oval(-0.26, 0.18, 0.44, 0.6), oval(0.26, 0.18, 0.44, 0.6)))
-	add("x", poly({ -0.16, -0.5, 0.16, -0.5, 0, -0.24 }, 0.03))
-	add("a", pen(curve({ 0, -0.24, 0.03, -0.52, 0.14, -0.72 }, 5), 0.11))
-	add("b", oval(0.42, -0.62, 0.28, 0.13, -24))
-	add("x", pen(bow(-0.26, 0.12, 0.3, 180, 250), 0.08))
-end
-function D.mark_bell(add)
-	add("a", circle(0, -0.72, 0.13))
-	add(
-		"a",
-		round(
-			{ -0.14, -0.62, 0.14, -0.62, 0.4, -0.3, 0.44, 0.16, 0.7, 0.46, -0.7, 0.46, -0.44, 0.16, -0.4, -0.3 },
-			0.03
-		)
-	)
-	add("b", circle(0, 0.62, 0.17))
-	add("x", pen({ -0.5, 0.24, 0.5, 0.24 }, 0.06))
-end
-function D.mark_cheese(add)
-	add("a", poly({ -0.72, 0.02, 0.5, -0.5, 0.72, 0.0, 0.72, 0.5, -0.72, 0.5 }, 0.08))
-	add("x", pen({ -0.8, 0.06, 0.8, 0.06 }, 0.055))
-	add("x", circle(-0.32, 0.32, 0.13))
-	add("x", circle(0.18, 0.28, 0.1))
-	add("x", circle(0.52, 0.44, 0.11))
-	add("x", oval(0.3, -0.2, 0.13, 0.08))
-end
-function D.mark_moon(add)
-	add("a", minus(circle(-0.02, 0, 0.74), circle(0.34, -0.16, 0.6)))
-	add("b", star(0.4, -0.1, 0.27, 0.11, 5, 10))
-end
-function D.mark_candle(add)
-	add("b", round({ 0, -0.94, 0.17, -0.62, 0.13, -0.42, 0, -0.36, -0.13, -0.42, -0.17, -0.62 }))
-	add("a", box(0, 0.16, 0.21, 0.42, 0.06))
-	add("a", box(0, 0.66, 0.6, 0.1, 0.09))
-	add("a", ring(0.6, 0.5, 0.17, 0.1))
-	add("x", pen(curve({ -0.1, -0.16, -0.09, 0.08, -0.12, 0.14 }, 4), 0.06))
-end
-function D.mark_anchor(add)
-	add("a", ring(0, -0.66, 0.16, 0.12))
-	add("a", pen({ 0, -0.5, 0, 0.7 }, 0.17))
-	add("a", pen({ -0.36, -0.28, 0.36, -0.28 }, 0.14))
-	add("a", pen(bow(0, 0.1, 0.62, 8, 172), 0.17))
-	add("a", poly({ -0.84, 0.32, -0.6, -0.1, -0.38, 0.26 }, 0.03))
-	add("a", poly({ 0.84, 0.32, 0.6, -0.1, 0.38, 0.26 }, 0.03))
-end
-function D.mark_leaf(add)
-	add("a", within(circle(-0.4, -0.3, 1.0), circle(0.42, 0.34, 1.0)))
-	add("x", pen(curve({ -0.58, 0.6, 0, 0.02, 0.52, -0.56 }, 6), 0.07))
-	for i = -1, 1 do
-		add("x", pen({ i * 0.26, -i * 0.28 + 0.02, i * 0.26 + 0.3, -i * 0.28 + 0.06 }, 0.055))
-		add("x", pen({ i * 0.26, -i * 0.28 + 0.02, i * 0.26 - 0.04, -i * 0.28 - 0.3 }, 0.055))
-	end
-	add("a", pen({ -0.56, 0.58, -0.76, 0.78 }, 0.12))
-end
-function D.mark_star(add)
-	add("a", Canvas.grow(star(0, 0.05, 0.78, 0.38, 5), 0.06))
-end
-function D.mark_bread(add)
+function D.bread(add)
 	add(
 		"a",
 		both(
@@ -118,43 +50,6 @@ function D.mark_bread(add)
 	for i = -1, 1 do
 		add("x", pen({ i * 0.38 - 0.1, -0.3, i * 0.38 + 0.12, 0.04 }, 0.075))
 	end
-end
-function D.mark_shell(add)
-	add("a", round({ -0.72, -0.1, -0.4, -0.62, 0, -0.74, 0.4, -0.62, 0.72, -0.1, 0.26, 0.5, -0.26, 0.5 }, 0.04))
-	add("a", box(0, 0.62, 0.32, 0.12, 0.08))
-	for _, x in { -0.44, -0.16, 0.16, 0.44 } do
-		add("x", pen({ x * 0.3, 0.44, x, -0.44 + math.abs(x) * 0.5 }, 0.06))
-	end
-end
-function D.mark_clock(add)
-	add("a", circle(0, 0, 0.74))
-	add("x", ring(0, 0, 0.58, 0.06))
-	add("x", pen({ 0, 0.02, 0, -0.42 }, 0.12))
-	add("x", pen({ 0, 0.02, 0.28, 0.16 }, 0.12))
-end
-function D.mark_kite(add)
-	add("a", poly({ 0.1, -0.86, 0.66, -0.3, -0.12, 0.46, -0.5, -0.34 }, 0.04))
-	add("x", pen({ 0.1, -0.86, -0.12, 0.46 }, 0.06))
-	add("x", pen({ 0.66, -0.3, -0.5, -0.34 }, 0.06))
-	add("b", pen(curve({ -0.12, 0.46, 0.08, 0.62, -0.14, 0.76, 0.06, 0.92 }, 6), 0.1))
-end
-function D.mark_key(add)
-	add("a", ring(0, -0.48, 0.3, 0.2))
-	add("a", pen({ 0, -0.16, 0, 0.84 }, 0.2))
-	add("a", pen({ 0, 0.74, 0.4, 0.74 }, 0.18))
-	add("a", pen({ 0, 0.4, 0.32, 0.4 }, 0.16))
-end
-function D.mark_acorn(add)
-	add("a", round({ -0.5, -0.06, 0.5, -0.06, 0.44, 0.4, 0, 0.88, -0.44, 0.4 }, 0.03))
-	add("b", both(oval(0, -0.3, 0.64, 0.3), pen({ 0, -0.5, 0.1, -0.86 }, 0.14)))
-	add("x", pen({ -0.7, -0.03, 0.7, -0.03 }, 0.06))
-end
-function D.mark_lantern(add)
-	add("a", pen(bow(0, -0.6, 0.2, 180, 360), 0.09))
-	add("a", poly({ -0.18, -0.6, 0.18, -0.6, 0.42, -0.34, -0.42, -0.34 }, 0.05))
-	add("a", both(pen({ -0.38, -0.3, -0.38, 0.52 }, 0.1), pen({ 0.38, -0.3, 0.38, 0.52 }, 0.1)))
-	add("b", round({ 0, -0.24, 0.2, 0.1, 0.16, 0.36, 0, 0.44, -0.16, 0.36, -0.2, 0.1 }))
-	add("a", box(0, 0.66, 0.5, 0.11, 0.06))
 end
 
 -- ---------------------------------------------------------------- what a kid wants

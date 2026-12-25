@@ -61,7 +61,7 @@ function Spot.star(b: B, at: CFrame, r: number, deep: number, col: Color3)
 	b:extrude(pts, deep, deep * 0.35, at, col)
 end
 
-function Spot.carve(s: Set, orange: Color3)
+function Spot.carve(s: Set, orange: Color3, mark: string)
 	local holes = {
 		{ -2.3, 2.3, 0, 7.6 },
 		{ -1.9, 1.9, 12, 18.2 },
@@ -246,7 +246,7 @@ function Spot.carve(s: Set, orange: Color3)
 	)
 	s:lamp(v3(0, 7, 2.2), 11, House.WARM, 0.32)
 	Spot.slide(s, orange)
-	Spot.yard(s, orange)
+	Spot.yard(s, orange, mark)
 end
 
 -- from a little door in the side of the belly, once around a post, into the pond
@@ -329,7 +329,7 @@ function Spot.duck(b: B, at: CFrame, k: number, col: Color3)
 	end
 end
 
-function Spot.yard(s: Set, orange: Color3)
+function Spot.yard(s: Set, orange: Color3, mark: string)
 	local land = Spot.land()
 	local MUD, MOSS = c(120, 104, 74), c(96, 140, 78)
 	Yard.ground(s, land, function(x, z)
@@ -441,7 +441,7 @@ function Spot.yard(s: Set, orange: Color3)
 	end)
 	House.flowers(s, cf(-10.6, 2.6, 3.4) * ang(0, 0.2, 0), 4.6, c(120, 176, 214), 4)
 	House.flowers(s, cf(-10.6, 2.7, 4) * ang(0, 0.2, 0), 4, c(250, 180, 80), 6)
-	Yard.mailbox(s, cf(-5, 0, 8.6), orange)
+	Yard.mailbox(s, cf(-5, 0, 8.6), orange, mark)
 	Yard.post(s, v3(21.4, 0, 10))
 	Yard.post(s, v3(-21, 0, 10))
 	Yard.tree(s, v3(-18.4, 0, -6), { col = c(150, 172, 74), tall = 15, wide = 12, seed = 12 })

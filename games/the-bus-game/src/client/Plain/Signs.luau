@@ -106,9 +106,9 @@ end
 function Signs.card(_: any, card: any): Model
 	local m = Instance.new("Model")
 	m.Name = "Card"
-	local town = Town.KIDS[card.kid]
-	local home = Town.HOMES[town.home]
-	local back = Make.part(m, v3(1.6, 1, 0.06), cf(0, 0, 0), home.colour)
+	local town = Town.KIDS[card.kid] or Town.KIDS.kid_01
+	local sign = Town.sign(card.home or town.home)
+	local back = Make.part(m, v3(1.6, 1, 0.06), cf(0, 0, 0), sign.colour)
 	m.PrimaryPart = back
 	local s = Instance.new("SurfaceGui")
 	s.Face = Enum.NormalId.Front
@@ -120,7 +120,8 @@ function Signs.card(_: any, card: any): Model
 	label(f, word(card.kid), UDim2.fromScale(0.6, 0.4), UDim2.fromScale(0.38, 0.05), 22)
 	label(
 		f,
-		if card.line then word(card.line) else home.mark,
+		(if card.line then word(card.line) .. "\n" else "")
+			.. (if card.number then tostring(card.number) else sign.text),
 		UDim2.fromScale(0.6, 0.45),
 		UDim2.fromScale(0.38, 0.5),
 		17
@@ -148,11 +149,11 @@ function Signs.route(self: any, plan: any, state: any)
 	for i, leg in plan.legs do
 		local home = leg.stop.home or (leg.stop.kind == "lantern" and "lantern")
 		local f = paper(self.strip, UDim2.fromOffset(46, 46), UDim2.fromScale((i - 0.3) / (n + 0.2), 0.42))
-		f.BackgroundColor3 = if home then Color3.fromHex(Town.HOMES[home].colour) else Color3.fromHex("B9A98A")
+		f.BackgroundColor3 = Color3.fromHex(if home then Town.sign(home).colour else "B9A98A")
 		f.BackgroundTransparency = if i < state.leg then 0.6 else 0
 		label(
 			f,
-			if home then Town.HOMES[home].mark else leg.stop.kind,
+			if home then Town.sign(home).text else leg.stop.kind,
 			UDim2.fromScale(1.6, 1),
 			UDim2.fromScale(-0.3, 0),
 			13

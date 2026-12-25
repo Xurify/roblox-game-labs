@@ -203,8 +203,8 @@ function Signs.new(kit: any): Signs
 end
 
 -- ---------------------------------------------------------------- in the world
-function Signs.card(self: Signs, card: TripTypes.Card): Model
-	local m = Card.model(card, self.trip)
+function Signs.card(_: Signs, card: TripTypes.Card): Model
+	local m = Card.model(card)
 	papers[m] = card
 	return m
 end
@@ -245,9 +245,10 @@ end
 local function look(self: any, cam: Camera, hide: boolean)
 	local best: TripTypes.Card? = nil
 	local most = 0.982
-	-- whoever can be stopped or let on now: that one, wherever its card is
+	-- whoever can be stopped, let on or grabbed now: that one, wherever its card is
 	local mean: Hanging? = self.mean
-	local asked = if mean and mean.icon == "card_stop" and not hide then mean.at else nil
+	local asks = mean ~= nil and (mean.icon == "card_stop" or mean.icon == "grab_kid")
+	local asked = if mean and asks and not hide then mean.at else nil
 	if asked then
 		local near = 7
 		for m, card in papers do
@@ -279,8 +280,8 @@ local function look(self: any, cam: Camera, hide: boolean)
 		self:read(best)
 	end
 end
-function Signs.read(self: Signs, card: TripTypes.Card?)
-	Card.read(card, self.trip)
+function Signs.read(_: Signs, card: TripTypes.Card?)
+	Card.read(card)
 end
 function Signs.bubble(self: Signs, line: string, by: any, words: { [string]: any }?)
 	if by == "radio" or by == nil then
@@ -552,7 +553,7 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 end
 function Signs.clear(_: Signs)
 	Over.clear()
-	Card.read(nil, 1)
+	Card.read(nil)
 	Dash.clear()
 	Talk.clear()
 	Sense.clear()

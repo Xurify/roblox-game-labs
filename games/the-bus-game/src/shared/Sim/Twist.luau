@@ -172,7 +172,7 @@ function Twist.piece(H: any): any
 	end
 
 	-- ------------------------------------------------------------ bags
-	-- a bag wears the mark of a house, so brothers and sisters may have each other's: nobody could tell them apart
+	-- a bag wears the number of a house, so brothers and sisters may have each other's: nobody could tell them apart
 	local function fits(self: any, id: number, owner: number?): boolean
 		return owner ~= nil and (owner == id or self.bagHome[owner] == self.bagHome[id])
 	end

@@ -1,10 +1,12 @@
 --!strict
 --[[ Card: the bus card of a kid. On a fake one the photograph is alive: the real kid reaches out of the picture and waves.
-  Card.model(card, trip) -> Model    1.6 x 1 studs, foot of the pivot in the middle, front = LookVector
+Photo, name, one line, and the number of the house on a field in its colour (docs/decisions-signs.md).
+  Card.model(card) -> Model    1.6 x 1 studs, foot of the pivot in the middle, front = LookVector
   Card.build(parent)                 where the large one lives
-  Card.read(card?, trip)             the large one while you look at somebody
+  Card.read(card?)             the large one while you look at somebody
   Card.step(dt)
-card = TripTypes.Card. A line that is nonsense stands in the field it belongs to (docs/copy.md, "Mistakes on fake bus cards"). ]]
+card = TripTypes.Card. A line that is nonsense stands where the name or the family would be (docs/copy.md, "Mistakes on fake
+bus cards"). ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Town = require(ReplicatedStorage.Shared.Town)
@@ -32,16 +34,6 @@ type Live = {
 	owed: number,
 }
 local live: { Live } = {}
--- which field a nonsense line belongs to
-local FIELD = {
-	a_crd_01 = "name",
-	a_crd_02 = "home",
-	a_crd_03 = "stop",
-	a_crd_04 = "kind",
-	a_crd_05 = "trip",
-	a_crd_06 = "sign",
-} :: { [string]: string }
-
 local function wave(l: Live)
 	local t = l.t
 	if l.real.ready() then
@@ -104,75 +96,43 @@ local function photo(parent: Instance, card: Card, x: number, y: number, k: numb
 end
 
 -- everything on it, 344 x 224. far: for somebody who stands there and holds it: fewer and larger things
-local function fill(f: Frame, card: Card, trip: number, far: boolean)
-	local info = Town.KIDS[card.kid] or { kind = "hare", home = "lantern" }
-	if card.home then
-		info = { kind = info.kind, home = card.home } -- it lives with friends
-	end
-	local home = Town.HOMES[info.home]
-	local field = FIELD[card.line or ""]
-	local line = if card.line then Words.get(card.line) else ""
-	local ink, red = Look.INK, Color3.fromHex("B4302A")
+local function fill(f: Frame, card: Card, far: boolean)
+	local info = Town.KIDS[card.kid]
+	local home = card.home or (if info then info.home else "lantern")
+	local ink = Look.INK
 	Set.image(f, "buscard", 172, 112, 1)
-	Set.image(f, "buscard_edge", 172, 112, 2, 1, Set.colour(info.home))
-	local name = if field == "name" then line else Words.get(card.kid)
+	Set.image(f, "buscard_edge", 172, 112, 2, 1, Set.colour(home))
+	photo(f, card, if far then 98 else 96, 113, 0.98, 4)
+	local odd = if card.line then Words.get(card.line) else nil
+	local named = card.line == "a_crd_01" -- this one stands in the place of the name
+	local name = if odd and named then odd else Words.get(card.kid)
+	local family = Words.get(if home == "lantern" then "plc_03" else home)
 	if far then
-		photo(f, card, 98, 114, 0.98, 4)
-		if field and field ~= "name" then
-			-- the nonsense is what you should see first
-			Set.text(f, line, 33, ink, 246, 160, 138, 78, { z = 3 })
-			Set.text(f, name, 44, ink, 222, 46, 90, 50, { z = 3 })
-			Set.mark(f, info.home, 291, 48, 54, 4)
-		else
-			Set.text(f, name, 58, ink, 247, 57, 140, 74, { z = 3 })
-			Set.mark(f, info.home, 247, 142, 88, 4)
-		end
-		return
-	end
-	photo(f, card, 96, 113, 0.98, 4)
-	local grey = Color3.fromHex("8A6A50")
-	local function row(id: string, text: string, y: number, size: number, w: number)
-		Set.text(f, Words.get(id), 15, grey, 178 + 60, y, 120, 16, { font = Look.CALM, left = true, z = 3 })
-		Set.text(f, text, size, ink, 178 + w / 2, y + 7 + size * 0.55, w, size * 1.1, { left = true, z = 3 })
-	end
-	row("ui_card_name", name, 36, 34, if field == "name" then 136 else 100)
-	Set.mark(f, info.home, 299, if field == "name" then 172 else 46, 46, 4)
-	local family = if info.home == "lantern" then "plc_03" else info.home
-	row("ui_card_home", if field == "home" then line else Words.get(family), 88, 21, 140)
-	row(
-		"ui_card_stop",
-		if field == "stop" then line else Words.get(if home then home.place else "plc_03"),
-		129,
-		21,
-		140
-	)
-	if field == "kind" then
-		row("ui_card_kind", line, 172, 17, 136)
-	elseif field == "sign" then
-		Set.text(f, line, 17, red, 246, 187, 138, 34, { left = true, z = 3 })
-	else
-		-- stamped, never quite straight
-		local s = Set.text(
+		-- the nonsense is what you should see first
+		local line = if odd and not named then odd else nil
+		Set.text(
 			f,
-			if field == "trip" then line else Words.get("ui_run_reached", { n = trip }),
-			20,
-			red,
-			if field == "trip" then 236 else 216,
-			178,
-			if field == "trip" then 100 else 72,
-			24,
+			name,
+			if line then 40 else 54,
+			ink,
+			249,
+			if line then 40 else 54,
+			136,
+			if line then 40 else 62,
 			{ z = 3 }
 		)
-		s.Rotation = -4
-		s.TextTransparency = 0.12
-		local edge = Instance.new("UIStroke")
-		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		edge.Color, edge.Thickness, edge.Transparency = red, 2, 0.25
-		edge.Parent = s
+		if line then
+			Set.text(f, line, 30, ink, 249, 84, 136, 44, { z = 3 })
+		end
+		Set.number(f, home, 249, if line then 150 else 142, 132, if line then 70 else 88, 4, card.number)
+		return
 	end
+	Set.text(f, name, 36, ink, 249, 44, 138, 42, { left = true, z = 3 })
+	Set.text(f, if odd and not named then odd else family, 20, ink, 249, 82, 138, 26, { left = true, z = 3 })
+	Set.number(f, home, 246, 145, 130, 84, 4, card.number)
 end
 
-function Card.model(card: Card, trip: number): Model
+function Card.model(card: Card): Model
 	local m = Instance.new("Model")
 	m.Name = "BusCard"
 	local p = Instance.new("Part")
@@ -192,7 +152,7 @@ function Card.model(card: Card, trip: number): Model
 		g.ClipsDescendants = false
 		local f = Set.frame(g, "Card", 344, 224, 172, 112)
 		if face == Enum.NormalId.Front then
-			fill(f, card, trip, true)
+			fill(f, card, true)
 		else
 			local info = Town.KIDS[card.kid]
 			Set.image(f, "buscard", 172, 112, 1)
@@ -222,8 +182,8 @@ local old: { typeof(shown) } = {}
 function Card.build(p: Instance)
 	parent = p
 end
-function Card.read(card: Card?, trip: number)
-	local id = if card then `{card.id} {card.kid} {card.line}` else ""
+function Card.read(card: Card?)
+	local id = if card then `{card.id} {card.kid} {card.home} {card.number} {card.line}` else ""
 	local now = shown
 	if now and now.id == id then
 		return
@@ -239,7 +199,7 @@ function Card.read(card: Card?, trip: number)
 	end
 	if card then
 		local f = Set.frame(parent, "ReadCard", 344, 224, 0, 0, 5)
-		fill(f, card, trip, false)
+		fill(f, card, false)
 		local s = {
 			frame = f,
 			size = Move.scale(f, 0.01),

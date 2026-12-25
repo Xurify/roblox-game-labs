@@ -54,7 +54,7 @@ Point at something: a big paw in your colour appears there for everybody. The dr
 7. **More homes** (three houses a trip, four from trip 4, never two of the same kind of animal), then always last **Lantern House**: the kids who live there, and whoever slept through their own stop.
 8. **Workshop, shift report.** Later trips add a home, a second trouble or a danger, never longer roads.
 
-Kids and houses belong together by **one colour and one mark**: on the cap, the edge of the card, the door and the route strip. Nobody has to remember names.
+Kids and houses belong together by **one number and one colour**: the whole cap has the colour, card, door, mailbox and route strip have both. Nobody has to remember names.
 
 ### The wheel
 Steer around puddles and bumps: hit one and everybody inside hops, and full mugs spill. One pedal: hold it and the bus goes slowly, close to the kerb. Going slowly costs lead. With nobody at the wheel the bus drives on by itself at 60 %, for ever, never into the ditch. At every stop the driver stands up, and whoever sits down first drives next. Who sits there and does nothing for 5 s can be relieved.

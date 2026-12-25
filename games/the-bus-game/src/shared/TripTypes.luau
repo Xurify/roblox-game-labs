@@ -66,11 +66,13 @@ export type Rider = {
 }
 export type Card = {
 	id: number, -- the rider who shows it
-	kid: string, -- the kid on the photo. Name, kind, home, colour and mark follow from Town
+	kid: string, -- the kid on the photo. Name, kind, home, colour and number follow from Town
 	line: string?, -- a_crd_02: this field of the card is nonsense. Only on fake ones
 	home: string?, -- it lives with friends: their house, not the one of its own family
 	alive: number?, -- the photo waves once every so many seconds. nil on honest cards
+	number: number?, -- this number stands on it instead of the one of the house. Only on fake ones (Sim/Papers)
 }
+-- card: for the kids of a storm wave the clients get none before somebody looks at it (Papers.public)
 export type Waiting = { rider: Rider, card: Card }
 export type Stop = {
 	kind: "shelter" | "school" | "home" | "rescue" | "lantern" | "workshop" | "petrol" | "wreck",
@@ -115,6 +117,7 @@ export type Alien = {
 	leg: number, -- gets on at the stop of this leg, or in its wave
 	real: string?, -- the kid whose card it has: that one waits at the stop of kind "rescue"
 	turns: { "copy" | "thing" }, -- what it becomes, in this order, each time it is startled
+	fault: ("photo" | "colour" | "number")?, -- what is wrong with its card beside what the first stages have (Sim/Papers)
 }
 export type Thief = { rider: number, leg: number, what: Loot?, n: number? } -- on this leg it takes it. what = nil: an honest one, only sweets
 export type Secret = { aliens: { Alien }, thief: Thief? }
@@ -173,6 +176,7 @@ export type State = {
 	home: { number }, -- ids of kids who are home already
 	crew: { Member },
 	driver: number?,
+	checks: { { id: number, by: number, card: Card } }?, -- who looks at whose card just now
 	missing: { { what: Loot, n: number?, id: number? } }, -- not in its place. id = still in the bag of this kid, nil = gone until the run ends
 	-- the blankets: how many are dry on the pile, how dry each one on the rack is (0 to 1), seats with a damp one,
 	-- pushed out of the mirror. nil = as many as you like
