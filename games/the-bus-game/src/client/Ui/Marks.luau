@@ -285,6 +285,16 @@ function D.lever(add)
 	add("b", pen(bow(0, 0.5, 0.86, 196, 246), 0.09))
 	add("b", poly({ -0.94, 0.12, -0.6, 0.12, -0.8, 0.42 }, 0.03))
 end
+-- a round door with a wheel on it, two hinges beside it
+function D.hatch(add)
+	add("a", minus(circle(0, 0, 0.78), circle(0, 0, 0.6)))
+	add("b", circle(0, 0, 0.52))
+	add("a", minus(circle(0, 0, 0.36), circle(0, 0, 0.24)))
+	add("a", pen({ -0.3, 0, 0.3, 0 }, 0.09))
+	add("a", pen({ 0, -0.3, 0, 0.3 }, 0.09))
+	add("x", box(0.82, -0.34, 0.26, 0.16, 0.04))
+	add("x", box(0.82, 0.34, 0.26, 0.16, 0.04))
+end
 function D.saw(add)
 	add("a", poly({ -0.62, -0.24, 0.62, -0.24, 0.62, 0.06, -0.62, 0.06 }, 0.03))
 	for i = -4, 3 do

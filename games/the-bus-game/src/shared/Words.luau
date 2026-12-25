@@ -439,6 +439,7 @@ Words.LINE = {
 	urg_stop_wait = "Check cards",
 	urg_leaving = "Bus is leaving",
 	urg_leak = "Plug leak",
+	urg_late = "Kid behind us",
 	urg_fuse = "Reset the fuse",
 	urg_lock = "Take the wheel",
 	urg_windows = "Shut windows",

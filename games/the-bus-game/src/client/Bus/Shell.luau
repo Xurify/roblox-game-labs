@@ -61,6 +61,7 @@ export type Shell = {
 	eyes: { CFrame }, -- the head lamps, they look along -Z
 	tail: { BasePart },
 	hatch: Moving?,
+	hatchWheel: Moving?, -- on the inside: home is seen from the hinge of the hatch
 	room: MeshPart?, -- the inside of the walls, for the mirror
 }
 
@@ -819,7 +820,7 @@ local function door(model: Model): ({ Moving }, { BasePart })
 end
 
 -- The round hatch: hinge at the origin, it covers -X, its outside looks along +Z.
-local function hatch(model: Model): Moving?
+local function hatch(model: Model): (Moving?, Moving?)
 	local b = Mesh.new()
 	local mid = v3(-2, 0, 0)
 	local function ring(rx: number, ry: number, z: number, color: Color3): { number }
@@ -863,17 +864,22 @@ local function hatch(model: Model): Moving?
 		local t = i / 8 * 2 * pi
 		b:lathe({ v2(0.09, 0.4), v2(0.07, 0.5), v2(0, 0.52) }, 7, look * cf(cos(t) * 0.94, 0, sin(t) * 0.94), C.honey)
 	end
+	local inner = Mesh.new()
 	for _, z in { 0.55, -0.55 } do
 		local hub = mid + v3(0, -1.62, z)
+		local w, o = b, Vector3.zero
+		if z < 0 then
+			w, o = inner, hub -- the one somebody turns
+		end
 		local pts = {}
 		for i = 0, 14 do
 			local t = i / 14 * 2 * pi
-			pts[i + 1] = hub + v3(cos(t) * 0.42, sin(t) * 0.42, 0)
+			pts[i + 1] = hub - o + v3(cos(t) * 0.42, sin(t) * 0.42, 0)
 		end
-		b:tube(pts, 0.07, 7, C.coral)
+		w:tube(pts, 0.07, 7, C.coral)
 		for i = 0, 1 do
 			local t = i * pi / 2 + 0.4
-			b:tube({ hub - v3(cos(t), sin(t), 0) * 0.42, hub + v3(cos(t), sin(t), 0) * 0.42 }, 0.05, 6, C.coral)
+			w:tube({ hub - o - v3(cos(t), sin(t), 0) * 0.42, hub - o + v3(cos(t), sin(t), 0) * 0.42 }, 0.05, 6, C.coral)
 		end
 		b:tube({ mid + v3(0, -1.62, 0), hub }, 0.09, 7, C.brass)
 	end
@@ -885,14 +891,19 @@ local function hatch(model: Model): Moving?
 	local home = cf(2, 2.55, 24.23)
 	local part = Carve.set(b, model, home, { smooth = 40, name = "BackLock" })
 	if not part then
-		return nil
+		return nil, nil
+	end
+	local turns = cf(mid + v3(0, -1.62, -0.55))
+	local wheel = Carve.set(inner, model, home * turns, { smooth = 60, name = "LockWheel" })
+	if wheel then
+		wheel.CastShadow = false
 	end
 	local pane = Carve.part(part, v3(0.06, 1.6, 1.6), home * cf(mid) * ang(0, pi / 2, 0), TINT)
 	pane.Shape = Enum.PartType.Cylinder
 	pane.Transparency = 0.9
 	pane.CastShadow = false
 	pane.Name = "Pane"
-	return { part = part, home = home }
+	return { part = part, home = home }, if wheel then { part = wheel, home = turns } else nil
 end
 
 -- ---------------------------------------------------------------- wheels
@@ -1480,6 +1491,7 @@ function Shell.build(parent: Instance): Shell
 		eyes = {},
 		tail = {},
 		hatch = nil,
+		hatchWheel = nil,
 		room = nil,
 	}
 	local outs, ins = Shell.holes(outer), Shell.holes(inner)
@@ -1507,7 +1519,7 @@ function Shell.build(parent: Instance): Shell
 			out.leaves, out.jambs = door(model)
 		end,
 		function()
-			out.hatch = hatch(model)
+			out.hatch, out.hatchWheel = hatch(model)
 		end,
 		function()
 			out.wheels = wheels(model)

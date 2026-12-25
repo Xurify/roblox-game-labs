@@ -19,6 +19,7 @@ local Cosy = require(script.Parent.Cosy)
 local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
 local SkyWay = require(ReplicatedStorage.Shared.Sim.SkyWay)
 local Flight = require(script.Parent.Flight)
+local Hatch = require(script.Parent.Hatch)
 local Goods = require(script.Parent.Folk.Goods)
 local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
@@ -92,6 +93,8 @@ local water: any = nil
 local waterLevel: string = "dry"
 local standsAt = false
 local flight: any = nil
+local back: any = nil -- the round door at the back, and who comes after the bus (Hatch)
+local behind: Figure? = nil -- ... its figure, until it is on board
 local signs: any = nil
 local tale: any = nil -- the small stories
 local twist: any = nil -- cake, bags, misty mirror, wind
@@ -893,9 +896,11 @@ local function dives(leg: number)
 		return
 	end
 	call(water, "plan", plan, leg)
+	call(back, "lock", false)
 	for _, l in plan.legs do
 		if l.stop.level == "dive" and D.bus.submarine then
 			task.spawn(D.bus.submarine, D.bus)
+			task.spawn(call, back, "lock", true)
 			for _, road in plan.legs do
 				if road.danger and road.danger.id == "lanternfish" then
 					task.spawn((require :: any)(script.Parent.Dangers.LanternFish).load)
@@ -936,6 +941,18 @@ local function sketched(d: any)
 			end
 		end
 	end
+end
+-- somebody has missed the bus and comes after it
+local function comes(rider: any)
+	if behind then
+		call(back, "clear")
+	end
+	-- a figure of its own: at the next stop somebody may have been put already, in case nobody pulls it in
+	local there = figures[rider.id]
+	figures[rider.id] = nil
+	behind = newFigure(rider, cf(0, BusPlan.GROUND, 80))
+	figures[rider.id] = there
+	call(back, "comes", (behind :: Figure).f, state.mode == "boat")
 end
 local function everything(d: any)
 	local sameTrip = plan ~= nil
@@ -1050,6 +1067,15 @@ local function everything(d: any)
 	end
 	call(D.road, "setSink", (BusPlan.SINK :: any)[state.water or "dry"], 0)
 	call(D.bus, "wings", SkyWay.covers(plan.trip))
+	call(back, "clear")
+	behind = nil
+	call(back, "open", state.hatch == true)
+	if state.late then
+		comes(state.late.rider)
+		if state.late.step == "rope" then
+			call(back, "rope")
+		end
+	end
 	for _, s in state.riders do
 		local fig = newFigure(s.rider, BusPlan.SEATS[s.seat].at)
 		fig.seat = s.seat
@@ -1399,6 +1425,12 @@ function hear.board(d)
 	local seated: any = { rider = d.rider, seat = d.seat, mood = 0.7 }
 	table.insert(state.riders, seated)
 	call(signs, "route", plan, state)
+	if d.how == "hatch" and behind and behind.id == d.rider.id then
+		-- it hangs at the rope already. Whatever was put at the next stop for it goes away
+		drop(d.rider.id)
+		call(back, "board")
+		figures[d.rider.id], behind = behind, nil
+	end
 	local fig = figures[d.rider.id] or newFigure(d.rider, BusPlan.STEP_OUT * OUTWARD)
 	fig.seat, fig.roll = d.seat, nil
 	call(fig.f, "card", nil)
@@ -1418,7 +1450,15 @@ function hear.board(d)
 		Pair.seen(fig, seated)
 	end
 	D.kit.sound("kid_board", position(fig))
-	if d.how == "jump" then
+	if d.how == "hatch" then
+		-- over the step, through the round hole, and up the aisle
+		local inside = BusPlan.BACK_LOCK.Position - v3(0, 0, 2.6)
+		call(fig.f, "jump", position(fig), inside, 0.6, function()
+			if fig.seat then
+				toSeat(fig, 4, true)
+			end
+		end)
+	elseif d.how == "jump" then
 		call(fig.f, "jump", position(fig), BusPlan.IN, 0.7, function()
 			if fig.seat then
 				toSeat(fig, 3, true)
@@ -1529,6 +1569,24 @@ function hear.off(d)
 	local x = { f = fig.f, walks = true, gone = false }
 	table.insert(extra, x)
 	D.kit.sound("kid_off", position(fig))
+	if d.how == "lock" and back and back.made then
+		-- down there one swims home: up the aisle to the back, out through the lock, round the bus to the door
+		local aisle = way[#way - 1]
+		call(back, "leave", fig.f, { way[#way], aisle }, function()
+			if fig.f.gone then
+				return
+			end
+			local rest = toHouse()
+			if not call(cosy, "leaves", d, fig, rest, function()
+				goesIn(x)
+			end) then
+				call(fig.f, "walk", rest, function()
+					goesIn(x)
+				end, BusPlan.KID_RUN)
+			end
+		end)
+		return
+	end
 	if call(tale, "takes", fig.rider.kid, fig.f, points, function()
 		goesIn(x)
 	end) then
@@ -3079,6 +3137,10 @@ function hear.work(d)
 		call(shop, "bolt", string.sub(d.job, 6), d.done)
 	elseif d.job == "lever" then
 		call(D.bus.inside, "lever", state.water or "dry", d.done, pull)
+	elseif d.job == "hatch" then
+		call(back, "turn", d.done)
+	elseif d.job == "pull" then
+		call(back, "pull", d.done)
 	end
 	local mine = table.find(d.by, me.UserId)
 	local active = d.done > 0 and d.done < 1
@@ -3184,6 +3246,36 @@ function hear.cloth(d)
 	local at = if d.by == me.UserId then BusPlan.PANEL_STAND else fig and call(fig.c, "foot")
 	call(D.bus.inside, "cover", d.on == true, if typeof(at) == "Vector3" then at else nil)
 	D.kit.sound("rack_aside", BusPlan.LEVER.Position)
+end
+-- the round door at the back
+function hear.hatch(d)
+	call(back, "open", d.open)
+	if d.open and not d.by and not d.id then
+		D.kit.sound("kid_shiver", BusPlan.BACK_LOCK.Position)
+	end
+end
+function hear.late(d)
+	if d.step == "runs" then
+		comes(d.rider)
+		D.kit.sound("knock", BusPlan.BACK_LOCK.Position)
+	elseif d.step == "rope" then
+		call(back, "rope")
+	elseif d.step == "in" then
+		-- the route counts it once: it is on board, not at the next stop
+		for _, l in plan.legs do
+			for i, w in l.stop.waiting do
+				if w.rider.id == d.id then
+					table.remove(l.stop.waiting, i)
+					break
+				end
+			end
+		end
+		D.kit.sound("kid_in", BusPlan.BACK_LOCK.Position)
+	else
+		call(back, "gone")
+		behind = nil
+		D.kit.sound("kid_miss", BusPlan.BACK_LOCK.Position + v3(0, 0, 12))
+	end
 end
 function hear.mode(d)
 	if d.pull == "now" then
@@ -3292,7 +3384,7 @@ function hear.rope(d)
 	if d.how == "back" then
 		call(D.bus, "hatch", 1)
 		task.delay(if d.from then 3.6 else 1.5, function()
-			call(D.bus, "hatch", 0)
+			call(D.bus, "hatch", if state and state.hatch then 1 else 0)
 		end)
 	end
 	if d.user == me.UserId then
@@ -3437,6 +3529,9 @@ function hear.say(d)
 	local by: any = call(tale, "who", d.by) or d.by
 	if type(by) == "number" then
 		local fig = figures[by]
+		if behind and behind.id == by then
+			fig = behind
+		end
 		by = fig and fig.f
 	elseif by == "family" then
 		by = nil
@@ -3538,6 +3633,8 @@ local HOLDS = {
 	lamp = true,
 	mess = true,
 	lever = true,
+	hatch = true,
+	pull = true,
 	leak = true,
 	work = true,
 	part = true,
@@ -4248,6 +4345,28 @@ local function offers(): { [string]: any }
 			end
 		end
 	end
+	-- the round door at the back: the wheel, the rope, and shut again
+	local mayTurn = ON.hatch and plan.trip >= Tune.HATCH.FROM and state.water ~= "dive" and state.water ~= "air"
+	if mayTurn and pull ~= "dive" and pull ~= "air" and not Hands.driving then
+		local at = BusPlan.BACK_LOCK.Position + v3(0, 2.4, -0.6)
+		local late = state.late
+		if late and state.hatch then
+			if late.step == "rope" then
+				add("pull", at, "rope_pull", { range = 8, near = 0.3 })
+			else
+				add("rope", at, "rope_throw", { range = 8, near = 0.3 })
+			end
+		elseif phase == "road" or phase == "caught" or phase == "stop" or phase == "trouble" then
+			-- while nobody is out there it does not push itself in front of the cocoa machine
+			local near = if late then 0.3 elseif state.hatch then 0.12 else -0.06
+			add(
+				"hatch",
+				at,
+				if state.hatch then "hatch_shut" else "hatch_open",
+				{ range = if late then 8 else 5.5, near = near }
+			)
+		end
+	end
 	for _, n in state.leaks or {} do
 		if BusPlan.LEAKS[n] then
 			add("leak:" .. n, BusPlan.LEAKS[n], "cork", { range = 8, near = 0.16 })
@@ -4574,6 +4693,7 @@ function Ride.step(dt: number)
 		end
 	end
 	call(flight, "step", dt)
+	call(back, "step", dt, speed, water)
 	if Ride.caught then
 		call(signs, "caught", math.max(0, Ride.caught.till - os.clock()), Ride.caught.need, Ride.caught.done)
 	end
@@ -4876,6 +4996,7 @@ function Ride.start(deps: any)
 		end
 	end)
 	flight = Flight.new(D.bus, D.road)
+	back = Hatch.new(kit, D.bus)
 	shop = plainCall(D.places, "workshop", kit)
 	mark("workshop")
 	if shop then

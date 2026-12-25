@@ -73,6 +73,17 @@ function Wainscot.build(model: Model)
 			)
 		end
 	end
+	-- the rope beside the round hatch, wound up on a wooden peg
+	local coil = cf(BusPlan.ROPE)
+	for turn = 0, 3 do
+		local ring = {}
+		for i = 0, 20 do
+			local a = i / 20 * 2 * pi + turn
+			ring[i + 1] = coil * v3(math.sin(a) * (0.5 + turn % 2 * 0.05), math.cos(a) * 0.56, turn * 0.09)
+		end
+		b:tube(ring, 0.07, 6, C.cream)
+	end
+	b:box(v3(0.26, 0.2, 0.62), 0.05, coil * cf(0, 0.42, 0.08), C.coral)
 	b:shade({ low = 0.88, high = 1.06, under = 0.12, grain = 0.07 })
 	local part = Art.set(b, model, "Wainscot", { smooth = 40 })
 	if part then

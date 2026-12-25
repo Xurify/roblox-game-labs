@@ -235,6 +235,7 @@ end
 function Bus.part(_: any, _: string, _: number) end
 function Bus.mode(_: any, _: string, _: number) end
 function Bus.hatch(_: any, _: number) end
+function Bus.hatchTurn(_: any, _: number) end
 function Bus.setSpeed(_: any, _: number) end
 function Bus.lean(_: any, _: number) end
 function Bus.setDoor(self: Bus, open: boolean)

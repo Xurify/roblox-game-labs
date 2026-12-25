@@ -378,7 +378,7 @@ local function try(name, fn)
 	return e
 end
 local model = obj("Model")
-try("shell", function()
+local shell = try("shell", function()
 	return req(node(SRC .. "/client/Bus/Shell")).build(model)
 end)
 local room = try("inside", function()
@@ -395,14 +395,63 @@ try("gifts", function()
 		T.build(name, at, model)
 	end
 end)
-if process.args[3] == "cloth" then
+-- a third word: cloth, dry, boat, dive (the lever); rope, tub, open, lock, swim (the round door at the back)
+local mode, stand = process.args[3], {}
+if mode == "cloth" then
 	room:cover(true)
-end
-if process.args[3] and process.args[3] ~= "cloth" then
-	room:lever(process.args[3])
+elseif mode == "dry" or mode == "boat" or mode == "dive" then
+	room:lever(mode)
 	for _ = 1, 60 do
 		room:step(0.05)
 	end
+elseif mode then
+	try("hatch", function()
+		local Hatch = req(node(SRC .. "/client/Hatch"))
+		local function swing(k)
+			local h = shell.hatch
+			local at = h.home * R.CFrame.Angles(0, k * 1.9, 0)
+			h.part.CFrame = at * cf(h.part:GetAttribute("Offset"))
+			for _, q in parts do
+				if q.Name == "Pane" and q.Parent == h.part then
+					q.CFrame = at * cf(-2, 0, 0)
+				end
+			end
+			local w = shell.hatchWheel
+			w.part.CFrame = at * w.home * cf(w.part:GetAttribute("Offset"))
+		end
+		local bus = {
+			hatch = function(_, k)
+				swing(k)
+			end,
+			hatchTurn = function() end,
+		}
+		local back = Hatch.new({ parent = model, sound = function() end }, bus)
+		local f = { root = R.CFrame.new(), step = function() end, wave = function() end }
+		if mode == "lock" or mode == "swim" then
+			back:lock(true)
+			back.innerWant = if mode == "lock" then 1 else 0
+		else
+			back:open(true)
+		end
+		if mode == "rope" or mode == "tub" then
+			back:comes(f, mode == "tub")
+			for _ = 1, 60 do
+				back:step(0.05, 46, nil)
+			end
+			back:rope()
+			back:pull(0.6)
+		end
+		for _ = 1, 100 do
+			back:step(0.05, if mode == "lock" or mode == "swim" then 0 else 46, nil)
+		end
+		if mode == "swim" then
+			swing(1)
+			f.root = cf(0, 0.3, 22.7)
+		end
+		if mode ~= "open" and mode ~= "lock" then
+			table.insert(stand, { f.root:GetComponents() })
+		end
+	end)
 end
 local out, tris = {}, 0
 for _, q in parts do
@@ -445,4 +494,4 @@ for i, s in BusPlan.SEATS do
 	end
 end
 print(#out, "parts", tris, "triangles")
-fs.writeFile(OUT, "window.BUS=" .. serde.encode("json", { parts = out, kids = kids, seats = seats }))
+fs.writeFile(OUT, "window.BUS=" .. serde.encode("json", { parts = out, kids = kids, seats = seats, stand = stand }))

@@ -1,6 +1,6 @@
 <!doctype html><body style="margin:0;background:#000"><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="DATA"></script><script>
 const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(1280,760);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;document.body.append(R.domElement);
-const S=new THREE.Scene();S.background=new THREE.Color('#e9c48e');
+const S=new THREE.Scene();S.background=new THREE.Color(window.SKY||'#e9c48e');
 S.add(new THREE.HemisphereLight('#ffe9cc','#8a6a52',1.5));
 const sun=new THREE.DirectionalLight('#ffd9a0',2.2);sun.position.set(-30,26,14);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:90});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;S.add(sun);
 for(const z of[-9,-2.5,4,10.5,17]){const l=new THREE.PointLight('#ffbe76',26,17,1.6);l.position.set(0,7.7,z);S.add(l)}
@@ -22,4 +22,5 @@ if(m.name=='Floor'||m.name=='Under')m.visible=false;if(/^Curtain/.test(m.name))m
 const K={};for(const k in BUS.kids){const g=new THREE.Group();for(const e of BUS.kids[k].parts){const m=new THREE.Mesh(geo(e),mat(e,1));m.castShadow=m.receiveShadow=true;g.add(m)}K[k]=g}
 const put=(k,i)=>{const a=BUS.seats[i-1],g=K[k].clone(),o=new THREE.Group();o.add(g);g.position.y=-BUS.kids[k].hip+.62;o.matrixAutoUpdate=false;o.matrix.set(a[3],a[4],a[5],a[0],a[6],a[7],a[8],a[1],a[9],a[10],a[11],a[2],0,0,0,1);S.add(o)};
 [['Hare',1],['Fox',3],['Hedgehog',5],['Duckling',6],['Fox',7],['Hare',8],['Hedgehog',9],['Duckling',11]].forEach(x=>put(...x));
+Object.values(BUS.stand||{}).forEach(a=>{const g=K.Hare.clone(),o=new THREE.Group();o.add(g);g.position.y=.1;o.matrixAutoUpdate=false;o.matrix.set(a[3],a[4],a[5],a[0],a[6],a[7],a[8],a[1],a[9],a[10],a[11],a[2],0,0,0,1);S.add(o)});
 const cam=new THREE.PerspectiveCamera(70,1280/760,.1,300);window.shot=(a,b,f)=>{cam.fov=f||70;cam.updateProjectionMatrix();cam.position.set(...a);cam.lookAt(...b);R.render(S,cam)};window.ready=1</script>

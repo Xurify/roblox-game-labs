@@ -22,8 +22,15 @@ return function(H: any): any
 	function Cloth.state(self: any, state: any)
 		state.cloth = self.cloth
 	end
-	function Cloth.test(self: any, what: string): boolean?
-		if what ~= "cloth" then
+	function Cloth.test(self: any, what: string, value: any): boolean?
+		if what == "pull" and value then
+			-- the lever is wanted now, on any road
+			if self.phase == "road" and not self.pullTo and value ~= self.water then
+				self.pullTo, self.pullTill = value, self.t + self.tune.DIVE_LEVER
+				H.tell(self, "mode", { to = value, pull = "now" })
+			end
+			return true
+		elseif what ~= "cloth" then
 			return nil
 		end
 		self.cloth = true

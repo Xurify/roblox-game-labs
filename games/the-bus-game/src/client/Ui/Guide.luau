@@ -323,6 +323,7 @@ Guide.SECONDS = {
 	urg_friend_down = 11,
 	urg_alien_loose = 15,
 	urg_leak = 30,
+	urg_late = 18,
 	urg_windows = 14,
 	urg_lights = 15,
 	urg_kid_leaving = 20,
@@ -402,6 +403,9 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		end
 		if state.lock and state.lock.soon and not state.driver then
 			add("urg_lock", "lock", P.DRIVER.Position)
+		end
+		if state.late then
+			add("urg_late", "late", P.BACK_LOCK.Position)
 		end
 		if #state.leaks > 0 then
 			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])

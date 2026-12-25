@@ -46,6 +46,7 @@ BusPlan.TEA = CFrame.new(-6.4, 3, 21.8) -- the cocoa machine (the old game made 
 BusPlan.MUGS = { v3(-5.4, 3.1, 21), v3(-7.4, 3.1, 21) } -- the two places where a mug fills
 BusPlan.LOST_BOX = CFrame.new(6.45, 0, 20.6) -- Lost and Found, under the stairs, opens toward the aisle
 BusPlan.BACK_LOCK = CFrame.new(0, 0, 23.7) -- round hatch, 4 wide and 5 high. Fish kids leave here, late friends come in here
+BusPlan.ROPE = v3(3, 5.05, 23.6) -- the coil on the back wall beside it, for whoever has missed the bus
 BusPlan.PUMP = CFrame.new(3.4, 2, 22.6)
 BusPlan.FUSE = CFrame.new(-3.1, 5.1, 23.2) -- the fuse box, on the back wall between the round hatch and the cocoa machine: as far from the panel as it gets. The pump of the fish has the other side
 BusPlan.CORKS = CFrame.new(-8.1, 2.4, 19.6)

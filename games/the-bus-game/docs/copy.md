@@ -503,6 +503,7 @@ Word rules used throughout:
 | urg_stop_wait | urgent | last 20 s before the bus honks at a stop, kids still outside | Kids board without card check |
 | urg_leaving | urgent | horn at a stop, whoever is still outside | Bus is leaving |
 | urg_leak | urgent | leak in boat or submarine | Water leak |
+| urg_late | urgent | a kid runs after the bus | Kid behind us |
 | urg_windows | urgent | windows open before or under water | Shut windows |
 | urg_lights | urgent | the Lantern Fish is looking for light | Lights off |
 | urg_aloft | urgent | kid floating under the ceiling | Pull kid down |

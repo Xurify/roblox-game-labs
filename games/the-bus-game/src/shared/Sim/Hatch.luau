@@ -361,7 +361,13 @@ return function(H: any): any
 				set(self, not self.hatch)
 			end
 			return true
-		elseif what == "late" then
+		elseif what == "slyhatch" then
+			-- whichever fake is on board, else nobody in particular
+			if Hatch.may(self) and not self.hatch then
+				set(self, true, nil, self.aliens[1] and self.aliens[1].id or 0)
+			end
+			return true
+		elseif what == "missed" then
 			if self.phase ~= "road" or not Hatch.may(self) or comes(self) then
 				return true
 			end
