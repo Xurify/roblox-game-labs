@@ -54,3 +54,5 @@ Before, the benches stood along both walls and everybody faced the aisle, like a
 
 Not taken from the mock-up: its plain blocks and the height of its backs.
 Pictures of our own model code, drawn without Studio (no cloth, no real light, no water): [from the front](pictures/rows/front.jpg), [from the back](pictures/rows/back.jpg), [one bench](pictures/rows/bench.jpg), [its back](pictures/rows/pocket.jpg).
+
+**2026-12-25, no flags across the bus.** The three lines of coloured flags under the ceiling are gone. Why: the owner, "It's a school bus". The flags in the town and in the workshop stay.

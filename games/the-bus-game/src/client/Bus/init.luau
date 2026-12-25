@@ -9,7 +9,7 @@ Client only, it decides nothing.
   bus:setSteer(x)                   -1 left to 1 right: the steering wheel
   bus:setLever(k)                   0 to 1: the lever beside the driver (the brake)
   bus:setSpeed(v)                   studs per second: wheels, dials, a little rattling
-  bus:lean(x)                       sideways pull -1 to 1 (Road.pull): straps, bell and bunting swing
+  bus:lean(x)                       sideways pull -1 to 1 (Road.pull): straps and bell swing
   bus:ringCord()                    everything that hangs jumps
   bus:fogWindow(row, side, k)       breath on the glass beside a seat, 0 to 1. It grows over 2 seconds. side "L" or "R"
   bus:setMirror(models)             everybody who is in the bus: passengers, players, the wrong one
@@ -19,7 +19,7 @@ Client only, it decides nothing.
   bus:setHeadlights(k)              0 to 1
   bus:setSky(color)                 what the mirror shows behind the windows
   bus:setPaint(color)               the lower half of the outside: a name of Paints.coats, a Color3 or "D9A441"; nil = sun
-  bus:setPart(name, on)             shows or hides "curtains", "bunting", "plant", "luggage" (roof), for things that are earned
+  bus:setPart(name, on)             shows or hides "curtains", "plant", "luggage" (roof), for things that are earned
   bus:window(n, k)                  window 1 to 10 of BusPlan: 0 shut, 1 swung open. It swings by itself
   bus:lamp(n, k)                    lamp 1 to 10, the same as inside:lamp. Its window glows with it
   bus:hatch(k)                      the round door at the back, 0 shut, 1 open
@@ -504,7 +504,7 @@ function Bus.setPaint(self: Bus, color: (Color3 | string)?)
 		end
 	end)
 end
-local PARTS = { curtains = "Curtains", bunting = "Bunting", plant = "Plant", luggage = "Luggage" }
+local PARTS = { curtains = "Curtains", plant = "Plant", luggage = "Luggage" }
 function Bus.setPart(self: Bus, name: string, on: boolean)
 	local real = PARTS[name]
 	local found = if real then self.model:FindFirstChild(real, true) else nil

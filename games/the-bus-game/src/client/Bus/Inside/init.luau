@@ -112,9 +112,6 @@ function Inside.new(parent: Instance): Self
 			got.straps = Fittings.straps(model)
 		end,
 		function()
-			got.bunting = Fittings.bunting(model)
-		end,
-		function()
 			Fittings.rails(model)
 		end,
 		function()
@@ -181,7 +178,7 @@ function Inside.new(parent: Instance): Self
 	cabLight.Range = 13
 	cabLight.Parent = cab
 	local hangs: { Fittings.Hang } = {}
-	for _, list in { got.straps or {}, got.bunting or {}, got.cabin.bobs, got.kept.bobs } :: { { any } } do
+	for _, list in { got.straps or {}, got.cabin.bobs, got.kept.bobs } :: { { any } } do
 		for _, h in list do
 			table.insert(hangs, h)
 		end

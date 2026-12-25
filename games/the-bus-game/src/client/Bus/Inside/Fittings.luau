@@ -1,6 +1,6 @@
 --!strict
 --!native
---[[ Fittings: what hangs and what is laid. Ten lamps on brass rods, curtains, luggage nets, straps, bunting, the runner. ]]
+--[[ Fittings: what hangs and what is laid. Ten lamps on brass rods, curtains, luggage nets, straps, the runner. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 
@@ -301,40 +301,6 @@ function Fittings.straps(model: Model): { Hang }
 					table.insert(list, { part = part, home = home, off = off, phase = i * 1.7 + s, loose = 1 })
 				end
 			end
-		end
-	end
-	return list
-end
-
--- Bunting across the bus, cut from old clothes. It sways as one piece.
-function Fittings.bunting(model: Model): { Hang }
-	local list: { Hang } = {}
-	local colors = { C.coral, C.mustard, C.cream, C.teal, C.petrol, C.rose }
-	for line, z in { -12.2, 0.75, 13.75 } do
-		local b = Mesh.new()
-		local pts = {}
-		for i = 0, 16 do
-			local t = i / 16
-			pts[i + 1] = v3((t - 0.5) * 16.6, -sin(t * pi) * 0.95 - math.abs(sin(t * pi * 2)) * 0.12, 0)
-		end
-		b:tube(pts, 0.03, 4, C.cream)
-		for i = 1, 15 do
-			local at = cf(pts[i + 1]) * ang(0.12 * sin(i * 2.3), 0.25 * cos(i * 3), 0)
-			local col = colors[(i * (line + 1)) % 6 + 1]
-			b:extrude({ v2(-0.36, 0), v2(0, -0.86), v2(0.36, 0) }, 0.04, 0.01, at, col)
-			if i % 3 == 0 then
-				Art.star(b, at * cf(0, -0.3, -0.03), 0.15, 5, C.cream, 0.02)
-			end
-		end
-		local q = b:build({ smooth = 20, name = "Bunting", uv = 1.4 })
-		if q then
-			Carve.dress(q, Art.weave())
-			local home = cf(0, 12.2, z)
-			local off = cf(q:GetAttribute("Offset") :: Vector3)
-			q.CFrame = home * off
-			q.CastShadow = false
-			q.Parent = model
-			table.insert(list, { part = q, home = home, off = off, phase = line * 2, loose = 0.35 })
 		end
 	end
 	return list
