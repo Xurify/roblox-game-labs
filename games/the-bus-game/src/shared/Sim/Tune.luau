@@ -12,7 +12,7 @@ Tune.GAIN = 0.35 -- a second at full speed
 Tune.PACE = { -0.06, -0.1, -0.3, -0.42, -0.38, -0.27, -0.23, -0.24, -0.23, -0.24 }
 -- what makes 1, 2, 3 and 4 players equal, a row for each stage of five trips, the last one for all that follow
 Tune.PACE_CREW = {
-	{ 0.7, 1.02, 1.2, 1.22 },
+	{ 0.7, 1.02, 1.2, 1.25 },
 	{ 0.63, 1.2, 1.47, 1.7 },
 	{ 0.53, 1.15, 1.43, 1.62 },
 	{ 0.44, 0.83, 1.05, 1.1 },
