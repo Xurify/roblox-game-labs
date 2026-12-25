@@ -22,7 +22,7 @@ Measured over full Trip 1 and Trip 6 runs against ITU-R BS.1770 K-weighted activ
 | Alerts | -27.0 | ±2 LU | `danger_*`, `break_*`, `lamp_out`, `lamps_fail`, `lamps_out_*`, `lever_ready`, `kettle_*`, `arrive_silence`, `radio_crackle`, `siren`, `reveal`, `lost`, `mischief_*` |
 | Alien | -29.0 | ±2 LU | `alien_*`, `box_giggle`, `take_alien` |
 | Kids | -31.0 | ±2 LU | `folk/*`, `kid_*`, `folk_*`, `walla`, `playground`, `song`, `all_breathe` |
-| Engine | -32.5 | ±2 LU | `motor`, `diesel`, `exhaust`, `wheels`, `cobbles`, `rattle`, `windows`, `engine_*`, `bus_*`, `gear`, `arrive_brake`, `hiss`, `bump`, `suspension`, `body_creak`, `to_boat`, `to_wheels`, `to_dive`, `to_surface`, `sub_creak`, `to_wings`, `from_wings` |
+| Engine | -32.5 | ±2 LU | `motor`, `diesel`, `exhaust`, `wheels`, `cobbles`, `rattle`, `windows`, `engine_*`, `bus_*`, `gear`, `arrive_brake`, `hiss`, `bump`, `suspension`, `body_creak`, `to_boat`, `to_wheels`, `to_dive`, `to_surface`, `sub_creak`, `to_blimp`, `from_blimp` |
 | Rain & water | -34.0 | ±2 LU | `rainroof`, `rainground`, `timber`, `wind`, `gusts`, `fields`, `crickets`, `river`, `hull`, `underwater`, `water_*`, `drip`, `low_drip`, `bridge_in`, `hall`, `fire`, `neon`, `doves` |
 | Crew & hands | -35.0 | ±2 LU | `step_*`, `take_*`, `put_back`, `mug_*`, `mess_*`, `tyre_*`, `boil_*`, `lamps_*`, `door_*`, `trouble_*`, `places_*`, `rack_*`, `prank_*`, `thief_*`, `boss_*`, `say_*`, etc. |
 | UI & signs | -38.0 | ±2 LU | `badge_*`, `card_*`, `coin`, `counter_*`, `patch_*`, `roll_*`, `signs_*`, `stamp*`, `tag`, `ticket*`, `ui_*`, `shop_*`, `clock_tick`, `no` |
@@ -43,7 +43,7 @@ The hidden Studio loaded all 276 distinct recordings. The current list uses 275 
 
 For a loop the join column gives live crossfades, lowest observed live RMS in dBFS after 350 ms, largest 100 ms level change in dB across the offline join, and the sample jump ratio. The lab compares the largest sample jump near the join with the recording's 99.9th percentile and flags a ratio over 2, or a level outside the source range by more than 1.5 dB. For Studio I prepared the silent cursor 650 ms before the overlap, allowed 320 ms for decoding with volume and speed at zero, then timed dispatch. In normal play each idle loop keeps one player at rest on a random cut. Its second player prepares only in the 320 ms before the crossfade. Starting before assets load can still delay or drop sound. The offline check uses the full source cut. One live pass samples one variation per name, without attempting every random combination.
 
-The three cues of the flying bus, `to_wings`, `from_wings` and `wreck_flies`, were added and measured the same way on 24 December 2026. They use only recordings that were already in the list. The totals above are from the pass before them.
+The three cues of the flying bus, `to_blimp`, `from_blimp` and `wreck_flies`, were added and measured the same way on 24 December 2026. They use only recordings that were already in the list. The totals above are from the pass before them.
 
 ### Driving and listening checks
 
@@ -102,8 +102,8 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `to_dive` | Engine | Moments / to dive | the lake closes over the roof | lever, airbrake, bubbles, splashbig, bubbles, creak, bubbles | layered | -26.9 / -13.3 | 8.9 / - | 3/128 @ 0.021964 | 20 | - | pass |
 | `to_surface` | Engine | Moments / to surface | the first air again | lever, airbrake, bubbles, rubber, splashbig, slosh | layered | -27.8 / -12.4 | 16.9 / - | 10/128 @ 0.016253 | 20 | - | pass |
 | `sub_creak` | Engine | Night / under water | the lake leans on the hull | creak, bench | layered | -35.0 / -22.3 | 17.4 / - | 4/128 @ 0.016444 | 2 | - | pass |
-| `from_wings` | Engine | Moments / from wings | mass and inertia | lever, cloth, ratchet, hinge, airbrake, thud, bench | layered | -27.1 / -10.4 | 16.7 / - | 2/128 @ 0.024554 | 4 | - | pass |
-| `to_wings` | Engine | Moments / to wings | mass and inertia | lever, ratchet, hinge, cloth, sheetwind, ratchet, creak, whoosh, chorus | layered | -27.2 / -13.4 | 14.4 / - | 2/128 @ 0.040862 | 4 | - | pass |
+| `from_blimp` | Engine | Moments / from blimp | mass and inertia | lever, cloth, ratchet, hinge, airbrake, thud, bench | layered | -27.1 / -10.4 | 16.7 / - | 2/128 @ 0.024554 | 4 | - | pass |
+| `to_blimp` | Engine | Moments / to blimp | mass and inertia | lever, ratchet, hinge, cloth, sheetwind, ratchet, creak, whoosh, chorus | layered | -27.2 / -13.4 | 14.4 / - | 2/128 @ 0.040862 | 4 | - | pass |
 | `wheels` | Engine | Road speed with the wheels down | speed without a whine | wheels | loop | -26.5 / -16.8 | 14.1 / - | 1/128 @ 0.075308 | - | 1 / -33.4 / 1.9 / 0.5 | pass |
 | `windows` | Engine | Loose glass at speed and in storms | glass held loosely | windows | loop | -31.7 / -22.1 | 14.1 / - | 2/128 @ 0.018119 | - | 1 / -62.8 / 25.4 / 0.1 | pass |
 | `bridge_in` | Weather | Entering cover | instant shelter | whoosh, windowboom, drip, drip | layered | -24.4 / -16.8 | 32.4 / - | 2/128 @ 0.044973 | 12 | - | pass |

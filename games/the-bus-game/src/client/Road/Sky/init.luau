@@ -3,8 +3,8 @@
 --[[ SKY: the storm has carried the town up (trips 16 to 20). A sea of clouds in the last sun, and pieces of the same town on it: a
 corner with three houses, one house of the high street alone with the ground it stood on, washing between neighbours. The street
 is only there where the bus stands; SkyWay (shared rules) says where. Between two streets it flies.
-Like RIVER the bus itself does not move: `road.sink` lowers the map. road.lift = studs above the street, road.wings = room for
-the wings, 0 to 1. Client/Flight gives both to the bus. ]]
+Like RIVER the bus itself does not move: `road.sink` lowers the map. road.lift = studs above the street, road.room = room for
+the balloon, 0 to 1. Client/Flight gives both to the bus, and road.fire (0 to 1) says how high it can fly. ]]
 local Kit = script.Parent.Kit
 local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
@@ -90,8 +90,8 @@ local function at(path: any, s: number): (string?, number)
 	return nil, 0
 end
 
--- the part of the street at Lou's where the bus has its wings out: no lamps and trees that they would hit
-local function winged(path: any, s: number): boolean
+-- the part of the street at Lou's where the balloon is up: no lamps and trees that it would hit
+local function upright(path: any, s: number): boolean
 	for _, p in path.pieces do
 		local on = s - p.from
 		for _, q in wayOf(p) do
@@ -431,7 +431,7 @@ land = {
 					return
 				end
 				local rng = t.rng
-				local wide = winged(t.path, t.s)
+				local wide = upright(t.path, t.s)
 				for _, s in { -1, 1 } do
 					if not wide and (t.i + (if s > 0 then 1 else 0)) % 3 == 0 then
 						local place = cf(s * 16.8, LAWN, 0) * ang(0, if s > 0 then pi else 0, 0)
@@ -476,7 +476,7 @@ land = {
 					end
 					local m = rng:NextInteger(1, 4)
 					local place = cf(
-						s * (rng:NextNumber(37, 42) + (if winged(t.path, t.s) then 9 else 0)),
+						s * (rng:NextNumber(37, 42) + (if upright(t.path, t.s) then 9 else 0)),
 						LAWN - 0.1,
 						0
 					) * ang(0, -s * pi / 2 + rng:NextNumber(-0.08, 0.08), 0)
@@ -728,14 +728,14 @@ land = {
 		local p = scene.path.pieces[scene.piece]
 		local way = wayOf(p)
 		local s = road.distance
-		local high = SkyWay.height(way, s)
+		local high = SkyWay.height(way, s, road.fire)
 		-- a bus that has to stand where no street is gets one from below: land.raise
 		local soft = 1 - math.exp(-dt * 6)
 		road.lift = (road.lift or 0)
 			+ (high - (road.lift or 0)) * (if math.abs(high - (road.lift or 0)) > 4 then soft else 1)
 		-- they never jump, also when a street has just come up
 		local out = SkyWay.spread(way, s)
-		road.wings = (road.wings or 0) + clamp(out - (road.wings or 0), -dt * 1.8, dt * 1.8)
+		road.room = (road.room or 0) + clamp(out - (road.room or 0), -dt * 1.8, dt * 1.8)
 		local k = clamp(road.lift / 6, 0, 1)
 		local time = road.time
 		road.sink = -road.lift + (sin(time * 0.9) * 0.34 + sin(time * 0.53 + 1) * 0.3) * k
@@ -778,7 +778,7 @@ function land.raise(road: any, piece: any, dist: number, put: (MeshPart?, number
 end
 function land.leave(road: any)
 	road.sink, road.sinkTo, road.sinkT = 0, 0, 1
-	road.lift, road.wings = 0, 0
+	road.lift, road.room = 0, 0
 end
 
 return land

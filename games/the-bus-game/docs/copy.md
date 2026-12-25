@@ -168,7 +168,10 @@ Word rules used throughout:
 | act_lever_boat | prompt | boat lever | Switch to boat |
 | act_lever_sub | prompt | submarine lever | Dive |
 | act_lever_up | prompt | submarine lever, back to the top | Surface |
-| act_lever_wings | prompt | wings lever | Wings |
+| act_lever_blimp | prompt | blimp lever | Blimp |
+| act_burner | prompt | the fire under the balloon | Feed fire |
+| act_sew | prompt | an open seam, at the roof hatch | Patch |
+| act_sack | prompt | a gust pushes down, at the roof hatch | Drop sand |
 | act_lever_home | prompt | trip 20, the lever on the left | Bring them home |
 | act_lever_stay | prompt | trip 20, the lever on the right | Let them go |
 | act_story_give | prompt | a battery for Ira, the buttons for Mrs. Park | Give |
@@ -452,7 +455,7 @@ Word rules used throughout:
 | note_mirror | Lou Carter | masking tape on driver mirror | Fakes glow in here |
 | note_horn | Lou Carter | masking tape by horn button | Honk when things get close |
 | note_lamp | Lou Carter | masking tape by ceiling lamp | Relight when it goes dark |
-| note_lever | Lou Carter | masking tape by mode lever | Pull for boat, sub, wings |
+| note_lever | Lou Carter | masking tape by mode lever | Pull for boat, sub, blimp |
 | note_extinguisher | Lou Carter | masking tape on extinguisher | Spray fires with this |
 | note_door | Lou Carter | masking tape by bus door | Check cards at this door |
 | note_crane | Lou Carter | masking tape on workshop crane | Use crane for heavy parts |
@@ -503,6 +506,9 @@ Word rules used throughout:
 | urg_windows | urgent | windows open before or under water | Shut windows |
 | urg_lights | urgent | the Lantern Fish is looking for light | Lights off |
 | urg_aloft | urgent | kid floating under the ceiling | Pull kid down |
+| urg_burner | urgent | the fire under the balloon is low | Feed the fire |
+| urg_sew | urgent | a seam of the balloon is open | Patch the blimp |
+| urg_sack | urgent | a gust pushes the bus down | Drop some sand |
 | urg_fuse | urgent | the fuse of the panel is out | Reset the fuse |
 | urg_lock | urgent | the locked wheel lets go in 3 s, nobody drives | Take the wheel |
 | urg_frozen | urgent | kid stiff with cold | Frozen kid |
@@ -1272,7 +1278,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_t6_02 | Marge Novak | Trip 6 start (variant 2) | Keep corks handy down in the flooded streets. |
 | rad_t11_01 | Marge Novak | Trip 11 start (variant 1) | Shut every window before you dive to the front doors. |
 | rad_t11_02 | Marge Novak | Trip 11 start (variant 2) | Fish families moved into the dry kitchens down there. |
-| rad_t16_01 | Marge Novak | Trip 16 start (variant 1) | The storm lifted the houses into the sky, so pull the wings lever. |
+| rad_t16_01 | Marge Novak | Trip 16 start (variant 1) | The storm lifted the houses into the sky, so pull the lever and fill the blimp. |
 | rad_t16_02 | Marge Novak | Trip 16 start (variant 2) | Kids float up in the air, so pull them back down. |
 | rad_t21_01 | Marge Novak | Trip 21 start (variant 1) | Routes mix now. Check the workshop sign first. |
 | rad_t21_02 | Marge Novak | Trip 21 start (variant 2) | Check the sign above the workshop exit. |

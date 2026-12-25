@@ -782,7 +782,7 @@ local Bus: { [string]: Recipe } = {
 		},
 	},
 	-- the wings go out: Lou's lever, the ladders ratchet down, the cloth fills, everything creaks once, and the bench settles
-	to_wings = {
+	to_blimp = {
 		on = "cabin",
 		group = "big",
 		gap = 4,
@@ -801,7 +801,7 @@ local Bus: { [string]: Recipe } = {
 		},
 	},
 	-- and in again, before the street at Lou's
-	from_wings = {
+	from_blimp = {
 		on = "cabin",
 		group = "big",
 		gap = 4,

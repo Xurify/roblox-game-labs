@@ -914,7 +914,7 @@ end
 -- the town in the sky takes a while to carve: begin while the trip before it is still on the road
 local function skyAhead()
 	local near = state.leg >= #plan.legs - 2
-	if SkyWay.covers(plan.trip) or near and SkyWay.covers(plan.trip + 1) then
+	if SkyWay.visits(plan.trip) or near and SkyWay.visits(plan.trip + 1) then
 		task.spawn(call, D.road, "load", { "SKY" })
 	end
 end
@@ -1047,7 +1047,8 @@ local function everything(d: any)
 		charge = state.charge
 	end
 	call(D.road, "setSink", (BusPlan.SINK :: any)[state.water or "dry"], 0)
-	call(D.bus, "wings", SkyWay.covers(plan.trip))
+	call(D.bus, "blimp", SkyWay.visits(plan.trip))
+	call(D.bus, "aloft", state.blimp, state.sacks)
 	for _, s in state.riders do
 		local fig = newFigure(s.rider, BusPlan.SEATS[s.seat].at)
 		fig.seat = s.seat
@@ -3215,6 +3216,22 @@ function hear.mode(d)
 		end)
 	end
 end
+-- Sim/Blimp. Everything it sounds like is short and soft: this is the quiet way to travel
+local BLIMP_SOUNDS: { [string]: { any } } = {
+	fed = { "danger_fire_breath", "BURNER", 0.5 },
+	hole = { "storm_tears", "HATCH", 0.4 },
+	sewn = { "blanket_off", "HATCH", 0.8 },
+	heavy = { "low_curtain", "HATCH", 0.8 },
+	sack = { "take_bag", "HATCH", 1 },
+	light = { "take_bag", "HATCH", 1 },
+}
+function hear.blimp(d)
+	call(D.bus, "aloft", state.blimp, d.sacks, d.what, d.n)
+	local s = d.what and BLIMP_SOUNDS[d.what]
+	if s then
+		D.kit.sound(s[1], (BusPlan :: any)[s[2]], s[3])
+	end
+end
 -- trip 20: the broken bus of the fakes
 function hear.wreck(d)
 	if d.step == "broken" then
@@ -3537,6 +3554,9 @@ local HOLDS = {
 	drink = true,
 	sing = true,
 	tug = true,
+	burner = true,
+	sew = true,
+	sack = true,
 	mend = true,
 	fakes = true,
 	cake = true,
@@ -4220,7 +4240,7 @@ local function offers(): { [string]: any }
 	if pull then
 		local icon = if pull == "dry"
 			then "lever_wheels"
-			elseif pull == "air" then "lever_wings"
+			elseif pull == "air" then "lever_blimp"
 			elseif pull == "dive" then "lever_sub"
 			elseif state.mode == "dive" then "lever_up"
 			else "lever_boat"
@@ -4237,6 +4257,22 @@ local function offers(): { [string]: any }
 				-- the sign is on the thing itself, so that you look at the little bus and not at the grass
 				add("mend:" .. n, at + v3(4, 3.6, 0), "mend", { range = 9, near = 0.2 })
 			end
+		end
+	end
+	local fire = state.blimp
+	if fire then
+		if fire.heat < Tune.BLIMP.FEED_BELOW then
+			add(
+				"burner",
+				BusPlan.BURNER,
+				"burner",
+				{ range = 8, near = if fire.heat < Tune.BLIMP.LOW then 0.2 else 0.04 }
+			)
+		end
+		if fire.hole then
+			add("sew", BusPlan.HATCH, "sew", { range = 8, near = 0.2 })
+		elseif fire.heavy > 0 then
+			add("sack", BusPlan.HATCH, "sack", { range = 8, near = 0.2 })
 		end
 	end
 	for _, n in state.leaks or {} do
@@ -4564,7 +4600,8 @@ function Ride.step(dt: number)
 			end
 		end
 	end
-	call(flight, "step", dt)
+	call(flight, "step", dt, state and state.blimp)
+	call(flight, "rest", figures, os.clock())
 	if Ride.caught then
 		call(signs, "caught", math.max(0, Ride.caught.till - os.clock()), Ride.caught.need, Ride.caught.done)
 	end
@@ -4867,6 +4904,12 @@ function Ride.start(deps: any)
 		end
 	end)
 	flight = Flight.new(D.bus, D.road)
+	flight.off = function()
+		-- the wheels leave the ground
+		D.kit.moment("liftoff")
+		D.kit.sound("to_surface", nil, 0.35)
+		laugh()
+	end
 	shop = plainCall(D.places, "workshop", kit)
 	mark("workshop")
 	if shop then

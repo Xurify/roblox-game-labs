@@ -322,8 +322,8 @@ function moments.boat(d: any)
 		if d.to == "dive"
 			then "to_dive"
 			elseif d.from == "dive" then (if d.to == "dry" then "to_wheels" else "to_surface")
-			elseif d.to == "air" then "to_wings"
-			elseif fromAir then "from_wings"
+			elseif d.to == "air" then "to_blimp"
+			elseif fromAir then "from_blimp"
 			elseif d.to == "dry" then "to_wheels"
 			else "to_boat"
 	)
@@ -339,13 +339,13 @@ function moments.boat(d: any)
 	later(0.9, function()
 		Rig.nod(-0.16)
 	end)
-	local shot = if d.to == "air" then Shots.WINGS else Shots.BOAT
+	local shot = if d.to == "air" then Shots.BLIMP else Shots.BOAT
 	if not (d.to == "boat" or d.to == "air") or d.from == "dive" or Rig.calm then
 		return 0
 	end
 	local function play()
 		Moments.play({
-			name = if d.to == "air" then "wings" else "boat",
+			name = if d.to == "air" then "blimp" else "boat",
 			outside = true,
 			length = shot.length,
 			track = Glide.track(shot.keys),
@@ -353,11 +353,22 @@ function moments.boat(d: any)
 			leave = shot.leave,
 		})
 	end
-	-- alone you have only just got up from the wheel, and sit down again at once. The wings do not wait for a view that is still
+	-- alone you have only just got up from the wheel, and sit down again at once. The balloon does not wait for a view that is still
 	if Rig.resting() or d.to == "air" and Rig.free() then
 		play()
 		return shot.length
 	end
+	return 0
+end
+
+-- the wheels leave the ground: the nose comes up a little, and for a moment it is brighter
+function moments.liftoff()
+	Rig.nod(-0.22)
+	later(1.1, function()
+		Rig.nod(0.1)
+	end)
+	Mood.kick("bright", 0.03)
+	shine(rgb(255, 226, 176), 1.6, 2)
 	return 0
 end
 
@@ -604,7 +615,7 @@ function Scenes.step(dt: number)
 		push += sin(t * 0.9) * 9
 	end
 	if (n.high or 0) > 0.5 then
-		-- on its wings it lies softer than on the river, and leans into the wind
+		-- under its balloon it lies softer than on the river, and leans into the wind
 		local k = clamp(n.high / 8, 0, 1)
 		side += (sin(t * 0.61) * 0.35 + (n.bank or 0) * 0.8) * k
 		push += sin(t * 0.9 + 1) * 6 * k

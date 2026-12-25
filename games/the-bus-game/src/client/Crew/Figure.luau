@@ -131,6 +131,9 @@ local function hatPart(): MeshPart?
 	return hats
 end
 
+-- a paw goes up to something over its head
+local REACHES: { [string]: boolean } =
+	{ lamp = true, window = true, curtain = true, burner = true, sew = true, sack = true }
 Figure.goo, Figure.FORE, Figure.THICK = goo, FORE, THICK
 
 function Figure.load()
@@ -530,7 +533,7 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 				h.at, h.pole = v3(s * 0.32, 1.95, -1.42 + k * 0.42), v3(s, 0.1, 0.5)
 			end
 			o.brow = -0.4
-		elseif kind == "lamp" or kind == "window" or kind == "curtain" then
+		elseif REACHES[kind] then
 			local to = at or v3(0.6, 5.6, -0.9)
 			-- up beside its head, not through it
 			R.at, R.pole = v3(math.max(to.X, 0.95) + sin(t * 12) * 0.07, to.Y - 0.45, to.Z), v3(1, 0, 0.6)

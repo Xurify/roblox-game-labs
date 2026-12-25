@@ -879,7 +879,7 @@ return function(Lab)
 		end
 		if s.pull then
 			local icon = s.pull == "dry" and "lever_wheels"
-				or s.pull == "air" and "lever_wings"
+				or s.pull == "air" and "lever_blimp"
 				or s.pull == "dive" and "lever_sub"
 				or s.state.water == "dive" and "lever_up"
 				or "lever_boat"
@@ -1151,7 +1151,7 @@ return function(Lab)
 			end
 		end)
 	end
-	-- the wings going out, and what the driver sees up there
+	-- the balloon filling, and what the driver sees up there
 	tell.OnClientEvent:Connect(function(what, d)
 		if what == "mode" and d.pull == "done" then
 			for i = 1, 4 do
