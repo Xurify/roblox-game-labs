@@ -57,6 +57,7 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [x] Harmless accidents between friends: foam, hats, sitting down when somebody brakes
 
 - [ ] Control panel beside the wheel: heating for each row of seats (rows A to E), all windows shut with one button. *cloud, next*
+- [ ] The view leans in to the panel instead of opening a separate screen; road, kids and friends stay in sight. *cloud, next*
 - [ ] Power for three things at once; a fourth blows the fuse, and the fuse box is at the back. A fourth place in the shop. *cloud, next*
 - [ ] The red button without a label. *cloud, next*
 - [ ] A frozen kid is thawed on its seat with heating and a blanket, not carried. *cloud, next*
