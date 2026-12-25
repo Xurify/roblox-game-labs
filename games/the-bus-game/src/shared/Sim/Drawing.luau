@@ -21,7 +21,7 @@ local Keepsakes = require("./Keepsakes")
 local Rng = require("./Rng")
 
 -- what may still happen to a kid while it draws. Everything else passes it by
-local STRONGER: { [string]: boolean } = { aloft = true, frozen = true, toilet = true, sick = true }
+local STRONGER: { [string]: boolean } = { aloft = true, frozen = true, toilet = true, sick = true, dry = true }
 
 type Page = {
 	id: number,

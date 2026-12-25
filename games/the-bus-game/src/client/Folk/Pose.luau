@@ -288,6 +288,33 @@ return function(Folk: any)
 			P.gazeAt = BusPlan.TEA.Position + v3(0, 1, 0)
 		end
 	end
+	-- a fish in the last inch of its water: keeps very still, holds the glass from below with both paws and ducks its chin,
+	-- gulps, taps on the glass, and looks over to the pump
+	function STATE.dry(self, P, t, dt, sh)
+		P.bow -= 0.04
+		P.down += 0.05
+		P.pitch -= 0.1
+		P.roll += sin(t * 1.1 + self.n) * 0.03
+		P.L, P.R = v3(-0.62, sh.Y + 0.3, -0.42), v3(0.62, sh.Y + 0.3, -0.42)
+		P.browUp, P.frown, P.shut = 0.8, -0.6, 0
+		P.mouth, P.open = "o", 0.2 + 0.5 * max(0, sin(t * 5.2))
+		P.droop = 0.8
+		local u = (t + self.n) % 5.6
+		if u < 1.5 then
+			-- three taps
+			local tap = abs(sin(u / 1.5 * 3 * pi))
+			P.R += v3(0.1, 0.06, -0.1) * tap
+			P.gazeCam = true
+		elseif u < 3.4 then
+			P.gazeAt = BusPlan.PUMP.Position
+		else
+			P.gazeYaw, P.gazePitch = 0, -0.5
+		end
+		if t > self.nextNoise then
+			self.nextNoise = t + self.rng:NextNumber(3, 4.6)
+			self:say("dry")
+		end
+	end
 	-- in the sky: it has no weight any more. It hangs over its seat under the luggage rack and swims, and finds it very funny
 	function STATE.aloft(self, P, t, dt, sh)
 		self.loft = min(1, (self.loft or 0) + dt / 1.9)
@@ -1893,6 +1920,9 @@ return function(Folk: any)
 
 	local function rig_mouth(self: any): Vector3
 		local rig = self.rig
+		if rig.capBall then
+			return v3(0, rig.shoulder.Y + 0.14, -0.88) -- as high as the glass bowl lets a mug go
+		end
 		return rig.neck + v3(0, rig.mouth.Y - 0.17, rig.mouth.Z - 0.2)
 	end
 
@@ -1991,6 +2021,15 @@ return function(Folk: any)
 			end
 			return nil
 		end
+		if self.item == "water" then
+			-- only a fake has this: the water stands in the air over its cap instead of running into the bowl
+			local k = ease(since / 1.1)
+			J.cocoa = body.Rotation * ang(0.3 * sin(t * 1.9) * k, t * 1.3 * k, 0.25 * sin(t * 2.6) * k)
+				+ body.Position
+				+ v3(0.08 * sin(t * 2.3), 2.55 + 0.45 * k + 0.12 * sin(t * 2.9), 0)
+			self:innocent(P)
+			return nil
+		end
 		-- cocoa
 		local mouth = rig_mouth(self)
 		if self.honest then
@@ -2015,7 +2054,7 @@ return function(Folk: any)
 			if since > 4.1 then
 				P.browUp = 0.5
 				if since - dt <= 4.1 then
-					self.beard = 25
+					self.beard = if self.rig.capBall then 0 else 25
 					self:say("ahh")
 					self:start("giggle")
 				end

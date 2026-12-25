@@ -13,6 +13,7 @@
   inside:benches(open)    seat numbers that can be used (BusPlan.open). The others are folded up
   inside:blankets(n)      how many lie in the pigeonholes behind the driver, 9 at most
   inside:rack(hang, damp, { five, fan, up }, aside)   the drying rack, see Rack
+  inside:jugs(n?)         jugs at the pump for the bowls of the fish; nil = no fish today, no pump. Built the first time it is asked for
   inside:part(id, on)     "curtains" "lamps" "cocoa2" "stairs": what was bought
   inside:panel(state)     the control panel, the glow under the rows, the fuse box: state.panel
   inside:press(id)        a cap of the panel goes down (ids of Sim/Dash), inside:locked(on) the lamp of the wheel lock
@@ -70,6 +71,9 @@ type Self = typeof(setmetatable(
 		cabin: Cab.Cab,
 		kept: Clutter.Out,
 		jar: Jar.Jar?,
+		basin: Galley.Basin?,
+		basinN: number?,
+		basinAsked: boolean,
 		lights: { PointLight }, -- one for each row
 		cab: PointLight, -- the driver's
 		wheel: { part: BasePart, home: CFrame }?,
@@ -235,6 +239,9 @@ function Inside.new(parent: Instance): Self
 		cabin = got.cabin,
 		kept = got.kept,
 		jar = got.jar,
+		basin = nil :: Galley.Basin?,
+		basinN = nil :: number?,
+		basinAsked = false,
 		lights = lights,
 		cab = cabLight,
 		-- Bus/init turns these three by itself and without their offsets, so it gets blanks: the real ones are in `cabin`
@@ -332,6 +339,23 @@ function Inside.benches(self: Self, open: { number })
 end
 function Inside.blankets(self: Self, n: number)
 	Galley.blankets(self.pile, n)
+end
+function Inside.jugs(self: Self, n: number?)
+	self.basinN = n
+	if self.basin then
+		Galley.jugs(self.basin, self.model, n)
+	elseif n and not self.basinAsked then
+		self.basinAsked = true
+		task.spawn(function()
+			local ok, made = pcall(Galley.basin, self.model)
+			if not ok then
+				warn("[Inside] " .. tostring(made))
+				return
+			end
+			self.basin = made
+			Galley.jugs(made, self.model, self.basinN) -- somebody may have taken one meanwhile
+		end)
+	end
 end
 function Inside.rack(self: Self, hang: { number }, damp: { number }, level: any?, aside: boolean?)
 	Rack.set(self.washing, hang, damp, level or {}, aside)

@@ -271,6 +271,29 @@ return function(t)
 		t.ok(not Tells.mayBeFake("goldfish", 12))
 		t.ok(Tells.mayBeFake("goldfish", 13))
 		t.ok(Tells.mayBeFake("hare", 1))
+		for seed = 1, 60 do
+			for number = 11, 12 do
+				local plan, secret = Plan.make({ seed = seed * 17, trip = number, players = seed % 4 + 1, parts = {} })
+				for _, l in plan.legs do
+					for _, w in l.stop.waiting do
+						for _, x in secret.aliens do
+							t.ok(
+								x.rider ~= w.rider.id or Tells.mayBeFake(w.rider.kind, number),
+								"a false fish at the door"
+							)
+						end
+					end
+					for _, k in if l.wave then l.wave.kids else {} do
+						for _, x in secret.aliens do
+							t.ok(
+								x.rider ~= k.wait.rider.id or Tells.mayBeFake(k.wait.rider.kind, number),
+								"in the wave"
+							)
+						end
+					end
+				end
+			end
+		end
 		for number, fake in { [12] = false, [13] = true } do
 			local trip, _, a = ride({ 1, 2 }, number)
 			for id, r in trip.riders do

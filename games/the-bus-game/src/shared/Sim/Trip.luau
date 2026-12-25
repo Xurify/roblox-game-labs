@@ -44,6 +44,7 @@ local Shelf = require("./Shelf") :: (any) -> any
 local Silly = require("./Silly") :: (any) -> any
 local Tells = require("./Tells") :: any
 local Thief = require("./Thief") :: (any) -> any
+local Town = require("../Town")
 local Tune = require("./Tune")
 local Twist = require("./Twist") :: any
 
@@ -193,6 +194,8 @@ export type R = {
 	frozen: number?, -- stiff with cold: seconds left on its clock
 	page: boolean?, -- it draws (Sim/Drawing)
 	picture: any?, -- and this is what it made
+	water: number?, -- fish: 3 = the bowl is full, 1 = nearly empty. The bowl of a fake never sinks
+	sinks: number?, -- ... and when it goes down by one
 }
 type Hold = { done: number, by: { [number]: boolean }, told: number }
 type Danger = {
@@ -255,6 +258,7 @@ export type Trip = {
 	windows: { { open: boolean, curtain: boolean, air: number? } }, -- air: since when a player lets fresh air in
 	hurried: number?, -- the stop is told once that its time runs out
 	things: { any },
+	jug: boolean, -- somebody with a bowl rides today, so the jug stands at the pump
 	mugs: { number },
 	warm: boolean?, -- the workshop already used a thermos for this trip
 	filling: { boolean },
@@ -298,6 +302,8 @@ export type Trip = {
 	coins: number,
 	wantAt: number,
 	speech: number,
+	chatAt: number, -- not before then does a fish remark on something again
+	chatted: { [string]: boolean }, -- what was remarked on this trip already
 	moodAt: number,
 	-- the crew
 	members: { [number]: Member },
@@ -400,6 +406,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	local self: Trip = setmetatable({}, Trip) :: any
 	self.on, self.extra = env.on or Config.PART_B, 0
 	self.plan, self.bus, self.tune = plan, bus, tune
+	self.jug = Town.wet(plan)
 	self.rng = Rng.new(env.seed or plan.seed)
 	self.t = env.now or 0
 	self.out = {} :: { Event }
@@ -488,6 +495,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	self.answered, self.pointed, self.doubts = {}, {}, {}
 	self.changeStep, self.strikeAt, self.wrongAt = 0, 0, -99
 	self.moodAt, self.speech = 0, 0
+	self.chatAt, self.chatted = self.t + 12, {}
 	self.stats = {
 		grabs = 0,
 		right = 0,
@@ -1235,6 +1243,13 @@ local function seatOf(self: Trip, n: number): R?
 	end
 	return nil
 end
+local function fillBowl(self: Trip, r: R)
+	-- under a sheet nobody sees a bowl
+	if Town.FISH[r.rider.kind] and not self.plan.all and not r.rider.costume then
+		local b = self.tune.BOWL
+		r.water, r.sinks = 3, math.max(self.t, r.busy) + b[1] + self.rng:next() * (b[2] - b[1])
+	end
+end
 local function board(self: Trip, w: any, how: string, seat: number?): R?
 	if self.refused[w.rider.id] then
 		return nil
@@ -1271,6 +1286,7 @@ local function board(self: Trip, w: any, how: string, seat: number?): R?
 		busy = self.t + (if how == "walk" then 6 else 3.5),
 	}
 	self.riders[w.rider.id] = r
+	fillBowl(self, r)
 	for _, m in self.members do
 		if m.seat == n then
 			sit(self, m, nil)
@@ -1408,10 +1424,82 @@ local function chase(self: Trip): boolean
 	return false
 end
 local LINES = { cold = "k_cold", thirsty = "k_thirst", scared = "k_scare", hot = "k_hot" }
+-- the bowls of the fish go down slowly, and who sits in the last inch asks for more
+local function bowls(self: Trip, dt: number)
+	local b = self.tune.BOWL
+	for _, r in list(self) do
+		local at = r.sinks
+		if not at or r.alien then
+			continue
+		end
+		-- in the storm, half out of the door or in somebody's arms it is not the moment
+		if self.waving or r.up or r.want or r.frozen or r.arms or self.hushed then
+			r.sinks = at + dt
+		elseif self.t > at then
+			if r.water == 3 then
+				r.water, r.sinks = 2, self.t + b[1] + self.rng:next() * (b[2] - b[1])
+				tell(self, "water", { id = r.rider.id, level = 2 })
+			else
+				r.water, r.sinks = 1, self.t + self.tune.BOWL_AGAIN
+				tell(self, "water", { id = r.rider.id, level = 1 })
+				self.stats.wants += 1
+				want(self, r, "dry")
+				if self.t > self.speech then
+					self.speech = self.t + 7
+					say(self, line(self, "f_dry", 5), r.rider.id)
+				end
+			end
+		end
+	end
+end
+-- What a fish says when there is nothing else to say. Honest ones and fakes pick from the same lines, and none of these has a
+-- contraction, which a fake never uses: so nobody is given away by talking or by keeping quiet
+local LAND = { "f_land_02", "f_land_03", "f_land_04", "f_land_05" }
+local function chat(self: Trip)
+	if self.phase ~= "road" or self.waving or self.danger or self.t < self.chatAt or self.t < self.speech then
+		return
+	end
+	self.chatAt = self.t + 3
+	local ready = list(self, function(r: R)
+		return r.water ~= nil and not r.want and not r.up and not r.arms and not r.frozen and self.t > r.busy
+	end)
+	if #ready == 0 then
+		return
+	end
+	local r = self.rng:pick(ready)
+	local can = {}
+	local beside = seatOf(self, neighbour(r.seat))
+	if beside and beside.rider.kind == "hedgehog" and not beside.rider.costume then
+		table.insert(can, "f_ride_02")
+	end
+	if self.water == "dive" then
+		table.insert(can, "f_ride_04")
+	elseif self.water == "dry" and self.mode == "wheels" then
+		table.move(LAND, 1, #LAND, #can + 1, can)
+	end
+	for i = #can, 1, -1 do
+		if self.chatted[can[i]] then
+			table.remove(can, i)
+		end
+	end
+	if #can > 0 then
+		local what = self.rng:pick(can)
+		self.chatted[what] = true
+		self.speech, self.chatAt = self.t + 5, self.t + 16 + self.rng:next() * 14
+		say(self, what, r.rider.id)
+	end
+end
 local function newWish(self: Trip)
 	local storm = self.waving or self.phase == "caught"
 	local ready = list(self, function(r: R)
-		return not r.want and not r.page and not r.up and not r.helps and not r.rider.costume and self.t > r.busy + 1
+		-- fish are neither cold nor hot nor thirsty: they ask for water (bowls). But a storm frightens them like everybody
+		return not r.want
+			and not r.page
+			and not r.up
+			and not r.helps
+			and not r.rider.costume
+			and self.t > r.busy + 1
+			and (storm or not r.water)
 	end)
 	if #ready == 0 then
 		return
@@ -1446,7 +1534,7 @@ local function newWish(self: Trip)
 	-- ... but not under water, where no window can help
 	local shut = not self.windows[row].open and not self.windows[row + 5].open and not Trip.under(self)
 	local warm = shut and not storm and (r.blanket or row == self.bus.ROWS)
-	local what = if self.waving or storm and self.rng:chance(0.5)
+	local what = if self.waving or storm and (r.water or self.rng:chance(0.5))
 		then "scared"
 		elseif warm and self.rng:chance(self.tune.HOT) then "hot"
 		elseif open or self.rng:chance(0.5) then "cold"
@@ -1593,6 +1681,7 @@ local function wishes(self: Trip, dt: number)
 		-- the old ones wait, no new ones
 		for _, r in self.riders do
 			r.since += dt
+			r.sinks = if r.sinks then r.sinks + dt else nil
 		end
 		self.wantAt += dt
 		return
@@ -1604,6 +1693,10 @@ local function wishes(self: Trip, dt: number)
 				r.since += dt
 			end
 		end
+	end
+	bowls(self, dt)
+	if self.jug then
+		chat(self)
 	end
 	-- Total-Crew Job Director (Rule 2: nobody waits; target 1 to 2 open jobs per player).
 	-- Keep routine jobs at <= N+1 (<=3 for duo) and <= N during waves so bursts land cleanly at <= 2*N.
@@ -1770,6 +1863,7 @@ local function become(self: Trip, a: Alien)
 				blanket = k.blanket,
 				copied = k.blanket,
 				dampAt = k.dampAt,
+				water = if Town.FISH[rider.kind] and not self.plan.all then 3 else nil,
 			}
 			tell(self, "change", { id = a.id, seat = free[1], rider = rider })
 			return
@@ -2169,6 +2263,10 @@ local function standUp(self: Trip, r: R)
 	end
 	r.up = true
 	tell(self, "up", { id = r.rider.id, asleep = r.want == "asleep" })
+	if r.water and self.water == "dive" and r.want ~= "asleep" and not self.chatted.f_ride_05 then
+		self.chatted.f_ride_05 = true
+		say(self, "f_ride_05", r.rider.id)
+	end
 end
 local function getsOff(r: R, stop: any): boolean
 	if (r :: any).iced then
@@ -2332,6 +2430,9 @@ local function comeIn(self: Trip, spot: number, how: string)
 			if r.alien
 				then line(self, "a_door", 15)
 				elseif r.rider.costume then line(self, "k_cos", 2)
+				elseif r.water and self.rng:chance(0.6) then (if self.water == "dry" and self.rng:chance(0.5)
+					then "f_land_01"
+					else "f_ride_01")
 				else line(self, "k_on", 8),
 			r.rider.id
 		)
@@ -2448,9 +2549,13 @@ local function stopStep(self: Trip)
 			self.offAt = t + self.tune.OFF
 			if not self.greeted and not r.alien then
 				self.greeted = true
+				local late = self.lead < 25
+				local fish = not late and not self.plan.all and Town.HOMES[home] ~= nil and Town.HOMES[home].wet == true
 				say(
 					self,
-					line(self, if self.lead < 25 then "fam_late" else "fam_ok", if self.lead < 25 then 6 else 12),
+					if fish
+						then line(self, "fam_fsh", 6)
+						else line(self, if late then "fam_late" else "fam_ok", if late then 6 else 12),
 					"family"
 				)
 			end
@@ -3088,7 +3193,8 @@ function Trip.pull(self: Trip)
 			for _, w in self.windows do
 				wet = wet or w.open
 			end
-			say(self, "k_sub_0" .. (if wet then 1 else self.rng:int(3, 7)), loud)
+			local fish = self.riders[loud].water ~= nil and not wet
+			say(self, if fish then "f_ride_03" else "k_sub_0" .. (if wet then 1 else self.rng:int(3, 7)), loud)
 		end
 	end
 	if self.mode == "wheels" then
@@ -3794,10 +3900,17 @@ local function use(self: Trip, m: Member, job: string)
 		end
 	elseif kind == "kid" and n then
 		local r = self.riders[n]
-		if not r or not near(self, m, seatAt(self, r.seat), 5) or (m.item ~= "blanket" and m.item ~= "cocoa") then
+		if
+			not r
+			or not near(self, m, seatAt(self, r.seat), 5)
+			or (m.item ~= "blanket" and m.item ~= "cocoa" and m.item ~= "water")
+		then
 			return no()
 		end
 		local item = m.item :: string
+		if item == "water" and not r.water then
+			return no() -- no bowl. A full one takes it and runs over: a no would tell the honest ones from the fakes for nothing
+		end
 		if item == "blanket" and r.blanket and not r.copied and self.rack then
 			return no() -- it has one, and there are only a few
 		end
@@ -3810,19 +3923,33 @@ local function use(self: Trip, m: Member, job: string)
 		else
 			tell(self, "care", { id = n, item = item, by = m.user })
 		end
+		if item == "water" and not r.alien then
+			if r.water == 3 then
+				-- it runs over: to find out for sure costs a puddle, as the other test costs a cup of cocoa
+				local at = seatAt(self, r.seat)
+				spill(self, at + self.right * (if at.X < 0 then 3 else -3))
+			end
+			fillBowl(self, r)
+			tell(self, "water", { id = n, level = 3 })
+		end
 		if item == "blanket" then
 			r.blanket, r.copied = true, nil
 			r.dampAt = if self.rack then self.t + self.tune.DAMP else nil
 		end
-		if (r.want == "cold" and item == "blanket") or (r.want == "thirsty" and item == "cocoa") then
-			credit(self, m.user, if item == "blanket" then "blankets" else "cocoa", 1, item)
+		if
+			(r.want == "cold" and item == "blanket")
+			or (r.want == "thirsty" and item == "cocoa")
+			or (r.want == "dry" and item == "water")
+		then
+			local thanks = if item == "blanket" then "blankets" elseif item == "water" then "comfort" else "cocoa"
+			credit(self, m.user, thanks, 1, item)
 			zoneWork(self, if item == "blanket" then -13 else 21)
 			r.mood = math.min(1, r.mood + self.tune.CARE)
 			want(self, r, nil)
 		else
 			r.mood = math.min(1, r.mood + 0.05)
 		end
-		if item == "blanket" or item == "cocoa" then
+		if item == "blanket" or item == "cocoa" or item == "water" then
 			pieces(self, "cared", r)
 		end
 	elseif kind == "grab" then
@@ -3882,6 +4009,16 @@ local function use(self: Trip, m: Member, job: string)
 		else
 			drop(self, m)
 			carry(self, m, kind)
+		end
+	elseif kind == "jug" then
+		-- the jug hangs at the pump, always full: there is enough water outside
+		if not self.jug or not near(self, m, bus.PUMP.Position, 5) or m.item == "alien" then
+			return no()
+		end
+		local had = m.item
+		drop(self, m)
+		if had ~= "water" then
+			carry(self, m, "water")
 		end
 	elseif kind == "damp" and n and self.rack then
 		local k = self.rack :: Rack
@@ -4486,6 +4623,7 @@ function Trip.state(self: Trip): any
 			arms = r.arms,
 			woke = r.woke,
 			bag = r.bag,
+			water = r.water,
 		})
 	end
 	for _, h in self.home do
@@ -4587,9 +4725,18 @@ function Trip.test(self: Trip, what: string, value: any): boolean
 		self.quiet = 0
 	elseif what == "danger" and self.phase == "road" and not self.danger then
 		dangerStart(self, { id = value, kid = "kid_03" })
+	elseif what == "bowl" then
+		-- every honest bowl goes down by one, at once
+		for _, r in list(self) do
+			r.sinks = if r.sinks then self.t else nil
+		end
 	elseif what == "want" then
 		for _, r in list(self) do
-			if not r.want then
+			if not r.want and (value ~= "dry" or r.water and not r.alien) then
+				if value == "dry" then
+					r.water, r.sinks = 1, self.t + self.tune.BOWL_AGAIN
+					tell(self, "water", { id = r.rider.id, level = 1 })
+				end
 				want(self, r, value)
 				break
 			end

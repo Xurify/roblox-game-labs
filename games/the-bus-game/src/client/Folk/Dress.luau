@@ -387,7 +387,8 @@ end
 -- ---------------------------------------------------------------- the colour of the home
 local LIGHT = hex("FFF3DC") -- ribbon and ball
 -- The school cap, all of it in the colour of the house. Origin: the middle of the head under the band. wide = across the band
-function Dress.cap(home: string?): BasePart?
+-- ball: the cap sits on a glass bowl of this radius, as far below it as the second number. The bow then lies on the glass
+function Dress.cap(home: string?, ball: { number }?): BasePart?
 	local cloth, ribbon = hex(Town.sign(home).colour), LIGHT
 	local b = Mesh.new()
 	-- a soft crown that falls a little over the band
@@ -417,6 +418,11 @@ function Dress.cap(home: string?): BasePart?
 	for s = -1, 1, 2 do
 		Carve.sheet(b, 2, 6, ribbon, function(u, v)
 			local cut = if v > 0.99 then abs(u - 0.5) * 0.2 else 0
+			if ball then
+				local r = ball[1] + 0.03
+				local a = math.asin(0.53 / r) + (v * 0.55 + cut) / r
+				return v3(s * (0.1 + v * 0.07) + (u - 0.5) * 0.17, cos(a) * r - ball[2], sin(a) * r)
+			end
 			return v3(
 				s * (0.1 + v * 0.07) + (u - 0.5) * 0.17,
 				0.06 - v * 0.62 - cut,

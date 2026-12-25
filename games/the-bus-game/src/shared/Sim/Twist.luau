@@ -131,7 +131,8 @@ function Twist.piece(H: any): any
 			end))
 			for i = 1, math.min(2, #kids) do
 				wakes(self, kids[i], T.AWAKE)
-				H.want(self, kids[i], self.rng:pick({ "scared", "thirsty" }))
+				local what = self.rng:pick({ "scared", "thirsty" })
+				H.want(self, kids[i], if kids[i].water then "scared" else what)
 			end
 		end
 		if has(self, "hedgehogs") then

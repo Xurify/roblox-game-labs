@@ -12,6 +12,9 @@ Fit.BELT = {
 	duckling = { w = 0.68, d = 0.64, z = -0.01, y = 0.25 },
 	fox = { w = 0.62, d = 0.6, z = -0.03, y = 0.24 },
 	hedgehog = { w = 0.71, d = 0.68, z = -0.04, y = 0.25 },
+	goldfish = { w = 0.63, d = 0.61, z = -0.03, y = 0.24 },
+	pufferfish = { w = 0.63, d = 0.61, z = -0.03, y = 0.24 },
+	seahorse = { w = 0.63, d = 0.61, z = -0.03, y = 0.24 },
 } :: { [string]: Belt }
 
 function Fit.ROOT(side: number): Vector3

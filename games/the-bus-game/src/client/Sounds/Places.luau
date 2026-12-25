@@ -1802,6 +1802,15 @@ local Bus: { [string]: Recipe } = {
 			{ s = "bubbles", vol = 0.12, at = 0.12, pitch = 1.05 },
 		},
 	},
+	bowl_fill = {
+		on = "cabin",
+		gap = 0.6,
+		jitter = 0.12,
+		layers = {
+			{ s = "slosh", vol = 0.22, pitch = 0.8, low = 3000 },
+			{ s = "bubbles", vol = 0.12, at = 0.12, pitch = 1.05 },
+		},
+	},
 	water_puddle = {
 		on = "out",
 		gap = 0.6,
@@ -2219,7 +2228,9 @@ local SAME: { [string]: string } = {
 	take_bag = "take_blanket",
 	take_rag = "take_blanket",
 	take_nozzle = "nozzle_in",
+	take_water = "take_can",
 	say_k = "kid_ask",
+	say_f = "kid_ask",
 	say_a = "say_box",
 	take_medicine = "take_can",
 	say_mch = "say_lou",

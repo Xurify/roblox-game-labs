@@ -494,6 +494,10 @@ Tune.DRAW_SHARPEN = 1.6
 Tune.DRAW_POSE = 3
 Tune.DRAW_GAP = 30 -- until somebody else wants to
 Tune.DRAW_FAKES = 11 -- trip. From here on a fake shows itself only by what it does
+-- ---------------------------------------------------------------- fish kids (trips 11 to 15)
+Tune.FISH_FROM = 11 -- one house of fish on this trip, two on the ones after it
+Tune.BOWL = { 38, 60 } -- seconds until a bowl has sunk by one step, at random between these. Two steps, then it asks
+Tune.BOWL_AGAIN = 20 -- nobody came: so long until it asks again
 
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }

@@ -195,7 +195,17 @@ function load_(p)
 	end
 	local env = {
 		script = node(p),
-		require = req,
+		require = function(n)
+			if type(n) ~= "string" then
+				return req(n)
+			end
+			-- the modules in shared/Sim ask by path: "./Rng", "../Town"
+			local at = string.match(p, "^(.*)/[^/]+$")
+			while string.sub(n, 1, 3) == "../" do
+				at, n = string.match(at, "^(.*)/[^/]+$"), string.sub(n, 4)
+			end
+			return req(node(at .. "/" .. string.gsub(n, "^%./", "")))
+		end,
 		game = game_,
 		Vector3 = R.Vector3,
 		Vector2 = R.Vector2,

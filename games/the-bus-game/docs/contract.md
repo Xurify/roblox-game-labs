@@ -52,7 +52,7 @@ The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past 
  z -9 ... 17    five rows: a window and a bench for two on each side of the aisle, all look ahead (-Z), two lamps above
  z 13 to 23     STAIRS on the right (row 5 right has no bench), LOST_BOX under them
  z 21.8         cocoa machine (x -6.4), two mugs
- z 23.2         FUSE (x 3.1, y 4.6), the fuse box on the back wall, right of the hatch
+ z 23.2         FUSE (x -3.1, y 5.1), the fuse box on the back wall, left of the hatch; PUMP (x 3.4), for the bowls, right of it
  z 23.7         BACK_LOCK, round hatch in the middle
 ```
 - **Seats** are numbers 1 to 26 (`BusPlan.SEATS`). Neighbours: 1 and 2, 3 and 4 and so on. 1 to 12 always, 13 to 18 with part `seats` (before that the cushion is folded up against its back), 19 to 26 upstairs with part `floor2`: those still stand along the walls and face the aisle. **The odd number is the window place, the even one the aisle place,** and an empty bench fills up from the window.
@@ -188,7 +188,8 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `seat` | `id, seat` | sits somewhere else now |
 | `want` | `id, want?, with?` | nil = gone, `gave` = true when it gave up |
 | `care` | `id, item, by` | the right thing |
-| `odd` | `id, item, by` | cocoa floats, blanket hovers |
+| `odd` | `id, item, by` | cocoa and water float, blanket hovers |
+| `water` | `id, level` | the bowl of a fish: 3 full, 2 half, 1 nearly empty. Never for a fake |
 | `moods` | `{ [id as text]: 0..1 }` | every 2 s |
 | `pop` | `id, by, card: kid` | stopped at the door |
 | `mischief` | `what, at: Vector3, with?` | |
@@ -268,12 +269,13 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | Job | How | Where, within |
 |---|---|---|
 | `wave:<id>`, `stop:<id>` | use | a kid on a card spot, 8 |
-| `kid:<id>` | use with blanket or cocoa in hand; hold 2 s scared or fight, 1 s asleep | 5 |
+| `kid:<id>` | use with blanket, cocoa or (fish only) the jug in hand; hold 2 s scared or fight, 1 s asleep | 5 |
 | `check:<id>` | use with empty paws: a kid in its seat holds up its card (`Sim/Check`) | 7 |
 | `leave:<id>` | use: stop looking at it | |
 | `grab:<id>`, `grab:t<thing id>` | use. A kid in its seat only while you look at its card, or for 4 s right where mischief happened | 7 |
 | `box` | use, with the alien in hand | 5 |
 | `blanket`, `mop`, `broom`, `rag`, `cork`, `bread`, `plank` | use: take, or put back | 5 |
+| `jug` | use: take the jug at `PUMP`, or put it back. Only on trips with fish (`Town.wet`) | 5 |
 | `damp:<seat>` | use: pick up the damp blanket from there (`BusPlan.damp`) | 5 |
 | `cake` | hold 1.6 s: put the birthday cake straight (twist) | 6 |
 | `wipe` | hold 1.2 s: the misty mirror (twist) | 6 |

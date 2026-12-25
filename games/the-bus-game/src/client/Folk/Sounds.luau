@@ -200,8 +200,10 @@ for n in recipes do
 end
 table.sort(Sounds.names)
 
+-- fish speak with the voices there are: the same ones their figures name (Folk/Kids)
+local LIKE: { [string]: string } = { goldfish = "duckling", pufferfish = "hedgehog", seahorse = "hare" }
 function Sounds.at(name: string, kind: string, where: Vector3, volume: number?)
-	Sfx.play(if recipes[name] then name else name .. "_" .. kind, { at = where, vol = volume })
+	Sfx.play(if recipes[name] then name else name .. "_" .. (LIKE[kind] or kind), { at = where, vol = volume })
 end
 -- The new figures say more than there are recordings for: until somebody makes their own, the nearest of these is played.
 local NEAR: { [string]: string } = {
@@ -212,6 +214,7 @@ local NEAR: { [string]: string } = {
 	giggle = "bye",
 	hello = "bye",
 	thirsty = "cough",
+	dry = "cough",
 	yawn = "ahh",
 	hot = "ahh",
 	angry = "ask",
@@ -232,7 +235,7 @@ local NEAR: { [string]: string } = {
 }
 function Sounds.kid(what: string, voice: string, where: Vector3, volume: number?)
 	local name = NEAR[what] or what
-	for _, full in { name, name .. "_" .. voice, name .. "_fox" } do
+	for _, full in { name, name .. "_" .. (LIKE[voice] or voice), name .. "_fox" } do
 		if recipes[full] then
 			Sfx.play(full, { at = where, vol = volume })
 			return

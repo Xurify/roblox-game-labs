@@ -23,6 +23,7 @@ local PLAIN: { [string]: { string } } = {
 	plank = { "plank", "act_plank" },
 	ext = { "spray", "" },
 	mug = { "cocoa", "act_cocoa_pour" },
+	jug = { "jug", "act_pump" },
 	fire = { "spray", "act_exting" },
 	lamp = { "relight", "act_relight" },
 	mess = { "mop", "act_mop" },
@@ -49,6 +50,7 @@ local PLAIN: { [string]: { string } } = {
 local WANT: { [string]: { string } } = {
 	cold = { "blanket", "act_blanket_give" },
 	thirsty = { "cocoa", "act_cocoa_give" },
+	dry = { "bowl", "act_bowl_fill" },
 	fight = { "fight", "act_break_fight" },
 	asleep = { "bell", "act_wake" },
 	scared = { "sit", "act_sit_comfort" },
@@ -65,6 +67,8 @@ function Jobs.of(job: string, item: string?, want: string?): (string, string)
 			at = WANT.cold
 		elseif item == "cocoa" then
 			at = WANT.thirsty
+		elseif item == "water" then
+			at = WANT.dry
 		elseif want and WANT[want] then
 			at = WANT[want]
 		end

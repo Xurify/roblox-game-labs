@@ -15,6 +15,9 @@ local LOOKS: { [string]: { any } } = {
 	fox = { "E8DDBF", { 0.35, 2.4, 0.12, 0.7 } },
 	hedgehog = { "8A6B52", { 0.5, 1.9, 0.36, 0.36 } },
 	duckling = { "F2CC4C", { 0, 2.35, 0.2, 0.3 } },
+	goldfish = { "F2914A", { 0.7, 1.95, 0.4, 0.3 } },
+	pufferfish = { "EBC66C", { 0.7, 1.9, 0.3, 0.3 } },
+	seahorse = { "B79BDC", { 0, 2.6, 0.3, 0.4 } },
 	alien = { "7FC96B", { 0, 2.3, 0.14, 0.6 } },
 	mole = { "5F5160", { 0.55, 1.8, 0.3, 0.3 } },
 	tortoise = { "7E9A5B", { 0, 0.9, 2, 1.4 } },
@@ -31,7 +34,7 @@ local function body(self: Folk, kind: string, look: number, home: string?)
 	for _, p in self.parts do
 		p.part:Destroy()
 	end
-	self.parts = {}
+	self.parts, self.water = {}, nil
 	self.kind = kind
 	local L = LOOKS[kind] or { "B9A7D6", { 0.4, 2.2, 0.3, 0.4 } }
 	local k = self.k
@@ -68,6 +71,13 @@ local function body(self: Folk, kind: string, look: number, home: string?)
 			add(Make.ball(model, v3(1.25, 0.5, 1.25), cf(), town.colour, cloth), cf(0, 2.52, 0.05))
 			add(Make.ball(model, v3(1.32, 0.26, 1.32), cf(), "F1E4C4", cloth), cf(0, 2.42, 0.05))
 			add(Make.part(model, v3(0.95, 1, 0.45), cf(), town.colour, cloth), cf(0, 0.95, 0.85))
+		end
+		if Town.FISH[kind] and k == 1 then
+			local glass = add(Make.ball(model, v3(1.9, 1.9, 1.9), cf(), "CFF1F8"), cf(0, 1.95, 0))
+			glass.Transparency, glass.CastShadow = 0.8, false
+			-- the water: a ball that gets smaller, see Folk.fill
+			self.water = add(Make.ball(model, v3(1.8, 1.8, 1.8), cf(), "1E9FC4"), cf(0, 1.95, 0))
+			self.water.Transparency, self.water.CastShadow = 0.7, false
 		end
 	end
 	model.PrimaryPart = bodyPart
@@ -130,6 +140,13 @@ function Folk.want(self: Folk, what: string?)
 	self.need = what
 	self.sleeps = what == "asleep"
 end
+-- the bowl of a fish: 3 = full, 1 = nearly empty
+function Folk.fill(self: Folk, level: number)
+	local p: Part? = self.water
+	if p then
+		p.Size = Vector3.one * (0.6 + 0.4 * level)
+	end
+end
 function Folk.fight(self: Folk, other: any?)
 	self.need = if other then "fight" else nil
 end
@@ -151,6 +168,9 @@ function Folk.sulk(self: Folk)
 	self.moodK = 0
 end
 function Folk.receive(self: Folk, item: string, honest: boolean)
+	if item == "water" and honest then
+		return -- it is in the bowl: Folk.fill
+	end
 	if self.item then
 		self.item:Destroy()
 	end
@@ -281,6 +301,8 @@ function Folk.step(self: Folk, dt: number)
 		side = math.sin(t * 45) * 0.04
 	elseif self.need == "thirsty" then
 		up += math.max(0, math.sin(t * 5)) * 0.12
+	elseif self.need == "dry" then
+		side = math.sin(t * 12) * 0.03
 	elseif self.need == "scared" then
 		wide, side = 0.86, math.sin(t * 30) * 0.03
 	elseif self.need == "fight" then
@@ -361,6 +383,10 @@ function Folk.thing(what: string, _false: boolean?): Model
 		Make.post(m, 0.7, 0.6, cf(0, 0.35, 0), "F4EFE2")
 		Make.post(m, 0.08, 0.5, cf(0, 0.68, 0), "6B3F24")
 		Make.part(m, v3(0.12, 0.35, 0.25), cf(0.38, 0.36, 0), "F4EFE2")
+	elseif what == "water" then
+		Make.post(m, 0.8, 0.6, cf(0, 0.4, 0), "F4EFE2")
+		Make.post(m, 0.08, 0.5, cf(0, 0.78, 0), "5DBAD0")
+		Make.part(m, v3(0.12, 0.5, 0.2), cf(0.38, 0.42, 0), "3D6FA0")
 	elseif what == "mop" or what == "broom" then
 		Make.post(m, 3.4, 0.16, cf(0, 2, 0), "C9A36B")
 		Make.ball(m, v3(1, 0.6, 0.6), cf(0, 0.3, 0), if what == "mop" then "EDE6D4" else "B8863F", wood)

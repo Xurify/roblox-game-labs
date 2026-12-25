@@ -281,7 +281,7 @@ function Bot.hear(self: Bot, topic: string, d: any)
 			look.sick = d.item == "blanket"
 		end
 	elseif
-		topic == "care" and (d.item == "cocoa" or d.item == "blanket" or d.item == "medicine")
+		topic == "care" and (d.item == "cocoa" or d.item == "blanket" or d.item == "medicine" or d.item == "water")
 		or topic == "wrong" and d.id
 	then
 		crew.honest[tostring(d.id)] = true
@@ -394,6 +394,10 @@ local function fetch(self: Bot, item: string)
 		Bot.go(self, bus.SHELVES[th.n] or th.at)
 		sleep(self, 0.3)
 		Bot.act(self, "use", "pick:" .. th.id)
+	elseif item == "water" then
+		Bot.go(self, bus.PUMP.Position)
+		sleep(self, 0.2)
+		Bot.act(self, "use", "jug")
 	else
 		Bot.go(self, home(bus, item))
 		sleep(self, 0.2)
@@ -542,7 +546,10 @@ local function empty(self: Bot): boolean
 	local bus, item = self.bus, Bot.me(self).item
 	if item == "case" or item == "pencil" or item == "picture" then
 		Bot.act(self, "use", "letgo")
-	elseif item and (item == "blanket" or item == "medicine" or Mess.TOOLS[item]) then
+	elseif item == "water" then
+		Bot.go(self, bus.PUMP.Position)
+		Bot.act(self, "use", "jug")
+	elseif item and (item == "blanket" or item == "medicine" or Mess.TOOLS[item :: string]) then
 		Bot.go(self, home(bus, item))
 		Bot.act(self, "use", item)
 	elseif item == "cocoa" then
@@ -1301,12 +1308,19 @@ function Bot.tasks(self: Bot): { Task }
 						end)
 					end
 				end
-			elseif w == "cold" or w == "thirsty" or w == "sick" then
+			elseif w == "cold" or w == "thirsty" or w == "sick" or w == "dry" then
 				add("want" .. id, at, if full and w == "thirsty" then 1 else 6 + (trip.t - r.since) * 0.12, function()
-					if trip.plan.trip >= trip.tune.AIL_FROM and w ~= "thirsty" then
+					if trip.plan.trip >= trip.tune.AIL_FROM and w ~= "thirsty" and w ~= "dry" then
 						sleep(self, 0.6) -- one look more than for a kid that says what it wants
 					end
-					fetch(self, if w == "cold" then "blanket" elseif ill then "medicine" else "cocoa")
+					fetch(
+						self,
+						if w == "cold"
+							then "blanket"
+							elseif w == "dry" then "water"
+							elseif ill then "medicine"
+							else "cocoa"
+					)
 					Bot.go(self, at)
 					sleep(self, 0.2)
 					Bot.act(self, "use", "kid:" .. id)

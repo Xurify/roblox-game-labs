@@ -104,6 +104,7 @@ local wave = false
 local pull: string? = nil
 local sticky = 0
 local item: string? = nil
+local wet = false -- fish ride today: the pump and the jugs are there
 local charge: any = { cups = 6, most = 6, ext = {} } -- what is left in the cocoa machine and the extinguishers
 local sprays: { [number]: any } = {} -- who lets foam out just now
 local myJob: string? = nil
@@ -407,6 +408,11 @@ local function hideHeld()
 	for id, m in things do
 		m.Parent = if gone[id] then nil else D.parent
 	end
+	local jugs = 3
+	for _, m in state.crew do
+		jugs -= if m.item == "water" then 1 else 0
+	end
+	call(D.bus.inside, "jugs", if wet then math.max(0, jugs) else nil)
 end
 
 -- what is seen in a paw: a school bag wears the number of the house it belongs to
@@ -925,6 +931,7 @@ local function everything(d: any)
 	local previous = sameTrip and state.leg == d.state.leg and plan.legs[math.max(1, state.leg)]
 	plan, state, you = d.plan, d.state, d.you
 	Town.all, Town.guests = plan.all, Town.visits(plan)
+	wet = Town.wet(plan)
 	if twist then
 		twist:know(state.riders)
 		call(twist, "set", state.twist)
@@ -1032,6 +1039,9 @@ local function everything(d: any)
 		if s.blanket then
 			fig.blanket = true
 			call(fig.f, "receive", "blanket", true)
+		end
+		if s.water then
+			call(fig.f, "fill", s.water)
 		end
 		if s.want or s.gripes and #s.gripes > 0 then
 			setWant(fig, s.want, s.with)
@@ -1367,6 +1377,9 @@ function hear.board(d)
 	call(fig.f, "card", nil)
 	if seated.want then
 		setWant(fig, seated.want, seated.with)
+	end
+	if seated.water then
+		call(fig.f, "fill", seated.water)
 	end
 	if seated.up then
 		fig.up = true
@@ -1849,6 +1862,18 @@ function hear.care(d)
 			call(fig.f, "proud")
 		elseif d.item == "heat" then
 			call(fig.f, "giggle")
+		elseif d.item == "water" then
+			call(fig.f, "receive", "water", true)
+		end
+	end
+end
+-- the bowl of a fish: 3 full, 2 half, 1 the last inch
+function hear.water(d)
+	local fig = figures[d.id]
+	if fig then
+		call(fig.f, "fill", d.level)
+		if d.level == 3 then
+			D.kit.sound("bowl_fill", position(fig))
 		end
 	end
 end
@@ -3702,6 +3727,14 @@ local function offers(): { [string]: any }
 				if want == "cold" or want == "sick" then
 					add("kid:" .. id, at, "medicine_give", { hold = false, alt = alt, rim = fig.f.model, near = 0.08 })
 				end
+			elseif item == "water" and Town.FISH[fig.rider.kind] then
+				-- the same words over every bowl, full or not: who is a fake shows only when the water is poured
+				add("kid:" .. id, at, "bowl_fill", {
+					hold = false,
+					alt = alt,
+					rim = fig.f.model,
+					near = if want == "dry" then 0.08 else 0,
+				})
 			elseif item == "candy" and ON.calls then
 				local wants = want == "scared" or want == "fight" or (gripes(fig) ~= nil and not sweet(id))
 				add("candy:" .. id, at, "candy", {
@@ -3869,6 +3902,9 @@ local function offers(): { [string]: any }
 			if item == "medicine" then "put_back" else "medicine_take",
 			{ range = 8 }
 		)
+	end
+	if wet and phase ~= "workshop" then
+		add("jug", BusPlan.PUMP.Position + v3(0, 0.3, 0.6), if item == "water" then "put_back" else "pump")
 	end
 	Offers.mess(add, { state = state, item = item })
 	local hot: { [number]: boolean } = {}

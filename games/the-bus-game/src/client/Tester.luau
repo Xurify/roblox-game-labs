@@ -121,6 +121,13 @@ Tester.LIST = {
 		{ "Thing on every seat", "mess", "seats" },
 	},
 	{
+		"Fish",
+		{ "Trip 11", "trip", 11 },
+		{ "All bowls sink", "bowl" },
+		{ "One asks", "want", "dry" },
+		{ "A fake copies one", "alien", "copy" },
+	},
+	{
 		"Courage",
 		{ "Fright", "scare", 25 },
 		{ "Curl up", "scare", 100 },

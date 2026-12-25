@@ -5,6 +5,7 @@ plan. Trip 1 of a crew in which somebody is new is written by hand in Sample. No
 local Config = require("../Config")
 local Papers = require("./Papers")
 local Rng = require("./Rng")
+local Tells = require("./Tells") :: any
 local SkyWay = require("./SkyWay")
 local Town = require("../Town")
 local Tune = require("./Tune")
@@ -243,6 +244,44 @@ function Plan.make(o: Order): (any, any)
 			table.insert(today, l[(trip + o.seed + #kind) % #l + 1])
 		end
 	end
+	-- Under water some of the doors belong to families of fish. Its own generator: the other trips stay as they are
+	if Plan.deep(trip) then
+		local wet, doors = {}, {}
+		for name, home in Town.HOMES do
+			if home.wet then
+				table.insert(wet, name)
+				kinds[home.kind] = true
+			end
+		end
+		table.sort(wet)
+		local depth, h = levels(trip, shape), 0
+		for i, what in shape do
+			if HOUSE[what] then
+				h += 1
+				if depth[i] == "dive" then
+					table.insert(doors, h)
+				end
+			end
+		end
+		local tide = Rng.new(o.seed * 29 + trip * 331)
+		tide:shuffle(wet)
+		tide:shuffle(doors)
+		for i = 1, math.min(#doors, if trip == Tune.FISH_FROM then 1 else 2) do
+			today[doors[i]] = wet[i]
+		end
+		for _, kid in sorted(Town.KIDS) do
+			local k = Town.KIDS[kid]
+			if table.find(today, k.home) and Town.HOMES[k.home].wet then
+				free[k.home] = free[k.home] or {}
+				table.insert(free[k.home], kid)
+			end
+		end
+		for _, home in wet do
+			if free[home] then
+				tide:shuffle(free[home])
+			end
+		end
+	end
 	-- what still lies ahead when the bus has left the stop number k
 	local function ahead(k: number): { string }
 		local l, h = {}, 0
@@ -394,15 +433,25 @@ function Plan.make(o: Order): (any, any)
 			end
 		end
 	end
+	-- nobody of a kind that is honest today, also when the dice above never found another one
+	local function plain(r: any): any
+		for _, w in if Tells.mayBeFake(r.kind, trip) then {} else school do
+			if Tells.mayBeFake(w.rider.kind, trip) and not w.rider.costume then
+				return w.rider
+			end
+		end
+		return r
+	end
 	-- the alien with a card, never the first in the line
 	local aliens = {}
 	local mask = rng:pick(school).rider
 	for _ = 1, 9 do
-		if not mask.costume and mask.home == Town.KIDS[mask.kid].home then
+		if not mask.costume and mask.home == Town.KIDS[mask.kid].home and Tells.mayBeFake(mask.kind, trip) then
 			break
 		end
 		mask = rng:pick(school).rider
 	end
+	mask = plain(mask)
 	id += 1
 	local other = Town.KIDS[mask.kid]
 	local lines = { "a_crd_01", "a_crd_02", "a_crd_03", "a_crd_04", "a_crd_05", "a_crd_06" }
@@ -587,11 +636,13 @@ function Plan.make(o: Order): (any, any)
 			for _ = 1, 10 do
 				local gone = table.find(today, copy.home) and not table.find(ahead(k - 1), copy.home)
 				local lives = copy.home == Town.KIDS[copy.kid].home
-				if not gone and lives and not copy.costume and copy.id ~= aliens[1].rider then
+				local may = Tells.mayBeFake(copy.kind, trip)
+				if not gone and lives and may and not copy.costume and copy.id ~= aliens[1].rider then
 					break
 				end
 				copy = rng:pick(school).rider
 			end
+			copy = plain(copy)
 			id += 1
 			table.insert(kids, rng:int(math.min(2, #kids + 1), #kids + 1), {
 				rider = { id = id, kid = copy.kid, kind = copy.kind, look = copy.look, home = copy.home },

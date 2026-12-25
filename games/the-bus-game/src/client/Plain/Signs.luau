@@ -173,6 +173,7 @@ end
 local NEEDS = {
 	cold = "8FC6E8",
 	thirsty = "C98A5A",
+	dry = "5DBAD0",
 	scared = "E8D36B",
 	fight = "D9553F",
 	asleep = "9A8FD0",

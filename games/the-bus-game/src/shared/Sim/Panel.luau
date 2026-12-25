@@ -244,7 +244,8 @@ return function(H: any): any
 			-- trip 2 is only there to learn the switch
 			if calm and h.idle > tune.HEAT_NEED and self.t > h.sweatAt and self.plan.trip > tune.HEAT_FROM then
 				for _, r in rows[row] do
-					if not r.want and not r.helps and not r.rider.costume and self.t > r.busy + 1 then
+					local free = not r.want and not r.helps and not r.rider.costume and not r.water
+					if free and self.t > r.busy + 1 then
 						h.sweatAt = self.t + tune.HEAT_SWEAT
 						r.sweats = true
 						self.stats.sweats = (self.stats.sweats or 0) + 1

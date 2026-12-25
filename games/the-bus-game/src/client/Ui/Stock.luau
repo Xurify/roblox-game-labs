@@ -33,6 +33,7 @@ local INK = hex("3A2230")
 
 Stock.KIDS = { "hare", "fox", "duckling", "hedgehog", "mole", "alien" }
 Stock.ODD = { "hare", "duckling", "hedgehog", "fox", "mole" }
+Stock.WET = { "goldfish", "pufferfish", "seahorse" } -- from trip 11 on: painted last, or when a card asks for one
 Stock.CREW = { "bear", "goose", "toad", "badger", "goat" }
 Stock.DO = {
 	"wave",
@@ -75,6 +76,8 @@ Stock.DO = {
 	"bottle",
 	"shelfup",
 	"pencil",
+	"jug",
+	"bowl",
 }
 
 -- the storm wind of an old print: brush strokes over a sky
@@ -371,6 +374,16 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		x = hex("F3E2BE"),
 		draw = "cocoa" :: any,
 	},
+	-- a fish in the last inch of its water
+	dry = {
+		ground = hex("F7EBCF"),
+		rim = hex("2E8FA3"),
+		a = hex("2F78A8"),
+		b = hex("5DBAD0"),
+		c = hex("E8833A"),
+		x = hex("F7EBCF"),
+		draw = "bowl" :: any,
+	},
 	fight = {
 		ground = hex("F7D56A"),
 		rim = hex("D65A2A"),
@@ -443,6 +456,7 @@ Stock.WISH = {
 	"cold",
 	"hot",
 	"thirsty",
+	"dry",
 	"fight",
 	"asleep",
 	"scared",
@@ -557,6 +571,17 @@ function Stock.fill()
 	for _, kind in Stock.ODD do
 		paint("odd_" .. kind, 120, 120, 1.7, function(c)
 			Faces.draw[kind](c, "one")
+		end)
+	end
+	for _, kind in Stock.WET do
+		paint("face_" .. kind, 120, 120, 1.8, function(c)
+			Faces.draw[kind](c, "two")
+		end)
+		paint("odd_" .. kind, 120, 120, 1.7, function(c)
+			Faces.draw[kind](c, "one")
+		end)
+		paint("hand_" .. kind, 40, 58, 1.8, function(c)
+			Faces.paw(c, kind)
 		end)
 	end
 	StockMore.late(sky, dab)

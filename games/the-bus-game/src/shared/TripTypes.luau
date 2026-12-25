@@ -38,6 +38,7 @@ export type Item =
 	"blanket"
 	| "wet" -- a damp blanket on its way to the rack
 	| "cocoa"
+	| "water" -- the jug for the bowls of the fish
 	| "candy"
 	| "medicine" -- a bottle and a spoon, for a kid that is sick
 	| "mop"
@@ -150,6 +151,7 @@ export type Seated = {
 	frozen: number?, -- stiff with cold: seconds left on its clock
 	thaw: number?, -- 0 to 1: how far it is warm again
 	iced: boolean?, -- too late: a block of ice
+	water: number?, -- fish: 3 = the bowl is full, 2 = half, 1 = the last inch
 	sneezes: boolean?, -- too late: it sneezes until it gets off
 }
 -- What belongs to a kid, or a tool that is parked on a shelf. where: "seat" (n = seat), "lap" (n = rider), "shelf" (n = shelf),
