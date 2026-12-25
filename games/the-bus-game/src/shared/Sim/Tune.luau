@@ -369,6 +369,27 @@ Tune.ALOFT_EVERY = { 28, 15, 12, 13 } -- and until the next one, for 1 to 4 acti
 Tune.ALOFT_LONG = 14 -- so long it hangs under the ceiling, then it drops into its seat, frightened
 Tune.ALOFT_MOOD = 0.01 -- a second
 Tune.TUG = 0.9 -- one short hold and it sits again
+-- the balloon (Sim/Blimp). Everything in seconds, lists are for 1 to 4 active players
+Tune.BLIMP = {
+	BURN = { 200, 90, 80, 75 }, -- from a full fire to none
+	FEED = 2.4, -- hold, and it is full again
+	FEED_BELOW = 0.8, -- fuller than this it takes nothing
+	LOW = 0.35, -- below this the bus is slow ...
+	SLOW = 0.85, -- ... of its speed, also while a gust pushes it down
+	LOW_LEAD = -0.1, -- a second
+	HOLE_BURN = 2.5, -- so much faster it burns down with an open seam
+	SEW = 4,
+	THROW = 1.4, -- one sack
+	HEAVY = { 1, 2, 2, 3 }, -- sacks to throw until it is light enough
+	SACKS = 8, -- on the rack at the start of a trip
+	GAIN = { 3, 0.6, 0.2, 0.2 }, -- of the lead for each of these jobs, a patch counts twice: it pulls again. Alone the bus stands meanwhile
+	GUST = 22, -- then the wind lets go by itself
+	FIRST = 12,
+	EVERY = { 190, 42, 34, 30 }, -- from one hole or gust to the next
+	ROAD_LEFT = 9, -- nothing begins when the stop is nearer than this
+	HOLES = 17, -- first trip with a hole; on the first one there is only the fire to learn
+	SAND = 18, -- first trip with a gust
+}
 Tune.MEND = 5 -- seconds for one of the three things on the broken bus
 Tune.MEND_SELF = 15 -- the fakes fix one by themselves in this time
 Tune.WRECK_BOARDS = 5
@@ -515,5 +536,14 @@ Tune.BOWL_AGAIN = 20 -- nobody came: so long until it asks again
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }
 Tune.PAY_ROAD = 1.4
+
+-- ---------------------------------------------------------------- the yard where groups come together (Sim/Depot)
+Tune.DEPOT = {
+	BUSES = 3,
+	SEATS = 4, -- as many as play together (Config.MAX_PLAYERS)
+	HOLD = 4, -- seconds after the last one has sat down: time to change your mind
+	GO = 25, -- so long a group may take to leave the server. Then something went wrong, and they can try again
+	TRIES = 2, -- so often a refused way out is tried again by itself
+}
 
 return Tune

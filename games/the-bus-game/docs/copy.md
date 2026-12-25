@@ -50,12 +50,44 @@ Word rules used throughout:
 | id | who | when | line |
 |---|---|---|---|
 | ui_stg_title | screen | choosing starting stage | Start from a stage |
-| ui_stg_1 | button | stage 1 unlocked | Trip 1: Dry town |
-| ui_stg_6 | button | stage 2 unlocked | Trip 6: Boat |
-| ui_stg_11 | button | stage 3 unlocked | Trip 11: Under water |
-| ui_stg_16 | button | stage 4 unlocked | Trip 16: In the air |
-| ui_stg_21 | button | stage 5 unlocked | Trip 21: Twists |
-| ui_stg_lock | label | locked stage | Reach Trip {n} |
+| ui_stg_1 | screen | stage 1 | Bus |
+| ui_stg_6 | screen | stage 2 | Boat |
+| ui_stg_11 | screen | stage 3 | Submarine |
+| ui_stg_16 | screen | stage 4 | Blimp |
+| ui_stg_21 | screen | stage 5 | All of them |
+| ui_stg_do_1 | screen | stage 1 chosen | The streets are dry. Bring the kids home. |
+| ui_stg_do_6 | screen | stage 2 chosen | The streets are flooded. Plug the leaks. |
+| ui_stg_do_11 | screen | stage 3 chosen | The houses are under water. Shut every window. |
+| ui_stg_do_16 | screen | stage 4 chosen | The houses are in the sky. Keep the burner lit. |
+| ui_stg_do_21 | screen | stage 5 chosen | Every trip has a surprise. |
+| ui_stg_trips | label | small print over the name | Trips {a} to {b} |
+| ui_stg_on | label | small print, the last stage | Trip {a} on |
+| ui_stg_best | label | best trip of this crew, in this stage | Best: trip {n} |
+| ui_stg_lock | label | locked stage | Finish trip {n} |
+| ui_back | button | leave a screen | Back |
+
+### The yard of the depot, where a bus is the group
+
+| id | who | when | line |
+|---|---|---|---|
+| ui_others | button | title screen, second button | With others |
+| ui_yard_friends | label | plate over the door, bus shut for others | Friends |
+| ui_yard_hello | label | arriving in the yard | Get on a bus. |
+| ui_yard_full | label | fifth player at the door | This bus is full. |
+| ui_yard_shut | label | stranger at a shut bus | This bus is for friends. |
+| ui_yard_leaving | label | bus is about to go | This bus is leaving. |
+| ui_yard_leaves | label | everybody sits | Leaving in {n} |
+| ui_yard_going | label | group is on its way | Here we go. |
+| ui_yard_refused | label | way to the new server failed | That did not work. Try again. |
+| ui_yard_noinvite | label | inviting is not possible here | You cannot invite anybody here. |
+| act_yard_sit | button | free seat in the yard | Sit |
+| act_yard_wheel | button | free driver's seat in the yard | Take the wheel |
+| act_yard_drive | button | at the wheel in the yard | Drive |
+| act_yard_stand | button | sitting in the yard | Stand |
+| act_yard_shut | button | first on board, at the door | Friends only |
+| act_yard_open | button | first on board, bus is shut | Let anyone in |
+| act_yard_invite | button | board with the town | Invite friends |
+| act_yard_alone | button | Lou's workshop door | Drive alone |
 
 ### Bus cards
 
@@ -168,7 +200,10 @@ Word rules used throughout:
 | act_lever_boat | prompt | boat lever | Switch to boat |
 | act_lever_sub | prompt | submarine lever | Dive |
 | act_lever_up | prompt | submarine lever, back to the top | Surface |
-| act_lever_wings | prompt | wings lever | Wings |
+| act_lever_blimp | prompt | blimp lever | Blimp |
+| act_burner | prompt | the fire under the balloon | Feed fire |
+| act_sew | prompt | an open seam, at the roof hatch | Patch |
+| act_sack | prompt | a gust pushes down, at the roof hatch | Drop sand |
 | act_lever_home | prompt | trip 20, the lever on the left | Bring them home |
 | act_lever_stay | prompt | trip 20, the lever on the right | Let them go |
 | act_story_give | prompt | a battery for Ira, the buttons for Mrs. Park | Give |
@@ -452,7 +487,7 @@ Word rules used throughout:
 | note_mirror | Lou Carter | masking tape on driver mirror | Fakes glow in here |
 | note_horn | Lou Carter | masking tape by horn button | Honk when things get close |
 | note_lamp | Lou Carter | masking tape by ceiling lamp | Relight when it goes dark |
-| note_lever | Lou Carter | masking tape by mode lever | Pull for boat, sub, wings |
+| note_lever | Lou Carter | masking tape by mode lever | Pull for boat, sub, blimp |
 | note_extinguisher | Lou Carter | masking tape on extinguisher | Spray fires with this |
 | note_door | Lou Carter | masking tape by bus door | Check cards at this door |
 | note_crane | Lou Carter | masking tape on workshop crane | Use crane for heavy parts |
@@ -503,6 +538,9 @@ Word rules used throughout:
 | urg_windows | urgent | windows open before or under water | Shut windows |
 | urg_lights | urgent | the Lantern Fish is looking for light | Lights off |
 | urg_aloft | urgent | kid floating under the ceiling | Pull kid down |
+| urg_burner | urgent | the fire under the balloon is low | Feed the fire |
+| urg_sew | urgent | a seam of the balloon is open | Patch the blimp |
+| urg_sack | urgent | a gust pushes the bus down | Drop some sand |
 | urg_fuse | urgent | the fuse of the panel is out | Reset the fuse |
 | urg_lock | urgent | the locked wheel lets go in 3 s, nobody drives | Take the wheel |
 | urg_frozen | urgent | kid stiff with cold | Frozen kid |
@@ -1272,7 +1310,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_t6_02 | Marge Novak | Trip 6 start (variant 2) | Keep corks handy down in the flooded streets. |
 | rad_t11_01 | Marge Novak | Trip 11 start (variant 1) | Shut every window before you dive to the front doors. |
 | rad_t11_02 | Marge Novak | Trip 11 start (variant 2) | Fish families moved into the dry kitchens down there. |
-| rad_t16_01 | Marge Novak | Trip 16 start (variant 1) | The storm lifted the houses into the sky, so pull the wings lever. |
+| rad_t16_01 | Marge Novak | Trip 16 start (variant 1) | The storm lifted the houses into the sky, so pull the lever and fill the blimp. |
 | rad_t16_02 | Marge Novak | Trip 16 start (variant 2) | Kids float up in the air, so pull them back down. |
 | rad_t21_01 | Marge Novak | Trip 21 start (variant 1) | Routes mix now. Check the workshop sign first. |
 | rad_t21_02 | Marge Novak | Trip 21 start (variant 2) | Check the sign above the workshop exit. |

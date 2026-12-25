@@ -40,17 +40,17 @@ Shots.BOAT = {
 	} :: { any },
 }
 
--- the wings go out: from in front of the bus back along the street, until both of them are in the picture against the sky.
--- Always over the cobbles: beside them stand trees and houses
-Shots.WINGS = {
-	length = 4.8,
+-- the balloon fills: from the kerb in front of the bus back along the street and up, until all of it is in the picture against the
+-- sky. Always over the cobbles: beside them stand trees and houses
+Shots.BLIMP = {
+	length = 5.4,
 	enter = 0.85,
 	leave = 1.1,
 	keys = {
-		{ 0, 12, 4.4, -32, 0, 6, -10, 62 },
-		{ 1.2, 11.5, 6, -42, 0, 8, -4, 60 },
-		{ 3.2, 8, 9, -58, 0, 8, 0, 58 },
-		{ 4.8, 3, 11, -66, 0, 7, 0, 56 },
+		{ 0, 12, 4.4, -32, 0, 9, -6, 62 },
+		{ 1.4, 11.5, 5, -44, 0, 15, -2, 62 },
+		{ 3.6, 9, 6.5, -58, 0, 19, 0, 62 },
+		{ 5.4, 5, 9, -66, 0, 19, 0, 60 },
 	} :: { any },
 }
 

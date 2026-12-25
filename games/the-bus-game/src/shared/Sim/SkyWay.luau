@@ -1,27 +1,54 @@
 --!strict
---[[ SkyWay: the way through the air (trips 16 to 20). Which trips fly, where a piece of street hangs under the bus, how high it
-flies in between and when its wings have room. No Roblox globals. The plan, the landscape and the bus all ask here, so the bus is
+--[[ SkyWay: the way through the air (trips 16 to 20, and two of three from 21 on). Which trips fly, where a piece of street hangs under the bus, how high it
+flies in between and where its balloon has room. No Roblox globals. The plan, the landscape and the bus all ask here, so the bus is
 never in the air where somebody gets off.
-  SkyWay.covers(trip) -> boolean
+  SkyWay.covers(trip) -> boolean            the whole trip is in the air
+  SkyWay.ways(trip) -> { Water }?           from trip 21 on: the two vehicles after the wheels, in their order
   SkyWay.lift(plan)                          turns a finished plan into one that flies
   SkyWay.streets(leg, stations?) -> { Street }  in studs of the leg, sorted. solid = whole cobbles, else loose stones
   SkyWay.raise(streets, s) -> { Street }?, Street?   with one more under a bus that breaks down at s, unless it stands on one
-  SkyWay.height(streets, s) -> studs the bus flies above the street there. 0 = it stands on it
-  SkyWay.spread(streets, s) -> 0 wings folded up beside the roof, 1 wings out ]]
+  SkyWay.height(streets, s, fire?) -> studs the bus flies above the street there. 0 = it stands on it. fire = Sim/Blimp, 0 to 1
+  SkyWay.spread(streets, s) -> 0 the balloon ducks, soft on the roof, 1 it stands upright ]]
 local SkyWay = {}
 
 SkyWay.FROM, SkyWay.TO = 16, 20
 SkyWay.SPEED = 46 -- BusPlan.DRIVE
 SkyWay.HIGH = 17 -- so far above the street in between
+SkyWay.LOW = 0.6 -- of that with no fire at all: it sinks, and never down to anything
 SkyWay.CLIMB = 210 -- studs from the edge of a street until it is that high
 SkyWay.STAND = 78 -- whole street before and behind a standing bus: people walk there
 SkyWay.PULL = 5 * SkyWay.SPEED -- the lever may come so much later (Sim/Trip)
 
--- shut: only in this part of it the wings have to be folded. Without it: in the whole street
+-- shut: only in this part of it the balloon has to duck. Without it: in the whole street
 export type Street = { from: number, to: number, solid: boolean, shut: { number }? }
 
 function SkyWay.covers(trip: number): boolean
 	return trip >= SkyWay.FROM and trip <= SkyWay.TO
+end
+
+-- From trip 21 on every trip has three vehicles, and which two come after the wheels goes round: whoever plays three trips has had
+-- all four. The first of them is the one the lever at the start of the trip is for
+SkyWay.MIXED = 21
+local ROUND = { { "boat", "dive" }, { "air", "boat" }, { "air", "dive" } }
+function SkyWay.ways(trip: number): { string }?
+	return if trip >= SkyWay.MIXED then ROUND[(trip - SkyWay.MIXED) % #ROUND + 1] else nil
+end
+-- does this trip fly at all? For whoever has to build the balloon and the town in the sky before it starts
+function SkyWay.visits(trip: number): boolean
+	local ways = SkyWay.ways(trip)
+	return SkyWay.covers(trip) or ways ~= nil and ways[1] == "air"
+end
+-- one road of such a trip that begins or ends in the air. The bus takes off at Lou's and lands before a stop, as on trips 16 to 20
+function SkyWay.road(l: any, now: string, to: string)
+	l.land, l.bumps = "SKY", {}
+	if l.trouble and l.trouble.id == "mud" then
+		l.trouble.id = "tree"
+	end
+	if now ~= to then
+		-- down it takes longer: the lever may come 5 s late, and the balloon has to be rolled up before somebody gets off
+		l.seconds = if to == "air" then 17 else 24
+		l.change = { at = if to == "air" then 0.16 else 0.5, to = to }
+	end
 end
 
 -- everything that belongs to the air is done to a plan that is finished, so the plans of all other trips stay what they were
@@ -47,7 +74,7 @@ function SkyWay.lift(plan: any)
 		table.insert(legs, {
 			land = "SKY",
 			seed = last.seed % 9973 + 11,
-			seconds = 16,
+			seconds = 14, -- shorter than Tune.SHORT: no gas station there and nothing breaks, it is only the way to the little bus
 			water = "air",
 			bumps = {},
 			stop = {
@@ -63,8 +90,7 @@ function SkyWay.lift(plan: any)
 	end
 	-- home at Lou's it stands on its wheels again
 	local last = legs[#legs]
-	last.seconds = 17
-	last.change = { at = 0.6, to = "dry" }
+	SkyWay.road(last, "air", "dry")
 	last.stop.level = "dry"
 end
 
@@ -76,7 +102,7 @@ function SkyWay.streets(leg: any, station: number?): { Street }
 	end
 	-- on the first leg the street goes on until the lever has been pulled, however late
 	local start = if leg.change and leg.change.to == "air" then leg.change.at * long + SkyWay.PULL else SkyWay.STAND
-	-- the wings open and fold on the street at Lou's, when the lever is pulled: there is room for them there
+	-- the balloon fills and folds on the street at Lou's, when the lever is pulled: there is room for them there
 	local open = if start > SkyWay.STAND then { -math.huge, leg.change.at * long } else nil
 	table.insert(list, { from = -math.huge, to = start, solid = true, shut = open })
 	local stop = if leg.change and leg.change.to == "dry" then leg.change.at * long else long - SkyWay.STAND
@@ -155,13 +181,13 @@ local function gap(streets: { Street }, s: number): number
 end
 SkyWay.gap = gap
 
-function SkyWay.height(streets: { Street }, s: number): number
+function SkyWay.height(streets: { Street }, s: number, fire: number?): number
 	-- between two streets close together it does not climb all the way
 	local k = math.clamp(gap(streets, s) / SkyWay.CLIMB, 0, 1)
-	return SkyWay.HIGH * k * k * (3 - 2 * k)
+	return SkyWay.HIGH * (SkyWay.LOW + (1 - SkyWay.LOW) * (fire or 1)) * k * k * (3 - 2 * k)
 end
 
--- wings need room: at a stop there are houses, at the end of the wave there is a bridge
+-- a balloon needs room: at a stop there are houses and roofs, at the end of the wave there is a bridge
 function SkyWay.spread(streets: { Street }, s: number): number
 	local near = math.huge
 	for _, q in streets do

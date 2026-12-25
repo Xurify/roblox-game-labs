@@ -33,7 +33,14 @@ local box, circle, ring, pen, poly, minus, rough, star, oval =
 local hex = Color3.fromHex
 
 -- ---------------------------------------------------------------- the shelf
-type Job = { name: string, w: number, h: number, k: number, fn: (Canvas) -> () }
+type Job = {
+	name: string,
+	w: number,
+	h: number,
+	k: number,
+	fn: (Canvas) -> (),
+	photo: (() -> (buffer, number, number))?,
+}
 local jobs: { Job } = {} -- in the order they are painted
 local todo: { [string]: Job } = {}
 local later: { [string]: boolean } = {} -- known, but nobody has asked for it yet
@@ -66,6 +73,18 @@ function Goods.make(name: string): (Content?, number)
 		return nil, 0
 	end
 	local t = os.clock()
+	local photo: (() -> (buffer, number, number))? = job.photo
+	if photo then
+		local ok, out, w, h = pcall(photo :: any)
+		if not ok then
+			warn("[Ui] " .. name .. ": " .. tostring(out))
+			if Canvas.apart then
+				task.synchronize()
+			end
+			return nil, os.clock() - t
+		end
+		return Canvas.upload(out, w, h), os.clock() - t
+	end
 	local c = Canvas.new(job.w, job.h, job.k)
 	job.fn(c)
 	local content = c:bake()
@@ -147,7 +166,7 @@ function Goods.paint(name: string, w: number, h: number, k: number, fn: (Canvas)
 	if ready[name] or todo[name] then
 		return
 	end
-	local job = { name = name, w = w, h = h, k = k, fn = fn }
+	local job: Job = { name = name, w = w, h = h, k = k, fn = fn }
 	Goods.size[name] = Vector2.new(w, h)
 	todo[name] = job
 	if Goods.keep or Goods.lazy then
@@ -156,6 +175,13 @@ function Goods.paint(name: string, w: number, h: number, k: number, fn: (Canvas)
 	end
 	table.insert(jobs, job)
 	task.defer(work)
+end
+-- a finished picture (Ui/Pictures): fn gives its pixels. It waits until somebody asks for it
+function Goods.photo(name: string, fn: () -> (buffer, number, number))
+	if not ready[name] and not todo[name] then
+		todo[name] = { name = name, w = 1, h = 1, k = 1, fn = function() end, photo = fn }
+		later[name] = true
+	end
 end
 -- a picture that was only written down goes into the queue
 function Goods.queue(name: string)

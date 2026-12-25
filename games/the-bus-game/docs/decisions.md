@@ -332,6 +332,8 @@ The owner, about the field guide: "Some of the animals arms in the guide look me
 
 Measured last: 18 of 288 poses over 5% (194 before), none deeper than 0.05 studs (146 before).
 ### 2026-12-24: trips 16 to 20, the bus flies
+**The wings were replaced by the blimp on 2026-12-25: [`decisions-blimp.md`](decisions-blimp.md).** The town in the sky, the floating kids and trip 20 stay as described here.
+
 The story already had wings and the fakes' broken bus for this stage ([`story.md`](story.md)); this is how they were built. The rules are in `Sim/SkyWay` and `Sim/Air`, so that the plans of trips 1 to 15 are never touched: a finished plan is lifted into the air, or left alone.
 
 | Choice | Why | How strong | Against it |

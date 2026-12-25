@@ -18,3 +18,10 @@ Copy `bus.html` beside `bus.js`, replace the word DATA in it with `bus.js`, open
 
     lune run scripts/outside/faces "$PWD" faces.json who.js [kid_56 ...]    # about 3 s a kid
     python3 scripts/outside/faces.py faces.json <folder>                    # the portraits with their caps
+
+## The bus under its balloon
+
+    lune run scripts/outside/blimp "$PWD/src" blimp.js 1 1 1 0 0 8 0 0
+    node scripts/outside/blimp.mjs blimp.js <folder with three.min.js> <folder for the pictures> full x '{"front":[[-46,16,-52],[0,17,2],50]}'
+
+The numbers: how far it is filled, room (0 ducks, 1 upright), fire, a hole (1), sacks still to throw, sacks left, patches sewn, steering. Instead of `x`: `clear` draws the space every road keeps free, `inside` leaves the clouds out.

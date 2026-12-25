@@ -224,6 +224,8 @@ export type State = {
 	small: { [string]: number }, -- what is left of the small shelf
 	work: { id: TroubleId, done: number }?,
 	wreck: { step: string, done: { number }, box: number }?, -- trip 20: the broken bus of the fakes
+	blimp: { heat: number, hole: boolean, heavy: number }?, -- in the air: its fire 0 to 1, an open seam, sacks still to throw
+	sacks: number?, -- of sand, on the roof rack
 	danger: { id: DangerId, at: number }?, -- at = server time when its sign began
 	-- the control panel (Sim/Panel): which rows are heated, does the motor run or rest, is the fuse out, lamps there are and
 	-- lamps in use, and which switches exist on this trip

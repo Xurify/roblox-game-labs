@@ -22,7 +22,7 @@ Rule of the owner: at most one new thing a trip, trips 1 and 2 calm, and the fiv
 | 13 | everything under water | *story*. From here on a fish or shark may be a fake: the end of a protection, nothing to learn | 13 |
 | 14 | | **things roll down the aisle and fall from the shelves** | 10 and 12 |
 | 15 | big storm | **the red button and the bored kid who walks to it** | 8 and 11 |
-| 16 | the wings | **a kid stiff with cold** | 3 |
+| 16 | the blimp | **a kid stiff with cold** | 3 |
 | 17 | | *story* | |
 | 18 | | **the fuse, and a fake at the switches who blows it** | 5 and 12 |
 | 19 | | **the wheel lock** | 9 |
@@ -69,3 +69,62 @@ The branch with the cards said "every fake has a mistake on its card", the branc
 Both rows for the bus and the kids were above the guess on `main` already. Nothing was made plainer for it: visible quality is never traded, so whoever measures the frame time in Studio has to say whether it matters. The mirror draws the kids a second time.
 
 Moments with nothing to do (`scripts/bored`, a careful pair, quiet stretch left out): everybody but the driver has something to do on 97 % of the road and more. For the driver the longest stretch without anything to steer round is 24 to 34 s, except on the road to the river of trip 3: 54 s, the same as on `main`, because the river has no holes to steer round.
+
+## Balance
+60 runs of each crew with `python3 lab/crews.py 60 games/the-bus-game <main>`, 2026-12-25. Close results were run again with other seeds and stayed within 13 points.
+
+| Crew, trips | finished on `main` | joined, before tuning (20 runs) | **now** | lost to the storm now | minutes a trip, `main` → now | coins a trip now |
+|---|---|---|---|---|---|---|
+| careful x1, 1 to 5 | 100% | 85% | **77%** | 23% | 6.5 → 5.9 | 127 |
+| careful x2, 1 to 5 | 100% | 85% | **88%** | 8% | 4.9 → 5.2 | 145 |
+| careful x3, 1 to 5 | 100% | 95% | **87%** | 13% | 4.9 → 5.2 | 161 |
+| careful x4, 1 to 5 | 100% | 100% | **87%** | 13% | 5.0 → 5.3 | 166 |
+| careless x1, 1 to 5 | 100% | 0% | **23%** | 77% | 7.0 → 5.3 | 104 |
+| careless x2, 1 to 5 | 65% | 0% | **20%** | 62% | 5.0 → 4.3 | 121 |
+| careless x3, 1 to 5 | 100% | 0% | **13%** | 78% | 5.4 → 4.2 | 133 |
+| careless x4, 1 to 5 | 98% | 0% | **20%** | 78% | 5.4 → 4.4 | 143 |
+| careful x1, 6 to 10 | 60% | 45% | **42%** | 58% | 11.6 → 7.8 | 145 |
+| careful x2, 6 to 10 | 100% | 50% | **58%** | 42% | 6.3 → 6.2 | 171 |
+| careful x3, 6 to 10 | 100% | 70% | **50%** | 50% | 6.3 → 6.1 | 177 |
+| careful x4, 6 to 10 | 100% | 70% | **42%** | 58% | 6.2 → 5.9 | 181 |
+| random x2, 1 to 5 | 100% | 50% | **52%** | 48% | 4.9 → 4.7 | 131 |
+| careful x2 + idle | 100% | 100% | **95%** | 5% | 5.0 → 5.2 | 160 |
+| careful x2 + spoiler | 100% | 50% | **47%** | 53% | 5.1 → 4.9 | 154 |
+| solo trip 3 | 100% | 100% | **100%** | 0% | 7.2 → 6.5 | 130 |
+| solo trip 5 | 100% | 100% | **98%** | 2% | 7.5 → 7.1 | 149 |
+| careful x1, 11 to 15 | 0% | 45% | **65%** | 35% | 14.1 → 9.6 | 174 |
+| careful x2, 11 to 15 | 100% | 30% | **57%** | 42% | 6.9 → 6.7 | 178 |
+| careful x3, 11 to 15 | 100% | 50% | **65%** | 35% | 6.9 → 6.9 | 186 |
+| careful x4, 11 to 15 | 100% | 70% | **82%** | 18% | 6.9 → 7.1 | 198 |
+| careful x1, 16 to 20 | 100% | 75% | **50%** | 45% | 10.7 → 9.3 | 181 |
+| careful x2, 16 to 20 | 100% | 75% | **72%** | 28% | 6.9 → 6.9 | 198 |
+| careful x3, 16 to 20 | 100% | 55% | **67%** | 33% | 6.8 → 6.8 | 201 |
+| careful x4, 16 to 20 | 100% | 80% | **83%** | 15% | 6.8 → 7.0 | 212 |
+
+Asked for: careful 75 to 90 % on trips 1 to 5, careless 10 to 25 %, careful 40 to 60 % on trips 6 to 10, at least 35 % later. On `main` a trip 11 to 15 took one player alone over 14 minutes, and none finished the stage.
+
+## 2026-12-25: the yard of the depot is the lobby
+
+Pictures of the real shapes: `docs/pictures/start/yard-*.jpg` (three.js, not Studio). Rules: `Sim/Depot`, `tests/depot.spec.luau`. Server: `server/Lobby`, `tests/lobby.spec.luau`. Places: `shared/DepotPlan`, `tests/yard.spec.luau`.
+
+**Decided by the owner:** the depot in the evening is the lobby and a bus is the group. 1 / 4 over the door. The first one may shut it for friends. It leaves when everybody sits or the one at the wheel drives off, for a server of its own. Alone starts with one press; "With others" is the second button. Strangers never join a trip that is under way.
+
+**Decided by the cloud job:**
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| The first person on an open server who presses Drive plays right there. A stranger on the same server who presses Drive gets a reserved server | one server has one trip. The first press needs no teleport at all | rule in `Depot.way`, spec | the second one waits for a teleport. How long, nobody has measured |
+| Whoever is on the server but not on the trip has a small run of their own that never leaves the hall | the title, coat and settings work for them without touching the trip of the others | read in the code | |
+| Friends of Roblox and people of the same party (`Player.PartyId`) count the same. When Roblox does not answer, they count as strangers | nobody gets in by mistake | **Guess** that this is the better mistake | a friend can stand outside a shut bus while the service is down |
+| Four seconds between the last one sitting down and leaving. One alone never leaves by itself | time to get up again; the one who comes last sees where to sit | **Guess** | |
+| The one at the wheel gets the stage screen, with everything somebody of the group has open. Without a choice the furthest | the same screen as on the title | the brief | |
+| After a refusal the group stays seated, everybody reads "That did not work. Try again.", and nothing starts by itself | otherwise it would try and fail for ever | spec | |
+| `TeleportOptions.ReservedServerId` with a new id each time, not `ReserveServer` | [Roblox calls the old function deprecated](https://create.roblox.com/docs/reference/engine/classes/TeleportService) | page read | |
+| What travels with the group is only the number of the trip. The new server checks that somebody on board has it open | a wrong or invented number must not open a stage | spec for the rule in `Depot`, read in the code for the server | |
+| On the new server nobody sees a title: picture, coat for new players, then the hall beside the bus | everything was chosen already | spec | |
+| Inviting hangs at the board with the town, driving alone at Lou's door. No buttons on the screen | in the yard the mouse turns your head, a button could not be clicked | read in the code | one has to walk there |
+| A small plate over the door in the world | the brief asks for it. It is fixed to the bus and does not hover | | the lessons say: no signs hanging in the world |
+| Three buses, copied from the real one without its small things and shadow lamps. 11 new bakes for everything else, 45,000 triangles. Made when somebody goes there | who drives alone pays nothing | counted | three more buses in view: the frame rate is not measured |
+| In Studio the group starts on the same server | there is no teleport | spec | |
+
+**For the owner, before it goes public:** set the size of a server (Game Settings) to about 12, so that three buses fill up. With 4, as before, the yard is nearly empty.
