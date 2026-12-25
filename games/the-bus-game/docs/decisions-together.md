@@ -38,3 +38,22 @@ Rule of the owner: at most one new thing a trip, trips 1 and 2 calm, and the fiv
 
 ## Fakes with a right card
 The branch with the cards said "every fake has a mistake on its card", the branch with the bolder fakes "from trip 11 on only the behavior tells". Both hold now: up to trip 11 every card of a fake has a mistake. From trip 12 on 4 of 10 have none, never more than one gets on with it a trip, and never twice in a row for the same one. Each of them still plays pranks, looks at the driver, gets bolder, makes a blanket hover and draws a wrong house (**Owner**; the 4 of 10 is a Guess). Specs in `tests/check.spec.luau`.
+
+## The storm on the first trips
+| Decision | Why | How strong | What speaks against it |
+|---|---|---|---|
+| A crew that needs longer than 40 s for its first way out of the storm is still learning. On trips 1 to 5 the next ways out ask it for little more than the first, and it comes out with 60 seconds of lead instead of 20 | Careless simulated crews never finished trip 5: the second way out asked for 15, 33, 50 or 69 jobs, and they manage 14, 29, 45 or 58 in a minute. Making it easier for everybody lifted careful crews to 100 % before it helped a single careless one | measured, `scripts/fair` | Whoever notices could be slow on purpose the first time. It costs more than it brings: a slow way out is 20 s in the dark |
+| Nobody is told | "The game goes easy on you" spoils it | we | |
+| On trip 20 the crew comes out of the storm with 50 seconds of lead instead of 20 | The second bus takes its time. With a second storm that trip lasted up to 9:50 min | measured | |
+| The storm is a little faster for one alone on trips 6 to 10 and a little slower on trips 11 to 15 | Both were outside of what was asked for: 65 % and 35 % finished | measured | |
+
+## Things that clashed without a conflict
+| Found | Solved | How strong |
+|---|---|---|
+| One of the plants a kid leaves behind hung inside the medicine box on the post behind row 4 | The plant moved to the other side of the bus, `BusPlan.KEEPS`; a spec keeps presents out of everything one uses | tested |
+| Drawings used the house colors from before the cards came. The door said wine red, the drawing said coral | Every drawing has the color of the house, a spec compares them | tested, pictures |
+| Cows and sharks had no hand of their own, no head on a drawing, no favorite present; six kinds hummed like the fox | All thirteen kinds have all of it. The voices are the four recordings there are | tested, pictures |
+| Muddy paw prints had a light rim and stood out of the floor | One thin dull layer through which the runner shows | **Owner**, picture |
+| `Tune.SIT` was set twice, 2 s and 0.6 s, and the second also counted as courage | 0.6 s to sit down, as it was played, and `SIT_COURAGE` for the courage | **Owner** |
+| The radio said to carry sleepy kids to their doors | "walk them to their doors" | **Owner** |
+| One player alone could have three problems with a clock at once: three fish bowls, or a fire while two kids want something | The third one waits: a wish is not made, a bowl sinks later, a danger comes up to 6 s later (`Tune.CLOCKS`). With friends nothing changes | **Owner**, tested; `scripts/clocks` measures it |

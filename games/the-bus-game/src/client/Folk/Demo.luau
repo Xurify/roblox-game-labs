@@ -771,15 +771,6 @@ function SHOW.frozen()
 	kit.look(v3(2.6, 42.1, -4.4), v3(3.6, 41.5, 0))
 	a:start("sneeze", 2.1)
 	film("sneeze", 6, 0.3)
-	-- a board under somebody's arm
-	a:sniffle(false)
-	a:frozen(1)
-	task.wait(1)
-	a:carried(function()
-		return cf(3.6, 42.6, -1) * ang(0, math.pi, 0)
-	end)
-	kit.look(v3(1.6, 43.6, -7), v3(3.4, 42.3, -1))
-	shot("frozen-carried", 1.5)
 	workspace.CurrentCamera.FieldOfView = 70
 end
 

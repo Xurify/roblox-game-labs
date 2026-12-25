@@ -205,7 +205,7 @@ return function(t)
 		t.test("a careful crew of " .. players .. " manages part B: the frozen kid, the pump, the flat tire", function()
 			local frozen, warm, late, sign, gas, spill, broken, fixed = 0, 0, 0, 0, 0, 0, 0, 0
 			-- the pump and the tire on the first trips, the frozen kid from its own first trip on
-			for seed = 1, 12 do
+			for seed = 1, if players == 1 then 18 else 12 do
 				Crews.play({
 					bus = Plain.BusPlan,
 					sample = Plain.Sample.plan,

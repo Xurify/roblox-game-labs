@@ -71,7 +71,7 @@ local function trouble(id)
 end
 -- name, seconds for one alone (from Tune), how it is set up
 local JOBS = {
-	{ "scared kid", Tune.SIT == 0.6 and 0.6 or Tune.SIT, wants("scared") },
+	{ "scared kid", Tune.SIT, wants("scared") },
 	{
 		"puddle",
 		2.2,
