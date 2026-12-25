@@ -5,7 +5,8 @@
   fake.run(seconds)                lets time pass: 60 frames a second
   fake.press(object)               as if somebody had clicked it
   fake.key(name)                   a key that ContextActionService listens to
-  fake.dump(root) -> table         for look.mjs ]]
+  fake.dump(root) -> table         for look.mjs
+  o.world                          parts and lights, too (count.luau) ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local R = require("@lune/roblox")
@@ -64,6 +65,12 @@ return function(W, H, o)
 		TextColor3 = R.Color3.new(),
 		SizeConstraint = 0,
 	}
+	if o.world then
+		DEFAULT.CFrame, DEFAULT.Size, DEFAULT.Position = R.CFrame.new(), R.Vector3.one, R.Vector3.zero
+		DEFAULT.CastShadow, DEFAULT.WorldPosition, DEFAULT.WorldPivot = true, R.Vector3.zero, R.CFrame.new()
+		DEFAULT.Color, DEFAULT.Brightness, DEFAULT.Range, DEFAULT.Rate = R.Color3.new(1, 1, 1), 1, 10, 1
+		DEFAULT.Orientation = R.Vector3.zero
+	end
 	local GUI = "Frame TextLabel TextButton ImageLabel ImageButton CanvasGroup ScrollingFrame"
 	local make
 	local M = {}
@@ -71,6 +78,8 @@ return function(W, H, o)
 		return c == s.ClassName
 			or c == "Instance"
 			or (c == "GuiObject" and string.find(GUI, s.ClassName, 1, true) ~= nil)
+			or (c == "BasePart" and string.find("Part MeshPart WedgePart Seat UnionOperation", s.ClassName, 1, true) ~= nil)
+			or (c == "PVInstance" and (s.ClassName == "Model" or M.IsA(s, "BasePart")))
 			or (c == "GuiButton" and string.find(s.ClassName, "Button") ~= nil)
 	end
 	M.GetChildren = function(s)
@@ -119,6 +128,11 @@ return function(W, H, o)
 		s.Destroying:Fire()
 		s.Parent = nil
 	end
+	M.ClearAllChildren = function(s)
+		for _, k in table.clone(rawget(s, "kids")) do
+			k.Parent = nil
+		end
+	end
 	M.SetAttribute = function(s, k, v)
 		rawget(s, "at")[k] = v
 	end
@@ -130,6 +144,36 @@ return function(W, H, o)
 	end
 	M.GetAttributeChangedSignal = M.GetPropertyChangedSignal
 	M.RemoveDefaultLoadingScreen = function() end
+	M.Clone = function(s)
+		local x = make(s.ClassName)
+		for k, v in rawget(s, "p") do
+			if k ~= "Parent" then
+				rawget(x, "p")[k] = v
+			end
+		end
+		for k, v in rawget(s, "at") do
+			rawget(x, "at")[k] = v
+		end
+		for _, k in rawget(s, "kids") do
+			M.Clone(k).Parent = x
+		end
+		return x
+	end
+	M.GetPivot = function(s)
+		return s.CFrame or R.CFrame.new()
+	end
+	M.PivotTo = function(s, at)
+		rawget(s, "p").CFrame = at
+	end
+	M.GetBoundingBox = function(s)
+		return s.CFrame, R.Vector3.one
+	end
+	M.GetExtentsSize = function()
+		return R.Vector3.one
+	end
+	for _, k in { "Emit", "Clear", "AddTag", "Play", "Stop", "SetPrimaryPartCFrame" } do
+		M[k] = function() end
+	end
 	function make(class, parent)
 		local x = { ClassName = class, p = { Name = class }, kids = {}, at = {}, sig = {} }
 		setmetatable(x, {
@@ -154,11 +198,11 @@ return function(W, H, o)
 			__newindex = function(t, k, v)
 				local p = rawget(t, "p")
 				if k == "Parent" then
-					if p.Parent then
+					if p.Parent and rawget(p.Parent, "kids") then
 						local list = rawget(p.Parent, "kids")
 						table.remove(list, table.find(list, t) or 0)
 					end
-					if v then
+					if v and rawget(v, "kids") then
 						table.insert(rawget(v, "kids"), t)
 					end
 				end
@@ -195,7 +239,8 @@ return function(W, H, o)
 		elseif k == "WaitForChild" or k == "FindFirstChild" then
 			return function(_, n)
 				local to = t.path .. "/" .. n
-				return if fs.isFile(to .. ".luau") or fs.isDir(to) then node(to) else nil
+				local known = fs.isFile(to .. ".luau") or fs.isDir(to) or fake.replace[string.sub(to, 5)]
+				return if known then node(to) else nil
 			end
 		elseif k == "GetChildren" then
 			return function()
@@ -232,6 +277,7 @@ return function(W, H, o)
 			end,
 		},
 		ReplicatedFirst = make("ReplicatedFirst"),
+		Lighting = make("Lighting"),
 		RunService = beat,
 		GuiService = {
 			ReducedMotionEnabled = o.calm == true,
@@ -291,7 +337,19 @@ return function(W, H, o)
 		return fake.now
 	end
 	local env
-	local function req(n)
+	local req
+	-- the Sim modules ask for each other by "./Name"
+	local function from(path)
+		return function(n)
+			if type(n) == "string" then
+				local dir = string.match(path, "^(.*)/[^/]+$")
+				local up, name = string.match(n, "^(%.+)/(.+)$")
+				return req(node((if up == ".." then string.match(dir, "^(.*)/[^/]+$") else dir) .. "/" .. name))
+			end
+			return req(n)
+		end
+	end
+	function req(n)
 		local path = if type(n) == "string" then SRC .. "/" .. n else n.path
 		if cache[path] ~= nil then
 			return cache[path]
@@ -303,20 +361,57 @@ return function(W, H, o)
 		end
 		local file = if fs.isFile(path .. ".luau") then path .. ".luau" else path .. "/init.luau"
 		local e = table.clone(env)
-		e.script, e.require = node(path), req
+		e.script, e.require = node(path), from(path)
 		local made = luau.load(fs.readFile(file), { debugName = path, environment = e, injectGlobals = true })()
 		cache[path] = made
 		return made
 	end
 	fake.req = req
+	fake.any = any
+	-- the real module, for a stand-in that only changes a part of it
+	function fake.load(short)
+		local path = SRC .. "/" .. short
+		local e = table.clone(env)
+		e.script, e.require = node(path), from(path)
+		return luau.load(fs.readFile(path .. ".luau"), { debugName = path, environment = e })()
+	end
 	env = {
 		game = game_,
-		workspace = { CurrentCamera = camera, Terrain = any, GetServerTimeNow = clock },
+		workspace = setmetatable({
+			CurrentCamera = camera,
+			GetServerTimeNow = clock,
+			BulkMoveTo = function(_, parts, frames)
+				for i, p in parts do
+					p.CFrame = frames[i]
+				end
+			end,
+		}, { __index = any }),
 		Instance = { new = make },
 		Enum = enum,
 		Vector2 = R.Vector2,
 		Vector3 = R.Vector3,
-		CFrame = R.CFrame,
+		Region3 = R.Region3,
+		Ray = R.Ray,
+		RaycastParams = {
+			new = function()
+				return {}
+			end,
+		},
+		OverlapParams = {
+			new = function()
+				return {}
+			end,
+		},
+		PhysicalProperties = { new = function() end },
+		CFrame = setmetatable({
+			lookAlong = function(at, way, up)
+				return R.CFrame.lookAt(
+					at,
+					at + way,
+					up or (if math.abs(way.Unit.Y) > 0.99 then R.Vector3.xAxis else R.Vector3.yAxis)
+				)
+			end,
+		}, { __index = R.CFrame }),
 		Color3 = R.Color3,
 		UDim = R.UDim,
 		UDim2 = R.UDim2,
@@ -360,8 +455,12 @@ return function(W, H, o)
 			spawn = task_.spawn,
 			defer = task_.spawn,
 			delay = function() end,
+			-- time only passes here. Whoever waits for something that never comes gets an error instead of hanging
 			wait = function()
-				return 0
+				fake.now += 1 / 60
+				fake.waits = (fake.waits or 0) + 1
+				assert(fake.waits < 20000, "waits for ever: " .. debug.traceback())
+				return 1 / 60
 			end,
 			synchronize = function() end,
 			desynchronize = function() end,

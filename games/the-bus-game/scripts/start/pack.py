@@ -61,4 +61,8 @@ if __name__ == "__main__":
     for stage in range(5):
         for kind, (w, h, quality) in KINDS.items():
             total += write(out / f"stage{stage + 1}_{kind}.txt", pack(Image.open(panels / f"{stage}-{kind}.jpg"), w, h, quality))
+    # the evening behind the title, in two halves: one picture may be 1024 wide at most, one StringValue 200,000 long
+    evening = Image.open(root / "docs/pictures/start/evening.jpg").resize((1280, 720), Image.LANCZOS)
+    for i in range(2):
+        write(root / f"src/first/Evening{i + 1}.txt", pack(evening.crop((i * 640, 0, i * 640 + 640, 720)), 640, 720, 86))
     print(f"together: {total} characters")

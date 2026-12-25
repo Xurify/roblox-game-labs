@@ -35,7 +35,8 @@ local byUser: { [number]: Member } = {}
 local pending: { [Player]: { any } } = {}
 local bots: { [number]: { model: Model, bot: any } } = {}
 local tellOne: (Player, string, any) -> ()
-local driveAll: (any) -> ()
+local driveTo: ({ Player }, any) -> ()
+local riding: { Player } = {} -- everybody who is on this trip: only they hear where the bus is
 local last = 0
 local wait_ = 0
 local mute = 0 -- a test in Studio: until then nobody hears where the bus is
@@ -426,7 +427,7 @@ function Trip.step()
 	run.now, run.trip.t = now, now
 	wait_ += 1
 	if wait_ % 2 == 0 and now > mute then
-		driveAll(run.trip:drive())
+		driveTo(riding, run.trip:drive())
 	end
 end
 
@@ -453,6 +454,7 @@ local function addBot()
 	bots[user] = { model = model, bot = Crews.bot(run, user, "careful", -user * 7) }
 	run:join(user, Profile.new(), { bot = true })
 end
+Trip.addBot = addBot
 local function dropBot()
 	for user, b in bots do
 		run:leave(user)
@@ -477,6 +479,7 @@ function Trip.join(player: Player)
 	end
 	local m: Member = { player = player, data = data, saves = saves, ready = false, shown = false, dirty = false }
 	table.insert(members, m)
+	table.insert(riding, player)
 	byUser[player.UserId] = m
 	run:join(player.UserId, data)
 	if saves then
@@ -489,11 +492,67 @@ function Trip.join(player: Player)
 	if me and not me.late then
 		character(m, begins() or aisle())
 	end
+	-- for the title, which does not wait until the bus is built
+	if byUser[player.UserId] == m then
+		Trip.greet(player)
+	end
 	-- A slow profile read may have yielded past this client's one ready message.
 	local hello = pending[player]
 	if hello then
 		pending[player] = nil
 		Trip.act(player, "ready", hello[1], hello[2])
+	end
+end
+-- for the yard (server/Lobby)
+function Trip.free(): boolean
+	return #members == 0
+end
+function Trip.room(): boolean
+	return #members < Config.MAX_PLAYERS
+end
+function Trip.users(): { number }
+	local out = {}
+	for _, m in members do
+		table.insert(out, m.player.UserId)
+	end
+	return out
+end
+function Trip.has(player: Player): boolean
+	return byUser[player.UserId] ~= nil
+end
+function Trip.folder(): Folder
+	return body.folder
+end
+-- a group comes with the stage it has chosen. Asked again for everybody who arrives: the one who has it open may be the last
+function Trip.wish(trip: number): boolean
+	local reached = 1
+	for _, o in run.list do
+		reached = math.max(reached, o.data.reached)
+	end
+	if run.trip.phase ~= "workshop" or run.trip.ropeAt or trip > reached or trip % 5 ~= 1 then
+		return false
+	end
+	if run.stage ~= trip or run.number ~= trip then
+		run:begin(trip)
+	end
+	return true
+end
+function Trip.greet(player: Player)
+	local m, one = byUser[player.UserId], run:one(player.UserId)
+	if m and one then
+		local reached, best = 1, 0
+		for _, o in run.list do
+			reached, best = math.max(reached, o.data.reached), math.max(best, o.data.best)
+		end
+		tellOne(player, "me", {
+			reached = reached,
+			best = best,
+			trips = m.data.trips,
+			animal = one.animal,
+			stripe = one.stripe,
+			phase = run.trip.phase,
+			number = run.number,
+		})
 	end
 end
 function Trip.leave(player: Player)
@@ -504,6 +563,7 @@ function Trip.leave(player: Player)
 	end
 	byUser[player.UserId] = nil
 	table.remove(members, table.find(members, m) or 0)
+	table.remove(riding, table.find(riding, player) or 0)
 	run:leave(player.UserId)
 	keep(m, true)
 	Count.left(player)
@@ -713,8 +773,8 @@ function Trip.testing(player: Player, what: any, value: any)
 	end
 end
 
-function Trip.start(one: (Player, string, any) -> (), drive: (any) -> ())
-	tellOne, driveAll = one, drive
+function Trip.start(one: (Player, string, any) -> (), drive: ({ Player }, any) -> ())
+	tellOne, driveTo = one, drive
 	Save.told = function(id: number, ok: boolean)
 		local m = byUser[id]
 		if m and m.ready then

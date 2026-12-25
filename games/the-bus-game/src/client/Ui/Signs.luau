@@ -378,13 +378,22 @@ function Signs.over(_: Signs, data: any, done: (string) -> ())
 	Talk.clear()
 	Trip.over(data, done)
 end
-function Signs.title(self: Signs, done: () -> ())
+-- The title before there is a bus: kit needs only `state` ({ crew, reached, best }) and `ask`
+function Signs.early(kit: any): Signs
+	return setmetatable({ kit = kit, gui = gui() } :: any, Signs)
+end
+-- there: the first picture has shown the same name and buttons, so nothing slides in
+function Signs.title(self: Signs, done: () -> (), there: boolean?)
+	if Start.isOpen() then
+		return
+	end
 	local me = people(self)
 	local state: any = now_(self)
 	local reached = if state then state.reached or 1 else 1
 	local best = if state then state.best else nil
 	local ask: any = self.kit.ask
 	Start.title(done, reached, {
+		there = there,
 		animal = me.animal,
 		stripe = me.stripe,
 		coat = function()

@@ -195,7 +195,15 @@ function load_(p)
 	end
 	local env = {
 		script = node(p),
-		require = req,
+		require = function(n)
+			if type(n) == "string" then
+				-- the Sim modules ask for each other by "./Name" or "../Name"
+				local dir = string.match(p, "^(.*)/[^/]+$")
+				local up, name = string.match(n, "^(%.+)/(.+)$")
+				return req(node((if up == ".." then string.match(dir, "^(.*)/[^/]+$") else dir) .. "/" .. name))
+			end
+			return req(n)
+		end,
 		game = game_,
 		Vector3 = R.Vector3,
 		Vector2 = R.Vector2,

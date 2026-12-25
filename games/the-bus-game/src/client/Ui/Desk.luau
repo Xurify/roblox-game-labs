@@ -42,6 +42,7 @@ export type Plan = {
 	speed: number?,
 	still: boolean?, -- the mouse stays with the game
 	level: boolean?, -- never turns: Roblox does not cut off what is inside something turned
+	there: boolean?, -- stands in its place at once, because something that looked the same stood there before
 	small: number?, -- how much larger than usual on a small screen, as far as there is room
 }
 local FROM = {
@@ -102,6 +103,9 @@ function Desk.open(parent: Instance, o: Plan): Desk
 	local from = FROM[o.from or "below"]
 	local k = Move.spring(1, o.speed or 11, 0.66)
 	k.to = 0
+	if o.there then
+		k.x = 0
+	end
 	local rest = o.turn or 0
 	local turn = Move.spring(rest + (if o.from == "above" then -4 else 7), 9, 0.4)
 	turn.to = rest

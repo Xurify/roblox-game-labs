@@ -7,6 +7,7 @@
   Start.hide()   Start.isOpen()
   Start.trip(n)           the number of the new trip, for 3 s ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TitlePlan = require(ReplicatedStorage.Shared.Sim.TitlePlan)
 local Words = require(ReplicatedStorage.Shared.Words)
 local Desk = require(script.Parent.Desk)
 local Goods = require(script.Parent.Goods)
@@ -22,6 +23,7 @@ export type Beside = {
 	set: (() -> ())?,
 	animal: string,
 	stripe: number,
+	there: boolean?, -- src/first stood here before with the same name and buttons
 }
 local parent: Instance
 local open: Desk.Desk? = nil
@@ -99,28 +101,25 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		done()
 	end
 	press = go
-	-- on a phone the list lies in two columns, so that letters and buttons are large enough for a thumb
-	local phone = Set.small()
-	local W, H, LEAST = 620, 760, 0.46
-	if phone then
-		W, H, LEAST = 720, 500, 0.78
-	end
+	local v0 = Set.view()
+	local at = TitlePlan.of(v0.X, v0.Y)
+	local phone = at.phone
 	local plan: Desk.Plan = {
 		name = "Title",
-		w = W,
-		h = H,
-		x = 0.2,
-		y = if phone then 0.5 else 0.52,
+		w = at.w,
+		h = at.h,
+		x = at.x / math.max(1, v0.X),
+		y = at.y,
 		from = "left",
 		level = true,
-		least = LEAST,
+		least = at.least,
 		speed = 7,
 		key = go,
+		there = o.there,
 	}
-	-- always the same distance from the left edge, however wide the screen is
 	plan.step = function()
 		local v = Set.view()
-		plan.x = (W * 0.5 + math.min(96, v.X * 0.05)) * Set.fit(W, H, LEAST) / math.max(1, v.X)
+		plan.x = TitlePlan.of(v.X, v.Y).x / math.max(1, v.X)
 	end
 	d = Desk.open(parent, plan)
 	open = d
@@ -144,14 +143,17 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		large(f, first or "", 0.95, 4, 88, Color3.fromHex("FFD98A"))
 		large(f, rest or Words.get("ui_title"), 1.72, 0, 208, Color3.fromHex("FFF6E2"))
 	end
-	local b =
-		Desk.plate(f, Words.get("ui_play"), 170, if phone then 268 else 398, 340, if phone then 100 else 112, go, "E")
+	local b = Desk.plate(f, Words.get("ui_play"), at.drive[1], at.drive[2], at.drive[3], at.drive[4], go, "E")
 	b.Name = "Go"
 	Desk.first(b)
 	-- the quiet ones below it
-	local x0, y = 170, if phone then 370 else 520
+	local n, rows = 0, {} :: { Frame }
 	local function line(text: string, act: () -> (), face: ((Frame) -> ())?)
-		local r = Set.frame(f, "Line", 340, 76, x0, y, 4)
+		n += 1
+		local x0, y = TitlePlan.at(at, n)
+		local w, h = at.row.w, at.row.h
+		local r = Set.frame(f, "Line", w, h, x0, y, 4)
+		table.insert(rows, r)
 		r.BackgroundTransparency, r.BackgroundColor3 = 0.3, Color3.fromHex("2A2145")
 		local c = Instance.new("UICorner")
 		c.CornerRadius = UDim.new(0.26, 0)
@@ -159,18 +161,12 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		local left = 28
 		if face then
 			-- on the right, so that all the words begin on one line
-			local x = Set.frame(r, "Me", 120, 120, 298, 36, 3)
+			local x = Set.frame(r, "Me", 120, 120, w - 42, h / 2 - 2, 3)
 			Move.scale(x, 0.5)
 			face(x)
 		end
-		Set.text(r, text, 34, Color3.fromHex("FFF1D2"), left + 125, 38, 250, 50, { left = true })
-		Desk.touch(f, x0, y, 340, 76, act, r, { hover = 1.03 })
-		if phone and x0 == 170 then
-			x0 = 530
-		else
-			x0 = 170
-			y += 88
-		end
+		Set.text(r, text, 34, Color3.fromHex("FFF1D2"), left + (w - 40) / 2, h / 2, w - 40, 50, { left = true })
+		Desk.touch(f, x0, y, w, h, act, r, { hover = 1.03 })
 	end
 	if o.coat then
 		-- painted now, so that nobody stands there without a head when the coats open
@@ -187,6 +183,19 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 	end
 	if o.set then
 		line(Words.get("set_title"), o.set)
+	end
+	if o.there then
+		-- the name and Drive were there already; these come softly
+		local k = 0
+		Move.run(function(dt)
+			k += dt * 3.5
+			for _, r in rows do
+				if r.Parent then
+					Set.fade(r, k)
+				end
+			end
+			return k < 1
+		end)
 	end
 end
 

@@ -1,6 +1,8 @@
 --!strict
---[[ Client entry point: builds the bus and the depot behind a drawn page, then connects everything. ]]
+--[[ Client entry point. The first picture and its buttons are already there (src/first). Here the real title takes them over,
+then the bus and the hall are built behind it, then the road; when all of it stands, it takes the place of the picture. ]]
 local Players = game:GetService("Players")
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
@@ -9,9 +11,23 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared", 20)
 local Config = require(Shared:WaitForChild("Config", 20) :: any) :: any
 local BusPlan = require(Shared:WaitForChild("BusPlan", 20) :: any) :: any
+-- the picture that hangs there since the first moment
+local Evening = nil :: any
+do
+	local folder = ReplicatedFirst:FindFirstChild("First")
+	local m = folder and folder:FindFirstChild("Evening")
+	local ok, x = pcall(function()
+		return m and (require :: any)(m)
+	end)
+	Evening = if ok then x else nil
+end
 -- one part alone, for its builder: scripts/demo.sh
 local demo = workspace:GetAttribute("Demo")
 if RunService:IsStudio() and type(demo) == "string" then
+	if Evening then
+		Evening.words(false)
+		Evening.away(0)
+	end
 	local plain = script.Parent:WaitForChild("Plain", 20) :: Folder
 	local part = if demo == "Plain" then plain else script.Parent:WaitForChild(demo, 20)
 	local FakeKit = (require :: any)(plain:WaitForChild("FakeKit", 20))
@@ -23,8 +39,6 @@ end
 local Quality = require(script.Parent:WaitForChild("Quality", 20) :: any) :: any
 Quality.start()
 local Hands = require(script.Parent:WaitForChild("Hands", 20) :: any) :: any
-local Ride = require(script.Parent:WaitForChild("Ride", 20) :: any) :: any
-local Tester = require(script.Parent:WaitForChild("Tester", 20) :: any) :: any
 local remotes = ReplicatedStorage:WaitForChild("Remotes", 30) :: Folder
 local ask = remotes:WaitForChild("Ask", 20) :: RemoteEvent
 local tell = remotes:WaitForChild("Tell", 20) :: RemoteEvent
@@ -33,13 +47,12 @@ local drive = remotes:WaitForChild("Drive", 20) :: UnreliableRemoteEvent
 local me = Players.LocalPlayer
 
 pcall(function()
-	game:GetService("ReplicatedFirst"):RemoveDefaultLoadingScreen()
 	for _, kind in { "Backpack", "PlayerList", "EmotesMenu", "Health" } do
 		StarterGui:SetCoreGuiEnabled((Enum.CoreGuiType :: any)[kind], false)
 	end
 end)
 
--- what everybody sees while the first things are built: a drawn evening with the bus on its way
+-- the short dark moment between the title and the hall
 local Glass = nil :: any
 do
 	local moments = script.Parent:FindFirstChild("Moments")
@@ -47,19 +60,22 @@ do
 	local ok, g = pcall(function()
 		return m and (require :: any)(m)
 	end)
-	if ok and g then
-		Glass = g
-		pcall(Glass.show)
-	end
+	Glass = if ok then g else nil
 end
 
+local Ride: any = nil -- comes after the title
 -- words from the server wait here until everything is built
 local open = false
 local assembling = false
 local pending: { { any } } = {}
 -- where the bus is comes many times a second; while things load nobody needs it, but Roblox prints an error when nobody listens
 drive.OnClientEvent:Connect(function() end)
+local greeting: any = nil -- what the title has to know: how far this crew has come, and my coat
 tell.OnClientEvent:Connect(function(topic: string, data: any)
+	if topic == "me" then
+		greeting = data
+		return
+	end
 	-- before that nothing counts: `ready` is answered with everything
 	if not open then
 		return
@@ -96,24 +112,111 @@ local function mark(name: string)
 	end
 	marked = t
 end
-local function reach(k: number)
-	if Glass then
-		pcall(Glass.reach, k)
-	end
-end
--- behind that page nobody needs 60 pictures a second: more of every frame goes into building. Afterwards back to small bites
+-- behind the title most of a frame goes into building, but never a whole one: its buttons have to answer. Afterwards small bites
 local MeshKit = (require :: any)(script.Parent.Kit.Mesh)
 local Pace = require(script.Parent.Kit.Pace)
 local function hurry(on: boolean)
-	Pace.fast = on
-	if not on then
-		-- the painters of the interface took 50 ms of every frame until somebody pressed Play: the title stood still
-		pcall(function()
-			(require :: any)((script.Parent :: any).Ui.Goods).slice = 0
-		end)
-	end
+	Pace.start = on
+	-- the painters of the interface took 50 ms of every frame until somebody pressed Play: the title stood still
+	pcall(function()
+		(require :: any)((script.Parent :: any).Ui.Goods).slice = if on then 0.008 else 0
+	end)
 	MeshKit.priority = if on then 1 else 2
 end
+
+-- ---------------------------------------------------------------- the title, before anything is built
+local whole = false -- bus and hall stand, whoever presses Drive can be let in
+local wanted, dressing = false, false
+local start: () -> () = function() end
+local titled = 0
+local early: any = nil
+-- Drive was pressed and the bus is not there yet. Who is new chooses a coat, the others read which trip it is, and the
+-- picture comes slowly nearer to the door of the bus
+local function bridge()
+	if Evening then
+		Evening.closer()
+	end
+	if not early or not greeting then
+		return
+	end
+	if greeting.trips == 0 and not dressing then
+		dressing = true
+		early:coat({ animal = greeting.animal, stripe = greeting.stripe }, nil, function(animal: string, stripe: number)
+			ask:FireServer("crew", animal, stripe)
+			dressing = false
+			if whole then
+				start()
+			end
+		end)
+	else
+		early:newTrip(greeting.number or 1)
+	end
+end
+local function drivePressed()
+	if wanted then
+		return
+	end
+	wanted = true
+	if whole then
+		start()
+	else
+		bridge()
+	end
+end
+if Evening then
+	Evening.onPress = drivePressed
+end
+hurry(true)
+do
+	local ok, why = pcall(function()
+		early = (require :: any)((script.Parent :: any).Ui.Signs).early({
+			ask = function(topic: string, a: any?, b: any?)
+				ask:FireServer(topic, a, b)
+			end,
+			state = function()
+				local g = greeting or { reached = 1, best = 0, animal = "bear", stripe = 1 }
+				return {
+					reached = g.reached,
+					best = g.best,
+					crew = { { user = me.UserId, animal = g.animal, stripe = g.stripe } },
+				}
+			end,
+		})
+	end)
+	if not ok then
+		warn("title: " .. tostring(why))
+	end
+end
+task.spawn(function()
+	-- the name and Drive hang there meanwhile, so nobody notices that a slow save is still on its way
+	local from = os.clock()
+	while not greeting and os.clock() - from < 12 do
+		task.wait()
+	end
+	if wanted or (Evening and Evening.pressed) then
+		if not wanted then
+			drivePressed()
+		elseif not whole then
+			bridge() -- pressed before we knew who it is
+		end
+		return
+	end
+	local ok, why = pcall(function()
+		early:title(drivePressed, Evening ~= nil)
+	end)
+	if Evening then
+		Evening.words(false)
+	end
+	if not ok then
+		warn("title: " .. tostring(why))
+		drivePressed()
+	end
+	titled = os.clock()
+end)
+task.wait()
+
+Ride = require(script.Parent:WaitForChild("Ride", 20) :: any) :: any
+local Tester = require(script.Parent:WaitForChild("Tester", 20) :: any) :: any
 
 --[[ Every part is the real one as soon as its folder is there, otherwise the stand-in from Plain. Two parts are older than the
 plan: they are only taken when they say that they fit (PLAN = 2, or the function a new one has). ]]
@@ -205,19 +308,16 @@ local function moment(name: string, data: any?): number
 end
 
 mark("modules")
-hurry(true)
-reach(0.12)
 local road = Road.new(world)
--- nearly every trip begins on the hill. Most of that work is waiting for the engine, so it costs the bus next to nothing
-if (road :: any).load then
-	task.spawn(function()
-		pcall((road :: any).load, road, { "HILL" })
+-- Whoever presses Drive stands in the hall beside the bus: these two come first and share the line of the engine. The road
+-- waits until both are in it, it is only needed when the gate opens
+task.spawn(function()
+	pcall(function()
+		(require :: any)((script.Parent :: any).Places.Workshop).load()
 	end)
-end
-mark("road")
+end)
 local bus = Bus.new(world)
 mark("bus")
-reach(0.3)
 -- what nobody sees before the first drive waits here until the title is up
 local later: { () -> () }, first: { () -> () } = {}, {}
 Ride.start({
@@ -249,7 +349,6 @@ Ride.start({
 	end,
 })
 mark("ride")
-reach(0.75)
 -- what makes itself in the background may take its time
 for _, part in { { Folk, "load" }, { Crew, "load" }, { Places, "load" }, { road, "load" } } do
 	local f = part[1][part[2]]
@@ -284,68 +383,92 @@ while (not Ride.begun or assembling) and os.clock() - since < 20 do
 	task.wait()
 end
 mark("first state")
-reach(1)
--- the title, then you stand in the bus
 UserInputService.MouseIconEnabled = true
+
+-- what stands in the hall and is seen from the first place in it
+local begun = false
+local function firstThings()
+	if not begun then
+		begun = true
+		for _, f in first do
+			task.spawn(f)
+		end
+	end
+end
 local function play()
 	if Ride.playing then
 		return
 	end
 	Ride.playing = true
+	hurry(false)
+	Pace.hurry = true -- the road is still on its way and the gate can open soon
+	firstThings()
 	local function enter(cut: boolean?)
 		moment("enter", { cut = cut })
 		Hands.away(false)
 		Hands.free(true)
 	end
-	if Ride.viewing and Glass then
+	local covered = Evening ~= nil and Evening.on()
+	if (Ride.viewing or covered) and Glass then
 		Glass.dark(function()
+			if Evening then
+				Evening.away(0)
+			end
 			Ride.view(false)
 			enter(true)
 		end)
 	else
+		if Evening then
+			Evening.away(0.4)
+		end
 		Ride.view(false)
 		enter()
 	end
 end
 Ride.play = play
-local function title()
-	moment("title")
-	local ok = Ride.signs and Ride.signs.title and pcall(Ride.signs.title, Ride.signs, play)
-	if not ok then
+start = function()
+	if not dressing then
 		play()
 	end
 end
-do -- the road is already there: a place on it stands behind the title
-	local from = os.clock()
-	while not (road :: any).scene and os.clock() - from < 15 do
-		task.wait()
-	end
-	local ok, why = pcall(Ride.view, true)
-	if not ok then
-		warn("view: " .. tostring(why))
-	end
+moment("title")
+whole = true
+local drivable = os.clock()
+local before = { pieces = MeshKit.spent.pieces, triangles = MeshKit.spent.triangles, same = MeshKit.spent.same }
+if wanted then
+	start()
 end
-if Glass then
-	pcall(Glass.wipe)
-end
-title()
 Quality.watch()
 mark("title")
--- The first landscape comes before all of that. When it had to share, people drove out of the gate into a black nothing
 task.spawn(function()
+	-- the road was asked for with the first state
 	local from = os.clock()
 	while not (road :: any).scene and os.clock() - from < 30 do
 		task.wait()
 	end
+	-- it takes the place of the picture, softly and only when all of it stands there
+	if not wanted and not Ride.playing then
+		local ok, why = pcall(Ride.view, true)
+		if not ok then
+			warn("view: " .. tostring(why))
+		end
+		local since_ = os.clock()
+		-- a road puts some of its things down in every frame
+		while os.clock() - since_ < 0.8 or (Pace.waiting() > 0 and os.clock() - since_ < 6) do
+			task.wait()
+		end
+	end
+	if Evening and not wanted then
+		Evening.away(1.2)
+	end
 	hurry(false)
+	Pace.hurry = false
 	MeshKit.priority = 3
 	me:SetAttribute("Outside", os.clock() - from)
-	print(string.format("outside is there %.1f s after the title", os.clock() - from))
+	print(string.format("outside is there %.1f s after Drive worked", os.clock() - from))
 	-- first what you see at once: the things in the workshop, and the road for when the gate opens. The rest waits for the road,
 	-- but not for ever
-	for _, f in first do
-		task.spawn(f)
-	end
+	firstThings()
 	local full = (road :: any).loadMore == nil
 	if not full then
 		task.spawn(function()
@@ -358,6 +481,7 @@ task.spawn(function()
 	while not full and os.clock() - from < 20 do
 		task.wait()
 	end
+	MeshKit.forget()
 	if (bus :: any).stream then
 		task.spawn(function()
 			pcall((bus :: any).stream, bus)
@@ -368,7 +492,18 @@ task.spawn(function()
 	end
 end)
 if RunService:IsStudio() then
-	local spent = (require :: any)(script.Parent.Kit.Mesh).spent
+	local spent = MeshKit.spent
+	local zero = if Evening then Evening.began else began
+	print(
+		string.format(
+			"start-up: title %.1f s, Drive gets you in after %.1f s, before that %d pieces, %d triangles, %d copied",
+			(if titled > 0 then titled else drivable) - zero,
+			drivable - zero,
+			before.pieces,
+			before.triangles,
+			before.same
+		)
+	)
 	print(
 		"start-up: "
 			.. table.concat(marks, ", ")

@@ -94,6 +94,7 @@ if fs.isFile("scripts/start/look_more.luau") then
 	require("./look_more")(screen)
 end
 
+process.exec("convert", { "docs/pictures/start/evening.jpg", "-resize", "1280x", OUT .. "/pics/evening.png" })
 -- the stage pictures that are seen, as they come out of our own unpacker
 for name in seen do
 	local base, grey = string.gsub(name, "_grey$", "")

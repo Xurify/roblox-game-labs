@@ -107,3 +107,36 @@ Pictures of the real code: `docs/pictures/start/game-*.jpg` (drawn by `scripts/s
 | On gamepads the stick, the cross and the shoulder buttons turn the pages | people try all three | **Guess** | |
 
 **Gone:** the five postcards on a line and their eight painted pictures (`StockMore`), so the start paints less.
+
+## 2026-12-25: almost no waiting
+
+The owner: "make sure the game loads almost instantly". Before, the title came after 12.8 to 14.2 s, because the bus, the hall and the first road were carved before anything could be pressed.
+
+**What happens now**
+1. `ReplicatedFirst` shows the evening sky in the first frame, with the name and Drive on it. The picture comes in over the sky as soon as it is unpacked.
+2. The rest of the game arrives. The real title stands in exactly the same place (`Sim/TitlePlan`) and takes over; Coat, Stages and Settings come in softly.
+3. Bus and hall are built behind it. From then on Drive lets you in at once.
+4. Then the road. When all of it stands, the picture fades into the real evening in 1.2 s. The bus is in the same spot in both.
+
+**Pieces, counted with `scripts/start/count.luau`** (our code with stand-ins for Roblox, no seconds). One piece is one bake, 100 to 400 ms, four at a time.
+
+| | before | now |
+|---|---|---|
+| before the title works | 197 pieces, 591,390 triangles | none |
+| before Drive lets you in | 197 pieces, 591,390 triangles | 143 pieces, 359,500 triangles; 7 more are copies |
+| the road | 47, together with the bus | 44 after it, 3 are copies |
+
+**Decided by the cloud job:**
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| The picture is one drawing of our own bus on an evening road, seen from the camera of the title | the real title takes its place and only the surroundings change | seen in pictures | hills and houses are not the same ones as in the game |
+| It lies in `ReplicatedFirst` with everything it needs, 172,000 characters | Roblox sends this [before anything else](https://create.roblox.com/docs/reference/engine/classes/ReplicatedFirst) | page read | seconds are not measured, there is no Studio here |
+| Who presses Drive too early: a new player chooses a coat, everybody else reads the number of the trip. The picture comes slowly nearer to the bus | short, useful, and something moves. A coat was a thing nobody new found by themselves | **Guess** | a new player has one more press before the first trip, only when the bus is not ready |
+| Bus and hall first, the road after them | the gate opens much later than anybody can walk to the wheel | read in the code | the real evening behind the title comes a little later than before |
+| What is equal to the last corner is baked once and copied, during the start (`Kit/Same`) | seats, headlamps and cats were baked two to four times | counted; spec | |
+| While the title is up, building takes 17 ms of a frame and not all of it | the buttons have to answer | **Guess** | a slower start by some seconds for who waits |
+| Nothing was taken out of the bus or the hall, and no shapes were made simpler | the brief. Small moving things (switches, arms of the box) could wait too, but another job is at work inside the bus | | 143 pieces are still many. Uploaded meshes would end this |
+
+**To measure on a PC:** the line `start-up: title … s, Drive gets you in after … s, before that … pieces` in the output.
+**Gone:** the drawn page with the small bus that drove across it (`Moments/Glass`).

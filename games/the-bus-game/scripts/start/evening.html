@@ -1,0 +1,69 @@
+<!doctype html><body style="margin:0;background:#000"><script src="three.min.js"></script><script src="town.js"></script>
+<script>const Q=new URLSearchParams(location.search),ST=5,NEED=[['dry'],['boat'],['sub'],['dry'],['dry','boat','sub'],['dry']][ST],DATA={};for(const n of NEED)document.write(`<script src="${n}.js"><\/script><script>DATA['${n}']=window.BUS<\/script>`)</script><script src="lib.js"></script><script>
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;document.body.append(R.domElement);
+const S=new THREE.Scene();let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const grad=(...cs)=>{const g=document.createElement('canvas');g.width=8;g.height=512;const x=g.getContext('2d'),l=x.createLinearGradient(0,0,0,512);cs.forEach((c,i)=>l.addColorStop(c[1]??i/(cs.length-1),c[0]));x.fillStyle=l;x.fillRect(0,0,8,512);const t=new THREE.CanvasTexture(g);t.colorSpace=THREE.SRGBColorSpace;return t};
+const canvas=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=16;return t};
+const add=(g,m,x=0,y=0,z=0,to=S)=>{const a=new THREE.Mesh(g,m);a.position.set(x,y,z);a.castShadow=a.receiveShadow=true;to.add(a);return a};
+const hemi=new THREE.HemisphereLight('#ffe2c4','#6a5a78',1.5);S.add(hemi);
+const sun=new THREE.DirectionalLight('#ffc78a',2.7);sun.position.set(-46,52,-60);sun.target.position.set(0,0,20);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:1,far:260});sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;S.add(sun,sun.target);
+// ---- pieces of the game
+const vehicle=n=>{const B=DATA[n],G=new THREE.Group();for(const e of B.parts){let m;if(e.p)m=new THREE.Mesh(geo(e),mat(e,1));else{m=new THREE.Mesh(new THREE.BoxGeometry(...e.box),mat(e,0));const a=e.at;m.matrixAutoUpdate=false;m.matrix.set(a[3],a[4],a[5],a[0],a[6],a[7],a[8],a[1],a[9],a[10],a[11],a[2],0,0,0,1)}m.castShadow=m.receiveShadow=!(e.t>0);G.add(m)}
+ for(const z of[-14,-4,8,18]){const l=new THREE.PointLight('#ffbe76',22,15,1.6);l.position.set(0,7.6,z);G.add(l)}return G};
+const kid=(n,k)=>{const g=new THREE.Group();for(const e of DATA[k||NEED[0]].kids[n].parts){const m=new THREE.Mesh(geo(e),mat(e,1));m.castShadow=m.receiveShadow=true;g.add(m)}return g};
+const G_=e=>e._g||(e._g=geo(e)),bodyM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,side:THREE.DoubleSide}),glowM=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});glowM.color.setScalar(1.9);
+const piece=(e)=>{const g=new THREE.Group(),a=new THREE.Mesh(G_(e.body),bodyM);a.castShadow=a.receiveShadow=true;g.add(a,new THREE.Mesh(G_(e.glow),glowM));return g};
+const house=(i,x,y,z,ry,k=1,to=S)=>{const g=piece(TOWN.houses[i%6]);g.position.set(x,y,z);g.rotation.y=ry;g.scale.setScalar(k);
+ // lit rooms: warm light falls out of the ground floor
+ to.add(g);return g};
+const lamp=(x,y,z,ry,to=S)=>{const g=piece(TOWN.lamp);g.position.set(x,y,z);g.rotation.y=ry;to.add(g);return g};
+const tree=(x,y,z,k,c,to=S)=>{const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,4,8),M('#6b4a42'));t.position.y=2;t.castShadow=true;g.add(t);for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7+rnd()*.9,3),M(new THREE.Color(c).offsetHSL((rnd()-.5)*.03,0,(rnd()-.5)*.07)));m.position.set((rnd()-.5)*3.4,4.6+rnd()*3.2,(rnd()-.5)*3.4);m.castShadow=m.receiveShadow=true;g.add(m)}g.position.set(x,y,z);g.scale.setScalar(k);to.add(g);return g};
+const cloud=(x,y,z,k,c,to=S)=>{for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(k*(.55+rnd()*.55),20,14),new THREE.MeshStandardMaterial({color:c,roughness:1,emissive:c,emissiveIntensity:.12}));m.scale.y=.62;m.position.set(x+(i-3)*k*.62,y+Math.sin(i/6*Math.PI)*k*.5+rnd()*k*.15,z+(rnd()-.5)*k*.8);m.receiveShadow=true;to.add(m)}};
+const cobble=canvas(512,512,x=>{x.fillStyle='#6f6684';x.fillRect(0,0,512,512);for(let j=0;j<16;j++)for(let i=-1;i<12;i++){const l=48+rnd()*13;x.fillStyle=`hsl(${252+rnd()*22} ${11+rnd()*7}% ${l}%)`;x.beginPath();x.roundRect(i*46+(j%2)*23+2,j*32+2,42,28,9);x.fill()}});
+const slab=canvas(256,256,x=>{x.fillStyle='#a8957f';x.fillRect(0,0,256,256);for(let j=0;j<4;j++)for(let i=-1;i<4;i++){x.fillStyle=`hsl(${32+rnd()*8} ${28+rnd()*8}% ${69+rnd()*8}%)`;x.beginPath();x.roundRect(i*85+(j%2)*42+2,j*64+2,81,60,7);x.fill()}});
+const ROAD=11.5,WALK=8,GY=-1.75;
+function street(to,o={}){const rm=cobble.clone();rm.repeat.set(2.4,42);const r=add(new THREE.PlaneGeometry(ROAD*2,420),new THREE.MeshStandardMaterial({map:rm,roughness:.95}),0,GY,0,to);r.rotation.x=-Math.PI/2;
+ for(const s of[-1,1]){const wm=slab.clone();wm.repeat.set(1.2,53);const w=add(new THREE.BoxGeometry(WALK,.7,420),[0,0,0,0,0,0].map((_,i)=>i==2?new THREE.MeshStandardMaterial({map:wm,roughness:.95}):M('#c7b096')),s*(ROAD+WALK/2),GY+.3,0,to);
+  let z=s<0?17:-30;const seq=s<0?[0,3,1,5,2,4,0,3,5]:[2,5,0,4,3,1,2,4,0];for(const i of seq){const p=TOWN.houses[i];z+=p.w/2+.6;house(i,s*(ROAD+WALK+p.d/2),GY+.6,z,s<0?Math.PI/2:-Math.PI/2,1,to);z+=p.w/2+.6}
+  for(let k=0;k<6;k++){const zz=(s<0?-5:-18)+k*26;lamp(s*(ROAD+1.6),GY+.6,zz,s<0?Math.PI/2:-Math.PI/2,to);if(k<4&&!o.dark){const l=new THREE.PointLight('#ffb562',90,24,1.7);l.position.set(s*(ROAD+.4),9.5,zz);S.add(l)}
+   if(k<5)tree(s*(ROAD+2.2),GY+.6,zz+12,.82,'#d58b45',to)}}
+ {const q=slab.clone();q.repeat.set(5,10);const f=add(new THREE.PlaneGeometry(34,71),new THREE.MeshStandardMaterial({map:q,roughness:.95}),-(ROAD+WALK+17),GY+.62,-19,to);f.rotation.x=-Math.PI/2;for(const[x,z,k]of[[-27,8,1.05],[-34,4,1.2],[-41,10,1.25]])tree(x,GY+.6,z,k,['#d58b45','#c98443','#d99a4a'][-x%3],to);const b=M('#8a5a44'),e=M('#5b4a5e');for(const y of[1.7,1.7])add(new THREE.BoxGeometry(1.5,.3,6),b,-26,GY+2.3,-3,to);add(new THREE.BoxGeometry(.3,1.5,6),b,-26.8,GY+3.4,-3,to);for(const z of[-5.3,-.7])add(new THREE.BoxGeometry(1.3,1.7,.4),e,-26,GY+1.4,z,to)}
+ add(new THREE.PlaneGeometry(600,500),M(o.hill?o.hill[1]:'#8f9150'),0,GY-.2,60,to).rotation.x=-Math.PI/2;
+ // the hill at the end of the street, with the rest of the town
+ const hc=o.hill||['#9b9a58','#83894f'];const h1=add(new THREE.SphereGeometry(95,60,40),M(hc[0]),-25,-66,185,to),h2=add(new THREE.SphereGeometry(110,60,40),M(hc[1]),55,-72,235,to);
+ for(const[i,x,y,z,k]of[[0,-16,24,120,1],[4,2,27,128,1],[2,18,23,122,1],[5,-32,22,128,1],[3,10,33,150,1.05],[1,-10,34,152,1.05],[0,34,27,148,1],[2,-28,31,152,1]])house(i,x,y-4,z,Math.PI,k,to);
+ for(let i=0;i<16;i++)tree(-55+i*7.5+rnd()*4,14+rnd()*6+Math.sin(i/15*Math.PI)*9,112+rnd()*10,1.1,'#c98443',to)}
+const mirror=(g,wl)=>{const up=new THREE.Plane(new THREE.Vector3(0,1,0),-wl),dn=new THREE.Plane(new THREE.Vector3(0,-1,0),wl),c=g.clone(true);const H=new THREE.Group();H.add(c);H.scale.y=-1;H.position.y=2*wl;const map=new Map();c.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=false;const f=q=>{if(!map.has(q)){const n=q.clone();n.clippingPlanes=[dn];map.set(q,n)}return map.get(q)};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material)}});c.traverse(m=>{if(m.isLight)m.intensity=0});S.add(H);g.traverse(m=>{if(m.isMesh){const f=q=>{const n=q.clone();n.clippingPlanes=[up];return n};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material)}})};
+const ripple=canvas(1024,1024,x=>{x.clearRect(0,0,1024,1024);for(let i=0;i<420;i++){const X=rnd()*1024,Y=rnd()*1024,w=18+rnd()*80;x.strokeStyle=`rgba(255,226,184,${.08+rnd()*.3})`;x.lineWidth=1.5+rnd()*2.4;x.lineCap='round';x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+w/2,Y-5,X+w,Y);x.stroke()}});
+const water=(y,c,op,size=500,wz=60)=>{const p=add(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false}),0,y,wz);p.rotation.x=-Math.PI/2;p.castShadow=false;const t=ripple.clone();t.repeat.set(size/60,size/60);const q=add(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}),0,y+.05,wz);q.rotation.x=-Math.PI/2;q.castShadow=false};
+const ring=(x,y,z,a,b)=>{for(let i=0;i<3;i++){const m=add(new THREE.RingGeometry(.97,1,80),new THREE.MeshBasicMaterial({color:'#ffeccc',transparent:true,opacity:.5-i*.14,side:THREE.DoubleSide,depthWrite:false}),x,y+.1,z);m.rotation.x=-Math.PI/2;m.scale.set(a+i*3,b+i*3,1);m.castShadow=false}};
+const bubbles=(n,x,y,z,w)=>{for(let i=0;i<n;i++){const m=add(new THREE.SphereGeometry(.12+rnd()*.4,16,12),new THREE.MeshStandardMaterial({color:'#dcfff6',transparent:true,opacity:.5,roughness:.15}),x+(rnd()-.5)*w,y+rnd()*16,z+(rnd()-.5)*w);m.castShadow=false}};
+const weed=(x,y,z,h,c)=>{const cv=new THREE.CatmullRomCurve3([0,1,2,3,4].map(k=>new THREE.Vector3(x+Math.sin(k*1.4+x)*.8,y+h*k/4,z+Math.cos(k+z)*.5)));add(new THREE.TubeGeometry(cv,18,.3,6),M(c))};
+const cone=(to)=>{for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.ConeGeometry(5,30,36,1,true),new THREE.MeshBasicMaterial({color:'#ffe7a6',transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false}));l.rotation.x=Math.PI/2;l.position.set(s*5.6,2.7,-39);to.add(l)}};
+const stand=(n,x,z,ry,y=GY+.65,k)=>{const g=kid(n,k);g.position.set(x,y,z);g.rotation.y=ry;S.add(g)};
+let V={};
+// the evening road of the title, from the camera of Sim/Shots.OUTSIDE, so that the bus stands where the real one will stand
+if(ST==5){S.background=grad(['#6f5f86',0],['#a87b90',.3],['#dd9c90',.58],['#f3bd94',.78],['#f6cf9c',1]);S.fog=new THREE.Fog('#e6a78f',110,420);
+ sun.color.set('#ffb573');sun.intensity=3.1;sun.position.set(-88,40,-46);hemi.color.set('#ffd9c0');hemi.groundColor.set('#6d5a6c');hemi.intensity=1.15;
+ const v=vehicle('dry');S.add(v);
+ const G1='#8f9445',G2='#7f8a42',G3='#a09a4c';
+ const rm=cobble.clone();rm.repeat.set(2.6,42);const road=add(new THREE.PlaneGeometry(26,420),new THREE.MeshStandardMaterial({map:rm,color:'#ffdcc4',roughness:.92}),0,GY,0);road.rotation.x=-Math.PI/2;
+ for(const s of[-1,1]){const k=add(new THREE.BoxGeometry(1.1,.5,420),M('#ecd3b4'),s*13.3,GY+.12,0)}
+ add(new THREE.PlaneGeometry(700,600),M(G1),0,GY-.12,60).rotation.x=-Math.PI/2;
+ // hills with the village on them
+ const hill=(x,y,z,r,c)=>add(new THREE.SphereGeometry(r,64,44),M(c),x,y,z);
+ hill(66,-52,112,74,G2);hill(150,-70,150,100,G1);hill(10,-88,260,120,G3);hill(108,-22,60,34,G3);hill(-120,-90,240,120,G2);hill(230,-96,150,130,G2);hill(330,-120,240,170,G3);hill(170,-92,230,125,G3);hill(-60,-96,300,130,G3);
+ for(const[i,x,y,z,ry,k]of[[0,56,17,96,2.7,.8],[4,72,19.5,98,2.9,.8],[2,92,14,92,3.1,.8],[3,44,11,104,2.6,.8],[5,106,9.5,58,3.4,.8],[1,124,20,120,3,.9]])house(i,x,y,z,ry,k);
+ let z=-46;for(let i=0;i<40;i++){const w=16+(i%3?0:.25);const f=add(new THREE.BoxGeometry(.35,2.6+rnd()*.3,1.15),M(['#9a6348','#a56d4e','#8e5a42'][i%3]),17.4,GY+1.2,z);z+=1.75}for(const y of[.9,2])add(new THREE.BoxGeometry(.22,.3,72),M('#8a573f'),17.75,GY+y,-11);
+ const apple=(x,z,k)=>{const g=tree(x,GY,z,k,'#6f7d34');for(let i=0;i<16;i++){const a=rnd()*6.28,e=rnd()*1.4-.4,r=3.05;const m=new THREE.Mesh(new THREE.SphereGeometry(.27,14,10),M('#cf3f2c'));m.position.set(Math.cos(a)*Math.cos(e)*r,6.1+Math.sin(e)*2.6,Math.sin(a)*Math.cos(e)*r);m.castShadow=true;g.add(m)}};
+ apple(26,-22,1.15);apple(38,-2,1.25);apple(25,8,1.1);apple(52,-18,1.2);apple(48,24,1.3);apple(66,6,1.3);
+ lamp(15.4,GY+.1,-14,-Math.PI/2);{const l=new THREE.PointLight('#ffb562',120,30,1.6);l.position.set(13,9,-14);S.add(l)}
+ // the lime trees on the other side, and a dry stone wall
+ for(let i=0;i<8;i++)tree(-17.5-(i%2)*2,GY,-2+i*17,1.35+rnd()*.25,['#b5652f','#a65a2c','#c4763a'][i%3]);
+ for(let i=0;i<5;i++)tree(-40-rnd()*20,GY,20+i*24,1.4,'#b26a35');
+ for(let k=0;k<64;k++)for(let r=0;r<3;r++)add(new THREE.BoxGeometry(1.5,.62,1.35+rnd()*.35),M(['#a89a98','#b8a89f','#97898c'][Math.floor(rnd()*3)]),-15.9+rnd()*.15,GY+.3+r*.62,-50+k*1.62+(r%2)*.7);
+ for(let i=0;i<620;i++){const s=i%4?1:-1,b=add(new THREE.ConeGeometry(.07,.55+rnd()*.7,4),M(['#75823a','#8a9446','#69762f'][i%3]),s*(14.4+rnd()*(s>0?2.6:.9)),GY+.3,-58+rnd()*80);b.rotation.set((rnd()-.5)*.5,rnd()*3,(rnd()-.5)*.5)}
+ for(let i=0;i<150;i++){const s=i%2?1:-1,x=s*(14.5+rnd()*(s>0?2.4:.8)),zz=-54+rnd()*90;const st=add(new THREE.CylinderGeometry(.03,.04,.7,5),M('#6b7a34'),x,GY+.35,zz);add(new THREE.SphereGeometry(.11+rnd()*.08,10,8),M(['#fbf0d8','#e98a5a','#f2c14e'][i%3]),x,GY+.74,zz)}
+ for(let i=0;i<34;i++){const l=add(new THREE.CircleGeometry(.32,7),M(['#c4532e','#d98a3c'][i%2]),(rnd()-.5)*24,GY+.03,-58+rnd()*46);l.rotation.x=-Math.PI/2;l.rotation.z=rnd()*6}
+ for(const[x,y,zz,k]of[[-70,78,240,11],[30,100,260,13]])cloud(x,y,zz,k,'#eab7a2');for(const s of[-1,1]){const l=new THREE.SpotLight('#ffd08a',170,60,.85,1,1.25);l.position.set(s*5.4,3,-25);l.target.position.set(s*8,-2,-50);S.add(l,l.target)}}
+const cam=new THREE.PerspectiveCamera(40,1,.5,700);window.shot=(a,b,f,w,h,ox=0,oy=0,fd=0)=>{if(S.fog&&S.fog.density)S.fog.density=fd||.0105;R.setSize(w,h);cam.aspect=w/h;cam.fov=f;cam.position.set(...a);cam.lookAt(...b);cam.setViewOffset(w,h,ox*w,oy*h,w,h);cam.updateProjectionMatrix();R.render(S,cam)};window.ready=1</script>
