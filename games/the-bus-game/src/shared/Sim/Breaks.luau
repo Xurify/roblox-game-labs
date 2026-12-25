@@ -80,6 +80,9 @@ return function(H: any): any
 			end
 			return
 		end
+		if self.hushed then
+			return
+		end
 		local l = self.plan.legs[self.leg]
 		local n = self.nail
 		if n and n.leg == self.leg and not self.broken and self.dist > n.at * H.length(self) then

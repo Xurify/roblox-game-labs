@@ -479,7 +479,20 @@ function Twist.piece(H: any): any
 			end
 		end
 	end
+	-- in the quiet stretch what counts down stands still
+	local function waits(self: any, dt: number)
+		for n, at in self.burns or {} do
+			self.burns[n] = at + dt
+		end
+		for _, key in { "afraidAt", "gustAt", "mistAt" } do
+			self[key] = self[key] and self[key] + dt
+		end
+	end
 	function Piece.step(self: any, dt: number)
+		if self.hushed and self.twists then
+			waits(self, dt)
+			return
+		end
 		for _, id in if self.twists then self.plan.twists else {} do
 			local f = STEP[id]
 			if f then

@@ -3105,6 +3105,7 @@ local HOLDS = {
 	mend = true,
 	cake = true,
 	wipe = true,
+	pane = true,
 }
 -- the kid in the costume has it
 local function lacks(what: string, n: number): boolean

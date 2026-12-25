@@ -168,7 +168,7 @@ return function(H: any): any
 		end
 	end
 	function Boss.step(self: any, dt: number)
-		if self.bossLeg == self.leg + 1 and not self.warned and self.phase == "road" then
+		if self.bossLeg == self.leg + 1 and not self.warned and self.phase == "road" and not self.hushed then
 			local left = (H.length(self) - self.dist) / math.max(self.speed, 20)
 			if left < 15 then
 				self.warned = true

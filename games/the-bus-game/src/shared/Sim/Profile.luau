@@ -1,6 +1,7 @@
 --!strict
 --[[ Profile: what stays when you leave: coins, parts, how often you brought which kid home, the log book. And the shop.
 No Roblox globals. Everything a loaded save says is checked, so an old or broken one never stops the game. ]]
+local Keepsakes = require("./Keepsakes")
 local Town = require("../Town")
 
 local Profile = {}
@@ -23,6 +24,7 @@ export type Data = {
 	done: { [string]: number }, -- how often you have done which job, up to three: after that nobody explains it any more
 	album: { string }, -- the kids' drawings of you, "badger:3:cocoa:12" = animal, stripe, what for, trip. The newest last
 	set: { [string]: number }, -- the settings, 0 to 1 each. Only what was changed
+	keeps: { string }, -- what kids have left in your bus, the oldest first: Sim/Keepsakes. Never more than there are places
 }
 
 Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
@@ -184,6 +186,7 @@ function Profile.new(): Data
 		done = {},
 		album = {},
 		set = {},
+		keeps = {},
 	}
 end
 
@@ -265,6 +268,7 @@ function Profile.read(raw: any): Data
 		end
 	end
 	Profile.choose(d, raw.set)
+	d.keeps = Keepsakes.read(raw.keeps)
 	d.nikita = if raw.nikita == "driver" or raw.nikita == "boss" then raw.nikita else nil
 	each(raw.kinds, function(k, v)
 		if v == true then
@@ -308,6 +312,12 @@ function Profile.merge(saved: any, session: Data): Data
 		table.insert(d.album, a)
 	end
 	Profile.choose(d, s.set)
+	for _, raw in s.keeps do
+		local k = Keepsakes.unpack(raw)
+		if k then
+			Keepsakes.add(d.keeps, k.what, k.kid, k.look)
+		end
+	end
 	d.nikita = s.nikita or d.nikita
 	return Profile.read(d) -- the limits again
 end

@@ -8,10 +8,13 @@ book, ends and begins runs. Everything else goes to Sim/Trip. No Roblox globals:
   run:act(user, topic, a, b), run:feel(...), run:place(user, at)
   run:step(dt) -> events        as Trip.step
   run.changed(user, data)       set it: this profile has to be saved ]]
+local Keepsakes = require("./Keepsakes")
 local Plan = require("./Plan")
 local Profile = require("./Profile")
+local Rng = require("./Rng")
 local Star = require("./Star")
 local Trip = require("./Trip")
+local Town = require("../Town")
 local Tune = require("./Tune")
 local Twists = require("./Twists")
 
@@ -52,6 +55,7 @@ export type Run = {
 	fuel: number?, -- the tank, from trip to trip
 	friends: { [string]: boolean }, -- the dangers that got a kind answer in this run
 	twist: string?, -- the tester panel wants this one ("" = none)
+	keeps: { string }, -- what hangs in the bus on this trip, from everybody on board. New things come with the next one
 	gift: number?, -- the trip after which Lou has just bolted something on for nothing
 
 	join: (Run, number, Profile.Data, any?) -> (),
@@ -64,6 +68,7 @@ export type Run = {
 	begin: (Run, number) -> (),
 	strangers: (Run, boolean) -> (),
 	prepare: (Run) -> (),
+	testKeeps: (Run, number, string) -> (),
 }
 
 function Run.new(env: any): Run
@@ -79,7 +84,7 @@ function Run.new(env: any): Run
 	self.begun = 0 -- a trip that begins again has the same number as the lost one: this tells them apart
 	self.lead, self.road, self.kids = self.tune.LEAD, "easy", 0
 	self.bolting, self.missing, self.friends = {}, {}, {}
-	self.strange = false
+	self.strange, self.keeps = false, {}
 	Run.prepare(self)
 	return self
 end
@@ -112,6 +117,64 @@ local function parts(self: Run): ({ [string]: boolean }, { [string]: number }, s
 		reached = math.max(reached, o.data.reached)
 	end
 	return all, small, paint, reached
+end
+
+-- what kids have left behind: whose things are seen is decided as for the parts, everybody's count
+local function kept(self: Run): any
+	local lists, have, trips = {}, math.huge, 0
+	for _, o in self.list do
+		table.insert(lists, o.data.keeps)
+		if not o.bot then
+			-- whoever has the least decides whether it is time for something
+			if #o.data.keeps < have then
+				have, trips = #o.data.keeps, o.data.trips
+			end
+		end
+	end
+	self.keeps = Keepsakes.shown(lists)
+	local rng = Rng.new(self.seed * 29 + self.number * 613 + self.begun * 97)
+	return {
+		due = have < math.huge and Keepsakes.due(have, trips, self.tune, rng),
+		have = self.keeps,
+	}
+end
+-- somebody has just given something: it is saved at once, for everybody who brought it home
+local function give(self: Run, kid: string, gift: any)
+	for _, o in self.list do
+		if Keepsakes.add(o.data.keeps, gift.what, kid, gift.look) then
+			self.changed(o.user, o.data)
+		end
+	end
+end
+-- only for the tester panel: "one" more, "all" places, "none". Seen at once
+function Run.testKeeps(self: Run, user: number, how: string)
+	local o = Run.one(self, user)
+	if not o then
+		return
+	end
+	local kids = {}
+	for id, k in Town.KIDS do
+		if Keepsakes.LIKES[k.kind] and k.kind ~= "mouse" then
+			table.insert(kids, id)
+		end
+	end
+	table.sort(kids)
+	local rng = Rng.new(math.floor(self.now * 10))
+	if how == "none" then
+		table.clear(o.data.keeps)
+	else
+		for _ = 1, if how == "all" then 200 else 1 do
+			if how == "all" and #o.data.keeps >= Keepsakes.MOST then
+				break
+			end
+			local kid = rng:pick(kids)
+			local what, look = Keepsakes.choose(kid, o.data.keeps, rng)
+			Keepsakes.add(o.data.keeps, what, kid, look)
+		end
+	end
+	kept(self)
+	self.changed(o.user, o.data)
+	tell(self, "keeps", { list = self.keeps })
 end
 
 -- the bus stands in the workshop, the next trip is written on the door
@@ -169,6 +232,7 @@ function Run.prepare(self: Run)
 		fuel = self.fuel,
 		nikita = self.nikita,
 		gift = self.gift,
+		keep = kept(self),
 		after = old and old.finished and old.plan.trip or nil,
 		homes = if old and old.finished then #old.home else 0,
 		on = self.env.on,
@@ -206,6 +270,7 @@ function Run.hello(self: Run, user: number)
 	local state = self.trip:state()
 	state.coins = o.data.coins
 	state.star = self.star
+	state.keeps = self.keeps
 	state.begun = self.begun
 	state.bolting = {}
 	for id, b in self.bolting do
@@ -620,6 +685,9 @@ function Run.step(self: Run, dt: number): { any }
 					self.changed(o.user, o.data)
 				end
 			end
+		end
+		if e[1] == "bye" and e[2].gift then
+			give(self, e[2].kid, e[2].gift)
 		end
 		if e[1] == "danger" and e[2].step == "right" then
 			local new = false
