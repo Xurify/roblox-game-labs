@@ -201,6 +201,18 @@ local HANDS: { [string]: Hand } = {
 		extra = "oops",
 	},
 }
+-- the 16th hand (docs/look.md): soft charcoal in grey and coral, rubbed, and the page is full from side to side
+HANDS.fam_16 = {
+	tool = "crayon",
+	w = 6,
+	wob = 1.8,
+	skill = 2,
+	at = { 2, 2, 0.96, 0.015 },
+	a = "E58A78",
+	b = "8E8C9C",
+	l = "6E6A78",
+	paper = "FBF3E6",
+}
 -- Lantern House: many kids, each with a hand of its own. The colour of the house comes back in all of them
 local TOOLS = { "crayon", "felt", "water", "pencil", "paint", "chalk" }
 local INKS = { "3E6FA8", "A8485A", "4F8A5B", "7A5BA8", "B0622E", "2F7F86" }
@@ -216,6 +228,8 @@ local FUR: { [string]: string } = {
 	goldfish = "F2A23A",
 	pufferfish = "EBC45A",
 	seahorse = "E58FA0",
+	shark = "A497C6",
+	cow = "B9794F",
 }
 -- the crew, in the colours of their fur
 local CREW: { [string]: string } = {
@@ -535,6 +549,23 @@ local EARS: { [string]: (Page, number, number, number, Col, Col?) -> () } = {
 	hare = function(p, x, y, r, c, l)
 		p:shape(ell(x - r * 0.42, y - r * 1.55, r * 0.24, r * 0.85, 14), c, l, 0.7)
 		p:shape(ell(x + r * 0.42, y - r * 1.55, r * 0.24, r * 0.85, 14), c, l, 0.7)
+	end,
+	-- one soft fin on top that leans back, and two small ones at the cheeks
+	shark = function(p, x, y, r, c, l)
+		p:shape(
+			{ { x - r * 0.45, y - r * 0.7 }, { x + r * 0.35, y - r * 1.75 }, { x + r * 0.5, y - r * 0.7 } },
+			c,
+			l,
+			0.7
+		)
+		for _, s in { -1, 1 } do
+			p:shape(
+				{ { x + s * r * 0.8, y }, { x + s * r * 1.45, y + r * 0.5 }, { x + s * r * 0.8, y + r * 0.55 } },
+				c,
+				l,
+				0.7
+			)
+		end
 	end,
 	fox = function(p, x, y, r, c, l)
 		for _, s in { -1, 1 } do
@@ -996,6 +1027,75 @@ function TOPIC.believed(p, o, a, b)
 	p:head(88, 56, 6, o.kind)
 	p:line({ { 88, 62 }, { 88, 70 } })
 	p:line({ { 0, 71 }, { 100, 71 } }, hex("7E9B4B"), false, 0.8)
+end
+
+-- Two pictures of the story (client/Stories). Lana's: everybody at one table, paw in paw, with a wide smile, and a chair nobody
+-- sits on yet. She is the one with the ears
+function TOPIC.table(p, _, a, b)
+	local list: { any } = {
+		{ 11, 30, 10, "shark" },
+		{ 30, 27, 10.5, "shark" },
+		{ 48, 35, 7.5, "shark" },
+		{ 63, 35, 7.5, "hare" },
+		{ 78, 36, 7.5, "shark" },
+		{ 92, 41, 6, "shark" },
+	}
+	for i, q in list do
+		local x: number, y: number, r: number = q[1], q[2], q[3]
+		p:shape(
+			{ { x - r * 0.5, y + r }, { x + r * 0.5, y + r }, { x + r * 0.8, 58 }, { x - r * 0.8, 58 } },
+			if i % 2 == 1 then a else b
+		)
+		local next_: any = list[i + 1]
+		if next_ then
+			p:line({ { x + r * 0.7, 51 }, { (x + next_[1]) / 2, 54 }, { next_[1] - next_[3] * 0.7, 51 } })
+		end
+	end
+	for _, q in list do
+		p:head(q[1], q[2], q[3], q[4])
+		p:line({
+			{ q[1] - q[3] * 0.5, q[2] + q[3] * 0.36 },
+			{ q[1], q[2] + q[3] * 0.62 },
+			{ q[1] + q[3] * 0.5, q[2] + q[3] * 0.36 },
+		}, DARK, false, 0.4)
+	end
+	p:shape(p:box(2, 56, 96, 6), hex("B8743A"))
+	for i = 0, 6 do
+		p:shape(ell(10 + i * 13.4, 56, 4.4, 1.9, 12), hex("FFF6DC"), nil, 0.5)
+	end
+	for _, x in { 8, 90 } do
+		p:line({ { x, 62 }, { x, 77 } }, hex("B8743A"), false, 1.2)
+	end
+	local chair = hex("E9B44C")
+	p:line({ { 56, 64 }, { 56, 78 } }, chair)
+	p:line({ { 56, 70 }, { 45, 70 }, { 45, 78 } }, chair)
+	p:sun(90, 11, 5, hex("F2C14A"))
+end
+-- Greta's: the ship over the road, herself with her glasses, and one of the crew who saw it too
+function TOPIC.ship(p, o, a, b)
+	p:shape(ell(56, 17, 9, 9, 18), hex("CFE8EC"))
+	p:shape(ell(56, 15, 4, 4, 14), hex("BAA0DE"), nil, 0.6)
+	p:shape(ell(56, 23, 26, 7, 24), hex("7EB0BC"))
+	for i = -2, 2 do
+		p:shape(ell(56 + i * 9, 24, 2, 2, 10), hex("F6CF3E"), nil, 0.5)
+	end
+	for _, x in { 46, 66 } do
+		p:line({ { x, 32 }, { x + (x - 56) * 0.5, 41 } }, hex("F6CF3E"), false, 0.6)
+	end
+	for _, q in { { 8, 10 }, { 22, 22 }, { 92, 8 }, { 90, 34 } } do
+		p:line({ { q[1] - 2, q[2] }, { q[1] + 2, q[2] } }, b, false, 0.6)
+		p:line({ { q[1], q[2] - 2 }, { q[1], q[2] + 2 } }, b, false, 0.6)
+	end
+	p:shape({ { 18, 58 }, { 30, 58 }, { 34, 72 }, { 14, 72 } }, a)
+	p:head(24, 49, 9, o.kind)
+	for _, s in { -1, 1 } do
+		p:line(ell(24 + s * 3.6, 48.5, 2.9, 2.9, 12), DARK, true, 0.4)
+	end
+	p:line({ { 31, 60 }, { 40, 50 } })
+	p:shape({ { 72, 56 }, { 88, 56 }, { 92, 73 }, { 68, 73 } }, hex("F6C22E"))
+	p:beast(80, 46, 10, if o.art then o.art.animals[1] else nil)
+	p:line({ { 71, 60 }, { 62, 50 } })
+	p:line({ { 0, 74 }, { 100, 74 } }, hex("7A7684"), false, 0.8)
 end
 
 function Draw.hand(o: any): Hand

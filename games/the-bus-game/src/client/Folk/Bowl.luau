@@ -19,7 +19,7 @@ local MID: Vector3 = Fins.MID
 -- shares of that time: the ears are folded and the bowl begins to rise, it is over the head and begins to come down, it sits
 local RISE, OVER, SITS = 0.3, 0.5, 0.7
 Bowl.OVER, Bowl.SITS = OVER, SITS
-local FROM, TOP = v3(0, -0.53, -1.74), v3(0, 1.72, 0) -- before the chest, above the hair: from where it sits in the end
+local FROM, TOP = v3(0, -0.56, -1.92), v3(0, 1.72, 0) -- before the chest, above the hair: from where it sits in the end
 local SCARF = Shape.hex("F0B94A") -- the same as Nika's (Kids/Shark)
 
 local function ease(t: number): number
@@ -124,7 +124,7 @@ bits[ALONE] = function(self: any, P: any, u: number, _: number, before: number, 
 		P.R = P.R:Lerp(v3(sh.X + 0.16, sh.Y + 0.62, -0.36), up)
 		P.quick = 260
 	end
-	P.gazeYaw, P.gazePitch = 0, if u < RISE then -0.25 elseif u < OVER then 0.3 else 0
+	P.gazeYaw, P.gazePitch = 0, if u < RISE then -0.12 elseif u < OVER then 0.3 else 0
 	-- first the ears hang down, then they fit
 	P.droop = math.max(P.droop, ease(u / RISE))
 	P.browUp = 0.5

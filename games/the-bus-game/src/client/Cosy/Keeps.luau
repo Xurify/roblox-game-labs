@@ -188,6 +188,39 @@ local function build(parent: Instance, what: string, kid: string, look: number, 
 	end
 end
 
+-- a drawing of the story: topic "table" or "ship" (Draw). wide: in studs. Hangs like the others, looks along -Z. Yields
+function Keeps.story(kid: string, topic: string, wide: number): Model?
+	local _, kind, home = colourOf(kid)
+	local sheet = shape("sheet")
+	local image = once("story " .. topic, function()
+		local w, h = 200, 160
+		local art = { topic = topic, animals = { "bear" }, jerks = {} }
+		local at = Draw.make({ kid = kid, home = home, kind = kind, look = 1, art = art }, w, h, Pace.rest)
+		return Paint.image(w, h, function(x: number, y: number)
+			local r, g, b = at(x, y)
+			return r, g, b, 1
+		end)
+	end)
+	if not sheet then
+		return nil
+	end
+	local model = Instance.new("Model")
+	model.Name = "Drawing"
+	local size = wide / Shapes.SHEET.X
+	local paper = Mesh.place(sheet, CFrame.identity, model, size)
+	paper.CastShadow = false
+	Carve.dress(paper, image)
+	local pin = shape("pin")
+	for side = -1, 1, 2 do
+		if pin then
+			local p = Mesh.place(pin, cf(side * 0.42 * size, 0.34 * size, 0), model, size)
+			p.CastShadow, p.Color = false, if side > 0 then CREAM else Color3.fromRGB(217, 96, 75)
+		end
+	end
+	model.WorldPivot = CFrame.identity
+	return model
+end
+
 function Keeps.new(parent: Instance): Keeps
 	local folder = Instance.new("Folder")
 	folder.Name = "Keepsakes"

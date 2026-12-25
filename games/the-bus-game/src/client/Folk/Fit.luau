@@ -51,19 +51,20 @@ function Fit.top(rig: any): (number, number)
 end
 -- Seated there is an arm of leather on one side and the cheek of the bench or the paws of a neighbor on the other.
 -- How far a tail has to swing back so that it stays on its own cushion. at: its joint, mid and size: the box round it
-Fit.ROOM = 1.02
+Fit.ROOM, Fit.BEHIND = 1.08, 1.44 -- to the side, and back to where the stuffing begins
 function Fit.tail(at: Vector3, mid: Vector3, size: Vector3): number
 	local way = if mid.X >= 0 then -1 else 1
 	for i = 0, 24 do
 		local a = i / 24 * 1.5
-		local far = 0
+		local far, back = 0, 0
 		for x = -1, 1, 2 do
 			for z = -1, 1, 2 do
 				local p = mid + v3(size.X * x, 0, size.Z * z) / 2
 				far = math.max(far, math.abs(at.X + p.X * cos(a) + way * p.Z * sin(a)))
+				back = math.max(back, at.Z - way * p.X * sin(a) + p.Z * cos(a))
 			end
 		end
-		if far <= Fit.ROOM then
+		if far <= Fit.ROOM or back >= Fit.BEHIND then
 			return way * a
 		end
 	end
