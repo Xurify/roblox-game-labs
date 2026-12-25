@@ -3,6 +3,7 @@
 --[[ Yard: everything around a house. Ground, paving, fences, trees, lamps, neighbours and the hills far behind.
 The same frame as House: x to the right, y up from the ground, z towards the bus; the kerb is at z = 15. ]]
 local Client = script.Parent.Parent.Parent
+local Leaf = require(Client.Kit.Leaf)
 local Mesh = require(Client.Kit.Mesh)
 local Carve = require(Client.Road.Kit.Carve)
 local Craft = require(script.Parent.Craft)
@@ -22,6 +23,7 @@ Yard.KERB = 15
 Yard.X0, Yard.X1, Yard.Z1 = -112, 104, -198 -- what BusPlan.STOP leaves for a place, in this frame
 Yard.LIGHT = c(255, 186, 104)
 local GRASS, GRASS2, DRY = c(140, 172, 74), c(98, 146, 70), c(206, 188, 96)
+local PALE, SUNNY = c(156, 170, 146), c(232, 206, 128)
 
 local function smooth(a: number, b: number, x: number): number
 	local t = math.clamp((x - a) / (b - a), 0, 1)
@@ -80,6 +82,9 @@ function Yard.ground(s: Set, land: (x: number, z: number) -> number, paint: ((x:
 			if own then
 				col = own
 			end
+			-- behind the houses the slopes get paler with every hill, and light lies on their tops
+			local far, up = smooth(-46, -170, z), smooth(4, 34, y)
+			col = col:Lerp(PALE, 0.42 * far):Lerp(SUNNY, 0.2 * up)
 			ids[j][i] = b:vert(v3(x, y - 0.06, z), vary(col, 1 + n * 0.1))
 		end
 		Craft.rest()
@@ -160,7 +165,8 @@ end
 -- ---------------------------------------------------------------- what grows
 -- a clump of leaves: a dark rough ball that is covered with single leaves, like scales, each a little lifted
 function Yard.clump(b: B, at: Vector3, size: Vector3, col: Color3, leaves: number, seed: number, detail: number?)
-	b:blob(size * 0.94, detail or 2, cf(at) * ang(0, seed, 0), vary(col, 0.86), Mesh.rough(0.08, 1.9, seed))
+	local from = #b.p + 1
+	b:blob(size * 0.94, detail or 2, cf(at) * ang(0, seed, 0), vary(col, 0.95), Mesh.rough(0.08, 1.9, seed))
 	local r0 = (size.X + size.Y + size.Z) / 6
 	local long = math.clamp(4.1 * r0 / math.sqrt(math.max(leaves, 1)), 0.32, 0.72)
 	for i = 1, leaves do
@@ -180,14 +186,15 @@ function Yard.clump(b: B, at: Vector3, size: Vector3, col: Color3, leaves: numbe
 		local wide = out:Cross(d).Unit
 		local p = at + d * size / 2 * (0.93 + hash(i, 8) * 0.12)
 		local l = long * (0.8 + hash(i, 5) * 0.5)
-		local k = vary(col, 0.9 + hash(i, 6) * 0.14 + d.Y * 0.14)
-		local a = b:vert(p - out * l * 0.5, vary(k, 0.8))
+		local k = vary(col, 0.95 + hash(i, 6) * 0.1)
+		local a = b:vert(p - out * l * 0.5, vary(k, 0.93))
 		local m1 = b:vert(p + wide * l * 0.36 + d * 0.03, k)
 		local m2 = b:vert(p - wide * l * 0.36 + d * 0.03, k)
-		local e = b:vert(p + out * l * 0.62 + d * 0.1, vary(k, 1.16))
+		local e = b:vert(p + out * l * 0.62 + d * 0.1, vary(k, 1.05))
 		Carve.tri(b, a, m1, m2, d)
 		Carve.tri(b, m1, e, m2, d)
 	end
+	Leaf.paint(b, from, at, size.Y / 2)
 end
 
 export type Tree = {
@@ -245,13 +252,13 @@ function Yard.tree(s: Set, at: Vector3, o: Tree?)
 			b,
 			top + v3(cos(a) * r, (({ 0.02, 0.2, 0.34 })[ring + 1] + (hash(seed, i) - 0.5) * 0.08) * tall, sin(a) * r),
 			v3(size, size * 0.82, size),
-			vary(col, 0.9 + hash(i, seed + 2) * 0.2),
+			vary(col, 0.94 + hash(i, seed + 2) * 0.14),
 			q.leaves or 110,
 			seed * 7 + i,
 			2
 		)
 	end
-	b:shade({ low = 0.58, high = 1.12, under = 0.3, grain = 0.08, tint = c(60, 84, 60) })
+	b:shade({ low = 0.8, high = 1.1, under = 0.16, grain = 0.05 })
 	s:lay("leaf", b, cf(at))
 	local fruit = q.fruit
 	if fruit then
@@ -281,7 +288,7 @@ function Yard.bush(s: Set, at: Vector3, r: number, col: Color3?, bloom: Color3?,
 			1
 		)
 	end
-	b:shade({ low = 0.6, high = 1.1, under = 0.3, grain = 0.08 })
+	b:shade({ low = 0.78, high = 1.08, under = 0.16, grain = 0.05 })
 	s:lay("leaf", b, cf(at))
 	if bloom then
 		local f = Craft.new()
@@ -609,14 +616,16 @@ function Yard.hills(s: Set, land: (x: number, z: number) -> number, o: Hills?)
 				)
 			end
 		else
+			local from = #b.p + 1
 			b:blob(v3(k * 1.7, k * 1.5, k * 1.7), 2, cf(x, y + k * 1.4, z), col, Mesh.rough(0.07, 2, i))
 			b:blob(
 				v3(k * 1.1, k, k * 1.1),
 				2,
 				cf(x + k * 0.5, y + k * 1.1, z + k * 0.3),
-				vary(col, 1.1),
+				vary(col, 1.04),
 				Mesh.rough(0.07, 2, i + 3)
 			)
+			Leaf.paint(b, from, v3(x, y + k * 1.4, z), k * 0.8)
 		end
 	end
 	for i = 1, q.houses or 7 do
@@ -635,8 +644,24 @@ function Yard.hills(s: Set, land: (x: number, z: number) -> number, o: Hills?)
 		local roof = ({ c(166, 82, 70), c(110, 84, 110), c(84, 116, 118) })[1 + i % 3]
 		b:box(v3(w, h, d), 0.05, at * cf(0, h / 2, 0), wall)
 		b:extrude({ v2(w * 0.62, 0), v2(0, w * 0.62), v2(-w * 0.62, 0) }, d + 1.4, 0.05, at * cf(0, h, 0), roof)
+		-- the lines of painted boards, rows of tiles, a door and frames round the windows: no house is one flat colour
+		for r = 1, 3 do
+			b:box(v3(w + 0.08, 0.12, d + 0.08), 0.02, at * cf(0, h * r / 4, 0), vary(wall, 0.84))
+			for side = -1, 1, 2 do
+				local t = r / 4
+				b:box(
+					v3(0.7, 0.14, d + 1.5),
+					0.02,
+					at * cf(side * w * 0.62 * (1 - t), h + w * 0.62 * t, 0) * ang(0, 0, -side * pi / 4),
+					vary(roof, if r == 2 then 1.14 else 0.84)
+				)
+			end
+		end
+		b:box(v3(1.5, 2.9, 0.14), 0.03, at * cf(0, 1.45, d / 2 + 0.03), vary(roof, 0.8))
 		b:box(v3(1.2, 4, 1.2), 0.04, at * cf(w * 0.24, h + w * 0.42, 0), c(170, 104, 86))
 		for k = -1, 1, 2 do
+			b:box(v3(1.8, 2.3, 0.1), 0.02, at * cf(k * w * 0.24, h * 0.5, d / 2 + 0.02), c(244, 230, 204))
+			b:box(v3(0.1, 2.3, 1.8), 0.02, at * cf(w / 2 + 0.02, h * 0.5, k * 1.7), c(244, 230, 204))
 			g:box(v3(1.3, 1.8, 0.1), 0.02, at * cf(k * w * 0.24, h * 0.5, d / 2 + 0.05), c(248, 178, 98))
 			g:box(v3(0.1, 1.8, 1.3), 0.02, at * cf(w / 2 + 0.05, h * 0.5, k * 1.7), c(248, 178, 98))
 		end

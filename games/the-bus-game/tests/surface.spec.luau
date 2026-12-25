@@ -91,7 +91,7 @@ local function engine(o)
 		end,
 	}
 	local store = {
-		Shared = { Sim = { Surfaces = Surfaces } },
+		Shared = { Sim = { Surfaces = Surfaces, SoftLight = require("../src/shared/Sim/SoftLight") } },
 		GetAttribute = function(_, k)
 			return attributes[k]
 		end,
@@ -143,6 +143,7 @@ local function engine(o)
 			require = function(x)
 				return x
 			end,
+			Color3 = R.Color3,
 			Enum = R.Enum,
 			Vector2 = R.Vector2,
 			Content = {

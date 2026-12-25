@@ -98,10 +98,10 @@ do
 		sun = if road.scene and road.scene.land.light.sun
 			then { road.scene.land.light.sun.X, road.scene.land.light.sun.Y, road.scene.land.light.sun.Z }
 			else { -0.4, 0.5, 0.4 },
-		ambient = "#" .. lighting.Ambient:ToHex(),
-		outdoor = "#" .. lighting.OutdoorAmbient:ToHex(),
+		ambient = "#" .. (lighting.Ambient or R.Color3.new()):ToHex(),
+		outdoor = "#" .. (lighting.OutdoorAmbient or R.Color3.new()):ToHex(),
 		power = lighting.Brightness,
-		sky = "#" .. (road.sky or R.Color3.fromHex("E9C48E")):ToHex(),
+		sky = "#" .. (road.scene and road.sky or R.Color3.fromHex("F0B28E")):ToHex(),
 		air = if road.scene then "#" .. road.scene.land.light.air:ToHex() else "#E9C48E",
 		sunColor = if road.scene then "#" .. road.scene.land.light.moonColor:ToHex() else "#FFD9A0",
 	}
@@ -168,4 +168,8 @@ if STOP then
 	end
 end
 fs.writeFile(OUT, "window.WORLD=" .. serde.encode("json", { shapes = shapes, parts = list, light = light }))
-print(#list .. " parts, " .. #shapes .. " shapes, " .. triangles .. " triangles")
+local most = 0
+for _, s in shapes do
+	most = math.max(most, #s.f // 3)
+end
+print("largest shape " .. most .. ", " .. #list .. " parts, " .. #shapes .. " shapes, " .. triangles .. " triangles")

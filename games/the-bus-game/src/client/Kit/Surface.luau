@@ -23,7 +23,7 @@ Surface.light = Surfaces.LIGHT
 local KEY = "Surface" -- the attribute with the kind: copies keep it, so a new version finds them all
 
 local skins: { [string]: SurfaceAppearance } = {}
-local kept: { EditableImage } = {} -- let go and they turn white
+Surface.pictures = {} :: { EditableImage } -- let go and they turn white
 local N = 16
 local CREAM = Color3.fromRGB(255, 236, 208)
 local started, ready = false, false
@@ -32,7 +32,7 @@ local listeners: { () -> () } = {}
 local function even(r: number, g: number, b: number, a: number): Content
 	local image = AssetService:CreateEditableImage({ Size = Vector2.new(N, N) })
 	assert(image, "no memory for a picture")
-	table.insert(kept, image)
+	table.insert(Surface.pictures, image)
 	local pixels = buffer.create(N * N * 4)
 	for i = 0, N * N - 1 do
 		buffer.writeu32(pixels, i * 4, a * 0x1000000 + b * 0x10000 + g * 0x100 + r)
