@@ -368,6 +368,20 @@ return function(t)
 		t.eq(worn(p), nil, "half of the game would wear it")
 	end)
 
+	t.test("the first one is stopped in the middle: the others go on after some seconds", function()
+		local w = engine({ never = true })
+		w.task.spawn(w.Surface.start)
+		table.clear(w.sleeping) -- whoever slept never wakes up
+		local through = false
+		w.task.spawn(function()
+			w.Surface.start()
+			through = true
+		end)
+		t.ok(not through, "nobody waited")
+		w.go(8)
+		t.ok(through, "waits for ever")
+	end)
+
 	t.test("the switch works while the game runs, but only in Studio", function()
 		local w = engine({ attributes = { SurfaceVersion = "B" } })
 		w.go(1)
