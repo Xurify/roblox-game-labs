@@ -64,7 +64,7 @@ The standard first-trip command above exited 0. It returned to the workshop in 2
 
 The seven cues of the dive (`to_dive`, `to_surface`, `sub_creak`, `danger_lantern*`) were measured alone on 2026-12-24 with `SHOW=danger_lantern,sub_creak,to_dive,to_surface bash scripts/demo.sh Sounds 60`. Their attack column is an upper bound, taken from the rows above that use the same recordings.
 
-The cues of the six later dangers (`danger_sub_*`, `danger_other_*`, `danger_boots_*`, `danger_station*`, `danger_eye*`, `danger_light*`) were measured the same way on 2026-12-25, with the same upper bound for the attack. Four of them begin late on purpose or softly (`danger_sub_nod`, `danger_station_lick`, `danger_eye_off`, `danger_light`): none of them answers a key. `danger_light` was made louder after this measurement and has to be measured again.
+The cues of the six later dangers (`danger_sub_*`, `danger_other_*`, `danger_boots_*`, `danger_station*`, `danger_eye*`, `danger_light*`) were measured the same way on 2026-12-25, with the same upper bound for the attack. Four of them begin late on purpose or softly (`danger_sub_nod`, `danger_station_lick`, `danger_eye_off`, `danger_light`): none of them answers a key. `danger_light` was measured again after it was made louder.
 
 One row per cue. Includes sign names and dispatch targets, dynamic item and dialogue names, automatic beds and passenger variants. The folk/ prefix distinguishes the separate passenger book. The 497 rows include 326 bus events, 38 UI aliases, 107 passenger variants and 26 continuous loops. Of the 471 short cues, 395 combine multiple cuts and 76 use one cut. No cue is synthesized or left silent. Names may share a mix. Actor requests such as a scared hare resolve to a voice variation before playback. Future dangers outside the current trip rotation do not count as calls.
 
@@ -202,9 +202,12 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `danger_eye` | Hands | Big Eye / sign | very large, very calm | giant, bubbles | layered | -26.8 / -22.4 | 9.7 / - | 1/128 @ 0.080168 | 30 | - | pass |
 | `danger_eye_look` | Hands | Big Eye / wrong | it leans against the glass | creak, boom | layered | -28.4 / -22.4 | 9.8 / - | 1/128 @ 0.057441 | 30 | - | pass |
 | `danger_eye_off` | Hands | Big Eye / right | it sinks away | slosh | single | -31.0 / -21.5 | 100.7 / - | 4/128 @ 0.028164 | 30 | - | late |
-| `danger_light` | Hands | Two lights / sign | a foghorn, far off | siren | single | -43.5 / -37.5 | 209.8 / - | 3/128 @ 0.005801 | 30 | - | late |
 | `danger_light_right` | Hands | Two lights / right | the real one greets | handbell, handbell | layered | -27.0 / -17.8 | 10.1 / - | 35/128 @ 0.038412 | 30 | - | pass |
 | `danger_light_scrape` | Hands | Two lights / wrong | stone along the hull | chain, thud | layered | -29.8 / -26.3 | 17.1 / - | 1/128 @ 0.039020 | 30 | - | pass |
+| `danger_light` | Hands | Two lights / sign | a foghorn, far off | siren | single | -35.6 / -29.6 | 307.0 / - | 3/128 @ 0.014364 | 30 | - | late |
+| `danger_otherbus` | Hands | Other Bus / sign | a low horn, then air brakes | oldhorn, airbrake | layered | -32.6 / -23.0 | 23.3 / - | 4/128 @ 0.020727 | 30 | - | pass |
+| `danger_substitute` | Hands | Substitute / sign | a key turns, a door, chatter | turnkey, doorclunk, chatter | layered | -29.4 / -21.0 | 60.5 / - | 6/128 @ 0.029062 | 30 | - | late |
+| `danger_boots` | Hands | Wet prints / sign | two heavy wet steps, a creak | foot, puddle, foot, creak | layered | -26.3 / -15.4 | 23.4 / - | 2/128 @ 0.025357 | 30 | - | pass |
 | `danger_lantern` | Hands | Lantern Fish / sign | something very big, far away | boom, creak | layered | -24.7 / -19.2 | 16.7 / - | 1/128 @ 0.093627 | 0 | - | pass |
 | `danger_lantern_near` | Hands | Lantern Fish / here | it comes to look | bubbles, boom | layered | -27.5 / -21.5 | 17.5 / - | 1/128 @ 0.036440 | 20 | - | pass |
 | `danger_lantern_by` | Hands | Lantern Fish / dark | it passes | bubbles, slosh | layered | -31.2 / -21.5 | 23.9 / - | 3/128 @ 0.022178 | 20 | - | pass |

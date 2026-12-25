@@ -573,6 +573,11 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 				s:corners(b, h, grey(0.95), true, uv, if j[5] == 1 then nil else 4, if j[5] == 1 then 4 else nil)
 			end
 		end
+		if j[5] == 3 then
+			-- the two halves of the roof end a hair before the middle: a strip above that slit, else one sees the sky as a black crack
+			local front, back = s:at(s:front(0), Skin.WALL + 1), s:at(s:back(0), Skin.WALL + 1)
+			b:box(v3(0.3, 0.01, back.Z - front.Z), 0, cf(0, front.Y + 0.02, (front.Z + back.Z) / 2), grey(1))
+		end
 		tint(b, j[3])
 		local part = Carve.set(b, nil, CFrame.identity, { smooth = 60, name = j[1] })
 		if part then
