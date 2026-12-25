@@ -13,9 +13,17 @@ ctx.part, ctx.parts = tonumber(process.args[2]) or 0, tonumber(process.args[3]) 
 local passed, failed = 0, {}
 local t = { current = "" }
 
--- the slowest file is shared out test by test: every part runs its own ones
-local SPLIT =
-	{ ["trip.spec.luau"] = true, ["guide.spec.luau"] = true, ["plan.spec.luau"] = true, ["faults.spec.luau"] = true }
+-- the slowest files are shared out test by test: every part runs its own ones
+local SPLIT = {
+	["trip.spec.luau"] = true,
+	["guide.spec.luau"] = true,
+	["plan.spec.luau"] = true,
+	["faults.spec.luau"] = true,
+	["endless.spec.luau"] = true,
+	["sky.spec.luau"] = true,
+	["stories.spec.luau"] = true,
+	["difficulty.spec.luau"] = true,
+}
 local nth = 0
 function t.test(name, fn)
 	nth += 1
