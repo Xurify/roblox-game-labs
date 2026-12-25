@@ -11,97 +11,32 @@ server and the simulated crews (Sim/Crews) both play it. What is told with which
   trip:join(member), trip:leave(user)
   trip:state(user) -> State
   trip.finished / trip.over                         it stands in the workshop again / the run has ended ]]
-local Ail = require("./Ail") :: (any) -> any
-local Air = require("./Air") :: (any) -> any
 local Config = require("../Config")
 local Course = require("./Course") :: any
 local Rng = require("./Rng")
-local Blimp = require("./Blimp") :: (any) -> any
-local Bold = require("./Bold") :: (any) -> any
 local Both = require("./Both") :: any
-local Boss = require("./Boss") :: (any) -> any
-local Breaks = require("./Breaks") :: (any) -> any
 local Buttons = require("./Buttons") :: (any, any) -> any
-local Calls = require("./Calls") :: (any) -> any
-local Check = require("./Check") :: (any) -> any
-local Clash = require("./Clash") :: (any) -> any
-local Cloth = require("./Cloth") :: (any) -> any
-local Drawing = require("./Drawing") :: any
-local Frozen = require("./Frozen") :: (any) -> any
-local Hatch = require("./Hatch") :: (any) -> any
-local Strange = require("./Strange") :: (any) -> any
-local Hum = require("./Hum") :: any
-local Keepsakes = require("./Keepsakes") :: any
-local Kind = require("./Kind") :: (any) -> any
 local Kyuti = require("./Kyuti")
-local Leaver = require("./Leaver") :: (any) -> any
-local Lock = require("./Lock") :: (any) -> any
-local Loose = require("./Loose") :: (any) -> any
-local Panel = require("./Panel") :: (any) -> any
-local Paws = require("./Paws") :: (any) -> any
 local Papers = require("./Papers")
-local Lull = require("./Lull") :: (any) -> any
 local Mess = require("./Mess") :: any
-local Petrol = require("./Petrol") :: (any) -> any
-local Pranks = require("./Pranks") :: (any) -> any
+local Pieces = require("./Pieces") :: (any) -> any
 local Reach = require("./Reach")
-local Rest = require("./Rest") :: (any) -> any
-local Rover = require("./Rover") :: (any) -> any
-local Shelf = require("./Shelf") :: (any) -> any
-local Silly = require("./Silly") :: (any) -> any
 local Stories = require("./Stories") :: any
 local Tells = require("./Tells") :: any
-local Thief = require("./Thief") :: (any) -> any
 local Town = require("../Town")
 local Tune = require("./Tune")
-local Turns = require("./Turns") :: (any) -> any
-local Twist = require("./Twist") :: any
 
 local Trip = {}
 Trip.__index = Trip
 
--- The pieces of part B, each in a file of its own. H is what they may use from here. A piece that is switched off in
--- Config.PART_B is never asked
+-- The pieces of part B (Sim/Pieces). H is what they may use from here
 local H = {} :: any
-local MESS = Mess.piece(H)
-local PIECES: { { id: string, piece: any } } = {
-	{ id = "thief", piece = Thief(H) },
-	{ id = "pranks", piece = Pranks(H) },
-	{ id = "kind", piece = Kind(H) },
-	{ id = "frozen", piece = Frozen(H) },
-	{ id = "petrol", piece = Petrol(H) },
-	{ id = "tyre", piece = Breaks(H) },
-	{ id = "rest", piece = Rest(H) },
-	{ id = "boss", piece = Boss(H) },
-	{ id = "turns", piece = Turns(H) },
-	{ id = "leaver", piece = Leaver(H) },
-	{ id = "calls", piece = Calls(H) },
-	{ id = "air", piece = Air(H) },
-	{ id = "blimp", piece = Blimp(H) },
-	{ id = "twists", piece = Twist.piece(H) },
-	{ id = "check", piece = Check(H) },
-	{ id = "shelf", piece = Shelf(H) }, -- before loose: "pick" and "own" are asked here first
-	{ id = "panel", piece = Panel(H) },
-	{ id = "silly", piece = Silly(H) },
-	{ id = "lock", piece = Lock(H) },
-	{ id = "loose", piece = Loose(H) },
-	{ id = "rover", piece = Rover(H) },
-	{ id = "bold", piece = Bold(H) },
-	{ id = "tells", piece = Tells.piece(H) },
-	{ id = "ail", piece = Ail(H) },
-	{ id = "clash", piece = Clash(H) },
-	{ id = "strange", piece = Strange(H) },
-	{ id = "mess", piece = MESS },
-	{ id = "draw", piece = Drawing.piece(H) }, -- before keeps: a kid with a picture of its own leaves nothing else
-	{ id = "stories", piece = Stories.piece(H) },
-	{ id = "keeps", piece = Keepsakes.piece(H) },
-	{ id = "lull", piece = Lull(H) }, -- after everybody who plans something on a road
-	{ id = "hatch", piece = Hatch(H) }, -- after lull and stories: it takes a road that nobody else wants
-	{ id = "cloth", piece = Cloth(H) },
-	{ id = "hum", piece = Hum.piece(H) },
-	{ id = "paws", piece = Paws(H) }, -- after the others: whoever let go in this step has let go
-}
+local MESS: any = nil
+local PIECES = Pieces(H)
 for _, p in PIECES do
+	if p.id == "mess" then
+		MESS = p.piece
+	end
 	if
 		p.id == "panel"
 		or p.id == "silly"
@@ -307,6 +242,7 @@ export type Trip = {
 	squeakAt: number,
 	frontAt: number,
 	backAt: number,
+	motherAt: number?, -- trip 1: when Nika's mother says her second line
 	rushLeg: number,
 	stopWaveBy: { [number]: boolean },
 	emptyChoreAt: number,
@@ -1156,6 +1092,12 @@ local function courage(self: Trip, dt: number)
 		end
 	end
 	curled(self, dt)
+	if self.motherAt and self.t > self.motherAt then
+		self.motherAt = nil
+		if self.phase == "stop" then
+			say(self, "fam_shk_04", "family")
+		end
+	end
 	-- the light goes on again by itself, so nobody can leave the others in the dark
 	if self.litAt and self.t > self.litAt and not (self.danger and self.danger.id == "lanternfish") then
 		self.litAt, self.lit = nil, true
@@ -2946,7 +2888,13 @@ local function stopStep(self: Trip)
 			local home = stop.home or "lantern"
 			goHome(self, r, home, true)
 			self.offAt = t + self.tune.OFF
-			if not self.greeted and not r.alien then
+			if self.plan.trip == 1 and home == "fam_16" and not self.greeted and not r.alien then
+				-- the first evening: here one meets the family of the story. Their mother calls both by name, and then she says
+				-- something to you
+				self.greeted = true
+				self.motherAt = t + 4.2
+				say(self, "fam_shk_03", "family")
+			elseif not self.greeted and not r.alien then
 				self.greeted = true
 				local late = self.lead < 25
 				local fish = not late and not self.plan.all and Town.HOMES[home] ~= nil and Town.HOMES[home].wet == true
@@ -3851,7 +3799,9 @@ local function workshopStep(self: Trip)
 	end
 	pieces(self, "rest")
 	if self.ropeAt then
-		if self.t > self.ropeAt then
+		-- the gate stays down until everybody has a town to drive into, but nobody waits for ever (`unbuilt`: server/Trip)
+		local wait = if (self :: any).unbuilt then self.tune.TOWN_WAIT else 0
+		if self.t > self.ropeAt + wait then
 			self.ropeAt = nil
 			legStart(self, 1)
 		end
@@ -4549,7 +4499,7 @@ local function use(self: Trip, m: Member, job: string)
 			charges(self)
 		end
 	elseif kind == "window" and n and self.windows[n] then
-		if not near(self, m, bus.WINDOWS[n].at.Position, 5) then
+		if not near(self, m, bus.WINDOWS[n].at.Position, 4) then
 			return no()
 		end
 		local d = self.danger
@@ -4578,7 +4528,7 @@ local function use(self: Trip, m: Member, job: string)
 			end
 		end
 	elseif kind == "curtain" and n and self.windows[n] then
-		if not near(self, m, bus.WINDOWS[n].at.Position, 5) then
+		if not near(self, m, bus.WINDOWS[n].at.Position, 4) then
 			return no()
 		end
 		if self.danger and self.danger.n == n then
@@ -4713,6 +4663,7 @@ for name, f in
 		lies = lies,
 		byId = byId,
 		dangerEnd = dangerEnd,
+		plop = plop,
 		length = Trip.length,
 		pull = Trip.pull,
 		openJobs = Trip.openJobs,
@@ -4734,8 +4685,19 @@ do
 end
 
 -- what the driver reaches without getting up
-local AT_WHEEL: { [string]: boolean } =
-	{ horn = true, bell = true, row = true, shut = true, red = true, lock = true, lean = true }
+local AT_WHEEL: { [string]: boolean } = {
+	horn = true,
+	bell = true,
+	row = true,
+	shut = true,
+	red = true,
+	lock = true,
+	lean = true,
+	head = true,
+	wipers = true,
+	bolt = true,
+	radio = true,
+}
 local function obey(self: Trip, user: number, topic: any, a: any, b: any)
 	local m = self.members[user]
 	if not m or m.late or type(topic) ~= "string" then

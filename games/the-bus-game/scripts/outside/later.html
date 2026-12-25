@@ -1,0 +1,24 @@
+<!doctype html><body style="margin:0;background:#000"><script src="three.min.js"></script><script src="DATA"></script><script>
+const W=innerWidth,H=innerHeight,R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;document.body.append(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(window.SKY||'#a9bccb').convertSRGBToLinear();
+S.add(new THREE.HemisphereLight('#fff1df','#8d7763',.72));
+const sun=new THREE.DirectionalLight('#ffe2b8',.75);sun.position.set(-24,34,-12);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:110});sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;S.add(sun);
+for(const z of[-14,-6,2,10,17]){const l=new THREE.PointLight('#ffd49e',.42,18,1.4);l.position.set(0,8.4,z);S.add(l)}
+const lin=(r,g,b)=>new THREE.Color(r,g,b).convertSRGBToLinear();
+function geo(e){const p=e.p,f=e.f,c=e.c,n=f.length/3,N=[],key=[],m=new Map(),co=Math.cos((e.smooth||35)*Math.PI/180);
+for(let i=0;i<p.length/3;i++)key[i]=Math.round(p[i*3]/4)+','+Math.round(p[i*3+1]/4)+','+Math.round(p[i*3+2]/4);
+const V=q=>new THREE.Vector3(p[q*3],p[q*3+1],p[q*3+2]);
+for(let i=0;i<n;i++){const[a,b,d]=[f[i*3]-1,f[i*3+1]-1,f[i*3+2]-1];const A=V(a),v=V(b).sub(A).cross(V(d).sub(A));N[i]={v,u:v.clone().normalize()};for(const q of[a,b,d]){const k=key[q];(m.get(k)||m.set(k,[]).get(k)).push(i)}}
+const P=new Float32Array(n*9),Q=new Float32Array(n*9),C=new Float32Array(n*9);
+for(let i=0;i<n;i++)for(let j=0;j<3;j++){const q=f[i*3+j]-1,o=i*9+j*3,s=new THREE.Vector3();for(const g of m.get(key[q]))if(N[g].u.dot(N[i].u)>=co)s.add(N[g].v);s.normalize();P.set([p[q*3]/1000,p[q*3+1]/1000,p[q*3+2]/1000],o);Q.set([s.x,s.y,s.z],o);const t=lin(c[q*3]/255,c[q*3+1]/255,c[q*3+2]/255);C.set([t.r,t.g,t.b],o)}
+const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(Q,3));G.setAttribute('color',new THREE.BufferAttribute(C,3));return G}
+function add(e,to){const o={roughness:.88,side:THREE.DoubleSide};if(e.t>0){o.transparent=true;o.opacity=1-e.t;o.depthWrite=false}
+let m;const neon=/Neon/.test(e.mat||'');
+if(e.p){o.vertexColors=true;m=new THREE.Mesh(geo(e),neon?new THREE.MeshBasicMaterial({vertexColors:true,transparent:e.t>0,opacity:1-(e.t||0)}):new THREE.MeshStandardMaterial(o))}
+else{o.color=lin(...e.col);if(neon){delete o.roughness}const g=e.round?new THREE.SphereGeometry(e.box[0]/2,24,16):e.roll?new THREE.CylinderGeometry(e.box[1]/2,e.box[1]/2,e.box[0],24).rotateZ(Math.PI/2):new THREE.BoxGeometry(...e.box);
+m=new THREE.Mesh(g,neon?new THREE.MeshBasicMaterial(o):new THREE.MeshStandardMaterial(o));const a=e.at;m.matrixAutoUpdate=false;m.matrix.set(a[3],a[4],a[5],a[0],a[6],a[7],a[8],a[1],a[9],a[10],a[11],a[2],0,0,0,1)}
+m.castShadow=m.receiveShadow=!(e.t>0.05)&&!neon;m.name=e.name;to.add(m)}
+const bus=new THREE.Group();S.add(bus);STILL.forEach(e=>add(e,bus));
+let mine;const cam=new THREE.PerspectiveCamera(60,W/H,.15,1500);
+window.shot=n=>{const s=SCENES[n];if(mine)S.remove(mine);mine=new THREE.Group();s.parts.forEach(e=>add(e,mine));S.add(mine);bus.visible=!s.alone;
+cam.fov=s.fov;cam.updateProjectionMatrix();cam.position.set(...s.from);cam.lookAt(...s.at);R.render(S,cam)};window.ready=1</script>

@@ -97,6 +97,21 @@ return function(t)
 		pass(3)
 		t.eq(trip.phase, "road")
 	end)
+	t.test("the gate waits for a computer that still builds the town, but never for ever", function()
+		local trip, pass = new({ 1 })
+		trip.unbuilt = true
+		drive(trip, 1)
+		pass(10)
+		t.eq(trip.phase, "workshop", "nobody drives into nothing")
+		trip.unbuilt = false
+		pass(1)
+		t.eq(trip.phase, "road")
+		trip, pass = new({ 1 })
+		trip.unbuilt = true
+		drive(trip, 1)
+		pass(Tune.TOWN_WAIT + 4)
+		t.eq(trip.phase, "road", "stuck in the hall")
+	end)
 	t.test("a button that is shown is never refused: windows and curtains from every place in the aisle", function()
 		local trip = new({ 1 })
 		local places = 0
@@ -106,7 +121,7 @@ return function(t)
 				for z = -19, 19, 0.5 do
 					-- the way Hands.luau measures it: the middle of the body is 3 above the floor
 					local d = vector.create(at.X - x, (at.Y - 3) * 0.4, at.Z - z)
-					if vector.magnitude(d) < 9 then
+					if vector.magnitude(d) < 7.6 then -- WINDOW_REACH in Ride.luau
 						places += 1
 						trip:place(1, vector.create(x, 0, z))
 						trip.windows[n].open = true

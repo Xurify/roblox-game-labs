@@ -9,6 +9,7 @@ local Path = require(script.Parent.Path)
 export type Glow = { from: number, near: number?, by: ((ahead: number, time: number) -> number)? }
 
 export type Item = {
+	bank: number?, -- see Options
 	part: BasePart,
 	template: MeshPart,
 	base: CFrame, -- on the map, without the centre of the mesh
@@ -32,6 +33,7 @@ export type Item = {
 }
 export type Options = {
 	ground: boolean?, -- lies along the road, also uphill, and stays even where the stop stands. Everything else stands upright
+	bank: number?, -- half its length: ground beside the road that a place with a lake takes away
 	axis: boolean?, -- belongs to the valley and the far hills: placed beside the straight line the road winds about, at height 0
 	glow: Glow?,
 	slope: boolean?, -- a wall or a fence: it goes uphill with the road, but a stop pushes it aside like everything else

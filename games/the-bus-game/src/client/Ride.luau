@@ -23,6 +23,7 @@ local Hatch = require(script.Parent.Hatch)
 local Goods = require(script.Parent.Folk.Goods)
 local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
+local Later = require(script.Parent.Later)
 local Pair = require(script.Parent.Pair)
 local Panel = require(script.Parent.Panel)
 local Shelf = require(script.Parent.Shelf)
@@ -714,6 +715,7 @@ local function build(i: number, remaining: { [number]: boolean }?, where: number
 		x1 = BusPlan.STOP.x1,
 		z0 = BusPlan.STOP.z0,
 		z1 = BusPlan.STOP.z1,
+		hole = (place :: any).hole, -- it has a lake of its own
 		z = function(): number
 			return away(at).Z
 		end,
@@ -1141,6 +1143,7 @@ local function everything(d: any)
 	end
 	dressBus()
 	syncCrew()
+	Later.set(state, plan)
 	syncCharge()
 	workshop(state.phase == "workshop")
 	if shop and state.phase ~= "workshop" then
@@ -3580,7 +3583,7 @@ function hear.say(d)
 	if call(tale, "busy", d.line) then
 		return
 	end
-	local by: any = call(tale, "who", d.by) or d.by
+	local by: any = Later.who(d.by) or call(tale, "who", d.by) or d.by
 	if type(by) == "number" then
 		local fig = figures[by]
 		if behind and behind.id == by then
@@ -3659,10 +3662,16 @@ function hear.no(d)
 end
 function hear.moment() end
 function hear.duo() end
-for _, part in { Panel, Pair } :: { any } do
+for _, part in { Panel, Pair, Later } :: { any } do
 	for topic, f in part.hear do
 		hear[topic] = f
 	end
+end
+
+local board = hear.panel
+function hear.panel(d)
+	board(d)
+	Later.panel(d)
 end
 
 function Ride.hear(topic: string, data: any)
@@ -3716,6 +3725,7 @@ local function lacks(what: string, n: number): boolean
 	end
 	return false
 end
+local WINDOW_REACH = 7.6 -- from the middle of the aisle to either side, not from the next row but one
 local function offers(): { [string]: any }
 	local list: { [string]: any } = {}
 	if not state or not Ride.playing or os.clock() < sticky then
@@ -3847,6 +3857,9 @@ local function offers(): { [string]: any }
 				},
 			}
 		)
+		return list
+	end
+	if Later.offers(add, item) then
 		return list
 	end
 	if item == "alien" then
@@ -4232,14 +4245,14 @@ local function offers(): { [string]: any }
 			and dangerInfo.n == n
 		if w.curtain and not tapped and hot[BusPlan.WINDOWS[n].row] then
 			-- no air comes through a shut curtain: that first
-			add("curtain:" .. n, at, "curtain_open", { range = 9, near = 0.11 })
+			add("curtain:" .. n, at, "curtain_open", { range = WINDOW_REACH, near = 0.11 })
 		elseif w.open then
-			add("window:" .. n, at, "window_shut", { range = 9, near = 0.08 })
+			add("window:" .. n, at, "window_shut", { range = WINDOW_REACH, near = 0.08 })
 		elseif tapped and ON.kind and item == "blanket" then
 			-- only the picture of a blanket: nobody tells you what it does
 			add("kind:tapper", at, "blanket_take", {
 				near = 0.2,
-				range = 9,
+				range = WINDOW_REACH,
 				alt = {
 					icon = "curtain_shut",
 					act = function()
@@ -4250,7 +4263,7 @@ local function offers(): { [string]: any }
 		elseif tapped then
 			add("curtain:" .. n, at, "curtain_shut", {
 				near = 0.2,
-				range = 9,
+				range = WINDOW_REACH,
 				alt = {
 					icon = "window_open",
 					act = function()
@@ -4263,10 +4276,10 @@ local function offers(): { [string]: any }
 			local cloth = if w.curtain then "curtain_open" else "curtain_shut"
 			local warm = hot[BusPlan.WINDOWS[n].row]
 			if state.phase == "caught" or wave then
-				add("curtain:" .. n, at, cloth, { range = 9, near = -0.12, straight = true })
+				add("curtain:" .. n, at, cloth, { range = WINDOW_REACH, near = -0.12, straight = true })
 			elseif warm then
 				add("window:" .. n, at, "window_open", {
-					range = 9,
+					range = WINDOW_REACH,
 					near = 0.1,
 					alt = {
 						icon = cloth,
@@ -4277,7 +4290,7 @@ local function offers(): { [string]: any }
 				})
 			elseif item ~= "extinguisher" then
 				add("curtain:" .. n, at, cloth, {
-					range = 9,
+					range = WINDOW_REACH,
 					near = -0.12,
 					straight = true,
 					alt = {
@@ -4293,7 +4306,7 @@ local function offers(): { [string]: any }
 	Offers.add(add, { state = state, item = item, within = within, trip = plan.trip, view = shelf })
 	if within and not item and cosy and phase == "road" then
 		for n in cosy.panes do
-			add("pane:" .. n, BusPlan.WINDOWS[n].at.Position, "wipe", { range = 9, near = 0.04 })
+			add("pane:" .. n, BusPlan.WINDOWS[n].at.Position, "wipe", { range = WINDOW_REACH, near = 0.04 })
 		end
 	end
 	if within and phase ~= "workshop" and cosy and cosy.sketch then
@@ -4745,6 +4758,7 @@ function Ride.step(dt: number)
 	for _, c in crew do
 		call(c.c, "step", dt)
 	end
+	Later.step(dt)
 	Hands.doorOpen = state.door == true
 	Hands.wideDoor = state.parts ~= nil and state.parts.door == true
 	plainCall(D.crew.paws, "wheel", Hands.steer(), Hands.slow())
@@ -4953,8 +4967,10 @@ function Ride.start(deps: any)
 			local kind = string.match(line, "^%a+") :: string
 			-- the stories have the voice of the kids, the fakes of trip 20 their own
 			local grown = GROWN[string.sub(line, 1, 3)]
+			local ours = string.match(line, "^%a+_(%a+)_%d+$")
 			local voice = if grown
 				then grown
+				elseif kind == "cpy" then (if ours == "alien" then "a" elseif ours == "radio" then "rad" else "k")
 				elseif kind == "st" or kind == "ky" then "k"
 				elseif kind == "jun" then "fam"
 				elseif kind == "t" then "a"
@@ -4998,6 +5014,22 @@ function Ride.start(deps: any)
 			return item
 		end,
 		act = if hasAct then act else nil,
+	})
+	Later.start({
+		kit = kit,
+		crew = D.crew,
+		bus = D.bus,
+		road = D.road,
+		me = me.UserId,
+		signs = function(): any
+			return signs
+		end,
+		friend = function(user: number): any
+			return crew[user] and crew[user].c
+		end,
+		state = function(): any
+			return state
+		end,
 	})
 	Pair.start({
 		call = call,

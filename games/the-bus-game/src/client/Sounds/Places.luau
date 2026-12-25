@@ -2194,6 +2194,12 @@ local Bus: { [string]: Recipe } = {
 			{ s = "chatter", vol = 0.22, at = 0.36, pitch = 1.15, low = 1200 },
 		},
 	},
+	-- one stroke over the wet glass and back
+	wipers = {
+		on = "cabin",
+		gap = 0.4,
+		layers = { { s = "wiper", vol = 0.2, fall = 0.1 }, { s = "cloth", vol = 0.05, at = 0.5, pitch = 1.3 } },
+	},
 	danger_boots = {
 		group = "sign",
 		gap = 0.6,

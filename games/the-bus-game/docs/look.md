@@ -106,6 +106,19 @@ The owner on 2026-12-25: the mock-ups looked better than the game. Measured at t
 
 Rule: a new place is not finished before its picture lies beside its mock-up, from the same spot.
 
+**The land was too pale** (25 December 2026). The same moment was photographed in four lights from outside, from the seat and in the aisle (`scripts/play/photos/light.luau`).
+
+| Light | What one sees |
+|---|---|
+| as it was | haze over the hills, hardly a shadow |
+| only more colour | nearly the same |
+| **clear air, 15 % less light from the sky: chosen** | rich greens, real shadows, lit windows stand out, the inside stays warm and readable |
+| even deeper | the inside of the bus is nearly black |
+
+Now: `Road/Hill` density 0.19, haze 0.55, and the hour after the low streets 0.22 and 0.7; `Road/Sky` 0.19 and 0.75. `Moments/Mood` takes no colour back any more, because that faded the land behind the windows too. Low keeps its fog, the fog is its character.
+
+Submarine and blimp still have no fair pair: photograph the submarine under water, and the blimp from outside.
+
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:
 - `E:\t3-worktrees\roblox-game-labs\carpet-mockups\games\dont-touch-the-carpet\mockups\1-title.jpg` and `5-bell.jpg` (light, one strong idea)

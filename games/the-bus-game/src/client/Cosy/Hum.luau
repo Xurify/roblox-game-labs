@@ -104,6 +104,17 @@ function Hum.beat(self: Hum, id: number): number?
 	return if t >= w.from and t < q.long then t / Rules.BEAT else nil
 end
 
+-- one note of somebody who is no kid on board: the radio (Later/Cockpit)
+function Hum.note(kind: string, at: Vector3, half: number, vol: number, delay: number)
+	local voice = VOICES[kind] or VOICES.fox
+	sounds().play(voice.s, {
+		at = at,
+		vol = vol,
+		pitch = ROOT * 2 ^ (half / 12 + voice.octave) / voice.hz,
+		tuned = true,
+		delay = delay,
+	})
+end
 function Hum.step(self: Hum, figures: { [number]: any })
 	local q = self.now
 	if not q then

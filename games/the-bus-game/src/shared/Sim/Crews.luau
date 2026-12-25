@@ -5,6 +5,7 @@ moment later. Used by the tests, by scripts/fair and, as friends, by the tester 
   Crews.bot(run, user, style, seed) -> bot      styles: sharp, careful, careless, random (grabs anybody), idle, spoiler
   bot:hear(topic, data), bot:step(dt); bot.at, bot.face
   Crews.play(o) -> result                       a whole run, see there ]]
+local CrewLater = require("./CrewLater")
 local CrewShelf = require("./CrewShelf")
 local Keepsakes = require("./Keepsakes")
 local Mess = require("./Mess")
@@ -213,6 +214,7 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	local crew, trip = self.crew, self.run.trip
 	local style = self.style
 	local sharp = style.see < 100
+	CrewLater.hear(crew, topic, d, trip.t)
 	if topic == "take" or topic == "sneak" then
 		-- the bag rustles, and there is a clean patch where the thing was
 		-- whoever drives sees it in the mirror at best, and nobody sees the other end of the bus
@@ -438,6 +440,10 @@ function Bot.switch(self: Bot): (string?, boolean?)
 	then
 		return nil, nil
 	end
+	local last = CrewLater.switch(self, trip)
+	if last then
+		return last, last == "bolt" or last == "head"
+	end
 	local rows: { { cold: boolean, ice: boolean, sweat: boolean } } = {}
 	local looks = self.crew.looks
 	local used = if trip.motor then 1 else 0
@@ -445,6 +451,7 @@ function Bot.switch(self: Bot): (string?, boolean?)
 		rows[n] = { cold = false, ice = false, sweat = false }
 		used += if h.on then 1 else 0
 	end
+	used += if trip.on.cockpit then trip.PIECES.cockpit.draws(trip) else 0
 	for _, r in trip.riders do
 		local s = self.bus.SEATS[r.seat]
 		if s.upper then
@@ -587,6 +594,7 @@ local function empty(self: Bot): boolean
 	end
 	return Bot.me(self).item == nil
 end
+local LATER = { go = Bot.go, act = Bot.act, sleep = sleep, me = Bot.me, empty = empty, hold = Bot.hold }
 -- Goes to a kid, looks at its card as long as a person needs, compares it with what sits there, and decides
 local function look(self: Bot, id: number)
 	local trip, crew, style, key = self.run.trip :: any, self.crew, self.style, tostring(id)
@@ -1078,6 +1086,7 @@ function Bot.tasks(self: Bot): { Task }
 		end
 	end
 
+	CrewLater.tasks(self, trip, add, LATER)
 	if phase == "stop" then
 		if #trip.queue > 0 or trip.spots[1] or trip.spots[2] or trip.spots[3] then
 			add("cards", bus.CARD_SPOTS[2], 12, function()
@@ -1849,7 +1858,7 @@ local function driving(self: Bot): (number, boolean)
 	if b and b.at * length - trip.dist < 60 and trip.dist < b.at * length then
 		if self.dodged ~= b then
 			self.dodged = b
-			self.dodge = self.rng:chance(self.style.hit)
+			self.dodge = self.rng:chance(self.style.hit * CrewLater.hits(self, trip))
 		end
 		if self.dodge then
 			to = if b.x > 0 then b.x - 0.75 else b.x + 0.75

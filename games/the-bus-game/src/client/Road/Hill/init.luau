@@ -200,7 +200,13 @@ local function banks(): Carve.Builder
 		{ -27, LOW - 0.2, tone(G, 1.05) },
 		{ -13.4, LOW + 0.35, G },
 	}, 0.14)
-	Carve.ribbon(b, straight(BANK + 26, 6), {
+	return b
+end
+-- the right one is short: where a lake is, whole pieces of it are left out (Road, `bank`)
+local function garden(): Carve.Builder
+	local b = Mesh.new()
+	local G = Green.GRASS
+	Carve.ribbon(b, straight(BANK / 2 + 26, 6), {
 		{ 13.4, LOW, G },
 		{ 28, LOW, tone(G, 1.04) },
 		{ 60, LOW - 0.1, tone(Green.STRAW, 0.9) },
@@ -910,10 +916,11 @@ local land: Types.Land = {
 		moon = 2.7,
 		moonColor = c(255, 196, 120),
 		ambient = c(96, 86, 116),
-		outdoor = c(128, 120, 164),
+		-- clear air and real shadows: chosen from four lights at the same spots (docs/look.md)
+		outdoor = c(113, 106, 144),
 		exposure = 0.12,
-		density = 0.27,
-		haze = 0.9,
+		density = 0.19,
+		haze = 0.55,
 		air = c(246, 200, 176),
 		decay = c(214, 140, 140),
 		mist = c(255, 226, 184),
@@ -961,10 +968,10 @@ local land: Types.Land = {
 			moon = 1.25,
 			moonColor = c(255, 158, 128),
 			ambient = c(84, 72, 112),
-			outdoor = c(112, 98, 152),
+			outdoor = c(100, 87, 136),
 			exposure = 0.1,
-			density = 0.3,
-			haze = 1.1,
+			density = 0.22,
+			haze = 0.7,
 			air = c(196, 136, 156),
 			decay = c(112, 88, 142),
 			mist = c(150, 134, 178),
@@ -1028,6 +1035,7 @@ local land: Types.Land = {
 				cobbles
 			)
 			finish("walk1", walk(3))
+			Carve.dress(finish("garden", garden(), { smooth = 60, material = MATT, uv = 26 }, 240), felt)
 			Carve.dress(finish("banks", banks(), { smooth = 60, material = MATT, uv = 26 }, 240), felt)
 			Carve.dress(finish("meadow", meadow(), { smooth = 60, material = MATT, uv = 26 }, 420), felt)
 		end)
@@ -1257,6 +1265,14 @@ local land: Types.Land = {
 			behind = 300,
 			slot = function(t)
 				t.put(kit.banks, cf(0, (t.i % 2) * 0.04, 0), nil, nil, { ground = true })
+			end,
+		},
+		{
+			every = BANK / 2,
+			ahead = 900,
+			behind = 300,
+			slot = function(t)
+				t.put(kit.garden, cf(0, (t.i % 2) * 0.04, 0), nil, nil, { ground = true, bank = BANK / 4 + 13 })
 			end,
 		},
 		{

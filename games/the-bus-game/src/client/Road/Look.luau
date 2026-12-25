@@ -124,6 +124,19 @@ local INK: { [string]: any } = {
 	mist = Color3.fromRGB(8, 22, 36),
 	saturation = -0.06,
 }
+-- a dark stretch with fog in it (Later/Cockpit). One sees the next lamp post, never nothing
+local MURK: { [string]: any } = {
+	moon = 0.42,
+	ambient = Color3.fromRGB(46, 48, 70),
+	outdoor = Color3.fromRGB(50, 56, 84),
+	density = 0.62,
+	haze = 2.8,
+	air = Color3.fromRGB(96, 104, 132),
+	decay = Color3.fromRGB(70, 76, 108),
+	mist = Color3.fromRGB(104, 112, 140),
+	saturation = -0.08,
+}
+local murk = 0
 Look.wet = 0 -- read it: how far the camera is under water
 Look.black = 0 -- read it: how black the water is
 Look.surge = 0 -- a wave of the big storm goes through the street under water: 0 to 1 (Water/Deep)
@@ -162,6 +175,14 @@ local function mixed(l: Light): Light
 		end
 		-- the storm is still up there
 		out.moon *= 1 - 0.5 * gloom * Look.wet
+		l = out
+	end
+	if murk > 0 then
+		local out = table.clone(l :: any)
+		for name, there in MURK do
+			local here = out[name]
+			out[name] = if typeof(there) == "Color3" then here:Lerp(there, murk) else here + (there - here) * murk
+		end
 		l = out
 	end
 	if hall <= 0 then
@@ -241,6 +262,16 @@ function Look.under(k: number, black: number?)
 	Look.wet, Look.black = k, b
 	if last then
 		Look.apply(last, lastVeil)
+	end
+end
+-- how dark and foggy it is: 0 to 1
+function Look.murk(k: number)
+	k = math.clamp(k, 0, 1)
+	if k ~= murk then
+		murk = k
+		if last then
+			Look.apply(last, lastVeil)
+		end
 	end
 end
 -- lightning: 0 to 1, for one moment brighter and colder than everything

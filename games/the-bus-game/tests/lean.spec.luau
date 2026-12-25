@@ -191,6 +191,14 @@ local function world(o)
 			windows = true,
 			red = true,
 			lock = true,
+			more = {
+				head = false,
+				wipers = false,
+				bolt = false,
+				radio = false,
+				tired = false,
+				has = { head = true, wipers = true, bolt = true, radio = true },
+			},
 		},
 	}
 	w.panel.start({

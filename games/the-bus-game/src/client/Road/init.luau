@@ -110,7 +110,7 @@ type Place = {
 }
 type Dropped = { model: Model, at: CFrame, s: number, gone: (() -> ())? }
 
-type Zone = { x0: number, x1: number, z0: number, z1: number, s: number, own: NumberRange? }
+type Zone = { x0: number, x1: number, z0: number, z1: number, s: number, own: NumberRange?, hole: boolean? }
 -- box: x and z as seen from the bus when it stands at dist. floor: what is lower than this may stay
 type Hold = { dist: number, box: Rect, floor: number, scene: Scene?, s: number }
 -- the ground people walk on at a stop: there the real size of a thing counts, not its middle
@@ -480,6 +480,12 @@ local function inKeepOut(self: Road, scene: Scene, item: Item): boolean
 	return false
 end
 
+-- A place with water in it brings the ground on its side of the road along (Places/Spots/Dock). half: so far a piece of the bank
+-- reaches before and behind its middle. A piece that sticks out of the place stays, so that no gap opens at its ends
+local function holed(q: Zone, z: number, half: number): boolean
+	return z - half > q.s - q.z1 and z + half < q.s - q.z0
+end
+
 local function put(
 	self: Road,
 	scene: Scene,
@@ -503,7 +509,7 @@ local function put(
 		-- the depot lies on its own floor, there is no road in it
 		for _, q in self.zones do
 			local own = q.own
-			if own and z > q.s - own.Max and z < q.s - own.Min then
+			if own and z > q.s - own.Max and z < q.s - own.Min or q.hole and opt.bank and holed(q, z, opt.bank) then
 				return nil
 			end
 		end
@@ -565,6 +571,7 @@ local function put(
 		s = s,
 		move = opt.move,
 		ground = opt.ground == true,
+		bank = opt.bank,
 		slope = opt.slope,
 		far = false,
 		layer = 0,
@@ -800,15 +807,21 @@ local function pose(self: Road, scene: Scene, from: number)
 	end)
 end
 
-local function open(self: Road, kind: string, seed: number, length: number, halts: { number }?)
+-- Making a landscape takes seconds, and meanwhile somebody can ask for the next road. Only the newest wish is laid, and what is
+-- there is cleared after the wait, not before it: else the street of the older one stays in the middle of the bus for ever.
+-- false: another one came in between
+local wish: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function open(self: Road, kind: string, seed: number, length: number, halts: { number }?): boolean
+	local mine = (wish[self] or 0) + 1
+	wish[self] = mine
+	self:load({ kind })
+	local land = self.lands[kind]
+	if not land or wish[self] ~= mine then
+		return false
+	end
 	self.before = self.kind
 	if self.scene then
 		close(self, self.scene)
-	end
-	self:load({ kind })
-	local land = self.lands[kind]
-	if not land then
-		return
 	end
 	-- the bus broke down before this landscape was there: it is laid with the street already under it
 	local stands, streets = self.standing:opened(), Types.streets[seed]
@@ -877,6 +890,7 @@ local function open(self: Road, kind: string, seed: number, length: number, halt
 		self.big[kind] = land.moment.build()
 	end
 	self.moved = true
+	return true
 end
 
 -- ---------------------------------------------------------------- what the game says
@@ -1015,9 +1029,9 @@ function Road.setLeg(self: Road, name: string, seed: number, length: number)
 	local halts = lookUp(self, kind, seed, length)
 	if not scene then
 		self.distance, self.target = 0, 0
-		open(self, kind, seed, length, halts)
+		local laid = open(self, kind, seed, length, halts)
 		local new = self.scene
-		if new then
+		if laid and new then
 			-- another landscape can take its place meanwhile: what is laid for the old one then would stay for ever
 			while self.scene == new and not stream(self, new, 0, 24) do
 				task.wait()
@@ -1090,7 +1104,9 @@ function Road.jump(self: Road, name: string, seed: number, length: number, dista
 	self:leave()
 	self:setFork(false)
 	self.veil = 0
-	open(self, known(name), seed, length, lookUp(self, known(name), seed, length))
+	if not open(self, known(name), seed, length, lookUp(self, known(name), seed, length)) then
+		return
+	end
 	self.distance, self.target, self.raw, self.base, self.speed = distance, distance, distance, 0, 0
 	local scene = self.scene
 	if scene then
@@ -1122,12 +1138,12 @@ end
 
 -- A place that stands across the road (the depot) says how much ground it needs. What is already there goes.
 -- here: it stands around the bus now, not at the end of the leg
-local function free(self: Road, need: any, own: any, here: boolean?)
+local function free(self: Road, need: any, own: any, here: boolean?, hole: boolean?)
 	if typeof(need) ~= "Rect" then
 		return
 	end
 	local function zone(s: number): Zone
-		return { x0 = need.Min.X, x1 = need.Max.X, z0 = need.Min.Y, z1 = need.Max.Y, s = s, own = own }
+		return { x0 = need.Min.X, x1 = need.Max.X, z0 = need.Min.Y, z1 = need.Max.Y, s = s, own = own, hole = hole }
 	end
 	local scene = self.scene
 	if not scene then
@@ -1142,6 +1158,9 @@ local function free(self: Road, need: any, own: any, here: boolean?)
 			local on = z > q.s - q.z1 and z < q.s - q.z0
 			if item.ground and own then
 				return not (z > q.s - own.Max and z < q.s - own.Min)
+			end
+			if hole and item.bank then
+				return not holed(q, z, item.bank)
 			end
 			return item.ground or not (on and item.at.X > q.x0 and item.at.X < q.x1)
 		end)
@@ -1173,7 +1192,7 @@ function Road.arrive(self: Road, what: Instance | { [string]: any })
 			and type(spec.z0) == "number"
 			and type(spec.z1) == "number"
 		then
-			free(self, Rect.new(spec.x0, spec.z0, spec.x1, spec.z1), nil, spec.here)
+			free(self, Rect.new(spec.x0, spec.z0, spec.x1, spec.z1), nil, spec.here, spec.hole)
 		end
 		return
 	end
