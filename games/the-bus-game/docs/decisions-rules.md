@@ -73,6 +73,92 @@ With other seeds (40 runs): 72, 78, 88, 85 and 55, 42, 45, 45. These are the upp
 - Trips 11 and on were only checked with 20 runs for each crew and stage: 35 to 75 % finish. They need a round of their own.
 - Coins for each trip played: careful crews lose at most 8 %, careless ones 17 to 19 %, because a lost trip is a short one. No pay was changed.
 
+## 25 December 2026: the control panel
+The owner's idea, tried in a mock-up. The rule above all: the panel must never replace running around. Where no page is named, the source is the owner's own list for this work or a measurement here; everything else is marked **Guess**.
+
+**Order.** One new thing a trip: heating 2, motor 4, fuse 5, red button 8, wheel lock 9, rolling things 10, bored kid 11, fake at the switches 12. Trips 3, 6 and 7 are left out, because the bolder fakes, cold or sick and the pairs of problems begin there. On trip 2 a row cannot get too hot, and before trip 5 a fourth switch only clicks: first learn the switch, then what it costs. Against it: the red button is the funniest part and comes late.
+
+**Leaning in**
+- The camera leans, no menu opens: the road, the kids and the friends stay in sight. Owner. 0.25 s there and back.
+- Three rows of four switches, 0.42 apart, seen with a field of view of 55. On 640 x 360 the smallest is above 56 px, on 1920 x 1080 a strip of the road stays above the panel. Calculated in `tests/dash.spec.luau`. Four places are covered and free for headlights, wipers, door and radio.
+- One's own paws are not drawn while leaning; friends see the bear bend forward. They hid the switches in the pictures. **Guess** that nobody misses them.
+- It ends by itself when a phase begins, a danger or a friend's fright has you, you stumble, curl up, or leave the wheel.
+
+**Heating**
+- 8 s in a warm row against at once with a blanket: the blanket has to stay worth the run. A row that nobody needs is pleasant for 20 s, then one kid every 8 s begins to sweat. **Guess**, both chosen so that a pair makes this mistake now and then.
+- It warms a cold kid and does nothing for a sick one. So it is also a test: whoever still shivers in a warm row is sick. The crews learn that, too; they do not know it before.
+- Rows have letters, because house numbers are numbers.
+- The heater at the drying rack only dries blankets now.
+
+**Power**
+- Three things at once. What was on comes back on after the reset, the one that was too much stays off: otherwise the fuse would go again at once.
+- The motor shuts everything in 4 s and then rests for 40 s. Without the rest it took the storm wave's work away from the crew. Each window it shuts counts as a storm job like one shut by hand; without that, trips 6 to 10 became harder with the motor than without. Measured.
+- The fourth place of power costs 220 coins, between the rack fan (200) and the lamps (240). **Guess**.
+
+**Red button:** bounce, a badly played horn, colours, a sneeze. No new sound. It stops at once when a danger or the lever comes. It never costs or earns anything.
+
+**The frozen kid is not carried any more.** It thaws in its seat, 10 s with one warm thing, 5 with two, on a clock of 25 s. The old tests about carrying were rewritten, with the reason beside them. Too late it is a block of ice, and the same warm things help in twice the time; before, somebody tossed it out. That is my decision: without carrying, the toss had nothing left to begin with.
+
+**A fake at the switches** never blows the fuse: a dark bus would hide the clue. It runs bent over; the bored kid walks upright and slowly with a paw out. A bold fake at the wheel or at the door presses a switch, too. Never two on their way at once.
+
+**Wheel lock:** 10 s, sign at 3 s, then 15 s of rest. It does not lock unless 7 s of road are free of bumps, trouble, danger, lever, wave and gas station. While it holds, the bus keeps the lead a driver would have earned; without that, locking cost the race. A bold fake does not sit down at a locked wheel: it holds the door instead, because the lock promises no other punishment.
+
+**Things that roll:** hard steering is 0.8 of a lane within a moment. At most three, at least 16 s apart, at the edge of the aisle. Stumbling takes 0.9 s. **Guess**, all of it.
+
+**The bored kid** gets up on 6 of 10 roads that have time for it, the one in the worst mood first, and sits down when something bigger begins.
+
+**Changed beside the panel, because the crews showed it**
+- A gas station's sign no longer disappears because a danger begins, when the tank would not last. A crew could run dry without having seen a sign.
+- Kids float up a little less often for 3 and 4 players (every 12 and 13 s instead of 11): with the two branches below this one joined, the sky spec is over its own limit without the panel, too.
+- The storm on trips 1 to 5 is 2 to 5 % faster for 2 to 4 players. The heating is a help, and with it careful crews finished 90 % and more. Measured with 160 to 480 runs: about 90 % before, about 87 after, so this is at the edge of what the runs can show.
+- The wind test now only counts windows that the gust opened. It counted every open window, and a fake that opens one is allowed to.
+
+**Simulated crews play it honestly:** 0.8 s to lean in and look, they do not count the lamps every time, from the front they cannot tell sick from cold, and they walk to the fuse box.
+
+**Before and after.** Before = the seat branch and the harder ideas joined, without the panel. 60 runs each, same seeds; every share can be about 6 points off.
+
+| crew | finished | lost to storm | lost to courage | caught a run | wrong box a trip | min a trip | coins a trip |
+|---|---|---|---|---|---|---|---|
+| careful x1, 1 to 5 | 85% → **93%** | 15% → **7%** | 0% | 2.40 → **2.20** | 0.01 | 6.1 → **6.2** | 126 → **129** |
+| careful x2, 1 to 5 | 88% → **85%** | 12% → **15%** | 0% | 2.23 → **2.52** | 0.01 | 5.0 | 146 → **147** |
+| careful x3, 1 to 5 | 93% → **82%** | 7% → **17%** | 0% → **2%** | 2.75 → **3.10** | 0.00 | 5.2 → **5.1** | 164 → **163** |
+| careful x4, 1 to 5 | 85% → **93%** | 12% → **7%** | 3% → **0%** | 2.60 → **3.48** | 0.00 | 5.0 → **5.3** | 168 → **169** |
+| careless x1, 1 to 5 | 0% | 100% | 0% | 1.93 → **1.98** | 0.06 → **0.07** | 4.6 | 100 → **99** |
+| careless x2, 1 to 5 | 0% | 92% → **93%** | 8% → **7%** | 1.95 → **2.00** | 0.05 | 3.6 | 106 → **105** |
+| careless x3, 1 to 5 | 0% | 95% → **97%** | 5% → **3%** | 2.00 | 0.04 → **0.03** | 3.6 → **3.7** | 120 → **118** |
+| careless x4, 1 to 5 | 0% | 93% → **95%** | 7% → **5%** | 1.95 → **2.02** | 0.00 | 3.7 → **3.6** | 127 → **124** |
+| careful x1, 6 to 10 | 53% → **48%** | 42% → **52%** | 0% | 3.28 → **3.38** | 0.03 → **0.02** | 8.1 → **8.0** | 149 → **148** |
+| careful x2, 6 to 10 | 70% → **75%** | 30% → **25%** | 0% | 3.77 → **3.75** | 0.03 → **0.04** | 6.3 → **6.4** | 176 → **177** |
+| careful x3, 6 to 10 | 77% → **87%** | 23% → **13%** | 0% | 3.82 → **3.35** | 0.00 | 6.3 → **6.4** | 185 → **187** |
+| careful x4, 6 to 10 | 70% → **75%** | 30% → **23%** | 0% → **2%** | 4.07 → **4.03** | 0.00 | 6.3 | 191 → **195** |
+| random x2, 1 to 5 | 60% | 38% → **40%** | 2% → **0%** | 3.33 → **3.50** | 1.30 → **1.21** | 4.7 → **4.8** | 136 |
+| careful x2 + idle | 98% → **100%** | 2% → **0%** | 0% | 1.70 → **1.77** | 0.01 | 5.1 → **5.2** | 158 → **164** |
+| careful x2 + spoiler | 57% → **70%** | 43% → **30%** | 0% | 4.85 → **5.22** | 1.66 → **1.36** | 5.1 → **5.4** | 159 |
+| solo trip 3 | 100% | 0% | 0% | 0.00 | 0.00 | 6.6 → **6.5** | 134 |
+| solo trip 5 | 100% | 0% | 0% | 0.08 → **0.03** | 0.00 | 7.3 → **7.2** | 154 → **152** |
+
+Bold: different from the version before.
+
+In this table one player and four are above the 90 % asked for, both at 93 %. With 160 other seeds and the same numbers it was 87, 91, 88 and 84 % for 1 to 4 players. I left it there: more tuning would only fit the seeds.
+
+**How long somebody has nothing to do,** a careful pair, 20 runs, only while the bus drives (`lune run scripts/bored 20`):
+
+| trips | who | | nothing to do | 95 % of the pauses are shorter than | longest | longer than 15 s, a trip-hour |
+|---|---|---|---|---|---|---|
+| 3 to 5 | driver | before | 68 % of the road | 17.3 s | 52.0 s | 25.5 |
+| 3 to 5 | driver | after | 60 % of the road | 14.4 s | 50.5 s | 15.1 |
+| 3 to 5 | others | before | 1 % of the road | 5.3 s | 5.4 s | 0.0 |
+| 3 to 5 | others | after | 1 % of the road | 8.0 s | 20.0 s | 0.3 |
+| 6 to 10 | driver | before | 67 % of the road | 15.7 s | 24.7 s | 20.9 |
+| 6 to 10 | driver | after | 61 % of the road | 13.0 s | 22.4 s | 9.8 |
+| 6 to 10 | others | before | 1 % of the road | 5.7 s | 18.3 s | 0.2 |
+| 6 to 10 | others | after | 1 % of the road | 5.1 s | 5.8 s | 0.0 |
+
+**Weak**
+- Nobody has seen it in Studio yet.
+- On trip 3 there are still whole roads on which the driver only drives: the longest was 50 s, the same as before.
+- Heating is so near that a driver could do all of it alone. The limits are the three lamps, the sweating and the sick ones. Watch whether friends still run with blankets.
+
 ## What is weak
 - Simulated crews are not people. They never laugh, so nobody knows yet whether the pranks are funny.
 - `toilet`, foam and the box have no words in `copy.md`; they are pictures only.
