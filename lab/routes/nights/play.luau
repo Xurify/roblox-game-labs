@@ -122,7 +122,7 @@ return function(Lab)
 	local i = v3(f.x + f.nx * 14, 0, f.z + f.nz * 14) go(i.X, i.Z, 3)
 	go(w.plan.start.x + 8, 7, 6) 
 	local t1 = os.clock()
-	while not w.open and os.clock() - t1 < 20 and Watch.state == "in" do
+	while not w.open and os.clock() - t1 < 45 and Watch.state == "in" do
 		-- step aside for a doll that comes close
 		if w.near < 8 and w.nearest then
 			local p, d = here(), here() - w.nearest.pos

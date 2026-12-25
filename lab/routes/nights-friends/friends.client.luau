@@ -48,13 +48,13 @@ for _, n in { NIGHTS } do
 	go(x0 + (if first then 2 else -2), 5, 4)
 	task.wait(if first then 3 else 0)
 	if first then ask:FireServer("test", "loop") end
-	wait(function() return e.inside and e.room.state end, 15) task.wait(1.4)
+	wait(function() return e.inside and (loop.kind == "backwards" or e.room.state) end, 15) task.wait(1.4)
 	local room = e.room
 	local function s() return room.state end
 	local both = 0 for _ in e.where do both += 1 end
 	say("IN", n, loop.kind, e.inside, "both", both)
-	if not s() then continue end
 	local k = loop.kind
+	if k ~= "backwards" and not s() then continue end
 	if k == "train" then
 		if first then go(s().station.x, s().station.z, 9) else task.wait(5) go(s().pedals[1].x, s().pedals[1].z, 9) go(s().pedals[1].x - 8, s().pedals[1].z, 3) go(s().station.x, s().station.z, 9) end
 		say("RIDES", wait(function() return room.put ~= nil end, 22)) wait(function() return room.put == nil end, 8)
@@ -87,7 +87,7 @@ for _, n in { NIGHTS } do
 	end
 	-- out, one after the other
 	if not first then task.wait(2.5) end
-	if e.inside and s() then
+	if e.inside and (k == "backwards" or s()) then
 		local x = loop.exits[if k == "backwards" then e.where[me.UserId].right else s().right]
 		if k ~= "follow" then
 			go(x.x, x.z + (if k == "backwards" then 14 else 6), 9)
