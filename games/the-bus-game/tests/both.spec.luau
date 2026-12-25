@@ -83,6 +83,24 @@ local JOBS = {
 		end,
 	},
 	{
+		"dirt from the last trip",
+		Tune.MESS.PAWS_ONLY * Tune.MESS.DRIED,
+		function(trip)
+			local at = P.stand(P.SEATS[6].at.Position)
+			trip.mess = { { id = 500, at = at, what = "crumbs", old = true } }
+			return at,
+				"mess:500",
+				function(x)
+					for _, m in x.mess do
+						if m.id == 500 then
+							return false
+						end
+					end
+					return true
+				end
+		end,
+	},
+	{
 		"leak",
 		Tune.LEAK_FIX,
 		function(trip)
