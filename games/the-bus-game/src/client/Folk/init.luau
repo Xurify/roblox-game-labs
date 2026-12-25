@@ -21,9 +21,10 @@
   f:place(floor)           stands here now, looks where `floor` looks
   f:walk(points, done?, speed?)        f:sit(seat, now?)       f:up(done?)      climbs down in front of its seat
   f:jump(from, to, seconds, done?)     into somebody's arms, or up into the door
-  f:want(what?)            only the body: "cold" "thirsty" "scared" "asleep" "fight" "aloft"
+  f:want(what?)            only the body: "cold" "thirsty" "dry" "scared" "asleep" "fight" "aloft"
   f:fight(other?)  f:asleep(on)  f:sulk(on?)  f:mood(0 to 1)  f:wave(seconds?)  f:giggle()  f:proud()  f:offended()
-  f:receive(item, honest)  "blanket", "cocoa". honest = false: it hovers, it floats.   f:clear(what?)
+  f:receive(item, honest)  "blanket", "cocoa", "water". honest = false: it hovers, it floats.   f:clear(what?)
+  f:fill(level)            only fish: how full the bowl is, 3 full, 2 half, 1 nearly empty
   f:card(model?)           holds it in front of its chest
   f:lean(x)  f:brake(k)    the bus
   f:become(kind, look, home?, done?)   a puff, and it is somebody or something else
@@ -1059,6 +1060,9 @@ function Folk.clear(self: any, what: string?)
 		self:drop("mug")
 		self:drop("cocoa")
 	end
+	if what == "water" then
+		self:drop("cocoa")
+	end
 	if not what or what == "candy" then
 		self:drop("candy")
 	end
@@ -1082,6 +1086,18 @@ function Folk.receive(self: any, item: string, honest: boolean): number
 		end
 		return if honest then 2.2 else 2.8
 	end
+	if item == "water" and honest then
+		-- it is in the bowl (fill), nothing to hold: a splash, a wriggle and a thank-you nod
+		if self.wish == "dry" then
+			self:want(nil)
+		end
+		self.sulking = false
+		self.sq.v += 3
+		self:say("thanks")
+		self:start("nod")
+		Puff.drops(self:head() * v3(0, 1.5, -0.2), Color3.fromHex("8FD6E8"), 9, 3, 0.12)
+		return 2
+	end
 	self:clear()
 	if item == "tea" then
 		item = "cocoa"
@@ -1093,6 +1109,13 @@ function Folk.receive(self: any, item: string, honest: boolean): number
 	self.item, self.honest, self.since = item, honest, 0
 	self.sq.v += 3
 	self:say("thanks")
+	if item == "water" then
+		local part, off = Goods.part("waterfloat")
+		if part then
+			self:add(part, "cocoa", off)
+		end
+		return 5
+	end
 	if item == "blanket" then
 		local part, off = Goods.wrapped()
 		if part then
@@ -1111,6 +1134,14 @@ function Folk.receive(self: any, item: string, honest: boolean): number
 	end
 	noise("mug", self:head().Position)
 	return 5
+end
+
+-- how full the bowl of a fish is. Everybody else has none
+function Folk.fill(self: any, level: number)
+	local fill: any = self.info.fill
+	if fill ~= nil then
+		(fill :: any)(self, level)
+	end
 end
 
 function Folk.card(self: any, model: Model?)

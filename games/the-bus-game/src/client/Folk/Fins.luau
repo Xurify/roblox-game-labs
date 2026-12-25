@@ -331,6 +331,17 @@ function Fins.kid(o: Kind): any
 		return jobs
 	end
 	K.mouths = Shape.mouths(o.wide, false, nil, nil, { skull = skull, at = o.mouth, high = 0.6, proud = 0.015 })
+	K.fill = Fins.fill
+	-- The bowl is in the way: paws that want to the face stop at the glass
+	local mid: Vector3 = K.rig.neck + MID
+	function K.hold(_: any, P: any)
+		for _, n in { "L", "R" } do
+			local d: Vector3 = P[n] - mid
+			if d.Magnitude < R + 0.06 then
+				P[n] = mid + (if d.Magnitude > 0.05 then d.Unit else -Vector3.zAxis) * (R + 0.06)
+			end
+		end
+	end
 	function K.setup(figure: any)
 		for _, p in figure.pieces do
 			if p.part.Name == "Head" then

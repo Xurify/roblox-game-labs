@@ -1,6 +1,8 @@
 -- The fish kids of trips 11 to 15: who gets on, where they live, the bowl that sinks, and the one of a fake that never does
 local Plain = require("./plain")
 local Crews = require("../src/shared/Sim/Crews")
+local Follow = require("../src/shared/Sim/Follow")
+local Guide = require("../src/client/Ui/Guide")
 local Plan = require("../src/shared/Sim/Plan")
 local Profile = require("../src/shared/Sim/Profile")
 local Rng = require("../src/shared/Sim/Rng")
@@ -218,6 +220,35 @@ return function(t)
 			t.ok(key == "id" or key == "seat" or key == "rider", "change tells " .. key)
 		end
 	end)
+	t.test(
+		"the screen follows: the news of a bowl changes the state, and the next step is the pump, then the kid",
+		function()
+			local _, tr, r = riding(false)
+			r.water, r.sinks = 2, tr.t
+			local state = tr:state()
+			table.clear(state.riders)
+			table.insert(state.riders, { rider = r.rider, seat = 4, mood = 0.7, water = 2 })
+			for _ = 1, 3 do
+				for _, e in tr:step(0.1) do
+					if e[1] == "water" or e[1] == "want" then
+						Follow.replay(state, e[1], e[2])
+					end
+				end
+			end
+			t.eq(state.riders[1].water, 1)
+			t.eq(state.riders[1].want, "dry")
+			state.windows, state.leaks, state.exposed = {}, {}, {}
+			local id, at = Guide.pick(state, tr.plan, -2, {}, P)
+			t.eq(id, "act_bowl_fill")
+			t.eq(at, P.PUMP.Position)
+			for _, m in state.crew do
+				m.item = if m.user == -2 then "water" else nil
+			end
+			id, at = Guide.pick(state, tr.plan, -2, {}, P)
+			t.eq(id, "act_bowl_fill")
+			t.eq(at, P.SEATS[4].at.Position)
+		end
+	)
 	t.test("the bowls wait while somebody chases a fake or nobody is inside", function()
 		for _, chase in { true, false } do
 			local run, tr, r = riding(false)

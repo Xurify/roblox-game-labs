@@ -9,6 +9,7 @@ local client = script.Parent.Parent.Parent
 local Mesh = require(client.Kit.Mesh)
 local Carve = require(client.Road.Kit.Carve)
 local Art = require(script.Parent.Art)
+local Goods = require(client.Folk.Goods)
 
 local Galley = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -633,6 +634,108 @@ function Galley.blankets(r: Rack, n: number)
 		if p then
 			p.Transparency = if i <= n then 0 else 1
 		end
+	end
+end
+
+-- ---------------------------------------------------------------- water for the bowls of the fish
+export type Basin = { group: Model, jugs: { BasePart } }
+-- A hand pump on the back wall between the hatch and the box, three jugs on a shelf under it. It ends in front of the place where
+-- somebody can stand (Body: 22.7), so nobody walks through it
+function Galley.basin(model: Model): Basin
+	local group = Instance.new("Model")
+	group.Name = "Basin"
+	local at = cf(BusPlan.PUMP.Position.X, 0, 23.93) -- the wall is at 23.95; looks to the front (-Z)
+	local w = Mesh.new()
+	w:box(v3(1.9, 2.5, 0.14), 0.05, at * cf(0, 2.95, 0), C.oak)
+	for i = -1, 1 do
+		w:box(
+			v3(0.56, 2.3, 0.08),
+			0.02,
+			at * cf(i * 0.6, 2.95, -0.07),
+			if i == 0 then C.honey else C.honey:Lerp(C.oak, 0.35)
+		)
+	end
+	w:box(v3(2.0, 0.14, 1.06), 0.05, at * cf(0, 1.63, -0.53), C.honey)
+	for _, x in { -0.78, 0.78 } do
+		w:extrude({ v2(0, 0), v2(0.8, 0), v2(0, -0.8) }, 0.12, 0.03, at * cf(x, 1.57, -0.04) * ang(0, pi / 2, 0), C.oak)
+	end
+	w:shade({ low = 0.72, high = 1.06, under = 0.3, grain = 0.09 })
+	Art.set(w, group, "BasinShelf", { smooth = 35, material = Enum.Material.Wood })
+
+	local b = Mesh.new()
+	local pump = at * cf(0, 2.9, -0.38)
+	-- the pipe comes out of the floor behind the shelf
+	b:tube(
+		Mesh.curve(
+			{ at * v3(0.62, 0.05, -0.14), at * v3(0.62, 2.5, -0.16), at * v3(0.42, 2.78, -0.24), pump * v3(0.1, 0, 0) },
+			5
+		),
+		0.07,
+		8,
+		C.old
+	)
+	b:lathe({
+		v2(0, -0.12),
+		v2(0.14, -0.1),
+		v2(0.19, -0.02),
+		v2(0.19, 0.7),
+		v2(0.24, 0.74),
+		v2(0.24, 0.82),
+		v2(0.1, 0.94),
+		v2(0, 0.96),
+	}, 18, pump, C.brass)
+	b:lathe({ v2(0.19, 0.26), v2(0.215, 0.29), v2(0.215, 0.35), v2(0.19, 0.38) }, 18, pump, C.coral)
+	b:tube(
+		Mesh.curve(
+			{ pump * v3(0, 0.5, -0.14), pump * v3(0, 0.56, -0.34), pump * v3(0, 0.4, -0.44), pump * v3(0, 0.24, -0.45) },
+			5
+		),
+		0.07,
+		8,
+		C.brass
+	)
+	-- two arms hold it off the wall
+	for _, y in { 0.16, 0.6 } do
+		b:box(v3(0.14, 0.1, 0.34), 0.03, pump * cf(0, y, 0.2), C.iron)
+	end
+	-- the handle, and a wooden grip worn by paws
+	b:tube({ pump * v3(0, 0.95, 0), pump * v3(0, 1.08, 0), pump * v3(-0.62, 1.2, -0.16) }, 0.045, 7, C.iron)
+	b:blob(v3(0.3, 0.13, 0.13), 2, pump * cf(-0.66, 1.21, -0.17) * ang(0, 0.25, -0.18), C.coral)
+	-- a fish on an enamel plate, so that everybody knows for whom it is
+	local plate = at * cf(0.6, 3.62, -0.13)
+	b:lathe({ v2(0.27, 0), v2(0.26, 0.04), v2(0, 0.05) }, 20, plate * Art.FACE, { C.petrol, C.cream, C.cream })
+	b:blob(v3(0.26, 0.16, 0.05), 2, plate * cf(-0.03, 0, -0.05), C.mustard)
+	for s = -1, 1, 2 do
+		b:blob(v3(0.13, 0.07, 0.04), 1, plate * cf(0.13, s * 0.035, -0.05) * ang(0, 0, s * 0.5), C.coral)
+	end
+	b:blob(Vector3.one * 0.035, 1, plate * cf(-0.1, 0.025, -0.08), C.iron)
+	b:shade({ low = 0.8, high = 1.1, under = 0.22, grain = 0.05 })
+	Art.set(b, group, "BasinPump", { smooth = 50, reflectance = 0.06 })
+
+	local jugs: { BasePart } = {}
+	for i = 1, 3 do
+		local part, off = Goods.part("jug") -- the same one that is held in a paw
+		if part then
+			local k = 1.15
+			part.Size *= k
+			part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
+			part.CastShadow = false -- as small as they are, on a shelf against the wall
+			part.CFrame = at
+				* cf((i - 2) * 0.62, 1.7, -0.62)
+				* ang(0, pi / 2 + (i - 2) * 0.22, 0) -- the handles to whoever comes
+				* cf(off.Position * k)
+			part.Parent = group
+			jugs[i] = part
+		end
+	end
+	group.Parent = model
+	return { group = group, jugs = jugs }
+end
+-- how many of them stand there. nil: nobody with a bowl rides today, and the whole corner is empty
+function Galley.jugs(b: Basin, model: Model, n: number?)
+	b.group.Parent = if n then model else nil
+	for i, p in b.jugs do
+		p.Transparency = if n and i <= n then 0 else 1
 	end
 end
 

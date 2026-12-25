@@ -182,6 +182,64 @@ local MAKE: { [string]: () -> BasePart? } = {
 		end
 		return Shape.shine(b, "Cocoa", 0.05)
 	end,
+	jug = function()
+		-- the jug for the bowls of the fish: enamel like the mugs, a lip to pour from at -X, the handle at +X, a fish on both sides
+		local b = Mesh.new()
+		local blue = hex("3D6FA0")
+		b:lathe(
+			{ v2(0, 0), v2(0.2, 0), v2(0.25, 0.05), v2(0.265, 0.2), v2(0.215, 0.4), v2(0.17, 0.5), v2(0.19, 0.6) },
+			20,
+			nil,
+			MUG
+		)
+		b:lathe(
+			{ v2(0.19, 0.59), v2(0.21, 0.605), v2(0.208, 0.63), v2(0.18, 0.635), v2(0.158, 0.53), v2(0, 0.53) },
+			20,
+			nil,
+			{ blue, blue, blue, blue, hex("7CC8DC"), hex("9BDDEA") }
+		)
+		b:blob(v3(0.16, 0.12, 0.15), 2, cf(-0.2, 0.585, 0) * ang(0, 0, -0.5), MUG)
+		b:blob(v3(0.13, 0.035, 0.12), 2, cf(-0.225, 0.64, 0) * ang(0, 0, -0.3), blue)
+		b:tube(
+			Mesh.curve({ v3(0.17, 0.55, 0), v3(0.38, 0.54, 0), v3(0.42, 0.3, 0), v3(0.24, 0.15, 0) }, 5),
+			0.036,
+			7,
+			blue
+		)
+		for side = -1, 1, 2 do
+			local at = cf(0, 0.21, side * 0.262)
+			b:blob(v3(0.19, 0.12, 0.03), 2, at, hex("F2914A"))
+			for s = -1, 1, 2 do
+				b:blob(v3(0.1, 0.055, 0.025), 1, at * cf(0.115, s * 0.028, 0) * ang(0, 0, s * 0.5), hex("F6A65E"))
+			end
+			b:blob(v3(0.026, 0.026, 0.02), 1, at * cf(-0.052, 0.018, side * 0.012), Shape.INK)
+		end
+		return Shape.shine(b, "Jug", 0.05)
+	end,
+	waterfloat = function()
+		-- water that will not go into a bowl: a clear wobbly drop with small ones round it
+		local b = Mesh.new()
+		local blue = hex("4FB7D6")
+		b:blob(v3(0.52, 0.44, 0.52), 3, cf(0, 0.2, 0), blue, function(d)
+			return 1 + 0.09 * sin(d.X * 5 + 1) * cos(d.Z * 4) + 0.07 * sin(d.Y * 6)
+		end)
+		for _, d in
+			{
+				{ 0.32, -0.08, 0.05, 0.13 },
+				{ 0.36, 0.3, -0.1, 0.09 },
+				{ -0.35, 0.4, 0.08, 0.1 },
+				{ -0.2, -0.16, -0.1, 0.08 },
+			}
+		do
+			b:blob(Vector3.one * d[4], 2, cf(d[1], d[2], d[3]), blue)
+		end
+		b:blob(v3(0.1, 0.07, 0.04), 1, cf(-0.13, 0.31, -0.22) * ang(0.5, 0.5, 0.4), WHITE)
+		local part = Shape.shine(b, "WaterFloat", 0.1)
+		if part then
+			part.Transparency = 0.25
+		end
+		return part
+	end,
 	candy = function()
 		-- a wrapped storybook candy with twisted cream paper ends and warm coral stripes (matches Inside/Jar)
 		local b = Mesh.new()
@@ -568,6 +626,7 @@ local OF: { [string]: { string } } = {
 	blanket = { "folded" },
 	cocoa = { "mug", "cocoa" },
 	candy = { "candy" },
+	water = { "jug" },
 	extinguisher = { "extinguisher" },
 	rag = { "rag" },
 }

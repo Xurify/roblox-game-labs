@@ -1172,7 +1172,8 @@ local function seatOf(self: Trip, n: number): R?
 	return nil
 end
 local function fillBowl(self: Trip, r: R)
-	if Town.FISH[r.rider.kind] and not self.plan.all then
+	-- under a sheet nobody sees a bowl
+	if Town.FISH[r.rider.kind] and not self.plan.all and not r.rider.costume then
 		local b = self.tune.BOWL
 		r.water, r.sinks = 3, math.max(self.t, r.busy) + b[1] + self.rng:next() * (b[2] - b[1])
 	end
