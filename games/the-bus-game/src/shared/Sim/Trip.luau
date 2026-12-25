@@ -4030,7 +4030,7 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 	else
 		return
 	end
-	tell(self, "no", { job = job, quiet = true, feet = m.at }, user)
+	tell(self, "no", { job = job, quiet = true, feet = tostring(m.at) }, user)
 end
 
 -- ---------------------------------------------------------------- the clock

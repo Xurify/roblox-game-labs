@@ -299,6 +299,12 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	if Ride.now().item == "kid" then
 		rejoin()
 	end
+	at(3)
+	-- a kid whose carrier has left sits on a bench again
+	local kid = Ride.now().figures[id]
+	if mode == "drop-sleeper" and kid and kid.seat then
+		stand(P.SEATS[kid.seat].at.Position * Vector3.new(0.5, 0, 1))
+	end
 	at(3.5)
 	send("use", "take:" .. tostring(id))
 	at(5)
