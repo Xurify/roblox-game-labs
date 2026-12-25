@@ -12,6 +12,7 @@ local Mesh = require(client.Kit.Mesh)
 local Carve = require(client.Road.Kit.Carve)
 local Paint = require(client.Road.Kit.Paint)
 local Art = require(client.Bus.Inside.Art)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Coat = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -583,6 +584,9 @@ export type Set = {
 -- a picture hides the colour of a part, so whatever takes the stripe goes without (plain)
 -- waxed cloth: broad soft strokes, and hardly visible lines where it folds
 local function wax(): Content?
+	if not Surface.woven() then
+		return nil -- threads and hairs belong to the old look (docs/look.md)
+	end
 	return Art.once("wax", function()
 		return Paint.image(256, 256, function(px: number, py: number)
 			local a = Paint.fbm(px * 0.018, py * 0.03, 3, 3)

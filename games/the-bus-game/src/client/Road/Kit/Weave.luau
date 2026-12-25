@@ -9,6 +9,9 @@ local Weave = {}
 
 -- threads over and under each other
 function Weave.cloth(): Content?
+	if not Surface.woven() then
+		return nil -- threads and hairs belong to the old look (docs/look.md)
+	end
 	local n = 256
 	return Paint.image(n, n, function(px: number, py: number)
 		local u, v = px / n * 32, py / n * 32

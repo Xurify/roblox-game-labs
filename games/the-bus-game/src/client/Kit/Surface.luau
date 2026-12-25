@@ -157,6 +157,14 @@ function Surface.onChange(fn: () -> ())
 	table.insert(listeners, fn)
 end
 
+-- what is really worn, for the photo routes
+local function tell()
+	if RunService:IsStudio() then
+		local bare = Surface.version == "C" and next(skins) == nil
+		ReplicatedStorage:SetAttribute("SurfaceShown", if bare then "C without skin" else Surface.version)
+	end
+end
+
 local function changed()
 	for _, fn in listeners do
 		task.spawn(fn)
@@ -178,6 +186,7 @@ function Surface.use(version: string)
 			end
 		end
 	end
+	tell()
 end
 
 -- whoever bakes a shape waits here until the skins are there or are given up
@@ -230,6 +239,7 @@ function Surface.start()
 	end
 	late = not done
 	ready = true
+	tell()
 end
 
 return Surface

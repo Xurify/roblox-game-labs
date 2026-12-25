@@ -95,6 +95,9 @@ local function engine(o)
 		GetAttribute = function(_, k)
 			return attributes[k]
 		end,
+		SetAttribute = function(_, k, v)
+			attributes[k] = v
+		end,
 		GetAttributeChangedSignal = function(_, k)
 			return {
 				Connect = function(_, fn)
@@ -336,6 +339,7 @@ return function(t)
 		w.Surface.put(p, "paint")
 		t.eq(worn(p), nil)
 		t.eq(p.Material.Name, Surfaces.of("paint", "B").material)
+		t.eq(w.attributes.SurfaceShown, "C without skin", "the photo route would lie")
 	end)
 
 	t.test("an engine that never answers holds nobody up, and what comes too late is not worn", function()
