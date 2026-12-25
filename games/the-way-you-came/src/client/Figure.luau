@@ -1,18 +1,27 @@
 --!strict
 -- A copy of the player, real or wooden, that walks where it is put. For the title, the fire and the ending; the dolls
 -- in the house are Behind's.
---   local f = Figure.new(parent, owner, wooden)     yields; nil if there is no avatar to copy
---   f:walk(at, phase, go)     at: CFrame on the floor looking where it walks; phase in radians, half a step = pi
+--   local f = Figure.new(parent, owner, wooden, scale?, body?)     yields; nil if there is no avatar to copy. body = one
+--                             that is already made (it is taken, not copied)
+--   f:loom(at, nod, turn, t, dance)      a giant that bends over the house: at = its feet, leaning
+--   f:walk(at, phase, go, t?, dance?)     t, dance: see Dance.luau. at: CFrame on the floor looking where it walks; phase in radians, half a step = pi
 --                             (3.4 studs); go 0 standing to 1 walking
 --   f:sit(at)                 on something 1.1 studs high
 --   f:hide() / f:destroy()
 local Behind = require(script.Parent.Behind)
+local Dance = require(script.Parent.Dance)
 
 local Figure = {}
 Figure.__index = Figure
 
 export type Figure = typeof(setmetatable(
-	{} :: { model: Model, root: BasePart, lift: number, joints: { [string]: { motor: Motor6D, rest: CFrame } } },
+	{} :: {
+		model: Model,
+		root: BasePart,
+		lift: number,
+		scale: number,
+		joints: { [string]: { motor: Motor6D, rest: CFrame } },
+	},
 	Figure
 ))
 
@@ -54,11 +63,16 @@ local function rejoint(model: Model)
 	end
 end
 
-function Figure.new(parent: Instance, owner: number, wooden: boolean): Figure?
-	local ok, model = pcall(Behind.copy, owner, wooden)
-	if not ok or not model then
+function Figure.new(parent: Instance, owner: number, wooden: boolean, scale: number?, body: Model?): Figure?
+	local made = body
+	if not made then
+		local ok, copy = pcall(Behind.copy, owner, wooden)
+		made = if ok then copy else nil
+	end
+	if not made then
 		return nil
 	end
+	local model: Model = made
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	if not root or not hum then
@@ -67,6 +81,11 @@ function Figure.new(parent: Instance, owner: number, wooden: boolean): Figure?
 	end
 	if not wooden then
 		rejoint(model)
+	end
+	local lift = hum.HipHeight + root.Size.Y / 2
+	if scale then
+		lift *= scale
+		model:ScaleTo(model:GetScale() * scale)
 	end
 	root.Anchored = true
 	root.Transparency = 1
@@ -80,7 +99,8 @@ function Figure.new(parent: Instance, owner: number, wooden: boolean): Figure?
 	local self: Figure = setmetatable({
 		model = model,
 		root = root,
-		lift = hum.HipHeight + root.Size.Y / 2,
+		lift = lift,
+		scale = scale or 1,
 		joints = joints,
 	}, Figure)
 	model:PivotTo(CFrame.new(0, -400, 0))
@@ -95,10 +115,24 @@ local function pose(self: Figure, name: string, x: number, y: number?, z: number
 	end
 end
 
-function Figure.walk(self: Figure, at: CFrame, phase: number, go: number)
+local function dancing(self: Figure, t: number, k: number)
+	for name, r in Dance.limbs(t, k) do
+		local j = self.joints[name]
+		if j then
+			j.motor.C0 = j.rest * r
+		end
+	end
+end
+
+function Figure.walk(self: Figure, at: CFrame, phase: number, go: number, t: number?, dance: number?)
 	local s = math.sin(phase)
+	local move = if t and dance then dance else 0
+	local sway = if move > 0 then Dance.body(t :: number, move) else CFrame.identity
 	self.model:PivotTo(
-		at * CFrame.new(0, self.lift + math.abs(math.cos(phase)) * 0.09 * go, 0) * CFrame.Angles(0, 0, s * 0.035 * go)
+		at
+			* CFrame.new(0, self.lift + math.abs(math.cos(phase)) * 0.09 * go * self.scale, 0)
+			* CFrame.Angles(0, 0, s * 0.035 * go)
+			* (sway.Rotation + sway.Position * self.scale)
 	)
 	pose(self, "LeftHip", s * 0.52 * go)
 	pose(self, "RightHip", -s * 0.52 * go)
@@ -108,6 +142,23 @@ function Figure.walk(self: Figure, at: CFrame, phase: number, go: number)
 	pose(self, "RightShoulder", s * 0.3 * go, 0, 0.05)
 	pose(self, "LeftElbow", 0.12)
 	pose(self, "RightElbow", 0.12)
+	if move > 0 then
+		dancing(self, t :: number, move)
+	end
+end
+
+function Figure.loom(self: Figure, at: CFrame, nod: number, turn: number, t: number, dance: number)
+	local sway = if dance > 0 then Dance.body(t, dance) else CFrame.identity
+	self.model:PivotTo(at * CFrame.new(0, self.lift, 0) * (sway.Rotation + sway.Position * self.scale))
+	-- it holds on to the edge of the house
+	for _, side in { "Left", "Right" } do
+		pose(self, side .. "Shoulder", 1.15, 0, if side == "Left" then -0.22 else 0.22)
+		pose(self, side .. "Elbow", 0.55)
+	end
+	pose(self, "Neck", nod, turn)
+	if dance > 0 then
+		dancing(self, t, dance)
+	end
 end
 
 function Figure.sit(self: Figure, at: CFrame)

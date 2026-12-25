@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Contract = require(Shared.Contract)
 local Night = require(Shared.Sim.Night)
+local Lies = require(Shared.Sim.Lies)
 local Run = require(Shared.Sim.Run)
 local Check = require(Shared.Sim.Check)
 local Profile = require(Shared.Sim.Profile)
@@ -54,6 +55,8 @@ export type Group = typeof(setmetatable(
 		making: { [number]: boolean },
 		busy: boolean,
 		sent: number,
+		lie: { m: Member, yaw: number, t: number }?, -- somebody walks about in the false garden, and the clock stands
+		lied: boolean, -- once a night is enough
 		tell: (Player, string, any) -> (),
 	},
 	Group
@@ -75,6 +78,8 @@ function Group.new(slot: number, tell: (Player, string, any) -> ()): Group
 		making = {},
 		busy = false,
 		sent = 0,
+		lie = nil,
+		lied = false,
 		tell = tell,
 	}, Group) :: any
 end
@@ -133,6 +138,7 @@ local function tellPeople(self: Group)
 	end
 end
 
+local flush: (Group) -> ()
 local function store(m: Member)
 	if m.canSave then
 		Save.store(m.id, m.profile)
@@ -248,7 +254,39 @@ local function unfinished(m: Member, run: Run.Run?): boolean
 	return false
 end
 
+-- Night 2: out with the person, but the garden is another room. The rules hear of the step outside when the lie is over.
+local function fool(self: Group, m: Member, run: Run.Run, yaw: number, t: number)
+	self.lied = true
+	self.lie = { m = m, yaw = yaw, t = t }
+	self.tell(m.player, "fool", {})
+	Run.pause(run, true, t)
+end
+local function unfool(self: Group)
+	local l, run, house = self.lie, self.run, self.plan
+	self.lie = nil
+	if l and run and house then
+		local t = now()
+		Run.pause(run, false, t)
+		Run.step(run, l.m.id, house.start.x, -0.6, l.yaw, t + 0.001)
+	end
+end
+-- Through the real door, or long enough in there, or gone: safe in any case.
+local function strayed(self: Group, l: { m: Member, yaw: number, t: number }, t: number): boolean
+	local c = l.m.player.Character
+	local hum = c and c:FindFirstChildOfClass("Humanoid")
+	local r = root(l.m.player)
+	if not r or not hum or hum.Health <= 0 or #(self.run :: Run.Run).players > 1 then
+		return true
+	end
+	local z = r.Position.Z - self.origin.Z
+	return (z < Lies.Exit and t - l.t > 4.5) or t - l.t > 60 or r.Position.Y < self.origin.Y - 9
+end
+
 local function out(self: Group, m: Member)
+	if self.lie then
+		unfool(self)
+		flush(self)
+	end
 	local run = self.run
 	unfinished(m, run)
 	m.playing = false
@@ -328,6 +366,7 @@ local function start(self: Group, who: { Member }, n: number)
 		self.plan = house
 		self.origin = self.home - Vector3.new(house.start.x, 0, 0)
 		self.run = Run.new(house)
+		self.lie, self.lied = nil, false
 		for _, m in who do
 			if m.player.Parent then
 				enter(self, m, "start")
@@ -399,6 +438,10 @@ function Group.next(self: Group, m: Member)
 end
 
 function Group.restart(self: Group, m: Member)
+	if self.lie then
+		unfool(self)
+		flush(self)
+	end
 	local run = self.run
 	if not run or not m.playing or self.busy then
 		return
@@ -428,7 +471,7 @@ function Group.pause(self: Group, m: Member, on: boolean)
 	local run = self.run
 	-- while somebody chooses the clock stands anyway. On the porch before the next trip, too: there you must not slide over
 	-- the doorstep behind the sheet, because that starts the clock
-	if run and m.playing and (run.state == "run" or run.state == "enter") then
+	if run and m.playing and not self.lie and (run.state == "run" or run.state == "enter") then
 		Run.pause(run, on, now())
 		local r = root(m.player)
 		local p = Run.player(run, m.id)
@@ -522,7 +565,7 @@ local function ended(self: Group, result: Contract.Result)
 end
 
 -- What the rules say happened: characters follow, clients hear about it.
-local function flush(self: Group)
+function flush(self: Group)
 	local run = self.run
 	if not run then
 		return
@@ -644,6 +687,19 @@ local function follow(self: Group, run: Run.Run, house: Contract.Night, m: Membe
 	m.refused = 0
 	m.spot = { x = p.X, z = p.Z, t = t, room = room }
 	local _, yaw = r.CFrame:ToOrientation()
+	if
+		room == 0
+		and p.Z < 0
+		and not self.lied
+		and run.state == "run"
+		and run.trip == 1
+		and run.person.by == m.id
+		and #run.players == 1
+		and Lies.fools(house.night, m.profile.nights)
+	then
+		fool(self, m, run, yaw, t)
+		return
+	end
 	-- leaning over the step while the door is shut is not going out
 	Run.step(run, m.id, p.X, if room == 0 then math.min(p.Z, -0.01) else math.max(p.Z, 0.01), yaw, t)
 end
@@ -654,7 +710,12 @@ function Group.step(self: Group, _dt: number)
 		return
 	end
 	local t = now()
-	if run.state == "run" or run.state == "enter" then
+	local lie = self.lie
+	if lie then
+		if strayed(self, lie, t) then
+			unfool(self)
+		end
+	elseif run.state == "run" or run.state == "enter" then
 		for _, m in self.members do
 			if m.playing then
 				follow(self, run, house, m, t)
@@ -724,6 +785,19 @@ local tests: { [string]: (Group, Member, any) -> () } = {
 	crash = function(self, m)
 		if self.run then
 			Run.crashSoon(self.run, m.id, now())
+		end
+	end,
+	fool = function(self, m)
+		-- as if you had just walked out of the front door with them
+		local run = self.run
+		local p = run and Run.player(run, m.id)
+		if run and p and p.where == "in" and run.trip == 1 and not self.lie then
+			Run.give(run, m.id, "person", now())
+			if run.person.by == m.id then
+				stand(m, self.home + Vector3.new(0, 0, -2), 0, false)
+				flush(self)
+				fool(self, m, run, 0, now())
+			end
 		end
 	end,
 	jar = function(self, m, n)

@@ -67,6 +67,13 @@ What comes when (all fields are in `src/shared/Contract.luau`, THE PORCH):
 
 Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip 3" puts you on the porch before the third trip with a house full of dolls, "Crash soon" makes two dolls break each other 24 studs from you in 7 s. Everything only works once you are over the doorstep, "Trip 3" also on the porch.
 
+## The lies: who does what
+
+- `Sim/Lies`: which night has which, where the little house stands, which rooms change.
+- `client/LittleHouse` (table, little people, lid, giant), `client/Shift` (rooms with twins from `Build.look`), `client/FalseGarden` (night 2), `client/Dance` (the moves, one place for you, giant and dolls). World owns them.
+- The false garden is held by the server: `Group.fool` pauses the run at the step outside, `unfool` takes that step again. Leaving, dying or 60 s all end in "saved".
+- `bash lab/routes/lies/run.sh 110` plays all of it and lays the pictures side by side in `lab/out/lies`.
+
 ## Learned the hard way
 
 - A test player that does not hear the knock runs into the doll behind the front door. It looked like a fault in the rules and was none. Watch the ticks of one bad run before changing a rule.

@@ -14,7 +14,7 @@
 --   Hud.close(pay, row) / Hud.crash(pay) / Hud.snap(pay)   the yellow tape measure. pay 0 shows no number
 --   Hud.marker(position or nil, icon?, held?)   the gold button in the world, with E, X or, on touch, the icon. held: the
 --                                      position is in front of the camera, on what you hold (keys only)
---   Hud.use(icon or nil)               the thumb button, touch only: "hand", "trap", "lever". nil = nothing in reach
+--   Hud.use(icon or nil)               the thumb button, touch only: "hand", "trap", "lever", "dance". nil = nothing in reach
 --   Hud.edge(angle, strength)          a doll you cannot see: 0 ahead, math.pi / 2 right, math.pi behind. 0 to 1
 --   Hud.caption(text)                  "[footsteps] left"; only when Hud.captions is on
 --   Hud.fade(to, seconds, wait?) / Hud.cut(to)   0 clear, 1 dark

@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(Shared.Config)
 local Hole = require(Shared.Sim.Hole)
+local Dance = require(script.Parent.Dance)
 local Doll = require(script.Parent.Doll)
 local Wear = require(script.Parent.Wear)
 
@@ -58,6 +59,7 @@ export type Behind = typeof(setmetatable(
 		neck: number,
 		nod: number,
 		delay: number,
+		dances: { number },
 		list: { Row },
 		origin: Vector3,
 	},
@@ -264,6 +266,7 @@ function Behind.new(owner: number, origin: Vector3, parent: Instance, late: numb
 		neck = 0,
 		nod = 0,
 		delay = late or Config.Delay,
+		dances = {} :: { number },
 		origin = origin,
 	}, Behind) :: any
 	local model = body or Behind.copy(owner, true)
@@ -368,6 +371,13 @@ function Behind.step(self: Behind, now: number, dt: number, me: Vector3?): boole
 			local want = math.atan2(-rel.X, -rel.Z)
 			head = CFrame.Angles(0, math.clamp(want, -2.3, 2.3) * math.min(1, self.snap / 0.06), 0)
 		end
+		local move = Dance.at(self.dances, t)
+		if move > 0 then
+			root.CFrame *= Dance.body(t, move)
+			for name, r in Dance.limbs(t, move) do
+				pose(self, name, r)
+			end
+		end
 		pose(self, "Neck", head)
 		if self.awake ~= (self.snap > 0) then
 			self.awake = self.snap > 0
@@ -396,6 +406,7 @@ export type One = {
 	speed: number,
 	walker: Behind,
 	gone: boolean,
+	dancing: boolean?,
 }
 export type Line = typeof(setmetatable(
 	{} :: {
@@ -416,6 +427,7 @@ export type Line = typeof(setmetatable(
 		gifts: { string },
 		coat: string,
 		gone: { [number]: boolean },
+		dances: { number }, -- when the owner danced, since began
 		onStep: (number, Vector3) -> (),
 		onEnter: (number) -> (),
 	},
@@ -441,6 +453,7 @@ function Behind.line(owner: number, parent: Instance, origin: Vector3): Line
 		gifts = {},
 		coat = "pine",
 		gone = {},
+		dances = {},
 		onStep = function() end,
 		onEnter = function() end,
 	}, Line) :: any
@@ -541,6 +554,7 @@ function Line.step(self: Line, now: number, dt: number, me: Vector3?)
 			end
 			local w = Behind.new(self.owner, self.origin, self.parent, Behind.Gap * k, body or Instance.new("Model"))
 			w.list = self.path
+			w.dances = self.dances
 			self.dolls[k] = {
 				k = k,
 				here = false,
@@ -685,6 +699,7 @@ function Line.clear(self: Line)
 	table.clear(self.dolls)
 	table.clear(self.gone)
 	table.clear(self.walk)
+	table.clear(self.dances)
 	table.clear(self.path)
 	self.bent = 0
 	self.began = nil

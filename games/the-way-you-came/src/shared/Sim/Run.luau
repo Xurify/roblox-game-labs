@@ -9,7 +9,7 @@ Run.join(run, id, t)                 a player stands on the porch
 Run.quit(run, id, t)                 a player is gone
 Run.step(run, id, x, z, yaw, t)      where a player is now (already checked). Doorstep, pickups and the way out happen here
 Run.tick(run, t)                     everything else that time does: dolls, crashes, traps, gate, limit. Call it often (20 Hz or more)
-Run.use(run, id, what, t)            "trap" or "lever"
+Run.use(run, id, what, t)            "trap", "lever" or "dance"
 Run.touch(run, id, owner, k, t) -> boolean   the client says it was reached; true when that can be
 Run.skip(run, id, t)                 "again" pressed while the caught view runs
 Run.choose(run, id, more, t) -> boolean   "One more" or "Stop" on the porch. With friends all have to want it
@@ -85,6 +85,7 @@ export type Player = {
 	row: number,
 	back: number, -- when a caught one may come in again
 	pulled: number,
+	danced: number,
 	vote: boolean?, -- on the porch: one more, or stop
 }
 export type Trap = { id: number, x: number, z: number, yaw: number, by: number, state: string } -- lies, held, set, gone
@@ -223,6 +224,7 @@ local function porch(run: Run, p: Player, t: number)
 	p.row = 0
 	p.back = 0
 	p.pulled = -99
+	p.danced = -99
 	p.vote = nil
 end
 
@@ -329,6 +331,7 @@ function Run.join(run: Run, id: number, t: number)
 		row = 0,
 		back = 0,
 		pulled = -99,
+		danced = -99,
 		vote = nil,
 	}
 	porch(run, p, t)
@@ -900,6 +903,7 @@ local function resume(run: Run, t: number)
 	end
 	for _, p in run.players do
 		p.pulled += shift
+		p.danced += shift
 	end
 	for id, s in run.sure do
 		run.sure[id] = s + shift
@@ -1058,7 +1062,15 @@ function Run.use(run: Run, id: number, what: string, t: number): boolean
 	if not p or not line or p.where ~= "in" or run.state ~= "run" or run.pausedAt then
 		return false
 	end
-	if what == "lever" then
+	if what == "dance" then
+		-- your dolls do it again on the same spot, 15 s later and every 15 s after that
+		if t - p.danced < Config.Dance then
+			return false
+		end
+		p.danced = t
+		say(run, "dance", { owner = id, t = t - line.began })
+		return true
+	elseif what == "lever" then
 		local l = run.night.lever
 		if not l or t - p.pulled < 1 or dist(p.x, p.z, l.x, l.z) > Config.UseRange + 2.5 then -- you are ahead of what the server sees
 			return false

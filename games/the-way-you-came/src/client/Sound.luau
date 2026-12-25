@@ -17,6 +17,7 @@ Every asset number in the game is in this file. docs/sounds.md says what each on
 
 Names. You: boards, rug, tiles, creak. Dolls: doll (step), windup, tick, pass (close pass), break, crash.
 The floor before a crash: strain, mend. Front door: knock, open, shut, lock. Gate: lever, yarn, gateup, gatedown, gateshut. Trap: trapget, trapset, snap.
+The lies: dance, clap (a doll dances), lift, lower (the lid of the house), dark, walls (the false garden).
 Finds: button, treasure, person, jar, jarone, gift. Ends: caught, out, star1, star2, star3. Interface: press, click, tape.
 ]]
 local RunService = game:GetService("RunService")
@@ -486,6 +487,63 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 			{ s = "noteB5", vol = 0.25, at = 0.15 },
 			{ s = "noteE6", vol = 0.27, at = 0.28 },
 			{ s = "noteG6", vol = 0.3, at = 0.41 },
+		},
+	},
+
+	-- a few steps on the spot and four tines of the music box; "clap" is the same from a doll, all wood
+	dance = {
+		gap = 0.5,
+		layers = {
+			{ s = "noteE5", vol = 0.3 },
+			{ s = "noteB5", vol = 0.26, at = 0.29 },
+			{ s = "noteG5", vol = 0.28, at = 0.57 },
+			{ s = "noteE6", vol = 0.28, at = 0.86 },
+			{ s = "noteE5", vol = 0.26, at = 1.14 },
+			{ s = "noteB5", vol = 0.24, at = 1.43 },
+			{ s = "noteG6", vol = 0.26, at = 1.71 },
+			{ s = "cloth", vol = 0.3, at = 0.05 },
+			{ s = "cloth", vol = 0.3, at = 1.1 },
+		},
+	},
+	clap = {
+		gap = 0.2,
+		reach = 80,
+		layers = {
+			{ s = "windup", vol = 0.4 },
+			{ s = "wooden", vol = 0.7 },
+			{ s = "wooden", vol = 0.6, at = 0.29 },
+			{ s = "wooden", vol = 0.7, at = 0.57 },
+			{ s = "wooden", vol = 0.6, at = 0.86 },
+			{ s = "wooden", vol = 0.7, at = 1.14 },
+			{ s = "wooden", vol = 0.6, at = 1.43 },
+			{ s = "wooden", vol = 0.7, at = 1.71 },
+		},
+	},
+	-- the lid of the house, the lights, and the walls that come up in the garden
+	lift = {
+		gap = 1,
+		reach = 200,
+		layers = {
+			{ s = "groan", vol = 0.8, pitch = 0.6 },
+			{ s = "timber", vol = 0.9, pitch = 0.7 },
+			{ s = "deep", vol = 0.55, at = 0.5 },
+		},
+	},
+	lower = {
+		gap = 1,
+		reach = 200,
+		layers = { { s = "groan", vol = 0.5, pitch = 0.7 }, { s = "door", vol = 0.8, pitch = 0.6, at = 0.7 } },
+	},
+	dark = { layers = { { s = "gust", vol = 0.7 }, { s = "clunk", vol = 0.6, pitch = 0.7 } } },
+	walls = {
+		layers = {
+			{ s = "sink", vol = 0.9, pitch = 0.6 },
+			{ s = "scrape", vol = 0.6, pitch = 0.6 },
+			{ s = "deep", vol = 0.7, at = 0.2 },
+			{ s = "door", vol = 1, pitch = 0.55, at = 1.15 },
+			{ s = "clunk", vol = 0.5, at = 1.5 },
+			{ s = "clunk", vol = 0.5, at = 1.66 },
+			{ s = "clunk", vol = 0.5, at = 1.82 },
 		},
 	},
 

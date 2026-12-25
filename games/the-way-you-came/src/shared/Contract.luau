@@ -88,7 +88,7 @@ export type Result = {
 Ask(topic, ...)
   "begin", night      Play. Joins the running night if there is one. nil = the next night
   "built"             the client's house stands, let me go (until then the character is anchored on the porch)
-  "use", what         "trap" (set the one you hold) or "lever". The server checks distance
+  "use", what         "trap" (set the one you hold), "lever" (the server checks distance) or "dance"
   "touch", owner, k   my client says doll k of that owner has reached me. Rule: Sim/Run.reached(dx, dz, yaw)
   "again"             skip the caught view (on trip 2 or later: "out" comes at once)
   "choose", "more" | "stop"       the two patches on the porch. Only between "choose" and "trip" / "out", once per question
@@ -118,6 +118,12 @@ Tell(topic, data)
   "drop"     { x, z }                             the person was put down here (caught with friends)
   "trap"     { id, x, z, yaw, by, snapped: boolean }
   "lever"    { by: owner, k: number }             k 0 = the player, otherwise the doll
+  "dance"    { owner, t }                         the owner danced, t since began: they do it for Config.Dance seconds, and doll k
+                                                  does it again k x 15 s later
+  "fool"     { }                                  night 2, alone, the first time: you are out with the person, but the garden is
+                                                  another room. The clock stands, you can walk. The real way out is at
+                                                  z = Sim/Lies.Exit; whoever gets there comes to "saved" as always. They are
+                                                  safe all the while: leaving counts as getting there
   "gate"     { till: number }                     open until then
   "door"     { till: number }                     front door: open until then for friends who still come in. Besides that it is
                                                   open while nobody is inside, and from 1 s before to 4 s after every doll:

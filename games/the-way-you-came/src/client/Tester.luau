@@ -78,6 +78,7 @@ function Tester.open(send: (string, any?) -> ())
 			{ "Out, choose", "win" },
 			{ "Trip 3", "trip", 3 },
 			{ "Crash soon", "crash" },
+			{ "False garden", "fool" },
 			{ "60 buttons", "jar", 60 },
 			{ "All gifts", "gifts" },
 			{ "Nights 1 to 4 won", "nights", 4 },

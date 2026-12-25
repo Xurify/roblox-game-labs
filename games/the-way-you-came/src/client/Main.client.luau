@@ -141,6 +141,9 @@ local HEARD: { [string]: string } = {
 	strain = "strain",
 	mend = "mend",
 	roll = "yarn",
+	clap = "clap",
+	lift = "lift",
+	lower = "lower",
 }
 
 local function surface(x: number, z: number): string
@@ -284,6 +287,8 @@ local function onPorch(fade: number)
 	got, found = {}, {}
 	back = false
 	Watch.path = {}
+	Watch.fooled = false
+	Watch.danced = 0
 	Watch.state = "in"
 	Hud.reset()
 	Hud.show(true)
@@ -542,6 +547,17 @@ handlers.night = function(d: any)
 	world = w
 	Watch.world = w
 	w.on = function(what: string, pos: Vector3?)
+		if what == "dark" then
+			Sound.music(nil, 0.2)
+			Sound.play("dark")
+			w.dimTo = 1
+		elseif what == "walls" then
+			Sound.play("walls")
+			-- the sign notices it, too
+			Hud.goal(who.name, Words.carry(who.name), Color3.fromHex(who.colour))
+		elseif what == "way" then
+			w.dimTo = 0
+		end
 		local name = HEARD[what]
 		if name and (Watch.state == "in" or (what == "roll" and Watch.state == "choose")) then
 			from(name, pos)
@@ -709,6 +725,9 @@ handlers.wait = function()
 	local w = world :: World.World
 	local mine = fresh and fresh.by == me.UserId
 	local was = Watch.state
+	local fooled = Watch.fooled
+	Watch.fooled = false
+	w.dimTo = 0
 	Watch.state = "choose"
 	Settings.inside(false)
 	Hands.free(false)
@@ -722,7 +741,16 @@ handlers.wait = function()
 		Caught.stop()
 		task.wait(0.15)
 	end
-	if mine or not fresh then
+	if fooled then
+		-- through the real door: now it is the real garden
+		Hud.cut(1)
+		arrived()
+		local r = Hands.root()
+		local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
+		Hands.face(at + v3(0, 1.5, 0), at + v3(-3, -1, -10))
+		Porch.begin(w, true)
+		Hud.fade(0, 0.35)
+	elseif mine or not fresh then
 		Porch.begin(w, mine == true)
 	else
 		-- a friend was faster: you stand beside them now
@@ -810,6 +838,26 @@ end
 handlers.trap = function(d: any)
 	Watch.log(if d.snapped then "snapped" else "trap", d)
 end
+handlers.dance = function(d: any)
+	if d.owner == me.UserId then
+		Watch.danced += 1
+		Hands.dance()
+		Sound.play("dance")
+	end
+	Watch.log("dance", d.owner)
+end
+-- out with the person, and the garden is another room
+handlers.fool = function()
+	local w = world :: World.World
+	Watch.fooled = true
+	Watch.log("fool")
+	Hud.marker(nil)
+	Hud.use(nil)
+	Hud.edge(0, 0)
+	Sound.play("out")
+	Hud.goal(who.name, Words.out(who.name), Color3.fromHex(who.colour))
+	w:fool()
+end
 handlers.lever = function(d: any)
 	Watch.log("lever", d.k)
 end
@@ -817,7 +865,7 @@ handlers.gate = function(d: any)
 	Watch.log("gate", d.till - now())
 end
 handlers.pause = function(d: any)
-	if not d.porch then
+	if not d.porch and not Watch.fooled then
 		Sound.pause(d.on) -- on the porch the clock stands, but you still hear the house
 	end
 	if not d.on and Watch.began then
@@ -881,6 +929,13 @@ local function aim(w: World.World, p: Vector3)
 	elseif w.holding and w.ghost then
 		-- on the trap in your hand: the footprint it goes to is often below the picture
 		at, what, held = w.handAt, "trap", true
+	end
+	local little = w.little
+	if not what and Watch.began and p.Z > 0.5 then
+		what = "dance"
+		if little and little.near and Watch.danced == 0 then
+			at = little.at + v3(0, 1.1, 0)
+		end
 	end
 	Watch.target = what
 	Hud.marker(at, what, held)
@@ -953,7 +1008,9 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 				table.insert(Watch.path, { s, p.X, p.Z })
 			end
 		end
-		aim(w, p)
+		if not Watch.fooled then
+			aim(w, p)
+		end
 		-- the dolls in the house, and the one that is due
 		local ids: { any } = {}
 		for owner, l in w.lines do
@@ -1026,7 +1083,15 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	-- what you hear without looking
 	local state = Watch.state
 	local inside = state == "in" and p ~= nil and p.Z > 0
-	if inside then
+	local garden = w and w.garden
+	if garden then
+		-- no fire to hear, until you hear the real one behind the door
+		if garden.said.door then
+			Sound.place("porch", garden.exit)
+		else
+			Sound.place("house")
+		end
+	elseif inside then
 		Sound.place("house")
 	elseif w then
 		Sound.place("porch", w.front.fireAt)
@@ -1034,7 +1099,13 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		Sound.place("porch")
 	end
 	if state == "in" and w then
-		Sound.music(if w.carrying then "carry" elseif Watch.began then "alone" else "porch")
+		Sound.music(
+			if garden and garden.said.dark
+				then nil
+				elseif w.carrying then "carry"
+				elseif Watch.began then "alone"
+				else "porch"
+		)
 		Sound.near(1 - math.clamp((w.near - 4) / 22, 0, 1))
 	elseif state == "title" or state == "building" then
 		Sound.music("porch")

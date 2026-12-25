@@ -337,6 +337,29 @@ local function room(b: Built, r: any)
 	into.Parent = b.folder
 end
 
+-- The same room as somebody else would have it: other colours, other paper, everything in the same place. Not in the world.
+function Build.look(self: Built, r: any, mood: string, shift: number): { Instance }
+	local house = table.clone(self.house)
+	house.papers = {}
+	for i = 1, #self.house.papers do
+		house.papers[i] = self.house.papers[(i - 1 + shift * 2) % #self.house.papers + 1]
+	end
+	local away = Instance.new("Folder")
+	local b: Built = setmetatable({
+		folder = away,
+		house = house,
+		origin = self.origin,
+		mood = Moods[mood] or self.mood,
+		lamps = {},
+		rooms = {},
+		frames = {},
+		strength = 1,
+		rugs = {},
+	}, Build) :: any
+	room(b, r)
+	return b.rooms[r.id]:GetChildren()
+end
+
 -- The tall furniture that makes a hall narrow: pieces side by side, their fronts to the aisle.
 local function tall(b: Built, k: any)
 	local m = b.mood
