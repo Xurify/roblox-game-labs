@@ -395,6 +395,16 @@ try("gifts", function()
 		T.build(name, at, model)
 	end
 end)
+try("keeps", function()
+	-- every place for what kids leave behind is taken
+	local plan = req(node(SRC .. "/shared/BusPlan"))
+	local list = {}
+	local kids = { "kid_12", "kid_09", "kid_23", "kid_26", "kid_33", "kid_42" }
+	for i, k in plan.KEEPS do
+		list[i] = string.format("%d:%s:%s:%d", i, k.what, kids[i % #kids + 1], i % 6 + 1)
+	end
+	req(node(SRC .. "/client/Cosy/Keeps")).new(model):set(list)
+end)
 try("mess", function()
 	-- a few of the things that lie about: prints from the door, a puddle, a paper
 	room:mess(1, R.Vector3.new(0.3, 0, -9), "paws")
