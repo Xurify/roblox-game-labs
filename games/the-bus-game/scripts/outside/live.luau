@@ -98,6 +98,16 @@ local function obj(class)
 			end
 		end
 	end
+	function P:ScaleTo(k)
+		local at, by = self:GetPivot(), k / (self.scale or 1)
+		self.scale = k
+		for _, q in parts do
+			if q.Parent == self and q.CFrame then
+				local off = at:ToObjectSpace(q.CFrame)
+				q.Size, q.CFrame = q.Size * by, at * R.CFrame.new(off.Position * by) * off.Rotation
+			end
+		end
+	end
 	function P:GetPivot()
 		return self.pivot or R.CFrame.new()
 	end

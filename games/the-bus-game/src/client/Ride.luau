@@ -5128,6 +5128,7 @@ function Ride.start(deps: any)
 		-- under your own paw it sounds at once
 		honked = os.clock()
 		call(signs, "horn")
+		plainCall(D.crew.paws, "horn")
 		D.kit.sound("bus_horn", BusPlan.DRIVER.Position)
 		D.ask("use", "horn")
 	end
