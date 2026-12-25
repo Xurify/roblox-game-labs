@@ -528,6 +528,7 @@ local PAIR: { [string]: boolean } = {
 	stay = true,
 	cake = true,
 	wipe = true,
+	pull = true,
 }
 local LEND = 2.4 -- worth so much to the second one: less than anything that nobody does yet
 
@@ -1695,6 +1696,34 @@ function Bot.tasks(self: Bot): { Task }
 				end)
 			end
 		end
+	end
+	-- somebody has missed the bus: turn, throw, pull. Whoever comes second takes the rope as well
+	local late = if trip.on.hatch then (trip :: any).late else nil
+	if late and (late.step == "runs" or late.step == "rope") then
+		add("pull", bus.BACK_LOCK.Position, 14, function()
+			empty(self)
+			Bot.go(self, bus.BACK_LOCK.Position, 2)
+			if not (trip :: any).hatch then
+				Bot.hold(self, "hatch", 3, function()
+					return not (trip :: any).hatch
+				end)
+			end
+			if late.step == "runs" then
+				sleep(self, 0.3)
+				Bot.act(self, "use", "rope")
+				sleep(self, 0.4)
+			end
+			Bot.hold(self, "pull", 9, function()
+				return late.step == "rope"
+			end)
+		end)
+	elseif trip.on.hatch and (trip :: any).hatch and (phase == "road" or phase == "caught") then
+		add("shut", bus.BACK_LOCK.Position, 6.5, function()
+			Bot.go(self, bus.BACK_LOCK.Position, 3)
+			Bot.hold(self, "hatch", 3, function()
+				return (trip :: any).hatch
+			end)
+		end)
 	end
 	for _, n in trip.leaks or {} do
 		if bus.LEAKS[n] then

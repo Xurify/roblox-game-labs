@@ -351,6 +351,22 @@ function on.roll(state, d)
 	on.rolled(state, d)
 	table.insert(state.loose, { id = d.id, what = d.what, owner = d.owner, at = d.at })
 end
+-- the round door at the back, and who comes after the bus
+function on.hatch(state, d)
+	state.hatch = d.open
+end
+function on.late(state, d)
+	if d.step == "runs" then
+		state.late = { step = "runs", id = d.id, rider = d.rider, left = d.left }
+	elseif d.step == "rope" and state.late then
+		state.late.step = "rope"
+	else
+		state.late = nil
+	end
+end
+function on.cloth(state, d)
+	state.cloth = d.on == true
+end
 function on.rover(state, d)
 	state.rover = if d.step == "home" then nil else { id = d.id, step = d.step }
 end

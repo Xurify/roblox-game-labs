@@ -53,6 +53,7 @@ export type Run = {
 	star: Star.Drawing?, -- whose drawing hangs in the bus and who wears the golden button
 	strange: boolean, -- not everybody on board is somebody's friend
 	leaveAt: number?, -- so the break has an end
+	seenWater: boolean?, -- somebody of this crew knows the lever already: no cloth lies over it (Sim/Cloth)
 	missing: { any }, -- what the kid in the costume took with it, until the run ends
 	nikita: string?, -- what this crew decided about him: "driver" or "boss"
 	fuel: number?, -- the tank, from trip to trip
@@ -283,6 +284,10 @@ function Run.prepare(self: Run)
 	end
 	local told = Stories.crew(self.list)
 	self.nikita = told.nikita
+	self.seenWater = self.seenWater or old ~= nil and (old :: any).cloth == false
+	for _, o in self.list do
+		self.seenWater = self.seenWater or o.data.best >= (self.env.tune or Tune).CLOTH_TILL
+	end
 	local crew = {}
 	for _, o in self.list do
 		local m = old and old.members[o.user]
@@ -328,6 +333,7 @@ function Run.prepare(self: Run)
 		after = old and old.finished and old.plan.trip or nil,
 		homes = if old and old.finished then #old.home else 0,
 		on = self.env.on,
+		seenWater = self.seenWater,
 	})
 	self.trip = trip
 	self.lou = nil
