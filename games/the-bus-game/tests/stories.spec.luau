@@ -180,7 +180,9 @@ return function(t, ctx)
 		function()
 			local some, none = 0, 0
 			for seed = ctx.part + 1, 60, ctx.parts do
-				local far = seed // ctx.parts -- with six parts seed % 6 would be the same in all of them
+				-- with six parts seed % 6 would be the same all through a part. Split finer, a part has only a few seeds, and the
+				-- parts together see every stage
+				local far = if ctx.parts < 9 then seed // ctx.parts else seed
 				for number = 2, 26 do
 					local stories = {
 						trainee = far % 4,
