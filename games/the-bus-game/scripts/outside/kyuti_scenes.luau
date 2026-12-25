@@ -50,7 +50,7 @@ end
 if want("things") then
 	local Things = req(node(SRC .. "/client/Stories/Things"))
 	local list = {}
-	for i, q in { "bowl_crack", "bowl_tape", "family", "ship", "proof", "notebook", "boxwindow", "boxblanket" } do
+	for i, q in { "bowl_crack", "bowl_tape", "proof", "notebook", "boxwindow", "boxblanket" } do
 		local m = assert(Things.get(q), q)
 		m:PivotTo(cf(((i - 1) % 4 - 1.5) * 3, if i <= 4 then 2.6 else 0, 0) * ang(if q == "proof" then 0.9 else 0, 0, 0))
 		m.Parent = PARENT
@@ -228,26 +228,46 @@ if want("ends") then
 	scene("ends", cf(), list, {})
 end
 if want("farm") then
-	-- it is a year late: Benno before his own door
-	local plan = { trip = 21, legs = {}, town = { sill = 2 } }
+	-- it is a year late: Benno before his own door. The others are there by the rules of the game (Town.little)
+	local plan = { trip = 21, legs = {}, town = { sill = 2, away = "kid_58" } }
 	local place = Places.new(KIT, { kind = "home", home = "fam_17", place = "plc_08", seed = 4, level = "dry", waiting = {} }, plan)
 	place:arrived()
 	place:greet({})
-	local elfi = kid("cow", ELFI, "fam_17", FRAME * cf(-2.2, 0, 4.6) * ang(0, math.pi + 1.2, 0))
-	local benno = kid("cow", BENNO, "fam_17", FRAME * cf(1.4, 0, 6) * ang(0, math.pi - 1, 0))
-	for t = 1, 200 do
+	local benno = kid("cow", BENNO, "fam_17", FRAME * cf(2.6, 0, 6) * ang(0, 0.3, 0))
+	task.wait(1.2) -- they come to the door one after the other
+	for _ = 1, 200 do
 		place:step(1 / 60)
-		elfi:step(1 / 60)
 		benno:step(1 / 60)
-		if t == 120 then
-			elfi:wave(3)
-		end
 	end
-	local people = { elfi, benno }
+	local people = { benno }
 	for _, f in place.figures do
 		table.insert(people, f)
 	end
 	scene("farm", FRAME, { place.model }, people)
+end
+-- every door with its number: doors_fam_01 ...
+for home in req(node(SRC .. "/shared/Town")).HOMES do
+	local id = "doors_" .. home
+	if WANTS[id] or WANTS.doors then
+		local h = req(node(SRC .. "/shared/Town")).HOMES[home]
+		local place = Places.new(KIT, { kind = if home == "lantern" then "lantern" else "home", home = home, place = h.place, seed = 4, level = if h.wet then "dive" else "dry", waiting = {} }, { trip = 3, legs = {} })
+		place:arrived()
+		for _ = 1, 60 do
+			place:step(1 / 60)
+		end
+		scene(id, FRAME, { place.model }, place.figures)
+	end
+end
+if want("bins") then
+	local b, g = req(node(SRC .. "/client/Road/Low/Things")).bins()
+	local list = obj("Model")
+	for i, q in { b, g } do
+		local part = q:build({ smooth = 50, name = "Bins" .. i })
+		part.CFrame = cf(part.mid)
+		part.Parent = list
+	end
+	list.Parent = PARENT
+	scene("bins", cf(), { list }, {})
 end
 print("house", #(req(node(SRC .. "/client/Stories/Things")).get("darkhouse") or obj("Model")):GetDescendants())
 for name, q in

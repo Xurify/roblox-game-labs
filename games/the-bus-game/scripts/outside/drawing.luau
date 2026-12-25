@@ -213,7 +213,7 @@ local function req(n)
 	if string.find(p, "Road/Kit/Paint$") then
 		-- small pictures are kept as they are, the big ones of the bus are left out
 		r.image = function(w, h, fn)
-			if w > 150 then
+			if w > 200 then
 				return nil
 			end
 			local list = table.create(w * h * 4)
@@ -444,7 +444,7 @@ local function scene(name: string, kids, all, pass: number, before)
 	local figures = {}
 	for i, k in kids do
 		local town = Town.KIDS[k[1]]
-		local f = Folk.new(WORLD, town.kind, k[3] or 1, { home = town.home })
+		local f = Folk.new(WORLD, town.kind, k[3] or Town.look(k[1]), { home = town.home })
 		f:sit(BusPlan.SEATS[k[2]].at, true)
 		figures[i] = { f = f, seat = k[2] }
 	end
@@ -533,24 +533,24 @@ scene("looks", with({ HOG, 5 }, { FOX, 6 }), { pages = { { id = 1, step = "asks"
 scene(
 	"draws",
 	with({ HOG, 5 }),
-	{ case = { at = "seat", seat = 5 }, pages = { { id = 1, step = "draws", n = 5, art = art("bus") } } },
+	{ case = { at = "seat", seat = 5, owner = 1 }, pages = { { id = 1, step = "draws", n = 5, art = art("bus") } } },
 	2.2
 )
 scene(
 	"duck",
 	with({ DUCK, 7 }, { FOX, 8 }),
-	{ case = { at = "seat", seat = 7 }, pages = { { id = 1, step = "draws", n = 4, art = art("friend", { kind = "fox" }) } } },
+	{ case = { at = "seat", seat = 7, owner = 1 }, pages = { { id = 1, step = "draws", n = 4, art = art("friend", { kind = "fox" }) } } },
 	2.2
 )
 scene("two", with({ HARE, 5 }, { FOX, 6 }), {
-	case = { at = "seat", seat = 5 },
+	case = { at = "seat", seat = 5, owner = 1 },
 	pages = {
 		{ id = 1, step = "draws", n = 6, look = 5, art = art("you", { animals = { "toad" } }) },
 		{ id = 2, step = "draws", n = 3, look = 3, art = art("tree", { animals = { "toad", "bear" } }) },
 	},
 }, 2.6)
 scene("jerk", with({ FOX, 5 }), {
-	case = { at = "seat", seat = 5 },
+	case = { at = "seat", seat = 5, owner = 1 },
 	pages = {
 		{
 			id = 1,
@@ -578,22 +578,39 @@ do
 	scene("hung", with({ HARE, 5 }), { keeps = keeps, pages = {} }, 1)
 end
 scene("pencil", with({ HOG, 5 }), {
-	case = { at = "seat", seat = 5 },
+	case = { at = "seat", seat = 5, owner = 1 },
 	gap = 5,
 	pencil = { at = v3(-2.9, 0, 0.6) },
 	pages = { { id = 1, step = "draws", n = 4, need = "color", art = art("bus") } },
 }, 2)
 scene("light", with({ FOX, 5 }), {
-	case = { at = "seat", seat = 5 },
+	case = { at = "seat", seat = 5, owner = 1 },
 	lights = { 5 },
 	pages = { { id = 1, step = "draws", n = 5, art = art("storm") } },
 }, 2)
 scene(
 	"shows",
 	with({ FOX, 6 }, { HARE, 5 }),
-	{ case = { at = "seat", seat = 6 }, pages = { { id = 1, step = "shows", n = 7, art = art("bus") } } },
+	{ case = { at = "seat", seat = 6, owner = 1 }, pages = { { id = 1, step = "shows", n = 7, art = art("bus") } } },
 	2
 )
+-- the two drawings of the story on their wall, as client/Stories hangs them
+scene("wall", with({ HARE, 5 }), { pages = {} }, 0.2, function()
+	local pages, home = {
+		family = { "kid_56", "table", 2.5 },
+		ship = { "kid_51", "ship", 2.1 },
+	}, {
+		family = cf(-BusPlan.INNER_X + 0.1, 10.3, -13.9) * R.CFrame.Angles(0, -math.pi / 2, 0.03),
+		ship = cf(-BusPlan.INNER_X + 0.1, 10.2, -16.5) * R.CFrame.Angles(0, -math.pi / 2, -0.04),
+	}
+	for name, q in pages do
+		local m = mod("client/Cosy/Keeps").story(q[1], q[2], q[3])
+		m.Parent = WORLD
+		for _, part in m:GetDescendants() do
+			part.CFrame = home[name] * part.CFrame
+		end
+	end
+end)
 -- in my own paws, as the camera sees it: eye at 0, 0, 0, looks to -Z. The paws themselves are not drawn
 local HOLD = mod("client/Crew/Paws").HOLD
 for _, name in { "case_5", "pencil_5", "picture:" .. FOX .. ":5:" .. Picture.pack(art("bus")) } do

@@ -75,6 +75,17 @@ local COATS: { Dress.Outfit } = {
 		trousers = hex("7A5A6E"),
 		boot = hex("E9B33C"),
 	},
+	{
+		cloth = "knit",
+		base = hex("8A6AA8"),
+		second = hex("F2C57C"),
+		trim = hex("F6E7C6"),
+		collar = "roll",
+		front = "bands",
+		bag = hex("B4543A"),
+		trousers = hex("4B5D86"),
+		boot = hex("E9B33C"),
+	},
 }
 -- fur, coat, extra
 -- A kid is look number * 7 + 3, so with this many rows no two kids of the class wear the same (tests/looks.spec.luau)
@@ -82,7 +93,7 @@ local LOOKS: { { any } } = {
 	{ 2, 2, "" },
 	{ 4, 3, "" },
 	{ 3, 3, "bow" },
-	{ 3, 2, "plaster" },
+	{ 3, 5, "plaster" },
 	{ 1, 1, "" },
 	{ 4, 4, "" },
 	{ 4, 1, "plaster" },
@@ -293,6 +304,10 @@ function Duckling.wing(b: Mesh.Builder, c: any, o: Dress.Outfit, long: number, r
 	Shape.plain(b, from)
 end
 
+function Duckling.wears(look: number): any -- Folk/Wears
+	local l = LOOKS[(look - 1) % #LOOKS + 1]
+	return { fur = FUR[l[1]], coat = COATS[l[2]], extra = l[3], frame = hex("3B4C7A"), bow = hex("4F8C86") }
+end
 function Duckling.coat(look: number): any
 	return FUR[LOOKS[(look - 1) % #LOOKS + 1][1]]
 end

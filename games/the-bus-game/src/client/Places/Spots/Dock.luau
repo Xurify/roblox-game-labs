@@ -352,7 +352,7 @@ local function number(s: Set, at: CFrame)
 	end)
 end
 
-function Spot.carve(s: Set, _: Color3, _: string)
+function Spot.carve(s: Set, colour: Color3, _: string)
 	local land = Spot.land()
 	Yard.ground(s, land, function(x, z): Color3?
 		local k = lake(x, z)
@@ -366,7 +366,7 @@ function Spot.carve(s: Set, _: Color3, _: string)
 	boat(s)
 	reeds(s)
 	local box = cf(5.4, 0, 8.2)
-	Yard.mailbox(s, box, c(142, 112, 196))
+	Yard.mailbox(s, box, colour)
 	number(s, box * cf(0, 3.8, 0.98))
 	Yard.post(s, v3(-20, 0, 10))
 	Yard.tree(s, v3(30, 0, 3), { col = c(214, 150, 66), tall = 13, wide = 11, seed = 5 })

@@ -14,7 +14,8 @@ local passed, failed = 0, {}
 local t = { current = "" }
 
 -- the slowest file is shared out test by test: every part runs its own ones
-local SPLIT = { ["trip.spec.luau"] = true, ["guide.spec.luau"] = true, ["plan.spec.luau"] = true }
+local SPLIT =
+	{ ["trip.spec.luau"] = true, ["guide.spec.luau"] = true, ["plan.spec.luau"] = true, ["faults.spec.luau"] = true }
 local nth = 0
 function t.test(name, fn)
 	nth += 1

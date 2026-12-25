@@ -1076,7 +1076,7 @@ function Street.carve(s: Set, colour: Color3, name: string)
 	Yard.ground(s, land)
 	Yard.pavement(s, -46, 44, 6.6)
 	Yard.stones(s, { v3(0, 0.02, 8), v3(0.5, 0.02, 5), v3(0, 0.02, 1.8) }, 4.2)
-	Yard.mailbox(s, cf(-4.9, 0, 7.4), colour, mark)
+	Yard.mailbox(s, cf(-4.9, 0, 7.4), colour, name) -- not `mark`: that is only whose walls it borrows
 	Yard.post(s, v3(19, 0, 10))
 	Yard.post(s, v3(-22, 0, 10))
 	local green, gold = c(140, 160, 72), c(214, 150, 66)

@@ -274,7 +274,9 @@ function Set.kid(parent: Instance, who: string, x: number, y: number, size: numb
 	end
 	local f = Set.frame(parent, "Kid", 120, 120, x, y, p.z)
 	Move.scale(f, size / 120)
-	Set.image(f, (if p.odd then "odd_" else "face_") .. kind, 60, 60, 1)
+	local own = Faces.name(who, kind)
+	local face = if p.odd then "odd_" .. kind elseif Goods.size["face_" .. own] then "face_" .. own else "face_" .. kind
+	Set.image(f, face, 60, 60, 1)
 	local at = Faces.CAP[kind]
 	if at and not p.bare then
 		local cap = Set.frame(f, "Cap", 60, 40, at[1], at[2] - 4, 2)

@@ -244,7 +244,15 @@ function Fins.kid(o: Kind): any
 				droop = 0.3,
 				side = -1,
 			},
-			finR = { parent = "head", at = cf(o.finAt), stiff = 40, damp = 4, gain = 1.3, droop = 0.3, side = 1 },
+			finR = {
+				parent = "head",
+				at = cf(o.finAt),
+				stiff = 40,
+				damp = 4,
+				gain = 1.3,
+				droop = 0.3,
+				side = 1,
+			},
 			tail = { parent = "body", at = cf(0, 0.0, 0.46), stiff = 50, damp = 5, wag = 0.4 },
 		},
 	}
@@ -256,6 +264,14 @@ function Fins.kid(o: Kind): any
 			end
 			return col
 		end
+	end
+	function K.wears(look: number): any -- Folk/Wears
+		return {
+			fur = K.coat(look),
+			coat = o.coats[(look - 1) % #o.coats + 1],
+			scarf = o.scarves[(look - 1) % #o.scarves + 1],
+			extra = if o.extras then o.extras[(look - 1) % #o.extras + 1] else "",
+		}
 	end
 	function K.coat(look: number): any
 		return o.colours[(look - 1) % #o.colours + 1]

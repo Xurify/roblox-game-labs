@@ -163,6 +163,10 @@ export type Held = {
 	noise: number,
 	dt: number?,
 }
+-- has it a bowl over its head just now?
+local function glazed(self: any): boolean
+	return self.rig.capBall ~= nil
+end
 -- what the paws do. Comes after the wish and the small things, so it wins over both
 function Walkie.hold(self: any, P: any, dt: number, sh: Vector3)
 	local r: Held = self.radio
@@ -170,20 +174,20 @@ function Walkie.hold(self: any, P: any, dt: number, sh: Vector3)
 	r.noise, r.dt = math.max(0, r.noise - dt), dt
 	if r.how == "hands" then
 		-- shows it: both paws open below it, looks down at it and up at you
-		local y = sh.Y - 0.32 + 0.015 * sin(t * 2)
+		local y = sh.Y - 0.44 + 0.015 * sin(t * 2)
 		-- lean, -1 to 1: close to its own scarf, or held out to you
 		local lean = r.lean or 0
 		r.shown = (r.shown or 0) + (lean - (r.shown or 0)) * (1 - exp(-dt * 4))
 		local out: number = r.shown or 0
-		local reach = -0.82 - 0.22 * math.max(0, out) + 0.34 * math.max(0, -out)
+		local reach = -1 - 0.14 * math.max(0, out) + 0.12 * math.max(0, -out)
 		local across = 0.42 * (r.side or 0) * math.max(0, out)
 		P.yaw += -0.5 * (r.side or 0) * math.max(0, out)
-		y += 0.24 * math.max(0, -out) + 0.16 * math.max(0, out)
+		y += 0.08 * math.max(0, -out) + 0.12 * math.max(0, out)
 		P.L, P.R = v3(-0.17 + across, y, reach), v3(0.17 + across, y, reach)
 		P.bow -= 0.05
 		P.browUp = 0.5
 		if (t + self.n) % 5 < 2.6 then
-			P.gazeYaw, P.gazePitch = 0, -0.5
+			P.gazeYaw, P.gazePitch = 0, if glazed(self) then -0.2 else -0.5
 		else
 			P.gazeCam = true
 		end
@@ -212,8 +216,12 @@ function Walkie.place(self: any)
 	local to: CFrame
 	if r.how == "hands" then
 		local other = body:PointToObjectSpace((J.foreL or J.armL) * v3(0, -long * 0.86, 0))
-		-- lies back on them, so that one can read it from the aisle
-		to = cf((paw + other) / 2 + v3(0, 0.12, -0.08)) * ang(0.75, 0, 0) * cf(0, -0.08, 0)
+		-- leans back a little, so that one can read it from the aisle, and stays in front of scarf and bowl
+		-- (a bowl begins far below the chin: there the antenna has to lean away from it)
+		local mid = (paw + other) / 2
+		to = if glazed(self)
+			then cf(mid + v3(0, -0.02, -0.2)) * ang(-0.2, 0, 0)
+			else cf(mid + v3(0, 0.06, -0.16)) * ang(0.2, 0, 0)
 	elseif r.how == "ear" then
 		local head = body:ToObjectSpace(J.head)
 		to = cf(paw + v3(0.03, 0.06, 0)) * head.Rotation * ang(0.1, 1.25, 0.12) * cf(0, -0.3, -0.05)

@@ -389,7 +389,7 @@ function Live.greet(self: Live, kids: { string })
 				if who == k then
 					(who :: any):wave(4)
 				elseif who == waves then
-					(who :: any):greet(3.4, who == f) -- not into the face of the father beside her
+					(who :: any):greet(3.4, who ~= f) -- with the outer paw, not into the face of whoever stands beside
 				else
 					(who :: any):nod()
 				end

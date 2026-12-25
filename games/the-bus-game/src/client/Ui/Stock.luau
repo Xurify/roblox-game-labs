@@ -9,6 +9,10 @@ local Goods = require(script.Parent.Goods)
 local StockMore = require(script.Parent.StockMore)
 local StockNew = require(script.Parent.StockNew)
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Town = require(ReplicatedStorage.Shared.Town)
+local Wears = require(script.Parent.Parent.Folk.Wears)
+
 local Stock = {}
 type Canvas = Canvas.Canvas
 type Shape = Canvas.Shape
@@ -471,6 +475,18 @@ Stock.WISH = {
 	"draw",
 }
 
+-- a Painter works on another core, and there no module can be loaded
+local function worn(kind: string, look: number): Wears.Wear?
+	if Canvas.apart then
+		task.synchronize()
+	end
+	local ok, w = pcall(Wears.of, kind, look)
+	if Canvas.apart then
+		task.desynchronize()
+	end
+	return if ok then w else nil
+end
+
 function Stock.fill()
 	StockNew.first()
 	-- ---------------------------------------------------- cards
@@ -586,6 +602,21 @@ function Stock.fill()
 			Faces.paw(c, kind)
 		end)
 	end
+	-- every kid as it really looks. Only written down: painted when a card with that kid turns up
+	local lazy = Goods.lazy
+	Goods.lazy = true
+	for kid, info in Town.KIDS do
+		for _, kind in if info.kind == "hedgehog" then { "hedgehog" } else { info.kind, "hedgehog" } do
+			local name, look = Faces.name(kid, kind), Town.look(kid)
+			paint("face_" .. name, 120, 120, 1.8, function(c)
+				Faces.draw[kind](c, "two", worn(kind, look))
+			end)
+			paint("hand_" .. name, 40, 58, 1.8, function(c)
+				Faces.paw(c, kind, worn(kind, look))
+			end)
+		end
+	end
+	Goods.lazy = lazy
 	StockMore.late(sky, dab)
 	StockNew.fill()
 end

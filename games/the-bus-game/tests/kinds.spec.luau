@@ -11,10 +11,10 @@ local Town = require("../src/shared/Town")
 local BEFORE = {
 	kid_01 = "hare lantern 2/2/plaster/1",
 	kid_02 = "fox lantern 2/1/plaster",
-	kid_03 = "hedgehog lantern 2/2/",
+	kid_03 = "hedgehog lantern 2/6/",
 	kid_08 = "duckling lantern 2/3/glasses",
 	kid_09 = "hare fam_01 4/1//-1",
-	kid_10 = "hare fam_01 1/1/bow/0",
+	kid_10 = "hare fam_01 1/5/bow/0",
 	kid_11 = "hare fam_01 2/3//1",
 	kid_12 = "hedgehog fam_02 1/3/bow",
 	kid_13 = "hedgehog fam_02 3/1/",
@@ -24,7 +24,7 @@ local BEFORE = {
 	kid_25 = "fox fam_06 3/4/glasses",
 	kid_26 = "duckling fam_07 1/1/",
 	kid_27 = "duckling fam_07 2/4/bow",
-	kid_28 = "duckling fam_07 3/2/plaster",
+	kid_28 = "duckling fam_07 3/5/plaster",
 	kid_32 = "duckling fam_09 4/3/",
 	kid_33 = "duckling fam_09 1/2/glasses",
 	kid_34 = "goldfish fam_10",
@@ -37,13 +37,13 @@ local BEFORE = {
 	kid_41 = "hare fam_13 4/4/bow/-1",
 	kid_42 = "hare fam_13 1/3/glasses/0",
 	kid_43 = "hare fam_13 3/1/plaster/1",
-	kid_44 = "fox fam_14 3/1/",
+	kid_44 = "fox fam_14 3/5/",
 	kid_45 = "fox fam_14 4/3/",
-	kid_46 = "fox fam_14 1/4/plaster",
-	kid_47 = "hedgehog fam_15 3/3/",
-	kid_48 = "hedgehog fam_15 1/1/plaster",
+	kid_46 = "fox fam_14 1/6/plaster",
+	kid_47 = "hedgehog fam_15 3/5/",
+	kid_48 = "hedgehog fam_15 1/6/plaster",
 	kid_49 = "hedgehog fam_15 4/4/bow",
-	kid_50 = "hare lantern 4/3//1",
+	kid_50 = "hare lantern 4/6//1",
 	kid_51 = "hedgehog lantern 4/2/glasses",
 	kid_52 = "duckling lantern 4/1/plaster",
 }
@@ -141,6 +141,7 @@ return function(t: any)
 			end
 		end
 	end)
+	-- (2026-12-25: eight of them wear another coat, they looked too much like somebody else. tests/faults.spec.luau)
 	t.test("the kids who were there before keep kind, house and look", function()
 		local n = 0
 		for id, was in BEFORE :: { [string]: string } do

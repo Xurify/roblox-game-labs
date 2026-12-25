@@ -491,12 +491,21 @@ return function(t)
 		local shapes = fs.readFile("src/client/Stories/Things.luau")
 		local text = fs.readFile("src/client/Stories/Kyuti.luau")
 		local n = 0
+		local draws = fs.readFile("src/client/Cosy/Draw.luau")
+		local function there(name)
+			local topic = string.match(shapes, "\n\t" .. name .. ' = { "kid_%d%d", "(%a+)", [%d.]+ }')
+			if topic then -- drawn by a kid like everything that hangs on the walls
+				t.ok(string.find(draws, "\nfunction TOPIC." .. topic .. "(", 1, true), topic)
+			else
+				t.ok(string.find(shapes, "\n\t" .. name .. " = {"), name)
+			end
+		end
 		for what in string.gmatch(text, 'show%(self, "%a+", "([%a_]+)"') do
 			n += 1
-			t.ok(string.find(shapes, "\n\t" .. what .. " = {"), what)
+			there(what)
 		end
 		for name in Screen.HOME do
-			t.ok(string.find(shapes, "\n\t" .. name .. " = {"), name)
+			there(name)
 		end
 		t.ok(n >= 12)
 	end)

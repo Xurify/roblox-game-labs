@@ -10,7 +10,7 @@ local Tester = {}
 local IN_LINE = 5
 -- what is written on the button, what the server is asked, with which value
 Tester.LIST = {
-	{ "Sound", { "Listen", "listen" } },
+	{ "Sound", { "Listen", "listen" }, { "Portraits: next ten", "portraits" } },
 	{
 		"Stages",
 		{ "Only the bus", "stages", 1 },
@@ -381,6 +381,8 @@ function Tester.open(send: (string, any?) -> ())
 			button(panel, b[1], 68 + column * (w + 4), y + line * 40, w, function()
 				if b[2] == "listen" then
 					require(script.Parent.Sounds.Listen).show(gui, panel)
+				elseif b[2] == "portraits" then
+					require(script.Parent.Ui.Portraits).show(gui)
 				elseif b[2] == "stages" then
 					panel.Visible = false
 					require(script.Parent.Ui.Stages).show({

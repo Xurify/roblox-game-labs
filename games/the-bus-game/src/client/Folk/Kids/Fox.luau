@@ -71,11 +71,30 @@ local COATS: { Dress.Outfit } = {
 		front = "none",
 		trousers = hex("5E8C67"),
 	},
+	{
+		cloth = "knit",
+		base = hex("5E8C67"),
+		second = hex("F3D9A2"),
+		trim = hex("FFF6DC"),
+		collar = "none",
+		front = "bands",
+		trousers = hex("54657F"),
+	},
+	{
+		cloth = "plaid",
+		base = hex("6E4A86"),
+		second = hex("FFF0CF"),
+		trim = hex("FFF6DC"),
+		collar = "none",
+		front = "buttons",
+		button = hex("F3D9A2"),
+		trousers = hex("4A4A5E"),
+	},
 }
-local BAGS = { hex("C2573F"), hex("4B6A8E"), hex("6E8C4A"), hex("C98B3C") }
+local BAGS = { hex("C2573F"), hex("4B6A8E"), hex("6E8C4A"), hex("C98B3C"), hex("B4543A"), hex("D99A3E") } -- one for every coat
 -- A kid is look number * 7 + 3, so with this many rows no two kids of the class wear the same (tests/looks.spec.luau)
 local LOOKS: { { any } } = {
-	{ 1, 4, "plaster" },
+	{ 1, 6, "plaster" },
 	{ 1, 1, "" },
 	{ 2, 3, "bow" },
 	{ 2, 2, "bow" },
@@ -85,7 +104,7 @@ local LOOKS: { { any } } = {
 	{ 1, 2, "" },
 	{ 4, 4, "glasses" },
 	{ 3, 4, "glasses" },
-	{ 3, 1, "" },
+	{ 3, 5, "" },
 	{ 4, 1, "" },
 }
 Fox.looks = #LOOKS
@@ -242,6 +261,10 @@ function Fox.brush(c: any): Mesh.Builder
 	return b
 end
 
+function Fox.wears(look: number): any -- Folk/Wears
+	local l = LOOKS[(look - 1) % #LOOKS + 1]
+	return { fur = FUR[l[1]], coat = COATS[l[2]], extra = l[3], frame = hex("7A4632"), bow = hex("4F8C86") }
+end
 function Fox.coat(look: number): any
 	return FUR[LOOKS[(look - 1) % #LOOKS + 1][1]]
 end

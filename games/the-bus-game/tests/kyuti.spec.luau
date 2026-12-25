@@ -482,10 +482,16 @@ return function(t, ctx)
 					continue
 				end
 				met += 1
+				t.eq(x.plan.town.away, BENNO, "nobody else plays him at his door")
 				atFarm(x)
 				local events = pass(x, 10)
 				t.ok(said(events, "ky_benno_02"), how)
 				t.eq(x.stories.benno, 1)
+				t.eq(
+					make(27, seed, 1, { stories = x.stories, choice = choice }).plan.town.away,
+					nil,
+					"and then he lives there"
+				)
 			end
 			t.ok(met > 5, how .. ": " .. met)
 		end

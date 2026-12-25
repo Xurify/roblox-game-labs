@@ -107,6 +107,7 @@ BusPlan.SEAT_Y = 1.7 -- top of the cushion
 -- where the wood behind it ends. TOP is as high as a back may be: from the aisle, also from two rows away, everybody sees the
 -- face or the cap of every kid over it (tests/rows.spec.luau). 4.6 as in the mock-up hid them
 BusPlan.BENCH = { X = 5.9, WIDE = 5.2, FRONT = -1.35, BACK = 1, END = 1.62, TOP = 3.35 }
+BusPlan.ARM = { Y = 1.98, Z = -0.05 } -- on top of the leather between two places: here a flat thing can lie, Z from ROW_Z
 BusPlan.SEAT_GAP = 1.3 -- from the middle of a bench to each of its two places
 BusPlan.WAY_IN = -2.55 -- from ROW_Z: here one walks in, past the knees of whoever sits at the aisle
 -- upstairs they still stand along the walls and face the aisle

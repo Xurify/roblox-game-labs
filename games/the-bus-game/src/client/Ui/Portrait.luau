@@ -29,7 +29,7 @@ type How = { z: number?, painted: GuiObject?, grey: boolean?, turn: number?, nea
 function Portrait.look(plan: any?, kid: string): Who
 	local info = Town.KIDS[kid] or { kind = "hare", home = "lantern" }
 	local kind = Town.kind(kid) or info.kind
-	local look = 1
+	local look = Town.look(kid)
 	local function see(w: any)
 		if w.rider.kid == kid and w.rider.kind == kind then
 			look = w.rider.look

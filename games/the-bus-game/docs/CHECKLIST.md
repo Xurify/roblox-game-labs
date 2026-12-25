@@ -152,16 +152,16 @@ Pictures: `docs/pictures/start/`. The stage screen is a drawing with our real bu
 
 ## Picture review, to fix after the combined version (2026-12-25)
 From [PR #64](https://github.com/Xurify/roblox-game-labs/pull/64), `docs/reviews/2026-12-25-picture-review.md` on its branch. Several pictures were drawn outside Studio or on branches before the merge, so look at each one in the combined version first.
-- [ ] Shark parents: upper arms look detached from the shoulders; the mother's hand goes into Bo's cap
-- [ ] Lana's card portrait shows a brown hare, she is cream with blue overalls. An honest kid would look like a fake
-- [ ] Lana puts on her bowl: bowl and scarf turn over in front of her face
-- [ ] Cheek fins of the sharks reach through the glass (the owner: fins stay inside the bowl)
-- [ ] Two goldfish look nearly the same, two brown hares as well
-- [ ] Drawing time: floating hedgehog, pencil box goes into the neighbour. Also check it against the new armrest
-- [ ] Seats: duckling's bag goes through the backrest, hedgehog at the window faces the wall
-- [ ] Benno stands twice at the farm; the walkie-talkie goes into Nika's scarf; the pilot's arm
-- [ ] Cap colours that are hard to tell apart: 90/35, 41/84, 58/63
-- [ ] Caps on all kids and cards, and house numbers on all doors, in the one new style
+- [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Shark parents: upper arms look detached from the shoulders; the mother's hand goes into Bo's cap
+- [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Lana's card portrait shows a brown hare, she is cream with blue overalls. An honest kid would look like a fake
+- [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Lana puts on her bowl: bowl and scarf turn over in front of her face
+- [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Cheek fins of the sharks reach through the glass (the owner: fins stay inside the bowl)
+- [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Two goldfish look nearly the same, two brown hares as well
+- [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Drawing time: floating hedgehog, pencil box goes into the neighbour. Also check it against the new armrest
+- [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Seats: duckling's bag goes through the backrest, hedgehog at the window faces the wall
+- [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Benno stands twice at the farm; the walkie-talkie goes into Nika's scarf; the pilot's arm
+- [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Cap colours that are hard to tell apart: 90/35, 41/84, 58/63
+- [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Caps on all kids and cards, and house numbers on all doors, in the one new style
 
 ## To the finish line (2026-12-25)
 **The owner:** "Just get this all to the finish line without having to constantly ask me. Let me know when things are ready to test finally". So: decide, write it down, go on, and speak up when there is a version to play. Still not without a yes: merging into `main`, publishing, anything on the owner's Roblox account.
