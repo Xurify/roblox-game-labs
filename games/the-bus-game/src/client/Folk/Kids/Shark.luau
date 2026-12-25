@@ -72,7 +72,8 @@ local Shark = Fins.kid({
 		return col:Lerp(c.pale, math.clamp((line - d.Y) * 9 + 0.5, 0, 1))
 	end,
 	head = function(b, c, k)
-		sail(b, cf(0, 1.06, 0.06) * ang(-0.08, 0, 0), 0.4, 0.62, 0.24, c.fin, c.tip)
+		-- small enough to stay inside the glass, below the cap
+		sail(b, cf(0, 1.07, 0.1) * ang(-0.08, 0, 0), 0.25, 0.42, 0.13, c.fin, c.tip)
 		for s = -1, 1, 2 do
 			b:blob(v3(0.035, 0.022, 0.03), 1, Shape.spot(k, s * 0.07, 0.585, 0.004), c.fin:Lerp(Shape.BLACK, 0.35)) -- nostrils
 			for i = 0, 2 do -- gills
@@ -90,9 +91,9 @@ local Shark = Fins.kid({
 			end
 		end
 	end,
-	finAt = v3(0.56, 0.42, 0.12),
+	finAt = v3(0.54, 0.48, 0.1),
 	fin = function(b, c)
-		sail(b, ang(0, 0, -2.0) * ang(0, math.pi / 2, 0) * ang(0, 0.5, 0), 0.34, 0.3, 0.1, c.fin, c.tip)
+		sail(b, ang(0, 0, -2.0) * ang(0, math.pi / 2, 0) * ang(0, 0.5, 0), 0.24, 0.24, 0.07, c.fin, c.tip)
 	end,
 	tail = function(c)
 		local b = Mesh.new()

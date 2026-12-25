@@ -106,3 +106,8 @@
 Triangles: cat 30,000 to 33,000, mouse 27,000 to 29,000, owl 31,000 to 32,500, frog 22,000; the four older kinds have 25,000 to 32,000. The 10,000 of the contract is missed by all of them.
 
 Found on the way and left alone, because the looks of the older kids do not change: the badge on the cap is blank for the houses with kite, key, acorn, bread, shell and clock.
+
+## 2026-12-25: fins are small and stay inside the bowl
+**Decided by the owner:** "The fin should be a small fin and contained within the fish bowl (same should apply for all other creatures like this)." It holds for every kid with a bowl, also for Lana's ears in her bowl of air, and it replaces the tall fin through the cap of `feat/bus-shark-kids`.
+The shark's top fin is 0.25 high (was 0.4) and its side fins 0.24 (were 0.34, through the glass). The crest of the goldfish and the crown of the seahorse sit a little lower. `tests/bowl.spec.luau` measures every kid made with `Fins.kid`: at least 0.05 free to the glass and to the cap, also while the fins swing.
+![The four fish kids from all sides](pictures/cast/bowls.jpg)
