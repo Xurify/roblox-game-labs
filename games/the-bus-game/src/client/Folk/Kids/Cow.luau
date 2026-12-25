@@ -354,8 +354,8 @@ function Cow.extra(self: any, P: any, dt: number)
 			grip.till = self.t + 1.4 -- not let go at once
 		end
 	end
-	local on = near and self.t < grip.till
-	grip.k = clamp(grip.k + (if on then dt * 3.5 else -dt * 2.5), 0, 1)
+	local held = near and self.t < grip.till
+	grip.k = clamp(grip.k + (if held then dt * 3.5 else -dt * 2.5), 0, 1)
 	if grip.k > 0 then
 		local k = grip.k * grip.k * (3 - 2 * grip.k)
 		local n = if grip.side > 0 then "R" else "L"
