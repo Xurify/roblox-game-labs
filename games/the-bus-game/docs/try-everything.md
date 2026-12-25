@@ -68,14 +68,14 @@ This is `test/bus-all-together`, all parts of the bus in one version. It runs in
 |---|---|
 | *Sky* **Two moons**, **Hay bale**, **It waits**, **The face** | Something in the sky, about ten seconds each. In a normal run on trips 3, 6, 9 and 13 |
 | *Nika* **Talk 1**, then **Fork, give** | Nika talks from her seat. At the fork you decide with one thing you do |
-| *Stories* **Nikita, next step**, **Ira and Tessa, next**, **Mrs. Park, next** | One step each, less than 15 seconds |
+| *Stories* **Benno, next step**, **Ira and Tessa, next**, **Mrs. Park, next** | One step each, less than 15 seconds |
 | *Trip* **20 broken bus**, then *End* **20: home** or **20: let go** | The second bus, and two good ends |
 
 ## What has to be looked at in Studio
 Pictures made outside Studio have no knitwear, no game lighting and no movement, so these are open:
 - [ ] The driver's seat with the panel, and the way the view leans in
 - [ ] The rows from the front and from the back, with a full bus: backpacks and tails against the leather
-- [ ] The school yard with the line of kids and Nikita at the lamp
+- [ ] The school yard with the line of kids and Benno in disguise at the lamp
 - [ ] The muddy prints on the runner, in daylight and with the lamps on
 - [ ] A drawing kid with the case beside it, at the armrest of the new seats
 - [ ] The card beside a kid with a bowl, and beside one in the last row

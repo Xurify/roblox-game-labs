@@ -15,7 +15,7 @@ return {
 		petrol = true, -- needle and gas stations
 		tyre = true, -- the bus itself breaks
 		rest = true, -- the break at Lou's
-		boss = true, -- Arthur Cole and Nikita
+		boss = true, -- Arthur Cole and Benno
 		turns = true, -- what the big trips after trip 20 bring: Marge on board, the kids of bus nine
 		calls = true, -- what the kids tell at home
 		leaver = true, -- a kid who has had enough
@@ -26,7 +26,7 @@ return {
 		lock = true, -- the wheel can be locked on a straight stretch
 		loose = true, -- lunch boxes, bags and mugs roll into the aisle
 		rover = true, -- a bored kid wants to press the red button
-		stories = true, -- the small stories, and who decides about Nikita
+		stories = true, -- the small stories, and who decides about Benno
 		twists = true, -- from trip 21 on something is different on every trip
 		bold = true, -- a fake nobody finds gets bolder: a lamp, a fright, the wheel or the door
 		strange = true, -- the dangers after the first four

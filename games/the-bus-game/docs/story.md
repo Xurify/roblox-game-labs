@@ -17,7 +17,7 @@ The owner, 2026-12-23: "I feel like the progression is way too fast". So a stage
 | 1 to 5 | dry, puddles that grow | wheels | 1 hare and snow fox, cards, first alien, tree. 2 second trouble, fights. 3 **the bridge is gone: the bus floats across once, 30 s**, a first taste. 4 aliens copy kids. 5 the first big storm |
 | 6 to 10 | streets under water, more every trip | **boat** for most of the way, wheels on the hill | upstairs windows, waves, leaks, fog, big storm at 10 |
 | 11 to 15 | only roofs, then nothing | **boat, then submarine**: first dive at 11, all of it from 13 | fish families in the empty houses, windows to shut, big storm at 15 |
-| 16 to 20 | the storm has pulled houses into the air | **blimp** all the way: the lever is right behind the workshop, streets hang in the air, kids float under the roof. 16 its fire, 17 a hole to patch, 18 sand to drop | the aliens' broken school bus at 20 |
+| 16 to 20 | the storm has pulled houses into the air | **blimp** all the way: the lever is right behind the workshop, streets hang in the air, kids float under the roof. 16 its fire, 17 a hole to patch, 18 sand to drop | the second bus at 20 |
 | 21 and on | changes in the middle of the trip | wheels and two more, in turn (`vehicles.md`) | a twist on every trip, two from trip 30 |
 
 What comes on which trip, for trips 1 to 10, one danger or visitor and one thing on the road each: the table in `wear.md`. It wins over this one.
@@ -46,11 +46,8 @@ The first time a crew gets to trip 20 they find **the second bus** in the eye of
 - Everything important is also visible. Somebody who reads nothing can play everything.
 
 ## Small stories
-> **2026-12-25, decided by the owner:** story 1 becomes Benno's, story 4 is dropped because Lana has its place, and the storm is a bear made of cloud: [`decisions-storm.md`](decisions-storm.md).
-
-The story of the game is `kyuti-story.md`: Nika's family, the ship, Greta. It goes first; these four fill the trips in between and use the same rules.
-Four of them, four or five steps each, one step on some trips, saved across runs. They start by themselves, take less than 15 s a step, can be ignored, and belong to the whole crew. If you miss a step, it comes again on a later trip. Finished ones make room for new ones, so more can be added with updates. Each ends with something you keep in the bus and a photograph.
-1. **The alien with the worst disguise.** It comes back again and again, each time in a new one. Grab it as always, or let it ride.
+The story of the game is `kyuti-story.md`: Lana to about trip 10, Elfi and the walkie-talkie to 19, everything together at 20. One thread at a time (`Small.thread`). These small ones use the same rules and come after it, one at a time; the three that begin after trip 20 are in [`decisions-endless.md`](decisions-endless.md).
+Three or more steps each, one step on some trips, saved across runs. They start by themselves, take less than 15 s a step, can be ignored, and belong to the whole crew. If you miss a step, it comes again on a later trip. Finished ones make room for new ones, so more can be added with updates. Each ends with something you keep in the bus and a photograph.
+1. **Benno in disguise,** before trip 20 and beside the thread: Elfi's little brother comes back in one bad disguise after the other. Grab him as always, or let him ride. Nobody says who he is.
 2. **The hare and the snow fox** from Lantern House.
 3. **The teacher** who leaves something on the bus every time.
-4. **The fish kid** who has never seen land.

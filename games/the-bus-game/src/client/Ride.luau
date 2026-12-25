@@ -83,7 +83,7 @@ local bolting: { [string]: string } = {}
 local cards: { [number]: number } = {} -- id -> spot
 local trouble: any = nil
 local troubleRoll: any = nil
-local visitors: { [string]: any } = {} -- the boss and Nikita, while they ride along
+local visitors: { [string]: any } = {} -- the boss and Benno, while they ride along
 local repair: any = nil -- what lies beside the broken bus
 local station: any = nil -- the gas station in sight
 local stationRoll: any = nil
@@ -2926,7 +2926,7 @@ function hear.ready()
 	D.kit.sound("kettle_ready")
 	D.kit.moment("ready", {})
 end
--- ---------------------------------------------------------------- Arthur Cole and Nikita
+-- ---------------------------------------------------------------- Arthur Cole and Benno
 local function visitor(name: string, kind: string, at: Vector3, look: number?): any
 	local v = visitors[name]
 	if not v then
@@ -2947,14 +2947,14 @@ local function leaves(name: string)
 		end, 7)
 	end
 end
-local NIKITA = v3(2.2, 0, 1)
+local TRAINEE = v3(2.2, 0, 1)
 function hear.boss(d)
 	if d.step == "on" then
 		visitor("boss", "heron", v3(0, 0, -14))
-		if d.nikita then
-			visitor("nikita", "nikita", NIKITA, 4) -- in the spare raincoat
-		elseif state.nikita == "boss" then
-			visitor("nikita", "nikita", v3(0, 0, -17), 5) -- his assistant, with a tiny clipboard
+		if d.trainee then
+			visitor("trainee", "trainee", TRAINEE, 4) -- in the spare raincoat
+		elseif state.trainee == "boss" and state.helper then
+			visitor("trainee", "trainee", v3(0, 0, -17), 5) -- his assistant, with a tiny clipboard
 		end
 		D.kit.sound("boss_on", BusPlan.IN)
 		state.boss = d
@@ -2985,26 +2985,26 @@ function hear.boss(d)
 	end
 	D.kit.moment("boss", d)
 end
-function hear.nikita(d)
+function hear.trainee(d)
 	if d.step == "driver" or d.step == "boss" then
-		state.nikita = d.step
+		state.trainee, state.helper = d.step, true
 		-- he waves and goes with the boss, or he stays for good and salutes
 		if d.step == "boss" then
-			call(visitors.nikita, "wave")
+			call(visitors.trainee, "wave")
 		else
-			call(visitors.nikita, "start", "salute", 1.6)
+			call(visitors.trainee, "start", "salute", 1.6)
 		end
 	elseif d.step == "helps" then
-		local v = visitors.nikita
+		local v = visitors.trainee
 		if v then
-			call(v, "walk", { v3(0, 0, NIKITA.Z), v3(0, 0, BusPlan.TEA.Z - 4) }, function()
-				call(v, "walk", { NIKITA }, nil, 6)
+			call(v, "walk", { v3(0, 0, TRAINEE.Z), v3(0, 0, BusPlan.TEA.Z - 4) }, function()
+				call(v, "walk", { TRAINEE }, nil, 6)
 			end, 6)
 		end
-		D.kit.sound("nikita_helps", BusPlan.MUGS[d.n])
+		D.kit.sound("trainee_helps", BusPlan.MUGS[d.n])
 	end
 	call(tale, "decided")
-	D.kit.moment("nikita", d)
+	D.kit.moment("trainee", d)
 end
 function hear.marge(d)
 	call(tale, "marge", d)
@@ -3080,11 +3080,11 @@ function hear.guests()
 		end
 		return
 	end
-	if state.nikita == "driver" and not visitors.nikita then
-		visitor("nikita", "nikita", NIKITA, 4)
+	if state.trainee == "driver" and state.helper and not visitors.trainee then
+		visitor("trainee", "trainee", TRAINEE, 4)
 	end
 	if state.phase == "stop" then
-		call(visitors.nikita, "start", "salute", 1.6)
+		call(visitors.trainee, "start", "salute", 1.6)
 	end
 end
 -- the bus itself breaks. It limps until somebody gets out and repairs it
@@ -4365,8 +4365,8 @@ local function offers(): { [string]: any }
 			return visitors.boss and position({ f = visitors.boss } :: any) + v3(0, 3, 0) or nil
 		end, "cocoa_give", { range = 9, near = 0.12 })
 	end
-	if visitors.nikita and state.boss and state.boss.who and not state.nikita and not item then
-		add("nikita", NIKITA + v3(0, 2, 0), "point", { range = 12, near = 0.1 })
+	if visitors.trainee and state.boss and state.boss.who and not state.trainee and not item then
+		add("trainee", TRAINEE + v3(0, 2, 0), "point", { range = 12, near = 0.1 })
 	end
 	if ON.kind and dangerInfo and dangerInfo.step == "here" and not dangerInfo.kind then
 		if dangerInfo.id == "hitchhiker" and item == "cocoa" then
@@ -4698,7 +4698,7 @@ function Ride.step(dt: number)
 	call(tale, "step", dt, speed)
 	for name, v in visitors do
 		call(v, "step", dt)
-		if name == "nikita" and not visitors.boss and state.nikita ~= "driver" then
+		if name == "trainee" and not visitors.boss and state.trainee ~= "driver" then
 			leaves(name)
 		end
 	end

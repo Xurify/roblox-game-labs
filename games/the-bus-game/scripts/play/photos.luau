@@ -201,7 +201,7 @@ return function(Lab)
 		end
 		return nil
 	end
-	-- somebody who is no kid of this trip: "hound" Marge, "tortoise" Lou, "heron" the boss, "nikita"
+	-- somebody who is no kid of this trip: "hound" Marge, "tortoise" Lou, "heron" the boss, "trainee"
 	function P.who(kind: string): CFrame?
 		for _, m in workspace:GetDescendants() do
 			if m:IsA("Model") and m.Name == kind then

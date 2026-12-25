@@ -201,15 +201,15 @@ Tune.WALKER_AT = 0.4 -- of the next leg: there it trudges along the curb
 Tune.PRAISE = 7 -- seconds until the shift report has said its word (and 0.7 for every photograph), then something moves
 Tune.READY = 18 -- the kettle whistles: the bus is ready
 
--- Arthur Cole and Nikita (docs/people.md)
+-- Arthur Cole and Benno (docs/people.md)
 Tune.BOSS_FROM = 5
 Tune.BOSS_EVERY = 5
 Tune.BOSS_TICK = 3 -- coins for a check. A cross costs nothing
 Tune.BOSS_COCOA = 10
-Tune.NIKITA_FROM = 10
-Tune.NIKITA_TIME = 10 -- to decide
-Tune.NIKITA_BACK = 5 -- somebody pointed: so long a cocoa can still stop it
-Tune.NIKITA_HELPS = 45
+Tune.TRAINEE_FROM = 10
+Tune.TRAINEE_TIME = 10 -- to decide
+Tune.TRAINEE_BACK = 5 -- somebody pointed: so long a cocoa can still stop it
+Tune.TRAINEE_HELPS = 45
 
 -- the bus itself breaks (docs/wear.md, part 4)
 Tune.TYRE_BUMPS = 3

@@ -220,14 +220,14 @@ Tester.LIST = {
 	{
 		"People",
 		{ "The boss gets on next", "boss" },
-		{ "... and Nikita is there", "boss", "nikita" },
+		{ "... and Benno is there", "boss", "trainee" },
 		{ "Lou: a knock", "moves", "gate" },
 		{ "Lou: the box", "moves", "box" },
 		{ "Lou: the radio", "moves", "radio" },
 	},
 	{
 		"Stories",
-		{ "Nikita, next step", "story", "nikita" },
+		{ "Benno, next step", "story", "trainee" },
 		{ "Ira and Tessa, next", "story", "ira" },
 		{ "Mrs. Park, next", "story", "park" },
 		{ "Forget stories", "untell" },

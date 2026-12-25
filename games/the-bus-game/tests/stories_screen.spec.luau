@@ -394,7 +394,7 @@ return function(t)
 					state.phase = "road"
 					run(tale, 6)
 					state.phase = "stop"
-					tell(tale, state, { step = "leaves", id = "nikita", n = 0 })
+					tell(tale, state, { step = "leaves", id = "trainee", n = 0 })
 					run(tale, 5)
 					calm(name)
 					t.eq(ships, 0, name .. ": the ship is still in the sky")
@@ -485,7 +485,7 @@ return function(t)
 			run(tale, 8)
 			t.eq(alive, before)
 			t.eq(ships, 0, "it has left")
-			state.phase, state.nikita, state.stories = "workshop", "driver", { ira = 5, park = 5 }
+			state.phase, state.trainee, state.stories = "workshop", "driver", { ira = 5, park = 5 }
 			tale:sync(state)
 			local shop = { photos = CFrame.identity, model = thing("Shop"), home = {} }
 			tale:shop(shop)
@@ -495,7 +495,7 @@ return function(t)
 			end
 			t.eq(n, 4)
 			-- everything forgotten: nothing hangs there any more
-			state.nikita, state.stories, state.fakes = nil, {}, nil
+			state.trainee, state.stories, state.fakes = nil, {}, nil
 			tale:sync(state)
 			tale:shop(shop)
 			t.eq(next(tale.photos), nil)

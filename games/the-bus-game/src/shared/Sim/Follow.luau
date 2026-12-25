@@ -443,7 +443,7 @@ function on.story(state, d)
 		state.story.ask = d.what
 	elseif d.step == "did" and state.story then
 		state.story.ask, state.story.how = nil, d.how
-		state.aboard = if d.id == "nikita" and d.how == "ride" then d.n else state.aboard
+		state.aboard = if d.id == "trainee" and d.how == "ride" then d.n else state.aboard
 	elseif d.step == "done" then
 		state.stories[d.id] = math.max(state.stories[d.id] or 0, d.n)
 		if d.id == "sky" then

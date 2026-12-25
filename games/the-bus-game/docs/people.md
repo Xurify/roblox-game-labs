@@ -1,4 +1,4 @@
-# The grown-ups: Marge, the boss, Nikita
+# The grown-ups: Marge, the boss; and Benno in disguise
 
 Who you meet again and again. Names and lines: `copy.md`. Lou, June, Mrs. Park and Albert Doyle: there, too.
 
@@ -23,11 +23,16 @@ The owner asked for somebody "that comes and checks on us" like the doctor in An
 **Two bosses.** From his second visit on, in one of three visits two of him get on. One is an alien. The same honest tests as always: the mirror, a mug that floats, a squeak when the bus brakes. And one of his own: the real one's head stays perfectly still over a bump, so the driver can hit one on purpose. Grab the wrong one and you are holding your boss: sticky paws as always, and that is his line on the report.
 **When:** first on trip 5, on the stretch between school and the first home, where nothing else happens. After that about every fifth trip, never on a stretch with a danger, a storm wave, trouble or a petrol station. The same alone and with four.
 
-## Nikita, our Barney
+## Benno in disguise, our Barney
 Barney in Animal Hospital is a polite rabbit who comes back [again and again for a coffee](https://animalhospital.blog/barney/), and gets stranger each time, until the police ask for him and [you hide him or turn him in](https://allthings.how/barney-in-animal-hospital-every-request-and-both-police-endings/). What makes him good: he comes back, he wants something small, and one day it is your decision, with nobody telling you what is right.
-**Nikita** (called Kevin until the owner renamed him on 2026-12-23) is the alien with the worst disguises: boots for ears, a coat of shopping bags, a pile of lunch boxes. He wants to be a bus driver. Story 1 in `copy.md`.
-**The decision.** Nikita is on board, in the spare raincoat, when the boss gets on. The boss counts the crew, counts again, and asks who this is. 10 s.
-- **Cover for him:** hand the boss a cocoa, stand in front of Nikita, or just say nothing. The boss writes down one more driver. From then on Nikita helps on the bus, badly: he fills a mug now and then, hangs up blankets, mostly in front of the mirror, salutes at every stop.
-- **Point at him:** he goes with the boss, waving. Two visits later he comes back **as the boss's assistant,** with a tiny clipboard, and adds his own line in crayon under the boss's.
+**Benno Buckley** (`kid_58`, a calf) is Elfi's little brother. Until 2026-12-25 this was somebody else, "the alien with the worst disguises"; the owner made the two one ([`decisions-storm.md`](decisions-storm.md)). The aliens set him down at school the way they think a kid or a driver looks: boots for ears, a coat of shopping bags, a pile of lunch boxes. Story 1 in `copy.md`.
+
+![The five disguises, drawn outside Studio](pictures/badges/benno-disguises.jpg)
+
+- **Nobody says who he is.** The report calls him "Trainee". What a player can notice: the face and the plaster are the same on the photo of trip 20, he hums, and he never rides together with Elfi or Josie or on a trip to the farm.
+- **When:** in disguise from trip 2, before trip 20 only. The boss asks on trip 10, or on 15 when nobody has met him yet.
+**The decision.** Benno is on board, in the spare raincoat, when the boss gets on. The boss counts the crew, counts again, and asks who this is. 10 s.
+- **Cover for him:** hand the boss a cocoa, or just say nothing. The boss writes down one more driver. From then on Benno helps on the bus, badly: he fills a mug now and then and salutes at every stop.
+- **Point at him:** he goes with the boss, waving, and comes back **as the boss's assistant,** with a tiny clipboard, and adds his own line in crayon under the boss's.
 Both are good, both are funny, neither pays more, and nobody is hurt: that is the difference to Barney. With friends, whoever points first starts it, and anybody can still stop it within 5 s with a cocoa. Saved for the crew that did it.
-He asks on trip 40 at the latest (it was 20): the story of Nika's family goes first, so Nikita's visits come later.
+On trip 20 he is with the others. When he has come home he still helps now and then, on trips where he has no seat of his own.

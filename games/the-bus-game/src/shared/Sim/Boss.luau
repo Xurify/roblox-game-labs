@@ -1,8 +1,8 @@
 --!strict
 --[[ Boss: Arthur Cole, a tall strict heron, rides one stretch on trip 5 and every fifth trip after it and looks at three things that
-are really there (docs/people.md). A check is worth a few coins, a cross costs nothing. On his second visit Nikita sits there in the
-spare raincoat, and the crew decides: say nothing or give the boss a cocoa, and Nikita stays and helps, badly; point at him, and he
-comes back as the assistant. A piece of Sim/Trip: H is what Trip lends it. ]]
+are really there (docs/people.md). A check is worth a few coins, a cross costs nothing. On trip 10 or 15 Benno sits there in the
+spare raincoat, and the crew decides: say nothing or give the boss a cocoa, and Benno stays and helps, badly; point at him, and he
+comes back as the assistant. Stories says on which trips he comes along (`helper`). A piece of Sim/Trip: H is what Trip lends it. ]]
 local Course = require("./Course")
 local Stories = require("./Stories") :: any
 type V = Vector3
@@ -14,7 +14,7 @@ return function(H: any): any
 
 	function Boss.new(self: any, _: any, env: any)
 		self.boss, self.bossLeg, self.bossSaid = nil, nil, nil
-		self.nikita = env.nikita -- nil, "driver" or "boss"
+		self.trainee = env.trainee -- nil, "driver" or "boss"
 		self.helpAt = self.t + 60
 		-- on the big trips after 20 he comes only when it is his turn, and then he looks twice
 		local big = self.plan.big
@@ -68,18 +68,18 @@ return function(H: any): any
 			crosses = 0,
 			asks = Stories.asks(self),
 		}
-		H.tell(self, "boss", { step = "on", at = self.boss.at, nikita = self.boss.asks })
+		H.tell(self, "boss", { step = "on", at = self.boss.at, trainee = self.boss.asks })
 		H.say(self, "boss_on_" .. self.rng:int(1, 3), "boss")
 		self.boss.says = if self.boss.asks
-			then { { 1.8, "st1_10", "nikita" }, { 5.6, "st1_11", "nikita" } }
-			elseif self.nikita == "boss" then {
-				{ 2, "st1_20", "nikita" },
-				{ 11, "st1_21", "nikita" },
+			then { { 1.8, "st1_10", "trainee" }, { 5.6, "st1_11", "trainee" } }
+			elseif self.trainee == "boss" and self.helper then {
+				{ 2, "st1_20", "trainee" },
+				{ 11, "st1_21", "trainee" },
 				{ 20, "st1_22", "boss" },
 			}
 			else {}
 	end
-	-- what is written for Nikita and him, one after the other
+	-- what is written for Benno and him, one after the other
 	local function speaks(self: any, b: any)
 		local line = b.says and b.says[1]
 		if line and self.t - b.came > line[1] then
@@ -113,12 +113,12 @@ return function(H: any): any
 	local function decided(self: any, how: string, by: number?)
 		local b = self.boss
 		b.asks, b.who, b.told = false, nil, nil
-		self.nikita = how
-		H.tell(self, "nikita", { step = how, by = by })
+		self.trainee, self.helper = how, true
+		H.tell(self, "trainee", { step = how, by = by })
 		local at, driver = self.t - b.came, how == "driver"
 		b.says = {
 			{ at + 0.2, if driver then "st1_12" else "st1_14", "boss" },
-			{ at + 3, if driver then "st1_13" else "st1_15", "nikita" },
+			{ at + 3, if driver then "st1_13" else "st1_15", "trainee" },
 		}
 	end
 	local function ride(self: any, dt: number)
@@ -134,9 +134,9 @@ return function(H: any): any
 				b.counted = true
 				H.say(self, "boss_count_" .. self.rng:int(1, 3), "boss")
 			elseif not b.who and since > 7.5 then
-				b.who = self.t + tune.NIKITA_TIME
-				H.tell(self, "boss", { step = "who", seconds = tune.NIKITA_TIME })
-				H.say(self, "boss_nikita_" .. self.rng:int(1, 3), "boss")
+				b.who = self.t + tune.TRAINEE_TIME
+				H.tell(self, "boss", { step = "who", seconds = tune.TRAINEE_TIME })
+				H.say(self, "boss_trainee_" .. self.rng:int(1, 3), "boss")
 			elseif b.told and self.t > b.told then
 				decided(self, "boss", b.by)
 			elseif b.who and not b.told and self.t > b.who then
@@ -232,17 +232,17 @@ return function(H: any): any
 				"boss"
 			)
 		end
-		-- Nikita helps: now and then a mug is full, and nobody has asked
-		if self.nikita == "driver" and self.phase == "road" and self.t > self.helpAt then
-			self.helpAt = self.t + self.tune.NIKITA_HELPS
+		-- Benno helps: now and then a mug is full, and nobody has asked
+		if self.trainee == "driver" and self.helper and self.phase == "road" and self.t > self.helpAt then
+			self.helpAt = self.t + self.tune.TRAINEE_HELPS
 			for n, k in self.mugs do
 				if k == 0 and not self.filling[n] and not self.gone["mug" .. n] then
 					self.mugs[n] = 1
 					H.tell(self, "mug", { n = n, full = 1 })
-					H.tell(self, "nikita", { step = "helps", n = n })
+					H.tell(self, "trainee", { step = "helps", n = n })
 					if not self.helped then
 						self.helped = true -- once a trip is enough
-						H.say(self, if self.plan.trip % 2 == 0 then "st1_16" else "st1_19", "nikita")
+						H.say(self, if self.plan.trip % 2 == 0 then "st1_16" else "st1_19", "trainee")
 					end
 					break
 				end
@@ -250,7 +250,7 @@ return function(H: any): any
 		end
 	end
 	function Boss.use(self: any, m: any, kind: string): boolean?
-		if kind ~= "boss" and kind ~= "nikita" then
+		if kind ~= "boss" and kind ~= "trainee" then
 			return nil
 		end
 		local b = self.boss
@@ -263,18 +263,18 @@ return function(H: any): any
 			if b.asks then
 				decided(self, "driver", m.user)
 			end
-		elseif kind == "nikita" and b and b.asks and b.who and not b.told and not m.item then
-			b.told, b.by = self.t + self.tune.NIKITA_BACK, m.user
-			H.tell(self, "nikita", { step = "told", by = m.user, seconds = self.tune.NIKITA_BACK })
+		elseif kind == "trainee" and b and b.asks and b.who and not b.told and not m.item then
+			b.told, b.by = self.t + self.tune.TRAINEE_BACK, m.user
+			H.tell(self, "trainee", { step = "told", by = m.user, seconds = self.tune.TRAINEE_BACK })
 		else
 			H.tell(self, "no", { job = kind }, m.user)
 		end
 		return true
 	end
 	function Boss.state(self: any, state: any)
-		state.nikita = self.nikita
+		state.trainee = self.trainee
 		state.boss = self.boss
-			and { step = "on", at = self.boss.at, nikita = self.boss.asks, who = self.boss.who ~= nil }
+			and { step = "on", at = self.boss.at, trainee = self.boss.asks, who = self.boss.who ~= nil }
 	end
 	function Boss.test(self: any, what: string, value: any): boolean?
 		if what == "ride" then
@@ -282,11 +282,11 @@ return function(H: any): any
 			Boss.leg(self)
 			return true
 		elseif what == "boss" then
-			if value == "nikita" then
-				self.nikita = nil
+			if value == "trainee" then
+				self.trainee, self.helper = nil, nil
 				self.stories = self.stories or {}
-				self.stories.nikita = Stories.VISITS
-				self.plan.trip = math.max(self.plan.trip, self.tune.NIKITA_FROM)
+				self.stories.trainee = Stories.VISITS
+				self.plan.trip = math.clamp(self.plan.trip, self.tune.TRAINEE_FROM, Stories.LAST - 1)
 			end
 			Boss.plan(self)
 			self.warned = nil

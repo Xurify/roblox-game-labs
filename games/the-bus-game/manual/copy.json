@@ -16,9 +16,9 @@
  "story.storm.h": { "draft": "What the storm is", "text": "What the storm is", "purpose": "Story card 3 heading", "max_words": 5 },
  "story.storm.p": { "draft": "A black wall of rain and lightning rolls behind you. It is your only clock. After every storm the water rises, until the streets flood on trip {boat_from} and your bus floats.", "text": "A black wall of rain and lightning rolls behind you. It is your only clock. After every storm the water rises, until the streets flood on trip {boat_from} and your bus floats.", "purpose": "Story card 3 body", "max_words": 34 },
  "story.fakes.h": { "draft": "Who the fakes are", "text": "Who the fakes are", "purpose": "Story card 4 heading", "max_words": 5 },
- "story.fakes.p": { "draft": "Small green one-eyed shapeshifters whose own school bus broke down in the storm. They sneak on with fake bus cards, hide as kids or things, and just want a seat.", "text": "Small green one-eyed shapeshifters whose own school bus broke down in the storm. They sneak on with fake bus cards, hide as kids or things, and just want a seat.", "purpose": "Story card 4 body", "max_words": 32 },
+ "story.fakes.p": { "draft": "Small green one-eyed shapeshifters. They sneak on with fake bus cards, hide as kids or things, and just want a seat.", "text": "Small green one-eyed shapeshifters. They sneak on with fake bus cards, hide as kids or things, and just want a seat.", "purpose": "Story card 4 body", "max_words": 32 },
  "story.town.h": { "draft": "Who you work with", "text": "Who you work with", "purpose": "Story card 5 heading", "max_words": 5 },
- "story.town.p": { "draft": "Lou Carter fixes and upgrades your bus. Marge Novak guides you on the radio. Arthur Cole rides along to inspect your bus. Nikita is a fake who wants to drive, so he sneaks on in a spare coat.", "text": "Lou Carter fixes and upgrades your bus. Marge Novak guides you on the radio. Arthur Cole rides along to inspect your bus. Nikita is a fake who wants to drive, so he sneaks on in a spare coat.", "purpose": "Story card 5 body using he/him for Nikita", "max_words": 40 },
+ "story.town.p": { "draft": "Lou Carter fixes and upgrades your bus. Marge Novak guides you on the radio. Arthur Cole rides along to inspect your bus. And there is a small trainee nobody hired.", "text": "Lou Carter fixes and upgrades your bus. Marge Novak guides you on the radio. Arthur Cole rides along to inspect your bus. And there is a small trainee nobody hired.", "purpose": "Story card 5 body using he/him for Nikita", "max_words": 40 },
 
  "crew.title": { "draft": "Pick your animal", "text": "Pick your animal", "purpose": "Heading over the five figures you can play", "max_words": 4 },
  "crew.bear": { "draft": "Bear", "text": "Bear", "purpose": "Name, as in the game", "max_words": 1 },
@@ -128,8 +128,8 @@
  "people.marge.text": { "draft": "talks to you on the radio", "text": "talks to you on the radio", "purpose": "What she does", "max_words": 7 },
  "people.boss": { "draft": "Arthur Cole", "text": "Arthur Cole", "purpose": "Name", "max_words": 2 },
  "people.boss.text": { "draft": "is the boss and checks your bus", "text": "is your boss and checks the bus", "purpose": "What he does", "max_words": 8 },
- "people.nikita": { "draft": "Nikita", "text": "Nikita", "purpose": "Name", "max_words": 1 },
- "people.nikita.text": { "draft": "is a fake who wants to drive", "text": "is a fake who wants to drive", "purpose": "Who Nikita is (he/him)", "max_words": 9 },
+ "people.trainee": { "draft": "The trainee", "text": "The trainee", "purpose": "Name", "max_words": 2 },
+ "people.trainee.text": { "draft": "wants to drive the bus", "text": "wants to drive the bus", "purpose": "Who the trainee is (he/him)", "max_words": 9 },
 
  "together.title": { "draft": "Split the work", "text": "Split the work", "purpose": "Heading: with friends everybody takes a job", "max_words": 4 },
  "together.drive": { "draft": "One drives", "text": "One drives", "purpose": "Label over the bus with the bear at the wheel", "max_words": 3 },
@@ -378,9 +378,9 @@
  "fg.p.boss.w": { "draft": "Tall heron boss who rides along every 5th trip checking lamps, puddles, upset kids, and wet blankets.", "text": "Tall heron boss who rides along every 5th trip checking lamps, puddles, upset kids, and wet blankets.", "purpose": "Who Arthur is", "max_words": 19 },
  "fg.p.boss.d": { "draft": "Tidy up when Marge warns you (+{boss_tick} coins per check, {ice_fine}-coin fine for ice). Give him cocoa to pause him {boss_cocoa}s, or stand near the rattling box.", "text": "Tidy up when Marge warns you (+{boss_tick} coins per check, {ice_fine}-coin fine for ice). Give him cocoa to pause him {boss_cocoa}s, or stand near the rattling box.", "purpose": "What to do", "max_words": 30 },
 
- "fg.p.nikita.h": { "draft": "Nikita (trip {nikita_from}+)", "text": "Nikita (trip {nikita_from}+)", "purpose": "Person name", "max_words": 4 },
- "fg.p.nikita.w": { "draft": "A fake in a cardboard cap and spare coat who wants to be a bus driver when Arthur Cole visits.", "text": "A fake in a cardboard cap and spare coat who wants to be a bus driver when Arthur Cole visits.", "purpose": "Who Nikita is (he/him)", "max_words": 21 },
- "fg.p.nikita.d": { "draft": "Stay quiet or hand Arthur cocoa so Nikita joins your bus and fills cocoa mugs, or point at him so he becomes Arthur's assistant.", "text": "Stay quiet or hand Arthur cocoa so Nikita joins your bus and fills cocoa mugs, or point at him so he becomes Arthur's assistant.", "purpose": "What to do using he/him for Nikita", "max_words": 26 },
+ "fg.p.trainee.h": { "draft": "The trainee (trip {trainee_from}+)", "text": "The trainee (trip {trainee_from}+)", "purpose": "Person name", "max_words": 4 },
+ "fg.p.trainee.w": { "draft": "Somebody small in a cardboard cap or a spare coat who says he is a driver.", "text": "Somebody small in a cardboard cap or a spare coat who says he is a driver.", "purpose": "Who the trainee is (he/him)", "max_words": 21 },
+ "fg.p.trainee.d": { "draft": "Stay quiet or hand Arthur cocoa so he joins your bus and fills cocoa mugs, or point at him so he becomes Arthur's assistant.", "text": "Stay quiet or hand Arthur cocoa so he joins your bus and fills cocoa mugs, or point at him so he becomes Arthur's assistant.", "purpose": "What to do using he/him for Nikita", "max_words": 26 },
 
  "fg.p.mole.h": { "draft": "Albert Doyle", "text": "Albert Doyle", "purpose": "Person name", "max_words": 3 },
  "fg.p.mole.w": { "draft": "Old mole in slippers who runs Lantern House at the end of every route.", "text": "Old mole in slippers who runs Lantern House at the end of every route.", "purpose": "Who Albert is", "max_words": 15 },

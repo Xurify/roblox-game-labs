@@ -501,7 +501,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `marge_cord` | Voices | Folk / marge cord | warm and close | pullchain, relay | layered | -32.3 / -16.4 | 16.4 / - | 9/128 @ 0.009532 | 26 | - | pass |
 | `marge_glass` | Voices | Folk / marge glass | warm and close | glasstap, glasstap | layered | -26.6 / -18.1 | 16.6 / - | 1/128 @ 0.049997 | 32 | - | pass |
 | `me_scare` | Voices | Ride / me scare | warm and close | gasp, windowboom | layered | -29.9 / -20.3 | 16.2 / - | 1/128 @ 0.040617 | 0 | - | pass |
-| `nikita_helps` | Voices | Ride / nikita helps | warm and close | clack, splash, chatter | layered | -26.7 / -15.0 | 16.7 / - | 2/128 @ 0.029141 | 10 | - | pass |
+| `trainee_helps` | Voices | Ride / trainee helps | warm and close | clack, splash, chatter | layered | -26.7 / -15.0 | 16.7 / - | 2/128 @ 0.029141 | 10 | - | pass |
 | `playground` | Voices | Drawing up at the school | a crowd just beyond the gate | playground | loop | -34.3 / -25.4 | 16.6 / - | 10/128 @ 0.015054 | - | 1 / -49.2 / 5.0 / 0.4 | pass |
 | `say_a` | Voices | Ride / say a | a wordless reply | chatter | single | -28.7 / -18.7 | 32.3 / - | 3/128 @ 0.026589 | 0 | - | pass |
 | `say_acc` | Voices | Ride / say acc | a wordless reply | giggle | single | -35.8 / -27.3 | 15.2 / - | 9/128 @ 0.012333 | 12 | - | pass |

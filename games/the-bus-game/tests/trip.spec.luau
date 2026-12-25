@@ -1360,14 +1360,14 @@ return function(t)
 		t.eq(trip.phase, "road")
 		t.eq(trip.broken, nil)
 	end)
-	-- ------------------------------------------------------------ the boss and Nikita (docs/people.md)
+	-- ------------------------------------------------------------ the boss and Benno (docs/people.md)
 	t.test(
-		"the boss looks at three real things, a check pays, a cross costs nothing, and Nikita's fate is decided once",
+		"the boss looks at three real things, a check pays, a cross costs nothing, and Benno's fate is decided once",
 		function()
 			for _, how in { "dark", "cocoa", "point", "nothing" } do
 				local trip, pass = go({ 1, 2 }, { trip = if how == "dark" then 5 else 10 })
 				kids(trip)
-				trip.stories.nikita = 3 -- the boss only asks about somebody they have met
+				trip.stories.trainee = 3 -- the boss only asks about somebody they have met
 				trip.troubleDone, trip.dangerDone, trip.stations, trip.nail = true, true, {}, nil
 				trip.bossLeg = trip.leg
 				trip.plan.legs[trip.leg].wave = nil
@@ -1387,13 +1387,13 @@ return function(t)
 						trip:act(2, "use", "boss")
 					elseif how == "point" and step == 170 then
 						trip.members[2].item = nil
-						trip:act(2, "use", "nikita")
+						trip:act(2, "use", "trainee")
 					end
 					for _, e in pass(0.05) do
 						if e[1] == "boss" and e[2].step == "check" then
 							ticks += if e[2].ok then 1 else 0
 							crosses += if e[2].ok then 0 else 1
-						elseif e[1] == "nikita" and (e[2].step == "driver" or e[2].step == "boss") then
+						elseif e[1] == "trainee" and (e[2].step == "driver" or e[2].step == "boss") then
 							t.eq(fate, nil, "only once")
 							fate = e[2].step
 						end

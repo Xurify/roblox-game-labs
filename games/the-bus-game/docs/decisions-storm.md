@@ -54,9 +54,9 @@ Everybody in the crew sees it at the same moment, also who stands at the back. W
 - Taken back: that the fakes fall out of it. The aliens bring them, that is decided.
 
 **Simplified in the story:**
-- "The alien with the worst disguise" (`story.md`) becomes Benno. They are the same idea twice.
-- "The fish kid who has never seen land" is dropped there: Lana has taken that place.
-- One thread at a time: Lana until about trip 10, Elfi and the walkie-talkie from then to 19, everything together at 20.
+- "The alien with the worst disguise" becomes Benno. They are the same idea twice. *Built.*
+- "The fish kid who has never seen land" is dropped: Lana has taken that place. *Built.*
+- One thread at a time: Lana until about trip 10, Elfi and the walkie-talkie from then to 19, everything together at 20. *Built (`Small.thread`).*
 
 **Rules**
 - Its eyelids are round and sleepy. In the blimp picture they are straight and look angry: not like that.

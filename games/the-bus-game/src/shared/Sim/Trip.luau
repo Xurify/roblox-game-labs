@@ -1773,7 +1773,7 @@ local function buckleys(self: Trip)
 	local sister = together(self, r)
 	local can = {}
 	-- what she tells everybody, what Josie makes of it, and how long Elfi waits before she says "Right."
-	local claim, answer_, slow = Kyuti.claim(self.stories.nika or 0, self.choice)
+	local claim, answer_, slow = Kyuti.claim(self.stories.nika or 0, self.choice, self.plan.trip)
 	if r.rider.kid == ELFI then
 		if claim and (self.plan.seed + self.plan.trip) % 3 == 0 then
 			table.insert(can, claim)

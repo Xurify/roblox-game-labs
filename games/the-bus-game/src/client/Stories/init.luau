@@ -137,7 +137,7 @@ local function enter(
 		end
 		local state = self.state
 		local wanted = state.story ~= nil
-			or name == "nikita" and state.aboard ~= nil
+			or name == "trainee" and state.aboard ~= nil
 			or name == "marge" and state.marge ~= nil
 			or string.sub(name, 1, 5) == "guest"
 		if run ~= self.run or self.people[name] or not wanted then
@@ -189,10 +189,10 @@ local function leaves(self: any, name: string)
 	p.leaves = nil
 	if p.out then
 		call(p.f, "wave", 2)
-		-- Nikita: past the line of the kids, up the path and into the school
+		-- Benno: past the line of the kids, up the path and into the school
 		local side = -16 + BusPlan.LINE.lane
 		local back = { v3(BusPlan.LINE.x - 1.5, -1.5, side), v3(BusPlan.LINE.last, -1.5, side) }
-		walk(p.f, if name == "nikita" then back else { AWAY }, nil, 7, function()
+		walk(p.f, if name == "trainee" then back else { AWAY }, nil, 7, function()
 			p.gone = true
 		end)
 	else
@@ -203,7 +203,7 @@ local function leaves(self: any, name: string)
 		end)
 	end
 end
-local NIKITA = { aboard = CFrame.lookAt(SPOTS.aboard, SPOTS.aboard + v3(1, 0, -0.4)) }
+local TRAINEE = { aboard = CFrame.lookAt(SPOTS.aboard, SPOTS.aboard + v3(1, 0, -0.4)) }
 
 -- Who rides along after trip 20. Those who got their cards back ride as themselves; the first of them is Benno. In a crew that let
 -- them stay in the first version they keep the shape that crew knows
@@ -335,12 +335,12 @@ end
 
 local DID: { [string]: (any, any?) -> () } = {}
 local BEGIN: { [string]: (any, number, boolean) -> () } = {}
-function BEGIN.nikita(self, n, now)
+function BEGIN.trainee(self, n, now)
 	local at: Vector3 = SPOTS.door
 	enter(
 		self,
-		"nikita",
-		"nikita",
+		"trainee",
+		"trainee",
 		n,
 		nil,
 		if now then cf(at) * OUTWARD else cf(at + v3(9, 0, 5)) * OUTWARD,
@@ -420,7 +420,7 @@ function BEGIN.park(self, n, now)
 end
 
 function DID.ride(self)
-	local p = self.people.nikita
+	local p = self.people.trainee
 	if not p then
 		return
 	end
@@ -428,7 +428,7 @@ function DID.ride(self)
 	walk(
 		p.f,
 		{ OUT, BusPlan.IN, INSIDE, v3(0, 0, SPOTS.aboard.Z), SPOTS.aboard },
-		NIKITA.aboard.Rotation,
+		TRAINEE.aboard.Rotation,
 		12,
 		function()
 			call(p.f, "start", "salute", 1.6)
@@ -438,7 +438,7 @@ function DID.ride(self)
 end
 -- he goes into the box by himself, a little offended
 function DID.grab(self)
-	local p = self.people.nikita
+	local p = self.people.trainee
 	if not p then
 		return
 	end
@@ -516,9 +516,9 @@ local function ends(self: any)
 			p.leaves = true
 		end
 	end
-	local p = self.people.nikita
+	local p = self.people.trainee
 	if p and p.out and not p.gone then
-		leaves(self, "nikita")
+		leaves(self, "trainee")
 	end
 	Small.ends(self)
 end
@@ -526,7 +526,7 @@ end
 -- ---------------------------------------------------------------- what stays in the bus
 local function keeps(self: any)
 	local want: { [string]: boolean } = {}
-	local list = Rules.things(self.state.stories or {}, self.state.nikita)
+	local list = Rules.things(self.state.stories or {}, self.state.trainee)
 	table.insert(list, "boxwindow")
 	table.insert(list, "boxblanket")
 	for _, name in list do
@@ -566,7 +566,7 @@ function Stories.shop(self: any, shop: any)
 	if not shop or not shop.photos or not shop.model or not self.state or self.state.phase ~= "workshop" then
 		return
 	end
-	local list = Rules.photos(self.state.stories or {}, self.state.nikita, self.state.fakes)
+	local list = Rules.photos(self.state.stories or {}, self.state.trainee, self.state.fakes)
 	for id, m: any in self.photos do
 		if not table.find(list, id) and m ~= true then
 			self.photos[id] = nil
@@ -622,8 +622,8 @@ function Stories.sync(self: any, state: any)
 	local next_ = state.tale
 	if next_ then
 		task.spawn(function()
-			local list: { any } = if next_.id == "nikita"
-				then { { kind = "nikita", look = next_.n } }
+			local list: { any } = if next_.id == "trainee"
+				then { { kind = "trainee", look = next_.n } }
 				elseif next_.id == "ira" then {
 					{ kind = "hare", look = 10, home = "lantern" },
 					{ kind = "fox", look = 17, home = "lantern" },
@@ -646,7 +646,7 @@ function Stories.sync(self: any, state: any)
 	Kyuti.sync(self)
 	Small.sync(self)
 	if state.aboard then
-		enter(self, "nikita", "nikita", state.aboard, nil, NIKITA.aboard, false)
+		enter(self, "trainee", "trainee", state.aboard, nil, TRAINEE.aboard, false)
 	elseif s and BEGIN[s.id] then
 		BEGIN[s.id](self, s.n, true)
 	elseif s then
@@ -673,7 +673,7 @@ function Stories.hear(self: any, d: any)
 		ends(self)
 		Kyuti.ends(self)
 	elseif d.step == "leaves" then
-		leaves(self, "nikita")
+		leaves(self, "trainee")
 	elseif d.step == "guests" then
 		guests(self, d.n, false)
 	end
@@ -743,7 +743,7 @@ function Stories.who(self: any, by: any): any
 		return SPOTS[by] + v3(0, 3.6, 0)
 	elseif by == "line" then
 		return BusPlan.LINE_FROM + v3(0, 4, 0)
-	elseif by == "nikita" or by == "park" then
+	elseif by == "trainee" or by == "park" then
 		return SPOTS.door + v3(0, 4, 0)
 	elseif by == "albert" then
 		return BusPlan.FRONT_DOOR.Position + v3(0, 5, 0)
@@ -786,7 +786,7 @@ function Stories.offers(self: any, add: (string, any, string, any?) -> (), item:
 	end
 	local ask = state.story and state.story.ask
 	if ask == "visit" then
-		local p = self.people.nikita
+		local p = self.people.trainee
 		add("story:ride", SPOTS.door + v3(0, 1.8, 0), "card_accept", {
 			range = 12,
 			rim = p and p.f.model,

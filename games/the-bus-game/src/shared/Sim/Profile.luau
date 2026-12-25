@@ -21,7 +21,7 @@ export type Data = {
 	stripe: number,
 	home: { [string]: number }, -- kid -> how often it came home with you
 	log: { [string]: boolean }, -- dangers you know
-	nikita: string?, -- "driver" or "boss": what your crew decided
+	trainee: string?, -- "driver" or "boss": what your crew decided about Benno in the spare raincoat
 	stories: { [string]: number }, -- so many steps of each small story, Sim/Stories
 	fakes: string?, -- what your crew decided on trip 20: "back" or "ship", in old saves "home" or "stay" (Sim/Stories)
 	lean: number, -- what Nika leans to after her talks with your crew: above 0 she wants to give the walkie-talkie back
@@ -42,10 +42,9 @@ export type Data = {
 
 Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
 Profile.STORIES = {
-	nikita = 3,
+	trainee = 3,
 	ira = 5,
 	park = 5,
-	rory = 5,
 	lana = 5,
 	nika = 6,
 	greta = 3,
@@ -305,7 +304,9 @@ function Profile.read(raw: any): Data
 	Profile.choose(d, raw.set)
 	d.keeps = Keepsakes.read(raw.keeps)
 	d.dirt = Mess.read(raw.dirt, Tune.MESS.MOST)
-	d.nikita = if raw.nikita == "driver" or raw.nikita == "boss" then raw.nikita else nil
+	-- until December 2026 somebody called Nikita had this place
+	local trainee = if raw.trainee ~= nil then raw.trainee else raw.nikita
+	d.trainee = if trainee == "driver" or trainee == "boss" then trainee else nil
 	each(raw.kept, function(k, v)
 		if Town.KIDS[k] and type(v) == "string" and Own.IS[v] then
 			d.kept[k] = v
@@ -322,6 +323,9 @@ function Profile.read(raw: any): Data
 			d.stories[k] = whole(v, 0, most)
 		end
 	end)
+	if type(raw.stories) == "table" and raw.stories.nikita ~= nil and raw.stories.trainee == nil then
+		d.stories.trainee = whole(raw.stories.nikita, 0, Profile.STORIES.trainee)
+	end
 	-- the fork is behind them, but nobody knows how it ended: then she kept it, as she does when nobody says anything
 	local nika = d.stories.nika or 0
 	d.choice = if nika >= 4 then d.choice or "keep" else nil
@@ -386,7 +390,7 @@ function Profile.merge(saved: any, session: Data): Data
 	if s.trips > 0 or #s.dirt > 0 then
 		d.dirt = s.dirt
 	end
-	d.nikita = s.nikita or d.nikita
+	d.trainee = s.trainee or d.trainee
 	d.fakes = s.fakes or d.fakes
 	if (s.stories.nika or 0) > (d.stories.nika or 0) then
 		d.lean, d.choice = s.lean, s.choice
