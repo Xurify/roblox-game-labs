@@ -52,7 +52,7 @@ This is `test/bus-all-together`, all parts of the bus in one version. It runs in
 ## 6. Under water (2 minutes)
 | Do this | You should see |
 |---|---|
-| *Trip* **13 all deep** | Fish and sharks with water in their bowls. Fins stay inside the glass |
+| *Trip* **14 deep, rolling** | Fish and sharks with water in their bowls. Fins stay inside the glass |
 | *Fish* **All bowls sink** | They ask for water. One jug fills them |
 | *Kyutis* **Nika and Lana on the bus** | Two sisters, a shark and a hare with a bowl, on one bench |
 

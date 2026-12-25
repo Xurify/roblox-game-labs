@@ -21,7 +21,7 @@ return function(H: any): any
 			local _ = l
 		end
 		self.thirst = if trip < tune.FUEL_FROM then 0 else tune.FUEL_TRIP / math.max(all, 1)
-		if trip >= tune.FUEL_FROM then
+		if trip >= tune.FUEL_FROM and not self.plan.sunny then
 			local fit, home = {}, 1
 			for i, l in self.plan.legs do
 				if l.stop.kind == "home" and home == 1 then

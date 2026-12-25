@@ -752,6 +752,15 @@ function Storm.step(self: any, dt: number)
 	end
 	Look.storm(self.gloom)
 	local state: any, plan: any = kit.state(), kit.plan()
+	-- the quiet trip: no cloud anywhere, until the bus is on its way home
+	local clear = state ~= nil and state.sunny == true
+	if clear ~= (self.clear == true) then
+		self.clear = clear
+		self.box.Parent = if clear then nil else kit.parent
+	end
+	if clear then
+		return
+	end
 	local leg: any = if plan and state then plan.legs[state.leg] else nil
 	if state and (self.leg ~= state.leg or self.legFrom ~= plan) then
 		begin(self, state)

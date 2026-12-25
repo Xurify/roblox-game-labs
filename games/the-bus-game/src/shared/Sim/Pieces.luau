@@ -39,6 +39,7 @@ local Thief = require("./Thief") :: (any) -> any
 local Turns = require("./Turns") :: (any) -> any
 local Twist = require("./Twist") :: any
 local Mess = require("./Mess") :: any
+local Sunny = require("./Sunny") :: any
 
 return function(H: any): { { id: string, piece: any } }
 	return {
@@ -48,6 +49,7 @@ return function(H: any): { { id: string, piece: any } }
 		{ id = "frozen", piece = Frozen(H) },
 		{ id = "petrol", piece = Petrol(H) },
 		{ id = "tyre", piece = Breaks(H) },
+		{ id = "sunny", piece = Sunny.piece(H) },
 		{ id = "rest", piece = Rest(H) },
 		{ id = "boss", piece = Boss(H) },
 		{ id = "turns", piece = Turns(H) },

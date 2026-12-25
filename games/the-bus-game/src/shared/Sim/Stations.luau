@@ -6,7 +6,7 @@ local Stations = {}
 
 function Stations.of(plan: any, tune: any): { [number]: number }
 	local out: { [number]: number } = {}
-	if plan.trip < tune.FUEL_FROM then
+	if plan.trip < tune.FUEL_FROM or plan.sunny then
 		return out
 	end
 	local fit: { number }, home = {}, 1

@@ -8,6 +8,7 @@ book, ends and begins runs. Everything else goes to Sim/Trip. No Roblox globals:
   run:act(user, topic, a, b), run:feel(...), run:place(user, at)
   run:step(dt) -> events        as Trip.step
   run.changed(user, data)       set it: this profile has to be saved ]]
+local Config = require("../Config")
 local Hand = require("./Hand")
 local Mess = require("./Mess")
 local Papers = require("./Papers")
@@ -19,6 +20,7 @@ local Rng = require("./Rng")
 local Small = require("./Small")
 local Star = require("./Star")
 local Stories = require("./Stories")
+local Sunny = require("./Sunny") :: any
 local Trip = require("./Trip")
 local Town = require("../Town")
 local Tune = require("./Tune")
@@ -278,6 +280,13 @@ function Run.prepare(self: Run)
 	if self.number == 1 and new then
 		plan, secret = self.env.sample()
 		plan.players = math.max(people, 1)
+	elseif (self.env.on or Config.PART_B).sunny and self.number == Sunny.trip(self.stage) then
+		plan, secret = Sunny.plan({
+			seed = self.seed + self.stage * 13,
+			trip = self.number,
+			players = math.max(people, 1),
+			parts = all,
+		})
 	else
 		plan, secret = Plan.make({
 			seed = self.seed + self.stage * 13,
@@ -349,7 +358,7 @@ function Run.prepare(self: Run)
 		-- a sighting of the last trip can still be told to Marge
 		saw = if old and old.finished then (old :: any).saw else nil,
 		lastly = if old and old.finished then (old :: any).lastly else nil,
-		told = self.told == self.number,
+		told = self.told == self.number or plan.sunny == true, -- on that day nothing is told, it comes on the next one
 		gift = self.gift,
 		keep = keeps(self),
 		dirt = dirtHere(self, all),
@@ -637,6 +646,9 @@ end
 -- One handwritten line under the report, about something that really happened: the rarest thing first. rep_marge_* in copy.md
 local function remark(trip: any): any
 	local s = trip.stats
+	if trip.plan.sunny then
+		return { by = "marge", id = "rep_quiet_" .. trip.rng:int(1, 4) }
+	end
 	local dinner = false
 	for _, p in trip.photos do
 		dinner = dinner or p.what == "dinner"
@@ -1000,7 +1012,9 @@ Run.FIRST = { 2, 1, 3 } -- how many lines the first trips have
 function Run.opening(self: Run): string
 	local n = self.number
 	local big = self.trip.plan.big
-	if big and n > 20 then
+	if self.trip.plan.sunny then
+		return "qui_radio_" .. self.seed % 4 + 1
+	elseif big and n > 20 then
 		return "rad_big_" .. big
 	elseif self.trip.plan.quiet and n > 20 then
 		return "rad_quiet_" .. (n // 5) % 3 + 1

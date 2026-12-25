@@ -241,6 +241,7 @@ return function(t)
 		for seed = 1, 30 do
 			local trip, pass, log = ride(29, { 1 }, seed)
 			local legs = trip.plan.legs
+			trip.cockpit.dims = { [seed % 4 + 1] = { from = 0.3, to = 0.5 } }
 			for i = 1, #legs - 2 do
 				trip.leg, trip.dist = i, 0
 				trip.cockpit.radio, trip.cockpit.radioAt = nil, 0
@@ -251,12 +252,16 @@ return function(t)
 						local line = string.sub(e[2].line, 5)
 						seen[line] = true
 						local a, b = legs[i], legs[i + 1]
-						if line == "odd" then
+						local dims = trip.cockpit.dims
+						if line == "dark" then
+							t.ok(dims[i] or dims[i + 1], "it does not get dark")
+						elseif line == "odd" then
 							t.ok(a.danger or b.danger, "nothing odd there")
 						elseif line == "storm" then
 							t.ok(a.wave or b.wave)
 						elseif line == "clear" then
 							t.ok(not (a.danger or b.danger or a.wave or b.wave or a.trouble or b.trouble))
+							t.ok(not (dims[i] or dims[i + 1]), "it gets dark, and nobody said so")
 						end
 					end
 				end
@@ -264,7 +269,7 @@ return function(t)
 			end
 			t.ok(pass)
 		end
-		t.ok(seen.odd and seen.storm and seen.block, "hardly anything is ever said")
+		t.ok(seen.odd and seen.storm and seen.block and seen.dark, "hardly anything is ever said")
 	end)
 	t.test("simulated crews use all four, blow no more fuses for it and are not stuck at a door", function()
 		local used, waits, stops = {}, 0, 0

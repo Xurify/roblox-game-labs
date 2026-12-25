@@ -19,7 +19,7 @@ Rule of the owner: at most one new thing a trip, trips 1 and 2 calm, and the fiv
 | 10 | Nikita, big storm | **two problems that want opposite things** | 7 |
 | 11 | the first dive, fish kids | **cold or sick** | 6 |
 | 12 | | **fakes without any sign, some with a right card, some that draw** | 11 |
-| 13 | everything under water | *story*. From here on a fish or shark may be a fake: the end of a protection, nothing to learn | 13 |
+| 13 | **the day in the sun** (`decisions-later.md`), once in a run | *story*: from here on a fish or shark may be a fake, the end of a protection, nothing to learn. Seen from 14 on, which is also the first trip that is deep all the way | 13 |
 | 14 | | **things roll down the aisle and fall from the shelves** | 10 and 12 |
 | 15 | big storm | **the red button and the bored kid who walks to it** | 8 and 11 |
 | 16 | the blimp | **a kid stiff with cold** | 3 |

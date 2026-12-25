@@ -1539,10 +1539,10 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rep_acc_4 | Marge Novak | remark: hard brake sat crew down | Easy on that brake pedal next trip. |
 | rep_acc_5 | Marge Novak | remark: friend accidents | Kids haven't laughed that hard since June. |
 | rep_acc_6 | Marge Novak | remark: hard brake sat crew down | Try keeping your boots on the floor. |
-| rep_quiet_1 | Marge Novak | remark: quiet trip | Not one fake, just wet shoes from puddles. |
+| rep_quiet_1 | Marge Novak | remark: quiet trip | Not one fake. Just wet shoes. |
 | rep_quiet_2 | Marge Novak | remark: quiet trip | Eye of the storm. Glad you enjoyed it. |
-| rep_quiet_3 | Marge Novak | remark: quiet trip | Sun felt suspicious, glad nothing jumped out. |
-| rep_quiet_4 | Marge Novak | remark: quiet trip | Even Lou left the workshop door propped open. |
+| rep_quiet_3 | Marge Novak | remark: quiet trip | Nothing jumped out. I checked. |
+| rep_quiet_4 | Marge Novak | remark: quiet trip | Even Lou left the door open. |
 
 ### Frozen kid, quiet trip, copied crew, and after-report crackle (13)
 
@@ -1550,12 +1550,12 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 |---|---|---|---|
 | frz_radio_1 | Marge Novak | frozen kid in storm (sign only) | Cold snap in that wave, someone's shivering hard back there. |
 | frz_radio_2 | Marge Novak | frozen kid in storm (sign only) | That storm wind's freezing, check on your quietest kid. |
-| qui_radio_1 | Marge Novak | quiet trip starts, doesn't trust it | Clear sky, dry streets, no siren. I don't trust it. |
-| qui_radio_2 | Marge Novak | quiet trip starts, doesn't trust it | Sun's out and birds are loud. Keep your eyes open. |
-| qui_radio_3 | Marge Novak | quiet trip starts, doesn't trust it | Zero storm on my map, which usually means trouble. |
-| qui_radio_4 | Marge Novak | quiet trip starts, doesn't trust it | Everybody's hanging laundry outside. Enjoy it while it lasts. |
-| qui_end_1 | Marge Novak | end of quiet trip, storm returns | There it is. Green clouds rolling back over the hill. |
-| qui_end_2 | Marge Novak | end of quiet trip, storm returns | Sun's gone and the wind's back. Break's over, crew. |
+| qui_radio_1 | Marge Novak | quiet trip starts, doesn't trust it | Clear sky, dry streets. I don't trust it. |
+| qui_radio_2 | Marge Novak | quiet trip starts, doesn't trust it | Sun's out today. Enjoy it. |
+| qui_radio_3 | Marge Novak | quiet trip starts, doesn't trust it | There's no storm on my map at all. |
+| qui_radio_4 | Marge Novak | quiet trip starts, doesn't trust it | Everybody's hanging their laundry outside. |
+| qui_end_1 | Marge Novak | end of quiet trip, storm returns | There it is. Clouds coming back over the hill. |
+| qui_end_2 | Marge Novak | end of quiet trip, storm returns | Wind's back. Break's over, crew. |
 | wth_dark | Marge Novak | weather when the radio goes on (Trip 28+) | Foggy and dark up ahead. |
 | wth_storm | Marge Novak | weather when the radio goes on (Trip 28+) | Big wind on its way to you. |
 | wth_odd | Marge Novak | weather when the radio goes on (Trip 28+) | Something odd on your road. |

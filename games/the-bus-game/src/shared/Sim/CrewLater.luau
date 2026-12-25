@@ -4,6 +4,7 @@
   CrewLater.hear(crew, topic, data, now)
   CrewLater.switch(bot, trip) -> job?         which of the last four switches it would press now
   CrewLater.hits(bot, trip) -> number         how much worse it steers behind a dirty windscreen: 1 = as always
+  CrewLater.steers(bot, trip, to) -> to       into the puddles of the quiet trip
   CrewLater.tasks(bot, trip, add, moves)      moves = go, act, sleep, me, empty of Crews ]]
 local CrewLater = {}
 
@@ -24,6 +25,11 @@ end
 function CrewLater.hits(_: any, trip: any): number
 	local c = trip.cockpit
 	return if c and c.dirt > 0.3 then 1 - 0.35 * c.dirt else 1
+end
+function CrewLater.steers(_: any, trip: any, to: number): number
+	local s, l = trip.sun, trip.plan.legs[trip.leg]
+	local p = s and l.puddles and l.puddles[s.next]
+	return if p and p.at * trip:length() - trip.dist < 90 then p.x else to
 end
 function CrewLater.switch(self: any, trip: any): string?
 	local c = trip.cockpit

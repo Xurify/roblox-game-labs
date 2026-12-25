@@ -272,6 +272,10 @@ end
 function on.runner(state, d)
 	state.runner = d.step == "runs" or nil
 end
+-- the last road of the quiet trip: the storm comes back
+function on.clouds(state)
+	state.sunny = nil
+end
 -- the fake in a coat of the crew (Copycat): there, somewhere else, and who looks at its card
 function on.copycat(state, d)
 	if d.step == "on" then

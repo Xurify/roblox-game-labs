@@ -40,11 +40,11 @@ local function riding(fake)
 	local run = Run.new({ bus = P, sample = Plain.Sample.plan, seed = 7, now = 0 })
 	for n = 1, 2 do
 		local data = Profile.new()
-		data.trips, data.reached = 12, 11
+		data.trips, data.reached = 13, 11
 		run:join(-n, data)
 		run:place(-n, P.DRIVER.Position)
 	end
-	run:begin(13)
+	run:begin(14) -- 13 is the sunny day
 	run:act(-1, "wheel", true)
 	for _ = 1, 20 do
 		run:step(0.1) -- out of the workshop: before that nobody wants anything

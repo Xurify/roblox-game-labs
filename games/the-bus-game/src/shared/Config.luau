@@ -31,6 +31,7 @@ return {
 		twists = true, -- from trip 21 on something is different on every trip
 		bold = true, -- a fake nobody finds gets bolder: a lamp, a fright, the wheel or the door
 		strange = true, -- the dangers after the first four
+		sunny = true, -- the quiet trip, once in a run: sun, puddles, no storm
 		copycat = true, -- a fake in the coat of one of the crew, ten seconds late
 		clash = true, -- two problems at once that want opposite things
 		ail = true, -- a kid that shivers is cold or sick

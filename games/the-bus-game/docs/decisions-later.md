@@ -37,3 +37,18 @@ Built on 2026-12-25 on Linux, from [`briefs/cloud-copycat.md`](briefs/cloud-copy
 | Nothing the switches do is work that somebody does by hand in the bus | "The panel never replaces running around in the bus" | **Owner** | |
 
 **Bots** put on lights and wipers when they need them, forget now and then which switch it was, and lock the door when somebody runs.
+
+## A day in the sun, once in a run (`Sim/Sunny`, `client/Later/Sun`)
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| It is trip 13 for whoever began a run on 13 or before, else trip 23 | The owner: once, from trip 6 on, with nothing new. 13 is the first such trip, and the depot board already called it a calm one | **Owner** for the rule, spec | the first trip that is deep all the way is now 14, and what trip 13 used to tell comes on 14, too |
+| Sun, dry streets, houses, all windows open, doves. The storm is not drawn at all | "One sees it on leaving the garage": the sky is blue before the first stop | **Owner**, picture | |
+| Large puddles, now left, now right, one every six seconds. They splash if one steers into them faster than 20 studs a second | There has to be something to do at the wheel, and it can only be won | the brief for the puddles, spec | |
+| The splash is one thin sheet of water beside each wheel and a few drops | Drops alone looked like soap bubbles | picture, three tries | |
+| No fake, danger, breakdown, wrong card, cold, fear or quarrel. Kids are only thirsty, want their thing, or hum | "It has to feel like a present" | **Owner**, spec | who likes it hard has three quiet minutes |
+| Two thirds as long: four houses instead of six, shorter roads | The owner's number | **Owner**, measured: 57 % for one player, 66 % for two | |
+| The lead over the storm is afterwards what it was before | A present must not turn into a loan, nor make the next trips easier | spec | |
+| No gas is used and no gas station comes | A tank that runs dry would be a danger | we, spec | |
+| At first the kids do not trust it, on the way to the garage the clouds come back | The joke in `copy.md`, and the next trip begins as always | copy.md | |
+
+**Bots** steer into every puddle they can reach.

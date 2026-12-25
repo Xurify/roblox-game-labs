@@ -141,6 +141,7 @@ export type Road = typeof(setmetatable(
 		scene: Scene?,
 		waiting: { kind: string, seed: number, length: number, halts: { number }? }?,
 		standing: Standing.Standing,
+		sunny: boolean, -- the quiet trip (Sim/Sunny)
 		from: number, -- where the leg begins on the path
 		length: number,
 		raw: number, -- what setTravel said last, and what it said when the leg began
@@ -234,6 +235,7 @@ function Road.new(parent: Instance): Road
 		scene = nil,
 		waiting = nil,
 		standing = Standing.new(),
+		sunny = false,
 		from = 0,
 		length = 1,
 		raw = 0,
@@ -837,6 +839,13 @@ local function open(self: Road, kind: string, seed: number, length: number, halt
 		scene.light, scene.sky = late.light, kind .. "+"
 	end
 	Look.late = if scene.light ~= land.light then 1 else 0
+	if self.sunny and land.day then
+		scene.light, scene.sky = land.day.light, kind .. "#"
+		Look.late = 0
+		if not self.skies[scene.sky] then
+			self.skies[scene.sky] = Heaven.paint(land.day.sky, 384)
+		end
+	end
 	self.scene = scene
 	self.kind = kind
 	self.from, self.length, self.grow, self.press = 0, length, 1, 1
@@ -905,8 +914,38 @@ local function lookUp(self: Road, kind: string, seed: number, length: number): {
 	return nil
 end
 
+-- The sun comes out over a landscape that is there already, or goes. Its sky is painted meanwhile
+local function daylight(self: Road)
+	local scene = self.scene
+	local day = if scene then scene.land.day else nil
+	if not scene or not day then
+		return
+	end
+	local name = self.kind .. "#"
+	if self.sunny == (scene.sky == name) then
+		return
+	elseif not self.sunny then
+		scene.light, scene.sky = scene.land.light, self.kind
+	else
+		scene.light, scene.sky = day.light, name
+		Look.late = 0
+	end
+	Look.apply(scene.light, self.veil)
+	task.spawn(function()
+		if not self.skies[scene.sky] then
+			self.skies[scene.sky] = Heaven.paint(day.sky, 384)
+		end
+		local sky = self.skies[scene.sky]
+		if sky and self.scene == scene and Look.wet <= 0.2 then
+			Heaven.hang(sky)
+			self.black, self.yaw = false, 999
+		end
+	end)
+end
 -- plan: a TripTypes.Plan
 function Road.plan(self: Road, plan: any)
+	self.sunny = plan.sunny == true
+	daylight(self)
 	self.legs, self.leg, self.pumps = {}, 0, {}
 	local stations = Stations.of(plan, Tune)
 	for i, leg in plan.legs do
