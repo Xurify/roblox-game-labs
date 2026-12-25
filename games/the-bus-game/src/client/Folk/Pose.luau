@@ -241,7 +241,7 @@ return function(Folk: any)
 	end
 	-- a fish in the last inch of its water: keeps very still, holds the glass from below with both paws and ducks its chin,
 	-- gulps, taps on the glass, and looks over to the pump
-	function STATE.dry(self, P, t, dt, sh)
+	function STATE.dry(self, P, t, _, sh)
 		P.bow -= 0.04
 		P.down += 0.05
 		P.pitch -= 0.1
@@ -1671,7 +1671,7 @@ return function(Folk: any)
 				J["leg" .. n], J["shin" .. n] = a, b
 			else
 				J["leg" .. n] = hips
-					* cf(i * leg.x, 0, leg.z or 0)
+					* cf(i * leg.x, 0, (leg.z or 0) - (rig.sitOut or 0.3) * s) -- a round tummy: seated, the feet begin in front of it
 					* ang(kick, 0, 0)
 					* ang(0, -i * apart, i * apart * 0.6)
 			end

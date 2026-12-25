@@ -30,6 +30,7 @@ local FUR = {
 	{ fur = hex("F7F3EC"), pale = hex("FFFFFF"), inner = hex("F5A9A4"), dark = hex("8C93A8"), eye = hex("4A3560") },
 	{ fur = hex("DDE4EE"), pale = hex("FBFDFF"), inner = hex("EE9FB4"), dark = hex("6E7C9C"), eye = hex("2F4A6B") },
 	{ fur = hex("F6E3CB"), pale = hex("FFF9EF"), inner = hex("F2A58F"), dark = hex("B98A66"), eye = hex("5A3B22") },
+	{ fur = hex("DE955F"), pale = hex("FFF3E0"), inner = hex("F3A48E"), dark = hex("7A4A38"), eye = hex("4C6A44") },
 }
 Fox.FUR = FUR
 local COATS: { Dress.Outfit } = {
@@ -61,15 +62,31 @@ local COATS: { Dress.Outfit } = {
 		front = "toggles",
 		trousers = hex("6B5A45"),
 	},
+	{
+		cloth = "stripe",
+		base = hex("F6E7C6"),
+		second = hex("5E8C67"),
+		trim = hex("FFF6DC"),
+		collar = "none",
+		front = "none",
+		trousers = hex("5E8C67"),
+	},
 }
-local BAGS = { hex("C2573F"), hex("4B6A8E"), hex("6E8C4A") }
+local BAGS = { hex("C2573F"), hex("4B6A8E"), hex("6E8C4A"), hex("C98B3C") }
+-- A kid is look number * 7 + 3, so with this many rows no two kids of the class wear the same (tests/looks.spec.luau)
 local LOOKS: { { any } } = {
+	{ 1, 4, "plaster" },
 	{ 1, 1, "" },
-	{ 2, 3, "" },
-	{ 3, 2, "glasses" },
-	{ 1, 2, "bow" },
+	{ 2, 3, "bow" },
+	{ 2, 2, "bow" },
 	{ 2, 1, "plaster" },
+	{ 4, 3, "" },
 	{ 3, 3, "" },
+	{ 1, 2, "" },
+	{ 4, 4, "glasses" },
+	{ 3, 4, "glasses" },
+	{ 3, 1, "" },
+	{ 4, 1, "" },
 }
 Fox.looks = #LOOKS
 
@@ -139,7 +156,7 @@ function Fox.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	elseif extra == "plaster" then
 		Dress.plaster(b, Shape.spot(k, 0.5, 0.27, 0.01))
 	elseif extra == "bow" then
-		Dress.bow(b, cf(0.46, 1.02, -0.2) * ang(-0.3, -0.5, -0.6), hex("4F8C86"), 1)
+		Dress.bow(b, Shape.spot(k, 0.43, 0.90, 0.05) * ang(0, 0, 0.12), hex("4F8C86"), 1)
 	end
 	return b
 end

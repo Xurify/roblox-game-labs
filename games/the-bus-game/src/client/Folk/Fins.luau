@@ -96,6 +96,8 @@ local function bowl(): { [string]: Shape.Job }
 						return s[4] * sqrt(math.max(0.03, 1 - (2 * t - 1) ^ 2))
 					end, 8, hex("FFFFFF"))
 				end
+				-- the thick lip the cap rests on: without it the cap seems to hang in the air
+				hoop(b, 0.76, 0.5, 0.035, hex("E9FAFC"))
 				return clear(Shape.shine(b, "Light", 0), "Light", 0.25)
 			end,
 		},
@@ -192,7 +194,7 @@ function Fins.kid(o: Kind): any
 		nose = o.mouth + v3(0.03, 0.1, -0.05),
 		tip = { at = Shape.spot(skull, 0, o.mouth.Y + 0.1, 0.004), size = v3(0.05, 0.03, 0.03), drip = 0.02 },
 		brow = v3(eyes.x * 0.92, eyes.y + 0.34, -0.42),
-		cap = cf(MID) * ang(-0.04, 0, -0.14) * cf(0, 0.83, 0),
+		cap = cf(MID) * ang(-0.03, 0, -0.07) * cf(0, 0.8, 0),
 		capSize = 0.88,
 		capBall = { R / 0.88, 0.83 / 0.88 },
 		bag = cf(0, 0.3, 0.56),
@@ -326,7 +328,7 @@ function Fins.kid(o: Kind): any
 		job("leg", k, function()
 			local b = Mesh.new()
 			local boot = coat.boot or hex("D9483A")
-			Shape.boot(b, 0.46, 0.17, coat.trousers or c.fur, boot, boot:Lerp(Shape.BLACK, 0.35))
+			Shape.boot(b, 0.46, 0.17, coat.trousers or c.fur, boot, boot:Lerp(Shape.BLACK, 0.2))
 			b:shade({ low = 0.95, high = 1.03, grain = 0.02, under = 0.05 })
 			return Shape.shine(b, "Leg", 0.05)
 		end)
