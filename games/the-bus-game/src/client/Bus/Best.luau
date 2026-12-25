@@ -11,8 +11,9 @@ local Skin = require(script.Parent.Skin)
 
 local Best = {}
 local v2 = Vector2.new
-Best.MOST = 6 -- of them: then the oldest makes room
-Best.FROM, Best.STEP, Best.HIGH = -0.4, 1.24, 2.72 -- z of the first one, studs to the next, height of their middle
+Best.MOST = 5 -- of them, then comes the wheel arch: the oldest makes room
+Best.FROM, Best.STEP, Best.HIGH = -0.22, 1.24, 2.72 -- z of the first one, studs to the next, height of their middle
+Best.CHIP = 0.13 -- the fifth one stands behind a chip in the paint
 Best.SIZE = 0.62
 local CREAM = Color3.fromRGB(255, 246, 222)
 
@@ -43,7 +44,10 @@ function Best.paint(s: Skin.Skin, model: Instance, best: number)
 		local tilt = (n // 10 % 3 - 1) * 0.07 -- by hand, one evening after the other
 		-- seen from outside the front of the bus is on the right
 		local function on(x: Vector2): Vector2
-			return v2(s:R(Best.FROM - (i - 1) * Best.STEP - x.X), Best.HIGH + x.Y + x.X * tilt)
+			return v2(
+				s:R(Best.FROM - (i - 1) * Best.STEP - (if i == 5 then Best.CHIP else 0) - x.X),
+				Best.HIGH + x.Y + x.X * tilt
+			)
 		end
 		for _, l in Digits.lines(tostring(n), Best.SIZE) do
 			for _, p in l do

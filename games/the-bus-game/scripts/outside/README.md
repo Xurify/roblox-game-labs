@@ -20,3 +20,10 @@ Copy `bus.html` beside `bus.js`, replace the word DATA in it with `bus.js`, open
     node scripts/outside/blimp.mjs blimp.js <folder with three.min.js> <folder for the pictures> full x '{"front":[[-46,16,-52],[0,17,2],50]}'
 
 The numbers: how far it is filled, room (0 ducks, 1 upright), fire, a hole (1), sacks still to throw, sacks left, patches sewn, steering. Instead of `x`: `clear` draws the space every road keeps free, `inside` leaves the clouds out.
+
+## What trips without an end added
+
+    lune run scripts/outside/endless "$PWD/src" signs.js signs    # hall, signs, gifts, people, handed, stays, aboard, nine
+    node scripts/outside/endless.mjs signs.js shots.json <folder with three.min.js> <folder for the pictures>
+
+`shots.json` names the cameras: `{ "all": { "from": [0, 0, 15], "at": [0, 0, 0], "fov": 40 } }`.

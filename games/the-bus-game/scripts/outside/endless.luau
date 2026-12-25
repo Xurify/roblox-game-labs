@@ -198,7 +198,7 @@ function SCENE.stays()
 		model(m, "held")
 	end
 	local m = kit.obj("Model")
-	Best.paint(Skin.new(0, shared("BusPlan").ROOF_Y - 0.1, 0.5, 1.7), m, 47)
+	Best.paint(Skin.new(0, shared("BusPlan").ROOF_Y - 0.1, 0.5, 1.7), m, 57)
 	model(m, "best")
 	person("hound", 37, client("Places/Workshop/Office").MARGE, { grown = true })
 end

@@ -175,11 +175,13 @@ Four jobs at the same time, briefs in `docs/briefs/`: `inside-revamp`, `blimp`, 
 
 **My proposal, being built** (`briefs/start.md`, `briefs/endless.md`):
 - [ ] Five pictures of our own town made of our own models: evening light, shadows, reflection. Narrow: the bus comes at you; chosen: it turns and the picture opens.
-- [ ] Big trip on every fifth trip for ever (25, 30, 35 ...), taking turns; the next five trips on the board at the depot.
-- [ ] Quiet trips between big ones; harder in steps that level off.
-- [ ] A person hands over each new tool, no window with text.
-- [ ] Stories have a first and a last trip. Nika's family to about 20, then small ones of 3 to 5 trips.
-- [ ] Best trip on the slip at the end and on the stage screen; a painted number on the bus every ten trips.
+- [x] Big trip on every fifth trip for ever (25, 30, 35 ...), taking turns; the next five trips on the board at the depot.
+- [x] Quiet trips between big ones; harder in steps that level off.
+- [x] A person hands over each new tool, no window with text.
+- [x] Stories have a first and a last trip. Nika's family to about 20, then small ones of 3 to 5 trips.
+- [x] Best trip on the slip at the end and on the stage screen; a painted number on the bus every ten trips.
+
+The ticked ones are built on `feat/bus-endless` and tested by simulated crews, not seen in Studio: [decisions-endless.md](decisions-endless.md).
 
 **Already there:** no last trip, one new thing a trip, big storm on every fifth trip, surprises from 21.
 **Not taken over:** only more and denser trouble for ever, and starting from the first shift again each time (we have stages).

@@ -55,6 +55,15 @@ local function cloud(q: Brush, x: number, y: number, k: number, col: Color3)
 		disc(q, x + o[1] * k, y + o[2] * k, o[3] * k, col, nil, 0.8)
 	end
 end
+-- the balloon of raincoats and tablecloths over a flying bus (client/Bus/Blimp)
+local function balloon(q: Brush, x: number, y: number, r: number)
+	for _, e in { -0.45, 0.45 } do
+		line(q, x + e * r, y - 0.25 * r, x + e * r * 0.9, y - r, 0.07 * r, INK)
+	end
+	disc(q, x, y, r, c(232, 166, 48), GOLD, 0.52)
+	disc(q, x, y, r * 0.68, c(206, 84, 70), c(224, 108, 88), 0.76)
+	disc(q, x, y, r * 0.36, c(236, 214, 178), CREAM, 1.42)
+end
 local function flash(q: Brush, x: number, y: number, k: number)
 	shape(
 		q,
@@ -125,8 +134,9 @@ local DRAW: { [string]: (Brush) -> () } = {
 		sky(q, c(248, 206, 160), c(154, 168, 206))
 		cloud(q, -2.4, -3, 1.2, WHITE)
 		cloud(q, 2.6, -3.3, 1.1, c(250, 232, 220))
-		bus(q, 0.1, -1.5, 1.05)
-		cloud(q, 3, 2.9, 0.7, WHITE)
+		balloon(q, 0.1, 2.5, 2.7)
+		bus(q, 0.1, -2.3, 0.9)
+		cloud(q, 3.4, 0.4, 0.5, WHITE)
 	end,
 	all = function(q)
 		sky(q, c(238, 204, 150), c(186, 212, 208))
@@ -173,7 +183,8 @@ local DRAW: { [string]: (Brush) -> () } = {
 		quad(q, 0, -E, E * 2, 3.05, DEEP, 0, SEA)
 		cloud(q, -1.4, 1.8, 0.8, WHITE)
 		cloud(q, 0.4, 1.7, 0.7, WHITE)
-		bus(q, -0.6, 2.35, 0.5, false)
+		balloon(q, -0.6, 3.55, 1.1)
+		bus(q, -0.6, 1.75, 0.4, false)
 		bus(q, 1.3, -0.75, 0.55)
 		bus(q, -0.8, -3.6, 0.55, false)
 		line(q, -1.6, -1.95, -1.6, -1.2, 0.22, CREAM)
