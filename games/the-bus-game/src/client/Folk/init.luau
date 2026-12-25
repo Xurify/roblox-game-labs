@@ -52,6 +52,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
 local Arms = require(ReplicatedStorage.Shared.Sim.Arms)
+local MeshKit = require(script.Kit.Mesh)
 local Shape = require(script.Shape)
 local Dress = require(script.Dress)
 local Goods = require(script.Goods)
@@ -114,6 +115,8 @@ local function make(job: Shape.Job)
 	end
 	asked[job.key] = true
 	task.spawn(function()
+		-- the kids of the next stop are needed before the goods in the shop and the hills far away
+		MeshKit.ahead()
 		local ok, part = pcall(job.make)
 		if not ok then
 			warn("[Folk] " .. job.key .. ": " .. tostring(part))

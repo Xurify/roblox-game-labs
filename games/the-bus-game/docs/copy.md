@@ -307,6 +307,7 @@ Word rules used throughout:
 | set_signs | slider | sounds of signs and paper | Signs |
 | set_bubbles | toggle | ON state | Show speech bubbles |
 | set_radio_cap | toggle | ON state | Show radio captions |
+| set_still | toggle | ON state | Less camera movement |
 | set_look | slider | camera turn speed | Look speed |
 | set_close | button | close settings | Close |
 | pause_title | screen | pause menu | Paused |
@@ -325,6 +326,9 @@ Word rules used throughout:
 | save_body | dialog | save request failed | Check your connection and try again. Your bus parts are safe. |
 | save_retry | button | retry saving | Try again |
 | save_continue | button | keep playing without save | Keep driving |
+| save_wait | sentence at the bottom | saving failed twice, once per outage | Could not save yet. Still trying. |
+| save_ok | sentence at the bottom | saving works again | Saved. |
+| conn_wait | sentence at the bottom | nothing from the server for 5 s | Connection lost. Waiting for it to come back. |
 
 ### Next step (enamel plate top right, first two times ever, at most 5 words, verb-first)
 

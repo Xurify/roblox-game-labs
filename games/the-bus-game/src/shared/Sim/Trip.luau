@@ -3924,7 +3924,7 @@ do
 	H[name] = f
 end
 
-function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
+local function obey(self: Trip, user: number, topic: any, a: any, b: any)
 	local m = self.members[user]
 	if not m or m.late or type(topic) ~= "string" then
 		return
@@ -3937,7 +3937,11 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 	if topic == "wheel" then
 		if a == true then
 			local d = self.driver
-			if d == user or m.item == "alien" or m.item == "kid" or not near(self, m, self.bus.DRIVER.Position, 7) then
+			if d == user or m.item == "alien" or m.item == "kid" then
+				return
+			end
+			if not near(self, m, self.bus.DRIVER.Position, 7) then
+				tell(self, "no", { job = "wheel" }, user)
 				return
 			end
 			if (d and not Trip.lazy(self)) or (self.t < (m.barred or 0) and #self.order > 1 and counts(self)) then
@@ -4004,6 +4008,29 @@ function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
 		self.doubts[a] = if self.doubts[a] then nil :: any else user
 		tell(self, "doubt", { id = a, by = user, on = self.doubts[a] ~= nil })
 	end
+end
+-- Whoever asks for something always gets an answer. What was dropped without a word comes back as a quiet no: the player
+-- hears nothing, but it stands in the log of every test, with the place where the server saw the feet
+function Trip.act(self: Trip, user: number, topic: any, a: any, b: any)
+	local said = #self.out
+	obey(self, user, topic, a, b)
+	local m = self.members[user]
+	if not m or #self.out > said then
+		return
+	end
+	local job: string
+	if topic == "wheel" and a == true then
+		job = "wheel"
+	elseif (topic == "use" or topic == "hold" and b == true) and type(a) == "string" and #a < 32 then
+		local h = self.holds[if a == "drink" then user else a]
+		if topic == "hold" and h and h.by[user] then
+			return -- it has begun
+		end
+		job = a
+	else
+		return
+	end
+	tell(self, "no", { job = job, quiet = true, feet = tostring(m.at) }, user)
 end
 
 -- ---------------------------------------------------------------- the clock

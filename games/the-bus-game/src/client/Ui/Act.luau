@@ -126,7 +126,7 @@ local function row(parent: Instance, main: boolean): Row
 	letter.Size = UDim2.fromScale(1, 1)
 	letter.BackgroundTransparency = 1
 	letter.FontFace = Look.BIG
-	letter.TextSize = 24
+	letter.TextSize = 26
 	letter.TextColor3 = Color3.fromHex("3A2119")
 	letter.ZIndex = 3
 	letter.Text = ""
@@ -242,7 +242,7 @@ function Act.step(dt: number, t: Target?, one: string?, two: string?)
 	if not h then
 		return
 	end
-	local f = math.max(Move.fitted, 0.6) * (if Set.small() then 1.5 else 1.2)
+	local f = math.max(Move.fitted, 0.6) * (if Set.small() then 1.6 else 1.2)
 	local texts = { "", "" }
 	if t then
 		texts[1] = if t.icon ~= "" then Words.get("act_" .. t.icon) else ""

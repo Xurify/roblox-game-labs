@@ -17,6 +17,12 @@ Mesh.pace = nil :: (() -> ())? -- called while building; may yield, so that carv
 Mesh.fast = false -- true while behind the loading screen: skips per-40-tri pacing yields
 Mesh.priority = 2 -- default priority (1 = critical boot, 2 = normal, 3 = background)
 
+-- what this thread builds never waits behind the background, whatever Mesh.priority says by then
+local ahead: { [thread]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+function Mesh.ahead()
+	ahead[coroutine.running()] = true
+end
+
 local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi, floor = math.cos, math.sin, math.pi, math.floor
 local live = 0
@@ -517,7 +523,7 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	local tile = o.uv or 4
 	local invTile = 1 / tile
 	-- The engine allows only 8 live editable meshes, so builds queue here by priority and each one is baked and freed.
-	acquire(o.priority or Mesh.priority)
+	acquire(o.priority or if ahead[coroutine.running()] then math.min(2, Mesh.priority) else Mesh.priority)
 	local source: EditableMesh? = nil
 	local held = true
 	local function free()

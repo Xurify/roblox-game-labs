@@ -54,7 +54,7 @@ local function write(l: Label, cloth: string?, line: string, before: number)
 end
 local function place(l: Label, x: number, y: number, f: number, dt: number)
 	local k = l.k:step(dt)
-	l.frame.Visible = k > 0.01
+	Set.fade(l.frame, k)
 	local s = l.frame:FindFirstChildOfClass("UIScale")
 	if s then
 		s.Scale = f
@@ -173,7 +173,7 @@ end
 function Sense.step(dt: number, cam: Camera, busy: boolean)
 	local v = cam.ViewportSize
 	local small = Set.small()
-	local f = if small then math.max(Move.fitted, 0.75) else Move.fitted
+	local f = if small then math.max(Move.fitted, 0.88) else Move.fitted -- letters of 22 pixels at least
 	held += dt
 	-- the radio hangs up there too: make room
 	topY.to = math.max((if small then 34 else 46) * f, Talk.space() + 36 * f)
@@ -187,7 +187,7 @@ function Sense.step(dt: number, cam: Camera, busy: boolean)
 			a.l.k.to = 0
 		end
 	end
-	local gx = v.X - 26 * f - guide.w * f / 2 + (1 - guide.k.x) * (guide.w + 60) * f
+	local gx = v.X - 26 * f - guide.w * f / 2 + Set.slip(guide.k.x, 26 * f)
 	place(guide, gx, top, f, dt)
 	local y = top + (if guide.k.to > 0 then 70 * f else 0)
 	for _, a in alarms do
@@ -195,7 +195,7 @@ function Sense.step(dt: number, cam: Camera, busy: boolean)
 		if a.l.k.x < 0.05 then
 			a.y.x = y
 		end
-		place(a.l, v.X - 26 * f - a.l.w * f / 2 + (1 - a.l.k.x) * (a.l.w + 60) * f, a.y:step(dt), f, dt)
+		place(a.l, v.X - 26 * f - a.l.w * f / 2 + Set.slip(a.l.k.x, 26 * f), a.y:step(dt), f, dt)
 		if a.l.k.to > 0 then
 			y += 66 * f
 		end

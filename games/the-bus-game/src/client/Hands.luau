@@ -33,6 +33,7 @@ Hands.onSing = function(_: boolean) end
 Hands.shown = function(_: CFrame) end -- Moments tells where the picture is
 Hands.outside = 0 -- 0 to 1: the picture shows the bus from outside, not what I see (Moments)
 Hands.shake = 0
+Hands.calm = false -- somebody asked for less movement: the head stays level when I walk or the bus hits something
 Hands.look = nil :: Vector3? -- turns my head there, whatever I want
 Hands.pad = 0
 Hands.working = false -- a button is held on something
@@ -402,7 +403,10 @@ function Hands.step(dt: number)
 	end
 	local k = math.clamp(moved / math.max(dt, 1e-3) / 14, 0, 1)
 	Hands.shake = math.max(0, Hands.shake - dt * 2.5)
-	local s = Hands.shake
+	local s = if Hands.calm then 0 else Hands.shake
+	if Hands.calm then
+		k = 0
+	end
 	-- down fast, up again slowly
 	local sunk = Hands.sunk
 	local deep = if os.clock() < sunk.till then sunk.depth else 0

@@ -8,7 +8,7 @@ bash scripts/friends.sh 2 260 ../../lab/out/duo-first 1
 bash scripts/friends.sh 2 460 ../../lab/out/duo-work 2
 bash scripts/friends.sh 2 230 ../../lab/out/duo-cases cases
 bash scripts/friends.sh 2 210 ../../lab/out/duo-curled drop-curled
-bash scripts/friends.sh 2 210 ../../lab/out/duo-sleeper drop-sleeper
+bash scripts/friends.sh 2 250 ../../lab/out/duo-sleeper drop-sleeper
 bash scripts/friends.sh 2 260 ../../lab/out/duo-road late
 bash scripts/friends.sh 2 260 ../../lab/out/duo-stop late-stop
 bash scripts/friends.sh 2 270 ../../lab/out/duo-wave late-wave

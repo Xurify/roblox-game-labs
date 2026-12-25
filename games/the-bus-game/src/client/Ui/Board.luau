@@ -2,7 +2,8 @@
 --[[ Board: the clipboard of the driver for everything around the game.
   Board.show(sheet?, hooks?)    "pause" "settings" "leave" "lost" "save". nil: it goes away
   Board.isOpen()
-hooks = { leave?, retry?, book?, exit?, go?, sound(name, 0..1)? }     Board.values are the settings, Board.changed(values) tells them ]]
+hooks = { leave?, retry?, book?, exit?, go?, sound(name, 0..1)? }     Board.values are the settings, Board.changed(name, value) tells them,
+Board.load(values) puts in those of the save ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -22,11 +23,12 @@ export type Hooks = {
 	book: (() -> ())?,
 	volume: ((string, number) -> ())?,
 }
-Board.values = { sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 0, radio = 0 } :: { [string]: number }
+Board.values =
+	{ sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 0, radio = 0, still = 0 } :: { [string]: number }
 for _, group in { "engine", "weather", "hands", "signs" } do
 	Board.values[group] = 1
 end
-Board.changed = function(_: { [string]: number }) end
+Board.changed = function(_: string, _: number) end -- set by Keep: this one belongs into the save
 local parent: Instance
 local open: Desk.Desk? = nil
 local sheet = ""
@@ -55,6 +57,9 @@ function Board.apply(name: string)
 		Talk.on("bubbles", v > 0.5)
 	elseif name == "radio" then
 		Talk.on("radio", v > 0.5)
+	elseif name == "still" then
+		-- Moments and Hands ask Move.calm: no head bob, no jolts, hardly any lean
+		Move.still = v > 0.5
 	else
 		Players.LocalPlayer:SetAttribute("Volume_" .. name, v)
 		if hooks.volume then
@@ -63,10 +68,36 @@ function Board.apply(name: string)
 	end
 end
 
+function Board.load(values: { [string]: number })
+	for name, v in values do
+		if Board.values[name] and type(v) == "number" and Board.values[name] ~= v then
+			Board.values[name] = v
+			Board.apply(name)
+		end
+	end
+end
+
+-- On a phone the upright clipboard would leave letters of 12 pixels: there it is a wide sheet with fewer, larger rows
+local WIDE = { w = 1120, h = 480 }
+local phone = false
+local function letters(): number
+	return if phone then 36 else 27
+end
+
 -- a brass knob on a rail
 local function rail(f: Frame, y: number, name: string, word: string)
-	Set.text(f, word, 27, Look.INK, 72 + 100, y, 200, 34, { font = Look.CALM, left = true })
-	local x0, wide = 304, 212
+	Set.text(
+		f,
+		word,
+		letters(),
+		Look.INK,
+		72 + 112,
+		y,
+		224,
+		if phone then 48 else 42,
+		{ font = Look.CALM, left = true }
+	)
+	local x0, wide = if phone then 322 else 304, 212
 	Set.image(f, "rail", x0 + wide / 2, y + 4, 3)
 	local knob = Set.image(f, "knob", x0, y + 2, 5)
 	local size = Move.scale(knob)
@@ -78,7 +109,7 @@ local function rail(f: Frame, y: number, name: string, word: string)
 	b.Text = ""
 	b.AnchorPoint = Vector2.new(0.5, 0.5)
 	b.Position = UDim2.fromOffset(x0 + wide / 2, y)
-	b.Size = UDim2.fromOffset(wide + 60, 58)
+	b.Size = UDim2.fromOffset(wide + 60, if phone then 74 else 58)
 	b.ZIndex = 8
 	b.Parent = f
 	Move.run(function(dt)
@@ -111,8 +142,10 @@ local function rail(f: Frame, y: number, name: string, word: string)
 			drag(i.Position.X)
 		elseif i.KeyCode == Enum.KeyCode.DPadLeft then
 			set(Board.values[name] - 0.1)
+			Board.changed(name, Board.values[name])
 		elseif i.KeyCode == Enum.KeyCode.DPadRight then
 			set(Board.values[name] + 0.1)
+			Board.changed(name, Board.values[name])
 		end
 	end)
 	b.MouseEnter:Connect(function()
@@ -135,7 +168,7 @@ local function rail(f: Frame, y: number, name: string, word: string)
 				if held and (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch) then
 					held = false
 					lit.to = 1
-					Board.changed(Board.values)
+					Board.changed(name, Board.values[name])
 				end
 			end)
 			return function()
@@ -147,17 +180,29 @@ local function rail(f: Frame, y: number, name: string, word: string)
 end
 -- a square to tick with a red pencil
 local function tick_(f: Frame, y: number, name: string, word: string)
-	local box = Set.frame(f, "Box", 60, 60, 98, y, 4)
+	local x = if phone then 60 else 98
+	local box = Set.frame(f, "Box", 60, 60, x, y, 4)
 	Set.image(box, "tick", 30, 30, 1)
 	local mark = Set.image(box, "ticked", 32, 26, 2)
 	mark.Visible = Board.values[name] > 0.5
-	Set.text(f, word, 27, Look.INK, 138 + 190, y, 380, 34, { font = Look.CALM, left = true })
-	Desk.touch(f, 306, y, 470, 56, function()
+	local wide = if phone then 418 else 380
+	Set.text(
+		f,
+		word,
+		letters(),
+		Look.INK,
+		x + 40 + wide / 2,
+		y,
+		wide,
+		if phone then 48 else 42,
+		{ font = Look.CALM, left = true }
+	)
+	Desk.touch(f, 306, y, 470, if phone then 74 else 56, function()
 		Board.values[name] = 1 - math.round(Board.values[name])
 		mark.Visible = Board.values[name] > 0.5
 		Move.sound("signs_pen", 0.4)
 		Board.apply(name)
-		Board.changed(Board.values)
+		Board.changed(name, Board.values[name])
 	end, box)
 end
 -- a line you can press, with a red pencil mark in front of it when you mean it
@@ -192,50 +237,85 @@ local PAGE: { [string]: (Desk.Desk, Frame) -> () } = {}
 local function close()
 	Board.show(nil)
 end
+-- the button that ends a sheet: below it, on a phone in its upper corner
+local function done(d: Desk.Desk, act: () -> ())
+	Desk.first(
+		if phone
+			then Desk.plate(d.frame, Words.get("set_close"), 960, 66, 230, 80, act, "Q")
+			else Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, act, "Q")
+	)
+end
+-- two answers side by side
+local function two(d: Desk.Desk, a: string, act: () -> (), letter: string, b: string, other: () -> ())
+	local y, x = if phone then 390 else 640, if phone then 230 else 0
+	Desk.first(Desk.plate(d.frame, Words.get(a), 200 + x, y, 230, 88, act, letter))
+	Desk.plate(d.frame, Words.get(b), 460 + x, y, 250, 88, other)
+end
 function PAGE.pause(_, b)
-	Desk.first(line(b, 262, Words.get("pause_resume"), close))
-	line(b, 352, Words.get("pause_settings"), function()
+	local y, by = if phone then 170 else 262, if phone then 98 else 90
+	Desk.first(line(b, y, Words.get("pause_resume"), close))
+	line(b, y + by, Words.get("pause_settings"), function()
 		Board.show("settings")
 	end)
-	line(b, 442, Words.get("pause_leave"), function()
+	line(b, y + by * 2, Words.get("pause_leave"), function()
 		Board.show("leave")
 	end)
 	-- the log book lies on the sheet: no word, one looks into it
 	local book = hooks.book
 	if book then
-		local f = Set.frame(b, "Book", 270, 174, 400, 588, 5)
+		local bx, at = if phone then 790 else 400, if phone then 270 else 588
+		local f = Set.frame(b, "Book", 270, 174, bx, at, 5)
 		f.Rotation = 7
 		Set.image(f, "logbook", 135, 87, 1, 0.27)
-		Desk.touch(b, 400, 588, 250, 160, function()
+		Desk.touch(b, bx, at, 250, 160, function()
 			close()
 			book()
 		end, f, { hover = 1.05 })
 	end
 end
 function PAGE.settings(d, b)
-	line(b, 266, Words.get("set_sound"), function()
+	local function audio()
 		Board.show("audio")
-	end)
-	rail(b, 408, "look", Words.get("set_look"))
-	tick_(b, 476, "bubbles", Words.get("set_bubbles"))
-	tick_(b, 536, "radio", Words.get("set_radio_cap"))
-	Desk.first(Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, close, "Q"))
+	end
+	if phone then
+		local right = Set.frame(b, "Right", 520, WIDE.h, 800, WIDE.h / 2, 3)
+		line(b, 186, Words.get("set_sound"), audio)
+		rail(b, 300, "look", Words.get("set_look"))
+		tick_(right, 186, "still", Words.get("set_still"))
+		tick_(right, 272, "bubbles", Words.get("set_bubbles"))
+		tick_(right, 358, "radio", Words.get("set_radio_cap"))
+	else
+		line(b, 232, Words.get("set_sound"), audio)
+		rail(b, 332, "look", Words.get("set_look"))
+		tick_(b, 410, "still", Words.get("set_still"))
+		tick_(b, 482, "bubbles", Words.get("set_bubbles"))
+		tick_(b, 554, "radio", Words.get("set_radio_cap"))
+	end
+	done(d, close)
 end
 function PAGE.audio(d, b)
+	local right = if phone then Set.frame(b, "Right", 520, WIDE.h, 800, WIDE.h / 2, 3) else b
 	for i, group in { "sound", "engine", "weather", "hands", "voices", "signs", "music" } do
-		rail(b, 214 + (i - 1) * 62, group, Words.get("set_" .. group))
+		if phone then
+			rail(if i > 4 then right else b, 162 + (i - 1) % 4 * 80, group, Words.get("set_" .. group))
+		else
+			rail(b, 214 + (i - 1) * 62, group, Words.get("set_" .. group))
+		end
 	end
-	Desk.first(Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, function()
+	done(d, function()
 		Board.show("settings")
-	end, "Q"))
+	end)
 end
 local function say(b: Frame, id: string, y: number)
-	Set.text(b, Words.get(id), 31, Look.INK, 308, y, 440, 150, { font = Look.CALM, line = 1.05 })
+	if phone then
+		Set.text(b, Words.get(id), 38, Look.INK, WIDE.w / 2, 230, 1000, 130, { font = Look.CALM, line = 1.05 })
+	else
+		Set.text(b, Words.get(id), 31, Look.INK, 308, y, 440, 150, { font = Look.CALM, line = 1.05 })
+	end
 end
 function PAGE.leave(d, b)
 	say(b, "leave_body", 300)
-	Desk.first(Desk.plate(d.frame, Words.get("leave_cancel"), 200, 640, 230, 88, close, "Q"))
-	Desk.plate(d.frame, Words.get("leave_confirm"), 460, 640, 250, 88, function()
+	two(d, "leave_cancel", close, "Q", "leave_confirm", function()
 		local go = hooks.leave
 		close()
 		if go then
@@ -244,29 +324,36 @@ function PAGE.leave(d, b)
 	end)
 end
 function PAGE.lost(d, b)
-	Set.image(b, "wire", 308, 268, 3)
+	if not phone then
+		Set.image(b, "wire", 308, 268, 3)
+	end
 	say(b, "conn_body", 400)
-	Desk.first(Desk.plate(d.frame, Words.get("conn_retry"), 200, 640, 230, 88, function()
-		if hooks.retry then
-			hooks.retry()
+	two(
+		d,
+		"conn_retry",
+		function()
+			if hooks.retry then
+				hooks.retry()
+			end
+		end,
+		"E",
+		"conn_exit",
+		function()
+			if hooks.exit then
+				hooks.exit()
+			end
 		end
-	end, "E"))
-	Desk.plate(d.frame, Words.get("conn_exit"), 460, 640, 250, 88, function()
-		if hooks.exit then
-			hooks.exit()
-		end
-	end)
+	)
 end
 function PAGE.save(d, b)
 	say(b, "save_body", 300)
-	Desk.first(Desk.plate(d.frame, Words.get("save_retry"), 200, 640, 230, 88, function()
+	two(d, "save_retry", function()
 		local again = hooks.retry
 		close()
 		if again then
 			again()
 		end
-	end, "E"))
-	Desk.plate(d.frame, Words.get("save_continue"), 460, 640, 250, 88, close)
+	end, "E", "save_continue", close)
 end
 
 local TITLE =
@@ -293,25 +380,35 @@ function Board.show(name: string?, o: Hooks?)
 		return
 	end
 	sheet = name
+	phone = Set.small()
 	local d: Desk.Desk = Desk.open(parent, {
 		name = "Board",
-		w = 660,
-		h = 790,
+		w = if phone then WIDE.w else 660,
+		h = if phone then WIDE.h else 790,
 		from = "below",
-		turn = -1.2,
-		least = 0.46,
+		turn = if phone then 0 else -1.2,
+		least = if phone then 0.68 else 0.46,
+		y = if phone then 0.575 else 0.5, -- below the buttons of Roblox
 		key = if name == "pause" then close else nil,
 		back = if name == "lost" then function() end else close,
 	})
 	open = d
-	local b = Set.frame(d.frame, "Sheet", 620, 700, 330, 356, 3)
-	Set.image(b, "board", 310, 350, 1)
-	Set.sheet(b)
-	Set.image(b, "clip", 306, 50, 8)
-	Set.text(b, Words.get(TITLE[name]), 50, NAVY, 308, 134, 470, 58, { left = true })
+	local b
+	if phone then
+		b = Set.frame(d.frame, "Sheet", WIDE.w, WIDE.h, WIDE.w / 2, WIDE.h / 2, 3)
+		b.BackgroundTransparency, b.BackgroundColor3 = 0, Color3.fromHex("F8ECD0")
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 22)
+	else
+		b = Set.frame(d.frame, "Sheet", 620, 700, 330, 356, 3)
+		Set.image(b, "board", 310, 350, 1)
+		Set.sheet(b)
+		Set.image(b, "clip", 306, 50, 8)
+	end
+	local top = if phone then 66 else 134
+	Set.text(b, Words.get(TITLE[name]), 50, NAVY, 308, top, 470, 58, { left = true })
 	local l = Instance.new("Frame")
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
-	l.Position = UDim2.fromOffset(308, 170)
+	l.Position = UDim2.fromOffset(308, top + 36)
 	l.Size = UDim2.fromOffset(474, 3.4)
 	l.BackgroundColor3 = NAVY
 	l.BorderSizePixel = 0
