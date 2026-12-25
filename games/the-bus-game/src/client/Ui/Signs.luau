@@ -236,6 +236,13 @@ function Signs.clock(_: Signs, what: any, k: number?)
 		Storm.gate(what)
 	end
 end
+-- the same for a kid stiff with cold: it runs down by itself from now on. Ride only says when it begins
+function Signs.ring(self: Signs, figure: any, seconds: number?)
+	local running = self :: any
+	running.rings = running.rings or {}
+	running.rings[figure] = seconds and { left = seconds, all = math.max(seconds, Tune.FROZEN_TIME) } or nil
+	Over.ring(figure, if seconds then running.rings[figure].left / running.rings[figure].all else nil)
+end
 function Signs.price(_: Signs, item: Price.Item, at: Vector3 | CFrame): Price.Tag
 	return Price.new(item, at)
 end
@@ -544,13 +551,20 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 		local leg = if p and p.legs then p.legs[state.leg or 0] else nil
 		Over.hold = state.phase ~= "road" or (leg ~= nil and leg.wave ~= nil)
 	end
+	if not state or state.phase ~= "caught" then -- the rules stop this clock in the storm as well
+		for figure, r in (self :: any).rings or {} do
+			r.left = math.max(0, r.left - dt)
+			Over.ring(figure, r.left / r.all)
+		end
+	end
 	Over.step(dt)
 	Card.step(dt)
 	Talk.step(dt)
 	Storm.step(dt)
 	Keep.step(dt, self:busy()) -- also over the report: that is when the trip is being saved
 end
-function Signs.clear(_: Signs)
+function Signs.clear(self: Signs)
+	(self :: any).rings = nil
 	Over.clear()
 	Card.read(nil, 1)
 	Dash.clear()

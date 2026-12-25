@@ -34,6 +34,7 @@ local Galley = require(script.Galley)
 local Cab = require(script.Cab)
 local Clutter = require(script.Clutter)
 local Jar = require(script.Jar)
+local Medicine = require(script.Medicine)
 local Rack = require(script.Rack)
 local Mess = require(script.Mess)
 
@@ -140,6 +141,11 @@ function Inside.new(parent: Instance): Self
 		end,
 		function()
 			got.kept = Clutter.build(model)
+		end,
+		function()
+			if Config.PART_B.ail then
+				Medicine.build(model)
+			end
 		end,
 		function()
 			if Config.PART_B.calls then

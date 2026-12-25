@@ -303,7 +303,10 @@ local function setWant(fig: Figure, want: string?, with: number?)
 		local o = with and figures[with]
 		call(fig.f, "fight", o and o.f)
 	end
-	call(signs, "want", fig.f, want or if gripes(fig) then "tell" else nil)
+	-- why it shivers is for you to see: the sign is the same
+	local shivers = (want == "cold" or want == "sick") and ON.ail and plan ~= nil and plan.trip >= Tune.AIL_FROM
+	call(clues, "ail", fig.f, if shivers then want else nil)
+	call(signs, "want", fig.f, if shivers then "shiver" else want or if gripes(fig) then "tell" else nil)
 end
 -- nudged awake at its stop and not asleep again
 local function woken(id: number): boolean
@@ -1690,7 +1693,7 @@ function hear.care(d)
 	local fig = figures[d.id]
 	if fig then
 		D.kit.sound("kid_care", position(fig))
-		if d.item == "blanket" or d.item == "cocoa" then
+		if d.item == "blanket" or d.item == "cocoa" or d.item == "medicine" then
 			call(fig.f, "receive", d.item, true)
 			fig.blanket = fig.blanket or d.item == "blanket"
 		end
@@ -1708,6 +1711,14 @@ function hear.rack(d)
 		D.kit.sound("rack_dry", RACK)
 	elseif old and d.aside and not old.aside then
 		D.kit.sound("rack_aside", RACK)
+	end
+end
+-- that was the wrong thing for it
+function hear.ail(d)
+	local fig = figures[d.id]
+	if fig then
+		D.kit.sound("kid_whimper", position(fig))
+		call(fig.f, "offended")
 	end
 end
 function hear.odd(d)
@@ -3375,13 +3386,19 @@ local function offers(): { [string]: any }
 					return position(fig) + v3(0, 3.4, 0)
 				end, "aloft", { rim = fig.f.model, near = 0.3, range = 9.5 })
 			elseif item == "blanket" or item == "cocoa" then
-				local wants = (want == "cold" and item == "blanket") or (want == "thirsty" and item == "cocoa")
+				-- for a sick one, too: the prompt must not know better than you
+				local wants = ((want == "cold" or want == "sick") and item == "blanket")
+					or (want == "thirsty" and item == "cocoa")
 				add(
 					"kid:" .. id,
 					at,
 					item .. "_give",
 					{ hold = false, alt = alt, rim = fig.f.model, near = if wants then 0.08 else 0 }
 				)
+			elseif item == "medicine" then
+				if want == "cold" or want == "sick" then
+					add("kid:" .. id, at, "medicine_give", { hold = false, alt = alt, rim = fig.f.model, near = 0.08 })
+				end
 			elseif item == "candy" and ON.calls then
 				local wants = want == "scared" or want == "fight" or (gripes(fig) ~= nil and not sweet(id))
 				add("candy:" .. id, at, "candy", {
@@ -3523,6 +3540,14 @@ local function offers(): { [string]: any }
 			end
 		end
 	end
+	if ON.ail and plan.trip >= Tune.AIL_FROM then
+		add(
+			"medicine",
+			BusPlan.MEDICINE.Position,
+			if item == "medicine" then "put_back" else "medicine_take",
+			{ range = 8 }
+		)
+	end
 	if #state.mess > 0 or item == "mop" then
 		add("mop", BusPlan.BROOM.Position, if item == "mop" then "put_back" else "mop_take")
 	end
@@ -3575,7 +3600,10 @@ local function offers(): { [string]: any }
 			and dangerInfo.step == "here"
 			and not dangerInfo.kind
 			and dangerInfo.n == n
-		if w.open then
+		if w.curtain and not tapped and hot[BusPlan.WINDOWS[n].row] then
+			-- no air comes through a shut curtain: that first
+			add("curtain:" .. n, at, "curtain_open", { range = 9, near = 0.11 })
+		elseif w.open then
 			add("window:" .. n, at, "window_shut", { range = 9, near = 0.08 })
 		elseif tapped and ON.kind and item == "blanket" then
 			-- only the picture of a blanket: nobody tells you what it does

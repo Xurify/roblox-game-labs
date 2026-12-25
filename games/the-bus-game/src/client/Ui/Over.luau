@@ -90,6 +90,10 @@ local function hang(by: any, kind: "wish" | "doubt", what: string, picture: stri
 	local size = if kind == "wish"
 		then UDim2.new(1.75, if small then 14 else 22, 1.75, if small then 14 else 22)
 		else UDim2.new(1.15, if small then 10 else 16, 1.45, if small then 12 else 20)
+	if what == "frozen" then
+		-- this one has a clock that everybody has to read, also from the other end of the bus
+		size = UDim2.new(2.3, if small then 24 else 38, 2.3, if small then 24 else 38)
+	end
 	local gui, at = Set.hang(kind, size, { far = 90, light = if kind == "wish" then 0.25 else 0.3 })
 	local body = Instance.new("Frame")
 	body.Name = "Body"

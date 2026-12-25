@@ -318,6 +318,17 @@ Tune.TELLS = {
 	{ till = 5, signs = { { id = "feeler", every = 16, seconds = 4 } } },
 	{ till = 10, signs = { { id = "patch", every = 20, seconds = 3 }, { id = "tail", every = 20, seconds = 3 } } },
 } :: { { till: number, signs: { { id: string, every: number, seconds: number } } } }
+-- cold or sick (Sim/Ail)
+Tune.AIL_FROM = 6 -- trip
+Tune.SICK = 0.4 -- of the kids that shiver
+Tune.WORSE = 5 -- seconds after the wrong thing in which nothing helps
+Tune.WORSE_MOOD = 0.12
+Tune.WORSE_LEFT = 14 -- ... and at least so long until it gives up
+-- two problems that want opposite things (Sim/Clash)
+Tune.CLASH_FROM = 7 -- trip. By then everybody has met the Tapper and the fire alone
+Tune.CLASH = 0.7 -- of the Tappers and the fires after that
+Tune.CLASH_LEAD = 5 -- seconds on the storm for whoever gets both right
+Tune.CLASH_FOAM = 10 -- seconds without cocoa after the foam
 -- before this trip nobody of these kinds is a copy, so that you learn what is normal for them
 Tune.FAKES_FROM = { goldfish = 13, pufferfish = 13, seahorse = 13 } :: { [string]: number }
 

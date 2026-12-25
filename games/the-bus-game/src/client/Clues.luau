@@ -6,11 +6,13 @@ everything; which kid is a fake it only knows from what everybody may see.
   clues:flicker(n, seconds?)       a lamp stutters. nil: it stops
   clues:whisper(f?, at, to?, seconds)  leans to the kid beside it. Without a figure: a thing that rattles
   clues:front(f, what)             it stands at the "wheel" or in the "door". front(nil): no longer
+  clues:ail(f, want?)              what tells "cold" from "sick" in the face: a blue nose with a drop, or two red cheeks
   clues:step(dt, lit)              lit(n) -> is this lamp on in the rules? ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Shape = require(script.Parent.Folk.Shape)
 local Mesh = require(script.Parent.Folk.Kit.Mesh)
+local Frost = require(script.Parent.Folk.Frost)
 local Folk = require(script.Parent.Folk)
 
 local Clues = {}
@@ -83,8 +85,19 @@ local function does(f: any, name: string, ...: any)
 	end
 end
 
+-- a round red cheek with a paler rim and three small lines across it, as one draws them
+local function cheek(): BasePart?
+	local b = Mesh.new()
+	b:blob(v3(0.34, 0.27, 0.05), 3, cf(), hex("F08A78"))
+	b:blob(v3(0.25, 0.19, 0.05), 3, cf(0, 0, -0.012), hex("DE4B3F"))
+	for i = -1, 1 do
+		b:box(v3(0.022, 0.12, 0.02), 0.008, cf(i * 0.06, 0, -0.035) * ang(0, 0, -0.4), hex("A82E2A"))
+	end
+	return Shape.shine(b, "Cheek", 0.03)
+end
+
 function Clues.new(kit: any): any
-	return setmetatable({ kit = kit, slips = {}, lamps = {}, talks = {}, stands = nil :: any }, Clues)
+	return setmetatable({ kit = kit, slips = {}, faces = {}, lamps = {}, talks = {}, stands = nil :: any }, Clues)
 end
 
 function Clues.slip(self: any, f: any, sign: string, seconds: number)
@@ -126,6 +139,43 @@ local function takeOff(f: any, piece: any)
 		end
 		f.parts = nil
 	end
+end
+function Clues.ail(self: any, f: any, want: string?)
+	local have = self.faces[f]
+	if have and have.want == want or not have and not want or not f.rig then
+		return
+	end
+	if have then
+		self.faces[f] = nil
+		for _, piece in have.pieces do
+			takeOff(f, piece)
+		end
+	end
+	if not want then
+		return
+	end
+	local face = { want = want, pieces = {} }
+	self.faces[f] = face
+	task.spawn(function()
+		local list: { { part: BasePart?, off: CFrame } } = {}
+		if want == "cold" and f.rig.tip then
+			local nose = Frost.nose(f.rig, false)
+			table.insert(list, { part = nose, off = cf((nose:GetAttribute("Offset") :: Vector3?) or Vector3.zero) })
+		elseif want == "sick" then
+			local skull = f.rig.eyes and f.rig.eyes.skull
+			for side = -1, 1, 2 do
+				local part, off = once("cheek", cheek)
+				local at = if skull then Shape.spot(skull, side * 0.42, 0.42, 0.012) else cf(side * 0.42, 0.42, -0.5)
+				table.insert(list, { part = part, off = at * off })
+			end
+		end
+		for _, x in list do
+			if x.part and self.faces[f] == face and not f.gone then
+				local piece: any = f:add(x.part, "head", x.off)
+				table.insert(face.pieces, piece)
+			end
+		end
+	end)
 end
 local function stepSlips(self: any, dt: number)
 	for f, s in self.slips do
@@ -219,12 +269,18 @@ end
 
 function Clues.step(self: any, dt: number, lit: (number) -> boolean)
 	stepSlips(self, dt)
+	for f in self.faces do
+		if f.gone then
+			self.faces[f] = nil
+		end
+	end
 	stepLamps(self, dt, lit)
 	stepTalks(self, dt)
 end
 -- a new trip: whatever was going on is over
 function Clues.clear(self: any)
 	self.lamps, self.talks, self.stands, self.slips = {}, {}, nil, {}
+	self.faces = {}
 end
 
 return Clues

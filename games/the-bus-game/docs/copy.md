@@ -190,6 +190,8 @@ Word rules used throughout:
 | act_curtain_shut | screen | prompt | Close curtain |
 | act_curtain_open | screen | prompt | Open curtain |
 | act_candy | screen | prompt | Give candy |
+| act_medicine_take | screen | prompt | Medicine |
+| act_medicine_give | screen | prompt | Give |
 | grp_dark | screen | what a kid will tell at home | Lamp was out |
 | grp_mess | screen | what a kid will tell at home | Puddle by feet |
 | grp_cold | screen | what a kid will tell at home | Too cold |

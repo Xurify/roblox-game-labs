@@ -330,7 +330,7 @@ Message `kind {id, by, n?, at?, kid?}`; `danger` now also has `kind = true` (he 
 From trip 3 in half of the storm waves; with one or two players only after the last kid at the curb. `take:<id>`, then `heat` within 7 of the heater under the drying rack. 25 s.
 | Message | Data | Draw |
 |---|---|---|
-| `frozen` | `id, seconds` | figure `frozen(1)`; `signs:ring(figure, seconds)` = a ring over its head that runs out, `ring(figure, nil)` = away; want `frozen`; moment `frozen` |
+| `frozen` | `id, seconds` | figure `frozen(1)`; `signs:ring(figure, seconds)` = a ring over its head that runs out, 2.3 studs and never below 38 px (until 2026-12-25 only the stand-in signs had it), `ring(figure, nil)` = away; want `frozen` = the patch with the snowflake; moment `frozen` |
 | `lay` | `how = "heater", at` | it sits in front of the heater for 3.5 s, then walks back |
 | `thaw` | `id, by?` or `id, late = true, caught = { id }` | in time: `frozen(0.4)`, after 2 s `frozen(0)`. Late: `sniffle(true)` for it and up to two neighbours |
 | `sneeze` | `id` | every 9 to 16 s |
@@ -346,6 +346,25 @@ From trip 3 on a fake climbs one step with each mischief, about every 12 s: a la
 | `bold` | `step = "front", id, off = true, seat?` | gone; with `seat` it walks back |
 | `slip` | `id, sign, seconds` | a small mistake: `feeler` on trips 1 to 5, `patch` and `tail` in turn on 6 to 10, none later. Never on a kid |
 Job: `grab:<id>` as always, within 7 of where it stands. `mischief` has two more words, `lamp` and `scare`.
+
+### Cold or sick (`ail`, `Sim/Ail`)
+From trip 6 on 4 of 10 kids that shiver are not `cold` but `sick`. Over both hangs the patch `shiver`; in the sentence they say half of them only shiver. In a draught it is always cold. Jobs: `medicine` (take, or put back) within 5 of `BusPlan.MEDICINE`, then `kid:<id>`.
+| | You see | Helps |
+|---|---|---|
+| `cold` | blue nose with a frozen drop, clouds of breath, rubs its arms | blanket |
+| `sick` | two red cheeks, no breath, hangs to one side, paws on its belly, coughs | item `medicine` |
+| Message | Data | Draw |
+|---|---|---|
+| `ail` | `id, item, by, seconds = 5` | the wrong thing: it is offended, mood -0.12, nothing helps for 5 s; its own clock waits and has at least 14 s left. A blanket stays in your paws |
+| `care` | `id, item = "medicine", by` | it helped |
+
+### Two problems that want opposite things (`clash`, `Sim/Clash`)
+From trip 7 on 7 of 10 Tappers and fires bring a wish of a kid with them, together with their sign. No message of its own: it is a `danger` and a `want`.
+| Danger | Wish | Why not both the plain way | The clever answer |
+|---|---|---|---|
+| Tapper | the kid beside his window is `hot` | he goes when the curtain is shut, and behind a shut curtain a window cools nobody (true on every trip) | the window across the aisle |
+| fire | the kid nearest to the machine is `thirsty` | after the foam no cocoa for 10 s, and none while it burns | a full mug taken out during the sign, or `kind:fire`, the burnt one |
+The danger ends 14 s (Tapper) or 18 s (fire) after its sign, the kid gives up after 30 s.
 
 ### The needle and the gas stations (`petrol`, `Sim/Petrol`)
 **Not `leg.exit`, as written above: the bus stands in the phase `trouble` with `work.id = "petrol"`.** Trips 1 to 3 full; trip 4 begins with 35; one trip uses 40. From trip 4 two stations a trip, at 0.72 of a leg without a wave. The sign comes 8 s before. Steer right (x above 0.5) for 1 s in the last 4 s. An empty tank coughs along at 18 studs a second and turns in by itself.

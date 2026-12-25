@@ -184,6 +184,31 @@ return function(Folk: any)
 			Puff.breath(h * v3(0, 0.3, -0.95), h.LookVector + v3(0, 0.3, 0), 0.24)
 		end
 	end
+	function STATE.sick(self, P, t, _, sh)
+		-- shivers like a cold one, but hangs to one side, holds its belly and coughs, and nobody sees its breath
+		local fit = 0.4 + 0.4 * ease(sin(t * 1.7 + self.n) * 0.5 + 0.6)
+		local shake = (sin(t * 45) * 0.06 + sin(t * 31) * 0.035) * fit
+		P.tilt += shake + 0.14
+		P.roll += 0.2 - shake * 1.4
+		P.side += shake * 0.4
+		P.bow -= 0.16
+		P.pitch -= 0.1
+		P.down += 0.1
+		local rub = sin(t * 2.2) * 0.05
+		P.L = v3(-0.08 + rub, sh.Y - 0.56, sh.Z - 0.62)
+		P.R = v3(0.1 + rub, sh.Y - 0.6, sh.Z - 0.62)
+		P.quick = 300
+		P.shut, P.browUp, P.frown, P.mouth = 0.45, 0.4, -0.55, "small"
+		P.droop = 0.9
+		if (t + self.n) % 6 < 2.4 then
+			P.gazeCam = true
+		end
+		if t > self.nextNoise then
+			self.nextNoise = t + self.rng:NextNumber(2.6, 4)
+			self.sq.v -= 2.4
+			self:say("sick")
+		end
+	end
 	function STATE.hot(self, P, t, _, sh)
 		-- melts: hangs back, fans its face with one paw, looks at the window
 		P.bow += 0.06

@@ -11,6 +11,7 @@ server and the simulated crews (Sim/Crews) both play it. What is told with which
   trip:join(member), trip:leave(user)
   trip:state(user) -> State
   trip.finished / trip.over                         it stands in the workshop again / the run has ended ]]
+local Ail = require("./Ail") :: (any) -> any
 local Air = require("./Air") :: (any) -> any
 local Config = require("../Config")
 local Rng = require("./Rng")
@@ -18,6 +19,7 @@ local Bold = require("./Bold") :: (any) -> any
 local Boss = require("./Boss") :: (any) -> any
 local Breaks = require("./Breaks") :: (any) -> any
 local Calls = require("./Calls") :: (any) -> any
+local Clash = require("./Clash") :: (any) -> any
 local Frozen = require("./Frozen") :: (any) -> any
 local Kind = require("./Kind") :: (any) -> any
 local Leaver = require("./Leaver") :: (any) -> any
@@ -51,6 +53,8 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "twists", piece = Twist.piece(H) },
 	{ id = "bold", piece = Bold(H) },
 	{ id = "tells", piece = Tells.piece(H) },
+	{ id = "ail", piece = Ail(H) },
+	{ id = "clash", piece = Clash(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -1353,12 +1357,13 @@ local function newWish(self: Trip)
 			what = "cold"
 		end
 	end
+	what = pieces(self, "ails", what, open) or what
 	self.stats.wants += 1
 	r.had = what
 	want(self, r, what)
 	if self.t > self.speech then
 		self.speech = self.t + 7
-		say(self, line(self, LINES[what], 8), r.rider.id)
+		say(self, pieces(self, "words", what) or line(self, LINES[what], 8), r.rider.id)
 	end
 end
 function Trip.openJobs(self: Trip): number
@@ -2480,6 +2485,7 @@ local function dangerStart(self: Trip, d: any)
 		say(self, "dng_lan_r1", "radio")
 	end
 	dangerStep(self, now, "sign")
+	pieces(self, "clash", now)
 end
 local function dangers(self: Trip, dt: number)
 	local d = self.danger
@@ -3459,6 +3465,12 @@ local function give(self: Trip, m: Member)
 	say(self, "slp_home_" .. self.rng:int(1, 8), "family")
 end
 
+-- fresh air for a hot kid
+function Trip.cooled(self: Trip, r: R)
+	r.mood = math.min(1, r.mood + self.tune.CARE)
+	pieces(self, "cared", r)
+	want(self, r, nil)
+end
 -- ---------------------------------------------------------------- short things
 -- how full the tools and the cocoa machine are
 local function charges(self: Trip)
@@ -3821,11 +3833,10 @@ local function use(self: Trip, m: Member, job: string)
 			window(self, n, true, nil, m.user)
 			self.windows[n].air = self.t
 			for _, r in list(self) do
-				if r.want == "hot" and bus.SEATS[r.seat].row == bus.WINDOWS[n].row then
+				-- behind a shut curtain comes no air
+				if r.want == "hot" and bus.SEATS[r.seat].row == bus.WINDOWS[n].row and not self.windows[n].curtain then
 					credit(self, m.user, "fixer", 1, "window")
-					r.mood = math.min(1, r.mood + self.tune.CARE)
-					pieces(self, "cared", r)
-					want(self, r, nil)
+					Trip.cooled(self, r)
 				end
 			end
 		end
@@ -3960,6 +3971,10 @@ for name, f in
 			return self.right * x + self.behind * z
 		end,
 		sly = Trip.sly,
+		cooled = Trip.cooled,
+		cared = function(self: Trip, r: R)
+			pieces(self, "cared", r)
+		end,
 		copyNow = Trip.copyNow,
 		wheel = Trip.wheel,
 	} :: { [string]: any }
