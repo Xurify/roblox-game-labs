@@ -86,6 +86,10 @@ function on.sit(state, d)
 		end
 	end
 end
+-- the case, the pencils and every picture under way: always told whole
+function on.draw(state, d)
+	state.draw = d.all
+end
 -- its stop is here
 function on.up(state, d)
 	local r = rider(state, d.id)

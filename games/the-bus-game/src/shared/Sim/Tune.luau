@@ -317,6 +317,27 @@ Tune.KEEP_FIRST = 0.5 -- the first thing comes on trip 1 so often, else on trip 
 Tune.KEEP = 0.88 -- later so many trips bring one
 Tune.KEEP_MOOD = 0.5 -- whoever had a bad ride leaves nothing
 
+-- ---------------------------------------------------------------- kids want to draw (Sim/Drawing)
+Tune.DRAW_FROM = 2 -- trip. The first one has enough that is new
+Tune.DRAW_MOST = 2 -- kids a trip ...
+Tune.DRAW_SECOND = 0.6 -- ... and so often there is a second one
+Tune.DRAW_AFTER = 60 -- seconds after the bus has left the workshop
+Tune.DRAW_CALM = 6 -- so long nothing has been wrong
+Tune.DRAW_LULL = 1.5 -- the same in the quiet stretch: there it belongs
+Tune.DRAW_LEAD = 18
+Tune.DRAW_WAITS = 45 -- seconds on the road, a stop does not count: whoever is alone brings the case while the bus stands
+Tune.DRAW_STEP = 5 -- seconds for one step of the picture
+Tune.DRAW_LOOKS = 1.8 -- longer after a jerk: it looks at the line
+Tune.DRAW_SHOOK = 2.5 -- between two jerks
+Tune.DRAW_SKID = 1.3 -- lanes across within a moment
+Tune.DRAW_LOSES = 0.45 -- so often a pencil rolls away without a bump
+Tune.DRAW_JOIN = 0.4 -- so often the one beside it wants to draw as well
+Tune.DRAW_NEED = 16 -- seconds, then it finds another way
+Tune.DRAW_SHARPEN = 1.6
+Tune.DRAW_POSE = 3
+Tune.DRAW_GAP = 30 -- until somebody else wants to
+Tune.DRAW_FAKES = 11 -- trip. From here on a fake shows itself only by what it does
+
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }
 Tune.PAY_ROAD = 1.4

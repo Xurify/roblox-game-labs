@@ -5,12 +5,14 @@ bus from the next trip on. Nobody can buy one, and no day or clock has to do wit
 
 Saved in the profile as a list of short words, the oldest first, never more than there are places:
   "7:sticker:kid_12:3" = place, what, who made it, look (1 to LOOKS)
+  "2:drawing:kid_12:3:b120002410" = the same, and what the kid drew on a trip (Sim/Picture)
 No Roblox globals. Keepsakes.piece(H) is the part of it that Sim/Trip plays: who gives something, and the goodbye at the door. ]]
+local Picture = require("./Picture")
 local Rng = require("./Rng")
 local Town = require("../Town")
 
 local Keepsakes = {}
-export type Keep = { place: number, what: string, kid: string, look: number }
+export type Keep = { place: number, what: string, kid: string, look: number, art: string? }
 
 -- how many places each kind of thing has, in the order of BusPlan.KEEPS
 Keepsakes.PLACES = {
@@ -45,19 +47,21 @@ Keepsakes.LIKES = {
 local ANY = { "drawing", "sticker", "star", "plant" }
 
 function Keepsakes.pack(k: Keep): string
-	return string.format("%d:%s:%s:%d", k.place, k.what, k.kid, k.look)
+	return string.format("%d:%s:%s:%d", k.place, k.what, k.kid, k.look) .. (if k.art then ":" .. k.art else "")
 end
 -- nil for whatever is not one: an old name, a kid nobody knows, a place that belongs to something else
 function Keepsakes.unpack(raw: any): Keep?
 	if type(raw) ~= "string" or #raw > 40 then
 		return nil
 	end
-	local place, what, kid, look = string.match(raw, "^(%d%d?):(%l+):(kid_%d%d):(%d)$")
+	local place, what, kid, look, art = string.match(raw, "^(%d%d?):(%l+):(kid_%d%d):(%d):?(%w*)$")
 	local n, l = tonumber(place), tonumber(look)
 	if not n or not l or not what or not kid or AT[n] ~= what or not Town.KIDS[kid] or l < 1 or l > Keepsakes.LOOKS then
 		return nil
 	end
-	return { place = n, what = what, kid = kid, look = l }
+	-- a picture that can not be read any more is still a drawing by this kid
+	local own = if what == "drawing" and Picture.read(art) then art else nil
+	return { place = n, what = what, kid = kid, look = l, art = own }
 end
 -- a saved list: only what is one, each place once, never more than there are places
 function Keepsakes.read(raw: any): { string }
@@ -114,6 +118,43 @@ function Keepsakes.add(list: { string }, what: string, kid: string, look: number
 	}
 	table.insert(list, Keepsakes.pack(k))
 	return k
+end
+
+-- A picture somebody hangs up with their own paws: in this very place, whatever hung there
+function Keepsakes.hang(list: { string }, place: number, kid: string, look: number, art: string): boolean
+	if AT[place] ~= "drawing" or not Town.KIDS[kid] or not Picture.read(art) then
+		return false
+	end
+	for i = #list, 1, -1 do
+		local k = Keepsakes.unpack(list[i])
+		if k and k.place == place then
+			table.remove(list, i)
+		end
+	end
+	table.insert(list, Keepsakes.pack({ place = place, what = "drawing", kid = kid, look = look, art = art }))
+	return true
+end
+-- Where a picture may go: the free places. When there is none left, only that of the oldest one
+function Keepsakes.walls(list: { string }): { number }
+	local used: { [number]: boolean } = {}
+	local oldest: number? = nil
+	for _, raw in list do
+		local k = Keepsakes.unpack(raw)
+		if k and k.what == "drawing" then
+			used[k.place] = true
+			oldest = oldest or k.place
+		end
+	end
+	local out = {}
+	for n, kind in AT do
+		if kind == "drawing" and not used[n] then
+			table.insert(out, n)
+		end
+	end
+	if #out == 0 and oldest then
+		table.insert(out, oldest)
+	end
+	return out
 end
 
 -- Whose things are seen when friends play together: the same rule as for the parts of the bus. Everybody's count, and where two
@@ -212,14 +253,15 @@ function Keepsakes.piece(H: any): any
 	end
 	function Piece.homeward(self: any, r: any, _: string)
 		local gift = nil
-		if self.keepDue and not r.rider.costume and r.mood >= self.tune.KEEP_MOOD then
+		-- a kid that has its own picture for whoever opens the door has its paws full
+		if self.keepDue and not r.picture and not r.rider.costume and r.mood >= self.tune.KEEP_MOOD then
 			if self.keepSure == r.rider.id or self.keepRng:chance(1 / left(self)) then
 				local what, look = Keepsakes.choose(r.rider.kid, self.keepHave, self.keepRng)
 				gift = { what = what, look = look }
 				self.keepDue = false
 			end
 		end
-		H.tell(self, "bye", { id = r.rider.id, kid = r.rider.kid, by = by(self, r), gift = gift })
+		H.tell(self, "bye", { id = r.rider.id, kid = r.rider.kid, by = by(self, r), gift = gift, picture = r.picture })
 	end
 	function Piece.test(self: any, what: string): boolean?
 		if what ~= "goodbye" then

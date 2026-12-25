@@ -123,6 +123,13 @@ Word rules used throughout:
 | act_wake | prompt | sleeping kid at their stop | Wake kid up |
 | act_cake_fix | prompt | cake on its table leans | Straighten |
 | act_wipe | prompt | misty mirror | Wipe |
+| act_case_take | prompt | the case with the pencils, on its shelf or on a bench | Take |
+| act_draw_give | prompt | give the case, the lost pencil or a sheet to a kid | Give |
+| act_draw_take | prompt | a kid holds up its finished picture | Take |
+| act_draw_pencil | prompt | a pencil on the floor | Pick up |
+| act_draw_sharpen | prompt | a kid whose pencil broke | Sharpen |
+| act_draw_light | prompt | the small lamp beside a kid that draws | Light on |
+| act_draw_hang | prompt | a free place on the wall, with a picture in your paws | Hang up |
 | act_lap_take | prompt | kid with another kid's bag | Take bag |
 | act_lap_give | prompt | holding a bag by a kid | Give bag |
 | act_bowl_fill | prompt | dry fish kid | Fill bowl |
@@ -806,6 +813,20 @@ Word rules used throughout:
 | k_sub_06 | kid | bus dives, Trip 11 | My ears popped twice. |
 | k_sub_07 | kid | bus dives, Trip 11 | There's our front door down there. |
 | k_sub_08 | kid | bus dives, Trip 11 | There's a goldfish in our kitchen. |
+| k_draw_ask_1 | kid | draws on the foggy window | Do we have any paper? |
+| k_draw_ask_2 | kid | draws on the foggy window | I want to draw something. |
+| k_draw_ask_3 | kid | draws on the foggy window | Can I have the pencils? |
+| k_draw_join | kid | sits beside a kid that draws | Can I draw too? |
+| k_draw_color | kid | a pencil rolled under a seat | One pencil rolled away. |
+| k_draw_sharp | kid | the tip of its pencil broke | The tip broke off. |
+| k_draw_light | kid | it draws and it is dark | I can't see my paper. |
+| k_draw_pose | kid | it draws you | Hold still, I'm drawing you. |
+| k_draw_jerk_1 | kid | a bump went through its line | Oh. That line's longer now. |
+| k_draw_jerk_2 | kid | a bump went through its line | That was the road, not me. |
+| k_draw_jerk_3 | kid | a bump went through its line | I'll make something out of that. |
+| k_draw_done_1 | kid | holds up its finished picture | Look, I'm done! |
+| k_draw_done_2 | kid | holds up its finished picture | This is today. |
+| k_draw_done_3 | kid | holds up its finished picture | You can have it. |
 
 ### Kids noticing their town is under water and taking it as normal (10)
 
@@ -1465,6 +1486,8 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 
 | id | who | when | line |
 |---|---|---|---|
+| fam_draw_1 | family | their kid gives them its picture | Oh, that's going on the fridge. |
+| fam_draw_2 | family | their kid gives them its picture | You made this on the bus? |
 | fam_ok_01 | parent | kid arrives on time | Come on in, soup's nearly done. |
 | fam_ok_02 | parent | kid arrives on time | Boots off right there, you're dripping. |
 | fam_ok_03 | parent | kid arrives on time | Thanks, watch the puddle by the gate. |

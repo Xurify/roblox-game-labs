@@ -479,6 +479,7 @@ return function(t)
 				seed = seed * 53,
 				from = 1,
 				new = true,
+				plain = true, -- pictures of the trip hang there too: tests/drawing.spec.luau
 				hear = function(e, r)
 					if e[1] == "phase" and e[2].phase == "road" and e[2].leg == 1 then
 						n = 0
