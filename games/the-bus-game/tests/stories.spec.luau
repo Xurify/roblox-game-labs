@@ -180,14 +180,15 @@ return function(t, ctx)
 		function()
 			local some, none = 0, 0
 			for seed = ctx.part + 1, 60, ctx.parts do
+				local far = seed // ctx.parts -- with six parts seed % 6 would be the same in all of them
 				for number = 2, 26 do
 					local stories = {
-						trainee = seed % 4,
-						ira = seed % 5,
-						park = seed % 5,
-						nika = seed % 7,
-						lana = seed % 6,
-						sky = seed % 6,
+						trainee = far % 4,
+						ira = far % 5,
+						park = far % 5,
+						nika = far % 7,
+						lana = far % 6,
+						sky = far % 6,
 					}
 					local x = trip(number, seed * 97, 1 + seed % 4, { stories = stories })
 					if not x.tale then
