@@ -168,12 +168,12 @@ do
 	end
 end
 local names: { [string]: boolean } = {}
-local function sound(name: string, at: Vector3?, volume: number?)
+local function sound(name: string, at: Vector3?, volume: number?, pitch: number?)
 	names[name] = true
 	local has: ((string) -> boolean)? = Sound and Sound.has
 	if has and has(name) then
 		if at then
-			pcall(Sound.at, name, at, volume)
+			pcall(Sound.at, name, at, volume, pitch)
 		else
 			pcall(Sound.play, name, volume)
 		end

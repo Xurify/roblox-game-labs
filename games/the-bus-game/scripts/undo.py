@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 GAME = pathlib.Path(__file__).resolve().parents[1]
 LUNE = shutil.which("lune") or os.path.expanduser("~/.rokit/bin/lune")
 SIM = "src/shared/Sim/"
+LEAN, PANEL = "../../client/Panel/Lean", "../../client/Panel/init"
 # what is undone, file, old text, new text, spec, words from the name of its case
 RULES = [
     ("reach of the panel", "Panel", "or not H.near(self, m, self.bus.PANEL.Position, 4)\n\t\tthen", "then", "panel", "nobody from the back"),
@@ -57,6 +58,20 @@ RULES = [
     ("kid presses the button", "Rover", "if self.on.silly and H.silly.press(self, nil, x.id) then", "if false then", "panel", "a bored kid"),
     ("kid walks back with you", "Rover", "if not m then\n", "if true then\n", "panel", "take its paw"),
     ("kid sits down for a danger", "Rover", "or self.danger ~= nil or", "or", "panel", "when a danger comes"),
+    ("sign of a gas station", "Petrol", "local free = not self.danger or", "local free = not self.danger or false and", "trip", "a danger hides"),
+    ("walks away", LEAN, "if walked > 0.12 or turned then", "if turned then", "lean", "it ends for everything"),
+    ("looks away", LEAN, "if walked > 0.12 or turned then", "if walked > 0.12 then", "lean", "it ends for everything"),
+    ("falls", LEAN, "or Hands.curled or", "or", "lean", "it ends for everything"),
+    ("a cutscene ends it", LEAN, "or Hands.isAway() or", "or", "lean", "it ends for everything"),
+    ("events end it", PANEL, "if Lean.on and ends and ends(data) then", "if false then", "lean", "it ends for everything"),
+    ("the seat ends it", LEAN, "or Hands.driving ~= wasDriving then", "then", "lean", "whoever drives keeps"),
+    ("the driver stays", LEAN, "if not Hands.driving and h and", "if h and", "lean", "whoever drives keeps"),
+    ("one owner of the picture", LEAN, "if Rig.owns(track) then", "if true then", "lean", "one owner"),
+    ("no leaning into a scene", LEAN, "or not Rig.free() or", "or", "lean", "one owner"),
+    ("a tap beside it", LEAN, "elseif not onBoard(ray) then", "elseif false then", "lean", "640 x 360, Touch"),
+    ("pressed where it is seen", LEAN, "local inset = GuiService:GetGuiInset()", "local inset = Vector2.zero", "lean", "1920 x 1080"),
+    ("clear of the thumbs", LEAN, "if touch() and Hands.driving then THUMB else 0", "0", "lean", "640 x 360, driving"),
+    ("dark switches", PANEL, "if not p or p.out then", "if not p then", "lean", "a dark panel"),
     ("state for late friends", "Panel", "state.panel = show(self)", "", "panel", "joins late"),
 ]
 

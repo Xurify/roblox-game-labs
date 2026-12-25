@@ -580,6 +580,14 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 			local to = at or v3(0.4, 2, -1.7)
 			R.at, R.pole = to + v3(0.3, 0.35 + sin(t * 5) * 0.1, 0.1), v3(1, 0.4, 0.4)
 			L.at, L.pole = to + v3(-0.5, -0.2, 0.2), v3(-1, -0.2, 0.4)
+		elseif kind == "panel" then
+			-- bends over to the switches, one paw at them. The other one stays where it was: on the wheel, if it drives
+			local to = at or v3(1, 2.6, -3)
+			local from = v3(wide, 3.05, -0.2)
+			local far = to - from
+			R.at = from + far.Unit * (math.min(far.Magnitude, 2) + sin(t * 3.4) * 0.07) + v3(sin(t * 1.7) * 0.1, 0, 0)
+			R.pole = v3(1, -0.3, 0.4)
+			o.lean, o.look, o.yaw = -0.36, -0.2, clamp(-to.X * 0.12, -0.35, 0.35)
 		elseif kind == "leak" then
 			local k = abs(sin(t * 8))
 			o.lean, o.squat = -0.3, 0.6

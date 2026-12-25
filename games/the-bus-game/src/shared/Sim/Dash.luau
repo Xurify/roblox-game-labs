@@ -16,7 +16,7 @@ export type Switch = { id: string, job: string?, x: number, y: number }
 export type View = { wide: number, high: number, scale: number, away: number, up: number, right: number, fov: number }
 
 Dash.CELL = 0.42 -- from one switch to the next. The whole cell counts as the switch: no dead gaps for a finger
-Dash.CAP = 0.36 -- as big as it is drawn
+Dash.CAP = 0.387 -- as big as it is drawn: 56 pixels on the smallest phone, too
 Dash.WIDE, Dash.HIGH = 1.82, 1.68 -- the board
 Dash.LAMP_Y = 0.67
 Dash.LAMP_X = { -0.42, 0, 0.42, 0.69 } -- the fourth one only with the part "fuse4"

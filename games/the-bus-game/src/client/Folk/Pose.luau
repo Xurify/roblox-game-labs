@@ -1139,6 +1139,19 @@ return function(Folk: any)
 			end
 		end
 
+		if self.sneaks and not seated then
+			P.bow -= 0.5
+			P.pitch += 0.34
+			P.rise -= 0.16
+			P.L, P.R = v3(-0.2, sh.Y - 0.18, -0.62), v3(0.2, sh.Y - 0.14, -0.66)
+			P.gazeYaw = sin(t * 4) * 0.7
+			P.shut = 0.3
+		elseif self.eagers and not seated then
+			P.R = v3(sh.X * 0.5, sh.Y + 0.12 + sin(t * 5) * 0.05, -0.95)
+			P.roll += sin(t * 5) * 0.05
+			P.mouth, P.browUp = "smile", 0.5
+		end
+
 		-- in the air: arms up, legs apart
 		local fly: number? = self.flight
 		if fly then

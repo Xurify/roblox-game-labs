@@ -834,7 +834,7 @@ function Trip.crewList(self: Trip): { any }
 			animal = m.animal,
 			stripe = m.stripe,
 			item = m.item,
-			thing = if m.item == "extinguisher" then m.itemId else nil,
+			thing = if m.item == "extinguisher" or string.sub(m.item or "", 1, 4) == "own_" then m.itemId else nil,
 			inside = m.inside,
 			active = self.t - m.last < self.tune.ACTIVE,
 			courage = math.floor(m.courage + 0.5),
@@ -869,7 +869,9 @@ function Trip.wheel(self: Trip, user: number?)
 end
 local function carry(self: Trip, m: Member, item: string?, id: number?)
 	m.item, m.itemId, m.burnt = item, id, nil
-	tell(self, "carry", { user = m.user, item = item, thing = if item == "extinguisher" then id else nil })
+	-- which extinguisher, or whose lunch box
+	local named = item == "extinguisher" or string.sub(item or "", 1, 4) == "own_"
+	tell(self, "carry", { user = m.user, item = item, thing = if named then id else nil })
 end
 
 -- ---------------------------------------------------------------- courage

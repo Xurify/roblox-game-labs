@@ -43,6 +43,7 @@
   f:hold(kid, done?)       a mother takes the sleeping kid into her arms, rocks it, keeps it. f:hold(nil) gives it back
   f:frozen(k)              1 stiff with cold, frost on the cap, blue nose; falling while it thaws; 0: shivers and is free
   f:sniffle(on)  f:sneeze()      red nose, a sneeze every ten seconds; one sneeze now
+  f:sneak(on)  f:eager(on)      a fake bent low on its way; a real kid upright with one paw out for a button
   f:packed(on)             it wants to go home: its bag is full to bursting
   f:bag(what?)             the kid in the costume: what is in its pumpkin bag. nil = nothing
   f:twin(parent)           a copy that moves along, for a mirror
@@ -1004,6 +1005,14 @@ function Folk.bag(self: any, what: string?)
 end
 function Folk.giggle(self: any)
 	self:start("giggle")
+end
+-- a fake on its way to the switches: low and quick, paws at its chest
+function Folk.sneak(self: any, on: boolean?)
+	self.sneaks = on ~= false
+end
+-- a kid that wants to press a button: upright, with one paw out for it
+function Folk.eager(self: any, on: boolean?)
+	self.eagers = on ~= false
 end
 function Folk.proud(self: any)
 	self:start("proud")

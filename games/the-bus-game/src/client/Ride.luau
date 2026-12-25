@@ -20,6 +20,7 @@ local Flight = require(script.Parent.Flight)
 local Goods = require(script.Parent.Folk.Goods)
 local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
+local Panel = require(script.Parent.Panel)
 local Twist = require(script.Parent.Twist)
 
 local Ride = {}
@@ -380,6 +381,14 @@ local function seen(user: number, what: string?): string?
 	local t = state and state.twist
 	local owner = t and t.hands and t.hands[tostring(user)]
 	local home = owner and twist and twist.homes[owner]
+	local own = what and string.match(what, "^own_(%a+)$")
+	if own then
+		local m = nil
+		for _, x in state.crew do
+			m = if x.user == user then x else m
+		end
+		return Panel.look(own, m and m.thing)
+	end
 	return if what == "bag" and home then "bag_" .. home else what
 end
 
@@ -413,7 +422,7 @@ local function syncCrew()
 	table.clear(held)
 	for _, m in state.crew do
 		here[m.user] = true
-		held[m.user] = m.thing
+		held[m.user] = if m.item == "extinguisher" then m.thing else nil
 		if m.user == me.UserId then
 			if item ~= m.item then
 				item = m.item
@@ -1034,6 +1043,8 @@ local function everything(d: any)
 	call(signs, "route", plan, state)
 	priceTags()
 	brave()
+	Panel.everything()
+	Panel.friends()
 	Hands.driving = state.driver == me.UserId
 	Ride.begun = true
 	-- Loading a landscape can yield. Never let an old snapshot overwrite newer crew or riders.
@@ -1637,6 +1648,10 @@ function hear.care(d)
 		if d.item == "blanket" or d.item == "cocoa" then
 			call(fig.f, "receive", d.item, true)
 			fig.blanket = fig.blanket or d.item == "blanket"
+		elseif d.item == "own" then
+			call(fig.f, "proud")
+		elseif d.item == "heat" then
+			call(fig.f, "giggle")
 		end
 	end
 end
@@ -2118,7 +2133,8 @@ function hear.carry(d)
 			plainCall(D.crew.paws, "handHold", nil)
 		end
 	end
-	D.kit.sound(if d.item then "take_" .. d.item else "put_back")
+	local own = d.item and string.sub(d.item, 1, 4) == "own_"
+	D.kit.sound(if own then "take_bag" elseif d.item then "take_" .. d.item else "put_back")
 end
 function hear.charge(d)
 	charge = d
@@ -3022,10 +3038,14 @@ function hear.no(d)
 end
 function hear.moment() end
 function hear.duo() end
+for topic, f in Panel.hear do
+	hear[topic] = f
+end
 
 function Ride.hear(topic: string, data: any)
 	local f = hear[topic]
 	if f and (state or topic == "state") then
+		Panel.before(topic, data)
 		local ok, why = Follow.show(state, topic, data, f, function(co)
 			task.spawn(co)
 		end)
@@ -3087,6 +3107,7 @@ local function offers(): { [string]: any }
 			note = opt.note,
 			rim = opt.rim,
 			alt = opt.alt,
+			wheel = opt.wheel,
 			goes = if long then kind else nil,
 			act = opt.act or function()
 				ask("use", job)
@@ -3224,8 +3245,10 @@ local function offers(): { [string]: any }
 			end
 		end
 	end
+	local walks: { [number]: boolean } = {}
+	Panel.offers(add, walks)
 	for id, fig in figures do
-		if fig.alien and fig.holder then
+		if fig.alien and fig.holder or walks[id] then
 			continue
 		elseif fig.alien then
 			add("grab:" .. id, function()
@@ -3889,7 +3912,8 @@ function Ride.step(dt: number)
 		"workAt",
 		if Hands.working and Hands.target and not Hands.target.spec.anywhere then Hands.target.at else nil
 	)
-	plainCall(D.crew.paws, "outside", Hands.outside)
+	Panel.step(dt)
+	plainCall(D.crew.paws, "outside", math.max(Hands.outside, Panel.lean.k))
 	plainCall(D.crew.paws, "step", workspace.CurrentCamera, dt)
 	stepFoam()
 	call(storm, "step", dt)
@@ -3920,11 +3944,16 @@ function Ride.step(dt: number)
 	end
 	local target = Hands.target
 	local one, two = Hands.key()
+	local switch: any = nil
+	if Panel.lean.on then
+		switch, one, two = Panel.badge()
+	end
 	call(
 		signs,
 		"badge",
-		if target and Ride.playing
-			then {
+		if switch
+			then switch
+			elseif target and Ride.playing then {
 				icon = target.spec.icon,
 				note = target.spec.note,
 				alt = target.spec.alt and target.spec.alt.icon,
@@ -4067,6 +4096,31 @@ function Ride.start(deps: any)
 	local mark: (string) -> () = D.mark or function() end
 	signs = plainCall(D.signs, "new", kit)
 	mark("signs")
+	local hasAct, act = pcall(function()
+		return (require :: any)((script.Parent :: any).Ui.Act)
+	end)
+	Panel.start({
+		call = call,
+		kit = kit,
+		parent = D.parent,
+		inside = function()
+			return D.bus.inside
+		end,
+		state = function()
+			return state
+		end,
+		figures = figures,
+		position = position,
+		toSeat = toSeat,
+		friend = function(user: number): any
+			return crew[user] and crew[user].c
+		end,
+		me = me.UserId,
+		item = function()
+			return item
+		end,
+		act = if hasAct then act else nil,
+	})
 	twist = Twist.new(kit)
 	Ride.twist = twist
 	Ride.signs = signs

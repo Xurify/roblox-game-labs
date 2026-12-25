@@ -443,6 +443,16 @@ function Benches.tag(list: { Bench }, make: (CFrame) -> Part)
 	end
 end
 
+-- the red button of the panel: every cushion hops, one after the other. nil = all of them lie still again
+function Benches.bounce(list: { Bench }, t: number?)
+	for _, b in list do
+		if b.seat and b.k == 1 then
+			local up = if t then math.abs(math.sin(t * 7 + b.n * 0.9)) * 0.3 * math.min(1, t * 3) else 0
+			b.seat.CFrame = b.at * cf(0, up, 0) * b.off
+		end
+	end
+end
+
 function Benches.step(list: { Bench }, dt: number, now: boolean?)
 	for _, b in list do
 		if b.k ~= b.want and b.seat then

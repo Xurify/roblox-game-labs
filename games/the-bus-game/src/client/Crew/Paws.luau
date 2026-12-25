@@ -223,6 +223,33 @@ local HOLD: { [string]: HoldSpec } = {
 	},
 }
 HOLD.broom = HOLD.mop
+HOLD.kidmug = {
+	x = 0.38,
+	y = -0.6,
+	z = -1.16,
+	k = 0.66,
+	turn = ang(0.1, 0.3, 0.04),
+	two = false,
+	weight = 0.8,
+	rightGrip = v3(0.31, 0.26, 0.01),
+	rightFinger = v3(-0.42, -0.14, -0.9),
+	rightThumb = v3(-0.26, 0.94, -0.22),
+}
+HOLD.lunchbox = {
+	x = 0,
+	y = -0.66,
+	z = -1.28,
+	k = 0.55,
+	turn = ang(0.18, 0, 0),
+	two = true,
+	weight = 1.2,
+	rightGrip = v3(0.56, 0.3, 0.04),
+	rightFinger = v3(-0.26, -0.08, -0.96),
+	rightThumb = v3(-0.34, 0.92, -0.16),
+	leftGrip = v3(-0.56, 0.3, 0.04),
+	leftFinger = v3(0.26, -0.08, -0.96),
+	leftThumb = v3(0.34, 0.92, -0.16),
+}
 HOLD.cork = HOLD.bread
 HOLD.nozzle = HOLD.can
 for home in Town.HOMES do

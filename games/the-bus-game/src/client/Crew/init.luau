@@ -39,6 +39,8 @@ local HOLD: { [string]: { any } } = {
 	bread = { "mug", 1 },
 	nozzle = { "gun", 1 },
 	can = { "gun", 0.9 },
+	lunchbox = { "hug", 1.15 },
+	kidmug = { "mug", 1.35 },
 }
 for home in Town.HOMES do
 	HOLD["bag_" .. home] = { "hug", 1.2 }
@@ -150,6 +152,10 @@ function Crew.work(self: any, job: string?)
 		at = BusPlan.WINDOWS[i].at.Position
 	elseif kind == "leak" and i then
 		at = BusPlan.LEAKS[i]
+	elseif job == "panel" then
+		at = BusPlan.PANEL.Position
+	elseif job == "fuse" then
+		at = BusPlan.FUSE.Position
 	end
 	self.jobAt = at
 end

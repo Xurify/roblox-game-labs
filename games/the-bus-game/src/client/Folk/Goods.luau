@@ -427,6 +427,46 @@ local MAKE: { [string]: () -> BasePart? } = {
 	end,
 }
 
+-- what rolls into the aisle when somebody drives wildly (the satchel is the bag of the kid's own house, below)
+MAKE.lunchbox = function()
+	local b = Mesh.new()
+	b:box(v3(1.1, 0.62, 0.62), 0.12, cf(0, 0.34, 0), hex("D9604B"))
+	b:box(v3(1.14, 0.14, 0.66), 0.05, cf(0, 0.6, 0), hex("F7EBD0"))
+	b:tube(
+		Mesh.curve({ v3(-0.26, 0.66, 0), v3(-0.2, 0.86, 0), v3(0.2, 0.86, 0), v3(0.26, 0.66, 0) }, 4),
+		0.055,
+		6,
+		hex("1F6E6C")
+	)
+	for s = -1, 1, 2 do
+		b:box(v3(0.16, 0.2, 0.06), 0.025, cf(s * 0.3, 0.53, 0.33), hex("F0AC36"))
+	end
+	-- an apple somebody has painted on it
+	b:blob(v3(0.26, 0.25, 0.05), 1, cf(0, 0.27, 0.31), hex("F7EBD0"))
+	b:blob(v3(0.1, 0.06, 0.04), 1, cf(0.07, 0.42, 0.31) * ang(0, 0, 0.5), hex("7FAE5A"))
+	return Shape.felt(b, "Lunchbox")
+end
+MAKE.kidmug = function()
+	local b = Mesh.new()
+	b:lathe({
+		Vector2.new(0.26, 0),
+		Vector2.new(0.3, 0.06),
+		Vector2.new(0.3, 0.52),
+		Vector2.new(0.33, 0.58),
+		Vector2.new(0.28, 0.58),
+		Vector2.new(0.26, 0.1),
+		Vector2.new(0, 0.08),
+	}, 18, nil, hex("8FC9D6"))
+	b:lathe({ Vector2.new(0.31, 0.2), Vector2.new(0.31, 0.34) }, 18, nil, hex("F7EBD0"))
+	b:tube(
+		Mesh.curve({ v3(0.28, 0.46, 0), v3(0.5, 0.42, 0), v3(0.5, 0.2, 0), v3(0.28, 0.14, 0) }, 4),
+		0.05,
+		6,
+		hex("8FC9D6")
+	)
+	return Shape.felt(b, "KidMug")
+end
+
 -- "bag_fam_01": the school bag of a kid from that house
 for home in Town.HOMES do
 	MAKE["bag_" .. home] = function()

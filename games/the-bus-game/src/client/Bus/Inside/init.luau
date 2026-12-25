@@ -14,6 +14,9 @@
   inside:blankets(n)      how many lie in the pigeonholes behind the driver, 9 at most
   inside:rack(hang, damp, { five, fan, up }, aside)   the drying rack, see Rack
   inside:part(id, on)     "curtains" "lamps" "cocoa2" "stairs": what was bought
+  inside:panel(state)     the control panel, the glow under the rows, the fuse box: state.panel
+  inside:press(id)        a cap of the panel goes down (ids of Sim/Dash), inside:locked(on) the lamp of the wheel lock
+  inside:silly(what?, seconds?)   the red button: "bounce" the seats hop, "colours" the lamps; nil = over
   inside:tool(name, on)   "broom" "mop": hangs there or not
   inside:radio(on)        its dial glows
   inside:mess(id, at)     something is spilt there, inside:clean(id) wipes it away, without id everything
@@ -35,6 +38,7 @@ local Cab = require(script.Cab)
 local Clutter = require(script.Clutter)
 local Jar = require(script.Jar)
 local Rack = require(script.Rack)
+local Switches = require(script.Switches)
 local Mess = require(script.Mess)
 
 local Inside = {}
@@ -56,6 +60,9 @@ type Self = typeof(setmetatable(
 		pile: Galley.Rack,
 		washing: Rack.Rack,
 		spilt: Mess.Mess,
+		switches: Switches.Board?,
+		usable: { [number]: boolean }, -- benches one can sit on
+		fun: { what: string, t: number, left: number }?,
 		box: Galley.Box,
 		boxAt: CFrame,
 		cabin: Cab.Cab,
@@ -139,6 +146,9 @@ function Inside.new(parent: Instance): Self
 			got.cabin = Cab.build(model)
 		end,
 		function()
+			got.switches = Switches.build(model)
+		end,
+		function()
 			got.kept = Clutter.build(model)
 		end,
 		function()
@@ -213,6 +223,9 @@ function Inside.new(parent: Instance): Self
 		box = got.box,
 		boxAt = got.box.at,
 		spilt = Mess.new(model),
+		switches = got.switches,
+		usable = {},
+		fun = nil,
 		cabin = got.cabin,
 		kept = got.kept,
 		jar = got.jar,
@@ -308,6 +321,7 @@ function Inside.benches(self: Self, open: { number })
 	for _, b in self.bench do
 		b.want = if set[b.n] or not b.folding then 1 else 0
 	end
+	self.usable = set
 end
 function Inside.blankets(self: Self, n: number)
 	Galley.blankets(self.pile, n)
@@ -320,6 +334,36 @@ function Inside.mess(self: Self, id: number, at: Vector3)
 end
 function Inside.clean(self: Self, id: number?)
 	self.spilt:wipe(id)
+end
+function Inside.panel(self: Self, panel: any)
+	if self.switches and panel then
+		Switches.set(self.switches, panel, self.usable)
+	end
+end
+function Inside.press(self: Self, id: string)
+	if self.switches then
+		Switches.press(self.switches, id)
+	end
+end
+function Inside.locked(self: Self, on: boolean)
+	if self.switches then
+		Switches.lock(self.switches, on)
+	end
+end
+local PARTY = { C.coral, C.mustard, Color3.fromRGB(104, 196, 112), Color3.fromRGB(86, 164, 226), C.rose, C.plum }
+function Inside.silly(self: Self, what: string?, seconds: number?)
+	local was = self.fun
+	self.fun = if what then { what = what, t = 0, left = seconds or 3 } else nil
+	if was and was.what == "colours" and what ~= "colours" then
+		for _, l in self.tulips do
+			l.k = -1 -- the next step gives every lamp its own colour back
+		end
+		for _, light in self.lights do
+			light.Color = WARM
+		end
+	elseif was and was.what == "bounce" and what ~= "bounce" then
+		Benches.bounce(self.bench, nil)
+	end
 end
 function Inside.part(self: Self, id: string, on: boolean)
 	if id == "curtains" then
@@ -395,6 +439,31 @@ function Inside.step(self: Self, dt: number)
 		(light.Parent :: BasePart).Position = v3((b - a) * 3, 7.7, BusPlan.ROW_Z[row])
 	end
 	self.cab.Brightness = if self.lit then 0.5 else 0.12
+	local fun = self.fun
+	if fun then
+		fun.t += dt
+		fun.left -= dt
+		if fun.what == "colours" then
+			-- only lamps that are lit: a dark one stays dark, somebody has to see that
+			local beat = math.floor(fun.t * 4)
+			for n, l in self.tulips do
+				if l.glass and l.k > 0.5 then
+					l.glass.Color = PARTY[(beat + n) % #PARTY + 1]
+				end
+			end
+			for row, light in self.lights do
+				light.Color = PARTY[(beat + row * 2) % #PARTY + 1]
+			end
+		elseif fun.what == "bounce" then
+			Benches.bounce(self.bench, fun.t)
+		end
+		if fun.left <= 0 then
+			self:silly(nil)
+		end
+	end
+	if self.switches then
+		Switches.step(self.switches, dt, t)
+	end
 	-- what hangs
 	local target = -self.pull * 0.4
 	self.swingV += ((target - self.swing) * 30 - self.swingV * 1.3) * dt

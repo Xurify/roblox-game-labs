@@ -103,7 +103,7 @@ local function dash(model: Model)
 			)
 		end
 	end
-	-- a row of toggles, and a star somebody stuck on
+	-- a row of toggles
 	for i = 0, 4 do
 		local p = cf(D.X - 0.8 + i * 0.4, 3.28, -21.42) * ang(-0.32, 0, 0)
 		t:lathe(
@@ -113,7 +113,6 @@ local function dash(model: Model)
 			if i == 2 then C.coral else C.brass
 		)
 	end
-	Art.star(t, cf(D.X + 1.62, 3.55, -21.6) * ang(-0.32, pi, 0.3), 0.16, 5, C.mustard, 0.03)
 	-- the column
 	t:tube({ v3(D.X, 1.4, -21.9), v3(D.X, 3.9, -20.2) }, 0.15, 9, C.iron)
 	t:shade({ low = 0.82, high = 1.1, under = 0.2, grain = 0.05 })
@@ -470,7 +469,7 @@ local function bits(model: Model): { any }
 	Art.set(b, model, "DashThings", { smooth = 45 })
 	-- a toad with a nodding head, it nods with every bump
 	local list = {}
-	local q = cf(-3.05, 3.24, -22.2) * ang(0, pi + 0.35, 0)
+	local q = cf(-0.25, 3.24, -22.3) * ang(0, pi + 0.2, 0)
 	local body = Mesh.new()
 	local skin = Color3.fromRGB(122, 170, 92)
 	body:blob(v3(0.62, 0.42, 0.66), 2, q * cf(0, 0.22, 0), skin)

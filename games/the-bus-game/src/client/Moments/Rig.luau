@@ -6,6 +6,7 @@ speed, also when somebody is put somewhere else by the server, sits down, climbs
   Rig.before()                 before Roblox's camera: gives it its own head back
   Rig.after(dt)                after it: shows the picture. Everything that reads the camera comes later
   Rig.track(fn, seconds)       show fn(t) instead of the head: 7 numbers x y z pitch yaw roll fov. nil = back to the head
+  Rig.owns(fn)                 is that track still the one that is shown
   Rig.turn(at, seconds)        turns the head to a place. The mouse keeps working meanwhile
   Rig.notice(at, seconds)      a gentle pull towards something. Ends as soon as the player looks around alone
   Rig.push(a, side)            what the bus does to a body: a = studs/s2 forwards, side = -1..1 in a bend
@@ -24,6 +25,7 @@ export type Source = (number) -> { number }
 
 Rig.head = CFrame.new(0, 5, -10)
 Rig.shown = Rig.head
+Rig.fov = Hands.FOV -- of what is on the screen
 Rig.calm = false -- somebody asked for less movement
 Rig.slow = 0 -- how much of the picture is not the head yet, 0 to 1
 Rig.outside = false -- the picture is not what anybody sees: my paws and the button signs do not belong into it
@@ -57,6 +59,10 @@ end
 function Rig.track(fn: Source?, seconds: number)
 	source, sourceT = fn, 0
 	follow:switch(seconds)
+end
+-- is this still the track that is shown? Whoever took the picture gives it back only as long as it is theirs
+function Rig.owns(fn: Source): boolean
+	return source == fn
 end
 function Rig.tracking(): boolean
 	return source ~= nil
@@ -237,7 +243,7 @@ function Rig.after(dt: number)
 	end
 	cam.FieldOfView = v[7]
 	written = cam.CFrame
-	Rig.shown = cam.CFrame
+	Rig.shown, Rig.fov = cam.CFrame, v[7]
 	-- what I hold comes along
 	if Hands.shown then
 		Hands.shown(cam.CFrame * head:Inverse())
