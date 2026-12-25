@@ -9,6 +9,9 @@ local Gifts = require(script.Parent.Gifts)
 local DarkHouse = require(script.Parent.Parent.Places.Kit.DarkHouse)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 
+local Hand = require(game:GetService("ReplicatedStorage").Shared.Sim.Hand)
+local Badge = require(script.Parent.Parent.Crew.Badge)
+
 local Things = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
@@ -660,7 +663,10 @@ local SCENE: { [string]: { any } } = {
 		c(196, 156, 106),
 		function(b: B)
 			b:blob(v3(0.56, 0.72, 0.12), 2, cf(-0.3, -0.14, 0.08), WOOL)
-			b:blob(v3(0.42, 0.4, 0.14), 2, cf(-0.3, 0.26, 0.09), GREEN)
+			b:blob(v3(0.42, 0.4, 0.14), 2, cf(-0.3, 0.26, 0.09), c(185, 121, 79)) -- Benno's fur, and an ear to each side
+			for i = -1, 1, 2 do
+				b:blob(v3(0.2, 0.12, 0.08), 1, cf(-0.3 + i * 0.26, 0.26, 0.08) * ang(0, 0, -i * 0.5), c(185, 121, 79))
+			end
 			b:box(v3(0.44, 0.12, 0.12), 0.04, cf(-0.3, 0.46, 0.1), CARD)
 			b:blob(v3(0.36, 0.44, 0.12), 2, cf(0.42, -0.28, 0.08), c(250, 214, 96))
 			b:box(v3(0.26, 0.18, 0.08), 0.02, cf(0.12, -0.08, 0.14) * ang(0, 0, 0.2), CREAM)
@@ -821,6 +827,11 @@ function Things.get(name: string, at: CFrame?): Model?
 	local page = PAGES[name]
 	if page then
 		return Keeps.story(page[1], page[2], page[3])
+	end
+	for n, g in Hand.BADGES do
+		if g.id == name then
+			return Badge.model(n, at)
+		end
 	end
 	local pieces = MAKE[name]
 	return if pieces then assemble(name, carve(name, pieces), at) else nil

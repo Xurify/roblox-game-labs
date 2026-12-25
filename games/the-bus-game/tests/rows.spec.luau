@@ -166,10 +166,8 @@ return function(t)
 		local ride = fs.readFile("src/client/Ride.luau")
 		local from = string.find(ride, "for n, w in if within then state.windows", 1, true) :: number
 		local till = string.find(ride, 'add("wipe"', from, true) :: number
-		local range, count = math.huge, 0
-		for r in string.gmatch(string.sub(ride, from, till), "range = (%d+)") do
-			range, count = math.min(range, tonumber(r) :: number), count + 1
-		end
+		local range = tonumber(string.match(ride, "local WINDOW_REACH = ([%d%.]+)")) :: number
+		local _, count = string.gsub(string.sub(ride, from, till), "range = WINDOW_REACH", "")
 		t.ok(count >= 5, "ranges of the windows found: " .. count)
 		local function near(at, most: number, what: string)
 			local feet = P.stand(at)

@@ -180,7 +180,7 @@ return function(t)
 								string.format(
 									"%s %s in the quiet of trip %d",
 									e[1],
-									tostring(d.want or d.id or d.line or d.step),
+									tostring(d.what or d.want or d.id or d.line or d.step),
 									run.trip.plan.trip
 								)
 							)

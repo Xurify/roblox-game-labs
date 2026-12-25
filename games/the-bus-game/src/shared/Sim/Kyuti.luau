@@ -44,7 +44,7 @@ Kyuti.LIST = {
 		},
 		{
 			at = "road",
-			from = 4,
+			from = 3,
 			cast = { { home = LAKE, kids = { LANA } } },
 			says = { { 0.4, "ky_lana_03", "lana" } },
 			ask = { 1.2, 9, "slow" },
@@ -54,7 +54,7 @@ Kyuti.LIST = {
 		},
 		{
 			at = "road",
-			from = 7,
+			from = 5,
 			cast = { { home = LAKE, kids = { NIKA, LANA } } },
 			says = { { 0.4, "ky_lana_05", "lana" }, { 2.8, "ky_lana_06", "nika" } },
 			ask = { 1.5, 9.6, "tape" },
@@ -65,7 +65,7 @@ Kyuti.LIST = {
 		},
 		{
 			at = "road",
-			from = 11,
+			from = 7,
 			cast = { { home = LAKE, kids = { LANA } } },
 			says = { { 0.4, "ky_lana_08", "lana" } },
 			ask = { 1, 9.6, "hang" },
@@ -76,7 +76,7 @@ Kyuti.LIST = {
 		},
 		{
 			at = "rescue",
-			from = 14,
+			from = 8,
 			cast = { { home = LAKE, kids = { LANA } } },
 			aboard = true,
 			says = { { 0.4, "ky_lana_10", "lana" } },
@@ -88,8 +88,8 @@ Kyuti.LIST = {
 		},
 	},
 	nika = {
-		talk(8, "ky_nika_01", "ky_nika_02", "ky_nika_03"),
-		talk(10, "ky_nika_04", "ky_nika_05", "ky_nika_06"),
+		talk(10, "ky_nika_01", "ky_nika_02", "ky_nika_03"),
+		talk(11, "ky_nika_04", "ky_nika_05", "ky_nika_06"),
 		talk(12, "ky_nika_07", "ky_nika_08", "ky_nika_09"),
 		-- the fork at Apple Hill. What follows is `farm` or `on`
 		{
@@ -164,7 +164,7 @@ Kyuti.LIST = {
 	greta = {
 		{
 			at = "road",
-			from = 5,
+			from = 21,
 			cast = { { home = LANTERN, kids = { GRETA } } },
 			says = { { 0.4, "ky_greta_01", "greta" } },
 			ask = { 0.8, 9.6, "proof" },
@@ -175,7 +175,7 @@ Kyuti.LIST = {
 		},
 		{
 			at = "road",
-			from = 10,
+			from = 21,
 			cast = { { home = LANTERN, kids = { GRETA } } },
 			says = { { 0.4, "ky_greta_03", "greta" } },
 			ask = { 0.8, 9.6, "dark" },
@@ -186,7 +186,7 @@ Kyuti.LIST = {
 		},
 		{
 			at = "road",
-			from = 14,
+			from = 21,
 			cast = { { home = LANTERN, kids = { GRETA } } },
 			says = { { 0.4, "ky_greta_05", "greta" } },
 			ask = { 0.8, 9.6, "drawing" },
@@ -245,9 +245,9 @@ Kyuti.TOWN =
 	{ radio = { "rad_town_01", "rad_town_02", "rad_town_03" }, june = { "jun_town_01", "jun_town_02", "jun_town_03" } }
 
 -- What Josie makes of it, a little bigger every time; and how long it takes until Elfi says "Right."
-function Kyuti.claim(talks: number, choice: string?): (string?, string?, number)
-	if talks >= 6 then
-		return nil, nil, 0
+function Kyuti.claim(talks: number, choice: string?, trip: number): (string?, string?, number)
+	if talks >= 6 or trip < 10 then
+		return nil, nil, 0 -- the first trips are Lana's
 	elseif choice == "back" then
 		return "k_elfi_07", "k_josie_01", 7
 	elseif talks >= 3 then

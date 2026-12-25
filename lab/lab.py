@@ -365,6 +365,7 @@ def run(a):
     last_scan = 0
     window_seen_at = None
     render_ok = False
+    films = []
     no_render = False
     last_dims = (0, 0)
     try:
@@ -424,6 +425,10 @@ def run(a):
                         save_shot(p.pid, rest[0], rest[1], out, saved, [float(z) for z in rest[2:]])
                     elif kind == "end":
                         end = True
+                    elif kind == "video":  # video <name> ...: the newest film Roblox has just recorded
+                        films.append(threading.Thread(target=keep_film, args=(p.pid, os.path.join(out, rest[0] + ".mp4"), t0)))
+                        films[-1].start()
+                        films[-1].join(timeout=20)
                     elif kind == "grab" and main_w:  # debug: the whole Studio window, chrome included
                         im = grab(main_w)
                         if im:
@@ -440,6 +445,8 @@ def run(a):
         else:
             print("lab: timed out")
     finally:
+        for f in films:
+            f.join(timeout=90)
         k.TerminateProcess(p.hProcess, 0)  # only the Studio this run started
         k.WaitForSingleObject(p.hProcess, 8000)
         gate.release()
@@ -484,6 +491,22 @@ def mock_core(im, m):
         d.rounded_rectangle([x1 - 176 * sc, 62 * sc, x1 - 6 * sc, 128 * sc], 8 * sc, fill=(18, 18, 21, 170))
         d.text((x1 - 166 * sc, 72 * sc), "ROBLOX PLAYER LIST", fill=(255, 255, 255, 220))
     return Image.alpha_composite(im.convert("RGBA"), o)
+
+
+def keep_film(pid, path, since):
+    """Moves the film Roblox has just written next to the pictures."""
+    for _ in range(40):
+        new = [f for f in glob.glob(os.path.join(CAPS, "**", f"*{pid}*"), recursive=True) + glob.glob(os.path.join(CAPS, "**", "*.mp4"), recursive=True)
+               if os.path.isfile(f) and os.path.getmtime(f) > since and open(f, "rb").read(12)[4:8] == b"ftyp"]
+        if new:
+            try:
+                shutil.move(max(new, key=os.path.getmtime), path)
+                print(f"film {os.path.basename(path)}: {os.path.getsize(path) // 1024} KB")
+                return
+            except OSError:
+                pass
+        time.sleep(0.25)
+    print(f"film {os.path.basename(path)}: not found; there are", os.listdir(CAPS)[-6:])
 
 
 def save_shot(pid, name, cid, out, saved, meta=()):

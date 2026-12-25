@@ -109,7 +109,7 @@ Small, soft, a bit slimy, one big eye, very bad at being a kid. Never gruesome. 
 **Catching:** grab it. Right: it plops into its shape and hops from bench to bench, at most three hops with a pause to pant after each, always away from the nearest player. **Stand on both sides of it and it has nowhere to go.** Alone it is tired after the third hop. Then into the **Lost and Found** box at the back; it lifts the lid and looks out. Wrong: that kid is offended, your own paws are sticky for 8 s, everybody laughs. No innocent kid is ever put out.
 **Twins at the door** (from trip 4): at the home of a real hedgehog two hedgehogs stand up. Mother waits outside. You have 8 s: cocoa, a blanket, what did the mirror say? No answer: both get off.
 **If you never notice:** on the shift report is the badger family at dinner, and one of them has one eye. That is the picture people will share.
-The aliens in the box are not enemies. Their own school bus broke down in the storm. In the end somebody has to bring them home, too.
+The aliens in the box are not enemies. They are the kids nobody came for a year ago (`kyuti-story.md`): the aliens took them in and keep bringing them back, dressed almost right.
 
 ## Trouble on the road
 The bus itself breaks as well, mostly from bad driving, and you decide when to stop and repair it: `wear.md`.
@@ -177,7 +177,7 @@ A handmade storybook. A small, warm, lit bus in a big world. It begins in golden
 1. **The dry town,** trips 1 to 5: shelter, school, Lantern House, two family houses, workshop. Four kinds of kids, both alien tricks, tree, mud and flat tyre, Hitchhiker, Tapper, fire, the storm, 30 s on floats, courage for each player. Right after the parts are joined: petrol station, kid in the costume, kids who walk off (`wear.md`).
 2. **The boat,** trips 6 to 10: the other four kinds, upstairs windows, fog and leaks, geese, boiling engine, jammed door, headlamps, the Substitute, the Other Bus, the wrong petrol station, stairs and second floor, the first small stories.
 3. **The submarine,** trips 11 to 15: fish kids and their homes, the dangers of the deep.
-4. **The air,** trip 16 on: the blimp, the aliens' broken bus, twists.
+4. **The air,** trip 16 on: the blimp, the second bus, twists.
 
 ## Measured with simulated crews (1, 2, 3 and 4 players)
 - Two careful players: 70 to 80 % of runs that start at trip 1 finish the first stage, 30 to 40 % of runs that start at a stage finish it. **One alone, three and four within 10 points of that, with exactly the same rules.** Two careless ones: at most 25 %, but nearly everybody floats across the river on trip 3.

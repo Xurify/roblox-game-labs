@@ -198,11 +198,12 @@ return function(t)
 				-- The longest of twenty trips is the one with two storms, and the seed decides whether there is one (#50 found the
 				-- same). So: what is usual, one in twenty above the limit, and an end to it
 				table.sort(long)
-				local limit = if players == 1 then 800 else 560
+				-- 580 and not 560: trip 20 is the last one of the story, with the storm bear, and two careful players need up to 570 s
+				local limit = if players == 1 then 800 else 580
 				local usual, most = long[(#long + 1) // 2], long[#long]
 				t.ok(usual < limit * 0.85, "usually " .. usual .. " s")
 				t.ok((long[#long - #long // 20] or most) < limit, "too many long trips, up to " .. most .. " s")
-				t.ok(most < limit * 1.12, "a trip of " .. most .. " s")
+				t.ok(most < (if players == 1 then 896 else 627), "a trip of " .. most .. " s")
 			end
 		)
 	end

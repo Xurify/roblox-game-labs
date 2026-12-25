@@ -101,7 +101,7 @@ The owner, 2026-12-23: "The designs and environments should be very well designe
 **To tell:** gardens with a waterfall over the edge. Kids go home on a swing that is let down for them.
 **Alive:** a whale of cloud with a flock of kites. It opens an eye the size of the bus, looks in, and closes it again, content.
 **Sketchy side, inside the storm:** dark houses that turn slowly, doors that bang, a kitchen with the light on and the table on the ceiling. Every flash shows the shape of something very large between them; the next flash, it is on the other side.
-**Trip 20:** the still eye of the storm, a round lake of grass, and the aliens' own bus lying on it.
+**Trip 20:** the still eye of the storm, a round lake of grass, and the second bus lying on it.
 
 ## 8. From trip 21: the worlds mix
 The street dives while you drive on it, a piece of sky hangs in a kitchen window, the river runs upward along the houses. One change per leg, always announced by a colour of the coming world at the edge of the old one.

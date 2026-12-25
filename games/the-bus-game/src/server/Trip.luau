@@ -26,6 +26,7 @@ type Member = {
 	saves: boolean, -- false: the save could not be read yet, so it is not written over
 	ready: boolean,
 	shown: boolean, -- has a character
+	town: boolean?, -- its computer has built what lies outside on this trip
 	dirty: boolean,
 }
 
@@ -432,6 +433,17 @@ function Trip.step()
 		local face = b.bot.face
 		b.model:PivotTo(CFrame.lookAt(at + Vector3.new(0, 3, 0), at + Vector3.new(0, 3, 0) + face))
 	end
+	-- the solid door follows the rules at all times. A new trip begins with an open one and says nothing about it: whoever had shut
+	-- the door before stood behind a wall nobody could see
+	local solid = run.trip.door ~= true
+	if body.door.CanCollide ~= solid then
+		body.door.CanCollide = solid
+	end
+	local unbuilt = false
+	for _, m in members do
+		unbuilt = unbuilt or m.ready and not m.town
+	end
+	run.trip.unbuilt = unbuilt
 	-- after a stall in small steps, so that nothing jumps over a rule
 	while dt > 1e-4 do
 		local d = math.min(dt, 0.1)
@@ -605,6 +617,10 @@ function Trip.act(player: Player, topic: any, a: any, b: any)
 		end
 		return
 	end
+	if topic == "town" then
+		m.town = a ~= false
+		return
+	end
 	if topic == "point" and typeof(a) ~= "Vector3" then
 		return
 	end
@@ -648,11 +664,21 @@ function Trip.testing(player: Player, what: any, value: any)
 		-- to the trip before which it is handed over, as if only this one were still missing
 		local g = Hand.find(value) :: Hand.Gift
 		m.data.trips = math.max(1, m.data.trips)
-		Hand.all(g.trip, m.data.given)
+		Hand.all(g.trip, m.data.given, m.data.best)
+		if string.sub(g.id, 1, 6) == "badge_" then
+			m.data.best = math.max(m.data.best, g.trip - 1)
+			Hand.all(g.trip, m.data.given, m.data.best)
+		end
 		m.data.given[g.id] = nil
 		run:begin((g.trip - 1) // 5 * 5 + 1)
 		run.number = g.trip
 		again()
+	elseif what == "badges" then
+		local on = Hand.badges(m.data.given) < #Hand.BADGES
+		for _, g in Hand.BADGES do
+			m.data.given[g.id] = if on then true else nil
+		end
+		run.trip:crew()
 	elseif what == "best" and type(value) == "number" then
 		m.data.best = value
 		again()
@@ -758,14 +784,13 @@ function Trip.testing(player: Player, what: any, value: any)
 		-- every story is at its end: what stays can be seen, and Marge has other things to say
 		for _, o in run.list do
 			o.data.stories = table.clone(Profile.STORIES)
-			o.data.stories.rory = nil
-			o.data.nikita, o.data.fakes, o.data.choice = "driver", "back", "back"
+			o.data.trainee, o.data.fakes, o.data.choice = "driver", "back", "back"
 			run.changed(o.user, o.data)
 		end
 		again()
 	elseif what == "untell" then
 		for _, o in run.list do
-			o.data.stories, o.data.nikita, o.data.fakes = {}, nil, nil
+			o.data.stories, o.data.trainee, o.data.fakes = {}, nil, nil
 			o.data.lean, o.data.choice = 0, nil
 			run.changed(o.user, o.data)
 		end
@@ -785,8 +810,10 @@ function Trip.testing(player: Player, what: any, value: any)
 			run.number = 20
 			again()
 		end
-		-- three visits are told: next is the decision with the boss
-		local met = value == "nikita" and (run.trip.stories.nikita or 0) >= 3 and not run.trip.nikita
+		-- the visits are told: next is the decision with the boss
+		local met = value == "trainee"
+			and (run.trip.stories.trainee or 0) >= Profile.STORIES.trainee
+			and not run.trip.trainee
 		run.trip:test(if met then "boss" else what, value)
 	elseif what == "end" then
 		run.trip:finish(if value == "courage" then "courage" else "storm")

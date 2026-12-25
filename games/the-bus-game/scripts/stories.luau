@@ -2,6 +2,7 @@
 local process = require("@lune/process")
 local Plain = require("../tests/plain")
 local Plan = require("../src/shared/Sim/Plan")
+local Run = require("../src/shared/Sim/Run")
 local Stories = require("../src/shared/Sim/Stories")
 local Trip = require("../src/shared/Sim/Trip")
 local many = tonumber(process.args[1]) or 150
@@ -9,29 +10,35 @@ local when, none, docks = {}, {}, 0
 for seed = 1, many do
 	local kept = { stories = { ira = 1 }, lean = seed % 2 * 2 - 1 } :: any
 	for number = 2, 60 do
-		local plan, secret = Plan.make({
-			seed = seed * 7 + (number - 1) // 5 * 5 * 13,
-			trip = number,
-			players = 1 + seed % 4,
-			parts = {},
-		})
-		local x: any = Trip.new(plan, secret, { { user = 1, animal = "bear", stripe = 1 } }, {
-			bus = Plain.BusPlan,
-			now = 0,
-			seed = seed,
-			stories = kept.stories,
-			nikita = kept.nikita,
-			lean = kept.lean,
-			choice = kept.choice,
-			lastly = kept.lastly,
-			fakes = if number > 20 then "back" else nil,
-		})
+		local x: any
+		for dice = 0, Run.DRAWS do -- as Run.prepare does it
+			local plan, secret = Plan.make({
+				seed = seed * 7 + (number - 1) // 5 * 5 * 13 + dice * 7907,
+				trip = number,
+				players = 1 + seed % 4,
+				parts = {},
+			})
+			x = Trip.new(plan, secret, { { user = 1, animal = "bear", stripe = 1 } }, {
+				bus = Plain.BusPlan,
+				now = 0,
+				seed = seed,
+				stories = kept.stories,
+				trainee = kept.trainee,
+				lean = kept.lean,
+				choice = kept.choice,
+				lastly = kept.lastly,
+				fakes = if number > 20 then "back" else nil,
+			})
+			if not Stories.waits(x) then
+				break
+			end
+		end
 		kept.lastly = nil
 		for _, l in x.plan.legs do
 			docks += if number <= 10 and l.stop.home == "fam_16" then 1 else 0
 		end
 		if x.bossLeg and Stories.asks(x) then
-			kept.nikita = "driver"
+			kept.trainee = "driver"
 		elseif x.tale then
 			local id, n = x.tale.id, x.tale.n
 			kept.stories[id], kept.lastly = n, id

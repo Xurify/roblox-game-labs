@@ -1,15 +1,15 @@
 --!strict
 --[[ Stories: the stories of the game, told in steps, at most one step a trip (docs/kyuti-story.md, and docs/story.md, "Small stories"). A step takes less than 15 s
 and never stops the bus. What is asked is something you do; whoever does nothing gets the same step again on a later trip.
-A piece of Sim/Trip: H is what Trip lends it. Nikita, Ira, Tessa and Mrs. Park are no passengers: no seat, no card, never fakes.
-Which story comes when, and the three after trip 20: Sim/Small. In the story of Nika's family (Sim/Kyuti) the kids do ride; Sim/Cast gives today's passengers their names, and no fake looks like them.
+A piece of Sim/Trip: H is what Trip lends it. Benno in disguise ("trainee"), Ira, Tessa and Mrs. Park are no passengers: no seat, no card, never fakes.
+Which story comes when, one thread at a time, and the three after trip 20: Sim/Small. In the story of Nika's family (Sim/Kyuti) the kids do ride; Sim/Cast gives today's passengers their names, and no fake looks like them.
 Nothing here uses the dice of the trip.
 
   Stories.piece(H)            jobs: use "story:ride" "story:grab" "story:battery" "story:buttons"
-  Stories.crew(list)          what a crew remembers together: { steps, nikita, fakes, lean, choice }, the most of everybody on board
+  Stories.crew(list)          what a crew remembers together: { steps, trainee, fakes, lean, choice }, the most of everybody on board
   Stories.keep(list, event, changed)   writes what has just happened into the profiles of everybody on board
-  Stories.things(steps, nikita)        what is kept in the bus
-  Stories.photos(steps, nikita, fakes) which photographs hang at Lou's
+  Stories.things(steps, trainee)        what is kept in the bus
+  Stories.photos(steps, trainee, fakes) which photographs hang at Lou's
   Stories.spots(bus)          where the people of the stories stand ]]
 local Cast = require("./Cast")
 local Kyuti = require("./Kyuti")
@@ -44,10 +44,10 @@ export type Step = {
 	farm: Step?,
 	on: Step?,
 }
-export type Kept = { steps: { [string]: number }, nikita: string?, fakes: string?, lean: number, choice: string? }
+export type Kept = { steps: { [string]: number }, trainee: string?, fakes: string?, lean: number, choice: string? }
 
 Stories.TAIL = 4.4 -- so long a step still goes on after the answer
-Stories.VISITS = 3 -- so often Nikita comes before the boss may ask about him
+Stories.VISITS = 1 -- so often Benno comes in disguise before the boss may ask about him
 -- How trip 20 can end. "home" and "stay" are the names of the first version, in old saves: they flew home in their little bus, or
 -- they stayed with real cards and rode along. Whoever decided that keeps it
 Stories.BACK, Stories.SHIP = "back", "ship"
@@ -56,24 +56,23 @@ function Stories.rideAlong(fakes: string?): boolean
 	return fakes == Stories.BACK or fakes == "stay"
 end
 Stories.HALL, Stories.HALL_AFTER = 3, 8 -- seconds in the hall before a step begins: after a trip there is the shift report first
-Stories.HURRY = 13 -- trip
+Stories.HURRY = 4 -- trip
 Stories.LAST = 20 -- the trip of the second bus: it has a decision of its own
-Stories.ASKS = 40 -- the trip on which the boss asks about Nikita, whatever came before
+Stories.ASKS = 15 -- the trip on which the boss asks about Benno, whatever came before
 local function visit(hello: string, ride: string, grab: string): Step
 	return {
 		at = "school",
-		says = { { 1, hello, "nikita" } },
+		says = { { 1, hello, "trainee" } },
 		ask = { 0.6, 10, "visit" },
 		needs = true,
-		after = { ride = { 1.6, ride, "nikita" }, grab = { 0.2, grab, "nikita" } },
+		after = { ride = { 1.6, ride, "trainee" }, grab = { 0.2, grab, "trainee" } },
 		keep = 0,
 		long = 10,
 	}
 end
--- the decision with the boss is told by Sim/Boss, so Nikita has three steps here. Rory comes with the fish kids: his place is
--- kept, and as long as he has no steps nobody meets him
+-- the decision with the boss is told by Sim/Boss, so Benno has three steps here
 Stories.LIST = {
-	nikita = {
+	trainee = {
 		visit("st1_01", "st1_02", "st1_03"),
 		visit("st1_04", "st1_05", "st1_06"),
 		visit("st1_07", "st1_08", "st1_09"),
@@ -129,7 +128,6 @@ Stories.LIST = {
 		},
 		{ at = "school", says = { { 1.8, "st3_08", "park" } }, keep = 3, long = 6 },
 	},
-	rory = {},
 } :: { [string]: { Step } }
 for id, list in Kyuti.LIST do
 	Stories.LIST[id] = list :: { any }
@@ -137,7 +135,7 @@ end
 for id, list in Small.LIST do
 	Stories.LIST[id] = list
 end
-Stories.ORDER = { "boat", "pigeon", "ticket", "benno", "nika", "lana", "sky", "greta", "nikita", "ira", "park", "rory" }
+Stories.ORDER = { "boat", "pigeon", "ticket", "benno", "nika", "lana", "sky", "greta", "trainee", "ira", "park" }
 -- what stands for an answer: the last part of the job
 local ANSWERS: { [string]: { [string]: boolean } } = {
 	visit = { ride = true, grab = true },
@@ -175,7 +173,7 @@ function Stories.spots(bus: any): { [string]: any }
 	end
 	return {
 		door = bus.CARD_SPOTS[3] + right * -1.5 + behind * 4.5, -- beside the line of the kids, on the side away from the wheel
-		aboard = floor(bus.IN) + right * -3 + behind * 17, -- where Nikita stands in the bus
+		aboard = floor(bus.IN) + right * -3 + behind * 17, -- where Benno stands in the bus
 		ira = floor(jar) + right * 1.2 + behind * 3,
 		tessa = floor(route) + behind * 2.4, -- clear of the panel, the lever and whoever stands there
 		tray = jar + right * 2.5 + behind * 0.1,
@@ -211,7 +209,7 @@ end
 
 -- ---------------------------------------------------------------- what a crew remembers
 function Stories.crew(list: { any }): Kept
-	local kept: Kept = { steps = {}, nikita = nil, fakes = nil, lean = 0, choice = nil }
+	local kept: Kept = { steps = {}, trainee = nil, fakes = nil, lean = 0, choice = nil }
 	local far = -1
 	for _, o in list do
 		for id, n in o.data.stories or {} do
@@ -222,7 +220,7 @@ function Stories.crew(list: { any }): Kept
 		if talks > far then
 			far, kept.lean, kept.choice = talks, o.data.lean or 0, o.data.choice
 		end
-		kept.nikita = kept.nikita or o.data.nikita
+		kept.trainee = kept.trainee or o.data.trainee
 		kept.fakes = kept.fakes or o.data.fakes
 	end
 	return kept
@@ -237,10 +235,10 @@ function Stories.keep(list: { any }, e: any, changed: (number, any) -> ())
 				data.lean, data.choice = d.lean or 0, d.choice
 			end
 			data.stories[d.id] = math.max(data.stories[d.id] or 0, d.n)
-		elseif topic == "nikita" and (d.step == "driver" or d.step == "boss") then
+		elseif topic == "trainee" and (d.step == "driver" or d.step == "boss") then
 			-- whoever has decided with another crew keeps that
-			new = data.nikita == nil
-			data.nikita = data.nikita or d.step
+			new = data.trainee == nil
+			data.trainee = data.trainee or d.step
 		elseif topic == "wreck" and d.step == "chosen" then
 			new = data.fakes ~= d.how
 			data.fakes = d.how
@@ -261,7 +259,7 @@ function Stories.again(list: { any }, changed: (number, any) -> ())
 		end
 	end
 end
-function Stories.things(steps: { [string]: number }, nikita: string?): { string }
+function Stories.things(steps: { [string]: number }, trainee: string?): { string }
 	local list = {}
 	local park = steps.park or 0
 	if park >= 4 then
@@ -277,8 +275,8 @@ function Stories.things(steps: { [string]: number }, nikita: string?): { string 
 	if (steps.ira or 0) >= 4 then
 		table.insert(list, "lantern")
 	end
-	if nikita then
-		table.insert(list, if nikita == "driver" then "cap" else "pencil")
+	if trainee then
+		table.insert(list, if trainee == "driver" then "cap" else "pencil")
 	end
 	if (steps.lana or 0) >= 4 then
 		table.insert(list, "family")
@@ -291,9 +289,9 @@ function Stories.things(steps: { [string]: number }, nikita: string?): { string 
 	end
 	return list
 end
-function Stories.photos(steps: { [string]: number }, nikita: string?, fakes: string?): { string }
+function Stories.photos(steps: { [string]: number }, trainee: string?, fakes: string?): { string }
 	local list = {}
-	if nikita then
+	if trainee then
 		table.insert(list, "cap_run_07")
 	end
 	if (steps.ira or 0) >= 5 then
@@ -558,11 +556,11 @@ local function dock(self: any)
 	end
 end
 
--- will the boss ask about Nikita on this trip? Sim/Boss asks here too
+-- will the boss ask about Benno on this trip? Sim/Boss asks here too
 function Stories.asks(self: any): boolean
 	local trip = self.plan.trip
-	local ready = not self.stories or (self.stories.nikita or 0) >= Stories.VISITS or trip >= Stories.ASKS
-	return self.nikita == nil and trip >= self.tune.NIKITA_FROM and ready
+	local ready = not self.stories or (self.stories.trainee or 0) >= Stories.VISITS or trip >= Stories.ASKS
+	return self.trainee == nil and trip >= self.tune.TRAINEE_FROM and trip < Stories.LAST and ready
 end
 -- the day in the sun (Sim/Sunny): no visitor in a raincoat and nothing in the sky, only the calm ones
 local SUNNY: { [string]: boolean } = { ira = true, park = true, rory = true }
@@ -575,33 +573,47 @@ local function ready(self: any, id: string, n: number, step: Step): boolean
 		return trip > Stories.LAST
 	elseif id == "greta" then
 		return (self.stories.sky or 0) >= n -- she asks somebody who has seen it, too
-	elseif id == "nika" and n >= 5 then
+	elseif id == "nika" and n == 5 then
 		-- the storm is not on the same evening as the farm
 		return self.lastly ~= "nika"
 	end
 	return true
 end
--- He is not at home yet: until the crew has brought him there nobody rides who has his name
-local function noBenno(self: any)
-	local plan = self.plan
-	if plan.trip <= Stories.LAST or (self.stories.benno or 0) > 0 then
-		return
-	end
+local BENNO, ELFI, JOSIE = Kyuti.WHO.benno, Kyuti.WHO.elfi, Kyuti.WHO.josie
+local function names_(plan: any): { [string]: boolean }
 	local here: { [string]: boolean } = {}
 	Cast.each(plan, function(w)
 		here[w.rider.kid], here[w.card.kid] = true, true
 	end)
-	if not here.kid_58 then
+	return here
+end
+-- He keeps out of his sisters' sight, and of the farm's. Nobody says so: a player may notice
+local function farm(plan: any): boolean
+	for _, l in plan.legs do
+		if l.stop.home == Kyuti.FARM then
+			return true
+		end
+	end
+	return false
+end
+local function near(plan: any): boolean
+	local here = names_(plan)
+	return here[ELFI] or here[JOSIE] or farm(plan)
+end
+-- somebody else rides with this name today
+local function without(self: any, name: string, sisters: boolean)
+	local plan = self.plan
+	local here = names_(plan)
+	if not here[name] then
 		return
 	end
-	local other = { "kid_57", "kid_59" }
+	local other = if sisters then { ELFI, JOSIE } else {}
 	for kid, k in Town.KIDS do
 		if not Town.HOMES[k.home].wet and k.kind ~= "cow" then
 			table.insert(other, kid)
 		end
 	end
 	table.sort(other, function(a, b)
-		-- rather one of his sisters
 		return (if Town.KIDS[a].kind == "cow" then "" else "x") .. a
 			< (if Town.KIDS[b].kind == "cow" then "" else "x") .. b
 	end)
@@ -610,14 +622,30 @@ local function noBenno(self: any)
 			Cast.put(
 				plan,
 				self.aliens,
-				{ { house = Kyuti.FARM, home = Kyuti.FARM, leg = 0, names = { kid_58 = kid } } }
+				{ { house = Kyuti.FARM, home = Kyuti.FARM, leg = 0, names = { [name] = kid } } }
 			)
 			return
 		end
 	end
 end
-local WEIGHT: { [string]: number } = { nika = 3.4, sky = 2.4, lana = 1.8, greta = 1.6 }
--- After trip 20 one small story at a time. `till` of Sim/Small: then it goes first
+-- He is not at home yet: until the crew has brought him there nobody rides who has his name
+local function noBenno(self: any)
+	if self.plan.trip > Stories.LAST and (self.stories.benno or 0) == 0 then
+		without(self, BENNO, true)
+	end
+end
+-- What the crew decided with the boss: does he come along today? On trip 20 he is with the others, and from then on he is brought home
+-- first. After that he helps now and then, when he has no seat of his own
+local function helps(self: any): boolean
+	local trip = self.plan.trip
+	if self.trainee == nil or trip == Stories.LAST then
+		return false
+	elseif trip > Stories.LAST then
+		return (self.stories.benno or 0) > 0 and not names_(self.plan)[BENNO]
+	end
+	return not near(self.plan)
+end
+local WEIGHT: { [string]: number } = { nika = 3.4, sky = 2.4, lana = 3.4, greta = 3 }
 local function many(id: string): number
 	return #(Stories.LIST[id] or {})
 end
@@ -627,15 +655,14 @@ local function late(id: string, trip: number): number
 	return if w and trip > w.till then 3 else 0
 end
 local function pick(self: any): any
-	local plan: any, boss: any, nikita: any = self.plan, self.bossLeg, self.nikita
+	local plan: any, boss: any, trainee: any = self.plan, self.bossLeg, self.trainee
 	local trip: number, kept: any = plan.trip, self.stories
 	if trip == Stories.LAST or boss and Stories.asks(self) or plan.big == "marge" or self.told then
 		return nil -- these trips have their own decision, or somebody on board already. told: this trip has had its step
 	end
-	local small = if trip > Stories.LAST then Small.now(trip, kept, many) else nil
-	-- Nika's story shall end by about trip 20, so it knows no pauses at the end
-	local told = kept.nika or 0
-	local hurry = trip >= Stories.HURRY and told > 0 and told < many("nika")
+	local thread = Small.thread(trip, kept, many)
+	-- both threads shall end in time, so they know no pauses once they have begun
+	local hurry = thread == "nika" or thread == "lana" and (trip >= Stories.HURRY or trip > Stories.LAST)
 	if trip > 1 and (trip + plan.seed) % 5 == 0 and not self.force and not hurry then
 		return nil -- now and then nobody has anything to tell
 	end
@@ -649,27 +676,19 @@ local function pick(self: any): any
 			continue
 		elseif not step or trip == 1 and id ~= "ira" or not self.force and not ready(self, id, n, step) then
 			continue
+		elseif not self.force and not Small.BESIDE[id] and id ~= thread and trip > 1 then
+			continue
 		elseif
-			not self.force
-			and trip > Stories.LAST
-			and not Small.FAMILY[id]
-			and not Small.ASIDE[id]
-			and id ~= small
+			id == "trainee" and (trainee or boss or trip >= Stories.LAST or farm(plan)) or id == "ira" and plan.all
 		then
 			continue
-		elseif not self.force and Small.LIST[id] and trip <= Stories.LAST then
-			continue
-		elseif id == "nikita" and (nikita or boss) or id == "ira" and plan.all then
-			continue
 		end
-		-- The story of the game goes first, whoever waits longest; what happens in the sky belongs to its trip. The fog needs the
-		-- boat, and the decision about Nikita needs his visits
+		-- the thread goes first; what happens in the sky belongs to its trip
 		local soon = if id == "benno"
 			then 9
 			elseif Kyuti.LIST[id] then WEIGHT[id] + math.min(1, (trip - (step.from or 1)) * 0.12) + late(id, trip)
-			elseif id == "ira" and n <= 3 and trip <= 10 then 1.2
-			elseif id == "nikita" then 1.2
-			else 0.4 + late(id, trip)
+			elseif id == "trainee" then (if n == 1 then 2.6 else 1.6)
+			else 3
 		if luck + soon > most then
 			local cast, leg, turned = casting(self, step)
 			if leg then
@@ -687,6 +706,16 @@ local function pick(self: any): any
 		return nil
 	end
 	return best
+end
+-- Nika's next step could be told by now, but there is no room for it on this trip
+function Stories.waits(self: any): boolean
+	local trip, n = self.plan.trip, (self.stories.nika or 0) + 1
+	local step = Stories.step("nika", n, self.choice)
+	if step == nil or trip >= Stories.LAST or self.told or self.bossLeg and Stories.asks(self) then
+		return false
+	end
+	local due = Small.thread(trip, self.stories, many) == "nika" and ready(self, "nika", n, step)
+	return due and (self.tale == nil or self.tale.id ~= "nika")
 end
 -- the kids of this step get their names. `actors`: nobody falls asleep, wants something or is copied before it is told
 local function stage(self: any, tale: any)
@@ -784,6 +813,14 @@ function Stories.piece(H: any): any
 			dock(self)
 		end
 		noBenno(self)
+		-- today he is on this bus: then his sisters are not
+		local comes = self.tale ~= nil and self.tale.id == "trainee"
+			or self.bossLeg ~= nil and (self.trainee == "boss" or Stories.asks(self))
+		if comes and self.plan.trip < Stories.LAST then
+			without(self, ELFI, false)
+			without(self, JOSIE, false)
+		end
+		self.helper = helps(self)
 		self.jug = Town.wet(self.plan)
 		-- what hangs in the town and is built with it: how many walkie-talkies stand on Elfi's sill, and is the dark house lit
 		local nika = self.stories.nika or 0
@@ -872,7 +909,7 @@ function Stories.piece(H: any): any
 		local s = self.story
 		s.how, s.answered, s.ask = how, self.t, nil
 		s.long = self.t - s.since + Stories.TAIL
-		if s.id == "nikita" and how == "ride" then
+		if s.id == "trainee" and how == "ride" then
 			self.aboard = s.n
 		end
 		told(self, "did", { how = how, by = by })
@@ -1068,7 +1105,7 @@ function Stories.piece(H: any): any
 			H.say(self, "t20_boss", "boss")
 			return
 		end
-		if trip > Stories.LAST and Small.now(trip, self.stories, many) == nil then
+		if trip > Stories.LAST and Small.thread(trip, self.stories, many) == nil then
 			if (trip + seed) % 2 ~= 0 then
 				return
 			end
@@ -1180,7 +1217,7 @@ function Stories.piece(H: any): any
 		local since = self.t - self.since
 		if self.aboard and not self.story and kind ~= "school" and since > 1 then
 			self.aboard = nil
-			told(self, "leaves", { id = "nikita", n = 0 })
+			told(self, "leaves", { id = "trainee", n = 0 })
 		end
 		local n = if kind == "school" and since > 2.5
 			then self.friendly
@@ -1231,7 +1268,7 @@ function Stories.piece(H: any): any
 					back = s.def == Stories.LIST[s.id][s.n].back or nil,
 				}
 			or nil
-		state.benno = self.benno or nil
+		state.benno, state.helper = self.benno or nil, self.helper or nil
 		state.aboard, state.guests = self.aboard, self.guests
 		state.tale = self.tale and { id = self.tale.id, n = self.tale.n, leg = self.tale.leg } or nil -- so that it can be carved beforehand
 	end

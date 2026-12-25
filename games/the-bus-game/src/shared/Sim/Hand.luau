@@ -2,7 +2,9 @@
 --[[ Hand: every tool or place that opens on trips 1 to 20 is handed over by somebody it belongs to (docs/decisions-endless.md). They
 stand beside the door of the bus in Lou's hall and hold it out. One line, then you take it; whoever drives off instead has it anyway.
 Never twice for the same player, and nobody waits for anybody. Sim/Run asks here.
-  Hand.next(trip, given) -> Gift?     what this player still gets before this trip
+After trips 10, 25, 50 and 100 it is a badge for the sleeve instead, worth nothing but a good look (client/Crew/Badge).
+  Hand.next(trip, given, best) -> Gift?     what this player still gets before this trip. best = the furthest trip they have finished
+  Hand.badges(given) -> number              how many are on their sleeve
   jobs: use "hand:take"               tell "hand" { id? } what is held out to you now, nil = nobody stands there ]]
 local Hand = {}
 
@@ -29,6 +31,14 @@ Hand.LIST = {
 	{ trip = 18, id = "fuse", who = "lou", line = "hnd_fuse" },
 	{ trip = 19, id = "lock", who = "lou", line = "hnd_lock" }, -- the wheel lock
 } :: { Gift }
+-- a badge has no trip of its own: it comes in the first break after that trip was finished
+export type Badge = { after: number, id: string, who: string, line: string }
+Hand.BADGES = {
+	{ after = 10, id = "badge_10", who = "lou", line = "hnd_badge_10" }, -- the boat
+	{ after = 25, id = "badge_25", who = "marge", line = "hnd_badge_25" }, -- the blimp
+	{ after = 50, id = "badge_50", who = "boss", line = "hnd_badge_50" }, -- the submarine
+	{ after = 100, id = "badge_100", who = "marge", line = "hnd_badge_100" }, -- the bear
+} :: { Badge }
 Hand.NEAR = 9 -- studs
 
 function Hand.find(id: any): Gift?
@@ -37,9 +47,26 @@ function Hand.find(id: any): Gift?
 			return g
 		end
 	end
+	for _, g in Hand.BADGES do
+		if g.id == id then
+			return { trip = g.after + 1, id = g.id, who = g.who, line = g.line }
+		end
+	end
 	return nil
 end
-function Hand.next(trip: number, given: { [string]: boolean }): Gift?
+function Hand.badges(given: { [string]: boolean }): number
+	local n = 0
+	for _, g in Hand.BADGES do
+		n += if given[g.id] then 1 else 0
+	end
+	return n
+end
+function Hand.next(trip: number, given: { [string]: boolean }, best: number): Gift?
+	for _, g in Hand.BADGES do
+		if best >= g.after and not given[g.id] then
+			return Hand.find(g.id)
+		end
+	end
 	for _, g in Hand.LIST do
 		if g.trip == trip and not given[g.id] then
 			return g
@@ -48,8 +75,13 @@ function Hand.next(trip: number, given: { [string]: boolean }): Gift?
 	return nil
 end
 -- everything of this trip is on the bus now, taken or not
-function Hand.all(trip: number, given: { [string]: boolean }): boolean
+function Hand.all(trip: number, given: { [string]: boolean }, best: number): boolean
 	local new = false
+	for _, g in Hand.BADGES do
+		if best >= g.after and not given[g.id] then
+			given[g.id], new = true, true
+		end
+	end
 	for _, g in Hand.LIST do
 		if g.trip == trip and not given[g.id] then
 			given[g.id], new = true, true

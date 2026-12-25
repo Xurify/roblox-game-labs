@@ -482,7 +482,7 @@ return function(t: any)
 		for trip_ = 5, 20, 5 do
 			for _, n in { 0, 8 } do
 				local trip, pass = road({ trip = trip_, dirt = spots(n) })
-				trip.nikita = "boss"
+				trip.trainee = "boss"
 				trip:test("ride")
 				trip.boss.asks = false
 				local list = {}

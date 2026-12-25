@@ -96,7 +96,7 @@ Pictures of the real code: `docs/pictures/start/game-*.jpg` (drawn by `scripts/s
 
 | What | Why | How sure | Against it |
 |---|---|---|---|
-| The pictures are packed as a JPEG packs them (blocks, colour at half size) and then with Zstd, as StringValues under `Shared/Pictures`. `Sim/Photo` unpacks them | Zstd alone needs 600 to 780 KB for one picture, this needs about 110 KB. A StringValue holds [at most 200,000 characters](https://create.roblox.com/docs/reference/engine/classes/StringValue) and Base64 and Zstd are [built in](https://create.roblox.com/docs/reference/engine/classes/EncodingService) | measured: 15 pictures, 1.35 million characters; the largest 160,628. Unpacking one takes 10 to 30 ms in Lune, on a phone more | every player downloads about 1 MB once. In a published game "Enable Mesh / Image APIs" has to be on, as for all our painted signs |
+| The pictures are packed as a JPEG packs them (blocks, colour at half size) and then with Zstd, as StringValues under `Shared/Pictures`. `Sim/Photo` unpacks them | Zstd alone needs 600 to 780 KB for one picture, this needs about 110 KB. A StringValue holds [at most 200,000 characters](https://create.roblox.com/docs/reference/engine/classes/StringValue) and Base64 and Zstd are [built in](https://create.roblox.com/docs/reference/engine/classes/EncodingService) | measured: 15 pictures, 1.37 million characters; the largest 161,956. Unpacking one takes 10 to 30 ms in Lune, on a phone more | every player downloads about 1 MB once. In a published game "Enable Mesh / Image APIs" has to be on, as for all our painted signs |
 | 624 x 768 for a wide one, 208 x 864 narrow, 544 x 512 for a phone, instead of 540 x 660 | with this packing the larger size costs 25 KB more each and is sharper on 1920 x 1080 | seen in pictures | |
 | Each finished picture is handed to the engine as opaque content and the editable copy is destroyed | [the editable budget is small, opaque content does not count](https://create.roblox.com/docs/reference/engine/classes/EditableImage) | page read | on a device without memory the evening sky of that stage stays instead of the picture |
 | Where a picture comes from is one function, `Ui/Pictures.put`. An uploaded one takes over with one line in `UPLOADED` | the brief | | |
@@ -105,6 +105,15 @@ Pictures of the real code: `docs/pictures/start/game-*.jpg` (drawn by `scripts/s
 | A press on a locked one shakes its lock, nothing else | it answers, and there is nothing to read | **Guess** | |
 | Smoke, light on the water, bubbles and one cloud are plain frames; nothing blinks. With less movement they are gone and the pictures change without sliding | the brief | seen in pictures | |
 | On gamepads the stick, the cross and the shoulder buttons turn the pages | people try all three | **Guess** | |
+
+**The pictures drawn again** (same day, step 4 of `briefs/cloud-story-badges.md`): `scripts/outside/stages`, with the houses, lamps, trees, islands, fish and buses the game builds.
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| The town, the blimp and the islands come out of the game's own code | the first pictures had stand-ins made for the picture: a plain balloon, cones for islands | seen in pictures | the paving, the water and the light are still painted for the picture |
+| The headlamps are plain warm discs | their glass has upright lines that looked like teeth from far away | seen in pictures | up close in the game they still have them |
+| Reflection at a quarter of the lamp's light, evening sun from the left on every picture | the water had two white suns in it | seen in pictures | |
+| Size: 1,367,936 characters, before 1,347,256 | the start stays as fast: 1.5 % more to load, nothing more to unpack | measured by us | |
 
 **Gone:** the five postcards on a line and their eight painted pictures (`StockMore`), so the start paints less.
 

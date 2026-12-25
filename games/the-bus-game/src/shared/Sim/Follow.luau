@@ -454,6 +454,16 @@ function on.danger(state, d)
 		else { id = d.id, step = d.step, kind = d.kind, kid = d.kid, n = d.n, side = d.side, at = d.at }
 end
 -- trip 20: the broken bus of the fakes
+function on.caller(state, d)
+	if d.step == "on" then
+		state.caller = { look = d.look, ask = false }
+	elseif d.step == "off" then
+		state.caller = nil
+	elseif state.caller then
+		state.caller.ask = d.step == "ask"
+		state.caller.how = d.how or state.caller.how
+	end
+end
 function on.wreck(state, d)
 	if d.step == "broken" then
 		state.wreck = { step = d.step, done = { 0, 0, 0 }, box = d.box }
@@ -485,7 +495,7 @@ function on.story(state, d)
 		state.story.ask = d.what
 	elseif d.step == "did" and state.story then
 		state.story.ask, state.story.how = nil, d.how
-		state.aboard = if d.id == "nikita" and d.how == "ride" then d.n else state.aboard
+		state.aboard = if d.id == "trainee" and d.how == "ride" then d.n else state.aboard
 	elseif d.step == "done" then
 		state.stories[d.id] = math.max(state.stories[d.id] or 0, d.n)
 		if d.id == "sky" then

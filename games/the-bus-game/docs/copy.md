@@ -5,7 +5,7 @@ Every word a player reads or hears in The Bus Game. Matches `design.md`, `story.
 Word rules used throughout:
 - American English on screen (`color`, `tire`, `gas`, `hood`, `curb`, `candy`).
 - Routine lines stay plain and warm so real jokes and strange moments stand out.
-- Spoken voice: everybody real (kids, fish kids, families, Marge, Lou, Arthur Cole, June, Ira, Tessa, Rory, Albert Doyle, Mrs. Park, the kid in the costume) speaks with contractions and the way people talk out loud. ONLY fakes, Nikita, the false boss, the Tapper, the Substitute, and the Hitchhiker's sign never contract.
+- Spoken voice: everybody real (kids, fish kids, families, Marge, Lou, Arthur Cole, June, Ira, Tessa, Albert Doyle, Mrs. Park, the kid in the costume) speaks with contractions and the way people talk out loud. ONLY fakes, Benno in disguise, the false boss, the Tapper, the Substitute, and the Hitchhiker's sign never contract.
 - Speech bubbles (kids, fish kids, aliens, families, the boss, talking dangers): at most 8 words.
 - Radio lines (dispatcher) and mechanic lines: aim for 6 to 10 words (at most 14 words), one fact per line, at most 2 lines in a row.
 - Shift report remarks (`rep_*`): at most 8 words, always about something that really happened, never an insult.
@@ -139,6 +139,8 @@ Word rules used throughout:
 | act_point | prompt | pointing at object or kid | Point here |
 | act_suspect | prompt | placing question mark | Mark as suspect |
 | act_grab | prompt | grabbing a suspect | Catch fake |
+| act_caller_yes | prompt | somebody in the coat of the boss at the school: do what he says | Do it |
+| act_caller_no | prompt | the same: say that it is not him | Not the boss |
 | act_check_card | prompt | a kid in its seat: it holds up its card | Check card |
 | act_grab_kid | prompt | while you look at its card | Grab |
 | act_leave | prompt | while you look at its card: it is fine | Leave |
@@ -351,7 +353,7 @@ Word rules used throughout:
 | ui_rep_home_stamp | stamp | green stamp on each kid photo | HOME |
 | ui_rep_from_marge | label | above Marge's handwritten remark | From Marge |
 | ui_rep_from_boss | label | above the boss's handwritten remark | From the boss |
-| ui_rep_from_nikita | label | above Nikita's crayon remark | From Nikita |
+| ui_rep_from_trainee | label | above Benno's crayon remark | Trainee |
 | ui_run_over | screen | storm or courage ended run | Shift cut short |
 | ui_run_storm | label | ended by storm minute | Caught by the storm |
 | ui_run_courage | label | ended by 0 courage, no kid to help | Out of courage |
@@ -576,14 +578,14 @@ Word rules used throughout:
 | urg_curtains | urgent | the Big Eye looks in | Shut the curtains |
 | urg_honk | urgent | the Other Bus drives beside us | Honk twice |
 | urg_still | urgent | the Substitute walks through the bus | Stand still |
-| urg_prints | urgent | wet prints come up the aisle | Wipe the wet prints |
+| urg_prints | urgent | wet prints come up the aisle | Mop wet prints |
 | urg_left | urgent | the station that is none | Stay left |
-| urg_blink | urgent | two lights in the mist | Steer to the blinking light |
+| urg_blink | urgent | two lights in the mist | Follow blinking light |
 | urg_aloft | urgent | kid floating under the ceiling | Pull kid down |
 | urg_burner | urgent | the fire under the balloon is low | Feed the fire |
 | urg_sew | urgent | a seam of the balloon is open | Patch the blimp |
 | urg_sack | urgent | a gust pushes the bus down | Drop some sand |
-| urg_strap | urgent | something knocks on the roof | Something's loose on the roof |
+| urg_strap | urgent | something knocks on the roof | Loose on roof |
 | urg_fuse | urgent | the fuse of the panel is out | Reset the fuse |
 | urg_lock | urgent | the locked wheel lets go in 3 s, nobody drives | Take the wheel |
 | urg_bolt | urgent | the bus stands at a stop and its door is locked | Unlock the door |
@@ -650,10 +652,8 @@ Word rules used throughout:
 | chr_station | station worker | old beaver running Hillside Gas | June Patel |
 | chr_teacher | teacher | owl who teaches at Oak School (Story 3) | Mrs. Helen Park |
 | chr_mole | caretaker | old mole at Lantern House door | Albert Doyle |
-| chr_alien_story | alien | worst-disguise alien, crooked tape badge (Story 1) | Nikita |
 | chr_hare_story | hare kid | Lantern House hare from Rain Shelter (Story 2) | Ira |
 | chr_fox_story | snow fox kid | Lantern House snow fox from Rain Shelter (Story 2) | Tessa |
-| chr_fish_story | goldfish kid | Old Bakery kitchen kid who never saw dry land (Story 4) | Rory |
 
 ### 14 places and stops (one small town, flooding higher every storm)
 
@@ -735,7 +735,7 @@ Word rules used throughout:
 | kid_31 | frog | Okafor family, North Gate | Kofi |
 | kid_32 | duckling | Linden family, Apple Hill | Milo |
 | kid_33 | duckling | Linden family, Apple Hill | Sora |
-| kid_34 | goldfish | Varga family, Old Bakery (Story 4) | Rory |
+| kid_34 | goldfish | Varga family, Old Bakery | Rory |
 | kid_35 | goldfish | Varga family, Old Bakery | Bela |
 | kid_36 | goldfish | Varga family, Old Bakery | Jana |
 | kid_37 | pufferfish | Mercer family, River Steps | Otto |
@@ -1030,6 +1030,8 @@ Word rules used throughout:
 | fam_fsh_06 | fish parent | flooded front door, Trips 11-15 | In you swim, I've got warm clams. |
 | fam_shk_01 | shark parent | the Kyutis' front door | In you come, I left the lamp on. |
 | fam_shk_02 | shark parent | the Kyutis' front door | Thanks for bringing them. Soup's warm. |
+| fam_shk_03 | Nika's mother | the dock on trip 1, the first kid gets off | Nika! Lana! Soup's ready. |
+| fam_shk_04 | Nika's mother | the dock on trip 1, four seconds later, to the crew | The last driver never waited at the door. |
 
 ### Happy kid pulling you back up (6)
 
@@ -1192,9 +1194,9 @@ Word rules used throughout:
 | cpy_kid_5 | kid | Trip 11+, two identical crew members | You're standing in two rows at once. |
 | roof_kid_1 | kid | something knocks on the roof | Something up there wants to come in. |
 | roof_kid_2 | kid | something knocks on the roof | Is that knocking for us? |
-| roof_kid_3 | kid | my own thing knocks on the roof | That's my stuff dancing up there. |
-| roof_ok_1 | kid | its thing is tied down again | Stay. Good luggage. |
-| roof_fell_1 | kid | it fell off the roof | Something just waved at us from the road. |
+| roof_kid_3 | kid | my own thing knocks on the roof | That's my stuff bouncing up there. |
+| roof_ok_1 | kid | its thing is tied down again | Stay put this time. |
+| roof_fell_1 | kid | it fell off the roof | Hey, something flew off our roof! |
 
 ---
 
@@ -1570,7 +1572,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | wth_clear | Marge Novak | weather when the radio goes on (Trip 28+) | Nothing but road ahead. |
 | bolt_run_1 | Marge Novak | a fake runs after the bus (Trip 27+) | Somebody green is running after your bus. |
 | cpy_radio_1 | Marge Novak | Trip 11+, alien copied a crew member | There's one raincoat too many on your bus. |
-| roof_back_3 | Marge Novak | fell off the bus's roof, found on the road | Somebody found your luggage. It wants an apology. |
+| roof_back_3 | Marge Novak | fell off the bus's roof, found on the road | Somebody found a bag from your roof. |
 | aft_radio_1 | Marge Novak | after shift report, cut off by crackle | Wait, something just walked past the workshop with... |
 | aft_radio_2 | Marge Novak | after shift report, cut off by crackle | Hold on, why's the gate light blinking on my... |
 | aft_radio_3 | Marge Novak | after shift report, cut off by crackle | Crew, did anybody leave a spare bus outside my... |
@@ -1722,8 +1724,8 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 
 | id | who | when | line |
 |---|---|---|---|
-| roof_back_1 | parent | fell off the bus's roof, found on the road | This fell on our step. It isn't talking to you. |
-| roof_back_2 | parent | fell off the bus's roof, found on the road | Is this yours? It's wet, and a bit hurt. |
+| roof_back_1 | parent | fell off the bus's roof, found on the road | This fell on our step. Yours? |
+| roof_back_2 | parent | fell off the bus's roof, found on the road | Is this yours? It's soaked through. |
 | fam_late_01 | parent | bus arrives late | Oh good, the stew's boiled down twice. |
 | fam_late_02 | parent | bus arrives late | I've got your plate in the oven. |
 | fam_late_03 | parent | bus arrives late | Tree down again? Come warm your ears. |
@@ -1819,9 +1821,9 @@ Arthur Cole (a very tall, thin, strict heron in a grey coat with a clipboard, `p
 | boss_count_1 | Arthur Cole | counting the crew | One, two... wait. That's one coat too many. |
 | boss_count_2 | Arthur Cole | counting the crew | Hold still while I count yellow coats again. |
 | boss_count_3 | Arthur Cole | counting the crew | My roster says fewer drivers than this. |
-| boss_nikita_1 | Arthur Cole | asking who Nikita is | Who's this short one in the spare coat? |
-| boss_nikita_2 | Arthur Cole | asking who Nikita is | Is this driver even on my list? |
-| boss_nikita_3 | Arthur Cole | asking who Nikita is | Wait, who hired this very small driver? |
+| boss_trainee_1 | Arthur Cole | asking who Benno is | Who's this short one in the spare coat? |
+| boss_trainee_2 | Arthur Cole | asking who Benno is | Is this driver even on my list? |
+| boss_trainee_3 | Arthur Cole | asking who Benno is | Wait, who hired this very small driver? |
 | boss_leave_ok_1 | Arthur Cole | leaving happy | Passable work today. Don't get smug. |
 | boss_leave_ok_2 | Arthur Cole | leaving happy | Mostly check marks on my sheet today. |
 | boss_leave_ok_3 | Arthur Cole | leaving happy | Keep those lamps lit for next visit. |
@@ -1832,24 +1834,29 @@ Arthur Cole (a very tall, thin, strict heron in a grey coat with a clipboard, `p
 | boss_grab_2 | Arthur Cole | grabbed by crew | Unhand my coat! You're wrinkling my report! |
 | boss_grab_3 | Arthur Cole | grabbed by crew | Put me down! I don't go in boxes! |
 
-### The false boss (6, alien disguised as Arthur Cole, never contracts, at most 8 words)
+### The boss at the school, false or real (9, at most 8 words)
+
+Rules: `Sim/Caller`. The false one never contracts. What he asks for is what no boss would ask, and one thing about him is wrong. Found out, he says `a_cat_06` or `a_cat_07`. The real one says `boss_on_2`.
 
 | id | who | when | line |
 |---|---|---|---|
-| boss_false_1 | false boss | getting on during two-boss visit | Good evening, I am checking your boat wheels. |
-| boss_false_2 | false boss | looking at a dark lamp | That dark lamp gets a very big check. |
-| boss_false_3 | false boss | looking at a puddle | Please keep the floor nice and wet. |
-| boss_false_4 | false boss | walking aisle with clipboard | I am the real boss. Look at clipboard. |
-| boss_false_5 | false boss | near rattling Lost and Found | No need to open that box back there. |
-| boss_false_6 | false boss | inspecting bus interior | This bus has a great number of ceilings. |
+| boss_false_1 | false boss | hello | I am the boss checking your boat wheels. |
+| boss_false_2 | false boss | his wish: a lamp | Please turn off one lamp. Dark is best. |
+| boss_false_3 | false boss | his wish: the floor | Please keep the floor nice and wet. |
+| boss_false_4 | false boss | not used | I am the boss. Look at my clipboard. |
+| boss_false_5 | false boss | not used | No need to open that back box. |
+| boss_false_6 | false boss | somebody has done it, he goes | This bus has a great number of ceilings. |
+| boss_real_1 | Arthur Cole, on the radio | a moment after that | I'm at my desk. Who told you that? |
+| boss_real_2 | Arthur Cole, on the radio | somebody has noticed: thanks, and 6 coins | Good eyes. That wasn't me. |
+| boss_real_3 | Arthur Cole | it was him | I'm very much your boss. |
 
 ### The two lights behind us (trip 3)
 
 | id | who | when | line |
 |---|---|---|---|
-| bear_kid_3 | a kid | the two lights in the mirror have blinked | That car is very big. |
+| bear_kid_3 | a kid | the two lights in the mirror have blinked | That car's really big. |
 
-### Shift report remarks: Arthur Cole and Nikita (42, handwritten/crayon, at most 8 words)
+### Shift report remarks: Arthur Cole and Benno (42, handwritten/crayon, at most 8 words)
 
 | id | who | when | line |
 |---|---|---|---|
@@ -1889,12 +1896,12 @@ Arthur Cole (a very tall, thin, strict heron in a grey coat with a clipboard, `p
 | rep_boss_grabbed_1 | Arthur Cole | remark: crew grabbed real boss | Crew grabbed my coat. I'm your supervisor. |
 | rep_boss_grabbed_2 | Arthur Cole | remark: crew grabbed real boss | Please stop tackling management during inspections. |
 | rep_boss_grabbed_3 | Arthur Cole | remark: crew grabbed real boss | I'm not a stray hat. Hands off. |
-| rep_nikita_1 | Nikita | crayon remark under boss's | I checked all the seats for you. |
-| rep_nikita_2 | Nikita | crayon remark under boss's | Very good bus. I drew three stars. |
-| rep_nikita_3 | Nikita | crayon remark under boss's | Nobody opened the quiet box in back. |
-| rep_nikita_4 | Nikita | crayon remark under boss's | I counted four round wheels on this bus. |
-| rep_nikita_5 | Nikita | crayon remark under boss's | Nice cocoa. I did not spill my clipboard. |
-| rep_nikita_6 | Nikita | crayon remark under boss's | Good driving. My boss says hello also. |
+| rep_trainee_1 | Benno | crayon remark under boss's | Checked all seats! |
+| rep_trainee_2 | Benno | crayon remark under boss's | Three stars! |
+| rep_trainee_3 | Benno | crayon remark under boss's | Box stayed shut. |
+| rep_trainee_4 | Benno | crayon remark under boss's | Four round wheels. |
+| rep_trainee_5 | Benno | crayon remark under boss's | Good cocoa! |
+| rep_trainee_6 | Benno | crayon remark under boss's | Boss says hi! |
 
 ---
 
@@ -2081,7 +2088,7 @@ Every danger from `dangers.md` with an improved name where helpful, 2 radio hint
 | dng_eye_r1 | Marge Novak | radio hint (accurate, sign only) | Everything went dead quiet and it followed route one home. |
 | dng_eye_r2 | Marge Novak | radio hint (harmlessly wrong) | Big round eye at the glass? Just a curious whale. |
 | dng_eye_k1 | kid | underwater goes silent | Hey, where'd all the fish go? |
-| dng_eye_k2 | kid | Big Eye appears | It's looking in here! Shut the curtain! |
+| dng_eye_k2 | kid | Big Eye appears | It's looking in here! Shut the curtains! |
 | dng_eye_k3 | kid | ducking under seats | Is it blinking or is that me? |
 | dng_eye_e1 | kid | Big Eye swims away | It's gone. Can we open them again? |
 | dng_eye_e2 | kid | Big Eye swims away | I found a crayon under the seat. |
@@ -2145,51 +2152,50 @@ Every danger from `dangers.md` with an improved name where helpful, 2 radio hint
 
 ---
 
-## 10. The four small stories
+## 10. The three small stories
 
-Each story runs five steps across trips, saved across runs. Missing a step simply brings it back on a later trip.
+Each story runs four or five steps across trips, saved across runs. Missing a step simply brings it back on a later trip.
 
-### Story 1: Nikita, the alien with the worst disguise (5 steps)
+### Story 1: Benno in disguise (4 steps)
 
-**Arc:** On some trips, Nikita shows up in a worse disguise with a crooked tape badge reading `NIKITA`. He wants to be a bus driver (`people.md`). Crew can grab him or let him ride. The turn on step 4: Nikita is on board wearing the spare raincoat when Arthur Cole boards to inspect. Arthur counts the crew twice and asks who this is. Crew has 10 seconds to cover for Nikita or point at him.
+**Arc:** Benno Buckley is Elfi's little brother (`kyuti-story.md`). Before trip 20 the aliens set him down at school, each time in a worse disguise, with a drawing of a bus taped to his chest. He wants to ride, so he says that he is a driver. Nobody says his name or whose brother he is: the label on the shift report is `Trainee`. He is never on the bus together with one of his sisters. He has learned his sentences from the aliens, so he never contracts.
 
 **Steps:**
-1. **Step 1 (an early trip, Oak School):** Nikita stands in line wearing two rubber boots on his head like ears. His card is drawn in crayon. Crew grabs him for the box, or lets him ride (he sits upright copying how real kids sit).
-2. **Step 2 (a later trip, Oak School):** Nikita wears a raincoat taped from yellow shopping bags and a cardboard cap, holding a paper steering wheel. He tries to check the card of the kid behind him. Crew grabs him or lets him sit behind the driver.
-3. **Step 3 (a later trip, Oak School):** Nikita waddles up disguised as a stack of three lunchboxes with two paper eyes taped to the top lid. Crew grabs him or lets him ride.
-4. **Step 4 (a later trip, the decision):** Nikita is already on board wearing the spare yellow raincoat when Arthur Cole boards for an inspection. Arthur counts the crew, counts again, and asks who this is (`boss_count_*`, `boss_nikita_*`). Crew has 10 seconds:
-   - **Cover for him** (hand Arthur a cocoa, stand in front of Nikita, or stay quiet): Arthur sighs and adds one more driver to his roster (`st1_12`). Nikita salutes proudly (`st1_13`).
-   - **Point at him** (anybody can still cancel within 5 seconds with a cocoa): Arthur marches Nikita off as an unlisted trainee (`st1_14`); Nikita waves goodbye happily (`st1_15`).
-5. **Step 5 (later trips, saved for the crew):**
-   - **If covered for (5A):** Nikita rides along and tries to help, badly: pours mugs that mostly land inside (`st1_16`), hangs dry blankets right in front of the driver's mirror (`st1_17`), salutes at every stop (`st1_18`, `st1_19`).
-   - **If pointed at (5B):** Two boss visits later, Nikita returns behind Arthur Cole as the boss's assistant with a tiny clipboard (`st1_20`–`st1_22`), and adds his own crayon line under Arthur's on the shift report (`rep_nikita_1`–`6`).
+1. **Step 1 (from trip 2, Oak School):** two rubber boots for ears. Grab him for the box, or let him ride.
+2. **Step 2 (Oak School):** a coat of shopping bags, a cardboard cap, a paper plate to steer with.
+3. **Step 3 (Oak School):** a pile of lunch boxes with two buttons for eyes.
+4. **Step 4 (trip 10, at the latest trip 15), the decision:** he stands there in the spare raincoat when Arthur Cole gets on. Arthur counts the crew, counts again, and asks who this is (`boss_count_*`, `boss_trainee_*`). 10 seconds:
+   - **Cover for him** (a cocoa for Arthur, or say nothing): he stays and helps, badly (`st1_12`, `st1_13`, later `st1_16`, `st1_19`).
+   - **Point at him** (a cocoa within 5 seconds stops it): he goes with Arthur and comes back as his assistant (`st1_14`, `st1_15`, `st1_20` to `st1_22`), with his own line in crayon on the report (`rep_trainee_1` to `4`).
 
-**What stays in the bus:** Nikita's cardboard driver cap hangs on the hook beside the steering wheel (or his tiny spare pencil if he went with the boss). Photo on the wall: Nikita in his shopping-bag raincoat checking a duckling's card.
+On trip 20 he is with the others, and on trip 21 or later he walks to his own door (`ky_benno_01`).
+
+**What stays in the bus:** his cardboard cap on the hook beside the wheel, or his tiny spare pencil. Photo on the wall: Benno in the shopping-bag coat, checking a duckling's card.
 
 | id | who | when | line |
 |---|---|---|---|
-| st1_01 | Nikita | step 1, boots on head at door | Hello, I am Nikita. Big ears today. |
-| st1_02 | Nikita | step 1, if let on | Look, I sit very still like furniture. |
-| st1_03 | Nikita | step 1, if grabbed | Wait, my left ear boot slipped! |
-| st1_04 | Nikita | step 2, shopping-bag coat at door | Move along, I am second driver Nikita. |
-| st1_05 | Nikita | step 2, checking a kid's card | Card looks fine. Go sit in back. |
-| st1_06 | Nikita | step 2, if grabbed | You cannot box a fellow driver! |
-| st1_07 | Nikita | step 3, stack of lunchboxes at door | Beep. Just three normal lunchboxes boarding. |
-| st1_08 | Nikita | step 3, if let on | Do not open me, only apples inside. |
-| st1_09 | Nikita | step 3, if grabbed | Fine, I was mostly empty anyway. |
-| st1_10 | Nikita | step 4, in spare coat as boss boards | Hello boss. I am also a tall driver. |
-| st1_11 | Nikita | step 4, while boss counts crew twice | Please do not point at my boots. |
-| st1_12 | Arthur Cole | step 4, crew covers for Nikita | Fine. One more driver on the roster. |
-| st1_13 | Nikita | step 4, covered for, saluting | Thank you. I will help very hard now. |
-| st1_14 | Arthur Cole | step 4, crew points at Nikita | Aha. Unlisted trainee. Come with me, son. |
-| st1_15 | Nikita | step 4, leaving with boss, waving | Goodbye friends. I am getting a clipboard! |
-| st1_16 | Nikita | step 5A, bad help pouring cocoa | I filled a mug. Most stayed inside. |
-| st1_17 | Nikita | step 5A, hanging blanket over mirror | Blanket is dry. I hung it up front. |
-| st1_18 | Nikita | step 5A, saluting at stop | Stop complete. Nobody escaped. Good job. |
-| st1_19 | Nikita | step 5A, proud of messy help | I am helping. Do not check the floor. |
-| st1_20 | Nikita | step 5B, returns as boss's assistant | Hello again. I am assistant boss now. |
-| st1_21 | Nikita | step 5B, inspecting aisle with clipboard | Hmm. Good wheels. Very round today. |
-| st1_22 | Arthur Cole | step 5B, grudgingly approving Nikita | He's odd, yes, but his counts are right. |
+| st1_01 | Benno | step 1, boots on head at door | Hi. These are my real ears. |
+| st1_02 | Benno | step 1, if let on | I am sitting still like a normal kid. |
+| st1_03 | Benno | step 1, if grabbed | Wait, my left ear boot slipped! |
+| st1_04 | Benno | step 2, shopping-bag coat at door | Hi, I am the new bus driver. |
+| st1_05 | Benno | step 2, checking a kid's card | Your card looks fine, go sit down. |
+| st1_06 | Benno | step 2, if grabbed | You cannot box a fellow driver! |
+| st1_07 | Benno | step 3, stack of lunchboxes at door | I am three normal lunchboxes getting on. |
+| st1_08 | Benno | step 3, if let on | Do not open me. Only apples inside. |
+| st1_09 | Benno | step 3, if grabbed | Okay, you caught me. |
+| st1_10 | Benno | step 4, in spare coat as boss boards | Hello boss, I am a totally normal driver. |
+| st1_11 | Benno | step 4, while boss counts crew twice | Please do not point at my boots. |
+| st1_12 | Arthur Cole | step 4, crew covers for Benno | Fine, I'll add one driver to my list. |
+| st1_13 | Benno | step 4, covered for, saluting | Thanks for hiding me. I will help. |
+| st1_14 | Arthur Cole | step 4, crew points at Benno | You're not on my list. Come with me. |
+| st1_15 | Benno | step 4, leaving with boss, waving | Bye. I am getting a clipboard! |
+| st1_16 | Benno | step 5A, bad help pouring cocoa | I poured a mug of cocoa for you. |
+| st1_17 | Benno | step 5A, hanging blanket over mirror | I hung up a dry blanket for you. |
+| st1_18 | Benno | step 5A, saluting at stop | Good job. Everyone is on board. |
+| st1_19 | Benno | step 5A, proud of messy help | I tried to help. Sorry about the spill. |
+| st1_20 | Benno | step 5B, returns as boss's assistant | Hi again, I work for the boss now! |
+| st1_21 | Benno | step 5B, inspecting aisle with clipboard | Good wheels on this bus today. |
+| st1_22 | Arthur Cole | step 5B, grudgingly approving Benno | He's strange, but he counts the kids right. |
 
 ---
 
@@ -2246,33 +2252,6 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 | st3_06 | Mrs. Helen Park | step 4, smiling on bottom step | People think I forget things. I don't. |
 | st3_07 | kid | step 4, pointing at bus door | Mrs. Park, your umbrella's still here! |
 | st3_08 | Mrs. Helen Park | step 5, spotting umbrella on later trip | Oh good, you kept my spare dry. |
-
----
-
-### Story 4: Rory, the fish kid who never saw land (5 steps)
-
-**Arc:** Rory (goldfish, 7) moved with his family into the flooded Old Bakery kitchen (Stage 3, Trips 11 to 15). On trips where the bus climbs back onto high dry streets at Oak School, he studies ordinary dry-land objects with total seriousness. The turn on step 4: back under water at the Old Bakery door, he opens his waterproof lunchbox to show his mother the dry pinecone the crew gave him, and it shoots straight up toward the surface like a cork.
-
-**Steps:**
-1. **Step 1 (first underwater-to-hilltop trip, Trip 11+):** As the bus climbs out of the water toward Oak School, Rory presses his bowl to the window and stares at an ordinary wet oak tree as if it is a monster.
-2. **Step 2 (a later trip, dry road trouble):** While the crew clears a fallen tree outside, Rory taps the glass. A crew member can pick up a fallen dry pinecone and pass it to him; he locks it inside his waterproof lunchbox.
-3. **Step 3 (a later trip, dry hilltop stop):** Rory leans so far sideways staring at a bicycle parked against a fence that half his bowl spills. Crew tops up his bowl.
-4. **Step 4 (a later underwater trip, Old Bakery door, the turn):** Out through the back lock, Rory swims to his mother outside the flooded bakery kitchen and snaps open his waterproof lunchbox. The dry pinecone shoots straight up past the streetlamp out of sight. Both goldfish stare up into the green dark. Quiet beat. Rory pulls a heavy grey pebble from his pocket and sets a small pink spiral shell on the bus sill.
-5. **Step 5 (a later trip, unspoken ending):** Rory's mother taps the pebble onto the bakery doorframe so it stays put, and Rory waves once through the glass without a word.
-
-**What stays in the bus:** A small pink spiral shell wedged beside the dashboard clock. Photo on the wall: a dry pinecone shooting upward past a flooded streetlamp while Rory and his mother look straight up.
-
-| id | who | when | line |
-|---|---|---|---|
-| st4_01 | Rory | step 1, bus climbs onto dry hill | Why isn't the sky wet? |
-| st4_02 | Rory | step 1, looking at an oak tree | That tree hasn't moved once. |
-| st4_03 | Rory | step 2, crew passes dry pinecone | Is this a dry land shell? |
-| st4_04 | Rory | step 2, locking it in lunchbox | Dry inside. Don't splash it. |
-| st4_05 | Rory | step 3, tilting bowl at a bicycle | Why's that fence got two wheels? |
-| st4_06 | Rory | step 3, after crew fills bowl | Thanks. My bowl keeps sliding on corners. |
-| st4_07 | Rory | step 4, pinecone floats away underwater | Oh. Land goes up. |
-| st4_08 | Rory's mom | step 4, watching it disappear | Bring a rock next time, kiddo. |
-| st4_09 | Rory | step 4, showing pebble, leaving shell | I did. You can keep the shell. |
 
 ---
 
@@ -2355,7 +2334,7 @@ She asks somebody who has seen it, too.
 | ky_sky_02 | Arthur Cole | 3, the ship over the road | Weather balloon. Keep driving. |
 | ky_sky_03 | a kid | 4, the face at the window | What? Where? |
 | ky_sky_04 | Marge Novak | 5, counts at the school | Seven, eight, nine... nine? |
-| ky_tell_m1 | Marge Novak | told of the 1st | Sure you did, hon. |
+| ky_tell_m1 | Marge Novak | told of the 1st | Sure you did. |
 | ky_tell_m2 | Marge Novak | told of the 2nd | Mm-hm. Get some sleep. |
 | ky_tell_m3 | Marge Novak | told of the 3rd | It blinked at you. Okay. |
 | ky_tell_m4 | Marge Novak | told of the 4th | What kind of cap? |
@@ -2409,7 +2388,7 @@ Decided on 2026-12-25, see `decisions-endless.md`. What Marge says when a trip b
 | mrg_odd_2 | Marge Novak | on board, a fake sits there too | I counted twice. There's one extra. |
 | mrg_odd_3 | Marge Novak | on board, a fake sits there too | One too many back there. Look again. |
 | mrg_even_1 | Marge Novak | on board, the number is right | All there. Good. |
-| mrg_cocoa_1 | Marge Novak | on board, somebody gave her a cocoa | Thanks, hon. That's better than Lou's. |
+| mrg_cocoa_1 | Marge Novak | on board, somebody gave her a cocoa | Thanks. That's better than Lou's. |
 
 ### Handing over a new thing (19)
 
@@ -2434,6 +2413,17 @@ Decided on 2026-12-25, see `decisions-endless.md`. What Marge says when a trip b
 | hnd_needle | Lou Carter | before trip 16 | Needle and thread. You're going up. |
 | hnd_fuse | Lou Carter | before trip 18 | Spare fuse. Four switches are one too many. |
 | hnd_lock | Lou Carter | before trip 19 | Wheel lock. Ten seconds, straight road only. |
+
+### Badges for the sleeve (4)
+
+In the first break after the trip, in the hall, before anything else is handed over (`Sim/Hand`).
+
+| id | who | when | line |
+|---|---|---|---|
+| hnd_badge_10 | Lou Carter | after trip 10, the boat | Ten trips. That goes on your sleeve. |
+| hnd_badge_25 | Marge | after trip 25, the blimp | Twenty-five. I sewed it myself. |
+| hnd_badge_50 | Arthur Cole | after trip 50, the submarine | Fifty trips. Wear it straight. |
+| hnd_badge_100 | Marge | after trip 100, the bear | A hundred. The storm looks like that. |
 
 ### Lou and his boat (10)
 
@@ -2546,7 +2536,6 @@ Since 2026-12-25 it is not the fakes' own bus any more: `kyuti-story.md`, "Trip 
 | cap_run_07 | caption | Story 1 photo | New trainee helping out. |
 | cap_run_08 | caption | Story 2 photo | Tessa found the lamp. |
 | cap_run_09 | caption | Story 3 photo | She never forgets things. |
-| cap_run_10 | caption | Story 4 photo | Bye, little pinecone. |
 | cap_run_11 | caption | Trip 20 Choice A photo | They waved back. |
 | cap_run_12 | caption | Trip 20 Choice B photo | Full bus tomorrow. |
 | cap_run_31 | caption | Trip 20, they went with the ship | They blinked first. |
@@ -2594,5 +2583,4 @@ Since 2026-12-25 it is not the fakes' own bus any more: `kyuti-story.md`, "Trip 
 | fam_fsh_01 | Come in, the sink makes nice bubbles. | In you swim, we hung shells on the hooks. | Nice kitchen, the oven keeps our seaweed warm. |
 | a_door_01 | Hello driver, I am seven years. | Good day, I am one standard child. | Hello, I would like one normal seat. |
 | a_bus_01 | I enjoy riding inside this yellow bus. | Yes, I am enjoying this dry bus. | Sitting upright is my favorite hobby. |
-| st4_07 | Oh. Land goes up. | Wait, why's land swimming away? | Oh. Dry things float. |
 | t20_rad_next | Good call, crew. Trip twenty-one starts right now. | Well handled, crew. Roll straight into Trip twenty-one. | Nice work, crew. Kettle can wait, Trip twenty-one's up. |

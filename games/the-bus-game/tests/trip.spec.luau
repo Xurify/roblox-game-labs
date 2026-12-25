@@ -97,6 +97,21 @@ return function(t)
 		pass(3)
 		t.eq(trip.phase, "road")
 	end)
+	t.test("the gate waits for a computer that still builds the town, but never for ever", function()
+		local trip, pass = new({ 1 })
+		trip.unbuilt = true
+		drive(trip, 1)
+		pass(10)
+		t.eq(trip.phase, "workshop", "nobody drives into nothing")
+		trip.unbuilt = false
+		pass(1)
+		t.eq(trip.phase, "road")
+		trip, pass = new({ 1 })
+		trip.unbuilt = true
+		drive(trip, 1)
+		pass(Tune.TOWN_WAIT + 4)
+		t.eq(trip.phase, "road", "stuck in the hall")
+	end)
 	t.test("a button that is shown is never refused: windows and curtains from every place in the aisle", function()
 		local trip = new({ 1 })
 		local places = 0
@@ -106,7 +121,7 @@ return function(t)
 				for z = -19, 19, 0.5 do
 					-- the way Hands.luau measures it: the middle of the body is 3 above the floor
 					local d = vector.create(at.X - x, (at.Y - 3) * 0.4, at.Z - z)
-					if vector.magnitude(d) < 9 then
+					if vector.magnitude(d) < 7.6 then -- WINDOW_REACH in Ride.luau
 						places += 1
 						trip:place(1, vector.create(x, 0, z))
 						trip.windows[n].open = true
@@ -1360,14 +1375,14 @@ return function(t)
 		t.eq(trip.phase, "road")
 		t.eq(trip.broken, nil)
 	end)
-	-- ------------------------------------------------------------ the boss and Nikita (docs/people.md)
+	-- ------------------------------------------------------------ the boss and Benno (docs/people.md)
 	t.test(
-		"the boss looks at three real things, a check pays, a cross costs nothing, and Nikita's fate is decided once",
+		"the boss looks at three real things, a check pays, a cross costs nothing, and Benno's fate is decided once",
 		function()
 			for _, how in { "dark", "cocoa", "point", "nothing" } do
 				local trip, pass = go({ 1, 2 }, { trip = if how == "dark" then 5 else 10 })
 				kids(trip)
-				trip.stories.nikita = 3 -- the boss only asks about somebody they have met
+				trip.stories.trainee = 3 -- the boss only asks about somebody they have met
 				trip.troubleDone, trip.dangerDone, trip.stations, trip.nail = true, true, {}, nil
 				trip.bossLeg = trip.leg
 				trip.plan.legs[trip.leg].wave = nil
@@ -1387,13 +1402,13 @@ return function(t)
 						trip:act(2, "use", "boss")
 					elseif how == "point" and step == 170 then
 						trip.members[2].item = nil
-						trip:act(2, "use", "nikita")
+						trip:act(2, "use", "trainee")
 					end
 					for _, e in pass(0.05) do
 						if e[1] == "boss" and e[2].step == "check" then
 							ticks += if e[2].ok then 1 else 0
 							crosses += if e[2].ok then 0 else 1
-						elseif e[1] == "nikita" and (e[2].step == "driver" or e[2].step == "boss") then
+						elseif e[1] == "trainee" and (e[2].step == "driver" or e[2].step == "boss") then
 							t.eq(fate, nil, "only once")
 							fate = e[2].step
 						end

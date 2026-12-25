@@ -1,120 +1,121 @@
 # Checklist
 
-What is in the game, checked against the code of `main` on 2026-12-25. Tick a line only when it is merged.
-- [x] in the game. This says that it is built, not that the owner has seen it and likes it
-- [ ] not in the game yet. *built, waits to be merged* = somebody is building it now, *planned* = agreed, nobody has started
+Checked line by line on 2026-12-25 against the code of `feat/bus-story-badges`, and once more after all branches were joined on `test/bus-all-together`. None of it is in `main` yet.
+- [x] built, and a spec holds its rule. The names after the line are the proof: `trip` = `tests/trip.spec.luau`. It does not say that somebody has seen it in Studio or likes it
+- [ ] not built, or built without a proof. The line says which
 
 ## 1. A trip, start to end
-- [x] Title, five crew animals, start again from trip 1, 6, 11, 16 or 21
-- [x] Let kids on: card with photo, Allow or Stop
-- [x] Drive: wheel, horn, lanes, petrol, two roads to choose from after a trip
-- [x] Bring kids to their door, wake the ones who sleep and lead them by the hand, families at the door
-- [x] The storm behind you as the clock, the storm minute when it catches you
-- [x] Shift review, kids' drawings of you, break at Lou's, shop, next trip
-- [x] Save: coins, parts, log book, drawings, highest trip
-- [x] 1 to 4 players with the same rules, joining in the middle, leaving
-- [ ] School yard: open, with the kids in a line up the path. *built, waits to be merged*
-- [ ] Seats in rows that face forward, like a real bus. *built, waits to be merged*
-- [ ] House number and house colour on card, cap, door and mailbox; no more symbols on caps. *built, waits to be merged*
+- [x] Title, five crew animals, start again from trip 1, 6, 11, 16 or 21. `start`, `stages`, `endless`
+- [x] Let kids on: card with photo, Allow or Stop. `check`, `trip`
+- [x] Drive: wheel, horn, lanes, petrol, two roads to choose from after a trip. `trip`, `strange`
+- [x] Bring kids to their door, wake the ones who sleep and lead them by the hand, families at the door. `trip`, `dropoffs`, `family`
+- [x] The storm behind you as the clock, the storm minute when it catches you. `trip`, `clocks`
+- [x] Shift review, kids' drawings of you, break at Lou's, shop, next trip. `trip`, `profile`
+- [x] Save: coins, parts, log book, drawings, highest trip. `profile`, `vault`
+- [x] 1 to 4 players with the same rules, joining in the middle, leaving. `coop`, `fuzz`
+- [x] School yard: open, with the kids in a line up the path. `line`
+- [x] Seats in rows that face forward, like a real bus. `rows`
+- [x] House number and house colour on card, cap, door and mailbox; no more symbols on caps. `houses`
 
 ## 2. The trips
-- [x] 1 to 5: road, first float at 3, big storm at 5
-- [x] 6 to 10: boat, leaks, fog
-- [x] 11 to 15: boat and submarine
-- [x] 16 to 20: wings, floating kids, the fakes' broken bus at 20
-- [x] 21 and on: nine twists, two at once from 30
-- [x] The day in the sun once per run, trip 13: puddles to splash in, nothing that goes wrong (`tests/sunny.spec`). Not seen in Studio. *built*
+- [x] 1 to 5: road, first float at 3, big storm at 5. `plan`, `difficulty`
+- [x] 6 to 10: boat, leaks, fog. `deep`, `coop`
+- [x] 11 to 15: boat and submarine. `deep`
+- [x] 16 to 20: the blimp (it replaced the wings), floating kids, the second bus at 20. `blimp`, `sky`
+- [x] 21 and on: nine twists, two at once from 30. `twists`, `endless`
+- [x] The day in the sun once per run, trip 13: puddles to splash in, nothing that goes wrong. `sunny`
 
 ## 3. What the kids need
-- [x] Cold, hot, thirsty, scared, fighting, asleep, sick from bends, toilet, blankets that need drying
-- [x] The frozen kid with 25 s on the clock
-- [x] Candy jar, complaints, calls from parents, fines, being fired
-- [x] The kid in the costume who steals
-- [ ] Fish kids with bowls that need water. *built, waits to be merged*
-- [ ] A clean bus: mess stays until somebody cleans it, cleaning up at the end of a shift, a messy bus hurts a little; nobody ever sits on a thing (`feat/bus-clean`, `docs/briefs/clean-bus.md`). *built, waits to be merged*
-- [ ] Kids want to draw: paper, colored pencils, a missing color, bumps that show in the picture (`feat/bus-drawing-time`). *built, waits to be merged*
+- [x] Cold, hot, thirsty, scared, fighting, asleep, sick from bends, toilet, blankets that need drying. `trip`, `ail`
+- [x] The frozen kid with 25 s on the clock. `panel`, `guide`
+- [x] Candy jar, complaints, calls from parents, fines, being fired. `candy`, `calls`
+- [x] The kid in the costume who steals. `plan`, `trip`
+- [x] Fish kids with bowls that need water. `fish`, `bowl`
+- [x] A clean bus: mess stays until somebody cleans it, cleaning up at the end of a shift, a messy bus hurts a little; nobody ever sits on a thing (`feat/bus-clean`, `docs/briefs/clean-bus.md`). `clean`
+- [x] Kids want to draw: paper, colored pencils, a missing color, bumps that show in the picture (`feat/bus-drawing-time`). `drawing`
   - The idea as a picture: `docs/pictures/drawing-time/idea.jpg` (our models, not Studio)
-- [ ] Shivering means cold or sick: look before you help. *built, waits to be merged*
+- [x] Shivering means cold or sick: look before you help. `ail`
 
 ## 4. Fakes
-- [x] False cards, copies of kids on board, things that give them away, hunt, Lost and Found box
-- [ ] "Check card" on the bus, then Grab or Leave. *built, waits to be merged*
-- [ ] The longer a fake rides, the worse it gets: lamps, scared kids, the wheel. *built, waits to be merged*
-- [ ] Better fakes on later trips. *built, waits to be merged*
-- [x] A fake that copies one of the crew, from trip 17 (`tests/copycat.spec`). Not seen in Studio. *built*
+- [x] False cards, copies of kids on board, things that give them away, hunt, Lost and Found box. `plan`, `check`, `reach`
+- [x] "Check card" on the bus, then Grab or Leave. `check`
+- [x] The longer a fake rides, the worse it gets: lamps, scared kids, the wheel. `bold`
+- [x] Better fakes on later trips. `check`, `bold`
+- [x] A fake that copies one of the crew, from trip 17. `copycat`
 
 ## 5. Dangers
-- [x] Hitchhiker, Tapper, fire in the cocoa machine, Lantern Fish, arms around the hull
-- [x] A kinder second answer for the Hitchhiker, the Tapper and the fire
-- [ ] Two problems that want opposite things, such as heat and the Tapper at one window. *built, waits to be merged*
-- [ ] The Substitute, a teacher who wants silence. *planned*
-- [ ] The Other Bus. *planned*
-- [ ] Wet footprints with nobody in them. *planned*
-- [ ] The petrol station that is none. *planned*
-- [ ] The Big Eye. *planned*
-- [ ] The lighthouse that is not one. *planned*
+- [x] Hitchhiker, Tapper, fire in the cocoa machine, Lantern Fish, arms around the hull. `trip`, `deep`
+- [x] A kinder second answer for the Hitchhiker, the Tapper and the fire. `trip`
+- [x] Two problems that want opposite things, such as heat and the Tapper at one window. `clash`
+- [x] The Substitute, a teacher who wants silence. `strange`
+- [x] The Other Bus. `strange`
+- [x] Wet footprints with nobody in them. `strange`
+- [x] The petrol station that is none. `strange`
+- [x] The Big Eye. `strange`
+- [x] The lighthouse that is not one. `strange`
 
 ## 6. The bus and repairs
-- [x] Tree, mud, tyre, steam, jammed things, leaks, lamps, puddles, one extinguisher with a charge
-- [x] Parts that change the bus, paints, the drying rack, second floor
-- [x] Harmless accidents between friends: foam, hats, sitting down when somebody brakes
+- [x] Tree, mud, tyre, steam, jammed things, leaks, lamps, puddles, one extinguisher with a charge. `trip`, `both`
+- [x] Parts that change the bus, paints, the drying rack, second floor. `trip`, `kinds`
+- [x] Harmless accidents between friends: foam, hats, sitting down when somebody brakes. `trip`
 
-- [ ] Control panel beside the wheel: heating for each row of seats (rows A to E), all windows shut with one button. *built, waits to be merged*
-- [ ] The view leans in to the panel instead of opening a separate screen; road, kids and friends stay in sight. *built, waits to be merged*
-- [ ] Power for three things at once; a fourth blows the fuse, and the fuse box is at the back. A fourth place in the shop. *built, waits to be merged*
-- [ ] The red button without a label. *built, waits to be merged*
-- [ ] A frozen kid is thawed on its seat with heating and a blanket, not led to a heater. *built, waits to be merged*
-- [ ] Lock the wheel for ten seconds on a straight road and run back to help. *built, waits to be merged*
-- [ ] Things that roll down the aisle when somebody drives wildly. *built, waits to be merged*
-- [ ] A bored kid who walks to the front to press the red button. *built, waits to be merged*
-- [ ] Lead two kids at once, or one kid between two friends. *built, waits to be merged*
-- [ ] Every longer job works alone and goes about twice as fast with two. *built, waits to be merged*
-- [ ] A plain ceiling: flat round lights, no flags, wooden shelves over the windows. *built, waits to be merged* (PR #46)
-- [ ] The shelves are used: things go up, come down, fall in wild driving. Today they are decoration. *built, waits to be merged*
-- [x] Lights, wipers, door lock and radio on the panel, trips 21, 24, 27, 28 (`tests/cockpit.spec`). Not seen in Studio. *built*
-- [x] Loose things on the roof, from trip 7: one alone ties them down, two in half the time (`tests/roof.spec`). Not seen in Studio. *built*
+- [x] Control panel beside the wheel: heating for each row of seats (rows A to E), all windows shut with one button. `panel`, `dash`
+- [x] The view leans in to the panel instead of opening a separate screen; road, kids and friends stay in sight. `dash`, `lean`
+- [x] Power for three things at once; a fourth blows the fuse, and the fuse box is at the back. A fourth place in the shop. `panel`
+- [x] The red button without a label. `panel`
+- [x] A frozen kid is thawed on its seat with heating and a blanket, not led to a heater. `panel`, `trip`
+- [x] Lock the wheel for ten seconds on a straight road and run back to help. `panel`
+- [x] Things that roll down the aisle when somebody drives wildly. `panel`
+- [x] A bored kid who walks to the front to press the red button. `panel`
+- [x] Lead two kids at once, or one kid between two friends. `paws`, `pair`
+- [x] Every longer job works alone and goes about twice as fast with two. `both`
+- [ ] A plain ceiling: flat round lights, no flags, wooden shelves over the windows. **Built, but no spec looks at the ceiling**; the shelves have theirs: `shelf`
+- [x] The shelves are used: things go up, come down, fall in wild driving. `shelf`
+- [x] Lights, wipers, door lock and radio on the panel. `cockpit`
+- [x] Loose things on the roof, from trip 7: one alone ties them down, two in half the time. `roof`
 
 ## 7. People and story
-- [x] Marge, Lou, June, Arthur Cole the boss who rides along
-- [x] Nikita in the spare raincoat: cover for him or point at him, and what follows
-- [ ] Nikita's visits before that (story 1), so that the decision means something. *built, waits to be merged*
-- [ ] Ira and Tessa from Lantern House (story 2). *built, waits to be merged*
-- [ ] Mrs. Park, who forgets something every time (story 3). *built, waits to be merged*
-- [ ] Rory, who has never seen land (story 4). Comes with the fish kids *built, waits to be merged*
-- [x] Seated kids no longer stick in their coats, no two kids look alike (`feat/bus-kid-models`, #49)
-- [ ] The Kyuti family: Nika, Tavi and Bo are sharks, their sister Lana is a hare (`feat/bus-keller-family`; it contains `feat/bus-shark-kids` and `feat/bus-kid-models`). *built, waits to be merged*
-- [ ] **The story of the game: Nika's family and the kids nobody came for (`docs/kyuti-story.md`). The owner said yes on 2026-12-25.** *built, waits to be merged*
-  - [ ] Elfi, Josie and Benno Buckley, cows, and their parents (`feat/bus-elfi`) *built, waits to be merged*
-  - [ ] The dock, Lana's five favors, Nika, Elfi and the walkie-talkie with the crew's advice, the aliens only the crew believes in, Greta's notebook, the new trip 20 (`feat/bus-kyuti-story`) *built, waits to be merged*
-- [ ] Cats, mice, owls and frogs have no model: 15 of 56 kids never ride (`docs/cast.md`). Being built in `feat/bus-more-kids`. *built, waits to be merged*
+- [x] Marge, Lou, June, Arthur Cole the boss who rides along. `trip`
+- [x] Benno in his bad disguises: the boss asks about him, cover for him or point at him, and what follows. `stories`, `trip`
+- [x] Benno's visits before that, so that the decision means something. `stories`
+- [x] One story at a time: Lana to about trip 10, Elfi and the walkie-talkie to 19, all of them at 20. `stories`
+- [x] Ira and Tessa from Lantern House (story 2). `stories`
+- [x] Mrs. Park, who forgets something every time (story 3). `stories`
+- Gone: the story of the fish kid who has never seen land. Lana has that place (`decisions-story.md`)
+- [x] Seated kids no longer stick in their coats, no two kids look alike (`feat/bus-kid-models`, #49). `faults`, `looks`
+- [x] The Kyuti family: Nika, Tavi and Bo are sharks, their sister Lana is a hare (`feat/bus-keller-family`; it contains `feat/bus-shark-kids` and `feat/bus-kid-models`). `shark`
+- [x] **The story of the game: Nika's family and the kids nobody came for (`docs/kyuti-story.md`). The owner said yes on 2026-12-25.** `kyuti`, `cow`, `stories`
+  - [x] Elfi, Josie and Benno Buckley, cows, and their parents (`feat/bus-elfi`). `cow`
+  - [x] The dock, Lana's five favors, Nika, Elfi and the walkie-talkie with the crew's advice, the aliens only the crew believes in, Greta's notebook, the new trip 20 (`feat/bus-kyuti-story`). `kyuti`, `stories`
+- [x] Cats, mice, owls and frogs have models and ride. `kinds`
 - [x] Who is who, with pictures (`docs/cast/index.html`)
-- [ ] The guide for players, after the game is polished. *later*
-- [ ] Trip 20: the crew decides whether the fakes go home or stay. Today they always fly home. *built, waits to be merged*
-- [ ] The false boss. Its lines are written. *planned*
+- [ ] The guide for players. **Begun** in `manual/`, to be finished when the game is polished
+- [x] Trip 20: the crew decides whether the fakes go home or stay. It was: they always fly home. `stories`, `sky`
+- [x] The false boss. `caller`
 
-All words of the four stories are written (`copy.md`, section 10). All four are told on `test/bus-all-together`, which waits to be merged.
+All words of the stories are written (`copy.md`, section 10).
 
 ## 7b. A nice feeling (the owner, 2026-12-25: yes to all four)
-- [ ] When every kid is content they hum together, tails and feet move, the light gets a little warmer. *built, waits to be merged*
-- [ ] Kids you bring home leave something small in the bus, and it stays. *built, waits to be merged*
-- [ ] One quiet stretch on every trip. *built, waits to be merged*
-- [ ] The goodbye: the kid turns round at the door and waves, a window lights up. *built, waits to be merged*
+- [x] When every kid is content they hum together, tails and feet move, the light gets a little warmer. `cosy`
+- [x] Kids you bring home leave something small in the bus, and it stays. `cosy`
+- [x] One quiet stretch on every trip. `cosy`
+- [x] The goodbye: the kid turns round at the door and waves, a window lights up. `cosy`
 
 ## 8. How hard it is
-- [ ] Trips 4 and 5 can be lost again. *built, waits to be merged* (PR #43)
-- [ ] Nobody has nothing to do for longer than 15 s from trip 3 on. Holds for everybody but the driver, whose longest stretch is 24 to 34 s, and 54 s on the river of trip 3 (`scripts/bored`)
-- [ ] The five ideas of 2026-12-25 (sections 3, 4 and 5). *built, waits to be merged*
+- [x] Trips 4 and 5 can be lost again. (PR #43). `difficulty`
+- [ ] **Not reached.** Nobody has nothing to do for longer than 15 s from trip 3 on. Holds for everybody but the driver, whose longest stretch is 24 to 34 s, and 54 s on the river of trip 3 (`scripts/bored`)
+- [x] The five ideas of 2026-12-25 (sections 3, 4 and 5). `check`, `bold`, `clash`, `drawing`, `ail`
 
 ## 9. Before it goes public
-- [ ] One branch with everything together, to test before anything is merged: `test/bus-all-together`, PR #66, *built, waits to be merged*. What to try: [`try-everything.md`](try-everything.md)
-- [ ] Pictures from Studio of that branch: the driver's seat, the rows, the school yard
-- [x] Settings, keyboard, mouse, touch, gamepad, a calmer camera
+- [ ] One branch with everything together, to test before anything is merged: `test/bus-all-together`, PR #66. **All branches are joined there; nobody has played it to the end in Studio.** What to try: [`try-everything.md`](try-everything.md)
+- [ ] Pictures from Studio of that branch. **Not complete.** Still missing: the driver's seat, the rows, the school yard
+- [x] Settings, keyboard, mouse, touch, gamepad, a calmer camera. `ready`, `lean`, `dash`
 - [ ] The owner plays trips 1 to 20 once and says what is wrong
 - [ ] Four real players on one real server
-- [ ] Badges at trips 10, 25, 50 and 100
+- [x] Badges at trips 10, 25, 50 and 100. `badges`
 - [ ] Icon, pictures, age questions, name: the owner
 - [ ] Decide whether to say that AI helped with the words: the owner
-- [ ] The illustrated manual
+- [ ] The illustrated manual. **Begun**, `manual/index.html`
 
 ## For whoever joins the branches
 (Joined on `test/bus-all-together`; how each point was solved is in [`decisions-together.md`](decisions-together.md).)
@@ -151,7 +152,7 @@ Pictures: `docs/pictures/start/`. The stage screen is a drawing with our real bu
 - **The owner asked whether we need a lobby like Animal Hospital.** Roblox gives servers, invites, chat and the transport between servers. The place itself, the groups and sending a group off are ours to build. We have none: today up to four people whom Roblox puts on one server share one bus. *Accepted by the owner ("Sure. Just get this all to the finish line"):* the bus depot, evening, a row of buses with their doors open. A bus is the group: step in, 2 of 4 shows over the door, sit down and it drives off to a server of its own.
 
 ## Picture review, to fix after the combined version (2026-12-25)
-From [PR #64](https://github.com/Xurify/roblox-game-labs/pull/64), `docs/reviews/2026-12-25-picture-review.md` on its branch. Several pictures were drawn outside Studio or on branches before the merge, so look at each one in the combined version first.
+From [PR #64](https://github.com/Xurify/roblox-game-labs/pull/64), `docs/reviews/2026-12-25-picture-review.md` on its branch. Several pictures were drawn outside Studio or on branches before the merge, so look at each one in the combined version first. `faults`, `bowl`, `portraits`, `houses` and `looks` measure most of them; the look itself is still open.
 - [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Shark parents: upper arms look detached from the shoulders; the mother's hand goes into Bo's cap
 - [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Lana's card portrait shows a brown hare, she is cream with blue overalls. An honest kid would look like a fake
 - [ ] *repaired on `fix/bus-picture-faults`, not seen in Studio:* Lana puts on her bowl: bowl and scarf turn over in front of her face
@@ -174,17 +175,17 @@ Four jobs at the same time, briefs in `docs/briefs/`: `inside-revamp`, `blimp`, 
 ![All of them](pictures/start/stage-all.jpg)
 
 **My proposal, being built** (`briefs/start.md`, `briefs/endless.md`):
-- [ ] Five pictures of our own town made of our own models: evening light, shadows, reflection. Narrow: the bus comes at you; chosen: it turns and the picture opens.
-- [x] Big trip on every fifth trip for ever (25, 30, 35 ...), taking turns; the next five trips on the board at the depot.
-- [x] Quiet trips between big ones; harder in steps that level off.
-- [x] A person hands over each new tool, no window with text.
-- [x] Stories have a first and a last trip. Nika's family to about 20, then small ones of 3 to 5 trips.
-- [x] Best trip on the slip at the end and on the stage screen; a painted number on the bus every ten trips.
+- [x] Five pictures of our own town made of our own models: evening light, shadows, reflection. Narrow: the bus comes at you; chosen: it turns and the picture opens. `stages`
+- [x] Big trip on every fifth trip for ever (25, 30, 35 ...), taking turns; the next five trips on the board at the depot. `endless`
+- [x] Quiet trips between big ones; harder in steps that level off. `endless`
+- [x] A person hands over each new tool, no window with text. `endless`
+- [x] Stories have a first and a last trip. Nika's family to about 20, then small ones of 3 to 5 trips. `endless`, `stories`
+- [x] Best trip on the slip at the end and on the stage screen; a painted number on the bus every ten trips. `endless`, `stages`
 
-The ticked ones are built on `feat/bus-endless` and tested by simulated crews, not seen in Studio: [decisions-endless.md](decisions-endless.md).
+Built and tested by simulated crews, not seen in Studio: [decisions-endless.md](decisions-endless.md).
 
 **Already there:** no last trip, one new thing a trip, big storm on every fifth trip, surprises from 21.
 **Storm (the owner, 2026-12-25: "Let's do with 1"):**
-- [ ] The storm is a cloud bear that shows itself bit by bit: weather first, the bear on every fifth trip, inside it at 20. Story and reveal: yes from the owner. Build after the first test: [decisions-storm.md](decisions-storm.md)
+- [x] The storm is a cloud bear that shows itself bit by bit: weather first, the bear on every fifth trip, inside it at 20. Story and reveal: yes from the owner. Built: [decisions-storm.md](decisions-storm.md). `bear`; the inside at 20 (`client/Storm/Within`) has no spec
 
 **Not taken over:** only more and denser trouble for ever, and starting from the first shift again each time (we have stages).

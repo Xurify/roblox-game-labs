@@ -251,12 +251,12 @@ One table in code: `Small.WHEN`. "Planned" is when it should end, "measured" is 
 | Story | Who | From | Planned end | Measured | Last scene | What stays |
 |---|---|---|---|---|---|---|
 | Sightings | everybody on board | 3 | 20 | 21 | nine in line | nothing |
-| **Nika** | Nika, Elfi, Josie | 8 | 16 | 17 to 22 | Josie is told | a photo at Lou's |
-| Lana | Lana | 2 | 24 | 25 | a lamp on the dark door | a drawing in the bus |
-| Greta | Greta | 5 | 26 | 26 | last year's class | a drawing in the bus |
+| **Nika** | Nika, Elfi, Josie | 10 | 19 | 17 to 19 | Josie is told | a photo at Lou's |
+| Lana | Lana | 2 | 10 | 9 to 19 | a lamp on the dark door | a drawing in the bus |
+| Greta | Greta | 21 | 26 | 31 | last year's class | a drawing in the bus |
 | Benno | Benno | 21 | 21 | 21 | his own door | he rides again |
-| Nikita | Nikita | 2 | 40 | 40 | the boss asks, at the inspection | cap or pencil |
-| **Lou's boat** | Lou, Mrs. Park, Albert | 22 | 30 | 35 | once around the lake, at five in the morning | its name, "Nearly", on the hull |
+| Benno in disguise | Benno | 2 | 10 or 15 | 19 | the boss asks, at the inspection | cap or pencil |
+| **Lou's boat** | Lou, Mrs. Park, Albert | 22 | 30 | 33 | once around the lake, at five in the morning | its name, "Nearly", on the hull |
 | **Marge's pigeon** | Marge, Mrs. Park | 22 | 36 | 42 | three on the shelf | a nest of blue wool |
 | Ira | Ira, Tessa | 1 | 42 | 48 | under one blanket | a paper lantern |
 | **The old ticket** | Arthur Cole, Albert | 22 | 48 | 55 | home for soup | the ticket |
@@ -269,7 +269,7 @@ The boat, the pigeon and the ticket are new and written completely, four steps e
 | Decided here | Why | How strong | Against it |
 |---|---|---|---|
 | After 20 one story at a time, a begun one goes on first | the brief | **Owner**, spec | |
-| Nikita goes on beside the others | he belongs to the inspection on 40 | Guess | so it is not quite "one at a time" |
+| Benno in disguise comes beside the thread, before trip 20 | nobody has to follow him, he is a joke at the door | Guess | so it is not quite "one at a time" |
 | When all are told, Marge has six lines about how everybody is now, every other trip | "other small moments take their place" | Guess for the number | only six. Then they come round again |
 | The furthest player on board counts | the brief. Nobody misses the end | **Owner**, spec | a new friend may see a last scene without its beginning |
 

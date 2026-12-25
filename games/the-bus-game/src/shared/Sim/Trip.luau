@@ -243,6 +243,7 @@ export type Trip = {
 	squeakAt: number,
 	frontAt: number,
 	backAt: number,
+	motherAt: number?, -- trip 1: when Nika's mother says her second line
 	rushLeg: number,
 	stopWaveBy: { [number]: boolean },
 	emptyChoreAt: number,
@@ -1094,6 +1095,12 @@ local function courage(self: Trip, dt: number)
 		end
 	end
 	curled(self, dt)
+	if self.motherAt and self.t > self.motherAt then
+		self.motherAt = nil
+		if self.phase == "stop" then
+			say(self, "fam_shk_04", "family")
+		end
+	end
 	-- the light goes on again by itself, so nobody can leave the others in the dark
 	if self.litAt and self.t > self.litAt and not (self.danger and self.danger.id == "lanternfish") then
 		self.litAt, self.lit = nil, true
@@ -1711,7 +1718,7 @@ local function buckleys(self: Trip)
 	local sister = together(self, r)
 	local can = {}
 	-- what she tells everybody, what Josie makes of it, and how long Elfi waits before she says "Right."
-	local claim, answer_, slow = Kyuti.claim(self.stories.nika or 0, self.choice)
+	local claim, answer_, slow = Kyuti.claim(self.stories.nika or 0, self.choice, self.plan.trip)
 	if r.rider.kid == ELFI then
 		if claim and (self.plan.seed + self.plan.trip) % 3 == 0 then
 			table.insert(can, claim)
@@ -2890,7 +2897,13 @@ local function stopStep(self: Trip)
 			local home = stop.home or "lantern"
 			goHome(self, r, home, true)
 			self.offAt = t + self.tune.OFF
-			if not self.greeted and not r.alien then
+			if self.plan.trip == 1 and home == "fam_16" and not self.greeted and not r.alien then
+				-- the first evening: here one meets the family of the story. Their mother calls both by name, and then she says
+				-- something to you
+				self.greeted = true
+				self.motherAt = t + 4.2
+				say(self, "fam_shk_03", "family")
+			elseif not self.greeted and not r.alien then
 				self.greeted = true
 				local late = self.lead < 25
 				local fish = not late and not self.plan.all and Town.HOMES[home] ~= nil and Town.HOMES[home].wet == true
@@ -3796,7 +3809,9 @@ local function workshopStep(self: Trip)
 	end
 	pieces(self, "rest")
 	if self.ropeAt then
-		if self.t > self.ropeAt then
+		-- the gate stays down until everybody has a town to drive into, but nobody waits for ever (`unbuilt`: server/Trip)
+		local wait = if (self :: any).unbuilt then self.tune.TOWN_WAIT else 0
+		if self.t > self.ropeAt + wait then
 			self.ropeAt = nil
 			legStart(self, 1)
 		end
@@ -4494,7 +4509,7 @@ local function use(self: Trip, m: Member, job: string)
 			charges(self)
 		end
 	elseif kind == "window" and n and self.windows[n] then
-		if not near(self, m, bus.WINDOWS[n].at.Position, 5) then
+		if not near(self, m, bus.WINDOWS[n].at.Position, 4) then
 			return no()
 		end
 		local d = self.danger
@@ -4523,7 +4538,7 @@ local function use(self: Trip, m: Member, job: string)
 			end
 		end
 	elseif kind == "curtain" and n and self.windows[n] then
-		if not near(self, m, bus.WINDOWS[n].at.Position, 5) then
+		if not near(self, m, bus.WINDOWS[n].at.Position, 4) then
 			return no()
 		end
 		if self.danger and self.danger.n == n then

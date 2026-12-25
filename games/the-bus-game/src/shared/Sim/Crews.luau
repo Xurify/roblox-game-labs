@@ -1716,6 +1716,17 @@ function Bot.tasks(self: Bot): { Task }
 			end, 1)
 		end
 	end
+	-- somebody in the coat of the boss: who looks closely sees what is wrong with it, the others do as they are told
+	local caller = (trip :: any).caller
+	if caller and caller.open and phase == "stop" then
+		local at = Stories.spots(bus).door
+		add("caller", at, 12.5, function() -- he stands beside the line: before the next card
+			Bot.go(self, at, 5)
+			local fake = caller.look > 1 and self.rng:chance(self.style.know)
+			Bot.act(self, "use", if fake then "caller:no" else "caller:yes")
+			sleep(self, 0.4)
+		end, 1)
+	end
 	-- trip 20: the second bus
 	local wreck = (trip :: any).wreck
 	if wreck and wreck.step == "choose" and phase == "stop" then

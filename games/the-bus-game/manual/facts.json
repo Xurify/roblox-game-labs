@@ -299,11 +299,11 @@
   "line": 157,
   "says": "Tune.BOSS_COCOA = 10"
  },
- "nikita_from": {
+ "trainee_from": {
   "value": 10,
   "file": "games/the-bus-game/src/shared/Sim/Tune.luau",
   "line": 158,
-  "says": "Tune.NIKITA_FROM = 10"
+  "says": "Tune.TRAINEE_FROM = 10"
  },
  "thief_from": {
   "value": 3,

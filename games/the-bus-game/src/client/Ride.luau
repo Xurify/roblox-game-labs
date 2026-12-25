@@ -85,7 +85,7 @@ local bolting: { [string]: string } = {}
 local cards: { [number]: number } = {} -- id -> spot
 local trouble: any = nil
 local troubleRoll: any = nil
-local visitors: { [string]: any } = {} -- the boss and Nikita, while they ride along
+local visitors: { [string]: any } = {} -- the boss and Benno, while they ride along
 local repair: any = nil -- what lies beside the broken bus
 local station: any = nil -- the gas station in sight
 local stationRoll: any = nil
@@ -522,6 +522,10 @@ local function syncCrew()
 			c.item = m.item
 			call(c.c, "carry", seen(m.user, m.item))
 		end
+		if c and c.badge ~= m.badge then
+			c.badge = m.badge
+			call(c.c, "badges", m.badge or 0)
+		end
 		if c and c.hat ~= m.hat then
 			c.hat = m.hat
 			call(c.c, "hat", m.hat == true)
@@ -711,6 +715,7 @@ local function build(i: number, remaining: { [number]: boolean }?, where: number
 		x1 = BusPlan.STOP.x1,
 		z0 = BusPlan.STOP.z0,
 		z1 = BusPlan.STOP.z1,
+		hole = (place :: any).hole, -- it has a lake of its own
 		z = function(): number
 			return away(at).Z
 		end,
@@ -1074,6 +1079,12 @@ local function everything(d: any)
 	end
 	call(D.road, "setSink", (BusPlan.SINK :: any)[state.water or "dry"], 0)
 	call(D.bus, "blimp", SkyWay.visits(plan.trip))
+	local swims = false
+	for _, l in plan.legs do
+		local to = if l.change then l.change.to else l.water
+		swims = swims or to == "boat" or to == "roofs" or l.water == "boat" or l.water == "roofs"
+	end
+	D.bus.swims = swims
 	call(D.bus, "aloft", state.blimp, state.sacks)
 	call(hatch, "clear")
 	behind = nil
@@ -2931,7 +2942,7 @@ function hear.ready()
 	D.kit.sound("kettle_ready")
 	D.kit.moment("ready", {})
 end
--- ---------------------------------------------------------------- Arthur Cole and Nikita
+-- ---------------------------------------------------------------- Arthur Cole and Benno
 local function visitor(name: string, kind: string, at: Vector3, look: number?): any
 	local v = visitors[name]
 	if not v then
@@ -2952,14 +2963,14 @@ local function leaves(name: string)
 		end, 7)
 	end
 end
-local NIKITA = v3(2.2, 0, 1)
+local TRAINEE = v3(2.2, 0, 1)
 function hear.boss(d)
 	if d.step == "on" then
 		visitor("boss", "heron", v3(0, 0, -14))
-		if d.nikita then
-			visitor("nikita", "nikita", NIKITA, 4) -- in the spare raincoat
-		elseif state.nikita == "boss" then
-			visitor("nikita", "nikita", v3(0, 0, -17), 5) -- his assistant, with a tiny clipboard
+		if d.trainee then
+			visitor("trainee", "trainee", TRAINEE, 4) -- in the spare raincoat
+		elseif state.trainee == "boss" and state.helper then
+			visitor("trainee", "trainee", v3(0, 0, -17), 5) -- his assistant, with a tiny clipboard
 		end
 		D.kit.sound("boss_on", BusPlan.IN)
 		state.boss = d
@@ -2990,26 +3001,29 @@ function hear.boss(d)
 	end
 	D.kit.moment("boss", d)
 end
-function hear.nikita(d)
+function hear.trainee(d)
 	if d.step == "driver" or d.step == "boss" then
-		state.nikita = d.step
+		state.trainee, state.helper = d.step, true
 		-- he waves and goes with the boss, or he stays for good and salutes
 		if d.step == "boss" then
-			call(visitors.nikita, "wave")
+			call(visitors.trainee, "wave")
 		else
-			call(visitors.nikita, "start", "salute", 1.6)
+			call(visitors.trainee, "start", "salute", 1.6)
 		end
 	elseif d.step == "helps" then
-		local v = visitors.nikita
+		local v = visitors.trainee
 		if v then
-			call(v, "walk", { v3(0, 0, NIKITA.Z), v3(0, 0, BusPlan.TEA.Z - 4) }, function()
-				call(v, "walk", { NIKITA }, nil, 6)
+			call(v, "walk", { v3(0, 0, TRAINEE.Z), v3(0, 0, BusPlan.TEA.Z - 4) }, function()
+				call(v, "walk", { TRAINEE }, nil, 6)
 			end, 6)
 		end
-		D.kit.sound("nikita_helps", BusPlan.MUGS[d.n])
+		D.kit.sound("trainee_helps", BusPlan.MUGS[d.n])
 	end
 	call(tale, "decided")
-	D.kit.moment("nikita", d)
+	D.kit.moment("trainee", d)
+end
+function hear.caller(d)
+	call(tale, "caller", d)
 end
 function hear.marge(d)
 	call(tale, "marge", d)
@@ -3085,11 +3099,11 @@ function hear.guests()
 		end
 		return
 	end
-	if state.nikita == "driver" and not visitors.nikita then
-		visitor("nikita", "nikita", NIKITA, 4)
+	if state.trainee == "driver" and state.helper and not visitors.trainee then
+		visitor("trainee", "trainee", TRAINEE, 4)
 	end
 	if state.phase == "stop" then
-		call(visitors.nikita, "start", "salute", 1.6)
+		call(visitors.trainee, "start", "salute", 1.6)
 	end
 end
 -- the bus itself breaks. It limps until somebody gets out and repairs it
@@ -3721,6 +3735,7 @@ local function lacks(what: string, n: number): boolean
 	end
 	return false
 end
+local WINDOW_REACH = 7.6 -- from the middle of the aisle to either side, not from the next row but one
 local function offers(): { [string]: any }
 	local list: { [string]: any } = {}
 	if not state or not Ride.playing or os.clock() < sticky then
@@ -4240,14 +4255,14 @@ local function offers(): { [string]: any }
 			and dangerInfo.n == n
 		if w.curtain and not tapped and hot[BusPlan.WINDOWS[n].row] then
 			-- no air comes through a shut curtain: that first
-			add("curtain:" .. n, at, "curtain_open", { range = 9, near = 0.11 })
+			add("curtain:" .. n, at, "curtain_open", { range = WINDOW_REACH, near = 0.11 })
 		elseif w.open then
-			add("window:" .. n, at, "window_shut", { range = 9, near = 0.08 })
+			add("window:" .. n, at, "window_shut", { range = WINDOW_REACH, near = 0.08 })
 		elseif tapped and ON.kind and item == "blanket" then
 			-- only the picture of a blanket: nobody tells you what it does
 			add("kind:tapper", at, "blanket_take", {
 				near = 0.2,
-				range = 9,
+				range = WINDOW_REACH,
 				alt = {
 					icon = "curtain_shut",
 					act = function()
@@ -4258,7 +4273,7 @@ local function offers(): { [string]: any }
 		elseif tapped then
 			add("curtain:" .. n, at, "curtain_shut", {
 				near = 0.2,
-				range = 9,
+				range = WINDOW_REACH,
 				alt = {
 					icon = "window_open",
 					act = function()
@@ -4271,10 +4286,10 @@ local function offers(): { [string]: any }
 			local cloth = if w.curtain then "curtain_open" else "curtain_shut"
 			local warm = hot[BusPlan.WINDOWS[n].row]
 			if state.phase == "caught" or wave then
-				add("curtain:" .. n, at, cloth, { range = 9, near = -0.12, straight = true })
+				add("curtain:" .. n, at, cloth, { range = WINDOW_REACH, near = -0.12, straight = true })
 			elseif warm then
 				add("window:" .. n, at, "window_open", {
-					range = 9,
+					range = WINDOW_REACH,
 					near = 0.1,
 					alt = {
 						icon = cloth,
@@ -4285,7 +4300,7 @@ local function offers(): { [string]: any }
 				})
 			elseif item ~= "extinguisher" then
 				add("curtain:" .. n, at, cloth, {
-					range = 9,
+					range = WINDOW_REACH,
 					near = -0.12,
 					straight = true,
 					alt = {
@@ -4301,7 +4316,7 @@ local function offers(): { [string]: any }
 	Offers.add(add, { state = state, item = item, within = within, trip = plan.trip, view = shelf })
 	if within and not item and cosy and phase == "road" then
 		for n in cosy.panes do
-			add("pane:" .. n, BusPlan.WINDOWS[n].at.Position, "wipe", { range = 9, near = 0.04 })
+			add("pane:" .. n, BusPlan.WINDOWS[n].at.Position, "wipe", { range = WINDOW_REACH, near = 0.04 })
 		end
 	end
 	if within and phase ~= "workshop" and cosy and cosy.sketch then
@@ -4380,8 +4395,8 @@ local function offers(): { [string]: any }
 			return visitors.boss and position({ f = visitors.boss } :: any) + v3(0, 3, 0) or nil
 		end, "cocoa_give", { range = 9, near = 0.12 })
 	end
-	if visitors.nikita and state.boss and state.boss.who and not state.nikita and not item then
-		add("nikita", NIKITA + v3(0, 2, 0), "point", { range = 12, near = 0.1 })
+	if visitors.trainee and state.boss and state.boss.who and not state.trainee and not item then
+		add("trainee", TRAINEE + v3(0, 2, 0), "point", { range = 12, near = 0.1 })
 	end
 	if ON.kind and dangerInfo and dangerInfo.step == "here" and not dangerInfo.kind then
 		if dangerInfo.id == "hitchhiker" and item == "cocoa" then
@@ -4717,7 +4732,7 @@ function Ride.step(dt: number)
 	call(tale, "step", dt, speed)
 	for name, v in visitors do
 		call(v, "step", dt)
-		if name == "nikita" and not visitors.boss and state.nikita ~= "driver" then
+		if name == "trainee" and not visitors.boss and state.trainee ~= "driver" then
 			leaves(name)
 		end
 	end

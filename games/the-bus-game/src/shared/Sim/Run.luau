@@ -8,6 +8,7 @@ book, ends and begins runs. Everything else goes to Sim/Trip. No Roblox globals:
   run:act(user, topic, a, b), run:feel(...), run:place(user, at)
   run:step(dt) -> events        as Trip.step
   run.changed(user, data)       set it: this profile has to be saved ]]
+local Caller = require("./Caller")
 local Config = require("../Config")
 local Hand = require("./Hand")
 local Mess = require("./Mess")
@@ -57,12 +58,13 @@ export type Run = {
 	bolting: { [string]: Bolting },
 	held: string?,
 	star: Star.Drawing?, -- whose drawing hangs in the bus and who wears the golden button
+	had: { [string]: boolean }, -- the false boss and the real one at the school, once each in a run (Sim/Caller)
 	strange: boolean, -- not everybody on board is somebody's friend
 	meet: string?, -- the tester wants this danger on the first road
 	leaveAt: number?, -- so the break has an end
 	seenWater: boolean?, -- somebody of this crew knows the lever already: no cloth lies over it (Sim/Cloth)
 	missing: { any }, -- what the kid in the costume took with it, until the run ends
-	nikita: string?, -- what this crew decided about him: "driver" or "boss"
+	trainee: string?, -- what this crew decided about him: "driver" or "boss"
 	fuel: number?, -- the tank, from trip to trip
 	friends: { [string]: boolean }, -- the dangers that got a kind answer in this run
 	twist: string?, -- the tester panel wants this one ("" = none)
@@ -102,6 +104,7 @@ function Run.new(env: any): Run
 	self.lead, self.road, self.kids = self.tune.LEAD, "easy", 0
 	self.bolting, self.missing, self.friends = {}, {}, {}
 	self.strange, self.keeps, self.dirt = false, {}, {}
+	self.had = {}
 	Run.prepare(self)
 	return self
 end
@@ -266,8 +269,8 @@ function Run.testKeeps(self: Run, user: number, how: string)
 	tell(self, "keeps", { list = self.keeps })
 end
 
--- the bus stands in the workshop, the next trip is written on the door
-function Run.prepare(self: Run)
+-- the bus stands in the workshop, the next trip is written on the door. dice: another trip of the same number, just as hard
+local function plan_(self: Run, dice: number)
 	local all, small, paint, reached = parts(self)
 	local people = 0
 	local new = #self.list == 0
@@ -289,7 +292,7 @@ function Run.prepare(self: Run)
 		})
 	else
 		plan, secret = Plan.make({
-			seed = self.seed + self.stage * 13,
+			seed = self.seed + self.stage * 13 + dice * 7907,
 			trip = self.number,
 			players = math.max(people, 1),
 			parts = all,
@@ -314,7 +317,7 @@ function Run.prepare(self: Run)
 	end
 	plan.ahead = Twists.ahead(Rng, self.seed + self.stage * 13, self.number)
 	local told = Stories.crew(self.list)
-	self.nikita = told.nikita
+	self.trainee = told.trainee
 	self.seenWater = self.seenWater or old ~= nil and (old :: any).cloth == false
 	for _, o in self.list do
 		self.seenWater = self.seenWater or o.data.best >= (self.env.tune or Tune).CLOTH_TILL
@@ -349,7 +352,7 @@ function Run.prepare(self: Run)
 		friends = self.friends,
 		calls = self.calls,
 		fuel = self.fuel,
-		nikita = told.nikita,
+		trainee = told.trainee,
 		stories = told.steps,
 		fakes = told.fakes,
 		force = self.force,
@@ -359,6 +362,8 @@ function Run.prepare(self: Run)
 		saw = if old and old.finished then (old :: any).saw else nil,
 		lastly = if old and old.finished then (old :: any).lastly else nil,
 		told = self.told == self.number,
+		-- nobody false calls on the day in the sun
+		caller = if plan.sunny == true then nil else Caller.who(self.seed, self.number, self.had, self.tune),
 		gift = self.gift,
 		keep = keeps(self),
 		dirt = dirtHere(self, all),
@@ -369,7 +374,6 @@ function Run.prepare(self: Run)
 		seenWater = self.seenWater,
 	})
 	self.trip = trip
-	self.lou = nil
 	trip.warm = warm
 	-- whoever sits at the wheel stays there
 	if old and old.driver and trip.members[old.driver] then
@@ -392,6 +396,19 @@ function Run.prepare(self: Run)
 			trip.rack = old.rack or trip.rack
 		end
 	end
+end
+-- Elfi's thread has nine trips to end before trip 20. When her next step has no room on this trip, others are drawn
+Run.DRAWS = 5
+function Run.prepare(self: Run)
+	local old = self.trip
+	for dice = 0, Run.DRAWS do
+		self.trip = old
+		plan_(self, dice)
+		if self.force or not Stories.waits(self.trip) then
+			break
+		end
+	end
+	self.lou = nil
 end
 
 local function waits(self: Run): boolean
@@ -416,8 +433,15 @@ local function record(self: Run, o: One): any
 end
 -- somebody stands at the door and holds something out, to this player only
 local function handed(self: Run, o: One): string?
-	local g = if waits(self) and not o.bot then Hand.next(self.number, o.data.given) else nil
+	local g = if waits(self) and not o.bot then Hand.next(self.number, o.data.given, o.data.best) else nil
 	return g and g.id
+end
+-- the badges on everybody's sleeve belong to the player, not to the trip: they are written into every list of the crew
+local function wears(self: Run, list: { any })
+	for _, m in list do
+		local o = Run.one(self, m.user)
+		m.badge = if o then Hand.badges(o.data.given) else 0
+	end
 end
 function Run.hello(self: Run, user: number)
 	local o = Run.one(self, user)
@@ -426,6 +450,7 @@ function Run.hello(self: Run, user: number)
 	end
 	local state = self.trip:state()
 	state.coins = o.data.coins
+	wears(self, state.crew)
 	state.star = self.star
 	state.keeps = self.keeps
 	state.begun = self.begun
@@ -590,6 +615,7 @@ end
 
 function Run.begin(self: Run, stage: number)
 	self.begun += 1
+	self.had = {}
 	self.stage, self.number, self.caught, self.kids = stage, stage, 0, 0
 	self.learns = false
 	self.lead, self.road = self.tune.LEAD, "easy"
@@ -675,11 +701,11 @@ local function remark(trip: any): any
 		return { by = "marge", id = "rep_acc_" .. string.sub(what, 5) }
 	end
 	if trip.bossSaid then
-		-- he rode along: his line, and Nikita's in crayon under it when he is the assistant
+		-- he rode along: his line, and Benno's in crayon under it when he is the assistant
 		return {
 			by = "boss",
 			id = string.format("rep_boss_%s_%d", trip.bossSaid, trip.rng:int(1, 3)),
-			crayon = if trip.nikita == "boss" then "rep_nikita_" .. trip.rng:int(1, 4) else nil,
+			crayon = if trip.trainee == "boss" and trip.helper then "rep_trainee_" .. trip.rng:int(1, 4) else nil,
 		}
 	end
 	return { by = "marge", id = string.format("rep_marge_%s_%d", what, trip.rng:int(1, 3)) }
@@ -771,6 +797,7 @@ function Run.act(self: Run, user: number, topic: any, a: any, b: any)
 			o.data.given[g.id] = true
 			self.changed(user, o.data)
 			tell(self, "hand", { id = handed(self, o), took = g.id }, user)
+			trip:crew() -- a badge is seen at once
 		else
 			tell(self, "no", { job = a }, user)
 		end
@@ -897,6 +924,12 @@ function Run.step(self: Run, dt: number): { any }
 		if e[1] == "story" and e[2].step == "done" then
 			self.told = self.number
 		end
+		if e[1] == "crew" then
+			wears(self, e[2].list)
+		end
+		if e[1] == "caller" and e[2].step == "on" then
+			self.had[if e[2].look == 1 then "real" else "false"] = true
+		end
 		if e[1] == "kind" and e[2].id ~= "burnt" then
 			-- the empty half of its page in the log book
 			for _, o in self.list do
@@ -958,7 +991,7 @@ function Run.step(self: Run, dt: number): { any }
 	if before == "workshop" and trip.phase == "road" then
 		for _, o in self.list do
 			-- whoever stood there has put it on the bus
-			if not o.bot and Hand.all(self.number, o.data.given) then
+			if not o.bot and Hand.all(self.number, o.data.given, o.data.best) then
 				self.changed(o.user, o.data)
 			end
 			tell(self, "hand", {}, o.user)

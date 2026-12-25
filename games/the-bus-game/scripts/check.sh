@@ -22,14 +22,12 @@ types() {
 	step sourcemap rojo sourcemap default.project.json -o sourcemap.json &&
 		step types luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions=@roblox="$DEFS" --no-strict-dm-types src
 }
-# the specs, split over six processes
+# the specs, in 24 small parts, never more than 8 at a time: no part keeps the others waiting
 specs() {
-	local pids=() bad=0
-	for i in 0 1 2 3 4 5; do
-		lune run tests/run "$SLUG" "$i" 6 >"$dir/part$i" 2>&1 &
-		pids+=($!)
-	done
-	for p in "${pids[@]}"; do wait "$p" || bad=1; done
+	local bad=0 at_once
+	at_once=$(nproc 2>/dev/null || echo 6)
+	[ "$at_once" -gt 8 ] && at_once=8
+	seq 0 23 | dir="$dir" SLUG="$SLUG" xargs -P "$at_once" -I{} sh -c 'lune run tests/run "$SLUG" {} 24 >"$dir/part{}" 2>&1' || bad=1
 	cat "$dir"/part*
 	awk '/^tests:/ { p += $2 } END { print "all tests: " p " passed" }' "$dir"/part*
 	return $bad

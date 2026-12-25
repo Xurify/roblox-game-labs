@@ -117,7 +117,7 @@ All pictures were taken in the running game. Nothing was painted in.
 </p>
 <p>
 <img src="docs/pictures/scenes/arthur-cole.jpg" width="49.2%" alt="Arthur Cole, the boss, checks the bus.">
-<img src="docs/pictures/scenes/nikita.jpg" width="49.2%" alt="Nikita in his yellow raincoat, with the crew and the boss behind him.">
+<img src="docs/pictures/badges/benno-disguises.jpg" width="49.2%" alt="The trainee in his five disguises.">
 </p>
 
 ### Playing together
@@ -133,7 +133,7 @@ All pictures were taken in the running game. Nothing was painted in.
 | | |
 |---|---|
 | Kids | hares, snow foxes, hedgehogs, ducklings, cats, mice, owls, frogs and cows, each with parents of the same kind |
-| Grown-ups | Marge on the radio, Lou in the workshop, Arthur Cole the boss, and Nikita, a fake with terrible disguises who only wants to be a bus driver |
+| Grown-ups | Marge on the radio, Lou in the workshop, Arthur Cole the boss, and a trainee with terrible disguises who only wants to be a bus driver |
 | Dangers | the hitchhiker, somebody tapping at the window, a kitchen fire, a kid in a costume who steals from the bus |
 | Parts to buy | 13, from a bell for 20 coins to a wide door for 360 |
 
@@ -143,7 +143,7 @@ All pictures were taken in the running game. Nothing was painted in.
 |---|---|
 | 6 to 10 | the bus is a boat |
 | 11 to 15 | the bus is a submarine (half-fish kids are planned, not built yet) |
-| 16 to 20 | playable: the bus hangs under a blimp sewn from raincoats and curtains, houses hang in the air, and on trip 20 you mend the fakes' own school bus |
+| 16 to 20 | playable: the bus hangs under a blimp sewn from raincoats and curtains, houses hang in the air, and on trip 20 you mend the second bus |
 
 ## Open it
 

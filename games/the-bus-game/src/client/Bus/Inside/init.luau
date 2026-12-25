@@ -107,8 +107,8 @@ type Self = typeof(setmetatable(
 	Inside
 ))
 
-local WARM = Color3.fromRGB(255, 212, 158)
-local HONEY = Color3.fromRGB(255, 200, 138)
+local WARM = Color3.fromRGB(255, 236, 208)
+local HONEY = Color3.fromRGB(255, 222, 180)
 local SNUG = Color3.fromRGB(176, 104, 44) -- the same on a glowing surface, which comes out brighter than its colour
 
 function Inside.new(parent: Instance): Self

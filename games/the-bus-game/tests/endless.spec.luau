@@ -306,11 +306,11 @@ return function(t)
 	)
 	t.test("after trip 20 the boss comes only when it is his turn, and then he looks twice", function()
 		for trip = 21, 80 do
-			local x = make(trip, trip * 13, 1, { nikita = "driver" })
+			local x = make(trip, trip * 13, 1, { trainee = "driver" })
 			t.eq(x.bossLeg ~= nil, trip % 20 == 0, "trip " .. trip)
 		end
 		for trip = 5, 20, 5 do
-			t.ok(make(trip, trip * 13, 1, { nikita = "driver" }).bossLeg, "as always on trip " .. trip)
+			t.ok(make(trip, trip * 13, 1, { trainee = "driver" }).bossLeg, "as always on trip " .. trip)
 		end
 		local on = 0
 		for seed = 1, 4 do
@@ -330,7 +330,7 @@ return function(t)
 		-- on some trips there is only one road free enough for him
 		local twice = 0
 		for seed = 1, 60 do
-			local x = make(40, seed * 13, 1, { nikita = "driver" })
+			local x = make(40, seed * 13, 1, { trainee = "driver" })
 			local first = x.bossLeg
 			x.leg, x.again, x.bossLeg = first, false, nil
 			Trip.PIECES.boss.plan(x)
@@ -503,16 +503,22 @@ return function(t)
 	-- whole careers without driving: each trip is planned, and what is planned gets told
 	local function career(seed, from, till, kept, each)
 		for number = from, till do
-			local x = make(number, seed * 7 + (number - 1) // 5 * 65, seed % 4 + 1, {
-				stories = kept.stories,
-				nikita = kept.nikita,
-				choice = kept.choice,
-				lastly = kept.lastly,
-				fakes = number > 20 and "back" or nil,
-			})
+			local x
+			for dice = 0, Run.DRAWS do -- as Run.prepare does it
+				x = make(number, seed * 7 + (number - 1) // 5 * 65 + dice * 7907, seed % 4 + 1, {
+					stories = kept.stories,
+					trainee = kept.trainee,
+					choice = kept.choice,
+					lastly = kept.lastly,
+					fakes = number > 20 and "back" or nil,
+				})
+				if not Stories.waits(x) then
+					break
+				end
+			end
 			kept.lastly = nil
 			if x.bossLeg and Stories.asks(x) then
-				kept.nikita = "driver"
+				kept.trainee = "driver"
 			elseif x.tale then
 				local id, n = x.tale.id, x.tale.n
 				kept.stories[id], kept.lastly = n, id
@@ -521,40 +527,36 @@ return function(t)
 			end
 		end
 	end
-	t.test(
-		"Nika's story ends by about trip 20, then the small ones follow one at a time and all of them end",
-		function()
-			local ends, late = {}, 0
-			for seed = 1, 40 do
-				local kept = { stories = { ira = 1 } }
-				local open
-				career(seed, 2, 75, kept, function(number, id, n)
-					if id == "nika" and n == 6 then
-						table.insert(ends, number)
-					end
-					if number > 20 and not Small.FAMILY[id] and not Small.ASIDE[id] then
-						t.ok(not open or open == id, `{id} begins while {open} is not told`)
-						open = if n < Stories.many(id) then id else nil
-					end
-					t.ok(not Small.LIST[id] or number > 20)
-				end)
-				for id in Small.LIST do
-					late += (kept.stories[id] or 0) < 4 and 1 or 0
+	t.test("Nika's story ends before trip 20, then the small ones follow one at a time and all of them end", function()
+		local ends, late = {}, 0
+		for seed = 1, 40 do
+			local kept = { stories = { ira = 1 } }
+			local open
+			career(seed, 2, 75, kept, function(number, id, n)
+				if id == "nika" and n == 6 then
+					table.insert(ends, number)
 				end
+				if number > 20 and not Small.FAMILY[id] and not Small.BESIDE[id] then
+					t.ok(not open or open == id, `{id} begins while {open} is not told`)
+					open = if n < Stories.many(id) then id else nil
+				end
+				t.ok(not Small.LIST[id] or number > 20)
+			end)
+			for id in Small.LIST do
+				late += (kept.stories[id] or 0) < 4 and 1 or 0
 			end
-			table.sort(ends)
-			t.eq(#ends, 40)
-			t.ok(ends[20] <= 22, "half of the crews hear the end by trip " .. ends[20])
-			t.ok(ends[36] <= 27, "nine of ten by trip " .. ends[36])
-			t.eq(late, 0, "a small story without an end")
 		end
-	)
+		table.sort(ends)
+		t.eq(#ends, 40)
+		t.ok(ends[20] <= 18, "half of the crews hear the end by trip " .. ends[20])
+		t.ok(ends[36] <= 19, "nine of ten by trip " .. ends[36])
+		t.eq(late, 0, "a small story without an end")
+	end)
 	t.test("when everything is told nothing begins again, and Marge has a line about them now and then", function()
 		local all = table.clone(Profile.STORIES)
-		all.rory = nil
 		local heard, trips = {}, 0
 		for number = 41, 70 do
-			local x = make(number, 500 + number // 5 * 65, 1, { stories = all, nikita = "driver", choice = "back" })
+			local x = make(number, 500 + number // 5 * 65, 1, { stories = all, trainee = "driver", choice = "back" })
 			t.eq(x.tale, nil, "a story again on trip " .. number)
 			trips += 1
 			for i = 3, #x.plan.legs - 1 do
@@ -585,8 +587,8 @@ return function(t)
 	t.test("in the hall: Lou talks before the trip, and planning the trip again gives no second step", function()
 		local data = Profile.new()
 		data.stories = table.clone(Profile.STORIES)
-		data.stories.rory, data.stories.boat = nil, 0
-		data.nikita, data.choice, data.fakes = "driver", "back", "back"
+		data.stories.boat = 0
+		data.trainee, data.choice, data.fakes = "driver", "back", "back"
 		local r = run(22, { data })
 		for seed = 1, 20 do
 			if r.trip.tale and r.trip.tale.id == "boat" then

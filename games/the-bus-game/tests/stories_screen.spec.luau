@@ -151,6 +151,17 @@ return function(t)
 			return modules[p.name]
 		end,
 	})
+	modules.Caller = load("src/client/Stories/Caller.luau", {
+		game = {
+			GetService = function()
+				return path("ReplicatedStorage")
+			end,
+		},
+		script = path("Caller"),
+		require = function(p)
+			return modules[p.name]
+		end,
+	})
 	local Screen = load("src/client/Stories/init.luau", {
 		game = {
 			GetService = function()
@@ -225,6 +236,10 @@ return function(t)
 				assert(not self.dead)
 				self.did = name
 			end
+		end
+		function f:plop(done)
+			self.kind = "alien"
+			done()
 		end
 		alive += 1
 		table.insert(figures, f)
@@ -394,7 +409,7 @@ return function(t)
 					state.phase = "road"
 					run(tale, 6)
 					state.phase = "stop"
-					tell(tale, state, { step = "leaves", id = "nikita", n = 0 })
+					tell(tale, state, { step = "leaves", id = "trainee", n = 0 })
 					run(tale, 5)
 					calm(name)
 					t.eq(ships, 0, name .. ": the ship is still in the sky")
@@ -485,7 +500,7 @@ return function(t)
 			run(tale, 8)
 			t.eq(alive, before)
 			t.eq(ships, 0, "it has left")
-			state.phase, state.nikita, state.stories = "workshop", "driver", { ira = 5, park = 5 }
+			state.phase, state.trainee, state.stories = "workshop", "driver", { ira = 5, park = 5 }
 			tale:sync(state)
 			local shop = { photos = CFrame.identity, model = thing("Shop"), home = {} }
 			tale:shop(shop)
@@ -495,7 +510,7 @@ return function(t)
 			end
 			t.eq(n, 4)
 			-- everything forgotten: nothing hangs there any more
-			state.nikita, state.stories, state.fakes = nil, {}, nil
+			state.trainee, state.stories, state.fakes = nil, {}, nil
 			tale:sync(state)
 			tale:shop(shop)
 			t.eq(next(tale.photos), nil)
@@ -505,6 +520,43 @@ return function(t)
 			calm(how)
 		end
 	end)
+	t.test(
+		"whoever stands at the school in the coat of the boss: comes, can be answered once, and is gone again",
+		function()
+			for look = 1, 4 do
+				for _, how in { "yes", "no", "none" } do
+					local tale, state = new()
+					tale:sync(state)
+					local others = alive
+					local function say(d: any)
+						Follow.replay(state, "caller", d)
+						tale:caller(d)
+					end
+					say({ step = "on", look = look })
+					run(tale, 2)
+					t.eq(alive, others + 1)
+					t.eq(tale.people.caller.f.kind, "heron")
+					t.eq(#offers(tale), 0, "he has not asked yet")
+					say({ step = "ask" })
+					t.eq(table.concat(offers(tale), " "), "caller:yes")
+					t.ok(
+						typeof(tale:who("caller")) == "table" or type(tale:who("caller")) == "table",
+						"he says it himself"
+					)
+					if how ~= "none" then
+						say({ step = "did", how = how, real = look == 1, by = 1 })
+						t.eq(#offers(tale), 0, "answered once")
+						run(tale, 6)
+					end
+					state.phase = "road"
+					say({ step = "off" })
+					run(tale, 8)
+					t.eq(alive, others, `look {look}, {how}: he is left behind`)
+					calm(how)
+				end
+			end
+		end
+	)
 	t.test("each new thing is held out by one person, who leaves when it is taken or the bus drives off", function()
 		for _, g in modules.Hand.LIST do
 			local tale, state = new()

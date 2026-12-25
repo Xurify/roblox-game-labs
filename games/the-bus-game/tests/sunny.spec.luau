@@ -147,13 +147,13 @@ return function(t)
 					topic == "danger"
 					or topic == "trouble"
 					or topic == "mischief"
-					or topic == "scare" and d.why ~= "wrong" -- pointing at an honest kid is the crew's own doing
+					or topic == "scare" and d.why ~= "wrong" -- grabbing a real kid is the crew's own mistake
 					or topic == "station"
 					or topic == "broken" and d.on
 					or topic == "leak"
 					or topic == "mess" and d.what == "paws" -- outside it is dry
 				then
-					bad[topic] = true
+					bad[topic .. " " .. tostring(d.why or d.id or d.step)] = true
 				elseif topic == "say" then
 					said[string.match(d.line, "^%a+_?%a*") or d.line] = true
 				end

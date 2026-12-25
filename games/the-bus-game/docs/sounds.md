@@ -64,7 +64,7 @@ The standard first-trip command above exited 0. It returned to the workshop in 2
 
 The seven cues of the dive (`to_dive`, `to_surface`, `sub_creak`, `danger_lantern*`) were measured alone on 2026-12-24 with `SHOW=danger_lantern,sub_creak,to_dive,to_surface bash scripts/demo.sh Sounds 60`. Their attack column is an upper bound, taken from the rows above that use the same recordings.
 
-The cues of the six later dangers (`danger_sub_*`, `danger_other_*`, `danger_boots_*`, `danger_station*`, `danger_eye*`, `danger_light*`) were measured the same way on 2026-12-25, with the same upper bound for the attack. Four of them begin late on purpose or softly (`danger_sub_nod`, `danger_station_lick`, `danger_eye_off`, `danger_light`): none of them answers a key. `danger_light` was made louder after this measurement and has to be measured again.
+The cues of the six later dangers (`danger_sub_*`, `danger_other_*`, `danger_boots_*`, `danger_station*`, `danger_eye*`, `danger_light*`) were measured the same way on 2026-12-25, with the same upper bound for the attack. Four of them begin late on purpose or softly (`danger_sub_nod`, `danger_station_lick`, `danger_eye_off`, `danger_light`): none of them answers a key. `danger_light` was measured again after it was made louder.
 
 One row per cue. Includes sign names and dispatch targets, dynamic item and dialogue names, automatic beds and passenger variants. The folk/ prefix distinguishes the separate passenger book. The 497 rows include 326 bus events, 38 UI aliases, 107 passenger variants and 26 continuous loops. Of the 471 short cues, 395 combine multiple cuts and 76 use one cut. No cue is synthesized or left silent. Names may share a mix. Actor requests such as a scared hare resolve to a voice variation before playback. Future dangers outside the current trip rotation do not count as calls.
 
@@ -196,15 +196,19 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `danger_boots_step` | Hands | Wet prints / one more | one wet step | puddle, squish | layered | -31.2 / -15.2 | 16.5 / - | 2/128 @ 0.004581 | 30 | - | pass |
 | `danger_boots_off` | Hands | Wet prints / right | it hops off and is out | pop, doorclunk | layered | -31.9 / -22.6 | 15.8 / - | 3/128 @ 0.027584 | 30 | - | pass |
 | `danger_boots_sit` | Hands | Wet prints / wrong | a cushion sinks, a cold draught | leather, sheetwind | layered | -30.5 / -20.2 | 15.6 / - | 2/128 @ 0.031716 | 30 | - | pass |
-| `danger_station` | Hands | Wrong station / sign | its bell, too low | pumpbell, relay | layered | -35.6 / -21.1 | 17.3 / - | 40/128 @ 0.008118 | 30 | - | pass |
+| `danger_falsestation` | Hands | Wrong station / sign | its bell, too low | pumpbell, relay | layered | -35.6 / -21.1 | 17.3 / - | 40/128 @ 0.008118 | 30 | - | pass |
 | `danger_station_off` | Hands | Wrong station / right | one lamp after the other | relay, relay, relay | layered | -31.7 / -14.2 | 16.7 / - | 1/128 @ 0.003739 | 30 | - | pass |
 | `danger_station_lick` | Hands | Wrong station / wrong | once across the glass | squish, windowshake | layered | -27.7 / -15.4 | 101.1 / - | 1/128 @ 0.071544 | 30 | - | late |
 | `danger_eye` | Hands | Big Eye / sign | very large, very calm | giant, bubbles | layered | -26.8 / -22.4 | 9.7 / - | 1/128 @ 0.080168 | 30 | - | pass |
 | `danger_eye_look` | Hands | Big Eye / wrong | it leans against the glass | creak, boom | layered | -28.4 / -22.4 | 9.8 / - | 1/128 @ 0.057441 | 30 | - | pass |
 | `danger_eye_off` | Hands | Big Eye / right | it sinks away | slosh | single | -31.0 / -21.5 | 100.7 / - | 4/128 @ 0.028164 | 30 | - | late |
-| `danger_light` | Hands | Two lights / sign | a foghorn, far off | siren | single | -43.5 / -37.5 | 209.8 / - | 3/128 @ 0.005801 | 30 | - | late |
 | `danger_light_right` | Hands | Two lights / right | the real one greets | handbell, handbell | layered | -27.0 / -17.8 | 10.1 / - | 35/128 @ 0.038412 | 30 | - | pass |
 | `danger_light_scrape` | Hands | Two lights / wrong | stone along the hull | chain, thud | layered | -29.8 / -26.3 | 17.1 / - | 1/128 @ 0.039020 | 30 | - | pass |
+| `danger_light` | Hands | Two lights / sign | a foghorn, far off | siren | single | -35.6 / -29.6 | 307.0 / - | 3/128 @ 0.014364 | 30 | - | late |
+| `danger_otherbus` | Hands | Other Bus / sign | a low horn, then air brakes | oldhorn, airbrake | layered | -32.6 / -23.0 | 23.3 / - | 4/128 @ 0.020727 | 30 | - | pass |
+| `danger_substitute` | Hands | Substitute / sign | a key turns, a door, chatter | turnkey, doorclunk, chatter | layered | -29.4 / -21.0 | 60.5 / - | 6/128 @ 0.029062 | 30 | - | late |
+| `danger_boots` | Hands | Wet prints / sign | two heavy wet steps, a creak | foot, puddle, foot, creak | layered | -26.3 / -15.4 | 23.4 / - | 2/128 @ 0.025357 | 30 | - | pass |
+| `wipers` | Engine | Panel / wipers | one stroke over the wet glass and back | wiper, cloth | layered | -21.5 / -17.2 | 75.0 / - | 1/128 @ 0.137034 | 30 | - | late |
 | `danger_lantern` | Hands | Lantern Fish / sign | something very big, far away | boom, creak | layered | -24.7 / -19.2 | 16.7 / - | 1/128 @ 0.093627 | 0 | - | pass |
 | `danger_lantern_near` | Hands | Lantern Fish / here | it comes to look | bubbles, boom | layered | -27.5 / -21.5 | 17.5 / - | 1/128 @ 0.036440 | 20 | - | pass |
 | `danger_lantern_by` | Hands | Lantern Fish / dark | it passes | bubbles, slosh | layered | -31.2 / -21.5 | 23.9 / - | 3/128 @ 0.022178 | 20 | - | pass |
@@ -501,14 +505,18 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `marge_cord` | Voices | Folk / marge cord | warm and close | pullchain, relay | layered | -32.3 / -16.4 | 16.4 / - | 9/128 @ 0.009532 | 26 | - | pass |
 | `marge_glass` | Voices | Folk / marge glass | warm and close | glasstap, glasstap | layered | -26.6 / -18.1 | 16.6 / - | 1/128 @ 0.049997 | 32 | - | pass |
 | `me_scare` | Voices | Ride / me scare | warm and close | gasp, windowboom | layered | -29.9 / -20.3 | 16.2 / - | 1/128 @ 0.040617 | 0 | - | pass |
-| `nikita_helps` | Voices | Ride / nikita helps | warm and close | clack, splash, chatter | layered | -26.7 / -15.0 | 16.7 / - | 2/128 @ 0.029141 | 10 | - | pass |
+| `trainee_helps` | Voices | Ride / trainee helps | warm and close | clack, splash, chatter | layered | -26.7 / -15.0 | 16.7 / - | 2/128 @ 0.029141 | 10 | - | pass |
 | `playground` | Voices | Drawing up at the school | a crowd just beyond the gate | playground | loop | -34.3 / -25.4 | 16.6 / - | 10/128 @ 0.015054 | - | 1 / -49.2 / 5.0 / 0.4 | pass |
 | `say_a` | Voices | Ride / say a | a wordless reply | chatter | single | -28.7 / -18.7 | 32.3 / - | 3/128 @ 0.026589 | 0 | - | pass |
 | `say_acc` | Voices | Ride / say acc | a wordless reply | giggle | single | -35.8 / -27.3 | 15.2 / - | 9/128 @ 0.012333 | 12 | - | pass |
 | `say_aft` | Voices | Ride / say aft | a wordless reply | breathy, coo, coo | layered | -35.0 / -23.8 | 16.7 / - | 9/128 @ 0.010053 | 4 | - | pass |
 | `say_hnd` | Voices | Ride / say hnd | a wordless reply | breathy, coo, coo | layered | -35.0 / -23.8 | 16.7 / - | 9/128 @ 0.010053 | 4 | - | pass |
 | `say_boss` | Voices | Ride / say boss | a wordless reply | paper, coo, crayon | layered | -36.2 / -23.6 | 17.2 / - | 14/128 @ 0.009045 | 18 | - | pass |
+| `say_badge` | Voices | Ride / say badge | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
+| `say_qui` | Voices | Ride / say qui | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
+| `say_bolt` | Voices | Ride / say bolt | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
 | `say_brk` | Voices | Ride / say brk | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
+| `say_cpy` | Voices | Ride / say cpy | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
 | `say_dng` | Voices | Ride / say dng | a wordless reply | static, coo, coo, coo, static | layered | -37.2 / -26.4 | 14.9 / - | 7/128 @ 0.009526 | 28 | - | pass |
 | `say_f` | Voices | Ride / say f, same cue as kid_ask | a wordless reply | breath, coo | layered | -40.6 / -28.7 | 17.4 / - | 1/128 @ 0.005494 | 8 | - | pass |
 | `say_fam` | Voices | Ride / say fam | a wordless reply | purr, baby, coo | layered | -43.9 / -32.8 | 31.7 / - | 5/128 @ 0.008809 | 6 | - | pass |
@@ -516,6 +524,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `say_k` | Voices | Ride / say k | a wordless reply | breath, coo | layered | -37.6 / -26.5 | 16.8 / - | 6/128 @ 0.007065 | 8 | - | pass |
 | `say_mch` | Voices | Ride / say mch | a wordless reply | breathy, coo, coo | layered | -37.0 / -25.6 | 17.7 / - | 6/128 @ 0.007592 | 4 | - | pass |
 | `say_mrg` | Voices | Ride / say mrg | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.5 | 16.7 / - | 13/128 @ 0.006151 | 28 | - | pass |
+| `say_roof` | Voices | Ride / say roof | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
 | `say_rad` | Voices | Ride / say rad | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -26.0 | 33.3 / - | 8/128 @ 0.008318 | 28 | - | pass |
 | `say_slp` | Voices | Ride / say slp | a wordless reply | breathy, purr | layered | -40.9 / -32.0 | 16.4 / - | 3/128 @ 0.005509 | 2 | - | pass |
 | `song` | Voices | Everyone responds together | company on a long ride | chorus, chorus, baby | layered | -40.7 / -30.1 | 33.2 / - | 9/128 @ 0.007425 | 0 | - | pass |

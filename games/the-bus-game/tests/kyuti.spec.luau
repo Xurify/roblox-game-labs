@@ -139,7 +139,7 @@ return function(t, ctx)
 					sky = seed % 6,
 					ira = 5,
 					park = 5,
-					nikita = 3,
+					trainee = 3,
 				}
 				local x, plain, secret = make(
 					number,
@@ -285,6 +285,28 @@ return function(t, ctx)
 		end
 		t.ok(first[Kyuti.LAKE], "on the first evening")
 	end)
+	t.test("trip 1: their mother calls both by name, then she says something to the crew", function()
+		for seed = 1, 4 do
+			local names, hint = nil, nil
+			local n = 0
+			Crews.play({
+				bus = BusPlan,
+				sample = Plain.Sample.plan,
+				styles = { "careful", "careful" },
+				trips = 1,
+				seed = seed * 43,
+				hear = function(e)
+					n += 1
+					if e[1] == "say" and e[2].line == "fam_shk_03" then
+						names = n
+					elseif e[1] == "say" and e[2].line == "fam_shk_04" then
+						hint = n
+					end
+				end,
+			})
+			t.ok(names and hint and names < hint, `seed {seed}: {names}, {hint}`)
+		end
+	end)
 	t.test(
 		"above the water Nika is a kid like the others: she wishes what they wish, and her bowl never sinks",
 		function()
@@ -370,7 +392,7 @@ return function(t, ctx)
 		t.eq(data.choice, nil)
 		local again = false
 		for seed = 1, 30 do
-			local y = make(9, seed * 31, 1, { stories = data.stories })
+			local y = make(11, seed * 31, 1, { stories = data.stories })
 			again = again or y.tale ~= nil and y.tale.id == "nika" and y.tale.n == 1
 		end
 		t.ok(again, "the same question")
@@ -673,7 +695,7 @@ return function(t, ctx)
 	t.test("Josie makes it a little bigger every time, Elfi waits a little longer, and one day it is over", function()
 		local last, lines = 0, {}
 		for n = 0, 5 do
-			local claim, answer, slow = Kyuti.claim(n, nil)
+			local claim, answer, slow = Kyuti.claim(n, nil, 12)
 			t.ok(claim and Words.has(claim))
 			t.ok(not answer or Words.has(answer))
 			t.ok(slow >= last)
@@ -681,7 +703,8 @@ return function(t, ctx)
 			lines[answer or "first"] = true
 		end
 		t.ok(lines.first and lines.k_josie_06 and lines.k_josie_07)
-		t.eq(Kyuti.claim(6, "keep"), nil)
+		t.eq(Kyuti.claim(6, "keep", 12), nil)
+		t.eq(Kyuti.claim(0, nil, 9), nil, "the first trips are Lana's")
 	end)
 
 	t.test(
@@ -744,8 +767,8 @@ return function(t, ctx)
 	for _, players in { 1, 3 } do
 		t.test("simulated crews, " .. players .. " on board, live through the whole story by themselves", function()
 			local data = Profile.new()
-			data.trips, data.nikita = 0, "driver"
-			data.stories = { nikita = 3, ira = 5, park = 5, rory = 5 }
+			data.trips, data.trainee = 0, "driver"
+			data.stories = { trainee = 3, ira = 5, park = 5 }
 			local most, trips = 0, 0
 			for stage = 1, 41, 5 do
 				local ready = false
@@ -763,7 +786,7 @@ return function(t, ctx)
 						if not ready then
 							ready = true
 							for _, o in run.list do
-								o.data.stories, o.data.nikita, o.data.fakes = data.stories, data.nikita, data.fakes
+								o.data.stories, o.data.trainee, o.data.fakes = data.stories, data.trainee, data.fakes
 								o.data.lean, o.data.choice = data.lean, data.choice
 							end
 							run:prepare()

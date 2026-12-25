@@ -167,6 +167,12 @@ end
 for _, k in req(node(SRC .. "/client/Folk/Grown/Parents")) do
 	GROWN[k.kind] = k
 end
+-- Benno in disguise: trainee:1 to trainee:5. Arthur Cole: heron:1, the false one heron:2 to heron:4
+for _, file in { "Trainee", "Boss" } do
+	for _, k in req(node(SRC .. "/client/Folk/Grown/" .. file)) do
+		KIDS[k.kind] = k
+	end
+end
 for n = 3, #process.args do
 	local a = string.split(process.args[n], ":")
 	local kind, look, home = a[1], tonumber(a[2]) or 1, a[3] or ""
@@ -174,11 +180,24 @@ for n = 3, #process.args do
 	local K = if grown then GROWN[kind] else KIDS[kind]
 	look = (look - 1) % K.looks + 1
 	home = if home == "" then nil else home
+	local before = kind == "trainee" and (look == 2 or look == 5) -- both paws in front, with something in them
 	local jobs, rig, list = K.jobs(look, { home = home, grown = grown }), K.rig, {}
 	local body = cf(0, rig.hip, 0)
 	local head = body * cf(rig.neck)
 	local e = rig.eyes
 	local shut = face == "joy" or face == "nap"
+	local J = {}
+	if kind == "heron" then
+		-- both arms in front: a neck of many pieces, a board and a pencil go where the game puts them
+		local function arm(s)
+			local a = body * cf(rig.shoulder.X * s, rig.shoulder.Y, rig.shoulder.Z) * ang(0.35, 0, s * 0.12)
+			return a, a * cf(0, -rig.arm, 0) * ang(1.1, 0, -s * 0.2)
+		end
+		J.body, J.head = body, head
+		J.armL, J.foreL = arm(-1)
+		J.armR, J.foreR = arm(1)
+		K.after({ J = J })
+	end
 	for name, job in jobs do
 		local j = string.split(name, "_")[1]
 		if string.find(name, "%d$") and tonumber(string.sub(name, -1)) ~= water and string.find(name, "^head_") then
@@ -189,7 +208,14 @@ for n = 3, #process.args do
 			print("  !", kind, name, part)
 			continue
 		end
-		if j == "head" then
+		if J[j] and j ~= "head" and j ~= "body" then
+			put(list, part, J[j], j)
+		elseif J.armL and (j == "arm" or j == "fore") then
+			put(list, part, J[j .. "L"], j)
+			put(list, part, J[j .. "R"], j)
+		elseif j == "jaw" then
+			put(list, part, head * rig.jaw, j)
+		elseif j == "head" then
 			put(list, part, head, name)
 		elseif j == "body" then
 			put(list, part, body, name)
@@ -203,9 +229,21 @@ for n = 3, #process.args do
 			end
 		elseif j == "arm" or j == "fore" then
 			for s = -1, 1, 2 do
-				local at = body * cf(rig.shoulder.X * s, rig.shoulder.Y, rig.shoulder.Z) * ang(0.12, 0, s * 0.42)
-				put(list, part, if j == "arm" then at else at * cf(0, -rig.arm, 0) * ang(0.5, 0, -s * 0.15), j)
+				local at = body * cf(rig.shoulder.X * s, rig.shoulder.Y, rig.shoulder.Z)
+					* (if before then ang(0.75, 0, s * 0.12) else ang(0.12, 0, s * 0.42))
+				put(
+					list,
+					part,
+					if j == "arm" then at else at * cf(0, -rig.arm, 0) * ang(if before then 0.95 else 0.5, 0, -s * 0.15),
+					j
+				)
 			end
+		elseif j == "wheel" then
+			put(list, part, body * cf(0, 0.42, -0.8) * ang(-0.25, 0, 0), j)
+		elseif j == "board" then
+			put(list, part, body * cf(-0.32, 0.42, -0.66) * ang(-0.6, -0.15, 0) * ang(0, math.pi, 0), j)
+		elseif j == "crayon" then
+			put(list, part, body * cf(0.34, 0.4, -0.66) * ang(0.7, 0, 0.4), j)
 		elseif j == "leg" or j == "shin" then
 			for s = -1, 1, 2 do
 				put(list, part, body * cf(rig.leg.x * s, if j == "shin" then -rig.leg.long else 0, 0), j)

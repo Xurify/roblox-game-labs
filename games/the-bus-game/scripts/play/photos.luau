@@ -13,6 +13,7 @@ return function(Lab)
 	local Ride = require(client.Ride)
 	local gui = Lab.player.PlayerGui
 	local view: { any }? = nil
+	local filming, tidied = false, 0
 	-- the picture has no buttons in it and not the arms of whoever holds the camera
 	local function clean()
 		local v = view
@@ -32,9 +33,11 @@ return function(Lab)
 	RunService:BindToRenderStep("PhotoBefore", Enum.RenderPriority.Camera.Value, clean)
 	RunService:BindToRenderStep("PhotoAfter", Enum.RenderPriority.Last.Value + 5, function()
 		clean()
-		if not view then
+		-- looking through everything takes longer than a frame of a film may
+		if not view or filming and os.clock() - tidied < 0.7 then
 			return
 		end
+		tidied = os.clock()
 		for _, m in workspace:GetDescendants() do
 			if m.Name == "MyPaws" then
 				for _, p in m:GetDescendants() do
@@ -133,6 +136,36 @@ return function(Lab)
 			end
 		end
 	end
+	-- a film of `seconds`: path(k) gives eye, goal and field of view for k = 0 to 1. It goes on a little at both ends
+	function P.film(name: string, seconds: number, path: (number) -> (Vector3, Vector3, number?))
+		local function at(k: number)
+			local eye, goal, fov = path(k)
+			view = { eye, goal, fov or 50 }
+		end
+		at(0)
+		task.wait(0.5)
+		filming = true
+		-- Roblox records it itself: smooth, and without anything of Studio in the picture
+		local CS: any, ready = game:GetService("CaptureService"), false
+		local ok, how = pcall(CS.StartVideoCaptureAsync, CS, function(v)
+			print("LAB_CMD video " .. name .. " " .. tostring(v) .. " " .. tostring((pcall(function()
+				return v.TimeLength
+			end))))
+			ready = true
+		end, {})
+		print("LAB film", name, ok, how)
+		local since = os.clock()
+		while os.clock() - since < seconds do
+			at(math.clamp((os.clock() - since) / seconds, 0, 1))
+			RunService.RenderStepped:Wait()
+		end
+		CS:StopVideoCapture()
+		since = os.clock()
+		while not ready and os.clock() - since < 6 do
+			task.wait(0.1)
+		end
+		filming = false
+	end
 	function P.drive(most: number?): boolean
 		return P.till(function()
 			return Ride.now().phase == "road" and Ride.now().speed > 20
@@ -201,7 +234,7 @@ return function(Lab)
 		end
 		return nil
 	end
-	-- somebody who is no kid of this trip: "hound" Marge, "tortoise" Lou, "heron" the boss, "nikita"
+	-- somebody who is no kid of this trip: "hound" Marge, "tortoise" Lou, "heron" the boss, "trainee"
 	function P.who(kind: string): CFrame?
 		for _, m in workspace:GetDescendants() do
 			if m:IsA("Model") and m.Name == kind then

@@ -29,8 +29,8 @@ if args[1] == "sheet" then
 				bus = Plain.BusPlan,
 				now = 0,
 				seed = seed,
-				stories = { nikita = 3 },
-				nikita = "driver",
+				stories = { trainee = 3 },
+				trainee = "driver",
 			})
 			add("fakes", #secret.aliens)
 			for _, l in x.plan.legs do

@@ -76,7 +76,7 @@ local function fist(s: number, r: number, d: Vector3, long: number): MeshPart?
 	end
 	arm(b, wrist, d, long)
 	b:shade({ low = 0.88, high = 1.08, under = 0.16, grain = 0.02 })
-	return b:build({ smooth = 60, name = "Glove", material = Enum.Material.SmoothPlastic, uv = KNIT })
+	return b:build({ smooth = 60, name = "Glove", material = Enum.Material.Plaster, uv = KNIT })
 end
 -- A hand under the near edge of something flat: the thumb on top, the fingers below
 local function pinch(s: number, thick: number, d: Vector3, long: number): MeshPart?
@@ -103,7 +103,7 @@ local function pinch(s: number, thick: number, d: Vector3, long: number): MeshPa
 	end
 	arm(b, wrist, d, long)
 	b:shade({ low = 0.88, high = 1.08, under = 0.16, grain = 0.02 })
-	return b:build({ smooth = 60, name = "Glove", material = Enum.Material.SmoothPlastic, uv = KNIT })
+	return b:build({ smooth = 60, name = "Glove", material = Enum.Material.Plaster, uv = KNIT })
 end
 
 -- a folded patchwork blanket: three soft layers, the folds towards me, patches on top
@@ -148,7 +148,7 @@ local function blanket(): MeshPart?
 		b:box(v3(0.08, 0.05, 0.018), 0.006, cf((i - 5) * 0.15, 0.2, 0.152) * ang(0, 0, 0.12), CREAM)
 	end
 	b:shade({ low = 0.86, high = 1.06, under = 0.16, grain = 0.03 })
-	return b:build({ smooth = 46, name = "Blanket", material = Enum.Material.SmoothPlastic, uv = 0.5 })
+	return b:build({ smooth = 46, name = "Blanket", material = Enum.Material.Plaster, uv = 0.5 })
 end
 
 -- where the arm goes from each grip, seen in front of the eyes

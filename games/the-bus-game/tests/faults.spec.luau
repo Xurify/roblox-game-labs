@@ -2,6 +2,8 @@
 -- Faults one can see (docs/briefs/picture-faults.md), measured on the real figures while they move. alive.luau runs them
 local alive = require("./alive")
 local likeness = require("./likeness")
+local fs = require("@lune/fs")
+local Walls = require("../src/shared/Sim/Walls")
 
 return function(t: any)
 	local A = alive("src")
@@ -303,6 +305,27 @@ return function(t: any)
 		end
 		Yard.mailbox = real
 		t.eq(n, 6)
+	end)
+
+	t.test("the dock: the road leaves its ground out where the lake is, and one walks on the boards only", function()
+		local Dock = A.req("client/Places/Spots/Dock")
+		-- a piece of the bank that stays because it sticks out of the place reaches 46 into it
+		local S, land = BusPlan.STOP, Dock.land()
+		for x = -112, 104, 2 do
+			local world = x - 16
+			local sure = world > S.z0 + 46 and world < S.z1 - 46
+			for z = -70, 10, 2 do
+				if land(x, z) < Dock.WATER then
+					t.ok(sure, `water at {x}, {z}, where the ground of the road may still lie`)
+				end
+			end
+		end
+		local g = Walls.new({ -62, Dock.back, 62, 15 })
+		Dock.shut(g)
+		t.ok(g:reach(0, 10, 0, -28, 1.5), "nobody gets to the end")
+		t.ok(g:reach(0, 10, 8, -24, 1), "nobody gets round the square")
+		t.ok(not g:reach(0, 10, 12, 0, 1), "somebody walks on the water")
+		t.ok(not g:reach(0, 10, 0, -32, 1), "somebody walks off the end")
 	end)
 
 	t.test("every kid has a bag, also with a coat that came later", function()

@@ -34,6 +34,7 @@ local Paint = require(client.Road.Kit.Paint)
 local Goods = require(client.Folk.Goods)
 local Town = require(game:GetService("ReplicatedStorage").Shared.Town)
 local Animals = require(script.Parent.Animals)
+local Badge = require(script.Parent.Badge)
 local Coat = require(script.Parent.Coat)
 local Figure = require(script.Parent.Figure)
 
@@ -46,6 +47,7 @@ local NEAR = 0.6 -- drawn smaller and nearer to prevent clipping into bus walls 
 local WHEEL = 0.66 -- scale when hands sit on the real steering wheel
 local FORE = Figure.FORE
 local RIM = 1.3 -- as Bus/Inside/Cab makes the wheel
+local SEWN = 0.415 -- so far from the middle of the arm lies the badge: over the edge of the cuff
 local LONG = 3.4 -- my own forearms go on until they are out of the picture: no elbow, no end of a sleeve
 -- the wheel, for each paw in radians from the top to its own side
 local TURN = 1.5 -- as Bus/Inside turns it
@@ -63,6 +65,7 @@ type Arm = {
 	cuff: Bit,
 	paw: Bit,
 	shut: Bit,
+	badge: Bit?, -- the newest one is on the left (Badge)
 	closed: number,
 	at: Vector3, -- wrist in camera space
 	vel: Vector3,
@@ -447,23 +450,23 @@ local function bit(template: MeshPart?, parent: Instance, k: number, color: Colo
 	return { part = part, off = ((part:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * k, base = part.Size * k }
 end
 
-local function mine(): (string, number)
+local function mine(): (string, number, number)
 	local kit = Paws.kit
 	local state = kit and kit.state()
 	if state then
 		for _, m in state.crew do
 			if m.user == kit.me.UserId then
-				return m.animal, m.stripe
+				return m.animal, m.stripe, m.badge or 0
 			end
 		end
 	end
-	return "bear", 1
+	return "bear", 1, 0
 end
 Paws.mine = mine
 
 local function dress()
-	local animal, stripe = mine()
-	local key = animal .. stripe
+	local animal, stripe, badge = mine()
+	local key = animal .. stripe .. "/" .. badge
 	if key == worn or making or not Paws.kit then
 		return
 	end
@@ -493,6 +496,12 @@ local function dress()
 					grip = s * GRIP_HOME,
 					hop = nil,
 				}
+			end
+			for _, slot in Badge.slots(badge) do
+				local template = if slot.arm == "fore" then Badge.get(slot.n) else nil
+				if template then
+					list[if slot.side < 0 then 1 else 2].badge = bit(template, m, 1)
+				end
 			end
 			m.Parent = Paws.kit.parent
 			if model then
@@ -1537,6 +1546,11 @@ function Paws.step(camera: Camera, dt: number)
 		place(a.fore, world(Figure.aim(elbowPos, wPos, sleeveBack)), k, (long / small - 0.06) / 0.74)
 		place(a.cuff, world(Figure.aim(wPos + elbowDir * one, wPos, sleeveBack)), k)
 		place(a.upper, cam * cf(0, -60, 0), k)
+		if a.badge then
+			-- where the eyes see it: up, towards the camera, and so near the paw that it is in the picture with the arms down
+			local low = Figure.aim(wPos + elbowDir * one, wPos, sleeveBack)
+			place(a.badge, world(Badge.on(low, v3(0, 0.8, 0.6), -0.4 * small, SEWN * small)), k * 0.84)
+		end
 
 		-- Place paw directly at the cuff mouth with its exact orientation
 		a.closed += ((if wantsShut then 1 else 0) - a.closed) * (1 - exp(-dt * 26))

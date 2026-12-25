@@ -494,6 +494,12 @@ function Mesh.shade(self: Builder, o: Shade?)
 	end
 end
 
+-- Smooth plastic makes a hard white spot under every lamp, plaster keeps the painted colours and looks like clay (docs/look.md,
+-- "Plaster, not plastic"). Only what is meant to shine keeps its shine: eyes, slime, sweets
+local function matte(o: any): Enum.Material
+	return if (o.reflectance or 0) > 0 then Enum.Material.SmoothPlastic else Enum.Material.Plaster
+end
+
 local function bake(self: Builder, options: BuildOptions?): MeshPart?
 	local o: BuildOptions = options or {}
 	local p, c, f = self.p, self.c, self.f
@@ -714,7 +720,7 @@ local function bake(self: Builder, options: BuildOptions?): MeshPart?
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
-	part.Material = o.material or Enum.Material.SmoothPlastic
+	part.Material = o.material or matte(o)
 	part.Color = o.color or WHITE
 	part.Reflectance = o.reflectance or 0
 	part:SetAttribute("Offset", mid)
@@ -766,7 +772,7 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	Mesh.spent.same += 1
 	local part = first:Clone()
 	part.Name = o.name or "Sculpt"
-	part.Material = o.material or Enum.Material.SmoothPlastic
+	part.Material = o.material or matte(o)
 	part.Color = o.color or WHITE
 	part.Reflectance = o.reflectance or 0
 	return part

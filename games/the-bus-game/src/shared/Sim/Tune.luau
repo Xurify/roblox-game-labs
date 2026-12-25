@@ -201,15 +201,18 @@ Tune.WALKER_AT = 0.4 -- of the next leg: there it trudges along the curb
 Tune.PRAISE = 7 -- seconds until the shift report has said its word (and 0.7 for every photograph), then something moves
 Tune.READY = 18 -- the kettle whistles: the bus is ready
 
--- Arthur Cole and Nikita (docs/people.md)
+-- Arthur Cole and Benno (docs/people.md)
 Tune.BOSS_FROM = 5
 Tune.BOSS_EVERY = 5
 Tune.BOSS_TICK = 3 -- coins for a check. A cross costs nothing
 Tune.BOSS_COCOA = 10
-Tune.NIKITA_FROM = 10
-Tune.NIKITA_TIME = 10 -- to decide
-Tune.NIKITA_BACK = 5 -- somebody pointed: so long a cocoa can still stop it
-Tune.NIKITA_HELPS = 45
+Tune.CALLER_FROM = 14 -- somebody in his coat at the school (Sim/Caller), only on trips without something new
+Tune.CALLER_COST = 6 -- seconds of lead for doing what the false one says
+Tune.CALLER_THANKS = 6 -- coins from the real one
+Tune.TRAINEE_FROM = 10
+Tune.TRAINEE_TIME = 10 -- to decide
+Tune.TRAINEE_BACK = 5 -- somebody pointed: so long a cocoa can still stop it
+Tune.TRAINEE_HELPS = 45
 
 -- the bus itself breaks (docs/wear.md, part 4)
 Tune.TYRE_BUMPS = 3
@@ -358,6 +361,7 @@ Tune.HORN_AGAIN = 0.8 -- seconds between two blasts
 Tune.HORN_REACH = 6 -- studs from the wheel, while nobody drives
 -- home: the bus stops so far before its place in the hall. The gate swings out 26 studs, the nose of the bus is 24 before its middle
 Tune.GATE = 96
+Tune.TOWN_WAIT = 90 -- so long the bus waits in the hall for a slow computer that still builds the town
 Tune.GATE_OPENS = 1.7
 Tune.GATE_SPEED = 26
 Tune.BREAK = 90 -- at Lou's, only when somebody on board is a stranger
