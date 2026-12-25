@@ -15,6 +15,12 @@ rojo build default.project.json -o "$out/the-bus-game.rbxl" >/dev/null || exit 1
 cd ../.. || exit 1
 python lab/playtest.py the-bus-game --builds "$PWD/lab/out/$name" --routes "$PWD/lab/out/$name/routes" \
 	--seconds "$seconds" --out "lab/out/$name" ${device:+--device "$device"}
+play_exit=$?
 log="lab/out/$name/the-bus-game/output.log"
-grep -a " Error \|LAB_DRIVER_ERR\|PLAYED\| Warning " "$log" | cut -c1-240 | sort | uniq -c | sort -rn | head -30
+if [ -f "$log" ]; then
+	grep -a " Error \|LAB_DRIVER_ERR\|PLAYED\| Warning " "$log" | cut -c1-240 | sort | uniq -c | sort -rn | head -30
+fi
+if [ "$play_exit" -ne 0 ]; then
+	exit "$play_exit"
+fi
 grep -aqE "PLAYED trips [1-9]" "$log" && ! grep -aq " Error " "$log"

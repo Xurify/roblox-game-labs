@@ -128,6 +128,45 @@ LUNE = os.path.expanduser(r"~\.rokit\bin\lune.exe")
 VK = {"Space": 0x20, "LeftShift": 0x10, "LeftControl": 0x11, "Return": 0x0D, "Tab": 0x09, "Escape": 0x1B, "F2": 0x71,
       "Up": 0x26, "Down": 0x28, "Left": 0x25, "Right": 0x27, "BackSlash": 0xDC}
 MAX_PARALLEL = int(os.environ.get("LAB_STUDIOS", "8"))  # LAB_STUDIOS=3 keeps the PC usable when many builders work
+QUEUE_TIMEOUT_SECONDS = int(os.environ.get("LAB_QUEUE_TIMEOUT", "540"))
+RENDER_PREFLIGHT_SECONDS = 20
+EXIT_SIGNED_OUT = 3
+EXIT_QUEUE_TIMEOUT = 4
+EXIT_NO_RENDER = 5
+
+
+def clear_run_outputs(out_dir):
+    """Remove only this run's prior pictures and output.log; never delete sibling runs or subdirs."""
+    if not os.path.isdir(out_dir):
+        return
+    for name in os.listdir(out_dir):
+        lower = name.lower()
+        if lower == "output.log" or lower.endswith((".jpg", ".png")):
+            path = os.path.join(out_dir, name)
+            if os.path.isfile(path):
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+
+
+def count_slots_in_use(slots_dir, max_parallel):
+    import msvcrt
+    in_use = 0
+    for i in range(max_parallel):
+        path = os.path.join(slots_dir, f"slot{i}")
+        if not os.path.exists(path):
+            continue
+        f = open(path, "a+")
+        try:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+        except OSError:
+            in_use += 1
+        finally:
+            f.close()
+    return in_use
 
 
 def vk(name):
@@ -145,6 +184,7 @@ class Slot:
         d = SLOTS
         os.makedirs(d, exist_ok=True)
         t0 = time.time()
+        last_notice = 0.0
         while True:
             for i in range(MAX_PARALLEL):
                 f = open(os.path.join(d, f"slot{i}"), "a+")
@@ -155,8 +195,14 @@ class Slot:
                     return self
                 except OSError:
                     f.close()
-            if time.time() - t0 > 540:
-                raise SystemExit("lab: no free Studio slot after 9 minutes")
+            now = time.time()
+            if now - last_notice >= 10:
+                in_use = count_slots_in_use(d, MAX_PARALLEL)
+                print(f"lab: QUEUED: {in_use}/{MAX_PARALLEL} slots in use", flush=True)
+                last_notice = now
+            if now - t0 > QUEUE_TIMEOUT_SECONDS:
+                print(f"lab: {NOT_RUN}no free Studio slot after {QUEUE_TIMEOUT_SECONDS}s", flush=True)
+                raise SystemExit(EXIT_QUEUE_TIMEOUT)
             time.sleep(2)
 
     def __exit__(self, *a):
@@ -265,6 +311,7 @@ def run(a):
     import json
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
+    clear_run_outputs(out)
     uid = uuid.uuid4().hex[:8]
     work = os.path.join(HERE, "work", uid)
     os.makedirs(work)
@@ -316,6 +363,10 @@ def run(a):
     W, HH = map(int, a.size.split("x"))
     main_w = None
     last_scan = 0
+    window_seen_at = None
+    render_ok = False
+    no_render = False
+    last_dims = (0, 0)
     try:
         while time.time() - t0 < a.seconds + 75:
             if k.WaitForSingleObject(p.hProcess, 0) == 0:
@@ -339,10 +390,21 @@ def run(a):
                     if u.IsWindowVisible(h) and cls(h).startswith("Qt") and "Roblox Studio" in text(h):
                         main_w = h
                 if main_w:
+                    if window_seen_at is None:
+                        window_seen_at = time.time()
+                    _, _, mw, mh = rect(main_w)
+                    last_dims = (mw, mh)
                     viewport_window = viewport(main_w)
                     if viewport_window:
                         vx, vy, vw, vh = rect(viewport_window)
                         clip_state["center"] = (vx + vw // 2, vy + vh // 2)
+                        if vw > 1 and vh > 1:
+                            render_ok = True
+                    elif mw <= 1 or mh <= 1:
+                        last_dims = (mw, mh)
+                    if not render_ok and signed_in and (time.time() - max(window_seen_at, signed_in) >= RENDER_PREFLIGHT_SECONDS):
+                        no_render = True
+                        break
                 if main_w and time.time() - t0 > 2 and sized < 3:
                     sized += 1
                     u.SetWindowPos(main_w, None, 0, 0, W + 480, HH + 226, 0x0014)
@@ -392,10 +454,14 @@ def run(a):
     shutil.rmtree(work, ignore_errors=True)
     if signed_out:
         print("lab: " + NOT_RUN + "Roblox Studio is signed out. Only the owner can sign in. Do not retry in a loop.")
-    elif not played:
+        raise SystemExit(EXIT_SIGNED_OUT)
+    if no_render:
+        mw, mh = last_dims
+        print(f"lab: NO RENDER: window {mw}x{mh}, 0 frames. The display is probably off. Wake it, then rerun; do not debug the game.", flush=True)
+        raise SystemExit(EXIT_NO_RENDER)
+    if not played:
         print("lab: " + NOT_RUN + "Studio opened but the game never reached play")
-    if signed_out or not played:
-        raise SystemExit(3)
+        raise SystemExit(EXIT_SIGNED_OUT)
 
 
 CAPS = os.path.expandvars(r"%LOCALAPPDATA%\Roblox\tmp-capture-storage")
