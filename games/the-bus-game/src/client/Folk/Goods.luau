@@ -182,6 +182,27 @@ local MAKE: { [string]: () -> BasePart? } = {
 		end
 		return Shape.shine(b, "Cocoa", 0.05)
 	end,
+	medicine = function()
+		-- a teal bottle with a cork and a heart on its label, the spoon leans on it
+		local b = Mesh.new()
+		b:lathe({
+			v2(0, 0),
+			v2(0.15, 0),
+			v2(0.17, 0.03),
+			v2(0.17, 0.3),
+			v2(0.07, 0.4),
+			v2(0.07, 0.48),
+			v2(0, 0.48),
+		}, 18, nil, hex("3E9C94"))
+		b:lathe({ v2(0, 0.46), v2(0.075, 0.46), v2(0.085, 0.58), v2(0, 0.59) }, 12, nil, hex("C99B63"))
+		for side = -1, 1, 2 do
+			b:box(v3(0.22, 0.18, 0.02), 0.01, cf(0, 0.16, side * 0.165), hex("FFF6E0"))
+			b:blob(v3(0.1, 0.09, 0.02), 1, cf(0, 0.17, side * 0.178), hex("D9443A"))
+		end
+		b:tube({ v3(0.22, 0.02, 0), v3(0.24, 0.3, 0.01), v3(0.25, 0.44, 0.02) }, 0.02, 6, hex("E5B23C"))
+		b:blob(v3(0.12, 0.17, 0.05), 2, cf(0.255, 0.52, 0.02), hex("E5B23C"))
+		return Shape.shine(b, "Medicine", 0.06)
+	end,
 	candy = function()
 		-- a wrapped storybook candy with twisted cream paper ends and warm coral stripes (matches Inside/Jar)
 		local b = Mesh.new()
@@ -608,6 +629,7 @@ local OF: { [string]: { string } } = {
 	blanket = { "folded" },
 	cocoa = { "mug", "cocoa" },
 	candy = { "candy" },
+	medicine = { "medicine" },
 	extinguisher = { "extinguisher" },
 	rag = { "rag" },
 }

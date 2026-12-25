@@ -22,6 +22,7 @@ local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
 local Panel = require(script.Parent.Panel)
 local Twist = require(script.Parent.Twist)
+local Clues = require(script.Parent.Clues)
 
 local Ride = {}
 Ride.begun = false
@@ -85,6 +86,7 @@ local standsAt = false
 local flight: any = nil
 local signs: any = nil
 local twist: any = nil -- cake, bags, misty mirror, wind
+local clues: any = nil -- how a fake gives itself away and gets bolder
 local peeks: { any } = {}
 local boxPeek: any = nil -- fakes peeking out when the Lost & Found chest is opened
 local room = 0 -- how much daylight the curtains keep out
@@ -302,7 +304,10 @@ local function setWant(fig: Figure, want: string?, with: number?)
 		local o = with and figures[with]
 		call(fig.f, "fight", o and o.f)
 	end
-	call(signs, "want", fig.f, want or if gripes(fig) then "tell" else nil)
+	-- why it shivers is for you to see: the sign is the same
+	local shivers = (want == "cold" or want == "sick") and ON.ail and plan ~= nil and plan.trip >= Tune.AIL_FROM
+	call(clues, "ail", fig.f, if shivers then want else nil)
+	call(signs, "want", fig.f, if shivers then "shiver" else want or if gripes(fig) then "tell" else nil)
 end
 -- nudged awake at its stop and not asleep again
 local function woken(id: number): boolean
@@ -853,6 +858,7 @@ local function everything(d: any)
 		twist:know(state.riders)
 		call(twist, "set", state.twist)
 	end
+	call(clues, "clear")
 	if not sameTrip then
 		-- A cold join needs this stop and its riders before any past stops.
 		local stops, riders = {}, { { kind = "alien", look = 1 } } :: { any }
@@ -1020,6 +1026,11 @@ local function everything(d: any)
 	end
 	if state.caught then
 		Ride.hear("caught", state.caught)
+	end
+	if state.bold and state.bold.at then
+		local bold = table.clone(state.bold)
+		bold.on = true
+		Ride.hear("bold", bold)
 	end
 	if state.danger then
 		local sign = table.clone(state.danger)
@@ -1645,7 +1656,7 @@ function hear.care(d)
 	local fig = figures[d.id]
 	if fig then
 		D.kit.sound("kid_care", position(fig))
-		if d.item == "blanket" or d.item == "cocoa" then
+		if d.item == "blanket" or d.item == "cocoa" or d.item == "medicine" then
 			call(fig.f, "receive", d.item, true)
 			fig.blanket = fig.blanket or d.item == "blanket"
 		elseif d.item == "own" then
@@ -1667,6 +1678,14 @@ function hear.rack(d)
 		D.kit.sound("rack_dry", RACK)
 	elseif old and d.aside and not old.aside then
 		D.kit.sound("rack_aside", RACK)
+	end
+end
+-- that was the wrong thing for it
+function hear.ail(d)
+	local fig = figures[d.id]
+	if fig then
+		D.kit.sound("kid_whimper", position(fig))
+		call(fig.f, "offended")
 	end
 end
 function hear.odd(d)
@@ -1809,7 +1828,48 @@ function hear.refuse(d)
 	end
 end
 function hear.mischief(d)
-	D.kit.sound("mischief_" .. d.what, d.at)
+	if d.what == "scare" then
+		D.kit.sound("kid_whimper", d.at)
+	elseif d.what ~= "lamp" then -- a lamp has its own sound
+		D.kit.sound("mischief_" .. d.what, d.at)
+	end
+end
+-- a fake makes a small mistake: whoever looks sees it
+function hear.slip(d)
+	local fig = figures[d.id]
+	if fig then
+		call(clues, "slip", fig.f, d.sign, d.seconds)
+	end
+end
+-- a fake nobody has found gets bolder (Sim/Bold)
+function hear.bold(d)
+	local fig = d.id and figures[d.id] :: any
+	if d.step == "lamp" then
+		call(clues, "flicker", d.n, if d.off then nil else d.seconds)
+	elseif d.step == "scare" and not d.off then
+		call(clues, "whisper", fig and fig.f, d.at, d.seconds)
+	elseif d.step == "front" and fig then
+		if d.off then
+			fig.front = nil
+			call(clues, "front", nil)
+			if d.seat then
+				toSeat(fig, 3, false)
+			end
+		elseif d.on then
+			fig.front = true
+			call(fig.f, "place", cf(d.at) * (if d.what == "wheel" then cf() else OUTWARD))
+			call(clues, "front", fig.f, d.what)
+		else
+			-- up from its seat and to the front, for everybody to see
+			fig.front = true
+			local points = {}
+			for i = #d.way, 1, -1 do
+				table.insert(points, d.way[i])
+			end
+			call(fig.f, "walk", points)
+			D.kit.sound("kid_unbelt", position(fig))
+		end
+	end
 end
 function hear.eye(d)
 	call(D.bus.mirror, "eye", d.at, d.seconds)
@@ -3188,7 +3248,11 @@ local function offers(): { [string]: any }
 	end
 	-- nobody drives out of the gate before there is a road behind it
 	local free = not state.driver or (state.driver ~= me.UserId and state.relieve == state.driver)
-	if free and (phase ~= "workshop" or D.road.scene ~= nil) then
+	if
+		free
+		and not (state.bold and state.bold.on and state.bold.what == "wheel")
+		and (phase ~= "workshop" or D.road.scene ~= nil)
+	then
 		add("wheel", BusPlan.DRIVER.Position + v3(0, 1.2, -1.4), "drive", {
 			range = 7,
 			act = function()
@@ -3250,7 +3314,8 @@ local function offers(): { [string]: any }
 	for id, fig in figures do
 		if fig.alien and fig.holder or walks[id] then
 			continue
-		elseif fig.alien then
+		elseif fig.alien or (fig :: any).front then
+			-- whoever walks to the wheel by itself is asked for no card
 			add("grab:" .. id, function()
 				return position(fig) + v3(0, 1.4, 0)
 			end, "grab", { range = 9.5, near = 0.25, rim = fig.f.model })
@@ -3277,7 +3342,8 @@ local function offers(): { [string]: any }
 					return position(fig) + v3(0, 3.4, 0)
 				end, "aloft", { rim = fig.f.model, near = 0.3, range = 9.5 })
 			elseif item == "blanket" or item == "cocoa" then
-				local wants = (want == "cold" and item == "blanket")
+				-- for a sick one, too: the prompt must not know better than you
+				local wants = ((want == "cold" or want == "sick") and item == "blanket")
 					or (want == "thirsty" and item == "cocoa")
 					or fig.frozen ~= nil
 				add(
@@ -3286,6 +3352,10 @@ local function offers(): { [string]: any }
 					item .. "_give",
 					{ hold = false, alt = alt, rim = fig.f.model, near = if wants then 0.08 else 0 }
 				)
+			elseif item == "medicine" then
+				if want == "cold" or want == "sick" then
+					add("kid:" .. id, at, "medicine_give", { hold = false, alt = alt, rim = fig.f.model, near = 0.08 })
+				end
 			elseif item == "candy" and ON.calls then
 				local wants = want == "scared" or want == "fight" or (gripes(fig) ~= nil and not sweet(id))
 				add("candy:" .. id, at, "candy", {
@@ -3427,6 +3497,14 @@ local function offers(): { [string]: any }
 			end
 		end
 	end
+	if ON.ail and plan.trip >= Tune.AIL_FROM then
+		add(
+			"medicine",
+			BusPlan.MEDICINE.Position,
+			if item == "medicine" then "put_back" else "medicine_take",
+			{ range = 8 }
+		)
+	end
 	if #state.mess > 0 or item == "mop" then
 		add("mop", BusPlan.BROOM.Position, if item == "mop" then "put_back" else "mop_take")
 	end
@@ -3479,7 +3557,10 @@ local function offers(): { [string]: any }
 			and dangerInfo.step == "here"
 			and not dangerInfo.kind
 			and dangerInfo.n == n
-		if w.open then
+		if w.curtain and not tapped and hot[BusPlan.WINDOWS[n].row] then
+			-- no air comes through a shut curtain: that first
+			add("curtain:" .. n, at, "curtain_open", { range = 9, near = 0.11 })
+		elseif w.open then
 			add("window:" .. n, at, "window_shut", { range = 9, near = 0.08 })
 		elseif tapped and ON.kind and item == "blanket" then
 			-- only the picture of a blanket: nobody tells you what it does
@@ -3853,6 +3934,11 @@ function Ride.step(dt: number)
 		end
 	end
 	call(belts, "step", sitting)
+	if clues then
+		clues:step(dt, function(n)
+			return state.lamps[n] == true
+		end)
+	end
 	if twist then
 		twist:step(dt, figures, function(id)
 			local fig = figures[id]
@@ -4122,6 +4208,7 @@ function Ride.start(deps: any)
 		act = if hasAct then act else nil,
 	})
 	twist = Twist.new(kit)
+	clues = Clues.new(kit)
 	Ride.twist = twist
 	Ride.signs = signs
 	-- Folded benches show chalk drawings underneath; no masking-tape sign needed.

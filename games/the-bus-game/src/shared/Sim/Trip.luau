@@ -11,12 +11,15 @@ server and the simulated crews (Sim/Crews) both play it. What is told with which
   trip:join(member), trip:leave(user)
   trip:state(user) -> State
   trip.finished / trip.over                         it stands in the workshop again / the run has ended ]]
+local Ail = require("./Ail") :: (any) -> any
 local Air = require("./Air") :: (any) -> any
 local Config = require("../Config")
 local Rng = require("./Rng")
+local Bold = require("./Bold") :: (any) -> any
 local Boss = require("./Boss") :: (any) -> any
 local Breaks = require("./Breaks") :: (any) -> any
 local Calls = require("./Calls") :: (any) -> any
+local Clash = require("./Clash") :: (any) -> any
 local Frozen = require("./Frozen") :: (any) -> any
 local Kind = require("./Kind") :: (any) -> any
 local Leaver = require("./Leaver") :: (any) -> any
@@ -29,6 +32,7 @@ local Reach = require("./Reach")
 local Rest = require("./Rest") :: (any) -> any
 local Rover = require("./Rover") :: (any) -> any
 local Silly = require("./Silly") :: (any) -> any
+local Tells = require("./Tells") :: any
 local Thief = require("./Thief") :: (any) -> any
 local Tune = require("./Tune")
 local Twist = require("./Twist") :: any
@@ -57,6 +61,10 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "lock", piece = Lock(H) },
 	{ id = "loose", piece = Loose(H) },
 	{ id = "rover", piece = Rover(H) },
+	{ id = "bold", piece = Bold(H) },
+	{ id = "tells", piece = Tells.piece(H) },
+	{ id = "ail", piece = Ail(H) },
+	{ id = "clash", piece = Clash(H) },
 }
 for _, p in PIECES do
 	if p.id == "panel" or p.id == "silly" then
@@ -127,6 +135,7 @@ export type Alien = {
 	next: number, -- when the next step of a change or a chase comes
 	hops: number,
 	by: number?,
+	bold: number?, -- so many steps nobody has stopped it (Sim/Bold)
 	known: boolean, -- somebody has seen what it is (the crew may talk about it)
 }
 export type R = {
@@ -1364,12 +1373,13 @@ local function newWish(self: Trip)
 			what = "cold"
 		end
 	end
+	what = pieces(self, "ails", what, open) or what
 	self.stats.wants += 1
 	r.had = what
 	want(self, r, what)
 	if self.t > self.speech then
 		self.speech = self.t + 7
-		say(self, line(self, LINES[what], 8), r.rider.id)
+		say(self, pieces(self, "words", what) or line(self, LINES[what], 8), r.rider.id)
 	end
 end
 function Trip.openJobs(self: Trip): number
@@ -1625,7 +1635,12 @@ local function become(self: Trip, a: Alien)
 	if what == "copy" then
 		local free = openSeats(self)
 		local kids = list(self, function(r: R)
-			return not r.alien and not r.up and not r.rider.costume and not r.arms and self.t > r.busy
+			return not r.alien
+				and not r.up
+				and not r.rider.costume
+				and not r.arms
+				and self.t > r.busy
+				and Tells.mayBeFake(r.rider.kind, self.plan.trip)
 		end)
 		-- the kid next to it, else anybody
 		table.sort(kids, function(x: R, y: R)
@@ -1676,6 +1691,16 @@ local function become(self: Trip, a: Alien)
 	tell(self, "change", { id = a.id, thing = a.thing })
 end
 Trip.become = become
+-- the next change makes a kid of it, whatever its turn is
+function Trip.copyNow(self: Trip, a: Alien)
+	for _ = 1, #a.turns do
+		if a.turns[a.turn % #a.turns + 1] == "copy" then
+			break
+		end
+		a.turn += 1
+	end
+	become(self, a)
+end
 
 local function hop(self: Trip, a: Alien)
 	-- somebody on both sides within nine studs: nowhere to go
@@ -1803,6 +1828,11 @@ local function mischief(self: Trip, a: Alien)
 		local side = if at.X < 0 then 3 else -3
 		spill(self, at + self.right * side)
 	end
+	Trip.sly(self, a, what, with)
+end
+-- something happened behind somebody's back
+function Trip.sly(self: Trip, a: Alien, what: string, with: number?)
+	local at = a.at
 	tell(self, "mischief", { what = what, at = at, with = with })
 	a.eye = self.t
 	-- something you did not see did something behind your back
@@ -1860,10 +1890,12 @@ local function aliens(self: Trip)
 				calm
 				and self.t > a.mischief
 				and self.t > self.driverAt + (if self.driver then 0 else self.tune.STAYS)
-				and Trip.openJobs(self) < Trip.active(self) * 2
+				and Trip.openJobs(self) < Trip.active(self) * 2 + (pieces(self, "eager") or 0)
 			then
 				a.mischief = self.t + self.tune.MISCHIEF
-				mischief(self, a)
+				if not pieces(self, "bolder", a) then
+					mischief(self, a)
+				end
 			end
 			if self.t > a.eye then
 				a.eye = self.t + self.tune.EYE
@@ -1926,6 +1958,10 @@ local function phase(self: Trip, name: string)
 	tell(self, "phase", { phase = name, leg = self.leg, since = self.t })
 end
 local function setDoor(self: Trip, open: boolean)
+	(self :: any).doorDue = open and pieces(self, "locked") == true
+	if (self :: any).doorDue then
+		return
+	end
 	if self.door ~= open then
 		self.door = open
 		tell(self, "door", { open = open })
@@ -2240,6 +2276,9 @@ end
 
 -- whoever lives here gets off, one a second; the others get on
 local function stopStep(self: Trip)
+	if pieces(self, "locked") then
+		return -- a fake holds the door shut
+	end
 	local stop = self.plan.legs[self.leg].stop
 	local t = self.t
 	if self.ropeAt then
@@ -2466,6 +2505,7 @@ local function dangerStart(self: Trip, d: any)
 		say(self, "dng_lan_r1", "radio")
 	end
 	dangerStep(self, now, "sign")
+	pieces(self, "clash", now)
 end
 local function dangers(self: Trip, dt: number)
 	local d = self.danger
@@ -2750,10 +2790,11 @@ local function waveStep(self: Trip, l: any, length: number, dt: number)
 		return
 	end
 	-- somebody in the open door with open arms
+	local locked = pieces(self, "locked") == true
 	local catcher: Member? = nil
 	for _, u in self.order do
 		local m = self.members[u]
-		if m.arms and m.inside and near(self, m, self.bus.IN, 1) then
+		if m.arms and m.inside and near(self, m, self.bus.IN, 1) and not locked then
 			catcher = m
 		end
 	end
@@ -2785,7 +2826,13 @@ local function waveStep(self: Trip, l: any, length: number, dt: number)
 		if close and catcher and self.speed <= self.tune.CATCH_SPEED + (if self.parts.door then 6 else 0) then
 			lands("jump")
 			self.climb = nil
-		elseif close and not catcher and (self.climb or self.speed < 21) and (self.driver or self.climb) then
+		elseif
+			close
+			and not locked
+			and not catcher
+			and (self.climb or self.speed < 21)
+			and (self.driver or self.climb)
+		then
 			-- the bus stands and the kid climbs in by itself
 			self.climb = (self.climb or 0) + dt
 			self.halt = true
@@ -3437,6 +3484,12 @@ local function give(self: Trip, m: Member)
 	say(self, "slp_home_" .. self.rng:int(1, 8), "family")
 end
 
+-- fresh air for a hot kid
+function Trip.cooled(self: Trip, r: R)
+	r.mood = math.min(1, r.mood + self.tune.CARE)
+	pieces(self, "cared", r)
+	want(self, r, nil)
+end
 -- ---------------------------------------------------------------- short things
 -- how full the tools and the cocoa machine are
 local function charges(self: Trip)
@@ -3799,11 +3852,10 @@ local function use(self: Trip, m: Member, job: string)
 			window(self, n, true, nil, m.user)
 			self.windows[n].air = self.t
 			for _, r in list(self) do
-				if r.want == "hot" and bus.SEATS[r.seat].row == bus.WINDOWS[n].row then
+				-- behind a shut curtain comes no air
+				if r.want == "hot" and bus.SEATS[r.seat].row == bus.WINDOWS[n].row and not self.windows[n].curtain then
 					credit(self, m.user, "fixer", 1, "window")
-					r.mood = math.min(1, r.mood + self.tune.CARE)
-					pieces(self, "cared", r)
-					want(self, r, nil)
+					Trip.cooled(self, r)
 				end
 			end
 		end
@@ -3941,6 +3993,12 @@ for name, f in
 		vec = function(self: Trip, x: number, z: number): V
 			return self.right * x + self.behind * z
 		end,
+		sly = Trip.sly,
+		cooled = Trip.cooled,
+		cared = function(self: Trip, r: R)
+			pieces(self, "cared", r)
+		end,
+		copyNow = Trip.copyNow,
 		wheel = Trip.wheel,
 	} :: { [string]: any }
 do
@@ -3970,7 +4028,11 @@ local function obey(self: Trip, user: number, topic: any, a: any, b: any)
 				tell(self, "no", { job = "wheel" }, user)
 				return
 			end
-			if (d and not Trip.lazy(self)) or (self.t < (m.barred or 0) and #self.order > 1 and counts(self)) then
+			if
+				pieces(self, "wheeled")
+				or (d and not Trip.lazy(self))
+				or (self.t < (m.barred or 0) and #self.order > 1 and counts(self))
+			then
 				tell(self, "no", { job = "wheel" }, user)
 				return
 			end

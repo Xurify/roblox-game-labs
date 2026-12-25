@@ -34,6 +34,7 @@ return function(H: any): any
 				and not r.rider.costume
 				and not self.bus.SEATS[r.seat].upper
 				and self.t > r.busy + 1
+				and not (self.plot and self.plot.to == r.rider.id) -- a fake whispers to it (Bold)
 		end)
 		if #kids == 0 or self.rover then
 			return false

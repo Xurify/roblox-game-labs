@@ -216,7 +216,8 @@ return function(H: any): any
 				if r.want == "cold" then
 					needed = needed or h.on
 					r.heated = if h.k >= 0.5 then (r.heated or 0) + dt else 0
-					if r.heated >= tune.HEAT_CARE then
+					-- after the wrong thing it shakes its head at everything for a while (Ail)
+					if r.heated >= tune.HEAT_CARE and self.t >= (r.worse or 0) then
 						r.heated = nil
 						r.mood = math.min(1, r.mood + tune.CARE)
 						self.stats.heated = (self.stats.heated or 0) + 1
@@ -278,12 +279,34 @@ return function(H: any): any
 	end
 
 	-- ---------------------------------------------------------------- a fake at the switches
+	local function meddle(self: any, id: number)
+		local on, off = {}, {}
+		for row, h in self.seatHeat do
+			table.insert(if h.on then on else off, row)
+		end
+		-- it never blows the fuse: that would be nobody's clue
+		local free = Panel.used(self) < Panel.power(self)
+		if self.fuse or not free and #on == 0 then
+			return
+		end
+		local from = if #on > 0 and (not free or #off == 0 or self.rng:chance(0.5)) then on else off
+		local row = self.rng:pick(from)
+		turn(self, row, nil)
+		H.tell(self, "fiddle", { id = id, step = "press", row = row, on = self.seatHeat[row].on })
+	end
+	-- a bold one (Bold) is at the wheel or at the door, both an arm's length from the switches
+	function Panel.front(self: any, id: number)
+		if Panel.has(self, "fiddle") then
+			meddle(self, id)
+		end
+	end
 	-- it gets up, sneaks to the front, turns something on or off and sneaks back. Whoever sees that knows enough
 	function Panel.fiddle(self: any, a: any): boolean?
 		local r = self.riders[a.id]
 		if
 			not Panel.has(self, "fiddle")
 			or self.fiddler
+			or self.plot -- another one is up to something (Bold)
 			or self.fuse
 			or not r
 			or a.mode ~= "kid"
@@ -324,18 +347,7 @@ return function(H: any): any
 				f.step, f.since, f.till = "back", self.t, self.t + f.walk * k
 				H.tell(self, "fiddle", { id = f.id, step = "back" })
 			elseif self.t >= f.till then
-				local on, off = {}, {}
-				for row, h in self.seatHeat do
-					table.insert(if h.on then on else off, row)
-				end
-				-- it never blows the fuse: that would be nobody's clue
-				local free = Panel.used(self) < Panel.power(self)
-				local from = if #on > 0 and (not free or #off == 0 or self.rng:chance(0.5)) then on else off
-				if not self.fuse and (free or #on > 0) then
-					local row = self.rng:pick(from)
-					turn(self, row, nil)
-					H.tell(self, "fiddle", { id = f.id, step = "press", row = row, on = self.seatHeat[row].on })
-				end
+				meddle(self, f.id)
 				f.step, f.since, f.till = "back", self.t, self.t + f.walk
 				H.tell(self, "fiddle", { id = f.id, step = "back" })
 			end

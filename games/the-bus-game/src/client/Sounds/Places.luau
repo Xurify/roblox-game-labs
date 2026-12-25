@@ -2220,6 +2220,7 @@ local SAME: { [string]: string } = {
 	take_nozzle = "nozzle_in",
 	say_k = "kid_ask",
 	say_a = "say_box",
+	take_medicine = "take_can",
 	say_mch = "say_lou",
 	say_rad = "say_mrg",
 	say_brk = "say_mrg",

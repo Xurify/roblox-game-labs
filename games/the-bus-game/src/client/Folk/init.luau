@@ -21,7 +21,7 @@
   f:place(floor)           stands here now, looks where `floor` looks
   f:walk(points, done?, speed?)        f:sit(seat, now?)       f:up(done?)      climbs down in front of its seat
   f:jump(from, to, seconds, done?)     into somebody's arms, or up into the door
-  f:want(what?)            only the body: "cold" "thirsty" "scared" "asleep" "fight" "aloft"
+  f:want(what?)            only the body: "cold" "sick" "thirsty" "scared" "asleep" "fight" "aloft"
   f:fight(other?)  f:asleep(on)  f:sulk(on?)  f:mood(0 to 1)  f:wave(seconds?)  f:giggle()  f:proud()  f:offended()
   f:receive(item, honest)  "blanket", "cocoa". honest = false: it hovers, it floats.   f:clear(what?)
   f:card(model?)           holds it in front of its chest
@@ -1083,7 +1083,8 @@ function Folk.clear(self: any, what: string?)
 	end
 end
 function Folk.receive(self: any, item: string, honest: boolean): number
-	if item == "candy" then
+	if item == "candy" or item == "medicine" then
+		-- a spoonful goes the same way as a candy
 		self:clear("cocoa")
 		self:clear("candy")
 		self.sulking = false
@@ -1092,7 +1093,7 @@ function Folk.receive(self: any, item: string, honest: boolean): number
 		if honest then
 			self:say("thanks")
 		end
-		local part, off = Goods.part("candy")
+		local part, off = Goods.part(item)
 		if part then
 			self:add(part, "candy", off)
 		end

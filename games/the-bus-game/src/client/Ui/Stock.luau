@@ -87,6 +87,7 @@ Stock.DO = {
 	"balloon",
 	"phone",
 	"candy",
+	"bottle",
 }
 
 -- the storm wind of an old print: brush strokes over a sky
@@ -335,6 +336,26 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		x = hex("F7EBCF"),
 		draw = "blanket" :: any,
 	},
+	-- stiff with cold, and its clock runs
+	frozen = {
+		ground = hex("DDF1FF"),
+		rim = hex("3E3A62"),
+		a = hex("2F78A8"),
+		b = hex("3E3A62"),
+		c = hex("C9432F"),
+		x = hex("F7EBCF"),
+		draw = "snow" :: any,
+	},
+	-- it shivers. Why, you have to look
+	shiver = {
+		ground = hex("F3E2BE"),
+		rim = hex("7A3B4E"),
+		a = hex("7A3B4E"),
+		b = hex("2F78A8"),
+		c = hex("C9432F"),
+		x = hex("F7EBCF"),
+		draw = "shiver" :: any,
+	},
 	hot = {
 		ground = hex("F9C46B"),
 		rim = hex("D9502E"),
@@ -401,7 +422,7 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		draw = "balloon" :: any,
 	},
 }
-Stock.WISH = { "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell", "aloft" }
+Stock.WISH = { "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell", "aloft", "frozen", "shiver" }
 
 -- a small print on enamel in cream, for marks on the colour of a family
 local function mark(c: Canvas, name: string, x: number, y: number, r: number)

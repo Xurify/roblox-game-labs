@@ -124,7 +124,7 @@ return function(t)
 		end
 	end)
 	t.test("a switch that is not there yet does nothing, and says so", function()
-		for _, x in { { 1, "row:1" }, { 2, "shut" }, { 4, "red" }, { 5, "lock" } } do
+		for _, x in { { 1, "row:1" }, { 3, "shut" }, { 7, "red" }, { 8, "lock" } } do
 			local trip, pass = ride({ trip = x[1] })
 			trip.windows[4].open = true
 			trip:act(1, "use", x[2])
@@ -537,6 +537,84 @@ return function(t)
 		t.eq(on(trip), 0)
 	end)
 
+	-- ------------------------------------------------------------ together with the bolder fakes and the sick kids
+	-- it goes to the front the way Sim/Bold does it
+	local function front(trip, pass, a, what)
+		trip.PIECES.bold.test(trip, "bold", what)
+		t.ok(trip.plot and trip.plot.id == a.id, "on its way")
+		return pass(8)
+	end
+	t.test("a bold fake at the door plays with the heating, too, but not before its trip", function()
+		for _, trips in { { Tune.FIDDLE_FROM, true }, { Tune.FIDDLE_FROM - 1, false } } do
+			local trip, pass, a = withFake()
+			trip.plan.trip = trips[1]
+			local e = front(trip, pass, a, "door")
+			t.ok(trip.plot and trip.plot.on, "it holds the door")
+			local d = heard(e, "fiddle")
+			t.eq(d ~= nil, trips[2], "trip " .. trips[1])
+			if d then
+				t.eq(d.step, "press")
+				t.eq(d.id, a.id)
+				t.eq(on(trip), 1, "one row is warm now")
+			end
+		end
+	end)
+	t.test("while the wheel is locked no fake sits down at it", function()
+		local trip, pass, a = withFake()
+		pass(3)
+		press(trip, pass, { "lock" })
+		trip:act(1, "wheel", false)
+		t.ok(trip.lock and not trip.driver, "it rolls by itself")
+		local e = front(trip, pass, a, "wheel")
+		t.ok(trip.plot and trip.plot.on)
+		t.eq(trip.plot.what, "door")
+		t.ok(not heard(e, "bold", function(d)
+			return d.on and d.what == "wheel"
+		end))
+	end)
+	t.test("never two fakes on their way to the front", function()
+		local trip, _, a = withFake()
+		trip:test("fiddle")
+		t.ok(trip.fiddler, "one is on its way")
+		local other = { id = a.id + 1, mode = "kid", at = a.at }
+		trip.tune = setmetatable({ BOLD_PRANK = 0 }, { __index = trip.tune })
+		t.eq(trip.PIECES.bold.bolder(trip, other), true, "the other one waits")
+		t.eq(trip.plot, nil)
+		t.eq(other.bold, nil)
+		trip.fiddler = nil
+		trip.plot = { id = other.id, step = "front", what = "door" }
+		trip:test("fiddle")
+		t.eq(trip.fiddler, nil, "and the other way round")
+	end)
+	t.test("a warm seat does nothing for a sick kid", function()
+		local trip, pass = ride()
+		trip.riders[901].want, trip.riders[902].want = "sick", "cold"
+		press(trip, pass, { "row:1" })
+		pass(Tune.HEAT_UP + Tune.HEAT_CARE + 1)
+		t.eq(trip.riders[902].want, nil, "the cold one beside it is warm")
+		t.eq(trip.riders[901].want, "sick")
+	end)
+	t.test("after the wrong thing a cold kid shakes its head at the warm seat, too", function()
+		local trip, pass = ride()
+		trip.riders[901].want, trip.riders[902].want = "cold", "cold"
+		press(trip, pass, { "row:1" })
+		trip.riders[901].worse = trip.t + 20
+		pass(Tune.HEAT_UP + Tune.HEAT_CARE + 1)
+		t.eq(trip.riders[902].want, nil)
+		t.eq(trip.riders[901].want, "cold", "not yet")
+		pass(10)
+		t.eq(trip.riders[901].want, nil, "now")
+	end)
+	t.test("a kid that a fake whispers to does not get up for the red button", function()
+		local trip = ride({ kids = { 1 } })
+		trip.plot = { id = 0, step = "scare", to = 901, till = math.huge }
+		trip:test("rover")
+		t.eq(trip.rover, nil)
+		trip.plot = nil
+		trip:test("rover")
+		t.ok(trip.rover and trip.rover.id == 901)
+	end)
+
 	-- ------------------------------------------------------------ the wheel lock
 	t.test("the locked wheel holds the bus for ten seconds without a driver, with a sign 3 s before the end", function()
 		local trip, pass = ride()
@@ -832,7 +910,7 @@ return function(t)
 				styles = { "careful", "careful" },
 				trips = 3,
 				seed = seed * 31,
-				from = 11,
+				from = 13,
 				hear = function(e)
 					if e[1] == "fiddle" and e[2].step == "press" then
 						pressed += 1
@@ -859,7 +937,7 @@ return function(t)
 					styles = table.create(players, "careful"),
 					trips = 5,
 					seed = seed * 71 + players,
-					from = 6,
+					from = 11,
 					hear = function(e)
 						local d = e[2]
 						local k = if e[1] == "care" and (d.item == "heat" or d.item == "own")

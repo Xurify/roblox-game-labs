@@ -5,6 +5,7 @@ seen[id] = how often this step was taken. After two times it is not shown again.
   Guide.urgent(state, now, Places, user?, loose?) -> { { id, at, k } }           at most three, the shortest time first; k = 1 to 0.
 user = me: that I lie on the floor myself is no news. loose: an alien is being chased through the bus ]]
 local Guide = {}
+Guide.VAGUE_FROM = 6 -- Tune.AIL_FROM: from this trip on nobody says why a kid shivers
 Guide.TIMES = 2
 -- where the trip stands still until somebody does it: always said
 local ALWAYS: { [string]: boolean } = {
@@ -88,6 +89,10 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		end
 		return nil
 	end
+	-- a fake at the wheel or in the door stops everything else
+	if state.bold and state.bold.on then
+		add("job_grab_alien", if state.bold.what == "wheel" then P.DRIVER.Position else P.IN)
+	end
 	-- somebody lies on the floor
 	for _, m in state.crew do
 		if m.user ~= user and m.curled then
@@ -144,11 +149,16 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 				add("job_sit_beside", at)
 			elseif r.want == "fight" then
 				add("act_break_fight", at)
-			elseif r.want == "cold" then
+			elseif r.want == "cold" and (not plan or (plan.trip or 1) < Guide.VAGUE_FROM) then
 				add("job_blanket", if me.item == "blanket" then at else P.BLANKETS.Position)
 			elseif r.want == "hot" then
 				local seat = P.SEATS[r.seat]
-				add("act_window_open", P.WINDOWS[seat.row + (if seat.side == "L" then 0 else 5)].at.Position)
+				local n = seat.row + (if seat.side == "L" then 0 else 5)
+				local danger = state.danger
+				if state.windows and state.windows[n].curtain or danger and danger.id == "tapper" and danger.n == n then
+					n = if n > 5 then n - 5 else n + 5 -- the one across the aisle does it, too
+				end
+				add("act_window_open", P.WINDOWS[n].at.Position)
 			elseif r.want == "thirsty" then
 				add("job_cocoa", if me.item == "cocoa" then at else P.TEA.Position)
 			end
@@ -335,7 +345,7 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		if state.tells then
 			add("urg_complain", "tells", state.tells.at, state.tells.since)
 		end
-		if loose then
+		if loose or state.bold and state.bold.on then
 			add("urg_alien_loose", "loose", nil)
 		end
 		if state.water == "dive" or state.dives then

@@ -280,6 +280,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `take_cork` | Hands | Ride / take cork | a material in the paw | pop | single | -30.6 / -25.5 | 33.2 / - | 5/128 @ 0.016953 | 22 | - | pass |
 | `take_extinguisher` | Hands | Ride / take extinguisher | a material in the paw | nozzle, chain | layered | -34.2 / -23.1 | 16.9 / - | 4/128 @ 0.014910 | 20 | - | pass |
 | `take_kid` | Hands | Ride / take kid | a material in the paw | blanket | single | -33.2 / -21.1 | 33.7 / - | 3/128 @ 0.013878 | 22 | - | pass |
+| `take_medicine` | Hands | Ride / take medicine, same cue as take_can | the bottle from the medicine box | nozzle, slosh | layered | -32.1 / -23.7 | 16.4 / - | 4/128 @ 0.009825 | 26 | - | pass |
 | `take_mop` | Hands | Ride / take mop | a material in the paw | plank, mop | layered | -35.1 / -21.7 | 16.1 / - | 6/128 @ 0.000654 | 0 | - | pass |
 | `take_nozzle` | Hands | Ride / take nozzle | a material in the paw | nozzle, slosh | layered | -27.1 / -18.7 | 15.2 / - | 3/128 @ 0.054186 | 26 | - | pass |
 | `take_part` | Hands | Ride / take part | an uneven load | chain, thud | layered | -34.6 / -26.8 | 16.7 / - | 2/128 @ 0.015647 | 20 | - | pass |

@@ -7,7 +7,7 @@ In Animal Hospital each danger has its own answer: [no eye contact with one, do 
 1. **One rule of its own**, that you can say in five words while screaming. No two have the same answer.
 2. A sign you see or hear at least 4 s before, always the same. The first time it is slow and mild, so you can find the rule out by yourselves.
 3. It gives the wheel, the aisle and the door **different** things to do, and one player alone answers it with the same rule. No danger behaves differently for somebody alone.
-4. **They get in each other's way.** The best moments are two rules that contradict: silence for the substitute while the driver has to honk. Combining them is how later trips get harder.
+4. **They get in each other's way.** The best moments are two rules that contradict: silence for the substitute while the driver has to honk. Combining them is how later trips get harder. Built since 2026-12-25, from trip 7: the Tapper beside a hot kid, fire while somebody is thirsty (`Sim/Clash`).
 5. Funny when you look at it for long, creepy when you do not. No blood, nobody gets hurt, no loud scare without its sign.
 
 ## Two ways a run can end

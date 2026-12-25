@@ -37,6 +37,7 @@ export type Item =
 	| "wet" -- a damp blanket on its way to the rack
 	| "cocoa"
 	| "candy"
+	| "medicine" -- a bottle and a spoon, for a kid that is sick
 	| "mop"
 	| "extinguisher"
 	| "broom"

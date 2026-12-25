@@ -211,6 +211,7 @@ BusPlan.THINGS = {
 	v3(-8.1, 0, 13.75),
 	v3(5, 0, -12.6),
 }
+BusPlan.MEDICINE = CFrame.lookAt(v3(8.5, 5.6, 13.75), v3(0, 5.6, 13.75)) -- the box on the post behind row 4, right. As far from the blankets as it gets
 BusPlan.CAKE = v3(6.5, 0, 14.9) -- the foot of the small table for the birthday cake, on trips that have one
 BusPlan.LEAKS = { v3(-8.5, 1, -6), v3(8.5, 1, 1), v3(-8.5, 1, 7), v3(8.5, 1, -6), v3(-8.5, 1, 14), v3(8.5, 1, 8) }
 
