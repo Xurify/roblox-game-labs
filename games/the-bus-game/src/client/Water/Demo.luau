@@ -1,7 +1,8 @@
 --!strict
 --[[ Shows the bus from outside, its bolted-on things, and the whole ride over the river, there and back.
   bash scripts/demo.sh Water 170
-workspace attribute WaterDemo = "bus", "river", "deep" (trips 11 to 15) or "houses" (every house under water): only that part ]]
+workspace attribute WaterDemo = "bus", "river", "deep" (trips 11 to 15), "fish" (the Lantern Fish from near)
+or "houses" (every house under water): only that part ]]
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan) :: any
 local RunService = game:GetService("RunService")
 local Demo = {}
@@ -62,7 +63,7 @@ function Demo.play(kit: any)
 		end)
 	end
 
-	if only ~= "river" and only ~= "deep" and only ~= "houses" then
+	if only ~= "river" and only ~= "deep" and only ~= "fish" and only ~= "houses" then
 		water:flood(0.75)
 		go("HILL", 500)
 		shot("a1-front", v3(17, 4, -41), v3(2.5, 5, -14))
@@ -92,7 +93,7 @@ function Demo.play(kit: any)
 		shot("b1-hill-left", v3(-30, 5, -30), v3(0, 5, 0))
 		shot("b2-low", v3(-12, -0.6, -36), v3(0, 5, -14))
 	end
-	if only ~= "bus" and only ~= "deep" and only ~= "houses" then
+	if only ~= "bus" and only ~= "deep" and only ~= "fish" and only ~= "houses" then
 		local eye, ahead = v3(-5.2, 6.4, -17.4), v3(-4.6, 5.4, -40)
 		go("RIVER", 210)
 		speed = 0
@@ -210,6 +211,62 @@ function Demo.play(kit: any)
 		shot("d15-air-in", v3(18, 5, -14), v3(30, 6, -40))
 		shot("d16-air-out", v3(46, 12, 40), v3(8, 5, -8))
 		water:stand(nil)
+	end
+	if only == "fish" then
+		-- the same angles every time, measured from the fish itself, to compare one look with the next
+		bus:submarine()
+		water:plan(
+			{ trip = 13, legs = { { land = "HILL", seconds = 60, turn = "dive", stop = { level = "dive" } } } },
+			1
+		)
+		go("HILL", 900)
+		road:setSink(BusPlan.SINK.dive, 0)
+		water:set("dive", 0)
+		bus:mode("dive", 1)
+		speed = 20
+		task.wait(5)
+		local fish = (require :: any)(client.Dangers).new(kit, { id = "lanternfish" })
+		fish:sign()
+		task.wait(5)
+		shot("f0-sign", v3(2, 5.8, 3), v3(-20, 7, -12))
+		fish:here()
+		for n = 1, 10 do
+			bus:lamp(n, 0)
+		end
+		task.wait(6)
+		-- lit: with a lamp beside the camera, to see the shape in the dark
+		local torch = Instance.new("Part")
+		torch.Anchored, torch.CanCollide, torch.Transparency = true, false, 1
+		torch.Parent = kit.parent
+		local beam = Instance.new("PointLight")
+		beam.Range, beam.Brightness, beam.Enabled = 60, 1.6, false
+		beam.Parent = torch
+		local function near(name: string, from: Vector3, to: Vector3, lit: boolean?)
+			local it = fish.what
+			local at = CFrame.new(it.at) * CFrame.Angles(0, it.yaw, 0)
+			torch.CFrame = at * CFrame.new(from * 0.8 + v3(0, 12, 0))
+			beam.Enabled = lit == true
+			shot(name, at * from, at * to, 0.1)
+			beam.Enabled = false
+		end
+		shot("f1-inside", v3(2, 5.8, 3), v3(-20, 7, -8))
+		shot("f1-inside-aisle", v3(4, 6.4, 12), v3(-14, 6, -8))
+		near("f2-front", v3(0, 1, -35), v3(0, 1, 0))
+		near("f3-face", v3(15, 5, -32), v3(1, 0, -12))
+		near("f4-quarter", v3(34, 9, -28), v3(0, 1, 2))
+		near("f4-quarter-lit", v3(34, 9, -28), v3(0, 1, 2), true)
+		near("f5-side-lit", v3(46, 6, 6), v3(0, 2, 6), true)
+		near("f6-back-lit", v3(30, 18, 46), v3(0, 0, 6), true)
+		near("f9-eye", v3(12, 4, -26), v3(7, 1, -16))
+		near("f9-fin", v3(30, 4, 14), v3(8, -3, 4), true)
+		shot("f7-bus", v3(-20, 16, -48), v3(-14, 5, 0))
+		-- the bus stands where no kelp grows before the camera
+		speed, d = 0, 1542
+		task.wait(0.3)
+		fish:right()
+		task.wait(0.8)
+		near("f8-yawn", v3(4, 1, -34), v3(0, -1, 0))
+		speed = 0
 	end
 	if only == "houses" then
 		local Places = (require :: any)(client.Places)

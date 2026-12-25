@@ -4,94 +4,31 @@
 behind the lamp there is somebody. Every light off, until it has passed.
   right: it looks in at the windows, sees nothing to eat, yawns, and swims on.
   wrong: it presses its nose against the glass, one lamp goes out with a gulp, and it leaves with a hiccup of bubbles. ]]
-local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Fx = require(script.Parent.Parent.Trouble.Fx)
 local Look = require(script.Parent.Parent.Road.Look)
+local Pictures = require(script.Parent.Parent.Water.Pictures)
+local Body = require(script.Parent.LanternFishBody)
 
 local It = {}
 It.__index = It
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
-local sin, clamp, pi = math.sin, math.clamp, math.pi
-local SKIN, BELLY, FIN, DARK = c(84, 96, 156), c(160, 172, 208), c(118, 112, 182), c(20, 20, 38)
-local PEARL = c(232, 240, 255)
-local made: { [string]: MeshPart }? = nil
+local sin, clamp = math.sin, math.clamp
+local WARM, LIGHT = c(255, 164, 92), c(255, 214, 184)
+local LAMP = 1.25
+local ROOT, HANG, HINGE = Body.ROOT, Body.HANG, Body.HINGE
 
 local function smooth(x: number): number
 	x = clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
 end
--- looks along -Z. A round, sleepy face; no teeth
-local function carve(): { [string]: MeshPart }
-	if made then
-		return made
-	end
-	local list: { [string]: MeshPart } = {}
-	local function keep(name: string, b: any, o: any?)
-		local q = o or { smooth = 70 }
-		q.name = name
-		local p = b:build(q)
-		if p then
-			list[name] = p
-		end
-	end
-	local body = Mesh.new()
-	body:blob(v3(27, 24, 46), 4, nil, SKIN, function(d: Vector3): number
-		return 1 - 0.36 * math.max(0, d.Z) ^ 1.6 + 0.05 * math.max(0, -d.Z)
-	end)
-	body:paint(function(p: Vector3): Color3
-		return BELLY:Lerp(SKIN, smooth((p.Y + 5.5 + sin(p.Z * 0.35) * 0.8) / 5))
-	end)
-	-- brow, stalk of the lamp, lips
-	body:tube(Mesh.curve({ v3(0, 9.5, -12), v3(0, 16, -17), v3(0, 18.5, -25), v3(0, 15.5, -32) }, 6), 0.62, 10, FIN)
-	for _, y in { 0, -1.5 } do
-		local lip = {}
-		for i = 0, 14 do
-			local a = (i / 14 - 0.5) * 1.7
-			lip[i + 1] = v3(sin(a) * 9.4, -4.4 + y + (1 - math.cos(a)) * 4.4, -math.cos(a) * 20.6 - 1.7)
-		end
-		body:tube(lip, 0.85, 10, BELLY:Lerp(FIN, 0.45))
-	end
-	keep("Body", body)
-	local tail = Mesh.new()
-	for side = -1, 1, 2 do
-		tail:blob(v3(1.6, 13, 9), 2, cf(0, side * 5, 5) * ang(side * -0.62, 0, 0), FIN)
-	end
-	keep("Tail", tail)
-	local fin = Mesh.new()
-	fin:blob(v3(11, 1.2, 7), 2, cf(5, 0, 0), FIN)
-	keep("Fin", fin)
-	local eye = Mesh.new()
-	eye:blob(v3(6.6, 6.6, 4), 3, nil, c(222, 230, 240))
-	eye:blob(v3(4.4, 4.6, 2.6), 3, cf(0, -0.1, -1.05), DARK)
-	keep("Eye", eye, { smooth = 180, reflectance = 0.12 })
-	local shine = Mesh.new()
-	shine:blob(v3(1.7, 1.7, 0.8), 2, cf(-0.9, 1.1, -2.2), c(255, 255, 255))
-	shine:blob(v3(0.8, 0.8, 0.5), 2, cf(0.8, -0.9, -2.2), c(255, 255, 255))
-	keep("Shine", shine, { smooth = 180, material = Enum.Material.Neon })
-	local lid = Mesh.new()
-	lid:blob(v3(7.2, 7.2, 4.8), 3, nil, SKIN)
-	keep("Lid", lid)
-	-- pale freckles along its side
-	local dots = Mesh.new()
-	for side = -1, 1, 2 do
-		for i = 0, 8 do
-			local z = -7 + i * 2.9
-			local r = 13.2 * math.sqrt(math.max(0.05, 1 - (z / 23) ^ 2)) * (1 - 0.3 * math.max(0, z / 23) ^ 1.6)
-			dots:blob(
-				Vector3.one * (0.95 - i * 0.05),
-				1,
-				cf(side * (r + 0.05), 0.4 + sin(i * 1.3) * 0.7, z),
-				c(120, 150, 210)
-			)
-		end
-	end
-	keep("Dots", dots, { smooth = 180, material = Enum.Material.Neon })
-	made = list
-	return list
+-- turns `turn` around a place
+local function about(at: Vector3, turn: CFrame): CFrame
+	return cf(at) * turn * cf(-at)
 end
+
 function It.load()
-	carve()
+	Body.load()
 end
 
 function It.new(kit: any, _: any, box: Instance): any
@@ -105,40 +42,60 @@ end
 function It.sign(self: any)
 	self.kit.sound("danger_lantern", v3(-20, 6, -60))
 	task.spawn(function()
-		local list = carve()
+		local list = Body.load()
 		if self.gone then
 			return
 		end
-		local function add(key: string, from: string, at: CFrame, color: Color3?)
+		local function add(key: string, from: string, at: CFrame)
 			local t = list[from]
-			if t then
-				local p = t:Clone()
-				p.CastShadow = false
-				p.Color = color or p.Color
-				p.Parent = self.box
-				self.parts[key] = { part = p, at = at, offset = cf(t:GetAttribute("Offset") :: Vector3) }
+			if not t then
+				return
 			end
+			local p = t:Clone()
+			p.CastShadow = false
+			p.Parent = self.box
+			local offset = cf(t:GetAttribute("Offset") :: Vector3)
+			local bones: { [string]: { bone: Bone, at: Vector3 } } = {}
+			for _, b in (p :: Instance):GetChildren() do
+				if b:IsA("Bone") then
+					bones[b.Name] = { bone = b, at = b.Position }
+				end
+			end
+			self.parts[key] = { part = p, at = at, offset = offset, bones = bones }
 		end
 		add("Body", "Body", CFrame.identity)
-		add("Tail", "Tail", cf(0, 0, 19))
-		add("Dots", "Dots", CFrame.identity)
+		add("Stalk", "Stalk", CFrame.identity)
 		for side = -1, 1, 2 do
-			local eye = cf(side * 9.2, 3.6, -14.4) * ang(0.06, side * -0.66, 0)
+			local eye = Body.eyeAt(side)
 			add("Eye" .. side, "Eye", eye)
-			add("Shine" .. side, "Shine", eye)
 			add("Lid" .. side, "Lid", eye)
-			add("Fin" .. side, "Fin", cf(side * 11, -4, -1) * (if side < 0 then ang(0, pi, 0) else CFrame.identity))
+			add("Under" .. side, "Under", eye)
 		end
-		local lure = Instance.new("Part")
-		lure.Name = "Lure"
-		lure.Shape = Enum.PartType.Ball
-		lure.Material = Enum.Material.Neon
-		lure.Color = PEARL
-		lure.Size = Vector3.one * 3.2
-		lure.Anchored, lure.CanCollide, lure.CanQuery, lure.CanTouch, lure.CastShadow = true, false, false, false, false
+		for _, fin in Body.fins do
+			add(fin.name, fin.name, fin.at)
+			if string.sub(fin.name, -1) == "1" then
+				-- the same fin on the other side: its front goes to the back, which nobody sees
+				local x, y = fin.at.XVector, fin.at.YVector
+				local over = v3(-1, 1, 1)
+				add(
+					string.sub(fin.name, 1, -2) .. "-1",
+					fin.name,
+					CFrame.fromMatrix(fin.at.Position * over, x * over, y * over)
+				)
+			end
+		end
+		-- a small bright heart inside a bulb you can see into
+		local lure = (list.Core and list.Core:Clone() or Instance.new("MeshPart")) :: MeshPart
+		lure.Name, lure.Color, lure.CastShadow = "Lure", c(242, 136, 70), false
 		lure.Parent = self.box
+		if list.Bulb then
+			local bulb = list.Bulb:Clone()
+			bulb.Color, bulb.Transparency, bulb.CastShadow = c(212, 106, 50), 0.35, false
+			bulb.Parent = self.box
+			self.bulb = bulb
+		end
 		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness = PEARL, 34, 1.5
+		l.Color, l.Range, l.Brightness = LIGHT, 34, LAMP
 		l.Parent = lure
 		-- its own lamp shines in its face: that is what you see from the bus
 		local glow = Instance.new("Part")
@@ -147,16 +104,19 @@ function It.sign(self: any)
 		glow.Anchored, glow.CanCollide, glow.CanQuery, glow.CanTouch, glow.CastShadow = true, false, false, false, false
 		glow.Parent = self.box
 		local g = Instance.new("PointLight")
-		g.Color, g.Range, g.Brightness = PEARL, 40, 2.2
+		g.Color, g.Range, g.Brightness = LIGHT, 38, 1.15
 		g.Parent = glow
 		self.glow = glow
 		local gui = Instance.new("BillboardGui")
-		gui.Size, gui.LightInfluence, gui.Brightness = UDim2.fromScale(12, 12), 0, 1.4
+		gui.Size, gui.LightInfluence, gui.Brightness = UDim2.fromScale(11, 11), 0, 1
 		gui.MaxDistance = 600
 		local halo = Instance.new("ImageLabel")
 		halo.BackgroundTransparency, halo.Size = 1, UDim2.fromScale(1, 1)
-		halo.Image, halo.ImageColor3, halo.ImageTransparency =
-			"rbxasset://textures/particles/sparkles_main.dds", PEARL, 0.35
+		halo.ImageColor3, halo.ImageTransparency = WARM, 0.5
+		local soft = Pictures.soft()
+		if soft then
+			(halo :: any).ImageContent = soft
+		end
 		halo.Parent = gui
 		gui.Parent = lure
 		self.lure, self.light = lure, l
@@ -186,8 +146,8 @@ function It.step(self: any, dt: number): boolean
 		turn = -1.4
 	elseif mode == "right" then
 		-- nothing here. It yawns and goes
-		to = if t < 1.6 then v3(-46, 7, -4) else v3(-52, 26, 150)
-		dark, shut = 1 - smooth((t - 2) / 3), if t < 2.4 then 0.45 + 0.55 * smooth(t / 0.9) else 0.5
+		to = if t < 1.6 then v3(-46, 8.5, -4) else v3(-52, 26, 150)
+		dark, shut = 1 - smooth((t - 2) / 3), if t < 2.4 then 0.45 + 0.7 * smooth(t / 0.8) else 0.5
 		turn = if t < 1.6 then -1.4 else -2.9
 	elseif mode == "wrong" then
 		to = if t < 1.5 then v3(-37, 7, -4) else v3(-60, 28, 150)
@@ -203,23 +163,61 @@ function It.step(self: any, dt: number): boolean
 	local wag = sin(now * 1.5)
 	-- it swims along our left side with its face to the front, a little turned to the windows
 	local base = cf(self.at) * ang(sin(now * 0.6) * 0.04, self.yaw, wag * 0.02)
+	-- a yawn before it leaves, a round mouth when it has swallowed the lamp
+	local open = 0
+	if mode == "right" then
+		open = smooth(t / 0.7) * (1 - smooth((t - 1.7) / 0.8))
+	elseif mode == "wrong" then
+		open = 0.42 * smooth(t / 0.4) * (1 - smooth((t - 1.4) / 0.5))
+	end
+	-- one long bend runs through the body to the tail, the fins follow a little later
+	local tail1 = about(Body.JOINTS[1], ang(0, sin(now * 1.5 - 0.3) * 0.09, 0))
+	local tail2 = tail1 * about(Body.JOINTS[2], ang(0, sin(now * 1.5 - 0.9) * 0.2, 0))
+	local breath = sin(now * 0.9) * 0.012
+	local pose: { [string]: CFrame } = {
+		Jaw = about(HINGE, ang(-0.25 * open + breath, 0, 0)),
+		Snout = about(v3(0, 2, -8), ang(0.1 * open, 0, 0)),
+		Tail1 = tail1,
+		Tail2 = tail2,
+	}
+	local nod = about(ROOT, ang(sin(now * 1.1) * 0.035, sin(now * 0.8) * 0.05, 0))
 	for key, p in self.parts do
 		local at = p.at
-		if key == "Tail" then
-			at *= ang(0, wag * 0.42, 0)
-		elseif string.sub(key, 1, 3) == "Fin" then
-			at *= ang(0, 0, sin(now * 1.5 + 1) * 0.3 - 0.3)
+		if key == "Body" then
+			for name, bend in pose do
+				local b = p.bones[name]
+				if b then
+					b.bone.CFrame = p.offset:Inverse() * bend * p.offset * cf(b.at)
+				end
+			end
+		elseif key == "TailFin" then
+			at = tail2 * at
+		elseif key == "Stalk" then
+			at = nod
 		elseif string.sub(key, 1, 3) == "Lid" then
-			-- the lid slides down over the eye
-			at *= cf(0, 3.4 * (1 - self.shut) + 0.6, 0.9 * (1 - self.shut) - 0.25)
+			at *= ang(math.max(-0.88, 0.95 - 1.85 * self.shut), 0, 0)
+		elseif string.sub(key, 1, 5) == "Under" then
+			at *= ang(-0.86, 0, 0) * ang(0, 0, math.pi)
+		elseif string.sub(key, 1, 7) == "SideFin" then
+			local side = if key == "SideFin1" then 1 else -1
+			at *= ang(0, side * (sin(now * 1.5 + 1) * 0.2 - 0.08), 0)
+		end
+		if p.bones.TipA then
+			-- a slow ripple along the edge
+			local late = #key
+			p.bones.TipA.bone.CFrame = cf(p.bones.TipA.at) * ang(0, sin(now * 1.7 + late) * 0.2, 0)
+			p.bones.TipB.bone.CFrame = cf(p.bones.TipB.at) * ang(0, sin(now * 1.7 + late - 1.3) * 0.2, 0)
 		end
 		p.part.CFrame = base * at * p.offset
 	end
 	if self.lure then
-		local sway = v3(sin(now * 1.1) * 1.6, sin(now * 1.7) * 0.8, 0)
-		self.lure.CFrame = base * cf(v3(0, 14.2, -33) + sway)
-		self.light.Brightness = 1.5 + sin(now * 5) * 0.2
-		self.glow.CFrame = base * cf(0, 6, -37)
+		local lamp = base * nod * cf(HANG)
+		self.lure.CFrame = lamp
+		if self.bulb then
+			self.bulb.CFrame = lamp
+		end
+		self.light.Brightness = LAMP + sin(now * 2.3) * 0.15
+		self.glow.CFrame = base * cf(0, 5, -36)
 	end
 	return (mode == "right" or mode == "wrong") and t > 7
 end

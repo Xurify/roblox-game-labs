@@ -78,16 +78,24 @@ export type BuildOptions = {
 	uv: number?, -- studs per texture tile for box-projected UVs (default 4)
 	collision: Enum.CollisionFidelity?, -- default Box; decoration should stay CanCollide = false
 	priority: number?, -- 1 = critical boot, 2 = normal, 3 = background
+	bones: { { name: string, at: Vector3 } }?, -- makes a skin that bends: move the Bone children of the part
 }
 
 -- u: a place in a picture for single vertices; the others are mapped by `uv`
+-- w: how much each of the `bones` pulls a vertex (0 to 1, in the order of `bones`). Without it the first one has it all
 export type Builder = typeof(setmetatable(
-	{} :: { p: { Vector3 }, c: { Color3 }, f: { number }, u: { [number]: Vector2 } },
+	{} :: {
+		p: { Vector3 },
+		c: { Color3 },
+		f: { number },
+		u: { [number]: Vector2 },
+		w: { [number]: { number } },
+	},
 	Mesh
 ))
 
 function Mesh.new(): Builder
-	return setmetatable({ p = {}, c = {}, f = {}, u = {} }, Mesh)
+	return setmetatable({ p = {}, c = {}, f = {}, u = {}, w = {} }, Mesh)
 end
 
 function Mesh.vert(self: Builder, pos: Vector3, color: Color3?): number
@@ -599,6 +607,23 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 			end
 			cid[i] = cachedC
 		end
+		if o.bones then
+			local ids = {}
+			for i, bone in o.bones do
+				ids[i] = em:AddBone({ Name = bone.name, CFrame = CFrame.new(bone.at - mid), Virtual = false })
+			end
+			for i in p do
+				local mine, pull = {}, {}
+				for k, w in self.w[i] or { 1 } do
+					if w > 0.002 then
+						table.insert(mine, ids[k])
+						table.insert(pull, w)
+					end
+				end
+				em:SetVertexBones(vid[i], mine)
+				em:SetVertexBoneWeights(vid[i], pull)
+			end
+		end
 		local ns = { 0, 0, 0 }
 		local uvs = { 0, 0, 0 }
 		local cs = { 0, 0, 0 }
@@ -695,6 +720,15 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	part.Color = o.color or WHITE
 	part.Reflectance = o.reflectance or 0
 	part:SetAttribute("Offset", mid)
+	for _, bone in o.bones or {} do
+		local b = part:FindFirstChild(bone.name)
+		if not b then
+			b = Instance.new("Bone")
+			b.Name = bone.name
+			b.Parent = part
+		end
+		(b :: Bone).CFrame = CFrame.new(bone.at - mid)
+	end
 	return part
 end
 
