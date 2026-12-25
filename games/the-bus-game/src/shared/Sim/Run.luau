@@ -8,11 +8,13 @@ book, ends and begins runs. Everything else goes to Sim/Trip. No Roblox globals:
   run:act(user, topic, a, b), run:feel(...), run:place(user, at)
   run:step(dt) -> events        as Trip.step
   run.changed(user, data)       set it: this profile has to be saved ]]
+local Hand = require("./Hand")
 local Mess = require("./Mess")
 local Papers = require("./Papers")
 local Keepsakes = require("./Keepsakes")
 local Plan = require("./Plan")
 local Profile = require("./Profile")
+local Record = require("./Record")
 local Rng = require("./Rng")
 local Star = require("./Star")
 local Stories = require("./Stories")
@@ -58,9 +60,11 @@ export type Run = {
 	fuel: number?, -- the tank, from trip to trip
 	friends: { [string]: boolean }, -- the dangers that got a kind answer in this run
 	twist: string?, -- the tester panel wants this one ("" = none)
+	big: string?, -- ... and this big trip, now
 	dirt: { Mess.Spot }, -- what lies about in the bus. It stays until somebody cleans it
 	keeps: { string }, -- what hangs in the bus on this trip, from everybody on board. New things come with the next one
 	lou: string?, -- what he says about the floor, once
+	told: number?, -- the trip that has had its step of a story: planned again it gets no second one
 	gift: number?, -- the trip after which Lou has just bolted something on for nothing
 
 	join: (Run, number, Profile.Data, any?) -> (),
@@ -278,9 +282,11 @@ function Run.prepare(self: Run)
 			parts = all,
 			road = self.road,
 			twist = self.twist,
+			big = self.big,
 			on = self.env.on,
 		})
 	end
+	plan.ahead = Twists.ahead(Rng, self.seed + self.stage * 13, self.number)
 	local told = Stories.crew(self.list)
 	self.nikita = told.nikita
 	local crew = {}
@@ -321,6 +327,7 @@ function Run.prepare(self: Run)
 		-- a sighting of the last trip can still be told to Marge
 		saw = if old and old.finished then (old :: any).saw else nil,
 		lastly = if old and old.finished then (old :: any).lastly else nil,
+		told = self.told == self.number,
 		gift = self.gift,
 		keep = keeps(self),
 		dirt = dirtHere(self, all),
@@ -355,6 +362,31 @@ function Run.prepare(self: Run)
 	end
 end
 
+local function waits(self: Run): boolean
+	return self.trip.phase == "workshop" and not self.trip.ropeAt
+end
+local function people(self: Run): { number }
+	local users = {}
+	for _, x in self.list do
+		if not x.bot then
+			table.insert(users, x.user)
+		end
+	end
+	return users
+end
+-- the best trip of the furthest one on board is painted on the bus; the two others are for the slip and the stage screen
+local function record(self: Run, o: One): any
+	local far = 0
+	for _, x in self.list do
+		far = math.max(far, x.data.best)
+	end
+	return { best = o.data.best, crew = Record.best(o.data.crews, Record.key(people(self))), bus = far }
+end
+-- somebody stands at the door and holds something out, to this player only
+local function handed(self: Run, o: One): string?
+	local g = if waits(self) and not o.bot then Hand.next(self.number, o.data.given) else nil
+	return g and g.id
+end
 function Run.hello(self: Run, user: number)
 	local o = Run.one(self, user)
 	if not o then
@@ -386,6 +418,8 @@ function Run.hello(self: Run, user: number)
 			log = log,
 			kinds = o.data.kinds,
 			best = o.data.best,
+			record = record(self, o),
+			hand = handed(self, o),
 			trips = o.data.trips,
 			done = o.data.done,
 			album = o.data.album,
@@ -400,10 +434,6 @@ local function all(self: Run)
 	for _, o in self.list do
 		Run.hello(self, o.user)
 	end
-end
-
-local function waits(self: Run): boolean
-	return self.trip.phase == "workshop" and not self.trip.ropeAt
 end
 
 -- Among friends the break at Lou's is as long as they like. With a stranger on board the bus leaves after 90 s
@@ -528,6 +558,7 @@ function Run.begin(self: Run, stage: number)
 	self.seed += 977
 	self.calls = 0
 	self.missing, self.friends, self.fuel = {}, {}, nil
+	self.told = nil
 	self.trip.driver = nil
 	self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil
 	if stage == 1 and not self.force then
@@ -631,6 +662,7 @@ local function credit(self: Run, over: boolean)
 	self.kids += #kids
 	-- One handwritten line for the whole crew. Personal records still vary.
 	local note = if over then nil else remark(trip)
+	local key = Record.key(people(self))
 	for _, o in self.list do
 		local home = {}
 		for _, h in trip.home do
@@ -647,6 +679,7 @@ local function credit(self: Run, over: boolean)
 		end
 		if not over then
 			Profile.finished(o.data, trip.plan.trip)
+			Record.keep(o.data.crews, key, trip.plan.trip)
 			local gift = Profile.gift(o.data, trip.plan.trip)
 			if gift then
 				self.gift = trip.plan.trip
@@ -687,6 +720,18 @@ function Run.act(self: Run, user: number, topic: any, a: any, b: any)
 			end
 			trip:crew()
 			self.changed(user, o.data)
+		end
+	elseif topic == "use" and a == "hand:take" then
+		local g = Hand.find(handed(self, o))
+		local m = trip.members[user]
+		local dx = if m and m.at then m.at.X - self.bus.HAND.X else math.huge
+		local dz = if m and m.at then m.at.Z - self.bus.HAND.Z else math.huge
+		if g and dx * dx + dz * dz <= Hand.NEAR * Hand.NEAR then
+			o.data.given[g.id] = true
+			self.changed(user, o.data)
+			tell(self, "hand", { id = handed(self, o), took = g.id }, user)
+		else
+			tell(self, "no", { job = a }, user)
 		end
 	elseif topic == "set" then
 		if Profile.choose(o.data, a) then
@@ -807,6 +852,9 @@ function Run.step(self: Run, dt: number): { any }
 	local events = trip:step(dt)
 	for _, e in events do
 		Stories.keep(self.list, e, self.changed)
+		if e[1] == "story" and e[2].step == "done" then
+			self.told = self.number
+		end
 		if e[1] == "kind" and e[2].id ~= "burnt" then
 			-- the empty half of its page in the log book
 			for _, o in self.list do
@@ -857,6 +905,7 @@ function Run.step(self: Run, dt: number): { any }
 				local copy = table.clone(base)
 				copy.kids, copy.best = self.kids, math.max(o.data.best, reached)
 				copy.isBest = reached > 0 and reached >= o.data.best
+				copy.crew = record(self, o).crew -- 0: alone, or never before with these friends
 				copy.coins = trip.coins
 				tell(self, "over", copy, o.user)
 			end
@@ -865,10 +914,17 @@ function Run.step(self: Run, dt: number): { any }
 		end
 	end
 	if before == "workshop" and trip.phase == "road" then
+		for _, o in self.list do
+			-- whoever stood there has put it on the bus
+			if not o.bot and Hand.all(self.number, o.data.given) then
+				self.changed(o.user, o.data)
+			end
+			tell(self, "hand", {}, o.user)
+		end
 		if not dirtStays(self) and #self.dirt > 0 then
 			sweep(self) -- an old one, and a crew that begins with trip 1 again
 		end
-		tell(self, "say", { line = Run.opening(self), by = "radio" })
+		tell(self, "say", { line = Run.opening(self), by = if self.trip.plan.big == "marge" then "marge" else "radio" })
 	end
 	if trip.finished then
 		credit(self, false)
@@ -912,6 +968,17 @@ Run.TRUE_LATER = { 1, 3, 5, 10, 11, 12 }
 Run.FIRST = { 2, 1, 3 } -- how many lines the first trips have
 function Run.opening(self: Run): string
 	local n = self.number
+	local big = self.trip.plan.big
+	if big and n > 20 or self.big then
+		return "rad_big_" .. big
+	elseif self.trip.plan.quiet and n > 20 then
+		return "rad_quiet_" .. (n // 5) % 3 + 1
+	end
+	for _, step in self.tune.LATE do
+		if step.from == n then
+			return step.line -- it says what is harder from now on
+		end
+	end
 	local twist = Twists.find(self.trip.plan.twists and self.trip.plan.twists[1])
 	if twist then
 		return twist.line

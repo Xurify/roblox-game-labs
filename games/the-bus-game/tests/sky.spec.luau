@@ -109,9 +109,10 @@ return function(t)
 			t.eq(plan.legs[#plan.legs - (if plan.trip == 20 then 2 else 1)].stop.kind, "lantern")
 		end)
 	end)
-	t.test("trips 1 to 15 and from 21 on know nothing of the air", function()
+	-- trip 25 was in this list until the big trips after 20 took turns: it has every vehicle now (tests/endless.spec)
+	t.test("trips 1 to 15 and from 21 on know nothing of the air, but for the trip with every vehicle", function()
 		for seed = 1, 20 do
-			for _, trip in { 1, 3, 5, 6, 10, 11, 15, 21, 25, 30 } do
+			for _, trip in { 1, 3, 5, 6, 10, 11, 15, 21, 24, 26, 30, 35, 40 } do
 				for _, l in Plan.make({ seed = seed, trip = trip, players = 2, parts = {} }).legs do
 					t.ok(l.land ~= "SKY" and l.water ~= "air" and l.stop.level ~= "air" and l.stop.kind ~= "wreck")
 				end

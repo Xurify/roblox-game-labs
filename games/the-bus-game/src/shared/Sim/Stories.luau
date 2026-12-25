@@ -2,7 +2,7 @@
 --[[ Stories: the stories of the game, told in steps, at most one step a trip (docs/kyuti-story.md, and docs/story.md, "Small stories"). A step takes less than 15 s
 and never stops the bus. What is asked is something you do; whoever does nothing gets the same step again on a later trip.
 A piece of Sim/Trip: H is what Trip lends it. Nikita, Ira, Tessa and Mrs. Park are no passengers: no seat, no card, never fakes.
-In the story of Nika's family (Sim/Kyuti) the kids do ride; Sim/Cast gives today's passengers their names, and no fake looks like them.
+Which story comes when, and the three after trip 20: Sim/Small. In the story of Nika's family (Sim/Kyuti) the kids do ride; Sim/Cast gives today's passengers their names, and no fake looks like them.
 Nothing here uses the dice of the trip.
 
   Stories.piece(H)            jobs: use "story:ride" "story:grab" "story:battery" "story:buttons"
@@ -14,6 +14,7 @@ Nothing here uses the dice of the trip.
 local Cast = require("./Cast")
 local Kyuti = require("./Kyuti")
 local Rng = require("./Rng")
+local Small = require("./Small")
 local Town = require("../Town")
 local Tune = require("./Tune")
 
@@ -21,7 +22,7 @@ local Stories = {}
 
 type Line = { any } -- seconds, line, who
 export type Step = {
-	at: string, -- "school" "lantern" "shelter": while the bus stands there. "road" "boat": on a short road
+	at: string, -- "school" "lantern" "shelter": while the bus stands there. "road" "boat": on a short road. "hall": in the workshop
 	says: { Line },
 	keep: number, -- from this second on it has been told
 	long: number, -- and then it is over
@@ -54,6 +55,8 @@ Stories.ENDS = { back = true, ship = true, home = true, stay = true } :: { [stri
 function Stories.rideAlong(fakes: string?): boolean
 	return fakes == Stories.BACK or fakes == "stay"
 end
+Stories.HALL, Stories.HALL_AFTER = 3, 8 -- seconds in the hall before a step begins: after a trip there is the shift report first
+Stories.HURRY = 13 -- trip
 Stories.LAST = 20 -- the trip of the second bus: it has a decision of its own
 Stories.ASKS = 40 -- the trip on which the boss asks about Nikita, whatever came before
 local function visit(hello: string, ride: string, grab: string): Step
@@ -131,7 +134,10 @@ Stories.LIST = {
 for id, list in Kyuti.LIST do
 	Stories.LIST[id] = list :: { any }
 end
-Stories.ORDER = { "benno", "nika", "lana", "sky", "greta", "nikita", "ira", "park", "rory" }
+for id, list in Small.LIST do
+	Stories.LIST[id] = list
+end
+Stories.ORDER = { "boat", "pigeon", "ticket", "benno", "nika", "lana", "sky", "greta", "nikita", "ira", "park", "rory" }
 -- what stands for an answer: the last part of the job
 local ANSWERS: { [string]: { [string]: boolean } } = {
 	visit = { ride = true, grab = true },
@@ -148,6 +154,10 @@ local ANSWERS: { [string]: { [string]: boolean } } = {
 	lamp = { lamp = true },
 	proof = { proof = true },
 	drawing = { drawing = true },
+	plank = { plank = true },
+	board = { board = true },
+	crumbs = { crumbs = true },
+	punch = { punch = true },
 }
 -- this step for a crew that has decided like this
 function Stories.step(id: string, n: number, choice: string?): Step?
@@ -178,6 +188,9 @@ function Stories.spots(bus: any): { [string]: any }
 		dock = bus.FRONT_DOOR.Position + right * -3.4 + behind * 4,
 		-- the house where nobody opened, beside the stop of the kid in the rain: in front of its door
 		dark = bus.FRONT_DOOR.Position + right * -3.6 + behind * -19,
+		-- in front of a door, on the side away from the wheel: Albert Doyle
+		porch = bus.FRONT_DOOR.Position + right * -3 + behind * 5,
+		pigeon = jar + right * 1.2 + behind * 0.2, -- on the board under the windscreen
 		-- in the hall, on the floor in front of Marge's corner window
 		marge = bus.MARGE,
 		june = bus.PETROL,
@@ -273,6 +286,9 @@ function Stories.things(steps: { [string]: number }, nikita: string?): { string 
 	if (steps.greta or 0) >= 3 then
 		table.insert(list, "ship")
 	end
+	if (steps.ticket or 0) >= 4 then
+		table.insert(list, "ticket")
+	end
 	return list
 end
 function Stories.photos(steps: { [string]: number }, nikita: string?, fakes: string?): { string }
@@ -332,6 +348,9 @@ local function place(self: any, at: string, forced: boolean?, till: number?, onl
 			return 1
 		end
 		at = "road"
+	end
+	if at == "hall" then
+		return 0
 	end
 	local best: number? = nil
 	for i, l in legs do
@@ -595,14 +614,26 @@ local function noBenno(self: any)
 		end
 	end
 end
-local WEIGHT: { [string]: number } = { nika = 2.6, sky = 2, lana = 1.8, greta = 1.6 }
+local WEIGHT: { [string]: number } = { nika = 3.4, sky = 2.4, lana = 1.8, greta = 1.6 }
+-- After trip 20 one small story at a time. `till` of Sim/Small: then it goes first
+local function many(id: string): number
+	return #(Stories.LIST[id] or {})
+end
+Stories.many = many
+local function late(id: string, trip: number): number
+	local w = Small.when(id)
+	return if w and trip > w.till then 3 else 0
+end
 local function pick(self: any): any
 	local plan: any, boss: any, nikita: any = self.plan, self.bossLeg, self.nikita
 	local trip: number, kept: any = plan.trip, self.stories
-	if trip == Stories.LAST or boss and Stories.asks(self) then
-		return nil -- these trips have their own decision
+	if trip == Stories.LAST or boss and Stories.asks(self) or plan.big == "marge" or self.told then
+		return nil -- these trips have their own decision, or somebody on board already. told: this trip has had its step
 	end
-	if trip > 1 and (trip + plan.seed) % 5 == 0 and not self.force then
+	local small = if trip > Stories.LAST then Small.now(trip, kept, many) else nil
+	-- Nika's story shall end by about trip 20, so it knows no pauses at the end
+	local hurry = trip >= Stories.HURRY and (kept.nika or 0) < many("nika")
+	if trip > 1 and (trip + plan.seed) % 5 == 0 and not self.force and not hurry then
 		return nil -- now and then nobody has anything to tell
 	end
 	local dice = Rng.new(plan.seed * 193 + trip * 71)
@@ -615,6 +646,16 @@ local function pick(self: any): any
 			continue
 		elseif not step or trip == 1 and id ~= "ira" or not self.force and not ready(self, id, n, step) then
 			continue
+		elseif
+			not self.force
+			and trip > Stories.LAST
+			and not Small.FAMILY[id]
+			and not Small.ASIDE[id]
+			and id ~= small
+		then
+			continue
+		elseif not self.force and Small.LIST[id] and trip <= Stories.LAST then
+			continue
 		elseif id == "nikita" and (nikita or boss) or id == "ira" and plan.all then
 			continue
 		end
@@ -622,10 +663,10 @@ local function pick(self: any): any
 		-- boat, and the decision about Nikita needs his visits
 		local soon = if id == "benno"
 			then 9
-			elseif Kyuti.LIST[id] then WEIGHT[id] + math.min(1, (trip - (step.from or 1)) * 0.12)
+			elseif Kyuti.LIST[id] then WEIGHT[id] + math.min(1, (trip - (step.from or 1)) * 0.12) + late(id, trip)
 			elseif id == "ira" and n <= 3 and trip <= 10 then 1.2
 			elseif id == "nikita" then 1.2
-			else 0.4
+			else 0.4 + late(id, trip)
 		if luck + soon > most then
 			local cast, leg, turned = casting(self, step)
 			if leg then
@@ -633,7 +674,13 @@ local function pick(self: any): any
 			end
 		end
 	end
-	if best and best.id == "ira" and plan.legs[best.leg].stop.kind ~= "shelter" and not rename(self) then
+	if
+		best
+		and best.id == "ira"
+		and best.leg > 0
+		and plan.legs[best.leg].stop.kind ~= "shelter"
+		and not rename(self)
+	then
 		return nil
 	end
 	return best
@@ -667,6 +714,10 @@ end
 -- The tester panel: everybody of this step gets on, and the bus is where it begins
 function Stories.jump(self: any, H: any, tale: any)
 	local step, l = tale.step, self.plan.legs[tale.leg]
+	if not l then
+		self.hallAt = self.t + 0.5 -- in the hall: it only has to begin
+		return
+	end
 	if tale.cast or step.cast then
 		for i = 1, tale.leg do
 			local stop = self.plan.legs[i].stop
@@ -710,6 +761,8 @@ function Stories.piece(H: any): any
 			self.stories[f.id] = f.n - 1
 			self.lean, self.choice = f.lean or 0, f.choice
 		end
+		self.told = env.told == true and not env.force
+		self.hallAt = self.t + (if env.after then Stories.HALL_AFTER else Stories.HALL)
 		self.lastly = env.lastly -- the story of the trip before
 		self.saw = env.saw -- a sighting nobody has been told about yet, from this trip or the one before
 		self.story, self.aboard, self.guests = nil, nil, 0
@@ -795,6 +848,10 @@ function Stories.piece(H: any): any
 			then H.seatAt(self, r.seat)
 			elseif what == "visit" then spots.door
 			elseif what == "battery" then spots.ira
+			elseif what == "plank" then spots.door
+			elseif what == "board" then spots.porch
+			elseif what == "crumbs" then spots.pigeon
+			elseif what == "punch" then spots.aboard
 			elseif what == "clasp" then spots.dock
 			elseif what == "lamp" then spots.dark
 			else spots.tray
@@ -1002,6 +1059,14 @@ function Stories.piece(H: any): any
 		elseif (trip + seed) % 3 ~= 0 then
 			return
 		end
+		if trip > Stories.LAST and trip % Small.AFTER_EVERY == 1 and Small.now(trip, self.stories, many) == nil then
+			-- everything is told: how are they?
+			if self.phase == "road" and self.leg > 2 and free(self, self.leg) and self.t - self.since > 6 then
+				self.gossip = true
+				H.say(self, Small.AFTER[(trip + seed) // Small.AFTER_EVERY % #Small.AFTER + 1], "radio")
+			end
+			return
+		end
 		local station = self.phase == "trouble" and self.work and self.work.id == "petrol"
 		local quiet = self.phase == "road" and self.leg > 2 and free(self, self.leg) and self.t - self.since > 6
 		if
@@ -1059,7 +1124,15 @@ function Stories.piece(H: any): any
 			self.sworn = nil
 		end
 	end
-	Piece.rest = answers -- in the hall
+	-- in the hall
+	function Piece.rest(self: any)
+		answers(self)
+		if self.story then
+			run(self, 0)
+		elseif self.tale and self.tale.leg == 0 and self.t > self.hallAt and not self.ropeAt then
+			begin(self)
+		end
+	end
 	function Piece.step(self: any, dt: number)
 		answers(self)
 		local kind = self.leg > 0 and self.plan.legs[self.leg].stop.kind

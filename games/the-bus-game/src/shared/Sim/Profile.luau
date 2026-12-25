@@ -1,7 +1,9 @@
 --!strict
 --[[ Profile: what stays when you leave: coins, parts, how often you brought which kid home, the log book. And the shop.
 No Roblox globals. Everything a loaded save says is checked, so an old or broken one never stops the game. ]]
+local Hand = require("./Hand")
 local Own = require("./Own")
+local Record = require("./Record")
 local Keepsakes = require("./Keepsakes")
 local Mess = require("./Mess")
 local Town = require("../Town")
@@ -28,6 +30,8 @@ export type Data = {
 	best: number, -- the highest trip that was finished
 	reached: number, -- 1, 6, 11 ...
 	trips: number, -- all trips ever
+	given: { [string]: boolean }, -- what somebody has handed to you: never twice (Sim/Hand)
+	crews: { string }, -- "key:trip": how far you got with whom, the newest last (Sim/Record)
 	done: { [string]: number }, -- how often you have done which job, up to three: after that nobody explains it any more
 	album: { string }, -- the kids' drawings of you, "badger:3:cocoa:12" = animal, stripe, what for, trip. The newest last
 	set: { [string]: number }, -- the settings, 0 to 1 each. Only what was changed
@@ -37,8 +41,20 @@ export type Data = {
 }
 
 Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
-Profile.STORIES =
-	{ nikita = 3, ira = 5, park = 5, rory = 5, lana = 5, nika = 6, greta = 3, sky = 5, benno = 1 } :: { [string]: number } -- how many steps each one has
+Profile.STORIES = {
+	nikita = 3,
+	ira = 5,
+	park = 5,
+	rory = 5,
+	lana = 5,
+	nika = 6,
+	greta = 3,
+	sky = 5,
+	benno = 1,
+	boat = 4,
+	pigeon = 4,
+	ticket = 4,
+} :: { [string]: number } -- how many steps each one has
 local FAKES: { [string]: boolean } = { back = true, ship = true, home = true, stay = true }
 Profile.PAINTS = { "sun", "mint", "rose", "sky", "plum", "ember" }
 
@@ -204,6 +220,8 @@ function Profile.new(): Data
 		kept = {},
 		keeps = {},
 		dirt = {},
+		given = {},
+		crews = {},
 	}
 end
 
@@ -312,6 +330,12 @@ function Profile.read(raw: any): Data
 			d.kinds[k] = true
 		end
 	end)
+	each(raw.given, function(k, v)
+		if v == true and Hand.find(k) then
+			d.given[k] = true
+		end
+	end)
+	d.crews = Record.read(raw.crews)
 	each(raw.log, function(k, v)
 		if v == true then
 			d.log[k] = true
@@ -333,7 +357,7 @@ function Profile.merge(saved: any, session: Data): Data
 	if s.paint ~= "sun" then
 		d.paint = s.paint
 	end
-	for _, what in { "parts", "log", "kinds" } do
+	for _, what in { "parts", "log", "kinds", "given" } do
 		for id in (s :: any)[what] do
 			(d :: any)[what][id] = true
 		end
@@ -367,6 +391,7 @@ function Profile.merge(saved: any, session: Data): Data
 	if (s.stories.nika or 0) > (d.stories.nika or 0) then
 		d.lean, d.choice = s.lean, s.choice
 	end
+	d.crews = Record.join(d.crews, s.crews)
 	for id, n in s.stories do
 		d.stories[id] = math.max(d.stories[id] or 0, n)
 	end

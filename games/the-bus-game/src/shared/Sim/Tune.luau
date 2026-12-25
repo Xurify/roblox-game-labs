@@ -20,6 +20,20 @@ Tune.PACE_CREW = {
 }
 Tune.PACE_MORE = 0.01 -- with every stage after the second ...
 Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
+-- From trip 21 on, after every big trip one thing gets harder, so that a crew can tell what it is: less time, two things at once, more
+-- to see through. After the last step nothing more comes (docs/decisions-endless.md, measured with scripts/endless)
+Tune.LATE = {
+	{ from = 26, kind = "time", line = "rad_step_time", set = { PACE_LATE = -0.05 } },
+	{ from = 31, kind = "both", line = "rad_step_both", set = { CLASH = 1 } },
+	{ from = 36, kind = "see", line = "rad_step_see", set = { CLEVER = 0.7, BOLD_EVERY = 9 } },
+	{ from = 41, kind = "time", line = "rad_step_time", set = { PACE_LATE = -0.1 } },
+	{ from = 46, kind = "both", line = "rad_step_both", set = { FROZEN = 1 } },
+	{ from = 51, kind = "see", line = "rad_step_see", set = { MISCHIEF = 19 } },
+	{ from = 56, kind = "time", line = "rad_step_time", set = { PACE_LATE = -0.15 } },
+} :: { { from: number, kind: string, line: string, set: { [string]: number } } }
+Tune.LATE_CREW = { 1, 1, 1, 1 } -- of PACE_LATE, for 1 to 4 players
+Tune.QUIET_PACE = 0.5 -- the storm on a quiet trip after trip 20
+Tune.NINE_LEAD, Tune.NINE_PAY = 3, 12 -- for each kid of bus nine, instead of RESCUE and PAY.rescue for the only one
 Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others
 function Tune.pace(trip: number, players: number, carried: number): number
 	local late = math.max(0, (trip - 6) // 5)

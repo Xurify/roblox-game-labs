@@ -8,7 +8,7 @@ local many = tonumber(process.args[1]) or 150
 local when, none, docks = {}, {}, 0
 for seed = 1, many do
 	local kept = { stories = { ira = 1 }, lean = seed % 2 * 2 - 1 } :: any
-	for number = 2, 45 do
+	for number = 2, 60 do
 		local plan, secret = Plan.make({
 			seed = seed * 7 + (number - 1) // 5 * 5 * 13,
 			trip = number,
@@ -60,3 +60,9 @@ for _, name in names do
 	print(string.format("%-9s %3d%%   %4s      %4s            %d", name, #l * 100 // many, by(0.5), by(0.9), l[#l]))
 end
 print(string.format("the dock: on %.0f%% of the trips 2 to 10", docks / many / 9 * 100))
+
+local free = {}
+for number = 2, 60 do
+	table.insert(free, number .. ":" .. (none[number] or 0) * 100 // many)
+end
+print("% of careers with no step on a trip  " .. table.concat(free, " "))

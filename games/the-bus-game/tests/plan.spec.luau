@@ -41,8 +41,9 @@ return function(t)
 							road = road,
 						})
 						trips += 1
-						-- the first and the last road are short and empty: nobody is on board
-						for i = 3, #plan.legs - 1 do
+						-- the first and the last road are short and empty: nobody is on board. On a quiet trip (Sim/Course) two calm
+						-- roads may follow each other: that is what it is for
+						for i = 3, if plan.quiet then 0 else #plan.legs - 1 do
 							double += if kind(plan.legs[i]) == kind(plan.legs[i - 1]) then 1 else 0
 						end
 						local key = seed .. ":" .. Plan.stage(trip) .. ":" .. road

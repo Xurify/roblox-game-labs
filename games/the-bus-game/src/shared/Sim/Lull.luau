@@ -207,6 +207,7 @@ return function(H: any): any
 			and not self.fiddler
 			and not self.rover
 			and not self.story
+			and not (self.tale and self.tale.leg == self.leg) -- first what somebody wants to tell on this road
 			and not self.broken
 			and not (self.station and self.station.step == "sign")
 			and not H.chase(self)

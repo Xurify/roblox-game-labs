@@ -4,6 +4,8 @@ flies in between and when its wings have room. No Roblox globals. The plan, the 
 never in the air where somebody gets off.
   SkyWay.covers(trip) -> boolean
   SkyWay.lift(plan)                          turns a finished plan into one that flies
+  SkyWay.first(plan)                         only the first roads fly (Course: "ways")
+  SkyWay.flies(plan) -> boolean
   SkyWay.streets(leg, stations?) -> { Street }  in studs of the leg, sorted. solid = whole cobbles, else loose stones
   SkyWay.raise(streets, s) -> { Street }?, Street?   with one more under a bus that breaks down at s, unless it stands on one
   SkyWay.height(streets, s) -> studs the bus flies above the street there. 0 = it stands on it
@@ -66,6 +68,34 @@ function SkyWay.lift(plan: any)
 	last.seconds = 17
 	last.change = { at = 0.6, to = "dry" }
 	last.stop.level = "dry"
+end
+
+-- The big trip with every vehicle: only its first roads go through the air (`levels` of Sim/Plan has said which)
+function SkyWay.first(plan: any)
+	for i, l in plan.legs do
+		local change = l.change
+		if l.water ~= "air" and not (change and change.to == "air") then
+			continue
+		end
+		l.land, l.bumps = "SKY", {}
+		if l.trouble and l.trouble.id == "mud" then
+			l.trouble.id = "tree"
+		end
+		if i == 1 then
+			l.seconds, l.change = 17, { at = 0.16, to = "air" }
+		elseif change then
+			l.seconds, l.change = math.max(l.seconds, 17), { at = 0.6, to = "dry" }
+		end
+	end
+end
+-- is any road of this plan up there?
+function SkyWay.flies(plan: any): boolean
+	for _, l in plan.legs do
+		if l.land == "SKY" then
+			return true
+		end
+	end
+	return false
 end
 
 function SkyWay.streets(leg: any, station: number?): { Street }

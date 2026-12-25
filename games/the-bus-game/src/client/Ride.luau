@@ -17,6 +17,7 @@ local Mess = require(ReplicatedStorage.Shared.Sim.Mess)
 local Belts = require(script.Parent.Bus.Belts)
 local Cosy = require(script.Parent.Cosy)
 local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
+local Course = require(ReplicatedStorage.Shared.Sim.Course)
 local SkyWay = require(ReplicatedStorage.Shared.Sim.SkyWay)
 local Flight = require(script.Parent.Flight)
 local Goods = require(script.Parent.Folk.Goods)
@@ -914,7 +915,8 @@ end
 -- the town in the sky takes a while to carve: begin while the trip before it is still on the road
 local function skyAhead()
 	local near = state.leg >= #plan.legs - 2
-	if SkyWay.covers(plan.trip) or near and SkyWay.covers(plan.trip + 1) then
+	local next_ = plan.trip + 1
+	if SkyWay.flies(plan) or near and (SkyWay.covers(next_) or Course.big(next_) == "ways") then
 		task.spawn(call, D.road, "load", { "SKY" })
 	end
 end
@@ -1047,7 +1049,7 @@ local function everything(d: any)
 		charge = state.charge
 	end
 	call(D.road, "setSink", (BusPlan.SINK :: any)[state.water or "dry"], 0)
-	call(D.bus, "wings", SkyWay.covers(plan.trip))
+	call(D.bus, "wings", SkyWay.flies(plan))
 	for _, s in state.riders do
 		local fig = newFigure(s.rider, BusPlan.SEATS[s.seat].at)
 		fig.seat = s.seat

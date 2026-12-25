@@ -51,13 +51,20 @@ local function play(id, seed, players, each, tune)
 end
 
 return function(t)
+	-- how many a trip has, since quiet and big trips take turns (Sim/Course): none on a quiet one, one less on a big one
+	local function many(trip)
+		if trip < 21 or trip % 5 == 3 then
+			return 0
+		end
+		return (trip < 30 and 1 or 2) - (trip % 5 == 0 and 1 or 0)
+	end
 	t.test("the seed picks the same twist everywhere, none before trip 21, two from trip 30", function()
 		for seed = 1, 60 do
 			local before
 			local cards = {}
 			for trip = 1, 60 do
 				local ids = Twists.pick(Rng, seed * 131, trip)
-				t.eq(#ids, trip < 21 and 0 or trip < 30 and 1 or 2, "how many on trip " .. trip)
+				t.eq(#ids, many(trip), "how many on trip " .. trip)
 				t.eq(table.concat(ids, " "), table.concat(Twists.pick(Rng, seed * 131, trip), " "), "asked twice")
 				if ids[2] then
 					t.ok(Twists.together(ids[1], ids[2]), ids[1] .. " and " .. ids[2])
@@ -79,12 +86,12 @@ return function(t)
 
 	t.test("the whole plan is the same on every machine, and says which twists it has", function()
 		for seed = 1, 12 do
-			for _, trip in { 21, 26, 30, 41 } do
+			for _, trip in { 21, 23, 26, 30, 41 } do
 				local a, sa = make(seed * 17, trip, 2)
 				local b, sb = make(seed * 17, trip, 2)
 				t.eq(text(a), text(b), "plan")
 				t.eq(text(sa), text(sb), "secret")
-				t.eq(#a.twists, trip < 30 and 1 or 2, "twists in the plan")
+				t.eq(#(a.twists or {}), many(trip), "twists in the plan")
 			end
 			t.eq(make(seed * 17, 20).twists, nil, "no twist on trip 20")
 		end
@@ -226,7 +233,11 @@ return function(t)
 						table.insert(seen, l.water)
 					end
 				end
-				t.eq(table.concat(seen, " "), "dry boat dive", "trip " .. trip)
+				t.eq(
+					table.concat(seen, " "),
+					if trip == 25 then "dry air dry boat dive" else "dry boat dive", -- 25: every vehicle there is
+					"trip " .. trip
+				)
 			end
 		end
 	end)

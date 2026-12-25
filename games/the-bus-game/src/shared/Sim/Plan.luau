@@ -3,6 +3,7 @@
 plan. Trip 1 of a crew in which somebody is new is written by hand in Sample. No Roblox globals.
   Plan.make({ seed, trip, players, parts, road, twist? }) -> plan, secret ]]
 local Config = require("../Config")
+local Course = require("./Course")
 local Papers = require("./Papers")
 local Rng = require("./Rng")
 local Tells = require("./Tells") :: any
@@ -20,6 +21,7 @@ export type Order = {
 	parts: { [string]: any },
 	road: ("easy" | "pay")?,
 	twist: string?, -- only from the tester panel: this one, whatever the seed says
+	big: string?, -- only from the tester panel: this big trip, whatever its number is
 	on: { [string]: boolean }?, -- Config.PART_B
 }
 
@@ -29,6 +31,7 @@ Plan.STAGE = 5 -- trips
 
 local SCHOOL = { 5, 6, 8, 9 }
 local WAVE = { 3, 4, 5, 6 }
+local NINE = { 2, 3, 4, 5 } -- kids of the second bus, beside the one who always waits there
 local NEW: { [number]: { id: string, from: number } } = {
 	{ id = "hitchhiker", from = 2 },
 	{ id = "tapper", from = 4 },
@@ -92,6 +95,9 @@ end
 -- the dangers of a trip: the one that is new, then those that were not there last time
 local function dangers(trip: number, seed: number, road: string): { string }
 	local list = {}
+	if Course.quiet(trip) then
+		return list
+	end
 	if Plan.deep(trip) then
 		local first = if trip % 2 == 1 then 1 else 2
 		return if road == "pay" then { DEEP_DANGERS[first], DEEP_DANGERS[3 - first] } else { DEEP_DANGERS[first] }
@@ -121,7 +127,7 @@ end
 -- How deep the town stands at every stop of a deep trip. Trip 11: one long dive, before the storm or after it. Trip 12: every house, only
 -- school and Lantern House stand on their hills. From 13 on everything. From 21 on all of it in one trip: wheels to the school, the boat
 -- for two stops, so that an ordinary road lies between the two levers, then down
-local function levels(trip: number, shape: { string }): { string }
+local function levels(trip: number, shape: { string }, ways: boolean): { string }
 	local out, storm = {}, table.find(shape, "wave") :: number
 	local first = 0
 	for k, what in shape do
@@ -130,7 +136,16 @@ local function levels(trip: number, shape: { string }): { string }
 	if trip >= Plan.MIXED then
 		local school = table.find(shape, "school") :: number
 		for k in shape do
-			out[k] = if k <= school then "dry" elseif k <= school + 2 then "boat" else "dive"
+			if ways then
+				-- first through the air to the school. On the next road it comes down again: then boat and submarine as always
+				out[k] = if k <= school
+					then "air"
+					elseif k == school + 1 then "dry"
+					elseif k <= school + 3 then "boat"
+					else "dive"
+			else
+				out[k] = if k <= school then "dry" elseif k <= school + 2 then "boat" else "dive"
+			end
 		end
 		return out
 	end
@@ -193,7 +208,8 @@ function Plan.make(o: Order): (any, any)
 	local deep = Plan.deep(trip)
 	local boatTrip = trip >= 6 and not deep
 	local river = trip % 5 == 3 and trip < 6 -- the bridge is gone (dry town)
-	local big = trip % 5 == 0 -- the big storm of a stage
+	local turn, quiet = o.big or Course.big(trip), Course.quiet(trip) and not o.big
+	local big = turn ~= nil -- the big storm of a stage
 	local id = 0
 
 	-- who can ride: the kinds that are drawn
@@ -270,7 +286,7 @@ function Plan.make(o: Order): (any, any)
 		end
 		table.sort(wet)
 		local others = #wet
-		local depth, h = levels(trip, shape), 0
+		local depth, h = levels(trip, shape, turn == "ways"), 0
 		for i, what in shape do
 			if HOUSE[what] then
 				h += 1
@@ -542,9 +558,9 @@ function Plan.make(o: Order): (any, any)
 	end
 	local bumps = math.min(1 + trip // 3, 4)
 	-- What happens on which road. Two in a row are never of the same kind, and two empty ones never follow each other
-	local level = if deep then levels(trip, shape) else {}
+	local level = if deep then levels(trip, shape, turn == "ways") else {}
 	local events: { string } = {}
-	for _ = 1, 1 + (if trip >= 7 then 1 else 0) + (if road == "pay" and trip < 7 then 1 else 0) do
+	for _ = 1, 1 + (if trip >= 7 and not quiet then 1 else 0) + (if road == "pay" and trip < 7 then 1 else 0) do
 		table.insert(events, "trouble")
 	end
 	local strange = dangers(trip, o.seed, road)
@@ -661,11 +677,22 @@ function Plan.make(o: Order): (any, any)
 		elseif what == "rescue" then
 			l.stop = stop("rescue", Town.HOMES[Town.KIDS[real].home].place, 12, { honest(real) })
 			l.stop.card = real
+			if turn == "nine" then
+				-- bus nine has broken down here, and everybody on it comes over to us
+				l.stop.nine, l.stop.seconds = true, 30
+				local houses = ahead(k)
+				for _ = 1, NINE[players] do
+					local kid = anybody(houses)
+					if kid then
+						table.insert(l.stop.waiting, honest(kid))
+					end
+				end
+			end
 		elseif what == "lantern" then
 			l.stop = stop("lantern", "plc_03", 22)
 		else
 			h += 1
-			l.seconds = if big then 75 else 60
+			l.seconds = if big then 75 elseif quiet then 45 else 60
 			l.stop = house(today[h])
 			-- the storm wave. There is always a free seat left, also for the kid of the rescue, before or after
 			local onboard = #shelter + #school + 1
@@ -674,7 +701,8 @@ function Plan.make(o: Order): (any, any)
 					onboard -= 1
 				end
 			end
-			local want = math.min(WAVE[players] + more + (if big then 1 else 0), seats - 1 - onboard)
+			local want =
+				math.min(WAVE[players] + more + (if big then 1 elseif quiet then -1 else 0), seats - 1 - onboard)
 			local kids = {}
 			for i = 1, math.max(want, 2) - 1 do
 				local kid = (if i <= 2 then send(today[h], Plan.MOST) else nil) or anybody(storm)
@@ -743,11 +771,18 @@ function Plan.make(o: Order): (any, any)
 		trip = trip,
 		players = players,
 		flood = (trip - 1) % 5 / 4,
+		big = turn,
+		quiet = quiet or nil,
 		road = road,
 		legs = legs,
 	}
 	if SkyWay.covers(trip) then
 		SkyWay.lift(made)
+	elseif turn == "ways" and deep then
+		SkyWay.first(made)
+	end
+	if turn == "nine" then
+		Twists.fit(made, seats)
 	end
 	local plan, secret = Twists.apply(
 		made,

@@ -2264,6 +2264,120 @@ Now and then, from Trip 4 on, on a road where nothing else is, or at the gas sta
 
 ---
 
+## 10c. Trips without an end
+
+Decided on 2026-12-25, see `decisions-endless.md`. What Marge says when a trip begins, the things people hand over, the three small stories after trip 20.
+
+### Big, quiet and harder trips (Marge, on the radio)
+
+| id | who | when | line |
+|---|---|---|---|
+| rad_big_ways | Marge Novak | trips 25, 45: every vehicle in one trip | Sky, street, boat and submarine today. All in one trip. |
+| rad_big_marge | Marge Novak | trips 30, 50: she is on board | I'm riding along today. Pretend I'm not here. |
+| rad_big_nine | Marge Novak | trips 35, 55: the second bus broke down | Bus nine broke down. Their kids ride home with you. |
+| rad_big_boss | Marge Novak | trips 40, 60: inspection | Inspection today. He's getting on twice. |
+| rad_quiet_1 | Marge Novak | quiet trip | Easy one today. The storm's taking its time. |
+| rad_quiet_2 | Marge Novak | quiet trip | Nothing on my map but you. Enjoy it. |
+| rad_quiet_3 | Marge Novak | quiet trip | Quiet trip. Have a cocoa yourselves for once. |
+| rad_step_time | Marge Novak | first trip on which the storm is quicker | The storm's a bit quicker from here on. |
+| rad_step_both | Marge Novak | first trip with more at once | Trouble comes in pairs from here on. |
+| rad_step_see | Marge Novak | first trip with better fakes | The fakes are getting better at this. |
+
+### Marge on board (5)
+
+| id | who | when | line |
+|---|---|---|---|
+| mrg_odd_1 | Marge Novak | on board, a fake sits there too | My count's one higher than yours. |
+| mrg_odd_2 | Marge Novak | on board, a fake sits there too | I counted twice. There's one extra. |
+| mrg_odd_3 | Marge Novak | on board, a fake sits there too | One too many back there. Look again. |
+| mrg_even_1 | Marge Novak | on board, the number is right | All there. Good. |
+| mrg_cocoa_1 | Marge Novak | on board, somebody gave her a cocoa | Thanks, hon. That's better than Lou's. |
+
+### Handing over a new thing (19)
+
+| id | who | when | line |
+|---|---|---|---|
+| hnd_list | Marge Novak | before trip 1 | Here's your list. Count them twice. |
+| hnd_pump | Lou Carter | before trip 2 | Pump. For when a tire goes flat. |
+| hnd_pencils | Mrs. Helen Park | before trip 2 | Pencils. They'll want to draw. |
+| hnd_pegs | Albert Doyle | before trip 3 | Clothespins. Wet blankets go on the rack. |
+| hnd_thermos | June Patel | before trip 4 | Here, a thermos. Stop by for gas. |
+| hnd_key | Lou Carter | before trip 4 | New switches. Warm seats, and all windows shut. |
+| hnd_stamp | Arthur Cole | before trip 5 | My stamp. I'll want it back. |
+| hnd_broom | Lou Carter | before trip 5 | Broom. I'm not sweeping up after you anymore. |
+| hnd_corks | Lou Carter | before trip 6 | Corks. When she leaks, plug the hole. |
+| hnd_can | Lou Carter | before trip 7 | Water can. The engine's been running hot. |
+| hnd_straps | Mrs. Helen Park | before trip 8 | Straps. Big things go up on the shelf. |
+| hnd_oil | Lou Carter | before trip 8 | Oil can. That door's going to stick. |
+| hnd_lamp | June Patel | before trip 9 | Spare headlamp. Yours won't last. |
+| hnd_jug | fish parent | before trip 11 | A jug. Their bowls get low. |
+| hnd_syrup | Albert Doyle | before trip 11 | Syrup. Some shiver because they're sick. |
+| hnd_cover | Lou Carter | before trip 15 | That's off the red button. Don't ask me. |
+| hnd_needle | Lou Carter | before trip 16 | Needle and thread. You're going up. |
+| hnd_fuse | Lou Carter | before trip 18 | Spare fuse. Four switches are one too many. |
+| hnd_lock | Lou Carter | before trip 19 | Wheel lock. Ten seconds, straight road only. |
+
+### Lou and his boat (10)
+
+| id | who | when | line |
+|---|---|---|---|
+| st5_01 | Lou Carter | step 1, in the hall | Eleven years I've been building that boat. |
+| st5_02 | Lou Carter | step 1, in the hall | She's one plank short. Don't lean on her. |
+| st5_03 | Mrs. Helen Park | step 2, at the school | The shop class made Lou a plank. |
+| st5_04 | Mrs. Helen Park | step 2, somebody takes it | It's crooked. So is the boat. |
+| st5_05 | Albert Doyle | step 3, at Lantern House | The little ones named Lou's boat. |
+| st5_06 | Albert Doyle | step 3, at Lantern House | They voted. It took two days. |
+| st5_07 | Albert Doyle | step 3, somebody takes the board | Nearly. That's the name. It's always nearly done. |
+| st5_08 | Lou Carter | step 4, in the hall | Took her out at five this morning. |
+| st5_09 | Lou Carter | step 4, in the hall | Once around the lake. Nobody saw. |
+| st5_10 | Lou Carter | step 4, in the hall | That'll do. I've got a bus to fix. |
+
+### Marge and the pigeon (8)
+
+| id | who | when | line |
+|---|---|---|---|
+| st6_01 | Marge Novak | step 1, in the hall | Has anybody seen my pigeon? |
+| st6_02 | Marge Novak | step 1, in the hall | Not that I mind. |
+| st6_03 | Marge Novak | step 2, it sits in the bus | It's with you? Has it eaten? |
+| st6_04 | Marge Novak | step 2, it got crumbs | Good. I was only asking. |
+| st6_05 | Mrs. Helen Park | step 3, at the school | That pigeon took my blue wool. |
+| st6_06 | Mrs. Helen Park | step 3, at the school | I'd have said yes. It didn't ask. |
+| st6_07 | Marge Novak | step 4, in the hall | There are three of them now. |
+| st6_08 | Marge Novak | step 4, in the hall | They can have the shelf. For now. |
+
+### Arthur Cole's ticket (8)
+
+| id | who | when | line |
+|---|---|---|---|
+| st7_01 | Arthur Cole | step 1, beside the line at the school | I'm not here. Carry on. |
+| st7_02 | Arthur Cole | step 1, beside the line at the school | It used to be a smaller bus. |
+| st7_03 | Albert Doyle | step 2, at Lantern House | Arthur grew up here, you know. |
+| st7_04 | Albert Doyle | step 2, at Lantern House | He knew every bus by its brakes. |
+| st7_05 | Arthur Cole | step 3, he rides along | I've got a ticket. It's rather old. |
+| st7_06 | Arthur Cole | step 3, somebody punches it | It still counts, then. Good. |
+| st7_07 | Albert Doyle | step 4, at Lantern House | You're late, Arthur. Soup's on. |
+| st7_08 | Arthur Cole | step 4, at Lantern House | The bus was on time. I wasn't. |
+
+### When everything has been told (6)
+
+| id | who | when | line |
+|---|---|---|---|
+| rad_told_01 | Marge Novak | quiet road, all stories told | The small pigeons walked all over my map. |
+| rad_told_02 | Marge Novak | quiet road, all stories told | Lou's looking at planks again. Don't encourage him. |
+| rad_told_03 | Marge Novak | quiet road, all stories told | Arthur had two bowls of soup last night. |
+| rad_told_04 | Marge Novak | quiet road, all stories told | Mrs. Park's knitting something. It's pigeon size. |
+| rad_told_05 | Marge Novak | quiet road, all stories told | Albert fixed the porch step. It squeaks more now. |
+| rad_told_06 | Marge Novak | quiet road, all stories told | June named a pump after Lou. It sticks. |
+
+### The record (2)
+
+| id | who | when | line |
+|---|---|---|---|
+| ui_run_crew | screen | end of a run, with friends | This crew: trip {n} |
+| ui_run_mine | screen | end of a run, with friends | You: trip {n} |
+
+---
+
 ## 11. Trip 20: the second bus
 
 ### Sequence
