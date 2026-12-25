@@ -292,7 +292,7 @@ return function(H: any): any
 			for i, l in self.plan.legs do
 				if l.stop.kind == "wreck" and self.leg < i and self.phase == "road" then
 					H.legStart(self, i)
-					self.dist = math.max(0, H.length(self) - 420)
+					self.dist = math.max(0, H.length(self) - (tonumber(value) or 420))
 					return true
 				end
 			end

@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'p
 const here = path.dirname(fileURLToPath(import.meta.url));
 const to = path.join(here, '../../../src/client/Storm/Fur');
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
-for (const [name, part, w, h] of [['Front', 0, 288, 256], ['Below', 1, 224, 224], ['Paw', 2, 144, 192]]) {
+for (const [name, part, w, h] of [['Front', 0, 288, 256], ['Below', 1, 224, 224], ['Paw', 2, 144, 192], ['BankA', 3, 288, 192], ['BankB', 4, 288, 192]]) {
 	const tab = await browser.newPage();
 	tab.on('pageerror', (e) => console.log('!', e.message));
 	await tab.goto(pathToFileURL(path.join(here, 'bear.html')).href);

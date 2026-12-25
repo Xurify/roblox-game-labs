@@ -4,8 +4,10 @@
 drawn. Each piece is a picture in two layers, shade and light, which take the colours of the land. The pictures come from
 scripts/outside/bear and lie in Fur as text, so nothing is computed or loaded when it is needed.
 
+  Bear.layers(fur) -> shade, light          two pictures out of one text; yields
   Bear.new(kit, box) -> bear
-  Bear.step(bear, dt, o)    o = { look = Sim/Bear.Look, far = studs to the wall, lit, dark = its colours, flash = 0 to 1 } ]]
+  Bear.step(bear, dt, o)    o = { look = Sim/Bear.Look, far = studs to the wall, lit, dark = its colours, flash = 0 to 1,
+                                        enter, within, asleep = 0 to 1, only on trip 20 } ]]
 local Client = script.Parent.Parent
 local AssetService = game:GetService("AssetService")
 local Fx = require(Client.Trouble.Fx)
@@ -21,7 +23,7 @@ local EYE = c(255, 214, 130)
 type Piece = { part: BasePart, gui: BillboardGui, shade: ImageLabel, light: ImageLabel }
 
 -- two pictures out of one text: how thick the cloud is, and the same with only its lit side
-local function layers(fur: any): (Content?, Content?)
+function Bear.layers(fur: any): (Content?, Content?)
 	local w: number, h: number = fur.wide, fur.high
 	local text = buffer.fromstring(fur.text)
 	local a, b = buffer.create(w * h * 4), buffer.create(w * h * 4)
@@ -76,35 +78,46 @@ local function piece(box: Instance, name: string, size: Vector2, shade: Content?
 	return { part = p, gui = g, shade = label(g, shade, 1), light = label(g, light, 2) }
 end
 
--- an eye: a warm lamp behind fog. Its lid comes down from above, round, never straight: straight lids look angry
-local function eye(box: Instance, i: number): any
+-- its eyes: two warm lamps behind fog, on one sheet, so that neither of them can end up behind the face. The lids come down
+-- from above, round, never straight: straight lids look angry
+local function eyes(box: Instance): any
 	local p = Fx.part(box, Vector3.one, AWAY, Color3.new(1, 1, 1))
-	p.Name, p.Transparency = "BearEye" .. i, 1
+	p.Name, p.Transparency = "BearEyes", 1
 	local g = Instance.new("BillboardGui")
-	g.LightInfluence, g.MaxDistance, g.Adornee, g.Enabled = 0, 3000, p, false
-	g.Size = UDim2.fromScale(30, 30)
-	local halo = label(g, Clouds.glow(), 1)
-	halo.ImageColor3 = c(255, 178, 84)
-	local lamp = Instance.new("Frame")
-	lamp.AnchorPoint, lamp.Position, lamp.BorderSizePixel = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 0
-	lamp.BackgroundColor3, lamp.ZIndex = EYE, 2
-	local round = Instance.new("UICorner")
-	round.CornerRadius = UDim.new(0.5, 0)
-	round.Parent = lamp
-	lamp.Parent = g
+	g.LightInfluence, g.MaxDistance, g.Adornee, g.Enabled, g.Brightness = 0, 3000, p, false, 1.7
+	local all = {}
+	for i = 1, 2 do
+		local halo = label(g, Clouds.glow(), 1)
+		halo.ImageColor3, halo.AnchorPoint = c(255, 170, 76), Vector2.new(0.5, 0.5)
+		local lamp = Instance.new("Frame")
+		lamp.AnchorPoint, lamp.BorderSizePixel = Vector2.new(0.5, 1), 0
+		lamp.BackgroundColor3, lamp.ZIndex = EYE, 2
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = lamp
+		local shine = Instance.new("UIGradient")
+		shine.Rotation = 90
+		shine.Color = ColorSequence.new(c(255, 236, 178), c(255, 196, 104))
+		shine.Parent = lamp
+		lamp.Parent = g
+		-- and a little of its light in front of it: a lamp in fog has no hard edge
+		local veil = label(g, Clouds.glow(), 3)
+		veil.ImageColor3, veil.AnchorPoint = c(255, 222, 150), Vector2.new(0.5, 0.5)
+		all[i] = { halo = halo, lamp = lamp, veil = veil }
+	end
 	g.Parent = p
-	return { part = p, gui = g, halo = halo, lamp = lamp }
+	return { part = p, gui = g, all = all }
 end
 
 function Bear.new(_: any, box: Instance): any
-	local self: any = { t = 0, side = 1, eyes = { eye(box, 1), eye(box, 2) }, ready = false }
+	local self: any = { t = 0, side = 1, eyes = eyes(box), ready = false }
 	task.spawn(function()
 		local Fur = script.Parent.Fur
-		local a, b = layers((require :: any)(Fur.Front))
+		local a, b = Bear.layers((require :: any)(Fur.Front))
 		self.front = piece(box, "Bear", Vector2.new(108, 96), a, b)
-		a, b = layers((require :: any)(Fur.Below))
+		a, b = Bear.layers((require :: any)(Fur.Below))
 		self.below = piece(box, "BearBelow", Vector2.new(84, 84), a, b)
-		a, b = layers((require :: any)(Fur.Paw))
+		a, b = Bear.layers((require :: any)(Fur.Paw))
 		self.paw = piece(box, "BearPaw", Vector2.new(64, 88), a, b)
 		self.ready = true
 	end)
@@ -127,19 +140,25 @@ function Bear.step(self: any, dt: number, o: any)
 	local t: number = self.t
 	-- where it stands: behind the bus, or, when it looks over the roofs, beside the road ahead
 	local turn = l.round * l.round * (3 - 2 * l.round) * 2.72 * self.side
-	local r: number = math.max(o.far * 0.82, 120)
+	local r: number = math.max(o.far * 0.7, 120)
 	r += (235 - r) * l.round
-	local size = clamp(r / 150, 0.9, 2.6) * (if l.pose == "face" then 1.7 else 1.15)
+	-- trip 20: right over the road ahead, and we fly to it and into it
+	local enter: number = o.enter
+	turn += (math.pi * self.side - turn) * math.min(1, enter * 2)
+	r += (330 - 230 * enter - r) * math.min(1, enter * 2)
+	local body: number = l.body * (1 - clamp(o.within * 1.8, 0, 1))
+	-- far away it is as tall as the bank of cloud it comes out of, and never smaller than the houses
+	local size = clamp(math.max(r, 250 * enter) / 122, 1.15, 3.6) * (if l.pose == "face" then 1.35 else 1)
 	local breath = 1 + sin(t * 0.55) * 0.012
 	local dip = l.pose == "dip"
 	-- the picture is 96 high and its middle is the chest: so far it comes up out of the cloud
 	local rise = (l.body - 1) * 70 * size
-	local low = if l.pose == "face" then -4 elseif dip then 66 else 22
-	local at = v3(sin(turn) * r, low * (if dip then 1 else size) + rise + sin(t * 0.4) * 1.6 * size, cos(turn) * r)
+	local low = if l.pose == "face" then 12 else 38
+	local at = v3(sin(turn) * r, low * size + rise + sin(t * 0.4) * 1.6 * size, cos(turn) * r)
 	-- under water it leans over us from above, a little ahead
 	if dip then
-		at = v3(46 * self.side, 70 - rise + sin(t * 0.4) * 2, -150)
-		size = 1.35
+		at = v3(52 * self.side, 66 - rise + sin(t * 0.4) * 2, -150)
+		size = 1.7
 	end
 	local lit: Color3, dark: Color3 = o.lit, o.dark
 	if o.flash > 0.02 then
@@ -151,7 +170,7 @@ function Bear.step(self: any, dt: number, o: any)
 		whole.gui.Size = if dip
 			then UDim2.fromScale(84 * size * breath, 84 * size * breath)
 			else UDim2.fromScale(108 * size, 96 * size * breath)
-		show(whole, cf(at), l.body, lit, dark)
+		show(whole, cf(at), body, lit, dark)
 		show(other, nil, 0, lit, dark)
 		local paw: Piece = self.paw
 		paw.gui.Size = UDim2.fromScale(46 * size, 63 * size)
@@ -160,30 +179,49 @@ function Bear.step(self: any, dt: number, o: any)
 		local reach = at
 			- toward * 26 * l.paw
 			+ v3(-34 * size * self.side, (-46 + 26 * (1 - l.paw)) * size + 20 * l.paw, 0)
-		show(paw, if l.paw > 0.01 then cf(reach) else nil, math.min(1, l.paw * 3) * l.body, lit, dark)
+		show(
+			paw,
+			if l.paw > 0.01 then cf(reach) else nil,
+			math.min(1, l.paw * 3) * body * (1 - math.min(1, enter * 2)),
+			lit,
+			dark
+		)
 	end
-	-- the eyes: in its face once it is out, before that two lamps in the weather
-	local look = CFrame.lookAt(at, v3(0, at.Y, 0))
-	local apart = (if dip then 9.2 else 9.8) * size
-	local up = if dip then 3 * size else 13.5 * size
-	local lamps = v3(at.X, 7 + l.up * 44, at.Z)
-	for i, e in self.eyes do
-		local s = if i == 1 then -1 else 1
-		local face = (look * cf(s * apart, up, -4)).Position
-		local plain = (CFrame.lookAt(lamps, v3(0, lamps.Y, 0)) * cf(s * (5 + 4 * l.up), 0, -4)).Position
-		local p = plain:Lerp(face, l.body)
-		local k: number = l.eyes
-		e.gui.Enabled = k > 0.02
-		if k > 0.02 then
-			e.part.CFrame = cf(p)
-			local big = (5 + 13 * math.max(l.body, l.up * 0.4)) * size
-			e.gui.Size = UDim2.fromScale(big * 2.6, big * 2.6)
-			local open: number = math.max(l.open, 0.05)
+	-- the eyes: in its face once it is out, before that two lamps in the weather. The sheet lies nearer to whoever looks, and
+	-- is smaller by as much: it covers the same place in the picture
+	local e = self.eyes
+	local k: number = l.eyes
+	e.gui.Enabled = k > 0.02
+	if k > 0.02 then
+		local lamps = v3(at.X, 12 + l.up * 26 * size, at.Z)
+		local p = lamps:Lerp(at + v3(0, (if dip then 3 else 12.5) * size, 0), l.body)
+		local apart = (if dip then 9.2 else 9.4) * size * (0.62 + 0.38 * l.body)
+		local big = 6.4 * size * (0.55 + 0.45 * math.max(l.body, l.up * 0.6))
+		local open: number = math.max(l.open, 0.05)
+		if o.within > 0.55 then
+			-- inside it: they look down on us out of the light, and fall shut over its own lamp
+			p, apart, big = v3(-64, 74, -190), 21, 13
+			k *= clamp((o.within - 0.55) / 0.3, 0, 1) * (1 - clamp((o.asleep - 0.75) * 4, 0, 1))
+			open = math.max(0.75 * l.open * (1 - o.asleep), 0.05)
+		elseif o.within > 0 then
+			k *= 1 - clamp(o.within / 0.5, 0, 1)
+		end
+		local from = workspace.CurrentCamera.CFrame.Position
+		e.part.CFrame = cf(from:Lerp(p, 0.86))
+		local wide, high = apart * 2 + big * 7, big * 7
+		e.gui.Size = UDim2.fromScale(wide * 0.86, high * 0.86)
+		for i, one in e.all do
+			local x = 0.5 + (if i == 1 then -1 else 1) * apart / wide
+			local lamp: Frame = one.lamp
 			-- shut from above: the lower edge stays where it is
-			e.lamp.Size = UDim2.fromScale(0.17, 0.2 * open)
-			e.lamp.Position = UDim2.fromScale(0.5, 0.5 + 0.1 * (1 - open))
-			e.lamp.BackgroundTransparency = 1 - k * 0.94
-			e.halo.ImageTransparency = 1 - k * (0.2 + 0.4 * open)
+			lamp.Size = UDim2.fromScale(big / wide, 1.08 * open / 7)
+			lamp.Position = UDim2.fromScale(x, 0.5 + 0.54 / 7)
+			lamp.BackgroundTransparency = 1 - k
+			local halo: ImageLabel, veil: ImageLabel = one.halo, one.veil
+			halo.Size, halo.Position = UDim2.fromScale(big * 6.4 / wide, 6.4 / 7), UDim2.fromScale(x, 0.5)
+			halo.ImageTransparency = 1 - k * (0.2 + 0.55 * open)
+			veil.Size, veil.Position = UDim2.fromScale(big * 2.6 / wide, 2.6 / 7), UDim2.fromScale(x, 0.5)
+			veil.ImageTransparency = 1 - k * 0.5 * open
 		end
 	end
 end

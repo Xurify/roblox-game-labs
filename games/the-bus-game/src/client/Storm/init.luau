@@ -1,6 +1,6 @@
 --!strict
 --!native
---[[ Storm: what comes after you. A wall of clay clouds behind the bus, as far away as the lead; a ceiling that creeps over it and
+--[[ Storm: what comes after you. A bank of soft cloud behind the bus, as far away as the lead; a ceiling that creeps over it and
 leaves a strip of evening light in front; wind with things out of other people's gardens in it; lightning; islands of lamp light
 where kids wait at the kerb; and the covered bridge in which it all falls silent. docs/contract.md, part 5.
   Storm.new(kit) -> s
@@ -9,11 +9,11 @@ where kids wait at the kerb; and the covered bridge in which it all falls silent
 Once caught, the same six pieces of wall close to a ring that turns round the bus. ]]
 local Client = script.Parent
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
-local Mesh = require(Client.Kit.Mesh)
 local Fx = require(Client.Trouble.Fx)
 local Clouds = require(script.Clouds)
 local Things = require(script.Things)
 local Bridge = require(script.Bridge)
+local Within = require(script.Within)
 local Kerb = require(script.Kerb) :: any
 local Drawn = require(script.Bear)
 local Bear = require(game:GetService("ReplicatedStorage").Shared.Sim.Bear)
@@ -30,25 +30,47 @@ local ME = game:GetService("Players").LocalPlayer :: Player
 local PIECES = 6
 local LEAF = { c(214, 142, 58), c(196, 100, 48), c(150, 146, 64), c(228, 174, 78), c(168, 84, 62) }
 
+-- its cloud in the light of the land it stands over: lit side and shade
+local COATS: { [string]: { Color3 } } = {
+	evening = { c(212, 146, 160), c(66, 57, 114) },
+	near = { c(150, 128, 166), c(42, 42, 88) },
+	sky = { c(220, 156, 172), c(84, 70, 134) },
+	deep = { c(128, 160, 186), c(30, 62, 102) },
+	within = { c(255, 222, 204), c(176, 138, 190) }, -- trip 20: inside it is light and warm
+}
+
 -- quick jobs that wait for nothing: one after the other, while the bus stands in the workshop
 local function load(self: any)
-	-- they stand against the evening light: lit by the shade alone they were black holes in the sky over a bright meadow
-	local matt: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.Neon }
-	for i = 1, 2 do
-		self.templates[i] = Clouds.wall(i * 5, task.wait :: any):build(matt)
+	-- soft pictures, two layers each like the bear (Storm/Bear): of clay they were white cliffs beside a bear of cloud
+	local Fur = script.Fur
+	local looks: { { Content? } } = {}
+	for i, name in { "BankA", "BankB" } do
+		local shade, light = Drawn.layers((require :: any)(Fur:FindFirstChild(name)))
+		looks[i] = { shade, light }
 	end
 	for i = 1, PIECES do
-		local t = self.templates[(i - 1) % 2 + 1]
-		if t then
-			local p = t:Clone()
-			p.CastShadow = false
-			p.CFrame = AWAY
-			p.Name = "Wall"
-			p.Parent = self.box
-			local w: any = { part = p, off = cf(t:GetAttribute("Offset") :: Vector3) }
-			self.walls[i] = w
+		local p = Fx.part(self.box, v3(300, 200, 0.2), AWAY, Color3.new(1, 1, 1))
+		p.Name, p.Transparency, p.CastShadow = "Wall", 1, false
+		local g = Instance.new("SurfaceGui")
+		g.Face, g.LightInfluence, g.MaxDistance = Enum.NormalId.Front, 0, 3000
+		g.SizingMode, g.CanvasSize = Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(576, 384)
+		local layers = {}
+		for n = 1, 2 do
+			local image = Instance.new("ImageLabel")
+			image.BackgroundTransparency, image.Size, image.ZIndex = 1, UDim2.fromScale(1, 1), n
+			local picture = looks[(i - 1) % 2 + 1][n]
+			if picture then
+				image.ImageContent = picture
+			else
+				image.Visible = false
+			end
+			image.Parent = g
+			layers[n] = image
 		end
+		g.Parent = p
+		self.walls[i] = { part = p, shade = layers[1], light = layers[2], wide = 0 }
 	end
+	self.tint = nil -- they are still white: colour them in the next frame
 	-- far away there is weather inside it: a light behind the heaps, without a sound
 	local soft = Clouds.glow()
 	for i = 1, 3 do
@@ -179,7 +201,7 @@ function Storm.new(kit: any): any
 	self.box = Instance.new("Folder")
 	self.box.Name = "Storm"
 	self.box.Parent = kit.parent
-	self.templates, self.walls, self.bolts, self.things, self.leaves, self.curls = {}, {}, {}, {}, {}, {}
+	self.walls, self.bolts, self.things, self.leaves, self.curls = {}, {}, {}, {}, {}
 	self.sheets = {}
 	self.far, self.shown = 75, 75
 	self.want, self.k = 0, 0 -- the wave
@@ -192,6 +214,8 @@ function Storm.new(kit: any): any
 		self.curls[i] = curl(self, i)
 	end
 	self.bear = Drawn.new(kit, self.box)
+	self.within, self.enter = 0, 0 -- trip 20: how far we are inside it, and how far on our way into it
+	self.coat = COATS.evening
 	Storm.last = self -- for the test runs
 	task.spawn(load, self)
 	return self
@@ -297,6 +321,7 @@ local function clouds(self: any, dt: number)
 	local near = math.max(self.k * (1 - self.hush), self.ring)
 	local R = far + (math.min(far, 190) - far) * near
 	R += (168 - R) * self.ring
+	R += (230 - R) * self.within
 	self.turn += dt * 0.16 * self.ring
 	local turn = self.turn * clamp(self.ring * 1.3, 0, 1)
 	-- from far away the front is low at its ends, from near it stands all around. Back only slowly, when they are far
@@ -308,7 +333,7 @@ local function clouds(self: any, dt: number)
 	-- how much of the horizon one piece covers from the middle. Far away the front stays behind the bus, near it reaches
 	-- round it; in front it is always open: the last strip of evening over the road is where everybody wants to go
 	local step = math.min(0.55 + 0.25 * close, 2 * math.atan(160 / R) * 0.8)
-	step += (pi / 3 - step) * self.ring
+	step += (pi / 3 - step) * math.max(self.ring, self.within)
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	local t: number = self.t
 	self.close = close
@@ -316,23 +341,31 @@ local function clouds(self: any, dt: number)
 		local a = (i - 3.5) * step + turn + sin(t * 0.21 + i) * 0.02
 		local r = R + (i % 2) * 46 * (1 - self.ring) + sin(t * 0.5 + i * 2.1) * 9
 		-- toward its two ends the front gets lower and stays behind, or one would see where the rain is cut off
-		local out = (math.abs(i - 3.5) / 2.5) ^ 2 * (1 - close)
+		local out = (math.abs(i - 3.5) / 2.5) ^ 2 * (1 - close) * (1 - self.within)
 		r += out * 130
-		local at = v3(sin(a) * r, -26 - out * 150 + sin(t * 0.33 + i * 1.3) * 7, cos(a) * r)
-		local place = CFrame.lookAt(at, v3(0, at.Y, 0)) * ang(sin(t * 0.4 + i) * 0.025, 0, sin(t * 0.27 + i * 2) * 0.03)
+		-- wide enough that its soft sides lie over the next one
+		local wide = math.floor(2 * r * math.tan(step / 2) * 1.62 / 4 + 0.5) * 4
+		local high = clamp(wide * 0.62, 190, 330)
+		if wide ~= w.wide then
+			w.wide, w.high = wide, high
+			w.part.Size = v3(wide, high, 0.2)
+		end
+		local y = high * 0.5 - 40 - out * 110 + sin(t * 0.33 + i * 1.3) * 5
+		local at = v3(sin(a) * r, y, cos(a) * r)
+		local place = CFrame.lookAt(at, v3(0, at.Y, 0)) * ang(0, 0, sin(t * 0.27 + i * 2) * 0.02)
 		table.insert(parts, w.part)
-		table.insert(frames, place * w.off)
+		table.insert(frames, place)
 	end
-	local tint = c(84, 86, 106):Lerp(c(206, 214, 222), math.max(near, clamp((16 - self.shown) / 16, 0, 1) * 0.6))
-	tint = tint:Lerp(c(150, 158, 184), self.ring)
-	if self.kit.road.kind == "SKY" then
-		-- above the clouds the sun shines straight on it. Without this it would be a white wall
-		tint = tint:Lerp(c(58, 54, 90), 0.45)
-	end
-	if not self.tint or math.abs(tint.R - self.tint.R) > 0.006 then
-		self.tint = tint
+	-- the colours of the land, a little darker than the bear: it has to stand out from its own weather
+	local coat: { Color3 } = self.coat
+	local lit, dark = coat[1]:Lerp(coat[2], 0.3), coat[2]:Lerp(c(30, 30, 62), 0.22)
+	lit = lit:Lerp(coat[1], self.within)
+	dark = dark:Lerp(coat[2], self.within)
+	lit = lit:Lerp(dark, 0.22 * (if self.look then self.look.body else 0)):Lerp(c(236, 238, 255), self.flash * 0.35)
+	if not self.tint or math.abs(lit.R - self.tint.R) + math.abs(dark.R - self.shadeOf.R) > 0.004 then
+		self.tint, self.shadeOf = lit, dark
 		for _, w in self.walls do
-			w.part.Color = tint
+			w.shade.ImageColor3, w.light.ImageColor3 = dark, lit
 		end
 	end
 	for i, q in self.sheets do
@@ -344,7 +377,7 @@ local function clouds(self: any, dt: number)
 		if q.wait < 0 then
 			q.wait, q.age, q.ring = self.rng:NextNumber(3, 8), 0, self.ring > 0.6
 			local a = self.rng:NextNumber(-1.5, 1.5) * step + turn
-			local r, y = R + 14, self.rng:NextNumber(60, 230)
+			local r, y = R - 24, self.rng:NextNumber(60, 200)
 			q.image.ImageColor3 = c(255, 224, 188):Lerp(c(206, 232, 236), near)
 			if q.ring then
 				-- inside the storm: a slow glow in the cloud itself, low enough for the windows. Without it they were black
@@ -383,7 +416,12 @@ local function clouds(self: any, dt: number)
 		edge += (-330 - edge) * near
 		edge += (-620 - edge) * self.ring
 		table.insert(parts, self.lid)
-		table.insert(frames, cf(sin(t * 0.07) * 30, 14 - near * 34 + sin(t * 0.2) * 4, edge) * self.lidOff)
+		table.insert(
+			frames,
+			if self.shown > 38 and near < 0.02
+				then AWAY -- far away its heaps stuck out over the bank
+				else cf(sin(t * 0.07) * 30, 14 - near * 34 + sin(t * 0.2) * 4, edge) * self.lidOff
+		)
 	end
 	if #parts > 0 then
 		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
@@ -391,13 +429,32 @@ local function clouds(self: any, dt: number)
 end
 
 -- ---------------------------------------------------------------- the bear in it
--- its cloud in the light of the land it stands over: lit side and shade
-local COATS: { [string]: { Color3 } } = {
-	evening = { c(212, 146, 160), c(66, 57, 114) },
-	near = { c(150, 128, 166), c(42, 42, 88) },
-	sky = { c(220, 156, 172), c(84, 70, 134) },
-	deep = { c(128, 160, 186), c(30, 62, 102) },
-}
+-- trip 20: the road to the second bus leads through it. It waits ahead, we fly in, and inside no wind blows
+local function into(self: any, dt: number, state: any, leg: any)
+	local enter, within = 0, 0
+	if leg and leg.stop.kind == "wreck" then
+		if state.phase == "road" then
+			local part = Fx.dist(self.kit) / (leg.seconds * BusPlan.DRIVE)
+			enter = clamp((part - 0.4) / 0.3, 0, 1)
+			within = if part > 0.66 then 1 else 0
+		elseif state.phase == "stop" then
+			enter, within = 1, 1
+		end
+	end
+	self.enter += (enter - self.enter) * math.min(1, dt * 0.8)
+	self.within += clamp(within - self.within, -dt * 0.25, dt * 0.25)
+	if self.within > 0 and not self.collected then
+		self.collected = Within.new(self.box)
+	end
+	if self.collected then
+		local wreck = state and state.wreck
+		self.collected:step(dt, self.within, wreck ~= nil and wreck.step ~= "broken" and wreck.step ~= "choose")
+		if self.within == 0 and within == 0 then
+			self.collected:remove()
+			self.collected = nil
+		end
+	end
+end
 local function bear(self: any, dt: number, state: any, plan: any, leg: any)
 	if not plan or not state then
 		return
@@ -434,14 +491,23 @@ local function bear(self: any, dt: number, state: any, plan: any, leg: any)
 	if look.event == "reveal" then
 		self.kit.sound("storm_closes", v3(0, 30, 120), 0.35)
 	end
-	local coat = if deep then COATS.deep elseif self.kit.road.kind == "SKY" then COATS.sky else COATS.evening
+	local coat: { Color3 } = if deep then COATS.deep elseif self.kit.road.kind == "SKY" then COATS.sky else COATS.evening
 	local k = if deep then 0 else clamp(math.max(self.k, (16 - self.shown) / 16), 0, 1)
+	local near: { Color3 }, within: { Color3 } = COATS.near, COATS.within
+	local w: number = self.within
+	self.coat = {
+		coat[1]:Lerp(near[1], k):Lerp(within[1], w),
+		coat[2]:Lerp(near[2], k):Lerp(within[2], w),
+	}
 	Drawn.step(self.bear, dt, {
 		look = look,
 		far = self.reach or 200,
-		lit = coat[1]:Lerp(COATS.near[1], k),
-		dark = coat[2]:Lerp(COATS.near[2], k),
+		lit = self.coat[1],
+		dark = self.coat[2],
 		flash = self.flash,
+		enter = self.enter,
+		within = w,
+		asleep = if self.collected then self.collected.asleep else 0,
 	})
 end
 
@@ -451,7 +517,7 @@ local function wind(self: any, dt: number)
 	-- a little of it already when the storm is close
 	force = math.max(force, clamp((22 - self.shown) / 22, 0, 1) * 0.5 * (1 - self.hush))
 	-- when it lifts its head the wind holds its breath
-	force *= 1 - (if self.look then self.look.hush else 0)
+	force *= (1 - (if self.look then self.look.hush else 0)) * (1 - self.within)
 	local rng: Random = self.rng
 	local speed = Fx.speed(self.kit)
 	local t: number = self.t
@@ -459,7 +525,7 @@ local function wind(self: any, dt: number)
 	-- things: one after the other, never over the kerb where kids stand
 	for i, x in self.things do
 		if not x.on then
-			x.wait -= dt * force
+			x.wait -= dt * math.max(force, self.within)
 			if x.wait < 0 then
 				x.on, x.p = true, 0
 				local left = rng:NextNumber() < 0.55
@@ -472,7 +538,18 @@ local function wind(self: any, dt: number)
 		end
 		x.p += dt
 		local z = 90 - x.p * x.go
-		if self.ring > 0.5 then
+		if self.within > 0.4 then
+			-- what it has collected hangs in the air and turns, very slowly
+			local a = x.p * 0.05 + i * 0.7
+			local r = 62 + i * 9
+			table.insert(
+				frames,
+				cf(sin(a) * r, 22 + x.y * 1.4 + sin(t * 0.4 + i) * 3, cos(a) * r)
+					* ang(x.spin.X * x.p * 0.2, x.spin.Y * x.p * 0.3, x.spin.Z * x.p * 0.2)
+					* x.off
+			)
+			z = 0
+		elseif self.ring > 0.5 then
 			-- round and round with the ring
 			local a = x.p * 0.55 + i
 			local r = 44 + i * 5
@@ -734,6 +811,7 @@ function Storm.step(self: any, dt: number)
 	end
 	self.hush = hush
 	clouds(self, dt)
+	into(self, dt, state, leg)
 	bear(self, dt, state, plan, leg)
 	wind(self, dt)
 	lightning(self, dt)

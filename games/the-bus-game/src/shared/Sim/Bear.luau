@@ -104,7 +104,7 @@ function Bear.step(b: Bear, dt: number, now: Now): Look
 	b.shut = math.max(0, b.shut - dt)
 	local lid = if b.shut > 0 then math.abs(b.shut / 0.9 * 2 - 1) else 1
 	-- with our lights out it cannot find us: it squints and looks somewhere else
-	l.open = lid * (if now.dark and b.stage == "bear" then 0.45 else 1)
+	l.open = lid * (if now.dark and b.stage == "bear" then 0.6 else 1)
 
 	if b.stage ~= "bear" then
 		local eyes = if b.stage == "weather" then 0.35 + 0.35 * near else 0.6 + 0.4 * near
