@@ -32,3 +32,25 @@ The mesh with all leaves of the station was refused by the engine ("Normal count
 ## The strip of evening in the storm
 
 It was one picture, 2,900 studs wide, that turned to the camera. Whoever looked across the road, at a house for example, had it a few studs before their eyes: every home near the storm was washed out in yellow. It is now two still panels at the horizon.
+
+## Seats in rows (2026-12-25)
+
+Before, the benches stood along both walls and everybody faced the aisle, like a tram. The owner tried a rough mock-up with rows: "The seat structure here is better than our game and it's more bus like. We should learn from this and improve our game and the interior of our bus."
+
+| What | Decision | Why | How strong | Against it |
+|---|---|---|---|---|
+| Rows | Five rows, a bench for two on each side, everybody looks ahead (`BusPlan.SEATS`). Same numbers, neighbours and `ROW_Z` | It reads as a bus at once, and the driver sees faces in the mirror | the owner's words | From the back of the bus you see caps, not faces |
+| Backs end at 3.35, not at 4.6 | A standing animal looks from 4.9, the middle of a kid's head is at 3.17. With 4.6, more than 500 of about 4,000 looks from the aisle did not reach a head; with 3.35 all of them do, from two rows away and in the mirror too | A kid you cannot see is a wish you cannot see | measured (`tests/rows.spec.luau`) | Lower than in the mock-up. For a kid it still reaches up to the ears |
+| Aisle 6.6 studs | Benches from x 3.3 to 8.5 | Two animals are 4 wide, the carpet is 5.2. Paper tests had found 5.4 too narrow (decisions.md) | measured | It was 9.6: four players at once will be closer together |
+| Odd number = window, and it is taken first | An empty bench fills up from the window (`board` in Sim/Trip) | Nobody climbs over somebody | spec | If the kid at the window gets off first, it still passes the knees of its neighbour, through 3.5 studs of room |
+| Upstairs stays along the walls | Seats 19 to 26 unchanged | Nobody can see that floor yet | the task allows it | Two kinds of rows in one bus |
+| Who wants something turns to the nearest player | Head and shoulders together up to 77 degrees. Somebody behind the back: over the shoulder on the side of the aisle | Facing ahead, a kid would talk to the back in front of it | **Guess**, not seen in motion | It may look twisted: check in Studio |
+| Braking | Kids nod forward, no longer sideways | They sit the other way now | follows from the seats | |
+| Puddles | What is spilt between the rows runs into the aisle (`BusPlan.stand`) | Under a bench nobody can wipe | spec | |
+| Standing up from a bench | You stand between the rows and look at the aisle | In the aisle you could land in a friend | **Guess** | |
+| Blinds have the same range as windows, 9 | Before 7 | The aisle ends 2.5 studs further from the window | measured: 6.8 from the edge of the aisle | |
+| Look | Today's three cloths, patches, piping, drawers and buttons. New: a wooden shell with two round humps, a rail, a handle wrapped in red wool, behind it a net pocket for each place (book, letter, crayons) and chalk drawings. The brass ends of the rail are gone | Soft and warm, and nice to see from the row behind | seen in pictures without Studio | Cloth, light and movement were not seen |
+| Triangles | All nine benches 38,454, before 32,700: 18 % more | A back has two sides now | measured | |
+
+Not taken from the mock-up: its plain blocks and the height of its backs.
+Pictures of our own model code, drawn without Studio (no cloth, no real light, no water): [from the front](pictures/rows/front.jpg), [from the back](pictures/rows/back.jpg), [one bench](pictures/rows/bench.jpg), [its back](pictures/rows/pocket.jpg).
