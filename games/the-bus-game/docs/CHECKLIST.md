@@ -165,3 +165,20 @@ From [PR #64](https://github.com/Xurify/roblox-game-labs/pull/64), `docs/reviews
 ## To the finish line (2026-12-25)
 **The owner:** "Just get this all to the finish line without having to constantly ask me. Let me know when things are ready to test finally". So: decide, write it down, go on, and speak up when there is a version to play. Still not without a yes: merging into `main`, publishing, anything on the owner's Roblox account.
 Four jobs at the same time, briefs in `docs/briefs/`: `inside-revamp`, `blimp`, `start`, `picture-faults`. Then joined into `test/bus-all-together`, played in the hidden Studio, copied to PLAY.
+
+## Stage screen and endless trips (2026-12-25, 8:40)
+**Decided by the owner:** the first drawing of the stage screen is "a great start, but we can make it much much better". On endless shifts in another game: "I kinda like this concept that they do. How can we use and learn from this for our game?"
+
+![Stage screen, second drawing](pictures/start/stage-bus.jpg)
+![All of them](pictures/start/stage-all.jpg)
+
+**My proposal, being built** (`briefs/start.md`, `briefs/endless.md`):
+- [ ] Five pictures of our own town made of our own models: evening light, shadows, reflection. Narrow: the bus comes at you; chosen: it turns and the picture opens.
+- [ ] Big trip on every fifth trip for ever (25, 30, 35 ...), taking turns; the next five trips on the board at the depot.
+- [ ] Quiet trips between big ones; harder in steps that level off.
+- [ ] A person hands over each new tool, no window with text.
+- [ ] Stories have a first and a last trip. Nika's family to about 20, then small ones of 3 to 5 trips.
+- [ ] Best trip on the slip at the end and on the stage screen; a painted number on the bus every ten trips.
+
+**Already there:** no last trip, one new thing a trip, big storm on every fifth trip, surprises from 21.
+**Not taken over:** only more and denser trouble for ever, and starting from the first shift again each time (we have stages).

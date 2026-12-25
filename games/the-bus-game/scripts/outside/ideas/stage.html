@@ -1,31 +1,18 @@
 <!doctype html><meta charset=utf8><style>
-@font-face{font-family:D;src:url(../../../manual/fonts/DenkOne.woff2)}
-*{box-sizing:border-box;margin:0}body{width:100vw;height:100vh;overflow:hidden;font-family:D;color:#fff6e2;background:#231c3a}
-#r{position:absolute;inset:0;display:flex}
-.p{position:relative;flex:1;overflow:hidden;border-right:.35vh solid #231c3a}.p.on{flex:2.7}
-.p svg{position:absolute;inset:0;width:100%;height:100%}
-.bus{position:absolute;left:50%;transform:translateX(-50%);width:128%;filter:drop-shadow(0 1vh 1vh #231c3a55)}.on .bus{width:84%}
-.shade{position:absolute;inset:auto 0 0;height:44%;background:linear-gradient(#231c3a00,#231c3ae6 48%)}
-.t{position:absolute;left:0;right:0;bottom:6vh;text-align:center}.t small{display:block;font-size:2.5vh;color:#ffd98a}.t b{display:block;font-weight:400;font-size:4.1vh;line-height:1.1}
-.on .t{text-align:left;left:4.2vh;bottom:5vh}.on .t small{font-size:3.2vh}.on .t b{font-size:8.6vh}.on .t p{font-size:2.9vh;line-height:1.35;color:#fff1d2;margin:.6vh 0 2.4vh}
-.go{display:inline-block;background:#d64a38;border-bottom:.8vh solid #a93527;border-radius:2.2vh;font-size:4.8vh;padding:1.2vh 6.5vh 1vh}
-.lock svg:not(.pad),.lock .bus{filter:saturate(.12) brightness(.6)}
-.p .pad{position:absolute;inset:auto;left:50%;top:66%;width:7vh;height:7vh;transform:translate(-50%,-50%);filter:none!important}
-.back{position:absolute;left:3vh;top:11vh;background:#2a2145cc;border-radius:1.6vh;font-size:3vh;padding:1.1vh 2.8vh 1vh}
+@font-face{font-family:D;src:url(file:///E:/t3-worktrees/roblox-game-labs/bus-checklist/games/the-bus-game/manual/fonts/DenkOne.woff2)}
+*{box-sizing:border-box;margin:0}body{width:100vw;height:100vh;overflow:hidden;font-family:D;color:#fff6e2;background:#241a3c}
+#r{position:absolute;inset:0;display:flex;gap:.55vh}
+.p{position:relative;flex:1;overflow:hidden;background-size:cover;background-position:50% 50%}.p.on{flex:3.4}
+.p::after{content:"";position:absolute;inset:auto 0 0;height:36%;background:linear-gradient(#241a3c00,#241a3ccc 78%)}.p:not(.on)::before{content:"";position:absolute;inset:0;background:#241a3c;opacity:.16}
+.p.lock{filter:none}.p.lock .im{filter:saturate(.22) brightness(.56)}
+.im{position:absolute;inset:0;background-size:cover;background-position:50% 50%}
+.t{position:absolute;z-index:2;left:0;right:0;bottom:5.2vh;text-align:center}.t small{display:block;font-size:2.5vh;color:#ffd48a;white-space:nowrap}.t b{display:block;font-weight:400;font-size:3.9vh;line-height:1.15;white-space:nowrap}
+.on .t{text-align:left;left:4.4vh;right:4.4vh;bottom:4.6vh}.on .t small{font-size:3.1vh}.on .t b{font-size:9.4vh;line-height:1.02}.on .t p{font-size:3vh;line-height:1.3;margin:.5vh 0 2.2vh;white-space:nowrap}
+.go{display:inline-block;background:#d64a38;border-bottom:.8vh solid #a93527;border-radius:2.2vh;font-size:4.8vh;padding:1.2vh 7vh 1vh}
+.pad{position:absolute;z-index:2;left:50%;top:44%;width:8vh;height:8vh;transform:translate(-50%,-50%)}
+.back{position:absolute;z-index:3;left:3vh;top:3vh;background:#241a3cd9;border-radius:1.6vh;font-size:3vh;padding:1.1vh 2.8vh 1vh}
+.ph .on .t p{font-size:4.4vh}.ph .t b{font-size:4.6vh}.ph .t small{font-size:3.9vh}.ph .on .t small{font-size:4.2vh}.ph .p.on::after{height:58%}.ph .on .t b{font-size:11vh}.ph .go{font-size:6.6vh;padding:2.6vh 9vh 2.2vh}.ph .back{font-size:4.6vh;padding:4.4vh 4vh 3.8vh;top:2.4vh;left:2.4vh}.ph .p.on{flex:3.1}
 </style><div id=r></div><div class=back>Back</div><script>
-const ON=+(new URLSearchParams(location.search).get('on')||0),on=+new URLSearchParams(location.search).get('on')||0,open=+(new URLSearchParams(location.search).get('open')||5);
-// one street, seen five times: the houses stand at the same height, only the water and the ground change
-const H=(x,y,w,h,c,r,lit)=>`<g transform="translate(${x} ${y})"><rect width="${w}" height="${h}" fill="${c}"/><path d="M${-w*.12} 2L${w/2} ${-w*.62}L${w*1.12} 2z" fill="${r}"/><rect x="${w*.7}" y="${-w*.62}" width="${w*.13}" height="${w*.42}" fill="${r}"/>${[[.16,.14],[.58,.14],[.16,.46],[.58,.46]].map(([a,b])=>`<rect x="${w*a}" y="${h*b}" width="${w*.26}" height="${h*.17}" rx="3" fill="${lit}"/>`).join('')}<rect x="${w*.38}" y="${h*.76}" width="${w*.24}" height="${h*.24}" rx="4" fill="${r}"/></g>`;
-const row=(d,a,b,r1,r2,l)=>H(20,d-250,120,250,a,r1,l)+H(190,d-300,130,300,b,r2,l)+H(370,d-240,116,240,a,r1,l)+H(540,d-290,126,290,b,r2,l);
-const cl=(x,y,k,c)=>`<g fill="${c}" transform="translate(${x} ${y}) scale(${k})"><ellipse cx="60" cy="40" rx="60" ry="30"/><ellipse cx="110" cy="28" rx="52" ry="38"/><ellipse cx="165" cy="42" rx="58" ry="28"/></g>`;
-const G=(i,a)=>`<defs><linearGradient id="g${i}" x2="0" y2="1">${a.map((c,k)=>`<stop offset="${k/(a.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient></defs><rect width="700" height="900" fill="url(#g${i})"/>`;
-const wave=(y,c,o=1)=>`<path opacity="${o}" d="M0 ${y}q44 -22 88 0t88 0 88 0 88 0 88 0 88 0 88 0 88 0V900H0z" fill="${c}"/>`;
-const S=[
-G(0,['#f2a27a','#f8c98c','#fbe0ae'])+`<path d="M0 520q180 -120 380 -40t320 -60V900H0z" fill="#b8a24e"/>`+row(590,'#f3d9a4','#e9b77c','#8a5a86','#b4584a','#fff0b4')+`<rect y="588" width="700" height="320" fill="#8f9a4a"/><path d="M0 660h700v240H0z" fill="#a98a86"/><path d="M0 660h700" stroke="#e8d6b4" stroke-width="10"/>`,
-G(1,['#8b86bd','#d79a9c','#f4c59a'])+row(690,'#d9bfa6','#c79a84','#6d5482','#96504e','#ffe6a0')+wave(560,'#4d86a4')+wave(610,'#3b7090',.9)+wave(680,'#2f5b7c',.9),
-G(2,['#58b9ae','#2a8390','#134a63'])+`<g fill="#d6fff0" opacity=".12"><path d="M80 0h90L20 900H-120z"/><path d="M330 0h120L300 900H120z"/><path d="M600 0h80L560 900H420z"/></g>`+row(760,'#5f9e98','#4b8a8c','#2c5a70','#35506c','#ffd97e')+`<path d="M0 752q200 -20 400 0t300 0V900H0z" fill="#2f7f78"/>`+[60,170,350,520,660].map((x,i)=>`<path d="M${x} 770q-26 -60 0 -120t0 -${90+i*12}" stroke="#2fa07c" stroke-width="15" stroke-linecap="round" fill="none"/>`).join('')+[[90,300,12],[120,240,8],[560,330,14],[600,260,9],[330,180,8]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#d9fff6" stroke-width="4"/>`).join(''),
-G(3,['#5a4b9a','#c07aa0','#ffc89a'])+[[30,470],[520,390]].map(([x,y])=>H(x,y,110,190,'#efcfa4','#7a5590','#fff0b4')+`<path d="M${x-34} ${y+188}h178l-34 46 -40 14 -22 34 -34 -44z" fill="#7d6a4a"/><rect x="${x-34}" y="${y+180}" width="178" height="16" rx="8" fill="#9aa552"/>`).join('')+cl(-60,720,1.5,'#f9dcd0')+cl(210,770,1.7,'#fbe8de')+cl(500,730,1.6,'#f9dcd0')+`<rect y="850" width="700" height="60" fill="#fbe8de"/>`,
-G(4,['#8a74c0','#e79c86','#f6cf8e'])+H(500,330,110,190,'#efcfa4','#7a5590','#fff0b4')+`<path d="M466 518h178l-34 46 -40 14 -22 34 -34 -44z" fill="#7d6a4a"/><rect x="466" y="510" width="178" height="16" rx="8" fill="#9aa552"/>`+cl(20,170,1.1,'#f9dcd0')+`<path d="M0 560h300v200H0z" fill="#a98a86"/><rect y="552" width="306" height="16" rx="8" fill="#9aa552"/>`+H(40,330,120,222,'#f3d9a4','#b4584a','#fff0b4')+`<path d="M300 610q50 -22 100 0t100 0 100 0 100 0V900H300z" fill="#3b7d98"/><path d="M0 760h700v140H0z" fill="#2c6a80"/>`];
-const T=[['1','Bus','The streets are dry. Bring the kids home.'],['6','Boat','The streets are flooded. Plug the leaks.'],['11','Submarine','The houses are under water. Shut every window.'],['16','Blimp','The houses are in the sky. Keep the burner lit.'],['21','All of them','Every trip has a surprise.']];
-const B=[['c1-cut-t',44,28],['c2-cut-t',42,24],['c3-cut-t',38,20],['c4-cutair-t',22,8],['c4-cutair-t',22,8]];const front='<svg style="top:0" viewBox="0 0 700 900" preserveAspectRatio="xMidYMax slice">'+wave(ON==1?610:575,'#33688a',.96)+wave(ON==1?660:630,'#2b5878',.96)+'</svg>';
-r.innerHTML=T.map((t,i)=>{const L=i>=open,o=i==on;return`<div class="p ${o?'on':''} ${L?'lock':''}"><svg viewBox="0 0 700 900" preserveAspectRatio="xMidYMax slice">${S[i]}</svg><img class=bus src="${B[i][0]}.png" style="top:${o?B[i][2]:B[i][1]+(i>2?12:3)}%${i>2?(o?';width:58%':';width:98%'):''}">${i==1?front:''}<div class=shade></div>${L?'<svg class=pad viewBox="0 0 40 40"><path d="M12 18v-5a8 8 0 0116 0v5" stroke="#fff6e2" stroke-width="4" fill="none"/><rect x="7" y="17" width="26" height="19" rx="5" fill="#fff6e2"/></svg>':''}<div class=t><small>${L?'Finish trip '+(t[0]-1):'Trip '+t[0]}</small><b>${t[1]}</b>${o?`<p>${t[2]}</p><span class=go>Drive</span>`:''}</div></div>`}).join('')</script>
+const q=new URLSearchParams(location.search),on=+q.get('on'),open=+(q.get('open')||5),ph=innerHeight<500;if(ph)document.body.className='ph';
+const T=[['Trips 1 to 5','Bus','The streets are dry. Bring the kids home.'],['Trips 6 to 10','Boat','The streets are flooded. Plug the leaks.'],['Trips 11 to 15','Submarine','The houses are under water. Shut every window.'],['Trips 16 to 20','Blimp','The houses are in the sky. Keep the burner lit.'],['Trip 21 on','All of them','Every trip has a surprise.']];
+r.innerHTML=T.map((t,i)=>{const o=i==on,L=i>=open;return`<div class="p ${o?'on':''} ${L?'lock':''}"><div class=im style="background-image:url(t${i}-${o?(ph?'phone':'wide'):'slim'}.jpg)"></div>${L?'<svg class=pad viewBox="0 0 40 40"><path d="M12 19v-6a8 8 0 0116 0v6" fill="none" stroke="#fff6e2" stroke-width="4"/><rect x="7" y="18" width="26" height="19" rx="5" fill="#fff6e2"/><circle cx="20" cy="27" r="3.2" fill="#241a3c"/></svg>':''}<div class=t>${o?`<small>${t[0]}</small><b>${t[1]}</b><p>${t[2]}</p><span class=go>Drive</span>`:`<b>${t[1]}</b><small>${L?'Finish trip '+i*5:t[0]}</small>`}</div></div>`}).join('')</script>
