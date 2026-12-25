@@ -148,3 +148,16 @@ Pictures: `docs/pictures/start/`. The stage screen is a drawing with our real bu
 - **The owner:** "make sure the game loads almost instantly". Measured before in the lab: 12.8 to 14.2 s until the title is ready. The time goes into carving and baking hundreds of meshes at every start. *My plan:* (1) title and buttons at once over a drawn picture, the world is built behind it; (2) only what the first minute shows is built first; (3) look into uploading finished meshes once (`AssetService:CreateAssetAsync` makes a Mesh asset from an EditableMesh), so that nobody carves them again. That needs the owner's account and yes, and it would change the rule "no asset ids".
 - **The owner:** the cat on the wall "looks so weird". Rebuilt on `fix/bus-wall-cat`: one smooth body, large round head, no neck, soft ears, dark eyes.
 - **The owner asked whether we need a lobby like Animal Hospital.** Roblox gives servers, invites, chat and the transport between servers. The place itself, the groups and sending a group off are ours to build. We have none: today up to four people whom Roblox puts on one server share one bus. *My proposal, waits for a yes:* the bus depot, evening, a row of buses with their doors open. A bus is the group: step in, 2 of 4 shows over the door, sit down and it drives off to a server of its own.
+
+## Picture review, to fix after the combined version (2026-12-25)
+From [PR #64](https://github.com/Xurify/roblox-game-labs/pull/64), `docs/reviews/2026-12-25-picture-review.md` on its branch. Several pictures were drawn outside Studio or on branches before the merge, so look at each one in the combined version first.
+- [ ] Shark parents: upper arms look detached from the shoulders; the mother's hand goes into Bo's cap
+- [ ] Lana's card portrait shows a brown hare, she is cream with blue overalls. An honest kid would look like a fake
+- [ ] Lana puts on her bowl: bowl and scarf turn over in front of her face
+- [ ] Cheek fins of the sharks reach through the glass (the owner: fins stay inside the bowl)
+- [ ] Two goldfish look nearly the same, two brown hares as well
+- [ ] Drawing time: floating hedgehog, pencil box goes into the neighbour. Also check it against the new armrest
+- [ ] Seats: duckling's bag goes through the backrest, hedgehog at the window faces the wall
+- [ ] Benno stands twice at the farm; the walkie-talkie goes into Nika's scarf; the pilot's arm
+- [ ] Cap colours that are hard to tell apart: 90/35, 41/84, 58/63
+- [ ] Caps on all kids and cards, and house numbers on all doors, in the one new style
