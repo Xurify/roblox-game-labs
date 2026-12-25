@@ -312,10 +312,10 @@ local function woken(id: number): boolean
 	end
 	return false
 end
-local function toSeat(fig: Figure, from: number, fast: boolean)
+local function toSeat(fig: Figure, from: number, fast: boolean, first: { Vector3 }?)
 	local seat = fig.seat :: number
 	local way = BusPlan.way(seat)
-	local points = {}
+	local points: { Vector3 } = first or {}
 	for i = from, #way do
 		table.insert(points, way[i])
 	end
@@ -555,14 +555,18 @@ end
 -- ---------------------------------------------------------------- places
 local function whoWaits(i: number, at: number, remaining: { [number]: boolean }?)
 	local stop = plan.legs[i].stop
+	local inLine = 0
 	for n, w in stop.waiting do
 		if not figures[w.rider.id] and (not remaining or remaining[w.rider.id]) then
-			local spot = if n <= 3
-				then BusPlan.cardSpot(stop, n)
-				else BusPlan.LINE_FROM + v3((n - 4) * BusPlan.LINE_GAP, 0, 0)
+			inLine += 1
+			local place = if BusPlan.inLine(stop) then inLine else n
+			local spot = if place <= 3 then BusPlan.cardSpot(stop, place) else BusPlan.queueSpot(stop, 3, place - 3)
 			local fig = newFigure(w.rider, cf(spot) * OUTWARD)
 			fig.roll, fig.base = at, cf(spot) * OUTWARD
-			call(fig.f, "wave", 9)
+			-- in a long line not everybody waves at once: every third place does
+			if not BusPlan.inLine(stop) or place % 3 == 1 then
+				call(fig.f, "wave", 9)
+			end
 		end
 	end
 end
@@ -1162,14 +1166,17 @@ function hear.cards(d)
 		local fig = figures[w.rider.id]
 		if fig and not fig.seat and not fig.alien then
 			local spot = cards[fig.id]
-			local at = if spot
-				then BusPlan.cardSpot(stop, spot)
-				else BusPlan.LINE_FROM + v3(line * BusPlan.LINE_GAP, 0, 0)
+			local at = if spot then BusPlan.cardSpot(stop, spot) else BusPlan.queueSpot(stop, #d.spots, line + 1)
 			if not spot then
 				line += 1
 			end
 			fig.roll = nil
 			if (position(fig) - at).Magnitude > 0.6 then
+				local calm = BusPlan.inLine(stop)
+				if calm then
+					call(fig.f, "walk", { at }, nil, BusPlan.KID_WALK - (spot or line) % 3 * 0.5)
+					call(fig.f, "turn", at - v3(9, 0, 0))
+				end
 				call(fig.f, "walk", { at }, function()
 					-- let on while it still walked up: `place` would wipe its way to the seat, and it would stay on the kerb
 					if not fig.seat then
@@ -1218,7 +1225,7 @@ function hear.board(d)
 			end
 		end)
 	elseif fig.seat then
-		toSeat(fig, 1, d.how ~= "walk")
+		toSeat(fig, 1, d.how ~= "walk", BusPlan.lineOn(plan.legs[state.leg].stop, position(fig)))
 	end
 end
 function hear.miss(d)
@@ -1782,6 +1789,12 @@ function hear.refuse(d)
 	local x = { f = fig.f, walks = true, gone = false }
 	table.insert(extra, x)
 	local startPos = position(fig)
+	-- out of a line it steps aside at once, because the next one moves up to where it stood
+	local back = BusPlan.lineBack(plan.legs[state.leg].stop, startPos)
+	if back then
+		startPos = back[1]
+		call(fig.f, "walk", { startPos }, nil, BusPlan.KID_RUN)
+	end
 	local function targetPos(): Vector3
 		if d.by == me.UserId then
 			return workspace.CurrentCamera.CFrame * v3(0, -0.3, -1.2)
@@ -1819,8 +1832,7 @@ function hear.refuse(d)
 				if x.gone then
 					return
 				end
-				local awayTo = BusPlan.LINE_FROM + v3(28, 0, -8)
-				call(fig.f, "walk", { awayTo }, function()
+				call(fig.f, "walk", back or { BusPlan.LINE_FROM + v3(28, 0, -8) }, function()
 					x.gone = true
 				end, BusPlan.KID_RUN * 1.2)
 			end)
@@ -1834,8 +1846,7 @@ function hear.refuse(d)
 				return
 			end
 			call(fig.f, "sulk", true)
-			local awayTo = BusPlan.LINE_FROM + v3(26, 0, 8)
-			call(fig.f, "walk", { awayTo }, function()
+			call(fig.f, "walk", back or { BusPlan.LINE_FROM + v3(26, 0, 8) }, function()
 				x.gone = true
 			end, BusPlan.KID_WALK)
 		end)
@@ -3264,9 +3275,10 @@ local function offers(): { [string]: any }
 		local fig = figures[id]
 		if fig then
 			-- nobody gets on without a yes: first the yes, then the no. At a shelter in the storm all of them stand in the middle
-			local at = BusPlan.cardSpot(plan.legs[state.leg].stop, spot)
+			local stop = plan.legs[state.leg].stop
+			local at = BusPlan.cardSpot(stop, spot)
 			add("wave:" .. id, at + v3(0, 1.8, 0), "card_accept", {
-				range = 12,
+				range = if BusPlan.inLine(stop) then 14 else 12, -- a line goes further back
 				near = 0.1,
 				rim = fig.f.model,
 				alt = {

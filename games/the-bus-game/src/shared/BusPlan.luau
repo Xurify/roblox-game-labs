@@ -175,13 +175,63 @@ BusPlan.LANE = 3.5 -- so far the world shifts when the driver steers all the way
 BusPlan.STOP = { x0 = 12, x1 = 230, z0 = -130, z1 = 90, y0 = -60, y1 = 140 }
 BusPlan.CLEAR = 6 -- studs around STEP_OUT that stay flat and empty: here everybody gets on and off
 
--- Every place puts its people here, so that the server never has to ask a place anything
+-- Every place but the school puts its people here, so that the server never has to ask a place anything
 BusPlan.CARD_SPOTS = { v3(18, -1.5, -19.5), v3(19, -1.5, -16), v3(18, -1.5, -12.5) } -- three hold up their cards, facing the bus
 BusPlan.LINE_FROM = v3(24, -1.5, -16) -- the others stand behind, 2.4 studs apart along +X
 BusPlan.LINE_GAP = 2.4
+-- At the school everybody waits in one line up the path to its door, the first three with a card (docs/decisions-world.md)
+BusPlan.LINE = {
+	x = 21, -- the first one: from the ground in front of the door you see its face and its card together
+	last = 49, -- nobody stands further back, there the steps of the school begin
+	gap = 3.2, -- with more than ten kids they stand closer, so that all of them fit
+	side = { 0, 1.3, -1.3, 1, -1.2, 1.3, -1 }, -- so far beside the middle, by place and never by kid: it tells nothing about a fake
+	lane = 3.5, -- so far beside the middle one gets past the others
+}
+function BusPlan.inLine(stop: any): boolean
+	return stop.kind == "school"
+end
+function BusPlan.linePlace(stop: any, n: number): Vector3
+	local line = BusPlan.LINE
+	local gap = math.min(line.gap, (line.last - line.x) / math.max(1, #(stop.waiting or {}) - 1))
+	return v3(line.x + (n - 1) * gap, -1.5, -16 + line.side[(n - 1) % #line.side + 1])
+end
 function BusPlan.cardSpot(stop: any, spot: number): Vector3
+	if BusPlan.inLine(stop) then
+		return BusPlan.linePlace(stop, spot)
+	end
 	-- a single kid under a tree stands in the middle
 	return BusPlan.CARD_SPOTS[if stop.kind == "rescue" and #stop.waiting < 2 then 2 else spot]
+end
+-- where the i-th of those without a card stands. cards = how many stand there with one
+function BusPlan.queueSpot(stop: any, cards: number, i: number): Vector3
+	if BusPlan.inLine(stop) then
+		return BusPlan.linePlace(stop, cards + i)
+	end
+	return BusPlan.LINE_FROM + v3((i - 1) * BusPlan.LINE_GAP, 0, 0)
+end
+local function lane(from: Vector3): number
+	return -16 + (if from.Z < -16 then -BusPlan.LINE.lane else BusPlan.LINE.lane)
+end
+-- the way past those in front, for somebody who is let on from further back in the line
+function BusPlan.lineOn(stop: any, from: Vector3): { Vector3 }
+	if not BusPlan.inLine(stop) or from.X < BusPlan.LINE.x + 1 then
+		return {}
+	end
+	return { v3(from.X - 0.8, -1.5, lane(from)), v3(BusPlan.LINE.x - 1.5, -1.5, lane(from)) }
+end
+-- the way back of somebody who was stopped: first out to the side, then up the path, up the steps and into the school
+function BusPlan.lineBack(stop: any, from: Vector3): { Vector3 }?
+	if not BusPlan.inLine(stop) then
+		return nil
+	end
+	local z = lane(from)
+	return {
+		v3(from.X, -1.5, z),
+		v3(50.9, -1.5, z),
+		v3(53.2, -0.54, -16 + (z + 16) * 0.4),
+		v3(58, -0.54, -16),
+		v3(64, -1.08, -16),
+	}
 end
 BusPlan.FRONT_DOOR = CFrame.lookAt(v3(28, -1.5, -16), v3(0, -1.5, -16)) -- a home: the front wall is at x = 28, the family stands here
 BusPlan.FILLER = v3(9.1, 1.6, 7.25) -- the petrol cap, outside on the right, below the windows

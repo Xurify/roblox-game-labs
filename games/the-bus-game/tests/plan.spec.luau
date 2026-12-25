@@ -137,12 +137,12 @@ return function(t)
 		end
 	)
 	t.test(
-		"what it takes comes back: a careful pair gets 80 % of it, a careless one about half (156 takes in scripts/thief: 81 % and 50 %; here only 30, so wide borders)",
+		"what it takes comes back: a careful pair gets 80 % of it, a careless one about half (156 takes in scripts/thief: 81 % and 50 %; here only 30 and 60, so wide borders)",
 		function()
-			for _, who in { { "careful", 0.65, 1 }, { "careless", 0.25, 0.7 } } do
+			for _, who in { { "careful", 0.65, 1, 26 }, { "careless", 0.25, 0.7, 52 } } do
 				for players = 2, 2 do
 					local taken, back, most = 0, 0, 0
-					for seed = 1, 26 do
+					for seed = 1, who[4] do
 						Crews.play({
 							bus = Plain.BusPlan,
 							sample = Plain.Sample.plan,

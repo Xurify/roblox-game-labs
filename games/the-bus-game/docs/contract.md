@@ -59,7 +59,7 @@ The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past 
 - **Things** stand on `BusPlan.THINGS`. The real extinguisher is 1 (id 101); any other is a fake.
 - `BusPlan.way(seat)` is the way on foot from the ground outside to a seat; figures, server and simulated crews all use it.
 
-**Outside.** Everybody steps on y = -1.5, always. A place lies in `BusPlan.STOP` (x 12 to 230, z -130 to 90) and is built where it stands when the bus is there; the glue rolls it in and out. The 6 studs around STEP_OUT stay empty and flat. Every place puts people on the same spots, so the server never asks a place anything: `CARD_SPOTS`, `LINE_FROM`, `FRONT_DOOR`.
+**Outside.** Everybody steps on y = -1.5, always. A place lies in `BusPlan.STOP` (x 12 to 230, z -130 to 90) and is built where it stands when the bus is there; the glue rolls it in and out. The 6 studs around STEP_OUT stay empty and flat. Every place puts people on the same spots, so the server never asks a place anything: `CARD_SPOTS`, `LINE_FROM`, `FRONT_DOOR`. Ask `cardSpot(stop, spot)` and `queueSpot(stop, cards, i)`, never the lists: at the school everybody waits in one line (`BusPlan.LINE`), and who leaves it leaves no gap.
 **A home:** its front wall is the plane x = 28, the way in lies on z = -16. A tree or phone box for the rescue stands at `CARD_SPOTS[2]`.
 **Trouble:** all of it in `BusPlan.TROUBLE` in front of the bus, the two workers at `HANDLES`.
 **Storm wave:** kids at x = 15 (`KERB_X`) on the right. A kid can be caught while its z is within 8 of the door and its x, moved by the steering, is at most 14.

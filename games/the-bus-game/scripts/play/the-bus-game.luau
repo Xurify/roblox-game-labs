@@ -575,7 +575,7 @@ return function(Lab)
 		for _, w in stop.waiting do
 			local spot = s.cards[w.rider.id]
 			if spot and not (s.figures[w.rider.id] and s.figures[w.rider.id].seat) then
-				local at = BusPlan.CARD_SPOTS[stop.kind == "rescue" and 2 or spot] + Vector3.new(0, 1.8, 0)
+				local at = BusPlan.cardSpot(stop, spot) + Vector3.new(0, 1.8, 0)
 				local fake = (w.card.alive or w.card.line) and stop.kind ~= "rescue"
 				if OPTIONS.refuseReal and s.state.leg == 1 and w.rider.id == 1 then
 					if use(at, "card_stop", true) then

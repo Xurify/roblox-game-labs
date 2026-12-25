@@ -267,12 +267,12 @@ local function help(s: any)
 		for _, w in stop.waiting do
 			local spot = s.cards[w.rider.id]
 			if spot and (w.card.alive or w.card.line) and stop.kind ~= "rescue" then
-				use(P.CARD_SPOTS[spot] - Vector3.new(3, 0, 0), "stop:" .. w.rider.id)
+				use(P.cardSpot(stop, spot) - Vector3.new(3, 0, 0), "stop:" .. w.rider.id)
 				return
 			end
 		end
 		for id, spot in s.cards do
-			use(P.CARD_SPOTS[spot] - Vector3.new(3, 0, 0), "wave:" .. id)
+			use(P.cardSpot(stop, spot) - Vector3.new(3, 0, 0), "wave:" .. id)
 			return
 		end
 		for id, f in s.figures do

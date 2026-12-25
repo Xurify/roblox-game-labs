@@ -83,7 +83,7 @@ return function(t)
 		local at = { waiting = {}, spots = { { id = 7, spot = 1 } } }
 		local id, where = Guide.pick(state("stop", at), plan, 1, {}, P)
 		t.eq(id, "job_let_on")
-		t.eq(where, P.CARD_SPOTS[1])
+		t.eq(where, P.linePlace(plan.legs[1].stop, 1))
 	end)
 	t.test("every kind of trouble may come: every trouble names its fix, nothing falls over", function()
 		local expect = {
@@ -355,6 +355,12 @@ return function(t)
 		t.eq(#ws.leaks, 1)
 		Follow.replay(ws, "leak", { n = 1, open = false })
 		t.eq(#ws.leaks, 0)
+	end)
+	t.test("a fake that shows itself is no rider any more, also when it had a wish", function()
+		local state = { riders = { { rider = { id = 5 }, want = "thirsty" }, { rider = { id = 6 } } } }
+		Follow.replay(state, "plop", { id = 5, at = vector.create(0, 0, 0) })
+		t.eq(#state.riders, 1)
+		t.eq(state.riders[1].rider.id, 6)
 	end)
 	t.test("client Follow.replay state never drifts from server Guide.pick across real simulated trips", function()
 		local checks, sustained = 0, 0

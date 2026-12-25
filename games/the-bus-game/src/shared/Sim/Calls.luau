@@ -196,18 +196,17 @@ return function(H: any): any
 		if not leg then
 			return nil, nil
 		end
+		local held = 0
 		for spot = 1, 3 do
 			local entry = self.spots and self.spots[spot]
+			held += if entry then 1 else 0
 			if entry and entry.w and entry.w.rider and entry.w.rider.id == id then
 				return entry.w, self.bus.cardSpot(leg.stop, spot)
 			end
 		end
 		for index, waiting in self.queue or {} do
 			if waiting.rider and waiting.rider.id == id then
-				local step = if self.right
-					then self.right * ((index - 1) * self.bus.LINE_GAP)
-					else vector.create((index - 1) * self.bus.LINE_GAP, 0, 0)
-				return waiting, self.bus.LINE_FROM + step
+				return waiting, self.bus.queueSpot(leg.stop, held, index)
 			end
 		end
 		return nil, nil

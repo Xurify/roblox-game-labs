@@ -669,10 +669,7 @@ local function help(s: any): boolean
 		for _, w in stop.waiting do
 			local spot = s.cards[w.rider.id]
 			if spot and (w.card.alive or w.card.line) and stop.kind ~= "rescue" then
-				use(
-					P.CARD_SPOTS[if stop.kind == "rescue" then 2 else spot] - Vector3.new(3, 0, 0),
-					"stop:" .. w.rider.id
-				)
+				use(P.cardSpot(stop, spot) - Vector3.new(3, 0, 0), "stop:" .. w.rider.id)
 				return true
 			end
 		end
@@ -694,7 +691,7 @@ local function help(s: any): boolean
 		end
 		pick = pick or spots[1]
 		if pick then
-			use(P.CARD_SPOTS[if stop.kind == "rescue" then 2 else pick.spot] - Vector3.new(3, 0, 0), "wave:" .. pick.id)
+			use(P.cardSpot(stop, pick.spot) - Vector3.new(3, 0, 0), "wave:" .. pick.id)
 			return true
 		end
 		for id, f in s.figures do
