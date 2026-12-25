@@ -38,5 +38,6 @@ What is left of long trips are those with two storms. `Tune.FREE_LAST` (from the
 | | 1 player | 2 | 3 | 4 |
 |---|---|---|---|---|
 | wings | 45 % | 50 % | 77 % | 97 % |
-| blimp | BLIMP |
+| blimp | 55 % | 62 % | 85 % | 95 % |
+
 With 40 runs a difference of about 15 points can be luck.

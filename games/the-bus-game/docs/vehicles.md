@@ -18,7 +18,7 @@ Why it changes: the storm brings more water every trip. First puddles, then floo
 ## How you get to the next one
 - Nothing to buy. Finish trip 5 and the boat stage opens, trip 10 the submarine, trip 15 the sky, trip 20 the twists. A stage is five trips, planned as about 30 minutes.
 - The stage stays open for good. On the title, "Stages" lets you begin at trip 1, 6, 11, 16 or 21. The furthest player on board counts for the whole crew.
-- If the run ends, coins, parts and open stages stay. "Again" goes back to the trip this run began with (`Sim/Run.luau`), not to the furthest stage.
+- If the run ends, coins, parts and open stages stay. "Again" begins at the first trip of the stage the crew was in when it lost: lost on trip 8, again from 6 (`Sim/Run.luau`).
 
 ## Gaps
 - Fish kids do not leave through the round hatch at the back yet.
