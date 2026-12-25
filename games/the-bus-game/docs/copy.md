@@ -405,6 +405,20 @@ Word rules used throughout:
 | pause_title | screen | pause menu | Paused |
 | pause_resume | button | return to bus | Resume |
 | pause_settings | button | open settings | Settings |
+| patch_cold | label | under the picture over a kid, the first three times | Cold |
+| patch_hot | label | under the picture over a kid, the first three times | Hot |
+| patch_thirsty | label | under the picture over a kid, the first three times | Thirsty |
+| patch_dry | label | under the picture over a kid, the first three times | Needs water |
+| patch_fight | label | under the picture over a kid, the first three times | Fighting |
+| patch_asleep | label | under the picture over a kid, the first three times | Asleep |
+| patch_scared | label | under the picture over a kid, the first three times | Scared |
+| patch_tell | label | under the picture over a kid, the first three times | Calling Mom |
+| patch_aloft | label | under the picture over a kid, the first three times | Floating |
+| patch_frozen | label | under the picture over a kid, the first three times | Freezing |
+| patch_shiver | label | under the picture over a kid, the first three times | Shivering |
+| patch_shelf | label | under the picture over a kid, the first three times | Put this up |
+| patch_mine | label | under the picture over a kid, the first three times | Wants it back |
+| patch_draw | label | under the picture over a kid, the first three times | Wants to draw |
 | ctl_title | screen | what every key does | Controls |
 | ctl_walk | label | controls page | Walk |
 | ctl_use | label | controls page | Use, grab |

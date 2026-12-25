@@ -54,6 +54,7 @@ export type Spec = {
 	ok: (() -> boolean)?,
 	rim: (Instance | () -> Instance?)?,
 	near: number?, -- counts as so much closer to where you look: what matters more wins
+	straight: boolean?, -- it lies behind others: looked right at it comes first, from the side last
 	idle: boolean?, -- can always be done and nobody needs it now: work that waits wins unless you look straight at this
 	body: (() -> Vector3?)?, -- the head of somebody the prompt is about: only while you can see them
 	goes: string?, -- a kind of work that goes on by itself as long as the key stays down, also when the tool or the handle changes
@@ -63,7 +64,16 @@ export type Spec = {
 	anywhere: boolean?, -- needs no place (drink, sing): only when there is nothing else in front of you
 }
 export type Usable = { on: (boolean) -> (), move: (Vector3) -> (), note: (string?) -> (), remove: () -> () }
-export type Entry = { spec: Spec, on: boolean, at: Vector3, dot: number, dist: number, near: number, idle: boolean }
+export type Entry = {
+	spec: Spec,
+	on: boolean,
+	at: Vector3,
+	dot: number,
+	dist: number,
+	near: number,
+	idle: boolean,
+	straight: boolean,
+}
 
 local entries: { [Entry]: boolean } = {}
 local clear: (Vector3, Vector3) -> boolean
@@ -94,6 +104,7 @@ function Hands.add(spec: Spec): Usable
 		dist = 0,
 		near = spec.near or 0,
 		idle = spec.idle == true,
+		straight = spec.straight == true,
 	}
 	entries[e] = true
 	return {

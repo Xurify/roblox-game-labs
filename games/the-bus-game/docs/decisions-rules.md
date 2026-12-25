@@ -357,3 +357,9 @@ Simulated, 20 runs of five trips, careful crews: trips 1 to 10 are the same to t
 
 ## A wrong grab leaves no slime (2026-12-25)
 The owner grabbed a real kid, had slime on both paws and asked why. It said the opposite of what is true: slime belongs to fakes. Now the kid complains and sulks, you hold up clean paws and can do nothing for 3 s instead of 8. The lead, the courage and the mood it costs are as before, so grabbing everybody still does not pay.
+
+## After the owner's second go (2026-12-25)
+- **Tab opens the menu, P still does.** The owner never found P, and it lies far from the hand that walks. Roblox's own list of players, which used Tab, is switched off in this game.
+- **A curtain can be drawn with a scared kid beside it.** The kid's prompt always won. Looking straight at the window (14 degrees) now means the window.
+- **The storm has soft paws, not bony hands.** It is a sleepy bear of cloud; the hands were older than that story.
+- **The pictures over the kids say what they mean the first three times each.** The owner asked what the red phone and the cloud were.

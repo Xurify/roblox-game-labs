@@ -4256,7 +4256,7 @@ local function offers(): { [string]: any }
 			local cloth = if w.curtain then "curtain_open" else "curtain_shut"
 			local warm = hot[BusPlan.WINDOWS[n].row]
 			if state.phase == "caught" or wave then
-				add("curtain:" .. n, at, cloth, { range = 9, near = -0.12 })
+				add("curtain:" .. n, at, cloth, { range = 9, near = -0.12, straight = true })
 			elseif warm then
 				add("window:" .. n, at, "window_open", {
 					range = 9,
@@ -4272,6 +4272,7 @@ local function offers(): { [string]: any }
 				add("curtain:" .. n, at, cloth, {
 					range = 9,
 					near = -0.12,
+					straight = true,
 					alt = {
 						icon = "window_open",
 						act = function()

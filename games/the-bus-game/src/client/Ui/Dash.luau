@@ -164,13 +164,13 @@ function Dash.build(parent: Instance)
 		local number = Set.text(
 			f,
 			"",
-			if big then 62 elseif id == "coins" then 38 else 29,
+			if big then 44 elseif id == "coins" then 38 else 29,
 			CREAM,
-			if big then W - 62 elseif id == "coins" then H + 48 else W - 64, -- ends where the bar ends
-			if big then 40 elseif id == "coins" then H / 2 - 1 else 20,
-			if id == "coins" then 86 else 96,
-			if big then 66 else 40,
-			{ right = id ~= "coins", left = id == "coins", z = 3 }
+			if big then H + 14 + 70 elseif id == "coins" then H + 48 else W - 64, -- ends where the bar ends
+			if big then 56 elseif id == "coins" then H / 2 - 1 else 20,
+			if id == "coins" then 86 elseif big then 140 else 96,
+			if big then 46 else 40,
+			{ right = id ~= "coins" and not big, left = id == "coins" or big, z = 3 }
 		)
 		local bar = flat(f, "Bar", H + 14, 42, W - H - 30, 14, DIM, 2)
 		round(bar, 7)
@@ -228,12 +228,12 @@ local function shape(small: boolean)
 		p.word.Position = UDim2.fromOffset(H + (if small then 12 + 80 else 14 + 70), if small then 23 else 20)
 		p.word.Size = UDim2.fromOffset(if small then 160 else 140, if small then 38 else 30)
 		most(p.word, if small then 32 else 25)
-		most(p.number, if big then 62 elseif small then 34 else 29)
+		most(p.number, if big then 44 elseif small then 34 else 29)
 		p.number.Position = UDim2.fromOffset(
-			W - (if big then 62 elseif small then 52 else 64),
-			if big then 40 elseif small then 23 else 20
+			if big then H + 14 + 70 else W - (if small then 52 else 64),
+			if big then 56 elseif small then 23 else 20
 		)
-		p.number.Size = UDim2.fromOffset(if small and not big then 76 else 96, if big then 66 else 40)
+		p.number.Size = UDim2.fromOffset(if big then 140 elseif small then 76 else 96, if big then 46 else 40)
 		p.bar.Position = UDim2.fromOffset(H + 14, if small then 47 else 42)
 		p.bar.Size = UDim2.fromOffset(W - H - 30, if small then 12 else 14)
 		p.row.Position = UDim2.fromOffset(if big then 16 else H + 14, if big then 92 elseif small then 47 else 42)

@@ -30,6 +30,13 @@ return function(t)
 		kid.dot = 0.99
 		t.eq(Aim.pick({ kid, work }), kid)
 	end)
+	t.test("whoever looks right at a window gets the curtain, also with a scared kid beside it", function()
+		local cloth = { dot = 0.99, dist = 6, near = -0.12, idle = false, straight = true }
+		local kid = { dot = 0.95, dist = 4, near = 0.06, idle = false }
+		t.eq(Aim.pick({ kid, cloth }), cloth)
+		cloth.dot, kid.dot = 0.95, 0.99
+		t.eq(Aim.pick({ kid, cloth }), kid)
+	end)
 	t.test("the button stays under the thumb that holds it, and leaves the wheel free", function()
 		local function now(q)
 			local n = { driving = false, leaning = false, target = false, alt = false, down = false }

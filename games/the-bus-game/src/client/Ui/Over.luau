@@ -6,7 +6,9 @@
   Over.paw(at, stripe)                4 seconds in the colour of a coat
   Over.step(dt)    Over.clear() ]]
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Words = require(ReplicatedStorage.Shared.Words)
 local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
@@ -84,6 +86,36 @@ local function lay(f: Frame, cam: Camera, at: Vector3, size: UDim2)
 	end
 end
 
+-- the first three times a picture says what it means
+local TIMES = 3
+local met: { [string]: number } = {}
+local function caption(body: Frame, what: string)
+	met[what] = (met[what] or 0) + 1
+	if met[what] > TIMES then
+		return
+	end
+	local l = Instance.new("TextLabel")
+	l.Name = "Means"
+	l.AnchorPoint = Vector2.new(0.5, 0)
+	l.Position = UDim2.fromScale(0.5, 0.98)
+	l.Size = UDim2.fromScale(1.7, 0.3)
+	l.BackgroundColor3 = Color3.fromHex("2A2145")
+	l.BorderSizePixel = 0
+	l.FontFace = Look.BIG
+	l.TextColor3 = Color3.fromHex("FFF1D2")
+	l.TextScaled = true
+	l.Text = Words.get("patch_" .. what)
+	l.ZIndex = 3
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.3, 0)
+	c.Parent = l
+	local p = Instance.new("UIPadding")
+	p.PaddingTop, p.PaddingBottom = UDim.new(0.12, 0), UDim.new(0.12, 0)
+	p.PaddingLeft, p.PaddingRight = UDim.new(0.05, 0), UDim.new(0.05, 0)
+	p.Parent = l
+	l.Parent = body
+end
+
 local function hang(by: any, kind: "wish" | "doubt", what: string, picture: string): Hung
 	-- 1.9 studs, and never smaller than the second number in pixels: readable from the other end of the bus
 	local small = Set.small()
@@ -129,7 +161,7 @@ local function off(h: Hung, gave: boolean)
 	table.insert(leaving, h)
 end
 
-function Over.want(figure: any, want: string?, gave: boolean?)
+function Over.want(figure: any, want: string?, gave: boolean?, mute: boolean?)
 	local have = wishes[figure]
 	if have and have.what == want then
 		return
@@ -142,6 +174,9 @@ function Over.want(figure: any, want: string?, gave: boolean?)
 	if want then
 		local h = hang(figure, "wish", want, "wish_" .. want)
 		h.k.to, h.turn.to = 1, 0
+		if not mute then
+			caption(h.body, want)
+		end
 		wishes[figure] = h
 		Move.sound("signs_wish", 0.45)
 	end
@@ -155,7 +190,7 @@ function Over.ring(figure: any, k: number?)
 	local h = wishes[figure]
 	if k and not h then
 		-- somebody whom nothing ails but the time: thunder is the picture for "hurry"
-		Over.want(figure, "scared")
+		Over.want(figure, "scared", nil, true)
 		h = wishes[figure]
 	end
 	if h then

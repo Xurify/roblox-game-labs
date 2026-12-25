@@ -160,7 +160,9 @@ function Signs.new(kit: any): Signs
 		told = nil :: number?,
 	}, Signs)
 	UserInputService.InputBegan:Connect(function(i, used)
-		if not used and (i.KeyCode == Enum.KeyCode.P or i.KeyCode == Enum.KeyCode.ButtonSelect) then
+		-- Tab lies beside the hand that walks. P stays for whoever knows it
+		local key = i.KeyCode
+		if not used and (key == Enum.KeyCode.Tab or key == Enum.KeyCode.P or key == Enum.KeyCode.ButtonSelect) then
 			pause(s)
 		end
 	end)
@@ -182,10 +184,10 @@ function Signs.new(kit: any): Signs
 		pause(s)
 	end, cog)
 	cog.Visible = false
-	local letter = Set.frame(cog, "Key", 40, 40, 84, 32, 3)
+	local letter = Set.frame(cog, "Key", 60, 40, 94, 32, 3)
 	letter.BackgroundTransparency, letter.BackgroundColor3 = 0, Color3.fromHex("F2B63A")
 	Instance.new("UICorner", letter).CornerRadius = UDim.new(0, 9)
-	Set.text(letter, "P", 27, Color3.fromHex("2A2145"), 20, 20, 34, 34, { z = 4 })
+	Set.text(letter, "Tab", 25, Color3.fromHex("2A2145"), 30, 20, 54, 34, { z = 4 })
 	tabKey = letter
 	local play: any = kit.sound
 	if play then

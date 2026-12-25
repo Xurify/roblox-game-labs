@@ -283,7 +283,7 @@ local KEYS: { { string } } = {
 	{ "ctl_other", "Q", "Y", "" },
 	{ "ctl_point", "R", "RS", "do_paw" },
 	{ "ctl_sing", "G", "Up", "do_music" },
-	{ "ctl_menu", "P", "Select", "cog" },
+	{ "ctl_menu", "Tab", "Select", "cog" },
 	{ "ctl_steer", "A D", "LS", "do_right" },
 	{ "ctl_brake", "S", "LT", "do_slow" },
 	{ "hud_horn", "F", "B", "do_horn" },

@@ -8,9 +8,10 @@ everything; Hands asks it in every frame.
 local Aim = {}
 Aim.CONE = 0.72 -- about 44 degrees
 Aim.CLOSE, Aim.CLOSER = 3, 0.15 -- what is under your nose may lie further to the side
+Aim.STRAIGHT, Aim.MEANT = 0.97, 0.12 -- 14 degrees: whoever looks right at a window means the window, not the kid beside it
 Aim.STAY = 0.01 -- two things side by side do not flicker
 
-export type Thing = { dot: number, dist: number, near: number, idle: boolean }
+export type Thing = { dot: number, dist: number, near: number, idle: boolean, straight: boolean? }
 
 function Aim.pick(list: { any }, current: any?): any
 	local job: any, idle: any = nil, nil
@@ -18,7 +19,9 @@ function Aim.pick(list: { any }, current: any?): any
 	for _, e in list do
 		local s = e.dot + (if e.dist < Aim.CLOSE then Aim.CLOSER else 0)
 		if s > Aim.CONE then
-			s += e.near + (if e == current then Aim.STAY else 0)
+			s += (if e.straight and e.dot > Aim.STRAIGHT then Aim.MEANT else e.near) + (if e == current
+				then Aim.STAY
+				else 0)
 			if e.idle then
 				if s > idleScore then
 					idle, idleScore = e, s
