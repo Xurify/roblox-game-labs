@@ -442,13 +442,13 @@ local function names(self: any, step: Step, forced: boolean?, split: boolean?): 
 	-- on a road it does not matter where they sleep tonight; for the fork it does for the sisters
 	local wanted: { Cast.Part } = {}
 	for i, part in parts do
-		local visit = step.at == "road" and part.home ~= "lantern" and not (step.order and part.home == Kyuti.FARM)
+		local sleeps = step.at == "road" and part.home ~= "lantern" and not (step.order and part.home == Kyuti.FARM)
 		if split then
 			for _, kid in part.kids do
 				table.insert(wanted, { home = part.home, kids = { kid }, visit = true })
 			end
 		else
-			wanted[i] = { home = part.home, kids = part.kids, visit = visit or step.aboard }
+			wanted[i] = { home = part.home, kids = part.kids, visit = sleeps or step.aboard }
 		end
 	end
 	local cast = Cast.find(self.plan, self.aliens, wanted, function(at, takes)
@@ -1072,13 +1072,16 @@ function Stories.piece(H: any): any
 			-- a kid who sits there already needs no time to come in
 			local soon = if cast and road then 0.3 else 1
 			local l = self.plan.legs[self.leg]
-			if
-				road
+			-- first the lever
+			local lever = road
 				and rest(self, l)
 				and (self.pullTo or H.length(self) - self.dist > Stories.REST * self.bus.DRIVE)
+			if
+				not lever
+				and self.phase == (if road then "road" else "stop")
+				and self.t - self.since > soon
+				and present(self)
 			then
-				-- first the lever
-			elseif self.phase == (if road then "road" else "stop") and self.t - self.since > soon and present(self) then
 				begin(self)
 			end
 		end
@@ -1104,25 +1107,25 @@ function Stories.piece(H: any): any
 			end
 		end
 	end
-	function Piece.use(self: any, m: any, kind: string, _: number?, rest: string): boolean?
+	function Piece.use(self: any, m: any, kind: string, _: number?, answer: string): boolean?
 		if kind ~= "story" then
 			return nil
 		end
 		local s = self.story
 		local what = s and s.ask
 		local ok = false
-		if rest == "tell" then
+		if answer == "tell" then
 			ok = tells(self, m)
 		elseif what == "talk" then
-			ok = ANSWERS.talk[rest] == true and advice(self, m, rest)
-		elseif what and ANSWERS[what][rest] and H.near(self, m, where(self, what), 8) then
+			ok = ANSWERS.talk[answer] == true and advice(self, m, answer)
+		elseif what and ANSWERS[what][answer] and H.near(self, m, where(self, what), 8) then
 			m.did, ok = self.t, true
-			answered(self, rest, m.user)
+			answered(self, answer, m.user)
 		end
 		if ok then
 			return true
 		else
-			H.tell(self, "no", { job = "story:" .. rest }, m.user)
+			H.tell(self, "no", { job = "story:" .. answer }, m.user)
 		end
 		return true
 	end
