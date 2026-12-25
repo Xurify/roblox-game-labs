@@ -255,6 +255,7 @@ export type Trip = {
 	past: { [number]: { courage: number, top: number } }, -- who left and comes back is as brave as before
 	lostAt: number?,
 	caughtBefore: number,
+	learns: boolean, -- the first way out of the storm took it long: the next ones are easier, on trips 1 to 5
 	need: number,
 	done: number,
 	till: number,
@@ -479,6 +480,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	self.reached = env.reached or 1
 	self.water, self.mode = "dry", "wheels"
 	self.caughtBefore = env.caught or 0
+	self.learns = env.learns == true
 	self.members = {} :: { [number]: Member }
 	self.order = {} :: { number }
 	self.driver = nil :: number?
@@ -3192,7 +3194,7 @@ local function catch(self: Trip)
 	setDoor(self, false)
 	self.done, self.till = 0, self.t + self.tune.CAUGHT
 	self.stats.caught += 1
-	self.need = self.tune.jobs(Trip.active(self), self.caughtBefore)
+	self.need = self.tune.jobs(Trip.active(self), self.caughtBefore, self.learns and self.plan.trip <= 5)
 	self.caughtBefore += 1
 	self.stormAt = self.t + 0.5
 	phase(self, "caught")
@@ -3219,7 +3221,15 @@ local function stormStep(self: Trip)
 		end
 		self.lead = 0
 		self.stats.freed += 1
-		setLead(self, self.tune.FREE, "free")
+		if self.caughtBefore == 1 then
+			self.learns = self.tune.CAUGHT - (self.till - self.t) > self.tune.LEARNS
+		end
+		local trip = self.plan.trip
+		local free = if self.learns and trip <= 5
+			then self.tune.FREE_LEARNS
+			elseif trip == Stories.LAST then self.tune.FREE_LAST
+			else self.tune.FREE
+		setLead(self, free, "free")
 		tell(self, "caught", { on = false, need = self.need, done = self.done, left = 0 })
 		say(self, line(self, "rad_brk", 4), "radio")
 		if self.back ~= self.leg then
