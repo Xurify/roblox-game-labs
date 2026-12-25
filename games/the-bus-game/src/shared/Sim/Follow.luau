@@ -409,15 +409,6 @@ end
 function on.danger(state, d)
 	state.danger = if d.step == "gone" then nil else { id = d.id, step = d.step, kind = d.kind, kid = d.kid, n = d.n }
 end
-function on.leak(state, d)
-	state.leaks = state.leaks or {}
-	local idx = table.find(state.leaks, d.n)
-	if d.open and not idx then
-		table.insert(state.leaks, d.n)
-	elseif not d.open and idx then
-		table.remove(state.leaks, idx)
-	end
-end
 -- trip 20: the broken bus of the fakes
 function on.wreck(state, d)
 	if d.step == "broken" then

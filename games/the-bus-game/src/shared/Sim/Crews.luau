@@ -1266,12 +1266,12 @@ function Bot.tasks(self: Bot): { Task }
 				if trip.t < ((r :: any).worse or 0) then
 					continue
 				end
-				local look = crew.looks[id]
-				if not look then
-					look = { sick = (w == "sick") == self.rng:chance(style.know) }
-					crew.looks[id] = look
+				local sign = crew.looks[id]
+				if not sign then
+					sign = { sick = (w == "sick") == self.rng:chance(style.know) }
+					crew.looks[id] = sign
 				end
-				ill = look.sick
+				ill = sign.sick
 				w = if ill then "sick" else "cold"
 			end
 			if w == "cold" and dry < 1 and me.item ~= "blanket" then

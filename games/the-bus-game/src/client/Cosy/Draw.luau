@@ -27,6 +27,7 @@ type Hand = {
 	round: boolean?,
 	extra: string?,
 }
+-- a = the colour of the house (tests/cosy.spec.luau compares it with Town)
 local HANDS: { [string]: Hand } = {
 	fam_01 = {
 		tool = "crayon",
@@ -34,9 +35,9 @@ local HANDS: { [string]: Hand } = {
 		wob = 4,
 		skill = 1,
 		at = { -10, 2, 1.2, -0.05 },
-		a = "D65A4A",
+		a = "934A5D",
 		b = "F2A93C",
-		l = "B8402F",
+		l = "74313F",
 	},
 	fam_02 = {
 		tool = "pencil",
@@ -44,7 +45,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 0.7,
 		skill = 2,
 		at = { 9, 8, 0.82, 0 },
-		a = "6FA05A",
+		a = "46B67A",
 		b = "C98B4A",
 		l = "4A4A48",
 		sx = 1.1,
@@ -56,7 +57,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1.6,
 		skill = 1,
 		at = { 6, 4, 0.88, 0.02 },
-		a = "E07FB4",
+		a = "C994C4",
 		b = "8E6BC4",
 		l = "C2458C",
 		extra = "hearts",
@@ -67,7 +68,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 0.8,
 		skill = 1,
 		at = { 45, 39, 0.48, 0 },
-		a = "D9B44A",
+		a = "BFBCFB",
 		b = "8FA6B8",
 		l = "5A5550",
 	},
@@ -77,7 +78,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1.3,
 		skill = 2,
 		at = { 7, 8, 0.86, 0 },
-		a = "C9A6F2",
+		a = "336599",
 		b = "F4E08A",
 		l = "EFE6FA",
 		paper = "33294F",
@@ -89,7 +90,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 0,
 		skill = 3,
 		at = { 8, 8, 0.84, 0 },
-		a = "C08A5A",
+		a = "654E14",
 		b = "8C6A4F",
 		l = "3B2F28",
 		paper = "F3EFE2",
@@ -101,7 +102,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 2,
 		skill = 1,
 		at = { 6, 6, 0.88, 0 },
-		a = "3E8FB0",
+		a = "9B87F0",
 		b = "8CC7D6",
 		l = "2F6F8C",
 	},
@@ -111,7 +112,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1,
 		skill = 1,
 		at = { 6, 6, 0.88, 0 },
-		a = "2F7F6B",
+		a = "3A9568",
 		b = "A8C957",
 		l = "23604F",
 		sx = 0.95,
@@ -123,7 +124,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 4,
 		skill = 0,
 		at = { 8, 6, 0.86, 0 },
-		a = "F08A3C",
+		a = "C75C07",
 		b = "F6C945",
 		l = "D9661F",
 	},
@@ -133,7 +134,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1,
 		skill = 1,
 		at = { 7, 8, 0.84, 0 },
-		a = "F2B632",
+		a = "EBC12A",
 		b = "6FC0CF",
 		l = "D98F1E",
 		paper = "DFF1F2",
@@ -145,7 +146,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1,
 		skill = 1,
 		at = { 7, 7, 0.86, 0 },
-		a = "4FC0B5",
+		a = "7DD9BB",
 		b = "F29C8B",
 		l = "2A8C84",
 		round = true,
@@ -156,9 +157,9 @@ local HANDS: { [string]: Hand } = {
 		wob = 1.2,
 		skill = 1,
 		at = { 7, 8, 0.86, 0 },
-		a = "5470C6",
-		b = "5470C6",
-		l = "3E59B5",
+		a = "7C5CD3",
+		b = "7C5CD3",
+		l = "6546BE",
 		sx = 1.08,
 		sy = 0.94,
 		extra = "curls",
@@ -169,7 +170,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1.6,
 		skill = 1,
 		at = { 7, 7, 0.86, 0 },
-		a = "9A4F8E",
+		a = "89185D",
 		b = "F0B24E",
 		l = "5E2E57",
 		paper = "F6E3D2",
@@ -182,7 +183,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 0.8,
 		skill = 2,
 		at = { 12, 4, 0.84, -0.13 },
-		a = "4F9FD8",
+		a = "374093",
 		b = "F4CF3E",
 		l = "23262E",
 		extra = "speed",
@@ -193,12 +194,36 @@ local HANDS: { [string]: Hand } = {
 		wob = 2.4,
 		skill = 1,
 		at = { 7, 7, 0.86, 0.03 },
-		a = "B8743A",
+		a = "A977B0",
 		b = "7E9B4B",
 		l = "6B3F1C",
 		sx = 0.86,
 		sy = 1.08,
 		extra = "oops",
+	},
+	fam_16 = {
+		tool = "chalk",
+		w = 4,
+		wob = 1,
+		skill = 2,
+		at = { 6, 8, 0.86, 0.02 },
+		a = "C4F4FA",
+		b = "F2A488",
+		l = "E8F6F6",
+		paper = "24475C", -- its colour is too pale for white paper
+		extra = "waves",
+	},
+	fam_17 = {
+		tool = "crayon",
+		w = 6,
+		wob = 2,
+		skill = 1,
+		at = { 6, 7, 0.88, -0.02 },
+		a = "5C1A10",
+		b = "F4CF3E",
+		l = "3A1A12",
+		sx = 1.06,
+		extra = "curls",
 	},
 }
 -- Lantern House: many kids, each with a hand of its own. The colour of the house comes back in all of them
@@ -216,6 +241,8 @@ local FUR: { [string]: string } = {
 	goldfish = "F2A23A",
 	pufferfish = "EBC45A",
 	seahorse = "E58FA0",
+	cow = "F6EFE2",
+	shark = "8FA9BA",
 }
 -- the crew, in the colours of their fur
 local CREW: { [string]: string } = {
@@ -570,6 +597,31 @@ local EARS: { [string]: (Page, number, number, number, Col, Col?) -> () } = {
 	end,
 }
 EARS.cat = EARS.fox
+function EARS.cow(p, x, y, r, c, l)
+	for _, s in { -1, 1 } do
+		p:shape(ell(x + s * r * 1.12, y - r * 0.42, r * 0.36, r * 0.2, 12), c, l, 0.7)
+		p:line({
+			{ x + s * r * 0.45, y - r * 0.85 },
+			{ x + s * r * 0.75, y - r * 1.15 },
+			{ x + s * r * 0.66, y - r * 1.45 },
+		}, hex("B98A5E"), false, 0.9)
+	end
+end
+function EARS.shark(p, x, y, r, c, l)
+	p:shape({ { x - r * 0.35, y - r * 0.8 }, { x + r * 0.5, y - r * 1.55 }, { x + r * 0.42, y - r * 0.8 } }, c, l, 0.7)
+end
+-- fish: a fin on each side, and the bowl around all of it
+function EARS.goldfish(p, x, y, r, c, l)
+	for _, s in { -1, 1 } do
+		p:shape({
+			{ x + s * r * 0.85, y },
+			{ x + s * r * 1.4, y - r * 0.4 },
+			{ x + s * r * 1.4, y + r * 0.45 },
+		}, c, l, 0.7)
+	end
+end
+EARS.pufferfish, EARS.seahorse = EARS.goldfish, EARS.goldfish
+Draw.EARS = EARS
 EARS.owl = EARS.fox
 local DARK: Col = { 0.17, 0.13, 0.13 }
 function Page.head(self: Page, x: number, y: number, r: number, kind: string, line: Col?)

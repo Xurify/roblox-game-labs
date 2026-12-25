@@ -266,6 +266,7 @@ export type Trip = {
 	past: { [number]: { courage: number, top: number } }, -- who left and comes back is as brave as before
 	lostAt: number?,
 	caughtBefore: number,
+	learns: boolean, -- the first way out of the storm took it long: the next ones are easier, on trips 1 to 5
 	need: number,
 	done: number,
 	till: number,
@@ -490,6 +491,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 	self.reached = env.reached or 1
 	self.water, self.mode = "dry", "wheels"
 	self.caughtBefore = env.caught or 0
+	self.learns = env.learns == true
 	self.members = {} :: { [number]: Member }
 	self.order = {} :: { number }
 	self.driver = nil :: number?
@@ -1137,7 +1139,7 @@ local function courage(self: Trip, dt: number)
 			end
 			if m.seat and self.phase ~= "caught" and not self.waving and not (d and d.step == "here") then
 				-- a moment off your feet
-				m.courage = math.min(m.top, m.courage + self.tune.SIT * dt)
+				m.courage = math.min(m.top, m.courage + self.tune.SIT_COURAGE * dt)
 			end
 			if Trip.dark(self, m.at) then
 				sink(self, m, self.tune.DARK * dt * (if self.parts.lamps then 0.5 else 1), "dark")
@@ -1526,9 +1528,28 @@ end
 Trip.out, Trip.board, Trip.openSeats = out, board, openSeats
 
 -- ---------------------------------------------------------------- wishes
+-- What nobody gives up waiting for: they sleep, they float, or they wait for their own thing (Shelf)
+local PATIENT: { [string]: boolean } = { asleep = true, shelf = true, mine = true }
+-- One player alone never has more than Tune.CLOCKS problems with a clock: then the next one waits its turn
+local function clocksFull(self: Trip, new: number?): boolean
+	if Trip.active(self) > 1 then
+		return false
+	end
+	local n = (new or 1) + (if self.danger then 1 else 0) + (if (self :: any).plot then 1 else 0)
+	for _, r in self.riders do
+		if r.frozen or r.want and not PATIENT[r.want] and not r.up then
+			-- two who fight are one problem
+			n += if r.want == "fight" and r.rider.id > (r.with or 1e9) then 0 else 1
+		end
+	end
+	return n > self.tune.CLOCKS
+end
 local function want(self: Trip, r: R, what: string?, with: R?, gave: boolean?)
 	if what and r.page and pieces(self, "spares", r, what) then
 		return -- it draws and hears nothing
+	end
+	if what and not r.want and not PATIENT[what] and what ~= "frozen" and what ~= "fight" and clocksFull(self) then
+		return
 	end
 	if r.want and not what then
 		r.cared = self.t
@@ -1545,6 +1566,9 @@ local function calmDown(self: Trip, r: R)
 	end
 end
 local function fight(self: Trip, a: R, b: R)
+	if clocksFull(self) then
+		return
+	end
 	want(self, a, "fight", b)
 	want(self, b, "fight", a)
 	if self.t > self.speech then
@@ -1587,7 +1611,7 @@ local function bowls(self: Trip, dt: number)
 			continue
 		end
 		-- in the storm, half out of the door or in somebody's arms it is not the moment
-		if self.waving or r.up or r.want or r.frozen or r.arms or self.hushed then
+		if self.waving or r.up or r.want or r.frozen or r.arms or self.hushed or r.water == 2 and clocksFull(self) then
 			r.sinks = at + dt
 		elseif self.t > at then
 			if r.water == 3 then
@@ -1984,8 +2008,6 @@ function Trip.openJobs(self: Trip): number
 	return n
 end
 
--- wishes that nobody gives up for good: they sleep, or they wait for their own thing (Shelf)
-local PATIENT: { [string]: boolean } = { asleep = true, shelf = true, mine = true }
 local function wishes(self: Trip, dt: number)
 	if not anyInside(self) or chase(self) or self.hushed then
 		-- the old ones wait, no new ones
@@ -3205,7 +3227,7 @@ local function catch(self: Trip)
 	setDoor(self, false)
 	self.done, self.till = 0, self.t + self.tune.CAUGHT
 	self.stats.caught += 1
-	self.need = self.tune.jobs(Trip.active(self), self.caughtBefore)
+	self.need = self.tune.jobs(Trip.active(self), self.caughtBefore, self.learns and self.plan.trip <= 5)
 	self.caughtBefore += 1
 	self.stormAt = self.t + 0.5
 	phase(self, "caught")
@@ -3232,7 +3254,15 @@ local function stormStep(self: Trip)
 		end
 		self.lead = 0
 		self.stats.freed += 1
-		setLead(self, self.tune.FREE, "free")
+		if self.caughtBefore == 1 then
+			self.learns = self.tune.CAUGHT - (self.till - self.t) > self.tune.LEARNS
+		end
+		local trip = self.plan.trip
+		local free = if self.learns and trip <= 5
+			then self.tune.FREE_LEARNS
+			elseif trip == Stories.LAST then self.tune.FREE_LAST
+			else self.tune.FREE
+		setLead(self, free, "free")
 		tell(self, "caught", { on = false, need = self.need, done = self.done, left = 0 })
 		say(self, line(self, "rad_brk", 4), "radio")
 		if self.back ~= self.leg then
@@ -3684,7 +3714,13 @@ local function roadStep(self: Trip, dt: number)
 			end
 		end
 	end
-	if not self.dangerDone and not self.danger and self.dist > l.danger.at * length then
+	local due = if l.danger then self.dist - l.danger.at * length else 0
+	if
+		not self.dangerDone
+		and not self.danger
+		and due > 0
+		and (due > self.tune.CLOCKS_WAIT or not clocksFull(self))
+	then
 		dangerStart(self, l.danger)
 	end
 	dangers(self, dt)
@@ -4655,6 +4691,7 @@ for name, f in
 		openSeats = openSeats,
 		actor = actor,
 		promised = promised,
+		clocksFull = clocksFull,
 		lies = lies,
 		byId = byId,
 		dangerEnd = dangerEnd,
