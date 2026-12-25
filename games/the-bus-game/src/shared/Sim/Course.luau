@@ -60,8 +60,9 @@ function Course.over(trip: number, tune: any): any
 	end
 	local late = over.PACE_LATE or 0
 	local calm = if quiet and trip > 20 then tune.QUIET_PACE else 1
+	local check = if trip > 20 and Course.big(trip) == "boss" then tune.CHECK_PACE else 0
 	over.pace = function(at: number, players: number, carried: number): number
-		return (tune.pace(at, players, carried) + late * tune.LATE_CREW[math.clamp(players, 1, 4)]) * calm
+		return (tune.pace(at, players, carried) + (late + check) * tune.LATE_CREW[math.clamp(players, 1, 4)]) * calm
 	end
 	-- the minute in the storm: so much more to do until the bus is out again
 	local more = over.STORM_LATE or 0

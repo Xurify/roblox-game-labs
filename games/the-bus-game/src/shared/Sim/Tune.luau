@@ -31,8 +31,9 @@ Tune.LATE = {
 	{ from = 51, kind = "both", line = "rad_step_both", set = { FROZEN = 1 } }, -- a kid stiff with cold in every storm
 	{ from = 56, kind = "time", line = "rad_step_time", set = { PACE_LATE = -0.15, STORM_LATE = 1 } },
 } :: { { from: number, kind: string, line: string, set: { [string]: number } } }
-Tune.LATE_CREW = { 0.85, 1.05, 1.25, 1.4 } -- of PACE_LATE, for 1 to 4 players
-Tune.STORM_CREW = { 0.45, 0.5, 0.55, 0.6 } -- of STORM_LATE: so much more to do in the storm minute
+Tune.LATE_CREW = { 0.85, 1.05, 1.2, 1.3 } -- of PACE_LATE, for 1 to 4 players
+Tune.STORM_CREW = { 0.45, 0.5, 0.53, 0.56 } -- of STORM_LATE: so much more to do in the storm minute
+Tune.CHECK_PACE = -0.1 -- on the trip of the inspection: nothing lies on the road, so the storm is closer behind
 Tune.QUIET_PACE = 0.5 -- the storm on a quiet trip after trip 20
 Tune.NINE_LEAD, Tune.NINE_PAY = 3, 12 -- for each kid of bus nine, instead of RESCUE and PAY.rescue for the only one
 Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others
