@@ -9,6 +9,9 @@ local Gifts = require(script.Parent.Gifts)
 local DarkHouse = require(script.Parent.Parent.Places.Kit.DarkHouse)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 
+local Hand = require(game:GetService("ReplicatedStorage").Shared.Sim.Hand)
+local Badge = require(script.Parent.Parent.Crew.Badge)
+
 local Things = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
@@ -824,6 +827,11 @@ function Things.get(name: string, at: CFrame?): Model?
 	local page = PAGES[name]
 	if page then
 		return Keeps.story(page[1], page[2], page[3])
+	end
+	for n, g in Hand.BADGES do
+		if g.id == name then
+			return Badge.model(n, at)
+		end
 	end
 	local pieces = MAKE[name]
 	return if pieces then assemble(name, carve(name, pieces), at) else nil

@@ -56,3 +56,15 @@ Decided by the owner in [`decisions-storm.md`](decisions-storm.md): Benno takes 
 | `story.md`, `people.md`, `design.md`, `worlds.md`, `kyuti-story.md`, `what-connects.md`, `decisions-endless.md`, `try-everything.md`, `README.md` | the aliens' own broken bus, Nikita, the fish kid | the second bus, Benno, three small stories |
 | `manual/` | "whose own school bus broke down in the storm", Nikita with his picture | that half sentence is gone; "The trainee" with a new picture |
 | Radio, notebook, posters | searched: nothing about fakes from the storm | unchanged |
+
+## 2026-12-25: the false boss
+
+`Sim/Caller`, `client/Stories/Caller`, `tests/caller.spec.luau`, [picture](pictures/badges/false-boss.jpg). Lines and signs: [`people.md`](people.md).
+
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| He stands at the school beside the line, he does not call | you can look at him: tape, rubber boots or a green curl. A voice alone shows nothing | the brief left both open; Guess | at the school there is a lot to do already |
+| On another trip of the same run it is really him | otherwise "Not the boss" would always be right | tested | two visits instead of one |
+| Saying yes to the false one costs a wet floor or a lamp; saying no brings 6 coins from the real one | "loses a little time", "a small thank-you" | **Owner**; the 6 is a Guess | |
+| Saying no to the real one costs nothing but his dignity | nobody is punished for looking closely | Guess | |
+| Never on a big trip, nor on 14, 16, 18, 19 and 22 | those bring something new of their own | tested | |

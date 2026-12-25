@@ -3,12 +3,13 @@
 are really there (docs/people.md). A check is worth a few coins, a cross costs nothing. On trip 10 or 15 Benno sits there in the
 spare raincoat, and the crew decides: say nothing or give the boss a cocoa, and Benno stays and helps, badly; point at him, and he
 comes back as the assistant. Stories says on which trips he comes along (`helper`). A piece of Sim/Trip: H is what Trip lends it. ]]
+local Caller = require("./Caller") :: any
 local Course = require("./Course")
 local Stories = require("./Stories") :: any
 type V = Vector3
 
 return function(H: any): any
-	local Boss = {}
+	local Boss = {} :: { [string]: any }
 	local ORDER = { "lamp", "pud", "sulk", "damp" }
 	local REPORT = { lamp = "lamp", pud = "cocoa", sulk = "late", damp = "damp" }
 
@@ -293,6 +294,20 @@ return function(H: any): any
 			return true
 		end
 		return nil
+	end
+	-- the one at the school belongs to him: Trip is as long as the type checker can take, so it is asked here
+	local caller = Caller.piece(H)
+	for name, more in caller do
+		local own: ((any, ...any) -> any)? = Boss[name]
+		Boss[name] = if own
+			then function(self: any, ...: any): any
+				local back = own(self, ...)
+				if back ~= nil then
+					return back
+				end
+				return more(self, ...)
+			end
+			else more
 	end
 	return Boss
 end

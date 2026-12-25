@@ -1,6 +1,6 @@
 --!strict
 --[[ Crew: who you are. Big gentle animals in yellow raincoats, and your own two paws. docs/contract.md, part 3.
-Friends: Crew.new(kit, player, animal, stripe), then carry, work, sit, arms, point, sticky, fly, courage, curl, step, destroy;
+Friends: Crew.new(kit, player, animal, stripe), then carry, work, sit, arms, point, sticky, fly, courage, badges, curl, step, destroy;
   small ones: foam(seconds), hat(on), bump() (sits down hard), startle().
 Me: Crew.paws (Paws). Once a frame, after my paws, Cabin brings the room to life: what hangs, the wheel, who is in the mirror.
 Crew.rack: the coats on the hooks in the workshop (Hooks); Cabin hangs them up there by itself.
@@ -101,6 +101,7 @@ function Crew.new(kit: any, player: any, animal: string, stripe: number): any
 		end
 		self.fig, self.model = f, f.model
 		f:glow(self.k, self.top)
+		f:sew(self.sewn or 0)
 		if self.item then
 			Crew.carry(self, self.item, self.given)
 		end
@@ -118,6 +119,13 @@ function Crew.courage(self: any, k: number, top: number)
 	self.k, self.top = k, top
 	if self.fig then
 		self.fig:glow(k, top)
+	end
+end
+-- how many badges are on its sleeves
+function Crew.badges(self: any, count: number)
+	self.sewn = count
+	if self.fig then
+		self.fig:sew(count)
 	end
 end
 function Crew.curl(self: any, on: boolean)

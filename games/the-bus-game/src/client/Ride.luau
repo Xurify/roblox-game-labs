@@ -521,6 +521,10 @@ local function syncCrew()
 			c.item = m.item
 			call(c.c, "carry", seen(m.user, m.item))
 		end
+		if c and c.badge ~= m.badge then
+			c.badge = m.badge
+			call(c.c, "badges", m.badge or 0)
+		end
 		if c and c.hat ~= m.hat then
 			c.hat = m.hat
 			call(c.c, "hat", m.hat == true)
@@ -3005,6 +3009,9 @@ function hear.trainee(d)
 	end
 	call(tale, "decided")
 	D.kit.moment("trainee", d)
+end
+function hear.caller(d)
+	call(tale, "caller", d)
 end
 function hear.marge(d)
 	call(tale, "marge", d)

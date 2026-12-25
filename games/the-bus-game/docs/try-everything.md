@@ -69,6 +69,8 @@ This is `test/bus-all-together`, all parts of the bus in one version. It runs in
 | *Sky* **Two moons**, **Hay bale**, **It waits**, **The face** | Something in the sky, about ten seconds each. In a normal run on trips 3, 6, 9 and 13 |
 | *Nika* **Talk 1**, then **Fork, give** | Nika talks from her seat. At the fork you decide with one thing you do |
 | *Stories* **Benno, next step**, **Ira and Tessa, next**, **Mrs. Park, next** | One step each, less than 15 seconds |
+| *People* **False boss: his badge**, **his boots**, **his curl**, and **The real one, there** | At the school somebody in his coat stands beside the line and wants something odd. Look at him, then **Okay** or **Not the boss** |
+| *Badges* **All on, or none**, then look at your left paw and at a friend | Four cloth badges on the sleeves: boat, blimp, submarine, bear. **10: the boat** and the three beside it let Lou, Marge or the boss hold one out in the hall |
 | *Trip* **20 broken bus**, then *End* **20: home** or **20: let go** | The second bus, and two good ends |
 
 ## What has to be looked at in Studio
@@ -76,6 +78,8 @@ Pictures made outside Studio have no knitwear, no game lighting and no movement,
 - [ ] The driver's seat with the panel, and the way the view leans in
 - [ ] The rows from the front and from the back, with a full bus: backpacks and tails against the leather
 - [ ] The school yard with the line of kids and Benno in disguise at the lamp
+- [ ] The badges on the raincoat while a crew animal walks, drives and carries, and the one on your own cuff at the wheel
+- [ ] The five pictures of the stage screen: sharp enough on a large screen, there without waiting on a phone
 - [ ] The muddy prints on the runner, in daylight and with the lamps on
 - [ ] A drawing kid with the case beside it, at the armrest of the new seats
 - [ ] The card beside a kid with a bowl, and beside one in the last row

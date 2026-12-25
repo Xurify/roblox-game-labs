@@ -389,6 +389,7 @@ Jobs (`use`): `story:ride`, `story:grab`, `story:battery`, `story:buttons`. Line
 Why and how: [decisions-endless.md](decisions-endless.md).
 - `plan.big` = "storm" "wreck" "ways" "marge" "nine" "boss" or nil, `plan.quiet` = true or nil, `plan.ahead` = five `{ trip, big?, signs }` for the board at the depot. `stop.nine` = the second bus has broken down at this rescue stop.
 - `Course.over(trip, Tune)` gives the numbers of a trip: `Tune.LATE` and the quiet trip lie over `Tune`. Whoever needs a number of a trip asks `self.tune`, never `Tune`.
+- **Badges** (`Hand.BADGES`, `client/Crew/Badge`): after trips 10, 25, 50 and 100, handed over like a tool with the ids `badge_10` to `badge_100`, kept in `data.given`. `Run` writes `badge` = 0 to 4 into every member of `state.crew` and of `crew`; `Crew:badges(n)` sews them on, `Paws` reads its own from `state.crew`. No coins, no power.
 - **Only to one player:** `you.hand` = what is held out to them now, `tell "hand" { id?, took? }`, `use "hand:take"` near `BusPlan.HAND`. Kept in `data.given`.
 - `you.record` = `{ best, crew, bus }`: my best trip, the best trip of exactly this crew (0 = alone or never), the best of whoever on board got furthest. **The stage screen needs only `you.record`.** The slip at the end of a run has `best` and `crew`. A crew is kept in `data.crews` as "number:trip", without names or ids.
 - `state.marge` = `{ cocoa }` while she rides along; `tell "marge" { step = "on" "count" "cocoa" "off", n?, odd? }`, `use "marge"` with a cocoa. While she is there everything for "radio" is said by "marge".
@@ -517,7 +518,15 @@ Trip 5 and every fifth one after it, on a stretch without wave, trouble, danger 
 | `trainee` | `"told", by, seconds = 5` | somebody pointed at him; a cocoa for the boss still stops it |
 | | `"driver"` / `"boss"` | decided, once for this crew, saved. `driver`: he fills a mug every 45 s (`"helps", n`). `boss`: his line in crayon |
 Jobs (`use`): `boss` with a cocoa within 7, `trainee` = point at him. `ticket.remark` after his visit: `{ by = "boss", id = "rep_boss_*", crayon? = "rep_trainee_*" }`.
-Not built: two bosses, grabbing him, aliens that get out of the box when he opens it.
+**The one at the school** (`Sim/Caller`, a part of the piece `boss`; `Config.PART_B.caller = false` switches it off). `Run` keeps `had` = who has been there in this run and asks `Caller.who(seed, trip, had, tune)`. Never on a big trip or one that brings something new, never at a stop that a story or the boss has taken.
+| Message | Data | Draw |
+|---|---|---|
+| `caller` | `"on", look` | he comes to `Stories.spots.door`. `look`: 1 really him, 2 taped badge, 3 rubber boots, 4 green curl (figure `heron`) |
+| | `"ask"` | he has said it: the prompt with two answers |
+| | `"did", how = "yes" "no", real, by` | |
+| | `"off"` | the bus leaves |
+Jobs (`use`): `caller:yes`, `caller:no`. State: `caller = { look, ask, how }`, `callerLook` = the figure to carve beforehand. Lines: `say` with `by = "caller"`.
+Not built: grabbing him, aliens that get out of the box when he opens it.
 
 ### A kid who has had enough (`leaver`, `Sim/Leaver`)
 From trip 2: the same kid forgotten twice stands at the door.

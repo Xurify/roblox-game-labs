@@ -274,7 +274,8 @@ return function(U: any): any
 			return
 		end
 		if took then
-			self.kit.sound("take_can", BusPlan.HAND)
+			-- a badge is sewn on right there
+			self.kit.sound(if string.sub(took, 1, 6) == "badge_" then "patch_sew" else "take_can", BusPlan.HAND)
 		end
 		if now then
 			away(self)

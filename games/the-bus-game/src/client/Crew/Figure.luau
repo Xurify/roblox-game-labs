@@ -18,6 +18,7 @@ local Mesh = require(client.Kit.Mesh)
 local Art = require(client.Bus.Inside.Art)
 local Goods = require(client.Folk.Goods)
 local Animals = require(script.Parent.Animals)
+local Badge = require(script.Parent.Badge)
 local Coat = require(script.Parent.Coat)
 
 local Figure = {}
@@ -28,6 +29,7 @@ local clamp, exp = math.clamp, math.exp
 local C = Art.colour
 local UP, FORE = 0.98, 0.8 -- how long the two halves of a sleeve are
 local THICK = 0.9 -- sleeves are made a little too big
+local SEWN = 0.352 -- so far from the middle of a sleeve lies a badge
 local BELT = 1.9
 local FAR = cf(0, -400, 0)
 
@@ -253,6 +255,7 @@ function Figure.new(parent: Instance, animal: string, stripe: number): any
 	for _, p in self.pieces do
 		(p :: Piece).part.CastShadow = p == self.jacket or p == self.skirt or p == self.head or p == self.ball
 	end
+	self.badges = {} -- on the sleeves (Badge)
 	self.extra = {} -- foam, goo, the hat: only while they are there
 	m.WorldPivot = CFrame.identity
 	m.PrimaryPart = self.jacket.part
@@ -262,6 +265,37 @@ function Figure.new(parent: Instance, animal: string, stripe: number): any
 end
 
 -- ---------------------------------------------------------------- things that happen to it
+-- so many badges are sewn on. May take a moment
+function Figure.sew(self: any, count: number)
+	if self.sewn == count then
+		return
+	end
+	self.sewn = count
+	task.spawn(function()
+		local list = {}
+		for i, slot in Badge.slots(count) do
+			list[i] = { slot = slot, template = Badge.get(slot.n) }
+		end
+		if self.sewn ~= count or not self.model.Parent then
+			return -- another one came in the meantime, or it has left
+		end
+		for _, x in self.badges do
+			x.part:Destroy()
+		end
+		self.badges = {}
+		for _, q in list do
+			if q.template then
+				local part = q.template:Clone()
+				part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow =
+					true, false, false, false, false
+				part.CFrame = FAR
+				part.Parent = self.model
+				local off = (part:GetAttribute("Offset") :: Vector3?) or Vector3.zero
+				table.insert(self.badges, { part = part, slot = q.slot, off = off })
+			end
+		end
+	end)
+end
 function Figure.hold(self: any, model: Model?, how: string?, size: number?)
 	if self.held and self.held ~= model then
 		self.held:Destroy()
@@ -989,6 +1023,14 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 		place(q.shut, P, nil, on and isShut)
 		q.tip = P * v3(0, -0.45, 0)
 		grip += q.tip
+		for _, x in self.badges do
+			local slot = x.slot
+			if slot.side == s then
+				local sew = Badge.on(if slot.arm == "fore" then F else U, body.RightVector * s, -0.36, SEWN)
+				table.insert(parts, x.part)
+				table.insert(frames, if on then sew * cf(x.off) else FAR)
+			end
+		end
 	end
 	self.middle = cf(grip / 2) * body.Rotation
 	for i, x in self.extra do

@@ -20,7 +20,15 @@ The owner asked for somebody "that comes and checks on us" like the doctor in An
 3. **He does not believe in aliens.** The player sees them plainly, and his answer is a weather balloon (`kyuti-story.md`). There is a box full of them at the back, and it rattles. Sit on the lid, or give him a cocoa, that holds him for 10 s. If he does open it, they look at each other, he says something about hats, shuts it again, and they are out: a hunt with the boss on board, always behind his back.
 4. He writes **one line on the shift report** and gets off. It is always about something that really happened, never an insult. **He can never end a run, take coins away or fire anybody.**
 
-**Two bosses.** From his second visit on, in one of three visits two of him get on. One is an alien. The same honest tests as always: the mirror, a mug that floats, a squeak when the bus brakes. And one of his own: the real one's head stays perfectly still over a bump, so the driver can hit one on purpose. Grab the wrong one and you are holding your boss: sticky paws as always, and that is his line on the report.
+**The false boss** (2026-12-25, `Sim/Caller`). Once in a run, on a trip from 13 on, somebody in his coat stands at the school beside the line and asks for something no boss would ask: a wet floor, or a lamp turned off. One thing about him is wrong, and the crew has seen it before: a drawn badge on tape as Benno wears, rubber boots like Benno's ears, or the green curl of every fake.
+
+![Arthur Cole, and the false one three times; drawn outside Studio](pictures/badges/false-boss.jpg)
+
+- **"Okay":** the floor is wet or a lamp is out, 6 seconds of lead are gone, and a moment later the real one asks on the radio who said that.
+- **"Not the boss":** the coat falls together, what was in it is embarrassed and goes, and the real one says thanks with 6 coins.
+- **Nothing:** nothing is missed.
+- **On another trip of the run it is really him,** with a wish that makes sense. "Okay" is worth a check (3 coins), "Not the boss" only offends him. So one has to look and listen, not learn a button.
+- Dropped: two bosses on board at the same time, and grabbing him.
 **When:** first on trip 5, on the stretch between school and the first home, where nothing else happens. After that about every fifth trip, never on a stretch with a danger, a storm wave, trouble or a petrol station. The same alone and with four.
 
 ## Benno in disguise, our Barney

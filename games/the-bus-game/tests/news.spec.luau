@@ -30,6 +30,7 @@ local KNOWN = {
 	"LEAVER_FROM",
 	"BOSS_FROM",
 	"TRAINEE_FROM",
+	"CALLER_FROM", -- only on trips without anything new: tests/caller.spec
 	"BOIL_FROM",
 	"JAM_FROM",
 	"LAMPS_FROM",

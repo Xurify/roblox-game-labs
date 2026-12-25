@@ -139,6 +139,8 @@ Word rules used throughout:
 | act_point | prompt | pointing at object or kid | Point here |
 | act_suspect | prompt | placing question mark | Mark as suspect |
 | act_grab | prompt | grabbing a suspect | Catch fake |
+| act_caller_yes | prompt | somebody in the coat of the boss at the school: do what he says | Okay |
+| act_caller_no | prompt | the same: say that it is not him | Not the boss |
 | act_check_card | prompt | a kid in its seat: it holds up its card | Check card |
 | act_grab_kid | prompt | while you look at its card | Grab |
 | act_leave | prompt | while you look at its card: it is fine | Leave |
@@ -1804,16 +1806,21 @@ Arthur Cole (a very tall, thin, strict heron in a grey coat with a clipboard, `p
 | boss_grab_2 | Arthur Cole | grabbed by crew | Unhand my coat! You're wrinkling my report! |
 | boss_grab_3 | Arthur Cole | grabbed by crew | Put me down! I don't go in boxes! |
 
-### The false boss (6, alien disguised as Arthur Cole, never contracts, at most 8 words)
+### The boss at the school, false or real (9, at most 8 words)
+
+Rules: `Sim/Caller`. The false one never contracts. What he asks for is what no boss would ask, and one thing about him is wrong. Found out, he says `a_cat_06` or `a_cat_07`. The real one says `boss_on_2`.
 
 | id | who | when | line |
 |---|---|---|---|
-| boss_false_1 | false boss | getting on during two-boss visit | Good evening, I am checking your boat wheels. |
-| boss_false_2 | false boss | looking at a dark lamp | That dark lamp gets a very big check. |
-| boss_false_3 | false boss | looking at a puddle | Please keep the floor nice and wet. |
-| boss_false_4 | false boss | walking aisle with clipboard | I am the real boss. Look at clipboard. |
-| boss_false_5 | false boss | near rattling Lost and Found | No need to open that box back there. |
-| boss_false_6 | false boss | inspecting bus interior | This bus has a great number of ceilings. |
+| boss_false_1 | false boss | hello | Hello, I am the boss checking your boat wheels. |
+| boss_false_2 | false boss | his wish: a lamp | Please turn off one lamp. Dark is best. |
+| boss_false_3 | false boss | his wish: the floor | Please keep the floor nice and wet. |
+| boss_false_4 | false boss | not used | I am the real boss, look at my clipboard. |
+| boss_false_5 | false boss | not used | No need to open that box in the back. |
+| boss_false_6 | false boss | somebody has done it, he goes | This bus has a great number of ceilings. |
+| boss_real_1 | Arthur Cole, on the radio | a moment after that | I'm at my desk. Who told you that? |
+| boss_real_2 | Arthur Cole, on the radio | somebody has noticed: thanks, and 6 coins | Good eyes. That wasn't me. |
+| boss_real_3 | Arthur Cole | it was him | I'm very much your boss. |
 
 ### The two lights behind us (trip 3)
 
@@ -2378,6 +2385,17 @@ Decided on 2026-12-25, see `decisions-endless.md`. What Marge says when a trip b
 | hnd_needle | Lou Carter | before trip 16 | Needle and thread. You're going up. |
 | hnd_fuse | Lou Carter | before trip 18 | Spare fuse. Four switches are one too many. |
 | hnd_lock | Lou Carter | before trip 19 | Wheel lock. Ten seconds, straight road only. |
+
+### Badges for the sleeve (4)
+
+In the first break after the trip, in the hall, before anything else is handed over (`Sim/Hand`).
+
+| id | who | when | line |
+|---|---|---|---|
+| hnd_badge_10 | Lou Carter | after trip 10, the boat | Ten trips. That goes on your sleeve. |
+| hnd_badge_25 | Marge | after trip 25, the blimp | Twenty-five. I sewed it myself. |
+| hnd_badge_50 | Arthur Cole | after trip 50, the submarine | Fifty trips. Wear it straight. |
+| hnd_badge_100 | Marge | after trip 100, the bear | A hundred. The storm looks like that, hon. |
 
 ### Lou and his boat (10)
 
