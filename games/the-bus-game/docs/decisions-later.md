@@ -66,3 +66,9 @@ Built on 2026-12-25 on Linux, from [`briefs/cloud-copycat.md`](briefs/cloud-copy
 | Until then its owner misses 0.1 of its mood | A reason to go up. It gets all of it back | Guess, spec | |
 | One hears it knock twice, more often towards the end. A strap swings past the window of row 4, through the hatch one sees it lean over the hole | The owner: "one hears it, sees it through the hatch or a window" | **Owner**, picture, three rounds | the knock is an old cue (`gate_knock`), in Studio it may sound like somebody at the door |
 | Others see you climb the ladder until your head is outside. Your own eyes stay below | Moving the camera through the ceiling could let go of the job one is holding, and that cannot be tried here | we | going up yourself would be nicer |
+
+## For all four
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| Every new line has the voice of whoever says it: radio, kid, family or fake (`Shared/Voice`) | Before, the first word of a line chose the sound, and the new ones would have been silent. Nothing new has to be measured | spec (`soundCatalog`) | |
+| A candy wrapper falls after the quiet stretch, not in it | Found on the way: "nothing begins in the quiet" | spec (`cosy`) | |
