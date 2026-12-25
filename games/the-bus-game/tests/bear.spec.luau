@@ -92,7 +92,7 @@ return function(t: any)
 		local fs = require("@lune/fs")
 		for _, name in { "Front", "Below", "Paw" } do
 			local source = fs.readFile("src/client/Storm/Fur/" .. name .. ".luau")
-			local wide, high = string.match(source, "wide = (%d+), high = (%d+)")
+			local wide, high = string.match(source, "wide = (%d+),%s*high = (%d+)")
 			local text = string.match(source, "%[===%[\n(.-)%]===%]")
 			local w, h = tonumber(wide) :: number, tonumber(high) :: number
 			t.eq(#(text :: string), w * h * 2 + h - 1)
