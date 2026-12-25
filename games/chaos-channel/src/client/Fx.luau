@@ -2,7 +2,11 @@
 -- On-screen graphics that come and go: the announcer slab, disaster wipes, ticket stubs,
 -- starburst numbers, the live-event chip and the hurt edge.
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Zone = require(ReplicatedStorage.Shared.Sim.Zone)
 
 local Burst = require(script.Parent.Live.Burst)
 local Cast = require(script.Parent.Cast.Cast)
@@ -348,7 +352,7 @@ function Fx.disaster(d: any)
 	-- a knockout word keeps the screen to itself; the alarm does not wait
 	local hold = math.max(0, wordUntil - now)
 	introduced += 1
-	local small = introduced > 2 -- by then you know the show: only the pill, so the fight stays in view
+	local small = Zone.bannerMode(introduced, Config.Zone.FullBanners) == "pill"
 	task.delay(hold, function()
 		-- nor does a banner cross a replay; the timer chip is there when the show comes back
 		if not hushed and not small then

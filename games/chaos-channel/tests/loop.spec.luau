@@ -5,6 +5,7 @@ local Trailer = require("../src/shared/Sim/Trailer")
 local Record = require("../src/shared/Sim/Record")
 local Votes = require("../src/shared/Sim/Votes")
 local Profile = require("../src/shared/Sim/Profile")
+local Zone = require("../src/shared/Sim/Zone")
 
 local T = Config.Trailer
 local function deal(arenas, previous, seed)
@@ -108,4 +109,21 @@ return function(t, _ctx)
 		t.eq(Record.ordinal(11), "11th", "eleventh")
 		t.eq(Record.ordinal(22), "22nd", "twenty-second")
 	end)
+
+	t.test(
+		"zone rush accelerates at 4 left, event banner switches to pill after first show, disasters pull players together",
+		function()
+			t.eq(Zone.rushDelta(Config.Zone, 20, 6, 1), 0, "no rush with 6 left")
+			t.eq(Zone.rushDelta(Config.Zone, 5, 4, 1), 0, "no rush before RushAfter")
+			t.ok(Zone.rushDelta(Config.Zone, 20, 4, 1) > 1.5, "shrink accelerates at 4 left")
+			t.eq(Zone.bannerMode(1, Config.Zone.FullBanners), "banner", "first disaster gets full banner")
+			t.eq(Zone.bannerMode(2, Config.Zone.FullBanners), "pill", "second disaster uses pill")
+			t.eq(Zone.bannerMode(5, Config.Zone.FullBanners), "pill", "later disasters stay pill")
+
+			local vx, vy, vz = Zone.convergeImpulse(60, 0, 0, 0, 18, 42, 24)
+			t.ok(vx < -20 and vy == 24 and math.abs(vz) < 0.01, "distant player thrown inward toward center")
+			local nearVx, nearVy, nearVz = Zone.convergeImpulse(10, 0, 0, 0, 18, 42, 24)
+			t.ok(nearVx == 0 and nearVy == 0 and nearVz == 0, "players already close are not thrown")
+		end
+	)
 end
