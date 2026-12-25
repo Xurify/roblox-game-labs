@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What the list "Ready to be published" asks for and one player can check: scripts/play/ready.luau in the hidden Studio.
-#   bash scripts/ready.sh <name> [device or ""] [ready, edges]        pictures and log: lab/out/<name>
+#   bash scripts/ready.sh <name> [device or ""] [ready, edges, hall]        pictures and log: lab/out/<name>
 set -eu
 export PATH="$HOME/.rokit/bin:$PATH"
 cd "$(dirname "$0")/.."
