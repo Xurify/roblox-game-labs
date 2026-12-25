@@ -75,9 +75,12 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 			return #s.state.crew == 1 and Players:GetPlayerByUserId(other) == nil
 		end)
 		drive("alone driving")
-		local from = Ride.now().dist
+		local from, leg = Ride.now().dist, Ride.now().state.leg
 		waitFor("moving", function(s)
-			return s.dist > from + 10 and s.state.driver == me.UserId
+			-- every road counts from 0 again
+			return s.dist > (if s.state.leg == leg then from else 0) + 10
+				and s.phase == "road"
+				and s.state.driver == me.UserId
 		end)
 		shot("alone")
 		say("DROP_DONE", mode)
