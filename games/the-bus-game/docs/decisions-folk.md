@@ -242,3 +242,14 @@ The list is the picture review of the same day. Every point was drawn again from
 | There are no real twins, so nobody may look like anybody | The brief allows real twins; no two of the 59 are called that anywhere | we |
 | The bowl is thrown up, not lifted | Her arms end below her own hair (0.73 long, the bowl has to be 1.7 higher) | we, guess that it looks like fun and not like magic |
 | The pilot wears the cap of Lantern House, ribbon in front | "one of our caps, the wrong way round". The old navy one with a peak exists nowhere else any more | we |
+
+## 2026-12-25: small black beads for eyes
+
+- **Owner:** "Also can we redesign the eyes of our characters and make them look better? Try 5 different ways so I can compare", then
+  "Go with 1 for the eyes". Shown were: 1 bead, 2 big and shiny, 3 own colour, 4 ink, 5 soft lids.
+- **Built:** every kid and every kind grown-up has small black beads with one light (`Folk/Shape.luau`, `bead`): about three quarters of
+  the old size, no warm glow, no second light. Glasses stay as they were. The cow has lost its painted lashes.
+- **My proposal, built:** a bead closes to one line on the fur, a bowl asleep and a hill when laughing. Before, a pale ball with lashes
+  stood out of the face, and the owner does not like lashes that stick out.
+- **Not changed:** the fake's one big eye, the two strangers with white eyes, and the eyes behind the holes of the costume.
+- **Also changed:** the flat faces in the interface (`Ui/Faces.luau`) and the eight trip paintings with a figure in them.

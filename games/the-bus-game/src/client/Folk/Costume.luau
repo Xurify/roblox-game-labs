@@ -467,6 +467,7 @@ function Costume.wrap(kid: any): any
 		size = size,
 		turn = 0.36,
 		iris = 0.86,
+		full = true, -- a small bead would get lost in the hole
 		tip = -0.05,
 		skull = Shape.skull(k.size * 1.018, k.at, bumps),
 	}
@@ -478,6 +479,7 @@ function Costume.wrap(kid: any): any
 		size = v3(size.X * 1.28, size.Y * 1.26, size.Z),
 		turn = e.turn,
 		iris = 1,
+		full = true,
 		tip = e.tip,
 		skull = k,
 	}

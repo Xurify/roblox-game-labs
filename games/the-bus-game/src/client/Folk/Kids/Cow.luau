@@ -8,7 +8,7 @@ local Cub = require(Folk.Cub)
 local Dress = require(Folk.Dress)
 local Shape = require(Folk.Shape)
 local hex, v2, v3, cf, ang = Shape.hex, Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
-local sin, cos, pi, clamp, max = math.sin, math.cos, math.pi, math.clamp, math.max
+local sin, pi, clamp, max = math.sin, math.pi, math.clamp, math.max
 
 local EYES: Shape.Eyes =
 	{ x = 0.4, y = 0.67, z = -0.47, size = v3(0.29, 0.36, 0.2), turn = 0.46, iris = 0.9, tip = 0.05 }
@@ -232,26 +232,6 @@ local function tail(c: Cub.Fur): Mesh.Builder
 	return b
 end
 
--- lashes: one soft line along the upper edge of the eye. It lies on the fur, nothing stands off the face
-local function lash(b: Mesh.Builder, e: Shape.Eyes)
-	local rx, ry, m = e.size.X / 2, e.size.Y / 2, e.size.X / EYES.size.X
-	for s = -1, 1, 2 do
-		local function on(a: number, k: number): Vector3
-			local x, y = s * (e.x + cos(a) * rx * k), e.y + sin(a) * ry * k
-			return v3(x, y, (Shape.front(e.skull :: Shape.Skull, x, y)) - 0.012)
-		end
-		-- thin at the inner corner, full at the outer one, and there it runs out in one soft stroke
-		local line = {}
-		for i = 0, 12 do
-			line[i + 1] = on(pi * (0.84 - 0.72 * i / 12), 1.0)
-		end
-		line[14], line[15] = on(pi * 0.1, 1.12), on(pi * 0.13, 1.26)
-		b:tube(Mesh.curve(line, 2), function(t)
-			return m * (0.006 + 0.017 * sin(pi * clamp(t, 0, 1) ^ 1.7))
-		end, 6, Shape.INK)
-	end
-end
-
 local MOUTH = v3(0, 0.31, -0.76)
 local on: Shape.On = { skull = SKULL, at = MOUTH, tip = 0.06, high = 0.6, proud = 0.008 }
 local mouths = Shape.mouths(0.34, false, nil, nil, on)
@@ -267,7 +247,6 @@ local Cow = Cub.new({
 	looks = LOOKS,
 	tall = 0.1,
 	eyes = EYES,
-	lash = lash,
 	lid = 0.25,
 	paint = paint,
 	face = face,
