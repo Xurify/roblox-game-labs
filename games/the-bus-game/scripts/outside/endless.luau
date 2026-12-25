@@ -154,6 +154,40 @@ function SCENE.people()
 		end)
 	end
 end
+-- everybody who is painted on the small pictures of the trips (paintings/README.md), each a group of its own
+function SCENE.posters()
+	local Things, Small = client("Stories/Things"), client("Stories/Small")({})
+	local function one(name, make)
+		local from = #out
+		make()
+		for i = from + 1, #out do
+			out[i].group = name
+		end
+	end
+	for _, q in { { "marge", "hound", 37, "list" }, { "boss", "heron", 1, "stamp" } } do
+		one(q[1], function()
+			person(q[2], q[3], cf(), { grown = true }, 1.6, function(f)
+				f:card(Things.get(q[4], Small.BELLY[q[1]] or cf(0, 0, -0.12)))
+				Small.puts(q[1], f, true)
+			end)
+		end)
+	end
+	for _, q in
+		{
+			{ "hare", "hare", 10, 1 },
+			{ "fox", "fox", 17, 2 },
+			{ "duckling", "duckling", 24, 3 },
+			{ "duck2", "duckling", 24, 3 },
+			{ "hedgehog", "hedgehog", 31, 4 },
+			{ "cat", "cat", 3, 11 },
+			{ "cow", "cow", 2, 5 },
+		}
+	do
+		one(q[1], function()
+			person(q[2], q[3], cf(), { home = string.format("fam_%02d", q[4]) })
+		end)
+	end
+end
 -- somebody holds something out, seen by whoever has just arrived
 function SCENE.handed()
 	hall()

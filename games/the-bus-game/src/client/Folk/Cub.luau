@@ -20,7 +20,6 @@ export type Spec = {
 	looks: { { any } }, -- fur, coat, extra: "", "glasses", "bow", "plaster"; true at the end = one of the tall ones
 	tall: number?, -- how much taller those are. Only above the belt, so seat, belt, boots and sheet stay as they are
 	eyes: Shape.Eyes,
-	lash: ((b: Mesh.Builder, e: Shape.Eyes) -> ())?, -- painted above the open eyes, gone while they are closed
 	rig: { [string]: any },
 	paint: Paint,
 	face: (b: Mesh.Builder, c: Fur) -> (), -- nose, whiskers, beak: everything that is sewn onto the head
@@ -53,16 +52,6 @@ function Cub.new(o: Spec): any
 		mouthKey = o.key,
 		pale = o.lid or 0.45,
 	}
-	if o.lash then
-		function K.lash(e: Shape.Eyes): BasePart?
-			local b = Mesh.new()
-			o.lash(b, e)
-			for i, p in b.p do
-				b.p[i] = p - v3(0, e.y, e.z) -- as the eyes: around the joint between them
-			end
-			return Shape.shine(b, "Lash", 0)
-		end
-	end
 	rig.eyes = eyes
 	local big = rig
 	if o.tall then
@@ -175,11 +164,6 @@ function Cub.new(o: Spec): any
 		job("eyes", o.key, function()
 			return Shape.whites(eyes)
 		end)
-		if o.lash then
-			job("eyes_lash", o.key, function()
-				return K.lash(eyes)
-			end)
-		end
 		job("iris", f, function()
 			return Shape.iris(eyes, c.eye)
 		end)

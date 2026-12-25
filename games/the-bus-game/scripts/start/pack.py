@@ -60,7 +60,7 @@ def trips():
     for f in sorted((root / "docs/pictures/paintings").glob("*.jpg")):
         if f.stem == "sheet":
             continue
-        write(root / "src/shared/Pictures" / f"trip_{f.stem}.txt", pack(Image.open(f), 384, 384, 82))
+        write(root / "src/shared/Pictures" / f"trip_{f.stem}.txt", pack(Image.open(f), 320, 320, 70))
 
 
 if __name__ == "__main__" and sys.argv[1:] == ["trips"]:

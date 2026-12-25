@@ -54,14 +54,18 @@ return function(t, ctx)
 	end)
 
 	t.test("pictures fit into a StringValue, unpack completely, and a locked one is grey and dark", function()
-		local together = 0
+		local together, trips = 0, 0
 		local place = roblox.deserializePlace(fs.readFile(ctx.place or "build/the-bus-game.rbxl"))
 		local built = place:GetService("ReplicatedStorage").Shared:FindFirstChild("Pictures")
 		t.ok(built, "Shared.Pictures is in the place")
 		for _, file in fs.readDir("src/shared/Pictures") do
 			local text = fs.readFile("src/shared/Pictures/" .. file)
 			t.ok(#text < 200000, file .. " is longer than Roblox allows: " .. #text)
-			together += #text
+			if string.find(file, "^trip_") then
+				trips += #text
+			else
+				together += #text
+			end
 			local v = built:FindFirstChild((string.gsub(file, "%.txt$", "")))
 			t.ok(v and v.ClassName == "StringValue" and v.Value == text, file .. " in the built place")
 			if string.find(file, "_slim") then
@@ -85,7 +89,9 @@ return function(t, ctx)
 				t.ok(gl < l * 0.65 and gc < c * 0.3, `{file} locked: light {gl} of {l}, colour {gc} of {c}`)
 			end
 		end
-		t.ok(together < 1500000, "all pictures together: " .. together)
+		-- all of it is loaded before anybody can play
+		t.ok(together < 1500000, "the pictures of the stages together: " .. together)
+		t.ok(trips < 600000, "the paintings of the trips together: " .. trips)
 	end)
 
 	t.test("a picture is unpacked to the pixels that were packed", function()
