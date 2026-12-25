@@ -925,7 +925,7 @@ function Bot.tasks(self: Bot): { Task }
 			local lead = r.arms and trip.members[r.arms]
 			if lead and lead.item == "kid" and lead.at and not r.friend and lead.user ~= self.user then
 				local called = trip.t < ((trip :: any).pawCall or 0)
-				add("paw" .. id, lead.at, if called then 60 else LEND, function()
+				add("paw" .. id, lead.at, if called then 60 else 5, function() -- more fun than waiting at the step
 					while not r.friend and r.arms == lead.user do
 						if flat(self.at, lead.at) < 4 then
 							sleep(self, 0.3)
@@ -1636,6 +1636,7 @@ function Bot.step(self: Bot, dt: number)
 	end
 	-- something better to do?
 	local best: Task? = nil
+	local lent = false
 	local top = if self.task then (self.value or 0) + 5 else 0
 	local crew = self.crew
 	for _, t in Bot.tasks(self) do
@@ -1651,14 +1652,15 @@ function Bot.step(self: Bot, dt: number)
 		if n < (if t.pair then 2 else t.most or 1) and t.key ~= self.task then
 			local v = (if t.pair and n == 1 then LEND else t.value) - flat(self.at, t.at) / 14
 			if v > top then
-				best, top = t, v
+				best, top, lent = t, v, t.key == "hose" or t.pair == true and n == 1
 			end
 		end
 	end
 	if best then
 		local t = best :: Task
 		Bot.stop(self)
-		self.task, self.value = t.key, t.value
+		-- whoever only lends a paw drops it for the first real job
+		self.task, self.value = t.key, if lent then LEND - 4 else t.value
 		crew.claims[t.key] = crew.claims[t.key] or {}
 		crew.claims[t.key][self.user] = true
 		self.arms = false
