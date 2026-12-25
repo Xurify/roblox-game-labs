@@ -120,6 +120,30 @@ def grab(h):
     return Image.frombuffer("RGB", (W, H), buf, "raw", "BGRX", 0, 1)
 
 
+def film(h, path, seconds, fps=30):
+    """Grabs the window as fast as it can be read and writes it at a steady rate."""
+    first = grab(h)
+    if not first:
+        return
+    W, H = first.size[0] // 2 * 2, first.size[1] // 2 * 2
+    part = path + ".part.mp4"
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps),
+                           "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", part], stdin=subprocess.PIPE)
+    t0, n, got = time.time(), 0, 0
+    while n < seconds * fps:
+        im = grab(h).crop((0, 0, W, H)).tobytes()
+        got += 1
+        due = min(int((time.time() - t0) * fps) + 1, int(seconds * fps))
+        while n < due:
+            ff.stdin.write(im)
+            n += 1
+        time.sleep(max(0, t0 + n / fps - time.time()))
+    ff.stdin.close()
+    ff.wait()
+    os.replace(part, path)
+    print(f"film {os.path.basename(path)} {W}x{H}, {got / seconds:.1f} pictures a second")
+
+
 # ---------------------------------------------------------------- runner
 HERE = os.path.dirname(os.path.abspath(__file__))
 STUDIO = sorted(glob.glob(os.path.expandvars(r"%LOCALAPPDATA%\Roblox\Versions\*\RobloxStudioBeta.exe")), key=os.path.getmtime)[-1]
@@ -365,6 +389,7 @@ def run(a):
     last_scan = 0
     window_seen_at = None
     render_ok = False
+    films = []
     no_render = False
     last_dims = (0, 0)
     try:
@@ -424,6 +449,9 @@ def run(a):
                         save_shot(p.pid, rest[0], rest[1], out, saved, [float(z) for z in rest[2:]])
                     elif kind == "end":
                         end = True
+                    elif kind == "film" and main_w:  # film <name> <seconds>: what the viewport shows, as a silent mp4
+                        films.append(threading.Thread(target=film, args=(viewport(main_w) or main_w, os.path.join(out, rest[0] + ".mp4"), float(rest[1]))))
+                        films[-1].start()
                     elif kind == "grab" and main_w:  # debug: the whole Studio window, chrome included
                         im = grab(main_w)
                         if im:
@@ -440,6 +468,8 @@ def run(a):
         else:
             print("lab: timed out")
     finally:
+        for f in films:
+            f.join(timeout=20)
         k.TerminateProcess(p.hProcess, 0)  # only the Studio this run started
         k.WaitForSingleObject(p.hProcess, 8000)
         gate.release()
