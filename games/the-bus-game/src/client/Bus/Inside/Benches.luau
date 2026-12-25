@@ -29,7 +29,7 @@ local DARK = LEATHER:Lerp(Color3.new(), 0.2)
 local PIPING = Color3.fromRGB(236, 218, 182)
 local THREAD = Color3.fromRGB(226, 184, 104)
 local WALNUT = Color3.fromRGB(118, 75, 53)
-local RAIL = Color3.fromRGB(134, 85, 58)
+local RAIL = Color3.fromRGB(156, 100, 66)
 local DEEP = Color3.fromRGB(62, 41, 35)
 local HUMP = 1.15 -- the highest point of each place, from the middle
 
@@ -152,6 +152,11 @@ local function seat(folding: boolean): Mesh.Builder
 		-- what you see when it is up: a clean board and two short legs
 		b:box(v3(WIDE - 0.3, 0.08, 2.2), 0.03, cf(0, TOP - 0.74, 0), WALNUT)
 		crest(b, cf(0, TOP - 0.8, 0) * ang(-pi / 2, 0, 0), 0.9)
+		-- a raised frame, a step lighter: folded up it is the largest thing beside the aisle
+		for s = -1, 1, 2 do
+			b:box(v3(WIDE - 0.5, 0.05, 0.16), 0.02, cf(0, TOP - 0.79, s * 0.98), RAIL)
+			b:box(v3(0.16, 0.05, 1.8), 0.02, cf(s * (WIDE / 2 - 0.33), TOP - 0.79, 0), RAIL)
+		end
 		for _, x in { -2.2, 2.2 } do
 			b:box(v3(0.24, 0.94, 0.24), 0.05, cf(x, 0.5, -0.9), WALNUT)
 			b:tube({ v3(x, 0.55, -0.85), v3(x, 0.95, 0.4) }, 0.06, 6, DARK)
@@ -246,6 +251,13 @@ local function back(kind: number, folding: boolean): Mesh.Builder
 		pocket(b, side * 1.2, (kind + i) % 3 + 1)
 	end
 	b:box(v3(HALF * 2 - 0.1, 0.24, 0.1), 0.03, LEAN * cf(0, 0.18, 0.11), C.bark)
+	-- the back is framed like the panels of the walls, so that it is no slab
+	for _, y in { 0.62, 1.28 } do
+		b:box(v3(HALF * 2 - 0.7, 0.05, 0.03), 0.005, LEAN * cf(0, y, 0.09), THREAD)
+	end
+	for s = -1, 1, 2 do
+		b:box(v3(0.05, 0.7, 0.03), 0.005, LEAN * cf(s * (HALF - 0.35), 0.95, 0.09), THREAD)
+	end
 	for s = -1, 1, 2 do
 		if folding then
 			b:box(v3(0.2, 0.26, 0.5), 0.05, cf(s * 2.1, TOP - 0.72, 0.98), WALNUT) -- what the hinge is screwed to
