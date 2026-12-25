@@ -95,7 +95,7 @@ local water: any = nil
 local waterLevel: string = "dry"
 local standsAt = false
 local flight: any = nil
-local back: any = nil -- the round door at the back, and who comes after the bus (Hatch)
+local hatch: any = nil -- the round door at the back, and who comes after the bus (Hatch)
 local behind: Figure? = nil -- ... its figure, until it is on board
 local signs: any = nil
 local tale: any = nil -- the small stories
@@ -898,11 +898,11 @@ local function dives(leg: number)
 		return
 	end
 	call(water, "plan", plan, leg)
-	call(back, "lock", false)
+	call(hatch, "lock", false)
 	for _, l in plan.legs do
 		if l.stop.level == "dive" and D.bus.submarine then
 			task.spawn(D.bus.submarine, D.bus)
-			task.spawn(call, back, "lock", true)
+			task.spawn(call, hatch, "lock", true)
 			for _, road in plan.legs do
 				if road.danger and road.danger.id == "lanternfish" then
 					task.spawn((require :: any)(script.Parent.Dangers.LanternFish).load)
@@ -947,14 +947,14 @@ end
 -- somebody has missed the bus and comes after it
 local function comes(rider: any)
 	if behind then
-		call(back, "clear")
+		call(hatch, "clear")
 	end
 	-- a figure of its own: at the next stop somebody may have been put already, in case nobody pulls it in
 	local there = figures[rider.id]
 	figures[rider.id] = nil
 	behind = newFigure(rider, cf(0, BusPlan.GROUND, 80))
 	figures[rider.id] = there
-	call(back, "comes", (behind :: Figure).f, state.mode == "boat")
+	call(hatch, "comes", (behind :: Figure).f, state.mode == "boat")
 end
 local function everything(d: any)
 	local sameTrip = plan ~= nil
@@ -1070,13 +1070,13 @@ local function everything(d: any)
 	call(D.road, "setSink", (BusPlan.SINK :: any)[state.water or "dry"], 0)
 	call(D.bus, "blimp", SkyWay.visits(plan.trip))
 	call(D.bus, "aloft", state.blimp, state.sacks)
-	call(back, "clear")
+	call(hatch, "clear")
 	behind = nil
-	call(back, "open", state.hatch == true)
+	call(hatch, "open", state.hatch == true)
 	if state.late then
 		comes(state.late.rider)
 		if state.late.step == "rope" then
-			call(back, "rope")
+			call(hatch, "rope")
 		end
 	end
 	for _, s in state.riders do
@@ -1432,7 +1432,7 @@ function hear.board(d)
 	if d.how == "hatch" and behind and behind.id == d.rider.id then
 		-- it hangs at the rope already. Whatever was put at the next stop for it goes away
 		drop(d.rider.id)
-		call(back, "board")
+		call(hatch, "board")
 		figures[d.rider.id], behind = behind, nil
 	end
 	local fig = figures[d.rider.id] or newFigure(d.rider, BusPlan.STEP_OUT * OUTWARD)
@@ -1573,10 +1573,10 @@ function hear.off(d)
 	local x = { f = fig.f, walks = true, gone = false }
 	table.insert(extra, x)
 	D.kit.sound("kid_off", position(fig))
-	if d.how == "lock" and back and back.made then
+	if d.how == "lock" and hatch and hatch.made then
 		-- down there one swims home: up the aisle to the back, out through the lock, round the bus to the door
 		local aisle = way[#way - 1]
-		call(back, "leave", fig.f, { way[#way], aisle }, function()
+		call(hatch, "leave", fig.f, { way[#way], aisle }, function()
 			if fig.f.gone then
 				return
 			end
@@ -3143,9 +3143,9 @@ function hear.work(d)
 	elseif d.job == "lever" then
 		call(D.bus.inside, "lever", state.water or "dry", d.done, pull)
 	elseif d.job == "hatch" then
-		call(back, "turn", d.done)
+		call(hatch, "turn", d.done)
 	elseif d.job == "pull" then
-		call(back, "pull", d.done)
+		call(hatch, "pull", d.done)
 	end
 	local mine = table.find(d.by, me.UserId)
 	local active = d.done > 0 and d.done < 1
@@ -3254,7 +3254,7 @@ function hear.cloth(d)
 end
 -- the round door at the back
 function hear.hatch(d)
-	call(back, "open", d.open)
+	call(hatch, "open", d.open)
 	if d.open and not d.by and not d.id then
 		D.kit.sound("kid_shiver", BusPlan.BACK_LOCK.Position)
 	end
@@ -3264,7 +3264,7 @@ function hear.late(d)
 		comes(d.rider)
 		D.kit.sound("knock", BusPlan.BACK_LOCK.Position)
 	elseif d.step == "rope" then
-		call(back, "rope")
+		call(hatch, "rope")
 	elseif d.step == "in" then
 		-- the route counts it once: it is on board, not at the next stop
 		for _, l in plan.legs do
@@ -3277,7 +3277,7 @@ function hear.late(d)
 		end
 		D.kit.sound("kid_in", BusPlan.BACK_LOCK.Position)
 	else
-		call(back, "gone")
+		call(hatch, "gone")
 		behind = nil
 		D.kit.sound("kid_miss", BusPlan.BACK_LOCK.Position + v3(0, 0, 12))
 	end
@@ -4755,7 +4755,7 @@ function Ride.step(dt: number)
 	end
 	call(flight, "step", dt, state and state.blimp)
 	call(flight, "rest", figures, os.clock())
-	call(back, "step", dt, speed, water)
+	call(hatch, "step", dt, speed, water)
 	if Ride.caught then
 		call(signs, "caught", math.max(0, Ride.caught.till - os.clock()), Ride.caught.need, Ride.caught.done)
 	end
@@ -5058,7 +5058,7 @@ function Ride.start(deps: any)
 		end
 	end)
 	flight = Flight.new(D.bus, D.road)
-	back = Hatch.new(kit, D.bus)
+	hatch = Hatch.new(kit, D.bus)
 	flight.off = function()
 		-- the wheels leave the ground
 		D.kit.moment("liftoff")
