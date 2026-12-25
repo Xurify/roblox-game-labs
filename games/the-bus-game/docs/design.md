@@ -132,7 +132,7 @@ At the end the bus shoots into a covered bridge: silence, dripping, everybody br
 **The road goes into the lake and does not stop.** Pull the big lever: wheels fold up, floats swell, a funnel pops out of the roof, a kid cheers. You see it from inside and, for a moment, from outside. The first time is trip 3, for 30 s, because the bridge is gone. It costs nothing.
 - **Boat,** from trip 6. The streets are under water. The same houses, but you bring the kids to the **upstairs windows**. Waves, leaks to plug with corks, fog.
 - **Submarine,** from trip 11. First **all windows have to be shut**, everybody runs. Then you sink into the green, past the roofs, down to the **same front doors** you knew from trip 1. Fish families live there now. Fish kids leave through the round hatch at the back.
-- Wings, later. That is how the aliens get home.
+- The blimp, trips 16 to 20 (`vehicles.md`).
 
 ## The workshop: where the bus grows
 A real place, no menu. After each trip you drive in; the storm waits. A mechanic with moods runs it.
@@ -177,7 +177,7 @@ A handmade storybook. A small, warm, lit bus in a big world. It begins in golden
 1. **The dry town,** trips 1 to 5: shelter, school, Lantern House, two family houses, workshop. Four kinds of kids, both alien tricks, tree, mud and flat tyre, Hitchhiker, Tapper, fire, the storm, 30 s on floats, courage for each player. Right after the parts are joined: petrol station, kid in the costume, kids who walk off (`wear.md`).
 2. **The boat,** trips 6 to 10: the other four kinds, upstairs windows, fog and leaks, geese, boiling engine, jammed door, headlamps, the Substitute, the Other Bus, the wrong petrol station, stairs and second floor, the first small stories.
 3. **The submarine,** trips 11 to 15: fish kids and their homes, the dangers of the deep.
-4. **The air,** trip 16 on: wings, the aliens' broken bus, twists.
+4. **The air,** trip 16 on: the blimp, the aliens' broken bus, twists.
 
 ## Measured with simulated crews (1, 2, 3 and 4 players)
 - Two careful players: 70 to 80 % of runs that start at trip 1 finish the first stage, 30 to 40 % of runs that start at a stage finish it. **One alone, three and four within 10 points of that, with exactly the same rules.** Two careless ones: at most 25 %, but nearly everybody floats across the river on trip 3.

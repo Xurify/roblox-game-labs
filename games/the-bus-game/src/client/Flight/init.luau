@@ -47,13 +47,16 @@ function Flight.step(self: Flight, dt: number, blimp: any?)
 		end
 		return
 	end
+	if not blimp then
+		self.left = false -- on its wheels: the next time counts again
+	end
 	-- it sinks as slowly as a fire burns down, and a gust pushes it down for a moment
 	local want = if blimp then blimp.heat * (if blimp.heavy > 0 then 0.35 else 1) else 1
 	self.fire += (want - self.fire) * (1 - math.exp(-dt * 0.8))
 	road.fire = self.fire
 	self.high = road.lift or 0
 	self.bus:fly(road.room or 0, self.high)
-	if self.high > 0.6 and not self.left then
+	if blimp and self.high > 0.6 and not self.left then
 		self.left = true
 		if self.off then
 			self.off()

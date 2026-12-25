@@ -368,6 +368,7 @@ function moments.liftoff()
 		Rig.nod(0.1)
 	end)
 	Mood.kick("bright", 0.03)
+	Mood.to({ bright = 0 }, 1.5)
 	shine(rgb(255, 226, 176), 1.6, 2)
 	return 0
 end

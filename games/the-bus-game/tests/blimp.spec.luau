@@ -160,12 +160,24 @@ return function(t)
 	t.test(
 		"a hole or a gust begins by itself, but never the second one beside the first, and none with a low fire",
 		function()
+			local fresh = fly(18, 4)
+			fresh.blimpAt = 0
+			local events = run(fresh, 1)
+			t.ok(said(events, "hole") or said(events, "heavy"), "nothing ever begins")
 			for _, first in { "hole", "heavy" } do
 				local tr = fly(18, 4)
 				run(tr, 3)
 				tr:test("blimp", first)
 				for _ = 1, 100 do
 					tr.blimp.heat, tr.blimpAt = 1, 0
+					-- everybody is awake and nothing else is open, so only this rule can hold the second one back
+					table.clear(tr.mess)
+					for n = 1, 10 do
+						tr.windows[n].open = false
+					end
+					for _, m in tr.members do
+						m.did, m.last = tr.t, tr.t
+					end
 					tr:step(0.1)
 					t.ok(not (tr.blimp.hole and tr.blimp.heavy > 0), "both after a " .. first)
 				end
@@ -175,14 +187,6 @@ return function(t)
 					tr:step(0.1)
 				end
 				t.ok(not tr.blimp.hole and tr.blimp.heavy == 0, "with a low fire")
-				local events = {}
-				for _ = 1, 100 do
-					tr.blimp.heat, tr.blimpAt = 1, 0
-					for _, e in tr:step(0.1) do
-						table.insert(events, e)
-					end
-				end
-				t.ok(said(events, "hole") or said(events, "heavy"), "nothing ever begins")
 			end
 		end
 	)

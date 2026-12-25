@@ -778,7 +778,7 @@ function land.raise(road: any, piece: any, dist: number, put: (MeshPart?, number
 end
 function land.leave(road: any)
 	road.sink, road.sinkTo, road.sinkT = 0, 0, 1
-	road.lift, road.room = 0, 0
+	road.lift, road.room, road.fire = 0, 0, nil
 end
 
 return land

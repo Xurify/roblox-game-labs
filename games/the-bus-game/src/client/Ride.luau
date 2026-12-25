@@ -3225,11 +3225,24 @@ local BLIMP_SOUNDS: { [string]: { any } } = {
 	sack = { "take_bag", "HATCH", 1 },
 	light = { "take_bag", "HATCH", 1 },
 }
+local whistle = 0 -- which hole it is
 function hear.blimp(d)
 	call(D.bus, "aloft", state.blimp, d.sacks, d.what, d.n)
 	local s = d.what and BLIMP_SOUNDS[d.what]
 	if s then
 		D.kit.sound(s[1], (BusPlan :: any)[s[2]], s[3])
+	end
+	if d.what == "hole" then
+		-- it whistles softly now and then until somebody has sewn it, never all the time
+		whistle += 1
+		local mine = whistle
+		task.spawn(function()
+			task.wait(1.2)
+			while whistle == mine and state and state.blimp and state.blimp.hole do
+				D.kit.sound("kettle_on", BusPlan.HATCH, 0.5)
+				task.wait(7)
+			end
+		end)
 	end
 end
 -- trip 20: the broken bus of the fakes
@@ -4907,7 +4920,7 @@ function Ride.start(deps: any)
 	flight.off = function()
 		-- the wheels leave the ground
 		D.kit.moment("liftoff")
-		D.kit.sound("to_surface", nil, 0.35)
+		D.kit.sound("suspension", v3(0, 0, 0))
 		laugh()
 	end
 	shop = plainCall(D.places, "workshop", kit)

@@ -43,7 +43,7 @@ The hidden Studio loaded all 276 distinct recordings. The current list uses 275 
 
 For a loop the join column gives live crossfades, lowest observed live RMS in dBFS after 350 ms, largest 100 ms level change in dB across the offline join, and the sample jump ratio. The lab compares the largest sample jump near the join with the recording's 99.9th percentile and flags a ratio over 2, or a level outside the source range by more than 1.5 dB. For Studio I prepared the silent cursor 650 ms before the overlap, allowed 320 ms for decoding with volume and speed at zero, then timed dispatch. In normal play each idle loop keeps one player at rest on a random cut. Its second player prepares only in the 320 ms before the crossfade. Starting before assets load can still delay or drop sound. The offline check uses the full source cut. One live pass samples one variation per name, without attempting every random combination.
 
-The three cues of the flying bus, `to_blimp`, `from_blimp` and `wreck_flies`, were added and measured the same way on 24 December 2026. They use only recordings that were already in the list. The totals above are from the pass before them.
+The three cues of the flying bus, `to_blimp`, `from_blimp` and `wreck_flies`, were added and measured the same way on 24 December 2026. They use only recordings that were already in the list. `to_blimp` and `from_blimp` were called `to_wings` and `from_wings` until 25 December 2026; they still sound the same. The totals above are from the pass before them.
 
 ### Driving and listening checks
 

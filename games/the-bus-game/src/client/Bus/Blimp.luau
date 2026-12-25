@@ -763,11 +763,12 @@ function Blimp.show(self: Blimp, on: boolean)
 	if on ~= self.shown then
 		self.shown = on
 		self.folder.Parent = if on then self.model else nil
-		if not on then
-			self.sewn = 0
-			for _, p in self.patches do
-				p.Transparency = 1
-			end
+	end
+	-- told once a trip: Lou has sewn it properly meanwhile
+	if self.k < 0.05 then
+		self.sewn = 0
+		for _, p in self.patches do
+			p.Transparency = 1
 		end
 	end
 end
@@ -845,7 +846,10 @@ function Blimp.step(self: Blimp, dt: number, time: number, steer: number, speed:
 	local there = k > 0.02
 	for _, p in self.body do
 		local off = p:GetAttribute("Offset") :: Vector3
-		p.Size = (p:GetAttribute("Full") :: Vector3) * size
+		local grown = (p:GetAttribute("Full") :: Vector3) * size
+		if (p.Size - grown).Magnitude > 0.02 then
+			p.Size = grown -- costs more than moving it, so not for a difference nobody sees
+		end
 		-- far below the clouds while it is still a roll
 		p.CFrame = if there then pose * cf(off * size) else cf(0, -900, 0)
 	end
@@ -858,7 +862,7 @@ function Blimp.step(self: Blimp, dt: number, time: number, steer: number, speed:
 	for _, r in self.ropes do
 		local on = pose * (r.at * size)
 		local far = (on - r.foot).Magnitude
-		r.part.Transparency = if k > 0.3 then 0 else 1
+		r.part.Transparency = if k > 0.1 then 0 else 1
 		r.part.Size = v3(far, 0.2, 0.2)
 		r.part.CFrame = CFrame.lookAt((on + r.foot) / 2, on) * ang(0, pi / 2, 0)
 	end
@@ -870,7 +874,7 @@ function Blimp.step(self: Blimp, dt: number, time: number, steer: number, speed:
 		local thickHere = HIGH * thick(clamp(inside.Z / (LONG * size.Z) + 0.5, 0, 1)) * size.Y
 		local up = pose * v3(0, -thickHere * 0.93, inside.Z)
 		local high = math.max(up.Y - foot.Y, 0.3)
-		sleeve.Transparency = if k > 0.35 then 0 else 1
+		sleeve.Transparency = if k > 0.1 then 0 else 1
 		sleeve.Size = (sleeve:GetAttribute("Full") :: Vector3) * v3(1, high, 1)
 		sleeve.CFrame = cf((up + foot) / 2)
 	end
