@@ -83,6 +83,12 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 
 All words of the four stories are written (`copy.md`, section 10). None of the four is told in the game yet.
 
+## 7b. A nice feeling (the owner, 2026-12-25: yes to all four)
+- [ ] When every kid is content they hum together, tails and feet move, the light gets a little warmer. *cloud*
+- [ ] Kids you bring home leave something small in the bus, and it stays. *cloud*
+- [ ] One quiet stretch on every trip. *cloud*
+- [ ] The goodbye: the kid turns round at the door and waves, a window lights up. *cloud*
+
 ## 8. How hard it is
 - [ ] Trips 4 and 5 can be lost again. Built, waits to be merged (PR #43)
 - [ ] Nobody has nothing to do for longer than 15 s from trip 3 on, measured with two simulated players. *cloud, next*
