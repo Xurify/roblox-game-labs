@@ -553,6 +553,7 @@ Word rules used throughout:
 | fam_13 | hare family | Mill Bend | Reyes family |
 | fam_14 | snow fox family | North Gate | Lund family |
 | fam_15 | hedgehog family | Old Bakery | Marlow family |
+| fam_16 | shark family | River Steps (moved into the flooded cellar) | Keller family |
 
 ### 40 kids
 
@@ -610,6 +611,9 @@ Word rules used throughout:
 | kid_50 | hare | Lantern House | Ollie |
 | kid_51 | hedgehog | Lantern House | Greta |
 | kid_52 | duckling | Lantern House | Dale |
+| kid_53 | shark | Keller family, River Steps, 8 years | Nika |
+| kid_54 | shark | Keller family, River Steps, 6 years | Tavi |
+| kid_55 | shark | Keller family, River Steps, 4 years | Bo |
 
 ---
 
@@ -833,7 +837,7 @@ Word rules used throughout:
 | fam_up_05 | parent | boat at upstairs window, Trips 6-10 | Watch that gutter, it's loose. |
 | fam_up_06 | parent | boat at upstairs window, Trips 6-10 | Pull right under the curtains, dinner's ready. |
 
-### Fish families who moved into somebody's kitchen (6)
+### Fish families who moved into somebody's kitchen (8)
 
 | id | who | when | line |
 |---|---|---|---|
@@ -843,6 +847,8 @@ Word rules used throughout:
 | fam_fsh_04 | fish parent | flooded front door, Trips 11-15 | Look, the land folks left us spoons. |
 | fam_fsh_05 | fish parent | flooded front door, Trips 11-15 | Shut the door, eels keep drifting in. |
 | fam_fsh_06 | fish parent | flooded front door, Trips 11-15 | In you swim, I've got warm clams. |
+| fam_shk_01 | shark parent | the Kellers' front door | In you come, I left the lamp on. |
+| fam_shk_02 | shark parent | the Kellers' front door | Thanks for bringing them. Soup's warm. |
 
 ### Happy kid pulling you back up (6)
 
@@ -1006,7 +1012,7 @@ Word rules used throughout:
 
 ---
 
-## 4. Fish kids (15)
+## 4. Fish kids (20)
 
 | id | who | when | line |
 |---|---|---|---|
@@ -1025,6 +1031,11 @@ Word rules used throughout:
 | f_ride_03 | fish kid | bus dives under water | Finally, my bowl's light again. |
 | f_ride_04 | fish kid | underwater, passing flooded town | My grandma sleeps in the bread oven. |
 | f_ride_05 | fish kid | leaving through back lock | Hold the hatch, my bag floats. |
+| f_nika_01 | Nika | quiet stretch, no contraction: a fake says it too | Look, my tooth wobbles. It is my first. |
+| f_nika_02 | Nika | somebody beside her is scared | You can hold my paw. |
+| f_tavi_01 | Tavi | scared of thunder, or above water | Is the thunder allowed to do that? |
+| f_tavi_02 | Tavi | quiet stretch | My bag can sit in front of me. |
+| f_bo_01 | Bo | quiet stretch | Hic. That was a big bubble. |
 
 ---
 

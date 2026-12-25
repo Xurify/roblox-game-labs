@@ -246,12 +246,13 @@ function Plan.make(o: Order): (any, any)
 	if Plan.deep(trip) then
 		local wet, doors = {}, {}
 		for id, home in Town.HOMES do
-			if home.wet then
+			if home.wet and not home.swap then
 				table.insert(wet, id)
 				kinds[home.kind] = true
 			end
 		end
 		table.sort(wet)
+		local others = #wet
 		local depth, h = levels(trip, shape), 0
 		for i, what in shape do
 			if HOUSE[what] then
@@ -278,6 +279,31 @@ function Plan.make(o: Order): (any, any)
 			if free[home] then
 				tide:shuffle(free[home])
 			end
+		end
+		-- The Kellers take the place of one of these houses, as often as every fish family rides, and send no more kids than would
+		-- have ridden from there. So no trip has more fish than without them, and the rest of the trip stays as it was
+		local swap = Rng.new(o.seed * 41 + trip * 173)
+		local here = {}
+		for door, home in today do
+			if Town.HOMES[home].wet then
+				table.insert(here, door)
+			end
+		end
+		if #here > 0 and swap:chance(#here / (others + 1)) then
+			local door = swap:pick(here)
+			local new, kids = "fam_16", {}
+			for _, kid in sorted(Town.KIDS) do
+				if Town.KIDS[kid].home == new then
+					table.insert(kids, kid)
+				end
+			end
+			swap:shuffle(kids)
+			while #kids > #free[today[door]] do
+				table.remove(kids)
+			end
+			free[today[door]], free[new] = nil, kids
+			kinds[Town.HOMES[new].kind] = true
+			today[door] = new
 		end
 	end
 	-- what still lies ahead when the bus has left the stop number k

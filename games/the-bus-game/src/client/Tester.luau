@@ -84,6 +84,7 @@ Tester.LIST = {
 		{ "One asks", "want", "dry" },
 		{ "A fake copies one", "alien", "copy" },
 	},
+	{ "Sharks", { "Nika gets on", "nika" }, { "Trip to the Kellers", "kellers" } },
 	{
 		"Courage",
 		{ "Fright", "scare", 25 },

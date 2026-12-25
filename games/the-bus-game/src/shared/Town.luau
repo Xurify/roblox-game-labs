@@ -27,8 +27,8 @@ Town.PLACES = {
 } :: { [string]: Place }
 
 -- A house is known by one colour and one mark. The same two are on its door, on the ribbon of the kid's cap, on the edge of
--- the bus card and on the route strip. No two houses share a mark, so nobody needs to see colours.
-export type Home = { place: string, kind: string, colour: string, mark: string, wet: boolean? }
+-- the bus card and on the route strip. swap: on some trips it takes the place of another wet house (Sim/Plan). No two houses share a mark, so nobody needs to see colours.
+export type Home = { place: string, kind: string, colour: string, mark: string, wet: boolean?, swap: boolean? }
 Town.HOMES = {
 	lantern = { place = "plc_03", kind = "mole", colour = "E9B44C", mark = "lantern" },
 	fam_01 = { place = "plc_05", kind = "hare", colour = "D65A4A", mark = "carrot" },
@@ -46,6 +46,8 @@ Town.HOMES = {
 	fam_13 = { place = "plc_06", kind = "hare", colour = "9A4F8E", mark = "kite" },
 	fam_14 = { place = "plc_13", kind = "fox", colour = "4F7FA8", mark = "key" },
 	fam_15 = { place = "plc_10", kind = "hedgehog", colour = "B8743A", mark = "acorn" },
+	-- number 31 where houses have numbers (docs/decisions-folk.md)
+	fam_16 = { place = "plc_11", kind = "shark", colour = "C4F4FA", mark = "mitten", wet = true, swap = true },
 } :: { [string]: Home }
 
 -- kid -> what it is and its home
@@ -70,6 +72,7 @@ do
 		{ "fam_14", { "fox", "fox", "fox" } },
 		{ "fam_15", { "hedgehog", "hedgehog", "hedgehog" } },
 		{ "lantern", { "hare", "hedgehog", "duckling" } },
+		{ "fam_16", { "shark", "shark", "shark" } }, -- new ones always at the end: looks and saves hang on the number
 	} :: { { any } }
 	local n = 0
 	for _, row in list do
@@ -84,16 +87,19 @@ end
 Town.ROUND = {
 	{ "hare", "fox", "hedgehog", "duckling" },
 	{ "mouse", "frog", "cat", "owl" },
-	{ "goldfish", "pufferfish", "seahorse" },
+	{ "goldfish", "pufferfish", "seahorse", "shark" },
 }
 
 -- who carries its own water about, in a bowl over the head
-Town.FISH = { goldfish = true, pufferfish = true, seahorse = true } :: { [string]: boolean }
+Town.FISH = { goldfish = true, pufferfish = true, seahorse = true, shark = true } :: { [string]: boolean }
 -- does anybody ride today who needs the jug? Server and screens ask the same plan, so the jug is there for both or for none.
 -- Fakes count like everybody: who they are must not show in this either
 function Town.wet(plan: any): boolean
 	if not plan or plan.all then
 		return false
+	end
+	if plan.guest then
+		return true -- the tester panel put a fish on the bus
 	end
 	for _, l in plan.legs do
 		for _, w in l.stop and l.stop.waiting or {} do

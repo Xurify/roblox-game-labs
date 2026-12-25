@@ -549,6 +549,24 @@ function Trip.testing(player: Player, what: any, value: any)
 		run:begin((value - 1) // 5 * 5 + 1)
 		run.number = value
 		again()
+	elseif what == "kellers" then
+		-- a deep trip that stops at their door
+		m.data.trips = math.max(1, m.data.trips)
+		for _ = 1, 40 do
+			run:begin(11)
+			run.number = 13
+			run:prepare()
+			local found = false
+			for _, l in run.trip.plan.legs do
+				found = found or l.stop.home == "fam_16"
+			end
+			if found then
+				break
+			end
+		end
+		for _, o in run.list do
+			run:hello(o.user)
+		end
 	elseif what == "twist" and type(value) == "string" then
 		-- this twist on the trip that comes next, or none; "seed" = what the seed says again
 		m.data.trips = math.max(1, m.data.trips)
@@ -616,7 +634,7 @@ function Trip.testing(player: Player, what: any, value: any)
 		end
 	else
 		run.trip:test(what, value)
-		if what == "clock" or what == "trouble" or what == "wave" or what == "steal" then
+		if what == "clock" or what == "trouble" or what == "wave" or what == "steal" or what == "nika" then
 			-- the plan itself has changed: everybody builds what they see again
 			for _, o in run.list do
 				run:hello(o.user)

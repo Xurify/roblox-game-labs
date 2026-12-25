@@ -1333,6 +1333,8 @@ end
 -- What a fish says when there is nothing else to say. Honest ones and fakes pick from the same lines, and none of these has a
 -- contraction, which a fake never uses: so nobody is given away by talking or by keeping quiet
 local LAND = { "f_land_02", "f_land_03", "f_land_04", "f_land_05" }
+-- The Kellers. A fake that copies one of them does and says all this as well, so it gives nobody away
+local NIKA, TAVI, BO = "kid_53", "kid_54", "kid_55"
 local function chat(self: Trip)
 	if self.phase ~= "road" or self.waving or self.danger or self.t < self.chatAt or self.t < self.speech then
 		return
@@ -1354,6 +1356,17 @@ local function chat(self: Trip)
 		table.insert(can, "f_ride_04")
 	elseif self.water == "dry" and self.mode == "wheels" then
 		table.move(LAND, 1, #LAND, #can + 1, can)
+	end
+	local who = r.rider.kid
+	if who == NIKA then
+		table.insert(can, "f_nika_01")
+	elseif who == TAVI then
+		table.insert(can, "f_tavi_02")
+		if self.water ~= "dive" then
+			table.insert(can, "f_tavi_01")
+		end
+	elseif who == BO then
+		table.insert(can, "f_bo_01")
 	end
 	for i = #can, 1, -1 do
 		if self.chatted[can[i]] then
@@ -1435,12 +1448,30 @@ local function newWish(self: Trip)
 			what = "cold"
 		end
 	end
+	if what == "scared" and r.rider.kid == NIKA then
+		-- she is the brave one: as long as there is somebody else, it is somebody else
+		for _, o in ready do
+			if o.rider.kid ~= NIKA then
+				r = o
+				break
+			end
+		end
+	end
 	self.stats.wants += 1
 	r.had = what
 	want(self, r, what)
 	if self.t > self.speech then
 		self.speech = self.t + 7
-		say(self, line(self, LINES[what], 8), r.rider.id)
+		local id, by = line(self, LINES[what], 8), r.rider.id
+		if what == "scared" then
+			local beside = seatOf(self, neighbour(r.seat))
+			if r.rider.kid == TAVI then
+				id = "f_tavi_01"
+			elseif beside and beside.rider.kid == NIKA and not beside.want and not beside.up and not beside.frozen then
+				id, by = "f_nika_02", beside.rider.id
+			end
+		end
+		say(self, id, by)
 	end
 end
 function Trip.openJobs(self: Trip): number
@@ -2157,13 +2188,24 @@ local function doze(self: Trip, stop: any)
 		table.insert(if r.want then busy else calm, r)
 	end
 	table.move(busy, 1, #busy, #calm + 1, calm)
-	local n = 0
+	local nap: { R } = {}
 	for _, r in calm do
-		if n < (if trip <= 2 then 1 else tune.ASLEEP_MOST) and (sure and n == 0 or trip > 1 and self.rng:chance(p)) then
-			n += 1
-			self.stats.slept += 1
-			want(self, r, "asleep")
+		if
+			#nap < (if trip <= 2 then 1 else tune.ASLEEP_MOST)
+			and (sure and #nap == 0 or trip > 1 and self.rng:chance(p))
+		then
+			table.insert(nap, r)
 		end
+	end
+	-- the smallest of the Kellers sleeps at once: when anybody does, he does
+	for _, r in calm do
+		if r.rider.kid == BO and #nap > 0 and not table.find(nap, r) then
+			nap[1] = r
+		end
+	end
+	for _, r in nap do
+		self.stats.slept += 1
+		want(self, r, "asleep")
 	end
 end
 local function stopStart(self: Trip)
@@ -2368,7 +2410,9 @@ local function stopStep(self: Trip)
 				say(
 					self,
 					if fish
-						then line(self, "fam_fsh", 6)
+						then (if Town.HOMES[home].kind == "shark"
+							then line(self, "fam_shk", 2)
+							else line(self, "fam_fsh", 6))
 						else line(self, if late then "fam_late" else "fam_ok", if late then 6 else 12),
 					"family"
 				)
@@ -4464,6 +4508,28 @@ function Trip.test(self: Trip, what: string, value: any): boolean
 		self.quiet = 0
 	elseif what == "danger" and self.phase == "road" and not self.danger then
 		dangerStart(self, { id = value, kid = "kid_03" })
+	elseif what == "nika" then
+		-- she sits down beside somebody. She lives nowhere on this trip, so she gets off at Lantern House, like everybody
+		local info = Town.KIDS[NIKA]
+		for _, r in self.riders do
+			if r.rider.kid == NIKA then
+				return false
+			end
+		end
+		if self.phase ~= "road" and self.phase ~= "stop" then
+			return false
+		end
+		self.plan.guest, self.jug = true, true
+		local seat = nil
+		for _, n in openSeats(self) do
+			local o = seatOf(self, neighbour(n))
+			if not seat and o and not o.up then
+				seat = n
+			end
+		end
+		local look = 53 * 7 + 3 -- as in Plan
+		local rider = { id = 5300 + self.leg, kid = NIKA, kind = info.kind, look = look, home = info.home }
+		return board(self, { rider = rider, card = { id = rider.id, kid = NIKA } }, "sit", seat) ~= nil
 	elseif what == "bowl" then
 		-- every honest bowl goes down by one, at once
 		for _, r in list(self) do
