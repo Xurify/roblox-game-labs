@@ -552,9 +552,10 @@ function Trip.testing(player: Player, what: any, value: any)
 	elseif what == "kellers" then
 		-- a deep trip that stops at their door
 		m.data.trips = math.max(1, m.data.trips)
+		run:begin(11)
+		run.number = 13
 		for _ = 1, 40 do
-			run:begin(11)
-			run.number = 13
+			run.seed += 977
 			run:prepare()
 			local found = false
 			for _, l in run.trip.plan.legs do

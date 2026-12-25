@@ -447,6 +447,24 @@ return function(t)
 			t.ok(string.find(line, "^fam_shk"), line .. " at the door of the Kellers")
 		end
 	end)
+	t.test("the tester panel finds a trip that stops at their door, soon and from anywhere", function()
+		for start = 1, 20 do
+			local run = Run.new({ bus = P, sample = Plain.Sample.plan, seed = start * 101, now = 0 })
+			local data = Profile.new()
+			data.trips, data.reached = 12, 11
+			run:join(-1, data)
+			run:begin(11)
+			run.number = 13
+			local tries = 0
+			repeat
+				tries += 1
+				run.seed += 977
+				run:prepare()
+			until table.find(doors(run.trip.plan), HOME) or tries == 40
+			t.ok(tries < 40, "not found")
+			t.eq(run.trip.plan.trip, 13)
+		end
+	end)
 	t.test("the tester panel puts Nika on the bus, once, with a full bowl and the jug at the pump", function()
 		local tr = riding({ "kid_34" }, false)
 		tr.jug, tr.plan.guest = false, nil
