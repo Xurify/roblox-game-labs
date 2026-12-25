@@ -380,6 +380,15 @@ At most one step a trip. The people of a story are no passengers: no seat, no ca
 | | `step = "leaves"`, `step = "guests"` with `n` | Nikita gets off; so many of the fakes who stayed ride along |
 Jobs (`use`): `story:ride`, `story:grab`, `story:battery`, `story:buttons`. Lines come as `say` with `by = "nikita" "ira" "tessa" "park" "albert" "line" "guest"`. State: `stories = { [id] = steps }`, `story`, `aboard`, `guests`, `fakes`, `nikita`, and `tale` = the step still to come, so that it can be carved. Places: `Stories.spots(BusPlan)`.
 
+### Trips without an end (`Sim/Course`, `Sim/Turns`, `Sim/Hand`, `Sim/Small`, `Sim/Record`; `client/Stories/Small`, `Workshop/Ahead`, `Spots/Nine`, `Bus/Best`)
+Why and how: [decisions-endless.md](decisions-endless.md).
+- `plan.big` = "storm" "wreck" "ways" "marge" "nine" "boss" or nil, `plan.quiet` = true or nil, `plan.ahead` = five `{ trip, big?, signs }` for the board at the depot. `stop.nine` = the second bus has broken down at this rescue stop.
+- `Course.over(trip, Tune)` gives the numbers of a trip: `Tune.LATE` and the quiet trip lie over `Tune`. Whoever needs a number of a trip asks `self.tune`, never `Tune`.
+- **Only to one player:** `you.hand` = what is held out to them now, `tell "hand" { id?, took? }`, `use "hand:take"` near `BusPlan.HAND`. Kept in `data.given`.
+- `you.record` = `{ best, crew, bus }`: my best trip, the best trip of exactly this crew (0 = alone or never), the best of whoever on board got furthest. **The stage screen needs only `you.record`.** The slip at the end of a run has `best` and `crew`. A crew is kept in `data.crews` as "number:trip", without names or ids.
+- `state.marge` = `{ cocoa }` while she rides along; `tell "marge" { step = "on" "count" "cocoa" "off", n?, odd? }`, `use "marge"` with a cocoa. While she is there everything for "radio" is said by "marge".
+- New stories `boat` `pigeon` `ticket`, four steps each. A step `at = "hall"` has leg 0 and is told in the workshop. Answers: `story:plank` `story:board` `story:crumbs` `story:punch`.
+
 ### Nika's family, the sightings, Greta (`Sim/Kyuti`, `Sim/Cast`, `client/Stories/Kyuti`)
 The same `story` messages, `id = "lana" "nika" "greta" "sky" "benno"`. Here the people **do** ride: `Sim/Cast` gives today's passengers their names before the trip starts, and none of them is a fake.
 | `step` | Data | Draw |

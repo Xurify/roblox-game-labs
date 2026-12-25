@@ -86,52 +86,49 @@ return function(t)
 			end
 		end
 	)
-	t.test(
-		"a quiet trip has no danger, no twist and one fake at the door, a shorter storm without lightning",
-		function()
-			for seed = 1, 30 do
-				for _, trip in { 8, 13, 18, 23, 28, 43, 58 } do
-					local x, plan, secret = make(trip, seed * 71, 2)
-					t.eq(plan.quiet, true)
-					t.eq(plan.twists, nil)
-					local other = Plan.make({ seed = seed * 71, trip = trip + 1, players = 2, parts = {} })
-					local troubles, more = 0, 0
-					for _, l in plan.legs do
-						t.eq(l.danger, nil, "a danger")
-						troubles += l.trouble and 1 or 0
-						more = l.wave and l.seconds or more
-					end
-					t.ok(troubles <= 1, troubles .. " things on the road")
-					for _, l in other.legs do
-						if l.wave then
-							t.ok(
-								more < l.seconds or Plan.deep(trip) or SkyWay.covers(trip),
-								"the storm is as long as ever"
-							)
-						end
-					end
-					t.ok(#secret.aliens <= 2)
-					-- into the storm
-					for i, l in plan.legs do
-						if l.wave then
-							Trip.legStart(x, i)
-							x.driver, x.speed, x.dist = 1, DRIVE, l.wave.from * x:length() + 1
-							local struck = false
-							for _ = 1, 200 do
-								x.lead, x.dist = 60, l.wave.from * x:length() + 1
-								x.members[1].at = BusPlan.DRIVER.Position
-								for _, e in x:step(0.1) do
-									struck = struck or e[1] == "courage" and e[2].why == "storm"
-								end
-							end
-							t.eq(struck, false, "lightning")
-							break
-						end
+	-- lightning in the storm of this trip: 20 s at the kerb, and what it costs somebody who sits at the wheel
+	local function struck(trip, seed)
+		local x, plan = make(trip, seed, 2)
+		for i, l in plan.legs do
+			if l.wave then
+				Trip.legStart(x, i)
+				x.driver, x.speed = 1, DRIVE
+				for _ = 1, 200 do
+					x.lead, x.dist = 60, l.wave.from * x:length() + 1
+					x.members[1].at = BusPlan.DRIVER.Position
+					x:step(0.1)
+				end
+				t.ok(x.waving, "not in the storm")
+			end
+		end
+		return x.members[1].courage < 100
+	end
+	t.test("a quiet trip has no danger and no twist. After trip 20 its storm is short, without lightning", function()
+		for seed = 1, 30 do
+			for _, trip in { 8, 13, 18, 23, 28, 43, 58 } do
+				local _, plan, secret = make(trip, seed * 71, 2)
+				t.eq(plan.quiet, true)
+				t.eq(plan.twists, nil)
+				local troubles, storm = 0, nil
+				for _, l in plan.legs do
+					t.eq(l.danger, nil, "a danger")
+					troubles += l.trouble and 1 or 0
+					storm = l.wave and l.seconds or storm
+				end
+				t.ok(troubles <= 1, troubles .. " things on the road")
+				t.eq(#secret.aliens, 2)
+				if trip > 20 then
+					for _, l in Plan.make({ seed = seed * 71, trip = trip + 1, players = 2, parts = {} }).legs do
+						t.ok(not l.wave or storm < l.seconds, "the storm is as long as ever")
 					end
 				end
 			end
 		end
-	)
+		for seed = 1, 6 do
+			t.ok(struck(24, seed * 71), "nothing on an ordinary trip, so this proves nothing")
+			t.eq(struck(23, seed * 71), false, "lightning")
+		end
+	end)
 
 	-- ------------------------------------------------------------ the big ones
 	t.test(

@@ -84,7 +84,7 @@ function SkyWay.first(plan: any)
 		if i == 1 then
 			l.seconds, l.change = 17, { at = 0.16, to = "air" }
 		elseif change then
-			l.seconds, l.change = math.max(l.seconds, 17), { at = 0.6, to = "dry" }
+			l.seconds, l.change = math.max(l.seconds, 24), { at = 0.5, to = "dry" }
 		end
 	end
 end

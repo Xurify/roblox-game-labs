@@ -166,6 +166,9 @@ return function(t)
 	end)
 
 	t.test("two twists at once can be finished alone as well", function()
+		-- since the late trips get harder in steps (Tune.LATE) one alone may lose trip 36 to the storm. This is about the twists, so it
+		-- is far away here, as for the power cut above
+		local far = setmetatable({ LEAD = 500, LEAD_MOST = 500 }, { __index = Tune })
 		for seed = 1, 6 do
 			local r = Crews.play({
 				bus = BusPlan,
@@ -173,6 +176,7 @@ return function(t)
 				styles = { "careful" },
 				trips = 1,
 				seed = seed * 41,
+				tune = far,
 				from = 30 + seed,
 			})
 			t.eq(r.trips, 1, "trip " .. 30 + seed)

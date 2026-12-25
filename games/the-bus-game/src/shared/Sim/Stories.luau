@@ -632,7 +632,8 @@ local function pick(self: any): any
 	end
 	local small = if trip > Stories.LAST then Small.now(trip, kept, many) else nil
 	-- Nika's story shall end by about trip 20, so it knows no pauses at the end
-	local hurry = trip >= Stories.HURRY and (kept.nika or 0) < many("nika")
+	local told = kept.nika or 0
+	local hurry = trip >= Stories.HURRY and told > 0 and told < many("nika")
 	if trip > 1 and (trip + plan.seed) % 5 == 0 and not self.force and not hurry then
 		return nil -- now and then nobody has anything to tell
 	end

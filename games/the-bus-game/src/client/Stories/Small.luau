@@ -273,7 +273,7 @@ return function(U: any): any
 			return
 		end
 		if took then
-			self.kit.sound("take_lamp", BusPlan.HAND)
+			self.kit.sound("take_can", BusPlan.HAND)
 		end
 		if now then
 			away(self)
