@@ -132,7 +132,7 @@ All pictures were taken in the running game. Nothing was painted in.
 
 | | |
 |---|---|
-| Kids | hares, snow foxes, hedgehogs, ducklings, cats, mice, owls and frogs, each with parents of the same kind |
+| Kids | hares, snow foxes, hedgehogs, ducklings, cats, mice, owls, frogs and cows, each with parents of the same kind |
 | Grown-ups | Marge on the radio, Lou in the workshop, Arthur Cole the boss, and Nikita, a fake with terrible disguises who only wants to be a bus driver |
 | Dangers | the hitchhiker, somebody tapping at the window, a kitchen fire, a kid in a costume who steals from the bus |
 | Parts to buy | 13, from a bell for 20 coins to a wide door for 360 |
