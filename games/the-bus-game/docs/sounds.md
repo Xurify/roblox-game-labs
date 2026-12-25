@@ -512,6 +512,8 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `say_aft` | Voices | Ride / say aft | a wordless reply | breathy, coo, coo | layered | -35.0 / -23.8 | 16.7 / - | 9/128 @ 0.010053 | 4 | - | pass |
 | `say_hnd` | Voices | Ride / say hnd | a wordless reply | breathy, coo, coo | layered | -35.0 / -23.8 | 16.7 / - | 9/128 @ 0.010053 | 4 | - | pass |
 | `say_boss` | Voices | Ride / say boss | a wordless reply | paper, coo, crayon | layered | -36.2 / -23.6 | 17.2 / - | 14/128 @ 0.009045 | 18 | - | pass |
+| `say_badge` | Voices | Ride / say badge | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
+| `say_qui` | Voices | Ride / say qui | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
 | `say_bolt` | Voices | Ride / say bolt | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
 | `say_brk` | Voices | Ride / say brk | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
 | `say_cpy` | Voices | Ride / say cpy | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
@@ -522,6 +524,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `say_k` | Voices | Ride / say k | a wordless reply | breath, coo | layered | -37.6 / -26.5 | 16.8 / - | 6/128 @ 0.007065 | 8 | - | pass |
 | `say_mch` | Voices | Ride / say mch | a wordless reply | breathy, coo, coo | layered | -37.0 / -25.6 | 17.7 / - | 6/128 @ 0.007592 | 4 | - | pass |
 | `say_mrg` | Voices | Ride / say mrg | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.5 | 16.7 / - | 13/128 @ 0.006151 | 28 | - | pass |
+| `say_roof` | Voices | Ride / say roof | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
 | `say_rad` | Voices | Ride / say rad | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -26.0 | 33.3 / - | 8/128 @ 0.008318 | 28 | - | pass |
 | `say_slp` | Voices | Ride / say slp | a wordless reply | breathy, purr | layered | -40.9 / -32.0 | 16.4 / - | 3/128 @ 0.005509 | 2 | - | pass |
 | `song` | Voices | Everyone responds together | company on a long ride | chorus, chorus, baby | layered | -40.7 / -30.1 | 33.2 / - | 9/128 @ 0.007425 | 0 | - | pass |

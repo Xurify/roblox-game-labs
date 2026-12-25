@@ -39,8 +39,8 @@ boss_tick box_giggle brave_box brave_calm brave_kid brave_mug brave_song crew_sc
 folk_plop folk_puff folk_sigh folk_sneeze folk_splat kid_ask kid_belt kid_board kid_care kid_frozen kid_give kid_help
 kid_home kid_hum kid_in kid_kerb kid_lay kid_lift kid_miss kid_missed kid_murmur kid_off kid_packs kid_shiver
 kid_sneeze kid_sniff kid_snore kid_squabble kid_unbelt kid_warm kid_wet kid_whimper kid_wrong kid_yawn marge_cord
-marge_glass me_scare trainee_helps say_a say_acc say_aft say_bolt say_boss say_brk say_cpy say_dng say_f say_fam say_frz say_hnd say_k say_mch
-say_mrg say_rad say_slp song thief_back thief_gone thief_take
+marge_glass me_scare trainee_helps say_a say_acc say_aft say_badge say_bolt say_boss say_brk say_cpy say_dng say_f say_fam say_frz say_hnd say_k say_mch
+say_mrg say_qui say_roof say_rad say_slp song thief_back thief_gone thief_take
 ]],
 	Signs = [[
 badge_in badge_press badge_touch card_away card_up clock_tick coin counter_stop counter_turn ink map_lamp over

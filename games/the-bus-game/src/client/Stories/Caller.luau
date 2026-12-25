@@ -54,7 +54,8 @@ return function(U: any): any
 		end
 		if d.step == "did" and d.real then
 			call(p.f, "start", "write", 2.4)
-			self.kit.sound(if d.how == "yes" then "boss_tick" else "boss_cross", AT)
+			local pleased = d.how == "yes"
+			self.kit.sound(if pleased then "boss_tick" else "boss_cross", AT)
 			task.delay(3, U.leaves, self, "caller")
 		elseif d.step == "did" and d.how == "yes" then
 			self.kit.sound("boss_tick", AT)

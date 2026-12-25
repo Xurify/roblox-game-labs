@@ -56,7 +56,7 @@ return function(t: any)
 	end
 
 	t.test(
-		"once in a run it is not him and once it is, never before trip 13, never where there is enough to see",
+		"once in a run it is not him and once it is, never before trip 14, never where there is enough to see",
 		function()
 			local both, firsts = 0, { ["false"] = 0, real = 0 } :: { [string]: number }
 			for seed = 1, 200 do
