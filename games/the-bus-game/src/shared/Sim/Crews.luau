@@ -7,7 +7,9 @@ moment later. Used by the tests, by scripts/fair and, as friends, by the tester 
   Crews.play(o) -> result                       a whole run, see there ]]
 local Profile = require("./Profile")
 local Rng = require("./Rng")
+local Kyuti = require("./Kyuti")
 local Run = require("./Run")
+local Stories = require("./Stories") :: any
 
 local Crews = {}
 
@@ -990,7 +992,46 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		end)
 	end
-	-- trip 20: the broken bus of the fakes
+	-- the stories: they do what is asked, and sit down beside Nika
+	local story = (trip :: any).story
+	if story and story.ask then
+		local ask = story.ask
+		local job = if ask == "talk"
+			then nil
+			elseif ask == "visit" then "ride"
+			elseif ask == "slow" or ask == "fork" or ask == "left" or ask == "dark" then nil
+			else ask
+		if ask == "talk" and not story.said[self.user] then
+			for _, r in trip.riders do
+				if r.rider.kid == "kid_53" then
+					local beside = if r.seat % 2 == 1 then r.seat + 1 else r.seat - 1
+					local at = bus.SEATS[beside].at.Position
+					add("story", at, 8.5, function()
+						Bot.go(self, at, 2)
+						Bot.act(self, "use", "seat:" .. beside)
+						sleep(self, 0.8)
+						-- friends disagree now and then
+						Bot.act(self, "use", if self.rng:chance(0.5) then "story:give" else "story:keep")
+						sleep(self, 1.6)
+						Bot.act(self, "use", "stand")
+					end, 1)
+				end
+			end
+		elseif ask == "dark" and trip.lit then
+			add("story", bus.LIGHT_SWITCH.Position, 8.5, function()
+				Bot.go(self, bus.LIGHT_SWITCH.Position)
+				Bot.act(self, "use", "switch")
+			end, 1)
+		elseif job then
+			local at = Stories.where(trip, ask)
+			add("story", at, 8.5, function()
+				Bot.go(self, at, 5)
+				Bot.act(self, "use", "story:" .. tostring(job))
+				sleep(self, 0.4)
+			end, 1)
+		end
+	end
+	-- trip 20: the second bus
 	local wreck = (trip :: any).wreck
 	if wreck and wreck.step == "choose" and phase == "stop" then
 		-- they pull along with whoever has a paw on a lever already
@@ -1128,6 +1169,13 @@ local function driving(self: Bot): (number, boolean)
 		if self.turns and st.at - trip.dist < 170 then
 			to = 0.9
 		end
+	end
+	local story = (trip :: any).story
+	local ask = story and story.ask
+	if ask == "slow" then
+		slow = true
+	elseif ask == "left" or ask == "fork" and Kyuti.wish((trip :: any).lean) ~= "keep" then
+		return -0.6, slow
 	end
 	local s = math.clamp((to - trip.x) * 4, -1, 1)
 	return if math.abs(s) < 0.15 then 0 else s, slow

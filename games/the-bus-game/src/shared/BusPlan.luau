@@ -195,6 +195,7 @@ BusPlan.FIX = {
 -- trip 20: where one stands to fix the broken bus of the fakes: its nose, the wing on this side, its tail
 BusPlan.MEND = { v3(24, -1.5, -34), v3(24, -1.5, -20), v3(24, -1.5, -5) }
 BusPlan.LOO = v3(27, -1.5, -5) -- in front of the door of the little house at a petrol station
+BusPlan.MARGE = v3(27, -1.5, -41) -- in the hall, in front of the corner window of her glass box
 BusPlan.PETROL = v3(16, -1.5, 7.25) -- the foot of the pump at a petrol station
 BusPlan.CREW_OUT = { v3(15, -1.5, -10), v3(15, -1.5, -22), v3(19, -1.5, -8), v3(19, -1.5, -24) } -- where a simulated crew waits outside
 

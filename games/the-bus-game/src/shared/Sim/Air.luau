@@ -2,9 +2,11 @@
 --[[ Air: what there is to do only in the air (trips 16 to 20). A piece of Sim/Trip: H is what Trip lends it.
 Kids float up. Whoever sits quietly rises out of the seat and hangs under the ceiling until somebody pulls it down by its foot, one
 short hold. Nobody comes: after a while it bumps its head and drops into its seat, frightened. A fake never floats.
-Trip 20: the broken school bus of the fakes. Three things to fix, one hold each. The fakes work on it too, slowly, so it is always
-finished. Then the crew decides with a lever (Sim/Fakes): everybody from the Lost and Found box gets on and it flies home, or they stay. ]]
+Trip 20: the second bus, a year in the rain. Three things to fix, one hold each. The fakes work on it too, slowly, so it is always
+finished. Then the crew decides with a lever (Sim/Fakes): everybody from the Lost and Found box gets a real card and rides home with us,
+or goes with the ship. ]]
 local Fakes = require("./Fakes") :: any
+local Stories = require("./Stories") :: any
 
 return function(H: any): any
 	local Air: any = {}
@@ -113,7 +115,7 @@ return function(H: any): any
 			if left == 0 then
 				w.step, w.since = "choose", self.t
 				Fakes.begin(w)
-				w.force = if self.on.stories then nil else "home" -- switched off: as it always was
+				w.force = if self.on.stories then nil else Stories.SHIP -- switched off: as it always was
 				H.tell(self, "wreck", { step = "choose" })
 				H.say(self, "t20_aln_03", "wreck")
 			elseif self.t - w.since > self.tune.MEND_SELF * (Air.MENDS - left + 1) then
@@ -127,19 +129,28 @@ return function(H: any): any
 		elseif w.step == "choose" then
 			local how = Fakes.step(self, H, w, dt)
 			if how then
-				w.step, w.since, w.how = if how == "home" then "boards" else "stays", self.t, how
+				local ship = how == Stories.SHIP or how == "home"
+				w.step, w.since, w.how = if ship then "boards" else "stays", self.t, how
 				self.holds["fakes:1"], self.holds["fakes:2"] = nil, nil
 				self.fakes = how
 				H.tell(self, "wreck", { step = "chosen", how = how })
 				H.tell(self, "wreck", { step = w.step })
-				if how == "stay" then
-					self.guests = 2
-					H.tell(self, "story", { step = "guests", id = "fakes", n = 2 })
+				-- the first of them is Benno: somebody has just called him, so he comes with us in any case
+				self.guests, self.benno = if ship then 1 else 2, true
+				H.tell(self, "story", { step = "guests", id = "fakes", n = self.guests, benno = true })
+				w.calls = Stories.calls(self)
+				if not ship then
 					H.say(self, "t20_end_b1", "wreck")
 					decided(self)
 				end
 			end
-		elseif w.step == "boards" and self.t - w.since > self.tune.WRECK_BOARDS then
+		end
+		local call = w.calls and w.calls[1]
+		if call and self.t - w.since > call[1] then
+			table.remove(w.calls, 1)
+			H.say(self, call[2], call[3])
+		end
+		if w.step == "boards" and self.t - w.since > self.tune.WRECK_BOARDS then
 			w.step, w.since = "flies", self.t
 			H.tell(self, "wreck", { step = "flies" })
 			H.say(self, "t20_end_a" .. self.rng:int(1, 2), "wreck")

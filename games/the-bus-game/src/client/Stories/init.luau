@@ -631,7 +631,7 @@ function Stories.wreck(self: any, d: any)
 	if d.step == "choose" then
 		self.kit.sound("lever_ready", SPOTS.levers[1])
 	elseif d.step == "chosen" then
-		local stamps = d.how == Rules.STAY
+		local stamps = d.how == Rules.BACK
 		self.kit.sound(if stamps then "signs_stamp" else "trouble_done", SPOTS.levers[1])
 	end
 end

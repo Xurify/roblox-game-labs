@@ -173,6 +173,11 @@ function Run.prepare(self: Run)
 		nikita = kept.nikita,
 		stories = kept.steps,
 		fakes = kept.fakes,
+		lean = kept.lean,
+		choice = kept.choice,
+		-- a sighting of the last trip can still be told to Marge
+		saw = if old and old.finished then (old :: any).saw else nil,
+		lastly = if old and old.finished then (old :: any).lastly else nil,
 		gift = self.gift,
 		after = old and old.finished and old.plan.trip or nil,
 		homes = if old and old.finished then #old.home else 0,
@@ -371,6 +376,9 @@ function Run.begin(self: Run, stage: number)
 	self.missing, self.friends, self.fuel = {}, {}, nil
 	self.trip.driver = nil
 	self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil
+	if stage == 1 then
+		Stories.again(self.list, self.changed)
+	end
 	Run.prepare(self)
 	tell(self, "phase", { phase = "workshop", leg = 0, since = self.now })
 	all(self)

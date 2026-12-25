@@ -119,12 +119,19 @@ function Town.airy(rider: any): boolean
 end
 -- does anybody ride today who needs the jug? Server and screens ask the same plan, so the jug is there for both or for none.
 -- Fakes count like everybody: who they are must not show in this either
+-- On the trips under water the bowls of the fish sink. Whoever comes from the dock before that has a full one and wishes what all wish
+function Town.thirsty(trip: number): boolean
+	return trip >= 11 and (trip < 16 or trip > 20)
+end
 function Town.wet(plan: any): boolean
 	if not plan or plan.all then
 		return false
 	end
 	if plan.guest then
 		return true -- the tester panel put a fish on the bus
+	end
+	if not Town.thirsty(plan.trip) then
+		return false
 	end
 	for _, l in plan.legs do
 		for _, w in l.stop and l.stop.waiting or {} do
