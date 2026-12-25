@@ -128,3 +128,57 @@ All words of the four stories are written (`copy.md`, section 10). None of the f
 - The family is called Kyuti everywhere, never Keller.
 - Lana's folded ears have room in her bowl since 2026-12-25 (`feat/bus-keller-family`, 52393f77), measured by `tests/bowl.spec.luau`. Keep that test when joining.
 - The seats are those of a private school (the owner, 2026-12-25): `feat/bus-school-seats` replaces `Inside/Benches` with leather chairs and adds a light in the arm to the heating glow. Take its version of `Benches.luau`; keep what others added to `Switches.luau`.
+
+## Revamp of the bus (2026-12-25)
+Pictures: `docs/pictures/revamp/`. Drawn, not built.
+- **The owner loves the outside of the bus and the driver's corner as they are** (yellow, cream and green, the scalloped hem, chalk drawings, the plaster; blankets, frog, cactus, toy bus). Do not change them.
+- **The owner said "whatever makes sense" (2026-12-25) to building the revamp with green seats, the hatch and the toy lever.** They are built right after the combined version. The blimp: **"yes I want a blimp"** (the owner, 2026-12-25). It comes after the revamp. The vehicles are explained in `vehicles.md`.
+- *My proposal, accepted:* wood panels with a thin gold line instead of the plain orange wall, cream curtains, a small flat reading light at every window, warm light along the edge of the ceiling that gets warmer when all kids are content, green leather instead of navy.
+- **The owner:** the round hatch at the back needs something to do. Today it only opens by itself when a late friend is pulled aboard; nobody can use it. *My proposal:* turn the wheel, open it, throw the rope to a kid who missed the bus. One alone pulls slowly, two pull fast. Fish kids leave through it under water, as `design.md` planned. Left open, wind and rain come in; a fake may open it.
+- **The owner does not understand the lever beside the driver, above all the black board.** It switches between driving, boat and submarine. *My proposal:* no board; a low wooden chest with three toys (bus, boat, submarine), the lever points at the one that is on. Until the water comes for the first time a cloth lies over it.
+- **The owner asked about the other ships and about a blimp.** *Built:* boat (floats, trips 6 to 10), submarine (seals round the windows, periscope, two screws, fins, trips 11 to 15), wings made of ladders, umbrellas and raincoats (trips 16 to 20). It is always the same bus, so a revamp of the inside shows in all of them. *Not built:* a blimp; no file of the game mentions one. The hot-air balloon in the valley is only scenery.
+- *My proposal, only the details are open:* the blimp comes after the wings, from trip 21 on: Lou sews it from raincoats and curtains, the bus hangs under it. Jobs for a crew: feed the burner, let gas out, patch a hole, throw luggage off to rise. Slow and quiet, a place for the kids to look down. Pictures: `blimp-idea.jpg`, `submarine-inside-idea.jpg` (ideas), `submarine-now.jpg` and `submarine-back-now.jpg` (our model as built, the sea around it only drawn).
+- **Decided by the owner (2026-12-25): the blimp replaces the wings** on trips 16 to 20. Boat and submarine stay. The sky town, the floating kids and trip 20 stay. From trip 21 on all four come in turn. This replaces the idea of a blimp only from trip 21 on.
+- **Decided by the owner (2026-12-25): "Again" starts at the stage the crew was in when it lost,** not at the trip the run began with. Lost on trip 8: again from trip 6. (`Run.act`, topic `again`.)
+- **The owner was confused by the flood as "the story".** The game is about bringing kids home, on every trip and in every vehicle. The rising water is only the reason why the way home changes. Say it in this order in the guide and in the game.
+
+## The start of the game (2026-12-25)
+Pictures: `docs/pictures/start/`. The stage screen is a drawing with our real bus model, not built.
+- **The owner:** "We should improve and revamp the look of this screen", the choice of stages. *My proposal:* five tall pictures fill the whole screen, one town seen five times: dry, flooded, under water, in the sky, all of them. The chosen one opens wide with one plain line and Drive. Locked ones are grey, with a lock and what to finish. The bus in them is our own model, so nothing has to be uploaded.
+- **The owner:** "make sure the game loads almost instantly". Measured before in the lab: 12.8 to 14.2 s until the title is ready. The time goes into carving and baking hundreds of meshes at every start. *My plan:* (1) title and buttons at once over a drawn picture, the world is built behind it; (2) only what the first minute shows is built first; (3) look into uploading finished meshes once (`AssetService:CreateAssetAsync` makes a Mesh asset from an EditableMesh), so that nobody carves them again. That needs the owner's account and yes, and it would change the rule "no asset ids".
+- **The owner:** the cat on the wall "looks so weird". Rebuilt on `fix/bus-wall-cat`: one smooth body, large round head, no neck, soft ears, dark eyes.
+- **The owner asked whether we need a lobby like Animal Hospital.** Roblox gives servers, invites, chat and the transport between servers. The place itself, the groups and sending a group off are ours to build. We have none: today up to four people whom Roblox puts on one server share one bus. *Accepted by the owner ("Sure. Just get this all to the finish line"):* the bus depot, evening, a row of buses with their doors open. A bus is the group: step in, 2 of 4 shows over the door, sit down and it drives off to a server of its own.
+
+## Picture review, to fix after the combined version (2026-12-25)
+From [PR #64](https://github.com/Xurify/roblox-game-labs/pull/64), `docs/reviews/2026-12-25-picture-review.md` on its branch. Several pictures were drawn outside Studio or on branches before the merge, so look at each one in the combined version first.
+- [ ] Shark parents: upper arms look detached from the shoulders; the mother's hand goes into Bo's cap
+- [ ] Lana's card portrait shows a brown hare, she is cream with blue overalls. An honest kid would look like a fake
+- [ ] Lana puts on her bowl: bowl and scarf turn over in front of her face
+- [ ] Cheek fins of the sharks reach through the glass (the owner: fins stay inside the bowl)
+- [ ] Two goldfish look nearly the same, two brown hares as well
+- [ ] Drawing time: floating hedgehog, pencil box goes into the neighbour. Also check it against the new armrest
+- [ ] Seats: duckling's bag goes through the backrest, hedgehog at the window faces the wall
+- [ ] Benno stands twice at the farm; the walkie-talkie goes into Nika's scarf; the pilot's arm
+- [ ] Cap colours that are hard to tell apart: 90/35, 41/84, 58/63
+- [ ] Caps on all kids and cards, and house numbers on all doors, in the one new style
+
+## To the finish line (2026-12-25)
+**The owner:** "Just get this all to the finish line without having to constantly ask me. Let me know when things are ready to test finally". So: decide, write it down, go on, and speak up when there is a version to play. Still not without a yes: merging into `main`, publishing, anything on the owner's Roblox account.
+Four jobs at the same time, briefs in `docs/briefs/`: `inside-revamp`, `blimp`, `start`, `picture-faults`. Then joined into `test/bus-all-together`, played in the hidden Studio, copied to PLAY.
+
+## Stage screen and endless trips (2026-12-25, 8:40)
+**Decided by the owner:** the first drawing of the stage screen is "a great start, but we can make it much much better". On endless shifts in another game: "I kinda like this concept that they do. How can we use and learn from this for our game?"
+
+![Stage screen, second drawing](pictures/start/stage-bus.jpg)
+![All of them](pictures/start/stage-all.jpg)
+
+**My proposal, being built** (`briefs/start.md`, `briefs/endless.md`):
+- [ ] Five pictures of our own town made of our own models: evening light, shadows, reflection. Narrow: the bus comes at you; chosen: it turns and the picture opens.
+- [ ] Big trip on every fifth trip for ever (25, 30, 35 ...), taking turns; the next five trips on the board at the depot.
+- [ ] Quiet trips between big ones; harder in steps that level off.
+- [ ] A person hands over each new tool, no window with text.
+- [ ] Stories have a first and a last trip. Nika's family to about 20, then small ones of 3 to 5 trips.
+- [ ] Best trip on the slip at the end and on the stage screen; a painted number on the bus every ten trips.
+
+**Already there:** no last trip, one new thing a trip, big storm on every fifth trip, surprises from 21.
+**Not taken over:** only more and denser trouble for ever, and starting from the first shift again each time (we have stages).

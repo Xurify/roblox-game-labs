@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf8><style>
+@font-face{font-family:D;src:url(file:///E:/t3-worktrees/roblox-game-labs/bus-checklist/games/the-bus-game/manual/fonts/DenkOne.woff2)}
+*{box-sizing:border-box;margin:0}body{width:100vw;height:100vh;overflow:hidden;font-family:D;color:#fff6e2;background:#241a3c}
+#r{position:absolute;inset:0;display:flex;gap:.55vh}
+.p{position:relative;flex:1;overflow:hidden;background-size:cover;background-position:50% 50%}.p.on{flex:3.4}
+.p::after{content:"";position:absolute;inset:auto 0 0;height:36%;background:linear-gradient(#241a3c00,#241a3ccc 78%)}.p:not(.on)::before{content:"";position:absolute;inset:0;background:#241a3c;opacity:.16}
+.p.lock{filter:none}.p.lock .im{filter:saturate(.22) brightness(.56)}
+.im{position:absolute;inset:0;background-size:cover;background-position:50% 50%}
+.t{position:absolute;z-index:2;left:0;right:0;bottom:5.2vh;text-align:center}.t small{display:block;font-size:2.5vh;color:#ffd48a;white-space:nowrap}.t b{display:block;font-weight:400;font-size:3.9vh;line-height:1.15;white-space:nowrap}
+.on .t{text-align:left;left:4.4vh;right:4.4vh;bottom:4.6vh}.on .t small{font-size:3.1vh}.on .t b{font-size:9.4vh;line-height:1.02}.on .t p{font-size:3vh;line-height:1.3;margin:.5vh 0 2.2vh;white-space:nowrap}
+.go{display:inline-block;background:#d64a38;border-bottom:.8vh solid #a93527;border-radius:2.2vh;font-size:4.8vh;padding:1.2vh 7vh 1vh}
+.pad{position:absolute;z-index:2;left:50%;top:44%;width:8vh;height:8vh;transform:translate(-50%,-50%)}
+.back{position:absolute;z-index:3;left:3vh;top:3vh;background:#241a3cd9;border-radius:1.6vh;font-size:3vh;padding:1.1vh 2.8vh 1vh}
+.ph .on .t p{font-size:4.4vh}.ph .t b{font-size:4.6vh}.ph .t small{font-size:3.9vh}.ph .on .t small{font-size:4.2vh}.ph .p.on::after{height:58%}.ph .on .t b{font-size:11vh}.ph .go{font-size:6.6vh;padding:2.6vh 9vh 2.2vh}.ph .back{font-size:4.6vh;padding:4.4vh 4vh 3.8vh;top:2.4vh;left:2.4vh}.ph .p.on{flex:3.1}
+</style><div id=r></div><div class=back>Back</div><script>
+const q=new URLSearchParams(location.search),on=+q.get('on'),open=+(q.get('open')||5),ph=innerHeight<500;if(ph)document.body.className='ph';
+const T=[['Trips 1 to 5','Bus','The streets are dry. Bring the kids home.'],['Trips 6 to 10','Boat','The streets are flooded. Plug the leaks.'],['Trips 11 to 15','Submarine','The houses are under water. Shut every window.'],['Trips 16 to 20','Blimp','The houses are in the sky. Keep the burner lit.'],['Trip 21 on','All of them','Every trip has a surprise.']];
+r.innerHTML=T.map((t,i)=>{const o=i==on,L=i>=open;return`<div class="p ${o?'on':''} ${L?'lock':''}"><div class=im style="background-image:url(t${i}-${o?(ph?'phone':'wide'):'slim'}.jpg)"></div>${L?'<svg class=pad viewBox="0 0 40 40"><path d="M12 19v-6a8 8 0 0116 0v6" fill="none" stroke="#fff6e2" stroke-width="4"/><rect x="7" y="18" width="26" height="19" rx="5" fill="#fff6e2"/><circle cx="20" cy="27" r="3.2" fill="#241a3c"/></svg>':''}<div class=t>${o?`<small>${t[0]}</small><b>${t[1]}</b><p>${t[2]}</p><span class=go>Drive</span>`:`<b>${t[1]}</b><small>${L?'Finish trip '+i*5:t[0]}</small>`}</div></div>`}).join('')</script>
