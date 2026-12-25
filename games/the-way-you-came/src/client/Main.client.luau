@@ -141,6 +141,17 @@ local HEARD: { [string]: string } = {
 	strain = "strain",
 	mend = "mend",
 	roll = "yarn",
+	clap = "clap",
+	lift = "lift",
+	lower = "lower",
+	grab = "grab",
+	glass = "glass",
+	hint = "hint",
+	train = "train",
+	turn = "turn",
+	yes = "yes",
+	no = "no",
+	press = "press",
 }
 
 local function surface(x: number, z: number): string
@@ -284,6 +295,8 @@ local function onPorch(fade: number)
 	got, found = {}, {}
 	back = false
 	Watch.path = {}
+	Watch.freed, Watch.strayed = false, false
+	Watch.danced = 0
 	Watch.state = "in"
 	Hud.reset()
 	Hud.show(true)
@@ -491,13 +504,26 @@ end
 
 -- ---------------------------------------------------------------- what the server says
 local handlers: { [string]: (any) -> () } = {}
+-- you walk through a passage: body and eyes at once, so that both see the same as before
+local function warp(a: CFrame, b: CFrame)
+	local r = Hands.root()
+	local cam = workspace.CurrentCamera
+	if r then
+		local by = b * a:Inverse()
+		local speed = by:VectorToWorldSpace(r.AssemblyLinearVelocity)
+		local character = r.Parent :: Model
+		character:PivotTo(by * character:GetPivot())
+		r.AssemblyLinearVelocity = speed
+		cam.CFrame = by * cam.CFrame
+	end
+end
 handlers.hello = function(d: any)
 	Watch.profile = d.profile
 	people = d.players or people
 	Settings.set(d.profile.settings)
 	Hands.speed = Settings.values.look
 	Hud.captions = Settings.values.captions
-	Sound.volume(if Settings.values.sound then 1 else 0)
+	Sound.volume(Settings.values.volume, Settings.values.music)
 	if Watch.state == "title" then
 		toTitle(nil)
 	end
@@ -538,9 +564,12 @@ handlers.night = function(d: any)
 		gifts = p.gifts,
 		strength = Settings.values.scary,
 		reduced = GuiService.ReducedMotionEnabled,
+		block = d.block == true,
 	})
+	Watch.lifted = d.block ~= true
 	world = w
 	Watch.world = w
+	w.warp = warp
 	w.on = function(what: string, pos: Vector3?)
 		local name = HEARD[what]
 		if name and (Watch.state == "in" or (what == "roll" and Watch.state == "choose")) then
@@ -583,7 +612,7 @@ handlers.again = function()
 	Watch.began = nil
 	if Watch.state == "in" then
 		-- out without the person, or Start over
-		Hud.cut(1)
+		Hud.cover()
 		onPorch(0.35)
 	end
 end
@@ -709,6 +738,9 @@ handlers.wait = function()
 	local w = world :: World.World
 	local mine = fresh and fresh.by == me.UserId
 	local was = Watch.state
+	local freed = Watch.freed
+	Watch.freed, Watch.strayed = false, false
+	w.dimTo = 0
 	Watch.state = "choose"
 	Settings.inside(false)
 	Hands.free(false)
@@ -722,11 +754,20 @@ handlers.wait = function()
 		Caught.stop()
 		task.wait(0.15)
 	end
-	if mine or not fresh then
+	if freed then
+		-- through the right door: now it is the real garden
+		Hud.cover()
+		arrived()
+		local r = Hands.root()
+		local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
+		Hands.face(at + v3(0, 1.5, 0), at + v3(-3, -1, -10))
+		Porch.begin(w, true)
+		Hud.fade(0, 0.35)
+	elseif mine or not fresh then
 		Porch.begin(w, mine == true)
 	else
 		-- a friend was faster: you stand beside them now
-		Hud.cut(1)
+		Hud.cover()
 		arrived()
 		local r = Hands.root()
 		local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
@@ -810,6 +851,59 @@ end
 handlers.trap = function(d: any)
 	Watch.log(if d.snapped then "snapped" else "trap", d)
 end
+handlers.dance = function(d: any)
+	if d.owner == me.UserId then
+		Watch.danced += 1
+		Hands.dance()
+		Sound.play("dance")
+	end
+	Watch.log("dance", d.owner)
+end
+handlers.lift = function(d: any)
+	Watch.lifted = true
+	Watch.log("lift", d.by)
+end
+local silvered = false
+-- you stand somewhere else
+handlers.loop = function(d: any)
+	Watch.log("loop", d)
+	if d.who ~= me.UserId then
+		return
+	end
+	Watch.strayed = d.on
+	if d.walk then
+		return -- through a passage: nothing to hide
+	end
+	local glass = not d.on and plan.loop.kind == "mirrors"
+	if glass then
+		Hud.silver(1)
+	else
+		Hud.cover()
+	end
+	Hud.marker(nil)
+	Sound.play("blink")
+	if not d.on and plan.loop.kind == "doors" and world and (world :: any).carrying then
+		Watch.freed = true -- out at last: "wait" does the rest
+		return
+	end
+	local to = v3(d.x, 0, d.z)
+	local t0 = os.clock()
+	while os.clock() - t0 < 1 do
+		local p = here()
+		if p and flat(p - to).Magnitude < 5 then
+			break
+		end
+		RunService.Heartbeat:Wait()
+	end
+	local w = world :: World.World
+	local eye = w.origin + v3(d.x, 4.5, d.z)
+	Hands.face(eye, eye + v3(-math.sin(d.yaw), -0.06, -math.cos(d.yaw)) * 10)
+	if glass then
+		Hud.clear(0.7)
+	else
+		Hud.fade(0, 0.4)
+	end
+end
 handlers.lever = function(d: any)
 	Watch.log("lever", d.k)
 end
@@ -857,14 +951,20 @@ tell.OnClientEvent:Connect(function(topic: string, data: any)
 end)
 
 -- ---------------------------------------------------------------- the one button
-Hands.onUse = function()
-	if Watch.target and Watch.state == "in" then
-		ask:FireServer("use", Watch.target)
-		Watch.log("use", Watch.target)
+local function use(what: string?)
+	if what and Watch.state == "in" then
+		ask:FireServer("use", what)
+		Watch.log("use", what)
 	end
 end
+Hands.onUse = function()
+	use(if Watch.target ~= "dance" then Watch.target else nil)
+end
+Hands.onDance = function()
+	use(if Watch.lifted and Watch.began then "dance" else nil)
+end
 Hud.onUse = function()
-	Hands.onUse()
+	use(Watch.target) -- the thumb button does what it shows
 end
 
 local function aim(w: World.World, p: Vector3)
@@ -882,9 +982,27 @@ local function aim(w: World.World, p: Vector3)
 		-- on the trap in your hand: the footprint it goes to is often below the picture
 		at, what, held = w.handAt, "trap", true
 	end
+	local little = w.little
+	if not what and little and not Watch.lifted and p.Z > 0.5 then
+		-- the first thing to do: you see from the door where
+		at = little.at + v3(0, 0.7, 0)
+		what = if little.near then "lift" else nil
+	end
+	if not what and Watch.lifted and Watch.began and p.Z > 0.5 then
+		what = "dance"
+		if little and little.near and Watch.danced == 0 then
+			at = little.at + v3(0, 1.1, 0)
+		end
+		-- night 10: here the one in front of you danced
+		local room = w.elsewhere and w.elsewhere.room
+		if room and room.prompt then
+			at = room.prompt
+		end
+	end
 	Watch.target = what
-	Hud.marker(at, what, held)
-	Hud.use(what)
+	local icon = if what == "lift" or (at and not what) then "hand" else what
+	Hud.marker(at, icon, held)
+	Hud.use(if what then icon else nil)
 end
 
 -- ---------------------------------------------------------------- every frame
@@ -930,6 +1048,24 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	-- while you look at the doll that has you, it stands still
 	if w and (Watch.state ~= "caught" or t > stillTill) then
 		w:step(now(), dt)
+		local e = w.elsewhere
+		local ride = e and e.inside and e.room and e.room.put
+		if ride then
+			-- on the toy train: it takes the body, the eyes stay free
+			if r then
+				r.CFrame = CFrame.new(ride.X, r.Position.Y, ride.Z) * r.CFrame.Rotation
+				r.AssemblyLinearVelocity = Vector3.zero
+			end
+		end
+		if e and e.inside and e.silver > 0 then
+			Hud.silver(e.silver)
+			silvered = true
+		elseif silvered then
+			silvered = false
+			if not (e and Watch.strayed == false) then
+				Hud.silver(0)
+			end
+		end
 	end
 	if w and Watch.state == "out" and not Porch.isOn() then
 		Hands.body(true) -- seen from the garden
@@ -946,7 +1082,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			end
 		end
 		local began = Watch.began
-		if began and p.Z > -1 then
+		if began and p.Z > -1 and not Watch.strayed then
 			local s = w.now - began
 			local last = Watch.path[#Watch.path]
 			if not last or s - last[1] >= 0.1 then
@@ -1047,11 +1183,14 @@ end)
 Settings.changed = function(v)
 	Hands.speed = v.look
 	Hud.captions = v.captions
-	Sound.volume(if v.sound then 1 else 0)
+	Sound.volume(v.volume, v.music)
 	if world then
 		Night.mood(world.built.mood, v.scary, plan.dark)
 	end
 	ask:FireServer("settings", v)
+end
+Settings.heard = function(v)
+	Sound.volume(v.volume, v.music)
 end
 Settings.onPause = function(on)
 	ask:FireServer("pause", on)
@@ -1113,7 +1252,7 @@ Sewing.sound = function(cue: string)
 	end
 end
 
-Hud.cut(1)
+Hud.shut()
 Sewing.load()
 task.spawn(Night.load)
 task.spawn(Pictures.load)

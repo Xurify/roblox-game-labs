@@ -242,6 +242,10 @@ local function room(b: Built, r: any)
 	local into = Instance.new("Folder")
 	into.Name = r.kind .. "_" .. r.id
 	b.rooms[r.id] = into
+	if r.bare then
+		return -- client/Rooms builds it
+	end
+	local high = r.tall or H
 	local W, D = r.w * 10, r.d * 10
 	local mid = o * cf(r.x * 10 + W / 2, 0, r.z * 10 + D / 2)
 	local paper = Patterns.paper(house.papers[1 + (if r.kind == "hall" then 0 else r.id) % #house.papers])
@@ -279,7 +283,19 @@ local function room(b: Built, r: any)
 			local p = s.cf:PointToObjectSpace(v3(house.start.x, 0, 0))
 			table.insert(gaps, { x = p.X, half = 2.2, low = 0, high = 7.7, what = "door", ref = nil })
 		end
-		wall(b, into, o * s.cf, s.len, gaps, paper, 0, H)
+		local loop = house.loop
+		if loop and loop.kind ~= "mirrors" and r.id == loop.room and s.face == 0 then
+			s.cf += v3(0, 0, 10) -- the passages lie behind it
+			for _, e in loop.exits do
+				local p = s.cf:PointToObjectSpace(v3(e.x, 0, e.z))
+				table.insert(gaps, { x = p.X, half = 2.2, low = 0, high = 7.7, what = "door", ref = nil })
+			end
+		end
+		if loop and r.id == loop.room and s.face == 2 then
+			s.cf -= v3(0, 0, 10)
+			table.insert(gaps, { x = 0, half = 2.2, low = 0, high = 7.7, what = "door", ref = nil })
+		end
+		wall(b, into, o * s.cf, s.len, gaps, paper, 0, high)
 	end
 	-- floor and ceiling
 	local f = part(into, v3(W, 1, D), mid * cf(0, -0.5, 0), m.floor, Mat.Wood, true)
@@ -290,7 +306,7 @@ local function room(b: Built, r: any)
 	else
 		Make.texture(f, Enum.NormalId.Top, Patterns.boards(), 7, m.floor)
 	end
-	part(into, v3(W, 1, D), mid * cf(0, H + 0.5, 0), m.ceiling, Mat.Plaster, true)
+	part(into, v3(W, 1, D), mid * cf(0, high + 0.5, 0), m.ceiling, Mat.Plaster, true)
 	local cx, cz = r.x * 10 + W / 2, r.z * 10 + D / 2
 	if r.kind == "hall" then
 		local along = W >= D
@@ -335,6 +351,29 @@ local function room(b: Built, r: any)
 		pace()
 	end
 	into.Parent = b.folder
+end
+
+-- The same room as somebody else would have it: other colours, other paper, everything in the same place. Not in the world.
+function Build.look(self: Built, r: any, mood: string, shift: number): { Instance }
+	local house = table.clone(self.house)
+	house.papers = {}
+	for i = 1, #self.house.papers do
+		house.papers[i] = self.house.papers[(i - 1 + shift * 2) % #self.house.papers + 1]
+	end
+	local away = Instance.new("Folder")
+	local b: Built = setmetatable({
+		folder = away,
+		house = house,
+		origin = self.origin,
+		mood = Moods[mood] or self.mood,
+		lamps = {},
+		rooms = {},
+		frames = {},
+		strength = 1,
+		rugs = {},
+	}, Build) :: any
+	room(b, r)
+	return b.rooms[r.id]:GetChildren()
 end
 
 -- The tall furniture that makes a hall narrow: pieces side by side, their fronts to the aisle.

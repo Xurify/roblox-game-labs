@@ -48,6 +48,8 @@ Wear headphones.
 - Red footprints: a doll is about to step there. White footprints: you walked there, so a doll will too.
 - The front door is locked. It only opens when a doll comes in. Listen for the knock, step aside, let the doll in, then slip out. You have about four seconds.
 - Red light from a crack in the floor: two of your dolls will meet there in a few seconds and break each other. That pays buttons, three times a trip, and so does passing one closely.
+- The button dances when there is nothing else to use. Your dolls dance on the same spot later.
+- The house lies to you. The dolls and the red footprints never do.
 - A mousetrap goes on your own footprints. The next doll that steps there breaks, and that pays too.
 - A lever opens the gate for 6 seconds. Your dolls pull it again when they get there, and that is how you get back out.
 - Out with somebody: they are safe for good. Now choose. "Stop" puts your buttons into the jar. "One more" sends you back into the same house for the next person, who pays more. Your dolls keep walking, and there are more of them.
@@ -63,6 +65,7 @@ Every person you save gives you something to wear. Your dolls wear it too.
 | Walk | WASD | Left stick | Left thumb |
 | Look | Mouse, or left and right arrow | Right stick | Drag on the right |
 | Set the trap, pull the lever | E | X or A | The round button |
+| Dance | Q | Y | The round button |
 | One more, Stop | E, Q | A on the button | The buttons |
 | Pause and settings | Tab or P | Select | The pause button |
 

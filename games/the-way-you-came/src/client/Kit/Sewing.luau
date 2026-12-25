@@ -61,8 +61,11 @@ end
 function Sewing.pad(): boolean
 	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 end
--- What the use key is called right now; "" on touch.
-function Sewing.key(): string
+-- What the key is called right now, to use something or to dance; "" on touch.
+function Sewing.key(what: string?): string
+	if what == "dance" then
+		return if Sewing.touch() then "" elseif Sewing.pad() then "Y" else "Q"
+	end
 	return if Sewing.touch() then "" elseif Sewing.pad() then "X" else "E"
 end
 -- With a gamepad something has to be chosen before A does anything.
@@ -357,6 +360,17 @@ local ICONS: { [string]: () -> { Layer } } = {
 			{ d = line({ 16, 21, 23, 9 }, 3.6), c = ink },
 			{ d = disc(23.4, 8.4, 4.4), c = ink },
 			{ d = disc(22.4, 7.4, 1.4), c = Sewing.goldLight },
+		}
+	end,
+	dance = function()
+		-- somebody with both arms up
+		return {
+			{ d = disc(16, 7, 3.9), c = ink },
+			{ d = line({ 16, 13, 15, 20 }, 5.4), c = ink },
+			{ d = line({ 16, 13.4, 8.5, 11, 5.6, 4.6 }, 3), c = ink },
+			{ d = line({ 16, 13.4, 23, 12, 26.6, 6 }, 3), c = ink },
+			{ d = line({ 15, 20, 10, 24, 11, 29.4 }, 3.2), c = ink },
+			{ d = line({ 15, 20, 21.6, 22, 20.6, 28.6 }, 3.2), c = ink },
 		}
 	end,
 	paint = function()
@@ -758,7 +772,7 @@ function Sewing.load()
 	do
 		want(k, function() end)
 	end
-	for _, k in { "pause", "settings", "again", "trap", "lever", "hand", "ring", "thimble", "locket" } do
+	for _, k in { "pause", "settings", "again", "trap", "lever", "hand", "dance", "ring", "thimble", "locket" } do
 		Sewing.need(k)
 	end
 	for name, colour in Sewing.people do
@@ -1265,7 +1279,7 @@ function Sewing.setCoat(b: ImageButton, icon: string, gold: boolean?)
 	end
 	i.Visible = ICONS[icon] ~= nil
 	if ICONS[icon] then
-		local own = icon == "trap" or icon == "lever" or icon == "hand" -- drawn in navy, for gold buttons
+		local own = icon == "trap" or icon == "lever" or icon == "hand" or icon == "dance" -- drawn in navy, for gold buttons
 		local s = b.Size.X.Offset * (if own then 0.6 else 0.46)
 		i.Size = UDim2.fromOffset(s, s)
 		i.ImageColor3 = if gold and not own then ink else WHITE

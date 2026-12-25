@@ -13,7 +13,11 @@ local Watch = {
 	trips = {} :: { any }, -- everybody you went in for tonight, in order: { name, colour, x, z, most }
 	began = nil :: number?, -- server time of your first step into the house
 	path = {} :: { { number } },
-	target = nil :: string?, -- what the one button would do: "lever", "trap"
+	target = nil :: string?, -- what the one button would do: "lever", "trap", "dance"
+	lifted = false, -- night 1: the crate in the first doorway is gone
+	strayed = false, -- nights 2 and 3: you are in the room that is not part of the house
+	freed = false, -- night 2: through the right door, on your way out
+	danced = 0, -- how often you danced tonight
 	testing = false, -- the tester list is open and has the mouse
 	beats = {} :: { { t: number, what: string, detail: any } },
 }

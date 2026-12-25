@@ -17,6 +17,7 @@ Every asset number in the game is in this file. docs/sounds.md says what each on
 
 Names. You: boards, rug, tiles, creak. Dolls: doll (step), windup, tick, pass (close pass), break, crash.
 The floor before a crash: strain, mend. Front door: knock, open, shut, lock. Gate: lever, yarn, gateup, gatedown, gateshut. Trap: trapget, trapset, snap.
+The lies: dance, clap (a doll dances), lift, lower (the lid of the house), grab, blink, glass, hint.
 Finds: button, treasure, person, jar, jarone, gift. Ends: caught, out, star1, star2, star3. Interface: press, click, tape.
 ]]
 local RunService = game:GetService("RunService")
@@ -489,6 +490,75 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 		},
 	},
 
+	-- a few steps on the spot and four tines of the music box; "clap" is the same from a doll, all wood
+	dance = {
+		gap = 0.5,
+		layers = {
+			{ s = "noteE5", vol = 0.3 },
+			{ s = "noteB5", vol = 0.26, at = 0.29 },
+			{ s = "noteG5", vol = 0.28, at = 0.57 },
+			{ s = "noteE6", vol = 0.28, at = 0.86 },
+			{ s = "noteE5", vol = 0.26, at = 1.14 },
+			{ s = "noteB5", vol = 0.24, at = 1.43 },
+			{ s = "noteG6", vol = 0.26, at = 1.71 },
+			{ s = "cloth", vol = 0.3, at = 0.05 },
+			{ s = "cloth", vol = 0.3, at = 1.1 },
+		},
+	},
+	clap = {
+		gap = 0.2,
+		reach = 80,
+		layers = {
+			{ s = "windup", vol = 0.4 },
+			{ s = "wooden", vol = 0.7 },
+			{ s = "wooden", vol = 0.6, at = 0.29 },
+			{ s = "wooden", vol = 0.7, at = 0.57 },
+			{ s = "wooden", vol = 0.6, at = 0.86 },
+			{ s = "wooden", vol = 0.7, at = 1.14 },
+			{ s = "wooden", vol = 0.6, at = 1.43 },
+			{ s = "wooden", vol = 0.7, at = 1.71 },
+		},
+	},
+	-- the lid of the house
+	lift = {
+		gap = 1,
+		reach = 200,
+		layers = {
+			{ s = "groan", vol = 0.8, pitch = 0.6 },
+			{ s = "timber", vol = 0.9, pitch = 0.7 },
+			{ s = "deep", vol = 0.55, at = 0.5 },
+		},
+	},
+	lower = {
+		gap = 1,
+		reach = 200,
+		layers = { { s = "groan", vol = 0.5, pitch = 0.7 }, { s = "door", vol = 0.8, pitch = 0.6, at = 0.7 } },
+	},
+	-- the hand takes the crate; you stand somewhere else; a mirror that is only a mirror; the clue begins to glow
+	grab = {
+		reach = 200,
+		layers = {
+			{ s = "door", vol = 1, pitch = 0.6 },
+			{ s = "timber", vol = 0.9, at = 0.1 },
+			{ s = "groan", vol = 0.6, at = 0.25 },
+		},
+	},
+	blink = { layers = { { s = "gust", vol = 0.8 }, { s = "clunk", vol = 0.6, pitch = 0.7 } } },
+	glass = { layers = { { s = "knock", vol = 0.6, pitch = 1.3 }, { s = "crack", vol = 0.7, pitch = 1.5, at = 0.04 } } },
+	-- nights 4 to 10
+	train = {
+		reach = 150,
+		layers = {
+			{ s = "bell", vol = 0.6 },
+			{ s = "ratchet", vol = 0.5, at = 0.3 },
+			{ s = "whirr", vol = 0.5, at = 0.5 },
+		},
+	},
+	turn = { layers = { { s = "timber", vol = 0.7, pitch = 0.6 }, { s = "gust", vol = 0.6, at = 0.1 } } },
+	yes = { layers = { { s = "noteE5", vol = 0.45 } } },
+	no = { layers = { { s = "clunk", vol = 0.6, pitch = 0.7 }, { s = "strings", vol = 0.3, pitch = 0.7 } } },
+	hint = { layers = { { s = "noteE5", vol = 0.5 }, { s = "noteB5", vol = 0.45, at = 0.18 } } },
+
 	caught = {
 		group = "big",
 		duck = 1,
@@ -653,15 +723,17 @@ function Sound.pause(on: boolean)
 	Sfx.pause(on)
 end
 
-function Sound.volume(all: number)
+-- both 0 to 10, 10 = as it was mixed. music is on top of the volume of everything
+function Sound.volume(volume: number, music: number)
+	local all = (volume / 10) ^ 1.7 -- half way sounds half as loud
 	Sfx.setLevel("step", 0.8 * all)
 	Sfx.setLevel("world", all)
 	Sfx.setLevel("big", all)
 	Sfx.setLevel("ui", 0.8 * all)
-	Sfx.setLevel("music", 0.8 * all)
+	Sfx.setLevel("music", 0.8 * all * (music / 10) ^ 1.7)
 	Sfx.setLevel("amb", 0.8 * all)
 end
-Sound.volume(1)
+Sound.volume(10, 10)
 Sound.preload = Sfx.preload
 Sound.report = Sfx.report
 task.spawn(function()

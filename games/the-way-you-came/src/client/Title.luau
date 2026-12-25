@@ -865,6 +865,9 @@ words = function()
 	end
 	local f = Sewing.frame(Hud.menu, "Title", UDim2.fromScale(1, 1))
 	ui = f
+	if Settings.isOpen() then
+		Settings.covered(true) -- drawn again behind the open sheet
+	end
 	local play = Sewing.patch(f, "Play", px(180, 375), px(64, 126))
 	play.Name = "Play"
 	play.Modal = true -- frees the mouse; gone with the title

@@ -67,6 +67,14 @@ What comes when (all fields are in `src/shared/Contract.luau`, THE PORCH):
 
 Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip 3" puts you on the porch before the third trip with a house full of dolls, "Crash soon" makes two dolls break each other 24 studs from you in 7 s. Everything only works once you are over the doorstep, "Trip 3" also on the porch.
 
+## The lies: who does what
+
+- `Sim/Lies.arrange` puts them into the plan on the server: `plan.block` (night 1), `plan.loop` (nights 2 and 3, a room with `far = true`, 600 studs east). Tests that call `Night.make` themselves do not have them.
+- `Group.lies` looks at every step: `stray` puts somebody into that room, `found` lets them out. The jump is an ordinary step of their line. `Run.at` and `Behind.step` do not slide over a jump (more than 40 studs in under a second).
+- `client/Elsewhere` draws the room's doors, prints and mirrors. `House/Crate` is the crate and the hand. `client/LittleHouse` and `client/Shift` are the rest of night 1.
+- `bash lab/routes/lies1/run.sh ["2 3"]` plays the nights side by side and lays the pictures out in `lab/out/lies`. `bash lab/routes/lies-friends/run.sh 130 90` plays them with two players.
+- Tester panel: "Into the lie (nights 2, 3)" once you are inside.
+
 ## Learned the hard way
 
 - A test player that does not hear the knock runs into the doll behind the front door. It looked like a fault in the rules and was none. Watch the ticks of one bad run before changing a rule.

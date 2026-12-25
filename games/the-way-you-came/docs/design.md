@@ -22,7 +22,8 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 | Lever and gate | A pull opens the gate for 6 s. Every doll pulls again when it gets there. The gate also lifts for a doll whose path goes through it. When nobody has pulled for 17 s, no doll will come any more: then it lifts for whoever stands within 12 studs of it, on both sides. The gate is 8 studs wide, so two fit |
 | Speed | 12 studs per second, 10.5 while carrying. No run button |
 | Pickups | By touch: person, treasure, buttons, trap |
-| Verbs | Walk, look, one button (set the trap or pull the lever). Nothing else |
+| Verbs | Walk, look, one button: set the trap, pull the lever, and otherwise dance. Nothing else |
+| Dance | 2.4 s, anywhere in the house. Every doll dances again on the same spot |
 | Doors inside the house | None that open and shut. Doorways are open arches. The front door and the gate are the only things that move |
 | Buttons and treasure | Count only when you say "Stop" on the porch. Caught on the first trip: you lose what you carry, nothing else |
 | Caught, solo, first trip | At most 2.4 s, then the same house again from the porch. The house is never rebuilt. Your last run's prints stay as faint chalk |
@@ -68,6 +69,20 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 | 6+ | A lost person, eight names, each with a colour of their own | Endless, generated, slowly longer. Every third one is dark: 6, 9, 12 | 300 to 600 | 3 |
 
 **Night 5 ending, about 6 s, no words:** you carry yourself over the doorstep. The camera is outside. They walk to the fire and sit down. In the doorway stands a wooden you, and the door shuts. From then on your own hands are wooden.
+
+## 2b. The lies
+The house lies, and every lie is a puzzle ([nights.md](nights.md) has all ten). **The dolls and the footprints never lie: they are always the clue.** A wrong answer costs time, never buttons or the kid. After a while the clue glows. Each one works alone and with a friend.
+
+| Night | Lie | Alone | With a friend |
+|---|---|---|---|
+| 1 | The little house | A crate stands in the first doorway. It stands in the little house, too. Lift it there, and a giant hand (yours) lifts the big one. No doll comes before that | Anybody can lift it, everybody sees the hand |
+| 1 | The other room | Two rooms change paint and furniture while they are out of the picture | The same |
+| 2 | The way you came | You go out with Noah and stand in a hall with four front doors. The right one has prints coming in. After a wrong one the right one is another door, and your own prints go out to the wrong one | You see your friend's prints, not your own, and they see yours |
+| 3 | The mirrors | Five of you behind five panes. One is 1.5 s late: that pane is open. Dance to see it | That one does what your friend does |
+
+The clue glows after 25 s (45 s with a friend in there). On later trips of night 2 older, paler prints come in from a wrong door as well.
+
+Not built: nights 4 to 10. Nights 4 and 5 are still the old ones, with the ending on night 5.
 
 ## 3. Winning changes you
 - Each rescued person moves to the fire on the porch (the last five sit there) and gives you one thing to wear: Leah a scarf, Noah a hat, Maya a small lantern on your belt, Liam a pair of paper wings, the fifth wooden hands. **Your dolls wear it too.**

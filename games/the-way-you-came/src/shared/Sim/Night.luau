@@ -106,7 +106,7 @@ local seeds: { [number]: { number } } = {
 	[2] = { 32, 296 },
 	[3] = { 399, 292 },
 	[4] = { 5, 655 },
-	[5] = { 20, 424 },
+	[10] = { 20, 424 },
 	-- the houses these nights would get by themselves catch a careful player now and then, or are no trouble at all (25)
 	[17] = { 134624, 22 },
 	[21] = { 166300, 24 },
@@ -116,8 +116,10 @@ local seeds: { [number]: { number } } = {
 Night.seeds = seeds
 Night.lastScore = 0 -- for scripts/seeds.luau
 
-local names = { "Leah", "Noah", "Maya", "Liam", "" }
-local colours = { "#7FD6C2", "#B79BE8", "#F2EEE2", "#7FB6F2", "#E79AB5" }
+local names = { "Leah", "Noah", "Maya", "Liam", "Sofia" } :: { [number]: string }
+names[Config.Last] = "" -- you
+local colours = { "#7FD6C2", "#B79BE8", "#F2EEE2", "#7FB6F2", "#E79AB5" } :: { [number]: string }
+colours[Config.Last] = "#E79AB5"
 local more = { "Ada", "Ethan", "Zoe", "Lucas", "Chloe", "Owen", "Emma", "Eli" }
 -- one each, never red, gold or cream: those mean something in the house
 local moreColours = { "#A3CF7C", "#5B74DB", "#D77CC0", "#5DBB7E", "#93A7BC", "#C4CCFF", "#8C62CE", "#3E9CB8" }
@@ -139,8 +141,10 @@ function Night.colour(night: number): string
 end
 
 function Night.plan(night: number): Plan
-	if night <= 5 then
+	if night <= 4 then
 		return Night.plans[night]
+	elseif night == Config.Last then
+		return Night.plans[5] -- the house of the ending
 	end
 	-- endless: slowly longer, the gate every second night, dark every third.
 	-- The wallpaper is two further on, so that night 6 is not night 1 again.
@@ -154,7 +158,7 @@ function Night.plan(night: number): Plan
 		buttons = 14,
 		most = 8,
 		goal = if gate and n % 4 == 1 then "gate2" else goals[n % #goals + 1],
-		dark = n % 3 == 0,
+		dark = n % 3 == 0 and n > 0, -- not night 6: there your dolls carry the only lamps
 		narrow = 0.32,
 		gate = gate,
 		mood = moods[(n + 2) % #moods + 1],

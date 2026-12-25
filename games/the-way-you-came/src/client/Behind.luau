@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(Shared.Config)
 local Hole = require(Shared.Sim.Hole)
+local Dance = require(script.Parent.Dance)
 local Doll = require(script.Parent.Doll)
 local Wear = require(script.Parent.Wear)
 
@@ -58,6 +59,7 @@ export type Behind = typeof(setmetatable(
 		neck: number,
 		nod: number,
 		delay: number,
+		dances: { number },
 		list: { Row },
 		origin: Vector3,
 	},
@@ -264,6 +266,7 @@ function Behind.new(owner: number, origin: Vector3, parent: Instance, late: numb
 		neck = 0,
 		nod = 0,
 		delay = late or Config.Delay,
+		dances = {} :: { number },
 		origin = origin,
 	}, Behind) :: any
 	local model = body or Behind.copy(owner, true)
@@ -297,6 +300,9 @@ function Behind.step(self: Behind, now: number, dt: number, me: Vector3?): boole
 	local a, b = list[self.at], list[math.min(self.at + 1, n)]
 	local iz, iyaw = if #a > 4 then 4 else 3, if #a > 4 then 5 else 4
 	local k = if b[1] > a[1] then math.clamp((t - a[1]) / (b[1] - a[1]), 0, 1) else 0
+	if math.abs(b[2] - a[2]) + math.abs(b[iz] - a[iz]) > 40 and b[1] - a[1] < 1 then
+		k = 0 -- you stood somewhere else a moment later, and so does it (nights 2 and 3)
+	end
 	local x, z = a[2] + (b[2] - a[2]) * k, a[iz] + (b[iz] - a[iz]) * k
 	local turn = (b[iyaw] - a[iyaw] + math.pi) % (math.pi * 2) - math.pi
 	local before = self.pos
@@ -305,10 +311,16 @@ function Behind.step(self: Behind, now: number, dt: number, me: Vector3?): boole
 	self.pos = Vector3.new(x, 0, z)
 	self.yaw = a[iyaw] + turn * k
 	local moved = if first then 0 else (self.pos - before).Magnitude
+	if moved > 30 then
+		moved = 0
+	end
 	-- how fast you were going then, over a third of a second
 	local p, q = list[math.max(1, self.at - 3)], list[math.min(n, self.at + 3)]
 	local over = q[1] - p[1]
 	self.speed = if over > 0.05 then math.sqrt((q[2] - p[2]) ^ 2 + (q[iz] - p[iz]) ^ 2) / over else 0
+	if self.speed > 40 then
+		self.speed = 0
+	end
 	self.stride += moved
 	local foot = false
 	-- the same stride as yours, so that the steps you hear are the steps you made
@@ -368,6 +380,13 @@ function Behind.step(self: Behind, now: number, dt: number, me: Vector3?): boole
 			local want = math.atan2(-rel.X, -rel.Z)
 			head = CFrame.Angles(0, math.clamp(want, -2.3, 2.3) * math.min(1, self.snap / 0.06), 0)
 		end
+		local move = Dance.at(self.dances, t)
+		if move > 0 then
+			root.CFrame *= Dance.body(t, move)
+			for name, r in Dance.limbs(t, move) do
+				pose(self, name, r)
+			end
+		end
 		pose(self, "Neck", head)
 		if self.awake ~= (self.snap > 0) then
 			self.awake = self.snap > 0
@@ -396,6 +415,7 @@ export type One = {
 	speed: number,
 	walker: Behind,
 	gone: boolean,
+	dancing: boolean?,
 }
 export type Line = typeof(setmetatable(
 	{} :: {
@@ -416,6 +436,7 @@ export type Line = typeof(setmetatable(
 		gifts: { string },
 		coat: string,
 		gone: { [number]: boolean },
+		dances: { number }, -- when the owner danced, since began
 		onStep: (number, Vector3) -> (),
 		onEnter: (number) -> (),
 	},
@@ -441,6 +462,7 @@ function Behind.line(owner: number, parent: Instance, origin: Vector3): Line
 		gifts = {},
 		coat = "pine",
 		gone = {},
+		dances = {},
 		onStep = function() end,
 		onEnter = function() end,
 	}, Line) :: any
@@ -541,6 +563,7 @@ function Line.step(self: Line, now: number, dt: number, me: Vector3?)
 			end
 			local w = Behind.new(self.owner, self.origin, self.parent, Behind.Gap * k, body or Instance.new("Model"))
 			w.list = self.path
+			w.dances = self.dances
 			self.dolls[k] = {
 				k = k,
 				here = false,
@@ -685,6 +708,7 @@ function Line.clear(self: Line)
 	table.clear(self.dolls)
 	table.clear(self.gone)
 	table.clear(self.walk)
+	table.clear(self.dances)
 	table.clear(self.path)
 	self.bent = 0
 	self.began = nil
