@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Hands = require(script.Parent.Hands)
 
 local Tester = {}
+local IN_LINE = 5
 -- what is written on the button, what the server is asked, with which value
 Tester.LIST = {
 	{ "Sound", { "Listen", "listen" }, { "Portraits: next ten", "portraits" } },
@@ -18,12 +19,19 @@ Tester.LIST = {
 		{ "4", "trip", 4 },
 		{ "5 storm", "trip", 5 },
 		{ "7", "trip", 7 },
+		{ "8 shelves", "trip", 8 },
+		{ "10", "trip", 10 },
 		{ "11 dive", "trip", 11 },
+		{ "12", "trip", 12 },
 		{ "13 all deep", "trip", 13 },
-		{ "15 storm", "trip", 15 },
+		{ "14 rolling", "trip", 14 },
+		{ "15 red button", "trip", 15 },
 		{ "16 wings", "trip", 16 },
+		{ "18 fuse", "trip", 18 },
+		{ "19 lock", "trip", 19 },
 		{ "20 broken bus", "trip", 20 },
 		{ "21", "trip", 21 },
+		{ "22", "trip", 22 },
 		{ "30", "trip", 30 },
 		{ "First time", "first" },
 	},
@@ -303,7 +311,6 @@ function Tester.open(send: (string, any?) -> ())
 	local panel = Instance.new("ScrollingFrame")
 	panel.Size = UDim2.fromOffset(560, 372)
 	panel.Position = UDim2.fromOffset(12, 52)
-	panel.CanvasSize = UDim2.fromOffset(0, #Tester.LIST * 46 + 8)
 	panel.BackgroundColor3 = Color3.fromHex("F6EBD2")
 	panel.BorderSizePixel = 0
 	panel.Visible = false
@@ -313,15 +320,15 @@ function Tester.open(send: (string, any?) -> ())
 		b.Name, b.Text = text, text
 		b.Position, b.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, 36)
 		b.BackgroundColor3, b.TextColor3 = Color3.fromHex("1F4E5F"), Color3.fromHex("F7EBD0")
-		b.TextSize = 14
+		b.TextSize, b.TextWrapped = 13, true
 		b.FontFace = Font.fromEnum(Enum.Font.GothamMedium)
 		b.BorderSizePixel = 0
 		b.Parent = parent
 		b.Activated:Connect(act)
 		return b
 	end
-	for i, row in Tester.LIST do
-		local y = 8 + (i - 1) * 46
+	local y = 8
+	for _, row in Tester.LIST do
 		local l = Instance.new("TextLabel")
 		l.Text, l.TextSize = row[1], 15
 		l.FontFace = Font.fromEnum(Enum.Font.GothamBold)
@@ -330,10 +337,12 @@ function Tester.open(send: (string, any?) -> ())
 		l.Position, l.Size = UDim2.fromOffset(6, y), UDim2.fromOffset(58, 36)
 		l.Parent = panel
 		local n = #row - 1
-		local w = (480 - (n - 1) * 4) / math.max(n, 5)
+		-- five in a line, or nobody can read them
+		local w = (480 - (IN_LINE - 1) * 4) / IN_LINE
 		for k = 2, #row do
 			local b = row[k]
-			button(panel, b[1], 68 + (k - 2) * (w + 4), y, w, function()
+			local column, line = (k - 2) % IN_LINE, (k - 2) // IN_LINE
+			button(panel, b[1], 68 + column * (w + 4), y + line * 40, w, function()
 				if b[2] == "listen" then
 					require(script.Parent.Sounds.Listen).show(gui, panel)
 				elseif b[2] == "portraits" then
@@ -343,7 +352,9 @@ function Tester.open(send: (string, any?) -> ())
 				end
 			end)
 		end
+		y += math.ceil(n / IN_LINE) * 40 + 6
 	end
+	panel.CanvasSize = UDim2.fromOffset(0, y)
 	local walked = false
 	local function toggle()
 		panel.Visible = not panel.Visible

@@ -23,7 +23,7 @@
 | What | Why | How strong |
 |---|---|---|
 | The pictures of Lana and Greta are drawn by `Cosy/Draw` like all other drawings of the kids, on the same paper, with two pins. The same sheet lies on the lap and hangs on the wall | They were carved blocks on grey. "Every drawing shows who drew it" | **Owner** (`look.md`), we for the scene |
-| The Kyutis got their hand, the 16th: soft grey and coral, the page full from side to side. A crayon stands for the charcoal | `look.md` describes it, nobody had built it. The smudging is missing | **Owner**, we for the crayon |
+| Lana draws with the hand of the Kyutis from `test/bus-all-together`: chalk on sea blue. `look.md` describes another one, soft grey and coral charcoal | One hand for one family. It came with the merge, and the pale house color shows on dark paper only | we. If the charcoal is wanted: `HANDS.fam_16` in `Cosy/Draw`, one place |
 | The empty chair stays in the family picture | It is the point of the scene | story |
 
 [Before and after](pictures/faults/wall.jpg)

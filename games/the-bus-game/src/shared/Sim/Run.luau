@@ -43,6 +43,7 @@ export type Run = {
 	calls: number, -- of parents, Sim/Calls
 	begun: number, -- how often it began anew
 	caught: number, -- so often the storm had the bus
+	learns: boolean, -- Sim/Trip
 	lead: number,
 	road: "easy" | "pay",
 	roadAt: number?,
@@ -87,6 +88,7 @@ function Run.new(env: any): Run
 	self.changed = function(_: number, _: Profile.Data) end
 	self.out = {}
 	self.stage, self.number, self.caught = 1, 1, 0
+	self.learns = false
 	self.calls = 0
 	self.begun = 0 -- a trip that begins again has the same number as the lost one: this tells them apart
 	self.lead, self.road, self.kids = self.tune.LEAD, "easy", 0
@@ -304,6 +306,7 @@ function Run.prepare(self: Run)
 		paint = paint,
 		lead = self.lead,
 		caught = self.caught,
+		learns = self.learns,
 		reached = reached,
 		tune = self.env.tune,
 		leaveAt = self.leaveAt,
@@ -512,6 +515,7 @@ function Run.leave(self: Run, user: number)
 		-- the last one is gone: the next one finds a new bus
 		self.star, self.strange, self.leaveAt = nil, false, nil
 		self.stage, self.number, self.caught, self.kids = 1, 1, 0, 0
+		self.learns = false
 		self.missing, self.friends, self.fuel, self.dirt = {}, {}, nil, {}
 		self.lead, self.road = self.tune.LEAD, "easy"
 		Run.prepare(self)
@@ -524,6 +528,7 @@ end
 function Run.begin(self: Run, stage: number)
 	self.begun += 1
 	self.stage, self.number, self.caught, self.kids = stage, stage, 0, 0
+	self.learns = false
 	self.lead, self.road = self.tune.LEAD, "easy"
 	self.seed += 977
 	self.calls = 0
@@ -874,6 +879,7 @@ function Run.step(self: Run, dt: number): { any }
 		credit(self, false)
 		self.lead = math.clamp(trip.lead, 20, self.tune.LEAD_MOST)
 		self.caught = trip.caughtBefore
+		self.learns = trip.learns
 		self.fuel = if trip.plan.trip >= self.tune.FUEL_FROM then (trip :: any).fuel else nil
 		self.friends = (trip :: any).friends or {}
 		self.calls = (trip :: any).calls or 0

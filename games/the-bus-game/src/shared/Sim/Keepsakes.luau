@@ -43,6 +43,11 @@ Keepsakes.LIKES = {
 	owl = { "star", "drawing", "plant", "sticker" },
 	cat = { "scarf", "sticker", "drawing", "cushion" },
 	frog = { "plant", "drawing", "sticker", "star" },
+	cow = { "plant", "scarf", "drawing", "cushion" },
+	goldfish = { "drawing", "sticker", "star", "plant" },
+	pufferfish = { "cushion", "drawing", "sticker", "star" },
+	seahorse = { "star", "scarf", "drawing", "sticker" },
+	shark = { "sticker", "star", "drawing", "scarf" },
 } :: { [string]: { string } }
 local ANY = { "drawing", "sticker", "star", "plant" }
 

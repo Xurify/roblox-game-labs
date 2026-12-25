@@ -28,6 +28,22 @@ local VOICES: { [string]: Voice } = {
 	hedgehog = { s = "low", hz = 352, octave = -1, vol = 0.08, low = 800 },
 	duckling = { s = "peep", hz = 726, octave = 1, vol = 0.09, low = 2100 },
 }
+-- there are four recordings. These hum with one of them: big and round ones low, small ones high
+for kind, like in
+	{
+		cow = "hedgehog",
+		pufferfish = "hedgehog",
+		frog = "hedgehog",
+		owl = "fox",
+		cat = "fox",
+		shark = "fox",
+		seahorse = "hare",
+		mouse = "duckling",
+		goldfish = "duckling",
+	} :: { [string]: string }
+do
+	VOICES[kind] = VOICES[like]
+end
 Hum.TAKES, Hum.VOICES, Hum.ROOT = TAKES, VOICES, ROOT
 local RECIPES: { [string]: any } = {}
 for _, v in VOICES do

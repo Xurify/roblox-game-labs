@@ -7,6 +7,7 @@ local Crews = require("../src/shared/Sim/Crews")
 local Draw = require("../src/client/Cosy/Draw")
 local Hum = require("../src/shared/Sim/Hum")
 local Keepsakes = require("../src/shared/Sim/Keepsakes")
+local Picture = require("../src/shared/Sim/Picture")
 local Plan = require("../src/shared/Sim/Plan")
 local Profile = require("../src/shared/Sim/Profile")
 local Rng = require("../src/shared/Sim/Rng")
@@ -564,11 +565,44 @@ return function(t)
 				t.ok(apart, i .. " and " .. j .. " hang in each other")
 			end
 			boxes[i] = box
-			for _, spot in { P.LIGHT_SWITCH, P.LOG_BOOK, P.BROOM, P.TEA, P.LEVER } do
+			-- the box with the medicine: from the spoon to the cork of the bottle
+			local m = P.MEDICINE.Position
+			t.ok(
+				m.X * at.X < 0
+					or box[3] <= m.Y - 1.05
+					or box[2] >= m.Y + 1.15
+					or box[4] >= m.Z + 0.7
+					or box[5] <= m.Z - 0.7,
+				i .. " hangs in the medicine box"
+			)
+			for _, spot in { P.LIGHT_SWITCH, P.LOG_BOOK, P.BROOM, P.TEA, P.LEVER, P.FUSE, P.CLOTH, P.CORKS, P.CASE } do
 				t.ok((spot.Position - at).Magnitude > 2, "clear of what one uses: " .. i)
 			end
 		end
 	end)
+	t.test(
+		"every kind that rides hums, draws and likes to give something; every family draws in the color of its house",
+		function()
+			local hum = fs.readFile("src/client/Cosy/Hum.luau")
+			local n = 0
+			for id, k in Town.KIDS do
+				t.ok(Draw.FUR[k.kind], id .. ": nobody can draw a " .. k.kind)
+				t.ok(Draw.EARS[k.kind], id .. ": a head like any other: " .. k.kind)
+				t.ok(Keepsakes.LIKES[k.kind], id .. " likes nothing")
+				t.ok(string.find(hum, "\n%s+" .. k.kind .. " = ") ~= nil, id .. " hums like a fox")
+				local word = Picture.pack({ topic = "friend", kind = k.kind, animals = {}, jerks = {} })
+				t.eq((Picture.read(word) :: any).kind, k.kind, "a friend on a picture")
+				n += 1
+			end
+			t.eq(n, 59)
+			for id, h in Town.HOMES do
+				if h.number and id ~= "lantern" then
+					t.ok(Draw.HANDS[id], id .. " has no hand of its own")
+					t.eq(Draw.HANDS[id].a, h.colour, id)
+				end
+			end
+		end
+	)
 	t.test("every family draws in a way of its own, and the same picture twice is the same", function()
 		local seen = {}
 		for _, kid in { "kid_09", "kid_12", "kid_23", "kid_26", "kid_33", "kid_42", "kid_45", "kid_48" } do
