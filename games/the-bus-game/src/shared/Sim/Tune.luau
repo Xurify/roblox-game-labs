@@ -537,4 +537,13 @@ Tune.BOWL_AGAIN = 20 -- nobody came: so long until it asks again
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }
 Tune.PAY_ROAD = 1.4
 
+-- ---------------------------------------------------------------- the yard where groups come together (Sim/Depot)
+Tune.DEPOT = {
+	BUSES = 3,
+	SEATS = 4, -- as many as play together (Config.MAX_PLAYERS)
+	HOLD = 4, -- seconds after the last one has sat down: time to change your mind
+	GO = 25, -- so long a group may take to leave the server. Then something went wrong, and they can try again
+	TRIES = 2, -- so often a refused way out is tried again by itself
+}
+
 return Tune

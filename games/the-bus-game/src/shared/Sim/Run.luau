@@ -368,6 +368,10 @@ function Run.hello(self: Run, user: number)
 	state.star = self.star
 	state.keeps = self.keeps
 	state.begun = self.begun
+	state.best = 0 -- of this crew, for the choice of a stage
+	for _, one in self.list do
+		state.best = math.max(state.best, one.data.best)
+	end
 	state.bolting = {}
 	for id, b in self.bolting do
 		state.bolting[id] = { step = b.step, carrier = b.carrier, done = b.done }

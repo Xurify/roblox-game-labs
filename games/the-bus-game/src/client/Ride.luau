@@ -34,6 +34,8 @@ local Ride = {}
 Ride.begun = false
 Ride.caught = nil :: any
 Ride.playing = false -- the title is gone
+Ride.heardState = function() end -- set by Main
+Ride.yard = false -- in the yard of the depot: walking and using things, but no trip
 Ride.kit = nil :: any
 
 local me = Players.LocalPlayer
@@ -4656,7 +4658,7 @@ function Ride.step(dt: number)
 		"badge",
 		if switch
 			then switch
-			elseif target and Ride.playing then {
+			elseif target and (Ride.playing or Ride.yard) then {
 				icon = target.spec.icon,
 				note = target.spec.note,
 				alt = target.spec.alt and target.spec.alt.icon,

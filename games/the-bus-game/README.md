@@ -148,7 +148,7 @@ All pictures were taken in the running game. Nothing was painted in.
 ## Open it
 
 1. Run `bash scripts/check.sh`. It makes `build/the-bus-game.rbxl`. Double-click that file and Roblox Studio opens it.
-2. Press Play (F5). While it loads, a drawn bus drives across the page (about half a minute in Studio), then the title comes.
+2. Press Play (F5). The title and its buttons are there at once; the bus and the road are built behind a drawn evening.
 3. F2, or the small T, opens a list for testing: other trips, dangers, coins, and every sound.
 
 To try it with two players: Test tab, Clients and Servers.
