@@ -1,8 +1,8 @@
 --!strict
 --!native
 --[[ Benches: nine of them, for two, in rows on both sides of the aisle, all looking ahead. Local frame: the foot of the bench on
-the floor under the middle of the cushion, X across the bus, -Z ahead. Three kinds of cloth, so no two neighbours match.
-The back is a wooden shell with two round humps; whoever sits behind it has a net pocket and what kids have drawn there. It ends
+the floor under the middle of the cushion, X across the bus, -Z ahead. Each bench is two stuffed chairs of leather
+in a walnut shell, with an arm between them. Whoever sits behind it has a leather pocket. The back ends
 at BusPlan.BENCH.TOP, or it would hide a kid. The cushions of benches 7 to 9 are up against their backs until somebody has
 bought the extra seats. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,6 +23,14 @@ local HINGE = cf(0, TOP - 0.62, 1.05)
 local LEAN = cf(0, 0, 1.22) * ang(0.06, 0, 0) -- the shell of the back leans a little; its middle is z = 0 in there
 local HALF = BusPlan.BENCH.WIDE / 2 - 0.13 -- the rail round the shell is 0.13 thick
 local HIGH = BusPlan.BENCH.TOP - 0.14
+-- one leather for the whole bus, so that caps, bags and scarves are what is colourful
+local LEATHER = Color3.fromRGB(52, 70, 122)
+local DARK = LEATHER:Lerp(Color3.new(), 0.2)
+local PIPING = Color3.fromRGB(236, 218, 182)
+local THREAD = Color3.fromRGB(226, 184, 104)
+local WALNUT = Color3.fromRGB(128, 78, 50)
+local RAIL = Color3.fromRGB(156, 98, 62)
+local DEEP = Color3.fromRGB(44, 30, 28)
 local HUMP = 1.15 -- the highest point of each place, from the middle
 
 -- the upper edge of the back: two humps, a dip between them, round shoulders
@@ -43,251 +51,206 @@ local function along(n: number): { Vector2 }
 	return out
 end
 
-local function worn(b: Mesh.Builder)
-	-- the front edge of the cushion is lighter where legs rub, the corners are dark
-	b:paint(function(p: Vector3, col: Color3): Color3
-		local rub = math.clamp(1 - math.abs(p.Z + 1.2) * 2.4, 0, 1) * math.clamp((p.Y - 1.1) * 3, 0, 1)
-		rub *= 0.5 + math.noise(p.X * 1.4, p.Y, 3) * 0.9
-		return col:Lerp(C.cream, math.clamp(rub, 0, 1) * 0.28)
-	end)
+-- a thick strip of stuffed leather along a path: flat below, round above. up(i) = away from the shell, there it is `deep` thick
+local function bolster(
+	b: Mesh.Builder,
+	path: { Vector3 },
+	ups: { Vector3 },
+	wide: number,
+	deep: { number },
+	color: Color3
+)
+	local rings: { { Vector3 } } = {}
+	local n = #path
+	for i, p in path do
+		local to = (path[math.min(i + 1, n)] - path[math.max(i - 1, 1)]).Unit
+		local ring = {}
+		for k = 0, 6 do
+			local a = k / 6 * pi
+			local x = -math.cos(a) * wide / 2
+			ring[k + 1] = p + v3(x, 0, 0) + ups[i] * (deep[i] * math.sin(a) ^ 0.7)
+		end
+		-- a loft wants its rings to run against the clock, seen from where it goes
+		local turn = (ring[4] - ring[1]):Cross(ring[7] - ring[4])
+		if turn:Dot(to) < 0 then
+			for k = 1, 3 do
+				ring[k], ring[8 - k] = ring[8 - k], ring[k]
+			end
+		end
+		rings[i] = ring
+	end
+	b:loft(rings, color)
 end
 
--- the seat: two cushions on a board. For the folding ones the pivot is the hinge
-local function seat(kind: number, folding: boolean): Mesh.Builder
+-- how one place is divided from its inner to its outer edge: a firm roll on both sides, four soft channels between them
+local ROLL, CHANNEL = 0.3, 0.41
+local function strips(): { { x: number, wide: number, roll: boolean } }
+	local out = { { x = 0.2 + ROLL / 2, wide = ROLL, roll = true } }
+	for i = 1, 4 do
+		table.insert(out, { x = 0.2 + ROLL + (i - 0.5) * CHANNEL, wide = CHANNEL, roll = false })
+	end
+	table.insert(out, { x = 0.2 + ROLL * 1.5 + 4 * CHANNEL, wide = ROLL, roll = true })
+	return out
+end
+
+-- the crest of the school, stitched with thick thread. Looks to -Z of `at`
+local function crest(b: Mesh.Builder, at: CFrame, size: number)
+	local line = {}
+	for i, q in
+		{
+			v2(-0.5, 0.5),
+			v2(0, 0.58),
+			v2(0.5, 0.5),
+			v2(0.48, -0.05),
+			v2(0.28, -0.42),
+			v2(0, -0.62),
+			v2(-0.28, -0.42),
+			v2(-0.48, -0.05),
+			v2(-0.5, 0.5),
+		}
+	do
+		line[i] = at * v3(q.X * size, q.Y * size, 0)
+	end
+	b:tube(line, size * 0.055, 4, THREAD)
+	Art.star(b, at * cf(0, size * 0.03, 0), size * 0.3, 5, THREAD, 0.02)
+end
+
+-- the seat: two chairs side by side on one board, with a low arm between them. For the folding ones the pivot is the hinge
+local function seat(folding: boolean): Mesh.Builder
 	local b = Mesh.new()
-	local base = ({ C.teal, C.petrol, C.moss })[kind]
-	b:box(v3(WIDE, 0.2, 2.45), 0.05, cf(0, TOP - 0.62, 0), C.honey)
-	for i, x in { -1.2, 1.2 } do
-		Carve.cushion(b, v3(2.38, 0.62, 2.5), cf(x, TOP - 0.28, -0.04), base:Lerp(C.navy, (i - 1) * 0.07), 5.5, 18)
-		-- piping around the top
-		local pipe = {}
-		for k, q in Carve.rounded(-1.15, 1.15, -1.21, 1.21, 0.36, 3) do
-			pipe[k] = v3(x + q.X, TOP - 0.13, -0.04 + q.Y)
-		end
-		table.insert(pipe, pipe[1])
-		b:tube(pipe, 0.045, 4, C.mustard)
-		-- a button that pulls the middle down
-		b:lathe({ v2(0.13, 0), v2(0.1, 0.05), v2(0, 0.06) }, 8, cf(x, TOP - 0.01, 0), C.brass)
+	b:box(v3(WIDE, 0.2, 2.45), 0.05, cf(0, TOP - 0.62, 0), WALNUT)
+	local line, ups = { v2(1.12, -0.09), v2(0.3, -0.06), v2(-0.6, -0.06) }, { v2(0, 1), v2(0, 1), v2(0, 1) }
+	for i = 1, 6 do -- round over the front edge
+		local a = i / 6 * pi / 2
+		table.insert(line, v2(-0.83 - 0.34 * math.sin(a), -0.4 + 0.34 * math.cos(a)))
+		table.insert(ups, v2(-math.sin(a), math.cos(a)))
 	end
-	local up = ang(-pi / 2, 0, 0)
-	if kind == 1 then
-		Art.patch(b, cf(-1.75, TOP + 0.02, -0.4) * up * ang(0, 0, 0.2), 0.8, 0.75, C.coral, C.cream, 2)
-	elseif kind == 2 then
-		Art.patch(b, cf(1.7, TOP + 0.02, -0.3) * up * ang(0, 0, -0.14), 0.95, 0.7, C.mustard, C.coral, 1)
-	else
-		Art.patch(b, cf(0.75, TOP + 0.02, -0.5) * up * ang(0, 0, 0.1), 0.72, 0.8, C.rose, C.plum, 3)
-	end
-	if folding then
-		-- what you see when it is up: slats, two short legs, and what somebody has drawn there with chalk
-		local chalk = C.cream
-		local function line(points: { Vector2 })
-			local path = {}
-			for i, q in points do
-				path[i] = v3(q.X, TOP - 0.83, -q.Y)
+	table.insert(line, v2(-1.17, -0.52))
+	table.insert(ups, v2(-1, 0))
+	for side = -1, 1, 2 do
+		b:box(v3(2.2, 0.44, 2.28), 0.08, cf(side * 1.31, TOP - 0.31, 0.01), DARK)
+		for _, s in strips() do
+			local path, up, deep = {}, {}, {}
+			for i, q in line do
+				path[i] = v3(side * s.x, TOP + q.Y, q.X)
+				up[i] = v3(0, ups[i].Y, ups[i].X)
+				deep[i] = if s.roll then 0.17 else 0.1
 			end
-			b:tube(path, 0.03, 4, chalk)
+			bolster(b, path, up, s.wide, deep, if s.roll then DARK else LEATHER)
 		end
-		if kind == 1 then -- a house and a tree
-			line({ v2(-0.7, -0.6), v2(-0.7, 0.1), v2(-0.1, 0.6), v2(0.5, 0.1), v2(0.5, -0.6), v2(-0.7, -0.6) })
-			line({ v2(-0.2, -0.6), v2(-0.2, -0.15), v2(0.1, -0.15), v2(0.1, -0.6) })
-			line({ v2(1.2, -0.6), v2(1.2, 0), v2(0.9, 0.2), v2(1.2, 0.65), v2(1.5, 0.2), v2(1.2, 0) })
-		elseif kind == 2 then -- a boat on waves
-			line({ v2(-0.8, -0.1), v2(-0.5, -0.5), v2(0.5, -0.5), v2(0.8, -0.1), v2(-0.8, -0.1) })
-			line({ v2(0, -0.1), v2(0, 0.75), v2(0.55, 0.05) })
-			line({ v2(-1.5, -0.65), v2(-1.2, -0.5), v2(-0.9, -0.7), v2(-0.6, -0.6) })
-			line({ v2(0.7, -0.65), v2(1, -0.5), v2(1.3, -0.7), v2(1.6, -0.55) })
-		else -- a fish that smiles
-			line({
-				v2(-0.9, 0),
-				v2(-0.3, 0.42),
-				v2(0.4, 0.2),
-				v2(1.0, -0.35),
-				v2(1.0, 0.4),
-				v2(0.4, -0.15),
-				v2(-0.3, -0.42),
-				v2(-0.9, 0),
-			})
-			line({ v2(-0.8, -0.1), v2(-0.62, -0.16), v2(-0.52, -0.08) })
-			line({ v2(-0.5, 0.14), v2(-0.42, 0.1) })
-		end
-		for i = -2, 2 do
-			b:box(v3(0.7, 0.1, 2.2), 0.03, cf(i * 1.05, TOP - 0.76, 0), C.oak)
-		end
+		-- piping where the cushion meets the board
+		b:tube({
+			v3(side * 0.2, TOP - 0.55, -1.27),
+			v3(side * 1.3, TOP - 0.55, -1.3),
+			v3(side * 2.42, TOP - 0.55, -1.27),
+		}, 0.04, 5, PIPING)
+	end
+	-- the arm: walnut below, a pad on top
+	b:box(v3(0.3, 0.6, 1.7), 0.05, cf(0, TOP - 0.2, 0.2), WALNUT)
+	Carve.cushion(b, v3(0.38, 0.2, 1.75), cf(0, TOP + 0.17, 0.2), LEATHER, 5, 14)
+	if folding then
+		-- what you see when it is up: a clean board and two short legs
+		b:box(v3(WIDE - 0.3, 0.08, 2.2), 0.03, cf(0, TOP - 0.74, 0), WALNUT)
+		crest(b, cf(0, TOP - 0.8, 0) * ang(-pi / 2, 0, 0), 0.9)
 		for _, x in { -2.2, 2.2 } do
-			b:box(v3(0.24, 0.94, 0.24), 0.05, cf(x, 0.5, -0.9), C.oak)
-			b:tube({ v3(x, 0.55, -0.85), v3(x, 0.95, 0.4) }, 0.06, 6, C.brass)
+			b:box(v3(0.24, 0.94, 0.24), 0.05, cf(x, 0.5, -0.9), WALNUT)
+			b:tube({ v3(x, 0.55, -0.85), v3(x, 0.95, 0.4) }, 0.06, 6, DARK)
 		end
 	end
 	return b
 end
 
-local function box(b: Mesh.Builder, kind: number)
-	-- a chest under the seat with two drawers, on a dark foot
+local function box(b: Mesh.Builder)
+	-- a closed base on a dark foot. The warm air of the seat heating comes out of the slots
 	b:box(v3(WIDE - 0.2, 0.16, 1.9), 0.04, cf(0, 0.08, 0.2), C.bark)
-	b:box(v3(WIDE, 0.86, 2.1), 0.05, cf(0, 0.58, 0.16), C.oak)
-	for i, x in { -1.18, 1.18 } do
-		local out = if kind == i then 0.12 else 0 -- one that never shuts
-		b:box(v3(2.14, 0.6, 0.14), 0.05, cf(x, 0.58, -0.92 - out), C.honey)
-		b:box(v3(1.84, 0.36, 0.05), 0.02, cf(x, 0.58, -1.0 - out), C.oak)
-		-- a brass shell to pull it
-		b:lathe({ v2(0.2, 0), v2(0.17, 0.08), v2(0.05, 0.13) }, 10, cf(x, 0.6, -1.02 - out) * Art.FACE, C.brass)
+	b:box(v3(WIDE, 0.86, 2.1), 0.05, cf(0, 0.58, 0.16), WALNUT)
+	for _, x in { -1.3, 1.3 } do
+		b:box(v3(2.0, 0.42, 0.06), 0.03, cf(x, 0.5, -0.9), DEEP)
+		for i = -4, 4 do
+			b:box(v3(0.1, 0.28, 0.08), 0.03, cf(x + i * 0.2, 0.5, -0.92), WALNUT)
+		end
 	end
 end
 
--- the cloth of one place: as round as the shell behind it, thick in the middle
-local function pad(b: Mesh.Builder, side: number, color: Color3)
-	local x0, x1, low = 0.05, HALF - 0.1, TOP - 0.2
-	local ring: { Vector2 } = {}
-	for _, q in { v2(x0 + 0.12, low), v2(1.2, low - 0.03), v2(x1 - 0.12, low), v2(x1, low + 0.14) } do
-		table.insert(ring, q)
-	end
-	for i = 0, 10 do
-		local x = x1 + (x0 - x1) * (0.5 - 0.5 * math.cos(i / 10 * pi))
-		table.insert(ring, v2(x, math.max(low + 0.3, edge(x + 0.03) - 0.13)))
-	end
-	table.insert(ring, v2(x0, low + 0.14))
-	local mid = v2((x0 + x1) / 2, (low + HIGH) / 2)
-	local n = #ring
-	local rings: { { Vector3 } } = {}
-	for k, q in
-		{
-			{ 0.97, 0.02 },
-			{ 1, -0.14 },
-			{ 1, -0.26 },
-			{ 0.92, -0.39 },
-			{ 0.6, -0.465 },
-			{ 0.04, -0.48 },
-		}
-	do
-		local row = table.create(n, Vector3.zero)
-		for i = 1, n do
-			-- towards -Z a ring runs the other way round; the left place is the right one in a glass
-			local p = ring[if side > 0 then n + 1 - i else i]
-			local o = mid + (p - mid) * q[1]
-			row[i] = LEAN * v3(o.X * side, o.Y, q[2])
+-- the back of one place, stuffed like the cushion. It stands up like the back of a chair of its own
+local function pad(b: Mesh.Builder, side: number)
+	local low = TOP - 0.2
+	for _, s in strips() do
+		local x = math.min(s.x, HALF - 0.17)
+		local high = edge(x) - 0.12
+		local path, up, deep = {}, {}, {}
+		for i, k in { 0, 0.18, 0.45, 0.72, 0.9, 1 } do
+			path[i] = LEAN * v3(side * x, low + (high - low) * k, -0.08)
+			up[i] = LEAN:VectorToWorldSpace(v3(0, 0, -1))
+			-- thick in the small of the back and again where the head leans
+			deep[i] = ({ 0.3, 0.38, 0.34, 0.4, 0.34, 0.1 })[i] + (if s.roll then 0.08 else 0)
 		end
-		rings[k] = row
+		bolster(b, path, up, s.wide, deep, if s.roll then DARK else LEATHER)
 	end
-	b:loft(rings, color)
 	local pipe = {}
-	for i, q in ring do
-		pipe[i] = LEAN * v3((mid.X + (q.X - mid.X) * 0.985) * side, mid.Y + (q.Y - mid.Y) * 0.985, -0.3)
+	for i = 0, 8 do
+		local x = 0.2 + (HALF - 0.32) * (i / 8)
+		pipe[i + 1] = LEAN * v3(side * x, edge(x) - 0.07, -0.14)
 	end
-	pipe[n + 1] = pipe[1]
-	b:tube(pipe, 0.045, 3, C.mustard)
+	b:tube(pipe, 0.045, 5, PIPING)
+	-- a small headrest pad with the crest on it
+	Carve.cushion(b, v3(1.15, 0.2, 0.62), LEAN * cf(side * 1.31, HIGH - 0.52, -0.46) * ang(pi / 2, 0, 0), DARK, 5, 16)
+	crest(b, LEAN * cf(side * 1.31, HIGH - 0.52, -0.57), 0.4)
 end
 
--- a pocket of string on the back, for the place behind. What is in it leans against the wood
+-- a flat leather pocket on the back, for the place behind. What is in it looks out at the top
 local function pocket(b: Mesh.Builder, x: number, what: number)
-	local W, low, high = 0.86, 1.46, 2.42
-	local function on(u: number, v: number): Vector3
-		-- u from -1 to 1, v from 0 below to 1 above
-		local belly = (1 - u * u) * (0.35 + 0.65 * v)
-		return LEAN * v3(x + u * W, low + (high - low) * v - 0.1 * v * (1 - u * u), 0.1 + 0.15 * belly)
-	end
-	for i = -2, 2 do
-		for _, slant in { -0.55, 0.55 } do
-			local u = i / 2.4
-			local to = math.clamp(u + slant, -1, 1)
-			local v = 1 - math.abs(to - u) / 0.55 -- one that meets the side ends there
-			b:tube({ on(u, 1), on((u + to) / 2, (1 + v) / 2), on(to, v) }, 0.022, 3, C.cream)
-		end
-	end
-	local brim = {}
-	for i = 0, 6 do
-		brim[i + 1] = on(i / 3 - 1, 1)
-	end
-	b:tube(brim, 0.045, 4, C.coral)
-	for s = -1, 1, 2 do
-		b:tube({ on(s, 0), on(s, 1) }, 0.035, 3, C.cream)
-		b:box(Vector3.one * 0.15, 0.03, cf(on(s, 1)) * ang(0, 0, pi / 4), C.honey)
-	end
-	local inside = LEAN * cf(x, low, 0.13)
+	local inside = LEAN * cf(x, 1.5, 0.13)
 	if what == 1 then -- a picture book
-		b:box(v3(0.86, 1.2, 0.07), 0.02, inside * cf(-0.1, 0.62, 0) * ang(0, 0, 0.07), C.petrol)
-		Art.star(b, inside * cf(-0.14, 1.06, 0.04) * ang(0, pi, 0.07), 0.11, 5, C.mustard, 0.02)
+		b:box(v3(0.86, 1.2, 0.07), 0.02, inside * cf(-0.1, 0.62, 0) * ang(0, 0, 0.05), C.petrol)
+		Art.star(b, inside * cf(-0.14, 1.06, 0.04) * ang(0, pi, 0.05), 0.11, 5, C.mustard, 0.02)
 	elseif what == 2 then -- a letter that was never posted
-		b:box(v3(1.0, 1.16, 0.05), 0.015, inside * cf(0.08, 0.6, 0) * ang(0, 0, -0.06), C.cream)
-		b:box(v3(0.2, 0.2, 0.02), 0.005, inside * cf(0.44, 1.02, 0.03) * ang(0, 0, -0.06), C.coral)
+		b:box(v3(1.0, 1.16, 0.05), 0.015, inside * cf(0.08, 0.6, 0) * ang(0, 0, -0.04), C.cream)
+		b:box(v3(0.2, 0.2, 0.02), 0.005, inside * cf(0.44, 1.02, 0.03) * ang(0, 0, -0.04), C.coral)
 	else -- three crayons
 		for i, col in { C.coral, C.teal, C.mustard } do
 			local at = inside * cf(i * 0.22 - 0.44, 0.02, 0.02) * ang(0, 0, 0.1 - i * 0.05)
 			b:lathe({ v2(0.075, 0), v2(0.075, 1.02 + i * 0.07), v2(0, 1.2 + i * 0.07) }, 5, at, col)
 		end
 	end
+	b:box(v3(1.7, 0.92, 0.1), 0.045, LEAN * cf(x, 1.92, 0.21), LEATHER)
+	b:tube({ LEAN * v3(x - 0.83, 2.38, 0.21), LEAN * v3(x + 0.83, 2.38, 0.21) }, 0.05, 6, PIPING)
+	Carve.stitches(
+		b,
+		LEAN * v3(x - 0.74, 1.54, 0.265),
+		LEAN * v3(x + 0.74, 1.54, 0.265),
+		LEAN.ZVector,
+		THREAD,
+		0.028,
+		0.14
+	)
 end
 
 local function back(kind: number, folding: boolean): Mesh.Builder
 	local b = Mesh.new()
-	local base = ({ C.teal, C.petrol, C.moss })[kind]
-	-- the shell, from the floor to the humps, and the rail that hands have polished
+	-- the shell, from the floor to the shoulders, and a rail round it
 	local top = along(16)
 	local outline = { v2(-HALF, 0.05), v2(HALF, 0.05) }
 	for i = #top, 1, -1 do
 		table.insert(outline, top[i])
 	end
-	b:extrude(outline, 0.16, 0.03, LEAN, C.oak)
+	b:extrude(outline, 0.16, 0.03, LEAN, WALNUT)
 	local rail = { LEAN * v3(-HALF, 0.1, 0) }
 	for _, q in top do
 		table.insert(rail, LEAN * v3(q.X, q.Y, 0))
 	end
 	table.insert(rail, LEAN * v3(HALF, 0.1, 0))
-	b:tube(rail, 0.13, 6, C.honey)
+	b:tube(rail, 0.13, 8, RAIL)
 	for i, side in { -1, 1 } do
-		pad(b, side, base:Lerp(C.navy, (2 - i) * 0.07))
-		-- quilted: three buttons with creases
-		for _, q in { v2(-0.55, 2.62), v2(0, 2.2), v2(0.55, 2.62) } do
-			local at = LEAN * cf(side * 1.2 + q.X, q.Y, -0.465)
-			b:lathe({ v2(0.1, 0), v2(0, 0.055) }, 7, at * Art.FACE, C.brass)
-			for k = 0, 1 do
-				b:box(
-					v3(0.02, 0.24, 0.02),
-					0.005,
-					at * ang(0, 0, k * 3 + 0.5) * cf(0, 0.19, 0.0),
-					base:Lerp(C.iron, 0.45)
-				)
-			end
-		end
+		pad(b, side)
 		pocket(b, side * 1.2, (kind + i) % 3 + 1)
 	end
-	local front = LEAN * cf(0, 2.35, -0.475)
-	if kind == 1 then
-		Art.patch(b, front * cf(1.7, -0.2, 0) * ang(0, 0, 0.12), 0.8, 0.75, C.mustard, C.coral, 1)
-	elseif kind == 2 then
-		Art.patch(b, front * cf(-1.6, -0.2, 0) * ang(0, 0, -0.1), 0.85, 0.8, C.coral, C.cream, 2)
-	else
-		Art.patch(b, front * cf(-0.8, -0.2, 0) * ang(0, 0, 0.16), 0.7, 0.65, C.cream, C.teal, 3)
-		Art.patch(b, front * cf(1.7, -0.25, 0) * ang(0, 0, -0.2), 0.65, 0.7, C.plum, C.mustard, 2)
-	end
-	-- behind: boards below, a shelf for the pockets, and above them somebody has drawn with chalk
-	b:box(v3(HALF * 2 - 0.1, 0.2, 0.12), 0.03, LEAN * cf(0, 1.36, 0.12), C.honey)
 	b:box(v3(HALF * 2 - 0.1, 0.24, 0.1), 0.03, LEAN * cf(0, 0.18, 0.11), C.bark)
-	for i = -2, 2 do
-		b:box(v3(0.05, 0.96, 0.02), 0.005, LEAN * cf(i * 0.95, 0.78, 0.08), C.bark)
-	end
-	local function line(points: { Vector2 })
-		local path = {}
-		for i, q in points do
-			path[i] = LEAN * v3(q.X, q.Y - 0.12, 0.085)
-		end
-		b:tube(path, 0.022, 3, C.cream)
-	end
-	if kind == 1 then -- the sun
-		line({ v2(-1.42, 2.98), v2(-1.27, 2.84), v2(-1.07, 2.84), v2(-0.92, 2.98), v2(-1.42, 2.98) })
-		for i = -1, 1 do
-			line({ v2(-1.17 + i * 0.22, 3.05), v2(-1.17 + i * 0.3, 3.18) })
-		end
-	elseif kind == 2 then -- a snail
-		line({ v2(0.8, 2.8), v2(1.6, 2.8), v2(1.72, 2.98), v2(1.66, 3.08) })
-		line({ v2(1.42, 2.8), v2(1.42, 3.0), v2(1.22, 3.1), v2(1.04, 2.98), v2(1.12, 2.86), v2(1.26, 2.94) })
-	else -- a fish
-		line({ v2(-1.6, 2.96), v2(-1.3, 3.1), v2(-0.86, 2.84), v2(-0.86, 3.08), v2(-1.3, 2.82), v2(-1.6, 2.96) })
-	end
 	for s = -1, 1, 2 do
 		if folding then
-			b:box(v3(0.2, 0.26, 0.5), 0.05, cf(s * 2.1, TOP - 0.72, 0.98), C.honey) -- what the hinge is screwed to
+			b:box(v3(0.2, 0.26, 0.5), 0.05, cf(s * 2.1, TOP - 0.72, 0.98), WALNUT) -- what the hinge is screwed to
 		else
-			-- the side: a cheek of wood with a round arm
+			-- the side: a walnut cheek with a stuffed arm on it
 			local at = cf(s * (HALF + 0.04), 0, 0) * ang(0, -pi / 2, 0)
 			b:extrude({
 				v2(-1.2, 0.1),
@@ -296,26 +259,29 @@ local function back(kind: number, folding: boolean): Mesh.Builder
 				v2(0.8, 2.36),
 				v2(-0.7, 2.2),
 				v2(-1.14, 1.9),
-			}, 0.12, 0.02, at, C.oak)
+			}, 0.12, 0.02, at, WALNUT)
 			b:tube(
-				Mesh.curve(
-					{ at * v3(-1.16, 1.86, 0), at * v3(-0.74, 2.2, 0), at * v3(0.6, 2.33, 0), at * v3(1.3, 2.48, 0) },
-					2
-				),
-				0.085,
-				5,
-				C.honey
+				Mesh.curve({
+					at * v3(-1.2, 1.7, 0),
+					at * v3(-1.1, 2.02, 0),
+					at * v3(-0.74, 2.2, 0),
+					at * v3(0.6, 2.33, 0),
+					at * v3(1.3, 2.48, 0),
+				}, 3),
+				0.13,
+				8,
+				LEATHER
 			)
 		end
 	end
 	if not folding then
-		box(b, kind)
+		box(b)
 	end
 	return b
 end
 
--- a loop of wood over the shoulder of the back beside the aisle, with wool round it where everybody holds on. In the frame of
--- the shell, for a bench on the left
+-- a loop over the shoulder of the back beside the aisle, wrapped in leather where everybody holds on. In the frame of the
+-- shell, for a bench on the left
 local function handle(): Mesh.Builder
 	local b = Mesh.new()
 	local path = Mesh.curve({
@@ -326,12 +292,12 @@ local function handle(): Mesh.Builder
 		v3(2.5, HIGH - 0.41, 0),
 		v3(HALF, HIGH - 0.96, 0),
 	}, 3)
-	b:tube(path, 0.085, 6, C.honey)
-	local wool = {}
+	b:tube(path, 0.085, 8, RAIL)
+	local grip = {}
 	for i = 5, 11 do
-		wool[i - 4] = path[i]
+		grip[i - 4] = path[i]
 	end
-	b:tube(wool, 0.115, 8, C.coral)
+	b:tube(grip, 0.115, 10, LEATHER)
 	return b
 end
 
@@ -367,19 +333,17 @@ function Benches.build(model: Model): { Bench }
 		for _, folding in { false, true } do
 			local key = kind .. tostring(folding)
 			job(function()
-				local b = seat(kind, folding)
-				b:shade({ low = 0.62, high = 1.08, under = 0.35, grain = 0.1 })
-				worn(b)
-				local q = b:build({ smooth = 48, name = "Seat", uv = 1.5 })
+				local b = seat(folding)
+				b:shade({ low = 0.74, high = 1.08, under = 0.3, grain = 0.03 })
+				local q = b:build({ smooth = 60, name = "Seat", uv = 1.5 })
 				if q then
-					Carve.dress(q, Art.weave())
 					seats[key] = { part = q, off = cf(q:GetAttribute("Offset") :: Vector3), size = q.Size }
 				end
 			end)
 			job(function()
 				local b = back(kind, folding)
-				b:shade({ low = 0.6, high = 1.08, under = 0.35, grain = 0.1 })
-				backs[key] = Carve.dress(b:build({ smooth = 42, name = "Bench", uv = 1.5 }), Art.weave())
+				b:shade({ low = 0.72, high = 1.08, under = 0.3, grain = 0.03 })
+				backs[key] = b:build({ smooth = 55, name = "Bench", uv = 1.5 }) -- smooth, no weave: it is leather
 			end)
 		end
 	end
