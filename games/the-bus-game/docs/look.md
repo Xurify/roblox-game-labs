@@ -134,6 +134,8 @@ Now: `Road/Hill` density 0.19, haze 0.55, and the hour after the low streets 0.2
 
 The sky stage has been photographed from outside and from the seat (`photos/blimp.luau`), the drowned town from above (`photos/dive.luau`). Still without a fair pair: the submarine under water and the balloon in the air.
 
+**Films for the trailer** (25 December 2026). Roblox records them itself (`CaptureService:StartVideoCaptureAsync`, `P.film` in `scripts/play/photos.luau`): 1920x1024, about 15 pictures a second in a hidden window, smoothed to 30. Copying the window gave empty pictures, single screenshots only 3 a second. Routes in `scripts/play/films`, cut and words in `marketing/cutlist.py`, then `python make_trailer.py`.
+
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:
 - `E:\t3-worktrees\roblox-game-labs\carpet-mockups\games\dont-touch-the-carpet\mockups\1-title.jpg` and `5-bell.jpg` (light, one strong idea)

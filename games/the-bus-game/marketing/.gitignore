@@ -1,0 +1,5 @@
+source/
+__pycache__/
+*.mp4
+*.wav
+check*.jpg
