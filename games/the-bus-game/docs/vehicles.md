@@ -1,6 +1,6 @@
 # The bus on wheels, on water, under water and in the air
 
-It is always the same bus with the same crew and the same kids. A lever beside the driver changes what it is. For the player guide.
+The job never changes: bring the kids home before the storm. Only the way there does. It is always the same bus with the same crew and the same kids. A lever beside the driver changes what it is. For the player guide.
 Trip numbers are read from the code: `Sim/Plan.luau`, `Sim/SkyWay.luau`, `Sim/Tune.luau`.
 
 | | Trips | The bus gets | What is new to do |
@@ -24,4 +24,4 @@ Why it changes: the storm brings more water every trip. First puddles, then floo
 - The wings do not come back after trip 20. `story.md` says all of them do.
 - Fish kids do not leave through the round hatch at the back yet.
 - `manual/` explains only the boat. The submarine and the wings are missing there.
-- A blimp is wanted by the owner, not built (`CHECKLIST.md`).
+- Decided, not built: a blimp replaces the wings, and "Again" starts at the stage the crew was in (`CHECKLIST.md`).
