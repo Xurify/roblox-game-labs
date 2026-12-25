@@ -17,6 +17,7 @@
 			end
 			print(string.format("TL ready %.1f", Lab.time()))
 			local mesh = require(client.Kit.Mesh)
+			local pace = require(client.Kit.Pace)
 			local full = false
 			while true do
 				task.wait(1)
@@ -28,7 +29,8 @@
 					full = true
 					print(string.format("TL outside full %.1f", Lab.time()))
 				end
-				print(string.format("TL %.0f|%s|scene %d|shadow %d|ui %d|triScene %d|triShadow %d|frame %.0f|beat %.0f|busy %.0f|pieces %d", Lab.time(), phase, St.SceneDrawcallCount, St.ShadowsDrawcallCount, St.UI2DDrawcallCount, St.SceneTriangleCount, St.ShadowsTriangleCount, longest * 1000, beat * 1000, builders * 1000, mesh.spent.pieces))
+				print(string.format("TL %.0f|%s|scene %d|shadow %d|ui %d|triScene %d|triShadow %d|frame %.0f|beat %.0f|busy %.0f|pieces %d|line %d|hurry %s|built %.0f|late %d|long %.0f", Lab.time(), phase, St.SceneDrawcallCount, St.ShadowsDrawcallCount, St.UI2DDrawcallCount, St.SceneTriangleCount, St.ShadowsTriangleCount, longest * 1000, beat * 1000, builders * 1000, mesh.spent.pieces, pace.waiting(), tostring(pace.hurry), pace.spent.work * 1000, pace.spent.late, pace.spent.longest * 1000))
+				pace.spent.work, pace.spent.late, pace.spent.longest = 0, 0, 0
 				longest, beat, builders = 0, 0, 0
 			end
 		end)
