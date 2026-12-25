@@ -49,5 +49,20 @@ We take: people you know come back, the wish is optional, and you find out more 
 
 Six at the table: two parents, Nika, Tavi, Bo, Lana.
 
+## The whole game around this family (the owner's question, 2026-12-25; our answer is a proposal)
+The owner asked: "What if the lore of the game was actually based around Nika's family?" We think yes, because it answers what the game never answered: **why do the fakes want to get on the bus?**
+
+- One stormy night a door opened for a kid who did not belong there. Somebody out in the storm saw it.
+- Since then the fakes dress up as school kids and try to be brought to a door. They do not want to hurt anybody. They want what Lana got.
+- Nikita, who wants to belong to the crew, is the same wish. Trip 20, "send them home or let them stay", becomes the question the Kyutis already answered.
+- Players will ask whether Lana was a fake herself. **The game never answers that**, and nobody in it asks.
+
+**What changes if the owner says yes**
+- The family is seen from the first trips, not only from trip 11: Lana rides early and gets off at the jetty, where Nika's mother waits. Otherwise most players would never meet the heart of the story.
+- Lana's lamp (step 5) comes before trip 20, so the crew knows her story when it decides.
+- The other stories stay as they are and stay small. Nobody has to know any of this to play.
+
+**Risk:** the fakes become less frightening once you understand them. So the hints come late and small, and early fakes stay strange.
+
 ## Later
 Other families can get small stories in the same way, one at a time, when this one works in play.
