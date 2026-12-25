@@ -22,6 +22,32 @@
 | Found in the real trip: nobody handed the kids to the mirror, so the driver saw an empty bus | The patch lies in `lab/out/patches-folk` (Ride, Mirror) and was seen working in a trip | measured by us (picture before and after) | the files belong to other parts, so it is not in this branch |
 | Costumes `pumpkin`, `robot` and `bus` are drawn as the ghost for now | The ghost is the one on trip 3 that everybody meets | | three more to build |
 
+## 2026-12-25: the Kellers, a family of sharks
+
+"Owner" means the owner asked for it. Everything else was decided while building; nobody was there to ask. "Seen" means pictures made outside Studio (`scripts/outside`), never the game itself. Pictures: [the family](pictures/sharks/family.jpg), [from all sides](pictures/sharks/sides.jpg), [six looks](pictures/sharks/looks.jpg), [faces](pictures/sharks/faces.jpg), [parents](pictures/sharks/parents.jpg), [what each does](pictures/sharks/who.jpg), [from far away](pictures/sharks/far.jpg), [painted portraits](pictures/sharks/cards.jpg), [the house](pictures/sharks/house.jpg).
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| Shark kids, one called Nika. Round soft head, bowl, cap, scarf, button eyes, one milk tooth at most, no rows of teeth, nothing pointed | The owner's rules, and `LESSONS.md`: teeth and rows of small points were hated before | **Owner** | |
+| The fin goes up through the glass and through a gap in the cap, where the ball of the cap is on others | Standing behind the cap it looked like the ear of a rabbit from behind, and from the front one saw only a stalk. Through the cap it is a shark from every side, and still at 30 studs | seen, third try | half a stud taller than the other kids; the cap sits straight, on others it is tilted |
+| Three skins (lilac grey, slate blue, warm grey), six sets of clothes, plaster, bow, round glasses. Nika is slate blue with a bow and the tooth, Tavi warm grey with glasses, Bo lilac with a plaster | Brothers and sisters must be told apart on a card | seen | only three of the six looks ride today, the others wait for more kids |
+| All three have the same size, although Bo is 4 | Belts, benches and the paw you lead by are built for one size of kid | we | "the smallest" shows only in what he does |
+| 27,000 to 30,000 triangles, a goldfish has 49,000 | The contract says 10,000 for a kid, and no kid keeps to that (`model-check.md`). Fewer than every other fish kid | counted, outside Studio | still three times the contract |
+| Nika takes the paw of a scared kid on her bench and hums; for one further away she only hums. The kid stays scared until the crew comes | Calm and brave, but the job stays the player's | **Owner**; the rest: spec | two on a bench holding paws may look as if it were done. The wish stays over the head |
+| In a storm somebody else is scared before Nika. If there is nobody else, she is | Otherwise the brave one would be scared as often as all others. No wish is lost | we, spec | |
+| Tavi swings his bag round and looks over it, by himself now and then and when somebody stands right in front of him | Shy without a word | **Owner**; the distance (4.6 studs) is a guess | |
+| Bo hiccups bubbles and nods off on his seat. When anybody is asleep at their door, he is | "Sleeps at once". As many sleepers as before | **Owner**; spec | his nap on the way has no bubble at the nose and no sign, or players would try to wake him |
+| A fake that copies one of the three does and says all of this too | Nobody may be given away by a movement or a line | the rule of the other fish, spec | |
+| Five lines for the kids, two for the door, no contraction in the kids' lines | As many as each other fish family has on average. A fake never uses a contraction | copy.md, spec | |
+| fam_16, kid_53 to kid_55, at the end of the lists | Looks and saves hang on the number | **Owner**, spec | |
+| They live at River Steps beside the Mercers, in a narrow house, "Keller" is a cellar in German | The lane by the water | we | it is the house of the Gomez family in other colours, as every fish family lives in somebody's house |
+| They take the place of another fish house on some trips, with no more kids than would have come from there. Everything else on the trip stays as it was | So no trip has more fish than before, and every family rides equally often | spec: 1,800 trips compared with and without them | the other three ride a quarter less often |
+| Mark: a mitten. Colour `C4F4FA`, and number 31 for the branch with house numbers | Colour searched by a program: at least 0.11 apart from all sixteen new colours for every kind of eye (the rule there is 0.09), 0.07 from the old ones | measured | pale, like the Satos: signs on it need dark ink |
+| The photo on a bus card stands further back for everybody with a bowl | Outside Studio one saw that the picture ended below the cap: neither cap nor ribbon nor fin was on any card of a fish | seen, before and after | fish are a bit smaller on their cards |
+| They speak with the recordings of the fox | The three other fish use the other voices | guess, nobody has listened | |
+
+Tried and dropped: a fin behind the cap (a rabbit), side fins that end thin (thorns), a tooth painted on the head (it stayed behind when the mouth opened), pale closed lids as on the other fish (goggles on grey skin).
+
 ## The first passengers (before the bus game)
 
 | What | Why | How sure | Against it |

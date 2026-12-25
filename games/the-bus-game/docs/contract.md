@@ -29,12 +29,12 @@ All parts build round 1 completely, prove it, commit, and only then go on. Never
 
 | | 1: dry town, trips 1 to 5 | 2: boat, trips 6 to 10 | 3: submarine, trips 11 to 15 |
 |---|---|---|---|
-| Kids | hare, snow fox, hedgehog, duckling | mouse, frog, cat, owl | goldfish, pufferfish, seahorse |
+| Kids | hare, snow fox, hedgehog, duckling | mouse, frog, cat, owl | goldfish, pufferfish, seahorse, shark |
 | Aliens | copy, false extinguisher | bag, lunchbox, umbrella, bell | starfish |
 | Needs | cold, thirsty, fight, asleep, scared (storm only), toilet (B) | sick | dry |
 | Trouble | tree, mud, tyre (B) | geese, steam, door, headlamps | hole |
 | Dangers | hitchhiker, tapper, fire; kid in the costume (B) | substitute, otherbus, boots, falsestation | lanternfish, arms, eye, light |
-| Places | shelter, school, Lantern House, fam_01, fam_02, fam_09, workshop, petrol station (B) | the other land families, upstairs windows | fam_10 to 12, roofs, front doors under water |
+| Places | shelter, school, Lantern House, fam_01, fam_02, fam_09, workshop, petrol station (B) | the other land families, upstairs windows | fam_10 to 12 and 16, roofs, front doors under water |
 | Bus | wide bus, 30 s on floats | leaks, stairs, second floor | windows to shut, dive, back lock for fish kids |
 
 Twists are in `Sim/Twists` (which ones) and `Sim/Twist` (what they do). Wings, trip 20 and the four stories come after that and are not in this contract.

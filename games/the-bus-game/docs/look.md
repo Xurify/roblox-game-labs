@@ -4,6 +4,9 @@
 
 The owner's words on 2026-12-23: the bus game gets the most work; "the graphics and the UI especially need to be really really nice", "as well as the transitions". Players leave when it does not look beautiful.
 
+**The 16th drawing hand** (2026-12-25; belongs to "Every drawing shows who drew it" on `feat/bus-seat-rows`, which has the other 15. Nothing is built here):
+- **Keller** (`fam_16`, sharks): soft grey and coral charcoal, rubbed with a paw, no hard edge anywhere. Everybody in the picture holds hands and smiles very wide, also the bus, the storm and you. The line is thick and smudged, the page is full from side to side because one more always has to fit in. Nika (8) draws whole people with coats and gives everybody one tooth. Tavi (6) draws himself half hidden behind somebody. Bo (4) draws round heads with legs, and the line runs off where he fell asleep.
+
 ## What is good already: this is the bar
 - The paper moon behind the bus, the whale under the causeway, the wading creature, the crooked town.
 - The passengers.
