@@ -142,7 +142,7 @@ All pictures were taken in the running game. Nothing was painted in.
 | Trips | |
 |---|---|
 | 6 to 10 | the bus is a boat |
-| 11 to 15 | the bus is a submarine, and the kids are half fish |
+| 11 to 15 | the bus is a submarine (half-fish kids are planned, not built yet) |
 | 16 to 20 | playable: the bus unfolds wings, houses hang in the air, and on trip 20 you mend the fakes' own school bus |
 
 ## Open it

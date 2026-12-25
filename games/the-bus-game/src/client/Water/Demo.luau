@@ -234,21 +234,33 @@ function Demo.play(kit: any)
 			bus:lamp(n, 0)
 		end
 		task.wait(6)
-		local function near(name: string, from: Vector3, to: Vector3)
+		-- lit: with a lamp beside the camera, to see the shape in the dark
+		local torch = Instance.new("Part")
+		torch.Anchored, torch.CanCollide, torch.Transparency = true, false, 1
+		torch.Parent = kit.parent
+		local beam = Instance.new("PointLight")
+		beam.Range, beam.Brightness, beam.Enabled = 60, 1.6, false
+		beam.Parent = torch
+		local function near(name: string, from: Vector3, to: Vector3, lit: boolean?)
 			local it = fish.what
 			local at = CFrame.new(it.at) * CFrame.Angles(0, it.yaw, 0)
+			torch.CFrame = at * CFrame.new(from * 0.8 + v3(0, 12, 0))
+			beam.Enabled = lit == true
 			shot(name, at * from, at * to, 0.1)
+			beam.Enabled = false
 		end
 		shot("f1-inside", v3(2, 5.8, 3), v3(-20, 7, -8))
 		shot("f1-inside-aisle", v3(4, 6.4, 12), v3(-14, 6, -8))
-		near("f2-front", v3(3, 4, -58), v3(0, 3, 0))
-		near("f3-face", v3(9, 6, -42), v3(1, 2, -14))
-		near("f4-quarter", v3(44, 14, -46), v3(0, 3, 2))
-		near("f5-side", v3(66, 6, 2), v3(0, 3, 2))
-		near("f6-back", v3(34, 20, 58), v3(0, 0, 4))
+		near("f2-front", v3(0, 1, -35), v3(0, 1, 0))
+		near("f3-face", v3(15, 5, -32), v3(1, 0, -12))
+		near("f4-quarter", v3(34, 9, -28), v3(0, 1, 2))
+		near("f4-quarter-lit", v3(34, 9, -28), v3(0, 1, 2), true)
+		near("f5-side-lit", v3(46, 6, 6), v3(0, 2, 6), true)
+		near("f6-back-lit", v3(30, 18, 46), v3(0, 0, 6), true)
 		shot("f7-bus", v3(-20, 16, -48), v3(-14, 5, 0))
 		fish:right()
-		shot("f8-yawn", v3(2, 5.8, 3), v3(-20, 7, -8), 1.1)
+		task.wait(0.8)
+		near("f8-yawn", v3(8, 2, -34), v3(0, 0, 0))
 		speed = 0
 	end
 	if only == "houses" then
