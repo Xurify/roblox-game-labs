@@ -14,6 +14,8 @@ local Cap = require(script.Parent.Cap)
 local Move = require(script.Parent.Move)
 local Set = require(script.Parent.Set)
 local Settings = require(script.Parent.Settings)
+local Look = require(script.Parent.Look)
+local TitleIcons = require(game:GetService("ReplicatedStorage").Shared.TitleIcons)
 
 local Desk = {}
 export type Desk = {
@@ -221,7 +223,8 @@ function Desk.plate(
 	h: number,
 	act: () -> (),
 	letter: string?,
-	colour: Color3?
+	colour: Color3?,
+	icon: string? -- of TitleIcons: it stands on the left and the words begin beside it
 ): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = "Plate"
@@ -234,7 +237,17 @@ function Desk.plate(
 	b.Parent = parent
 	-- long words get smaller letters, never a wider plate
 	local n = utf8.len(text) or #text
-	Settings.plate(b, text, math.min(h * 0.62, w * 0.86 / math.max(1, n * 0.46)), colour)
+	if icon then
+		Settings.plate(b, text, TitleIcons.word(w, h, n), colour)
+		local word = b:FindFirstChild("Word") :: TextLabel
+		word.AnchorPoint = Vector2.zero
+		word.Position = UDim2.fromOffset(TitleIcons.LEFT, 0)
+		word.Size = UDim2.new(1, -TitleIcons.LEFT, 1, 0)
+		word.TextXAlignment = Enum.TextXAlignment.Left
+		TitleIcons.put(b, icon, TitleIcons.tall(h), colour or Look.CORAL)
+	else
+		Settings.plate(b, text, math.min(h * 0.62, w * 0.86 / math.max(1, n * 0.46)), colour)
+	end
 	Move.button(b, { act = act, hover = 1.05, press = 0.94, lean = 0.8 })
 	-- it is clicked, and E works too without a sign. Only a gamepad has to be told
 	if letter and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then

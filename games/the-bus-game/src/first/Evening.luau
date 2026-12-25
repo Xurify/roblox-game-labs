@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Photo = require(script.Parent:WaitForChild("Photo", 10) :: ModuleScript) :: any
+local TitleIcons = require(script.Parent:WaitForChild("TitleIcons", 10) :: ModuleScript) :: any
 local TitlePlan = require(script.Parent:WaitForChild("TitlePlan", 10) :: ModuleScript) :: any
 
 local Evening = {}
@@ -128,7 +129,15 @@ local function letters(parent: Instance, text: string, k: number, x: number, y: 
 	end
 	all.Parent = parent
 end
-local function button(parent: Instance, name: string, text: string, at: { number }, colour: Color3, act: () -> ())
+local function button(
+	parent: Instance,
+	name: string,
+	icon: string,
+	text: string,
+	at: { number },
+	colour: Color3,
+	act: () -> ()
+)
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.BackgroundTransparency = 1
@@ -138,7 +147,7 @@ local function button(parent: Instance, name: string, text: string, at: { number
 	b.Position = UDim2.fromOffset(at[1], at[2])
 	b.Size = UDim2.fromOffset(at[3], at[4])
 	b.ZIndex = 12
-	local letter = math.min(at[4] * 0.62, at[3] * 0.86 / math.max(1, #text * 0.46))
+	local letter = TitleIcons.word(at[3], at[4], #text)
 	for i, q in
 		{ { letter * 0.13, INK, 0.62 }, { letter * 0.08, colour:Lerp(INK, 0.42), 0 }, { 0, colour, 0 } } :: { { any } }
 	do
@@ -149,13 +158,16 @@ local function button(parent: Instance, name: string, text: string, at: { number
 	end
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
-	l.Size = UDim2.fromScale(1, 1)
+	l.Position = UDim2.fromOffset(TitleIcons.LEFT, 0)
+	l.Size = UDim2.new(1, -TitleIcons.LEFT, 1, 0)
+	l.TextXAlignment = Enum.TextXAlignment.Left
 	l.FontFace = FONT
 	l.TextSize = letter
 	l.TextColor3 = CREAM
 	l.Text = text
 	l.ZIndex = 4
 	l.Parent = b
+	TitleIcons.put(b, icon, TitleIcons.tall(at[4]), colour)
 	b.Activated:Connect(function()
 		act()
 	end)
@@ -211,10 +223,10 @@ local function words()
 		letters(f, "The", 0.95, 4, 88, SUN)
 		letters(f, "Bus Game", 1.72, 0, 208, CREAM)
 	end
-	button(f, "Go", "Drive", plan.drive, CORAL, function()
+	button(f, "Go", "drive", "Drive", plan.drive, CORAL, function()
 		press("drive")
 	end)
-	button(f, "Others", "With others", plan.others, hex("1C6E74"), function()
+	button(f, "Others", "others", "With others", plan.others, hex("1C6E74"), function()
 		press("others")
 	end)
 	f.Parent = g

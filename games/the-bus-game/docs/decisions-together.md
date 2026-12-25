@@ -128,3 +128,10 @@ Pictures of the real shapes: `docs/pictures/start/yard-*.jpg` (three.js, not Stu
 | In Studio the group starts on the same server | there is no teleport | spec | |
 
 **For the owner, before it goes public:** set the size of a server (Game Settings) to about 12, so that three buses fill up. With 4, as before, the yard is nearly empty.
+
+## Icons on the title's buttons (2026-12-25)
+
+- Asked for by the owner: icons would make the buttons look and feel better.
+- Built: a steering wheel, two people, a coat, a map pin and a gear. The icons stand in one column and all words begin on one line; before, two words were in the middle and three on the left.
+- They are made of plain round pieces (`src/shared/TitleIcons.luau`), so they are already there in the very first picture and cost no loading time.
+- On a phone the three small buttons lie side by side. There the face on "Coat" is left out, because it covered the word.

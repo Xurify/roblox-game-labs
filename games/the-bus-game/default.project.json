@@ -15,6 +15,9 @@
 				},
 				"TitlePlan": {
 					"$path": "src/shared/Sim/TitlePlan.luau"
+				},
+				"TitleIcons": {
+					"$path": "src/shared/TitleIcons.luau"
 				}
 			}
 		},
