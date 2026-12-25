@@ -3354,7 +3354,8 @@ local function offers(): { [string]: any }
 	for id, fig in figures do
 		if fig.alien and fig.holder then
 			continue
-		elseif fig.alien then
+		elseif fig.alien or (fig :: any).front then
+			-- whoever walks to the wheel by itself is asked for no card
 			add("grab:" .. id, function()
 				return position(fig) + v3(0, 1.4, 0)
 			end, "grab", { range = 9.5, near = 0.25, rim = fig.f.model })
@@ -3362,11 +3363,6 @@ local function offers(): { [string]: any }
 			add("bag:" .. id, function()
 				return position(fig) + v3(0, 1.6, 0)
 			end, "giveback", { rim = fig.f.model, range = 9, near = if (fig :: any).bag then 0.15 else 0 })
-		elseif (fig :: any).front then
-			-- whoever walks to the wheel by itself is asked for no card
-			add("grab:" .. id, function()
-				return position(fig) + v3(0, 1.4, 0)
-			end, "grab", { range = 9.5, near = 0.25, rim = fig.f.model })
 		elseif fig.arms or fig.out or (fig :: any).loo or (fig :: any).packed or fig.roll then
 			continue
 		elseif fig.seat then
