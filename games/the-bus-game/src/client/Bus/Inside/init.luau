@@ -35,6 +35,7 @@ local Carve = require(client.Road.Kit.Carve)
 local Art = require(script.Art)
 local Benches = require(script.Benches)
 local Fittings = require(script.Fittings)
+local Wainscot = require(script.Wainscot)
 local Galley = require(script.Galley)
 local Cab = require(script.Cab)
 local Clutter = require(script.Clutter)
@@ -56,6 +57,7 @@ type Self = typeof(setmetatable(
 		model: Model,
 		bench: { Benches.Bench },
 		tulips: { Fittings.Lamp },
+		edges: { BasePart }, -- the soft light and the reading light that belong to each of them
 		drapes: { Fittings.Curtain },
 		cloth: (boolean) -> (),
 		hangs: { Fittings.Hang },
@@ -105,6 +107,7 @@ type Self = typeof(setmetatable(
 
 local WARM = Color3.fromRGB(255, 190, 118)
 local HONEY = Color3.fromRGB(255, 174, 92)
+local SNUG = Color3.fromRGB(176, 104, 44) -- the same on a glowing surface, which comes out brighter than its colour
 
 function Inside.new(parent: Instance): Self
 	local model = Instance.new("Model")
@@ -119,6 +122,10 @@ function Inside.new(parent: Instance): Self
 		end,
 		function()
 			got.tulips = Fittings.lamps(model)
+		end,
+		function()
+			Wainscot.build(model)
+			got.edges = Wainscot.lights(model)
 		end,
 		function()
 			got.drapes, got.cloth = Fittings.curtains(model)
@@ -224,6 +231,7 @@ function Inside.new(parent: Instance): Self
 		model = model,
 		bench = got.bench,
 		tulips = got.tulips,
+		edges = got.edges or {},
 		drapes = got.drapes,
 		cloth = got.cloth,
 		hangs = hangs,
@@ -408,6 +416,11 @@ function Inside.part(self: Self, id: string, on: boolean)
 		for _, p in self.kept.corner do
 			(p :: BasePart).Parent = if on then nil else self.model
 		end
+		-- the stairs go up through the last light on the right
+		local last = self.edges[#BusPlan.LAMPS]
+		if last then
+			last.Parent = if on then nil else self.model
+		end
 	end
 end
 function Inside.tool(self: Self, name: string, on: boolean)
@@ -494,6 +507,16 @@ function Inside.step(self: Self, dt: number)
 		end
 		if fun.left <= 0 then
 			self:silly(nil)
+		end
+	end
+	-- whatever the lamp over it does: stutter, go dark, change its colour. A happy bus makes the lit ones warmer
+	for n, e in self.edges do
+		local l = self.tulips[n]
+		if l and l.glass then
+			local col = l.glass.Color:Lerp(SNUG, 0.6 * self.snug * l.k)
+			if e.Color ~= col then
+				e.Color, e.Material = col, l.glass.Material
+			end
 		end
 	end
 	if self.switches then

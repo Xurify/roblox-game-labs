@@ -24,7 +24,7 @@ local LEAN = cf(0, 0, 1.22) * ang(0.06, 0, 0) -- the shell of the back leans a l
 local HALF = BusPlan.BENCH.WIDE / 2 - 0.13 -- the rail round the shell is 0.13 thick
 local HIGH = BusPlan.BENCH.TOP - 0.14
 -- one leather for the whole bus, so that caps, bags and scarves are what is colourful
-local LEATHER = Color3.fromRGB(52, 70, 122)
+local LEATHER = Color3.fromRGB(46, 112, 92)
 local DARK = LEATHER:Lerp(Color3.new(), 0.2)
 local PIPING = Color3.fromRGB(236, 218, 182)
 local THREAD = Color3.fromRGB(226, 184, 104)

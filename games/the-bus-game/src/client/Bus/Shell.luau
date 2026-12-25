@@ -31,6 +31,7 @@ local HALF = BusPlan.WINDOW_SIZE.X / 2
 local DOOR_Z: number = BusPlan.DOOR.Position.Z
 local WIDE: number, NARROW: number = BusPlan.DOOR_WIDE, BusPlan.DOOR_WIDTH
 local DOOR_HIGH = 9
+local AFT = ROWS[1] - 3.25 -- the post behind the driver: from here on it is the room of the passengers
 Shell.AXLES = { -9.2, 14.2 } -- z of the wheels
 Shell.WHEEL = 2.25 -- radius; the wheels stand on the ground at -1.5
 
@@ -555,8 +556,11 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 			local k = 1
 			if v < 1.4 then
 				k = 0.6 + 0.4 * v / 1.4
-			elseif v > 9 and v < 10 then
-				k = 0.86
+			elseif v > 9 and v < 10 and p.Z < AFT then
+				k = 0.86 -- behind the driver a soft light lies in this corner (Inside/Wainscot)
+			end
+			if j[5] == 1 and p.Z > AFT + 1.2 then
+				return Color3.new(k * 0.6, k * 0.58, k * 0.62) -- dark wood, as the panels in front of it
 			end
 			return grey(if math.abs(p.Z) > 22.5 then k * 0.9 else k)
 		end, uv, true, 2.4)

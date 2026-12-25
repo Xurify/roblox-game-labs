@@ -87,8 +87,8 @@ end
 function Art.curtain(fine: boolean): Content?
 	return once(if fine then "curtainFine" else "curtainPlain", function()
 		local n = 256
-		local base = if fine then c(250, 226, 178) else c(222, 118, 82)
-		local inks = if fine then { C.coral, C.teal, C.mustard, C.petrol } else { c(246, 206, 150), c(178, 74, 56) }
+		local base = if fine then c(250, 226, 178) else c(240, 226, 194)
+		local inks = if fine then { C.coral, C.teal, C.mustard, C.petrol } else { c(226, 206, 164), c(218, 194, 150) }
 		return Paint.image(n, n, function(px: number, py: number)
 			local col, k = base, 1 + noise(px * 0.5, py * 0.5, 2) * 0.05 + sin(px * 2) * 0.025 + sin(py * 2) * 0.025
 			local cell = 64
