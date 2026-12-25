@@ -198,7 +198,7 @@ function SHOW.fish()
 	shot("fish-parents-back", 0.5)
 end
 
--- the Kellers: beside a goldfish, from behind, what each of them does, and their parents
+-- the Kyutis: beside a goldfish, from behind, what each of them does, and their parents
 function SHOW.sharks()
 	studio("E9D9BF")
 	local o = { home = "fam_16" }
@@ -223,7 +223,7 @@ function SHOW.sharks()
 	kit.look(v3(1.4, 44.4, -7), v3(1.4, 43, 0))
 	film("sharks-paw", 8, 0.5)
 	row[2]:want(nil)
-	row[1]:start("tooth")
+	row[1]:start("hum")
 	row[2]:start("hide")
 	row[3]:start("doze")
 	film("sharks-own", 8, 0.45)

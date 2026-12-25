@@ -47,6 +47,14 @@ local FUR = {
 		tip = hex("FFE9B8"),
 		eye = hex("4C5A86"),
 	},
+	{
+		fur = hex("EBD8C2"),
+		pale = hex("FFF9F0"),
+		inner = hex("F2A090"),
+		quill = hex("5F6479"),
+		tip = hex("E6E3EA"),
+		eye = hex("5A3F5C"),
+	},
 }
 Hedgehog.FUR = FUR
 local COATS: { Dress.Outfit } = {
@@ -84,14 +92,40 @@ local COATS: { Dress.Outfit } = {
 		trousers = hex("4A4A5E"),
 		boot = hex("4F8C5E"),
 	},
+	{
+		cloth = "stripe",
+		base = hex("FFF3DC"),
+		second = hex("5B83B0"),
+		trim = hex("FFF3DC"),
+		collar = "round",
+		front = "none",
+		bag = hex("C9803A"),
+		trousers = hex("5B83B0"),
+		boot = hex("D9604B"),
+	},
 }
+-- A kid is look number * 7 + 3, so with this many rows no two kids of the class wear the same (tests/looks.spec.luau)
 local LOOKS: { { any } } = {
+	{ 2, 4, "glasses" },
+	{ 1, 2, "" },
+	{ 2, 3, "bow" },
+	{ 2, 2, "" },
+	{ 3, 4, "" },
+	{ 4, 4, "bow" },
+	{ 1, 3, "bow" },
+	{ 4, 1, "glasses" },
+	{ 1, 4, "" },
+	{ 2, 1, "plaster" },
+	{ 3, 2, "" },
+	{ 3, 3, "" },
+	{ 4, 3, "bow" },
+	{ 3, 1, "" },
 	{ 1, 2, "" },
 	{ 2, 3, "glasses" },
-	{ 3, 1, "" },
+	{ 3, 4, "" },
+	{ 4, 1, "plaster" },
 	{ 1, 1, "plaster" },
-	{ 3, 3, "bow" },
-	{ 2, 2, "" },
+	{ 4, 2, "glasses" },
 }
 Hedgehog.looks = #LOOKS
 
@@ -176,7 +210,7 @@ function Hedgehog.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	elseif extra == "plaster" then
 		Dress.plaster(b, Shape.spot(k, 0.36, 0.98, 0.004))
 	elseif extra == "bow" then
-		Dress.bow(b, cf(-0.5, 1.0, -0.24) * ang(-0.3, 0.5, 0.7), hex("D9604B"), 1.1)
+		Dress.bow(b, Shape.spot(k, 0.45, 0.92, 0.05) * ang(0, 0, 0.12), hex("D9604B"), 1.1)
 	end
 	return b
 end
@@ -292,7 +326,7 @@ function Hedgehog.jobs(look: number): { [string]: Shape.Job }
 			make = function()
 				local b = Mesh.new()
 				local boot = o.boot or hex("E9B33C")
-				Shape.boot(b, 0.44, 0.18, o.trousers or c.fur, boot, boot:Lerp(Shape.BLACK, 0.35))
+				Shape.boot(b, 0.44, 0.18, o.trousers or c.fur, boot, boot:Lerp(Shape.BLACK, 0.2))
 				b:shade({ low = 0.95, high = 1.03, grain = 0.02, under = 0.05 })
 				return Shape.shine(b, "Leg", 0.05)
 			end,
@@ -344,11 +378,12 @@ function Hedgehog.jobs(look: number): { [string]: Shape.Job }
 		},
 	}
 end
-Hedgehog.mouths = Shape.mouths(0.28, false, nil, nil, {
+Hedgehog.mouths = Shape.mouths(0.2, false, nil, nil, {
 	skull = Hedgehog.SKULL,
 	at = Hedgehog.rig.mouth,
 	tip = Hedgehog.rig.mouthTip,
 	high = 0.78,
+	proud = 0.015,
 	line = 0.42,
 })
 

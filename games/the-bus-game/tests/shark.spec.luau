@@ -1,4 +1,4 @@
--- The Kellers, a family of sharks: they take the place of another fish family now and then, and nothing else changes
+-- The Kyutis, a family of sharks: they take the place of another fish family now and then, and nothing else changes
 local fs = require("@lune/fs")
 local Plain = require("./plain")
 local Plan = require("../src/shared/Sim/Plan")
@@ -39,7 +39,7 @@ local OLD = {
 local function make(seed, trip)
 	return Plan.make({ seed = seed * 37, trip = trip, players = seed % 4 + 1, parts = {}, road = "easy" })
 end
--- the same trip in a town the Kellers never moved to
+-- the same trip in a town the Kyutis never moved to
 local function without(seed, trip)
 	local house, kids = Town.HOMES[HOME], {}
 	for id, k in Town.KIDS do
@@ -59,7 +59,7 @@ local function without(seed, trip)
 			wet += if h.wet then 1 else 0
 		end
 		Rng.chance = function(self, p)
-			-- the one question that is only asked for the Kellers: 1 or 2 out of 4
+			-- the one question that is only asked for the Kyutis: 1 or 2 out of 4
 			if p == 1 / (wet + 1) or p == 2 / (wet + 1) then
 				local before = chance(self, p)
 				return before and false
@@ -191,17 +191,17 @@ return function(t)
 		end
 		t.ok(seen > 100, "riders seen")
 	end)
-	t.test("the Kellers are three sharks who do not look alike", function()
+	t.test("the Kyutis are three sharks who do not look alike", function()
 		local looks = {}
 		for _, kid in { NIKA, TAVI, BO } do
 			t.eq(Town.KIDS[kid].kind, "shark")
 			t.eq(Town.KIDS[kid].home, HOME)
-			local look = (tonumber(string.sub(kid, 5)) * 7 + 3 - 1) % 6 + 1 -- Kids/Shark has six
+			local look = (tonumber(string.sub(kid, 5)) * 7 + 3 - 1) % 3 + 1 -- Kids/Shark has three
 			t.ok(not looks[look], kid .. " looks like its brother or sister")
 			looks[look] = true
 		end
 		t.eq(Words.get(NIKA) .. Words.get(TAVI) .. Words.get(BO), "NikaTaviBo")
-		t.eq(Words.get(HOME), "Keller family")
+		t.eq(Words.get(HOME), "Kyuti family")
 		t.eq(table.concat(Town.family(HOME, {}), " "), "shark", "who opens the door")
 	end)
 	t.test("their front door is under water, after they got on, and sometimes the bus stops there", function()
@@ -263,7 +263,7 @@ return function(t)
 				end
 			end
 		end
-		t.ok(swaps > 100, swaps .. " trips with the Kellers")
+		t.ok(swaps > 100, swaps .. " trips with the Kyutis")
 	end)
 	t.test("they ride from the same trip on as the other fish, and no more often than one of them", function()
 		local rides, trips = {}, 0
@@ -444,7 +444,7 @@ return function(t)
 		t.ok(slept[NIKA] < naps and slept[TAVI] < naps, "the others are awake now and then")
 		t.ok(door.fam_shk_01 and door.fam_shk_02, "both lines")
 		for line in door do
-			t.ok(string.find(line, "^fam_shk"), line .. " at the door of the Kellers")
+			t.ok(string.find(line, "^fam_shk"), line .. " at the door of the Kyutis")
 		end
 	end)
 	t.test("the tester panel finds a trip that stops at their door, soon and from anywhere", function()

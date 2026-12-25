@@ -84,3 +84,15 @@ Tried and dropped: a fin behind the cap (a rabbit), side fins that end thin (tho
 - A blanket lying next to the passenger on the seat: it did not say who refused it.
 - A short-necked long one: it looked like a tall man, not like something unfolded.
 - The head tipping back like a lid: funny, not unsettling.
+
+## 2026-12-25: the class photo, and the Kyuti family
+
+![All kids](pictures/cast/all.jpg)
+
+- **Seated kids put their feet in front of the coat.** Their legs are shorter than their tummies are round, so feet and boots stuck in the coat. Found by the owner on the first picture of the whole class. `Pose` moves the legs 0.3 forward while seated (`rig.sitOut` to change it for one kind).
+- **No two kids look the same.** There were three furs and three coats per kind and rows that repeated, so brothers and sisters were twins and two families shared one duck. Now four and four, and `tests/looks.spec.luau` watches it.
+- Bows sit below the cap, glasses follow the head, soles are round, a duck's smile stays at its beak, the cap has a round edge. A fish wears its cap on a lip of thick glass; before, it seemed to hang in the air.
+- **The sharks are the Kyuti family** (the owner's name for them; earlier notes say Keller, which is no longer used anywhere): Nika is purple, Tavi blue, Bo grey. Nika and Lana are girls. **No teeth at all**, the owner decided. `Kids/Shark.luau` is the model the owner has seen. It is not in the game yet: the family's own branch connects it.
+- **Lana is Nika's sister and a hare.** Cream fur, blue dungarees, one bent ear: the owner picked this look, so `kid_56` has it for good and Dean got a new one. The game does not explain it.
+
+![Nika, Tavi, Bo and Lana Kyuti](pictures/cast/kyuti.jpg)

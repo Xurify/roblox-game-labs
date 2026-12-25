@@ -1333,7 +1333,7 @@ end
 -- What a fish says when there is nothing else to say. Honest ones and fakes pick from the same lines, and none of these has a
 -- contraction, which a fake never uses: so nobody is given away by talking or by keeping quiet
 local LAND = { "f_land_02", "f_land_03", "f_land_04", "f_land_05" }
--- The Kellers. A fake that copies one of them does and says all this as well, so it gives nobody away
+-- The Kyutis. A fake that copies one of them does and says all this as well, so it gives nobody away
 local NIKA, TAVI, BO = "kid_53", "kid_54", "kid_55"
 local function chat(self: Trip)
 	if self.phase ~= "road" or self.waving or self.danger or self.t < self.chatAt or self.t < self.speech then
@@ -2197,7 +2197,7 @@ local function doze(self: Trip, stop: any)
 			table.insert(nap, r)
 		end
 	end
-	-- the smallest of the Kellers sleeps at once: when anybody does, he does
+	-- the smallest of the Kyutis sleeps at once: when anybody does, he does
 	for _, r in calm do
 		if r.rider.kid == BO and #nap > 0 and not table.find(nap, r) then
 			nap[1] = r

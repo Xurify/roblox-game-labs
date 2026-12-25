@@ -245,9 +245,9 @@ function Plan.make(o: Order): (any, any)
 	-- Under water some of the doors belong to families of fish. Its own generator: the other trips stay as they are
 	if Plan.deep(trip) then
 		local wet, doors = {}, {}
-		for id, home in Town.HOMES do
+		for house, home in Town.HOMES do
 			if home.wet and not home.swap then
-				table.insert(wet, id)
+				table.insert(wet, house)
 				kinds[home.kind] = true
 			end
 		end
@@ -280,7 +280,7 @@ function Plan.make(o: Order): (any, any)
 				tide:shuffle(free[home])
 			end
 		end
-		-- The Kellers take the place of one of these houses, as often as every fish family rides, and send no more kids than would
+		-- The Kyutis take the place of one of these houses, as often as every fish family rides, and send no more kids than would
 		-- have ridden from there. So no trip has more fish than without them, and the rest of the trip stays as it was
 		local swap = Rng.new(o.seed * 41 + trip * 173)
 		local here = {}

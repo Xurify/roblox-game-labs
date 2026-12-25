@@ -549,7 +549,7 @@ function Trip.testing(player: Player, what: any, value: any)
 		run:begin((value - 1) // 5 * 5 + 1)
 		run.number = value
 		again()
-	elseif what == "kellers" then
+	elseif what == "kyutis" then
 		-- a deep trip that stops at their door
 		m.data.trips = math.max(1, m.data.trips)
 		run:begin(11)
