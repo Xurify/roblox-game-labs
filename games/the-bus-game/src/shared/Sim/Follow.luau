@@ -168,6 +168,13 @@ function on.refuse(state, d)
 	end
 end
 function on.plop(state, d)
+	-- it is no rider any more, and whatever it wished for was a trick
+	for i, r in state.riders do
+		if r.rider.id == d.id then
+			table.remove(state.riders, i)
+			break
+		end
+	end
 	upsertExposed(state, d.id, d.at, nil)
 	if d.card then
 		state.cards = state.cards or {}

@@ -83,13 +83,16 @@ local function carve(stop: Stop): Shapes?
 		local mark = if home then home.mark else "lantern"
 		local s = Craft.set()
 		spot.carve(s, colour, mark)
-		local g = Walls.new({ -62, -26, 62, 15 })
+		local g = Walls.new({ -62, spot.back or -26, 62, 15 })
 		s:solid(g, 0, Solid.KNEE, Solid.HEAD)
 		Solid.free(g, Live.FRAME)
 		-- the family stands in the door, nobody walks past them into the house
-		if name ~= "Shelter" then
+		if type(spot.shut) == "function" then
+			(spot.shut :: any)(g)
+		elseif name ~= "Shelter" then
 			g:block(-4, -2.5, 4, -1)
 		end
+		local boxes: { { number } } = g:boxes()
 		local made = s:build(id)
 		local pieces: { [string]: MeshPart } = {}
 		if spot.pieces then
@@ -109,7 +112,7 @@ local function carve(stop: Stop): Shapes?
 			count = made.count,
 			posts = made.posts,
 			seconds = os.clock() - since,
-			solid = g:boxes(),
+			solid = if spot.steps then table.move(spot.steps, 1, #spot.steps, #boxes + 1, boxes) else boxes,
 		}
 	end)
 	busy[id] = nil

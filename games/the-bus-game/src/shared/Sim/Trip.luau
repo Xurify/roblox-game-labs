@@ -2199,7 +2199,23 @@ local function cardSpots(self: Trip): { any }
 	end
 	return l
 end
+-- in a line nobody leaves a gap: whoever stands behind it moves up
+local function moveUp(self: Trip)
+	if not self.bus.inLine(self.plan.legs[self.leg].stop) then
+		return
+	end
+	local n = 0
+	for spot = 1, 3 do
+		local c = self.spots[spot]
+		if c then
+			n += 1
+			self.spots[spot] = nil
+			self.spots[n] = c
+		end
+	end
+end
 local function cards(self: Trip)
+	moveUp(self)
 	tell(self, "cards", { spots = cardSpots(self), waiting = table.clone(self.queue or {}) })
 end
 local function comeIn(self: Trip, spot: number, how: string)

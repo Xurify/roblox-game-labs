@@ -2,7 +2,8 @@
 --!native
 --[[ Oak School (plc_01), on its hill. What you remember: the oak was there first. The school is built around its trunk, the
 bell hangs from its lowest branch over the yard, and in the fork there is a hut with a light where somebody always reads.
-The kids stand in front of an iron gate; the building is far enough back that nine of them can queue. ]]
+A wide path of pale slabs leads from the door of the bus straight up to the door of the school. The kids wait on it in one line
+(BusPlan.LINE), up to fourteen of them, so nothing stands on the path or between it and the bus. ]]
 local Places = script.Parent.Parent
 local Client = Places.Parent
 local Mesh = require(Client.Kit.Mesh)
@@ -22,14 +23,33 @@ type B = Craft.B
 
 local WALL, TRIM, IRON = c(104, 146, 138), c(240, 226, 198), c(54, 68, 74)
 local TILES = { c(190, 100, 66), c(172, 86, 62), c(204, 116, 72), c(158, 80, 66) }
-local BARK, LEAF, CHALK = c(122, 88, 72), c(190, 132, 56), c(236, 230, 220)
+local BARK, LEAF = c(122, 88, 72), c(190, 132, 56)
 local BRASS = c(226, 168, 84)
-local FRONT = -22 -- the front wall
-local OAK = v3(-15.5, 0, -17)
-local BELL = v3(-4.6, 20.6, -9)
+local FRONT = -30 -- the front wall
+local BACK = v3(0, 0, -8) -- the oak and the hut are carved for a front wall at -22, and stand so much further back
+local ROOT = v3(-15.5, 0, -17)
+local OAK = ROOT + BACK
+local BELL = v3(-4.6, 20.6, -9) + BACK
+local PATH = 4.5 -- half as wide as the path
+local STAIRS = FRONT + 6.8 -- where the steps of the porch begin
+Spot.back = FRONT - 6 -- the walls of the building are solid down to here (Places/init)
+-- the steps can be climbed: { x0, z0, x1, z1, y0, y1 }
+Spot.steps = {
+	{ -6.2, FRONT - 0.8, 6.2, STAIRS, -2, 0.32 },
+	{ -5.65, FRONT - 0.8, 5.65, STAIRS - 0.55, -2, 0.64 },
+	{ -5.1, FRONT - 0.8, 5.1, STAIRS - 1.1, -2, 0.96 },
+}
+-- the door stands open, but the hall is only for looking
+function Spot.shut(g: any)
+	g:block(-4, FRONT - 1, 4, FRONT + 0.5)
+end
 
 function Spot.land(): (number, number) -> number
-	return Yard.land(12, 9, 0.6)
+	local land = Yard.land(12, 9, 0.6)
+	return function(x, z)
+		-- flat as far back as the building reaches now, and from the first houses behind it on the hills are where they were
+		return land(x, z - BACK.Z * Yard.smooth(-8, -20, z) * Yard.smooth(-100, -54, z))
+	end
 end
 
 -- the trunk: not round, with roots that hold on to the ground
@@ -51,7 +71,7 @@ function Spot.oak(s: Set)
 					+ sin(a * 9 + y * 0.25) * 0.2
 					+ noise(cos(a) * 1.4, y * 0.16, sin(a) * 1.4) * 0.9
 					+ math.max(0, t - 0.78) * 7
-				ring[i] = OAK + lean + v3(cos(a) * r, y, sin(a) * r)
+				ring[i] = ROOT + lean + v3(cos(a) * r, y, sin(a) * r)
 			end
 			rings[j + 1] = ring
 			cols[j + 1] = vary(BARK, 0.86 + noise(j * 0.7, 2) * 0.3)
@@ -63,14 +83,14 @@ function Spot.oak(s: Set)
 				return r * (1 - t * 0.78)
 			end, 9, BARK)
 		end
-		local top = OAK + v3(1.2, 19, 0.6)
+		local top = ROOT + v3(1.2, 19, 0.6)
 		limb({ top - v3(0, 4, 0), top + v3(4.5, 1.6, 3), v3(-5, 23.4, -9), v3(3, 24.4, -4), v3(10, 28, -3) }, 1.9)
 		limb({ top, top + v3(4, 6, -1), v3(-3, 33, -20), v3(6, 38, -22) }, 1.8)
 		limb({ top, top + v3(-3, 7, 1), v3(-21, 32, -12), v3(-26, 38, -9) }, 1.8)
 		limb({ top - v3(0, 1, 0), top + v3(-6, 3, 3), v3(-28, 25, -8), v3(-35, 29, -5) }, 1.5)
 		limb({ top, top + v3(0, 8, 5), v3(-12, 34, -4), v3(-9, 40, 2) }, 1.4)
 		-- a branch that has been cut, a hole with a rim
-		limb({ OAK + v3(2.6, 9, 2), OAK + v3(4.6, 10.6, 3.4) }, 1)
+		limb({ ROOT + v3(2.6, 9, 2), ROOT + v3(4.6, 10.6, 3.4) }, 1)
 	end, nil, { low = 0.7, high = 1.02, under = 0.28, grain = 0.22 })
 	-- the crown
 	local b = Craft.new()
@@ -305,175 +325,99 @@ function Spot.acorn(b: B, at: CFrame, k: number)
 	b:tube({ at * v3(0, 1 * k, 0), at * v3(0.16 * k, 1.6 * k, 0) }, 0.12 * k, 5, c(150, 96, 58))
 end
 
--- the gate to the street: two pillars, an iron arch with leaves and an acorn, a lamp on each side
-function Spot.gate(s: Set)
-	s:put("brick", function(b)
-		for _, e in { -1, 1 } do
-			b:box(v3(2, 7.4, 2), 0.12, cf(e * 5.6, 3.6, 5.4), c(168, 104, 84))
-		end
-	end)
-	s:put("stone", function(b)
-		for _, e in { -1, 1 } do
-			b:box(v3(2.6, 0.5, 2.6), 0.16, cf(e * 5.6, 7.5, 5.4), c(200, 184, 170))
-			b:box(v3(2.4, 0.9, 2.4), 0.16, cf(e * 5.6, 0.4, 5.4), c(180, 164, 156))
-		end
-	end)
-	s:put("metal", function(b)
-		for _, r in { 0, 1.3 } do
-			local path = {}
-			for i = 0, 20 do
-				local a = pi - i / 20 * pi
-				path[i + 1] = v3(cos(a) * (5.6 + r * 0.2), 7.8 + sin(a) * (3.6 + r), 5.4)
-			end
-			b:tube(path, 0.15, 6, IRON)
-		end
-		for i = 1, 11 do
-			local a = pi - i / 12 * pi
-			b:tube(
-				{ v3(cos(a) * 5.6, 7.8 + sin(a) * 3.6, 5.4), v3(cos(a) * 5.86, 7.8 + sin(a) * 4.9, 5.4) },
-				0.08,
-				4,
-				IRON
-			)
-		end
-		-- the railings: iron spears between low walls
-		for _, e in { -1, 1 } do
-			for i = 0, 25 do
-				local x = e * (7.6 + i * 1.1)
-				b:tube({ v3(x, 0.8, 5.4), v3(x, 4.2 + (i % 2) * 0.3, 5.4) }, 0.08, 4, IRON)
-				b:blob(v3(0.24, 0.5, 0.24), 0, cf(x, 4.5 + (i % 2) * 0.3, 5.4), BRASS)
-			end
-			b:tube({ v3(e * 6.6, 3.7, 5.4), v3(e * 35.6, 3.7, 5.4) }, 0.09, 4, IRON)
-		end
-	end)
-	s:put("stone", function(b)
-		for _, e in { -1, 1 } do
-			for i = 0, 12 do
-				b:box(
-					v3(2.14, 0.95, 1),
-					0.14,
-					cf(e * (7.8 + i * 2.2), 0.42, 5.4),
-					vary(c(180, 164, 156), 0.84 + hash(i, e) * 0.24)
-				)
-			end
-		end
-	end)
-	s:put("leaf", function(b)
-		for i = 0, 25 do
-			local a = pi - (i + 0.5) / 26 * pi
-			local at = cf(cos(a) * 5.9, 7.8 + sin(a) * 4.9, 5.4 + (hash(i, 2) - 0.5) * 0.7)
-			b:blob(
-				v3(0.9, 0.24, 0.6),
-				1,
-				at * ang(hash(i, 3) * 2, hash(i, 4) * 6, a),
-				(if i % 3 == 0 then c(206, 104, 54) elseif i % 3 == 1 then c(214, 164, 70) else c(140, 142, 66))
-			)
-		end
-	end)
-	s:put("plain", function(b)
-		Spot.acorn(b, cf(0, 13.2, 5.4), 0.95)
-	end)
+-- the way in from the street is open, 34 studs wide: low fences far to the sides, a lamp on each side of the path
+function Spot.open(s: Set)
 	for _, e in { -1, 1 } do
-		local at = v3(e * 5.6, 7.7, 5.4)
-		s:put("metal", function(b)
-			for i = 0, 3 do
-				local a = i / 4 * 2 * pi + pi / 4
-				b:tube({ v3(cos(a) * 0.42, 0, sin(a) * 0.42), v3(cos(a) * 0.62, 1.5, sin(a) * 0.62) }, 0.07, 4, IRON)
-			end
-			b:lathe({ v2(0.95, 1.45), v2(0.86, 1.62), v2(0.26, 2.2), v2(0.14, 2.5), v2(0, 2.52) }, 8, nil, IRON)
-		end, cf(at))
-		s:put("glow", function(b)
-			b:lathe({ v2(0.36, 0.05), v2(0.52, 1.44) }, 8, cf(at), c(250, 206, 136))
-		end, nil, { low = 1, high = 1, under = 0, grain = 0 })
-		s:lamp(at + v3(0, 0.8, 0), 10, Yard.LIGHT, 0.4)
-		table.insert(s.posts, at + v3(-e * 0.4, 0.4, 1.4))
+		Yard.fence(s, v3(e * 17, 0, 6), v3(e * 45, 0, 6), c(214, 196, 164), 2.1)
+		for _, z in { 0.6, -14.4 } do
+			Yard.post(s, v3(e * 8.2, 0, z), 7, IRON)
+		end
 	end
+end
+
+-- slabs in rows, none like the next, with ragged ends where the grass grows over them
+function Spot.path(s: Set)
+	-- the pavement of some roads reaches up to z = 8.3 and is a little higher: there the slabs lie on it, then they come down
+	local function top(z: number): number
+		return 0.015 + 0.115 * Yard.smooth(4.6, 8, z)
+	end
+	s:put("stone", function(b)
+		local z, row = Yard.KERB - 0.1, 0
+		while z > STAIRS + 0.2 do
+			row += 1
+			local deep = math.min(1.7 + hash(row, 2) * 0.7, z - STAIRS)
+			local x, to = -PATH - hash(row, 3) * 0.7, PATH + hash(row, 5) * 0.7
+			local k = 0
+			while x < to - 0.5 do
+				k += 1
+				local w = 2 + hash(k, row) * 1.5
+				if to - x - w < 1.2 then
+					w = to - x
+				end
+				local tone = c(240, 230, 210):Lerp(c(212, 202, 194), hash(k * 2, row))
+				local mid = z - deep / 2
+				b:box(
+					v3(w - 0.13, 0.4, deep - 0.13),
+					0.1,
+					cf(x + w / 2, top(mid) - 0.2 + (hash(k, row + 5) - 0.5) * 0.03, mid)
+						* ang(0, (hash(row, k) - 0.5) * 0.03, 0),
+					vary(tone, 0.86 + hash(row * 3, k) * 0.2)
+				)
+				x += w
+			end
+			z -= deep
+		end
+	end, nil, { low = 1, high = 1, under = 0, grain = 0.07 })
+	local b = Craft.new()
+	local function leaf(x: number, y: number, z: number, i: number)
+		b:blob(
+			v3(0.8, 0.1, 0.52),
+			0,
+			cf(x, y, z) * ang((hash(i, 5) - 0.5) * 0.3, hash(i, 6) * 6, (hash(i, 7) - 0.5) * 0.3),
+			({ c(206, 104, 54), c(214, 164, 70), c(186, 122, 56) })[1 + i % 3]
+		)
+	end
+	for _, e in { -1, 1 } do
+		-- blades that lean over the edge
+		for i = 1, 330 do
+			-- in tufts, not evenly
+			local tuft = i // 6
+			local z = 7.6 - hash(tuft, 31 + e) * (7.4 - STAIRS) + (hash(i, 32) - 0.5) * 1.1
+			local out = hash(i, 33 + e)
+			local foot = v3(e * (PATH + 0.05 + out * 0.75), -0.08, z)
+			local tall = (0.3 + hash(i, 35) * 0.42) * (1.15 - out * 0.4)
+			local a = hash(i, 39) * 2 * pi
+			local side = v3(cos(a), 0, sin(a)) * 0.13
+			local tip = foot + v3(-e * hash(i, 37) * 0.4, tall, (hash(i, 38) - 0.5) * 0.4)
+			local col = c(98, 146, 70):Lerp(c(158, 178, 80), hash(i, 41))
+			local i1, i2, i3 =
+				b:vert(foot - side, vary(col, 0.8)), b:vert(foot + side, vary(col, 0.8)), b:vert(tip, vary(col, 1.1))
+			b:tri(i1, i2, i3)
+			b:tri(i2, i1, i3)
+		end
+		-- the wind has swept leaves into the corners of the steps, and some lie along the edge
+		for i = 1, 26 do
+			local r = hash(i, e + 2) ^ 1.5
+			leaf(e * (6.9 + (hash(i, 4) - 0.5) * 2.2), 0.06 + (1 - r) * 0.22, STAIRS + 0.7 + r * 2.4, i)
+		end
+		for i = 1, 14 do
+			leaf(e * (PATH - 0.7 + hash(i, 8 + e) * 1.6), 0.12, 6.5 - i * 1.9 + hash(i, 9) * 1.4, i)
+		end
+	end
+	s:lay("leaf", b)
 end
 
 function Spot.yard(s: Set)
 	local land = Spot.land()
 	Yard.ground(s, land, function(x, z)
-		return if z > -19 and z < 5 and math.abs(x + 2) < 27 then c(186, 158, 124) else nil
+		-- sand under the slabs, and the bare earth that nothing grows on below the oak
+		if math.abs(x) < PATH - 0.4 and z > STAIRS - 1 then
+			return c(176, 150, 118)
+		end
+		return if (v2(x, z) - v2(OAK.X, OAK.Z)).Magnitude < 8.5 then c(168, 142, 92) else nil
 	end)
 	Yard.pavement(s, -46, 44, 6.6, c(200, 182, 162))
-	-- the yard is of old bricks; under the oak they are lifted by the roots
-	s:put("stone", function(b)
-		for j = 0, 13 do
-			for i = 0, 15 do
-				local t = hash(i, j)
-				local x, z = -26 + i * 3.3 + (j % 2) * 1.6, -18 + j * 1.62
-				if (v2(x, z) - v2(OAK.X, OAK.Z)).Magnitude < 6 then
-					continue
-				end
-				local near = math.max(0, 1 - (v2(x, z) - v2(OAK.X, OAK.Z)).Magnitude / 13)
-				b:box(
-					v3(3.2, 0.3, 1.54),
-					0.05,
-					cf(x, -0.12 + near * t * 0.4, z) * ang((t - 0.5) * near * 0.3, 0, (hash(j, i) - 0.5) * near * 0.3),
-					vary(c(222, 186, 150), 0.84 + t * 0.2)
-				)
-			end
-		end
-	end, nil, { low = 1, high = 1, under = 0.1, grain = 0.08 })
-	-- chalk: squares to hop on, a sun, a bus
-	s:put("plain", function(b)
-		local y = 0.07
-		local function line(points: { Vector2 }, at: CFrame, closed: boolean?)
-			local path: { Vector3 } = {}
-			for i, p in points do
-				path[i] = at * v3(p.X, 0, p.Y)
-			end
-			if closed then
-				table.insert(path, path[1])
-			end
-			for i = 1, #path - 1 do
-				local a, d = path[i], path[i + 1]
-				b:box(
-					v3(0.15, 0.03, (a - d).Magnitude),
-					0.01,
-					CFrame.lookAt((a + d) / 2, d),
-					vary(CHALK, 0.9 + hash(i, a.X) * 0.1)
-				)
-			end
-		end
-		local hop = cf(11, y, -1) * ang(0, 0.14, 0)
-		for _, q in { { 0, 0 }, { 0, -2 }, { -1, -4 }, { 1, -4 }, { 0, -6 }, { -1, -8 }, { 1, -8 }, { 0, -10 } } do
-			local x, z = q[1] :: number, q[2] :: number
-			line(
-				{ v2(x - 0.95, z - 0.95), v2(x + 0.95, z - 0.95), v2(x + 0.95, z + 0.95), v2(x - 0.95, z + 0.95) },
-				hop,
-				true
-			)
-		end
-		local sun = cf(-9.5, y, -2.6)
-		local round = {}
-		for i = 0, 15 do
-			local a = i / 16 * 2 * pi
-			round[i + 1] = v2(cos(a) * 1.5, sin(a) * 1.5)
-			if i % 2 == 0 then
-				line({ v2(cos(a) * 1.9, sin(a) * 1.9), v2(cos(a) * 2.7, sin(a) * 2.7) }, sun)
-			end
-		end
-		line(round, sun, true)
-		local bus = cf(18.4, y, 0.4) * ang(0, -0.1, 0)
-		line({ v2(-2.6, 1), v2(-2.6, -1), v2(-2.2, -1.5), v2(2.6, -1.5), v2(2.6, 1) }, bus, true)
-		for i = 0, 2 do
-			line(
-				{ v2(-1.9 + i * 1.5, -0.9), v2(-0.9 + i * 1.5, -0.9), v2(-0.9 + i * 1.5, 0), v2(-1.9 + i * 1.5, 0) },
-				bus,
-				true
-			)
-		end
-		for _, x in { -1.5, 1.5 } do
-			local w = {}
-			for i = 0, 8 do
-				local a = i / 9 * 2 * pi
-				w[i + 1] = v2(x + cos(a) * 0.5, 1.4 + sin(a) * 0.5)
-			end
-			line(w, bus, true)
-		end
-	end, nil, { low = 1, high = 1, under = 0, grain = 0.1 })
-	-- a bench around the trunk is where the bags lie; a seesaw; a bicycle against the railings
+	-- a bench around the trunk is where the bags lie; a seesaw; a bicycle against the wall
 	s:put("wood", function(b)
 		for i = 0, 6 do
 			local a = 0.1 + i * 0.42
@@ -501,7 +445,7 @@ function Spot.yard(s: Set)
 			b:box(v3(0.26, 0.26, 0.1), 0.04, at * cf(0, 0.72, 0.46), BRASS)
 		end
 		-- heaps of leaves
-		for i, q in { { -6.8, 1.4, 1.5 }, { 27, 2, 1.8 }, { 14, -15, 1.4 }, { -27, 0.6, 2 } } do
+		for i, q in { { 22, 3.4, 1.8 }, { -24.4, 3.6, 2 } } do
 			for k = 0, 21 do
 				local a, r = hash(k, i) * 6.28, math.sqrt(hash(i, k)) * q[3]
 				b:blob(
@@ -515,7 +459,7 @@ function Spot.yard(s: Set)
 		end
 	end)
 	s:put("metal", function(b)
-		local at = cf(12.6, 0, 3.6) * ang(0.16, 0.05, 0)
+		local at = cf(11.7, 0, FRONT + 1.5) * ang(-0.16, 0.05, 0)
 		local red = c(190, 76, 60)
 		for _, x in { -1.7, 1.7 } do
 			local ring = {}
@@ -550,24 +494,33 @@ function Spot.yard(s: Set)
 	Yard.grass(
 		s,
 		land,
-		{ { -31, 2, 3 }, { 33, 2, 3 }, { -36, -8, 5 }, { 40, -6, 4 }, { -40, 8, 3 }, { 30, 7.4, 2 } },
+		{ { -31, 2, 3 }, { 33, 2, 3 }, { -36, -8, 5 }, { 40, -6, 4 }, { -15, -6, 2.4 }, { 14, -4, 2.4 } },
 		6,
 		{
 			c(250, 236, 206),
 			c(230, 150, 90),
 		}
 	)
-	Yard.bush(s, v3(-29, 0, -3.4), 2.4, c(120, 138, 72), c(206, 100, 84), 3)
-	Yard.bush(s, v3(29.6, 0, -16), 2.2, c(120, 138, 72), nil, 4)
+	Yard.bush(s, v3(-34, 0, FRONT + 0.4), 2.4, c(120, 138, 72), c(206, 100, 84), 3)
+	Yard.bush(s, v3(29.8, 0, FRONT + 0.2), 2.2, c(120, 138, 72), nil, 4)
+	Yard.tree(s, v3(23, 0, -3), { tall = 13, wide = 12, col = c(214, 134, 62), seed = 5, leaves = 90 })
+	Yard.tree(s, v3(-26, 0, -2), { tall = 13, wide = 12, col = c(206, 106, 58), seed = 11, leaves = 90 })
 	Yard.tree(s, v3(45, 0, -16), { tall = 17, wide = 15, col = c(206, 116, 60), seed = 4 })
 	Yard.tree(s, v3(-50, 0, -14), { tall = 16, wide = 14, col = c(176, 150, 66), seed = 8 })
-	Yard.hills(s, land, { from = -58, houses = 7, trees = 54, seed = 11, orchard = true })
+	Yard.hills(s, land, { from = -64, houses = 7, trees = 54, seed = 11, orchard = true })
 end
 
 function Spot.carve(s: Set, _: Color3, _: string)
 	Spot.oak(s)
+	s:warp(function(p)
+		return p + BACK
+	end)
+	for _, lamp in s.lamps do
+		lamp.at += BACK
+	end
 	Spot.building(s)
-	Spot.gate(s)
+	Spot.open(s)
+	Spot.path(s)
 	Spot.yard(s)
 end
 
@@ -600,8 +553,8 @@ function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 end
 
 function Spot.live(l: Live.Live)
-	-- the teacher stands beside the gate, the whole time
-	local at = cf(8.2, 0, 8.6) * ang(0, -0.5, 0)
+	-- the teacher stands on the grass beside the line, the whole time
+	local at = cf(6.3, 0, 6) * ang(0, -0.5, 0)
 	l.family = l:figure("teacher", l.stop.seed + 5, { grown = true })
 	l.inside = (Live.FRAME * cf(0, 0.8, FRONT - 6)).Position
 	if l.family then
@@ -647,7 +600,7 @@ function Spot.live(l: Live.Live)
 		for i, q in leaves do
 			local k = (t * 0.11 + q.k) % 1
 			local n = math.floor(t * 0.11 + q.k)
-			local x, z = -26 + hash(i, n) * 40, -12 + hash(n, i) * 16
+			local x, z = -26 + hash(i, n) * 40, -16 + hash(n, i) * 16
 			local sway = sin(t * 1.4 + q.k * 5)
 			q.p.CFrame = self:at(
 				cf(x + sway * 1.6 + k * 5, 30 * (1 - k) + 0.1, z + cos(t * 1.1 + q.k * 3) * 1.1)

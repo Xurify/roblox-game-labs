@@ -37,16 +37,17 @@ function Places.new(kit: any, stop: any, _plan: any): any
 		Make.part(m, v3(0.6, 7, 14), cf(27, G + 3.5, -16), "6E8F86", { Material = Enum.Material.WoodPlanks })
 		Make.part(m, v3(8, 0.6, 16), cf(24, G + 7.4, -16) * CFrame.Angles(0, 0, 0.12), "B4473F")
 	else
+		local x = if stop.kind == "school" then 30 else 0 -- behind the line on its path
 		local wide = if stop.kind == "school" then 44 elseif stop.kind == "lantern" then 34 else 20
 		for floor = 0, if stop.kind == "home" then 1 else 2 do
 			local y = G + floor * BusPlan.STOREY + 6
-			Make.part(m, v3(14, 12, wide), cf(35, y, -16), WALLS[stop.kind] or "D9C49A")
+			Make.part(m, v3(14, 12, wide), cf(x + 35, y, -16), WALLS[stop.kind] or "D9C49A")
 			for z = -wide / 2 + 4, wide / 2 - 4, 6 do
 				if floor > 0 or math.abs(z) > 3 then
 					Make.part(
 						m,
 						v3(0.3, 3.6, 2.6),
-						cf(27.9, y + 0.6, -16 + z),
+						cf(x + 27.9, y + 0.6, -16 + z),
 						"FFD58A",
 						{ Material = Enum.Material.Neon }
 					)
@@ -54,9 +55,10 @@ function Places.new(kit: any, stop: any, _plan: any): any
 			end
 		end
 		local top = G + (if stop.kind == "home" then 2 else 3) * BusPlan.STOREY
-		Make.part(m, v3(17, 1.2, wide + 3), cf(35, top + 0.4, -16), colour)
-		self.door = Make.part(m, v3(0.4, 7, 4), cf(27.8, G + 3.5, -16), colour, { Material = Enum.Material.WoodPlanks })
-		Make.ball(m, v3(0.4, 2, 2), cf(27.7, G + 9, -16), colour)
+		Make.part(m, v3(17, 1.2, wide + 3), cf(x + 35, top + 0.4, -16), colour)
+		self.door =
+			Make.part(m, v3(0.4, 7, 4), cf(x + 27.8, G + 3.5, -16), colour, { Material = Enum.Material.WoodPlanks })
+		Make.ball(m, v3(0.4, 2, 2), cf(x + 27.7, G + 9, -16), colour)
 	end
 	local lamp = Make.ball(m, v3(1, 1.2, 1), cf(16.5, G + 8, -26), "FFE2A8", { Material = Enum.Material.Neon })
 	Make.post(m, 8, 0.4, cf(16.5, G + 4, -26), "2B2430")

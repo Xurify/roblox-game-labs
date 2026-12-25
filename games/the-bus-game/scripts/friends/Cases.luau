@@ -150,7 +150,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		for _, w in now.plan.legs[now.state.leg].stop.waiting do
 			local spot = now.cards[w.rider.id]
 			if spot then
-				stand(P.CARD_SPOTS[spot] - Vector3.new(3, 0, 0))
+				stand(P.cardSpot(now.plan.legs[now.state.leg].stop, spot) - Vector3.new(3, 0, 0))
 				send("use", (if w.card.alive or w.card.line then "stop:" else "wave:") .. w.rider.id)
 				break
 			end

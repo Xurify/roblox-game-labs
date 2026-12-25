@@ -232,7 +232,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		if loose and (me.inside or left == 0) then
 			add("job_grab_alien", loose.at or P.IN)
 		elseif left > 0 then
-			add("job_let_on", P.CARD_SPOTS[first])
+			add("job_let_on", if leg and kind == "school" then P.linePlace(leg.stop, 1) else P.CARD_SPOTS[first])
 		elseif kind == "wreck" and (not state.wreck or state.wreck.step ~= "gone") then
 			-- nobody drives off before the little bus has flown
 			for n, k in if state.wreck and state.wreck.step == "broken" then state.wreck.done else {} do
