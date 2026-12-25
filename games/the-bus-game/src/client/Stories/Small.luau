@@ -48,7 +48,7 @@ local STAYS: { [string]: CFrame } = {
 
 local function puts(name: string, f: any, away: boolean): ()
 	local own = OWN[name]
-	local show: any = f.show
+	local show: ((any, any, boolean) -> ())? = f.show
 	if own and f.pieces and show then
 		for _, piece in f.pieces do
 			if own[piece.joint] then
