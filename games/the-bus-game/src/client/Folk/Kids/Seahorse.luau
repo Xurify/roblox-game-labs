@@ -48,7 +48,7 @@ return Fins.kid({
 			b:blob(
 				v3(0.17, 0.3 - math.abs(i) * 0.03, 0.15),
 				3,
-				cf(math.sin(a) * 0.5, 0.62 + math.cos(a) * 0.6, 0.02) * ang(0, 0, -a * 0.8),
+				cf(math.sin(a) * 0.5, 0.62 + math.cos(a) * 0.57, 0.02) * ang(0, 0, -a * 0.8),
 				c.fin:Lerp(c.tip, 0.5)
 			)
 		end

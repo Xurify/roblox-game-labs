@@ -45,7 +45,7 @@ return Fins.kid({
 		return col:Lerp(c.pale, math.clamp((m - 0.3) * 1.7, 0, 1))
 	end,
 	head = function(b, c, _)
-		Fins.fan(b, cf(0, 1.02, 0.12) * ang(0, math.pi / 2, 0) * ang(0, 0, 0.35), 4, 0.42, 0.2, 0.75, c.fin, c.tip)
+		Fins.fan(b, cf(0, 0.98, 0.12) * ang(0, math.pi / 2, 0) * ang(0, 0, 0.35), 4, 0.4, 0.2, 0.75, c.fin, c.tip)
 	end,
 	finAt = v3(0.53, 0.62, 0.06),
 	fin = function(b, c)
