@@ -1,6 +1,7 @@
 --!strict
 -- Run the actual recipes with a tiny substitute for their Instance paths, as in lab/sound_dump.
 local fs = require("@lune/fs")
+local Voice = require("../src/shared/Voice")
 local luau = require("@lune/luau")
 local catalog = require("../src/client/Sounds/Catalog")
 local library = require("../src/client/Sounds/Library")
@@ -226,14 +227,14 @@ return function(t)
 		for id in string.gmatch(rotation, 'id = "([%w_]+)"') do
 			need("danger_" .. id)
 		end
-		-- Ride maps the first word of each dialogue id to say_<word>.
+		-- Ride asks Shared/Voice whose voice says a line
 		for _, file in fs.readDir("src/shared/Sim") do
 			if string.match(file, "%.luau$") then
 				local text = fs.readFile("src/shared/Sim/" .. file)
 				for line in string.gmatch(text, "[^\n]+") do
 					if string.find(line, "say(", 1, true) or string.match(line, "%f[%a]line%s*=") then
-						for voice in string.gmatch(line, '"([a-z]+)_[%w_]*"') do
-							need("say_" .. voice)
+						for id in string.gmatch(line, '"([a-z]+_[%w_]*)"') do
+							need("say_" .. Voice.of(id))
 						end
 					end
 				end
