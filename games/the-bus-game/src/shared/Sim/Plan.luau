@@ -203,7 +203,8 @@ function Plan.make(o: Order): (any, any)
 	local free: { [string]: { string } } = {} -- home -> kids that are not used yet
 	for _, kid in sorted(Town.KIDS) do
 		local k = Town.KIDS[kid]
-		if kinds[k.kind] then
+		-- (a house under water is asked further down, whatever animal lives there)
+		if kinds[k.kind] and not Town.HOMES[k.home].wet then
 			free[k.home] = free[k.home] or {}
 			table.insert(free[k.home], kid)
 		end
@@ -240,6 +241,76 @@ function Plan.make(o: Order): (any, any)
 		if #today < n then
 			local l = streets[kind]
 			table.insert(today, l[(trip + o.seed + #kind) % #l + 1])
+		end
+	end
+	-- Under water some of the doors belong to families of fish. Its own generator: the other trips stay as they are
+	if Plan.deep(trip) then
+		local wet, doors = {}, {}
+		for house, home in Town.HOMES do
+			if home.wet and not home.swap then
+				table.insert(wet, house)
+				kinds[home.kind] = true
+			end
+		end
+		table.sort(wet)
+		local others = #wet
+		local depth, h = levels(trip, shape), 0
+		for i, what in shape do
+			if HOUSE[what] then
+				h += 1
+				if depth[i] == "dive" then
+					table.insert(doors, h)
+				end
+			end
+		end
+		local tide = Rng.new(o.seed * 29 + trip * 331)
+		tide:shuffle(wet)
+		tide:shuffle(doors)
+		for i = 1, math.min(#doors, if trip == Tune.FISH_FROM then 1 else 2) do
+			today[doors[i]] = wet[i]
+		end
+		for _, kid in sorted(Town.KIDS) do
+			local k = Town.KIDS[kid]
+			if table.find(today, k.home) and Town.HOMES[k.home].wet then
+				free[k.home] = free[k.home] or {}
+				table.insert(free[k.home], kid)
+			end
+		end
+		for _, home in wet do
+			if free[home] then
+				tide:shuffle(free[home])
+			end
+		end
+		-- The Kyutis take the place of one of these houses, as often as every fish family rides, and send no more kids than would
+		-- have ridden from there. So no trip has more fish than without them, and the rest of the trip stays as it was
+		local swap = Rng.new(o.seed * 41 + trip * 173)
+		local here = {}
+		for door, home in today do
+			if Town.HOMES[home].wet then
+				table.insert(here, door)
+			end
+		end
+		if #here > 0 and swap:chance(#here / (others + 1)) then
+			local door = swap:pick(here)
+			local new, kids = "fam_16", {}
+			-- Nika and Lana come as two. `take` begins at the end, so Nika is asked before Lana: Lana never rides without her,
+			-- and there is always a fish on board
+			local others_ = swap:shuffle({ "kid_54", "kid_55" })
+			local places = #free[today[door]]
+			if places >= 3 then
+				kids = { "kid_56", "kid_53" }
+				table.insert(kids, if swap:chance(0.5) then 1 else 3, others_[1])
+			elseif places == 2 and swap:chance(0.5) then
+				kids = { "kid_56", "kid_53" }
+			else
+				kids = { others_[1], others_[2] }
+				while #kids > places do
+					table.remove(kids)
+				end
+			end
+			free[today[door]], free[new] = nil, kids
+			kinds[Town.HOMES[new].kind] = true
+			today[door] = new
 		end
 	end
 	-- what still lies ahead when the bus has left the stop number k

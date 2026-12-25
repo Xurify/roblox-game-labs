@@ -212,7 +212,10 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	elseif topic == "odd" then
 		crew.hint[tostring(d.id)] = 5
 		crew.alert = trip.t
-	elseif topic == "care" and (d.item == "cocoa" or d.item == "blanket") or topic == "wrong" and d.id then
+	elseif
+		topic == "care" and (d.item == "cocoa" or d.item == "blanket" or d.item == "water")
+		or topic == "wrong" and d.id
+	then
 		crew.honest[tostring(d.id)] = true
 		crew.hint[tostring(d.id)] = nil
 	elseif topic == "plop" then
@@ -310,6 +313,10 @@ local function fetch(self: Bot, item: string)
 		end
 		sleep(self, 0.2)
 		Bot.act(self, "use", "mug:" .. n)
+	elseif item == "water" then
+		Bot.go(self, bus.PUMP.Position)
+		sleep(self, 0.2)
+		Bot.act(self, "use", "jug")
 	else
 		Bot.go(self, if item == "blanket" then bus.BLANKETS.Position else bus.BROOM.Position)
 		sleep(self, 0.2)
@@ -758,9 +765,9 @@ function Bot.tasks(self: Bot): { Task }
 						Bot.act(self, "use", "window:" .. n)
 					end
 				end)
-			elseif w == "cold" or w == "thirsty" then
+			elseif w == "cold" or w == "thirsty" or w == "dry" then
 				add("want" .. id, at, if full and w == "thirsty" then 1 else 6 + (trip.t - r.since) * 0.12, function()
-					fetch(self, if w == "cold" then "blanket" else "cocoa")
+					fetch(self, if w == "cold" then "blanket" elseif w == "dry" then "water" else "cocoa")
 					Bot.go(self, at)
 					sleep(self, 0.2)
 					Bot.act(self, "use", "kid:" .. id)

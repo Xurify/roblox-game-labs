@@ -16,6 +16,7 @@ local FUR = {
 	{ fur = hex("B98A5E"), pale = hex("FBEBD0"), inner = hex("F0A298"), eye = hex("7A4A22") },
 	{ fur = hex("A7A0A3"), pale = hex("FFF6EC"), inner = hex("F2AEB0"), eye = hex("4F5E7D") },
 	{ fur = hex("E4C79C"), pale = hex("FFF8E8"), inner = hex("F2A590"), eye = hex("6B4A2E") },
+	{ fur = hex("8A6654"), pale = hex("F6E2CC"), inner = hex("EE9F96"), eye = hex("4F6A52") },
 }
 Hare.FUR, Hare.EYES = FUR, EYES
 do
@@ -58,15 +59,33 @@ local COATS: { Dress.Outfit } = {
 		bag = hex("7C5A8E"),
 		trousers = hex("8A5E3C"),
 	},
+	{
+		cloth = "plaid",
+		base = hex("7D9CC2"),
+		second = hex("FFF0CF"),
+		trim = hex("FFF3D6"),
+		collar = "round",
+		front = "buttons",
+		button = hex("7C4F36"),
+		bag = hex("D99A3E"),
+		trousers = hex("54657F"),
+	},
 }
 -- fur, coat, extra, which ear is bent
+-- A kid is look number * 7 + 3, so with this many rows no two kids of the class wear the same (tests/looks.spec.luau)
 local LOOKS: { { any } } = {
-	{ 1, 1, "", 1 },
-	{ 3, 2, "", -1 },
+	{ 1, 1, "bow", 0 },
+	{ 4, 4, "bow", -1 },
+	{ 3, 3, "", -1 },
+	{ 3, 1, "plaster", 1 },
+	{ 4, 3, "", 1 },
+	{ 4, 1, "", -1 },
+	{ 1, 2, "bow", 0 },
+	{ 2, 3, "", 1 },
 	{ 1, 3, "glasses", 0 },
 	{ 2, 2, "plaster", 1 },
-	{ 3, 1, "bow", 0 },
-	{ 2, 3, "", -1 },
+	{ 3, 2, "", -1 }, -- Lana (kid_56): the owner picked this one
+	{ 4, 1, "glasses", -1 },
 }
 Hare.looks = #LOOKS
 
@@ -94,7 +113,7 @@ Hare.rig = {
 	mouthTip = 0.12,
 	nose = v3(0.03, 0.46, -0.86),
 	tip = { at = Shape.spot(Hare.SKULL, 0, 0.485, 0.012), size = v3(0.215, 0.14, 0.13), drip = 0.05 },
-	brow = v3(0.35, 0.89, -0.6),
+	brow = v3(0.35, 0.89, -0.5),
 	cap = cf(0, 1.17, -0.06) * ang(-0.06, 0, 0.05),
 	capSize = 0.86,
 	bag = cf(0, 0.32, 0.5),
@@ -138,6 +157,51 @@ function Hare.ear(c: any, s: number, bent: boolean): Mesh.Builder
 	return b
 end
 
+-- The same ear folded back and down between the head and a glass bowl (Bowl). Directions from the middle of the skull; the tip
+-- of the bent one comes forward to the cheek
+function Hare.lop(look: number, s: number): Mesh.Builder
+	local l = LOOKS[(look - 1) % #LOOKS + 1]
+	local c, k = FUR[l[1]], Hare.SKULL
+	local ways = if l[4] == s
+		then { v3(0.42, 0.9, 0.2), v3(0.8, 0.62, 0.2), v3(1, 0.12, 0.12), v3(0.95, -0.2, -0.12), v3(0.86, -0.38, -0.34) }
+		else {
+			v3(0.42, 0.9, 0.2),
+			v3(0.76, 0.66, 0.34),
+			v3(0.95, 0.16, 0.42),
+			v3(0.9, -0.24, 0.46),
+			v3(0.8, -0.56, 0.48),
+		}
+	local spine = {}
+	for i, d in ways do
+		local u = v3(d.X * s, d.Y, d.Z).Unit
+		spine[i] = k.at.Position + u * k.size / 2 * (if i == 1 then 0.96 else 1.03)
+	end
+	local path = Mesh.curve(spine, 8)
+	local b = Mesh.new()
+	-- twice: the fur, then the pink on it, narrower and a little further out
+	for layer = 1, 2 do
+		local rows = {}
+		for i, p in path do
+			local t = (i - 1) / (#path - 1)
+			local tip = math.clamp((t - 0.8) / 0.2, 0, 1)
+			local w = 0.4 * math.sin(math.pi * (0.2 + 0.58 * t)) ^ 0.75 * math.sqrt(math.max(0.03, 1 - tip * tip))
+			local out = (p - k.at.Position).Unit
+			local d = (path[math.min(i + 1, #path)] - path[math.max(i - 1, 1)]).Unit
+			if layer == 2 then
+				rows[i] = Mesh.ring(CFrame.lookAt(p + out * 0.022, p + out * 0.022 + d, out), w * 0.55, 0.07, 12)
+			else
+				rows[i] = Mesh.ring(CFrame.lookAt(p, p + d, out), w, 0.1 * (1 - 0.5 * tip ^ 3), 14)
+			end
+		end
+		if layer == 2 then
+			rows = table.move(rows, 5, #rows - 3, 1, {})
+		end
+		b:loft(rows, if layer == 1 then c.fur else c.inner)
+	end
+	b:shade({ low = 0.96, high = 1.03, grain = 0.04, under = 0.08 })
+	return b
+end
+
 function Hare.paint(c: any): (Vector3, Vector3) -> Color3
 	return function(d, _)
 		local col = c.fur
@@ -168,9 +232,9 @@ function Hare.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 			Carve.tuft(
 				b,
 				v3(s * (0.69 - a * 0.05), 0.42 - a * 0.17, -0.02 + a * 0.05),
-				v3(s * 0.8, -0.3 - a * 0.5, 0.7),
-				0.2,
-				0.1,
+				v3(s * 0.35, -0.5 - a * 0.5, 0.75),
+				0.13,
+				0.11,
 				c.fur,
 				c.fur:Lerp(c.pale, 0.5)
 			)
@@ -210,7 +274,7 @@ function Hare.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	elseif extra == "plaster" then
 		Dress.plaster(b, Shape.spot(k, 0.5, 0.33, 0.004))
 	elseif extra == "bow" then
-		Dress.bow(b, cf(-0.36, 1.2, -0.12) * ang(-0.3, 0, 0.4), hex("E8674F"), 1.1)
+		Dress.bow(b, Shape.spot(k, 0.45, 0.93, 0.05) * ang(0, 0, 0.12), hex("E8674F"), 1.1)
 	end
 	return b
 end
@@ -271,9 +335,9 @@ function Hare.jobs(look: number): { [string]: Shape.Job }
 					return 1 + 0.08 * math.max(0, -d.Z)
 				end)
 				-- pink soles, seen when it sits
-				b:blob(v3(0.21, 0.05, 0.24), 2, cf(0, -0.492, -0.05), c.inner)
+				b:blob(v3(0.21, 0.05, 0.24), 2, cf(0, -0.484, -0.05), c.inner)
 				for i = -1, 1 do
-					b:blob(v3(0.09, 0.05, 0.1), 1, cf(i * 0.095, -0.485, -0.35 + math.abs(i) * 0.03), c.inner)
+					b:blob(v3(0.085, 0.045, 0.095), 2, cf(i * 0.09, -0.466, -0.35 + math.abs(i) * 0.03), c.inner)
 					b:tube(
 						{ v3(i * 0.055, -0.3, -0.45), v3(i * 0.055, -0.38, -0.49) },
 						0.01,

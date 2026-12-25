@@ -27,8 +27,8 @@ Town.PLACES = {
 } :: { [string]: Place }
 
 -- A house is known by one colour and one mark. The same two are on its door, on the ribbon of the kid's cap, on the edge of
--- the bus card and on the route strip. No two houses share a mark, so nobody needs to see colours.
-export type Home = { place: string, kind: string, colour: string, mark: string, wet: boolean? }
+-- the bus card and on the route strip. swap: on some trips it takes the place of another wet house (Sim/Plan). No two houses share a mark, so nobody needs to see colours.
+export type Home = { place: string, kind: string, colour: string, mark: string, wet: boolean?, swap: boolean? }
 Town.HOMES = {
 	lantern = { place = "plc_03", kind = "mole", colour = "E9B44C", mark = "lantern" },
 	fam_01 = { place = "plc_05", kind = "hare", colour = "D65A4A", mark = "carrot" },
@@ -46,6 +46,8 @@ Town.HOMES = {
 	fam_13 = { place = "plc_06", kind = "hare", colour = "9A4F8E", mark = "kite" },
 	fam_14 = { place = "plc_13", kind = "fox", colour = "4F7FA8", mark = "key" },
 	fam_15 = { place = "plc_10", kind = "hedgehog", colour = "B8743A", mark = "acorn" },
+	-- number 31 where houses have numbers (docs/decisions-folk.md)
+	fam_16 = { place = "plc_11", kind = "shark", colour = "C4F4FA", mark = "mitten", wet = true, swap = true },
 } :: { [string]: Home }
 
 -- kid -> what it is and its home
@@ -70,6 +72,7 @@ do
 		{ "fam_14", { "fox", "fox", "fox" } },
 		{ "fam_15", { "hedgehog", "hedgehog", "hedgehog" } },
 		{ "lantern", { "hare", "hedgehog", "duckling" } },
+		{ "fam_16", { "shark", "shark", "shark", "hare" } }, -- new ones always at the end: looks and saves hang on the number
 	} :: { { any } }
 	local n = 0
 	for _, row in list do
@@ -84,8 +87,46 @@ end
 Town.ROUND = {
 	{ "hare", "fox", "hedgehog", "duckling" },
 	{ "mouse", "frog", "cat", "owl" },
-	{ "goldfish", "pufferfish", "seahorse" },
+	{ "goldfish", "pufferfish", "seahorse", "shark" },
 }
+
+-- who carries its own water about, in a bowl over the head
+Town.FISH = { goldfish = true, pufferfish = true, seahorse = true, shark = true } :: { [string]: boolean }
+-- Who lives under water and is no fish wears the same bowl, full of air, but only at a door down there. The same for whoever
+-- looks like that kid. On a trip where all are the same animal nobody has one, nor has anybody under a sheet
+function Town.airy(rider: any): boolean
+	local kid = if rider and rider.kid then Town.KIDS[rider.kid] else nil
+	local home = if kid then Town.HOMES[kid.home] else nil
+	return kid ~= nil
+		and home ~= nil
+		and home.wet == true
+		and rider.kind == kid.kind
+		and not Town.FISH[kid.kind]
+		and not rider.costume
+end
+-- does anybody ride today who needs the jug? Server and screens ask the same plan, so the jug is there for both or for none.
+-- Fakes count like everybody: who they are must not show in this either
+function Town.wet(plan: any): boolean
+	if not plan or plan.all then
+		return false
+	end
+	if plan.guest then
+		return true -- the tester panel put a fish on the bus
+	end
+	for _, l in plan.legs do
+		for _, w in l.stop and l.stop.waiting or {} do
+			if Town.FISH[w.rider.kind] then
+				return true
+			end
+		end
+		for _, k in l.wave and l.wave.kids or {} do
+			if Town.FISH[k.wait.rider.kind] then
+				return true
+			end
+		end
+	end
+	return false
+end
 
 -- The houses a bus on wheels can stop at, by the kind of the family: kind -> homes, in a fixed order
 function Town.houses(kinds: { [string]: boolean }): { [string]: { string } }
@@ -109,7 +150,7 @@ function Town.kind(kid: string): string?
 	return if k then Town.all or k.kind else nil
 end
 
--- Who opens the door for these kids: grown-ups are always what their kids are. In the Lantern House many families live side by
+-- Who opens the door for these kids: the family of the house, whatever animal each of its kids is. In the Lantern House many families live side by
 -- side, so there the parents of whoever gets off come down. The first one is for the first kid. A friend who shares a house with
 -- a family of another kind finds its own grown-up beside theirs
 function Town.family(home: string, kids: { any }): { string }
@@ -122,7 +163,9 @@ function Town.family(home: string, kids: { any }): { string }
 		table.insert(out, if h then h.kind else "hare")
 	end
 	for _, r in kids do
-		if r.home == home and not table.find(out, r.kind) then
+		local kid = if r.kid then Town.KIDS[r.kid] else nil
+		local guest = home == "lantern" or not kid or kid.home ~= home
+		if r.home == home and guest and not table.find(out, r.kind) then
 			table.insert(out, r.kind)
 		end
 	end
@@ -130,6 +173,39 @@ function Town.family(home: string, kids: { any }): { string }
 		table.insert(out, "hedgehog")
 	end
 	return out
+end
+
+-- The small one who waits in the door, where the kids of a house are not all the same animal: one of them who does not ride today.
+-- nil: any kid of that kind will do
+function Town.little(home: string, plan: any, seed: number): { kid: string, kind: string, look: number }?
+	local h = Town.HOMES[home]
+	if not h or home == "lantern" or Town.all then
+		return nil
+	end
+	local rides: { [string]: boolean } = {}
+	for _, leg in if plan then plan.legs else {} do
+		for _, w in leg.stop.waiting do
+			rides[w.rider.kid] = true
+		end
+		for _, k in leg.wave and leg.wave.kids or {} do
+			rides[k.wait.rider.kid] = true
+		end
+	end
+	local free: { string }, mixed = {}, false
+	for id, kid in Town.KIDS do
+		if kid.home == home then
+			mixed = mixed or kid.kind ~= h.kind
+			if not rides[id] then
+				table.insert(free, id)
+			end
+		end
+	end
+	if not mixed or #free == 0 then
+		return nil
+	end
+	table.sort(free)
+	local id = free[seed % #free + 1]
+	return { kid = id, kind = Town.KIDS[id].kind, look = (tonumber(string.sub(id, 5)) or 1) * 7 + 3 } -- as in Sim/Plan
 end
 
 -- the same for a stop of a trip: whoever got on before it

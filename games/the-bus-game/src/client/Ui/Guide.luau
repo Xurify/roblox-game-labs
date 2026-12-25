@@ -151,6 +151,8 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 				add("act_window_open", P.WINDOWS[seat.row + (if seat.side == "L" then 0 else 5)].at.Position)
 			elseif r.want == "thirsty" then
 				add("job_cocoa", if me.item == "cocoa" then at else P.TEA.Position)
+			elseif r.want == "dry" then
+				add("act_bowl_fill", if me.item == "water" then at else P.PUMP.Position)
 			end
 		end
 		for n, on in state.lamps do

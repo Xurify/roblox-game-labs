@@ -93,6 +93,18 @@ local HOLD: { [string]: HoldSpec } = {
 		rightFinger = v3(-0.42, -0.14, -0.9),
 		rightThumb = v3(-0.26, 0.94, -0.22),
 	},
+	water = {
+		x = 0.4,
+		y = -0.78,
+		z = -1.18,
+		k = 0.8,
+		turn = ang(0.1, 0.32, 0.04),
+		two = false,
+		weight = 1.4,
+		rightGrip = v3(0.4, 0.36, 0.01), -- the handle
+		rightFinger = v3(-0.42, -0.14, -0.9),
+		rightThumb = v3(-0.26, 0.94, -0.22),
+	},
 	candy = {
 		x = 0.35,
 		y = -0.62,
@@ -372,6 +384,10 @@ local KIND_PAW: { [string]: Color3 } = {
 	fox = Color3.fromRGB(246, 244, 240),
 	hedgehog = Color3.fromRGB(168, 128, 96),
 	duckling = Color3.fromRGB(244, 210, 96),
+	goldfish = Color3.fromRGB(242, 145, 74),
+	pufferfish = Color3.fromRGB(235, 198, 108),
+	seahorse = Color3.fromRGB(183, 155, 220),
+	shark = Color3.fromRGB(164, 151, 198),
 	alien = Color3.fromRGB(142, 224, 126),
 }
 local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): Model

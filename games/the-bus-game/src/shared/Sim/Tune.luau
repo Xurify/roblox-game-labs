@@ -206,6 +206,7 @@ Tune.SNEAK = 7 -- seconds to the door with a full bag
 
 -- ---------------------------------------------------------------- stops
 Tune.SOON = 8
+Tune.BOWL_ON = 14 -- seconds before a door under water that a kid who is no fish puts on its bowl of air: 3.2 to put it on, the rest to be seen
 Tune.UP = 0 -- seconds before the stop that kids get up. 0: belts stay shut until the bus stands
 Tune.OFF = 0.75 -- kids file off briskly so stops don't stall the duo
 Tune.WALK_IN = false -- kids wait until somebody says yes (the owner, playtest 1)
@@ -294,6 +295,11 @@ Tune.MEND = 5 -- seconds for one of the three things on the broken bus
 Tune.MEND_SELF = 15 -- the fakes fix one by themselves in this time
 Tune.WRECK_BOARDS = 5
 Tune.WRECK_FLIES = 9
+
+-- ---------------------------------------------------------------- fish kids (trips 11 to 15)
+Tune.FISH_FROM = 11 -- one house of fish on this trip, two on the ones after it
+Tune.BOWL = { 38, 60 } -- seconds until a bowl has sunk by one step, at random between these. Two steps, then it asks
+Tune.BOWL_AGAIN = 20 -- nobody came: so long until it asks again
 
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }

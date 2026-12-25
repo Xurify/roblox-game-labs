@@ -78,6 +78,20 @@ Tester.LIST = {
 		{ "One has had enough", "packs" },
 	},
 	{
+		"Fish",
+		{ "Trip 11", "trip", 11 },
+		{ "All bowls sink", "bowl" },
+		{ "One asks", "want", "dry" },
+		{ "A fake copies one", "alien", "copy" },
+	},
+	{
+		"Kyutis",
+		{ "Nika gets on", "nika" },
+		{ "Nika and Lana on the bus", "sisters" },
+		{ "Lana's bowl on or off", "airbowl" },
+		{ "Trip to the Kyutis", "kyutis" },
+	},
+	{
 		"Courage",
 		{ "Fright", "scare", 25 },
 		{ "Curl up", "scare", 100 },

@@ -490,7 +490,8 @@ local PLAIN = v2(0.9, 0.9)
 
 local CLOTH = hex("2F3B63")
 -- the school cap. Origin: the middle of the head under the band. wide = across the band
-function Dress.cap(home: string?): BasePart?
+-- ball: the cap sits on a glass bowl of this radius, as far below it as the second number. The bow then lies on the glass
+function Dress.cap(home: string?, ball: { number }?): BasePart?
 	local h = home and Town.HOMES[home]
 	local ribbon = if h then hex(h.colour) else hex("B9AFA0")
 	local b = Mesh.new()
@@ -498,27 +499,32 @@ function Dress.cap(home: string?): BasePart?
 	b:lathe({
 		v2(0.47, -0.02),
 		v2(0.49, 0.13),
-		v2(0.58, 0.17),
-		v2(0.655, 0.25),
-		v2(0.63, 0.34),
-		v2(0.46, 0.405),
+		v2(0.555, 0.15),
+		v2(0.615, 0.19),
+		v2(0.65, 0.24),
+		v2(0.652, 0.285),
+		v2(0.62, 0.335),
+		v2(0.55, 0.375),
+		v2(0.43, 0.405),
 		v2(0.2, 0.42),
-		v2(0, 0.415),
-	}, 26, nil, CLOTH)
+		v2(0, 0.42),
+	}, 36, nil, CLOTH)
 	-- in front it stands up and makes room for the badge, behind it hangs down
 	for i, p in b.p do
-		if p.Y > 0.15 then
+		-- little by little from the band upwards, or a gap opens in front that everybody sees who looks down at a kid
+		local up = clamp((p.Y - 0.14) / 0.13, 0, 1)
+		if up > 0 then
 			local front = clamp(-p.Z / 0.6, -1, 1)
-			b.p[i] = v3(p.X, p.Y + front * 0.055, if p.Z < 0 then p.Z * 0.84 else p.Z * 1.06)
+			b.p[i] = v3(p.X, p.Y + front * 0.055 * up, p.Z * (1 + (if p.Z < 0 then -0.16 else 0.06) * up))
 		end
 	end
 	-- the ribbon around it, with the light edge of real ribbon
-	b:lathe({ v2(0.485, -0.045), v2(0.512, -0.03), v2(0.515, 0.13), v2(0.49, 0.145) }, 26, nil, ribbon)
+	b:lathe({ v2(0.485, -0.045), v2(0.512, -0.03), v2(0.515, 0.13), v2(0.49, 0.145) }, 36, nil, ribbon)
 	Shape.ring(b, -0.02, 0.512, 0.512, 0.014, ribbon:Lerp(WHITE, 0.55), 0, 0, 4)
 	Shape.ring(b, 0.12, 0.512, 0.512, 0.014, ribbon:Lerp(WHITE, 0.55), 0, 0, 4)
 	b:blob(Vector3.one * 0.2, 2, cf(0, 0.47, 0), ribbon)
-	-- its two ends behind
-	for s = -1, 1, 2 do
+	-- its two ends behind; on a bowl they would be seen through the glass
+	for s = -1, if ball then -2 else 1, 2 do
 		Carve.sheet(b, 2, 6, ribbon, function(u, v)
 			local cut = if v > 0.99 then abs(u - 0.5) * 0.2 else 0
 			return v3(
@@ -528,7 +534,9 @@ function Dress.cap(home: string?): BasePart?
 			)
 		end)
 	end
-	b:blob(v3(0.17, 0.15, 0.09), 2, cf(0, 0.06, 0.53), ribbon:Lerp(BLACK, 0.12))
+	if not ball then
+		b:blob(v3(0.17, 0.15, 0.09), 2, cf(0, 0.06, 0.53), ribbon:Lerp(BLACK, 0.12))
+	end
 	b:shade({ low = 0.86, high = 1.08, grain = 0.04, under = 0.25 })
 	for i = 1, #b.p do
 		b.u[i] = PLAIN
@@ -648,7 +656,7 @@ function Dress.glasses(b: Mesh.Builder, e: Shape.Eyes, c: Color3, wide: number?)
 			for i = 1, 8 do
 				local z = out.Z + (mid - out.Z) * i / 8
 				local x = Shape.beside(k, out.Y + 0.006 * i, z) + 0.016
-				arm[i + 1] = v3(s * math.max(x, abs(out.X) - 0.02), out.Y + 0.006 * i, z)
+				arm[i + 1] = v3(s * math.max(x, abs(out.X) - 0.02 - 0.03 * i), out.Y + 0.006 * i, z)
 			end
 			b:tube(arm, 0.022, 6, c)
 		end

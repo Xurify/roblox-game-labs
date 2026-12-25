@@ -98,9 +98,13 @@ return function(t)
 		for id, kid in Town.KIDS do
 			n += 1
 			t.ok(Town.HOMES[kid.home], id .. " has a home")
-			t.ok(kid.home == "lantern" or Town.HOMES[kid.home].kind == kid.kind, id .. " looks like its family")
+			-- (kid_56 is Lana, a hare in a family of sharks)
+			t.ok(
+				kid.home == "lantern" or Town.HOMES[kid.home].kind == kid.kind or id == "kid_56",
+				id .. " looks like its family"
+			)
 		end
-		t.eq(n, 52)
+		t.eq(n, 56)
 		for id, home in Town.HOMES do
 			t.ok(Town.PLACES[home.place], id .. " stands somewhere")
 			t.ok(not marks[home.mark], "mark used twice: " .. home.mark)

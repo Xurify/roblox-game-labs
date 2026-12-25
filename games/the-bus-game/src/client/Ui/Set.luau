@@ -241,7 +241,7 @@ function Set.mark(parent: Instance, home: string, x: number, y: number, size: nu
 	Set.image(f, "disc", 40, 42, 1, 1, Set.colour(home))
 	local h = Town.HOMES[home]
 	-- cream on cream cannot be read
-	local pale = home == "fam_04"
+	local pale = home == "fam_04" or home == "fam_16"
 	Set.image(f, "mark_" .. (if h then h.mark else "star"), 40, 40, 2, 0.86, if pale then Look.INK else nil)
 	Set.image(f, "discrim", 40, 42, 3)
 	return f

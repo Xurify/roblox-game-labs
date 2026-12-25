@@ -143,6 +143,23 @@ function Puff.drops(at: Vector3, colour: Color3, count: number, fast: number?, s
 	end
 end
 
+-- bubbles that rise in a glass bowl, a little faster than one breathes
+function Puff.bubbles(at: Vector3, count: number)
+	for i = 1, count do
+		add(Color3.fromHex("EAFBFF"), {
+			part = take("ball"),
+			p = at + round() * 0.05,
+			v = Vector3.new(rng:NextNumber(-0.25, 0.25), 0.5 + i * 0.12, rng:NextNumber(-0.1, 0.1)),
+			t = 0,
+			life = rng:NextNumber(0.55, 0.75),
+			size = rng:NextNumber(0.07, 0.13),
+			fall = -0.6,
+			spin = Vector3.zero,
+			grow = 0.6,
+		})
+	end
+end
+
 -- a visible breath cloud in the cold
 function Puff.breath(at: Vector3, to: Vector3, size: number?)
 	for i = 1, 3 do

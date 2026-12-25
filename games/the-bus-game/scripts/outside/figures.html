@@ -1,0 +1,20 @@
+<!doctype html><body style="margin:0;background:#000"><script src="three.min.js"></script><script src="DATA"></script><script>
+const W=1600,H=900,R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.append(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color('#e9d9bf');
+S.add(new THREE.HemisphereLight('#fff6e8','#a08c7c',2));
+const sun=new THREE.DirectionalLight('#ffe8c8',1.9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:60});sun.shadow.normalBias=.03;S.add(sun,sun.target);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:'#dcc7a6',roughness:1}));ground.receiveShadow=true;S.add(ground);
+// the angle between two faces decides whether they share a normal, as in Kit/Mesh
+function geo(e){const p=e.p,f=e.f,c=e.c,n=f.length/3,N=[],key=[],m=new Map(),co=Math.cos((e.smooth||35)*Math.PI/180);
+for(let i=0;i<p.length/3;i++)key[i]=Math.round(p[i*3]/3)+','+Math.round(p[i*3+1]/3)+','+Math.round(p[i*3+2]/3);
+const V=q=>new THREE.Vector3(p[q*3],p[q*3+1],p[q*3+2]);
+for(let i=0;i<n;i++){const[a,b,d]=[f[i*3]-1,f[i*3+1]-1,f[i*3+2]-1];const A=V(a),v=V(b).sub(A).cross(V(d).sub(A));N[i]={v,u:v.clone().normalize()};for(const q of[a,b,d]){const k=key[q];(m.get(k)||m.set(k,[]).get(k)).push(i)}}
+const P=new Float32Array(n*9),Q=new Float32Array(n*9),C=new Float32Array(n*9),t=new THREE.Color();
+for(let i=0;i<n;i++)for(let j=0;j<3;j++){const q=f[i*3+j]-1,o=i*9+j*3,s=new THREE.Vector3();for(const g of m.get(key[q]))if(N[g].u.dot(N[i].u)>=co)s.add(N[g].v);s.normalize();P.set([p[q*3]/1000,p[q*3+1]/1000,p[q*3+2]/1000],o);Q.set([s.x,s.y,s.z],o);t.setRGB(c[q*3]/255,c[q*3+1]/255,c[q*3+2]/255,THREE.SRGBColorSpace);C.set([t.r,t.g,t.b],o)}
+const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(Q,3));G.setAttribute('color',new THREE.BufferAttribute(C,3));return G}
+const K=FIGURES.map(k=>{const g=new THREE.Group();for(const e of k.parts){const o={vertexColors:true,roughness:/eyes|mouth|bowl/.test(e.group)?.35:.9};if(e.t>0){o.transparent=true;o.opacity=1-e.t;o.depthWrite=false}
+const m=new THREE.Mesh(geo(e),new THREE.MeshStandardMaterial(o));m.castShadow=!(e.t>0);m.receiveShadow=!(e.t>0);g.add(m)}return g});
+const cam=new THREE.PerspectiveCamera(30,W/H,.1,300);
+// row: [[which figure (from 0), x, turn in degrees], ...]; they look at the camera at 0 degrees
+window.shot=(row,from,at,fov)=>{S.remove(...K);for(const c of [...S.children])if(c.userData.row)S.remove(c);for(const[i,x,turn,z]of row){const g=K[i].clone();g.userData.row=1;g.position.set(x,0,z||0);g.rotation.y=Math.PI+(turn||0)*Math.PI/180;S.add(g)}
+sun.position.set(-8,14,12);cam.fov=fov||30;cam.updateProjectionMatrix();cam.position.set(...from);cam.lookAt(...at);R.render(S,cam)};window.ready=1</script>

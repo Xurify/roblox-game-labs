@@ -210,6 +210,123 @@ function draw.duckling(c, how)
 	c:fill(circle(64, 77, 1.1), INK)
 	c:fill(pen(curve({ 45, 81, 52, 85, 60, 84, 68, 85, 75, 81 }, 5), 1.3), INK)
 end
+-- A fish kid: the glass bowl of water is over the head, so it is drawn in three layers: water, face, glass
+local function bowl(c: Canvas, face: () -> ())
+	local glass = circle(60, 68, 45)
+	c:fill(glass, function(_, y)
+		return 0.72, 0.9, 0.95, if y < 46 then 0.16 else 0.42
+	end)
+	face()
+	-- the water line, clear in front of the eyes and a little blue at the bottom
+	c:fill(within(glass, box(60, 46, 46, 1.2)), function()
+		return 1, 1, 1, 0.75
+	end)
+	c:fill(glass, function(_, y)
+		return 0.25, 0.66, 0.8, math.clamp((y - 78) / 34, 0, 1) * 0.3
+	end)
+	c:fill(Canvas.ring(60, 68, 45, 2.4), hex("7FA9B8"))
+	c:fill(pen(curve({ 24, 62, 27, 48, 37, 36 }, 6), 4.6), function()
+		return 1, 1, 1, 0.8
+	end)
+	c:fill(circle(25, 72, 2.4), function()
+		return 1, 1, 1, 0.7
+	end)
+end
+-- the thick scarf that closes the bowl
+local function scarf(c: Canvas, colour: Color3)
+	dab(c, rough(oval(60, 109, 27, 7.5), 0.6, 3, 5), colour, { y0 = 100, y1 = 118 })
+end
+local function fins(c: Canvas, x: number, y: number, long: number, colour: Color3, tip: Color3)
+	for _, s in { -1, 1 } do
+		for i = -1, 1 do
+			local px, py = 60 + s * (x + long * (1 - math.abs(i) * 0.12)), y + i * 7
+			dab(
+				c,
+				pen(curve({ 60 + s * x, y, (60 + s * x + px) / 2, y + i * 4, px, py }, 4), 7),
+				colour,
+				{ y0 = y - 14, y1 = y + 14, line = 1 }
+			)
+			c:fill(circle(px, py, 2.6), tip)
+		end
+	end
+end
+function draw.goldfish(c, how)
+	local fur, light, fin = hex("F2914A"), hex("FFEBCB"), hex("F6A65E")
+	jumper(c, hex("4E9A90"), 36)
+	bowl(c, function()
+		fins(c, 24, 72, 12, fin, hex("FFE0AE"))
+		dab(c, pen(curve({ 60, 52, 61, 42, 65, 35 }, 5), 8), fin, { y0 = 30, y1 = 56 })
+		local head = rough(both(oval(60, 72, 27, 24), oval(60, 82, 29, 17)), 0.6, 4, 2)
+		dab(c, head, fur, { y0 = 44, y1 = 102 })
+		c:fill(rough(oval(60, 88, 13, 9), 1, 4, 3), Goods.felt(oval(60, 88, 13, 9), light, 3))
+		eyes(c, how, 60, 72, 14, 6.8)
+		blush(c, 60, 85, 20)
+		mouth(c, 60, 86, 6)
+	end)
+	scarf(c, hex("EDB53E"))
+end
+function draw.pufferfish(c, how)
+	local fur, light, fin = hex("EBC66C"), hex("FFF8E6"), hex("E2B152")
+	jumper(c, hex("C9604A"), 36)
+	bowl(c, function()
+		fins(c, 27, 76, 8, fin, hex("FBE7AE"))
+		for i = 0, 6 do
+			local a = math.rad(200 + i * 23.3)
+			dab(c, circle(60 + cos(a) * 28, 73 + sin(a) * 26, 4.2), hex("F0D48C"), { y0 = 40, y1 = 80, line = 1 })
+		end
+		local head = rough(oval(60, 75, 30, 26), 0.6, 4, 2)
+		dab(c, head, fur, { y0 = 46, y1 = 104 })
+		c:fill(within(grow(head, -0.6), oval(60, 97, 26, 15)), Goods.felt(oval(60, 97, 26, 15), light, 3))
+		for _, p in { { 60, 53, 2.2 }, { 50, 55, 1.7 }, { 71, 56, 2 }, { 36, 70, 1.8 }, { 84, 68, 2.1 } } do
+			c:fill(circle(p[1], p[2], p[3]), hex("A8743A"))
+		end
+		eyes(c, how, 60, 73, 15, 6.8)
+		blush(c, 60, 87, 22)
+		mouth(c, 60, 87, 5)
+	end)
+	scarf(c, hex("5DA79E"))
+end
+function draw.seahorse(c, how)
+	local fur, light, fin = hex("B79BDC"), hex("F3E8FB"), hex("C9B0EA")
+	jumper(c, hex("E3A43E"), 35)
+	bowl(c, function()
+		fins(c, 22, 72, 9, fin, hex("F0E4FC"))
+		for i = -2, 2 do
+			local x = 60 + i * 9
+			dab(c, oval(x, 48 + math.abs(i) * 2.4, 4.4, 8, i * 14), hex("DCCAF3"), { y0 = 36, y1 = 60, line = 1 })
+		end
+		local head = rough(both(oval(60, 71, 25, 23), oval(60, 82, 25, 17)), 0.6, 4, 2)
+		dab(c, head, fur, { y0 = 44, y1 = 102 })
+		eyes(c, how, 60, 71, 13.5, 6.8)
+		blush(c, 60, 84, 19)
+		dab(c, rough(oval(60, 87, 9.5, 8), 0.5, 3, 7), light, { y0 = 76, y1 = 98, line = 1 })
+		mouth(c, 60, 88, 3.6)
+	end)
+	scarf(c, hex("D46A80"))
+end
+function draw.shark(c, how)
+	local fur, light, fin = hex("A497C6"), hex("FFF8F6"), hex("8D7FB4") -- Nika: where the photo is not there yet
+	jumper(c, hex("F3E3C4"), 36)
+	bowl(c, function()
+		for _, s in { -1, 1 } do
+			dab(c, oval(60 + s * 32, 80, 9, 5, s * 24), fin, { y0 = 72, y1 = 90, line = 1 })
+		end
+		-- between the head and the cap, as on the model
+		dab(c, poly(curve({ 48, 56, 53, 42, 60, 30, 70, 26, 70, 40, 75, 56 }, 5), 1), fin, { y0 = 24, y1 = 60 })
+		local head = rough(both(oval(60, 72, 28, 24), oval(60, 82, 30, 17)), 0.6, 4, 2)
+		dab(c, head, fur, { y0 = 44, y1 = 102 })
+		c:fill(within(grow(head, -0.6), oval(60, 97, 30, 17)), Goods.felt(oval(60, 97, 30, 17), light, 3))
+		for _, s in { -1, 1 } do
+			for i = 0, 2 do
+				c:fill(pen({ 60 + s * (26.5 - i * 2.6), 76, 60 + s * (26 - i * 2.6), 81 }, 0.8), hex("6E6299"))
+			end
+		end
+		eyes(c, how, 60, 72, 14.5, 7)
+		blush(c, 60, 86, 20)
+		mouth(c, 60, 86, 9)
+	end)
+	scarf(c, hex("F0B94A"))
+end
 function draw.mole(c, how)
 	local fur = hex("6C5A66")
 	dab(c, oval(60, 128, 42, 32), hex("A8603C"), { y0 = 96, y1 = 126 })
@@ -359,6 +476,11 @@ Faces.CAP = {
 	fox = { 60, 48, 5 },
 	hedgehog = { 60, 34, -5 },
 	duckling = { 60, 43, 6 },
+	-- on top of the glass
+	goldfish = { 62, 27, 6 },
+	pufferfish = { 59, 27, -5 },
+	seahorse = { 62, 27, 7 },
+	shark = { 60, 27, 0 },
 	mole = { 60, 42, 0 },
 	alien = { 60, 44, 14 },
 } :: { [string]: { number } }
@@ -407,6 +529,10 @@ Faces.FUR = {
 	fox = hex("F4EFE8"),
 	hedgehog = hex("C08E66"),
 	duckling = hex("F7CB45"),
+	goldfish = hex("F2914A"),
+	pufferfish = hex("EBC66C"),
+	seahorse = hex("B79BDC"),
+	shark = hex("A497C6"),
 	mole = hex("8A7480"),
 	alien = hex("7FC46A"),
 	bear = hex("8A5A3C"),
@@ -416,7 +542,7 @@ Faces.FUR = {
 	goat = hex("E2D3B8"),
 } :: { [string]: Color3 }
 function Faces.paw(c: Canvas, kind: string)
-	local fur = Faces.FUR[kind]
+	local fur = Faces.FUR[kind] or Faces.FUR.hare
 	local s: Shape
 	if kind == "duckling" then
 		s = poly(curve({ 14, 52, 9, 30, 10, 12, 19, 5, 22, 13, 28, 9, 29, 17, 33, 18, 29, 34, 26, 52 }, 4), 1)

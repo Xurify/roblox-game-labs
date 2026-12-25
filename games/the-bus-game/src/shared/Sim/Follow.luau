@@ -49,6 +49,20 @@ function on.want(state, d)
 		r.want, r.with = d.want, d.with
 	end
 end
+-- how full the bowl of a fish is
+function on.water(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.water = d.level
+	end
+end
+-- a kid that is no fish puts on its bowl of air, or takes it off
+function on.bowl(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.bowl = d.on or nil
+	end
+end
 function on.moods(state, d)
 	for id, k in d do
 		local r = rider(state, tonumber(id))

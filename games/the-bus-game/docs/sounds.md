@@ -155,6 +155,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `underwater` | Weather | Bus dives beneath the surface | deep submerged hull resonance | underwater | loop | -34.0 / -22.0 | 18.0 / - | 1/128 @ 0.025000 | - | 1 / -56.0 / 11.8 / 0.1 | pass |
 | `wind` | Weather | Moving through open country | air through a crack | wind | loop | -36.4 / -29.6 | 16.6 / - | 3/128 @ 0.013179 | - | 1 / -55.3 / 7.3 / 0.1 | pass |
 | `blanket_off` | Hands | Ride / blanket off | weight in the paws | blanket, slosh | layered | -36.5 / -23.9 | 32.3 / - | 4/128 @ 0.009979 | 18 | - | pass |
+| `bowl_fill` | Hands | Ride / water, the layers of water_lap in the cabin | water runs into the bowl of a fish | slosh, bubbles | layered | -32.5 / -21.9 | 16.5 / - | 4/128 @ 0.020176 | 38 | - | pass |
 | `boil_done` | Hands | The engine cools down | a final breath of pressure | slosh, pressure, dribble | layered | -37.1 / -23.1 | 16.4 / - | 4/128 @ 0.013015 | 38 | - | pass |
 | `boil_hiss` | Hands | Steam escapes the radiator | air and droplets under pressure | pressure, spatter | layered | -42.9 / -31.5 | 16.2 / - | 14/128 @ 0.004010 | 4 | - | pass |
 | `boil_open` | Hands | Radiator hatch swings open | the seal breaks | hasp, hinge, pressure | layered | -37.2 / -25.7 | 16.2 / - | 3/128 @ 0.007580 | 24 | - | pass |
@@ -284,6 +285,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `take_nozzle` | Hands | Ride / take nozzle | a material in the paw | nozzle, slosh | layered | -27.1 / -18.7 | 15.2 / - | 3/128 @ 0.054186 | 26 | - | pass |
 | `take_part` | Hands | Ride / take part | an uneven load | chain, thud | layered | -34.6 / -26.8 | 16.7 / - | 2/128 @ 0.015647 | 20 | - | pass |
 | `take_plank` | Hands | Ride / take plank | a material in the paw | plank, thud | layered | -28.2 / -15.8 | 16.6 / - | 4/128 @ 0.004016 | 2 | - | pass |
+| `take_water` | Hands | Ride / take water, same cue as take_can | the jug for the bowls of the fish | nozzle, slosh | layered | -32.1 / -23.7 | 16.4 / - | 4/128 @ 0.009825 | 26 | - | pass |
 | `take_wet` | Hands | Ride / take wet | a material in the paw | blanket, slosh | layered | -32.4 / -22.3 | 16.1 / - | 2/128 @ 0.020184 | 22 | - | pass |
 | `tank_full` | Hands | Ride / tank full | weight in the paws | pumpbell, clack | layered | -26.7 / -15.7 | 31.8 / - | 2/128 @ 0.043095 | 24 | - | pass |
 | `trouble_bubble` | Hands | Trouble / trouble bubble | effort and progress | pop, squish | layered | -29.5 / -21.3 | 16.9 / - | 3/128 @ 0.011015 | 30 | - | pass |
@@ -484,6 +486,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `say_boss` | Voices | Ride / say boss | a wordless reply | paper, coo, crayon | layered | -36.2 / -23.6 | 17.2 / - | 14/128 @ 0.009045 | 18 | - | pass |
 | `say_brk` | Voices | Ride / say brk | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
 | `say_dng` | Voices | Ride / say dng | a wordless reply | static, coo, coo, coo, static | layered | -37.2 / -26.4 | 14.9 / - | 7/128 @ 0.009526 | 28 | - | pass |
+| `say_f` | Voices | Ride / say f, same cue as kid_ask | a wordless reply | breath, coo | layered | -40.6 / -28.7 | 17.4 / - | 1/128 @ 0.005494 | 8 | - | pass |
 | `say_fam` | Voices | Ride / say fam | a wordless reply | purr, baby, coo | layered | -43.9 / -32.8 | 31.7 / - | 5/128 @ 0.008809 | 6 | - | pass |
 | `say_frz` | Voices | Ride / say frz | a wordless reply | breath, cloth | layered | -34.9 / -25.1 | 33.1 / - | 1/128 @ 0.008401 | 10 | - | pass |
 | `say_k` | Voices | Ride / say k | a wordless reply | breath, coo | layered | -37.6 / -26.5 | 16.8 / - | 6/128 @ 0.007065 | 8 | - | pass |

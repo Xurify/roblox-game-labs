@@ -95,6 +95,7 @@ local wave = false
 local pull: string? = nil
 local sticky = 0
 local item: string? = nil
+local wet = false -- fish ride today: the pump and the jugs are there
 local charge: any = { cups = 6, most = 6, ext = {} } -- what is left in the cocoa machine and the extinguishers
 local sprays: { [number]: any } = {} -- who lets foam out just now
 local myJob: string? = nil
@@ -258,12 +259,25 @@ local function newFigure(rider: any, at: CFrame): Figure
 	if old then
 		old.f:destroy()
 	end
-	local f = D.folk.new(D.parent, rider.kind, rider.look, { home = rider.home, costume = rider.costume })
+	local f = D.folk.new(D.parent, rider.kind, rider.look, {
+		home = rider.home,
+		costume = rider.costume,
+		bowl = Town.airy(rider),
+	})
 	f.belts = belts ~= nil and Belts.fits(f)
 	call(f, "place", at)
 	local fig: Figure = { id = rider.id, rider = rider, f = f }
 	figures[rider.id] = fig
 	return fig
+end
+-- the paw you hold has the fur of this kid: brothers and sisters are not all of one colour, nor of one kind
+local function furOf(fig: Figure): Color3?
+	local coat: any = fig.f.info and fig.f.info.coat
+	if coat == nil then
+		return nil
+	end
+	local c = (coat :: any)(fig.f.look)
+	return if c then c.fur else nil
 end
 local function drop(id: number)
 	local fig = figures[id]
@@ -375,6 +389,11 @@ local function hideHeld()
 	for id, m in things do
 		m.Parent = if gone[id] then nil else D.parent
 	end
+	local jugs = 3
+	for _, m in state.crew do
+		jugs -= if m.item == "water" then 1 else 0
+	end
+	call(D.bus.inside, "jugs", if wet then math.max(0, jugs) else nil)
 end
 
 -- what is seen in a paw: a school bag wears the mark of the kid it belongs to
@@ -842,6 +861,7 @@ local function everything(d: any)
 	local previous = sameTrip and state.leg == d.state.leg and plan.legs[math.max(1, state.leg)]
 	plan, state, you = d.plan, d.state, d.you
 	Town.all = plan.all
+	wet = Town.wet(plan)
 	if twist then
 		twist:know(state.riders)
 		call(twist, "set", state.twist)
@@ -951,6 +971,12 @@ local function everything(d: any)
 			fig.blanket = true
 			call(fig.f, "receive", "blanket", true)
 		end
+		if s.water then
+			call(fig.f, "fill", s.water)
+		end
+		if s.bowl then
+			call(fig.f, "bowl", true, nil, true)
+		end
 		if s.want or s.gripes and #s.gripes > 0 then
 			setWant(fig, s.want, s.with)
 		end
@@ -967,7 +993,7 @@ local function everything(d: any)
 			fig.arms = s.arms
 			call(fig.f, "lead", leaderOf(s.arms), false)
 			if s.arms == me.UserId then
-				plainCall(D.crew.paws, "handHold", s.rider.kind)
+				plainCall(D.crew.paws, "handHold", s.rider.kind, furOf(fig))
 			end
 		end
 		if s.frozen then
@@ -1209,6 +1235,12 @@ function hear.board(d)
 	if seated.want then
 		setWant(fig, seated.want, seated.with)
 	end
+	if seated.water then
+		call(fig.f, "fill", seated.water)
+	end
+	if seated.bowl then
+		call(fig.f, "bowl", true, nil, true)
+	end
 	if seated.up then
 		fig.up = true
 	end
@@ -1377,7 +1409,7 @@ function hear.lift(d)
 	call(fig.f, "lead", leaderOf(d.by), false)
 	D.kit.sound("kid_lift", position(fig))
 	if d.by == me.UserId then
-		plainCall(D.crew.paws, "handHold", fig.rider.kind)
+		plainCall(D.crew.paws, "handHold", fig.rider.kind, furOf(fig))
 		D.kit.moment("lift", d)
 	end
 end
@@ -1691,6 +1723,29 @@ function hear.care(d)
 		if d.item == "blanket" or d.item == "cocoa" then
 			call(fig.f, "receive", d.item, true)
 			fig.blanket = fig.blanket or d.item == "blanket"
+		elseif d.item == "water" then
+			call(fig.f, "receive", "water", true)
+		end
+	end
+end
+-- the bowl of a fish: 3 full, 2 half, 1 the last inch
+function hear.water(d)
+	local fig = figures[d.id]
+	if fig then
+		call(fig.f, "fill", d.level)
+		if d.level == 3 then
+			D.kit.sound("bowl_fill", position(fig))
+		end
+	end
+end
+-- a kid that lives under water and is no fish puts on its bowl of air
+function hear.bowl(d)
+	local fig = figures[d.id]
+	if fig then
+		local by = d.by and figures[d.by]
+		call(fig.f, "bowl", d.on == true, by and by.f)
+		if d.on then
+			D.kit.sound("clink", position(fig))
 		end
 	end
 end
@@ -1894,6 +1949,9 @@ function hear.change(d)
 		local new = newFigure(d.rider, BusPlan.SEATS[d.seat].at)
 		new.seat = d.seat
 		call(new.f, "sit", BusPlan.SEATS[d.seat].at, true)
+		if seated.bowl then
+			call(new.f, "bowl", true, nil, true)
+		end
 		if seated.want then
 			setWant(new, seated.want, seated.with)
 		end
@@ -3346,6 +3404,14 @@ local function offers(): { [string]: any }
 					item .. "_give",
 					{ hold = false, alt = alt, rim = fig.f.model, near = if wants then 0.08 else 0 }
 				)
+			elseif item == "water" and Town.FISH[fig.rider.kind] then
+				-- the same words over every bowl, full or not: who is a fake shows only when the water is poured
+				add("kid:" .. id, at, "bowl_fill", {
+					hold = false,
+					alt = alt,
+					rim = fig.f.model,
+					near = if want == "dry" then 0.08 else 0,
+				})
 			elseif item == "candy" and ON.calls then
 				local wants = want == "scared" or want == "fight" or (gripes(fig) ~= nil and not sweet(id))
 				add("candy:" .. id, at, "candy", {
@@ -3486,6 +3552,9 @@ local function offers(): { [string]: any }
 				add("mug:" .. n, at + v3(0, 0.4, 0), if k >= 1 then "cocoa_take" else "cocoa_pour")
 			end
 		end
+	end
+	if wet and phase ~= "workshop" then
+		add("jug", BusPlan.PUMP.Position + v3(0, 0.3, 0.6), if item == "water" then "put_back" else "pump")
 	end
 	if #state.mess > 0 or item == "mop" then
 		add("mop", BusPlan.BROOM.Position, if item == "mop" then "put_back" else "mop_take")

@@ -29,12 +29,12 @@ All parts build round 1 completely, prove it, commit, and only then go on. Never
 
 | | 1: dry town, trips 1 to 5 | 2: boat, trips 6 to 10 | 3: submarine, trips 11 to 15 |
 |---|---|---|---|
-| Kids | hare, snow fox, hedgehog, duckling | mouse, frog, cat, owl | goldfish, pufferfish, seahorse |
+| Kids | hare, snow fox, hedgehog, duckling | mouse, frog, cat, owl | goldfish, pufferfish, seahorse, shark |
 | Aliens | copy, false extinguisher | bag, lunchbox, umbrella, bell | starfish |
 | Needs | cold, thirsty, fight, asleep, scared (storm only), toilet (B) | sick | dry |
 | Trouble | tree, mud, tyre (B) | geese, steam, door, headlamps | hole |
 | Dangers | hitchhiker, tapper, fire; kid in the costume (B) | substitute, otherbus, boots, falsestation | lanternfish, arms, eye, light |
-| Places | shelter, school, Lantern House, fam_01, fam_02, fam_09, workshop, petrol station (B) | the other land families, upstairs windows | fam_10 to 12, roofs, front doors under water |
+| Places | shelter, school, Lantern House, fam_01, fam_02, fam_09, workshop, petrol station (B) | the other land families, upstairs windows | fam_10 to 12 and 16, roofs, front doors under water |
 | Bus | wide bus, 30 s on floats | leaks, stairs, second floor | windows to shut, dive, back lock for fish kids |
 
 Twists are in `Sim/Twists` (which ones) and `Sim/Twist` (what they do). Wings, trip 20 and the four stories come after that and are not in this contract.
@@ -183,7 +183,9 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `seat` | `id, seat` | sits somewhere else now |
 | `want` | `id, want?, with?` | nil = gone, `gave` = true when it gave up |
 | `care` | `id, item, by` | the right thing |
-| `odd` | `id, item, by` | cocoa floats, blanket hovers |
+| `odd` | `id, item, by` | cocoa and water float, blanket hovers |
+| `water` | `id, level` | the bowl of a fish: 3 full, 2 half, 1 nearly empty. Never for a fake |
+| `bowl` | `id, on, by?` | a kid that lives under water and is no fish (`Town.airy`: Lana) puts on its bowl of air, 14 s before its door, or takes it off; `by` = the sister beside it who helps. For a copy of it, too. State: `riders[i].bowl` |
 | `moods` | `{ [id as text]: 0..1 }` | every 2 s |
 | `pop` | `id, by, card: kid` | stopped at the door |
 | `mischief` | `what, at: Vector3, with?` | |
@@ -251,10 +253,11 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | Job | How | Where, within |
 |---|---|---|
 | `wave:<id>`, `stop:<id>` | use | a kid on a card spot, 8 |
-| `kid:<id>` | use with blanket or cocoa in hand; hold 2 s scared or fight, 1 s asleep | 5 |
+| `kid:<id>` | use with blanket, cocoa or (fish only) the jug in hand; hold 2 s scared or fight, 1 s asleep | 5 |
 | `grab:<id>`, `grab:t<thing id>` | use | 7 |
 | `box` | use, with the alien in hand | 5 |
 | `blanket`, `mop`, `broom`, `cork`, `bread`, `plank` | use: take, or put back | 5 |
+| `jug` | use: take the jug at `PUMP`, or put it back. Only on trips with fish (`Town.wet`) | 5 |
 | `damp:<seat>` | use: pick up the damp blanket from that seat | 5 |
 | `cake` | hold 1.6 s: put the birthday cake straight (twist) | 6 |
 | `wipe` | hold 1.2 s: the misty mirror (twist) | 6 |
@@ -435,6 +438,7 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
 - `Folk.new(parent, kind, look, o: { grown: boolean?, home: string?, bowl: boolean? }?)`. The cap has the ribbon of `home`. **Kids are 2.6 high and 1.7 wide; sitting, the head ends about 3.9 above the floor. Grown-ups 5.6.** Set `Folk.PLAN = 2` when that is so; until then the demo kit shows stand-ins. Extra kinds: `alien`, `mole`, `tortoise`, `hound`, `teacher`, `hitchhiker`, `tapper`, `substitute`.
 - `f:walk(points, done, speed?)`; `f:sit(at: CFrame, now?)`: faces where `at` looks. `f:up()`; `f:jump(from, to, seconds, done)` into somebody's arms.
 - `f:want(want?)`: only the body language. The picture above is by SIGNS. `f:fight(other)`, `f:asleep(on)`, `f:sulk()`.
+- `f:bowl(on, by?, now?)`: only a kid made with `bowl = true`. The bowl of a fish, but full of air: ears inside, cap on top. `by` = the figure beside it that helps, `now` = without the movement.
 - `f:receive(item, honest)`: honest false = floats, hovers.
 - `f:card(model?)`: holds what SIGNS drew in front of the chest, readable from 8 studs.
 - `f:become(kind, look, home?)` with a small puff; `f:plop(done)` out of a disguise; `f:hop(to, seconds)`, `f:pant()`, `f:carried(by: () -> CFrame)`, `f:squeak()`.

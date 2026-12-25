@@ -14,7 +14,7 @@ storm_bridge storm_carry storm_caught_kid storm_closes storm_drip storm_flash st
 storm_letgo storm_tears storm_thunder thunder_far thunder_near water_float water_ford water_lap water_puddle
 ]],
 	Hands = [[
-blanket_off boil_done boil_hiss boil_open boil_pump boil_ring boil_shut clink coffee curl curtain danger_fire
+blanket_off bowl_fill boil_done boil_hiss boil_open boil_pump boil_ring boil_shut clink coffee curl curtain danger_fire
 danger_fire_breath danger_fire_foam danger_fire_hiss danger_fire_mug danger_fire_on danger_fire_pop
 danger_friend danger_hitch_again danger_hitch_cocoa danger_hitch_friend danger_hitch_hum danger_hitch_roof
 danger_hitch_seen danger_hitch_step danger_hitchhiker danger_kind danger_knock danger_lantern danger_lantern_by danger_lantern_gulp danger_lantern_near danger_marshmallow danger_right
@@ -28,7 +28,7 @@ places_glass_tap places_hatch_chain places_hatch_thud places_huh places_kettle p
 places_school_bell point prank_box prank_foam prank_hat prank_sat put_back rack_aside rack_dry rack_hang
 radio_crackle ratchet rope station_in station_out station_spill step_dirt step_grass step_in step_out
 step_stone step_tin step_wet step_wood take_alien take_bag take_blanket take_bread take_broom take_can take_candy take_cocoa
-take_cork take_extinguisher take_kid take_mop take_nozzle take_part take_plank take_wet tank_full
+take_cork take_extinguisher take_kid take_mop take_nozzle take_part take_plank take_water take_wet tank_full
 trouble_bubble trouble_done trouble_plank_down trouble_plank_up trouble_saw_a trouble_saw_b trouble_tree_roll
 tyre_away tyre_cap_land tyre_cap_off tyre_cap_up tyre_done tyre_flop tyre_hop tyre_jack tyre_nail tyre_nut_in
 tyre_nut_off tyre_nut_on tyre_nut_up tyre_on tyre_pump tyre_ring window_open window_shut wreck_flies
@@ -39,7 +39,7 @@ boss_tick box_giggle brave_box brave_calm brave_kid brave_mug brave_song crew_sc
 folk_plop folk_puff folk_sigh folk_sneeze folk_splat kid_ask kid_belt kid_board kid_care kid_frozen kid_give kid_help
 kid_home kid_hum kid_in kid_kerb kid_lay kid_lift kid_miss kid_missed kid_murmur kid_off kid_packs kid_shiver
 kid_sneeze kid_sniff kid_snore kid_squabble kid_unbelt kid_warm kid_wet kid_whimper kid_wrong kid_yawn marge_cord
-marge_glass me_scare nikita_helps say_a say_acc say_aft say_boss say_brk say_dng say_fam say_frz say_k say_mch
+marge_glass me_scare nikita_helps say_a say_acc say_aft say_boss say_brk say_dng say_f say_fam say_frz say_k say_mch
 say_mrg say_rad say_slp song thief_back thief_gone thief_take
 ]],
 	Signs = [[
