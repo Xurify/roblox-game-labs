@@ -207,6 +207,8 @@ end
 local NEAR: { [string]: string } = {
 	scared = "afraid",
 	aloft = "ahh",
+	shelf = "ask",
+	mine = "ask",
 	giggle = "bye",
 	hello = "bye",
 	thirsty = "cough",

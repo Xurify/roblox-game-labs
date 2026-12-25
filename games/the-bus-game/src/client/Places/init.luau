@@ -60,6 +60,7 @@ export type Shapes = {
 	triangles: number,
 	count: string,
 	posts: { Vector3 },
+	panes: { { any } },
 	seconds: number,
 	solid: { { number } },
 }
@@ -111,6 +112,7 @@ local function carve(stop: Stop): Shapes?
 			triangles = made.triangles,
 			count = made.count,
 			posts = made.posts,
+			panes = s.panes,
 			seconds = os.clock() - since,
 			solid = if spot.steps then table.move(spot.steps, 1, #spot.steps, #boxes + 1, boxes) else boxes,
 		}
@@ -146,6 +148,9 @@ function Places.new(kit: Kit, stop: Stop, plan: TripTypes.Plan?): any
 			p.Parent = model
 		end
 		live.pieces = s.pieces
+		if stop.kind == "home" or stop.kind == "lantern" then
+			live:evening(s.panes)
+		end
 		for _, at in s.posts do
 			live:light(at, 18, 0.6)
 		end

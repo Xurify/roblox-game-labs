@@ -27,6 +27,7 @@ export type Set = typeof(setmetatable(
 		lamps: { Lamp },
 		order: { string },
 		posts: { Vector3 },
+		panes: { { any } }, -- { frame, wide, high } of every window: one of them lights up when the bus has gone
 		near: { Vector3 }?, -- the box that lamps with shadows reach: what is in it gets its own meshes
 	},
 	Craft
@@ -69,7 +70,7 @@ function Craft.new(): B
 end
 
 function Craft.set(): Set
-	return setmetatable({ list = {}, lamps = {}, order = {}, posts = {} }, Craft)
+	return setmetatable({ list = {}, lamps = {}, order = {}, posts = {}, panes = {} }, Craft)
 end
 
 -- the builder of a surface, for carving straight into it
@@ -119,6 +120,9 @@ function Craft.warp(self: Set, fn: (Vector3) -> Vector3, from: { [B]: number }?)
 			end
 			Craft.rest()
 		end
+	end
+	for _, q in if from then {} else self.panes do
+		q[1] = CFrame.new(fn(q[1].Position)) * q[1].Rotation
 	end
 end
 

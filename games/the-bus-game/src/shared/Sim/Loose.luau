@@ -1,6 +1,8 @@
 --!strict
 --[[ Loose: driving makes work. Whoever steers hard or stands on the brake with kids on board sends a lunch box, a bag or a mug into
 the aisle. Who steps on it stumbles, anybody can pick it up and give it back. At most three at once, never in the middle of the way.
+What falls from a shelf (Sim/Shelf) lies on the same floor by the same rules: x.thing is the thing of the shelf then, and Shelf tells
+where it is and gives it back. Wild driving does one thing at a time: what is on a shelf comes down first, else something rolls.
 A piece of Sim/Trip: H is what Trip lends it.
 
   jobs: use "pick:<id>", use "own:<rider>" with it in the paws
@@ -14,6 +16,7 @@ return function(H: any): any
 	function Loose.new(self: any)
 		self.loose, self.looseId, self.looseAt = {}, 0, self.t + 5
 		self.lane, self.swerved = 0, 0
+		self.brakeAt = nil :: number?
 		self.safe = {} :: { [number]: number }
 		self.owns = {} :: { [number]: any } -- user -> the thing in their paws
 	end
@@ -24,6 +27,12 @@ return function(H: any): any
 			end
 		end
 		return nil, nil
+	end
+	-- one hard brake or one swerve, one thing
+	local function jolt(self: any)
+		if not (self.on.shelf and H.shelf.jolt(self)) then
+			Loose.roll(self)
+		end
 	end
 	-- beside the middle of the aisle and away from the others: one can always walk past
 	local function room(self: any, x: any, z: number): any
@@ -47,8 +56,29 @@ return function(H: any): any
 			return false
 		end
 		x.at = at
+		if x.thing then
+			H.shelf.moved(self, x.thing, at)
+			return true
+		end
 		H.tell(self, "roll", { id = x.id, what = x.what, owner = x.owner, at = at, from = from })
 		return true
+	end
+	-- a thing of a shelf lies in the aisle now: where. And it does not any more
+	function Loose.lies(self: any, th: any, z: number): any
+		Loose.gone(self, th)
+		local x = { id = th.id, owner = th.owner, thing = th }
+		local at = room(self, x, z) or H.vec(self, if th.id % 2 == 0 then 1.7 else -1.7, math.clamp(z, -10, 18));
+		(x :: any).at = at
+		table.insert(self.loose, x)
+		return at
+	end
+	function Loose.gone(self: any, th: any)
+		for i, x in self.loose or {} do
+			if x.thing == th then
+				table.remove(self.loose, i)
+				return
+			end
+		end
 	end
 	function Loose.roll(self: any, sure: boolean?): boolean
 		local tune = self.tune
@@ -56,12 +86,13 @@ return function(H: any): any
 		for _ in self.owns do
 			out += 1
 		end
-		if not sure and (self.plan.trip < tune.LOOSE_FROM or self.t < self.looseAt) or out >= tune.LOOSE_MOST then
+		local calm = self.plan.trip < tune.LOOSE_FROM or self.t < self.looseAt or self.hushed
+		if not sure and calm or out >= tune.LOOSE_MOST then
 			return false
 		end
 		local taken: { [number]: boolean } = {}
 		for _, x in self.loose do
-			taken[x.owner] = true
+			taken[x.owner or 0] = true
 		end
 		for _, x in self.owns do
 			taken[x.owner] = true
@@ -91,15 +122,34 @@ return function(H: any): any
 		self.stats.rolled = (self.stats.rolled or 0) + 1
 		return true
 	end
+	-- the pedal at full speed. What lies on a shelf comes down only when it stays down: a short go shakes nothing there
 	function Loose.brake(self: any)
-		Loose.roll(self)
+		if self.on.shelf and H.shelf.ready(self) then
+			self.brakeAt = self.t
+		else
+			Loose.roll(self)
+		end
+	end
+	local function braking(self: any)
+		if not self.brakeAt then
+			return
+		end
+		local S = self.tune.SHELF
+		local m = self.driver and self.members[self.driver]
+		if not m or not m.slow or self.t - self.brakeAt > S.BRAKE then
+			self.brakeAt = nil
+		elseif self.speed <= S.SLOW then
+			self.brakeAt = nil
+			jolt(self)
+		end
 	end
 	function Loose.step(self: any, dt: number)
+		braking(self)
 		if self.driver and self.phase == "road" and self.speed > 35 then
 			self.swerved = math.max(0, self.swerved - dt * 0.6) + math.abs(self.x - self.lane)
 			if self.swerved > self.tune.SWERVE then
 				self.swerved = 0
-				Loose.roll(self)
+				jolt(self)
 			end
 		else
 			self.swerved = 0
@@ -108,7 +158,7 @@ return function(H: any): any
 		-- its owner has got off
 		for i = #self.loose, 1, -1 do
 			local x = self.loose[i]
-			if not self.riders[x.owner] then
+			if not x.thing and not self.riders[x.owner] then
 				table.remove(self.loose, i)
 				H.tell(self, "rolled", { id = x.id })
 			end
@@ -200,7 +250,9 @@ return function(H: any): any
 	function Loose.state(self: any, state: any)
 		state.loose = {}
 		for _, x in self.loose do
-			table.insert(state.loose, { id = x.id, what = x.what, owner = x.owner, at = x.at })
+			if not x.thing then
+				table.insert(state.loose, { id = x.id, what = x.what, owner = x.owner, at = x.at })
+			end
 		end
 	end
 	function Loose.test(self: any, what: string): boolean?

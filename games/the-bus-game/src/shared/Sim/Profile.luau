@@ -1,7 +1,11 @@
 --!strict
 --[[ Profile: what stays when you leave: coins, parts, how often you brought which kid home, the log book. And the shop.
 No Roblox globals. Everything a loaded save says is checked, so an old or broken one never stops the game. ]]
+local Own = require("./Own")
+local Keepsakes = require("./Keepsakes")
+local Mess = require("./Mess")
 local Town = require("../Town")
+local Tune = require("./Tune")
 
 local Profile = {}
 
@@ -23,6 +27,9 @@ export type Data = {
 	done: { [string]: number }, -- how often you have done which job, up to three: after that nobody explains it any more
 	album: { string }, -- the kids' drawings of you, "badger:3:cocoa:12" = animal, stripe, what for, trip. The newest last
 	set: { [string]: number }, -- the settings, 0 to 1 each. Only what was changed
+	kept: { [string]: string }, -- kid -> what it forgot on the bus while you were there. Only one of the crew keeps it
+	keeps: { string }, -- what kids have left in your bus, the oldest first: Sim/Keepsakes. Never more than there are places
+	dirt: { string }, -- what lies about in the bus you rode in last: Sim/Mess
 }
 
 Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
@@ -185,6 +192,9 @@ function Profile.new(): Data
 		done = {},
 		album = {},
 		set = {},
+		kept = {},
+		keeps = {},
+		dirt = {},
 	}
 end
 
@@ -266,7 +276,14 @@ function Profile.read(raw: any): Data
 		end
 	end
 	Profile.choose(d, raw.set)
+	d.keeps = Keepsakes.read(raw.keeps)
+	d.dirt = Mess.read(raw.dirt, Tune.MESS.MOST)
 	d.nikita = if raw.nikita == "driver" or raw.nikita == "boss" then raw.nikita else nil
+	each(raw.kept, function(k, v)
+		if Town.KIDS[k] and type(v) == "string" and Own.IS[v] then
+			d.kept[k] = v
+		end
+	end)
 	each(raw.kinds, function(k, v)
 		if v == true then
 			d.kinds[k] = true
@@ -301,6 +318,9 @@ function Profile.merge(saved: any, session: Data): Data
 	for id, n in s.small do
 		d.small[id] = math.min(3, (d.small[id] or 0) + n)
 	end
+	for kid, what in s.kept do
+		d.kept[kid] = what
+	end
 	for kid, n in s.home do
 		d.home[kid] = (d.home[kid] or 0) + n
 	end
@@ -309,6 +329,16 @@ function Profile.merge(saved: any, session: Data): Data
 		table.insert(d.album, a)
 	end
 	Profile.choose(d, s.set)
+	for _, raw in s.keeps do
+		local k = Keepsakes.unpack(raw)
+		if k then
+			Keepsakes.add(d.keeps, k.what, k.kid, k.look)
+		end
+	end
+	-- the bus of this session is the newer one, if it has been anywhere
+	if s.trips > 0 or #s.dirt > 0 then
+		d.dirt = s.dirt
+	end
 	d.nikita = s.nikita or d.nikita
 	return Profile.read(d) -- the limits again
 end

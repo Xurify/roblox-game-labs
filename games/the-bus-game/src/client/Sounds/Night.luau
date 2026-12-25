@@ -140,6 +140,7 @@ local carried = 0 -- the storm carries the bus home: engine off, only air
 local boat = 0
 local aloft = 0 -- 1 when the wheels have left the street
 local arriving = false
+Trip.soft = 0 -- 1 in the quiet stretch (Cosy): the rain steps back
 Trip.quiet = false -- somebody asks for silence: engine at idle, no beds
 Trip.title = true -- nobody has pressed yet: the engine is off
 
@@ -287,7 +288,7 @@ local function jobs(say: Say, state: any)
 	local puddles = state.mess
 	if puddles then
 		for _, m in puddles do
-			if not changed and not mess[m.id] then
+			if not changed and not mess[m.id] and (m.what == "water" or m.what == "cocoa") then
 				say("mess_spill", m.at)
 			end
 			mess[m.id] = m.at
@@ -525,7 +526,7 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 		* outside
 	local air = (1 - 0.9 * sub) * opening
 	-- Quiet distant rain on the title screen; steady calm blanket once driving.
-	local rainBed = if Trip.title then 0.08 else rain
+	local rainBed = if Trip.title then 0.08 else rain * (1 - 0.45 * Trip.soft)
 	-- in Lou's hall it rains on a roof far above
 	rainRoof.level((0.72 * rainBed * (1 - 0.3 * carried) + (if Trip.title then 0.03 else 0) * ear.hall) * air, 0.8)
 	rainGround.level(0.8 * rainBed * air, 0.8)

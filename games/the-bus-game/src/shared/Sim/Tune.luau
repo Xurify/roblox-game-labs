@@ -393,6 +393,88 @@ Tune.CLASH_LEAD = 5 -- seconds on the storm for whoever gets both right
 Tune.CLASH_FOAM = 10 -- seconds without cocoa after the foam
 -- before this trip nobody of these kinds is a copy, so that you learn what is normal for them
 Tune.FAKES_FROM = { goldfish = 13, pufferfish = 13, seahorse = 13 } :: { [string]: number }
+-- ---------------------------------------------------------------- the kids' own things and the shelves (Sim/Shelf)
+Tune.SHELF = {
+	-- One new thing on each of these trips, and none of them on a trip that brings something else for sure (docs/decisions-rules.md)
+	BIG_FROM = 7, -- one kid with one big thing
+	OWN_FROM = 8, -- some hug a teddy or their bag
+	FALL_FROM = 12, -- wild driving shakes things down
+	PARK_FROM = 14, -- a blanket or the extinguisher goes up, too
+	TRICK_FROM = 17, -- a fake says that something is his
+	KEPT_FROM = 3, -- what was forgotten lies there again. Trips 1 and 2 stay calm
+	BIG = { 0.5, 0.8, 0.8, 0.8 }, -- so many of the later trips have a big thing at all: alone everything takes longer
+	BIG_MOST = { 1, 2, 3, 3 }, -- on one trip, for 1 to 4 players
+	OWN_MOST = 2,
+	KEPT_MOST = 3, -- forgotten things on the shelves at the start of a trip ...
+	KEPT_IDLE = 2, -- ... and so many of them when nobody they belong to rides along today
+	ASK = 40, -- seconds a kid asks for it to be put up, then it stops ...
+	ASK_AGAIN = 30, -- ... and begins again
+	ASK_MOOD = -0.1,
+	UP_MOOD = 0.12, -- it is up
+	OFF_WAIT = 12, -- so long a kid waits for its thing at its stop, twice as long when somebody has it in the paws
+	FORGOT = -0.15,
+	HUG = 0.5, -- so many frights do nothing to a kid that hugs its favourite thing
+	TAKEN = -0.05, -- somebody took it off its lap
+	THANKS = 5, -- coins for something forgotten that is back
+	THANKS_COURAGE = 10,
+	EVERY = 0.25, -- seconds between two of these jobs of one player
+	-- The prompt at a shelf: its height over the board, how far it reaches, and its weight against the window right below it.
+	-- Whoever looks at the window means the window (tests/shelf.spec.luau)
+	PROMPT = { HIGH = 1, RANGE = 8.5, NEAR = -0.02 },
+	-- wild driving: the pedal stays down from full speed to SLOW, within BRAKE seconds. Or Tune.SWERVE
+	SLOW = 24,
+	BRAKE = 0.6,
+	WOBBLE = 1.4, -- seconds everybody can see it coming
+	SHAKE_GAP = 8, -- between two that fall
+	CLAIM_AFTER = 8, -- the fake has sat for so long
+	CLAIM = 25,
+}
+-- ---------------------------------------------------------------- the cosy bus (Sim/Lull, Sim/Hum, Sim/Keepsakes)
+Tune.LULL = 20 -- seconds: the quiet stretch, once in a trip
+Tune.LULL_LEAST = 12 -- shorter than this it does not begin
+Tune.LULL_SHORT = 8 -- ... except on the last road of a trip that has room for it
+Tune.LULL_BORROWS = 4 -- so many seconds a road may get from the longest one ...
+Tune.LULL_LENDS = 40 -- ... which is longer than this
+Tune.LULL_TROUBLE = 0.64 -- of its road: so far back a tree or the mud moves, so that the quiet comes before it
+Tune.LULL_LEAD = 10 -- with the storm that close nobody breathes out. While the bus drives it falls back anyway
+Tune.LULL_PANES = 3 -- foggy windows
+Tune.LULL_WIPE = 1.2
+Tune.HUM_FIRST = 25 -- seconds after the trip begins
+Tune.HUM_AFTER = 5 -- so long nobody has needed anything
+Tune.HUM_LEAST = 2 -- kids. One alone does not hum
+Tune.HUM_MOOD = 0.45 -- nobody on board may be sadder than this
+Tune.HUM_LEAD = 18
+Tune.HUM_SAID = 3.5 -- after somebody has spoken, on the radio too
+Tune.HUM_PAUSE = 90 -- until the next time ...
+Tune.HUM_LULL = 45 -- ... in the quiet stretch: there it belongs
+Tune.HUM_MOST = 3 -- a trip
+Tune.KEEP_FIRST = 0.5 -- the first thing comes on trip 1 so often, else on trip 2
+Tune.KEEP = 0.88 -- later so many trips bring one
+Tune.KEEP_MOOD = 0.5 -- whoever had a bad ride leaves nothing
+
+-- ---------------------------------------------------------------- what is left behind in the bus (Sim/Mess)
+Tune.MESS = {
+	FROM = 3, -- before this trip there are only puddles, and Lou takes them away
+	MOST = 8, -- spots in the whole bus
+	PUDDLES = 4, -- wet ones that a trip makes
+	APART = 2.3, -- studs between two of them
+	TOOL = 1, -- seconds with the right one of mop, broom and cloth ...
+	PAWS_ONLY = 2.2, -- ... and with empty paws or another one
+	DRIED = 4, -- so many times as long for what is no fresh puddle (scripts/clean measures how long a crew needs)
+	MESSY = 2, -- so many spots: kids step round them and say so
+	FILTHY = 5,
+	CLEAN_MOOD = 0.04, -- a kid gets on a clean bus
+	FILTHY_MOOD = -0.08,
+	HUM_AFTER = 3, -- instead of HUM_AFTER, on a clean bus
+	SAYS = 2, -- so many kids say something about it, on one trip
+	COMPLAIN = 0.35, -- so many of the kids who got on a filthy bus tell their parents
+	COINS = 0.15, -- the most of the pay of a trip that a filthy bus costs
+	RAIN = 45, -- with the storm that close it rains at the stops
+	PAWS = 0.9, -- so many of the stops in the rain leave prints
+	WRAPPER = 0.8, -- so many candies leave their paper
+	STICKY = 0.3, -- ... and so many of the kids that had one leave something on the seat
+	LOU = 7, -- seconds after the bus has come in
+}
 
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }

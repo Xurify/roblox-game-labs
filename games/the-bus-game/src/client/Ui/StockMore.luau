@@ -134,7 +134,9 @@ function More.fill(patches: { [string]: any })
 		end)
 	end)
 	-- ---------------------------------------------------- wishes, with all their stitches
-	for _, want in { "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell", "aloft", "frozen", "shiver" } do
+	local wishes =
+		{ "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell", "aloft", "frozen", "shiver", "shelf", "mine" }
+	for _, want in wishes do
 		local col = patches[want]
 		local function cloth(c: Canvas, sewn: boolean)
 			local s = rough(circle(80, 78, 70), 1.6, 9, 3)

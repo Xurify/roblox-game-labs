@@ -83,7 +83,7 @@ return function(H: any): any
 				end
 			end
 		elseif what == "damp" and self.rack and #self.rack.damp > 0 then
-			return false, H.seatAt(self, self.rack.damp[1])
+			return false, self.bus.damp(self.rack.damp[1])
 		end
 		return true, nil
 	end
@@ -141,6 +141,12 @@ return function(H: any): any
 		if b.next <= 3 and since > 4 + (b.next - 1) * 5 then
 			-- three of the four things, another one left out every time
 			what = ORDER[(b.next + self.plan.trip // 5) % 4 + 1]
+			if #self.mess >= self.tune.MESS.FILTHY and self.on.mess or b.floor then
+				-- the floor comes before everything else. What stood there takes its turn
+				local first = ORDER[(1 + self.plan.trip // 5) % 4 + 1]
+				what = if b.next == 1 then "pud" elseif what == "pud" then first else what
+				b.floor = true
+			end
 			b.next += 1
 			local ok, at = look(self, what)
 			b.ticks += if ok then 1 else 0
@@ -168,7 +174,7 @@ return function(H: any): any
 		end
 	end
 	function Boss.step(self: any, dt: number)
-		if self.bossLeg == self.leg + 1 and not self.warned and self.phase == "road" then
+		if self.bossLeg == self.leg + 1 and not self.warned and self.phase == "road" and not self.hushed then
 			local left = (H.length(self) - self.dist) / math.max(self.speed, 20)
 			if left < 15 then
 				self.warned = true

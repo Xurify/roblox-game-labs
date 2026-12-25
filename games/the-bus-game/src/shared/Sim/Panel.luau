@@ -208,7 +208,9 @@ return function(H: any): any
 				table.insert(rows[row], r)
 			end
 		end
-		local calm = (self.phase == "road" or self.phase == "stop") and not self.waving
+		local calm = (self.phase == "road" or self.phase == "stop")
+			and not self.waving
+			and not (self.hushed or self.settles)
 		for row, h in self.seatHeat do
 			h.k = math.clamp(h.k + (if h.on then dt / tune.HEAT_UP else -dt / tune.HEAT_DOWN), 0, 1)
 			local needed = false

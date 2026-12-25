@@ -177,7 +177,7 @@ return function(t)
 		t.ok(n > 20)
 		-- a wish without a patch hangs there empty
 		local stock = fs.readFile("src/client/Ui/Stock.luau")
-		local list = string.match(stock, "Stock.WISH = {(.-)}")
+		local list = string.match(stock, "Stock.WISH =%s*{(.-)}")
 		for _, want in { "cold", "hot", "thirsty", "fight", "asleep", "scared", "aloft", "frozen", "shiver" } do
 			t.ok(string.find(list, '"' .. want .. '"', 1, true), "no patch for " .. want)
 			t.ok(string.find(stock, "\n\t" .. want .. " = {", 1, true), "no colours for " .. want)

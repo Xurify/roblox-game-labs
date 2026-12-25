@@ -17,6 +17,7 @@ local PLAIN: { [string]: { string } } = {
 	blanket = { "blanket", "act_blanket_take" },
 	mop = { "mop", "act_mop" },
 	broom = { "broom", "" },
+	rag = { "mop", "act_rag_take" },
 	cork = { "drop", "act_cork" },
 	bread = { "bread", "" },
 	plank = { "plank", "act_plank" },

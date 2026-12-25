@@ -1197,6 +1197,9 @@ return function(Folk: any)
 
 		-- the wish, then what it was given, then the small thing
 		local wish: string? = self.wish
+		if self.sits and not wish then
+			(self.sits :: any)(self, P, t) -- Cosy: hums, leans on somebody
+		end
 		if wish and STATE[wish] then
 			STATE[wish](self, P, t, dt, sh, eye)
 		elseif self.groggy then

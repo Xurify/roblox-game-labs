@@ -136,6 +136,30 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			end
 		end
 	end
+	-- something big goes onto the nearest shelf that is empty, the thing a kid points at to the kid
+	local function addOwn(r: any, at: any)
+		local full, th = {}, nil :: any
+		for _, x in if state.shelf then state.shelf.list else {} do
+			if x.where == "shelf" then
+				full[x.n] = true
+			end
+			if x.owner == r.rider.id then
+				th = x
+			end
+		end
+		if not th then
+			return -- it is only what somebody says: the number tells
+		end
+		if r.want == "mine" then
+			add("job_own", if string.sub(me.item or "", 1, 4) == "own_" then at else P.SHELVES[th.n] or at)
+			return
+		end
+		local n = P.shelf(r.seat)
+		for i = 1, #P.SHELVES do
+			n = if full[n] then i else n
+		end
+		add("job_shelf", if string.sub(me.item or "", 1, 4) == "own_" then P.SHELVES[n] else at)
+	end
 	local function addRiderWishes()
 		local ordered = table.clone(state.riders)
 		table.sort(ordered, function(a: any, b: any)
@@ -147,6 +171,8 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 				add("job_wake", at)
 			elseif r.want == "scared" then
 				add("job_sit_beside", at)
+			elseif r.want == "shelf" or r.want == "mine" then
+				addOwn(r, at)
 			elseif r.want == "fight" then
 				add("act_break_fight", at)
 			elseif r.want == "cold" and (not plan or (plan.trip or 1) < Guide.VAGUE_FROM) then

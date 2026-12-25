@@ -37,6 +37,7 @@ BusPlan.LOG_BOOK = CFrame.new(-8.3, 5.2, -15.6) * CFrame.Angles(0, -math.pi / 2,
 BusPlan.LIGHT_SWITCH = CFrame.new(-2.3, 5.4, -14.7) -- on the end of the board behind the driver
 BusPlan.BLANKETS = CFrame.new(-6.4, 3, -13.2) -- behind the driver
 BusPlan.BROOM = CFrame.new(8.2, 3, -12.6) -- broom and mop, beside the door
+BusPlan.CLOTH = CFrame.new(8.2, 4.7, -12.6) -- the cloth for sticky seats, between the two
 BusPlan.PERISCOPE = CFrame.new(1.8, 8, -18)
 
 -- ---------------------------------------------------------------- back
@@ -73,6 +74,13 @@ for i = 1, 10 do
 	-- looks into the bus
 	BusPlan.WINDOWS[i] =
 		{ at = CFrame.lookAt(v3(x, 6.7, BusPlan.ROW_Z[row]), v3(0, 6.7, BusPlan.ROW_Z[row])), row = row, side = side }
+end
+
+-- the shelves over the windows 1 to 9: the middle of the board things stand on. Window 10 has none, the stairs come there
+BusPlan.SHELVES = {} :: { Vector3 }
+BusPlan.SHELF = { X0 = 7.1, X1 = 8.5, LONG = 5.2 }
+for n = 1, 9 do
+	BusPlan.SHELVES[n] = v3(if n <= 5 then -7.8 else 7.8, 9.95, BusPlan.ROW_Z[(n - 1) % 5 + 1])
 end
 
 -- the ten lamps, 1 and 2 over row 1, 9 and 10 over row 5, odd ones on the left. They go out from the back: 10 first.
@@ -160,6 +168,22 @@ function BusPlan.stand(at: Vector3): Vector3
 	return v3(math.clamp(at.X, -most, most), 0, at.Z)
 end
 
+-- where a damp blanket lies: 1 to 26 on that seat, from 101 on in the aisle beside seat n - 100, when somebody or something is there
+function BusPlan.damp(n: number): Vector3
+	if n <= 100 then
+		return BusPlan.SEATS[n].at.Position
+	end
+	local s = BusPlan.SEATS[math.clamp(n - 100, 1, #BusPlan.SEATS)]
+	-- the two of one bench beside each other, clear of the middle where everybody walks
+	return v3(if s.side == "L" then -2.5 else 2.5, 0, BusPlan.ROW_Z[s.row] + (if n % 2 == 0 then 1 else -1))
+end
+
+-- the shelf over this seat. The last row on the right has none: the one in front of it
+function BusPlan.shelf(n: number): number
+	local s = BusPlan.SEATS[n]
+	return math.min(#BusPlan.SHELVES, s.row + (if s.side == "L" then 0 else 5))
+end
+
 -- which seats can be used with these parts
 function BusPlan.open(parts: { [string]: any }): { number }
 	local list = {}
@@ -214,6 +238,47 @@ BusPlan.THINGS = {
 BusPlan.MEDICINE = CFrame.lookAt(v3(8.5, 5.6, 13.75), v3(0, 5.6, 13.75)) -- the box on the post behind row 4, right. As far from the blankets as it gets
 BusPlan.CAKE = v3(6.5, 0, 14.9) -- the foot of the small table for the birthday cake, on trips that have one
 BusPlan.LEAKS = { v3(-8.5, 1, -6), v3(8.5, 1, 1), v3(-8.5, 1, 7), v3(8.5, 1, -6), v3(-8.5, 1, 14), v3(8.5, 1, 8) }
+
+-- ---------------------------------------------------------------- what kids leave behind (Sim/Keepsakes): 24 fixed places
+-- The middle of the thing on what it hangs on, looking into the bus (-Z); a cushion stands on its place. The wooden ribs between
+-- the windows end at RIB, the frames round the windows at SASH. Nothing here covers a window, a lamp, a hook or a shelf
+-- (tests/keepsakes.spec.luau). The order inside a kind is the order in which they fill up
+export type Keep = { what: string, at: CFrame }
+BusPlan.RIB = 8.36
+BusPlan.SASH = 8.4
+BusPlan.KEEPS = {} :: { Keep }
+do
+	local function wall(what: string, side: number, x: number, y: number, z: number)
+		table.insert(
+			BusPlan.KEEPS,
+			{ what = what, at = CFrame.new(side * x, y, z) * CFrame.Angles(0, side * math.pi / 2, 0) }
+		)
+	end
+	for _, q in { { -1, 0.75 }, { 1, -5.75 }, { 1, 7.25 }, { -1, -5.75 }, { 1, 0.75 }, { -1, 7.25 } } do
+		wall("drawing", q[1], BusPlan.RIB, 7.55, q[2])
+	end
+	for _, q in { { 1, 2, 1.35 }, { -1, 3, -1.35 }, { 1, 4, 1.35 }, { -1, 2, -1.35 }, { 1, 3, -1.35 }, { -1, 4, 1.35 } } do
+		wall("sticker", q[1], BusPlan.SASH, 4.32, BusPlan.ROW_Z[q[2]] + q[3])
+	end
+	for _, q in { { -1, 0.75, 6.4 }, { 1, 13.75, 7.4 }, { 1, 0.75, 6.4 }, { -1, 13.75, 7.4 } } do
+		wall("star", q[1], BusPlan.RIB, q[3], q[2])
+	end
+	for _, bench in { 3, 6, 2 } do
+		-- in the middle of the bench, between its two places, against the back
+		local s = BusPlan.SEATS[bench * 2]
+		local x = if s.side == "L" then -BusPlan.BENCH.X else BusPlan.BENCH.X
+		table.insert(
+			BusPlan.KEEPS,
+			{ what = "cushion", at = CFrame.new(x, BusPlan.SEAT_Y, BusPlan.ROW_Z[s.row] + 0.58) }
+		)
+	end
+	for _, q in { { 1, 0.75 }, { -1, 0.75 }, { 1, 13.75 } } do
+		wall("plant", q[1], BusPlan.RIB, 4.95, q[2])
+	end
+	for _, q in { { -1, 7.25 }, { 1, 7.25 } } do
+		wall("scarf", q[1], BusPlan.RIB, 6.5, q[2])
+	end
+end
 
 -- ---------------------------------------------------------------- outside
 BusPlan.GROUND = -1.5 -- the ground, jetty or window ledge everybody steps on, dry and in the boat

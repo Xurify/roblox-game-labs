@@ -121,6 +121,10 @@ Word rules used throughout:
 | act_night_light | prompt | dashboard switch | Night light |
 | act_bag_give | prompt | holding paper bag by sick kid | no text |
 | act_mop | prompt | mess or wet prints on floor | Mop puddle |
+| act_sweep | prompt | crumbs, a wrapper or a tissue on the floor | Sweep up |
+| act_wipe_seat | prompt | something sticky on a seat | Wipe seat |
+| act_broom_take | prompt | broom beside the door | Take broom |
+| act_rag_take | prompt | cloth beside the door | Take cloth |
 | act_break_fight | prompt | two fighting kids | Break up fight |
 | act_move_seat | prompt | empty seat while holding kid | Sit here |
 | act_wake | prompt | sleeping kid at their stop | Wake kid up |
@@ -128,6 +132,9 @@ Word rules used throughout:
 | act_wipe | prompt | misty mirror | Wipe |
 | act_lap_take | prompt | kid with another kid's bag | Take bag |
 | act_lap_give | prompt | holding a bag by a kid | Give bag |
+| act_own_take | prompt | a kid's thing, or a tool on a shelf | Take |
+| act_shelf_put | prompt | something in the paws under an empty shelf | Put up |
+| act_own_give | prompt | holding a kid's thing by a kid that misses one | Give back |
 | act_bowl_fill | prompt | dry fish kid | Fill bowl |
 | act_kid_off | prompt | at kid's home stop | Let off |
 | act_horn | prompt | horn button on wheel | no text |
@@ -207,6 +214,9 @@ Word rules used throughout:
 | rad_call_dark_2 | Marge Novak | parents have called the school | School's on the line about a dead lamp on board. |
 | rad_call_mess_1 | Marge Novak | parents have called the school | Parent just called about a puddle right by their kid's boots. |
 | rad_call_mess_2 | Marge Novak | parents have called the school | That stop's calling in about a wet mess on your floor. |
+| rad_dirty_1 | Marge Novak | kids rode in a filthy bus, once a trip, no call for the record | A parent asked if we transport kids or leftovers. |
+| rad_dirty_2 | Marge Novak | kids rode in a filthy bus, once a trip | Somebody's mom found our floor on her kid's boots. |
+| rad_dirty_3 | Marge Novak | kids rode in a filthy bus, once a trip | Your bus came up on the phone. Bring a mop. |
 | rad_call_cold_1 | Marge Novak | parents have called the school | Parent called saying their kid's freezing after that ride. |
 | rad_call_cold_2 | Marge Novak | parents have called the school | Just heard from that house. Their kid's still shivering. |
 | rad_call_hot_1 | Marge Novak | parents have called the school | Parent called saying it's way too hot inside your bus. |
@@ -367,6 +377,8 @@ Word rules used throughout:
 | job_box_alien | plate | holding caught alien | Put fake in the back box |
 | job_blanket | plate | kid shivering | Give the kid a blanket |
 | job_cocoa | plate | kid thirsty or tired | Pour cocoa for the kid |
+| job_shelf | plate | kid with something big beside it | Put it up |
+| job_own | plate | kid points at its thing on a shelf | Give it back |
 | job_sit_beside | plate | kid scared of thunder or danger | Sit beside the scared kid |
 | job_wake | plate | kid asleep at their stop | Wake up the sleeping kid |
 | job_let_off | plate | arrived at kid's stop | Let the kid off here |
@@ -654,6 +666,13 @@ Word rules used throughout:
 | k_on_06 | kid | boarding the bus | Here's my card, don't bend it. |
 | k_on_07 | kid | boarding the bus | Here's my card, I didn't lose it. |
 | k_on_08 | kid | boarding the bus | My backpack got stuck in the door. |
+| k_mess_water | kid | steps round a puddle on its way in | Careful, there's a puddle here. |
+| k_mess_cocoa | kid | steps round spilled cocoa | Somebody lost their cocoa. |
+| k_mess_paws | kid | steps round muddy prints | Those paws are bigger than mine. |
+| k_mess_crumbs | kid | steps round crumbs | Who had cake without me? |
+| k_mess_wrapper | kid | steps round a candy wrapper | It's empty. I checked. |
+| k_mess_tissue | kid | steps round a used tissue | I'm walking around that one. |
+| k_mess_sticky | kid | sees a sticky seat | Not that seat. It's sticky. |
 
 ### Cold (8)
 
@@ -1473,6 +1492,12 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | mch_break_2 | Lou Carter | crew resting at Lou's | No rush, the storm can't get past my gate. |
 | mch_break_3 | Lou Carter | crew resting at Lou's | I'll swap the blown lamps while you warm up. |
 | mch_break_4 | Lou Carter | crew resting at Lou's | You'll hear the kettle when the bus is ready. |
+| mch_mop_1 | Lou Carter | after Trip 1, he has cleaned the bus | I went over your floor. Don't get used to it. |
+| mch_mop_2 | Lou Carter | after Trip 2, he has cleaned the bus | Floor's done, and that was the last time. Mop's by the door. |
+| mch_clean_1 | Lou Carter | the crew has wiped up the last spot | Huh. So that's what color the floor is. |
+| mch_clean_2 | Lou Carter | the crew has wiped up the last spot | Clean enough. I'd still wipe my boots. |
+| mch_clean_3 | Lou Carter | the crew has wiped up the last spot | Give it one stop. |
+| mch_clean_4 | Lou Carter | the crew has wiped up the last spot | Marge won't believe me. |
 
 ### Something moves at Lou's after the shift report (6)
 

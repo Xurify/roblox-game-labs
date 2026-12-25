@@ -294,7 +294,7 @@ function Figure.charge(self: any, k: number)
 	end
 end
 function Figure.action(self: any, kind: string, at: Vector3?)
-	local dur = if kind == "pour" or kind == "blind_shut" or kind == "blind_open" then 0.65 else 0.45
+	local dur = if kind == "up" or kind == "pour" or kind == "blind_shut" or kind == "blind_open" then 0.65 else 0.45
 	self.act = { kind = kind, at = at, t = 0, dur = dur }
 end
 function Figure.nozzleCFrame(self: any): CFrame?
@@ -638,6 +638,14 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 			R.pole = v3(1, -0.1, 0.5)
 			o.gripR = a.kind == "grab" and q >= 0.25 and q <= 0.8
 			o.lean -= 0.1 * env
+		elseif a.kind == "up" then
+			-- onto a shelf or down from it, with both paws
+			for i, h in hands do
+				local s = if i == 1 then -1 else 1
+				h.at = h.at:Lerp(v3(s * 0.55, 4.55, -1.15), env)
+				h.pole = v3(s, 0.1, 0.5)
+			end
+			o.look += 0.35 * env
 		elseif a.kind == "give" then
 			R.at = R.at:Lerp(v3(0.5, 2.65, -1.85), env)
 			R.pole = v3(1, -0.2, 0.5)

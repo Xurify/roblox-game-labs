@@ -612,6 +612,8 @@ function Trip.testing(player: Player, what: any, value: any)
 			end
 		end
 		run:begin(1)
+	elseif what == "keeps" and type(value) == "string" then
+		run:testKeeps(player.UserId, value)
 	elseif what == "end" then
 		run.trip:finish(if value == "courage" then "courage" else "storm")
 	elseif what == "scare" and type(value) == "number" then

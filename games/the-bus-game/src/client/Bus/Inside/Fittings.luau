@@ -260,9 +260,9 @@ function Fittings.straps(model: Model): { Hang }
 	return list
 end
 
--- Luggage shelves over the windows, and what was forgotten on them.
+-- Luggage shelves over the windows. What lies on them belongs to somebody: client/Shelf
 function Fittings.shelves(model: Model)
-	local b, soft = Mesh.new(), Mesh.new()
+	local b = Mesh.new()
 	for n, w in BusPlan.WINDOWS do
 		if n == 10 then
 			continue -- the stairs come here
@@ -281,108 +281,9 @@ function Fittings.shelves(model: Model)
 			b:box(v3(1.6, 0.14, 0.18), 0.04, cf(at(7.85, 9.77, dz)), C.oak)
 			b:tube({ at(7.06, 9.75, dz), at(7.06, 10.36, dz) }, 0.08, 8, C.teal)
 		end
-		-- left behind
-		local base = cf(at(7.75, 9.95, 0)) * ang(0, s * pi / 2, 0) -- looks into the aisle, for either side
-		if n == 1 then
-			-- a small brown suitcase with stickers
-			soft:box(v3(2.2, 1.05, 0.8), 0.12, base * cf(-0.9, 0.55, 0), C.oak)
-			for _, x in { -1.5, -0.3 } do
-				soft:box(v3(0.16, 1.08, 0.84), 0.03, base * cf(x, 0.55, 0), C.honey)
-			end
-			soft:box(v3(0.5, 0.4, 0.04), 0.01, base * cf(-0.95, 0.6, -0.41) * ang(0, 0, 0.2), C.mustard)
-			Art.star(soft, base * cf(-0.62, 0.35, -0.41), 0.16, 5, C.coral, 0.03)
-			Carve.cushion(soft, v3(1.3, 0.9, 0.9), base * cf(1.3, 0.5, 0), C.teal, 3.4, 18)
-		elseif n == 2 then
-			-- a teddy that waits for somebody
-			local p = base * cf(0.5, 0.1, -0.1)
-			local fur = Color3.fromRGB(196, 140, 88)
-			soft:blob(v3(0.85, 0.95, 0.7), 2, p * cf(0, 0.5, 0), fur)
-			soft:blob(v3(0.7, 0.66, 0.62), 2, p * cf(0, 1.2, -0.05), fur)
-			soft:blob(v3(0.34, 0.26, 0.22), 1, p * cf(0, 1.12, -0.34), C.cream)
-			soft:blob(v3(0.1, 0.08, 0.08), 1, p * cf(0, 1.18, -0.46), C.iron)
-			for x = -1, 1, 2 do
-				soft:blob(v3(0.26, 0.26, 0.14), 1, p * cf(x * 0.27, 1.5, 0), fur)
-				soft:blob(Vector3.one * 0.08, 1, p * cf(x * 0.15, 1.3, -0.33), C.iron)
-				soft:blob(v3(0.24, 0.5, 0.26), 1, p * cf(x * 0.42, 0.6, -0.14) * ang(-0.5, 0, x * 0.5), fur)
-				soft:blob(v3(0.3, 0.28, 0.6), 1, p * cf(x * 0.24, 0.18, -0.4) * ang(0, x * 0.3, 0), fur)
-			end
-			soft:tube(
-				{ p * v3(-0.24, 0.94, -0.18), p * v3(0, 0.88, -0.36), p * v3(0.24, 0.94, -0.18) },
-				0.07,
-				6,
-				C.coral
-			)
-		elseif n == 3 then
-			soft:blob(Vector3.one * 1.05, 2, base * cf(-1.2, 0.5, 0), C.cream)
-			for i = 0, 2 do
-				local ring = {}
-				for k = 0, 18 do
-					local a = k / 18 * 2 * pi
-					ring[k + 1] = (base * cf(-1.2, 0.5, 0) * ang(0.4, i * pi / 3, 0))
-						* v3(cos(a) * 0.53, sin(a) * 0.53, 0)
-				end
-				soft:tube(ring, 0.035, 4, C.coral)
-			end
-			Carve.cushion(soft, v3(1.8, 0.5, 0.95), base * cf(1.0, 0.28, 0), C.plum, 4, 18)
-			Carve.cushion(soft, v3(1.6, 0.42, 0.9), base * cf(0.95, 0.68, 0) * ang(0, 0.08, 0), C.mustard, 4, 18)
-		elseif n == 5 then
-			-- a rolled map and a paper boat
-			soft:lathe(
-				{ v2(0.2, -1.3), v2(0.22, -1.28), v2(0.22, 1.28), v2(0.2, 1.3), v2(0, 1.3) },
-				10,
-				base * cf(-0.6, 0.3, 0) * ang(0, 0, pi / 2),
-				C.cream
-			)
-			soft:lathe({ v2(0.24, -0.14), v2(0.24, 0.14) }, 10, base * cf(-0.6, 0.3, 0) * ang(0, 0, pi / 2), C.coral)
-			local p = base * cf(1.4, 0.15, 0)
-			soft:extrude(
-				{ v2(-0.75, 0.45), v2(-0.42, 0), v2(0.42, 0), v2(0.75, 0.45), v2(0, 0.3) },
-				0.34,
-				0.02,
-				p,
-				C.cream
-			)
-			soft:extrude({ v2(-0.36, 0.3), v2(0, 0.95), v2(0.36, 0.3) }, 0.08, 0.02, p, Color3.fromRGB(230, 214, 178))
-		elseif n == 6 then
-			-- a rolled blanket with two belts
-			local roll = base * cf(0.2, 0.42, 0) * ang(0, 0, pi / 2)
-			soft:lathe(
-				{ v2(0, -1.5), v2(0.4, -1.5), v2(0.5, -1.4), v2(0.5, 1.4), v2(0.4, 1.5), v2(0, 1.5) },
-				14,
-				roll,
-				C.moss
-			)
-			for _, y in { -0.8, 0.8 } do
-				soft:lathe({ v2(0.52, -0.09), v2(0.53, 0.09) }, 14, roll * cf(0, y, 0), C.oak)
-			end
-		elseif n == 7 then
-			-- a straw hat on a pile of books
-			for i, col in { C.petrol, C.coral, C.mustard } do
-				local p = base * cf(-0.9, 0.02 + i * 0.24, 0) * ang(0, i * 0.2 - 0.4, 0)
-				soft:box(v3(1.25, 0.22, 0.85), 0.03, p, col)
-				soft:box(v3(1.2, 0.15, 0.87), 0.01, p * cf(-0.05, 0, 0), C.cream)
-			end
-			local straw = Color3.fromRGB(236, 200, 122)
-			soft:lathe(
-				{ v2(0.7, 0), v2(0.72, 0.05), v2(0.36, 0.08), v2(0.34, 0.36), v2(0.2, 0.46), v2(0, 0.47) },
-				18,
-				base * cf(-0.9, 0.88, 0) * ang(0.1, 0, 0.12),
-				straw
-			)
-			soft:lathe({ v2(0.37, 0.08), v2(0.36, 0.2) }, 18, base * cf(-0.9, 0.88, 0) * ang(0.1, 0, 0.12), C.teal)
-			Carve.cushion(soft, v3(1.2, 0.7, 0.9), base * cf(1.35, 0.4, 0), C.rose, 3, 18)
-		elseif n == 9 then
-			-- a kite that did not fit anywhere else
-			local p = base * cf(0.1, 0.35, -0.2) * ang(-0.9, 0.2, 0.1)
-			soft:extrude({ v2(0, 0.9), v2(1.5, 0), v2(0, -0.6), v2(-0.9, 0) }, 0.05, 0.01, p, C.coral)
-			soft:box(v3(2.4, 0.07, 0.07), 0.02, p * cf(0.3, 0, -0.04), C.honey)
-			soft:box(v3(0.07, 1.5, 0.07), 0.02, p * cf(0, 0.15, -0.05), C.honey)
-		end
 	end
 	b:shade({ low = 0.88, high = 1.05, under = 0.2, grain = 0.08 })
 	Art.set(b, model, "Shelves", { smooth = 40 })
-	soft:shade({ low = 0.8, high = 1.06, under = 0.3, grain = 0.1 })
-	Art.set(soft, model, "LeftBehind", { smooth = 50, uv = 1.4, dress = Art.weave() })
 end
 
 function Fittings.runner(model: Model)

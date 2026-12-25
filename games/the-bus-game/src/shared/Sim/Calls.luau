@@ -4,6 +4,8 @@ made up for, it tells at its front door. The parents call the school, and some s
 stop, however many kids complained there. The calls stay on the crew's record from trip to trip (Run). At WARN the boss takes a
 fine, at FIRED it is over. A trip without a call takes one off again.
 A candy from the jar makes a kid forget one thing at once; cocoa, blanket and comfort do it, too. A piece of Sim/Trip. ]]
+local Mess = require("./Mess")
+
 return function(H: any): any
 	local Calls = {}
 	-- a wish that nobody answered: what the kid says at home
@@ -88,7 +90,7 @@ return function(H: any): any
 			return "dark"
 		end
 		for _, m in self.mess do
-			if H.flat(m.at, at) < 4 then
+			if Mess.puddle(m) and H.flat(m.at, at) < 4 then
 				return "mess"
 			end
 		end
@@ -109,9 +111,18 @@ return function(H: any): any
 	local function call(self: any)
 		local list = self.upset
 		self.upset, self.upsetAt = {}, nil
+		local first = list[1]
+		-- wet boots alone never cost the job: they are not the last call
+		local wet = true
+		for _, u in list do
+			wet = wet and u.what == "mess"
+		end
+		if wet and self.calls >= self.tune.CALLS_FIRED - 1 then
+			H.say(self, "rad_call_mess_" .. self.rng:int(1, 2), "radio")
+			return
+		end
 		self.calls += 1
 		self.called += 1
-		local first = list[1]
 		H.tell(self, "call", { n = self.calls, what = first.what, home = first.home })
 		H.say(self, "rad_call_" .. first.what .. "_" .. self.rng:int(1, 2), "radio")
 		local more = if self.calls == self.tune.CALLS_WARN
@@ -139,6 +150,9 @@ return function(H: any): any
 			end
 		else
 			self.candyNext = nil
+		end
+		if self.hushed then
+			return -- the phone rings afterwards
 		end
 		if self.verdictAt and self.t > self.verdictAt then
 			local what = self.verdict
@@ -258,6 +272,7 @@ return function(H: any): any
 			end
 			H.carry(self, m, nil)
 			m.did = self.t
+			maybeCall(H.pieces, self, "sweets", r)
 			local fake = r.alien ~= nil
 			if r.alien then
 				r.alien.known = true

@@ -151,7 +151,7 @@ return function(H: any): any
 				H.want(self, r, "scared")
 			end
 		end
-		if self.danger or self.waving or self.pullTo or not self.driver then
+		if self.danger or self.waving or self.pullTo or self.hushed or not self.driver then
 			return
 		end
 		if not self.aloftAt then

@@ -38,3 +38,7 @@ Nobody has listened to these yet. They were picked by name and by measuring the 
 | one joint of the long one opens, its steps | `joint` | [9114810557](https://create.roblox.com/store/asset/9114810557) | Hobby Horse 1 | 0.27 + 0.44 s |
 | one joint of the long one opens, its steps | `joint` | [9117613062](https://create.roblox.com/store/asset/9117613062) | Plastic Ratchet Robot Arm Element 12 | 0.23 + 0.40 s |
 | the long one stands up | `floor` | [9114493571](https://create.roblox.com/store/asset/9114493571) | Floor Creaks 5 | 1.18 + 0.30 s |
+| the tune, snow fox | `coo` | [9113230884](https://create.roblox.com/store/asset/9113230884) | the same as above, a piece at 387 Hz | 6.765 + 0.21 s |
+| the tune, hedgehog | `low` | [9113230884](https://create.roblox.com/store/asset/9113230884) | the same as above, a piece at 352 Hz | 7.795 + 0.18 s |
+| the tune, hare | `oh` | [9113785343](https://create.roblox.com/store/asset/9113785343) | the same as above, a piece at 424 Hz | 0.06 + 0.16 s |
+| the tune, duckling | `peep` | [9113989459](https://create.roblox.com/store/asset/9113989459) | the same as above, a piece at 726 Hz | 14.275 + 0.25 s |

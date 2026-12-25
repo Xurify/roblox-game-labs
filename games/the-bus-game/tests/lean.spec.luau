@@ -127,6 +127,9 @@ local function world(o)
 		BusPlan = function()
 			return load("shared/BusPlan")
 		end,
+		Config = function()
+			return load("shared/Config")
+		end,
 		Dash = function()
 			return Dash
 		end,

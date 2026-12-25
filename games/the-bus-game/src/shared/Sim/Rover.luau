@@ -89,7 +89,7 @@ return function(H: any): any
 		return false
 	end
 	function Rover.step(self: any, dt: number)
-		if self.roverAt and self.t > self.roverAt then
+		if self.roverAt and self.t > self.roverAt and not (self.hushed or self.settles) then
 			self.roverAt = nil
 			if not alarm(self) and H.length(self) - self.dist > 600 then
 				begin(self)

@@ -57,6 +57,12 @@ function on.moods(state, d)
 		end
 	end
 end
+function on.kicked(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.blanket = nil
+	end
+end
 -- what it will tell at home
 function on.gripe(state, d)
 	local r = rider(state, d.id)
@@ -244,6 +250,10 @@ function on.check(state, d)
 		table.insert(list, { id = d.id, by = d.by, card = d.card })
 	end
 	state.checks = list
+end
+-- the kids' own things and what lies on the shelves: always all of it
+function on.shelf(state, d)
+	state.shelf = d
 end
 -- by somebody's paw, and let go again
 function on.lift(state, d)

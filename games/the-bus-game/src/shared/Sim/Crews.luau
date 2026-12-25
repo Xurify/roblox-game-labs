@@ -5,6 +5,8 @@ moment later. Used by the tests, by scripts/fair and, as friends, by the tester 
   Crews.bot(run, user, style, seed) -> bot      styles: careful, careless, random (grabs anybody), idle, spoiler
   bot:hear(topic, data), bot:step(dt); bot.at, bot.face
   Crews.play(o) -> result                       a whole run, see there ]]
+local CrewShelf = require("./CrewShelf")
+local Mess = require("./Mess")
 local Papers = require("./Papers")
 local Profile = require("./Profile")
 local Rng = require("./Rng")
@@ -21,14 +23,35 @@ type Style = {
 	know: number, -- knows the rule of a danger
 	glance: number, -- looks at the card of a kid without a reason, each time it thinks about what to do
 	trick: number?, -- knows the mug under the fire. Not said: half as often as the rules
+	tidy: number, -- how often it cleans the bus before it drives off again
 	brave: number, -- drinks a mug itself or sings when its courage is below this
 }
 Crews.STYLES = {
-	careful = { see = 0.9, card = 0.8, hit = 0.9, watch = 0.35, sure = 1, know = 0.92, glance = 0.006, brave = 55 },
-	careless = { see = 2.6, card = 0.35, hit = 0.55, watch = 0.15, sure = 0.7, know = 0.5, glance = 0, brave = 25 },
-	random = { see = 0.9, card = 0, hit = 0.9, watch = 0, sure = 0, know = 0.92, glance = 0, brave = 55 },
-	idle = { see = 1e9, card = 0, hit = 0, watch = 0, sure = 1, know = 0, glance = 0, brave = 0 },
-	spoiler = { see = 1, card = 0, hit = 0, watch = 0, sure = 0, know = 0, glance = 0, brave = 0 },
+	careful = {
+		see = 0.9,
+		card = 0.8,
+		hit = 0.9,
+		watch = 0.35,
+		sure = 1,
+		know = 0.92,
+		glance = 0.006,
+		tidy = 1,
+		brave = 55,
+	},
+	careless = {
+		see = 2.6,
+		card = 0.35,
+		hit = 0.55,
+		watch = 0.15,
+		sure = 0.7,
+		know = 0.5,
+		glance = 0,
+		tidy = 0.35,
+		brave = 25,
+	},
+	random = { see = 0.9, card = 0, hit = 0.9, watch = 0, sure = 0, know = 0.92, glance = 0, tidy = 0.35, brave = 55 },
+	idle = { see = 1e9, card = 0, hit = 0, watch = 0, sure = 1, know = 0, glance = 0, tidy = 0, brave = 0 },
+	spoiler = { see = 1, card = 0, hit = 0, watch = 0, sure = 0, know = 0, glance = 0, tidy = 0, brave = 0 },
 } :: { [string]: Style }
 
 -- what the crew knows together. One for every run
@@ -90,6 +113,7 @@ export type Bot = {
 	station: any,
 	walker: any,
 	stopsFor: boolean?,
+	tidies: { [any]: boolean }, -- does it clean before this trip?
 	broken: string?,
 	fixes: boolean?,
 	turns: boolean?, -- it wants to go in there
@@ -118,6 +142,7 @@ function Crews.bot(run: any, user: number, style: string, seed: number): Bot
 	self.path = {}
 	self.think, self.idle, self.arms = 0, 0, false
 	self.look, self.counts = 0, 0
+	self.tidies = setmetatable({}, { __mode = "k" }) :: any
 	return self
 end
 
@@ -336,7 +361,15 @@ function Bot.stop(self: Bot)
 end
 
 -- ---------------------------------------------------------------- what there is to do
+local MOVES = { go = Bot.go, act = Bot.act, sleep = sleep, me = Bot.me }
 
+local function home(bus: any, item: string): any
+	return if item == "blanket"
+		then bus.BLANKETS.Position
+		elseif item == "rag" then bus.CLOTH.Position
+		elseif item == "medicine" then bus.MEDICINE.Position
+		else bus.BROOM.Position
+end
 local function fetch(self: Bot, item: string)
 	local bus, trip = self.bus, self.run.trip :: any
 	if Bot.me(self).item == item then
@@ -354,14 +387,13 @@ local function fetch(self: Bot, item: string)
 		end
 		sleep(self, 0.2)
 		Bot.act(self, "use", "mug:" .. n)
+	elseif item == "blanket" and trip.rack and trip.rack.dry < 1 and CrewShelf.parked(trip, item) then
+		local th = CrewShelf.parked(trip, item)
+		Bot.go(self, bus.SHELVES[th.n] or th.at)
+		sleep(self, 0.3)
+		Bot.act(self, "use", "pick:" .. th.id)
 	else
-		Bot.go(
-			self,
-			if item == "blanket"
-				then bus.BLANKETS.Position
-				elseif item == "medicine" then bus.MEDICINE.Position
-				else bus.BROOM.Position
-		)
+		Bot.go(self, home(bus, item))
 		sleep(self, 0.2)
 		Bot.act(self, "use", item)
 	end
@@ -506,8 +538,8 @@ end
 -- a card is looked at with empty paws: what it holds goes back to its place
 local function empty(self: Bot): boolean
 	local bus, item = self.bus, Bot.me(self).item
-	if item == "blanket" or item == "mop" then
-		Bot.go(self, if item == "blanket" then bus.BLANKETS.Position else bus.BROOM.Position)
+	if item == "blanket" or item and Mess.TOOLS[item] then
+		Bot.go(self, home(bus, item))
 		Bot.act(self, "use", item)
 	elseif item == "cocoa" then
 		Bot.hold(self, "drink", 3, function()
@@ -677,6 +709,9 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		elseif phase == "stop" and r and r.up then
 			add("sleep" .. id, bus.FRONT_DOOR.Position, 100, function()
+				if me.inside then
+					CrewShelf.fetch(self, trip, id, MOVES)
+				end
 				toDoor(self, trip)
 			end)
 		elseif r and ((r :: any).rove or (r :: any).homeward and people > 1) then
@@ -703,8 +738,36 @@ function Bot.tasks(self: Bot): { Task }
 		end)
 		return list
 	end
+	-- one spot after the other, always those for which the tool is in the paws already first
+	local function wipe(x: any, value: number)
+		local tool = Mess.TOOL[x.what or "water"]
+		add("mess" .. x.id, x.at, value + (if me and me.item == tool then 1 else 0), function()
+			fetch(self, tool)
+			Bot.go(self, x.at)
+			Bot.hold(self, "mess:" .. x.id, Mess.seconds(x, nil, trip.tune) + 0.4, function()
+				return table.find(trip.mess, x) ~= nil
+			end)
+			for _, o in trip.mess do
+				if Mess.TOOL[o.what or "water"] == tool then
+					return
+				end
+			end
+			-- no more of these: it goes back
+			Bot.go(self, home(bus, tool))
+			Bot.act(self, "use", tool)
+		end)
+	end
 	if phase == "workshop" then
-		drive(5)
+		if self.tidies[trip] == nil then
+			self.tidies[trip] = self.rng:chance(style.tidy)
+		end
+		if self.tidies[trip] and #trip.mess > 0 and not trip.driver then
+			for _, x in trip.mess do
+				wipe(x, 9)
+			end
+		else
+			drive(5)
+		end
 		return list
 	elseif phase == "over" then
 		return list
@@ -955,11 +1018,11 @@ function Bot.tasks(self: Bot): { Task }
 	end
 	-- the blankets: what lies about damp goes on the rack, the sooner the fewer are left
 	local rack = trip.rack
-	local dry = if rack then rack.dry else 9
+	local dry = if rack then rack.dry + (if CrewShelf.parked(trip, "blanket") then 1 else 0) else 9
 	if rack and #rack.damp > 0 and #rack.hang < (if trip.parts.rack5 then 5 else 3) then
 		local n = rack.damp[1]
-		add("rack", bus.SEATS[n].at.Position, if dry < 1 then 7 elseif dry < 2 then 4.5 else 2.5, function()
-			Bot.go(self, bus.SEATS[n].at.Position)
+		add("rack", bus.damp(n), if dry < 1 then 7 elseif dry < 2 then 4.5 else 2.5, function()
+			Bot.go(self, bus.damp(n))
 			sleep(self, 0.2)
 			Bot.act(self, "use", "damp:" .. n)
 			local mine = Bot.me(self)
@@ -1041,8 +1104,11 @@ function Bot.tasks(self: Bot): { Task }
 						return r.want == "asleep"
 					end)
 					Bot.act(self, "use", "take:" .. id)
-					if trip.on.paws and Bot.me(self).item == "kid" then
-						second(self, trip)
+					if Bot.me(self).item == "kid" then
+						-- its own thing goes into the free paw, or another kid does
+						if not CrewShelf.fetch(self, trip, id, MOVES) and trip.on.paws then
+							second(self, trip)
+						end
 					end
 					toDoor(self, trip)
 				end)
@@ -1216,6 +1282,9 @@ function Bot.tasks(self: Bot): { Task }
 			end
 		end
 	end
+	if phase ~= "caught" then
+		CrewShelf.tasks(self, trip, me, add, MOVES)
+	end
 	-- what today's twist asks for
 	local today = trip :: any
 	-- the panel, when nobody sits beside it
@@ -1330,18 +1399,10 @@ function Bot.tasks(self: Bot): { Task }
 		end
 	end
 	for _, x in trip.mess do
-		add("mess" .. x.id, x.at, 3.5, function()
-			fetch(self, "mop")
-			Bot.go(self, x.at)
-			Bot.hold(self, "mess:" .. x.id, 2.5, function()
-				return table.find(trip.mess, x) ~= nil
-			end)
-			-- the next one, or the mop goes back
-			if #trip.mess == 0 then
-				Bot.go(self, bus.BROOM.Position)
-				Bot.act(self, "use", "mop")
-			end
-		end)
+		-- what does not hurt anybody waits for the workshop. A seat that somebody could need does not
+		if Mess.puddle(x) or x.seat and #trip:openSeats() < 3 then
+			wipe(x, 3.5)
+		end
 	end
 	-- dangers
 	local d = trip.danger
@@ -1390,13 +1451,13 @@ function Bot.tasks(self: Bot): { Task }
 				-- the nearest one that is not suspect
 				local best, far = nil, math.huge
 				for _, th in trip.things do
-					local k = flat(bus.THINGS[th.spot], bus.TEA.Position) + self.rng:next() * 6
+					local k = flat(th.at or bus.THINGS[th.spot], bus.TEA.Position) + self.rng:next() * 6
 					if k < far then
 						best, far = th, k
 					end
 				end
 				if best then
-					Bot.go(self, bus.THINGS[best.spot], 4)
+					Bot.go(self, best.at or bus.THINGS[best.spot], 4)
 					Bot.act(self, "use", "ext:" .. best.id)
 					sleep(self, 0.2)
 					local mine = Bot.me(self)
@@ -1559,6 +1620,7 @@ local function driving(self: Bot): (number, boolean)
 			to = 0.9
 		end
 	end
+	slow = CrewShelf.ease(self, trip, slow)
 	local s = math.clamp((to - trip.x) * 4, -1, 1)
 	return if math.abs(s) < 0.15 then 0 else s, slow
 end

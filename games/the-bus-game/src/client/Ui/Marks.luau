@@ -102,6 +102,23 @@ function D.thunder(add)
 	add("c", pen({ 0.52, 0.24, 0.44, 0.44 }, 0.09))
 end
 
+-- a backpack under a board, and an arrow: up there it goes, or down from there
+local function shelf(add: Add, up: boolean)
+	add("c", box(0, if up then -0.84 else -0.02, 0.84, 0.09, 0.05))
+	local y = if up then 0.5 else -0.46
+	add("a", both(box(-0.34, y, 0.38, 0.34, 0.16), pen(bow(-0.34, y - 0.3, 0.17, 180, 360), 0.09)))
+	add("x", pen({ -0.6, y + 0.02, -0.08, y + 0.02 }, 0.06))
+	local tail, tip = if up then 0.8 else 0.18, if up then -0.6 else 0.9
+	local by = if up then 0.34 else -0.34
+	add("b", both(pen({ 0.46, tail, 0.46, tip + by }, 0.17), poly({ 0.46, tip, 0.8, tip + by, 0.12, tip + by }, 0.04)))
+end
+function D.shelfup(add)
+	shelf(add, true)
+end
+function D.shelfdown(add)
+	shelf(add, false)
+end
+
 -- light as a balloon
 function D.balloon(add)
 	add("c", pen(curve({ 0, 0.4, 0.14, 0.56, -0.12, 0.74, 0.04, 0.94 }, 6), 0.08))

@@ -53,6 +53,8 @@ export type Live = typeof(setmetatable(
 		shines: { MeshPart }, -- everything that glows by itself
 		dusk: number, -- 0 golden evening, 1 storm or night
 		seen: number,
+		window: { part: Part, light: PointLight, k: number, on: boolean }?, -- lights up when the bus has gone
+		waved_: boolean, -- somebody was brought home here
 		was: Vector3, -- where the model stood when the figures were moved last
 	},
 	Live
@@ -87,6 +89,8 @@ function Live.new(
 		small = nil,
 		inside = (Live.FRAME * cf(0, 0, -6)).Position,
 		steps = {},
+		window = nil,
+		waved_ = false,
 		onGreet = nil,
 		confused = false,
 		look = 0,
@@ -308,6 +312,42 @@ function Live.ledge(self: Live, sink: number)
 	end
 end
 
+-- One window of the house is still dark. When the bus drives off, the light behind it goes on: the kid is in its room.
+-- A pane in front of the glass, behind nothing: the bars of the window stand out of it
+function Live.evening(self: Live, panes: { { any } })
+	local low = -(BusPlan.SINK :: { [string]: number })[self.stop.level] -- below that is the water
+	local best, most = nil, 0
+	for _, q in panes do
+		local at: CFrame = q[1]
+		-- beside or above the door, at the front, not behind the family and not where a boat lands
+		local ahead = at.LookVector.Z < -0.6 and at.Y > low + 2
+		local size: number = q[2] * q[3]
+		if ahead and math.abs(at.X) > 3 and size > most then
+			best, most = q, size
+		end
+	end
+	if not best then
+		return
+	end
+	local p = Instance.new("Part")
+	p.Name = "Evening"
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Material = Enum.Material.SmoothPlastic
+	p.Color = Color3.fromRGB(38, 40, 66)
+	p.Transparency = 0.25
+	p.Size = v3(best[2] - 0.1, best[3] - 0.1, 0.04)
+	p.CFrame = self:at((best[1] :: CFrame) * cf(0, 0, -0.14))
+	p.Parent = self.model
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Shadows = WARM, 16, 0, false
+	l.Parent = dot(self, ((best[1] :: CFrame) * cf(0, 0, 1.4)).Position)
+	self.window = { part = p, light = l, k = 0, on = false }
+end
+-- a kid got off here
+function Live.bye(self: Live)
+	self.waved_ = true
+end
+
 -- ---------------------------------------------------------------- what the glue calls
 function Live.arrived(self: Live)
 	self.here = true
@@ -375,6 +415,13 @@ end
 function Live.leaving(self: Live)
 	self.confused = false
 	self:open(false)
+	if self.window and self.waved_ then
+		task.delay(0.9, function()
+			if self.window then
+				self.window.on = true
+			end
+		end)
+	end
 end
 
 function Live.step(self: Live, dt: number)
@@ -401,6 +448,14 @@ function Live.step(self: Live, dt: number)
 		local gust = 0.6 + 0.4 * sin(t * 0.43 + s.phase * 0.2)
 		local a = sin(t * s.speed + s.phase) * s.amp * gust * self.wind
 		s.part.CFrame = base * s.at * CFrame.fromAxisAngle(s.axis, a) * s.off
+	end
+	local e = self.window
+	if e and e.on and e.k < 1 then
+		e.k = math.min(1, e.k + dt / 0.7)
+		local k = e.k * e.k * (3 - 2 * e.k)
+		e.part.Color = Color3.fromRGB(38, 40, 66):Lerp(Color3.fromRGB(255, 196, 112), k)
+		e.part.Material = if k > 0.4 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		e.light.Brightness = 1.7 * k
 	end
 	local d = self.door
 	if d then

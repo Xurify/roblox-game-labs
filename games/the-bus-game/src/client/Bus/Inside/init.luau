@@ -17,9 +17,10 @@
   inside:panel(state)     the control panel, the glow under the rows, the fuse box: state.panel
   inside:press(id)        a cap of the panel goes down (ids of Sim/Dash), inside:locked(on) the lamp of the wheel lock
   inside:silly(what?, seconds?)   the red button: "bounce" the seats hop, "colours" the lamps; nil = over
-  inside:tool(name, on)   "broom" "mop": hangs there or not
+  inside:tool(name, on)   "broom" "mop" "rag": hangs there or not
   inside:radio(on)        its dial glows
-  inside:mess(id, at)     something is spilt there, inside:clean(id) wipes it away, without id everything
+  inside:mess(id, at, what?, seat?)     something lies there (Mess), inside:clean(id) wipes it away
+  inside:spots(list)      all of it, a new state
   inside:drive(speed, steer, pull)   every frame: dials, wheel, everything that hangs
   inside:hop(k)           a bump: everything that hangs jumps
   inside:step(dt)
@@ -82,6 +83,7 @@ type Self = typeof(setmetatable(
 		bobV: number,
 		lit: boolean,
 		bright: number,
+		snug: number, -- 0 to 1: a happy or a quiet bus, the light is a little warmer (Cosy)
 		needle: number,
 		-- the old Bus/init reads these; they go away with it
 		lamps: { { { glass: BasePart, home: Color3 } } },
@@ -98,6 +100,7 @@ type Self = typeof(setmetatable(
 ))
 
 local WARM = Color3.fromRGB(255, 190, 118)
+local HONEY = Color3.fromRGB(255, 174, 92)
 
 function Inside.new(parent: Instance): Self
 	local model = Instance.new("Model")
@@ -246,6 +249,7 @@ function Inside.new(parent: Instance): Self
 		bobV = 0,
 		lit = true,
 		bright = 1,
+		snug = 0,
 		needle = 0,
 		lamps = lamps,
 		seats = seats,
@@ -332,11 +336,14 @@ end
 function Inside.rack(self: Self, hang: { number }, damp: { number }, level: any?, aside: boolean?)
 	Rack.set(self.washing, hang, damp, level or {}, aside)
 end
-function Inside.mess(self: Self, id: number, at: Vector3)
-	self.spilt:add(id, at)
+function Inside.mess(self: Self, id: number, at: Vector3, what: string?, seat: number?)
+	self.spilt:add(id, at, what, seat)
 end
-function Inside.clean(self: Self, id: number?)
-	self.spilt:wipe(id)
+function Inside.spots(self: Self, list: { any }?)
+	self.spilt:set(list)
+end
+function Inside.clean(self: Self, id: number)
+	self.spilt:wipe(id, true)
 end
 function Inside.panel(self: Self, panel: any)
 	if self.switches and panel then
@@ -436,7 +443,8 @@ function Inside.step(self: Self, dt: number)
 	for row, light in self.lights do
 		local a, b = self:glow(row * 2 - 1), self:glow(row * 2)
 		local k = (a + b) / 2
-		light.Brightness = 0.72 * k * self.bright
+		light.Brightness = 0.72 * k * self.bright * (1 + 0.14 * self.snug)
+		light.Color = WARM:Lerp(HONEY, self.snug)
 		light.Enabled = k > 0.02
 		-- the light leans to the side that still burns
 		(light.Parent :: BasePart).Position = v3((b - a) * 3, 7.7, BusPlan.ROW_Z[row])

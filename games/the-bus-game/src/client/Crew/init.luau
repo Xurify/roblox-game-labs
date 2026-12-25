@@ -33,6 +33,7 @@ local HOLD: { [string]: { any } } = {
 	medicine = { "mug", 1.5 },
 	mop = { "pole", 1 },
 	broom = { "pole", 1 },
+	rag = { "mug", 1.2 },
 	extinguisher = { "gun", 1.1 },
 	plank = { "hug", 0.62 },
 	part = { "hug", 1.05 },
@@ -45,6 +46,9 @@ local HOLD: { [string]: { any } } = {
 }
 for home in Town.HOMES do
 	HOLD["bag_" .. home] = { "hug", 1.2 }
+	for what, k in { kite = 0.9, ring = 0.8, pack = 0.8, teddy = 1.1, satchel = 1.2 } :: { [string]: number } do
+		HOLD[what .. "_" .. home] = { "hug", k }
+	end
 end
 
 function Crew.load()

@@ -611,7 +611,9 @@ return function(t)
 		pass(1.5)
 		t.ok(not r.blanket, "kicked off")
 		t.eq(#trip.rack.damp, 1)
-		trip:act(2, "use", "damp:" .. r.seat)
+		local n = trip.rack.damp[1]
+		t.ok(n ~= r.seat, "it does not lie under the kid that has kicked it off")
+		trip:act(2, "use", "damp:" .. n)
 		t.eq(trip.members[2].item, "wet")
 		r.want, r.since = "cold", trip.t
 		trip:act(2, "use", "kid:" .. id)
