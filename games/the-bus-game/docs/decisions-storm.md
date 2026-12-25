@@ -18,6 +18,17 @@ Then, about weather first and the bear on the big trips: "Wait, this is kinda a 
 | 20 | Inside it: calm, bright, floating houses and everything it has collected. The second bus is there | It kept the bus safe for a year |
 | 21 and on | Weather, and the bear on every fifth trip | It knows you |
 
+**In every vehicle** (the owner asked: "Will the monster be there when we are underwater in the submarine or in the sky (blimp)?"). Yes, our proposal. Each big trip falls into another vehicle, so each meeting is a different one:
+
+| Trip | Vehicle | The bear |
+|---|---|---|
+| 5 | wheels | behind the roofs, it lifts its head |
+| 10 | boat | it wades. Its paws make the big waves |
+| 15 | submarine | it stays above, a cloud does not dive. Its two eyes shine down through the water and search, and a soft paw reaches in. Turn the lights off and it loses you |
+| 20 | blimp | we are as high as its face. It is the biggest here, and we fly into it |
+
+Under water the eyes come from above and are wide apart, so that nobody takes them for the Lantern Fish. Turning off the lights is the same answer to both: learned once, used twice.
+
 **Its story.** It is the storm of a year ago and it is afraid of the dark. It picks up whatever has a light or was left behind: lamps, houses with a lit window, the second bus. That is why it follows us, the brightest thing on the road. At trip 20 the crew leaves it a lamp of its own.
 
 **How it fits `kyuti-story.md`:**
