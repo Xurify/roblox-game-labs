@@ -1,0 +1,82 @@
+# Checklist
+
+What is in the game, checked against the code of `main` on 2026-12-25. Tick a line only when it is merged.
+- [x] in the game. This says that it is built, not that the owner has seen it and likes it
+- [ ] not in the game yet. *cloud* = somebody is building it now, *planned* = agreed, nobody has started
+
+## 1. A trip, start to end
+- [x] Title, five crew animals, start again from trip 1, 6, 11, 16 or 21
+- [x] Let kids on: card with photo, Allow or Stop
+- [x] Drive: wheel, horn, lanes, petrol, two roads to choose from after a trip
+- [x] Bring kids to their door, carry the ones who sleep, families at the door
+- [x] The storm behind you as the clock, the storm minute when it catches you
+- [x] Shift review, kids' drawings of you, break at Lou's, shop, next trip
+- [x] Save: coins, parts, log book, drawings, highest trip
+- [x] 1 to 4 players with the same rules, joining in the middle, leaving
+- [ ] School yard: open, with the kids in a line up the path. *cloud*
+- [ ] Seats in rows that face forward, like a real bus. *cloud*
+- [ ] House number and house colour on card, cap, door and mailbox; no more symbols on caps. *cloud*
+
+## 2. The trips
+- [x] 1 to 5: road, first float at 3, big storm at 5
+- [x] 6 to 10: boat, leaks, fog
+- [x] 11 to 15: boat and submarine
+- [x] 16 to 20: wings, floating kids, the fakes' broken bus at 20
+- [x] 21 and on: nine twists, two at once from 30
+- [ ] The quiet trip once per run: sun, puddles to splash in. Its lines are written. *planned*
+
+## 3. What the kids need
+- [x] Cold, hot, thirsty, scared, fighting, asleep, sick from bends, toilet, blankets that need drying
+- [x] The frozen kid with 25 s on the clock
+- [x] Candy jar, complaints, calls from parents, fines, being fired
+- [x] The kid in the costume who steals
+- [ ] Fish kids with bowls that need water. *cloud*
+- [ ] Shivering means cold or sick: look before you help. *planned*
+
+## 4. Fakes
+- [x] False cards, copies of kids on board, things that give them away, hunt, Lost and Found box
+- [ ] "Check card" on the bus, then Grab or Leave. *cloud*
+- [ ] The longer a fake rides, the worse it gets: lamps, scared kids, the wheel. *planned*
+- [ ] Better fakes on later trips. *planned*
+- [ ] A fake that copies one of the crew, from trip 11. Its lines are written. *planned*
+
+## 5. Dangers
+- [x] Hitchhiker, Tapper, fire in the cocoa machine, Lantern Fish, arms around the hull
+- [x] A kinder second answer for the Hitchhiker, the Tapper and the fire
+- [ ] Two problems that want opposite things, such as heat and the Tapper at one window. *planned*
+- [ ] The Substitute, a teacher who wants silence. *planned*
+- [ ] The Other Bus. *planned*
+- [ ] Wet footprints with nobody in them. *planned*
+- [ ] The petrol station that is none. *planned*
+- [ ] The Big Eye. *planned*
+- [ ] The lighthouse that is not one. *planned*
+
+## 6. The bus and repairs
+- [x] Tree, mud, tyre, steam, jammed things, leaks, lamps, puddles, one extinguisher with a charge
+- [x] Parts that change the bus, paints, the drying rack, second floor
+- [x] Harmless accidents between friends: foam, hats, sitting down when somebody brakes
+
+## 7. People and story
+- [x] Marge, Lou, June, Arthur Cole the boss who rides along
+- [x] Nikita in the spare raincoat: cover for him or point at him, and what follows
+- [ ] Nikita's visits before that (story 1), so that the decision means something. *cloud*
+- [ ] Ira and Tessa from Lantern House (story 2). *cloud*
+- [ ] Mrs. Park, who forgets something every time (story 3). *cloud*
+- [ ] Rory, who has never seen land (story 4). Comes with the fish kids
+- [ ] Trip 20: the crew decides whether the fakes go home or stay. Today they always fly home. *cloud*
+- [ ] The false boss. Its lines are written. *planned*
+
+All words of the four stories are written (`copy.md`, section 10). None of the four is told in the game yet.
+
+## 8. How hard it is
+- [ ] Trips 4 and 5 can be lost again. *cloud*
+- [ ] The five ideas of 2026-12-25 (sections 3, 4 and 5). *planned, right after that*
+
+## 9. Before it goes public
+- [x] Settings, keyboard, mouse, touch, gamepad, a calmer camera
+- [ ] The owner plays trips 1 to 20 once and says what is wrong
+- [ ] Four real players on one real server
+- [ ] Badges at trips 10, 25, 50 and 100
+- [ ] Icon, pictures, age questions, name: the owner
+- [ ] Decide whether to say that AI helped with the words: the owner
+- [ ] The illustrated manual
