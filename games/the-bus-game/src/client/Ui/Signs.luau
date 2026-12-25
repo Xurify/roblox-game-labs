@@ -487,7 +487,7 @@ end
 function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: number? }?)
 	Move.fit()
 	dt = math.min(dt, 0.1) / Move.slow
-	local busy = self:busy()
+	local busy = self:busy() or Trip.covers()
 	local outside = Hands.outside > 0.5
 	Act.step(dt, if busy or outside then nil else self.mean, self.one, self.two)
 	local cam = workspace.CurrentCamera
@@ -548,7 +548,7 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 	Card.step(dt)
 	Talk.step(dt)
 	Storm.step(dt)
-	Keep.step(dt, busy)
+	Keep.step(dt, self:busy()) -- also over the report: that is when the trip is being saved
 end
 function Signs.clear(_: Signs)
 	Over.clear()
