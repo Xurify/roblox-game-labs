@@ -64,3 +64,10 @@ Branch `feat/the-way-you-came-lying-house`, PR #72. Build in this order, one nig
 8. **Story end**: `Config.Last = 10`; house, seed and empty name of night 5 move to night 10; night 5 gets a kid with a name and colour of its own. Tests that say 5: endless, lies, night, profile, run, trips.
 9. Tester button "Into the lie" for all nights; new client modules into `tests/place.spec.luau`.
 Known: `fair.spec` fails for nights 4 and 11 (a doll in sight too seldom), from before this branch. Night 4 gets a new house rhythm anyway: look at it again there.
+
+## Transitions (owner, 2026-12-25: "the transition is so freaking bad, throughout"). Never a black screen
+- **Into a far room: a passage** (`plan.loop.from` in the house, `plan.loop.entry` far away; `Elsewhere.passage`). A short hallway with a shut door at its end, built twice and lit alike. Half way in, your own client moves body, speed and eyes to the same spot in the other one; the server sees you there, checks that you were in the first (`Lies.into`) and starts the lie. The door ahead opens once the server has said what is behind it. For nights 4 to 10 this is the way in: `from` = the doorway of the entrance hall that the yarn goes through. The passage stands there only while somebody is carried.
+- **Wrong doors of night 2** lead through the same passage back into the hall.
+- **The open mirror** fills your eyes with silver as you walk into it (`Hud.silver`), and clears in the entrance hall.
+- **Everything else** (title, new night, caught, a friend who is taken along): a navy cloth with a stitched hem, in from the right, out to the left (`Hud.fade`). After a jump the last picture stands still until the cloth covers it (`Hud.cover`).
+- If a client does not move itself, the server still does it, 6 studs in, behind the cloth.

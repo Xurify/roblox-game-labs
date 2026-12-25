@@ -18,7 +18,7 @@ return function(Lab)
 		local t = os.clock()
 		while os.clock() - t < (max or 12) do
 			local d = v3(x, 0, z) - here() * v3(1, 0, 1)
-			if d.Magnitude < 1 then break end
+			if d.Magnitude < 1 or d.Magnitude > 200 then break end
 			look(v3(x, 4.5, z) + d.Unit * 6)
 			hum:MoveTo(Lab.root().Position + d)
 			task.wait(0.05)
@@ -39,7 +39,7 @@ return function(Lab)
 		for i = 1, steps do go(list[i].x, list[i].z, 5) end
 		ask:FireServer("test", "person")
 		wait(function() return w.carrying end, 3) Lab.log("CARRYING", w.carrying)
-		for i = steps - 1, 1, -1 do go(list[i].x, list[i].z, 5) end
+		for i = steps - 1, 1, -1 do if w.elsewhere and w.elsewhere.inside then break end go(list[i].x, list[i].z, 5) end
 		if w.elsewhere and w.elsewhere.inside then return end
 		go(w.plan.start.x, 5, 5)
 	end
@@ -49,8 +49,16 @@ return function(Lab)
 	wait(function() return Watch.state == "in" and Watch.world ~= w end, 40) task.wait(1.2)
 	w = Watch.world
 	local loop, e = w.plan.loop, w.elsewhere
+	task.spawn(function()
+		local f = loop.from
+		local function far() local p = here() return (p.X - f.x) * f.nx + (p.Z - f.z) * f.nz end
+		wait(function() return w.carrying and far() > -8 end, 20) Lab.shot("0a_door")
+		wait(function() return far() > 1 and far() < 4 end, 9) Lab.shot("0b_before")
+		wait(function() return e.inside end, 6) Lab.shot("0c_after")
+	end)
 	fetch(3)
 	wait(function() return e.inside end, 6) task.wait(0.8)
+	go(loop.x, loop.z - 1, 5)
 	Lab.log("INSIDE", e.inside, here(), "figures", #e.panes, e.panes[1].figure ~= nil)
 	Lab.shot("1_mirrors") task.wait(0.3)
 	local r = e.where[Lab.player.UserId].right

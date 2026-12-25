@@ -17,7 +17,8 @@
 --   Hud.use(icon or nil)               the thumb button, touch only: "hand", "trap", "lever", "dance". nil = nothing in reach
 --   Hud.edge(angle, strength)          a doll you cannot see: 0 ahead, math.pi / 2 right, math.pi behind. 0 to 1
 --   Hud.caption(text)                  "[footsteps] left"; only when Hud.captions is on
---   Hud.fade(to, seconds, wait?) / Hud.cut(to)   0 clear, 1 dark
+--   Hud.fade(to, seconds, wait?)   1: the cloth covers everything, 0: it goes on to the other side
+--   Hud.cover()   the same after a jump: the old picture stands still until it is covered. Yields. Hud.shut()   at once
 --   Hud.onUse, Hud.onPause             what the touch buttons do: set them once
 -- Nothing in here is Modal, so the mouse stays free for looking.
 local GuiService = game:GetService("GuiService")
@@ -74,29 +75,156 @@ Hud.head = nil :: ((any?) -> ViewportFrame?)?
 local QUAD, BACK = Enum.EasingStyle.Quad, Enum.EasingStyle.Back
 
 -- ---------------------------------------------------------------- light and dark
-local black = Instance.new("Frame")
-black.Name = "Black"
-black.Size = UDim2.fromScale(1, 1)
-black.BackgroundColor3 = Sewing.night:Lerp(Color3.new(0, 0, 0), 0.5)
-black.BorderSizePixel = 0
-black.Parent = dark
-local blackTween: Tween? = nil
-function Hud.fade(to: number, time: number, wait: boolean?)
-	if blackTween then
-		blackTween:Cancel()
+-- Never a black screen: a cloth is drawn across, always the same way, in from the right and out to the left. While it
+-- comes the picture stands still, so that nobody sees the jump behind it.
+local EDGE = 0.05 -- so much wider than the screen on each side
+local WIDE = 1 + EDGE * 2
+local sheet = Instance.new("Frame")
+sheet.Name = "Cloth"
+sheet.Size = UDim2.fromScale(WIDE, 1)
+sheet.BackgroundColor3 = Color3.new(1, 1, 1)
+sheet.BorderSizePixel = 0
+sheet.Active = true
+sheet.Visible = false
+sheet.Parent = Screen.layer("Cloth", 60, true) -- over everything, menus too
+local folds = Instance.new("UIGradient")
+do
+	-- soft folds, not evenly wide
+	local at = { 0, 0.05, 0.13, 0.2, 0.29, 0.35, 0.46, 0.53, 0.61, 0.7, 0.76, 0.86, 0.93, 1 }
+	local keys = {}
+	for i, t in at do
+		local c = if i % 2 == 0
+			then Sewing.navy:Lerp(Color3.new(1, 1, 1), 0.07)
+			else Sewing.navy:Lerp(Sewing.night, 0.45)
+		table.insert(keys, ColorSequenceKeypoint.new(t, c))
 	end
-	blackTween =
-		tween(black, time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, { BackgroundTransparency = 1 - to })
-	if wait then
-		task.wait(time)
+	folds.Color = ColorSequence.new(keys)
+	folds.Rotation = 4
+	folds.Parent = sheet
+	-- a hem on both sides: red yarn along the edge, cream stitches inside
+	for side = 0, 1 do
+		local hem = Instance.new("Frame")
+		hem.BorderSizePixel = 0
+		hem.BackgroundColor3 = Sewing.red
+		hem.AnchorPoint = Vector2.new(side, 0)
+		hem.Position = UDim2.fromScale(side, 0)
+		hem.Size = UDim2.new(0, 7, 1, 0)
+		hem.Parent = sheet
+		for i = 0, 15 do
+			local st = Instance.new("Frame")
+			st.BorderSizePixel = 0
+			st.BackgroundColor3 = Sewing.cream
+			st.AnchorPoint = Vector2.new(0.5, 0.5)
+			st.Position = UDim2.new(side, if side == 0 then 26 else -26, (i + 0.5) / 16, 0)
+			st.Size = UDim2.new(0, 5, 0.036, 0)
+			local round = Instance.new("UICorner")
+			round.CornerRadius = UDim.new(0.5, 0)
+			round.Parent = st
+			st.Parent = sheet
+		end
 	end
 end
-function Hud.cut(to: number)
-	if blackTween then
-		blackTween:Cancel()
-		blackTween = nil
+local RIGHT, OVER, LEFT = UDim2.fromScale(1, 0), UDim2.fromScale(-EDGE, 0), UDim2.fromScale(-WIDE, 0)
+local state, ready = "off", 0 -- off, coming, on, going; ready = when it covers everything
+local clothTween: Tween? = nil
+local function draw(to: UDim2, time: number, style: Enum.EasingStyle, dir: Enum.EasingDirection, after: () -> ())
+	if clothTween then
+		clothTween:Cancel()
 	end
-	black.BackgroundTransparency = 1 - to
+	local t = tween(sheet, time, style, dir, { Position = to })
+	clothTween = t
+	t.Completed:Connect(function(how)
+		if how == Enum.PlaybackState.Completed and clothTween == t then
+			after()
+		end
+	end)
+end
+local function hold(on: boolean)
+	pcall(function()
+		RunService:UnbindFromRenderStep("ClothHold")
+	end)
+	if on then
+		local cam = workspace.CurrentCamera
+		local still = cam.CFrame
+		RunService:BindToRenderStep("ClothHold", Enum.RenderPriority.Camera.Value + 5, function()
+			cam.CFrame = still
+		end)
+	end
+end
+function Hud.fade(to: number, time: number, wait: boolean?)
+	if to >= 0.5 then
+		if state == "off" or state == "going" then
+			time = math.max(time, 0.32)
+			if state == "off" then
+				sheet.Position = RIGHT
+			end
+			state, ready = "coming", os.clock() + time
+			sheet.Visible = true
+			folds.Offset = Vector2.new(0.05, 0)
+			tween(folds, time + 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Offset = Vector2.zero })
+			draw(OVER, time, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out, function()
+				state = "on"
+			end)
+		end
+		if wait and state == "coming" then
+			task.wait(math.max(0, ready - os.clock()))
+			hold(false)
+		end
+	elseif state == "coming" or state == "on" then
+		local function go()
+			hold(false)
+			state = "going"
+			tween(folds, 0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Offset = Vector2.new(-0.05, 0) })
+			draw(LEFT, math.clamp(time, 0.42, 0.6), Enum.EasingStyle.Cubic, Enum.EasingDirection.InOut, function()
+				state = "off"
+				sheet.Visible = false
+			end)
+		end
+		if state == "on" or os.clock() >= ready then
+			go()
+		else
+			task.delay(ready - os.clock(), function()
+				if state == "coming" or state == "on" then
+					go()
+				end
+			end)
+		end
+	end
+end
+-- The world has just jumped, or is about to: the last picture stays until the cloth covers it. Yields.
+function Hud.cover()
+	if state == "on" then
+		return
+	end
+	hold(true)
+	Hud.fade(1, 0.26, true)
+	hold(false)
+end
+-- At once, only for the very first moment.
+function Hud.shut()
+	sheet.Position = OVER
+	sheet.Visible = true
+	state = "on"
+end
+
+-- The open mirror of night 3, close to your eyes. 0 to 1.
+local silver = Instance.new("Frame")
+silver.Name = "Silver"
+silver.Size = UDim2.fromScale(1, 1)
+silver.BackgroundColor3 = Color3.fromRGB(206, 224, 240)
+silver.BackgroundTransparency = 1
+silver.BorderSizePixel = 0
+silver.Parent = dark
+local gone: Tween? = nil
+function Hud.silver(a: number)
+	if gone then
+		gone:Cancel()
+		gone = nil
+	end
+	silver.BackgroundTransparency = 1 - a
+end
+function Hud.clear(time: number)
+	gone = tween(silver, time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundTransparency = 1 })
 end
 
 -- a doll out of view: the edge of the picture on its side glows

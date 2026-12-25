@@ -50,7 +50,19 @@ export type Night = {
 }
 export type Crate = { door: number, x: number, z: number, nx: number, nz: number, little: { x: number, z: number } }
 -- A room far from the house, the last of `rooms`. x, z = where you come in; you look at the exits (-z)
-export type Loop = { kind: string, room: number, exits: { { x: number, z: number } }, x: number, z: number }
+-- entry = the passage you come in by. from = the one in the house that looks the same; gate = the doorway it stands in,
+-- nil = the front door
+export type Loop = {
+	kind: string,
+	room: number,
+	exits: { { x: number, z: number } },
+	x: number,
+	z: number,
+	entry: Passage,
+	from: Passage,
+	gate: number?,
+}
+export type Passage = { x: number, z: number, nx: number, nz: number } -- where it begins, and which way it goes
 
 -- Somebody to fetch on this trip (Sim/Trips)
 export type Person = {
@@ -130,10 +142,11 @@ Tell(topic, data)
   "lift"     { by }                               night 1: they lifted the little crate in the little house, and the big one goes
                                                   up. Before that nobody has a line: "go" follows at once, a few seconds back,
                                                   with walk = the way from the doorstep to where they stand
-  "loop"     { who, on, x, z, yaw, right?, old?, wrong? }   nights 2 and 3. on = true: they stand in plan.loop now, at x, z, and
+  "loop"     { who, on, x, z, yaw, right?, old?, wrong?, walk? }   nights 2 and 3. on = true: they stand in plan.loop now, at x, z, and
                                                   only the exit `right` is right for them. old = a wrong one with older prints
                                                   before it. wrong = how many wrong ones they took. on = false: they are back in
-                                                  the house at x, z (or "saved" follows: they are out). Their line jumps too
+                                                  the house at x, z (or "saved" follows: they are out). Their line jumps too. walk = they walked
+                                                  through a passage: their client has moved them already
   "gate"     { till: number }                     open until then
   "door"     { till: number }                     front door: open until then for friends who still come in. Besides that it is
                                                   open while nobody is inside, and from 1 s before to 4 s after every doll:

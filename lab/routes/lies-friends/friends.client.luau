@@ -17,7 +17,7 @@ local function go(x, z, max)
 	while os.clock() - t < (max or 8) and me.Character and me.Character:FindFirstChild("HumanoidRootPart") do
 		local d = v3(x, 0, z) - here() * v3(1, 0, 1)
 		local hum = me.Character:FindFirstChildOfClass("Humanoid")
-		if d.Magnitude < 1 then hum:Move(Vector3.zero) return true end
+		if d.Magnitude < 1 or d.Magnitude > 200 then hum:Move(Vector3.zero) return true end
 		workspace.CurrentCamera.CFrame = CFrame.lookAt(workspace.CurrentCamera.CFrame.Position, Watch.world.origin + v3(x, 4, z) + d.Unit * 6)
 		hum:MoveTo(me.Character.HumanoidRootPart.Position + d)
 		task.wait(0.05)
@@ -59,7 +59,7 @@ for n = 2, 3 do
 	if first then ask:FireServer("test", "person") end
 	wait(function() return w.carrier ~= nil end, 8)
 	if n == 3 then for i = #far, 1, -1 do if not e.inside then go(far[i].x, far[i].z, 5) end end if not e.inside then go(x0, 6, 4) end
-	elseif first then go(x0 + 9, 7) wait(function() return w.open end, 14) task.wait(1.6) go(x0 + 1, 3, 3) go(x0 + 0.5, -1.5, 2)
+	elseif first then go(x0 + 9, 7) wait(function() return w.open end, 14) task.wait(1.6) go(x0 + 1, 3, 3) go(x0 + 0.2, -7, 3)
 	else go(x0 + 9, 13, 3) end
 	wait(function() return e.inside end, 20)
 	task.wait(1.5)
@@ -70,7 +70,7 @@ for n = 2, 3 do
 	say("IN THERE", e.inside, "both", both, "my door", mine and mine.right, "prints I see at", table.concat(at, ","), "figures", #e.panes)
 	go(loop.exits[3].x + (if first then -2 else 2), loop.exits[3].z + 13) task.wait(if first then 4 else 1)
 	mine = e.where[me.UserId]
-	if mine then local x = loop.exits[mine.right] go(x.x, x.z + 8) go(x.x, x.z + 0.5, 4) end
+	if mine then local x = loop.exits[mine.right] go(x.x, x.z + 8) go(x.x, x.z + (if n == 2 then -7 else 0.5), 5) end
 	task.wait(1)
 	say("OUT OF IT", not e.inside, Watch.state, here())
 	if n == 3 then if first then go(x0 + 8, 8) wait(function() return w.open end, 14) task.wait(1.3) go(x0, 3) go(x0, -1.5, 2) end end

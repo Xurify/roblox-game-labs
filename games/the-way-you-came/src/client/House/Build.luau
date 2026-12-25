@@ -281,10 +281,15 @@ local function room(b: Built, r: any)
 		end
 		local loop = house.loop
 		if loop and loop.kind == "doors" and r.id == loop.room and s.face == 0 then
+			s.cf += v3(0, 0, 10) -- the passages lie behind it
 			for _, e in loop.exits do
 				local p = s.cf:PointToObjectSpace(v3(e.x, 0, e.z))
 				table.insert(gaps, { x = p.X, half = 2.2, low = 0, high = 7.7, what = "door", ref = nil })
 			end
+		end
+		if loop and r.id == loop.room and s.face == 2 then
+			s.cf -= v3(0, 0, 10)
+			table.insert(gaps, { x = 0, half = 2.2, low = 0, high = 7.7, what = "door", ref = nil })
 		end
 		wall(b, into, o * s.cf, s.len, gaps, paper, 0, H)
 	end

@@ -274,7 +274,8 @@ local function stray(
 	run: Run.Run,
 	loop: Contract.Loop,
 	home: { x: number, z: number, yaw: number },
-	tried: number?
+	tried: number?,
+	walked: { x: number, z: number, yaw: number }? -- through a passage: they stand there already
 )
 	local t = now()
 	local was = m.loop
@@ -302,6 +303,9 @@ local function stray(
 			at, best = loop.x + side, near
 		end
 	end
+	if walked then
+		at = walked.x
+	end
 	local right = Lies.shuffle(#loop.exits, tried, math.random()) -- never the one they have just tried
 	local wrong = if was then was.wrong + 1 else 0
 	m.loop = { right = right, wrong = wrong, home = home }
@@ -309,13 +313,21 @@ local function stray(
 		who = m.id,
 		on = true,
 		x = at,
-		z = loop.z,
+		z = if walked then walked.z else loop.z,
 		yaw = 0,
+		walk = walked ~= nil,
 		right = right,
 		old = if run.trip > 1 then Lies.shuffle(#loop.exits, right, math.random()) else nil,
 		wrong = wrong,
 	})
-	move(self, m, run, at, loop.z, 0, loop.room)
+	if walked then
+		m.spot = { x = at, z = walked.z, t = t, room = loop.room }
+		m.refused = 0
+		Run.step(run, m.id, at, walked.z, walked.yaw, t + 0.001)
+		Run.spare(run, m.id, t)
+	else
+		move(self, m, run, at, loop.z, 0, loop.room)
+	end
 end
 local function found(self: Group, m: Member, run: Run.Run, loop: Contract.Loop, house: Contract.Night)
 	local home = (m.loop :: any).home
@@ -335,10 +347,10 @@ local function lies(
 	m: Member,
 	run: Run.Run,
 	house: Contract.Night,
-	was: number,
 	room: number,
 	x: number,
-	z: number
+	z: number,
+	walked: { x: number, z: number, yaw: number }?
 ): boolean
 	local loop = house.loop
 	if not loop or run.state ~= "run" then
@@ -346,10 +358,21 @@ local function lies(
 	end
 	if m.loop then
 		local exit = Lies.at(loop, x, z)
-		if exit == m.loop.right then
+		if walked then
+			for i, e in loop.exits do
+				if math.abs(m.spot.x - e.x) < 3 and m.spot.z < e.z + 2 then
+					exit = i
+				end
+			end
+			if exit and exit ~= m.loop.right then
+				stray(self, m, run, loop, m.loop.home, exit, walked)
+				return true
+			end
+			return false
+		elseif exit == m.loop.right then
 			found(self, m, run, loop, house)
 			return true
-		elseif exit and loop.kind == "doors" then
+		elseif exit and loop.kind == "doors" and z < loop.exits[exit].z - 6 then
 			stray(self, m, run, loop, m.loop.home, exit)
 			return true
 		end
@@ -360,7 +383,7 @@ local function lies(
 	end
 	-- it takes everybody who is in the house: one alone would never need the other
 	local function together(home: { x: number, z: number, yaw: number })
-		stray(self, m, run, loop, home)
+		stray(self, m, run, loop, home, nil, walked)
 		for _, o in self.members do
 			local p = Run.player(run, o.id)
 			if o ~= m and o.playing and o.built and not o.loop and p and p.where == "in" then
@@ -368,15 +391,19 @@ local function lies(
 			end
 		end
 	end
-	if loop.kind == "doors" and room == 0 and z < 0 then
+	local into = Lies.into(loop.from, m.spot.x, m.spot.z)
+	if walked and not into then
+		return false
+	end
+	if loop.kind == "doors" and (walked or room == 0 and z < -6) then
 		together({ x = house.start.x, z = 5, yaw = math.pi })
 		return true
-	elseif loop.kind == "mirrors" and room == 1 and was > 1 then
+	elseif loop.kind == "mirrors" and (walked or room == 1 and (not into or into > 6)) then
 		-- through the glass you come out where you wanted to go: just inside the entrance hall
 		local best: Contract.Door?, near = nil, math.huge
 		for _, id in house.rooms[1].doors do
 			local d = house.doors[id]
-			local far = math.abs(d.x - x) + math.abs(d.z - z)
+			local far = math.abs(d.x - m.spot.x) + math.abs(d.z - m.spot.z)
 			if far < near then
 				best, near = d, far
 			end
@@ -788,6 +815,16 @@ local function follow(self: Group, run: Run.Run, house: Contract.Night, m: Membe
 	end
 	local p = r.Position - self.origin
 	local spot = m.spot
+	local _, yaw = r.CFrame:ToOrientation()
+	local loop = house.loop
+	if loop and spot.room ~= 0 and math.abs(p.X - spot.x) + math.abs(p.Z - spot.z) > 4 or loop and spot.z < 0 then
+		-- through a passage: their own client has carried them over, so that nobody sees it
+		if Lies.into((loop :: Contract.Loop).entry, p.X, p.Z) then
+			if lies(self, m, run, house, 0, p.X, p.Z, { x = p.X, z = p.Z, yaw = yaw }) then
+				return
+			end
+		end
+	end
 	local room = Check.step(house, spot, p.X, p.Z, t, Config.Walk, function(d)
 		return Run.passes(run, d, t)
 	end, Run.door(run, t) or (spot.room == 1 and spot.z < 2.2) or (spot.room == 0 and spot.z > -1.6))
@@ -803,12 +840,15 @@ local function follow(self: Group, run: Run.Run, house: Contract.Night, m: Membe
 	end
 	m.refused = 0
 	m.spot = { x = p.X, z = p.Z, t = t, room = room }
-	local _, yaw = r.CFrame:ToOrientation()
-	if lies(self, m, run, house, spot.room, room, p.X, p.Z) then
+	if lies(self, m, run, house, room, p.X, p.Z) then
 		return
 	end
 	-- leaning over the step while the door is shut is not going out
-	Run.step(run, m.id, p.X, if room == 0 then math.min(p.Z, -0.01) else math.max(p.Z, 0.01), yaw, t)
+	local z = if room == 0 then math.min(p.Z, -0.01) else math.max(p.Z, 0.01)
+	if loop and loop.kind == "doors" and run.state == "run" and run.person.by == m.id and m.freed ~= run.trip then
+		z = math.max(z, 0.01) -- in the passage behind the front door: that is not the garden
+	end
+	Run.step(run, m.id, p.X, z, yaw, t)
 end
 
 function Group.step(self: Group, _dt: number)

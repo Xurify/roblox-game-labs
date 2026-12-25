@@ -500,6 +500,19 @@ end
 
 -- ---------------------------------------------------------------- what the server says
 local handlers: { [string]: (any) -> () } = {}
+-- you walk through a passage: body and eyes at once, so that both see the same as before
+local function warp(a: CFrame, b: CFrame)
+	local r = Hands.root()
+	local cam = workspace.CurrentCamera
+	if r then
+		local by = b * a:Inverse()
+		local speed = by:VectorToWorldSpace(r.AssemblyLinearVelocity)
+		local character = r.Parent :: Model
+		character:PivotTo(by * character:GetPivot())
+		r.AssemblyLinearVelocity = speed
+		cam.CFrame = by * cam.CFrame
+	end
+end
 handlers.hello = function(d: any)
 	Watch.profile = d.profile
 	people = d.players or people
@@ -552,6 +565,7 @@ handlers.night = function(d: any)
 	Watch.lifted = d.block ~= true
 	world = w
 	Watch.world = w
+	w.warp = warp
 	w.on = function(what: string, pos: Vector3?)
 		local name = HEARD[what]
 		if name and (Watch.state == "in" or (what == "roll" and Watch.state == "choose")) then
@@ -594,7 +608,7 @@ handlers.again = function()
 	Watch.began = nil
 	if Watch.state == "in" then
 		-- out without the person, or Start over
-		Hud.cut(1)
+		Hud.cover()
 		onPorch(0.35)
 	end
 end
@@ -738,7 +752,7 @@ handlers.wait = function()
 	end
 	if freed then
 		-- through the right door: now it is the real garden
-		Hud.cut(1)
+		Hud.cover()
 		arrived()
 		local r = Hands.root()
 		local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
@@ -749,7 +763,7 @@ handlers.wait = function()
 		Porch.begin(w, mine == true)
 	else
 		-- a friend was faster: you stand beside them now
-		Hud.cut(1)
+		Hud.cover()
 		arrived()
 		local r = Hands.root()
 		local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
@@ -845,16 +859,25 @@ handlers.lift = function(d: any)
 	Watch.lifted = true
 	Watch.log("lift", d.by)
 end
+local silvered = false
 -- you stand somewhere else
 handlers.loop = function(d: any)
 	Watch.log("loop", d)
 	if d.who ~= me.UserId then
 		return
 	end
-	Hud.cut(1)
+	Watch.strayed = d.on
+	if d.walk then
+		return -- through a passage: nothing to hide
+	end
+	local glass = not d.on and plan.loop.kind == "mirrors"
+	if glass then
+		Hud.silver(1)
+	else
+		Hud.cover()
+	end
 	Hud.marker(nil)
 	Sound.play("blink")
-	Watch.strayed = d.on
 	if not d.on and plan.loop.kind == "doors" and world and (world :: any).carrying then
 		Watch.freed = true -- out at last: "wait" does the rest
 		return
@@ -871,7 +894,11 @@ handlers.loop = function(d: any)
 	local w = world :: World.World
 	local eye = w.origin + v3(d.x, 4.5, d.z)
 	Hands.face(eye, eye + v3(-math.sin(d.yaw), -0.06, -math.cos(d.yaw)) * 10)
-	Hud.fade(0, 0.4)
+	if glass then
+		Hud.clear(0.7)
+	else
+		Hud.fade(0, 0.4)
+	end
 end
 handlers.lever = function(d: any)
 	Watch.log("lever", d.k)
@@ -1006,6 +1033,16 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	-- while you look at the doll that has you, it stands still
 	if w and (Watch.state ~= "caught" or t > stillTill) then
 		w:step(now(), dt)
+		local e = w.elsewhere
+		if e and e.inside and e.silver > 0 then
+			Hud.silver(e.silver)
+			silvered = true
+		elseif silvered then
+			silvered = false
+			if not (e and Watch.strayed == false) then
+				Hud.silver(0)
+			end
+		end
 	end
 	if w and Watch.state == "out" and not Porch.isOn() then
 		Hands.body(true) -- seen from the garden
@@ -1192,7 +1229,7 @@ Sewing.sound = function(cue: string)
 	end
 end
 
-Hud.cut(1)
+Hud.shut()
 Sewing.load()
 task.spawn(Night.load)
 task.spawn(Pictures.load)

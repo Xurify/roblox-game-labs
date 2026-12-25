@@ -99,7 +99,16 @@ return function(t)
 			t.eq(House.roomAt(n, n.loop.x, n.loop.z).id, r.id, "you come in inside it")
 			t.eq(Lies.at(n.loop, n.loop.x, n.loop.z), nil, "not in an exit")
 			for e, at in n.loop.exits do
-				t.eq(Lies.at(n.loop, at.x, at.z + 1.2), e, "exit")
+				t.eq(Lies.at(n.loop, at.x, at.z + (if i == 2 then -4.5 else 1.2)), e, "exit")
+			end
+			-- the two passages: as deep as each other, and the far one ends in the room
+			local a, b = n.loop.from, n.loop.entry
+			t.near(Lies.into(a, a.x + a.nx * 4, a.z + a.nz * 4), 4, 1e-6)
+			t.near(Lies.into(b, b.x + b.nx * 4, b.z + b.nz * 4), 4, 1e-6)
+			t.eq(Lies.into(a, a.x + a.nz * 4 + a.nx * 4, a.z + a.nx * 4 + a.nz * 4), nil, "beside it")
+			t.eq(House.roomAt(n, b.x + b.nx * 4, b.z + b.nz * 4).id, r.id, "you walk in inside the room")
+			if i == 3 then
+				t.eq(House.roomAt(n, a.x + a.nx * 4, a.z + a.nz * 4).id, 1, "it leads to the entrance hall")
 			end
 			for trip = 2, 12 do
 				t.ok(Trips.next(n, trip, { n.person.room }).room ~= r.id, "nobody waits in there")

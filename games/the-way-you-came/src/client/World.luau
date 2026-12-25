@@ -125,6 +125,7 @@ export type World = typeof(setmetatable(
 		shift: Shift.Shift?,
 		crate: Crate.Crate?,
 		elsewhere: Elsewhere.Elsewhere?,
+		warp: (CFrame, CFrame) -> (),
 		destroyed: boolean,
 		staged: boolean,
 		gateWas: boolean,
@@ -362,6 +363,7 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		shift = nil :: Shift.Shift?,
 		crate = nil :: Crate.Crate?,
 		elsewhere = nil :: Elsewhere.Elsewhere?,
+		warp = function() end,
 		destroyed = false,
 		on = function() end,
 	}, World) :: any
@@ -402,6 +404,9 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		local e = Elsewhere.new(folder, origin, plan, self.front, self.prints, opts.me)
 		e.on = function(what, there)
 			self.on(what, there)
+		end
+		e.warp = function(a, b)
+			self.warp(a, b)
 		end
 		self.elsewhere = e
 	end
@@ -1290,6 +1295,12 @@ function World.step(self: World, now: number, dt: number)
 	end
 	local else_ = self.elsewhere
 	if else_ then
+		local walking = {}
+		for _, l in self.lines do
+			for _, d in l.dolls do
+				table.insert(walking, self.origin + d.pos)
+			end
+		end
 		local friend, friendYaw, friendGo, friendDancing = nil :: Vector3?, 0, 0, 0
 		for who in else_.where do
 			if who ~= self.opts.me then
@@ -1315,6 +1326,7 @@ function World.step(self: World, now: number, dt: number)
 			friendDancing = friendDancing,
 			dancing = if mine and began then Dance.at(mine.dances, now - began) else 0,
 			carried = self.carrying,
+			dolls = walking,
 		})
 	end
 	self.loot:step(now)

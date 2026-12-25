@@ -8,6 +8,7 @@ Lies.arrange(plan) -> plan          puts the lie of nights 1 to 3 into the plan.
     night 2: plan.loop "doors", night 3: plan.loop "mirrors": one more room, far away. Whoever goes home with the person
     stands in it instead, and only one way out of it is right
 Lies.at(loop, x, z) -> number?      which exit of that room you stand in
+Lies.into(passage, x, z) -> number?      how far you are in one
 Lies.shuffle(count, not_, random) -> number      another exit. random = 0 to 1
 ]]
 local Contract = require("../Contract")
@@ -15,6 +16,7 @@ local House = require("./House")
 
 local Lies = {}
 Lies.Half = 3.2 -- the table of the little house, from its middle to its edge
+Lies.Deep = 9.5 -- a passage: a short hallway with a door at each end, the same before and behind the jump
 Lies.Late = 1.5 -- seconds the one in the open mirror is behind you
 
 local ROOMS: { [number]: number } = { [1] = 2 } -- how many rooms change
@@ -113,21 +115,36 @@ function Lies.arrange(plan: Contract.Night): Contract.Night
 			x = east + 60,
 			z = 3,
 			w = 5,
-			d = if doors then 3 else 4,
+			d = 5, -- the passages take a cell at the south end, and in night 2 one at the north end
 			doors = {},
 			items = {},
 			far = true,
 		}
 		table.insert(plan.rooms, room)
-		local mid, z0, z1 = room.x * 10 + 25, room.z * 10, (room.z + room.d) * 10
+		local mid, z0, z1 = room.x * 10 + 25, room.z * 10, (room.z + room.d) * 10 - 10
+		if doors then
+			z0 += 10
+		end
+		local d = first(plan)
 		local exits = {}
 		for i = 1, if doors then 4 else 5 do
 			exits[i] = if doors then { x = mid + (i - 2.5) * 11, z = z0 } else { x = mid + (i - 3) * 9, z = z0 + 11 }
 		end
 		-- night 2: on the wall between the doors. Night 3: on the other walls, so that the glass stays dark
 		local at = if doors
-			then { { mid - 11, z0 + 0.7, 0 }, { mid, z0 + 0.7, 0 }, { mid + 11, z0 + 0.7, 0 }, { mid, z1 - 0.7, 2 } }
-			else { { mid - 24.3, z1 - 12, 1 }, { mid + 24.3, z1 - 12, 3 }, { mid, z1 - 0.7, 2 } }
+			then {
+				{ mid - 11, z0 + 0.7, 0 },
+				{ mid, z0 + 0.7, 0 },
+				{ mid + 11, z0 + 0.7, 0 },
+				{ mid - 12, z1 - 0.7, 2 },
+				{ mid + 12, z1 - 0.7, 2 },
+			}
+			else {
+				{ mid - 24.3, z1 - 12, 1 },
+				{ mid + 24.3, z1 - 12, 3 },
+				{ mid - 12, z1 - 0.7, 2 },
+				{ mid + 12, z1 - 0.7, 2 },
+			}
 		for _, l in at do
 			table.insert(plan.lamps, {
 				id = #plan.lamps + 1,
@@ -145,13 +162,23 @@ function Lies.arrange(plan: Contract.Night): Contract.Night
 			exits = exits,
 			x = mid,
 			z = z1 - 5,
+			entry = { x = mid, z = z1 + Lies.Deep, nx = 0, nz = -1 },
+			from = if doors or not d
+				then { x = plan.start.x, z = 0, nx = 0, nz = -1 }
+				else {
+					x = d.x,
+					z = d.z,
+					nx = if d.a == 1 then -d.nx else d.nx,
+					nz = if d.a == 1 then -d.nz else d.nz,
+				},
+			gate = if doors or not d then nil else d.id,
 		}
 	end
 	return plan
 end
 
 function Lies.at(loop: Contract.Loop, x: number, z: number): number?
-	local wide, deep = 2.3, 2.4
+	local wide, deep = 2.6, -4
 	if loop.kind == "mirrors" then
 		wide, deep = 3, 1.9
 	end
@@ -161,6 +188,13 @@ function Lies.at(loop: Contract.Loop, x: number, z: number): number?
 		end
 	end
 	return nil
+end
+
+-- How far somebody is into a passage; nil beside it. p = where it begins, n points into it.
+function Lies.into(p: Contract.Passage, x: number, z: number): number?
+	local dx, dz = x - p.x, z - p.z
+	local far = dx * p.nx + dz * p.nz
+	return if math.abs(dx * p.nz - dz * p.nx) < 2.7 and far > -1 and far < Lies.Deep + 0.5 then far else nil
 end
 
 function Lies.shuffle(count: number, not_: number?, random: number): number

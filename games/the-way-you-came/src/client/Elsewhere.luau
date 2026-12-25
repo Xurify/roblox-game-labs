@@ -7,6 +7,8 @@
 --   e:clear()                    nobody is in here any more
 --   e:step(now, dt, o)           o = { me = Vector3?, look = Vector3, friend = Vector3?, friendYaw, dancing, friendDancing, carried }
 --   e.inside                     you are in here. e.glow = the clue glows by now
+--   e.warp = function(from, to)  you walk through a passage: move the body and the eyes from one CFrame to the other
+--   e.silver                     0 to 1: the open mirror fills your eyes
 --   e.on = function(what, at)    "glass" (that mirror is only a mirror), "hint"
 --   e:destroy()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +31,7 @@ Elsewhere.Hint, Elsewhere.HintFriend = 25, 45 -- seconds until the clue glows
 type Row = { t: number, x: number, z: number, yaw: number, phase: number, go: number, dance: number }
 type Pane = { at: Vector3, figure: Figure.Figure?, frame: { BasePart }, light: PointLight, hit: number }
 type Leaf = { model: Model, hinge: CFrame, angle: number }
+type Pass = { model: Model, at: CFrame, first: Leaf?, last: Leaf? }
 export type Elsewhere = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
@@ -46,8 +49,15 @@ export type Elsewhere = typeof(setmetatable(
 		panes: { Pane },
 		leaves: { Leaf },
 		hand: number,
-		dark: { BasePart }, -- the hallway behind the real front door
-		hidden: boolean,
+		ways: { Pass }, -- behind the exits
+		entry: Pass, -- the one you come in by
+		from: Pass, -- the one in the house, there while you carry somebody
+		fromLeaf: Leaf?,
+		lanterns: { Light }, -- on the porch
+		shown_: boolean,
+		warped: number,
+		silver: number, -- 0 to 1: how much of what you see is the open mirror
+		warp: (CFrame, CFrame) -> (), -- takes you and your eyes from one place to the same place elsewhere
 		rows: { Row },
 		last: Vector3?,
 		phase: number,
@@ -74,52 +84,100 @@ local function frame(
 	}
 end
 
--- What you see through a door: a hallway that gets darker and has no end. It runs from `at` to -z.
-local function hallway(into: Instance, at: Vector3, wide: number, m: Moods.Mood): { BasePart }
-	local deep, tall, slices, night = 16, 8.3, 8, rgb(3, 3, 8)
-	local list = {}
-	local function put(size: Vector3, x: number, y: number, z: number, color: Color3, mat: Enum.Material)
-		local p = part(into, size, cf(at + v3(x, y, z)), color, mat)
+-- A passage: a short hallway with a shut door at its end. Every one looks the same, before and behind the jump, so nobody
+-- sees it. `at` stands where it begins and looks into it.
+local function passage(
+	self: Elsewhere,
+	at: CFrame,
+	front: any,
+	m: Moods.Mood,
+	o: { behind: boolean?, open: boolean? }
+): Pass
+	local into = Instance.new("Model")
+	into.Name = "Passage"
+	local wide, tall, deep = 4.7, 8, Lies.Deep
+	local function put(
+		size: Vector3,
+		x: number,
+		y: number,
+		z: number,
+		color: Color3,
+		mat: Enum.Material,
+		solid: boolean?
+	)
+		local p = part(into, size, at * cf(x, y, z), color, mat, solid)
 		p.CastShadow = false
-		table.insert(list, p)
+		return p
 	end
-	local each = deep / slices
-	for i = 1, slices do
-		local z = -(i - 0.5) * each
-		local k = math.min(1, (i - 1) / (slices - 2))
-		local wall, wood = m.wall:Lerp(night, k), m.floor:Lerp(night, k)
-		local low, trim = m.dark:Lerp(m.wall, 0.3):Lerp(night, k), m.trim:Lerp(night, k)
-		put(v3(wide, 0.4, each), 0, -0.14, z, wood, Mat.Wood)
-		put(v3(wide, 0.4, each), 0, tall + 0.2, z, wall, Mat.Plaster)
+	local low = m.dark:Lerp(m.wall, 0.3)
+	put(v3(wide, 0.4, deep), 0, -0.15, -deep / 2, m.floor, Mat.Wood)
+	put(v3(wide + 0.8, 0.4, deep), 0, tall + 0.2, -deep / 2, m.ceiling, Mat.Plaster)
+	for s = -1, 1, 2 do
+		put(v3(0.4, tall, deep), s * (wide / 2 + 0.2), tall / 2, -deep / 2, m.wall, Mat.Plaster, true)
+		put(v3(0.1, 3.2, deep), s * (wide / 2 - 0.05), 1.6, -deep / 2, low, Mat.Wood)
+		put(v3(0.24, 0.22, deep), s * (wide / 2 - 0.12), 3.2, -deep / 2, m.trim, Mat.Wood)
+	end
+	local function door(z: number): Leaf
+		put(v3(wide, tall - 7.6, 0.4), 0, (tall + 7.6) / 2, z, m.trim, Mat.Wood)
 		for s = -1, 1, 2 do
-			put(v3(0.4, tall, each), s * (wide / 2 + 0.2), tall / 2, z, wall, Mat.Plaster)
-			put(v3(0.12, 3.2, each), s * (wide / 2 - 0.06), 1.6, z, low, Mat.Wood)
-			put(v3(0.26, 0.22, each), s * (wide / 2 - 0.13), 3.2, z, trim, Mat.Wood)
+			put(v3(0.3, 7.6, 0.4), s * (wide / 2 - 0.08), 3.8, z, m.trim, Mat.Wood)
 		end
+		local leaf = front.leaf:Clone()
+		leaf.Parent = into
+		local hinge = at * cf(-front.hand * 2.15, 0, z)
+		leaf:PivotTo(hinge)
+		for _, p in leaf:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CanCollide = false
+			end
+		end
+		return { model = leaf, hinge = hinge, angle = 0 }
 	end
-	put(v3(wide, tall, 0.2), 0, tall / 2, -deep, night, Mat.Neon)
-	return list
+	local first = if o.behind then door(-0.2) else nil
+	local last = if o.open then nil else door(-deep + 0.2)
+	local stop = put(v3(wide, tall, 0.4), 0, tall / 2, if o.open then 0.2 else -deep + 0.1, m.wall, Mat.Plaster, true)
+	stop.Transparency = 1
+	stop.CanQuery = false
+	local bulb = put(Vector3.one * 0.6, 0, tall - 0.2, -deep / 2, rgb(255, 214, 150), Mat.Neon)
+	local light = Instance.new("PointLight")
+	light.Range = 13
+	light.Brightness = 1.7 -- stronger than what comes in from around it, so that all of them look alike
+	light.Color = rgb(255, 206, 150)
+	light.Parent = bulb
+	into.Parent = self.folder
+	return { model = into, at = at, first = first, last = last }
+end
+
+local function facing(self: Elsewhere, p: any): CFrame
+	local at = self.origin + v3(p.x, 0, p.z)
+	return CFrame.lookAt(at, at + v3(p.nx, 0, p.nz))
 end
 
 local function doors(self: Elsewhere, front: any, m: Moods.Mood)
-	for _, e in self.loop.exits do
-		local at = cf(self.origin + v3(e.x, 0, e.z + 0.3)) -- in the doorway that Build leaves open
-		hallway(self.folder, self.origin + v3(e.x, 0, e.z), 5.4, m)
-		local stop = part(self.folder, v3(5, 9, 0.4), cf(self.origin + v3(e.x, 4.5, e.z - 1)), rgb(0, 0, 0), nil, true)
-		stop.Transparency = 1 -- the server fetches you on the doorstep
-		stop.CanQuery = false
-		stop.CastShadow = false
+	for i, e in self.loop.exits do
+		local at = cf(self.origin + v3(e.x, 0, e.z))
+		self.ways[i] = passage(self, at, front, m, {})
 		local leaf = front.leaf:Clone()
 		leaf.Parent = self.folder
-		local hinge = at * cf(-front.hand * 2.15, 0, 0)
+		local hinge = at * cf(-front.hand * 2.15, 0, 0.3)
 		leaf:PivotTo(hinge)
 		table.insert(self.leaves, { model = leaf, hinge = hinge, angle = 0 })
 	end
-	-- and once you carry somebody there is no garden behind the real one, but more house
-	self.dark = hallway(self.folder, self.origin + v3(front.x, 0, 0), 4.6, m)
-	for _, p in self.dark do
-		p.Transparency = 1
+end
+
+-- The door that was not there on the way in, in the doorway to the entrance hall.
+local function facade(at: CFrame, into: Instance, front: any, m: Moods.Mood, half: number, high: number)
+	local side = half - 2.2
+	for s = -1, 1, 2 do
+		part(into, v3(side, high, 0.6), at * cf(s * (2.2 + side / 2), high / 2, 0), m.wall, Mat.Plaster, true)
 	end
+	part(into, v3(half * 2, high - 7.6, 0.6), at * cf(0, (high + 7.6) / 2, 0), m.wall, Mat.Plaster, true)
+	frame(into, at * cf(0, 0, 0.35), 4.4, 7.6, 0.5, m.trim, Mat.Wood)
+	local leaf = front.leaf:Clone()
+	leaf.Parent = into
+	local hinge = at * cf(-front.hand * 2.15, 0, 0.1)
+	leaf:PivotTo(hinge)
+	return { model = leaf, hinge = hinge, angle = 0 }
 end
 
 local function mirrors(self: Elsewhere, m: Moods.Mood, owner: number)
@@ -206,8 +264,12 @@ function Elsewhere.new(
 		panes = {},
 		leaves = {},
 		hand = front.hand,
-		dark = {},
-		hidden = true,
+		ways = {},
+		shown_ = false,
+		lanterns = {},
+		warped = 0,
+		silver = 0,
+		warp = function() end,
 		rows = {},
 		last = nil :: Vector3?,
 		phase = 0,
@@ -216,6 +278,37 @@ function Elsewhere.new(
 		on = function() end,
 	}, Elsewhere) :: any
 	local m = Moods[plan.mood] or Moods.moss
+	self.entry = passage(self, facing(self, plan.loop.entry), front, m, { behind = true, open = true })
+	local e0 = plan.loop.entry
+	do
+		local leaf = front.leaf:Clone()
+		leaf.Parent = folder
+		local hinge = facing(self, e0) * cf(-front.hand * 2.15, 0, -Lies.Deep - 0.1)
+		leaf:PivotTo(hinge)
+		self.entry.last = { model = leaf, hinge = hinge, angle = 0 }
+	end
+	self.from = passage(self, facing(self, plan.loop.from), front, m, {})
+	local gate = plan.loop.gate and plan.doors[plan.loop.gate]
+	if gate then
+		local half = if gate.style == "open" then 4.5 else 3
+		local high = if gate.style == "open" then 9.8 elseif gate.style == "arch" then 8.6 else 9.3
+		self.fromLeaf = facade(self.from.at, self.from.model, front, m, half, high)
+	end
+	self.from.model.Parent = nil
+	if not gate then
+		for _, l in front.folder:GetDescendants() do
+			local holder = l.Parent
+			if l:IsA("Light") and l.Enabled and holder then
+				local at = if holder:IsA("Attachment")
+					then holder.WorldPosition
+					elseif holder:IsA("BasePart") then holder.Position
+					else nil
+				if at and at.Z < origin.Z then
+					table.insert(self.lanterns, l)
+				end
+			end
+		end
+	end
 	if plan.loop.kind == "doors" then
 		doors(self, front, m)
 	else
@@ -299,13 +392,61 @@ end
 
 function Elsewhere.step(self: Elsewhere, now: number, dt: number, o: any)
 	clue(self)
-	local hidden = not o.carried or self.freed
-	if hidden ~= self.hidden then
-		self.hidden = hidden
-		for _, p in self.dark do
-			p.Transparency = if hidden then 1 else 0
+	local pos_: Vector3? = o.me
+	-- the passage in the house stands there while you carry somebody. It comes and goes only while you are not near
+	local there: boolean = o.carried == true and not self.freed and not self.inside
+	if there ~= self.shown_ then
+		local f = self.loop.from
+		local near = pos_ and (pos_ - v3(f.x, pos_.Y, f.z)):Dot(v3(f.nx, 0, f.nz)) > -1.5 and not self.inside and there
+		if not near or not self.fromLeaf then
+			self.shown_ = there
+			self.from.model.Parent = if there then self.folder else nil
+			for _, l in self.lanterns do
+				l.Enabled = not there -- they would shine in through the walls
+			end
 		end
 	end
+	if pos_ then
+		local function swing(l: Leaf?, near: boolean, most: number)
+			if l then
+				l.angle += ((if near then most else 0) - l.angle) * math.min(1, dt * 9)
+				l.model:PivotTo(l.hinge * ang(0, self.hand * l.angle, 0))
+			end
+		end
+		local function warpIn(way: Pass)
+			local p = way.at:PointToObjectSpace(self.origin + pos_)
+			if math.abs(p.X) < 2.7 and p.Z < -4 and p.Z > -Lies.Deep then
+				self.warped = now
+				self.warp(way.at, self.entry.at)
+				return true
+			end
+			return false
+		end
+		if self.shown_ then
+			swing(self.fromLeaf, (self.origin + pos_ - self.from.at.Position).Magnitude < 9, 1.6)
+		end
+		if now - self.warped > 1 then
+			if self.shown_ and not self.inside then
+				warpIn(self.from)
+			elseif self.inside then
+				local d = self.where[self.me]
+				for i, way in self.ways do
+					if d and i ~= d.right and warpIn(way) then
+						break
+					end
+				end
+			end
+		end
+		-- the door ahead opens once the server has said what waits behind it, and for every doll that comes this way
+		local e = self.loop.entry
+		local z = e.z - Lies.Deep
+		local near = self.inside and math.abs(pos_.X - e.x) < 5 and math.abs(pos_.Z - z) < 7
+		for _, at in o.dolls or {} do
+			near = near or math.abs(at.X - self.origin.X - e.x) < 3 and math.abs(at.Z - self.origin.Z - z) < 6
+		end
+		swing(self.entry.last, near, 1.6)
+	end
+	self.silver = 0
 	if not self.inside or not o.me then
 		for _, p in self.panes do
 			if p.figure then
@@ -385,6 +526,9 @@ function Elsewhere.step(self: Elsewhere, now: number, dt: number, o: any)
 		local glow = self.glow and i == right
 		for _, b in p.frame do
 			b.Material = if glow then Mat.Neon else Mat.SmoothPlastic
+		end
+		if i == right and math.abs(pos.X - e.x) < 3 then
+			self.silver = math.clamp((4.2 - (pos.Z - e.z)) / 2, 0, 1)
 		end
 		if i ~= right and p.hit == 0 and Lies.at(self.loop, pos.X, pos.Z) == i then
 			p.hit = now

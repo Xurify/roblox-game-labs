@@ -18,7 +18,7 @@ return function(Lab)
 		local t = os.clock()
 		while os.clock() - t < (max or 12) do
 			local d = v3(x, 0, z) - here() * v3(1, 0, 1)
-			if d.Magnitude < 1 then break end
+			if d.Magnitude < 1 or d.Magnitude > 200 then break end
 			look(v3(x, 4.5, z) + d.Unit * 6)
 			hum:MoveTo(Lab.root().Position + d)
 			task.wait(0.05)
@@ -51,20 +51,19 @@ return function(Lab)
 	local loop, e = w.plan.loop, w.elsewhere
 	fetch(3)
 	go(w.plan.start.x + 9, 7) look(v3(w.plan.start.x, 4, -5)) wait(function() return w.open end, 15)
-	task.wait(1.6) go(w.plan.start.x + 1, 3) go(w.plan.start.x + 0.5, -1.5, 4)
-	wait(function() return e.inside end, 5) task.wait(0.8)
+	task.wait(1.6) go(w.plan.start.x + 0.4, 5) go(w.plan.start.x + 0.2, -2) look(v3(w.plan.start.x, 4, -9)) Lab.shot("0b_before") task.wait(0.3) go(w.plan.start.x + 0.2, -7, 3)
+	wait(function() return e.inside end, 5) Lab.shot("0c_after") task.wait(0.8) go(loop.x, loop.z - 1, 5)
 	Lab.log("INSIDE", e.inside, here(), "right", e.where[Lab.player.UserId] and e.where[Lab.player.UserId].right)
 	Lab.shot("2_hall") task.wait(0.3)
 	local function right() local d = e.where[Lab.player.UserId] return d and d.right end
 	-- a wrong one first
 	local r = right() local x = loop.exits[r % 4 + 1]
 	go(x.x, x.z + 8) look(v3(x.x, 3, x.z)) task.wait(0.4) Lab.shot("3_wrong")
-	go(x.x, x.z + 1, 4) wait(function() return right() ~= r end, 3) task.wait(0.9)
+	go(x.x, x.z - 7, 4) wait(function() return right() ~= r end, 3) task.wait(0.9)
 	Lab.log("AGAIN", "was", r, "now", right(), here(), "trails", #e.trails) Lab.shot("4_again") task.wait(0.3)
-	go(loop.x - 19, loop.z - 5) wait(function() return w.near < 21 end, 15) if w.nearest then look(w.nearest.pos + v3(0, 3, 0)) end task.wait(0.1) Lab.shot("5_doll") Lab.log("DOLL IN HERE", w.near)
 	x = loop.exits[right()]
 	go(x.x + 1, x.z + 13) look(v3(x.x, 1, x.z + 4)) task.wait(0.3) Lab.shot("6_right") task.wait(0.3)
-	go(x.x, x.z + 1, 5)
+	go(x.x, x.z - 7, 5)
 	wait(function() return Watch.state == "choose" end, 6) task.wait(0.8) Lab.shot("7_out") task.wait(1)
 	Lab.log("END", Watch.state)
 end
