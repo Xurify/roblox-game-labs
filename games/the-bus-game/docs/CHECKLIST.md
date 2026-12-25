@@ -119,7 +119,11 @@ All words of the four stories are written (`copy.md`, section 10). None of the f
 ## For whoever joins the branches
 - **Nobody sits on a thing.** Whatever can lie on a seat (big things, the drawing box, bags, blankets, a forgotten mug) answers `blocks` in `openSeats`. If somebody needs the place beside a drawing kid, the kid takes the box onto its lap by itself.
 - Fins and ears stay inside every bowl: `tests/bowl.spec.luau` of `feat/bus-kid-models` has to run over all kinds. The cap has no gap above its band (same branch).
-- Rolling lunch boxes and the curious kid of `feat/bus-control-panel` begin on trips 7 and 8, as the shelves and the teddy do. Spread them out.
+- Rolling things begin on trip 10 and the bored kid on trip 11 (`feat/bus-control-panel`, read 2026-12-25). Check that shelves, the teddy, drawing and mess do not begin on the same trips: one new thing per trip.
+- Sisters sit together: `SISTER` in `Sim/Trip` is on `feat/bus-keller-family` (Nika, Lana) and on `feat/bus-elfi` (Elfi, Josie). Keep one table with both pairs.
+- The lost pencil of `feat/bus-drawing-time` uses `Sim/Loose` of `feat/bus-control-panel`; the bored kid that nobody gave the drawing case is the one that walks to the red button.
+- With `feat/bus-card-check` the Buckley farm gets `number = 52`, and drawn houses show their numbers.
+- Careless crews finish trips 1 to 5 in 0 % of the runs on `feat/bus-control-panel`. The goal is 10 to 25 %, with careful crews at 75 to 90 %.
 - Mess and loose things are two systems on purpose: loose things belong to somebody and go back, mess is wiped away.
 - The family is called Kyuti everywhere, never Keller.
 - Lana's folded ears have room in her bowl since 2026-12-25 (`feat/bus-keller-family`, 52393f77), measured by `tests/bowl.spec.luau`. Keep that test when joining.
