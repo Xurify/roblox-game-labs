@@ -6,7 +6,7 @@ Public repository https://github.com/Xurify/roblox-game-labs, only `games/the-bu
 
 In this order, pushing after each:
 1. The dock as a stop on trips 1 to 10 with Nika's mother in the water, and Lana riding early. The bowl of air exists already.
-2. Nika, Elfi, Josie and the walkie-talkie: Elfi's version on the bus and Josie's nodding, the three talks beside Nika, her leaning that everybody can see, the fork at Apple Hill that the driver takes or not, both outcomes with everything that follows from them. This is the most important part: it must feel like helping a friend, not like a menu. Several players may say different things to her.
+2. Nika, Elfi, Josie and the walkie-talkie: Elfi's version on the bus and Josie who believes and repeats every word of it, the three talks beside Nika, her leaning that everybody can see, the fork at Apple Hill that the driver takes or not, both outcomes with everything that follows from them. This is the most important part: it must feel like helping a friend, not like a menu. Several players may say different things to her.
 3. Lana's five favors, and the house that stays lit.
 4. The aliens: the five sightings, the ship and its pilot (soft, small, cute, in the style of our kids), telling Marge, the boss or June afterwards, and Greta's notebook with its three requests. It must be plain to every player that they are real, and nobody but Greta believes it.
 5. Trip 20: the second bus, the caps and cards in it, the new words of the two levers, Benno at his door, and the kids who ride home afterwards as themselves. Old saves keep what they had decided.

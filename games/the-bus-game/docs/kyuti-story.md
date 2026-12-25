@@ -12,7 +12,9 @@
 | **It is the dock**, not the jetty | "Calling the jetty a dock might be more clear" |
 | **Aliens are real and the player sees it plainly. Nobody in the game believes the player.** Except Greta | "it should be obvious to the player/driver that aliens are real, but like no one in the game really believes him/her"; "Greta actually believing in aliens fits literally perfect" |
 | **The trouble between Elfi and Nika comes from Elfi herself.** She treated Nika wrong and has talked herself and her sister into believing the opposite | "she is kinda gaslighting herself and her sister into thinking that she is in the right and Nika is totally wrong" |
-| Not a bell | "The item should be something else maybe" |
+| Not a bell but **the walkie-talkie** | "The item should be something else maybe"; then "Yes, the walkie-talkie works" |
+| **The aliens are kind.** They took in the kids nobody came for and keep trying to bring them back, dressed slightly wrong. That is why the caps and cards of the fakes have mistakes | "I love this" |
+| **Josie always believes Elfi, nearly without exception** | "Josie should for the most part always fully believe Elfi because Elfi is her younger sister and she is looking out for her" |
 | The crew can talk Nika into it or out of it | "maybe you talk to Nika and she realizes how this is a bad idea ... because of X or Y" |
 | Nika is purple and has no teeth. Lana is her sister and a bunny (`kid_56`). The family is called Kyuti | |
 | The bus stops at the dock; the five favors for Lana | "this makes sense I think" |
@@ -90,7 +92,8 @@ Greta is our answer to Liz: somebody who wants proof. Not a camera and photograp
 
 **Elfi Buckley**, 8, a cow, from the farm on Apple Hill. Loud, proud, funny, always right. On the bus she tells everybody that **Nika stole it** and that it is Nika's fault Benno is gone. Neither is true. She gave it to Nika as a present, and she sent Benno to the other bus herself. She cannot bear that, so she has told it the other way round until she believes it.
 
-**Josie Buckley**, 7, her sister, sits next to her and nods. When she remembers something else, Elfi says "No. You've got that wrong." Josie then says sorry. Over the trips she nods a little later each time.
+**Josie Buckley**, 7, her sister, believes every word. The two look out for each other. Josie says it to anybody who asks and to some who do not: "Nika stole it. Elfi told me." If somebody doubts Elfi, Josie stands up for her. She never catches Elfi out, and she is never made to look silly for trusting her.
+- **That is what makes it hard for Elfi.** A lie one tells oneself is quiet. This one comes back out of Josie's mouth, a little bigger every trip: first "she stole it", then "she steals things", then "that is why Benno is gone". Each time Elfi looks out of the window a little longer before she says "Right."
 - The player can tell from what is seen: under the tape on Nika's walkie-talkie is a little label, "for Nika", in Elfi's writing.
 - Elfi is not a villain. She holds Josie's paw in every curve. She is a scared kid who said one mean thing on the worst day.
 - No grown-up words for it on screen. Her parents are tired and polite, and shut the door a bit fast when a Kyuti is on the bus. That is all they do.
@@ -99,7 +102,7 @@ Greta is our answer to Liz: somebody who wants proof. Not a camera and photograp
 Elfi wants it back, loudly, in front of everybody. Three short talks on three trips (about 8, 10 and 12), when Nika rides and it is quiet. **Sit down next to her.** She has it in her open paws. No screen, no box: two things to do, on her two paws.
 - **"Give it back"** or **"Keep it".** Nika answers with a reason, thinks about it, and leans one way: you see it in how she holds it, out to you or against her scarf.
 - Her reasons for: she does not want to fight any more. Maybe Elfi only wants to talk and does not know how. Elfi's own sits silent every evening.
-- Her reasons against: **it was a present. If she gives it back, everybody will think she stole it.** Elfi will say "See?" and Josie will believe it for good. And it is the last thing she has from when they were friends.
+- Her reasons against: **it was a present. If she gives it back, everybody will think she stole it.** Elfi will say "See?", and Josie will tell the whole school. And it is the last thing she has from when they were friends.
 - Everybody in the crew may sit down with her, and may disagree. She listens to each once per talk. What she leans to is always visible.
 - **She decides, not you.** You help her. If the crew says nothing, she keeps it for now and asks again on a later trip.
 
@@ -107,12 +110,12 @@ Elfi wants it back, loudly, in front of everybody. Three short talks on three tr
 
 | | Nika gives it back | Nika keeps it |
 |---|---|---|
-| That day | At the farm Elfi holds it up: "See? She had it." Josie reads the label. "You gave it to her. I was there." Elfi says she has got that wrong. Josie does not say sorry this time | On the bus Nika says it, quietly, for the first time: "You gave it to me." Elfi gets loud. Josie does not nod |
+| That day | At the farm Elfi holds it up: "See? She had it." Josie, proud of her: "I knew it. You never lie." Elfi says nothing and shuts the door. Her thumb is on the label | On the bus Nika says it, quietly, for the first time: "You gave it to me." Elfi gets loud. Josie gets louder, for her: "Elfi never lies." Elfi stops in the middle of a word |
 | Later, in a storm | Both walkie-talkies stand on Elfi's window sill. One hums the school song. It is Benno | Nika's hums the school song in her paws. She walks up the aisle and holds it to Elfi's ear |
-| Then | Elfi gets on, sits down next to Nika and puts one in her lap. "I gave it to you." | Elfi does not say anything for a whole stop. Then: "I told him to take the other bus." |
+| Then | Elfi gets on, sits down next to Nika and puts one in her lap. "I gave it to you." Then, to Josie: "I told you wrong." | Elfi does not say anything for a whole stop. Then, to Josie: "I told you wrong. I sent him to the other bus." |
 | Trip 20 | Elfi calls him on it | Nika and Elfi call him together |
 
-**Both are right.** Neither pays more, neither is told off. In both Elfi has to say it herself, nobody says it for her and nobody makes her. Both end with Benno at his door. What differs is how, and players will tell each other. Saved for the crew. In a new run it can be decided the other way.
+**Both are right.** Neither pays more, neither is told off. In both Elfi has to say it herself, nobody says it for her and nobody makes her. Josie takes her paw and still sits beside her: that is all the answer there is. Both end with Benno at his door. What differs is how, and players will tell each other. Saved for the crew. In a new run it can be decided the other way.
 
 ## Trip 20: the bus in the storm
 Until now it was "the fakes' own school bus". It is **the second bus**: one of ours, the same model, a year in the rain, our old number on it. Inside hang caps in the right colors and real cards with the faces that Greta's notebook showed.
