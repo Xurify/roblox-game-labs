@@ -8,6 +8,7 @@ book, ends and begins runs. Everything else goes to Sim/Trip. No Roblox globals:
   run:act(user, topic, a, b), run:feel(...), run:place(user, at)
   run:step(dt) -> events        as Trip.step
   run.changed(user, data)       set it: this profile has to be saved ]]
+local Caller = require("./Caller")
 local Config = require("../Config")
 local Hand = require("./Hand")
 local Mess = require("./Mess")
@@ -57,6 +58,7 @@ export type Run = {
 	bolting: { [string]: Bolting },
 	held: string?,
 	star: Star.Drawing?, -- whose drawing hangs in the bus and who wears the golden button
+	had: { [string]: boolean }, -- the false boss and the real one at the school, once each in a run (Sim/Caller)
 	strange: boolean, -- not everybody on board is somebody's friend
 	meet: string?, -- the tester wants this danger on the first road
 	leaveAt: number?, -- so the break has an end
@@ -102,6 +104,7 @@ function Run.new(env: any): Run
 	self.lead, self.road, self.kids = self.tune.LEAD, "easy", 0
 	self.bolting, self.missing, self.friends = {}, {}, {}
 	self.strange, self.keeps, self.dirt = false, {}, {}
+	self.had = {}
 	Run.prepare(self)
 	return self
 end
@@ -359,6 +362,8 @@ local function plan_(self: Run, dice: number)
 		saw = if old and old.finished then (old :: any).saw else nil,
 		lastly = if old and old.finished then (old :: any).lastly else nil,
 		told = self.told == self.number or plan.sunny == true, -- on that day nothing is told, it comes on the next one
+		-- and nobody false calls on that day either
+		caller = if plan.sunny == true then nil else Caller.who(self.seed, self.number, self.had, self.tune),
 		gift = self.gift,
 		keep = keeps(self),
 		dirt = dirtHere(self, all),
@@ -428,8 +433,15 @@ local function record(self: Run, o: One): any
 end
 -- somebody stands at the door and holds something out, to this player only
 local function handed(self: Run, o: One): string?
-	local g = if waits(self) and not o.bot then Hand.next(self.number, o.data.given) else nil
+	local g = if waits(self) and not o.bot then Hand.next(self.number, o.data.given, o.data.best) else nil
 	return g and g.id
+end
+-- the badges on everybody's sleeve belong to the player, not to the trip: they are written into every list of the crew
+local function wears(self: Run, list: { any })
+	for _, m in list do
+		local o = Run.one(self, m.user)
+		m.badge = if o then Hand.badges(o.data.given) else 0
+	end
 end
 function Run.hello(self: Run, user: number)
 	local o = Run.one(self, user)
@@ -438,6 +450,7 @@ function Run.hello(self: Run, user: number)
 	end
 	local state = self.trip:state()
 	state.coins = o.data.coins
+	wears(self, state.crew)
 	state.star = self.star
 	state.keeps = self.keeps
 	state.begun = self.begun
@@ -602,6 +615,7 @@ end
 
 function Run.begin(self: Run, stage: number)
 	self.begun += 1
+	self.had = {}
 	self.stage, self.number, self.caught, self.kids = stage, stage, 0, 0
 	self.learns = false
 	self.lead, self.road = self.tune.LEAD, "easy"
@@ -783,6 +797,7 @@ function Run.act(self: Run, user: number, topic: any, a: any, b: any)
 			o.data.given[g.id] = true
 			self.changed(user, o.data)
 			tell(self, "hand", { id = handed(self, o), took = g.id }, user)
+			trip:crew() -- a badge is seen at once
 		else
 			tell(self, "no", { job = a }, user)
 		end
@@ -909,6 +924,12 @@ function Run.step(self: Run, dt: number): { any }
 		if e[1] == "story" and e[2].step == "done" then
 			self.told = self.number
 		end
+		if e[1] == "crew" then
+			wears(self, e[2].list)
+		end
+		if e[1] == "caller" and e[2].step == "on" then
+			self.had[if e[2].look == 1 then "real" else "false"] = true
+		end
 		if e[1] == "kind" and e[2].id ~= "burnt" then
 			-- the empty half of its page in the log book
 			for _, o in self.list do
@@ -970,7 +991,7 @@ function Run.step(self: Run, dt: number): { any }
 	if before == "workshop" and trip.phase == "road" then
 		for _, o in self.list do
 			-- whoever stood there has put it on the bus
-			if not o.bot and Hand.all(self.number, o.data.given) then
+			if not o.bot and Hand.all(self.number, o.data.given, o.data.best) then
 				self.changed(o.user, o.data)
 			end
 			tell(self, "hand", {}, o.user)

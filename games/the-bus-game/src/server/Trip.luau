@@ -664,11 +664,21 @@ function Trip.testing(player: Player, what: any, value: any)
 		-- to the trip before which it is handed over, as if only this one were still missing
 		local g = Hand.find(value) :: Hand.Gift
 		m.data.trips = math.max(1, m.data.trips)
-		Hand.all(g.trip, m.data.given)
+		Hand.all(g.trip, m.data.given, m.data.best)
+		if string.sub(g.id, 1, 6) == "badge_" then
+			m.data.best = math.max(m.data.best, g.trip - 1)
+			Hand.all(g.trip, m.data.given, m.data.best)
+		end
 		m.data.given[g.id] = nil
 		run:begin((g.trip - 1) // 5 * 5 + 1)
 		run.number = g.trip
 		again()
+	elseif what == "badges" then
+		local on = Hand.badges(m.data.given) < #Hand.BADGES
+		for _, g in Hand.BADGES do
+			m.data.given[g.id] = if on then true else nil
+		end
+		run.trip:crew()
 	elseif what == "best" and type(value) == "number" then
 		m.data.best = value
 		again()

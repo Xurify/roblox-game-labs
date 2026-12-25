@@ -7,6 +7,9 @@ return function(screen, goods)
 			fake.replace["first/Photo"] = function()
 				return {}
 			end
+			fake.replace["first/TitleIcons"] = function()
+				return fake.req("shared/TitleIcons")
+			end
 			fake.replace["first/TitlePlan"] = function()
 				return fake.req("shared/Sim/TitlePlan")
 			end

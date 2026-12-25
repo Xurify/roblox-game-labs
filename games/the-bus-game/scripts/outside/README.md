@@ -35,6 +35,18 @@ The numbers: how far it is filled, room (0 ducks, 1 upright), fire, a hole (1), 
 
 `shots.json` names the cameras: `{ "all": { "from": [0, 0, 15], "at": [0, 0, 0], "fov": 40 } }`.
 
+- `badges.luau`: the four cloth badges and the sleeves that wear them.
+- `figures.luau`: Benno in his five disguises, and the boss with the three false ones.
+
+## The pictures of the stage screen
+
+    lune run scripts/outside/ideas/ships "$PWD/src" <folder>/dry.js        # also: boat.js boat, sub.js sub
+    lune run scripts/outside/blimp "$PWD/src" <folder>/air.js 1 1 1 0 0 8 0 0
+    lune run scripts/outside/stages/town "$PWD/src" <folder>/town.js
+    node scripts/outside/stages/stages.mjs <folder with these and three.min.js> <out> 0,1,2,3,4 wide,slim,phone 1
+
+About 25 s. Then copy them to `docs/pictures/start/panels` and pack them: `python scripts/start/pack.py`. The cameras are in `views.json`.
+
 - `paws.luau` + `paws.mjs`: my own two paws before the real wheel, with every thing, gesture and job. The real `Crew/Paws` runs.
 
 ## The copycat, the last switches, the sunny trip, the roof

@@ -454,6 +454,16 @@ function on.danger(state, d)
 		else { id = d.id, step = d.step, kind = d.kind, kid = d.kid, n = d.n, side = d.side, at = d.at }
 end
 -- trip 20: the broken bus of the fakes
+function on.caller(state, d)
+	if d.step == "on" then
+		state.caller = { look = d.look, ask = false }
+	elseif d.step == "off" then
+		state.caller = nil
+	elseif state.caller then
+		state.caller.ask = d.step == "ask"
+		state.caller.how = d.how or state.caller.how
+	end
+end
 function on.wreck(state, d)
 	if d.step == "broken" then
 		state.wreck = { step = d.step, done = { 0, 0, 0 }, box = d.box }

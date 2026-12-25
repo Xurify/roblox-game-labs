@@ -16,6 +16,7 @@ return {
 		tyre = true, -- the bus itself breaks
 		rest = true, -- the break at Lou's
 		boss = true, -- Arthur Cole and Benno
+		caller = true, -- somebody in the coat of the boss at the school
 		turns = true, -- what the big trips after trip 20 bring: Marge on board, the kids of bus nine
 		calls = true, -- what the kids tell at home
 		leaver = true, -- a kid who has had enough

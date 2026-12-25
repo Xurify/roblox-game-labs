@@ -151,6 +151,17 @@ return function(t)
 			return modules[p.name]
 		end,
 	})
+	modules.Caller = load("src/client/Stories/Caller.luau", {
+		game = {
+			GetService = function()
+				return path("ReplicatedStorage")
+			end,
+		},
+		script = path("Caller"),
+		require = function(p)
+			return modules[p.name]
+		end,
+	})
 	local Screen = load("src/client/Stories/init.luau", {
 		game = {
 			GetService = function()
@@ -225,6 +236,10 @@ return function(t)
 				assert(not self.dead)
 				self.did = name
 			end
+		end
+		function f:plop(done)
+			self.kind = "alien"
+			done()
 		end
 		alive += 1
 		table.insert(figures, f)
@@ -505,6 +520,43 @@ return function(t)
 			calm(how)
 		end
 	end)
+	t.test(
+		"whoever stands at the school in the coat of the boss: comes, can be answered once, and is gone again",
+		function()
+			for look = 1, 4 do
+				for _, how in { "yes", "no", "none" } do
+					local tale, state = new()
+					tale:sync(state)
+					local others = alive
+					local function say(d: any)
+						Follow.replay(state, "caller", d)
+						tale:caller(d)
+					end
+					say({ step = "on", look = look })
+					run(tale, 2)
+					t.eq(alive, others + 1)
+					t.eq(tale.people.caller.f.kind, "heron")
+					t.eq(#offers(tale), 0, "he has not asked yet")
+					say({ step = "ask" })
+					t.eq(table.concat(offers(tale), " "), "caller:yes")
+					t.ok(
+						typeof(tale:who("caller")) == "table" or type(tale:who("caller")) == "table",
+						"he says it himself"
+					)
+					if how ~= "none" then
+						say({ step = "did", how = how, real = look == 1, by = 1 })
+						t.eq(#offers(tale), 0, "answered once")
+						run(tale, 6)
+					end
+					state.phase = "road"
+					say({ step = "off" })
+					run(tale, 8)
+					t.eq(alive, others, `look {look}, {how}: he is left behind`)
+					calm(how)
+				end
+			end
+		end
+	)
 	t.test("each new thing is held out by one person, who leaves when it is taken or the bus drives off", function()
 		for _, g in modules.Hand.LIST do
 			local tale, state = new()

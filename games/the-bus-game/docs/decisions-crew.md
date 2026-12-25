@@ -65,3 +65,15 @@ To look at it without Studio, 60 moments in about 10 seconds: `scripts/outside/p
 - Cabin gives the mirror its people (kids, friends, blankets). A second caller of `bus:setMirror` would throw the friends out again and again.
 - Seen once in a real trip: five or more came on board, the driver looked up, and the mirror showed them without the room behind them. Ten
   seconds later the room was there. Probably the engine draws the stage anew when many pieces arrive at once. Not solved.
+
+## 2026-12-25: badges for the sleeve
+
+![The four badges, on the crew and on my own paws; drawn outside Studio](pictures/badges/sleeve.jpg)
+
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| Four sewn cloth badges: after trip 10 the boat, 25 the blimp, 50 the submarine, 100 the bear. The bus itself is on three of them | the owner asked for badges at these trips, each with its own picture. The boat is what one has just learned on trip 10, the blimp on trip 20; the bear is the last thing one gets to know | **Owner** for the trips and the cloth, we for which picture | whoever begins at trip 21 gets the boat, too: one after the other, in one break |
+| Lou, Marge or Arthur Cole holds it out in the hall, like every tool. One line, one press, sewn on | the hand-over exists, takes two seconds and has no window. Who drives off has it all the same | tested | on trip 11 it comes before two tools |
+| All that one has are worn: the newest on the lower left sleeve, the older ones on the other three | the newest is where one looks: on one's own left arm | measured by us (pictures) | four badges is the most that fits |
+| On my own paws it sits over the edge of the cuff | with the arms down only the cuff is in the picture | measured by us (pictures) | a friend sees it a bit higher |
+| No coins, no power, no Roblox badge | the brief. Real Roblox badges need the owner's account | **Owner** | |

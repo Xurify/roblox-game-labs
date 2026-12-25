@@ -139,6 +139,7 @@ local function enter(
 		local wanted = state.story ~= nil
 			or name == "trainee" and state.aboard ~= nil
 			or name == "marge" and state.marge ~= nil
+			or name == "caller" and state.caller ~= nil
 			or string.sub(name, 1, 5) == "guest"
 		if run ~= self.run or self.people[name] or not wanted then
 			f:destroy() -- it took so long to make that the step is over
@@ -483,6 +484,7 @@ end
 local U: any =
 	{ call = call, enter = enter, walk = walk, remove = remove, leaves = leaves, scene = scene, BEGIN = BEGIN }
 local Small = Lends(U)
+local Caller = (require :: any)(script.Caller)(U)
 for id, begin in Small.BEGIN do
 	BEGIN[id] = begin
 end
@@ -645,6 +647,7 @@ function Stories.sync(self: any, state: any)
 	local s = state.story
 	Kyuti.sync(self)
 	Small.sync(self)
+	Caller.sync(self)
 	if state.aboard then
 		enter(self, "trainee", "trainee", state.aboard, nil, TRAINEE.aboard, false)
 	elseif s and BEGIN[s.id] then
@@ -698,6 +701,12 @@ function Stories.handed(self: any, id: string?, took: string?)
 		Small.handed(self, id, took)
 	end
 end
+-- somebody in the coat of the boss (Sim/Caller)
+function Stories.caller(self: any, d: any)
+	if self.state then
+		Caller.hear(self, d)
+	end
+end
 function Stories.wreck(self: any, d: any)
 	Kyuti.wreck(self, d)
 	if d.step == "choose" then
@@ -743,7 +752,7 @@ function Stories.who(self: any, by: any): any
 		return SPOTS[by] + v3(0, 3.6, 0)
 	elseif by == "line" then
 		return BusPlan.LINE_FROM + v3(0, 4, 0)
-	elseif by == "trainee" or by == "park" then
+	elseif by == "trainee" or by == "park" or by == "caller" then
 		return SPOTS.door + v3(0, 4, 0)
 	elseif by == "albert" then
 		return BusPlan.FRONT_DOOR.Position + v3(0, 5, 0)
@@ -776,6 +785,7 @@ function Stories.offers(self: any, add: (string, any, string, any?) -> (), item:
 	end
 	Kyuti.offers(self, add, item)
 	Small.offers(self, add, item)
+	Caller.offers(self, add)
 	local w = state.wreck
 	if state.phase == "stop" and w and w.step == "choose" then
 		-- alone nobody has to wait for anybody

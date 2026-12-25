@@ -167,9 +167,11 @@ end
 for _, k in req(node(SRC .. "/client/Folk/Grown/Parents")) do
 	GROWN[k.kind] = k
 end
--- Benno in disguise: trainee:1 to trainee:5
-for _, k in req(node(SRC .. "/client/Folk/Grown/Trainee")) do
-	KIDS[k.kind] = k
+-- Benno in disguise: trainee:1 to trainee:5. Arthur Cole: heron:1, the false one heron:2 to heron:4
+for _, file in { "Trainee", "Boss" } do
+	for _, k in req(node(SRC .. "/client/Folk/Grown/" .. file)) do
+		KIDS[k.kind] = k
+	end
 end
 for n = 3, #process.args do
 	local a = string.split(process.args[n], ":")
@@ -184,6 +186,18 @@ for n = 3, #process.args do
 	local head = body * cf(rig.neck)
 	local e = rig.eyes
 	local shut = face == "joy" or face == "nap"
+	local J = {}
+	if kind == "heron" then
+		-- both arms in front: a neck of many pieces, a board and a pencil go where the game puts them
+		local function arm(s)
+			local a = body * cf(rig.shoulder.X * s, rig.shoulder.Y, rig.shoulder.Z) * ang(0.35, 0, s * 0.12)
+			return a, a * cf(0, -rig.arm, 0) * ang(1.1, 0, -s * 0.2)
+		end
+		J.body, J.head = body, head
+		J.armL, J.foreL = arm(-1)
+		J.armR, J.foreR = arm(1)
+		K.after({ J = J })
+	end
 	for name, job in jobs do
 		local j = string.split(name, "_")[1]
 		if string.find(name, "%d$") and tonumber(string.sub(name, -1)) ~= water and string.find(name, "^head_") then
@@ -194,7 +208,14 @@ for n = 3, #process.args do
 			print("  !", kind, name, part)
 			continue
 		end
-		if j == "head" then
+		if J[j] and j ~= "head" and j ~= "body" then
+			put(list, part, J[j], j)
+		elseif J.armL and (j == "arm" or j == "fore") then
+			put(list, part, J[j .. "L"], j)
+			put(list, part, J[j .. "R"], j)
+		elseif j == "jaw" then
+			put(list, part, head * rig.jaw, j)
+		elseif j == "head" then
 			put(list, part, head, name)
 		elseif j == "body" then
 			put(list, part, body, name)

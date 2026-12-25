@@ -537,4 +537,29 @@ function Dress.bow(b: Mesh.Builder, at: CFrame, c: Color3, k: number?)
 	b:blob(v3(0.1, 0.12, 0.12) * m, 2, at * cf(0, 0, -0.01 * m), c:Lerp(BLACK, 0.14))
 end
 
+-- a badge of cardboard and tape: Benno's own little bus, drawn in crayon. The false boss wears one, too
+function Dress.paperBus(b: Mesh.Builder, at: CFrame, big: number?)
+	local from = #b.p
+	-- no wheel with three spokes: that is the star of a car maker
+	b:box(v3(0.36, 0.27, 0.03), 0.012, at, hex("FFF6E0"))
+	for i = -1, 1, 2 do
+		b:box(v3(0.15, 0.07, 0.03), 0.01, at * cf(i * 0.17, i * 0.12, -0.006) * ang(0, 0, 0.7), hex("E9C98A"))
+	end
+	local red, blue, ink = hex("D9443A"), hex("3F6FB0"), hex("2F3547")
+	b:box(v3(0.25, 0.115, 0.024), 0.011, at * cf(0, 0.012, -0.018), red)
+	b:box(v3(0.21, 0.03, 0.02), 0.009, at * cf(0, 0.078, -0.018), blue)
+	for i = -1, 1 do
+		b:box(v3(0.054, 0.046, 0.012), 0.005, at * cf(i * 0.072, 0.03, -0.031), hex("FFF6E0"))
+	end
+	for i = -1, 1, 2 do
+		b:blob(v3(0.074, 0.074, 0.03), 2, at * cf(i * 0.07, -0.05, -0.026), ink)
+		b:blob(v3(0.028, 0.028, 0.012), 1, at * cf(i * 0.07, -0.05, -0.042), hex("F6C52F"))
+	end
+	if big then
+		for i = from + 1, #b.p do
+			b.p[i] = at.Position + (b.p[i] - at.Position) * big
+		end
+	end
+end
+
 return Dress
