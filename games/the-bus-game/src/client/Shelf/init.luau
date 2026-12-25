@@ -137,7 +137,7 @@ function Shelf.name(self: any, id: number?): string?
 end
 function Shelf.reach(self: any, user: number, item: string?, thing: number?): Vector3?
 	for _, m in self.moved do
-		if m.user == user and (item == nil or item == "thing" and m.id == thing) then
+		if m.user == user and (item == nil or string.sub(item, 1, 4) == "own_" and m.id == thing) then
 			return m.at
 		elseif m.till and os.clock() < m.till and item == m.what then
 			return m.at -- a tool that was up there a moment ago

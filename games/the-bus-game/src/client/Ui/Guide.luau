@@ -146,14 +146,14 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			return -- it is only what somebody says: the number tells
 		end
 		if r.want == "mine" then
-			add("job_own", if me.item == "thing" then at else P.SHELVES[th.n] or at)
+			add("job_own", if string.sub(me.item or "", 1, 4) == "own_" then at else P.SHELVES[th.n] or at)
 			return
 		end
 		local n = P.shelf(r.seat)
 		for i = 1, #P.SHELVES do
 			n = if full[n] then i else n
 		end
-		add("job_shelf", if me.item == "thing" then P.SHELVES[n] else at)
+		add("job_shelf", if string.sub(me.item or "", 1, 4) == "own_" then P.SHELVES[n] else at)
 	end
 	local function addRiderWishes()
 		local ordered = table.clone(state.riders)

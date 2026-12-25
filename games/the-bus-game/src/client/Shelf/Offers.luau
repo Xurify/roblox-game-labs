@@ -75,7 +75,7 @@ function Offers.leading(add: Add, o: any)
 		for _, th in if o.state.shelf then o.state.shelf.list else {} do
 			local at = spot(o.state, th)
 			if at and not th.tool and th.home == r.rider.home and (th.where == "shelf" or th.where == "floor") then
-				add("own:" .. th.id, at, "own_take", { range = 9, near = 0.1, rim = o.view:model(th) })
+				add("pick:" .. th.id, at, "own_take", { range = 9, near = 0.1, rim = o.view:model(th) })
 			end
 		end
 	end
@@ -94,11 +94,11 @@ function Offers.add(add: Add, o: any)
 		if at and not item then
 			-- the window right below comes first when somebody looks at it, and the kid before what lies on its lap
 			local near = if th.where == "shelf" then PROMPT.NEAR elseif th.where == "lap" then -0.1 else 0.08
-			add("own:" .. th.id, at, "own_take", { range = PROMPT.RANGE, near = near, rim = o.view:model(th) })
+			add("pick:" .. th.id, at, "own_take", { range = PROMPT.RANGE, near = near, rim = o.view:model(th) })
 		end
 	end
 	local tool = (item == "blanket" or item == "extinguisher") and o.trip >= Tune.SHELF.PARK_FROM
-	if item ~= "thing" and not tool then
+	if string.sub(item or "", 1, 4) ~= "own_" and not tool then
 		return
 	end
 	for n, place in BusPlan.SHELVES do

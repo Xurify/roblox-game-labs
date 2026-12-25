@@ -395,7 +395,7 @@ end
 
 -- what is seen in a paw: a school bag wears the number of the house it belongs to
 local function seen(user: number, what: string?): string?
-	if what == "thing" then
+	if what and string.sub(what, 1, 4) == "own_" then
 		for _, m in state.crew do
 			if m.user == user then
 				return shelf:name(m.thing)
@@ -1787,7 +1787,7 @@ function hear.care(d)
 		if d.item == "blanket" or d.item == "cocoa" then
 			call(fig.f, "receive", d.item, true)
 			fig.blanket = fig.blanket or d.item == "blanket"
-		elseif d.item == "thing" then
+		elseif d.item == "own" then
 			call(fig.f, "proud")
 		end
 	end
@@ -2279,7 +2279,8 @@ function hear.carry(d)
 			plainCall(D.crew.paws, "handHold", nil)
 		end
 	end
-	D.kit.sound(if d.item then "take_" .. d.item else "put_back")
+	local own = d.item and string.sub(d.item, 1, 4) == "own_"
+	D.kit.sound(if own then "take_bag" elseif d.item then "take_" .. d.item else "put_back")
 end
 function hear.charge(d)
 	charge = d
@@ -3473,8 +3474,8 @@ local function offers(): { [string]: any }
 			end, "giveback", { rim = fig.f.model, range = 9, near = if (fig :: any).bag then 0.15 else 0 })
 		elseif fig.arms or fig.out or (fig :: any).loo or (fig :: any).packed or fig.roll then
 			continue
-		elseif fig.seat and item == "thing" and Offers.asks(state, id) then
-			add("back:" .. id, function()
+		elseif fig.seat and item and string.sub(item, 1, 4) == "own_" and Offers.asks(state, id) then
+			add("own:" .. id, function()
 				return position(fig) + v3(0, 1.6, 0)
 			end, "own_give", { rim = fig.f.model, near = 0.2, range = 9 })
 		elseif fig.seat then
@@ -3552,7 +3553,7 @@ local function offers(): { [string]: any }
 					rim = fig.f.model,
 					near = -0.05,
 				})
-			elseif item ~= "extinguisher" and item ~= "thing" then
+			elseif item ~= "extinguisher" and string.sub(item or "", 1, 4) ~= "own_" then
 				add("take:" .. id, at, "lead_kid", { alt = alt, rim = fig.f.model, near = -0.05 })
 			end
 		end

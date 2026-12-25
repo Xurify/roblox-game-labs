@@ -8,8 +8,9 @@ A thing is in one place at a time: where = "seat" (n = seat), "lap" (n = rider),
 up), "floor" (at), "paw" (by = user), or "away" (it has left the bus with its kid, who comes back; nobody is told). owner = the rider on board who wants it.
 A blanket or an extinguisher on a shelf is in the same list, with tool = true.
 
-  jobs, all of them `use`: "own:<thing>" take it, "shelf:<n>" put up what is in the paws, "back:<rider>" give it back
-  item "thing" in the paws, with its number in `carry` and in the crew list
+  jobs, all of them `use`: "pick:<thing>" take it, "shelf:<n>" put up what is in the paws, "own:<rider>" give it back
+  item "own_<what>" in the paws, with the number of the thing in `carry` and in the crew list. The numbers begin at 1001, so that
+  whoever else uses "pick" and "own" (what rolls down the aisle) can tell what is his
   wishes "shelf" (put it up, please) and "mine" (that one is mine)
   tell "shelf" { list, stands }     all of it, whenever something has changed; the same in state.shelf
   tell "shrug" { id, by }           this is not mine
@@ -182,8 +183,9 @@ return function(H: any): any
 		end
 	end
 	function Shelf.new(self: any, secret: any, env: any)
-		self.own, self.ownId, self.ownAt = {}, 0, {} :: { [number]: number }
-		self.shakeAt, self.fastAt, self.swing = -99, -99, 0
+		self.own, self.ownId, self.ownAt = {}, 1000, {} :: { [number]: number }
+		self.shakeAt, self.brakeAt = -99, -99
+		self.lane, self.swerved = 0, 0
 		self.claimed = false
 		local kept: { [string]: any } = {}
 		for _, k in env.kept or {} do
@@ -430,7 +432,7 @@ return function(H: any): any
 	-- ------------------------------------------------------------ what the crew does
 	-- the paws let go of it: it lies in the aisle
 	function Shelf.dropped(self: any, m: any, item: string)
-		local th = item == "thing" and inPaw(self, m.user)
+		local th = string.sub(item, 1, 4) == "own_" and inPaw(self, m.user)
 		if th then
 			drops(self, th, if m.inside and m.at then m.at else self.bus.IN)
 			told(self)
@@ -468,7 +470,7 @@ return function(H: any): any
 				thanks(self, th, r, m.user)
 			end
 			H.credit(self, m.user, "comfort", 1, "own")
-			H.tell(self, "care", { id = r.rider.id, item = "thing", by = m.user })
+			H.tell(self, "care", { id = r.rider.id, item = "own", by = m.user })
 			return true
 		end
 		if th.tool then
@@ -495,7 +497,7 @@ return function(H: any): any
 		put(self, th, "paw", nil, nil, m.user)
 		-- first whose it is, then that it is in the paw
 		told(self)
-		H.carry(self, m, "thing", th.id)
+		H.carry(self, m, "own_" .. th.what, th.id)
 		return true
 	end
 	local function puts(self: any, m: any, n: number): boolean
@@ -503,11 +505,8 @@ return function(H: any): any
 		if not at or onShelf(self, n) or not H.near(self, m, at, 5) then
 			return false
 		end
-		if m.item == "thing" then
-			local th = inPaw(self, m.user)
-			if not th then
-				return false
-			end
+		local th = inPaw(self, m.user)
+		if th then
 			put(self, th, "shelf", n, nil, m.user)
 			th.askAt = self.t + 4
 			told(self)
@@ -521,14 +520,14 @@ return function(H: any): any
 				r.mood = math.min(1, r.mood + self.tune.SHELF.UP_MOOD)
 				self.stats.up = (self.stats.up or 0) + 1
 				H.credit(self, m.user, "comfort", 1, "shelf")
-				H.tell(self, "care", { id = r.rider.id, item = "thing", by = m.user })
+				H.tell(self, "care", { id = r.rider.id, item = "own", by = m.user })
 			end
 			return true
 		end
 		if self.plan.trip < self.tune.SHELF.PARK_FROM or m.item ~= "blanket" and m.item ~= "extinguisher" then
 			return false
 		end
-		local th = add(self, m.item)
+		th = add(self, m.item)
 		th.tool, th.ext = true, if m.item == "extinguisher" then m.itemId else nil
 		put(self, th, "shelf", n, nil, m.user)
 		told(self)
@@ -538,13 +537,7 @@ return function(H: any): any
 	local function gives(self: any, m: any, id: number): boolean
 		local r = self.riders[id]
 		local th = inPaw(self, m.user)
-		if
-			not r
-			or not th
-			or m.item ~= "thing"
-			or r.rider.costume
-			or not H.near(self, m, H.seatAt(self, r.seat), 5)
-		then
+		if not r or not th or r.rider.costume or not H.near(self, m, H.seatAt(self, r.seat), 5) then
 			return false
 		end
 		if r.alien then
@@ -556,7 +549,7 @@ return function(H: any): any
 			told(self)
 			H.carry(self, m, nil)
 			H.want(self, r, nil)
-			H.tell(self, "care", { id = id, item = "thing", by = m.user })
+			H.tell(self, "care", { id = id, item = "own", by = m.user })
 			self.stats.fooled = (self.stats.fooled or 0) + 1
 			return true
 		end
@@ -580,7 +573,7 @@ return function(H: any): any
 		else
 			calmed(self, r)
 		end
-		H.tell(self, "care", { id = id, item = "thing", by = m.user })
+		H.tell(self, "care", { id = id, item = "own", by = m.user })
 		return true
 	end
 	function Shelf.use(self: any, m: any, kind: string, n: number?): boolean?
@@ -592,9 +585,13 @@ return function(H: any): any
 			if not th then
 				return nil
 			end
-			kind, n = "own", th.id
+			kind, n = "pick", th.id
 		end
-		if kind ~= "own" and kind ~= "shelf" and kind ~= "back" then
+		if
+			kind ~= "shelf"
+			and not (kind == "pick" and byId(self, n))
+			and not (kind == "own" and inPaw(self, m.user))
+		then
 			return nil
 		end
 		local ok = n ~= nil
@@ -603,7 +600,7 @@ return function(H: any): any
 			and m.inside
 			and self.t - (self.ownAt[m.user] or -99) >= self.tune.SHELF.EVERY
 		if ok then
-			ok = if kind == "own"
+			ok = if kind == "pick"
 				then takes(self, m, n :: number)
 				elseif kind == "shelf" then puts(self, m, n :: number)
 				else gives(self, m, n :: number)
@@ -663,31 +660,32 @@ return function(H: any): any
 	function Shelf.bump(self: any)
 		jolt(self)
 	end
-	local function driving(self: any, dt: number)
+	-- the pedal at full speed. Hard is only when it stays down: a short go shakes nothing
+	function Shelf.brake(self: any)
+		self.brakeAt = self.t
+	end
+	local function braking(self: any)
 		local S = self.tune.SHELF
 		local m = self.driver and self.members[self.driver]
-		if not m or self.phase ~= "road" then
-			self.fastAt, self.swing, self.lastX = -99, 0, nil
-			return
-		end
-		if self.speed > S.FAST then
-			self.fastAt = self.t
-		elseif m.slow and self.speed <= S.SLOW and self.t - self.fastAt < S.BRAKE then
-			self.fastAt = -99
+		if not m or not m.slow or self.t - self.brakeAt > S.BRAKE then
+			self.brakeAt = -99
+		elseif self.speed <= S.SLOW then
+			self.brakeAt = -99
 			jolt(self)
 		end
-		-- how far across the road without letting go of the wheel
-		local was = self.lastX or self.x
-		local by = self.x - was
-		self.lastX = self.x
-		if self.speed <= S.FAST or math.abs(m.steer) < 0.5 or by * self.swing < 0 or math.abs(by) < 0.1 * dt then
-			self.swing = 0
+	end
+	-- right across the road within a moment: the same measure as for what rolls down the aisle
+	local function swerving(self: any, dt: number)
+		if self.driver and self.phase == "road" and self.speed > 35 then
+			self.swerved = math.max(0, self.swerved - dt * 0.6) + math.abs(self.x - self.lane)
+			if self.swerved > self.tune.SWERVE then
+				self.swerved = 0
+				jolt(self)
+			end
+		else
+			self.swerved = 0
 		end
-		self.swing += by
-		if math.abs(self.swing) >= S.TURN then
-			self.swing = 0
-			jolt(self)
-		end
+		self.lane = self.x
 	end
 	local function falling(self: any): boolean
 		local changed = false
@@ -809,13 +807,14 @@ return function(H: any): any
 			-- somebody holds something else now, however that came
 			if th.where == "paw" then
 				local m = self.members[th.by]
-				if not m or m.item ~= "thing" or m.itemId ~= th.id then
+				if not m or m.item ~= "own_" .. th.what or m.itemId ~= th.id then
 					drops(self, th, if m and m.inside and m.at then m.at else self.bus.IN)
 					changed = true
 				end
 			end
 		end
-		driving(self, dt)
+		braking(self)
+		swerving(self, dt)
 		changed = falling(self) or changed
 		changed = standing(self) or changed
 		if changed then

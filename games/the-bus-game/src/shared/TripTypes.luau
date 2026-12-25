@@ -51,7 +51,11 @@ export type Item =
 	| "nozzle"
 	| "can"
 	| "bag" -- a school bag from the wrong lap (Sim/Twist)
-	| "thing" -- something that belongs to a kid (Sim/Shelf)
+	| "own_kite" -- something that belongs to a kid (Sim/Shelf)
+	| "own_ring"
+	| "own_pack"
+	| "own_teddy"
+	| "own_satchel"
 export type ThingKind = "extinguisher" | "bag" | "lunchbox" | "umbrella" | "bell"
 -- what the kid in the costume may put into its bag. Never the last thing a rule needs
 export type Loot = "lamp" | "extinguisher" | "mug" | "blankets" | "can" | "thermos" | "bread" | "bell" | "spare"

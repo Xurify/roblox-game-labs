@@ -37,7 +37,7 @@ function CrewShelf.fetch(bot: any, trip: any, id: number, K: any)
 		if th.owner == id and (th.where == "shelf" or th.where == "floor") then
 			K.go(bot, spot(trip, th))
 			K.sleep(bot, 0.3)
-			K.act(bot, "use", "own:" .. th.id)
+			K.act(bot, "use", "pick:" .. th.id)
 			return
 		end
 	end
@@ -55,7 +55,7 @@ function CrewShelf.tasks(bot: any, trip: any, me: any, add: (string, any, number
 		K.go(bot, seat(id))
 		K.sleep(bot, 0.3)
 		if trip.riders[id] then
-			K.act(bot, "use", "back:" .. id)
+			K.act(bot, "use", "own:" .. id)
 		end
 	end
 	local function up()
@@ -73,10 +73,10 @@ function CrewShelf.tasks(bot: any, trip: any, me: any, add: (string, any, number
 		end
 		K.go(bot, at)
 		K.sleep(bot, 0.3)
-		K.act(bot, "use", "own:" .. th.id)
-		return K.me(bot).item == "thing" and K.me(bot).itemId == th.id
+		K.act(bot, "use", "pick:" .. th.id)
+		return th.where == "paw" and th.by == bot.user
 	end
-	if me.item == "thing" then
+	if string.sub(me.item or "", 1, 4) == "own_" then
 		for _, th in trip.own do
 			if th.id == me.itemId then
 				local r = th.owner and trip.riders[th.owner]

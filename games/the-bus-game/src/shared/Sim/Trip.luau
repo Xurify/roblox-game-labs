@@ -835,7 +835,7 @@ function Trip.crewList(self: Trip): { any }
 			animal = m.animal,
 			stripe = m.stripe,
 			item = m.item,
-			thing = if m.item == "extinguisher" or m.item == "thing" then m.itemId else nil,
+			thing = if m.item == "extinguisher" or string.sub(m.item or "", 1, 4) == "own_" then m.itemId else nil,
 			inside = m.inside,
 			active = self.t - m.last < self.tune.ACTIVE,
 			courage = math.floor(m.courage + 0.5),
@@ -870,7 +870,7 @@ function Trip.wheel(self: Trip, user: number?)
 end
 local function carry(self: Trip, m: Member, item: string?, id: number?)
 	m.item, m.itemId, m.burnt = item, id, nil
-	local seen = item == "extinguisher" or item == "thing"
+	local seen = item == "extinguisher" or string.sub(item or "", 1, 4) == "own_"
 	tell(self, "carry", { user = m.user, item = item, thing = if seen then id else nil })
 end
 
@@ -3412,7 +3412,7 @@ end
 
 -- ---------------------------------------------------------------- taking a kid by the hand (off the bus, to parents, to a seat)
 local FULL_ARMS: { [string]: boolean } =
-	{ give = true, down = true, wave = true, stop = true, heat = true, toss = true, seat = true, own = true }
+	{ give = true, down = true, wave = true, stop = true, heat = true, toss = true, seat = true, pick = true }
 local function take(self: Trip, m: Member, id: number)
 	local r = self.riders[id]
 	local canLeadAwake = r ~= nil and not r.alien and not r.want and not r.helps and self.t > r.busy

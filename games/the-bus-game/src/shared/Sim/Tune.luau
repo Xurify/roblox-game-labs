@@ -329,16 +329,15 @@ Tune.SHELF = {
 	-- The prompt at a shelf: its height over the board, how far it reaches, and its weight against the window right below it.
 	-- Whoever looks at the window means the window (tests/shelf.spec.luau)
 	PROMPT = { HIGH = 1, RANGE = 8.5, NEAR = -0.02 },
-	-- wild driving: from FAST to SLOW within BRAKE seconds, or so many lanes across in one go
-	FAST = 40,
+	-- wild driving: the pedal stays down from full speed to SLOW, within BRAKE seconds. Or Tune.SWERVE
 	SLOW = 24,
 	BRAKE = 0.6,
-	TURN = 1.3,
 	WOBBLE = 1.4, -- seconds everybody can see it coming
 	SHAKE_GAP = 8, -- between two that fall
 	CLAIM_AFTER = 8, -- the fake has sat for so long
 	CLAIM = 25,
 }
+Tune.SWERVE = 0.8 -- lanes across within a moment: that is steering hard
 
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }

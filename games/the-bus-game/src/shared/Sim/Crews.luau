@@ -316,7 +316,7 @@ local function fetch(self: Bot, item: string)
 		local th = CrewShelf.parked(trip, item)
 		Bot.go(self, bus.SHELVES[th.n] or th.at)
 		sleep(self, 0.3)
-		Bot.act(self, "use", "own:" .. th.id)
+		Bot.act(self, "use", "pick:" .. th.id)
 	else
 		Bot.go(self, if item == "blanket" then bus.BLANKETS.Position else bus.BROOM.Position)
 		sleep(self, 0.2)
