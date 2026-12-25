@@ -34,3 +34,5 @@ The numbers: how far it is filled, room (0 ducks, 1 upright), fire, a hole (1), 
     node scripts/outside/endless.mjs signs.js shots.json <folder with three.min.js> <folder for the pictures>
 
 `shots.json` names the cameras: `{ "all": { "from": [0, 0, 15], "at": [0, 0, 0], "fov": 40 } }`.
+
+- `paws.luau` + `paws.mjs`: my own two paws before the real wheel, with every thing, gesture and job. The real `Crew/Paws` runs.
