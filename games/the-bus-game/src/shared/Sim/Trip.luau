@@ -4480,6 +4480,24 @@ function Trip.test(self: Trip, what: string, value: any): boolean
 				break
 			end
 		end
+	elseif what == "class" then
+		-- every kid of one kind gets on, as many as there are seats, dressed as in Sim/Plan
+		local here: { [string]: boolean } = {}
+		for _, r in list(self) do
+			here[r.rider.kid] = true
+		end
+		local ids = {}
+		for kid, k in Town.KIDS do
+			if k.kind == value and not here[kid] then
+				table.insert(ids, kid)
+			end
+		end
+		table.sort(ids)
+		for _, kid in ids do
+			local n = tonumber(string.sub(kid, 5)) :: number
+			local rider = { id = 800 + n, kid = kid, kind = value, look = n * 7 + 3, home = Town.KIDS[kid].home }
+			board(self, { rider = rider, card = { id = rider.id, kid = kid } }, "walk")
+		end
 	elseif what == "sleeper" and self.phase == "road" then
 		-- the next stop is a home, and somebody who lives there is asleep
 		for i = math.max(self.leg, 1), #self.plan.legs - 1 do

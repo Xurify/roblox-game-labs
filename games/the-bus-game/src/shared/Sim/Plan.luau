@@ -66,6 +66,7 @@ local SHAPES: { [number]: { { string } } } = {
 }
 local HOUSE: { [string]: boolean } = { home = true, near = true, wave = true }
 Plan.MOST = 3 -- kids at one door
+Plan.BEDS = 7 -- so many of the kids from Lantern House ride on one trip; with all eleven a full bus of four players got two more
 
 -- which of the five shapes a trip has: a shuffled deck for every stage
 function Plan.shape(seed: number, trip: number): number
@@ -211,6 +212,9 @@ function Plan.make(o: Order): (any, any)
 	for _, home in sorted(free) do
 		rng:shuffle(free[home])
 	end
+	for _ = Plan.BEDS + 1, #free.lantern do
+		table.remove(free.lantern)
+	end
 	local function take(home: string): string?
 		return table.remove(free[home] or {})
 	end
@@ -231,8 +235,18 @@ function Plan.make(o: Order): (any, any)
 	end
 
 	-- The houses of today, in the order of the trip. Every trip of a stage has another shape. Every house of a trip belongs to
-	-- another kind of animal, and the next trip goes to the other house of that kind: nobody sees the same door twice in a row
+	-- another kind of animal, and the next trip goes to the other house of that kind: nobody sees the same door twice in a row.
+	-- A kind with a single house is visited every other trip at most, half of them on the even ones and half on the odd ones
 	local streets = Town.houses(kinds)
+	local single = 0
+	for _, kind in sorted(streets) do
+		if #streets[kind] == 1 then
+			single += 1
+			if (trip + o.seed + single) % 2 == 0 then
+				streets[kind] = nil
+			end
+		end
+	end
 	local n = if trip >= 4 then 4 else 3
 	local shape: { string } = SHAPES[n][Plan.shape(o.seed, trip)]
 	local today: { string } = {}

@@ -80,10 +80,11 @@ do
 	end
 end
 
--- figures: which kinds exist from which round of building on (docs/contract.md, "Rounds")
+-- figures: which kinds exist from which round of building on (docs/contract.md, "Rounds"). The shop asks Plan.ROUND too, and
+-- its second round is not built yet: so whoever is finished comes into the first row, and Plan.ROUND stays
 Town.ROUND = {
-	{ "hare", "fox", "hedgehog", "duckling" },
-	{ "mouse", "frog", "cat", "owl" },
+	{ "hare", "fox", "hedgehog", "duckling", "mouse", "frog", "cat", "owl" },
+	{},
 	{ "goldfish", "pufferfish", "seahorse" },
 }
 
