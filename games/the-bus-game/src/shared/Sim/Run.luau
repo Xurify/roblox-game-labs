@@ -71,6 +71,8 @@ export type Run = {
 	place: (Run, number, any) -> (),
 	step: (Run, number) -> { any },
 	begin: (Run, number) -> (),
+	show: (Run, string, number, number?, string?) -> boolean,
+	force: { id: string, n: number, lean: number?, choice: string? }?, -- the tester panel wants this step
 	strangers: (Run, boolean) -> (),
 	prepare: (Run) -> (),
 	testKeeps: (Run, number, string) -> (),
@@ -313,6 +315,12 @@ function Run.prepare(self: Run)
 		nikita = told.nikita,
 		stories = told.steps,
 		fakes = told.fakes,
+		force = self.force,
+		lean = told.lean,
+		choice = told.choice,
+		-- a sighting of the last trip can still be told to Marge
+		saw = if old and old.finished then (old :: any).saw else nil,
+		lastly = if old and old.finished then (old :: any).lastly else nil,
 		gift = self.gift,
 		keep = keeps(self),
 		dirt = dirtHere(self, all),
@@ -522,9 +530,39 @@ function Run.begin(self: Run, stage: number)
 	self.missing, self.friends, self.fuel = {}, {}, nil
 	self.trip.driver = nil
 	self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil
+	if stage == 1 and not self.force then
+		Stories.again(self.list, self.changed)
+	end
 	Run.prepare(self)
 	tell(self, "phase", { phase = "workshop", leg = 0, since = self.now })
 	all(self)
+end
+
+-- The tester panel: a trip on which this step of a story comes, and the bus is where it begins. Nobody's save changes until it is told
+function Run.show(self: Run, id: string, n: number, lean: number?, choice: string?): boolean
+	local step = Stories.step(id, n, choice)
+	if not step then
+		return false
+	end
+	local from = step.from or 2
+	self.force = { id = id, n = n, lean = lean, choice = choice }
+	for number = from, from + 26 do
+		-- the dock is there up to trip 10; trip 20 has its own decision
+		for _ = 1, if number == Stories.LAST then 0 else 14 do
+			Run.begin(self, (number - 1) // 5 * 5 + 1)
+			self.number = number
+			Run.prepare(self)
+			local tale = (self.trip :: any).tale
+			if tale and tale.id == id and tale.n == n then
+				self.force = nil
+				all(self)
+				self.trip:test("tale", nil)
+				return true
+			end
+		end
+	end
+	self.force = nil
+	return false
 end
 
 local function bolted(self: Run, id: string, by: number?)

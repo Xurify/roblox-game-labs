@@ -23,6 +23,7 @@ return function(H: any): any
 			or r.alien
 			or r.rider.costume
 			or r.copied
+			or H.actor(self, r)
 			or r.up
 		then
 			return

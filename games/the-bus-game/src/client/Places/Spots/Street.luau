@@ -1106,7 +1106,8 @@ function Street.carve(s: Set, colour: Color3, name: string)
 end
 
 -- ---------------------------------------------------------------- what moves
-function Street.pieces(colour: Color3, mark: string): { [string]: () -> MeshPart? }
+function Street.pieces(colour: Color3, name: string): { [string]: () -> MeshPart? }
+	local mark = name
 	local q = STYLE[shapeOf(mark)] or STYLE.candle
 	local list: { [string]: () -> MeshPart? } = {
 		Door = function()
@@ -1118,9 +1119,40 @@ function Street.pieces(colour: Color3, mark: string): { [string]: () -> MeshPart
 		end,
 	}
 	if mark == "daisy" then
+		function list.WalkieNika()
+			return Craft.piece("WalkieNika", "plain", function(b)
+				Walkie.carve(b, true)
+			end)
+		end
 		function list.Walkie()
 			return Craft.piece("Walkie", "plain", function(b)
 				Walkie.carve(b, false)
+			end)
+		end
+	end
+	if name == "mitten" then
+		-- the dock, seen from below: its posts, its boards against the light, and the lamp (Spots/Dock)
+		function list.Above()
+			return Craft.piece("Above", "wood", function(b)
+				for _, x in { 14, 21 } do
+					for i = 0, 2 do
+						b:box(v3(0.9, 37, 0.9), 0.16, cf(x, 18, 11 - i * 8), c(98, 74, 66))
+					end
+				end
+				for i = 0, 15 do
+					b:box(
+						v3(7.6, 0.4, 1.4),
+						0.08,
+						cf(17.5, 36.6, 13 - i * 1.5),
+						vary(c(150, 108, 82), 0.86 + hash(i, 3) * 0.24)
+					)
+				end
+				b:lathe({ v2(0, 34), v2(1.4, 34.4), v2(2.2, 35.4), v2(0, 35.8) }, 16, cf(9, 0, 2), c(176, 84, 70)) -- the boat
+			end)
+		end
+		function list.AboveLamp()
+			return Craft.piece("AboveLamp", "glow", function(b)
+				b:blob(v3(2.6, 2.6, 2.6), 3, nil, c(255, 214, 132))
 			end)
 		end
 	end
@@ -1164,6 +1196,18 @@ function Street.live(l: Live.Live)
 	elseif mark == "daisy" then
 		-- Elfi's own. Every evening it stands there and says nothing
 		l:set("Walkie", SILL)
+		local place = l :: any
+		function place.sill(me: any): Vector3
+			return me:at(SILL).Position + v3(0, 0.4, 0)
+		end
+		local town: any = l.plan and (l.plan :: any).town
+		if town and town.sill == 2 then
+			-- both of them, side by side: she has got the other one back and does not touch it
+			local other = l.pieces.WalkieNika
+			if other then
+				l:set("WalkieNika", SILL * cf(0.62, 0, 0.04) * ang(0, 0.3, 0))
+			end
+		end
 		l:light(v3(0, 26, 3.4), 20, 0.7)
 	elseif mark == "kite" then
 		-- the wind turns the sails, slowly and never quite evenly
@@ -1176,6 +1220,11 @@ function Street.live(l: Live.Live)
 				part.CFrame = me:at(cf(HUB) * ang(0, 0, turned)) * off
 			end)
 		end
+	end
+	if l.stop.level == "dive" and l.pieces.Above then
+		l:set("Above", CFrame.identity)
+		l:set("AboveLamp", cf(17, 41, -8))
+		l:light(v3(17, 33, -8), 40, 1.3, false, c(255, 220, 160))
 	end
 	l:people()
 end

@@ -34,7 +34,7 @@ Coins and stories are always kept. The number: `Trip 12`, and under it kids home
 **Starting again:** at the beginning of any stage your crew has reached (trip 1, 6, 11, 16, 21), with everybody on board, also somebody who is new.
 
 ## Something to reach, although it never ends
-The first time a crew gets to trip 20 they find the aliens' own school bus lying in the storm. The aliens you caught come out, and the crew decides by holding the same lever: **send them home**, or **let them stay** with real bus cards, as passengers from then on. Both are good. Then the photographs of your runs go by, and the next trip begins. Badges at trips 10, 25, 50 and 100.
+The first time a crew gets to trip 20 they find **the second bus** in the eye of the storm: one of ours, a year in the rain. The fakes you caught come out and help to mend it, their ship waits over the road, and the crew decides by holding the same lever: **bring them home** or **let them go** with the ship. Both are good, and Benno comes home in both (`kyuti-story.md`). Then the photographs of your runs go by, and the next trip begins. Badges at trips 10, 25, 50 and 100.
 
 ## How people talk
 - The game never stops for talk. No boxes to click away, no portrait screens. You hear it while you work.
@@ -46,6 +46,7 @@ The first time a crew gets to trip 20 they find the aliens' own school bus lying
 - Everything important is also visible. Somebody who reads nothing can play everything.
 
 ## Small stories
+The story of the game is `kyuti-story.md`: Nika's family, the ship, Greta. It goes first; these four fill the trips in between and use the same rules.
 Four of them, four or five steps each, one step on some trips, saved across runs. They start by themselves, take less than 15 s a step, can be ignored, and belong to the whole crew. If you miss a step, it comes again on a later trip. Finished ones make room for new ones, so more can be added with updates. Each ends with something you keep in the bus and a photograph.
 1. **The alien with the worst disguise.** It comes back again and again, each time in a new one. Grab it as always, or let it ride.
 2. **The hare and the snow fox** from Lantern House.

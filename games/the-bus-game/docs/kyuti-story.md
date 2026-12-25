@@ -56,7 +56,7 @@ The player must never wonder whether they are real. The joke, and later the stin
 - Early fakes stay strange and funny. Who they are becomes clear slowly, from about trip 8 on.
 
 ## The dock
-![Lana and Nika on the dock; a drawing of our models, not from Studio](pictures/kyuti/dock.jpg)
+![Lana and Nika on the dock; a drawing of our models, not from Studio](pictures/kyuti/dock-idea.jpg)
 
 A wooden walkway from the road out over the lake, on posts, with a rope at the side, a lamp at its end and a small boat. A bench, a mailbox with the Kyutis' house number, a row of little hooks for bowls. The water at its end glows a little: the Kyutis' windows, far down.
 - **Trips 1 to 10:** the bus stops at the dock. Nika's mother comes up to her shoulders and waits. Lana puts on her bowl here.
@@ -145,3 +145,29 @@ We take: people come back, wishes are optional, kindness and curiosity tell you 
 - `act_lever_home` and `act_lever_stay` in `Words` keep their two sides; their words change.
 - The five steps moved earlier than in the first version, so that most players meet Lana.
 - `feat/bus-stories` (#48) has the system: one step per trip, missed steps come back, saved per crew.
+
+## What is built (2026-12-25)
+Seen in our own drawings and in simulated crews. **Nobody has seen it in Studio, played it or listened to it.**
+| Part | Built |
+|---|---|
+| The dock | Trips 1 to 10, on trip 1 always, later on about two of three trips. Nika's mother in the water, Lana with Nika's bowl. From trip 11 its lamp is seen from below |
+| Lana's five favors | All five. The dark house is lit afterwards |
+| Nika, Elfi, Josie | Three talks beside her, the fork, both days, both songs, both endings. On other trips Josie's version grows and Elfi answers later |
+| Sightings | All five, the ship and its pilot, telling Marge, the boss or June |
+| Greta | Three requests |
+| Trip 20 | The second bus, caps and cards, the two levers, the call to Benno, the burned ring, Benno's door from trip 21 |
+| The back box | Blanket and window. The clumsy fake hums |
+| Saves | Crews that chose the old "home" or "stay" keep it |
+
+![The second bus](pictures/kyuti/wreck-front.jpg)
+![The ship over the road, second sighting](pictures/kyuti/sky2.jpg)
+
+## Not built, or different from the text above
+- Marge's rule, *Nobody stays at a dark door*, does not hang on her wall yet.
+- No new sounds. The song, the crackle and the ship use sounds we have.
+- The hum from the box is only there while a fake is in it.
+- The steps come when the trip allows it, so later than "from trip": in 60 simulated careers the talks came on about trips 8, 10 to 12 and 13 to 14, the fork about 16, the song about 22, the end about 25, and all steps were told by about trip 45.
+- Not every trip has room for the Kyutis' own stop. Then the kids of a road step sleep over at a friend's house, and their cards say so.
+- Nikita, Ira and Tessa and Mrs. Park come later than before. The boss asks about Nikita on trip 40 at the latest (was 20).
+- Nikita does not remember a word of the school song yet.
+- The farm, the fifth sighting and the kids going up into the ship are drawn and tested only outside Studio.

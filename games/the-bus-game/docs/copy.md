@@ -5,7 +5,7 @@ Every word a player reads or hears in The Bus Game. Matches `design.md`, `story.
 Word rules used throughout:
 - American English on screen (`color`, `tire`, `gas`, `hood`, `curb`, `candy`).
 - Routine lines stay plain and warm so real jokes and strange moments stand out.
-- Spoken voice: everybody real (kids, fish kids, families, Marge, Lou, Arthur Cole, June, Ira, Tessa, Rory, Albert Doyle, Mrs. Park, the kid in the costume) speaks with contractions and the way people talk out loud. ONLY aliens, Nikita, the false boss, the Tapper, the Substitute, and the Hitchhiker's sign never contract.
+- Spoken voice: everybody real (kids, fish kids, families, Marge, Lou, Arthur Cole, June, Ira, Tessa, Rory, Albert Doyle, Mrs. Park, the kid in the costume) speaks with contractions and the way people talk out loud. ONLY fakes, Nikita, the false boss, the Tapper, the Substitute, and the Hitchhiker's sign never contract.
 - Speech bubbles (kids, fish kids, aliens, families, the boss, talking dangers): at most 8 words.
 - Radio lines (dispatcher) and mechanic lines: aim for 6 to 10 words (at most 14 words), one fact per line, at most 2 lines in a row.
 - Shift report remarks (`rep_*`): at most 8 words, always about something that really happened, never an insult.
@@ -169,9 +169,18 @@ Word rules used throughout:
 | act_lever_sub | prompt | submarine lever | Dive |
 | act_lever_up | prompt | submarine lever, back to the top | Surface |
 | act_lever_wings | prompt | wings lever | Wings |
-| act_lever_home | prompt | trip 20, the lever on the left | Send them home |
-| act_lever_stay | prompt | trip 20, the lever on the right | Let them stay |
+| act_lever_home | prompt | trip 20, the lever on the left | Bring them home |
+| act_lever_stay | prompt | trip 20, the lever on the right | Let them go |
 | act_story_give | prompt | a battery for Ira, the buttons for Mrs. Park | Give |
+| act_story_clasp | prompt | the dock, Lana's bowl | Close the clasp |
+| act_story_tape | prompt | Lana's cracked bowl | Tape it |
+| act_story_hang | prompt | the picture the Kyutis drew | Hang it up |
+| act_story_lamp | prompt | the dark door | Hold the lamp |
+| act_story_proof | prompt | what a fake has lost, beside Greta | Pick it up |
+| act_story_drawing | prompt | Greta's notebook | Look |
+| act_story_back | prompt | beside Nika, on her one paw | Give it back |
+| act_story_keep | prompt | beside Nika, on her other paw | Keep it |
+| act_story_tell | prompt | at Marge, the boss or June, after a sighting | Tell them |
 | act_aloft | prompt | kid floating under the ceiling | Pull down |
 | act_mend | prompt | broken school bus of the fakes | Fix |
 | act_cork | prompt | leak in boat or sub | no text |
@@ -1135,6 +1144,9 @@ A fake that copies one of them says the same lines, so none of them has a contra
 | k_josie_03 | Josie | any road, beside Elfi | My sister is the loud one. |
 | k_josie_04 | Josie | any road, beside Elfi | Elfi gets the window. She called it. |
 | k_josie_05 | Josie | any road, without Elfi | I am saving this seat for Elfi. |
+| k_elfi_07 | Elfi | after Nika has given it back | She had it. Everybody saw it. |
+| k_josie_06 | Josie | after the first talk with Nika | Nika steals things. Elfi told me. |
+| k_josie_07 | Josie | after the third one | That is why Benno is gone. |
 
 ---
 
@@ -2146,34 +2158,145 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 
 ---
 
-## 11. Trip 20: the aliens' broken school bus
+## 10b. Nika's family, the aliens and Greta
+
+The story is `kyuti-story.md`; when each line comes is in `Sim/Kyuti.luau`. In these steps the kids are real, so they may use contractions. At most 8 words. Nobody explains anything.
+
+### Lana, five favors
+
+Each starts by itself and can be ignored. A missed one comes back.
+
+| id | who | when | line |
+|---|---|---|---|
+| ky_lana_01 | Lana | 1, the dock: she shows her bowl | It says Nika. It was hers first. |
+| ky_lana_02 | Lana | 1, somebody has closed the clasp | Thanks. It always sticks. |
+| ky_lana_03 | Lana | 2, a road, a dark house ahead | Can you go slow here? |
+| ky_lana_04 | Lana | 2, the driver has slowed down | That was my house. |
+| ky_lana_05 | Lana | 3, a bump | My bowl! |
+| ky_lana_06 | Nika | 3, holds it together | I've got it. Somebody bring tape. |
+| ky_lana_07 | Lana | 3, taped | Now it has a stripe. |
+| ky_lana_08 | Lana | 4, the drawing on her lap | We drew everybody. |
+| ky_lana_09 | Lana | 4, it hangs on the wall | The chair's for whoever comes next. |
+| ky_lana_10 | Lana | 5, the stop beside the dark house | Wait for me. I brought a lamp. |
+| ky_lana_11 | Lana | 5, the lamp hangs on its door | For the next kid. |
+
+### Nika and the walkie-talkie
+
+Three talks beside her, the fork, what follows. "Give" and "keep": what she answers to that advice.
+
+| id | who | when | line |
+|---|---|---|---|
+| ky_nika_01 | Nika | talk 1 | Elfi wants this back. |
+| ky_nika_02 | Nika | talk 1, give | Maybe. I don't want to fight anymore. |
+| ky_nika_03 | Nika | talk 1, keep | It was a present. From her. |
+| ky_nika_04 | Nika | talk 2 | Hers just sits there every evening. |
+| ky_nika_05 | Nika | talk 2, give | Maybe she wants to talk, too. |
+| ky_nika_06 | Nika | talk 2, keep | If I give it back, I'm the thief. |
+| ky_nika_07 | Nika | talk 3 | We used to talk until dinner. |
+| ky_nika_08 | Nika | talk 3, give | I'd rather have her than this. |
+| ky_nika_09 | Nika | talk 3, keep | It's all I have left of us. |
+| ky_fork_01 | Nika | the fork, she wants to give it back | Take the farm road. I'll give it back. |
+| ky_fork_02 | Nika | the fork, she wants to keep it | Don't turn. I'm keeping it. |
+| ky_fork_03 | Nika | the fork, the crew was split | I can't decide. You drive. |
+| ky_fork_04 | Nika | the driver turns against her wish | Hey, I said don't turn. |
+| ky_fork_05 | Nika | the driver drives on against her wish | That was the turn. |
+| ky_farm_01 | Elfi | given back, at the farm | See? She had it. |
+| ky_farm_02 | Josie | given back, at the farm | I knew it. You never lie. |
+| ky_ride_01 | Nika | kept, on the bus | You gave it to me. |
+| ky_ride_02 | Elfi | kept | Did not! You took it! |
+| ky_ride_03 | Josie | kept | Elfi never lies! |
+| ky_ride_04 | Elfi | kept: she stops in the middle of the word | I never gave y... |
+| ky_song_01 | Nika | kept, a storm: hers hums | Elfi. Listen. |
+| ky_song_02 | Elfi | both ways: she knows who hums | Benno? |
+| ky_told_01 | Elfi | both ways, to Josie | Josie? I told you wrong. |
+| ky_told_02 | Elfi | kept | I sent him to the other bus. |
+| ky_told_03 | Elfi | given back: she puts one in Nika's lap | I gave it to you. |
+| ky_benno_01 | Elfi | the farm, trip 21 or later | You're late. |
+| ky_benno_02 | Benno | right after that | I took the other bus. |
+
+### Greta's notebook
+
+She asks somebody who has seen it, too.
+
+| id | who | when | line |
+|---|---|---|---|
+| ky_greta_01 | Greta | 1, a button lies beside her | Don't step on that. It's evidence. |
+| ky_greta_02 | Greta | 1, she has it | Five holes. Nobody makes those. |
+| ky_greta_03 | Greta | 2, a road | Lights off. Count to five. |
+| ky_greta_04 | Greta | 2, the ship has blinked back | They said hi. |
+| ky_greta_05 | Greta | 3, her drawing | I drew what we saw. |
+| ky_greta_06 | Greta | 3, the last page | That's last year's class. Look closer. |
+
+### The five sightings, and who does not believe them
+
+`ky_tell_*`: one of the crew has told it. Marge takes longer every time. After Trip 20 she says nothing and pours a cocoa.
+
+| id | who | when | line |
+|---|---|---|---|
+| ky_sky_01 | a kid | 1, a second moon | That's just the moon. |
+| ky_sky_02 | Arthur Cole | 3, the ship over the road | Weather balloon. Keep driving. |
+| ky_sky_03 | a kid | 4, the face at the window | What? Where? |
+| ky_sky_04 | Marge Novak | 5, counts at the school | Seven, eight, nine... nine? |
+| ky_tell_m1 | Marge Novak | told of the 1st | Sure you did, hon. |
+| ky_tell_m2 | Marge Novak | told of the 2nd | Mm-hm. Get some sleep. |
+| ky_tell_m3 | Marge Novak | told of the 3rd | It blinked at you. Okay. |
+| ky_tell_m4 | Marge Novak | told of the 4th | What kind of cap? |
+| ky_tell_m5 | Marge Novak | told of the 5th | I counted nine. I had eight. |
+| ky_tell_b1 | Arthur Cole | told | Fog. Write down fog. |
+| ky_tell_b2 | Arthur Cole | told | Balloons. The town's full of them. |
+| ky_tell_b3 | Arthur Cole | told | You need a day off. |
+| ky_tell_j1 | June Patel | told | Wind. |
+| ky_tell_j2 | June Patel | told | Raccoons, probably. |
+| ky_tell_j3 | June Patel | told | You want a receipt for that? |
+
+### What the town says instead
+
+Now and then, from Trip 4 on, on a road where nothing else is, or at the gas station.
+
+| id | who | when | line |
+|---|---|---|---|
+| rad_town_01 | Marge Novak | radio | Folks say they moved away. All of them. |
+| rad_town_02 | Marge Novak | radio | Kids run off. That's what the paper said. |
+| rad_town_03 | Marge Novak | radio | Aliens, my caller says. I hung up. |
+| jun_town_01 | June Patel | gas station | Those kids? Moved to the coast, I heard. |
+| jun_town_02 | June Patel | gas station | Ran off with a circus. Somebody said. |
+| jun_town_03 | June Patel | gas station | Nobody talks about that bus, sweetie. |
+
+---
+
+## 11. Trip 20: the second bus
 
 ### Sequence
 
-1. **The discovery (first time a crew reaches Trip 20):** Near the end of Trip 20, while the storm lifts houses into the air and shifts the water, Marge calls over the radio (`t20_rad_01`, `t20_rad_02`). Caught in the storm ahead lies a small, crooked yellow school bus with no wheels and soft green seats.
-2. **The box opens:** The Lost and Found lid lifts from the inside. Every alien the crew caught hops out, plus Nikita in his cardboard cap giving one neat salute. They crowd the windscreen staring at their broken bus. One small alien holds up a crumpled drawing of a flying bus.
-3. **The choice:** Two levers drop from the overhead rail above the windscreen. With more than one player, everybody must hold the same lever together for 3 seconds. No menu appears.
-4. **Choice A, Send them home:** The crew hooks the winch to the little bus. Both buses rev into the wind. Short green wings unfold from the alien bus, it lifts out of the storm, flashes its headlights twice, and rises through the clouds.
-5. **Choice B, Let them stay:** The bus door opens. The crew stamps real paper bus cards and hands one to each alien. They climb into the regular seats, buckle up, and press their new cards proudly against the glass. From then on, they ride on later trips as proper passengers with real stops.
-6. **Straight into Trip 21:** Photographs of your runs pass across the screen. Then Marge speaks the handoff line over the radio, and Trip 21 begins without stopping.
+Since 2026-12-25 it is not the fakes' own bus any more: `kyuti-story.md`, "Trip 20", wins over older texts.
+1. **The second bus.** Near the end of Trip 20 Marge calls over the radio (`t20_rad_01`, `t20_rad_02`). In the eye of the storm stands one of our buses, the same model, a year in the rain, a nine on it. Behind its windows hang caps in the right colors and real cards with faces.
+2. **Fix it.** Three things, one hold each: a lamp, a wheel, a hole in the side. The fakes help, slowly.
+3. **The ship** comes down over the road and waits, in full view. Two levers drop from the ceiling. With more than one player everybody holds the same one for 3 seconds. No menu.
+4. **Bring them home** (left): they get their cards back and get on our bus; on later trips one or two ride along as themselves. **Let them go** (right): they wave to the ship and go up in its light.
+5. In both somebody calls Benno (`t20_call_01` to `t20_call_03`), and he comes with us. On the next trip that has the farm on its way he walks to his door.
+6. On the morning after there is a round burned ring in the grass. The boss: "Kids."
 
 ### Trip 20 lines and lever labels
 
 | id | who | when | line |
 |---|---|---|---|
-| t20_rad_01 | Marge Novak | spotting alien bus on Trip 20 | Hold on. Another yellow bus is down ahead. |
-| t20_rad_02 | Marge Novak | spotting alien bus (line 2) | That's the fakes' school bus. Help them fix it. |
+| t20_rad_01 | Marge Novak | spotting alien bus on Trip 20 | There's a bus down ahead, in the storm. |
+| t20_rad_02 | Marge Novak | spotting alien bus (line 2) | That's one of ours. Number nine. Go on, fix it. |
 | t20_aln_01 | alien | Lost and Found opens | Hey, that is our bus over there! |
-| t20_aln_02 | alien | looking at broken bus | Our driver is going to be mad. |
-| t20_aln_03 | alien | holding crumpled card | Sorry we borrowed the dry paper cards. |
-| t20_lev_home | lever | left overhead lever | Send them home |
-| t20_lev_stay | lever | right overhead lever | Let them stay |
+| t20_aln_02 | alien | looking at broken bus | Our driver did not wait. |
+| t20_aln_03 | alien | holding crumpled card | This card has my face on it. |
+| t20_lev_home | lever | left overhead lever | Bring them home |
+| t20_lev_stay | lever | right overhead lever | Let them go |
 | t20_lev_wait | prompt | one player holding lever alone | Hold together |
 | t20_end_a1 | alien | Choice A, bus lifting off | Bye! Keep the spare mittens! |
 | t20_end_a2 | alien | Choice A, waving from window | We will bring back your bucket! |
 | t20_end_b1 | alien | Choice B, holding real card | Look, my name is spelled right. |
 | t20_end_b2 | alien | Choice B, buckling seat belt | I get the window seat next trip. |
 | t20_rad_next | Marge Novak | after photos, rolling straight into Trip 21 | Good call, crew. Trip twenty-one starts right now. |
+| t20_call_01 | Nika, on the walkie-talkie | only when she has kept hers | Benno? Elfi's here, too. |
+| t20_call_02 | Elfi, on the walkie-talkie | right after the lever | Benno? Take our bus. |
+| t20_call_03 | Benno | his whole answer | Okay. |
+| t20_boss | Arthur Cole | first road of Trip 21, the burned ring | Kids. |
 
 ### Captions for photographs of your runs (at most 4 words)
 
@@ -2191,6 +2314,8 @@ Each story runs five steps across trips, saved across runs. Missing a step simpl
 | cap_run_10 | caption | Story 4 photo | Bye, little pinecone. |
 | cap_run_11 | caption | Trip 20 Choice A photo | They waved back. |
 | cap_run_12 | caption | Trip 20 Choice B photo | Full bus tomorrow. |
+| cap_run_31 | caption | Trip 20, they went with the ship | They blinked first. |
+| cap_run_32 | caption | Trip 20, we brought them home | One year late. Home. |
 | cap_run_13 | caption | Workshop photo | Lou's prized green lump. |
 
 ---

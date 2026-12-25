@@ -201,29 +201,32 @@ return function(t)
 			end
 		)
 	end
-	t.test("the little bus always flies home, with help or without, and nobody drives off before", function()
-		for players = 1, 4 do
-			for _, style in { "careful", "careless" } do
-				local seen, flies, mended, left = false, false, 0, nil
-				local r = play(table.create(players, style), 900 + players * 7, 1, 20, function(e, run)
-					local topic, d = e[1], e[2]
-					if topic == "wreck" then
-						seen = true
-						flies = flies or d.step == "flies"
-						mended += if d.step == "mended" then 1 else 0
-					elseif topic == "phase" and d.phase == "road" and seen and not left then
-						left = flies
+	t.test(
+		"the second bus: the ship leaves or the kids get on, with help or without, and nobody drives off before",
+		function()
+			for players = 1, 4 do
+				for _, style in { "careful", "careless" } do
+					local seen, flies, mended, left = false, false, 0, nil
+					local r = play(table.create(players, style), 900 + players * 7, 1, 20, function(e, run)
+						local topic, d = e[1], e[2]
+						if topic == "wreck" then
+							seen = true
+							flies = flies or d.step == "flies" or d.step == "stays"
+							mended += if d.step == "mended" then 1 else 0
+						elseif topic == "phase" and d.phase == "road" and seen and not left then
+							left = flies
+						end
+						_ = run
+					end)
+					if r.trips >= 1 then
+						t.ok(seen and flies, "nothing was decided")
+						t.eq(mended, 3)
+						t.eq(left, true, "they drove off before")
 					end
-					_ = run
-				end)
-				if r.trips >= 1 then
-					t.ok(seen and flies, "it stayed on the grass")
-					t.eq(mended, 3)
-					t.eq(left, true, "they drove off before it flew")
 				end
 			end
 		end
-	end)
+	)
 	t.test("28 days in the air: pay is fair, never below zero, and it does not run away", function()
 		-- what trips 16 to 20 pay beside trips 6 to 10, which are the same trips on the water
 		local function pays(trip, seed)

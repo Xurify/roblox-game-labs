@@ -195,6 +195,7 @@ local function piece(H: any): any
 			and not r.rider.costume
 			and not r.page
 			and not r.picture
+			and not H.actor(self, r)
 			and self.t > r.busy + 4
 			and not self.bus.SEATS[r.seat].upper
 			and (not r.alien or r.alien.mode == "kid" and self.plan.trip >= self.tune.DRAW_FAKES)

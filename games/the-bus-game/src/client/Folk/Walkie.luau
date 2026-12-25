@@ -153,7 +153,16 @@ function Walkie.song(where: () -> Vector3?, voice: string)
 end
 
 -- ---------------------------------------------------------------- in somebody's paws
-export type Held = { how: string, nika: boolean, at: CFrame?, noise: number, dt: number? }
+export type Held = {
+	how: string,
+	nika: boolean,
+	lean: number?,
+	side: number?,
+	shown: number?,
+	at: CFrame?,
+	noise: number,
+	dt: number?,
+}
 -- what the paws do. Comes after the wish and the small things, so it wins over both
 function Walkie.hold(self: any, P: any, dt: number, sh: Vector3)
 	local r: Held = self.radio
@@ -162,7 +171,15 @@ function Walkie.hold(self: any, P: any, dt: number, sh: Vector3)
 	if r.how == "hands" then
 		-- shows it: both paws open below it, looks down at it and up at you
 		local y = sh.Y - 0.32 + 0.015 * sin(t * 2)
-		P.L, P.R = v3(-0.17, y, -0.82), v3(0.17, y, -0.82)
+		-- lean, -1 to 1: close to its own scarf, or held out to you
+		local lean = r.lean or 0
+		r.shown = (r.shown or 0) + (lean - (r.shown or 0)) * (1 - exp(-dt * 4))
+		local out: number = r.shown or 0
+		local reach = -0.82 - 0.22 * math.max(0, out) + 0.34 * math.max(0, -out)
+		local across = 0.42 * (r.side or 0) * math.max(0, out)
+		P.yaw += -0.5 * (r.side or 0) * math.max(0, out)
+		y += 0.24 * math.max(0, -out) + 0.16 * math.max(0, out)
+		P.L, P.R = v3(-0.17 + across, y, reach), v3(0.17 + across, y, reach)
 		P.bow -= 0.05
 		P.browUp = 0.5
 		if (t + self.n) % 5 < 2.6 then

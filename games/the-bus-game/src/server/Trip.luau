@@ -661,9 +661,18 @@ function Trip.testing(player: Player, what: any, value: any)
 	elseif what == "untell" then
 		for _, o in run.list do
 			o.data.stories, o.data.nikita, o.data.fakes = {}, nil, nil
+			o.data.lean, o.data.choice = 0, nil
 			run.changed(o.user, o.data)
 		end
 		again()
+	elseif what == "step" and type(value) == "string" then
+		-- "nika 4 -3": the step, what she leans to, and what was decided before
+		local q = string.split(value, " ")
+		m.data.trips = math.max(1, m.data.trips)
+		run:show(q[1], tonumber(q[2]) or 1, tonumber(q[3]), q[4])
+		for _, o in run.list do
+			run:hello(o.user)
+		end
 	elseif what == "story" or what == "fakes" then
 		m.data.trips = math.max(1, m.data.trips)
 		if what == "fakes" and run.trip.plan.trip ~= 20 then

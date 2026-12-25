@@ -57,6 +57,9 @@ local KINDS: { [string]: string } =
 local function which(stop: Stop): (string, string)
 	if stop.kind == "home" then
 		local home = stop.home or "fam_01"
+		if home == "fam_16" and stop.level ~= "dive" then
+			return "Dock", home -- on land the Kyutis have a dock, their house is down there
+		end
 		return HOMES[home] or "Hares", home
 	end
 	return KINDS[stop.kind] or "Shelter", if stop.kind == "lantern" then "lantern" else stop.kind
@@ -78,13 +81,14 @@ local busy: { [string]: boolean } = {}
 
 local function carve(stop: Stop): Shapes?
 	local name, id = which(stop)
-	while busy[id] do
+	local key = if name == "Dock" then "dock" else id
+	while busy[key] do
 		task.wait()
 	end
-	if shapes[id] or not SPOTS[name] then
-		return shapes[id]
+	if shapes[key] or not SPOTS[name] then
+		return shapes[key]
 	end
-	busy[id] = true
+	busy[key] = true
 	local since = os.clock()
 	local ok, err = pcall(function()
 		local spot = (require :: any)(SPOTS[name])
@@ -114,7 +118,7 @@ local function carve(stop: Stop): Shapes?
 				end
 			end
 		end
-		shapes[id] = {
+		shapes[key] = {
 			parts = made.parts,
 			pieces = pieces,
 			spot = spot,
@@ -126,11 +130,11 @@ local function carve(stop: Stop): Shapes?
 			solid = if spot.steps then table.move(spot.steps, 1, #spot.steps, #boxes + 1, boxes) else boxes,
 		}
 	end)
-	busy[id] = nil
+	busy[key] = nil
 	if not ok then
 		warn("[Places] " .. id .. ": " .. tostring(err))
 	end
-	return shapes[id]
+	return shapes[key]
 end
 
 -- the list comes with the plan of a trip; without one there is nothing to make yet
@@ -169,7 +173,9 @@ function Places.new(kit: Kit, stop: Stop, plan: TripTypes.Plan?): any
 		end
 	end
 	live:gather()
-	live:ledge((BusPlan.SINK :: { [string]: number })[stop.level])
+	if not (s and s.spot.flat) then
+		live:ledge((BusPlan.SINK :: { [string]: number })[stop.level])
+	end
 	model.Parent = kit.parent
 	if s and (stop.level == "dry" or stop.level == "air") then
 		Solid.add(model, Live.FRAME, s.solid)

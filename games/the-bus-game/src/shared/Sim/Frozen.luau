@@ -34,6 +34,7 @@ return function(H: any): any
 				and not r.helps
 				and not r.rider.costume
 				and not r.rove
+				and not H.actor(self, r)
 		end
 		local kids = H.list(self, function(r: any)
 			return quiet(r) and not r.blanket and not (self.on.panel and H.panel.warm(self, self.bus.SEATS[r.seat].row))

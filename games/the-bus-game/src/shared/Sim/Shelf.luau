@@ -160,7 +160,7 @@ return function(H: any): any
 			local d = if n == (if own % 2 == 1 then own + 1 else own - 1)
 				then -1
 				else H.flat(H.seatAt(self, n), H.seatAt(self, own))
-			if n ~= own and not taken and d < far then
+			if n ~= own and not taken and not H.promised(self, n) and d < far then
 				best, far = n, d
 			end
 		end
@@ -271,7 +271,7 @@ return function(H: any): any
 		end
 		local id = r.rider.id
 		local changed: boolean = false
-		local what = self.deal[id]
+		local what = if H.actor(self, r) then nil else self.deal[id]
 		self.deal[id] = nil
 		if what then
 			comes(self, add(self, what, r.rider.kid, r.rider.home), r)
@@ -688,7 +688,7 @@ return function(H: any): any
 			local stands = under[r.seat] ~= nil and not r.up and not r.arms
 			if stands then
 				for _, n in H.openSeats(self) do
-					local mine = false
+					local mine = H.promised(self, n)
 					for _, m in self.members do
 						mine = mine or m.seat == n
 					end

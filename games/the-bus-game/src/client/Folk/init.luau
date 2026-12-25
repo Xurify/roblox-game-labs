@@ -1222,7 +1222,8 @@ function Folk.card(self: any, model: Model?, side: number?, to: (() -> Vector3?)
 	end
 end
 
-function Folk.walkie(self: any, how: string?, nika: boolean?)
+-- lean, only for "hands": -1 close to its own scarf, 1 held out to somebody on that side (-1 left, 1 right)
+function Folk.walkie(self: any, how: string?, nika: boolean?, lean: number?, side: number?)
 	local r = self.radio
 	if not how or r and r.nika ~= (nika == true) then
 		self:drop("walkie")
@@ -1231,21 +1232,31 @@ function Folk.walkie(self: any, how: string?, nika: boolean?)
 	if not how then
 		return
 	elseif self.radio then
-		self.radio.how = how
+		self.radio.how, self.radio.lean, self.radio.side = how, lean, side
 		return
 	end
-	self.radio = { how = how, nika = nika == true, noise = 0 }
+	self.radio = { how = how, nika = nika == true, noise = 0, lean = lean, side = side }
 	local part, off = Goods.part(if nika then "walkie_nika" else "walkie")
 	if part and self.radio and not self.gone then
 		self:drop("walkie") -- asked twice while it was being carved
 		self:add(part, "walkie", off)
 	end
 end
+-- the Buckley sisters hold paws (Kids/Cow), if they sit side by side
+function Folk.paws(self: any, seconds: number)
+	self.pawsTill = self.t + seconds
+end
 function Folk.crackle(self: any)
 	if self.radio then
 		self.radio.noise = 0.8
 		Walkie.crackle((self.J.walkie or self.root).Position)
 	end
+end
+-- the same without anybody who holds it: on a window sill, or behind a paw
+function Folk.humAt(at: Vector3, voice: string)
+	Walkie.song(function(): Vector3?
+		return at
+	end, voice)
 end
 -- somebody at the other end hums: voice = what animal that is
 function Folk.hums(self: any, voice: string)

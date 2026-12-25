@@ -32,6 +32,7 @@ return function(H: any): any
 				and not r.arms
 				and not r.helps
 				and not r.page -- it draws
+				and not H.actor(self, r)
 				and not r.rider.costume
 				and not self.bus.SEATS[r.seat].upper
 				and self.t > r.busy + 1

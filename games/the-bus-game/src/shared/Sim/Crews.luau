@@ -11,7 +11,9 @@ local Mess = require("./Mess")
 local Papers = require("./Papers")
 local Profile = require("./Profile")
 local Rng = require("./Rng")
+local Kyuti = require("./Kyuti")
 local Run = require("./Run")
+local Stories = require("./Stories") :: any
 
 local Crews = {}
 
@@ -88,6 +90,7 @@ type Task = { key: string, at: any, value: number, most: number?, pair: boolean?
 local Bot = {}
 Bot.__index = Bot
 export type Bot = {
+	tales: boolean?,
 	run: Run.Run,
 	user: number,
 	style: Style,
@@ -1611,7 +1614,46 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		end)
 	end
-	-- trip 20: the broken bus of the fakes
+	-- the stories: they do what is asked, and sit down beside Nika
+	local story = (trip :: any).story
+	if story and story.ask and (people > 1 or self.tales) then
+		local ask = story.ask
+		local job = if ask == "talk"
+			then nil
+			elseif ask == "visit" then "ride"
+			elseif ask == "slow" or ask == "fork" or ask == "left" or ask == "dark" then nil
+			else ask
+		if ask == "talk" and not story.said[self.user] then
+			for _, r in trip.riders do
+				if r.rider.kid == "kid_53" then
+					local beside = if r.seat % 2 == 1 then r.seat + 1 else r.seat - 1
+					local at = bus.SEATS[beside].at.Position
+					add("story", at, 8.5, function()
+						Bot.go(self, at, 2)
+						Bot.act(self, "use", "seat:" .. beside)
+						sleep(self, 0.8)
+						-- friends disagree now and then
+						Bot.act(self, "use", if self.rng:chance(0.5) then "story:give" else "story:keep")
+						sleep(self, 1.6)
+						Bot.act(self, "use", "stand")
+					end, 1)
+				end
+			end
+		elseif ask == "dark" and trip.lit then
+			add("story", bus.LIGHT_SWITCH.Position, 8.5, function()
+				Bot.go(self, bus.LIGHT_SWITCH.Position)
+				Bot.act(self, "use", "switch")
+			end, 1)
+		elseif job then
+			local at = Stories.where(trip, ask)
+			add("story", at, 8.5, function()
+				Bot.go(self, at, 5)
+				Bot.act(self, "use", "story:" .. tostring(job))
+				sleep(self, 0.4)
+			end, 1)
+		end
+	end
+	-- trip 20: the second bus
 	local wreck = (trip :: any).wreck
 	if wreck and wreck.step == "choose" and phase == "stop" then
 		-- they pull along with whoever has a paw on a lever already
@@ -1758,6 +1800,13 @@ local function driving(self: Bot): (number, boolean)
 		end
 	end
 	slow = CrewShelf.ease(self, trip, slow)
+	local story = (trip :: any).story
+	local ask = story and story.ask
+	if ask == "slow" then
+		slow = true
+	elseif ask == "left" or ask == "fork" and Kyuti.wish((trip :: any).lean) ~= "keep" then
+		return -0.6, slow
+	end
 	local s = math.clamp((to - trip.x) * 4, -1, 1)
 	return if math.abs(s) < 0.15 then 0 else s, slow
 end
@@ -1951,6 +2000,7 @@ export type Order = {
 	sample: any,
 	seed: number,
 	styles: { string },
+	tales: boolean?, -- somebody who is alone gets up from the wheel for a story, too. Else only friends do
 	trips: number, -- so many at most
 	from: number?, -- starts at this trip
 	new: boolean?, -- nobody has played before
@@ -1974,6 +2024,7 @@ function Crews.play(o: Order): any
 		run:join(i, data)
 		bots[i] = Crews.bot(run, i, style, o.seed * 13 + i * 977)
 		bots[i].plain = o.plain
+		bots[i].tales = o.tales
 	end
 	if o.from and o.from > 1 then
 		run:begin(o.from)

@@ -1,14 +1,15 @@
 --!strict
---[[ Fakes: trip 20, when their school bus is whole again. Two levers come down over the windscreen, and the crew decides by holding
-the same one together: the fakes fly home, or they stay with real bus cards (docs/copy.md, section 11). Both pay the same.
-Used by Sim/Air: hold "fakes:1" (home), "fakes:2" (stay). ]]
+--[[ Fakes: trip 20, when the second bus is whole again and the ship waits over the road. Two levers come down over the windscreen, and
+the crew decides by holding the same one together: the kids get their real cards back and we bring them home, or they go with the
+ship (docs/kyuti-story.md, "Trip 20"). Both pay the same, and Benno comes home either way.
+Used by Sim/Air: hold "fakes:1" (bring them home), "fakes:2" (let them go). ]]
 local Stories = require("./Stories")
 
 local Fakes = {}
-Fakes.ENDS = { "home", "stay" }
+Fakes.ENDS = { Stories.BACK, Stories.SHIP }
 Fakes.HOLD = 3 -- seconds, everybody together
 Fakes.AWAY = 25 -- whoever has not touched anything for so long is not waited for
-Fakes.MOST = 45 -- then the lever with more paws on it counts, and with none they fly home
+Fakes.MOST = 45 -- then the lever with more paws on it counts, and with none they go with the ship
 
 function Fakes.begin(w: any)
 	w.k, w.which, w.hands, w.toldAt = 0, nil, { 0, 0 }, 0
@@ -19,7 +20,7 @@ function Fakes.hold(self: any, n: number): { any }?
 	return if at then { math.huge, at, 6 } else nil
 end
 
--- gives back "home" or "stay" as soon as it is decided
+-- gives back one of Fakes.ENDS as soon as it is decided
 function Fakes.step(self: any, H: any, w: any, dt: number): string?
 	if w.force then
 		return w.force
@@ -57,7 +58,7 @@ function Fakes.step(self: any, H: any, w: any, dt: number): string?
 	if w.k >= 1 and w.which then
 		return Fakes.ENDS[w.which]
 	elseif self.t - w.since > Fakes.MOST then
-		return if hands[2] > hands[1] then "stay" else "home"
+		return if hands[1] > hands[2] then Stories.BACK else Stories.SHIP
 	end
 	return nil
 end

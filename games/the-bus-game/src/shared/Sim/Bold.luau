@@ -39,6 +39,7 @@ return function(H: any): any
 				and not r.arms
 				and not r.helps
 				and not r.page -- while it draws nothing frightens it
+				and not H.actor(self, r)
 				and self.t > r.busy
 				and H.flat(H.seatAt(self, r.seat), a.at) < self.tune.BOLD_NEAR
 		end)

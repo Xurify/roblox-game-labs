@@ -296,6 +296,7 @@ return function(t)
 		end
 		for number, fake in { [12] = false, [13] = true } do
 			local trip, _, a = ride({ 1, 2 }, number)
+			trip.actors = nil -- no story today
 			for id, r in trip.riders do
 				if id ~= a.id then
 					r.rider = table.clone(r.rider)

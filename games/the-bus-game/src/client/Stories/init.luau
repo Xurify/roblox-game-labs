@@ -2,19 +2,22 @@
 --[[ Stories: what you see of the small stories (the rules: Shared/Sim/Stories) and of the end of trip 20 (Shared/Sim/Fakes).
 Ride tells it everything; `state` is Ride's own and is already true to the news when `hear` is called.
   Stories.new(kit, o) -> tale      o = { here() -> place?, away(at) -> Vector3, odo() -> studs, start() -> studs where this leg began,
-                                   rider(kid) -> figure?, visitor(name) -> figure? }
+                                   rider(kid) -> figure?, visitor(name) -> figure?,
+                                   trip() -> number, someone() -> figure?, seat() -> where you sit?, shop() -> the hall? }
   tale:sync(state)                 everything from the beginning, also for whoever has just joined
   tale:hear(d)  tale:wreck(d)      topics "story" and "wreck"
   tale:who(by) -> figure or place  who says a line
   tale:busy(line) -> boolean       a story is being told: what the kids say in passing waits
   tale:offers(add, item)           prompts, as Ride.offers makes them
   tale:shop(shop)                  the photographs at Lou's
+  tale:takes(kid, f, way, done) -> boolean   a kid gets off, and a story needs it outside for a moment (Stories/Kyuti)
   tale:step(dt, speed) ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Rules = require(ReplicatedStorage.Shared.Sim.Stories)
 local Words = require(ReplicatedStorage.Shared.Words)
 local Things = require(script.Things)
+local Kyuti = require(script.Kyuti)
 
 local Stories = {}
 Stories.__index = Stories
@@ -70,6 +73,12 @@ local HOME: { [string]: CFrame } = {
 	-- it stands on the board between the note and the frog: no lamps hang in this bus
 	lantern = cf(JAR + v3(-3.55, 0, -0.4)),
 	-- on the wall between the round window and the log book
+	-- what the kids have drawn: high on the wall behind the driver, beside the round window
+	family = cf(-BusPlan.INNER_X + 0.1, 10.3, -13.9) * ang(0, -pi / 2, 0.03),
+	ship = cf(-BusPlan.INNER_X + 0.1, 10.2, -16.5) * ang(0, -pi / 2, -0.04),
+	-- the box at the back: a small round window with a curtain, and a blanket. They are kids
+	boxwindow = cf(BusPlan.LOST_BOX.Position + v3(-1.66, 1.3, 0.35)) * ang(0, pi / 2, 0),
+	boxblanket = cf(BusPlan.LOST_BOX.Position + v3(-2.35, 0, 2.7)) * ang(0, 0.3, 0),
 	cap = cf(-BusPlan.INNER_X, BusPlan.LOG_BOOK.Position.Y + 2.9, BusPlan.LOG_BOOK.Position.Z + 1.1)
 		* ang(0, -pi / 2, 0),
 }
@@ -77,7 +86,7 @@ local HOME: { [string]: CFrame } = {
 Stories.HOME = HOME
 
 function Stories.new(kit: any, o: any): any
-	return setmetatable({
+	local self = setmetatable({
 		kit = kit,
 		o = o,
 		state = nil :: any,
@@ -91,6 +100,8 @@ function Stories.new(kit: any, o: any): any
 		scene = nil :: any,
 		t = 0,
 	}, Stories)
+	Kyuti.new(self)
+	return self
 end
 
 -- ---------------------------------------------------------------- people
@@ -189,6 +200,19 @@ local function leaves(self: any, name: string)
 end
 local NIKITA = { aboard = CFrame.lookAt(SPOTS.aboard, SPOTS.aboard + v3(1, 0, -0.4)) }
 
+-- Who rides along after trip 20. Those who got their cards back ride as themselves; the first of them is Benno. In a crew that let
+-- them stay in the first version they keep the shape that crew knows
+local LOST: { { any } } = { { "mouse", 129 }, { "frog", 171 }, { "owl", 122 }, { "cat", 94 }, { "hedgehog", 87 } }
+local function face(self: any, i: number): (string, number, any)
+	local state = self.state
+	if state.benno and i == 1 then
+		return "cow", 409, { home = "fam_17" }
+	elseif state.fakes == "stay" then
+		return "alien", i, nil
+	end
+	local q = LOST[(self.o.trip() + i) % #LOST + 1]
+	return q[1], q[2], { home = "lantern" }
+end
 local function guests(self: any, n: number, now: boolean)
 	for i = 1, 2 do
 		local name = "guest" .. i
@@ -200,21 +224,21 @@ local function guests(self: any, n: number, now: boolean)
 		elseif not p or p.gone or p.out then
 			-- where the last row has no bench, in front of the box
 			local at = v3(BusPlan.LOST_BOX.Position.X - 0.2, 0, BusPlan.ROW_Z[5] - 3.6 + i * 2)
-			local look = OUTWARD
+			local kind, look, opt = face(self, i)
 			enter(
 				self,
 				name,
-				"alien",
-				i,
-				nil,
-				if now then cf(at) * look else BusPlan.STEP_OUT * OUTWARD,
+				kind,
+				look,
+				opt,
+				if now then cf(at) * OUTWARD else BusPlan.STEP_OUT * OUTWARD,
 				false,
 				function(f)
 					carries(self, self.people[name], "card")
 					if now then
 						call(f, "wave", 2)
 					else
-						walk(f, { BusPlan.IN, INSIDE, v3(0, 0, at.Z), at }, look, nil, function()
+						walk(f, { BusPlan.IN, INSIDE, v3(0, 0, at.Z), at }, OUTWARD, nil, function()
 							call(f, "wave", 3)
 						end)
 					end
@@ -486,7 +510,10 @@ end
 -- ---------------------------------------------------------------- what stays in the bus
 local function keeps(self: any)
 	local want: { [string]: boolean } = {}
-	for _, name in Rules.things(self.state.stories or {}, self.state.nikita) do
+	local list = Rules.things(self.state.stories or {}, self.state.nikita)
+	table.insert(list, "boxwindow")
+	table.insert(list, "boxblanket")
+	for _, name in list do
 		want[name] = true
 		if not self.kept[name] then
 			self.kept[name] = true
@@ -600,10 +627,13 @@ function Stories.sync(self: any, state: any)
 	keeps(self)
 	guests(self, state.guests or 0, true)
 	local s = state.story
+	Kyuti.sync(self)
 	if state.aboard then
 		enter(self, "nikita", "nikita", state.aboard, nil, NIKITA.aboard, false)
 	elseif s and BEGIN[s.id] then
 		BEGIN[s.id](self, s.n, true)
+	elseif s then
+		Kyuti.begin(self, s, true)
 	end
 end
 function Stories.hear(self: any, d: any)
@@ -612,6 +642,8 @@ function Stories.hear(self: any, d: any)
 	end
 	if d.step == "on" and BEGIN[d.id] then
 		BEGIN[d.id](self, d.n, false)
+	elseif d.step == "on" then
+		Kyuti.begin(self, d, false)
 	elseif d.step == "did" and DID[d.how] then
 		DID[d.how](self, d)
 	elseif d.step == "done" then
@@ -621,11 +653,16 @@ function Stories.hear(self: any, d: any)
 		end
 	elseif d.step == "off" then
 		ends(self)
+		Kyuti.ends(self)
 	elseif d.step == "leaves" then
 		leaves(self, "nikita")
 	elseif d.step == "guests" then
 		guests(self, d.n, false)
 	end
+	Kyuti.hear(self, d)
+end
+function Stories.takes(self: any, kid: string, f: any, way: { Vector3 }, done: () -> ()): boolean
+	return self.state ~= nil and Kyuti.takes(self, kid, f, way, done)
 end
 function Stories.decided(self: any)
 	if self.state then
@@ -633,10 +670,11 @@ function Stories.decided(self: any)
 	end
 end
 function Stories.wreck(self: any, d: any)
+	Kyuti.wreck(self, d)
 	if d.step == "choose" then
 		self.kit.sound("lever_ready", SPOTS.levers[1])
 	elseif d.step == "chosen" then
-		local stamps = d.how == Rules.STAY
+		local stamps = d.how == Rules.BACK
 		self.kit.sound(if stamps then "signs_stamp" else "trouble_done", SPOTS.levers[1])
 	end
 end
@@ -648,6 +686,13 @@ function Stories.who(self: any, by: any): any
 	local name = if by == "guest" then "guest1" else by
 	local p = self.people[name]
 	local f = p and p.f or self.o.visitor(by)
+	local known = if f then nil else Kyuti.who(self, by)
+	if known then
+		if type(known) == "table" then
+			call(known, "talk", 3)
+		end
+		return known
+	end
 	if not f and by == "park" then
 		f = self.scene and self.scene.park
 	elseif not f and (by == "ira" or by == "tessa") then
@@ -674,7 +719,7 @@ end
 -- one bubble at a time: what the kids say while they get on would cut the story off
 local PASSING = { "^k_on", "^a_door", "^k_cos" }
 function Stories.busy(self: any, line: string): boolean
-	if string.match(line, "^st%d_") then
+	if string.match(line, "^st%d_") or string.match(line, "^ky_") then
 		self.told = self.t
 		return false
 	end
@@ -693,6 +738,7 @@ function Stories.offers(self: any, add: (string, any, string, any?) -> (), item:
 	if not state then
 		return
 	end
+	Kyuti.offers(self, add, item)
 	local w = state.wreck
 	if state.phase == "stop" and w and w.step == "choose" then
 		-- alone nobody has to wait for anybody
@@ -856,6 +902,7 @@ function Stories.step(self: any, dt: number, speed: number)
 			light.Brightness += (want - light.Brightness) * (1 - math.exp(-dt * 2))
 		end
 	end
+	Kyuti.step(self, dt, speed)
 	hang(self, dt)
 end
 

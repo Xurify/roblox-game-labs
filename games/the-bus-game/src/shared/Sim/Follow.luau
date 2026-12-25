@@ -422,7 +422,7 @@ end
 function on.story(state, d)
 	state.stories = state.stories or {}
 	if d.step == "on" then
-		state.story = { id = d.id, n = d.n }
+		state.story = { id = d.id, n = d.n, part = d.part, back = d.back }
 	elseif d.step == "ask" and state.story then
 		state.story.ask = d.what
 	elseif d.step == "did" and state.story then
@@ -430,12 +430,28 @@ function on.story(state, d)
 		state.aboard = if d.id == "nikita" and d.how == "ride" then d.n else state.aboard
 	elseif d.step == "done" then
 		state.stories[d.id] = math.max(state.stories[d.id] or 0, d.n)
+		if d.id == "sky" then
+			state.saw = d.n -- now it can be told to somebody
+		elseif d.id == "nika" then
+			state.lean, state.choice = d.lean, d.choice
+		end
+	elseif d.step == "lean" then
+		state.lean = d.lean
+	elseif d.step == "fork" then
+		state.choice = d.choice
+		if state.story then
+			state.story.ask = nil
+		end
+	elseif d.step == "part" and state.story then
+		state.story.part = d.part
+	elseif d.step == "tell" then
+		state.saw = nil
 	elseif d.step == "off" then
 		state.story = nil
 	elseif d.step == "leaves" then
 		state.aboard = nil
 	elseif d.step == "guests" then
-		state.guests = d.n
+		state.guests, state.benno = d.n, d.benno
 	end
 end
 function on.broken(state, d)

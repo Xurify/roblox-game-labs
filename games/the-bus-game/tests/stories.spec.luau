@@ -1,4 +1,4 @@
--- The small stories (Sim/Stories) and how trip 20 ends (Sim/Fakes).
+-- The stories (Sim/Stories; more about Nika's family in kyuti.spec) and how trip 20 ends (Sim/Fakes).
 local Plain = require("./plain")
 local Crews = require("../src/shared/Sim/Crews")
 local Follow = require("../src/shared/Sim/Follow")
@@ -11,8 +11,15 @@ local Tune = require("../src/shared/Sim/Tune")
 local Words = require("../src/shared/Words")
 local BusPlan = Plain.BusPlan
 local SPOTS = Stories.spots(BusPlan)
+local STOPS = { school = true, lantern = true, dock = true, farm = true, rescue = true }
+-- everything told but this story, which is at step n
+local function upTo(id: string, n: number): { [string]: number }
+	local all = table.clone(Profile.STORIES)
+	all[id] = n - 1
+	return all
+end
 
-return function(t)
+return function(t, ctx)
 	local function trip(n: number, seed: number, players: number, env: any?): any
 		local plan, secret = Plan.make({ seed = seed, trip = n, players = players, parts = {} })
 		local crew = {}
@@ -28,9 +35,26 @@ return function(t)
 		x.phase, x.leg, x.since, x.dist = "stop", leg, x.t, 0
 		x.queue, x.spots, x.offAt, x.boardAt, x.extra, x.chores = {}, {}, x.t, x.t, 0, 0
 		x.troubleDone, x.dangerDone, x.danger, x.quiet = true, true, nil, math.huge
-		local at = Stories.LIST[x.tale.id][x.tale.n].at
-		if at ~= "school" and at ~= "lantern" then
+		x.bumpNext, x.waveNext, x.changeStep, x.slowFree = 99, 1, 0, 0
+		local step = x.tale.step
+		if STOPS[step.at] then
+			x.phase = "stop"
+		else
 			x.phase = "road"
+		end
+		-- the kids of the step are on board, or have just got off
+		for _, l in x.plan.legs do
+			for _, w in l.stop.waiting do
+				local kid = w.rider.kid
+				if x.actors and x.actors[kid] and not x.riders[w.rider.id] then
+					Trip.board(x, w, "walk")
+					x.riders[w.rider.id].busy = x.t
+					if step.at == "dock" or step.off and table.find(step.off, kid) then
+						x.riders[w.rider.id] = nil
+						table.insert(x.home, { id = w.rider.id, kid = kid })
+					end
+				end
+			end
 		end
 	end
 	local function pass(x: any, seconds: number, each: ((any) -> ())?): { any }
@@ -63,7 +87,8 @@ return function(t)
 	local function with(id: string, n: number, players: number, first: number?): any
 		for number = first or 2, 26 do
 			for seed = 1, 40 do
-				local x = trip(number, seed * 31, players, { stories = { [id] = n - 1 } })
+				local x =
+					trip(number, seed * 31, players, { stories = upTo(id, n), choice = if n > 4 then "keep" else nil })
 				if x.tale and x.tale.id == id then
 					t.eq(x.tale.n, n, id .. ": the next step")
 					return x
@@ -78,10 +103,31 @@ return function(t)
 			x.driver = 1
 			x:feel(1, -1, false, false)
 		elseif ask then
-			local at = if ask == "visit" then SPOTS.door elseif ask == "battery" then SPOTS.ira else SPOTS.tray
+			if ask == "slow" or ask == "fork" then
+				x.driver = 1
+				x:feel(1, if ask == "fork" then -1 else 0, ask == "slow", false)
+				return
+			end
 			x.driver = nil
-			x:place(1, at)
-			x:act(1, "use", "story:" .. (if ask == "visit" then "ride" else ask))
+			if ask == "dark" then
+				if x.lit then
+					x:place(1, BusPlan.LIGHT_SWITCH.Position)
+					x:act(1, "use", "switch")
+				end
+			elseif ask == "talk" then
+				for i in x.members do
+					for _, r in x.riders do
+						if r.rider.kid == "kid_53" and not x.story.said[i] and i <= 2 then
+							x.members[i].seat = if r.seat % 2 == 1 then r.seat + 1 else r.seat - 1
+							x:act(i, "use", "story:give")
+							x.members[i].seat = nil
+						end
+					end
+				end
+			else
+				x:place(1, Stories.where(x, ask))
+				x:act(1, "use", "story:" .. (if ask == "visit" then "ride" else ask))
+			end
 		end
 	end
 
@@ -99,9 +145,25 @@ return function(t)
 				end
 				local last = if step.ask then step.ask[2] + Stories.TAIL else step.long
 				t.ok(math.max(last, step.long) < 15, id .. ": 15 s at most")
+				for _, more in { step.back or false, step.farm or false, step.on or false } do
+					for _, l in if more then more.says else {} do
+						t.ok(Words.has(l[2]), id .. " " .. l[2])
+					end
+				end
 			end
 		end
-		for _, line in { "cap_run_07", "cap_run_08", "cap_run_09", "cap_run_11", "cap_run_12", "t20_rad_next" } do
+		for _, line in
+			{
+				"cap_run_07",
+				"cap_run_08",
+				"cap_run_09",
+				"cap_run_11",
+				"cap_run_12",
+				"cap_run_31",
+				"cap_run_32",
+				"t20_rad_next",
+			}
+		do
 			t.ok(Words.has(line), line)
 		end
 	end)
@@ -110,9 +172,16 @@ return function(t)
 		"at most one step a trip, not on every trip, and never beside a danger, a repair, the storm or the boss",
 		function()
 			local some, none = 0, 0
-			for seed = 1, 60 do
+			for seed = ctx.part + 1, 60, ctx.parts do
 				for number = 2, 26 do
-					local stories = { nikita = seed % 4, ira = seed % 5, park = seed % 5 }
+					local stories = {
+						nikita = seed % 4,
+						ira = seed % 5,
+						park = seed % 5,
+						nika = seed % 7,
+						lana = seed % 6,
+						sky = seed % 6,
+					}
 					local x = trip(number, seed * 97, 1 + seed % 4, { stories = stories })
 					if not x.tale then
 						none += 1
@@ -122,7 +191,7 @@ return function(t)
 					local l, i = x.plan.legs[x.tale.leg], x.tale.leg
 					local at = Stories.LIST[x.tale.id][x.tale.n].at
 					t.ok(not l.wave and x.bossLeg ~= i and number ~= 20, "the storm, the boss or trip 20")
-					if at ~= "lantern" then
+					if at == "road" or at == "boat" or at == "school" then
 						t.ok(not l.danger and not l.trouble, "a danger or a repair")
 						t.ok(not (x.stations and x.stations[i]), "a petrol station")
 					end
@@ -165,6 +234,17 @@ return function(t)
 					local began, ended
 					local events = pass(x, 17, function()
 						answer(x)
+						if x.tale and x.tale.more and x.phase == "road" then
+							goTo(x, x.tale.leg) -- she gives it back at the farm
+							for _, kid in x.tale.step.off do
+								for id, r in x.riders do
+									if r.rider.kid == kid then
+										x.riders[id] = nil
+										table.insert(x.home, { id = id, kid = kid })
+									end
+								end
+							end
+						end
 						began = began or (x.story and x.t)
 						ended = ended or (began and not x.story and x.t)
 					end)
@@ -186,7 +266,8 @@ return function(t)
 				goTo(x, x.tale.leg)
 				local events = pass(x, 17)
 				t.ok(find(events, "story", "off"), id .. " " .. n .. " never ended")
-				t.eq(x.stories[id], if step.needs then n - 1 else n, id .. " " .. n)
+				-- (whoever does nothing at the fork drives on, and that is an answer)
+				t.eq(x.stories[id], if step.needs and not step.order then n - 1 else n, id .. " " .. n)
 			end
 		end
 	end)
@@ -203,7 +284,7 @@ return function(t)
 		function()
 			local seen = 0
 			for seed = 1, 60 do
-				local x = trip(3, seed * 53, 2, { stories = { ira = 1, nikita = 3, park = 5 } })
+				local x = trip(3, seed * 53, 2, { stories = upTo("ira", 2) })
 				local plain = Plan.make({ seed = seed * 53, trip = 3, players = 2, parts = {} })
 				if not x.tale then
 					continue
@@ -259,37 +340,46 @@ return function(t)
 	)
 
 	-- the plans of a whole career: who answers everything hears everything
-	t.test("a crew that plays 25 trips and answers hears every step, whatever the seed", function()
-		local late = 0
-		for seed = 1, 120 do
-			local kept: any = { nikita = nil, stories = { ira = 1 } } -- the first trip tells one
-			for number = 2, 25 do
-				local plan_ = seed * 7 + (number - 1) // 5 * 5 * 13
-				local x = trip(number, plan_, 1 + seed % 4, { stories = kept.stories, nikita = kept.nikita })
-				if x.bossLeg and Stories.asks(x) then
-					t.eq(x.tale, nil, "the decision is the step of this trip")
-					kept.nikita = "driver"
-				elseif x.tale then
-					kept.stories[x.tale.id] = x.tale.n
+	-- (since the story of Nika's family there is more to tell than 25 trips can hold: how fast it goes is in scripts/stories.luau)
+	t.test(
+		"a crew that plays 25 trips and answers hears every step of the four small stories, whatever the seed",
+		function()
+			local late = 0
+			for seed = 1, 120 do
+				local kept: any =
+					{ nikita = nil, stories = { ira = 1, lana = 5, nika = 6, greta = 3, sky = 5, benno = 1 } } -- the first trip tells one
+				for number = 2, 25 do
+					local plan_ = seed * 7 + (number - 1) // 5 * 5 * 13
+					local x = trip(number, plan_, 1 + seed % 4, { stories = kept.stories, nikita = kept.nikita })
+					if x.bossLeg and Stories.asks(x) then
+						t.eq(x.tale, nil, "the decision is the step of this trip")
+						kept.nikita = "driver"
+					elseif x.tale then
+						kept.stories[x.tale.id] = x.tale.n
+					end
+					if number == 20 then
+						t.ok(kept.nikita, "the boss has asked by trip 20")
+					end
 				end
-				if number == 20 then
-					t.ok(kept.nikita, "the boss has asked by trip 20")
+				for _, id in { "ira", "park" } do
+					late += if (kept.stories[id] or 0) < Profile.STORIES[id] then 1 else 0
 				end
 			end
-			for _, id in { "ira", "park" } do
-				late += if (kept.stories[id] or 0) < Profile.STORIES[id] then 1 else 0
-			end
+			t.eq(late, 0, "stories without an end")
 		end
-		t.eq(late, 0, "stories without an end")
-	end)
+	)
 
 	-- the same with simulated crews in real trips: is there time for the words, and does the bus wait for nobody?
 	for _, players in { 1, 2 } do
 		t.test(
-			"25 real trips, " .. players .. " on board: every step gets told, and Nikita's fate is decided",
+			"25 real trips, "
+				.. players
+				.. " on board: every step of the small stories gets told, and Nikita's fate is decided",
 			function()
 				local data = Profile.new()
 				data.trips = 0
+				-- Nika's family has its own career in kyuti.spec
+				data.stories = { lana = 5, nika = 6, greta = 3, sky = 5, benno = 1 }
 				for stage = 1, 21, 5 do
 					local ready = false
 					Crews.play({
@@ -338,13 +428,14 @@ return function(t)
 		)
 	end
 
-	t.test("the boss asks about Nikita after three visits, at the latest on trip 20", function()
-		for number = 5, 20, 5 do
+	-- (it was trip 20 until the story of Nika's family took some of the evenings; trip 20 has a decision of its own)
+	t.test("the boss asks about Nikita after three visits, at the latest on trip 40", function()
+		for number = 5, 40, 5 do
 			for visits = 0, 3 do
 				local x = trip(number, 77, 1, { stories = { nikita = visits } })
 				t.eq(
 					Stories.asks(x),
-					number == 20 or number >= Tune.NIKITA_FROM and visits == 3,
+					number == 40 or number >= Tune.NIKITA_FROM and visits == 3,
 					number .. ", " .. visits
 				)
 			end
@@ -404,7 +495,9 @@ return function(t)
 
 	t.test("whoever joins in the middle of a step sees what the others see", function()
 		local tested = 0
-		for _, step in { { "nikita", 1 }, { "ira", 2 }, { "park", 2 } } do
+		for _, step in
+			{ { "nikita", 1 }, { "ira", 2 }, { "park", 2 }, { "nika", 1 }, { "nika", 4 }, { "lana", 3 }, { "sky", 3 } }
+		do
 			local x = with(step[1], step[2], 2)
 			local first = x:state()
 			goTo(x, x.tale.leg)
@@ -420,6 +513,10 @@ return function(t)
 				t.eq(now.story and now.story.how, first.story and first.story.how)
 				t.eq(now.aboard, first.aboard)
 				t.eq(now.guests, first.guests)
+				for _, k in { "lean", "choice", "saw" } do
+					t.eq(now[k], first[k], k)
+				end
+				t.eq(now.story and now.story.part, first.story and first.story.part)
 				for id, n in now.stories do
 					t.eq(first.stories[id], n, id)
 				end
@@ -438,6 +535,9 @@ return function(t)
 		t.eq(list(Stories.things({}, "boss")), "pencil")
 		t.eq(list(Stories.photos({ park = 5, ira = 5 }, "boss", "stay")), "cap_run_07 cap_run_08 cap_run_09 cap_run_12")
 		t.eq(list(Stories.photos({ park = 4, ira = 4 }, nil, "home")), "cap_run_11")
+		t.eq(list(Stories.photos({}, nil, "ship")), "cap_run_31")
+		t.eq(list(Stories.photos({}, nil, "back")), "cap_run_32")
+		t.eq(list(Stories.things({ lana = 4, greta = 3 }, nil)), "family ship")
 	end)
 
 	-- ------------------------------------------------------------ trip 20
@@ -464,7 +564,7 @@ return function(t)
 	end
 	t.test("trip 20: one lever or the other, both pay the same, and it is remembered", function()
 		local pay = {}
-		for n, how in { "home", "stay" } do
+		for n, how in { "back", "ship" } do
 			for _, players in { 1, 4 } do
 				local x = wreck(players)
 				local all = {}
@@ -480,15 +580,15 @@ return function(t)
 					table.insert(events, e)
 				end
 				t.eq(x.wreck.step, "gone")
-				t.eq(find(events, "wreck", "flies") ~= nil, how == "home", "it flies only when they go")
+				t.eq(find(events, "wreck", "flies") ~= nil, how == "ship", "it flies only when they go")
 				pay[how .. players] = { x.coins, #x.photos, math.floor(x.lead - before) }
 			end
 		end
 		for _, players in { 1, 4 } do
 			for k = 1, 3 do
-				t.eq(pay["home" .. players][k], pay["stay" .. players][k], "the same for both")
+				t.eq(pay["back" .. players][k], pay["ship" .. players][k], "the same for both")
 			end
-			t.ok(pay["home" .. players][1] > 0)
+			t.ok(pay["back" .. players][1] > 0)
 		end
 	end)
 	t.test("trip 20: only together. One paw of four, or two levers at once, move nothing", function()
@@ -498,17 +598,19 @@ return function(t)
 		pull(x, { 2, 3, 4 }, 2)
 		t.eq(find(pass(x, 6), "wreck", "chosen"), nil)
 		pull(x, { 1 }, 2)
-		t.eq(find(pass(x, 4), "wreck", "chosen").how, "stay")
+		t.eq(find(pass(x, 4), "wreck", "chosen").how, "ship")
 	end)
-	t.test("trip 20: with nobody at the levers it ends all the same, they fly home as they always did", function()
+	t.test("trip 20: with nobody at the levers it ends all the same: they leave, as they always did", function()
 		local x = wreck(2)
-		t.eq(find(pass(x, 50), "wreck", "chosen").how, "home")
+		t.eq(find(pass(x, 50), "wreck", "chosen").how, "ship")
 	end)
 	t.test("who stayed rides along later, as a guest and never as a passenger", function()
 		local rode, trips = 0, 0
 		for seed = 1, 30 do
-			local x = trip(22, seed * 11, 2, { fakes = "stay", stories = {} })
-			local home = trip(22, seed * 11, 2, { fakes = "home", stories = {} })
+			local x =
+				trip(22, seed * 11, 2, { fakes = if seed % 2 == 0 then "stay" else "back", stories = upTo("ira", 1) })
+			local home =
+				trip(22, seed * 11, 2, { fakes = if seed % 2 == 0 then "home" else "ship", stories = upTo("ira", 1) })
 			t.eq(home.friendly, 0)
 			t.eq(#x.aliens, #home.aliens, "as many fakes to find as before")
 			trips += 1
@@ -539,7 +641,25 @@ return function(t)
 				for _, e in pass(x, 17, answer) do
 					if e[1] == "story" then
 						for k in e[2] do
-							t.ok(table.find({ "step", "id", "n", "what", "how", "by", "done" }, k), k)
+							t.ok(
+								table.find({
+									"step",
+									"id",
+									"n",
+									"what",
+									"how",
+									"by",
+									"done",
+									"part",
+									"back",
+									"more",
+									"road",
+									"wish",
+									"choice",
+									"lean",
+								}, k),
+								k
+							)
 						end
 					end
 				end

@@ -21,7 +21,9 @@ export type Data = {
 	log: { [string]: boolean }, -- dangers you know
 	nikita: string?, -- "driver" or "boss": what your crew decided
 	stories: { [string]: number }, -- so many steps of each small story, Sim/Stories
-	fakes: string?, -- "home" or "stay": what your crew decided on trip 20
+	fakes: string?, -- what your crew decided on trip 20: "back" or "ship", in old saves "home" or "stay" (Sim/Stories)
+	lean: number, -- what Nika leans to after her talks with your crew: above 0 she wants to give the walkie-talkie back
+	choice: string?, -- "back" or "keep": how that ended
 	kinds: { [string]: boolean }, -- ... and those whose kinder answer you found: the second half of the page
 	best: number, -- the highest trip that was finished
 	reached: number, -- 1, 6, 11 ...
@@ -35,7 +37,9 @@ export type Data = {
 }
 
 Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
-Profile.STORIES = { nikita = 3, ira = 5, park = 5, rory = 5 } :: { [string]: number } -- how many steps each one has
+Profile.STORIES =
+	{ nikita = 3, ira = 5, park = 5, rory = 5, lana = 5, nika = 6, greta = 3, sky = 5, benno = 1 } :: { [string]: number } -- how many steps each one has
+local FAKES: { [string]: boolean } = { back = true, ship = true, home = true, stay = true }
 Profile.PAINTS = { "sun", "mint", "rose", "sky", "plum", "ember" }
 
 -- ---------------------------------------------------------------- the shop. round: exists from this round of building on
@@ -190,6 +194,7 @@ function Profile.new(): Data
 		log = {},
 		kinds = {},
 		stories = {},
+		lean = 0,
 		best = 0,
 		reached = 1,
 		trips = 0,
@@ -288,13 +293,20 @@ function Profile.read(raw: any): Data
 			d.kept[k] = v
 		end
 	end)
-	d.fakes = if raw.fakes == "home" or raw.fakes == "stay" then raw.fakes else nil
+	d.fakes = if type(raw.fakes) == "string" and FAKES[raw.fakes] then raw.fakes else nil
+	d.lean = if type(raw.lean) == "number" and raw.lean == raw.lean
+		then math.clamp(math.round(raw.lean), -12, 12)
+		else 0
+	d.choice = if raw.choice == "back" or raw.choice == "keep" then raw.choice else nil
 	each(raw.stories, function(k, v)
 		local most = Profile.STORIES[k]
 		if most then
 			d.stories[k] = whole(v, 0, most)
 		end
 	end)
+	-- the fork is behind them, but nobody knows how it ended: then she kept it, as she does when nobody says anything
+	local nika = d.stories.nika or 0
+	d.choice = if nika >= 4 then d.choice or "keep" else nil
 	each(raw.kinds, function(k, v)
 		if v == true then
 			d.kinds[k] = true
@@ -352,6 +364,9 @@ function Profile.merge(saved: any, session: Data): Data
 	end
 	d.nikita = s.nikita or d.nikita
 	d.fakes = s.fakes or d.fakes
+	if (s.stories.nika or 0) > (d.stories.nika or 0) then
+		d.lean, d.choice = s.lean, s.choice
+	end
 	for id, n in s.stories do
 		d.stories[id] = math.max(d.stories[id] or 0, n)
 	end

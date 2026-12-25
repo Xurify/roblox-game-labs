@@ -94,6 +94,51 @@ return function(t)
 			end,
 		})
 	end
+	-- the ship: every order it gets has to make sense, and it must never be left behind in the sky
+	local ships = 0
+	modules.Ship = {
+		load = function() end,
+		new = function()
+			ships += 1
+			local s: any = { scale = 1 }
+			function s:place(at)
+				assert(typeof(at) == "CFrame" and at.Position.Magnitude < 2000, "a place in the sky")
+				self.at = at
+			end
+			function s:step(dt)
+				assert(dt > 0 and self.at and not self.dead)
+			end
+			function s:wave(k)
+				self.waved = k
+			end
+			function s:blink(k)
+				self.blinked = k
+			end
+			function s:beam(k)
+				self.beamed = self.beamed or k ~= nil
+			end
+			function s:destroy()
+				assert(not self.dead, "destroyed twice")
+				self.dead = true
+				ships -= 1
+			end
+			return s
+		end,
+	}
+	local function kyuti(): any
+		return load("src/client/Stories/Kyuti.luau", {
+			game = {
+				GetService = function()
+					return path("ReplicatedStorage")
+				end,
+			},
+			script = path("Kyuti"),
+			require = function(p)
+				return if p.name == "Kyuti" then require("../src/shared/Sim/Kyuti") else modules[p.name]
+			end,
+		})
+	end
+	modules.Kyuti = kyuti()
 	local Screen = load("src/client/Stories/init.luau", {
 		game = {
 			GetService = function()
@@ -141,7 +186,29 @@ return function(t)
 			self.dead = true
 			alive -= 1
 		end
-		for _, name in { "wave", "want", "card", "receive", "start", "talk", "cheer", "proud", "nod", "hop" } do
+		for _, name in
+			{
+				"wave",
+				"want",
+				"card",
+				"receive",
+				"start",
+				"talk",
+				"cheer",
+				"proud",
+				"nod",
+				"hop",
+				"walkie",
+				"crackle",
+				"hums",
+				"huff",
+				"paws",
+				"pat",
+				"turn",
+				"sit",
+				"greet",
+			}
+		do
 			f[name] = function(self)
 				assert(not self.dead)
 				self.did = name
@@ -151,10 +218,14 @@ return function(t)
 		table.insert(figures, f)
 		return f
 	end
+	local cast: { [string]: any }, mine: number? = {}, nil
 	local function new(): (any, any, { any })
 		local sounds = {}
 		local teacher = figure("teacher")
-		local place = { family = teacher, hide = function() end }
+		local place: any = { family = teacher, hide = function() end, stop = { home = "fam_16" } }
+		function place:lightUp()
+			self.lit = true
+		end
 		local tale = Screen.new({
 			parent = {},
 			ask = function() end,
@@ -163,6 +234,9 @@ return function(t)
 			end,
 			folk = {
 				load = function() end,
+				humAt = function(at, voice)
+					assert(typeof(at) == "Vector3" and voice, "who hums where")
+				end,
 				new = function(_, kind)
 					return figure(kind)
 				end,
@@ -181,7 +255,20 @@ return function(t)
 			start = function()
 				return 0
 			end,
-			rider = function()
+			-- the kids of the step sit there (everybody but Ira and Tessa, who have figures of their own)
+			rider = function(kid)
+				return cast[kid]
+			end,
+			trip = function()
+				return 9
+			end,
+			someone = function()
+				return cast.kid_53
+			end,
+			seat = function()
+				return mine
+			end,
+			shop = function()
 				return nil
 			end,
 			visitor = function()
@@ -219,6 +306,20 @@ return function(t)
 		t.eq(table.concat(warned, "; "), "", what)
 	end
 
+	-- everybody of Nika's story on board, Nika on seat 3
+	local function ride(state: any)
+		local seats = { kid_53 = 3, kid_56 = 5, kid_57 = 7, kid_59 = 8, kid_51 = 9 }
+		for kid, seat in seats do
+			cast[kid] = figure(kid)
+			table.insert(state.riders, { rider = { id = seat, kid = kid }, seat = seat })
+		end
+	end
+	local function leave()
+		for kid, f in cast do
+			f:destroy()
+			cast[kid] = nil
+		end
+	end
 	t.test("every step, seen from the first word to the last, by those who were there and by late joiners", function()
 		for id, list in Rules.LIST do
 			for n, step in list do
@@ -226,6 +327,8 @@ return function(t)
 					local name = id .. " " .. n
 					local tale, state = new()
 					state.phase = if step.at == "road" or step.at == "boat" then "road" else "stop"
+					state.lit = true
+					ride(state)
 					local others = alive
 					if joins then
 						Follow.replay(state, "story", { step = "on", id = id, n = n })
@@ -240,7 +343,19 @@ return function(t)
 						tell(tale, state, { step = "ask", id = id, n = n, what = ask })
 						run(tale, 0.5)
 						local jobs = offers(tale)
-						t.eq(#jobs, if ask == "left" then 0 else 1, name .. ": what can be done")
+						local by_wheel = ask == "left" or ask == "slow" or ask == "fork" or ask == "dark"
+						t.eq(#jobs, if by_wheel then 0 else 1, name .. ": what can be done")
+						if ask == "talk" then
+							t.eq(jobs[1], "seat:4", "sit down next to her")
+							mine = 4
+							t.eq(table.concat(offers(tale), " "), "story:give story:keep", "her two paws")
+							tell(tale, state, { step = "lean", id = id, n = n, lean = 1, by = 1, how = "give" })
+							mine = nil
+						elseif ask == "fork" then
+							tell(tale, state, { step = "fork", id = id, n = n, road = "on", choice = "keep" })
+							tell(tale, state, { step = "part", id = id, n = n, part = "on" })
+							run(tale, 8)
+						end
 						for how in step.after or { left = true } do
 							tell(tale, state, { step = "did", id = id, n = n, how = how, by = 1 })
 							break
@@ -249,7 +364,10 @@ return function(t)
 					end
 					for _, l in step.says do
 						local by = tale:who(l[3])
-						t.ok(type(by) == "table" or typeof(by) == "Vector3", name .. ": who says " .. l[2])
+						t.ok(
+							type(by) == "table" or typeof(by) == "Vector3" or by == "radio",
+							name .. ": who says " .. l[2]
+						)
 					end
 					tell(tale, state, { step = "done", id = id, n = n })
 					run(tale, 3)
@@ -261,23 +379,72 @@ return function(t)
 					tell(tale, state, { step = "leaves", id = "nikita", n = 0 })
 					run(tale, 5)
 					calm(name)
+					t.eq(ships, 0, name .. ": the ship is still in the sky")
+					for what, m in tale.ky.things do
+						t.ok(false, name .. ": " .. what .. " is left " .. tostring(m))
+					end
 					t.eq(alive, others, name .. ": somebody is left in the bus")
 					for _, what in Rules.things(state.stories, nil) do
 						t.ok(tale.kept[what] and tale.kept[what].Parent, name .. ": " .. what .. " stays")
 					end
+					leave()
 				end
 			end
 		end
 	end)
+	t.test("what follows from her decision: the farm, the window sill, and somebody who gets off for it", function()
+		local ways = {
+			{ id = "nika", n = 4, part = "farm", at = "stop", kids = { "kid_57", "kid_59" }, home = "fam_17" },
+			{ id = "nika", n = 5, back = true, at = "stop", kids = { "kid_57" }, home = "fam_17" },
+			{ id = "nika", n = 6, back = true, at = "road", kids = {}, home = "fam_17" },
+			{ id = "lana", n = 1, at = "stop", kids = { "kid_56" }, home = "fam_16" },
+			{ id = "benno", n = 1, at = "stop", kids = { "kid_57" }, home = "fam_17" },
+		}
+		for _, q in ways do
+			for _, hurry in { false, true } do
+				local name = q.id .. q.n .. (if hurry then ", the bus is in a hurry" else "")
+				local tale, state = new()
+				state.phase, state.choice = q.at, "back"
+				state.tale = { id = q.id, n = q.n, leg = 2 }
+				ride(state)
+				tale:sync(state)
+				tale.o.here().stop.home = q.home
+				local went = 0
+				for _, kid in q.kids do
+					t.ok(
+						tale:takes(kid, cast[kid], { Vector3.new(0, 0, 0), Vector3.new(20, -1.5, -16) }, function()
+							went += 1
+						end),
+						name .. ": " .. kid .. " stays outside"
+					)
+				end
+				t.ok(not tale:takes("kid_01", figure("x"), { Vector3.zero }, function() end), "nobody else does")
+				alive -= 1
+				run(tale, 1)
+				tell(tale, state, { step = "on", id = q.id, n = q.n, part = q.part, back = q.back })
+				if hurry then
+					run(tale, 1)
+					state.phase = "road"
+				end
+				run(tale, 8)
+				tell(tale, state, { step = "off", id = q.id, n = q.n })
+				run(tale, 3)
+				t.eq(went, #q.kids, name .. ": they all go in")
+				t.eq(next(tale.ky.things), nil, name)
+				calm(name)
+				leave()
+			end
+		end
+	end)
 	t.test("both ends of trip 20, the guests, and the photographs at Lou's", function()
-		for _, how in { "home", "stay" } do
+		for _, how in { "back", "ship", "stay" } do
 			local tale, state = new()
 			tale:sync(state)
 			state.wreck = { step = "choose", done = { 1, 1, 1 } }
 			tale:wreck({ step = "choose" })
 			run(tale, 1)
 			t.eq(table.concat(offers(tale), " "), "fakes:1 fakes:2")
-			local d = { step = "lever", which = if how == "home" then 1 else 2, k = 0.6, hands = { 1, 0 }, need = 2 }
+			local d = { step = "lever", which = if how == "back" then 1 else 2, k = 0.6, hands = { 1, 0 }, need = 2 }
 			Follow.replay(state, "wreck", d)
 			tale:wreck(d)
 			run(tale, 1)
@@ -286,16 +453,20 @@ return function(t)
 			tale:wreck({ step = "chosen", how = how })
 			t.eq(state.fakes, how)
 			local before = alive
-			tell(tale, state, { step = "guests", id = "fakes", n = if how == "stay" then 2 else 0 })
-			t.eq(alive - before, if how == "stay" then 2 else 0)
+			t.eq(ships, 1, "the ship waits over the road")
+			tell(tale, state, { step = "guests", id = "fakes", n = if how == "ship" then 1 else 2, benno = true })
+			t.eq(alive - before, if how == "ship" then 1 else 2)
+			t.eq(tale.people.guest1.f.kind, "cow", "the first one is Benno")
 			state.wreck.step = "gone"
+			tale:wreck({ step = "gone" })
 			run(tale, 3)
 			for _, l in tale.levers do
 				t.eq(l.m.Parent, nil, "the levers are up again")
 			end
 			tell(tale, state, { step = "guests", id = "fakes", n = 0 })
-			run(tale, 4)
+			run(tale, 8)
 			t.eq(alive, before)
+			t.eq(ships, 0, "it has left")
 			state.phase, state.nikita, state.stories = "workshop", "driver", { ira = 5, park = 5 }
 			tale:sync(state)
 			local shop = { photos = CFrame.identity, model = thing("Shop"), home = {} }
@@ -310,9 +481,24 @@ return function(t)
 			tale:sync(state)
 			tale:shop(shop)
 			t.eq(next(tale.photos), nil)
-			t.eq(next(tale.kept), nil)
+			for name in tale.kept do
+				t.ok(name == "boxwindow" or name == "boxblanket", name .. " is still there") -- the box at the back always has them
+			end
 			calm(how)
 		end
+	end)
+	t.test("everything the scenes show has a shape", function()
+		local shapes = fs.readFile("src/client/Stories/Things.luau")
+		local text = fs.readFile("src/client/Stories/Kyuti.luau")
+		local n = 0
+		for what in string.gmatch(text, 'show%(self, "%a+", "([%a_]+)"') do
+			n += 1
+			t.ok(string.find(shapes, "\n\t" .. what .. " = {"), what)
+		end
+		for name in Screen.HOME do
+			t.ok(string.find(shapes, "\n\t" .. name .. " = {"), name)
+		end
+		t.ok(n >= 12)
 	end)
 	t.test("the levers end in the ceiling, and a paw reaches them", function()
 		for _, at in Rules.spots(BusPlan).levers do

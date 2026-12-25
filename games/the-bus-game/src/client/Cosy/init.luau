@@ -153,9 +153,10 @@ function Cosy.leaves(self: Cosy, d: any, fig: any, points: { Vector3 }, done: ()
 	end
 	-- brothers and sisters stand beside each other, not in each other
 	self.gone = self.gone % 3 + 1
-	local door: Vector3 = BusPlan.FRONT_DOOR.Position
-	local at = v3(door.X - 4.4, door.Y, door.Z + (self.gone - 2) * 2.3)
 	local last = table.remove(points) :: Vector3
+	-- in front of a house there is room, on the dock there is water on both sides
+	local wide = if (last - BusPlan.FRONT_DOOR.Position).Magnitude < 0.1 then 2.3 else 0.8
+	local at = v3(last.X - 4.4, last.Y, last.Z + (self.gone - 2) * wide)
 	table.insert(points, at)
 	local f = fig.f
 	f:walk(points, function()

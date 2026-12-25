@@ -380,6 +380,19 @@ At most one step a trip. The people of a story are no passengers: no seat, no ca
 | | `step = "leaves"`, `step = "guests"` with `n` | Nikita gets off; so many of the fakes who stayed ride along |
 Jobs (`use`): `story:ride`, `story:grab`, `story:battery`, `story:buttons`. Lines come as `say` with `by = "nikita" "ira" "tessa" "park" "albert" "line" "guest"`. State: `stories = { [id] = steps }`, `story`, `aboard`, `guests`, `fakes`, `nikita`, and `tale` = the step still to come, so that it can be carved. Places: `Stories.spots(BusPlan)`.
 
+### Nika's family, the sightings, Greta (`Sim/Kyuti`, `Sim/Cast`, `client/Stories/Kyuti`)
+The same `story` messages, `id = "lana" "nika" "greta" "sky" "benno"`. Here the people **do** ride: `Sim/Cast` gives today's passengers their names before the trip starts, and none of them is a fake.
+| `step` | Data | Draw |
+|---|---|---|
+| `on` | `part = "farm"`?, `back`? | `back`: Nika has given it back, so the other scene is played |
+| `lean` | `lean, by, how` | she turns the walkie-talkie to you (above 0) or to her scarf (below) |
+| `fork` | `road = "farm" "on"`, `wish`, `choice` | the bus takes the turn, or not |
+| `part` | `part = "on"` | what follows on the road |
+| `off` | `more = true` | the rest is told at the farm |
+| `tell` | `to = "marge" "boss" "june"`, `n, by, cocoa`? | somebody has told it |
+| `guests` | `benno`? | it is Benno who rides along |
+Jobs: `story:clasp tape hang lamp proof drawing give keep tell`. State: `lean`, `choice = "back" "keep"`, `saw`, `benno`, `tale.leg`; `plan.town = { sill, lamp }` for what hangs in the town. `fakes` is now `back` or `ship`; `home` and `stay` are old saves.
+
 ### Stiff with cold (`frozen`, `Sim/Frozen`)
 From trip 3 in half of the storm waves; with one or two players only after the last kid at the curb. **It stays in its seat** (since 2026-12-25; before that somebody carried it to the heater, and the heater at the drying rack now only dries blankets). 25 s on the clock. The heating of its row thaws it in 10 s, a blanket or a cocoa (`kid:<id>`) in 10 s, both together in 5. Too late: a block of ice in its seat, which the same warm things thaw in twice the time. Nobody tosses it out any more.
 | Message | Data | Draw |
