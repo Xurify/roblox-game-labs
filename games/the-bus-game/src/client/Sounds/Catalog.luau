@@ -28,7 +28,7 @@ places_glass_tap places_hatch_chain places_hatch_thud places_huh places_kettle p
 places_school_bell point prank_box prank_foam prank_hat prank_sat put_back rack_aside rack_dry rack_hang
 radio_crackle ratchet rope station_in station_out station_spill step_dirt step_grass step_in step_out
 step_stone step_tin step_wet step_wood take_alien take_bag take_blanket take_bread take_broom take_can take_candy take_cocoa
-take_cork take_extinguisher take_kid take_mop take_nozzle take_part take_plank take_wet tank_full
+take_cork take_extinguisher take_kid take_mop take_nozzle take_part take_plank take_rag take_wet tank_full
 trouble_bubble trouble_done trouble_plank_down trouble_plank_up trouble_saw_a trouble_saw_b trouble_tree_roll
 tyre_away tyre_cap_land tyre_cap_off tyre_cap_up tyre_done tyre_flop tyre_hop tyre_jack tyre_nail tyre_nut_in
 tyre_nut_off tyre_nut_on tyre_nut_up tyre_on tyre_pump tyre_ring window_open window_shut wreck_flies

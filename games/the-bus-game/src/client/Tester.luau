@@ -92,6 +92,13 @@ Tester.LIST = {
 		{ "Back from last time", "shelf", "kept" },
 	},
 	{
+		"Clean bus",
+		{ "Make a mess", "mess", "one" },
+		{ "Filthy bus", "mess", "filthy" },
+		{ "Clean all", "mess", "clean" },
+		{ "Thing on every seat", "mess", "seats" },
+	},
+	{
 		"Courage",
 		{ "Fright", "scare", 25 },
 		{ "Curl up", "scare", 100 },

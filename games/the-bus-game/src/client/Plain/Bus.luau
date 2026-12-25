@@ -206,8 +206,7 @@ function Bus.new(parent: Instance): Bus
 				p.Color = Color3.fromHex(CLOTH[i]):Lerp(dark, 0.45 * (1 - (dry or 1)))
 			end
 			for i, p in wet do
-				local seat = damp[i] and BusPlan.SEATS[damp[i]]
-				p.CFrame = if seat then seat.at * cf(0, 0.25, -0.7) else cf(0, -50, 0)
+				p.CFrame = if damp[i] then cf(BusPlan.damp(damp[i]) + v3(0, 0.25, 0)) else cf(0, -50, 0)
 				p.Color = Color3.fromHex(CLOTH[i]):Lerp(dark, 0.45)
 			end
 		end,

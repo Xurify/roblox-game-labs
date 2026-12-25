@@ -288,7 +288,7 @@ local function jobs(say: Say, state: any)
 	local puddles = state.mess
 	if puddles then
 		for _, m in puddles do
-			if not changed and not mess[m.id] then
+			if not changed and not mess[m.id] and (m.what == "water" or m.what == "cocoa") then
 				say("mess_spill", m.at)
 			end
 			mess[m.id] = m.at

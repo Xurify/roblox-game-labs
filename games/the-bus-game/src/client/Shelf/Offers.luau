@@ -5,9 +5,11 @@ gives its own `add` (job, at, icon, options). Nothing here says whose a thing is
   Offers.leading(add, o)       with a kid by the paw: its own thing
   Offers.asks(state, id) -> boolean      this one waits for something, so E beside it means "Give back"
   Offers.parked(state, id) -> boolean    this extinguisher is not at its hook
-  Offers.taken(state, used)              seats on which something lies ]]
+  Offers.taken(state, used)              seats on which something lies, whatever it is: Trip.lies on the server
+  Offers.mess(add, o)                    what lies about, and mop, broom and cloth ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Mess = require(ReplicatedStorage.Shared.Sim.Mess)
 local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
 
 local Offers = {}
@@ -27,6 +29,37 @@ function Offers.taken(state: any, used: { [number]: boolean })
 	for _, th in if state.shelf then state.shelf.list else {} do
 		if th.where == "seat" then
 			used[th.n] = true
+		end
+	end
+	for _, m in state.mess or {} do
+		if m.seat then
+			used[m.seat] = true
+		end
+	end
+	for _, n in if state.rack then state.rack.damp else {} do
+		used[n] = true
+	end
+end
+-- the right tool is offered as long as there is something for it
+local WIPE: { [string]: { any } } = {
+	mop = { "mop", "mop_take", v3(0, 0, -0.45) },
+	broom = { "sweep", "broom_take", v3(0, 0, 0.45) },
+	rag = { "wipe_seat", "rag_take", Vector3.zero },
+}
+function Offers.mess(add: Add, o: any)
+	local needs: { [string]: boolean } = {}
+	for _, m in o.state.mess do
+		local tool = Mess.TOOL[m.what or "water"]
+		needs[tool] = true
+		if not o.item or Mess.TOOLS[o.item] then
+			local at = if m.seat then BusPlan.SEATS[m.seat].at.Position + v3(0, 0.3, 0) else v3(m.at.X, 0.3, m.at.Z)
+			add("mess:" .. m.id, at, WIPE[tool][1], { near = 0.05 })
+		end
+	end
+	for tool, w in WIPE do
+		if o.item == tool or needs[tool] then
+			local at = (if tool == "rag" then BusPlan.CLOTH else BusPlan.BROOM).Position + w[3]
+			add(tool, at, if o.item == tool then "put_back" else w[2])
 		end
 	end
 end

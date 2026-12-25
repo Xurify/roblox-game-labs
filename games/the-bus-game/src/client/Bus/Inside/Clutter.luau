@@ -279,7 +279,7 @@ local function plants(model: Model): { any }
 	return list
 end
 
--- brooms are taken and put back, so each is its own part
+-- broom, mop and cloth are taken and put back, so each is its own part
 local function tools(model: Model): { [string]: BasePart }
 	local out: { [string]: BasePart } = {}
 	local at = cf(BusPlan.BROOM.Position) * ang(0, pi / 2, 0)
@@ -326,6 +326,27 @@ local function tools(model: Model): { [string]: BasePart }
 		if part then
 			out[name] = part
 		end
+	end
+	-- between the two the cloth, folded over a peg: cream with a coral and a teal stripe, like the one in the paws
+	local b = Mesh.new()
+	local top = at * cf(0, BusPlan.CLOTH.Y - BusPlan.BROOM.Y, -0.3)
+	b:tube({ top * v3(0, 0.12, 0.2), top * v3(0, 0.16, -0.12) }, 0.05, 6, C.brass)
+	b:blob(v3(0.62, 0.2, 0.26), 3, top * cf(0, 0.12, 0), C.cream)
+	for side = -1, 1, 2 do
+		local long = if side < 0 then 0.95 else 0.75
+		b:blob(v3(0.6, long, 0.1), 3, top * cf(0, 0.12 - long / 2, side * 0.08), C.cream, function(d: Vector3)
+			return 1 + 0.05 * sin(d.X * 8 + d.Y * 2)
+		end)
+		for k, col in { C.coral, C.teal } do
+			local y = 0.12 - long * (0.55 + k * 0.13)
+			local w = 0.27 - k * 0.03
+			b:tube({ top * v3(-w, y, side * 0.115), top * v3(w, y, side * 0.115) }, 0.028, 5, col)
+		end
+	end
+	b:shade({ low = 0.84, high = 1.05, under = 0.2, grain = 0.08 })
+	local cloth = Art.set(b, model, "Cloth", { smooth = 70 })
+	if cloth then
+		out.rag = cloth
 	end
 	return out
 end

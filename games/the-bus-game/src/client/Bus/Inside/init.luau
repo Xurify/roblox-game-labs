@@ -14,9 +14,10 @@
   inside:blankets(n)      how many lie in the pigeonholes behind the driver, 9 at most
   inside:rack(hang, damp, { five, fan, up }, aside)   the drying rack, see Rack
   inside:part(id, on)     "curtains" "lamps" "cocoa2" "stairs": what was bought
-  inside:tool(name, on)   "broom" "mop": hangs there or not
+  inside:tool(name, on)   "broom" "mop" "rag": hangs there or not
   inside:radio(on)        its dial glows
-  inside:mess(id, at)     something is spilt there, inside:clean(id) wipes it away, without id everything
+  inside:mess(id, at, what?, seat?)     something lies there (Mess), inside:clean(id) wipes it away
+  inside:spots(list)      all of it, a new state
   inside:drive(speed, steer, pull)   every frame: dials, wheel, everything that hangs
   inside:hop(k)           a bump: everything that hangs jumps
   inside:step(dt)
@@ -315,11 +316,14 @@ end
 function Inside.rack(self: Self, hang: { number }, damp: { number }, level: any?, aside: boolean?)
 	Rack.set(self.washing, hang, damp, level or {}, aside)
 end
-function Inside.mess(self: Self, id: number, at: Vector3)
-	self.spilt:add(id, at)
+function Inside.mess(self: Self, id: number, at: Vector3, what: string?, seat: number?)
+	self.spilt:add(id, at, what, seat)
 end
-function Inside.clean(self: Self, id: number?)
-	self.spilt:wipe(id)
+function Inside.spots(self: Self, list: { any }?)
+	self.spilt:set(list)
+end
+function Inside.clean(self: Self, id: number)
+	self.spilt:wipe(id, true)
 end
 function Inside.part(self: Self, id: string, on: boolean)
 	if id == "curtains" then

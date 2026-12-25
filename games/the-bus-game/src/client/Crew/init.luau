@@ -32,6 +32,7 @@ local HOLD: { [string]: { any } } = {
 	candy = { "mug", 1.45 },
 	mop = { "pole", 1 },
 	broom = { "pole", 1 },
+	rag = { "mug", 1.2 },
 	extinguisher = { "gun", 1.1 },
 	plank = { "hug", 0.62 },
 	part = { "hug", 1.05 },

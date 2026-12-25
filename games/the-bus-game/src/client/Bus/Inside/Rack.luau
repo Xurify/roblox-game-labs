@@ -598,12 +598,17 @@ function Rack.set(r: Rack, hang: { number }, damp: { number }, level: any, aside
 	local now: { [number]: boolean } = {}
 	for _, n in damp do
 		now[n] = true
-		if not r.damp[n] and BusPlan.SEATS[n] then
+		if not r.damp[n] then
 			local m = Rack.bundle()
 			if m then
-				local at: CFrame = BusPlan.SEATS[n].at
-				-- over the front edge of the seat, as the kid kicked it off
-				m:PivotTo(at * cf((n % 2) * 0.2 - 0.1, 0.02, -0.86) * ang(0, (n % 3 - 1) * 0.16, 0))
+				if n <= #BusPlan.SEATS then
+					-- over the front edge of the seat
+					local at: CFrame = BusPlan.SEATS[n].at
+					m:PivotTo(at * cf((n % 2) * 0.2 - 0.1, 0.02, -0.86) * ang(0, (n % 3 - 1) * 0.16, 0))
+				else
+					-- as the kid kicked it off: on the floor beside the bench
+					m:PivotTo(cf(BusPlan.damp(n) + v3(0, 0.12, 0)) * ang(0, n * 1.7, 0))
+				end
 				m.Parent = r.model
 				r.damp[n] = m
 			end

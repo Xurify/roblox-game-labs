@@ -3,6 +3,7 @@
   local cosy = Cosy.new({ kit, bus, road, playerOf })
   cosy:everything(state)            a whole new state, also for whoever joins late
   cosy:hum(d)  cosy:lull(d)  cosy:pane(d)  cosy:keeps(list)
+  cosy:clean()                      the last spot is wiped: the light is a little warmer for a while
   cosy:bye(d, fig)                  this kid is about to leave: whom it waves to, what it gives
   cosy:leaves(d, fig, points, done) -> boolean    walks it to its door with a wave on the way
   cosy.panes                        foggy windows that can be wiped now
@@ -21,6 +22,7 @@ local v3, cf = Vector3.new, CFrame.new
 local sin, pi = math.sin, math.pi
 
 Cosy.WAVE = 1.3 -- seconds it stands still in front of its door
+Cosy.GLAD = 20 -- seconds of warmer light in a bus that has just been cleaned
 Cosy.GIVE = 0.9 -- longer with something in its paw
 
 function Cosy.new(o: any): Cosy
@@ -32,6 +34,7 @@ function Cosy.new(o: any): Cosy
 		panes = {} :: { [number]: boolean },
 		quiet = false,
 		warm = 0,
+		glad = 0, -- until then the bus shines, because it is clean
 		soft = 0,
 		told = -1,
 		byes = {} :: { [number]: any },
@@ -72,6 +75,9 @@ function Cosy.pane(self: Cosy, d: any)
 		local w = BusPlan.WINDOWS[d.n]
 		self.o.kit.sound("mess_clean", w.at.Position, 0.6)
 	end
+end
+function Cosy.clean(self: Cosy)
+	self.glad = os.clock() + Cosy.GLAD
 end
 function Cosy.hum(self: Cosy, d: any)
 	if d.on then
@@ -229,7 +235,9 @@ function Cosy.step(self: Cosy, dt: number, figures: { [number]: any }, state: an
 		end
 		q.lean += ((if lean then 1 else 0) - q.lean) * math.min(1, dt * 1.6)
 	end
-	self.warm += ((if hums or self.quiet then 1 else 0) - self.warm) * (1 - math.exp(-dt * 0.8))
+	self.warm += ((if hums or self.quiet or os.clock() < self.glad then 1 else 0) - self.warm) * (1 - math.exp(
+		-dt * 0.8
+	))
 	self.soft += ((if self.quiet then 1 else 0) - self.soft) * (1 - math.exp(-dt * 0.7))
 	local inside = self.o.bus.inside
 	if inside then

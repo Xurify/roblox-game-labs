@@ -224,6 +224,7 @@ local HOLD: { [string]: HoldSpec } = {
 }
 HOLD.broom = HOLD.mop
 HOLD.cork = HOLD.bread
+HOLD.rag = table.clone(HOLD.bread)
 HOLD.nozzle = HOLD.can
 for home in Town.HOMES do
 	HOLD["bag_" .. home] = {
@@ -671,7 +672,7 @@ function Paws.work(a: any, b: any?)
 			end
 		end
 		job = nextJob
-		if job and string.match(job, "^%a+") == "mess" and not item then
+		if job and string.match(job, "^%a+") == "mess" and (not item or item == "rag") then
 			ensureRag()
 		end
 		-- Who lays planks over the mud carries a plank in both paws
@@ -860,7 +861,9 @@ function Paws.step(camera: Camera, dt: number)
 	workBlend += ((if isWorking then 1 else 0) - workBlend) * (1 - exp(-dt * 11))
 
 	-- Spring-damped item impulse (landing kick, weight, recoil)
-	local h = if held then how else nil
+	-- the cloth: at work it is the one of the bare paws, flat under them
+	local wipesCloth = item == "rag" and wipeBlend > 0.12
+	local h = if held and not wipesCloth then how else nil
 	local weight = if h then h.weight else 1.2
 	local itemStiff = 190 / math.sqrt(weight)
 	local itemDamp = 2 * math.sqrt(itemStiff) * 0.78
@@ -940,6 +943,9 @@ function Paws.step(camera: Camera, dt: number)
 		end
 	else
 		lastNozzleCF = nil
+		if held and wipesCloth then
+			held:PivotTo(cf(0, -400, 0))
+		end
 	end
 
 	if rag then
