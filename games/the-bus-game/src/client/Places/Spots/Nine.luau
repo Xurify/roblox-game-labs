@@ -97,7 +97,7 @@ function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 end
 
 function Spot.live(l: Live.Live)
-	for _, name in { "Body", "Trim", "Flap" } do
+	for _, name in { "Body", "Trim", "Frames", "Flap" } do
 		l:set(name, AT)
 	end
 	local panes = l:set("Panes", AT)

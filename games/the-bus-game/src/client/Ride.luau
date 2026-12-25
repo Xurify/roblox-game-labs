@@ -4752,6 +4752,20 @@ function Ride.step(dt: number)
 	call(storm, "step", dt)
 	if storm and storm.look then
 		call(D.bus.mirror, "storm", storm.look)
+		local event = storm.look.event
+		if event == "reveal" then
+			-- everybody on the bus turns round to the window at the back
+			task.delay(2.4, plainCall, D.folk, "glance", v3(0, 10, 19), 5)
+		elseif event == "blink" then
+			for _, s in state.riders do
+				local fig = figures[s.rider.id]
+				if fig and fig.seat then
+					D.kit.say("bear_kid_3", fig.f)
+					call(fig.f, "talk", 2)
+					break
+				end
+			end
+		end
 	end
 	call(water, "step", dt)
 	if state.water == "dive" then

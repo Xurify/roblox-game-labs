@@ -139,9 +139,9 @@ function Bear.step(self: any, dt: number, o: any)
 	local l = o.look
 	local t: number = self.t
 	-- where it stands: behind the bus, or, when it looks over the roofs, beside the road ahead
-	local turn = l.round * l.round * (3 - 2 * l.round) * 2.72 * self.side
+	local turn = l.round * l.round * (3 - 2 * l.round) * 2.84 * self.side
 	local r: number = math.max(o.far * 0.7, 120)
-	r += (235 - r) * l.round
+	r += (340 - r) * l.round
 	-- trip 20: right over the road ahead, and we fly to it and into it
 	local enter: number = o.enter
 	turn += (math.pi * self.side - turn) * math.min(1, enter * 2)
@@ -154,6 +154,9 @@ function Bear.step(self: any, dt: number, o: any)
 	-- the picture is 96 high and its middle is the chest: so far it comes up out of the cloud
 	local rise = (l.body - 1) * 70 * size
 	local low = if l.pose == "face" then 12 else 38
+	-- ahead of us it has to fit under the upper edge of the windscreen
+	low += (15 - low) * l.round
+	low += (2 - low) * math.min(1, enter * 2)
 	local at = v3(sin(turn) * r, low * size + rise + sin(t * 0.4) * 1.6 * size, cos(turn) * r)
 	-- under water it leans over us from above, a little ahead
 	if dip then
@@ -193,7 +196,7 @@ function Bear.step(self: any, dt: number, o: any)
 	local k: number = l.eyes
 	e.gui.Enabled = k > 0.02
 	if k > 0.02 then
-		local lamps = v3(at.X, 12 + l.up * 26 * size, at.Z)
+		local lamps = v3(at.X, 12 + l.up * 50 * size, at.Z)
 		local p = lamps:Lerp(at + v3(0, (if dip then 3 else 12.5) * size, 0), l.body)
 		local apart = (if dip then 9.2 else 9.4) * size * (0.62 + 0.38 * l.body)
 		local big = 6.4 * size * (0.55 + 0.45 * math.max(l.body, l.up * 0.6))

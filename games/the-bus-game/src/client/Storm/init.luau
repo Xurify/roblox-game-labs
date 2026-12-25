@@ -461,7 +461,7 @@ local function bear(self: any, dt: number, state: any, plan: any, leg: any)
 	end
 	if self.bearOf ~= plan then
 		self.bearOf, self.mind = plan, Bear.new(plan.trip)
-		self.bear.side = if plan.trip % 10 == 0 then -1 else 1
+		self.bear.side = -1 -- left, where neither the mirror nor the kerb with the kids is in its way
 	end
 	local lit = false
 	for _, on in state.lamps or {} do
@@ -470,6 +470,12 @@ local function bear(self: any, dt: number, state: any, plan: any, leg: any)
 	local deep = state.water == "dive"
 	local road = state.phase == "road"
 	local part = if leg and road then Fx.dist(self.kit) / (leg.seconds * BusPlan.DRIVE) else 0
+	local test = ME:GetAttribute("BearTest")
+	if test then
+		ME:SetAttribute("BearTest", nil)
+		self.mind.stage, self.mind.blinkAt, self.mind.told = if test == "reveal" then "bear" else "blink", 0, false
+		self.mind.reveal, self.mind.seen = if test == "reveal" then 0 else nil, false
+	end
 	local look = Bear.step(self.mind, dt, {
 		lead = self.shown,
 		wave = self.want > 0,

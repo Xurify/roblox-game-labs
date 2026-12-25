@@ -232,7 +232,6 @@ local function nine(b: Carve.Builder, at: CFrame, k: number)
 end
 
 local function trim(b: Carve.Builder, washed: boolean?)
-	windows(b, washed)
 	local front = -LONG / 2
 	-- the windscreen, the smile, the roll over it with our number
 	for _, q in
@@ -339,6 +338,11 @@ function Spot.washed(): { [string]: () -> MeshPart? }
 			trim(b, true)
 		end, { low = 0.84, high = 1.05, under = 0.2, grain = 0.03 })
 	end
+	list.Frames = function()
+		return Craft.piece("Frames", "soft", function(b)
+			windows(b, true)
+		end, { low = 0.84, high = 1.05, under = 0.2, grain = 0.03 })
+	end
 	list.Patch = nil :: any
 	return list
 end
@@ -353,6 +357,12 @@ function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 		Trim = function()
 			return Craft.piece("Trim", "soft", function(b)
 				trim(b)
+			end, { low = 0.84, high = 1.05, under = 0.2, grain = 0.03 })
+		end,
+		-- by itself: with the trim in one mesh it was too much for the engine, and the bus stood there bare
+		Frames = function()
+			return Craft.piece("Frames", "soft", function(b)
+				windows(b)
 			end, { low = 0.84, high = 1.05, under = 0.2, grain = 0.03 })
 		end,
 		Panes = function()
@@ -398,7 +408,7 @@ end
 function Spot.live(l: Live.Live)
 	local kit: any = l.kit
 	local parts: { [string]: BasePart } = {}
-	for _, name in { "Body", "Trim", "Panes", "Patch" } do
+	for _, name in { "Body", "Trim", "Frames", "Panes", "Patch" } do
 		parts[name] = l:set(name, CFrame.identity) :: any
 	end
 	for i = 1, 2 do
@@ -499,6 +509,7 @@ function Spot.live(l: Live.Live)
 		end
 		put("Body", CFrame.identity)
 		put("Trim", CFrame.identity)
+		put("Frames", CFrame.identity)
 		put("Panes", CFrame.identity)
 		side.CFrame = at * cf(-WIDE / 2 - 8, 7.5, 0)
 		for _, p in warm do

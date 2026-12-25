@@ -391,6 +391,14 @@ Tester.LIST = {
 		{ "Dive", "pull", "dive" },
 		{ "Wheels", "pull", "dry" },
 	},
+	{
+		"Storm bear",
+		{ "Shows itself now", "bear", "reveal" },
+		{ "Lights blink now", "bear", "blink" },
+		{ "Trip 5", "trip", 5 },
+		{ "Trip 20", "trip", 20 },
+		{ "20: into it", "wreck", 1100 },
+	},
 	{ "Trouble", { "Tree", "trouble", "tree" }, { "Mud", "trouble", "mud" }, { "Storm wave", "wave" } },
 	{ "Crew", { "Add bot", "bot" }, { "Remove bot", "nobot" }, { "Leave and join", "late" } },
 	{ "Save", { "+500 coins", "coins", 500 }, { "-500", "coins", -500 }, { "Forget all", "forget" } },
@@ -465,7 +473,12 @@ function Tester.open(send: (string, any?) -> ())
 						end,
 					})
 				else
-					send(b[2], b[3])
+					if b[2] == "bear" then
+						-- only what one sees: the server knows nothing about it
+						Players.LocalPlayer:SetAttribute("BearTest", b[3])
+					else
+						send(b[2], b[3])
+					end
 				end
 			end)
 		end

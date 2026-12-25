@@ -1312,6 +1312,7 @@ Words.LINE = {
 	boss_false_2 = "That dark lamp gets a very big check mark.",
 	boss_false_3 = "Please keep the floor nice and wet.",
 	boss_false_4 = "I am the real boss, look at my clipboard.",
+	bear_kid_3 = "That car is very big.",
 	boss_false_5 = "No need to open that box in the back.",
 	boss_false_6 = "This bus has a great number of ceilings.",
 	rep_boss_all_home_1 = "All kids home.",

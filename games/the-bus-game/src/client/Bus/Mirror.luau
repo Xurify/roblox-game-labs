@@ -287,10 +287,10 @@ local function wallsOf(world: Instance): { { { part: BasePart, color: Color3 } }
 				disc(0, 2.7, 1.8, 0.12, C.teal)
 				disc(0, 2.7, 1.35, 0.24, C.mustard)
 				for i, col in { C.oak, Color3.fromRGB(70, 90, 132) } do
-					local r_, out = if i == 1 then 1.45 else 1.12, (i - 1) * 0.12
-					disc(-1.6, 8, r_, out, col)
-					disc(1.6, 8, r_, out, col)
-					b:box(v3(3.2, r_ * 2, 0.12), 0.01, cf(0, 8, z1 - 0.26 - out), col)
+					local r_, out = if i == 1 then 1.3 else 1, (i - 1) * 0.12
+					disc(-1.6, 6.2, r_, out, col)
+					disc(1.6, 6.2, r_, out, col)
+					b:box(v3(3.2, r_ * 2, 0.12), 0.01, cf(0, 6.2, z1 - 0.26 - out), col) -- lower than in the bus, or the glass cuts it off
 				end
 				-- left in the bus is left in the glass: the flip has x turned round
 				b:box(v3(3.8, 2.9, 2.4), 0.1, cf(6.4, 1.5, z1 - 1.6), C.teal)
@@ -626,7 +626,7 @@ function Mirror.storm(self: Mirror, look: any)
 				ball("StormEye", 0.42, Color3.fromRGB(255, 206, 120), true),
 			},
 			head = {
-				ball("StormHead", 2.1, fur, false),
+				ball("StormHead", 1.7, fur, false),
 				ball("StormEar", 0.8, fur, false),
 				ball("StormEar", 0.8, fur, false),
 			},
@@ -644,7 +644,7 @@ function Mirror.storm(self: Mirror, look: any)
 		return
 	end
 	b.key = key
-	local y = 7.35 + up * 0.75
+	local y = 5.75 + up * 0.6
 	for i, p in b.eyes do
 		local s = if i == 1 then -1 else 1
 		p.Size = v3(0.42, math.max(0.42 * open, 0.05), 0.3)

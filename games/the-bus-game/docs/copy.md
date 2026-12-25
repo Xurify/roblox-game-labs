@@ -1787,6 +1787,12 @@ Arthur Cole (a very tall, thin, strict heron in a grey coat with a clipboard, `p
 | boss_false_5 | false boss | near rattling Lost and Found | No need to open that box back there. |
 | boss_false_6 | false boss | inspecting bus interior | This bus has a great number of ceilings. |
 
+### The two lights behind us (trip 3)
+
+| id | who | when | line |
+|---|---|---|---|
+| bear_kid_3 | a kid | the two lights in the mirror have blinked | That car is very big. |
+
 ### Shift report remarks: Arthur Cole and Nikita (42, handwritten/crayon, at most 8 words)
 
 | id | who | when | line |

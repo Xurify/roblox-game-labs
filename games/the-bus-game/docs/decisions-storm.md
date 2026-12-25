@@ -40,7 +40,7 @@ Under water the eyes come from above and are wide apart, so that nobody takes th
 | 2 | The lights are higher than the roofs |
 | 3 | The lights **blink**. A kid: "That car is very big" |
 | 4 | The bus stops at a house, the storm stops too. It waits |
-| 5 | The reveal, about 6 s on a straight road where driving cannot go wrong: the wind stops, it is quiet, the two lights rise in the mirror, ears come out of the cloud over the roofs, it blinks once. Then the wind is back. The kids run to the back window |
+| 5 | The reveal, about 6 s on a straight road where driving cannot go wrong: the wind stops, it is quiet, the two lights rise in the mirror, ears come out of the cloud over the roofs, it blinks once. Then the wind is back. The kids turn round to the back window (built like this; the plan said they run there) |
 | after | On the storm board above the windscreen the small grey cloud has ears from now on |
 
 Everybody in the crew sees it at the same moment, also who stands at the back. Whoever starts on a later stage gets the reveal on their first big trip.
@@ -62,3 +62,12 @@ Everybody in the crew sees it at the same moment, also who stands at the back. W
 - Its eyelids are round and sleepy. In the blimp picture they are straight and look angry: not like that.
 - It is not evil. No mouth, no teeth, no claws: ears, two lantern eyes and big soft paws.
 - Being caught before trip 20: today's small jobs for 60 s stay, in its fog. How it plays inside is a **guess** until somebody has played it.
+
+## In the game (25 December 2026)
+
+![Ahead](pictures/storm/game-ahead.jpg) ![Blimp](pictures/storm/game-blimp.jpg) ![Inside](pictures/storm/game-inside.jpg)
+
+- **The wall of clay clouds is gone.** Beside a bear of cloud it was a row of white cliffs. The weather is now the same soft cloud, two pictures drawn by `scripts/outside/bear`. It also saves six meshes of about 13,700 triangles each.
+- **Ahead of us it stands left of the road** and low: right of it the mirror and the kids at the kerb are in the way, and higher up the edge of the roof hides it.
+- **Trip 20:** it waits over the road, we fly in, and inside it is light. No wind blows, the lamps it has collected hang in the air, and its eyes look down on us. When the crew has decided about the second bus, one more lamp goes up to it by itself, and it falls asleep.
+- **To try it:** tester panel, "Storm bear".
