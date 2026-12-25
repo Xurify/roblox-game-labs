@@ -335,6 +335,18 @@ From trip 3 in half of the storm waves; with one or two players only after the l
 | `thaw` | `id, by?` or `id, late = true, caught = { id }` | in time: `frozen(0.4)`, after 2 s `frozen(0)`. Late: `sniffle(true)` for it and up to two neighbours |
 | `sneeze` | `id` | every 9 to 16 s |
 
+### A fake that nobody finds (`bold`, `Sim/Bold`), and what gives it away (`tells`, `Sim/Tells`)
+From trip 3 on a fake climbs one step with each mischief, about every 12 s: a lamp, the kid beside it, the front. In a quarter of the cases it is one of the old pranks instead, and trips 1 and 2 only have those. A thing turns into a kid before it walks. In the storm (`caught`) it goes back to its seat.
+| Message | Data | Draw |
+|---|---|---|
+| `bold` | `step = "lamp", n, seconds` | this lamp stutters; then the usual `lamp`. With `off`: somebody caught it, the lamp stays on |
+| `bold` | `step = "scare", id?, at, to, seconds` | it whispers to the kid beside it, everybody near looks there; then `want scared`. Without `id` it is a thing |
+| `bold` | `step = "front", id, what, way, seconds` | gets up and walks `way` backwards to the `wheel` or the `door` |
+| `bold` | `step = "front", id, what, at, on = true` | it is there. `wheel`: nobody can drive. `door`: the door stays shut and a stop does not begin, but its clock waits. `state.bold` is the same table |
+| `bold` | `step = "front", id, off = true, seat?` | gone; with `seat` it walks back |
+| `slip` | `id, sign, seconds` | a small mistake: `feeler` on trips 1 to 5, `patch` and `tail` in turn on 6 to 10, none later. Never on a kid |
+Job: `grab:<id>` as always, within 7 of where it stands. `mischief` has two more words, `lamp` and `scare`.
+
 ### The needle and the gas stations (`petrol`, `Sim/Petrol`)
 **Not `leg.exit`, as written above: the bus stands in the phase `trouble` with `work.id = "petrol"`.** Trips 1 to 3 full; trip 4 begins with 35; one trip uses 40. From trip 4 two stations a trip, at 0.72 of a leg without a wave. The sign comes 8 s before. Steer right (x above 0.5) for 1 s in the last 4 s. An empty tank coughs along at 18 studs a second and turns in by itself.
 | Message | Data | Draw |

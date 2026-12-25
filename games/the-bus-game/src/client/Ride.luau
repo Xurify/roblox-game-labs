@@ -21,6 +21,7 @@ local Goods = require(script.Parent.Folk.Goods)
 local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
 local Twist = require(script.Parent.Twist)
+local Clues = require(script.Parent.Clues)
 
 local Ride = {}
 Ride.begun = false
@@ -84,6 +85,7 @@ local standsAt = false
 local flight: any = nil
 local signs: any = nil
 local twist: any = nil -- cake, bags, misty mirror, wind
+local clues: any = nil -- how a fake gives itself away and gets bolder
 local peeks: { any } = {}
 local boxPeek: any = nil -- fakes peeking out when the Lost & Found chest is opened
 local room = 0 -- how much daylight the curtains keep out
@@ -844,6 +846,7 @@ local function everything(d: any)
 		twist:know(state.riders)
 		call(twist, "set", state.twist)
 	end
+	call(clues, "clear")
 	if not sameTrip then
 		-- A cold join needs this stop and its riders before any past stops.
 		local stops, riders = {}, { { kind = "alien", look = 1 } } :: { any }
@@ -1011,6 +1014,11 @@ local function everything(d: any)
 	end
 	if state.caught then
 		Ride.hear("caught", state.caught)
+	end
+	if state.bold and state.bold.at then
+		local bold = table.clone(state.bold)
+		bold.on = true
+		Ride.hear("bold", bold)
 	end
 	if state.danger then
 		local sign = table.clone(state.danger)
@@ -1842,7 +1850,52 @@ function hear.refuse(d)
 	end
 end
 function hear.mischief(d)
-	D.kit.sound("mischief_" .. d.what, d.at)
+	if d.what == "scare" then
+		D.kit.sound("kid_whimper", d.at)
+	elseif d.what ~= "lamp" then -- a lamp has its own sound
+		D.kit.sound("mischief_" .. d.what, d.at)
+	end
+end
+-- a fake makes a small mistake: whoever looks sees it
+function hear.slip(d)
+	local fig = figures[d.id]
+	if fig then
+		call(clues, "slip", fig.f, d.sign, d.seconds)
+	end
+end
+-- a fake nobody has found gets bolder (Sim/Bold)
+function hear.bold(d)
+	local fig = d.id and figures[d.id] :: any
+	if d.step == "lamp" then
+		call(clues, "flicker", d.n, if d.off then nil else d.seconds)
+	elseif d.step == "scare" and not d.off then
+		call(clues, "whisper", fig and fig.f, d.at, d.seconds)
+	elseif d.step == "front" and fig then
+		if d.off then
+			fig.front = nil
+			call(clues, "front", nil)
+			if d.seat then
+				toSeat(fig, 3, false)
+			end
+		elseif d.on then
+			fig.front = true
+			call(
+				fig.f,
+				"place",
+				cf(d.at) * (if d.what == "wheel" then cf() else OUTWARD * CFrame.Angles(0, math.pi, 0))
+			)
+			call(clues, "front", fig.f, d.what)
+		else
+			-- up from its seat and to the front, for everybody to see
+			fig.front = true
+			local points = {}
+			for i = #d.way, 1, -1 do
+				table.insert(points, d.way[i])
+			end
+			call(fig.f, "walk", points)
+			D.kit.sound("kid_unbelt", position(fig))
+		end
+	end
 end
 function hear.eye(d)
 	call(D.bus.mirror, "eye", d.at, d.seconds)
@@ -3230,7 +3283,7 @@ local function offers(): { [string]: any }
 	end
 	-- nobody drives out of the gate before there is a road behind it
 	local free = not state.driver or (state.driver ~= me.UserId and state.relieve == state.driver)
-	if free and (phase ~= "workshop" or D.road.scene ~= nil) then
+	if free and not (state.bold and state.bold.what == "wheel") and (phase ~= "workshop" or D.road.scene ~= nil) then
 		add("wheel", BusPlan.DRIVER.Position + v3(0, 1.2, -1.4), "drive", {
 			range = 7,
 			act = function()
@@ -3298,6 +3351,11 @@ local function offers(): { [string]: any }
 			add("bag:" .. id, function()
 				return position(fig) + v3(0, 1.6, 0)
 			end, "giveback", { rim = fig.f.model, range = 9, near = if (fig :: any).bag then 0.15 else 0 })
+		elseif (fig :: any).front then
+			-- whoever walks to the wheel by itself is asked for no card
+			add("grab:" .. id, function()
+				return position(fig) + v3(0, 1.4, 0)
+			end, "grab", { range = 9.5, near = 0.25, rim = fig.f.model })
 		elseif fig.arms or fig.out or (fig :: any).loo or (fig :: any).packed or fig.roll then
 			continue
 		elseif fig.seat then
@@ -3892,6 +3950,11 @@ function Ride.step(dt: number)
 	end
 	call(belts, "step", sitting)
 	stepTossed(dt)
+	if clues then
+		clues:step(dt, function(n)
+			return state.lamps[n] == true
+		end)
+	end
 	if twist then
 		twist:step(dt, figures, function(id)
 			local fig = figures[id]
@@ -4130,6 +4193,7 @@ function Ride.start(deps: any)
 	signs = plainCall(D.signs, "new", kit)
 	mark("signs")
 	twist = Twist.new(kit)
+	clues = Clues.new(kit)
 	Ride.twist = twist
 	Ride.signs = signs
 	-- Folded benches show chalk drawings underneath; no masking-tape sign needed.

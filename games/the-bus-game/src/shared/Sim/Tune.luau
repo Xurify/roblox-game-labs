@@ -303,6 +303,24 @@ Tune.MEND_SELF = 15 -- the fakes fix one by themselves in this time
 Tune.WRECK_BOARDS = 5
 Tune.WRECK_FLIES = 9
 
+-- ---------------------------------------------------------------- harder in a fun way (docs/decisions-trouble.md, 2026-12-25)
+-- a fake nobody finds gets bolder with every mischief (Sim/Bold)
+Tune.BOLD_FROM = 3 -- trip
+Tune.BOLD_PRANK = 0.25 -- so often it is one of the old pranks instead, and the next step comes after half the time
+Tune.BOLD_EVERY = 12 -- seconds from one step to the next. What it had dared stays dared when it gets away and hides again
+Tune.BOLD_SIGN = 5 -- the lamp flickers, or it whispers to its neighbour, so long before it happens
+Tune.BOLD_WALK = 4.5 -- seconds at least from its seat to the front
+Tune.BOLD_NEAR = 9 -- studs to the lamp and to the kid beside it
+Tune.BOLD_LEFT = 9 -- not when the next stop is nearer than this, in seconds
+-- what gives it away while it sits there (Sim/Tells): plain at first, then small, then nothing
+Tune.TELL_FIRST = 7 -- seconds after it has sat down
+Tune.TELLS = {
+	{ till = 5, signs = { { id = "feeler", every = 16, seconds = 4 } } },
+	{ till = 10, signs = { { id = "patch", every = 20, seconds = 3 }, { id = "tail", every = 20, seconds = 3 } } },
+} :: { { till: number, signs: { { id: string, every: number, seconds: number } } } }
+-- before this trip nobody of these kinds is a copy, so that you learn what is normal for them
+Tune.FAKES_FROM = { goldfish = 13, pufferfish = 13, seahorse = 13 } :: { [string]: number }
+
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }
 Tune.PAY_ROAD = 1.4

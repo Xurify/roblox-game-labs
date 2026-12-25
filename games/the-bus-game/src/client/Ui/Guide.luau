@@ -88,6 +88,10 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		end
 		return nil
 	end
+	-- a fake at the wheel or in the door stops everything else
+	if state.bold and state.bold.on then
+		add("job_grab_alien", if state.bold.what == "wheel" then P.DRIVER.Position else P.IN)
+	end
 	-- somebody lies on the floor
 	for _, m in state.crew do
 		if m.user ~= user and m.curled then
@@ -333,7 +337,7 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		if state.tells then
 			add("urg_complain", "tells", state.tells.at, state.tells.since)
 		end
-		if loose then
+		if loose or state.bold and state.bold.on then
 			add("urg_alien_loose", "loose", nil)
 		end
 		if state.water == "dive" or state.dives then

@@ -207,6 +207,24 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	elseif topic == "mischief" and sharp and self.at.X < 9 and self.rng:chance(0.5) then
 		evidence(self, d.at, 0.25)
 		crew.alert = trip.t
+	elseif topic == "slip" and sharp and self.at.X < 9 and self.name ~= "random" then
+		-- a feeler over a cap is hard to miss, a green paw is not. Whoever drives sees little of either
+		local sees = style.card
+			* (if d.sign == "feeler" then 0.5 else 0.25)
+			* (if trip.driver == self.user then 0.4 else 1)
+		if self.rng:chance(sees) then
+			crew.hint[tostring(d.id)] = (crew.hint[tostring(d.id)] or 0) + (if d.sign == "feeler" then 1.5 else 0.8)
+			crew.alert = trip.t
+		end
+	elseif topic == "bold" and not d.off and sharp and self.at.X < 9 and self.name ~= "random" then
+		if d.step == "lamp" and self.rng:chance(style.card * 0.5) then
+			evidence(self, self.bus.LAMPS[d.n], 0.4)
+		elseif d.step == "scare" and d.id and self.rng:chance(style.card * 0.5) then
+			crew.hint[tostring(d.id)] = (crew.hint[tostring(d.id)] or 0) + 0.7
+		elseif d.step == "front" then
+			-- a kid that walks to the wheel by itself: nobody who looks up has to think about that
+			crew.hint[tostring(d.id)] = 5
+		end
 	elseif topic == "squeak" and sharp and self.rng:chance(0.4) then
 		evidence(self, d.at, 0.3)
 	elseif topic == "odd" then
@@ -329,6 +347,10 @@ local function grabbing(self: Bot, key: string)
 			return nil
 		end
 		local r = trip.riders[tonumber(key) :: number]
+		local act = (trip :: any).plot
+		if r and act and act.step == "front" and tostring(act.id) == key then
+			return (r.alien :: any).at -- on its way to the front, or there
+		end
 		return r and bus.SEATS[r.seat].at.Position
 	end
 	local at = where()
@@ -577,7 +599,10 @@ function Bot.tasks(self: Bot): { Task }
 		end
 		if best then
 			local key = best
-			add("hunt", if string.sub(key, 1, 1) == "t" then bus.IN else bus.IN, 9, function()
+			-- one that sits at the wheel or holds the door stops everything else
+			local act = (trip :: any).plot
+			local urgent = act and act.on and tostring(act.id) == key
+			add("hunt", if string.sub(key, 1, 1) == "t" then bus.IN else bus.IN, if urgent then 28 else 9, function()
 				grabbing(self, key)
 			end)
 		end

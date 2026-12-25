@@ -119,6 +119,7 @@ function on.phase(state, d)
 		state.danger, state.packer, state.walker, state.station = nil, nil, nil, nil
 		state.exposed, state.leaks, state.broken, state.work, state.wreck = {}, {}, nil, nil, nil
 		state.boxOpen = false
+		state.bold = nil
 	end
 end
 -- storm wave and floor leaks
@@ -216,6 +217,12 @@ function on.carry(state, d)
 				entry.by = nil
 			end
 		end
+	end
+end
+-- a fake walks to the front, or is there
+function on.bold(state, d)
+	if d.step == "front" then
+		state.bold = if d.off then nil else { step = "front", id = d.id, what = d.what, at = d.at, on = d.on }
 	end
 end
 -- in somebody's arms and out of them again
@@ -350,6 +357,7 @@ function after.off(state, d)
 	end
 end
 after.toss = after.off
+after.plop = after.off -- out of its disguise it sits nowhere any more
 function after.change(state, d)
 	for i, seated in state.riders do
 		if seated.rider.id == d.id then

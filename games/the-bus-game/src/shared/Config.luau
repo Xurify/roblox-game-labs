@@ -20,5 +20,7 @@ return {
 		leaver = true, -- a kid who has had enough
 		air = true, -- kids who float up, and the broken bus of the fakes (trips 16 to 20)
 		twists = true, -- from trip 21 on something is different on every trip
+		bold = true, -- a fake nobody finds gets bolder: a lamp, a fright, the wheel or the door
+		tells = true, -- the signs of a fake, fewer with every stage
 	} :: { [string]: boolean },
 }

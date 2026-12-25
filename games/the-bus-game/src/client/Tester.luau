@@ -56,6 +56,16 @@ Tester.LIST = {
 	},
 	{ "Alien", { "Copy", "alien", "copy" }, { "Thing", "alien", "thing" }, { "Mischief", "mischief" } },
 	{
+		"Fakes",
+		{ "Feeler", "slip", "feeler" },
+		{ "Paper flap", "slip", "patch" },
+		{ "Tail", "slip", "tail" },
+		{ "Lamp", "bold", "lamp" },
+		{ "Scares", "bold", "scare" },
+		{ "To the wheel", "bold", "wheel" },
+		{ "To the door", "bold", "door" },
+	},
+	{
 		"Danger",
 		{ "Hitchhiker", "danger", "hitchhiker" },
 		{ "Tapper", "danger", "tapper" },
