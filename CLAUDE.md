@@ -100,6 +100,13 @@ Build a playable Roblox prototype that turns a failed Steam game's core loop int
 - **Signature mechanic:** your prompt names it and gives its numeric target.
 - **Place smoke test:** extend `tests/place.spec.luau` so it confirms the built place contains your scripts and remotes.
 
+## Tests before a PR
+- Every bug fix and every new rule, cap, or scheduler gets a spec case. Undo the change briefly, confirm the case fails, then restore it.
+- Assert the effect itself (e.g., the gust fired and moved the bus), not just that the crew finished or coins stayed in range.
+- Assert that the event happened before asserting what it must not do. No `or` exemptions for the case named in the test title.
+- Client logic: move the decision into a pure shared module and test it there. Benchmarks and pictures are evidence, not tests.
+- If something truly cannot be tested, name it in the PR body.
+
 ## Decisions and sources
 - Write down every choice a player would notice: what, why, how strong the reason is, and the link. Your game's choices go in `games/<slug>/docs/decisions.md`; choices for all games go in [docs/DECISIONS.md](docs/DECISIONS.md), which also explains the labels.
 - Do it in the same commit as the change. Dropped ideas count too.
