@@ -10,6 +10,7 @@ Every branch below has an open pull request; read its text first, its section ab
 
 1. `ci/cloud-checks` (#41), `docs/bus-checklist` (#42)
 2. `feat/bus-seat-rows` (#46), then `feat/bus-holding-paws` (#60: contains the difficulty #43, harder ideas #50, control panel #56)
+   Then `feat/bus-school-seats` (leather seats; take its `Inside/Benches`).
 3. `feat/bus-school-line` (#45), `feat/bus-card-check` (#47)
 4. `feat/bus-clean` (#59: contains shelves #54, cosy #52), `feat/bus-drawing-time` (#57)
 5. `feat/bus-fish-kids` (#44), `feat/bus-kid-models` (#49), `feat/bus-more-kids` (#53), `feat/bus-keller-family` (#55: contains #51), `feat/bus-elfi` (#58)

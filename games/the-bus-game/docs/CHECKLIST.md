@@ -127,3 +127,4 @@ All words of the four stories are written (`copy.md`, section 10). None of the f
 - Mess and loose things are two systems on purpose: loose things belong to somebody and go back, mess is wiped away.
 - The family is called Kyuti everywhere, never Keller.
 - Lana's folded ears have room in her bowl since 2026-12-25 (`feat/bus-keller-family`, 52393f77), measured by `tests/bowl.spec.luau`. Keep that test when joining.
+- The seats are those of a private school (the owner, 2026-12-25): `feat/bus-school-seats` replaces `Inside/Benches` with leather chairs and adds a light in the arm to the heating glow. Take its version of `Benches.luau`; keep what others added to `Switches.luau`.
