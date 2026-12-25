@@ -130,6 +130,7 @@ local HELD: { [string]: boolean } = {
 	burner = true,
 	sew = true,
 	sack = true,
+	strap = true,
 	pane = true,
 	wipe = true,
 }

@@ -52,3 +52,15 @@ Built on 2026-12-25 on Linux, from [`briefs/cloud-copycat.md`](briefs/cloud-copy
 | At first the kids do not trust it, on the way to the garage the clouds come back | The joke in `copy.md`, and the next trip begins as always | copy.md | |
 
 **Bots** steer into every puddle they can reach.
+
+## Loose things on the roof (`Sim/Roof`, `client/Later/Roof`)
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| A suitcase, a parcel or the ladder. From trip 7 on, on 6 of 10 trips that have a road for it | The owner: "loose things on the roof, jobs for two". Rare like a danger, so it stands beside the table of one new thing a trip, as the round hatch does | **Owner** for the thing, a Guess for the numbers | trips 16 to 20 never have it, and many deep ones neither |
+| Never on a trip with the balloon, before a dive, on the sunny day, or on a road with a danger, a storm, a lever or a story | The rolled-up balloon lies where the hatch opens. Everything else would be two things at once | **Owner**, spec | |
+| 8 seconds for one, 4 for two, a third does not help | "Alone it takes twice as long", and `Sim/Both` as everywhere | **Owner**, spec | |
+| It falls after 22 seconds of driving. While somebody holds it or the bus stands it does not slide | Enough for one player who first has to leave the wheel | measured: simulated crews get there almost always | maybe too easy |
+| It comes back at the next stop, wet, beside the door, with a line from whoever found it | "Somebody gets it back, wet and a little offended; nothing is lost" | **Owner**, spec | |
+| Until then its owner misses 0.1 of its mood | A reason to go up. It gets all of it back | Guess, spec | |
+| One hears it knock twice, more often towards the end. A strap swings past the window of row 4, through the hatch one sees it lean over the hole | The owner: "one hears it, sees it through the hatch or a window" | **Owner**, picture, three rounds | the knock is an old cue (`gate_knock`), in Studio it may sound like somebody at the door |
+| Others see you climb the ladder until your head is outside. Your own eyes stay below | Moving the camera through the ceiling could let go of the job one is holding, and that cannot be tried here | we | going up yourself would be nicer |

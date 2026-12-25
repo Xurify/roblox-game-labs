@@ -40,6 +40,7 @@ local PLAIN: { [string]: { string } } = {
 	burner = { "relight", "act_burner" },
 	sew = { "bolt", "act_sew" },
 	sack = { "carry", "act_sack" },
+	strap = { "rope", "act_strap" },
 	mend = { "bolt", "act_mend" },
 	work = { "saw", "act_saw" },
 	free = { "rope", "" },

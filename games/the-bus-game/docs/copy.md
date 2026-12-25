@@ -220,6 +220,7 @@ Word rules used throughout:
 | act_story_keep | prompt | beside Nika, on her other paw | Keep it |
 | act_story_tell | prompt | at Marge, the boss or June, after a sighting | Tell them |
 | act_aloft | prompt | kid floating under the ceiling | Pull down |
+| act_strap | prompt | something loose on the roof, at the roof hatch | Tie it down |
 | act_mend | prompt | broken school bus of the fakes | Fix |
 | act_cork | prompt | leak in boat or sub | no text |
 | act_pump | prompt | water pump in sub | Pump |
@@ -582,6 +583,7 @@ Word rules used throughout:
 | urg_burner | urgent | the fire under the balloon is low | Feed the fire |
 | urg_sew | urgent | a seam of the balloon is open | Patch the blimp |
 | urg_sack | urgent | a gust pushes the bus down | Drop some sand |
+| urg_strap | urgent | something knocks on the roof | Something's loose on the roof |
 | urg_fuse | urgent | the fuse of the panel is out | Reset the fuse |
 | urg_lock | urgent | the locked wheel lets go in 3 s, nobody drives | Take the wheel |
 | urg_bolt | urgent | the bus stands at a stop and its door is locked | Unlock the door |
@@ -1188,6 +1190,11 @@ Word rules used throughout:
 | cpy_kid_3 | kid | Trip 11+, two identical crew members | That one's holding the mop upside down. |
 | cpy_kid_4 | kid | Trip 11+, two identical crew members | Don't let the copy grab the steering wheel! |
 | cpy_kid_5 | kid | Trip 11+, two identical crew members | You're standing in two rows at once. |
+| roof_kid_1 | kid | something knocks on the roof | Something up there wants to come in. |
+| roof_kid_2 | kid | something knocks on the roof | Is that knocking for us? |
+| roof_kid_3 | kid | my own thing knocks on the roof | That's my stuff dancing up there. |
+| roof_ok_1 | kid | its thing is tied down again | Stay. Good luggage. |
+| roof_fell_1 | kid | it fell off the roof | Something just waved at us from the road. |
 
 ---
 
@@ -1563,6 +1570,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | wth_clear | Marge Novak | weather when the radio goes on (Trip 28+) | Nothing but road ahead. |
 | bolt_run_1 | Marge Novak | a fake runs after the bus (Trip 27+) | Somebody green is running after your bus. |
 | cpy_radio_1 | Marge Novak | Trip 11+, alien copied a crew member | There's one raincoat too many on your bus. |
+| roof_back_3 | Marge Novak | fell off the bus's roof, found on the road | Somebody found your luggage. It wants an apology. |
 | aft_radio_1 | Marge Novak | after shift report, cut off by crackle | Wait, something just walked past the workshop with... |
 | aft_radio_2 | Marge Novak | after shift report, cut off by crackle | Hold on, why's the gate light blinking on my... |
 | aft_radio_3 | Marge Novak | after shift report, cut off by crackle | Crew, did anybody leave a spare bus outside my... |
@@ -1714,6 +1722,8 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 
 | id | who | when | line |
 |---|---|---|---|
+| roof_back_1 | parent | fell off the bus's roof, found on the road | This fell on our step. It isn't talking to you. |
+| roof_back_2 | parent | fell off the bus's roof, found on the road | Is this yours? It's wet, and a bit hurt. |
 | fam_late_01 | parent | bus arrives late | Oh good, the stew's boiled down twice. |
 | fam_late_02 | parent | bus arrives late | I've got your plate in the oven. |
 | fam_late_03 | parent | bus arrives late | Tree down again? Come warm your ears. |

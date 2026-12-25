@@ -170,7 +170,7 @@ function Crew.work(self: any, job: string?)
 		at = BusPlan.LEAKS[i]
 	elseif job == "burner" then
 		at = BusPlan.BURNER
-	elseif job == "sew" or job == "sack" then
+	elseif job == "sew" or job == "sack" or job == "strap" then
 		at = BusPlan.HATCH
 	elseif job == "panel" then
 		at = BusPlan.PANEL.Position
@@ -273,6 +273,26 @@ local function hide(self: any, c: Model)
 	self.watch = c.DescendantAdded:Connect(off)
 end
 
+-- the first one at the hatch goes up the ladder until its head is outside, a second one helps from below. Not me: my eyes stay
+-- where they are, and I would see my own boots
+local above: any = nil
+local LADDER, HIGH = cf(BusPlan.HATCH.X, 0, BusPlan.HATCH.Z + 0.2) * CFrame.Angles(0, math.pi, 0), 7.2
+local function climbs(self: any, at: CFrame, dt: number): CFrame
+	local wants = self.job == "strap" and self.player ~= game:GetService("Players").LocalPlayer
+	if wants and not above then
+		above = self
+	elseif not wants and above == self then
+		above = nil
+	end
+	local k = math.clamp((self.up or 0) + (if above == self then dt * 1.5 else -dt * 2), 0, 1)
+	self.up = k
+	if k <= 0 then
+		return at
+	end
+	-- to the ladder first, then up
+	return at:Lerp(LADDER, math.min(1, k * 3)) + v3(0, HIGH * math.clamp((k - 0.25) / 0.75, 0, 1), 0)
+end
+
 function Crew.step(self: any, dt: number)
 	local c = self.player.Character
 	local root = c and c:FindFirstChild("HumanoidRootPart")
@@ -321,6 +341,7 @@ function Crew.step(self: any, dt: number)
 			f:bump()
 		end
 	end
+	at = climbs(self, at, dt)
 	if self.thud ~= Cabin.thud then
 		self.thud = Cabin.thud
 		if not self.seat and not self.round and os.clock() - Cabin.thud < 0.3 and Cabin.inside(at.Position) then

@@ -1306,7 +1306,14 @@ function Paws.step(camera: Camera, dt: number)
 				targetWrist = targetWrist:Lerp(sPos, workBlend)
 				targetRot = targetRot:Lerp(pawMatrix(v3(-s * 0.2, 0.25, -0.94), v3(0, 1, 0)), workBlend)
 				targetElbow = targetWrist + v3(s * 0.34, -0.44, 0.46)
-			elseif kind == "lamp" or kind == "lever" or kind == "burner" or kind == "sew" or kind == "sack" then
+			elseif
+				kind == "lamp"
+				or kind == "lever"
+				or kind == "burner"
+				or kind == "sew"
+				or kind == "sack"
+				or kind == "strap"
+			then
 				if s > 0 then
 					local targetWork = workAt
 					local biasX = if targetWork

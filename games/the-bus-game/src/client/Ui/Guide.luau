@@ -341,6 +341,7 @@ Guide.SECONDS = {
 	urg_burner = 30,
 	urg_sew = 30,
 	urg_sack = 22,
+	urg_strap = 11,
 	urg_fuse = 20,
 	urg_lock = 3,
 	urg_bolt = 3,
@@ -465,6 +466,9 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 			add("urg_sew", "sew", P.HATCH)
 		elseif fire and fire.heavy > 0 then
 			add("urg_sack", "sack", P.HATCH)
+		end
+		if state.roof and state.roof.step == "loose" then
+			add("urg_strap", "strap", P.HATCH)
 		end
 		if #state.leaks > 0 then
 			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])

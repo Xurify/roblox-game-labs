@@ -598,6 +598,10 @@ local function emitter(parent: Instance, name: string): (BasePart, ParticleEmitt
 	return p, e
 end
 
+-- the hatch without a balloon (Later/Roof)
+Blimp.CEILING = CEILING
+Blimp.HATCH = { opening = opening, lid = lid, steps = steps }
+
 function Blimp.build(s: Skin.Skin, model: Model): Blimp
 	local folder = Instance.new("Folder")
 	folder.Name = "Blimp"

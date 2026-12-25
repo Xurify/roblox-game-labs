@@ -100,6 +100,7 @@ local PICTURE: { [string]: { string } } = {
 	lever_blimp = { "lever" },
 	burner = { "relight", "badge_green" },
 	sew = { "bolt", "badge_green" },
+	strap = { "rope", "badge_green" },
 	sack = { "carry", "badge_green" },
 	lever_home = { "lever" },
 	lever_stay = { "lever" },

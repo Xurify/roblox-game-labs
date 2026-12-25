@@ -9,6 +9,7 @@
   Later.who(by) -> model?    who says a line, when it is one of ours ]]
 local Cockpit = require(script.Cockpit)
 local Copycat = require(script.Copycat)
+local Roof = require(script.Roof)
 local Sun = require(script.Sun)
 
 local Later = { hear = {} :: { [string]: (any) -> () } }
@@ -16,15 +17,17 @@ local deps: any = nil
 local copycat: any = nil
 local cockpit: any = nil
 local sun: any = nil
+local roof: any = nil
 
 function Later.start(o: any)
 	deps = o
-	copycat, cockpit, sun = Copycat.new(o), Cockpit.new(o), Sun.new(o)
+	copycat, cockpit, sun, roof = Copycat.new(o), Cockpit.new(o), Sun.new(o), Roof.new(o)
 end
-function Later.set(state: any, _: any)
+function Later.set(state: any, plan: any)
 	if copycat then
 		copycat:set(state.copycat)
 		cockpit:set(state)
+		roof:set(state, plan)
 	end
 end
 -- the board itself is drawn by Panel, which hears the same message
@@ -37,6 +40,7 @@ end
 function Later.road(leg: any)
 	if sun then
 		sun:lay(leg)
+		roof:road()
 	end
 end
 function Later.hear.splash(d)
@@ -55,6 +59,9 @@ end
 function Later.hear.runner(d)
 	cockpit:runner(d)
 end
+function Later.hear.roof(d)
+	roof:hear(d)
+end
 function Later.hear.copycat(d)
 	if copycat then
 		copycat:hear(d)
@@ -64,6 +71,7 @@ function Later.step(dt: number)
 	if copycat then
 		copycat:step(dt)
 		cockpit:step(dt)
+		roof:step(dt)
 	end
 end
 function Later.offers(add: any, item: string?): boolean

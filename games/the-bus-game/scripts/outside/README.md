@@ -36,3 +36,8 @@ The numbers: how far it is filled, room (0 ducks, 1 upright), fire, a hole (1), 
 `shots.json` names the cameras: `{ "all": { "from": [0, 0, 15], "at": [0, 0, 0], "fov": 40 } }`.
 
 - `paws.luau` + `paws.mjs`: my own two paws before the real wheel, with every thing, gesture and job. The real `Crew/Paws` runs.
+
+## The copycat, the last switches, the sunny trip, the roof
+
+    lune run scripts/outside/later "$PWD/src" later.js roof    # copycat, panel, sunny, roof: scripts/outside/later/
+    node scripts/outside/later.mjs later.js <folder with three.min.js> <folder for the pictures>

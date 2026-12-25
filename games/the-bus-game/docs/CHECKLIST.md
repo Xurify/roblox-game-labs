@@ -72,7 +72,7 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [ ] A plain ceiling: flat round lights, no flags, wooden shelves over the windows. *built, waits to be merged* (PR #46)
 - [ ] The shelves are used: things go up, come down, fall in wild driving. Today they are decoration. *built, waits to be merged*
 - [x] Lights, wipers, door lock and radio on the panel, trips 21, 24, 27, 28 (`tests/cockpit.spec`). Not seen in Studio. *built*
-- [ ] Loose things on the roof, jobs that need two. *planned*
+- [x] Loose things on the roof, from trip 7: one alone ties them down, two in half the time (`tests/roof.spec`). Not seen in Studio. *built*
 
 ## 7. People and story
 - [x] Marge, Lou, June, Arthur Cole the boss who rides along

@@ -133,7 +133,7 @@ end
 
 -- a paw goes up to something over its head
 local REACHES: { [string]: boolean } =
-	{ lamp = true, window = true, curtain = true, burner = true, sew = true, sack = true }
+	{ lamp = true, window = true, curtain = true, burner = true, sew = true, sack = true, strap = true }
 Figure.goo, Figure.FORE, Figure.THICK = goo, FORE, THICK
 
 function Figure.load()

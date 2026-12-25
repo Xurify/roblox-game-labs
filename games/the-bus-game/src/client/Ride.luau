@@ -3704,6 +3704,7 @@ local HOLDS = {
 	burner = true,
 	sew = true,
 	sack = true,
+	strap = true,
 	mend = true,
 	fakes = true,
 	cake = true,
@@ -4439,6 +4440,9 @@ local function offers(): { [string]: any }
 				idle = not late and not state.hatch, -- nobody needs it now: the cocoa machine beside it goes first
 			})
 		end
+	end
+	if state.roof and state.roof.step == "loose" then
+		add("strap", BusPlan.HATCH, "strap", { range = 8, near = 0.2 })
 	end
 	local fire = state.blimp
 	if fire then

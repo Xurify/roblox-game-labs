@@ -71,6 +71,18 @@ This is `test/bus-all-together`, all parts of the bus in one version. It runs in
 | *Stories* **Nikita, next step**, **Ira and Tessa, next**, **Mrs. Park, next** | One step each, less than 15 seconds |
 | *Trip* **20 broken bus**, then *End* **20: home** or **20: let go** | The second bus, and two good ends |
 
+## 9. What came last (4 minutes)
+Pictures of all of it: [`pictures/copycat/`](pictures/copycat/).
+| Do this | You should see |
+|---|---|
+| *One of us* **A fake copies you** | Somebody in your coat does what you did ten seconds ago. **Check card**: its card is wrong. Grab it |
+| *New switches* **All four, now**, then the last row of the panel | Headlights, wipers, lock, radio. With three lamps, lights and wipers leave one warm row |
+| *New switches* **Dark stretch**, **Splash on the glass** | Lights help, wipers clean. In the middle you always see the road |
+| *New switches* **A fake runs after us** | Lock the door: it knocks and stays behind. Do not: it hops in |
+| *Quiet trip* **Trip 13: sun** | Blue sky on leaving the garage, no storm. Steer into the puddles. On the last road the clouds come back |
+| *On the roof* **Suitcase loose** | Two knocks, a strap at the window of row D, the hatch in the ceiling opens. Hold at the ladder: 8 seconds alone, 4 for two |
+| *On the roof* **It falls off** | Over the edge. At the next stop it lies wet beside the door |
+
 ## What has to be looked at in Studio
 Pictures made outside Studio have no knitwear, no game lighting and no movement, so these are open:
 - [ ] The driver's seat with the panel, and the way the view leans in
@@ -82,6 +94,11 @@ Pictures made outside Studio have no knitwear, no game lighting and no movement,
 - [ ] The house colors at evening light: can you still tell them apart?
 - [ ] The fuse box between the round hatch and the cocoa machine, and the plant on the post opposite the medicine
 - [ ] The Tester panel: its lines are new, five buttons each
-- [ ] Frames a second with twelve kids on trip 13. The bus and twelve kids have about 790,000 triangles
+- [ ] Frames a second with twelve kids on trip 14. The bus and twelve kids have about 790,000 triangles
+- [ ] The knock on the roof: does one look up, or go to the door?
+- [ ] A friend on the ladder: is the head outside, and do the boots stand on a rung?
+- [ ] The sunny trip as a whole: is it a present, or is it too long with nothing to do?
+- [ ] Drops on the windscreen in portrait on a phone.
+- [ ] The radio music: too quiet, too often, and does it fit with the humming?
 
 Faults in the pictures that somebody already repairs on other branches are in [`CHECKLIST.md`](CHECKLIST.md), "Picture review".
