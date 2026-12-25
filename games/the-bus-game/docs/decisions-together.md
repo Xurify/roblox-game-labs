@@ -56,3 +56,4 @@ The branch with the cards said "every fake has a mistake on its card", the branc
 | Muddy paw prints had a light rim and stood out of the floor | One thin dull layer through which the runner shows | **Owner**, picture |
 | `Tune.SIT` was set twice, 2 s and 0.6 s, and the second also counted as courage | 0.6 s to sit down, as it was played, and `SIT_COURAGE` for the courage | **Owner** |
 | The radio said to carry sleepy kids to their doors | "walk them to their doors" | **Owner** |
+| One player alone could have three problems with a clock at once: three fish bowls, or a fire while two kids want something | The third one waits: a wish is not made, a bowl sinks later, a danger comes up to 6 s later (`Tune.CLOCKS`). With friends nothing changes | **Owner**, tested; `scripts/clocks` measures it |
