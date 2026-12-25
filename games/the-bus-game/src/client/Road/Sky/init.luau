@@ -50,7 +50,7 @@ local function finish(name: string, b: Carve.Builder?, o: Mesh.BuildOptions?, be
 end
 local NEON: Mesh.BuildOptions = { material = Enum.Material.Neon, color = GLOW }
 local LEAF: Mesh.BuildOptions = { smooth = 60, material = MATT, uv = 8 }
-local SOFT: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.SmoothPlastic }
+local SOFT: Mesh.BuildOptions = { smooth = 180, material = Enum.Material.Plaster }
 
 -- the same cobbles as in the town. Closed at the sides: one sees them from beside and below
 local ROAD: { { any } } = {

@@ -643,9 +643,8 @@ function Animals.get(name: string): Set
 	local hair = fur()
 	local spec = Animals.SPEC[name]
 	local function dressed(p: MeshPart?): MeshPart?
-		-- a toad has no hair: its skin is smooth and softly satin, never harsh plastic glare
+		-- a toad has no hair: its skin is smooth
 		if name == "toad" and p then
-			p.Reflectance = 0.015
 			return p
 		end
 		return Carve.dress(p, hair)

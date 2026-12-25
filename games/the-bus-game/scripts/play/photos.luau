@@ -13,6 +13,7 @@ return function(Lab)
 	local Ride = require(client.Ride)
 	local gui = Lab.player.PlayerGui
 	local view: { any }? = nil
+	local filming, tidied = false, 0
 	-- the picture has no buttons in it and not the arms of whoever holds the camera
 	local function clean()
 		local v = view
@@ -32,9 +33,11 @@ return function(Lab)
 	RunService:BindToRenderStep("PhotoBefore", Enum.RenderPriority.Camera.Value, clean)
 	RunService:BindToRenderStep("PhotoAfter", Enum.RenderPriority.Last.Value + 5, function()
 		clean()
-		if not view then
+		-- looking through everything takes longer than a frame of a film may
+		if not view or filming and os.clock() - tidied < 0.7 then
 			return
 		end
+		tidied = os.clock()
 		for _, m in workspace:GetDescendants() do
 			if m.Name == "MyPaws" then
 				for _, p in m:GetDescendants() do
@@ -132,6 +135,23 @@ return function(Lab)
 				shoot(name .. "-" .. string.char(96 + i), cam)
 			end
 		end
+	end
+	-- a film of `seconds`: path(k) gives eye, goal and field of view for k = 0 to 1. It goes on a little at both ends
+	function P.film(name: string, seconds: number, path: (number) -> (Vector3, Vector3, number?))
+		local function at(k: number)
+			local eye, goal, fov = path(k)
+			view = { eye, goal, fov or 50 }
+		end
+		at(0)
+		task.wait(0.5)
+		filming = true
+		print(string.format("LAB_CMD film %s %.1f", name, seconds))
+		local since = os.clock()
+		while os.clock() - since < seconds + 1.2 do
+			at(math.clamp((os.clock() - since) / (seconds + 1.2), 0, 1))
+			RunService.RenderStepped:Wait()
+		end
+		filming = false
 	end
 	function P.drive(most: number?): boolean
 		return P.till(function()

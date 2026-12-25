@@ -117,6 +117,17 @@ Rule: a new place is not finished before its picture lies beside its mock-up, fr
 
 Now: `Road/Hill` density 0.19, haze 0.55, and the hour after the low streets 0.22 and 0.7; `Road/Sky` 0.19 and 0.75. `Moments/Mood` takes no colour back any more, because that faded the land behind the windows too. Low keeps its fog, the fog is its character.
 
+**Plaster, not plastic** (25 December 2026, the owner: "I wanted to fix the look plastic/glossy light feeling on the models"). In the drawings nothing shines and the light is cream. In the game every shape without a material of its own was `SmoothPlastic`: a hard white spot under every lamp. The same moment was photographed in four materials and two lights (`lab/out/cloth`, `lab/out/soft`):
+
+| Tried | What one sees |
+|---|---|
+| smooth plastic (before) | white spots on the heron's neck, collars, boots, frames, the frog |
+| fabric | the wool pattern swallows the painted colours, dark shapes turn black |
+| a whole set of maps (colour, relief, roughness, metal) | the colours painted into the shapes are gone: everything white |
+| **plaster: chosen** | all colours stay, soft like clay, no spots |
+
+`Kit/Mesh` now takes plaster for every shape that names no material. Only shapes with `reflectance` keep plastic: eyes, slime, sweets. The lamps went from 255, 212, 158 to 255, 236, 208, and when it is snug from 255, 200, 138 to 255, 222, 180: cream and not orange.
+
 **A roughness map does not make it less like plastic here** (25 December 2026). The guide https://craftpbr.com/guides/roblox-texture names the missing roughness map as the main reason for a plastic look, and `Technology = Future`, bloom, sun rays and colour grading as the rest. What we checked: Future light, bloom and grading are on already, and stone slabs, tiles and wood have painted maps for colour, relief and gloss (`Road/Skins`). Tried on 656 shapes without a map of their own, the same moment with and without a rough map of 0.88 (`SurfaceAppearance` with nothing else in it): hard white spots appeared on the frog, the door and the pole. So it stays as it is. A whole set of maps per surface would work, but pictures from outside have to be uploaded by the owner first.
 
 **Water by day was brown** beside `docs/pictures/scenes/boat-school.jpg`: the evening light took the blue out of it. `Water.DEEP` went from 30, 62, 80 to 30, 64, 114.

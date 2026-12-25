@@ -635,7 +635,7 @@ function Coat.get(): Set
 		upper = cut("SleeveUp", upper, { low = 0.9, shine = 0, material = Enum.Material.Fabric }),
 		fore = cut("SleeveLow", fore, { low = 0.89, shine = 0, material = Enum.Material.Fabric }),
 		cuff = cut("Cuff", cuff, { low = 0.9, shine = 0, plain = true }),
-		boot = cut("Boot", boot, { low = 0.8, shine = 0.08, plain = true }),
+		boot = cut("Boot", boot, { low = 0.8, plain = true }),
 		hood = cut("Hood", hood),
 		cap = cut("Cap", cap, { low = 0.9 }),
 		ball = cut("Ball", ball, { low = 0.8 }),

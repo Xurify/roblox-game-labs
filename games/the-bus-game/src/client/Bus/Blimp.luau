@@ -683,7 +683,7 @@ function Blimp.build(s: Skin.Skin, model: Model): Blimp
 		end
 	end
 
-	local PLAIN: Mesh.BuildOptions = { smooth = 45, material = Enum.Material.SmoothPlastic }
+	local PLAIN: Mesh.BuildOptions = { smooth = 45, material = Enum.Material.Plaster }
 	local METAL: Mesh.BuildOptions = { smooth = 45, material = Enum.Material.Metal }
 	local NEON: Mesh.BuildOptions = { smooth = 60, material = Enum.Material.Neon }
 	local function plain(o: Mesh.BuildOptions): Mesh.BuildOptions
