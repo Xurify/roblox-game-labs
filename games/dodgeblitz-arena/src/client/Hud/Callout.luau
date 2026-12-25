@@ -12,8 +12,8 @@ local Callout = {
 	changed = function(_up: boolean) end, -- the news strip shares this lane and steps aside
 }
 
-local WORD, PLATE, WORD_Y = 62, 70, 38 -- letters, brush height and the middle of the word at size 1
-local SUB, STRIP = 25, 32
+local WORD, PLATE, WORD_Y = 54, 60, 32 -- letters, brush height and the middle of the word at size 1
+local SUB, STRIP = 22, 28
 
 local holder: Frame
 local root: Frame
@@ -33,8 +33,8 @@ function Callout.init(layer: ScreenGui, full: ScreenGui)
 		Name = "Callout",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.108),
-		Size = UDim2.fromOffset(1100, 112),
+		Position = UDim2.fromScale(0.5, 0.082),
+		Size = UDim2.fromOffset(1100, 96),
 		Parent = layer,
 	})
 	Screen.autoScale(holder, 0.52)

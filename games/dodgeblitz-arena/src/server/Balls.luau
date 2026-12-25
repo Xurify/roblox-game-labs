@@ -654,7 +654,7 @@ local function hit(ball: Ball, victim: Fighter, pos: Vector3)
 	if fl.heated then
 		damage = if thrower.isBot then damage + 1 else F.MaxHp
 	end
-	Fighters.damage(victim, damage, thrower, if fl.heated then "heated" else ball.kind, dir)
+	Fighters.damage(victim, damage, thrower, if fl.heated then "heated" else ball.kind, dir, ball.rally)
 	if ball.kind == "cage" and not victim.ko then
 		victim.cagedUntil = Ctx.now() + (s.cageSeconds or 2.5)
 		Net.fxAll("cage", { id = victim.id, seconds = s.cageSeconds or 2.5 })

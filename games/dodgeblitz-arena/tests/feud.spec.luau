@@ -1,6 +1,7 @@
 --!nocheck
 local Feud = require("../src/shared/Sim/Feud")
 local Profile = require("../src/shared/Sim/Profile")
+local Round = require("../src/shared/Sim/Round")
 
 return function(t)
 	t.test("who got you most, with the side they threw from", function()
@@ -113,5 +114,25 @@ return function(t)
 		local q = Profile.sanitize(p, 2000)
 		t.eq(q.feud.me, 2)
 		t.eq(q.stickers.Moss, 2)
+	end)
+
+	t.test("the rally is the match and bots cannot win without a human", function()
+		t.eq(Round.rallyPoints(1), 1, "single throw = 1 pt")
+		t.eq(Round.rallyPoints(2), 1, "2-pass = 1 pt")
+		t.eq(Round.rallyPoints(3), 2, "3-pass rally = 2 pts")
+		t.eq(Round.rallyPoints(5), 3, "5-pass mega rally = 3 pts")
+
+		local state = Round.new(
+			{ duration = 180, koTarget = 10, overtimeMax = 30, warmup = false, hasHumans = true },
+			{ "A", "B" }
+		)
+		for _ = 1, 15 do
+			Round.addKo(state, "A", 1, false)
+		end
+		t.eq(state.scores.A, 9, "bots stop at match point when humans are playing")
+		t.eq(state.phase, "live", "bots never end the match without you")
+		Round.addKo(state, "A", Round.rallyPoints(4), true)
+		t.eq(state.phase, "over", "human KO seals the win")
+		t.eq(state.winner, "A", "team A wins")
 	end)
 end

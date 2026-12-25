@@ -263,8 +263,8 @@ function Score.step()
 			slot.frame.Visible = f ~= nil
 			if f then
 				local p = Athlete.byId[tostring(f:GetAttribute("FighterId") or "")]
-				local head = p and p.parts.head
-				local key = if p and head then p.id .. p.look else ""
+				local head = p and not p.building and p.parts.head
+				local key = if p and head then `{p.id}:{p.look}:{p.dressSeq or 0}` else ""
 				if key ~= slot.key and head then
 					slot.key = key
 					if slot.view then

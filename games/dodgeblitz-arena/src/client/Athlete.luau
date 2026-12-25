@@ -46,6 +46,7 @@ export type Puppet = {
 	parts: { [string]: BasePart },
 	offsets: { [string]: Vector3 },
 	look: string,
+	dressSeq: number,
 	drawTeam: string,
 	teamColor: Color3?,
 	outfit: Color3?,
@@ -272,6 +273,7 @@ local function dress(p: Puppet, team: string, outfit: Color3?)
 			end
 		end
 		p.building = false
+		p.dressSeq = (p.dressSeq or 0) + 1
 	end)
 end
 
@@ -290,6 +292,7 @@ local function newPuppet(id: string, parent: Instance): Puppet
 		parts = {},
 		offsets = {},
 		look = "",
+		dressSeq = 0,
 		drawTeam = "",
 		teamColor = nil,
 		outfit = nil,
