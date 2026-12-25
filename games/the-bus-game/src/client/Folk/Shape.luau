@@ -905,7 +905,7 @@ function Shape.boot(b: Mesh.Builder, long: number, r: number, leg: Color3, boot:
 			}),
 			2
 		),
-		14,
+		22,
 		boot
 	)
 	Carve.skin(
@@ -913,9 +913,10 @@ function Shape.boot(b: Mesh.Builder, long: number, r: number, leg: Color3, boot:
 		Carve.slices({
 			{ -long * 0.9, r * 2.3, r * 3.35, -r * 0.55 },
 			{ -long * 0.985, r * 2.32, r * 3.4, -r * 0.55 },
-			{ -long, r * 2.1, r * 3.1, -r * 0.55 },
+			{ -long, r * 2.16, r * 3.2, -r * 0.55 },
+			{ -long * 1.012, r * 1.7, r * 2.6, -r * 0.55 },
 		}),
-		14,
+		22,
 		sole
 	)
 	Shape.ring(b, -long * 0.44, r * 1.02, r * 1.02, r * 0.16, boot:Lerp(WHITE, 0.3), 0, 0, 5)

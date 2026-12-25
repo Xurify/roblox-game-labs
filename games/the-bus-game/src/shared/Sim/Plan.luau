@@ -247,9 +247,9 @@ function Plan.make(o: Order): (any, any)
 	-- Under water some of the doors belong to families of fish. Its own generator: the other trips stay as they are
 	if Plan.deep(trip) then
 		local wet, doors = {}, {}
-		for name, home in Town.HOMES do
+		for house, home in Town.HOMES do
 			if home.wet then
-				table.insert(wet, name)
+				table.insert(wet, house)
 				kinds[home.kind] = true
 			end
 		end

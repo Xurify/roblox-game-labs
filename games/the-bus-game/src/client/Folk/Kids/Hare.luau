@@ -16,6 +16,7 @@ local FUR = {
 	{ fur = hex("B98A5E"), pale = hex("FBEBD0"), inner = hex("F0A298"), eye = hex("7A4A22") },
 	{ fur = hex("A7A0A3"), pale = hex("FFF6EC"), inner = hex("F2AEB0"), eye = hex("4F5E7D") },
 	{ fur = hex("E4C79C"), pale = hex("FFF8E8"), inner = hex("F2A590"), eye = hex("6B4A2E") },
+	{ fur = hex("8A6654"), pale = hex("F6E2CC"), inner = hex("EE9F96"), eye = hex("4F6A52") },
 }
 Hare.FUR, Hare.EYES = FUR, EYES
 do
@@ -58,15 +59,33 @@ local COATS: { Dress.Outfit } = {
 		bag = hex("7C5A8E"),
 		trousers = hex("8A5E3C"),
 	},
+	{
+		cloth = "plaid",
+		base = hex("7D9CC2"),
+		second = hex("FFF0CF"),
+		trim = hex("FFF3D6"),
+		collar = "round",
+		front = "buttons",
+		button = hex("7C4F36"),
+		bag = hex("D99A3E"),
+		trousers = hex("54657F"),
+	},
 }
 -- fur, coat, extra, which ear is bent
+-- A kid is look number * 7 + 3, so with this many rows no two kids of the class wear the same (tests/looks.spec.luau)
 local LOOKS: { { any } } = {
-	{ 1, 1, "", 1 },
-	{ 3, 2, "", -1 },
+	{ 1, 1, "bow", 0 },
+	{ 4, 4, "bow", -1 },
+	{ 3, 3, "", -1 },
+	{ 3, 1, "plaster", 1 },
+	{ 4, 3, "", 1 },
+	{ 4, 1, "", -1 },
+	{ 1, 2, "bow", 0 },
+	{ 2, 3, "", 1 },
 	{ 1, 3, "glasses", 0 },
 	{ 2, 2, "plaster", 1 },
-	{ 3, 1, "bow", 0 },
-	{ 2, 3, "", -1 },
+	{ 3, 2, "", -1 }, -- Lana (kid_56): the owner picked this one
+	{ 4, 1, "glasses", -1 },
 }
 Hare.looks = #LOOKS
 
@@ -168,9 +187,9 @@ function Hare.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 			Carve.tuft(
 				b,
 				v3(s * (0.69 - a * 0.05), 0.42 - a * 0.17, -0.02 + a * 0.05),
-				v3(s * 0.8, -0.3 - a * 0.5, 0.7),
-				0.2,
-				0.1,
+				v3(s * 0.35, -0.5 - a * 0.5, 0.75),
+				0.13,
+				0.11,
 				c.fur,
 				c.fur:Lerp(c.pale, 0.5)
 			)
@@ -210,7 +229,7 @@ function Hare.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	elseif extra == "plaster" then
 		Dress.plaster(b, Shape.spot(k, 0.5, 0.33, 0.004))
 	elseif extra == "bow" then
-		Dress.bow(b, cf(-0.36, 1.2, -0.12) * ang(-0.3, 0, 0.4), hex("E8674F"), 1.1)
+		Dress.bow(b, Shape.spot(k, 0.45, 0.93, 0.05) * ang(0, 0, 0.12), hex("E8674F"), 1.1)
 	end
 	return b
 end
@@ -271,9 +290,9 @@ function Hare.jobs(look: number): { [string]: Shape.Job }
 					return 1 + 0.08 * math.max(0, -d.Z)
 				end)
 				-- pink soles, seen when it sits
-				b:blob(v3(0.21, 0.05, 0.24), 2, cf(0, -0.492, -0.05), c.inner)
+				b:blob(v3(0.21, 0.05, 0.24), 2, cf(0, -0.484, -0.05), c.inner)
 				for i = -1, 1 do
-					b:blob(v3(0.09, 0.05, 0.1), 1, cf(i * 0.095, -0.485, -0.35 + math.abs(i) * 0.03), c.inner)
+					b:blob(v3(0.085, 0.045, 0.095), 2, cf(i * 0.09, -0.466, -0.35 + math.abs(i) * 0.03), c.inner)
 					b:tube(
 						{ v3(i * 0.055, -0.3, -0.45), v3(i * 0.055, -0.38, -0.49) },
 						0.01,
