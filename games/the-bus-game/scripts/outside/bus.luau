@@ -395,6 +395,15 @@ try("gifts", function()
 		T.build(name, at, model)
 	end
 end)
+if process.args[3] == "cloth" then
+	room:cover(true)
+end
+if process.args[3] and process.args[3] ~= "cloth" then
+	room:lever(process.args[3])
+	for _ = 1, 60 do
+		room:step(0.05)
+	end
+end
 local out, tris = {}, 0
 for _, q in parts do
 	if q.gone or not q.Parent or (q.Transparency or 0) >= 1 then

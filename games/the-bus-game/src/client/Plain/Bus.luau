@@ -178,8 +178,8 @@ function Bus.new(parent: Instance): Bus
 				mugs[n].Color = Color3.fromHex("F4EFE2"):Lerp(Color3.fromHex("6B3F24"), k)
 			end
 		end,
-		lever = function(_: any, k: number)
-			self.leverK = k
+		lever = function(_: any, water: string)
+			self.leverK = if water == "dry" then 0 else 1
 		end,
 		switch = function(_: any, on: boolean)
 			self.lit = on

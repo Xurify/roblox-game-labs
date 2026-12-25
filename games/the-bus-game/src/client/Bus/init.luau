@@ -7,7 +7,6 @@ Client only, it decides nothing.
   bus:setLamp(row, k)               both lamps of a row, 0 dark to 1 lit
   bus:setDoor(open)                 true, false or 0 to 1
   bus:setSteer(x)                   -1 left to 1 right: the steering wheel
-  bus:setLever(k)                   0 to 1: the lever beside the driver (the brake)
   bus:setSpeed(v)                   studs per second: wheels, dials, a little rattling
   bus:lean(x)                       sideways pull -1 to 1 (Road.pull): straps and bell swing
   bus:ringCord()                    everything that hangs jumps
@@ -417,9 +416,6 @@ function Bus.setDoor(self: Bus, open: boolean | number)
 end
 function Bus.setSteer(self: Bus, x: number)
 	self.steerWant = math.clamp(x, -1, 1)
-end
-function Bus.setLever(self: Bus, k: number)
-	(self.inside :: any):lever(k)
 end
 function Bus.setSpeed(self: Bus, v: number)
 	self.speed = v

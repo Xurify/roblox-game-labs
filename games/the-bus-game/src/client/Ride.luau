@@ -884,6 +884,8 @@ local function dressBus()
 	showRack()
 	showTools()
 	call(D.bus, "mode", state.water or "dry", 1)
+	call(inside, "lever", state.water or "dry")
+	call(inside, "cover", state.cloth == true)
 end
 -- a trip that dives: the bus and the lake need more than on any other day
 local function dives(leg: number)
@@ -3076,7 +3078,7 @@ function hear.work(d)
 	elseif string.sub(d.job, 1, 5) == "part:" then
 		call(shop, "bolt", string.sub(d.job, 6), d.done)
 	elseif d.job == "lever" then
-		call(D.bus.inside, "lever", d.done)
+		call(D.bus.inside, "lever", state.water or "dry", d.done, pull)
 	end
 	local mine = table.find(d.by, me.UserId)
 	local active = d.done > 0 and d.done < 1
@@ -3176,6 +3178,13 @@ function hear.log(d)
 	table.insert(you.log, d.id)
 	call(signs, "log", you.log)
 end
+-- somebody takes the lever for the first time: the cloth comes off
+function hear.cloth(d)
+	local fig = d.by and crew[d.by]
+	local at = if d.by == me.UserId then BusPlan.PANEL_STAND else fig and call(fig.c, "foot")
+	call(D.bus.inside, "cover", d.on == true, if typeof(at) == "Vector3" then at else nil)
+	D.kit.sound("rack_aside", BusPlan.LEVER.Position)
+end
 function hear.mode(d)
 	if d.pull == "now" then
 		pull = d.to
@@ -3195,7 +3204,7 @@ function hear.mode(d)
 			D.kit.moment("boat", { to = d.to, from = before })
 		end
 		local long = if d.to == "dive" or before == "dive" then BusPlan.CHANGE_DIVE else BusPlan.CHANGE
-		call(D.bus.inside, "lever", if d.to == "dry" then 0 else 1)
+		call(D.bus.inside, "lever", d.to)
 		call(D.road, "setSink", (BusPlan.SINK :: any)[d.to], long)
 		-- from the street into the air and back there is no water that could rise or fall
 		if before ~= "air" and d.to ~= "air" then

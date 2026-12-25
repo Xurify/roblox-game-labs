@@ -39,6 +39,16 @@ function Body.new(): Body
 	box("Case", BusPlan.CASE.X, 1, BusPlan.CASE.Z - 0.04, 1.5, 2, 1.06) -- the shelf with the pencils, beside the blankets
 	box("Dash", BusPlan.DRIVER.X + 0.4, 1.6, -21.7, 5.4, 3.2, 3.8) -- up to the front wall, nobody gets behind it
 	box("Nose", 3.25, H / 2, -22.2, 11, H, 2.4) -- nobody stands between the driver and the road
+	local chest = BusPlan.CHEST
+	box(
+		"Chest",
+		(chest.x0 + chest.x1) / 2,
+		chest.high / 2,
+		(chest.z0 + chest.z1) / 2,
+		chest.x1 - chest.x0,
+		chest.high,
+		chest.z1 - chest.z0
+	)
 	local box1 = BusPlan.LOST_BOX.Position
 	box("LostBox", box1.X, 1.5, box1.Z, 3.2, 3, 3.6)
 	-- the benches. The cushions of 7 to 9 are up against their backs until somebody has bought them
