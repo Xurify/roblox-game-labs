@@ -232,6 +232,19 @@ function on.bold(state, d)
 		state.bold = if d.off then nil else { step = "front", id = d.id, what = d.what, at = d.at, on = d.on }
 	end
 end
+-- who looks at whose card
+function on.check(state, d)
+	local list = {}
+	for _, c in state.checks or {} do
+		if c.by ~= d.by then
+			table.insert(list, c)
+		end
+	end
+	if d.on then
+		table.insert(list, { id = d.id, by = d.by, card = d.card })
+	end
+	state.checks = list
+end
 -- by somebody's paw, and let go again
 function on.lift(state, d)
 	local r = rider(state, d.id)

@@ -71,7 +71,7 @@ function Spot.apple(b: B, at: CFrame, r: number, col: Color3?)
 	)
 end
 
-function Spot.carve(s: Set, green: Color3)
+function Spot.carve(s: Set, green: Color3, mark: string)
 	local holes = {
 		{ -2.3, 2.3, 0, 7.6 },
 		{ -1.9, 1.9, 12, 18.4 },
@@ -256,7 +256,7 @@ function Spot.carve(s: Set, green: Color3)
 		end, { c(196, 176, 156), c(176, 156, 144), c(210, 190, 166) }, c(236, 214, 180))
 	end)
 	s:lamp(v3(0, 6.6, 3.4), 11, House.WARM, 0.32)
-	Spot.yard(s, green)
+	Spot.yard(s, green, mark)
 end
 
 function Spot.basket(b: B, at: CFrame, k: number)
@@ -281,7 +281,7 @@ function Spot.basket(b: B, at: CFrame, k: number)
 	end
 end
 
-function Spot.yard(s: Set, green: Color3)
+function Spot.yard(s: Set, green: Color3, mark: string)
 	local land = Spot.land()
 	Yard.ground(s, land)
 	Yard.pavement(s, -46, 44, 6.6, c(204, 178, 150))
@@ -405,7 +405,7 @@ function Spot.yard(s: Set, green: Color3)
 			end
 		end
 	end)
-	Yard.mailbox(s, cf(-4.6, 0, 9.4) * ang(0, 0.1, 0), green)
+	Yard.mailbox(s, cf(-4.6, 0, 9.4) * ang(0, 0.1, 0), green, mark)
 	Yard.post(s, v3(19.6, 0, 10))
 	Yard.post(s, v3(-21, 0, 10))
 	Yard.tree(s, v3(23, 0, -8), { col = c(206, 150, 58), tall = 14, wide = 12, seed = 9, fruit = RED })

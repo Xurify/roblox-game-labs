@@ -20,6 +20,7 @@ local Both = require("./Both") :: any
 local Boss = require("./Boss") :: (any) -> any
 local Breaks = require("./Breaks") :: (any) -> any
 local Calls = require("./Calls") :: (any) -> any
+local Check = require("./Check") :: (any) -> any
 local Clash = require("./Clash") :: (any) -> any
 local Frozen = require("./Frozen") :: (any) -> any
 local Kind = require("./Kind") :: (any) -> any
@@ -28,6 +29,7 @@ local Lock = require("./Lock") :: (any) -> any
 local Loose = require("./Loose") :: (any) -> any
 local Panel = require("./Panel") :: (any) -> any
 local Paws = require("./Paws") :: (any) -> any
+local Papers = require("./Papers")
 local Petrol = require("./Petrol") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
 local Reach = require("./Reach")
@@ -58,6 +60,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "calls", piece = Calls(H) },
 	{ id = "air", piece = Air(H) },
 	{ id = "twists", piece = Twist.piece(H) },
+	{ id = "check", piece = Check(H) },
 	{ id = "panel", piece = Panel(H) },
 	{ id = "silly", piece = Silly(H) },
 	{ id = "lock", piece = Lock(H) },
@@ -141,6 +144,8 @@ export type Alien = {
 	by: number?,
 	bold: number?, -- so many steps nobody has stopped it (Sim/Bold)
 	known: boolean, -- somebody has seen what it is (the crew may talk about it)
+	fault: string?, -- what is wrong with its card (Papers)
+	ask: string?, -- the tester panel wants this mistake next
 }
 export type R = {
 	rider: any,
@@ -155,6 +160,7 @@ export type R = {
 	busy: number, -- still walking until then
 	up: boolean?,
 	alien: Alien?,
+	card: any?, -- what it shows when somebody asks (Check)
 	helps: number?, -- whom it is getting up just now
 	helped: boolean?, -- each kid does it once in a trip
 	arms: number?, -- holds the hand of this one
@@ -452,6 +458,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 			next = 0,
 			hops = 0,
 			known = false,
+			fault = a.fault,
 		})
 	end
 	self.wantAt, self.sad, self.calm, self.lost, self.relit = self.t + 8, 0, self.t, {}, -99
@@ -1224,6 +1231,7 @@ local function board(self: Trip, w: any, how: string, seat: number?): R?
 	end
 	local r: R = {
 		rider = w.rider,
+		card = w.card,
 		seat = n,
 		mood = w.candyMood or 0.7,
 		hadCandy = w.hadCandy,
@@ -1669,8 +1677,14 @@ local function become(self: Trip, a: Alien)
 			rider.id = a.id
 			a.rider, a.mode, a.copied = rider, "kid", k.rider.id
 			a.at = seatAt(self, free[1])
+			local card, fault = Papers.copy(self.plan, a.id, a.turn, rider, a.fault)
+			if a.ask then
+				card, fault = Papers.forge(self.plan, self.rng, rider, a.ask)
+			end
+			a.fault, a.ask = fault, nil
 			self.riders[a.id] = {
 				rider = rider,
+				card = card,
 				seat = free[1],
 				mood = k.mood,
 				since = 0,
@@ -1848,6 +1862,7 @@ end
 function Trip.sly(self: Trip, a: Alien, what: string, with: number?)
 	local at = a.at
 	tell(self, "mischief", { what = what, at = at, with = with })
+	pieces(self, "prank", at)
 	a.eye = self.t
 	-- something you did not see did something behind your back
 	for _, u in self.order do

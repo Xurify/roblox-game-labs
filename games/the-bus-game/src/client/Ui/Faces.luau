@@ -2,7 +2,7 @@
 --!native
 --[[ Faces: painted portraits, 120 x 120 units, for bus cards, the ticket, photographs, the coat picker and the speech bubble.
   Faces.draw[kind](canvas, eyes)       eyes "two" or "one" (somebody who is not what it says)
-  Faces.cap / band / coat / stripe     things to wear, painted on layers of their own (band and stripe white, to be coloured)
+  Faces.cap / band / coat / stripe     things to wear, painted on layers of their own (cap, band and stripe white, to be coloured)
   Faces.CAP[kind]                      where the cap sits: x, y, degrees
 A storybook drawing: brown line, gouache with brush strokes, light from above left. ]]
 local Canvas = require(script.Parent.Canvas)
@@ -365,14 +365,15 @@ Faces.CAP = {
 -- a school cap, 60 x 40, the middle of its band at 30, 24
 local crown = poly(Canvas.curve({ 9, 25, 11, 13, 20, 6, 30, 4, 40, 6, 49, 13, 51, 25 }, 5), 1)
 function Faces.cap(c: Canvas)
-	dab(c, oval(30, 31, 25, 5.5), hex("22305E"), { y0 = 24, y1 = 40 })
-	dab(c, crown, hex("31447E"), { y0 = 2, y1 = 34 })
+	dab(c, oval(30, 31, 25, 5.5), hex("C4C4C4"), { y0 = 24, y1 = 40 })
+	dab(c, crown, hex("F2F2F2"), { y0 = 2, y1 = 34 })
 	for _, x in { 20, 30, 40 } do
-		c:fill(pen(curve({ 30, 5, 30 + (x - 30) * 1.2, 14, x + (x - 30) * 0.2, 22 }, 4), 0.8), hex("1B2650"))
+		c:fill(pen(curve({ 30, 5, 30 + (x - 30) * 1.2, 14, x + (x - 30) * 0.2, 22 }, 4), 0.8), hex("A8A8A8"))
 	end
-	dab(c, circle(30, 4, 2.6), hex("E2AA4E"), { line = 1 })
 end
+-- the ribbon and the ball: they stay light on every cap
 function Faces.band(c: Canvas)
+	dab(c, circle(30, 4, 2.8), hex("FFFFFF"), { line = 1, y0 = 0, y1 = 10 })
 	local s = within(grow(crown, 0.2), box(30, 23, 30, 4.4))
 	c:fill(s, function(x, y)
 		local k = 1 - ((x - 30) / 30) ^ 2 * 0.28 + noise(x * 0.5, y * 0.5, 2) * 0.05 - (y - 23) * 0.015

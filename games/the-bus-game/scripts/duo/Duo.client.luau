@@ -770,6 +770,8 @@ local function help(s: any): boolean
 			if PLAYERS >= 2 and st.driver and st.driver ~= me.UserId then
 				markDuo("mirror_hunt")
 			end
+			use(seatPos(f), "check:" .. hunt)
+			task.wait(1)
 			use(seatPos(f), "grab:" .. hunt)
 			return true
 		elseif f and f.alien and not f.holder then

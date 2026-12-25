@@ -30,5 +30,6 @@ return {
 		ail = true, -- a kid that shivers is cold or sick
 		paws = true, -- two kids at two paws, a friend at the other paw, the packed bag
 		tells = true, -- the signs of a fake, fewer with every stage
+		check = true, -- look at the card of a kid in its seat before you grab it
 	} :: { [string]: boolean },
 }

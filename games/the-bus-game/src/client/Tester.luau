@@ -66,6 +66,12 @@ Tester.LIST = {
 		{ "To the door", "bold", "door" },
 	},
 	{
+		"Card",
+		{ "Wrong photo", "fault", "photo" },
+		{ "Wrong color", "fault", "colour" },
+		{ "Wrong number", "fault", "number" },
+	},
+	{
 		"Danger",
 		{ "Hitchhiker", "danger", "hitchhiker" },
 		{ "Tapper", "danger", "tapper" },

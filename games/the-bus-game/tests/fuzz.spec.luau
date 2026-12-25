@@ -61,7 +61,7 @@ local function job(rng, trip)
 	if k == 1 then
 		return "kid:" .. any
 	elseif k == 2 then
-		return "grab:" .. any
+		return ({ "grab:", "check:", "leave:" })[rng:int(1, 3)] .. any
 	elseif k == 3 then
 		return "damp:" .. rng:int(1, 14)
 	elseif k == 4 then

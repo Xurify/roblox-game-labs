@@ -34,21 +34,6 @@ local INK = hex("3A2230")
 Stock.KIDS = { "hare", "fox", "duckling", "hedgehog", "mole", "alien" }
 Stock.ODD = { "hare", "duckling", "hedgehog", "fox", "mole" }
 Stock.CREW = { "bear", "goose", "toad", "badger", "goat" }
-Stock.MARKS = {
-	"lantern",
-	"carrot",
-	"star",
-	"apple",
-	"bell",
-	"cheese",
-	"moon",
-	"candle",
-	"anchor",
-	"leaf",
-	"bread",
-	"shell",
-	"clock",
-}
 Stock.DO = {
 	"wave",
 	"stop",
@@ -424,11 +409,6 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 }
 Stock.WISH = { "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell", "aloft", "frozen", "shiver" }
 
--- a small print on enamel in cream, for marks on the colour of a family
-local function mark(c: Canvas, name: string, x: number, y: number, r: number)
-	Goods.pictoEnamel(c, "mark_" .. name, x, y, r)
-end
-
 function Stock.fill()
 	StockNew.first()
 	-- ---------------------------------------------------- cards
@@ -442,29 +422,6 @@ function Stock.fill()
 	end
 	paint("cap", 60, 40, 2.4, Faces.cap)
 	paint("capband", 60, 40, 2.4, Faces.band)
-	for _, name in Stock.MARKS do
-		paint("mark_" .. name, 64, 64, 1.8, function(c)
-			mark(c, name, 32, 32, 28)
-		end)
-	end
-	paint("disc", 80, 84, 1.6, function(c)
-		-- a button of enamel, white: the colour comes from the family
-		local s = circle(40, 40, 34)
-		Goods.shadow(c, s, 5, 0.45)
-		c:fill(s, function(x, y, d)
-			local k = 1.03 - (y - 6) / 68 * 0.2
-			local f = Goods.facing(s, x, y)
-			k += f * math.exp(-((d + 3) / 3) ^ 2) * 0.24
-			if d > -1.4 then
-				k *= 0.7
-			end
-			return k, k, k, 1
-		end)
-	end)
-	paint("discrim", 80, 84, 1.6, function(c)
-		c:fill(ring(40, 40, 31.5, 4), hex("FFF3DA"))
-		Goods.gloss(c, circle(40, 40, 34), 40, 40, 48, 62, 0.9)
-	end)
 	paint("buscard", 344, 224, 1.4, function(c)
 		-- waxed card, round corners, a hole for the string at the top
 		local s = box(172, 108, 160, 100, 14)

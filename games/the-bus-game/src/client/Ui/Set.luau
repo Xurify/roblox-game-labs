@@ -8,7 +8,8 @@
   Set.top(by) -> number                    how high its head is above that foot
   Set.fade(piece, k) -> boolean            comes and goes where it stands; Set.slip(k, margin) = the pixels it moves
   Set.hang(name, size, o?) -> gui, anchor  a BillboardGui that belongs to no part. Move anchor.WorldPosition
-  Set.kid(parent, kid or kind, x, y, size, o?) -> Frame   portrait with cap and the ribbon of its home ]]
+  Set.kid(parent, kid or kind, x, y, size, o?) -> Frame   portrait with the cap of its home
+  Set.number(parent, home, x, y, w, h, z?, number?) -> Frame    the number of a home on its colour ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
@@ -231,19 +232,34 @@ end
 
 -- colour of a home, as in Town
 function Set.colour(home: string?): Color3
-	local h = Town.HOMES[home or ""]
-	return Color3.fromHex(if h then h.colour else "8A7B8E")
+	return Color3.fromHex(Town.sign(home).colour)
 end
--- two marks look alike in no colour: the enamel button with the mark of a home
-function Set.mark(parent: Instance, home: string, x: number, y: number, size: number, z: number?): Frame
-	local f = Set.frame(parent, "Mark", 80, 80, x, y, z)
-	Move.scale(f, size / 70)
-	Set.image(f, "disc", 40, 42, 1, 1, Set.colour(home))
-	local h = Town.HOMES[home]
-	-- cream on cream cannot be read
-	local pale = home == "fam_04"
-	Set.image(f, "mark_" .. (if h then h.mark else "star"), 40, 40, 2, 0.86, if pale then Look.INK else nil)
-	Set.image(f, "discrim", 40, 42, 3)
+-- the sign of a home: its number on a field in its colour, with a light rim. number: another one than the one of this home
+function Set.number(
+	parent: Instance,
+	home: string?,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	z: number?,
+	number: number?
+): Frame
+	local sign = Town.sign(home)
+	local f = Set.frame(parent, "Number", w, h, x, y, z)
+	local function field(inset: number, colour: string, layer: number)
+		local p = Set.frame(f, "Field", w - inset * 2, h - inset * 2, w / 2, h / 2, layer)
+		p.BackgroundTransparency, p.BackgroundColor3 = 0, Color3.fromHex(colour)
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0, math.max(2, h * 0.24 - inset))
+		round.Parent = p
+	end
+	local rim = math.max(2, h * 0.055)
+	field(0, "3A2230", 1)
+	field(rim * 0.6, "FFF3DA", 2)
+	field(rim * 1.9, sign.colour, 3)
+	local text = if number then tostring(number) else sign.text
+	Set.text(f, text, h * 0.86, Color3.fromHex(sign.ink), w / 2, h / 2, w - rim * 4, h * 0.94, { z = 4 })
 	return f
 end
 
@@ -263,8 +279,8 @@ function Set.kid(parent: Instance, who: string, x: number, y: number, size: numb
 	if at and not p.bare then
 		local cap = Set.frame(f, "Cap", 60, 40, at[1], at[2] - 4, 2)
 		cap.Rotation = at[3]
-		Set.image(cap, "cap", 30, 20, 1)
-		Set.image(cap, "capband", 30, 20, 2, 1, Set.colour(p.home or (if kid then kid.home else nil)))
+		Set.image(cap, "cap", 30, 20, 1, 1, Set.colour(p.home or Town.homeOf(who)))
+		Set.image(cap, "capband", 30, 20, 2, 1, Color3.fromHex("FFF3DA"))
 	end
 	return f
 end

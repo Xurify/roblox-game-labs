@@ -27,7 +27,7 @@ function Places.new(kit: any, stop: any, _plan: any): any
 	Make.part(m, v3(60, 0.3, 90), cf(43, G - 0.05, -20), "7FA05E", grass)
 	Make.part(m, v3(16, 0.34, 9), cf(20, G - 0.03, -16), "CDB88E", { Material = Enum.Material.Cobblestone })
 	local home = stop.home or (stop.kind == "lantern" and "lantern") or nil
-	local colour = if home then Town.HOMES[home].colour else "B4473F"
+	local colour = if home then Town.sign(home).colour else "B4473F"
 	if stop.kind == "rescue" then
 		-- a tree, and somebody small below it
 		local at = BusPlan.CARD_SPOTS[2]

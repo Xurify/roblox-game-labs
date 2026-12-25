@@ -45,7 +45,7 @@ function Bits.lanternOf(size: number, glass: Color3): () -> MeshPart?
 end
 Bits.lantern = Bits.lanternOf(1, c(255, 212, 134))
 
--- the shield of a home: hangs at the way in and shows its mark to both directions of the street. Hook at the origin,
+-- the shield of a home: hangs at the way in and shows its number to both directions of the street. Hook at the origin,
 -- the faces look along +X and -X
 function Bits.shield(colour: Color3, mark: (b: B, at: CFrame) -> ()): MeshPart?
 	return Craft.piece("Shield", "plain", function(b)
@@ -53,13 +53,13 @@ function Bits.shield(colour: Color3, mark: (b: B, at: CFrame) -> ()): MeshPart?
 			b:tube({ v3(0, 0, z), v3(0, -0.6, z * 0.9) }, 0.05, 4, c(52, 60, 70))
 		end
 		local mid = cf(0, -2, 0)
-		b:lathe({ v2(1.5, -0.16), v2(1.68, -0.07), v2(1.68, 0.07), v2(1.5, 0.16) }, 30, mid * ang(0, 0, pi / 2), colour)
+		b:lathe({ v2(1.72, -0.16), v2(1.9, -0.07), v2(1.9, 0.07), v2(1.72, 0.16) }, 30, mid * ang(0, 0, pi / 2), colour)
 		for _, e in { -1, 1 } do
-			b:lathe({ v2(1.38, 0.13), v2(1.34, 0.2), v2(0, 0.2) }, 30, mid * ang(0, 0, -e * pi / 2), c(253, 242, 218))
-			mark(b, mid * ang(0, e * pi / 2, 0) * cf(0, 0, 0.26))
+			b:lathe({ v2(1.6, 0.13), v2(1.56, 0.2), v2(0, 0.2) }, 30, mid * ang(0, 0, -e * pi / 2), c(253, 242, 218))
+			mark(b, mid * ang(0, e * pi / 2, 0) * cf(0, 0, 0.21))
 			for k = 0, 7 do
 				local a = k / 8 * 2 * pi
-				b:blob(Vector3.one * 0.16, 1, mid * cf(e * 0.17, sin(a) * 1.5, cos(a) * 1.5), c(236, 184, 96))
+				b:blob(Vector3.one * 0.16, 1, mid * cf(e * 0.17, sin(a) * 1.72, cos(a) * 1.72), c(236, 184, 96))
 			end
 		end
 	end, { low = 0.94, high = 1.03, under = 0.1, grain = 0.02 })
