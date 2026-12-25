@@ -17,6 +17,14 @@ Tester.LIST = {
 		{ "All open", "stages", 21 },
 	},
 	{
+		"Yard",
+		{ "To the yard", "depot", "enter" },
+		{ "Three strangers", "depot", "strangers" },
+		{ "Fill my bus", "depot", "full" },
+		{ "Next way out fails", "depot", "refuse" },
+		{ "Strangers go", "depot", "clear" },
+	},
+	{
 		"Trip",
 		{ "1", "trip", 1 },
 		{ "2", "trip", 2 },

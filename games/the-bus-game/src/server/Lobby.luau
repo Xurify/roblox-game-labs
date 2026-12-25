@@ -389,16 +389,10 @@ local function alone(player: Player)
 	if not g or g.away or coming[player] then
 		return
 	end
-	if g.yard then
-		g.yard = false
-		up(g)
-		depot:leave(player.UserId)
-		tell(player, "depot", { on = false, go = true })
-		dirty = true
-	end
 	local way =
 		Depot.way({ free = Trip.free() and next(coming) == nil, friend = friendOnBoard(player), room = Trip.room() })
 	if not REAL or way ~= "away" then
+		tell(player, "depot", { on = false, go = true })
 		intoTrip(player)
 	else
 		away({ player.UserId }, g.run.number)
@@ -516,6 +510,8 @@ function Lobby.act(player: Player, topic: any, a: any, b: any): boolean
 			end
 		elseif a == "shut" then
 			depot:shut(user, b == true)
+		elseif a == "look" then
+			dirty = true
 		elseif a == "drive" then
 			depot:drive(user, if type(b) == "number" then b else nil)
 		end

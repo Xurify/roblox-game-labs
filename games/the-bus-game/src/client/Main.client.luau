@@ -70,10 +70,20 @@ local assembling = false
 local pending: { { any } } = {}
 -- where the bus is comes many times a second; while things load nobody needs it, but Roblox prints an error when nobody listens
 drive.OnClientEvent:Connect(function() end)
+local waits: ((any, boolean?) -> ())? = nil -- hears what the yard says, see below
+local unheard: any = nil -- the last call into the yard or out of it, from before that
 local greeting: any = nil -- what the title has to know: how far this crew has come, and my coat
 tell.OnClientEvent:Connect(function(topic: string, data: any)
 	if topic == "me" then
 		greeting = data
+		return
+	elseif topic == "depot" then
+		local hear = waits
+		if hear then
+			hear(data)
+		elseif data.on ~= nil or data.refused then
+			unheard = data
+		end
 		return
 	end
 	-- before that nothing counts: `ready` is answered with everything
@@ -91,6 +101,7 @@ tell.OnClientEvent:Connect(function(topic: string, data: any)
 	end
 	Ride.hear(topic, data)
 	if topic == "state" then
+		Ride.heardState()
 		local i = 1
 		while i <= #pending do
 			local e = pending[i]
@@ -152,19 +163,43 @@ local function bridge()
 		early:newTrip(greeting.number or 1)
 	end
 end
+local alone = false -- this server's bus belongs to somebody else: asked for one of our own
 local function drivePressed()
 	if wanted then
 		return
 	end
 	wanted = true
-	if whole then
+	if greeting and greeting.guest then
+		alone = true
+		ask:FireServer("alone")
+		bridge()
+	elseif whole then
 		start()
 	else
 		bridge()
 	end
 end
+-- With others: the server leads us into the yard, see "the yard" below
+local function othersPressed()
+	if not wanted then
+		wanted = true
+		if Evening then
+			Evening.closer()
+		end
+		if greeting then
+			ask:FireServer("depot", "enter")
+		end
+	end
+end
+local function pressed(what: string)
+	if what == "others" then
+		othersPressed()
+	else
+		drivePressed()
+	end
+end
 if Evening then
-	Evening.onPress = drivePressed
+	Evening.onPress = pressed
 end
 hurry(true)
 do
@@ -193,16 +228,30 @@ task.spawn(function()
 	while not greeting and os.clock() - from < 12 do
 		task.wait()
 	end
+	if greeting and greeting.arrived and not wanted then
+		-- a group from the yard on its own server: everything is chosen
+		if Evening then
+			Evening.words(false)
+		end
+		drivePressed()
+		return
+	end
 	if wanted or (Evening and Evening.pressed) then
 		if not wanted then
-			drivePressed()
+			pressed(Evening.pressed)
+		elseif Evening and Evening.pressed == "others" then
+			ask:FireServer("depot", "enter") -- pressed before the server knew us
+		elseif greeting and greeting.guest and not alone then
+			alone = true
+			ask:FireServer("alone")
+			bridge()
 		elseif not whole then
 			bridge() -- pressed before we knew who it is
 		end
 		return
 	end
 	local ok, why = pcall(function()
-		early:title(drivePressed, Evening ~= nil)
+		early:title(drivePressed, Evening ~= nil, othersPressed)
 	end)
 	if Evening then
 		Evening.words(false)
@@ -435,7 +484,120 @@ moment("title")
 whole = true
 local drivable = os.clock()
 local before = { pieces = MeshKit.spent.pieces, triangles = MeshKit.spent.triangles, same = MeshKit.spent.same }
-if wanted then
+
+-- ---------------------------------------------------------------- the yard, where a bus is the group
+local yard: any = nil
+local entering = false
+local states = 0 -- how often we heard how things stand
+local function title()
+	wanted, alone = false, false
+	pcall(function()
+		early:title(drivePressed, false, othersPressed)
+	end)
+end
+local function arrive()
+	if entering or (yard and yard.shown) then
+		return
+	end
+	entering = true
+	if early then
+		early:hide("title")
+	end
+	if not yard then
+		yard = (require :: any)((script.Parent :: any).Depot).new({
+			kit = Ride.kit,
+			bus = bus,
+			crew = Crew,
+			ask = function(topic: string, a: any?, b: any?)
+				ask:FireServer(topic, a, b)
+			end,
+		})
+	end
+	yard:build()
+	-- my own body has to stand there first
+	local far = ((require :: any)(Shared:WaitForChild("DepotPlan", 20)) :: any).ORIGIN.Position
+	local from = os.clock()
+	while os.clock() - from < 10 do
+		local r = Hands.root()
+		if r and (r.Position - far).Magnitude < 400 then
+			break
+		end
+		task.wait()
+	end
+	if not entering then
+		return -- sent away again meanwhile
+	end
+	Glass.dark(function()
+		if Evening then
+			Evening.away(0)
+		end
+		Ride.playing = false
+		Ride.view(true)
+		me:SetAttribute("Yard", true)
+		Ride.yard, (Signs :: any).yard = true, true
+		yard:show(true)
+		moment("enter", { cut = true })
+		Hands.away(false)
+		Hands.free(true)
+		entering = false
+		ask:FireServer("depot", "look")
+	end)
+end
+-- the bus of this server is ours now: into the hall as from the title
+local function board(from: number)
+	alone, entering = false, false
+	local since_ = os.clock()
+	local function ready_()
+		while (states == from or assembling) and os.clock() - since_ < 8 do
+			task.wait()
+		end
+	end
+	if yard and yard.shown then
+		Glass.dark(function()
+			yard:show(false)
+			me:SetAttribute("Yard", nil)
+			Ride.yard, (Signs :: any).yard = false, false
+			ready_()
+			Ride.view(false)
+			Ride.playing = true
+			firstThings()
+			moment("enter", { cut = true })
+			Hands.away(false)
+			Hands.free(true)
+		end)
+	else
+		ready_()
+		start()
+	end
+end
+Ride.heardState = function()
+	states += 1
+end
+waits = function(data: any, late: boolean?)
+	if data.on then
+		task.spawn(arrive)
+	elseif data.on == false then
+		-- told late, how things stand is known already
+		task.spawn(board, if late then -1 else states)
+	else
+		if yard then
+			yard:hear(data)
+		end
+		if data.refused and not (yard and yard.shown) and not entering then
+			title() -- alone, and there was no way to a server of our own: try again
+		end
+	end
+end
+RunService:BindToRenderStep("Yard", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
+	if yard then
+		yard:step(math.min(dt, 0.1))
+	end
+end)
+local told = unheard
+unheard = nil
+if told then
+	(waits :: any)(told, true)
+elseif wanted and not alone and not (Evening and Evening.pressed == "others") then
 	start()
 end
 Quality.watch()

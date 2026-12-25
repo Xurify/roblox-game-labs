@@ -214,6 +214,9 @@ local function words()
 	button(f, "Go", "Drive", plan.drive, CORAL, function()
 		press("drive")
 	end)
+	button(f, "Others", "With others", plan.others, hex("1C6E74"), function()
+		press("others")
+	end)
 	f.Parent = g
 	front = g
 	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui", 20)
@@ -319,7 +322,15 @@ function Evening.open()
 	step(0)
 	link = RunService.RenderStepped:Connect(step)
 	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui", 20)
-	words()
+	-- a group from the yard arrives on a server of its own: it has chosen already
+	local arrived = false
+	pcall(function()
+		local data = game:GetService("TeleportService"):GetLocalPlayerTeleportData()
+		arrived = type(data) == "table" and (data :: any).depot ~= nil
+	end)
+	if not arrived then
+		words()
+	end
 	task.spawn(function()
 		local contents: { Content } = {}
 		for i = 1, 2 do

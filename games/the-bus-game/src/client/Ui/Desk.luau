@@ -220,7 +220,8 @@ function Desk.plate(
 	w: number,
 	h: number,
 	act: () -> (),
-	letter: string?
+	letter: string?,
+	colour: Color3?
 ): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = "Plate"
@@ -233,7 +234,7 @@ function Desk.plate(
 	b.Parent = parent
 	-- long words get smaller letters, never a wider plate
 	local n = utf8.len(text) or #text
-	Settings.plate(b, text, math.min(h * 0.62, w * 0.86 / math.max(1, n * 0.46)))
+	Settings.plate(b, text, math.min(h * 0.62, w * 0.86 / math.max(1, n * 0.46)), colour)
 	Move.button(b, { act = act, hover = 1.05, press = 0.94, lean = 0.8 })
 	-- it is clicked, and E works too without a sign. Only a gamepad has to be told
 	if letter and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then

@@ -38,3 +38,29 @@ Rule of the owner: at most one new thing a trip, trips 1 and 2 calm, and the fiv
 
 ## Fakes with a right card
 The branch with the cards said "every fake has a mistake on its card", the branch with the bolder fakes "from trip 11 on only the behavior tells". Both hold now: up to trip 11 every card of a fake has a mistake. From trip 12 on 4 of 10 have none, never more than one gets on with it a trip, and never twice in a row for the same one. Each of them still plays pranks, looks at the driver, gets bolder, makes a blanket hover and draws a wrong house (**Owner**; the 4 of 10 is a Guess). Specs in `tests/check.spec.luau`.
+
+## 2026-12-25: the yard of the depot is the lobby
+
+Pictures of the real shapes: `docs/pictures/start/yard-*.jpg` (three.js, not Studio). Rules: `Sim/Depot`, `tests/depot.spec.luau`. Server: `server/Lobby`, `tests/lobby.spec.luau`. Places: `shared/DepotPlan`, `tests/yard.spec.luau`.
+
+**Decided by the owner:** the depot in the evening is the lobby and a bus is the group. 1 / 4 over the door. The first one may shut it for friends. It leaves when everybody sits or the one at the wheel drives off, for a server of its own. Alone starts with one press; "With others" is the second button. Strangers never join a trip that is under way.
+
+**Decided by the cloud job:**
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| The first person on an open server who presses Drive plays right there. A stranger on the same server who presses Drive gets a reserved server | one server has one trip. The first press needs no teleport at all | rule in `Depot.way`, spec | the second one waits for a teleport. How long, nobody has measured |
+| Whoever is on the server but not on the trip has a small run of their own that never leaves the hall | the title, coat and settings work for them without touching the trip of the others | read in the code | |
+| Friends of Roblox and people of the same party (`Player.PartyId`) count the same. When Roblox does not answer, they count as strangers | nobody gets in by mistake | **Guess** that this is the better mistake | a friend can stand outside a shut bus while the service is down |
+| Four seconds between the last one sitting down and leaving. One alone never leaves by itself | time to get up again; the one who comes last sees where to sit | **Guess** | |
+| The one at the wheel gets the stage screen, with everything somebody of the group has open. Without a choice the furthest | the same screen as on the title | the brief | |
+| After a refusal the group stays seated, everybody reads "That did not work. Try again.", and nothing starts by itself | otherwise it would try and fail for ever | spec | |
+| `TeleportOptions.ReservedServerId` with a new id each time, not `ReserveServer` | [Roblox calls the old function deprecated](https://create.roblox.com/docs/reference/engine/classes/TeleportService) | page read | |
+| What travels with the group is only the number of the trip. The new server checks that somebody on board has it open | a wrong or invented number must not open a stage | spec for the rule in `Depot`, read in the code for the server | |
+| On the new server nobody sees a title: picture, coat for new players, then the hall beside the bus | everything was chosen already | spec | |
+| Inviting hangs at the board with the town, driving alone at Lou's door. No buttons on the screen | in the yard the mouse turns your head, a button could not be clicked | read in the code | one has to walk there |
+| A small plate over the door in the world | the brief asks for it. It is fixed to the bus and does not hover | | the lessons say: no signs hanging in the world |
+| Three buses, copied from the real one without its small things and shadow lamps. 11 new bakes for everything else, 45,000 triangles. Made when somebody goes there | who drives alone pays nothing | counted | three more buses in view: the frame rate is not measured |
+| In Studio the group starts on the same server | there is no teleport | spec | |
+
+**For the owner, before it goes public:** set the size of a server (Game Settings) to about 12, so that three buses fill up. With 4, as before, the yard is nearly empty.

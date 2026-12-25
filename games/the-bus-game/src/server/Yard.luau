@@ -42,6 +42,9 @@ function Yard.build(body: Folder): Folder
 	for _, at in DepotPlan.BENCHES do
 		thing(at, v3(9, 2, 2.6))
 	end
+	for _, at in DepotPlan.TREES do
+		box(cf(at.X, G + 2, at.Z), v3(6, 7, 6))
+	end
 	for _, at in DepotPlan.LAMPS do
 		box(cf(at.X, G + 6, at.Z), v3(1.6, 12, 1.6))
 	end

@@ -21,6 +21,7 @@ export type Beside = {
 	stage: (() -> ())?,
 	coat: (() -> ())?,
 	set: (() -> ())?,
+	others: (() -> ())?, -- into the yard of the depot
 	animal: string,
 	stripe: number,
 	there: boolean?, -- src/first stood here before with the same name and buttons
@@ -146,6 +147,20 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 	local b = Desk.plate(f, Words.get("ui_play"), at.drive[1], at.drive[2], at.drive[3], at.drive[4], go, "E")
 	b.Name = "Go"
 	Desk.first(b)
+	if o.others then
+		local q = at.others
+		local act = o.others
+		Desk.plate(f, Words.get("ui_others"), q[1], q[2], q[3], q[4], function()
+			if not gone then
+				gone = true
+				press = nil
+				open = nil
+				d.close("left")
+				act()
+			end
+		end, nil, Look.TEAL).Name =
+			"Others"
+	end
 	-- the quiet ones below it
 	local n, rows = 0, {} :: { Frame }
 	local function line(text: string, act: () -> (), face: ((Frame) -> ())?)

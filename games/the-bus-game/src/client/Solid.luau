@@ -339,6 +339,9 @@ local function look(dt: number)
 		folder:Destroy()
 		passing = nil
 	end
+	if Players.LocalPlayer:GetAttribute("Yard") then
+		return -- far away from the bus, and that is right
+	end
 	-- nobody is lost: a step behind the edge and you are back beside the bus
 	local c = Players.LocalPlayer.Character
 	local r = c and c:FindFirstChild("HumanoidRootPart")

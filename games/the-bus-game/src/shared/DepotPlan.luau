@@ -42,6 +42,7 @@ DepotPlan.BOARD = facing(-44, -30, 0, -20)
 DepotPlan.LOU = facing(58, -28, 0, -28)
 DepotPlan.BENCHES = { facing(24, -46, 24, 0), facing(-18, -46, -18, 0) }
 DepotPlan.LAMPS = { v3(44, 0, -42), v3(4, 0, -47), v3(-34, 0, -44), v3(56, 0, 2), v3(-60, 0, 0) }
+DepotPlan.TREES = { v3(-52, 0, -14), v3(-14, 0, -32) }
 
 function DepotPlan.busAt(point: Vector3): number?
 	for i, frame in DepotPlan.BUS do

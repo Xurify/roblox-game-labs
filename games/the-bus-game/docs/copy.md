@@ -66,6 +66,29 @@ Word rules used throughout:
 | ui_stg_lock | label | locked stage | Finish trip {n} |
 | ui_back | button | leave a screen | Back |
 
+### The yard of the depot, where a bus is the group
+
+| id | who | when | line |
+|---|---|---|---|
+| ui_others | button | title screen, second button | With others |
+| ui_yard_friends | label | plate over the door, bus shut for others | Friends |
+| ui_yard_hello | label | arriving in the yard | Get on a bus. |
+| ui_yard_full | label | fifth player at the door | This bus is full. |
+| ui_yard_shut | label | stranger at a shut bus | This bus is for friends. |
+| ui_yard_leaving | label | bus is about to go | This bus is leaving. |
+| ui_yard_leaves | label | everybody sits | Leaving in {n} |
+| ui_yard_going | label | group is on its way | Here we go. |
+| ui_yard_refused | label | way to the new server failed | That did not work. Try again. |
+| ui_yard_noinvite | label | inviting is not possible here | You cannot invite anybody here. |
+| act_yard_sit | button | free seat in the yard | Sit |
+| act_yard_wheel | button | free driver's seat in the yard | Take the wheel |
+| act_yard_drive | button | at the wheel in the yard | Drive |
+| act_yard_stand | button | sitting in the yard | Stand |
+| act_yard_shut | button | first on board, at the door | Friends only |
+| act_yard_open | button | first on board, bus is shut | Let anyone in |
+| act_yard_invite | button | board with the town | Invite friends |
+| act_yard_alone | button | Lou's workshop door | Drive alone |
+
 ### Bus cards
 
 | id | who | when | line |
