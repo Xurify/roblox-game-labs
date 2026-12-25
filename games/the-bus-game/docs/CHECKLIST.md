@@ -81,7 +81,7 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [ ] Rory, who has never seen land (story 4). Comes with the fish kids
 - [x] Seated kids no longer stick in their coats, no two kids look alike (`feat/bus-kid-models`, #49)
 - [ ] The Kyuti family: Nika, Tavi and Bo are sharks, their sister Lana is a hare (`feat/bus-keller-family`; it contains `feat/bus-shark-kids` and `feat/bus-kid-models`). *cloud*
-- [ ] Cats, mice, owls and frogs have no model: 15 of 56 kids never ride (`docs/cast.md`). *open*
+- [ ] Cats, mice, owls and frogs have no model: 15 of 56 kids never ride (`docs/cast.md`). Being built in `feat/bus-more-kids`. *cloud*
 - [x] Who is who, with pictures (`docs/cast/index.html`)
 - [ ] The guide for players, after the game is polished. *later*
 - [ ] Trip 20: the crew decides whether the fakes go home or stay. Today they always fly home. *cloud*
