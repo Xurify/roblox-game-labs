@@ -92,6 +92,14 @@ Tester.LIST = {
 		{ "One has had enough", "packs" },
 	},
 	{
+		"Paws",
+		{ "To a stop, two asleep", "sleepers" },
+		{ "Friend takes other paw", "friendpaw" },
+		{ "Swing", "swing" },
+		{ "One wanders off", "rover" },
+		{ "One packs its bag", "packs" },
+	},
+	{
 		"Courage",
 		{ "Fright", "scare", 25 },
 		{ "Curl up", "scare", 100 },

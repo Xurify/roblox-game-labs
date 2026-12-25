@@ -6,7 +6,7 @@ A piece of Sim/Trip: H is what Trip lends it. All of it is one message, tell("bo
 
 return function(H: any): any
 	local Bold = {}
-	local AWAY = -1 -- in nobody's arms and not on its seat, like the kid with the packed bag (Leaver)
+	local AWAY = -1 -- by nobody's paw and not on its seat, like the kid with the packed bag (Leaver)
 	local STEPS = { "lamp", "scare", "front" }
 
 	function Bold.new(self: any)

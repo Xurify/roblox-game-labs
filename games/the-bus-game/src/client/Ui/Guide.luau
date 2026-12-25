@@ -130,7 +130,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			if r.up and r.want == "asleep" and not r.arms then
 				add("job_wake", P.SEATS[r.seat].at.Position)
 				break
-			elseif r.up and (r.woke or r.arms) and (not r.arms or r.arms == user) then
+			elseif r.up and (r.woke or r.arms) and (not r.arms or r.arms == user or r.friend == user) then
 				add("job_carry", if r.arms then P.FRONT_DOOR.Position else P.SEATS[r.seat].at.Position)
 				break
 			end

@@ -471,7 +471,8 @@ local function mayLock(self: Bot): boolean
 	return trip.on.lock and trip.PIECES.lock.may(trip)
 end
 
--- a second pair of paws on these is worth it, for whoever has nothing better to do (Sim/Both)
+-- a second pair of paws on these is worth it, for whoever has nothing better to do (Sim/Both). A puddle is wiped up before the
+-- second one has walked there
 local PAIR: { [string]: boolean } = {
 	up = true,
 	lamp = true,
@@ -481,7 +482,6 @@ local PAIR: { [string]: boolean } = {
 	stay = true,
 	cake = true,
 	wipe = true,
-	mess = true,
 }
 local LEND = 2.4 -- worth so much to the second one: less than anything that nobody does yet
 
@@ -635,7 +635,7 @@ function Bot.tasks(self: Bot): { Task }
 				Bot.act(self, "use", "down")
 			end)
 		elseif phase ~= "stop" then
-			-- still in the arms, but the bus has left: back on its seat
+			-- still by the paw, but the bus has left: back on its seat
 			add("lay", self.at, 100, function()
 				sleep(self, 0.3)
 				Bot.act(self, "use", "down")

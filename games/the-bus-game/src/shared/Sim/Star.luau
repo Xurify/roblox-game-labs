@@ -21,7 +21,7 @@ Star.WORTH = {
 	lamps = 2,
 	friend = 1, -- got somebody up
 	song = 1.5,
-	sleep = 1, -- carried a sleeping kid to its door
+	sleep = 1, -- walked a sleepy kid to its door
 } :: { [string]: number }
 -- when two are equal: the rarer deed first
 Star.ORDER =

@@ -108,7 +108,7 @@ Kids are never lost for good: the game is about bringing every one of them home.
 2. The same kid is forgotten a second time: it **packs its bag, puts on its cap and stands at the door.** Sit it down again with cocoa or by holding its paw for 2 s.
 3. Nobody does: at the next stop **it gets off and walks home by itself.** You see it from the bus, trudging along the kerb with its bag. Stop beside it and somebody fetches it back in. Costs time on the storm and its tip. Drive past and it waits, very offended, at the next stop.
 - It only ever gets off while the bus stands. The clock of a wish stands still while nobody is inside, so nobody is punished for repairing or refuelling. At most one kid at a time does this, none on trip 1.
-- **Tired kids do not leave, they fall asleep**: the longer the trip, the more. A sleeping kid has to be woken at its stop, or carried to the door in your arms. From trip 4.
+- **Tired kids do not leave, they fall asleep**: the longer the trip, the more. A sleeping kid has to be woken at its stop, and walked to the door by the paw (until 2026-12-24: carried). From trip 4.
 
 ## How it all fits: one new danger or visitor and one new thing on the road per trip
 

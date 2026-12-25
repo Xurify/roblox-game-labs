@@ -392,6 +392,11 @@ function Figure.rightHand(self: any): Vector3
 	return if rightSide and rightSide.tip then rightSide.tip else self:grip().Position
 end
 
+function Figure.leftHand(self: any): Vector3
+	local leftSide = self.side and self.side[1]
+	return if leftSide and leftSide.tip then leftSide.tip else self:grip().Position
+end
+
 -- ---------------------------------------------------------------- the poses: where the two paws want to be, in body space
 type Hand = { at: Vector3, pole: Vector3, turn: CFrame }
 local function mirror(s: number, x: number, y: number, z: number): Vector3
@@ -445,10 +450,17 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 		o.gripL, o.gripR = true, true
 		o.lean, o.look, o.tilt = 0.07, -0.12, -0.06
 	elseif how == "kid" or how == "alien" then
-		-- Holding hands: right paw reaches down and out to hold the kid or fake's paw while walking beside them
+		-- Holding hands: the paw on that side reaches down and out to hold the kid or fake's paw while walking beside them
 		local swingY = sin(ph) * 0.08 * walk
-		R.at, R.pole = v3(1.52 * wide, 1.94 + swingY, -0.44), v3(1, -0.35, 0.5)
-		o.gripR = true
+		local leads = if how == "kid" then self.leads else nil
+		if leads ~= "left" then
+			R.at, R.pole = v3(1.52 * wide, 1.94 + swingY, -0.44), v3(1, -0.35, 0.5)
+			o.gripR = true
+		end
+		if leads == "left" or leads == "both" then
+			L.at, L.pole = v3(-1.52 * wide, 1.94 - swingY, -0.44), v3(-1, -0.35, 0.5)
+			o.gripL = true
+		end
 		if how == "alien" then
 			-- the fake wriggles and tugs back
 			o.lean, o.brow = -0.12, 0.45

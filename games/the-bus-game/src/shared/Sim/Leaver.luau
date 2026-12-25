@@ -6,7 +6,7 @@ A piece of Sim/Trip: H is what Trip lends it. ]]
 
 return function(H: any): any
 	local Leaver = {}
-	local AWAY = -1 -- in nobody's arms, but not on its seat either: everything else leaves it alone
+	local AWAY = -1 -- by nobody's paw, but not on its seat either: everything else leaves it alone
 
 	function Leaver.new(self: any)
 		self.packer = nil :: number?

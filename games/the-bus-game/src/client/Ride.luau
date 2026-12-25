@@ -20,6 +20,7 @@ local Flight = require(script.Parent.Flight)
 local Goods = require(script.Parent.Folk.Goods)
 local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
+local Pair = require(script.Parent.Pair)
 local Panel = require(script.Parent.Panel)
 local Twist = require(script.Parent.Twist)
 local Clues = require(script.Parent.Clues)
@@ -46,7 +47,8 @@ type Figure = {
 	holder: number?,
 	up: boolean?,
 	blanket: boolean?,
-	arms: number?, -- asleep in the arms of this user
+	arms: number?, -- by the paw of this user. What else is held: Pair
+	friend: number?,
 	frozen: number?, -- stiff with cold until then
 	out: boolean?, -- it is outside the bus already
 	iced: boolean?, -- one block of ice
@@ -508,9 +510,12 @@ local function member(user: number): any
 	end
 	return nil
 end
--- Where a player stands and holds out their right paw so a kid or fake can walk beside them holding hands
-local function leaderOf(user: number): () -> { foot: Vector3, right: Vector3, look: Vector3, hand: Vector3 }
-	return function()
+-- Where a player stands and holds out a paw, the right one unless left is said, so a kid or fake can walk beside them
+local function leaderOf(
+	user: number
+): (left: boolean?) -> { foot: Vector3, right: Vector3, look: Vector3, hand: Vector3 }
+	return function(left: boolean?)
+		local s = if left then -1 else 1
 		if user == me.UserId then
 			local c = me.Character
 			local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -528,7 +533,7 @@ local function leaderOf(user: number): () -> { foot: Vector3, right: Vector3, lo
 				then 0
 				else BusPlan.GROUND
 			local foot = if r then v3(r.Position.X, groundY, r.Position.Z) else v3(0, 0, 0)
-			local hand = foot + right * 1.15 + flatLook * 0.55 + v3(0, 2.2, 0)
+			local hand = foot + right * 1.15 * s + flatLook * 0.55 + v3(0, 2.2, 0)
 			return { foot = foot, right = right, look = flatLook, hand = hand }
 		end
 		local entry = crew[user]
@@ -549,10 +554,10 @@ local function leaderOf(user: number): () -> { foot: Vector3, right: Vector3, lo
 			then 0
 			else BusPlan.GROUND
 		local foot = v3(r.Position.X, groundY, r.Position.Z)
-		local friendHand = call(entry and entry.c, "rightHand")
+		local friendHand = call(entry and entry.c, if left then "leftHand" else "rightHand")
 		local hand = if typeof(friendHand) == "Vector3"
 			then friendHand
-			else foot + right * 1.25 + flatLook * 0.35 + v3(0, 2.1, 0)
+			else foot + right * 1.25 * s + flatLook * 0.35 + v3(0, 2.1, 0)
 		return { foot = foot, right = right, look = flatLook, hand = hand }
 	end
 end
@@ -975,11 +980,7 @@ local function everything(d: any)
 			call(fig.f, "bag", s.bag)
 		end
 		if s.arms then
-			fig.arms = s.arms
-			call(fig.f, "lead", leaderOf(s.arms), false)
-			if s.arms == me.UserId then
-				plainCall(D.crew.paws, "handHold", s.rider.kind)
-			end
+			Pair.seen(fig, s)
 		end
 		if s.frozen then
 			if s.iced then
@@ -1229,8 +1230,7 @@ function hear.board(d)
 		fig.up = true
 	end
 	if seated.arms then
-		fig.arms = seated.arms
-		call(fig.f, "lead", leaderOf(seated.arms), false)
+		Pair.seen(fig, seated)
 	end
 	D.kit.sound("kid_board", position(fig))
 	if d.how == "jump" then
@@ -1387,13 +1387,14 @@ function hear.lift(d)
 	if not fig then
 		return
 	end
-	fig.arms = d.by
 	call(fig.f, "asleep", false)
 	call(signs, "want", fig.f, nil)
-	call(fig.f, "lead", leaderOf(d.by), false)
+	Pair.lifted(fig, d)
+	if d.over then
+		return
+	end
 	D.kit.sound("kid_lift", position(fig))
 	if d.by == me.UserId then
-		plainCall(D.crew.paws, "handHold", fig.rider.kind)
 		D.kit.moment("lift", d)
 	end
 end
@@ -1403,11 +1404,7 @@ function hear.lay(d)
 	if not fig then
 		return
 	end
-	if fig.arms == me.UserId then
-		plainCall(D.crew.paws, "handHold", nil)
-	end
-	fig.arms = nil
-	call(fig.f, "lead", nil)
+	Pair.free(fig)
 	call(fig.f, "carried", nil)
 	if d.how == "door" then
 		call(fig.f, "drowsy", false)
@@ -1424,6 +1421,12 @@ function hear.lay(d)
 			if other and other ~= parentFig and other.root then
 				side = if root:PointToObjectSpace(other.root.Position).X >= 0 then 1 else -1
 			end
+			-- two came at the same time: the second one stands beside the first, not in it
+			local before = 0
+			for _, o in figures do
+				before += if o ~= fig and (o :: any).given and (position(o) - root.Position).Magnitude < 8 then 1 else 0
+			end
+			side *= 1 + before * 1.9
 			call(fig.f, "walk", { (root * cf(side * 0.95, 0, -1.35)).Position }, function()
 				call(fig.f, "turn", (root * cf(side * 0.95, 0, -9)).Position)
 				call(fig.f, "wave", 2.4)
@@ -2697,7 +2700,7 @@ function hear.work(d)
 			c.job = if working and active then d.job else nil
 			call(c.c, "work", c.job)
 			if d.job == "fire" then
-				local on = working ~= nil and active
+				local on = working ~= nil and active and c.item == "extinguisher" -- a friend only holds the hose
 				sprays[user] = if on then (sprays[user] or { at = os.clock() }) else nil
 				call(c.c, "spray", on)
 			end
@@ -2707,7 +2710,7 @@ function hear.work(d)
 		myJob = if mine and active then d.job else nil
 		plainCall(D.crew.paws, "work", myJob)
 		if d.job == "fire" then
-			local on = mine ~= nil and active
+			local on = mine ~= nil and active and item == "extinguisher"
 			sprays[me.UserId] = if on then (sprays[me.UserId] or { at = os.clock() }) else nil
 			plainCall(D.crew.paws, "spray", on)
 		end
@@ -3098,8 +3101,10 @@ function hear.no(d)
 end
 function hear.moment() end
 function hear.duo() end
-for topic, f in Panel.hear do
-	hear[topic] = f
+for _, part in { Panel, Pair } :: { any } do
+	for topic, f in part.hear do
+		hear[topic] = f
+	end
 end
 
 function Ride.hear(topic: string, data: any)
@@ -3203,7 +3208,7 @@ local function offers(): { [string]: any }
 		end
 	end
 	if item == "kid" then
-		-- both arms are full: to the door, or put it down again
+		-- to the door, to a seat, or let go of it. With one paw still free: one more
 		local alt = {
 			icon = "putdown",
 			act = function()
@@ -3213,11 +3218,12 @@ local function offers(): { [string]: any }
 		local at = BusPlan.FRONT_DOOR.Position + v3(-1.2, 3, 0)
 		local mine = false
 		for _, fig in figures do
-			mine = mine or (fig.arms == me.UserId and fig.up == true)
+			mine = mine or ((fig.arms == me.UserId or fig.friend == me.UserId) and fig.up == true)
 		end
 		if phase == "stop" and mine then
 			add("give", at, "handover", { range = 13, near = 0.5, alt = alt })
 		end
+		Pair.offers(add, alt)
 		if member(me.UserId).inside then
 			local used: { [number]: boolean } = {}
 			for _, r in state.riders do
@@ -3311,6 +3317,7 @@ local function offers(): { [string]: any }
 	end
 	local walks: { [number]: boolean } = {}
 	Panel.offers(add, walks)
+	Pair.offers(add)
 	for id, fig in figures do
 		if fig.alien and fig.holder or walks[id] then
 			continue
@@ -3695,7 +3702,13 @@ local function offers(): { [string]: any }
 			add("kind:fire", BusPlan.TEA.Position + v3(0, 0.6, 0), "cocoa_take", { range = 7 })
 		end
 	end
-	if dangerInfo and dangerInfo.id == "fire" and dangerInfo.step == "here" and item == "extinguisher" then
+	-- there is only one extinguisher. While a friend sprays with it, two more paws at the hose help
+	local hose = false
+	for _, c in crew do
+		hose = hose or (c.job == "fire" and c.item == "extinguisher")
+	end
+	local aims = item == "extinguisher" or hose
+	if dangerInfo and dangerInfo.id == "fire" and dangerInfo.step == "here" and aims then
 		add("fire", BusPlan.TEA.Position + v3(0, 2, 0), "exting", { range = 10, near = 0.2 })
 	end
 	if pull then
@@ -3933,6 +3946,7 @@ function Ride.step(dt: number)
 			stepIce(fig)
 		end
 	end
+	Pair.step()
 	call(belts, "step", sitting)
 	if clues then
 		clues:step(dt, function(n)
@@ -4206,6 +4220,27 @@ function Ride.start(deps: any)
 			return item
 		end,
 		act = if hasAct then act else nil,
+	})
+	Pair.start({
+		call = call,
+		kit = kit,
+		state = function()
+			return state
+		end,
+		figures = figures,
+		position = position,
+		woken = woken,
+		holder = leaderOf,
+		friend = function(user: number): any
+			return crew[user] and crew[user].c
+		end,
+		paws = function(): any
+			return D.crew.paws
+		end,
+		me = me.UserId,
+		item = function()
+			return item
+		end,
 	})
 	twist = Twist.new(kit)
 	clues = Clues.new(kit)

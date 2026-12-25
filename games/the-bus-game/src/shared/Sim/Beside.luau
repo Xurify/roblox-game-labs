@@ -39,7 +39,7 @@ function Beside.swing(k: number): (number, number, number)
 	end
 	local up = math.sin(k * math.pi)
 	-- the legs trail behind first, then fly ahead
-	return up * up * 1.15, math.sin((k - 0.25) * math.pi * 1.33) * up, -0.35 * up * k
+	return up * up * 1.15, math.sin((k - 0.25) * math.pi * 1.33) * up, 0.35 * up * k
 end
 
 return Beside

@@ -293,7 +293,7 @@ export type Trip = {
 	gone: { [string]: boolean }, -- "lamp7", "mug2": stolen, nobody can use it
 	missing: { any }, -- what the kid in the costume has, id = still in its bag
 	-- a stop
-	extra: number, -- it lasts so much longer, because somebody has to be carried
+	extra: number, -- it lasts so much longer, because somebody has to be walked to its door
 	queue: { any },
 	spots: { [number]: Spot },
 	refused: { [number]: boolean },
@@ -482,7 +482,7 @@ function Trip.new(plan: any, secret: any, crew: { any }, env: any): Trip
 		songs = 0,
 		mugs = 0, -- drunk by the crew
 		slept = 0, -- kids asleep at their stop
-		carried = 0, -- ... given into the arms of their family
+		carried = 0, -- ... walked to their door by the paw
 		dropped = 0, -- ... put down in the rain
 		spilled = 0,
 		broken = 0,
@@ -2081,7 +2081,7 @@ local function getsOff(r: R, stop: any): boolean
 	return stop.kind == "lantern" or (stop.kind == "home" and r.rider.home == stop.home)
 end
 Trip.getsOff = getsOff
--- Who is asleep at its own stop. The first trip ends with one, the second begins with one, so that everybody carries somebody
+-- Who is asleep at its own stop. The first trip ends with one, the second begins with one, so that everybody walks somebody
 -- home early; later the longer the trip was, the more. Never one that has a double on board
 local function doze(self: Trip, stop: any)
 	local tune, trip = self.tune, self.plan.trip
@@ -2360,7 +2360,7 @@ local function stopStep(self: Trip)
 		end
 	end
 	if stop.kind == "lantern" and t - self.since > (if self.on.carry then self.tune.FETCH else 7) then
-		-- Albert Doyle comes in and wakes whoever still sleeps and is in nobody's arms
+		-- Albert Doyle comes in and wakes whoever still sleeps and is by nobody's paw
 		for _, r in list(self) do
 			if (r.want == "asleep" or r.woke) and not r.arms then
 				r.woke = nil

@@ -5,6 +5,7 @@ into P, then springs take the body there, so everything can change half way with
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
+local Beside = require(ReplicatedStorage.Shared.Sim.Beside)
 local Shape = require(script.Parent.Shape)
 local Puff = require(script.Parent.Puff)
 local Goods = require(script.Parent.Goods)
@@ -1385,7 +1386,7 @@ return function(Folk: any)
 				local tugging = self.tugging == true
 				local target = if tugging
 					then foot + rVec * (2.15 + sin(t * 7.5) * 0.25) - lVec * (0.35 + abs(sin(t * 5.2)) * 0.32)
-					else foot + rVec * 1.85 + lVec * 0.35
+					else info.at or foot + rVec * 1.85 + lVec * 0.35
 				local here = self.root.Position
 				local via: { Vector3 }? = self.via
 				if via and via[1] then
@@ -1411,13 +1412,41 @@ return function(Folk: any)
 					self.fast = max(stepSpeed, if tugging then 7 else 0)
 					self.pace += (1 - self.pace) * min(1, dt * 14)
 				end
-				-- Raise inner (left) paw up toward the leader's hand
-				local localHand = self.root:PointToObjectSpace(handPos) - v3(0, rig.hip, 0)
-				local fromL = v3(-sh.X, sh.Y, sh.Z)
-				local reach = arm * 1.25
-				local delta = localHand - fromL
-				P.L = fromL
-					+ (if delta.Magnitude > 1e-3 then delta.Unit * min(delta.Magnitude, reach) else v3(-0.3, 0.5, -0.3))
+				local up, legs, back = Beside.swing(info.swing or 0)
+				if up > 0 then
+					self.flung, self.air = true, up
+					self.pace -= self.pace * min(1, dt * 14)
+					P.legL, P.legR = legs * 1.1, legs * 0.95
+					P.bow += back
+					P.joy = true
+				elseif self.flung then
+					self.flung, self.air = false, 0
+				end
+				-- a paw goes up towards the hand that holds it: the left one, when its leader walks on the left
+				local function reaches(s: number, hand: Vector3): Vector3
+					local localHand = self.root:PointToObjectSpace(hand) - v3(0, rig.hip + self.air, 0)
+					local from = v3(s * sh.X, sh.Y, sh.Z)
+					local reach = arm * 1.25
+					local delta = localHand - from
+					return from
+						+ (
+							if delta.Magnitude > 1e-3
+								then delta.Unit * min(delta.Magnitude, reach)
+								else v3(s * 0.3, 0.5, -0.3)
+						)
+				end
+				if info.mirror then
+					P.R = reaches(1, handPos)
+				else
+					P.L = reaches(-1, handPos)
+				end
+				if info.other then
+					if info.mirror then
+						P.L = reaches(-1, info.other)
+					else
+						P.R = reaches(1, info.other)
+					end
+				end
 				P.quick = 260
 				if tugging then
 					-- Wriggling and tugging back against the hand

@@ -164,6 +164,10 @@ function Crew.sit(self: any, at: CFrame?)
 	self.seat = at
 	self.atWheel = at ~= nil and (at.Position - BusPlan.DRIVER.Position).Magnitude < 2.5
 end
+-- which paw leads a kid: "right", "left" or "both" (Pair)
+function Crew.holds(self: any, which: string?)
+	self.leads = which
+end
 function Crew.arms(self: any, on: boolean)
 	self.open = on
 end
@@ -305,7 +309,7 @@ function Crew.step(self: any, dt: number)
 		end
 	end
 	f.job, f.jobAt, f.seat, f.arms, f.round = self.job, self.jobAt, self.seat, self.open, self.round
-	f.atWheel = self.atWheel
+	f.atWheel, f.leads = self.atWheel, self.leads
 	if self.seat and self.kit.bus then
 		f.steer = self.kit.bus.steer
 	end
@@ -319,6 +323,9 @@ function Crew.hand(self: any): CFrame
 end
 function Crew.rightHand(self: any): Vector3?
 	return if self.fig then self.fig:rightHand() else nil
+end
+function Crew.leftHand(self: any): Vector3?
+	return if self.fig then self.fig:leftHand() else nil
 end
 function Crew.destroy(self: any)
 	self.gone = true

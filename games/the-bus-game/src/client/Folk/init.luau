@@ -747,9 +747,22 @@ end
 -- Holds your paw and walks beside you on the ground. Sleeping kids wake up and walk; fakes wriggle and tug back.
 function Folk.lead(
 	self: any,
-	by: (() -> { foot: Vector3, right: Vector3, look: Vector3, hand: Vector3 })?,
+	by: ((
+	) -> {
+		foot: Vector3,
+		right: Vector3,
+		look: Vector3,
+		hand: Vector3,
+		at: Vector3?, -- walk there instead of on the right
+		mirror: boolean?, -- its right paw is held, not the left
+		other: Vector3?, -- ... and somebody else has the other one
+		swing: number?, -- 0 to 1: it flies up between the two (Sim/Beside)
+	})?,
 	tug: boolean?
 )
+	if self.flung then
+		self.flung, self.air = false, 0
+	end
 	self.holder, self.lying, self.lyingEar, self.lieFrom = nil, false, nil, nil
 	self.leader = by
 	self.tugging = by ~= nil and tug == true

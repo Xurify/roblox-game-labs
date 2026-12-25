@@ -172,9 +172,9 @@ Word rules used throughout:
 | act_sing | prompt | start bus song for courage | Sing bus song |
 | act_unjam | prompt | jammed bus door | Free jammed door |
 | act_bulb | prompt | dead headlamp | Swap headlamp bulb |
-| act_carry | prompt | kid woken at their stop or frozen kid | Pick up kid |
-| act_handover | prompt | carrying sleeping kid to parent | Hand to parent |
-| act_putdown | prompt | carrying sleeping kid | Set kid down |
+| act_carry | prompt | kid woken at their stop, or the other paw of a kid a friend leads | Take hand |
+| act_handover | prompt | kid by the paw, at the parent | Let off |
+| act_putdown | prompt | kid by the paw | Let go |
 | act_foam | prompt | holding extinguisher by a friend | Spray friend |
 | act_put_friend | prompt | holding a friend by Lost and Found | Put friend in box |
 | act_stay | prompt | hold on leaving kid at door | Ask to stay |
@@ -378,7 +378,7 @@ Word rules used throughout:
 | job_damp_blanket | plate | damp blanket left on seat | Pick up the damp blanket |
 | job_hang_blanket | plate | holding a damp blanket | Hang blanket on the rack |
 | job_push_rack | plate | hanging blankets blocking mirror | Push blankets out of mirror |
-| job_carry | plate | kid woken at their stop | Carry sleeping kid to door |
+| job_carry | plate | kid woken at their stop | Walk kid |
 | job_frozen | plate | kid stiff with cold in storm | Heat its row or bring something warm |
 | job_mend | plate | trip 20, broken bus of the fakes | Fix their bus |
 | job_mud | plate | bus stuck in mud | Lay planks over the mud |
@@ -511,10 +511,10 @@ Word rules used throughout:
 | thx_song_2 | kid | crayon note: led bus song (variant 2) | Let's sing that song again. |
 | thx_passenger_1 | kid | crayon note: mostly sat (variant 1) | You kept that seat warm. |
 | thx_passenger_2 | kid | crayon note: mostly sat (variant 2) | You sat still all trip. |
-| thx_sleep_1 | kid | crayon note: carried sleeping kid home (variant 1) | Your ear was really soft. |
-| thx_sleep_2 | kid | crayon note: carried sleeping kid home (variant 2) | Thanks for carrying me home. |
-| thx_sleep_3 | kid | crayon note: carried sleeping kid home (variant 3) | I didn't even get wet. |
-| thx_sleep_4 | kid | crayon note: carried sleeping kid home (variant 4) | I woke up in bed. |
+| thx_sleep_1 | kid | crayon note: walked sleepy kid home (variant 1) | Good nap! |
+| thx_sleep_2 | kid | crayon note: walked sleepy kid home (variant 2) | Thanks! |
+| thx_sleep_3 | kid | crayon note: walked sleepy kid home (variant 3) | Stayed dry! |
+| thx_sleep_4 | kid | crayon note: walked sleepy kid home (variant 4) | Home safe! |
 
 *(Lou's free gift lines `mch_gift_1`–`2` and break lines `mch_break_1`–`4` are in Part 7; aliens at the workshop card table `a_table_1`–`6` are in Part 5.)*
 
@@ -933,7 +933,7 @@ Word rules used throughout:
 | brk_lmp_k1 | kid | headlamps out | Hey, the front lights just went out. |
 | brk_lmp_k2 | kid | headlamps out | We're driving in the dark, slow down! |
 
-### Sleeping kid carried home (15)
+### Sleeping kid walked home (15)
 
 | id | who | when | line |
 |---|---|---|---|
