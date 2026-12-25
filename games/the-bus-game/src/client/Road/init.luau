@@ -807,15 +807,21 @@ local function pose(self: Road, scene: Scene, from: number)
 	end)
 end
 
-local function open(self: Road, kind: string, seed: number, length: number, halts: { number }?)
+-- Making a landscape takes seconds, and meanwhile somebody can ask for the next road. Only the newest wish is laid, and what is
+-- there is cleared after the wait, not before it: else the street of the older one stays in the middle of the bus for ever.
+-- false: another one came in between
+local wish: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function open(self: Road, kind: string, seed: number, length: number, halts: { number }?): boolean
+	local mine = (wish[self] or 0) + 1
+	wish[self] = mine
+	self:load({ kind })
+	local land = self.lands[kind]
+	if not land or wish[self] ~= mine then
+		return false
+	end
 	self.before = self.kind
 	if self.scene then
 		close(self, self.scene)
-	end
-	self:load({ kind })
-	local land = self.lands[kind]
-	if not land then
-		return
 	end
 	-- the bus broke down before this landscape was there: it is laid with the street already under it
 	local stands, streets = self.standing:opened(), Types.streets[seed]
@@ -884,6 +890,7 @@ local function open(self: Road, kind: string, seed: number, length: number, halt
 		self.big[kind] = land.moment.build()
 	end
 	self.moved = true
+	return true
 end
 
 -- ---------------------------------------------------------------- what the game says
@@ -1022,9 +1029,9 @@ function Road.setLeg(self: Road, name: string, seed: number, length: number)
 	local halts = lookUp(self, kind, seed, length)
 	if not scene then
 		self.distance, self.target = 0, 0
-		open(self, kind, seed, length, halts)
+		local laid = open(self, kind, seed, length, halts)
 		local new = self.scene
-		if new then
+		if laid and new then
 			-- another landscape can take its place meanwhile: what is laid for the old one then would stay for ever
 			while self.scene == new and not stream(self, new, 0, 24) do
 				task.wait()
@@ -1097,7 +1104,9 @@ function Road.jump(self: Road, name: string, seed: number, length: number, dista
 	self:leave()
 	self:setFork(false)
 	self.veil = 0
-	open(self, known(name), seed, length, lookUp(self, known(name), seed, length))
+	if not open(self, known(name), seed, length, lookUp(self, known(name), seed, length)) then
+		return
+	end
 	self.distance, self.target, self.raw, self.base, self.speed = distance, distance, distance, 0, 0
 	local scene = self.scene
 	if scene then
