@@ -1,6 +1,7 @@
 --!strict
 -- Which trip brings which new thing (docs/decisions-moments.md has the table for people). One at most, beside the danger, the visitor and
 -- the road that belong to the trip (docs/wear.md); none on trips 1, 3, 6, 9, 13, 17 and 20, where the story shows something
+local fs = require("@lune/fs")
 local Kyuti = require("../src/shared/Sim/Kyuti")
 local Tune = require("../src/shared/Sim/Tune") :: any
 local S = Tune.SHELF
@@ -76,5 +77,20 @@ return function(t: any)
 			end
 		end
 		t.ok(n >= 12, "only " .. n)
+	end)
+	t.test("no number of Tune is set twice, and nobody is told to carry a kid", function()
+		local seen, n = {}, 0
+		for line in string.gmatch(fs.readFile("src/shared/Sim/Tune.luau"), "[^\n]+") do
+			local name = string.match(line, "^Tune%.([%w_]+) = ")
+			if name then
+				t.ok(not seen[name], name .. " is set twice, the first one never counts")
+				seen[name] = true
+				n += 1
+			end
+		end
+		t.ok(n > 150, "only " .. n)
+		for line in string.gmatch(fs.readFile("src/shared/Words.luau"), "[^\n]+") do
+			t.ok(not string.match(string.lower(line), "%f[%a]carry them"), line)
+		end
 	end)
 end

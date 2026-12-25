@@ -1375,7 +1375,7 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | rad_tw_01 | Marge Novak | twist: all hedgehogs | Every kid is a hedgehog today. Don't brake hard, it scares them. |
 | rad_tw_02 | Marge Novak | twist: birthday cake | Drive smoothly so the birthday cake doesn't tip over. |
 | rad_tw_03 | Marge Novak | twist: power cut | The town power is out and lamps burn down. Keep lighting them. |
-| rad_tw_04 | Marge Novak | twist: all kids asleep | All the kids are sleepy today, so carry them to their doors. |
+| rad_tw_04 | Marge Novak | twist: all kids asleep | All the kids are sleepy today, so walk them to their doors. |
 | rad_tw_05 | Marge Novak | twist: class trip with twins | It's a class trip with twins. Twins always want the same thing. |
 | rad_tw_06 | Marge Novak | twist: wrong bags | Every kid has the wrong bag. Swap them until the numbers match. |
 | rad_tw_08 | Marge Novak | twist: more fakes | Careful at the doors today, there are more fakes than usual. |

@@ -12,9 +12,9 @@ Tune.GAIN = 0.35 -- a second at full speed
 Tune.PACE = { -0.06, -0.1, -0.3, -0.42, -0.38, -0.27, -0.23, -0.24, -0.23, -0.24 }
 -- what makes 1, 2, 3 and 4 players equal, a row for each stage of five trips, the last one for all that follow
 Tune.PACE_CREW = {
-	{ 0.7, 1.02, 1.2, 1.25 },
-	{ 0.63, 1.2, 1.47, 1.7 },
-	{ 0.53, 1.15, 1.43, 1.62 },
+	{ 0.72, 1.05, 1.23, 1.3 },
+	{ 0.64, 1.19, 1.5, 1.74 },
+	{ 0.48, 1.1, 1.4, 1.6 },
 	{ 0.44, 0.83, 1.05, 1.1 },
 	{ 0.35, 1, 1.33, 1.5 },
 }
@@ -42,6 +42,8 @@ Tune.WRONG_EVERY = 60
 Tune.CLEAN = 0.5 -- a puddle mopped up
 Tune.DINNER = -6 -- an alien sat down at somebody's table
 Tune.FREE = 20 -- after breaking out of the storm
+Tune.FREE_LAST = 50 -- on trip 20: the second bus takes its time, and a second storm would make that trip ten minutes long
+Tune.FREE_LEARNS = 68 -- the same for a crew that learns, see JOBS_LEARNS
 
 -- ---------------------------------------------------------------- courage, one for each player: 0 to 100 (docs/wear.md)
 Tune.SCARE = { 25, 25, 25, 25 } -- a danger answered wrongly, for 1 to 4 players
@@ -88,8 +90,12 @@ Tune.LIGHT_BACK = 8 -- switched off: it goes on again by itself
 Tune.CAUGHT = 60
 -- small jobs until the bus is out again: the first time in a run, the second, the third. From then on two more each time
 Tune.JOBS = { { 10, 15, 19 }, { 20, 33, 39 }, { 31, 50, 62 }, { 45, 69, 85 } }
-function Tune.jobs(players: number, before: number): number
-	local list = Tune.JOBS[math.clamp(players, 1, 4)]
+-- A crew that needed longer than LEARNS seconds for its first way out is still learning. On trips 1 to 5 the storm asks it for little
+-- more than the first time. Whoever is quick notices nothing of this
+Tune.LEARNS = 40
+Tune.JOBS_LEARNS = { { 10, 13, 14 }, { 20, 24, 26 }, { 31, 38, 41 }, { 45, 52, 55 } }
+function Tune.jobs(players: number, before: number, learns: boolean?): number
+	local list = (if learns then Tune.JOBS_LEARNS else Tune.JOBS)[math.clamp(players, 1, 4)]
 	return (list[before + 1] or list[3]) + 2 * math.max(0, before - 2)
 end
 
@@ -111,7 +117,7 @@ Tune.SHORT = 15 -- a road shorter than this only leads to the next street: no pe
 Tune.CARRY_TIME = 14 -- so many seconds longer the bus waits for each of them: nudge, take its hand, walk to the door
 Tune.CARRY_COURAGE = 10 -- it held your ear all the way
 Tune.FETCH = 16 -- nobody walked it out: so long after the stop Albert Doyle comes for it himself
-Tune.SIT = 2 -- hold: scared, fight
+Tune.SIT = 0.6 -- hold: sit down beside a scared kid, step between two who fight
 Tune.WAKE = 1 -- hold: nudge a sleeper at its own stop
 Tune.WOKEN = 0.1 -- it is a little cross about that, until it is at its door
 -- a friend at the other paw, two kids at once, the packed bag (Sim/Paws)
@@ -288,7 +294,9 @@ Tune.DARK_BOTHERS = true -- a kid tells at home that it sat in the dark
 Tune.CALLS_AFTER = 20 -- seconds from the angry face at the door to the phone
 Tune.CALLS_WARN, Tune.CALLS_FINE = 3, 30
 Tune.CALLS_FIRED = 5
-Tune.SIT = 0.6 -- courage a second for whoever sits down
+Tune.SIT_COURAGE = 0.6 -- a second, for whoever sits down
+Tune.CLOCKS = 2 -- so many problems with a clock at once for one player alone, never more
+Tune.CLOCKS_WAIT = 300 -- studs: so far a danger waits for that, about 6 s
 Tune.REST = 25 -- a kid that just got something lets the others ask first
 Tune.HOT = 0.2 -- how often a kid in a warm place is too hot
 Tune.AIR = 25 -- so long an open window is pleasant, then the row gets cold

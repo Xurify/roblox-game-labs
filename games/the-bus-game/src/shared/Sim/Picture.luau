@@ -45,6 +45,8 @@ local KINDS = {
 	"goldfish",
 	"pufferfish",
 	"seahorse",
+	"cow",
+	"shark",
 }
 local LETTER: { [string]: string } = {}
 for k, topic in TOPICS do
