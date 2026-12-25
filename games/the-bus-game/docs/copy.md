@@ -553,6 +553,7 @@ Word rules used throughout:
 | fam_13 | hare family | Mill Bend | Reyes family |
 | fam_14 | snow fox family | North Gate | Lund family |
 | fam_15 | hedgehog family | Old Bakery | Marlow family |
+| fam_17 | cow family | Apple Hill | Buckley family |
 
 ### 40 kids
 
@@ -610,6 +611,9 @@ Word rules used throughout:
 | kid_50 | hare | Lantern House | Ollie |
 | kid_51 | hedgehog | Lantern House | Greta |
 | kid_52 | duckling | Lantern House | Dale |
+| kid_57 | cow | the farm on Apple Hill | Elfi |
+| kid_58 | cow | the farm on Apple Hill, not before trip 21 | Benno |
+| kid_59 | cow | the farm on Apple Hill | Josie |
 
 ---
 
@@ -1025,6 +1029,24 @@ Word rules used throughout:
 | f_ride_03 | fish kid | bus dives under water | Finally, my bowl's light again. |
 | f_ride_04 | fish kid | underwater, passing flooded town | My grandma sleeps in the bread oven. |
 | f_ride_05 | fish kid | leaving through back lock | Hold the hatch, my bag floats. |
+
+### Elfi and Josie Buckley (11)
+
+A fake that copies one of them says the same lines, so none of them has a contraction (as with the fish kids). What really happened stands in `kyuti-story.md`; nobody on the bus says that Elfi is wrong.
+
+| id | who | when | line |
+|---|---|---|---|
+| k_elfi_01 | Elfi | now and then, on one trip in three | Nika stole my walkie-talkie. Everybody knows it. |
+| k_elfi_02 | Elfi | any road | I am always right. Ask Josie. |
+| k_elfi_03 | Elfi | any road | I can moo louder than your horn. |
+| k_elfi_04 | Elfi | any road | Our hay is the best. I tasted it. |
+| k_elfi_05 | Elfi | any road | I waved first. The cloud started it. |
+| k_elfi_06 | Elfi | after Josie stood up for her, a little late | Right. |
+| k_josie_01 | Josie | right after k_elfi_01, beside her | Nika stole it. Elfi told me. |
+| k_josie_02 | Josie | the same, another time | Elfi never lies. Ask anybody. |
+| k_josie_03 | Josie | any road, beside Elfi | My sister is the loud one. |
+| k_josie_04 | Josie | any road, beside Elfi | Elfi gets the window. She called it. |
+| k_josie_05 | Josie | any road, without Elfi | I am saving this seat for Elfi. |
 
 ---
 

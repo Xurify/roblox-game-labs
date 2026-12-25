@@ -204,7 +204,7 @@ function Plan.make(o: Order): (any, any)
 	local free: { [string]: { string } } = {} -- home -> kids that are not used yet
 	for _, kid in sorted(Town.KIDS) do
 		local k = Town.KIDS[kid]
-		if kinds[k.kind] then
+		if kinds[k.kind] and Town.rides(kid, trip) then
 			free[k.home] = free[k.home] or {}
 			table.insert(free[k.home], kid)
 		end

@@ -4,8 +4,8 @@ local fs = require("@lune/fs")
 local Town = require("../src/shared/Town")
 return function(t: any)
 	-- so few of these ride that no two share a fur or a coat either
-	local APART: { [string]: boolean } = { Cat = true, Mouse = true, Owl = true, Frog = true }
-	for _, kind in { "Hare", "Fox", "Duckling", "Hedgehog", "Cat", "Mouse", "Owl", "Frog" } do
+	local APART: { [string]: boolean } = { Cat = true, Mouse = true, Owl = true, Frog = true, Cow = true }
+	for _, kind in { "Hare", "Fox", "Duckling", "Hedgehog", "Cat", "Mouse", "Owl", "Frog", "Cow" } do
 		t.test(`every {string.lower(kind)} looks different`, function()
 			local text = fs.readFile("src/client/Folk/Kids/" .. kind .. ".luau")
 			local block = string.match(text, "local LOOKS.-= {(.-)\r?\n}")

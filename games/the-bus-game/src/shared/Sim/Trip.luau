@@ -146,7 +146,9 @@ export type R = {
 	frozen: number?, -- stiff with cold: seconds left to the heater
 	water: number?, -- fish: 3 = the bowl is full, 1 = nearly empty. The bowl of a fake never sinks
 	sinks: number?, -- ... and when it goes down by one
+	walkie: string?, -- how it holds the toy walkie-talkie: "carry", "hands", "ear" (Folk/Walkie)
 }
+type Answer = { at: number, line: string, by: number, after: Answer? }
 type Hold = { done: number, by: { [number]: boolean }, told: number }
 type Danger = {
 	id: string,
@@ -254,6 +256,7 @@ export type Trip = {
 	speech: number,
 	chatAt: number, -- not before then does a fish remark on something again
 	chatted: { [string]: boolean }, -- what was remarked on this trip already
+	answer: Answer?, -- what somebody is about to say to that
 	moodAt: number,
 	-- the crew
 	members: { [number]: Member },
@@ -1174,6 +1177,87 @@ local function seatOf(self: Trip, n: number): R?
 	end
 	return nil
 end
+-- Elfi and Josie Buckley are sisters: side by side whenever both ride. Whoever copies one of them does the same.
+-- (The same three functions sit two other sisters beside each other in feat/bus-keller-family: together it is one table)
+local ELFI, JOSIE = "kid_57", "kid_59"
+local SISTER: { [string]: string } = { [ELFI] = JOSIE, [JOSIE] = ELFI }
+local function together(self: Trip, r: R): R?
+	local sister = SISTER[r.rider.kid]
+	local o = if sister then seatOf(self, neighbour(r.seat)) else nil
+	return if o and o.rider.kid == sister then o else nil
+end
+-- is this kid still to come?
+local function expected(self: Trip, kid: string): boolean
+	for _, r in self.riders do
+		if r.rider.kid == kid then
+			return false
+		end
+	end
+	if table.find(self.missed, kid) then
+		return false
+	end
+	for i = math.max(self.leg, 1), #self.plan.legs do
+		local l = self.plan.legs[i]
+		for _, w in l.stop.waiting do
+			if w.rider.kid == kid and not self.refused[w.rider.id] then
+				return true
+			end
+		end
+		for _, k in l.wave and l.wave.kids or {} do
+			if k.wait.rider.kid == kid then
+				return true
+			end
+		end
+	end
+	return false
+end
+local function sisterSeat(self: Trip, kid: string, free: { number }, n: number): number
+	local sister = SISTER[kid]
+	if sister then
+		local empty = nil
+		for _, s in free do
+			local o = seatOf(self, neighbour(s))
+			if o and o.rider.kid == sister then
+				return s
+			end
+			empty = empty or (table.find(free, neighbour(s)) and s)
+		end
+		for _, o in list(self) do
+			if o.rider.kid == sister then
+				-- the bus is nearly full. Somebody of the crew gets up (board), a kid moves over to the seat that is free
+				local s = neighbour(o.seat)
+				local x = seatOf(self, s)
+				if not x then
+					return s
+				elseif
+					not (x.up or x.arms or x.frozen or x.want == "asleep" or x.want == "fight" or SISTER[x.rider.kid])
+				then
+					x.seat, x.busy = n, math.max(x.busy, self.t + 4)
+					if x.alien then
+						x.alien.at = seatAt(self, n)
+					end
+					tell(self, "seat", { id = x.rider.id, seat = n, over = true })
+					return s
+				end
+			end
+		end
+		return if empty and expected(self, sister) then empty else n
+	end
+	-- nobody else takes the place that one of them keeps for the other, as long as there is another
+	local function kept(s: number): boolean
+		local o = seatOf(self, neighbour(s))
+		local waits = if o then SISTER[o.rider.kid] else nil
+		return waits ~= nil and expected(self, waits)
+	end
+	if kept(n) then
+		for _, s in free do
+			if not kept(s) then
+				return s
+			end
+		end
+	end
+	return n
+end
 local function fillBowl(self: Trip, r: R)
 	-- under a sheet nobody sees a bowl
 	if Town.FISH[r.rider.kind] and not self.plan.all and not r.rider.costume then
@@ -1198,6 +1282,9 @@ local function board(self: Trip, w: any, how: string, seat: number?): R?
 				break
 			end
 		end
+	end
+	if not seat then
+		n = sisterSeat(self, w.rider.kid, free, n)
 	end
 	local r: R = {
 		rider = w.rider,
@@ -1367,6 +1454,103 @@ local function chat(self: Trip)
 		say(self, what, r.rider.id)
 	end
 end
+-- What the Buckley sisters say in passing, each line once a trip. Josie believes every word of Elfi's and says so at once;
+-- Elfi's "Right." comes a little late (docs/kyuti-story.md). A fake that copies one of them says it all as well
+local BUCKLEYS: { [string]: { string } } = {
+	[ELFI] = { "k_elfi_02", "k_elfi_03", "k_elfi_04", "k_elfi_05" },
+	[JOSIE] = { "k_josie_03", "k_josie_04" },
+}
+local function buckleys(self: Trip)
+	local function free(r: R?): boolean
+		return r ~= nil
+			and not r.want
+			and not r.up
+			and not r.arms
+			and not r.frozen
+			and not r.rider.costume
+			and self.t > r.busy
+	end
+	local quiet = self.phase == "road" and not self.waving and not self.danger
+	if quiet then
+		-- a fake had the place beside one of them and is gone now: the other one comes over
+		for _, r in list(self) do
+			if SISTER[r.rider.kid] and not together(self, r) and free(r) then
+				for _, o in list(self) do
+					local s = neighbour(o.seat)
+					if
+						o.rider.kid == SISTER[r.rider.kid]
+						and not together(self, o)
+						and table.find(openSeats(self), s)
+					then
+						r.seat, r.busy = s, self.t + 4
+						if r.alien then
+							r.alien.at = seatAt(self, s)
+						end
+						tell(self, "seat", { id = r.rider.id, seat = s, over = true })
+						return
+					end
+				end
+			end
+		end
+	end
+	local answer = self.answer
+	if answer then
+		if not quiet or not free(self.riders[answer.by]) then
+			self.answer = nil
+		elseif self.t > answer.at then
+			self.answer = answer.after
+			if answer.after then
+				answer.after.at = self.t + 4
+			end
+			self.speech = self.t + 5
+			say(self, answer.line, answer.by)
+		end
+		return
+	end
+	if not quiet or self.t < self.chatAt or self.t < self.speech then
+		return
+	end
+	local ready = list(self, function(r: R)
+		return BUCKLEYS[r.rider.kid] ~= nil and r.rider.kind == "cow" and free(r)
+	end)
+	if #ready == 0 then
+		return
+	end
+	self.chatAt = self.t + 3
+	local r = self.rng:pick(ready)
+	local sister = together(self, r)
+	local can = {}
+	if r.rider.kid == ELFI then
+		if (self.plan.seed + self.plan.trip) % 3 == 0 then
+			table.insert(can, "k_elfi_01")
+		end
+	end
+	if r.rider.kid == ELFI or sister then
+		table.move(BUCKLEYS[r.rider.kid], 1, #BUCKLEYS[r.rider.kid], #can + 1, can)
+	elseif expected(self, ELFI) then
+		table.insert(can, "k_josie_05")
+	end
+	for i = #can, 1, -1 do
+		if self.chatted[can[i]] then
+			table.remove(can, i)
+		end
+	end
+	if #can == 0 then
+		return
+	end
+	local what = if can[1] == "k_elfi_01" then can[1] else self.rng:pick(can)
+	self.chatted[what] = true
+	self.speech, self.chatAt = self.t + 5, self.t + 18 + self.rng:next() * 16
+	say(self, what, r.rider.id)
+	if what == "k_elfi_01" and sister and free(sister) then
+		self.answer = {
+			at = self.t + 3,
+			line = self.rng:pick({ "k_josie_01", "k_josie_02" }),
+			by = sister.rider.id,
+			after = { at = 0, line = "k_elfi_06", by = r.rider.id },
+		}
+	end
+end
 local function newWish(self: Trip)
 	local storm = self.waving or self.phase == "caught"
 	local ready = list(self, function(r: R)
@@ -1391,7 +1575,7 @@ local function newWish(self: Trip)
 	local r = self.rng:pick(if #rested > 0 then rested else ready)
 	if self.plan.trip >= 2 and not self.waving and not bigJob(self) and self.rng:chance(0.2) then
 		local o = seatOf(self, neighbour(r.seat))
-		if o and not o.want and not o.up and not o.rider.costume and self.t > o.busy + 1 then
+		if o and not o.want and not o.up and not o.rider.costume and self.t > o.busy + 1 and not together(self, r) then
 			fight(self, r, o)
 			return
 		end
@@ -1567,6 +1751,7 @@ local function wishes(self: Trip, dt: number)
 	if self.jug then
 		chat(self)
 	end
+	buckleys(self)
 	-- Total-Crew Job Director (Rule 2: nobody waits; target 1 to 2 open jobs per player).
 	-- Keep routine jobs at <= N+1 (<=3 for duo) and <= N during waves so bursts land cleanly at <= 2*N.
 	local open, people = Trip.openJobs(self), Trip.active(self)
@@ -1851,6 +2036,7 @@ local function mischief(self: Trip, a: Alien)
 				and not r.alien
 				and not o.alien
 				and self.t > math.max(r.busy, o.busy)
+				and not together(self, r)
 				and (not best or flat(seatAt(self, r.seat), at) < flat(seatAt(self, best.seat), at))
 			then
 				best = r
@@ -4363,6 +4549,7 @@ function Trip.state(self: Trip): any
 			woke = r.woke,
 			bag = r.bag,
 			water = r.water,
+			walkie = r.walkie,
 		})
 	end
 	for _, h in self.home do
@@ -4498,6 +4685,43 @@ function Trip.test(self: Trip, what: string, value: any): boolean
 			local rider = { id = 800 + n, kid = kid, kind = value, look = n * 7 + 3, home = Town.KIDS[kid].home }
 			board(self, { rider = rider, card = { id = rider.id, kid = kid } }, "walk")
 		end
+	elseif what == "buckleys" or what == "walkie" then
+		-- Elfi and Josie get on and sit down side by side. "walkie": Elfi takes hers, and every time she holds it another way
+		if self.phase ~= "road" and self.phase ~= "stop" then
+			return false
+		end
+		local elfi: R? = nil
+		for _, kid in { ELFI, JOSIE } do
+			local there: R? = nil
+			for _, r in list(self) do
+				there = there or (if r.rider.kid == kid then r else nil)
+			end
+			if not there and (what == "buckleys" or kid == ELFI) then
+				local seat = nil
+				for _, n in openSeats(self) do
+					local o = seatOf(self, neighbour(n))
+					if o and o.rider.kid == SISTER[kid] then
+						seat = n
+						break
+					end
+					seat = seat or (if not o then n else nil)
+				end
+				local n = tonumber(string.sub(kid, 5)) :: number
+				local rider = { id = 800 + n, kid = kid, kind = "cow", look = n * 7 + 3, home = Town.KIDS[kid].home } -- look: as in Sim/Plan
+				there = board(self, { rider = rider, card = { id = rider.id, kid = kid } }, "sit", seat)
+			end
+			elfi = elfi or there
+		end
+		if what == "walkie" and elfi then
+			local after: { [string]: string } = { none = "carry", carry = "hands", hands = "ear" }
+			elfi.walkie = after[elfi.walkie or "none"]
+			tell(self, "walkie", {
+				id = elfi.rider.id,
+				how = elfi.walkie,
+				play = if elfi.walkie == "ear" then "song" elseif elfi.walkie then "crackle" else nil,
+			})
+		end
+		return elfi ~= nil
 	elseif what == "sleeper" and self.phase == "road" then
 		-- the next stop is a home, and somebody who lives there is asleep
 		for i = math.max(self.leg, 1), #self.plan.legs - 1 do
