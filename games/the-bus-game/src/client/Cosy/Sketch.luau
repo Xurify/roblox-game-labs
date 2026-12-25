@@ -190,7 +190,7 @@ local function pencilOf(p: any): number
 	local n = Pencils.nearest(if p.n % 3 == 1 then h.b elseif p.n % 3 == 2 then h.l else h.a)
 	return n
 end
-local function paints(self: Sketch, page: any, p: any)
+local function paints(_: Sketch, page: any, p: any)
 	local key = p.art .. ":" .. p.n
 	if page.key == key then
 		return
@@ -254,7 +254,7 @@ local function takesPencil(self: Sketch, page: any, n: number)
 	end)
 end
 -- finished: off the pad and up in front of its chest
-local function holds(self: Sketch, page: any, p: any, f: any)
+local function holds(_: Sketch, page: any, p: any, f: any)
 	if page.showing then
 		return
 	end
@@ -469,9 +469,8 @@ function Sketch.offers(
 		end
 		local at: Vector3 = seat.at.Position + v3(0, 1.5, 0)
 		local more = { rim = fig.f.model, near = 0.3 }
-		if p.step == "asks" and not p.hush and (p.join or item == "case") then
-			add("draw:" .. p.id, at, "draw_give", more)
-		elseif p.step == "draws" and p.need == "color" and item == "pencil" then
+		local case = p.step == "asks" and not p.hush and (p.join or item == "case")
+		if case or p.step == "draws" and p.need == "color" and item == "pencil" then
 			add("draw:" .. p.id, at, "draw_give", more)
 		elseif p.step == "draws" and p.need == "sharp" then
 			add("sharpen:" .. p.id, at, "draw_sharpen", more)

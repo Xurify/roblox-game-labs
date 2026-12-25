@@ -419,7 +419,7 @@ local function piece(H: any): any
 		end
 	end
 	-- whoever stands before it without moving
-	local function poses(self: any, p: Page, r: any): number?
+	local function poses(self: any, r: any): number?
 		local s = self.sketch
 		local at = H.seatAt(self, r.seat)
 		for _, u in self.order do
@@ -437,7 +437,7 @@ local function piece(H: any): any
 	end
 	local function draws(self: any, p: Page, r: any, dt: number)
 		if p.need then
-			local by = if p.need == "pose" then poses(self, p, r) else nil
+			local by = if p.need == "pose" then poses(self, r) else nil
 			if by then
 				p.art.animals = { self.members[by].animal }
 				solved(self, p, by)
