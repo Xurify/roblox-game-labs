@@ -4,6 +4,7 @@ world (the owner, docs/playtest-1.md, A7). The thing you mean gets a warm rim, s
   Act.build(parent)
   Act.step(dt, target?, one, two)    target = { icon, alt?, at, rim?, note? } from Ride. one, two = the keys, "" for a finger.
                                      note = what stands behind the words: a price, how much is left
+  Act.lift(y?)                       stands higher for a while (over the control panel), nil = back in its place
   Act.work(done)                     0 to 1: a bar under the words fills while you hold
   Act.picture(icon)                  picture and enamel for the thumb buttons ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,6 +34,8 @@ local PICTURE: { [string]: { string } } = {
 	stand = { "sit" },
 	candy = { "candy", "badge_green" },
 	candy_take = { "candy" },
+	medicine_take = { "bottle" },
+	medicine_give = { "bottle", "badge_green" },
 	break_fight = { "paw" },
 	wake = { "bell" },
 	cake_fix = { "paw", "badge_green" },
@@ -72,6 +75,26 @@ local PICTURE: { [string]: { string } } = {
 	buy = { "coin", "badge_green" },
 	getup = { "heart", "badge_green" },
 	getup_self = { "heart", "badge_green" },
+	panel = { "switch" },
+	heat_on_1 = { "switch", "badge_green" },
+	heat_off_1 = { "switch" },
+	heat_on_2 = { "switch", "badge_green" },
+	heat_off_2 = { "switch" },
+	heat_on_3 = { "switch", "badge_green" },
+	heat_off_3 = { "switch" },
+	heat_on_4 = { "switch", "badge_green" },
+	heat_off_4 = { "switch" },
+	heat_on_5 = { "switch", "badge_green" },
+	heat_off_5 = { "switch" },
+	panel_back = { "take" },
+	shut_all = { "window" },
+	lock = { "wheel", "badge_green" },
+	unlock = { "wheel" },
+	red = { "paw" },
+	fuse = { "bolt", "badge_red" },
+	pick = { "take" },
+	["return"] = { "take", "badge_green" },
+	paw = { "paw", "badge_green" },
 	storm_pull = { "rope", "badge_green" },
 }
 function Act.picture(icon: string): (string, string)
@@ -210,6 +233,15 @@ function Act.build(parent: Instance)
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Enabled = false
 	rim.Parent = parent
+end
+
+-- somewhere else for a while, as a share of the screen: the control panel lies where the words stand. nil = back in their place
+local lifted: number? = nil
+function Act.lift(y: number?)
+	if y ~= lifted and holder then
+		lifted = y
+		holder.Position = UDim2.fromScale(0.5, y or 0.79)
+	end
 end
 
 function Act.press()

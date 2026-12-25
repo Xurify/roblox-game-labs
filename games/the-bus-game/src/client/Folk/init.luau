@@ -21,7 +21,7 @@
   f:place(floor)           stands here now, looks where `floor` looks
   f:walk(points, done?, speed?)        f:sit(seat, now?)       f:up(done?)      climbs down in front of its seat
   f:jump(from, to, seconds, done?)     into somebody's arms, or up into the door
-  f:want(what?)            only the body: "cold" "thirsty" "scared" "asleep" "fight" "aloft"
+  f:want(what?)            only the body: "cold" "sick" "thirsty" "scared" "asleep" "fight" "aloft"
   f:fight(other?)  f:asleep(on)  f:sulk(on?)  f:mood(0 to 1)  f:wave(seconds?)  f:giggle()  f:proud()  f:offended()
   f:receive(item, honest)  "blanket", "cocoa". honest = false: it hovers, it floats.   f:clear(what?)
   f:card(model?)           holds it in front of its chest
@@ -43,6 +43,7 @@
   f:hold(kid, done?)       a mother takes the sleeping kid into her arms, rocks it, keeps it. f:hold(nil) gives it back
   f:frozen(k)              1 stiff with cold, frost on the cap, blue nose; falling while it thaws; 0: shivers and is free
   f:sniffle(on)  f:sneeze()      red nose, a sneeze every ten seconds; one sneeze now
+  f:sneak(on)  f:eager(on)      a fake bent low on its way; a real kid upright with one paw out for a button
   f:packed(on)             it wants to go home: its bag is full to bursting
   f:bag(what?)             the kid in the costume: what is in its pumpkin bag. nil = nothing
   f:twin(parent)           a copy that moves along, for a mirror
@@ -746,9 +747,22 @@ end
 -- Holds your paw and walks beside you on the ground. Sleeping kids wake up and walk; fakes wriggle and tug back.
 function Folk.lead(
 	self: any,
-	by: (() -> { foot: Vector3, right: Vector3, look: Vector3, hand: Vector3 })?,
+	by: ((
+	) -> {
+		foot: Vector3,
+		right: Vector3,
+		look: Vector3,
+		hand: Vector3,
+		at: Vector3?, -- walk there instead of on the right
+		mirror: boolean?, -- its right paw is held, not the left
+		other: Vector3?, -- ... and somebody else has the other one
+		swing: number?, -- 0 to 1: it flies up between the two (Sim/Beside)
+	})?,
 	tug: boolean?
 )
+	if self.flung then
+		self.flung, self.air = false, 0
+	end
 	self.holder, self.lying, self.lyingEar, self.lieFrom = nil, false, nil, nil
 	self.leader = by
 	self.tugging = by ~= nil and tug == true
@@ -1005,6 +1019,14 @@ end
 function Folk.giggle(self: any)
 	self:start("giggle")
 end
+-- a fake on its way to the switches: low and quick, paws at its chest
+function Folk.sneak(self: any, on: boolean?)
+	self.sneaks = on ~= false
+end
+-- a kid that wants to press a button: upright, with one paw out for it
+function Folk.eager(self: any, on: boolean?)
+	self.eagers = on ~= false
+end
 function Folk.proud(self: any)
 	self:start("proud")
 end
@@ -1074,7 +1096,8 @@ function Folk.clear(self: any, what: string?)
 	end
 end
 function Folk.receive(self: any, item: string, honest: boolean): number
-	if item == "candy" then
+	if item == "candy" or item == "medicine" then
+		-- a spoonful goes the same way as a candy
 		self:clear("cocoa")
 		self:clear("candy")
 		self.sulking = false
@@ -1083,7 +1106,7 @@ function Folk.receive(self: any, item: string, honest: boolean): number
 		if honest then
 			self:say("thanks")
 		end
-		local part, off = Goods.part("candy")
+		local part, off = Goods.part(item)
 		if part then
 			self:add(part, "candy", off)
 		end

@@ -419,6 +419,40 @@ function D.phone(add)
 	add("a", box(0.62, 0.3, 0.24, 0.22, 0.09))
 	add("b", pen(bow(0, 0.5, 1.12, -118, -62), 0.1))
 end
+function D.snow(add)
+	for i = 0, 2 do
+		local a = i / 3 * math.pi
+		local x, y = math.sin(a), math.cos(a)
+		add("a", pen({ -x * 0.84, -y * 0.84, x * 0.84, y * 0.84 }, 0.14))
+		for side = -1, 1, 2 do
+			-- a small fork at each end
+			local fx, fy = x * 0.52 * side, y * 0.52 * side
+			for turn = -1, 1, 2 do
+				local b = a + turn * 0.8
+				add("a", pen({ fx, fy, fx + math.sin(b) * 0.28 * side, fy + math.cos(b) * 0.28 * side }, 0.1))
+			end
+		end
+	end
+end
+-- a round face between two wavy lines: it shakes
+function D.shiver(add)
+	add("a", circle(0, 0, 0.44))
+	add("x", circle(-0.15, -0.08, 0.065))
+	add("x", circle(0.15, -0.08, 0.065))
+	add("x", pen(curve({ -0.2, 0.2, -0.1, 0.14, 0, 0.22, 0.1, 0.14, 0.2, 0.2 }, 4), 0.06))
+	for side = -1, 1, 2 do
+		local x = side * 0.7
+		add("b", pen(curve({ x, -0.5, x + 0.12, -0.25, x - 0.12, 0, x + 0.12, 0.25, x, 0.5 }, 5), 0.1))
+	end
+end
+function D.bottle(add)
+	add("a", box(-0.12, 0.26, 0.36, 0.5, 0.12))
+	add("a", box(-0.12, -0.4, 0.15, 0.2, 0.04))
+	add("b", box(-0.12, -0.68, 0.2, 0.11, 0.05))
+	add("x", box(-0.12, 0.26, 0.24, 0.24, 0.05))
+	add("b", oval(0.56, -0.44, 0.16, 0.24))
+	add("b", pen({ 0.56, -0.2, 0.56, 0.7 }, 0.1))
+end
 function D.candy(add)
 	add("a", poly({ -0.34, 0, -0.84, -0.36, -0.84, 0.36 }, 0.06))
 	add("a", poly({ 0.34, 0, 0.84, -0.36, 0.84, 0.36 }, 0.06))

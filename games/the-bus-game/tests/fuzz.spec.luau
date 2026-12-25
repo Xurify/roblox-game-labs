@@ -53,6 +53,7 @@ local JOBS = {
 	"fire",
 	"work:1",
 	"work:2",
+	"medicine",
 }
 local function job(rng, trip)
 	local k = rng:int(1, 12)

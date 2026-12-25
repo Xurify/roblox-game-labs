@@ -105,6 +105,18 @@ local HOLD: { [string]: HoldSpec } = {
 		rightFinger = v3(-0.42, -0.14, -0.9),
 		rightThumb = v3(-0.26, 0.94, -0.22),
 	},
+	medicine = {
+		x = 0.35,
+		y = -0.62,
+		z = -1.12,
+		k = 0.68,
+		turn = ang(0.14, 0.34, 0.06),
+		two = false,
+		weight = 0.65,
+		rightGrip = v3(0.17, 0.2, 0.02),
+		rightFinger = v3(-0.42, -0.14, -0.9),
+		rightThumb = v3(-0.26, 0.94, -0.22),
+	},
 	bread = {
 		x = 0.42,
 		y = -0.6,
@@ -223,6 +235,33 @@ local HOLD: { [string]: HoldSpec } = {
 	},
 }
 HOLD.broom = HOLD.mop
+HOLD.kidmug = {
+	x = 0.38,
+	y = -0.6,
+	z = -1.16,
+	k = 0.66,
+	turn = ang(0.1, 0.3, 0.04),
+	two = false,
+	weight = 0.8,
+	rightGrip = v3(0.31, 0.26, 0.01),
+	rightFinger = v3(-0.42, -0.14, -0.9),
+	rightThumb = v3(-0.26, 0.94, -0.22),
+}
+HOLD.lunchbox = {
+	x = 0,
+	y = -0.66,
+	z = -1.28,
+	k = 0.55,
+	turn = ang(0.18, 0, 0),
+	two = true,
+	weight = 1.2,
+	rightGrip = v3(0.56, 0.3, 0.04),
+	rightFinger = v3(-0.26, -0.08, -0.96),
+	rightThumb = v3(-0.34, 0.92, -0.16),
+	leftGrip = v3(-0.56, 0.3, 0.04),
+	leftFinger = v3(0.26, -0.08, -0.96),
+	leftThumb = v3(0.34, 0.92, -0.16),
+}
 HOLD.cork = HOLD.bread
 HOLD.nozzle = HOLD.can
 for home in Town.HOMES do
@@ -265,6 +304,8 @@ local held: Model? = nil
 local smallPaw: Model? = nil
 local smallPawKind: string? = nil
 local smallPawColor: Color3? = nil
+local leftPaw: Model? = nil -- the second kid, or one that walks on my left
+local rightFree = false -- ... and then nothing is in the right one
 local rag: Model? = nil
 local ragLoading = false
 local wish = 0
@@ -374,7 +415,8 @@ local KIND_PAW: { [string]: Color3 } = {
 	duckling = Color3.fromRGB(244, 210, 96),
 	alien = Color3.fromRGB(142, 224, 126),
 }
-local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): Model
+local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean, left: boolean?): Model
+	local s = if left then -1 else 1
 	local m = Instance.new("Model")
 	m.Name = "HeldSmallPaw"
 	local cuffCol = if isFake then Color3.fromRGB(94, 186, 102) else Color3.fromRGB(204, 118, 92)
@@ -392,7 +434,7 @@ local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): 
 	local palm = addPart("Palm", Enum.PartType.Ball, v3(0.11, 0.09, 0.12), color, CFrame.identity)
 	m.PrimaryPart = palm
 	for i = -1, 1 do
-		addPart("Toe" .. i, Enum.PartType.Ball, v3(0.044, 0.042, 0.048), padCol, cf(-0.045, 0.015, i * 0.032))
+		addPart("Toe" .. i, Enum.PartType.Ball, v3(0.044, 0.042, 0.048), padCol, cf(-0.045 * s, 0.015, i * 0.032))
 	end
 	-- Little furry wrist & colored cuff angling down-right toward the small kid walking beside your right hip
 	addPart(
@@ -400,17 +442,33 @@ local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): 
 		Enum.PartType.Cylinder,
 		v3(0.18, 0.072, 0.072),
 		color,
-		cf(0.09, -0.075, 0.02) * ang(0, -0.2, -0.78)
+		cf(0.09 * s, -0.075, 0.02) * ang(0, -0.2 * s, -0.78 * s)
 	)
 	addPart(
 		"Sleeve",
 		Enum.PartType.Cylinder,
 		v3(0.22, 0.098, 0.098),
 		cuffCol,
-		cf(0.2, -0.17, 0.045) * ang(0, -0.2, -0.78)
+		cf(0.2 * s, -0.17, 0.045) * ang(0, -0.2 * s, -0.78 * s)
 	)
 	m.Parent = parent
 	return m
+end
+local function dropLeft()
+	if leftPaw then
+		leftPaw:Destroy()
+		leftPaw = nil
+	end
+	rightFree = false
+end
+-- whose paw is in my right one, and whose in my left one
+function Paws.handSides(right: string?, left: string?)
+	dropLeft()
+	Paws.handHold(right)
+	rightFree = right == nil and left ~= nil
+	if left and Paws.kit then
+		leftPaw = buildSmallPaw(Paws.kit.parent, KIND_PAW[left] or KIND_PAW.hare, false, true)
+	end
 end
 function Paws.handHold(kind: string?, color: Color3?)
 	smallPawKind = kind
@@ -540,6 +598,9 @@ function Paws.item(new: string?)
 	if new ~= "extinguisher" then
 		spraying = false
 		lastNozzleCF = nil
+	end
+	if new ~= "kid" then
+		dropLeft()
 	end
 	if new ~= "kid" and new ~= "alien" and smallPaw then
 		smallPaw:Destroy()
@@ -992,15 +1053,15 @@ function Paws.step(camera: Camera, dt: number)
 				lockedToItem = blend > 0.92
 			end
 		elseif item == "alien" or item == "kid" then
-			-- Holding hands: right paw holds a small paw calmly below the middle of the screen; left paw rests low
-			if s > 0 then
+			-- Holding hands: a small paw calmly below the middle of the screen, on the side where the kid walks
+			if s > 0 and not rightFree or s < 0 and leftPaw then
 				local isFake = item == "alien"
 				local tugX = if isFake then sin(time * 10.5) * 0.04 else sin(walkT) * 0.018 * walk
 				local tugY = if isFake then cos(time * 9) * 0.022 else -abs(cos(walkT)) * 0.018 * walk
 				local tugZ = if isFake then sin(time * 8.2) * 0.035 else sin(walkT) * 0.025 * walk
-				targetWrist = spot(0.26 + tugX, -0.68 + tugY, 1.18 - tugZ)
-				targetRot = pawMatrix(v3(-0.24, -0.22, -0.94), v3(-0.78, 0.56, -0.22))
-				targetElbow = targetWrist + v3(0.42, -0.5, 0.44)
+				targetWrist = spot(0.26 * s + tugX, -0.68 + tugY, 1.18 - tugZ * s)
+				targetRot = pawMatrix(v3(-0.24 * s, -0.22, -0.94), v3(-0.78 * s, 0.56, -0.22))
+				targetElbow = targetWrist + v3(0.42 * s, -0.5, 0.44)
 				wantsShut = true
 				stiff = 320
 			end
@@ -1275,13 +1336,13 @@ function Paws.step(camera: Camera, dt: number)
 		local isShut = a.closed > 0.5
 		place(if isShut then a.shut else a.paw, pawCF, k)
 		place(if isShut then a.paw else a.shut, cam * cf(0, -60, 0), k)
-		local sp = smallPaw
-		if s > 0 and sp then
+		local sp = if s > 0 then smallPaw else leftPaw
+		if sp then
 			if (item == "kid" or item == "alien") and not me.round and me.drive < 0.2 then
 				local isFake = item == "alien"
 				local wiggle = if isFake then sin(time * 11) * 0.14 else sin(walkT) * 0.05 * walk
-				local gripCam = wPos + a.rot:VectorToWorldSpace(v3(0.02, -0.34, -0.02)) * small
-				local graspCF = world(cf(gripCam) * ang(0.12, 0.2 + wiggle, -0.08 + wiggle * 0.5))
+				local gripCam = wPos + a.rot:VectorToWorldSpace(v3(0.02 * s, -0.34, -0.02)) * small
+				local graspCF = world(cf(gripCam) * ang(0.12, 0.2 * s + wiggle, -0.08 * s + wiggle * 0.5))
 				sp:PivotTo(graspCF)
 			else
 				sp:PivotTo(cf(0, -400, 0))

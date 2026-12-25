@@ -1153,62 +1153,80 @@ return function(t)
 		t.ok(not wrong)
 	end)
 	-- ------------------------------------------------------------ stiff with cold (docs/what-connects.md, number 2)
-	t.test("a frozen kid gets to the heater in the arms, or it is a block of ice that goes out of the door", function()
-		for _, late in { false, true } do
-			local trip, pass = go({ 1, 2 }, { trip = 4 })
-			kids(trip)
-			pass(0.5)
-			trip:test("frozen")
-			local d = heard(pass(0.1), "frozen")
-			t.ok(d ~= nil, "one gets stiff")
-			local r = trip.riders[d.id]
-			t.eq(r.want, "frozen")
-			local coins = trip.coins
-			if late then
-				local e = pass(Tune.FROZEN_TIME + 0.5)
-				t.ok(heard(e, "thaw", function(x)
-					return x.late and #x.caught <= 2
-				end))
-				t.ok(r.iced, "one block of ice")
+	-- Changed on 25 December 2026, the owner's idea of the control panel: nobody carries the kid to the heater any more, and the
+	-- block of ice is no longer thrown out of the door. Before, this test took it by "take", "heat" and "toss"; those three do
+	-- nothing for a frozen kid now. It thaws where it sits: one warm thing 10 s, two of them half of it. More: panel.spec
+	t.test(
+		"a frozen kid thaws in its seat with something warm, or it is a block of ice that takes twice as long",
+		function()
+			for _, late in { false, true } do
+				local trip, pass = go({ 1, 2 }, { trip = 4 })
+				kids(trip)
+				pass(0.5)
+				trip:test("frozen")
+				local d = heard(pass(0.1), "frozen")
+				t.ok(d ~= nil, "one gets stiff")
+				local r = trip.riders[d.id]
+				t.eq(r.want, "frozen")
+				local coins = trip.coins
+				if late then
+					local e = pass(Tune.FROZEN_TIME + 0.5)
+					t.ok(heard(e, "thaw", function(x)
+						return x.late and #x.caught <= 2
+					end))
+					t.ok(r.iced, "one block of ice")
+				end
 				trip:place(2, BusPlan.SEATS[r.seat].at.Position)
 				trip:act(2, "use", "take:" .. d.id)
 				pass(0.1)
-				t.eq(trip.members[2].item, "kid")
-				trip:place(2, trip.rackAt)
-				trip:act(2, "use", "heat")
-				t.ok(not heard(pass(0.1), "thaw"), "the heater is too late")
-				trip:place(2, BusPlan.IN)
-				trip:act(2, "use", "toss")
-				t.ok(heard(pass(0.1), "toss"), "out of the door")
-				t.eq(trip.riders[d.id], nil)
-				t.eq(trip.members[2].item, nil)
-				t.ok(table.find(trip.missed, r.rider.kid) ~= nil, "nobody is paid for it")
-				t.eq(trip.members[1].courage > 0, true)
-			else
-				trip:place(2, BusPlan.SEATS[r.seat].at.Position)
-				trip:act(2, "use", "take:" .. d.id)
-				pass(0.1)
-				t.eq(trip.members[2].item, "kid")
-				trip:place(2, trip.rackAt + trip.right * 20)
-				trip:act(2, "use", "heat")
-				t.ok(not heard(pass(0.1), "thaw"), "too far from the heater")
-				trip:place(2, trip.rackAt)
-				trip:act(2, "use", "heat")
-				local e = pass(0.1)
+				t.eq(trip.members[2].item, nil, "nobody carries it")
+				trip.members[2].item = "blanket"
+				trip:act(2, "use", "kid:" .. d.id)
+				t.eq(trip.members[2].item, nil, "the blanket lies on it")
+				local e = pass(Tune.THAW - 0.5)
+				t.ok(not heard(e, "thaw"), "slowly")
+				if late then
+					t.ok(not heard(pass(Tune.THAW * (Tune.THAW_ICE - 1)), "thaw"), "ice takes longer")
+				end
+				e = pass(1)
 				t.ok(heard(e, "thaw", function(x)
 					return x.by == 2 and not x.late
 				end))
-				t.ok(heard(e, "lay", function(x)
-					return x.how == "heater"
-				end))
 				t.eq(r.want, nil)
-				t.eq(trip.members[2].item, nil)
+				t.eq(r.iced, nil)
 				t.ok(trip.coins > coins)
-				t.ok(not heard(pass(26), "sneeze"))
+				t.ok(trip.riders[d.id] ~= nil, "it is still on board")
+				if not late then
+					t.ok(not heard(pass(26), "sneeze"))
+				end
+			end
+		end
+	)
+	-- ------------------------------------------------------------ the needle and the gas stations (docs/wear.md, part 2)
+	t.test("a danger hides the sign of a gas station, but not when the tank would not last another trip", function()
+		for _, fuel in { 80, 30 } do
+			local trip, pass = go({ 1, 2 }, { trip = 4 })
+			kids(trip)
+			trip.troubleDone, trip.dangerDone = true, true
+			trip:test("fuel", fuel)
+			trip.stations = { [trip.leg] = 0.7 }
+			trip.dist = trip:length() * 0.7 - Tune.STATION_SIGN * BusPlan.DRIVE + 20
+			trip:test("danger", "tapper")
+			trip:feel(1, 1, false, false)
+			local e = pass(1)
+			t.ok(trip.danger, "the danger is there")
+			local sign = heard(e, "station", function(d)
+				return d.step == "sign"
+			end)
+			t.eq(sign ~= nil, fuel == 30, "sign with a tank of " .. fuel)
+			if sign then
+				t.ok(heard(pass(12), "station", function(d)
+					return d.step == "in"
+				end))
+				t.eq(trip.danger, nil, "it does not come along")
 			end
 		end
 	end)
-	-- ------------------------------------------------------------ the needle and the gas stations (docs/wear.md, part 2)
 	t.test("steer right and the bus turns in, the nozzle fills, forget it and it runs over", function()
 		for _, how in { "in", "passed", "spill" } do
 			local trip, pass = go({ 1, 2 }, { trip = 4 })
@@ -1397,6 +1415,9 @@ return function(t)
 						trip:act(2, "hold", "stay:" .. d.id, true)
 						pass(0.1)
 					end
+					t.eq(r.arms, 2, "talked round, it walks back on that paw")
+					trip:place(2, BusPlan.SEATS[r.seat].at.Position)
+					pass(0.1)
 				elseif how == "cocoa" then
 					trip.members[2].item = "cocoa"
 					trip:act(2, "use", "stay:" .. d.id)

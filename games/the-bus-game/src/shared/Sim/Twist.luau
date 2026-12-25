@@ -99,7 +99,7 @@ function Twist.piece(H: any): any
 	end
 
 	-- ------------------------------------------------------------ a jolt: bump, hard brake
-	-- real kids in their seats, nobody carries them, they do not get off just now
+	-- real kids in their seats, nobody leads them, they do not get off just now
 	local function calm(self: any, ok: (any) -> boolean): { any }
 		return H.list(self, function(r: any)
 			return not r.alien

@@ -30,6 +30,7 @@ local HOLD: { [string]: { any } } = {
 	wet = { "hug", 1 },
 	cocoa = { "mug", 1.75 },
 	candy = { "mug", 1.45 },
+	medicine = { "mug", 1.5 },
 	mop = { "pole", 1 },
 	broom = { "pole", 1 },
 	extinguisher = { "gun", 1.1 },
@@ -39,6 +40,8 @@ local HOLD: { [string]: { any } } = {
 	bread = { "mug", 1 },
 	nozzle = { "gun", 1 },
 	can = { "gun", 0.9 },
+	lunchbox = { "hug", 1.15 },
+	kidmug = { "mug", 1.35 },
 }
 for home in Town.HOMES do
 	HOLD["bag_" .. home] = { "hug", 1.2 }
@@ -150,12 +153,20 @@ function Crew.work(self: any, job: string?)
 		at = BusPlan.WINDOWS[i].at.Position
 	elseif kind == "leak" and i then
 		at = BusPlan.LEAKS[i]
+	elseif job == "panel" then
+		at = BusPlan.PANEL.Position
+	elseif job == "fuse" then
+		at = BusPlan.FUSE.Position
 	end
 	self.jobAt = at
 end
 function Crew.sit(self: any, at: CFrame?)
 	self.seat = at
 	self.atWheel = at ~= nil and (at.Position - BusPlan.DRIVER.Position).Magnitude < 2.5
+end
+-- which paw leads a kid: "right", "left" or "both" (Pair)
+function Crew.holds(self: any, which: string?)
+	self.leads = which
 end
 function Crew.arms(self: any, on: boolean)
 	self.open = on
@@ -298,7 +309,7 @@ function Crew.step(self: any, dt: number)
 		end
 	end
 	f.job, f.jobAt, f.seat, f.arms, f.round = self.job, self.jobAt, self.seat, self.open, self.round
-	f.atWheel = self.atWheel
+	f.atWheel, f.leads = self.atWheel, self.leads
 	if self.seat and self.kit.bus then
 		f.steer = self.kit.bus.steer
 	end
@@ -312,6 +323,9 @@ function Crew.hand(self: any): CFrame
 end
 function Crew.rightHand(self: any): Vector3?
 	return if self.fig then self.fig:rightHand() else nil
+end
+function Crew.leftHand(self: any): Vector3?
+	return if self.fig then self.fig:leftHand() else nil
 end
 function Crew.destroy(self: any)
 	self.gone = true

@@ -37,6 +37,8 @@ Hands.calm = false -- somebody asked for less movement: the head stays level whe
 Hands.look = nil :: Vector3? -- turns my head there, whatever I want
 Hands.pad = 0
 Hands.working = false -- a button is held on something
+Hands.leaning = false -- my head is down at the control panel (Panel/Lean): the use button brings it back up
+Hands.onLeanBack = function() end
 Hands.doorOpen = true
 Hands.wideDoor = false
 
@@ -53,6 +55,7 @@ export type Spec = {
 	goes: string?, -- a kind of work that goes on by itself as long as the key stays down, also when the tool or the handle changes
 	curled: boolean?, -- also while I am a ball on the floor
 	note: string?, -- stands behind the words: a price, how much is left
+	wheel: boolean?, -- in reach from the driver's seat, too, for whoever looks straight at it
 	anywhere: boolean?, -- needs no place (drink, sing): only when there is nothing else in front of you
 }
 export type Usable = { on: (boolean) -> (), move: (Vector3) -> (), note: (string?) -> (), remove: () -> () }
@@ -146,6 +149,9 @@ end
 function Hands.sink(depth: number, seconds: number)
 	Hands.sunk.depth, Hands.sunk.till = depth, os.clock() + seconds
 end
+function Hands.isAway(): boolean
+	return gone or held
+end
 function Hands.root(): BasePart?
 	local c = player.Character
 	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -193,6 +199,20 @@ function Hands.use()
 	if not free or gone or os.clock() - lastUse < 0.18 or Hands.curled and not (aim and aim.spec.curled) then
 		return
 	end
+	if Hands.leaning then
+		-- a click means a switch there, not this
+		if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+			lastUse = os.clock()
+			Hands.onLeanBack()
+		end
+		return
+	end
+	if Hands.driving and aim and aim.spec.wheel then
+		lastUse = os.clock()
+		Hands.onUse()
+		aim.spec.act()
+		return
+	end
 	-- the mouse button never gets you up from the wheel
 	if Hands.driving and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
 		return
@@ -223,7 +243,7 @@ function Hands.refused(goes: string?): boolean
 end
 function Hands.second()
 	local e = Hands.target
-	if free and not gone and not Hands.driving and e and e.spec.alt then
+	if free and not gone and not Hands.leaning and e and e.spec.alt and (not Hands.driving or e.spec.wheel) then
 		Hands.onUse()
 		e.spec.alt.act()
 	end
@@ -252,7 +272,7 @@ end)
 
 local singing = false
 local function sing(on_: boolean)
-	if on_ ~= singing and (not on_ or (free and not gone and not Hands.curled)) then
+	if on_ ~= singing and (not on_ or (free and not gone and not Hands.curled and not Hands.leaning)) then
 		singing = on_
 		Hands.onSing(on_)
 	end
@@ -354,10 +374,19 @@ local function showThumbs()
 		for _, p in PADS do
 			local b = pads[p[1]]
 			local when = p[6]
-			b.Visible = if when == "drive"
-				then Hands.driving
-				elseif when == "walk" then not Hands.driving and Hands.target ~= nil
-				elseif when == "alt" then not Hands.driving and target ~= nil and target.spec.alt ~= nil
+			local alt = target ~= nil and target.spec.alt ~= nil
+			if Hands.leaning then
+				-- only what steers, and one button to come back up. The rest would lie over the switches
+				local back = if Hands.driving then "leave" else "use"
+				b.Visible = p[1] == back or Hands.driving and (p[1] == "left" or p[1] == "right" or p[1] == "slow")
+				continue
+			end
+			b.Visible = if p[1] == "leave"
+				then Hands.driving and target == nil
+				elseif p[1] == "horn" then Hands.driving and not alt
+				elseif when == "drive" then Hands.driving
+				elseif when == "walk" then target ~= nil
+				elseif when == "alt" then alt
 				else true
 		end
 	end
@@ -386,7 +415,7 @@ function Hands.step(dt: number)
 	if Hands.look then
 		local at = cam.CFrame.Position
 		cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(at, Hands.look), 1 - math.exp(-dt * 7))
-	elseif free then
+	elseif free and not Hands.leaning then
 		-- arrow keys turn your head, for people without a mouse at hand
 		local want = (if on(actions.turnLeft) then 1 else 0) - (if on(actions.turnRight) then 1 else 0)
 		turning += (want * 2.4 - turning) * math.min(1, dt * 14)
@@ -426,9 +455,12 @@ function Hands.step(dt: number)
 	local score = 0.72 -- about 41 degrees
 	local eye, look = cam.CFrame.Position, cam.CFrame.LookVector
 	local feet = root.Position
-	local canUse = free and not gone and not Hands.driving
+	local canUse = free and not gone and not Hands.leaning
 	local anywhere: Entry? = nil
 	for e in entries do
+		if Hands.driving and not e.spec.wheel then
+			continue
+		end
 		if e.on and canUse and (not Hands.curled or e.spec.curled) and (not e.spec.ok or e.spec.ok()) then
 			if e.spec.anywhere then
 				anywhere = e
@@ -447,7 +479,8 @@ function Hands.step(dt: number)
 					and Reach.canReach(BusPlan, bodyFeet, p, Hands.doorOpen, Hands.wideDoor)
 				then
 					local s2 = d.Unit:Dot(look) + (if d.Magnitude < 3 then 0.15 else 0)
-					if s2 > 0.72 then
+					-- whoever drives looks at the road: only a look straight at it counts, or E would never get them up again
+					if s2 > (if Hands.driving then 0.94 else 0.72) then
 						s2 += (e.spec.near or 0) + (if e == Hands.target then 0.01 else 0)
 						if s2 > score then
 							best, score = e, s2

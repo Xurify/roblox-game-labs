@@ -37,6 +37,7 @@ export type Item =
 	| "wet" -- a damp blanket on its way to the rack
 	| "cocoa"
 	| "candy"
+	| "medicine" -- a bottle and a spoon, for a kid that is sick
 	| "mop"
 	| "extinguisher"
 	| "broom"
@@ -44,7 +45,7 @@ export type Item =
 	| "plank"
 	| "cork"
 	| "alien"
-	| "kid" -- asleep, in both arms
+	| "kid" -- by the paw
 	| "part"
 	| "nozzle"
 	| "can"
@@ -133,7 +134,11 @@ export type Seated = {
 	up: boolean?, -- this is its stop: it gets off here. With want "asleep" somebody has to wake it
 	woke: boolean?, -- was woken at its stop: sleepy, cross, gets off only on somebody's hand
 	arms: number?, -- holds the hand of this user
-	frozen: number?, -- stiff with cold: seconds left to get it to the heater
+	friend: number?, -- and this user has its other paw
+	side: string?, -- "left": the second kid of whoever leads it, on the left
+	frozen: number?, -- stiff with cold: seconds left on its clock
+	thaw: number?, -- 0 to 1: how far it is warm again
+	iced: boolean?, -- too late: a block of ice
 	sneezes: boolean?, -- too late: it sneezes until it gets off
 }
 export type Thing = { id: number, kind: ThingKind, spot: number } -- BusPlan.THINGS. Honest and false ones look the same here
@@ -183,6 +188,24 @@ export type State = {
 	work: { id: TroubleId, done: number }?,
 	wreck: { step: string, done: { number }, box: number }?, -- trip 20: the broken bus of the fakes
 	danger: { id: DangerId, at: number }?, -- at = server time when its sign began
+	-- the control panel (Sim/Panel): which rows are heated, does the motor run or rest, is the fuse out, lamps there are and
+	-- lamps in use, and which switches exist on this trip
+	panel: {
+		rows: { boolean },
+		motor: boolean,
+		rest: boolean,
+		out: boolean,
+		power: number,
+		used: number,
+		heat: boolean,
+		windows: boolean,
+		red: boolean,
+		lock: boolean,
+	}?,
+	silly: { what: string, seconds: number }?, -- what the red button is doing
+	lock: { seconds: number, by: number }?, -- the wheel is locked for so long
+	loose: { { id: number, what: string, owner: number, at: Vector3 } }?, -- rolled into the aisle
+	rover: { id: number, step: string, at: Vector3 }?, -- the kid that wants to press the red button
 	coins: number, -- mine
 	reached: number, -- the furthest stage somebody on board may start at: 1, 6, 11 ...
 }

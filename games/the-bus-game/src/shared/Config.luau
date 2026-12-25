@@ -7,7 +7,7 @@ return {
 	-- One switch for each piece that came after the first round (docs/contract.md, "Part B, as built"). false = the game is as it
 	-- was before that piece, and nothing else changes
 	PART_B = {
-		carry = true, -- a kid asleep at its stop is carried to its door
+		carry = true, -- a kid asleep at its stop is walked to its door by the paw
 		thief = true, -- the kid in the costume
 		pranks = true, -- foam, the Lost and Found box, braking
 		kind = true, -- the kinder answers to the dangers
@@ -19,6 +19,16 @@ return {
 		calls = true, -- what the kids tell at home
 		leaver = true, -- a kid who has had enough
 		air = true, -- kids who float up, and the broken bus of the fakes (trips 16 to 20)
+		panel = true, -- the control panel: seat heating, window motor, fuse, and fakes that play with it
+		silly = true, -- its red button
+		lock = true, -- the wheel can be locked on a straight stretch
+		loose = true, -- lunch boxes, bags and mugs roll into the aisle
+		rover = true, -- a bored kid wants to press the red button
 		twists = true, -- from trip 21 on something is different on every trip
+		bold = true, -- a fake nobody finds gets bolder: a lamp, a fright, the wheel or the door
+		clash = true, -- two problems at once that want opposite things
+		ail = true, -- a kid that shivers is cold or sick
+		paws = true, -- two kids at two paws, a friend at the other paw, the packed bag
+		tells = true, -- the signs of a fake, fewer with every stage
 	} :: { [string]: boolean },
 }

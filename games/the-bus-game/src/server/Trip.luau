@@ -87,7 +87,7 @@ local function back(user: number)
 			user,
 			if m.curled
 				then Tune.ROLL
-				elseif m.item == "kid" then Tune.CARRY_WALK
+				elseif m.item == "kid" then run.trip:pace(m)
 				elseif spat then Tune.SPIT_WALK
 				else BusPlan.WALK,
 			not m.curled and m.item ~= "kid"
@@ -308,10 +308,17 @@ local function hear(topic: string, data: any)
 		-- a ball rolls slowly and does not jump
 		pace(data.user, if data.on then Tune.ROLL else BusPlan.WALK, not data.on)
 	elseif topic == "carry" then
-		-- with a sleeping kid in both arms everybody walks carefully
+		-- with a kid by the paw everybody walks as slowly as it does
 		local m = run.trip.members[data.user]
 		if m and not m.curled then
-			pace(data.user, if data.item == "kid" then Tune.CARRY_WALK else BusPlan.WALK, data.item ~= "kid")
+			pace(data.user, if data.item == "kid" then run.trip:pace(m) else BusPlan.WALK, data.item ~= "kid")
+		end
+	elseif topic == "paw" or topic == "lift" then
+		-- a friend took the other paw, or let go of it: that changes how fast both walk
+		for user, m in run.trip.members do
+			if m.item == "kid" then
+				back(user)
+			end
 		end
 	elseif topic == "sat" then
 		for _, user in data.users do
@@ -620,7 +627,8 @@ function Trip.testing(player: Player, what: any, value: any)
 		end
 	else
 		run.trip:test(what, value)
-		if what == "clock" or what == "trouble" or what == "wave" or what == "steal" then
+		local planned = what == "clock" or what == "trouble" or what == "wave" or what == "steal"
+		if planned or what == "ail" or what == "clash" then
 			-- the plan itself has changed: everybody builds what they see again
 			for _, o in run.list do
 				run:hello(o.user)

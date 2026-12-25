@@ -17,7 +17,7 @@ Twists.LIST = {
 	{ id = "hedgehogs", line = "rad_tw_01" }, -- every kid is a hedgehog. A bump or a hard brake and two roll up
 	{ id = "cake", line = "rad_tw_02" }, -- three layers for the party at Lantern House. It leans when you steer
 	{ id = "dark", line = "rad_tw_03" }, -- the power is out: every lamp you light burns for a while only
-	{ id = "asleep", line = "rad_tw_04" }, -- they fall asleep in their seats. A bump wakes them, at home they are carried
+	{ id = "asleep", line = "rad_tw_04" }, -- they fall asleep in their seats. A bump wakes them, at home somebody walks them to the door
 	{ id = "class", line = "rad_tw_05" }, -- real twins. They always want the same thing at the same moment
 	{ id = "bags", line = "rad_tw_06" }, -- every kid has another one's bag on its lap
 	{ id = "fakes", line = "rad_tw_08" }, -- three fake cards at one door, three kids under one tree

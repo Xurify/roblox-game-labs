@@ -73,6 +73,11 @@ return function(H: any): any
 	local function stand(self: any)
 		self.station.step = "in"
 		H.tell(self, "station", { step = "in", leg = self.leg, at = self.station.at })
+		if self.danger then
+			-- like at a stop: it does not come along
+			H.tell(self, "danger", { id = self.danger.id, step = "gone" })
+			self.danger, self.dangerDone = nil, true
+		end
 		H.stand(self, "petrol")
 		local r = toilet(self)
 		if r and not r.arms then
@@ -92,7 +97,9 @@ return function(H: any): any
 		local ahead = at - self.dist
 		if not self.station then
 			local trouble = self.plan.legs[self.leg].trouble and not self.troubleDone
-			if ahead < self.tune.STATION_SIGN * self.bus.DRIVE and ahead > 90 and not self.danger and not trouble then
+			-- a danger hides the sign, but not from a crew that would run dry on the next trip
+			local free = not self.danger or self.fuel < self.tune.FUEL_TRIP
+			if ahead < self.tune.STATION_SIGN * self.bus.DRIVE and ahead > 90 and free and not trouble then
 				self.station = { step = "sign", at = at }
 				H.tell(self, "station", { step = "sign", leg = self.leg, at = at })
 				H.say(self, "rad_fuel_ahead", "radio")

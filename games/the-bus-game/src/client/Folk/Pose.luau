@@ -5,6 +5,9 @@ into P, then springs take the body there, so everything can change half way with
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
+local Beside = require(
+	ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("Sim", 10):WaitForChild("Beside", 10) :: any
+) :: any
 local Shape = require(script.Parent.Shape)
 local Puff = require(script.Parent.Puff)
 local Goods = require(script.Parent.Goods)
@@ -203,6 +206,31 @@ return function(Folk: any)
 			self:say("cold")
 			local h = self:head()
 			Puff.breath(h * v3(0, 0.3, -0.95), h.LookVector + v3(0, 0.3, 0), 0.24)
+		end
+	end
+	function STATE.sick(self, P, t, _, sh)
+		-- shivers like a cold one, but hangs to one side, holds its belly and coughs, and nobody sees its breath
+		local fit = 0.4 + 0.4 * ease(sin(t * 1.7 + self.n) * 0.5 + 0.6)
+		local shake = (sin(t * 45) * 0.06 + sin(t * 31) * 0.035) * fit
+		P.tilt += shake + 0.14
+		P.roll += 0.2 - shake * 1.4
+		P.side += shake * 0.4
+		P.bow -= 0.16
+		P.pitch -= 0.1
+		P.down += 0.1
+		local rub = sin(t * 2.2) * 0.05
+		P.L = v3(-0.08 + rub, sh.Y - 0.56, sh.Z - 0.62)
+		P.R = v3(0.1 + rub, sh.Y - 0.6, sh.Z - 0.62)
+		P.quick = 300
+		P.shut, P.browUp, P.frown, P.mouth = 0.45, 0.4, -0.55, "small"
+		P.droop = 0.9
+		if (t + self.n) % 6 < 2.4 then
+			P.gazeCam = true
+		end
+		if t > self.nextNoise then
+			self.nextNoise = t + self.rng:NextNumber(2.6, 4)
+			self.sq.v -= 2.4
+			self:say("sick")
 		end
 	end
 	function STATE.hot(self, P, t, _, sh)
@@ -1139,6 +1167,19 @@ return function(Folk: any)
 			end
 		end
 
+		if self.sneaks and not seated then
+			P.bow -= 0.5
+			P.pitch += 0.34
+			P.rise -= 0.16
+			P.L, P.R = v3(-0.2, sh.Y - 0.18, -0.62), v3(0.2, sh.Y - 0.14, -0.66)
+			P.gazeYaw = sin(t * 4) * 0.7
+			P.shut = 0.3
+		elseif self.eagers and not seated then
+			P.R = v3(sh.X * 0.5, sh.Y + 0.12 + sin(t * 5) * 0.05, -0.95)
+			P.roll += sin(t * 5) * 0.05
+			P.mouth, P.browUp = "smile", 0.5
+		end
+
 		-- in the air: arms up, legs apart
 		local fly: number? = self.flight
 		if fly then
@@ -1347,7 +1388,7 @@ return function(Folk: any)
 				local tugging = self.tugging == true
 				local target = if tugging
 					then foot + rVec * (2.15 + sin(t * 7.5) * 0.25) - lVec * (0.35 + abs(sin(t * 5.2)) * 0.32)
-					else foot + rVec * 1.85 + lVec * 0.35
+					else info.at or foot + rVec * 1.85 + lVec * 0.35
 				local here = self.root.Position
 				local via: { Vector3 }? = self.via
 				if via and via[1] then
@@ -1373,13 +1414,41 @@ return function(Folk: any)
 					self.fast = max(stepSpeed, if tugging then 7 else 0)
 					self.pace += (1 - self.pace) * min(1, dt * 14)
 				end
-				-- Raise inner (left) paw up toward the leader's hand
-				local localHand = self.root:PointToObjectSpace(handPos) - v3(0, rig.hip, 0)
-				local fromL = v3(-sh.X, sh.Y, sh.Z)
-				local reach = arm * 1.25
-				local delta = localHand - fromL
-				P.L = fromL
-					+ (if delta.Magnitude > 1e-3 then delta.Unit * min(delta.Magnitude, reach) else v3(-0.3, 0.5, -0.3))
+				local up, legs, back = Beside.swing(info.swing or 0)
+				if up > 0 then
+					self.flung, self.air = true, up
+					self.pace -= self.pace * min(1, dt * 14)
+					P.legL, P.legR = legs * 1.1, legs * 0.95
+					P.bow += back
+					P.joy = true
+				elseif self.flung then
+					self.flung, self.air = false, 0
+				end
+				-- a paw goes up towards the hand that holds it: the left one, when its leader walks on the left
+				local function reaches(paw: number, hand: Vector3): Vector3
+					local localHand = self.root:PointToObjectSpace(hand) - v3(0, rig.hip + self.air, 0)
+					local from = v3(paw * sh.X, sh.Y, sh.Z)
+					local reach = arm * 1.25
+					local delta = localHand - from
+					return from
+						+ (
+							if delta.Magnitude > 1e-3
+								then delta.Unit * min(delta.Magnitude, reach)
+								else v3(paw * 0.3, 0.5, -0.3)
+						)
+				end
+				if info.mirror then
+					P.R = reaches(1, handPos)
+				else
+					P.L = reaches(-1, handPos)
+				end
+				if info.other then
+					if info.mirror then
+						P.L = reaches(-1, info.other)
+					else
+						P.R = reaches(1, info.other)
+					end
+				end
 				P.quick = 260
 				if tugging then
 					-- Wriggling and tugging back against the hand

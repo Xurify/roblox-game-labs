@@ -50,6 +50,8 @@ for c, case in CASES do
 			add("done", if r.trips >= case[4] then 1 else 0)
 			add("storm", if r.over == "storm" then 1 else 0)
 			add("scared", if r.over == "courage" then 1 else 0)
+			add("fired", if r.over == "fired" then 1 else 0)
+			add("late", if r.over == "time" then 1 else 0)
 			add("trips", r.trips)
 			add("float", if r.trips >= 3 or r.floated then 1 else 0)
 			for t, x in r.seconds do

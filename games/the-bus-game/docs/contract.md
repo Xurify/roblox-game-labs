@@ -21,7 +21,7 @@ The seven were stopped after about 20 minutes, so this goes straight into their 
 - **Now, in round 1: clear and finished.** [`polish.md`](polish.md) says what we learned from Animal Hospital, picture by picture. Its Part 2 belongs to the parts named there; the pieces for SIGNS stand under "7 SIGNS".
 - **Now, in round 1: three things the owner chose on 2026-12-23, late.** (1) What a player sees after a trip is the **shift report** on a clipboard, `pictures/new/shift-report.png`; in code it is still called `ticket`. SIGNS. (2) **The drying rack,** `design.md`: CREW builds it, RULES makes blankets few and damp from trip 3 on, SIGNS nothing new. (3) **Marge is a woman and has a body,** `people.md`: KIDS AND ALIENS builds her beside Lou, PLACES her glass office in the hall, SIGNS her round photograph on the radio.
 - **Now, everybody who makes a figure or a thing one can come close to:** [`model-check.md`](model-check.md). The owner found pieces that hover and poke through. Nothing counts as finished before it has passed that list, close up and in movement.
-- **Now, small, from [`what-connects.md`](what-connects.md):** CREW: poses for carrying a sleeping kid in both arms (`c:carry("kid", model)`, `Crew.paws.item("kid", model)`), being white with foam, sitting in the Lost and Found box with a hat on, sitting down with a bump when the bus brakes. SIGNS: what is urgent has its ring over its own head (`clock(figure, k?)`), readable from both ends of the bus. **Its other points are (B).**
+- **Now, small, from [`what-connects.md`](what-connects.md):** CREW: poses for being white with foam, sitting in the Lost and Found box with a hat on, sitting down with a bump when the bus brakes. SIGNS: what is urgent has its ring over its own head (`clock(figure, k?)`), readable from both ends of the bus. **Its other points are (B).**
 - **Right after joining (B): the boss and Nikita,** `people.md`. Now only: KIDS AND ALIENS may build the heron when everything else of round 1 is at 8 or better.
 
 ## Rounds
@@ -44,6 +44,7 @@ The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past 
 
 ```
  z -24  front   windscreen, ROUTE strip above it (y 10.9), MIRROR (y 8.6)
+ z -21.6        PANEL (x -2.8, y 4.1), the switches on the dashboard; PANEL_STAND (x -0.9, z -18.4) is where one stands for them
  z -19.4        LEVER (x -1.6), radio left of the wheel
  z -17.1        DRIVER (x -5.2)                      z -16  DOOR (x 9), step to the ground at x 14
  z -14.7        light switch, log book               z -12.6 broom and mop
@@ -51,11 +52,13 @@ The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past 
  z -9 ... 17    five rows: a window and a bench for two on each side of the aisle, all look ahead (-Z), two lamps above
  z 13 to 23     STAIRS on the right (row 5 right has no bench), LOST_BOX under them
  z 21.8         cocoa machine (x -6.4), two mugs
+ z 23.2         FUSE (x 3.1, y 4.6), the fuse box on the back wall, right of the hatch
  z 23.7         BACK_LOCK, round hatch in the middle
 ```
 - **Seats** are numbers 1 to 26 (`BusPlan.SEATS`). Neighbours: 1 and 2, 3 and 4 and so on. 1 to 12 always, 13 to 18 with part `seats` (before that the cushion is folded up against its back), 19 to 26 upstairs with part `floor2`: those still stand along the walls and face the aisle. **The odd number is the window place, the even one the aisle place,** and an empty bench fills up from the window.
 - **A bench** is `BusPlan.BENCH`: middle at x ±5.9, 5.2 wide, from 1.35 before to 1.62 behind `ROW_Z`, the back up to `TOP` = 3.35. Do not make a back higher: it would hide kids (`tests/rows.spec.luau`). `BusPlan.benches()` gives the solid boxes for the server and the tests. The aisle is 6.6 wide (`AISLE_X` 3.3), between two rows 3.5 studs are free.
 - `BusPlan.stand(at)` is where one stands in the aisle to reach something there. Whatever is spilt between the rows also runs to that place.
+- **Rows have letters**, A in front to E at the back (`BusPlan.ROW_NAME`), on the aisle side of each bench and on its switch. House numbers are numbers.
 - **Windows** 1 to 5 left, 6 to 10 right, front to back. **Lamps** 1 to 10: 1 and 2 above row 1, odd ones left. A danger puts out the one nearest to it; without a place they go out from the back, 10 first. A row is dark when both of its lamps are out, or the switch is off. Lights you switch off because a danger asks for it (`lanternfish`) cost no courage.
 - **Petrol (B):** `FILLER` is the cap on the right side of the bus, `PETROL` the foot of the pump in front of it.
 - **Things** stand on `BusPlan.THINGS`. The real extinguisher is 1 (id 101); any other is a fake.
@@ -96,7 +99,7 @@ The server runs `Sim/Trip`, a pure state machine: `step(dt)` and `act(player, to
 **A stop, second by second.** 8 s before: `soon`, clients build the place. 5 s before: kids who live there stand up and walk to the door (`up`); who sleeps has to be woken. 0: bus stands, `phase`, door opens in 0.6 s. The kids get off one per second, the family waves. Waiting kids: three on the card spots, each hurries in after 4 s or when waved in, the next one moves up. Nothing left to do: with everybody inside the door shuts after 2 s. The driver may press the horn at any time. If a friend is outside, the door stays open for 3 s, then it shuts, and `rope` tells who runs after the bus. By itself the horn comes 3 s before `stop.seconds` are over.
 **Kids left over** on the pavement run in when the horn sounds. Nobody is ever left at the school. **Kids whose street is not on the route today** sleep at Lantern House; that counts as home.
 
-**First trip of somebody new:** `Sample.plan()`, about 3:00, without tree and storm wave: shelter, a duckling pulled in, school, Lantern House where the snow fox has to be carried to its door. One alien. `Sample.show()` is the older, longer one with one of everything, for demos and tests.
+**First trip of somebody new:** `Sample.plan()`, about 3:00, without tree and storm wave: shelter, a duckling pulled in, school, Lantern House where the snow fox has to be walked to its door. One alien. `Sample.show()` is the older, longer one with one of everything, for demos and tests.
 **Every other trip** comes out of `Sim/Plan`: a shuffled deck of five orders of stops for each stage, so no two trips of a stage have the same one, and never two stretches of the same kind in a row (measured over 30 trips x 40 seeds, `tests/plan.spec.luau`). Trip 2 begins with the tree and has the first wave. **Trip 3:** one leg has `change = boat` at 0.3 and back to dry at 0.95. Legs never grow above 35 s (the wave leg 60, with a big wave 75). About 5 minutes.
 **Lou's presents:** after trip 1 a brighter lamp, after trip 2 the second mug holder: `part {id, step = "on", gift = true}` and `say mch_gift_1/2`.
 
@@ -135,17 +138,17 @@ They live in one file, `Sim/Tune.luau`. RULES changes them until the targets in 
 **Lamps (10)** are light: danger answered wrongly -1 (the nearest), relit by hand 3 s, one every 20 s for the whole crew. Never more than two go out in 10 s. No number of dark lamps ends a run.
 **Fuel (B):** 100 = 600 s at full speed (27,600 studs), by distance. Counts from trip 4, which begins with 35; a run started at a later stage begins with 60. The rest goes with you into the next trip. Below 25 it blinks. At 0: SLOW is the fastest. Filling: 10 s by itself, +10 a second. `can`: +30.
 
-At 0 the storm has you: `caught`, 60 s. The crew needs 3 + 2 x players + 2 x earlier catches small jobs done (lamps, windows, frightened kids, bumps missed count one each); then 20 s of lead. Otherwise `over`.
+At 0 the storm has you: `caught`, 60 s. The crew needs so many small jobs done, for 1, 2, 3, 4 players: 10, 20, 31, 45 the first time in a run, 15, 33, 50, 69 the second, 19, 39, 62, 85 the third, then 2 more each time (lamps, windows, frightened kids, bumps missed count one each); then 20 s of lead. Otherwise `over`.
 
 ### Needs
-A new one every 10, 5.5, 3, 2.3 s for 1, 2, 3, 4 active players (did something in the last 20 s). A kid waits 30 s, then gives up. None starts while nobody is inside, during a chase, or for a kid on its way out; waiting ones stand still while the bus is empty. Fights only when no other big job runs (fight, chase, trouble, danger).
+A new one every 22, 4.6, 3, 2.2 s for 1, 2, 3, 4 active players (did something in the last 20 s). A kid waits 30 s, then gives up. None starts while nobody is inside, during a chase, or for a kid on its way out; waiting ones stand still while the bus is empty. Fights only when no other big job runs (fight, chase, trouble, danger).
 
 ### Blankets, start values
 3, 4, 5, 6 of them for 1, 2, 3, 4 active players at the start of a trip, all dry. Taken with `blanket`, only when `rack.dry` is above 0. On a kid for 25 s, or when it gets off: the blanket lies damp on that seat. `damp:<seat>` picks it up (item `wet`), `rack` hangs it up: three places, five with `rack5`. Dry after 20 s, 10 with `rackfan`, and back on the pile by itself. A damp one given to a kid does nothing. Trips 1 and 2: never damp. Nobody may ever wait for a blanket longer than 20 s with the rack in use: then the numbers are wrong, not the player. `Loot` `blankets` takes half of them.
 What hangs on the rack hides at most a third of the mirror and never the middle; `rackup` hides nothing. Pushing it aside: `rack` with empty paws, for 10 s.
 
 ### Pay, start values
-Kid home 10, happy +2, rescue 25, alien boxed 8, "pay" road x1.4. A trip pays everybody on board the same. Prices: spare 20, can 20 (B), thermos 25, bread 20, bell 20, paint 80, curtains 160, horns 160, lamps 240, cocoa2 280, seats 320, winch 320, door 360, stairs 700, floor2 1400, rack5 120, rackfan 200, rackup 260. In the plan all parts use exactly these ids (copy.md has `shop_<id>`).
+Kid home 10, happy +2, rescue 25, alien boxed 8, "pay" road x1.4. A trip pays everybody on board the same. Prices: spare 20, can 20 (B), thermos 25, bread 20, bell 20, paint 80, curtains 160, horns 160, lamps 240, cocoa2 280, seats 320, winch 320, door 360, stairs 700, floor2 1400, rack5 120, rackfan 200, rackup 260, fuse4 220. In the plan all parts use exactly these ids (copy.md has `shop_<id>`).
 
 ## What server and client say to each other
 Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
@@ -280,23 +283,31 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `can` (B) | hold 6 s at the filler | 5 |
 | `part:<id>` | hold: carry, then hold to bolt | 8 |
 
-**Fair for everybody:** two people can `hold` the same job, it goes twice as fast (only twice). The server uses its own idea of where somebody is, with 3 studs to spare.
+**Fair for everybody:** two people can `hold` the same job, it goes twice as fast (only twice; `Sim/Both`). A friend with empty paws can also hold `fire` while somebody sprays: the hose. The server uses its own idea of where somebody is, with 3 studs to spare.
 
 ## Part B, as built (RULES, 2026-12-24)
 
-Everything here is played by the rules, told by the server, and has a plain stand-in, so it works today and somebody else can make it beautiful. A function a part does not have is skipped. `Config.PART_B` has one switch per piece: `carry thief pranks kind frozen petrol tyre rest boss leaver`. Off = the game is as before. Each piece is one file in `src/shared/Sim`; `Trip` calls its functions (`new leg step hold done use state test`, and a few more) and lends it its own helpers in `H`. Every button is in the Tester panel (F2). Numbers: `Tune`.
+Everything here is played by the rules, told by the server, and has a plain stand-in, so it works today and somebody else can make it beautiful. A function a part does not have is skipped. `Config.PART_B` has one switch per piece: `carry thief pranks kind frozen petrol tyre rest boss leaver panel silly lock loose rover paws`. Off = the game is as before. Each piece is one file in `src/shared/Sim`; `Trip` calls its functions (`new leg step hold done use state test`, and a few more) and lends it its own helpers in `H`. Every button is in the Tester panel (F2). Numbers: `Tune`.
 "figure" below = what `Folk.new` gives back, "inside" = `Bus/Inside`, "place" = what `Places.new` gives back. Sounds are names for `kit.sound`; moments are names for `kit.moment(name, data)`.
 
 **Holding the key** (`Hands`): every job of the kind `hold` begins as soon as you are close enough while the key is down, also after a "no" from the server, and goes on with the next one of its kind (jack, then wheel; one scared kid, then the next). A sign that shows progress must follow `work {job, done}`, not the key.
 
-### Carry them home (`carry`, in `Trip`)
-Some kids sleep at their stop: the snow fox at the end of trip 1, one in trip 2, later 20 % at homes and 14 % at Lantern House, at most two. Nobody wakes them: `take:<id>` at the seat, walk (12 instead of 16 studs a second), `give` at the front door. The stop lasts 12 s longer for each. After 16 s the grown-up comes and fetches it. +4 coins, +10 courage, drawing `sleep`.
+### Walk them home, paw in paw (`carry`, in `Trip`; `paws`, `Sim/Paws`)
+Nobody is lifted or carried since 2026-12-24; `carry`, `lift`, `arms` and `CARRY_WALK` are only names that stayed. Some kids sleep at their stop: the snow fox at the end of trip 1, one in trip 2, later 20 % at homes and 14 % at Lantern House, at most two. Hold `kid:<id>` for 1 s to nudge one awake, `take:<id>` its paw, walk (12 instead of 16 studs a second), `give` at the front door. The stop lasts 14 s longer for each. After 16 s the grown-up at Lantern House fetches it. +4 coins, +10 courage, drawing `sleep`.
+- **Two at once:** at a stop, `take:<id>` with one kid by the paw takes a second one that gets off there, too, on the left. With one paw full `kid:<id>` still nudges a sleeper. `give` gives both, `down` lets go of both.
+- **The other paw:** `take:<id>` within 5 studs of whoever leads the kid. Both walk 15. Further apart than 9 studs it slips out. +5 courage for both after 8 studs together, once for each kid, and both get the +10 at the door. When the one who leads lets go, falls or leaves, the friend leads on. Never for a fake.
+- **The packed bag** (`stay:<id>`) and **the bored kid** (`paw:<id>`) walk back to their seat on the same paw and sit down by themselves within 5 studs of it. Let go: they go alone.
+- When the storm takes the bus, the run ends or the bus is home, every paw is let go.
+
 | Message | Data | Draw |
 |---|---|---|
-| `lift` | `id, by` | figure `carried(() -> CFrame)`: the middle of both arms; sound `kid_lift`, moment `lift` |
-| `lay` | `id, by, how, seat?, at?, home?` | `door`: `place:take(figure)` - the mother takes it, return true when you did it, otherwise it lies before the door; moment `handover`. `seat`: back on the bench. `rain`: set down outside, awake and cross; `home` = it walks in by itself. `heater`: see Frozen |
+| `lift` | `id, by, side?, over?` | the paw is taken: figure `lead(Pair.by(figure))`, on the right, `side = "left"` on the left; sound `kid_lift`, moment `lift`. `over`: the friend leads on, nothing begins again |
+| `paw` | `id, by?` | a friend has the other paw, or lets go of it (no `by`): it walks between the two |
+| `swing` | `id, seconds` | it swings between the two (`Sim/Beside.swing`) and giggles. Only on the pavement, the aisle is too narrow |
+| `lay` | `id, by, how, seat?, at?, home?` | let go. `door`: it runs to its family, moment `handover`. `seat`: back on the bench. `rain`: outside, awake and cross; `home` = it walks in by itself |
 | `stays` | `id` | slept through its stop, goes on to Lantern House |
-Jobs (`use`): `take:<id>`, `give`, `down`. Icons `carry`, `handover`, `putdown`. `Seated.up` = this is its stop, `Seated.arms` = the user who has it, `Member.item = "kid"`.
+
+Icons `carry`, `handover`, `putdown`, `wake`. `Seated.up` = this is its stop, `Seated.arms` = who leads it, `Seated.friend` = who has the other paw, `Seated.side`, `Member.item = "kid"`.
 
 ### The kid in the costume (`thief`, `Sim/Thief`)
 From trip 3 in every third trip one kid has a costume (`Rider.costume`) and takes one thing: a lamp, an extinguisher, a mug, two blankets or something from the small shelf. From trip 8 on a third of them take nothing. The bag bulges; hold out a paw and it comes back. Let off with it, it sneaks 7 s to the door, then the thing is missing until the run ends. At most three are missing.
@@ -329,13 +340,77 @@ Nobody tells you, only a picture without a word appears. The Tapper and the Hitc
 Message `kind {id, by, n?, at?, kid?}`; `danger` now also has `kind = true` (he is a friend) and `warn`. Danger models: `d:kind(warn?)` is called when he gets something and when he comes back as a friend.
 
 ### Stiff with cold (`frozen`, `Sim/Frozen`)
-From trip 3 in half of the storm waves; with one or two players only after the last kid at the curb. `take:<id>`, then `heat` within 7 of the heater under the drying rack. 25 s.
+From trip 3 in half of the storm waves; with one or two players only after the last kid at the curb. **It stays in its seat** (since 2026-12-25; before that somebody carried it to the heater, and the heater at the drying rack now only dries blankets). 25 s on the clock. The heating of its row thaws it in 10 s, a blanket or a cocoa (`kid:<id>`) in 10 s, both together in 5. Too late: a block of ice in its seat, which the same warm things thaw in twice the time. Nobody tosses it out any more.
 | Message | Data | Draw |
 |---|---|---|
-| `frozen` | `id, seconds` | figure `frozen(1)`; `signs:ring(figure, seconds)` = a ring over its head that runs out, `ring(figure, nil)` = away; want `frozen`; moment `frozen` |
-| `lay` | `how = "heater", at` | it sits in front of the heater for 3.5 s, then walks back |
+| `frozen` | `id, seconds` | figure `frozen(1)`; `signs:ring(figure, seconds)` = a ring over its head that runs out, 2.3 studs and never below 38 px (until 2026-12-25 only the stand-in signs had it), `ring(figure, nil)` = away; want `frozen` = the patch with the snowflake; moment `frozen` |
+| `thawing` | `id, k, n` | twice a second while something warms it: `k` 0 to 1, `n` = how many warm things. The figure gets its colour back with `k` |
 | `thaw` | `id, by?` or `id, late = true, caught = { id }` | in time: `frozen(0.4)`, after 2 s `frozen(0)`. Late: `sniffle(true)` for it and up to two neighbours |
 | `sneeze` | `id` | every 9 to 16 s |
+In `state.riders`: `frozen`, `iced`, `thaw`.
+
+### A fake that nobody finds (`bold`, `Sim/Bold`), and what gives it away (`tells`, `Sim/Tells`)
+From trip 3 on a fake climbs one step with each mischief, about every 12 s: a lamp, the kid beside it, the front. In a quarter of the cases it is one of the old pranks instead, and trips 1 and 2 only have those. A thing turns into a kid before it walks. In the storm (`caught`) it goes back to its seat.
+| Message | Data | Draw |
+|---|---|---|
+| `bold` | `step = "lamp", n, seconds` | this lamp stutters; then the usual `lamp`. With `off`: somebody caught it, the lamp stays on |
+| `bold` | `step = "scare", id?, at, to, seconds` | it whispers to the kid beside it, everybody near looks there; then `want scared`. Without `id` it is a thing |
+| `bold` | `step = "front", id, what, way, seconds` | gets up and walks `way` backwards to the `wheel` or the `door` |
+| `bold` | `step = "front", id, what, at, on = true` | it is there. `wheel`: nobody can drive. `door`: the door stays shut and a stop does not begin, but its clock waits. `state.bold` is the same table |
+| `bold` | `step = "front", id, off = true, seat?` | gone; with `seat` it walks back |
+| `slip` | `id, sign, seconds` | a small mistake: `feeler` on trips 1 to 5, `patch` and `tail` in turn on 6 to 10, none later. Never on a kid |
+Job: `grab:<id>` as always, within 7 of where it stands. `mischief` has two more words, `lamp` and `scare`.
+
+### Cold or sick (`ail`, `Sim/Ail`)
+From trip 6 on 4 of 10 kids that shiver are not `cold` but `sick`. Over both hangs the patch `shiver`; in the sentence they say half of them only shiver. In a draught it is always cold. Jobs: `medicine` (take, or put back) within 5 of `BusPlan.MEDICINE`, then `kid:<id>`.
+| | You see | Helps |
+|---|---|---|
+| `cold` | blue nose with a frozen drop, clouds of breath, rubs its arms | blanket |
+| `sick` | two red cheeks, no breath, hangs to one side, paws on its belly, coughs | item `medicine` |
+| Message | Data | Draw |
+|---|---|---|
+| `ail` | `id, item, by, seconds = 5` | the wrong thing: it is offended, mood -0.12, nothing helps for 5 s; its own clock waits and has at least 14 s left. A blanket stays in your paws |
+| `care` | `id, item = "medicine", by` | it helped |
+
+Seat heating is a third way for a cold one. It does nothing for a sick one, so a kid that still shivers in a warm row is sick.
+
+### Two problems that want opposite things (`clash`, `Sim/Clash`)
+From trip 7 on 7 of 10 Tappers and fires bring a wish of a kid with them, together with their sign. No message of its own: it is a `danger` and a `want`.
+| Danger | Wish | Why not both the plain way | The clever answer |
+|---|---|---|---|
+| Tapper | the kid beside his window is `hot` | he goes when the curtain is shut, and behind a shut curtain a window cools nobody (true on every trip) | the window across the aisle |
+| fire | the kid nearest to the machine is `thirsty` | after the foam no cocoa for 10 s, and none while it burns | a full mug taken out during the sign, or `kind:fire`, the burnt one |
+The danger ends 14 s (Tapper) or 18 s (fire) after its sign, the kid gives up after 30 s.
+
+### The control panel (`panel` `silly` `lock` `loose` `rover`, in `Sim/Panel` and so on)
+New things come one a trip (`Tune.*_FROM`): heating 2, window motor 4, fuse 5, red button 8, wheel lock 9, things that roll 10, the bored kid 11, a fake at the switches 12. They skip 3, 6 and 7, where `bold`, `ail` and `clash` begin. `Sim/Dash` is the layout of the switches and the camera of leaning in; the model (`Inside/Switches`) and the specs both read it. Four covers on it are free for headlights, wipers, door and radio.
+
+| Job | How | Where, within |
+|---|---|---|
+| `row:<1-5>` | use: heating of row A to E on or off | PANEL, 4, at most every 0.2 s |
+| `shut` | use: the motor shuts every open window in 4 s, then rests for 40 s | PANEL, 4 |
+| `red` | use | PANEL, 4 |
+| `lock` | use, only at the wheel: lock it, or let go | PANEL, 4 |
+| `lean:1`, `lean:0` | use: I bend over the switches. Only for the eyes of the others | PANEL, 4 |
+| `fuse` | hold 3 s, two of them 1.5 s | FUSE, 5 |
+| `pick:<id>`, then `own:<rider>` | use: pick a thing up, give it back to its owner | 4, then 5 |
+| `paw:<rider>` | use: take the bored kid by the paw, walk it to its seat | 4 |
+
+| Message | Data | Draw |
+|---|---|---|
+| `panel` | `rows: { bool }, motor, rest, out, power, used, heat, windows, red, lock` | the whole board after every change. `heat windows red lock` = this switch is there on this trip |
+| `fuse` | `out, by?` | all lamps and switches dark, or back. What was on comes back on, the one that was too much does not |
+| `care` | `id, item = "heat"` | a cold kid is warm. `item = "own"`: it has its thing back |
+| `fiddle` | `id, step: "go" "press" "back", row?, on?` | a fake sneaks to the panel, bent over. A bold one at the wheel or the door sends only `press` |
+| `silly` | `what?: "bounce" "tune" "colours" "sneeze", seconds?, by?, id?` | the red button. Without `what`: over now. `id` = a kid pressed it |
+| `lock` | `seconds, by?` or `left = 3` | the wheel holds; `left`: three seconds more; `seconds = 0`: over |
+| `roll` | `id, what: "lunchbox" "satchel" "mug", owner, at, from?` | lies in the aisle. `sat` with `on = id`: somebody stumbled over it |
+| `rolled` | `id` | it is gone from the floor |
+| `rover` | `id, step: "go" "reach" "press" "back" "led" "home", seconds?` | the bored kid, upright and slow, a paw out. A fake runs bent over |
+| `lean` | `user, on` | the friend bends forward, paw at the switches |
+
+In `state`: `panel`, `leans: { user }`, `fiddler`, `silly { what, seconds }`, `lock { seconds, by }`, `loose: { {id, what, owner, at} }`, `rover { id, step, at }`.
+Leaning in is only a camera of one's own: `Panel/Lean` asks `Rig` for it and gives it back when anything in `ENDS` happens (`src/client/Panel/init.luau`).
 
 ### The needle and the gas stations (`petrol`, `Sim/Petrol`)
 **Not `leg.exit`, as written above: the bus stands in the phase `trouble` with `work.id = "petrol"`.** Trips 1 to 3 full; trip 4 begins with 35; one trip uses 40. From trip 4 two stations a trip, at 0.72 of a leg without a wave. The sign comes 8 s before. Steer right (x above 0.5) for 1 s in the last 4 s. An empty tank coughs along at 18 studs a second and turns in by itself.
@@ -382,7 +457,7 @@ From trip 2: the same kid forgotten twice stands at the door.
 |---|---|---|
 | `packs` | `id, on, how?, by?` | on: bag and cap, walks to the door, figure `packed(true)`. off: back to its seat |
 | `walker` | `id, step, at?` | `off`: it trudges along the curb at `at` studs of this leg; `in`: hops in; `missed`; `waits`: stands offended at the next stop and gets on |
-Job `stay:<id>`: `hold` for 2 s with empty paws, or `use` with a cocoa. Beside the walker: x above 0.45 and slower than 26. One at a time, nobody is ever lost.
+Job `stay:<id>`: `hold` for 2 s; with empty paws you then have it by the paw and walk it back to its seat. Or `use` with a cocoa. Beside the walker: x above 0.45 and slower than 26. One at a time, nobody is ever lost.
 
 ## Who owns what
 Only touch your own folders. Edits elsewhere: write the line you need in your report.

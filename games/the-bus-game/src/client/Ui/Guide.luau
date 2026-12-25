@@ -5,6 +5,7 @@ seen[id] = how often this step was taken. After two times it is not shown again.
   Guide.urgent(state, now, Places, user?, loose?) -> { { id, at, k } }           at most three, the shortest time first; k = 1 to 0.
 user = me: that I lie on the floor myself is no news. loose: an alien is being chased through the bus ]]
 local Guide = {}
+Guide.VAGUE_FROM = 6 -- Tune.AIL_FROM: from this trip on nobody says why a kid shivers
 Guide.TIMES = 2
 -- where the trip stands still until somebody does it: always said
 local ALWAYS: { [string]: boolean } = {
@@ -88,6 +89,10 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		end
 		return nil
 	end
+	-- a fake at the wheel or in the door stops everything else
+	if state.bold and state.bold.on then
+		add("job_grab_alien", if state.bold.what == "wheel" then P.DRIVER.Position else P.IN)
+	end
 	-- somebody lies on the floor
 	for _, m in state.crew do
 		if m.user ~= user and m.curled then
@@ -102,16 +107,16 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			add("job_hang_blanket", P.BLANKETS.Position)
 		end
 	end
-	-- a kid stiff with cold: to the heater. Too late: out with the block of ice
+	-- a kid stiff with cold, or a block of ice already: a blanket or a cocoa for it. The driver has the switch of its row
 	if state.phase ~= "workshop" and (not driving or #state.crew == 1) then
 		for _, r in state.riders do
-			if (r.iced or r.want == "frozen") and (not r.arms or r.arms == user) then
-				local seat = P.SEATS[r.seat].at.Position
-				if r.iced then
-					add("job_ice", if r.arms then P.DOOR.Position else seat)
-				else
-					add("job_frozen", if r.arms then P.BLANKETS.Position else seat)
-				end
+			if r.iced or r.want == "frozen" then
+				local warm = me.item == "blanket" or me.item == "cocoa"
+				local at = if warm
+					then P.SEATS[r.seat].at.Position
+					elseif driving then P.PANEL.Position
+					else P.BLANKETS.Position
+				add(if r.iced then "job_ice" else "job_frozen", at)
 				break
 			end
 		end
@@ -125,7 +130,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			if r.up and r.want == "asleep" and not r.arms then
 				add("job_wake", P.SEATS[r.seat].at.Position)
 				break
-			elseif r.up and (r.woke or r.arms) and (not r.arms or r.arms == user) then
+			elseif r.up and (r.woke or r.arms) and (not r.arms or r.arms == user or r.friend == user) then
 				add("job_carry", if r.arms then P.FRONT_DOOR.Position else P.SEATS[r.seat].at.Position)
 				break
 			end
@@ -144,11 +149,16 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 				add("job_sit_beside", at)
 			elseif r.want == "fight" then
 				add("act_break_fight", at)
-			elseif r.want == "cold" then
+			elseif r.want == "cold" and (not plan or (plan.trip or 1) < Guide.VAGUE_FROM) then
 				add("job_blanket", if me.item == "blanket" then at else P.BLANKETS.Position)
 			elseif r.want == "hot" then
 				local seat = P.SEATS[r.seat]
-				add("act_window_open", P.WINDOWS[seat.row + (if seat.side == "L" then 0 else 5)].at.Position)
+				local n = seat.row + (if seat.side == "L" then 0 else 5)
+				local danger = state.danger
+				if state.windows and state.windows[n].curtain or danger and danger.id == "tapper" and danger.n == n then
+					n = if n > 5 then n - 5 else n + 5 -- the one across the aisle does it, too
+				end
+				add("act_window_open", P.WINDOWS[n].at.Position)
 			elseif r.want == "thirsty" then
 				add("job_cocoa", if me.item == "cocoa" then at else P.TEA.Position)
 			end
@@ -264,7 +274,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		else
 			addRiderWishes()
 		end
-		if not state.driver and #list == 0 then
+		if not state.driver and #list == 0 and (not state.lock or state.lock.soon) then
 			add("job_nobody_drives", P.DRIVER.Position)
 		end
 	end
@@ -289,6 +299,8 @@ Guide.SECONDS = {
 	urg_complain = 14,
 	urg_leaving = 3,
 	urg_aloft = 14,
+	urg_fuse = 20,
+	urg_lock = 3,
 }
 local since: { [string]: number } = {}
 function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boolean?): { Alarm }
@@ -333,7 +345,7 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		if state.tells then
 			add("urg_complain", "tells", state.tells.at, state.tells.since)
 		end
-		if loose then
+		if loose or state.bold and state.bold.on then
 			add("urg_alien_loose", "loose", nil)
 		end
 		if state.water == "dive" or state.dives then
@@ -353,6 +365,12 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 				add("urg_aloft", "aloft" .. r.rider.id, P.SEATS[r.seat].at.Position)
 				break
 			end
+		end
+		if state.panel and state.panel.out then
+			add("urg_fuse", "fuse", P.FUSE.Position)
+		end
+		if state.lock and state.lock.soon and not state.driver then
+			add("urg_lock", "lock", P.DRIVER.Position)
 		end
 		if #state.leaks > 0 then
 			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])

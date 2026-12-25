@@ -9,15 +9,23 @@ Tune.LEAD_MOST = 120
 Tune.GAIN = 0.35 -- a second at full speed
 -- how fast the storm itself comes, a second, whatever the bus does. A stage begins gently and ends in the big storm; the
 -- second one has more to do in it, so its numbers are smaller. From trip 11 on the second list again, a little faster each time
-Tune.PACE = { -0.06, -0.1, -0.16, -0.22, -0.18, -0.17, -0.11, -0.12, -0.1, -0.11 }
-Tune.PACE_CREW = { { 0.3, 0.95, 0.75, 0.85 }, { 0.15, 0.9, 0.65, 0.7 } } -- what makes 1, 2, 3 and 4 players equal, in the first stage and later
+Tune.PACE = { -0.06, -0.1, -0.3, -0.42, -0.38, -0.27, -0.23, -0.24, -0.23, -0.24 }
+-- what makes 1, 2, 3 and 4 players equal, a row for each stage of five trips, the last one for all that follow
+Tune.PACE_CREW = {
+	{ 0.7, 1.02, 1.2, 1.25 },
+	{ 0.63, 1.2, 1.47, 1.7 },
+	{ 0.53, 1.15, 1.43, 1.62 },
+	{ 0.44, 0.83, 1.05, 1.1 },
+	{ 0.35, 1, 1.33, 1.5 },
+}
 Tune.PACE_MORE = 0.01 -- with every stage after the second ...
 Tune.PACE_MOST = 0.06 -- ... up to this. Then a careful pair still has a chance
 Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others
 function Tune.pace(trip: number, players: number, carried: number): number
 	local late = math.max(0, (trip - 6) // 5)
 	local base = Tune.PACE[if trip <= 10 then trip else (trip - 6) % 5 + 6]
-	return base * Tune.PACE_CREW[if trip <= 5 then 1 else 2][math.clamp(players, 1, 4)] * Tune.CARRIED ^ carried
+	local row = Tune.PACE_CREW[math.min((trip - 1) // 5 + 1, #Tune.PACE_CREW)]
+	return base * row[math.clamp(players, 1, 4)] * Tune.CARRIED ^ carried
 		- math.min(Tune.PACE_MOST, late * Tune.PACE_MORE)
 end
 Tune.SLOW = -0.6 -- a second with the pedal held
@@ -79,7 +87,7 @@ Tune.LIGHT_BACK = 8 -- switched off: it goes on again by itself
 -- ---------------------------------------------------------------- the storm has you
 Tune.CAUGHT = 60
 -- small jobs until the bus is out again: the first time in a run, the second, the third. From then on two more each time
-Tune.JOBS = { { 10, 15, 18 }, { 20, 33, 35 }, { 31, 50, 54 }, { 45, 69, 75 } }
+Tune.JOBS = { { 10, 15, 19 }, { 20, 33, 39 }, { 31, 50, 62 }, { 45, 69, 85 } }
 function Tune.jobs(players: number, before: number): number
 	local list = Tune.JOBS[math.clamp(players, 1, 4)]
 	return (list[before + 1] or list[3]) + 2 * math.max(0, before - 2)
@@ -89,7 +97,7 @@ end
 Tune.CHORES = { 0, 2, 4, 6 } -- windows to shut and puddles to mop, for 1 to 4 players
 
 -- ---------------------------------------------------------------- wishes
-Tune.WANT = { 14, 4.6, 3.0, 2.2 } -- seconds between two, for 1 to 4 active players (throttled by Job Director)
+Tune.WANT = { 22, 4.6, 3.0, 2.2 } -- seconds between two, for 1 to 4 active players (throttled by Job Director)
 Tune.WAVE_WANT = { 26, 11, 4, 2.4 } -- and in the storm wave, where one drives and one stands in the door
 Tune.WAIT = 30 -- so long a kid waits
 Tune.GIVE_UP = -0.3
@@ -98,14 +106,31 @@ Tune.HAPPY = 0.6 -- from this mood on it pays more and is quiet
 Tune.ASLEEP = 0.2 -- so many are asleep when their stop comes
 Tune.ASLEEP_LAST = 0.14 -- ... and at Lantern House
 Tune.ASLEEP_MOST = 2 -- never more at one stop: two sleepers, two helpers
-Tune.CARRY_WALK = 12 -- studs a second with a kid in your arms
+Tune.CARRY_WALK = 12 -- studs a second with a kid by the paw. With a friend at the other paw: Tune.PAWS.WALK
 Tune.SHORT = 15 -- a road shorter than this only leads to the next street: no petrol station, nothing breaks there
 Tune.CARRY_TIME = 14 -- so many seconds longer the bus waits for each of them: nudge, take its hand, walk to the door
 Tune.CARRY_COURAGE = 10 -- it held your ear all the way
-Tune.FETCH = 16 -- nobody carried it: so long after the stop Albert Doyle comes for it himself
+Tune.FETCH = 16 -- nobody walked it out: so long after the stop Albert Doyle comes for it himself
 Tune.SIT = 2 -- hold: scared, fight
 Tune.WAKE = 1 -- hold: nudge a sleeper at its own stop
 Tune.WOKEN = 0.1 -- it is a little cross about that, until it is at its door
+-- a friend at the other paw, two kids at once, the packed bag (Sim/Paws)
+Tune.PAWS = {
+	WALK = 15, -- studs a second with a friend at the other paw. The crew walks 16
+	REACH = 5, -- studs from whoever leads it to whoever wants the other paw
+	FAR = 9, -- further apart than this the friend's paw slips out
+	GAP = 0.3, -- seconds between two paws one player takes
+	BRAVE = 5, -- for both, once for each kid ...
+	BRAVE_AFTER = 8, -- ... after so many studs together
+	SWING_FIRST = 3, -- studs together on the pavement: it is only 14 from the step to a door ...
+	SWING = 14, -- ... and then again
+	SWING_LONG = 1.1, -- seconds
+	HOME_MOOD = 0.1, -- the one with the bag, walked back to its seat
+}
+-- each help works alone, both together are fast (Sim/Both)
+Tune.BOTH = {
+	HOSE = 2.2, -- seconds a friend at the hose would need. With SPRAY together about half
+}
 
 -- ---------------------------------------------------------------- the few blankets and the drying rack
 Tune.DAMP_FROM = 3 -- trip. Before that the pile is always dry and never empty
@@ -194,8 +219,47 @@ Tune.FROZEN_FROM = 3 -- from this trip on one kid may get stiff with cold in the
 Tune.FROZEN = 0.5 -- ... in so many waves
 Tune.ICE_CHILL = 0.008 -- how fast the mood sinks beside a block of ice, per second
 Tune.ICE_FINE = 15 -- coins, when the boss sees one
-Tune.FROZEN_TIME = 25 -- seconds to the heater
+Tune.FROZEN_TIME = 25 -- seconds on the clock over its head
+Tune.THAW = 10 -- seconds with one warm thing (its row, or a blanket or cocoa), half of it with both
+Tune.THAW_ICE = 2 -- so much longer for a block of ice
 Tune.TAP_SONG = 9 -- a Tapper who is a friend taps the song for so long
+
+-- ---------------------------------------------------------------- the control panel (Sim/Panel, Silly, Lock, Loose, Rover)
+-- one new thing a trip. Trips 1 and 2 stay calm: the heating of trip 2 can neither get too hot nor blow a fuse
+Tune.HEAT_FROM = 2
+Tune.MOTOR_FROM = 4
+Tune.FUSE_FROM = 5 -- before that a fourth switch only clicks and stays off
+Tune.RED_FROM = 8
+Tune.LOCK_FROM = 9
+Tune.LOOSE_FROM = 10
+Tune.ROVER_FROM = 11
+Tune.FIDDLE_FROM = 12
+Tune.PRESS_GAP = 0.2 -- seconds between two presses of one player
+Tune.POWER, Tune.POWER_MORE = 3, 4 -- lamps, without and with the part "fuse4"
+Tune.HEAT_UP, Tune.HEAT_DOWN = 3, 10 -- seconds until a row is warm, and cold again
+Tune.HEAT_CARE = 8 -- seconds a cold kid needs in a warm row. A blanket helps at once
+Tune.HEAT_NEED = 20 -- so long a warm row that nobody needs is pleasant, then its kids begin to sweat ...
+Tune.HEAT_SWEAT = 8 -- ... one every so many seconds
+Tune.HEAT_COOL = 7 -- seconds after switching off until a sweating kid is fine again. An open window helps at once
+Tune.MOTOR = 4 -- seconds the window motor runs and takes power
+Tune.MOTOR_REST = 40 -- then it has to cool down: until then by hand
+Tune.FUSE_FIX = 3 -- seconds at the fuse box, half for two
+Tune.SILLY = { bounce = 2.6, tune = 3.2, colours = 5, sneeze = 3 } -- what the red button does, and for how long
+Tune.SILLY_AFTER_LEVER = 8 -- not so long after the lever
+Tune.FIDDLE = 0.6 -- how often a fake goes to the panel instead of doing something else
+Tune.LOCK = 10 -- seconds the locked wheel holds the bus straight ...
+Tune.LOCK_LEAST = 7 -- ... and it only locks when at least so many are clear ahead
+Tune.LOCK_WARN = 3
+Tune.LOCK_AGAIN = 15 -- seconds of rest after it
+Tune.LOOSE_MOST = 3
+Tune.LOOSE_GAP = 16 -- seconds between two things that roll into the aisle
+Tune.LOOSE_NEAR = 1.2 -- studs: whoever steps on it stumbles ...
+Tune.LOOSE_TRIP = 0.9 -- ... for so long
+Tune.LOOSE_MOOD = 0.1
+Tune.SWERVE = 0.8 -- lanes across within a moment: that is steering hard
+Tune.ROVER = 0.6 -- how often a kid gets up on a road that has time for it
+Tune.ROVER_WAIT = 6 -- seconds it looks at the red button before it presses
+Tune.ROVER_MOOD = 0.12
 
 -- ---------------------------------------------------------------- the kid in the costume
 Tune.THIEF_FROM = 3 -- on trip 3 always ...
@@ -269,7 +333,7 @@ Tune.FOAM_BACK = 20 -- seconds on its hook until it is full
 Tune.SPRAY = 2
 
 -- ---------------------------------------------------------------- boat leaks and duo synergies (Rule 1, 2, 3, 7)
-Tune.LEAK_EVERY = 14 -- seconds between hull leaks while afloat (throttled by Job Director)
+Tune.LEAK_EVERY = { 60, 14, 14, 14 } -- seconds between hull leaks while afloat, for 1 to 4 players: alone the bus stands for each one
 Tune.LEAK_FIX = 2.4 -- seconds to cork a leak alone; half when the driver holds the boat steady
 Tune.LEAK_SPILL = 18 -- seconds before an uncorked leak puddles the floor
 Tune.STEADY_POUR = 1.8 -- mug fills faster when the driver holds steady on the road (3.0 s alone/parked)
@@ -286,7 +350,7 @@ Tune.LANTERN = 10 -- so long it looks for the light, then it takes a lamp
 
 -- ---------------------------------------------------------------- the air (trips 16 to 20, Sim/Air)
 Tune.ALOFT_FIRST = 5 -- seconds on a road through the air until the first kid floats up
-Tune.ALOFT_EVERY = { 28, 15, 11, 11 } -- and until the next one, for 1 to 4 active players: alone you have to let go of the wheel
+Tune.ALOFT_EVERY = { 28, 15, 12, 13 } -- and until the next one, for 1 to 4 active players: alone you have to let go of the wheel
 Tune.ALOFT_LONG = 14 -- so long it hangs under the ceiling, then it drops into its seat, frightened
 Tune.ALOFT_MOOD = 0.01 -- a second
 Tune.TUG = 0.9 -- one short hold and it sits again
@@ -294,6 +358,35 @@ Tune.MEND = 5 -- seconds for one of the three things on the broken bus
 Tune.MEND_SELF = 15 -- the fakes fix one by themselves in this time
 Tune.WRECK_BOARDS = 5
 Tune.WRECK_FLIES = 9
+
+-- ---------------------------------------------------------------- harder in a fun way (docs/decisions-trouble.md, 2026-12-25)
+-- a fake nobody finds gets bolder with every mischief (Sim/Bold)
+Tune.BOLD_FROM = 3 -- trip
+Tune.BOLD_PRANK = 0.25 -- so often it is one of the old pranks instead, and the next step comes after half the time
+Tune.BOLD_EVERY = 12 -- seconds from one step to the next. What it had dared stays dared when it gets away and hides again
+Tune.BOLD_SIGN = 5 -- the lamp flickers, or it whispers to its neighbour, so long before it happens
+Tune.BOLD_WALK = 4.5 -- seconds at least from its seat to the front
+Tune.BOLD_NEAR = 9 -- studs to the lamp and to the kid beside it
+Tune.BOLD_LEFT = 9 -- not when the next stop is nearer than this, in seconds
+-- what gives it away while it sits there (Sim/Tells): plain at first, then small, then nothing
+Tune.TELL_FIRST = 7 -- seconds after it has sat down
+Tune.TELLS = {
+	{ till = 5, signs = { { id = "feeler", every = 16, seconds = 4 } } },
+	{ till = 10, signs = { { id = "patch", every = 20, seconds = 3 }, { id = "tail", every = 20, seconds = 3 } } },
+} :: { { till: number, signs: { { id: string, every: number, seconds: number } } } }
+-- cold or sick (Sim/Ail)
+Tune.AIL_FROM = 6 -- trip
+Tune.SICK = 0.4 -- of the kids that shiver
+Tune.WORSE = 5 -- seconds after the wrong thing in which nothing helps
+Tune.WORSE_MOOD = 0.12
+Tune.WORSE_LEFT = 14 -- ... and at least so long until it gives up
+-- two problems that want opposite things (Sim/Clash)
+Tune.CLASH_FROM = 7 -- trip. By then everybody has met the Tapper and the fire alone
+Tune.CLASH = 0.7 -- of the Tappers and the fires after that
+Tune.CLASH_LEAD = 5 -- seconds on the storm for whoever gets both right
+Tune.CLASH_FOAM = 10 -- seconds without cocoa after the foam
+-- before this trip nobody of these kinds is a copy, so that you learn what is normal for them
+Tune.FAKES_FROM = { goldfish = 13, pufferfish = 13, seahorse = 13 } :: { [string]: number }
 
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }

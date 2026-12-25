@@ -392,6 +392,11 @@ function Figure.rightHand(self: any): Vector3
 	return if rightSide and rightSide.tip then rightSide.tip else self:grip().Position
 end
 
+function Figure.leftHand(self: any): Vector3
+	local leftSide = self.side and self.side[1]
+	return if leftSide and leftSide.tip then leftSide.tip else self:grip().Position
+end
+
 -- ---------------------------------------------------------------- the poses: where the two paws want to be, in body space
 type Hand = { at: Vector3, pole: Vector3, turn: CFrame }
 local function mirror(s: number, x: number, y: number, z: number): Vector3
@@ -445,10 +450,17 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 		o.gripL, o.gripR = true, true
 		o.lean, o.look, o.tilt = 0.07, -0.12, -0.06
 	elseif how == "kid" or how == "alien" then
-		-- Holding hands: right paw reaches down and out to hold the kid or fake's paw while walking beside them
+		-- Holding hands: the paw on that side reaches down and out to hold the kid or fake's paw while walking beside them
 		local swingY = sin(ph) * 0.08 * walk
-		R.at, R.pole = v3(1.52 * wide, 1.94 + swingY, -0.44), v3(1, -0.35, 0.5)
-		o.gripR = true
+		local leads = if how == "kid" then self.leads else nil
+		if leads ~= "left" then
+			R.at, R.pole = v3(1.52 * wide, 1.94 + swingY, -0.44), v3(1, -0.35, 0.5)
+			o.gripR = true
+		end
+		if leads == "left" or leads == "both" then
+			L.at, L.pole = v3(-1.52 * wide, 1.94 - swingY, -0.44), v3(-1, -0.35, 0.5)
+			o.gripL = true
+		end
 		if how == "alien" then
 			-- the fake wriggles and tugs back
 			o.lean, o.brow = -0.12, 0.45
@@ -580,6 +592,14 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 			local to = at or v3(0.4, 2, -1.7)
 			R.at, R.pole = to + v3(0.3, 0.35 + sin(t * 5) * 0.1, 0.1), v3(1, 0.4, 0.4)
 			L.at, L.pole = to + v3(-0.5, -0.2, 0.2), v3(-1, -0.2, 0.4)
+		elseif kind == "panel" then
+			-- bends over to the switches, one paw at them. The other one stays where it was: on the wheel, if it drives
+			local to = at or v3(1, 2.6, -3)
+			local from = v3(wide, 3.05, -0.2)
+			local far = to - from
+			R.at = from + far.Unit * (math.min(far.Magnitude, 2) + sin(t * 3.4) * 0.07) + v3(sin(t * 1.7) * 0.1, 0, 0)
+			R.pole = v3(1, -0.3, 0.4)
+			o.lean, o.look, o.yaw = -0.36, -0.2, clamp(-to.X * 0.12, -0.35, 0.35)
 		elseif kind == "leak" then
 			local k = abs(sin(t * 8))
 			o.lean, o.squat = -0.3, 0.6

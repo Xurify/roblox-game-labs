@@ -119,6 +119,7 @@ function on.phase(state, d)
 		state.danger, state.packer, state.walker, state.station = nil, nil, nil, nil
 		state.exposed, state.leaks, state.broken, state.work, state.wreck = {}, {}, nil, nil, nil
 		state.boxOpen = false
+		state.bold = nil
 	end
 end
 -- storm wave and floor leaks
@@ -218,17 +219,30 @@ function on.carry(state, d)
 		end
 	end
 end
--- in somebody's arms and out of them again
+-- a fake walks to the front, or is there
+function on.bold(state, d)
+	if d.step == "front" then
+		state.bold = if d.off then nil else { step = "front", id = d.id, what = d.what, at = d.at, on = d.on }
+	end
+end
+-- by somebody's paw, and let go again
 function on.lift(state, d)
 	local r = rider(state, d.id)
 	if r then
-		r.arms = d.by
+		r.arms, r.friend, r.side = d.by, nil, d.side
+	end
+end
+-- a friend has its other paw, or lets go of it
+function on.paw(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.friend = d.by
 	end
 end
 function on.lay(state, d)
 	local r = rider(state, d.id)
 	if r then
-		r.arms = nil
+		r.arms, r.friend, r.side = nil, nil, nil
 		if d.how ~= "seat" then
 			r.want, r.woke = nil, nil
 		end
@@ -245,6 +259,51 @@ function on.thaw(state, d)
 	if r then
 		r.frozen, r.iced = nil, d.late == true
 		r.want = if r.iced then r.want else nil
+	end
+end
+-- the control panel, and what else came with it
+function on.panel(state, d)
+	state.panel = d
+end
+function on.lean(state, d)
+	state.leans = state.leans or {}
+	local i = table.find(state.leans, d.user)
+	if d.on and not i then
+		table.insert(state.leans, d.user)
+	elseif not d.on and i then
+		table.remove(state.leans, i)
+	end
+end
+function on.silly(state, d)
+	state.silly = if d.what then { what = d.what, seconds = d.seconds } else nil
+end
+function on.lock(state, d)
+	if d.left then
+		state.lock = { seconds = d.left, by = state.lock and state.lock.by, soon = true }
+	else
+		state.lock = if d.seconds > 0 then { seconds = d.seconds, by = d.by } else nil
+	end
+end
+function on.rolled(state, d)
+	for i, x in state.loose or {} do
+		if x.id == d.id then
+			table.remove(state.loose, i)
+			break
+		end
+	end
+end
+function on.roll(state, d)
+	state.loose = state.loose or {}
+	on.rolled(state, d)
+	table.insert(state.loose, { id = d.id, what = d.what, owner = d.owner, at = d.at })
+end
+function on.rover(state, d)
+	state.rover = if d.step == "home" then nil else { id = d.id, step = d.step }
+end
+function on.thawing(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.thaw = d.k
 	end
 end
 -- a kid that packs its bag, and one that walks beside the road
@@ -269,7 +328,6 @@ function on.off(state, d)
 		state.loo = nil
 	end
 end
-on.toss = on.off
 -- the little house at the gas station
 function on.loo(state, d)
 	if d.back then
@@ -279,7 +337,7 @@ function on.loo(state, d)
 	end
 end
 function on.danger(state, d)
-	state.danger = if d.step == "gone" then nil else { id = d.id, step = d.step, kind = d.kind, kid = d.kid }
+	state.danger = if d.step == "gone" then nil else { id = d.id, step = d.step, kind = d.kind, kid = d.kid, n = d.n }
 end
 function on.leak(state, d)
 	state.leaks = state.leaks or {}
@@ -350,6 +408,7 @@ function after.off(state, d)
 	end
 end
 after.toss = after.off
+after.plop = after.off -- out of its disguise it sits nowhere any more
 function after.change(state, d)
 	for i, seated in state.riders do
 		if seated.rider.id == d.id then
