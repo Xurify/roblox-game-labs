@@ -385,7 +385,18 @@ function Dress.bag(b: Mesh.Builder, c: Color3, flap: Color3)
 end
 
 -- ---------------------------------------------------------------- the marks of the homes, all in one picture of 4 x 4
-local CELL: { [string]: number } = { lantern = 1, carrot = 2, apple = 3, star = 4, candle = 5, anchor = 6 }
+local CELL: { [string]: number } = {
+	lantern = 1,
+	carrot = 2,
+	apple = 3,
+	star = 4,
+	candle = 5,
+	anchor = 6,
+	bell = 7,
+	cheese = 8,
+	moon = 9,
+	leaf = 10,
+}
 local cream = hex("FFF6E0")
 local function seg(x: number, y: number, ax: number, ay: number, bx: number, by: number): number
 	local vx, vy = bx - ax, by - ay
@@ -457,6 +468,40 @@ local DRAW: { [number]: (x: number, y: number) -> (number, Color3) } = {
 			if y < -0.12 then abs(sqrt(x * x + (y + 0.12) ^ 2) - 0.56) else 1
 		) - 0.095
 		return d, hex("2F6F92")
+	end,
+	function(x, y) -- bell
+		local k = clamp((0.6 - y) / 1.0, 0, 1)
+		local body = math.max((abs(x) - 0.26 - 0.3 * k ^ 2.2) * 0.85, y - 0.56 + x * x * 0.9, -0.42 - y)
+		local clap = sqrt(x * x + (y + 0.52) ^ 2) - 0.16
+		local ring = abs(sqrt(x * x + (y - 0.64) ^ 2) - 0.12) - 0.05
+		if clap < body and clap < ring then
+			return clap, hex("B4562E")
+		end
+		return math.min(body, ring), if abs(y + 0.2) < 0.045 then hex("C77F24") else hex("F2B53C")
+	end,
+	function(x, y) -- cheese
+		local top = math.max(y - 0.46 + (0.62 - x) * 0.42, -0.08 - y, abs(x) - 0.7)
+		local side = Paint.roundBox(x, y + 0.3, 0.7, 0.26, 0.05)
+		for _, h in { { -0.34, -0.32, 0.12 }, { 0.12, -0.24, 0.09 }, { 0.44, -0.4, 0.11 } } do
+			if (x - h[1]) ^ 2 + (y - h[2]) ^ 2 < h[3] ^ 2 then
+				return side, hex("C98A2B")
+			end
+		end
+		return math.min(top, side), if side < top then hex("F2B940") else hex("FBD97A")
+	end,
+	function(x, y) -- moon
+		local ball = sqrt((x + 0.04) ^ 2 + y * y) - 0.68
+		local bite = 0.56 - sqrt((x - 0.32) ^ 2 + (y - 0.14) ^ 2)
+		return math.max(ball, bite), hex("F4C64E")
+	end,
+	function(x, y) -- leaf
+		local u, w = (x + y) * 0.707, (x - y) * 0.707 -- along the vein, across it
+		local blade = math.max(sqrt(u * u + (w - 0.42) ^ 2), sqrt(u * u + (w + 0.42) ^ 2)) - 0.86
+		local stem = seg(x, y, -0.4, -0.4, -0.72, -0.7) - 0.06
+		if stem < blade then
+			return stem, hex("3F7A3C")
+		end
+		return blade, if abs(w) < 0.04 then hex("3F7A3C") else hex("6DB357")
 	end,
 }
 local atlas: Content? = nil

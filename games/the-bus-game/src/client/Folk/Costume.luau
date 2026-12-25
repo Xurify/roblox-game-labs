@@ -40,6 +40,19 @@ local PUSH: { [string]: (list: { Shape.Bump }) -> () } = {
 		table.insert(list, Shape.bump(0, -0.2, -0.98, 0.2, 0.035))
 		table.insert(list, Shape.bump(0, 1, 0, 0.12, 0.018))
 	end,
+	cat = function(list)
+		Shape.pair(list, 0.62, 0.76, -0.05, 0.17, 0.012)
+	end,
+	mouse = function(list)
+		Shape.pair(list, 0.8, 0.6, 0.05, 0.26, 0.03)
+	end,
+	owl = function(list)
+		Shape.pair(list, 0.55, 0.82, 0.02, 0.11, 0.009)
+		table.insert(list, Shape.bump(0, -0.12, -1, 0.1, 0.012))
+	end,
+	frog = function(list)
+		Shape.pair(list, 0.5, 0.8, -0.3, 0.2, 0.03)
+	end,
 	duckling = function(list)
 		table.insert(list, Shape.bump(0, -0.16, -1, 0.24, 0.045))
 		table.insert(list, Shape.bump(0.06, 1, -0.1, 0.13, 0.012))
