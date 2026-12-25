@@ -558,18 +558,55 @@ function Doll.dress(model: Model): boolean
 			c.Color = (plain :: Color3):Lerp(WOOD, 0.2)
 		end
 	end
+	-- A jacket or skirt that is a real thing (layered clothing) keeps the shape of your own body: under it the wood is as
+	-- slim as you are, and the shirt nobody sees on you is not painted on
+	local over = { top = false, legs = false }
+	for _, a in model:GetChildren() do
+		if a:IsA("Accessory") and a:FindFirstChildWhichIsA("WrapLayer", true) then
+			local kind = a.AccessoryType
+			if
+				kind == Enum.AccessoryType.Shirt
+				or kind == Enum.AccessoryType.TShirt
+				or kind == Enum.AccessoryType.Jacket
+				or kind == Enum.AccessoryType.Sweater
+			then
+				over.top = true
+			elseif
+				kind == Enum.AccessoryType.Pants
+				or kind == Enum.AccessoryType.Shorts
+				or kind == Enum.AccessoryType.DressSkirt
+			then
+				over.legs = true
+			end
+		end
+	end
+	local function slim(body: BasePart, template: MeshPart, on: boolean): Vector3
+		local full = Vector3.one * k
+		if not on then
+			return full
+		end
+		return v3(
+			math.min(k, body.Size.X * 0.76 / template.Size.X),
+			k,
+			math.min(k, body.Size.Z * 0.7 / template.Size.Z)
+		)
+	end
 	local tops = if colors then colors.TorsoColor3 else nil
 	local legs = if colors then colors.LeftLegColor3 else nil
 
 	local one = Vector3.one * k
 	local at = cf(0, waist.C1.Y + 0.65 * k, waist.C1.Z)
-	hang(made.chest, chest, at, one)
-	paint(made.chestPaint, chest, at, one, art.top, tops)
+	local trunk = slim(chest, made.chest, over.top)
+	hang(made.chest, chest, at, trunk)
+	if not over.top then
+		paint(made.chestPaint, chest, at, one, art.top, tops)
+	end
 	local low = cf(waist.C0.Position)
 	ball(hips, low * v3(0, 0.1 * k, 0), 0.58 * k)
-	hang(made.hips, hips, low, one)
-	paint(made.hipsPaint, hips, low, one, art.legs, legs)
-	if art.top ~= "" then
+	local seat = slim(hips, made.hips, over.top or over.legs)
+	hang(made.hips, hips, low, seat)
+	paint(made.hipsPaint, hips, low, seat, art.legs, legs)
+	if art.top ~= "" and not over.top then
 		paint(made.hipsPaint, hips, low, one * 1.012, art.top, nil)
 	end
 

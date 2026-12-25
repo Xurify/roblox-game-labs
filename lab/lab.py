@@ -120,6 +120,70 @@ def grab(h):
     return Image.frombuffer("RGB", (W, H), buf, "raw", "BGRX", 0, 1)
 
 
+STRIP = 58  # above the picture: 16 black or white squares of 24 with its number, the last 4 are a check
+
+
+def number(im):
+    n = 0
+    for i in range(16):
+        n = n * 2 + (im.getpixel((im.width - 24 * 16 + 24 * i + 12, 29))[1] > 128)
+    k = n >> 4
+    return k if (k ^ (k >> 4) ^ (k >> 8) ^ 5) & 15 == n & 15 else None
+
+
+REEL = []  # the films of this run; only the last one may take pictures
+
+
+def reel(pid, path, total, fps=60, patience=25):
+    """Films a scene that waits for the camera (marketing/film). Every screenshot carries the number of its picture, so they
+    may come in any order; Studio keeps only the last twenty or so, so they are fetched while it films."""
+    from concurrent.futures import ThreadPoolExecutor
+    folder = path + ".pictures"
+    os.makedirs(folder, exist_ok=True)
+    REEL.append(path)
+    taken, have, bad = set(), set(), []
+    t0 = last = time.time()
+
+    def fetch(f):
+        for _ in range(200):
+            try:
+                im = Image.open(f)
+                im.load()
+                break
+            except (OSError, SyntaxError, ValueError):
+                time.sleep(0.01)
+        else:
+            bad.append(f)
+            return
+        im = im.convert("RGB")
+        n = number(im)
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+        if n and n <= total:
+            im.crop((0, STRIP, im.width, im.height)).save(os.path.join(folder, f"{n:05d}.bmp"))
+            have.add(n)
+
+    with ThreadPoolExecutor(6) as pool:
+        while len(have) < total and time.time() - last < patience and REEL[-1] == path:
+            for f in glob.glob(os.path.join(CAPS, f"wob-{pid}*")):
+                if f not in taken:
+                    taken.add(f)
+                    last = time.time()
+                    pool.submit(fetch, f)
+            time.sleep(0.01)
+    lost = [n for n in range(1, total + 1) if n not in have]
+    if len(have) > total * 0.9:
+        for n in lost:  # the nearest one before stands in
+            m = max((h for h in have if h < n), default=min(have))
+            shutil.copy(os.path.join(folder, f"{m:05d}.bmp"), os.path.join(folder, f"{n:05d}.bmp"))
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-r", str(fps), "-i", os.path.join(folder, "%05d.bmp"), "-c:v", "libx264", "-preset", "veryfast",
+                        "-crf", "8", "-pix_fmt", "yuv420p", "-r", str(fps), path])
+    shutil.rmtree(folder, ignore_errors=True)
+    print(f"reel {os.path.basename(path)}: {len(have)} of {total}, {len(have) / (time.time() - t0):.1f} a second, lost {lost[:20]}, unreadable {len(bad)}", flush=True)
+
+
 # ---------------------------------------------------------------- runner
 HERE = os.path.dirname(os.path.abspath(__file__))
 STUDIO = sorted(glob.glob(os.path.expandvars(r"%LOCALAPPDATA%\Roblox\Versions\*\RobloxStudioBeta.exe")), key=os.path.getmtime)[-1]
@@ -268,7 +332,7 @@ def run(a):
     uid = uuid.uuid4().hex[:8]
     work = os.path.join(HERE, "work", uid)
     os.makedirs(work)
-    saved = []
+    saved, films = [], []
     cfg = {"seconds": a.seconds, "device": a.device, "portrait": a.portrait, "shots": [float(x) for x in a.shots.split(",") if x]}
     cfgp = os.path.join(work, "cfg.json")
     open(cfgp, "w").write(json.dumps(cfg))
@@ -362,6 +426,9 @@ def run(a):
                         save_shot(p.pid, rest[0], rest[1], out, saved, [float(z) for z in rest[2:]])
                     elif kind == "end":
                         end = True
+                    elif kind == "reel":  # reel <name> <how many screenshots>
+                        films.append(threading.Thread(target=reel, args=(p.pid, os.path.join(out, rest[0] + ".mp4"), int(rest[1]))))
+                        films[-1].start()
                     elif kind == "grab" and main_w:  # debug: the whole Studio window, chrome included
                         im = grab(main_w)
                         if im:
@@ -378,6 +445,8 @@ def run(a):
         else:
             print("lab: timed out")
     finally:
+        for f in films:
+            f.join(timeout=25)
         k.TerminateProcess(p.hProcess, 0)  # only the Studio this run started
         k.WaitForSingleObject(p.hProcess, 8000)
         gate.release()
