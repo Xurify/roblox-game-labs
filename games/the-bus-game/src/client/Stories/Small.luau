@@ -74,7 +74,7 @@ return function(U: any): any
 			f.model.Parent = if gone then nil else hall.model
 		end
 	end
-	local function holds(self: any, name: string, f: any, what: string?)
+	local function holds(name: string, f: any, what: string?)
 		if not what then
 			call(f, "card", nil)
 			puts(name, f, false)
@@ -109,7 +109,7 @@ return function(U: any): any
 		U.enter(self, "albert", "mole", 1, { grown = true }, cf(SPOTS.porch) * OUTWARD, true, function(f)
 			call(f, "wave", 2)
 			if what then
-				holds(self, "albert", f, what)
+				holds("albert", f, what)
 			end
 		end)
 	end
@@ -118,7 +118,7 @@ return function(U: any): any
 		U.BEGIN.park(self, 9, now)
 		local f = self.scene and self.scene.park
 		if f and what then
-			holds(self, "park", f, what)
+			holds("park", f, what)
 		end
 	end
 
@@ -134,7 +134,7 @@ return function(U: any): any
 	function Small.DID.plank(self: any)
 		local f = self.scene and self.scene.park
 		if f then
-			holds(self, "park", f, nil)
+			holds("park", f, nil)
 			call(f, "nod")
 		end
 		self.kit.sound("take_plank", SPOTS.door)
@@ -142,7 +142,7 @@ return function(U: any): any
 	function Small.DID.board(self: any)
 		local p = self.people.albert
 		if p then
-			holds(self, "albert", p.f, nil)
+			holds("albert", p.f, nil)
 			call(p.f, "proud")
 		end
 		self.kit.sound("take_plank", SPOTS.porch)
@@ -186,7 +186,7 @@ return function(U: any): any
 				if now then cf(at) * look else cf(BusPlan.IN),
 				false,
 				function(f)
-					holds(self, "boss", f, "ticket")
+					holds("boss", f, "ticket")
 					if not now then
 						U.walk(f, { v3(0, 0, BusPlan.IN.Z + 2), v3(0, 0, at.Z), at }, look, 8)
 					end
@@ -218,7 +218,7 @@ return function(U: any): any
 		self.kit.sound("ticket_tear", SPOTS.aboard)
 		local p = self.people.boss
 		if p then
-			holds(self, "boss", p.f, nil)
+			holds("boss", p.f, nil)
 			call(p.f, "nod")
 		end
 	end
@@ -257,7 +257,7 @@ return function(U: any): any
 			out(self, g.who, false)
 			return
 		end
-		holds(self, g.who, g.f, nil)
+		holds(g.who, g.f, nil)
 		call(g.f, "nod")
 		g.left = 5
 		self.gone = self.gone or {}
@@ -295,7 +295,7 @@ return function(U: any): any
 				return
 			end
 			call(f, "place", HAND)
-			holds(self, g.who, f, g.id)
+			holds(g.who, f, g.id)
 			new.f, new.at = f, self.t
 			out(self, g.who, true)
 		end)

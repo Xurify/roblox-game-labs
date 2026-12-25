@@ -109,7 +109,7 @@ local function ahead(trip)
 	local m = { Name = "Ahead" }
 	Mesh.place(Ahead.rack(signs), Ahead.AT, m)
 	for _, q in Ahead.places(signs) do
-		Mesh.place(Ahead.sign(q.id), Ahead.AT * q.at, m, q.k)
+		Mesh.place(Ahead.sign(), Ahead.AT * q.at, m, q.k)
 	end
 	model(m, "board")
 end
@@ -117,19 +117,6 @@ function SCENE.hall()
 	hall()
 	shell()
 	ahead(22)
-end
--- every picture there is, side by side
-function SCENE.signs()
-	local Ahead, Mesh = client("Places/Workshop/Ahead"), client("Kit/Mesh")
-	local list = { "wheels", "boat", "dive", "sky", "all", "quiet", "storm", "wreck", "ways", "marge", "nine", "boss" }
-	for _, x in shared("Sim/Twists").LIST do
-		table.insert(list, x.id)
-	end
-	local m = { Name = "Signs" }
-	for i, id in list do
-		Mesh.place(Ahead.sign(id), cf(((i - 1) % 7 - 3) * 2.3, 2.4 - (i - 1) // 7 * 2.3, 0), m)
-	end
-	model(m, "board")
 end
 -- everything that is handed over, in two rows, seen from the front
 function SCENE.gifts()
