@@ -2,6 +2,7 @@
 -- The kids' own things and the shelves over the windows (Sim/Shelf, Sim/Own)
 local Plain = require("./plain")
 local Crews = require("../src/shared/Sim/Crews")
+local CrewShelf = require("../src/shared/Sim/CrewShelf") :: any
 local Follow = require("../src/shared/Sim/Follow")
 local Guide = require("../src/client/Ui/Guide")
 local Own = require("../src/shared/Sim/Own")
@@ -988,6 +989,29 @@ return function(t: any)
 				vector.magnitude((shelf + vector.create(0, S.PROMPT.HIGH - 3, 0) - stand) * vector.create(1, 0.4, 1))
 			t.ok(far < S.PROMPT.RANGE - 1, "shelf " .. n)
 		end
+	end)
+	t.test("a simulated player who wants to give something to a kid that has just got off does nothing", function()
+		local trip, pass = road({ deal = { [2] = "teddy" } })
+		beside(trip, 2, seat(trip, 2))
+		use(trip, pass, 2, "pick:" .. thing(trip, "teddy").id)
+		local bot = { user = 2, bus = P, at = trip.members[2].at, style = {}, crew = {} }
+		local plans, went = {}, 0
+		CrewShelf.tasks(bot, trip, trip.members[2], function(_, _, _, run)
+			table.insert(plans, run)
+		end, {
+			go = function()
+				went += 1
+			end,
+			act = function() end,
+			sleep = function() end,
+		})
+		t.eq(#plans, 1, "it wants to give it back")
+		plans[1]()
+		t.eq(went, 1)
+		local id = thing(trip, "teddy").owner
+		trip.riders[id] = nil
+		plans[1]()
+		t.eq(went, 1, "nobody there any more")
 	end)
 	t.test("the tester panel has all five", function()
 		for value, ok in

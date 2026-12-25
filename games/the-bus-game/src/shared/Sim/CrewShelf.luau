@@ -48,11 +48,12 @@ function CrewShelf.tasks(bot: any, trip: any, me: any, add: (string, any, number
 	if #trip.own == 0 and not (me.item == "extinguisher" or me.item == nil) then
 		return
 	end
-	local function seat(id: number): any
-		return bus.SEATS[trip.riders[id].seat].at.Position
-	end
 	local function give(id: number)
-		K.go(bot, seat(id))
+		local r = trip.riders[id]
+		if not r then
+			return -- gone, while this one was still making up its mind
+		end
+		K.go(bot, bus.SEATS[r.seat].at.Position)
 		K.sleep(bot, 0.3)
 		if trip.riders[id] then
 			K.act(bot, "use", "own:" .. id)
