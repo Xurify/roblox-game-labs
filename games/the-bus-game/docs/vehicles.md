@@ -15,8 +15,13 @@ If nobody pulls the lever it goes by itself: after 5 seconds, before a dive afte
 
 Why it changes: the storm brings more water every trip. First puddles, then flooded streets, then only roofs, and at the end it has pulled houses up into the sky.
 
+## How you get to the next one
+- Nothing to buy. Finish trip 5 and the boat stage opens, trip 10 the submarine, trip 15 the sky, trip 20 the twists. A stage is five trips, planned as about 30 minutes.
+- The stage stays open for good. On the title, "Stages" lets you begin at trip 1, 6, 11, 16 or 21. The furthest player on board counts for the whole crew.
+- If the run ends, coins, parts and open stages stay. "Again" goes back to the trip this run began with (`Sim/Run.luau`), not to the furthest stage.
+
 ## Gaps
 - The wings do not come back after trip 20. `story.md` says all of them do.
 - Fish kids do not leave through the round hatch at the back yet.
 - `manual/` explains only the boat. The submarine and the wings are missing there.
-- A blimp is an idea, not built (`CHECKLIST.md`).
+- A blimp is wanted by the owner, not built (`CHECKLIST.md`).
