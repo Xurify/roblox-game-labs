@@ -87,19 +87,20 @@ return function(t)
 						end
 					end
 					t.eq(level, l.stop.level, "trip " .. trip .. " stop " .. i)
-					if l.danger then
+					-- a trip that never goes under has the people of the road
+					if l.danger and Plan.deep(trip) then
 						t.ok(l.danger.id == "lanternfish" or l.danger.id == "fire", l.danger.id .. " under water")
 						t.eq(l.water, "dive")
 					end
-					if l.wave then
+					if l.wave and l.water ~= "air" then -- a storm in the air needs no lever (sky.spec)
 						t.ok((l.wave.from - 0.02) * l.seconds >= Tune.LEVER + 6, "the storm begins when the bus is up")
 						t.ok(l.turn.at >= l.wave.to, "it dives after the storm")
 					end
 				end
 				t.eq(level, "dry", "home to Lou on wheels")
-				t.ok(roofs >= 1, "roofs on every trip")
+				t.ok(roofs >= 1 or SkyWay.visits(trip), "roofs on every trip that begins on the water")
 				t.ok(
-					if trip < 12 then dives == 1 elseif trip < 21 then dives >= 2 else dives >= 1,
+					if trip < 12 then dives == 1 elseif trip < 21 then dives >= 2 else (dives >= 1) == Plan.deep(trip),
 					"trip " .. trip .. " dives " .. dives .. " times"
 				)
 			end)

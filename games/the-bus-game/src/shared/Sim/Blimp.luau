@@ -5,6 +5,8 @@
   sew         a seam opens and the fire burns down much faster. A patch through the roof hatch, two are twice as fast
   sack        a gust pushes the bus down: a sack of sand off the roof rack, one or more
 Only one of the last two at a time, and never while something else is going on: this is the calm vehicle. ]]
+local Rng = require("./Rng")
+
 return function(H: any): any
 	local Blimp: any = {}
 
@@ -29,13 +31,15 @@ return function(H: any): any
 		return math.clamp(H.active(self), 1, 4)
 	end
 	local function later(self: any)
-		self.blimpAt = self.t + self.tune.BLIMP.EVERY[people(self)] * (0.8 + self.rng:next() * 0.4)
+		self.blimpAt = self.t + self.tune.BLIMP.EVERY[people(self)] * (0.8 + self.blimpRng:next() * 0.4)
 	end
 
 	function Blimp.new(self: any)
 		self.blimp, self.blimpAt, self.blimpTold = nil, 0, nil
 		self.sacks = self.tune.BLIMP.SACKS
-		self.blimpNext = if self.rng:chance(0.5) then "hole" else "heavy"
+		-- its own generator: trips on the ground stay as they are
+		self.blimpRng = Rng.new(self.plan.seed * 37 + self.plan.trip * 4001)
+		self.blimpNext = if self.blimpRng:chance(0.5) then "hole" else "heavy"
 		self.stats.fed, self.stats.holes, self.stats.sewn, self.stats.gusts, self.stats.thrown = 0, 0, 0, 0, 0
 		self.stats.lowFire = 0
 	end

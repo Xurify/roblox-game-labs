@@ -175,7 +175,8 @@ return function(t)
 					local last = 0
 					local r = play(table.create(players, "careful"), seed * 61 + players, 5, 16, function(e, run)
 						-- something went well, or something new began
-						if JOY[e[1]] or (e[1] == "danger" and e[2].step == "right") then
+						local mended = e[1] == "blimp" and e[2].by ~= nil -- fed, sewn or lighter again
+						if JOY[e[1]] or mended or (e[1] == "danger" and e[2].step == "right") then
 							quiet = math.max(quiet, run.now - last)
 							last = run.now
 						end

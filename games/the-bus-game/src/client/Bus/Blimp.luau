@@ -10,6 +10,7 @@ roof, inside CLEAR_WIDE x CLEAR_HIGH. Inside the bus a small stove hangs under a
   b:event(what, n?)                    "fed" "sewn" "sack": what is to be seen of it once
   b:step(dt, time, steer, speed)       it sways slowly behind the bus, fills, flickers ]]
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan) :: any
+local Balloon = require(game:GetService("ReplicatedStorage").Shared.Sim.Balloon)
 local Road = script.Parent.Parent.Road
 local Carve = require(Road.Kit.Carve)
 local Mesh = require(Road.Kit.Mesh)
@@ -24,14 +25,11 @@ local c = Color3.fromRGB
 local pi, sin, cos, clamp = math.pi, math.sin, math.cos, math.clamp
 
 -- the balloon in its own frame: its middle is 0,0,0, its nose looks along -Z
-local LONG, WIDE, HIGH = 58, 11.2, 10.4 -- from end to end; half of the other two
-local MID = 3 -- z of its middle over the bus
-local REST = 17.9 -- under it, resting on the luggage
-local FLAT = v3(0.96, 0.36, 0.84) -- ducked
+local LONG, WIDE, HIGH = Balloon.LONG, Balloon.WIDE, Balloon.HIGH
 local GORES = 12
 local ROPES = { 0.27, 0.5, 0.73 } -- of its length: where the rope rings lie
 local FIRE_Z: number, HATCH_Z: number = BusPlan.BURNER.Z, BusPlan.HATCH.Z
-local ROLL_X, ROLL_Z = 1.1, 21.4 -- clear of the chimney of the cocoa machine
+local ROLL_X, ROLL_Z = 1.1, Balloon.ROLL_Z -- clear of the chimney of the cocoa machine
 local CEILING = 12.4
 
 local YELLOW, CREAM, GREEN, RED = c(246, 190, 62), c(250, 236, 204), c(62, 142, 104), c(214, 84, 64)
@@ -808,25 +806,6 @@ local function soft(x: number): number
 	x = clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
 end
--- a little too much, and back
-local function swell(x: number): number
-	x = clamp(x, 0, 1)
-	return if x >= 1 then 1 else 1 - (1 - x) ^ 2.2 * cos(x * 6.5)
-end
--- how big it is and where, in the frame of the bus. Used by the tests too: they walk through it with the clear space of the roads
-function Blimp.shape(k: number, room: number): (Vector3, Vector3)
-	local grown, up = swell((k - 0.08) / 0.92), soft(room)
-	local wide = FLAT:Lerp(Vector3.one, up)
-	local size = v3(
-		wide.X * (0.34 + 0.66 * grown),
-		math.max(wide.Y * (0.06 + 0.94 * grown), 0.02),
-		wide.Z * (0.16 + 0.84 * soft((k - 0.1) / 0.75))
-	)
-	-- it swells out of its roll at the back of the roof and creeps forward over the bus
-	local z = ROLL_Z - 6 + (MID - ROLL_Z + 6) * soft((k - 0.12) / 0.7)
-	return size, v3(0, REST + (HIGH + 0.75) * size.Y + 1.1 * up * grown, z)
-end
-
 function Blimp.step(self: Blimp, dt: number, time: number, steer: number, speed: number)
 	if not self.shown and dt > 0 then
 		return
@@ -847,7 +826,8 @@ function Blimp.step(self: Blimp, dt: number, time: number, steer: number, speed:
 	local step = math.min(dt, 0.05)
 	self.speed += ((want - self.sway) * 2.1 - self.speed * 1.5) * step
 	self.sway += self.speed * step
-	local size, at = Blimp.shape(k, self.room)
+	local sx, sy, sz, middle, along = Balloon.shape(k, self.room)
+	local size, at = v3(sx, sy, sz), v3(0, middle, along)
 	local free = soft(self.room) * k
 	local breath = 1 + sin(time * 0.9) * 0.008 + (1 - k) * sin(time * 7) * 0.03 * math.min(k * 6, 1)
 	size *= v3(1, breath * (1 - 0.07 * (1 - self.heatNow) * free), 1)

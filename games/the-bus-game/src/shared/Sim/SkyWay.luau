@@ -45,8 +45,9 @@ function SkyWay.road(l: any, now: string, to: string)
 		l.trouble.id = "tree"
 	end
 	if now ~= to then
-		l.seconds = 17
-		l.change = { at = if to == "air" then 0.16 else 0.6, to = to }
+		-- down it takes longer: the lever may come 5 s late, and the balloon has to be rolled up before somebody gets off
+		l.seconds = if to == "air" then 17 else 24
+		l.change = { at = if to == "air" then 0.16 else 0.5, to = to }
 	end
 end
 
@@ -89,8 +90,7 @@ function SkyWay.lift(plan: any)
 	end
 	-- home at Lou's it stands on its wheels again
 	local last = legs[#legs]
-	last.seconds = 17
-	last.change = { at = 0.6, to = "dry" }
+	SkyWay.road(last, "air", "dry")
 	last.stop.level = "dry"
 end
 

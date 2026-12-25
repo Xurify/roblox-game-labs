@@ -1,5 +1,6 @@
 -- The balloon: its fire, holes, sand, its room on the road, all four vehicles from trip 21 on, and where "Again" begins
 local Plain = require("./plain")
+local Balloon = require("../src/shared/Sim/Balloon")
 local Crews = require("../src/shared/Sim/Crews")
 local Guide = require("../src/client/Ui/Guide")
 local Follow = require("../src/shared/Sim/Follow")
@@ -156,6 +157,35 @@ return function(t)
 		t.eq(tr.blimp.heavy, 0, "for ever")
 		t.eq(B.SACKS, P.SACKS, "as many as one sees on the roof")
 	end)
+	t.test(
+		"a hole or a gust begins by itself, but never the second one beside the first, and none with a low fire",
+		function()
+			for _, first in { "hole", "heavy" } do
+				local tr = fly(18, 4)
+				run(tr, 3)
+				tr:test("blimp", first)
+				for _ = 1, 100 do
+					tr.blimp.heat, tr.blimpAt = 1, 0
+					tr:step(0.1)
+					t.ok(not (tr.blimp.hole and tr.blimp.heavy > 0), "both after a " .. first)
+				end
+				tr:test("blimp", "full")
+				for _ = 1, 100 do
+					tr.blimp.heat, tr.blimpAt = B.LOW * 0.9, 0
+					tr:step(0.1)
+				end
+				t.ok(not tr.blimp.hole and tr.blimp.heavy == 0, "with a low fire")
+				local events = {}
+				for _ = 1, 100 do
+					tr.blimp.heat, tr.blimpAt = 1, 0
+					for _, e in tr:step(0.1) do
+						table.insert(events, e)
+					end
+				end
+				t.ok(said(events, "hole") or said(events, "heavy"), "nothing ever begins")
+			end
+		end
+	)
 	t.test("the server asks where one stands and what there is to do", function()
 		local tr = fly(17, 2)
 		tr.blimp.heat = 0.5
@@ -182,7 +212,15 @@ return function(t)
 		end
 		t.eq(mine.blimp.hole, true)
 		t.near(mine.blimp.heat, tr.blimp.heat, 0.06)
+		tr:test("blimp", "full")
+		tr:test("blimp", "heavy")
+		tr:place(2, P.HATCH)
+		tr:act(2, "hold", "sack", true)
+		for _, e in run(tr, B.THROW + 0.2) do
+			Follow.replay(mine, e[1], e[2])
+		end
 		t.eq(mine.sacks, tr.sacks)
+		t.eq(mine.sacks, B.SACKS - 1)
 		tr.pullTo = "dry"
 		tr:pull()
 		for _, e in run(tr, 1) do
@@ -264,6 +302,59 @@ return function(t)
 		t.ok(thrown / gusts > 0.7, thrown .. " of " .. gusts)
 	end)
 
+	t.test(
+		"the balloon goes through nothing: ducked it fits into every road, and it is flat before a bridge or a stop",
+		function()
+			local E = Balloon.EDGE
+			local function top(k, room)
+				local _, sy, _, y = Balloon.shape(k, room)
+				return y + (Balloon.HIGH + E) * sy
+			end
+			for k = 0, 1, 0.02 do
+				local sx, sy, _, y = Balloon.shape(k, 0)
+				t.ok(top(k, 0) <= P.CLEAR_HIGH + 0.1, "ducked it is " .. top(k, 0) .. " high at " .. k)
+				t.ok((Balloon.WIDE + E) * sx <= P.CLEAR_WIDE / 2, "too wide")
+				t.ok(y - (Balloon.HIGH + E) * sy > 17.5, "it lies in the luggage")
+				for room = 0, 1, 0.1 do
+					t.ok((Balloon.WIDE + E) * Balloon.shape(k, room) <= P.CLEAR_WIDE / 2 + 0.2, "too wide for a street")
+				end
+			end
+			t.ok(top(1, 1) > 38, "a proud balloon")
+			local bridges, stops, high = 0, 0, 0
+			for seed = 1, 30 do
+				for _, trip in { 16, 18, 20, 22, 23 } do
+					local plan = Plan.make({ seed = seed, trip = trip, players = 2, parts = {} })
+					for i, l in plan.legs do
+						if l.land ~= "SKY" or i == 1 then
+							continue
+						end
+						local long = l.seconds * P.DRIVE
+						local way = SkyWay.streets(l, Stations.of(plan, Tune)[i])
+						for s = 0, long, 6 do
+							local room = SkyWay.spread(way, s)
+							high = math.max(high, room)
+							if top(1, room) <= P.CLEAR_HIGH + 0.4 then
+								continue
+							end
+							local _, _, sz, _, z = Balloon.shape(1, room)
+							local nose, tail = s - z + Balloon.LONG / 2 * sz, s - z - Balloon.LONG / 2 * sz
+							if l.wave and l.bridge then
+								-- client/Storm: it is 112 long, in the middle of its piece of street
+								local b = l.wave.to * long + 92
+								bridges += 1
+								t.ok(nose < b - 56 or tail > b + 56, "in the bridge on trip " .. trip)
+							end
+							if not l.change then
+								stops += 1
+								t.ok(nose < long - P.LENGTH / 2, "in the houses of the stop on trip " .. trip)
+							end
+						end
+					end
+				end
+			end
+			t.ok(bridges > 100 and stops > 100 and high > 0.99, "it was never looked at")
+		end
+	)
 	t.test("a low fire flies lower, and still over every street", function()
 		local way = SkyWay.streets({ seconds = 40 })
 		local full, none = SkyWay.height(way, 920, 1), SkyWay.height(way, 920, 0)
