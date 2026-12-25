@@ -128,3 +128,10 @@ All words of the four stories are written (`copy.md`, section 10). None of the f
 - The family is called Kyuti everywhere, never Keller.
 - Lana's folded ears have room in her bowl since 2026-12-25 (`feat/bus-keller-family`, 52393f77), measured by `tests/bowl.spec.luau`. Keep that test when joining.
 - The seats are those of a private school (the owner, 2026-12-25): `feat/bus-school-seats` replaces `Inside/Benches` with leather chairs and adds a light in the arm to the heating glow. Take its version of `Benches.luau`; keep what others added to `Switches.luau`.
+
+## Revamp of the bus (2026-12-25)
+Pictures: `docs/pictures/revamp/`. Drawn, not built.
+- **The owner loves the outside of the bus and the driver's corner as they are** (yellow, cream and green, the scalloped hem, chalk drawings, the plaster; blankets, frog, cactus, toy bus). Do not change them.
+- *My proposal, waits for a yes:* wood panels with a thin gold line instead of the plain orange wall, cream curtains, a small flat reading light at every window, warm light along the edge of the ceiling that gets warmer when all kids are content, green leather instead of navy.
+- **The owner:** the round hatch at the back needs something to do. Today it only opens by itself when a late friend is pulled aboard; nobody can use it. *My proposal:* turn the wheel, open it, throw the rope to a kid who missed the bus. One alone pulls slowly, two pull fast. Fish kids leave through it under water, as `design.md` planned. Left open, wind and rain come in; a fake may open it.
+- **The owner does not understand the lever beside the driver, above all the black board.** It switches between driving, boat and submarine. *My proposal:* no board; a low wooden chest with three toys (bus, boat, submarine), the lever points at the one that is on. Until the water comes for the first time a cloth lies over it.
