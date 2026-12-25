@@ -506,7 +506,7 @@ handlers.hello = function(d: any)
 	Settings.set(d.profile.settings)
 	Hands.speed = Settings.values.look
 	Hud.captions = Settings.values.captions
-	Sound.volume(if Settings.values.sound then 1 else 0)
+	Sound.volume(Settings.values.volume, Settings.values.music)
 	if Watch.state == "title" then
 		toTitle(nil)
 	end
@@ -1123,11 +1123,14 @@ end)
 Settings.changed = function(v)
 	Hands.speed = v.look
 	Hud.captions = v.captions
-	Sound.volume(if v.sound then 1 else 0)
+	Sound.volume(v.volume, v.music)
 	if world then
 		Night.mood(world.built.mood, v.scary, plan.dark)
 	end
 	ask:FireServer("settings", v)
+end
+Settings.heard = function(v)
+	Sound.volume(v.volume, v.music)
 end
 Settings.onPause = function(on)
 	ask:FireServer("pause", on)

@@ -46,7 +46,8 @@ export type Elsewhere = typeof(setmetatable(
 		panes: { Pane },
 		leaves: { Leaf },
 		hand: number,
-		dark: Part?,
+		dark: { BasePart }, -- the hallway behind the real front door
+		hidden: boolean,
 		rows: { Row },
 		last: Vector3?,
 		phase: number,
@@ -73,21 +74,52 @@ local function frame(
 	}
 end
 
+-- What you see through a door: a hallway that gets darker and has no end. It runs from `at` to -z.
+local function hallway(into: Instance, at: Vector3, wide: number, m: Moods.Mood): { BasePart }
+	local deep, tall, slices, night = 16, 8.3, 8, rgb(3, 3, 8)
+	local list = {}
+	local function put(size: Vector3, x: number, y: number, z: number, color: Color3, mat: Enum.Material)
+		local p = part(into, size, cf(at + v3(x, y, z)), color, mat)
+		p.CastShadow = false
+		table.insert(list, p)
+	end
+	local each = deep / slices
+	for i = 1, slices do
+		local z = -(i - 0.5) * each
+		local k = math.min(1, (i - 1) / (slices - 2))
+		local wall, wood = m.wall:Lerp(night, k), m.floor:Lerp(night, k)
+		local low, trim = m.dark:Lerp(m.wall, 0.3):Lerp(night, k), m.trim:Lerp(night, k)
+		put(v3(wide, 0.4, each), 0, -0.14, z, wood, Mat.Wood)
+		put(v3(wide, 0.4, each), 0, tall + 0.2, z, wall, Mat.Plaster)
+		for s = -1, 1, 2 do
+			put(v3(0.4, tall, each), s * (wide / 2 + 0.2), tall / 2, z, wall, Mat.Plaster)
+			put(v3(0.12, 3.2, each), s * (wide / 2 - 0.06), 1.6, z, low, Mat.Wood)
+			put(v3(0.26, 0.22, each), s * (wide / 2 - 0.13), 3.2, z, trim, Mat.Wood)
+		end
+	end
+	put(v3(wide, tall, 0.2), 0, tall / 2, -deep, night, Mat.Neon)
+	return list
+end
+
 local function doors(self: Elsewhere, front: any, m: Moods.Mood)
 	for _, e in self.loop.exits do
-		local at = cf(self.origin + v3(e.x, 0, e.z + 0.8)) -- before the panels of the wall
-		part(self.folder, v3(4.4, 7.7, 0.1), at * cf(0, 3.85, -0.3), rgb(3, 3, 8))
-		frame(self.folder, at, 4.4, 7.7, 0.55, m.trim, Mat.Wood)
+		local at = cf(self.origin + v3(e.x, 0, e.z + 0.3)) -- in the doorway that Build leaves open
+		hallway(self.folder, self.origin + v3(e.x, 0, e.z), 5.4, m)
+		local stop = part(self.folder, v3(5, 9, 0.4), cf(self.origin + v3(e.x, 4.5, e.z - 1)), rgb(0, 0, 0), nil, true)
+		stop.Transparency = 1 -- the server fetches you on the doorstep
+		stop.CanQuery = false
+		stop.CastShadow = false
 		local leaf = front.leaf:Clone()
 		leaf.Parent = self.folder
 		local hinge = at * cf(-front.hand * 2.15, 0, 0)
 		leaf:PivotTo(hinge)
 		table.insert(self.leaves, { model = leaf, hinge = hinge, angle = 0 })
 	end
-	-- and once you carry somebody there is no garden behind the real one
-	local dark = part(self.folder, v3(5.2, 9, 0.1), cf(self.origin + v3(front.x, 4.2, -0.5)), rgb(3, 3, 8))
-	dark.Transparency = 1
-	self.dark = dark
+	-- and once you carry somebody there is no garden behind the real one, but more house
+	self.dark = hallway(self.folder, self.origin + v3(front.x, 0, 0), 4.6, m)
+	for _, p in self.dark do
+		p.Transparency = 1
+	end
 end
 
 local function mirrors(self: Elsewhere, m: Moods.Mood, owner: number)
@@ -174,7 +206,8 @@ function Elsewhere.new(
 		panes = {},
 		leaves = {},
 		hand = front.hand,
-		dark = nil :: Part?,
+		dark = {},
+		hidden = true,
 		rows = {},
 		last = nil :: Vector3?,
 		phase = 0,
@@ -266,9 +299,12 @@ end
 
 function Elsewhere.step(self: Elsewhere, now: number, dt: number, o: any)
 	clue(self)
-	local dark = self.dark
-	if dark then
-		dark.Transparency = if o.carried and not self.freed then 0 else 1
+	local hidden = not o.carried or self.freed
+	if hidden ~= self.hidden then
+		self.hidden = hidden
+		for _, p in self.dark do
+			p.Transparency = if hidden then 1 else 0
+		end
 	end
 	if not self.inside or not o.me then
 		for _, p in self.panes do

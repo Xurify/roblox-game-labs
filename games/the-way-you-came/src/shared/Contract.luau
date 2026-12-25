@@ -99,7 +99,7 @@ Ask(topic, ...)
   "again"             skip the caught view (on trip 2 or later: "out" comes at once)
   "choose", "more" | "stop"       the two patches on the porch. Only between "choose" and "trip" / "out", once per question
   "next" / "title" / "restart"    restart = the same night from the porch, also after "out"
-  "settings", table   any of { sound = boolean, scary = 1..3, look = 0..10 (1 = normal), captions = boolean }
+  "settings", table   any of { volume = 0..10, music = 0..10, scary = 1..3, look = 0..10 (1 = normal), captions = boolean }
   "pause", on (solo only)   "paint", name (wood, china, gold, moss, lacquer)
   "test", what, value (Studio only): night n, nights n (won so far), person, treasure, trap, gate, doll (the next one comes
                       now), caught, win (= out, choose), trip n (on the porch before trip n), crash (two dolls break near

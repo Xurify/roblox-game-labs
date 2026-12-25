@@ -1,13 +1,14 @@
 --!strict
--- Pause and settings: four rows, and while playing three buttons beside them.
---   Settings.open("title")            the four rows and Back
+-- Pause and settings: five rows, and while playing three buttons beside them.
+--   Settings.open("title")            the five rows and Back
 --   Settings.open("pause", solo?)     the same with Start over and Leave. Calls Settings.onPause(true) when solo
 --   Settings.close()                  also gives the mouse back to looking
 --   Settings.isOpen(): boolean
---   Settings.set({ sound, scary, look, captions })   what the server remembered; any of them
---   Settings.values                   sound: boolean, scary: 1 to 3, look: 0.6, 1 or 1.6 (times the
+--   Settings.set({ volume, music, scary, look, captions })   what the server remembered; any of them
+--   Settings.values                   volume, music: 0 to 10, scary: 1 to 3, look: 0.6, 1 or 1.6 (times the
 --                                     normal speed, 1 = normal, as in the contract), captions: boolean
 --   Settings.changed(values)  Settings.onPause(on)  Settings.onRestart()  Settings.onLeave()    set these once
+--   Settings.heard(values)           while somebody drags a volume, before it is changed for good
 --   Settings.inside(on)               you are walking in the house: Tab, P and the gamepad's select button pause
 -- The sheet is built when it opens and destroyed when it closes. Its one Modal button (it frees the mouse) never
 -- outlives it.
@@ -20,11 +21,12 @@ local Motion = require(script.Parent.Kit.Motion)
 local Screen = require(script.Parent.Kit.Screen)
 local Sewing = require(script.Parent.Kit.Sewing)
 
-export type Values = { sound: boolean, scary: number, look: number, captions: boolean }
+export type Values = { volume: number, music: number, scary: number, look: number, captions: boolean }
 
 local Settings = {}
-Settings.values = { sound = true, scary = 2, look = 1, captions = false } :: Values
+Settings.values = { volume = 10, music = 10, scary = 2, look = 1, captions = false } :: Values
 Settings.changed = function(_v: Values) end
+Settings.heard = function(_v: Values) end
 Settings.onPause = function(_on: boolean) end
 Settings.covered = function(_on: boolean) end -- the title hides its words behind the sheet
 Settings.onRestart = function() end
@@ -42,8 +44,11 @@ function Settings.set(v: any)
 		return
 	end
 	local mine = Settings.values
-	if type(v.sound) == "boolean" then
-		mine.sound = v.sound
+	if type(v.volume) == "number" then
+		mine.volume = math.clamp(math.round(v.volume), 0, 10)
+	end
+	if type(v.music) == "number" then
+		mine.music = math.clamp(math.round(v.music), 0, 10)
 	end
 	if type(v.captions) == "boolean" then
 		mine.captions = v.captions
@@ -109,6 +114,91 @@ local function switch(parent: Instance, w: number, h: number, get: () -> boolean
 		set(not get())
 		show(false)
 		tell()
+	end)
+end
+
+-- how loud: a gold button on a strip, dragged, tapped or moved with the arrows of a gamepad. 0 to 10
+local function slider(parent: Instance, w: number, h: number, get: () -> number, set: (number) -> ())
+	local b = Instance.new("TextButton")
+	b.Name = "Slider"
+	b.AutoButtonColor = false
+	b.Text = ""
+	b.AnchorPoint = Vector2.new(1, 0.5)
+	b.Position = UDim2.fromScale(1, 0.5)
+	b.Size = UDim2.fromOffset(w, h)
+	b.BackgroundTransparency = 1
+	b.NextSelectionLeft, b.NextSelectionRight = b, b -- left and right move the button, not the choice
+	b.Parent = parent
+	local size = h * 0.72
+	local strip = Sewing.frame(b, "Strip", UDim2.new(1, -size, 0, h * 0.24), UDim2.fromScale(0.5, 0.5), MID)
+	strip.BackgroundTransparency = 0
+	strip.BackgroundColor3 = Color3.fromHex("161D49")
+	local full = Sewing.frame(strip, "Full", UDim2.fromScale(0, 1), UDim2.fromScale(0, 0))
+	full.BackgroundTransparency = 0
+	full.BackgroundColor3 = Color3.fromHex("6D7CC8")
+	for _, bar in { strip, full } do
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = bar
+	end
+	local rim = Instance.new("UIStroke")
+	rim.Color = Sewing.navyLow
+	rim.Thickness = math.max(2, h * 0.04)
+	rim.Parent = strip
+	local knob = Sewing.button(strip, size)
+	knob.AnchorPoint = MID
+	local function show()
+		local k = get() / 10
+		knob.Position = UDim2.fromScale(k, 0.5)
+		knob.ImageColor3 = if k > 0 then Color3.new(1, 1, 1) else Color3.fromHex("9AA0B8")
+		full.Size = UDim2.fromScale(k, 1)
+	end
+	local function to(n: number)
+		n = math.clamp(math.round(n), 0, 10)
+		if n ~= get() then
+			set(n)
+			show()
+			Settings.heard(Settings.values)
+		end
+	end
+	local function at(x: number)
+		to((x - strip.AbsolutePosition.X) / math.max(1, strip.AbsoluteSize.X) * 10)
+	end
+	show()
+	local finger: InputObject? = nil
+	b.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			finger = i
+			at(i.Position.X)
+		elseif i.KeyCode == Enum.KeyCode.DPadLeft or i.KeyCode == Enum.KeyCode.Left then
+			to(get() - 1)
+			tell()
+			Sewing.sound("press")
+		elseif i.KeyCode == Enum.KeyCode.DPadRight or i.KeyCode == Enum.KeyCode.Right then
+			to(get() + 1)
+			tell()
+			Sewing.sound("press")
+		end
+	end)
+	local moved = UserInputService.InputChanged:Connect(function(i)
+		if finger and (i == finger or i.UserInputType == Enum.UserInputType.MouseMovement) then
+			at(i.Position.X)
+		end
+	end)
+	-- also when the finger has left the strip
+	local ended = UserInputService.InputEnded:Connect(function(i)
+		if finger and (i == finger or i.UserInputType == Enum.UserInputType.MouseButton1) then
+			finger = nil
+			tell()
+			Sewing.sound("press") -- this loud
+		end
+	end)
+	b.Destroying:Connect(function()
+		moved:Disconnect()
+		ended:Disconnect()
+		if finger then
+			tell()
+		end
 	end)
 end
 
@@ -197,10 +287,10 @@ build = function()
 	f.Active = true
 	sheet = f
 	local pausing = kind == "pause"
-	local rowH, gap = px(56, 104), px(4, 10)
+	local rowH, gap = px(48, 92), px(2, 8)
 	local wide = px(400, 760)
 	local pad = px(26, 52)
-	local tall = rowH * 4 + gap * 3 + pad * 1.3
+	local tall = rowH * 5 + gap * 4 + pad * 1.3
 	local side = if pausing then px(236, 470) else 0
 	local felt = Sewing.felt(f, wide, tall)
 	felt.AnchorPoint = MID
@@ -214,23 +304,28 @@ build = function()
 		t.Size = UDim2.fromScale(0.55, 1)
 		return r
 	end
-	local w, h = px(166, 310), px(56, 92)
-	switch(row(1, "Sound"), w, h, function()
-		return v.sound
-	end, function(on)
-		v.sound = on
+	local w, h = px(178, 320), px(48, 88)
+	slider(row(1, "Volume"), w, h, function()
+		return v.volume
+	end, function(n)
+		v.volume = n
 	end)
-	three(row(2, "Scary"), w, px(50, 88), true, function()
+	slider(row(2, "Music"), w, h, function()
+		return v.music
+	end, function(n)
+		v.music = n
+	end)
+	three(row(3, "Scary"), w, px(48, 84), true, function()
 		return v.scary
 	end, function(n)
 		v.scary = n
 	end)
-	three(row(3, "Look speed"), w, px(50, 88), false, function()
+	three(row(4, "Look speed"), w, px(48, 84), false, function()
 		return step(v.look)
 	end, function(n)
 		v.look = SPEEDS[n]
 	end)
-	switch(row(4, "Captions"), w, h, function()
+	switch(row(5, "Captions"), w, h, function()
 		return v.captions
 	end, function(on)
 		v.captions = on

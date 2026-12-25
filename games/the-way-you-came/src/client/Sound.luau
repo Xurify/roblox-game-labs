@@ -711,15 +711,17 @@ function Sound.pause(on: boolean)
 	Sfx.pause(on)
 end
 
-function Sound.volume(all: number)
+-- both 0 to 10, 10 = as it was mixed. music is on top of the volume of everything
+function Sound.volume(volume: number, music: number)
+	local all = (volume / 10) ^ 1.7 -- half way sounds half as loud
 	Sfx.setLevel("step", 0.8 * all)
 	Sfx.setLevel("world", all)
 	Sfx.setLevel("big", all)
 	Sfx.setLevel("ui", 0.8 * all)
-	Sfx.setLevel("music", 0.8 * all)
+	Sfx.setLevel("music", 0.8 * all * (music / 10) ^ 1.7)
 	Sfx.setLevel("amb", 0.8 * all)
 end
-Sound.volume(1)
+Sound.volume(10, 10)
 Sound.preload = Sfx.preload
 Sound.report = Sfx.report
 task.spawn(function()

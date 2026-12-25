@@ -36,3 +36,18 @@ A: nights 1 to 3. B: 4 to 6. C: 7 to 10. D: endless. Each part is played alone a
 - **Night 3 clue**: five panes, five of you. One is a beat (1.5 s) late, or, with a friend in there, does what the friend does. That pane is open, the others are glass.
 - After a jump nobody can be caught for 2.5 s.
 - After 25 s in there (45 s with a friend) the clue glows. The solo-only false garden goes away.
+
+## How nights 4 to 10 and endless are built (parts B to D)
+One mechanism for all: every trick is a **far room**, like nights 2 and 3. Whoever carries the kid from the last room into the entrance hall blinks and stands in it, with everybody who is in the house. Solved: they stand in the entrance hall. That is what makes endless possible: any tricks can follow one another.
+
+- `plan.loops` = all far rooms of the night (one, in endless all of them). `Sim/Tricks.luau` has the rules, pure: `Tricks.new(loop, level, random)`, `Tricks.step(state, t, people, dolls)` gives "wrong" (who goes back to the start), "found" and what to tell. The server sends the state as "trick"; `client/Lies/<Kind>.luau` draws it. level = the trip, for the "One more" twist.
+- **train** (4): giant nursery, you are tiny. Pull the lever and the toy train leaves almost at once: too far to run. Your doll pulls it again 15 s later, or your friend does. Sit in it by then. Twist: two levers, both within 4 s of each other.
+- **kids** (5): the kid is off your back; two of them on stools, and a photo. One has one thing wrong. Walk up to the real one. With a friend everybody sees the photo, but each kid only uncovered for one of you, the other sees a sheet: dance at the right one. Twist: three, four kids.
+- **dark** (6): pitch dark, five doors, a paper heart on the right one. Only dolls carry a lamp, and they walk where you walked: walk along the doors, step aside, look when the doll comes by. With a friend you see only the light of the friend's dolls. Twist: only every second doll has a lamp.
+- **walls** (7): a square tube. Floor, wall, ceiling, wall lie side by side in truth (flat, so walking, dolls and catching need no new rules); the client folds them round you, so dolls on the other faces walk on your walls. Where prints climb you can go over the edge and the room turns. Bars on the way to the door are up while somebody, or a doll, stands on the plate. Twist: two plates, two bars.
+- **follow** (8): you are the kid, small, and a doll of you walks through a hall with many doors. It turns round now and then: stand still while it looks. It ends at the right door. With a friend it is seen by one of you at a time, in turn. Twist: it looks round more often.
+- **backwards** (9): three walls with three doors each. A door opens only for your back. Prints show the right one, but only while you look away from the doors. With a friend you see the friend's prints, they see yours. Twist: more walls.
+- **swap** (10): the you in front walks from mark to mark and dances on some. Do the same, in order. At the end it takes one of two doors: take the other one. Taking its door starts it all again.
+- **Endless** (night 11 on): a random house; person n of the run has n tricks on the way home (4 at most), never the same twice in a row. Score = people out in one run, which the game already counts.
+- Stuck for 25 s (45 s with a friend): the clue glows, in all of them.
+- The story ends on night 10 (`Config.Last`): the night-5 house and its ending move there, night 5 gets its own kid.

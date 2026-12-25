@@ -5,7 +5,7 @@ Profile.new() -> Data            Profile.read(raw) -> Data   anything in, someth
 Profile.win(p, saved) -> gift?, best      somebody is out of a night: safe for good. Stars, gift, next night, most people
 Profile.done(p, result, was) -> paint?    the night is over: buttons into the jar; was = p.top before it. Fills the best
 Profile.pour(p, buttons) -> paint?   into the jar
-Profile.set(p, settings)         sound, scary, look, captions: booleans or numbers
+Profile.set(p, settings)         volume, music, scary, look, captions: booleans or numbers
 Profile.setPaint(p, name) -> boolean
 Profile.glass(jar) -> 0..1       how full the jar looks: the way from the last paint to the next, 1 when you have them all
 Profile.merge(p, other)          two servers at once: nobody loses anything
@@ -35,7 +35,7 @@ export type Data = {
 	settings: { [string]: any },
 }
 
-local DEFAULTS: { [string]: any } = { sound = true, scary = 2, look = 1, captions = false }
+local DEFAULTS: { [string]: any } = { volume = 10, music = 10, scary = 2, look = 1, captions = false }
 
 function Profile.new(): Data
 	return {
@@ -116,6 +116,9 @@ function Profile.read(raw: any): Data
 		return p
 	end
 	Profile.set(p, raw.settings)
+	if type(raw.settings) == "table" and raw.settings.sound == false then
+		p.settings.volume = 0 -- an older save, from when sound was only on or off
+	end
 	p.nights = whole(raw.nights, 0, 100000) or 0
 	p.jar = whole(raw.jar, 0, 1e7) or 0
 	-- before "One more" every won night had one person in it

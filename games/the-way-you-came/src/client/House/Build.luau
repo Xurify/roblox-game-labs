@@ -279,6 +279,13 @@ local function room(b: Built, r: any)
 			local p = s.cf:PointToObjectSpace(v3(house.start.x, 0, 0))
 			table.insert(gaps, { x = p.X, half = 2.2, low = 0, high = 7.7, what = "door", ref = nil })
 		end
+		local loop = house.loop
+		if loop and loop.kind == "doors" and r.id == loop.room and s.face == 0 then
+			for _, e in loop.exits do
+				local p = s.cf:PointToObjectSpace(v3(e.x, 0, e.z))
+				table.insert(gaps, { x = p.X, half = 2.2, low = 0, high = 7.7, what = "door", ref = nil })
+			end
+		end
 		wall(b, into, o * s.cf, s.len, gaps, paper, 0, H)
 	end
 	-- floor and ceiling
