@@ -817,9 +817,7 @@ function Stories.step(self: any, dt: number, speed: number)
 			clear(self)
 		end
 		for name, p in self.people do
-			if state.phase == "stop" and p.leaves then
-				leaves(self, name)
-			elseif state.phase == "workshop" and not p.out then
+			if (state.phase == "stop" and p.leaves) or (state.phase == "workshop" and not p.out) then
 				leaves(self, name)
 			end
 		end
