@@ -18,7 +18,9 @@ play = function(P)
 			P.stop(80)
 		end)
 		P.till(function() return P.phase() == "stop" end, 80)
-		if #P.leg().stop.waiting > 0 or P.leg().stop.kind == "school" or P.leg().stop.kind == "shelter" or P.leg().stop.kind == "rescue" then
+		-- the scenery of the first stop is still being built when the bus gets there
+		local kind = P.leg().stop.kind
+		if i > 1 and (#P.leg().stop.waiting > 0 or kind == "school" or kind == "shelter" or kind == "rescue") then
 			while P.phase() == "stop" and n < 9 do
 				n += 1
 				P.goo = nil

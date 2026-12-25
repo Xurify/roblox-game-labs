@@ -4,13 +4,14 @@ friends = 3,
 aboard = false,
 play = function(P)
 	local function hall(name)
+		P.till(function() return P.who("hound") and P.who("tortoise") end, 40)
 		local marge, lou = P.who("hound"), P.who("tortoise")
 		P.log("WHO", marge and tostring(marge.Position), lou and tostring(lou.Position))
 		if marge then
-			P.set(name .. "marge", { P.front(marge, 6, 0, 4, 48), P.front(marge, 8.5, 12, 4, 40), P.front(marge, 8.5, -14, 4, 40), P.front(marge, 13, 0, 4, 30) })
+			P.set(name .. "marge", { P.front(marge, 5, 0, 0.9, 55), P.front(marge, 9, 12, 0.6, 40), P.front(marge, 9, -14, 0.6, 40), P.front(marge, 14, 0, 0.6, 30) })
 		end
 		if lou then
-			P.set(name .. "lou", { P.front(lou, 7, 25, 3.4, 48), P.front(lou, 7, -25, 3.4, 48), P.front(lou, 11, 8, 3.6, 40), P.front(lou, 11, -14, 3.6, 40) })
+			P.set(name .. "lou", { P.front(lou, 5.4, 20, 0.7, 55), P.front(lou, 5.4, -20, 0.7, 55), P.front(lou, 9, 8, 0.9, 42), P.front(lou, 9, -20, 0.9, 42) })
 		end
 	end
 	local function stove(name)
@@ -36,10 +37,10 @@ play = function(P)
 			task.wait(4)
 			local boss, nikita = P.who("heron"), P.who("nikita")
 			if nikita then
-				P.set("nikita" .. i, { P.front(nikita, 4.5, 0, 1.6, 48), P.front(nikita, 4.5, 35, 1.6, 48), P.front(nikita, 4.5, -35, 1.6, 48), P.front(nikita, 7, 12, 2, 50) })
+				P.set("nikita" .. i, { P.front(nikita, 4.5, 0, 0.3, 50), P.front(nikita, 4.5, 35, 0.3, 50), P.front(nikita, 4.5, -35, 0.3, 50), P.front(nikita, 7, 12, 0.8, 52) })
 			end
 			if boss then
-				P.set("boss" .. i, { P.front(boss, 7, 0, 5.4, 55), P.front(boss, 7, 25, 5.4, 55), P.front(boss, 7, -25, 5.4, 55) })
+				P.set("boss" .. i, { P.front(boss, 8, 0, 1.2, 55), P.front(boss, 8, 25, 1.2, 55), P.front(boss, 8, -25, 1.2, 55) })
 			end
 		end
 	end

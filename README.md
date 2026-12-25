@@ -30,22 +30,27 @@ Scores are out of 10, from independent AI testers on 2026-12-23. They are only a
 
 **Drive the school bus with your friends. Get every animal kid home before the storm, and catch the fakes with fake bus cards.**
 
-<img src="docs/pictures/the-bus-game/1-title.jpg" width="100%" alt="The title: the bus on a village road in the evening, with its lights on.">
+<img src="games/the-bus-game/docs/pictures/scenes/viaduct.jpg" width="100%" alt="The bus drives home past sheep, and a train crosses the viaduct.">
 
 <p>
-<img src="docs/pictures/the-bus-game/2-cards.jpg" width="32.6%" alt="A kid waits at the stop with a bus card. Allow it on, or stop a fake.">
-<img src="docs/pictures/the-bus-game/3-eye.jpg" width="32.6%" alt="A green eye in the mirror shows where a fake sits.">
-<img src="docs/pictures/the-bus-game/7-hand.jpg" width="32.6%" alt="You walk a kid by the hand to its parents at the front door.">
+<img src="games/the-bus-game/docs/pictures/scenes/cards.jpg" width="32.6%" alt="Kids hold up their bus cards at the school gate.">
+<img src="games/the-bus-game/docs/pictures/scenes/home-together.jpg" width="32.6%" alt="A hedgehog kid and a duckling at the door with their parents.">
+<img src="games/the-bus-game/docs/pictures/scenes/fake.jpg" width="32.6%" alt="A fake is stopped and pops out of its costume.">
 </p>
 <p>
-<img src="docs/pictures/the-bus-game/9-wake.jpg" width="32.6%" alt="A kid fell asleep before its stop. Wake it up.">
-<img src="docs/pictures/the-bus-game/8-siblings.jpg" width="32.6%" alt="Two hedgehog siblings get off together at their house.">
-<img src="docs/pictures/the-bus-game/10-inside.jpg" width="32.6%" alt="Inside the bus: benches with seatbelts, lamps and the long red rug.">
+<img src="games/the-bus-game/docs/pictures/scenes/tree.jpg" width="32.6%" alt="A fallen tree blocks the road, and the crew gets out.">
+<img src="games/the-bus-game/docs/pictures/scenes/benches.jpg" width="32.6%" alt="Kids on the benches with their seatbelts on.">
+<img src="games/the-bus-game/docs/pictures/scenes/storm-behind.jpg" width="32.6%" alt="The storm fills the sky behind the bus.">
 </p>
 <p>
-<img src="docs/pictures/the-bus-game/4-tree.jpg" width="32.6%" alt="A tree lies on the road, and somebody has to get out and saw it.">
-<img src="docs/pictures/the-bus-game/5-storm.jpg" width="32.6%" alt="A narrow street in the cold blue mist of the storm.">
-<img src="docs/pictures/the-bus-game/12-review.jpg" width="32.6%" alt="The Shift Review back at the workshop: the kids you got home, coins and a drawing.">
+<img src="games/the-bus-game/docs/pictures/scenes/boat-lantern.jpg" width="32.6%" alt="Lantern House at night, seen from the water.">
+<img src="games/the-bus-game/docs/pictures/scenes/lantern-house.jpg" width="32.6%" alt="Lantern House, the last stop, lights up as the sky turns dark.">
+<img src="games/the-bus-game/docs/pictures/scenes/nikita.jpg" width="32.6%" alt="Nikita in his yellow raincoat, with the crew and the boss behind him.">
+</p>
+<p>
+<img src="games/the-bus-game/docs/pictures/scenes/crew-planks.jpg" width="32.6%" alt="Two of the crew lay planks side by side.">
+<img src="games/the-bus-game/docs/pictures/scenes/green-eye.jpg" width="32.6%" alt="At the wheel. A green eye in the mirror shows where a fake sits.">
+<img src="games/the-bus-game/docs/pictures/scenes/shift-review.jpg" width="32.6%" alt="The Shift Review: who got home, the fakes and the coins.">
 </p>
 
 One to four players share one bus. Somebody drives, somebody pours cocoa and dries blankets, and somebody has to get out when a tree lies on the road. It never ends: every trip is a little harder than the one before.
@@ -54,7 +59,7 @@ One to four players share one bus. Somebody drives, somebody pours cocoa and dri
 
 **Next:** two real friends in the same bus. After that, the bus becomes a boat.
 
-[More pictures, dangers and how to open it](games/the-bus-game/README.md) · [Why things are the way they are](games/the-bus-game/docs/decisions.md) · [What the first playtest said](games/the-bus-game/docs/playtest-1.md)
+[All 40 pictures](games/the-bus-game/README.md#pictures) · [Dangers and how to open it](games/the-bus-game/README.md) · [Why things are the way they are](games/the-bus-game/docs/decisions.md) · [What the first playtest said](games/the-bus-game/docs/playtest-1.md)
 
 ## The Way You Came
 
