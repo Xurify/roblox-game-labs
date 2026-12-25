@@ -56,3 +56,5 @@ Not taken from the mock-up: its plain blocks and the height of its backs.
 Pictures of our own model code, drawn without Studio (no cloth, no real light, no water): [from the front](pictures/rows/front.jpg), [from the back](pictures/rows/back.jpg), [one bench](pictures/rows/bench.jpg), [its back](pictures/rows/pocket.jpg).
 
 **2026-12-25, no flags across the bus.** The three lines of coloured flags under the ceiling are gone. Why: the owner, "It's a school bus". The flags in the town and in the workshop stay.
+
+**2026-12-25, a plain school bus ceiling.** Ten round lights flat against the ceiling instead of flower lamps on brass rods, ribs in the colour of the ceiling, teal bars, wooden shelves with a lip instead of string nets with hooks. Why: the owner, "The ceiling still feels off"; with hanging lamps and brass it looked like a dining car. A lamp is still lit by hand, by the same rules as before; the prompt and the paw go up to the glass. The boss does not duck any more, nothing hangs there. How bright the glass looks has to be judged in Studio.

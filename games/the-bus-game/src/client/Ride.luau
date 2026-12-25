@@ -3624,7 +3624,7 @@ local function offers(): { [string]: any }
 	end
 	for n, on in if within then state.lamps else {} do
 		if not on and not lacks("lamp", n) then
-			add("lamp:" .. n, BusPlan.LAMPS[n], "relight", { range = 9 })
+			add("lamp:" .. n, BusPlan.LAMPS[n] + v3(0, 1.8, 0), "relight", { range = 9 })
 		end
 	end
 	if state.packer and figures[state.packer] then
