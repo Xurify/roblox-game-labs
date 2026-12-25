@@ -126,6 +126,16 @@ function Kerb.load()
 		b:shade({ low = 0.68, high = 1.08, grain = 0.04, tint = c(60, 60, 80) })
 		kit["hold" .. i] = b:build({ smooth = 40 }) :: any
 	end
+	-- in the air the street has come apart: a doorstep with a bit of earth below holds the kid, its lamp and what it holds on to
+	local s = Mesh.new()
+	s:box(v3(10, 1, 13), 0.24, cf(0, -0.52, 0), c(214, 196, 190))
+	s:lathe(
+		{ v2(5.4, -0.9), v2(5, -2.4), v2(3.2, -5), v2(1.4, -8.4), v2(0, -10) },
+		11,
+		cf(0, 0, 0),
+		{ c(136, 154, 80), c(150, 108, 88), c(124, 88, 84), c(104, 76, 88), c(86, 66, 90) }
+	)
+	kit.step = s:build({ smooth = 40 }) :: any
 	local b, g = post()
 	kit.post = b:build({ smooth = 50 }) :: any
 	kit.lit = g:build({ material = Enum.Material.Neon, color = c(196, 132, 66) }) :: any
@@ -157,6 +167,10 @@ function Kerb.new(parent: Instance, dist: number, n: number): any
 			return
 		end
 		local at = cf(16.9, -1.5, -14.4)
+		local step = kit.step
+		if road and road.kind == "SKY" and step then
+			Mesh.place(step, cf(17.4, -1.5, -16), model)
+		end
 		if kit["hold" .. (n - 1) % 4 + 1] then
 			Mesh.place(kit["hold" .. (n - 1) % 4 + 1], cf(17.8, -1.5, -17.4), model)
 		end

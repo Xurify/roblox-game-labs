@@ -99,6 +99,8 @@ local LANDS: { [string]: Land } = {
 }
 LANDS.TOWN = { rain = 0.8, gusts = 0.05, wind = 0.35, ground = "wet" }
 LANDS.LAKE = LANDS.RIVER
+-- above the clouds: no field, no insects, only air at the seams
+LANDS.SKY = { gusts = 0.1, wind = 0.7, ground = "stone" }
 local NONE: Land = { ground = "stone" }
 
 local GROUND: { [Enum.Material]: string } = {
@@ -136,6 +138,7 @@ local weather = 0 -- the storm: 0 far away, 1 it is here
 local covered = 0 -- until then the bus is under a roof
 local carried = 0 -- the storm carries the bus home: engine off, only air
 local boat = 0
+local aloft = 0 -- 1 when the wheels have left the street
 local arriving = false
 Trip.quiet = false -- somebody asks for silence: engine at idle, no beds
 Trip.title = true -- nobody has pressed yet: the engine is off
@@ -434,8 +437,10 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	exhaust.level(runs * (0.162 + 0.186 * box.load + 0.046 * visual) * hush, 0.25)
 	exhaust.pitch(box.turn * 0.97)
 	exhaust.move(v3(3, -1.2, 26), 130)
-	boat = toward(boat, if state.mode ~= "wheels" then 1 else 0, dt, 2)
-	local rolling = visual ^ 1.4 * hush * (1 - boat) * alive
+	boat = toward(boat, if state.mode == "boat" or state.mode == "dive" then 1 else 0, dt, 2)
+	-- wheels that hang in the air make no sound on a street
+	aloft = clamp(((now.high or 0) - 0.4) / 2.5, 0, 1)
+	local rolling = visual ^ 1.4 * hush * (1 - boat) * (1 - aloft) * alive
 	local rough = if leg and leg.land == "HILL" then 0.22 + 0.15 * math.noise(now.dist / 56, 3.3) else 0
 	wheels.level(0.336 * rolling * (1 - rough), 0.3)
 	cobbles.level(0.42 * rolling * rough, 0.48)

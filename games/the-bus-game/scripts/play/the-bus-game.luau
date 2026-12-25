@@ -610,6 +610,18 @@ return function(Lab)
 			use(BusPlan.LOST_BOX.Position + Vector3.new(0, 2.4, 0), "lid_close")
 			return true
 		end
+		-- a kid floats under the roof: by its feet
+		for _, f in s.figures do
+			if f.want == "aloft" and f.seat then
+				local at = f.f.model:GetPivot().Position
+				if math.abs(at.X) < 9 then
+					if use(Vector3.new(at.X, at.Y + 1.5, at.Z), "aloft", false, true) then
+						shot("aloft" .. s.state.leg)
+					end
+					return true
+				end
+			end
+		end
 		for _, f in s.figures do
 			if f.alien then
 				local at = f.f.model:GetPivot().Position + Vector3.new(0, 1.4, 0)
@@ -653,6 +665,7 @@ return function(Lab)
 		end
 		if s.pull then
 			local icon = s.pull == "dry" and "lever_wheels"
+				or s.pull == "air" and "lever_wings"
 				or s.pull == "dive" and "lever_sub"
 				or s.state.water == "dive" and "lever_up"
 				or "lever_boat"
@@ -866,6 +879,10 @@ return function(Lab)
 				end
 			end
 		end
+		-- the stop from a distance: where it hangs, stands or lies
+		if leg and s.phase == "road" and leg.seconds * 46 - s.dist < 260 then
+			shot("near" .. s.state.leg)
+		end
 		local gas = s.state.station
 		if gas and gas.step == "sign" and s.phase == "road" and gas.at - s.dist < 190 then
 			to, slow = 0.95, false
@@ -880,14 +897,14 @@ return function(Lab)
 		hold("D", d > 0.12)
 		hold("A", d < -0.12)
 	end
-	-- later = { { "road", 6, "break", "tyre" } }: 6 s after the bus drives (or stands: "stop") that tester button is pressed
+	-- later = { { "road", 6, "break", "tyre" } }: 6 s after the bus drives (or stands: "stop") that tester button is pressed. A fifth one says on which road
 	for _, l in OPTIONS.later or {} do
 		task.spawn(function()
 			local since
 			while true do
 				task.wait(0.2)
 				local s = Ride.now()
-				since = s.phase == l[1] and (since or os.clock()) or nil
+				since = s.phase == l[1] and (not l[5] or s.state.leg == l[5]) and (since or os.clock()) or nil
 				if since and os.clock() - since > l[2] then
 					ask:FireServer("test", l[3], l[4])
 					Lab.log("TEST", l[3], l[4])
@@ -898,6 +915,16 @@ return function(Lab)
 			end
 		end)
 	end
+	-- the wings going out, and what the driver sees up there
+	tell.OnClientEvent:Connect(function(what, d)
+		if what == "mode" and d.pull == "done" then
+			for i = 1, 4 do
+				task.delay(i * 1.2, Lab.shot, "mode-" .. tostring(d.to) .. i)
+			end
+		elseif what == "phase" and d.phase == "road" then
+			task.delay(9, Lab.shot, "drive" .. tostring(d.leg))
+		end
+	end)
 	local lastPhase
 	-- how each stop comes nearer: pictures at the same distances every time
 	if OPTIONS.ahead then
@@ -997,6 +1024,33 @@ return function(Lab)
 				end
 			elseif (s.wave and s.item ~= "kid" and s.item ~= "alien") or not inside(s) then
 				drive(s)
+			end
+		elseif s.phase == "stop" and s.state.wreck and s.state.wreck.step ~= "gone" then
+			-- trip 20: the bus of the fakes. Three things to hold, then look after it
+			local w = s.state.wreck
+			shot("wreck-" .. w.step)
+			local todo
+			for n, at in BusPlan.MEND do
+				if w.step == "broken" and w.done[n] < 1 then
+					todo = { n = n, at = at }
+					break
+				end
+			end
+			if todo then
+				if use(todo.at + Vector3.new(4, 3.6, 0), "mend", false, true) then
+					task.delay(0.8, shot, "mend" .. todo.n)
+				end
+			else
+				hold("E", false)
+				if go(Vector3.new(16, 0, -5), 1.5) then
+					face(Vector3.new(32, 5, -20))
+				end
+			end
+			if w.step == "flies" and not shots["wreck-up"] then
+				shots["wreck-up"] = true
+				for i = 1, 4 do
+					task.delay(i * 1.3, Lab.shot, "wreck-up" .. i)
+				end
 			end
 		elseif s.phase == "stop" then
 			if not board() and not inside(s) then

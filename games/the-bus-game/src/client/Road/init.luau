@@ -41,6 +41,7 @@ every player sees the same road without a single message about it. Client only, 
   road:plan(plan)                       once at the start of a trip, before the first setLeg. From it the road knows the leg after
                                         this one (so nothing has to bend while you look), where the bus will stand for a trouble,
                                         and which landscapes to carve next. Works without, only less smoothly
+  road:raise(dist)                      the bus has broken down there: in the air a piece of street comes up under it
   road:halt(dist)                       straight and level there: the bus will stand at dist. plan() does it for troubles
   Road.now                              the road that was made last
   Road.depot()                          the warm hall at the end of the line, as a place for arrive (Model, built once)
@@ -56,6 +57,7 @@ local Quality = require(script.Parent.Quality)
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Stations = require(Shared.Sim.Stations)
 local Tune = require(Shared.Sim.Tune)
+local SkyWay = require(Shared.Sim.SkyWay)
 
 local Road = {}
 Road.__index = Road
@@ -65,6 +67,7 @@ Road.MIST = 90 -- studs after which the landscapes change places
 Road.portal = nil :: ((any, string) -> any)? -- what the bus drives through meanwhile (Moments/Portal)
 local AWAY = CFrame.new(0, 9000, 0)
 local LANDS = { "HILL" }
+local overdue = false -- the bus is on its way into a landscape that is not carved yet: a bigger slice of every frame
 -- these come with a tunnel or an arch of their own (Moments/Portal), the others change in a bank of mist
 local GATES = { SEA = true, PAPER = true, WIRES = true, TOWN = true }
 local STOP = { x0 = 10, x1 = 230, z0 = -130, z1 = 90 } -- free ground beside a standing bus, as in BusPlan
@@ -315,6 +318,7 @@ function Road.load(self: Road, kinds: { string }?)
 			continue
 		end
 		self.loading[kind] = true
+		local began = os.clock()
 		local ok, err = pcall(function()
 			local module = find(kind)
 			assert(module and module:IsA("ModuleScript"), "no landscape " .. kind)
@@ -335,6 +339,9 @@ function Road.load(self: Road, kinds: { string }?)
 				task.wait()
 			end
 			self.lands[kind] = land
+			if game:GetService("RunService"):IsStudio() then
+				print(string.format("[Road] %s is there after %.1f s", kind, os.clock() - began))
+			end
 			-- dark and late skies are only needed later during storm/dusk
 			if land.dark or land.late then
 				task.spawn(function()
@@ -877,6 +884,10 @@ function Road.plan(self: Road, plan: any)
 			table.insert(halts, stations[i] * length)
 			self.pumps[stations[i] * length] = true
 		end
+		if leg.land == "SKY" then
+			Types.streets[leg.seed] = SkyWay.streets(leg, stations[i])
+			Types.stops[leg.seed] = leg.stop.kind
+		end
 		table.insert(self.legs, { land = known(leg.land), seed = leg.seed, length = length, halts = halts })
 	end
 	-- the first leg may have been announced already: then its bends and those of the next ones are laid now
@@ -902,6 +913,21 @@ function Road.plan(self: Road, plan: any)
 	end
 end
 
+-- the bus stands at dist and did not plan to: a landscape without ground brings some
+function Road.raise(self: Road, dist: number)
+	local scene = self.scene
+	if not scene or self.waiting then
+		return
+	end
+	local raise = (scene.land :: any).raise :: ((any, any, number, any) -> ())?
+	if raise ~= nil then
+		local p = scene.path.pieces[scene.piece]
+		raise(self, p, dist, function(template: MeshPart?, s: number, at: CFrame, scale: any, o: Types.Options)
+			put(self, scene, template, p.from + s, at, scale, nil, o)
+		end)
+		self.moved = true
+	end
+end
 function Road.halt(self: Road, dist: number)
 	local scene = self.scene
 	if not scene or self.waiting then
@@ -1133,7 +1159,9 @@ function Road.at(self: Road, dist: number, x: number?, y: number?): CFrame
 		-- At d = gateS the hall is centered on the bus (x = 0); as the bus rolls out it aligns with the open gate (x = -gateX).
 		side = self.gateX
 	end
-	return self.frame * scene.path:pose(s) * CFrame.new((x or 0) - side, y or 0, 0)
+	local at = self.frame * scene.path:pose(s) * CFrame.new((x or 0) - side, y or 0, 0)
+	-- in the air everything beside the street is as far below the bus as the street is
+	return if self.kind == "SKY" then CFrame.new(0, self.sink, 0) * at else at
 end
 
 -- stay: studs behind the bus where the road lets go of it
@@ -1472,6 +1500,7 @@ function Road.step(self: Road, dt: number)
 	end
 	local waiting = self.waiting
 	local gate = self.gate
+	overdue = waiting ~= nil and not self.lands[waiting.kind]
 	if waiting and gate and self.distance > gate.swap and not (self.lands[waiting.kind] and gate.made) then
 		gate:wait(self.distance)
 	end
@@ -1721,7 +1750,7 @@ end
 local clock = os.clock()
 Road.slice = 0.004
 Mesh.pace = function()
-	if os.clock() - clock > Road.slice then
+	if os.clock() - clock > (if overdue then math.max(Road.slice, 0.009) else Road.slice) then
 		task.wait()
 		clock = os.clock()
 	end

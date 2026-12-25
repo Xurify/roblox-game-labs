@@ -11,6 +11,7 @@ server and the simulated crews (Sim/Crews) both play it. What is told with which
   trip:join(member), trip:leave(user)
   trip:state(user) -> State
   trip.finished / trip.over                         it stands in the workshop again / the run has ended ]]
+local Air = require("./Air") :: (any) -> any
 local Config = require("../Config")
 local Rng = require("./Rng")
 local Boss = require("./Boss") :: (any) -> any
@@ -43,6 +44,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "boss", piece = Boss(H) },
 	{ id = "leaver", piece = Leaver(H) },
 	{ id = "calls", piece = Calls(H) },
+	{ id = "air", piece = Air(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -1424,6 +1426,7 @@ function Trip.openJobs(self: Trip): number
 		n += 1
 	end
 	n += #self.leaks
+	n += pieces(self, "jobs") or 0
 	for _, w in self.windows do
 		if w.open and (not w.air or self.t - w.air > self.tune.AIR * 0.8) then
 			n += 1
@@ -2318,7 +2321,7 @@ local function stopStep(self: Trip)
 			comeIn(self, old, "walk")
 		end
 	end
-	local busy = waitsOff > 0 or self.twins ~= nil or t < self.boardAt + 1.2
+	local busy = waitsOff > 0 or self.twins ~= nil or t < self.boardAt + 1.2 or pieces(self, "stays") == true
 	-- the horn
 	local since = t - self.since
 	local most = stop.seconds + self.extra + self.tune.PATIENCE
@@ -2861,7 +2864,10 @@ function Trip.pull(self: Trip)
 		return
 	end
 	self.water, self.pullTo = to, nil
-	self.mode = if self.water == "dry" then "wheels" elseif self.water == "dive" then "dive" else "boat"
+	self.mode = if self.water == "dry"
+		then "wheels"
+		elseif self.water == "dive" or self.water == "air" then self.water
+		else "boat"
 	if self.mode == "dive" then
 		self.gushAt = self.t + 2
 		local loud = nil
@@ -3896,6 +3902,7 @@ for name, f in
 		byId = byId,
 		dangerEnd = dangerEnd,
 		length = Trip.length,
+		openJobs = Trip.openJobs,
 		active = Trip.active,
 		stand = stand,
 		-- a place inside the bus: x to the right, z to the back
@@ -4033,7 +4040,12 @@ function Trip.step(self: Trip, dt: number): { Event }
 			drying(self, dt)
 			courage(self, dt)
 			-- Hull leaks (Trip 3 river, Trip 6+ boat, Trip 11+ under water), throttled by Job Director
-			if self.mode ~= "wheels" and self.phase == "road" and not self.danger and not self.waving then
+			if
+				(self.mode == "boat" or self.mode == "dive")
+				and self.phase == "road"
+				and not self.danger
+				and not self.waving
+			then
 				local openNow, peopleNow = Trip.openJobs(self), Trip.active(self)
 				local maxLeaks = if peopleNow >= 3 then 2 else 1
 				local leakCeil = peopleNow + 1

@@ -24,7 +24,7 @@ Every picture comes from a real trip.
 
 1 to 4 players. Playing alone is the same game with the same rules.
 
-> **Status, 24 December 2026.** Trips 1 to 15 can be played from start to finish, alone or with friends: the dry town, the flooded town by boat, then the same town under water. So far only our test player has played trips 11 to 15. The sky (16 to 20) and twists for every trip after that are being built.
+> **Status, 24 December 2026.** Trips 1 to 20 can be played from start to finish, alone or with friends: the dry town, the flooded town by boat, the same town under water, then the sky. So far only our test player has played trips 11 to 20. Twists for every trip after that are being built.
 
 ## How it plays
 
@@ -55,7 +55,7 @@ It never ends. Every trip is a little harder than the one before.
 |---|---|
 | 6 to 10 | the bus is a boat |
 | 11 to 15 | the bus is a submarine, and the kids are half fish |
-| 16 and on | houses in the air, and the fakes' own broken school bus |
+| 16 to 20 | playable: the bus unfolds wings, houses hang in the air, and on trip 20 you mend the fakes' own school bus |
 
 ## Open it
 

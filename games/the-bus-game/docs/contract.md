@@ -220,6 +220,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `work` | `job, done: 0..1, by: { user }` | 5 a second while somebody works |
 | `danger` | `id, step: "sign" "here" "right" "wrong" "gone", at?, by?` | |
 | `log` | `id, by` | a new page in the log book |
+| `wreck` | `step: "broken" "mended" "boards" "flies" "gone"`, `n`, `by`, `box` | trip 20, the bus of the fakes: `mend:<n>` is held at `BusPlan.MEND[n]`; `box` = how many come out of the Lost & Found box. Nobody drives on before `gone` |
 | `mode` | `to: Water, pull: "now" "done"` | `now` = somebody should pull the lever; `done` = it changes, 6 s |
 | `caught` | `on, need, done, left` | |
 | `horn` | `seconds, by` | 0: only the sound. Above 0: the bus leaves in so many seconds and somebody is still outside |

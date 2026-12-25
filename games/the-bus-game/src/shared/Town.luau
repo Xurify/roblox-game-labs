@@ -4,7 +4,10 @@
 local Town = {}
 
 -- high: stands on the hill, the water never gets there (the workshop floats). road: the street it stands in, for the scenery
-export type Place = { high: boolean?, kind: "school" | "shelter" | "lantern" | "workshop" | "street" | "bridge" }
+export type Place = {
+	high: boolean?,
+	kind: "school" | "shelter" | "lantern" | "workshop" | "street" | "bridge" | "wreck",
+}
 Town.PLACES = {
 	plc_01 = { kind = "school", high = true },
 	plc_02 = { kind = "shelter" },
@@ -20,6 +23,7 @@ Town.PLACES = {
 	plc_12 = { kind = "street" },
 	plc_13 = { kind = "street" },
 	plc_14 = { kind = "street" },
+	plc_16 = { kind = "wreck", high = true }, -- the still eye of the storm
 } :: { [string]: Place }
 
 -- A house is known by one colour and one mark. The same two are on its door, on the ribbon of the kid's cap, on the edge of

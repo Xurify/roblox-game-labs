@@ -781,6 +781,53 @@ local Bus: { [string]: Recipe } = {
 			{ s = "bubbles", vol = 0.34, at = 1.1, pitch = 0.8 },
 		},
 	},
+	-- the wings go out: Lou's lever, the ladders ratchet down, the cloth fills, everything creaks once, and the bench settles
+	to_wings = {
+		on = "cabin",
+		group = "big",
+		gap = 4,
+		duck = 0.35,
+		duckFor = 2.5,
+		layers = {
+			{ s = "lever", vol = 0.45, pitch = 0.72 },
+			{ s = "ratchet", vol = 0.24, at = 0.4, pitch = 0.8 },
+			{ s = "hinge", vol = 0.2, at = 0.8, pitch = 0.6 },
+			{ s = "cloth", vol = 0.34, at = 1.2, pitch = 0.5, rise = 0.1, fall = 0.4 },
+			{ s = "sheetwind", vol = 0.4, at = 1.5, pitch = 0.5, low = 1600, rise = 0.2, fall = 0.6 },
+			{ s = "ratchet", vol = 0.2, at = 2.1, pitch = 1 },
+			{ s = "creak", vol = 0.24, at = 2.7, pitch = 0.7 },
+			{ s = "whoosh", vol = 0.36, at = 3.4, pitch = 0.6 },
+			{ s = "chorus", vol = 0.2, at = 4.2, pitch = 1.25 },
+		},
+	},
+	-- and in again, before the street at Lou's
+	from_wings = {
+		on = "cabin",
+		group = "big",
+		gap = 4,
+		layers = {
+			{ s = "lever", vol = 0.45, pitch = 0.78 },
+			{ s = "cloth", vol = 0.3, at = 0.5, pitch = 0.6 },
+			{ s = "ratchet", vol = 0.24, at = 0.9, pitch = 0.9 },
+			{ s = "hinge", vol = 0.18, at = 1.7, pitch = 0.7 },
+			{ s = "airbrake", vol = 0.26, at = 3, pitch = 0.8 },
+			{ s = "thud", vol = 0.4, at = 4.4, pitch = 0.7 },
+			{ s = "bench", vol = 0.3, at = 4.5 },
+		},
+	},
+	-- the little school bus of the fakes gets away: it coughs, hums and goes up
+	wreck_flies = {
+		reach = 190,
+		gap = 4,
+		layers = {
+			{ s = "cough", vol = 0.3, pitch = 1.4 },
+			{ s = "bubbles", vol = 0.24, at = 0.5, pitch = 0.8 },
+			{ s = "windup", vol = 0.24, at = 0.7, pitch = 0.8 },
+			{ s = "whoosh", vol = 0.4, at = 1.7, pitch = 0.55 },
+			{ s = "chorus", vol = 0.26, at = 2, pitch = 1.5 },
+			{ s = "oldhorn", vol = 0.2, at = 2.6, pitch = 1.5 },
+		},
+	},
 	to_wheels = {
 		on = "cabin",
 		group = "big",

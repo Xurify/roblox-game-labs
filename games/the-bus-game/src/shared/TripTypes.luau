@@ -6,7 +6,7 @@ local BusPlan = require(script.Parent.BusPlan)
 export type Water = BusPlan.Water
 -- ids: kid "kid_09", home "fam_01" or "lantern", place "plc_05" (Town.luau). Lines "k_cld_03" (docs/copy.md)
 -- Animal "bear" "goose" "toad" "badger" "goat"; stripe 1 to 6
-export type Mode = "wheels" | "boat" | "dive"
+export type Mode = "wheels" | "boat" | "dive" | "air"
 export type TroubleId = "tree" | "mud" | "tyre" | "geese" | "hole" | "steam" | "door" | "headlamps"
 export type DangerId =
 	"hitchhiker"
@@ -20,7 +20,18 @@ export type DangerId =
 	| "arms"
 	| "eye"
 	| "light"
-export type Want = "cold" | "hot" | "thirsty" | "scared" | "fight" | "asleep" | "frozen" | "sick" | "dry" | "toilet"
+export type Want =
+	"cold"
+	| "hot"
+	| "thirsty"
+	| "scared"
+	| "fight"
+	| "asleep"
+	| "frozen"
+	| "sick"
+	| "dry"
+	| "toilet"
+	| "aloft"
 export type Item =
 	"blanket"
 	| "wet" -- a damp blanket on its way to the rack
@@ -61,7 +72,7 @@ export type Card = {
 }
 export type Waiting = { rider: Rider, card: Card }
 export type Stop = {
-	kind: "shelter" | "school" | "home" | "rescue" | "lantern" | "workshop" | "petrol",
+	kind: "shelter" | "school" | "home" | "rescue" | "lantern" | "workshop" | "petrol" | "wreck",
 	place: string, -- "plc_05"
 	home: string?, -- "fam_01", for kind "home"
 	seed: number,
@@ -73,7 +84,7 @@ export type Stop = {
 export type Bump = { at: number, x: number } -- at 0 to 1 of the leg, x -1 to 1 in the lane, 1.6 studs wide each way
 export type Wave = { from: number, to: number, kids: { { at: number, wait: Waiting } } } -- all three as 0 to 1 of the leg
 export type Leg = {
-	land: string, -- a landscape of Road, see docs/worlds.md: "HILL" "LOW" "RIVER", later "LAKE" "WOOD" "DEEP" "SKY"
+	land: string, -- a landscape of Road, see docs/worlds.md: "HILL" "LOW" "RIVER", "SKY", later "LAKE" "WOOD" "DEEP"
 	seed: number,
 	seconds: number, -- at full speed. Its length is seconds * BusPlan.DRIVE
 	water: Water,
@@ -168,6 +179,7 @@ export type State = {
 	paint: string,
 	small: { [string]: number }, -- what is left of the small shelf
 	work: { id: TroubleId, done: number }?,
+	wreck: { step: string, done: { number }, box: number }?, -- trip 20: the broken bus of the fakes
 	danger: { id: DangerId, at: number }?, -- at = server time when its sign began
 	coins: number, -- mine
 	reached: number, -- the furthest stage somebody on board may start at: 1, 6, 11 ...

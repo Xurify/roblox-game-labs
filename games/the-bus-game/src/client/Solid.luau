@@ -186,6 +186,7 @@ Solid.EDGE = {
 	shelter = Rect.new(-16.2, -48, 38, 16),
 	rescue = Rect.new(-16.2, -58, 30, 28),
 	petrol = Rect.new(-16.2, -44, 40, 38),
+	wreck = Rect.new(-16.2, -58, 25.6, 28),
 	road = Rect.new(-16.2, -60, 24, 42),
 } :: { [string]: Rect }
 

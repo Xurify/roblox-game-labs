@@ -116,7 +116,7 @@ function on.phase(state, d)
 	end
 	if d.phase == "workshop" then
 		state.danger, state.packer, state.walker, state.station = nil, nil, nil, nil
-		state.exposed, state.leaks, state.broken, state.work = {}, {}, nil, nil
+		state.exposed, state.leaks, state.broken, state.work, state.wreck = {}, {}, nil, nil, nil
 		state.boxOpen = false
 	end
 end
@@ -289,6 +289,18 @@ function on.leak(state, d)
 		table.remove(state.leaks, idx)
 	end
 end
+-- trip 20: the broken bus of the fakes
+function on.wreck(state, d)
+	if d.step == "broken" then
+		state.wreck = { step = d.step, done = { 0, 0, 0 }, box = d.box }
+		state.boxed = 0
+	elseif state.wreck then
+		state.wreck.step = if d.step == "mended" then state.wreck.step else d.step
+		if d.n then
+			state.wreck.done[d.n] = 1
+		end
+	end
+end
 function on.broken(state, d)
 	state.broken = if d.on then d.id else nil
 end
@@ -296,7 +308,7 @@ function on.mode(state, d)
 	state.dives = d.pull == "now" and d.to == "dive" or nil
 	if d.pull == "done" then
 		state.water = d.to
-		state.mode = if d.to == "dry" then "wheels" elseif d.to == "dive" then "dive" else "boat"
+		state.mode = if d.to == "dry" then "wheels" elseif d.to == "dive" or d.to == "air" then d.to else "boat"
 	end
 end
 

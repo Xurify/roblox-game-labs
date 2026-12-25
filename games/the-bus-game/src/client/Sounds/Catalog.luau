@@ -6,7 +6,7 @@ Catalog.events = {
 	Engine = [[
 arrive_brake arrive_silence body_creak break_boil break_door break_lamps break_tyre bump bus_dip bus_door_open
 bus_door_shut bus_down bus_horn engine_cough engine_off engine_rev engine_start gear hiss kettle_off kettle_on
-kettle_ready lever_ready suspension sub_creak to_boat to_dive to_surface to_wheels
+from_wings kettle_ready lever_ready suspension sub_creak to_boat to_dive to_surface to_wheels to_wings
 ]],
 	Weather = [[
 bridge_in drip hall_bang low_arch low_curtain low_drip low_hat low_lamp low_phone low_pickup low_swing siren
@@ -31,7 +31,7 @@ step_stone step_tin step_wet step_wood take_alien take_blanket take_bread take_b
 take_cork take_extinguisher take_kid take_mop take_nozzle take_part take_plank take_wet tank_full
 trouble_bubble trouble_done trouble_plank_down trouble_plank_up trouble_saw_a trouble_saw_b trouble_tree_roll
 tyre_away tyre_cap_land tyre_cap_off tyre_cap_up tyre_done tyre_flop tyre_hop tyre_jack tyre_nail tyre_nut_in
-tyre_nut_off tyre_nut_on tyre_nut_up tyre_on tyre_pump tyre_ring window_open window_shut
+tyre_nut_off tyre_nut_on tyre_nut_up tyre_on tyre_pump tyre_ring window_open window_shut wreck_flies
 ]],
 	Voices = [[
 alien_box alien_change alien_got alien_hop alien_odd alien_plop alien_squeak all_breathe boss_cross boss_on

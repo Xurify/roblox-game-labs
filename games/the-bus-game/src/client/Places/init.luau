@@ -44,7 +44,7 @@ local HOMES: { [string]: string } = {
 	lantern = "LanternHouse",
 }
 local KINDS: { [string]: string } =
-	{ school = "School", shelter = "Shelter", rescue = "Rescue", lantern = "LanternHouse" }
+	{ school = "School", shelter = "Shelter", rescue = "Rescue", lantern = "LanternHouse", wreck = "Wreck" }
 
 local function which(stop: Stop): (string, string)
 	if stop.kind == "home" then
@@ -160,7 +160,7 @@ function Places.new(kit: Kit, stop: Stop, plan: TripTypes.Plan?): any
 	live:gather()
 	live:ledge((BusPlan.SINK :: { [string]: number })[stop.level])
 	model.Parent = kit.parent
-	if s and stop.level == "dry" then
+	if s and (stop.level == "dry" or stop.level == "air") then
 		Solid.add(model, Live.FRAME, s.solid)
 	end
 	return live
