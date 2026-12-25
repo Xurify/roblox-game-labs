@@ -1151,6 +1151,7 @@ local function everything(d: any)
 	elseif state.phase == "road" and length(state.leg) - state.dist < BusPlan.DRIVE * 8 then
 		build(state.leg)
 	end
+	call(D.road, "raise", nil)
 	if state.phase == "trouble" and state.work then
 		local work = state.work
 		Ride.hear("trouble", { id = work.id, on = true })
@@ -3087,10 +3088,11 @@ end
 function hear.trouble(d)
 	if BusPlan.FIX[d.id] then
 		state.work = if d.on then { id = d.id, done = 0 } else nil
+		-- nil: it drives again. The road remembers it for a landscape that is not there yet
+		call(D.road, "raise", if d.on then odo - legStart else nil)
 		call(repair, "destroy")
 		repair = nil
 		if d.on then
-			call(D.road, "raise", odo - legStart)
 			local ok, t = pcall(D.trouble.new, D.kit, { id = d.id, at = 0, seed = 1 })
 			if ok and t then
 				repair = t
@@ -3676,6 +3678,9 @@ local function offers(): { [string]: any }
 			range = opt.range or 7.5,
 			icon = icon,
 			near = opt.near,
+			idle = opt.idle,
+			body = opt.body,
+			ok = opt.ok,
 			anywhere = opt.anywhere,
 			curled = opt.curled,
 			note = opt.note,
@@ -3839,6 +3844,13 @@ local function offers(): { [string]: any }
 				range = if BusPlan.inLine(stop) then 14 else 12, -- a line goes further back
 				near = 0.1,
 				rim = fig.f.model,
+				-- never about a kid you cannot see, nor about one who has just been let on
+				body = function()
+					return position(fig)
+				end,
+				ok = function()
+					return cards[id] ~= nil and figures[id] == fig and not fig.seat
+				end,
 				alt = {
 					icon = "card_stop",
 					act = function()
@@ -3979,9 +3991,10 @@ local function offers(): { [string]: any }
 					},
 					rim = fig.f.model,
 					near = -0.05,
+					idle = true,
 				})
 			elseif item ~= "extinguisher" and string.sub(item or "", 1, 4) ~= "own_" then
-				add("take:" .. id, at, "lead_kid", { alt = alt, rim = fig.f.model, near = -0.05 })
+				add("take:" .. id, at, "lead_kid", { alt = alt, rim = fig.f.model, near = -0.05, idle = true })
 			end
 		end
 	end
