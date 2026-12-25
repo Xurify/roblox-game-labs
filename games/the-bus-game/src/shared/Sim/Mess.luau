@@ -263,7 +263,7 @@ function Mess.piece(H: any): any
 		if self.mode == "dive" or self.mode == "air" then
 			return self.mode == "dive"
 		end
-		return self.lead < self.tune.MESS.RAIN or self.leg * 2 > #self.plan.legs
+		return not self.plan.sunny and (self.lead < self.tune.MESS.RAIN or self.leg * 2 > #self.plan.legs)
 	end
 	function Piece.boarded(self: any, r: any)
 		local M = self.tune.MESS

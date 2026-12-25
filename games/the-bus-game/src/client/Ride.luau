@@ -18,6 +18,7 @@ local Belts = require(script.Parent.Bus.Belts)
 local Cosy = require(script.Parent.Cosy)
 local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
 local SkyWay = require(ReplicatedStorage.Shared.Sim.SkyWay)
+local Voice = require(ReplicatedStorage.Shared.Voice)
 local Flight = require(script.Parent.Flight)
 local Hatch = require(script.Parent.Hatch)
 local Goods = require(script.Parent.Folk.Goods)
@@ -100,7 +101,6 @@ local hatch: any = nil -- the round door at the back, and who comes after the bu
 local behind: Figure? = nil -- ... its figure, until it is on board
 local signs: any = nil
 local tale: any = nil -- the small stories
-local GROWN: { [string]: string } = { st5 = "mch", st6 = "mrg", st7 = "boss" } -- Lou, Marge and Arthur Cole tell these three
 local twist: any = nil -- cake, bags, misty mirror, wind
 local clues: any = nil -- how a fake gives itself away and gets bolder
 local shelf: any = nil -- the kids' own things, and what lies on the shelves
@@ -4978,18 +4978,7 @@ function Ride.start(deps: any)
 			else
 				call(signs, "bubble", line, by, words)
 			end
-			local kind = string.match(line, "^%a+") :: string
-			-- the stories have the voice of the kids, the fakes of trip 20 their own
-			local grown = GROWN[string.sub(line, 1, 3)]
-			local ours = string.match(line, "^%a+_(%a+)_%d+$")
-			local voice = if grown
-				then grown
-				elseif kind == "cpy" then (if ours == "alien" then "a" elseif ours == "radio" then "rad" else "k")
-				elseif kind == "st" or kind == "ky" then "k"
-				elseif kind == "jun" then "fam"
-				elseif kind == "t" then "a"
-				else kind
-			D.sound("say_" .. voice)
+			D.sound("say_" .. Voice.of(line))
 		end,
 		folk = D.folk,
 		things = D.things,

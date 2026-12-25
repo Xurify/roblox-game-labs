@@ -130,7 +130,8 @@ local function roof(self: any, trip: any, add: any, moves: any)
 		end
 		self.heard = knock
 	end
-	add("strap", trip.bus.HATCH, 10, function()
+	-- nothing gets lost: what a kid needs badly goes first
+	add("strap", trip.bus.HATCH, 8.5, function()
 		moves.go(self, trip.bus.HATCH)
 		moves.hold(self, "strap", trip.tune.ROOF.TIE + 1, function()
 			return trip.strap == x and x.step == "loose"

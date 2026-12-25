@@ -28,6 +28,7 @@ local SHAPES = {
 }
 local HOUSES = 4
 local MOST = 3 -- kids at one door
+local LANTERN = 2 -- live where the bus stops last. Ira and Tessa have a story to tell (Sim/Stories)
 
 function Sunny.plan(o: any): (any, any)
 	local rng: any = Rng.new(o.seed * 37 + o.trip * 6007)
@@ -88,7 +89,7 @@ function Sunny.plan(o: any): (any, any)
 	for round = 1, MOST do
 		for _, home in today do
 			local list = free[home]
-			if #school < count - 1 and #list > 0 then
+			if #school < count - LANTERN and #list > 0 then
 				if round == 1 then
 					rng:shuffle(list)
 				end
