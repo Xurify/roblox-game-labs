@@ -350,6 +350,7 @@ function after.off(state, d)
 	end
 end
 after.toss = after.off
+after.plop = after.off -- a fake that is found out sits nowhere and wants nothing any more
 function after.change(state, d)
 	for i, seated in state.riders do
 		if seated.rider.id == d.id then

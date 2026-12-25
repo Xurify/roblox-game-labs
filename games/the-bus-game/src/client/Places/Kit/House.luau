@@ -590,6 +590,7 @@ House.flowers = flowers
 
 function House.window(s: Set, at: CFrame, w: number, h: number, o: Window?)
 	local q: Window = o or {}
+	table.insert(s.panes, { at, w, h })
 	local frame = q.frame or c(246, 232, 204)
 	local pane = q.pane
 	if pane then

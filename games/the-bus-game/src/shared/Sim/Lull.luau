@@ -93,9 +93,9 @@ return function(H: any): any
 			local a, b = room(self, i)
 			local less = tune.LULL + 0.5 - (b - a) / self.bus.DRIVE
 			local from, most = nil :: number?, tune.LULL_LENDS
-			for k, l in legs do
-				if l.seconds > most and not table.find(self.lullFits, k) and k ~= self.bossLeg then
-					from, most = k, l.seconds
+			for n, l in legs do
+				if l.seconds > most and not table.find(self.lullFits, n) and n ~= self.bossLeg then
+					from, most = n, l.seconds
 				end
 			end
 			if from and less > 0 and not legs[i].trouble and not (self.stations and self.stations[i]) then

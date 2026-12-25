@@ -218,8 +218,8 @@ local FUR: { [string]: string } = {
 Draw.HANDS, Draw.FUR = HANDS, FUR
 Draw.TOPICS = { "bus", "house", "family", "storm", "you", "whale" }
 
-local floor, max, min, abs, sin, cos, sqrt, pi, noise =
-	math.floor, math.max, math.min, math.abs, math.sin, math.cos, math.sqrt, math.pi, math.noise
+local floor, max, min, sin, cos, sqrt, pi, noise =
+	math.floor, math.max, math.min, math.sin, math.cos, math.sqrt, math.pi, math.noise
 
 local function hex(s: string): Col
 	return {
@@ -290,7 +290,7 @@ end
 -- more points than it was given, and they tremble
 function Page.shaky(self: Page, points: { P }, closed: boolean?): { P }
 	local h: Hand = self.hand
-	local src = {}
+	local src: { P } = {}
 	for i, p in points do
 		src[i] = self:put(p)
 	end
@@ -403,7 +403,7 @@ function Page.fill(self: Page, points: { P }, col: Col)
 		return
 	end
 	local list = self:shaky(points, true)
-	local x0, x1, y0, y1 = math.huge, -math.huge, math.huge, -math.huge
+	local x0: number, x1: number, y0: number, y1: number = math.huge, -math.huge, math.huge, -math.huge
 	for _, p in list do
 		x0, x1, y0, y1 = min(x0, p[1]), max(x1, p[1]), min(y0, p[2]), max(y1, p[2])
 	end
@@ -411,7 +411,7 @@ function Page.fill(self: Page, points: { P }, col: Col)
 	local soft: Col = { col[1] * 1.08, col[2] * 1.08, col[3] * 1.08 }
 	if tool == "dots" then
 		local s = h.w * T * 0.42
-		for y = y0, y1, s do
+		for y = y0, y1 :: number, s do
 			for x = x0, x1, s do
 				if inside(list, x, y) then
 					self:spot(x + (grain(x, y, 5) - 0.5) * 2, y + (grain(y, x, 6) - 0.5) * 2, s * 0.52, col, 0.8)
@@ -420,8 +420,8 @@ function Page.fill(self: Page, points: { P }, col: Col)
 		end
 		return
 	end
-	local gap = if tool == "pencil" then 2.6 else 4.2
-	for y = floor(y0), floor(y1) do
+	local gap: number = if tool == "pencil" then 2.6 else 4.2
+	for y = floor(y0), floor(y1 :: number) do
 		if y % 24 == 0 then
 			self.rest()
 		end
