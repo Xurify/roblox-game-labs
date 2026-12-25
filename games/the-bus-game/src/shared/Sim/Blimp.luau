@@ -127,9 +127,7 @@ return function(H: any): any
 		if mayBegin(self) then
 			local trip = self.plan.trip
 			local what = if trip < tune.HOLES then nil elseif trip < tune.SAND then "hole" else self.blimpNext
-			if what == "hole" then
-				opens(self)
-			elseif what == "heavy" and not presses(self) then
+			if what == "hole" or what == "heavy" and not presses(self) then
 				opens(self)
 			end
 			self.blimpNext = if what == "hole" then "heavy" else "hole"

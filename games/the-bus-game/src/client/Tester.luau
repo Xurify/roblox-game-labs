@@ -373,9 +373,9 @@ function Tester.open(send: (string, any?) -> ())
 					require(script.Parent.Ui.Stages).show({
 						reached = b[3],
 						best = if b[3] > 1 then b[3] + 2 else 0,
-						drive = function(n)
+						drive = function(trip)
 							Hands.hold(false)
-							send("trip", n)
+							send("trip", trip)
 						end,
 						back = function()
 							Hands.hold(false)
