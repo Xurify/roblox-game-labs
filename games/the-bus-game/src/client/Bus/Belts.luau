@@ -73,7 +73,7 @@ local function half(belt: Belt, f: any, side: number, k: number): { Spot }
 		local at, n = belt.seat * flat, belt.seat:VectorToWorldSpace(up)
 		if fit and k > 0 then
 			local on, out = Fit.worn(fit, side, u)
-			-- its root stays where it is screwed to the bench
+			-- it comes out of the cushion beside the hip
 			local root = math.clamp(u * LINKS / 2, 0, 1)
 			local onAt = (belt.seat * Fit.ROOT(side)):Lerp(body * on, root)
 			local outer = body:VectorToWorldSpace(out)
