@@ -141,7 +141,7 @@ end
 -- the fish kids: beside a kid of today, close up, from behind, and with less and less water
 function SHOW.fish()
 	studio("E9D9BF")
-	local list = { "goldfish", "puffer", "seahorse" }
+	local list = { "goldfish", "pufferfish", "seahorse" }
 	put("fox", 1, cf(4.2, 40, 0.2), { home = HOMES[2] }, true)
 	for i, kind in list do
 		put(kind, 1, cf(4.2 - i * 2.1, 40, 0), { home = HOMES[i] }, true)

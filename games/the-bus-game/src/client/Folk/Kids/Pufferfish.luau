@@ -21,7 +21,7 @@ local SPOTS = {
 }
 
 return Fins.kid({
-	kind = "puffer",
+	kind = "pufferfish",
 	voice = "hedgehog",
 	size = v3(1.3, 1.16, 1.12),
 	bumps = bumps,

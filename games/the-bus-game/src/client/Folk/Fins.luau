@@ -1,7 +1,7 @@
 --!strict
 --!native
 -- Fins: what all fish kids share. A felt head with fins for ears, school clothes and boots like everybody else, and a glass
--- bowl of water over the head with the cap on top. Kids/Goldfish, Puffer and Seahorse only say what is their own.
+-- bowl of water over the head with the cap on top. Kids/Goldfish, Pufferfish and Seahorse only say what is their own.
 local Folk = script.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Carve = require(Folk.Carve)

@@ -87,6 +87,9 @@ Town.ROUND = {
 	{ "goldfish", "pufferfish", "seahorse" },
 }
 
+-- who carries its own water about, in a bowl over the head
+Town.FISH = { goldfish = true, pufferfish = true, seahorse = true } :: { [string]: boolean }
+
 -- The houses a bus on wheels can stop at, by the kind of the family: kind -> homes, in a fixed order
 function Town.houses(kinds: { [string]: boolean }): { [string]: { string } }
 	local out: { [string]: { string } } = {}

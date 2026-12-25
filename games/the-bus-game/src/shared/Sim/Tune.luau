@@ -295,6 +295,11 @@ Tune.MEND_SELF = 15 -- the fakes fix one by themselves in this time
 Tune.WRECK_BOARDS = 5
 Tune.WRECK_FLIES = 9
 
+-- ---------------------------------------------------------------- fish kids (trips 11 to 15)
+Tune.FISH_FROM = 11 -- one house of fish on this trip, two on the ones after it
+Tune.BOWL = { 38, 60 } -- seconds until a bowl has sunk by one step, at random between these. Two steps, then it asks
+Tune.BOWL_AGAIN = 20 -- nobody came: so long until it asks again
+
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }
 Tune.PAY_ROAD = 1.4
