@@ -352,16 +352,25 @@ return function(t)
 		end
 		t.ok(kinds.time and kinds.both and kinds.see, "more to see through, less time, two things at once")
 		local last = Tune.LATE[#Tune.LATE].from
+		-- the steps alone, without what is taken off for the pair of vehicles
+		local bare = setmetatable({ WAY_LATE = {} }, { __index = Tune }) :: any
 		for players = 1, 4 do
 			local before = math.huge
+			for _, trip in { 26, 41, 56 } do -- the pair with something taken off: it gets harder all the same
+				t.eq(table.concat(SkyWay.ways(trip), "+"), "air+dive")
+				local pace = Course.over(trip, Tune).pace(trip, players, 0)
+				t.ok(pace < before, "easier again on trip " .. trip)
+				before = pace
+			end
+			before = math.huge
 			for trip = 22, last, 5 do
-				local tune = Course.over(trip, Tune)
+				local tune = Course.over(trip, bare)
 				local pace = tune.pace(trip, players, 0)
 				t.ok(pace <= before + 1e-9, "easier again on trip " .. trip)
 				t.ok(tune.jobs(players, 0) >= Tune.jobs(players, 0))
 				before = pace
 			end
-			local a, b = Course.over(last + 1, Tune), Course.over(last + 201, Tune)
+			local a, b = Course.over(last + 1, bare), Course.over(last + 201, bare)
 			t.near(a.pace(last + 1, players, 0), b.pace(last + 201, players, 0), 1e-9, "it never stops getting harder")
 			t.eq(a.jobs(players, 1), b.jobs(players, 1))
 		end
@@ -393,6 +402,22 @@ return function(t)
 			t.ok(wins("careful", 24, 8) >= 7)
 		end
 	)
+	t.test("the blimp and the submarine together are not harder in the end than the other pairs", function()
+		local won = 0
+		for i = 1, 21 do
+			local trip = 56 + i % 3 * 3 -- 56, 59, 62
+			t.eq(table.concat(SkyWay.ways(trip), "+"), "air+dive")
+			won += Crews.play({
+				bus = BusPlan,
+				sample = Plain.Sample.plan,
+				styles = table.create(4, "sharp"),
+				trips = 1,
+				seed = i * 53 + trip,
+				from = trip,
+			}).trips
+		end
+		t.ok(won >= 7 and won <= 17, won .. " of 21") -- 4 without Tune.WAY_LATE
+	end)
 	t.test("the board at the depot tells the truth: each sign is what the trip will be", function()
 		for seed = 1, 20 do
 			local list = Twists.ahead(Rng, seed * 91, 22)

@@ -34,6 +34,8 @@ Tune.LATE = {
 Tune.LATE_CREW = { 0.85, 1.05, 1.2, 1.3 } -- of PACE_LATE, for 1 to 4 players
 Tune.STORM_CREW = { 0.45, 0.5, 0.53, 0.56 } -- of STORM_LATE: so much more to do in the storm minute
 Tune.CHECK_PACE = -0.1 -- on the trip of the inspection: nothing lies on the road, so the storm is closer behind
+Tune.PACE_LAST = -0.15 -- PACE_LATE of the last step
+Tune.WAY_LATE = { ["air+dive"] = 0.05 } :: { [string]: number } -- added to it, in full on the last step: by far the hardest pair
 Tune.QUIET_PACE = 0.5 -- the storm on a quiet trip after trip 20
 Tune.NINE_LEAD, Tune.NINE_PAY = 3, 12 -- for each kid of bus nine, instead of RESCUE and PAY.rescue for the only one
 Tune.CARRIED = 0.94 -- so much of it for each one on board who does nothing useful: nobody can ruin a trip for the others

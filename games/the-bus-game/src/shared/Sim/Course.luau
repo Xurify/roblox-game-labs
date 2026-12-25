@@ -1,7 +1,7 @@
 --!strict
 --[[ Course: how the trips go up and down, for ever (docs/decisions-endless.md). Every fifth trip is a big one, the third after it is a
 quiet one. After trip 20 the big ones take turns. From trip 26 on one thing gets harder after every big trip, until nothing more comes.
-Only says which trip is what; Plan, Trip and the depot ask here. Nothing is required: whoever calls gives Tune and Twists.
+Only says which trip is what; Plan, Trip and the depot ask here. Whoever calls gives Tune and Twists.
 
   Course.big(trip) -> "storm" | "wreck" | "ways" | "marge" | "nine" | "boss" | nil
   Course.quiet(trip) -> boolean
@@ -10,6 +10,7 @@ Only says which trip is what; Plan, Trip and the depot ask here. Nothing is requ
   Course.over(trip, tune) -> tune                the numbers of this trip
   Course.sign(trip, ids) -> { trip, big, signs } one sign on the board at the depot. ids = the twists of that trip
   Course.stage(trip, tune) -> trip               the sticker on the bus: 0, 10, 20 ... ]]
+local SkyWay = require("./SkyWay")
 local Course = {}
 
 Course.EVERY = 5
@@ -61,8 +62,12 @@ function Course.over(trip: number, tune: any): any
 	local late = over.PACE_LATE or 0
 	local calm = if quiet and trip > 20 then tune.QUIET_PACE else 1
 	local check = if trip > 20 and Course.big(trip) == "boss" then tune.CHECK_PACE else 0
+	local ways = SkyWay.ways(trip)
+	-- the vehicles are not equally hard, and the later the trip the more it shows
+	local way = if ways then (tune.WAY_LATE[table.concat(ways, "+")] or 0) * late / tune.PACE_LAST else 0
 	over.pace = function(at: number, players: number, carried: number): number
-		return (tune.pace(at, players, carried) + (late + check) * tune.LATE_CREW[math.clamp(players, 1, 4)]) * calm
+		return (tune.pace(at, players, carried) + (late + check + way) * tune.LATE_CREW[math.clamp(players, 1, 4)])
+			* calm
 	end
 	-- the minute in the storm: so much more to do until the bus is out again
 	local more = over.STORM_LATE or 0
