@@ -303,6 +303,31 @@ return function(t)
 		t.eq(road.Material, R.Enum.Material.Slate)
 	end)
 
+	t.test("a thing with a skin of its own wears only that one", function()
+		local w = engine({})
+		w.go(1)
+		local p = w.part("MeshPart")
+		w.Surface.put(p, "paint")
+		local own = { ClassName = "SurfaceAppearance", Name = "glaze" }
+		w.Surface.own(
+			p,
+			setmetatable({}, {
+				__index = own,
+				__newindex = function(self, _, part)
+					part.kids[self] = true
+				end,
+			})
+		)
+		local n = 0
+		for kid in p.kids do
+			n += 1
+			t.eq(kid.Name, "glaze")
+		end
+		t.eq(n, 1, "skins")
+		-- a new version of the look leaves it alone
+		t.eq(p:GetAttribute("Surface"), nil)
+	end)
+
 	t.test("no memory for a picture: everything is made of the calm materials", function()
 		local w = engine({ refuse = true })
 		w.go(1)

@@ -37,7 +37,7 @@ local LACE = 74
 export type Water = any
 
 local function flat(parent: Instance, name: string, size: Vector3): Part
-	local p = Carve.part(parent, size, cf(0, DOWN, 0), DEEP)
+	local p = Carve.part(parent, size, cf(0, DOWN, 0), DEEP, "sweet")
 	p.Name = name
 	p.CastShadow = false
 	return p
@@ -91,7 +91,7 @@ function Water.new(kit: any, bus: any, road: any): any
 			local h = height(x, z)
 			return h * edge + 0.04, Color3.new(1, 1, 1)
 		end)
-		local near = b:build({ smooth = 180, uv = TILE / 4, name = "Near" })
+		local near = b:build({ smooth = 180, uv = TILE / 4, name = "Near", of = "sweet" })
 		if near then
 			near.CastShadow = false
 			near.Color = DEEP

@@ -4,6 +4,7 @@
   Surface.put(part, "wood")       gives a part its material and its skin; also later, a lamp that goes on is "glow"
   Surface.raw(part, material)     light and glass, straight from the engine
   Surface.picture(part, image)    a painted picture on a mesh. A skin would hide it, so it goes
+  Surface.own(part, skin)         a skin painted for this one thing takes the place of ours
   Surface.is(part, "cloth", "wool")   whether it is one of these kinds
   Surface.bare(world)             the inside of a ViewportFrame: whatever comes into it loses its skin, because painted colours
                                   are not sure to come through one there
@@ -101,6 +102,12 @@ function Surface.raw(part: BasePart, material: Enum.Material)
 	if own then
 		own:Destroy()
 	end
+end
+
+-- a skin painted for this one thing (tiles, the Lantern Fish) takes the place of ours: a part wears only one
+function Surface.own(part: BasePart, skin: SurfaceAppearance)
+	Surface.raw(part, Enum.Material.SmoothPlastic)
+	skin.Parent = part
 end
 
 function Surface.picture(part: BasePart, image: Content?)

@@ -9,6 +9,7 @@ local Carve = require(Kit.Carve)
 local Pools = require(script.Parent.Pools)
 local Skins = require(script.Parent.Skins)
 local Types = require(script.Parent.Types)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Hall = {}
 local TINT: { [string]: Color3 } = { WallTiles = Color3.fromRGB(58, 132, 132) }
@@ -415,6 +416,7 @@ function Hall.build(model: Model, pools: { { number } }): { [string]: { BasePart
 		put("RoofBars", cf(0, 0, z))
 		local p = put("Panes", cf(0, 0, z) * turn)
 		if p then
+			Surface.put(p, "sweet")
 			p.Transparency = 0.86
 			p.CastShadow = false
 			p.Reflectance = 0.1
@@ -448,6 +450,7 @@ function Hall.build(model: Model, pools: { { number } }): { [string]: { BasePart
 	Pools.wet(put("Water", CFrame.identity))
 	local damp = put("Damp", CFrame.identity)
 	if damp then
+		Surface.put(damp, "sweet")
 		damp.Transparency = 0.5
 		damp.CastShadow = false
 	end

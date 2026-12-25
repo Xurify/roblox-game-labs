@@ -101,7 +101,6 @@ function Floats.build(s: Skin.Skin, model: Model): Floats
 		if template then
 			local part = template:Clone()
 			part.Color = if i % 4 < 2 then Color3.fromRGB(226, 74, 54) else Color3.fromRGB(250, 236, 206)
-			part.Reflectance = 0.04
 			part.Transparency = 1 -- on the road nobody sees that it can swim
 			part.Parent = folder
 			beads[#beads + 1] = {

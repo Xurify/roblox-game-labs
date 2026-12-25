@@ -240,6 +240,7 @@ function Lamps.build(self: any)
 		e.bowl = p:add(kit.bowl, at, true)
 		e.ring = p:add(kit.ring, e.hinge, true)
 		e.pane = p:add(kit.pane, e.hinge, true)
+		Surface.put(e.pane.part, "sweet")
 		e.pane.part.Transparency = 0.7
 		e.pane.part.CastShadow = false
 		e.oldFoot, e.oldBall = p:add(kit.oldFoot, at, true), p:add(kit.oldBall, at, true)

@@ -2,7 +2,7 @@
 --[[ The whole world without Studio: the real Road lays a landscape, the real Places put a stop beside it, and world.mjs draws it.
   lune run scripts/outside/world <out.js> <landscape> [distance] [stop]
     landscapes: HILL LOW RIVER SKY (names as in src/client/Road)      lune run scripts/outside/world hill.js HILL 480 School
-    a stop: a file of Places/Spots or a family (fam_03); NONE as landscape draws only the stop
+    a stop: a file of Places/Spots, a family (fam_03), Workshop, Station, Hall or Yard; NONE as landscape draws only the stop
 A shape is written once and placed many times, as in the game. Pictures, light and weather are missing. ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -46,7 +46,19 @@ fake.replace["client/Kit/Mesh"] = function()
 	end
 	return Mesh
 end
-for _, name in { "client/Sound", "client/SoundKit", "client/Sfx", "client/Road/Ears" } do
+for _, name in
+	{
+		"client/Sound",
+		"client/SoundKit",
+		"client/Sfx",
+		"client/Road/Ears",
+		"client/Hands",
+		"client/Ui/Pictures",
+		"client/Ui/Stages",
+		"client/Depot/Sign",
+		"client/Road/DepotLife",
+	}
+do
 	fake.replace[name] = function()
 		return nothing
 	end
@@ -153,7 +165,44 @@ for _, p in parent:GetDescendants() do
 		put(p)
 	end
 end
-if STOP then
+local function all(root)
+	for _, p in root:GetDescendants() do
+		if p:IsA("BasePart") then
+			put(p)
+		end
+	end
+end
+local WHOLE = {
+	Workshop = function()
+		for _, p in fake.req("client/Places/Workshop").load().parts do
+			put(p)
+		end
+	end,
+	Station = function()
+		for _, p in fake.req("client/Station").load().parts do
+			put(p)
+		end
+	end,
+	Hall = function()
+		all(Road.depot())
+	end,
+	Yard = function()
+		local folder = fake.make("Folder")
+		local bus = { model = fake.make("Model") }
+		local yard = fake.req("client/Depot").new({ parent = folder, bus = bus })
+		yard:build()
+		local back = fake.req("shared/DepotPlan").ORIGIN:Inverse()
+		for _, p in yard.model:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CFrame = back * p.CFrame
+			end
+		end
+		all(yard.model)
+	end,
+}
+if WHOLE[STOP] then
+	WHOLE[STOP]()
+elseif STOP then
 	-- a stop as Places carves it: the name of its file in Places/Spots, or a family
 	local Craft, Town = fake.req("client/Places/Kit/Craft"), fake.req("shared/Town")
 	local home = Town.HOMES[STOP]

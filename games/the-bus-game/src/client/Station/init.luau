@@ -173,7 +173,7 @@ function Station.new(kit: TripTypes.Kit): any
 		p.CastShadow = false
 		p.Size = v3(q.Y, 0.05, q.Y)
 		p.CFrame = GROUND * cf(q.X, PLATE - 0.025, q.Z)
-		Surface.put(p, "plain")
+		Surface.put(p, "sweet")
 		p.Color = c(38, 38, 52)
 		p.Reflectance = 0.22
 		p.Parent = m
@@ -357,6 +357,7 @@ function Station.spill(self: any)
 	local p = t:Clone()
 	still(p)
 	p.CastShadow = false
+	Surface.put(p, "sweet")
 	p.Reflectance = 0.16
 	p.Size = v3(0.1, t.Size.Y, 0.1)
 	p.Parent = self.model

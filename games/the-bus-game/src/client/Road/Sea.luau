@@ -627,7 +627,7 @@ local land: Types.Land = {
 	statics = function()
 		local folder = Instance.new("Folder")
 		folder.Name = "Water"
-		local sheet = Carve.part(folder, v3(2048, 0.1, 2048), cf(0, WATER, 0), c(34, 66, 140))
+		local sheet = Carve.part(folder, v3(2048, 0.1, 2048), cf(0, WATER, 0), c(34, 66, 140), "sweet")
 		-- the engine leaves the lower half of a sky dark, so the water gives the upper half back by itself
 		sheet.Transparency = 0.22
 		sheet.Reflectance = 0.9
@@ -708,7 +708,7 @@ local land: Types.Land = {
 				end
 				foam:tube(pts, 0.008, 4, Color3.new(1, 1, 1))
 			end
-			local rings = foam:build({ name = "Rings" })
+			local rings = foam:build({ name = "Rings", of = "sweet" })
 			if rings then
 				rings.Transparency = 0.4
 				rings.Color = c(170, 204, 255)

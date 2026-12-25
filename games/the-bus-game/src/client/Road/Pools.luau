@@ -179,7 +179,7 @@ end
 -- the water itself
 function Pools.wet(part: MeshPart?, clear: number?)
 	if part then
-		Surface.put(part, "plain")
+		Surface.put(part, "sweet")
 		part.Color = Color3.fromRGB(16, 22, 44)
 		part.Transparency = clear or 0.5
 		part.Reflectance = 0
