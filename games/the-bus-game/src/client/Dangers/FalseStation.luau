@@ -23,7 +23,7 @@ function It.new(kit: any, d: any, box: Instance): any
 	return self
 end
 function It.sign(self: any)
-	self.kit.sound("danger_station", v3(16, 8, -90))
+	self.kit.sound("danger_falsestation", v3(16, 8, -90))
 	task.spawn(function()
 		Station.load()
 		if self.gone then

@@ -196,7 +196,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `danger_boots_step` | Hands | Wet prints / one more | one wet step | puddle, squish | layered | -31.2 / -15.2 | 16.5 / - | 2/128 @ 0.004581 | 30 | - | pass |
 | `danger_boots_off` | Hands | Wet prints / right | it hops off and is out | pop, doorclunk | layered | -31.9 / -22.6 | 15.8 / - | 3/128 @ 0.027584 | 30 | - | pass |
 | `danger_boots_sit` | Hands | Wet prints / wrong | a cushion sinks, a cold draught | leather, sheetwind | layered | -30.5 / -20.2 | 15.6 / - | 2/128 @ 0.031716 | 30 | - | pass |
-| `danger_station` | Hands | Wrong station / sign | its bell, too low | pumpbell, relay | layered | -35.6 / -21.1 | 17.3 / - | 40/128 @ 0.008118 | 30 | - | pass |
+| `danger_falsestation` | Hands | Wrong station / sign | its bell, too low | pumpbell, relay | layered | -35.6 / -21.1 | 17.3 / - | 40/128 @ 0.008118 | 30 | - | pass |
 | `danger_station_off` | Hands | Wrong station / right | one lamp after the other | relay, relay, relay | layered | -31.7 / -14.2 | 16.7 / - | 1/128 @ 0.003739 | 30 | - | pass |
 | `danger_station_lick` | Hands | Wrong station / wrong | once across the glass | squish, windowshake | layered | -27.7 / -15.4 | 101.1 / - | 1/128 @ 0.071544 | 30 | - | late |
 | `danger_eye` | Hands | Big Eye / sign | very large, very calm | giant, bubbles | layered | -26.8 / -22.4 | 9.7 / - | 1/128 @ 0.080168 | 30 | - | pass |
@@ -512,7 +512,9 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `say_aft` | Voices | Ride / say aft | a wordless reply | breathy, coo, coo | layered | -35.0 / -23.8 | 16.7 / - | 9/128 @ 0.010053 | 4 | - | pass |
 | `say_hnd` | Voices | Ride / say hnd | a wordless reply | breathy, coo, coo | layered | -35.0 / -23.8 | 16.7 / - | 9/128 @ 0.010053 | 4 | - | pass |
 | `say_boss` | Voices | Ride / say boss | a wordless reply | paper, coo, crayon | layered | -36.2 / -23.6 | 17.2 / - | 14/128 @ 0.009045 | 18 | - | pass |
+| `say_bolt` | Voices | Ride / say bolt | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
 | `say_brk` | Voices | Ride / say brk | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
+| `say_cpy` | Voices | Ride / say cpy | a wordless reply | static, coo, coo, coo, static | layered | -38.4 / -27.1 | 30.0 / - | 13/128 @ 0.006151 | 28 | - | pass |
 | `say_dng` | Voices | Ride / say dng | a wordless reply | static, coo, coo, coo, static | layered | -37.2 / -26.4 | 14.9 / - | 7/128 @ 0.009526 | 28 | - | pass |
 | `say_f` | Voices | Ride / say f, same cue as kid_ask | a wordless reply | breath, coo | layered | -40.6 / -28.7 | 17.4 / - | 1/128 @ 0.005494 | 8 | - | pass |
 | `say_fam` | Voices | Ride / say fam | a wordless reply | purr, baby, coo | layered | -43.9 / -32.8 | 31.7 / - | 5/128 @ 0.008809 | 6 | - | pass |

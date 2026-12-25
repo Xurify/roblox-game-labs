@@ -783,7 +783,7 @@ local Bus: { [string]: Recipe } = {
 		reach = 90,
 		layers = { { s = "leather", vol = 0.3, pitch = 0.8 }, { s = "sheetwind", vol = 0.14, at = 0.2 } },
 	},
-	danger_station = {
+	danger_falsestation = {
 		reach = 220,
 		layers = {
 			{ s = "pumpbell", vol = 0.22, pitch = 0.6 },
@@ -2316,6 +2316,8 @@ local SAME: { [string]: string } = {
 	say_mch = "say_lou",
 	say_rad = "say_mrg",
 	say_brk = "say_mrg",
+	say_cpy = "say_mrg",
+	say_bolt = "say_mrg",
 	say_frz = "kid_shiver",
 	say_fam = "kid_murmur",
 	say_slp = "kid_hum",
