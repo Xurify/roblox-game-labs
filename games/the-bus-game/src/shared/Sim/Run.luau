@@ -831,7 +831,6 @@ function Run.step(self: Run, dt: number): { any }
 			table.insert(self.missing, { what = x.what, n = x.n })
 		end
 		if not dirtStays(self) then
-			sweep(self)
 			self.lou = "mch_mop_" .. math.min(trip.plan.trip, 2)
 		end
 		self.number += 1

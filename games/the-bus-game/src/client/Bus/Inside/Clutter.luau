@@ -331,16 +331,19 @@ local function tools(model: Model): { [string]: BasePart }
 	local b = Mesh.new()
 	local top = at * cf(0, BusPlan.CLOTH.Y - BusPlan.BROOM.Y, -0.3)
 	b:tube({ top * v3(0, 0.12, 0.2), top * v3(0, 0.16, -0.12) }, 0.05, 6, C.brass)
-	b:blob(v3(0.62, 0.2, 0.26), 3, top * cf(0, 0.12, 0), C.cream)
+	b:tube({ top * v3(-0.36, 0.13, 0), top * v3(0.36, 0.13, 0) }, 0.1, 10, C.cream)
 	for side = -1, 1, 2 do
-		local long = if side < 0 then 0.95 else 0.75
-		b:blob(v3(0.6, long, 0.1), 3, top * cf(0, 0.12 - long / 2, side * 0.08), C.cream, function(d: Vector3)
-			return 1 + 0.05 * sin(d.X * 8 + d.Y * 2)
-		end)
-		for k, col in { C.coral, C.teal } do
-			local y = 0.12 - long * (0.55 + k * 0.13)
-			local w = 0.27 - k * 0.03
-			b:tube({ top * v3(-w, y, side * 0.115), top * v3(w, y, side * 0.115) }, 0.028, 5, col)
+		-- two falls of cloth, the front one longer, a little wavy at the hem
+		local long = if side < 0 then 1.15 else 0.85
+		local hem = { v2(0.36, 0.13), v2(-0.36, 0.13) }
+		for i = 0, 8 do
+			local x = -0.36 + i * 0.09
+			table.insert(hem, v2(x * 1.08, 0.13 - long - sin(i * 1.6) * 0.045))
+		end
+		b:extrude(hem, 0.07, 0.03, top * cf(0, 0, side * 0.075), C.cream)
+		for k, col in { C.coral, C.teal, C.coral } do
+			local y = 0.13 - long + 0.42 - k * 0.1
+			b:tube({ top * v3(-0.375, y, side * 0.115), top * v3(0.375, y, side * 0.115) }, 0.025, 5, col)
 		end
 	end
 	b:shade({ low = 0.84, high = 1.05, under = 0.2, grain = 0.08 })

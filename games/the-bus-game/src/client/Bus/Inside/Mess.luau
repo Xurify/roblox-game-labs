@@ -15,7 +15,7 @@ local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, pi = math.sin, math.cos, math.pi
 local rgb = Color3.fromRGB
 
-type Pool = { part: MeshPart, size: Vector3, at: CFrame, k: number, gone: boolean, what: string }
+type Pool = { part: MeshPart, size: Vector3, at: CFrame, k: number, gone: boolean, clear: number }
 type Gleam = { part: MeshPart, size: Vector3, at: CFrame, t: number }
 export type Mess = typeof(setmetatable(
 	{} :: {
@@ -29,8 +29,8 @@ export type Mess = typeof(setmetatable(
 Mess.GLEAM = 1.5 -- seconds
 
 local COCOA, COCOA_EDGE = rgb(88, 45, 23), rgb(126, 72, 40)
-local WATER, WATER_EDGE = rgb(104, 142, 160), rgb(160, 192, 200)
-local MUD, MUD_EDGE = rgb(104, 72, 52), rgb(132, 96, 70)
+local WATER, WATER_EDGE = rgb(92, 150, 178), rgb(164, 208, 220)
+local MUD, MUD_EDGE = rgb(92, 62, 46), rgb(168, 128, 94)
 local CREAM, CORAL, GOLD = rgb(246, 230, 194), rgb(218, 82, 60), rgb(222, 166, 88)
 
 -- a soft flat shape on the floor. `deep` = the colour of its middle
@@ -67,13 +67,16 @@ local function puddle(b: Mesh.Builder, edge: Color3, deep: Color3)
 	flat(b, 1.02, 0.5, 0.1, 0.1, 0, 0, 10, edge)
 	flat(b, -1.12, -0.5, 0.13, 0.1, 0.8, 0.05, 12, edge)
 end
--- { how it is built, how much it mirrors }
+-- { how it is built, how much it mirrors, how much one sees through it }
 local MAKE: { [string]: { any } } = {
 	water = {
 		function(b: Mesh.Builder)
 			puddle(b, WATER_EDGE, WATER)
+			-- the window in it
+			b:blob(v3(0.62, 0.02, 0.2), 3, cf(-0.35, 0.062, -0.24) * ang(0, 0.5, 0), rgb(222, 240, 242))
 		end,
 		0.12,
+		0.18,
 	},
 	cocoa = {
 		function(b: Mesh.Builder)
@@ -89,8 +92,8 @@ local MAKE: { [string]: { any } } = {
 		function(b: Mesh.Builder)
 			for i = 0, 3 do
 				local side = if i % 2 == 0 then -1 else 1
-				local x, z = side * 0.4, -1.05 + i * 0.7
-				local k = 1 - i * 0.07 -- the first one has most of it
+				local x, z = side * 0.46, -1.2 + i * 0.8
+				local k = 1.3 - i * 0.08 -- the first one has most of it
 				flat(b, x, z, 0.23 * k, 0.2 * k, side * 0.2, 0.06, 18, MUD_EDGE, MUD)
 				for toe = -1, 1 do
 					local dz = 0.27 - math.abs(toe) * 0.07
@@ -107,11 +110,11 @@ local MAKE: { [string]: { any } } = {
 			b:blob(v3(0.46, 0.14, 0.38), 2, cf(-0.1, 0.25, 0) * ang(0, 0.5, 0), CREAM, Mesh.rough(0.06, 2, 9))
 			for i = 1, 14 do
 				local a, r = i * 2.4, 0.34 + (i % 5) * 0.13
-				local s = 0.07 + (i % 3) * 0.035
+				local s = 0.12 + (i % 3) * 0.05
 				b:blob(
 					v3(s, s * 0.7, s),
 					1,
-					cf(cos(a) * r * 1.15, s * 0.3, sin(a) * r),
+					cf(cos(a) * r * 1.15, s * 0.35, sin(a) * r),
 					if i % 4 == 0 then CREAM else GOLD
 				)
 			end
@@ -138,15 +141,12 @@ local MAKE: { [string]: { any } } = {
 				)
 			end
 			for side = -1, 1, 2 do
-				for i = -2, 2 do
-					local spread = i * 0.1
-					b:tube(
-						{ v3(side * 0.29, 0.1, 0), v3(side * 0.56, 0.05 + (i % 2) * 0.05, spread * 1.5) },
-						0.045,
-						5,
-						if i % 2 == 0 then CORAL else CREAM
-					)
-				end
+				b:blob(v3(0.12, 0.11, 0.13), 2, cf(side * 0.33, 0.1, 0), CORAL)
+				-- a small fan
+				b:blob(v3(0.3, 0.09, 0.42), 3, cf(side * 0.46, 0.08, 0), CREAM, function(d: Vector3)
+					local out = 0.5 + 0.5 * d.X * side
+					return (0.55 + 0.45 * out) * (1 + 0.12 * out * cos(d.Z * 11))
+				end)
 			end
 		end,
 		0.03,
@@ -164,31 +164,36 @@ local MAKE: { [string]: { any } } = {
 	sticky = {
 		-- on a cushion: a pink patch, and the lollipop that made it
 		function(b: Mesh.Builder)
-			flat(b, 0, 0, 0.56, 0.44, 0.2, 0.15, 30, rgb(238, 148, 150), rgb(226, 104, 112))
-			flat(b, 0.62, 0.22, 0.1, 0.08, 0, 0, 10, rgb(238, 148, 150))
-			b:blob(v3(0.44, 0.17, 0.44), 3, cf(-0.06, 0.12, -0.04), CORAL)
+			-- round on top, as the cushion is
+			local pink = rgb(240, 140, 148)
+			b:blob(v3(1.25, 0.2, 0.95), 4, cf(0, 0.03, 0), pink, function(d: Vector3)
+				local a = math.atan2(d.Z, d.X)
+				return 1 + 0.14 * sin(a * 3 + 0.7) + 0.08 * sin(a * 5 + 2)
+			end)
+			b:blob(v3(0.2, 0.1, 0.16), 2, cf(0.7, 0.03, 0.3), pink)
+			b:blob(v3(0.52, 0.2, 0.52), 3, cf(-0.06, 0.19, -0.04), CORAL)
 			b:tube(
 				Mesh.curve(
-					{ v3(-0.16, 0.2, -0.04), v3(-0.06, 0.21, 0.07), v3(0.05, 0.2, -0.04), v3(-0.06, 0.21, -0.12) },
+					{ v3(-0.2, 0.28, -0.04), v3(-0.06, 0.3, 0.1), v3(0.08, 0.28, -0.04), v3(-0.06, 0.3, -0.14) },
 					4
 				),
 				0.025,
 				5,
 				CREAM
 			)
-			b:tube({ v3(0.1, 0.14, 0.04), v3(0.62, 0.3, 0.3) }, 0.035, 6, CREAM)
+			b:tube({ v3(0.12, 0.2, 0.06), v3(0.74, 0.36, 0.36) }, 0.045, 6, CREAM)
 		end,
 		0.08,
 	},
 	-- three stars and a soft ring, for a place that has just become clean
 	gleam = {
 		function(b: Mesh.Builder)
-			for _, s in { { 0, 0, 0.62 }, { 0.72, -0.4, 0.34 }, { -0.62, 0.42, 0.28 } } do
+			for _, s in { { 0, 0, 0.78 }, { 0.8, -0.55, 0.4 }, { -0.72, 0.6, 0.32 } } do
 				local out = {}
-				for i = 0, 31 do
-					local a = i / 32 * 2 * pi
-					-- four soft points
-					local r = s[3] * (0.24 + 0.76 * math.abs(cos(a * 2)) ^ 3)
+				for i = 0, 47 do
+					local a = i / 48 * 2 * pi
+					-- a twinkle: four points, drawn in between them
+					local r = s[3] / (math.abs(cos(a)) ^ 0.58 + math.abs(sin(a)) ^ 0.58) ^ 1.72
 					out[i + 1] = v2(cos(a) * r, sin(a) * r)
 				end
 				b:extrude(out, 0.03, 0.012, cf(s[1], 0.03, s[2]) * ang(-pi / 2, 0, 0), rgb(255, 240, 200))
@@ -237,10 +242,12 @@ function Mess.new(model: Model): Mess
 	return setmetatable({ model = model, pools = {}, want = {}, gleams = {} }, Mess)
 end
 -- on the runner, on the boards or on a cushion. Each one lies differently, and none reaches under a bench
+-- small things are shown a bit bigger, or nobody finds them from the other end of the bus
+local BIG: { [string]: number } = { wrapper = 1.7, tissue = 1.45, crumbs = 1.35 }
 local function lies(id: number, at: Vector3, what: string, seat: number?): CFrame
 	local s = seat and BusPlan.SEATS[seat]
 	if s then
-		return s.at * cf(0, 0.03, -0.25) * ang(0, (id * 2.4) % 1.2 - 0.6, 0)
+		return s.at * cf(0, 0.12, -0.25) * ang(0, (id * 2.4) % 1.2 - 0.6, 0)
 	end
 	local turn = if what == "paws" then 0 else (id * 2.4) % 0.9 - 0.45 + (if at.Z > 8 then pi else 0)
 	return cf(at.X, if math.abs(at.X) < 3.5 then 0.115 else 0.03, at.Z) * ang(0, turn, 0)
@@ -262,13 +269,14 @@ function Mess.add(self: Mess, id: number, at: Vector3, what: string?, seat: numb
 		local part = t:Clone()
 		part.CastShadow = false
 		part.Parent = self.model
+		local big = BIG[kind] or 1
 		self.pools[id] = {
 			part = part,
-			size = t.Size,
-			at = lies(id, at, kind, seat) * t.CFrame,
+			size = t.Size * big,
+			at = lies(id, at, kind, seat) * cf(t.CFrame.Position * big),
 			k = 0.05,
 			gone = false,
-			what = kind,
+			clear = MAKE[kind][3] or 0,
 		}
 	end)
 end
@@ -318,7 +326,7 @@ function Mess.step(self: Mess, dt: number)
 			local k = 1 - (1 - p.k) ^ 3
 			p.part.Size = p.size * v3(0.1 + 0.9 * k, 1, 0.1 + 0.9 * k)
 			p.part.CFrame = p.at
-			p.part.Transparency = if p.gone then 1 - k else 0
+			p.part.Transparency = 1 - (1 - p.clear) * (if p.gone then k else 1)
 		end
 	end
 	for i = #self.gleams, 1, -1 do

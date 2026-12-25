@@ -271,6 +271,18 @@ return function(t: any)
 			t.ok(said, line)
 		end
 	end)
+	t.test("an old mess, and a crew that begins with trip 1 again: Lou has cleaned", function()
+		local r, data = run(1, { "crumbs:0:40" })
+		t.eq(#r.trip.mess, 0)
+		t.eq(#data.dirt, 1, "until it drives they may still choose another stage")
+		r:place(1, P.DRIVER.Position)
+		r:act(1, "wheel", true)
+		for _ = 1, 60 do
+			r:step(0.05)
+		end
+		t.eq(r.trip.phase, "road")
+		t.eq(#data.dirt, 0)
+	end)
 	t.test("a lost trip gives the bus back clean", function()
 		local r, data = run(6, { "paws:10:-110", "crumbs:0:40" })
 		t.eq(#r.trip.mess, 2)
