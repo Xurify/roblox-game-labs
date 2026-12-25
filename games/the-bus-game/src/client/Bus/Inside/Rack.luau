@@ -207,7 +207,7 @@ local function frame(list: { number }, z0: number, z1: number): Mesh.Builder
 	return b
 end
 
--- the heater: a copper trough on the wall under the window, three rods that glow, a brass grille, a pipe down behind the bench
+-- the heater: a copper trough on the wall under the window, three rods that glow, a brass grille, a pipe down beside the bench
 local HEAT = v3(-8.34, 4.34, -9.35)
 local function heater(): (Mesh.Builder, Mesh.Builder)
 	local b, hot = Mesh.new(), Mesh.new()
@@ -602,8 +602,8 @@ function Rack.set(r: Rack, hang: { number }, damp: { number }, level: any, aside
 			local m = Rack.bundle()
 			if m then
 				local at: CFrame = BusPlan.SEATS[n].at
-				-- over the edge of the seat, as the kid kicked it off
-				m:PivotTo(at * cf((n % 2) * 0.2 - 0.1, 0.02, -0.62) * ang(0, (n % 3 - 1) * 0.16, 0))
+				-- over the front edge of the seat, as the kid kicked it off
+				m:PivotTo(at * cf((n % 2) * 0.2 - 0.1, 0.02, -0.86) * ang(0, (n % 3 - 1) * 0.16, 0))
 				m.Parent = r.model
 				r.damp[n] = m
 			end
@@ -688,7 +688,11 @@ function Rack.step(
 				if not d.on then
 					local p = at * v3((math.random() - 0.5) * WIDE * 0.9 * thin, -PIECE - 0.16, 0)
 					d.on, d.v = true, 0
-					d.floor = if p.X < -7.7 then HEAT.Y + 0.25 elseif p.X < -6.1 then BusPlan.SEAT_Y + 0.05 else 0.05
+					local bench = p.Z - BusPlan.ROW_Z[1]
+					d.floor = if p.X < -7.7
+						then HEAT.Y + 0.25
+						elseif bench > BusPlan.BENCH.FRONT and bench < BusPlan.BENCH.BACK then BusPlan.SEAT_Y + 0.05
+						else 0.05
 					d.part.CFrame = cf(p)
 					break
 				end

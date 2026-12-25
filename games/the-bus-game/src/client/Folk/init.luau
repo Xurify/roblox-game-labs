@@ -752,7 +752,14 @@ function Folk.lead(
 	self.holder, self.lying, self.lyingEar, self.lieFrom = nil, false, nil, nil
 	self.leader = by
 	self.tugging = by ~= nil and tug == true
+	self.via = nil
 	if by then
+		local seat: CFrame? = self.seat
+		if seat and -seat.LookVector.Z > 0.9 then
+			-- out of its row first, past the knees of its neighbour and not through them
+			local p = (seat * cf(0, -BusPlan.SEAT_Y, BusPlan.WAY_IN)).Position
+			self.via = { p, v3(BusPlan.stand(p).X, p.Y, p.Z) }
+		end
 		self.todo, self.seat, self.s, self.air = {}, nil, 0, 0
 		if self.wish == "asleep" then
 			self:asleep(false)
@@ -1340,7 +1347,7 @@ function Folk.act(self: any, dt: number)
 			local a, b = step.from :: CFrame, low
 			local from, to = if up then a.Position else b.Position, if up then b.Position else a.Position
 			local p = from:Lerp(to, e)
-			-- in the air it turns to the aisle
+			-- in the air it turns to where the seat looks
 			local y0, y1 = yawOf(a), yawOf(low)
 			local turn = if up then y0 + wrap(y1 - y0) * ease(k * 1.2) else y1
 			self.root = cf(p) * ang(0, turn, 0)

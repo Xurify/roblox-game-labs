@@ -14,7 +14,7 @@ BusPlan.WIDTH = 18 -- outside. The inner faces of the walls are at x = -8.6 and 
 BusPlan.LENGTH = 48 -- z -24 (front) to 24 (back)
 BusPlan.HEIGHT = 13 -- the ceiling inside is at 12.4
 BusPlan.INNER_X = 8.6
-BusPlan.AISLE_X = 5.8 -- the floor between -5.8 and 5.8 is free. With the knees of the kids 9.6 studs are left
+BusPlan.AISLE_X = 3.3 -- between the rows the floor from -3.3 to 3.3 is free: 6.6 studs, two animals pass each other
 BusPlan.ROOF_Y = 13.4 -- you stand here on the roof, or on the second floor
 BusPlan.UPPER_TOP = 23 -- highest point with a second floor. Every arch, gate and tunnel leaves CLEAR_WIDE x CLEAR_HIGH free
 BusPlan.CLEAR_WIDE = 28
@@ -69,18 +69,27 @@ end
 
 -- the ten lamps, 1 and 2 over row 1, 9 and 10 over row 5, odd ones on the left. They go out from the back: 10 first.
 -- They hang so low that a crew animal reaches them
+-- where one lights a lamp, for the rules. The glass sits flat on the ceiling at 12.4, and what is shown on screen goes there
 BusPlan.LAMPS = {} :: { Vector3 }
 for i = 1, 10 do
 	BusPlan.LAMPS[i] = v3(if i % 2 == 1 then -3.4 else 3.4, 8.6, BusPlan.ROW_Z[(i + 1) // 2])
 end
 
--- ---------------------------------------------------------------- seats: benches along both walls, everybody faces the aisle
+-- ---------------------------------------------------------------- seats: rows as in a real bus, everybody faces forward (-Z)
 export type Seat = { at: CFrame, row: number, side: Side, upper: boolean, bench: number }
-BusPlan.SEAT_X = 7.2
-BusPlan.SEAT_Y = 1.7 -- top of the cushion. The backs end at 4, below the windows
-BusPlan.SEAT_GAP = 1.4 -- from the middle of a bench to each of its two places
+BusPlan.SEAT_Y = 1.7 -- top of the cushion
+-- One bench: the middle of it in x, how wide it is, and in z from ROW_Z where the cushion begins, where the back begins and
+-- where the wood behind it ends. TOP is as high as a back may be: from the aisle, also from two rows away, everybody sees the
+-- face or the cap of every kid over it (tests/rows.spec.luau). 4.6 as in the mock-up hid them
+BusPlan.BENCH = { X = 5.9, WIDE = 5.2, FRONT = -1.35, BACK = 1, END = 1.62, TOP = 3.35 }
+BusPlan.SEAT_GAP = 1.3 -- from the middle of a bench to each of its two places
+BusPlan.WAY_IN = -2.55 -- from ROW_Z: here one walks in, past the knees of whoever sits at the aisle
+-- upstairs they still stand along the walls and face the aisle
+BusPlan.UPPER_X = 7.2
+BusPlan.UPPER_GAP = 1.4
 -- 1-12 always, 13-18 with the part "seats" (folded up against the wall before), 19-26 with "floor2".
--- Two neighbours: 1 and 2, 3 and 4 and so on. Row 5 right has no bench: the stairs come there
+-- Two neighbours: 1 and 2, 3 and 4 and so on. The odd one sits at the window and is taken first, so nobody climbs over
+-- anybody. Row 5 right has no bench: the stairs come there
 BusPlan.SEATS = {} :: { Seat }
 do
 	local benches: { { any } } = {
@@ -99,12 +108,17 @@ do
 		{ 3, "R", true },
 	}
 	for bench, b in benches do
-		local x = if b[2] == "L" then -BusPlan.SEAT_X else BusPlan.SEAT_X
-		local y = BusPlan.SEAT_Y + (if b[3] then BusPlan.ROOF_Y else 0)
-		for _, off in { -BusPlan.SEAT_GAP, BusPlan.SEAT_GAP } do
-			local z = BusPlan.ROW_Z[b[1]] + off
+		local side = if b[2] == "L" then -1 else 1
+		for place = 1, -1, -2 do -- the window, then the aisle
+			local z = BusPlan.ROW_Z[b[1]]
+			local at = CFrame.new(side * (BusPlan.BENCH.X + place * BusPlan.SEAT_GAP), BusPlan.SEAT_Y, z)
+			if b[3] then
+				local x, y = side * BusPlan.UPPER_X, BusPlan.SEAT_Y + BusPlan.ROOF_Y
+				z -= place * BusPlan.UPPER_GAP
+				at = CFrame.lookAt(v3(x, y, z), v3(0, y, z))
+			end
 			table.insert(BusPlan.SEATS, {
-				at = CFrame.lookAt(v3(x, y, z), v3(0, y, z)),
+				at = at,
 				row = b[1],
 				side = b[2],
 				upper = b[3],
@@ -112,6 +126,30 @@ do
 			})
 		end
 	end
+end
+
+-- what is solid of the nine benches downstairs, for the server's boxes and the tests: the cushion with its chest, and the back
+export type Solid = { x0: number, x1: number, z0: number, z1: number, high: number, bench: number }
+function BusPlan.benches(): { Solid }
+	local b, list = BusPlan.BENCH, {}
+	for bench = 1, 9 do
+		local s = BusPlan.SEATS[bench * 2]
+		local x, z = if s.side == "L" then -b.X else b.X, BusPlan.ROW_Z[s.row]
+		local x0, x1 = x - b.WIDE / 2, x + b.WIDE / 2
+		table.insert(
+			list,
+			{ x0 = x0, x1 = x1, z0 = z + b.FRONT, z1 = z + b.BACK, high = BusPlan.SEAT_Y, bench = bench }
+		)
+		table.insert(list, { x0 = x0, x1 = x1, z0 = z + b.BACK, z1 = z + b.END, high = b.TOP, bench = bench })
+	end
+	return list
+end
+
+-- where one stands in the aisle to reach something that is there: beside the rows close to a bench, elsewhere a bit wider
+function BusPlan.stand(at: Vector3): Vector3
+	local rows = at.Z > BusPlan.ROW_Z[1] + BusPlan.BENCH.FRONT and at.Z < BusPlan.ROW_Z[5] + BusPlan.BENCH.END
+	local most = if rows then BusPlan.AISLE_X - 1.1 else 3.9
+	return v3(math.clamp(at.X, -most, most), 0, at.Z)
 end
 
 -- which seats can be used with these parts
@@ -129,15 +167,16 @@ end
 BusPlan.STAIRS = { x = 7, wide = 3.2, z0 = 13.4, z1 = 23.2 } -- first step at z0 on the floor, last one at z1 on ROOF_Y
 BusPlan.UPPER_BELL = v3(-8.2, 17.6, 11)
 
--- the way on foot from the ground in front of the door to a seat, corner by corner. Backwards it is the way out
+-- the way on foot from the ground in front of the door to a seat, corner by corner. Backwards it is the way out.
+-- The last but one is in the aisle beside the row, the last one between the rows in front of the place itself
 function BusPlan.way(n: number): { Vector3 }
 	local s = BusPlan.SEATS[n]
-	local x = if s.side == "L" then -4.4 else 4.4
-	local z = s.at.Position.Z
+	local x, z = s.at.Position.X, BusPlan.ROW_Z[s.row] + BusPlan.WAY_IN
 	local list = { BusPlan.STEP_OUT.Position, BusPlan.IN, v3(0, 0, -14) }
 	if s.upper then
 		local st, up = BusPlan.STAIRS, BusPlan.ROOF_Y
-		table.insert(list, v3(0, 0, st.z0 - 1.5))
+		x, z = if s.side == "L" then -4.4 else 4.4, s.at.Position.Z
+		table.insert(list, v3(0, 0, st.z0 - 0.6)) -- between the bench of row 4 and the first step
 		table.insert(list, v3(st.x, 0, st.z0 - 0.6))
 		table.insert(list, v3(st.x, up, st.z1))
 		table.insert(list, v3(3, up, st.z1))
@@ -231,9 +270,7 @@ BusPlan.LAMP = CFrame.new(5, 5, -12.6)
 BusPlan.CORD_Y = 8
 BusPlan.LADDER = CFrame.new(0, 0, 23)
 function BusPlan.seat(row: number, side: Side): CFrame
-	local x = if side == "L" then -BusPlan.SEAT_X else BusPlan.SEAT_X
-	local z = BusPlan.ROW_Z[row]
-	return CFrame.lookAt(v3(x, BusPlan.SEAT_Y, z), v3(0, BusPlan.SEAT_Y, z))
+	return CFrame.new(if side == "L" then -BusPlan.BENCH.X else BusPlan.BENCH.X, BusPlan.SEAT_Y, BusPlan.ROW_Z[row])
 end
 
 return BusPlan

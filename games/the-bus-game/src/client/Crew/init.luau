@@ -145,7 +145,7 @@ function Crew.work(self: any, job: string?)
 	local kind, n = string.match(job or "", "^(%a+):(%d+)$")
 	local i = tonumber(n)
 	if kind == "lamp" and i and BusPlan.LAMPS[i] then
-		at = BusPlan.LAMPS[i]
+		at = BusPlan.LAMPS[i] + Vector3.new(0, 3, 0) -- the glass, flat on the ceiling
 	elseif (kind == "window" or kind == "curtain") and i and BusPlan.WINDOWS[i] then
 		at = BusPlan.WINDOWS[i].at.Position
 	elseif kind == "leak" and i then

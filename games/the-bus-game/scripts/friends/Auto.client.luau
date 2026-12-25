@@ -240,7 +240,7 @@ local function drive(s: any)
 end
 local aisle = Vector3.new(0, 0, -12)
 local function seat(f: any): Vector3
-	return P.SEATS[f.seat].at.Position * Vector3.new(0.52, 0, 1)
+	return P.stand(P.SEATS[f.seat].at.Position)
 end
 local function help(s: any)
 	local st = s.state
@@ -337,7 +337,7 @@ local function help(s: any)
 		elseif s.danger.id == "tapper" then
 			local n = s.danger.n
 			if not st.windows[n].curtain then
-				use(P.WINDOWS[n].at.Position * Vector3.new(0.55, 0, 1), "curtain:" .. n)
+				use(P.stand(P.WINDOWS[n].at.Position), "curtain:" .. n)
 				return
 			end
 		end

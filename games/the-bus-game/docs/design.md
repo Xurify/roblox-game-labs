@@ -38,7 +38,7 @@ The owner, 2026-12-23: "having a unique twist or a complete revamp is the road w
 
 **1 to 4 players in one bus, one bus per server.** More players bring more to do, never harder single jobs. If the fourth is without a job for more than 8 s at a time and one repair does not help, the maximum goes back to 3.
 
-**The bus is wide, not long:** 18 studs wide, 48 long. Benches along both walls, everybody faces the aisle, so you see every face at once and every kid has a neighbour. 9.6 studs of free floor. Blankets are in front behind the driver, cocoa is at the back: two people get two ends. A friend closer than 3 studs turns see-through for you. The bus grows upward, never longer.
+**The bus is wide, not long:** 18 studs wide, 48 long. Five rows of benches for two, everybody faces forward as in a real bus. The backs are so low that you see every kid from the aisle, and every kid has a neighbour. 6.6 studs of free floor. Blankets are in front behind the driver, cocoa is at the back: two people get two ends. A friend closer than 3 studs turns see-through for you. The bus grows upward, never longer.
 
 ## The crew: who you are
 Big, gentle animals in **yellow raincoats** and caps, about twice as tall as the kids: bear, goose, toad, badger, goat. You pick one and the colour of the stripe on your coat. You play in first person and see your own paws; friends see all of you: heavy walk, coat that swings, cap that slips. No powers, only looks.

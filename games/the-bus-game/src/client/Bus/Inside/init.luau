@@ -112,13 +112,10 @@ function Inside.new(parent: Instance): Self
 			got.straps = Fittings.straps(model)
 		end,
 		function()
-			got.bunting = Fittings.bunting(model)
-		end,
-		function()
 			Fittings.rails(model)
 		end,
 		function()
-			Fittings.nets(model)
+			Fittings.shelves(model)
 		end,
 		function()
 			Fittings.runner(model)
@@ -181,7 +178,7 @@ function Inside.new(parent: Instance): Self
 	cabLight.Range = 13
 	cabLight.Parent = cab
 	local hangs: { Fittings.Hang } = {}
-	for _, list in { got.straps or {}, got.bunting or {}, got.cabin.bobs, got.kept.bobs } :: { { any } } do
+	for _, list in { got.straps or {}, got.cabin.bobs, got.kept.bobs } :: { { any } } do
 		for _, h in list do
 			table.insert(hangs, h)
 		end
@@ -404,22 +401,6 @@ function Inside.step(self: Self, dt: number)
 	local go = math.clamp(self.speed / 46, 0, 1)
 	local rattle = 0.012 + go * 0.045
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
-	for n, l in self.tulips do
-		local sway = ang(
-			math.sin(t * 1.9 + n * 1.3) * rattle + self.bob * 0.25 * math.cos(n * 2),
-			0,
-			self.swing + math.sin(t * 2.3 + n * 0.9) * rattle
-		)
-		local at = cf(l.home.Position) * sway * l.home.Rotation
-		if l.metal then
-			table.insert(parts, l.metal)
-			table.insert(frames, at * l.metalOff)
-		end
-		if l.glass then
-			table.insert(parts, l.glass)
-			table.insert(frames, at * l.glassOff)
-		end
-	end
 	for _, h in self.hangs do
 		local w = h.loose
 		local side = h.home:VectorToObjectSpace(Vector3.zAxis)

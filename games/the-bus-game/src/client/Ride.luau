@@ -52,7 +52,9 @@ type Figure = {
 }
 local ON = Config.PART_B
 -- the drying rack hangs over the first bench on the left. BusPlan has no place for it yet
-local RACK: Vector3 = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
+local RACK: Vector3 = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(-0.3, 4.4, 0)
+-- between the board behind the driver and the first bench: here one stands close to the heater under the window
+local WARM: Vector3 = v3(-6.9, 0, BusPlan.ROW_Z[1] + BusPlan.WAY_IN)
 local D: any -- what Main gives
 local state: any = nil
 local plan: any = nil
@@ -464,7 +466,7 @@ local function syncCrew()
 			helpers[id] = nil
 			local fig = figures[id]
 			if fig and fig.seat then
-				toSeat(fig, #BusPlan.way(fig.seat), true)
+				toSeat(fig, #BusPlan.way(fig.seat) - 1, true)
 			end
 		end
 	end
@@ -1234,8 +1236,8 @@ function hear.up(d)
 		fig.up = true
 		if not d.asleep then
 			call(fig.f, "up")
-			local z = BusPlan.SEATS[fig.seat].at.Z
-			call(fig.f, "walk", { v3(if BusPlan.SEATS[fig.seat].side == "L" then -4.4 else 4.4, 0, z) })
+			local way = BusPlan.way(fig.seat)
+			call(fig.f, "walk", { way[#way] })
 		end
 	end
 end
@@ -1434,16 +1436,16 @@ function hear.lay(d)
 		end
 	elseif d.how == "heater" then
 		-- walks right up to the warm grille, then goes back to its seat
-		call(fig.f, "place", cf(d.at.X + 1.6, 0, d.at.Z) * CFrame.Angles(0, math.pi / 2, 0))
+		call(fig.f, "place", cf(WARM) * CFrame.Angles(0, math.pi / 2, 0))
 		D.kit.sound("kid_lay", d.at)
 		task.delay(3.5, function()
 			if figures[d.id] == fig and not fig.up and not fig.arms then
-				toSeat(fig, 2, false)
+				toSeat(fig, #BusPlan.way(fig.seat or 1) - 1, false)
 			end
 		end)
 	else
 		fig.seat = d.seat or fig.seat
-		toSeat(fig, #BusPlan.way(fig.seat or 1), false)
+		toSeat(fig, #BusPlan.way(fig.seat or 1) - 1, false)
 		D.kit.sound("kid_lay", position(fig))
 	end
 end
@@ -1598,15 +1600,16 @@ function hear.take(d)
 	(fig :: any).bag = d.what
 	-- it trots there, giggles, and trots back
 	local seat = BusPlan.SEATS[fig.seat].at
-	local to = v3(math.clamp(d.at.X, -4, 4), 0, math.clamp(d.at.Z, -14, 19))
-	local front = v3(if seat.X < 0 then -4.4 else 4.4, 0, seat.Z)
+	local to = BusPlan.stand(v3(d.at.X, 0, math.clamp(d.at.Z, -14, 19)))
+	local way = BusPlan.way(fig.seat)
+	local front, aisle = way[#way], way[#way - 1]
 	call(fig.f, "up")
-	call(fig.f, "walk", { front, v3(0, 0, seat.Z), v3(0, 0, to.Z), to }, function()
+	call(fig.f, "walk", { front, aisle, v3(0, 0, to.Z), to }, function()
 		patch(d.what, d.n, true)
 		call(fig.f, "giggle")
 		call(fig.f, "bag", d.what)
 		D.kit.sound("thief_take", to)
-		call(fig.f, "walk", { v3(0, 0, to.Z), v3(0, 0, seat.Z), front }, function()
+		call(fig.f, "walk", { v3(0, 0, to.Z), aisle, front }, function()
 			if fig.seat and not fig.up then
 				call(fig.f, "sit", seat)
 			end
@@ -2944,7 +2947,7 @@ function hear.help(d)
 	local way = BusPlan.way(fig.seat)
 	local points = { way[#way], v3(0, 0, way[#way].Z) }
 	local before = if at.Z < way[#way].Z then 1.9 else -1.9
-	table.insert(points, v3(math.clamp(at.X, -4, 4), 0, at.Z + before))
+	table.insert(points, BusPlan.stand(v3(at.X, 0, at.Z + before)))
 	D.kit.sound("kid_help", position(fig))
 	call(fig.f, "help", points, function()
 		if figures[d.id] == fig and fig.seat then
@@ -2973,7 +2976,7 @@ function hear.curl(d)
 				local fig = figures[id]
 				-- a friend was faster: it turns round
 				if fig and fig.seat and d.kid ~= id then
-					toSeat(fig, #BusPlan.way(fig.seat), true)
+					toSeat(fig, #BusPlan.way(fig.seat) - 1, true)
 				end
 			end
 		end
@@ -3547,7 +3550,7 @@ local function offers(): { [string]: any }
 			local cloth = if w.curtain then "curtain_open" else "curtain_shut"
 			local warm = hot[BusPlan.WINDOWS[n].row]
 			if state.phase == "caught" or wave then
-				add("curtain:" .. n, at, cloth, { range = 7, near = -0.12 })
+				add("curtain:" .. n, at, cloth, { range = 9, near = -0.12 })
 			elseif warm then
 				add("window:" .. n, at, "window_open", {
 					range = 9,
@@ -3561,7 +3564,7 @@ local function offers(): { [string]: any }
 				})
 			elseif item ~= "extinguisher" then
 				add("curtain:" .. n, at, cloth, {
-					range = 7,
+					range = 9,
 					near = -0.12,
 					alt = {
 						icon = "window_open",
@@ -3621,7 +3624,7 @@ local function offers(): { [string]: any }
 	end
 	for n, on in if within then state.lamps else {} do
 		if not on and not lacks("lamp", n) then
-			add("lamp:" .. n, BusPlan.LAMPS[n], "relight", { range = 9 })
+			add("lamp:" .. n, BusPlan.LAMPS[n] + v3(0, 1.8, 0), "relight", { range = 9 })
 		end
 	end
 	if state.packer and figures[state.packer] then
@@ -4234,8 +4237,8 @@ function Ride.start(deps: any)
 		end
 		plane(if inside then 0.5 else BusPlan.GROUND, from.Y, look.Y)
 		if inside then
-			plane(BusPlan.SEAT_X, from.X, math.max(look.X, 0))
-			plane(-BusPlan.SEAT_X, from.X, math.min(look.X, 0))
+			plane(BusPlan.BENCH.X, from.X, math.max(look.X, 0))
+			plane(-BusPlan.BENCH.X, from.X, math.min(look.X, 0))
 			plane(23, from.Z, look.Z)
 		end
 		D.ask("point", from + look * best)

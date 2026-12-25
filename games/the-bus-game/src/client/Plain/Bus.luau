@@ -48,15 +48,23 @@ function Bus.new(parent: Instance): Bus
 	for row, z in BusPlan.ROW_Z do
 		for _, side in { "L", "R" } do
 			local s = if side == "L" then -1 else 1
-			-- a bench for two along the wall; on the right of row 5, where the stairs will be, only trunks
+			-- a bench for two that looks ahead; on the right of row 5, where the stairs will be, only trunks
 			local red = { Material = Enum.Material.Fabric }
-			local x, top = s * BusPlan.SEAT_X, BusPlan.SEAT_Y
+			local b, top = BusPlan.BENCH, BusPlan.SEAT_Y
+			local x, mid = s * b.X, z + (b.FRONT + b.BACK) / 2
 			if row < 5 or side == "L" then
-				Make.part(model, v3(2.8, 0.6, 5.6), cf(x, top - 0.3, z), "B4473F", red)
-				Make.part(model, v3(0.4, 4 - top, 5.6), cf(s * 8.4, top + (4 - top) / 2, z), "B4473F", red)
-				Make.part(model, v3(2.4, top - 0.6, 5.2), cf(x, (top - 0.6) / 2, z), "5A3B2B")
+				Make.part(model, v3(b.WIDE, 0.6, b.BACK - b.FRONT), cf(x, top - 0.3, mid), "B4473F", red)
+				Make.part(
+					model,
+					v3(b.WIDE, b.TOP - 0.1, 0.4),
+					cf(x, (b.TOP - 0.1) / 2, z + b.BACK + 0.2),
+					"B4473F",
+					red
+				)
+				Make.part(model, v3(b.WIDE, b.TOP, 0.2), cf(x, b.TOP / 2, z + b.BACK + 0.5), "5A3B2B")
+				Make.part(model, v3(b.WIDE - 0.4, top - 0.6, 2), cf(x, (top - 0.6) / 2, mid + 0.1), "5A3B2B")
 			else
-				Make.part(model, v3(2.8, top, 4), cf(x, top / 2, z), "7A4B31", wood)
+				Make.part(model, v3(2.8, top, 4), cf(s * 7.2, top / 2, z), "7A4B31", wood)
 			end
 			glass[row .. side] = Make.part(
 				model,
@@ -88,7 +96,7 @@ function Bus.new(parent: Instance): Bus
 		pile[i] = Make.part(model, v3(2.6, 0.34, 1.2), BusPlan.BLANKETS * cf(0, 0.17 + i * 0.34, 0), CLOTH[i], fabric)
 	end
 	-- the drying rack over the first bench on the left, the heater under it
-	local rail = BusPlan.SEATS[1].at.Position:Lerp(BusPlan.SEATS[2].at.Position, 0.5) + v3(0.9, 7.6, 0)
+	local rail = BusPlan.SEATS[1].at.Position:Lerp(BusPlan.SEATS[2].at.Position, 0.5) + v3(-0.4, 7.6, 0)
 	local rod = Make.post(model, 5, 0.14, cf(rail) * CFrame.Angles(math.pi / 2, 0, 0), "C9A36B", wood)
 	for _, z in { -2.2, 2.2 } do
 		Make.part(model, v3(1.6, 0.14, 0.14), cf(rail + v3(-0.8, 0, z)), "2B2430")

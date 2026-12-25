@@ -2,6 +2,7 @@
 --!native
 --[[ Pose: how the kids and grown-ups move. Every frame the state (walking, seated, cold, asleep ...) writes what it would like
 into P, then springs take the body there, so everything can change half way without a jump. ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
 local Shape = require(script.Parent.Shape)
@@ -61,6 +62,26 @@ return function(Folk: any)
 		return nil, 0
 	end
 	Folk.neighbour = neighbour
+
+	-- the head of the nearest one of the crew in the bus. Looked for twice a second, not with every picture
+	local function nearest(self: any, eye: CFrame): Vector3
+		if self.t > (self.nextNear or 0) or self.nearTo and not self.nearTo.Parent then
+			self.nextNear, self.nearTo = self.t + 0.5, nil
+			local far = (eye.Position - self.root.Position).Magnitude - 1 -- me, unless somebody is clearly closer
+			for _, p in Players:GetPlayers() do
+				local c = p ~= Players.LocalPlayer and p.Character
+				local r = c and c:FindFirstChild("HumanoidRootPart")
+				if r and r:IsA("BasePart") and math.abs(r.Position.X) < BusPlan.INNER_X then
+					local d = (r.Position - self.root.Position).Magnitude
+					if d < far then
+						far, self.nearTo = d, r
+					end
+				end
+			end
+		end
+		local near: BasePart? = self.nearTo
+		return if near then near.Position + v3(0, 1.6, 0) else eye.Position
+	end
 
 	local function choose(self: any, far: number)
 		local rng: Random = self.rng
@@ -1054,8 +1075,11 @@ return function(Folk: any)
 		P.side += self.bend * 0.05
 		P.turn += 0
 		if self.stop > 0.05 then
-			-- they sit across, so braking throws them sideways, towards the front of the bus
-			local side = if seated and self.root.RightVector.Z < 0 then 1 else -1
+			-- braking throws whoever sits towards the front of the bus: in the rows that is forward, upstairs it is sideways
+			local ahead = if seated then math.max(0, -self.root.LookVector.Z) else 0
+			local side = if seated then -self.root.RightVector.Z else -1
+			P.bow -= ahead * 0.34 * self.stop
+			P.pitch += ahead * 0.2 * self.stop
 			P.tilt -= side * 0.3 * self.stop
 			P.side += side * 0.2 * self.stop
 			P.browUp, P.shut = 0.8, -0.1
@@ -1325,6 +1349,13 @@ return function(Folk: any)
 					then foot + rVec * (2.15 + sin(t * 7.5) * 0.25) - lVec * (0.35 + abs(sin(t * 5.2)) * 0.32)
 					else foot + rVec * 1.85 + lVec * 0.35
 				local here = self.root.Position
+				local via: { Vector3 }? = self.via
+				if via and via[1] then
+					target = via[1]
+					if ((target - here) * v3(1, 0, 1)).Magnitude < 0.4 then
+						table.remove(via, 1)
+					end
+				end
 				local flat = v3(target.X - here.X, 0, target.Z - here.Z)
 				local dist = flat.Magnitude
 				local stepSpeed = if dist > 0.15 then clamp(dist * 7.5, 4, 22) else 0
@@ -1411,12 +1442,16 @@ return function(Folk: any)
 			+ rig.neck.Y
 			+ (rig.face or 0.55)
 		local yaw, pitch = 0, 0
+		-- in a row everybody faces forward: who wants something turns to whoever can bring it, with the shoulders too
+		local asks = seated and wish ~= nil and wish ~= "fight" and wish ~= "asleep"
 		local g = self.gaze
 		local spot: Vector3? = P.gazeAt
 		if P.gazeYaw then
 			yaw, pitch = P.gazeYaw, P.gazePitch or 0
 		else
-			if P.gazeCam or (not spot and g and g.cam) then
+			if asks and (P.gazeCam or not spot) then
+				spot = nearest(self, eye)
+			elseif P.gazeCam or (not spot and g and g.cam) then
 				spot = eye.Position
 			elseif not spot and g then
 				spot = if g.who then (if g.who.gone then nil else g.who:head().Position + v3(0, 0.5, 0)) else g.at
@@ -1425,7 +1460,9 @@ return function(Folk: any)
 				local d = self.root:PointToObjectSpace(spot) - v3(0, high, 0)
 				yaw = math.atan2(-d.X, -d.Z)
 				pitch = clamp(math.atan2(d.Y, math.sqrt(d.X * d.X + d.Z * d.Z)), -0.6, 0.6)
-				if abs(yaw) > 1.9 then -- behind it
+				if asks and abs(yaw) > 2.4 then -- behind the backs: over the shoulder on the side of the aisle
+					yaw = 1.35 * math.sign(self.root:VectorToObjectSpace(v3(self.root.X, 0, 0)).X)
+				elseif not asks and abs(yaw) > 1.9 then -- behind it
 					yaw, pitch = 0, 0
 				end
 			elseif g and g.yaw then
@@ -1436,7 +1473,7 @@ return function(Folk: any)
 			yaw, pitch = 0, 0
 		end
 		yaw = clamp(yaw, -1.35, 1.35)
-		local turn = P.turn + yaw * 0.24 * (if P.still then 0 else 1)
+		local turn = P.turn + yaw * (if P.still then 0 elseif asks then 0.42 else 0.24)
 		local headYaw = clamp(yaw - self.twist.x, -1.15, 1.15) * 0.85 + P.yaw + P.yawBias
 		local headPitch = pitch * 0.72 + P.pitch
 		-- the eyes are there first, the head follows
