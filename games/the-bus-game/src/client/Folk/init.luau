@@ -137,9 +137,9 @@ local function jobsOf(kind: string, look: number, o: Options?): { [string]: Shap
 	if k.rig.cap then
 		local home = (o and o.home) or ""
 		list.cap = {
-			key = "cap" .. home,
+			key = "cap" .. home .. (if k.rig.capBall then "ball" else ""),
 			make = function()
-				return Dress.cap(if home == "" then nil else home)
+				return Dress.cap(if home == "" then nil else home, k.rig.capBall)
 			end,
 		}
 	end

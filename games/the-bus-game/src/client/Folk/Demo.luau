@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Mesh = require(script.Parent.Kit.Mesh)
+local Fins = require(script.Parent.Fins)
 local Shape = require(script.Parent.Shape)
 local Puff = require(script.Parent.Puff)
 local DemoBear = require(script.Parent.DemoBear)
@@ -135,6 +136,33 @@ function SHOW.kinds()
 	end
 	kit.look(v3(3.4, 42.6, 4.2), v3(0.1, 41.2, 0))
 	shot("kinds-back", 0.4)
+end
+
+-- the fish kids: beside a kid of today, close up, from behind, and with less and less water
+function SHOW.fish()
+	studio("E9D9BF")
+	local list = { "goldfish", "puffer", "seahorse" }
+	put("fox", 1, cf(4.2, 40, 0.2), { home = HOMES[2] }, true)
+	for i, kind in list do
+		put(kind, 1, cf(4.2 - i * 2.1, 40, 0), { home = HOMES[i] }, true)
+	end
+	kit.look(v3(1, 42, -4.5), v3(1, 41.5, 0))
+	shot("fish-front", 2.5)
+	for i, kind in list do
+		local x = 4.2 - i * 2.1
+		kit.look(v3(x - 0.5, 42.1, -2.5), v3(x, 41.75, 0))
+		shot("fish-" .. kind, 0.5)
+	end
+	kit.look(v3(0.6, 42.6, 4.2), v3(0, 41.4, 0))
+	shot("fish-back", 0.5)
+	wipe()
+	studio("E9D9BF")
+	for i = 1, 3 do
+		local f = put("goldfish", 1, cf(4.2 - i * 2.1, 40, 0), { home = HOMES[1] }, true)
+		Fins.fill(f, 4 - i)
+	end
+	kit.look(v3(0, 41.9, -3.6), v3(0, 41.6, 0))
+	shot("fish-water", 1)
 end
 
 -- all looks of one kind side by side
