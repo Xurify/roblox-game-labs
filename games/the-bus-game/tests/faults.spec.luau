@@ -140,7 +140,7 @@ return function(t: any)
 			local k = small.rig.capSize or 1
 			local paw = big.J.foreR * v3(0, -big.rig.foreLong, 0)
 			local over = cap:PointToObjectSpace(paw)
-			if v3(over.X, 0, over.Z).Magnitude < 0.6 * k then
+			if v3(over.X, 0, over.Z).Magnitude < 0.75 * k then
 				n += 1
 				t.ok(
 					over.Y > 0.42 * k + 0.12,

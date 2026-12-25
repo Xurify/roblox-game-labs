@@ -17,3 +17,13 @@
 | The ship has a round glass, a pilot with a bus cap, no big black eyes | Kind and plain to see, as the owner decided | measured by us (pictures) | |
 | Greta asks for a sketch, not a photograph | Photographs belong to Liz in Animal Hospital | from `kyuti-story.md` | |
 | From trip 21 a step may wait for the lever on its road and play after it | Nearly every quiet road has a lever there | measured by us | |
+
+## 2026-12-25: the two pictures on the wall
+
+| What | Why | How strong |
+|---|---|---|
+| The pictures of Lana and Greta are drawn by `Cosy/Draw` like all other drawings of the kids, on the same paper, with two pins. The same sheet lies on the lap and hangs on the wall | They were carved blocks on grey. "Every drawing shows who drew it" | **Owner** (`look.md`), we for the scene |
+| The Kyutis got their hand, the 16th: soft grey and coral, the page full from side to side. A crayon stands for the charcoal | `look.md` describes it, nobody had built it. The smudging is missing | **Owner**, we for the crayon |
+| The empty chair stays in the family picture | It is the point of the scene | story |
+
+[Before and after](pictures/faults/wall.jpg)

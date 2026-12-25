@@ -213,3 +213,32 @@ The painted face for cards and photographs, beside the hare and the frog; the th
 Triangles: a cow 29,000 to 32,000 (hare 30,000), the walkie-talkie 3,100, the parents 29,500 and 32,800.
 
 Found on the way and left alone: `Words.luau` no longer matches `copy.md` (`python scripts/words.py --check` fails on `feat/bus-more-kids`). Making it anew brings back old lines and breaks two specs, so only the new lines were added by hand.
+
+## 2026-12-25: faults one can see
+
+The list is the picture review of the same day. Every point was drawn again from the combined version first, close and from several sides. Pictures made outside Studio: [`pictures/faults/`](pictures/faults/). Specs: `tests/faults.spec.luau`, `portraits.spec.luau`, `arms.spec.luau`; `tests/alive.luau` runs the real figures second by second.
+
+| Point | What it was | What was done | Picture |
+|---|---|---|---|
+| Lana's portrait | **real.** Cards show a photograph of the figure, but until that is made a painted face stands there, and there was one for each kind of animal: every hare was brown in a teal jumper. Without a plan the photograph took look 1 as well | Portraits are painted from the tables the model is cut from (`Folk/Wears`): fur, ears, coat, glasses, scarf. All 59 | [portraits](pictures/faults/portraits.jpg), [all](pictures/faults/all-kids.jpg) |
+| Lana puts on her bowl | **real** | It stays upright: a good push, up round the face, down over the folded ears | [bowl](pictures/faults/bowl.jpg) |
+| Cheek fins | **gone.** Measured while they walk, hop, sneeze and are thrown about: never closer than 0.015 to the glass | Only the spec is new | |
+| Arms of parents and Josie | **real, one cause:** when a paw reached far the shoulder slid off the coat (up to 0.23) | `Sim/Arms` keeps the shoulder in its sleeve, for kids, grown-ups and crew | [arms](pictures/faults/arms.jpg) |
+| Hand in Bo's cap | **real** | The paw goes to where the cap is just now, beside the ball | [arms](pictures/faults/arms.jpg) |
+| The pilot | **real:** arms hung through the floor of the cabin, a shoulder ended in the air | Paws lie before it, round shoulders | [arms](pictures/faults/arms.jpg) |
+| Two that look alike | **real:** goldfish 34 and 36 were the same; hares 9 and 10, foxes 25 and 46, ducks 28 and 33, hedgehogs 12 and 47, 13 and 48 nearly | New coats for eight kids, a third goldfish, a blue coat for one pufferfish. The spec asks for another fur or another coat at a glance | [all](pictures/faults/all-kids.jpg) |
+| A floating hedgehog | **real:** it hopped 1.4 high to reach the pane | It stands on its school bag, draws lower on the pane and hops 0.32 | [seats](pictures/faults/seats.jpg) |
+| Pencil case in the neighbor | **real:** it stood in the new arm between the seats | Folded open flat on that arm; on the free place when nobody sits there | [seats](pictures/faults/seats.jpg) |
+| Bag through the backrest | **gone** with the sitting pose of `feat/bus-kid-models`: 0.3 free | Only the spec is new | |
+| Tails of cat and cow in the neighbor or the arm | **real,** not on the list | A seated tail swings back as far as it needs (`Fit.tail`) | |
+| Kids who turn to the wall | **real** when somebody stood outside or behind | At a window the head may glance out, the body stays forward | |
+| Two Bennos | **real:** on the trip that brings him home he could also open the door | `plan.town.away` | [farm](pictures/faults/farm.jpg) |
+| Walkie-talkie | **real:** 0.6 inside the bowl | Held lower and further away, the antenna leans off the glass | [walkie](pictures/faults/walkie.jpg) |
+
+| Decided | Why | How strong |
+|---|---|---|
+| Fins stay inside the bowl, no two kids alike | The owner's words in the brief and in the review | **Owner** |
+| Eight kids changed their coat, fur and glasses stayed | A coat is the smallest change that one sees from the aisle. Lana, the Buckleys, the sharks and Greta kept theirs: they are in the story | we. Against it: whoever knows them already sees it |
+| There are no real twins, so nobody may look like anybody | The brief allows real twins; no two of the 59 are called that anywhere | we |
+| The bowl is thrown up, not lifted | Her arms end below her own hair (0.73 long, the bowl has to be 1.7 higher) | we, guess that it looks like fun and not like magic |
+| The pilot wears the cap of Lantern House, ribbon in front | "one of our caps, the wrong way round". The old navy one with a peak exists nowhere else any more | we |

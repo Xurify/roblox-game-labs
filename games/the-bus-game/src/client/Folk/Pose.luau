@@ -1300,11 +1300,15 @@ return function(Folk: any)
 				local small: CFrame = pat.kid.root
 				local kr: any = pat.kid.rig
 				local top, beside = Fit.top(kr)
-				local mine = self.root:PointToObjectSpace(small.Position)
+				-- where the cap really is: a kid that looks down has it further in front
+				local on: CFrame? = pat.kid.J.cap
+				local crown = if on
+					then (on * cf(0, 0.42 * (kr.capSize or 1), 0)).Position
+					else small.Position + v3(0, top, 0)
+				local mine = self.root:PointToObjectSpace(crown)
 				local side = if mine.X >= 0 then 1 else -1
-				-- on the cap beside its ball, and beside the fin of a shark. 0.25: half a paw of a grown-up
-				local to = mine
-					+ v3(-side * max(kr.fin or 0, beside), top + 0.25 + 0.04 * abs(sin(pat.t * 5)) - rig.hip, 0)
+				-- on the cap beside its ball, and beside the fin of a shark. 0.34: a paw of a grown-up is 0.6 high
+				local to = mine + v3(-side * max(kr.fin or 0, beside), 0.34 + 0.04 * abs(sin(pat.t * 5)) - rig.hip, 0)
 				if side > 0 then
 					P.R = P.R:Lerp(to, k)
 				else
