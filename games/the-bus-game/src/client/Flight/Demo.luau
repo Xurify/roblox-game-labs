@@ -1,7 +1,7 @@
 --!strict
---[[ The bus with its wings, and the town in the sky.
+--[[ The bus under its balloon, and the town in the sky.
   bash scripts/demo.sh Flight 120
-workspace attribute FolkShow = "wings", "sky", "whale", "stops" or "wreck": only that part ]]
+workspace attribute FolkShow = "blimp", "sky", "whale", "stops" or "wreck": only that part ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Plan = require(ReplicatedStorage.Shared.Sim.Plan) :: any
@@ -57,30 +57,42 @@ function Demo.play(kit: any)
 		print(string.format("DEMO leg %d at %.2f in %.1f s", n, k, os.clock() - since))
 		task.wait(0.6)
 	end
-	bus:wings(true)
+	bus:blimp(true)
 	task.wait(1.5)
 	bus:mode("dry", 1)
 	go(1, 0.05)
 	if only ~= "sky" and only ~= "whale" and only ~= "stops" and only ~= "wreck" then
-		shot("w1-folded", v3(34, 9, -36), v3(0, 8, 0))
-		shot("w2-folded-back", v3(-24, 14, 40), v3(0, 9, 8))
+		shot("w1-roll", v3(34, 9, -36), v3(0, 8, 0))
+		shot("w2-roll-back", v3(-24, 14, 40), v3(0, 9, 8))
 		go(1, 0.3)
 		for i = 1, 4 do
 			bus:mode("air", ({ 0.3, 0.55, 0.75, 1 })[i])
-			shot("w3-open" .. i, v3(38, 17, -44), v3(0, 9, 0), 0.4)
+			shot("w3-fills" .. i, v3(38, 17, -44), v3(0, 14, 0), 0.4)
 		end
 		go(2, 0.42)
 		speed = 40
 		task.wait(1.2)
-		shot("w4-fly-front", v3(36, 12, -48), v3(0, 7, 0))
-		shot("w5-fly-side", v3(58, 12, 6), v3(0, 7, 0))
-		shot("w6-fly-back", v3(-30, 20, 52), v3(0, 8, -6))
+		shot("w4-fly-front", v3(46, 16, -58), v3(0, 16, 0))
+		shot("w5-fly-side", v3(78, 16, 6), v3(0, 16, 0))
+		shot("w6-fly-back", v3(-40, 24, 62), v3(0, 16, -2))
 		shot("w7-fly-below", v3(22, -16, -34), v3(0, 6, 0))
 		shot("w8-seat", v3(-3, 5.6, 4), v3(30, 9.4, 1))
 		shot("w9-wheel", BusPlan.DRIVER.Position + v3(0, 3, 0), BusPlan.DRIVER.Position + v3(1.5, 2.4, -20))
+		-- the jobs: the stove, a hole over the hatch, sand
+		bus:aloft({ heat = 0.2, hole = false, heavy = 0 }, 8)
+		shot("w10-stove", v3(-2.2, 6, 3), v3(0, 10, 11.6), 2)
+		bus:aloft({ heat = 1, hole = false, heavy = 0 }, 8, "fed")
+		shot("w11-fed", v3(-2.2, 6, 3), v3(0, 10, 11.6), 0.3)
+		bus:aloft({ heat = 0.7, hole = true, heavy = 0 }, 8, "hole")
+		shot("w12-hole", v3(0, 5.2, 9), v3(0, 11, 17.5), 1.5)
+		shot("w13-hole-out", v3(40, 12, 40), v3(4, 22, 14))
+		bus:aloft({ heat = 0.7, hole = false, heavy = 0 }, 7, "light", 8)
+		shot("w14-sand", v3(40, 16, 30), v3(4, 10, 4), 0.5)
+		bus:fly(0, 0)
+		shot("w15-ducks", v3(46, 16, -58), v3(0, 12, 0), 1)
 		speed = 0
 	end
-	if only ~= "wings" and only ~= "whale" and only ~= "stops" and only ~= "wreck" then
+	if only ~= "blimp" and only ~= "whale" and only ~= "stops" and only ~= "wreck" then
 		bus:mode("air", 1)
 		local eye = BusPlan.DRIVER.Position + v3(0, 3, 0)
 		go(1, 0.1)
@@ -99,7 +111,7 @@ function Demo.play(kit: any)
 		shot("s7-stop", v3(30, 5, 16), v3(-6, 4, -30))
 		shot("s8-stop-side", v3(20, 5, -30), v3(80, 0, 20))
 	end
-	if only ~= "wings" and only ~= "sky" and only ~= "stops" and only ~= "wreck" then
+	if only ~= "blimp" and only ~= "sky" and only ~= "stops" and only ~= "wreck" then
 		go(2, 0.4)
 		bus:mode("air", 1)
 		speed = 46
@@ -112,11 +124,11 @@ function Demo.play(kit: any)
 		speed = 0
 	end
 	if only == nil or only == "stops" then
-		-- what the game shows when the wings go out
+		-- what the game shows when the balloon fills
 		go(1, 0.2)
-		for i, k in Shots.WINGS.keys do
+		for i, k in Shots.BLIMP.keys do
 			bus:mode("air", (i - 1) / 3)
-			bus:fly((i - 1) / 3, 0)
+			bus:fly(1, 0)
 			shot("p" .. i, v3(k[2], k[3], k[4]), v3(k[5], k[6], k[7]), 0.8)
 		end
 		-- the stops with their real houses, from the air and from beside

@@ -6,7 +6,7 @@ Catalog.events = {
 	Engine = [[
 arrive_brake arrive_silence body_creak break_boil break_door break_lamps break_tyre bump bus_dip bus_door_open
 bus_door_shut bus_down bus_horn engine_cough engine_off engine_rev engine_start gear hiss kettle_off kettle_on
-from_wings kettle_ready lever_ready suspension sub_creak to_boat to_dive to_surface to_wheels to_wings
+from_blimp kettle_ready lever_ready suspension sub_creak to_boat to_dive to_surface to_wheels to_blimp
 ]],
 	Weather = [[
 bridge_in drip hall_bang low_arch low_curtain low_drip low_hat low_lamp low_phone low_pickup low_swing siren

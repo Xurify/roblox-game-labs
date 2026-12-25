@@ -43,6 +43,7 @@ local Machine = require(script.Parent.Machine)
 local Move = require(script.Parent.Move)
 local Noise = require(script.Parent.Noise)
 local Over = require(script.Parent.Over)
+local Pictures = require(script.Parent.Pictures)
 local Pins = require(script.Parent.Pins)
 local Portrait = require(script.Parent.Portrait)
 local Price = require(script.Parent.Price)
@@ -60,6 +61,7 @@ local Trip = require(script.Parent.Trip)
 local Signs = {}
 Signs.__index = Signs
 Signs.PLAN = 2
+Signs.yard = false -- we are in the yard of the depot: no gauges and no next step of a trip
 
 type Hanging = Act.Target
 export type Signs = typeof(setmetatable(
@@ -110,6 +112,7 @@ local function gui(): ScreenGui
 	-- what is only there for rare moments is painted when somebody looks at it
 	Goods.lazy = true
 	Shelf.fill()
+	Pictures.fill()
 	Goods.lazy = false
 	-- the title hangs there first, then the first things in the bus
 	local first = { "badge", "eye", "tin", "label_job", "cog", "round", "bulb_on", "bulb_off", "bokeh" }
@@ -376,12 +379,23 @@ function Signs.over(_: Signs, data: any, done: (string) -> ())
 	Talk.clear()
 	Trip.over(data, done)
 end
-function Signs.title(self: Signs, done: () -> ())
+-- The title before there is a bus: kit needs only `state` ({ crew, reached, best }) and `ask`
+function Signs.early(kit: any): Signs
+	return setmetatable({ kit = kit, gui = gui() } :: any, Signs)
+end
+-- there: the first picture has shown the same name and buttons, so nothing slides in
+function Signs.title(self: Signs, done: () -> (), there: boolean?, others: (() -> ())?)
+	if Start.isOpen() then
+		return
+	end
 	local me = people(self)
 	local state: any = now_(self)
 	local reached = if state then state.reached or 1 else 1
+	local best = if state then state.best else nil
 	local ask: any = self.kit.ask
 	Start.title(done, reached, {
+		there = there,
+		others = others,
 		animal = me.animal,
 		stripe = me.stripe,
 		coat = function()
@@ -397,16 +411,19 @@ function Signs.title(self: Signs, done: () -> ())
 			Board.show("settings")
 		end,
 		stage = function()
-			Start.stages(reached, function(n)
-				if n and ask then
-					(ask :: any)("begin", n)
+			Start.stages(reached, best, function(n)
+				if n then
+					if ask then
+						(ask :: any)("begin", n)
+					end
+					Start.drive()
 				end
 			end)
 		end,
 	})
 end
 function Signs.stages(_: Signs, reached: number, done: (number?) -> ())
-	Start.stages(reached, done)
+	Start.stages(reached, nil, done)
 end
 -- the roll comes down: Trip 4
 function Signs.newTrip(_: Signs, n: number)
@@ -501,6 +518,7 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 	dt = math.min(dt, 0.1) / Move.slow
 	local busy = self:busy() or Trip.covers()
 	local outside = Hands.outside > 0.5
+	local quiet = busy or Signs.yard
 	Act.step(dt, if busy or outside then nil else self.mean, self.one, self.two)
 	local cam = workspace.CurrentCamera
 	local state: any = now_(self)
@@ -510,16 +528,16 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 			self.since = 0
 			local plan: any = self.kit.plan
 			local id = Players.LocalPlayer.UserId
-			local playing = not busy and self.kit.me ~= nil
+			local playing = not quiet and self.kit.me ~= nil
 			if playing then
 				Sense.guide(state, if plan then (plan :: any)() else nil, id)
 				Sense.urgent(state, workspace:GetServerTimeNow(), id, false)
 			end
 		end
-		Sense.step(dt, cam, busy)
+		Sense.step(dt, cam, quiet)
 		Dash.step(dt, state, function()
 			return self:kids(state)
-		end, Players.LocalPlayer.UserId, not busy and not outside and self.kit.me ~= nil)
+		end, Players.LocalPlayer.UserId, not quiet and not outside and self.kit.me ~= nil)
 	end
 	if cam and next(papers) then
 		look(self, cam, busy or Trip.isOpen())
@@ -533,7 +551,7 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 		if mean then mean.alt else nil
 	)
 	-- a new trip: its number rolls down once, on the first piece of road
-	if state and state.phase == "road" and not busy and self.kit.me ~= nil then
+	if state and state.phase == "road" and not quiet and self.kit.me ~= nil then
 		local plan: any = self.kit.plan
 		local p: any = if plan then (plan :: any)() else nil
 		if p and p.trip and self.told ~= p.trip then

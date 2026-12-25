@@ -28,8 +28,9 @@ Client only, it decides nothing.
   bus:mode(water, k)                k = how far the change to "dry" "boat" "roofs" "dive" is. Gives back how many floats
                                     swelled in this moment. bus.afloat is 0 on wheels, 1 on floats
   bus:best(trip)                    the small painted numbers under the windows (Best)
-  bus:wings(on)                     trips 16 to 20: they stand folded on the edges of the roof
-  bus:fly(spread, high)             in the mode "air": how much room the wings have, and studs above the street (its wheels fold)
+  bus:blimp(on)                     a trip that flies: the balloon lies rolled up on the back of the roof
+  bus:fly(room, high)               in the mode "air": how much room the balloon has, and studs above the street (its wheels fold)
+  bus:aloft(state, sacks, what?, n?)  its fire, a hole, the sand (Sim/Blimp), and what has just been done
   bus:blink(k?)                     it winks (1 = both eyes, "L" or "R" one)
   bus:destroy()
 Places: bus.hang[1..20] = CFrames where regulars hang something (it hangs down from there; bus.hangers has them as
@@ -41,6 +42,7 @@ local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChil
 local Road = script.Parent.Road
 local Carve = require(Road.Kit.Carve)
 local Best = require(script.Best)
+local Blimp = require(script.Blimp)
 local Shell = require(script.Shell)
 local Inside = require(script.Inside)
 local Mirror = require(script.Mirror)
@@ -48,7 +50,6 @@ local Paints = require(script.Paints)
 local Floats = require(script.Floats)
 local Parts = require(script.Parts)
 local Sub = require(script.Sub)
-local Wings = require(script.Wings)
 
 local Bus = {}
 Bus.__index = Bus
@@ -88,10 +89,11 @@ export type Bus = typeof(setmetatable(
 		subbing: boolean,
 		keel: boolean, -- came from under water: the wheels are folded although the floats are empty
 		wet: number, -- 1 = the lake is above the roof
-		wing: Wings.Wings?,
-		winged: boolean,
-		air: number, -- 0 to 1: how far the lever has opened the wings
-		spread: number,
+		balloon: Blimp.Blimp?,
+		flies: boolean,
+		fire: { any }, -- what the rules said last: Sim/Blimp, and the sacks
+		air: number, -- 0 to 1: how far the lever has filled the balloon
+		room: number,
 		high: number,
 		within: boolean, -- the camera is in the bus
 		wide: number, -- the wide door
@@ -332,10 +334,11 @@ function Bus.new(parent: Instance): Bus
 		heads = headlights(model, shell.eyes),
 		head = 1,
 		floats = nil :: any,
-		wing = nil :: Wings.Wings?,
-		winged = false,
-		air = 0, -- how far the lever has opened the wings
-		spread = 1,
+		balloon = nil :: Blimp.Blimp?,
+		flies = false,
+		fire = {},
+		air = 0,
+		room = 1,
 		high = 0,
 		parts = {} :: any,
 		pendingParts = {} :: { [string]: number },
@@ -686,32 +689,41 @@ function Bus.arm(self: Bus, on: boolean)
 	end
 end
 -- built the first time a trip needs them
-function Bus.wings(self: Bus, on: boolean)
-	self.winged = on
-	if self.wing then
-		self.wing:show(on)
+function Bus.blimp(self: Bus, on: boolean)
+	self.flies = on
+	if self.balloon then
+		self.balloon:show(on)
 	elseif on then
 		task.spawn(function()
-			local built = Wings.build(self.model)
-			if self.wing then
+			local built = Blimp.build(self.shell.outer, self.model)
+			if self.balloon then
 				built.folder:Destroy()
 			else
-				self.wing = built
-				built:show(self.winged)
+				self.balloon = built
+				built:show(self.flies)
+				built:know(self.fire[1] or nil, self.fire[2] or nil)
 			end
 		end)
 	end
 end
-function Bus.fly(self: Bus, spread: number, high: number)
-	self.spread, self.high = spread, high
+function Bus.fly(self: Bus, room: number, high: number)
+	self.room, self.high = room, high
+end
+function Bus.aloft(self: Bus, state: any?, sacks: number?, what: string?, n: number?)
+	self.fire = { state or false, sacks or false }
+	local balloon = self.balloon
+	if balloon then
+		balloon:know(state, sacks)
+		balloon:event(what, n)
+	end
 end
 local function flyStep(self: Bus, dt: number)
-	local wing = self.wing
-	if not wing or not self.winged then
+	local balloon = self.balloon
+	if not balloon or not self.flies then
 		return
 	end
-	wing:set(self.air * self.spread)
-	wing:step(dt, self.time, self.steer, self.speed)
+	balloon:set(self.air, self.room)
+	balloon:step(dt, self.time, self.steer, self.speed)
 	-- a bird pulls up its legs as soon as it is off the ground
 	local fold = math.clamp((self.high - 1) / 6, 0, 1) * self.air
 	if self.afloat == 0 and fold ~= self.folded then

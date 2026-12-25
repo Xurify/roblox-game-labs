@@ -143,12 +143,12 @@ All pictures were taken in the running game. Nothing was painted in.
 |---|---|
 | 6 to 10 | the bus is a boat |
 | 11 to 15 | the bus is a submarine (half-fish kids are planned, not built yet) |
-| 16 to 20 | playable: the bus unfolds wings, houses hang in the air, and on trip 20 you mend the fakes' own school bus |
+| 16 to 20 | playable: the bus hangs under a blimp sewn from raincoats and curtains, houses hang in the air, and on trip 20 you mend the fakes' own school bus |
 
 ## Open it
 
 1. Run `bash scripts/check.sh`. It makes `build/the-bus-game.rbxl`. Double-click that file and Roblox Studio opens it.
-2. Press Play (F5). While it loads, a drawn bus drives across the page (about half a minute in Studio), then the title comes.
+2. Press Play (F5). The title and its buttons are there at once; the bus and the road are built behind a drawn evening.
 3. F2, or the small T, opens a list for testing: other trips, dangers, coins, and every sound.
 
 To try it with two players: Test tab, Clients and Servers.

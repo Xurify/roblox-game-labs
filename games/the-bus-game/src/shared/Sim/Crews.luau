@@ -140,6 +140,7 @@ export type Bot = {
 	turns: boolean?, -- it wants to go in there
 	stops: boolean?,
 	press: { job: string, at: number }?, -- its paw is on the way to a switch of the panel
+	vote: number?, -- at the wheel on trip 20: when it reaches for a lever
 	look: number, -- when it looks at the panel again
 	counts: number, -- until then it is sure that it has counted the lamps
 	idles: boolean?, -- at the wheel with nothing to steer round and nothing to press
@@ -537,6 +538,8 @@ local PAIR: { [string]: boolean } = {
 	fuse = true,
 	mend = true,
 	leak = true,
+	sew = true,
+	sack = true,
 	stay = true,
 	cake = true,
 	wipe = true,
@@ -1718,6 +1721,39 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		end
 	end
+	-- the balloon: one looks at the fire now and then, everybody sees that it gets low
+	local blimp = (trip :: any).blimp
+	if blimp and (phase == "road" or phase == "stop" or phase == "trouble") then
+		local fire = trip.tune.BLIMP
+		if blimp.heat < fire.LOW + 0.05 or blimp.heat < 0.55 and people > 1 then
+			add("burner", bus.BURNER, if blimp.heat < fire.LOW then 11.5 else 5, function()
+				Bot.go(self, bus.BURNER)
+				Bot.hold(self, "burner", fire.FEED + 1, function()
+					return blimp.heat < fire.FEED_BELOW
+				end)
+			end)
+		end
+		if blimp.hole then
+			add("sew", bus.HATCH, 12, function()
+				Bot.go(self, bus.HATCH)
+				Bot.hold(self, "sew", fire.SEW + 1, function()
+					return blimp.hole
+				end)
+			end)
+		end
+		if blimp.heavy > 0 then
+			add("sack", bus.HATCH, 12, function()
+				Bot.go(self, bus.HATCH)
+				while blimp.heavy > 0 and (trip :: any).blimp == blimp do
+					local n = blimp.heavy
+					Bot.hold(self, "sack", fire.THROW + 1, function()
+						return blimp.heavy == n
+					end)
+					sleep(self, 0.4)
+				end
+			end)
+		end
+	end
 	if
 		rack
 		and #rack.hang > 0
@@ -1896,6 +1932,19 @@ function Bot.step(self: Bot, dt: number)
 			local job = Bot.switch(self)
 			if job then
 				self.press = { job = job, at = run.now + self.style.see * (0.4 + self.rng:next() * 0.8) + 0.8 }
+			end
+		end
+		-- trip 20: the levers hang in reach of the seat, and the others wait until everybody has a paw on one
+		local wreck = (trip :: any).wreck
+		if not wreck or wreck.step ~= "choose" then
+			self.vote = nil
+		elseif self.style.see < 100 then
+			local vote = self.vote or run.now + self.style.see * (0.4 + self.rng:next() * 0.8) + 0.8
+			self.vote = vote
+			local n = if wreck.hands[2] > 0 and wreck.hands[1] == 0 then 2 else 1
+			local h = trip.holds["fakes:" .. n]
+			if run.now > vote and not (h and h.by[self.user]) then
+				Bot.act(self, "hold", "fakes:" .. n, true)
 			end
 		end
 		-- with friends: when there is more to do than they can manage, lock the wheel and lend a paw

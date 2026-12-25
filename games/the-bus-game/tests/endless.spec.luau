@@ -109,18 +109,19 @@ return function(t)
 				local _, plan, secret = make(trip, seed * 71, 2)
 				t.eq(plan.quiet, true)
 				t.eq(plan.twists, nil)
-				local troubles, storm = 0, nil
+				local troubles, storm, dives = 0, nil, false
 				for _, l in plan.legs do
 					t.eq(l.danger, nil, "a danger")
 					troubles += l.trouble and 1 or 0
-					storm = l.wave and l.seconds or storm
+					if l.wave then
+						storm, dives = l.seconds, l.turn ~= nil
+					end
 				end
 				t.ok(troubles <= 1, troubles .. " things on the road")
 				t.eq(#secret.aliens, 2)
 				if trip > 20 then
-					for _, l in Plan.make({ seed = seed * 71, trip = trip + 1, players = 2, parts = {} }).legs do
-						t.ok(not l.wave or storm < l.seconds, "the storm is as long as ever")
-					end
+					-- the same storm on any other trip: 60 seconds, or 75 with a dive behind it
+					t.ok(storm < (if dives then 75 else 60), "the storm is as long as ever")
 				end
 			end
 		end
@@ -131,6 +132,11 @@ return function(t)
 	end)
 
 	-- ------------------------------------------------------------ the big ones
+	t.test("every vehicle comes exactly on the big trip that is for it, the blimp takes turns on the others", function()
+		for trip = 21, 200 do
+			t.eq(#SkyWay.ways(trip) == 3, Course.big(trip) == "ways", "trip " .. trip)
+		end
+	end)
 	t.test(
 		"trip 25: sky, street, boat and submarine in one trip, always down on a street where the bus stands",
 		function()

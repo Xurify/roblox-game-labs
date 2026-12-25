@@ -167,6 +167,10 @@ function Crew.work(self: any, job: string?)
 		at = BusPlan.WINDOWS[i].at.Position
 	elseif kind == "leak" and i then
 		at = BusPlan.LEAKS[i]
+	elseif job == "burner" then
+		at = BusPlan.BURNER
+	elseif job == "sew" or job == "sack" then
+		at = BusPlan.HATCH
 	elseif job == "panel" then
 		at = BusPlan.PANEL.Position
 	elseif job == "fuse" then

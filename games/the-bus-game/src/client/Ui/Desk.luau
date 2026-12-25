@@ -42,6 +42,7 @@ export type Plan = {
 	speed: number?,
 	still: boolean?, -- the mouse stays with the game
 	level: boolean?, -- never turns: Roblox does not cut off what is inside something turned
+	there: boolean?, -- stands in its place at once, because something that looked the same stood there before
 	small: number?, -- how much larger than usual on a small screen, as far as there is room
 }
 local FROM = {
@@ -102,6 +103,9 @@ function Desk.open(parent: Instance, o: Plan): Desk
 	local from = FROM[o.from or "below"]
 	local k = Move.spring(1, o.speed or 11, 0.66)
 	k.to = 0
+	if o.there then
+		k.x = 0
+	end
 	local rest = o.turn or 0
 	local turn = Move.spring(rest + (if o.from == "above" then -4 else 7), 9, 0.4)
 	turn.to = rest
@@ -216,7 +220,8 @@ function Desk.plate(
 	w: number,
 	h: number,
 	act: () -> (),
-	letter: string?
+	letter: string?,
+	colour: Color3?
 ): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = "Plate"
@@ -229,7 +234,7 @@ function Desk.plate(
 	b.Parent = parent
 	-- long words get smaller letters, never a wider plate
 	local n = utf8.len(text) or #text
-	Settings.plate(b, text, math.min(h * 0.62, w * 0.86 / math.max(1, n * 0.46)))
+	Settings.plate(b, text, math.min(h * 0.62, w * 0.86 / math.max(1, n * 0.46)), colour)
 	Move.button(b, { act = act, hover = 1.05, press = 0.94, lean = 0.8 })
 	-- it is clicked, and E works too without a sign. Only a gamepad has to be told
 	if letter and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then

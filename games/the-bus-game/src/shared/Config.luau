@@ -20,6 +20,7 @@ return {
 		calls = true, -- what the kids tell at home
 		leaver = true, -- a kid who has had enough
 		air = true, -- kids who float up, and the broken bus of the fakes (trips 16 to 20)
+		blimp = true, -- its fire, a hole in it, and the sand it throws off
 		panel = true, -- the control panel: seat heating, window motor, fuse, and fakes that play with it
 		silly = true, -- its red button
 		lock = true, -- the wheel can be locked on a straight stretch

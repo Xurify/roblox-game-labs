@@ -11,6 +11,7 @@
 --   local template = b:build({ smooth = 40, material = Enum.Material.SmoothPlastic })
 local AssetService = game:GetService("AssetService")
 local Pace = require(script.Parent.Pace)
+local Same = require(script.Parent.Same)
 
 local Mesh = {}
 Mesh.__index = Mesh
@@ -59,7 +60,7 @@ local function release()
 	end
 end
 -- what the building costs: how many pieces, triangles, seconds of our own work, seconds of waiting for the engine
-Mesh.spent = { pieces = 0, triangles = 0, work = 0, baking = 0 }
+Mesh.spent = { pieces = 0, triangles = 0, work = 0, baking = 0, same = 0 }
 
 export type Shade = {
 	low: number?, -- brightness at the bottom of the mesh (default 0.6)
@@ -493,10 +494,7 @@ function Mesh.shade(self: Builder, o: Shade?)
 	end
 end
 
--- Turns the builder into a MeshPart template centred on its bounds. The template's "Offset" attribute is
--- the centre in builder space: part.CFrame = placeCF * CFrame.new(template:GetAttribute("Offset")).
--- Returns nil if the engine refuses (published games need Mesh APIs switched on), so always handle nil.
-function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
+local function bake(self: Builder, options: BuildOptions?): MeshPart?
 	local o: BuildOptions = options or {}
 	local p, c, f = self.p, self.c, self.f
 	local nf = #f // 3
@@ -729,6 +727,48 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		end
 		(b :: Bone).CFrame = CFrame.new(bone.at - mid)
 	end
+	return part
+end
+
+-- While the start is running the same shape is baked once and copied. Afterwards nothing is kept: it would hold every mesh for ever
+type Twin = { part: MeshPart?, done: boolean }
+local twins: { [string]: Twin }? = {}
+function Mesh.forget()
+	twins = nil
+end
+
+-- Turns the builder into a MeshPart template centred on its bounds. The template's "Offset" attribute is
+-- the centre in builder space: part.CFrame = placeCF * CFrame.new(template:GetAttribute("Offset")).
+-- Returns nil if the engine refuses (published games need Mesh APIs switched on), so always handle nil.
+function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
+	local o: BuildOptions = options or {}
+	local known = twins
+	if not known or o.bones or #self.p == 0 then
+		return bake(self, options)
+	end
+	local key = Same.key(self.p, self.c, self.f, self.u, o.smooth, o.uv, o.collision)
+	local twin = known[key]
+	if not twin then
+		local mine: Twin = { done = false }
+		known[key] = mine
+		local part = bake(self, options)
+		-- a copy that nobody dresses, moves or paints
+		mine.part, mine.done = if part then part:Clone() else nil, true
+		return part
+	end
+	while not twin.done do
+		task.wait()
+	end
+	local first = twin.part
+	if not first then
+		return bake(self, options)
+	end
+	Mesh.spent.same += 1
+	local part = first:Clone()
+	part.Name = o.name or "Sculpt"
+	part.Material = o.material or Enum.Material.SmoothPlastic
+	part.Color = o.color or WHITE
+	part.Reflectance = o.reflectance or 0
 	return part
 end
 

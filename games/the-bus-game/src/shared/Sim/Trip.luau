@@ -16,6 +16,7 @@ local Air = require("./Air") :: (any) -> any
 local Config = require("../Config")
 local Course = require("./Course") :: any
 local Rng = require("./Rng")
+local Blimp = require("./Blimp") :: (any) -> any
 local Bold = require("./Bold") :: (any) -> any
 local Both = require("./Both") :: any
 local Boss = require("./Boss") :: (any) -> any
@@ -73,6 +74,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "leaver", piece = Leaver(H) },
 	{ id = "calls", piece = Calls(H) },
 	{ id = "air", piece = Air(H) },
+	{ id = "blimp", piece = Blimp(H) },
 	{ id = "twists", piece = Twist.piece(H) },
 	{ id = "check", piece = Check(H) },
 	{ id = "shelf", piece = Shelf(H) }, -- before loose: "pick" and "own" are asked here first

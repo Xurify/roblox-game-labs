@@ -41,7 +41,7 @@ export type Run = {
 	list: { One },
 	out: { any },
 	changed: (number, Profile.Data) -> (),
-	stage: number, -- the trip this run began with
+	stage: number, -- the trip this run began with, always the first one of a stage
 	number: number, -- the trip it is at
 	calls: number, -- of parents, Sim/Calls
 	begun: number, -- how often it began anew
@@ -399,6 +399,10 @@ function Run.hello(self: Run, user: number)
 	state.star = self.star
 	state.keeps = self.keeps
 	state.begun = self.begun
+	state.best = 0 -- of this crew, for the choice of a stage
+	for _, one in self.list do
+		state.best = math.max(state.best, one.data.best)
+	end
 	state.bolting = {}
 	for id, b in self.bolting do
 		state.bolting[id] = { step = b.step, carrier = b.carrier, done = b.done }
@@ -748,7 +752,8 @@ function Run.act(self: Run, user: number, topic: any, a: any, b: any)
 		end
 	elseif topic == "again" then
 		if trip.phase == "over" and self.now - trip.since > 1 then
-			Run.begin(self, self.stage)
+			-- where the stage of this trip begins, not where the run did: nobody plays again what was finished long ago
+			Run.begin(self, Plan.first(self.number))
 		end
 	elseif topic == "buy" then
 		if waits(self) and not self.bolting[a] and Profile.buy(o.data, a, Plan.ROUND) then

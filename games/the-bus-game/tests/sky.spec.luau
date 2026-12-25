@@ -90,7 +90,7 @@ return function(t)
 				t.eq(next(on), nil, "somebody is still on board at the end")
 				t.ok(card and rescue and card < rescue)
 				t.ok(Town.KIDS[secret.aliens[1].real] ~= nil)
-				-- the lever twice: wings after the workshop, wheels before it
+				-- the lever twice: the balloon after the workshop, wheels before it
 				t.eq(plan.legs[1].change.to, "air")
 				t.eq(plan.legs[#plan.legs].change.to, "dry")
 				for i = 2, #plan.legs - 1 do
@@ -109,77 +109,74 @@ return function(t)
 			t.eq(plan.legs[#plan.legs - (if plan.trip == 20 then 2 else 1)].stop.kind, "lantern")
 		end)
 	end)
-	-- trip 25 was in this list until the big trips after 20 took turns: it has every vehicle now (tests/endless.spec)
-	t.test("trips 1 to 15 and from 21 on know nothing of the air, but for the trip with every vehicle", function()
+	t.test("trips 1 to 15, and every third from 21 on, know nothing of the air", function()
 		for seed = 1, 20 do
-			for _, trip in { 1, 3, 5, 6, 10, 11, 15, 21, 24, 26, 30, 35, 40 } do
+			for _, trip in { 1, 3, 5, 6, 10, 11, 15, 21, 24, 27, 30 } do
 				for _, l in Plan.make({ seed = seed, trip = trip, players = 2, parts = {} }).legs do
 					t.ok(l.land ~= "SKY" and l.water ~= "air" and l.stop.level ~= "air" and l.stop.kind ~= "wreck")
 				end
 			end
 		end
 	end)
-	t.test(
-		"wherever the bus stands or a kid waits it is down at a street, and the wings are folded at a stop",
-		function()
-			local flown, all = 0, 0
-			each(function(plan)
-				local stations = Stations.of(plan, Tune)
-				for i, l in plan.legs do
-					local long = l.seconds * DRIVE
-					local way = SkyWay.streets(l, stations[i])
-					local function down(at, what)
-						t.ok(SkyWay.height(way, at) < 0.01, what .. " in the air on leg " .. i)
-					end
-					down(0, "start")
-					down(long, "stop")
-					t.ok(SkyWay.spread(way, long) < 0.3, "wings in the houses")
-					if l.trouble then
-						down(l.trouble.at * long, "trouble")
-					end
-					if stations[i] then
-						down(stations[i] * long, "station")
-					end
-					if l.danger and l.danger.id == "hitchhiker" then
-						-- Sim/Trip puts it 330 studs further on than its sign
-						down(l.danger.at * long + 330, "hitchhiker")
-					end
-					for _, k in if l.wave then l.wave.kids else {} do
-						down(k.at * long, "kid at the curb")
-					end
-					if l.change then
-						-- also when nobody pulls: it changes by itself 5 s later, and until then there is a street
-						if l.change.to == "air" then
-							down(l.change.at * long + 5 * DRIVE, "late lever")
-						else
-							down(l.change.at * long, "wheels")
-							t.ok(l.change.at * long + 5 * DRIVE < long, "wheels before the workshop")
-						end
-					end
-					local last = 0
-					for s = 0, long, 5 do
-						local h = SkyWay.height(way, s)
-						t.ok(math.abs(h - last) < 1.2, "a step in the air")
-						last = h
-						flown += if h > 3 then 1 else 0
-						all += 1
+	t.test("wherever the bus stands or a kid waits it is down at a street, and the balloon ducks at a stop", function()
+		local flown, all = 0, 0
+		each(function(plan)
+			local stations = Stations.of(plan, Tune)
+			for i, l in plan.legs do
+				local long = l.seconds * DRIVE
+				local way = SkyWay.streets(l, stations[i])
+				local function down(at, what)
+					t.ok(SkyWay.height(way, at) < 0.01, what .. " in the air on leg " .. i)
+				end
+				down(0, "start")
+				down(long, "stop")
+				t.ok(SkyWay.spread(way, long) < 0.3, "the balloon in the houses")
+				if l.trouble then
+					down(l.trouble.at * long, "trouble")
+				end
+				if stations[i] then
+					down(stations[i] * long, "station")
+				end
+				if l.danger and l.danger.id == "hitchhiker" then
+					-- Sim/Trip puts it 330 studs further on than its sign
+					down(l.danger.at * long + 330, "hitchhiker")
+				end
+				for _, k in if l.wave then l.wave.kids else {} do
+					down(k.at * long, "kid at the curb")
+				end
+				if l.change then
+					-- also when nobody pulls: it changes by itself 5 s later, and until then there is a street
+					if l.change.to == "air" then
+						down(l.change.at * long + 5 * DRIVE, "late lever")
+					else
+						down(l.change.at * long, "wheels")
+						t.ok(l.change.at * long + 5 * DRIVE < long, "wheels before the workshop")
 					end
 				end
-			end)
-			t.ok(flown / all > 0.35, "it flies only " .. flown / all .. " of the way")
-		end
-	)
+				local last = 0
+				for s = 0, long, 5 do
+					local h = SkyWay.height(way, s)
+					t.ok(math.abs(h - last) < 1.2, "a step in the air")
+					last = h
+					flown += if h > 3 then 1 else 0
+					all += 1
+				end
+			end
+		end)
+		t.ok(flown / all > 0.35, "it flies only " .. flown / all .. " of the way")
+	end)
 	for players = 1, 4 do
 		t.test(
 			"careful crews of " .. players .. ": no dead stretch over 45 s, and floating kids are pulled down",
 			function()
 				local up, down, trips, quiet = 0, 0, 0, 0
 				local long: { number } = {}
-				for seed = 1, 6 do
+				for seed = 1, 12 do
 					local last = 0
 					local r = play(table.create(players, "careful"), seed * 61 + players, 5, 16, function(e, run)
 						-- something went well, or something new began
-						if JOY[e[1]] or (e[1] == "danger" and e[2].step == "right") then
+						local mended = e[1] == "blimp" and e[2].by ~= nil -- fed, sewn or lighter again
+						if JOY[e[1]] or mended or (e[1] == "danger" and e[2].step == "right") then
 							quiet = math.max(quiet, run.now - last)
 							last = run.now
 						end
@@ -304,7 +301,7 @@ return function(t)
 					local way, new = SkyWay.raise(streets, d)
 					local now = way or streets
 					t.eq(SkyWay.height(now, d), 0, "it hangs above the street")
-					t.eq(SkyWay.spread(now, d), 0, "wings out where people walk")
+					t.eq(SkyWay.spread(now, d), 0, "upright where people walk")
 					for _, off in { -40, -20, 0, 20, 40 } do
 						local ground = false
 						for _, q in now do
@@ -322,7 +319,13 @@ return function(t)
 	t.test("every word of the sky exists", function()
 		for _, id in
 			{
-				"act_lever_wings",
+				"act_lever_blimp",
+				"act_burner",
+				"act_sew",
+				"act_sack",
+				"urg_burner",
+				"urg_sew",
+				"urg_sack",
 				"act_aloft",
 				"act_mend",
 				"job_mend",

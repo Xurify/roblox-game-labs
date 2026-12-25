@@ -7,6 +7,17 @@
 				"$path": "src/shared"
 			}
 		},
+		"ReplicatedFirst": {
+			"First": {
+				"$path": "src/first",
+				"Photo": {
+					"$path": "src/shared/Sim/Photo.luau"
+				},
+				"TitlePlan": {
+					"$path": "src/shared/Sim/TitlePlan.luau"
+				}
+			}
+		},
 		"ServerScriptService": {
 			"Server": {
 				"$path": "src/server"

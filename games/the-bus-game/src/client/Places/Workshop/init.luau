@@ -841,7 +841,7 @@ function Shop.crane(self: any, id: string?)
 	self.craneFor = id
 	self.kit.sound(if id then "places_crane_on" else "places_crane_off", self.hookAt)
 end
-local STAGE: { [string]: number } = { stairs = 1, floor2 = 1, boat = 2, floats = 2, dive = 3, submarine = 3, wings = 4 }
+local STAGE: { [string]: number } = { stairs = 1, floor2 = 1, boat = 2, floats = 2, dive = 3, submarine = 3, blimp = 4 }
 function Shop.sheet(self: any, id: string?)
 	if self.cloth then
 		self.cloth:Destroy()

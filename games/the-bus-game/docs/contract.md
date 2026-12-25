@@ -37,7 +37,7 @@ All parts build round 1 completely, prove it, commit, and only then go on. Never
 | Places | shelter, school, Lantern House, fam_01, fam_02, fam_09, workshop, petrol station (B) | the other land families, upstairs windows | fam_10 to 12 and 16, roofs, front doors under water |
 | Bus | wide bus, 30 s on floats | leaks, stairs, second floor | windows to shut, dive, back lock for fish kids |
 
-Twists are in `Sim/Twists` (which ones) and `Sim/Twist` (what they do). Wings, trip 20 and the four stories come after that and are not in this contract.
+Twists are in `Sim/Twists` (which ones) and `Sim/Twist` (what they do). The blimp, trip 20 and the four stories come after that and are not in this contract.
 
 ## Where things are
 The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past it and never tilts or lifts the bus.** Leaning, waves and hops are only drawn (camera, hanging things, loose things). All numbers: `BusPlan`. The important ones:
@@ -166,7 +166,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `point` | Vector3 | a paw in my colour, at most 2 a second |
 | `doubt` | rider id | question mark on or off |
 | `buy` | part id | |
-| `again` | | after `over` |
+| `again` | | after `over`: begins at the first trip of the stage the lost trip was in |
 | `test` | what, value | Studio only |
 
 **Feel** (client to server, unreliable, 10 a second): `steer` -1 to 1, `slow` boolean, `arms` boolean (stands in the door with open arms).
@@ -235,6 +235,7 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `danger` | `id, step: "sign" "here" "right" "wrong" "gone", at?, by?` | |
 | `log` | `id, by` | a new page in the log book |
 | `wreck` | `step: "broken" "mended" "choose" "lever" "chosen" "boards" "flies" "stays" "gone"`, `n`, `by`, `box`, `which`, `k`, `hands`, `need`, `how` | trip 20, the bus of the fakes: `mend:<n>` is held at `BusPlan.MEND[n]`; then everybody holds `fakes:1` (home) or `fakes:2` (stay) for 3 s, `how` = `"home"` or `"stay"`; `box` = how many come out of the Lost & Found box. Nobody drives on before `gone` |
+| `blimp` | `on, heat: 0..1, hole, heavy, sacks, what?: "on" "hole" "sewn" "heavy" "sack" "light" "fed" "off", by?, n?` | the balloon (`Sim/Blimp`), whole every time; without `what` only the fire has burnt down a bit. `heavy` = sacks still to throw, `n` = the sack that falls. State: `blimp`, `sacks`. Client: `bus:aloft(state.blimp, state.sacks, what, n)` |
 | `mode` | `to: Water, pull: "now" "done"` | `now` = somebody should pull the lever; `done` = it changes, 6 s |
 | `caught` | `on, need, done, left` | |
 | `horn` | `seconds, by` | 0: only the sound. Above 0: the bus leaves in so many seconds and somebody is still outside |
@@ -297,6 +298,7 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `ext:<thing id>` | use: take, or put back. The false one wriggles: counts as a right grab | 5 |
 | `mug:<n>` | use: put under the tap (3 s by itself), take when full | 5 |
 | `fire` | hold 2 s with an extinguisher | 7 |
+| `burner` 2.4 s at `BusPlan.BURNER`, `sew` 4 s and `sack` 1.4 s at `BusPlan.HATCH`: only under the balloon | hold | 6 |
 | `lamp:<n>` 3 s, `mess:<id>` 1 s with the right one of mop, broom and cloth, else 2.2 s, four times that for what is no fresh puddle; also in the workshop, `leak:<n>` 1 s with cork | hold | 5 |
 | `window:<n>`, `curtain:<n>`, `switch`, `bell` | use | 5 |
 | `lever` | hold 1 s | 5 |

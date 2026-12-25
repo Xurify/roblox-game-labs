@@ -604,7 +604,7 @@ local function corner(s: Set)
 end
 
 -- ---------------------------------------------------------------- the thing under the sheet
-Nook.STAGES = { stairs = 1, boat = 2, dive = 3, wings = 4 }
+Nook.STAGES = { stairs = 1, boat = 2, dive = 3, blimp = 4 }
 -- the cloth lies over something that nobody may see yet: you can make out steps, a dome, a fin
 function Nook.cloth(kind: number): MeshPart?
 	local function hidden(x: number, z: number): number

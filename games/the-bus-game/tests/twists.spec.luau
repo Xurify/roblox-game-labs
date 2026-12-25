@@ -6,6 +6,7 @@ local Rng = require("../src/shared/Sim/Rng")
 local Town = require("../src/shared/Town")
 local Tune = require("../src/shared/Sim/Tune")
 local Twist = require("../src/shared/Sim/Twist")
+local SkyWay = require("../src/shared/Sim/SkyWay")
 local Twists = require("../src/shared/Sim/Twists")
 local Words = require("../src/shared/Words")
 local BusPlan = Plain.BusPlan
@@ -228,23 +229,27 @@ return function(t)
 		t.ok(right > all * 0.5, right .. " of " .. all .. " came right")
 	end)
 
-	t.test("from trip 21 on every trip has wheels, the boat and the submarine, in this order", function()
-		for seed = 1, 40 do
-			for trip = 21, 35 do
-				local seen = {}
-				for _, l in make(seed * 53, trip, 1).legs do
-					if l.water ~= seen[#seen] and l.water ~= "roofs" then
-						table.insert(seen, l.water)
+	t.test(
+		"from trip 21 on every trip has wheels and two more (25: all three), in this order, and lands on its wheels between them",
+		function()
+			for seed = 1, 40 do
+				for trip = 21, 35 do
+					local seen = {}
+					for _, l in make(seed * 53, trip, 1).legs do
+						if l.water ~= seen[#seen] and l.water ~= "roofs" then
+							table.insert(seen, l.water)
+						end
 					end
+					local ways = SkyWay.ways(trip)
+					local want = "dry "
+						.. ways[1]
+						.. (if ways[1] == "air" then " dry " else " ")
+						.. table.concat(ways, " ", 2)
+					t.eq(table.concat(seen, " "), want, "trip " .. trip)
 				end
-				t.eq(
-					table.concat(seen, " "),
-					if trip == 25 then "dry air dry boat dive" else "dry boat dive", -- 25: every vehicle there is
-					"trip " .. trip
-				)
 			end
 		end
-	end)
+	)
 
 	-- Changed on 25 December 2026: it counted every window that was open when a gust began, also one a kid had just opened for
 	-- its last look before the dive, so it depended on when the bot got round to that one. Now the bus is held in both states
