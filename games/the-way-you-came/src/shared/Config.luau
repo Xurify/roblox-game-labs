@@ -2,7 +2,7 @@
 -- Every number of the rules. Shared by server, client and Lune sims. No Roblox globals in here.
 local Config = {
 	Title = "The Way You Came",
-	Build = "lies1",
+	Build = "lies2",
 	-- The one rule. Never vary these by night, setting or player: people learn them by feel.
 	Delay = 15, -- doll k is k x 15 s behind you
 	Walk = 12,
@@ -20,6 +20,7 @@ local Config = {
 	GateNear = 12, -- so near the gate counts as standing at it: aside of your own prints, too
 	Pick = 3.2, -- person, treasure, trap
 	PickButton = 2.8,
+	Spare = 2.5, -- seconds nobody can catch you after the house has put you somewhere (nights 2 and 3)
 	Dance = 2.4, -- seconds a dance lasts, yours and every doll's
 	UseRange = 7, -- lever, and how far the nearest footprint may be
 	Ahead = 4, -- a trap goes on the footprint nearest to this far in front of you

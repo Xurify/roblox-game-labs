@@ -1,16 +1,21 @@
 --!strict
---[[ What the house lies about, night by night. The dolls and the red prints never lie, and no lie ever costs anything.
+--[[ What the house lies about, night by night. The dolls and the footprints never lie: they are always the clue.
 
 Lies.little(plan) -> { x, z }?      where the little house stands in the entrance hall: you are in it, and somebody looks in
 Lies.rooms(plan) -> { number }      rooms that are another room when you look back
-Lies.fools(night, won) -> boolean   the garden is not the garden yet. won = nights the player has ever won
+Lies.arrange(plan) -> plan          puts the lie of nights 1 to 3 into the plan. Server only, once, after Night.make
+    night 1: plan.block, a crate in the first doorway. The little house has it too, and there you can lift it
+    night 2: plan.loop "doors", night 3: plan.loop "mirrors": one more room, far away. Whoever goes home with the person
+    stands in it instead, and only one way out of it is right
+Lies.at(loop, x, z) -> number?      which exit of that room you stand in
+Lies.shuffle(count, not_, random) -> number      another exit. random = 0 to 1
 ]]
 local Contract = require("../Contract")
 local House = require("./House")
 
 local Lies = {}
 Lies.Half = 3.2 -- the table of the little house, from its middle to its edge
-Lies.Exit = -34 -- z of the real way out of the false garden
+Lies.Late = 1.5 -- seconds the one in the open mirror is behind you
 
 local ROOMS: { [number]: number } = { [1] = 2 } -- how many rooms change
 
@@ -75,8 +80,94 @@ function Lies.rooms(plan: Contract.Night): { number }
 	return list
 end
 
-function Lies.fools(night: number, won: number): boolean
-	return night == 2 and won < 2
+-- The doorway of the entrance hall that the yarn goes through.
+local function first(plan: Contract.Night): Contract.Door?
+	local best: Contract.Door?, near = nil, math.huge
+	for _, id in plan.rooms[1].doors do
+		local d = plan.doors[id]
+		local far = toYarn(plan, d.x, d.z)
+		if far < near then
+			best, near = d, far
+		end
+	end
+	return best
+end
+
+function Lies.arrange(plan: Contract.Night): Contract.Night
+	if plan.night == 1 then
+		local d, little = first(plan), Lies.little(plan)
+		if d and little and #plan.rooms[1].doors == 1 then
+			local k = if d.a == 1 then -1.9 else 1.9 -- on this side of the wall, so that it can go up
+			plan.block = { door = d.id, x = d.x + d.nx * k, z = d.z + d.nz * k, nx = d.nx, nz = d.nz, little = little }
+		end
+	elseif plan.night == 2 or plan.night == 3 then
+		local doors = plan.night == 2
+		local east = 0
+		for _, r in plan.rooms do
+			east = math.max(east, r.x + r.w)
+		end
+		local id = #plan.rooms + 1
+		local room: Contract.Room = {
+			id = id,
+			kind = "entry",
+			x = east + 60,
+			z = 3,
+			w = 5,
+			d = if doors then 3 else 4,
+			doors = {},
+			items = {},
+			far = true,
+		}
+		table.insert(plan.rooms, room)
+		local mid, z0, z1 = room.x * 10 + 25, room.z * 10, (room.z + room.d) * 10
+		local exits = {}
+		for i = 1, if doors then 4 else 5 do
+			exits[i] = if doors then { x = mid + (i - 2.5) * 11, z = z0 } else { x = mid + (i - 3) * 9, z = z0 + 11 }
+		end
+		-- night 2: on the wall between the doors. Night 3: on the other walls, so that the glass stays dark
+		local at = if doors
+			then { { mid - 11, z0 + 0.7, 0 }, { mid, z0 + 0.7, 0 }, { mid + 11, z0 + 0.7, 0 }, { mid, z1 - 0.7, 2 } }
+			else { { mid - 24.3, z1 - 12, 1 }, { mid + 24.3, z1 - 12, 3 }, { mid, z1 - 0.7, 2 } }
+		for _, l in at do
+			table.insert(plan.lamps, {
+				id = #plan.lamps + 1,
+				room = id,
+				x = l[1],
+				y = 6.2,
+				z = l[2],
+				look = "wall",
+				face = l[3],
+			})
+		end
+		plan.loop = {
+			kind = if doors then "doors" else "mirrors",
+			room = id,
+			exits = exits,
+			x = mid,
+			z = z1 - 5,
+		}
+	end
+	return plan
+end
+
+function Lies.at(loop: Contract.Loop, x: number, z: number): number?
+	local wide, deep = 2.3, 2.4
+	if loop.kind == "mirrors" then
+		wide, deep = 3, 1.9
+	end
+	for i, e in loop.exits do
+		if math.abs(x - e.x) < wide and z < e.z + deep then
+			return i
+		end
+	end
+	return nil
+end
+
+function Lies.shuffle(count: number, not_: number?, random: number): number
+	if not not_ then
+		return 1 + math.floor(random * count) % count
+	end
+	return (not_ - 1 + 1 + math.floor(random * (count - 1)) % (count - 1)) % count + 1
 end
 
 return Lies

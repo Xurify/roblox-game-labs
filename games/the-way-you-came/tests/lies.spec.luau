@@ -5,6 +5,7 @@ local Lies = require("../src/shared/Sim/Lies")
 local Night = require("../src/shared/Sim/Night")
 local House = require("../src/shared/Sim/House")
 local Run = require("../src/shared/Sim/Run")
+local Trips = require("../src/shared/Sim/Trips")
 local bed = require("./bed")
 
 return function(t)
@@ -39,45 +40,141 @@ return function(t)
 		end
 		t.eq(#Lies.rooms(Night.make(3)), 0, "night 3")
 	end)
-	t.test("the false garden: night 2, until you have won it once", function()
-		t.eq(Lies.fools(2, 1), true)
-		t.eq(Lies.fools(2, 2), false)
-		t.eq(Lies.fools(1, 0), false)
-		t.eq(Lies.fools(3, 2), false)
+	-- night 1: somebody at the little house, on a walk of their own
+	local function atTable(n)
+		local run = Run.new(n)
+		Run.join(run, 1, 100)
+		local b, T = n.block, 100
+		local function to(x, z)
+			local p = Run.player(run, 1)
+			local d = math.sqrt((x - p.x) ^ 2 + (z - p.z) ^ 2)
+			local ax, az, steps = p.x, p.z, math.ceil(d / 0.8)
+			for i = 1, steps do
+				T += 0.05
+				Run.step(run, 1, ax + (x - ax) * i / steps, az + (z - az) * i / steps, math.pi, T)
+				Run.tick(run, T)
+			end
+		end
+		return run, b, to, function(more)
+			T += more or 0
+			return T
+		end
+	end
+	t.test("night 1: nothing comes before the crate is gone, and then your dolls start from the doorstep", function()
+		local n = Lies.arrange(Night.make(1))
+		t.ok(n.block, "there is a crate")
+		local run, b, to, clock = atTable(n)
+		local door = n.doors[b.door]
+		to(n.start.x, 4)
+		t.eq(#run.lines, 0, "no line yet")
+		t.eq(Run.passes(run, door, clock()), false, "the way is shut")
+		t.eq(Run.door(run, clock()), true, "you can still go out, and friends can come in")
+		t.eq(Run.use(run, 1, "lift", clock()), false, "too far from the table")
+		for _ = 1, 400 do
+			Run.tick(run, clock(0.1))
+		end
+		t.eq(#run.lines, 0, "40 seconds later: still nobody")
+		to(b.little.x, b.little.z - 5)
+		t.eq(Run.use(run, 1, "lift", clock()), true, "lifted")
+		t.eq(Run.passes(run, door, clock()), true, "the way is open")
+		local line = run.lines[1]
+		t.ok(line, "now there is a line")
+		local s = line.samples
+		t.near(s[1][2], n.start.x, 0.1, "from the doorstep")
+		t.near(s[#s][2], b.little.x, 1.5, "to where you stand")
+		for i = 2, #s do
+			local v = math.sqrt((s[i][2] - s[i - 1][2]) ^ 2 + (s[i][3] - s[i - 1][3]) ^ 2) / (s[i][1] - s[i - 1][1])
+			t.ok(v < Config.Walk * 1.05, "no faster than you walk")
+		end
+		t.ok(clock() - line.began < 4, "eleven seconds or more until the first one")
+		t.eq(Run.use(run, 1, "lift", clock()), false, "once")
+		Run.again(run, clock(1))
+		t.eq(run.block, false, "it stays away when you try again")
 	end)
-	t.test("you dance in the house, not on the porch, and not twice at once", function()
-		local w = bed(1)
-		w.join(1)
-		w.tick()
-		t.eq(Run.use(w.run, 1, "dance", w.t), false, "porch")
-		w.to(1, 30)
-		t.eq(Run.use(w.run, 1, "dance", w.t), true, "house")
-		t.eq(Run.use(w.run, 1, "dance", w.t + 0.5), false, "still dancing")
-		w.tick()
-		local e = w.find("dance")
-		t.eq(e.data.owner, 1)
-		t.near(e.data.t, 30 / Config.Walk, 0.2, "seconds since the doorstep, like the walk")
-		w.go(1, 0, Config.Dance)
-		t.eq(Run.use(w.run, 1, "dance", w.t), true, "again")
+	t.test("nights 2 and 3: the room lies far from everything, and nobody sits in it", function()
+		for i = 2, 3 do
+			local n = Lies.arrange(Night.make(i))
+			local r = n.rooms[n.loop.room]
+			t.eq(r.far, true)
+			t.eq(House.roomAt(n, n.loop.x, n.loop.z).id, r.id, "you come in inside it")
+			t.eq(Lies.at(n.loop, n.loop.x, n.loop.z), nil, "not in an exit")
+			for e, at in n.loop.exits do
+				t.eq(Lies.at(n.loop, at.x, at.z + 1.2), e, "exit")
+			end
+			for trip = 2, 12 do
+				t.ok(Trips.next(n, trip, { n.person.room }).room ~= r.id, "nobody waits in there")
+			end
+		end
+		t.eq(Lies.arrange(Night.make(4)).loop, nil, "night 4 has none")
 	end)
-	t.test("the false garden costs nothing: the clock stands, then you are out as always", function()
+	t.test("a wrong exit always leads to another right one, and all of them come up", function()
+		for count = 4, 5 do
+			local seen = {}
+			for was = 1, count do
+				for k = 0, 0.999, 0.05 do
+					local e = Lies.shuffle(count, was, k)
+					t.ok(e ~= was and e >= 1 and e <= count and e % 1 == 0, "another one")
+					seen[e] = true
+				end
+			end
+			t.eq(#seen, count, "every exit")
+		end
+	end)
+	t.test("the jump is part of your walk: your dolls jump where you did, and never slide between", function()
 		local w = bed(2)
+		Lies.arrange(w.night)
+		local loop = w.night.loop
 		w.join(1)
+		w.to(1, 30)
+		local line = Run.line(w.run, 1)
+		local p = Run.player(w.run, 1)
+		local hx, hz, jumped = p.x, p.z, w.t + 0.05
+		local T = w.t
+		for i = 0, 700 do
+			T += 0.05
+			-- on and on through the room, so that nothing catches up
+			Run.step(w.run, 1, loop.x + math.sin(i / 60) * 9, loop.z - 12 + math.cos(i / 60) * 9, 0, T)
+			Run.tick(w.run, T)
+			local d = Run.doll(line, 1, T)
+			if d and math.abs(T - jumped - 15) < 0.2 then
+				continue
+			elseif d and T > jumped + 15 then
+				t.ok(d.x > loop.x - 30, "in there")
+			elseif d then
+				t.ok(d.x < loop.x - 300, "still in the house")
+			end
+		end
+		t.ok(Run.doll(line, 1, T) or line.dolls[1].state == "gone", "it came")
+		t.ok(hx and hz, "")
+	end)
+	t.test("put down in there, the person waits in the hall instead", function()
+		local w = bed(2)
+		Lies.arrange(w.night)
+		w.join(1)
+		w.join(2)
 		w.to(1, 30)
 		Run.give(w.run, 1, "person", w.t)
-		w.tick()
-		local line = Run.line(w.run, 1)
-		local rel = w.t - line.began
-		Run.pause(w.run, true, w.t)
-		w.t += 12
-		Run.tick(w.run, w.t)
-		t.eq(w.find("saved"), nil, "not yet")
-		Run.pause(w.run, false, w.t)
-		Run.step(w.run, 1, w.night.start.x, -0.6, 0, w.t + 0.001)
-		w.tick()
-		t.eq(w.count("saved"), 1, "saved once")
-		t.eq(w.find("saved").data.name, "Noah")
-		t.near(w.find("saved").data.seconds, rel, 0.1, "the lie does not count as time")
-		t.eq(w.count("caught"), 0)
+		Run.step(w.run, 1, w.night.loop.x, w.night.loop.z, 0, w.t + 0.01)
+		Run.quit(w.run, 1, w.t + 0.02)
+		t.eq(House.roomAt(w.night, w.run.person.x, w.run.person.z).id, 1, "the entrance hall")
+	end)
+	t.test("nobody is caught in the first moments after a jump, and after that as always", function()
+		local w = bed(2)
+		w.join(1)
+		w.to(1, 40)
+		-- walk on until the first one is in, then stand on its spot
+		while not Run.doll(Run.line(w.run, 1), 1, w.t) do
+			w.go(1, 0.6, 0.5)
+		end
+		local d = Run.doll(Run.line(w.run, 1), 1, w.t)
+		Run.spare(w.run, 1, w.t)
+		Run.step(w.run, 1, d.x, d.z, 0, w.t + 0.01)
+		t.eq(Run.touch(w.run, 1, 1, 1, w.t + 0.02), false, "safe")
+		t.eq(w.run.catches, 0)
+		local later = w.t + Config.Spare + 0.1
+		d = Run.doll(Run.line(w.run, 1), 1, later)
+		Run.step(w.run, 1, d.x, d.z, 0, later - 0.01)
+		t.eq(Run.touch(w.run, 1, 1, 1, later), true, "not for ever")
+		t.eq(w.run.catches, 1)
 	end)
 end

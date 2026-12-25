@@ -69,10 +69,11 @@ Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip
 
 ## The lies: who does what
 
-- `Sim/Lies`: which night has which, where the little house stands, which rooms change.
-- `client/LittleHouse` (table, little people, lid, giant), `client/Shift` (rooms with twins from `Build.look`), `client/FalseGarden` (night 2), `client/Dance` (the moves, one place for you, giant and dolls). World owns them.
-- The false garden is held by the server: `Group.fool` pauses the run at the step outside, `unfool` takes that step again. Leaving, dying or 60 s all end in "saved".
-- `bash lab/routes/lies/run.sh 110` plays all of it and lays the pictures side by side in `lab/out/lies`.
+- `Sim/Lies.arrange` puts them into the plan on the server: `plan.block` (night 1), `plan.loop` (nights 2 and 3, a room with `far = true`, 600 studs east). Tests that call `Night.make` themselves do not have them.
+- `Group.lies` looks at every step: `stray` puts somebody into that room, `found` lets them out. The jump is an ordinary step of their line. `Run.at` and `Behind.step` do not slide over a jump (more than 40 studs in under a second).
+- `client/Elsewhere` draws the room's doors, prints and mirrors. `House/Crate` is the crate and the hand. `client/LittleHouse` and `client/Shift` are the rest of night 1.
+- `bash lab/routes/lies1/run.sh ["2 3"]` plays the nights side by side and lays the pictures out in `lab/out/lies`. `bash lab/routes/lies-friends/run.sh 130 90` plays them with two players.
+- Tester panel: "Into the lie (nights 2, 3)" once you are inside.
 
 ## Learned the hard way
 

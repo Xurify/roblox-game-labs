@@ -46,6 +46,7 @@ local Trips = require("./Trips")
 local Walk = require("./Walk")
 
 local Run = {}
+Run.Jump = 40 -- studs between two steps: that was no walking, the house put them there
 
 export type Event = { topic: string, data: any, to: number? }
 export type Sample = { number } -- t since began, x, z, yaw
@@ -86,6 +87,7 @@ export type Player = {
 	back: number, -- when a caught one may come in again
 	pulled: number,
 	danced: number,
+	safe: number?, -- until then no doll can catch them: the house has just put them somewhere
 	vote: boolean?, -- on the porch: one more, or stop
 }
 export type Trap = { id: number, x: number, z: number, yaw: number, by: number, state: string } -- lies, held, set, gone
@@ -132,13 +134,23 @@ export type Run = {
 	cracks: { [string]: Crack.Hit },
 	crackAt: number,
 	holes: { Hole.Hole }, -- where two dolls broke tonight
+	block: boolean, -- night 1: the crate still stands. It stays away for the whole night
 }
 
 local function say(run: Run, topic: string, data: any, to: number?)
 	table.insert(run.events, { topic = topic, data = data, to = to })
 end
 
+-- In the room of nights 2 and 3, which is on no plan.
+local function away(run: Run, x: number): boolean
+	local l = run.night.loop
+	return l ~= nil and x > run.night.rooms[l.room].x * 10 - 100
+end
+
 local function mark(run: Run, t: number, what: string, x: number, z: number, pay: number?)
+	if away(run, x) then
+		return
+	end
 	table.insert(run.marks, { t = t - (run.began or t), what = what, x = x, z = z, pay = pay })
 end
 
@@ -225,6 +237,7 @@ local function porch(run: Run, p: Player, t: number)
 	p.back = 0
 	p.pulled = -99
 	p.danced = -99
+	p.safe = nil
 	p.vote = nil
 end
 
@@ -272,6 +285,7 @@ function Run.new(night: Contract.Night): Run
 		cracks = {},
 		crackAt = 0,
 		holes = {},
+		block = night.block ~= nil,
 	}
 	fresh(run)
 	return run
@@ -390,6 +404,9 @@ local function putDown(run: Run, p: Player)
 	if run.person.by == p.id then
 		run.person.by = nil
 		run.person.x, run.person.z = p.x, math.max(p.z, 3)
+		if away(run, p.x) then
+			run.person.x, run.person.z = run.night.start.x, 8 -- nobody could get at them in there
+		end
 		say(run, "drop", { x = run.person.x, z = run.person.z })
 	end
 end
@@ -443,6 +460,10 @@ end
 
 function Run.passes(run: Run, door: any, t: number): boolean
 	local g = run.night.gate
+	local b = run.night.block
+	if run.block and b and b.door == door.id then
+		return false
+	end
 	return not g or g.door ~= door.id or t < run.gateTill + 0.8
 end
 
@@ -479,6 +500,9 @@ local function at(list: { Sample }, rel: number, from: number): (number, number,
 	local b = list[i + 1]
 	if not b or rel <= a[1] then
 		return a[2], a[3], a[4], i
+	end
+	if (b[2] - a[2]) ^ 2 + (b[3] - a[3]) ^ 2 > Run.Jump ^ 2 and b[1] - a[1] < 1 then
+		return a[2], a[3], a[4], i -- they stood somewhere else a moment later, and so does the doll
 	end
 	local k = (rel - a[1]) / math.max(b[1] - a[1], 1e-6)
 	return a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k, turn(a[4], b[4], k), i
@@ -614,7 +638,7 @@ local function done(run: Run, t: number, how: string)
 			local path = {}
 			local last = -9
 			for i, s in l.samples do
-				if s[1] >= 0 and (s[1] - last >= gap or i == #l.samples) then
+				if s[1] >= 0 and not away(run, s[2]) and (s[1] - last >= gap or i == #l.samples) then
 					last = s[1]
 					table.insert(
 						path,
@@ -848,8 +872,8 @@ function Run.choose(run: Run, id: number, more: boolean, t: number): boolean
 	return true
 end
 
-local function begin(run: Run, p: Player, t: number)
-	local samples: { Sample } = {}
+local function begin(run: Run, p: Player, t: number, walk: { Sample }?)
+	local samples: { Sample } = walk or {}
 	for _, s in p.before do
 		if s[1] >= t - 1.2 and s[1] < t then
 			table.insert(samples, { s[1] - t, s[2], s[3], s[4] })
@@ -873,7 +897,7 @@ local function begin(run: Run, p: Player, t: number)
 	if not run.began then
 		run.began = t
 	end
-	say(run, "go", { owner = p.id, began = t })
+	say(run, "go", { owner = p.id, began = t, walk = walk })
 	for _, o in run.players do
 		if o.where == "porch" and run.doorTill < t + 5 then
 			-- friends are still outside: it waits for them
@@ -904,6 +928,7 @@ local function resume(run: Run, t: number)
 	for _, p in run.players do
 		p.pulled += shift
 		p.danced += shift
+		p.safe = if p.safe then p.safe + shift else nil
 	end
 	for id, s in run.sure do
 		run.sure[id] = s + shift
@@ -997,7 +1022,11 @@ function Run.step(run: Run, id: number, x: number, z: number, yaw: number, t: nu
 			end
 			openDoor(run, step + 1)
 		end
-		if own then
+		if run.block then
+			p.where = "in" -- no doll comes before the crate is gone
+			p.before = {}
+			return
+		elseif own then
 			goOn(p, own, step)
 			for _, o in run.players do
 				if o.where == "porch" and run.doorTill < t + 5 then
@@ -1011,6 +1040,9 @@ function Run.step(run: Run, id: number, x: number, z: number, yaw: number, t: nu
 	end
 	local line = lineOf(run, id)
 	if not line then
+		if z < 0 then
+			p.where = "porch"
+		end
 		return
 	end
 	local s = line.samples
@@ -1056,8 +1088,50 @@ function Run.step(run: Run, id: number, x: number, z: number, yaw: number, t: nu
 	pickUp(run, p, t)
 end
 
+-- The little crate goes up, and with it the big one. Now the night begins for everybody who is inside, as if they had
+-- walked straight from the doorstep to where they stand.
+local function lift(run: Run, p: Player, t: number): boolean
+	local b = run.night.block
+	if not run.block or not b or p.where ~= "in" or run.state ~= "run" or run.pausedAt then
+		return false
+	end
+	if dist(p.x, p.z, b.little.x, b.little.z) > 11 then
+		return false
+	end
+	run.block = false
+	say(run, "lift", { by = p.id })
+	local half = 3.2
+	local box = { x0 = b.little.x - half, z0 = b.little.z - half, x1 = b.little.x + half, z1 = b.little.z + half }
+	for _, o in run.players do
+		if o.where == "in" and not lineOf(run, o.id) then
+			local from = { x = run.night.start.x, z = 0.5 }
+			local way = Walk.cross(box, from, { x = o.x, z = o.z })
+			local walk: { Sample } = {}
+			local rel, ax, az = 0, from.x, from.z
+			table.insert(walk, { 0, ax, az, math.pi })
+			for _, q in way do
+				local d = dist(ax, az, q.x, q.z)
+				local n = math.max(1, math.ceil(d / 1.5))
+				local yaw = math.atan2(ax - q.x, az - q.z)
+				for i = 1, n do
+					local k = i / n
+					table.insert(walk, { rel + d * k / Config.Walk, ax + (q.x - ax) * k, az + (q.z - az) * k, yaw })
+				end
+				rel += d / Config.Walk
+				ax, az = q.x, q.z
+			end
+			begin(run, o, t - rel, walk)
+			o.t = t
+		end
+	end
+	return true
+end
+
 function Run.use(run: Run, id: number, what: string, t: number): boolean
 	local p = Run.player(run, id)
+	if what == "lift" then
+		return p ~= nil and lift(run, p, t)
+	end
 	local line = lineOf(run, id)
 	if not p or not line or p.where ~= "in" or run.state ~= "run" or run.pausedAt then
 		return false
@@ -1168,7 +1242,19 @@ function Run.caught(run: Run, id: number, owner: number, k: number, x: number, z
 	end
 end
 
+-- The house has put them somewhere they did not choose: no doll there may catch them before they have looked round.
+function Run.spare(run: Run, id: number, t: number)
+	local p = Run.player(run, id)
+	if p then
+		p.safe = t + Config.Spare
+	end
+end
+
 function Run.touch(run: Run, id: number, owner: number, k: number, t: number): boolean
+	local who = Run.player(run, id)
+	if who and t < (who.safe or 0) then
+		return false
+	end
 	local p = Run.player(run, id)
 	local line = lineOf(run, owner)
 	local doll = line and line.dolls[k]
@@ -1301,7 +1387,7 @@ local function meet(run: Run, p: Player, doll: Doll, owner: number, t: number)
 		end
 	end
 	-- a client that never says it was touched
-	if d < 1 and clear(run, p.x, p.z, doll.x, doll.z) then
+	if d < 1 and t >= (p.safe or 0) and clear(run, p.x, p.z, doll.x, doll.z) then
 		local since = run.sure[p.id]
 		if not since then
 			run.sure[p.id] = t

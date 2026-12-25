@@ -27,3 +27,12 @@ Endless opens after night 10: a random house, each "One more" adds a trick, scor
 
 ## Order of work
 A: nights 1 to 3. B: 4 to 6. C: 7 to 10. D: endless. Each part is played alone and with two players before the owner gets it.
+
+## How nights 1 to 3 are built (part A)
+- **Night 1**: a crate stands in the first doorway of the route (`plan.block`). At the little house the button lifts the small crate, a giant hand lifts the big one. No doll clock before that: the line starts when the crate goes, with the walk from the doorstep filled in.
+- **Nights 2 and 3, one mechanism**: an extra room far from the house, `plan.loop = { kind = "doors" | "mirrors", ... }`. Whoever carries the person over the line (night 2: the front door, night 3: the doorway out of the person's room) stands in the extra room after a blink. The clock runs. The jump is part of their line, so their dolls jump too, 15 s later. One exit is right, for each player their own, chosen by the server and shuffled after every wrong one.
+- With friends it takes everybody who is in the house at once, so that they are in there together. Only the one with the person sets it off.
+- **Night 2 clue**: prints that come IN from the right door. Your own wrong tries leave prints that go OUT. While a friend is in there too you see only theirs, never your own. Later trips: older, paler prints from a wrong door as well.
+- **Night 3 clue**: five panes, five of you. One is a beat (1.5 s) late, or, with a friend in there, does what the friend does. That pane is open, the others are glass.
+- After a jump nobody can be caught for 2.5 s.
+- After 25 s in there (45 s with a friend) the clue glows. The solo-only false garden goes away.

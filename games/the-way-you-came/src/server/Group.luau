@@ -41,6 +41,8 @@ export type Member = {
 	gift: string?, -- new tonight
 	quick: boolean, -- tonight's first person was their fastest
 	paint: string?,
+	loop: { right: number, wrong: number, home: { x: number, z: number, yaw: number } }?, -- in the room of nights 2 and 3
+	freed: number, -- the trip on which they found the way out of it
 }
 
 export type Group = typeof(setmetatable(
@@ -55,8 +57,6 @@ export type Group = typeof(setmetatable(
 		making: { [number]: boolean },
 		busy: boolean,
 		sent: number,
-		lie: { m: Member, yaw: number, t: number }?, -- somebody walks about in the false garden, and the clock stands
-		lied: boolean, -- once a night is enough
 		tell: (Player, string, any) -> (),
 	},
 	Group
@@ -78,8 +78,6 @@ function Group.new(slot: number, tell: (Player, string, any) -> ()): Group
 		making = {},
 		busy = false,
 		sent = 0,
-		lie = nil,
-		lied = false,
 		tell = tell,
 	}, Group) :: any
 end
@@ -214,6 +212,8 @@ local function toPorch(self: Group, m: Member, hold: boolean?)
 	local x = if self.plan then self.plan.start.x else 0
 	m.spot = { x = x + side, z = -8, t = now(), room = 0 }
 	m.refused = 0
+	m.loop = nil
+	m.freed = 0
 	stand(m, self.home + Vector3.new(side, 0, -8), math.pi, hold == true or not m.built)
 	local run = self.run
 	if hold and m.built and run and (run.state == "enter" or run.state == "run") then
@@ -236,6 +236,8 @@ function Group.join(self: Group, player: Player, profile: Profile.Data, canSave:
 		gift = nil,
 		quick = false,
 		paint = nil,
+		loop = nil,
+		freed = 0,
 	}
 	table.insert(self.members, m)
 	toPorch(self, m)
@@ -254,39 +256,144 @@ local function unfinished(m: Member, run: Run.Run?): boolean
 	return false
 end
 
--- Night 2: out with the person, but the garden is another room. The rules hear of the step outside when the lie is over.
-local function fool(self: Group, m: Member, run: Run.Run, yaw: number, t: number)
-	self.lied = true
-	self.lie = { m = m, yaw = yaw, t = t }
-	self.tell(m.player, "fool", {})
-	Run.pause(run, true, t)
+-- Nights 2 and 3: one more room, and only one way out of it. The clock runs, and the jump is part of the walk, so the dolls
+-- make it too.
+local function move(self: Group, m: Member, run: Run.Run, x: number, z: number, yaw: number, room: number)
+	local t = now()
+	m.spot = { x = x, z = z, t = t, room = room }
+	m.refused = 0
+	local carrying = run.person.by == m.id
+	stand(m, self.origin + Vector3.new(x, 0, z), yaw, false)
+	pace(m, carrying)
+	Run.step(run, m.id, x, z, yaw, t + 0.001)
+	Run.spare(run, m.id, t)
 end
-local function unfool(self: Group)
-	local l, run, house = self.lie, self.run, self.plan
-	self.lie = nil
-	if l and run and house then
-		local t = now()
-		Run.pause(run, false, t)
-		Run.step(run, l.m.id, house.start.x, -0.6, l.yaw, t + 0.001)
+local function stray(
+	self: Group,
+	m: Member,
+	run: Run.Run,
+	loop: Contract.Loop,
+	home: { x: number, z: number, yaw: number },
+	tried: number?
+)
+	local t = now()
+	local was = m.loop
+	-- not where a doll stands, or will in the next moments
+	local at, best = loop.x, -1
+	for _, side in { 0, -14, 14, -7, 7 } do
+		local near: number = 14
+		for _, o in self.members do
+			if o ~= m and o.loop then
+				near = math.min(near, math.sqrt((o.spot.x - loop.x - side) ^ 2 + (o.spot.z - loop.z) ^ 2))
+			end
+		end
+		for _, l in run.lines do
+			for k in l.dolls do
+				for ahead = 0, 3, 0.75 do
+					local rel = t + ahead - l.began - k * Config.Delay
+					if #l.path > 0 and rel > 0 then
+						local x, z = Run.at(l.path, rel, 1)
+						near = math.min(near, math.sqrt((x - loop.x - side) ^ 2 + (z - loop.z) ^ 2))
+					end
+				end
+			end
+		end
+		if near > best then
+			at, best = loop.x + side, near
+		end
 	end
+	local right = Lies.shuffle(#loop.exits, tried, math.random()) -- never the one they have just tried
+	local wrong = if was then was.wrong + 1 else 0
+	m.loop = { right = right, wrong = wrong, home = home }
+	all(self, "loop", {
+		who = m.id,
+		on = true,
+		x = at,
+		z = loop.z,
+		yaw = 0,
+		right = right,
+		old = if run.trip > 1 then Lies.shuffle(#loop.exits, right, math.random()) else nil,
+		wrong = wrong,
+	})
+	move(self, m, run, at, loop.z, 0, loop.room)
 end
--- Through the real door, or long enough in there, or gone: safe in any case.
-local function strayed(self: Group, l: { m: Member, yaw: number, t: number }, t: number): boolean
-	local c = l.m.player.Character
-	local hum = c and c:FindFirstChildOfClass("Humanoid")
-	local r = root(l.m.player)
-	if not r or not hum or hum.Health <= 0 or #(self.run :: Run.Run).players > 1 then
+local function found(self: Group, m: Member, run: Run.Run, loop: Contract.Loop, house: Contract.Night)
+	local home = (m.loop :: any).home
+	m.loop = nil
+	m.freed = run.trip
+	if loop.kind == "doors" and run.person.by == m.id then
+		all(self, "loop", { who = m.id, on = false, x = house.start.x, z = -2, yaw = 0 })
+		Run.step(run, m.id, house.start.x, -0.6, 0, now() + 0.001)
+		return
+	end
+	all(self, "loop", { who = m.id, on = false, x = home.x, z = home.z, yaw = home.yaw })
+	move(self, m, run, home.x, home.z, home.yaw, 1)
+end
+-- Has this step led somewhere it should not?
+local function lies(
+	self: Group,
+	m: Member,
+	run: Run.Run,
+	house: Contract.Night,
+	was: number,
+	room: number,
+	x: number,
+	z: number
+): boolean
+	local loop = house.loop
+	if not loop or run.state ~= "run" then
+		return false
+	end
+	if m.loop then
+		local exit = Lies.at(loop, x, z)
+		if exit == m.loop.right then
+			found(self, m, run, loop, house)
+			return true
+		elseif exit and loop.kind == "doors" then
+			stray(self, m, run, loop, m.loop.home, exit)
+			return true
+		end
+		return false
+	end
+	if run.person.by ~= m.id or m.freed == run.trip then
+		return false
+	end
+	-- it takes everybody who is in the house: one alone would never need the other
+	local function together(home: { x: number, z: number, yaw: number })
+		stray(self, m, run, loop, home)
+		for _, o in self.members do
+			local p = Run.player(run, o.id)
+			if o ~= m and o.playing and o.built and not o.loop and p and p.where == "in" then
+				stray(self, o, run, loop, home)
+			end
+		end
+	end
+	if loop.kind == "doors" and room == 0 and z < 0 then
+		together({ x = house.start.x, z = 5, yaw = math.pi })
+		return true
+	elseif loop.kind == "mirrors" and room == 1 and was > 1 then
+		-- through the glass you come out where you wanted to go: just inside the entrance hall
+		local best: Contract.Door?, near = nil, math.huge
+		for _, id in house.rooms[1].doors do
+			local d = house.doors[id]
+			local far = math.abs(d.x - x) + math.abs(d.z - z)
+			if far < near then
+				best, near = d, far
+			end
+		end
+		local d = best :: Contract.Door
+		local k = if d.a == 1 then -1 else 1
+		together({
+			x = d.x + d.nx * 3 * k,
+			z = d.z + d.nz * 3 * k,
+			yaw = math.atan2(-d.nx * k, -d.nz * k),
+		})
 		return true
 	end
-	local z = r.Position.Z - self.origin.Z
-	return (z < Lies.Exit and t - l.t > 4.5) or t - l.t > 60 or r.Position.Y < self.origin.Y - 9
+	return false
 end
 
 local function out(self: Group, m: Member)
-	if self.lie then
-		unfool(self)
-		flush(self)
-	end
 	local run = self.run
 	unfinished(m, run)
 	m.playing = false
@@ -328,7 +435,7 @@ local function plan(self: Group, n: number): Contract.Night
 				task.wait()
 			end)
 		end
-		have = made :: any
+		have = Lies.arrange(made :: any) :: any
 		self.plans = { [n] = have :: any }
 		self.making[n] = nil
 	end
@@ -350,9 +457,24 @@ local function enter(self: Group, m: Member, how: string)
 		how = how,
 		most = Run.most(run),
 		players = people(self),
+		block = run.block,
 	})
 	if how == "join" then
 		Run.catchUp(run, m.id)
+		for _, o in self.members do
+			local l = o.loop
+			if l and o ~= m then
+				self.tell(m.player, "loop", {
+					who = o.id,
+					on = true,
+					x = o.spot.x,
+					z = o.spot.z,
+					yaw = 0,
+					right = l.right,
+					wrong = l.wrong,
+				})
+			end
+		end
 	end
 end
 
@@ -366,7 +488,6 @@ local function start(self: Group, who: { Member }, n: number)
 		self.plan = house
 		self.origin = self.home - Vector3.new(house.start.x, 0, 0)
 		self.run = Run.new(house)
-		self.lie, self.lied = nil, false
 		for _, m in who do
 			if m.player.Parent then
 				enter(self, m, "start")
@@ -438,10 +559,6 @@ function Group.next(self: Group, m: Member)
 end
 
 function Group.restart(self: Group, m: Member)
-	if self.lie then
-		unfool(self)
-		flush(self)
-	end
 	local run = self.run
 	if not run or not m.playing or self.busy then
 		return
@@ -471,7 +588,7 @@ function Group.pause(self: Group, m: Member, on: boolean)
 	local run = self.run
 	-- while somebody chooses the clock stands anyway. On the porch before the next trip, too: there you must not slide over
 	-- the doorstep behind the sheet, because that starts the clock
-	if run and m.playing and not self.lie and (run.state == "run" or run.state == "enter") then
+	if run and m.playing and (run.state == "run" or run.state == "enter") then
 		Run.pause(run, on, now())
 		local r = root(m.player)
 		local p = Run.player(run, m.id)
@@ -687,17 +804,7 @@ local function follow(self: Group, run: Run.Run, house: Contract.Night, m: Membe
 	m.refused = 0
 	m.spot = { x = p.X, z = p.Z, t = t, room = room }
 	local _, yaw = r.CFrame:ToOrientation()
-	if
-		room == 0
-		and p.Z < 0
-		and not self.lied
-		and run.state == "run"
-		and run.trip == 1
-		and run.person.by == m.id
-		and #run.players == 1
-		and Lies.fools(house.night, m.profile.nights)
-	then
-		fool(self, m, run, yaw, t)
+	if lies(self, m, run, house, spot.room, room, p.X, p.Z) then
 		return
 	end
 	-- leaning over the step while the door is shut is not going out
@@ -710,12 +817,7 @@ function Group.step(self: Group, _dt: number)
 		return
 	end
 	local t = now()
-	local lie = self.lie
-	if lie then
-		if strayed(self, lie, t) then
-			unfool(self)
-		end
-	elseif run.state == "run" or run.state == "enter" then
+	if run.state == "run" or run.state == "enter" then
 		for _, m in self.members do
 			if m.playing then
 				follow(self, run, house, m, t)
@@ -787,16 +889,15 @@ local tests: { [string]: (Group, Member, any) -> () } = {
 			Run.crashSoon(self.run, m.id, now())
 		end
 	end,
-	fool = function(self, m)
-		-- as if you had just walked out of the front door with them
-		local run = self.run
+	loop = function(self, m)
+		-- on the way home with the person, one step before the lie
+		local run, house = self.run, self.plan
 		local p = run and Run.player(run, m.id)
-		if run and p and p.where == "in" and run.trip == 1 and not self.lie then
+		local loop = house and house.loop
+		if run and house and loop and p and p.where == "in" and not m.loop then
 			Run.give(run, m.id, "person", now())
-			if run.person.by == m.id then
-				stand(m, self.home + Vector3.new(0, 0, -2), 0, false)
-				flush(self)
-				fool(self, m, run, 0, now())
+			if run.person.by then
+				stray(self, m, run, loop, { x = house.start.x, z = 6, yaw = math.pi })
 			end
 		end
 	end,

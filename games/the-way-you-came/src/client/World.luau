@@ -17,8 +17,8 @@
 --                                             in the colour of the next one. It waits in the hall until "trip" comes
 --   w:following(trip)                         who sits in there on that trip
 --   w:destroy()
---   w:fool()                                  night 2: the garden turns into a room (the server's "fool"). It ends by itself
---   w.garden    that room or nil, w.little the little house in the hall or nil, w.shift the rooms that change or nil
+--   w.little the little house in the hall or nil, w.shift the rooms that change or nil, w.crate what stands in the first
+--   doorway or nil (night 1), w.elsewhere the room of nights 2 and 3 or nil
 -- What the rest of the game may read:
 --   w.near      studs to the closest doll in the house (99 if none), w.nearest = { owner, k, pos } or nil
 --   w.lines     [userId] = Behind.Line, w.lines[id].dolls
@@ -29,7 +29,7 @@
 --   w.on = function(what, pos, k)             for sounds: "knock" "door" "shut" "enter" "step" "burst" "snap" "lever"
 --                                             "lock" "eyes" "gate" "gateshut" "button" "treasure" "person" "trap" "set" "drop"
 --                                             "strain" "mend" (a crack in the floor) "roll" (the ball of yarn)
---                                             "dance" "clap" (a doll does) "lift" "lower" (the lid of the house) "dark" "walls" "way" (night 2)
+--                                             "dance" "clap" (a doll does) "lift" "lower" (the lid of the house) "grab" (the crate) "glass" "hint" (Elsewhere)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Here = script.Parent
@@ -44,6 +44,7 @@ local Trips = require(Shared.Sim.Trips)
 local Ball = require(Here.House.Ball)
 local Build = require(Here.House.Build)
 local Crack = require(Here.House.Crack)
+local Crate = require(Here.House.Crate)
 local Front = require(Here.House.Front)
 local Furniture = require(Here.House.Furniture)
 local Make = require(Here.House.Make)
@@ -54,7 +55,7 @@ local Trap = require(Here.House.Trap)
 local Behind = require(Here.Behind)
 local Dance = require(Here.Dance)
 local Doll = require(Here.Doll)
-local FalseGarden = require(Here.FalseGarden)
+local Elsewhere = require(Here.Elsewhere)
 local LittleHouse = require(Here.LittleHouse)
 local Night = require(Here.Night)
 local Shift = require(Here.Shift)
@@ -80,6 +81,7 @@ export type Opts = {
 	gifts: { string }?,
 	strength: number?,
 	reduced: boolean?,
+	block: boolean?, -- the crate of night 1 still stands
 	parent: Instance?,
 }
 export type World = typeof(setmetatable(
@@ -121,7 +123,8 @@ export type World = typeof(setmetatable(
 		rush: { from: number, at: number, t: number, over: number }?, -- the clock runs to where it will stand
 		little: LittleHouse.LittleHouse?,
 		shift: Shift.Shift?,
-		garden: FalseGarden.FalseGarden?,
+		crate: Crate.Crate?,
+		elsewhere: Elsewhere.Elsewhere?,
 		destroyed: boolean,
 		staged: boolean,
 		gateWas: boolean,
@@ -357,7 +360,8 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		handAt = v3(0.46, -0.37, -0.98),
 		little = nil :: LittleHouse.LittleHouse?,
 		shift = nil :: Shift.Shift?,
-		garden = nil :: FalseGarden.FalseGarden?,
+		crate = nil :: Crate.Crate?,
+		elsewhere = nil :: Elsewhere.Elsewhere?,
 		destroyed = false,
 		on = function() end,
 	}, World) :: any
@@ -386,10 +390,33 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 	end
 	-- your own dolls are dressed before the first one is due
 	self:lineOf(opts.me)
+	local block = if opts.block then plan.block else nil
+	if block then
+		local crate = Crate.new(folder, origin, block)
+		crate.on = function(what)
+			self.on(what, crate.at)
+		end
+		self.crate = crate
+	end
+	if plan.loop then
+		local e = Elsewhere.new(folder, origin, plan, self.front, self.prints, opts.me)
+		e.on = function(what, there)
+			self.on(what, there)
+		end
+		self.elsewhere = e
+	end
 	local stand = Lies.little(plan)
 	if stand then
-		local little =
-			LittleHouse.new(folder, origin, plan, stand, self.front.folder, built.rooms[plan.rooms[1].id], opts.me)
+		local little = LittleHouse.new(
+			folder,
+			origin,
+			plan,
+			stand,
+			self.front.folder,
+			built.rooms[plan.rooms[1].id],
+			opts.me,
+			block
+		)
 		little.dances = self:lineOf(opts.me).dances
 		little.on = function(what)
 			self.on(what, little.at)
@@ -707,36 +734,8 @@ function World.lay(self: World, who: any)
 	self.ball = Ball.new(self.folder, self.yarn, Color3.fromHex(who.colour))
 end
 
--- You are out, and then the garden is a room.
-function World.fool(self: World)
-	if self.garden then
-		return
-	end
-	local g = FalseGarden.new(self.folder, self.front, self.origin, self.plan.start.x, self.plan.mood)
-	g.on = function(what, at)
-		self.on(if what == "door" then "way" else what, at)
-	end
-	self.garden = g
-	self.staged = true
-	self.front:door(false)
-end
-local function unfool(self: World)
-	local g = self.garden
-	if g then
-		self.garden = nil
-		g:destroy()
-		self.staged = false
-		self.open = true
-		self.front:door(true)
-	end
-end
-
-local ENDS = { saved = true, wait = true, again = true, out = true, caught = true }
 function World.hear(self: World, topic: string, d: any)
 	local me = self.opts.me
-	if ENDS[topic] then
-		unfool(self)
-	end
 	if topic == "go" then
 		if self.began[d.owner] ~= d.began and not self.frozen and self.now - d.began < 2 then
 			self.pulls[d.owner] = nil -- a new walk; after a pause it is the same one, moved in time
@@ -747,8 +746,24 @@ function World.hear(self: World, topic: string, d: any)
 		self.began[d.owner] = d.began
 		self.prints:chalk(d.owner)
 		self:lineOf(d.owner):go(d.began)
+		if d.walk then
+			-- the night began a few seconds ago (night 1): your dolls come straight from the doorstep to here
+			self.prints:feed(d.owner, d.walk, if d.owner ~= me then shirt(d.owner) else nil)
+		end
 	elseif topic == "line" then
 		self:lineOf(d.owner):feed(d.list)
+	elseif topic == "lift" then
+		if self.little then
+			self.little:lift()
+		end
+		if self.crate then
+			self.crate:lift(if self.little then self.little.giant else nil)
+		end
+		self.on("press", nil)
+	elseif topic == "loop" then
+		if self.elsewhere then
+			self.elsewhere:hear(d)
+		end
 	elseif topic == "leave" then
 		self:lineOf(d.owner):leave(d.k)
 	elseif topic == "broken" then
@@ -907,6 +922,9 @@ function World.hear(self: World, topic: string, d: any)
 		self.front:knock()
 		self.on("knock", self.front.lampAt)
 	elseif topic == "saved" then
+		if self.elsewhere then
+			self.elsewhere:clear()
+		end
 		local mine = self.ride
 		if mine then
 			mine:letGo()
@@ -1016,6 +1034,9 @@ function World.reset(self: World)
 	self.prints:chalk()
 	for _, l in self.lines do
 		l:clear()
+	end
+	if self.elsewhere then
+		self.elsewhere:clear()
 	end
 	self.began = {}
 	self.pulls = {}
@@ -1264,8 +1285,37 @@ function World.step(self: World, now: number, dt: number)
 	if self.shift then
 		self.shift:step(cam, me)
 	end
-	if self.garden then
-		self.garden:step(real)
+	if self.crate then
+		self.crate:step(real)
+	end
+	local else_ = self.elsewhere
+	if else_ then
+		local friend, friendYaw, friendGo, friendDancing = nil :: Vector3?, 0, 0, 0
+		for who in else_.where do
+			if who ~= self.opts.me then
+				local p = Players:GetPlayerByUserId(who)
+				local r = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				if r and r:IsA("BasePart") then
+					friend = r.Position - self.origin
+					friendYaw = math.atan2(-r.CFrame.LookVector.X, -r.CFrame.LookVector.Z)
+					friendGo = math.clamp(r.AssemblyLinearVelocity.Magnitude / 8, 0, 1)
+					local l = self.lines[who]
+					friendDancing = if l and self.began[who] then Dance.at(l.dances, now - self.began[who]) else 0
+				end
+			end
+		end
+		local mine = self.lines[self.opts.me]
+		local began = self.began[self.opts.me]
+		else_:step(now, real, {
+			me = me,
+			look = cam.CFrame.LookVector,
+			friend = friend,
+			friendYaw = friendYaw,
+			friendGo = friendGo,
+			friendDancing = friendDancing,
+			dancing = if mine and began then Dance.at(mine.dances, now - began) else 0,
+			carried = self.carrying,
+		})
 	end
 	self.loot:step(now)
 	for _, t in self.traps do
@@ -1499,7 +1549,9 @@ end
 
 function World.destroy(self: World)
 	self.destroyed = true
-	unfool(self)
+	if self.elsewhere then
+		self.elsewhere:destroy()
+	end
 	if self.little then
 		self.little:destroy()
 	end

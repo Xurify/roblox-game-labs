@@ -300,6 +300,9 @@ function Behind.step(self: Behind, now: number, dt: number, me: Vector3?): boole
 	local a, b = list[self.at], list[math.min(self.at + 1, n)]
 	local iz, iyaw = if #a > 4 then 4 else 3, if #a > 4 then 5 else 4
 	local k = if b[1] > a[1] then math.clamp((t - a[1]) / (b[1] - a[1]), 0, 1) else 0
+	if math.abs(b[2] - a[2]) + math.abs(b[iz] - a[iz]) > 40 and b[1] - a[1] < 1 then
+		k = 0 -- you stood somewhere else a moment later, and so does it (nights 2 and 3)
+	end
 	local x, z = a[2] + (b[2] - a[2]) * k, a[iz] + (b[iz] - a[iz]) * k
 	local turn = (b[iyaw] - a[iyaw] + math.pi) % (math.pi * 2) - math.pi
 	local before = self.pos
@@ -308,10 +311,16 @@ function Behind.step(self: Behind, now: number, dt: number, me: Vector3?): boole
 	self.pos = Vector3.new(x, 0, z)
 	self.yaw = a[iyaw] + turn * k
 	local moved = if first then 0 else (self.pos - before).Magnitude
+	if moved > 30 then
+		moved = 0
+	end
 	-- how fast you were going then, over a third of a second
 	local p, q = list[math.max(1, self.at - 3)], list[math.min(n, self.at + 3)]
 	local over = q[1] - p[1]
 	self.speed = if over > 0.05 then math.sqrt((q[2] - p[2]) ^ 2 + (q[iz] - p[iz]) ^ 2) / over else 0
+	if self.speed > 40 then
+		self.speed = 0
+	end
 	self.stride += moved
 	local foot = false
 	-- the same stride as yours, so that the steps you hear are the steps you made

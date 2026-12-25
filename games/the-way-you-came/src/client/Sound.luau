@@ -17,7 +17,7 @@ Every asset number in the game is in this file. docs/sounds.md says what each on
 
 Names. You: boards, rug, tiles, creak. Dolls: doll (step), windup, tick, pass (close pass), break, crash.
 The floor before a crash: strain, mend. Front door: knock, open, shut, lock. Gate: lever, yarn, gateup, gatedown, gateshut. Trap: trapget, trapset, snap.
-The lies: dance, clap (a doll dances), lift, lower (the lid of the house), dark, walls (the false garden).
+The lies: dance, clap (a doll dances), lift, lower (the lid of the house), grab, blink, glass, hint.
 Finds: button, treasure, person, jar, jarone, gift. Ends: caught, out, star1, star2, star3. Interface: press, click, tape.
 ]]
 local RunService = game:GetService("RunService")
@@ -519,7 +519,7 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 			{ s = "wooden", vol = 0.7, at = 1.71 },
 		},
 	},
-	-- the lid of the house, the lights, and the walls that come up in the garden
+	-- the lid of the house
 	lift = {
 		gap = 1,
 		reach = 200,
@@ -534,18 +534,18 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 		reach = 200,
 		layers = { { s = "groan", vol = 0.5, pitch = 0.7 }, { s = "door", vol = 0.8, pitch = 0.6, at = 0.7 } },
 	},
-	dark = { layers = { { s = "gust", vol = 0.7 }, { s = "clunk", vol = 0.6, pitch = 0.7 } } },
-	walls = {
+	-- the hand takes the crate; you stand somewhere else; a mirror that is only a mirror; the clue begins to glow
+	grab = {
+		reach = 200,
 		layers = {
-			{ s = "sink", vol = 0.9, pitch = 0.6 },
-			{ s = "scrape", vol = 0.6, pitch = 0.6 },
-			{ s = "deep", vol = 0.7, at = 0.2 },
-			{ s = "door", vol = 1, pitch = 0.55, at = 1.15 },
-			{ s = "clunk", vol = 0.5, at = 1.5 },
-			{ s = "clunk", vol = 0.5, at = 1.66 },
-			{ s = "clunk", vol = 0.5, at = 1.82 },
+			{ s = "door", vol = 1, pitch = 0.6 },
+			{ s = "timber", vol = 0.9, at = 0.1 },
+			{ s = "groan", vol = 0.6, at = 0.25 },
 		},
 	},
+	blink = { layers = { { s = "gust", vol = 0.8 }, { s = "clunk", vol = 0.6, pitch = 0.7 } } },
+	glass = { layers = { { s = "knock", vol = 0.6, pitch = 1.3 }, { s = "crack", vol = 0.7, pitch = 1.5, at = 0.04 } } },
+	hint = { layers = { { s = "noteE5", vol = 0.5 }, { s = "noteB5", vol = 0.45, at = 0.18 } } },
 
 	caught = {
 		group = "big",

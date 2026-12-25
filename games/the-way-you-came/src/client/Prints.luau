@@ -14,6 +14,7 @@
 --                                         of walk[i], as far as row `upto`. Call it every frame. p:again(owner): a new hole
 --   p:nearest(x, z, reach): Print?        your nearest print, for setting the trap: { x, z, yaw, t, owner }
 --   p:chalk(owner?)                       the walks so far become chalk (caught). Without an owner older chalk goes
+--   p:trail(pts, colour?, glow?): { BasePart }     prints of nobody's walk now: { x, z } after { x, z }. Destroy them yourself
 --   p:clear() / p:destroy()
 local Mesh = require(script.Parent.Kit.Mesh)
 
@@ -214,6 +215,38 @@ function Prints.walk(self: Prints, owner: number, t: number, x: number, z: numbe
 		part.Parent = self.folder
 		table.insert(w.list, p)
 	end
+end
+
+function Prints.trail(self: Prints, pts: { { number } }, colour: Color3?, glow: boolean?): { BasePart }
+	local out: { BasePart } = {}
+	local mould = sole
+	if not mould then
+		return out
+	end
+	local travelled, left = 0, false
+	for i = 2, #pts do
+		local a, b = pts[i - 1], pts[i]
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		travelled += math.sqrt(dx * dx + dz * dz)
+		if travelled < Prints.Apart then
+			continue
+		end
+		travelled -= Prints.Apart
+		left = not left
+		local dir = math.atan2(-dx, -dz)
+		local at = cf(b[1], 0, b[2]) * CFrame.Angles(0, dir, 0) * cf(if left then -0.52 else 0.52, 0, 0)
+		local p = mould:Clone()
+		p.Name = "Print"
+		p.Anchored = true
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+		p.Color = colour or (if glow then Color3.fromRGB(255, 214, 120) else CREAM)
+		p.Material = if glow then Mat.Neon else Mat.SmoothPlastic
+		p.CFrame = cf(self.origin + v3(at.X, self.height(at.X, at.Z) + 0.02, at.Z))
+			* CFrame.Angles(0, dir + (if left then 0.1 else -0.1), 0)
+		p.Parent = self.folder
+		table.insert(out, p)
+	end
+	return out
 end
 
 function Prints.feed(self: Prints, owner: number, list: { { number } }, rim: Color3?)

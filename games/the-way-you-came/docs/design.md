@@ -71,15 +71,18 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 **Night 5 ending, about 6 s, no words:** you carry yourself over the doorstep. The camera is outside. They walk to the fire and sit down. In the doorway stands a wooden you, and the door shuts. From then on your own hands are wooden.
 
 ## 2b. The lies
-The house lies. **The dolls and the red prints never do**, and neither do menus, saves and buttons: no lie ever costs anything. You may wonder what is real, never what to do.
+The house lies, and every lie is a puzzle ([nights.md](nights.md) has all ten). **The dolls and the footprints never lie: they are always the clue.** A wrong answer costs time, never buttons or the kid. After a while the clue glows. Each one works alone and with a friend.
 
-| Night | Lie | How it works |
-|---|---|---|
-| 1 | The little house | On a table in the entrance hall stands this house, now: a little you, and your dolls as they come in. Look into it for 0.9 s and the lid of the big house opens. A giant you bends over it and does what you do |
-| 1 | The other room | Leah's room and the library change paint, paper and furniture piece by piece, only what is out of the picture. The solid things never move |
-| 2 | The false garden | You step out with Noah and the sign says so. After 2.2 s the fire dies, walls come up out of the grass, a ceiling slides over the sky. The way out is the lit door at the far end, where you hear the real fire. Only alone, and only until night 2 is won once. The clock stands, Noah is safe all the while, and after 60 s it ends by itself |
+| Night | Lie | Alone | With a friend |
+|---|---|---|---|
+| 1 | The little house | A crate stands in the first doorway. It stands in the little house, too. Lift it there, and a giant hand (yours) lifts the big one. No doll comes before that | Anybody can lift it, everybody sees the hand |
+| 1 | The other room | Two rooms change paint and furniture while they are out of the picture | The same |
+| 2 | The way you came | You go out with Noah and stand in a hall with four front doors. The right one has prints coming in. After a wrong one the right one is another door, and your own prints go out to the wrong one | You see your friend's prints, not your own, and they see yours |
+| 3 | The mirrors | Five of you behind five panes. One is 1.5 s late: that pane is open. Dance to see it | That one does what your friend does |
 
-Planned for ten story nights: 3 mirror room, 4 toy train, 5 the wrong kid, 6 lights out, 7 walking on the walls, 8 you are the lost kid, 9 backwards, 10 the swap. Not built: nights 3 to 5 are still the old ones, with the ending on night 5.
+The clue glows after 25 s (45 s with a friend in there). On later trips of night 2 older, paler prints come in from a wrong door as well.
+
+Not built: nights 4 to 10. Nights 4 and 5 are still the old ones, with the ending on night 5.
 
 ## 3. Winning changes you
 - Each rescued person moves to the fire on the porch (the last five sit there) and gives you one thing to wear: Leah a scarf, Noah a hat, Maya a small lantern on your belt, Liam a pair of paper wings, the fifth wooden hands. **Your dolls wear it too.**

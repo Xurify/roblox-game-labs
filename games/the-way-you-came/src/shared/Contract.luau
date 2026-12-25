@@ -45,7 +45,12 @@ export type Night = {
 	dark: boolean,
 	most: number, -- dolls alive at once
 	goal: string, -- the third star: "clean", "break1", "gate2", "break3", "close3"
+	block: Crate?, -- night 1 (Sim/Lies.arrange)
+	loop: Loop?, -- nights 2 and 3
 }
+export type Crate = { door: number, x: number, z: number, nx: number, nz: number, little: { x: number, z: number } }
+-- A room far from the house, the last of `rooms`. x, z = where you come in; you look at the exits (-z)
+export type Loop = { kind: string, room: number, exits: { { x: number, z: number } }, x: number, z: number }
 
 -- Somebody to fetch on this trip (Sim/Trips)
 export type Person = {
@@ -88,7 +93,8 @@ export type Result = {
 Ask(topic, ...)
   "begin", night      Play. Joins the running night if there is one. nil = the next night
   "built"             the client's house stands, let me go (until then the character is anchored on the porch)
-  "use", what         "trap" (set the one you hold), "lever" (the server checks distance) or "dance"
+  "use", what         "trap" (set the one you hold), "lever" (the server checks distance), "lift" (night 1, at the little
+                      house) or "dance"
   "touch", owner, k   my client says doll k of that owner has reached me. Rule: Sim/Run.reached(dx, dz, yaw)
   "again"             skip the caught view (on trip 2 or later: "out" comes at once)
   "choose", "more" | "stop"       the two patches on the porch. Only between "choose" and "trip" / "out", once per question
@@ -102,7 +108,8 @@ Ask(topic, ...)
 Tell(topic, data)
   "hello"    { profile = Sim/Profile.Data, players, home: Vector3, night: number? (friends are in it), tester: boolean }
   "players"  { { id, name, gifts, paint, playing } }     whenever it changes: what everybody's dolls wear
-  "night"    { plan: Night, origin: Vector3, how: "start" | "again" | "join", most: number, players }
+  "night"    { plan: Night, origin: Vector3, how: "start" | "again" | "join", most: number, players,
+               block: boolean }   block = the crate of night 1 still stands
   "again"    { most }                             same house, everybody back on the porch, clear lines, reset pickups
   "go"       { owner, began }                     crossed the doorstep: doll k comes in at began + 15 k. The same owner again
                                                   = that line has moved in time (tester)
@@ -120,10 +127,13 @@ Tell(topic, data)
   "lever"    { by: owner, k: number }             k 0 = the player, otherwise the doll
   "dance"    { owner, t }                         the owner danced, t since began: they do it for Config.Dance seconds, and doll k
                                                   does it again k x 15 s later
-  "fool"     { }                                  night 2, alone, the first time: you are out with the person, but the garden is
-                                                  another room. The clock stands, you can walk. The real way out is at
-                                                  z = Sim/Lies.Exit; whoever gets there comes to "saved" as always. They are
-                                                  safe all the while: leaving counts as getting there
+  "lift"     { by }                               night 1: they lifted the little crate in the little house, and the big one goes
+                                                  up. Before that nobody has a line: "go" follows at once, a few seconds back,
+                                                  with walk = the way from the doorstep to where they stand
+  "loop"     { who, on, x, z, yaw, right?, old?, wrong? }   nights 2 and 3. on = true: they stand in plan.loop now, at x, z, and
+                                                  only the exit `right` is right for them. old = a wrong one with older prints
+                                                  before it. wrong = how many wrong ones they took. on = false: they are back in
+                                                  the house at x, z (or "saved" follows: they are out). Their line jumps too
   "gate"     { till: number }                     open until then
   "door"     { till: number }                     front door: open until then for friends who still come in. Besides that it is
                                                   open while nobody is inside, and from 1 s before to 4 s after every doll:

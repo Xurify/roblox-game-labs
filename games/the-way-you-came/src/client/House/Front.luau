@@ -17,7 +17,6 @@
 --     f:lid(k)                                   the cork of the jar: 0 on it, 1 lifted off
 --   Front.jar()                                  the glass and nothing else, to be placed somewhere else (or nil)
 --     f:coat(name)                               colour of the round button by the jar (changes the dolls' paint)
---     f:cold(on)                                 the fire is out and nobody sits at it
 --     f:step(now, dt, me)                        me = your place in the world
 --     f.open, f.lampAt, f.buttonAt, f.jarAt, f.fireAt (world places)
 --     f:destroy()
@@ -163,7 +162,6 @@ export type Front = typeof(setmetatable(
 		people: { Person.Person },
 		flames: { BasePart },
 		fire: PointLight,
-		dead: boolean,
 		sparks: ParticleEmitter,
 		jarIn: Folder,
 		jarAt: CFrame,
@@ -621,7 +619,6 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 		people = {},
 		flames = flames,
 		fire = fire,
-		dead = false,
 		sparks = sparks,
 		jarIn = jarIn,
 		jarAt = jarAt,
@@ -757,19 +754,6 @@ end
 function Front.gold(self: Front, on: boolean)
 	self.shine = on
 end
-function Front.cold(self: Front, on: boolean)
-	self.dead = on
-	self.sparks.Enabled = not on
-	if on then
-		self.sparks:Clear()
-	end
-	for _, p in self.flames do
-		p.Transparency = if on then 1 else 0
-	end
-	for _, p in self.people do
-		p:hide(on)
-	end
-end
 function Front.knock(self: Front)
 	self.shake = 0.6
 end
@@ -810,7 +794,7 @@ function Front.step(self: Front, now: number, dt: number, me: Vector3?)
 	self.pool.Brightness = wide * (if self.shine then 2.1 else 1.3) * (1 - 0.7 * self.low)
 	-- fire
 	local f = math.noise(now * 3.1, 2) * 0.5
-	self.fire.Brightness = if self.dead then 0 else 2 + f
+	self.fire.Brightness = 2 + f
 	for i, p in self.flames do
 		local a = i * 1.3
 		local h = 1.5 + math.noise(now * 2.6, i * 3) * 1.1 + (if i < 3 then 0.9 else 0)

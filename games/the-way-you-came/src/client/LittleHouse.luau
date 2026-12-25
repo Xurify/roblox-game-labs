@@ -5,6 +5,7 @@
 --   local h = LittleHouse.new(parent, origin, plan, spot, front, built, me)      yields; the giant comes a little later
 --   h:step(now, dt, line, began, pos, cam)     now = night time, line = your dolls, pos = you in the house, or nil outside
 --   h.at (world), h.near (you stand at it), h.lid 0 shut to 1 open
+--   h:lift()                                   the little crate goes up, and the lid opens to let a hand in
 --   h.on = function(what)                      "lift", "lower"
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
@@ -13,6 +14,7 @@ local Behind = require(script.Parent.Behind)
 local Dance = require(script.Parent.Dance)
 local Dollhouse = require(script.Parent.Dollhouse)
 local Figure = require(script.Parent.Figure)
+local Crate = require(script.Parent.House.Crate)
 local Make = require(script.Parent.House.Make)
 
 local LittleHouse = {}
@@ -52,6 +54,8 @@ export type LittleHouse = typeof(setmetatable(
 		last: Vector3?,
 		go: number,
 		gone: boolean,
+		crate: Model?,
+		lifted: number,
 		on: (string) -> (),
 	},
 	LittleHouse
@@ -80,7 +84,8 @@ function LittleHouse.new(
 	spot: { x: number, z: number },
 	front: Instance,
 	room: Instance?,
-	owner: number
+	owner: number,
+	stands: any?
 ): LittleHouse
 	local folder = Instance.new("Folder")
 	folder.Name = "LittleHouse"
@@ -117,6 +122,16 @@ function LittleHouse.new(
 	local s = house.scale * wide
 	part(folder, v3(s, 0.12, s), cf(tiny + v3(0, 0.06, 0)), wood, Mat.Wood)
 	part(folder, v3(s * 0.8, 0.09, s * 0.8), cf(tiny + v3(0, 0.16, 0)), rgb(255, 214, 150), Mat.Neon)
+	-- the crate that is in the way, bigger than it should be: it is the first thing you do in this game
+	local crate: Model? = nil
+	if stands then
+		local c = house.place(stands.x, stands.z)
+		crate = Crate.box(
+			folder,
+			cf(c + v3(0, 0.05, 0)) * CFrame.lookAt(Vector3.zero, v3(stands.nx, 0, stands.nz)).Rotation,
+			Crate.size * 0.09
+		)
+	end
 	-- one lamp over it, so that you see it from the door
 	local bulb = part(folder, Vector3.one * 0.5, cf(at + v3(0, 9.6, 0)), rgb(255, 214, 150), Mat.Neon)
 	bulb.Shape = Enum.PartType.Ball
@@ -168,6 +183,8 @@ function LittleHouse.new(
 		last = nil :: Vector3?,
 		go = 0,
 		gone = false,
+		crate = crate,
+		lifted = -1,
 		on = function() end,
 	}, LittleHouse) :: any
 	task.spawn(function()
@@ -207,6 +224,12 @@ local function carve(self: LittleHouse, line: Behind.Line)
 			task.wait()
 		end
 	end)
+end
+
+function LittleHouse.lift(self: LittleHouse)
+	if self.crate and self.lifted < 0 then
+		self.lifted = 0
+	end
 end
 
 function LittleHouse.step(
@@ -263,6 +286,17 @@ function LittleHouse.step(
 	for i = n + 1, #self.dolls do
 		self.dolls[i]:hide()
 	end
+	local crate = self.crate
+	if self.lifted >= 0 and self.lifted < 6 then
+		self.lifted += dt
+		if crate and self.lifted > 0.15 then
+			crate:PivotTo(crate:GetPivot() + v3(0, dt * (0.6 + self.lifted * 2.4), 0))
+			if self.lifted > 1.5 then
+				crate:Destroy()
+				self.crate = nil
+			end
+		end
+	end
 	-- looking in
 	local far = if pos then ((self.origin + pos - self.at) * v3(1, 0, 1)).Magnitude else 99
 	self.near = far < 8.5
@@ -271,7 +305,8 @@ function LittleHouse.step(
 	elseif not self.near then
 		self.looked = 0
 	end
-	local want = self.giant ~= nil and (self.looked > LOOK or (self.open and far < 13))
+	local want = self.giant ~= nil
+		and ((self.lifted >= 0 and self.lifted < 4.2) or self.looked > LOOK or (self.open and far < 13))
 	if want ~= self.open then
 		self.open = want
 		self.on(if want then "lift" else "lower")

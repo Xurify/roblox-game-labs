@@ -149,7 +149,11 @@ function Trips.places(night: Contract.Night): { Place }
 	list = {}
 	for _, room in night.rooms do
 		-- night 1 has no side rooms: there the blind ends of its halls count too
-		local good = room.id ~= 1 and not room.closed and not room.narrow and room.id ~= night.person.room
+		local good = room.id ~= 1
+			and not room.far
+			and not room.closed
+			and not room.narrow
+			and room.id ~= night.person.room
 		if good and (room.kind ~= "hall" or night.night == 1) then
 			local p = spot(night, room)
 			if p and p.length > 95 then

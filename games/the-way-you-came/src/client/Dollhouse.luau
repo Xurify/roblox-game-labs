@@ -37,6 +37,9 @@ function Dollhouse.new(house: any, at: CFrame, size: number, parent: Instance): 
 	local x1: number = -math.huge
 	local z1: number = -math.huge
 	for _, r in house.rooms do
+		if r.far then
+			continue
+		end
 		x0 = math.min(x0, r.x)
 		z0 = math.min(z0, r.z)
 		x1 = math.max(x1, r.x + r.w)
@@ -61,6 +64,9 @@ function Dollhouse.new(house: any, at: CFrame, size: number, parent: Instance): 
 	local top = 0.18
 	local grid: { [number]: any } = {}
 	for i, r in house.rooms do
+		if r.far then
+			continue
+		end
 		for x = r.x, r.x + r.w - 1 do
 			for z = r.z, r.z + r.d - 1 do
 				grid[x * 1000 + z] = r
