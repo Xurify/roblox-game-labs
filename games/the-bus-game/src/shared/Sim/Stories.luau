@@ -1056,15 +1056,19 @@ function Stories.piece(H: any): any
 			self.gossip = true -- the morning after: a round burned ring in the grass
 			H.say(self, "t20_boss", "boss")
 			return
-		elseif (trip + seed) % 3 ~= 0 then
-			return
 		end
-		if trip > Stories.LAST and trip % Small.AFTER_EVERY == 1 and Small.now(trip, self.stories, many) == nil then
+		if trip > Stories.LAST and Small.now(trip, self.stories, many) == nil then
+			if (trip + seed) % 2 ~= 0 then
+				return
+			end
 			-- everything is told: how are they?
 			if self.phase == "road" and self.leg > 2 and free(self, self.leg) and self.t - self.since > 6 then
 				self.gossip = true
-				H.say(self, Small.AFTER[(trip + seed) // Small.AFTER_EVERY % #Small.AFTER + 1], "radio")
+				H.say(self, Small.AFTER[(trip + seed) // 2 % #Small.AFTER + 1], "radio")
 			end
+			return
+		end
+		if (trip + seed) % 3 ~= 0 then
 			return
 		end
 		local station = self.phase == "trouble" and self.work and self.work.id == "petrol"

@@ -16,6 +16,7 @@ local Plan = require("./Plan")
 local Profile = require("./Profile")
 local Record = require("./Record")
 local Rng = require("./Rng")
+local Small = require("./Small")
 local Star = require("./Star")
 local Stories = require("./Stories")
 local Trip = require("./Trip")
@@ -60,7 +61,6 @@ export type Run = {
 	fuel: number?, -- the tank, from trip to trip
 	friends: { [string]: boolean }, -- the dangers that got a kind answer in this run
 	twist: string?, -- the tester panel wants this one ("" = none)
-	big: string?, -- ... and this big trip, now
 	dirt: { Mess.Spot }, -- what lies about in the bus. It stays until somebody cleans it
 	keeps: { string }, -- what hangs in the bus on this trip, from everybody on board. New things come with the next one
 	lou: string?, -- what he says about the floor, once
@@ -282,7 +282,6 @@ function Run.prepare(self: Run)
 			parts = all,
 			road = self.road,
 			twist = self.twist,
-			big = self.big,
 			on = self.env.on,
 		})
 	end
@@ -575,7 +574,7 @@ function Run.show(self: Run, id: string, n: number, lean: number?, choice: strin
 	if not step then
 		return false
 	end
-	local from = step.from or 2
+	local from = step.from or (Small.LIST[id] and 22 or 2)
 	self.force = { id = id, n = n, lean = lean, choice = choice }
 	for number = from, from + 26 do
 		-- the dock is there up to trip 10; trip 20 has its own decision
@@ -969,7 +968,7 @@ Run.FIRST = { 2, 1, 3 } -- how many lines the first trips have
 function Run.opening(self: Run): string
 	local n = self.number
 	local big = self.trip.plan.big
-	if big and n > 20 or self.big then
+	if big and n > 20 then
 		return "rad_big_" .. big
 	elseif self.trip.plan.quiet and n > 20 then
 		return "rad_quiet_" .. (n // 5) % 3 + 1

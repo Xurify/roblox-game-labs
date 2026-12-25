@@ -21,7 +21,6 @@ export type Order = {
 	parts: { [string]: any },
 	road: ("easy" | "pay")?,
 	twist: string?, -- only from the tester panel: this one, whatever the seed says
-	big: string?, -- only from the tester panel: this big trip, whatever its number is
 	on: { [string]: boolean }?, -- Config.PART_B
 }
 
@@ -171,7 +170,7 @@ local function flood(legs: { any }, level: { string })
 		l.stop.level = to
 		if l.wave then
 			-- up into the storm, and at its end down under it again
-			l.seconds = 75
+			l.seconds = if l.seconds < 60 then 60 else 75 -- a quiet trip
 			l.change = if now ~= "roofs" then { at = 0.02, to = "roofs" } else nil
 			l.turn = { at = 0.77, to = to }
 			l.wave.from, l.wave.to = 0.17, 0.75
@@ -208,7 +207,7 @@ function Plan.make(o: Order): (any, any)
 	local deep = Plan.deep(trip)
 	local boatTrip = trip >= 6 and not deep
 	local river = trip % 5 == 3 and trip < 6 -- the bridge is gone (dry town)
-	local turn, quiet = o.big or Course.big(trip), Course.quiet(trip) and not o.big
+	local turn, quiet = Course.big(trip), Course.quiet(trip)
 	local big = turn ~= nil -- the big storm of a stage
 	local id = 0
 
@@ -560,7 +559,9 @@ function Plan.make(o: Order): (any, any)
 	-- What happens on which road. Two in a row are never of the same kind, and two empty ones never follow each other
 	local level = if deep then levels(trip, shape, turn == "ways") else {}
 	local events: { string } = {}
-	for _ = 1, 1 + (if trip >= 7 and not quiet then 1 else 0) + (if road == "pay" and trip < 7 then 1 else 0) do
+	-- (nothing lies on the road when he inspects the bus: he needs two roads for himself)
+	local lies = if turn == "boss" then 0 elseif trip >= 7 and not quiet then 2 else 1
+	for _ = 1, lies + (if road == "pay" and trip < 7 then 1 else 0) do
 		table.insert(events, "trouble")
 	end
 	local strange = dangers(trip, o.seed, road)

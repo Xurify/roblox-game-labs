@@ -35,6 +35,8 @@ return function(H: any): any
 				and not l.trouble
 			then
 				local k = (if l.danger then 0 else 4) + (if self.plan.legs[i - 1].stop.kind == "school" then 1 else 0)
+				-- when he comes twice, the first time is early
+				k += if self.again then (#self.plan.legs - i) / 2 else 0
 				if l.seconds >= 18 and k > most then
 					best, most = i, k
 				end

@@ -117,9 +117,8 @@ Small.LIST = {
 	},
 } :: { [string]: { any } }
 
--- when everything has been told, now and then one line about how they are
+-- when everything has been told: one line about how they are, on every other trip
 Small.AFTER = { "rad_told_01", "rad_told_02", "rad_told_03", "rad_told_04", "rad_told_05", "rad_told_06" }
-Small.AFTER_EVERY = 2 -- trips
 
 function Small.when(id: string): When?
 	for _, w in Small.WHEN do

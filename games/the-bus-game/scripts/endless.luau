@@ -1,7 +1,7 @@
 --!nocheck
 -- Trips without an end (docs/decisions-endless.md).
 --   lune run scripts/endless sheet [seeds]                what trips 1 to 60 hold
---   lune run scripts/endless bots [runs] [part] [parts] [players] [style] [trips]   how many crews finish one trip, begun with a full lead
+--   lune run scripts/endless bots [runs] [part] [parts] [players] [style] [trips] [late storm]   how many crews finish one trip, begun with a full lead
 local process = require("@lune/process")
 local Plain = require("../tests/plain")
 local Crews = require("../src/shared/Sim/Crews")
@@ -71,6 +71,15 @@ if args[1] == "sheet" then
 end
 
 local runs, part, parts = tonumber(args[2]) or 40, tonumber(args[3]) or 0, tonumber(args[4]) or 1
+-- tries another strength of the late storm and its minute (Tune.LATE_CREW, STORM_CREW) without changing it
+local Tune = require("../src/shared/Sim/Tune")
+local late = tonumber(args[8])
+local tune = if late
+	then setmetatable(
+		{ LATE_CREW = table.create(4, late), STORM_CREW = table.create(4, tonumber(args[9]) or 0) },
+		{ __index = Tune }
+	)
+	else nil
 local onlyN, onlyStyle, onlyTrips = args[5] or "", args[6] or "", args[7] or ""
 local n = 0
 for _, players in { 1, 4 } do
@@ -93,6 +102,7 @@ for _, players in { 1, 4 } do
 					trips = 1,
 					seed = i * 37 + trip,
 					from = trip,
+					tune = tune,
 				})
 				won += r.trips
 				caught += r.caught
