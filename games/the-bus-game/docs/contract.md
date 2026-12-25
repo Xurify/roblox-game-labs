@@ -342,6 +342,19 @@ At most one step a trip. The people of a story are no passengers: no seat, no ca
 | | `step = "leaves"`, `step = "guests"` with `n` | Nikita gets off; so many of the fakes who stayed ride along |
 Jobs (`use`): `story:ride`, `story:grab`, `story:battery`, `story:buttons`. Lines come as `say` with `by = "nikita" "ira" "tessa" "park" "albert" "line" "guest"`. State: `stories = { [id] = steps }`, `story`, `aboard`, `guests`, `fakes`, `nikita`, and `tale` = the step still to come, so that it can be carved. Places: `Stories.spots(BusPlan)`.
 
+### Nika's family, the sightings, Greta (`Sim/Kyuti`, `Sim/Cast`, `client/Stories/Kyuti`)
+The same `story` messages, `id = "lana" "nika" "greta" "sky" "benno"`. Here the people **do** ride: `Sim/Cast` gives today's passengers their names before the trip starts, and none of them is a fake.
+| `step` | Data | Draw |
+|---|---|---|
+| `on` | `part = "farm"`?, `back`? | `back`: Nika has given it back, so the other scene is played |
+| `lean` | `lean, by, how` | she turns the walkie-talkie to you (above 0) or to her scarf (below) |
+| `fork` | `road = "farm" "on"`, `wish`, `choice` | the bus takes the turn, or not |
+| `part` | `part = "on"` | what follows on the road |
+| `off` | `more = true` | the rest is told at the farm |
+| `tell` | `to = "marge" "boss" "june"`, `n, by, cocoa`? | somebody has told it |
+| `guests` | `benno`? | it is Benno who rides along |
+Jobs: `story:clasp tape hang lamp proof drawing give keep tell`. State: `lean`, `choice = "back" "keep"`, `saw`, `benno`, `tale.leg`; `plan.town = { sill, lamp }` for what hangs in the town. `fakes` is now `back` or `ship`; `home` and `stay` are old saves.
+
 ### Stiff with cold (`frozen`, `Sim/Frozen`)
 From trip 3 in half of the storm waves; with one or two players only after the last kid at the curb. `take:<id>`, then `heat` within 7 of the heater under the drying rack. 25 s.
 | Message | Data | Draw |

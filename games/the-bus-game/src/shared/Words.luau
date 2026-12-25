@@ -1497,7 +1497,6 @@ Words.LINE = {
 	t20_call_01 = "Benno? Elfi's here, too.",
 	t20_call_02 = "Benno? Take our bus.",
 	t20_call_03 = "Okay.",
-	t20_door = "The light's still on.",
 	t20_boss = "Kids.",
 	cap_run_01 = "Only two kids late.",
 	cap_run_02 = "Nice flat cut.",

@@ -2221,7 +2221,6 @@ Since 2026-12-25 it is not the fakes' own bus any more: `kyuti-story.md`, "Trip 
 | t20_call_01 | Nika, on the walkie-talkie | only when she has kept hers | Benno? Elfi's here, too. |
 | t20_call_02 | Elfi, on the walkie-talkie | right after the lever | Benno? Take our bus. |
 | t20_call_03 | Benno | his whole answer | Okay. |
-| t20_door | a kid with a card of its own | not used yet: gets off at a door that had a light on for a year | The light's still on. |
 | t20_boss | Arthur Cole | first road of Trip 21, the burned ring | Kids. |
 
 ### Captions for photographs of your runs (at most 4 words)
