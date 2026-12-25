@@ -353,3 +353,13 @@ The story already had wings and the fakes' broken bus for this stage ([`story.md
 | When the bus itself breaks down between two streets, a short street comes up from the clouds and the bus sets down on it | A playtest of trip 20: the headlamps went out, the bus stopped above nothing, and the cones and the driver stood on air. The driver decides when to stop ([`wear.md`](wear.md)), so the street has to come to the bus | seen in a playtest; spec | |
 | The town in the sky is carved before everything that can wait | A playtest of trip 20: whoever drove off within a minute saw haze instead of the wings. It was waiting behind things nobody needed yet | seen in a playtest | |
 | Only "send them home" is built. The other lever in [`copy.md`](copy.md) 11, "let them stay", is not | The brief says they go home. A choice needs passengers with real cards on all later trips | the lead's words | the story had a choice there |
+
+
+### 2026-12-24: Pictures for the front page
+The owner: "Create screenshots of really cool scenes as well" and "We need more pictures".
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| A camera of its own beside a trip that three simulated friends play (`scripts/photos.sh`) | The test player looks at its work, so its pictures show hands, feet and prompts. Nothing is placed for a picture: only the moment and the camera are chosen, and some troubles are started with the test commands | seen in over 500 pictures | the friends never sit by the stove, so that picture is empty of people |
+| Nearly all without the signs of the game; the title, one door, the wheel and the Shift Review as the player sees them | Roblox asks that thumbnails are ["representative of the actual in-game visuals"](https://create.roblox.com/docs/production/promotion/thumbnails), and signs of the game are allowed in them | owner's words for the clean ones | who wants to see the prompts finds only four pictures |
+| 1600 x 900, JPEG at 85% | GitHub shows a page about 1000 pixels wide; all 40 together are about 10 MB | measured | not sharp enough for a poster |
