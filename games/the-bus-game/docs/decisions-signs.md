@@ -76,4 +76,5 @@ The owner did not understand the small symbols on the caps. Number, colour and `
 Where a symbol stood for a home, all found with `rg`: the caps (`Folk/Dress`), school bags (`Folk/Dress`, twist "bags"), doors and hanging signs (`Places/Kit/Marks`), bus card near and far (`Ui/Card`), route strip (`Ui/Route`), the enamel button `Set.mark`, its pictures (`Ui/Marks`, `Ui/Stock`), the picture of the twist on the workshop door (`Places/Workshop/Board`), the plain stand-ins (`Plain/Signs`, `Plain/Folk`), one radio line (`rad_tw_06`), two texts of the manual. The ticket, the review and the "kids" gauge had only the ribbon on a painted cap: the whole cap has the colour now. Seats, price tags, tutorial, guide, jobs, settings and log book had none.
 `Town.HOMES[...].mark` is still there, but only as the name of the way a house is built. Nobody sees it.
 
+Pictures made outside Studio: [houses from the bus door](pictures/numbers/houses.jpg), [caps and bags](pictures/numbers/caps.jpg).
 Not seen in Studio yet: the pose of the kid with its card, the card on the screen, the strip, light and cloth.
