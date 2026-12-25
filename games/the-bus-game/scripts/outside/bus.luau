@@ -228,7 +228,13 @@ function load_(p)
 		ColorSequence = R.ColorSequence,
 		NumberSequence = R.NumberSequence,
 		task = task,
-		workspace = any,
+		workspace = setmetatable({
+			BulkMoveTo = function(_, ps, frames)
+				for i, p in ps do
+					p.CFrame = frames[i]
+				end
+			end,
+		}, { __index = any }),
 		Content = any,
 		tick = os.clock,
 		NumberRange = R.NumberRange,
@@ -365,8 +371,12 @@ local model = obj("Model")
 try("shell", function()
 	return req(node(SRC .. "/client/Bus/Shell")).build(model)
 end)
-try("inside", function()
+local room = try("inside", function()
 	return req(node(SRC .. "/client/Bus/Inside")).new(model)
+end)
+-- one step: it hangs the straps, the washing and the needles where they belong
+try("step", function()
+	room:step(0.001)
 end)
 local out, tris = {}, 0
 for _, q in parts do
