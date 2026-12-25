@@ -3,13 +3,14 @@ local Plan = require("../src/shared/Sim/Plan")
 local Town = require("../src/shared/Town")
 
 return function(t)
-	t.test("every non-lantern kid belongs to a home of the same animal", function()
+	t.test("every kid with a house is what its parents are, only Lana is a hare among sharks", function()
 		local checked = 0
 		for kidId, kid in Town.KIDS do
 			if kid.home ~= "lantern" then
 				local home = Town.HOMES[kid.home]
 				t.ok(home ~= nil, kidId .. " points to missing home " .. kid.home)
-				t.eq(home.kind, kid.kind, kidId .. " (" .. kid.kind .. ") in " .. kid.home .. " (" .. home.kind .. ")")
+				local kind = if kidId == "kid_56" then "shark" else kid.kind
+				t.eq(home.kind, kind, kidId .. " (" .. kid.kind .. ") in " .. kid.home .. " (" .. home.kind .. ")")
 				checked += 1
 			end
 		end
@@ -39,7 +40,9 @@ return function(t)
 							-- Live.people spawns one grown-up for every kind at Lantern House, and up to two elsewhere.
 							local shown = if home == "lantern" then kinds else { kinds[1], kinds[2] or kinds[1] }
 							for _, r in dropping do
-								if not table.find(shown, r.kind) then
+								-- whoever lives there comes home to its own parents, whatever animal they are
+								local own = Town.KIDS[r.kid].home == home and home ~= "lantern"
+								if not table.find(shown, if own then Town.HOMES[home].kind else r.kind) then
 									table.insert(
 										mismatches,
 										string.format(

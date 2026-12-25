@@ -150,7 +150,7 @@
  "fg.bus.h": { "draft": "On the bus", "text": "On the bus", "purpose": "Chapter 1 heading", "max_words": 4 },
  "fg.bus.kids.h": { "draft": "The four kinds of kids", "text": "The four kinds of kids", "purpose": "Kids sub-label", "max_words": 6 },
  "fg.kid.hare": { "draft": "Hare", "text": "Hare", "purpose": "Kid species name", "max_words": 2 },
- "fg.kid.hare.d": { "draft": "Lives at Cedar Lane or Lantern House.", "text": "Lives at Cedar Lane or Mill Bend.", "purpose": "Hare home", "max_words": 8 },
+ "fg.kid.hare.d": { "draft": "Lives at Cedar Lane or Lantern House.", "text": "Most live at Cedar Lane or Mill Bend.", "purpose": "Hare home", "max_words": 8 },
  "fg.kid.fox": { "draft": "Snow fox", "text": "Snow fox", "purpose": "Kid species name", "max_words": 2 },
  "fg.kid.fox.d": { "draft": "Waits at Rain Shelter for Lantern House.", "text": "Lives at Brick Yard or North Gate.", "purpose": "Snow fox home", "max_words": 8 },
  "fg.kid.hedgehog": { "draft": "Hedgehog", "text": "Hedgehog", "purpose": "Kid species name", "max_words": 2 },

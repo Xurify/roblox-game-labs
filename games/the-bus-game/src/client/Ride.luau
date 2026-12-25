@@ -257,12 +257,25 @@ local function newFigure(rider: any, at: CFrame): Figure
 	if old then
 		old.f:destroy()
 	end
-	local f = D.folk.new(D.parent, rider.kind, rider.look, { home = rider.home, costume = rider.costume })
+	local f = D.folk.new(D.parent, rider.kind, rider.look, {
+		home = rider.home,
+		costume = rider.costume,
+		bowl = Town.airy(rider),
+	})
 	f.belts = belts ~= nil and Belts.fits(f)
 	call(f, "place", at)
 	local fig: Figure = { id = rider.id, rider = rider, f = f }
 	figures[rider.id] = fig
 	return fig
+end
+-- the paw you hold has the fur of this kid: brothers and sisters are not all of one colour, nor of one kind
+local function furOf(fig: Figure): Color3?
+	local coat: any = fig.f.info and fig.f.info.coat
+	if coat == nil then
+		return nil
+	end
+	local c = (coat :: any)(fig.f.look)
+	return if c then c.fur else nil
 end
 local function drop(id: number)
 	local fig = figures[id]
@@ -957,6 +970,9 @@ local function everything(d: any)
 		if s.water then
 			call(fig.f, "fill", s.water)
 		end
+		if s.bowl then
+			call(fig.f, "bowl", true, nil, true)
+		end
 		if s.want or s.gripes and #s.gripes > 0 then
 			setWant(fig, s.want, s.with)
 		end
@@ -973,7 +989,7 @@ local function everything(d: any)
 			fig.arms = s.arms
 			call(fig.f, "lead", leaderOf(s.arms), false)
 			if s.arms == me.UserId then
-				plainCall(D.crew.paws, "handHold", s.rider.kind)
+				plainCall(D.crew.paws, "handHold", s.rider.kind, furOf(fig))
 			end
 		end
 		if s.frozen then
@@ -1216,6 +1232,9 @@ function hear.board(d)
 	if seated.water then
 		call(fig.f, "fill", seated.water)
 	end
+	if seated.bowl then
+		call(fig.f, "bowl", true, nil, true)
+	end
 	if seated.up then
 		fig.up = true
 	end
@@ -1384,7 +1403,7 @@ function hear.lift(d)
 	call(fig.f, "lead", leaderOf(d.by), false)
 	D.kit.sound("kid_lift", position(fig))
 	if d.by == me.UserId then
-		plainCall(D.crew.paws, "handHold", fig.rider.kind)
+		plainCall(D.crew.paws, "handHold", fig.rider.kind, furOf(fig))
 		D.kit.moment("lift", d)
 	end
 end
@@ -1713,6 +1732,17 @@ function hear.water(d)
 		end
 	end
 end
+-- a kid that lives under water and is no fish puts on its bowl of air
+function hear.bowl(d)
+	local fig = figures[d.id]
+	if fig then
+		local by = d.by and figures[d.by]
+		call(fig.f, "bowl", d.on == true, by and by.f)
+		if d.on then
+			D.kit.sound("clink", position(fig))
+		end
+	end
+end
 function hear.rack(d)
 	local old = state.rack
 	state.rack = d
@@ -1913,6 +1943,9 @@ function hear.change(d)
 		local new = newFigure(d.rider, BusPlan.SEATS[d.seat].at)
 		new.seat = d.seat
 		call(new.f, "sit", BusPlan.SEATS[d.seat].at, true)
+		if seated.bowl then
+			call(new.f, "bowl", true, nil, true)
+		end
 		if seated.want then
 			setWant(new, seated.want, seated.with)
 		end

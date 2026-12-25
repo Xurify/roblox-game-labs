@@ -6,6 +6,7 @@ local Mesh = require(Folk.Kit.Mesh)
 local Shape = require(Folk.Shape)
 local Carve = require(Folk.Carve)
 local Fins = require(Folk.Fins)
+local Bowl = require(Folk.Bowl)
 local Puff = require(Folk.Puff)
 local hex, v3, cf, ang = Shape.hex, Vector3.new, CFrame.new, CFrame.Angles
 local sin, pi, clamp = math.sin, math.pi, math.clamp
@@ -203,7 +204,7 @@ local function free(self: any): boolean
 		and (self.ice or 0) == 0
 end
 
-Shark.long = { comfort = 6, hide = 4.5, hiccup = 1.6, doze = 6.5 }
+Shark.long = { comfort = 6, hide = 4.5, hiccup = 1.6, doze = 6.5, airbowlhelp = Bowl.LONG }
 -- false: nothing of its own just now, one of the small things everybody does
 function Shark.idle(self: any, r: number): boolean
 	if self.costume then
@@ -226,7 +227,7 @@ function Shark.idle(self: any, r: number): boolean
 	return true
 end
 
-Shark.bits = {}
+Shark.bits = { airbowlhelp = Bowl.bits.airbowlhelp }
 -- Nika takes the paw of whoever is scared beside her and hums. It stays scared: to calm it is for the crew
 function Shark.bits.comfort(self: any, P: any, u: number, t: number, before: number, sh: Vector3)
 	local k = hill(u, 0.12)

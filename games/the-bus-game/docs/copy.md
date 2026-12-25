@@ -553,7 +553,7 @@ Word rules used throughout:
 | fam_13 | hare family | Mill Bend | Reyes family |
 | fam_14 | snow fox family | North Gate | Lund family |
 | fam_15 | hedgehog family | Old Bakery | Marlow family |
-| fam_16 | shark family | River Steps (moved into the flooded house) | Kyuti family |
+| fam_16 | sharks and a hare | River Steps (moved into the flooded house) | Kyuti family |
 
 ### 40 kids
 
@@ -614,6 +614,7 @@ Word rules used throughout:
 | kid_53 | shark | Kyuti family, River Steps, 8 years | Nika |
 | kid_54 | shark | Kyuti family, River Steps, 6 years | Tavi |
 | kid_55 | shark | Kyuti family, River Steps, 4 years | Bo |
+| kid_56 | hare | Kyuti family, River Steps, 7 years | Lana |
 
 ---
 
@@ -1012,7 +1013,7 @@ Word rules used throughout:
 
 ---
 
-## 4. Fish kids (20)
+## 4. Fish kids, and Lana (26)
 
 | id | who | when | line |
 |---|---|---|---|
@@ -1033,9 +1034,15 @@ Word rules used throughout:
 | f_ride_05 | fish kid | leaving through back lock | Hold the hatch, my bag floats. |
 | f_nika_01 | Nika | quiet stretch, no contraction: a fake says it too | Look, my scarf floats like a tail. |
 | f_nika_02 | Nika | somebody beside her is scared | You can hold my paw. |
+| f_nika_03 | Nika | quiet stretch, Lana beside her | Lana, you left your mitten at school again. |
+| f_nika_04 | Nika | helps Lana with her bowl, last stretch | Ears in, Lana. Now the cap. |
 | f_tavi_01 | Tavi | scared of thunder, or above water | Is the thunder allowed to do that? |
 | f_tavi_02 | Tavi | quiet stretch | My bag can sit in front of me. |
 | f_bo_01 | Bo | quiet stretch | Hic. That was a big bubble. |
+| k_lana_01 | Lana | quiet stretch | I am having soup with my sister tonight. |
+| k_lana_02 | Lana | quiet stretch, Nika beside her | Nika snores, but only a little. |
+| k_lana_03 | Lana | quiet stretch, Nika beside her | Nika takes most of our blanket. |
+| k_lana_04 | Lana | puts on her bowl alone, last stretch | My ears tickle in here. |
 
 ---
 

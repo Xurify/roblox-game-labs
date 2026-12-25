@@ -550,18 +550,21 @@ function Trip.testing(player: Player, what: any, value: any)
 		run.number = value
 		again()
 	elseif what == "kyutis" then
-		-- a deep trip that stops at their door
+		-- a deep trip that stops at their door, with Nika and Lana on it
 		m.data.trips = math.max(1, m.data.trips)
 		run:begin(11)
 		run.number = 13
-		for _ = 1, 40 do
+		for _ = 1, 120 do
 			run.seed += 977
 			run:prepare()
-			local found = false
+			local door, lana = false, false
 			for _, l in run.trip.plan.legs do
-				found = found or l.stop.home == "fam_16"
+				door = door or l.stop.home == "fam_16"
+				for _, w in l.stop.waiting do
+					lana = lana or w.rider.kid == "kid_56" -- never without Nika (Sim/Plan)
+				end
 			end
-			if found then
+			if door and lana then
 				break
 			end
 		end
@@ -635,7 +638,14 @@ function Trip.testing(player: Player, what: any, value: any)
 		end
 	else
 		run.trip:test(what, value)
-		if what == "clock" or what == "trouble" or what == "wave" or what == "steal" or what == "nika" then
+		if
+			what == "clock"
+			or what == "trouble"
+			or what == "wave"
+			or what == "steal"
+			or what == "nika"
+			or what == "sisters"
+		then
 			-- the plan itself has changed: everybody builds what they see again
 			for _, o in run.list do
 				run:hello(o.user)

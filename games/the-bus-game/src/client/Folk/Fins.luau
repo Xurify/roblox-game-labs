@@ -13,6 +13,8 @@ local sin, cos, pi, clamp, abs, sqrt = math.sin, math.cos, math.pi, math.clamp, 
 local Fins = {}
 -- the bowl, in the frame of the head: 1.84 wide, a bench has 2.8 for everybody
 local R, MID = 0.92, v3(0, 0.66, -0.02)
+Fins.MID = MID
+Fins.CAP, Fins.CAP_SIZE = cf(MID) * ang(-0.03, 0, -0.07) * cf(0, 0.8, 0), 0.88 -- on top of the glass
 local FLOOR = 0.17 - R -- where the scarf closes it
 -- how high the water stands, from the middle of the bowl: nearly gone, half, full
 Fins.LEVELS = { -0.44, 0.02, 0.62 }
@@ -135,6 +137,19 @@ local function bowl(): { [string]: Shape.Job }
 	end
 	return jobs
 end
+Fins.glass = bowl -- Bowl takes the glass and its light, without the water
+-- The bowl is in the way: paws that want to the face stop at the glass
+function Fins.hold(neck: Vector3): (any, any) -> ()
+	local mid = neck + MID
+	return function(_: any, P: any)
+		for _, n in { "L", "R" } do
+			local d: Vector3 = P[n] - mid
+			if d.Magnitude < R + 0.06 then
+				P[n] = mid + (if d.Magnitude > 0.05 then d.Unit else -Vector3.zAxis) * (R + 0.06)
+			end
+		end
+	end
+end
 -- shows the water at level 1 to 3
 function Fins.fill(figure: any, level: number)
 	for _, p in figure.pieces do
@@ -196,8 +211,8 @@ function Fins.kid(o: Kind): any
 		nose = o.mouth + v3(0.03, 0.1, -0.05),
 		tip = { at = Shape.spot(skull, 0, o.mouth.Y + 0.1, 0.004), size = v3(0.05, 0.03, 0.03), drip = 0.02 },
 		brow = v3(eyes.x * 0.92, eyes.y + 0.34, -0.42),
-		cap = cf(MID) * ang(-0.03, 0, -0.07) * cf(0, 0.8, 0),
-		capSize = 0.88,
+		cap = Fins.CAP,
+		capSize = Fins.CAP_SIZE,
 		capBall = { R / 0.88, 0.83 / 0.88 },
 		bag = cf(0, 0.3, 0.56),
 		gait = "waddle",
@@ -365,16 +380,7 @@ function Fins.kid(o: Kind): any
 	end
 	K.mouths = Shape.mouths(o.wide, false, nil, nil, { skull = skull, at = o.mouth, high = 0.6, proud = 0.015 })
 	K.fill = Fins.fill
-	-- The bowl is in the way: paws that want to the face stop at the glass
-	local mid: Vector3 = K.rig.neck + MID
-	function K.hold(_: any, P: any)
-		for _, n in { "L", "R" } do
-			local d: Vector3 = P[n] - mid
-			if d.Magnitude < R + 0.06 then
-				P[n] = mid + (if d.Magnitude > 0.05 then d.Unit else -Vector3.zAxis) * (R + 0.06)
-			end
-		end
-	end
+	K.hold = Fins.hold(K.rig.neck)
 	function K.setup(figure: any)
 		for _, p in figure.pieces do
 			if p.part.Name == "Head" then

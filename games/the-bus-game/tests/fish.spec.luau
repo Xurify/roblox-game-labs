@@ -111,7 +111,7 @@ return function(t)
 		end
 	end)
 	t.test(
-		"nobody but fish lives behind a door of fish without having been asked there, and no id comes twice",
+		"nobody but fish and Lana lives behind a door of fish without having been asked there, and no id comes twice",
 		function()
 			for seed = 1, 40 do
 				local seen = {}
@@ -120,7 +120,10 @@ return function(t)
 						local r = w.rider
 						t.ok(not seen[r.id], "twice the same id")
 						seen[r.id] = true
-						if Town.HOMES[r.home].wet and not Town.FISH[r.kind] then
+						local lives = Town.KIDS[r.kid].home == r.home
+						if lives and Town.HOMES[r.home].wet and not Town.FISH[r.kind] then
+							t.eq(r.kid, "kid_56", "nobody else who is no fish lives there")
+						elseif Town.HOMES[r.home].wet and not Town.FISH[r.kind] then
 							t.eq(w.card.home, r.home, "a friend, and the card says so")
 						end
 					end

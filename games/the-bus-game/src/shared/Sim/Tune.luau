@@ -206,6 +206,7 @@ Tune.SNEAK = 7 -- seconds to the door with a full bag
 
 -- ---------------------------------------------------------------- stops
 Tune.SOON = 8
+Tune.BOWL_ON = 14 -- seconds before a door under water that a kid who is no fish puts on its bowl of air: 3.2 to put it on, the rest to be seen
 Tune.UP = 0 -- seconds before the stop that kids get up. 0: belts stay shut until the bus stands
 Tune.OFF = 0.75 -- kids file off briskly so stops don't stall the duo
 Tune.WALK_IN = false -- kids wait until somebody says yes (the owner, playtest 1)

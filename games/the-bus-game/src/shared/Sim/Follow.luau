@@ -56,6 +56,13 @@ function on.water(state, d)
 		r.water = d.level
 	end
 end
+-- a kid that is no fish puts on its bowl of air, or takes it off
+function on.bowl(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.bowl = d.on or nil
+	end
+end
 function on.moods(state, d)
 	for id, k in d do
 		local r = rider(state, tonumber(id))

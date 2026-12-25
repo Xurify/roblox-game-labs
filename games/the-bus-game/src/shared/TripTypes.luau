@@ -136,6 +136,7 @@ export type Seated = {
 	arms: number?, -- holds the hand of this user
 	frozen: number?, -- stiff with cold: seconds left to get it to the heater
 	water: number?, -- fish: 3 = the bowl is full, 2 = half, 1 = the last inch
+	bowl: boolean?, -- no fish, but at home under water: wears its bowl of air (Town.airy)
 	sneezes: boolean?, -- too late: it sneezes until it gets off
 }
 export type Thing = { id: number, kind: ThingKind, spot: number } -- BusPlan.THINGS. Honest and false ones look the same here

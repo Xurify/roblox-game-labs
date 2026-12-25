@@ -203,7 +203,8 @@ function Plan.make(o: Order): (any, any)
 	local free: { [string]: { string } } = {} -- home -> kids that are not used yet
 	for _, kid in sorted(Town.KIDS) do
 		local k = Town.KIDS[kid]
-		if kinds[k.kind] then
+		-- (a house under water is asked further down, whatever animal lives there)
+		if kinds[k.kind] and not Town.HOMES[k.home].wet then
 			free[k.home] = free[k.home] or {}
 			table.insert(free[k.home], kid)
 		end
@@ -292,14 +293,20 @@ function Plan.make(o: Order): (any, any)
 		if #here > 0 and swap:chance(#here / (others + 1)) then
 			local door = swap:pick(here)
 			local new, kids = "fam_16", {}
-			for _, kid in sorted(Town.KIDS) do
-				if Town.KIDS[kid].home == new then
-					table.insert(kids, kid)
+			-- Nika and Lana come as two. `take` begins at the end, so Nika is asked before Lana: Lana never rides without her,
+			-- and there is always a fish on board
+			local others_ = swap:shuffle({ "kid_54", "kid_55" })
+			local places = #free[today[door]]
+			if places >= 3 then
+				kids = { "kid_56", "kid_53" }
+				table.insert(kids, if swap:chance(0.5) then 1 else 3, others_[1])
+			elseif places == 2 and swap:chance(0.5) then
+				kids = { "kid_56", "kid_53" }
+			else
+				kids = { others_[1], others_[2] }
+				while #kids > places do
+					table.remove(kids)
 				end
-			end
-			swap:shuffle(kids)
-			while #kids > #free[today[door]] do
-				table.remove(kids)
 			end
 			free[today[door]], free[new] = nil, kids
 			kinds[Town.HOMES[new].kind] = true
