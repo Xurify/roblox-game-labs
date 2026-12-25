@@ -41,12 +41,12 @@ end
 local function dash(model: Model)
 	local b = Mesh.new()
 	-- one long cupboard under the windscreen, a rounded shelf on it, a deeper bay for the driver
-	b:box(v3(16.6, 2.9, 1.7), 0.1, cf(0, 1.5, -22.7), C.oak)
+	b:box(v3(16.6, 2.9, 1.7), 0.1, cf(0, 1.5, -22.7), C.bottle)
 	for i = 0, 6 do
 		local x = -7.1 + i * 2.32
 		if i > 1 then
-			b:box(v3(2.0, 1.9, 0.12), 0.05, cf(x, 1.5, -21.83), C.honey)
-			b:box(v3(1.6, 1.5, 0.1), 0.04, cf(x, 1.5, -21.76), C.oak:Lerp(C.honey, 0.35))
+			b:box(v3(2.0, 1.9, 0.12), 0.05, cf(x, 1.5, -21.83), C.cream)
+			b:box(v3(1.6, 1.5, 0.1), 0.04, cf(x, 1.5, -21.76), C.cream:Lerp(C.bottle, 0.12))
 			b:lathe(
 				{ v2(0.12, 0), v2(0.15, 0.1), v2(0, 0.17) },
 				9,
@@ -66,10 +66,10 @@ local function dash(model: Model)
 		b,
 		edge,
 		{ v2(-0.12, -1.9), v2(-0.12, 0.05), v2(-0.02, 0.18), v2(0.12, 0.18), v2(0.2, 0.05), v2(0.2, -1.9) },
-		C.honey
+		C.bottle
 	)
-	b:shade({ low = 0.6, high = 1.05, under = 0.3, grain = 0.1 })
-	Art.set(b, model, "Dash", { smooth = 45, material = WOOD })
+	b:shade({ low = 0.7, high = 1.05, under = 0.25, grain = 0.03 })
+	Art.set(b, model, "Dash", { smooth = 45 })
 	-- the instrument bay: a painted tin with three dials
 	local t = Mesh.new()
 	t:extrude({

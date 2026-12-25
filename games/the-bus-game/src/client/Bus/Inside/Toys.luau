@@ -147,7 +147,9 @@ local function cloth(): Mesh.Builder
 				y += (HEM + 0.03 * fold - y) * over
 				tone += fold * 0.12
 			end
-			local col = if over > 0.8 then C.cream else C.petrol:Lerp(C.cream, 0.18)
+			-- a checked tea towel. In plain blue the two humps looked like the knees of whoever stood there
+			local checks = (if i // 3 % 2 == 0 then 1 else 0) + (if j // 3 % 2 == 0 then 1 else 0)
+			local col = if over > 0.8 then C.cream else C.cream:Lerp(C.coral, checks * 0.42)
 			ids[j][i] = b:vert(v3(MID.X + x, y, MID.Z + z), Color3.new(col.R * tone, col.G * tone, col.B * tone))
 		end
 	end

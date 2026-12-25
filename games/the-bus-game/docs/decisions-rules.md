@@ -111,6 +111,14 @@ The owner's idea, tried in a mock-up. The rule above all: the panel must never r
 - One's own paws are not drawn while leaning; friends see the bear bend forward. They hid the switches in the pictures. **Guess** that nobody misses them.
 - It ends by itself when a phase begins, a danger or a friend's fright has you, you stumble, curl up, or leave the wheel.
 
+**How it looks (25 December, second version)**
+- **Owner:** "This doesn't look like a control panel btw. Why is there so much wood as well". On trip 1 it was twelve blank wooden squares: covers over switches that did not work yet, on a wooden desk on a wooden dashboard.
+- No covers any more. Every switch is there from trip 1, paler and without its light until it works, so one sees what will come.
+- Every kind has its own shape: five rockers with a letter and rising heat, a rocker with a window, a small steering wheel that turns, a red button in warning stripes. **Our proposal.**
+- The empty last row holds a gauge for the power in use (green, yellow, red) and a loudspeaker. Neither can be pressed, so nothing looks like a switch and does nothing. The four free places stay in `Sim/Dash`.
+- Painted metal in the green of the instruments. The dashboard is seat green with cream doors. Wood stays on the steering wheel, the window frames and the ceiling. **Our proposal**, to be judged by the owner.
+- The cloth over the vehicle lever is a checked tea towel now: plain blue, its two humps looked like somebody's knees.
+
 **Heating**
 - 8 s in a warm row against at once with a blanket: the blanket has to stay worth the run. A row that nobody needs is pleasant for 20 s, then one kid every 8 s begins to sweat. **Guess**, both chosen so that a pair makes this mistake now and then.
 - It warms a cold kid and does nothing for a sick one. So it is also a test: whoever still shivers in a warm row is sick. The crews learn that, too; they do not know it before.

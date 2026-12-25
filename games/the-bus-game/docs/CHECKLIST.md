@@ -184,4 +184,7 @@ Four jobs at the same time, briefs in `docs/briefs/`: `inside-revamp`, `blimp`, 
 The ticked ones are built on `feat/bus-endless` and tested by simulated crews, not seen in Studio: [decisions-endless.md](decisions-endless.md).
 
 **Already there:** no last trip, one new thing a trip, big storm on every fifth trip, surprises from 21.
+**Storm (the owner, 2026-12-25: "Let's do with 1"):**
+- [ ] The storm is a cloud bear that follows the bus; caught = inside it. After the first test: [decisions-storm.md](decisions-storm.md)
+
 **Not taken over:** only more and denser trouble for ever, and starting from the first shift again each time (we have stages).

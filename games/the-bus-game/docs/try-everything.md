@@ -1,6 +1,6 @@
 # Try everything in 20 minutes
 
-This is `test/bus-all-together`, all parts of the bus in one version. Nobody has played it in Studio yet: it has only been checked by tests, by simulated crews and in pictures made outside Studio.
+This is `test/bus-all-together`, all parts of the bus in one version. It runs in Studio without errors, alone and with two players, and tests, simulated crews and pictures have checked it. No person has played it yet: whether it is fun is what this test is for.
 
 **Start:** open `build/the-bus-game.rbxl`, press Play (F5). **F2** opens the Tester panel, a click on a button does it at once. The names in **bold** below are its buttons, with the line they stand in. You play alone; *Crew: Add bot* gives you a friend.
 
@@ -24,6 +24,8 @@ This is `test/bus-all-together`, all parts of the bus in one version. Nobody has
 | Do this | You should see |
 |---|---|
 | *Trip* **18 fuse**, sit at the wheel, look at the panel beside it | The view leans in; the road stays in sight |
+| *Trip* **1**, look at the same panel | Every switch is there already, paler and without its light: they start to work on later trips |
+| Move your view about, stand, drive, steer left and right, honk | Your own paws lie on the wheel and let go of it properly. No bare arms, no legs that are not yours |
 | Turn on the heating of three rows, then one more | The seats glow. The fourth blows the fuse and it is dark. The fuse box is on the back wall, between the round hatch and the cocoa machine |
 | *Panel* **Fake at the panel** | A fake runs to the switches, bent over |
 | *Red button* **Seats**, **Horn**, **Colors**, **Sneeze** | Four silly things |
