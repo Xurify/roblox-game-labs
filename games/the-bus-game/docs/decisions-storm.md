@@ -24,10 +24,26 @@ Then, about weather first and the bear on the big trips: "Wait, this is kinda a 
 |---|---|---|
 | 5 | wheels | behind the roofs, it lifts its head |
 | 10 | boat | it wades. Its paws make the big waves |
-| 15 | submarine | it stays above, a cloud does not dive. Its two eyes shine down through the water and search, and a soft paw reaches in. Turn the lights off and it loses you |
+| 15 | submarine | it dips its head and one paw into the water. Its two eyes shine down and search. Turn the lights off and it loses you |
 | 20 | blimp | we are as high as its face. It is the biggest here, and we fly into it |
 
 Under water the eyes come from above and are wide apart, so that nobody takes them for the Lantern Fish. Turning off the lights is the same answer to both: learned once, used twice.
+
+![Submarine](pictures/storm/submarine.jpg)
+![Blimp](pictures/storm/blimp.jpg)
+
+**How the player learns that the storm is a bear** (the owner asked). No text, no message, and the game never says "bear" first. It builds up over five trips, always where the driver is looking:
+
+| Trip | What happens |
+|---|---|
+| 1 | Two warm lights in the mirror, far back. They could be another car |
+| 2 | The lights are higher than the roofs |
+| 3 | The lights **blink**. A kid: "That car is very big" |
+| 4 | The bus stops at a house, the storm stops too. It waits |
+| 5 | The reveal, about 6 s on a straight road where driving cannot go wrong: the wind stops, it is quiet, the two lights rise in the mirror, ears come out of the cloud over the roofs, it blinks once. Then the wind is back. The kids run to the back window |
+| after | On the storm board above the windscreen the small grey cloud has ears from now on |
+
+Everybody in the crew sees it at the same moment, also who stands at the back. Whoever starts on a later stage gets the reveal on their first big trip.
 
 **Its story.** It is the storm of a year ago and it is afraid of the dark. It picks up whatever has a light or was left behind: lamps, houses with a lit window, the second bus. That is why it follows us, the brightest thing on the road. At trip 20 the crew leaves it a lamp of its own.
 
