@@ -41,10 +41,12 @@ local TO_LAB = {
 	{ 1.9779984951, -2.428592205, 0.4505937099 },
 	{ 0.0259040371, 0.7827717662, -0.808675766 },
 }
+-- the lamps of the bus are warm: little blue is left of a cap
+local LAMPS: { [string]: { Row } } = { lamps = { { 1, 0, 0 }, { 0, 0.78, 0 }, { 0, 0, 0.5 } } }
 -- how far apart two colours are for the worst eye (OKLab; 0.02 is just to be seen side by side)
-local function apart(a: string, b: string): number
+local function apart(a: string, b: string, eyes: { [string]: { Row } }?): number
 	local least = math.huge
-	for _, eye in EYES do
+	for _, eye in eyes or EYES do
 		local at = {}
 		for i, hex in { a, b } do
 			local seen = times(eye, linear(hex))
@@ -88,7 +90,12 @@ return function(t: any)
 			for b, y in Town.HOMES do
 				if a < b then
 					local d = apart(x.colour, y.colour)
-					t.ok(d >= 0.05, `{a} and {b}: {d}`)
+					t.ok(d >= 0.085, `{a} and {b}, weak eyes: {d}`)
+					-- side by side at a glance: 90 and 35, 41 and 84, 58 and 63 had less than 0.11
+					d = apart(x.colour, y.colour, { all = EYES.all })
+					t.ok(d >= 0.13, `{x.number} and {y.number} by day: {d}`)
+					d = apart(x.colour, y.colour, LAMPS)
+					t.ok(d >= 0.11, `{x.number} and {y.number} under the lamps: {d}`)
 				end
 			end
 		end

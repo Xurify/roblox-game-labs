@@ -500,6 +500,8 @@ local function arrive()
 		return
 	end
 	entering = true
+	-- at once: what holds us inside the hall (Solid) must let go before the server sets us down in the yard
+	me:SetAttribute("Yard", true)
 	if early then
 		early:hide("title")
 	end
@@ -533,7 +535,6 @@ local function arrive()
 		end
 		Ride.playing = false
 		Ride.view(true)
-		me:SetAttribute("Yard", true)
 		Ride.yard, (Signs :: any).yard = true, true
 		yard:show(true)
 		moment("enter", { cut = true })
@@ -566,6 +567,7 @@ local function board(from: number)
 			Hands.free(true)
 		end)
 	else
+		me:SetAttribute("Yard", nil)
 		ready_()
 		start()
 	end

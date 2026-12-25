@@ -3,6 +3,7 @@
 --[[ Things of the small stories: what is handed over, what is left behind and stays in the bus, and the photographs at Lou's.
   Things.get(name) -> Model?     may wait until it is carved. Its foot (or the point it hangs from) is its pivot
   Things.photo(id, words) -> Model?     a photograph with its caption, 2 wide, its back at the pivot, looks along +Z ]]
+local Keeps = require(script.Parent.Parent.Cosy.Keeps)
 local Craft = require(script.Parent.Parent.Places.Kit.Craft)
 local Gifts = require(script.Parent.Gifts)
 local DarkHouse = require(script.Parent.Parent.Places.Kit.DarkHouse)
@@ -52,15 +53,6 @@ local function lampLight(at: Vector3, color: Color3, range: number, power: numbe
 	end
 end
 
--- crayon on paper: a sheet with a strip of tape, and round spots of colour on it
-local function paper(b: B, wide: number, high: number)
-	b:box(v3(wide, high, 0.05), 0.015, cf(0, 0, -0.005), c(255, 250, 236))
-	b:box(v3(0.5, 0.17, 0.03), 0.01, cf(-wide * 0.3, high / 2 - 0.02, -0.04) * ang(0, 0, 0.14), c(244, 206, 120))
-	b:box(v3(0.5, 0.17, 0.03), 0.01, cf(wide * 0.3, high / 2 - 0.01, -0.04) * ang(0, 0, -0.1), c(244, 206, 120))
-end
-local function flat(b: B, x: number, y: number, r: number, col: Color3, out: number?)
-	b:blob(v3(r * 2, r * 2, 0.05), 2, cf(x, y, -(out or 0.05)), col)
-end
 -- the bowl of air of the Kyutis (Folk/Bowl), as it lies on a lap
 local function bowl(b: B)
 	b:lathe(
@@ -342,97 +334,6 @@ local MAKE: { [string]: { Piece } } = {
 					local p, q = strip[i], strip[i + 1]
 					b:box(v3(0.05, 0.3, (q - p).Magnitude + 0.05), 0.02, CFrame.lookAt((p + q) / 2, q), CORAL)
 				end
-			end,
-		},
-	},
-	-- what the Kyutis have drawn: six at one table, one with long ears, and an empty chair. Its back is the pivot, it looks along -Z
-	family = {
-		{
-			key = "soft",
-			make = function(b)
-				paper(b, 2.5, 1.7)
-				local FINS = c(158, 128, 206)
-				local function head(x: number, y: number, r: number, col: Color3, ears: boolean?)
-					flat(b, x, y, r, col)
-					if ears then
-						for _, e in { -1, 1 } do
-							b:box(
-								v3(0.075, 0.3, 0.03),
-								0.02,
-								cf(x + e * 0.055, y + 0.22, -0.05) * ang(0, 0, -e * 0.16),
-								col
-							)
-						end
-					else
-						b:box(v3(0.07, 0.12, 0.03), 0.02, cf(x, y + r + 0.02, -0.05) * ang(0, 0, 0.3), col)
-					end
-					for _, e in { -1, 1 } do
-						flat(b, x + e * r * 0.4, y + r * 0.1, 0.02, INK, 0.075)
-					end
-				end
-				-- behind the table: father, mother and the four, from big to small
-				head(-0.92, 0.2, 0.2, c(126, 104, 178))
-				head(-0.5, 0.18, 0.18, FINS)
-				head(-0.12, 0.04, 0.14, FINS)
-				head(0.2, 0.04, 0.14, c(226, 192, 148), true)
-				head(0.5, 0, 0.125, FINS)
-				head(0.77, -0.04, 0.1, c(186, 160, 222))
-				b:box(v3(2.1, 0.1, 0.03), 0.02, cf(-0.02, -0.22, -0.045), WOOD)
-				for _, x in { -0.9, 0.86 } do
-					b:box(v3(0.08, 0.4, 0.03), 0.02, cf(x, -0.44, -0.045), WOOD)
-				end
-				for i = 0, 5 do
-					flat(b, -0.8 + i * 0.31, -0.15, 0.06, if i % 2 == 0 then CORAL else TEAL, 0.07)
-				end
-				-- in front of it a chair, with nobody on it
-				b:box(v3(0.3, 0.06, 0.03), 0.02, cf(0.18, -0.46, -0.075), WOOL)
-				for _, e in { -1, 1 } do
-					b:box(v3(0.05, 0.22, 0.03), 0.015, cf(0.18 + e * 0.12, -0.58, -0.075), WOOL)
-				end
-				b:box(v3(0.05, 0.34, 0.03), 0.015, cf(0.32, -0.3, -0.075), WOOL)
-				b:tube(
-					Mesh.curve(
-						{ v3(0.82, 0.62, -0.05), v3(1, 0.7, -0.05), v3(0.94, 0.52, -0.05), v3(0.82, 0.62, -0.05) },
-						4
-					),
-					0.03,
-					6,
-					WOOL
-				)
-			end,
-		},
-	},
-	-- what Greta has drawn: the ship over a road, and two who look up at it
-	ship = {
-		{
-			key = "soft",
-			make = function(b)
-				paper(b, 2, 1.6)
-				b:blob(v3(1.1, 0.34, 0.05), 2, cf(0.08, 0.3, -0.05), c(126, 176, 188))
-				b:blob(v3(0.5, 0.42, 0.05), 2, cf(0.08, 0.46, -0.045), c(206, 232, 236))
-				flat(b, 0.08, 0.46, 0.1, c(186, 160, 222), 0.075)
-				for i = -1, 1 do
-					flat(b, 0.08 + i * 0.32, 0.27, 0.05, WOOL, 0.08)
-				end
-				b:box(v3(1.7, 0.08, 0.03), 0.02, cf(0, -0.56, -0.045), c(120, 118, 132))
-				-- one with prickles and glasses, one in a raincoat
-				for i = 0, 6 do
-					local a = i / 6 * pi
-					b:box(
-						v3(0.04, 0.12, 0.03),
-						0.012,
-						cf(-0.44 + cos(a) * 0.15, -0.26 + sin(a) * 0.15, -0.05) * ang(0, 0, a - pi / 2),
-						WOOD
-					)
-				end
-				flat(b, -0.44, -0.26, 0.13, c(236, 206, 168))
-				for _, e in { -1, 1 } do
-					flat(b, -0.44 + e * 0.055, -0.24, 0.045, INK, 0.075)
-					flat(b, -0.44 + e * 0.055, -0.24, 0.028, CREAM, 0.085)
-				end
-				flat(b, -0.1, -0.24, 0.14, WOOL)
-				b:box(v3(0.26, 0.24, 0.03), 0.03, cf(-0.1, -0.42, -0.045), WOOL)
-				b:box(v3(0.2, 0.18, 0.03), 0.03, cf(-0.44, -0.43, -0.045), TEAL)
 			end,
 		},
 	},
@@ -901,8 +802,17 @@ local function assemble(name: string, list: { MeshPart }, at: CFrame?): Model?
 	m.WorldPivot = CFrame.identity
 	return m
 end
+-- what kids of the story have drawn, on paper like everything they draw (Cosy/Draw): who, what, how wide. It looks along -Z
+local PAGES: { [string]: { any } } = {
+	family = { "kid_56", "table", 2.5 },
+	ship = { "kid_51", "ship", 2.1 },
+}
 -- at: where it lies beside its pivot, for somebody who holds it in front of a round belly
 function Things.get(name: string, at: CFrame?): Model?
+	local page = PAGES[name]
+	if page then
+		return Keeps.story(page[1], page[2], page[3])
+	end
 	local pieces = MAKE[name]
 	return if pieces then assemble(name, carve(name, pieces), at) else nil
 end

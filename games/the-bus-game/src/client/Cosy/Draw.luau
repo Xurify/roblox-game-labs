@@ -35,7 +35,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 4,
 		skill = 1,
 		at = { -10, 2, 1.2, -0.05 },
-		a = "934A5D",
+		a = "8E5164",
 		b = "F2A93C",
 		l = "74313F",
 	},
@@ -45,7 +45,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 0.7,
 		skill = 2,
 		at = { 9, 8, 0.82, 0 },
-		a = "46B67A",
+		a = "11BB74",
 		b = "C98B4A",
 		l = "4A4A48",
 		sx = 1.1,
@@ -57,7 +57,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1.6,
 		skill = 1,
 		at = { 6, 4, 0.88, 0.02 },
-		a = "C994C4",
+		a = "BF99BE",
 		b = "8E6BC4",
 		l = "C2458C",
 		extra = "hearts",
@@ -68,7 +68,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 0.8,
 		skill = 1,
 		at = { 45, 39, 0.48, 0 },
-		a = "BFBCFB",
+		a = "75C8FB",
 		b = "8FA6B8",
 		l = "5A5550",
 	},
@@ -78,7 +78,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1.3,
 		skill = 2,
 		at = { 7, 8, 0.86, 0 },
-		a = "336599",
+		a = "1F4455",
 		b = "F4E08A",
 		l = "EFE6FA",
 		paper = "33294F",
@@ -90,7 +90,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 0,
 		skill = 3,
 		at = { 8, 8, 0.84, 0 },
-		a = "654E14",
+		a = "5E4E10",
 		b = "8C6A4F",
 		l = "3B2F28",
 		paper = "F3EFE2",
@@ -102,7 +102,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 2,
 		skill = 1,
 		at = { 6, 6, 0.88, 0 },
-		a = "9B87F0",
+		a = "7C83FB",
 		b = "8CC7D6",
 		l = "2F6F8C",
 	},
@@ -112,7 +112,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1,
 		skill = 1,
 		at = { 6, 6, 0.88, 0 },
-		a = "3A9568",
+		a = "758868",
 		b = "A8C957",
 		l = "23604F",
 		sx = 0.95,
@@ -124,7 +124,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 4,
 		skill = 0,
 		at = { 8, 6, 0.86, 0 },
-		a = "C75C07",
+		a = "C65A0D",
 		b = "F6C945",
 		l = "D9661F",
 	},
@@ -134,7 +134,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1,
 		skill = 1,
 		at = { 7, 8, 0.84, 0 },
-		a = "EBC12A",
+		a = "F9C213",
 		b = "6FC0CF",
 		l = "D98F1E",
 		paper = "DFF1F2",
@@ -146,7 +146,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1,
 		skill = 1,
 		at = { 7, 7, 0.86, 0 },
-		a = "7DD9BB",
+		a = "A3D296",
 		b = "F29C8B",
 		l = "2A8C84",
 		round = true,
@@ -157,7 +157,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1.2,
 		skill = 1,
 		at = { 7, 8, 0.86, 0 },
-		a = "7C5CD3",
+		a = "7E46DD",
 		b = "7C5CD3",
 		l = "6546BE",
 		sx = 1.08,
@@ -170,7 +170,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 1.6,
 		skill = 1,
 		at = { 7, 7, 0.86, 0 },
-		a = "89185D",
+		a = "8E0880",
 		b = "F0B24E",
 		l = "5E2E57",
 		paper = "F6E3D2",
@@ -183,7 +183,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 0.8,
 		skill = 2,
 		at = { 12, 4, 0.84, -0.13 },
-		a = "374093",
+		a = "3847AC",
 		b = "F4CF3E",
 		l = "23262E",
 		extra = "speed",
@@ -194,7 +194,7 @@ local HANDS: { [string]: Hand } = {
 		wob = 2.4,
 		skill = 1,
 		at = { 7, 7, 0.86, 0.03 },
-		a = "A977B0",
+		a = "B263B9",
 		b = "7E9B4B",
 		l = "6B3F1C",
 		sx = 0.86,
@@ -562,6 +562,25 @@ local EARS: { [string]: (Page, number, number, number, Col, Col?) -> () } = {
 	hare = function(p, x, y, r, c, l)
 		p:shape(ell(x - r * 0.42, y - r * 1.55, r * 0.24, r * 0.85, 14), c, l, 0.7)
 		p:shape(ell(x + r * 0.42, y - r * 1.55, r * 0.24, r * 0.85, 14), c, l, 0.7)
+	end,
+	-- one soft fin on top that leans back, and two small ones at the cheeks
+	shark = function(p, x, y, r, c, l)
+		p:shape({
+			{ x - r * 0.5, y - r * 0.7 },
+			{ x - r * 0.22, y - r * 1.25 },
+			{ x + r * 0.2, y - r * 1.5 },
+			{ x + r * 0.42, y - r * 1.42 },
+			{ x + r * 0.34, y - r * 1.1 },
+			{ x + r * 0.46, y - r * 0.7 },
+		}, c, l, 0.7)
+		for _, s in { -1, 1 } do
+			p:shape(
+				{ { x + s * r * 0.8, y }, { x + s * r * 1.45, y + r * 0.5 }, { x + s * r * 0.8, y + r * 0.55 } },
+				c,
+				l,
+				0.7
+			)
+		end
 	end,
 	fox = function(p, x, y, r, c, l)
 		for _, s in { -1, 1 } do
@@ -1048,6 +1067,75 @@ function TOPIC.believed(p, o, a, b)
 	p:head(88, 56, 6, o.kind)
 	p:line({ { 88, 62 }, { 88, 70 } })
 	p:line({ { 0, 71 }, { 100, 71 } }, hex("7E9B4B"), false, 0.8)
+end
+
+-- Two pictures of the story (client/Stories). Lana's: everybody at one table, paw in paw, with a wide smile, and a chair nobody
+-- sits on yet. She is the one with the ears
+function TOPIC.table(p, _, a, b)
+	local list: { any } = {
+		{ 11, 30, 10, "shark" },
+		{ 30, 27, 10.5, "shark" },
+		{ 48, 35, 7.5, "shark" },
+		{ 63, 35, 7.5, "hare" },
+		{ 78, 36, 7.5, "shark" },
+		{ 92, 41, 6, "shark" },
+	}
+	for i, q in list do
+		local x: number, y: number, r: number = q[1], q[2], q[3]
+		p:shape(
+			{ { x - r * 0.5, y + r }, { x + r * 0.5, y + r }, { x + r * 0.8, 58 }, { x - r * 0.8, 58 } },
+			if i % 2 == 1 then a else b
+		)
+		local next_: any = list[i + 1]
+		if next_ then
+			p:line({ { x + r * 0.7, 51 }, { (x + next_[1]) / 2, 54 }, { next_[1] - next_[3] * 0.7, 51 } })
+		end
+	end
+	for _, q in list do
+		p:head(q[1], q[2], q[3], q[4])
+		p:line({
+			{ q[1] - q[3] * 0.5, q[2] + q[3] * 0.36 },
+			{ q[1], q[2] + q[3] * 0.62 },
+			{ q[1] + q[3] * 0.5, q[2] + q[3] * 0.36 },
+		}, DARK, false, 0.4)
+	end
+	p:shape(p:box(2, 56, 96, 6), hex("B8743A"))
+	for i = 0, 6 do
+		p:shape(ell(10 + i * 13.4, 56, 4.4, 1.9, 12), hex("FFF6DC"), nil, 0.5)
+	end
+	for _, x in { 8, 90 } do
+		p:line({ { x, 62 }, { x, 77 } }, hex("B8743A"), false, 1.2)
+	end
+	local chair = hex("E9B44C")
+	p:line({ { 56, 64 }, { 56, 78 } }, chair)
+	p:line({ { 56, 70 }, { 45, 70 }, { 45, 78 } }, chair)
+	p:sun(90, 11, 5, hex("F2C14A"))
+end
+-- Greta's: the ship over the road, herself with her glasses, and one of the crew who saw it too
+function TOPIC.ship(p, o, a, b)
+	p:shape(ell(56, 17, 9, 9, 18), hex("CFE8EC"))
+	p:shape(ell(56, 15, 4, 4, 14), hex("BAA0DE"), nil, 0.6)
+	p:shape(ell(56, 23, 26, 7, 24), hex("7EB0BC"))
+	for i = -2, 2 do
+		p:shape(ell(56 + i * 9, 24, 2, 2, 10), hex("F6CF3E"), nil, 0.5)
+	end
+	for _, x in { 46, 66 } do
+		p:line({ { x, 32 }, { x + (x - 56) * 0.5, 41 } }, hex("F6CF3E"), false, 0.6)
+	end
+	for _, q in { { 8, 10 }, { 22, 22 }, { 92, 8 }, { 90, 34 } } do
+		p:line({ { q[1] - 2, q[2] }, { q[1] + 2, q[2] } }, b, false, 0.6)
+		p:line({ { q[1], q[2] - 2 }, { q[1], q[2] + 2 } }, b, false, 0.6)
+	end
+	p:shape({ { 18, 58 }, { 30, 58 }, { 34, 72 }, { 14, 72 } }, a)
+	p:head(24, 49, 9, o.kind)
+	for _, s in { -1, 1 } do
+		p:line(ell(24 + s * 3.6, 48.5, 2.9, 2.9, 12), DARK, true, 0.4)
+	end
+	p:line({ { 31, 60 }, { 40, 50 } })
+	p:shape({ { 72, 56 }, { 88, 56 }, { 92, 73 }, { 68, 73 } }, hex("F6C22E"))
+	p:beast(80, 46, 10, if o.art then o.art.animals[1] else nil)
+	p:line({ { 71, 60 }, { 62, 50 } })
+	p:line({ { 0, 74 }, { 100, 74 } }, hex("7A7684"), false, 0.8)
 end
 
 function Draw.hand(o: any): Hand

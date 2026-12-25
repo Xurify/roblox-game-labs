@@ -272,31 +272,6 @@ local function bench(): Carve.Builder
 	return b
 end
 
--- little flags from house to lamp
-local function flags(): Carve.Builder
-	local b = Mesh.new()
-	local cols = { c(222, 82, 62), c(250, 228, 186), c(240, 180, 72), c(94, 152, 156), c(214, 132, 152) }
-	local function rope(x: number): number
-		return -3 * (1 - (x / 23) ^ 2)
-	end
-	local pts = {}
-	for i = 0, 16 do
-		local x = -23 + i / 16 * 46
-		pts[i + 1] = v3(x, rope(x), 0)
-	end
-	b:tube(pts, 0.07, 4, c(240, 220, 190))
-	for i = 0, 20 do
-		local x = -21.5 + i * 2.15
-		local y, col = rope(x), cols[i % 5 + 1]
-		local z = sin(i * 1.7) * 0.25
-		local p, q, r =
-			b:vert(v3(x - 0.85, y, 0), col), b:vert(v3(x + 0.85, y, 0), col), b:vert(v3(x, y - 2, z), tone(col, 1.1))
-		b:tri(p, r, q)
-		b:tri(p, q, r)
-	end
-	return b
-end
-
 local function birds(): Carve.Builder
 	local b = Mesh.new()
 	for i = -4, 4 do
@@ -568,19 +543,6 @@ local function washing(t: Put, along: number)
 	})
 	t.put(kit.poplar1, cf(-22, LOW, 0), 1.06, nil, { wide = 4, along = along })
 end
-local function bunting(t: Put, along: number)
-	local phase = t.rng:NextNumber(0, 6)
-	t.put(kit.flags, cf(2, 30, 0), nil, nil, {
-		wide = 22,
-		along = along,
-		move = function(ahead: number, time: number): CFrame
-			local wild = Look.gloom
-			local rush = math.exp(-((ahead + 6) / 22) ^ 2) * 0.3
-			return ang(sin(time * (1.1 + wild * 6) + phase) * (0.06 + wild * 0.34) + rush - wild * 0.6, 0, 0)
-		end,
-	})
-	t.put(kit.poplar1, cf(-22, LOW, 0), 1.06, nil, { wide = 4, along = along })
-end
 local function plant(t: Put, name: string, x: number, along: number, scale: number?, wide: number?)
 	t.put(kit[name], cf(x, LOW, 0) * ang(0, t.rng:NextNumber(0, 6), 0), scale, nil, { wide = wide or 6, along = along })
 end
@@ -617,7 +579,7 @@ local function program(t: Put)
 			along += w + rng:NextNumber(4, 7)
 		end
 		washing(t, -40)
-		bunting(t, 60)
+		washing(t, 60)
 		trees(-110, 110, 66)
 	elseif what == "homes" then
 		for i = 0, 3 do
@@ -642,7 +604,7 @@ local function program(t: Put)
 		home(t, n + 1, 0, 74, 0)
 		home(t, n + 2, 46, 30, -0.35)
 		t.put(kit.cart, cf(33, WALK, 0) * ang(0, 0.7, 0), nil, nil, { wide = 4, along = -24 })
-		bunting(t, 20)
+		washing(t, 20)
 		plant(t, "poplar2", 27, -80)
 		plant(t, "poplar1", 27, 80)
 		trees(-108, -70, 40)
@@ -1232,7 +1194,6 @@ local land: Types.Land = {
 			finish("letterbox", letterbox())
 			finish("churns", churns())
 			finish("bench", bench())
-			finish("flags", flags())
 			finish("birds", birds(), nil, 300)
 		end)
 		job(function()

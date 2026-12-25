@@ -196,6 +196,9 @@ Word rules used throughout:
 | act_water_bonnet | prompt | bucket by steaming hood | Cool engine |
 | act_storm_pull | prompt | kid outside during storm | Pull in |
 | act_rope_pull | prompt | crew member left outside | Pull rope |
+| act_hatch_open | prompt | round door at the back, shut | Open hatch |
+| act_hatch_shut | prompt | round door at the back, open | Close hatch |
+| act_rope_throw | prompt | a kid runs after the bus, hatch open | Throw rope |
 | act_window_shut | prompt | open window | Close window |
 | act_lever_boat | prompt | boat lever | Switch to boat |
 | act_lever_sub | prompt | submarine lever | Dive |
@@ -535,6 +538,7 @@ Word rules used throughout:
 | urg_stop_wait | urgent | last 20 s before the bus honks at a stop, kids still outside | Kids board without card check |
 | urg_leaving | urgent | horn at a stop, whoever is still outside | Bus is leaving |
 | urg_leak | urgent | leak in boat or submarine | Water leak |
+| urg_late | urgent | a kid runs after the bus | Kid behind us |
 | urg_windows | urgent | windows open before or under water | Shut windows |
 | urg_lights | urgent | the Lantern Fish is looking for light | Lights off |
 | urg_aloft | urgent | kid floating under the ceiling | Pull kid down |
@@ -892,6 +896,19 @@ Word rules used throughout:
 | k_stm_06 | kid | pulled aboard during storm wave | I was holding onto the mailbox. |
 | k_stm_07 | kid | pulled aboard during storm wave | My socks are squishing, listen. |
 | k_stm_08 | kid | pulled aboard during storm wave | Wait, did my lunchbox get in? |
+
+### Missed the bus, comes in at the back (8)
+
+| id | who | when | line |
+|---|---|---|---|
+| k_late_01 | kid | runs after the bus, knocks at the back | Hey! Wait for me! |
+| k_late_02 | kid | runs after the bus, knocks at the back | I'm still back here! |
+| k_late_03 | kid | runs after the bus, knocks at the back | Don't go, I'm coming! |
+| k_late_04 | kid | runs after the bus, knocks at the back | Open the round door, please! |
+| k_late_05 | kid | too slow, waits at the next stop | Okay. I'll walk to the next stop. |
+| k_late_06 | kid | too slow, waits at the next stop | My legs are done. Next stop, then. |
+| k_late_07 | kid | pulled in at the back | I tied my shoes. Then you left. |
+| k_late_08 | kid | pulled in at the back | That was so fast. Thank you! |
 
 ### First time on water (8)
 

@@ -562,32 +562,6 @@ function Hall.left(s: Set)
 	end
 end
 
--- a row of flags from rib to rib
-function Hall.flags(s: Set)
-	s:put("soft", function(b)
-		for k, z in { -44, -11, 22 } do
-			local a, d = v3(X0 + 1.4, 22, z), v3(X1 - 1.4, 22, z)
-			local n = 34
-			local function at(t: number): Vector3
-				return a:Lerp(d, t) + v3(0, 5 * (1 - 4 * t * (1 - t)), 0)
-			end
-			local path = {}
-			for i = 0, 24 do
-				path[i + 1] = at(i / 24)
-			end
-			b:tube(path, 0.06, 4, CREAM)
-			for i = 0, n - 1 do
-				local p, q = at((i + 0.1) / n), at((i + 0.9) / n)
-				local tip = (p + q) / 2 + v3(0, -2, (hash(i, k) - 0.5) * 0.5)
-				local col = vary(({ CORAL, CREAM, TEAL, GOLD })[1 + (i + k) % 4], 0.9 + hash(k, i) * 0.16)
-				local i1, i2, i3 = b:vert(p, col), b:vert(q, col), b:vert(tip, vary(col, 0.9))
-				b:tri(i1, i2, i3)
-				b:tri(i1, i3, i2)
-			end
-		end
-	end, nil, { low = 1, high = 1, under = 0, grain = 0.03 })
-end
-
 -- strings of bulbs: one along the parts, one over the way in
 function Hall.bulbs(s: Set)
 	local lines = {}
@@ -640,7 +614,6 @@ function Hall.carve(s: Set)
 	Hall.walls(s)
 	Hall.roof(s)
 	Hall.left(s)
-	Hall.flags(s)
 	Hall.bulbs(s)
 	Hall.outside(s)
 	-- over the two gates

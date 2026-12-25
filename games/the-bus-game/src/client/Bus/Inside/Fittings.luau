@@ -109,7 +109,7 @@ local function pleats(fine: boolean): Mesh.Builder
 			local wave = sin(k * pi * 11 + sin(t * 3) * 0.3)
 			local deep = 0.1 + t * 0.07
 			local tone = 0.66 + 0.34 * (0.5 - 0.5 * wave)
-			local col = if j == rows then C.mustard elseif fine then C.cream else Color3.new(1, 1, 1)
+			local col = if j == rows then C.honey:Lerp(C.cream, 0.45) elseif fine then C.cream else Color3.new(1, 1, 1)
 			ids[j][i] = b:vert(
 				v3((k - 0.5) * 2.7, -t * 4.95 + sin(k * 34) * 0.02 * t, wave * deep),
 				Color3.new(col.R * tone, col.G * tone, col.B * tone)

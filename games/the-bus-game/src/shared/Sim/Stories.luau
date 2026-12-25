@@ -788,6 +788,7 @@ function Stories.piece(H: any): any
 		self.plan.town = {
 			sill = if self.choice == "back" and nika < 6 then 2 else 1,
 			lamp = (self.stories.lana or 0) >= 5 or nil,
+			away = if (self.stories.benno or 0) == 0 then "kid_58" else nil,
 		}
 		self.gossip = nil
 		-- those who stayed ride along on every second trip. With a cake or stairs there is no room for them

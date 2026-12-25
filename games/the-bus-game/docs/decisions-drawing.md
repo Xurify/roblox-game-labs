@@ -13,7 +13,7 @@ Nothing here has been seen, heard or played in Studio. The pictures are made by 
 | From trip 2 on, at most two kids a trip, a second one in 60 % of trips, never in the first minute, never while a danger, the storm wave, a chase or the lever is on | **Owner**, the 60 % is ours | spec | |
 | It asks after 6 calm seconds on the road, in the quiet stretch after 1.5 | The foggy windows of the quiet stretch are where one draws with a finger. Asking is no alarm: no ring, no mood, not counted as open work | Guess | the quiet stretch was meant to have nothing new in it. If it feels like a job there, set `DRAW_LULL` to 99 |
 | It breathes on the glass itself when the window is not foggy | Otherwise only the quiet stretch would have it | Guess | |
-| It stands up on its seat and hops, one stroke with each hop, then looks round at you | The sill is one stud above the cap of a seated kid (measured): sitting, it could not reach the glass | seen in pictures | it may look wild. `Sketch.pose`, "asks" |
+| It stands up on its seat (since 2026-12-25 on its school bag, and hops much lower: `decisions-folk.md`) and hops, one stroke with each hop, then looks round at you | The sill is one stud above the cap of a seated kid (measured): sitting, it could not reach the glass | seen in pictures | it may look wild. `Sketch.pose`, "asks" |
 | It waits 45 s of road; stops do not count | Alone you cannot leave the wheel for long. While the bus stands you can bring the case | Measured: one alone answers about as many as two | |
 | Ignored it sits down again, `r.bored = true`, nothing else | **Owner** | spec | nobody uses `bored` yet: see "What the merge has to connect" |
 | Only a kid that still rides on after the next stop is asked for | It should have time to finish | spec | |

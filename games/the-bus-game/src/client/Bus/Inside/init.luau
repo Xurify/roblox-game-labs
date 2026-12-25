@@ -7,7 +7,8 @@
   inside:switch(on)       the light switch: all lamps
   inside:curtain(n, k)    0 aside, 1 drawn
   inside:mug(n, k)        0 no mug under tap n, above 0 one stands there, 1 full
-  inside:lever(k)         0 wheels, 0.5 boat, 1 dive
+  inside:lever(water, k?, to?)   the lever points at the toy of this water; k = so far it has been pulled towards `to` (Toys)
+  inside:cover(on, from?) the cloth over the lever; from = where the one stands who pulls it off
   inside:burn(k)          the cocoa machine burns
   inside:lid(k, n)        Lost and Found: how far open, how many live in it (they look out by themselves)
   inside:benches(open)    seat numbers that can be used (BusPlan.open). The others are folded up
@@ -35,6 +36,7 @@ local Carve = require(client.Road.Kit.Carve)
 local Art = require(script.Art)
 local Benches = require(script.Benches)
 local Fittings = require(script.Fittings)
+local Wainscot = require(script.Wainscot)
 local Galley = require(script.Galley)
 local Cab = require(script.Cab)
 local Clutter = require(script.Clutter)
@@ -43,6 +45,7 @@ local Medicine = require(script.Medicine)
 local Rack = require(script.Rack)
 local Switches = require(script.Switches)
 local Mess = require(script.Mess)
+local Toys = require(script.Toys)
 
 local Inside = {}
 Inside.__index = Inside
@@ -56,6 +59,7 @@ type Self = typeof(setmetatable(
 		model: Model,
 		bench: { Benches.Bench },
 		tulips: { Fittings.Lamp },
+		edges: { BasePart }, -- the soft light and the reading light that belong to each of them
 		drapes: { Fittings.Curtain },
 		cloth: (boolean) -> (),
 		hangs: { Fittings.Hang },
@@ -105,6 +109,7 @@ type Self = typeof(setmetatable(
 
 local WARM = Color3.fromRGB(255, 190, 118)
 local HONEY = Color3.fromRGB(255, 174, 92)
+local SNUG = Color3.fromRGB(176, 104, 44) -- the same on a glowing surface, which comes out brighter than its colour
 
 function Inside.new(parent: Instance): Self
 	local model = Instance.new("Model")
@@ -119,6 +124,10 @@ function Inside.new(parent: Instance): Self
 		end,
 		function()
 			got.tulips = Fittings.lamps(model)
+		end,
+		function()
+			Wainscot.build(model)
+			got.edges = Wainscot.lights(model)
 		end,
 		function()
 			got.drapes, got.cloth = Fittings.curtains(model)
@@ -224,6 +233,7 @@ function Inside.new(parent: Instance): Self
 		model = model,
 		bench = got.bench,
 		tulips = got.tulips,
+		edges = got.edges or {},
 		drapes = got.drapes,
 		cloth = got.cloth,
 		hangs = hangs,
@@ -298,8 +308,15 @@ end
 function Inside.cocoaCharge(self: Self, cups: number, most: number)
 	Galley.setCharge(self.machine, cups, most)
 end
-function Inside.lever(self: Self, k: number)
-	self.cabin.leverWant = k
+function Inside.lever(self: Self, water: string, k: number?, to: string?)
+	if self.cabin.chest then
+		Toys.set(self.cabin.chest, water, k, to)
+	end
+end
+function Inside.cover(self: Self, on: boolean, from: Vector3?)
+	if self.cabin.chest then
+		Toys.cover(self.cabin.chest, on, from)
+	end
 end
 local burning = -1
 function Inside.burn(self: Self, k: number)
@@ -408,6 +425,11 @@ function Inside.part(self: Self, id: string, on: boolean)
 		for _, p in self.kept.corner do
 			(p :: BasePart).Parent = if on then nil else self.model
 		end
+		-- the stairs go up through the last light on the right
+		local last = self.edges[#BusPlan.LAMPS]
+		if last then
+			last.Parent = if on then nil else self.model
+		end
 	end
 end
 function Inside.tool(self: Self, name: string, on: boolean)
@@ -496,6 +518,16 @@ function Inside.step(self: Self, dt: number)
 			self:silly(nil)
 		end
 	end
+	-- whatever the lamp over it does: stutter, go dark, change its colour. A happy bus makes the lit ones warmer
+	for n, e in self.edges do
+		local l = self.tulips[n]
+		if l and l.glass then
+			local col = l.glass.Color:Lerp(SNUG, 0.6 * self.snug * l.k)
+			if e.Color ~= col then
+				e.Color, e.Material = col, l.glass.Material
+			end
+		end
+	end
 	if self.switches then
 		Switches.step(self.switches, dt, t)
 	end
@@ -525,14 +557,8 @@ function Inside.step(self: Self, dt: number)
 		table.insert(parts, c.wheel.part)
 		table.insert(frames, c.wheel.home * ang(0, 0, -self.steer * 1.5 + shiver) * c.wheel.off)
 	end
-	if c.lever then
-		c.leverK += (c.leverWant - c.leverK) * (1 - math.exp(-dt * 8))
-		table.insert(parts, c.lever.part)
-		table.insert(frames, c.lever.home * ang(-c.leverK * 1.0, 0, shiver * 2) * c.lever.off)
-		for i, p in c.icons do
-			local on = math.abs(c.leverK - (i - 1) / 2) < 0.2
-			p.Color = if on then Color3.fromRGB(196, 150, 70) else C.out
-		end
+	if c.chest then
+		Toys.step(c.chest, dt, shiver, parts, frames)
 	end
 	if c.nib then
 		table.insert(parts, c.nib.part)

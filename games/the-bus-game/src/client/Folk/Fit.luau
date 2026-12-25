@@ -44,4 +44,31 @@ function Fit.paw(fit: Belt, side: number, k: number): Vector3
 	return flat:Lerp(on + out * 0.1 + v3(side * 0.12, 0, 0), k) + v3(side * 0.1, 0.1, -0.1) * sin(k * 3.14)
 end
 
+-- how high the crown of its cap is over the ground, and how far a paw that pats it keeps from the ball on top
+function Fit.top(rig: any): (number, number)
+	local k: number = rig.capSize or 1
+	return rig.hip + rig.neck.Y + (if rig.cap then rig.cap.Y else 1.1) + 0.42 * k, 0.32 * k
+end
+-- Seated there is an arm of leather on one side and the cheek of the bench or the paws of a neighbor on the other.
+-- How far a tail has to swing back so that it stays on its own cushion. at: its joint, mid and size: the box round it
+Fit.ROOM, Fit.BEHIND = 1.08, 1.44 -- to the side, and back to where the stuffing begins
+function Fit.tail(at: Vector3, mid: Vector3, size: Vector3): number
+	local way = if mid.X >= 0 then -1 else 1
+	for i = 0, 24 do
+		local a = i / 24 * 1.5
+		local far, back = 0, 0
+		for x = -1, 1, 2 do
+			for z = -1, 1, 2 do
+				local p = mid + v3(size.X * x, 0, size.Z * z) / 2
+				far = math.max(far, math.abs(at.X + p.X * cos(a) + way * p.Z * sin(a)))
+				back = math.max(back, at.Z - way * p.X * sin(a) + p.Z * cos(a))
+			end
+		end
+		if far <= Fit.ROOM or back >= Fit.BEHIND then
+			return way * a
+		end
+	end
+	return way * 1.5
+end
+
 return Fit

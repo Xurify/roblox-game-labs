@@ -1,6 +1,6 @@
 --!strict
 --!native
---[[ Cab: the driver's corner. Dashboard, wheel, the sprung seat, the big lever with its three pictures, the radio, the log book on
+--[[ Cab: the driver's corner. Dashboard, wheel, the sprung seat, the chest with the lever and the toys (Toys), the radio, the log book on
 its chain, the light switch. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
@@ -9,6 +9,7 @@ local client = script.Parent.Parent.Parent
 local Mesh = require(client.Kit.Mesh)
 local Carve = require(client.Road.Kit.Carve)
 local Art = require(script.Parent.Art)
+local Toys = require(script.Parent.Toys)
 
 local Cab = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -19,16 +20,13 @@ local D: Vector3 = BusPlan.DRIVER.Position
 
 export type Cab = {
 	wheel: (Art.Loose & { home: CFrame })?,
-	lever: (Art.Loose & { home: CFrame })?,
-	leverK: number,
-	leverWant: number,
+	chest: Toys.Chest?,
 	needles: { { part: BasePart, home: CFrame } },
 	dial: BasePart?, -- of the radio
 	radioLight: PointLight?,
 	nib: (Art.Loose & { home: CFrame })?, -- of the switch
 	lit: number,
 	bobs: { { part: BasePart, home: CFrame, off: CFrame, phase: number, loose: number } },
-	icons: { BasePart },
 }
 
 local function with(l: Art.Loose?, home: CFrame): any
@@ -211,90 +209,6 @@ local function wheel(model: Model): any
 		Art.loose(w, model, "SteeringWheel", { smooth = 60, material = WOOD }),
 		cf(D.X, 4.05, -20.05) * ang(-0.6, 0, 0)
 	)
-end
-
--- The lever stands beside the driver. BusPlan.LEVER is its grip in the first notch.
-local function lever(model: Model): (any, { BasePart })
-	local grip: Vector3 = BusPlan.LEVER.Position
-	local pivot = v3(grip.X, 0.9, grip.Z - 0.35)
-	local s = Mesh.new()
-	-- an iron foot with a brass quarter circle, three pictures on it: wheel, waves, bubbles
-	s:box(v3(1.3, 0.24, 2.6), 0.08, cf(pivot.X, 0.12, pivot.Z), C.iron)
-	s:box(v3(0.9, 0.9, 1.0), 0.1, cf(pivot.X, 0.6, pivot.Z), C.teal)
-	for side = -1, 1, 2 do
-		local arc = {}
-		for i = 0, 14 do
-			local a = 0.25 + i / 14 * (pi - 0.5)
-			arc[i + 1] = pivot + v3(side * 0.27, sin(a) * 1.55, cos(a) * 1.55)
-		end
-		s:tube(arc, 0.1, 6, C.brass)
-		for _, i in { 1, 8, 15 } do
-			s:blob(Vector3.one * 0.26, 1, cf(arc[i]), C.old)
-		end
-		s:tube({ arc[1], pivot + v3(side * 0.27, 0.1, 0.5) }, 0.08, 6, C.brass)
-		s:tube({ arc[15], pivot + v3(side * 0.27, 0.1, -0.5) }, 0.08, 6, C.brass)
-	end
-	-- the board with the pictures, beside the lever, to be read from the seat and the aisle
-	local at = cf(pivot + v3(0.95, 1.6, 0.1)) * ang(0, pi + 0.45, 0) * ang(-0.35, 0, 0)
-	s:box(v3(0.16, 1.7, 0.16), 0.04, cf(pivot + v3(0.95, 0.75, 0.05)), C.iron)
-	s:box(v3(0.86, 2.3, 0.12), 0.06, at, C.navy)
-	s:box(v3(0.94, 2.38, 0.08), 0.06, at * cf(0, 0, 0.04), C.cream)
-	for _, y in { -1.05, 1.05 } do
-		Art.screw(s, at * cf(0, y, -0.06), 0.05)
-	end
-	local ink = C.cream
-	local p = at * cf(0, 0.66, -0.07)
-	local ring = {}
-	for i = 0, 16 do
-		ring[i + 1] = p * v3(cos(i / 8 * pi) * 0.24, sin(i / 8 * pi) * 0.24, 0)
-	end
-	s:tube(ring, 0.05, 5, ink)
-	for i = 0, 2 do
-		s:box(v3(0.42, 0.05, 0.04), 0.01, p * ang(0, 0, i * pi / 3), ink)
-	end
-	p = at * cf(0, 0, -0.07)
-	for r = 0, 1 do
-		local wave = {}
-		for i = 0, 14 do
-			wave[i + 1] = p * v3((i / 14 - 0.5) * 0.62, 0.1 - r * 0.22 + sin(i / 14 * 4 * pi) * 0.07, 0)
-		end
-		s:tube(wave, 0.04, 5, ink)
-	end
-	p = at * cf(0, -0.66, -0.07)
-	for _, q in { v3(-0.12, -0.08, 0.17), v3(0.15, 0.03, 0.12), v3(-0.03, 0.21, 0.08) } do
-		local o = {}
-		for i = 0, 12 do
-			o[i + 1] = p * v3(q.X + cos(i / 6 * pi) * q.Z, q.Y + sin(i / 6 * pi) * q.Z, 0)
-		end
-		s:tube(o, 0.035, 5, ink)
-	end
-	s:shade({ low = 0.75, high = 1.06, under = 0.2, grain = 0.05 })
-	Art.set(s, model, "LeverStand", { smooth = 50 })
-	-- a lamp beside each picture
-	local icons = {}
-	for i, y in { 0.66, 0, -0.66 } do
-		local l = Carve.part(model, Vector3.one * 0.13, at * cf(0.34, y, -0.09), C.out, Enum.Material.Neon)
-		l.Shape = Enum.PartType.Ball
-		l.CastShadow = false
-		l.Name = "ModeLamp" .. i
-		icons[i] = l :: BasePart
-	end
-	local l = Mesh.new()
-	l:lathe({ v2(0.2, -0.24), v2(0.26, -0.12), v2(0.26, 0.12), v2(0.2, 0.24) }, 12, ang(0, 0, pi / 2), C.brass)
-	l:tube({ v3(0, 0, 0), v3(0, 2.25, 0) }, function(t)
-		return 0.13 - t * 0.04
-	end, 9, C.brass)
-	l:lathe(
-		{ v2(0.11, 1.95), v2(0.17, 2.05), v2(0.2, 2.3), v2(0.25, 2.52), v2(0.2, 2.78), v2(0, 2.86) },
-		14,
-		nil,
-		C.coral
-	)
-	l:tube(Mesh.curve({ v3(0, 1.55, 0.1), v3(0, 1.9, 0.26), v3(0, 2.45, 0.32) }, 4), 0.04, 6, C.old)
-	l:shade({ low = 0.85, high = 1.08 })
-	-- leaning back at first, forward for the water
-	local home = cf(pivot) * ang(0.5, 0, 0)
-	return with(Art.loose(l, model, "Lever", { smooth = 60 }), home), icons
 end
 
 local function radio(model: Model): (BasePart, PointLight)
@@ -503,16 +417,13 @@ end
 function Cab.build(model: Model): Cab
 	local out: Cab = {
 		wheel = nil,
-		lever = nil,
-		leverK = 0,
-		leverWant = 0,
+		chest = nil,
 		needles = needles(model),
 		dial = nil,
 		radioLight = nil,
 		nib = nil,
 		lit = 1,
 		bobs = {},
-		icons = {},
 	}
 	local jobs: { () -> () } = {
 		function()
@@ -525,7 +436,7 @@ function Cab.build(model: Model): Cab
 			out.wheel = wheel(model)
 		end,
 		function()
-			out.lever, out.icons = lever(model)
+			out.chest = Toys.build(model)
 		end,
 		function()
 			out.dial, out.radioLight = radio(model)

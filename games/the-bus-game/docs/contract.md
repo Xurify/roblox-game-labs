@@ -45,7 +45,7 @@ The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past 
 ```
  z -24  front   windscreen, ROUTE strip above it (y 10.9), MIRROR (y 8.6)
  z -21.6        PANEL (x -2.8, y 4.1), the switches on the dashboard; PANEL_STAND (x -0.9, z -18.4) is where one stands for them
- z -19.4        LEVER (x -1.6), radio left of the wheel
+ z -19.4        LEVER (x -1.6), radio left of the wheel. CHEST (x -2.2 to -0.4, z -21.6 to -18.9) is the low box it stands in
  z -17.1        DRIVER (x -5.2)                      z -16  DOOR (x 9), step to the ground at x 14
  z -14.7        light switch, log book               z -12.6 broom, cloth and mop
  z -13.2        BLANKETS (x -6.4)
@@ -53,7 +53,7 @@ The bus stands still at 0,0,0 and faces -Z. Floor y = 0. **The world moves past 
  z 13 to 23     STAIRS on the right (row 5 right has no bench), LOST_BOX under them
  z 21.8         cocoa machine (x -6.4), two mugs
  z 23.2         FUSE (x -3.1, y 5.1), the fuse box on the back wall, left of the hatch; PUMP (x 3.4), for the bowls, right of it
- z 23.7         BACK_LOCK, round hatch in the middle
+ z 23.7         BACK_LOCK, round hatch in the middle, ROPE (x 3, y 5) beside it
 ```
 - **Seats** are numbers 1 to 26 (`BusPlan.SEATS`). Neighbours: 1 and 2, 3 and 4 and so on. 1 to 12 always, 13 to 18 with part `seats` (before that the cushion is folded up against its back), 19 to 26 upstairs with part `floor2`: those still stand along the walls and face the aisle. **The odd number is the window place, the even one the aisle place,** and an empty bench fills up from the window.
 - **A bench** is `BusPlan.BENCH`: middle at x ±5.9, 5.2 wide, from 1.35 before to 1.62 behind `ROW_Z`, the back up to `TOP` = 3.35. Do not make a back higher: it would hide kids (`tests/rows.spec.luau`). `BusPlan.benches()` gives the solid boxes for the server and the tests. The aisle is 6.6 wide (`AISLE_X` 3.3), between two rows 3.5 studs are free.
@@ -184,7 +184,10 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `board` | `rider: Rider, seat, how: "walk" "wave" "jump" "climb"` | gets on. `jump` = caught in the wave, `climb` = bus had to stop |
 | `miss` | `id` | nobody caught it. It runs to its own porch and waves, no harm |
 | `up` | `id, asleep` | stands up for the next stop |
-| `off` | `id, home, pay` | walks out |
+| `off` | `id, home, pay, how?` | walks out. `how = "lock"`: under water, out at the back (`Sim/Hatch`) |
+| `hatch` | `open, by?, id?` | the round door at the back. `id` = a fake did it. Job: hold `hatch` |
+| `late` | `step: "runs" "rope" "in" "left"`, `id, rider?, by?, left?` | a kid has missed the bus. Jobs: `rope`, hold `pull`. `board` comes with `how = "hatch"`. State: `hatch`, `late` |
+| `cloth` | `by?, on?` | the cloth over the lever is pulled off (`Sim/Cloth`). State: `cloth` |
 | `seat` | `id, seat, over?` | sits somewhere else now. `over` = moved over for somebody: gets up and walks there |
 | `want` | `id, want?, with?` | nil = gone, `gave` = true when it gave up |
 | `care` | `id, item, by` | the right thing |

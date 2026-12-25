@@ -99,7 +99,7 @@ return Fins.kid({
 		},
 		{
 			cloth = "plaid",
-			base = hex("E88C7A"),
+			base = hex("7D9CC2"),
 			second = hex("FFF0CF"),
 			trim = hex("FFF0CF"),
 			collar = "none",

@@ -4,7 +4,8 @@
   Pencils.COLORS                 twelve, in the order in which they lie in the case
   Pencils.nearest(hex) -> n      the pencil a kid takes for this color
   Pencils.<name>(...) -> Mesh.Builder
-     case(missing, pad)          missing = { [n] = true }: really not there; pad = false: it lies on somebody's lap
+     case(missing, pad, flat)    missing = { [n] = true }: really not there; pad = false: it lies on somebody's lap
+                                 flat = the lid is folded back under the tray
      pencil(n)  pad()  ledge()  lamp()
 The foot of the case is the middle of its tray, its front looks to -Z. A pencil stands on its tip. The pad lies flat, the top edge
 of the paper to -Z. Ledge and lamp hang on the plane z = 0 and look to -Z, like everything in Shapes. ]]
@@ -90,7 +91,7 @@ function Pencils.pad(): Mesh.Builder
 	return b
 end
 
-function Pencils.case(missing: { [number]: boolean }, pad: boolean): Mesh.Builder
+function Pencils.case(missing: { [number]: boolean }, pad: boolean, flat: boolean?): Mesh.Builder
 	local b = Mesh.new()
 	local w, d, rim = Pencils.WIDE, 0.8, 0.05
 	b:box(v3(w, 0.05, d), 0.015, cf(0, 0.025, 0), WOOD)
@@ -109,6 +110,14 @@ function Pencils.case(missing: { [number]: boolean }, pad: boolean): Mesh.Builde
 			local x = (n - 6.5) * step
 			pencil(b, n, cf(x, 0.128, -LONG / 2 - 0.005) * ang(pi / 2, 0, 0))
 		end
+	end
+	if flat then
+		b:box(v3(w, 0.07, d), 0.018, cf(0, -0.04, 0), WOOD)
+		for i, p in b.p do
+			b.p[i] = p + v3(0, 0.075, 0)
+		end
+		b:shade({ low = 0.9, high = 1.05, under = 0.2, grain = 0.04 })
+		return b
 	end
 	-- the lid leans back on its hinge
 	local lid = cf(0, 0.13, d / 2 - 0.02) * ang(0.17, 0, 0)

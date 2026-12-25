@@ -83,6 +83,10 @@ function Cub.new(o: Spec): any
 	local function row(look: number): { any }
 		return o.looks[(look - 1) % #o.looks + 1]
 	end
+	function K.wears(look: number): any -- Folk/Wears
+		local l = row(look)
+		return { fur = o.fur[l[1]], coat = o.coats[l[2]], extra = l[3], frame = o.frame, bow = o.bow.colour }
+	end
 	function K.coat(look: number): Fur
 		return o.fur[row(look)[1]]
 	end

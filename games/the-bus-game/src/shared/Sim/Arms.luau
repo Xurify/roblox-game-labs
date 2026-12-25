@@ -73,6 +73,21 @@ function Arms.push(t: Trunk, p: any, room: number): any
 	return p + vector.create(x / far * lack, 0, f / far * lack)
 end
 
+-- A shoulder stays in its sleeve: over the edge of the body or into it, never off it. Where the body ends above, the last slice counts
+local function socket(t: Trunk, p: any, r: number): any
+	local rows = t.rows
+	local y = clamp(p.Y, rows[#rows][1], rows[1][1])
+	local at = vector.create(p.X, y, p.Z)
+	local over = Arms.out(t, at) + r * 0.3
+	if abs(over) < 1e-6 then
+		return at
+	end
+	local _, _, z = slice(t, y)
+	local x, f = p.X, p.Z - z
+	local far = max(sqrt(x * x + f * f), 1e-3)
+	return at - vector.create(x / far * over, 0, f / far * over)
+end
+
 local function unit(v: any, other: any): any
 	local m = vector.magnitude(v)
 	return if m > 1e-4 then v / m else other
@@ -92,16 +107,15 @@ function Arms.solve(t: Trunk, l: Limb, from: any, to: any, pole: any): (any, any
 	local long = l.a + l.b
 	local side = if from.X < 0 then -1 else 1
 	to = Arms.push(t, to, l.paw)
-	-- the shoulder comes along, over the edge of the body and never into it
+	-- the shoulder comes along over the edge of the body
 	local way = to - from
 	local far = vector.magnitude(way)
 	local come = clamp(far - long * 0.7, 0, l.slide)
 	if come > 0 then
 		local flat = vector.create(way.X, way.Y * 0.3, way.Z)
-		from = Arms.push(t, from + unit(flat, vector.create(0, 0, -1)) * come, -l.ra * 0.3)
-	else
-		from = Arms.push(t, from, -l.ra * 0.3)
+		from += unit(flat, vector.create(0, 0, -1)) * come
 	end
+	from = socket(t, from, l.ra)
 	-- too far away: it slides along the cloth towards the shoulder until the arm is long enough
 	local reach = long * 0.985
 	for _ = 1, 4 do

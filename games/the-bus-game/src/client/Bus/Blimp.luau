@@ -240,7 +240,8 @@ local function fin(b: Carve.Builder, turn: number, col: Color3)
 end
 
 -- seams, rope rings, patches, the button on the nose, fins
-local function trimmings(): Carve.Builder
+-- in two pieces: a mesh takes 20,000 triangles, and one too many means no trimmings at all
+local function seams(): Carve.Builder
 	local b = Mesh.new()
 	for g = 0, GORES - 1 do
 		local a = g / GORES * 2 * pi
@@ -260,6 +261,11 @@ local function trimmings(): Carve.Builder
 			)
 		end
 	end
+	b:shade({ low = 0.84, high = 1.05, under = 0.18, grain = 0.03 })
+	return b
+end
+local function trimmings(): Carve.Builder
+	local b = Mesh.new()
 	for _, u in ROPES do
 		local ring = {}
 		for i = 0, 72 do
@@ -614,7 +620,7 @@ function Blimp.build(s: Skin.Skin, model: Model): Blimp
 		return part
 	end
 	local body, patches = {}, {}
-	for name, make in { Balloon = balloon, Trimmings = trimmings } :: { [string]: () -> Carve.Builder } do
+	for name, make in { Balloon = balloon, Seams = seams, Trimmings = trimmings } :: { [string]: () -> Carve.Builder } do
 		local part = put(make(), name, nil, { smooth = if name == "Balloon" then 60 else 40, uv = 4 })
 		if part then
 			table.insert(body, part)
@@ -713,6 +719,7 @@ function Blimp.build(s: Skin.Skin, model: Model): Blimp
 			p:IsA("BasePart")
 			and p.Name ~= "Balloon"
 			and p.Name ~= "Trimmings"
+			and p.Name ~= "Seams"
 			and p.Name ~= "Roll"
 			and p.Name ~= "Sack"
 		then

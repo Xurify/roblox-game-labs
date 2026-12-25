@@ -7,6 +7,7 @@
   Start.hide()   Start.isOpen()
   Start.trip(n)           the number of the new trip, for 3 s ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TitleIcons = require(ReplicatedStorage.Shared.TitleIcons)
 local TitlePlan = require(ReplicatedStorage.Shared.Sim.TitlePlan)
 local Words = require(ReplicatedStorage.Shared.Words)
 local Desk = require(script.Parent.Desk)
@@ -144,7 +145,8 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		large(f, first or "", 0.95, 4, 88, Color3.fromHex("FFD98A"))
 		large(f, rest or Words.get("ui_title"), 1.72, 0, 208, Color3.fromHex("FFF6E2"))
 	end
-	local b = Desk.plate(f, Words.get("ui_play"), at.drive[1], at.drive[2], at.drive[3], at.drive[4], go, "E")
+	local b =
+		Desk.plate(f, Words.get("ui_play"), at.drive[1], at.drive[2], at.drive[3], at.drive[4], go, "E", nil, "drive")
 	b.Name = "Go"
 	Desk.first(b)
 	if o.others then
@@ -158,12 +160,12 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 				d.close("left")
 				act()
 			end
-		end, nil, Look.TEAL).Name =
+		end, nil, Look.TEAL, "others").Name =
 			"Others"
 	end
 	-- the quiet ones below it
 	local n, rows = 0, {} :: { Frame }
-	local function line(text: string, act: () -> (), face: ((Frame) -> ())?)
+	local function line(icon: string, text: string, act: () -> (), face: ((Frame) -> ())?)
 		n += 1
 		local x0, y = TitlePlan.at(at, n)
 		local w, h = at.row.w, at.row.h
@@ -173,14 +175,20 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		local c = Instance.new("UICorner")
 		c.CornerRadius = UDim.new(0.26, 0)
 		c.Parent = r
-		local left = 28
-		if face then
+		-- on a phone the three lie side by side: closer together, and no room for the face
+		local narrow = w < 300
+		local left = if narrow then 68 else TitleIcons.LEFT
+		local drawn = TitleIcons.put(r, icon, 40, Color3.fromHex("2A2145"))
+		if narrow then
+			drawn.Position = UDim2.new(0, 38, 0.5, 0)
+		end
+		if face and not narrow then
 			-- on the right, so that all the words begin on one line
 			local x = Set.frame(r, "Me", 120, 120, w - 42, h / 2 - 2, 3)
 			Move.scale(x, 0.5)
 			face(x)
 		end
-		Set.text(r, text, 34, Color3.fromHex("FFF1D2"), left + (w - 40) / 2, h / 2, w - 40, 50, { left = true })
+		Set.text(r, text, 34, Color3.fromHex("FFF1D2"), left + (w - left) / 2, h / 2, w - left, 50, { left = true })
 		Desk.touch(f, x0, y, w, h, act, r, { hover = 1.03 })
 	end
 	if o.coat then
@@ -188,16 +196,16 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		for _, animal in { "bear", "goose", "toad", "badger", "goat" } do
 			Goods.hurry("face_" .. animal)
 		end
-		line(Words.get("ui_crew_title"), o.coat, function(x)
+		line("coat", Words.get("ui_crew_title"), o.coat, function(x)
 			Start.crew(x, o.animal, o.stripe)
 		end)
 	end
 	if o.stage and reached > 1 then
 		Stages.ready(reached)
-		line(Words.get("ui_stage_btn"), o.stage)
+		line("stages", Words.get("ui_stage_btn"), o.stage)
 	end
 	if o.set then
-		line(Words.get("set_title"), o.set)
+		line("settings", Words.get("set_title"), o.set)
 	end
 	if o.there then
 		-- the name and Drive were there already; these come softly

@@ -9,15 +9,17 @@ local Mesh = require(Folk.Kit.Mesh)
 local Shape = require(Folk.Shape)
 local Dress = require(Folk.Dress)
 local Fins = require(Folk.Fins)
-local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
+local v3, cf = Vector3.new, CFrame.new
 local sin, cos, pi, clamp = math.sin, math.cos, math.pi, math.clamp
 
 local Bowl = {}
 Bowl.LONG = 3.2 -- seconds to put it on, less than Tune.BOWL_ON
 local ALONE, LENDS = "airbowl", "airbowlhelp"
 local MID: Vector3 = Fins.MID
--- shares of that time: the bowl is in front of the face, begins to slide over it, sits
-local SEEN, FACE, SITS = 0.12, 0.42, 0.7
+-- shares of that time: the ears are folded and the bowl begins to rise, it is over the head and begins to come down, it sits
+local RISE, OVER, SITS = 0.3, 0.5, 0.7
+Bowl.OVER, Bowl.SITS = OVER, SITS
+local FROM, TOP = v3(0, -0.56, -1.92), v3(0, 1.72, 0) -- before the chest, above the hair: from where it sits in the end
 local SCARF = Shape.hex("F0B94A") -- the same as Nika's (Kids/Shark)
 
 local function ease(t: number): number
@@ -28,12 +30,16 @@ local function hill(t: number, edge: number): number
 	return ease(math.min(t, 1 - t) / edge)
 end
 
--- the middle of the bowl and how it is turned while it is on its way, in the frame of the head: up from the knees, then over the
--- face with its opening first
-local function way(u: number): CFrame
-	local up, over = ease((u - SEEN) / (FACE - SEEN)), ease((u - FACE) / (SITS - FACE))
-	local at = v3(0, -1.5, -1.0):Lerp(v3(0, 0.1, -1.55), up):Lerp(Vector3.zero, over)
-	return cf(MID + at) * ang(-pi / 2 * up * (1 - over), 0, 0) * cf(-MID)
+-- How far the bowl is from where it will sit. It never turns over: the cap stays on top and the opening below. The arms of a kid
+-- end below its own hair, so it gives the bowl a good push: up round the face, a moment over the ears, down
+function Bowl.way(u: number): Vector3
+	if u >= OVER then
+		return TOP * (1 - ease((u - OVER) / (SITS - OVER)))
+	end
+	-- a little down first, to get a swing
+	local dip = v3(0, -0.12 * hill(math.clamp((u - RISE + 0.1) / 0.14, 0, 1), 0.5), 0)
+	local a = ease((u - RISE) / (OVER - RISE)) * pi / 2
+	return v3(0, FROM.Y + (TOP.Y - FROM.Y) * sin(a), FROM.Z * cos(a)) + dip
 end
 
 local function put(self: any, on: boolean)
@@ -81,15 +87,22 @@ function Bowl.set(self: any, on: boolean, by: any?, now: boolean?)
 	end
 end
 
+-- where that is just now. On its way it stays upright whatever the head does, and settles on it in the end
+local function frame(self: any, u: number): CFrame
+	local head: CFrame = self.J.head or self.root
+	local at = cf(head.Position) * (self.J.hips or self.root).Rotation
+	return at:Lerp(head, ease((u - OVER) / (SITS - OVER))) * cf(Bowl.way(u))
+end
+
 local bits = {}
-bits[ALONE] = function(self: any, P: any, u: number, _: number, before: number)
+bits[ALONE] = function(self: any, P: any, u: number, _: number, before: number, sh: Vector3)
 	local g = self.airy
 	if not g or not g.to then
 		return
 	end
 	g.u = u
-	if before < FACE and u >= FACE then
-		put(self, true)
+	if before < RISE and u >= RISE then
+		put(self, true) -- the folded ears, before anything is over them
 		self.sq.v += 2
 	end
 	if before < SITS and u >= SITS then
@@ -98,20 +111,28 @@ bits[ALONE] = function(self: any, P: any, u: number, _: number, before: number)
 	end
 	local reach = hill(u, 0.1)
 	local body: CFrame = self.J.body or self.root
-	local head: CFrame = self.J.head or self.root
-	local mid = body:PointToObjectSpace(head * way(u) * MID)
-	P.L = P.L:Lerp(mid + v3(-0.72, -0.2, 0.3), reach)
-	P.R = P.R:Lerp(mid + v3(0.72, -0.2, 0.3), reach)
-	P.gazeYaw, P.gazePitch = 0, if u < FACE then -0.25 else 0
+	local mid = body:PointToObjectSpace(frame(self, u) * MID)
+	-- it holds the near side of the glass, lets go above and catches it at both sides
+	local near = ease((u - OVER) / (SITS - OVER))
+	local x, y, z = 0.42 + 0.3 * near, -0.3 + 0.1 * near, 0.81 - 0.51 * near
+	P.L = P.L:Lerp(mid + v3(-x, y, z), reach)
+	P.R = P.R:Lerp(mid + v3(x, y, z), reach)
+	if u > RISE and u < SITS then
+		-- both paws up beside the face, as far as they go
+		local up = hill((u - RISE) / (SITS - RISE), 0.25)
+		P.L = P.L:Lerp(v3(-sh.X - 0.16, sh.Y + 0.62, -0.36), up)
+		P.R = P.R:Lerp(v3(sh.X + 0.16, sh.Y + 0.62, -0.36), up)
+		P.quick = 260
+	end
+	P.gazeYaw, P.gazePitch = 0, if u < RISE then -0.12 elseif u < OVER then 0.3 else 0
 	-- first the ears hang down, then they fit
-	P.droop = math.max(P.droop, ease(u / FACE))
-	P.pitch -= 0.16 * hill(clamp((u - 0.2) / (SITS - 0.2), 0, 1), 0.3)
+	P.droop = math.max(P.droop, ease(u / RISE))
 	P.browUp = 0.5
 	if u > SITS then
 		P.mouth = "smile"
 		P.roll += sin((u - SITS) * 30) * 0.06 * (1 - u) / (1 - SITS)
 	else
-		P.shut = math.max(P.shut, hill(clamp((u - FACE) / (SITS - FACE), 0, 1), 0.3))
+		P.shut = math.max(P.shut, hill(clamp((u - OVER) / (SITS - OVER), 0, 1), 0.3))
 		P.mouth = "small"
 	end
 end
@@ -124,8 +145,7 @@ bits[LENDS] = function(self: any, P: any, u: number, _: number, _: number, sh: V
 	end
 	local k = hill(u, 0.12)
 	local body: CFrame = self.J.body or self.root
-	local head: CFrame = kid.J.head or kid.root
-	local at = head * way(u) * (if u < SITS then MID + v3(-side * 0.86, -0.1, -0.2) else MID + v3(-side * 0.4, 1, 0))
+	local at = frame(kid, u) * (if u < SITS then MID + v3(-side * 0.86, -0.1, -0.2) else MID + v3(-side * 0.4, 1, 0))
 	local to = body:PointToObjectSpace(at)
 	to = v3(side * clamp(to.X * side, 0.5, 1.3), clamp(to.Y, sh.Y - 0.5, sh.Y + 0.75), clamp(to.Z, -0.9, -0.2))
 	P.side += side * 0.2 * k
@@ -151,16 +171,11 @@ local function after(self: any)
 		put(self, true)
 	end
 	local J = self.J
-	local at: CFrame = J.head * way(g.u)
+	local at = frame(self, g.u)
 	J.bowl = at
 	J.bowlcap = at * g.inside.cap
 	-- closed by the scarf: it comes along and then lies round the neck
 	J.bowlscarf = if g.u < SITS then at * cf(-self.rig.neck) else J.body
-	if g.u < SITS then
-		-- still in the paws, so the cap is still on its way from the head to the glass
-		local k = ease(g.u / FACE)
-		J.bowlcap = (J.head * g.outside.cap):Lerp(J.bowlcap, k)
-	end
 end
 
 function Bowl.fits(kid: any): boolean
