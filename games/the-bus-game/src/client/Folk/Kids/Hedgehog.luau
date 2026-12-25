@@ -103,13 +103,35 @@ local COATS: { Dress.Outfit } = {
 		trousers = hex("5B83B0"),
 		boot = hex("D9604B"),
 	},
+	{
+		cloth = "knit",
+		base = hex("6FA3C8"),
+		second = hex("FFF3D6"),
+		trim = hex("FFF3D6"),
+		collar = "roll",
+		front = "bands",
+		bag = hex("8A5733"),
+		trousers = hex("54657F"),
+		boot = hex("E9B33C"),
+	},
+	{
+		cloth = "cord",
+		base = hex("D0604E"),
+		second = hex("F6E7C6"),
+		trim = hex("F3D9A2"),
+		collar = "hood",
+		front = "toggles",
+		bag = hex("4B5D86"),
+		trousers = hex("5C4A3C"),
+		boot = hex("4F8C5E"),
+	},
 }
 -- A kid is look number * 7 + 3, so with this many rows no two kids of the class wear the same (tests/looks.spec.luau)
 local LOOKS: { { any } } = {
 	{ 2, 4, "glasses" },
 	{ 1, 2, "" },
 	{ 2, 3, "bow" },
-	{ 2, 2, "" },
+	{ 2, 6, "" },
 	{ 3, 4, "" },
 	{ 4, 4, "bow" },
 	{ 1, 3, "bow" },
@@ -117,14 +139,14 @@ local LOOKS: { { any } } = {
 	{ 1, 4, "" },
 	{ 2, 1, "plaster" },
 	{ 3, 2, "" },
-	{ 3, 3, "" },
+	{ 3, 5, "" },
 	{ 4, 3, "bow" },
 	{ 3, 1, "" },
 	{ 1, 2, "" },
 	{ 2, 3, "glasses" },
 	{ 3, 4, "" },
 	{ 4, 1, "plaster" },
-	{ 1, 1, "plaster" },
+	{ 1, 6, "plaster" },
 	{ 4, 2, "glasses" },
 }
 Hedgehog.looks = #LOOKS
@@ -261,6 +283,10 @@ local function ear(c: any, s: number): BasePart?
 	return Shape.felt(b, "Ear")
 end
 
+function Hedgehog.wears(look: number): any -- Folk/Wears
+	local l = LOOKS[(look - 1) % #LOOKS + 1]
+	return { fur = FUR[l[1]], coat = COATS[l[2]], extra = l[3], frame = hex("5A3A78"), bow = hex("D9604B") }
+end
 function Hedgehog.coat(look: number): any
 	return FUR[LOOKS[(look - 1) % #LOOKS + 1][1]]
 end

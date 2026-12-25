@@ -38,6 +38,15 @@ return Fins.kid({
 			deep = hex("DB8A34"),
 			eye = hex("3B3A5A"),
 		},
+		{ -- nearly white, with fins like the first one's
+			fur = hex("F7E3D2"),
+			pale = hex("FFF9F0"),
+			inner = hex("F2906B"),
+			fin = hex("F08A5E"),
+			tip = hex("FFD9C0"),
+			deep = hex("D9704A"),
+			eye = hex("4A2E22"),
+		},
 	},
 	paint = function(c: any, d: Vector3, col: Color3): Color3
 		local m = Shape.near(d, v3(0, -0.5, -0.86).Unit, 0.2) * 1.2
@@ -81,6 +90,17 @@ return Fins.kid({
 			trousers = hex("5A6E92"),
 			boot = hex("EFB43C"),
 		},
+		{
+			cloth = "cord",
+			base = hex("7F6AA8"),
+			second = hex("FFE3A0"),
+			trim = hex("FFF3D6"),
+			collar = "none",
+			front = "toggles",
+			bag = hex("4F8C86"),
+			trousers = hex("4B5D86"),
+			boot = hex("4F8C5E"),
+		},
 	},
-	scarves = { hex("EDB53E"), hex("D9604B") },
+	scarves = { hex("EDB53E"), hex("D9604B"), hex("5DA79E") },
 })

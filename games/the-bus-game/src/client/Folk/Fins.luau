@@ -257,6 +257,14 @@ function Fins.kid(o: Kind): any
 			return col
 		end
 	end
+	function K.wears(look: number): any -- Folk/Wears
+		return {
+			fur = K.coat(look),
+			coat = o.coats[(look - 1) % #o.coats + 1],
+			scarf = o.scarves[(look - 1) % #o.scarves + 1],
+			extra = if o.extras then o.extras[(look - 1) % #o.extras + 1] else "",
+		}
+	end
 	function K.coat(look: number): any
 		return o.colours[(look - 1) % #o.colours + 1]
 	end

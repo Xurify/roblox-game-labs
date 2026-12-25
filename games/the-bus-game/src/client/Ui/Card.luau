@@ -13,6 +13,7 @@ local Town = require(ReplicatedStorage.Shared.Town)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Words = require(ReplicatedStorage.Shared.Words)
 local Faces = require(script.Parent.Faces)
+local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 local Portrait = require(script.Parent.Portrait)
@@ -77,7 +78,8 @@ local function photo(parent: Instance, card: Card, x: number, y: number, k: numb
 		local kind = if info and is and Faces.draw[is] then is else "hare"
 		-- in front of the glass: it reaches out of the picture. Turns around the wrist
 		local hand = Set.frame(f, "Hand", 56, 116, 134, 146, 4)
-		Set.image(hand, "hand_" .. kind, 28, 29, 1, 1.12)
+		local own = "hand_" .. Faces.name(card.kid, kind)
+		Set.image(hand, if Goods.size[own] then own else "hand_" .. kind, 28, 29, 1, 1.12)
 		hand.Visible = false
 		table.insert(live, {
 			kid = kid,

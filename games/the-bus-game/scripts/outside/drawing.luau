@@ -533,24 +533,24 @@ scene("looks", with({ HOG, 5 }, { FOX, 6 }), { pages = { { id = 1, step = "asks"
 scene(
 	"draws",
 	with({ HOG, 5 }),
-	{ case = { at = "seat", seat = 5 }, pages = { { id = 1, step = "draws", n = 5, art = art("bus") } } },
+	{ case = { at = "seat", seat = 5, owner = 1 }, pages = { { id = 1, step = "draws", n = 5, art = art("bus") } } },
 	2.2
 )
 scene(
 	"duck",
 	with({ DUCK, 7 }, { FOX, 8 }),
-	{ case = { at = "seat", seat = 7 }, pages = { { id = 1, step = "draws", n = 4, art = art("friend", { kind = "fox" }) } } },
+	{ case = { at = "seat", seat = 7, owner = 1 }, pages = { { id = 1, step = "draws", n = 4, art = art("friend", { kind = "fox" }) } } },
 	2.2
 )
 scene("two", with({ HARE, 5 }, { FOX, 6 }), {
-	case = { at = "seat", seat = 5 },
+	case = { at = "seat", seat = 5, owner = 1 },
 	pages = {
 		{ id = 1, step = "draws", n = 6, look = 5, art = art("you", { animals = { "toad" } }) },
 		{ id = 2, step = "draws", n = 3, look = 3, art = art("tree", { animals = { "toad", "bear" } }) },
 	},
 }, 2.6)
 scene("jerk", with({ FOX, 5 }), {
-	case = { at = "seat", seat = 5 },
+	case = { at = "seat", seat = 5, owner = 1 },
 	pages = {
 		{
 			id = 1,
@@ -578,20 +578,20 @@ do
 	scene("hung", with({ HARE, 5 }), { keeps = keeps, pages = {} }, 1)
 end
 scene("pencil", with({ HOG, 5 }), {
-	case = { at = "seat", seat = 5 },
+	case = { at = "seat", seat = 5, owner = 1 },
 	gap = 5,
 	pencil = { at = v3(-2.9, 0, 0.6) },
 	pages = { { id = 1, step = "draws", n = 4, need = "color", art = art("bus") } },
 }, 2)
 scene("light", with({ FOX, 5 }), {
-	case = { at = "seat", seat = 5 },
+	case = { at = "seat", seat = 5, owner = 1 },
 	lights = { 5 },
 	pages = { { id = 1, step = "draws", n = 5, art = art("storm") } },
 }, 2)
 scene(
 	"shows",
 	with({ FOX, 6 }, { HARE, 5 }),
-	{ case = { at = "seat", seat = 6 }, pages = { { id = 1, step = "shows", n = 7, art = art("bus") } } },
+	{ case = { at = "seat", seat = 6, owner = 1 }, pages = { { id = 1, step = "shows", n = 7, art = art("bus") } } },
 	2
 )
 -- in my own paws, as the camera sees it: eye at 0, 0, 0, looks to -Z. The paws themselves are not drawn

@@ -1299,11 +1299,12 @@ return function(Folk: any)
 				local k = ease(pat.t / 0.4) * ease((pat.long - pat.t) / 0.4)
 				local small: CFrame = pat.kid.root
 				local kr: any = pat.kid.rig
-				local top: number = kr.hip + kr.neck.Y + (if kr.cap then kr.cap.Y else 1.1) + 0.3
+				local top, beside = Fit.top(kr)
 				local mine = self.root:PointToObjectSpace(small.Position)
 				local side = if mine.X >= 0 then 1 else -1
-				-- beside the fin of a shark, not through it
-				local to = mine + v3(-side * (kr.fin or 0), top + 0.04 * abs(sin(pat.t * 5)) - rig.hip, 0)
+				-- on the cap beside its ball, and beside the fin of a shark. 0.25: half a paw of a grown-up
+				local to = mine
+					+ v3(-side * max(kr.fin or 0, beside), top + 0.25 + 0.04 * abs(sin(pat.t * 5)) - rig.hip, 0)
 				if side > 0 then
 					P.R = P.R:Lerp(to, k)
 				else
@@ -1607,6 +1608,12 @@ return function(Folk: any)
 			yaw, pitch = 0, 0
 		end
 		yaw = clamp(yaw, -1.35, 1.35)
+		if seated and abs(self.root.X) > BusPlan.BENCH.X and self.root.LookVector.Z < -0.9 and not self.atPane then
+			-- at the window of a row: out of it with a glance, never with the whole kid to the wall
+			local wall = -math.sign(self.root.X)
+			yaw = wall * min(wall * yaw, 0.6)
+		end
+		self.atPane = nil
 		local turn = P.turn + yaw * (if P.still then 0 elseif asks then 0.42 else 0.24)
 		local headYaw = clamp(yaw - self.twist.x, -1.15, 1.15) * 0.85 + P.yaw + P.yawBias
 		local headPitch = pitch * 0.72 + P.pitch
@@ -1746,7 +1753,8 @@ return function(Folk: any)
 			J.frost = J.cap
 		end
 		if rig.bag then
-			J.bag = body * (rig.bag :: CFrame) * ang(-self.rise.v * 0.02, 0, 0)
+			J.bag = self.bagAt or body * (rig.bag :: CFrame) * ang(-self.rise.v * 0.02, 0, 0)
+			self.bagAt = nil -- whoever wants it elsewhere says so with every picture
 		end
 
 		-- arms
@@ -1856,6 +1864,14 @@ return function(Folk: any)
 		end
 	end
 
+	local function tucked(self: any, name: string, at: Vector3): number
+		for _, p in self.pieces do
+			if p.joint == name then
+				return Fit.tail(at, p.off.Position, p.base)
+			end
+		end
+		return 0
+	end
 	-- what hangs from a joint and lags behind it: ears, wings, feelers, tail
 	function Folk.dangle(self: any, P: any, dt: number, lung: number)
 		local J = self.J
@@ -1894,7 +1910,13 @@ return function(Folk: any)
 				rz = sin(t * (if self.pace > 0.2 then 16 else 9))
 					* d.wag
 					* (if self.happy > 0.5 then max(self.pace, P.flap, 0.12) else 0)
-				J[name] = at * ang(ax * 0.3, rz, 0)
+				local tuck = 0
+				if self.s > 0.01 and not self.rig.tall then
+					w.tuck = w.tuck or tucked(self, name, d.at.Position)
+					tuck = w.tuck * self.s
+				end
+				-- away from the arm of the bench it may wag less
+				J[name] = at * ang(ax * 0.3, tuck + rz * (1 - 0.8 * self.s), 0)
 				continue
 			elseif d.droop then
 				local sag = d.droop * P.droop

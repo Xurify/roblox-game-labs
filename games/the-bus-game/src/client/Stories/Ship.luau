@@ -23,7 +23,7 @@ local SKIN, BELLY, BLUSH, DARK = c(186, 160, 222), c(226, 208, 242), c(244, 160,
 Ship.LAMPS = 10
 Ship.R = 5.2 -- half its width
 local SEAT = cf(0, 3.3, -0.5)
-local SHOULDER = v3(1.02, 1.12, -0.25)
+local SHOULDER = v3(0.82, 1.2, -0.12) -- inside the round body, or one sees where the arm begins
 
 local function hull(b: B)
 	b:lathe({
@@ -127,23 +127,31 @@ local function pilotBody(b: B)
 		7,
 		DARK
 	)
-	-- one of our caps: the peak looks backwards
+	-- one of our caps (Folk/Dress), from Lantern House, the wrong way round: the ends of the ribbon hang in front
 	local cap = H * cf(0.04, 1, 0.04) * ang(0.06, pi, 0.1)
-	b:lathe(
-		{ v2(0.78, -0.18), v2(0.8, 0.06), v2(1.02, 0.24), v2(0.98, 0.4), v2(0.6, 0.52), v2(0, 0.56) },
-		24,
-		cap,
-		c(44, 62, 98)
-	)
-	b:lathe({ v2(0.81, -0.12), v2(0.84, -0.06), v2(0.84, 0.04), v2(0.81, 0.08) }, 24, cap, CREAM)
-	b:box(v3(1.1, 0.09, 0.62), 0.04, cap * cf(0, -0.14, -0.92) * ang(-0.24, 0, 0), c(36, 48, 78))
-	b:blob(v3(0.24, 0.24, 0.24), 2, cap * cf(0, 0.6, 0), CREAM)
+	b:lathe({
+		v2(0.78, -0.1),
+		v2(0.8, 0.12),
+		v2(0.92, 0.18),
+		v2(1.05, 0.3),
+		v2(1.07, 0.42),
+		v2(0.98, 0.54),
+		v2(0.72, 0.62),
+		v2(0.3, 0.66),
+		v2(0, 0.66),
+	}, 28, cap, c(229, 141, 26))
+	b:lathe({ v2(0.8, -0.14), v2(0.84, -0.1), v2(0.84, 0.12), v2(0.8, 0.16) }, 28, cap, CREAM)
+	for e = -1, 1, 2 do
+		b:box(v3(0.2, 0.42, 0.04), 0.015, cap * cf(e * 0.13, -0.2, 0.88) * ang(-0.12, 0, e * 0.24), CREAM)
+	end
+	b:blob(v3(0.3, 0.3, 0.3), 2, cap * cf(0, 0.74, 0), CREAM)
 end
 -- one arm, hangs down from its shoulder. A soft mitten without fingers
 local function arm(b: B)
 	b:tube(Mesh.curve({ v3(0, 0.05, 0), v3(0.1, -0.4, 0), v3(0.04, -0.86, -0.06) }, 5), function(t)
 		return 0.24 - 0.05 * t
 	end, 10, SKIN)
+	b:blob(v3(0.5, 0.5, 0.5), 2, nil, SKIN) -- round where it begins
 	b:blob(v3(0.52, 0.56, 0.46), 2, cf(0.03, -0.98, -0.07), SKIN)
 end
 -- one stud high, wide at its foot. It hangs from the pivot
@@ -278,8 +286,10 @@ function Ship.step(self: any, dt: number)
 	local seat = at * cf(SEAT.Position * k) * ang(0, sin(t * 0.7) * 0.22 * (1 - self.up), sin(t * 1.7) * 0.03)
 	put(self, "Pilot", seat)
 	local swing = sin(t * 9) * 0.34 * self.up
-	put(self, "Arm", seat * cf(SHOULDER * k) * ang(-0.25 * self.up, 0, 0.32 + self.up * 2.3 + swing))
-	put(self, "Rest", seat * cf(v3(-SHOULDER.X, SHOULDER.Y, SHOULDER.Z) * k) * ang(0, pi, 0.32))
+	-- at rest both paws lie before it: hanging down they would go through the floor of the cabin
+	local up: number = self.up
+	put(self, "Arm", seat * cf(SHOULDER * k) * ang(0.85 - 1.1 * up, 0, 0.55 + up * 2 + swing))
+	put(self, "Rest", seat * cf(v3(-SHOULDER.X, SHOULDER.Y, SHOULDER.Z) * k) * ang(0.85, 0, -0.55))
 	local long: number? = self.long
 	self.beamK += ((if long then 1 else 0) - self.beamK) * (1 - exp(-dt * 5))
 	local p: MeshPart = self.parts.Beam

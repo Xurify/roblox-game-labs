@@ -28,8 +28,8 @@ Town.PLACES = {
 
 -- A house is known by one number and one colour. Both are on its door, its mailbox, the bus card and the route strip, and the
 -- whole cap of a kid has the colour of its house. No two numbers are alike and they are not in the order of the trip, so nobody
--- needs to see colours. The colours were searched by a program: two houses of one trip stay apart for people with weak colour
--- sight as well (docs/decisions-signs.md, tests/houses.spec.luau).
+-- needs to see colours. The colours were searched by a program (scripts/colours.py): any two houses stay apart by day, under the
+-- warm lamps and for people with weak colour sight (docs/decisions-signs.md, tests/houses.spec.luau).
 -- swap: on some trips it takes the place of another wet house (Sim/Plan). mark: only which house stands there (Places/Spots/Street). Nobody ever sees it
 export type Home = {
 	place: string,
@@ -42,21 +42,21 @@ export type Home = {
 }
 Town.HOMES = {
 	lantern = { place = "plc_03", kind = "mole", colour = "E58D1A", number = 3, mark = "lantern" },
-	fam_01 = { place = "plc_05", kind = "hare", colour = "934A5D", number = 24, mark = "carrot" },
-	fam_02 = { place = "plc_08", kind = "hedgehog", colour = "46B67A", number = 58, mark = "apple" },
-	fam_03 = { place = "plc_06", kind = "cat", colour = "C994C4", number = 41, mark = "bell" },
-	fam_04 = { place = "plc_07", kind = "mouse", colour = "BFBCFB", number = 90, mark = "cheese" },
-	fam_05 = { place = "plc_05", kind = "owl", colour = "336599", number = 17, mark = "moon" },
-	fam_06 = { place = "plc_07", kind = "fox", colour = "654E14", number = 8, mark = "candle" },
-	fam_07 = { place = "plc_14", kind = "duckling", colour = "9B87F0", number = 35, mark = "anchor" },
-	fam_08 = { place = "plc_13", kind = "frog", colour = "3A9568", number = 63, mark = "leaf" },
-	fam_09 = { place = "plc_08", kind = "duckling", colour = "C75C07", number = 12, mark = "star" },
-	fam_10 = { place = "plc_10", kind = "goldfish", colour = "EBC12A", number = 46, mark = "bread", wet = true },
-	fam_11 = { place = "plc_11", kind = "pufferfish", colour = "7DD9BB", number = 72, mark = "shell", wet = true },
-	fam_12 = { place = "plc_12", kind = "seahorse", colour = "7C5CD3", number = 29, mark = "clock", wet = true },
-	fam_13 = { place = "plc_06", kind = "hare", colour = "89185D", number = 77, mark = "kite" },
-	fam_14 = { place = "plc_13", kind = "fox", colour = "374093", number = 50, mark = "key" },
-	fam_15 = { place = "plc_10", kind = "hedgehog", colour = "A977B0", number = 84, mark = "acorn" },
+	fam_01 = { place = "plc_05", kind = "hare", colour = "8E5164", number = 24, mark = "carrot" },
+	fam_02 = { place = "plc_08", kind = "hedgehog", colour = "11BB74", number = 58, mark = "apple" },
+	fam_03 = { place = "plc_06", kind = "cat", colour = "BF99BE", number = 41, mark = "bell" },
+	fam_04 = { place = "plc_07", kind = "mouse", colour = "75C8FB", number = 90, mark = "cheese" },
+	fam_05 = { place = "plc_05", kind = "owl", colour = "1F4455", number = 17, mark = "moon" },
+	fam_06 = { place = "plc_07", kind = "fox", colour = "5E4E10", number = 8, mark = "candle" },
+	fam_07 = { place = "plc_14", kind = "duckling", colour = "7C83FB", number = 35, mark = "anchor" },
+	fam_08 = { place = "plc_13", kind = "frog", colour = "758868", number = 63, mark = "leaf" },
+	fam_09 = { place = "plc_08", kind = "duckling", colour = "C65A0D", number = 12, mark = "star" },
+	fam_10 = { place = "plc_10", kind = "goldfish", colour = "F9C213", number = 46, mark = "bread", wet = true },
+	fam_11 = { place = "plc_11", kind = "pufferfish", colour = "A3D296", number = 72, mark = "shell", wet = true },
+	fam_12 = { place = "plc_12", kind = "seahorse", colour = "7E46DD", number = 29, mark = "clock", wet = true },
+	fam_13 = { place = "plc_06", kind = "hare", colour = "8E0880", number = 77, mark = "kite" },
+	fam_14 = { place = "plc_13", kind = "fox", colour = "3847AC", number = 50, mark = "key" },
+	fam_15 = { place = "plc_10", kind = "hedgehog", colour = "B263B9", number = 84, mark = "acorn" },
 	fam_16 = {
 		place = "plc_11",
 		kind = "shark",
@@ -205,6 +205,11 @@ function Town.kind(kid: string): string?
 	return if k then Town.all or k.kind else nil
 end
 
+-- how that kid looks, on every trip: the row in the tables of its kind (Folk/Kids). The same number as in Sim/Plan
+function Town.look(kid: string): number
+	return (tonumber(string.sub(kid, 5)) or 1) * 7 + 3
+end
+
 -- who lives with friends today, kid -> home. Ride sets it from the plan, so that every picture of a kid has the right cap
 Town.guests = {} :: { [string]: string }
 function Town.homeOf(kid: string): string?
@@ -288,7 +293,7 @@ function Town.little(home: string, plan: any, seed: number): ({ kid: string, kin
 	end
 	table.sort(free)
 	local id = free[seed % #free + 1]
-	return { kid = id, kind = Town.KIDS[id].kind, look = (tonumber(string.sub(id, 5)) or 1) * 7 + 3 } -- as in Sim/Plan
+	return { kid = id, kind = Town.KIDS[id].kind, look = Town.look(id) }
 end
 
 -- the same for a stop of a trip: whoever got on before it

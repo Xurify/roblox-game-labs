@@ -52,17 +52,17 @@ local function template(key: string, build: () -> any): MeshPart?
 	end
 	return made[key]
 end
-local function caseKey(missing: { number }, pad: boolean): string
+local function caseKey(missing: { number }, pad: boolean, flat: boolean): string
 	table.sort(missing)
-	return "case " .. table.concat(missing, ",") .. (if pad then "" else " open")
+	return "case " .. table.concat(missing, ",") .. (if flat then " flat" elseif pad then "" else " open")
 end
-local function casePart(missing: { number }, pad: boolean): MeshPart?
-	return template(caseKey(missing, pad), function()
+local function casePart(missing: { number }, pad: boolean, flat: boolean): MeshPart?
+	return template(caseKey(missing, pad, flat), function()
 		local gone: { [number]: boolean } = {}
 		for _, n in missing do
 			gone[n] = true
 		end
-		return Pencils.case(gone, pad)
+		return Pencils.case(gone, pad and not flat, flat)
 	end)
 end
 local function pencilPart(n: number): MeshPart?
@@ -103,7 +103,7 @@ function Sketch.thing(name: string): Model?
 	local m = Instance.new("Model")
 	m.Name = kind
 	local p = if kind == "case"
-		then own(casePart(if n then { n } else {}, true), m, CFrame.identity)
+		then own(casePart(if n then { n } else {}, true, false), m, CFrame.identity)
 		else own(pencilPart(n or 1), m, cf(0, 0.05, 0) * ang(0.5, 0, 0))
 	if p then
 		p.CastShadow = kind == "case"
@@ -118,28 +118,30 @@ end
 
 -- ---------------------------------------------------------------- places
 local ON_LAP = ang(-pi / 2, 0, 0) * ang(0, pi, 0) -- a sheet that hung on a wall lies down, its top edge away from the kid
-local function besides(n: number, taken: { [number]: boolean }): CFrame
-	-- on the bench: on the empty place beside it, or between the two of them, in front where their legs are
+-- on the bench: on the empty place beside it. When somebody sits there, folded open on the arm between the two of them (the
+-- second value): on the cushion it would go through the arm, and with its lid up into both of them
+local function besides(n: number, taken: { [number]: boolean }): (CFrame, boolean)
 	local s = BusPlan.SEATS[n]
 	local other = if n % 2 == 1 then n + 1 else n - 1
 	local at, o = s.at.Position, BusPlan.SEATS[other]
-	if not taken[other] and o then
-		local p = at:Lerp(o.at.Position, 0.86)
-		return cf(p.X, BusPlan.SEAT_Y, p.Z - 0.35)
+	if o and taken[other] then
+		local mid = at:Lerp(o.at.Position, 0.5)
+		return cf(mid.X, BusPlan.ARM.Y, mid.Z + BusPlan.ARM.Z) * ang(0, pi / 2, 0), true
 	end
-	local mid = if o then at:Lerp(o.at.Position, 0.5) else at
-	return cf(mid.X, BusPlan.SEAT_Y, mid.Z - 0.82)
+	local p = if o then at:Lerp(o.at.Position, 0.9) else at
+	return cf(p.X, BusPlan.SEAT_Y + 0.1, p.Z - 0.35), false
 end
+Sketch.besides = besides
 local function windowOf(seat: number): (number, any)
 	local s = BusPlan.SEATS[seat]
 	local n = s.row + (if s.side == "L" then 0 else 5)
 	return n, BusPlan.WINDOWS[n]
 end
--- the middle of what a finger draws: as high as a kid gets that stands on its seat and hops
+-- the middle of what a finger draws: the lowest place of the pane, where a kid gets that stands on its bag and stretches
 local function pane(seat: number): CFrame
 	local s = BusPlan.SEATS[seat]
 	local side = if s.side == "L" then -1 else 1
-	return cf(side * 8.6, 5.32, s.at.Position.Z - 0.8) * ang(0, side * pi / 2, 0)
+	return cf(side * 8.6, 5.06, s.at.Position.Z - 0.8) * ang(0, side * pi / 2, 0)
 end
 local function lampAt(seat: number): CFrame
 	local s = BusPlan.SEATS[seat]
@@ -162,6 +164,9 @@ function Sketch.new(o: any): Sketch
 		caseTo = BusPlan.CASE :: CFrame,
 		casePut = nil :: MeshPart?,
 		casePutAt = nil :: CFrame?,
+		caseFlat = false,
+		missing = {} :: { number },
+		out = false, -- the pad lies on somebody's lap
 		pencil = nil :: any, -- on the floor
 		lights = {} :: { [number]: any },
 		fingers = {} :: { [number]: any },
@@ -324,27 +329,8 @@ function Sketch.set(self: Sketch, all: any, step: string?, d: any?)
 			self.pages[id] = nil
 		end
 	end
-	-- the case: only made anew when another pencil is missing
-	self.caseWish += 1
-	local wish = self.caseWish
-	local key = caseKey(missing, not out)
-	if key ~= self.caseKey or not self.case then
-		task.spawn(function()
-			local t = casePart(missing, not out)
-			if self.caseWish ~= wish or not t then
-				return
-			end
-			if self.case then
-				self.case:Destroy()
-			end
-			self.caseKey = key
-			self.case = own(t, self.folder, self.caseTo)
-			if self.case then
-				self.case.CastShadow = true
-				self.case.Transparency = if self.all.case.at == "hand" then 1 else 0
-			end
-		end)
-	end
+	self.missing, self.out = missing, out
+	self:box()
 	if self.case then
 		self.case.Transparency = if all.case.at == "hand" then 1 else 0
 	end
@@ -420,6 +406,31 @@ function Sketch.set(self: Sketch, all: any, step: string?, d: any?)
 	elseif step == "pencil" and lost then
 		Scratch.play("rolls", lost.at)
 	end
+end
+-- the case: only made anew when another pencil is missing, the pad is out, or it lies another way
+function Sketch.box(self: Sketch)
+	self.caseWish += 1
+	local wish = self.caseWish
+	local missing, pad, flat = self.missing, not self.out, self.caseFlat
+	local key = caseKey(missing, pad, flat)
+	if key == self.caseKey and self.case then
+		return
+	end
+	task.spawn(function()
+		local t = casePart(missing, pad, flat)
+		if self.caseWish ~= wish or not t then
+			return
+		end
+		if self.case then
+			self.case:Destroy()
+		end
+		self.caseKey = key
+		self.case = own(t, self.folder, self.caseTo)
+		if self.case then
+			self.case.CastShadow = true
+			self.case.Transparency = if self.all.case.at == "hand" then 1 else 0
+		end
+	end)
 end
 function Sketch.wish(self: Sketch, id: number): boolean
 	for _, p in if self.all then self.all.pages else {} do
@@ -531,6 +542,17 @@ local function towards(f: any): number
 	local d = f.root:PointToObjectSpace(cam.CFrame.Position)
 	return math.clamp(math.atan2(-d.X, -d.Z), -1.3, 1.3)
 end
+local HOP = 0.32
+Sketch.HOP = HOP
+-- how thick its bag is, lying on its back
+local function bagOf(f: any): number
+	for _, p in f.pieces do
+		if p.joint == "bag" then
+			return p.base.Z
+		end
+	end
+	return 0
+end
 function Sketch.pose(f: any, P: any, t: number)
 	local q = f.sketch
 	if not q or f.s < 0.9 then
@@ -544,12 +566,19 @@ function Sketch.pose(f: any, P: any, t: number)
 		local side: number = q.side
 		local u = (t + q.id) % 6.6
 		P.rise += rig.hip - (rig.sitUp or 0.16)
+		-- it has put its school bag under its feet
+		local bag = bagOf(f)
+		if bag > 0 then
+			P.rise += bag
+			f.bagAt = f.root * cf(side * 0.32, BusPlan.SEAT_Y, 0) * ang(0, f.twist.x * 0.7, 0) * ang(-pi / 2, 0, 0)
+		end
+		f.atPane = true
 		P.legL, P.legR, P.together = 0, 0, 0.5
 		P.side += side * 0.32
 		if u < 2.4 then
 			local h = u % 0.6 / 0.6
 			local up = 4 * h * (1 - h)
-			P.rise += up * 1.4
+			P.rise += up * HOP
 			-- all of it turns to the pane: a kid only reaches what is in front of it
 			P.turn = -side * 1.25
 			P.R = v3(0.12 + sin(u * 5) * 0.16, sh.Y + 0.74, -0.74)
@@ -583,7 +612,10 @@ function Sketch.pose(f: any, P: any, t: number)
 		x, y, lift = 0.24, 0, 1
 	end
 	local tip = PAD * v3(x, 0.1 + lift * 0.16, -y * 0.8)
-	P.R = tip + v3(0.12, 0.14, 0.2)
+	P.R = tip + v3(0.24, 0.16, 0.1) -- out to the side: straight up the pencil would end in its chin
+	if rig.bag and math.abs(rig.bag.X) > 0.3 then
+		f.bagAt = (f.J.body or f.root) * cf(0, 0, 0.42) * rig.bag -- a bag at the hip makes room for the pad
+	end
 	P.L = PAD * v3(-0.5, 0.12, 0.16)
 	P.quick = 220
 	P.bow -= 0.05
@@ -669,13 +701,18 @@ function Sketch.step(self: Sketch, dt: number, figures: { [number]: any }, used:
 		end
 	end
 	self.taken = taken
+	local flat = false
 	if all.case.at ~= "seat" or not all.case.seat then
 		self.caseTo = BusPlan.CASE
 	elseif sits then
-		self.caseTo = besides(all.case.seat, taken)
+		self.caseTo, flat = besides(all.case.seat, taken)
 	else
 		local p = BusPlan.SEATS[all.case.seat].at.Position
-		self.caseTo = cf(p.X, BusPlan.SEAT_Y, p.Z - 0.35)
+		self.caseTo = cf(p.X, BusPlan.SEAT_Y + 0.1, p.Z - 0.35)
+	end
+	if flat ~= self.caseFlat then
+		self.caseFlat = flat
+		self:box()
 	end
 	if self.case and (self.casePut ~= self.case or self.casePutAt ~= self.caseTo) then
 		self.casePut, self.casePutAt = self.case, self.caseTo

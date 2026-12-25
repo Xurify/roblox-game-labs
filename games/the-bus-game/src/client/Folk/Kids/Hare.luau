@@ -70,15 +70,36 @@ local COATS: { Dress.Outfit } = {
 		bag = hex("D99A3E"),
 		trousers = hex("54657F"),
 	},
+	{
+		cloth = "plaid",
+		base = hex("E6B34A"),
+		second = hex("FFF0CF"),
+		trim = hex("FFF3D6"),
+		collar = "round",
+		front = "buttons",
+		button = hex("7C4F36"),
+		bag = hex("4F8C86"),
+		trousers = hex("6B5A45"),
+	},
+	{
+		cloth = "cord",
+		base = hex("8A5E8E"),
+		second = hex("E9B95A"),
+		trim = hex("F3D9A2"),
+		collar = "hood",
+		front = "toggles",
+		bag = hex("C4553F"),
+		trousers = hex("4B5D86"),
+	},
 }
 -- fur, coat, extra, which ear is bent
 -- A kid is look number * 7 + 3, so with this many rows no two kids of the class wear the same (tests/looks.spec.luau)
 local LOOKS: { { any } } = {
-	{ 1, 1, "bow", 0 },
+	{ 1, 5, "bow", 0 },
 	{ 4, 4, "bow", -1 },
 	{ 3, 3, "", -1 },
 	{ 3, 1, "plaster", 1 },
-	{ 4, 3, "", 1 },
+	{ 4, 6, "", 1 },
 	{ 4, 1, "", -1 },
 	{ 1, 2, "bow", 0 },
 	{ 2, 3, "", 1 },
@@ -279,6 +300,10 @@ function Hare.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	return b
 end
 
+function Hare.wears(look: number): any -- Folk/Wears
+	local l = LOOKS[(look - 1) % #LOOKS + 1]
+	return { fur = FUR[l[1]], coat = COATS[l[2]], extra = l[3], frame = hex("4A2F2A"), bow = hex("E8674F"), bent = l[4] }
+end
 function Hare.coat(look: number): any
 	return FUR[LOOKS[(look - 1) % #LOOKS + 1][1]]
 end
