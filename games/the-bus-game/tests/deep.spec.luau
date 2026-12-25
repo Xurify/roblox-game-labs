@@ -105,7 +105,8 @@ return function(t)
 			end)
 		end
 	)
-	t.test("11 is one dive, from 13 on every stop is under water, and the fish comes on 11, 13 and 15", function()
+	-- (trip 13 had the fish too, until every third trip of five became a quiet one: Sim/Course)
+	t.test("11 is one dive, from 13 on every stop is under water, and the fish comes on 11 and 15", function()
 		plans(11, 15, function(plan, trip, road)
 			local fish = false
 			for i = 1, #plan.legs - 1 do
@@ -114,7 +115,8 @@ return function(t)
 				t.ok(trip > 12 or l.stop.level == (if l.stop.kind == "school" then "boat" else l.stop.level))
 				fish = fish or l.danger ~= nil and l.danger.id == "lanternfish"
 			end
-			t.ok(fish or trip % 2 == 0 or trip == 11, "no fish on trip " .. trip .. " " .. road)
+			t.ok(fish or trip ~= 15, "no fish on trip " .. trip .. " " .. road)
+			t.ok(not fish or trip ~= 13, "a fish on the quiet trip")
 			for i in Stations.of(plan, Tune) do
 				t.ok(not plan.legs[i].change and not plan.legs[i].turn, "no gas station where the lever is pulled")
 			end

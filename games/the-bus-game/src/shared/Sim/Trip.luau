@@ -3368,7 +3368,7 @@ local function waveStep(self: Trip, l: any, length: number, dt: number)
 	local on = self.dist > w.from * length and self.dist < w.to * length
 	if on ~= self.waving then
 		self.waving = on
-		self.strikeAt = if self.plan.quiet then math.huge else self.t + 6
+		self.strikeAt = if self.plan.quiet and self.plan.trip > 20 then math.huge else self.t + 6
 		tell(self, "wave", { on = on })
 	end
 	if on and self.t > self.strikeAt then
@@ -4650,6 +4650,7 @@ for name, f in
 		byId = byId,
 		dangerEnd = dangerEnd,
 		length = Trip.length,
+		pull = Trip.pull,
 		openJobs = Trip.openJobs,
 		active = Trip.active,
 		stand = stand,

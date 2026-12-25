@@ -27,6 +27,7 @@ Client only, it decides nothing.
                                     Outside: spare horns lamps winch cocoa2 door. Everything else goes on to inside:part
   bus:mode(water, k)                k = how far the change to "dry" "boat" "roofs" "dive" is. Gives back how many floats
                                     swelled in this moment. bus.afloat is 0 on wheels, 1 on floats
+  bus:best(trip)                    the small painted numbers under the windows (Best)
   bus:wings(on)                     trips 16 to 20: they stand folded on the edges of the roof
   bus:fly(spread, high)             in the mode "air": how much room the wings have, and studs above the street (its wheels fold)
   bus:blink(k?)                     it winks (1 = both eyes, "L" or "R" one)
@@ -39,6 +40,7 @@ local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChil
 
 local Road = script.Parent.Road
 local Carve = require(Road.Kit.Carve)
+local Best = require(script.Best)
 local Shell = require(script.Shell)
 local Inside = require(script.Inside)
 local Mirror = require(script.Mirror)
@@ -501,6 +503,15 @@ function Bus.setPaint(self: Bus, color: (Color3 | string)?)
 			self.painting = true
 			Shell.paint(self.shell, c)
 			self.painting = false
+		end
+	end)
+end
+-- the small painted numbers: one for every ten trips of the furthest one on board
+function Bus.best(self: Bus, trip: number)
+	task.spawn(function()
+		local ok, why = pcall(Best.paint, self.shell.outer, self.shell.model, trip)
+		if not ok then
+			warn("[Bus] best: " .. tostring(why))
 		end
 	end)
 end

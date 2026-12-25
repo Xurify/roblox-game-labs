@@ -2310,7 +2310,7 @@ Decided on 2026-12-25, see `decisions-endless.md`. What Marge says when a trip b
 | hnd_straps | Mrs. Helen Park | before trip 8 | Straps. Big things go up on the shelf. |
 | hnd_oil | Lou Carter | before trip 8 | Oil can. That door's going to stick. |
 | hnd_lamp | June Patel | before trip 9 | Spare headlamp. Yours won't last. |
-| hnd_jug | fish parent | before trip 11 | A jug. Their bowls get low. |
+| hnd_jug | Nika's mother | before trip 11 | A jug. Their bowls get low. |
 | hnd_syrup | Albert Doyle | before trip 11 | Syrup. Some shiver because they're sick. |
 | hnd_cover | Lou Carter | before trip 15 | That's off the red button. Don't ask me. |
 | hnd_needle | Lou Carter | before trip 16 | Needle and thread. You're going up. |
@@ -2369,10 +2369,13 @@ Decided on 2026-12-25, see `decisions-endless.md`. What Marge says when a trip b
 | rad_told_05 | Marge Novak | quiet road, all stories told | Albert fixed the porch step. It squeaks more now. |
 | rad_told_06 | Marge Novak | quiet road, all stories told | June named a pump after Lou. It sticks. |
 
-### The record (2)
+### The record, and what you can do (5)
 
 | id | who | when | line |
 |---|---|---|---|
+| act_gift_take | action badge | somebody holds something out | Take |
+| act_story_crumbs | action badge | the pigeon on the bus | Feed it |
+| act_story_punch | action badge | Arthur Cole's ticket | Punch it |
 | ui_run_crew | screen | end of a run, with friends | This crew: trip {n} |
 | ui_run_mine | screen | end of a run, with friends | You: trip {n} |
 

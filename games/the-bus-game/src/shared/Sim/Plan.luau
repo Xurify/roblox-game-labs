@@ -139,8 +139,8 @@ local function levels(trip: number, shape: { string }, ways: boolean): { string 
 				-- first through the air to the school. On the next road it comes down again: then boat and submarine as always
 				out[k] = if k <= school
 					then "air"
-					elseif k == school + 1 then "dry"
-					elseif k <= school + 3 then "boat"
+					elseif k <= school + 2 then "dry"
+					elseif k <= school + 4 then "boat"
 					else "dive"
 			else
 				out[k] = if k <= school then "dry" elseif k <= school + 2 then "boat" else "dive"
@@ -170,13 +170,15 @@ local function flood(legs: { any }, level: { string })
 		l.stop.level = to
 		if l.wave then
 			-- up into the storm, and at its end down under it again
-			l.seconds = if l.seconds < 60 then 60 else 75 -- a quiet trip
+			-- on a quiet trip it is shorter, but the dive after it needs its time
+			local short = l.seconds < 60
+			l.seconds = if short then 66 else 75
 			l.change = if now ~= "roofs" then { at = 0.02, to = "roofs" } else nil
-			l.turn = { at = 0.77, to = to }
-			l.wave.from, l.wave.to = 0.17, 0.75
+			l.turn = { at = if short then 0.73 else 0.77, to = to }
+			l.wave.from, l.wave.to = if short then 0.19 else 0.17, if short then 0.71 else 0.75
 			local n = #l.wave.kids
 			for i, kid in l.wave.kids do
-				kid.at = math.floor((0.22 + (i - 0.5) / n * 0.52) * 1000) / 1000
+				kid.at = math.floor((0.22 + (i - 0.5) / n * (if short then 0.48 else 0.52)) * 1000) / 1000
 			end
 		elseif to ~= now then
 			if to == "dive" and now == "boat" then
@@ -693,7 +695,7 @@ function Plan.make(o: Order): (any, any)
 			l.stop = stop("lantern", "plc_03", 22)
 		else
 			h += 1
-			l.seconds = if big then 75 elseif quiet then 45 else 60
+			l.seconds = if big then 75 elseif quiet and trip > 20 then 45 else 60
 			l.stop = house(today[h])
 			-- the storm wave. There is always a free seat left, also for the kid of the rescue, before or after
 			local onboard = #shelter + #school + 1
@@ -702,8 +704,10 @@ function Plan.make(o: Order): (any, any)
 					onboard -= 1
 				end
 			end
-			local want =
-				math.min(WAVE[players] + more + (if big then 1 elseif quiet then -1 else 0), seats - 1 - onboard)
+			local want = math.min(
+				WAVE[players] + more + (if big then 1 elseif quiet and trip > 20 then -1 else 0),
+				seats - 1 - onboard
+			)
 			local kids = {}
 			for i = 1, math.max(want, 2) - 1 do
 				local kid = (if i <= 2 then send(today[h], Plan.MOST) else nil) or anybody(storm)

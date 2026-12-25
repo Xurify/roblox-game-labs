@@ -92,8 +92,8 @@ function Spot.carve(s: Set, _: Color3, _: string)
 	end)
 end
 
--- the same body as ours: tall, round shoulders, a face in front
-local function hull(b: Carve.Builder)
+-- the same body as ours: tall, round shoulders, a face in front. washed: it is in service again (Nine), without the moss of a year
+local function hull(b: Carve.Builder, washed: boolean?)
 	local rings, cols = {}, {}
 	local n = 46
 	for i = 0, n do
@@ -114,12 +114,14 @@ local function hull(b: Carve.Builder)
 		if p.Y > HIGH - 1.7 and p.Y < HIGH - 1.1 then
 			return vary(TEAL, 0.9)
 		elseif p.Y > HIGH - 1.1 then
-			return TEAL:Lerp(MOSS, clamp(0.45 + math.noise(p.X * 0.22, p.Z * 0.2, 5) * 1.6, 0, 0.9))
+			return if washed
+				then TEAL
+				else TEAL:Lerp(MOSS, clamp(0.45 + math.noise(p.X * 0.22, p.Z * 0.2, 5) * 1.6, 0, 0.9))
 		elseif p.Y < 4.5 + sin(p.Z * 0.42) * 0.5 then
 			-- the yellow wave, and the dirt of a year below it
-			return GOLD:Lerp(BROWN, clamp((3.6 - p.Y) * 0.3 + rain * 0.8, 0, 0.7))
+			return GOLD:Lerp(BROWN, clamp((3.6 - p.Y) * 0.3 + rain * 0.8, 0, 0.7) * (if washed then 0.4 else 1))
 		end
-		return CREAM:Lerp(c(188, 172, 146), clamp(rain * 1.7, 0, 0.8))
+		return if washed then CREAM else CREAM:Lerp(c(188, 172, 146), clamp(rain * 1.7, 0, 0.8))
 	end)
 end
 
@@ -141,7 +143,7 @@ local function cap(b: Carve.Builder, at: CFrame, col: Color3)
 	b:lathe({ v2(0.47, -0.08), v2(0.49, 0), v2(0.47, 0.07) }, 16, at, c(250, 240, 220))
 	b:box(v3(0.24, 0.08, 0.68), 0.03, at * cf(-0.5, -0.1, 0) * ang(0, 0, 0.3), vary(col, 0.8))
 end
-local function windows(b: Carve.Builder)
+local function windows(b: Carve.Builder, washed: boolean?)
 	for i, z in WINDOWS do
 		for _, e in { 1, -1 } do
 			local x = SIDE * e
@@ -164,6 +166,9 @@ local function windows(b: Carve.Builder)
 					cf(x - 0.12, 8.72, z + k * 1.18) * ang(0, 0, 0.5),
 					if n % 2 == 0 then c(196, 72, 62) else c(48, 66, 104)
 				)
+			end
+			if washed then
+				continue
 			end
 			-- a real card, on a string: a face and a line
 			local card = cf(x - 0.1, 7.2 + (k % 2) * 0.16, z + k * 1.18) * ang(k * 0.08, 0, 0)
@@ -226,6 +231,118 @@ local function nine(b: Carve.Builder, at: CFrame, k: number)
 	)
 end
 
+local function trim(b: Carve.Builder, washed: boolean?)
+	windows(b, washed)
+	local front = -LONG / 2
+	-- the windscreen, the smile, the roll over it with our number
+	for _, q in
+		{
+			{ 0, 2.3, 11, 0.6 },
+			{ 0, -2.3, 11, 0.6 },
+			{ 5.3, 0, 0.6, 4.6 },
+			{ -5.3, 0, 0.6, 4.6 },
+			{ 0, 0, 0.4, 4.6 },
+		}
+	do
+		b:box(v3(q[3], q[4], 0.8), 0.16, cf(q[1], 8 + q[2], front + 0.32), BROWN)
+	end
+	b:box(v3(6.4, 1.9, 0.8), 0.24, cf(0, 11.75, front + 0.5), TEAL)
+	b:box(v3(5.7, 1.3, 0.3), 0.1, cf(0, 11.75, front + 0.06), c(250, 238, 206))
+	nine(b, cf(0, 11.75, front - 0.16) * ang(0, pi, 0), 0.62)
+	local mouth = {}
+	for i = 0, 12 do
+		local t = i / 6 - 1
+		mouth[i + 1] = v3(t * 3, 3.7 + t * t * 0.8, front - 0.1 + math.abs(t) * 0.12)
+	end
+	b:tube(mouth, 0.2, 7, BRASS)
+	b:box(v3(WIDE - 0.6, 0.8, 1), 0.3, cf(0, 2, front + 0.1), c(214, 204, 186))
+	for _, e in { -1, 1 } do
+		b:lathe(
+			{ v2(1.75, 0), v2(1.75, 0.5), v2(1.4, 0.62), v2(0, 0.55) },
+			20,
+			cf(e * 4.8, 4.6, front + 0.42) * ang(-pi / 2, 0, 0),
+			BRASS
+		)
+	end
+	-- the door on this side stands open a hand's breadth; three steps of dust
+	local door = cf(SIDE - 0.1, 5.9, -15.1)
+	b:box(v3(0.5, 8.4, 4), 0.14, door, BROWN)
+	b:box(v3(0.4, 7.7, 1.6), 0.1, door * cf(-0.2, 0, -0.92) * ang(0, 0.24, 0), TEAL)
+	b:box(v3(0.4, 7.7, 1.6), 0.1, door * cf(-0.2, 0, 0.92) * ang(0, -0.24, 0), TEAL)
+	for _, e in { -1, 1 } do
+		b:box(v3(0.2, 3, 1), 0.06, door * cf(-0.42, 1.4, e * 0.92) * ang(0, -e * 0.24, 0), c(170, 196, 196))
+	end
+	b:lathe({ v2(1.3, 0), v2(1.3, 0.16), v2(0, 0.2) }, 24, cf(SIDE, 5.4, 12.4) * ang(0, 0, pi / 2), c(250, 238, 206))
+	nine(b, cf(SIDE - 0.24, 5.4, 12.4) * ang(0, -pi / 2, 0), 0.86)
+	-- a rack on the roof with one suitcase, a nest in it; moss hangs over the edge
+	for _, x in { -3.4, 3.4 } do
+		b:tube({ v3(x, HIGH + 0.7, -6), v3(x, HIGH + 0.7, 7) }, 0.14, 6, BRASS)
+	end
+	for i = 0, 4 do
+		b:tube({ v3(-3.4, HIGH + 0.7, -6 + i * 3.25), v3(3.4, HIGH + 0.7, -6 + i * 3.25) }, 0.11, 6, BRASS)
+		for _, x in { -3.4, 3.4 } do
+			b:tube({ v3(x, HIGH - 0.3, -6 + i * 3.25), v3(x, HIGH + 0.7, -6 + i * 3.25) }, 0.11, 6, BRASS)
+		end
+	end
+	if washed then
+		return
+	end
+	-- the hole: the skin is torn, wires look out
+	b:lathe(
+		{ v2(0, 0), v2(1.75, 0.02), v2(2.05, 0.22), v2(2.15, 0) },
+		11,
+		cf(SIDE + 0.04, 3.6, 14.6) * ang(0, 0, pi / 2),
+		DARK
+	)
+	for i = 0, 4 do
+		local a = i * 1.3
+		local at = v3(SIDE, 3.6 + cos(a) * 0.8, 14.6 + sin(a) * 0.8)
+		b:tube(
+			Mesh.curve({ at, at + v3(-0.8, 0.2, sin(a) * 0.3), at + v3(-1.1, -0.8 - i * 0.12, sin(a) * 0.7) }, 3),
+			0.09,
+			5,
+			if i % 2 == 0 then c(210, 84, 66) else c(70, 140, 170)
+		)
+	end
+	b:box(v3(3.4, 1.4, 2.4), 0.3, cf(0.8, HIGH + 1.5, -2.4) * ang(0, 0.2, 0), c(150, 96, 74))
+	b:lathe(
+		{ v2(0, 0), v2(1, 0.05), v2(1.35, 0.5), v2(1.1, 0.6), v2(0.8, 0.25), v2(0, 0.2) },
+		14,
+		cf(0.9, HIGH + 2.2, -2.4),
+		c(166, 130, 92)
+	)
+	for i = -1, 1 do
+		b:blob(v3(0.42, 0.52, 0.42), 2, cf(0.9 + i * 0.4, HIGH + 2.66, -2.4 + (i % 2) * 0.3), c(206, 226, 232))
+	end
+	for i = 1, 22 do
+		local z = -LONG / 2 + 2.6 + hash(i, 21) * (LONG - 5)
+		local e = if i % 3 == 0 then -1 else 1
+		b:blob(
+			v3(1.3 + hash(i, 22) * 1.6, 0.6 + hash(i, 23) * 0.9, 1.6 + hash(i, 24) * 2),
+			2,
+			cf(SIDE * e * 0.95, HIGH - 0.9 - hash(i, 25) * 0.7, z),
+			vary(MOSS, 0.84 + hash(i, 26) * 0.34)
+		)
+	end
+end
+
+-- the same bus on a better day, for the stop where it has broken down (Nine)
+function Spot.washed(): { [string]: () -> MeshPart? }
+	local list = Spot.pieces(CREAM, "")
+	list.Body = function()
+		return Craft.piece("Body", "soft", function(b)
+			hull(b, true)
+		end, { low = 0.84, high = 1.05, under = 0.22, grain = 0.04 })
+	end
+	list.Trim = function()
+		return Craft.piece("Trim", "soft", function(b)
+			trim(b, true)
+		end, { low = 0.84, high = 1.05, under = 0.2, grain = 0.03 })
+	end
+	list.Patch = nil :: any
+	return list
+end
+
 function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 	return {
 		Body = function()
@@ -235,108 +352,7 @@ function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 		end,
 		Trim = function()
 			return Craft.piece("Trim", "soft", function(b)
-				windows(b)
-				local front = -LONG / 2
-				-- the windscreen, the smile, the roll over it with our number
-				for _, q in
-					{
-						{ 0, 2.3, 11, 0.6 },
-						{ 0, -2.3, 11, 0.6 },
-						{ 5.3, 0, 0.6, 4.6 },
-						{ -5.3, 0, 0.6, 4.6 },
-						{ 0, 0, 0.4, 4.6 },
-					}
-				do
-					b:box(v3(q[3], q[4], 0.8), 0.16, cf(q[1], 8 + q[2], front + 0.32), BROWN)
-				end
-				b:box(v3(6.4, 1.9, 0.8), 0.24, cf(0, 11.75, front + 0.5), TEAL)
-				b:box(v3(5.7, 1.3, 0.3), 0.1, cf(0, 11.75, front + 0.06), c(250, 238, 206))
-				nine(b, cf(0, 11.75, front - 0.16) * ang(0, pi, 0), 0.62)
-				local mouth = {}
-				for i = 0, 12 do
-					local t = i / 6 - 1
-					mouth[i + 1] = v3(t * 3, 3.7 + t * t * 0.8, front - 0.1 + math.abs(t) * 0.12)
-				end
-				b:tube(mouth, 0.2, 7, BRASS)
-				b:box(v3(WIDE - 0.6, 0.8, 1), 0.3, cf(0, 2, front + 0.1), c(214, 204, 186))
-				for _, e in { -1, 1 } do
-					b:lathe(
-						{ v2(1.75, 0), v2(1.75, 0.5), v2(1.4, 0.62), v2(0, 0.55) },
-						20,
-						cf(e * 4.8, 4.6, front + 0.42) * ang(-pi / 2, 0, 0),
-						BRASS
-					)
-				end
-				-- the door on this side stands open a hand's breadth; three steps of dust
-				local door = cf(SIDE - 0.1, 5.9, -15.1)
-				b:box(v3(0.5, 8.4, 4), 0.14, door, BROWN)
-				b:box(v3(0.4, 7.7, 1.6), 0.1, door * cf(-0.2, 0, -0.92) * ang(0, 0.24, 0), TEAL)
-				b:box(v3(0.4, 7.7, 1.6), 0.1, door * cf(-0.2, 0, 0.92) * ang(0, -0.24, 0), TEAL)
-				for _, e in { -1, 1 } do
-					b:box(v3(0.2, 3, 1), 0.06, door * cf(-0.42, 1.4, e * 0.92) * ang(0, -e * 0.24, 0), c(170, 196, 196))
-				end
-				b:lathe(
-					{ v2(1.3, 0), v2(1.3, 0.16), v2(0, 0.2) },
-					24,
-					cf(SIDE, 5.4, 12.4) * ang(0, 0, pi / 2),
-					c(250, 238, 206)
-				)
-				nine(b, cf(SIDE - 0.24, 5.4, 12.4) * ang(0, -pi / 2, 0), 0.86)
-				-- the hole: the skin is torn, wires look out
-				b:lathe(
-					{ v2(0, 0), v2(1.75, 0.02), v2(2.05, 0.22), v2(2.15, 0) },
-					11,
-					cf(SIDE + 0.04, 3.6, 14.6) * ang(0, 0, pi / 2),
-					DARK
-				)
-				for i = 0, 4 do
-					local a = i * 1.3
-					local at = v3(SIDE, 3.6 + cos(a) * 0.8, 14.6 + sin(a) * 0.8)
-					b:tube(
-						Mesh.curve(
-							{ at, at + v3(-0.8, 0.2, sin(a) * 0.3), at + v3(-1.1, -0.8 - i * 0.12, sin(a) * 0.7) },
-							3
-						),
-						0.09,
-						5,
-						if i % 2 == 0 then c(210, 84, 66) else c(70, 140, 170)
-					)
-				end
-				-- a rack on the roof with one suitcase, a nest in it; moss hangs over the edge
-				for _, x in { -3.4, 3.4 } do
-					b:tube({ v3(x, HIGH + 0.7, -6), v3(x, HIGH + 0.7, 7) }, 0.14, 6, BRASS)
-				end
-				for i = 0, 4 do
-					b:tube({ v3(-3.4, HIGH + 0.7, -6 + i * 3.25), v3(3.4, HIGH + 0.7, -6 + i * 3.25) }, 0.11, 6, BRASS)
-					for _, x in { -3.4, 3.4 } do
-						b:tube({ v3(x, HIGH - 0.3, -6 + i * 3.25), v3(x, HIGH + 0.7, -6 + i * 3.25) }, 0.11, 6, BRASS)
-					end
-				end
-				b:box(v3(3.4, 1.4, 2.4), 0.3, cf(0.8, HIGH + 1.5, -2.4) * ang(0, 0.2, 0), c(150, 96, 74))
-				b:lathe(
-					{ v2(0, 0), v2(1, 0.05), v2(1.35, 0.5), v2(1.1, 0.6), v2(0.8, 0.25), v2(0, 0.2) },
-					14,
-					cf(0.9, HIGH + 2.2, -2.4),
-					c(166, 130, 92)
-				)
-				for i = -1, 1 do
-					b:blob(
-						v3(0.42, 0.52, 0.42),
-						2,
-						cf(0.9 + i * 0.4, HIGH + 2.66, -2.4 + (i % 2) * 0.3),
-						c(206, 226, 232)
-					)
-				end
-				for i = 1, 22 do
-					local z = -LONG / 2 + 2.6 + hash(i, 21) * (LONG - 5)
-					local e = if i % 3 == 0 then -1 else 1
-					b:blob(
-						v3(1.3 + hash(i, 22) * 1.6, 0.6 + hash(i, 23) * 0.9, 1.6 + hash(i, 24) * 2),
-						2,
-						cf(SIDE * e * 0.95, HIGH - 0.9 - hash(i, 25) * 0.7, z),
-						vary(MOSS, 0.84 + hash(i, 26) * 0.34)
-					)
-				end
+				trim(b)
 			end, { low = 0.84, high = 1.05, under = 0.2, grain = 0.03 })
 		end,
 		Panes = function()

@@ -736,6 +736,13 @@ function Stories.jump(self: any, H: any, tale: any)
 	for _, r in self.riders do
 		r.busy = self.t
 	end
+	if step.at == "road" and rest(self, l) then
+		-- a road with a lever: it is pulled, and what is left of the road is quiet
+		self.pullTo = (l.turn or l.change).to
+		H.pull(self)
+		self.changeStep = 99
+		self.dist = H.length(self) - (Stories.REST - 0.2) * self.bus.DRIVE
+	end
 	if step.at ~= "road" and step.at ~= "boat" and not (step.at == "shelter" and l.stop.kind ~= "shelter") then
 		self.troubleDone, self.dangerDone = true, true
 		self.dist = H.length(self)
