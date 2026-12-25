@@ -39,3 +39,18 @@ The kid in the costume, 156 takes: a careful pair gets back 81 %, a careless one
 - `toilet`, foam and the box have no words in `copy.md`; they are pictures only.
 - With one alone at a slow PC trip 5 (boss, two stations) took more than 7 minutes in real play. Watch it.
 - Trips 4 and later are full: a wave, a station, a sleeper, perhaps a flat tire. Watch whether that is lively or too much, and turn off a switch before turning a number.
+
+## 2026-12-25: a bus one likes to stay in
+Rules in `Sim/Lull`, `Sim/Hum` and `Sim/Keepsakes`, numbers in the block "cosy bus" of `Tune`. Labels: **Owner**, **Measured**, **Guess**.
+
+- **The quiet stretch is a piece of a road that was there already, 12 to 20 s** (Owner: about 20). The dice of the trip choose the road, three times as likely one before something bigger. It gets its easy road by moving things, not by adding time: the bumps go to later roads and a tree goes back to 64 % of the way. If no road is long enough, one borrows up to 4 s from the longest, so the trip has the same seconds of road. *Against it:* bumps lie closer together elsewhere.
+- **Nothing begins in it, and from the stop before it nothing new is started** (wishes, mischief, leaks, chores). Otherwise it would nearly always find something open. *Measured:* careful crews get it in 83 to 97 % of trips, careless ones in 53 to 83 %, on average 14 to 18 s. *Against it:* a careless crew, which could use the rest most, gets it less often. The owner asked that it never begins with something open.
+- **What is put off comes afterwards.** The phone, the lamp of the tank and the next wish wait; they are not cancelled.
+- **The storm keeps coming at its usual speed** in it. A stop of the storm would be a gift that makes the race easier, and somebody would drive slowly to have it longer.
+- **Wiping a window pays nothing** (Guess). With coins it would be a job.
+- **Humming: everybody content for 5 s, at least two kids, nothing open, nobody speaking for 3.5 s, no radio, song or danger.** It gives no mood, coins or courage. (Owner)
+- **The first gift comes after trip 1 (half the time) or else trip 2, then 88 % of trips, one at most** (Guess for the numbers). Only a real kid whose mood is at least 0.5 gives something. It is the player's as soon as it is given, so a lost trip cannot take it.
+- **With all places full, the oldest of the same kind goes.** 24 is the most the save ever holds, each a short word of at most 40 letters. What is no such word, a kid nobody knows or a place given twice is left out when loading.
+- **Among friends everybody's things are seen**, because the parts of the bus work like that too: whatever anybody owns is on the bus. If two have something in the same place, whoever came on board first is seen. Each keeps their own in the save, and every player on board gets the gift. *Against it:* with four old players your own things may be hidden for that run.
+- **Who gets the wave:** whoever holds the kid's hand, else whoever stands nearest the door. Nothing waits for it.
+- **Found on the way and put right:** a fake that was caught stayed in the client's list of riders, with its wish (`Follow`).

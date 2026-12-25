@@ -95,9 +95,8 @@ function PICTURE.cushion(kid, look)
 	return Paint.image(w, h, function(x: number, y: number)
 		local c = col
 		local edge = math.min(x, y, w - x, h - y)
-		if edge > 6 and edge < 10 or look % 3 == 0 and edge > 13 and edge < 15 then
-			c = CREAM
-		elseif look % 3 == 1 and (y // 6) % 3 == 0 and (x < 20 or x > w - 20) then
+		local hem = edge > 6 and edge < 10 or look % 3 == 0 and edge > 13 and edge < 15
+		if hem or look % 3 == 1 and (y // 6) % 3 == 0 and (x < 20 or x > w - 20) then
 			c = CREAM
 		end
 		local r, g, b = c.R, c.G, c.B

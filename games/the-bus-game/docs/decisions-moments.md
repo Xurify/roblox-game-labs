@@ -36,3 +36,25 @@
 | Changing the landscape in a bank of fog | You saw nothing, and it looked like a fault |
 | A camera that is moved by tweens | Two tweens after each other stop in between, and breaking one off jumps |
 | The one who never got on unfolds in its seat | You then know the answer 6 s too early |
+
+## 2026-12-25: a bus one likes to stay in
+
+The owner said yes to four things: the kids hum, the bus remembers, one quiet stretch, a goodbye. How they look and sound was decided here. Nothing of it was seen or heard in Studio yet: the pictures ([inside](pictures/cosy/inside.jpg), [drawings](pictures/cosy/drawings.jpg)) and the sound were computed from the real code on Linux.
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| One tune of about 20 s in four variations, five notes of one scale (pentatonic). One kid begins, the next comes in every four beats | With these notes nothing can clash, not even when somebody is late. Coming in one by one tells you that it spreads | guess | whoever plays for hours knows it by heart. At most three a trip, at least 90 s apart (45 in the quiet stretch) |
+| The voices are short pieces of recordings the kids already use, played faster or slower to the note | No new asset ids. Each kind keeps the voice one knows | pitch measured by us: at most 16 hundredths of a half tone off | cut recordings may sound like a toy organ. This must be heard in Studio first |
+| One voice for each kind, five at most, about 4 dB under the engine | A full bus would be a choir | level measured by us, taste a guess | with a loud room around you, you may not hear it. It must be missing nobody |
+| It follows the music volume as well as the main volume; nothing is shown | It is music, so whoever turns music off means this too | guess | |
+| A fake is 0.17 to 0.29 s late, or 0.7 to 1.1 half tones beside the note | Fair and small. It can be heard, but the game never depends on it | guess | somebody with no ear for it gets nothing. That is why it is never the only sign |
+| Tail, ears, feet and a sway follow the same beat as the sound; a third of it with calmer movement switched on | You see it with the sound off | guess | |
+| The light goes from 255/190/118 to 255/174/92 and 14 % brighter, over a few seconds | You feel it more than you see it. No new lamps | guess | may be too little to notice |
+| Six kinds of things in 24 places on the ribs, the window sills and the backs of the benches | They hang where a real bus has wood. The spec checks that none covers a window, a seat or the aisle | measured by us in pictures and in the spec | the drawings that hung there before are mostly hidden by the ribs. We left those alone |
+| Each family has its own hand for drawing, each kind a badge and a favourite gift: the hedgehog a cushion, the hare a scarf | So one can say "that is from the hedgehog" | hands from the [mock-up of styles](pictures/drawings), gifts a guess | a small drawing is only read from about 6 studs away |
+| The gift flies from its paws to whoever brought it, 0.55 s, and is gone. On the next trip it hangs there | No list, no text, a small surprise later | guess | somebody may think it is lost |
+| In the quiet stretch the rain is about half, the light outside a little darker, up to three windows are foggy | The lights of the town are seen better. Wiping is something to do with the hands | guess | foggy windows may look like a task |
+| A kid leans on whoever sits next to it, always, not only in the quiet stretch | It would be odd if it only did it at certain times | guess | |
+| At the door: turn round, wave 1.3 s, 0.9 s more with a gift, then in. 0.9 s after the bus leaves one dark window of the house goes on | It says "I am in my room" without a word | guess | the driver looks at the road and rarely sees it. The others do. Homes without a fitting window at the front have none |
+
+**Dropped:** a new "happy" sign over the bus (the owner wants no signs); a tune from a synthesiser (Roblox has no tone of its own that sounds like a throat); kids humming at the stop (they need their mouths for saying goodbye).
