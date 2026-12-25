@@ -4370,14 +4370,11 @@ local function offers(): { [string]: any }
 				add("rope", at, "rope_throw", { range = 8, near = 0.3 })
 			end
 		elseif phase == "road" or phase == "caught" or phase == "stop" or phase == "trouble" then
-			-- while nobody is out there it does not push itself in front of the cocoa machine
-			local near = if late then 0.3 elseif state.hatch then 0.12 else -0.06
-			add(
-				"hatch",
-				at,
-				if state.hatch then "hatch_shut" else "hatch_open",
-				{ range = if late then 8 else 5.5, near = near }
-			)
+			add("hatch", at, if state.hatch then "hatch_shut" else "hatch_open", {
+				range = if late then 8 else 5.5,
+				near = if late then 0.3 elseif state.hatch then 0.12 else 0,
+				idle = not late and not state.hatch, -- nobody needs it now: the cocoa machine beside it goes first
+			})
 		end
 	end
 	for _, n in state.leaks or {} do
