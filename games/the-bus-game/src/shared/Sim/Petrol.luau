@@ -55,6 +55,9 @@ return function(H: any): any
 		return nil
 	end
 	local function told(self: any, on: boolean?)
+		if self.hushed and on == nil then
+			return -- the red lamp and the word about it come afterwards
+		end
 		local k = math.floor(self.fuel + 0.5)
 		if k ~= self.fuelTold or on ~= nil then
 			if k < self.tune.FUEL_LOW and self.fuelTold >= self.tune.FUEL_LOW then

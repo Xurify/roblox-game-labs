@@ -74,6 +74,7 @@ type Self = typeof(setmetatable(
 		bobV: number,
 		lit: boolean,
 		bright: number,
+		snug: number, -- 0 to 1: a happy or a quiet bus, the light is a little warmer (Cosy)
 		needle: number,
 		-- the old Bus/init reads these; they go away with it
 		lamps: { { { glass: BasePart, home: Color3 } } },
@@ -90,6 +91,7 @@ type Self = typeof(setmetatable(
 ))
 
 local WARM = Color3.fromRGB(255, 190, 118)
+local HONEY = Color3.fromRGB(255, 174, 92)
 
 function Inside.new(parent: Instance): Self
 	local model = Instance.new("Model")
@@ -227,6 +229,7 @@ function Inside.new(parent: Instance): Self
 		bobV = 0,
 		lit = true,
 		bright = 1,
+		snug = 0,
 		needle = 0,
 		lamps = lamps,
 		seats = seats,
@@ -386,7 +389,8 @@ function Inside.step(self: Self, dt: number)
 	for row, light in self.lights do
 		local a, b = self:glow(row * 2 - 1), self:glow(row * 2)
 		local k = (a + b) / 2
-		light.Brightness = 0.72 * k * self.bright
+		light.Brightness = 0.72 * k * self.bright * (1 + 0.14 * self.snug)
+		light.Color = WARM:Lerp(HONEY, self.snug)
 		light.Enabled = k > 0.02
 		-- the light leans to the side that still burns
 		(light.Parent :: BasePart).Position = v3((b - a) * 3, 7.7, BusPlan.ROW_Z[row])

@@ -140,6 +140,9 @@ return function(H: any): any
 		else
 			self.candyNext = nil
 		end
+		if self.hushed then
+			return -- the phone rings afterwards
+		end
 		if self.verdictAt and self.t > self.verdictAt then
 			local what = self.verdict
 			self.verdict, self.verdictAt = nil, nil

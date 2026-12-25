@@ -338,6 +338,27 @@ Tune.SHELF = {
 	CLAIM = 25,
 }
 Tune.SWERVE = 0.8 -- lanes across within a moment: that is steering hard
+-- ---------------------------------------------------------------- the cosy bus (Sim/Lull, Sim/Hum, Sim/Keepsakes)
+Tune.LULL = 20 -- seconds: the quiet stretch, once in a trip
+Tune.LULL_LEAST = 12 -- shorter than this it does not begin
+Tune.LULL_BORROWS = 4 -- so many seconds a road may get from the longest one ...
+Tune.LULL_LENDS = 40 -- ... which is longer than this
+Tune.LULL_TROUBLE = 0.64 -- of its road: so far back a tree or the mud moves, so that the quiet comes before it
+Tune.LULL_LEAD = 18 -- with the storm that close nobody breathes out
+Tune.LULL_PANES = 3 -- foggy windows
+Tune.LULL_WIPE = 1.2
+Tune.HUM_FIRST = 25 -- seconds after the trip begins
+Tune.HUM_AFTER = 5 -- so long nobody has needed anything
+Tune.HUM_LEAST = 2 -- kids. One alone does not hum
+Tune.HUM_MOOD = 0.45 -- nobody on board may be sadder than this
+Tune.HUM_LEAD = 18
+Tune.HUM_SAID = 3.5 -- after somebody has spoken, on the radio too
+Tune.HUM_PAUSE = 90 -- until the next time ...
+Tune.HUM_LULL = 45 -- ... in the quiet stretch: there it belongs
+Tune.HUM_MOST = 3 -- a trip
+Tune.KEEP_FIRST = 0.5 -- the first thing comes on trip 1 so often, else on trip 2
+Tune.KEEP = 0.88 -- later so many trips bring one
+Tune.KEEP_MOOD = 0.5 -- whoever had a bad ride leaves nothing
 
 -- ---------------------------------------------------------------- pay
 Tune.PAY = { kid = 10, happy = 2, rescue = 25, box = 8, carried = 4, mend = 5, wreck = 40 }

@@ -14,6 +14,7 @@ local Town = require(ReplicatedStorage.Shared.Town)
 local Words = require(game:GetService("ReplicatedStorage").Shared.Words)
 local Follow = require(ReplicatedStorage.Shared.Sim.Follow)
 local Belts = require(script.Parent.Bus.Belts)
+local Cosy = require(script.Parent.Cosy)
 local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
 local SkyWay = require(ReplicatedStorage.Shared.Sim.SkyWay)
 local Flight = require(script.Parent.Flight)
@@ -323,6 +324,7 @@ local function woken(id: number): boolean
 	end
 	return false
 end
+local cosy: any = nil -- what hums, what hangs, who waves: Cosy
 local function toSeat(fig: Figure, from: number, fast: boolean)
 	local seat = fig.seat :: number
 	local way = BusPlan.way(seat)
@@ -1065,6 +1067,7 @@ local function everything(d: any)
 		end
 	end
 	Ride.hear("aliens", state)
+	call(cosy, "everything", state)
 	call(signs, "route", plan, state)
 	priceTags()
 	brave()
@@ -1395,9 +1398,41 @@ function hear.off(d)
 	local x = { f = fig.f, walks = true, gone = false }
 	table.insert(extra, x)
 	D.kit.sound("kid_off", position(fig))
-	call(fig.f, "walk", points, function()
+	local function home()
 		x.gone = true
-	end, BusPlan.KID_RUN)
+	end
+	if not call(cosy, "leaves", d, fig, points, home) then
+		call(fig.f, "walk", points, home, BusPlan.KID_RUN)
+	end
+end
+-- Sim/Hum, Sim/Lull, Sim/Keepsakes
+function hear.hum(d)
+	call(cosy, "hum", d)
+end
+function hear.lull(d)
+	if d.step == "road" then
+		-- this road is an easy one: its bumps lie somewhere else, its tree further back
+		local leg = plan.legs[d.leg]
+		if leg then
+			leg.bumps = d.bumps
+			if leg.trouble and d.trouble then
+				leg.trouble.at = d.trouble
+			end
+		end
+		return
+	end
+	call(cosy, "lull", d)
+end
+function hear.pane(d)
+	call(cosy, "pane", d)
+end
+function hear.keeps(d)
+	state.keeps = d.list
+	call(cosy, "keeps", d.list)
+end
+function hear.bye(d)
+	call(here(), "bye")
+	call(cosy, "bye", d, figures[d.id])
 end
 -- who stands in the door here: its own family, or somebody who came with the place
 local function family(): any
@@ -3244,6 +3279,7 @@ local HOLDS = {
 	mend = true,
 	cake = true,
 	wipe = true,
+	pane = true,
 }
 -- the kid in the costume has it
 local function lacks(what: string, n: number): boolean
@@ -3783,6 +3819,11 @@ local function offers(): { [string]: any }
 		end
 	end
 	Offers.add(add, { state = state, item = item, within = within, trip = plan.trip, view = shelf })
+	if within and not item and cosy and phase == "road" then
+		for n in cosy.panes do
+			add("pane:" .. n, BusPlan.WINDOWS[n].at.Position, "wipe", { range = 9, near = 0.04 })
+		end
+	end
 	local today = state.twist
 	if today and within then
 		local cake = today.cake
@@ -4011,7 +4052,11 @@ function Ride.step(dt: number)
 	local late = if #plan.legs > 0 then math.clamp((state.leg - 1) / #plan.legs, 0, 1) * 0.35 else 0
 	local light = if state.phase == "caught" or wave
 		then 1
-		else math.max(late, math.clamp((25 - state.lead) / 25, 0, 1) * 0.8)
+		else math.max(
+			late,
+			math.clamp((25 - state.lead) / 25, 0, 1) * 0.8,
+			if cosy and cosy.quiet then 0.42 else 0 -- a little darker: the lights of the town are seen going by
+		)
 	lit += (light - lit) * (1 - math.exp(-dt * 0.9)) -- never from one picture to the next
 	call(D.road, "setLight", lit)
 	kerb()
@@ -4102,6 +4147,7 @@ function Ride.step(dt: number)
 	end
 	call(belts, "step", sitting)
 	stepTossed(dt)
+	call(cosy, "step", dt, figures, state)
 	if twist then
 		twist:step(dt, figures, function(id)
 			local fig = figures[id]
@@ -4369,6 +4415,7 @@ function Ride.start(deps: any)
 	twist = Twist.new(kit)
 	Ride.twist = twist
 	shelf = Shelf.new(kit)
+	cosy = Cosy.new({ kit = kit, bus = D.bus, road = D.road, playerOf = playerOf })
 	Ride.signs = signs
 	-- Folded benches show chalk drawings underneath; no masking-tape sign needed.
 	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand

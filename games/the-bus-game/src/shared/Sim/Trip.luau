@@ -19,9 +19,12 @@ local Breaks = require("./Breaks") :: (any) -> any
 local Calls = require("./Calls") :: (any) -> any
 local Check = require("./Check") :: (any) -> any
 local Frozen = require("./Frozen") :: (any) -> any
+local Hum = require("./Hum") :: any
+local Keepsakes = require("./Keepsakes") :: any
 local Kind = require("./Kind") :: (any) -> any
 local Leaver = require("./Leaver") :: (any) -> any
 local Papers = require("./Papers")
+local Lull = require("./Lull") :: (any) -> any
 local Petrol = require("./Petrol") :: (any) -> any
 local Pranks = require("./Pranks") :: (any) -> any
 local Reach = require("./Reach")
@@ -52,6 +55,9 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "twists", piece = Twist.piece(H) },
 	{ id = "check", piece = Check(H) },
 	{ id = "shelf", piece = Shelf(H) },
+	{ id = "keeps", piece = Keepsakes.piece(H) },
+	{ id = "lull", piece = Lull(H) }, -- after everybody who plans something on a road
+	{ id = "hum", piece = Hum.piece(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -302,6 +308,9 @@ export type Trip = {
 	waving: boolean,
 	climb: number?,
 	quiet: number,
+	hushed: boolean?, -- the quiet stretch: nothing new begins (Sim/Lull) ...
+	settles: boolean?, -- ... and before it nobody wishes for anything new
+	saidAt: number?, -- when somebody spoke last
 	changeStep: number,
 	pullTo: string?,
 	pullTill: number,
@@ -566,6 +575,7 @@ local function layDown(self: Trip, item: string, at: V?)
 	rackTold(self)
 end
 local function say(self: Trip, line: string, by: any, words: any?)
+	self.saidAt = self.t
 	tell(self, "say", { line = line, by = by, words = words })
 end
 -- one of the lines k_cold_01 to k_cold_08
@@ -1488,7 +1498,7 @@ end
 -- wishes that nobody gives up for good: they sleep, or they wait for their own thing (Shelf)
 local PATIENT: { [string]: boolean } = { asleep = true, shelf = true, mine = true }
 local function wishes(self: Trip, dt: number)
-	if not anyInside(self) or chase(self) then
+	if not anyInside(self) or chase(self) or self.hushed then
 		-- the old ones wait, no new ones
 		for _, r in self.riders do
 			r.since += dt
@@ -1509,12 +1519,12 @@ local function wishes(self: Trip, dt: number)
 	local open, people = Trip.openJobs(self), Trip.active(self)
 	local ceiling = if self.waving then people else people + 1
 	local parked = self.phase == "road" and not self.driver and not self.waving
-	if open >= ceiling or parked then
+	if open >= ceiling or parked or self.settles then
 		self.wantAt += dt
 	elseif open < people then
 		self.wantAt = math.min(self.wantAt - dt * 3, self.t + 1.1)
 	end
-	if self.t > self.wantAt and open < ceiling and not parked then
+	if self.t > self.wantAt and open < ceiling and not parked and not self.settles then
 		local list_ = if self.waving then self.tune.WAVE_WANT else self.tune.WANT
 		self.wantAt = self.t + list_[math.min(people, 4)] * (0.75 + self.rng:next() * 0.5)
 		newWish(self)
@@ -1551,7 +1561,9 @@ local function drying(self: Trip, dt: number)
 		return
 	end
 	for _, r in self.riders do
-		if r.dampAt and self.t > r.dampAt then
+		if r.dampAt and self.hushed then
+			r.dampAt += dt
+		elseif r.dampAt and self.t > r.dampAt then
 			kickOff(self, r)
 		end
 	end
@@ -1846,7 +1858,7 @@ local function aliens(self: Trip)
 			end
 		end
 	end
-	local calm = self.phase == "road" and not chase(self) and self.t > self.quiet
+	local calm = self.phase == "road" and not chase(self) and self.t > self.quiet and not (self.hushed or self.settles)
 	for _, a in self.aliens do
 		if a.mode == "own" or a.mode == "tired" then
 			-- tired and nobody took it: it gets its breath back and hides again
@@ -3963,6 +3975,7 @@ for name, f in
 			return self.right * x + self.behind * z
 		end,
 		wheel = Trip.wheel,
+		pieces = pieces,
 	} :: { [string]: any }
 do
 	H[name] = f
@@ -4125,6 +4138,8 @@ function Trip.step(self: Trip, dt: number): { Event }
 				and self.phase == "road"
 				and not self.danger
 				and not self.waving
+				and not self.hushed
+				and not self.settles
 			then
 				local openNow, peopleNow = Trip.openJobs(self), Trip.active(self)
 				local maxLeaks = if peopleNow >= 3 then 2 else 1
@@ -4157,7 +4172,12 @@ function Trip.step(self: Trip, dt: number): { Event }
 			end
 			-- Storm gusts / cabin chores so non-driver never waits >8s on any road leg (Rule 2)
 			local openRoad, peopleRoad = Trip.openJobs(self), Trip.active(self)
-			if self.phase == "road" and peopleRoad >= 2 and openRoad < peopleRoad then
+			if
+				self.phase == "road"
+				and peopleRoad >= 2
+				and openRoad < peopleRoad
+				and not (self.hushed or self.settles)
+			then
 				local lowSince = self.lowJobAt or self.t
 				self.lowJobAt = lowSince
 				local grace = if next(self.riders) == nil then 0.5 else 2.2

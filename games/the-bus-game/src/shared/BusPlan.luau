@@ -219,6 +219,47 @@ BusPlan.THINGS = {
 BusPlan.CAKE = v3(6.5, 0, 14.9) -- the foot of the small table for the birthday cake, on trips that have one
 BusPlan.LEAKS = { v3(-8.5, 1, -6), v3(8.5, 1, 1), v3(-8.5, 1, 7), v3(8.5, 1, -6), v3(-8.5, 1, 14), v3(8.5, 1, 8) }
 
+-- ---------------------------------------------------------------- what kids leave behind (Sim/Keepsakes): 24 fixed places
+-- The middle of the thing on what it hangs on, looking into the bus (-Z); a cushion stands on its place. The wooden ribs between
+-- the windows end at RIB, the frames round the windows at SASH. Nothing here covers a window, a lamp, a hook or a shelf
+-- (tests/keepsakes.spec.luau). The order inside a kind is the order in which they fill up
+export type Keep = { what: string, at: CFrame }
+BusPlan.RIB = 8.36
+BusPlan.SASH = 8.4
+BusPlan.KEEPS = {} :: { Keep }
+do
+	local function wall(what: string, side: number, x: number, y: number, z: number)
+		table.insert(
+			BusPlan.KEEPS,
+			{ what = what, at = CFrame.new(side * x, y, z) * CFrame.Angles(0, side * math.pi / 2, 0) }
+		)
+	end
+	for _, q in { { -1, 0.75 }, { 1, -5.75 }, { 1, 7.25 }, { -1, -5.75 }, { 1, 0.75 }, { -1, 7.25 } } do
+		wall("drawing", q[1], BusPlan.RIB, 7.55, q[2])
+	end
+	for _, q in { { 1, 2, 1.35 }, { -1, 3, -1.35 }, { 1, 4, 1.35 }, { -1, 2, -1.35 }, { 1, 3, -1.35 }, { -1, 4, 1.35 } } do
+		wall("sticker", q[1], BusPlan.SASH, 4.32, BusPlan.ROW_Z[q[2]] + q[3])
+	end
+	for _, q in { { -1, 0.75, 6.4 }, { 1, 13.75, 7.4 }, { 1, 0.75, 6.4 }, { -1, 13.75, 7.4 } } do
+		wall("star", q[1], BusPlan.RIB, q[3], q[2])
+	end
+	for _, bench in { 3, 6, 2 } do
+		-- in the middle of the bench, between its two places, against the back
+		local s = BusPlan.SEATS[bench * 2]
+		local x = if s.side == "L" then -BusPlan.BENCH.X else BusPlan.BENCH.X
+		table.insert(
+			BusPlan.KEEPS,
+			{ what = "cushion", at = CFrame.new(x, BusPlan.SEAT_Y, BusPlan.ROW_Z[s.row] + 0.58) }
+		)
+	end
+	for _, q in { { 1, 0.75 }, { -1, 0.75 }, { 1, 13.75 } } do
+		wall("plant", q[1], BusPlan.RIB, 4.95, q[2])
+	end
+	for _, q in { { -1, 7.25 }, { 1, 7.25 } } do
+		wall("scarf", q[1], BusPlan.RIB, 6.5, q[2])
+	end
+end
+
 -- ---------------------------------------------------------------- outside
 BusPlan.GROUND = -1.5 -- the ground, jetty or window ledge everybody steps on, dry and in the boat
 BusPlan.ROAD_HALF = 13 -- from the middle of the road to the kerb

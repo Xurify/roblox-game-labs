@@ -129,6 +129,9 @@ return function(H: any): any
 	end
 
 	function Thief.step(self: any)
+		if self.hushed then
+			return
+		end
 		-- Marge has seen the costume before you do: the first one is a bed sheet
 		if self.soonDone and not self.costumeSaid then
 			for _, w in self.plan.legs[self.leg].stop.waiting or {} do

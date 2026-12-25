@@ -90,6 +90,7 @@ function Spot.tower(s: Set)
 			end
 		end, nil, { low = 0.8, high = 1.04, under = 0.2, grain = 0.05 })
 		if k == 1 or k == -1 then
+			table.insert(s.panes, { at * cf(0, 5.4, 0.8), 2.6, 3.8 })
 			s:put("wood", function(b)
 				b:box(v3(3.4, 4.6, 0.6), 0.16, at * cf(0, 5.4, 0.1), IRON)
 			end)

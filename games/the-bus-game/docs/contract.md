@@ -238,6 +238,11 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `point` | `user, at` | |
 | `doubt` | `id, by, on` | |
 | `check` | `id, by, on, card?` | somebody looks at the card of this kid, or has stopped. The card comes only with it; `state.checks` has all of them |
+| `lull` | `step: "road" "on" "off"`, `leg, bumps, trouble?`, `seconds, panes: { n }` | the quiet stretch (`Sim/Lull`). `road`: said before that leg begins, these are its bumps now. `on`: it begins, these windows are foggy. In `state.lull` |
+| `pane` | `n, by` | a foggy window was wiped |
+| `hum` | `on, tune, at, who: { {id, beat, late, off} }` | the tune of a happy bus (`Sim/Hum`): `at` in server time, `beat` = when this kid comes in, `late` in seconds, `off` in half tones. In `state.hum` |
+| `bye` | `id, kid, by?, gift?: { what, look }` | just before `off`: whom it waves to, what it gives (`Sim/Keepsakes`) |
+| `keeps` | `list: { "place:what:kid:look" }` | what hangs in the bus, places are `BusPlan.KEEPS`. In `state.keeps` |
 | `say` | `line, by: id "radio" "family" "lou" "sign", words?` | ids from copy.md, never text |
 | `sit` | `user, n?` | a player sits down on seat `n`, without `n` gets up |
 | `gripe` | `id, list: { "cold" "hot" "scared" "fight" "dark" "mess" "ignored" }` | what this kid would tell at home. Empty: it is made up for |
@@ -266,6 +271,7 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `damp:<seat>` | use: pick up the damp blanket from that seat | 5 |
 | `cake` | hold 1.6 s: put the birthday cake straight (twist) | 6 |
 | `wipe` | hold 1.2 s: the misty mirror (twist) | 6 |
+| `pane:<n>` | hold 1.2 s: a foggy window in the quiet stretch. Pays nothing | 6 |
 | `lap:<rider>` | use: take the wrong bag from this lap, or swap it for the one you hold (twist) | 5 |
 | `pick:<thing>` | use: take a kid's thing, or a tool from a shelf. With a kid by the paw: that kid has it then (`Sim/Shelf`) | 5 |
 | `shelf:<1-9>` | use: put up what you hold: a kid's thing, a blanket or the extinguisher | 5 |
