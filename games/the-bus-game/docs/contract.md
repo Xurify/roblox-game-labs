@@ -216,6 +216,9 @@ Four remotes in `ReplicatedStorage.Remotes`, as now. `TripTypes` has the types.
 | `window` | `n, open, curtain` | |
 | `leak` | `n, open` | |
 | `twist` | `ids, cake = { left, tilt, side, done }?, laps = { [rider id as text] = owner id }?, hands = { [user as text] = owner id }, mist, gust = { side, till }?` | the whole state of today's twists, also in `state.twist`. Laps and hands say whose bag it is |
+| `shelf` | `list: { Own }, stands: { id }` | all things of the kids and everything on the shelves, whenever something has changed; also in `state.shelf`. `stands` = kids who wait in the aisle because something big lies on their place |
+| `shrug` | `id, by` | that thing is not mine |
+| `forgot`, `thanks` | `kid, what, keeper` / `id, kid, by` | for the save (`Run`): one of the crew keeps it / it is back |
 | `lead` | `by, why` | a jump in the lead, not the slow change |
 | `bump` | `k` | hit one |
 | `wave` | `on` | the storm wave begins, ends |
@@ -264,6 +267,9 @@ Place and rule belong to the server; the client only shows a badge at the same p
 | `cake` | hold 1.6 s: put the birthday cake straight (twist) | 6 |
 | `wipe` | hold 1.2 s: the misty mirror (twist) | 6 |
 | `lap:<rider>` | use: take the wrong bag from this lap, or swap it for the one you hold (twist) | 5 |
+| `pick:<thing>` | use: take a kid's thing, or a tool from a shelf. With a kid by the paw: that kid has it then (`Sim/Shelf`) | 5 |
+| `shelf:<1-9>` | use: put up what you hold: a kid's thing, a blanket or the extinguisher | 5 |
+| `own:<rider>` | use: give back the thing you hold (`item` is `own_kite`, `own_teddy` ...) | 5 |
 | `rack` | use with a damp blanket: hang it up; with empty paws: push the blankets out of the mirror for 10 s | 5 |
 | `ext:<thing id>` | use: take, or put back. The false one wriggles: counts as a right grab | 5 |
 | `mug:<n>` | use: put under the tap (3 s by itself), take when full | 5 |
@@ -386,6 +392,26 @@ From trip 2: the same kid forgotten twice stands at the door.
 | `packs` | `id, on, how?, by?` | on: bag and cap, walks to the door, figure `packed(true)`. off: back to its seat |
 | `walker` | `id, step, at?` | `off`: it trudges along the curb at `at` studs of this leg; `in`: hops in; `missed`; `waits`: stands offended at the next stop and gets on |
 Job `stay:<id>`: `hold` for 2 s with empty paws, or `use` with a cocoa. Beside the walker: x above 0.45 and slower than 26. One at a time, nobody is ever lost.
+
+### The kids' own things and the shelves (`shelf`, `Sim/Shelf`, `Sim/Own`)
+Big things go up, favourite things stay on the lap. `Own.deal` says who brings what (from the seed), `Shelf` what happens, `Tune.SHELF` holds every number, `BusPlan.SHELVES` the nine places, `BusPlan.shelf(seat)` the nearest one. What you see: `client/Shelf`, what you can do: `client/Shelf/Offers`, the models: `client/Folk/Own` (two meshes for each kind and one number patch for each house).
+| From trip | New |
+|---|---|
+| 3 | what was forgotten in an earlier run lies on a shelf again |
+| 7 | one kid with one big thing (`kite` `ring` `pack`). It blocks the place beside it. Later up to 1, 2, 3, 3 of them for 1 to 4 players, none on every fifth trip |
+| 8 | favourite things (`teddy` `satchel`): half of the frights do nothing to that kid |
+| 12 | wild driving: something wobbles for 1.4 s, then lies in the aisle |
+| 14 | a blanket or the extinguisher can be put up. `ext:<id>` works up there as well, and `things[].at` says where it is |
+| 17 | once a trip a fake says "mine" about something with another number than the one on his card |
+
+- **A thing is in one place:** `seat`, `lap`, `shelf`, `floor`, `paw`, or `away` with a kid who comes back. One thing on each shelf.
+- **Wishes** `shelf` (put it up) and `mine` (that one is mine). Nobody gives them up for good and they never cost courage.
+- **No place left:** the kid gets the blocked place and stands in the aisle beside it (`stands`). The bus drives. It sits as soon as the thing is up or another place is free.
+- **Wild** is a bump that was hit (hook `bump`), the pedal at full speed (hook `brake`) that stays down until the bus is below 24 within 0.6 s, or steering hard (`Tune.SWERVE`). Never in the storm wave.
+- **Together with `feat/bus-control-panel`** (`Sim/Loose`, what rolls down the aisle): jobs `pick:` and `own:`, items `own_…`, care `own`, the hook `brake`, `self.swerved`, `self.lane` and `Tune.SWERVE` have the same names and meanings here. Numbers of things on shelves begin at 1001. In a merge: `shelf` stands before `loose` in `PIECES` (`Shelf.use` answers nil for what is not its own), only one of the two measures `swerved`, and one of them calls the other.
+- **At its stop** a kid waits 12 s for its thing (24 s while somebody carries it), then it goes without. `forgot`: the first of the crew keeps it in the save (`Profile.kept`), so that it never exists twice.
+- **The house number counts,** not the name: brothers and sisters may have each other's. Another kid shakes its head (`shrug`). A fake takes everything.
+- `H.want(..., "scared")` asks `Shelf.hugs` first. In the storm itself (`caught`) everybody is afraid.
 
 ## Who owns what
 Only touch your own folders. Edits elsewhere: write the line you need in your report.

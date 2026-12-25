@@ -20,6 +20,31 @@ Short, with the reason and the number. What the owner said comes from `design.md
 - **Foam, box and hat are seen by the one they happen to** (plain, `Plain/Paws`). A prank the victim cannot see is not one.
 - **Nobody can be left on the road.** Twice in real play the tester stood outside while the bus drove on: once pushed out of the doorway by the closing door, once by running out again in the second before it shut. Now the closing door pulls in whoever stands in it, and once a second the rules look whether anybody is outside.
 
+## 2026-12-25: shelves and the kids' own things
+The owner said yes to the plan: big things go up, favourite things stay on the lap. What was still open, and what I decided:
+
+| Decision | Why | How strong | What speaks against it |
+|---|---|---|---|
+| **It begins on trip 7, not in the first stage** | It should come on an early trip on which nothing else is new. Trips 2 to 6 each bring something for sure (flat tire; river, costume, damp blankets; petrol, the Tapper; fire and the boss; the boat). On 7 and 8 only the engine can boil and the door can jam, and both come from hard driving: in 160 simulated careful trips each neither happened once | measured | a new crew plays half an hour before it sees a kite. `Tune.SHELF.BIG_FROM = 4` is the only change needed, and it costs simulated crews nothing in stage 1 |
+| Favourite things on 8, falling on 12, parked tools on 14, the fake on 17 | One new thing at a time. 12, 14 and 17 are trips without anything else that is new | rule of the owner | all of it is far away; the numbers stand in one block |
+| No big thing on every fifth trip | Boss and big storm fill it already. A lone player then had 50 s without anything nice | measured | |
+| Alone only every second trip has a big thing | With 80 % long flights (over 800 s) went from 5 to 13 of 600. With 50 % it is 7 | measured, small numbers | |
+| A kid without a place gets the blocked one and stands beside it | So lifting that thing always solves it, and nothing else in the rules has to know a kid without a seat | reasoned | a kid stands while the bus drives |
+| The wish stops after 40 s and comes back 30 s later. It costs a little mood, never courage | The storm clock is enough pressure. A wish that counts as given up would scare the whole crew for a kite | **Guess** | it can be ignored |
+| A fallen thing has wobbled for 1.4 s, and who takes it in that time has saved it | A warning everybody can see turns bad driving into a job for the friend in the back | **Guess** for the 1.4 s | |
+| A hard brake is a fall from above 40 to below 24 within 0.6 s | The hook `brake` that makes the crew sit down comes with the first touch of the pedal at full speed. It is the same trigger here, but the pedal has to stay down, else nobody could slow down carefully | reasoned, tested | one more condition than for sitting down |
+| Steering hard is measured as in `feat/bus-control-panel`: 0.8 lanes, of which 0.6 a second are forgiven | One system after the merge. In 260 minutes of simulated careful driving it never went off; one lane to the side around a bump is about 0.5 | measured | people steer more than simulated drivers |
+| Nothing falls in the storm wave | There everybody has to brake for the kids | same rule as the twists | |
+| Only ONE of the crew keeps a forgotten thing in the save | With a copy for everybody it would exist four times | reasoned | whoever keeps it has to be there when it is given back |
+| A brother or sister may take a forgotten thing home | The number is the same, and it comes back sooner | the owner: either thing is right | |
+| Kids who live with friends today bring nothing | Their number is another one tomorrow | reasoned | |
+| Honest kids also say "mine" about their own thing | If only the fake did, the bubble alone would give him away | reasoned | |
+| A fake takes whatever you give him. Caught, he drops it; not caught, it lies on his seat | The mistake costs a walk, not a kite | reasoned | |
+| No words for whose it is, no glow on the right kid | "Told apart by looking" | the owner | the twist with the wrong bags does lift the right prompt a little |
+| Two pictures for the wishes: up to a board, down from a board | Kite, ring and backpack need the same help, so one picture is learned once | **Guess** | |
+
+**Next to `feat/bus-control-panel`.** That branch lets lunch boxes and mugs roll down the aisle after wild driving. Its names and its trigger are used here (`contract.md` says which). Two things are left for the merge. Its lunch boxes come on trip 7 and its curious kid on trip 8, exactly where the kite and the teddy begin here: one of the two has to move, because of the rule of one new thing a trip. And there every touch of the pedal at full speed sends something rolling, here only a pedal that stays down lets something fall, because careful driving never drops anything.
+
 ## Numbers, simulated crews
 Goal: a careful crew finishes trips 1 to 5 in 70 to 80 of 100 runs and trips 6 to 10 in 30 to 40, within 10 for every size of crew.
 
